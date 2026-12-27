@@ -5,8 +5,8 @@
 import type { AngebotVorgangRecord, GameState, GespraechPosten, KlubAbmachung, KlubAnruf } from "@/lib/data/olyDataTypes";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
-import { bucheKlubTaten, istKiTeam, klubStartwert, klubWert, mitBremse } from "@/lib/klub/klub-beziehung";
-import { berichtSchonGegeben, berichtWert, kiFreiesGeld, klubGewichte, postenWert, stimmungGegen, visierte, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
+import { bucheKlubTaten, istKiTeam, KLUB_GEDAECHTNIS_ZAHLEN, klubStartwert, klubWert, mitBremse } from "@/lib/klub/klub-beziehung";
+import { berichtSchonGegeben, berichtWert, KLUB_HANDEL_ZAHLEN, kiFreiesGeld, klubGewichte, postenWert, stimmungGegen, visierte, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
 import {
   gespraechsWoche,
   interesseStufe,
@@ -18,6 +18,7 @@ import {
   saisonNr,
   spielerName,
   teamName,
+  zusagenVoll,
 } from "@/lib/klub/klub-handel-lesen";
 import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
 
@@ -40,11 +41,22 @@ export function bucheWortbruch(gameState: GameState, abmachung: KlubAbmachung, t
   });
   const beziehung = { ...(stand.seasonState.klubBeziehung ?? {}) };
   for (const freund of stand.teams) {
-    if (freund.teamId === taeter || freund.teamId === opfer || klubWert(stand, freund.teamId, opfer) < 3) continue;
+    if (freund.teamId === taeter || freund.teamId === opfer || klubWert(stand, freund.teamId, opfer) < 1) continue;
     const key = `${freund.teamId}>${taeter}`;
     beziehung[key] = mitBremse(beziehung[key] ?? klubStartwert(freund.teamId, taeter), -0.5);
   }
+  // Bei einem KI-Klub kühlt auch seine Seite ab: nur seine Haltung sieht der Mensch in der Klub-Akte.
+  if (istKiTeam(stand, taeter)) {
+    const key = `${taeter}>${opfer}`;
+    beziehung[key] = mitBremse(beziehung[key] ?? klubStartwert(taeter, opfer), KLUB_GEDAECHTNIS_ZAHLEN.taten.wortbruch.klub);
+  }
   stand = { ...stand, seasonState: { ...stand.seasonState, klubBeziehung: beziehung } };
+  // Der Gebrochene hat beim Täter einen großen Gefallen gut (für Mensch und KI gleich; unter zwei Menschen redet man selbst).
+  if (istKiTeam(stand, taeter) || istKiTeam(stand, opfer)) {
+    const h = klubHandelVon(stand);
+    const saison = saisonNr(stand);
+    stand = mitHandel(stand, { ...h, gefallen: [...h.gefallen, { id: `bruch-gefallen:${abmachung.id}`, schuldnerTeamId: taeter, glaeubigerTeamId: opfer, groesse: "gross", seasonNr: saison, bisSaison: saison + 2, status: "offen" }] });
+  }
   return bucheKlubTaten(stand, [{ id: `bruch:${abmachung.id}`, tat: "wortbruch", werTeamId: opfer, gegenTeamId: taeter, playerId }]);
 }
 
@@ -129,12 +141,15 @@ export function kiAnrufEntwurf(gameState: GameState, ki: string, mensch: string)
       .filter((id) => wissenProzent(gameState, mensch, id) - wissenProzent(gameState, ki, id) >= 30 && !berichtSchonGegeben(gameState, mensch, ki, id))
       .sort((a, b) => berichtWert(gameState, mensch, ki, b) - berichtWert(gameState, mensch, ki, a))[0];
 
+  const abwerbenGeht = !zusagenVoll(gameState, mensch, "nicht_abwerben", KLUB_HANDEL_ZAHLEN.zusagenMax) && !zusagenVoll(gameState, ki, "nicht_abwerben", KLUB_HANDEL_ZAHLEN.zusagenMax);
   // 1. Er hat etwas gut und löst es ein.
   const offen = gefallen.schuldig[0];
   if (offen) {
     if (offen.groesse === "klein") {
       const id = gesucht();
       if (id) return { gebe: [{ art: "bericht", playerId: id }], bekomme: [{ art: "einloesen", gefallenId: offen.id }], satz: `Du schuldest mir noch etwas. Was weisst du über ${spielerName(gameState, id)}?` };
+    } else if (!abwerbenGeht) {
+      // Obergrenze erreicht: der Gefallen bleibt liegen.
     } else if (!laufendeAbmachungen(gameState, mensch, ki).some((a) => a.art === "nicht_abwerben")) {
       return { gebe: [{ art: "nicht_abwerben" }], bekomme: [{ art: "einloesen", gefallenId: offen.id }], satz: "Du schuldest mir noch etwas. Lass diese Saison die Finger von meinen Leuten." };
     }
@@ -150,7 +165,7 @@ export function kiAnrufEntwurf(gameState: GameState, ki: string, mensch: string)
   }
   // 3. Der Mensch bietet gerade um seine Leute: Burgfrieden.
   const bietet = (gameState.seasonState.angebote ?? []).some((o) => o.seasonId === gameState.season.id && o.kaeuferTeamId === mensch && o.verkaeuferTeamId === ki && (o.status === "offen" || o.status === "gegenforderung"));
-  if (!bietet && visierte(gameState, mensch, ki).length >= 2 && !abgemacht("nicht_abwerben") && gefallen.gut.length < 2) {
+  if (abwerbenGeht && !bietet && visierte(gameState, mensch, ki).length >= 2 && !abgemacht("nicht_abwerben") && gefallen.gut.length < 2) {
     return { gebe: [{ art: "nicht_abwerben" }], bekomme: [{ art: "gefallen", groesse: "klein" }], satz: "Ich sehe, wie oft ihr meine Leute beobachtet. Lasst uns einander in Ruhe lassen." };
   }
   // 4. Er sucht Wissen und hat Geld.

@@ -5,7 +5,7 @@
  * Nutzt den Rahmen des Verhandlungstischs (`.atisch`): links der Manager mit Geduld, in der Mitte „Ich gebe / Ich bekomme“, rechts die Folgen.
  * Antworten und Buchungen rechnet nur der Server (`/api/klub/gespraech`).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -26,7 +26,8 @@ const zahl = (wert: number) => new Intl.NumberFormat("de-DE", { minimumFractionD
 const artSchluessel = (p: GespraechPosten) => (p.art === "gefallen" ? `gefallen:${p.groesse}` : p.art === "einloesen" ? `einloesen:${p.gefallenId}` : p.art);
 
 /** Hängt einmal in der Spielhülle und öffnet das Gespräch auf `oeffneKlubGespraech`. */
-export function KlubGespraechHost({ sende, onTransfertisch }: { sende: GespraechSende; onTransfertisch: () => void }) {
+/** `kopf` = die Zahlen des eigenen Klubs und die Woche, wie oben in jeder Seite. */
+export function KlubGespraechHost({ sende, onTransfertisch, kopf }: { sende: GespraechSende; onTransfertisch: () => void; kopf?: ReactNode }) {
   const [gegen, setGegen] = useState<string | null>(null);
   const sendeRef = useRef(sende);
   useEffect(() => {
@@ -42,6 +43,7 @@ export function KlubGespraechHost({ sende, onTransfertisch }: { sende: Gespraech
   return createPortal(
     <KlubGespraechFenster
       key={gegen}
+      kopf={kopf}
       gegenTeamId={gegen}
       sende={stabil}
       onZu={() => setGegen(null)}
@@ -54,7 +56,7 @@ export function KlubGespraechHost({ sende, onTransfertisch }: { sende: Gespraech
   );
 }
 
-export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch }: { gegenTeamId: string; sende: GespraechSende; onZu: () => void; onTransfertisch: () => void }) {
+export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch, kopf }: { gegenTeamId: string; sende: GespraechSende; onZu: () => void; onTransfertisch: () => void; kopf?: ReactNode }) {
   const [a, setA] = useState<GespraechAnsicht | null>(null);
   const [wahl, setWahl] = useState<Auswahl>(LEER);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -203,6 +205,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
           <span>Klubgespräch</span>
           <h2>{a.partner.name}</h2>
         </div>
+        {kopf ? <div className="klubzahlen">{kopf}</div> : null}
         <div className="weiter">
           <button type="button" onClick={onZu}>Auflegen</button>
           <small>Esc</small>
@@ -277,6 +280,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
           ) : null}
           <h2>Wer sein Wort bricht</h2>
           <p className="leise">{a.warnung}</p>
+          {a.grenze ? <p className="leise">{a.grenze}</p> : null}
           <div className="fuss">
             <p className="leise">Spieler kaufen und verkaufen läuft weiter über den normalen Tisch.</p>
             <button type="button" className="kn" onClick={onTransfertisch}>Zum Transfermarkt</button>

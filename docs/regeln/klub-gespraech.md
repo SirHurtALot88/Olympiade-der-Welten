@@ -8,18 +8,24 @@ Vorgabe Chris (27.12.): Gefallen und Manager-Gedächtnis ja, Wette nein, Scoutin
 - **Geld**: nur auf einer Seite; ein KI-Klub gibt nur, was über seinem Puffer liegt. Ein Gefallen wird nie zu Geld.
 - **Bericht**: Scouting-Wissen über einen fremden Spieler, ab 15 % Vorsprung, je Spieler, Empfänger und Saison einmal.
 - **Nicht abwerben** (gilt für beide, bis Saisonende), **Vorkaufsrecht** (bis Ende der nächsten Saison), **Nicht bieten** (diese Saison).
-- **Gefallen** klein (deckt einen Bericht) oder groß (deckt eine Abmachung), zwei Saisons einlösbar, höchstens zwei offene je Richtung.
+- **Gefallen** klein (deckt einen Bericht) oder groß (deckt eine Abmachung), zwei Saisons einlösbar, höchstens zwei offene je Richtung (der Gefallen aus einem Wortbruch kommt obendrauf).
+
+## Preis und Obergrenze (Sichtung 27.12.)
+
+- **Nicht abwerben** kostet den anderen: 2,5 C Grundpreis, je Spieler von mir, den er will (KI-Merkliste: interessiert 1,5 C + 8 % MW, Wunschziel 3 C + 15 % MW), plus 10 % des Marktwerts über seinem Kaderschnitt (fünf Beste).
+- **Nicht bieten** kostet nach Interesse 2 bis 30 % des Marktwerts plus 1 C.
+- Höchstens zwei laufende „Nicht abwerben“ je Klub und zwei „Nicht bieten“ je gebundenem Klub.
 
 ## Antwort
 
-KI-Klubs gewichten Geld, Gefallen und Berichte nach Manager-Charakter. Drei Stufen: Keine Chance, Fehlt noch etwas, Einverstanden.
+KI-Klubs gewichten Geld, Gefallen und Berichte nach Manager-Charakter und antworten je Typ mit eigenen Sätzen (`KLUB_SAETZE`). Drei Stufen: Keine Chance, Fehlt noch etwas, Einverstanden.
 Ein Nein kostet Geduld (1, keine Chance 2; 5 Punkte, befreundet 6, angespannt 4), leer heißt: bis nächste Woche zu. Ein Ja bucht erst beim Handschlag.
 Zwischen zwei Menschen rechnet niemand: der Vorschlag geht an den anderen, er nimmt an oder lehnt ab. Unter Menschen ist Geld auf das 1,35-Fache des Werts begrenzt.
 
 ## Folgen und Bruch
 
 - Verwaltet in `verwalteAngebote` (nach den Angebots-Vorgängen). KI-Gebote gegen eine Zusage werden nicht angelegt; nur Draufgänger und Hitzköpfe brechen bei einem Wunschziel manchmal.
-- Menschen dürfen brechen, werden am Tisch vorher gewarnt. Bruch: Zusage tot, Eintrag in der Akte, Manager merkt ihn, Freunde des Opfers kühlen ab, KI verlangt zwei Saisons 30 % mehr.
+- Menschen dürfen brechen, werden am Tisch vorher gewarnt. Bruch (Mensch und KI gleich): Zusage tot, Eintrag in der Akte, die Stimmung sinkt, Klubs, die das Opfer mögen, kühlen ab, und das Opfer hat beim Täter einen großen Gefallen gut (nicht zwischen zwei Menschen). Einen Menschen als Täter kostet es zusätzlich zwei Saisons 30 % Aufschlag am Gesprächstisch.
 - Vorkaufsrecht: die Verkäufer-KI lässt ein fremdes Gebot eine Woche liegen.
 - Gefallen verweigert: Eintrag beim Manager.
 

@@ -70,7 +70,7 @@ for (const gegen of gewaehlt.slice(0, 8)) {
   console.log(`\n#${nr} ${gegen} · ${manager} · ${managerCharakterFuer(gs, gegen)} · ${klubStufe(klubWert(gs, gegen, ich))}`);
   let betrag = 1;
   let v: Vorschlag | null = null;
-  for (let versuch = 0; versuch < 2; versuch++) {
+  for (let versuch = 0; versuch < 3; versuch++) {
     const gebe = zeile("gebe", gegen, gibt, betrag) ?? zeile("gebe", gegen, ["gefallen", "geld"], betrag);
     const bekomme = zeile("bekomme", gegen, will, betrag) ?? zeile("bekomme", gegen, ["nicht_abwerben", "bericht"], betrag);
     if (!gebe || !bekomme) break;
@@ -121,6 +121,8 @@ for (const [i, a] of pakt.slice(0, 2).entries()) {
   gs = verwalteAngebote(gs, { abschluss: false, kiAntworten: false });
   const bruch = klubHandelVon(gs).wortbruch.at(-1);
   console.log(`  Akte: ${bruch?.satz ?? "KEIN BRUCH GEBUCHT"}`);
+  const schuld = klubHandelVon(gs).gefallen.at(-1);
+  console.log(`  Gefallen: ${schuld ? `${schuld.schuldnerTeamId} schuldet ${schuld.glaeubigerTeamId} (${schuld.groesse})` : "keiner"}`);
   console.log(`  Stimmung ${gegen} zu ${ich}: ${vorher.toFixed(1)} -> ${klubWert(gs, gegen, ich).toFixed(1)}; Manager merkt: ${erinnerungenAn(gs, gegen, ich).map((e) => e.tat).join(", ") || "nichts"}`);
 }
 gs = verwalteAngebote(gs, { abschluss: true, kiAntworten: false });

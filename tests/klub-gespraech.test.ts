@@ -71,7 +71,24 @@ describe("Klubgespräch", () => {
     const danach = klubHandelFortschreiben(mitGebot, { abschluss: false, legeAn: () => ({ ok: false }) });
     expect(klubHandelVon(danach).abmachungen[0]).toMatchObject({ status: "gebrochen", gebrochenVon: "T-G" });
     expect(klubWert(danach, "H-T", "T-G")).toBeLessThan(klubWert(gs, "H-T", "T-G"));
+    // Wer bricht, schuldet dem anderen einen großen Gefallen.
+    expect(klubHandelVon(danach).gefallen.at(-1)).toMatchObject({ schuldnerTeamId: "T-G", glaeubigerTeamId: "H-T", groesse: "gross", status: "offen" });
     expect(klubHandelFortschreiben(danach, { abschluss: false, legeAn: () => ({ ok: false }) })).toBe(danach);
+  });
+
+  it("bricht ein KI-Klub, kühlt seine Seite ab und er schuldet einen großen Gefallen", () => {
+    const gs = eingeschlagen();
+    const mitGebot = { ...gs, seasonState: { ...gs.seasonState, angebote: [{ id: "a2", seasonId: "season-1", playerId: "p1", kaeuferTeamId: "H-T", verkaeuferTeamId: "T-G", betrag: 5, status: "offen" }] } } as unknown as GameState;
+    const danach = klubHandelFortschreiben(mitGebot, { abschluss: false, legeAn: () => ({ ok: false }) });
+    expect(klubWert(danach, "H-T", "T-G")).toBeLessThan(klubWert(gs, "H-T", "T-G"));
+    expect(klubHandelVon(danach).gefallen.at(-1)).toMatchObject({ schuldnerTeamId: "H-T", glaeubigerTeamId: "T-G", groesse: "gross" });
+  });
+
+  it("höchstens zwei „Nicht abwerben“ je Klub", () => {
+    const gs = eingeschlagen();
+    const h = klubHandelVon(gs);
+    const zwei = { ...gs, seasonState: { ...gs.seasonState, klubHandel: { ...h, gespraeche: {}, abmachungen: [...h.abmachungen, { ...h.abmachungen[0]!, id: "x2", geberTeamId: "C-K" }] } } } as GameState;
+    expect(schlageVor(zwei, "T-G", "C-K", vorschlag, true).ok).toBe(false);
   });
 
   it("ein Gefallen wird nie zu Geld", () => {

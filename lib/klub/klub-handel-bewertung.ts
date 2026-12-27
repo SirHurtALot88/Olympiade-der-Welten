@@ -6,7 +6,7 @@ import type { GameState, GespraechPosten } from "@/lib/data/olyDataTypes";
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { gedaechtnisSumme, klubWert, KLUB_GEDAECHTNIS_ZAHLEN } from "@/lib/klub/klub-beziehung";
-import { geldText, hatWortGebrochen, interesseStufe, klubHandelVon } from "@/lib/klub/klub-handel-lesen";
+import { geldText, gespraechsWoche, hatWortGebrochen, interesseStufe, klubHandelVon } from "@/lib/klub/klub-handel-lesen";
 import { getLendableCash } from "@/lib/finance/loan-service";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
@@ -25,6 +25,17 @@ export const KLUB_HANDEL_ZAHLEN = {
   punkte: 5,
   /** Darunter redet ein Klub gar nicht über Abmachungen. */
   keineChanceAb: -4,
+  /** „Nicht abwerben“ und „Nicht bieten“: so viele laufende Zusagen dieser Art verträgt ein Klub gleichzeitig. */
+  zusagenMax: 2,
+  nichtAbwerben: {
+    /** Grundpreis (C): ein Wort für eine ganze Saison ist nie fast umsonst. */
+    grund: 2.5,
+    /** Je Spieler von mir, den sie wollen: fester Teil und Anteil am Marktwert, nach Interesse-Stufe (2 interessiert, 3 Wunschziel). */
+    interessiert: { fest: 1.5, anteil: 0.08 },
+    wunschziel: { fest: 3, anteil: 0.15 },
+    /** Wie stark mein Kader für sie ist: Anteil am Marktwert über ihrem Kaderschnitt, die fünf Besten. */
+    kaderAnteil: 0.1,
+  },
   /** Unter Menschen: höchstens so viel über dem Wert der Zeilen der Gegenseite darf Geld fließen. */
   menschenGeldFaktor: 1.35,
 } as const;
@@ -65,6 +76,22 @@ export function visierte(gameState: GameState, vonTeamId: string, beiTeamId: str
   return gameState.rosters.filter((r) => r.teamId === beiTeamId && merk.has(r.playerId)).map((r) => r.playerId);
 }
 
+/** Was der Klub `gegen` aufgibt, wenn er diese Saison bei mir nicht zugreifen darf. */
+export function nichtAbwerbenPreis(gameState: GameState, ich: string, gegen: string): number {
+  const n = Z.nichtAbwerben;
+  const mw = (teamId: string) => gameState.rosters.filter((r) => r.teamId === teamId).map((r) => ({ id: r.playerId, wert: marktwertFuerId(gameState, r.playerId) }));
+  const ihre = mw(gegen);
+  const schnitt = ihre.length ? ihre.reduce((s, p) => s + p.wert, 0) / ihre.length : 0;
+  const meine = mw(ich);
+  const interesse = meine.reduce((s, p) => {
+    const stufe = interesseStufe(gameState, gegen, p.id);
+    const satz = stufe === 3 ? n.wunschziel : stufe === 2 ? n.interessiert : null;
+    return satz ? s + satz.fest + p.wert * satz.anteil : s;
+  }, 0);
+  const staerke = meine.map((p) => Math.max(0, p.wert - schnitt)).sort((a, b) => b - a).slice(0, 5).reduce((s, w) => s + w, 0);
+  return r1(n.grund + interesse + staerke * n.kaderAnteil);
+}
+
 export type PostenWert = { nutzen: number; kosten: number };
 
 /** `spalte` aus Sicht von `ich`: `gebe` = ich lege es hin, `bekomme` = der Klub `gegen` legt es hin. Werte aus Sicht von `gegen`. */
@@ -80,14 +107,14 @@ export function postenWert(gameState: GameState, ich: string, gegen: string, pos
         : { nutzen: 0, kosten: 0.2 + berichtWert(gameState, gegen, ich, posten.playerId) * 0.8 };
     case "nicht_abwerben":
       // Gilt für beide: sie gewinnen Schutz vor mir und geben ihre eigenen Ziele bei mir auf.
-      return { nutzen: 0.5 + Math.min(4, visierte(gameState, ich, gegen).length) * 0.9, kosten: Math.min(4, visierte(gameState, gegen, ich).length) * 1 };
+      return { nutzen: 0.5 + Math.min(4, visierte(gameState, ich, gegen).length) * 0.9, kosten: nichtAbwerbenPreis(gameState, ich, gegen) };
     case "vorkaufsrecht": {
       const stufe = interesseStufe(gameState, gegen, posten.playerId);
       return spalte === "gebe" ? { nutzen: mw(posten.playerId) * [0.02, 0.04, 0.07, 0.1][stufe]!, kosten: 0 } : { nutzen: 0, kosten: 0.5 + mw(posten.playerId) * 0.1 };
     }
     case "nicht_bieten": {
       const stufe = interesseStufe(gameState, gegen, posten.playerId);
-      return spalte === "gebe" ? { nutzen: mw(posten.playerId) * [0, 0.03, 0.06, 0.1][stufe]!, kosten: 0 } : { nutzen: 0, kosten: 0.2 + mw(posten.playerId) * [0, 0.04, 0.08, 0.14][stufe]! };
+      return spalte === "gebe" ? { nutzen: mw(posten.playerId) * [0, 0.03, 0.06, 0.1][stufe]!, kosten: 0 } : { nutzen: 0, kosten: 1 + mw(posten.playerId) * [0.02, 0.06, 0.18, 0.3][stufe]! };
     }
     case "gefallen":
       return spalte === "gebe" ? { nutzen: Z.gefallenWert[posten.groesse] * g.gefallen, kosten: 0 } : { nutzen: 0, kosten: Z.gefallenWert[posten.groesse] * g.gefallen };
@@ -100,6 +127,47 @@ export function postenWert(gameState: GameState, ich: string, gegen: string, pos
 export function stimmungGegen(gameState: GameState, gegen: string, ich: string): number {
   const gm = getTeamGeneralManager(gameState, gegen);
   return klubWert(gameState, gegen, ich) + (gm ? KLUB_GEDAECHTNIS_ZAHLEN.gedaechtnisAnteil * gedaechtnisSumme(gameState, gm.assignment.gmId, ich) : 0);
+}
+
+type AntwortArt = "einverstanden" | "fehlt" | "keine_chance" | "nichts" | "stimmung";
+
+export const KLUB_SAETZE: Record<ManagerCharakter, Record<AntwortArt, string[]>> = {
+  ruhig: {
+    einverstanden: ["Ich habe nachgerechnet. Das passt.", "Gut. So können wir beide ruhig schlafen.", "Einverstanden. Halten wir es schriftlich fest."],
+    fehlt: ["Fast. Die Rechnung geht noch nicht ganz auf.", "Ich sehe, wohin du willst. Ein Stück fehlt mir noch.", "Lass uns nichts überstürzen. Leg noch etwas dazu."],
+    keine_chance: ["Nein. Das rechnet sich für uns nicht.", "So weit liegen wir auseinander, da warte ich lieber.", "Dafür gebe ich das nicht her."],
+    nichts: ["Davon haben wir nichts.", "Ich wüsste nicht, was uns das bringt."],
+    stimmung: ["Mit euch mache ich im Moment nichts ab.", "Dafür fehlt mir das Vertrauen."],
+  },
+  taktiker: {
+    einverstanden: ["Ein sauberer Zug. Hand drauf.", "Das nützt uns beiden. Abgemacht.", "Genau so hatte ich es mir ausgemalt."],
+    fehlt: ["Interessant. Aber du hältst noch etwas zurück.", "Noch ein Zug, dann stimmt die Stellung.", "Nah dran. Zeig mir, was du noch hast."],
+    keine_chance: ["Netter Versuch.", "Du glaubst nicht ernsthaft, dass ich das nehme.", "Das wäre ein schlechter Tausch, und das weißt du."],
+    nichts: ["Damit kann ich nichts anfangen.", "Das ist für uns keine Karte."],
+    stimmung: ["Ich merke mir, wer mir wie gegenübersteht. Nein.", "Euch gebe ich mein Wort nicht."],
+  },
+  draufgaenger: {
+    einverstanden: ["Gekauft! Schlag ein.", "Na also, geht doch. Hand drauf!", "Mach ich. Zurückschauen ist was für andere."],
+    fehlt: ["Komm schon, da geht noch was!", "Fast hast du mich. Leg nach!", "Halbe Sachen mag ich nicht. Mehr!"],
+    keine_chance: ["Ha! Träum weiter.", "Dafür stehe ich nicht mal auf.", "Viel zu wenig, Freund."],
+    nichts: ["Was soll ich damit?", "Langweilig. Nächstes Angebot."],
+    stimmung: ["Mit euch? Ganz sicher nicht.", "Vergiss es, ihr seid bei mir unten durch."],
+  },
+  hitzkopf: {
+    einverstanden: ["Abgemacht, aber halt ja dein Wort!", "Gut! Endlich mal ein vernünftiges Angebot.", "Schlag ein, bevor ich es mir anders überlege."],
+    fehlt: ["Du knauserst doch! Leg was drauf.", "Das reicht mir noch nicht, und zwar deutlich spürbar.", "Willst du mich ärgern? Noch ein Stück, dann reden wir."],
+    keine_chance: ["Willst du mich beleidigen?", "Raus damit, das ist ja lachhaft!", "Nein. Und frag nicht noch mal so."],
+    nichts: ["Das bringt mir überhaupt nichts!", "Behalt den Kram."],
+    stimmung: ["Nach allem, was war? Niemals!", "Mit euch bin ich fertig."],
+  },
+};
+
+/** Fester, aber wechselnder Satz: gleiche Woche und gleicher Klub sagen dasselbe. */
+function satzFuer(gameState: GameState, gegen: string, art: AntwortArt): string {
+  const liste = KLUB_SAETZE[managerCharakterFuer(gameState, gegen)][art];
+  let h = 2166136261;
+  for (const zeichen of `${gespraechsWoche(gameState)}|${gegen}|${art}`) h = Math.imul(h ^ zeichen.charCodeAt(0), 16777619) >>> 0;
+  return liste[h % liste.length]!;
 }
 
 export type Antwort = { stufe: "keine_chance" | "fehlt" | "einverstanden"; satz: string; fehlt: string | null };
@@ -130,10 +198,10 @@ export function kiAntwort(gameState: GameState, ich: string, gegen: string, gebe
   });
   const stimmung = stimmungGegen(gameState, gegen, ich);
   const verlangtAbmachung = bekomme.some((p, i) => !frei.has(i) && (p.art === "nicht_abwerben" || p.art === "vorkaufsrecht" || p.art === "nicht_bieten" || p.art === "gefallen"));
-  if (stimmung <= Z.keineChanceAb && verlangtAbmachung) return { stufe: "keine_chance", satz: "Mit euch mache ich nichts ab.", fehlt: "Bei dieser Stimmung geben sie euch ihr Wort nicht." };
+  if (stimmung <= Z.keineChanceAb && verlangtAbmachung) return { stufe: "keine_chance", satz: satzFuer(gameState, gegen, "stimmung"), fehlt: "Bei dieser Stimmung geben sie euch ihr Wort nicht." };
   const verlangt = Math.max(0.9, Math.min(1.3, 1 - stimmung * 0.04)) * (hatWortGebrochen(gameState, ich) ? 1.3 : 1);
   const bedarf = verlangt * kosten;
-  if (nutzen + 1e-9 >= bedarf && (nutzen > 0 || frei.size > 0)) return { stufe: "einverstanden", satz: "Das klingt vernünftig. Hand drauf?", fehlt: null };
+  if (nutzen + 1e-9 >= bedarf && (nutzen > 0 || frei.size > 0)) return { stufe: "einverstanden", satz: satzFuer(gameState, gegen, "einverstanden"), fehlt: null };
   const luecke = Math.max(0.1, bedarf - nutzen);
   const geldErlaubt = !bekomme.some((p) => p.art === "geld") && !bekomme.some((p) => p.art === "gefallen");
   const fehlt =
@@ -142,8 +210,8 @@ export function kiAntwort(gameState: GameState, ich: string, gegen: string, gebe
       : geldErlaubt
         ? `Leg etwa ${geldText(Math.ceil((luecke / gewichte.geld) * 2) / 2)} dazu.`
         : "Nimm etwas von deiner Seite der Wünsche weg.";
-  if (nutzen >= bedarf * 0.6) return { stufe: "fehlt", satz: "Wir sind nah dran. Leg noch etwas dazu, dann reden wir.", fehlt };
-  return { stufe: "keine_chance", satz: nutzen <= 0 ? "Davon haben wir nichts. So nicht." : "Da fehlt zu viel. So nicht.", fehlt };
+  if (nutzen >= bedarf * 0.6) return { stufe: "fehlt", satz: satzFuer(gameState, gegen, "fehlt"), fehlt };
+  return { stufe: "keine_chance", satz: satzFuer(gameState, gegen, nutzen <= 0 ? "nichts" : "keine_chance"), fehlt };
 }
 
 /** Was `gegen` an Geld überhaupt herausgeben kann: nur, was über seinem Puffer liegt. */

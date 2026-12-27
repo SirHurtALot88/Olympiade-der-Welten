@@ -3850,6 +3850,24 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       {/* KLUBGESPRÄCH: geöffnet über `oeffneKlubGespraech` (`lib/foundation/klub-gespraech-ruf.ts`). */}
       <KlubGespraechHost
         sende={sendeKlubGespraech}
+        kopf={
+          activeManagerTeamId ? (
+            <>
+              <FoundationKopfKennzahlen
+                gameState={gameState}
+                teamId={activeManagerTeamId}
+                playerRatingsById={kopfRatingsById}
+                kasseLabel={formatNlCoins(gameState.teams.find((t: { teamId: string }) => t.teamId === activeManagerTeamId)?.cash ?? 0)}
+              />
+              <div className="woche">
+                <small>Saison {Number(/(\d+)$/.exec(gameState.season.id)?.[1] ?? 1)} · Spieltag</small>
+                <b>
+                  {gameState.season.currentMatchday} / {gameState.season.matchdayIds?.length || 20}
+                </b>
+              </div>
+            </>
+          ) : null
+        }
         onTransfertisch={() => setFoundationView("marketV2", setActiveView, { push: true })}
       />
     </main>

@@ -33,6 +33,7 @@ import {
   postenText,
   spielerName,
   teamName,
+  zusagenVoll,
 } from "@/lib/klub/klub-handel-lesen";
 import { kasseFreiFuerKauf, vorstandGibtAbloeseFrei } from "@/lib/market/angebot-vorgang";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
@@ -60,6 +61,8 @@ export type GespraechAnsicht = {
   geld: { gebeMax: number; bekommeMax: number };
   tickt: Array<{ wort: string; satz: string }>;
   warnung: string;
+  /** Warum eine Zeile fehlt (Obergrenze erreicht). */
+  grenze: string | null;
 };
 
 /** Ein Posten bekommt genau einen Platz je Seite: Art plus Spieler bzw. Größe. */
@@ -113,6 +116,7 @@ export function kandidaten(gameState: GameState, ich: string, gegen: string): { 
   const gefallen = offeneGefallen(gameState, ich, gegen);
   const abmachungen = laufendeAbmachungen(gameState, ich, gegen);
   const abgemacht = (art: string, playerId?: string) => abmachungen.some((a) => a.art === art && (!playerId || a.playerId === playerId));
+  const abwerbenVoll = zusagenVoll(gameState, ich, "nicht_abwerben", Z.zusagenMax) || zusagenVoll(gameState, gegen, "nicht_abwerben", Z.zusagenMax);
   const kader = (teamId: string) => gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId);
   const alle = gameState.rosters.map((r) => r.playerId);
   const meine = new Set(kader(ich));
@@ -137,11 +141,11 @@ export function kandidaten(gameState: GameState, ich: string, gegen: string): { 
 
   const fremd = (id: string) => !meine.has(id) && !ihre.has(id);
   const ihreZiele = mensch ? [] : nachWert(gameState, alle.filter((id) => fremd(id) && interesseStufe(gameState, gegen, id) >= 2));
-  for (const id of ihreZiele.filter((id) => !abgemacht("nicht_bieten", id)).slice(0, KANDIDATEN_MAX)) gebe.push(karte(gameState, ich, gegen, { art: "nicht_bieten", playerId: id }, "gebe"));
+  for (const id of (zusagenVoll(gameState, ich, "nicht_bieten", Z.zusagenMax) ? [] : ihreZiele).filter((id) => !abgemacht("nicht_bieten", id)).slice(0, KANDIDATEN_MAX)) gebe.push(karte(gameState, ich, gegen, { art: "nicht_bieten", playerId: id }, "gebe"));
   const wunsch = new Set((gameState.seasonState.transferWishlist ?? []).filter((z) => z.teamId === ich).map((z) => z.playerId));
-  for (const id of nachWert(gameState, alle.filter((id) => fremd(id) && wunsch.has(id) && !abgemacht("nicht_bieten", id))).slice(0, KANDIDATEN_MAX)) bekomme.push(karte(gameState, ich, gegen, { art: "nicht_bieten", playerId: id }, "bekomme"));
+  for (const id of nachWert(gameState, alle.filter((id) => fremd(id) && wunsch.has(id) && !abgemacht("nicht_bieten", id) && !zusagenVoll(gameState, gegen, "nicht_bieten", Z.zusagenMax))).slice(0, KANDIDATEN_MAX)) bekomme.push(karte(gameState, ich, gegen, { art: "nicht_bieten", playerId: id }, "bekomme"));
 
-  if (!abgemacht("nicht_abwerben")) bekomme.push(karte(gameState, ich, gegen, { art: "nicht_abwerben" }, "bekomme"));
+  if (!abgemacht("nicht_abwerben") && !abwerbenVoll) bekomme.push(karte(gameState, ich, gegen, { art: "nicht_abwerben" }, "bekomme"));
 
   if (!mensch) {
     // Höchstens zwei offene Scheine je Richtung: ein dritter wird nicht angenommen.
@@ -236,6 +240,11 @@ export function gespraechAnsicht(gameState: GameState, ich: string, gegen: strin
     spruch: mensch ? `${team.name} wird von einem Menschen geführt. Dein Vorschlag geht in seine Klub-Akte.` : s.zu === "geplatzt" ? "Für diese Woche reicht es mir." : s.zu === "einig" ? "Abgemacht. Nächste Woche wieder." : (antwort?.satz ?? begruessung(gameState, ich, gegen, s.wert)),
     antwort,
     zu: mensch ? null : s.zu,
+    grenze: zusagenVoll(gameState, ich, "nicht_abwerben", Z.zusagenMax)
+      ? "„Nicht abwerben“ geht nicht: du hast schon zwei laufende Zusagen."
+      : zusagenVoll(gameState, gegen, "nicht_abwerben", Z.zusagenMax)
+        ? "„Nicht abwerben“ geht nicht: dieser Klub hat schon zwei laufende Zusagen."
+        : null,
     gebe: k.gebe,
     bekomme: k.bekomme,
     geld: { gebeMax: geldMax(gameState, ich), bekommeMax: mensch ? geldMax(gameState, gegen) : kiFreiesGeld(gameState, gegen) },
@@ -299,6 +308,9 @@ export function antworteAufAnruf(gameState: GameState, meinTeamId: string, anruf
     const grund = pruefeVorschlag(gameState, anruf.vonTeamId, meinTeamId, v);
     if (grund) return { ok: false, grund };
     return { ok: true, gameState: mitStatus(schliesseAb(gameState, anruf.vonTeamId, meinTeamId, v.gebe, v.bekomme), "angenommen"), antwort: null };
+  }
+  if (anruf.gebe.some((p) => p.art === "nicht_abwerben") && (zusagenVoll(gameState, meinTeamId, "nicht_abwerben", Z.zusagenMax) || zusagenVoll(gameState, anruf.vonTeamId, "nicht_abwerben", Z.zusagenMax))) {
+    return { ok: false, grund: "Mehr als zwei „Nicht abwerben“ gleichzeitig gehen nicht." };
   }
   for (const p of anruf.gebe) {
     if (p.art === "geld" && p.betrag > geldMax(gameState, meinTeamId) + 1e-9) return { ok: false, grund: "Dafür reicht dein freies Geld nicht." };

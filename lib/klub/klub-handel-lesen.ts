@@ -52,6 +52,11 @@ export function laufendeAbmachungen(gameState: GameState, a: string, b?: string)
   );
 }
 
+/** Hat dieser Klub schon so viele laufende Zusagen dieser Art, wie er verträgt? „Nicht bieten“ zählt nur beim Gebundenen. */
+export function zusagenVoll(gameState: GameState, teamId: string, art: "nicht_abwerben" | "nicht_bieten", max: number): boolean {
+  return laufendeAbmachungen(gameState, teamId).filter((a) => a.art === art && (art === "nicht_abwerben" || a.geberTeamId === teamId)).length >= max;
+}
+
 /** Welche Zusagen bricht ein Gebot von `kaeufer` für `playerId` beim Klub `verkaeufer`? */
 export function brichtMitGebot(gameState: GameState, kaeufer: string, verkaeufer: string, playerId: string): KlubAbmachung | null {
   if (!klubGespraechAktivFuer(gameState)) return null;

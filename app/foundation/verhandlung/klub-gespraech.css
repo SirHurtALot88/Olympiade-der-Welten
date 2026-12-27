@@ -52,3 +52,7 @@
 }
 
 .kgespraech .weiter button { background: var(--gold); box-shadow: none; color: #1a1408; clip-path: polygon(1.6% 0, 100% 0, 98.4% 100%, 0 100%); }
+.kgespraech .klubzahlen { display: flex; align-items: center; gap: calc(var(--u) * 0.8); margin-left: calc(var(--u) * 1.4); min-width: 0; }
+.kgespraech .klubzahlen .woche { border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); padding: calc(var(--u) * 0.25) calc(var(--u) * 0.9); display: grid; }
+.kgespraech .klubzahlen .woche small { color: var(--gold); font-size: calc(var(--u) * 0.8); font-weight: 700; }
+.kgespraech .klubzahlen .woche b { font-size: calc(var(--u) * 1.3); line-height: 1.1; }
