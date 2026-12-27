@@ -161,12 +161,16 @@ export function mitKlubPlan(gameState: GameState, teamId: string, kandidaten: Fe
   const plan = klubPlanVon(gameState, teamId);
   if (!plan) return kandidaten;
   const urteil = new Map(plan.kader.map((z) => [z.playerId, z] as const));
+  const vergeben = new Set(angeboteDerSaison(gameState).filter(angebotLebt).map((a) => a.playerId));
   const bleiben = kandidaten.filter((k) => (urteil.get(k.playerId)?.urteil ?? "abgeben") === "abgeben");
   const geldnot = plan.kader
     .filter((z) => z.urteil === "abgeben" && z.grund === "geld" && !bleiben.some((k) => k.playerId === z.playerId))
     .flatMap((z) => {
       const vertrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === z.playerId);
-      return vertrag ? [{ teamId, playerId: z.playerId, activePlayerId: vertrag.id, grund: "teuer" as const, dringlichkeit: vertrag.salary ?? 0 }] : [];
+      // Der Plan kann ein paar Spieltage alt sein: die Sperren gelten von heute.
+      if (!vertrag || vergeben.has(z.playerId) || istUnverkaeuflich(gameState, z.playerId) || istFrischVerlaengert(gameState, z.playerId)) return [];
+      if (nurNochAbloesefrei(gameState, vertrag) || istVerletzt(gameState, z.playerId, teamId)) return [];
+      return [{ teamId, playerId: z.playerId, activePlayerId: vertrag.id, grund: "teuer" as const, dringlichkeit: vertrag.salary ?? 0 }];
     });
   return [...geldnot, ...bleiben.sort((a, b) => Number(urteil.get(b.playerId) != null) - Number(urteil.get(a.playerId) != null))];
 }

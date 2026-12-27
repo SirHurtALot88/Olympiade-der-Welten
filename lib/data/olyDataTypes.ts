@@ -263,6 +263,8 @@ export type KlubPlanWunsch = {
   /** Spieltag, an dem der Spieler auf die Liste kam. */
   seit: string | null;
   weg: KlubPlanWeg;
+  /** Auf der Liste, weil er zu den besten bezahlbaren gehört, nicht wegen einer Lücke. */
+  star?: true;
 };
 
 export type KlubPlan = {
@@ -277,8 +279,8 @@ export type KlubPlan = {
   schwaechen: KlubPlanSchwaeche[];
   kader: KlubPlanKaderZeile[];
   wuensche: KlubPlanWunsch[];
-  /** Merker fuer die Ereignis-Anlaesse: feste Einnahmen, verletzte Kernspieler, Kasse unter Reserve. */
-  merker: { einnahmen: number; verletzt: string[]; knapp: boolean };
+  /** Merker fuer die Ereignis-Anlaesse: feste Einnahmen, verletzte Kernspieler, Manager (GM-Id), Kasse unter Reserve. */
+  merker: { einnahmen: number; verletzt: string[]; manager?: string | null; knapp: boolean };
 };
 
 /** KB1a (19.12.): ein Gebot eines KI-Teams auf einen Spieler eines fremden Teams, gerechnet im Fenster-/Spieltagsabschluss. Noch keine Buchung. */
@@ -1047,7 +1049,28 @@ export type TeamGeneralManagerAssignment = {
   previousGmId?: string | null;
   /** Saison, in der hier zuletzt wirklich ein ANDERER Sportchef kam (`assignedSeasonId` wird jede Saison neu gesetzt, auch beim Behalten). */
   changedSeasonId?: string | null;
-  dismissalReason?: "low_board_confidence" | "high_board_pressure" | null;
+  dismissalReason?: ManagerEntlassungsGrund | null;
+  /** Nur bei einem Wechsel mitten in der Saison (Manager-Karussell): der gewertete Spieltag. */
+  changedMatchdayId?: string;
+  changedSpieltag?: number;
+};
+
+export type ManagerEntlassungsGrund =
+  | "low_board_confidence"
+  | "high_board_pressure"
+  | "board_objective_missed"
+  | "losing_streak"
+  | "cash_crisis";
+
+export type ManagerWechselEintrag = {
+  seasonId: string;
+  /** `null` = Wechsel zum Saisonstart. */
+  matchdayId: string | null;
+  spieltag: number | null;
+  teamId: string;
+  alterGmId: string;
+  neuerGmId: string;
+  grund: ManagerEntlassungsGrund | null;
 };
 
 export type PlayerAttributeSheetStats = {
@@ -2611,6 +2634,8 @@ export type SpieltagFinanzBuchung = {
   abfindungRate?: number;
   /** Behandlung chronischer Leiden an diesem Spieltag (<= 0, Stempel `leidenBehandlung`). */
   leidenBehandlung?: number;
+  /** Zinsen auf die Kasse (Stempel `zinsen`): Strafzins auf ein Minus (< 0) oder Guthabenzins (> 0). */
+  zinsen?: number;
   kreditEingang?: number;
   kredit?: SpieltagKreditPosten[];
   /**
@@ -2632,6 +2657,7 @@ export type SpieltagFinanzBuchung = {
     tickets?: number;
     tvGeld?: number;
     leidenBehandlung?: number;
+    zinsen?: number;
   };
   createdAt: string;
 };
@@ -5825,6 +5851,16 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** INTERESSE_STUFEN (27.12., lib/resolve/interesse-stufen.ts): Wechselliste der laufenden Saison. */
   interesseStufen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** MANAGER_KARUSSELL (27.12., lib/resolve/manager-karussell.ts): Stempel, nur neue Spiele. */
+  managerKarussell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Alle Manager-Wechsel mit Stempel `managerKarussell`: Stationen der Manager und Quelle der Zeitungsmeldung. */
+  managerWechsel?: ManagerWechselEintrag[];
+  /** Leitzins der Saison samt Wirtschaftsfaktor (lib/finance/zinsen-stand.ts), geschrieben von der Spieltagsbuchung. */
+  leitzins?: { seasonId: string; satz: number; faktor: number } | null;
+  /** ZINSEN (27.12., lib/resolve/zinsen.ts): Strafzins auf ein Minus, Guthabenzins auf grosse Kassen; `ursprung: "neu"` = neues Spiel mit der Regel. */
+  zinsen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_DUELL (27.12., lib/resolve/ki-duell.ts): Wechselliste der laufenden Saison. */
+  kiDuell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
    * SPUR MENSCHEN (26.12., Pakete M1 bis M13): `menschenRegel` sagt, welche Teile dieses Spiel hat (`teile`, nur neue Spiele;
    * `aus` = per Schalter abgeschaltet), Abfrage nur `menschenTeilAktiv` (lib/resolve/menschen-regel.ts). Alle Felder darunter
@@ -5959,6 +5995,8 @@ export type SeasonState = {
   klubPlan?: Record<string, KlubPlan> | null;
   /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */
   kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Paket K6 (27.12., `lib/resolve/ki-draft-plan.ts`): KI füllt im Startdraft gezielt hintere Disziplinen. */
+  kiDraftPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** START_ZIELE (22.12., lib/resolve/start-ziele.ts): Wechselliste der laufenden Saison. */
   startZiele?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**

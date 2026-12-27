@@ -52,6 +52,7 @@ import {
 } from "@/lib/foundation/player-league-heat";
 import { groupObjectivesByCategory } from "@/lib/foundation/team-board-objectives";
 import { getTeamGeneralManager, getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
+import { gmWechselDerSaison } from "@/lib/foundation/gm-story";
 import { compareTeamRosterPlayersByOvrOrMarketValue } from "@/lib/foundation/team-roster-player-sort";
 import { getTeamAxisRankTooltip } from "@/lib/foundation/tabs/teams-ui-helpers";
 import { isSeasonDisciplineKey } from "@/lib/season/season-discipline-area-groups";
@@ -67,6 +68,7 @@ import type {
   Discipline,
   DisciplineCategory,
   GameState,
+  ManagerEntlassungsGrund,
   Player,
   PlayerInjuryStatus,
 } from "@/lib/data/olyDataTypes";
@@ -130,8 +132,11 @@ function formatControlModeLabel(value: TeamDetailDrawerData["controlMode"]): str
   return "Beobachtet";
 }
 
-function formatGmDismissalReason(reason: "low_board_confidence" | "high_board_pressure"): string {
+function formatGmDismissalReason(reason: ManagerEntlassungsGrund): string {
   if (reason === "low_board_confidence") return "Board-Vertrauen zu niedrig";
+  if (reason === "board_objective_missed") return "Saisonziel klar verfehlt";
+  if (reason === "losing_streak") return "Negativserie";
+  if (reason === "cash_crisis") return "Kasse im Minus";
   return "Board-Druck zu hoch";
 }
 
@@ -924,8 +929,9 @@ export default function TeamProfileNewLook({
             gmName: liveGm.profile.name,
             gmTitle: liveGm.profile.title,
             isLive: true,
-            previousGmName: liveGm.assignment.previousGmId ? resolveGmName(liveGm.assignment.previousGmId) : null,
-            dismissalReason: liveGm.assignment.dismissalReason ?? null,
+            // A5: „Nachfolger von“ nur in der Saison des Wechsels.
+            previousGmName: resolveGmName(gmWechselDerSaison(liveGm.assignment, foundationGameState.season.id).previousGmId),
+            dismissalReason: gmWechselDerSaison(liveGm.assignment, foundationGameState.season.id).dismissalReason,
           },
         ]
       : [];

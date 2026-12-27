@@ -75,7 +75,8 @@ function disziplinName(gameState: GameState, id: string | null): string | null {
 function ausWunsch(gameState: GameState, plan: KlubPlan, wunsch: KlubPlanWunsch, grundpreis: number | null, pr: Pronomen): { stufe: InteresseStufe; grund: string } {
   const disziplin = disziplinName(gameState, wunsch.disciplineId);
   const platz = plan.schwaechen.find((s) => s.disciplineId === wunsch.disciplineId)?.rang ?? null;
-  const fuer = disziplin ? `suchen Verstärkung für ${disziplin}${platz ? ` (Platz ${platz} in ihrer Liga)` : ""}` : "suchen Verstärkung in der Breite";
+  // Ein Stern-Platz (Klub-Plan) hat keine Disziplin und ist kein Wunsch nach Breite: der Klub will die Klasse.
+  const fuer = wunsch.star ? "suchen einen Star" : disziplin ? `suchen Verstärkung für ${disziplin}${platz ? ` (Platz ${platz} in ihrer Liga)` : ""}` : "suchen Verstärkung in der Breite";
   const passend = grundpreis == null || wunsch.hoechstpreis >= INTERESSE_PASSEND_AB * grundpreis;
   if (passend && wunsch.weg === "kasse") return { stufe: "will", grund: `${fuer} und haben das Geld.` };
   if (passend && wunsch.weg === "raten") return { stufe: "will", grund: `${fuer} und würden in Raten zahlen.` };

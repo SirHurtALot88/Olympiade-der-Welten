@@ -10,6 +10,9 @@
  *
  * Aufruf: `scripts/wirtschafts-benchmark/lauf.ts`. Vorlage der Weltrechnung: Fable-Konzept 20.12. (`welt-modell.mjs`), Abschnitt 15.
  */
+import { computeLoanTerms } from "@/lib/finance/kredit-konditionen-rein";
+import { computeTeamLoanRate } from "@/lib/finance/loan-service";
+import { naechsterLeitzins, ZINSEN, zinsJeSpieltag, zinsSaetze } from "@/lib/finance/zinsen";
 import { berechneGeldRest, kostenMitFehlendenPlaetzen, lohnWachstumEinnahmenFaktor, lohnWachstumFaktor } from "@/lib/sponsors/geld-rest-modell";
 import fs from "node:fs";
 import path from "node:path";
@@ -54,6 +57,7 @@ export const ECHT_ODER_SCHALTER: ReadonlyArray<{ baustein: string; art: "echt" |
   { baustein: "Weltfaktor (Salary-Faktor) und Welt-Börse: Würfel, Ausblick, Fans/Marketing voll elastisch", art: "echt", quelle: "lib/season/welt-boerse.ts (boerseSchritt, marktIndexNach, BOERSE); Würfel `spiel` (0,82 bis 1,24 gleichverteilt, Stempel weltBoerse = alt) nachgebaut aus lib/season/season-economy-factors.ts; Elastizität Sponsor 1, Fans/Marketing 1 (alt 0,7, Spiel 0,8/0,6). Angriff (B) ist Schalter `angriff` (im Spiel: leichte Näherung in kiHebelWahl)" },
   { baustein: "Notreserve statt Rücklage plus Puffer, Überhang als Budget, Gehälter folgen der Konjunktur", art: "echt", quelle: "Stempel `notReserve` (`lib/resolve/not-reserve.ts`, Regel `docs/regeln/not-reserve.md`); das Modell bildet sie mit den Schaltern `ruecklageFaktor`, `tbAnteil`, `angriff`, `lohnKonjunktur` nach, Messung `scripts/wirtschafts-benchmark/horten.ts`" },
   { baustein: "Geldregel unserer Ligen (Stempel `geldRest`, 24.12.): TV-Geld und fester Sponsor zahlen den Rest, Einnahmen beider Ligen = Kosten + (Faktor − 1) × Kassen, Schere 1,75", art: "echt", quelle: "lib/sponsors/geld-rest-modell.ts (berechneGeldRest); die eigenen Einnahmen des Modells sind nur `mf` je Klub, Verteilung im Modell nach Ruf" },
+  { baustein: "Zinsen unserer Ligen (Stempel `zinsen`, 27.12.): Leitzins 10 bis 30 % folgt dem Weltfaktor, Bank und Klub-Kredite daran gebunden, Guthabenzins über 20 C in der Geldregel", art: "echt", quelle: "lib/finance/zinsen.ts, computeLoanTerms, computeTeamLoanRate; gebucht je Halbjahr statt je Spieltag, darum ist der Strafzins aufs Minus hier zu klein; Beziehung der Klubs ist Schalter (gleichverteilt 0 bis 4); Auslandsklubs wie bisher; `--zinsen alt`" },
   { baustein: "Leichtes Wachstum (Stempel `lohnWachstum`, 24.12.): neue Verträge +1,5 % je Saison, 25 % Grundlinie in den Kosten der Geldregel", art: "echt", quelle: "lib/sponsors/geld-rest-modell.ts (lohnWachstumFaktor, berechneGeldRest); die Auslandsklubs folgen im Modell ohnehin ihren Gehältern (Topf), feste Auslands-Einnahmen (Stempel auslandGeld) sind nicht modelliert" },
   { baustein: "Ligageld (Stempel `ligageld`: `laufend` = laufende Saison plus vier Vorjahre, `wertung` = Vorjahre, `neu` = Preisgeld): Verteilung INNERHALB einer Liga nach Wertung", art: "schalter", quelle: "lib/sponsors/ligageld-spielstand.ts (ligageldWertungsRang); das Modell hält die Einnahmen je Klub fest (`olyEinnahmen`/`sponsor`), die Summe je Liga ist bei allen Fassungen gleich (Summe der Ränge n(n+1)/2), also keine Wirkung auf die Weltsummen; Fahrstuhl-Check: scripts/miss-ligageld-laufend.mjs" },
   { baustein: "Geldgebäude neu (Fanshop, Marketing-Zentrale, KI-Bau bei Rückzahlung) und Teammarke nach Fans (Stempel `gebaeudeWerte`, `marketingRegel.teammarke`, 24.12.)", art: "fehlt", quelle: "docs/regeln/gebaeude-werte.md; im Spiel gebaut, das Modell rechnet ohne Gebäude (Liga-Summe bleibt nach Geldregel gleich)" },
@@ -154,7 +158,10 @@ export type Parameter = {
   verlaengerungRest: number;
   abfindung: [number, number];
   kreditGrenze: number;
+  /** Satz ohne die Zins-Regel (Auslandsklubs und `zinsen: false`). */
   bankZins: number;
+  /** Zinsen unserer 40 Klubs (Stempel `zinsen`, 27.12.): Leitzins, Dispo, Guthabenzins. `false` = Rueckweg `OLY_ZINSEN=alt`. */
+  zinsen: boolean;
   investorNach: number;
   ausbau: number;
   /** Aufschläge auf den Ablöse-Richtpreis für die besten 6 (Kern) und den einen Unverkäuflichen. */
@@ -298,6 +305,7 @@ export const STANDARD: Parameter = {
   abfindung: [0.25, 1.0],
   kreditGrenze: 0.5,
   bankZins: 0.1,
+  zinsen: true,
   investorNach: 3,
   ausbau: 0.3,
   kernAufschlag: 1.2,
@@ -719,6 +727,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   let stufen = 0;
   let grundkosten: number | null = null;
   let kreditNeu = 0;
+  let leitzins: number = ZINSEN.leitzinsStart;
   // Elastizität: Sponsor 1, Fans/Marketing 0,7 (Spiel: Sponsor 1, Marketing 0,8, Tickets 0,6).
   const fansF = (f: number): number => {
     const t = P.fansTeil;
@@ -782,9 +791,9 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
   const lohnApron = (c: Klub) => (E && E.apron === "ohne" ? summe(c.kader, (p) => (p.es ? 0 : p.lohn)) : lohnSumme(c));
 
   // Kontobuch (Σ aller Buchungen einer Saison)
-  type Buch = { einn: number; lohn: number; verw: number; hand: number; abf: number; bankzins: number; bankEin: number; bankAus: number; ausbau: number; investor: number; abl: number; teamzins: number; nichts: number };
+  type Buch = { einn: number; lohn: number; verw: number; hand: number; abf: number; bankzins: number; guthaben: number; bankEin: number; bankAus: number; ausbau: number; investor: number; abl: number; teamzins: number; nichts: number };
   let buch!: Buch;
-  const neuesBuch = (): Buch => ({ einn: 0, lohn: 0, verw: 0, hand: 0, abf: 0, bankzins: 0, bankEin: 0, bankAus: 0, ausbau: 0, investor: 0, abl: 0, teamzins: 0, nichts: 0 });
+  const neuesBuch = (): Buch => ({ einn: 0, lohn: 0, verw: 0, hand: 0, abf: 0, bankzins: 0, guthaben: 0, bankEin: 0, bankAus: 0, ausbau: 0, investor: 0, abl: 0, teamzins: 0, nichts: 0 });
   type LB = { einn: number; lohn: number; ablRein: number; ablRaus: number; hand: number; abf: number; zins: number; tb: number; kann: number; kaeufe: number; zug: number; apron: number; preisSumme: number; preisMw: number; notkredite: number; investor: number; nichts: number; ausbau: number; angr: number };
   let lb!: Record<string, LB>;
   const jeLiga = (): Record<string, LB> => Object.fromEntries(LIGEN.map((l) => [l.id, { einn: 0, lohn: 0, ablRein: 0, ablRaus: 0, hand: 0, abf: 0, zins: 0, tb: 0, kann: 0, kaeufe: 0, zug: 0, apron: 0, preisSumme: 0, preisMw: 0, notkredite: 0, investor: 0, nichts: 0, ausbau: 0, angr: 0 }]));
@@ -996,6 +1005,11 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       const l = lohnSumme(c) / 2;
       const v = P.verwaltung * e;
       c.kasse += e - l - v;
+      if (P.zinsen && c.oly) {
+        const zins = zinsJeSpieltag(c.kasse, 2, zinsSaetze(leitzins));
+        c.kasse += zins;
+        buch.guthaben += zins;
+      }
       buch.einn += e;
       buch.lohn += l;
       buch.verw += v;
@@ -1567,6 +1581,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       klassenGrenze = [e[Math.floor(e.length / 3)]!, e[Math.floor((2 * e.length) / 3)]!];
     }
     for (const c of klubs) c.kaufte = false;
+    if (P.zinsen && s > 1) leitzins = naechsterLeitzins(leitzins, weltF);
     weltF = weltFaktoren[s - 1] ?? 1;
     stufen = wachsend ? s - 1 : 0;
     fGlatt = 0.5 * fGlatt + 0.5 * weltF;
@@ -1594,7 +1609,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
     if (P.geldRest && P.sponsor) {
       // Geldregel (echt): Rest je Liga aus Kosten (mit Auffuellung bis 12), Kassen und eigenen Einnahmen; verteilt nach Ruf.
       const jeLiga = ([1, 2] as const).map((stufe) => klubs.filter((c) => c.oly && c.stufe === stufe));
-      const eigen = (cs: Klub[]) => summe(cs, (c) => P.sponsor!.mf[c.stufe - 1]! * (0.8 + (0.4 * c.ruf) / 100) * fansF(weltF));
+      const eigen = (cs: Klub[]) => summe(cs, (c) => P.sponsor!.mf[c.stufe - 1]! * (0.8 + (0.4 * c.ruf) / 100) * fansF(weltF) + (P.zinsen ? 2 * Math.max(0, zinsJeSpieltag(c.kasse, 2, zinsSaetze(leitzins))) : 0));
       const kosten = (cs: Klub[]) => {
         const schnitt = summe(cs, lohnSumme) / Math.max(1, summe(cs, (c) => c.kader.length));
         return summe(cs, (c) => kostenMitFehlendenPlaetzen({ gehalt: lohnSumme(c), unterhalt: 0, kader: c.kader.length, schnittGehaltLiga: schnitt }));
@@ -1773,7 +1788,10 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       }
       const betrag = Math.min(bedarf, frei2);
       const F = finanzwert(c);
-      const zinsBank = clamp(P.bankZins + (10 - F) * 0.012 - 0.004, 0.07, 0.2);
+      const neueZinsen = P.zinsen && c.oly;
+      const zinsBank = neueZinsen
+        ? computeLoanTerms({ principal: betrag, termSeasons: 2, finances: F, leitzins }).interestRatePerSeason
+        : clamp(P.bankZins + (10 - F) * 0.012 - 0.004, 0.07, 0.2);
       const geber = klubs
         .filter((g) => g !== c && g.kasse - 2 * ruecklage(g) - 0.15 * einn(g) > betrag && summe(klubs, (x) => summe(x.kredite, (k) => (k.geber === g ? k.rest : 0))) + betrag <= 0.25 * g.kasse + 5)
         .map((g) => [hash01(g.i * 7 + s, c.i) + (g.cc ? 0.25 : 0) + (g.kont === c.kont ? 0.2 : 0), g] as const)
@@ -1781,7 +1799,17 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
       if (geber) {
         geber.kasse -= betrag;
         c.kasse += betrag;
-        c.kredite.push({ geber, rest: betrag, zins: Math.max(0.07, zinsBank - 0.03 + (c.oly ? 0 : 0.01)), laufzeit: 2 });
+        const zinsKlub = neueZinsen
+          ? computeTeamLoanRate({
+              bankRate: zinsBank,
+              relationshipValue: 4 * hash01(geber.i * 13, c.i),
+              lenderFinances: finanzwert(geber),
+              lenderHighestDebtRate: Math.max(0, ...geber.kredite.map((k) => k.zins)),
+              guthabenzins: zinsSaetze(leitzins).guthaben,
+              termSeasons: 2,
+            })
+          : Math.max(0.07, zinsBank - 0.03 + (c.oly ? 0 : 0.01));
+        c.kredite.push({ geber, rest: betrag, zins: zinsKlub, laufzeit: 2 });
       } else {
         c.kasse += betrag;
         buch.bankEin += betrag;
@@ -1804,7 +1832,7 @@ export function fuehreBenchmarkAus(eingabe: Partial<Parameter> = {}, roh: Roh[] 
 
     // ── Kennzahlen dieser Saison ──
     const kasse1 = summe(klubs, (c) => c.kasse);
-    const sollBuch = buch.einn - buch.lohn - buch.verw - buch.hand - buch.abf - buch.bankzins + buch.bankEin - buch.bankAus - buch.ausbau + buch.investor + buch.nichts;
+    const sollBuch = buch.einn - buch.lohn - buch.verw - buch.hand - buch.abf - buch.bankzins + buch.guthaben + buch.bankEin - buch.bankAus - buch.ausbau + buch.investor + buch.nichts;
     const top100 = [...spieler].sort((a, b) => b.mw - a.mw).slice(0, 100);
     const jeKlub100 = new Map<Klub, number>();
     for (const p of top100) if (p.klub) jeKlub100.set(p.klub, (jeKlub100.get(p.klub) ?? 0) + 1);

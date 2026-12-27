@@ -25,6 +25,26 @@ Am Saisonende zählt die neue Saison mit dem Satz des Vorstands und ohne Reserve
 (Draufgänger 5 %, Hitzkopf 8 %, Taktiker 12 %, ruhig 20 %). Gehälter und Raten haben eigene Töpfe. Ein Sparer-GM (`bargain_hunter`) hält als Puffer
 weiter seine volle GM-Rücklage. Was darüber liegt, ist frei für Verlängern, Kaufen und Bauen.
 
+**Fehlbetrag:** während der Saison genau die Kassen-Vorschau von Saison-Kredit und Finanzseite (`kassenPrognose`), nicht eine eigene Rechnung. Reicht das Geld
+bis Saisonende nicht, stehen Kaufen und Bauen auf 0, und die teuersten Nicht-Kernspieler kommen auf den Verkaufszettel.
+
+## Stern-Plätze (Koordinator 27.12.)
+
+Ein Teil der 8 Wünsche ist für die besten bezahlbaren Spieler reserviert, die den Klub insgesamt stärker machen, auch ohne Lücke (`star: true`, ohne Disziplin).
+
+| Manager | Plätze |
+|---|---|
+| `star_chaser` | 3 |
+| `elite_curator`, `risk_gambler`, `rivalry_hawk` | 2 |
+| alle übrigen (auch ohne Manager) | 1 |
+| Sparer (`bargain_hunter`) | 0 |
+| Talentsucher (`talent_builder`) | 1, ein junger mit dem höchsten erwarteten Potenzial |
+
+- Kandidat ist nur, wer stärker ist als der sechstbeste eigene Spieler. Unter diesen zählt der Marktwert, wie der Klub ihn sieht, leicht gefärbt vom Manager-Geschmack.
+- Gebiet = Disziplin-Kategorie, in der der Kandidat am besten ist. Je Gebiet höchstens ein Stern; wer dort schon 2 mindestens so starke eigene Spieler hat, nimmt einen anderen.
+- Bezahlbar heißt Kaufgeld und Gehaltsrahmen, auch über Raten oder einen eigenen Verkauf (Wege Kasse, Raten, erst verkaufen; nie Sommer oder Vertragsende).
+- Ab 2 Plätzen stehen die Sterne oben auf der Liste, sonst nach den Lücken.
+
 ## Manager-Charakter
 
 Charakter aus `lib/ai/manager-charakter.ts` (gemeinsam mit K1). `lib/ai/manager-planung.ts` legt Aufteilung, Reserve, Kaderbreite, Preisbereitschaft und
@@ -34,7 +54,7 @@ Vertragsende-Wege ab 0,5) und Sorgfalt (übersieht manchmal einen Spieler, fest 
 ## Wann neu gerechnet wird
 
 Saisonende, neue Saison, Spieltag 5, Winterpause, Spieltag 16; dazwischen nur aus Anlass (Einnahmen über 5 % anders, Kernspieler verkauft oder verletzt,
-Wunsch weggekauft, Kasse knapp). Ohne Anlass bleibt der Plan stehen.
+Wunsch weggekauft, Kasse knapp, Geldnot vorbei, neuer Manager). Ohne Anlass bleibt der Plan stehen.
 
 ## Regeln
 
@@ -47,7 +67,7 @@ Wunsch weggekauft, Kasse knapp). Ohne Anlass bleibt der Plan stehen.
 
 - Merkliste: genau die Wünsche (`ki-merkliste.ts`).
 - Verlängern in der Saison: „verlängern“ zuerst und nie als bloße Ergänzung angeboten, „abgeben“ wird nicht verlängert, „halten“ nie freigegeben.
-- Fehlkauf: was der Plan hält, ist keiner; „abgeben“ zuerst; Geldnot-Abgaben zusätzlich; Ersatz bevorzugt aus den Wünschen.
+- Fehlkauf: was der Plan hält, ist keiner; „abgeben“ zuerst; Geldnot-Abgaben zusätzlich (verletzt, unverkäuflich, frisch verlängert oder schon zugesagt zählt der heutige Stand); Ersatz bevorzugt aus den Wünschen.
 
 ## Offen
 

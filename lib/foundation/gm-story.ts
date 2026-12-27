@@ -32,9 +32,40 @@ export function formatGmDismissalReason(reason: string | null | undefined) {
   if (reason === "low_board_confidence") return "Board Confidence zu niedrig";
   if (reason === "high_board_pressure") return "Board-Druck eskaliert";
   if (reason === "board_pressure") return "Board-Druck eskaliert";
+  if (reason === "board_objective_missed") return "Saisonziel klar verfehlt";
+  if (reason === "losing_streak") return "Negativserie";
+  if (reason === "cash_crisis") return "Kasse im Minus";
   if (reason === "objective_failure") return "Boardziele verfehlt";
   if (reason === "season_reset") return "Season-Neustart";
   return reason.replaceAll("_", " ");
+}
+
+type GmWechselQuelle<S extends string, R extends string> = {
+  source: S;
+  previousGmId?: string | null;
+  dismissalReason?: R | null;
+  changedSeasonId?: string | null;
+};
+type GmWechselSicht<S, R> = { source: S; previousGmId: string | null; dismissalReason: R | null };
+
+/**
+ * A5 (27.12.): Quelle, Vorgänger und Grund bleiben in der Zuweisung stehen (Verlauf), „neu“ ist ein Wechsel aber nur in der Saison,
+ * in der er passiert ist (`changedSeasonId`). Jede Anzeige und jede KI-Reaktion auf „neuer GM“ liest über diese Funktion.
+ */
+export function gmWechselDerSaison<S extends string, R extends string>(assignment: GmWechselQuelle<S, R>, seasonId: string): GmWechselSicht<S | "auto_generated", R>;
+export function gmWechselDerSaison<S extends string, R extends string>(
+  assignment: GmWechselQuelle<S, R> | null | undefined,
+  seasonId: string,
+): GmWechselSicht<S | "auto_generated" | null, R>;
+export function gmWechselDerSaison(
+  assignment: GmWechselQuelle<string, string> | null | undefined,
+  seasonId: string,
+): GmWechselSicht<string | null, string> {
+  if (assignment?.changedSeasonId === seasonId) {
+    return { source: assignment.source, previousGmId: assignment.previousGmId ?? null, dismissalReason: assignment.dismissalReason ?? null };
+  }
+  const source = assignment?.source ?? null;
+  return { source: source === "board_replacement" ? "auto_generated" : source, previousGmId: null, dismissalReason: null };
 }
 
 export function getGmStoryTone(input: GmStoryInput): GmStoryTone {
