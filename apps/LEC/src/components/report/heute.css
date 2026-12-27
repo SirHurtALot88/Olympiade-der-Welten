@@ -37,4 +37,7 @@
 .hx-woche-d.gut { color: #5fbf7a; }
 .hx-woche-d.schlecht { color: #e0705f; }
 .hx-woche-d.neutral { color: var(--muted); }
+.hx-woche-z { font-size: 0.76rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hx-woche-k.haupt { border-color: var(--accent, #c9a14a); }
+.hx-woche-k.haupt .hx-woche-l { color: var(--accent, #c9a14a); }
 @media (max-width: 760px) { .hx-woche { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .hx-woche-w { font-size: 1.3rem; } }
