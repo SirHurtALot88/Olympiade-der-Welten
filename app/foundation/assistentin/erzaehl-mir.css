@@ -1,0 +1,28 @@
+/* „Erzähl mir …“ (27.12.): Fuß der Assistentin-Karte und ihr Fenster. Jede Regel beginnt mit `.erz`. */
+.erz-fuss { flex: none; display: flex; flex-direction: column; gap: 0.4em; padding: 0.6em 0.9em 0.75em; border-top: 1px solid rgba(244, 230, 196, 0.13); }
+.erz-fuss > b { font-size: 1.15em; color: #f4e6c4; }
+.erz-fuss .erz-knoepfe { display: flex; flex-wrap: wrap; gap: 0.4em; }
+.erz-fuss .erz-knoepfe button { flex: 1 1 auto; padding: 0.45em 0.7em; border-radius: 7px; border: 1px solid rgba(244, 230, 196, 0.3); background: #151c29; color: inherit; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.erz-fuss .erz-knoepfe button:hover { border-color: #f0c35a; }
+
+.erz-schleier { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 3vh 2vw; background: rgba(4, 6, 10, 0.78); }
+.erz-fenster { display: flex; flex-direction: column; width: min(64em, 100%); max-height: 100%; overflow: hidden; border-radius: 0.6em; border: 1px solid rgba(244, 230, 196, 0.25); background: #0c1017; color: #dbe2ee; font-family: var(--schrift-zahl); font-size: clamp(16px, 0.62vw + 6px, 24px); }
+.erz-fenster header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em 1em; padding: 0.8em 1.2em; border-bottom: 1px solid rgba(244, 230, 196, 0.13); }
+.erz-fenster h2 { flex: 1; min-width: 0; margin: 0; font: italic 400 1.6em/1.15 var(--schrift-haus); color: #f4e6c4; }
+.erz-fenster nav { display: flex; gap: 0.35em; }
+.erz-fenster header button { padding: 0.4em 0.8em; border-radius: 7px; border: 1px solid rgba(244, 230, 196, 0.3); background: #151c29; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.erz-fenster header button.an { border-color: #f0c35a; background: #2a2414; color: #f0c35a; }
+.erz-fenster .erz-bogen { flex: none; display: flex; align-items: center; gap: 1em; padding: 1em 1.2em 0.8em; }
+.erz-fenster .erz-portrait { width: 5.4em; height: 6.3em; flex: none; object-fit: cover; image-rendering: pixelated; border: 2px solid #f0c35a; border-radius: 8px; }
+.erz-fenster .erz-bogen p { flex: 1; min-width: 0; margin: 0; padding: 0.8em 1em; border-radius: 8px; background: #151c29; font-size: 1.3em; line-height: 1.35; }
+.erz-fenster ul { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.5em; margin: 0; padding: 0 1.2em 1.2em; list-style: none; }
+.erz-fenster li { flex: none; display: flex; align-items: center; gap: 1em; padding: 0.55em 0.9em; border-radius: 8px; border: 1px solid rgba(244, 230, 196, 0.13); border-left: 0.3em solid #f0c35a; background: #101621; }
+.erz-fenster li.erz-ueber, .erz-fenster li.erz-star, .erz-fenster li.erz-glanz { border-left-color: var(--stufe-gruen, #62d394); }
+.erz-fenster li.erz-unter, .erz-fenster li.erz-verletzung { border-left-color: #e2685f; }
+.erz-fenster li > div { display: flex; flex-direction: column; gap: 0.15em; min-width: 0; }
+.erz-fenster li small { color: #9aa7ba; font-size: 0.85em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.erz-fenster li span { font-size: 1.15em; line-height: 1.3; }
+.erz-fenster li span span { font-size: 1em; }
+.erz-fenster .erz-bild { width: 3.8em; height: 3.8em; flex: none; object-fit: cover; border-radius: 7px; border: 1px solid rgba(244, 230, 196, 0.3); background: #151c29; }
+.erz-fenster .erz-wappen { object-fit: contain; }
+.erz-fenster .erz-name { display: inline; padding: 0; border: 0; background: none; color: #f4e6c4; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }

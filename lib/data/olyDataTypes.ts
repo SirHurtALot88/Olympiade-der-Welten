@@ -5050,6 +5050,21 @@ export type AttributStaende = {
   start?: Record<string, number[]>;
 };
 
+/** Leistung gegen Erwartung eines Spielers über eine Saison (27.12., lib/season/erwartung-bilanz.ts). `platz`: Schnitt im Starterfeld. */
+export type SaisonErwartungZeile = {
+  playerId: string;
+  teamId: string;
+  einsaetze: number;
+  pp: number;
+  verglichen: number;
+  verglichenPp: number;
+  erwartet: number;
+  platz: number;
+  erwarteterPlatz: number;
+  /** Schnitt der Starterfelder dieser Einsätze. */
+  feld: number;
+};
+
 export type SeasonSnapshotRecord = {
   snapshotId?: string;
   seasonId: string;
@@ -5089,6 +5104,8 @@ export type SeasonSnapshotRecord = {
   verdichtet?: { version: 1; auftritte: number };
   /** KARRIERE-ARCHIV (22.12., lib/season/karriere-archiv.ts): Auslandssaison, Bank und Podest-Spieltage für die Karriereseite; nur Anzeige. Fehlt in älteren Saisons. */
   karriereArchiv?: KarriereArchiv;
+  /** Leistung gegen Erwartung je Spieler (27.12., „Erzähl mir“: Letzte Saison). Fehlt in älteren Saisons. */
+  erwartungsBilanz?: SaisonErwartungZeile[];
   /** Bilanz je Team und Disziplin (22.12.); fehlt in älteren Saisons. */
   teamDisziplinBilanz?: TeamDisziplinBilanz;
   /** Attribute je Spieler am Saisonende (22.12.); fehlt in älteren Saisons. */
@@ -5870,6 +5887,8 @@ export type SeasonState = {
   winterpause?: { seasonId: string; teams: Record<string, WinterpauseZeile[]>; /** Kleine Anfragen, die der Mensch zurückgeholt hat (Angebots-Kennungen je Team). */ geholt?: Record<string, string[]> } | null;
   /** ASSISTENT FUER DIE ROUTINE (26.12., P12, `lib/assistent/`): Vorgaben und Wochenbericht je Team; nur Spiele mit Saisonkalender. */
   assistent?: Record<string, AssistentTeamStand> | null;
+  /** ASSISTENTIN „Erzähl mir“ (27.12.): je Team, bis wohin sie beim letzten „Seit dem letzten Mal“ erzählt hat. Nur Erinnerung. */
+  assistentRueckblick?: Record<string, import("@/lib/assistent/rueckblick/typen").RueckblickGemerkt> | null;
   /** DREI KARTEN (P7/P8, `lib/foundation/drei-karten.ts`): je Team, was schon Karte war, damit nichts dauernd wiederkommt. */
   kartenMerker?: Record<string, KartenMerker> | null;
   /** GELD_PLAN_KOSTEN (26.12., lib/resolve/geld-plan-kosten.ts): Wechselliste der laufenden Saison. */

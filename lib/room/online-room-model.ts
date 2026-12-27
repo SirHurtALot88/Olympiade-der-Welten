@@ -231,6 +231,8 @@ export type TeamWriteAction =
   | "winterpause"
   /** Vorgaben an den Assistenten fuer die Routine (26.12., /api/assistent). */
   | "assistent_vorgaben"
+  /** Assistentin „Erzähl mir“ (27.12.): merkt je Team, bis wohin sie erzählt hat. */
+  | "assistent_rueckblick"
   /** Gezeigte Drei-Karten der Startseite (27.12., /api/karten-merker). */
   | "karten_merker"
   | "formcards"

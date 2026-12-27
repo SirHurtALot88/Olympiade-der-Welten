@@ -4,7 +4,7 @@
  * DIE ASSISTENTIN FUER DIE ROUTINE (26.12., P12; seit P8 auf der Startseite, „Deine Woche“). Vorlage: das freigegebene
  * Saison-Mockup, Ansicht 3 (rechte Spalte). Nur eigene Teams; Regeln und Saetze aus `lib/assistent/`.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { AssistentVorgaben, GameState, Team } from "@/lib/data/olyDataTypes";
@@ -77,6 +77,8 @@ export function AssistentinKarte(props: {
   gesperrt: boolean;
   onGespeichert: () => Promise<unknown>;
   onFehler: (text: string) => void;
+  /** Fester Fuß unter der Karte (27.12.: „Erzähl mir …“). */
+  fuss?: ReactNode;
 }) {
   const { gameState, team } = props;
   const [schreibt, setSchreibt] = useState(false);
@@ -218,6 +220,7 @@ export function AssistentinKarte(props: {
         ) : null}
         <p className="assi-hinweis">Sie arbeitet nach jedem Spieltag und jeder Woche ohne Spiel. Die Trainingsregel gilt sofort.</p>
       </div>
+      {props.fuss}
     </section>
   );
 }

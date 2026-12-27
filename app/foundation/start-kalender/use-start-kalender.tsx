@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 
 import type { AnsageAnzeige } from "@/app/foundation/start-kalender/Ansage";
 import { AssistentinKarte } from "@/app/foundation/assistentin/AssistentinKarte";
+import { ErzaehlMir } from "@/app/foundation/assistentin/ErzaehlMir";
 import { bucheAntwort, type AntwortWege } from "@/app/foundation/inbox-v2/PostfachModern";
 import { baueKartenInhalt, type KartenAktion, type KartenInhalt } from "@/app/foundation/start-kalender/karten-inhalt";
 import StartKalender, { type StartSicht } from "@/app/foundation/start-kalender/StartKalender";
@@ -278,6 +279,17 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
             gesperrt={eingabe.schreibgeschuetzt}
             onGespeichert={eingabe.onNeuLaden}
             onFehler={setMeldung}
+            fuss={
+              <ErzaehlMir
+                key={teamId}
+                gameState={gameState}
+                teamId={team.teamId}
+                saveId={eingabe.saveId}
+                roomContext={eingabe.roomContext}
+                onSpieler={eingabe.onSpieler}
+                onTeam={eingabe.onTeam}
+              />
+            }
           />
         ) : null
       }
