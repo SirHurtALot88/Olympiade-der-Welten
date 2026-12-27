@@ -17,6 +17,7 @@ import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehun
 import { aktiveFreigaben, leseFreigaben, type Freigabe } from "@/lib/werkstatt/freigabe-ablage";
 import { spielerMitAenderungen } from "@/lib/werkstatt/bestand-anwenden";
 import { klasseAusWerten } from "@/lib/werkstatt/klasse";
+import { mitRamonaPersoenlichkeit } from "@/lib/werkstatt/ramona-bestand";
 import { werkstattWirtschaft } from "@/lib/werkstatt/rechnung";
 import { WERKSTATT_ATTRIBUTE, type WerkstattPotenzial } from "@/lib/werkstatt/typen";
 
@@ -70,15 +71,18 @@ export function figurAlsSpieler(f: Freigabe): Player {
   return enrichPlayerDerivedStats(attachPlayerPortraitPath(applyLeagueDisciplineRatingsToPlayer(roh, new Map([[roh.id, eignung]]))));
 }
 
-/** Vorhandene Spieler mit den freigeschalteten Änderungen; alle anderen bleiben dieselben Objekte. */
+/** Vorhandene Spieler mit Ramonas Persönlichkeit, darüber Chris' freigeschaltete Änderungen; alle anderen bleiben dieselben Objekte. */
 export function mitGeaendertenSpielern(players: Player[], ablage = leseFreigaben()): Player[] {
   const aenderungen = ablage.bestand ?? {};
-  return players.map((p) => (aenderungen[p.id] ? spielerMitAenderungen(p, aenderungen[p.id]!.aenderungen) : p));
+  return players.map((p) => {
+    const mit = mitRamonaPersoenlichkeit(p);
+    return aenderungen[p.id] ? spielerMitAenderungen(mit, aenderungen[p.id]!.aenderungen) : mit;
+  });
 }
 
 /**
- * Frischer Grundstand plus freigeschaltete Figuren und Änderungen an vorhandenen Spielern, samt Grundwerten und
- * Ausgabe-Nummer. Ohne Freigaben dieselbe Referenz.
+ * Frischer Grundstand plus freigeschaltete Figuren, Ramonas Persönlichkeit und Änderungen an vorhandenen Spielern, samt
+ * Grundwerten und Ausgabe-Nummer.
  */
 export function mitFreigeschaltetenFiguren(gameState: GameState): GameState {
   const ablage = leseFreigaben();
@@ -88,8 +92,9 @@ export function mitFreigeschaltetenFiguren(gameState: GameState): GameState {
     .map(figurAlsSpieler);
   const seasonState = ablage.stand > 0 ? { ...gameState.seasonState, spielerAusgabe: SPIELER_AUSGABE_AKTUELL + ablage.stand } : gameState.seasonState;
   const players = mitGeaendertenSpielern(gameState.players, ablage);
-  const geaendert = players.filter((p, i) => p !== gameState.players[i]);
-  if (neu.length === 0 && geaendert.length === 0) return { ...gameState, seasonState };
+  // Grundwerte nur für Spieler, die Chris geändert hat: sie kennen keine Persönlichkeit.
+  const geaendert = players.filter((p) => ablage.bestand?.[p.id]);
+  if (neu.length === 0 && geaendert.length === 0) return { ...gameState, seasonState, players };
   const ids = new Set(geaendert.map((p) => p.id));
   return {
     ...gameState,
