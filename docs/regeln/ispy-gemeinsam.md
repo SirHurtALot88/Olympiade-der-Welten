@@ -11,10 +11,10 @@ macht die halbfertige Truhe fertig.
 
 - Ein Raum je Halle für beide Teams, 6 / 8 / 10 / 12 Rätsel nach Kadergröße. An einem Rätsel arbeitet nur ein Team.
 - Der Balken gehört dem Rätsel. Wer geht, lässt ihn liegen, der Nächste (auch der Gegner) macht weiter.
-- 85 % des Werts stecken in der Arbeit, 15 % im Öffnen. Wer öffnet, nimmt von fremder Vorarbeit nichts weg.
+- 90 % des Werts stecken in der Arbeit, 10 % im Öffnen. Wer öffnet, nimmt von fremder Vorarbeit nichts weg.
   Bis Hallenende liegengeblieben: 90 % des Guthabens. Überschüssiges Tempo zählt fürs nächste Öffnen.
-- Fehlversuch: Balken auf 70 %, Guthaben mal 0,9. Die schon bezahlte Strecke (`t.marke`) zahlt nicht noch einmal. Nach zwei
-  Fehlversuchen am selben Rätsel gibt man auf.
+- **Fehlversuch kostet Zeit, kein Guthaben:** der Balken fällt auf 70 %. Die schon bezahlte Strecke (`t.marke`) zahlt nicht
+  noch einmal. Nach zwei Fehlversuchen am selben Rätsel gibt man auf.
 - Zu zweit nur am Tresor, und nur, wenn dem Zweiten wenig Besseres bleibt (Lust 0,15). Der Zweite bringt 60 % Tempo.
 - Dranbleiben bringt einen kleinen Bonus (0,25). Nach dem Öffnen kommt im nächsten Zug das nächste Rätsel.
 - Abspieltempo: Zeitfaktor 2,15 statt 3 (ein Zug etwa 4 s bei sechs gegen sechs). Nur Anzeige, die Figuren laufen schneller.
@@ -30,25 +30,26 @@ gibt es unter dieser Regel nicht, weil nie beide Teams am selben Rätsel stehen.
 "an"`. **Vorgabe `alt`**: scharf erst mit `OLY_ISPY_GEMEINSAM=neu`. Rückweg `=alt`, Notbremse `=aus-sofort`. Gilt nur zusammen mit
 `ispyRuhe`. PP: Faktor `i-spy-gemeinsam` in `data/generated/dauer-wert-faktor.json` (nach I2/I3 neu ziehen).
 
-## Kleine Probe (27.12., Node-Motor, Kaderfamilie `kaderfamilie-live-save.json`, n=48, zwei Saatströme)
+## Kleine Probe (27.12., Node-Motor, Kaderfamilie `kaderfamilie-live-save.json`, n=48, vier Saatströme)
 
-| Fassung 2 | rho in einem Spiel | rho Saison |
+Saatströme 1337, 5000000, 770001, 5550001. Mittel der vier in Klammern.
+
+| rho in einem Spiel | ruhig (heute) | gemeinsam |
 |---|---|---|
-| sechs gegen sechs, ruhig (heute) | 0,772 / 0,770 | 0,881 / 0,881 |
-| sechs gegen sechs, gemeinsam | **0,761 / 0,7497** | 0,860 / 0,860 |
-| drei gegen drei, ruhig | 0,761 / 0,730 | 0,771 / 0,771 |
-| drei gegen drei, gemeinsam | 0,693 / 0,709 | 0,943 / 0,943 |
+| sechs gegen sechs | 0,772 / 0,770 / 0,786 / 0,779 (0,777) | **0,753 / 0,762 / 0,763 / 0,765 (0,761)** |
+| drei gegen drei | 0,761 / 0,730 / 0,746 / 0,733 (0,743) | 0,756 / 0,742 / 0,759 / 0,733 (0,748) |
 
-Schranke 0,75 (sechs gegen sechs): im ersten Saatstrom erreicht, im zweiten um 0,0003 verfehlt. **Keine Reserve** für das Stören
-(I3). Drei gegen drei liegt klar darunter.
+Schranke 0,75 (sechs gegen sechs): in allen vier Strömen erreicht, aber **knapp** (Reserve rund 0,01 für das Stören, I3).
+Drei gegen drei liegt im Mittel auf Höhe der ruhigen Fassung, in zwei Strömen unter 0,75.
 
 | je Spiel, sechs gegen sechs | ruhig | gemeinsam |
 |---|---|---|
-| klar besseres Team gewinnt (512 Spiele, Stärkeabstand ab 10 %) | 93 % | 94 % |
-| Klaus (erwartet 5 bis 6) | | 3,7 |
-| Rätsel zu zweit (erwartet rund 6) | | 6,7 |
+| klar besseres Team gewinnt (512 Spiele, Stärkeabstand ab 10 %) | 93 % | 95 % |
+| Klaus | | 6,1 |
+| Rätsel zu zweit | | 8,3 |
+| Fehlversuche | | 18 |
 | Zuschauzeit im Motor (höchstens 150 s) | 189 s | 138 s |
-| Pp-Abweichung (n=24, ein Saatstrom, höchstens 25) | 11,6 | 17,2 |
+| Pp-Abweichung (n=24, ein Saatstrom, höchstens 25) | 11,6 | 16,7 |
 
-**Fassung 1** (60/40, Dieb nimmt die Hälfte) fiel mit 0,70 durch: zu wenige freie Rätsel, fremde Arbeit für den Dieb, halbierter
-Balken beim Fehlversuch.
+Vorstufen: Fassung 1 (60/40, Dieb nimmt die Hälfte) lag bei 0,70, Fassung 2 mit 85/15 und Guthabenverlust beim Fehlversuch bei
+0,750 bis 0,761.

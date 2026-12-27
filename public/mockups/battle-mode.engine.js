@@ -28190,8 +28190,8 @@
   // `rueckfall` Balken nach Fehlversuch, `spur` Rest des Guthabens nach Fehlversuch, `bleiben` Bonus fuers Dranbleiben,
   // `dehnung` Abspieltempo (Zeitfaktor, nur Anzeige; ein Zug etwa 4 s bei 6 gegen 6).
   const ISPY_GEMEINSAM={
-    arbeit:0.85, dieb:0, liegen:0.9, helferTempo:0.6, helferLust:0.15, helferAbStufe:3, lauerLust:0.25, aufgebenNach:2,
-    offenBleiben:0, tempoRest:1, rueckfall:0.7, spur:0.9, bleiben:0.25, dehnung:2.15
+    arbeit:0.9, dieb:0, liegen:0.9, helferTempo:0.6, helferLust:0.15, helferAbStufe:3, lauerLust:0.25, aufgebenNach:2,
+    offenBleiben:0, tempoRest:1, rueckfall:0.7, spur:1, bleiben:0.25, dehnung:2.15
   };
   let ISPY_GEMEINSAM_EXPLIZIT=null;
   function ispyGemeinsam(){
@@ -35772,8 +35772,8 @@
   //  - Der Fortschritt gehoert dem Raetsel: wer geht, laesst ihn liegen.
   //  - Punkte: `arbeit` des Werts steckt in der Arbeit, der Rest im Oeffnen. Was man erarbeitet hat, bleibt einem (`dieb` 0).
   //    Bis Hallenende liegengeblieben: `liegen` der Vorarbeit.
-  //  - Fehlversuch: Balken auf `rueckfall`, die Anteile auf `spur`; die schon bezahlte Strecke (t.marke) zahlt nicht noch
-  //    einmal. Nach `aufgebenNach` Fehlversuchen gibt man auf.
+  //  - Fehlversuch kostet Zeit, kein Guthaben (`spur` 1): Balken auf `rueckfall`; die schon bezahlte Strecke (t.marke) zahlt
+  //    nicht noch einmal. Nach `aufgebenNach` Fehlversuchen gibt man auf.
   let ISPY_GEMEINSAM_SPIEL=false;
   // Bilanz des letzten gebauten Spiels (nur Sonden und spaetere Anzeige, nie Wertung).
   let ISPY_GEMEINSAM_BILANZ=null;

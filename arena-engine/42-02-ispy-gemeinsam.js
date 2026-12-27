@@ -8,8 +8,8 @@
   //  - Der Fortschritt gehoert dem Raetsel: wer geht, laesst ihn liegen.
   //  - Punkte: `arbeit` des Werts steckt in der Arbeit, der Rest im Oeffnen. Was man erarbeitet hat, bleibt einem (`dieb` 0).
   //    Bis Hallenende liegengeblieben: `liegen` der Vorarbeit.
-  //  - Fehlversuch: Balken auf `rueckfall`, die Anteile auf `spur`; die schon bezahlte Strecke (t.marke) zahlt nicht noch
-  //    einmal. Nach `aufgebenNach` Fehlversuchen gibt man auf.
+  //  - Fehlversuch kostet Zeit, kein Guthaben (`spur` 1): Balken auf `rueckfall`; die schon bezahlte Strecke (t.marke) zahlt
+  //    nicht noch einmal. Nach `aufgebenNach` Fehlversuchen gibt man auf.
   let ISPY_GEMEINSAM_SPIEL=false;
   // Bilanz des letzten gebauten Spiels (nur Sonden und spaetere Anzeige, nie Wertung).
   let ISPY_GEMEINSAM_BILANZ=null;
