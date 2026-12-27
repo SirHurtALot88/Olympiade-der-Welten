@@ -13,7 +13,13 @@
 
 import { projectCashFlow } from "@/lib/ai/organic-squad/cash-flow-forecast";
 import { classifyCompositionLane } from "@/lib/ai/organic-squad/composition-plan";
-import { computeDisciplineNeeds, deriveNeedAxisWeights } from "@/lib/ai/organic-squad/discipline-need";
+import {
+  aufgegebeneDisziplinen,
+  computeDisciplineNeeds,
+  deriveNeedAxisWeights,
+  disziplinLage,
+  type LageDisziplin,
+} from "@/lib/ai/organic-squad/discipline-need";
 import {
   ROSTER_MAX,
   ROSTER_MIN,
@@ -146,6 +152,11 @@ export type OrganicSquadPlanInput = {
   identityAxisWeights: Record<CoreAxis, number>;
   /** Discipline catalog (id + category) for coverage/need recomputation. */
   disciplines: OrganicDiscipline[];
+  /**
+   * STARTDRAFT MIT PLAN (K6, `kiDraftPlan`): Mittelfeld-Linie je Disziplin aus den Kadern der Liga-Gegner (`ligaMittelfeld`). Jeder Schritt misst den
+   * eigenen Kader dagegen und gibt Zugängen, die hintere Disziplinen heben, einen weichen Zuschlag. Fehlt das Feld, bit-gleich zum Stand davor.
+   */
+  ligaFeld?: { mitte: Record<string, number>; disziplinen: LageDisziplin[] } | null;
   economy: {
     cash: number;
     cashBuffer: number;
@@ -539,7 +550,16 @@ export function buildStepTeamState(input: OrganicSquadPlanInput, step: OrganicPl
   });
   const grenze = input.economy.kaufGrenze ? input.economy.kaufGrenze(step.squad.length, step.spentFee, step.spentSalary) : null;
   const quotenBudget = grenze && Number.isFinite(grenze.fee) ? Math.max(0, Math.min(step.cash, grenze.fee)) : undefined;
+  const feld = input.ligaFeld;
+  let disziplinPlan: OrganicTeamState["disziplinPlan"];
+  if (feld) {
+    const lage = disziplinLage(step.squad.map((view) => view.disciplineRatings), feld.mitte, feld.disziplinen);
+    // Erst nach den ersten Kernspielern: unter 4 Spielern ist alles „hinten“, ab 7 zaehlt der Zuschlag voll.
+    const anlauf = Math.min(1, Math.max(0, (step.squad.length - 3) / 4));
+    disziplinPlan = { lage, aufgegeben: aufgegebeneDisziplinen(lage, input.identityAxisWeights), anlauf };
+  }
   return {
+    ...(disziplinPlan ? { disziplinPlan } : {}),
     cash: step.cash,
     ...(quotenBudget != null ? { budget: quotenBudget } : {}),
     cashBuffer,
