@@ -54,3 +54,9 @@ Der erwartete Guthabenzins zählt zu den eigenen Plan-Einnahmen (`geld-rest.md`)
 `seasonState.zinsen`, Abfrage nur `zinsenAktivFuer` bzw. `zinsSaetzeFuer` (`lib/finance/zinsen-stand.ts`). **Nur neue Spiele.** Rückweg `OLY_ZINSEN=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`. Die Auslandsklubs (`lib/schatten/`) rechnen wie bisher.
 
 Zahlen: `lib/finance/zinsen.ts`, Stellschrauben `wirtschaft.leitzins`, `zinskopplung`, `zinsnachlauf`, `strafzins`, `guthabenzins`, `zinsfreibetrag`, `klubzinsboden`, `klubzinsnachlass`, `klubzinsbuendnis`.
+
+## Rechenmodell (27.12.)
+
+`npx tsx scripts/wirtschafts-benchmark/lauf.ts --seeds 4 [--zinsen alt]`: 30 Saisons, 4 Saaten. Mit der Regel bleibt die Kasse je Klub gleich (Liga 1 78 C, Liga 2 41 C), Schulden im Schnitt
+unter 0,3 C je Klub, keine Investor-Rettung, 0,1 Notkredite je Liga und Saison (wie vorher). TV und Sponsor zahlen 2 bis 4 C je Klub weniger, weil der Guthabenzins in der Geldregel zählt. Grenze: Das Modell
+kennt den Strafzins aufs Minus während der Saison nur grob.
