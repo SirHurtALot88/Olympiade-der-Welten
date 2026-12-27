@@ -5,6 +5,7 @@
  * wie dringend will er den Spieler los sein, wie viel Verlust nimmt sein Manager hin, was kostet ihn der Ersatz bei dem Kader, den er dann noch hat.
  * Ergebnis ist eine Untergrenze hoechstens beim ausgeschriebenen Preis: wer den Preis bietet, bekommt den Spieler weiterhin.
  */
+import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 import { MARKT_RUNDEN, marktRundeVon, marktRundenAktiv } from "@/lib/season/markt-runden-stand";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
@@ -153,7 +154,8 @@ export function listenAnnahmeAb(gameState: GameState, teamId: string, playerId: 
   const runden = Math.max(0, marktRundenZeit(gameState) - (opt.rundeFrueher ? 1 : 0));
   const tage = spieltageSeit(gameState, eintrag.seit, eintrag.seasonId);
   // ZU_HABEN, Geldnot (Konzept 4.10): der Preis faellt mit der Zeit auf einer weichen Kurve (0 bis 1), am Deadline Day am tiefsten.
-  const faellt = eintrag.grund === "geld" && zuHabenAktivFuer(gameState);
+  // Nur mit dem Stempel der Marktrunden: Spiele, die schon mit „Zu haben“ laufen, behalten ihre Preisregel.
+  const faellt = eintrag.grund === "geld" && zuHabenAktivFuer(gameState) && kiFensterPlanAktivFuer(gameState);
   const zeit = Math.min(1, Math.max(runden, Math.min(1, tage / KI_MARKT.geldnotSpieltageJeRunde)) / KI_MARKT.geldnotFallRunden);
   const kurve = faellt ? zeit * zeit * (3 - 2 * zeit) : 0;
   const nachlass = faellt

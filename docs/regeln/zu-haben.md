@@ -13,7 +13,7 @@ Konzept „Transfermarkt und Klubbeziehungen“, Abschnitt 4.10. **Stempel `seas
 - Grund und „Der Haken“ nur, soweit der Scout ihn kennt; sonst „unbekannt“, ohne Befund „Kein Haken bekannt“. Ein nicht angekündigtes Laufbahnende zählt nie.
 - Zwei Menschen können denselben sehen; wer zuerst einig ist, bekommt ihn, der andere sieht „schon weg“.
 - Warten lohnt: in der Winterpause und in der Sommer-Marktwoche zählt jede Woche bzw. Runde beim Nachlass wie ein Spieltag.
-- **Geldnot (Konzept 4.10):** Start beim ausgeschriebenen Preis (90 % Verkaufswert), dann weich fallend bis rund 65 % am Deadline Day
+- **Geldnot (Konzept 4.10), nur zusätzlich mit Stempel `kiFensterPlan`:** Start beim ausgeschriebenen Preis (90 % Verkaufswert), dann weich fallend bis rund 65 % am Deadline Day
   (vorsichtige Manager nicht ganz so weit); die Untergrenzen aus Kaufpreis und Vermittler gelten mit jeder Runde weniger. In der Saison
   zählen vier Spieltage auf der Liste wie eine Runde, höchstens eine. Dieselbe Funktion für Anzeige, Antwort, Buchung und KI-Käufer
   (`listenAnnahmeAb`, `marktRundenZeit`). Die Karte nennt „Preis gefallen, vorher X C“. Wer wartet, spart oder verliert den Spieler.
