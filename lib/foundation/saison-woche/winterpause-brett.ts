@@ -249,9 +249,13 @@ function standVerkauf(gameState: GameState, teamId: string, playerId: string): {
 
 function standKauf(gameState: GameState, teamId: string, playerId: string, name: string): { stand: WinterStand; klubIds: string[] } {
   const angebot = saisonAngebote(gameState, "kaeuferTeamId", teamId, playerId).at(-1) ?? null;
+  const roster = gameState.rosters.find((r) => r.playerId === playerId);
+  // Schon in meinem Kader (gekauft, egal auf welchem Weg): nie „Vom Tisch“.
+  if (roster?.teamId === teamId && angebot?.status !== "ausgefuehrt") {
+    return { klubIds: [teamId], stand: { typ: "erledigt", ton: "gut", titel: "Geholt", text: "Gehört jetzt dir." } };
+  }
   if (!angebot) {
-    const roster = gameState.rosters.find((r) => r.playerId === playerId);
-    if (!roster || roster.teamId === teamId) return { klubIds: [], stand: { typ: "erledigt", ton: "aus", titel: "Vom Tisch", text: "Nicht mehr zu haben." } };
+    if (!roster) return { klubIds: [], stand: { typ: "erledigt", ton: "aus", titel: "Vom Tisch", text: "Nicht mehr zu haben." } };
     return { klubIds: [roster.teamId], stand: { typ: "gebot" } };
   }
   const klubIds = [angebot.verkaeuferTeamId];

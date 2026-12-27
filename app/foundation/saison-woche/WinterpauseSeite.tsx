@@ -7,6 +7,8 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { KlubVerhandlung } from "@/app/foundation/transfermarkt-modern/KlubVerhandlung";
 import VerlaengerungsTischHost from "@/app/foundation/transfermarkt-modern/VerlaengerungsTischHost";
@@ -148,7 +150,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
 
   const logo = (id: string) => {
     const team = gameState.teams.find((t) => t.teamId === id);
-    return team ? getTeamLogoBrowserUrl(team.teamId, team.logoPath) : getTeamLogoBrowserUrl(id, null);
+    return team ? getTeamLogoBrowserUrl(team.teamId, team.logoPath) : istAuslandKlubId(id) ? auslandLogoUrl(id) : getTeamLogoBrowserUrl(id, null);
   };
   const portrait = (id: string) => {
     const p = spieler(id);
@@ -292,7 +294,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       return (
         <>
           {knopf("Standardvertrag", () => void handle(playerId, () => angebot("spieler_standard", { angebotId: stand.angebot.id })))}
-          {knopf("Mit ihm verhandeln", () => setSpielerTisch(playerId), "gold")}
+          {knopf(`Mit ${pronomen(p).ihm} verhandeln`, () => setSpielerTisch(playerId), "gold")}
         </>
       );
     }

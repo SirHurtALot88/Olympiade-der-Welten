@@ -40,6 +40,10 @@ export type ZuHabenEintrag = {
   klubId: string;
   klub: string;
   preis: number;
+  /** Handgeld obendrauf, wie der Kauf es rechnet (0 bei Spielern unserer Klubs). */
+  handgeld: number;
+  /** Warum Ablöse, Handgeld oder Gehalt nicht gehen; `null`, wenn der Kauf geht. */
+  sperre: string | null;
   /** Was vom Freigegebenen fehlt (0 = bezahlbar). */
   fehlt: number;
   grundKurz: string;
@@ -133,20 +137,27 @@ export function zuHabenEintraege(
     const item = gehaltVon.get(r.item.playerId) ?? r.item;
     // Verschleiertes Gehalt: mit dem oberen Rand rechnen, sonst verrät die Auswahl den wahren Wert.
     const gehalt = item.gehaltSpanne && !item.gehaltSpanne.exakt ? item.gehaltSpanne.bis : (item.salary ?? 0);
-    const passt = lage.platz > 0 && r.preis <= lage.frei && geld.pruefe({ fee: r.preis, salary: gehalt, playerId: item.playerId }).passt;
+    // Ablöse plus Handgeld, geprüft wie beim Kauf.
+    const handgeld = item.handgeldRichtwert?.betrag ?? 0;
+    const kosten = Math.round((r.preis + handgeld) * 100) / 100;
+    const pruefung = geld.pruefe({ fee: kosten, salary: gehalt, playerId: item.playerId });
+    const passt = lage.platz > 0 && kosten <= lage.frei && pruefung.passt;
     return {
       playerId: item.playerId,
       preis: r.preis,
       marktwert: item.transferliste?.marktwert ?? item.marketValue ?? 0,
       spruenge: r.spruenge,
       bezahlbar: passt,
-      mitErloes: !passt && lage.angebot != null && r.preis > lage.frei,
+      handgeld,
+      sperre: passt ? null : lage.platz <= 0 ? "Kein Kaderplatz frei." : !pruefung.passt ? pruefung.text : null,
+      mitErloes: !passt && lage.angebot != null && kosten > lage.frei,
       weg: r.weg,
       item,
       gehalt,
       eigenes: r.eigenes,
     };
   });
+  const spielerGender = (playerId: string) => gameState.players.find((p) => p.id === playerId)?.gender ?? "m";
   const hakenVon = (k: (typeof kandidaten)[number]) =>
     zuHabenHaken({
       zuege: k.item.traitsNegative ?? [],
@@ -155,6 +166,7 @@ export function zuHabenEintraege(
       gehaltBis: k.gehalt > 0 ? k.gehalt : null,
       gehaltFrei: lage.gehaltFrei,
       restSaisons: Math.ceil(k.item.transferliste!.restSaisons),
+      gender: spielerGender(k.playerId),
     });
   const gewaehlt = waehleZuHaben(kandidaten.filter((k) => !k.eigenes && !zuBilligOhneHaken(k.preis, k.marktwert, hakenVon(k))));
   // Wofür ich schon biete, bleibt stehen, auch wenn das Geld dafür jetzt gebunden ist.
@@ -181,8 +193,10 @@ export function zuHabenEintraege(
       klubId: info.teamId,
       klub: info.teamName,
       preis: w.preis,
-      fehlt: Math.max(0, Math.round((w.preis - lage.frei) * 10) / 10),
-      grundKurz: w.weg ? "schon weg" : zuHabenGrundKurz(liste?.grund, sinkt),
+      handgeld: k.handgeld,
+      sperre: k.sperre,
+      fehlt: Math.max(0, Math.round((w.preis + k.handgeld - lage.frei) * 10) / 10),
+      grundKurz: w.weg ? "schon weg" : zuHabenGrundKurz(liste?.grund, sinkt, spielerGender(w.playerId)),
       grundLang: zuHabenGrundLang(liste?.grund, {
         klub: info.teamName,
         spieler: k.item.name,
@@ -190,6 +204,7 @@ export function zuHabenEintraege(
         // Nur bei unseren Klubs stehen die Einsätze im Spielstand.
         einsaetze: kader.length > 0 && gespielt > 0 ? { gespielt: einsaetze.get(w.playerId) ?? 0, moeglich: gespielt } : null,
         restSaisons: info.restSaisons,
+        gender: spielerGender(w.playerId),
       }),
       haken: hakenVon(k),
       wahl: w,

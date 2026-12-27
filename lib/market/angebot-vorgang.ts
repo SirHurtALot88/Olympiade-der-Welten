@@ -65,6 +65,7 @@ import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-g
 import { fuehreTauschAbgangAus } from "@/lib/market/ki-tausch-ausfuehrung";
 import { OHNE_TAUSCH_MINDESTKADER } from "@/lib/resolve/ki-ohne-tausch";
 import { vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
+import { handschlagFuer, meldeGeplatzteEinigungen } from "@/lib/market/handschlag";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { SCHON_VERKAUFT_GRUND, spielerSchonBezahlt, verrechneVorab, vorabGebuehr, vorabHandgeldReserviert, vorabOffen, vorabVerrechnet } from "@/lib/finance/transfer-geld-vorab";
@@ -270,6 +271,9 @@ export function legeAngebotAn(
   if (frisch) return { ok: false, grund: frisch };
   // TRANSFER_GELD_SOFORT: fuer ihn ist schon Geld geflossen, er ist vergeben.
   if (spielerSchonBezahlt(gameState, input.playerId)) return { ok: false, grund: SCHON_VERKAUFT_GRUND };
+  // HANDSCHLAG: ein KI-Klub, der ihn schon zugesagt hat, nimmt kein weiteres Angebot.
+  const vergeben = handschlagFuer(gameState, input.playerId);
+  if (vergeben && vergeben.kaeuferTeamId !== input.kaeuferTeamId) return { ok: false, grund: SCHON_VERKAUFT_GRUND };
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
   // ZU_HABEN: für ein frisches Schnäppchen zahlt ein KI-Klub höchstens den Kaufpreis (keine Geldmaschine).
   const vonKi = input.anbieterart === "ki";
@@ -359,6 +363,7 @@ export function kaufReserviertGesamt(gameState: GameState, teamId: string): numb
 }
 
 export type AngebotAenderungGrund =
+  | "schon_verkauft"
   | "angebot_unbekannt"
   | "nicht_dein_angebot"
   | "nicht_mehr_offen"
@@ -442,6 +447,8 @@ export function antworteAufGegenforderung(gameState: GameState, kaeuferTeamId: s
     }
     return aendere(gameState, mitStatus(angebot, gameState, "abgelehnt", { grund: "zu_niedrig" }));
   }
+  const vergeben = handschlagFuer(gameState, angebot.playerId);
+  if (vergeben && vergeben.id !== angebot.id) return { ok: false, grund: SCHON_VERKAUFT_GRUND };
   const kaeufer = gameState.teams.find((team) => team.teamId === kaeuferTeamId);
   const rechen = rechenStandFuerKauf(gameState, kaeuferTeamId);
   const frei = (rechen.teams.find((team) => team.teamId === kaeuferTeamId)?.cash ?? 0) - (kaufReserviertGesamt(gameState, kaeuferTeamId) - angebot.reserviert);
@@ -915,10 +922,11 @@ export function winterKaeuferAntwortet(gameState: GameState, angebot: AngebotVor
 export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null; kiAntworten?: boolean }): GameState {
   // KLUB_GEDAECHTNIS (27.12.): was eben beantwortet wurde, merken sich die Manager; vor dem Kappen der erledigten Vorgänge.
   // KLUB_GESPRAECH (KM5): gebrochene Zusagen, Vorkaufsrecht und Anrufe folgen danach auf demselben Stand.
-  return klubHandelFortschreiben(klubGedaechtnisFortschreiben(verwalteOhneGedaechtnis(gameState, opt)), {
+  const neu = klubHandelFortschreiben(klubGedaechtnisFortschreiben(verwalteOhneGedaechtnis(gameState, opt)), {
     abschluss: opt.abschluss,
     legeAn: (stand, input) => legeAngebotAn(stand, input),
   });
+  return meldeGeplatzteEinigungen(gameState, neu);
 }
 
 function verwalteOhneGedaechtnis(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null; kiAntworten?: boolean }): GameState {
@@ -936,6 +944,11 @@ function verwalteOhneGedaechtnis(gameState: GameState, opt: { abschluss: boolean
       continue;
     }
     let angebot = eintrag;
+    // HANDSCHLAG: wer noch wartet, waehrend der KI-Klub den Spieler schon einem anderen zugesagt hat, bekommt die Absage.
+    if (angebot.status === "offen" || angebot.status === "gegenforderung") {
+      const vergeben = handschlagFuer(ersetzeAngebote(arbeit, [...neu, ...alle.slice(index)]), angebot.playerId);
+      if (vergeben && vergeben.id !== angebot.id) angebot = mitStatus(angebot, gameState, "abgelehnt", { grund: SCHON_VERKAUFT_GRUND });
+    }
     let winter: AngebotVorgangRecord | null = null;
     // KI_KAEUFER (S6): Verkaeufer-KI und Kaeufer-KI antworten im Wechsel, bis jemand annimmt, abbricht oder ein Mensch dran ist (hoechstens `KI_RUNDEN_JE_DURCHGANG` Schritte).
     for (let schritt = 0; schritt < KI_RUNDEN_JE_DURCHGANG && angebotLebt(angebot); schritt += 1) {
@@ -1208,7 +1221,7 @@ export function fuehreAngeboteAus(input: {
   });
   input.persistence.saveSingleplayerState(
     input.saveId,
-    klubGedaechtnisFortschreiben({ ...merkeAngebotVersuche(ersetzeAngebote(stand.gameState, neueListe), neueListe), logs: [...stand.gameState.logs, ...zeilen] }),
+    meldeGeplatzteEinigungen(stand.gameState, klubGedaechtnisFortschreiben({ ...merkeAngebotVersuche(ersetzeAngebote(stand.gameState, neueListe), neueListe), logs: [...stand.gameState.logs, ...zeilen] })),
     { status: stand.status },
   );
   return ergebnisse;

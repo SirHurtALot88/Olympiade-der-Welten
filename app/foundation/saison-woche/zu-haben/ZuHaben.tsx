@@ -8,7 +8,11 @@ import { mwSpanneText, gehaltSpanneText } from "@/app/foundation/transfermarkt-m
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import type { useZuHaben } from "@/app/foundation/saison-woche/zu-haben/use-zu-haben";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { DISZIPLIN_LABEL } from "@/lib/ausruestung/ausruestung-katalog";
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
+import { naechstesKaufFenster } from "@/lib/market/kauf-zusage";
+import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
+import { pronomen } from "@/lib/text/pronomen";
 import type { ZuHabenEintrag } from "@/lib/market/zu-haben-eintraege";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
@@ -42,7 +46,7 @@ export function ZuHabenListe({ props, stand }: { props: WochenSeitenProps; stand
                   <small>{e.klub}</small>
                   <em>{e.angebot ? (e.angebot.status === "angenommen" ? "ihr seid euch einig" : "du bietest") : e.grundKurz}</em>
                 </span>
-                <strong className={e.fehlt === 0 ? "is-geht" : undefined}>{c(e.preis)}</strong>
+                <strong className={e.wahl.bezahlbar ? "is-geht" : undefined}>{c(e.preis)}</strong>
               </button>
             </li>
           ))}
@@ -61,7 +65,12 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: Wochen
   const { item, angebot } = eintrag;
   const klub = gameState.teams.find((t) => t.teamId === eintrag.klubId);
   const sprung = eintrag.wahl.bester;
-  const disziplin = gameState.disciplines.find((d) => d.id === sprung.disziplinId)?.name ?? sprung.disziplinId;
+  const disziplin = DISZIPLIN_LABEL[sprung.disziplinId] ?? sprung.disziplinId;
+  const spieler = gameState.players.find((p) => p.id === item.playerId);
+  const pr = pronomen(spieler?.gender ?? "m");
+  // Wann er kommt: im offenen Fenster sofort, sonst im nächsten.
+  const fenster = naechstesKaufFenster(gameState);
+  const kommtWann = isTransferBuyPhaseOpen(gameState) || !fenster ? "sofort" : fenster === "mitte" ? "zur Saisonmitte" : "zum Saisonwechsel";
   const weg = eintrag.wahl.weg;
 
   const zahlen = async () => {
@@ -124,12 +133,13 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: Wochen
           <p className="zh-preis">
             <small>Sie wollen</small>
             <b>{c(eintrag.preis)}</b>
-            <span>{weg ? "nicht mehr zu haben" : angebot ? `dein Gebot: ${c(angebot.betrag)}` : eintrag.fehlt > 0 ? `dir fehlen ${c(eintrag.fehlt)}` : "das kannst du zahlen"}</span>
+            {eintrag.handgeld > 0 ? <span>plus {c(eintrag.handgeld)} Handgeld</span> : null}
+            <span>{weg ? "nicht mehr zu haben" : angebot ? `dein Gebot: ${c(angebot.betrag)}` : eintrag.fehlt > 0 ? `dir fehlen ${c(eintrag.fehlt)}` : eintrag.wahl.bezahlbar ? "das kannst du zahlen" : "das geht gerade nicht"}</span>
           </p>
           <div className="zh-warum">
             {klub ? <OptimizedMediaImage className="zh-logo" src={getTeamLogoBrowserUrl(klub.teamId, klub.logoPath)} alt="" fallbackLabel="" /> : null}
             <p>
-              <b>Warum sie ihn abgeben:</b> {eintrag.grundLang}
+              <b>Warum sie {pr.ihn} abgeben:</b> {eintrag.grundLang}
             </p>
           </div>
           <div className="zh-folgen">
@@ -159,10 +169,11 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: Wochen
           {angebot ? (
             <p className="zh-hinweis">
               {angebot.status === "angenommen"
-                ? "Ihr seid euch einig. Er kommt, sobald alles unterschrieben ist."
+                ? `Ihr seid euch einig. ${pr.Er} kommt ${kommtWann}.`
                 : "Dein Gebot liegt bei ihnen. Sie antworten spätestens am Ende der Woche."}
             </p>
           ) : null}
+          {!angebot && !weg && eintrag.sperre ? <p className="zh-hinweis">{eintrag.sperre}</p> : null}
           {meldung ? <p className="dwo-fehler">{meldung}</p> : null}
           <div className="zh-knoepfe">
             <button type="button" className="dwo-kn" disabled={laeuft || weg || angebot != null || eintrag.fehlt > 0 || !eintrag.wahl.bezahlbar} onClick={() => void zahlen()}>

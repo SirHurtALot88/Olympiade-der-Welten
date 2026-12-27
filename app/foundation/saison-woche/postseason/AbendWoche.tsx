@@ -86,6 +86,7 @@ export default function AbendWoche(kontext: WochenSeitenProps) {
           zumMarkt={() => kontext.oeffne.ansicht("marketV2")}
           zumGebaeude={() => kontext.oeffne.ansicht("facilitiesOverviewV2")}
           liegenLassen={() => setLiegen(true)}
+          abgestiegen={schicksal.art === "abstieg"}
         />
         <RueckkaufKarten kontext={kontext} />
         {overlay}

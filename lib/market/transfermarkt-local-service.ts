@@ -1959,7 +1959,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   const rechenStand = fest?.gameState ?? gameState;
   const rechenKader = Math.max(0, rosterBefore - (fest?.verkaeufe.length ?? 0));
   const rechenKasse = rechenStand.teams.find((entry) => entry.teamId === params.teamId)?.cash ?? team?.cash ?? 0;
-  if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, kaderMitZusagen(rechenStand, params.teamId, rechenKader, params.playerId, params.fuerFenster === true), getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
+  if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, kaderMitZusagen(rechenStand, params.teamId, rechenKader, params.playerId, params.fuerFenster === true, { ohneHandschlaege: params.transferSource === "angebot_vorgang" }), getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
   if (
     team &&
     purchasePrice != null &&
@@ -3422,7 +3422,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   }
   if (purchasePrice == null || (purchasePrice <= 0 && (marketValueReference == null || marketValueReference <= 0))) blockingReasons.push("market_value_missing");
   if (salary == null || salary <= 0) blockingReasons.push("salary_demand_missing");
-  if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, kaderMitZusagen(gameState, params.teamId, rosterEntries.length, params.playerId, false), getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
+  if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, kaderMitZusagen(gameState, params.teamId, rosterEntries.length, params.playerId, false, { ohneHandschlaege: params.transferSource === "angebot_vorgang" }), getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
   if (rueckkehrFast?.blockingReason) blockingReasons.push(rueckkehrFast.blockingReason);
   if (rueckkehrFast?.warnings.length) warnings.push(...rueckkehrFast.warnings);
   if (

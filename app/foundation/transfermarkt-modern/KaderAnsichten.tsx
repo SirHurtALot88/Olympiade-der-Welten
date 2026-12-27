@@ -150,7 +150,7 @@ export default function KaderAnsichten(props: Props) {
   const merkeVerkauftesGehalt = (gehalt: number | null | undefined) =>
     setVerkauftGehalt((alt) => ({ vorher: props.teamGehalt, abzug: (alt.vorher === props.teamGehalt ? alt.abzug : 0) + (gehalt ?? 0) }));
   const [wahl, setWahl] = useSeitenStand<string | null>("tm:verkaufWahl", null);
-  const [vorschau, setVorschau] = useState<TransfermarktSellPreview | null>(null);
+  const [vorschauRoh, setVorschau] = useState<TransfermarktSellPreview | null>(null);
   const [vorschauFehler, setVorschauFehler] = useState<string | null>(null);
   const [vorschauLaedt, setVorschauLaedt] = useState(false);
   const [bestaetigen, setBestaetigen] = useState(false);
@@ -175,6 +175,8 @@ export default function KaderAnsichten(props: Props) {
     { key: "mw", richtung: "ab" },
   );
   const gewaehlt = sortiert.find((r) => r.playerId === wahl) ?? sortiert[0] ?? null;
+  // Die Vorschau des vorigen Spielers gilt nie für den neu gewählten.
+  const vorschau = vorschauRoh?.activePlayer?.id === gewaehlt?.activePlayerId ? vorschauRoh : null;
   const gewaehltPr = pronomen(vormerkGameState?.players?.find((p) => p.id === gewaehlt?.playerId));
   // Mindestkader aus der gemeinsamen Regel des Spielstands (nie eine feste Zahl).
   const kaderWarnText = vormerkGameState
@@ -298,7 +300,7 @@ export default function KaderAnsichten(props: Props) {
   );
 
   // Stempel `vertragAufloesen`: der Knopf gilt immer, auch ohne offenes Fenster. Ist der Verkaufsweg selbst schon eine Aufloesung (kein Kaeufer), ersetzt er "Verkaufen".
-  const vorschauPasst = vorschau?.activePlayer?.id === gewaehlt?.activePlayerId;
+  const vorschauPasst = vorschau != null;
   const aufloesung = vorschauPasst ? vorschau?.vertragAufloesung ?? null : null;
   const nurAufloesung = Boolean(aufloesung && vorschau?.aufloesung);
   // "Danach": ausserhalb der Fenster bucht der Verkauf nichts, die Aufloesung aber schon; dann zeigen die Zeilen ihre Folgen.
@@ -510,6 +512,12 @@ export default function KaderAnsichten(props: Props) {
                 })()}
                 {interesse ? <WerIhnWillKasten ansicht={interesse} onOeffnen={() => setInteresseOffen(true)} /> : null}
                 {wege(gewaehlt)}
+                {vermittlung.laedt ? (
+                  <div className="vorst" data-testid="tm-vermittler-laedt">
+                    <small>Ich rechne für {gewaehlt.name} …</small>
+                    <div className="akt"><button type="button" className="knopf haupt" disabled>Losschicken</button></div>
+                  </div>
+                ) : null}
                 {aufloesung && props.darfVerwalten && (
                   <div className="vorst" data-testid="tm-aufloesen-kasten">
                     <b title={`Ohne Käufer: Der Vertrag endet sofort, du zahlst die Abfindung und bekommst kein Geld.`}>Auflösen ohne Käufer: kostet {betragC(aufloesung.abfindung)}{aufloesung.anteil != null ? ` (${Math.round(aufloesung.anteil * 100)} % vom Restgehalt)` : ""}.</b>

@@ -674,6 +674,7 @@ export default function TeamModern(props: TeamModernProps) {
           </div>
         ) : null}
         <KlasseTag klasse={player.className} race={player.race} alter={s.alter} />
+        {gameState.rosters.some((r) => r.id === entry.id && r.leihe) ? <div className="tsm-verlzeile" data-testid="team-karte-leihe">Leihspieler</div> : null}
         <h3>
           <NamenLink onOpen={() => void props.openPlayerDrawerById(player.id, entry.id)} titel={`${player.name} · Spielerprofil öffnen`} testId="team-karte-name">
             {player.name}
@@ -1474,7 +1475,7 @@ function ListenAnsicht({
             <tr key={s.id} {...wahl.zeile(s.id, s.verletzt ? "verl" : undefined)}>
               <td className="l bc-t">{s.rang}</td>
               <td className="l">
-                <b><NamenLink onOpen={() => onOpen(s)} titel={`${s.name} · Spielerprofil öffnen`} testId="team-liste-name">{s.name}</NamenLink></b> <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} /></small>
+                <b><NamenLink onOpen={() => onOpen(s)} titel={`${s.name} · Spielerprofil öffnen`} testId="team-liste-name">{s.name}</NamenLink></b> <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} />{(s.row.entry as { leihe?: unknown }).leihe ? " · Leihspieler" : null}</small>
               </td>
               <td className="bc-t">
                 <WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={ovrAnzeige(s)} ohneHover={!!s.sicht} />

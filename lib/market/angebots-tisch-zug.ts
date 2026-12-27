@@ -5,6 +5,7 @@
  * die Klauselwerte, Raten und Reservierungen sind die vorhandenen. Neu sind nur die sichtbare Geduld (Preis steht vorher fest), die vier Züge und der Tauschspieler.
  * Am Tisch sitzt nur eine KI als Gegenüber; Angebote zwischen zwei Menschen laufen wie bisher über das Postfach. Rein: `tischZug` gibt einen neuen Spielstand zurück.
  */
+import { handschlagFuer } from "@/lib/market/handschlag";
 import { wortbruchWarnung } from "@/lib/klub/klub-handel-lesen";
 import type { AngebotKlauseln, AngebotTischStand, AngebotVorgangRecord, GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { abloeseRatenBegrenzen, ersteRateSaisonFuerAngebot, verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
@@ -117,6 +118,9 @@ export function tischLage(gameState: GameState, meinTeamId: string, ziel: TischZ
   }
   const playerId = angebot?.playerId ?? ziel.playerId ?? "";
   if (!playerId) return { ok: false, grund: "angebot_unbekannt" };
+  // HANDSCHLAG: der KI-Klub hat ihn schon zugesagt.
+  const vergeben = handschlagFuer(gameState, playerId);
+  if (vergeben && vergeben.id !== angebot?.id) return { ok: false, grund: "nicht_verfuegbar" };
   const sicht = sichtFuerSpieler(gameState, playerId);
   const besitzer = angebot?.verkaeuferTeamId ?? sicht.rosters.find((r) => r.playerId === playerId)?.teamId ?? "";
   if (!besitzer) return { ok: false, grund: "nicht_verfuegbar" };

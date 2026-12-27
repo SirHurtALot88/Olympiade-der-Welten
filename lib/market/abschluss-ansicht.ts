@@ -7,6 +7,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { brecheAbschlussAb, offeneBestaetigungenFuer, type OffeneBestaetigung } from "@/lib/market/abschluss-bestaetigung";
 import { apronKaufWarnung, type ApronWarnung } from "@/lib/market/apron-warnung";
+import { vermittlerGebuehrVon } from "@/lib/market/vermittler-gebuehr";
 import { abschlussProfilFuer, kaderVon, kasseVon, r2, verkaufsFolgen, type AbschlussProfil } from "@/lib/market/abschluss-profil";
 import { gebotText } from "@/lib/market/angebot-lesen";
 import { angebotPaketFuer } from "@/lib/market/angebot-vorgang";
@@ -116,7 +117,7 @@ function ansichtVon(gameState: GameState, saveId: string, offen: OffeneBestaetig
   if (offen.rolle === "verkaeufer") {
     return {
       ...basis,
-      ...verkaufsFolgen(gameState, offen.teamId, a.playerId, a.kaeuferTeamId, anteil.dieseSaison),
+      ...verkaufsFolgen(gameState, offen.teamId, a.playerId, a.kaeuferTeamId, anteil.dieseSaison, vermittlerGebuehrVon(gameState, a)),
       abloese: a.betrag,
       zahlweise,
       handgeld: null,

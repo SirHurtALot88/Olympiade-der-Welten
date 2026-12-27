@@ -114,7 +114,10 @@ export default function VermittlerBieterWege(props: {
           <div className="vb-unten">
             <div className="vb-chance" data-testid="tm-vb-chance">
               <span>Chance, dass er jemanden findet</span>
-              <b>{chanceWort({ basis: ansicht.chanceBasis * vorsichtFaktor(ansicht.versuche + 1) ** 3, ernste: ansicht.ernste, mindestPreis: mindest, verkaufswert: ansicht.verkaufswert })}</b>
+              {(() => {
+                const wort = chanceWort({ basis: ansicht.chanceBasis * vorsichtFaktor(ansicht.versuche + 1) ** 3, ernste: ansicht.ernste, mindestPreis: mindest, verkaufswert: ansicht.verkaufswert });
+                return <b className={wort === "schwach" ? "is-schwach" : wort === "mäßig" ? "is-mittel" : undefined}>{wort}</b>;
+              })()}
             </div>
             <button type="button" className={`knopf haupt${sperre ? " zu" : ""}`} disabled={Boolean(sperre) || props.busy} onClick={() => props.onLosschicken(mindest)} data-testid="tm-vb-losschicken">Losschicken</button>
             {sperre ? <small>{sperre}</small> : null}
