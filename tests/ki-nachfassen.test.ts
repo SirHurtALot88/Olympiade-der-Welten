@@ -170,6 +170,19 @@ describe("Ein Schritt am Spielstand", () => {
     }
   });
 
+  it("eine Ausstiegsklausel deckelt den ganzen Preis, und ohne höheres Angebot gibt er auf", () => {
+    const mitKlausel = (betrag: number) => {
+      const gs = spielstand({ angebote: [abgelehnt("a1", 10)] });
+      (gs.rosters[0] as { ausstiegsKlausel?: unknown }).ausstiegsKlausel = { betrag, bisSaisonNr: 9 };
+      (gs.seasonState as { verhandlungKlauseln?: unknown }).verhandlungKlauseln = stempel;
+      return Array.from({ length: 40 }, (_, i) => kiNachfassRunde(gs, { saveId: `save-${i}`, will: () => null }));
+    };
+    for (const l of mitKlausel(10)) expect(l.neueAngebote).toBe(0);
+    for (const l of mitKlausel(10.5)) {
+      for (const neu of (l.gameState.seasonState.angebote ?? []).filter((a) => a.id !== "a1")) expect(neu.betrag).toBeLessThanOrEqual(10.5);
+    }
+  });
+
   it("wer abgesagt hat, wünscht sich den Spieler nicht mehr", () => {
     const ab = laeufe.find((l) => l.aufgegeben.includes("K1"))!;
     expect(ab).toBeTruthy();

@@ -41,6 +41,11 @@ Steht ein Spieler seit mindestens drei Spieltagen auf der Wunschliste, bietet de
 
 Mit der Regel entfällt in den KI-Geboten der alte Aufschlag „Nachlegen“ (`kaeufer-gebot.ts`): daraus entstand mit KI-Angeboten nie ein zweites Angebot.
 
+## Deckel
+
+Der ganze Preis eines Nachlegens (bar plus Tauschspieler) bleibt unter dem Kaufpreis eines frischen Schnäppchens und unter einer gültigen
+Ausstiegsklausel; liegt er dann nicht über dem letzten Gebot, gibt der Klub auf.
+
 ## Offen
 
 - Teil b aus dem Bauplan (der umworbene Spieler reagiert: Stimmung, Vertragsforderung) ist nicht gebaut.
