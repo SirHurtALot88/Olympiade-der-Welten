@@ -140,6 +140,18 @@ export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
     reason: "Session login — writes an auth session cookie, not save/gameplay state.",
   },
   {
+    routePath: "auth/festlegen",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Eigenes Passwort festlegen (nur mit signiertem Schein aus der Anmeldung) — schreibt nur die Zugangsdatei, kein Spielstand.",
+  },
+  {
+    routePath: "auth/erste-anmeldung",
+    methods: ["POST", "DELETE"],
+    policy: "allowlisted",
+    reason: "Erste Anmeldung eines Mitspielers oeffnen oder schliessen (Chris' Sitzung wird in der Route geprueft) — schreibt nur die Zugangsdatei, kein Spielstand.",
+  },
+  {
     routePath: "auth/logout",
     methods: ["POST"],
     policy: "allowlisted",
