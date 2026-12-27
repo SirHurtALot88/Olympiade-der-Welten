@@ -155,15 +155,15 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Backup|`docs/regeln/backup.md`|Dropbox|
 |Spieler-Werkstatt|`docs/regeln/spieler-werkstatt.md`|neue Spieler|
 | 40 Teams, 2 × 20, `OLY_LIGA_FORMAT` | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
-| Schatten-Welt, Auslandsangebote | `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `ausland-volle-kader.md`, `ausland-beste-freie.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
+|Schatten-Welt, Auslandsangebote| `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `ausland-volle-kader.md`, `ausland-beste-freie.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
 |Transfer, Verhandlung| `docs/regeln/verhandlung.md`, `vertrags-punkte.md`, `draft-*.md`, `angebots-tisch.md` | Zusagen, Ablöse, Stempel |
-| Entwicklungsplätze (2 Plätze U23) | `docs/regeln/entwicklungsplaetze.md` | Kadergröße, Kaufsperre, junge Spieler |
-| Weltfaktor, Börse, Weltvermögen | `docs/regeln/welt-boerse.md` | Faktor, Marktwerte, Ausblick |
-| Normalpreis = Marktwert (`OLY_NORMALPREIS`) | `docs/regeln/normal-preis.md` | Ablöse, Forderung, KI-Gebote |
-| Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,35 | `docs/regeln/ligageld.md`, `geld-verteilung.md` | Sponsor-Topf, Apron, KI-Bauen |
-| Notreserve, Kadergeld nicht für Gebäude | `docs/regeln/not-reserve.md`, `kadergeld-ohne-bau.md` | Kasse, Gebäude-Freigabe |
+|Entwicklungsplätze (2 Plätze U23)| `docs/regeln/entwicklungsplaetze.md` | Kadergröße, Kaufsperre, junge Spieler |
+|Weltfaktor, Börse, Weltvermögen| `docs/regeln/welt-boerse.md` | Faktor, Marktwerte, Ausblick |
+|Normalpreis = Marktwert (`OLY_NORMALPREIS`)| `docs/regeln/normal-preis.md` | Ablöse, Forderung, KI-Gebote |
+|Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,35| `docs/regeln/ligageld.md`, `geld-verteilung.md` | Sponsor-Topf, Apron, KI-Bauen |
+|Notreserve, Kadergeld nicht für Gebäude| `docs/regeln/not-reserve.md`, `kadergeld-ohne-bau.md` | Kasse, Gebäude-Freigabe |
 | Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`) | `docs/regeln/ki-markt-liste.md`, `transferliste.md` | Liste, KI-Verkauf, Vermittler |
-| Transferfenster | `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md` | Angebote, Menge |
+|Transferfenster| `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md` | Angebote, Menge |
 |Spur Menschen (`menschenRegel`)| `docs/regeln/menschen.md` | Beziehungen, Derby, Ansprache, Bewährung, Chronik |
 | Stellschrauben (`@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
 |Leitzins, Dispo (`OLY_ZINSEN`)|`docs/regeln/zinsen.md`|Kredite, Minus|
