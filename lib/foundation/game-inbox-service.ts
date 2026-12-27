@@ -542,9 +542,14 @@ function buildPlayerHealthInboxTasks(input: {
           : "";
       // Rot nur, wenn der Verletzte in der Einsatzliste steht (16.12.): dort muss er ersetzt werden. Sonst Info; die neue Verletzung meldet die
       // rote Pflicht-Meldung (`inbox-ausfall-pflicht.ts`). Ohne Einsatzliste bleibt es wie bisher kritisch (sie fehlt ohnehin).
+      // Ist Disziplin 1 schon gewertet, steht die Aufstellung fest: kein Halt, den niemand aufloesen kann.
+      const festgelegt = (input.gameState.seasonState.matchdayResults ?? []).some(
+        (r) => r.seasonId === seasonId && r.matchdayId === matchdayId,
+      );
       const imAufstellung =
-        !input.lineupDraft ||
-        input.lineupDraft.entries.some((e) => e.playerId === entry.playerId || e.activePlayerId === entry.playerId);
+        !festgelegt &&
+        (!input.lineupDraft ||
+          input.lineupDraft.entries.some((e) => e.playerId === entry.playerId || e.activePlayerId === entry.playerId));
       items.push(
         createItem({
           itemId: `player_injured:${input.saveId}:${seasonId}:${matchdayId}:${input.team.teamId}:${entry.playerId}`,
