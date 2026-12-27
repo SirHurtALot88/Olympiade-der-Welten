@@ -13,6 +13,8 @@
  *
  * KEINE GELDSCHLEIFE: seine Obergrenze steht mit der ersten Absage fest; wiederholtes Ablehnen schraubt sie nicht hoch. Alle Zahlen sind ungemessene Startwerte.
  */
+import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
+import { hoechstensKaufpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { bucheMoral } from "@/lib/ereignisse/anwenden";
 import { umworbenReaktion } from "@/lib/market/umworben-reaktion";
 import { aktualisiereKaeuferGebote, kaeuferGebotAktiv } from "@/lib/ai/kaeufer-gebot";
@@ -176,10 +178,18 @@ function legeNachfassAn(
   kasseFrei: number,
   jahresRahmen: number,
 ): { ok: true; gameState: GameState; angebotId: string } | { ok: false; grund: AngebotAnlegenGrund | "keine_kasse" } {
-  const tauschWert = plan.art === "tausch" ? plan.tausch.wert : 0;
+  // Der GANZE Preis (bar plus Spieler) bleibt unter dem Kaufpreis eines frischen Schnäppchens und unter einer gültigen Ausstiegsklausel;
+  // sonst wäre der Tauschspieler eine Geldmaschine bzw. der Klub zahlte mehr, als die Klausel verlangt.
+  const roster = sichtFuerSpieler(gameState, eintrag.playerId).rosters.find((r) => r.playerId === eintrag.playerId);
+  const klausel = roster?.ausstiegsKlausel && ausstiegGilt(gameState, roster) ? roster.ausstiegsKlausel.betrag : Number.POSITIVE_INFINITY;
+  const deckel = Math.min(klausel, hoechstensKaufpreis(gameState, eintrag.verkaeuferTeamId, eintrag.playerId, plan.betrag));
+  const paket: typeof plan = deckel < plan.betrag - 1e-9 ? { art: "mehr_geld", betrag: deckel } : plan;
+  // Ein „Nachlegen“ mit nicht mehr als beim letzten Mal ist keines.
+  if (paket.betrag <= eintrag.gebot + 1e-9) return { ok: false, grund: "betrag_ungueltig" };
+  const tauschWert = paket.art === "tausch" ? paket.tausch.wert : 0;
   const zahlweise = kiZahlweise(gameState, {
-    wert: r2(plan.betrag - tauschWert),
-    zb: r2(plan.betrag - tauschWert),
+    wert: r2(paket.betrag - tauschWert),
+    zb: r2(paket.betrag - tauschWert),
     kasseFrei,
     jahresRahmen,
     sicht: verkaeuferSicht(gameState, eintrag.verkaeuferTeamId),
@@ -196,13 +206,13 @@ function legeNachfassAn(
   });
   if (!angelegt.ok) return { ok: false, grund: angelegt.grund };
   let angebot: AngebotVorgangRecord = { ...angelegt.angebot, nachfass: { vorher: eintrag.gebot } };
-  if (plan.art === "tausch") {
+  if (paket.art === "tausch") {
     const betrag = r2(angebot.betrag + tauschWert);
     angebot = {
       ...angebot,
       betrag,
       ...(angebot.sofort != null ? { sofort: r2(angebot.sofort + tauschWert) } : {}),
-      tauschAbgangPlayerId: plan.tausch.playerId,
+      tauschAbgangPlayerId: paket.tausch.playerId,
       // Der Tisch beginnt mit diesem Paket; der Wert des Spielers ist der gebuchte.
       tisch: {
         richtung: "verkauf",
@@ -218,7 +228,7 @@ function legeNachfassAn(
         druck: false,
         druckPlus: 0,
         nein: [],
-        ja: [plan.tausch.playerId],
+        ja: [paket.tausch.playerId],
         zuschussAnteil: 0,
         tauschWert,
         log: [{ runde: 0, mein: null, ihr: betrag }],
@@ -231,14 +241,14 @@ function legeNachfassAn(
   return { ok: true, gameState: { ...angelegt.gameState, seasonState: { ...angelegt.gameState.seasonState, angebote: liste } }, angebotId: angebot.id };
 }
 
-export type NachfassErgebnis = { gameState: GameState; neueAngebote: number; aufgegeben: string[] };
+export type NachfassErgebnis = { gameState: GameState; neueAngebote: number; aufgegeben: string[]; anMensch: ReadonlyMap<string, number> };
 
 /**
  * Ein Schritt: alle offenen Absagen entscheiden und fällige „später“ einlösen. Rein bis auf `will` (Wechselwille des Tauschspielers).
  * `aufgegeben` = Klubs, die sich jetzt anderswo umsehen.
  */
 export function kiNachfassRunde(gameState: GameState, opt: { saveId: string; will?: WechselWille }): NachfassErgebnis {
-  const leer = { gameState, neueAngebote: 0, aufgegeben: [] as string[] };
+  const leer = { gameState, neueAngebote: 0, aufgegeben: [] as string[], anMensch: new Map<string, number>() };
   if (!kiBeobachterAktivFuer(gameState) || !angebotVorgangAktiv(gameState) || !kiKaeuferAktiv(gameState)) return leer;
   let stand = merkeAbsagen(gameState);
   const abschnitt = saisonAbschnitt(stand);
@@ -326,26 +336,31 @@ export function kiNachfassRunde(gameState: GameState, opt: { saveId: string; wil
     neueAngebote += 1;
     if (mensch) anMensch.set(eintrag.verkaeuferTeamId, (anMensch.get(eintrag.verkaeuferTeamId) ?? 0) + 1);
   }
-  return { gameState: stand, neueAngebote, aufgegeben: [...aufgegeben].sort() };
+  return { gameState: stand, neueAngebote, aufgegeben: [...aufgegeben].sort(), anMensch };
 }
 
 /**
  * Wer abgesagt hat, sieht sich anderswo um: je Klub das dringendste Gebot, aus dem wirklich ein Angebot wird (nicht zu haben, zu teuer: das nächste).
  * Die Gebote des Fensters (`kiGebote`) bleiben stehen.
  */
-function holeAnderen(gameState: GameState, teamIds: readonly string[], saveId: string): GameState {
+function holeAnderen(gameState: GameState, teamIds: readonly string[], saveId: string, schonAnMensch: ReadonlyMap<string, number>): GameState {
   const frei = teamIds.filter((id) => !(gameState.seasonState.angebote ?? []).some((a) => a.seasonId === gameState.season.id && a.kaeuferTeamId === id && (a.status === "offen" || a.status === "gegenforderung")));
   if (frei.length === 0 || !kaeuferGebotAktiv(gameState)) return gameState;
   const gerechnet = aktualisiereKaeuferGebote(gameState, saveId, false, frei);
   if (gerechnet === gameState) return gameState;
   const fertig = new Set<string>();
   let stand = gerechnet;
+  // Die Grenze „je Mensch“ gilt für den ganzen Schritt, Nachlegen und Ersatz-Gebote zusammen.
+  const anMensch = new Map(schonAnMensch);
   for (const gebot of gerechnet.seasonState.kiGebote?.gebote ?? []) {
     if (fertig.has(gebot.teamId) || gebot.verfuegbarkeit === "nicht-zu-haben") continue;
+    const mensch = !kiAntwortetFuer(stand, gebot.besitzerTeamId);
+    if (mensch && (anMensch.get(gebot.besitzerTeamId) ?? 0) >= NACHFASSEN.maxAnMensch) continue;
     const versuch = legeKiAngebote({ ...stand, seasonState: { ...stand.seasonState, kiGebote: { ...gerechnet.seasonState.kiGebote!, gebote: [gebot] } } });
     if ((versuch.seasonState.angebote?.length ?? 0) <= (stand.seasonState.angebote?.length ?? 0)) continue;
     stand = versuch;
     fertig.add(gebot.teamId);
+    if (mensch) anMensch.set(gebot.besitzerTeamId, (anMensch.get(gebot.besitzerTeamId) ?? 0) + 1);
   }
   if (fertig.size === 0) return gameState;
   return { ...stand, seasonState: { ...stand.seasonState, kiGebote: gameState.seasonState.kiGebote } };
@@ -360,7 +375,7 @@ export function fuehreKiNachfassenAus(input: { saveId: string; persistence: Pers
   let neu = ergebnis.gameState;
   if (ergebnis.aufgegeben.length > 0) {
     // Erst der Plan (der Abgeschriebene fällt von der Wunschliste), dann das Angebot für den nächsten.
-    neu = holeAnderen(aktualisiereKlubPlaene(neu), ergebnis.aufgegeben, input.saveId);
+    neu = holeAnderen(aktualisiereKlubPlaene(neu), ergebnis.aufgegeben, input.saveId, ergebnis.anMensch);
   }
   if (neu === save.gameState) return nichts;
   input.persistence.saveSingleplayerState(input.saveId, neu, { status: save.status });

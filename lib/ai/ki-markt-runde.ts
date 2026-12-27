@@ -17,10 +17,12 @@ import { seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
 import { angebotVorgangAktiv, fuehreAngeboteAus, kiAntwortetFuer, kiKaeuferAktiv, type AngebotAusfuehrung } from "@/lib/market/angebot-vorgang";
 import { legeKiAngebote } from "@/lib/market/ki-kaeufer-ablauf";
 import { fuehreKiNachfassenAus } from "@/lib/market/ki-nachfassen";
+import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
 import { imNachholFenster } from "@/lib/market/transfer-wechsel-fenster";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import type { PersistenceService } from "@/lib/persistence/types";
-import { marktRundenAktiv } from "@/lib/season/markt-runden-stand";
+import { marktRundeVon, marktRundenAktiv } from "@/lib/season/markt-runden-stand";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 
 export type KiMarktSchritt = "abend" | "abschiede" | "auftakt" | "runde1" | "runde2" | "runde3";
 
@@ -116,6 +118,7 @@ export function kiMarktRunde(input: { saveId: string; persistence: PersistenceSe
     const danach = persistence.getSaveById(saveId)!;
     wechsel = geschaefte(danach.gameState, ergebnisse);
     persistence.saveSingleplayerState(saveId, merkeSchritt(danach.gameState, schritt, wechsel), { status: danach.status });
+    gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
   };
   try {
     mitRechenMerker(() => gesammeltSpeichern(saveId, () => (preseason ? imNachholFenster(lauf) : lauf())));
@@ -123,4 +126,21 @@ export function kiMarktRunde(input: { saveId: string; persistence: PersistenceSe
     console.warn(`[markt-runde] ${schritt} uebersprungen:`, error);
   }
   return wechsel;
+}
+
+/**
+ * Holt einen Schritt der Marktwoche nach, der liegen blieb (Neustart oder Fehler nach dem Klick). `true`: eben nachgeholt, dann soll die
+ * Seite neu laden, bevor jemand die Runde abhakt.
+ */
+export function holeMarktRundeNach(saveId: string, persistence: PersistenceService): boolean {
+  const save = persistence.getSaveById(saveId);
+  if (!save) return false;
+  const woche = kalenderFuer(save.gameState)?.aktuell;
+  const runde = marktRundeVon(save.gameState);
+  if (!woche || runde == null) return false;
+  const schritt: KiMarktSchritt = runde === 1 ? "auftakt" : (`runde${runde - 1}` as KiMarktSchritt);
+  if (schrittErledigt(save.gameState, schritt)) return false;
+  kiMarktRunde({ saveId, persistence, schritt });
+  const danach = persistence.getSaveById(saveId);
+  return Boolean(danach && schrittErledigt(danach.gameState, schritt));
 }

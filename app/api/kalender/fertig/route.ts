@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { kiMarktRunde, type KiMarktSchritt } from "@/lib/ai/ki-markt-runde";
+import { holeMarktRundeNach, kiMarktRunde, type KiMarktSchritt } from "@/lib/ai/ki-markt-runde";
 import { NextResponse } from "next/server";
 
 import { aktualisiereKlubPlaene } from "@/lib/ai/klub-plan";
@@ -83,6 +83,10 @@ export async function POST(request: Request) {
     // Genau ein Lauf: solange das Ende der letzten Woche noch rechnet, wird keine weitere geschlossen.
     if (laeuftSchon(wochenLaufSchluessel(saveId))) {
       return NextResponse.json({ ok: false, reason: LAEUFT_SCHON, meldung: "Die letzte Woche wird noch abgeschlossen. Bitte kurz warten." }, { status: 409 });
+    }
+    // MARKTRUNDEN: fehlt der Schritt der laufenden Runde, kommt er jetzt; die Seite lädt neu und zeigt ihn.
+    if (holeMarktRundeNach(saveId, persistence)) {
+      return NextResponse.json({ ok: false, reason: "woche_vorbei", meldung: "Die anderen Klubs waren noch dran." }, { status: 409 });
     }
     const halt = kalenderHaltStand(save.gameState, writeAuth.room?.state ?? null);
     if (body.fertig !== false && halt && halt.woche.nr === wocheNr && halt.woche.art === "preseason" && halt.woche.imBlock === 3) {

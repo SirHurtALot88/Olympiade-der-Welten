@@ -23,6 +23,8 @@ Dynamik zeigt, dass sie ihn wirklich haben wollen.“
 - Nachlegen nach einer Absage läuft je Runde mit (`fuehreKiNachfassenAus`); „später“ heißt in der Marktwoche: nächste Runde.
 - Rechnung `lib/ai/ki-markt-runde.ts`, Stand `lib/season/markt-runden-stand.ts`, Anzeige `lib/foundation/saison-woche/markt-runden.ts`.
 
+- Blieb ein Schritt liegen (Neustart), kommt er beim nächsten „Fertig“ zuerst.
+
 ## Der umworbene Spieler
 
 Legt ein Klub bei einem Menschen nach, sagt der Spieler, wie er das sieht (je Spieler einmal je Saison, Stempel `kiBeobachter`,
@@ -31,7 +33,8 @@ Legt ein Klub bei einem Menschen nach, sagt der Spieler, wie er das sieht (je Sp
 ## Winter
 
 Im Fenster zur Saisonmitte zieht der Gehalts-Puffer die Gehälter nicht mehr ein zweites Mal ab. Bei dringendem Bedarf (zwei verletzte
-Kernspieler, Kader drei unter dem Ziel oder zwei Disziplinen ab Rang 16) zählt nur der halbe Puffer, auch beim Sparer. Nur KI; für Menschen gilt
+Kernspieler, Kader drei unter dem Ziel oder zwei Disziplinen ab Rang 16) zählt nur der halbe Puffer; der Sparer hält dann statt seiner vollen
+Rücklage den normalen Puffer seines Typs. Nur KI; für Menschen gilt
 weiter die Freigabe des Vorstands.
 
 ## Offen
