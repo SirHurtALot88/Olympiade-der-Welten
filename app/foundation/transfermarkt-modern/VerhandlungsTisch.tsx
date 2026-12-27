@@ -198,6 +198,7 @@ export type Stand = {
   inSaison: { abSpieltag: number; endSaisonNummer?: number | null; endSaisonLabel?: string | null; altesGehaltSaison: number; neuesGehaltSaison: number; altesGehaltProSpieltag: number; neuesGehaltProSpieltag: number } | null;
   /** WECHSELSPERRE (23.12.): Hinweis vor der Unterschrift; nur Verlaengerung. */
   sperreHinweis: string | null;
+  wunschHinweis: string | null;
 };
 
 type Antwort = {
@@ -282,6 +283,7 @@ export function normalisiere(modus: TischModus, antwort: any): Stand | null {
       frueh: null,
       inSaison: null,
       sperreHinweis: null,
+      wunschHinweis: null,
     };
   }
   const neg = summary.negotiationPreview ?? null;
@@ -309,6 +311,7 @@ export function normalisiere(modus: TischModus, antwort: any): Stand | null {
     frueh: summary.fruehVerlaengerung ?? null,
     inSaison: summary.inSaison ?? null,
     sperreHinweis: summary.wechselSperreHinweis ?? null,
+    wunschHinweis: summary.wechselWunschHinweis ?? null,
   };
 }
 
@@ -1228,6 +1231,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ) : (
                     <div className="hin">{stand?.frueh ? `Ohne Verlängerung läuft ${pr.sein()} Vertrag einfach weiter${stand.frueh.endSaisonNummer != null ? ` (${bisEinschlText(stand.frueh.endSaisonNummer)})` : ""}.` : `Ohne Verlängerung endet der Vertrag nach dieser Saison; ${name} geht dann${vkWeg ? " ablösefrei" : ""}.`}</div>
                   )}
+                  {stand?.wunschHinweis ? <div className="hin w" data-testid="tisch-wechselwunsch">{stand.wunschHinweis}</div> : null}
                   {stand?.sperreHinweis ? <div className="hin w" data-testid="tisch-wechselsperre">{stand.sperreHinweis}</div> : null}
                   {budget?.gehalt ? (
                     <div className="fw" data-testid="tisch-budget">

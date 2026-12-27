@@ -1,3 +1,4 @@
+import { wechselAufschlag } from "@/lib/morale/moral-verhalten";
 import { punkteFaktorVon, verlaengerungsPunkte } from "@/lib/contracts/tisch-vertragspunkte";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { vertragsKennung, type VertragsPunkteAnsicht, type VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
@@ -251,6 +252,8 @@ export type ContractActionPreview = {
   fruehVerlaengerung?: { mindestLaufzeit: number; endSaisonNummer: number | null } | null;
   /** WECHSELSPERRE (23.12.): was die Unterschrift sperrt (Satz fuer den Dialog), sonst `null`. */
   wechselSperreHinweis?: string | null;
+  /** W6: er will weg und verlangt deshalb mehr (Satz am Tisch). */
+  wechselWunschHinweis?: string | null;
   /**
    * VERHANDLUNGSFENSTER (28.11.): Leistung, Entwicklung, Form/Moral, Verletzungen, Kaderrang und Marktwert (`baueVerhandlungsInfo`), dazu
    * der Abgang zum Verkaufswert, falls nicht verlaengert wird, und die Vertragswert-Einschaetzung des Angebots (dieselbe Rechnung wie die
@@ -2472,6 +2475,12 @@ function baueInSaisonVorschau(input: {
   };
 }
 
+/** W6: der Satz am Verhandlungstisch, wenn er weg will (nur mit der Regel). */
+function wechselWunschSatz(gameState: GameState, teamId: string, playerId: string): string | null {
+  const aufschlag = wechselAufschlag(gameState, playerId, teamId);
+  return aufschlag ? `Wechselwunsch offen: Zum Bleiben ${Math.round(aufschlag * 100)} % mehr Gehalt (schon in der Forderung).` : null;
+}
+
 export function previewContractRenewalAction(input: {
   save: PersistedSaveGame;
   teamId: string;
@@ -2563,7 +2572,8 @@ export function previewContractRenewalAction(input: {
           offeredSalary: input.offeredSalary ?? null,
           contractShape: input.contractShape ?? "balanced",
           salaryDemandFactor: hoffnungFaktor !== 1 || punkteFaktor !== 1 ? (moralFaktor ?? 1) * hoffnungFaktor * punkteFaktor : moralFaktor,
-          fruehBoden: frueh ? fruehGehaltsBoden(rosterEntry) : null,
+          // W6: der Aufschlag gilt auch auf den Boden (nicht unter dem heutigen Gehalt), sonst verschluckt der Boden ihn.
+          fruehBoden: frueh ? fruehGehaltsBoden(rosterEntry) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId)) : null,
         })
       : null;
   let negotiationPreview = baueVerhandlung(null);
@@ -2708,6 +2718,7 @@ export function previewContractRenewalAction(input: {
     fruehVerlaengerung: frueh ? { mindestLaufzeit: fruehMindestLaufzeit(rosterEntry), endSaisonNummer: vertragsEndSaison(input.save.gameState, rosterEntry) } : null,
     // WECHSELSPERRE (23.12.): der Hinweis vor der Unterschrift.
     wechselSperreHinweis: input.action === "renew" && rosterEntry ? verlaengernHinweis(input.save.gameState, input.playerId) : null,
+    wechselWunschHinweis: input.action === "renew" && rosterEntry ? wechselWunschSatz(input.save.gameState, input.teamId, input.playerId) : null,
     inSaison:
       input.action === "renew" && rosterEntry && istInSaisonModus(input.save.gameState)
         ? baueInSaisonVorschau({ gameState: input.save.gameState, entry: rosterEntry, player, newSalary: neuesGehalt, nextLength: contractLength, shape: input.contractShape ?? "balanced" })

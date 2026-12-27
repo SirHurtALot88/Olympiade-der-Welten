@@ -188,3 +188,4 @@
   .atisch .tun { grid-template-columns: 1fr 1fr; }
   .atisch .tun i { display: none; }
 }
+.atisch .bucht { margin: 0; text-align: center; color: #e8c468; font-weight: 600; }

@@ -57,7 +57,7 @@ function lage(opt: {
     ...feld.map((p, i) => ({ spielerId: p.spielerId, klubId: "P-C", disziplinId: "climbing", platz: i + 1, pp: i < 20 ? 4.6 : 1, wert: 0, support: 0 })),
     ...(opt.auftritte ?? []).map((a) => ({ ...a, wert: 0, support: 0 })),
   ];
-  const tag = { nr, matchdayId: `matchday-${nr}`, alleAuftritte, auftritte: alleAuftritte, paarungen: [], punkte: new Map(Object.entries(opt.punkte ?? {})) };
+  const tag = { nr, matchdayId: `matchday-${nr}`, alleAuftritte, auftritte: alleAuftritte, paarungen: [], verletzte: [], punkte: new Map(Object.entries(opt.punkte ?? {})) };
   return {
     nr,
     tag,
@@ -67,7 +67,7 @@ function lage(opt: {
       gameState,
       klubs,
       andere: new Map(),
-      tage: [{ nr: 10, matchdayId: "matchday-10", alleAuftritte: [], auftritte: [], paarungen: [] }, tag],
+      tage: [{ nr: 10, matchdayId: "matchday-10", alleAuftritte: [], auftritte: [], paarungen: [], verletzte: [] }, tag],
       wechsel: [],
       spieler: (id: string) => ({ ...spielerSatz(id, id, opt.geschlecht === undefined ? "f" : opt.geschlecht), id, klubId: "P-C", bild: { art: "spieler", id }, roh: { id, traitsPositive: [], traitsNegative: [] } }),
       disziplinName: (id: string) => ({ id, das: "das Climbing", im: "im Climbing", name: "Climbing" }),
@@ -181,5 +181,19 @@ describe("Arenabote: nichts doppelt auf einer Seite", () => {
     expect(doppelte({ titel: ["Zwei."], text: [["In der Kabine des Siegers wird seitdem sehr laut nachgerechnet."]] }, seite)).toBeGreaterThan(0);
     expect(doppelte({ titel: ["Drei."], text: [["Auf dem Papier gehörte sie zum letzten Viertel des Feldes."]] }, seite)).toBeGreaterThan(0);
     expect(doppelte({ titel: ["Vier."], text: [["Die Werte sprachen klar gegen ", n("Burster"), "."]] }, seite)).toBe(0);
+  });
+});
+
+describe("Arenabote: eigene Verletzte (W9)", () => {
+  const verletzte = [{ klubId: "Zero Heroes", spielerId: "x1", spieltage: 3, diagnose: null }];
+  const mitVerletzten = (menschen: string[]) => {
+    const l = lage({ menschen });
+    (l.tag as unknown as { verletzte: typeof verletzte }).verletzte = verletzte;
+    return lies(l).filter((k) => k.z === "K12");
+  };
+
+  it("meldet Ausfaelle nur fuer Klubs von Menschen", () => {
+    expect(mitVerletzten(["Zero Heroes"])[0]!.text).toContain("drei Spieltagen");
+    expect(mitVerletzten([])).toEqual([]);
   });
 });

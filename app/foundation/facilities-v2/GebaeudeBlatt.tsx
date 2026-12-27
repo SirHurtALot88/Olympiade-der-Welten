@@ -130,14 +130,14 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
   // Bauzeit des naechsten Ausbaus: die Vorschau (Server) gewinnt, sonst die Zeile der Seite (dieselbe Funktion, `facility-bauzeit.ts`).
   const bauzeitNext = up?.bauzeit ?? row.nextBauzeit ?? null;
   if (bau && aktion !== "maintenance") {
-    label = aktion === "upgrade" ? `Im Bau · fertig an ${bau.fertigAnText}` : "Rückbau erst nach dem Bau";
+    label = aktion === "upgrade" ? `Im Bau · fertig nach ${bau.fertigAnText}` : "Rückbau erst nach dem Bau";
     aus = true;
   } else if (aktion === "upgrade") {
     if (maxStufe) {
       label = "Höchste Stufe";
       aus = true;
     } else {
-      label = `${bereit ? "Ausbau bestätigen" : "Ausbau prüfen"} · Stufe ${naechste} · ${C(kostenNaechste)}${bauzeitNext ? ` · fertig an ${bauzeitNext.fertigAnText}` : ""}`;
+      label = `${bereit ? "Ausbau bestätigen" : "Ausbau prüfen"} · Stufe ${naechste} · ${C(kostenNaechste)}${bauzeitNext ? ` · fertig nach ${bauzeitNext.fertigAnText}` : ""}`;
       aus = aus || Boolean(clientSperre) || (vorschau != null && !vorschau.ok);
     }
   } else if (aktion === "maintenance") {
@@ -282,7 +282,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
                     <small>Bauzeit</small>
                     <strong className="bc-t">{bauzeitText(bauzeitNext.spieltage)}</strong>{" "}
                     <span className="geb-leise geb-klein">
-                      Fertig an {bauzeitNext.fertigAnText}. Bezahlt wird jetzt, bis dahin wirkt Stufe {row.level} weiter; Wirkung und Unterhalt der neuen Stufe gelten erst ab Fertigstellung.
+                      Fertig nach {bauzeitNext.fertigAnText}. Bezahlt wird jetzt, bis dahin wirkt Stufe {row.level} weiter; Wirkung und Unterhalt der neuen Stufe gelten erst ab Fertigstellung.
                     </span>
                   </div>
                 ) : null}

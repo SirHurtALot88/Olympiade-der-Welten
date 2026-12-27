@@ -138,6 +138,15 @@ export function wunschSchwelle(player: Pick<Player, "traitsPositive" | "traitsNe
   return ["ambitious", "mercenary", "egomaniac", "diva"].some((t) => zuege.has(t)) ? schwelleEhrgeizig : schwelle;
 }
 
+export const WECHSEL_AM_TISCH_TEIL = "wechsel-am-tisch";
+/** Wer weg will, verlangt bei der Verlaengerung so viel mehr (Anteil am Gehalt), oben auf den Moral-Faktor. Vorschlag, ungemessen. */
+export const WECHSEL_AUFSCHLAG = 0.12;
+
+/** Aufschlag auf die Gehaltsforderung: 0 ohne Regel oder ohne offenen Wunsch. */
+export function wechselAufschlag(gameState: GameState, playerId: string, teamId: string): number {
+  return menschenTeilAktiv(gameState, WECHSEL_AM_TISCH_TEIL) && wechselwunschAktiv(gameState, playerId, teamId) ? WECHSEL_AUFSCHLAG : 0;
+}
+
 /** Hat der Spieler in diesem Klub einen offenen Wechselwunsch (und gilt die Regel)? */
 export function wechselwunschAktiv(gameState: GameState, playerId: string, teamId: string): boolean {
   if (!menschenTeilAktiv(gameState, MORAL_VERHALTEN_TEIL)) return false;

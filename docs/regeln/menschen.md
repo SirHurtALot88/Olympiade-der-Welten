@@ -244,3 +244,8 @@ Zahlen sind Vorschläge.
 ## Teil `ansage` (P8, 27.12.)
 
 Ansage vor dem Spieltag, gebucht nach dem Spieltag (Schritt nach `derby`). Regeln und Zahlen: `saison-kalender.md`, Abschnitt „Ansage vor dem Spieltag“. Rückweg `OLY_MENSCHEN_AUS=ansage`.
+
+## Teil `wechsel-am-tisch` (27.12., Mechanik-Runde W6)
+
+Offener Wechselwunsch: beim Verlängern 12 % mehr Gehaltsforderung (`WECHSEL_AUFSCHLAG`, Vorschlag, ungemessen), mit Satz am Verhandlungstisch.
+Nur neue Spiele; Rückweg `OLY_MENSCHEN_AUS=wechsel-am-tisch`. Code `lib/morale/moral-verhalten.ts`.

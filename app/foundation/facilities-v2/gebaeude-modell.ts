@@ -110,9 +110,9 @@ export function bauStufenText(row: Pick<FacilityRowView, "level" | "bau">): stri
   return row.bau ? `${row.level} → ${row.bau.zielStufe} im Bau` : null;
 }
 
-/** „fertig an Spieltag 7 (noch 3)“. */
+/** „fertig nach Spieltag 7 (noch 3)“. */
 export function bauRestText(bau: NonNullable<FacilityRowView["bau"]>): string {
-  return `fertig an ${bau.fertigAnText} (noch ${bau.noch})`;
+  return `fertig nach ${bau.fertigAnText} (noch ${bau.noch})`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
