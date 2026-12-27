@@ -33,14 +33,23 @@ export function ladePrivatenSchluessel(text: string): KeyObject {
 }
 
 /** Baut die drei Signatur-Header fuer eine Anfrage (RFC 9421, Komponenten wie in der eBay-Doku). */
+/**
+ * Varianten für Abfragen mit Query (eBay-Fehler 215122 bei der ersten Fassung):
+ * - pfadUndQuery: @path = Pfad, Query als eigene Komponente @query (Standard)
+ * - pfadMitQuery: @path = Pfad plus Query, ohne @query
+ * - ohneQuery: Query nicht signiert, nur Pfad (wie in eBays Beispielen)
+ */
+export type SignierVariante = "pfadUndQuery" | "pfadMitQuery" | "ohneQuery";
+
 export function signiereAnfrage(
   schluessel: SignierSchluessel,
-  opts: { method: string; url: string; created?: number; body?: string }
+  opts: { method: string; url: string; created?: number; body?: string; variante?: SignierVariante }
 ): Record<string, string> {
   const u = new URL(opts.url);
   const created = opts.created ?? Math.floor(Date.now() / 1000);
   const mitDigest = opts.body !== undefined && opts.body.length > 0;
-  const mitQuery = u.search.length > 1;
+  const variante = opts.variante ?? "pfadUndQuery";
+  const mitQuery = u.search.length > 1 && variante === "pfadUndQuery";
   const komponenten = [...(mitDigest ? ["content-digest"] : []), "x-ebay-signature-key", "@method", "@path", ...(mitQuery ? ["@query"] : []), "@authority"];
   const liste = `(${komponenten.map((k) => `"${k}"`).join(" ")});created=${created}`;
   const zeilen: string[] = [];
@@ -52,7 +61,7 @@ export function signiereAnfrage(
   }
   zeilen.push(`"x-ebay-signature-key": ${schluessel.jwe}`);
   zeilen.push(`"@method": ${opts.method.toUpperCase()}`);
-  zeilen.push(`"@path": ${u.pathname}`);
+  zeilen.push(`"@path": ${variante === "pfadMitQuery" ? u.pathname + u.search : u.pathname}`);
   if (mitQuery) zeilen.push(`"@query": ${u.search}`);
   zeilen.push(`"@authority": ${u.host}`);
   zeilen.push(`"@signature-params": ${liste}`);

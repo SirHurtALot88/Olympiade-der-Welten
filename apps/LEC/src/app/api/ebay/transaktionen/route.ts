@@ -22,7 +22,20 @@ export async function GET(req: NextRequest) {
   try {
     const token = await getAccessToken(prisma);
     const signer = await ladeOderErzeugeSchluessel(prisma);
-    const liste = await holeTransaktionen(token, von, bis, fetch, signer);
+    // Diagnose: die Varianten nacheinander, die erste, die antwortet, gilt.
+    const versuche: string[] = [];
+    let liste: Awaited<ReturnType<typeof holeTransaktionen>> | null = null;
+    let variante: string | null = null;
+    for (const v of ["pfadUndQuery", "pfadMitQuery", "ohneQuery"] as const) {
+      try {
+        liste = await holeTransaktionen(token, von, bis, fetch, signer, v);
+        variante = v;
+        break;
+      } catch (e) {
+        versuche.push(`${v}: ${e instanceof Error ? e.message.slice(0, 160) : String(e)}`);
+      }
+    }
+    if (!liste) return NextResponse.json({ error: "alle Signatur-Varianten abgelehnt", versuche }, { status: 502 });
     const bestellungen = new Map<string, { orderId: string; umsatz: number; gebuehr: number; typen: Record<string, number> }>();
     const sonstige: Record<string, { anzahl: number; betrag: number; gebuehr: number }> = {};
     for (const t of liste) {
@@ -43,7 +56,7 @@ export async function GET(req: NextRequest) {
     }
     const r2 = (v: number) => Math.round(v * 100) / 100;
     const liste2 = [...bestellungen.values()].map((b) => ({ ...b, umsatz: r2(b.umsatz), gebuehr: r2(b.gebuehr) })).sort((a, b) => a.orderId.localeCompare(b.orderId));
-    return NextResponse.json({ von, bis, transaktionen: liste.length, bestellungen: liste2, ohneBestellung: sonstige, stand: new Date().toISOString() });
+    return NextResponse.json({ von, bis, variante, versuche, transaktionen: liste.length, bestellungen: liste2, ohneBestellung: sonstige, stand: new Date().toISOString() });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
   }
