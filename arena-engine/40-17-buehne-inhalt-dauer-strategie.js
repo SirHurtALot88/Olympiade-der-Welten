@@ -103,14 +103,16 @@
   // `rueckfall` Balken nach Fehlversuch, `spur` Rest des Guthabens nach Fehlversuch, `bleiben` Bonus fuers Dranbleiben,
   // `aufwand`/`punktFaktor` Groesse und Wert eines Raetsels, `halleAb`/`halleK` ab so vielen je Seite nur 2+2*halleK Raetsel,
   // `zufallBreite` Tempo-Wuerfel je Zug, `z...` Zeichen: Chance `zP` +/- `zKoennen`*(Koennen-`zMitte`)/100, haelt `zDauer`
-  // Zuege, Tempofaktor `zLangsam` (Fragezeichen) bzw. `zSchnell` (Ausrufezeichen), `hilfRuf` Hilferuf: das Fragezeichen des
-  // Fuehrenden hebt den Wert fuers Helfen um 1+hilfRuf*(TEAMGEIST-rufMitte)/rufSpann*Naehe, `dehnung` Abspieltempo (Zeitfaktor, nur
+  // Zuege, Tempofaktor `zLangsam` (Fragezeichen, Chance `zPFrage`-...) bzw. `zSchnell` (Ausrufezeichen, `zP`+...). Fragezeichen nur
+  // bei Einzelnen. `hilfRuf` Hilferuf: es hebt den Wert fuers Helfen um 1+hilfRuf*(TEAMGEIST-rufMitte)/rufSpann*(1-Weg*rufWeit);
+  // `starkRuf` dasselbe fuer den Staerkeren (er uebernimmt die Fuehrung), `treu`/`treuZuege` halten beide zusammen,
+  // `dehnung` Abspieltempo (Zeitfaktor, nur
   // Anzeige; ein Zug etwa 5 s bei 6 gegen 6).
   const ISPY_GEMEINSAM={
     arbeit:0.92, dieb:0, liegen:1, helferTempo:0.8, helferLust:0.2, helferAbStufe:1, lauerLust:1, aufgebenNach:2,
     offenBleiben:0, tempoRest:1, rueckfall:0.85, spur:1, bleiben:0.1,
     aufwand:{1:4,2:6.4,3:10}, punktFaktor:2, halleAb:5, halleK:3, zufallBreite:0,
-    zP:0.1, zKoennen:1.4, zMitte:57, zDauer:2, zLangsam:0.6, zSchnell:1.6, hilfRuf:3, rufMitte:20, rufSpann:60, dehnung:2.67
+    zP:0.05, zPFrage:0.2, zKoennen:1.4, zMitte:57, zDauer:2, zLangsam:0.6, zSchnell:1.6, hilfRuf:20, starkRuf:1, rufMitte:60, rufSpann:20, rufWeit:0.5, treu:2, treuZuege:2, dehnung:2.67
   };
   let ISPY_GEMEINSAM_EXPLIZIT=null;
   function ispyGemeinsam(){

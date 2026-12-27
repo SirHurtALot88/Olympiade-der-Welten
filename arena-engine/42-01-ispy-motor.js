@@ -1481,7 +1481,9 @@
           stufe:r.stufe||null,fundort:r.fundort??null,reaktion:!!r.reaktion,hinweis:!!r.hinweis,
           fv:r.fv??null,fn:r.fn??null,bleibt:!!r.bleibt,wechsel:r.wechsel||null,neben:!!r.neben,
           versuch:r.versuch||null,plusTempo:r.plusTempo||0,plusVorher:r.plusVorher||0,grund:r.grund||null,chance:r.chance??null,arbeit:!!r.arbeit,
-          schubs:r.schubs?{...r.schubs}:null}))}));
+          schubs:r.schubs?{...r.schubs}:null,
+          // Gemeinsame Raetsel (Regel ispyGemeinsam), sonst null.
+          hilft:r.hilft||null,zeichen:r.zeichen||null,kommtWegen:r.kommtWegen||null,geloest:r.geloest||null}))}));
       M.zurueck(g);
       return {disziplin:"i-spy", teilnehmer:teiln};
     },
