@@ -210,14 +210,15 @@ const zahl = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",
 export function apronWarnungText(w: ApronWarnung): { titel: string; satz: string; kurz: string; hinweis: string } {
   const titel = w.ueberschritten ? `${w.linie}. Apron wird überschritten` : `Du liegst über dem ${w.linie}. Apron`;
   const enthalten = [
-    ...(w.handgeldProJahr > 0.05 ? [`${zahl(w.handgeldProJahr)} C Handgeld je Saison`] : []),
-    ...(w.mitFestenWechseln ? ["deinen schon festen Wechseln"] : []),
+    ...(w.handgeldProJahr > 0.05 ? [`davon ${zahl(w.handgeldProJahr)} C Handgeld aus diesem Kauf`] : []),
+    ...(w.mitFestenWechseln ? ["mit deinen schon festen Wechseln"] : []),
   ];
-  const dabei = enthalten.length ? ` (mit ${enthalten.join(" und ")})` : "";
-  const lage = `Dann zählen ${zahl(w.summe)} C Gehalt${dabei}, das sind ${zahl(w.ueber)} C darüber.`;
+  const dabei = enthalten.length ? ` (${enthalten.join(", ")})` : "";
+  // Der Apron zählt anders als das Gehalt im Kopf: die vereinbarten Gehälter plus Handgeld je Vertragsjahr.
+  const lage = `Für den Apron zählen dann ${zahl(w.summe)} C: die vereinbarten Gehälter plus Handgeld je Vertragsjahr${dabei}. Das sind ${zahl(w.ueber)} C darüber.`;
   const kosten = w.ruht
     ? `Diese Saison ruht die Abgabe (schwache Konjunktur), in einer normalen Saison wären es etwa ${zahl(w.kosten)} C.`
-    : `Das kostet dich etwa ${zahl(w.kosten)} C Cash${w.schonDarueber ? " zusätzlich" : ""} je Saison.`;
+    : `${w.schonDarueber ? "Dieser Kauf kostet dich dadurch" : "Das kostet dich"} etwa ${zahl(w.kosten)} C Cash${w.schonDarueber ? " zusätzlich" : ""} je Saison.`;
   const ausgleich = w.ausgleichWeg > 0.05 ? ` Davon ${zahl(w.ausgleichWeg)} C, weil dein Ausgleich wegfällt.` : "";
   const deckel = w.gedeckelt ? " Mehr nimmt der Apron bei deinem heutigen Rang nicht (Deckel)." : "";
   return {

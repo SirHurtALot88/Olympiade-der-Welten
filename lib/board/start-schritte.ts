@@ -83,7 +83,7 @@ export function startZielText(gameState: GameState | null | undefined, teamId: s
   const rang = Math.min(ziel.ligaGroesse, Math.max(1, ersetzendeKarte(gameState, teamId)?.zielRang ?? (getauschtesRangZiel(gameState, teamId) ?? ziel.rang) + vereinbarteZielVerschiebung(gameState, teamId)));
   return {
     rang: rang === 1 ? `Platz 1 von ${ziel.ligaGroesse}` : `Unter die besten ${rang} von ${ziel.ligaGroesse}`,
-    bereich: tausch?.art === "stimmung" ? "Stimmung ab 60" : `${bereichName}: unter die besten ${tausch?.rang ?? ziel.bereichRang}`,
+    bereich: tausch?.art === "stimmung" ? "Stimmung ab 60" : `Bereich ${bereichName}: unter die besten ${tausch?.rang ?? ziel.bereichRang}`,
     bereichKey: ziel.bereich,
     ...(tisch?.zielTief?.ausTisch && !tisch.zielTief.ersetzt ? { dazu: `Dazu vereinbart: unter die besten ${tisch.zielTief.zielRang}` } : {}),
   };

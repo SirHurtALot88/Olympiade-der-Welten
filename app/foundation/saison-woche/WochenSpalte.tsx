@@ -64,7 +64,7 @@ export default function WochenSpalte({
       <div className="dwo-mittelteil">{children}</div>
 
       {nichtsTun ? (
-        <div className="dwo-nix">
+        <div data-bauchbinde-frei className="dwo-nix">
           <b>Wenn du nichts tust</b>
           <div>
             {nichtsTun.bild ? <OptimizedMediaImage className="dwo-nix__bild" src={nichtsTun.bild} alt="" fallbackLabel="A" loading="eager" /> : null}

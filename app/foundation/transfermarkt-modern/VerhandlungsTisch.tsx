@@ -1221,7 +1221,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   </div>
                   {stand?.inSaison ? (
                     <div className="hin a" data-testid="tisch-in-saison">
-                      Mitten in der Saison: gilt ab Spieltag {stand.inSaison.abSpieltag}{stand.inSaison.endSaisonNummer != null ? `, Vertrag ${bisEinschlText(stand.inSaison.endSaisonNummer)}` : ""}. Bisher {betragC(stand.inSaison.altesGehaltSaison)} je Saison ({betragC(stand.inSaison.altesGehaltProSpieltag, 2)} je Spieltag), neu {betragC(stand.inSaison.neuesGehaltSaison)} ({betragC(stand.inSaison.neuesGehaltProSpieltag, 2)} je Spieltag).
+                      Mitten in der Saison: gilt ab Spieltag {stand.inSaison.abSpieltag}{stand.inSaison.endSaisonNummer != null ? `, Vertrag ${bisEinschlText(stand.inSaison.endSaisonNummer)}` : ""}. Bisher {betragC(stand.inSaison.altesGehaltSaison)} je Saison ({betragC(stand.inSaison.altesGehaltProSpieltag, 2)} je Spieltag), neu in dieser Saison {betragC(stand.inSaison.neuesGehaltSaison)} ({betragC(stand.inSaison.neuesGehaltProSpieltag, 2)} je Spieltag). Die Jahre danach stehen unter „Gehalt je Saison der Laufzeit“.
                     </div>
                   ) : (
                     <div className="hin">{stand?.frueh ? `Ohne Verlängerung läuft ${pr.sein()} Vertrag einfach weiter${stand.frueh.endSaisonNummer != null ? ` (${bisEinschlText(stand.frueh.endSaisonNummer)})` : ""}.` : `Ohne Verlängerung endet der Vertrag nach dieser Saison; ${name} geht dann${vkWeg ? " ablösefrei" : ""}.`}</div>
