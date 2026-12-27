@@ -54,6 +54,25 @@ describe("merkmaleFuerAngebot", () => {
     ]);
     expect(r.ohneWert).toEqual(["Unbekanntes Feld"]);
   });
+  it("kennt Chris' echte Merkmalnamen", () => {
+    const vorlage = { merkmale: [
+      { name: "Besonderheiten", werte: ["1. Auflage", "1st Edition"] },
+      { name: "Kartenzustand", werte: ["x"] },
+      { name: "Kreaturen-/Monstertyp", werte: ["Drache"] },
+      { name: "Bewertung", werte: ["10"] },
+      { name: "Bewertet", werte: ["Nein"] },
+      { name: "Edition", werte: ["- Yugi -"] },
+    ] };
+    const mm = artikelmerkmale({ code: "RA03-DE052", name: "X", seltenheit: "Secret Rare", zustand: "NM", auflage: "1st", details: { set: "S", kartentyp: "Effect Monster", attribut: "DARK", monstertyp: "Dragon", stufe: 4, atk: 1000, def: 500 } });
+    const r = merkmaleFuerAngebot(vorlage, mm);
+    expect(r.gesetzt).toEqual([
+      { name: "Besonderheiten", wert: ["1. Auflage", "1st Edition"] },
+      { name: "Kartenzustand", wert: "Nahezu neuwertig oder besser (Near Mint or Better)" },
+      { name: "Kreaturen-/Monstertyp", wert: "Drache" },
+      { name: "Bewertet", wert: "Nein" },
+    ]);
+    expect(r.ohneWert).toEqual(["Bewertung", "Edition"]);
+  });
 });
 
 describe("buildAddItem", () => {

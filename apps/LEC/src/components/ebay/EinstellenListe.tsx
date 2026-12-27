@@ -15,14 +15,14 @@ export interface EntwurfAnsicht {
   preis: number;
   menge: number;
   steuersatz: string;
+  ek: number | null;
   hatFoto: boolean;
   hinweise: string[];
   unsicher: string[];
   schonDa: { id: string; titel: string; bestand: number; aktiv: boolean }[];
-  pruefung: { at: string; gebuehren: { posten: { name: string; betrag: number }[]; summe: number }; warnungen: string[]; shopKategorie: string | null; merkmale: { name: string; wert: string }[]; merkmaleOhneWert: string[] } | null;
+  pruefung: { at: string; gebuehren: { posten: { name: string; betrag: number }[]; summe: number }; warnungen: string[]; shopKategorie: string | null; merkmale: { name: string; wert: string | string[] }[]; merkmaleOhneWert: string[] } | null;
   fehler: string | null;
   ebayItemId: string | null;
-<<<<<<< HEAD
   merkmale: {
     steuer?: { topf: string };
     preis?: { marge?: number; marktwert?: number; gewinn?: number; cm?: { trend: number | null; avg1: number | null; avg7: number | null; avg30: number | null; ab: number | null }; spanne?: { min: number; opt: number } };
@@ -46,11 +46,6 @@ interface Alternative {
 
 const zahl2 = (v: number | null | undefined) => (v == null ? "–" : v.toFixed(2).replace(".", ","));
 
-=======
-  merkmale: { steuer?: { topf: string }; preis?: { marge?: number; marktwert?: number } } | null;
-}
-
->>>>>>> b8ba10b867b0978fcc9034df5f64d9d8e9cb9181
 const eur = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
 const STATUS: Record<string, string> = { entwurf: "Entwurf", geprueft: "Geprüft, bereit zur Freigabe", sendet: "Wird gesendet …", gesendet: "Eingestellt", fehler: "Fehler", verworfen: "Verworfen" };
 const FELDNAMEN: Record<string, string> = { code: "Set-Code", seltenheit: "Seltenheit", name: "Name", auflage: "Auflage", zustand: "Zustand", menge: "Menge", pack: "Packgröße" };
@@ -67,16 +62,17 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
   const [zustand, setZustand] = useState(e.zustand);
   const [seltenheit, setSeltenheit] = useState(e.seltenheit ?? "");
   const [steuersatz, setSteuersatz] = useState(e.steuersatz);
+  const [ek, setEk] = useState(e.ek != null ? String(e.ek).replace(".", ",") : "");
   const [trotzdem, setTrotzdem] = useState(false);
   const [bestaetigen, setBestaetigen] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(e.fehler);
   const [busy, setBusy] = useState(false);
-  const geaendert = titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || steuersatz !== e.steuersatz;
+  const geaendert = titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
   const markiert = (f: string) => e.unsicher.includes(f);
   const unsichere = e.unsicher.map((f) => FELDNAMEN[f] ?? f);
 
   async function speichern(): Promise<boolean> {
-    const body: Record<string, unknown> = { titel, preis: Number(preis.replace(",", ".")), menge: Number(menge), zustand, steuersatz, seltenheit: seltenheit || null };
+    const body: Record<string, unknown> = { titel, preis: Number(preis.replace(",", ".")), menge: Number(menge), zustand, steuersatz, seltenheit: seltenheit || null, ek: ek.trim() === "" ? null : Number(ek.replace(",", ".")) };
     if (zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "")) delete body.titel;
     if (titel !== e.titel) body.titel = titel;
     const res = await fetch(`/api/einstellen/entwuerfe/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -111,15 +107,12 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
       setBestaetigen(false);
       neuLaden();
     });
-<<<<<<< HEAD
   const version = (a: Alternative) =>
     los(async () => {
       const r = await api(e.id, "version", { idProduct: a.idProduct, seltenheit: a.seltenheit });
       if (!r.ok) setMeldung(r.meldung ?? "Version nicht übernommen.");
       else neuLaden();
     });
-=======
->>>>>>> b8ba10b867b0978fcc9034df5f64d9d8e9cb9181
   const verwerfen = () =>
     los(async () => {
       await api(e.id, "verwerfen");
@@ -165,11 +158,14 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
           <label style={markiert("seltenheit") ? { outline: "2px solid #d29922" } : undefined}>
             Seltenheit <input value={seltenheit} onChange={(ev) => setSeltenheit(ev.target.value)} size={16} />
           </label>
-          <label>
+          <label style={markiert("ek") ? { outline: "2px solid #d29922" } : undefined}>
+            EK € (nie geschätzt) <input value={ek} onChange={(ev) => setEk(ev.target.value)} size={6} placeholder="leer" />
+          </label>
+          <label style={markiert("steuersatz") ? { outline: "2px solid #d29922" } : undefined}>
             Steuer{" "}
             <select value={steuersatz} onChange={(ev) => setSteuersatz(ev.target.value)}>
               <option value="19">19 % (Display-Ware)</option>
-              <option value="keine">keine (§ 25a)</option>
+              <option value="keine">keine (§ 25a, privat gekauft)</option>
             </select>
           </label>
         </div>
@@ -186,7 +182,6 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
             </label>
           </div>
         )}
-<<<<<<< HEAD
         {e.merkmale?.preis?.cm && (
           <div className="bst-note" style={{ background: "var(--panel2)", color: "var(--ink)" }}>
             <b>Cardmarket:</b> Trend {zahl2(e.merkmale.preis.cm.trend)} · Ø 1 T {zahl2(e.merkmale.preis.cm.avg1)} · Ø 7 T {zahl2(e.merkmale.preis.cm.avg7)} · Ø 30 T {zahl2(e.merkmale.preis.cm.avg30)} · ab {zahl2(e.merkmale.preis.cm.ab)}
@@ -253,8 +248,6 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
             </table>
           </details>
         )}
-=======
->>>>>>> b8ba10b867b0978fcc9034df5f64d9d8e9cb9181
         {e.hinweise.map((h) => (
           <p key={h} className="bst-sub" style={{ margin: "4px 0 0" }}>
             {h}
@@ -266,7 +259,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
             <b>eBay-Prüfung ok.</b> Gebühren beim Einstellen: {p.gebuehren.posten.length ? `${eur(p.gebuehren.summe)} (${p.gebuehren.posten.map((x) => `${x.name} ${eur(x.betrag)}`).join(", ")})` : "keine"} · Shop-Kategorie: {p.shopKategorie ?? "keine"}
             {p.warnungen.length > 0 && <div>Warnungen von eBay: {p.warnungen.join(" | ")}</div>}
             <div>
-              Merkmale: {p.merkmale.map((m) => `${m.name}: ${m.wert}`).join(" · ")}
+              Merkmale: {p.merkmale.map((m) => `${m.name}: ${Array.isArray(m.wert) ? m.wert.join(" / ") : m.wert}`).join(" · ")}
               {p.merkmaleOhneWert.length ? ` · ohne Wert: ${p.merkmaleOhneWert.join(", ")}` : ""}
             </div>
           </div>
@@ -318,6 +311,7 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
   const [busy, setBusy] = useState(false);
   const neuLaden = () => window.location.reload();
   const gewaehlt = offen.filter((e) => auswahl.has(e.id));
+  const ohneEk = offen.filter((e) => e.ek == null && e.unsicher.includes("ek")).length;
 
   async function stapel(aktion: "pruefen" | "senden") {
     setBusy(true);
@@ -351,6 +345,11 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
           )}
           .
         </p>
+        {ohneEk > 0 && (
+          <div className="bst-note">
+            {ohneEk} von {offen.length} Entwürfen haben keinen EK (gelb markiert). Ohne EK kann LEC die Marge nicht richtig rechnen und § 25a nicht sicher belegen; Display-Karten (MAMS, MAMO) brauchen keinen.
+          </div>
+        )}
         {gewaehlt.length > 0 && (
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" className="bst-btn" disabled={busy} onClick={() => stapel("pruefen")}>

@@ -114,34 +114,51 @@ export const ZUSTAND_WERT: Record<string, string> = {
   "Stark bespielt (Poor)": "400017",
 };
 
-/** Konstante Merkmale, die aus der Vorlage übernommen werden, wenn wir keinen eigenen Wert haben. */
-const KONSTANT = /^(spiel|hersteller|herstellungsland|herkunftsland|land|produktlinie|spielsystem|franchise|thema|kartenspiel)$/i;
+/** Konstante Merkmale (Namen aus Chris' echten Angeboten), die mit dem Wert der Vorlage übernommen werden, wenn wir keinen eigenen haben. */
+const KONSTANT = /^(spiel|hersteller|material|altersempfehlung|vintage|bewertet|mit autogramm|ursprungsland|herstellungsland.*|oberflächeneffekt)$/i;
+
+/** YGOPRODeck-Monstertyp (englisch) → deutscher Name wie in Chris' Angeboten. */
+const MONSTERTYP: Record<string, string> = {
+  dragon: "Drache", warrior: "Krieger", spellcaster: "Hexer", fiend: "Unterweltler", machine: "Maschine", beast: "Bestie", "beast-warrior": "Bestien-Krieger",
+  "winged beast": "Geflügeltes Ungeheuer", fairy: "Fee", zombie: "Zombie", psychic: "Psi", thunder: "Donner", aqua: "Aqua", pyro: "Pyro", rock: "Fels",
+  plant: "Pflanze", insect: "Insekt", fish: "Fisch", "sea serpent": "Seeschlange", reptile: "Reptil", dinosaur: "Dinosaurier", "divine-beast": "Göttliche Bestie",
+  wyrm: "Wyrm", cyberse: "Cyberse", "creator-god": "Schöpfergott", illusion: "Illusion",
+};
+const KARTENTYP: [RegExp, string][] = [
+  [/spell/i, "Zauber"], [/trap/i, "Falle"], [/pendulum/i, "Pendel"], [/fusion/i, "Fusion"], [/synchro/i, "Synchro"], [/xyz/i, "Xyz"], [/link/i, "Link"],
+  [/ritual/i, "Ritual"], [/effect/i, "Effekt"], [/normal/i, "Normal"],
+];
+const KARTENZUSTAND_LABEL: Record<string, string> = { "Near Mint oder besser": "Nahezu neuwertig oder besser (Near Mint or Better)" };
+
+export type MerkmalWert = string | string[];
 
 /** Artikelmerkmale für das Angebot: Namen und Reihenfolge der Vorlage, Werte aus unseren Kartendaten; fehlende Werte bleiben weg. */
-export function merkmaleFuerAngebot(vorlage: Pick<Vorlage, "merkmale">, m: Artikelmerkmale): { gesetzt: { name: string; wert: string }[]; ohneWert: string[] } {
-  const eigen = (n: string): string | null => {
+export function merkmaleFuerAngebot(vorlage: Pick<Vorlage, "merkmale">, m: Artikelmerkmale): { gesetzt: { name: string; wert: MerkmalWert }[]; ohneWert: string[] } {
+  const eigen = (n: string): MerkmalWert | null => {
     const k = n.toLowerCase();
+    if (/^kartenzustand$/.test(k)) return KARTENZUSTAND_LABEL[m.ebayZustand.kartenzustand] ?? null;
     if (/zustand/.test(k)) return null;
-    if (/kartenname|^name$|karte$/.test(k)) return m.kartenname;
+    if (/^besonderheiten$/.test(k)) return m.auflage === "1. Auflage" ? ["1. Auflage", "1st Edition"] : null;
+    if (/kartenname|^name$/.test(k)) return m.kartenname;
     if (/kartennummer|^nummer$|setnummer|set-code|kartencode/.test(k)) return m.kartennummer;
-    if (/^set|erweiterung|edition$/.test(k) && !/auflage/.test(k)) return m.set;
+    if (/^set$|erweiterung/.test(k)) return m.set;
     if (/seltenheit|rarität|raritaet/.test(k)) return m.seltenheit;
     if (/sprache/.test(k)) return m.sprache;
     if (/auflage/.test(k)) return m.auflage;
-    if (/kartentyp|karten-typ/.test(k)) return m.kartentyp;
+    if (/^kartentyp|karten-typ/.test(k)) return m.kartentyp ? KARTENTYP.find(([re]) => re.test(m.kartentyp!))?.[1] ?? null : null;
     if (/attribut/.test(k)) return m.attribut;
-    if (/monster|^typ$/.test(k)) return m.monstertyp;
-    if (/stufe|level|rang/.test(k)) return m.stufe != null ? String(m.stufe) : null;
-    if (/^atk|angriff/.test(k)) return m.atk != null ? String(m.atk) : null;
-    if (/^def|verteidigung/.test(k)) return m.def != null ? String(m.def) : null;
+    if (/monster|kreatur/.test(k)) return m.monstertyp ? MONSTERTYP[m.monstertyp.toLowerCase()] ?? null : null;
+    if (/stufe|level/.test(k)) return m.stufe != null ? String(m.stufe) : null;
+    if (/^angriff|^atk/.test(k)) return m.atk != null ? String(m.atk) : null;
+    if (/^verteidigung|^def/.test(k)) return m.def != null ? String(m.def) : null;
     return null;
   };
-  const gesetzt: { name: string; wert: string }[] = [];
+  const gesetzt: { name: string; wert: MerkmalWert }[] = [];
   const ohneWert: string[] = [];
   for (const v of vorlage.merkmale) {
     if (!v.name) continue;
-    const wert = eigen(v.name) ?? (KONSTANT.test(v.name) ? v.werte[0] ?? null : null);
-    if (wert) gesetzt.push({ name: v.name, wert });
+    const wert = eigen(v.name) ?? (KONSTANT.test(v.name) ? (v.werte.length > 1 ? v.werte : v.werte[0] ?? null) : null);
+    if (wert && (typeof wert === "string" || wert.length)) gesetzt.push({ name: v.name, wert });
     else ohneWert.push(v.name);
   }
   return { gesetzt, ohneWert };
@@ -157,7 +174,7 @@ export interface AngebotsDaten {
   bildUrl: string;
   steuersatz: "19" | "keine";
   shopKategorieId: string | null;
-  merkmale: { name: string; wert: string }[];
+  merkmale: { name: string; wert: MerkmalWert }[];
   /** Idempotenzschlüssel (32 Hexzeichen): eBay legt dasselbe Angebot nie zweimal an. */
   uuid: string;
 }
@@ -196,7 +213,7 @@ export function buildAddItem(v: Vorlage, d: AngebotsDaten, verify: boolean): str
     ${v.conditionId ? `<ConditionID>${xmlEsc(v.conditionId)}</ConditionID>` : ""}
     ${deskr.length ? `<ConditionDescriptors>${deskr.map((c) => `<ConditionDescriptor><Name>${xmlEsc(c.name)}</Name><Value>${xmlEsc(c.wert)}</Value></ConditionDescriptor>`).join("")}</ConditionDescriptors>` : ""}
     <PictureDetails><PictureURL>${xmlEsc(d.bildUrl)}</PictureURL></PictureDetails>
-    <ItemSpecifics>${d.merkmale.map((x) => `<NameValueList><Name>${xmlEsc(x.name)}</Name><Value>${xmlEsc(x.wert)}</Value></NameValueList>`).join("")}</ItemSpecifics>
+    <ItemSpecifics>${d.merkmale.map((x) => `<NameValueList><Name>${xmlEsc(x.name)}</Name>${(Array.isArray(x.wert) ? x.wert : [x.wert]).map((w) => `<Value>${xmlEsc(w)}</Value>`).join("")}</NameValueList>`).join("")}</ItemSpecifics>
     <SellerProfiles>
       <SellerShippingProfile><ShippingProfileID>${xmlEsc(v.versandProfil!.id)}</ShippingProfileID></SellerShippingProfile>
       <SellerReturnProfile><ReturnProfileID>${xmlEsc(v.rueckgabeProfil!.id)}</ReturnProfileID></SellerReturnProfile>

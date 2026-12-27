@@ -8,6 +8,7 @@ import { buildGetStoreRequest, kategoriePfadFuerTitel, parseStoreKategorienBaum 
 import { TRADING_URL, tradingHeaders } from "../ebay/trading";
 import { checkAck } from "../ebay/vatTest";
 import type { CardCondition } from "../market/condition";
+import { STANDARD_BESCHREIBUNG_HTML } from "./beschreibung";
 
 /**
  * Entwürfe für neue eBay-Angebote (Chris 27.12.2026). Ablauf: Claude legt Entwürfe an (Status „entwurf“) → Chris ändert und löst den
@@ -19,6 +20,8 @@ type FetchFn = typeof fetch;
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export const VORLAGE_KEY = "einstellen.vorlageItemId";
 export const MAX_FOTO_BYTES = 4_000_000;
+/** Neue Display-Sets (Chris/Steuer-Regeln 16.12.): Ware aus Displays, 19 %, kein EK. Alles andere stammt laut Chris (27.12.) meist aus der alten privaten Sammlung (§ 25a), das aber nur mit EK sicher ist. */
+export const DISPLAY_SETS = /^(MAMS|MAMO)-/i;
 
 export type EntwurfStatus = "entwurf" | "geprueft" | "sendet" | "gesendet" | "fehler" | "verworfen";
 
@@ -108,6 +111,10 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
     const hinweise = [...(r.hinweise as string[])];
     if (!preis?.einstieg) hinweise.push("Kein Preisvorschlag: Preis von Hand eintragen.");
     const steuer = r.steuer as { topf: "§ 25a" | "19 %" };
+    const display = DISPLAY_SETS.test(String(r.code));
+    const ekBekannt = !!(k.ek && k.ek > 0);
+    // Aus der Sammlung (kein Display-Set): § 25a vorbelegt, aber unsicher, solange kein EK da ist; wir schätzen keinen EK.
+    const steuerUnsicher = !display && !ekBekannt ? ["steuersatz", "ek"] : [];
     const e = await prisma.einstellEntwurf.create({
       data: {
         status: "entwurf",
@@ -121,14 +128,10 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
         preis: preis?.einstieg ?? 4.99,
         menge: Number.isInteger(k.menge) && (k.menge as number) > 0 ? (k.menge as number) : 1,
         ek: k.ek && k.ek > 0 ? k.ek : null,
-        steuersatz: steuer.topf === "19 %" ? "19" : "keine",
-<<<<<<< HEAD
+        steuersatz: display ? "19" : "keine",
         merkmale: JSON.stringify({ artikelmerkmale: r.artikelmerkmale, steuer, preis, cardmarket: r.cardmarket, alternativen: r.alternativen }),
-=======
-        merkmale: JSON.stringify({ artikelmerkmale: r.artikelmerkmale, steuer, preis, cardmarket: r.cardmarket }),
->>>>>>> b8ba10b867b0978fcc9034df5f64d9d8e9cb9181
         hinweise: JSON.stringify(hinweise),
-        unsicher: JSON.stringify(k.unsicher ?? []),
+        unsicher: JSON.stringify([...new Set([...(k.unsicher ?? []), ...steuerUnsicher])]),
         schonDa: JSON.stringify(r.schonDa ?? []),
         quelle: k.quelle ?? null,
         foto,
@@ -151,6 +154,8 @@ export interface Aenderung {
   zustand?: string;
   pack?: number;
   steuersatz?: string;
+  /** Einkaufspreis je Verkaufseinheit (€), null = leer. Nie geschätzt. */
+  ek?: number | null;
   shopKategorie?: string | null;
   beschreibung?: string | null;
   /** Titel aus den Feldern neu bauen. */
@@ -187,6 +192,10 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
     if (a.steuersatz !== "19" && a.steuersatz !== "keine") return { ok: false, meldung: "Steuersatz: 19 oder keine." };
     data.steuersatz = a.steuersatz;
   }
+  if (a.ek !== undefined) {
+    if (a.ek !== null && (!Number.isFinite(a.ek) || a.ek <= 0 || a.ek > 5000)) return { ok: false, meldung: "EK muss größer als 0 sein (oder leer)." };
+    data.ek = a.ek;
+  }
   if (a.shopKategorie !== undefined) data.shopKategorie = a.shopKategorie ? a.shopKategorie.trim() : null;
   if (a.beschreibung !== undefined) data.beschreibung = a.beschreibung ? a.beschreibung : null;
   if (typeof a.titel === "string") {
@@ -202,7 +211,6 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
   return { ok: true };
 }
 
-<<<<<<< HEAD
 /**
  * Andere Cardmarket-Version wählen (Chris sieht auf der Seite die Alternativen): Preis, Seltenheit und Titel werden neu berechnet,
  * der Prüfstand fällt weg. `seltenheit` kommt aus der Alternative (leer = Seltenheit bleibt).
@@ -232,8 +240,6 @@ export async function waehleVersion(prisma: PrismaClient, id: string, idProduct:
   return { ok: true };
 }
 
-=======
->>>>>>> b8ba10b867b0978fcc9034df5f64d9d8e9cb9181
 export async function verwirfEntwurf(prisma: PrismaClient, id: string): Promise<boolean> {
   const r = await prisma.einstellEntwurf.updateMany({ where: { id, status: { in: ["entwurf", "geprueft", "fehler"] } }, data: { status: "verworfen" } });
   return r.count === 1;
@@ -295,7 +301,7 @@ async function bereite(prisma: PrismaClient, id: string, fetchFn: FetchFn, now: 
       preis: e.preis,
       menge: e.menge,
       kartenzustand: r.artikelmerkmale.ebayZustand.kartenzustand,
-      beschreibung: e.beschreibung,
+      beschreibung: e.beschreibung ?? STANDARD_BESCHREIBUNG_HTML,
       bildUrl: bildUrl ?? "",
       steuersatz: e.steuersatz === "keine" ? "keine" : "19",
       shopKategorieId: shop.id,
