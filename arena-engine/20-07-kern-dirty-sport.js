@@ -77,7 +77,7 @@
     let s=(normalisiereSaat(c.saat)^0x44535054)>>>0;
     const rr=()=>{ s=(s+0x6D2B79F5)>>>0; let z=s; z=Math.imul(z^(z>>>15),z|1); z^=z+Math.imul(z^(z>>>7),z|61); return ((z^(z>>>14))>>>0)/4294967296; };
     const so=c.schiriOrt;
-    return dsLetzte={c, rr, t:0, frustAn:c.frust??dsFrustAn(), abwinks:0, aufbauSeiten:new Set(), patzer:new Map(), begegnungen:[], figuren:new Map(), spannung:new Map(), szenen:[], helfer:[], wuensche:new Map(), wartend:[], protokoll:[], ereignisse:[], zeichen:[], nachbild:null, nr:0, duelle:0, karten:[], verhindert:[], ausbrueche:[], ausbruchSeiten:new Set(),
+    return dsLetzte={c, rr, t:0, frustAn:c.frust??dsFrustAn(), abwinks:0, aufbauSeiten:new Set(), patzer:new Map(), begegnungen:[], gesten:[], figuren:new Map(), spannung:new Map(), szenen:[], helfer:[], wuensche:new Map(), wartend:[], protokoll:[], ereignisse:[], zeichen:[], nachbild:null, nr:0, duelle:0, karten:[], verhindert:[], ausbrueche:[], ausbruchSeiten:new Set(),
       schiriF:so?{x:so.x, y:so.y, art:"frei", t:0, ziel:null, karte:null, offen:[], blick:null, geht:false}:null};
   }
   // Spieler anmelden: `p` = Rohdaten (tp/tn/cw/bz, Persoenlichkeit), `seite` = Teamkennung.
@@ -853,6 +853,8 @@
       if(s.art==="abschirmen")return {pose:s.a===u?"angriff":"treffer", seit:Math.min(s.t,0.6), zu, zittern:0};
       if(s.art==="hilfe"&&s.a===u)return {pose:"angriff", seit:0.2, zu, zittern:0};
     }
+    const G=dsGesteVon(d,u);
+    if(G)return dsGestePose(G,d.t);
     const f=dsVon(d,u);
     if(f&&d.t<f.trickBis)return {pose:"angriff", seit:DS.trickS-(f.trickBis-d.t), zu:f.trickZu, zittern:0};
     if(f&&f.aufgegeben)return {pose:"tod", seit:1, zu:null, zittern:0};

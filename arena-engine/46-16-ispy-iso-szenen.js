@@ -4,7 +4,7 @@
   // ist, geht erst zum naechsten Zug, wenn sie vorbei ist. Ohne die Regel gibt es keine Szenen und nichts aendert sich.
   // Alle Zeiten in ECHTEN Sekunden; die I-Spy-Anzeigeuhr (isiUhr) laeuft mit rund 0,37 je Sekunde, `uhrJeSek` rechnet um.
   // tempo in px je Sekunde; taumel 55 px ist gut ein Meter Figurenmass; nah/weit sind die Kamerastufen.
-  const ISI_DS=Object.freeze({uhrJeSek:0.375, schau:0.6, tempo:170, laufMin:0.8, laufMax:2.2, neben:36, taumel:55, holen:0.35, halt:0.15,
+  const ISI_DS=Object.freeze({uhrJeSek:0.375, schau:0.6, kameraS:0.7, tempo:170, laufMin:0.8, laufMax:2.2, neben:36, taumel:55, holen:0.35, halt:0.15,
     ringen:2.8, ringWeite:18, nachlauf:7, arbeit:1.5, wartePause:1.6, nah:2.35,
     duellAb:44, schlag:0.7, duellNach:2.6});
   function isiDsNeu(){ isi.ds={lauf:null, nach:null, fertig:new Set(), wartet:new Map(), log:[], weg:new Map()}; }
@@ -12,6 +12,12 @@
   const isiDsIst=(x,u)=>!!x&&x.n===u.n&&x.side===u.side;
   // Hat `u` in Zug `d` selbst etwas vor (stoert oder schuetzt)? Dann geht er nicht erst zum naechsten Kollegen.
   const isiDsHatVor=(u,d)=>(isiDsListe(u,d)||[]).some(z=>isiDsIst(z.a,u)||isiDsIst(z.h,u));
+  // Der erste Zug nach `von` (bis `bis`), in dem `u` noch eine ungezeigte Szene hat, sonst `bis`.
+  function isiDsNaechste(u,von,bis){
+    const st=isi.ds; if(!st)return bis;
+    for(let k=Math.max(0,von+1);k<bis;k++)if((isiDsListe(u,k)||[]).some(z=>!st.fertig.has(z)))return k;
+    return bis;
+  }
   function isiDsHaelt(u,s){
     const st=isi.ds, l=st&&isiDsListe(u,s.d); if(!l)return false;
     return l.some(z=>!st.fertig.has(z));
@@ -90,7 +96,7 @@
   function isiDsSpielen(sz,A,B,H,clk){
     const z=sz.z, t=isiDsSek(sz,clk), da=ISI_DS.schau+sz.lauf, dir=sz.dir, n=t-da;
     for(const o of [A,B,H])if(o){ o.inSzene=true; o.kipp=0; o.stoss=null; o.pose=null; o.stumm=true; o.dx=0; o.dy=0; }
-    sz.karte=null; sz.funke=0; sz.funkeBei=null; sz.daneben=null; sz.mitte={x:sz.F.x-dir*ISI_DS.neben/2,y:sz.F.y};
+    sz.karte=null; sz.ruf=null; sz.wink=null; sz.funke=0; sz.funkeBei=null; sz.daneben=null; sz.mitte={x:sz.F.x-dir*ISI_DS.neben/2,y:sz.F.y};
     if(z.art==="solo"){
       isiDsSteh(A,sz.PA,null); sz.mitte={x:sz.PA.x,y:sz.PA.y};
       if(z.frust==="aufgeben"){
@@ -99,11 +105,19 @@
         sz.karte={kopf:A.u.n+" gibt auf",farbe:"#ff9a7a"};
         return t<2.6;
       }
-      const q=(t%0.9)/0.9;
-      if(t>0.3&&t<2.1){ A.pose={art:"angriff",prog:Math.min(0.5,q)}; A.zy=-6*Math.sin(Math.PI*q); }
+      const n0=t-ISI_DS.kameraS;   // erst faehrt die Kamera hin, dann Geste und Tafel
+      if(z.frust==="abwinken"){
+        // Arm hoch, abgedreht, nach unten weggewischt: ein kurzes "lass mal".
+        if(n0>0&&n0<1.5){ const k=n0<0.55?n0/0.55:1-(n0-0.55)/0.95; isiDsHieb(A,n0<0.55?dir:-dir,0.1+0.45*isiDsTeil(k)); if(n0>=0.55){ A.x-=dir*9*isiDsTeil((n0-0.55)/0.4); A.blickZu={x:A.x-dir*100,y:A.y-60}; } }
+        if(n0>0.5&&n0<1.4)sz.wink={k:(n0-0.5)/0.9, dir:-dir};
+        if(n0>=0)sz.karte={kopf:A.u.n+" winkt genervt ab",farbe:"#e9dfc8"};
+        return n0<1.8;
+      }
+      const q=(Math.max(0,n0)%0.9)/0.9;
+      if(n0>0&&n0<1.8){ A.pose={art:"angriff",prog:Math.min(0.5,q)}; A.zy=-6*Math.sin(Math.PI*q); }
       // Was gesagt wird, steht als zweite Zeile im Schild: ueber den Koepfen verdeckte es die Zug-Anzeige.
-      sz.karte={kopf:z.frust==="alleingang"?A.u.n+" spielt ab jetzt für sich":A.u.n+" lässt den Frust raus",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#ff9a3d"};
-      return t<2.4;
+      if(n0>=0)sz.karte={kopf:z.frust==="alleingang"?A.u.n+" spielt ab jetzt für sich":A.u.n+" lässt den Frust raus",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#ff9a3d"};
+      return n0<2.1;
     }
     if(t<ISI_DS.schau){
       // Erst hinschauen, dann loslaufen.
@@ -195,22 +209,28 @@
       // Anschreien: Angriffs-Bild ohne Treffer, zweimal vorgebeugt; der andere zuckt einmal und haelt dagegen, wenn er kann.
       isiDsSteh(A,sz.K,B); isiDsSteh(B,sz.F,A);
       const laut=(n>0.1&&n<0.9)||(n>1.6&&n<2.4);
-      if(laut){ A.pose={art:"angriff",prog:0.2}; A.x+=dir*7*Math.abs(Math.sin(n*9)); }
-      if(n>0.6&&n<1.2){ B.pose={art:"treffer",prog:(n-0.6)/0.6}; B.x+=dir*6; }
+      if(laut){ A.pose={art:"angriff",prog:0.2+0.35*Math.abs(Math.sin(n*9))}; A.x+=dir*(9+5*Math.abs(Math.sin(n*9))); sz.ruf=n; }
+      if((n>0.3&&n<1.1)||(n>1.8&&n<2.5)){ B.pose={art:"treffer",prog:0.4}; B.x+=dir*10; }
       const unter=(z.spruch?"„"+z.spruch+"“":"")+(z.antwort&&n>1.4?"   "+B.u.n+": „"+z.antwort+"“":"");
-      sz.karte={kopf:A.u.n+" schreit den eigenen Mann "+B.u.n+" an",unter,farbe:"#ff9a3d"};
+      if(n>=0.15)sz.karte={kopf:A.u.n+" schreit den eigenen Mann "+B.u.n+" an",unter,farbe:"#ff9a3d"};
       return n<3.6;
     }
     if(z.art==="ruhig"||z.art==="aufbau"){
       isiDsSteh(A,sz.K,B); isiDsSteh(B,sz.F,A);
-      if(n>0.2&&n<2)A.pose={art:"angriff",prog:0.12};
-      sz.karte={kopf:z.art==="ruhig"?A.u.n+" beruhigt "+B.u.n:A.u.n+" baut "+B.u.n+" auf",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#8fe39a"};
+      // Er tritt heran und legt die Hand an; der andere hoert auf zu beben.
+      if(n>0.2&&n<2.4){ A.pose={art:"angriff",prog:0.34}; A.x+=dir*12*isiDsWeich((n-0.2)/0.4); }
+      if(n>0&&n<0.8)B.x+=Math.sin(n*46)*2;
+      if(n>=0.15)sz.karte={kopf:z.art==="ruhig"?A.u.n+" beruhigt "+B.u.n:A.u.n+" baut "+B.u.n+" auf",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#8fe39a"};
       return n<2.8;
     }
     if(z.art==="eigenrempler"){
       isiDsSchlag(sz,n,A,B,sz.K,sz.F,false);
+      // Der Gestossene geht zu Boden und steht wieder auf.
+      const q=n-ISI_DS.holen-ISI_DS.halt;
+      // Gekippt um den Fusspunkt (wie im Hockey): das geht mit jeder Figur, auch ohne oder mit blutigen Fall-Bildern.
+      if(q>0&&q<1.7){ B.pose={art:"treffer",prog:0.3}; B.kipp=dir*1.3*(q<0.3?q/0.3:q<1.2?1:1-(q-1.2)/0.5); B.zy=0; }
       if(n>=ISI_DS.holen)sz.karte={kopf:A.u.n+" rempelt den eigenen Mann "+B.u.n+" um",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#ff9a7a"};
-      return n<2.2;
+      return n<2.6;
     }
     // STOSS und Klau: mit dem Treffer ist das Fragezeichen des Bestohlenen weg.
     const treffer=ISI_DS.holen, ende=ISI_DS.holen+ISI_DS.halt+0.45;
@@ -306,6 +326,11 @@
       ctx.save(); ctx.strokeStyle="#8fe39a"; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(mx,my,8,22,0,r>0?-1.2:Math.PI-1.2,r>0?1.2:Math.PI+1.2); ctx.stroke(); ctx.restore();
     }
     const teil=liste.filter(o=>o.inSzene);
+    if(sz.z.art==="zoff"&&sz.ruf!=null){
+      const A=teil.find(o=>isiDsIst(sz.z.a,o.u)), B=teil.find(o=>isiDsIst(sz.z.b,o.u));
+      if(A&&B)dsRufBoegen(ctx,{x:A.x+(A.dx||0),y:A.y+(A.dy||0),h:70},{x:B.x+(B.dx||0)},sz.ruf,"#ffb14d");
+    }
+    if(sz.wink&&teil[0])dsWinkStriche(ctx,{x:teil[0].x+(teil[0].dx||0),y:teil[0].y+(teil[0].dy||0),h:70},sz.wink.dir,sz.wink.k);
     // Duell: ueber jedem sein Kraftbalken in Teamfarbe.
     if(sz.z.art==="duell"&&sz.kraft){
       // Fest nebeneinander ueber der Kampfstelle: die Balken wandern nicht mit den Figuren und verdecken sich nie.

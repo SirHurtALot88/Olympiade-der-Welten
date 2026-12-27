@@ -179,9 +179,11 @@
       if(ziel===s.d)continue;
       const haelt=ziel>s.d&&(isiHaelt(u,s,art)||isiDsHaelt(u,s));
       if(haelt){ s.gehalten=true; continue; }
-      s.d=ziel; s.start=s.gehalten?clk:clk-(u.vizIspyT||0); s.gehalten=false;
-      const r=ziel>=0?u.runden[ziel]:null;
-      const hierBlock=ziel>=0&&bnBlockVon(art,ziel)===ispyAnzeigeBlock;
+      // Wer aufgehalten war, ueberspringt keinen Zug, in dem er noch eine Szene hat (sonst waere sie gerechnet, aber nie zu sehen).
+      const nun=ziel>s.d+1?isiDsNaechste(u,s.d,ziel):ziel;
+      s.d=nun; s.start=s.gehalten||nun!==ziel?clk:clk-(u.vizIspyT||0); s.gehalten=false;
+      const r=nun>=0?u.runden[nun]:null;
+      const hierBlock=nun>=0&&bnBlockVon(art,nun)===ispyAnzeigeBlock;
       s.von=s.pos;
       if(r&&r.fundort!=null&&hierBlock&&orte.has(r.fundort)){
         s.idx=r.fundort;

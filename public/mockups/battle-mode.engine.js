@@ -12385,7 +12385,7 @@
     let s=(normalisiereSaat(c.saat)^0x44535054)>>>0;
     const rr=()=>{ s=(s+0x6D2B79F5)>>>0; let z=s; z=Math.imul(z^(z>>>15),z|1); z^=z+Math.imul(z^(z>>>7),z|61); return ((z^(z>>>14))>>>0)/4294967296; };
     const so=c.schiriOrt;
-    return dsLetzte={c, rr, t:0, frustAn:c.frust??dsFrustAn(), abwinks:0, aufbauSeiten:new Set(), patzer:new Map(), begegnungen:[], figuren:new Map(), spannung:new Map(), szenen:[], helfer:[], wuensche:new Map(), wartend:[], protokoll:[], ereignisse:[], zeichen:[], nachbild:null, nr:0, duelle:0, karten:[], verhindert:[], ausbrueche:[], ausbruchSeiten:new Set(),
+    return dsLetzte={c, rr, t:0, frustAn:c.frust??dsFrustAn(), abwinks:0, aufbauSeiten:new Set(), patzer:new Map(), begegnungen:[], gesten:[], figuren:new Map(), spannung:new Map(), szenen:[], helfer:[], wuensche:new Map(), wartend:[], protokoll:[], ereignisse:[], zeichen:[], nachbild:null, nr:0, duelle:0, karten:[], verhindert:[], ausbrueche:[], ausbruchSeiten:new Set(),
       schiriF:so?{x:so.x, y:so.y, art:"frei", t:0, ziel:null, karte:null, offen:[], blick:null, geht:false}:null};
   }
   // Spieler anmelden: `p` = Rohdaten (tp/tn/cw/bz, Persoenlichkeit), `seite` = Teamkennung.
@@ -13161,6 +13161,8 @@
       if(s.art==="abschirmen")return {pose:s.a===u?"angriff":"treffer", seit:Math.min(s.t,0.6), zu, zittern:0};
       if(s.art==="hilfe"&&s.a===u)return {pose:"angriff", seit:0.2, zu, zittern:0};
     }
+    const G=dsGesteVon(d,u);
+    if(G)return dsGestePose(G,d.t);
     const f=dsVon(d,u);
     if(f&&d.t<f.trickBis)return {pose:"angriff", seit:DS.trickS-(f.trickBis-d.t), zu:f.trickZu, zittern:0};
     if(f&&f.aufgegeben)return {pose:"tod", seit:1, zu:null, zittern:0};
@@ -13192,6 +13194,28 @@
     const s=d.frustAn&&d.szenen.find(x=>x.art==="zoff"||x.art==="eigenrempler");
     if(!s)return null;
     return {mix:dsWeich(s.t/DS_BILD.ein)*dsWeich((s.dauer-s.t)/DS_BILD.ein), a:s.a, b:s.b, s};
+  }
+  // Schallboegen vom Mund des Schreienden zum anderen, und zwei Schwungstriche am Arm beim Abwinken: die Handlung ohne Schrift.
+  function dsRufBoegen(g,a,b,t,farbe){
+    const richtung=b.x>=a.x?0:Math.PI, x=a.x+(richtung?-1:1)*a.h*0.16, y=a.y-a.h*0.74;
+    g.save(); g.strokeStyle=farbe; g.lineCap="round";
+    for(let i=0;i<3;i++){ const k=(t*1.7+i/3)%1; g.globalAlpha=1-k; g.lineWidth=Math.max(2,a.h*0.045*(1-k*0.4)); g.beginPath(); g.arc(x,y,a.h*(0.12+k*0.42),richtung-0.62,richtung+0.62); g.stroke(); }
+    g.restore();
+  }
+  function dsWinkStriche(g,a,dir,k){
+    g.save(); g.strokeStyle="#f2efe6"; g.lineCap="round"; g.globalAlpha=Math.sin(Math.PI*Math.max(0,Math.min(1,k)));
+    for(let i=0;i<2;i++){ g.lineWidth=Math.max(2,a.h*(0.035-i*0.01)); g.beginPath(); g.arc(a.x+dir*a.h*0.1,a.y-a.h*0.62,a.h*(0.3+i*0.11),dir>0?-1.1+k*0.9:Math.PI+0.2-k*0.9,dir>0?-0.2+k*0.9:Math.PI+1.1-k*0.9); g.stroke(); }
+    g.restore();
+  }
+  // Die Tafel zum Streit im eigenen Team (fuer Disziplinen ohne eigene): wer mit wem was macht.
+  const DS_FRUST_SATZ=Object.freeze({zoff:(a,b)=>a+" schreit den eigenen Mann "+b+" an", eigenrempler:(a,b)=>a+" rempelt den eigenen Mann "+b+" um", ruhig:(a,b)=>a+" beruhigt "+b, aufbau:(a,b)=>a+" baut "+b+" wieder auf"});
+  function dsFrustTafel(g,d,s,o,m){
+    const satz=DS_FRUST_SATZ[s.art](dsVon(d,s.a).name,dsVon(d,s.b).name), gut=s.art==="ruhig"||s.art==="aufbau", px=34*m;
+    g.font=px+"px "+DS_BILD.haus;
+    const w=Math.min(o.w-20,g.measureText(satz).width+px*1.6), h=px*1.9, y=(o.oben??34)*m;
+    dsKasten(g,(o.w-w)/2,y,w,h,px*0.3,DS_BILD.grund,gut?"#7be08a":"#ff9a3d",3*m);
+    dsSchrift(g,satz,o.w/2,y+h/2+1,px,gut?"#7be08a":"#ff9a3d","center",true,w-px);
+    return y+h;
   }
   // Wer gerade im Mittelpunkt steht (Duell oder Streit): die Disziplin laesst beide deckend und die anderen blass.
   function dsImMittelpunkt(d){ const z=dsBuehnenbild(d)||dsZoffBild(d); return z?[z.a,z.b]:null; }
@@ -13237,6 +13261,11 @@
   function dsZeichne(g,d,o){
     const m=o.h/1080, farbe=o.farbe||(()=>"#f0a030"), z=dsBuehnenbild(d), y=z?null:dsZoffBild(d), licht=z||y;
     g.save();
+    // Tafel zuerst vermessen: der Spruch ueber dem Kopf darf nicht darunter verschwinden.
+    let spruchOben=o.spruchOben||0;
+    const tafel=o.tafel&&y&&y.s.t>0.45&&y.mix>0.6?y.s:null;   // erst die Kamera, dann die Tafel
+    if(tafel)spruchOben=Math.max(spruchOben,(o.oben??34)*m+34*m*1.9+30*m);
+    const O={...o, spruchOben};
     // 1) Rest abdunkeln: ein Lichtkegel um die beiden.
     if(licht&&licht.mix>0){
       const a=o.schirm(licht.a), b=o.schirm(licht.b), x=(a.x+b.x)/2, y=(a.y-a.h/2+b.y-b.h/2)/2;
@@ -13262,10 +13291,11 @@
         dsSchildchen(g,"HOCH MIT DIR",a.x,a.y-a.h-14*m,farbe(s.a),20*m);
       } else if(s.art==="zoff"||s.art==="eigenrempler"){
         if(s.art==="eigenrempler"&&s.t<0.6)dsStrahlen(g,mx,my,a.h*0.55,s.t/0.6);
-        dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,farbe(s.a),32*m,o);
-        if(s.antwort&&s.t>1.4)dsSpruch(g,s.antwort,b.x,b.y-b.h-(Math.abs(a.x-b.x)<320*m?92:30)*m,farbe(s.b),26*m,o);
+        dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,farbe(s.a),32*m,O);
+        if(s.antwort&&s.t>1.4)dsSpruch(g,s.antwort,b.x,b.y-b.h-(Math.abs(a.x-b.x)<320*m?92:30)*m,farbe(s.b),26*m,O);
+        if(s.art==="zoff"&&dsFrustLaut(s.t))dsRufBoegen(g,a,b,s.t,"#ffb14d");
       } else if(s.art==="ruhig"||s.art==="aufbau"){
-        dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,"#7be08a",24*m,o);
+        dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,"#7be08a",24*m,O);
       } else if(s.art==="duell"){
         const l=s.schlaege[s.schlaege.length-1];
         if(l&&s.t-l.t<0.5){
@@ -13275,6 +13305,12 @@
         }
       }
     }
+    // Abwinken (Geste ohne eigene Szene): Schwungstriche am Arm.
+    for(const x of d.gesten||[])if(d.t>=x.von&&d.t<x.bis){
+      const a=o.schirm(x.u), zu=x.zu&&o.schirm(x.zu), dir=zu&&zu.x<a.x?-1:1, q=d.t-x.von;
+      if(q>0.55)dsWinkStriche(g,a,-dir,(q-0.55)/0.8);
+    }
+    if(tafel)dsFrustTafel(g,d,tafel,o,m);
     // Unterwegs: Weg-Linie (Streit suchen gestrichelt in Teamfarbe, Beschuetzer mit Ausrufezeichen), Ausweichen als kleiner Hinweis.
     for(const f of d.figuren.values()){
       const w=dsWunsch(d,f.u); if(!w)continue;
@@ -13357,6 +13393,7 @@
     remplerAnteil:0.5,        // Stufe 3: so oft Rempler statt Alleingang (ohne Alleingang in der Disziplin immer)
     unsicherNer:45, unsicherS:1.2,
     dauer:Object.freeze({zoff:3.5, eigenrempler:1.8, ruhig:2.4, aufbau:2.4}),
+    gesteS:1.7,               // so lange steht das Abwinken im Bild (nur Anzeige, haelt niemanden auf)
     remplerBenommenS:1.6, wutS:1.6,
     ruf:Object.freeze({allein:"Soll ich das hier allein machen?!", patzer:"Pass doch auf!", "nicht-gepfiffen":"Und du guckst nur zu?!", check:"Wo warst du?!", sonst:"Jetzt reicht's mir!"}),
     antwort:"Mach's doch besser!", antwortAb:55,
@@ -13443,7 +13480,7 @@
     if(e.reaktion==="abwinken"){
       e.ende="abgewinkt";
       if(d.abwinks>=DSF.abwinkJeSpiel)return;
-      d.abwinks++; dsZeichen(d,f.u,"winkt ab","#e9dfc8"); dsMelde(d,"abwinken",f.u,null,f.name+" winkt genervt ab.");
+      d.abwinks++; dsGeste(d,f.u,eigen?w:null,"abwinken"); dsZeichen(d,f.u,"winkt ab","#e9dfc8"); dsMelde(d,"abwinken",f.u,null,f.name+" winkt genervt ab.");
     } else if(e.reaktion==="rueckzug"){
       e.ende="still"; dsZeichen(d,f.u,"…","#b9c0d0"); dsMelde(d,"rueckzug",f.u,null,f.name+" sagt gar nichts mehr.");
     } else if(e.reaktion==="aufbauen"){
@@ -13532,17 +13569,38 @@
     // Wer nur aufbauen wollte, laesst es still sein; sonst gilt dieselbe Obergrenze wie beim Abwinken.
     if(F.typ==="ruhig"||F.typ==="aufbau"){ F.e.ende="geschluckt"; return; }
     F.e.ende="abgewinkt";
-    if(d.abwinks<DSF.abwinkJeSpiel){ d.abwinks++; dsZeichen(d,u,"winkt ab","#e9dfc8"); dsMelde(d,"abwinken",u,null,dsVon(d,u).name+" winkt genervt ab."); }
+    if(d.abwinks<DSF.abwinkJeSpiel){ d.abwinks++; dsGeste(d,u,w.gegner,"abwinken"); dsZeichen(d,u,"winkt ab","#e9dfc8"); dsMelde(d,"abwinken",u,null,dsVon(d,u).name+" winkt genervt ab."); }
   }
-  // Posen der Frust-Szenen (dsPoseRoh, nur vorhandene Bewegungen).
+  // GESTEN ohne eigene Szene (reine Anzeige): das Abwinken. Es haelt niemanden auf und kostet nichts, es soll nur ohne Schrift zu erkennen sein.
+  function dsGeste(d,u,zu,art){ d.gesten.push({u, zu:zu&&zu!==u?zu:null, art, von:d.t, bis:d.t+DSF.gesteS}); }
+  const dsGesteVon=(d,u)=>d.frustAn&&d.gesten.find(g=>g.u===u&&d.t>=g.von&&d.t<g.bis)||null;
+  const dsGesteJetzt=(d)=>d.frustAn&&d.gesten.find(g=>d.t>=g.von&&d.t<g.bis)||null;
+  // Erst zum Mitspieler hin, Arm hoch; dann dreht er sich weg und wischt den Arm nach unten.
+  function dsGestePose(g,t){
+    const q=t-g.von;
+    if(q<0.6)return {pose:"angriff", seit:q, prog:0.15+q*0.7, zu:g.zu, zittern:0, geste:g.art};
+    return {pose:"angriff", seit:q, prog:Math.max(0.12,0.57-(q-0.6)*0.9), zu:g.zu, weg:true, zittern:0, geste:g.art, vor:-0.12};
+  }
+  // Wann beim Anschreien gerade gebruellt wird (Bild und Schallbogen lesen dieselbe Stelle).
+  const dsFrustLaut=(t)=>t<0.8||(t>1.6&&t<2.4);
+  // Posen der Frust-Szenen (dsPoseRoh, nur vorhandene Bewegungen). `vor` = Meter auf den anderen zu (negativ: von ihm weg).
   function dsFrustPose(s,u,zu){
-    const ich=s.a===u;
+    const ich=s.a===u, t=s.t;
     if(s.art==="zoff"){
-      if(ich)return s.t<0.7||(s.t>1.6&&s.t<2.3)?{pose:"angriff", seit:s.t<0.7?s.t:s.t-1.6, zu, zittern:1}:{pose:"steh", seit:0, zu, zittern:0.6};
-      return s.t>0.5&&s.t<1.3?{pose:"treffer", seit:s.t-0.5, zu, zittern:0.6}:{pose:"steh", seit:0, zu, zittern:0};
+      // Er beugt sich vor und fuchtelt; der andere zuckt zurueck.
+      if(ich)return dsFrustLaut(t)?{pose:"angriff", seit:t, prog:0.2+0.4*Math.abs(Math.sin(t*9)), zu, vor:0.24+0.12*Math.sin(t*14), zittern:1.4}:{pose:"steh", seit:0, zu, vor:0.14, zittern:0.6};
+      return (t>0.2&&t<0.85)||(t>1.8&&t<2.45)?{pose:"treffer", seit:0.3, prog:0.4, zu, vor:-0.22, zittern:0.5}:{pose:"steh", seit:0, zu, vor:-0.1, zittern:0};
     }
-    if(s.art==="eigenrempler")return ich?{pose:"angriff", seit:s.t, zu, zittern:0}:{pose:"treffer", seit:s.t, zu, zittern:1};
-    return ich?{pose:"angriff", seit:0.2, zu, zittern:0}:{pose:"steh", seit:0, zu, zittern:0};
+    if(s.art==="eigenrempler"){
+      // Anlauf, Stoss, der andere liegt und steht wieder auf.
+      if(ich)return {pose:"angriff", seit:t, prog:t<0.35?t/0.6:0.6, zu, vor:t<0.5?0.5*Math.sin(Math.PI*t/0.5):0.1, zittern:0};
+      if(t<0.25)return {pose:"steh", seit:0, zu, zittern:0};
+      const liegt=t<1.3;
+      return {pose:"tod", seit:liegt?t-0.25:Math.max(0,0.35*(1-(t-1.3)/0.4)), zu, vor:-0.45*Math.min(1,(t-0.25)/0.3), zittern:0};
+    }
+    // Beruhigen und Aufbauen: er tritt heran und legt dem anderen die Hand an, der hoert auf zu beben.
+    if(ich)return {pose:"angriff", seit:0.2, prog:0.34, zu, vor:0.2, zittern:0};
+    return {pose:"steh", seit:0, zu, zittern:t<0.7?1.3:0};
   }
   const DS_FRUST_SZENEN=Object.freeze(["zoff","eigenrempler","ruhig","aufbau"]);
   // NACHLESE fuer die App (`begegnungen`, lib/beziehungen/begegnungen.ts): wer wen angeschrien, umgerempelt oder aufgerichtet hat (Namen, Abstand, Anlass).
@@ -13552,6 +13610,7 @@
   function dsFrustStand(){
     const d=dsLetzte; if(!d)return null;
     return {frustAn:d.frustAn, ausbrueche:d.ausbrueche.map(e=>({...e})), begegnungen:d.begegnungen.map(e=>({...e})),
+      meldungen:d.protokoll.filter(e=>["abwinken","zoff","eigenrempler","ruhig","aufbau","wut","alleingang"].includes(e.art)).map(e=>[Math.round(e.t),e.art,e.a,e.b]),
       figuren:[...d.figuren.values()].map(f=>({name:f.name, seite:f.seite, frust:Math.round(f.frust), reizbar:Math.round(f.reizbar), reaktion:f.reaktion, eig:f.eig, mo:f.p&&f.p.mo, cw:!!(f.p&&f.p.cw)}))};
   }
   // ===================================================================================
@@ -37687,7 +37746,7 @@
   }
   // SZENEN FUERS BILD (46-16): je Zug an den Runden-Zeilen der Beteiligten (WeakMap, kein neues Feld, nur Anzeige).
   const ISPY_DS_SZENEN=new WeakMap();
-  const ISPY_DS_FRUST_BILD=Object.freeze(["zoff","eigenrempler","ruhig","aufbau","wut","alleingang","aufgeben"]);
+  const ISPY_DS_FRUST_BILD=Object.freeze(["zoff","eigenrempler","ruhig","aufbau","wut","alleingang","aufgeben","abwinken"]);
   function ispyDsSzenenAnheften(S){
     if(!S)return;
     const wer=(n)=>S.nachName.get(n)||null, offen=[];
@@ -50699,7 +50758,7 @@
     // Beim Streit sitzt der Spruch knapp ueber dem Kopf (die Figur steht nah an der Kamera) und nie unter der Punktetafel.
     const streit=new Set(); for(const x of d.szenen)if(DS_FRUST_SZENEN.includes(x.art)){ streit.add(x.a); streit.add(x.b); }
     const schirm=(u)=>{ const q=scSt.pos.get(u)||d.c.ort(u), b=scP(kr,q.x,q.y,SC_W.ZB); return {x:b[0], y:b[1], h:kr.fig*(streit.has(u)?56:88)*showcaseZ(u)}; };
-    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,spruchOben:H*0.17,karten:{gelb:ok(K.gelb),rot:ok(K.rot)}});
+    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,spruchOben:H*0.17,tafel:true,karten:{gelb:ok(K.gelb),rot:ok(K.rot)}});
     // Zusaetze des Showcase-Bilds: Treffer-Blitz, Sterne ueber dem Gefallenen, Schrift zum Schieben und Abblocken.
     const m=H/1080, text=(t,x,y,px,farbe)=>{ ctx.save(); ctx.font="700 "+px+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineWidth=px*0.22; ctx.lineJoin="round"; ctx.strokeStyle="rgba(10,8,14,.92)"; ctx.strokeText(t,x,y); ctx.fillStyle=farbe; ctx.fillText(t,x,y); ctx.restore(); };
     for(const [u,o] of rg?rg.orte:[]){
@@ -56065,9 +56124,11 @@
       if(ziel===s.d)continue;
       const haelt=ziel>s.d&&(isiHaelt(u,s,art)||isiDsHaelt(u,s));
       if(haelt){ s.gehalten=true; continue; }
-      s.d=ziel; s.start=s.gehalten?clk:clk-(u.vizIspyT||0); s.gehalten=false;
-      const r=ziel>=0?u.runden[ziel]:null;
-      const hierBlock=ziel>=0&&bnBlockVon(art,ziel)===ispyAnzeigeBlock;
+      // Wer aufgehalten war, ueberspringt keinen Zug, in dem er noch eine Szene hat (sonst waere sie gerechnet, aber nie zu sehen).
+      const nun=ziel>s.d+1?isiDsNaechste(u,s.d,ziel):ziel;
+      s.d=nun; s.start=s.gehalten||nun!==ziel?clk:clk-(u.vizIspyT||0); s.gehalten=false;
+      const r=nun>=0?u.runden[nun]:null;
+      const hierBlock=nun>=0&&bnBlockVon(art,nun)===ispyAnzeigeBlock;
       s.von=s.pos;
       if(r&&r.fundort!=null&&hierBlock&&orte.has(r.fundort)){
         s.idx=r.fundort;
@@ -56832,7 +56893,7 @@
   // ist, geht erst zum naechsten Zug, wenn sie vorbei ist. Ohne die Regel gibt es keine Szenen und nichts aendert sich.
   // Alle Zeiten in ECHTEN Sekunden; die I-Spy-Anzeigeuhr (isiUhr) laeuft mit rund 0,37 je Sekunde, `uhrJeSek` rechnet um.
   // tempo in px je Sekunde; taumel 55 px ist gut ein Meter Figurenmass; nah/weit sind die Kamerastufen.
-  const ISI_DS=Object.freeze({uhrJeSek:0.375, schau:0.6, tempo:170, laufMin:0.8, laufMax:2.2, neben:36, taumel:55, holen:0.35, halt:0.15,
+  const ISI_DS=Object.freeze({uhrJeSek:0.375, schau:0.6, kameraS:0.7, tempo:170, laufMin:0.8, laufMax:2.2, neben:36, taumel:55, holen:0.35, halt:0.15,
     ringen:2.8, ringWeite:18, nachlauf:7, arbeit:1.5, wartePause:1.6, nah:2.35,
     duellAb:44, schlag:0.7, duellNach:2.6});
   function isiDsNeu(){ isi.ds={lauf:null, nach:null, fertig:new Set(), wartet:new Map(), log:[], weg:new Map()}; }
@@ -56840,6 +56901,12 @@
   const isiDsIst=(x,u)=>!!x&&x.n===u.n&&x.side===u.side;
   // Hat `u` in Zug `d` selbst etwas vor (stoert oder schuetzt)? Dann geht er nicht erst zum naechsten Kollegen.
   const isiDsHatVor=(u,d)=>(isiDsListe(u,d)||[]).some(z=>isiDsIst(z.a,u)||isiDsIst(z.h,u));
+  // Der erste Zug nach `von` (bis `bis`), in dem `u` noch eine ungezeigte Szene hat, sonst `bis`.
+  function isiDsNaechste(u,von,bis){
+    const st=isi.ds; if(!st)return bis;
+    for(let k=Math.max(0,von+1);k<bis;k++)if((isiDsListe(u,k)||[]).some(z=>!st.fertig.has(z)))return k;
+    return bis;
+  }
   function isiDsHaelt(u,s){
     const st=isi.ds, l=st&&isiDsListe(u,s.d); if(!l)return false;
     return l.some(z=>!st.fertig.has(z));
@@ -56918,7 +56985,7 @@
   function isiDsSpielen(sz,A,B,H,clk){
     const z=sz.z, t=isiDsSek(sz,clk), da=ISI_DS.schau+sz.lauf, dir=sz.dir, n=t-da;
     for(const o of [A,B,H])if(o){ o.inSzene=true; o.kipp=0; o.stoss=null; o.pose=null; o.stumm=true; o.dx=0; o.dy=0; }
-    sz.karte=null; sz.funke=0; sz.funkeBei=null; sz.daneben=null; sz.mitte={x:sz.F.x-dir*ISI_DS.neben/2,y:sz.F.y};
+    sz.karte=null; sz.ruf=null; sz.wink=null; sz.funke=0; sz.funkeBei=null; sz.daneben=null; sz.mitte={x:sz.F.x-dir*ISI_DS.neben/2,y:sz.F.y};
     if(z.art==="solo"){
       isiDsSteh(A,sz.PA,null); sz.mitte={x:sz.PA.x,y:sz.PA.y};
       if(z.frust==="aufgeben"){
@@ -56927,11 +56994,19 @@
         sz.karte={kopf:A.u.n+" gibt auf",farbe:"#ff9a7a"};
         return t<2.6;
       }
-      const q=(t%0.9)/0.9;
-      if(t>0.3&&t<2.1){ A.pose={art:"angriff",prog:Math.min(0.5,q)}; A.zy=-6*Math.sin(Math.PI*q); }
+      const n0=t-ISI_DS.kameraS;   // erst faehrt die Kamera hin, dann Geste und Tafel
+      if(z.frust==="abwinken"){
+        // Arm hoch, abgedreht, nach unten weggewischt: ein kurzes "lass mal".
+        if(n0>0&&n0<1.5){ const k=n0<0.55?n0/0.55:1-(n0-0.55)/0.95; isiDsHieb(A,n0<0.55?dir:-dir,0.1+0.45*isiDsTeil(k)); if(n0>=0.55){ A.x-=dir*9*isiDsTeil((n0-0.55)/0.4); A.blickZu={x:A.x-dir*100,y:A.y-60}; } }
+        if(n0>0.5&&n0<1.4)sz.wink={k:(n0-0.5)/0.9, dir:-dir};
+        if(n0>=0)sz.karte={kopf:A.u.n+" winkt genervt ab",farbe:"#e9dfc8"};
+        return n0<1.8;
+      }
+      const q=(Math.max(0,n0)%0.9)/0.9;
+      if(n0>0&&n0<1.8){ A.pose={art:"angriff",prog:Math.min(0.5,q)}; A.zy=-6*Math.sin(Math.PI*q); }
       // Was gesagt wird, steht als zweite Zeile im Schild: ueber den Koepfen verdeckte es die Zug-Anzeige.
-      sz.karte={kopf:z.frust==="alleingang"?A.u.n+" spielt ab jetzt für sich":A.u.n+" lässt den Frust raus",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#ff9a3d"};
-      return t<2.4;
+      if(n0>=0)sz.karte={kopf:z.frust==="alleingang"?A.u.n+" spielt ab jetzt für sich":A.u.n+" lässt den Frust raus",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#ff9a3d"};
+      return n0<2.1;
     }
     if(t<ISI_DS.schau){
       // Erst hinschauen, dann loslaufen.
@@ -57023,22 +57098,28 @@
       // Anschreien: Angriffs-Bild ohne Treffer, zweimal vorgebeugt; der andere zuckt einmal und haelt dagegen, wenn er kann.
       isiDsSteh(A,sz.K,B); isiDsSteh(B,sz.F,A);
       const laut=(n>0.1&&n<0.9)||(n>1.6&&n<2.4);
-      if(laut){ A.pose={art:"angriff",prog:0.2}; A.x+=dir*7*Math.abs(Math.sin(n*9)); }
-      if(n>0.6&&n<1.2){ B.pose={art:"treffer",prog:(n-0.6)/0.6}; B.x+=dir*6; }
+      if(laut){ A.pose={art:"angriff",prog:0.2+0.35*Math.abs(Math.sin(n*9))}; A.x+=dir*(9+5*Math.abs(Math.sin(n*9))); sz.ruf=n; }
+      if((n>0.3&&n<1.1)||(n>1.8&&n<2.5)){ B.pose={art:"treffer",prog:0.4}; B.x+=dir*10; }
       const unter=(z.spruch?"„"+z.spruch+"“":"")+(z.antwort&&n>1.4?"   "+B.u.n+": „"+z.antwort+"“":"");
-      sz.karte={kopf:A.u.n+" schreit den eigenen Mann "+B.u.n+" an",unter,farbe:"#ff9a3d"};
+      if(n>=0.15)sz.karte={kopf:A.u.n+" schreit den eigenen Mann "+B.u.n+" an",unter,farbe:"#ff9a3d"};
       return n<3.6;
     }
     if(z.art==="ruhig"||z.art==="aufbau"){
       isiDsSteh(A,sz.K,B); isiDsSteh(B,sz.F,A);
-      if(n>0.2&&n<2)A.pose={art:"angriff",prog:0.12};
-      sz.karte={kopf:z.art==="ruhig"?A.u.n+" beruhigt "+B.u.n:A.u.n+" baut "+B.u.n+" auf",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#8fe39a"};
+      // Er tritt heran und legt die Hand an; der andere hoert auf zu beben.
+      if(n>0.2&&n<2.4){ A.pose={art:"angriff",prog:0.34}; A.x+=dir*12*isiDsWeich((n-0.2)/0.4); }
+      if(n>0&&n<0.8)B.x+=Math.sin(n*46)*2;
+      if(n>=0.15)sz.karte={kopf:z.art==="ruhig"?A.u.n+" beruhigt "+B.u.n:A.u.n+" baut "+B.u.n+" auf",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#8fe39a"};
       return n<2.8;
     }
     if(z.art==="eigenrempler"){
       isiDsSchlag(sz,n,A,B,sz.K,sz.F,false);
+      // Der Gestossene geht zu Boden und steht wieder auf.
+      const q=n-ISI_DS.holen-ISI_DS.halt;
+      // Gekippt um den Fusspunkt (wie im Hockey): das geht mit jeder Figur, auch ohne oder mit blutigen Fall-Bildern.
+      if(q>0&&q<1.7){ B.pose={art:"treffer",prog:0.3}; B.kipp=dir*1.3*(q<0.3?q/0.3:q<1.2?1:1-(q-1.2)/0.5); B.zy=0; }
       if(n>=ISI_DS.holen)sz.karte={kopf:A.u.n+" rempelt den eigenen Mann "+B.u.n+" um",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#ff9a7a"};
-      return n<2.2;
+      return n<2.6;
     }
     // STOSS und Klau: mit dem Treffer ist das Fragezeichen des Bestohlenen weg.
     const treffer=ISI_DS.holen, ende=ISI_DS.holen+ISI_DS.halt+0.45;
@@ -57134,6 +57215,11 @@
       ctx.save(); ctx.strokeStyle="#8fe39a"; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(mx,my,8,22,0,r>0?-1.2:Math.PI-1.2,r>0?1.2:Math.PI+1.2); ctx.stroke(); ctx.restore();
     }
     const teil=liste.filter(o=>o.inSzene);
+    if(sz.z.art==="zoff"&&sz.ruf!=null){
+      const A=teil.find(o=>isiDsIst(sz.z.a,o.u)), B=teil.find(o=>isiDsIst(sz.z.b,o.u));
+      if(A&&B)dsRufBoegen(ctx,{x:A.x+(A.dx||0),y:A.y+(A.dy||0),h:70},{x:B.x+(B.dx||0)},sz.ruf,"#ffb14d");
+    }
+    if(sz.wink&&teil[0])dsWinkStriche(ctx,{x:teil[0].x+(teil[0].dx||0),y:teil[0].y+(teil[0].dy||0),h:70},sz.wink.dir,sz.wink.k);
     // Duell: ueber jedem sein Kraftbalken in Teamfarbe.
     if(sz.z.art==="duell"&&sz.kraft){
       // Fest nebeneinander ueber der Kampfstelle: die Balken wandern nicht mit den Figuren und verdecken sich nie.
@@ -77307,7 +77393,8 @@
       // Wer gerade im Zweikampf steht, liegt oben; wer das Paar verdecken wuerde, tritt zurueck.
       const stoert=!q.pose&&!paar.some(o=>o.pose.angriff===q.u)&&paar.some(o=>Math.abs(o.px-px)<34*kr.fig&&Math.abs(o.py-py)<44*kr.fig);
       q.vorn=!!(cfg.vorn&&cfg.vorn(q.u));
-      const alpha=cfg.blass&&cfg.blass(q.u)?0.38:q.vorn||q.pose||paar.some(o=>o.pose.angriff===q.u)?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
+      const blass=cfg.blass&&cfg.blass(q.u);
+      const alpha=blass?(typeof blass==="number"?blass:0.38):q.vorn||q.pose||paar.some(o=>o.pose.angriff===q.u)?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
       q.hub=cfg.sprung?cfg.sprung(q.u):0;
       const blick=cfg.blick?cfg.blick(q.u):null;
       const fest=cfg.blickFest?cfg.blickFest(q.u):null;
@@ -78952,7 +79039,7 @@
   // Die Angriffs-Bilder der Figuren (Hieb samt Funken) nur beim Bodycheck: Schuss, Parade und Stockcheck zeigt der Schlaeger selbst.
   function hkIsoPose(u){
     const P=hkDsPose(u);
-    if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35),ds:P}:{angriff:P.zu,ds:P};
+    if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35),ds:P}:{angriff:P.weg&&P.zu?{x:2*u.x-P.zu.x, y:2*u.y-P.zu.y}:P.zu,ds:P};
     for(const k of hkIsoKontakte()){
       if(k.art!=="check")continue;
       if(u===k.von)return {angriff:k.zu};
@@ -79094,7 +79181,7 @@
       return {pose:"tod", seit:t-0.3, zu:gegner, vor:-0.25};
     }
     const P=dsPose(d,u);
-    return P&&P.zu&&P.pose!=="walk"?P:null;
+    return P&&(P.zu||P.geste)&&P.pose!=="walk"?P:null;
   }
   // Wer gerade in einem Kampf steckt, hat den Schlaeger fallen lassen.
   function hkDsOhneStock(u){
@@ -79108,13 +79195,15 @@
     const d=hkDsBild(); if(!d)return null;
     const paar=hkDsDuellPaar(); if(paar)return {duell:true, teil:paar};
     const z=dsZoff(d); if(z)return {duell:false, streit:true, teil:[z.a,z.b]};   // Streit im eigenen Team: beide frei, der Rest blass
+    const g=dsGesteJetzt(d); if(g)return {duell:false, streit:true, geste:true, teil:[g.u]};   // Abwinken: kurz hin, damit man es sieht
     const s=d.szenen.find(x=>x.art!=="hilfe");
     if(s)return {duell:false, teil:s.schuetzt?[s.a,s.b,s.schuetzt]:[s.a,s.b]};
     const h=d.helfer[0]; return h?{duell:false, teil:[h.u,h.opfer,h.gegen]}:null;
   }
-  const hkDsBlass=(u)=>{ const f=hkDsFokus(); return !!f&&!f.teil.includes(u); };
+  // Beim Streit im eigenen Team laeuft das Spiel weiter, tritt aber stark zurueck (Deckung 0,2 statt 0,38).
+  const hkDsBlass=(u)=>{ const f=hkDsFokus(); return !!f&&!f.teil.includes(u)&&(f.streit?0.2:true); };
   const hkDsBleibtStehen=(u)=>{ const f=hkDsFokus(); return !!f&&f.teil.includes(u); };
-  const hkDsZoom=()=>{ const f=hkDsFokus(); return !f?1:f.duell?2.5:f.streit?2.3:1.8; };
+  const hkDsZoom=()=>{ const f=hkDsFokus(); return !f?1:f.duell?2.5:f.streit?3.2:1.8; };
   const hkDsPlatz=()=>hkDsFokus()?1.8:1;
   const hkDsPaarAbstand=()=>{ const f=hkDsFokus(); return !f?46:f.duell||f.streit?78:60; };
   const hkDsTempo=()=>hkDsFokus()?7:0;
@@ -79148,7 +79237,7 @@
     const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
     const schirm=(u)=>{ const p=punkte.find(q=>q.u===u), b=p?[p.px,p.py]:kernPunkt(kr,u.x,u.y); return {x:b[0], y:b[1], h:kr.fig*74}; };
     const bild=hkDsAnzeige(d);
-    dsZeichne(ctx,bild,{w:W,h:H*1.45,schirm,farbe:(u)=>css(u.side===0?"--home":"--away"),oben:H*0.11/1.45,spruchOben:H*0.11,karten:{gelb:ok(HK_DS_KARTEN.gelb),rot:ok(HK_DS_KARTEN.rot)}});
+    dsZeichne(ctx,bild,{w:W,h:H*1.45,schirm,farbe:(u)=>css(u.side===0?"--home":"--away"),oben:H*0.11/1.45,spruchOben:H*0.11,tafel:true,karten:{gelb:ok(HK_DS_KARTEN.gelb),rot:ok(HK_DS_KARTEN.rot)}});
     // Szenentexte im dunklen Kasten: auf dem weissen Eis ist freie Schrift nicht lesbar.
     for(const s of d.szenen){
       const a=schirm(s.a), b=schirm(s.b), x=(a.x+b.x)/2, mitte=(a.y+b.y)/2-a.h*0.55, oben=Math.min(a.y-a.h,b.y-b.h)-18;
@@ -79245,7 +79334,7 @@
     const alle=FSTEAM[0].concat(FSTEAM[1]);
     // Streit: die Kamera gehoert den Beteiligten (samt Platz fuer Koepfe und Schrift).
     const f0=hkDsFokus();
-    if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell?45:60;
+    if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell?45:f0.streit?34:60;
       return f0.teil.map(u=>[u.x,u.y]).concat([[x-r,y],[x+r,y],[x-r*0.7,y-r*0.7],[x+r*0.7,y+r*0.7]]); }
     const tor=hkIsoTorFloat();
     if(tor&&tor.life>1.1){ const u=hkIsoMann(tor._spieler); if(u)return [[u.x,u.y],[korbXVon(u.side),H/2],[korbXVon(u.side),H/2-60]]; }
@@ -79278,7 +79367,7 @@
   }; }
   feldIsoAnmelden("hockey",{
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
-    T:30, Tmin:11, fig:1.15, rand:{seite:70,oben:112,unten:82}, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
+    T:30, Tmin:11, fig:1.15, get rand(){ const f=hkDsFokus(); return {seite:70,oben:112,unten:f&&f.streit?Math.round(H*0.3):82}; }, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
     mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, ballOben:true,
     hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:hkDsZoom,blass:hkDsBlass,platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:hkDsTempo, marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
   });

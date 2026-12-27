@@ -420,7 +420,7 @@
     // Beim Streit sitzt der Spruch knapp ueber dem Kopf (die Figur steht nah an der Kamera) und nie unter der Punktetafel.
     const streit=new Set(); for(const x of d.szenen)if(DS_FRUST_SZENEN.includes(x.art)){ streit.add(x.a); streit.add(x.b); }
     const schirm=(u)=>{ const q=scSt.pos.get(u)||d.c.ort(u), b=scP(kr,q.x,q.y,SC_W.ZB); return {x:b[0], y:b[1], h:kr.fig*(streit.has(u)?56:88)*showcaseZ(u)}; };
-    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,spruchOben:H*0.17,karten:{gelb:ok(K.gelb),rot:ok(K.rot)}});
+    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,spruchOben:H*0.17,tafel:true,karten:{gelb:ok(K.gelb),rot:ok(K.rot)}});
     // Zusaetze des Showcase-Bilds: Treffer-Blitz, Sterne ueber dem Gefallenen, Schrift zum Schieben und Abblocken.
     const m=H/1080, text=(t,x,y,px,farbe)=>{ ctx.save(); ctx.font="700 "+px+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineWidth=px*0.22; ctx.lineJoin="round"; ctx.strokeStyle="rgba(10,8,14,.92)"; ctx.strokeText(t,x,y); ctx.fillStyle=farbe; ctx.fillText(t,x,y); ctx.restore(); };
     for(const [u,o] of rg?rg.orte:[]){

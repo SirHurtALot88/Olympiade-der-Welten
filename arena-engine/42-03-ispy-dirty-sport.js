@@ -35,7 +35,7 @@
   }
   // SZENEN FUERS BILD (46-16): je Zug an den Runden-Zeilen der Beteiligten (WeakMap, kein neues Feld, nur Anzeige).
   const ISPY_DS_SZENEN=new WeakMap();
-  const ISPY_DS_FRUST_BILD=Object.freeze(["zoff","eigenrempler","ruhig","aufbau","wut","alleingang","aufgeben"]);
+  const ISPY_DS_FRUST_BILD=Object.freeze(["zoff","eigenrempler","ruhig","aufbau","wut","alleingang","aufgeben","abwinken"]);
   function ispyDsSzenenAnheften(S){
     if(!S)return;
     const wer=(n)=>S.nachName.get(n)||null, offen=[];

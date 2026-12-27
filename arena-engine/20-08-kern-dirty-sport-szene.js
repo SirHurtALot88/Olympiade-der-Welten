@@ -18,6 +18,28 @@
     if(!s)return null;
     return {mix:dsWeich(s.t/DS_BILD.ein)*dsWeich((s.dauer-s.t)/DS_BILD.ein), a:s.a, b:s.b, s};
   }
+  // Schallboegen vom Mund des Schreienden zum anderen, und zwei Schwungstriche am Arm beim Abwinken: die Handlung ohne Schrift.
+  function dsRufBoegen(g,a,b,t,farbe){
+    const richtung=b.x>=a.x?0:Math.PI, x=a.x+(richtung?-1:1)*a.h*0.16, y=a.y-a.h*0.74;
+    g.save(); g.strokeStyle=farbe; g.lineCap="round";
+    for(let i=0;i<3;i++){ const k=(t*1.7+i/3)%1; g.globalAlpha=1-k; g.lineWidth=Math.max(2,a.h*0.045*(1-k*0.4)); g.beginPath(); g.arc(x,y,a.h*(0.12+k*0.42),richtung-0.62,richtung+0.62); g.stroke(); }
+    g.restore();
+  }
+  function dsWinkStriche(g,a,dir,k){
+    g.save(); g.strokeStyle="#f2efe6"; g.lineCap="round"; g.globalAlpha=Math.sin(Math.PI*Math.max(0,Math.min(1,k)));
+    for(let i=0;i<2;i++){ g.lineWidth=Math.max(2,a.h*(0.035-i*0.01)); g.beginPath(); g.arc(a.x+dir*a.h*0.1,a.y-a.h*0.62,a.h*(0.3+i*0.11),dir>0?-1.1+k*0.9:Math.PI+0.2-k*0.9,dir>0?-0.2+k*0.9:Math.PI+1.1-k*0.9); g.stroke(); }
+    g.restore();
+  }
+  // Die Tafel zum Streit im eigenen Team (fuer Disziplinen ohne eigene): wer mit wem was macht.
+  const DS_FRUST_SATZ=Object.freeze({zoff:(a,b)=>a+" schreit den eigenen Mann "+b+" an", eigenrempler:(a,b)=>a+" rempelt den eigenen Mann "+b+" um", ruhig:(a,b)=>a+" beruhigt "+b, aufbau:(a,b)=>a+" baut "+b+" wieder auf"});
+  function dsFrustTafel(g,d,s,o,m){
+    const satz=DS_FRUST_SATZ[s.art](dsVon(d,s.a).name,dsVon(d,s.b).name), gut=s.art==="ruhig"||s.art==="aufbau", px=34*m;
+    g.font=px+"px "+DS_BILD.haus;
+    const w=Math.min(o.w-20,g.measureText(satz).width+px*1.6), h=px*1.9, y=(o.oben??34)*m;
+    dsKasten(g,(o.w-w)/2,y,w,h,px*0.3,DS_BILD.grund,gut?"#7be08a":"#ff9a3d",3*m);
+    dsSchrift(g,satz,o.w/2,y+h/2+1,px,gut?"#7be08a":"#ff9a3d","center",true,w-px);
+    return y+h;
+  }
   // Wer gerade im Mittelpunkt steht (Duell oder Streit): die Disziplin laesst beide deckend und die anderen blass.
   function dsImMittelpunkt(d){ const z=dsBuehnenbild(d)||dsZoffBild(d); return z?[z.a,z.b]:null; }
   // KAMERA: null oder {x,y,zoom,mix} in Metern der Disziplin. Sie mischt selbst: kam = eigene + (diese - eigene) * mix.
@@ -62,6 +84,11 @@
   function dsZeichne(g,d,o){
     const m=o.h/1080, farbe=o.farbe||(()=>"#f0a030"), z=dsBuehnenbild(d), y=z?null:dsZoffBild(d), licht=z||y;
     g.save();
+    // Tafel zuerst vermessen: der Spruch ueber dem Kopf darf nicht darunter verschwinden.
+    let spruchOben=o.spruchOben||0;
+    const tafel=o.tafel&&y&&y.s.t>0.45&&y.mix>0.6?y.s:null;   // erst die Kamera, dann die Tafel
+    if(tafel)spruchOben=Math.max(spruchOben,(o.oben??34)*m+34*m*1.9+30*m);
+    const O={...o, spruchOben};
     // 1) Rest abdunkeln: ein Lichtkegel um die beiden.
     if(licht&&licht.mix>0){
       const a=o.schirm(licht.a), b=o.schirm(licht.b), x=(a.x+b.x)/2, y=(a.y-a.h/2+b.y-b.h/2)/2;
@@ -87,10 +114,11 @@
         dsSchildchen(g,"HOCH MIT DIR",a.x,a.y-a.h-14*m,farbe(s.a),20*m);
       } else if(s.art==="zoff"||s.art==="eigenrempler"){
         if(s.art==="eigenrempler"&&s.t<0.6)dsStrahlen(g,mx,my,a.h*0.55,s.t/0.6);
-        dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,farbe(s.a),32*m,o);
-        if(s.antwort&&s.t>1.4)dsSpruch(g,s.antwort,b.x,b.y-b.h-(Math.abs(a.x-b.x)<320*m?92:30)*m,farbe(s.b),26*m,o);
+        dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,farbe(s.a),32*m,O);
+        if(s.antwort&&s.t>1.4)dsSpruch(g,s.antwort,b.x,b.y-b.h-(Math.abs(a.x-b.x)<320*m?92:30)*m,farbe(s.b),26*m,O);
+        if(s.art==="zoff"&&dsFrustLaut(s.t))dsRufBoegen(g,a,b,s.t,"#ffb14d");
       } else if(s.art==="ruhig"||s.art==="aufbau"){
-        dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,"#7be08a",24*m,o);
+        dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,"#7be08a",24*m,O);
       } else if(s.art==="duell"){
         const l=s.schlaege[s.schlaege.length-1];
         if(l&&s.t-l.t<0.5){
@@ -100,6 +128,12 @@
         }
       }
     }
+    // Abwinken (Geste ohne eigene Szene): Schwungstriche am Arm.
+    for(const x of d.gesten||[])if(d.t>=x.von&&d.t<x.bis){
+      const a=o.schirm(x.u), zu=x.zu&&o.schirm(x.zu), dir=zu&&zu.x<a.x?-1:1, q=d.t-x.von;
+      if(q>0.55)dsWinkStriche(g,a,-dir,(q-0.55)/0.8);
+    }
+    if(tafel)dsFrustTafel(g,d,tafel,o,m);
     // Unterwegs: Weg-Linie (Streit suchen gestrichelt in Teamfarbe, Beschuetzer mit Ausrufezeichen), Ausweichen als kleiner Hinweis.
     for(const f of d.figuren.values()){
       const w=dsWunsch(d,f.u); if(!w)continue;

@@ -19,6 +19,7 @@
     remplerAnteil:0.5,        // Stufe 3: so oft Rempler statt Alleingang (ohne Alleingang in der Disziplin immer)
     unsicherNer:45, unsicherS:1.2,
     dauer:Object.freeze({zoff:3.5, eigenrempler:1.8, ruhig:2.4, aufbau:2.4}),
+    gesteS:1.7,               // so lange steht das Abwinken im Bild (nur Anzeige, haelt niemanden auf)
     remplerBenommenS:1.6, wutS:1.6,
     ruf:Object.freeze({allein:"Soll ich das hier allein machen?!", patzer:"Pass doch auf!", "nicht-gepfiffen":"Und du guckst nur zu?!", check:"Wo warst du?!", sonst:"Jetzt reicht's mir!"}),
     antwort:"Mach's doch besser!", antwortAb:55,
@@ -105,7 +106,7 @@
     if(e.reaktion==="abwinken"){
       e.ende="abgewinkt";
       if(d.abwinks>=DSF.abwinkJeSpiel)return;
-      d.abwinks++; dsZeichen(d,f.u,"winkt ab","#e9dfc8"); dsMelde(d,"abwinken",f.u,null,f.name+" winkt genervt ab.");
+      d.abwinks++; dsGeste(d,f.u,eigen?w:null,"abwinken"); dsZeichen(d,f.u,"winkt ab","#e9dfc8"); dsMelde(d,"abwinken",f.u,null,f.name+" winkt genervt ab.");
     } else if(e.reaktion==="rueckzug"){
       e.ende="still"; dsZeichen(d,f.u,"…","#b9c0d0"); dsMelde(d,"rueckzug",f.u,null,f.name+" sagt gar nichts mehr.");
     } else if(e.reaktion==="aufbauen"){
@@ -194,17 +195,38 @@
     // Wer nur aufbauen wollte, laesst es still sein; sonst gilt dieselbe Obergrenze wie beim Abwinken.
     if(F.typ==="ruhig"||F.typ==="aufbau"){ F.e.ende="geschluckt"; return; }
     F.e.ende="abgewinkt";
-    if(d.abwinks<DSF.abwinkJeSpiel){ d.abwinks++; dsZeichen(d,u,"winkt ab","#e9dfc8"); dsMelde(d,"abwinken",u,null,dsVon(d,u).name+" winkt genervt ab."); }
+    if(d.abwinks<DSF.abwinkJeSpiel){ d.abwinks++; dsGeste(d,u,w.gegner,"abwinken"); dsZeichen(d,u,"winkt ab","#e9dfc8"); dsMelde(d,"abwinken",u,null,dsVon(d,u).name+" winkt genervt ab."); }
   }
-  // Posen der Frust-Szenen (dsPoseRoh, nur vorhandene Bewegungen).
+  // GESTEN ohne eigene Szene (reine Anzeige): das Abwinken. Es haelt niemanden auf und kostet nichts, es soll nur ohne Schrift zu erkennen sein.
+  function dsGeste(d,u,zu,art){ d.gesten.push({u, zu:zu&&zu!==u?zu:null, art, von:d.t, bis:d.t+DSF.gesteS}); }
+  const dsGesteVon=(d,u)=>d.frustAn&&d.gesten.find(g=>g.u===u&&d.t>=g.von&&d.t<g.bis)||null;
+  const dsGesteJetzt=(d)=>d.frustAn&&d.gesten.find(g=>d.t>=g.von&&d.t<g.bis)||null;
+  // Erst zum Mitspieler hin, Arm hoch; dann dreht er sich weg und wischt den Arm nach unten.
+  function dsGestePose(g,t){
+    const q=t-g.von;
+    if(q<0.6)return {pose:"angriff", seit:q, prog:0.15+q*0.7, zu:g.zu, zittern:0, geste:g.art};
+    return {pose:"angriff", seit:q, prog:Math.max(0.12,0.57-(q-0.6)*0.9), zu:g.zu, weg:true, zittern:0, geste:g.art, vor:-0.12};
+  }
+  // Wann beim Anschreien gerade gebruellt wird (Bild und Schallbogen lesen dieselbe Stelle).
+  const dsFrustLaut=(t)=>t<0.8||(t>1.6&&t<2.4);
+  // Posen der Frust-Szenen (dsPoseRoh, nur vorhandene Bewegungen). `vor` = Meter auf den anderen zu (negativ: von ihm weg).
   function dsFrustPose(s,u,zu){
-    const ich=s.a===u;
+    const ich=s.a===u, t=s.t;
     if(s.art==="zoff"){
-      if(ich)return s.t<0.7||(s.t>1.6&&s.t<2.3)?{pose:"angriff", seit:s.t<0.7?s.t:s.t-1.6, zu, zittern:1}:{pose:"steh", seit:0, zu, zittern:0.6};
-      return s.t>0.5&&s.t<1.3?{pose:"treffer", seit:s.t-0.5, zu, zittern:0.6}:{pose:"steh", seit:0, zu, zittern:0};
+      // Er beugt sich vor und fuchtelt; der andere zuckt zurueck.
+      if(ich)return dsFrustLaut(t)?{pose:"angriff", seit:t, prog:0.2+0.4*Math.abs(Math.sin(t*9)), zu, vor:0.24+0.12*Math.sin(t*14), zittern:1.4}:{pose:"steh", seit:0, zu, vor:0.14, zittern:0.6};
+      return (t>0.2&&t<0.85)||(t>1.8&&t<2.45)?{pose:"treffer", seit:0.3, prog:0.4, zu, vor:-0.22, zittern:0.5}:{pose:"steh", seit:0, zu, vor:-0.1, zittern:0};
     }
-    if(s.art==="eigenrempler")return ich?{pose:"angriff", seit:s.t, zu, zittern:0}:{pose:"treffer", seit:s.t, zu, zittern:1};
-    return ich?{pose:"angriff", seit:0.2, zu, zittern:0}:{pose:"steh", seit:0, zu, zittern:0};
+    if(s.art==="eigenrempler"){
+      // Anlauf, Stoss, der andere liegt und steht wieder auf.
+      if(ich)return {pose:"angriff", seit:t, prog:t<0.35?t/0.6:0.6, zu, vor:t<0.5?0.5*Math.sin(Math.PI*t/0.5):0.1, zittern:0};
+      if(t<0.25)return {pose:"steh", seit:0, zu, zittern:0};
+      const liegt=t<1.3;
+      return {pose:"tod", seit:liegt?t-0.25:Math.max(0,0.35*(1-(t-1.3)/0.4)), zu, vor:-0.45*Math.min(1,(t-0.25)/0.3), zittern:0};
+    }
+    // Beruhigen und Aufbauen: er tritt heran und legt dem anderen die Hand an, der hoert auf zu beben.
+    if(ich)return {pose:"angriff", seit:0.2, prog:0.34, zu, vor:0.2, zittern:0};
+    return {pose:"steh", seit:0, zu, zittern:t<0.7?1.3:0};
   }
   const DS_FRUST_SZENEN=Object.freeze(["zoff","eigenrempler","ruhig","aufbau"]);
   // NACHLESE fuer die App (`begegnungen`, lib/beziehungen/begegnungen.ts): wer wen angeschrien, umgerempelt oder aufgerichtet hat (Namen, Abstand, Anlass).
@@ -214,5 +236,6 @@
   function dsFrustStand(){
     const d=dsLetzte; if(!d)return null;
     return {frustAn:d.frustAn, ausbrueche:d.ausbrueche.map(e=>({...e})), begegnungen:d.begegnungen.map(e=>({...e})),
+      meldungen:d.protokoll.filter(e=>["abwinken","zoff","eigenrempler","ruhig","aufbau","wut","alleingang"].includes(e.art)).map(e=>[Math.round(e.t),e.art,e.a,e.b]),
       figuren:[...d.figuren.values()].map(f=>({name:f.name, seite:f.seite, frust:Math.round(f.frust), reizbar:Math.round(f.reizbar), reaktion:f.reaktion, eig:f.eig, mo:f.p&&f.p.mo, cw:!!(f.p&&f.p.cw)}))};
   }
