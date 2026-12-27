@@ -4,6 +4,7 @@
 // Contains the real Foundation shell UI (previously the monolith return block).
 import { AngebotsTischHost } from "@/app/foundation/verhandlung/AngebotsTisch";
 import { KlubGespraechHost } from "@/app/foundation/verhandlung/KlubGespraech";
+import { LeiheHost } from "@/app/foundation/leihe/LeihFenster";
 import { scoutBerichtReiterFuer } from "@/lib/scouting/scout-bericht-reiter";
 import { AbschlussBewertungenProvider } from "@/app/foundation/abschluss/AbschlussBewertungen";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
@@ -1327,6 +1328,19 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const sendeKlubGespraech = async (daten: Record<string, unknown>) => {
     if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") return { success: false, error: "In diesem Stand kann man nicht anrufen." };
     const antwort = await fetch("/api/klub/gespraech", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, ...daten })),
+    });
+    const ergebnis = await antwort.json();
+    if (ergebnis.geaendert) await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
+    return ergebnis;
+  };
+
+  /** LEIHE (KM6): wie das Klubgespraech, nach einer Aenderung wird der Stand neu geladen. */
+  const sendeLeihe = async (daten: Record<string, unknown>) => {
+    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") return { success: false, error: "In diesem Stand kann man nicht leihen." };
+    const antwort = await fetch("/api/klub/leihe", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, ...daten })),
@@ -3851,6 +3865,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         onSpieler={(playerId) => void props.openPlayerProfileById?.(playerId, null, { tab: "overview", push: true })}
       />
       {/* KLUBGESPRÄCH: geöffnet über `oeffneKlubGespraech` (`lib/foundation/klub-gespraech-ruf.ts`). */}
+      <LeiheHost sende={sendeLeihe} />
       <KlubGespraechHost
         sende={sendeKlubGespraech}
         kopf={

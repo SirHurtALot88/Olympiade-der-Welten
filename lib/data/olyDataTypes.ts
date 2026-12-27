@@ -3279,7 +3279,7 @@ export type TeamBoardConfidenceRecord = {
 };
 
 /** KLUB_GEDAECHTNIS: eine Tat, an die sich ein Manager erinnert. */
-export type KlubTat = "handschlag" | "frech" | "geplatzt" | "kredit_zurueck" | "kredit_verpasst" | "weggeschnappt" | "gefallen_getan" | "gefallen_verweigert" | "wortbruch";
+export type KlubTat = "handschlag" | "frech" | "geplatzt" | "kredit_zurueck" | "kredit_verpasst" | "weggeschnappt" | "gefallen_getan" | "gefallen_verweigert" | "wortbruch" | "leihe_genutzt" | "leihe_sitzen";
 
 /** KLUB_GESPRAECH (KM5): eine Zeile auf dem Tisch. In `gebe` gibt der Anrufende, in `bekomme` gibt der Angerufene. */
 export type GespraechPosten =
@@ -3671,6 +3671,34 @@ export type RollenVersprechen = {
   ausAnsprache?: boolean;
 };
 
+/** LEIHE (KM6): die Bedingungen einer laufenden Leihe, am Kadereintrag gespeichert. */
+export type LeiheVertrag = {
+  verleiherTeamId: string;
+  seasonId: string;
+  dauer: "winter" | "saisonende";
+  /** Leihgebuehr, sofort bezahlt. */
+  gebuehr: number;
+  /** Anteil des Gehalts fuer die Leihzeit, den der Ausleiher traegt (0,5 bis 1). */
+  gehaltsAnteil: number;
+  einsatzVersprechen: boolean;
+  /** Preis der Kaufoption im Sommer; `null` = keine. */
+  kaufOption: number | null;
+  /** Der Ausleiher hat die Option gezogen: vollzogen beim Saisonwechsel. */
+  optionGezogen?: boolean;
+  /** Rueckruf in der Winterpause vereinbart. */
+  rueckruf: boolean;
+  /** So viele Spieltage der Saison waren beim Beginn schon gewertet. */
+  abSpieltag: number;
+};
+
+/** LEIHE (KM6): Angebote zwischen zwei Menschen, Verlauf und die Laeufe der KI. */
+export type LeihBuch = {
+  angebote: Array<{ id: string; vonTeamId: string; anTeamId: string; verleiherTeamId: string; ausleiherTeamId: string; playerId: string; dauer: "winter" | "saisonende"; gehaltsAnteil: number; einsatzVersprechen: boolean; kaufOption: number | null; rueckruf: boolean; seasonId: string; status: "offen" | "angenommen" | "abgelehnt" }>;
+  verlauf: Array<{ playerId: string; verleiherTeamId: string; ausleiherTeamId: string; seasonId: string; ende: "zurueck" | "gekauft"; einsaetze: number; spieltage: number }>;
+  /** `<seasonId>:<sommer|winter>` = dort ist die KI schon gelaufen. */
+  kiLauf: string[];
+};
+
 export type RosterEntry = {
   id: string;
   teamId: string;
@@ -3726,6 +3754,8 @@ export type RosterEntry = {
    * Ein neuer Vertrag (Kauf, Vorvertrag) ersetzt den Eintrag.
    */
   wechselSperre?: { saison: number; bis: "winter" | "saisonwechsel" } | null;
+  /** LEIHE (27.12., KM6, `lib/leihe/leihe.ts`): gesetzt = der Spieler ist ausgeliehen. `teamId` ist der Ausleiher, gehoeren tut er `leihe.verleiherTeamId`. */
+  leihe?: LeiheVertrag | null;
   upkeep: number;
   purchasePrice?: number | null;
   currentValue?: number | null;
@@ -6086,6 +6116,10 @@ export type SeasonState = {
   zinsen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KLAUSEL_RUECKKAUF (27.12., lib/resolve/klausel-rueckkauf.ts): Wechselliste der laufenden Saison. */
   klauselRueckkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LEIHE (KM6, lib/leihe/leihe.ts): Angebote zwischen Menschen, Verlauf, Laeufe der KI. */
+  leihBuch?: LeihBuch | null;
+  /** LEIHE (27.12., lib/resolve/leihe.ts): Wechselliste der laufenden Saison. */
+  leihe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLUB_GESPRAECH (27.12., lib/resolve/klub-gespraech.ts): Wechselliste der laufenden Saison. */
   klubGespraech?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLUB_GESPRAECH (27.12., KM5, lib/klub/klub-gespraech.ts): Abmachungen, Gefallen, Anrufe und Gespräche zwischen Klubs. */

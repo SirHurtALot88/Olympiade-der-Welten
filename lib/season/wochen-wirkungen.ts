@@ -4,6 +4,7 @@
  */
 import { pruefeSommerZusagen } from "@/lib/finance/sommer-urteil";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { kiLeihRunde } from "@/lib/leihe/leihe-ki";
 import type { KalenderWoche } from "@/lib/season/saison-kalender";
 import { starteKiSaisonstartKaufLaufImHintergrund } from "@/lib/ai/ai-preseason-background-service";
 import { schliesseTransfersNachPreseasonAb } from "@/lib/draft/draft-transfer-abschluss";
@@ -16,6 +17,8 @@ export async function fuehreWochenWirkungAus(input: { saveId: string; persistenc
   const { saveId, persistence, woche } = input;
   // Preseason Woche 2 ist zu (alle Menschen fertig): jetzt kaufen die KI-Klubs ein.
   if (woche.art === "preseason" && woche.imBlock === 2) starteKiKaeufe(input);
+  // LEIHE (KM6): die KI-Klubs verleihen vor Fensterschluss (Preseason Woche 3) und nach der ersten Woche der Winterpause.
+  if ((woche.art === "preseason" && woche.imBlock === 3) || (woche.art === "winterpause" && woche.imBlock === 1)) fuehreKiLeihenAus(input);
   if (woche.art === "winterpause") fuehreWinterpausenWocheAus({ saveId, persistence, woche: woche.imBlock as 1 | 2 | 3 });
   // Preseason Woche 3 ist zu: das Fenster schließt, die Formkarten der Saison liegen bereit („Transfers finalisieren“ entfällt).
   if (woche.art === "preseason" && woche.imBlock === 3) schliesseFenster(input);
@@ -37,6 +40,17 @@ function zieheKiRueckkaeufe({ saveId, persistence }: { saveId: string; persisten
   if (!save) return;
   const nach = kiZiehtRueckkaeufe(save.gameState, saveId);
   if (nach !== save.gameState) persistence.saveSingleplayerState(saveId, nach);
+}
+
+function fuehreKiLeihenAus({ saveId, persistence }: { saveId: string; persistence: PersistenceService }): void {
+  try {
+    const save = persistence.getSaveById(saveId);
+    if (!save) return;
+    const neu = kiLeihRunde(save.gameState);
+    if (neu !== save.gameState) persistence.saveSingleplayerState(saveId, neu, { status: save.status });
+  } catch (error) {
+    console.warn("[leihe] KI-Durchgang uebersprungen:", error);
+  }
 }
 
 function schliesseFenster({ saveId, persistence }: { saveId: string; persistence: PersistenceService }): void {
