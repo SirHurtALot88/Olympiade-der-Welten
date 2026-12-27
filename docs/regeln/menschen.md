@@ -240,3 +240,7 @@ Zahlen sind Vorschläge.
 - **Prüffrage:** Auslöser tiefe Moral; Entscheidung halten oder abgeben (KI), Ansprache/Versprechen/Einsätze (Mensch); Folge Wunsch fällt
   oder Spieler geht; Echo Training, Aufstellung, Markt.
 - Messen: `scripts/miss-wechselwuensche.ts` an einem Stand aus `messe-saisonlauf-echt.ts --spieltage-max 10`.
+
+## Teil `ansage` (P8, 27.12.)
+
+Ansage vor dem Spieltag, gebucht nach dem Spieltag (Schritt nach `derby`). Regeln und Zahlen: `saison-kalender.md`, Abschnitt „Ansage vor dem Spieltag“. Rückweg `OLY_MENSCHEN_AUS=ansage`.

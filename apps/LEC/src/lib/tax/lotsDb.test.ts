@@ -11,7 +11,7 @@ describe("Stichtag 31.12.2026 mit Datenbank", () => {
     db = await createTestDb();
     const mk = (n: string, stock: number, ek: number | null, setCode: string | null = "JUSH-DE017") =>
       db.prisma.article.create({ data: { nameNormalized: n, nameRaw: n.toUpperCase(), stock, currentEk: ek, setCode, createdAt: new Date("2026-11-01T12:00:00Z") } });
-    await mk("display", 4, 1.5);
+    await mk("display", 4, null);
     const alt = await mk("alt", 2, 0.3);
     const sammlung = await mk("sammlung", 1, 0, "LOB-DE001");
     await mk("leer", 0, 1);
@@ -40,7 +40,7 @@ describe("Stichtag 31.12.2026 mit Datenbank", () => {
       ["RISS", "25a", "neu_ek", 3],
       ["SAMMLUNG", "25a", "nachkauf", 1],
     ]);
-    expect(p.summe["19"]).toEqual({ artikel: 2, stueck: 9, ekWert: 6 });
+    expect(p.summe["19"]).toEqual({ artikel: 2, stueck: 9, ekWert: 0 });
   }, DB_TEST_TIMEOUT_MS);
 
   it("Haken „privat gekauft“ zeigt den Topf; gegen die Regel wird von Hand vorgemerkt, zurück zur Regel löscht die Vormerkung", async () => {
@@ -79,7 +79,7 @@ describe("Stichtag 31.12.2026 mit Datenbank", () => {
     expect(s?.summe["25a"]).toEqual({ artikel: 2, stueck: 3, ekWert: 0.6 });
     const lots = await db.prisma.stockLot.findMany({ orderBy: [{ topf: "asc" }, { menge: "asc" }] });
     expect(lots.map((l) => [l.topf, l.menge, l.rest, l.ekBrutto, l.herkunft, l.am.toISOString()])).toEqual([
-      ["19", 4, 4, 1.5, "stichtag", STICHTAG_AM.toISOString()],
+      ["19", 4, 4, null, "stichtag", STICHTAG_AM.toISOString()],
       ["25a", 1, 1, 0, "stichtag", STICHTAG_AM.toISOString()],
       ["25a", 2, 2, 0.3, "stichtag", STICHTAG_AM.toISOString()],
     ]);

@@ -24,6 +24,7 @@ import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { saisonNummer } from "@/lib/foundation/transfer-window-zuordnung";
 import { leseSaisonHistorie, type FoundationSeasonHistoryEntry } from "@/lib/persistence/foundation-season-history-projection";
 import { isSeasonComplete } from "@/lib/season/season-completion-state";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 import { getLeagueLevel, platzGewinn, leagueTierForLevel, vorsaisonId, buildLeagueTierReconstruction } from "@/lib/season/league-history";
 import { isLeagueSplitActive, ligaGroesseFuer } from "@/lib/season/league-split";
@@ -310,5 +311,6 @@ export function feierVorstand(gameState: GameState, teamId: string, seasonId: st
 
 /** Soll sich die Feier fuer diesen Besitzer jetzt von selbst oeffnen? (Regel an, Saison durch, Fotos da, noch nicht gesehen.) */
 export function feierOeffnetSichVonSelbst(gameState: GameState, gesehen: boolean): boolean {
-  return !gesehen && feierAktiv(gameState) && saisonDurch(gameState);
+  // Mit Saisonkalender ist der große Abend (Postseason Woche 2) die Feier; sie springt nicht mehr von selbst auf.
+  return !gesehen && feierAktiv(gameState) && !kalenderFuer(gameState) && saisonDurch(gameState);
 }

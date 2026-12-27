@@ -193,8 +193,8 @@ export function ensureSocketServer(httpServer: HttpServer) {
       io.to(result.room.roomCode).emit("roomState", result.room.state);
     });
 
-    socket.on("setTeamSelection", ({ roomCode, seatToken, chrisTeamIds, frankyTeamIds }) => {
-      const result = applyRoomTeamSelection(roomCode, seatToken, { chrisTeamIds, frankyTeamIds });
+    socket.on("setTeamSelection", ({ roomCode, seatToken, chrisTeamIds, frankyTeamIds, ramonaTeamIds }) => {
+      const result = applyRoomTeamSelection(roomCode, seatToken, { chrisTeamIds, frankyTeamIds, ramonaTeamIds });
       if (!result.ok) {
         emitRoomError(io, socket.id, result.error, roomCode);
         return;

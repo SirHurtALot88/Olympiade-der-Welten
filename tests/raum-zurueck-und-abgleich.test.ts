@@ -25,7 +25,7 @@ import {
 
 const CHRIS = { displayName: "Chris", ownerId: "user_local" };
 const FRANKY = { displayName: "Franky", ownerId: "franky_remote_placeholder" };
-const FREMD = { displayName: "Ramona", ownerId: "ramona_local" };
+const FREMD = { displayName: "Gast", ownerId: "jemand_anderes" };
 const AUFBAU_ZEITGRENZE_MS = 120_000;
 
 beforeEach(() => {
@@ -58,14 +58,16 @@ describe("Zurueck in den Raum von einem neuen Geraet", () => {
     expect(gastNeu.ok && gastNeu.room.state.roomParticipants).toHaveLength(2);
   });
 
-  it("ein fremder Zugang wird weiter abgewiesen", () => {
+  it("ein fremder Zugang wird abgewiesen, wenn alle drei Plaetze vergeben sind", () => {
     const { code } = raumZuZweit();
+    expect(joinRoom(code, "s-ramona", {}, { displayName: "Ramona", ownerId: "ramona_local" }).ok).toBe(true);
     const ergebnis = joinRoom(code, "s-3", {}, FREMD);
     expect(ergebnis).toEqual({ ok: false, error: RAUM_VOLL_MELDUNG });
   });
 
   it("ohne Anmeldung zaehlt der eingegebene Name nie als Nachweis", () => {
     const { code } = raumZuZweit();
+    expect(joinRoom(code, "s-ramona", { displayName: "Ramona" }, null).ok).toBe(true);
     expect(joinRoom(code, "s-3", { displayName: "Chris" }, null)).toEqual({ ok: false, error: RAUM_VOLL_MELDUNG });
     expect(joinRoom(code, "s-4", { displayName: "Franky" })).toEqual({ ok: false, error: RAUM_VOLL_MELDUNG });
   });
