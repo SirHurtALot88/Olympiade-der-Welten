@@ -101,6 +101,21 @@ describe("Online-Raum mit Anmeldung", () => {
     expect(await gebunden(franky, saveVonChris)).not.toBe(saveVonChris);
     expect(await gebunden(await verbinde(cookie(FRANKY)), saveVonFranky)).toBe(saveVonFranky);
     expect(await gebunden(await verbinde(cookie(VERWALTER)), saveVonChris)).toBe(saveVonChris);
+    // Auch wer dort nur ein Team führt, öffnet keinen zweiten Raum darauf.
+    const persistence = createPersistenceService();
+    const save = persistence.getSaveById(saveVonChris)!;
+    const team = save.gameState.teams[1]!;
+    persistence.saveSingleplayerState(saveVonChris, {
+      ...save.gameState,
+      seasonState: {
+        ...save.gameState.seasonState,
+        teamControlSettings: {
+          ...save.gameState.seasonState.teamControlSettings,
+          [team.teamId]: createChrisFrankyTeamControlSetting(team, "franky"),
+        },
+      },
+    });
+    expect(await gebunden(await verbinde(cookie(FRANKY)), saveVonChris)).not.toBe(saveVonChris);
   });
 
   it("ein fremdes Sitz-Token reicht nicht", async () => {

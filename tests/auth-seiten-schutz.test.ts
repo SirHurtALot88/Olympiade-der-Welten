@@ -50,7 +50,7 @@ describe("Seiten nur mit Anmeldung", () => {
     for (const adresse of adressen) expect([adresse, seiteBrauchtAnmeldung(adresse)]).toEqual([adresse, !frei.has(adresse)]);
   });
 
-  it.each(["/", "/foundation", "/Foundation/", "//foundation", "/foundation.rsc", "/foundation.segments/a.segment.rsc", "/index.rsc", "/room/ABCD"])(
+  it.each(["/", "/foundation", "/Foundation/", "//foundation", "/foundation.rsc", "/foundation.segments/a.segment.rsc", "/index.rsc", "/room/ABCD", "/mockups/x/daten.js", "/%6Dockups/x/daten.js"])(
     "ohne Sitzung wird %s zur Anmeldung geschickt, ohne Inhalt",
     (pfad) => {
       const antwort = aufruf(pfad);

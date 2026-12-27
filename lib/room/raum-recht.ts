@@ -5,26 +5,23 @@ import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, RAMONA_OWNER_ID } from "@/lib
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { findSeatByToken } from "@/lib/room/rejoin";
 import { getRoom } from "@/lib/room/room-store";
-import type { TeamControlSettings } from "@/lib/data/olyDataTypes";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { isSandboxRoomSave } from "@/lib/room/room-flow-controller";
 
 /**
- * Ein neuer Raum für einen vorhandenen Spielstand: Verwalter immer; sonst nur, wer ihn angelegt hat oder darin ein Team führt.
+ * Ein neuer Raum für einen vorhandenen Spielstand: nur der Verwalter oder wer ihn angelegt hat. Wer darin nur ein Team führt,
+ * tritt dem Raum mit dem Code bei; ein eigener zweiter Raum würde die Team-Zuordnung im Spielstand überschreiben.
  * Ein Spielstand, den es nicht gibt, ist frei (der Raum legt beim Start einen neuen an).
  */
 export function darfRaumFuerSpielstand(
-  saveId: string | null | undefined,
+  saveId: unknown,
   ownerId: string,
   persistence: PersistenceService = createPersistenceService(),
 ): boolean {
-  const id = saveId?.trim();
+  const id = typeof saveId === "string" ? saveId.trim() : "";
   if (!id || isSandboxRoomSave(id) || ownerId === DEFAULT_ACTIVE_OWNER_ID) return true;
-  const save = persistence.getSaveById(id);
-  if (!save) return true;
-  if (persistence.listSaves().find((entry) => entry.saveId === id)?.createdBy === ownerId) return true;
-  const zuteilung: Record<string, TeamControlSettings> = save.gameState.seasonState.teamControlSettings ?? {};
-  return Object.values(zuteilung).some((setting) => setting.controlMode === "manual" && setting.ownerId === ownerId);
+  const eintrag = persistence.listSaves().find((entry) => entry.saveId === id);
+  return !eintrag || eintrag.createdBy === ownerId;
 }
 
 const KONTEN_PLAETZE = new Set<string>([DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, RAMONA_OWNER_ID]);

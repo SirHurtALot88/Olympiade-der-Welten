@@ -26,6 +26,7 @@ import {
 import { isAuthEnabled } from "@/lib/auth/config";
 import { UnknownRoomOwnershipPresetError } from "@/lib/room/online-room-model";
 import { darfRaumFuerSpielstand, sitzGehoertAnderemKonto } from "@/lib/room/raum-recht";
+import { GESPEICHERTER_SITZPLATZ_UNGUELTIG_MELDUNG } from "@/lib/room/room-session-fehler";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 // WICHTIG: aus lib/auth/session-cookie importieren, NICHT aus lib/auth/session -
 // letzteres importiert next/headers, was hier (server.ts laedt dieses Modul vor
@@ -117,7 +118,8 @@ export function ensureSocketServer(httpServer: HttpServer) {
       }
       const { roomCode, seatToken } = (payload ?? {}) as { roomCode?: unknown; seatToken?: unknown };
       if (typeof roomCode === "string" && typeof seatToken === "string" && sitzGehoertAnderemKonto(roomCode, seatToken, person.ownerId)) {
-        emitRoomError(io, socket.id, "Dieser Platz gehört einer anderen Person. Tritt dem Raum mit dem Code bei.", roomCode);
+        // Dieselbe Meldung wie bei ungültigem Platz: die Raumseite bietet dann den Beitritt an.
+        emitRoomError(io, socket.id, GESPEICHERTER_SITZPLATZ_UNGUELTIG_MELDUNG, roomCode);
         return;
       }
       next();
@@ -143,7 +145,7 @@ export function ensureSocketServer(httpServer: HttpServer) {
        * Bewusst NUR dieser eine Fehlertyp: alles andere fliegt weiter, damit ein echter
        * Programmfehler nicht als hoefliche Meldung verschwindet.
        */
-      // Die Startseite schickt den gerade aktiven Spielstand mit; wer dort nicht mitspielt, bekommt den Raum ohne ihn
+      // Die Startseite schickt den gerade aktiven Spielstand mit; ist es nicht der eigene, bekommt man den Raum ohne ihn
       // (beim Start entsteht dann ein frischer Spielstand).
       const eingabe =
         sessionUser && !darfRaumFuerSpielstand(payload?.saveId, sessionUser.ownerId) ? { ...payload, saveId: null } : payload;
