@@ -6,7 +6,7 @@
  * Höchstens EIN großer Satz je Woche; „Lass mal“ und „So machen“ lassen sie bis zur nächsten Woche ruhen (außer es brennt).
  */
 import { assistentFuer, mitAssistentStand, assistentWocheNr } from "@/lib/assistent/assistent-stand";
-import { setzePausenMarke, sollPausieren } from "@/lib/assistent/pausen-marke";
+import { pausenMarkenFuer, setzePausenMarke, sollPausieren } from "@/lib/assistent/pausen-marke";
 import type { GameState, LineupDraft, Player } from "@/lib/data/olyDataTypes";
 import { angeboteAnVerkaeufer, angeboteDerSaison } from "@/lib/market/angebot-lesen";
 import { istGelistet } from "@/lib/market/transferliste";
@@ -239,6 +239,15 @@ function lassRuhen(gameState: GameState, teamId: string, schluessel: string): Ga
   const wocheNr = assistentWocheNr(gameState)!;
   const bisher = stand.ruht?.seasonId === gameState.season.id && stand.ruht.wocheNr === wocheNr ? stand.ruht.schluessel : [];
   return mitAssistentStand(gameState, teamId, { ...stand, ruht: { seasonId: gameState.season.id, wocheNr, schluessel: [...bisher, schluessel] } });
+}
+
+/** Was sie nach „So machen“ sagt, solange die Marke dieses Spieltags steht; sonst `null`. */
+export function quittung(gameState: GameState, teamId: string): string | null {
+  const namen = pausenMarkenFuer(gameState, teamId, gameState.matchdayState.matchdayId).map(
+    (m) => gameState.players.find((p) => p.id === m.playerId)?.name ?? m.playerId,
+  );
+  if (namen.length === 0) return null;
+  return `Gemerkt: ${namen.join(" und ")} ${namen.length === 1 ? "pausiert" : "pausieren"} heute. Aufstellen kannst du trotzdem.`;
 }
 
 export type HinweisAntwort = "so_machen" | "lass_mal";

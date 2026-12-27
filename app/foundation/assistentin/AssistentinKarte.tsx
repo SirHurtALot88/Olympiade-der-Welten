@@ -16,7 +16,7 @@ import {
   berichtDerWoche,
   geschonteSpielerIds,
 } from "@/lib/assistent/assistent-stand";
-import { anfragenZeile, erinnerungen, grosserHinweis, sortierteAnfragen, type HinweisAntwort } from "@/lib/assistent/vorausschau";
+import { anfragenZeile, erinnerungen, grosserHinweis, quittung, sortierteAnfragen, type HinweisAntwort } from "@/lib/assistent/vorausschau";
 import { oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import { angebotsTischAktivFuer } from "@/lib/resolve/angebots-tisch";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
@@ -26,6 +26,8 @@ import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
 import "./assistentin.css";
+
+const preis = (wert: number) => `${wert.toLocaleString("de-DE", { maximumFractionDigits: 1 })} C`;
 
 function Gesicht({ gameState, playerId }: { gameState: GameState; playerId: string }) {
   const player = gameState.players.find((p) => p.id === playerId);
@@ -144,7 +146,7 @@ export function AssistentinKarte(props: {
         <div className="assi-kopf">
           {portrait ? <OptimizedMediaImage className="assi-portrait" src={portrait} alt="" fallbackLabel="A" loading="eager" /> : null}
           <div className={`assi-blase${hinweis ? " is-hinweis" : ""}`}>
-            <p data-testid="assistentin-satz">„{hinweis ? hinweis.satz : satz}“</p>
+            <p data-testid="assistentin-satz">„{hinweis?.satz ?? quittung(gameState, team.teamId) ?? satz}“</p>
             {hinweis ? <small data-testid="assistentin-grund">{hinweis.grund}</small> : null}
           </div>
         </div>
@@ -178,7 +180,7 @@ export function AssistentinKarte(props: {
                 <span>
                   <strong>{a.name}</strong>
                   <small>
-                    {a.klub} bietet {assistentBetrag(a.betrag)}, Marktwert {assistentBetrag(a.marktwert)}
+                    {a.klub} bietet {preis(a.betrag)}, Marktwert {preis(a.marktwert)}
                   </small>
                 </span>
                 {tisch ? (
@@ -193,7 +195,7 @@ export function AssistentinKarte(props: {
                 <summary>Was ich abgesagt habe</summary>
                 {anfragen.abgesagt.map((a) => (
                   <small key={a.angebotId}>
-                    {a.name}: {a.klub} bot {assistentBetrag(a.betrag)} bei {assistentBetrag(a.marktwert)} Marktwert
+                    {a.name}: {a.klub} bot {preis(a.betrag)} bei {preis(a.marktwert)} Marktwert
                   </small>
                 ))}
               </details>

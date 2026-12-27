@@ -22,7 +22,7 @@ import {
 import { ansageSchlagzeile } from "@/lib/ansage/ansage-texte";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { assistentinLage } from "@/lib/assistent/assistent-stand";
-import { grosserHinweis } from "@/lib/assistent/vorausschau";
+import { grosserHinweis, quittung } from "@/lib/assistent/vorausschau";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
@@ -156,6 +156,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
   const spielerName = (id: string) => gameState.players.find((p) => p.id === id)?.name ?? id;
   const lage = assistentinLage(gameState, teamId, { spieler: spielerName, gebaeude: (id) => FACILITY_CATALOG_BY_ID[id as FacilityId]?.label ?? id });
   const logo = getTeamLogoModel(team);
+  const hinweis = grosserHinweis(gameState, teamId);
   const gesperrt = eingabe.schreibgeschuetzt || beschaeftigt;
 
   /** „Für später aufheben“ und „Verstanden“: der Platz bleibt diese Woche leer, die Sache liegt im Postfach bzw. auf ihrer Seite. */
@@ -267,7 +268,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
         const bild = player ? getPlayerPortraitMediaModel(player) : null;
         return { src: bild?.src ?? null, kuerzel: bild?.initials ?? "?" };
       }}
-      assistentin={lage ? { bild: assistentinPortrait(gameState), satz: grosserHinweis(gameState, teamId)?.satz ?? lage.satz, ruhen: lage.ruhen } : null}
+      assistentin={lage ? { bild: assistentinPortrait(gameState), satz: hinweis?.satz ?? quittung(gameState, teamId) ?? lage.satz, fragt: hinweis != null, ruhen: lage.ruhen } : null}
       assistentinKarte={
         lage ? (
           <AssistentinKarte
