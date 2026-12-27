@@ -14,8 +14,8 @@
 .dpo-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1em; text-align: center; }
 .dpo-vs > span { display: flex; flex-direction: column; align-items: center; gap: 0.15em; }
 .dpo-vs b { font: italic 700 1.35em/1.15 var(--schrift-haus); color: var(--wo-creme); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.dwoche .dpo-vs .dpo-logo { width: 4.2em; height: 4.2em; }
-.dwoche .is-gross .dpo-vs .dpo-logo { width: 6.5em; height: 6.5em; }
+.dwoche .dpo-vs .dpo-logo { width: 4.6em; height: 4.6em; border-radius: 50%; object-fit: cover; border: 0.14em solid var(--wo-linie2); }
+.dwoche .is-gross .dpo-vs .dpo-logo { width: 9em; height: 9em; border-color: var(--wo-gold); box-shadow: 0 0 2em rgba(240, 195, 90, 0.3); }
 .dpo-stand em { font: italic 700 2.4em/1 var(--schrift-haus); color: var(--wo-gold); white-space: nowrap; padding-right: 0.15em; }
 .dpo-stand small { max-width: 17em; }
 .dwoche .dpo-spiele { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8em; }
@@ -56,6 +56,10 @@
 .dpo-mini > div { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; font-weight: 700; }
 .dpo-mini > div:last-child:empty { display: none; }
 .dpo-mini .dwo-kn { flex: 1; }
+.dpo-mini__seite { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.15em; }
+.dpo-mini__seite b { line-height: 1.15; }
+.dpo-mini__seite small { color: var(--wo-leise); font-weight: 400; }
+.dpo-mini > div > em { font-style: normal; font-size: 1.15em; white-space: nowrap; }
 
 /* ── Eingang (Woche 2 und „Neue Saison“) ── */
 .dpo-eingang { position: relative; overflow: hidden; border: 1px solid var(--wo-linie); border-radius: 0.55em; display: grid; place-items: center; min-height: 0; }

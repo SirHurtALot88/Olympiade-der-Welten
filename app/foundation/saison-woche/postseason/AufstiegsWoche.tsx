@@ -353,11 +353,17 @@ function AnderesDuell({
   return (
     <div className="dpo-mini">
       <div>
-        <Logo url={duell.liga1.logoUrl} />
-        <span>
-          {duell.liga1.code} {duell.siege1} : {duell.siege2} {duell.liga2.code}
+        <span className="dpo-mini__seite">
+          <Logo url={duell.liga1.logoUrl} />
+          <b>{duell.liga1.name}</b>
+          <small>{duell.liga1.rang}. in Liga 1</small>
         </span>
-        <Logo url={duell.liga2.logoUrl} />
+        <em>{duell.siege1 + duell.siege2 > 0 ? `${duell.siege1} : ${duell.siege2}` : "gegen"}</em>
+        <span className="dpo-mini__seite">
+          <Logo url={duell.liga2.logoUrl} />
+          <b>{duell.liga2.name}</b>
+          <small>{duell.liga2.rang}. in Liga 2</small>
+        </span>
       </div>
       <small>{sieger ? `${sieger.name} spielt nächste Saison in Liga 1.` : duell.andereMenschen.length ? "Wird von deinem Mitspieler gespielt." : "Noch offen."}</small>
       <div>
