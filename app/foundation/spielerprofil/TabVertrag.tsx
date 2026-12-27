@@ -750,7 +750,7 @@ function MitVertrag({
       ["Ausstiegsklausel", ausstiegGilt(gameState, eintrag) && eintrag.ausstiegsKlausel ? c(eintrag.ausstiegsKlausel.betrag) : "keine"],
       ["Handgeld", eintrag.handgeld ? c(eintrag.handgeld.betrag) : "keines"],
       ...klauseln.map((k): [string, string] => [
-        k.art === "weiterverkauf" ? "Weiterverkaufsanteil" : k.art === "einsatz_bonus" ? "Einsatz-Bonus" : k.art === "spieltag_bonus" ? "Bonus je Spieltag" : "Einsatzprämie",
+        k.art === "weiterverkauf" ? "Weiterverkaufsanteil" : k.art === "einsatz_bonus" ? "Einsatz-Bonus" : k.art === "spieltag_bonus" ? "Bonus je Spieltag" : k.art === "gehalt_zuschuss" ? "Gehaltszuschuss je Spieltag" : "Einsatzprämie",
         k.art === "weiterverkauf" ? `${k.prozent} %` : c(k.betrag),
       ]),
     ];

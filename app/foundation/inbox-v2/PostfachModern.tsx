@@ -22,6 +22,7 @@ import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
 import { istLesePflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { naechsteMeldung } from "@/lib/foundation/inbox-naechste";
 import SpielerNamenText from "@/app/foundation/inbox-v2/SpielerNamenText";
+import { oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import { ANGEBOT_QUELLE } from "@/lib/market/angebot-lesen";
 import { abonnierePostfachFokus, getPostfachFokus, nimmPostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { entscheidePostfachTaste } from "@/lib/foundation/postfach-tasten";
@@ -220,7 +221,7 @@ type Aktion = {
   gilt: string;
   /** Erklärung nur beim Darüberfahren. */
   hover?: string;
-  art: AntwortArt | "training-leicht" | "oeffne" | "profil";
+  art: AntwortArt | "training-leicht" | "oeffne" | "profil" | "tisch";
   /** Abweichendes Ziel für „oeffne“ (zweiter Knopf); sonst das Ziel der Meldung. */
   ziel?: GameInboxItem;
 };
@@ -389,6 +390,18 @@ function portraitVon(spieler: Player | null): string | null {
   return spieler ? getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) : null;
 }
 
+/** VERHANDLUNGSTISCH: öffnet den Tisch zu diesem Angebot; gebucht wird erst dort. */
+function tischAktion(gegenueber: string): Aktion {
+  return {
+    id: "angebot-tisch",
+    label: "Verhandeln",
+    detail: `Du setzt dich mit ${gegenueber} an den Tisch: Runde für Runde, mit fünf Geduldspunkten.`,
+    gilt: "Öffnet den Tisch",
+    hover: "Du verhandelst selbst über Ablöse, Zahlweise, Klauseln und einen Tauschspieler. Jeder Schritt sagt vorher, was er Geduld kostet.",
+    art: "tisch",
+  };
+}
+
 function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
   // Ereignis-Briefe haben ihre Antworten im Brief selbst (EreignisBrief).
   if (eintrag.item.source === EREIGNIS_QUELLE) return [];
@@ -481,7 +494,8 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       art: "angebot-annehmen",
     });
     // Beim Vermittler laesst sich nur nachverhandeln, wenn der Klub weiss, was er hoechstens zahlt (Regel `verkaufsWege`).
-    if (!item.targetParams.vermittler || item.targetParams.verhandelbar) aktionen.push({
+    if (item.targetParams.amTisch === true) aktionen.push(tischAktion(angebot.kaeufer));
+    else if (!item.targetParams.vermittler || item.targetParams.verhandelbar) aktionen.push({
       id: "angebot-gegenfordern",
       label: `Gegenforderung ${cZahl(angebot.gegenVorschlag)} C`,
       detail: `${angebot.kaeufer} bekommt deine Forderung und antwortet bis zum nächsten Spieltagsabschluss.`,
@@ -511,6 +525,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       hover: "Du nimmst die Gegenforderung an. Das Budget muss reichen.",
       art: "angebot-gegen-annehmen",
     });
+    if (item.targetParams.amTisch === true) aktionen.push(tischAktion(angebot.verkaeufer));
     aktionen.push({
       id: "angebot-gegen-ablehnen",
       label: "Ablehnen",
@@ -805,6 +820,11 @@ export default function PostfachModern({
       return;
     }
     if (schreibgeschuetzt) return;
+    if (aktion.art === "tisch") {
+      const angebotId = angebotDaten(item)?.angebotId;
+      if (angebotId) oeffneAngebotsTisch({ angebotId });
+      return;
+    }
     if (aktion.art === "training-leicht") {
       if (item.playerId) onTrainingModus(item.playerId, "leicht");
       return;

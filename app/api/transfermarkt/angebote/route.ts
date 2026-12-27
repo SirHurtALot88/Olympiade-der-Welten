@@ -20,6 +20,7 @@ import {
 } from "@/lib/market/angebot-vorgang";
 import { legeVorvertragAn, vorvertragWunsch, zieheVorvertragZurueck } from "@/lib/market/vorvertrag";
 import { verschleiereWunsch } from "@/lib/market/richtpreis-nebel";
+import { tischAnsicht, tischLage, tischZug, type TischZugEingabe } from "@/lib/market/angebots-tisch-zug";
 import { spielerGespraechLesen, spielerGespraechRunde, type SpielerAktion } from "@/lib/market/spieler-gespraech";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -45,10 +46,11 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
  *   vorvertrag_lesen  (nur lesen) VORVERTRAG (22.12.): Wunsch eines Spielers mit auslaufendem Vertrag (playerId)
  *   vorvertrag_bieten Gehalt und Laufzeit direkt an den Spieler (playerId, gehalt, laufzeit), ohne Abloese; vorvertrag_zurueck nimmt das Angebot zurueck (angebotId)
  *   annehmen          Verkaeufer (Mensch): Angebot zum gebotenen Betrag annehmen; ablehnen; gegenfordern (betrag ueber dem Gebot)
+ *   tisch_ansicht / tisch_zug   VERHANDLUNGSTISCH (Stempel `angebotsTisch`, angebotId oder playerId): Ansicht lesen bzw. einen Zug machen (`zug`); der Server rechnet Werte und Antworten neu
  * Betrag und Konditionen kommen beim Antworten NIE vom Client, sondern aus dem Vorgang im Spielstand. Ist ein Kauffenster schon offen, laufen
  * Antwort der Verkaeufer-KI und der Wechsel gleich danach (`fuehreAngeboteAus`), sonst im naechsten Spieltagsabschluss bzw. Fenster.
  */
-type Aktion = "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck" | "lesen" | "wunsch" | "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard" | "nachbessern" | "anbieten" | "zuruecknehmen" | "gegen_annehmen" | "gegen_ablehnen" | "annehmen" | "ablehnen" | "gegenfordern";
+type Aktion = "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck" | "lesen" | "wunsch" | "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard" | "nachbessern" | "anbieten" | "zuruecknehmen" | "gegen_annehmen" | "gegen_ablehnen" | "annehmen" | "ablehnen" | "gegenfordern" | "tisch_ansicht" | "tisch_zug";
 
 type Body = {
   saveId?: string;
@@ -75,6 +77,8 @@ type Body = {
   /** VERHANDLUNG-KLAUSELN (S8): gewaehrt der Kaeufer die Forderung des Spielers (Ausstiegsklausel bzw. Einsatzpraemie)? */
   klausel?: boolean;
   angebotId?: string;
+  /** VERHANDLUNGSTISCH: der Zug am Tisch. */
+  zug?: TischZugEingabe;
   roomCode?: string | null;
   participantId?: string | null;
   seatToken?: string | null;
@@ -90,7 +94,7 @@ function inEinemZug<T>(saveId: string, ablauf: () => T): T {
   return spielstandSchutzStufe() === "scharf" ? gesammeltSpeichern(saveId, ablauf) : ablauf();
 }
 
-const AKTIONEN = new Set<Aktion>(["vorvertrag_lesen", "vorvertrag_bieten", "vorvertrag_zurueck", "lesen", "wunsch", "spieler_lesen", "spieler_bieten", "spieler_gegen_annehmen", "spieler_standard", "nachbessern", "anbieten", "zuruecknehmen", "gegen_annehmen", "gegen_ablehnen", "annehmen", "ablehnen", "gegenfordern"]);
+const AKTIONEN = new Set<Aktion>(["vorvertrag_lesen", "vorvertrag_bieten", "vorvertrag_zurueck", "lesen", "wunsch", "spieler_lesen", "spieler_bieten", "spieler_gegen_annehmen", "spieler_standard", "nachbessern", "anbieten", "zuruecknehmen", "gegen_annehmen", "gegen_ablehnen", "annehmen", "ablehnen", "gegenfordern", "tisch_ansicht", "tisch_zug"]);
 
 export async function POST(request: Request) {
   try {
@@ -118,8 +122,11 @@ export async function POST(request: Request) {
       };
     };
 
-    const alsVerkaeufer = aktion === "annehmen" || aktion === "ablehnen" || aktion === "gegenfordern";
-    const nurLesen = aktion === "lesen" || aktion === "wunsch" || aktion === "spieler_lesen" || aktion === "vorvertrag_lesen";
+    // VERHANDLUNGSTISCH: ob er als Verkaeufer oder Kaeufer sitzt, sagt das Geschaeft selbst (danach richtet sich die Besitzpruefung).
+    const tischZiel = { angebotId: body.angebotId?.trim() || null, playerId: body.playerId?.trim() || null };
+    const tischSitz = aktion === "tisch_ansicht" || aktion === "tisch_zug" ? tischLage(gameState, teamId, tischZiel) : null;
+    const alsVerkaeufer = aktion === "annehmen" || aktion === "ablehnen" || aktion === "gegenfordern" || Boolean(tischSitz?.ok && tischSitz.lage.richtung === "verkauf");
+    const nurLesen = aktion === "lesen" || aktion === "wunsch" || aktion === "spieler_lesen" || aktion === "vorvertrag_lesen" || aktion === "tisch_ansicht";
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
     const writeAuth = authorizeServerRoomWrite({
       roomCode: body.roomCode,
@@ -165,6 +172,30 @@ export async function POST(request: Request) {
     if (aktion === "spieler_lesen") {
       const gesprochen = spielerGespraechLesen(gameState, saveId, teamId, body.angebotId?.trim() ?? "");
       return NextResponse.json(gesprochen.ok ? { success: true, gespraech: gesprochen.gespraech, angebot: gesprochen.angebot } : { success: false, error: gesprochen.grund });
+    }
+
+    if (aktion === "tisch_ansicht") {
+      const sicht = tischAnsicht(gameState, teamId, tischZiel);
+      return NextResponse.json(sicht.ok ? { success: true, ansicht: sicht.ansicht } : { success: false, error: sicht.grund });
+    }
+    if (aktion === "tisch_zug") {
+      if (!body.zug?.art) return NextResponse.json({ success: false, error: "zug ist noetig." }, { status: 400 });
+      const gezogen = tischZug(gameState, teamId, tischZiel, body.zug);
+      if (!gezogen.ok) return NextResponse.json({ success: false, error: gezogen.grund }, { status: 409 });
+      inEinemZug(saveId, () => {
+        persistence.saveSingleplayerState(saveId, gezogen.gameState, { status: save.status });
+        // Handschlag im offenen Fenster: der Wechsel laeuft gleich, sonst im Fenster bzw. im naechsten Abschluss.
+        try {
+          fuehreAngeboteAus({ saveId, persistence, abschluss: false });
+        } catch {
+          // Die Einigung steht; die Ausfuehrung holt der naechste Abschluss nach.
+        }
+        gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
+      });
+      notifyRoomGameplayWrite(writeAuth, { saveId, teamId, action: alsVerkaeufer ? "transfermarkt_sell" : "transfermarkt_buy", eventType: "transfer_completed", affectedViews: ["team", "market", "inbox"], dryRun: false, success: true });
+      const neu = persistence.getSaveById(saveId)?.gameState ?? gezogen.gameState;
+      const sicht = tischAnsicht(neu, teamId, { angebotId: gezogen.angebotId, playerId: tischZiel.playerId });
+      return NextResponse.json({ success: true, angebotId: gezogen.angebotId, ansicht: sicht.ok ? sicht.ansicht : null });
     }
 
     const angebotId = body.angebotId?.trim() ?? "";

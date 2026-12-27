@@ -3858,7 +3858,8 @@ export type AngebotKlauseln = {
  */
 export type KlauselVertrag = {
   id: string;
-  art: "weiterverkauf" | "einsatz_bonus" | "spieltag_bonus" | "einsatz_praemie";
+  /** `gehalt_zuschuss` (Verhandlungstisch): der abgebende Klub (Zahler) trägt je Spieltag `betrag` vom Gehalt, solange der Spieler beim Empfänger steht. */
+  art: "weiterverkauf" | "einsatz_bonus" | "spieltag_bonus" | "einsatz_praemie" | "gehalt_zuschuss";
   playerId: string;
   playerName?: string | null;
   /** Wer die Klausel bezahlt (der Kaeufer, der den Spieler hat), und wer das Geld bekommt (der Verkaeufer von damals; null bei der Spieler-Praemie). */
@@ -3965,7 +3966,38 @@ export type SpielerGespraechRecord = {
   neinGrund?: "wille" | "geld" | "rueckzieher" | "geduld" | null;
 };
 
+/** VERHANDLUNGSTISCH (Stempel `angebotsTisch`): Zustand eines Gesprächs am Tisch, je Angebot. Regeln in `lib/market/angebots-tisch.ts`. */
+export type AngebotTischStand = {
+  richtung: "verkauf" | "kauf";
+  /** Geduld in fünf Punkten und die laufende Runde. */
+  punkte: number;
+  runde: number;
+  /** Sofortwert ihres aktuellen Angebots bzw. ihrer Forderung; `start` = beim Eröffnen. */
+  ihr: number;
+  start: number;
+  /** Sofortwert meines zuletzt gelegten Pakets. */
+  letzterWert: number | null;
+  letztes: boolean;
+  /** Nachfragen: wie oft, in welcher Runde zuletzt, und was ich weiss. */
+  fragen: number;
+  gefragtRunde: number;
+  weiss: string[];
+  druck: boolean;
+  druckPlus: number;
+  /** Tauschspieler: wer schon Nein gesagt hat (gilt für das Gespräch) und wer Ja. */
+  nein: string[];
+  ja: string[];
+  /** Gehaltszuschuss im zuletzt gelegten Paket (Anteil, 0 = keiner). */
+  zuschussAnteil: number;
+  /** Wert des Tauschspielers im aktuellen Paket (er wechselt zu diesem Betrag), sonst `null`. */
+  tauschWert?: number | null;
+  log: Array<{ runde: number; mein: number | null; ihr: number }>;
+  spruch: string;
+  ausgang?: "einig" | "geplatzt" | "aufgestanden" | null;
+};
+
 export type AngebotVorgangRecord = {
+  tisch?: AngebotTischStand | null;
   id: string;
   seasonId: string;
   /** Wer bietet: ein Mensch (Postfach, Profil) oder ein KI-Team (kommt mit V3). */
@@ -5768,6 +5800,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ANGEBOTS_TISCH (26.12., lib/resolve/angebots-tisch.ts): Wechselliste der laufenden Saison. */
+  angebotsTisch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
    * SPUR MENSCHEN (26.12., Pakete M1 bis M13): `menschenRegel` sagt, welche Teile dieses Spiel hat (`teile`, nur neue Spiele;
    * `aus` = per Schalter abgeschaltet), Abfrage nur `menschenTeilAktiv` (lib/resolve/menschen-regel.ts). Alle Felder darunter

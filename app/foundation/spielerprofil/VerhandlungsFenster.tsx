@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -34,6 +35,11 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
 
   const [vorstandScheitert, setVorstandScheitert] = useState(false);
 
+  // VERHANDLUNGSTISCH (26.12., nur neue Spiele): mit einem KI-Klub verhandelt man Runde für Runde am Tisch, mit laufendem Angebot oder neu.
+  const laufend = meine.find((angebot) => angebotLebt(angebot)) ?? null;
+  const tischZiel = laufend ? { angebotId: laufend.id } : { playerId: data.playerId };
+  const amTisch = !istUnverkaeuflich(gameState, data.playerId) && angebotsTischMoeglich(gameState, tischZiel);
+
   useEffect(() => {
     const taste = (ereignis: KeyboardEvent) => {
       if (ereignis.key === "Escape") onZu();
@@ -63,6 +69,19 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
             <h2>Dein Angebot</h2>
             <span className="vf-sp" />
             <span className="vf-marke">an {data.teamName ?? "das Team"}</span>
+            {amTisch ? (
+              <button
+                type="button"
+                className="vf-zu"
+                onClick={() => {
+                  onZu();
+                  oeffneAngebotsTisch(tischZiel);
+                }}
+                data-testid="verhandlung-an-den-tisch"
+              >
+                An den Tisch
+              </button>
+            ) : null}
           </div>
           <div className="vf-scroll">
             <div className="spr-ent">

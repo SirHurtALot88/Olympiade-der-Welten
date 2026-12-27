@@ -2,6 +2,7 @@
 /* eslint-disable */
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
+import { AngebotsTischHost } from "@/app/foundation/verhandlung/AngebotsTisch";
 import { scoutBerichtReiterFuer } from "@/lib/scouting/scout-bericht-reiter";
 import { AbschlussBewertungenProvider } from "@/app/foundation/abschluss/AbschlussBewertungen";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
@@ -3685,6 +3686,21 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       </>
       )}
       </FoundationShell>
+      {/* VERHANDLUNGSTISCH: ein Fenster für jede Angebotskarte, geöffnet über `oeffneAngebotsTisch` (`lib/foundation/angebots-tisch-ruf.ts`). */}
+      <AngebotsTischHost
+        sende={async (daten) => {
+          if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") return { success: false, error: "not_available" };
+          const antwort = await fetch("/api/transfermarkt/angebote", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, source: readMeta.source, ...daten })),
+          });
+          const ergebnis = await antwort.json();
+          if (daten.aktion === "tisch_zug") await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
+          return ergebnis;
+        }}
+        onSpieler={(playerId) => void props.openPlayerProfileById?.(playerId, null, { tab: "overview", push: true })}
+      />
     </main>
     </AbschlussBewertungenProvider>
   );
