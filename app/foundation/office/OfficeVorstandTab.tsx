@@ -297,7 +297,7 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
     ) : (
       klar.text
     );
-  const lage = z.anzeigeStatus === "failed" ? "is-schlecht" : z.anzeigeStatus === "at_risk" || z.unterschriftFehlt ? "is-warn" : "is-gut";
+  const lage = z.anzeigeStatus === "failed" || z.lageSchlecht ? "is-schlecht" : z.anzeigeStatus === "at_risk" || z.unterschriftFehlt ? "is-warn" : "is-gut";
   const hinweis = [z.detail, z.hinweis ? `Hinweis des Vorstands: ${z.hinweis}` : null, z.kursGrund].filter(Boolean).join(" ");
   return (
     <article className={`ov-zeile ${lage}`} data-testid={`office-ziel-${z.id}`}>
@@ -315,7 +315,7 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
             {z.freiwillig ? <i className="is-zu">Freiwillig</i> : null}
             {z.neu ? <i className="is-neu">Neu</i> : null}
             <i className={lage} title={z.kursGrund}>
-              {z.unterschriftFehlt ? "Offen" : LAGE_TEXT[z.anzeigeStatus]}
+              {z.unterschriftFehlt ? "Offen" : (z.lageText ?? LAGE_TEXT[z.anzeigeStatus])}
             </i>
           </div>
           <h3>{titel}</h3>

@@ -11,12 +11,14 @@
 - Der Vorstand wählt (Vorstandstyp, Vereinsprofil und Lage gewichten), der Mensch darf im Gespräch ein Ziel tauschen. Die Wahl hängt fest am Spielstand, Neuladen ändert nichts.
 - „Gut ausspielen“ (Formkarten) ist nicht im Pool.
 - Gezählt wird am eigenen Verein. Einsatz-Ziele (alle kommen zum Zug, Wort halten, Jugend) zählen nicht gegen den Menschen, wenn die Aufstellung delegiert ist.
+- **Anzeige am Saisonfortschritt** (`zielPoolTempo`, nur Anzeige, Status und Abrechnung unverändert): „Auf Kurs“ (grün), „Offen“ oder „Eng“ (gelb), „In Gefahr“ (rot). Nur grün zählt oben als „auf Kurs“. „Alle erfüllt“ rechnet in Pool-Spielen je Ziel mindestens mit dem heutigen Stand.
+- „Sponsoren zufriedenstellen“ folgt dem Sponsorziel, wie es Startseite und Sponsorseite zeigen.
 - Keine Geldstrafen. Sponsor-Spiegel-Ziele zählen in Pool-Spielen nicht fürs Vorstandsvertrauen.
 - **Saison 1:** Ziele stehen vor dem Draft fest; Ziele, die vom Kader abhängen (Wort halten, Jugend, Leistungsträger, Staffeln, Verstärkung, Talent), kommen erst ab Saison 2. Das Bereichsziel ist in S1 immer dabei.
 
 ## Schwellen
 
-Konstanten in `lib/board/ziel-pool.ts`, grob am Live-Abbild vom 27.12. geeicht (S1 nach 12 Spieltagen, 40 Teams, hochgerechnet; keine Saisonmessung). Zielbild: etwa die Hälfte der KI-Teams schafft ein Ziel ohne Zutun. „Scouting nutzen“ (12 Spieler) war im Abbild nicht messbar.
+Konstanten in `lib/board/ziel-pool.ts`, grob am Live-Abbild vom 27.12. geeicht (S1 nach 12 Spieltagen, 40 Teams, hochgerechnet; keine Saisonmessung). Zielbild: etwa die Hälfte der KI-Teams schafft ein Ziel ohne Zutun. „Scouting nutzen“: 30 fremde Spieler neu mindestens halb kennen (Scout-Kraft). Probelauf am Abbild: ein Klub mit Büro-Stufe 0 schafft im Mittel 30 je Saison, ohne eigene Suchprofile; ohne Scout-Kraft gelten 12 gescoutete Spieler.
 
 ## Code
 

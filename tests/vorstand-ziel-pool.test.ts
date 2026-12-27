@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ZIEL_POOL_ANZAHL, ZIEL_POOL_KATALOG, ZIEL_POOL_KEYS, ZIEL_POOL_NIE_ZUSAMMEN, waehleZielPool, zielPoolKeyVon, zielPoolPasst, zielPoolVorsaison } from "@/lib/board/ziel-pool";
+import { ZIEL_POOL_ANZAHL, ZIEL_POOL_KATALOG, ZIEL_POOL_KEYS, ZIEL_POOL_NIE_ZUSAMMEN, waehleZielPool, zielPoolKeyVon, zielPoolPasst, zielPoolTempo, zielPoolVorsaison } from "@/lib/board/ziel-pool";
 import { zielPoolSpielstand } from "./helpers/ziel-pool-stand";
 
 const alle = new Set(ZIEL_POOL_KEYS);
@@ -62,5 +62,30 @@ describe("Vorstandsziele: Auswahl aus dem Pool", () => {
     expect(zielPoolKeyVon({ objectiveId: "pool-gehalt" })).toBe("gehalt");
     expect(zielPoolKeyVon({ objectiveId: "sponsor-base" })).toBeNull();
     expect(zielPoolPasst(["gehalt"], "verstaerkung")).toBe(false);
+  });
+});
+
+describe("Vorstandsziele: Lage am Saisonfortschritt", () => {
+  const stand = (gespielt: number) => {
+    const s = zielPoolSpielstand({ saison: 2, saat: "t" });
+    return {
+      ...s,
+      season: { ...s.season, matchdayIds: Array.from({ length: 20 }, (_, i) => `md-${i}`) },
+      seasonState: { ...s.seasonState, matchdayResults: Array.from({ length: gespielt }, (_, i) => ({ id: `r${i}`, seasonId: s.season.id, matchdayId: `md-${i}` })) },
+    } as unknown as typeof s;
+  };
+  const ziel = (key: string) => ({ objectiveId: `pool-${key}`, status: "open" as const, teamId: "A-A", poolStand: null });
+
+  it("ein noch nicht geholtes Talent wird im Lauf der Saison von Offen ueber Eng zu In Gefahr", () => {
+    expect(zielPoolTempo(stand(0), ziel("talent"))?.text).toBe("Offen");
+    expect(zielPoolTempo(stand(4), ziel("talent"))?.text).toBe("Offen");
+    expect(zielPoolTempo(stand(12), ziel("talent"))?.text).toBe("Eng");
+    expect(zielPoolTempo(stand(18), ziel("talent"))?.text).toBe("In Gefahr");
+  });
+
+  it("entschiedene und fremde Ziele bleiben unberuehrt", () => {
+    expect(zielPoolTempo(stand(12), { ...ziel("talent"), status: "completed" })).toBeNull();
+    expect(zielPoolTempo(stand(12), { ...ziel("talent"), objectiveId: "expectation-rank" })).toBeNull();
+    expect(zielPoolTempo(stand(20), ziel("talent"))).toBeNull();
   });
 });

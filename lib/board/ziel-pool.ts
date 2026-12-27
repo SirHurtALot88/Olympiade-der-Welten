@@ -24,6 +24,9 @@ import { derbyGegner } from "@/lib/rivalries/derby";
 import { getPrimaryTeamRivalry } from "@/lib/rivalries/team-rivalries";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { scoutAuftraegeAktivFuer } from "@/lib/scouting/scout-auftraege";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
+import { scoutKraftBekannte } from "@/lib/scouting/scout-kraft";
+import { baueSterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { nettoSeitSaisonstart } from "@/lib/training/saison-zuwachs-deckel";
 
 export type ZielPoolKey =
@@ -82,7 +85,8 @@ export const ZIEL_POOL_NIE_ZUSAMMEN: ReadonlyArray<readonly [ZielPoolKey, ZielPo
 
 /*
  * Schwellen, grob am Live-Abbild vom 27.12. geeicht (S1, nach 12 von 20 Spieltagen, 40 Teams; hochgerechnet, keine Saisonmessung):
- * Zielbild etwa die Haelfte der KI-Teams schafft ein Ziel ohne Zutun. Scouting war im Abbild nicht messbar. @stellschraube
+ * Zielbild etwa die Haelfte der KI-Teams schafft ein Ziel ohne Zutun. @stellschraube
+ * Scouting (Scout-Kraft): Probelauf am Abbild, Buero-Stufe 0 bringt im Mittel 30 Spieler je Saison neu auf „halb bekannt“.
  */
 export const EINSAETZE_JE_SPIELER_BEI_20 = 6;
 export const EINSAETZE_KADER_RESERVE = 2;
@@ -95,6 +99,8 @@ export const GEHALT_LINIE_OHNE_VEREINBARUNG = 1.05;
 export const TALENT_ALTER_MAX = 21;
 export const TALENT_POTENZIAL_AB = 70;
 export const SCOUTING_SPIELER = 12;
+export const SCOUTING_NEU_BEKANNT = 30;
+export const SCOUTING_HALB_AB = 50;
 
 /** Erwartete Ziele mit Einsatz-Zaehlung: bei delegierter Aufstellung zaehlen sie nie gegen den Menschen. */
 const EINSATZ_ZIELE: ReadonlySet<ZielPoolKey> = new Set<ZielPoolKey>(["einsaetze", "wort", "jugend"]);
@@ -189,6 +195,24 @@ function neuzugaenge(gameState: GameState, teamId: string): Set<string> {
       .filter((t) => t.seasonId === gameState.season.id && t.toTeamId === teamId && t.transferType === "buy" && imKader.has(t.playerId))
       .map((t) => t.playerId),
   );
+}
+
+/** Fremde Spieler, die der Klub mindestens halb kennt (Scout-Kraft). */
+function halbBekannte(gameState: GameState, teamId: string): number {
+  const eigene = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
+  return [...scoutKraftBekannte(gameState, teamId)].filter(([id, prozent]) => prozent >= SCOUTING_HALB_AB && !eigene.has(id)).length;
+}
+
+let sponsorLaeuft = false;
+/** Das Sponsorziel, wie es Startseite und Sponsorseite zeigen (und wie es bezahlt wird). `null` ohne Sterne-Sponsor. */
+function sponsorStand(gameState: GameState, teamId: string) {
+  if (sponsorLaeuft) return null;
+  sponsorLaeuft = true;
+  try {
+    return baueSterneUebersicht(gameState, teamId)?.ziel ?? null;
+  } finally {
+    sponsorLaeuft = false;
+  }
 }
 
 /** Die Paarungen der Saison gegen den Rivalen (Spielplan) und ihr Ausgang nach Tagespunkten. */
@@ -296,7 +320,7 @@ export function zielPoolLage(gameState: GameState, teamId: string, key: ZielPool
     case "gebaeude":
       return gebaeudeWahl(gameState, teamId) != null;
     case "scouting":
-      return scoutAuftraegeAktivFuer(gameState);
+      return scoutKraftAktivFuer(gameState) || scoutAuftraegeAktivFuer(gameState);
     default:
       return true;
   }
@@ -502,6 +526,18 @@ function stand(gameState: GameState, teamId: string, key: ZielPoolKey, vorher: T
       };
     }
     case "sponsor": {
+      const z = sponsorStand(gameState, teamId);
+      if (z) {
+        const erreicht = !z.kaderOffen && z.erfuellung >= 1;
+        return {
+          label: "Sponsoren zufriedenstellen",
+          detail: `Erreiche dein Sponsorziel: ${z.aufgabe}`,
+          tipp: "Sponsoren wählen, deren Ziele zu deinem Team passen, und sie verfolgen.",
+          target: "erreicht",
+          current: z.kaderOffen ? null : erreicht ? "erreicht" : `${Math.round(z.erfuellung * 100)} %`,
+          status: z.kaderOffen || vorStart ? "open" : endStatus(erreicht, offen),
+        };
+      }
       const echte = sponsorZiele.filter((z) => z.source === "sponsor_v2_contract" && !z.optional && !/-base\b|_base\b/.test(z.objectiveId));
       const soll = Math.max(1, Math.ceil(echte.length / 2));
       const ist = echte.filter((z) => z.status === "completed").length;
@@ -515,6 +551,20 @@ function stand(gameState: GameState, teamId: string, key: ZielPoolKey, vorher: T
       };
     }
     case "scouting": {
+      if (scoutKraftAktivFuer(gameState)) {
+        const jetzt = halbBekannte(gameState, teamId);
+        const startWert = !vorStart && vorher?.poolStand?.startWert != null ? vorher.poolStand.startWert : jetzt;
+        const neu = Math.max(0, jetzt - startWert);
+        return {
+          label: "Scouting nutzen",
+          detail: `Lerne in dieser Saison ${SCOUTING_NEU_BEKANNT} fremde Spieler neu mindestens halb kennen.`,
+          tipp: "Suchprofile anlegen und das Scouting-Büro ausbauen.",
+          target: SCOUTING_NEU_BEKANNT,
+          current: `${neu}/${SCOUTING_NEU_BEKANNT}`,
+          status: zaehlStatus(neu, SCOUTING_NEU_BEKANNT, offen),
+          poolStand: { startWert },
+        };
+      }
       const gesichtet = new Set<string>();
       for (const a of gameState.seasonState.scoutAuftraegeByTeamId?.[teamId]?.auftraege ?? []) {
         if (a.saisonId === gameState.season.id) for (const id of a.gesichtet) gesichtet.add(id);
@@ -563,6 +613,82 @@ export function bauePoolZiel(gameState: GameState, teamId: string, key: ZielPool
     boardConfidenceDelta: status === "completed" ? k.plus : status === "failed" ? k.minus : 0,
     source: "ziel_pool",
   };
+}
+
+/* ============================================================== Lage am Saisonfortschritt (nur Anzeige) */
+
+export type ZielPoolTempo = { ton: "gut" | "warn" | "schlecht"; text: "Auf Kurs" | "Offen" | "Eng" | "In Gefahr"; grund: string };
+
+const AUF_KURS: ZielPoolTempo = { ton: "gut", text: "Auf Kurs", grund: "Du liegst im Plan." };
+const OFFEN: ZielPoolTempo = { ton: "warn", text: "Offen", grund: "Noch nichts entschieden." };
+const ENG: ZielPoolTempo = { ton: "warn", text: "Eng", grund: "Für diesen Zeitpunkt der Saison liegst du knapp zurück." };
+const GEFAHR: ZielPoolTempo = { ton: "schlecht", text: "In Gefahr", grund: "Für diesen Zeitpunkt der Saison liegst du deutlich zurück." };
+
+/** `anteil` = Stand geteilt durch das, was bei diesem Saisonfortschritt da sein sollte. */
+const nachTempo = (anteil: number, fortschritt: number) => (anteil >= 0.9 ? AUF_KURS : anteil >= 0.5 || fortschritt < 0.25 ? ENG : GEFAHR);
+
+/**
+ * Liegt ein neues Pool-Ziel mitten in der Saison im Plan? `null` = kein Pool-Ziel oder schon entschieden.
+ * Nur Anzeige: Status und Abrechnung bleiben unveraendert.
+ */
+export function zielPoolTempo(
+  gameState: GameState,
+  z: Pick<TeamSeasonObjectiveRecord, "objectiveId" | "status" | "teamId" | "poolStand">,
+): ZielPoolTempo | null {
+  if (!z.objectiveId.startsWith("pool-") || z.status === "completed" || z.status === "failed" || offeneSpieltage(gameState) === 0) return null;
+  const key = z.objectiveId.slice(5) as ZielPoolKey;
+  const teamId = z.teamId;
+  if (gespielt(gameState) === 0) return OFFEN;
+  const f = gespielt(gameState) / spieltageGesamt(gameState);
+  const tage = spieltageGesamt(gameState);
+  const jeSpieler = Math.max(1, Math.round((EINSAETZE_JE_SPIELER_BEI_20 * tage) / 20));
+  const spieler = kader(gameState, teamId);
+  const delegiert = (t: ZielPoolTempo) => (t.ton !== "gut" && aufstellungDelegiert(gameState, teamId) ? OFFEN : t);
+  const offenBis = f < 0.5 ? OFFEN : f < 0.85 ? ENG : GEFAHR;
+  switch (key) {
+    case "einsaetze": {
+      const noetig = Math.floor(jeSpieler * f);
+      if (noetig < 1) return OFFEN;
+      const einsaetze = einsaetzeJeSpieler(gameState);
+      const imPlan = spieler.filter((p) => (einsaetze.get(p.id) ?? 0) >= noetig).length;
+      return delegiert(nachTempo(imPlan / Math.max(1, spieler.length - EINSAETZE_KADER_RESERVE), f));
+    }
+    case "jugend": {
+      const einsaetze = einsaetzeJeSpieler(gameState);
+      const junge = spieler.filter((p) => istEntwicklungsAlter(alterVonSpieler(gameState, p.id)));
+      const soll = Math.max(1, Math.round((JUGEND_EINSAETZE_BEI_20 * tage) / 20)) * Math.max(1, Math.min(JUGEND_HOECHSTENS_GEZAEHLT, junge.length));
+      return delegiert(nachTempo(junge.reduce((s, p) => s + (einsaetze.get(p.id) ?? 0), 0) / (soll * f), f));
+    }
+    case "besser":
+      return nachTempo(spieler.filter((p) => nettoSeitSaisonstart(gameState, p) >= BESSER_ZUWACHS * f).length / BESSER_SPIELER, f);
+    case "schwachstelle": {
+      const { achse, startWert } = z.poolStand ?? {};
+      const jetzt = achse ? farbStaerke(gameState, teamId, achse as Farbe) : null;
+      return jetzt == null || startWert == null ? OFFEN : nachTempo((jetzt - startWert) / (SCHWACHSTELLE_PUNKTE * f), f);
+    }
+    case "scouting": {
+      if (!scoutKraftAktivFuer(gameState)) return OFFEN;
+      const neu = Math.max(0, halbBekannte(gameState, teamId) - (z.poolStand?.startWert ?? halbBekannte(gameState, teamId)));
+      return nachTempo(neu / (SCOUTING_NEU_BEKANNT * f), f);
+    }
+    case "sponsor": {
+      const s = sponsorStand(gameState, teamId);
+      if (!s || s.kaderOffen) return OFFEN;
+      if (s.erfuellung >= 1 || s.erfuellungPrognose >= 1) return AUF_KURS;
+      return s.erfuellungPrognose >= 0.7 ? ENG : GEFAHR;
+    }
+    case "rivale": {
+      const d = rivalenDuelle(gameState, teamId);
+      if (!d || d.siege + d.niederlagen === 0) return OFFEN;
+      return d.niederlagen > d.siege ? ENG : AUF_KURS;
+    }
+    case "verstaerkung":
+    case "talent":
+    case "gebaeude":
+      return offenBis;
+    default:
+      return z.status === "at_risk" ? ENG : AUF_KURS;
+  }
 }
 
 /* ============================================================== Auswahl */
