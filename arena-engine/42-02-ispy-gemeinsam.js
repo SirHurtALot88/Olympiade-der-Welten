@@ -13,6 +13,9 @@
   let ISPY_GEMEINSAM_SPIEL=false;
   // Bilanz des letzten gebauten Spiels (nur Sonden und spaetere Anzeige, nie Wertung).
   let ISPY_GEMEINSAM_BILANZ=null;
+  // NUR BILD (I2, liest 46-15): je Rundenzeile der Stand des Raetsels NACH diesem Zug -- Guthaben je Team (Anteil am Aufwand),
+  // wer daran gearbeitet hat, Balken und offen/zu, und welche Stufe nach dem Oeffnen folgt. Keine Rechnung liest das.
+  const ISPY_G_BILD=new WeakMap();
 
   // ----- ANSCHLUSSSTELLEN fuer Stoeren, Beschuetzen und Pruegeln (Pakete I3 bis I5). -----
   // Bis dahin tun beide nichts und ziehen keinen Zufall; das alte Schubsen am Doppelmoebel (ispyV2Kontakt) gibt es hier
@@ -137,7 +140,8 @@
     const gut=new Map(), gib=(u,roh)=>{ if(roh>0)gut.set(u,(gut.get(u)||0)+roh); };
     const runde=new Map(), ereignisse=[[],[]];
     const merke=(t,side,ok)=>{ if(ispySichtbar(t.stufeAktuell,ok))ereignisse[1-side].push({idx:t.idx,art:t.art,stufe:t.stufeAktuell}); };
-    const push=(e,r)=>{ e.u.runden.push(r); runde.set(e.u,r); };
+    let bildJetzt=null;
+    const push=(e,r)=>{ e.u.runden.push(r); runde.set(e.u,r); if(e.t&&bildJetzt)ISPY_G_BILD.set(r,bildJetzt); };
     const basis=(e,t,extra)=>({punkte:0, art:t.art, stufe:t.stufeAktuell, fundort:t.idx, ruhe:true, gemeinsam:true,
       reaktion:(e.istLaeufer&&t.idx===e.zielIdx)||undefined, hinweis:e.istLaeufer||undefined,
       bleibt:!e.lauf||undefined, neben:(e.weg&&e.weg.neben)||undefined, wechsel:e.wechsel||undefined,
@@ -170,8 +174,11 @@
         if(mit){ bilanz.hilfsZuege++; bilanz.paare.add(t.idx+":"+t.nr+":"+t.halle); mit.u.support=(mit.u.support||0)+1; }
       }
       const fn=r3(Math.min(1,t.fortschritt/E));
+      const bild={c:[0,0],wer:[],naechste:null,fn:0,offen:false}; bildJetzt=bild;
+      for(const [w,c] of t.anteile){ bild.c[w.side]+=c.v/E; if(c.v>1e-9)bild.wer.push(w.n); }
       // Der Zweite ist nur Helfer: seine Zeile nennt den Fuehrenden.
       const helferZeilen=(extra)=>{ for(const x of leute.slice(1))push(x,basis(x,t,{ereignis:ISPY_ARBEIT_WORT, arbeit:true, hilft:u.n, fv, fn, ...extra})); };
+      bild.fn=fn;
       if(!e.ansatz&&t.fortschritt<E-1e-9){ push(e,basis(e,t,{ereignis:ISPY_ARBEIT_WORT, arbeit:true, mit:mit?mit.u.n:undefined, fv, fn})); helferZeilen(); continue; }
       t.fortschritt=E;
       if(!e.ansatz&&stufe>=R.ansetzen&&!e.letzter){
@@ -210,6 +217,8 @@
         merke(t,u.side,false);
       }
       push(e,zeile); helferZeilen();
+      bild.fn=ok?1:r3(Math.min(1,t.fortschritt/E)); bild.offen=ok;
+      if(ok){ const folge=ISPY_NACHFUELL_FOLGE_BY_ART[t.art]; bild.naechste=folge[t.folgePos%folge.length]; }
     }
     // HALLENENDE: liegengebliebene Vorarbeit wird einmal gesammelt gutgeschrieben.
     if(hallenEnde)for(const t of truhen){
