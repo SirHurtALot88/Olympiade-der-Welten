@@ -2,22 +2,20 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { neuerKvCache } from "@/lib/ai/kaeufer-verfuegbarkeit";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
-import type { GameState } from "@/lib/data/olyDataTypes";
-import { merkeWinterZeilen, setzeWinterRuht, type WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
-import { angeboteAnVerkaeufer } from "@/lib/market/angebot-lesen";
-import { antwortDerVerkaeuferKi, antworteAlsVerkaeufer } from "@/lib/market/angebot-vorgang";
+import { holeWinterAnfrage, merkeWinterZeilen, setzeWinterRuht, type WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
+import { kiMachtDieWinterWoche } from "@/lib/season/winterpause-ki";
 
 type Body = {
   saveId?: string;
   teamId?: string;
-  aktion?: "merken" | "ruht" | "wach" | "ki";
+  aktion?: "merken" | "ruht" | "wach" | "ki" | "holen";
+  angebotId?: string;
   playerId?: string;
   roomCode?: string | null;
   participantId?: string | null;
@@ -27,31 +25,10 @@ type Body = {
   controlMode?: "human" | "ai" | "passive" | "manual" | null;
 };
 
-/** „Die KI soll das machen“: die offenen Anfragen für eigene Spieler so beantworten, wie es ein KI-Klub täte. Gekauft und verlängert wird nichts. */
-function antworteWieDieKi(gameState: GameState, saveId: string, teamId: string): GameState {
-  let stand = gameState;
-  const kvCache = neuerKvCache(stand);
-  for (const angebot of angeboteAnVerkaeufer(gameState, teamId)) {
-    if (angebot.status !== "offen") continue;
-    const antwort = antwortDerVerkaeuferKi(stand, angebot, saveId, kvCache);
-    const ergebnis = antworteAlsVerkaeufer(
-      stand,
-      teamId,
-      angebot.id,
-      antwort.status === "angenommen"
-        ? { art: "annehmen" }
-        : antwort.status === "gegenforderung" && antwort.gegenBetrag != null && antwort.gegenBetrag > angebot.betrag
-          ? { art: "gegenfordern", betrag: antwort.gegenBetrag }
-          : { art: "ablehnen" },
-    );
-    if (ergebnis.ok) stand = ergebnis.gameState;
-  }
-  return stand;
-}
-
 /**
- * Winterpause (P5): Bahnen merken, zurückstellen, Anfragen an die KI geben. Käufe, Verkäufe und Verträge laufen NICHT hier,
- * sondern über die vorhandenen Wege (`/api/transfermarkt/angebote`, `/api/contracts/renewal`). Schreibweg wie `/api/kalender/fertig`.
+ * Winterpause (P5): Bahnen merken, zurückstellen, kleine Anfragen zurückholen, die Woche der KI geben (`lib/season/winterpause-ki.ts`). Was der
+ * Mensch selbst kauft, verkauft oder verlängert, läuft über die vorhandenen Wege (`/api/transfermarkt/angebote`, `/api/contracts/renewal`).
+ * Schreibweg wie `/api/kalender/fertig`.
  */
 export async function POST(request: Request) {
   try {
@@ -60,7 +37,7 @@ export async function POST(request: Request) {
     const teamId = body.teamId?.trim() ?? "";
     const playerId = body.playerId?.trim() ?? "";
     const aktion = body.aktion;
-    if (!saveId || !teamId || !aktion || !["merken", "ruht", "wach", "ki"].includes(aktion) || ((aktion === "ruht" || aktion === "wach") && !playerId)) {
+    if (!saveId || !teamId || !aktion || !["merken", "ruht", "wach", "ki", "holen"].includes(aktion) || (aktion === "holen" && !body.angebotId) || ((aktion === "ruht" || aktion === "wach") && !playerId)) {
       return NextResponse.json({ ok: false, reason: "missing_fields", meldung: "Angaben fehlen." }, { status: 400 });
     }
 
@@ -94,8 +71,9 @@ export async function POST(request: Request) {
 
     let stand = merkeWinterZeilen(save.gameState, teamId, woche);
     if (aktion === "ruht" || aktion === "wach") stand = setzeWinterRuht(stand, teamId, playerId, aktion === "ruht", woche);
-    if (aktion === "ki") stand = antworteWieDieKi(stand, saveId, teamId);
+    if (aktion === "holen") stand = holeWinterAnfrage(stand, teamId, body.angebotId!.trim());
     persistence.saveSingleplayerState(saveId, stand, { status: save.status });
+    if (aktion === "ki") kiMachtDieWinterWoche({ saveId, persistence, teamId, woche });
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
       teamId,

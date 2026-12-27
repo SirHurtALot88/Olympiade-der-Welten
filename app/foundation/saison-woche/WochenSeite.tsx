@@ -39,6 +39,8 @@ export default function WochenSeite({
   ergebnisse,
   spaltenRaster,
   bild = STADION,
+  warteText = "Die Woche wird abgeschlossen …",
+  beschaeftigt = false,
   children,
 }: {
   kontext: WochenSeitenProps;
@@ -60,6 +62,10 @@ export default function WochenSeite({
   /** `grid-template-columns` der Fläche links neben der Spalte. */
   spaltenRaster?: string;
   bild?: string;
+  /** Steht groß über der Seite, solange das Wochenende läuft (das dauert; nie still warten). */
+  warteText?: string;
+  /** Die Seite meldet selbst „fertig“ (z. B. „Die KI soll das machen“): dann läuft die Anzeige auch. */
+  beschaeftigt?: boolean;
   children: ReactNode;
 }) {
   const { gameState, teamId, halt, kalender } = kontext;
@@ -124,6 +130,15 @@ export default function WochenSeite({
         ))}
       </ol>
       )}
+      {beschaeftigt || (fertig.laeuft && knopf.art === "fertig") ? (
+        <div className="dwo-warten" role="status" data-testid="wochen-warten">
+          <div>
+            <b>{warteText}</b>
+            <i aria-hidden="true" />
+            <small>Das kann eine halbe Minute dauern.</small>
+          </div>
+        </div>
+      ) : null}
       <div className="dwo-buehne">
         <div className="dwo-flaeche" style={spaltenRaster ? ({ gridTemplateColumns: spaltenRaster } as CSSProperties) : undefined}>
           {children}

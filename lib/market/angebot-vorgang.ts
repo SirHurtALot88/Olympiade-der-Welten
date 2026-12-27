@@ -845,6 +845,40 @@ export function kiAngebotsKaeuferAntwortet(gameState: GameState, angebot: Angebo
   return antworteAufGegenforderung(gameState, angebot.kaeuferTeamId, angebot.id, gegen <= grenze + 1e-9 ? "annehmen" : "ablehnen");
 }
 
+/** WINTERPAUSE (P5): ab diesem Vielfachen des Marktwerts ist ein genannter Preis klar ueberzogen, der KI-Kaeufer steigt aus. */
+export const WINTER_PREIS_UEBERZOGEN = 1.5;
+
+/**
+ * WINTERPAUSE (P5): der KI-Kaeufer auf den Preis, den ein Mensch nennt. Klar ueberzogen steigt er aus. Liegt der Preis darunter, aber ueber dem,
+ * was er zahlen will, bietet er einmal dagegen (hoechstens die halbe Strecke), statt abzubrechen. `null`: der normale Weg entscheidet (annehmen oder
+ * entgegenkommen). Rein.
+ */
+export function winterKaeuferAntwortet(gameState: GameState, angebot: AngebotVorgangRecord): AngebotVorgangRecord | null {
+  const gegen = angebot.gegenBetrag;
+  const spieler = gameState.players.find((eintrag) => eintrag.id === angebot.playerId);
+  const marktwert = spieler ? marktwertFuer(gameState, spieler) : 0;
+  if (gegen == null || !(marktwert > 0)) return null;
+  const leer = { gegenBetrag: null, gegenSofort: null, gegenRaten: null };
+  if (gegen > marktwert * WINTER_PREIS_UEBERZOGEN + 1e-9) return mitStatus(angebot, gameState, "abgelehnt", { ...leer, grund: "ki_zu_teuer" });
+  if ((angebot.runde ?? 1) > 1) return null;
+  const grenze = angebot.kiZahlung != null ? Math.max(angebot.kiZahlung, angebot.kiLernGrenze ?? 0) : (angebot.kiGrenze ?? angebot.betrag * 1.1);
+  if (gegen <= grenze + 1e-9) return null;
+  // Hat er zu seiner Grenze noch Luft, nennt sie ihm der normale Weg.
+  if (angebot.kiZahlung != null && angebot.betrag < grenze * 0.995) return null;
+  const ziel = Math.floor(Math.min((angebot.betrag + gegen) / 2, Math.max(grenze, angebot.betrag * 1.1)) * 10) / 10;
+  const budget = kiKaeuferBudget(gameState, angebot.kaeuferTeamId, angebot.reserviert);
+  // Ohne Kasse dafuer (oder bei Raten) bleibt er bei seinem Gebot, aber am Tisch.
+  const hoeher = ziel > angebot.betrag && !angebot.raten && ziel <= budget.kasseFrei + 1e-9;
+  return mitStatus(angebot, gameState, "offen", {
+    ...leer,
+    ...(hoeher ? { betrag: ziel, reserviert: ziel } : {}),
+    letztes: null,
+    grund: null,
+    runde: (angebot.runde ?? 1) + 1,
+    fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE,
+  });
+}
+
 /**
  * Pflegt alle Vorgaenge der Saison: Spieler weg = verfallen, die Verkaeufer-KI beantwortet offene Angebote, im Spieltagsabschluss (`abschluss`)
  * laeuft die Frist der Menschen, Vorgaenge fruehere Saisons und ein Ueberhang an erledigten fallen weg. Rein; dieselbe Referenz ohne Aenderung.
@@ -864,6 +898,7 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
       continue;
     }
     let angebot = eintrag;
+    let winter: AngebotVorgangRecord | null = null;
     // KI_KAEUFER (S6): Verkaeufer-KI und Kaeufer-KI antworten im Wechsel, bis jemand annimmt, abbricht oder ein Mensch dran ist (hoechstens `KI_RUNDEN_JE_DURCHGANG` Schritte).
     for (let schritt = 0; schritt < KI_RUNDEN_JE_DURCHGANG && angebotLebt(angebot); schritt += 1) {
       const imKader = sichtFuerVerein(gameState, angebot.verkaeuferTeamId).rosters.some((roster) => roster.teamId === angebot.verkaeuferTeamId && roster.playerId === angebot.playerId);
@@ -929,6 +964,11 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
             angebot = mitStatus(angebot, gameState, "verfallen", { grund: kaeufer.grund });
           }
         }
+      } else if (
+        opt.kiAntworten && angebot.status === "gegenforderung" && !kiAntwortetFuer(gameState, angebot.verkaeuferTeamId) && kiAntwortetFuer(gameState, angebot.kaeuferTeamId) && (winter = winterKaeuferAntwortet(arbeit, angebot))
+      ) {
+        angebot = winter;
+        geaendert = true;
       } else if (angebot.status === "gegenforderung" && angebot.kiZahlung != null && kiKaeuferAktiv(arbeit) && kiAntwortetFuer(gameState, angebot.kaeuferTeamId)) {
         // KI_KAEUFER (S6): der Kaeufer antwortet auf die Gegenforderung, auf dem Stand des Durchgangs (Vorgang und Nachbarn in der Liste, wie sie jetzt sind).
         const stand = ersetzeAngebote(arbeit, [...neu, angebot, ...alle.slice(index + 1)]);
@@ -977,6 +1017,8 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
           : angebot.status === "gegenforderung" && angebot.kiZahlung != null && kiKaeuferAktiv(arbeit) && kiAntwortetFuer(gameState, angebot.kaeuferTeamId);
       if (!beantwortet || !weiter) break;
     }
+    // WINTERPAUSE (P5): steigt der Kaeufer auf einen genannten Preis aus, heisst der Grund aus Sicht des Verkaeufers, nicht „Angebot zu niedrig“.
+    if (opt.kiAntworten && eintrag.status === "gegenforderung" && angebot.status === "abgelehnt" && angebot.grund === "zu_niedrig") angebot = { ...angebot, grund: "ki_zu_teuer" };
     if (angebot !== eintrag) geaendert = true;
     // KADER_AM_WECHSEL: eine eben gegebene Zusage zaehlt fuer die folgenden Antworten mit (sonst sagte ein Klub zweimal auf denselben freien Platz zu).
     if (angebot.status === "angenommen" && eintrag.status !== "angenommen" && kaderAmWechselAktiv(arbeit)) {

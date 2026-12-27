@@ -15,6 +15,7 @@ import { angeboteDerSaison, angebotGrundText, angebotLebt } from "@/lib/market/a
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { nurNochAbloesefrei, vorvertragOffeneAngebote, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
+import { istGelistet } from "@/lib/market/transferliste";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { leseMerkliste } from "@/lib/merkliste/merkliste-service";
 import { pronomen } from "@/lib/text/pronomen";
@@ -58,6 +59,8 @@ export type WinterBrett = {
   bahnen: WinterBahn[];
   /** Laufende Anfragen für eigene Spieler, auch die ohne Bahn. */
   anfragen: number;
+  /** Kleine Anfragen, die die Assistentin am Wochenende absagt (bis dahin zurückholbar). */
+  abgesagt: Array<{ angebotId: string; playerId: string; klubId: string; betrag: number }>;
   /** Auslaufende Verträge (nur eigenes Wissen; angekündigte Karriereenden fehlen). */
   vertragsEnden: string[];
 };
@@ -77,6 +80,47 @@ const marktwertVon = (gameState: GameState, playerId: string): number => {
 
 const saisonAngebote = (gameState: GameState, seite: "verkaeuferTeamId" | "kaeuferTeamId", teamId: string, playerId?: string) =>
   angeboteDerSaison(gameState).filter((a) => a[seite] === teamId && (playerId == null || a.playerId === playerId));
+
+/** Unter diesem Anteil des Marktwerts ist eine Anfrage klein. */
+export const WINTER_KLEIN_ANTEIL = 0.85;
+
+const geholt = (gameState: GameState, teamId: string): readonly string[] => {
+  const merker = gameState.seasonState.winterpause;
+  return merker && merker.seasonId === gameState.season.id ? (merker.geholt?.[teamId] ?? []) : [];
+};
+
+/** Eine erste Anfrage weit unter Marktwert für einen Spieler, den ich nicht selbst ausgeschrieben habe: die sagt die Assistentin ab. */
+export function istKleineAnfrage(gameState: GameState, angebot: AngebotVorgangRecord): boolean {
+  if (angebot.status !== "offen" || angebot.anbieterart !== "ki" || (angebot.runde ?? 1) > 1) return false;
+  const teamId = angebot.verkaeuferTeamId;
+  if (geholt(gameState, teamId).includes(angebot.id)) return false;
+  const eintrag = kaderEintrag(gameState, teamId, angebot.playerId);
+  if (!eintrag || istGelistet(gameState, teamId, eintrag.id)) return false;
+  const mw = marktwertVon(gameState, angebot.playerId);
+  return mw > 0 && angebot.betrag < mw * WINTER_KLEIN_ANTEIL;
+}
+
+const kleine = (gameState: GameState, teamId: string): AngebotVorgangRecord[] =>
+  saisonAngebote(gameState, "verkaeuferTeamId", teamId).filter((a) => istKleineAnfrage(gameState, a));
+
+/** „Zurückholen“: die Anfrage zählt wieder wie jede andere. */
+export function holeWinterAnfrage(gameState: GameState, teamId: string, angebotId: string): GameState {
+  const merker = gameState.seasonState.winterpause;
+  const basis = merker && merker.seasonId === gameState.season.id ? merker : { seasonId: gameState.season.id, teams: {} };
+  const liste = basis.geholt?.[teamId] ?? [];
+  if (liste.includes(angebotId)) return gameState;
+  return { ...gameState, seasonState: { ...gameState.seasonState, winterpause: { ...basis, geholt: { ...basis.geholt, [teamId]: [...liste, angebotId] } } } };
+}
+
+/** Beim Wochenende: die Assistentin sagt ab, was klein ist und niemand zurückgeholt hat. */
+export function sageKleineAnfragenAb(gameState: GameState): GameState {
+  const ab = new Set(gameState.teams.filter((t) => menschEntscheidet(gameState, t.teamId)).flatMap((t) => kleine(gameState, t.teamId).map((a) => a.id)));
+  if (ab.size === 0) return gameState;
+  const angebote = (gameState.seasonState.angebote ?? []).map((a) =>
+    ab.has(a.id) ? { ...a, status: "abgelehnt" as const, grund: "klein_abgesagt", reserviert: 0, aktualisiertAm: gameState.matchdayState.matchdayId } : a,
+  );
+  return { ...gameState, seasonState: { ...gameState.seasonState, angebote } };
+}
 
 /** Auslaufende eigene Verträge, über die in dieser Pause etwas zu sagen ist: die mit Werbern zuerst, dann nach Marktwert. */
 function auslaufende(gameState: GameState, teamId: string): RosterEntry[] {
@@ -113,7 +157,7 @@ function lebendeZeilen(gameState: GameState, teamId: string, woche: WinterWoche)
     for (const a of liste) if (angebotLebt(a)) beste.set(a.playerId, Math.max(beste.get(a.playerId) ?? 0, a.betrag));
     return [...beste.entries()].sort((a, b) => b[1] - a[1]).map(([playerId]) => playerId);
   };
-  const verkauf = lebende(saisonAngebote(gameState, "verkaeuferTeamId", teamId));
+  const verkauf = lebende(saisonAngebote(gameState, "verkaeuferTeamId", teamId).filter((a) => !istKleineAnfrage(gameState, a)));
   const kauf = [
     ...lebende(saisonAngebote(gameState, "kaeuferTeamId", teamId)),
     // Nach Woche 2 kommt keine Antwort mehr rechtzeitig: neue Gebote aus der Merkliste nur vorher.
@@ -148,7 +192,7 @@ export function winterZeilen(gameState: GameState, teamId: string, woche: Winter
 }
 
 function standVerkauf(gameState: GameState, teamId: string, playerId: string): { stand: WinterStand; klubIds: string[] } {
-  const liste = saisonAngebote(gameState, "verkaeuferTeamId", teamId, playerId);
+  const liste = saisonAngebote(gameState, "verkaeuferTeamId", teamId, playerId).filter((a) => !istKleineAnfrage(gameState, a));
   const nachBetrag = (status: AngebotVorgangRecord["status"]) => liste.filter((a) => a.status === status).sort((a, b) => b.betrag - a.betrag);
   const [verkauft] = nachBetrag("ausgefuehrt");
   if (verkauft) {
@@ -170,8 +214,9 @@ function standVerkauf(gameState: GameState, teamId: string, playerId: string): {
   const letztes = liste.at(-1);
   // Steigt der Käufer aus, sagt die Karte es und warum; sonst habe ich selbst abgesagt.
   const grund = letztes?.grund ? angebotGrundText(letztes.grund) : "";
-  const titel = letztes && grund ? `${klubName(gameState, letztes.kaeuferTeamId)} steigt aus` : "Kein Verkauf";
-  return { klubIds: letztes ? [letztes.kaeuferTeamId] : [], stand: { typ: "erledigt", ton: "aus", titel, text: grund ? `${grund}.` : "Bleibt bei dir." } };
+  const titel = letztes && grund && letztes.grund !== "klein_abgesagt" ? `${klubName(gameState, letztes.kaeuferTeamId)} steigt aus` : "Kein Verkauf";
+  const text = letztes?.grund === "ki_zu_teuer" ? "Dein Preis ist ihnen viel zu hoch." : grund ? `${grund}.` : "Bleibt bei dir.";
+  return { klubIds: letztes ? [letztes.kaeuferTeamId] : [], stand: { typ: "erledigt", ton: "aus", titel, text } };
 }
 
 function standKauf(gameState: GameState, teamId: string, playerId: string, name: string): { stand: WinterStand; klubIds: string[] } {
@@ -227,7 +272,7 @@ function satzFuer(gameState: GameState, art: WinterArt, stand: WinterStand, klub
   const pr = pronomen(spieler);
   if (stand.typ === "anfrage") {
     if (woche === 1) return klubs.length > 1 ? `Zwei Klubs fragen nach ${pr.ihm}` : `${klubs[0]}: Anfrage für ${pr.ihn}`;
-    return stand.angebote.slice(0, 2).map((a) => `${klubName(gameState, a.kaeuferTeamId)} ${c(a.betrag)}`).join(", ");
+    return stand.angebote.slice(0, 2).map((a) => `${klubName(gameState, a.kaeuferTeamId)}${(a.runde ?? 1) > 1 ? " bietet jetzt" : ""} ${c(a.betrag)}`).join(", ");
   }
   if (stand.typ === "gegenforderung") {
     const betrag = c(stand.angebot.gegenBetrag ?? stand.angebot.betrag);
@@ -284,10 +329,15 @@ export function winterpauseBrett(gameState: GameState, teamId: string, woche: Wi
     };
   });
 
-  const anfragen = new Set(saisonAngebote(gameState, "verkaeuferTeamId", teamId).filter((a) => a.status === "offen" || a.status === "gegenforderung").map((a) => a.playerId));
+  const anfragen = new Set(
+    saisonAngebote(gameState, "verkaeuferTeamId", teamId)
+      .filter((a) => (a.status === "offen" || a.status === "gegenforderung") && !istKleineAnfrage(gameState, a))
+      .map((a) => a.playerId),
+  );
   return {
     bahnen,
     anfragen: anfragen.size,
+    abgesagt: kleine(gameState, teamId).map((a) => ({ angebotId: a.id, playerId: a.playerId, klubId: a.kaeuferTeamId, betrag: a.betrag })),
     vertragsEnden: auslaufende(gameState, teamId).map((r) => r.playerId),
   };
 }
@@ -296,10 +346,10 @@ export function winterpauseBrett(gameState: GameState, teamId: string, woche: Wi
 
 function mitZeilen(gameState: GameState, teamId: string, zeilen: WinterpauseZeile[]): GameState {
   const merker = gameState.seasonState.winterpause;
-  const teams = merker && merker.seasonId === gameState.season.id ? merker.teams : {};
+  const basis = merker && merker.seasonId === gameState.season.id ? merker : { seasonId: gameState.season.id, teams: {} };
   return {
     ...gameState,
-    seasonState: { ...gameState.seasonState, winterpause: { seasonId: gameState.season.id, teams: { ...teams, [teamId]: zeilen } } },
+    seasonState: { ...gameState.seasonState, winterpause: { ...basis, teams: { ...basis.teams, [teamId]: zeilen } } },
   };
 }
 

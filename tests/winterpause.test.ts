@@ -5,8 +5,20 @@ import { describe, expect, it } from "vitest";
 
 import { aktiveWochenSeite } from "@/app/foundation/saison-woche/wochen-seiten";
 import type { AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
-import { notiereWinterWoche, setzeWinterRuht, merkeWinterZeilen, winterpauseBrett, winterZeilen } from "@/lib/foundation/saison-woche/winterpause-brett";
+import {
+  holeWinterAnfrage,
+  merkeWinterZeilen,
+  notiereWinterWoche,
+  sageKleineAnfragenAb,
+  setzeWinterRuht,
+  winterpauseBrett,
+  winterZeilen,
+} from "@/lib/foundation/saison-woche/winterpause-brett";
 import { gebotVorschlag, halbzeitStand, preisVorschlag } from "@/lib/foundation/saison-woche/winterpause-spalte";
+import { angebotGrundText } from "@/lib/market/angebot-lesen";
+import { winterKaeuferAntwortet } from "@/lib/market/angebot-vorgang";
+import { kiMachtDieWinterWoche } from "@/lib/season/winterpause-ki";
+import type { PersistenceService } from "@/lib/persistence/types";
 import { applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { stempleSaisonKalenderNeuesSpiel } from "@/lib/resolve/saison-kalender";
 import { meldeKalenderFertig } from "@/lib/season/kalender-halt";
@@ -35,6 +47,7 @@ function spiel({ mitKalender = true, angebote = [angebot("a1", "T-KI", "T-A", "p
       { id: "r-p3", teamId: "T-KI", playerId: "p3", contractLength: 3, salary: 3 },
     ],
     disciplines: [],
+    teamIdentities: [],
     transferHistory: [],
     seasonState: {
       seasonId: "season-1",
@@ -113,5 +126,66 @@ describe("Winterpause: Vorschläge und Halbzeit", () => {
     expect(preisVorschlag(10, 50)).toBe(40);
     expect(gebotVorschlag({ von: 6, bis: 12 })).toBe(9);
     expect(halbzeitStand(spiel(), "T-A")).toMatchObject({ platz: 2, punkte: 43 });
+  });
+});
+
+describe("Winterpause: genannter Preis", () => {
+  // Marktwert 10: der Klub bot 9, du nennst deinen Preis.
+  const gefordert = (gegen: number, runde = 1): AngebotVorgangRecord => ({ ...angebot("a1", "T-KI", "T-A", "p1", 9), status: "gegenforderung", gegenBetrag: gegen, runde });
+
+  it("fair gefordert: der Klub bietet dagegen", () => {
+    const neu = winterKaeuferAntwortet(spiel(), gefordert(11))!;
+    expect(neu.status).toBe("offen");
+    expect(neu.betrag).toBeGreaterThan(9);
+    expect(neu.betrag).toBeLessThan(11);
+    expect(neu.runde).toBe(2);
+    expect(neu.gegenBetrag).toBeNull();
+  });
+
+  it("klar ueberzogen: er steigt aus, mit Grund aus deiner Sicht", () => {
+    const neu = winterKaeuferAntwortet(spiel(), gefordert(16))!;
+    expect(neu).toMatchObject({ status: "abgelehnt", grund: "ki_zu_teuer", reserviert: 0 });
+  });
+
+  it("zweite Runde oder bezahlbarer Preis: der normale Weg entscheidet", () => {
+    expect(winterKaeuferAntwortet(spiel(), gefordert(11, 2))).toBeNull();
+    expect(winterKaeuferAntwortet(spiel(), gefordert(9.5))).toBeNull();
+  });
+});
+
+describe("Winterpause: kleine Anfragen", () => {
+  const klein = () => spiel({ angebote: [angebot("a1", "T-KI", "T-A", "p1", 6)] });
+
+  it("zählt nicht als Anfrage, ist zurückholbar und wird sonst am Wochenende abgesagt", () => {
+    const brett = winterpauseBrett(klein(), "T-A", 1);
+    expect(brett.anfragen).toBe(0);
+    expect(brett.abgesagt.map((a) => a.angebotId)).toEqual(["a1"]);
+    expect(brett.bahnen.map((b) => b.art)).toEqual(["vertrag"]);
+
+    const zurueck = holeWinterAnfrage(klein(), "T-A", "a1");
+    expect(winterpauseBrett(zurueck, "T-A", 1)).toMatchObject({ anfragen: 1, abgesagt: [] });
+    // Der Merker überlebt das Merken der Zeilen.
+    expect(winterpauseBrett(merkeWinterZeilen(zurueck, "T-A", 1), "T-A", 1).abgesagt).toEqual([]);
+    expect(sageKleineAnfragenAb(zurueck).seasonState.angebote![0]!.status).toBe("offen");
+
+    const nach = sageKleineAnfragenAb(klein()).seasonState.angebote![0]!;
+    expect(nach).toMatchObject({ status: "abgelehnt", grund: "klein_abgesagt" });
+    expect(angebotGrundText(nach.grund)).toContain("Assistentin");
+  });
+});
+
+describe("Winterpause: „Die KI soll das machen“", () => {
+  it("beantwortet die Anfrage und ändert den Steuermodus nicht", () => {
+    let stand = spiel();
+    const persistence = {
+      getSaveById: () => ({ saveId: "s", status: "active", gameState: stand }),
+      saveSingleplayerState: (_id: string, neu: GameState) => {
+        stand = neu;
+      },
+    } as unknown as PersistenceService;
+    const vorher = stand.seasonState.teamControlSettings;
+    kiMachtDieWinterWoche({ saveId: "s", persistence, teamId: "T-A", woche: 1 });
+    expect(stand.seasonState.angebote![0]!.status).not.toBe("offen");
+    expect(stand.seasonState.teamControlSettings).toEqual(vorher);
   });
 });
