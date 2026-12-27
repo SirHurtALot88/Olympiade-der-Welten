@@ -126,10 +126,12 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
   const kredit = wahl.kredit;
   const rechnung = kredit ? (a.kredit?.rechnung ?? null) : null;
   const laufzeiten = a.kredit?.laufzeiten ?? [];
+  const offenText = a.kredit?.fehler ? "geht so nicht" : "wird gerechnet";
   const kreditMax = kredit && a.kredit ? a.kredit[kredit.seite].max : 0;
   const aendern = (neu: (alt: Auswahl) => Auswahl) => {
     setWahl(neu);
-    setA((alt) => (alt ? { ...alt, antwort: null } : alt));
+    // Eine alte Kredit-Rechnung darf nie neben einem neuen Betrag stehen (gezeigt = gebucht).
+    setA((alt) => (alt ? { ...alt, antwort: null, kredit: alt.kredit ? { ...alt.kredit, rechnung: null, folge: null, fehler: null } : null } : alt));
     setHinweis(false);
     setFehler(null);
     setGesendet(false);
@@ -181,7 +183,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
           {kreditHier ? (
             <>
               <button type="button" className="karte" data-testid="kredit-karte" onClick={() => aendern(() => LEER)}>
-                <span><b>Kredit {zahl(kredit.betrag)} C</b><small>{rechnung ? `${prozent(rechnung.zins)} % je Saison, ${kredit.laufzeit} Saisons` : "wird gerechnet"}</small></span><i>−</i>
+                <span><b>Kredit {zahl(kredit.betrag)} C</b><small>{rechnung ? `${prozent(rechnung.zins)} % je Saison, ${kredit.laufzeit} Saisons` : offenText}</small></span><i>−</i>
               </button>
               <div className="geld">
                 <button type="button" aria-label="weniger leihen" onClick={() => setzeKredit({ betrag: kredit.betrag - 1 })}>−</button>
@@ -199,7 +201,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
           ) : null}
           {kredit && !kreditHier ? (
             <div className="karte fest">
-              <span><b>Zins und Raten</b><small>{rechnung ? (rechnung.rateJeSpieltag != null ? `${zahl(rechnung.gesamtZinsen)} C Zinsen in ${rechnung.ratenGesamt} Raten` : `${zahl(rechnung.gesamtZinsen)} C Zinsen`) : "wird gerechnet"}</small></span>
+              <span><b>Zins und Raten</b><small>{rechnung ? (rechnung.rateJeSpieltag != null ? `${zahl(rechnung.gesamtZinsen)} C Zinsen in ${rechnung.ratenGesamt} Raten` : `${zahl(rechnung.gesamtZinsen)} C Zinsen`) : offenText}</small></span>
             </div>
           ) : null}
           {geld(seite) > 0 ? (
@@ -221,7 +223,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
             </button>
           ))}
         </div>
-        <span className="dl">Dazulegen</span>
+        {arten.size || (a.kredit && !kredit) || (!kredit && geld(seite) === 0 && geldMax(seite) >= 0.5) ? <span className="dl">Dazulegen</span> : null}
         <div className="kchips">
           {a.kredit && !kredit ? (
             <div className="kchip">
