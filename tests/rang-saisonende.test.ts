@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { beendeEntbehrlicheKinder, meldeAbschlussKind, meldeEntbehrlichesKind } from "@/lib/season/abschluss-kind-marke";
 import { berechneRangAmSaisonende, leereRangSaisonendeMerker } from "@/lib/training/rang-saisonende";
+import { holeRangAmSaisonende } from "@/lib/training/rang-saisonende-kind";
 
 const A = ["power", "health", "stamina", "intelligence", "awareness", "determination", "speed", "dexterity", "charisma", "will", "spirit", "torment"];
 const bogen = (wert: number) => Object.fromEntries(A.map((a) => [a, wert]));
-const spieler = (id: string, wert: number) => ({ id, name: id, attributeSheetStats: bogen(wert), disciplineRatings: {} });
+const spieler = (id: string, wert: number) => ({ id, name: id, attributeSheetStats: bogen(wert), disciplineRatings: { tennis: wert } });
 
 /** Ohne Spieltage im Fenster bleibt jeder, wie er ist: geprueft werden Rang, Ausschnitt und Zwischenspeicher. */
 const stand = {
@@ -28,6 +30,24 @@ describe("Rang am Saisonende (Server, 25.12.)", () => {
     expect(Object.keys(ergebnis.spieler)).toEqual(["a"]);
     expect(ergebnis.ligaGroesse).toBe(2);
     expect(ergebnis.spieler.a!.tennis!.rang).toBe(2);
+    expect(ergebnis.spieler.a!.tennis!.rangHeute).toBe(2);
     expect(JSON.stringify(ergebnis)).not.toMatch(/trainingsZiel|attributeSheetStats/);
+  });
+
+  it("merkt sich das Ergebnis, rechnet nicht neben dem Spieltagsabschluss und weicht ihm", async () => {
+    leereRangSaisonendeMerker();
+    const frage = (plaene = {}) => holeRangAmSaisonende({ gameState: stand as never, saveId: "u", teamId: "eins", plaene });
+    const erstes = await frage();
+    expect(await frage()).toBe(erstes);
+
+    const ende = meldeAbschlussKind();
+    expect(await frage({ a: { modus: "hart" } })).toBeNull();
+    ende();
+
+    let beendet = 0;
+    meldeEntbehrlichesKind(() => beendet++);
+    beendeEntbehrlicheKinder();
+    beendeEntbehrlicheKinder();
+    expect(beendet).toBe(1);
   });
 });

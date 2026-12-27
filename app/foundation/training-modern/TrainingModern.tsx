@@ -78,8 +78,7 @@ import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
 import PlanR2 from "./PlanR2";
 import { useRangSaisonende, type RangSaisonendeStand } from "./use-rang-saisonende";
-import { mitWeltPrognose, type WeltPrognoseZeile } from "@/lib/training/rang-saisonende-anzeige";
-import { ligaMitspieler, ligaRang } from "@/lib/training/training-heatmap";
+import { mitWeltPrognose, rangTon, type WeltPrognoseZeile } from "@/lib/training/rang-saisonende-anzeige";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { useFormwochePlan } from "./FormwocheKasten";
 import "./training-modern.css";
@@ -1195,7 +1194,7 @@ function ImBlick({
                   {d.ligaRangEnde != null ? (
                     <small className="bc-t" data-bc-tip="Voraussichtlicher Rang in deiner Liga am Saisonende, alle Spieler weitergerechnet">
                       {" "}
-                      · Rang ~{d.ligaRangEnde}.
+                      · Rang {d.ligaRangHeute} → <span className={rangTon(d.ligaRangHeute, d.ligaRangEnde)}>~{d.ligaRangEnde}.</span>
                     </small>
                   ) : d.kaderRangPrognose != null ? (
                     <small className="bc-t">
@@ -1256,7 +1255,6 @@ function SpielerAnsicht({
     return spieler ? baueSaisonStartAttribute(spieler, gameState) : null;
   }, [gameState, playerId]);
   const ligaGrenzen = useMemo(() => scoutStufenGrenzen(gameState, teamId), [gameState, teamId]);
-  const liga = useMemo(() => (playerId ? ligaMitspieler(gameState, playerId) : []), [gameState, playerId]);
   if (!zeile) return <div className="te-tafel te-leer">Wähle im Reiter Kader einen Spieler.</div>;
 
   const attrWert = (a: AttrZeile, s: string): number | string => {
@@ -1459,7 +1457,7 @@ function SpielerAnsicht({
       ),
     },
     {
-      ...kopfD("balken", "Stand", "minmax(0,1.5fr)", false),
+      ...kopfD("balken", "Stand", "minmax(0,1.25fr)", false),
       onKopf: undefined,
       render: (d) => (
         <SaisonBalken
@@ -1480,7 +1478,7 @@ function SpielerAnsicht({
       render: (d) => <DisziplinKaestchen wert={d.prognose} disziplinId={d.disziplinId} grenzen={ligaGrenzen} />,
     },
     {
-      ...kopfD("zuwachs", "Zuwachs", "minmax(0,1.5fr)", false),
+      ...kopfD("zuwachs", "Zuwachs", "minmax(0,1.25fr)", false),
       onKopf: undefined,
       render: (d) => (
         <ZuwachsBalken
@@ -1497,25 +1495,30 @@ function SpielerAnsicht({
       render: (d) => <span className={`bc-t ${ton(d.delta)}`}>{vz(d.delta, 2)}</span>,
     },
     {
-      ...kopfD("liga", "Liga", "minmax(0,0.8fr)"),
-      render: (d) => {
-        const heute = ligaRang(liga, playerId ?? "", d.disziplinId, d.heute).rangLiga;
-        return (
-          <span
-            className="bc-t"
-            data-testid="training-liga-rang-ende"
-            data-bc-tip={
-              d.ligaRangEnde != null
-                ? `${zielLabel(d.disziplinId)}: am Saisonende voraussichtlich Rang ${d.ligaRangEnde} von ${welt.daten?.ligaGroesse} in deiner Liga (heute ${heute}). Alle Spieler trainieren und spielen weiter.`
-                : welt.laedt
-                  ? "Alle Spieler werden bis Saisonende weitergerechnet."
-                  : "Nur für dein eigenes Team berechnet."
-            }
-          >
-            {d.ligaRangEnde != null ? `~${d.ligaRangEnde}.` : welt.laedt ? "…" : "—"}
-          </span>
-        );
-      },
+      ...kopfD("liga", "Liga", "minmax(0,1.35fr)"),
+      render: (d) => (
+        <span
+          className="bc-t"
+          data-testid="training-liga-rang-ende"
+          data-bc-tip={
+            d.ligaRangEnde != null
+              ? `${zielLabel(d.disziplinId)}: heute Rang ${d.ligaRangHeute} von ${welt.daten?.ligaGroesse} in deiner Liga, am Saisonende voraussichtlich Rang ${d.ligaRangEnde}. Alle Spieler trainieren und spielen weiter.`
+              : welt.laedt
+                ? "Alle Spieler werden bis Saisonende weitergerechnet."
+                : "Gerade nicht berechnet."
+          }
+        >
+          {d.ligaRangEnde != null ? (
+            <>
+              {d.ligaRangHeute} → <b className={rangTon(d.ligaRangHeute, d.ligaRangEnde)}>~{d.ligaRangEnde}.</b>
+            </>
+          ) : welt.laedt ? (
+            "…"
+          ) : (
+            "—"
+          )}
+        </span>
+      ),
     },
     {
       ...kopfD("rang", "Kader", "minmax(0,0.8fr)"),

@@ -3,7 +3,8 @@
 /**
  * Holt Rang und Eignung am Saisonende für das gezeigte Team (`/api/training/saisonende-rang`). Der Browser hat die fremden Werte nicht,
  * deshalb rechnet der Server; der eigene, gerade sichtbare Plan geht mit, damit eine frische Änderung sofort zählt. Je Spielstand-Objekt
- * nur einmal gefragt. Während neu gerechnet wird, bleibt die letzte Antwort desselben Spieltags stehen.
+ * nur einmal gefragt. Während neu gerechnet wird, bleibt die letzte Antwort desselben Spieltags stehen. Kann der Server gerade nicht
+ * rechnen (Spieltagsabschluss läuft), wird ein paar Mal später noch einmal gefragt.
  */
 import { useEffect, useState } from "react";
 
@@ -11,6 +12,9 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import type { RangAmSaisonende } from "@/lib/training/rang-saisonende";
 
 export type RangSaisonendeStand = { daten: RangAmSaisonende | null; laedt: boolean };
+
+const NOCHMAL_MS = 30_000;
+const NOCHMAL_MAX = 4;
 
 const gefragt = new WeakMap<GameState, Map<string, Promise<RangAmSaisonende | null>>>();
 
@@ -30,6 +34,10 @@ function hole(gameState: GameState, saveId: string, teamId: string): Promise<Ran
     .then(async (antwort) => (antwort.ok ? ((await antwort.json()) as RangAmSaisonende) : null))
     .catch(() => null);
   jeStand.set(schluessel, anfrage);
+  // Eine Absage nicht behalten, sonst bliebe die Spalte bis zur nächsten Änderung leer.
+  void anfrage.then((daten) => {
+    if (!daten) jeStand!.delete(schluessel);
+  });
   return anfrage;
 }
 
@@ -40,11 +48,17 @@ export function useRangSaisonende(gameState: GameState, saveId: string | null, t
   useEffect(() => {
     if (!aktiv || !saveId || typeof fetch !== "function") return;
     let verworfen = false;
-    void hole(gameState, saveId, teamId).then((daten) => {
-      if (!verworfen) setAntwort({ marke, daten, stand: gameState });
-    });
+    let uhr: ReturnType<typeof setTimeout> | undefined;
+    const frage = (versuch: number) =>
+      void hole(gameState, saveId, teamId).then((daten) => {
+        if (verworfen) return;
+        setAntwort((alt) => ({ marke, daten: daten ?? (alt?.marke === marke ? alt.daten : null), stand: gameState }));
+        if (!daten && versuch < NOCHMAL_MAX) uhr = setTimeout(() => frage(versuch + 1), NOCHMAL_MS);
+      });
+    frage(0);
     return () => {
       verworfen = true;
+      clearTimeout(uhr);
     };
   }, [aktiv, gameState, saveId, teamId, marke]);
 

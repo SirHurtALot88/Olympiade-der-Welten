@@ -23,7 +23,8 @@ import {
 import { ligaMitspieler, ligaRang } from "@/lib/training/training-heatmap";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
-export type SaisonendeZelle = { eignung: number; rang: number | null };
+/** `rang` = Ligaplatz am Saisonende (Prognose), `rangHeute` = Ligaplatz heute, beide 1 = bester. */
+export type SaisonendeZelle = { eignung: number; rang: number | null; rangHeute: number | null };
 export type RangAmSaisonende = {
   seasonId: string;
   matchdayId: string | null;
@@ -36,8 +37,10 @@ export type RangAmSaisonende = {
 export type PlanStand = Record<string, { modus?: PlayerTrainingMode; ziel?: PlayerTrainingsZiel | null }>;
 
 type Attribute = Map<string, PlayerGeneratorAttributes>;
+/** Vorausgerechnete Werte je Team samt dem Stand, aus dem sie kommen (geht an den Kindprozess und zurück). */
+export type TeamStaende = Map<string, { signatur: string; attribute: Attribute }>;
 type Merker = {
-  teams: Map<string, { signatur: string; attribute: Attribute }>;
+  teams: TeamStaende;
   welt: { schluessel: string; ende: Map<string, Record<string, number>> } | null;
   /** Ein Lauf je Spielstand: gleichzeitige Anfragen rechnen nicht doppelt. */
   lauf: Promise<unknown>;
@@ -63,6 +66,14 @@ export function leereRangSaisonendeMerker() {
   MERKER.clear();
 }
 
+export function teamStaendeVon(saveKey: string): TeamStaende {
+  return merkerFuer(saveKey).teams;
+}
+
+export function merkeTeamStaende(saveKey: string, staende: TeamStaende) {
+  merkerFuer(saveKey).teams = staende;
+}
+
 const modusVon = (player: Player): PlayerTrainingMode =>
   player.trainingMode === "leicht" || player.trainingMode === "hart" ? player.trainingMode : "mittel";
 
@@ -84,6 +95,25 @@ function teamSignatur(gameState: GameState, teamId: string, kader: Player[]): st
     gameState.seasonState.teamFacilities?.[teamId] ?? null,
     (gameState.seasonState.lineupDrafts ?? []).filter((d) => d.teamId === teamId),
   ]);
+}
+
+function kaderJeTeamVon(gameState: GameState): Map<string, Player[]> {
+  const spieler = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const kaderJeTeam = new Map<string, Player[]>();
+  for (const r of gameState.rosters) {
+    const p = spieler.get(r.playerId);
+    if (!p) continue;
+    const kader = kaderJeTeam.get(r.teamId);
+    if (kader) kader.push(p);
+    else kaderJeTeam.set(r.teamId, [p]);
+  }
+  return kaderJeTeam;
+}
+
+/** Kennung der ganzen Rechnung (billig): gleich heißt, das letzte Ergebnis für dieses Team gilt noch. */
+export function rangSaisonendeSignatur(gameState: GameState, teamId: string, plaene?: PlanStand): string {
+  const stand = mitPlanStand(gameState, teamId, plaene);
+  return [teamId, ...[...kaderJeTeamVon(stand)].flatMap(([id, kader]) => [id, teamSignatur(stand, id, kader)])].join("\u0001");
 }
 
 function prognoseFuerTeam(gameState: GameState, kader: Player[], kontext: TrainingsZielKontext): Attribute {
@@ -126,15 +156,7 @@ async function rechne(
 ): Promise<RangAmSaisonende> {
   const gameState = mitPlanStand(input.gameState, input.teamId, input.plaene);
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
-  const spieler = new Map(gameState.players.map((p) => [p.id, p] as const));
-  const kaderJeTeam = new Map<string, Player[]>();
-  for (const r of gameState.rosters) {
-    const p = spieler.get(r.playerId);
-    if (!p) continue;
-    const kader = kaderJeTeam.get(r.teamId);
-    if (kader) kader.push(p);
-    else kaderJeTeam.set(r.teamId, [p]);
-  }
+  const kaderJeTeam = kaderJeTeamVon(gameState);
 
   let kontext: TrainingsZielKontext | null = null;
   const signaturen: string[] = [];
@@ -179,12 +201,13 @@ async function rechne(
   let ligaGroesse: number | null = null;
   const kader = kaderJeTeam.get(input.teamId) ?? [];
   if (kader.length > 0) {
-    const liga = ligaMitspieler(gameState, kader[0]!.id).map((p) => ({ ...p, disciplineRatings: ende.get(p.id) ?? p.disciplineRatings }));
+    const ligaHeute = ligaMitspieler(gameState, kader[0]!.id);
+    const liga = ligaHeute.map((p) => ({ ...p, disciplineRatings: ende.get(p.id) ?? p.disciplineRatings }));
     ligaGroesse = liga.length;
     for (const p of kader) {
       const zellen: Record<string, SaisonendeZelle> = {};
       for (const [d, eignung] of Object.entries(ende.get(p.id) ?? {})) {
-        zellen[d] = { eignung, rang: ligaRang(liga, p.id, d, eignung).rangLiga };
+        zellen[d] = { eignung, rang: ligaRang(liga, p.id, d, eignung).rangLiga, rangHeute: ligaRang(ligaHeute, p.id, d, p.disciplineRatings?.[d]).rangLiga };
       }
       ergebnis[p.id] = zellen;
     }

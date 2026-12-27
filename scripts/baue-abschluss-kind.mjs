@@ -4,7 +4,8 @@
  * rund 1,5 Sekunden je Lauf. JSON bleibt Datei (`require`), sonst hielte der Prozess den Text zusaetzlich als Quelltext fest.
  * Laeuft am Ende von `npm run build`. Fehlt die Datei, nimmt der Server wie bisher `tsx`.
  *
- * Aufruf: node scripts/baue-abschluss-kind.mjs [Zieldatei, Standard .next/abschluss-kind.cjs; muss im Projektordner liegen]
+ * Aufruf: node scripts/baue-abschluss-kind.mjs [Zieldatei, Standard .next/abschluss-kind.cjs; muss im Projektordner liegen] [Einstieg]
+ * Der zweite Parameter baut auf dieselbe Weise einen anderen Kindprozess (27.12.: Rang am Saisonende).
  */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,7 +31,7 @@ const jsonBleibtDatei = {
 
 await build({
   absWorkingDir: wurzel,
-  entryPoints: ["lib/season/abschluss-nebenlauf-lauf.ts"],
+  entryPoints: [process.argv[3] ?? "lib/season/abschluss-nebenlauf-lauf.ts"],
   outfile: ziel,
   bundle: true,
   platform: "node",

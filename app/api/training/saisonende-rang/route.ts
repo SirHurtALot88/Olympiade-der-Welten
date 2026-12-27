@@ -7,9 +7,8 @@ import { canFoundationLocalUserManageTeam } from "@/lib/foundation/foundation-ad
 import { canOwnerManageTeam, getTeamControlSettings, ownsTeamAsSaveCreatorOnDefaultSlot } from "@/lib/foundation/team-control-settings";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { resolveSaveCreatedByOwnerId } from "@/lib/room/server-authoritative-write-guard";
-import { berechneRangAmSaisonende, type PlanStand } from "@/lib/training/rang-saisonende";
-
-const luft = () => new Promise<void>((fertig) => setImmediate(fertig));
+import type { PlanStand } from "@/lib/training/rang-saisonende";
+import { holeRangAmSaisonende } from "@/lib/training/rang-saisonende-kind";
 
 /** Planstand des eigenen Teams aus der Adresse; Unbekanntes fällt weg. */
 function lesePlaene(roh: string | null): PlanStand {
@@ -51,13 +50,8 @@ export async function GET(request: Request) {
         ownsTeamAsSaveCreatorOnDefaultSlot(settings, ownerId, resolveSaveCreatedByOwnerId(saveId)));
     if (!canFoundationLocalUserManageTeam(darf)) return NextResponse.json({ error: "team_not_owned" }, { status: 403 });
 
-    const ergebnis = await berechneRangAmSaisonende({
-      gameState: save.gameState,
-      teamId,
-      saveKey: saveId,
-      plaene: lesePlaene(searchParams.get("plaene")),
-      pause: luft,
-    });
+    const ergebnis = await holeRangAmSaisonende({ gameState: save.gameState, saveId, teamId, plaene: lesePlaene(searchParams.get("plaene")) });
+    if (!ergebnis) return NextResponse.json({ error: "rang_saisonende_gerade_nicht" }, { status: 503 });
     return NextResponse.json(ergebnis);
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "rang_saisonende_failed" }, { status: 500 });
