@@ -11,6 +11,7 @@
  *
  * Rein, ohne node:-Importe. Ohne Stempel (Regel "alt", Manager-Spielstand, kein Lebenslauf) gibt es keine Entwicklungsplaetze (0).
  */
+import { gehaltsFaktor } from "@/lib/leihe/leihe-gehalt";
 import { handgeldProJahrAusEintrag } from "@/lib/contracts/handgeld";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { resolveNegotiatedAnnualSalary } from "@/lib/foundation/player-economy-contract";
@@ -137,5 +138,5 @@ export function entwicklungsGehaltFuerApron(gameState: Quelle, teamId: string): 
   const k = entwicklungsKaderVon(gameState, teamId);
   if (k.belegtIds.length === 0) return 0;
   const ids = new Set(k.belegtIds);
-  return gameState.rosters.filter((eintrag) => eintrag.teamId === teamId && ids.has(eintrag.playerId)).reduce((summe, eintrag) => summe + negotiatedJahr(eintrag), 0);
+  return gameState.rosters.filter((eintrag) => eintrag.teamId === teamId && ids.has(eintrag.playerId)).reduce((summe, eintrag) => summe + gehaltsFaktor(eintrag, teamId) * negotiatedJahr(eintrag), 0);
 }

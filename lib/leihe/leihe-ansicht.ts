@@ -3,7 +3,7 @@
  * Fremde Marktwerte bleiben eine Spanne (`marktwertSichtVon`); Gebuehr und Kaufoption sind Preise der Gegenseite und stehen genau da.
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
-import type { GameState, LeihBuch } from "@/lib/data/olyDataTypes";
+import type { GameState, LeihBuch, Player } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { gmPortraetPfad } from "@/lib/foundation/gm-aussehen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
@@ -25,7 +25,6 @@ import {
   leiheWegSperre,
   mitLeihBuch,
   pruefeLeihe,
-  rangImKader,
   ruefeZurueck,
   spielerWill,
   verliehene,
@@ -33,12 +32,15 @@ import {
   type LeiheBedingungen,
   type LeiheKosten,
 } from "@/lib/leihe/leihe";
-import { kiLeihAntwort, LEIHE_KI } from "@/lib/leihe/leihe-ki";
+import { kiLeihHartesNein, kiLeihUrteil, LEIHE_KI } from "@/lib/leihe/leihe-ki";
 import { marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
 import { marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
 import { vorstandGibtAbloeseFrei } from "@/lib/market/angebot-vorgang";
 import { leiheAktivFuer } from "@/lib/resolve/leihe";
+import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { scoutFundWissensStufe, sichtbarerBereich } from "@/lib/scouting/scout-auftraege";
+import { baueScoutKaderKontext, scoutKaderWirkung } from "@/lib/scouting/scout-kaderwirkung";
 
 export type LeiheRichtung = "leihen" | "verleihen";
 
@@ -49,10 +51,13 @@ export type LeiheWunsch = {
   gehaltsAnteil?: number;
   einsatzVersprechen?: boolean;
   kaufOption?: boolean;
+  /** Ausgehandelter Preis der Kaufoption und der Leihgebühr; ohne Angabe der Listenpreis. */
+  kaufOptionPreis?: number;
+  gebuehr?: number;
   rueckruf?: boolean;
 };
 
-type Spieler = { id: string; name: string; bild: string | null; alter: number | null; marktwert: string; einsaetze: string; sperre: string | null };
+type Spieler = { id: string; name: string; bild: string | null; alter: number | null; marktwert: string; einsaetze: string | null; staerkste: string | null; sperre: string | null };
 
 export type LeiheAnsicht = {
   partner: { teamId: string; name: string; manager: string; bild: string | null; logo: string | null; stufe: string; mensch: boolean };
@@ -60,8 +65,10 @@ export type LeiheAnsicht = {
   fenster: "sommer" | "winter" | null;
   richtung: LeiheRichtung;
   spieler: Spieler[];
-  wahl: (Spieler & { rang: number; vorher: string }) | null;
-  bedingungen: { dauer: "winter" | "saisonende"; gehaltsAnteil: number; einsatzVersprechen: boolean; kaufOption: number | null; rueckruf: boolean; winterMoeglich: boolean; optionPreis: number | null };
+  wahl: (Spieler & { bringt: string | null }) | null;
+  /** Das letzte Wort des KI-Managers; `null` bei Mitspielern. */
+  antwort: { art: "offen" | "ja" | "gegen" | "nein"; spruch: string } | null;
+  bedingungen: { gebuehr: number; dauer: "winter" | "saisonende"; gehaltsAnteil: number; einsatzVersprechen: boolean; kaufOption: number | null; rueckruf: boolean; winterMoeglich: boolean; optionPreis: number | null };
   kosten: (LeiheKosten & { haelfte: number; apron: string }) | null;
   kader: { ausleiher: string; eigene: number; max: number; plaetze: number; geliehen: Array<{ name: string; bild: string | null; geliehen: boolean }> };
   /** Warum der Knopf gesperrt ist (in Worten). */
@@ -70,6 +77,39 @@ export type LeiheAnsicht = {
   angebote: Array<{ id: string; satz: string; eigen: boolean }>;
   meldung: string | null;
 };
+
+/** Wie genau `ich` die Werte dieses Spielers sieht: eigene ganz, fremde nach Scouting-Wissen. */
+function wissen(gameState: GameState, ich: string, verleiher: string, playerId: string): number {
+  return verleiher === ich ? 5 : scoutFundWissensStufe(gameState, ich, playerId);
+}
+
+function staerksteDisziplin(gameState: GameState, ich: string, verleiher: string, p: Player): string | null {
+  const stufe = wissen(gameState, ich, verleiher, p.id);
+  const nebelAus = isScoutingNebelAus(gameState);
+  let beste: { name: string; wert: number } | null = null;
+  for (const d of gameState.disciplines ?? []) {
+    const roh = p.disciplineRatings?.[d.id];
+    if (typeof roh !== "number") continue;
+    const sicht = sichtbarerBereich(roh, stufe, nebelAus);
+    const wert = (sicht.von + sicht.bis) / 2;
+    if (!beste || wert > beste.wert) beste = { name: d.name, wert };
+  }
+  return beste?.name ?? null;
+}
+
+/** Was er dem Ausleiher bringt: die Disziplin mit dem groessten Sprung in der Liga, nie ein Wert von ihm selbst. */
+function bringtText(gameState: GameState, ich: string, verleiher: string, ausleiher: string, playerId: string): string | null {
+  const p = gameState.players.find((x) => x.id === playerId);
+  if (!p || !gameState.disciplines?.length) return null;
+  const zeilen = scoutKaderWirkung(baueScoutKaderKontext(gameState, ausleiher), p, wissen(gameState, ich, verleiher, playerId), isScoutingNebelAus(gameState));
+  const bei = ausleiher === ich ? "Bei euch" : `Bei ${teamName(gameState, ausleiher)}`;
+  const sprung = (z: (typeof zeilen)[number]) => z.liga.vorher - (z.liga.nachherBest + z.liga.nachherSchlecht) / 2;
+  const beste = [...zeilen].sort((a, b) => sprung(b) - sprung(a) || a.kaderBest - b.kaderBest)[0];
+  if (!beste) return null;
+  if (sprung(beste) <= 0) return `${bei} bringt er in keiner Disziplin einen Platz in der Liga.`;
+  const platz = beste.liga.nachherBest === beste.liga.nachherSchlecht ? `${beste.liga.nachherBest}` : `${beste.liga.nachherBest} bis ${beste.liga.nachherSchlecht}`;
+  return `${bei} im ${beste.name} Platz ${platz} statt ${beste.liga.vorher}`;
+}
 
 function spielerKarte(gameState: GameState, ich: string, verleiher: string, playerId: string): Spieler {
   const p = gameState.players.find((x) => x.id === playerId)!;
@@ -80,7 +120,8 @@ function spielerKarte(gameState: GameState, ich: string, verleiher: string, play
     bild: getPlayerPortraitBrowserUrl(playerId, p.portraitUrl, p.portraitPath, { variant: "preview" }) ?? null,
     alter: alterVonSpieler(gameState, playerId) ?? null,
     marktwert: `${marktwertAnzeigeText(marktwertSichtVon(gameState, ich, p))} C`,
-    einsaetze: bild ? `${bild.einsaetze} von ${bild.von}, ${bild.wann}` : "noch keine",
+    einsaetze: bild ? `${bild.einsaetze} von ${bild.von}, ${bild.wann}` : null,
+    staerkste: staerksteDisziplin(gameState, ich, verleiher, p),
     sperre: leihbarSperre(gameState, verleiher, playerId),
   };
 }
@@ -92,7 +133,7 @@ function bedingungenAus(gameState: GameState, w: LeiheWunsch, ich: string, gegen
   const [verleiher, ausleiher] = richtung === "leihen" ? [gegen, ich] : [ich, gegen];
   const anteil = Math.round(Math.max(LEIHE_ZAHLEN.anteilMin, Math.min(1, w.gehaltsAnteil ?? LEIHE_KI.anteil)) * 10) / 10;
   const optionPreis = dauer === "winter" ? null : Math.ceil(Math.max(marktwertFuerId(gameState, playerId) * LEIHE_KI.optionAufschlag, kaufOptionMindestens(gameState, playerId)));
-  return { verleiherTeamId: verleiher, ausleiherTeamId: ausleiher, playerId, dauer, gehaltsAnteil: anteil, einsatzVersprechen: w.einsatzVersprechen ?? false, kaufOption: w.kaufOption ? optionPreis : null, rueckruf: w.rueckruf ?? false };
+  return { verleiherTeamId: verleiher, ausleiherTeamId: ausleiher, playerId, dauer, gehaltsAnteil: anteil, einsatzVersprechen: w.einsatzVersprechen ?? false, kaufOption: w.kaufOption ? (w.kaufOptionPreis ?? optionPreis) : null, rueckruf: w.rueckruf ?? false, ...(w.gebuehr != null ? { gebuehr: w.gebuehr } : {}) };
 }
 
 function sperreFuer(gameState: GameState, ich: string, gegen: string, b: LeiheBedingungen): string | null {
@@ -102,7 +143,7 @@ function sperreFuer(gameState: GameState, ich: string, gegen: string, b: LeiheBe
   if (ich === b.ausleiherTeamId && sofort > 0 && !vorstandGibtAbloeseFrei(gameState, ich, sofort)) return `Der Vorstand gibt ${geldText(sofort)} dafür nicht frei.`;
   if (!istKiTeam(gameState, gegen) && !(leiheUnterMenschenErlaubt(gameState, ich) && leiheUnterMenschenErlaubt(gameState, gegen))) return "Ein delegiertes Team schließt mit Menschen keine Leihen.";
   if (!spielerWill(gameState, b.ausleiherTeamId, b.playerId)) return `${spielerName(gameState, b.playerId)} will spielen und sieht dort keine Chance.`;
-  return null;
+  return istKiTeam(gameState, gegen) ? kiLeihHartesNein(gameState, ich, b) : null;
 }
 
 function laufende(gameState: GameState, ich: string): LeiheAnsicht["laufend"] {
@@ -125,7 +166,7 @@ function laufende(gameState: GameState, ich: string): LeiheAnsicht["laufend"] {
   });
 }
 
-export function leiheAnsicht(gameState: GameState, ich: string, gegen: string, w: LeiheWunsch = {}, meldung: string | null = null): LeiheAnsicht | null {
+export function leiheAnsicht(gameState: GameState, ich: string, gegen: string, w: LeiheWunsch = {}, meldung: string | null = null, verhandeln = false): LeiheAnsicht | null {
   if (!leiheAktivFuer(gameState) && geliehene(gameState, ich).length + verliehene(gameState, ich).length === 0) return null;
   const meinTeam = gameState.teams.find((t) => t.teamId === ich);
   const team = gameState.teams.find((t) => t.teamId === gegen);
@@ -145,7 +186,17 @@ export function leiheAnsicht(gameState: GameState, ich: string, gegen: string, w
   const klappt = (id: string) => !sperreFuer(gameState, ich, gegen, bedingungenAus(gameState, { ...w, richtung }, ich, gegen, id));
   const playerId =
     spieler.find((s) => s.id === w.playerId)?.id ?? (spieler.find((s) => !s.sperre && klappt(s.id)) ?? spieler.find((s) => !s.sperre))?.id ?? null;
-  const b = playerId ? bedingungenAus(gameState, { ...w, richtung }, ich, gegen, playerId) : null;
+  // Ausgehandelte Preise gelten nur fuer den Spieler, ueber den geredet wurde.
+  const preise = playerId === w.playerId ? w : { ...w, gebuehr: undefined, kaufOptionPreis: undefined };
+  let b = playerId ? bedingungenAus(gameState, { ...preise, richtung }, ich, gegen, playerId) : null;
+  let antwort: LeiheAnsicht["antwort"] = mensch
+    ? null
+    : { art: "offen", spruch: richtung === "leihen" ? "Macht mir ein Angebot. Sitzt er bei uns nur herum, hat keiner etwas davon." : "Wenn der Preis stimmt, nehmen wir ihn." };
+  if (b && !mensch && verhandeln) {
+    const urteil = kiLeihUrteil(gameState, ich, b);
+    antwort = { art: urteil.art, spruch: urteil.spruch };
+    if (urteil.art === "gegen") b = urteil.vorschlag;
+  }
   const k = b ? leiheKosten(gameState, b) : null;
   const borrowerTeam = gameState.teams.find((t) => t.teamId === ausleiher);
   const max = getTeamPlayerMax(borrowerTeam, gameState.teamIdentities?.find((i) => i.teamId === ausleiher));
@@ -160,8 +211,10 @@ export function leiheAnsicht(gameState: GameState, ich: string, gegen: string, w
     fenster: leiheFenster(gameState),
     richtung,
     spieler,
-    wahl: karte ? { ...karte, rang: rangImKader(gameState, ausleiher, karte.id), vorher: teamName(gameState, verleiher) } : null,
+    wahl: karte ? { ...karte, bringt: bringtText(gameState, ich, verleiher, ausleiher, karte.id) } : null,
+    antwort,
     bedingungen: {
+      gebuehr: k?.gebuehr ?? 0,
       dauer: b?.dauer ?? "saisonende",
       gehaltsAnteil: b?.gehaltsAnteil ?? LEIHE_KI.anteil,
       einsatzVersprechen: b?.einsatzVersprechen ?? false,
@@ -225,7 +278,7 @@ export function leiheZug(gameState: GameState, ich: string, aktion: LeiheAktion,
     const id = `leihangebot-${gameState.season.id}-${buch.angebote.length + 1}-${ich}`;
     return { ok: true, gameState: mitAngebot(gameState, [...buch.angebote, { id, vonTeamId: ich, anTeamId: gegen, ...b, seasonId: gameState.season.id, status: "offen" }]), meldung: "Dein Vorschlag liegt jetzt bei deinem Mitspieler." };
   }
-  const nein = kiLeihAntwort(gameState, ich, b);
-  if (nein) return { ok: false, grund: nein };
+  const urteil = kiLeihUrteil(gameState, ich, b);
+  if (urteil.art !== "ja") return { ok: false, grund: urteil.spruch };
   return { ok: true, gameState: fuehreLeiheAus(gameState, b), meldung: `Abgemacht. ${spielerName(gameState, b.playerId)} ${ich === b.ausleiherTeamId ? "spielt jetzt bei dir" : `spielt jetzt für ${teamName(gameState, gegen)}`}.` };
 }

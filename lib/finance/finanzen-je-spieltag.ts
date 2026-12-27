@@ -23,6 +23,7 @@
  * RUNDUNG: jeder Betrag wird auf 0,1 gerundet (wie `team.cash`), der Rest geht als `rest` in die naechste Buchung. Die
  * Saisonsumme weicht dadurch hoechstens 0,05 vom exakten Jahresbetrag ab, und Kasse = Summe der Buchungen bleibt exakt.
  */
+import { gehaltsFaktor } from "@/lib/leihe/leihe-gehalt";
 import { gemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState, RosterEntry, SeasonState, SpieltagFinanzBuchung } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -231,10 +232,11 @@ export function kaderJahresgehaltAmSpieltag(
   const seasonId = gameState.season?.id ?? "";
   let summe = 0;
   for (const entry of gameState.rosters) {
-    if (entry.teamId !== teamId) continue;
+    const faktor = gehaltsFaktor(entry, teamId);
+    if (!faktor) continue;
     const player = playerById.get(entry.playerId) ?? null;
     const aktuell = resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0;
-    summe += matchdayIndex == null ? aktuell : gehaltAmSpieltag(entry, seasonId, aktuell, matchdayIndex);
+    summe += faktor * (matchdayIndex == null ? aktuell : gehaltAmSpieltag(entry, seasonId, aktuell, matchdayIndex));
   }
   return summe;
 }
@@ -248,11 +250,12 @@ export function nieFaelligeGehaltRaten(gameState: Pick<GameState, "players" | "r
   let summe = 0;
   for (const entry of gameState.rosters) {
     const ab = entry.spielberechtigtAb;
-    if (entry.teamId !== teamId || !ab || ab.seasonId !== seasonId) continue;
+    const faktor = gehaltsFaktor(entry, teamId);
+    if (!faktor || !ab || ab.seasonId !== seasonId) continue;
     const spieltage = Math.min(bis, ab.matchdayIndex - 1) - gebucht;
     if (spieltage <= 0) continue;
     const player = gameState.players.find((p) => p.id === entry.playerId) ?? null;
-    summe += (resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0) * spieltage;
+    summe += faktor * (resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0) * spieltage;
   }
   return summe;
 }

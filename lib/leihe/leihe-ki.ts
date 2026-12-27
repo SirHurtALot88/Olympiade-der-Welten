@@ -12,6 +12,7 @@ import {
   fuehreLeiheAus,
   geliehene,
   leihBuchVon,
+  listenGebuehr,
   leiheFenster,
   leiheKosten,
   kaufOptionMindestens,
@@ -55,37 +56,90 @@ export function kiLeihPlan(gameState: GameState, teamId: string): { verleiht: st
 }
 
 /** Was der Ausleiher sofort zahlt, muss er locker haben. */
+const geldZahl = (wert: number) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(wert);
+
+/** Zwischen KI-Klubs gilt der Listenpreis: nimmt der Ausleiher ihn so? */
+function kiNimmt(gameState: GameState, b: LeiheBedingungen): boolean {
+  return kiLeihUrteil(gameState, b.verleiherTeamId, b).art === "ja" && ausleiherKannZahlen(gameState, b);
+}
+
 function ausleiherKannZahlen(gameState: GameState, b: LeiheBedingungen): boolean {
   const sofort = leiheKosten(gameState, b).sofort;
   return sofort <= 0 || (kasseFreiFuerKauf(gameState, b.ausleiherTeamId) >= sofort && vorstandGibtAbloeseFrei(gameState, b.ausleiherTeamId, sofort));
 }
 
-function kiLeihtAus(gameState: GameState, b: LeiheBedingungen): string | null {
+/** Antwort des KI-Managers auf ein Angebot: ja, ein Gegenvorschlag (mit den Werten, die er nimmt) oder ein Nein mit Grund. */
+export type LeihUrteil = { art: "ja"; spruch: string } | { art: "gegen"; spruch: string; vorschlag: LeiheBedingungen } | { art: "nein"; spruch: string };
+
+const auf = (wert: number) => Math.ceil(wert * 10 - 1e-9) / 10;
+const ab = (wert: number) => Math.floor(wert * 10 + 1e-9) / 10;
+const prozent = (anteil: number) => `${Math.round(anteil * 100)} %`;
+
+/** Woran keine Zahl etwas aendert. `null` = man kann reden. */
+export function kiLeihHartesNein(gameState: GameState, menschTeamId: string, b: LeiheBedingungen): string | null {
   const { verleiherTeamId: verleiher, ausleiherTeamId: ausleiher, playerId } = b;
-  if (klubStufe(klubWert(gameState, verleiher, ausleiher)) === "verfeindet") return "An euch verleihen wir niemanden.";
-  if (rangImKader(gameState, verleiher, playerId) <= K.unverkaeuflich) return `${spielerName(gameState, playerId)} brauchen wir selbst.`;
-  const anteil = befreundet(gameState, verleiher, ausleiher) ? K.anteilFreunde : K.anteil;
-  if (b.gehaltsAnteil < anteil - 1e-9) return `Beim Gehalt müsst ihr mehr tragen, mindestens ${Math.round(anteil * 100)} %.`;
-  if (b.kaufOption != null) {
-    const min = Math.ceil(marktwertFuerId(gameState, playerId) * K.optionAufschlag);
-    if (b.kaufOption < min) return `Eine Kaufoption gibt es ab ${min} C.`;
+  if (menschTeamId === ausleiher) {
+    if (klubStufe(klubWert(gameState, verleiher, ausleiher)) === "verfeindet") return "An euch verleihen wir niemanden.";
+    if (rangImKader(gameState, verleiher, playerId) <= K.unverkaeuflich) return `${spielerName(gameState, playerId)} brauchen wir selbst.`;
+    if (verliehene(gameState, verleiher).length >= LEIHE_ZAHLEN.plaetze) return "Wir haben schon genug verliehen.";
+    return null;
   }
-  const verliehen = verliehene(gameState, verleiher).length;
-  if (verliehen >= LEIHE_ZAHLEN.plaetze) return "Wir haben schon genug verliehen.";
+  if (!spielerWill(gameState, ausleiher, playerId) || rangImKader(gameState, ausleiher, playerId) > 8) return "Er hilft uns nicht genug.";
   return null;
 }
 
-function kiNimmt(gameState: GameState, b: LeiheBedingungen): string | null {
-  if (!spielerWill(gameState, b.ausleiherTeamId, b.playerId) || rangImKader(gameState, b.ausleiherTeamId, b.playerId) > 8) return "Er hilft uns nicht genug.";
-  if (b.gehaltsAnteil > 0.8) return "Vom Gehalt müsst ihr mehr selbst tragen.";
-  if (b.kaufOption != null && b.kaufOption > kaufOptionMindestens(gameState, b.playerId) * 1.6) return "So eine Kaufoption nutzt uns nichts.";
-  if (!ausleiherKannZahlen(gameState, b)) return "Dafür ist gerade kein Geld da.";
-  return null;
-}
-
-/** Antwort des KI-Klubs auf die Anfrage eines Menschen. `null` = einverstanden. */
-export function kiLeihAntwort(gameState: GameState, menschTeamId: string, b: LeiheBedingungen): string | null {
-  return menschTeamId === b.ausleiherTeamId ? kiLeihtAus(gameState, b) : kiNimmt(gameState, b);
+/**
+ * Was der KI-Manager zu Gebuehr, Gehaltsanteil, Einsatz-Versprechen und Kaufoption sagt. Als Verleiher hat er eine Untergrenze (ein Versprechen
+ * senkt sie), als Ausleiher eine Obergrenze. Sein Gegenvorschlag kommt euch in der Gebuehr halb entgegen, nie ueber seine Grenze hinaus.
+ */
+export function kiLeihUrteil(gameState: GameState, menschTeamId: string, b: LeiheBedingungen): LeihUrteil {
+  const hart = kiLeihHartesNein(gameState, menschTeamId, b);
+  if (hart) return { art: "nein", spruch: hart };
+  const freund = befreundet(gameState, b.verleiherTeamId, b.ausleiherTeamId);
+  const liste = listenGebuehr(gameState, b.playerId, b.dauer);
+  const gebuehr = leiheKosten(gameState, b).gebuehr;
+  const vorschlag: LeiheBedingungen = { ...b, gebuehr };
+  const punkte: string[] = [];
+  if (menschTeamId === b.ausleiherTeamId) {
+    const boden = auf(Math.max(0, liste * (freund ? 0.7 : 0.9) - (b.einsatzVersprechen ? 0.2 * liste : 0)));
+    const anteil = Math.max(LEIHE_ZAHLEN.anteilMin, (freund ? K.anteilFreunde : K.anteil) - (b.einsatzVersprechen ? 0.1 : 0));
+    const option = Math.ceil(marktwertFuerId(gameState, b.playerId) * K.optionAufschlag);
+    if (gebuehr < boden - 1e-9) {
+      vorschlag.gebuehr = Math.max(boden, auf((liste + gebuehr) / 2));
+      punkte.push(`${geldZahl(vorschlag.gebuehr)} C Leihgebühr`);
+    }
+    if (b.gehaltsAnteil < anteil - 1e-9) {
+      vorschlag.gehaltsAnteil = Math.round(anteil * 10) / 10;
+      punkte.push(`ihr tragt ${prozent(vorschlag.gehaltsAnteil)} vom Gehalt`);
+    }
+    if (b.kaufOption != null && b.kaufOption < option) {
+      vorschlag.kaufOption = option;
+      punkte.push(`die Kaufoption liegt bei ${option} C`);
+    }
+  } else {
+    const rang = rangImKader(gameState, b.ausleiherTeamId, b.playerId);
+    if (b.einsatzVersprechen && rang > 6) {
+      vorschlag.einsatzVersprechen = false;
+      punkte.push("versprechen kann ich euch keine Einsätze");
+    }
+    const deckel = ab(liste * (freund ? 1.2 : 1.05) - (vorschlag.einsatzVersprechen ? 0.2 * liste : 0));
+    const option = Math.floor(kaufOptionMindestens(gameState, b.playerId) * 1.6);
+    if (gebuehr > deckel + 1e-9) {
+      vorschlag.gebuehr = Math.min(deckel, ab((liste + gebuehr) / 2));
+      punkte.push(`mehr als ${geldZahl(vorschlag.gebuehr)} C Gebühr zahlen wir nicht`);
+    }
+    if (b.gehaltsAnteil > 0.8 + 1e-9) {
+      vorschlag.gehaltsAnteil = 0.8;
+      punkte.push(`wir tragen höchstens ${prozent(0.8)} vom Gehalt`);
+    }
+    if (b.kaufOption != null && b.kaufOption > option) {
+      vorschlag.kaufOption = option;
+      punkte.push(`die Kaufoption höchstens ${option} C`);
+    }
+    if (!ausleiherKannZahlen(gameState, vorschlag)) return { art: "nein", spruch: "Dafür ist gerade kein Geld da." };
+  }
+  if (punkte.length === 0) return { art: "ja", spruch: "So machen wir das." };
+  return { art: "gegen", spruch: `So noch nicht. ${punkte.join(", ").replace(/^./, (c) => c.toUpperCase())}, dann ja.`, vorschlag };
 }
 
 /** Der Durchgang der KI-Klubs untereinander, je Saison und Fenster einmal. Rein. */
@@ -112,7 +166,7 @@ export function kiLeihRunde(gameState: GameState): GameState {
         .sort((a, b) => a.rang - b.rang || (a.t < b.t ? -1 : 1));
       for (const { t } of ziele) {
         const b: LeiheBedingungen = { verleiherTeamId: verleiher, ausleiherTeamId: t, playerId, dauer: "saisonende", gehaltsAnteil: K.anteil, einsatzVersprechen: false, kaufOption: null, rueckruf: false };
-        if (pruefeLeihe(stand, b) || kiNimmt(stand, b)) continue;
+        if (pruefeLeihe(stand, b) || !kiNimmt(stand, b)) continue;
         stand = fuehreLeiheAus(stand, b);
         genommen.add(t);
         anzahl += 1;

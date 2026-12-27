@@ -14,13 +14,20 @@ Vorgabe Chris (27.12.): Konzept Transfermarkt und Klubbeziehungen „bitte einba
 
 ## Geld (Startwerte, ungemessen)
 
-- Gebühr 8 % des Marktwerts je Saison, halbe Saison die Hälfte, mindestens 0,5 C, sofort.
-- Der Ausleiher trägt 50 bis 100 % des Gehalts für die Leihzeit. Die Saisonabrechnung bucht das volle Gehalt bei dem, der den Spieler dann führt
-  (bis Saisonende der Ausleiher, bis zum Winter wieder der Verleiher); den Anteil der anderen Seite zahlt man sich deshalb gleich beim Abschluss.
+- Listenpreis der Gebühr: 8 % des Marktwerts je Saison, halbe Saison die Hälfte, mindestens 0,5 C, sofort. Verhandelbar.
+- Der Ausleiher trägt 50 bis 100 % des Gehalts für die Leihzeit. Jede Gehaltssumme (Buchung, Budget, 1st Apron, 2nd Apron) rechnet ihm nur
+  seinen Anteil an und dem Verleiher den Rest (`lib/leihe/leihe-gehalt.ts`). Nur ohne Gehalt je Spieltag fließt bei Halbjahres-Leihen ein Ausgleich.
 - Einsatz-Versprechen: ab 60 % Einsätzen halbe Gebühr zurück, unter 30 % die Gebühr noch einmal.
 - Kaufoption (nur bis Saisonende): Preis steht vorher fest, mindestens Marktwert. Ziehen nach dem letzten Spieltag, vollzogen beim Saisonwechsel; der
   Spieler muss mindestens die halbe Zeit gespielt haben. Der Vertrag geht mit.
 - Rückruf nur in der Winterpause und nur, wenn vereinbart.
+
+## Verhandeln
+
+Der KI-Manager antwortet auf Gebühr, Gehaltsanteil, Einsatz-Versprechen und Kaufoption mit ja, Gegenvorschlag oder Nein mit Grund
+(`kiLeihUrteil`). Als Verleiher: Gebühr ab 90 % vom Listenpreis (Freunde 70 %), ein Versprechen senkt sie um weitere 20 %; Gehalt ab 60 %
+(Freunde 50 %, mit Versprechen 10 Punkte weniger); Kaufoption ab Marktwert mal 1,15. Als Ausleiher: Gebühr bis 105 % (Freunde 120 %), Gehalt bis
+80 %, Kaufoption bis Marktwert mal 1,6. Alle Zahlen ungemessen.
 
 ## Geliehen heißt geliehen
 
@@ -37,7 +44,10 @@ Klub eine je Richtung. Läuft zum Ende der Preseason Woche 3 und nach Winterpaus
 `lib/leihe/leihe{,-ki,-ansicht}.ts`, `app/api/klub/leihe/`, `app/foundation/leihe/LeihFenster.tsx` (Knopf „Leihe“ in der Klub-Akte). Daten:
 `RosterEntry.leihe`, `seasonState.leihBuch`.
 
+## Postfach
+
+Am Saisonende steht jede noch offene Kaufoption einmal im Postfach (`lib/foundation/inbox-leihe.ts`).
+
 ## Offen
 
-Anruf-Karte „ein Klub will leihen“, Postfach-Hinweis zur Kaufoption, Leihe als Zeile im Klubgespräch, Gehaltsbudget anteilig (heute trägt der
-Ausleiher das volle Gehalt im Budget, der Anteil des Verleihers kommt als Geld), Zahlen messen.
+Anruf-Karte „ein Klub will leihen“, Leihe als Zeile im Klubgespräch, Zahlen messen.

@@ -4,15 +4,15 @@
  * Der Leihspieler steht mit `RosterEntry.leihe` im Kader des Ausleihers: Aufstellung, Punkte, Entwicklung laufen damit ohne Sonderweg.
  * Wechseln kann er nicht (`frischVerlaengertGrund`), er sitzt auf einem Zusatzplatz (`entwicklungsKaderVon`).
  *
- * GELD: Die Gehaelter bucht die Saisonabrechnung bei dem, der den Spieler dann fuehrt (bei „bis Saisonende“ der Ausleiher, bei „bis zum
- * Winter“ wieder der Verleiher). Der Anteil der anderen Seite fliesst deshalb gleich beim Abschluss, zusammen mit der Gebuehr. Alles geht von
- * Kasse zu Kasse, es entsteht kein Geld.
+ * GELD: Sofort fliesst nur die Leihgebuehr. Das Gehalt teilt sich laufend: jede Gehaltssumme rechnet den Ausleiher mit seinem Anteil und
+ * den Verleiher mit dem Rest (`gehaltsFaktor`). Alles geht von Kasse zu Kasse, es entsteht kein Geld.
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, LeihBuch, LeiheVertrag, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { resolveNegotiatedAnnualSalary } from "@/lib/foundation/player-economy-contract";
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { istJeSpieltagSaison } from "@/lib/finance/finanzen-je-spieltag";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { bucheKlubTaten, istKiTeam, klubStufe, klubWert, type KlubTatEintrag } from "@/lib/klub/klub-beziehung";
 import { geldText, spielerName, teamName } from "@/lib/klub/klub-handel-lesen";
@@ -52,6 +52,8 @@ export type LeiheBedingungen = {
   einsatzVersprechen: boolean;
   kaufOption: number | null;
   rueckruf: boolean;
+  /** Ausgehandelte Gebuehr; ohne Angabe der Listenpreis (`listenGebuehr`). */
+  gebuehr?: number;
 };
 
 const runde = (wert: number) => Math.round(wert * 100) / 100;
@@ -173,23 +175,31 @@ export type LeiheKosten = {
   gehaltAusleiher: number;
   summe: number;
   gehaltJeSaison: number;
-  /** Fliesst sofort vom Ausleiher zum Verleiher (negativ: umgekehrt), ohne Gebuehr. */
+  /** Nur ohne Gehalt je Spieltag: was am Saisonende schief abgerechnet wuerde, fliesst gleich mit (sonst 0). */
   ausgleich: number;
-  /** Was der Ausleiher sofort zahlt (Gebuehr + Ausgleich, mindestens 0 gezeigt als Kassenwirkung). */
+  /** Was der Ausleiher sofort zahlt (Gebuehr + Ausgleich; negativ: der Verleiher zahlt). */
   sofort: number;
 };
 
-export function leiheKosten(gameState: GameState, b: Pick<LeiheBedingungen, "playerId" | "dauer" | "gehaltsAnteil">): LeiheKosten {
+/** Halbe Leihe (bis zum Winter oder ab dem Winter)? */
+function halbeSaison(gameState: GameState, dauer: LeiheDauer): boolean {
+  return dauer === "winter" || leiheFenster(gameState) === "winter";
+}
+
+export function listenGebuehr(gameState: GameState, playerId: string, dauer: LeiheDauer): number {
+  const teil = halbeSaison(gameState, dauer) ? 0.5 : 1;
+  return zehntel(Math.max(Z.gebuehrMin, Z.gebuehrAnteil * marktwertFuerId(gameState, playerId) * teil));
+}
+
+export function leiheKosten(gameState: GameState, b: Pick<LeiheBedingungen, "playerId" | "dauer" | "gehaltsAnteil" | "gebuehr">): LeiheKosten {
   const entry = gameState.rosters.find((r) => r.playerId === b.playerId);
   const gehalt = entry ? gehaltVon(entry) : 0;
-  const imWinter = leiheFenster(gameState) === "winter";
-  const halb = b.dauer === "winter" || imWinter;
-  const teil = halb ? 0.5 : 1;
-  const gebuehr = zehntel(Math.max(Z.gebuehrMin, Z.gebuehrAnteil * marktwertFuerId(gameState, b.playerId) * teil));
+  const teil = halbeSaison(gameState, b.dauer) ? 0.5 : 1;
+  const gebuehr = zehntel(b.gebuehr ?? listenGebuehr(gameState, b.playerId, b.dauer));
   const gehaltAusleiher = zehntel(gehalt * teil * b.gehaltsAnteil);
-  // „Bis zum Winter“: die Abrechnung trifft den Verleiher, der Ausleiher zahlt ihm seinen Anteil. Sonst trifft sie den Ausleiher mit dem vollen
-  // Jahresgehalt, der Verleiher zahlt ihm alles, was ueber dessen Anteil liegt.
-  const ausgleich = b.dauer === "winter" ? gehaltAusleiher : runde(gehaltAusleiher - gehalt);
+  // Ohne Gehalt je Spieltag bucht erst die Saisonabrechnung, und zwar nach dem Kader am Ende: „bis zum Winter“ ginge ganz an den Verleiher,
+  // „ab dem Winter“ laege eine ganze Saison beim Ausleiher.
+  const ausgleich = istJeSpieltagSaison(gameState) ? 0 : b.dauer === "winter" ? gehaltAusleiher : leiheFenster(gameState) === "winter" ? runde(-gehaltAusleiher) : 0;
   return { gebuehr, gehaltAusleiher, summe: runde(gebuehr + gehaltAusleiher), gehaltJeSaison: gehalt, ausgleich, sofort: runde(gebuehr + ausgleich) };
 }
 
@@ -205,6 +215,7 @@ export function pruefeLeihe(gameState: GameState, b: LeiheBedingungen): string |
   if (!fenster) return "Leihen geht nur vor der Saison und in der Winterpause.";
   if (b.dauer === "winter" && fenster === "winter") return "In der Winterpause leiht man bis zum Saisonende.";
   if (b.dauer === "winter" && mittelSpieltagNummer(gameState) == null) return "Diese Saison hat keine Winterpause.";
+  if (b.gebuehr != null && !(b.gebuehr >= 0)) return "Die Gebühr kann nicht negativ sein.";
   if (!(b.gehaltsAnteil >= Z.anteilMin && b.gehaltsAnteil <= 1)) return "Der Ausleiher trägt 50 bis 100 % vom Gehalt.";
   if (b.kaufOption != null) {
     if (b.dauer === "winter") return "Eine Kaufoption gibt es nur bei einer Leihe bis Saisonende.";

@@ -12,6 +12,7 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
 /**
  * LEIHE (KM6, Stempel `leihe`, `docs/regeln/leihe.md`).
  *   ansicht      (nur lesen) was mit diesem Klub geht, samt Kosten (gegenTeamId, wunsch)
+ *   verhandeln   (nur lesen) der KI-Manager antwortet: ja, Gegenvorschlag oder Nein
  *   vorschlagen  Leihe abschliessen (KI antwortet gleich) bzw. dem Mitspieler vorlegen
  *   annehmen / ablehnen  Antwort auf den Vorschlag eines Mitspielers (angebotId)
  *   rueckruf / kaufoption  auf einer laufenden Leihe (playerId)
@@ -19,7 +20,7 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
 type Body = {
   saveId?: string;
   teamId?: string;
-  aktion?: "ansicht" | LeiheAktion;
+  aktion?: "ansicht" | "verhandeln" | LeiheAktion;
   gegenTeamId?: string;
   wunsch?: LeiheWunsch;
   angebotId?: string;
@@ -34,7 +35,7 @@ type Body = {
   expectedConfirmToken?: string | null;
 };
 
-const AKTIONEN = ["ansicht", "vorschlagen", "annehmen", "ablehnen", "rueckruf", "kaufoption"];
+const AKTIONEN = ["ansicht", "verhandeln", "vorschlagen", "annehmen", "ablehnen", "rueckruf", "kaufoption"];
 
 export async function POST(request: Request) {
   try {
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
       action: "buy",
       source: "sqlite",
       // Lesen prueft denselben Besitz wie Schreiben: sonst saehe man mit fremder teamId Wissen und Kasse eines anderen Menschen.
-      dryRun: aktion === "ansicht",
+      dryRun: aktion === "ansicht" || aktion === "verhandeln",
       confirmToken: body.confirmToken,
       expectedConfirmToken: body.expectedConfirmToken,
       activeManagerTeamId: body.activeManagerTeamId,
@@ -72,8 +73,8 @@ export async function POST(request: Request) {
     }
 
     const gegen = body.gegenTeamId?.trim() ?? "";
-    if (aktion === "ansicht") {
-      const ansicht = leiheAnsicht(save.gameState, teamId, gegen, body.wunsch ?? {});
+    if (aktion === "ansicht" || aktion === "verhandeln") {
+      const ansicht = leiheAnsicht(save.gameState, teamId, gegen, body.wunsch ?? {}, null, aktion === "verhandeln");
       return NextResponse.json(ansicht ? { success: true, ansicht } : { success: false, error: "In diesem Spielstand gibt es keine Leihen." });
     }
 

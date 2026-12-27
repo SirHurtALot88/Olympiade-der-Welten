@@ -98,11 +98,22 @@ export function LeiheFenster({ gegenTeamId, sende, onZu }: { gegenTeamId: string
   const k = a.kosten;
   const leihen = a.richtung === "leihen";
   const aendern = (teil: LeiheWunsch) => {
-    const neu = { ...wunsch, richtung: a.richtung, playerId: a.wahl?.id ?? null, dauer: b.dauer, gehaltsAnteil: b.gehaltsAnteil, einsatzVersprechen: b.einsatzVersprechen, kaufOption: b.kaufOption != null, rueckruf: b.rueckruf, ...teil };
+    const neu: LeiheWunsch = { richtung: a.richtung, playerId: a.wahl?.id ?? null, gebuehr: b.gebuehr, kaufOptionPreis: b.kaufOption ?? undefined, dauer: b.dauer, gehaltsAnteil: b.gehaltsAnteil, einsatzVersprechen: b.einsatzVersprechen, kaufOption: b.kaufOption != null, rueckruf: b.rueckruf, ...teil };
+    // Ein anderer Spieler, Richtung oder Dauer beginnt wieder beim Listenpreis.
+    if ("playerId" in teil || "dauer" in teil) {
+      neu.gebuehr = undefined;
+      neu.kaufOptionPreis = undefined;
+    }
     setWunsch(neu);
     void frage({ aktion: "ansicht" }, neu);
   };
-  const tu = (daten: Record<string, unknown>) => void frage(daten, { ...wunsch, richtung: a.richtung, playerId: a.wahl?.id ?? null });
+  // Abschließen und Verhandeln schicken genau das, was gerade auf dem Tisch liegt.
+  const tisch: LeiheWunsch = { richtung: a.richtung, playerId: a.wahl?.id ?? null, gebuehr: b.gebuehr, dauer: b.dauer, gehaltsAnteil: b.gehaltsAnteil, einsatzVersprechen: b.einsatzVersprechen, kaufOption: b.kaufOption != null, kaufOptionPreis: b.kaufOption ?? undefined, rueckruf: b.rueckruf };
+  const tu = (daten: Record<string, unknown>) => void frage(daten, tisch);
+  const verhandle = () => {
+    setWunsch(tisch);
+    void frage({ aktion: "verhandeln" }, tisch);
+  };
   const knopf = a.partner.mensch ? "Vorschlagen" : leihen ? "Ausleihen" : "Verleihen";
 
   return (
@@ -117,7 +128,7 @@ export function LeiheFenster({ gegenTeamId, sende, onZu }: { gegenTeamId: string
           <Wahl wert={a.richtung} optionen={[["leihen", "Ich leihe aus"], ["verleihen", "Ich verleihe"]]} onWahl={(richtung) => aendern({ richtung, playerId: null })} />
         </div>
         <div className="weiter">
-          <button type="button" onClick={onZu}>Auflegen</button>
+          <button type="button" onClick={onZu}>Zurück</button>
           <small>Esc</small>
         </div>
       </header>
@@ -127,11 +138,12 @@ export function LeiheFenster({ gegenTeamId, sende, onZu }: { gegenTeamId: string
             <>
               <h2>{a.wahl.name} will spielen</h2>
               {a.wahl.bild ? <OptimizedMediaImage src={a.wahl.bild} alt={a.wahl.name} className="gross" loading="eager" /> : null}
+              {a.wahl.bringt ? <p className="bringt">{a.wahl.bringt}</p> : null}
               <dl>
                 <div><dt>Alter</dt><dd>{a.wahl.alter ?? "unbekannt"}</dd></div>
-                <div><dt>Einsätze</dt><dd>{a.wahl.einsaetze}</dd></div>
+                {a.wahl.einsaetze ? <div><dt>Einsätze</dt><dd>{a.wahl.einsaetze}</dd></div> : null}
                 <div><dt>Marktwert</dt><dd>{a.wahl.marktwert}</dd></div>
-                <div><dt>{leihen ? "Bei euch" : "Dort"} nach Wert</dt><dd>Nummer {a.wahl.rang} im Kader</dd></div>
+                
               </dl>
             </>
           ) : (
@@ -141,8 +153,11 @@ export function LeiheFenster({ gegenTeamId, sende, onZu }: { gegenTeamId: string
             {a.spieler.map((s) => (
               <li key={s.id}>
                 <button type="button" aria-pressed={s.id === a.wahl?.id} disabled={Boolean(s.sperre)} onClick={() => aendern({ playerId: s.id })}>
-                  <b>{s.name}</b>
-                  <small>{s.sperre ?? `${s.alter ?? "?"} Jahre · ${s.einsaetze}`}</small>
+                  {s.bild ? <OptimizedMediaImage src={s.bild} alt="" className="klein" /> : <span className="klein" />}
+                  <span>
+                    <b>{s.name}</b>
+                    <small>{s.sperre ?? [`${s.alter ?? "?"} Jahre`, s.staerkste, s.einsaetze].filter(Boolean).join(" · ")}</small>
+                  </span>
                 </button>
               </li>
             ))}
@@ -166,6 +181,14 @@ export function LeiheFenster({ gegenTeamId, sende, onZu }: { gegenTeamId: string
                   <Wahl wert={b.rueckruf} optionen={[[false, "Nein"], [true, "Vereinbart"]]} onWahl={(rueckruf) => aendern({ rueckruf })} />
                 </div>
               ) : null}
+              <div className="pk">
+                <span><b>Leihgebühr</b><small>zahlt der Ausleiher sofort</small></span>
+                <div className="reg">
+                  <button type="button" aria-label="Weniger Leihgebühr" onClick={() => aendern({ gebuehr: Math.max(0, Math.round(b.gebuehr * 10 - 1) / 10) })}>−</button>
+                  <output className="betrag">{zahl(b.gebuehr)} C</output>
+                  <button type="button" aria-label="Mehr Leihgebühr" onClick={() => aendern({ gebuehr: Math.round(b.gebuehr * 10 + 1) / 10 })}>+</button>
+                </div>
+              </div>
               <div className="pk">
                 <span><b>Wer zahlt sein Gehalt</b><small>{k ? `${zahl(k.gehaltJeSaison)} C je Saison` : ""}</small></span>
                 <div className="reg">
@@ -261,7 +284,22 @@ export function LeiheFenster({ gegenTeamId, sende, onZu }: { gegenTeamId: string
           ))}
           <div className="fuss">
             {meldung ? <p className="gut" role="status">{meldung}</p> : null}
-            {fehler ?? a.sperre ? <p className="nein" role="alert">{fehler ?? a.sperre}</p> : null}
+            {a.sperre ? <p className="nein" role="alert">{a.sperre}</p> : null}
+            {a.antwort && a.wahl ? (
+              <div className={`manager ${fehler ? "gegen" : a.antwort.art}`}>
+                <header>
+                  <div className="gb">{a.partner.bild ? <OptimizedMediaImage src={a.partner.bild} alt={a.partner.manager} className="gmbild" loading="eager" /> : null}</div>
+                  <b>{a.partner.manager}</b>
+                </header>
+                <p className="sagt" data-testid="leihe-antwort">„{fehler ?? a.antwort.spruch}“</p>
+                <div className="zwei">
+                  <button type="button" className="kn" data-testid="leihe-verhandeln" disabled={laeuft || Boolean(a.sperre)} onClick={verhandle}>Verhandeln</button>
+                  <button type="button" className="kn" onClick={onZu}>Absagen</button>
+                </div>
+              </div>
+            ) : fehler ? (
+              <p className="nein" role="alert">{fehler}</p>
+            ) : null}
             <button type="button" className="haupt" data-testid="leihe-abschliessen" disabled={laeuft || Boolean(a.sperre) || !a.wahl} onClick={() => tu({ aktion: "vorschlagen" })}>
               {knopf}
             </button>

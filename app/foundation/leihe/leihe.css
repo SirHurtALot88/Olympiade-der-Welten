@@ -1,7 +1,6 @@
 /* LEIHE (Mockup Klubbeziehungen `#leihe`): baut auf dem Rahmen `.atisch` auf, alles in --u. */
 .leihfenster .buehne { grid-template-columns: calc(var(--u) * 28) minmax(0, 1fr) calc(var(--u) * 27); }
 .leihfenster .richtung { margin-left: calc(var(--u) * 2); width: calc(var(--u) * 26); }
-.leihfenster .weiter button { background: var(--gold); color: #1a1408; }
 
 .leihfenster .wahl { display: grid; gap: calc(var(--u) * 0.4); }
 .leihfenster .wahl button { border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; padding: calc(var(--u) * 0.55) calc(var(--u) * 0.6); font-weight: 700; font-size: calc(var(--u) * 1.15); }
@@ -14,9 +13,11 @@
 .leihfenster dt { color: var(--leise); }
 .leihfenster dd { margin: 0; font-weight: 700; text-align: right; }
 .leihfenster .liste { list-style: none; flex: 1 1 0; min-height: calc(var(--u) * 6); overflow: auto; display: grid; align-content: start; gap: calc(var(--u) * 0.3); }
-.leihfenster .liste button { display: block; width: 100%; text-align: left; border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; padding: calc(var(--u) * 0.3) calc(var(--u) * 0.7); }
+.leihfenster .liste button { display: flex; align-items: center; gap: calc(var(--u) * 0.6); width: 100%; text-align: left; border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; padding: calc(var(--u) * 0.3) calc(var(--u) * 0.7); }
 .leihfenster .liste button[aria-pressed="true"] { border-color: var(--gold); background: #1a1710; }
 .leihfenster .liste button:disabled { opacity: 0.5; }
+.leihfenster .liste .klein { width: calc(var(--u) * 2.8); height: calc(var(--u) * 2.8); flex: none; object-fit: cover; object-position: top center; image-rendering: pixelated; border-radius: calc(var(--u) * 0.3); }
+.leihfenster .bringt { color: var(--gruen); font-weight: 700; font-size: calc(var(--u) * 1.2); }
 .leihfenster .liste b { display: block; font-size: calc(var(--u) * 1.15); }
 .leihfenster .liste small { display: block; color: var(--leise); font-size: calc(var(--u) * 0.92); }
 
@@ -62,6 +63,17 @@
 .leihfenster .nein { color: var(--orange); font-size: calc(var(--u) * 1.15); }
 .leihfenster .haupt { background: var(--gold); color: #1a1408; border-radius: calc(var(--u) * 0.4); padding: calc(var(--u) * 0.8); font-weight: 800; font-size: calc(var(--u) * 1.4); }
 .leihfenster .haupt:disabled { opacity: 0.4; }
+
+.leihfenster .reg output.betrag { flex: 1; text-align: center; font-size: calc(var(--u) * 1.5); }
+.leihfenster .manager { border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.5); padding: calc(var(--u) * 0.6); display: grid; gap: calc(var(--u) * 0.6); }
+.leihfenster .manager header { display: flex; align-items: center; gap: calc(var(--u) * 0.8); }
+.leihfenster .manager .gb { position: relative; width: calc(var(--u) * 6); height: calc(var(--u) * 6); flex: none; overflow: hidden; border-radius: calc(var(--u) * 0.4); }
+.leihfenster .manager .gb .gmbild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; image-rendering: pixelated; }
+.leihfenster .manager .sagt { margin: 0; min-height: calc(var(--u) * 4); font-size: calc(var(--u) * 1.2); }
+.leihfenster .manager.nein .sagt, .leihfenster .manager.gegen .sagt { box-shadow: inset 0 0 0 2px var(--orange); }
+.leihfenster .manager .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 0.5); }
+.leihfenster .manager .kn { justify-self: stretch; text-align: center; color: var(--creme); }
+.leihfenster .manager .kn:first-child { border-color: var(--gold) !important; color: var(--gold); }
 
 @media (max-aspect-ratio: 1/1) {
   .leihfenster .buehne { grid-template-columns: 1fr; overflow: auto; }

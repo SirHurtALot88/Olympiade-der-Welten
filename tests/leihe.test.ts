@@ -3,6 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { entwicklungsKaderVon, entwicklungsGehaltFuerApron, kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { beendeFaelligeLeihen, beendeLeihenZumSaisonende, fuehreLeiheAus, leiheKosten, pruefeLeihe, zieheKaufOption, type LeiheBedingungen } from "@/lib/leihe/leihe";
+import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
+import { getTeamApronSalaryBase } from "@/lib/season/apron-service";
+import { getTeamActualSalaryTotal, getTeamNegotiatedSalaryTotal } from "@/lib/sponsor/sponsor-team-salary-display";
+import { buildLeiheMeldungen } from "@/lib/foundation/inbox-leihe";
+import { kiLeihUrteil } from "@/lib/leihe/leihe-ki";
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 
 const ENVS = ["OLY_LEIHE", "OLY_ENTWICKLUNGSPLAETZE"];
@@ -59,16 +64,32 @@ describe("Leihe", () => {
     expect(eintrag(neu)).toMatchObject({ teamId: "B", leihe: { verleiherTeamId: "A", kaufOption: 25 } });
     expect(frischVerlaengertGrund(neu, "A-11")).toBe("frisch_verlaengert:leihe");
     expect(kasse(neu, "A") + kasse(neu, "B")).toBeCloseTo(100);
-    // Gebuehr an den Verleiher, dafuer sein Gehaltsanteil (40 % von 2 C) an den Ausleiher.
-    expect(kasse(neu, "B")).toBeCloseTo(50 - (k.gebuehr - 0.8));
+    // Sofort fliesst nur die Gebuehr, das Gehalt teilt sich laufend.
+    expect(kasse(neu, "B")).toBeCloseTo(50 - k.gebuehr);
   });
 
   it("zaehlt beim Ausleiher weder fuer das Normalmaximum noch fuer die Apron", () => {
     const neu = fuehreLeiheAus(spielstand(), bedingungen);
     const kader = entwicklungsKaderVon(neu, "B");
     expect(kader.geliehenIds).toEqual(["A-11"]);
-    expect(entwicklungsGehaltFuerApron(neu, "B")).toBeCloseTo(2);
+    expect(entwicklungsGehaltFuerApron(neu, "B")).toBeCloseTo(1.2);
     expect(kaderVollFuerKauf(neu, "B", "x", kader.normalMax, kader.normalMax)).toBe(false);
+  });
+
+  it("rechnet dem Ausleiher nur seinen Gehaltsanteil und dem Verleiher den Rest an", () => {
+    const vorher = spielstand();
+    const neu = fuehreLeiheAus(vorher, bedingungen);
+    for (const summe of [getTeamActualSalaryTotal, getTeamNegotiatedSalaryTotal, (gs: GameState, t: string) => kaderJahresgehaltAmSpieltag(gs, t, 1)]) {
+      expect(summe(neu, "B") - summe(vorher, "B")).toBeCloseTo(1.2);
+      expect(summe(neu, "A") - summe(vorher, "A")).toBeCloseTo(-1.2);
+    }
+    expect(getTeamApronSalaryBase(neu, "B")).toBeCloseTo(getTeamApronSalaryBase(vorher, "B"));
+  });
+
+  it("zahlt ohne Gehalt je Spieltag den Anteil einer Winterleihe gleich mit", () => {
+    const k = leiheKosten(spielstand(), { ...bedingungen, dauer: "winter" });
+    expect(k.ausgleich).toBeCloseTo(0.6);
+    expect(k.sofort).toBeCloseTo(k.gebuehr + 0.6);
   });
 
   it("lehnt Stammspieler, den Weg nach oben und eine zu billige Kaufoption ab", () => {
@@ -96,6 +117,26 @@ describe("Leihe", () => {
     const ende = beendeLeihenZumSaisonende(gezogen.gameState);
     expect(eintrag(ende)).toMatchObject({ teamId: "B", contractLength: 3, purchasePrice: 25 });
     expect(ende.transferHistory[0]).toMatchObject({ fromTeamId: "A", toTeamId: "B", fee: 25 });
+  });
+
+  it("meldet eine offene Kaufoption am Saisonende im Postfach", () => {
+    const geliehen = fuehreLeiheAus(spielstand(), bedingungen);
+    const team = geliehen.teams.find((t) => t.teamId === "B")!;
+    const eingabe = { saveId: "s", team, createdAt: "" };
+    expect(buildLeiheMeldungen({ ...eingabe, gameState: geliehen })).toEqual([]);
+    const schluss = { ...gespielt(geliehen, 6, 4), gamePhase: "season_completed" } as GameState;
+    expect(buildLeiheMeldungen({ ...eingabe, gameState: schluss })[0].title).toBe("Kaufoption: A 11");
+  });
+
+  it("laesst den KI-Verleiher ja sagen, nachbessern oder ablehnen", () => {
+    const gs = spielstand();
+    const angebot = { ...bedingungen, kaufOption: null, einsatzVersprechen: false, gehaltsAnteil: 0.6 };
+    expect(kiLeihUrteil(gs, "B", angebot).art).toBe("ja");
+    const wenig = kiLeihUrteil(gs, "B", { ...angebot, gebuehr: 0.2, gehaltsAnteil: 0.5 });
+    if (wenig.art !== "gegen") throw new Error(wenig.art);
+    expect(wenig.vorschlag.gebuehr).toBeGreaterThan(0.2);
+    expect(kiLeihUrteil(gs, "B", wenig.vorschlag).art).toBe("ja");
+    expect(kiLeihUrteil(gs, "B", { ...angebot, playerId: "A-0" }).art).toBe("nein");
   });
 
   it("beendet 'bis zum Winter' erst nach der Hinrunde", () => {
