@@ -72,33 +72,51 @@ async function richteEin(username: string, password: string, email: string) {
   return festlegen(anfrage({ password, email }, cookie));
 }
 
-describe("Ohne geöffnetes Fenster", () => {
-  it("ändert sich nichts: kein Startpasswort, das bisherige Passwort und laufende Sitzungen gelten", async () => {
-    expect((await scheinFuer(A)).status).toBe(401);
-    expect(verifyCredentials(A, `${ALT}-${A}`)?.username).toBe(A);
-    expect(verifySession(createSessionCookieValue(A))?.username).toBe(A);
+describe("Ohne eigenes Passwort", () => {
+  it("reicht das Passwort aus der Konfiguration nicht: keine Anmeldung, kein Festlegen, keine Sitzung", async () => {
+    const { status, cookie } = await scheinFuer(A, `${ALT}-${A}`);
+    expect(status).toBe(401);
+    expect(cookie).toBe("");
+    expect(verifyCredentials(A, `${ALT}-${A}`)).toBeNull();
+    expect(verifySession(createSessionCookieValue(A))).toBeNull();
     expect(existsSync(datei)).toBe(false);
+  });
+
+  it("der Verwalter meldet sich wie bisher an", async () => {
+    expect((await scheinFuer(VERWALTER, `${ALT}-${VERWALTER}`)).json).toMatchObject({ ok: true, user: { username: VERWALTER } });
+    expect(verifySession(createSessionCookieValue(VERWALTER))?.username).toBe(VERWALTER);
+  });
+
+  it("das Passwort aus der Konfiguration lässt sich nicht als Startpasswort setzen", async () => {
+    expect((await oeffne(A, `${ALT}-${A}`)).status).toBe(400);
+    expect(existsSync(datei)).toBe(false);
+  });
+
+  it("auch im offenen Fenster ist das Passwort aus der Konfiguration weder Zugang noch neues Passwort", async () => {
+    await oeffne(A);
+    expect((await scheinFuer(A, `${ALT}-${A}`)).status).toBe(401);
+    const { cookie } = await scheinFuer(A);
+    expect((await festlegen(anfrage({ password: `${ALT}-${A}`, email: "a@example.org" }, cookie))).status).toBe(400);
   });
 });
 
 describe("Fenster öffnen und schließen", () => {
   it("darf nur der Verwalter, und für dessen eigenes Konto gibt es keins", async () => {
-    sitzung.set(SESSION_COOKIE_NAME, createSessionCookieValue(A)!);
+    // Ein Mitspieler mit gueltiger Sitzung.
+    await richteEin(A, "Sehr-Eigen-42", "a@example.org");
+    expect(verifySession(sitzung.get(SESSION_COOKIE_NAME))?.username).toBe(A);
     expect((await oeffnen(anfrage({ konto: B, startpasswort: START }))).status).toBe(403);
     expect((await schliessen(anfrage({}, "", `http://test/x?konto=${B}`))).status).toBe(403);
     expect(await (await liste()).json()).toEqual({ sichtbar: false, konten: [] });
     expect((await oeffne(VERWALTER)).status).toBe(400);
     expect((await oeffne(A, "abc")).status).toBe(400);
-    expect(existsSync(datei)).toBe(false);
+    expect(JSON.parse(readFileSync(datei, "utf8")).konten[B]).toBeUndefined();
   });
 
-  it("solange offen, gilt das bisherige Passwort weiter; die Sitzung entsteht erst mit dem eigenen", async () => {
-    const alteSitzung = createSessionCookieValue(A)!;
+  it("die Sitzung entsteht erst mit dem eigenen Passwort", async () => {
     expect((await oeffne(A)).status).toBe(200);
     expect(readFileSync(datei, "utf8")).not.toContain(START);
-    expect(verifyCredentials(A, `${ALT}-${A}`)?.username).toBe(A);
     expect(verifyCredentials(A, START)).toBeNull();
-    expect(verifySession(alteSitzung)?.username).toBe(A);
 
     const { json, cookie } = await scheinFuer(A);
     expect(json).toEqual({ ok: true, passwortFestlegen: true });
@@ -129,14 +147,13 @@ describe("Fehlversuche und Nutzung", () => {
     return json.konten[0];
   };
 
-  it("nach zehn Fehlversuchen aus beliebigen Quellen schließt das Fenster, das bisherige Passwort gilt weiter", async () => {
+  it("nach zehn Fehlversuchen aus beliebigen Quellen schließt das Fenster", async () => {
     await oeffne(A);
     for (let i = 0; i < 9; i += 1) expect((await scheinFuer(A, `falsch-${i}`)).status).toBe(401);
     expect((await stand()).offenBis).toEqual(expect.any(String));
     await scheinFuer(A, "falsch-9");
     expect(await stand()).toMatchObject({ offenBis: null, fehlstoppAm: expect.any(String) });
     expect((await scheinFuer(A)).status).toBe(401);
-    expect(verifyCredentials(A, `${ALT}-${A}`)?.username).toBe(A);
     await oeffne(A);
     expect(await stand()).toMatchObject({ offenBis: expect.any(String), fehlstoppAm: null });
   });
@@ -165,15 +182,13 @@ describe("Eigenes Passwort festlegen", () => {
     }
   });
 
-  it("speichert nur Hashes, schließt das Fenster und beendet alles Alte", async () => {
-    const alteSitzung = createSessionCookieValue(A)!;
+  it("speichert nur Hashes und schließt das Fenster", async () => {
     await oeffne(A);
     const { cookie } = await scheinFuer(A);
     const antwort = await festlegen(anfrage({ password: "Sehr-Eigen-42", email: " Jemand@Example.org " }, cookie));
     expect(antwort.status).toBe(200);
     expect(JSON.stringify(await antwort.json())).not.toContain("example.org");
     expect(verifySession(sitzung.get(SESSION_COOKIE_NAME))?.username).toBe(A);
-    expect(verifySession(alteSitzung)).toBeNull();
 
     const inhalt = readFileSync(datei, "utf8");
     expect(inhalt).not.toContain("Sehr-Eigen-42");
@@ -222,9 +237,10 @@ describe("Eigenes Passwort festlegen", () => {
     expect(readFileSync(datei, "utf8")).toBe(vorher);
   });
 
-  it("eine beschädigte Datei sperrt niemanden aus, öffnet nichts und wird nicht überschrieben", async () => {
+  it("eine beschädigte Datei lässt nur den Verwalter hinein und wird nicht überschrieben", async () => {
     writeFileSync(datei, "{kaputt");
-    expect(verifyCredentials(A, `${ALT}-${A}`)?.username).toBe(A);
+    expect((await scheinFuer(A, `${ALT}-${A}`)).status).toBe(401);
+    expect((await scheinFuer(VERWALTER, `${ALT}-${VERWALTER}`)).status).toBe(200);
     expect((await oeffne(A)).status).toBe(400);
     expect((await scheinFuer(A)).status).toBe(401);
     expect(readFileSync(datei, "utf8")).toBe("{kaputt");

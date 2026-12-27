@@ -3,7 +3,7 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 
-import { getSessionSecret, isAuthEnabled } from "@/lib/auth/config";
+import { getSessionSecret, isAuthEnabled, istKonfiguriertesPasswort, verifyCredentials } from "@/lib/auth/config";
 import { createSession } from "@/lib/auth/session";
 import { FESTLEGEN_COOKIE_NAME, sessionCookieOptions, verifyFestlegeSchein } from "@/lib/auth/session-cookie";
 import { legeZugangFest, mailFehler, neuesPasswortFehler } from "@/lib/auth/zugaenge";
@@ -29,7 +29,9 @@ export async function POST(request: Request) {
   const email = typeof body?.email === "string" ? body.email : "";
   const { username, displayName, ownerId } = schein.user;
   const konto = username as Parameters<typeof legeZugangFest>[0];
-  const fehler = neuesPasswortFehler(konto, password) ?? mailFehler(email);
+  // Weder das bisherige eigene noch das aus der Konfiguration zaehlt als neues.
+  const altes = verifyCredentials(konto, password) || istKonfiguriertesPasswort(konto, password) ? "Bitte wähle ein anderes Passwort." : null;
+  const fehler = neuesPasswortFehler(konto, password) ?? altes ?? mailFehler(email);
   if (fehler) return NextResponse.json({ ok: false, error: fehler }, { status: 400 });
 
   if (!legeZugangFest(konto, password, email, schein.nr) || !(await createSession(konto))) return abgelaufen();
