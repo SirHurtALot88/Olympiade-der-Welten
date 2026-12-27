@@ -512,6 +512,8 @@
     // Disziplin bleibt bei 1 (Reset in bauBuehne() oben) und damit beim alten
     // Ein-Teilnehmer-je-Tick-Verhalten.
     if(art.wettessen)buehneGruppenGroesse=Math.max(1,mine.length+gegner.length);
+    // Stoeren, Klauen, Duell (46-18): rechnet die Minuten um, ehe etwas enthuellt wird; ohne Dirty-Sport-Regel bleibt alles bitgleich.
+    if(typeof wettessenDsBauen==="function"){ if(art.wettessen)wettessenDsBauen(art); else WE_DS_STAND=null; }
     // BUEHNE MEHR INHALT (29.11.): wo ein neuer Gang bzw. eine neue Partie beginnt (Zwischenstand-Pause).
     buehneBlockGrenzenBauen(art);
   }

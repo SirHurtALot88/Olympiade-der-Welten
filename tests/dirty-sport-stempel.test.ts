@@ -81,7 +81,7 @@ describe("dirty-sport: Stempel und Rueckweg", () => {
   it("Umschlag nur fuer angeschlossene Disziplinen (bisher I-Spy)", () => {
     process.env.OLY_DIRTY_SPORT = "neu";
     const gs = stempleDirtySportNeuesSpiel(spielstand());
-    expect([...DIRTY_SPORT_DISZIPLINEN]).toEqual(["i-spy", "showcase"]);
+    expect([...DIRTY_SPORT_DISZIPLINEN]).toEqual(["i-spy", "showcase", "wettessen"]);
     expect(dirtySportUmschlag(gs, "i-spy", "md-1")).toEqual({ dirtySport: "neu" });
     expect(dirtySportUmschlag(gs, "alle", "md-1")).toEqual({ dirtySport: "neu" });
     expect(dirtySportUmschlag(gs, "hockey", "md-1")).toEqual({});
