@@ -416,15 +416,16 @@
     const farbe=u.side===0?css("--home"):css("--away"), x=o.x+(o.zx||0), y=o.y+(o.zy||0);
     ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(o.x,o.y+1,16*k,6.5*k,0,0,6.2832); ctx.fill();
     ctx.strokeStyle=farbe; ctx.lineWidth=2.4; ctx.beginPath(); ctx.ellipse(o.x,o.y+1,18*k,7.5*k,0,0,6.2832); ctx.stroke();
-    if(o.ring){ ctx.strokeStyle=o.ring; ctx.lineWidth=3.4; ctx.beginPath(); ctx.ellipse(o.x,o.y+1,24*k,10.5*k,0,0,6.2832); ctx.stroke(); }   // ruhig: wem das Ergebnis gehoert
+    if(o.ring&&!o.still){ ctx.strokeStyle=o.ring; ctx.lineWidth=3.4; ctx.beginPath(); ctx.ellipse(o.x,o.y+1,24*k,10.5*k,0,0,6.2832); ctx.stroke(); }   // ruhig: wem das Ergebnis gehoert
     const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,blick8:u.vizBlick8,blick:u.vizBlick,phase:u.vizPhase};
     const west=k8===3||k8===4||k8===5;
     u.vx=(west?-1:1)*(geht?12:2.9); u.vy=0; u.lunge=0; u.tgt=null;
     // GEMEINSAM: wer raetselt, arbeitet sichtbar (ruhiger Ausschnitt der Angriffs-Bewegung, hin und zurueck).
-    if(ISPY_GEMEINSAM_SPIEL&&(o.phase==="suchen"||o.kampf))u.lunge=0.2*(1-0.6*(0.5-0.5*Math.cos(isiUhr()*(o.kampf?13:3.2)+u.id*1.7))); u.vizBlick8=k8; u.vizBlick=undefined; u.vizPhase=o.phase;
+    if(ISPY_GEMEINSAM_SPIEL&&o.phase==="suchen"&&!o.still&&!o.pose)u.lunge=0.2*(1-0.6*(0.5-0.5*Math.cos(isiUhr()*3.2+u.id*1.7))); u.vizBlick8=k8; u.vizBlick=undefined; u.vizPhase=o.phase;
+    const vizArt=u.vizArt, vizProg=u.vizArtProg; if(o.pose){ u.vizArt=o.pose.art; u.vizArtProg=o.pose.prog; }
     ctx.save(); ctx.translate(x,y); ctx.scale(k,k);
     try{ zeichneSprite(ctx,u,0,-19,true); }
-    finally{ ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt;
+    finally{ ctx.restore(); if(o.pose){ u.vizArt=vizArt; u.vizArtProg=vizProg; } u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt;
       for(const [f,v] of [["vizBlick8",alt.blick8],["vizBlick",alt.blick],["vizPhase",alt.phase]]){ if(v===undefined)delete u[f]; else u[f]=v; } }
   }
   // Blick in Laufrichtung (0=O, 1=SO, ... im Uhrzeigersinn); am Fach zum Moebel, beim Gerangel zum Gegner.
@@ -622,6 +623,7 @@
   }
   // Tempo-Zeichen aus der Rechnung (r.zeichen): "ruf" = laeuft gerade schneller, "frage" = haengt gerade.
   function isiZeichen(o,hell){
+    if(o.still||(o.stumm&&!o.frageSzene))return;
     const z=o.wartet||o.frageSzene?"frage":o.r&&o.r.zeichen==="frage"&&o.r.geloest?null:o.r&&o.r.zeichen; if(!z||(!o.frageSzene&&(o.s.idx!==o.r.fundort||o.phase==="start"||o.phase==="idle")))return;
     const clk=isiUhr(), ruf=z==="ruf", auf=Math.min(1,(o.alter)/0.3);
     const y=o.y-68-(ruf?Math.sin(auf*Math.PI)*9:Math.sin(clk*2.2+o.u.id)*3);
@@ -731,8 +733,9 @@
       if(ISPY_GEMEINSAM_SPIEL&&o.phase==="idle"&&s.d>=0&&s.schaut!=null&&orte.has(s.schaut))k8=isiK8(orte.get(s.schaut).x-o.x,orte.get(s.schaut).y-o.y);
       o.ring=o.phase==="ergebnis"&&o.r&&o.r.versuch&&o.r.versuch!=="an"?(o.r.ereignis===art.erfolgWort?"#8fe39a":"#ff8a6a"):null;
       o.k8=k8; o.geht=geht||!!(o.stoss&&Math.abs(o.dx)+Math.abs(o.dy)>2);
-      o.zx=0; o.zy=Math.sin(clk*5+o.u.id)*0.7;
-      if(o.phase==="ergebnis"){
+      o.zx=0; o.zy=o.pose&&o.zy?o.zy:Math.sin(clk*5+o.u.id)*0.7;
+      o.still=!!isiDsFokus()&&!o.inSzene;
+      if(o.phase==="ergebnis"&&!o.inSzene){
         const a=o.alter-o.z.ende, ok=o.r&&o.r.ereignis===art.erfolgWort, wenig=o.r&&(o.r.ruhe?!!o.r.versuch:o.r.fv!=null&&(o.r.fn-o.r.fv)<0.15);
         if(ok&&a<0.4)o.zy-=Math.sin(a/0.4*Math.PI)*12;
         else if(!ok&&wenig&&a<0.35)o.zx=Math.sin(a*40)*3;
@@ -743,7 +746,7 @@
     // Wege: waehrend "gehen" gestrichelt bis zum Fach (gelb bei Reaktion auf einen gegnerischen Fund).
     ctx.save(); ctx.lineCap="round";
     for(const o of liste){
-      if(o.phase!=="gehen"||!o.geht)continue;
+      if(o.phase!=="gehen"||!o.geht||isiDsFokus())continue;
       ctx.strokeStyle=o.r&&o.r.reaktion?"#f2d75a":farben[o.u.side]; ctx.globalAlpha=0.75; ctx.lineWidth=2.2; ctx.setLineDash([6,5]); ctx.lineDashOffset=-clk*30;
       ctx.beginPath(); ctx.moveTo(o.x,o.y+1); ctx.lineTo(o.s.ziel.x,o.s.ziel.y+1); ctx.stroke();
     }
@@ -755,11 +758,12 @@
     // ---- Fundort-Schilder: Sterne, Faehigkeit und Punktwert; darunter der Balken je Fach ----
     const frei=(k,selbst)=>belegt.reduce((a,o)=>(selbst&&o.o===selbst)?a:a+Math.max(0,Math.min(k.r,o.r)-Math.max(k.l,o.l))*Math.max(0,Math.min(k.b,o.b)-Math.max(k.t,o.t)),0);
     if(gem)for(const {p,faecher} of schilder)if(faecher.length&&hell(p.idx)){ const x=faecher[0].fach.x, y=faecher[0].fach.y+17; belegt.push({l:x-36,r:x+64,t:y-3,b:y+10}); }
+    const szene=isiDsFokus(), nurBalken=szene&&isi.ds.nach===szene?szene.idx:null;
     for(const {p,faecher} of schilder){
-      if(!faecher.length)continue;
+      if(!faecher.length||(szene&&p.idx!==nurBalken))continue;
       const zeile=(fc)=>(gem?(fc.stufe===3?"Tresor":ISI_WORT[fc.f.art]||"Rätsel"):(ISPY_SKILL_KUERZEL[ISPY_RAETSEL_SUBSKILL[fc.f.art]]||"?"))+" · "+ispyPunkte(fc.stufe);
       const gleich=faecher.length<2||zeile(faecher[0])===zeile(faecher[1]);
-      for(const fc of !hell(p.idx)?[]:gleich?[faecher[0]]:faecher){
+      for(const fc of !hell(p.idx)||szene?[]:gleich?[faecher[0]]:faecher){
         const sterne="★".repeat(Math.max(1,Math.min(3,fc.stufe||1))), text=zeile(fc);
         setzeFont(ctx,"700 11px "+ISI_SCHRIFT);
         const w=ctx.measureText(sterne+"  "+text).width+10, cx=gleich?p.x:fc.fach.x+(fc.side===0?-8:8);
@@ -794,6 +798,7 @@
     }
     // ---- Namen und Punkte: erst nach allen Figuren, nie ueber einer Figur ----
     for(const o of liste){
+      if(o.still)continue;
       const u=o.u, text=kernKuerzel(u)+" "+u.summe;
       setzeFont(ctx,"700 11px "+ISI_SCHRIFT);
       const w=ctx.measureText(text).width+8;
@@ -808,7 +813,7 @@
     }
     // ---- Spannung (ruhig): wer am Knackversuch sitzt, hat einen pulsierenden Ring um sein Fach und ein Fragezeichen ----
     for(const o of liste){
-      if(o.phase!=="suchen"||!o.r||!o.r.versuch||o.r.versuch==="sofort"||o.s.idx==null)continue;
+      if(o.phase!=="suchen"||!o.r||!o.r.versuch||o.r.versuch==="sofort"||o.s.idx==null||isiDsFokus())continue;
       const p=orte.get(o.s.idx); if(!p)continue;
       if(o.r.hilft||(gem&&!hell(o.s.idx)))continue;
       const fach=gem?p:isiFach(p,o.u.side), puls=0.5+0.5*Math.sin(clk*9);
@@ -856,19 +861,19 @@
     }
     if(gem){
       for(const o of liste){
-        if(!o.r||!o.r.hilft||o.phase!=="suchen"||!hell(o.s.idx))continue;
+        if(!o.r||!o.r.hilft||o.phase!=="suchen"||!hell(o.s.idx)||isiDsFokus())continue;
         const l=liste.find(x=>x.u.side===o.u.side&&x.u.n===o.r.hilft&&x.s.idx===o.s.idx);
         if(l&&l.phase!=="gehen"){ ctx.save(); ctx.strokeStyle="#f2d75a"; ctx.lineWidth=3; ctx.setLineDash([4,3]); ctx.beginPath(); ctx.moveTo(o.x,o.y+3); ctx.lineTo(l.x,l.y+3); ctx.stroke(); ctx.restore(); }
       }
       // Kleine Zeichen (+Punkte, ✘) nur an hellen Orten.
       for(const o of liste){
-        const r=o.r; if(o.phase!=="ergebnis"||!r||!hell(o.s.idx))continue;
+        const r=o.r; if(o.phase!=="ergebnis"||!r||!hell(o.s.idx)||isiDsFokus())continue;
         const t=Math.max(0,Math.min(1,(o.alter-o.z.ende)/Math.max(0.01,o.z.T-o.z.ende)));
         const fehl=r.versuch&&r.versuch!=="an"&&r.ereignis!==art.erfolgWort, txt=r.punkte>0?"+"+r.punkte:fehl?"✘":null; if(!txt)continue;
         ctx.save(); ctx.globalAlpha=1-t*t; isiText(txt,o.x+22,o.y-48-t*10,fehl&&!r.punkte?"#ff8a6a":r.vorarbeit?"#f2d75a":"#ffffff",14,"800"); ctx.restore();
       }
       isiAnsage(orte,fok,belegt,sicht);
-      isiDsWirkung(liste,belegt,sicht);
+      isiDsWirkung(liste,sicht);
     }
     // ---- Schubser: Wirkung und Wort zwischen den beiden ----
     for(const o of liste){
@@ -898,7 +903,7 @@
     ispyIsoBild:(m)=>{ const vorher=ispyIsoWunsch; ispyIsoWunsch=m==="iso"||m==="alt"?m:null; if(disc==="i-spy"&&!running)draw(); return vorher; },
     ispyIsoStand:()=>{ if(!ispyIsoAktiv()||!TEILNEHMER.length)return null;
       const sz=isiDsFokus();
-      return {thema:isiSt.thema,zoom:isiSt.zoom,fokus:isiSt.fokus||null,uhr:isiUhr(),szene:sz?{art:sz.z.art,d:sz.z.d,a:sz.z.a.n,b:sz.z.b.n,h:sz.z.h?sz.z.h.n:null,karte:sz.karte?sz.karte.kopf:null}:null,szenen:isi.ds?isi.ds.log.slice():[],orte:isiSt.orte?[...isiSt.orte.values()].map(p=>({idx:p.idx,x:Math.round(p.x),y:Math.round(p.y),aktiv:p.aktiv})):[],
+      return {thema:isiSt.thema,zoom:isiSt.zoom,fokus:isiSt.fokus||null,uhr:isiUhr(),szene:sz?{art:sz.z.art,nach:sz===(isi.ds&&isi.ds.nach),d:sz.z.d,a:sz.z.a.n,b:sz.z.b.n,h:sz.z.h?sz.z.h.n:null,karte:sz.karte?sz.karte.kopf:null}:null,szenen:isi.ds?isi.ds.log.slice():[],orte:isiSt.orte?[...isiSt.orte.values()].map(p=>({idx:p.idx,x:Math.round(p.x),y:Math.round(p.y),aktiv:p.aktiv})):[],
         figuren:isiSt.liste.map(o=>({n:o.u.n,side:o.u.side,zug:o.s.d,phase:o.phase,idx:o.s.idx,x:Math.round(o.x),y:Math.round(o.y),blick:o.k8,
           versuch:(o.r&&o.r.versuch)||null,ok:!!(o.r&&o.r.ereignis===BUEHNE_ART["i-spy"].erfolgWort),
           hilft:(o.r&&o.r.hilft)||null,klau:(o.r&&o.r.klau)||null,aufgegeben:!!(o.r&&o.r.aufgegeben),zeichen:(o.r&&o.r.zeichen)||null,kommt:(o.r&&o.r.kommtWegen)||null,wartet:!!o.wartet,
