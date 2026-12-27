@@ -51,7 +51,25 @@ export async function GET(req: NextRequest) {
         else if (a.has(r.articleId)) vorA += r.qty;
         else if (b.has(r.articleId)) vorB += r.qty;
       }
-      const artikel = await prisma.article.findMany({ where: { id: { in: [...a, ...b] } }, select: { id: true, nameRaw: true } });
+      const artikel = await prisma.article.findMany({ where: { id: { in: [...a, ...b] } }, select: { id: true, nameRaw: true, setCode: true, stock: true, active: true, hidden: true, packQty: true, ebayItemId: true } });
+      const codes = new Set(artikel.map((x) => x.setCode).filter((c): c is string => !!c));
+      const nach = new Map<string, { vor7: number; test: number; vor90: number }>();
+      for (const r of rows) {
+        if (!a.has(r.articleId) && !b.has(r.articleId)) continue;
+        const z = nach.get(r.articleId) ?? { vor7: 0, test: 0, vor90: 0 };
+        if (r.soldAt >= t.startedAt) z.test += r.qty;
+        else {
+          z.vor90 += r.qty;
+          if (r.soldAt >= new Date(t.startedAt.getTime() - 7 * 86_400_000)) z.vor7 += r.qty;
+        }
+        nach.set(r.articleId, z);
+      }
+      const gleicherCode = artikel.length
+        ? await prisma.article.findMany({ where: { setCode: { in: [...codes] }, id: { notIn: [...a, ...b] } }, select: { id: true, nameRaw: true, setCode: true, stock: true, active: true } })
+        : [];
+      const fremdTest: Record<string, number> = {};
+      const fremd = new Map(gleicherCode.map((x) => [x.id, x]));
+      for (const r of rows) if (r.soldAt >= t.startedAt && fremd.has(r.articleId)) fremdTest[fremd.get(r.articleId)!.nameRaw] = (fremdTest[fremd.get(r.articleId)!.nameRaw] ?? 0) + r.qty;
       (diagnose as unknown[]).push({
         id: t.id,
         von: von.toISOString(),
@@ -59,6 +77,8 @@ export async function GET(req: NextRequest) {
         stueckVorStart90T: { a: vorA, b: vorB },
         quellenImTest: quellen,
         artikelGefunden: artikel.length,
+        artikel: artikel.map((x) => ({ id: x.id, gruppe: a.has(x.id) ? "A" : "B", name: x.nameRaw, code: x.setCode, bestand: x.stock, aktiv: x.active, versteckt: x.hidden, pack: x.packQty, ebayNr: x.ebayItemId, ...(nach.get(x.id) ?? { vor7: 0, test: 0, vor90: 0 }) })),
+        andereArtikelGleicherCodeImTest: fremdTest,
         jeTag: [...tag.entries()].sort().slice(-30).map(([d, v]) => ({ d, ...v })),
       });
     }
