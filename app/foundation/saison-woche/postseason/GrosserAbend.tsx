@@ -1,0 +1,277 @@
+"use client";
+
+/** Der Abend selbst, bildschirmfüllend (Bilder 4, 4b, 4c): Tabelle, Ehrungen, deine drei Momente. */
+import { useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
+import { useWochenFertig } from "@/app/foundation/saison-woche/use-wochen-fertig";
+import { Gesicht, Logo, sendePostseason } from "@/app/foundation/saison-woche/postseason/postseason-teile";
+import "@/app/foundation/saison-woche/postseason/postseason.css";
+import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
+import { disziplinName, spielerKopf, teamKopf, type AbendDaten, type Schicksal, type TabellenZeile } from "@/lib/foundation/saison-woche/postseason-modell";
+import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
+
+const AKTE = [
+  { kurz: "Tabelle", titel: "Der große Abend", unter: (saison: string) => `${saison} ist zu Ende. Zuerst die Tabelle.`, weiter: "Weiter zu den Ehrungen" },
+  { kurz: "Ehrungen", titel: "Die Ehrungen", unter: () => "Fünf Umschläge. Klick sie auf.", weiter: "Weiter zu deinen Momenten" },
+  { kurz: "Deine Momente", titel: "Deine drei Momente", unter: () => "Welcher war der schönste? Er kommt an die Wand.", weiter: "Weiter zu den Abschieden" },
+] as const;
+
+export default function GrosserAbend({
+  kontext,
+  daten,
+  schicksal,
+  onFertig,
+  onSchliessen,
+}: {
+  kontext: WochenSeitenProps;
+  daten: AbendDaten;
+  schicksal: Schicksal;
+  onFertig: () => void;
+  onSchliessen: () => void;
+}) {
+  const { gameState, teamId, halt, saveId } = kontext;
+  const [akt, setAkt] = useState<0 | 1 | 2>(0);
+  const [applaus, setApplaus] = useState(0);
+  const fertig = useWochenFertig({ saveId, teamId, source: kontext.source, laden: kontext.laden });
+  const meinMensch = halt.menschen.find((m) => m.teamIds.includes(teamId));
+  const andere = halt.menschen.filter((m) => m !== meinMensch && m.status !== "delegiert");
+  const saisonName = `Saison ${Number(gameState.season.id.match(/\d+/)?.[0] ?? 1)}`;
+
+  const weiter = () => {
+    if (akt < 2) return setAkt((akt + 1) as 1 | 2);
+    onFertig();
+    if (meinMensch?.status !== "fertig") void fertig.melde(halt.woche.nr, true);
+  };
+
+  return createPortal(
+    <div className="dwoche dpo-abend" role="dialog" aria-label={AKTE[akt].titel} data-testid="grosser-abend" data-akt={akt}>
+      <OptimizedMediaImage className="dpo-abend__buehne" src="/sprites/feier/buehne-liga2.png" alt="" fallbackLabel="" loading="eager" />
+      <header>
+        <div>
+          <h1>{AKTE[akt].titel}</h1>
+          <p>{AKTE[akt].unter(saisonName)}</p>
+        </div>
+        <nav>
+          {AKTE.map((a, i) => (
+            <button key={a.kurz} type="button" aria-pressed={akt === i} onClick={() => setAkt(i as 0 | 1 | 2)}>
+              {a.kurz}
+            </button>
+          ))}
+          <button type="button" className="dpo-abend__zu" onClick={onSchliessen}>
+            Später
+          </button>
+        </nav>
+      </header>
+
+      <main>
+        {akt === 0 ? <Tabelle kontext={kontext} daten={daten} schicksal={schicksal} /> : null}
+        {akt === 1 ? <Ehrungen kontext={kontext} daten={daten} /> : null}
+        {akt === 2 ? <Momente kontext={kontext} daten={daten} /> : null}
+      </main>
+
+      <footer>
+        <div className="dpo-abend__neben">
+          <Logo url={teamKopf(gameState, teamId).logoUrl} />
+          {andere.map((m) => (
+            <span key={m.id}>
+              <Logo url={teamKopf(gameState, m.teamIds[0]!).logoUrl} />
+              {m.name} {m.offline ? "ist gerade nicht da" : "sitzt neben dir"}
+            </span>
+          ))}
+        </div>
+        <button type="button" className="dwo-kn" onClick={() => setApplaus((n) => n + 1)}>
+          Applaus
+        </button>
+        <button type="button" className="dwo-haupt" onClick={weiter} disabled={fertig.laeuft} data-testid="abend-weiter">
+          {AKTE[akt].weiter}
+        </button>
+      </footer>
+
+      {applaus > 0 ? (
+        <div key={applaus} className="dpo-konfetti" aria-hidden="true">
+          {Array.from({ length: 12 }, (_, i) => (
+            <b key={i} style={{ "--c": i % 6, "--r": Math.floor(i / 6) } as CSSProperties} />
+          ))}
+        </div>
+      ) : null}
+    </div>,
+    document.body,
+  );
+}
+
+type Spalte = "rang" | "name" | "punkte";
+
+function Tabelle({ kontext, daten, schicksal }: { kontext: WochenSeitenProps; daten: AbendDaten; schicksal: Schicksal }) {
+  const { gameState, teamId } = kontext;
+  const eigeneLiga = daten.tabelle.find((z) => z.teamId === teamId)?.liga ?? 1;
+  const ligen = Array.from(new Set(daten.tabelle.map((z) => z.liga))).sort();
+  const [liga, setLiga] = useState(eigeneLiga);
+  const [sortierung, setSortierung] = useState<{ spalte: Spalte; auf: boolean }>({ spalte: "rang", auf: true });
+  const zeilen = daten.tabelle
+    .filter((z) => z.liga === liga)
+    .sort((a, b) => {
+      const wert = (z: TabellenZeile) => (sortierung.spalte === "rang" ? (z.rang ?? 99) : (z.punkte ?? 0));
+      const d = sortierung.spalte === "name" ? a.name.localeCompare(b.name, "de") : wert(a) - wert(b);
+      return sortierung.auf ? d : -d;
+    });
+  const kopf = (spalte: Spalte, text: string) => (
+    <th aria-sort={sortierung.spalte === spalte ? (sortierung.auf ? "ascending" : "descending") : "none"}>
+      <button type="button" onClick={() => setSortierung({ spalte, auf: sortierung.spalte === spalte ? !sortierung.auf : spalte !== "punkte" })}>
+        {text}
+      </button>
+    </th>
+  );
+  const team = teamKopf(gameState, teamId);
+  const figuren = daten.figurenIds.flatMap((id) => {
+    const sprite = getFigurSpriteForPlayer(id);
+    return sprite ? [{ id, url: figurPoseUrl(sprite, "south"), name: spielerKopf(gameState, id).name }] : [];
+  });
+
+  return (
+    <div className="dpo-akt dpo-tabelle">
+      <section className="dpo-meister">
+        {daten.meister ? (
+          <>
+            <OptimizedMediaImage className="dpo-meister__preis" src={eigeneLiga === 1 ? "/sprites/feier/pokal-liga1.png" : "/sprites/feier/schale-liga2.png"} alt="" fallbackLabel="" loading="eager" />
+            <Logo url={daten.meister.logoUrl} />
+            <b>{daten.meister.name}</b>
+            <small>Meister der Liga {daten.meister.liga}</small>
+          </>
+        ) : null}
+      </section>
+      <section className={`dpo-ich is-${schicksal.art}`}>
+        <Logo url={team.logoUrl} />
+        <h2>{schicksal.titel}</h2>
+        <p>{schicksal.satz}</p>
+        <div className="dpo-figuren">
+          {figuren.slice(0, 4).map((f) => (
+            <OptimizedMediaImage key={f.id} className="dpo-figur" src={f.url} alt={f.name} title={f.name} fallbackLabel="" loading="eager" />
+          ))}
+        </div>
+      </section>
+      <section className="dwo-t dpo-liste">
+        <header>
+          <h2>Liga {liga}</h2>
+          {ligen.length > 1 ? (
+            <small>
+              {ligen.map((l) => (
+                <button key={l} type="button" aria-pressed={l === liga} onClick={() => setLiga(l)}>
+                  Liga {l}
+                </button>
+              ))}
+            </small>
+          ) : null}
+        </header>
+        <table>
+          <thead>
+            <tr>
+              {kopf("rang", "Platz")}
+              {kopf("name", "Team")}
+              {kopf("punkte", "Punkte")}
+            </tr>
+          </thead>
+          <tbody>
+            {zeilen.map((z) => (
+              <tr key={z.teamId} className={`${z.teamId === teamId ? "is-ich" : ""}${z.aufstieg ? " is-auf" : ""}${z.abstieg ? " is-ab" : ""}`}>
+                <td>{z.rang ?? "–"}</td>
+                <td>
+                  <Logo url={z.logoUrl} />
+                  {z.name}
+                </td>
+                <td>{z.punkte ?? "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
+
+function Ehrungen({ kontext, daten }: { kontext: WochenSeitenProps; daten: AbendDaten }) {
+  const { gameState } = kontext;
+  const [offen, setOffen] = useState<string[]>([]);
+  return (
+    <ol className="dpo-akt dpo-ehrungen">
+      {daten.auszeichnungen.map((a) => {
+        const sieger = a.platz[0];
+        const auf = offen.includes(a.id);
+        const spieler = sieger ? spielerKopf(gameState, sieger.playerId) : null;
+        return (
+          <li key={a.id} className={auf ? "is-auf" : ""}>
+            <OptimizedMediaImage className="dpo-ehrung__preis" src={`/sprites/awards/${a.id}-gold.png`} alt="" fallbackLabel="" loading="eager" />
+            <h3>{a.titel}</h3>
+            <small>{a.kriterium}</small>
+            {!sieger || !spieler ? (
+              <p>Nicht vergeben</p>
+            ) : auf ? (
+              <>
+                <Gesicht url={spieler.portraitUrl} name={sieger.name} />
+                <b>{sieger.name}</b>
+                <span>
+                  {sieger.teamId ? teamKopf(gameState, sieger.teamId).name : "Ohne Klub"}, {sieger.wert} PP
+                </span>
+                <ul>
+                  {a.platz.slice(1).map((p, i) => (
+                    <li key={p.playerId}>
+                      {i + 2}. {p.name}
+                      <em>{p.wert}</em>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <button type="button" className="dpo-umschlag" onClick={() => setOffen([...offen, a.id])} data-testid={`ehrung-${a.id}`}>
+                Umschlag öffnen
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Momente({ kontext, daten }: { kontext: WochenSeitenProps; daten: AbendDaten }) {
+  const { gameState, teamId } = kontext;
+  const wand = gameState.seasonState.saisonWand?.seasonId === gameState.season.id ? gameState.seasonState.saisonWand.proTeam[teamId] : null;
+  const [gewaehlt, setGewaehlt] = useState<string | null>(wand ? `${wand.playerId}|${wand.disciplineId}|${wand.matchdayId}` : null);
+  const [fehler, setFehler] = useState(false);
+
+  async function waehle(playerId: string, disciplineId: string, matchdayId: string) {
+    setGewaehlt(`${playerId}|${disciplineId}|${matchdayId}`);
+    const antwort = await sendePostseason(kontext, "/api/saisonende/wand", { playerId, disciplineId, matchdayId });
+    setFehler(!antwort.ok);
+    if (antwort.ok) await kontext.laden();
+  }
+
+  if (!daten.momente.length) return <p className="dpo-akt dpo-leer">Aus dieser Saison gibt es noch keine Momente.</p>;
+  return (
+    <div className="dpo-akt dpo-momente">
+      <ol>
+        {daten.momente.map((m) => {
+          const schluessel = `${m.playerId}|${m.disciplineId}|${m.matchdayId}`;
+          const an = gewaehlt === schluessel;
+          return (
+            <li key={schluessel} className={an ? "is-gewaehlt" : ""}>
+              <button type="button" onClick={() => void waehle(m.playerId, m.disciplineId, m.matchdayId)} aria-pressed={an}>
+                <span className="dpo-foto">
+                  <OptimizedMediaImage className="dpo-foto__szene" src={einsatzlisteKulisseBild(m.disciplineId) ?? "/sprites/feier/buehne-liga2.png"} alt={disziplinName(gameState, m.disciplineId)} fallbackLabel="" loading="eager" />
+                  <Gesicht url={m.spieler.portraitUrl} name={m.spieler.name} />
+                </span>
+                <b>{m.titel}</b>
+                <small>{m.satz}</small>
+                <em>{an ? "Hängt an der Wand" : "An die Wand"}</em>
+              </button>
+              {an ? <OptimizedMediaImage className="dpo-kranz" src="/sprites/feier/lorbeerkranz.png" alt="" fallbackLabel="" loading="eager" /> : null}
+            </li>
+          );
+        })}
+      </ol>
+      {fehler ? <p className="dwo-fehler" role="alert">Das Bild ließ sich nicht aufhängen. Bitte noch einmal versuchen.</p> : null}
+    </div>
+  );
+}

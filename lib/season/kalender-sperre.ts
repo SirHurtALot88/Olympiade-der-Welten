@@ -11,7 +11,7 @@ import { kalenderHaltStand, type KalenderHaltRaum } from "@/lib/season/kalender-
 export const KALENDER_WOCHE_OFFEN = "kalender_woche_offen";
 
 /** Wochen mit Bildschirm. Wer eine neue Wochenseite baut, trägt sie hier ein (und in `WOCHEN_SEITEN`). */
-export const WOCHEN_MIT_SEITE: readonly WochenSeitenId[] = ["winterpause-1", "winterpause-2", "winterpause-3"];
+export const WOCHEN_MIT_SEITE: readonly WochenSeitenId[] = ["winterpause-1", "winterpause-2", "winterpause-3", "postseason-1", "postseason-2", "postseason-3"];
 
 /**
  * `true`: gerade läuft eine Woche ohne Spiel, und mindestens ein Mensch ist noch nicht fertig. Ohne Menschen (oder wenn alle

@@ -6689,6 +6689,11 @@ export type SeasonState = {
    */
   feierGesehen?: Record<string, string[]>;
   /**
+   * DIE WAND (27.12., Postseason Woche 2): je Team der Moment, den der Manager am großen Abend als schönsten gewählt hat. Nur
+   * Erinnerung, ohne Wirkung. Geschrieben über `/api/saisonende/wand`.
+   */
+  saisonWand?: { seasonId: string; proTeam: Record<string, { playerId: string; disciplineId: string; matchdayId: string }> };
+  /**
    * TUTORIAL-STAND je Besitzer (`ownerId`), nicht je Spielstand und nicht je Team (13.12., lib/tutorial/tutorial-stand.ts): Erste-Saison-Tour,
    * gesehene Seiten-Touren, „nie wieder zeigen“. Keine Spielregel, keine Wertung. Geschrieben ueber `/api/team-settings/tutorial`.
    */

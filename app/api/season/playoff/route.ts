@@ -8,7 +8,12 @@ import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonfli
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
-import { PlayoffAufstellungFehlt, spieleNaechstesPlayoffSpiel } from "@/lib/season/playoff-arena";
+import {
+  PlayoffAufstellungFehlt,
+  playoffRundenAufstellung,
+  spieleNaechstesPlayoffSpiel,
+  uebernehmePlayoffVorschlag,
+} from "@/lib/season/playoff-arena";
 import { erstellePlayoffSerie, standDesDuells } from "@/lib/season/playoff-anlegen";
 import { playoffStelltSelbstAuf } from "@/lib/season/playoff-lage";
 
@@ -20,6 +25,12 @@ type PlayoffBody = {
   spielIndex?: number;
   /** Statt eines einzelnen Spiels: alle offenen Duelle ohne selbst aufstellende Menschen zu Ende rechnen. */
   rest?: boolean;
+  /** Fehlt die eigene Aufstellung der Runde, wird vorher der Vorschlag der Assistentin übernommen. */
+  vorschlag?: boolean;
+  /** Nur den Vorschlag speichern (zum Ändern in der Einsatzliste), nichts spielen. */
+  nurAufstellen?: boolean;
+  /** Das eigene Duell bis zur Entscheidung rechnen („Nur das Ergebnis“). */
+  bisEnde?: boolean;
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
   participantId?: string | null;
@@ -29,6 +40,17 @@ type PlayoffBody = {
   activeOwnerId?: string | null;
   controlMode?: "human" | "ai" | "passive" | "manual" | null;
 };
+
+/** Die Aufstellung der laufenden Runde des eigenen Duells (gespeichert oder Vorschlag), für die Woche der Aufstiegsspiele. */
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const saveId = url.searchParams.get("saveId")?.trim() ?? "";
+  const teamId = url.searchParams.get("teamId")?.trim() ?? "";
+  if (!saveId || !teamId) return NextResponse.json({ success: false, error: "saveId and teamId are required." }, { status: 400 });
+  const save = createPersistenceService().getSaveById(saveId);
+  if (!save) return NextResponse.json({ success: false, error: "save_not_found" }, { status: 404 });
+  return NextResponse.json({ success: true, aufstellung: playoffRundenAufstellung(save.gameState, saveId, teamId) });
+}
 
 /**
  * Ein Spiel eines Playoff-Duells in der Arena rechnen und speichern (22.12.). Das eigene Duell spielt nur, wer eines der beiden
@@ -46,7 +68,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Prisma/Supabase mode is read-only in this build." }, { status: 409 });
     }
     const rest = body.rest === true;
-    if (!saveId || !teamId || (!rest && (!Number.isInteger(duellNr) || !Number.isInteger(spielIndex)))) {
+    const eigenesGanz = body.nurAufstellen === true || body.bisEnde === true;
+    if (!saveId || !teamId || (!rest && (!Number.isInteger(duellNr) || (!eigenesGanz && !Number.isInteger(spielIndex))))) {
       return NextResponse.json({ success: false, error: "saveId, teamId, duellNr and spielIndex are required." }, { status: 400 });
     }
 
@@ -98,10 +121,23 @@ export async function POST(request: Request) {
       if (imDuell.length > 0 && !imDuell.includes(teamId)) {
         return NextResponse.json({ success: false, error: "playoff_duell_nicht_deins" }, { status: 403 });
       }
-      if (duell.spiele.length !== spielIndex) {
+      if (!eigenesGanz && duell.spiele.length !== spielIndex) {
         return NextResponse.json({ success: true, unveraendert: true, saveVersion: save.gameState.saveVersion });
       }
-      nextGameState = await spieleNaechstesPlayoffSpiel(save.gameState, { saveId, duellNr });
+      const eigenesDuell = imDuell.includes(teamId);
+      const aufstellen = (stand: typeof save.gameState) =>
+        body.vorschlag === true && eigenesDuell ? uebernehmePlayoffVorschlag(stand, saveId, teamId) : stand;
+      if (body.nurAufstellen === true) {
+        nextGameState = aufstellen(save.gameState);
+      } else if (body.bisEnde === true) {
+        for (let i = standDesDuells(duell).naechstesSpiel; i != null && i < duell.disziplinen.length; i++) {
+          nextGameState = await spieleNaechstesPlayoffSpiel(aufstellen(nextGameState), { saveId, duellNr });
+          const jetzt = nextGameState.seasonState.playoffSerie?.duelle.find((d) => d.nr === duellNr);
+          if (!jetzt || standDesDuells(jetzt).naechstesSpiel == null) break;
+        }
+      } else {
+        nextGameState = await spieleNaechstesPlayoffSpiel(aufstellen(save.gameState), { saveId, duellNr });
+      }
     }
     if (nextGameState === save.gameState) {
       return NextResponse.json({ success: true, unveraendert: true, saveVersion: save.gameState.saveVersion });

@@ -78,7 +78,7 @@ export async function POST(request: Request) {
     // Was beim Ende der Woche passiert (Klubs antworten usw.). Ein Fehlschlag darf die beendete Woche nicht zuruecknehmen.
     if (ergebnis.weiter) {
       try {
-        fuehreWochenWirkungAus({ saveId, persistence, woche: ergebnis.woche });
+        await fuehreWochenWirkungAus({ saveId, persistence, woche: ergebnis.woche });
       } catch (error) {
         console.warn("[kalender] Wirkung der Woche uebersprungen:", error);
       }

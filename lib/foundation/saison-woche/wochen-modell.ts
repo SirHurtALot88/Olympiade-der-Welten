@@ -74,7 +74,7 @@ export type WochenAufgabe = {
   hinweis: string;
   /** `offen`: erst entscheiden, dann „Fertig“. `frei`: darf man, muss man nicht. */
   stand: "offen" | "frei" | "erledigt";
-  /** Kurzname für den Knopf oben („Weiter: Sponsor“); ohne Angabe der Titel. */
+  /** Kurzname für den Knopf oben (die Kopfzeile schreibt selbst „Weiter“ davor); ohne Angabe der Titel. */
   kurz?: string;
   /** Springt zur Entscheidung. */
   oeffnen?: () => void;
@@ -100,7 +100,7 @@ export function wochenKnopf(halt: KalenderHaltStand, teamId: string, aufgaben: r
     return { art: "warten", label: "Doch noch nicht fertig", kopfLabel: `Warten auf ${namen(halt.wartetAuf)}`, aufgabe: null };
   }
   const offen = aufgaben.find((a) => a.stand === "offen") ?? null;
-  if (offen) return { art: "weiter", label: "Weiter", kopfLabel: `Weiter: ${offen.kurz ?? offen.titel}`, aufgabe: offen };
+  if (offen) return { art: "weiter", label: "Weiter", kopfLabel: offen.kurz ?? offen.titel, aufgabe: offen };
   return { art: "fertig", label: fertig, kopfLabel: fertig, aufgabe: null };
 }
 

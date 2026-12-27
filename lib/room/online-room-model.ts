@@ -258,6 +258,8 @@ export type TeamWriteAction =
   | "ereignis_antwort"
   /** Saisonende-Feier: gesehen-Marke je Manager (29.11.). */
   | "feier_gesehen"
+  /** Großer Abend: den schönsten Moment an die Wand hängen (27.12., /api/saisonende/wand). */
+  | "saisonwand"
   /** Auf-/Abstiegs-Playoff: ein Spiel eines Duells rechnen (22.12.). */
   | "playoff_spiel"
   /** Tutorial: Stand je Manager (13.12.). */
