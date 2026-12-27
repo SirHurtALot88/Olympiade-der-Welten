@@ -264,7 +264,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
             {MARKT_RUNDEN_NAMEN.map((name, i) => (
               <li key={name} className={i + 1 === runde ? "is-jetzt" : i + 1 < runde ? "is-durch" : undefined} aria-current={i + 1 === runde ? "step" : undefined}>
                 <b>{name}</b>
-                {i + 1 === runde ? <small>{MARKT_RUNDEN_UNTER[i]}</small> : null}
+                <small>{MARKT_RUNDEN_UNTER[i]}</small>
               </li>
             ))}
           </ol>
