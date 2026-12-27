@@ -54,7 +54,8 @@ Vertragsende-Wege ab 0,5) und Sorgfalt (übersieht manchmal einen Spieler, fest 
 ## Wann neu gerechnet wird
 
 Saisonende, neue Saison, Spieltag 5, Winterpause, Spieltag 16; dazwischen nur aus Anlass (Einnahmen über 5 % anders, Kernspieler verkauft oder verletzt,
-Wunsch weggekauft, Kasse knapp, Geldnot vorbei, neuer Manager). Ohne Anlass bleibt der Plan stehen.
+Wunsch weggekauft, Kasse knapp, Geldnot vorbei, neuer Manager, Spieler nach einer Absage abgeschrieben). Ohne Anlass bleibt der Plan stehen.
+Wie ein Klub nach einer Absage nachlegt und was lange Gewolltes vorzieht: `ki-beobachter.md` (Paket K3).
 
 Geprüft wird an zwei Stellen (`aktualisiereKlubPlaene`): beim Spieltagsabschluss (vor Merkliste und Käufer-Geboten) und wenn eine Kalenderwoche ohne Spiel für
 alle vorbei ist (`app/api/kalender/fertig`). Eine Störung hält beides nicht auf.

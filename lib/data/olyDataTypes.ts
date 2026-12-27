@@ -4305,6 +4305,31 @@ export type AngebotVorgangRecord = {
   bestaetigtVon?: string[] | null;
   /** ABSCHLUSS_BESTAETIGUNG: der Kaeufer hat eine Gegenforderung angenommen, dann bestaetigt auch ein menschlicher Verkaeufer. */
   gegenAngenommen?: boolean | null;
+  /** KI_BEOBACHTER: der Kaeufer legt nach einer Absage nach; `vorher` = sein abgelehntes Gebot. */
+  nachfass?: { vorher: number } | null;
+};
+
+/** KI_BEOBACHTER (27.12.): eine Absage an einen KI-Klub. `id` = der abgelehnte Vorgang. */
+export type KiNachfass = {
+  id: string;
+  seasonId: string;
+  /** Abschnitt der Saison beim letzten Entscheid (`saisonAbschnitt`): „spaeter“ ist faellig, wenn er sich geaendert hat. */
+  abschnitt: string;
+  kaeuferTeamId: string;
+  verkaeuferTeamId: string;
+  playerId: string;
+  grund: string | null;
+  /** Das abgelehnte Gebot (C). */
+  gebot: number;
+  /** Seine Zahlungsbereitschaft damals. */
+  zahlung: number;
+  /** Seine Obergrenze fuer diesen Spieler, steht mit dem ersten Entscheid fest (nie angezeigt). */
+  grenze?: number | null;
+  art: "offen" | "mehr_geld" | "tausch" | "spaeter" | "aufgegeben" | "erledigt";
+  erledigt?: boolean;
+  neuesAngebotId?: string | null;
+  /** Laenge der Transfer-Historie beim Absagen: spaetere Kaeufe des Klubs sind „stattdessen geholt“. */
+  historie?: number | null;
 };
 
 export type TransferHistoryEntry = {
@@ -6125,6 +6150,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_BEOBACHTER (27.12., lib/resolve/ki-beobachter.ts): KI-Klubs lassen nach einer Absage nicht locker; nur neue Spiele. */
+  kiBeobachter?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_BEOBACHTER: Absagen an KI-Klubs und was sie daraus gemacht haben (`lib/market/ki-nachfassen.ts`). */
+  kiNachfassen?: KiNachfass[];
   /** VERMITTLER_BIETER (27.12., lib/resolve/vermittler-bieter.ts): Wechselliste der laufenden Saison. */
   /** VERMITTLER_BIETER: wie oft der Vermittler in diesem Fenster je Spieler losgeschickt wurde („es spricht sich herum“). */
   vermittlerFenster?: { schluessel: string; versuche: Record<string, number> };

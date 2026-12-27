@@ -95,7 +95,7 @@ export type TischGrund =
   | "nicht_verfuegbar"
   | string;
 
-type Lage = {
+export type Lage = {
   richtung: TischRichtung;
   playerId: string;
   /** Ich. */

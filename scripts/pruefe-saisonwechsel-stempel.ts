@@ -165,6 +165,7 @@ import { kaderNachBedarfFuer } from "@/lib/resolve/kader-nach-bedarf";
 import { kiGeldNutzenFuer } from "@/lib/resolve/ki-geld-nutzen";
 import { kiDuellFuer } from "@/lib/resolve/ki-duell";
 import { klubPlanRegelFuer } from "@/lib/resolve/klub-plan";
+import { kiBeobachterFuer } from "@/lib/resolve/ki-beobachter";
 import { interesseStufenFuer } from "@/lib/resolve/interesse-stufen";
 import { kiDraftPlanFuer } from "@/lib/resolve/ki-draft-plan";
 import { klubGedaechtnisFuer } from "@/lib/resolve/klub-gedaechtnis";
@@ -553,6 +554,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiGeldNutzen", "kiGeldNutzen", kiGeldNutzenFuer(gs, md)),
     z("kiDuell", "kiDuell", kiDuellFuer(gs, md)),
     z("klubPlanRegel", "klubPlanRegel", klubPlanRegelFuer(gs, md)),
+    z("kiBeobachter", "kiBeobachter", kiBeobachterFuer(gs, md)),
     z("interesseStufen", "interesseStufen", interesseStufenFuer(gs, md)),
     z("kiDraftPlan", "kiDraftPlan", kiDraftPlanFuer(gs, md)),
     z("klubGedaechtnis", "klubGedaechtnis", klubGedaechtnisFuer(gs, md)),
