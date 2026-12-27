@@ -17,7 +17,7 @@ import {
   waehleNachfolgeGm,
 } from "@/lib/foundation/team-general-managers";
 import { createDefaultTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
-import { kaderMinExtraFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { kaderMinExtraFuer, kaderOptUntergrenze, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { managerKarussellAktiv } from "@/lib/resolve/manager-karussell";
 import { getLeagueOf } from "@/lib/season/league-split";
 
@@ -158,16 +158,22 @@ export function wechsleManager(
       {
         ...createDefaultTeamStrategyProfile(team, ohneManager),
         rosterMinTarget: gespeichert.rosterMinTarget,
-        rosterOptTarget:
-          gespeichert.rosterOptTarget != null && hatteAlten
-            ? gespeichert.rosterOptTarget - alt.profile.playerOptDelta
-            : gespeichert.rosterOptTarget,
+        rosterOptTarget: gespeichert.rosterOptTarget,
       },
       neu,
       influencePct,
       kaderPlus,
       kaderMinExtra,
     );
+    // Das Kaderziel wandert nur um den Unterschied im Kaderwunsch beider Manager. Die Klammer bremst diesen Schritt,
+    // zieht ein gespeichertes Ziel aber nie in die Gegenrichtung.
+    const alterWert = gespeichert.rosterOptTarget;
+    if (alterWert != null) {
+      const schritt = neu.playerOptDelta - (hatteAlten ? alt.profile.playerOptDelta : 0);
+      const unten = Math.min(alterWert, kaderOptUntergrenze(kaderPlus, kaderMinExtra));
+      const oben = Math.max(alterWert, 14 + kaderPlus);
+      profile = { ...profile, rosterOptTarget: Math.max(unten, Math.min(oben, Math.round(alterWert + schritt))) };
+    }
   }
 
   const eintrag: ManagerWechselEintrag = {

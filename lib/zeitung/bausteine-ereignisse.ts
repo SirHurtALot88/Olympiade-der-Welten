@@ -558,9 +558,11 @@ function k09Managerwechsel({ lage, eigene }: Umfeld): Kandidat[] {
         baue: () => ({
           titel: lage.w("K09t", [satz`${K.Nom}: ${neu.name} übernimmt für ${alt.name}.`, satz`Neuer Manager ${K.bei}: ${neu.name}.`]),
           text: [
-            satz`${alt.name} muss gehen. ${w.grund ? K09_GRUND[w.grund] : ""} ${neu.name} übernimmt und will vieles anders machen.`,
+            satz`${alt.name} muss gehen. ${w.grund ? K09_GRUND[w.grund] : ""}`,
+            satz`Mit ${neu.name} ändert sich der Kurs auf dem Markt: „${neu.marketDoctrine}“`,
             ...(vorher ? [satz`Zuletzt war ${neu.name} ${vorher.bei} im Amt.`] : []),
           ],
+          bild: K.bild,
         }),
       },
     ];

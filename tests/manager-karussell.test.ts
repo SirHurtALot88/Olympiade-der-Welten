@@ -116,6 +116,11 @@ describe("Manager-Karussell", () => {
     expect(profil.strategyVersion).toContain(`+gm-v2:${neu.gmId}`);
     expect(profil.strategyVersion).not.toContain(vorher.gmId);
     expect(profil.bias).not.toEqual(getTeamStrategyProfile(mitProfil, teamId)!.bias);
+    // Das Kaderziel wandert nie gegen die Richtung des neuen Kaderwunsches.
+    const schritt = getTeamGeneralManagerProfile(neu.gmId)!.playerOptDelta - getTeamGeneralManagerProfile(vorher.gmId)!.playerOptDelta;
+    const unterschied = profil.rosterOptTarget! - mitProfil.seasonState.teamStrategyProfiles![teamId]!.rosterOptTarget!;
+    expect(unterschied * schritt).toBeGreaterThanOrEqual(0);
+    if (schritt === 0) expect(unterschied).toBe(0);
     // Erneutes Laden stapelt nichts und behält Wechsel, Grund und Spieltag.
     const geladen = withNormalizedTeamGeneralManagers(withNormalizedTeamIdentityOverrides(gs), { saveId: "probe" });
     expect(geladen.seasonState.teamGeneralManagers![teamId]).toEqual(neu);

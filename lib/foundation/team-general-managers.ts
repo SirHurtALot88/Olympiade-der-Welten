@@ -104,7 +104,7 @@ const archetypeSeeds: GmSeed[] = [
     playerOptDelta: 1,
     preferredTraits: ["Diligent", "Motivated", "Healthy"],
     facilityPriorities: ["academy", "training_center", "recovery_center"],
-    marketDoctrine: "Kauft entwickelbare Spieler mit gutem Fit statt fertiger Luxusloesungen.",
+    marketDoctrine: "Kauft entwickelbare Spieler mit gutem Fit statt fertiger Luxuslösungen.",
     lineupDoctrine: "Gibt Prospects echte Einsätze, wenn der Saisonplan es erlaubt.",
     bias: {
       valuePriority: 8,
@@ -196,7 +196,7 @@ const archetypeSeeds: GmSeed[] = [
     playerOptDelta: -2,
     preferredTraits: ["Disciplined", "Cool", "Fearless"],
     facilityPriorities: ["performance_lab", "recovery_center", "contract_office"],
-    marketDoctrine: "Wenige Spieler, hoher Fit, keine mittelmaessige Bank.",
+    marketDoctrine: "Wenige Spieler, hoher Fit, keine mittelmäßige Bank.",
     lineupDoctrine: "Stars in Kernslots, klare Hierarchie.",
     bias: {
       starPriority: 8,
@@ -258,7 +258,7 @@ const archetypeSeeds: GmSeed[] = [
     playerOptDelta: 0,
     preferredTraits: ["Ambitious", "Renegade", "Gambler"],
     facilityPriorities: ["arena_ops", "performance_lab", "scouting_room"],
-    marketDoctrine: "Nimmt volatile Deals, wenn der Upside gross genug ist.",
+    marketDoctrine: "Nimmt volatile Deals, wenn der Upside groß genug ist.",
     lineupDoctrine: "Push-freudig, high ceiling, wenig Angst vor roten Zonen.",
     bias: {
       riskTolerance: 10,
