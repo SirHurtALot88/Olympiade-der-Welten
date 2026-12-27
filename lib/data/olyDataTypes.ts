@@ -6263,7 +6263,13 @@ export type SeasonState = {
    */
   kalender?: { seasonId: string; erledigtBis: number; fertig?: { wocheNr: number; teamIds: string[] }; marktRunde?: { wocheNr: number; runde: number } | null } | null;
   /** MARKTRUNDEN (27.12., K4, `lib/ai/ki-markt-runde.ts`): welche Schritte dieser Saison gelaufen sind und was dabei gewechselt hat. */
-  kiMarktRunden?: { seasonId: string; erledigt: string[]; wechsel: Record<string, Array<{ playerId: string; vonTeamId: string; zuTeamId: string; betrag: number }>> } | null;
+  kiMarktRunden?: {
+    seasonId: string;
+    erledigt: string[];
+    wechsel: Record<string, Array<{ playerId: string; vonTeamId: string; zuTeamId: string; betrag: number }>>;
+    /** Je Schritt die Angebote mit einem Menschen, die in diesem Schritt geplatzt sind (Angebots-Kennungen). */
+    geplatzt?: Record<string, string[]>;
+  } | null;
   /** WINTERPAUSE (27.12., P5, `lib/foundation/saison-woche/winterpause-brett.ts`): Bahnen je Team; nur Spiele mit Saisonkalender. */
   winterpause?: { seasonId: string; teams: Record<string, WinterpauseZeile[]>; /** Kleine Anfragen, die der Mensch zurückgeholt hat (Angebots-Kennungen je Team). */ geholt?: Record<string, string[]> } | null;
   /** Winterwoche zu, Durchgang der Klubs noch nicht gebucht (`lib/season/winter-durchgang.ts`). */

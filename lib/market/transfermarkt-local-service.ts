@@ -35,7 +35,7 @@ import { aufschlagBetrag, handgeldBonusFuer } from "@/lib/market/handgeld-aufsch
 import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
 import type { KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
 import { standMitFestenVerkaeufen } from "@/lib/market/feste-verkaeufe";
-import { kaderMitZusagen, zugesagtAnderswo, ZUGESAGT_ANDERSWO_GRUND, zusageFensterLage, zusagenReserviert } from "@/lib/market/kauf-zusage";
+import { handschlagGebunden, kaderMitZusagen, zugesagtAnderswo, ZUGESAGT_ANDERSWO_GRUND, zusageFensterLage, zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import { forderungAufschlagCacheSchluessel, forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
@@ -256,7 +256,10 @@ function isHumanInitiatedTransferSource(source: string | null | undefined) {
  */
 export function pruefeKaufMitKreditSperre(gameState: GameState, teamId: string, input: Parameters<typeof pruefeKaufGegenVorstandFreigabe>[2], playerId: string) {
   // KAUF_ZUSAGE: was das Team schon zugesagt hat, ist aus beiden Töpfen und dem Kader vergeben.
-  const gebunden = zusagenReserviert(gameState, teamId, playerId);
+  const zugesagt = zusagenReserviert(gameState, teamId, playerId);
+  // HANDSCHLAG: angenommene Angebote (und KI-Gebote an Menschen) binden Ablöse, Gehalt und Platz genauso.
+  const hand = handschlagGebunden(gameState, teamId, playerId);
+  const gebunden = { abloese: zugesagt.abloese + hand.abloese, gehalt: zugesagt.gehalt + hand.gehalt, kader: zugesagt.kader + hand.kader };
   const vorstand = pruefeKaufGegenVorstandFreigabe(
     gameState,
     teamId,
@@ -1753,7 +1756,8 @@ function resolveControlAwareBuyAffordabilityCash(input: {
   playerId: string;
 }) {
   // KAUF_ZUSAGE (22.12.): was für zugesagte Spieler festgehalten ist, ist nicht mehr frei.
-  const gebunden = zusagenReserviert(input.gameState, input.teamId, input.playerId).kasse;
+  const gebunden =
+    zusagenReserviert(input.gameState, input.teamId, input.playerId).kasse + handschlagGebunden(input.gameState, input.teamId, input.playerId).kasse;
   // KADER_SICHERUNG (22.12.): fuer Vertragslose haelt auch die KI keinen Puffer zurueck, die ganze Kasse zaehlt.
   if (isHumanControlledBuyTeam(input.gameState, input.teamId) || vertragsloseOhneRuecklageSperre(input.gameState, vereinslosMarktwertFuer(input.gameState, input.playerId))) {
     return roundValue(Math.max(0, input.teamCash - gebunden), 2);

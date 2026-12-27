@@ -29,6 +29,8 @@ import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { neuerKvCache } from "@/lib/ai/kaeufer-verfuegbarkeit";
 import { standMitFestenVerkaeufen } from "@/lib/market/feste-verkaeufe";
+import { vermittlerBieterAktivFuer } from "@/lib/resolve/vermittler-bieter";
+import { sichereHandschlaege, zusageHindernis } from "@/lib/market/handschlag-pruefung";
 import { rosterMaxFuer, rosterMinFuer } from "@/lib/ai/organic-squad/types";
 import type { AngebotKlauseln, AngebotStatus, AngebotVorgangRecord, GameLogEntry, GameState, KaderRolle, Player } from "@/lib/data/olyDataTypes";
 import {
@@ -231,6 +233,7 @@ export type AngebotAnlegenGrund =
   | "budget_reicht_nicht"
   | "vorstand_budget"
   | "verhandlung_gesperrt"
+  | "kader_voll"
   | "unverkaeuflich"
   | "schon_verkauft"
   | "abmachung"
@@ -319,6 +322,9 @@ export function legeAngebotAn(
     aktualisiertAm: jetzt(gameState),
   };
   const mitAngebot = ersetzeAngebote(gameState, [...(gameState.seasonState.angebote ?? []), angebot]);
+  // HANDSCHLAG: die Klausel ist sofort verbindlich, also nur, wenn der Käufer sie neben seinen Zusagen halten kann.
+  const hindert = ausstieg ? zusageHindernis(mitAngebot, angebot) : null;
+  if (hindert) return { ok: false, grund: hindert === "vorstand_gehalt" ? "vorstand_budget" : hindert };
   return { ok: true, angebot, gameState: verhandlungSpielraumAktiv(gameState) ? zaehleVerhandlung(mitAngebot, "angebot") : mitAngebot };
 }
 
@@ -342,6 +348,9 @@ export type AngebotAenderungGrund =
   | "letztes_angebot"
   | "regel_aus"
   | "unverkaeuflich"
+  | "kader_voll"
+  | "kaeufer_kein_platz"
+  | "kaeufer_kein_geld"
   | FrischVerlaengertGrund;
 
 export type AngebotAenderungErgebnis =
@@ -385,7 +394,12 @@ export function antworteAlsVerkaeufer(gameState: GameState, verkaeuferTeamId: st
   if (antwort.art !== "ablehnen" && istUnverkaeuflich(gameState, angebot.playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
   const frisch = antwort.art === "ablehnen" ? null : frischVerlaengertGrund(gameState, angebot.playerId);
   if (frisch) return { ok: false, grund: frisch };
-  if (antwort.art === "annehmen") return aendere(gameState, mitStatus(angebot, gameState, "angenommen", { grund: null }));
+  if (antwort.art === "annehmen") {
+    // HANDSCHLAG: hat der Käufer inzwischen keinen Platz oder kein Geld mehr, gibt es gar keine Zusage (statt später zu platzen).
+    const hindert = zusageHindernis(gameState, angebot);
+    if (hindert) return { ok: false, grund: hindert === "kader_voll" ? "kaeufer_kein_platz" : "kaeufer_kein_geld" };
+    return aendere(gameState, mitStatus(angebot, gameState, "angenommen", { grund: null }));
+  }
   if (antwort.art === "ablehnen") return aendere(gameState, mitStatus(angebot, gameState, "abgelehnt", { grund: null }));
   // Beim Vermittler nur mit `verkaufsWege` und wenn der Klub weiss, was er hoechstens zahlt (Klubs unserer Ligen).
   if (angebot.vermittler && !(verkaufsWegeAktivFuer(gameState) && angebot.kiZahlung != null && kiKaeuferAktiv(gameState))) return { ok: false, grund: "nicht_mehr_offen" };
@@ -425,6 +439,9 @@ export function antworteAufGegenforderung(gameState: GameState, kaeuferTeamId: s
   const gegenSofort = angebot.gegenRaten != null || angebot.gegenSofort != null ? (angebot.gegenSofort ?? null) : (angebot.sofort ?? null);
   const ratenPlan = ratenFuerAngebot(gameState, angebot.gegenBetrag, gegenRaten, gegenSofort);
   if (ratenPlan.dieseSaison > frei + 1e-9) return { ok: false, grund: "budget_reicht_nicht" };
+  // HANDSCHLAG: ein Mensch sagt nur zu, was er neben seinen anderen Zusagen halten kann (die KI prüft `sichereHandschlaege`).
+  const hindert = kiAntwortetFuer(gameState, kaeuferTeamId) ? null : zusageHindernis(gameState, { ...angebot, reserviert: ratenPlan.dieseSaison });
+  if (hindert) return { ok: false, grund: hindert === "vorstand_gehalt" ? "vorstand_budget" : hindert === "kader_voll" ? "kader_voll" : "budget_reicht_nicht" };
   return aendere(
     gameState,
     mitStatus(angebot, gameState, "angenommen", {
@@ -1134,7 +1151,9 @@ export function fuehreAngeboteAus(input: {
   if (!angebotVorgangAktiv(save.gameState, save.gameState.matchdayState?.matchdayId ?? null)) return [];
   if ((save.gameState.seasonState.angebote ?? []).length === 0) return [];
 
-  const gepflegt = input.nurAusfuehren ? save.gameState : verwalteAngebote(save.gameState, { abschluss: input.abschluss === true, saveId: input.saveId, kiAntworten: input.kiAntworten });
+  const gepflegt = input.nurAusfuehren
+    ? save.gameState
+    : sichereHandschlaege(save.gameState, verwalteAngebote(save.gameState, { abschluss: input.abschluss === true, saveId: input.saveId, kiAntworten: input.kiAntworten }));
   if (gepflegt !== save.gameState) input.persistence.saveSingleplayerState(input.saveId, gepflegt, { status: save.status });
   if (!fensterOffen(gepflegt)) return [];
 
@@ -1144,6 +1163,11 @@ export function fuehreAngeboteAus(input: {
     (gepflegt.seasonState.angebote ?? []).filter((eintrag) => eintrag.seasonId === gepflegt.season.id && eintrag.status === "angenommen" && (!spielerGespraechOffen(gepflegt, eintrag) || (saisonwechsel && Boolean(eintrag.rueckkaufVertragId))) && !angebotWartetAufBestaetigung(gepflegt, eintrag)),
   );
   if (angenommene.length === 0) return [];
+  // HANDSCHLAG: was ein Mensch zugesagt hat oder bekommt, wird zuerst gebucht.
+  if (vermittlerBieterAktivFuer(gepflegt)) {
+    const mensch = (a: AngebotVorgangRecord) => Number(!kiAntwortetFuer(gepflegt, a.kaeuferTeamId) || !kiAntwortetFuer(gepflegt, a.verkaeuferTeamId));
+    angenommene.sort((a, b) => mensch(b) - mensch(a));
+  }
   angenommene.sort((a, b) => Number(Boolean(b.rueckkaufVertragId)) - Number(Boolean(a.rueckkaufVertragId)));
   // TRANSFER_GELD_SOFORT: fuer wen schon Geld geflossen ist, der wechselt zuerst (Kaderplatz und Kasse gehoeren ihm).
   angenommene.sort((a, b) => Number(vorabOffen(gepflegt, "angebot", b.id) > 0) - Number(vorabOffen(gepflegt, "angebot", a.id) > 0));

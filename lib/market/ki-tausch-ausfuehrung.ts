@@ -21,6 +21,7 @@ import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell, resolveTra
 import type { PersistenceService } from "@/lib/persistence/types";
 import { gehaltPufferAktivFuer } from "@/lib/resolve/gehalt-puffer";
 import { kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { vermittlerBieterAktivFuer } from "@/lib/resolve/vermittler-bieter";
 import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import { OHNE_TAUSCH_MINDESTKADER, kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
@@ -117,7 +118,9 @@ export function fuehreTauschAbgangAus(
   const mindest = ohneTausch
     ? Math.max(OHNE_TAUSCH_MINDESTKADER, rosterMinFuer(kaderMinPlusFuer(g)))
     : mehr ? Math.max(MW_PARAMETER.mindestKader, rosterMinFuer(kaderMinPlusFuer(g))) : rosterMinFuer(kaderMinPlusFuer(g));
-  if (!vomAusland && (mehr || ohneTausch) && verkaeuferKader < mindest) throw new Error("tausch_verkaeufer_unter_mindestkader");
+  // HANDSCHLAG (Stempel `vermittlerBieter`): ein MENSCH darf immer verkaufen, sein Mindestkader bringt eine Zusage nicht zum Platzen.
+  const verkaeuferGeschuetzt = !vomAusland && (!vermittlerBieterAktivFuer(g) || istKiTeam(g, angebot.verkaeuferTeamId));
+  if (verkaeuferGeschuetzt && (mehr || ohneTausch) && verkaeuferKader < mindest) throw new Error("tausch_verkaeufer_unter_mindestkader");
 
   // ZWEITE WAHL (MEHR_WECHSEL; OHNE TAUSCH die einzige): ein dritter KI-Klub kauft den Abgang direkt.
   if ((mehr || ohneTausch) && preis > 0) {
@@ -187,7 +190,7 @@ export function fuehreTauschAbgangAus(
   }
 
   // ZWEITE WAHL: freier Markt, nur wenn der Verkaeufer dadurch nicht unter den Mindestkader faellt und die Abfindung in den Spielraum passt.
-  if (!vomAusland && verkaeuferKader < rosterMinFuer(kaderMinPlusFuer(g))) throw new Error("tausch_verkaeufer_unter_mindestkader");
+  if (verkaeuferGeschuetzt && verkaeuferKader < rosterMinFuer(kaderMinPlusFuer(g))) throw new Error("tausch_verkaeufer_unter_mindestkader");
   const verkauf = executeLocalTransfermarktSell({
     saveId: input.saveId,
     seasonId: g.season.id,

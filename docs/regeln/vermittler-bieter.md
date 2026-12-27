@@ -50,5 +50,7 @@ Sinkende Bindung des angebotenen Spielers, Antwort erst mit der nächsten Marktr
 ## Handschlag und Kaderplatz (27.12., nur neue Spiele mit diesem Stempel)
 
 - **Ein Handschlag gilt** (`lib/market/handschlag.ts`): Lebt ein angenommenes Angebot eines Klubs unserer Ligen (oder die angenommene Auslandsofferte eines KI-Verkäufers) für einen Spieler, nimmt ein KI-Verkäufer kein anderes an (Ausland, Klub, Tausch), und kein später vereinbartes wird vorher bezahlt.
-- **KI-Käufer hält den Platz frei:** seine angenommenen Käufe zählen bei weiteren Käufen mit (`kaderMitZusagen`).
+- **Der Käufer reserviert Platz, Ablöse und Gehalt** (Fund aus dem Testspiel 27.12.: ein zugesagter Verkauf platzte, weil der Käufer inzwischen andere geholt hatte). Angenommene Käufe zählen bei jedem weiteren Kauf mit (`handschlagKaeufe`, `handschlagGebunden`, `kaderMitZusagen`), für KI-Klubs und Menschen. Ein KI-Klub hält zusätzlich Platz und Geld für seine offenen Gebote an Menschen, bis diese geantwortet haben (`platzFuerNeuesGebot`).
+- **Eine Zusage entsteht nur, wenn der Käufer sie halten kann** (`lib/market/handschlag-pruefung.ts`): von zwei Einigungen auf einen Platz kommt nur eine zustande; ein Mensch bekommt beim Annehmen den Grund genannt. Mit Menschen zuerst.
+- **Geplatztes steht oben:** Postfach und „Seit der letzten Runde“ (Zeile „ist geplatzt“ mit Grund, `kiMarktRunden.geplatzt`).
 - **Platzt ein vereinbarter Wechsel trotzdem,** bekommen beteiligte Menschen eine Postfach-Meldung mit Name und Grund (reine Meldung, gilt auch für alte Stände).
