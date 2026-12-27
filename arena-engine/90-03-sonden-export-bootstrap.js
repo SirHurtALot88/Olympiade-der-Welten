@@ -875,6 +875,7 @@
     ...sondenWettessen(),
     ...sondenWettessenIso(),
     ...sondenWettessenDs(),
+    ...sondenWettessenGerichte(),
     // A0.2 — DETERMINISTISCHER SONDEN-MODUS FUER SCREENSHOT-QA
     // (docs/design/deterministischer-sonden-modus-19-09.md, Opus-Synthese Echtzeit-vs-
     // rundenbasiert Abschnitt 5.0). Ersetzt fuer Playwright-Screenshots den bisherigen Weg

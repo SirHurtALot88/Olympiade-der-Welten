@@ -114,6 +114,7 @@ import { stempleArenaSpreizungNeuesSpiel } from "@/lib/resolve/arena-spreizung";
 import { stemplePlatzLeistungNeuesSpiel } from "@/lib/resolve/platz-leistung";
 import { stempleIspyRuheNeuesSpiel } from "@/lib/resolve/ispy-ruhe";
 import { stempleDirtySportNeuesSpiel } from "@/lib/resolve/dirty-sport";
+import { stempleWettessenGerichteNeuesSpiel } from "@/lib/resolve/wettessen-gerichte";
 import { stempleIspyGemeinsamNeuesSpiel } from "@/lib/resolve/ispy-gemeinsam";
 import { stempleGeldVerteilungNeuesSpiel } from "@/lib/resolve/geld-verteilung";
 import { stempleMvsSkalaNeuesSpiel } from "@/lib/resolve/mvs-skala";
@@ -307,7 +308,7 @@ const TAKESHI_TEXT = { alt: "Takeshi alt", lang: "Takeshi lang", weit: "Takeshi 
  * (Ausschnitt aus `save-repository.ts`, nur die reinen Stempel, ohne Persistenz). Danach lesen die Resolver wie im echten Spiel.
  */
 function mitLadeStempeln(eingang: GameState): GameState {
-  const gameState = stempleDirtySportNeuesSpiel(eingang);
+  const gameState = stempleWettessenGerichteNeuesSpiel(stempleDirtySportNeuesSpiel(eingang));
   return stempleSpielzeitRegel(
     stempleDauerRegel(
       stempleKaderRegel(

@@ -158,7 +158,8 @@
         // fest einprogrammierten "Wü"/"Würstchen" -- WERTUNG_AUFTRITT(art) wird je Bild neu
         // aufgerufen, liest also immer den aktuellen Stand.
         ...(art.wettessen?[
-          {id:"wuerstchen",kopf:wettessenIsoAktiv()?"Stück":wettessenMenuWahl.einheit,
+          weGbAktiv()?{id:"teller",kopf:"Teller",titel:"leer gegessene Gerichte",wert:z=>z.u.runden.slice(0,z.u.aktuell+1).filter((r,i)=>r.punkte&&(i<z.u.aktuell||done||weGerPhase()>=r.ger.fertig)).length||null}
+          :{id:"wuerstchen",kopf:wettessenIsoAktiv()?"Stück":wettessenMenuWahl.einheit,
             titel:wettessenMenuWahl.n+" (Anzeige-Skala aus „Pkt“, s. Fußnote)",
             wert:z=>z.u.summe?wettessenWuerstchenText(wettessenWuerstchen(z.u.summe)):null},
           ...(WE_DS_STAND?[{id:"verh",kopf:"Verh.",top:true,titel:"beim Gegner verhindert (zählt für die Leistung, nicht fürs Team)", wert:z=>wettessenDsBonusBisher(z.u)||null}]:[])

@@ -59,7 +59,8 @@
     const S={W,L,dt, liste:TEILNEHMER.slice(), idx:new Map(), heim:new Map(), pos:new Map(), strafe:new Map(), taeter:new Map(), klaue:[], gepfiffen:new Set(),
       frames:[], meldungen:new Map(), bonus:new Map(), bonusListe:new Map(), verloren:new Map(), paarZahl:new Map(), log:[], gi:0, nachName:new Map(),
       feld:null, seiten:null};
-    S.W={...W, feld:Object.freeze({x0:-L/2-1.7, x1:L/2+1.7, y0:-3.4, y1:3.4})};
+    S.gerichte=!!TEILNEHMER[0].runden[0]?.ger;
+    S.W={...W, schritte:S.gerichte?48:W.schritte, feld:Object.freeze({x0:-L/2-1.7, x1:L/2+1.7, y0:-3.4, y1:3.4})};
     S.liste.forEach((u,i)=>S.idx.set(u,i));
     seiten.forEach((liste,s)=>liste.forEach((u,i)=>S.heim.set(u,{x:i*W.abstandX-(n-1)*W.abstandX/2, y:s===0?-W.sitzY:W.sitzY})));
     let p=0,m=0,eig=0; for(const u of S.liste){ eig+=u.eig||0; for(const r of u.runden){ p+=r.punkte; m++; } }
@@ -72,7 +73,7 @@
       // Stoeren lohnt umso mehr, je staerker der andere isst als man selbst.
       nutzen:(a,b)=>a.side!==b.side?Math.max(-1,Math.min(1,0.45+((b.eig||0)-(a.eig||0))/60)):-0.5,
       // Vor der Pause zwischen zwei Gaengen beginnt nichts Grosses mehr, sonst bliebe das Duell mitten drin stehen.
-      erlaubt:(a)=>{ if(a==="eigener")return false; const rest=(bnBloecke(art)>1?art.blockN:art.rundenN)-bnLokal(art,S.gi); return !(a==="duell"&&rest<4)&&!(a==="rangelei"&&rest<2); },
+      erlaubt:(a)=>{ if(a==="eigener")return false; const rest=(bnBloecke(art)>1?art.blockN:art.rundenN)-bnLokal(art,S.gi), g=S.gerichte; return !(a==="duell"&&rest<(g?2:4))&&!(a==="rangelei"&&rest<(g?1:2)); },
       haeufigkeit:S.W.haeufigkeit*Math.max(1,Math.min(2,12/Math.max(2,S.liste.length))), rangeleiAb:S.W.rangeleiAb, duellAb:S.W.duellAb,
       duellLust:S.W.duellLust, schutzFrueh:S.W.schutzFrueh, dauer:S.W.dauer,
       spielAnteil:()=>S.gi/Math.max(1,art.rundenN),
@@ -144,10 +145,20 @@
         const hart=S.gesperrt(u)||dsRaus(d,u);
         const anteil=Math.min(1,(hart&&S.gesperrt(u)?1:(busy.get(u)||0)*(hart?1:S.W.ausfall))+(geklaut.get(u)||0));
         for(const [a,x] of gegen.get(u)||[])gut(t,a,u,x*S.W.ausfall);
-        const weg=Math.round(r.punkte*anteil);
-        r.punkte-=weg;
-        const sum=(fehlt.get(u)||0)+weg; fehlt.set(u,sum);
-        if(r.fuell!=null)r.fuell-=sum;
+        let weg=Math.round(r.punkte*anteil);
+        if(r.ger){
+          // Mit Gerichten gibt es keine halben Punkte: Streit kostet Zeit. Reicht sie nicht mehr, bleibt der Teller stehen.
+          weg=0;
+          if(r.punkte&&anteil>0){
+            if(r.ger.need>1-anteil){ weg=r.punkte; r.ereignis=art.failWort; r.ger.gestoert=true; r.ger.fertig=null; r.ger.rest=Math.max(0.1,1-(1-anteil)/r.ger.need); }
+            else r.ger.fertig=Math.min(0.87,r.ger.fertig+anteil*WE_GER.spanne);
+          }
+          r.punkte-=weg;
+        } else {
+          r.punkte-=weg;
+          const sum=(fehlt.get(u)||0)+weg; fehlt.set(u,sum);
+          if(r.fuell!=null)r.fuell-=sum;
+        }
         if(weg)S.verloren.set(u,(S.verloren.get(u)||0)+weg);
       }
     }
@@ -308,7 +319,9 @@
     const q=B.rg.T-c.t, a=B.steht.get(c.a), b=B.S.heim.get(c.b), sb=b.y<0?-1:1;
     const weg=c.gelungen?scDsRampe(q,0.8,1.8):0.3*scDsRampe(q,0.8,1.05)*(1-scDsRampe(q,1.1,1.5));
     const x=b.x+(a.x-b.x)*weg, y=sb*0.42+(a.y*0.75-sb*0.42)*weg;
-    wiTeller(k,x,y,WI.HOCH+0.15+Math.sin(weg*Math.PI)*0.7+(c.gelungen?0.35*weg:0),2);
+    const st=weGbAktiv()?weGbStand(c.b):null;
+    if(st&&st.g){ const p=wiP(k,x,y,WI.HOCH+0.15+Math.sin(weg*Math.PI)*0.7), q0=wiP(k,x,y,WI.HOCH); ctx.save(); ctx.translate(p[0]-q0[0],p[1]-q0[1]); weGbGericht(k,st.g,x,y,st.rest||1,1); ctx.restore(); }
+    else wiTeller(k,x,y,WI.HOCH+0.15+Math.sin(weg*Math.PI)*0.7+(c.gelungen?0.35*weg:0),2);
   }
   // Schilder, Duell-Tafel, Rufe: in Bildschirm-Koordinaten (nach der Kamera).
   function weDsOben(k,B,farben){

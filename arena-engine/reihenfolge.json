@@ -476,6 +476,13 @@
       "inhalt": "Wettessen: die Mauer, die Haltung (wettessenMauerRunden)"
     },
     {
+      "datei": "40-22-wettessen-gerichte.js",
+      "anker": "  // ================== WETTESSEN: DIE GERICHTE (27.12.)",
+      "davor": 0,
+      "disziplinen": ["wettessen"],
+      "inhalt": "Wettessen: Gerichte, Wahl je Runde, Punkte erst bei leerem Teller"
+    },
+    {
       "datei": "40-21-buehne-bau-startreihenfolge-fechten-format.js",
       "anker": "  // ================== PAKET 1 (30.09.): \"ST",
       "davor": 0,
@@ -684,6 +691,13 @@
       "davor": 0,
       "disziplinen": ["wettessen"],
       "inhalt": "Wettessen: isometrische Festhalle mit Band (Ansichts-Schalter, Standard alt); nur Anzeige, hash-aus"
+    },
+    {
+      "datei": "45-17-wettessen-gerichte-bild.js",
+      "anker": "  // <hash-aus> ================== WETTESSEN: DIE GERICHTE AUF DEM TISCH",
+      "davor": 0,
+      "disziplinen": ["wettessen"],
+      "inhalt": "Wettessen: die Gerichte auf dem Tisch (Bild zu 40-22)"
     },
     {
       "datei": "46-01-showcase-talentshow-acts.js",
