@@ -598,6 +598,12 @@ function baueLigaFeld(gameState: GameState, teamId: string, kiSicht: KiSichtKont
  */
 export const KI_DRAFT_KADER_UNTERGRENZE = 14;
 
+/**
+ * Kaderziel nach Startkasse (Teil 3 der Regel). `false` = wieder überall 16 (Chris 22.12.), der Rest des Plans bleibt. Wirkt nur im Startdraft,
+ * laufende Spiele berührt die Umstellung nicht.
+ */
+export const KI_DRAFT_KADER_NACH_KASSE: boolean = true;
+
 /** STARTDRAFT MIT PLAN (K6): so viele Spieler trägt die Startkasse zum Zielpreis eines Stammspielers („depth“-Stufe des ganzen Marktes), nie unter der Untergrenze. */
 export function draftKaderTragbar(startKasse: number, gameState: GameState, rosterMin: number): number {
   const boden = Math.max(KI_DRAFT_KADER_UNTERGRENZE, rosterMin + 1);
@@ -795,7 +801,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
 
   // STARTDRAFT MIT PLAN (K6, „bessere statt mehr Spieler“): das Ziel 16 gilt, „wenn das Geld es trägt“ (`ki-geld-ziel.ts`). Reicht die Startkasse nicht für so
   // viele Plätze zum Preis eines Stammspielers des Marktes, plant der KI-Klub weniger Plätze und dafür stärkere Spieler. Nie unter `KI_DRAFT_KADER_UNTERGRENZE`.
-  if (draftPlan && istKiGeldKlub(input.gameState, input.team.teamId)) {
+  if (KI_DRAFT_KADER_NACH_KASSE && draftPlan && istKiGeldKlub(input.gameState, input.team.teamId)) {
     const startKasse = input.gameState.seasonState.ligaDraft?.teams?.[input.team.teamId]?.startKasse ?? ctx.cash;
     const tragbar = draftKaderTragbar(startKasse, input.gameState, rosterMinSaison);
     if (tragbar < planWeights.optTarget) {

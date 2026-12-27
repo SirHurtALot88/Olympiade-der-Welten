@@ -25,3 +25,5 @@ Code: `lib/ai/organic-squad/discipline-need.ts` (`ligaMittelfeld`, `disziplinLag
 Liga 1: höchste Zahl Schwächen 14 → 13 bzw. 16 → 14, Stärke +1,5 bzw. +1,4.
 
 **Grenzen.** Ränge sind relativ: im Schnitt hat jeder Klub rund fünf Disziplinen im letzten Viertel, die Regel kann sie nur anders verteilen. Die ärmsten Klubs bleiben vorne dabei. Die Kadergröße (Punkt 3) bringt den größten Teil der Stärke, der Zuschlag (Punkt 1) vor allem in Liga 1 etwas. Sparer (Cash Creators) und wenige reiche Klubs behalten weiter Geld über der Rücklage.
+
+**Einzeln zurückdrehen:** `KI_DRAFT_KADER_NACH_KASSE = false` in `draft-adapter.ts` stellt „überall 16“ (22.12.) wieder her; Punkt 1 und 2 bleiben an. Chris hat der kleineren Kadergröße noch nicht ausdrücklich zugestimmt (Stand 27.12.).
