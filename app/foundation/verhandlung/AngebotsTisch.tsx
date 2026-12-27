@@ -130,7 +130,7 @@ function abschlussZeilen(a: TischAnsicht, paket: TischPaket, name: (id: string) 
   const zeilen: Array<[string, string]> = [["Ablöse", c(Math.max(0, gesamt - tauschWert))], ["Zahlung", ZAHLWEISEN[(verkauf ? a.ihrRaten : mein?.raten) ?? 0] ?? ZAHLWEISEN[0]]];
   if (klauseln?.weiterverkaufProzent) zeilen.push(["Anteil am Weiterverkauf", `${klauseln.weiterverkaufProzent} %`]);
   if (klauseln?.einsatzBonus) zeilen.push([`Bonus nach ${TISCH.bonusEinsaetze} Einsätzen`, c(klauseln.einsatzBonus.betrag)]);
-  if (klauseln?.rueckkauf) zeilen.push([verkauf ? "Rückkaufrecht für dich" : `Rückkaufrecht für ${a.gegen.name}`, `${Math.round(klauseln.rueckkauf.faktor * 100)} % vom Preis, ${klauseln.rueckkauf.sommer === 1 ? "1 Sommer" : "2 Sommer"}`]);
+  if (klauseln?.rueckkauf) zeilen.push([verkauf ? "Rückkaufrecht für dich" : `Rückkaufrecht für ${a.gegen.name}`, `${Math.round(klauseln.rueckkauf.faktor * 100)}\u00a0% vom Preis, ${klauseln.rueckkauf.sommer === 1 ? "1 Sommer" : "2 Sommer"}`]);
   if (tausch) zeilen.push([verkauf ? "Du bekommst dazu" : "Du gibst dazu", tausch]);
   if (!verkauf && a.stand.zuschussAnteil > 0) zeilen.push(["Gehalt bis Saisonende", `${a.gegen.name} zahlt die Hälfte`]);
   return zeilen;
@@ -366,7 +366,7 @@ export function AngebotsTischFenster({
               {paket.rueckkauf ? (
                 <div className="faktor">
                   <button type="button" aria-label="Rückkaufpreis weniger" onClick={() => setze({ rueckkauf: { ...paket.rueckkauf!, faktor: Math.max(RUECKKAUF.faktorMin, Math.round((paket.rueckkauf!.faktor - RUECKKAUF.faktorSchritt) * 100) / 100) } })}>−</button>
-                  <output>{Math.round(paket.rueckkauf.faktor * 100)} %</output>
+                  <output>{Math.round(paket.rueckkauf.faktor * 100)}{"\u00a0%"}</output>
                   <button type="button" aria-label="Rückkaufpreis mehr" onClick={() => setze({ rueckkauf: { ...paket.rueckkauf!, faktor: Math.min(RUECKKAUF.faktorMax, Math.round((paket.rueckkauf!.faktor + RUECKKAUF.faktorSchritt) * 100) / 100) } })}>+</button>
                 </div>
               ) : null}
