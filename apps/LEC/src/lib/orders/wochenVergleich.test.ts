@@ -15,14 +15,14 @@ describe("wochenVergleich", () => {
   it("ROAS ohne Anzeigenkosten ist null", () => {
     expect(wochenVergleich([o("2026-12-18", 40, 0)], "2026-12-18").woche.roas).toBeNull();
   });
-  it("Nettoumsatz summiert den Bestellgewinn, Umsatz ohne USt zieht nur die Steuer auf den Artikelumsatz ab", () => {
+  it("Nettoumsatz summiert den Bestellgewinn, Umsatz (inkl. Käuferversand) ohne USt zieht die ganze Steuer ab", () => {
     // Regelbesteuerung: 23,80 € Artikel + 5,95 € Versand, USt 19/119 auf beides = 4,75 €; davon entfallen 3,80 € auf den Artikel.
     const regel = o("2027-01-05", 23.8, 2, { shippingIncome: 5.95, ust: 4.75, profit: 6.5 });
     const klein = o("2027-01-04", 10, 1, { profit: 3 });
     const offen = o("2027-01-03", 5, 0.5, { profit: null });
     const { woche } = wochenVergleich([regel, klein, offen], "2027-01-05");
-    expect(woche.revenue).toBe(38.8);
-    expect(woche.umsatzOhneUst).toBe(35);
+    expect(woche.revenue).toBe(44.75);
+    expect(woche.umsatzOhneUst).toBe(40);
     expect(woche.nettoUmsatz).toBe(9.5);
     expect(woche.ohneRechnung).toBe(1);
   });

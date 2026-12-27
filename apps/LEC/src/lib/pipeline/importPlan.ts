@@ -28,6 +28,8 @@ export interface PlannedSaleWindow {
   revenue: number;
   /** Nettoumsatz: Umsatz abzueglich Umsatzsteuer fuer die Verkaeufe ab 01.01.2027 (bis dahin = revenue). Nenner fuer DB-Prozentwerte. */
   revenueNetto: number;
+  /** Vom Käufer gezahlter Versand (brutto) der Verkäufe des Fensters; im Cockpit-Umsatz, nicht im Artikelumsatz. */
+  versand: number;
   ek: number;
   margeBillbee: number;
   ebayFeeTotal: number;
@@ -227,6 +229,7 @@ export function buildImportPlan(
       // Versand des Käufers (Einnahme): je Steuer-Teil nach Verkaufsdatum; ohne Verkaufsdaten bzw. mit Überschreibung gilt der Gesamtbetrag einheitlich.
       const versand = options.windowShipping?.get(result.window)?.get(row.nameNormalized);
       const geteilt = row.regel !== undefined && ueberschreibung === undefined;
+      const versandGesamt = versand ? versand.klein + versand.regel : 0;
       for (const t of steuerTeile(row, ueberschreibung, importRegel)) {
         const u = t.u;
         const settings = settingsFor(u);
@@ -270,6 +273,7 @@ export function buildImportPlan(
         qty: row.qty,
         revenue: row.revenue,
         revenueNetto,
+        versand: versandGesamt,
         ek: row.ek,
         margeBillbee: row.marge,
         ebayFeeTotal,

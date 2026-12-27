@@ -194,13 +194,6 @@ export interface WochenZahlen {
   roas: number | null;
 }
 
-/** Umsatzsteuer, die auf den Artikelumsatz entfällt (die Bestellrechnung rechnet sie auf Artikel plus Käuferversand). */
-const ustAufArtikel = (r: { revenue: number; shippingIncome?: number; ust?: number }): number => {
-  const ust = r.ust ?? 0;
-  const basis = r.revenue + (r.shippingIncome ?? 0);
-  return ust > 0 && basis > 0 ? (ust * r.revenue) / basis : 0;
-};
-
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Letzte 7 Tage (mit heute) gegen die 7 Tage davor, für die Wochenzeile auf „Heute“ (Review 18.12.2026). */
@@ -218,8 +211,10 @@ export function wochenVergleich(orders: OrderView[], today: string): { woche: Wo
       const k = dayKey(o.placedAt);
       if (k < von || k > bis) continue;
       n += 1;
-      revenue += o.rating.revenue;
-      ohneUst += o.rating.revenue - ustAufArtikel(o.rating);
+      // Gesamtumsatz inkl. vom Käufer gezahltem Versand (Chris, 27.12.); die Artikel-Ansichten bleiben beim Artikelumsatz.
+      const brutto = o.rating.revenue + (o.rating.shippingIncome ?? 0);
+      revenue += brutto;
+      ohneUst += brutto - (o.rating.ust ?? 0);
       if (o.rating.profit === null || o.rating.profit === undefined) ohneRechnung += 1;
       else netto += o.rating.profit;
       adFees += o.rating.adFee;
