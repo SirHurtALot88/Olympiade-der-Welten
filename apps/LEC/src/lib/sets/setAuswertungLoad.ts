@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { ladeQuoteBasis } from "@/lib/dashboard/verkaufsquoteLoad";
 import { ordneZu } from "@/lib/dashboard/verkaufsquote";
+import { ladeDisplayPreise } from "./displayPreise";
 import { berechneSets, KOSTEN_STANDARD, type Kosten, type SetEingabeArtikel, type SetEinstellung, type SetZeile } from "./setAuswertung";
 
 const KEY = "setAuswertung:";
@@ -20,13 +21,14 @@ export async function speichereEinstellung(prisma: PrismaClient, set: string, e:
 }
 
 export async function loadSetAuswertung(prisma: PrismaClient, now: Date = new Date()): Promise<{ zeilen: SetZeile[]; kosten: Kosten }> {
-  const [basis, einstellungen, cs, codes, sales, eks] = await Promise.all([
+  const [basis, einstellungen, cs, codes, sales, eks, cmp] = await Promise.all([
     ladeQuoteBasis(prisma),
     ladeEinstellungen(prisma),
     prisma.costSettings.findFirst({ where: { active: true }, orderBy: { createdAt: "desc" } }),
     prisma.article.findMany({ where: { isCard: true, setCode: { not: null } }, select: { id: true, setCode: true } }),
     prisma.sale.findMany({ select: { articleId: true, soldAt: true, qty: true, unitPrice: true } }),
     prisma.article.findMany({ where: { isCard: true, setCode: { not: null } }, select: { id: true, currentEk: true } }),
+    ladeDisplayPreise(prisma, now.getTime()),
   ]);
   const ekVon = new Map(eks.map((e) => [e.id, e.currentEk]));
   const kosten: Kosten = cs
@@ -41,5 +43,5 @@ export async function loadSetAuswertung(prisma: PrismaClient, now: Date = new Da
     arts.push({ id: a.id, set, name: a.nameRaw, stock: a.stock, ek: ekVon.get(a.id) ?? null, preis: a.ebayPrice ?? a.currentVk ?? null, eingestellt: a.ebayPrice !== null && a.ebayPrice !== undefined, startMs: startVon.get(a.id) ?? null });
   }
   const verk = sales.filter((s) => setVon.has(s.articleId)).map((s) => ({ articleId: s.articleId, soldAt: s.soldAt.getTime(), qty: s.qty, unitPrice: s.unitPrice }));
-  return { zeilen: berechneSets(arts, verk, einstellungen, now.getTime(), kosten), kosten };
+  return { zeilen: berechneSets(arts, verk, einstellungen, now.getTime(), kosten, 5, cmp?.trend ?? {}), kosten };
 }

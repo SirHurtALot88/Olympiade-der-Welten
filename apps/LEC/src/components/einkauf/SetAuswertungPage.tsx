@@ -130,8 +130,8 @@ export function SetAuswertungPage({ zeilen, annahmen }: { zeilen: SetZeile[]; an
                 <tr key={z.set}>
                   <td><b>{z.set}</b></td>
                   {WOCHEN_FENSTER.map((w) => <td key={w} className="n">{fensterZelle(z, w)}</td>)}
-                  <td className="n" title={z.einsatz === null ? "" : `${z.displays} Displays zu ${z.preis} €`}>
-                    {eur(z.einsatz)}{z.einsatz !== null && z.einsatzIstAnnahme ? " *" : ""}
+                  <td className="n" title={z.einsatz === null ? "" : `${z.displays} Displays zu ${z.preis} € (${z.preisQuelle}${z.preisQuelle === "Cardmarket heute" ? "; damals kann es anders gewesen sein" : ""})`}>
+                    {eur(z.einsatz)}{z.einsatz !== null && z.preisQuelle !== "eingetragen" ? " *" : ""}
                   </td>
                   <td className="n">{mal(z.quoteBrutto)}</td>
                   <td className="n">{eur(z.netto)}</td>
