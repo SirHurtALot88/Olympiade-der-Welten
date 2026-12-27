@@ -457,7 +457,8 @@ export function createCockpitMatchdayApplyHandlers(
           title: "Spieltag weitergeschaltet",
           detail: "Matchday wurde geschrieben. Tabelle, Preisgeld-Preview und nächster Spieltag sind aktualisiert.",
         });
-        await Promise.all([loadSave(activeSaveId), reloadResolvePreview(), reloadStandingsPreviewFeed(), reloadPrizePreviewFeed()]);
+        // Vorschau von Wertung und Tabelle nicht hier holen: diese Closure kennt nur den ALTEN Spieltag. Die Feeds laden beim Wechsel selbst.
+        await Promise.all([loadSave(activeSaveId), reloadPrizePreviewFeed()]);
         bumpMarketReloadToken();
         // Die KI-Aufstellungen fuer den NEUEN Spieltag entstehen jetzt im Hintergrund, nicht erst
         // beim Abgeben der eigenen Aufstellung (23.12.: dort kosteten sie rund 6 s Wartezeit).
