@@ -1920,6 +1920,8 @@ export type FoundationAiLineupBatchApplyTeamResult = {
 
 export type FoundationAiLineupBatchApplyResponse = {
   source: "sqlite";
+  /** Spielstand-Version nach dem Lauf (nur von `ai-batch-apply`). */
+  saveVersion?: number | null;
   readOnly: false;
   dryRun: boolean;
   includeWarningTeams: boolean;

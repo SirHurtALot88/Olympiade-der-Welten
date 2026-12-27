@@ -145,7 +145,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Server, Spielstände, Meldungen, Spiegel, Deploy, Volumes | `docs/regeln/server-betrieb.md`, `spieler-ausgaben.md` | jeder Zugriff auf Server, Spielstände, Deploy |
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |
 | ESLint-Regeln hieraus (Altlastliste, Job `oly-lint`) | `docs/regeln/lint-regeln.md` | wenn `oly/*` meldet oder eine Altlast abgebaut wird |
-|Kalender|`docs/regeln/saison-kalender.md`|Zeit|
+|Kalender, Tempo|`docs/regeln/saison-kalender.md`, `tempo-messen.md`|Zeit|
 | Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele) | `docs/regeln/start-ziele.md`, `liebling-ziel.md` | Vorstandsziele, Sponsorwahl |
 | Ereignis-Briefe (Welt sperrt „Weiter“), Marketing-Aktionen | `docs/regeln/ereignisse.md`, `marketing-aktionen.md` | Ereignisse, Postfach |
 | Arenabote | `docs/regeln/zeitung.md` | jede Zeitungsänderung |

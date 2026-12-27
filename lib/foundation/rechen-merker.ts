@@ -43,6 +43,11 @@ export function gemerktJe<K, T>(fach: string, objekt: object, teil: K, rechne: (
   return wert;
 }
 
+/** Nachschlagetabelle der Spieler; im Block je Liste einmal (sonst baut sie jedes Team bei jeder Frage neu). */
+export function spielerJeKennung<T extends { id: string }>(players: readonly T[]): Map<string, T> {
+  return gemerkt("spieler-je-kennung", players, () => new Map(players.map((player) => [player.id, player] as const)));
+}
+
 /** Server-Schalter: im Block einmal je Name gelesen (`process.env` ist langsam und wird je Spieler millionenfach gefragt). */
 export function schalterGemerkt<T>(name: string, lese: () => T): T {
   return faecher ? gemerkt(name, process.env, lese) : lese();

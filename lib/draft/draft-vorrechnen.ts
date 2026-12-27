@@ -8,7 +8,7 @@
  *
  * SCHREIBT NIE: alles läuft in `nurImSpeicher` und wird nie gespeichert. Schalter `OLY_DRAFT_VORRECHNEN=aus` stellt es ab; bei weniger als
  * `OLY_DRAFT_VORRECHNEN_MIN_FREI_MB` (Standard 900) freiem Speicher fällt es aus. Gemessen braucht es rund 500 MB zusätzlich (24.12.);
- * solange der Abschluss-Nebenlauf rechnet (eigener Prozess, rund 1,2 GB), fängt es nicht an und hört auf (`abschluss-kind-marke.ts`).
+ * solange eine große Rechnung läuft (eigener Prozess, bis 1,3 GB), fängt es nicht an und hört auf (`rechen-reihe.ts`).
  */
 import { getHeapStatistics } from "node:v8";
 
@@ -32,7 +32,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { normalizeLegacyFinanceScale } from "@/lib/persistence/save-repository";
 import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import type { PersistenceService } from "@/lib/persistence/types";
-import { abschlussKindLaeuft } from "@/lib/season/abschluss-kind-marke";
+import { rechenPlatzBesetzt } from "@/lib/season/rechen-reihe";
 
 const MIN_FREI_MB_STANDARD = 900;
 /**
@@ -101,7 +101,7 @@ export function starteDraftVorrechnung(input: {
   ergebnis?: string | null;
 }): boolean {
   const { saveId, teamId, playerId, konditionen } = input;
-  if (abschlussKindLaeuft() || !erlaubt()) return false;
+  if (rechenPlatzBesetzt() || !erlaubt()) return false;
   const kennung = draftStandKennung(saveId);
   const save = input.persistence.getSaveById(saveId);
   if (!kennung || !save || !ligaDraftLaeuft(save.gameState)) return false;
@@ -122,8 +122,8 @@ export function starteDraftVorrechnung(input: {
   vorrechnung.lauf = null;
   // Verworfen, ersetzt oder der Stand hat sich geändert: aufhören.
   const vorbei = () => {
-    if (abschlussKindLaeuft() && vorrechnung.auftrag === auftrag) vorrechnung.auftrag = null; // später darf dieselbe Auswahl neu anlaufen
-    return abbruch.abgebrochen() || abschlussKindLaeuft() || laufendeDraftVorrechnung() !== vorrechnung || draftStandKennung(saveId) !== vorrechnung.kennung;
+    if (rechenPlatzBesetzt() && vorrechnung.auftrag === auftrag) vorrechnung.auftrag = null; // später darf dieselbe Auswahl neu anlaufen
+    return abbruch.abgebrochen() || rechenPlatzBesetzt() || laufendeDraftVorrechnung() !== vorrechnung || draftStandKennung(saveId) !== vorrechnung.kennung;
   };
 
   lauf = nurImSpeicher(

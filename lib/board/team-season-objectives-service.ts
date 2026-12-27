@@ -1,5 +1,5 @@
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
-import { gemerkt } from "@/lib/foundation/rechen-merker";
+import { gemerkt, gemerktJe, mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { startZielFuer, type StartZielTeam } from "@/lib/board/start-ziele-stand";
 import { ZIEL_VERTRAUEN, erwartungsVertrauen } from "@/lib/board/ziel-vertrauen";
 import { investitionAnteilWirksam } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -276,15 +276,18 @@ function statusForMax(value: number | null, target: number) {
   return "failed" satisfies TeamSeasonObjectiveStatus;
 }
 
+// Einmal angelegt: je Aufruf einen Formatter zu bauen kostet bei hunderten Zielen spürbar.
+const EINE_NACHKOMMASTELLE = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 function formatObjectiveMoney(value: number | null | undefined) {
   if (value == null || !Number.isFinite(value)) return "—";
   // Immer eine Nachkommastelle (sonst steht 73,7 als „74“), echtes Minuszeichen.
-  return new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value).replace("-", "−");
+  return EINE_NACHKOMMASTELLE.format(value).replace("-", "−");
 }
 
 function formatObjectivePercent(value: number | null | undefined) {
   if (value == null || !Number.isFinite(value)) return "—";
-  return `${new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value)} %`;
+  return `${EINE_NACHKOMMASTELLE.format(value)} %`;
 }
 
 function getRelativeMetricRank(input: {
@@ -510,6 +513,21 @@ function getTeamMatchdayMedalSummary(gameState: GameState, teamId: string) {
   };
 }
 
+/** Die Leistungszeilen eines Teams, in ihrer Reihenfolge; im Merker-Block einmal nach Team sortiert statt je Team alles durchsucht. */
+function leistungenVon(gameState: GameState, teamId: string) {
+  const alle = gameState.seasonState.playerDisciplinePerformances ?? [];
+  const jeTeam = gemerkt("leistungen-je-team", alle, () => {
+    const karte = new Map<string, typeof alle>();
+    for (const entry of alle) {
+      const liste = karte.get(entry.teamId);
+      if (liste) liste.push(entry);
+      else karte.set(entry.teamId, [entry]);
+    }
+    return karte;
+  });
+  return jeTeam.get(teamId) ?? [];
+}
+
 function getPlayerPeakSummary(gameState: GameState, teamId: string) {
   const rosterIds = new Set(getRosterPlayerIds(gameState, teamId));
   const resultIds = getCurrentSeasonMatchdayResultIds(gameState);
@@ -519,8 +537,7 @@ function getPlayerPeakSummary(gameState: GameState, teamId: string) {
   let top50Count = 0;
   let bestRank: number | null = null;
 
-  for (const entry of gameState.seasonState.playerDisciplinePerformances ?? []) {
-    if (entry.teamId !== teamId) continue;
+  for (const entry of leistungenVon(gameState, teamId)) {
     if (!rosterIds.has(entry.playerId)) continue;
     if (resultIds.size > 0 && !resultIds.has(entry.matchdayResultId)) continue;
     if (!Number.isFinite(entry.rankInDiscipline)) continue;
@@ -789,27 +806,30 @@ function zaehleBlamagen(
   input: { team: Team; identity: TeamIdentity | null; rowsByTeamId: Map<string, TeamManagementSnapshotRow>; gameState: GameState },
   eigenerErwartungsRang: number,
 ): number {
-  const expectedRankByTeamId = new Map<string, number>();
-  for (const row of input.rowsByTeamId.values()) {
-    expectedRankByTeamId.set(
-      row.teamId,
-      computeTeamExpectation({ row, rowsByTeamId: input.rowsByTeamId, identity: null, gameState: input.gameState }).expectedRank,
-    );
-  }
+  // Erwartungsränge und Spieltagssummen hängen nicht am gefragten Team: im Merker-Block einmal je Stand.
+  const expectedRankByTeamId = gemerktJe("erwartungs-raenge", input.gameState, input.rowsByTeamId, () => {
+    const raenge = new Map<string, number>();
+    for (const row of input.rowsByTeamId.values()) {
+      raenge.set(row.teamId, computeTeamExpectation({ row, rowsByTeamId: input.rowsByTeamId, identity: null, gameState: input.gameState }).expectedRank);
+    }
+    return raenge;
+  });
   const ownExpectedRank = expectedRankByTeamId.get(input.team.teamId) ?? eigenerErwartungsRang;
 
-  const resultIds = getCurrentSeasonMatchdayResultIds(input.gameState);
-  const scoresByResultId = new Map<string, Map<string, number>>();
-  for (const result of input.gameState.seasonState.disciplineResults ?? []) {
-    if (!resultIds.has(result.matchdayResultId)) continue;
-    const teamScores = scoresByResultId.get(result.matchdayResultId) ?? new Map<string, number>();
-    teamScores.set(result.teamId, (teamScores.get(result.teamId) ?? 0) + (result.totalScore ?? 0));
-    scoresByResultId.set(result.matchdayResultId, teamScores);
-  }
+  const rangfolgen = gemerkt("spieltags-rangfolgen", input.gameState, () => {
+    const resultIds = getCurrentSeasonMatchdayResultIds(input.gameState);
+    const scoresByResultId = new Map<string, Map<string, number>>();
+    for (const result of input.gameState.seasonState.disciplineResults ?? []) {
+      if (!resultIds.has(result.matchdayResultId)) continue;
+      const teamScores = scoresByResultId.get(result.matchdayResultId) ?? new Map<string, number>();
+      teamScores.set(result.teamId, (teamScores.get(result.teamId) ?? 0) + (result.totalScore ?? 0));
+      scoresByResultId.set(result.matchdayResultId, teamScores);
+    }
+    return [...scoresByResultId.values()].map((teamScores) => [...teamScores.entries()].sort((left, right) => right[1] - left[1]));
+  });
 
   let upsetCount = 0;
-  for (const teamScores of scoresByResultId.values()) {
-    const ranked = [...teamScores.entries()].sort((left, right) => right[1] - left[1]);
+  for (const ranked of rangfolgen) {
     const ownIndex = ranked.findIndex(([teamId]) => teamId === input.team.teamId);
     if (ownIndex < 0) continue;
     for (let i = 0; i < ownIndex; i++) {
@@ -1575,7 +1595,8 @@ function getFormColorObjective(input: {
   team: Team;
   identity: TeamIdentity | null;
 }): ObjectiveDraft {
-  const bonusByTeamId = buildSeasonFormCardBonusByTeamId(input.gameState, input.gameState.season.id);
+  // Liga-weit: im Merker-Block einmal je Stand, nicht je Team.
+  const bonusByTeamId = gemerkt("formkarten-bonus", input.gameState, () => buildSeasonFormCardBonusByTeamId(input.gameState, input.gameState.season.id));
   // Teams ohne Eintrag haben noch keine Karte gespielt — das ist eine 0, keine Lücke: sie hatten
   // dieselbe Gelegenheit wie alle anderen.
   const valueByTeamId = new Map<string, number>(
@@ -3114,7 +3135,11 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
   if (cached) {
     return cached;
   }
+  // Reines Lesen EINES Stands: Marktwert-Stufen, Nachschlagetabellen und Punktetabelle einmal statt je Team.
+  return mitRechenMerker(() => rechneTeamObjectiveOverview(gameState));
+}
 
+function rechneTeamObjectiveOverview(gameState: GameState): TeamObjectiveOverview {
   const rows = buildTeamSeasonOverviewRows({ gameState });
   const rowsByTeamId = new Map(rows.map((row) => [row.teamId, row] as const));
   const objectives: TeamSeasonObjectiveRecord[] = [];

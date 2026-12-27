@@ -1,3 +1,4 @@
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { verleihPufferFuer } from "@/lib/finance/geldverleiher";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamCashSalarySoftTarget, getTeamSalarySum } from "@/lib/ai/ai-cash-salary-target-service";
@@ -40,8 +41,8 @@ export function resolveTeamRosterMarketValue(gameState: GameState, teamId: strin
 }
 
 export function getLeagueMedianTeamSalary(gameState: GameState): number {
-  const salaries = gameState.teams
-    .map((team) => getTeamSalarySum(gameState, team.teamId))
+  // Eine Spieler-Tabelle für alle Teams statt je Team eine neue.
+  const salaries = mitRechenMerker(() => gameState.teams.map((team) => getTeamSalarySum(gameState, team.teamId)))
     .filter((value) => value > 0)
     .sort((left, right) => left - right);
   if (salaries.length === 0) return 0;
