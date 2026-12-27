@@ -95,13 +95,15 @@ const meinMensch = (halt: KalenderHaltStand, teamId: string) => halt.menschen.fi
 /** Der eine Knopf der Woche: erst zur ersten offenen Entscheidung, dann „Fertig“, danach warten (mit Rücknahme). */
 export function wochenKnopf(halt: KalenderHaltStand, teamId: string, aufgaben: readonly WochenAufgabe[]): WochenKnopf {
   const fertig = `Fertig mit Woche ${halt.woche.imBlock}`;
-  if (halt.gesperrt === "draft") return { art: "gesperrt", label: "Erst der Draft", kopfLabel: "Erst der Draft", aufgabe: null };
+  // Die Kopfzeile schreibt selbst „Weiter“ davor: `kopfLabel` ist nur, was danach kommt.
+  const danach = halt.woche.imBlock < 3 ? `zu Woche ${halt.woche.imBlock + 1}` : halt.woche.art === "preseason" ? "zu Spieltag 1" : halt.woche.art === "winterpause" ? "zur Rückrunde" : "in die neue Saison";
+  if (halt.gesperrt === "draft") return { art: "gesperrt", label: "Erst der Draft", kopfLabel: "nach dem Draft", aufgabe: null };
   if (meinMensch(halt, teamId)?.status === "fertig") {
-    return { art: "warten", label: "Doch noch nicht fertig", kopfLabel: `Warten auf ${namen(halt.wartetAuf)}`, aufgabe: null };
+    return { art: "warten", label: "Doch noch nicht fertig", kopfLabel: `erst ${namen(halt.wartetAuf)}`, aufgabe: null };
   }
   const offen = aufgaben.find((a) => a.stand === "offen") ?? null;
-  if (offen) return { art: "weiter", label: "Weiter", kopfLabel: `Weiter: ${offen.kurz ?? offen.titel}`, aufgabe: offen };
-  return { art: "fertig", label: fertig, kopfLabel: fertig, aufgabe: null };
+  if (offen) return { art: "weiter", label: "Weiter", kopfLabel: offen.kurz ?? offen.titel, aufgabe: offen };
+  return { art: "fertig", label: fertig, kopfLabel: danach, aufgabe: null };
 }
 
 const namen = (liste: readonly string[]) =>

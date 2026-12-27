@@ -61,3 +61,12 @@ Ausbau der Delegation, nur Spiele mit Kalender. Der Mensch setzt je Team Grenzen
 - Grenzfälle bleiben beim Menschen: Gehalt über der Grenze, fremde Angebote, Abschiedsgedanken, Ablehnung, Gehaltsbudget, Apron, „lohnt sich nicht“.
 - Sie läuft nach jedem gewerteten Spieltag und jeder Woche ohne Spiel, **nie beim Klick auf eine Vorgabe** (nur die Trainingsregel wirkt sofort, sie ist umkehrbar). Wer eine Stufe selbst setzt, behält recht, bis der Spieler wieder frisch ist.
 - Anzeige bis P8 bei der Delegation (Einstellungen). Texte aus `assistent-stand.ts` (`erledigtZeilen`, `assistentinSatz`), damit die Startseite dasselbe sagt. Schreibweg `POST /api/assistent`.
+
+## Wochenseiten und Preseason (P4, `app/foundation/saison-woche/`)
+
+In einer Halt-Woche ersetzt die Wochenseite die Startseite. Rahmen und rechte Spalte (`WochenSeite`, `WochenSpalte`) teilen sich alle Phasen; eine neue Seite meldet sich in `wochen-seiten.ts` und in `WOCHEN_MIT_SEITE` (`lib/season/kalender-sperre.ts`). Was am Ende einer Woche passiert, steht in `lib/season/wochen-wirkungen.ts`.
+
+- Preseason 1 Vorstand und Sponsor, 2 der große Markt, 3 der Kader steht.
+- **KI-Klubs kaufen erst, wenn in Woche 2 alle Menschen „Fertig“ gemeldet haben** (`lib/season/preseason-markt.ts`); Saison 1 hat dafür den Draft.
+- Nach Woche 3 ist das Fenster zu: Formkarten liegen bereit und die Apron-Linien stehen (`schliesseTransfersNachPreseasonAb`), „Transfers finalisieren“ entfällt. Liegengebliebene Vorschläge (Binde, Dauerkarten, Training, Gesicht, Werbegeld, Prämien) werden mit „Fertig“ übernommen.
+- „Nichts tun“ kauft, verkauft und unterschreibt nichts; erst „Die KI soll das machen“ übergibt die Woche.

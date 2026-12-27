@@ -5,11 +5,21 @@
 import type { PersistenceService } from "@/lib/persistence/types";
 import type { KalenderWoche } from "@/lib/season/saison-kalender";
 import { starteKiSaisonstartKaufLaufImHintergrund } from "@/lib/ai/ai-preseason-background-service";
+import { schliesseTransfersNachPreseasonAb } from "@/lib/draft/draft-transfer-abschluss";
 import { starteSaisonstartKaufNebenlauf } from "@/lib/season/saisonstart-kauflauf";
 
 export function fuehreWochenWirkungAus(input: { saveId: string; persistence: PersistenceService; woche: KalenderWoche }): void {
   // Preseason Woche 2 ist zu (alle Menschen fertig): jetzt kaufen die KI-Klubs ein.
   if (input.woche.art === "preseason" && input.woche.imBlock === 2) starteKiKaeufe(input);
+  // Preseason Woche 3 ist zu: das Fenster schließt, die Formkarten der Saison liegen bereit („Transfers finalisieren“ entfällt).
+  if (input.woche.art === "preseason" && input.woche.imBlock === 3) schliesseFenster(input);
+}
+
+function schliesseFenster({ saveId, persistence }: { saveId: string; persistence: PersistenceService }): void {
+  const save = persistence.getSaveById(saveId);
+  if (!save) return;
+  const zu = schliesseTransfersNachPreseasonAb(save.gameState, saveId);
+  if (zu !== save.gameState) persistence.saveSingleplayerState(saveId, zu);
 }
 
 /** Erst nach den Schreibvorgängen des Aufrufers: der Lauf liest frisch und sperrt ggf. den Spielstand. */

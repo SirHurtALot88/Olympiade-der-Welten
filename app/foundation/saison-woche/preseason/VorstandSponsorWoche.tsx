@@ -30,17 +30,16 @@ import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-cont
 import type { WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
-import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
-import { kiTopfWahl } from "@/lib/sponsors/sponsor-topf-wahl";
+import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import type { SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
-import { baueSponsorUebersicht } from "@/lib/sponsors/sponsor-uebersicht";
 
 import { abgegeben, c } from "./gemeinsam";
+import { sponsorKarten, TAGS } from "./sponsor-karten";
 import "./preseason.css";
 
 const BudgetGespraech = dynamic(() => import("@/app/foundation/office/BudgetGespraech"), { ssr: false });
 
-type VorstandKarte = { id: string; titel: string; satz: string; transfer: number; aktion: VorstandAktionEingabe };
+type VorstandKarte = { id: string; titel: string; satz: string; transfer: number; zielRang: number | null; aktion: VorstandAktionEingabe };
 
 function zielSatz(rang: number | null, zusatz: string) {
   return rang != null ? `Platz ${rang} oder besser${zusatz}` : zusatz.replace(/^, /, "");
@@ -55,28 +54,39 @@ function vorstandKarten(gameState: GameState, teamId: string): VorstandKarte[] {
       ["mehr", "Ich verspreche dir mehr", wasBrauchstDu(lage, { freigabe: 0 })?.wahl ?? null],
       ["ruhig", "Gib uns ein ruhiges Jahr", wasBrauchstDu(lage, { tief: 0 })?.wahl ?? null],
     ];
-    return versuche.flatMap(([id, titel, wahl]) => {
+    const karten = versuche.flatMap(([id, titel, wahl]) => {
       if (wahl == null) return [];
       const u = beurteileTisch(gameState, teamId, lage, wahl);
       if (u.urteil !== "zustimmung") return [];
       const zugesagt = u.zusagen.map((z) => z.text);
       const zusatz = zugesagt.length ? `, dazu: ${zugesagt.join(", ")}` : "";
-      return [{ id, titel, satz: zielSatz(u.zielRang, zusatz), transfer: u.stand.investition.gesamt, aktion: { aktion: "tisch_unterschreiben" as const, punkte: wahl } }];
+      return [{ id, titel, satz: zielSatz(u.zielRang, zusatz), transfer: u.stand.investition.gesamt, zielRang: u.zielRang, aktion: { aktion: "tisch_unterschreiben" as const, punkte: wahl } }];
     });
+    return nurMitUnterschied(karten);
   }
   const wahlen: Array<[string, string, BudgetWahl]> = [
     ["einverstanden", "Einverstanden", BUDGET_VORSCHLAG],
     ["mehr", "Ich verspreche dir mehr", { ...BUDGET_VORSCHLAG, ambition: "hoch" }],
     ["ruhig", "Gib uns ein ruhiges Jahr", { ...BUDGET_VORSCHLAG, ambition: "tief" }],
   ];
-  return wahlen.flatMap(([id, titel, wahl]) => {
+  const karten = wahlen.flatMap(([id, titel, wahl]) => {
     const u = beurteileBudgetWahl(gameState, teamId, wahl);
     if (u.urteil !== "zustimmung" && id !== "einverstanden") return [];
-    return [{ id, titel, satz: zielSatz(u.zielRang, ""), transfer: u.stand.investition.gesamt, aktion: { aktion: "budget_unterschreiben" as const, wahl } }];
+    return [{ id, titel, satz: zielSatz(u.zielRang, ""), transfer: u.stand.investition.gesamt, zielRang: u.zielRang, aktion: { aktion: "budget_unterschreiben" as const, wahl } }];
   });
+  return nurMitUnterschied(karten);
 }
 
-const TAGS: Record<SponsorVertragsart, string> = { fest: "Sicher", leistung: "Ausgewogen", praemie: "Riskant" };
+/** „Mehr“ nur, wenn es wirklich mehr Geld gibt, „ruhig“ nur, wenn das Ziel wirklich leichter wird. */
+function nurMitUnterschied(karten: VorstandKarte[]): VorstandKarte[] {
+  const basis = karten.find((k) => k.id === "einverstanden");
+  if (!basis) return karten;
+  return karten.filter((k) => {
+    if (k.id === "mehr") return k.transfer > basis.transfer + 0.05;
+    if (k.id === "ruhig") return (k.zielRang ?? 0) > (basis.zielRang ?? 0);
+    return true;
+  });
+}
 
 export default function VorstandSponsorWoche(props: WochenSeitenProps) {
   const { gameState, teamId, saveId, source, roomContext, laden, halt, aktionen, oeffne } = props;
@@ -92,11 +102,9 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
   const karten = useMemo(() => (vorstandOffen ? vorstandKarten(gameState, teamId) : []), [gameState, teamId, vorstandOffen]);
 
   const vertrag = getTeamSponsorContract(gameState, teamId);
-  const uebersicht = useMemo(() => baueSponsorUebersicht(gameState, teamId), [gameState, teamId]);
-  const angebote = vertrag ? [] : (uebersicht?.angebote ?? []).slice(0, 3);
+  const sponsoren = useMemo(() => sponsorKarten(gameState, teamId), [gameState, teamId]);
+  const angebote = vertrag ? [] : sponsoren.karten;
   const sponsorOffen = !vertrag && angebote.length > 0 && sponsorWahlVorSpieltagEinsOffen(gameState, teamId);
-  const roh = getTeamSponsorOffers(gameState, teamId);
-  const zielVon = (offerId: string) => roh.find((o) => o.offerId === offerId)?.components.find((k) => k.kind === "special")?.label ?? null;
 
   const unterschreibeVorstand = async (karte: { aktion: VorstandAktionEingabe }) => {
     setLaeuft("vorstand");
@@ -144,10 +152,9 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
       if (!(await unterschreibeVorstand({ aktion }))) return;
     }
     if (sponsorOffen) {
-      const beste = [...angebote].sort((a, b) => b.passung.wert - a.passung.wert)[0]!;
-      const art = kiTopfWahl(gameState, teamId).vertragsart;
-      const passend = beste.arten.find((x) => x.vertragsart === art) ?? beste.arten[0]!;
-      if (!(await unterschreibeSponsor(beste.offerId, passend.vertragsart))) return;
+      const karte = angebote.find((k) => k.offerId === sponsoren.tipp?.offerId) ?? angebote[0]!;
+      const art = sponsoren.tipp?.art ?? karte.vorschlag;
+      if (!(await unterschreibeSponsor(karte.offerId, art))) return;
     }
     await fertig.melde(halt.woche.nr, true);
   };
@@ -243,7 +250,7 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
         ) : null}
         {ligaTeams.length ? (
           <div className="dpre-liga">
-            <h3>Liga {liga} wartet auf euch</h3>
+            <h3>Liga {liga === "liga1" ? 1 : 2} wartet auf euch</h3>
             <ul>
               {ligaTeams.map((id) => {
                 const team = teamVon.get(id);
@@ -276,44 +283,37 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
           </div>
         ) : angebote.length ? (
           <div className="dpre-karten">
-            {angebote.map((angebot) => {
-              const art = angebot.arten.find((x) => x.vertragsart === artWahl[angebot.offerId]) ?? angebot.arten.find((x) => x.vertragsart === "leistung") ?? angebot.arten[0]!;
-              const ziel = zielVon(angebot.offerId);
+            {angebote.map((karte) => {
+              const art = karte.arten.find((x) => x.art === (artWahl[karte.offerId] ?? karte.vorschlag)) ?? karte.arten[0]!;
               return (
-                <article key={angebot.offerId} className="dpre-karte">
-                  <SponsorWappenBild quelle={{ sponsorParentBrandId: angebot.sponsorParentBrandId }} name={angebot.markeName} />
-                  <h3>{angebot.markeName}</h3>
+                <article key={karte.offerId} className="dpre-karte">
+                  <SponsorWappenBild quelle={{ sponsorParentBrandId: karte.parentId, name: karte.name }} name={karte.name} />
+                  <h3>{karte.name}</h3>
+                  {karte.sterne ? <span className="dpre-sterne" aria-label={`${karte.sterne} Sterne`}>{"★".repeat(karte.sterne)}</span> : null}
                   <div className="dpre-arten" role="group" aria-label="Vertragsart">
-                    {angebot.arten.map((x) => (
+                    {karte.arten.map((x) => (
                       <button
-                        key={x.vertragsart}
+                        key={x.art}
                         type="button"
-                        aria-pressed={x.vertragsart === art.vertragsart}
-                        title={x.label}
-                        onClick={() => setArtWahl((alt) => ({ ...alt, [angebot.offerId]: x.vertragsart }))}
+                        aria-pressed={x.art === art.art}
+                        onClick={() => setArtWahl((alt) => ({ ...alt, [karte.offerId]: x.art }))}
                       >
-                        {TAGS[x.vertragsart]}
+                        {TAGS[x.art]}
                       </button>
                     ))}
                   </div>
                   <dl>
                     <div>
                       <dt>fest</dt>
-                      <dd>{c(angebot.grundbetragRichtwert.saison)}</dd>
+                      <dd>{c(art.fest)}</dd>
                     </div>
                     <div>
-                      <dt>nach Plan</dt>
-                      <dd>+{c(art.spannweite.beiErwartung)}</dd>
+                      <dt>bis zu</dt>
+                      <dd>+{c(art.mehr)}</dd>
                     </div>
                   </dl>
-                  <p>{ziel ?? art.label}</p>
-                  <small>als Erster +{c(art.spannweite.besterRang)}</small>
-                  <button
-                    type="button"
-                    className="dpre-unterschrift"
-                    disabled={laeuft != null}
-                    onClick={() => void unterschreibeSponsor(angebot.offerId, art.vertragsart)}
-                  >
+                  {karte.ziel ? <p>{karte.ziel}</p> : null}
+                  <button type="button" className="dpre-unterschrift" disabled={laeuft != null} onClick={() => void unterschreibeSponsor(karte.offerId, art.art)}>
                     Unterschrift
                   </button>
                 </article>
