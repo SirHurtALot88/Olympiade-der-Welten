@@ -1,5 +1,5 @@
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
-import { gemerkt } from "@/lib/foundation/rechen-merker";
+import { gemerkt, mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { startZielFuer, type StartZielTeam } from "@/lib/board/start-ziele-stand";
 import { ZIEL_VERTRAUEN, erwartungsVertrauen } from "@/lib/board/ziel-vertrauen";
 import { investitionAnteilWirksam } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -3114,7 +3114,11 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
   if (cached) {
     return cached;
   }
+  // Reines Lesen EINES Stands: Marktwert-Stufen, Nachschlagetabellen und Punktetabelle einmal statt je Team.
+  return mitRechenMerker(() => rechneTeamObjectiveOverview(gameState));
+}
 
+function rechneTeamObjectiveOverview(gameState: GameState): TeamObjectiveOverview {
   const rows = buildTeamSeasonOverviewRows({ gameState });
   const rowsByTeamId = new Map(rows.map((row) => [row.teamId, row] as const));
   const objectives: TeamSeasonObjectiveRecord[] = [];
