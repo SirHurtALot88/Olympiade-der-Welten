@@ -521,6 +521,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   globalNextTitle,
   handleFormCardPlanSaved,
   handleHumanLineupSaved,
+  arenaFolgtNachAbgabe,
   handleManagerTeamSelect,
   homeActiveTeamLogo,
   homeNextMatchdayStatus,
@@ -3346,6 +3347,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onOpenPlayerDetails: (payload) => openPlayerDrawerById(payload.playerId, payload.activePlayerId),
               onOpenTeam: (teamId) => openTeamProfileById(teamId),
               onLineupSaved: handleHumanLineupSaved,
+              arenaFolgtNachAbgabe,
               onFormCardPlanSaved: handleFormCardPlanSaved,
               onOpenArena: () => (playoffSpieltag ? setPlayoffAnsichtOffen(true) : setFoundationView("matchdayArena", setActiveView)),
               // Prüfung (16.12.): Forderungen stehen im Kader der Teamseite, Reiter Kader.
