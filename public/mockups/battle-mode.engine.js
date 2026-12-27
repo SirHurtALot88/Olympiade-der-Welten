@@ -13376,7 +13376,7 @@
       g.globalAlpha=z.mix;
       const a=seite(z.a,A), b=seite(z.b,B), oben=(o.oben??34)*m;   // wer im Bild links steht, steht auch links auf der Tafel
       dsTafel(g,o.w/2,oben,m,{links:tausch?b:a,rechts:tausch?a:b,karte:z.text,bild:o.karten&&o.karten.gelb,
-        unter:z.schuetzt!=null?A.name+" beschützt "+dsVon(d,z.schuetzt).name:z.s?"beide wollen es wissen":dsVon(d,z.sieger).name+" gewinnt"});
+        unter:!z.s?dsVon(d,z.sieger).name+" gewinnt":z.schuetzt!=null?A.name+" beschützt "+dsVon(d,z.schuetzt).name:"beide wollen es wissen"});   // nach dem letzten Schlag steht immer der Sieger da
       // Die Szene-Fortsetzung der App spiegelt den oberen Bildrand nach oben: die Tafel nicht verschwommen mitnehmen.
       if(cv.dataset)cv.dataset.fortsetzungOhneKopf=String((oben+(z.text?176:132)*m+12)/H);
     }
@@ -77441,7 +77441,9 @@
       if(f._spieler==null)continue;
       const q=punkte.find(p=>p.u.id===f._spieler); if(!q)continue;
       ctx.font=(f._gross?"800 22px":"700 15px")+" 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center";
-      const fy=q.py-84*kr.fig-Math.max(0,1-f.life)*20, txt=cfg.wort?cfg.wort(f.txt):f.txt, w=ctx.measureText(txt).width;
+      // `cfg.wortUnten` (Hockey, TOR): ueber dem Kopf stuende das Wort auf dem Spieler dahinter. Dann unter das eigene Namensschild.
+      const unten=cfg.wortUnten&&cfg.wortUnten(f,q);
+      const fy=unten?q.py+52*kr.fig:q.py-84*kr.fig-Math.max(0,1-f.life)*20, txt=unten||(cfg.wort?cfg.wort(f.txt):f.txt), w=ctx.measureText(txt).width;
       if(!feldIsoWortFrei(q.px,fy,w))continue;
       feldIsoWortOrte.push({x:q.px,y:fy,w});
       ctx.fillStyle=f._wucht?css("--wucht"):f._def?css("--crit"):f._gross?css("--warn"):f._hilfe?"#9ec9ff":css("--ok");
@@ -79388,6 +79390,13 @@
   const hkIsoGanz=()=>FSTEAM[0].concat(FSTEAM[1]).filter(stehtImTor).map(u=>{ const o=hkIsoOrt(u); return [u,o.x,o.y]; });
   // Ausrufe auf Deutsch (die Rechnung nennt den Save "SAVE!")
   const hkIsoWortFuer=(t)=>t==="SAVE!"?"PARIERT!":t==="BLOCK!"?"GEBLOCKT!":t;
+  // Das Tor-Wort traegt den Namen des Schuetzen und steht unter ihm, mit Goldring um seine Fuesse.
+  function hkIsoTorWort(f,q){
+    if(f.txt!=="TOR!")return null;
+    ctx.save(); ctx.strokeStyle="#ffd34d"; ctx.lineWidth=3; ctx.globalAlpha=Math.max(0,Math.min(1,f.life*1.6));
+    ctx.beginPath(); ctx.ellipse(q.px,q.py-2,24,11,0,0,6.3); ctx.stroke(); ctx.restore();
+    return "TOR! "+q.u.n;
+  }
   // Lesesonde (Sichtpruefung, Aufnahmen): was gerade laeuft. Read-only.
   function sondenHockeyIso(){ return {
     hockeyIsoStand:()=>{
@@ -79405,7 +79414,7 @@
   feldIsoAnmelden("hockey",{
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
     T:30, Tmin:11, fig:1.15, get rand(){ const f=hkDsFokus(); return {seite:70,oben:112,unten:f&&f.streit?Math.round(H*0.3):82}; }, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
-    mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, ballOben:true,
+    mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, wortUnten:hkIsoTorWort, ballOben:true,
     hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:hkDsZoom,blass:hkDsBlass,platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:hkDsTempo, marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
   });
   // </hash-aus>
