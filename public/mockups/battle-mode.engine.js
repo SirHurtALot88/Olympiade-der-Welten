@@ -49926,7 +49926,7 @@
   }
   // ---- BILD-REGIE (nur Anzeige): stellt die Streitenden frei nebeneinander und spielt Schlag, Fallen, Schieben und Abblocken aus.
   // Zeiten sind die der Rechnung (frame.t), Abstaende bleiben unter 1,4 m: gezeigt wird, was gerechnet wurde, nur lesbar.
-  const SC_DS_BILD=Object.freeze({abstand:Object.freeze({duell:1.05, rangelei:0.8, tackling:0.85}), schutzNah:1.25, schutzFern:2.45,
+  const SC_DS_BILD=Object.freeze({abstand:Object.freeze({duell:1.05, rangelei:0.8, tackling:0.85}), 
     nachlauf:Object.freeze({duell:4, abschirmen:2.5, rangelei:0.2, tackling:0.9}), rang:Object.freeze({duell:4, rangelei:3, abschirmen:2.5, tackling:2})});
   // Zwei Koerper nebeneinander: so weit wie ihre Breiten, nie ueber 1,4 m (echte Naehe).
   const scDsGap=(a,b,basis)=>Math.min(1.4,Math.max(basis,scRadius(a)+scRadius(b)+0.15));
@@ -49983,7 +49983,9 @@
       const q=T-r.t0, rx=ex*vz, ry=ey*vz;   // rx,ry: von a (bzw. vom Geschuetzten) zu b
       const F=S.W.feld, setze=(u,p,o)=>{ rg.orte.set(u,{x:Math.max(F.x0,Math.min(F.x1,p.x)), y:Math.max(F.y0,Math.min(F.y1,p.y)), vx:0, vy:0, kipp:0, blitz:false, pose:null, geht:false, ...o}); };
       if(pv){   // ABBLOCKEN: Geschuetzter, davor der Beschuetzer (a), davor der Angreifer (b), der abprallt
-        const n=scDsGap(dritter,r.a,SC_DS_BILD.schutzNah), fern=n+scDsGap(r.a,r.b,SC_DS_BILD.schutzFern-SC_DS_BILD.schutzNah), H={x:pv.x+rx*n, y:pv.y+ry*n}, G={x:pv.x+rx*fern, y:pv.y+ry*fern};
+        // Der Beschuetzer tritt neben den Mitspieler und einen halben Schritt nach vorn (zur Kamera), damit beide frei stehen.
+        let fx=kr.ans.b, fy=kr.ans.d; const fl=Math.hypot(fx,fy)||1; fx/=fl; fy/=fl;
+        const H={x:pv.x+rx*1.2+fx*0.65, y:pv.y+ry*1.2+fy*0.65}, G={x:H.x+rx*1.35, y:H.y+ry*1.35};
         const vor=q<0.6?0.65*scDsRampe(q,0.2,0.6):0.65-1.3*scDsRampe(q,0.6,0.85)+0.15*scDsRampe(q,1.4,2);
         const stemm=q>0.35&&q<1.1?0.2:0;
         setze(r.a,H,{zu:r.b, pose:{pose:"angriff",prog:q<0.6?0.2:0.55}, vx:rx*stemm, vy:ry*stemm});
