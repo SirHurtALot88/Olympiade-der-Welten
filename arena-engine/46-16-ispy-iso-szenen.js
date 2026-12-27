@@ -5,7 +5,8 @@
   // Alle Zeiten in ECHTEN Sekunden; die I-Spy-Anzeigeuhr (isiUhr) laeuft mit rund 0,37 je Sekunde, `uhrJeSek` rechnet um.
   // tempo in px je Sekunde; taumel 55 px ist gut ein Meter Figurenmass; nah/weit sind die Kamerastufen.
   const ISI_DS=Object.freeze({uhrJeSek:0.375, schau:0.6, tempo:170, laufMin:0.8, laufMax:2.2, neben:36, taumel:55, holen:0.35, halt:0.15,
-    ringen:2.6, ringWeite:16, nachlauf:7, arbeit:1.5, wartePause:1.6, nah:2.35});
+    ringen:2.6, ringWeite:16, nachlauf:7, arbeit:1.5, wartePause:1.6, nah:2.35,
+    duellAb:44, schlag:0.7, duellNach:2.2});
   function isiDsNeu(){ isi.ds={lauf:null, nach:null, fertig:new Set(), wartet:new Map(), log:[], weg:new Map()}; }
   const isiDsListe=(u,d)=>{ const r=d>=0&&u.runden&&u.runden[d]; return r?ISPY_DS_SZENEN.get(r)||null:null; };
   const isiDsIst=(x,u)=>!!x&&x.n===u.n&&x.side===u.side;
@@ -31,12 +32,12 @@
     return true;
   }
   // Wo gestritten wird: neben dem Raetsel `p`, so dass Stehplatz, Angreifer, Beschuetzer und Taumelweg frei sind.
-  function isiDsPlatzWahl(orte,p,von){
+  function isiDsPlatzWahl(orte,p,von,weite){
     let ersatz=null;
     for(const [dx,dy] of [[0,92],[64,88],[-64,88],[108,40],[-108,40],[118,0],[-118,0],[0,-62],[80,-56],[-80,-56],[130,80],[-130,80]]){
       const F={x:p.x+dx,y:p.y+dy}, erst=F.x>=von.x?1:-1;
       for(const dir of [erst,-erst]){
-        const punkte=[0,-ISI_DS.neben,-2*ISI_DS.neben,ISI_DS.taumel].map(v=>({x:F.x+dir*v,y:F.y}));
+        const punkte=weite.map(v=>({x:F.x+dir*v,y:F.y}));
         const gut=punkte.filter(q=>isiDsBoden(orte,q)).length;
         if(gut===punkte.length)return {F,dir};
         if(!ersatz||gut>ersatz.gut)ersatz={F,dir,gut};
@@ -49,8 +50,9 @@
     let ort=null, idx=B.s.idx;
     if(idx!=null)ort=orte.get(idx);
     if(!ort){ let d=1e9; for(const p of orte.values()){ const e=Math.hypot(p.x-PB.x,p.y-PB.y); if(e<d){ d=e; ort=p; idx=p.idx; } } }
-    const w=isiDsPlatzWahl(orte,ort||PB,PA), F=w.F, dir=w.dir;
-    const K={x:F.x-dir*(z.art==="rettung"?2*ISI_DS.neben:ISI_DS.neben),y:F.y+1};
+    const weite=z.art==="duell"?[0,-ISI_DS.duellAb,-ISI_DS.duellAb-ISI_DS.taumel,ISI_DS.taumel]:[0,-ISI_DS.neben,-2*ISI_DS.neben,ISI_DS.taumel];
+    const w=isiDsPlatzWahl(orte,ort||PB,PA,weite), F=w.F, dir=w.dir;
+    const K={x:F.x-dir*(z.art==="rettung"?2*ISI_DS.neben:z.art==="duell"?ISI_DS.duellAb:ISI_DS.neben),y:F.y+1};
     const KH=H?{x:F.x-dir*ISI_DS.neben,y:F.y+2}:null;
     const lauf=Math.max(ISI_DS.laufMin,Math.min(ISI_DS.laufMax,Math.max(Math.hypot(K.x-PA.x,K.y-PA.y),Math.hypot(F.x-PB.x,F.y-PB.y))/ISI_DS.tempo));
     return {z,t0:clk,PA,PB,PH,F,K,KH,dir,lauf,idx,side:A.u.side,blk:ispyAnzeigeBlock,karte:null,funke:0};
@@ -73,8 +75,8 @@
   // Ein Schritt der laufenden Szene: setzt Stellungen. Rueckgabe false = vorbei.
   function isiDsSpielen(sz,A,B,H,clk){
     const z=sz.z, t=isiDsSek(sz,clk), da=ISI_DS.schau+sz.lauf, dir=sz.dir, n=t-da;
-    for(const o of [A,B,H])if(o){ o.inSzene=true; o.stoss=null; o.pose=null; o.stumm=true; o.dx=0; o.dy=0; }
-    sz.karte=null; sz.funke=0; sz.mitte={x:sz.F.x-dir*ISI_DS.neben/2,y:sz.F.y};
+    for(const o of [A,B,H])if(o){ o.inSzene=true; o.kipp=0; o.stoss=null; o.pose=null; o.stumm=true; o.dx=0; o.dy=0; }
+    sz.karte=null; sz.funke=0; sz.funkeBei=null; sz.daneben=null; sz.mitte={x:sz.F.x-dir*ISI_DS.neben/2,y:sz.F.y};
     if(t<ISI_DS.schau){
       // Erst hinschauen, dann loslaufen.
       isiDsSteh(A,sz.PA,B); if(H)isiDsSteh(H,sz.PH,B); isiDsSteh(B,sz.PB,null); B.phase="suchen";
@@ -96,6 +98,37 @@
       H.schirm=A;
       sz.karte={kopf:H.u.n+" stellt sich vor "+B.u.n,farbe:"#8fe39a"};
       return n<2.2;
+    }
+    if(z.art==="duell"){
+      // Schlag fuer Schlag wie gerechnet; die Kraftbalken fallen nur bei Treffern und enden auf dem gerechneten Rest.
+      isiDsSteh(A,sz.K,B); isiDsSteh(B,sz.F,A);
+      const auf=0.8, T=ISI_DS.schlag, N=z.schlaege.length, k=Math.floor((n-auf)/T), x=(n-auf)-k*T;
+      const treffer=[0,1].map(i=>z.schlaege.filter(h=>h.ich===(i===0)&&h.trifft).length);
+      const bisher=(ich)=>z.schlaege.filter((h,i)=>h.ich===ich&&h.trifft&&(i<k||(i===k&&x>=T*0.45))).length;
+      const rest=(voll,getan,von)=>1-(1-voll)*(von?getan/von:0);
+      sz.kraft=[rest(z.kraftA,bisher(false),treffer[1]), rest(z.kraftB,bisher(true),treffer[0])];
+      sz.karte={kopf:"Duell! "+A.u.n+" gegen "+B.u.n,farbe:"#ff9a7a"};
+      if(n<auf){ A.pose={art:"angriff",prog:0.15}; B.pose={art:"angriff",prog:0.15}; return true; }
+      if(k<N){
+        const h=z.schlaege[k], wer=h.ich?A:B, ziel=h.ich?B:A, v=h.ich?dir:-dir, q=x/T;
+        const vor=q<0.35?-16*(q/0.35):q<0.45?-16+44*((q-0.35)/0.1):28*(1-isiDsTeil((q-0.55)/0.4));
+        wer.x+=v*vor; wer.pose={art:"angriff",prog:isiDsTeil(q/0.8)};
+        if(q>=0.45){
+          const w=isiDsTeil((q-0.45)/0.55), weg=Math.sin(Math.PI*w);
+          if(h.trifft){ ziel.x+=v*34*weg; ziel.zy=-10*weg; ziel.pose={art:"treffer",prog:w}; if(q<0.8){ sz.funke=2; sz.funkeBei=ziel; } }
+          else { ziel.x+=v*34*weg; if(q<0.8)sz.daneben=ziel; }
+        } else ziel.pose={art:"angriff",prog:0.15};
+        return true;
+      }
+      // Ende: der Verlierer taumelt und bleibt benommen, der Sieger steht.
+      const m=n-auf-N*T, sieger=z.sieger&&isiDsIst(z.sieger,B.u)?B:A, verlierer=sieger===A?B:A, v=verlierer===B?dir:-dir;
+      sz.kraft=[z.kraftA,z.kraftB];
+      const q=isiDsTeil(m/0.5);
+      verlierer.x+=v*ISI_DS.taumel*(1-(1-q)*(1-q)); verlierer.pose={art:"treffer",prog:Math.min(0.5,q)}; verlierer.zy=-8*Math.sin(Math.PI*q);
+      // Am Boden: die Figur kippt um (ohne Liege-Bilder, die zum Teil Blut eingebacken haben).
+      verlierer.kipp=v*1.25*isiDsWeich((m-0.35)/0.45);
+      sz.karte={kopf:sieger.u.n+" gewinnt das Duell",farbe:"#f2d75a",unter:z.karte||""};
+      return m<ISI_DS.duellNach;
     }
     if(z.art==="rangelei"){
       // Beide greifen sich und schieben sich zweieinhalbmal hin und her, dann gibt einer nach.
@@ -185,12 +218,16 @@
   function isiDsPlatz(liste){
     const st=isi.ds; if(!st)return;
     const sz=isiDsFokus(), teil=sz?liste.filter(o=>o.inSzene):[];
-    const R=sz&&sz.z.art==="rangelei"?90:68;
+    const R=sz&&(sz.z.art==="rangelei"||sz.z.art==="duell")?100:68;
     for(const o of liste){
       let zx=0, zy=0;
       if(!o.inSzene)for(const t of teil){
         let dx=o.x-(t.x+(t.dx||0)), dy=(o.y-(t.y+(t.dy||0)))*1.6; let d=Math.hypot(dx,dy);
-        if(d>=R)continue;
+        if(d>=R){
+          const tief=o.y-(t.y+(t.dy||0));
+          if(tief>0&&tief<120&&Math.abs(dx)<66){ zx=(dx>=0?1:-1)*(66-Math.abs(dx)); break; }
+          continue;
+        }
         if(d<1){ dx=1; dy=0; d=1; }
         zx=dx/d*(R-d); zy=dy/d*(R-d)/1.6; break;
       }
@@ -208,21 +245,34 @@
       ctx.save(); ctx.strokeStyle="#8fe39a"; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(mx,my,8,22,0,r>0?-1.2:Math.PI-1.2,r>0?1.2:Math.PI+1.2); ctx.stroke(); ctx.restore();
     }
     const teil=liste.filter(o=>o.inSzene);
+    // Duell: ueber jedem sein Kraftbalken in Teamfarbe.
+    if(sz.z.art==="duell"&&sz.kraft){
+      for(const [name,i] of [[sz.z.a,0],[sz.z.b,1]]){
+        const o=teil.find(x=>isiDsIst(name,x.u)); if(!o)continue;
+        const x=o.x-24, y=o.y-84;
+        ctx.save(); ctx.fillStyle="rgba(8,10,14,.9)"; ctx.fillRect(x-2,y-2,52,9); ctx.fillStyle=o.u.side===0?css("--home"):css("--away"); ctx.fillRect(x,y,48*isiDsTeil(sz.kraft[i]),5); ctx.restore();
+      }
+    }
+    if(sz.daneben)isiText("daneben",sz.daneben.x,sz.daneben.y-92,"#dfe4ee",13,"800");
     if(sz.funke&&teil.length>1){
       // Zwischen den beiden, die sich beruehren (die zwei naechsten).
       let paar=null, nah=1e9;
       for(let i=0;i<teil.length;i++)for(let j=i+1;j<teil.length;j++){ const d=Math.hypot(teil[i].x-teil[j].x,teil[i].y-teil[j].y); if(d<nah){ nah=d; paar=[teil[i],teil[j]]; } }
-      const x=(paar[0].x+paar[1].x)/2, y=(paar[0].y+paar[1].y)/2-34, dreh=Math.floor(isiUhr()*14)*0.7;
-      ctx.save(); ctx.strokeStyle="#ffe27a"; ctx.lineWidth=2.5;
-      for(let i=0;i<6;i++){ const w=dreh+i*1.047; ctx.beginPath(); ctx.moveTo(x+Math.cos(w)*6,y+Math.sin(w)*6); ctx.lineTo(x+Math.cos(w)*16,y+Math.sin(w)*16); ctx.stroke(); }
+      const am=sz.funkeBei, x=am?am.x:(paar[0].x+paar[1].x)/2, y=(am?am.y:(paar[0].y+paar[1].y)/2)-34, dreh=Math.floor(isiUhr()*14)*0.7, g=sz.funke>1?1.7:1;
+      ctx.save(); ctx.strokeStyle="#ffe27a"; ctx.lineWidth=2.5*g;
+      for(let i=0;i<8;i++){ const w=dreh+i*0.785; ctx.beginPath(); ctx.moveTo(x+Math.cos(w)*7*g,y+Math.sin(w)*7*g); ctx.lineTo(x+Math.cos(w)*17*g,y+Math.sin(w)*17*g); ctx.stroke(); }
       ctx.restore();
     }
     if(!sz.karte)return;
     // Das Schild steht oben in der Bildmitte, in Bildschirmgroesse: es verdeckt niemanden.
     const k=1/(isiSt.zoom||1);
     ctx.save(); ctx.translate((sicht.l+sicht.r)/2,sicht.t+10*k); ctx.scale(k,k);
-    setzeFont(ctx,"800 22px "+ISI_SCHRIFT); const w=ctx.measureText(sz.karte.kopf).width+24, h=32;
-    isiTafel(-w/2,0,w,h,sz.karte.farbe); isiText(sz.karte.kopf,0,h/2+0.5,sz.karte.farbe,22,"800");
+    const unter=sz.karte.unter||"";
+    setzeFont(ctx,"800 22px "+ISI_SCHRIFT); let w=ctx.measureText(sz.karte.kopf).width;
+    if(unter){ setzeFont(ctx,"700 15px "+ISI_SCHRIFT); w=Math.max(w,ctx.measureText(unter).width); }
+    w+=24; const h=unter?52:32;
+    isiTafel(-w/2,0,w,h,sz.karte.farbe); isiText(sz.karte.kopf,0,16.5,sz.karte.farbe,22,"800");
+    if(unter)isiText(unter,0,39,"#f2efe6",15,"700");
     ctx.restore();
   }
   // </hash-aus>

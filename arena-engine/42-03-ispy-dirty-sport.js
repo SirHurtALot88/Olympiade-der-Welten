@@ -55,6 +55,15 @@
       const ende=S.log.find(x=>x.art==="rangelei"&&x.zug>=g.zug&&x.wer===g.a.n&&x.gegen===g.b.n);
       offen.push({art:"rangelei", d:g.zug, t:g.t, a:g.a, b:g.b, h:null, ausgang:ende?ende.ausgang:null, sieger:ende&&ende.sieger?wer(ende.sieger):null});
     }
+    // Ein Duell: Schlag fuer Schlag aus der Rechnung; Sieger aus dem Protokoll desselben Paars.
+    for(const g of S.duellBilder){
+      const s=g.sz; if(!s||!s.schlaege.length)continue;
+      const paar=[g.a.n,g.b.n];
+      const e=S.log.find(x=>x.art==="duell"&&x.zug>=g.zug&&paar.includes(x.wer)&&paar.includes(x.gegen));
+      offen.push({art:"duell", d:g.zug, t:g.t, a:g.a, b:g.b, h:null,
+        schlaege:s.schlaege.map(x=>({ich:x.von===s.a, trifft:x.trifft})), kraftA:s.kraft.get(s.a), kraftB:s.kraft.get(s.b),
+        sieger:e&&e.sieger?wer(e.sieger):null, karte:g.karte});
+    }
     offen.sort((a,b)=>a.d-b.d||a.t-b.t);
     for(const sz of offen)if(sz.a&&sz.b&&(sz.art!=="rettung"||sz.h))haengen(sz);
   }
@@ -65,7 +74,7 @@
     const {mineT,gegnerT,seed:saat,zuegeGesamt}=o;
     const W=ispyDsWerte();
     const S={w:W, tick:0, signale:[], d:null, zug:0, zuegeGesamt, lay:null, pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
-      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map(), ringen:[]};
+      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map(), ringen:[], duellBilder:[]};
     const fv=(u)=>{ const a=S.arbeit.get(u); return a?Math.min(1,a.t.fortschritt/ispyAufwand(a.t.stufeAktuell)):0; };
     const klemm=(x)=>Math.max(-1,Math.min(1,x));
     const schulde=(u,zuege)=>{
@@ -133,6 +142,9 @@
       melde:(e)=>{
         if(e.art==="sucht"){ if(alleinFrage(e.ub))S.kamFrage.set(e.ua,e.ub); else S.kamFrage.delete(e.ua); }
         if(e.art==="rangelei")S.ringen.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub});
+        // Fuer das Bild: die Duell-Szene selbst festhalten (Schlaege und Kraft stehen am Ende darin; nur gelesen).
+        if(e.art==="duell")S.duellBilder.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub, sz:S.d.szenen.find(x=>x.art==="duell")||null, karte:""});
+        if((e.art==="karte"||e.art==="nachtreten")&&S.duellBilder.length)S.duellBilder[S.duellBilder.length-1].karte=e.text;
         S.meldungen.push(e);
       },
       ereignis:(e)=>{

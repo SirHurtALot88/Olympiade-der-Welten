@@ -423,7 +423,7 @@
     // GEMEINSAM: wer raetselt, arbeitet sichtbar (ruhiger Ausschnitt der Angriffs-Bewegung, hin und zurueck).
     if(ISPY_GEMEINSAM_SPIEL&&o.phase==="suchen"&&!o.still&&!o.pose)u.lunge=0.2*(1-0.6*(0.5-0.5*Math.cos(isiUhr()*3.2+u.id*1.7))); u.vizBlick8=k8; u.vizBlick=undefined; u.vizPhase=o.phase;
     const vizArt=u.vizArt, vizProg=u.vizArtProg; if(o.pose){ u.vizArt=o.pose.art; u.vizArtProg=o.pose.prog; }
-    ctx.save(); ctx.translate(x,y); ctx.scale(k,k);
+    ctx.save(); ctx.translate(x,y); if(o.kipp)ctx.rotate(o.kipp); ctx.scale(k,k);   // gekippt: am Boden (nur die Figur, nicht ihr Ring)
     try{ zeichneSprite(ctx,u,0,-19,true); }
     finally{ ctx.restore(); if(o.pose){ u.vizArt=vizArt; u.vizArtProg=vizProg; } u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt;
       for(const [f,v] of [["vizBlick8",alt.blick8],["vizBlick",alt.blick],["vizPhase",alt.phase]]){ if(v===undefined)delete u[f]; else u[f]=v; } }
@@ -570,7 +570,7 @@
   function isiLicht(orte,fok,laeufer){
     if(!isiDunkel){ isiDunkel=document.createElement("canvas"); isiDunkel.width=W; isiDunkel.height=H; }
     const g=isiDunkel.getContext("2d");
-    g.globalCompositeOperation="source-over"; g.clearRect(0,0,W,H); g.fillStyle="rgba(3,5,10,.36)"; g.fillRect(0,0,W,H);
+    g.globalCompositeOperation="source-over"; g.clearRect(0,0,W,H); g.fillStyle="rgba(3,5,10,"+(isiDsFokus()&&isiDsFokus().z.art==="duell"?0.66:0.36)+")"; g.fillRect(0,0,W,H);   // beim Duell tritt alles andere zurueck
     g.globalCompositeOperation="destination-out";
     for(const i of [fok.idx,...fok.neben]){
       const p=i!=null&&orte.get(i); if(!p)continue;
@@ -735,12 +735,13 @@
       o.k8=k8; o.geht=geht||!!(o.stoss&&Math.abs(o.dx)+Math.abs(o.dy)>2);
       o.zx=0; o.zy=o.pose&&o.zy?o.zy:Math.sin(clk*5+o.u.id)*0.7;
       o.still=!!isiDsFokus()&&!o.inSzene;
+      o.blass=o.still&&isiDsFokus().z.art==="duell";
       if(o.phase==="ergebnis"&&!o.inSzene){
         const a=o.alter-o.z.ende, ok=o.r&&o.r.ereignis===art.erfolgWort, wenig=o.r&&(o.r.ruhe?!!o.r.versuch:o.r.fv!=null&&(o.r.fn-o.r.fv)<0.15);
         if(ok&&a<0.4)o.zy-=Math.sin(a/0.4*Math.PI)*12;
         else if(!ok&&wenig&&a<0.35)o.zx=Math.sin(a*40)*3;
       }
-      dinge.push({y:o.y+(o.stoss?1:0),zeichne:()=>isiFigur(o,o.k8,o.geht)});
+      dinge.push({y:o.y+(o.stoss?1:0),zeichne:()=>{ ctx.save(); if(o.blass)ctx.globalAlpha=0.28; isiFigur(o,o.k8,o.geht); ctx.restore(); }});
       belegt.push({l:o.x-15,r:o.x+15,t:o.y-50,b:o.y+9,o});
     }
     // Wege: waehrend "gehen" gestrichelt bis zum Fach (gelb bei Reaktion auf einen gegnerischen Fund).
