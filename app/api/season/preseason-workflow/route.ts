@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { neueSaisonFrei } from "@/lib/season/saison-kalender";
 import { NextResponse } from "next/server";
 
 import { applySeasonEndContractTickMitVerkaufsabsicht } from "@/lib/contracts/ki-verkaufsabsicht-saisonende";
@@ -74,6 +75,7 @@ export async function POST(request: Request) {
       source,
       dryRun,
       confirmToken: body.confirmToken,
+      jederMitspieler: neueSaisonFrei(save.gameState) && (dryRun || body.stepId === "next_season_setup"),
     });
     if (!writeAuth.allowed) {
       return NextResponse.json(

@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { neueSaisonFrei } from "@/lib/season/saison-kalender";
 import { NextResponse } from "next/server";
 
 import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
@@ -73,6 +74,8 @@ export async function POST(request: Request) {
       action: "season_transition",
       source,
       dryRun,
+      // Mit Kalender haben am Ende der Postseason alle „Fertig“ gemeldet: die neue Saison darf dann jeder beginnen, auch ohne den Host.
+      jederMitspieler: neueSaisonFrei(save.gameState) && (body.action === "open_transfer_window" || body.action === "open_wechsel_window"),
     });
     if (!writeAuth.allowed) {
       return NextResponse.json(
