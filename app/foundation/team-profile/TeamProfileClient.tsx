@@ -87,6 +87,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
       viewerOwnerId,
       ovrSicht: baueOvrSicht(gs, data.teamId, playerRatingsById ?? new Map(), isLeagueSplitActive(gs) ? formatLeagueTierLabel(getLeagueOf(gs, data.teamId)) : null),
       rangLiga: raenge.liga,
+      rangAlle: raenge.alle,
       disziplinen: buildOrderedFoundationDisciplines(gs.disciplines),
     });
   }, [gs, team, darfVerwalten, raenge, data, standRows, meinTeamId, viewerOwnerId, playerRatingsById]);

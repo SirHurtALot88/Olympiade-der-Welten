@@ -129,11 +129,34 @@ function PotenzialKarte({ sp, ovr, felder, modell }: { sp: StaerkePotenzial; ovr
   );
 }
 
-function Kennzahl({ klein, children, mitte, unter, tip, hover, testId }: { klein: string; children: React.ReactNode; mitte?: React.ReactNode; unter?: React.ReactNode; tip?: string; hover?: React.ReactNode; testId?: string }) {
+/** Von der Stärke heute (gefüllt) bis zum Potenzial (umrandet). Spannen gestrichelt; grob gescoutet ohne Spannen kein Balken. */
+function StaerkeBalken({ modell, sp }: { modell: SpielerprofilModell; sp: StaerkePotenzial }) {
+  const lage = (von: number, bis: number) => ({ left: `${Math.max(0, Math.min(100, von))}%`, width: `${Math.max(0, Math.min(100, bis) - Math.max(0, von))}%` });
+  const spanne = modell.spannen?.staerke;
+  if (spanne) {
+    const pot = modell.spannen?.potenzial;
+    return (
+      <span className="sps-vb is-spanne" data-testid="spielerprofil-staerke-balken" aria-hidden="true">
+        {pot ? <i className="max" style={lage(pot.von, pot.bis)} /> : null}
+        <i className="ist" style={lage(spanne.von, spanne.bis)} />
+      </span>
+    );
+  }
+  if (modell.nebel || sp.staerke == null || sp.potenzial == null) return null;
+  return (
+    <span className="sps-vb" data-testid="spielerprofil-staerke-balken" aria-hidden="true">
+      <i className="max" style={lage(0, sp.potenzial)} />
+      <i className="ist" style={lage(0, sp.staerke)} />
+    </span>
+  );
+}
+
+function Kennzahl({ klein, children, balken, mitte, unter, tip, hover, testId }: { klein: string; children: React.ReactNode; balken?: React.ReactNode; mitte?: React.ReactNode; unter?: React.ReactNode; tip?: string; hover?: React.ReactNode; testId?: string }) {
   const inhalt = (p: Partial<HoverKarteAusloeser<HTMLDivElement>> & { tabIndex?: number }) => (
     <div {...p} title={tip} className={hover ? "is-hover" : undefined} data-testid={testId}>
       <small>{klein}</small>
       <div className="w">{children}</div>
+      {balken}
       {mitte != null ? <div className="u">{mitte}</div> : null}
       {unter != null ? <div className="u">{unter}</div> : null}
     </div>
@@ -287,6 +310,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
       <div className="sps-kz" data-testid="spielerprofil-kennzahlen">
         <Kennzahl
           klein="Stärke · Potenzial"
+          balken={<StaerkeBalken modell={modell} sp={sp} />}
           unter={ovrPlatz ? <span title="OVR: aus der Leistung genormt, Rang unter allen Spielern mit Team (beide Ligen), wie auf der Kaderkarte. Die Stärke daneben kommt nur aus den zwölf Attributen.">OVR {zahl(ovr, 1)} · <b>Rang {ovrPlatz.platz}</b> von {ovrPlatz.von}</span> : modell.spannen && nebel ? "Spanne nach deinem Wissen" : nebel ? "grob gescoutet" : null}
         >
           {modell.spannen?.staerke ? (

@@ -21,7 +21,7 @@ import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { marktwertAnzeigeMitte, marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
 import { scoutFremdSichtFuer, scoutKaderwertSpanneFuer, spannenText } from "@/lib/scouting/scout-fremd";
 import { spanneMitte } from "@/lib/scouting/scout-spanne";
-import { achseDerDisziplin, ligaFeldJeKader, sichtbarerWert, type NebelStufe, type TeamAchse } from "@/lib/foundation/team-seite-modell";
+import { achseDerDisziplin, heutigeDisziplinIds, ligaFeldJeKader, sichtbarerWert, type NebelStufe, type TeamAchse } from "@/lib/foundation/team-seite-modell";
 import { stufe7GrenzenAusFeld } from "@/lib/foundation/stufen-farbe";
 import { formatSpanne, gehaltsStufe4 } from "@/lib/foundation/team-seiten-ansichten";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
@@ -110,6 +110,10 @@ export type UeberblickDisziplinStaerke = {
   achse: TeamAchse;
   /** Rang des Kaders in der eigenen Liga (1 = bester); `null` ohne Rangzeile. */
   rang: number | null;
+  /** Unser Rang (Team des Betrachters) im selben Feld; `null` ohne Vergleich. */
+  wirRang: number | null;
+  /** Rang dieses Teams im Vergleichsfeld: wie `rang`, bei anderer Liga der Rang unter allen Teams. */
+  duellRang: number | null;
   besterSpieler: { playerId: string; name: string; portraitUrl: string | null; portraitInitials: string } | null;
 };
 
@@ -147,6 +151,9 @@ export type TeamUeberblickModell = {
   /** Anzahl aller Wechsel (alle Saisons), auf die sich `transferSaldo` bezieht; die Liste zeigt nur die letzten. */
   transferAnzahl: number;
   staerken: UeberblickDisziplinStaerke[];
+  /** Vergleich mit dem Team des Betrachters; `alleTeams`: andere Liga, dann zählt das Feld aller `feld` Teams. */
+  duell: { alleTeams: boolean; feld: number } | null;
+  heuteDisziplinIds: string[];
 };
 
 export type TeamUeberblickEingabe = {
@@ -161,6 +168,8 @@ export type TeamUeberblickEingabe = {
   ovrSicht: OvrSicht;
   /** Rangzeilen der eigenen Liga je Team (`buildTeamDisciplineRankRowsFromGameState(…, "scoped")`). */
   rangLiga: ReadonlyMap<string, TeamDisciplineRankRowCore>;
+  /** Ränge unter allen Teams; nur nötig, wenn der Betrachter in einer anderen Liga spielt. */
+  rangAlle?: ReadonlyMap<string, TeamDisciplineRankRowCore>;
   /** Disziplinen in Saisonstand-Reihenfolge. */
   disziplinen: readonly Discipline[];
 };
@@ -354,8 +363,13 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
   /* ---- Stärken nach Disziplin (Rang des Kaders in der eigenen Liga, bester Spieler) ---- */
   const rangZeile = eingabe.rangLiga.get(teamId) ?? null;
   const ligaGroesse = [...eingabe.rangLiga.values()].filter((z) => (split ? z.league === liga : true)).length || 1;
+  const vergleichbar = meinTeamId != null && meinTeamId !== teamId && eingabe.rangLiga.has(meinTeamId);
+  const alleTeams = vergleichbar && split && ligaDerSaisonVon(gameState, meinTeamId!) !== liga && eingabe.rangAlle != null;
+  const duellFeld = alleTeams ? eingabe.rangAlle! : eingabe.rangLiga;
   const staerken: UeberblickDisziplinStaerke[] = eingabe.disziplinen.map((d) => {
     const rang = rangZeile?.disciplineRanks?.[d.id] ?? null;
+    const wirRang = vergleichbar ? (duellFeld.get(meinTeamId!)?.disciplineRanks?.[d.id] ?? null) : null;
+    const duellRang = duellFeld.get(teamId)?.disciplineRanks?.[d.id] ?? null;
     let bester: { playerId: string; name: string; sortWert: number } | null = null;
     for (const p of data.players) {
       const eintrag = disziplinenVon(p.playerId).find((x) => x.id === d.id);
@@ -370,6 +384,8 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
       name: d.name,
       achse: achseDerDisziplin(d),
       rang,
+      wirRang,
+      duellRang,
       besterSpieler: spielerKarte ? { playerId: spielerKarte.playerId, name: spielerKarte.name, portraitUrl: spielerKarte.portraitUrl, portraitInitials: spielerKarte.portraitInitials } : null,
     };
   });
@@ -411,5 +427,7 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
     transferSaldo: hatTransfers ? (summe?.transferSaldo ?? null) : null,
     transferAnzahl: echteWechsel,
     staerken,
+    duell: vergleichbar ? { alleTeams, feld: duellFeld.size } : null,
+    heuteDisziplinIds: [...heutigeDisziplinIds(gameState)],
   };
 }
