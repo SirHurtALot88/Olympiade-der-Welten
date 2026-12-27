@@ -57,7 +57,7 @@ export default function SaisonstartHinweis({
       <p>{empfehlung.grund}</p>
       {ziel && ziel.dann !== ziel.jetzt ? (
         <p data-testid="saisonstart-sponsorziel">
-          Dein Sponsorziel heißt dann <b>Platz {ziel.dann} oder besser</b> (bisher Platz {ziel.jetzt}).
+          Dein Sponsorziel heißt dann <b>Platz {ziel.dann} oder besser</b> unter allen Spielern deiner Liga nach PP (bisher Platz {ziel.jetzt}).
         </p>
       ) : null}
       <div className="saisonstart-knoepfe">

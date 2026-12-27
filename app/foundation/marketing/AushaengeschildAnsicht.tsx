@@ -246,6 +246,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
               <div className="mk-frage" data-testid="ag-sponsorziel">
                 <h4>Sponsorziel: Platz {sponsorZiel.dann} oder besser</h4>
                 <p className="mk-klein">
+                  Gezählt wird der Platz unter allen Spielern deiner Liga nach PP der Saison.{" "}
                   {sponsorZiel.dann === sponsorZiel.jetzt ? "Mit dieser Wahl bleibt die Zahl gleich." : `Mit dieser Wahl ändert sich die Zahl (bisher Platz ${sponsorZiel.jetzt}).`} Fest steht sie am ersten Spieltag.
                 </p>
               </div>
