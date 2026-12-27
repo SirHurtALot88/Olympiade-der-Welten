@@ -20,6 +20,37 @@ import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
 import "./einblendung.css";
 
+/** So weit unten zählt ein Knopf als Fußleiste; höher als `HOECHSTENS` rückt sie nie. */
+const FUSSZONE = 110;
+const HOECHSTENS = 220;
+
+/** Abstand zum unteren Rand in px, damit sie keine Knöpfe der Seite unten rechts verdeckt; `null`: der Abstand aus dem CSS reicht. */
+function useUeberDenKnoepfen(ansicht: string, breite: number): number | null {
+  const [abstand, setAbstand] = useState<number | null>(null);
+  useEffect(() => {
+    const miss = () => {
+      const links = window.innerWidth - breite;
+      let oben = window.innerHeight;
+      for (const knopf of document.querySelectorAll<HTMLElement>("main button, main a[href], main select")) {
+        if (knopf.closest(".asse, .asse-symbol")) continue;
+        const r = knopf.getBoundingClientRect();
+        if (r.height > 0 && r.right > links && r.top < window.innerHeight && r.bottom > window.innerHeight - FUSSZONE) oben = Math.min(oben, r.top);
+      }
+      setAbstand(oben < window.innerHeight ? Math.min(HOECHSTENS, window.innerHeight - oben + 12) : null);
+    };
+    // Die Seiten laden nach; deshalb wird nachgemessen, solange sie offen ist.
+    const erst = window.setTimeout(miss, 150);
+    const dann = window.setInterval(miss, 1000);
+    window.addEventListener("resize", miss);
+    return () => {
+      window.clearTimeout(erst);
+      window.clearInterval(dann);
+      window.removeEventListener("resize", miss);
+    };
+  }, [ansicht, breite]);
+  return abstand;
+}
+
 const MERKER_EREIGNIS = "oly:assistentin-merker";
 
 function abonniere(melde: () => void) {
@@ -73,6 +104,9 @@ export function AssistentinEinblendung(props: {
   const nr = wahl.ansicht === ansicht && reihe.length > 0 ? wahl.nr % reihe.length : 0;
   const jetzt: Anliegen | null = reihe[nr] ?? null;
   const neu = offen.filter((a) => !merker.gesehen.includes(a.schluessel)).length;
+  // Breite der Karte bzw. des Symbols, großzügig.
+  const abstand = useUeberDenKnoepfen(ansicht, sichtbar ? 480 : 80);
+  const lage = abstand == null ? undefined : { bottom: abstand };
 
   function merke(teil: Partial<EinblendungMerker>) {
     const naechster = { ...merker, ...teil };
@@ -108,6 +142,7 @@ export function AssistentinEinblendung(props: {
       <button
         type="button"
         className="asse-symbol"
+        style={lage}
         data-testid="assistentin-symbol"
         aria-label={neu > 0 ? `Assistentin einblenden, ${neu} neu` : "Assistentin einblenden"}
         title="Deine Assistentin"
@@ -166,7 +201,7 @@ export function AssistentinEinblendung(props: {
   const zeigeKnopf = knopf && ziel !== ansicht;
 
   return (
-    <aside className="asse" aria-label="Deine Assistentin" data-testid="assistentin-einblendung">
+    <aside className="asse" style={abstand == null ? undefined : { bottom: abstand, maxHeight: `calc(100vh - ${abstand + 16}px)` }} aria-label="Deine Assistentin" data-testid="assistentin-einblendung">
       <header>
         <b>Deine Assistentin</b>
         {reihe.length > 1 ? (
@@ -191,6 +226,7 @@ export function AssistentinEinblendung(props: {
       <div className="asse-kopf">
         {bild}
         <div>
+          {jetzt && !jetzt.seiten.includes(ansicht) ? <small className="asse-woanders">Gehört nicht zu dieser Seite:</small> : null}
           <p data-testid="assistentin-angebot">„{jetzt?.satz ?? "Hier habe ich gerade nichts für dich."}“</p>
           {jetzt?.grund ? <small>{jetzt.grund}</small> : null}
           {fehler ? <small className="asse-fehler">{fehler}</small> : null}

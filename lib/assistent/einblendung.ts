@@ -8,6 +8,8 @@
 import { assistentFuer, offeneFaelle } from "@/lib/assistent/assistent-stand";
 import { erinnerungen, grosserHinweis, quittung, sortierteAnfragen } from "@/lib/assistent/vorausschau";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { minuskartenFristFuer } from "@/lib/lineups/minuskarten-frist";
+import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { UEBERLASTUNG_SCHWELLE } from "@/lib/training/spieltag-training";
 
@@ -32,6 +34,7 @@ export type Anliegen = {
 };
 
 const SEITEN = {
+  taktik: ["lineup", "lineupV2"],
   aufstellung: ["home", "homeV2", "lineup", "lineupV2", "trainingCompact", "trainingV2", "training"],
   anfragen: ["home", "homeV2", "inboxV2", "inbox", "marketV2", "market", "teams"],
   vertraege: ["home", "homeV2", "teams", "marketV2", "finances"],
@@ -98,6 +101,36 @@ export function anliegenFuer(gameState: GameState, teamId: string): Anliegen[] {
         playerId: verletzt[0],
         knopf: { art: "ansicht", ansicht: "lineup", label: "Zur Aufstellung" },
         seiten: SEITEN.aufstellung,
+      });
+    }
+    if (offen) {
+      const plan = getSeasonDisciplineScheduleEntry(gameState, matchdayId);
+      const disziplinen = [plan?.discipline1, plan?.discipline2].filter((d) => d?.disciplineId);
+      const frei = disziplinen.reduce((summe, d) => summe + (d!.playerCount ?? 0), 0) - (liste?.entries.length ?? 0);
+      if (frei > 0) {
+        const namen = disziplinen.map((d) => gameState.disciplines.find((x) => x.id === d!.disciplineId)?.name ?? d!.disciplineId);
+        aus.push({
+          schluessel: `plaetze:${matchdayId}:${frei}`,
+          satz: `${frei === 1 ? "Ein Platz ist" : `${frei} Plätze sind`} noch offen in ${namen.join(" und ")}.`,
+          knopf: { art: "ansicht", ansicht: "lineup", label: "Zur Aufstellung" },
+          seiten: SEITEN.taktik,
+        });
+      }
+    }
+    const frist = minuskartenFristFuer(gameState, teamId);
+    if (frist && frist.offen > 0) {
+      const karten = frist.offen === 1 ? "Eine Minuskarte ist" : `${frist.offen} Minuskarten sind`;
+      const wann =
+        frist.heutePflicht > 0
+          ? `Heute ${frist.heutePflicht === 1 ? "muss eine" : `müssen ${frist.heutePflicht}`} gelegt werden.`
+          : frist.abSpieltag == null
+            ? "Es passen nicht mehr alle unter."
+            : `Pflicht ab Spieltag ${frist.abSpieltag}.`;
+      aus.push({
+        schluessel: `minus:${matchdayId}:${frist.offen}`,
+        satz: `${karten} noch offen. ${wann}`,
+        grund: frist.strafpunkte > 0 ? `Liegen lassen kostet ${frist.strafpunkte} Punkte.` : undefined,
+        seiten: SEITEN.taktik,
       });
     }
     if (!hinweis) {
