@@ -6125,6 +6125,12 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): Wechselliste der laufenden Saison. */
+  dirtySport?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): Wechselliste der laufenden Saison. */
+  ispyRuhe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** REGEL ISPY_GEMEINSAM (lib/resolve/ispy-gemeinsam.ts): je I-Spy-Raetsel nur einmal, beide Teams duerfen ran. */
+  ispyGemeinsam?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERMITTLER_BIETER (27.12., lib/resolve/vermittler-bieter.ts): Wechselliste der laufenden Saison. */
   /** VERMITTLER_BIETER: wie oft der Vermittler in diesem Fenster je Spieler losgeschickt wurde („es spricht sich herum“). */
   vermittlerFenster?: { schluessel: string; versuche: Record<string, number> };
@@ -6167,8 +6173,6 @@ export type SeasonState = {
   sommerUrteile?: Record<string, SommerUrteil> | null;
   /** ANGEBOTS_TISCH (26.12., lib/resolve/angebots-tisch.ts): Wechselliste der laufenden Saison. */
   angebotsTisch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
-  /** ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): Wechselliste der laufenden Saison. */
-  ispyRuhe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ZU_HABEN (27.12., lib/resolve/zu-haben.ts): Wechselliste der laufenden Saison. */
   zuHaben?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORSTAND_ZIEL_POOL (27.12., lib/resolve/vorstand-ziel-pool.ts): Wechselliste der laufenden Saison. */

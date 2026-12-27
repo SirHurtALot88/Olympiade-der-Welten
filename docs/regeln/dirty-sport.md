@@ -1,0 +1,117 @@
+# Dirty Sport: Stoßen, Rangeln, Duell, Beschützen (ein Baustein für alle Disziplinen)
+
+Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss es immer die Möglichkeit geben, zu tackeln, zu rangeln“ und
+„mir geht es darum dass spieler aktiv konfrontation suchen, manche mehr manche weniger manche wollen ihr aus dem weg gehen“.
+
+- Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
+- Stempel `seasonState.dirtySport`, nur neue Spiele, **scharf seit 27.12.** (Rückweg `OLY_DIRTY_SPORT=alt`, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
+- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+
+## Regeln des Kerns
+
+- Ein Stoß passiert nur, wenn beide in Rechnung **und** Bild nebeneinander stehen. Der Kern bewegt nie eine Figur. Kommen sie während einer Szene auseinander (weiter als `nahM` × 1,5) oder muss einer vom Platz, bricht sie ab: kein Sieger, keine Karte aus dem Ausgang.
+- **Wollen:** Streitlust (Aggressivität, Kontaktbereitschaft, Ausweichneigung, Nervenstärke; ab 60 sucht er, bis 40 meidet er), Skrupel (Fairness), Beherrschung (Disziplin, Professionalität), Beistand (Loyalität, Teamgeist, Freundschaft). Alles fließend.
+- **Können:** vier Dreck-Eignungen aus den Attributen. Zuschlagen (Power, Torment, Dexterity) gegen Einstecken (Health, Will, Stamina); Tricksen (Dexterity, Intelligence, Awareness) gegen Beschützen (Awareness, Health, Determination). Die Eignungsmatrix bleibt unberührt.
+- **Keine festen Rollen:** jede Lage wird neu entschieden. Wer gut beschützt, greift auch selbst an, wenn sein Charakter es will. `dsTyp` ist nur eine Beschreibung für die Anzeige, keine Regel.
+- Gelegenheitstäter gehen nur auf Angeschlagene oder Abgelenkte los, nie auf Stärkere. Jeder erfolglose Versuch nimmt Lust.
+- **Schiri:** hart wird nie gepfiffen. Dreckig (Stoß von hinten): Ermahnung, dann Gelb. Heimlich (Trick): Gelb, hat es gewirkt Zeitstrafe. Krass (Nachtreten): Rot mit `sperre:true`. Er sieht gut die Hälfte; übersehen hebt trotzdem die Spannung und den Frust des Opfers. Zweite Verwarnung = Zeitstrafe, zweite Zeitstrafe = Rot.
+- **Duell:** eine große Szene zur Zeit. Gelb für den, der anfängt, der andere wird ermahnt (`duellKarten`: `"beide"` für Hockey, `"keine"` für TDM).
+- **Duell im Bild:** die Schläge gehen abwechselnd (Anfänger zuerst, jeder gleich oft): ausholen, zustoßen, zurückweichen, Pause. Nur ein Treffer kostet Kraft („DANEBEN“ sonst).
+- **Treppe:** Stoß, ab `rangeleiAb` zerren beide (wenn sich der Gestoßene wehrt). Erst am Ende der Rangelei kann daraus ein Duell werden, wenn die Spannung `duellAb` erreicht und beide weiterwollen (`duellLust`). Die Rangelei heizt selbst noch einmal auf. Ausnahme: ein Beschützer, der bei schon hoher Spannung beim Angreifer ankommt, kann direkt ein Duell mit ihm haben.
+- **Beschützer laufen beim Anlauf los** (`schutzFrueh`). Vor dem Stoß ist es eine **Rettung** (Ereignis „rettung“, verhindert „schutz“), danach nur **Hilfe** („hilfe“, nichts verhindert). Droht nichts mehr, bricht er ab.
+- **Platz ums Duell** (4 m, je Disziplin `buehneM`): dort beginnt nichts Neues, was nebenan läuft, endet sofort, wer da steht, geht zur Seite (Wunsch `abstand`) und schaut zu. Wer an seiner Sache arbeitet (`bleibt(u)` → `true`, z. B. der Rätsler in I-Spy), muss nicht weichen und verliert keinen Zug; Neues anfangen darf er dort trotzdem nicht.
+- Prügeln gibt nie Punkte.
+- **Eigener Mann als Ziel:** Standard zu. Nur mit `erlaubt("eigener",a,b) === true` und ab 70 Frust; nie Duell, Stoß von hinten oder Trick, höchstens eine Ermahnung, die anderen gehen nur dazwischen.
+- **Frust je Spieler** (getrennt von der Spannung je Paar): wächst durch `dsFrustMelde(d,u,menge,grund,wegen)`, schneller bei Reizbaren (Ehrgeiz, Disziplin, Nerven, Aggressivität), kühlt ab. Reaktion nach Charakter: Vulkan, Antreiber, Stiller, dazwischen. Stufen 1 Abwinken, 2 Ausbruch, 3 Alleingang, 4 Aufgeben (nur im letzten Fünftel, `spielAnteil`); ab Stufe 2 höchstens einmal je Team und nie während eines Duells. **Bisher nur mitgeschrieben** (`d.ausbrueche`, Ereignis `ausbruch`), ohne Bild und Wirkung.
+
+## Eine Disziplin anschließen: die sechs Fragen
+
+| Frage | Antwort im Stecker `c` von `dsNeu(c)` |
+|---|---|
+| 1. Wer steht wo, wer ist frei? | `ort(u)` in Metern (Rechnung), `bild(u)` (gezeigt), `frei(u)`; ggf. `nahM` (enger als 2 m), `rufM`, `sichtM` |
+| 2. Was bringt Stören jetzt, was verpasst er? | `nutzen(a,b)` -1..1, `gegenwehr(b,a)`, `angeschlagen(u)`, `abgelenkt(u)` |
+| 3. Welche Werte entscheiden den Kampf? | die Dreck-Eignungen (fest); nur Lage-Vorteile über `bonus(u,art)` |
+| 4. Was kostet es? | `kosten(u,{art,sek,verloren})`: Züge, Sekunden, Platz oder Kraft abziehen |
+| 5. Was ist erlaubt und wo nie? | `erlaubt(art,a,b)` mit `tackling`, `rangelei`, `duell`, `schutz`, `hilfe`, `dreckig`, `trick`; z. B. nie an der Wand |
+| 6. Wie oft soll es sich anfühlen? | `haeufigkeit`: `"normal"`, `"selten"`, `"sehr-selten"` |
+
+Fürs Bild: `schiriOrt {x,y}` stellt den Schiri als Figur dazu, `blutig(u)` nennt Figuren, deren Liege-Bilder eingebackenes Blut haben (`data/generated/figuren-eingebackenes-blut.json`; schon ein `tod`-Eintrag in einer Richtung reicht). Sie sacken benommen zusammen statt zu liegen.
+
+Dazu je nach Sport:
+
+- `foul(art,a,b,{dreckig})` → `null`, `"dreckig"`, `"heimlich"` oder `"krass"`: Was ist hier ein Foul? In Showcase, Eiskunstlauf, Tennis oder Schach schon der offene Stoß. Ohne `foul`: hart nie, dreckig schon.
+- **Nur ein Schiri:** Hat die Disziplin schon einen (Showcase, TDM, Zeitfahren), ersetzt `urteil({u,gegen,sorte,grund,gewirkt,abstandM})` → `"gelb"`, `"zeit"`, `"rot"`, `"ermahnung"` oder `null` den eigenen samt Hochzählen. Ohne `urteil`: `sehChance(u,sorte)`, Kartenliste `d.karten` (Form wie `kartenAusProtokoll`, ohne Ermahnungen).
+- `schiri(vorfall)` führt Strafen aus (der Kern sperrt selbst nur bei Rot). Gibt es `false` zurück (z. B. zu wenige Spieler), wird nur ermahnt. `strafeS(karte)` = Sekunden, die die Strafe das Team kostet.
+- `buehneM`, `bleibt(u)`, `duellKarten`, `dauer {tackling,rangelei,duell,abschirmen,hilfe}` (Sekunden, Zahl oder [von,bis]; ein Duell von 8 bis 15 s passt nicht überall), `vomPlatz(u)`, `spielAnteil()`, `melde(ereignis)`, `ausbruch(e)`, `muede(u)`.
+
+**Uhr und Kosten:** `dt` in `dsTakt` sind Zuschauersekunden. `kosten` ist für Disziplinen mit Zügen oder Durchgängen. Läuft die Disziplin in Echtzeit (Hockey), ist die gebundene Zeit schon der Verlust: dann `kosten.sek` **nicht** zusätzlich abziehen, sonst zahlt der Spieler doppelt.
+
+## Ablauf je Spiel
+
+1. `const d = dsNeu(stecker)`, für jeden `dsFigur(d,u,{name,seite,p})`. `p` ist der Kader-Eintrag (`a`, `tp`, `tn`, `cw`, `bz`). Anweisungen vorher mit `chaSetzen` setzen.
+2. Jeden Takt `dsTakt(d,dt)`.
+3. Je freier Figur: liegt eine Szene (`dsSzeneVon`) an, zusammenrücken; ist er benommen (`dsBenommen`), stehen bleiben; hat er einen Wunsch (`dsWunsch`: `hin`, `weg`, `hinter`, `schutz`, `abstand` mit Punkt), dorthin **laufen**; sonst sein Eigenes. Laufen muss Zeit kosten, sonst gewinnt reines Streitsuchen.
+4. Stehen Gegner ohnehin nebeneinander: `dsGelegenheit(d,a,b)`. Steht einer an der Sache des Gegners: `dsTrick(d,a,b,{amZiel:true})`, die Wirkung setzt die Disziplin bei `gelungen`.
+5. Anlässe melden: `dsReiz(d,"klau"|"spott"|"knapp"|"foul",a,b)`.
+6. Zeichnen: Figuren mit `dsPose(d,u)` (vorhandene Bewegungen; `prog` = Stand der Bewegung 0..1, `vor` = nur gezeigter Versatz zum Gegner in Metern, Blick auf `zu`), den Schiri mit `dsSchiri(d)` (`__schiri`: `walk`, `pfiff` für Pfeife und Karte, `north` beim Wegschauen), Kamera mit `dsKamera(d)` einmischen, danach `dsZeichne(ctx,d,{w,h,schirm,farbe,oben,karten})` (`karten` = `public/sprites/dirty-sport/karte-{gelb,rot}.png`). Im Duell stehen die beiden enger (rund 0,8 m), sonst treffen die Schläge sichtbar ins Leere.
+7. Am Ende: `dsBilanz(d)` (Zähler je Spieler) und `d.ereignisse` (oder laufend `c.ereignis(e)`).
+
+## Ereignisse für Beziehungen
+
+Jede Szene meldet `{t, art, wer, gegen, retter, gerettet, sieger, ausgang, fair, dreckig, nachgetreten, abstandM, eigenes, grund, stufe}` mit Namen. `art`: `tackling`, `rangelei`, `duell`, `rettung`, `hilfe`, `aufhelfen`, `trick`, `ausbruch`.
+Der Kern **bucht nichts**. Chris, 27.12.: Wer jemanden rettet oder aufpasst, wächst mit ihm zusammen, wer sich duelliert, wird eher zum Rivalen, aber nicht sofort. Die Buchung und ihre Zahlen kommen später aus dem Konzept.
+
+## Verhinderte Leistung (Impact-Rating)
+
+`d.verhindert`: je Vorgang `{t, art, taeter, opfer, sek, abgewehrtVon, folge}`. `art`: `stoerung` (Opfer verlor Zeit), `schutz` (abgewehrt), `strafe` (eigenes Team verlor Zeit). Der Kern rechnet keine Punkte: Die Disziplin bewertet `sek` mit dem erwartbaren Ertrag des Opfers und zählt es in ihren `wert` (keine eigenen PP, Gesamtkonzept Teil 4, Abschnitt 11).
+
+## Anschalten
+
+ID in `DIRTY_SPORT_DISZIPLINEN` eintragen (Umschlag `formatByDisciplineId.dirtySport="neu"`, Abfrage im Motor: `dsAn()`), Module in `arena-engine/reihenfolge.json` für die Disziplin prüfen, dann Abnahme wie immer (rho, Pp, Fingerabdruck ohne Stempel unverändert, Bild ansehen). Die Häufigkeit je Disziplin einstellen: im engen Übungshof passiert viel mehr, als in einem Spiel passieren soll.
+
+## I-Spy (angeschlossen 27.12., `arena-engine/42-03`)
+
+Läuft nur mit `dirtySport` **und** den gemeinsamen Rätseln (`ispyGemeinsam`); ohne beide ist die Rechnung bitgleich. Beides ist für neue Spiele an.
+
+- **Andocken:** `ispyEingriffWaehle` (wer raus ist, eine Zeitstrafe absitzt, in Duell oder Rangelei steckt oder zum Streit/Beschützen unterwegs ist, rätselt den Zug nicht) und `ispyEingriffAnwenden` (die Uhr läuft einen Zug = 5 s in 8 Schritten mit Laufwegen, Halle 20 × 8 m, dann wird die verlorene Zeit abgezogen).
+- **Kosten in Zügen, nur einmal:** Szenenzeit ÷ 5 s; ein sitzender Schubser kostet das Opfer genau einen Zug, wer abprallt, verliert einen Zug. Trifft es jemanden beim Öffnen, sinkt stattdessen die Chance (wie „wird gestört“). Wer rätselt, bleibt stehen (`bleibt`).
+- **Zeichen als Signal** (Chris 27.12., `ISPY_DS_ZEICHEN`): Fragezeichen lockt (`nutzen` +0,3), Ausrufezeichen schreckt ab (−0,3), Lauerer (Ausweichneigung über 60) kommen dafür bei Balken über drei Viertel (+0,4). Reagiert wird ab dem Zug nach dem Zeichen.
+- **Klauen** (Chris 27.12.): Das Fragezeichen ist selbst ein Anlass loszulaufen (`anlass` 40 auf die Chance je Wahl, der Charakter zählt weiter), und wer allein daran hängt und in Sicht ist, wird zuerst gewählt (`vorrang`). Dafür ist die Grundhäufigkeit klein. Gegen ihn gibt es nur den Stoß, keine Rangelei. Wer deswegen kam, darf auch klauen, wenn das Zeichen unterwegs verschwindet, solange der andere allein geblieben ist. Sitzt der Stoß, ist der Platz weg (`verdraengt`), das Erarbeitete behält der Verdrängte. Der Dieb rätselt dort weiter, wenn er deswegen kam, lauert oder wenig Skrupel hat. **Zu zweit wird keiner verdrängt.**
+- **Fürs Bild** (Bilanz `ispyDirtySportStand()`): `signale` = wer wegen welches Fragezeichens losläuft (`wer`, `ziel`, `fundort`, `geklaut`); Ereignis `tackling` = der Stoß (mit `zeichen` des Gestoßenen); Ereignis `klau` = wer den Platz verliert, an welchem `fundort`, und ob der Dieb übernimmt (`uebernimmt`). Die Ticker-Zeile des Diebs sagt dasselbe.
+- **Aus:** `trick` und eigener Mann. **Stellschrauben** (`ISPY_DS`): `haeufigkeit` 0.15 (1 = normal), `rangeleiAb` 22, `duellAb` 30, `duellLust` 3, `schutzFrueh` 0.08. Zeitstrafe = 2 Züge, Rot = Rest des Spiels.
+- **Nur mitgeschrieben:** verhinderte Leistung, Ereignisse (Beziehungen), Karten (keine Sperre nach dem Spiel). Sonden `__arena.ispyDirtySport(an, werte)` und `ispyDirtySportStand()`.
+
+**Messung 27.12.** (Tüftel-Fassung mit schärferem Hilferuf, #3438 Stand 01c0c158; Node-Motor, `dauerBloecke("neu2")`, Gast symmetrisch, n=48, vier Saatströme 1337/5000000/770001/5550001, Median über fünf Kaderpaarungen, Mittel der Ströme). Zwei Messkader: `kaderfamilie-live-save.json` (ohne Persönlichkeit und Beziehungen) und dieselben Spieler mit `cw` und `bz` aus dem Live-Stand.
+
+| rho in einem Spiel, reine Eignung | ohne Stören | Stören mit Klau | Stören ohne Klau |
+|---|---|---|---|
+| 6 gegen 6, Messkader | 0,778 | 0,772 | 0,771 |
+| 3 gegen 3, Messkader | 0,776 | 0,780 | 0,780 |
+| 6 gegen 6, mit Charakter und Rivalen | 0,778 | 0,770 | nicht gemessen |
+| 3 gegen 3, mit Charakter und Rivalen | 0,776 | 0,792 | nicht gemessen |
+
+| Weitere Prüfungen (Messkader) | ohne | mit |
+|---|---|---|
+| Pp-Abweichung (n=24, zwei Ströme, Schranke 25) | 19,1 / 18,3 | 16,3 / 17,4 |
+| klar besseres Team gewinnt (363 Spiele, Stärkeabstand ab 10 %) | 97,0 % | 96,4 % |
+
+| Szenen je Spiel (mit Charakter und Rivalen, n=40 je Kaderpaarung) | Stöße | Rettungen | Rangeleien | Duelle | Spiele ohne Duell | Klaus | Karten |
+|---|---|---|---|---|---|---|---|
+| 6 gegen 6, Kader wie im Spielstand | 6,1 | 2,9 | 0,9 | 0,7 | 40 % | 1,0 | 0,9 |
+| 6 gegen 6, lauter Hitzköpfe | 10,4 | 5,5 | 3,2 | 1,9 | 2 % | 1,8 | 2,7 |
+| 6 gegen 6, lauter Ruhige | 2,2 | 0,8 | 0,2 | 0,1 | 91 % | 0,4 | 0,1 |
+| 3 gegen 3, Kader wie im Spielstand | 5,9 | 0,6 | 0,6 | 0,6 | 47 % | 2,3 | 0,9 |
+
+Züge je Spiel bleiben 32.
+
+## Noch nicht gebaut
+
+Buchung der Beziehungen aus den Ereignissen, Bilder und Folgen der Ausbrüche, Hass-Prügelei statt Disziplin, Gangart, Bewertung der verhinderten Leistung im `wert` einer Disziplin, Bestechung, Sperre im Spielstand, Folgen bei Fans und Vorstand.
+
+## Offene Punkte
+
+- **Nebenfund Breaking (27.12., nicht Teil dieses Bausteins):** `arena-engine/43-01-breaking-motor.js` meldet Begegnungen mit `art:"rempler"`, aber `PROTOKOLL_ART` in `lib/beziehungen/begegnungen.ts` kennt diesen Schlüssel nicht (dort heißt er `raus`). Die Rempler aus Breaking kommen darum vermutlich nicht in den Beziehungen an. Nur gelesen, nicht nachgestellt.
+
+## I-Spy: erst rätseln, dann Streit (Koordinator-Sichtung 27.12.)
+
+Vor dem ersten geöffneten Rätsel gibt es keinen Stoß. Nach einer Szene ruht der Streit (nach Stoß oder Rangelei 2 Züge, nach einem Duell 3); nur der kurze Griff nach dem Platz am Fragezeichen bleibt erlaubt (`ISPY_DS.ruheZuege`, `ruheNachDuellZuege` in `arena-engine/42-03`). Damit die Zahl der Szenen je Spiel dabei ähnlich bleibt, ist `haeufigkeit` 0,15. Gemessen: rho 6 gegen 6 0,776, 3 gegen 3 0,767.

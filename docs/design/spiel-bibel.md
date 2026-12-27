@@ -62,7 +62,7 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
    - Wen schütze ich: Tanks decken Heiler.
 5. **Dreck mit Folgen:** Gibt es Fouls mit Schiedsrichter-Reaktion, und Verletzungen im Verhältnis zur Sportart (auch ohne Gegnereinwirkung)?
 6. **Spannung:** Gibt es knappe Momente und Comebacks, statt dass die Besten vorwegrennen und man zum Ende skippt?
-7. **Dauer:** 3 bis 5 Minuten. Das Zuschauen lohnt sich, ohne sich zu ziehen. Lieber kürzere Abschnitte (Best-of) als Leerlauf, keine Zeitlupe.
+7. **Dauer:** höchstens 3, eher 2 Minuten (Chris, 26.12.; die älteren Angaben „3 bis 5“ sind überholt). Das Zuschauen lohnt sich, ohne sich zu ziehen. Lieber kürzere Abschnitte (Best-of) als Leerlauf, keine Zeitlupe.
    - Chris will lieber 3–5 Minuten und **spult bei Bedarf schneller** (Vorlauf).
    - Spult er zu oft, wird nachjustiert, z. B. mit kürzeren Varianten von 1–2 Minuten.
 8. **Varianten:** Mindestens zwei klar verschiedene Varianten. **Reihenfolge** (Chris, 23.12.): erst alle 20 Disziplinen in **einer** guten Fassung, die zweiten Varianten danach. Über die Varianten hinweg gibt es Team- und Solo-Wertung. Ergibt Solo keinen Sinn, kommt eine dritte Variante dazu (Basketball: Streetball 1v1).
