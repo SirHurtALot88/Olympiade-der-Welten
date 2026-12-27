@@ -4,6 +4,7 @@
  * dieselbe Funktion `rechneWoche`), die Route wartet darauf.
  *
  *  - SPERRE: solange er rechnet, schreibt der Server diesen Spielstand nicht (`lib/persistence/schreibsperre.ts`).
+ *  - REIHE: rechnet schon etwas anderes Großes, wartet die Woche (`rechen-reihe.ts`); die Sperre gilt dabei schon.
  *  - ALLES ODER NICHTS: der Lauf schreibt einmal am Ende.
  *  - RUECKWEG: `OLY_WOCHEN_NEBENLAUF=aus`, außerhalb von `NODE_ENV=production` nur mit `=an`. Aus, unter 1300 MB frei oder Kind
  *    gescheitert, ohne geschrieben zu haben: der bisherige Weg im Server-Prozess.
@@ -49,12 +50,10 @@ export function wochenNebenlaufAktiv(env: NodeJS.ProcessEnv = process.env): bool
   return schalter === "an" || env.NODE_ENV === "production";
 }
 
-function genugSpeicher(): boolean {
+function speicherHindernis(): string | null {
   const noetig = Number(process.env.OLY_WOCHEN_NEBENLAUF_MIN_FREI_MB?.trim() || MIN_FREI_MB_STANDARD);
   const frei = freierSpeicherMb(noetig);
-  if (frei >= noetig) return true;
-  console.warn(`[wochen-nebenlauf] zu wenig Speicher frei (${frei} von ${noetig} MB), bisheriger Weg`);
-  return false;
+  return frei >= noetig ? null : `zu wenig Speicher frei (${frei} von ${noetig} MB)`;
 }
 
 const starteProzess: Starter = ({ saveId, woche }) =>
@@ -64,6 +63,7 @@ const starteProzess: Starter = ({ saveId, woche }) =>
     heapMb: 2048,
     ergebnisKennung: WOCHEN_ERGEBNIS_KENNUNG,
     zeitgrenzeMs: ZEITGRENZE_MS,
+    hindernis: speicherHindernis,
     zeile: (text) => console.info(text),
   });
 
@@ -79,7 +79,7 @@ function standKennung(saveId: string): string {
  */
 export async function rechneWocheImNebenlauf(input: { saveId: string; woche: Woche; starter?: Starter }): Promise<string[] | null> {
   const { saveId, woche } = input;
-  if (!input.starter && (!wochenNebenlaufAktiv() || !genugSpeicher())) return null;
+  if (!input.starter && !wochenNebenlaufAktiv()) return null;
   // Ein anderer Lauf hält den Stand schon: dessen Sperre nicht überschreiben oder aufheben.
   if (schreibsperreGrund(saveId) || allesOderNichtsLaeuft(saveId)) return null;
   const vorher = standKennung(saveId);

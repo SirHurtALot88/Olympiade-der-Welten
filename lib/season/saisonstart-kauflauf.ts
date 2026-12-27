@@ -15,6 +15,7 @@ import { entsperreSpielstand, sperreSpielstand } from "@/lib/persistence/schreib
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { starteRechenKind } from "@/lib/season/rechen-kind";
+import { rechenPlatzBesetzt } from "@/lib/season/rechen-reihe";
 
 export const SAISONSTART_KAUF_MELDUNG = "Die KI-Klubs stellen gerade ihre Kader auf. Bitte warte, bis sie fertig sind.";
 export const SAISONSTART_SCHRITT_KENNUNG = "SAISONSTART_SCHRITT ";
@@ -43,12 +44,17 @@ export function saisonstartNebenlaufAktiv(env: NodeJS.ProcessEnv = process.env):
   return schalter === "an" || env.NODE_ENV === "production";
 }
 
-function genugSpeicher(): boolean {
+function speicherHindernis(): string | null {
   const noetig = Number(process.env.OLY_SAISONSTART_NEBENLAUF_MIN_FREI_MB?.trim() || MIN_FREI_MB_STANDARD);
   const frei = freierSpeicherMb(noetig);
-  if (frei >= noetig) return true;
-  console.warn(`[saisonstart-kauflauf] zu wenig Speicher frei (${frei} von ${noetig} MB), bisheriger Weg`);
-  return false;
+  return frei >= noetig ? null : `zu wenig Speicher frei (${frei} von ${noetig} MB)`;
+}
+
+/** Rechnet gerade etwas anderes, stellt sich der Lauf an und prüft erst, wenn er dran ist (`rechen-reihe.ts`). */
+function kannStarten(): boolean {
+  const hindernis = rechenPlatzBesetzt() ? null : speicherHindernis();
+  if (hindernis) console.warn(`[saisonstart-kauflauf] ${hindernis}, bisheriger Weg`);
+  return !hindernis;
 }
 
 /** Der echte Starter: ein eigener Node-Prozess (`rechen-kind.ts`), der Schreibbereich geht über stdin. */
@@ -60,6 +66,7 @@ const starteProzess: Starter = ({ saveId, scope, zeile }) =>
     eingabe: JSON.stringify(scope),
     ergebnisKennung: SAISONSTART_ERGEBNIS_KENNUNG,
     zeile,
+    hindernis: speicherHindernis,
   });
 
 /** Stand des Laufs dieses Spielstands in diesem Server-Prozess. */
@@ -81,7 +88,7 @@ export function starteSaisonstartKaufNebenlauf(input: {
   const { saveId } = input;
   const laeuft = laeufe.get(saveId);
   if (laeuft?.status === "laeuft") return { stand: laeuft, fertig: Promise.resolve() };
-  if (!input.starter && (!saisonstartNebenlaufAktiv() || !genugSpeicher())) return null;
+  if (!input.starter && (!saisonstartNebenlaufAktiv() || !kannStarten())) return null;
   const persistence = input.persistence ?? createPersistenceService();
   const pruefung = pruefeKiSaisonstartKaufLauf(saveId, persistence);
   if (!pruefung.ok) return null;

@@ -1,7 +1,7 @@
 /**
  * RECHEN-KINDPROZESS für lange Läufe (KI-Käufe zum Saisonstart, Fenster zum Saisonwechsel, Kalenderwochen): eigener Node-Prozess
  * mit eigener Speichergrenze, der Server bleibt dabei erreichbar. Er meldet Zeilen auf stdout, die letzte mit `ergebnisKennung`
- * ist das Ergebnis.
+ * ist das Ergebnis. Höchstens einer im ganzen Server, weitere warten (`rechen-reihe.ts`).
  *
  * Gestartet wird `scripts/<skript>.ts`: in Produktion als fertige Datei `.next/<skript>-kind.cjs` (`scripts/baue-abschluss-kind.mjs`),
  * sonst bzw. ohne sie über `tsx` (Rückweg auch `OLY_ABSCHLUSS_KIND_BUENDEL=aus`).
@@ -11,6 +11,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { gebauteSchalter } from "@/lib/season/abschluss-nebenlauf";
+import { nimmRechenPlatz } from "@/lib/season/rechen-reihe";
 
 export type KindErgebnis = { ok: boolean; fehler: string | null };
 
@@ -21,7 +22,7 @@ export function rechenKindEinstieg(skript: string, env: NodeJS.ProcessEnv = proc
   return ["--import", "tsx", path.resolve(wurzel, "scripts", `${skript}.ts`)];
 }
 
-export function starteRechenKind<E extends KindErgebnis = KindErgebnis>(input: {
+type Auftrag = {
   skript: string;
   argumente: string[];
   heapMb: number;
@@ -29,9 +30,23 @@ export function starteRechenKind<E extends KindErgebnis = KindErgebnis>(input: {
   zeile: (text: string) => void;
   /** Geht auf stdin an das Kind. */
   eingabe?: string;
-  /** Danach wird das Kind beendet (Standard: nie). */
+  /** Danach wird das Kind beendet (Standard: nie). Die Wartezeit davor zählt nicht mit. */
   zeitgrenzeMs?: number;
-}): Promise<E | KindErgebnis> {
+  /** Gefragt, wenn der Lauf dran ist; ein Text heißt: nicht starten, das ist der Fehler. */
+  hindernis?: () => string | null;
+};
+
+export async function starteRechenKind<E extends KindErgebnis = KindErgebnis>(input: Auftrag): Promise<E | KindErgebnis> {
+  const frei = await nimmRechenPlatz();
+  try {
+    const fehler = input.hindernis?.() ?? null;
+    return fehler ? { ok: false, fehler } : await starteProzess<E>(input);
+  } finally {
+    frei();
+  }
+}
+
+function starteProzess<E extends KindErgebnis>(input: Auftrag): Promise<E | KindErgebnis> {
   return new Promise((resolve) => {
     // Next setzt `NEXT_PUBLIC_*` beim Bau fest ein; das Kind bekäme die Werte sonst nicht und rechnete mit anderen Schaltern.
     const env: NodeJS.ProcessEnv = { ...process.env };

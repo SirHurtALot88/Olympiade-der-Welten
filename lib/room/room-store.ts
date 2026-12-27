@@ -68,6 +68,7 @@ import {
 } from "@/lib/foundation/team-control-settings";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { schreibsperreGrund } from "@/lib/persistence/schreibsperre";
 import type { PersistenceService } from "@/lib/persistence/types";
 import type { RoomOwnershipPreset } from "@/types/events";
 import type { CoachRole, RoomRealtimeEventType } from "@/types/game";
@@ -1393,6 +1394,12 @@ export function quickSimRoomArenaRevealState(
   return { ok: true as const, room };
 }
 
+/** Rechnet gerade ein langer Lauf auf dem Spielstand des Raums, wird jetzt nichts umgeteilt: sonst sagten Raum und Spielstand Verschiedenes. */
+function gesperrtDurchLauf(room: RuntimeRoom): { ok: false; error: string } | null {
+  const grund = schreibsperreGrund(room.state.multiplayerRoom.saveId);
+  return grund ? { ok: false, error: grund } : null;
+}
+
 /**
  * Spiegelt die aktuelle `teamOwnership` in den GEBUNDENEN Spielstand -- derselbe Schreibweg wie
  * beim Room-Start (`startRoom`s "continue existing"-Zweig), hier wiederverwendet fuer eine
@@ -1447,6 +1454,8 @@ export function applyRoomOwnershipPreset(
   if (isRoomMatchdayInProgress(room.state)) {
     return { ok: false as const, error: "Team-Zuordnung ist gesperrt, solange ein Spieltag laeuft. Wechsle zwischen zwei Spieltagen." };
   }
+  const gesperrt = gesperrtDurchLauf(room);
+  if (gesperrt) return gesperrt;
 
   // E2: der Host hat hier gerade AKTIV einen Preset-Namen gewaehlt (Preset-Knopf) -- anders als
   // beim Beitritts-Rueckfall (`wendeOwnershipPresetGnaedigAn` oben) ist ein unbekannter Preset
@@ -1503,6 +1512,8 @@ export function applyRoomTeamSelection(
   if (isRoomMatchdayInProgress(room.state)) {
     return { ok: false as const, error: "Team-Zuordnung ist gesperrt, solange ein Spieltag laeuft. Wechsle zwischen zwei Spieltagen." };
   }
+  const gesperrt = gesperrtDurchLauf(room);
+  if (gesperrt) return gesperrt;
 
   const result = applyExplicitTeamOwnershipToState(room.state, selection);
   if (!result.ok) {
@@ -1558,6 +1569,8 @@ export function startRoom(
   if (!room.state.turnState.canAdvance) {
     return { ok: false as const, error: "Nicht alle erforderlichen Teilnehmer sind bereit." };
   }
+  const gesperrt = gesperrtDurchLauf(room);
+  if (gesperrt) return gesperrt;
 
   // Create + bind the co-op savegame BEFORE the status/step transition. Idempotency guard: only
   // do this on the lobby -> season_active edge, so a repeated startRoom click can never mint a

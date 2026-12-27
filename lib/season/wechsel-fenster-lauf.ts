@@ -15,6 +15,7 @@ import { entsperreSpielstand, sperreSpielstand } from "@/lib/persistence/schreib
 import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { starteRechenKind } from "@/lib/season/rechen-kind";
+import { rechenPlatzBesetzt } from "@/lib/season/rechen-reihe";
 import { wechselFensterSperre } from "@/lib/season/season-transition-service";
 import { WECHSEL_SPEICHER_KNAPP_TEXT, type WechselFortschritt } from "@/lib/season/wechsel-fortschritt";
 
@@ -49,7 +50,7 @@ export type WechselLaufStand = {
   fehler: string | null;
 };
 
-type Starter = (input: { saveId: string; zeile: (text: string) => void }) => Promise<{ ok: boolean; fehler: string | null }>;
+type Starter = (input: { saveId: string; zeile: (text: string) => void; hindernis?: () => string | null }) => Promise<{ ok: boolean; fehler: string | null }>;
 
 const speicher = globalThis as typeof globalThis & { __olyWechselLaeufe?: Map<string, WechselLaufStand>; __olyWechselVertagt?: Map<string, number> };
 const laeufe = (speicher.__olyWechselLaeufe ??= new Map<string, WechselLaufStand>());
@@ -65,13 +66,14 @@ function vertageWegenSpeicher(saveId: string, jetzt: number): boolean {
 }
 
 /** Der echte Starter: ein eigener Node-Prozess (`rechen-kind.ts`). */
-const starteProzess: Starter = ({ saveId, zeile }) =>
+const starteProzess: Starter = ({ saveId, zeile, hindernis }) =>
   starteRechenKind({
     skript: "saisonwechsel-lauf",
     argumente: [saveId],
     heapMb: zahl("OLY_WECHSEL_HEAP_MB", MAX_HEAP_MB_STANDARD),
     ergebnisKennung: ERGEBNIS_KENNUNG,
     zeile,
+    hindernis,
   });
 
 export function wechselLaufZeile(fortschritt: WechselFortschritt): string {
@@ -114,7 +116,10 @@ export function starteWechselFensterLauf(input: {
   }
 
   const noetigMb = zahl("OLY_WECHSEL_MIN_FREI_MB", MIN_FREI_MB_STANDARD);
-  const frei = (input.freiMb ?? freierSpeicherMb)(noetigMb);
+  const messe = input.freiMb ?? freierSpeicherMb;
+  // Rechnet gerade etwas anderes, stellt sich der Lauf an und prüft erst, wenn er dran ist (`rechen-reihe.ts`).
+  const wartet = rechenPlatzBesetzt();
+  const frei = wartet ? noetigMb : messe(noetigMb);
   if (frei < noetigMb) {
     const warten = vertageWegenSpeicher(saveId, input.jetzt ?? Date.now());
     console.warn(`[saisonwechsel] ${saveId}: zu wenig Speicher frei (${frei} von ${noetigMb} MB), ${warten ? "nicht gestartet" : "zweiter Klick, trotzdem gestartet"}`);
@@ -133,8 +138,14 @@ export function starteWechselFensterLauf(input: {
   laeufe.set(saveId, stand);
   sperreSpielstand(saveId, WECHSEL_LAUF_MELDUNG);
 
+  const knappNachWarten = () => {
+    if (messe(noetigMb) >= noetigMb) return null;
+    vertagt.set(saveId, Date.now());
+    return WECHSEL_SPEICHER_KNAPP_TEXT;
+  };
   const fertig = (input.starter ?? starteProzess)({
     saveId,
+    hindernis: wartet ? knappNachWarten : undefined,
     zeile: (text) => {
       if (text.startsWith(FORTSCHRITT_KENNUNG)) stand.fortschritt = JSON.parse(text.slice(FORTSCHRITT_KENNUNG.length)) as WechselFortschritt;
     },

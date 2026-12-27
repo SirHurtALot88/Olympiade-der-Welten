@@ -320,6 +320,10 @@ Agenten sollen Bilder direkt von `https://olympiade.duckdns.org/foundation` mach
 - **Bild machen:** `node scripts/pruefer-screenshot.mjs "<Pfad>" <ausgabe.png> [--vp=1920x1080] [--hud=80|aus] [--klick=Text ...] [--warte=ms]`. HUD-Größe in der Arena ist 80 % (Chris' Regel für Bilder). Beispiel Testarena: Pfad `/foundation?view=battleArena&team=<Team>&saveId=<aktiver Save>` mit `--klick=TDM --klick=Arena --klick="Kampf starten"`.
 - **Grenzen:** Ein Bild zeigt, was der Spielstand auf dem Server gerade hat (Stempel alt oder neu). Braucht eine Ansicht einen Schreib-Aufruf, bekommt sie 403 und bleibt leer; das ist gewollt, dann den Weg melden statt den Prüfer zu erweitern.
 
+## Eine Reihe für alle großen Rechnungen (27.12.)
+
+Spieltagsabschluss, Winterpausen- und Postseason-Wochen, Fenster zum Saisonwechsel und KI-Käufe zum Saisonstart rechnen je in einem eigenen Prozess mit bis zu 1,3 GB. Im ganzen Server läuft immer nur einer (`lib/season/rechen-reihe.ts`), auch bei zwei Spielständen: der nächste wartet der Reihe nach, sein Spielstand ist dabei schon gesperrt, und den freien Speicher prüft er erst, wenn er dran ist. Vorrechnungen, auf die niemand wartet, stellen sich nicht an. Wer einen neuen großen Kindprozess baut, startet ihn über `starteRechenKind` oder holt sich vorher den Platz. Test: `tests/rechen-reihe.test.ts`.
+
 ## „Neue Saison starten“ im Nebenlauf (23.12.)
 
 Nach „Neue Saison starten“ planen, verkaufen und kaufen die KI-Klubs rund eine Minute. Das rechnet ein eigener Kindprozess (`lib/season/saisonstart-kauflauf.ts`, `scripts/saisonstart-kauflauf.ts`), die Oberfläche zeigt die Schritte (`GET /api/season/preseason-workflow?saveId=…`). Solange er läuft, schreibt der Server diesen Spielstand nicht (409 `save_locked`). Geschrieben wird einmal am Ende: stirbt der Prozess oder der Server, ist die neue Saison unverändert da, und „Erneut versuchen“ bzw. das Neuladen startet den Lauf neu. Rückweg `OLY_SAISONSTART_NEBENLAUF=aus` (alter Weg im Server-Prozess); unter 1300 MB freiem Speicher (`OLY_SAISONSTART_NEBENLAUF_MIN_FREI_MB`) gilt er von selbst. Gemessen lokal mit 40 Klubs: Kindprozess rund 1,1 GB in der Spitze.
