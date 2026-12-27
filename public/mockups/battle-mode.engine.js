@@ -53882,7 +53882,7 @@
     // Fehlversuch: der Balken faellt sichtbar von voll auf den Restwert.
     for(const o of liste){
       if(o.phase!=="ergebnis"||!o.r||o.r.fundort!==idx||o.r.hilft||!o.r.versuch||o.r.versuch==="an"||o.r.ereignis===art.erfolgWort)continue;
-      const a=(o.alter-o.z.ende)/1.2; if(a<1&&o.r.fn!=null){ t.fortschritt=ISI_VOLL-Math.max(0,ISI_VOLL-o.r.fn)*Math.max(0,(a-0.25)/0.75); t.fehl=1-a; t.side=o.u.side; }
+      const a=(o.alter-o.z.ende)/1.8; if(a<1&&o.r.fn!=null){ t.fortschritt=ISI_VOLL-Math.max(0,ISI_VOLL-o.r.fn)*Math.max(0,(a-0.25)/0.75); t.fehl=1-a; t.side=o.u.side; }
     }
     // Voll ist der Balken erst, wenn sich etwas oeffnet.
     if(!t.offen)t.fortschritt=Math.min(t.fortschritt,ISI_VOLL);
@@ -53897,8 +53897,10 @@
     ctx.fillStyle=farben[1]; ctx.fillRect(x0+h,y,voll-h,7);
     ctx.lineWidth=t.fehl>0?2:1; ctx.strokeStyle=t.fehl>0?"#ff8a6a":t.laeuft?"rgba(255,255,255,.85)":"rgba(255,255,255,.28)"; ctx.strokeRect(x0-1.5,y-1.5,w+3,10);
     isiText(Math.round(t.fortschritt*100)+" %",x0+w+17,y+3.5,t.fehl>0?"#ffb39c":"#f2efe6",11,"800");
-    if(t.fehl>0)isiText("✘ daneben",x,y+19,"#ff8a6a",12,"800");
+    if(t.fehl>0)isiDaneben(x,y);
   }
+  // Fehlversuch: rote Tafel, auch an abgedunkelten Orten.
+  function isiDaneben(x,y){ ctx.fillStyle="rgba(150,34,22,.94)"; ctx.fillRect(x-50,y+12,100,20); ctx.strokeStyle="#ffb39c"; ctx.lineWidth=1.5; ctx.strokeRect(x-50,y+12,100,20); isiText("✘ daneben!",x,y+22.5,"#ffffff",15,"800"); }
   // Uebernimmt diese Figur gerade angefangene Arbeit anderer? Liefert deren Stand (sonst null).
   function isiUebernimmt(art,liste,o){
     if(!o.r||o.r.hilft||o.r.fundort==null||o.r.bleibt||o.s.idx==null)return null;
@@ -54020,12 +54022,14 @@
         else rein(o,4,{kopf:n+": "+(r.grund||"misslungen"),unter:"Balken fällt auf "+Math.round((r.fn||0)*100)+" %",farbe:"#ffb39c"});
       }
       // Zusammenarbeit wird nur angesagt, wenn jemand wegen eines Fragezeichens gekommen ist, und erst, wenn beide dort stehen.
-      else if(o.phase==="suchen"&&r.kommtWegen&&isiDort({side:o.u.side,idx:r.fundort,wer:[r.kommtWegen,n]}))rein(o,1,{kopf:n+" hilft "+r.kommtWegen,unter:"",farbe:"#f2d75a",wer:[r.kommtWegen,n]},r.fundort+"|"+n);
+      else if(o.phase==="suchen"&&r.kommtWegen&&isiDort({side:o.u.side,idx:r.fundort,wer:[r.kommtWegen,n]}))rein(o,1,{kopf:n+" hilft "+r.kommtWegen,unter:"",farbe:"#f2d75a",hilfe:true,wer:[r.kommtWegen,n]},r.fundort+"|"+n);
       else if(o.phase==="suchen"&&r.zeichen==="frage"&&!r.hilft){
         const hilfe=TEILNEHMER.some(x=>x!==o.u&&x.side===o.u.side&&x.runden&&[x.runden[o.s.d],x.runden[o.s.d+1]].some(q=>q&&q.kommtWegen===n));
         rein(o,hilfe?2.5:4.5,{kopf:n+" hängt fest",unter:"",farbe:"#8fc8ff",frage:true},r.fundort+"|"+n);
       }
-      else if(o.phase==="suchen"&&r.zeichen==="ruf")rein(o,3,{kopf:n+" hat den Dreh raus",unter:"",farbe:"#f2d75a"},r.fundort+"|"+n);
+      // "Dreh raus" nur, wenn der Balken dabei wirklich laeuft und kein Fehlversuch folgt.
+      else if(o.phase==="suchen"&&r.zeichen==="ruf"&&(r.fn||0)-(r.fv||0)>0.05&&r.fn<ISI_VOLL
+        &&![r,o.u.runden[o.s.d+1]].some(q=>q&&q.fundort===r.fundort&&q.versuch))rein(o,3,{kopf:n+" hat den Dreh raus",unter:"",farbe:"#f2d75a",ruf:true},r.fundort+"|"+n);
       else if(!r.hilft&&o.phase==="gehen"){
         const v=isiUebernimmt(art,liste,o);
         if(v)rein(o,6,{kopf:n+" macht weiter",unter:(v.wer.length>1?"Vorarbeit":"von "+v.wer[0])+": "+Math.round(v.fn*100)+" %",farbe:"#f2efe6"});
@@ -54036,7 +54040,7 @@
     const clk=isiUhr();
     if(isi.block!==ispyAnzeigeBlock){ isi.block=ispyAnzeigeBlock; isiFokusNeu(); }
     isiEreignisse(art,liste);
-    isi.warte=isi.warte.filter(e=>clk-e.t<=(e.ergebnis?1.2:1.5*ISI_HALT));
+    isi.warte=isi.warte.filter(e=>clk-e.t<=(e.ergebnis?1.2:e.prio===2.5?3*ISI_HALT:1.5*ISI_HALT));
     // Geht am gezeigten Ort etwas auf, kommt der Text sofort, ohne die Kamera zu bewegen.
     const jetzt=isi.fok&&isi.warte.find(e=>e.ergebnis&&e.idx===isi.fok.idx);
     if(jetzt){ isi.warte.splice(isi.warte.indexOf(jetzt),1); isi.fok=Object.assign({},isi.fok,{karte:jetzt}); }
@@ -54049,8 +54053,12 @@
     }
     let f=isi.fok;
     // Am Ort eines Fragezeichens bleibt die Kamera, bis die Hilfe da ist; die Ansage sagt, wer kommt.
-    const kommt=f&&liste.find(o=>o.s.idx===f.idx&&o.r&&o.r.kommtWegen&&o.phase==="gehen");
-    if(kommt&&f.karte&&f.karte.frage)f.karte=Object.assign({},f.karte,{kopf:kommt.u.n+" kommt zu Hilfe",unter:kommt.r.kommtWegen+" hängt fest"});
+    // Nur solange der, dem geholfen wird, noch dort ist: sonst haelt die Kamera einen leeren Ort fest.
+    const kommt=f&&liste.find(o=>o.s.idx===f.idx&&o.r&&o.r.kommtWegen&&o.phase==="gehen"&&liste.some(x=>x.u.side===o.u.side&&x.u.n===o.r.kommtWegen&&x.s.idx===f.idx));
+    if(kommt&&f.karte&&f.karte.frage)f.karte=Object.assign({},f.karte,{kopf:kommt.u.n+" kommt zu Hilfe",unter:kommt.r.kommtWegen+" hängt fest",helfer:kommt.u.n,ziel:kommt.r.kommtWegen});
+    // Mit der Ankunft wechselt die Ansage von "kommt zu Hilfe" auf "hilft".
+    if(f&&f.karte&&f.karte.helfer&&liste.some(o=>o.u.side===f.side&&o.u.n===f.karte.helfer&&o.s.idx===f.idx&&(o.phase==="suchen"||o.phase==="ergebnis")))
+      f.karte={kopf:f.karte.helfer+" hilft "+f.karte.ziel,unter:"",farbe:"#f2d75a",hilfe:true,idx:f.idx,side:f.side,wer:[f.karte.ziel,f.karte.helfer],t:f.karte.t};
     const bleibt=!!f&&clk-f.seit<3*ISI_HALT&&(!!kommt||liste.some(o=>o.s.idx===f.idx&&o.wartet));
     if(!f||!orte.has(f.idx)||(!bleibt&&clk-f.seit>=ISI_HALT)){
       const andere=f?1-f.side:0;   // beide Teams etwa gleich oft
@@ -54064,10 +54072,12 @@
       isi.fok=f;
     }
     // Die beiden Nebenorte bleiben stehen, solange der Hauptort derselbe ist; sonst flackert das Licht bei jedem Zugschritt.
+    // Waehrend einer Hilfe-Folge gibt es keinen zweiten hellen Ort.
+    const hilfe=!!f&&(bleibt||!!(f.karte&&(f.karte.prio===2.5||f.karte.helfer||f.karte.hilfe)));
     let nb=isi.neben;
     if(!nb||nb.ort!==(f?f.idx:null)||nb.block!==ispyAnzeigeBlock||clk<nb.seit||clk-nb.seit>=2*ISI_HALT)
       nb=isi.neben={ort:f?f.idx:null,block:ispyAnzeigeBlock,seit:clk,set:new Set([...tut].filter(([i])=>(!f||i!==f.idx)&&isiImBild(orte,f&&f.idx,i)).sort((a,b)=>b[1].w-a[1].w).slice(0,1).map(([i])=>i))};
-    const neben=nb.set;
+    const neben=hilfe?new Set():nb.set;
     return {idx:f?f.idx:null,karte:f?f.karte:null,seit:f?f.seit:0,neben,hell:(i)=>i!=null&&((!!f&&i===f.idx)||neben.has(i))};
   }
   // Ruhige Kamerafahrt zum Hauptort.
@@ -54122,6 +54132,10 @@
   }
   function isiAnsage(orte,fok,belegt,sicht){
     const a=fok.karte, p=a&&orte.get(a.idx); if(!p||!isiDort(a))return;
+    if(a.weg)return;
+    // "Dreh raus" verschwindet sofort, wenn an dem Raetsel entschieden wird oder der Balken steht.
+    if(a.ruf&&(isiSt.liste.some(o=>o.s.idx===a.idx&&o.phase==="ergebnis"&&o.r&&o.r.versuch&&o.r.versuch!=="an")
+      ||isiTruhe(BUEHNE_ART["i-spy"],isiSt.liste,a.idx,{stufe:1}).fortschritt>=ISI_VOLL-0.001)){ a.weg=true; return; }
     const flaeche=(k)=>belegt.reduce((s,x)=>s+Math.max(0,Math.min(k.r,x.r)-Math.max(k.l,x.l))*Math.max(0,Math.min(k.b,x.b)-Math.max(k.t,x.t)),0);
     const px=17;
     setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT); let bw=ctx.measureText(a.kopf).width;
@@ -54289,6 +54303,7 @@
       if(gem){
         const fc=faecher[0], x=fc.fach.x, y=fc.fach.y+17;
         if(!hell(p.idx)){
+          if(fc.t.fehl>0)isiDaneben(x,y);
           // gedaempft: duenner Balken ohne Zahl
           if(!fc.offen&&fc.fortschritt>0.001){ const t=fc.t, v=t.c[0]+t.c[1], voll=44*Math.min(1,t.fortschritt), h=v>1e-6?voll*t.c[0]/v:t.side===1?0:voll;
             ctx.save(); ctx.globalAlpha=0.6; ctx.fillStyle="rgba(8,10,14,.85)"; ctx.fillRect(x-23,y,46,4); ctx.fillStyle=farben[0]; ctx.fillRect(x-22,y+0.5,h,3); ctx.fillStyle=farben[1]; ctx.fillRect(x-22+h,y+0.5,voll-h,3); ctx.restore(); }
