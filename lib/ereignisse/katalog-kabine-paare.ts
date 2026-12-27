@@ -146,7 +146,7 @@ const KRACH_TEXT = {
     (a: string, b: string, d: string) => `${d} ging verloren, und in der Kabine ging es weiter. ${a} und ${b} haben sich angebrüllt, bis der Zeugwart das Licht ausmachen wollte. Eine Bank steht seitdem schief.`,
   ],
   ausraster: [
-    (a: string, b: string, d: string) => `In ${d} hat ${a} mitten im Wettkampf den eigenen Mann angegangen: ${b}. In der Kabine ging es ohne Zuschauer weiter, nur nicht leiser.`,
+    (a: string, b: string, d: string) => `In ${d} hat ${a} mitten im Wettkampf ${b} aus dem eigenen Team angegangen. In der Kabine ging es ohne Zuschauer weiter, nur nicht leiser.`,
     (a: string, b: string, d: string) => `Was ${a} in ${d} vor allen Leuten zu ${b} gesagt hat, will ${b} so nicht stehen lassen. Seitdem sitzen beide an entgegengesetzten Enden der Bank.`,
   ],
   platz: [

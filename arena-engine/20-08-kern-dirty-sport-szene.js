@@ -31,7 +31,7 @@
     g.restore();
   }
   // Die Tafel zum Streit im eigenen Team (fuer Disziplinen ohne eigene): wer mit wem was macht.
-  const DS_FRUST_SATZ=Object.freeze({zoff:(a,b)=>a+" schreit den eigenen Mann "+b+" an", eigenrempler:(a,b)=>a+" rempelt den eigenen Mann "+b+" um", ruhig:(a,b)=>a+" beruhigt "+b, aufbau:(a,b)=>a+" baut "+b+" wieder auf"});
+  const DS_FRUST_SATZ=Object.freeze({zoff:(a,b)=>a+" schreit "+b+" aus dem eigenen Team an", eigenrempler:(a,b)=>a+" rempelt "+b+" aus dem eigenen Team um", ruhig:(a,b)=>a+" beruhigt "+b, aufbau:(a,b)=>a+" baut "+b+" wieder auf"});
   function dsFrustTafel(g,d,s,o,m){
     const satz=DS_FRUST_SATZ[s.art](dsVon(d,s.a).name,dsVon(d,s.b).name), gut=s.art==="ruhig"||s.art==="aufbau", px=34*m;
     g.font=px+"px "+DS_BILD.haus;

@@ -13208,7 +13208,7 @@
     g.restore();
   }
   // Die Tafel zum Streit im eigenen Team (fuer Disziplinen ohne eigene): wer mit wem was macht.
-  const DS_FRUST_SATZ=Object.freeze({zoff:(a,b)=>a+" schreit den eigenen Mann "+b+" an", eigenrempler:(a,b)=>a+" rempelt den eigenen Mann "+b+" um", ruhig:(a,b)=>a+" beruhigt "+b, aufbau:(a,b)=>a+" baut "+b+" wieder auf"});
+  const DS_FRUST_SATZ=Object.freeze({zoff:(a,b)=>a+" schreit "+b+" aus dem eigenen Team an", eigenrempler:(a,b)=>a+" rempelt "+b+" aus dem eigenen Team um", ruhig:(a,b)=>a+" beruhigt "+b, aufbau:(a,b)=>a+" baut "+b+" wieder auf"});
   function dsFrustTafel(g,d,s,o,m){
     const satz=DS_FRUST_SATZ[s.art](dsVon(d,s.a).name,dsVon(d,s.b).name), gut=s.art==="ruhig"||s.art==="aufbau", px=34*m;
     g.font=px+"px "+DS_BILD.haus;
@@ -13559,7 +13559,7 @@
     dsKosten(d,u,"zoff",s.dauer,false); dsKosten(d,v,"zoff",s.dauer,rempler);
     if(rempler){
       B.benommenBis=d.t+DSF.remplerBenommenS; B.liegt=false;
-      dsMelde(d,"eigenrempler",u,v,A.name+" rempelt den eigenen Mann "+B.name+" um!",{gross:true});
+      dsMelde(d,"eigenrempler",u,v,A.name+" rempelt "+B.name+" aus dem eigenen Team um!",{gross:true});
       // Streit im eigenen Team ist Sache des Teams, ein echter Stoss gibt hoechstens eine Ermahnung.
       if(dsKarte(d,u,"ermahnung","eigener-mann",v,null,true))dsMelde(d,"karte",u,v,"Der Schiri ermahnt "+A.name+".",{karte:"ermahnung"});
     } else dsMelde(d,"zoff",u,v,A.name+" schreit "+B.name+" an: „"+s.spruch+"“",{gross:true});
@@ -57108,7 +57108,7 @@
       if(laut){ A.pose={art:"angriff",prog:0.2+0.35*Math.abs(Math.sin(n*9))}; A.x+=dir*(9+5*Math.abs(Math.sin(n*9))); sz.ruf=n; }
       if((n>0.3&&n<1.1)||(n>1.8&&n<2.5)){ B.pose={art:"treffer",prog:0.4}; B.x+=dir*10; }
       const unter=(z.spruch?"„"+z.spruch+"“":"")+(z.antwort&&n>1.4?"   "+B.u.n+": „"+z.antwort+"“":"");
-      if(n>=0.15)sz.karte={kopf:A.u.n+" schreit den eigenen Mann "+B.u.n+" an",unter,farbe:"#ff9a3d"};
+      if(n>=0.15)sz.karte={kopf:A.u.n+" schreit "+B.u.n+" aus dem eigenen Team an",unter,farbe:"#ff9a3d"};
       return n<3.6;
     }
     if(z.art==="ruhig"||z.art==="aufbau"){
@@ -57125,7 +57125,7 @@
       const q=n-ISI_DS.holen-ISI_DS.halt;
       // Gekippt um den Fusspunkt (wie im Hockey): das geht mit jeder Figur, auch ohne oder mit blutigen Fall-Bildern.
       if(q>0&&q<1.7){ B.pose={art:"treffer",prog:0.3}; B.kipp=dir*1.3*(q<0.3?q/0.3:q<1.2?1:1-(q-1.2)/0.5); B.zy=0; }
-      if(n>=ISI_DS.holen)sz.karte={kopf:A.u.n+" rempelt den eigenen Mann "+B.u.n+" um",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#ff9a7a"};
+      if(n>=ISI_DS.holen)sz.karte={kopf:A.u.n+" rempelt "+B.u.n+" aus dem eigenen Team um",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#ff9a7a"};
       return n<2.6;
     }
     // STOSS und Klau: mit dem Treffer ist das Fragezeichen des Bestohlenen weg.

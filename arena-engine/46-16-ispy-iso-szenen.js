@@ -212,7 +212,7 @@
       if(laut){ A.pose={art:"angriff",prog:0.2+0.35*Math.abs(Math.sin(n*9))}; A.x+=dir*(9+5*Math.abs(Math.sin(n*9))); sz.ruf=n; }
       if((n>0.3&&n<1.1)||(n>1.8&&n<2.5)){ B.pose={art:"treffer",prog:0.4}; B.x+=dir*10; }
       const unter=(z.spruch?"„"+z.spruch+"“":"")+(z.antwort&&n>1.4?"   "+B.u.n+": „"+z.antwort+"“":"");
-      if(n>=0.15)sz.karte={kopf:A.u.n+" schreit den eigenen Mann "+B.u.n+" an",unter,farbe:"#ff9a3d"};
+      if(n>=0.15)sz.karte={kopf:A.u.n+" schreit "+B.u.n+" aus dem eigenen Team an",unter,farbe:"#ff9a3d"};
       return n<3.6;
     }
     if(z.art==="ruhig"||z.art==="aufbau"){
@@ -229,7 +229,7 @@
       const q=n-ISI_DS.holen-ISI_DS.halt;
       // Gekippt um den Fusspunkt (wie im Hockey): das geht mit jeder Figur, auch ohne oder mit blutigen Fall-Bildern.
       if(q>0&&q<1.7){ B.pose={art:"treffer",prog:0.3}; B.kipp=dir*1.3*(q<0.3?q/0.3:q<1.2?1:1-(q-1.2)/0.5); B.zy=0; }
-      if(n>=ISI_DS.holen)sz.karte={kopf:A.u.n+" rempelt den eigenen Mann "+B.u.n+" um",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#ff9a7a"};
+      if(n>=ISI_DS.holen)sz.karte={kopf:A.u.n+" rempelt "+B.u.n+" aus dem eigenen Team um",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#ff9a7a"};
       return n<2.6;
     }
     // STOSS und Klau: mit dem Treffer ist das Fragezeichen des Bestohlenen weg.

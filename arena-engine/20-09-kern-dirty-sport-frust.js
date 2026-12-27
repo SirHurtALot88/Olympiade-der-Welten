@@ -179,7 +179,7 @@
     dsKosten(d,u,"zoff",s.dauer,false); dsKosten(d,v,"zoff",s.dauer,rempler);
     if(rempler){
       B.benommenBis=d.t+DSF.remplerBenommenS; B.liegt=false;
-      dsMelde(d,"eigenrempler",u,v,A.name+" rempelt den eigenen Mann "+B.name+" um!",{gross:true});
+      dsMelde(d,"eigenrempler",u,v,A.name+" rempelt "+B.name+" aus dem eigenen Team um!",{gross:true});
       // Streit im eigenen Team ist Sache des Teams, ein echter Stoss gibt hoechstens eine Ermahnung.
       if(dsKarte(d,u,"ermahnung","eigener-mann",v,null,true))dsMelde(d,"karte",u,v,"Der Schiri ermahnt "+A.name+".",{karte:"ermahnung"});
     } else dsMelde(d,"zoff",u,v,A.name+" schreit "+B.name+" an: „"+s.spruch+"“",{gross:true});
