@@ -20,6 +20,7 @@ import { getSponsorBrandParentById, SPONSOR_BRAND_PARENTS } from "@/lib/sponsor/
 import { getRecentSponsorParentIds } from "@/lib/sponsor/sponsor-contract-lifecycle";
 import { sponsorLosFuer, sponsorLosSaat } from "@/lib/resolve/sponsor-los";
 import { sponsorTreueAktivFuer } from "@/lib/resolve/sponsor-treue";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
 import { kiBonusGewicht, SPONSOR_VERTRAGSFORM, vertragsformenVerteilen } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { profilMitBetraegen, vertragsformBasis, vertragsformGilt } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
@@ -43,6 +44,7 @@ import {
   sterneProfil,
   treueBonusSterne,
   vertragsformZielTyp,
+  zielTypFuer,
   type SterneKonditionen,
 } from "@/lib/sponsors/sponsor-sterne-modell";
 import { farbStaerkeAlle, philosophieVon, rufFuer, sponsorRisiko, staerksteSeite } from "@/lib/sponsors/sponsor-sterne-eingaben";
@@ -89,6 +91,43 @@ function warumText(input: {
   if (platz <= 1) return `Passt zu deiner Philosophie: ${farbe}.`;
   if (input.abstand != null && input.abstand < 0) return `Eine kleinere Marke klopft an; ${farbe}.`;
   return `Eine solide Marke deiner Klasse; ${farbe}.`;
+}
+
+/** Dieselbe Messgröße = dasselbe Ziel, egal mit welcher Zahl; der Farbplatz zählt je Farbe. */
+export function zielSchluessel(zielTyp: SponsorZielTyp, hausfarbe: SponsorFarbe): string {
+  return zielTyp === "farbplatz" ? `farbplatz:${hausfarbe}` : zielTyp;
+}
+
+/**
+ * Welche Angebote ein anderes Ziel bekommen, damit keine zwei dasselbe haben. Getauscht wird nur bei einem Doppel und nur die Messgröße: Marke, Sterne
+ * und alle Beträge (auch der Ziel-Höchstbetrag) bleiben. Wer zuerst in der Liste steht, behält sein Ziel. Ohne Ziel (1 Stern) bleibt ohne Ziel.
+ */
+export function verschiedeneZiele<K>(
+  angebote: ReadonlyArray<{ slot: K; zielTyp: SponsorZielTyp | null; hausfarbe: SponsorFarbe; termine: number }>,
+  vertragsformen: boolean,
+  seed: string,
+): Map<K, SponsorZielTyp> {
+  const alle: SponsorZielTyp[] = vertragsformen
+    ? ["farbplatz", "entwicklung", "aushaengeschild"]
+    : ["farbplatz", "entwicklung", "aushaengeschild", "werbegeld", "saisonergebnis", "termine"];
+  const belegt = new Set<string>();
+  const doppelt: typeof angebote[number][] = [];
+  for (const a of angebote) {
+    if (!a.zielTyp) continue;
+    const key = zielSchluessel(a.zielTyp, a.hausfarbe);
+    if (belegt.has(key)) doppelt.push(a);
+    else belegt.add(key);
+  }
+  const tausch = new Map<K, SponsorZielTyp>();
+  for (const a of doppelt) {
+    const frei = alle
+      .filter((t) => (t !== "termine" || a.termine > 0) && !belegt.has(zielSchluessel(t, a.hausfarbe)))
+      .sort((x, y) => hash(`ziel:${seed}:${String(a.slot)}:${x}`) - hash(`ziel:${seed}:${String(a.slot)}:${y}`));
+    if (!frei.length) continue;
+    belegt.add(zielSchluessel(frei[0]!, a.hausfarbe));
+    tausch.set(a.slot, frei[0]!);
+  }
+  return tausch;
 }
 
 /**
@@ -147,6 +186,20 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
   const formen = vertragsformen
     ? vertragsformenVerteilen(da.map((s) => ({ sterne: SPONSOR_MARKEN_STERNE[gewaehlt[s]!.id]!.sterne, los: hash(`form:${seasonId}:${teamId}:${gewaehlt[s]!.id}`) })))
     : null;
+  // Spiele mit Saisonkalender (27.12.): nie zweimal dasselbe Ziel auf den drei Karten.
+  const zielTausch = kalenderFuer(gameState)
+    ? verschiedeneZiele(
+        (["oben", "eigen", "sicher"] as const).flatMap((slot) => {
+          const id = gewaehlt[slot]?.id;
+          if (!id) return [];
+          const m = SPONSOR_MARKEN_STERNE[id]!;
+          const zielTyp = vertragsformen ? vertragsformZielTyp(m.sterne, m.blick) : zielTypFuer(m.sterne, m.blick);
+          return [{ slot, zielTyp, hausfarbe: m.hausfarbe, termine: SPONSOR_STERNE.stufen[m.sterne].termine }];
+        }),
+        vertragsformen,
+        `${seasonId}:${teamId}`,
+      )
+    : new Map<SponsorAngebotsStufe, SponsorZielTyp>();
   const aus: SponsorOffer[] = [];
   for (const slot of ANGEBOTS_REIHENFOLGE) {
     const g = gewaehlt[slot];
@@ -166,6 +219,8 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
       farbRang: farbe?.rang[m.hausfarbe] ?? 8,
       verlaengerung: g.verlaengerung,
     });
+    const neuesZiel = zielTausch.get(slot);
+    if (neuesZiel) profil.zielTyp = neuesZiel;
     profil = profilMitBetraegen(gameState, teamId, profil);
     aus.push({
       offerId: `${seasonId}:${teamId}:sterne:${slot}`,

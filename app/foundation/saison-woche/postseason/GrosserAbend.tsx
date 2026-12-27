@@ -92,15 +92,21 @@ export default function GrosserAbend({
         </button>
       </footer>
 
-      {applaus > 0 ? (
-        <div key={applaus} className="dpo-konfetti" aria-hidden="true">
-          {Array.from({ length: 12 }, (_, i) => (
-            <b key={i} style={{ "--c": i % 6, "--r": Math.floor(i / 6) } as CSSProperties} />
-          ))}
-        </div>
-      ) : null}
+      {applaus > 0 ? <Konfetti key={applaus} /> : null}
     </div>,
     document.body,
+  );
+}
+
+/** Wenige kleine Schnipsel, gleichmäßig über die Breite, einmal von oben nach unten; liegen hinter allem Text. */
+const SCHNIPSEL = 48;
+function Konfetti() {
+  return (
+    <div className="dpo-konfetti" aria-hidden="true">
+      {Array.from({ length: SCHNIPSEL }, (_, i) => (
+        <b key={i} style={{ left: `${((i + 0.5) / SCHNIPSEL) * 100}%`, "--f": i % 5, "--d": `${(((i * 29) % SCHNIPSEL) / SCHNIPSEL) * 1.1}s` } as CSSProperties} />
+      ))}
+    </div>
   );
 }
 

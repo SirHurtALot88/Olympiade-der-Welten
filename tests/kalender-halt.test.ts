@@ -19,7 +19,7 @@ function spiel({ franky = true, ramona = false } = {}): GameState {
     season: { id: "season-1", matchdayIds: Array.from({ length: 20 }, (_, i) => `md-${i + 1}`), currentMatchday: 1 },
     matchdayState: { matchdayId: "md-1", status: "planning" },
     teams,
-    rosters: [{ teamId: "T-A", playerId: "p1" }],
+    rosters: Array.from({ length: 7 }, (_, i) => ({ teamId: "T-A", playerId: `p${i}` })),
     seasonState: {
       seasonId: "season-1",
       matchdayResults: [],

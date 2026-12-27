@@ -1022,9 +1022,11 @@ export default function EinsatzlisteModern(props: Props) {
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches) setBlatt("kader");
     else document.querySelector<HTMLElement>('[data-testid="elm-kader"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
+  // Festgelegte Aufstellung (Disziplin 1 gewertet) fuehrt immer zur Arena, auch wenn inzwischen jemand verletzt ist.
+  const zurArena = abgegeben && (arenaReady || abgabeFest) && onNavigateArena != null;
   const abgabeKlick = () => {
     if (abgegeben) {
-      if (arenaReady && onNavigateArena) onNavigateArena();
+      if (zurArena) onNavigateArena?.();
       return;
     }
     if (gesperrt) {
@@ -1038,7 +1040,7 @@ export default function EinsatzlisteModern(props: Props) {
   };
 
   // Hauptaktion im Taktgeber (Regieband): dieselbe Abgabe, nur an EINER Stelle als Knopf.
-  const abgabeLabel = isSavingLineup && !isReadOnly ? "Speichert …" : isReadOnly ? "Nur ansehen" : abgegeben ? (arenaReady && onNavigateArena ? "Zur Arena" : "Abgegeben") : gesperrt ? "Abgabe gesperrt" : "Abgeben";
+  const abgabeLabel = isSavingLineup && !isReadOnly ? "Speichert …" : isReadOnly ? "Nur ansehen" : abgegeben ? (zurArena ? "Zur Arena" : "Abgegeben") : gesperrt ? "Abgabe gesperrt" : "Abgeben";
   const abgabeRef = useRef(abgabeKlick);
   abgabeRef.current = abgabeKlick;
   useEffect(() => {
@@ -2971,7 +2973,7 @@ export default function EinsatzlisteModern(props: Props) {
             Beide leeren
           </button>
         </span>
-        {abgegeben && arenaReady && onNavigateArena ? null : (
+        {zurArena ? null : (
           // Der Weg in die Arena bleibt sichtbar, auch solange der Knopf noch "Abgeben" heißt:
           // Wer hier steht, soll wissen, wohin die Abgabe führt (Gameplay-Smoke prüft das).
           <span className="elm-weg" data-testid="elm-arena-weg">
