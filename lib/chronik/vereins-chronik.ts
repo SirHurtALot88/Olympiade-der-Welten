@@ -7,6 +7,7 @@
  *   derby         ids [Rivale, "sieg" | "remis" | "niederlage"]   Paarung des Spieltags, dieselbe Erkennung wie in der Arena
  *   sensation     ids [Spieler, Disziplin]                        `lib/season/sensation.ts`
  *   abschied      ids [Spieler] oder [Spieler, neuer Klub]        Transferhistorie (Verkauf, Vertragsende)
+ *   zugang        ids [Spieler] oder [Spieler, alter Klub]        Transferhistorie (Kauf), ohne den Startdraft
  *   karriereende  ids [Spieler]                                   Karriereende-Buch, erst wenn ausgeführt (Nebel)
  *   aufstieg      ids [neue Liga]                                 Auf- und Abstiegsprotokoll
  *   titel         ids [Liga]                                      Endtabelle im Saison-Schnappschuss, Platz 1 der Liga
@@ -41,6 +42,7 @@ export const CHRONIK_GEWICHT = {
   derby: 44,
   sensation: 40,
   abschied: 35,
+  zugang: 30,
 } as const satisfies Record<ChronikEintrag["art"], number>;
 
 const saisonNummer = (seasonId: string) => Number(/(\d+)$/.exec(seasonId)?.[1] ?? 0);
@@ -164,6 +166,24 @@ function abschiede(gameState: GameState, klubs: Set<string>, saisons: Set<string
   return aus;
 }
 
+/** Neue Gesichter (W9). Der Startdraft zaehlt nicht: sonst bestuende die erste Saison nur aus ihm. */
+function zugaenge(gameState: GameState, klubs: Set<string>, saisons: Set<string>): ChronikKandidat[] {
+  const kader = new Map(gameState.rosters.map((r) => [`${r.teamId}|${r.playerId}`, r]));
+  const aus: ChronikKandidat[] = [];
+  for (const t of gameState.transferHistory ?? []) {
+    if (!saisons.has(t.seasonId) || t.transferType !== "buy" || !t.toTeamId || !klubs.has(t.toTeamId) || t.source === "ai_roster_fill") continue;
+    const zeile = kader.get(`${t.toTeamId}|${t.playerId}`);
+    // Wer nicht mehr da ist, ist kein Zugang mehr wert; wer aus dem Startdraft stammt, auch nicht.
+    if (!zeile || zeile.draftPickS1 || /draft/i.test(`${t.phase ?? ""} ${t.source ?? ""}`)) continue;
+    const zuschlag = Math.round(2 * Math.log2(1 + Math.max(0, t.marketValue || 0)));
+    aus.push({
+      teamId: t.toTeamId,
+      eintrag: { seasonId: t.seasonId, matchdayId: t.matchdayId ?? null, art: "zugang", ids: t.fromTeamId ? [t.playerId, t.fromTeamId] : [t.playerId], gewicht: CHRONIK_GEWICHT.zugang + zuschlag },
+    });
+  }
+  return aus;
+}
+
 function karriereenden(gameState: GameState, klubs: Set<string>, saisons: Set<string>): ChronikKandidat[] {
   const buch = gameState.seasonState.karriereBuch;
   if (!buch?.ausgefuehrt || !saisons.has(buch.seasonId)) return [];
@@ -220,6 +240,7 @@ export function chronikKandidaten(gameState: GameState, kontext: MenschenKontext
     ...karriereenden(gameState, klubs, saisons),
     ...derbys(gameState, klubs, kontext.matchdayId),
     ...abschiede(gameState, klubs, saisons),
+    ...zugaenge(gameState, klubs, saisons),
     ...buende(gameState, klubs, saisons),
     ...sensationen(gameState, klubs, kontext.matchdayId),
   ];

@@ -163,6 +163,8 @@ export function AngebotsTischFenster({
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const [wahl, setWahl] = useState(false);
+  /** A8: nach „Einschlagen“ sofort sagen, dass etwas passiert (das Buchen dauert ein paar Sekunden). */
+  const [bucht, setBucht] = useState(false);
   const [aktuell, setAktuell] = useState<AngebotsTischZiel>(ziel);
 
   const lade = useCallback(
@@ -192,15 +194,19 @@ export function AngebotsTischFenster({
   const zug = async (eingabe: TischZugEingabe): Promise<TischAnsicht | null> => {
     if (!a || laeuft) return null;
     setLaeuft(true);
+    setBucht(eingabe.art === "einschlagen");
     setFehler(null);
     const antwort = await sende({ aktion: "tisch_zug", angebotId: aktuell.angebotId ?? a.angebotId ?? undefined, playerId: aktuell.playerId ?? undefined, zug: eingabe });
     setLaeuft(false);
+    setBucht(false);
     if (!antwort.success) {
       setFehler(GRUENDE[antwort.error ?? ""] ?? "Das geht gerade nicht.");
       return null;
     }
     if (antwort.angebotId) setAktuell((alt) => ({ ...alt, angebotId: antwort.angebotId }));
     if (antwort.ansicht) setA(antwort.ansicht);
+    // Gebucht, aber ohne neue Ansicht: trotzdem den Handschlag zeigen statt schweigend stehenzubleiben.
+    else if (eingabe.art === "einschlagen") setA((alt) => (alt ? { ...alt, ausgang: "einig" } : alt));
     else await lade({ ...aktuell, angebotId: antwort.angebotId ?? aktuell.angebotId });
     return antwort.ansicht ?? null;
   };
@@ -486,6 +492,7 @@ export function AngebotsTischFenster({
         <section className={`t mitte ${s.letztes && !beendet ? "letzt" : ""}`}>
           {s.letztes && !beendet ? <span className="chip">Letztes Angebot</span> : null}
           {fehler ? <p className="fehler" role="alert">{fehler}</p> : null}
+          {bucht ? <p className="bucht" role="status">Eingeschlagen. Der Wechsel wird gebucht …</p> : null}
           {mitte}
         </section>
         <section className="t rechts">

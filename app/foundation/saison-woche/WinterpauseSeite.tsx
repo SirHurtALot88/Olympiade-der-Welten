@@ -20,6 +20,7 @@ import { useMarktFeed } from "@/app/foundation/transfermarkt-modern/tm-daten";
 import { winterPost, type WinterAntwort } from "@/app/foundation/saison-woche/winterpause-api";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
+import { wuenscheMarktReiter } from "@/lib/foundation/markt-ansicht-wunsch";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { winterpauseBrett, type WinterBahn, type WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
 import { gebotVorschlag, gegenVorschlag, halbzeitStand, preisSchritt, preisVorschlag, winterNachrichten } from "@/lib/foundation/saison-woche/winterpause-spalte";
@@ -528,7 +529,14 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
             </div>
           ) : null}
           <div className="wp-fuss">
-            <button type="button" className="wp-knopf is-klein" onClick={() => oeffne.ansicht("marketV2")}>
+            <button
+              type="button"
+              className="wp-knopf is-klein"
+              onClick={() => {
+                wuenscheMarktReiter("verkauf");
+                oeffne.ansicht("marketV2");
+              }}
+            >
               Noch einen Spieler anbieten
             </button>
             <button type="button" className="wp-knopf is-klein" onClick={() => oeffne.ansicht("marketV2")}>

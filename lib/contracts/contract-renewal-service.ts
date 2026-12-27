@@ -1,3 +1,4 @@
+import { wechselAufschlag } from "@/lib/morale/moral-verhalten";
 import { punkteFaktorVon, verlaengerungsPunkte } from "@/lib/contracts/tisch-vertragspunkte";
 import { beendeLeihenZumSaisonende } from "@/lib/leihe/leihe";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
@@ -252,6 +253,8 @@ export type ContractActionPreview = {
   fruehVerlaengerung?: { mindestLaufzeit: number; endSaisonNummer: number | null } | null;
   /** WECHSELSPERRE (23.12.): was die Unterschrift sperrt (Satz fuer den Dialog), sonst `null`. */
   wechselSperreHinweis?: string | null;
+  /** W6: er will weg und verlangt deshalb mehr (Satz am Tisch). */
+  wechselWunschHinweis?: string | null;
   /**
    * VERHANDLUNGSFENSTER (28.11.): Leistung, Entwicklung, Form/Moral, Verletzungen, Kaderrang und Marktwert (`baueVerhandlungsInfo`), dazu
    * der Abgang zum Verkaufswert, falls nicht verlaengert wird, und die Vertragswert-Einschaetzung des Angebots (dieselbe Rechnung wie die
@@ -1420,7 +1423,7 @@ function buildPreviewRow(input: {
     moraleAdjustedRenewalSalary != null && moraleAdjustedRenewalSalary > entry.salary * 1.25 ? "salary_expectation_high" : null,
     controlMode === "ai" && !canRenewEffective ? renewalCashGate.warning : null,
     morale?.contractIntent === "refuses_extension" ? "morale_refuses_extension_risk" : null,
-    morale?.contractIntent === "considering_exit" ? "morale_exit_risk" : null,
+    morale?.contractIntent === "considering_exit" && !morale.nurWechselwunsch ? "morale_exit_risk" : null,
     renewalTco.shouldBiasRenew
       ? `contract_exit_loss_renew_bias:${renewalTco.score.toFixed(2)}`
       : null,
@@ -2480,6 +2483,12 @@ function baueInSaisonVorschau(input: {
   };
 }
 
+/** W6: der Satz am Verhandlungstisch, wenn er weg will (nur mit der Regel). */
+function wechselWunschSatz(gameState: GameState, teamId: string, playerId: string): string | null {
+  const aufschlag = wechselAufschlag(gameState, playerId, teamId);
+  return aufschlag ? `Wechselwunsch offen: Zum Bleiben ${Math.round(aufschlag * 100)} % mehr Gehalt (schon in der Forderung). Fällt weg, wenn die Stimmung wieder stimmt, etwa durch Einsätze und passendes Training.` : null;
+}
+
 export function previewContractRenewalAction(input: {
   save: PersistedSaveGame;
   teamId: string;
@@ -2572,7 +2581,8 @@ export function previewContractRenewalAction(input: {
           offeredSalary: input.offeredSalary ?? null,
           contractShape: input.contractShape ?? "balanced",
           salaryDemandFactor: hoffnungFaktor !== 1 || punkteFaktor !== 1 ? (moralFaktor ?? 1) * hoffnungFaktor * punkteFaktor : moralFaktor,
-          fruehBoden: frueh ? fruehGehaltsBoden(rosterEntry) : null,
+          // W6: der Aufschlag gilt auch auf den Boden (nicht unter dem heutigen Gehalt), sonst verschluckt der Boden ihn.
+          fruehBoden: frueh ? fruehGehaltsBoden(rosterEntry) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId)) : null,
         })
       : null;
   let negotiationPreview = baueVerhandlung(null);
@@ -2604,7 +2614,7 @@ export function previewContractRenewalAction(input: {
   const warnings = [
     ...(negotiationPreview?.warnings.filter((warning) => warning !== "preview_only_contract_negotiation") ?? []),
     morale?.contractIntent === "refuses_extension" ? "morale_refuses_extension_risk" : null,
-    morale?.contractIntent === "considering_exit" ? "morale_exit_risk" : null,
+    morale?.contractIntent === "considering_exit" && !morale.nurWechselwunsch ? "morale_exit_risk" : null,
     morale?.moraleContractLengthLimit != null ? "morale_limits_contract_length" : null,
     ...(morale?.warnings ?? []),
     input.action === "release" ? "player_returns_to_free_agent_pool" : null,
@@ -2656,7 +2666,7 @@ export function previewContractRenewalAction(input: {
     const sperre = fruehSperrGrund(input.save.gameState, rosterEntry);
     if (sperre) fruehBlockingReasons.push(sperre);
     if (contractLength < fruehMindestLaufzeit(rosterEntry) && sperre !== "early_renewal_max_length") fruehBlockingReasons.push("early_renewal_must_extend");
-    if (morale?.contractIntent === "considering_exit") fruehBlockingReasons.push("early_renewal_player_unhappy");
+    if (morale?.contractIntent === "considering_exit" && !morale.nurWechselwunsch) fruehBlockingReasons.push("early_renewal_player_unhappy");
     if (basisGehalt < fruehGehaltsBoden(rosterEntry) - 0.05) fruehBlockingReasons.push("early_renewal_salary_below_current");
   }
   const vorvertragSperre =
@@ -2717,6 +2727,7 @@ export function previewContractRenewalAction(input: {
     fruehVerlaengerung: frueh ? { mindestLaufzeit: fruehMindestLaufzeit(rosterEntry), endSaisonNummer: vertragsEndSaison(input.save.gameState, rosterEntry) } : null,
     // WECHSELSPERRE (23.12.): der Hinweis vor der Unterschrift.
     wechselSperreHinweis: input.action === "renew" && rosterEntry ? verlaengernHinweis(input.save.gameState, input.playerId) : null,
+    wechselWunschHinweis: input.action === "renew" && rosterEntry && !fruehBlockingReasons.includes("early_renewal_player_unhappy") ? wechselWunschSatz(input.save.gameState, input.teamId, input.playerId) : null,
     inSaison:
       input.action === "renew" && rosterEntry && istInSaisonModus(input.save.gameState)
         ? baueInSaisonVorschau({ gameState: input.save.gameState, entry: rosterEntry, player, newSalary: neuesGehalt, nextLength: contractLength, shape: input.contractShape ?? "balanced" })

@@ -85,7 +85,11 @@ function kandidaten(lage: Lage, neben: Lage | null): Kandidat[] {
   const auswahlNeu = lage.saison.auswahlNeu;
   const aus = (l: Lage, andere: ReturnType<typeof tabelle>) => {
     const alle = [...sportKandidaten(l, andere), ...buntKandidaten(l), ...sonderKandidaten(l)];
-    return auswahlNeu ? [...alle.filter((k) => !BEIWERK.has(k.z) && !k.beiwerk), ...ereignisKandidaten(l, !neben)] : alle;
+    if (!auswahlNeu) return alle;
+    const ereignisse = ereignisKandidaten(l, !neben);
+    // Wer schon als eigener Ausfall gemeldet wird (K12), steht nicht auch noch als „Ausfall des Spieltags“ da.
+    const eigenVerletzt = new Set(ereignisse.filter((k) => k.z === "K12").flatMap((k) => k.spieler));
+    return [...alle.filter((k) => !BEIWERK.has(k.z) && !k.beiwerk && !(k.z === "Z23" && k.spieler.some((id) => eigenVerletzt.has(id)))), ...ereignisse];
   };
   if (!neben) return aus(lage, tabelle(lage.saison, lage.saison.andere, lage.nr));
   const mitLiga = (l: Lage) =>

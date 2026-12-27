@@ -3,6 +3,7 @@
  * und 5): reine Ableitungen aus dem Spielstand für Aufstiegsspiele, großen Abend und Abschiede. Nichts wird hier neu gerechnet
  * oder gebucht (gezeigt = gebucht).
  */
+import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
@@ -311,8 +312,25 @@ export type VertragsKarte = SpielerKopf & {
   jahre: number | null;
 };
 
+/** Wer per Vorvertrag zu einem anderen Klub gegangen ist (W12): eine Zeile, keine Aufgabe. */
+export type VorvertragAbgang = { playerId: string; name: string; klub: string };
+
+export function vorvertragAbgaenge(gameState: GameState, teamId: string): VorvertragAbgang[] {
+  return (gameState.transferHistory ?? [])
+    .filter((t) => t.source === "vorvertrag" && t.transferType === "contract_exit" && t.fromTeamId === teamId && t.seasonId === gameState.season.id)
+    .map((t) => ({
+      playerId: t.playerId,
+      name: gameState.players.find((p) => p.id === t.playerId)?.name ?? "Ein Spieler",
+      klub:
+        gameState.teams.find((x) => x.teamId === t.toTeamId)?.name ??
+        SCHATTEN_STAMM.find((x) => x.id === gameState.seasonState.vorvertraege?.find((v) => v.playerId === t.playerId && v.vonTeamId === teamId)?.zielTeamId)?.name ??
+        "ein Klub im Ausland",
+    }));
+}
+
 export type AbschiedsDaten = {
   abschiede: Abschied[];
+  vorvertraege: VorvertragAbgang[];
   vertraege: VertragsKarte[];
   kader: { sicher: number; offen: number; minimum: number };
 };
@@ -395,6 +413,7 @@ export function abschiedsDaten(gameState: GameState, teamId: string): AbschiedsD
   const lage = kaderLage(gameState, teamId);
   return {
     abschiede: eigeneAbschiede(gameState, teamId),
+    vorvertraege: vorvertragAbgaenge(gameState, teamId),
     vertraege,
     kader: { sicher: Math.max(0, lage.sicher - offen.length), offen: offen.length, minimum: lage.minimum },
   };

@@ -5876,7 +5876,7 @@ export type BewaehrungEintrag = {
 export type ChronikEintrag = {
   seasonId: string;
   matchdayId: string | null;
-  art: "derby" | "sensation" | "abschied" | "karriereende" | "freundschaft_bund" | "bewaehrung" | "aufstieg" | "titel";
+  art: "derby" | "sensation" | "abschied" | "zugang" | "karriereende" | "freundschaft_bund" | "bewaehrung" | "aufstieg" | "titel";
   /** Kennungen der Beteiligten (Spieler, Teams). */
   ids: string[];
   /** Entscheidet, was bei Ueberlauf bleibt. */

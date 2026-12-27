@@ -4854,7 +4854,7 @@ export function useFoundationShellRouterBodyScope({
         return;
       }
       const bauText = payload.summary.bauzeit
-        ? `${payload.summary.facility?.label ?? "Gebäude"}: Ausbau auf Stufe ${payload.summary.nextLevel} gestartet, fertig an ${payload.summary.bauzeit.fertigAnText} (${payload.summary.bauzeit.spieltage} ${payload.summary.bauzeit.spieltage === 1 ? "Spieltag" : "Spieltage"}). Bis dahin wirkt Stufe ${payload.summary.currentLevel} weiter · Kasse ${gebaeudeC(payload.summary.cashBefore)} → ${gebaeudeC(payload.summary.cashAfter)}.`
+        ? `${payload.summary.facility?.label ?? "Gebäude"}: Ausbau auf Stufe ${payload.summary.nextLevel} gestartet, fertig nach ${payload.summary.bauzeit.fertigAnText} (${payload.summary.bauzeit.spieltage} ${payload.summary.bauzeit.spieltage === 1 ? "Spieltag" : "Spieltage"}). Bis dahin wirkt Stufe ${payload.summary.currentLevel} weiter · Kasse ${gebaeudeC(payload.summary.cashBefore)} → ${gebaeudeC(payload.summary.cashAfter)}.`
         : null;
       setFacilityUpgradeSuccess(
         bauText ?? `${payload.summary.facility?.label ?? "Gebäude"} aktualisiert: Stufe ${payload.summary.currentLevel} → ${
