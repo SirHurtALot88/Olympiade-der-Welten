@@ -3187,6 +3187,32 @@ export type TeamBoardConfidenceRecord = {
   berechnet?: number;
 };
 
+/** KLUB_GEDAECHTNIS: eine Tat, an die sich ein Manager erinnert. */
+export type KlubTat = "handschlag" | "frech" | "geplatzt" | "kredit_zurueck" | "kredit_verpasst" | "weggeschnappt";
+
+export type ManagerErinnerung = {
+  id: string;
+  tat: KlubTat;
+  /** Der Klub, der etwas getan hat. */
+  gegenTeamId: string;
+  /** Der Klub, bei dem der Manager damals arbeitete. */
+  beiTeamId: string;
+  seasonId: string;
+  matchday?: number | null;
+  /** Positiv = gut in Erinnerung; verblasst je Saison. */
+  gewicht: number;
+  playerId?: string | null;
+  betrag?: number | null;
+  /** Bei `weggeschnappt`: der Klub, zu dem der Spieler ging. */
+  dritterTeamId?: string | null;
+};
+
+export type ManagerAkteRecord = {
+  erinnerungen: ManagerErinnerung[];
+  /** Summe der aelteren Eintraege je Klub. */
+  rest?: Record<string, number>;
+};
+
 export type TeamRelationshipEventRecord = {
   eventId: string;
   seasonId: string;
@@ -5768,6 +5794,13 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_GEDAECHTNIS (27.12., lib/resolve/klub-gedaechtnis.ts): Wechselliste der laufenden Saison. */
+  /** KLUB_GEDAECHTNIS (27.12., `lib/klub/klub-beziehung.ts`): bleibende Klub-zu-Klub-Werte, Schluessel "VON>ZU", nur Abweichungen vom Beziehungsblatt. */
+  klubBeziehung?: Record<string, number> | null;
+  /** Gedaechtnis je Manager (gmId), haengt an der Person, nicht am Klub. */
+  managerAkte?: Record<string, ManagerAkteRecord> | null;
+  klubGedaechtnisStand?: { seasonId: string; gebucht: string[]; kredite?: string[] } | null;
+  klubGedaechtnis?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_DUELL (27.12., lib/resolve/ki-duell.ts): Wechselliste der laufenden Saison. */
   kiDuell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

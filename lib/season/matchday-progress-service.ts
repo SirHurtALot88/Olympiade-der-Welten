@@ -6,6 +6,7 @@ import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { bucheVersprechenTruhen } from "@/lib/ausruestung/ausruestung-helden";
+import { klubGedaechtnisFortschreiben } from "@/lib/klub/klub-beziehung";
 import { menschenNachSpieltag } from "@/lib/season/menschen-nach-spieltag";
 import { formLenkungFuerSpieltag } from "@/lib/morale/form-lenken";
 import { marketingAktionenNachSpieltag } from "@/lib/marketing/marketing-aktionen-takt";
@@ -530,12 +531,14 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   const nextGameStateSchatten: GameState = schattenWertungNachSpieltag(nextGameStateZiel, prepared.currentMatchdayId);
   // SPUR MENSCHEN (26.12., lib/season/menschen-nach-spieltag.ts, Stempel `menschenRegel`): Beziehungen, Gespraech, Derby, Karriere-Vorzeichen, Chronik, Bewaehrung.
   // Nach allem, was der Spieltag gebucht hat, damit Merkliste, Bewertung und Arenabote es sehen. Ohne Stempel oder Teile dieselbe Referenz.
-  const nextGameState: GameState = menschenNachSpieltag(nextGameStateSchatten, {
+  const nextGameStateMenschen: GameState = menschenNachSpieltag(nextGameStateSchatten, {
     saveId: prepared.saveId,
     matchdayId: prepared.currentMatchdayId,
     gewertet: spieltagNr,
     naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,
   });
+  // KLUB_GEDAECHTNIS (27.12., lib/klub/klub-beziehung.ts): fälligen Saisonwechsel nachholen und Kredit-Taten buchen. Ohne Stempel dieselbe Referenz.
+  const nextGameState: GameState = klubGedaechtnisFortschreiben(nextGameStateMenschen);
 
   // Season-End (kein weiterer Matchday = MD10 abgeschlossen): OVR/MVS/PPs/MW + Sale-Factor-Bracket
   // über den vollen MD10-Kader-Pool EINFRIEREN. Der Snapshot wird auf dem eben gebauten

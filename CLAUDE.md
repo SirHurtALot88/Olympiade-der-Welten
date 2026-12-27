@@ -169,3 +169,4 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Spur Menschen (Stempel `menschenRegel`, Schritte nach dem Spieltag) | `docs/regeln/menschen.md` | Beziehungen, Derby, Ansprache, Bewährung, Chronik |
 | Stellschrauben (Master-Schrauben, Tag `@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
 | Glossar: englische Kennung ↔ deutscher Name (Traits, Gebäude) | `docs/regeln/glossar-namen.md` | Chris sagt „Trait“, „Recovery Center“ o. ä. |
+|Klub-Gedächtnis|`docs/regeln/klub-gedaechtnis.md`|KM1|

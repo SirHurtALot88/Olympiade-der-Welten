@@ -1,0 +1,282 @@
+/**
+ * KLUB-AKTE (27.12., Paket KM1): was die Seite zeigt. Rein. Es steht nur da, was im Spielstand wirklich passiert ist oder
+ * heute wirklich wirkt; fremde Erinnerungen an Dritte zeigt die Seite nicht.
+ */
+import type { GameState, ManagerErinnerung } from "@/lib/data/olyDataTypes";
+import { ligageldPlatzFuer } from "@/lib/sponsors/sponsor-topf-buchung";
+import { sponsorLigaVon } from "@/lib/sponsors/sponsor-topf-eingaben";
+import { getTeamLogoModel } from "@/lib/data/mediaAssets";
+import { getGmAussehen, gmPortraetPfad } from "@/lib/foundation/gm-aussehen";
+import { getTeamGeneralManager, getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
+import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
+import { FRANKY_OWNER_ID, getTeamControlSettings, LOCAL_USER_DISPLAY_LABEL, RAMONA_DISPLAY_LABEL, DEFAULT_ACTIVE_OWNER_ID, RAMONA_OWNER_ID } from "@/lib/foundation/team-control-settings";
+import { klubGedaechtnisAktivFuer } from "@/lib/resolve/klub-gedaechtnis";
+import { erinnerungenAn, istKiTeam, klubStartwert, klubStufe, klubTischWirkung, klubWert, type KlubStufe } from "@/lib/klub/klub-beziehung";
+
+export type KlubAkteZeile = {
+  teamId: string;
+  name: string;
+  logo: { src: string | null; initials: string };
+  manager: string;
+  stufe: KlubStufe;
+  wert: number;
+  mitspieler: boolean;
+  /** Steht in der kurzen Liste (nicht neutral oder mit Erinnerung). */
+  auffaellig: boolean;
+};
+
+export type KlubAkteErinnerung = { id: string; text: string; wann: string; gut: boolean };
+
+export type KlubAkteDetail = KlubAkteZeile & {
+  portraet: string | null;
+  charakterSatz: string | null;
+  stationSatz: string;
+  /** Frühere Stationen aus `seasonState.managerWechsel` (Manager-Karussell); leer ohne Wechsel. */
+  stationen: string[];
+  zitat: string | null;
+  erinnerungen: KlubAkteErinnerung[];
+  vonHausAus: KlubStufe;
+  /** Was die Beziehung heute am Tisch und beim Kredit bewirkt, in Worten. */
+  wirkung: { art: "gut" | "schlecht" | "ruhig"; text: string }[];
+  arena: { vorn: number; hinten: number } | null;
+  kredite: string[];
+  /** Lage auf der Skala verfeindet (−5) bis befreundet (+5). */
+  wert: number;
+  /** Abgeschlossene Wechsel zwischen den beiden Klubs, neueste zuerst. */
+  geschaefte: { id: string; text: string; wann: string }[];
+};
+
+export type KlubAkteModell = {
+  aktiv: boolean;
+  meinTeam: { teamId: string; name: string; logo: { src: string | null; initials: string } };
+  klubs: KlubAkteZeile[];
+};
+
+function mitspielerName(gameState: GameState, teamId: string): string {
+  const owner = getTeamControlSettings(gameState, teamId)?.ownerId;
+  if (owner === DEFAULT_ACTIVE_OWNER_ID) return LOCAL_USER_DISPLAY_LABEL;
+  if (owner === FRANKY_OWNER_ID) return "Franky";
+  if (owner === RAMONA_OWNER_ID) return RAMONA_DISPLAY_LABEL;
+  return "Mitspieler";
+}
+
+/** Die Wechselliste schreibt das Manager-Karussell (`lib/season/manager-karussell.ts`); ohne Karussell gibt es sie nicht. */
+type Wechsel = { seasonId: string; teamId: string; alterGmId: string; neuerGmId: string; grund: string | null };
+
+function wechselListe(gameState: GameState): readonly Wechsel[] {
+  return (gameState.seasonState as { managerWechsel?: Wechsel[] }).managerWechsel ?? [];
+}
+
+const ENTLASSUNGS_GRUND: Record<string, string> = {
+  low_board_confidence: "kein Vertrauen im Vorstand",
+  high_board_pressure: "Druck vom Vorstand",
+  board_objective_missed: "Saisonziel klar verfehlt",
+  losing_streak: "Negativserie",
+  cash_crisis: "Kasse im Minus",
+};
+
+const geld = (wert: number) => `${wert.toLocaleString("de-DE", { maximumFractionDigits: 1 })} C`;
+const saisonNr = (seasonId: string | null | undefined) => Number(/(\d+)$/.exec(seasonId ?? "")?.[1] ?? 1) || 1;
+
+const CHARAKTER_SATZ: Record<ManagerCharakter, (er: string) => string> = {
+  draufgaenger: (er) => `Draufgänger. Vergisst schnell, was war, ${er} schaut nach vorn.`,
+  ruhig: () => "Der ruhige Typ. Rechnet lieber zweimal.",
+  taktiker: () => "Fuchs. Vergisst so schnell nichts.",
+  hitzkopf: () => "Hitzkopf. Rivalen bringen schnell Stimmung in die Bude.",
+};
+
+function nameVon(gameState: GameState, teamId: string): string {
+  return gameState.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
+}
+
+function spielerName(gameState: GameState, playerId: string | null | undefined): string {
+  return gameState.players.find((p) => p.id === playerId)?.name ?? "einen Spieler";
+}
+
+export function erinnerungsSatz(gameState: GameState, e: ManagerErinnerung): string {
+  const spieler = spielerName(gameState, e.playerId);
+  const betrag = e.betrag != null ? geld(e.betrag) : null;
+  switch (e.tat) {
+    case "handschlag":
+      return `Ihr seid euch um ${spieler} einig geworden${betrag ? `, für ${betrag}` : ""}.`;
+    case "frech":
+      return `Dein erstes Gebot für ${spieler} war frech.`;
+    case "geplatzt":
+      return `Die Gespräche um ${spieler} sind geplatzt.`;
+    case "kredit_zurueck":
+      return `Du hast den Kredit${betrag ? ` über ${betrag}` : ""} zurückgezahlt, ohne eine Rate zu verpassen.`;
+    case "kredit_verpasst":
+      return `Du hast beim Kredit${betrag ? ` über ${betrag}` : ""} eine Rate verpasst.`;
+    case "weggeschnappt":
+      return `Du hast ${spieler} an ${nameVon(gameState, e.dritterTeamId ?? "")} verkauft, obwohl sie dort selbst Interesse hatten.`;
+  }
+}
+
+const ZITAT: Record<ManagerErinnerung["tat"], string> = {
+  handschlag: "Mit euch wird man einig. Das merke ich mir.",
+  frech: "Das erste Angebot habe ich noch im Ohr.",
+  geplatzt: "Wir waren schon weit. Und dann?",
+  kredit_zurueck: "Geliehen, zurückgezahlt. So mag ich das.",
+  kredit_verpasst: "Ich warte nicht gern auf mein Geld.",
+  weggeschnappt: "Ausgerechnet an die. Das vergesse ich nicht so bald.",
+};
+
+function zeile(gameState: GameState, meinTeamId: string, teamId: string): KlubAkteZeile {
+  const team = gameState.teams.find((t) => t.teamId === teamId)!;
+  const mitspieler = !istKiTeam(gameState, teamId);
+  const wert = klubWert(gameState, teamId, meinTeamId);
+  const stufe = klubStufe(wert);
+  const gm = getTeamGeneralManager(gameState, teamId);
+  return {
+    teamId,
+    name: team.name,
+    logo: getTeamLogoModel(team),
+    manager: mitspieler ? mitspielerName(gameState, teamId) : (gm?.profile.name ?? "Ohne Manager"),
+    stufe,
+    wert,
+    mitspieler,
+    auffaellig: !mitspieler && (stufe !== "neutral" || erinnerungenAn(gameState, teamId, meinTeamId).length > 0),
+  };
+}
+
+export function baueKlubAkte(gameState: GameState, meinTeamId: string): KlubAkteModell | null {
+  const mein = gameState.teams.find((t) => t.teamId === meinTeamId);
+  if (!mein) return null;
+  const klubs = gameState.teams
+    .filter((t) => t.teamId !== meinTeamId)
+    .map((t) => zeile(gameState, meinTeamId, t.teamId))
+    // Freunde oben, Feinde unten, innerhalb gleicher Werte nach Name; Mitspieler stehen am Ende.
+    .sort((a, b) => Number(a.mitspieler) - Number(b.mitspieler) || b.wert - a.wert || a.name.localeCompare(b.name, "de"));
+  return { aktiv: klubGedaechtnisAktivFuer(gameState), meinTeam: { teamId: meinTeamId, name: mein.name, logo: getTeamLogoModel(mein) }, klubs };
+}
+
+/** Die kurze Liste: höchstens `platz` Klubs, die etwas zu erzählen haben, Mitspieler zählen nicht mit. */
+export function kurzeKlubListe(klubs: readonly KlubAkteZeile[], platz = 8): KlubAkteZeile[] {
+  const ki = klubs.filter((k) => !k.mitspieler);
+  const gewaehlt = new Set(
+    [...ki].sort((a, b) => Number(b.auffaellig) - Number(a.auffaellig) || Math.abs(b.wert) - Math.abs(a.wert)).slice(0, platz).map((k) => k.teamId),
+  );
+  return klubs.filter((k) => k.mitspieler || gewaehlt.has(k.teamId));
+}
+
+/** Disziplinen aus den direkten Duellen dieser Saison (Spielplan); `null`, wenn die beiden nie gegeneinander gespielt haben. */
+export function direkteDuelle(gameState: GameState, meinTeamId: string, teamId: string): { vorn: number; hinten: number } | null {
+  const duellTage = new Set(
+    (gameState.seasonState.schedule ?? [])
+      .filter((f) => (f.homeTeamId === meinTeamId && f.awayTeamId === teamId) || (f.homeTeamId === teamId && f.awayTeamId === meinTeamId))
+      .map((f) => f.matchdayId),
+  );
+  const spieltage = new Set(
+    (gameState.seasonState.matchdayResults ?? [])
+      .filter((r) => r.seasonId === gameState.season.id && duellTage.has(r.matchdayId))
+      .map((r) => r.id),
+  );
+  const punkte = new Map<string, { mein?: number; ihr?: number }>();
+  for (const zeileErg of gameState.seasonState.disciplineResults ?? []) {
+    if (!spieltage.has(zeileErg.matchdayResultId) || (zeileErg.teamId !== meinTeamId && zeileErg.teamId !== teamId)) continue;
+    const key = `${zeileErg.matchdayResultId}:${zeileErg.disciplineSide}`;
+    const paar = punkte.get(key) ?? {};
+    if (zeileErg.teamId === meinTeamId) paar.mein = zeileErg.totalScore;
+    else paar.ihr = zeileErg.totalScore;
+    punkte.set(key, paar);
+  }
+  let vorn = 0;
+  let hinten = 0;
+  for (const p of punkte.values()) {
+    if (p.mein == null || p.ihr == null || p.mein === p.ihr) continue;
+    if (p.mein > p.ihr) vorn += 1;
+    else hinten += 1;
+  }
+
+  return vorn + hinten > 0 ? { vorn, hinten } : null;
+}
+
+export function baueKlubAkteDetail(gameState: GameState, meinTeamId: string, teamId: string): KlubAkteDetail | null {
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  if (!team || teamId === meinTeamId) return null;
+  const basis = zeile(gameState, meinTeamId, teamId);
+  const gm = basis.mitspieler ? null : getTeamGeneralManager(gameState, teamId);
+  const er = gm && getGmAussehen(gm.assignment.gmId)?.geschlecht === "w" ? "sie" : "er";
+
+  const erinnerungen = basis.mitspieler ? [] : erinnerungenAn(gameState, teamId, meinTeamId);
+  const eintraege: KlubAkteErinnerung[] = erinnerungen.slice(0, 5).map((e) => {
+    const ort = e.beiTeamId !== teamId ? `, damals bei ${nameVon(gameState, e.beiTeamId)}` : "";
+    return {
+      id: e.id,
+      text: erinnerungsSatz(gameState, e),
+      wann: `Saison ${saisonNr(e.seasonId)}${e.matchday ? `, Spieltag ${e.matchday}` : ""}${ort}`,
+      gut: e.gewicht > 0,
+    };
+  });
+  const staerkste = [...erinnerungen].sort((a, b) => Math.abs(b.gewicht) - Math.abs(a.gewicht))[0];
+
+  const wechsel = wechselListe(gameState);
+  const gmId = gm?.assignment.gmId ?? null;
+  const gekommen = gmId ? [...wechsel].reverse().find((w) => w.neuerGmId === gmId && w.teamId === teamId) : undefined;
+  const seit = saisonNr(gekommen?.seasonId ?? gm?.assignment.changedSeasonId ?? "season-1");
+  const platzInLiga = ligageldPlatzFuer(gameState, teamId);
+  const platz = [`Liga ${sponsorLigaVon(gameState, teamId)}`, platzInLiga ? `Platz ${platzInLiga}` : null].filter(Boolean).join(", ");
+  const stationSatz = [gm ? `${team.name} seit Saison ${seit}` : team.name, platz].filter(Boolean).join(" · ");
+
+  const wirkung: KlubAkteDetail["wirkung"] = [];
+  const zwischenMenschen = basis.mitspieler;
+  if (!zwischenMenschen) {
+    const tisch = klubTischWirkung(gameState, teamId, meinTeamId);
+    if (tisch.aufschlag > 0) wirkung.push({ art: "schlecht", text: `Ihre Spieler kosten dich ${Math.round(tisch.aufschlag * 100)} % mehr.` });
+    if (tisch.geduld < 0) wirkung.push({ art: "schlecht", text: "Am Tisch verlieren sie schneller die Geduld." });
+    if (tisch.geduld > 0) wirkung.push({ art: "gut", text: "Am Tisch haben sie mehr Geduld mit dir." });
+  }
+  // Der Kredit folgt der Klub-Beziehung (`loan-service.ts`: ab −4 kein Angebot, sonst Nachlass nach dem Wert).
+  if (basis.wert <= -4) wirkung.push({ art: "schlecht", text: "Von ihnen bekommst du keinen Kredit." });
+  else if (basis.wert >= 2) wirkung.push({ art: "gut", text: "Ein Kredit von ihnen ist etwas günstiger." });
+  if (wirkung.length === 0) wirkung.push({ art: "ruhig", text: "Geschäft wie mit jedem anderen auch." });
+
+  const kredite = (gameState.seasonState.loans ?? [])
+    .filter((l) => l.lenderType === "team" && l.status === "active")
+    .flatMap((l) => {
+      if (l.lenderTeamId === teamId && l.borrowerTeamId === meinTeamId) return [`Du schuldest ihnen noch ${geld(l.principalOutstanding)}.`];
+      if (l.lenderTeamId === meinTeamId && l.borrowerTeamId === teamId) return [`Sie schulden dir noch ${geld(l.principalOutstanding)}.`];
+      return [];
+    });
+
+  const stationen: string[] = [];
+  if (gekommen) {
+    const vorgaenger = getTeamGeneralManagerProfile(gekommen.alterGmId)?.name;
+    if (vorgaenger) stationen.push(`Hier Nachfolger von ${vorgaenger}${gekommen.grund ? ` (${ENTLASSUNGS_GRUND[gekommen.grund] ?? "entlassen"})` : ""}.`);
+  }
+  for (const w of [...wechsel].reverse()) {
+    if (!gmId || w.alterGmId !== gmId) continue;
+    stationen.push(`Früher bei ${nameVon(gameState, w.teamId)}, bis Saison ${saisonNr(w.seasonId)}${w.grund ? ` (${ENTLASSUNGS_GRUND[w.grund] ?? "entlassen"})` : ""}.`);
+  }
+
+  return {
+    ...basis,
+    stationen: stationen.slice(0, 3),
+    portraet: gm ? gmPortraetPfad(gm.assignment.gmId) : null,
+    charakterSatz: gm ? CHARAKTER_SATZ[managerCharakterFuer(gameState, teamId)](er) : null,
+    stationSatz,
+    zitat: staerkste ? ZITAT[staerkste.tat] : null,
+    erinnerungen: eintraege,
+    vonHausAus: klubStufe(klubStartwert(teamId, meinTeamId)),
+    wirkung,
+    arena: direkteDuelle(gameState, meinTeamId, teamId),
+    kredite,
+    geschaefte: (gameState.seasonState.angebote ?? [])
+      .filter(
+        (a) =>
+          a.status === "ausgefuehrt" &&
+          ((a.kaeuferTeamId === meinTeamId && a.verkaeuferTeamId === teamId) || (a.kaeuferTeamId === teamId && a.verkaeuferTeamId === meinTeamId)),
+      )
+      .reverse()
+      .slice(0, 4)
+      .map((a) => {
+        const spieler = spielerName(gameState, a.playerId);
+        const preis = geld(a.preis ?? a.betrag);
+        return {
+          id: a.id,
+          text: a.kaeuferTeamId === meinTeamId ? `${spieler} kam zu dir, ${preis}.` : `${spieler} ging zu ihnen, ${preis}.`,
+          wann: `Saison ${saisonNr(a.seasonId)}`,
+        };
+      }),
+  };
+}
