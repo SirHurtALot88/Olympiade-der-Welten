@@ -56,6 +56,12 @@ describe("Wirtschafts-Benchmark (Kurzversion, 3 Saisons)", () => {
     for (const z of alt.zeilen) expect(Math.abs(z.rest)).toBeLessThan(1e-6);
   });
 
+  it("Zinsen: Guthabenzins und Leitzins laufen mit, das Buch stimmt mit und ohne", () => {
+    const alt = lauf({ zinsen: false });
+    for (const z of alt.zeilen) expect(Math.abs(z.rest)).toBeLessThan(1e-6);
+    expect(alt.zeilen.map((z) => z.kasseSumme)).not.toEqual(e.zeilen.map((z) => z.kasseSumme));
+  });
+
   it("Weltfaktor: Würfel wie im Spiel, wirkt auf die Einnahmen, das Buch stimmt, ohne Faktor ist er 1", () => {
     const w = lauf({ saisons: 6, weltfaktor: "spiel" });
     for (const z of w.zeilen) {

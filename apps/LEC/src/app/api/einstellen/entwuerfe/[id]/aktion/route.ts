@@ -1,0 +1,28 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { prisma } from "@/lib/db/client";
+import { pruefeEntwurf, sendeEntwurf, verwirfEntwurf } from "@/lib/einstellen/entwuerfe";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 120;
+
+/**
+ * `{ aktion: "pruefen" | "senden" | "verwerfen", trotzdemNeu? }`. Nur mit Chris' Anmeldung (der Agent-Zugang darf hier nie durch).
+ * „pruefen“ ruft eBays Prüfaufruf (legt nichts an), „senden“ stellt wirklich ein und geht nur auf einen geprüften, seither unveränderten Entwurf.
+ */
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+  const b = (await req.json().catch(() => null)) as { aktion?: unknown; trotzdemNeu?: unknown } | null;
+  if (b?.aktion === "pruefen") {
+    const r = await pruefeEntwurf(prisma, params.id);
+    return NextResponse.json(r, { status: r.ok ? 200 : 422 });
+  }
+  if (b?.aktion === "senden") {
+    const r = await sendeEntwurf(prisma, params.id, b.trotzdemNeu === true);
+    return NextResponse.json(r, { status: r.ok ? 200 : 422 });
+  }
+  if (b?.aktion === "verwerfen") {
+    const ok = await verwirfEntwurf(prisma, params.id);
+    return NextResponse.json({ ok }, { status: ok ? 200 : 422 });
+  }
+  return NextResponse.json({ error: "bad_request", message: 'aktion muss "pruefen", "senden" oder "verwerfen" sein.' }, { status: 400 });
+}

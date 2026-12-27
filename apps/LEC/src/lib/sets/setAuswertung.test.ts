@@ -53,3 +53,14 @@ describe("Herkunft und Übrig", () => {
     expect(z.zurueckWert).toBe(20);
   });
 });
+
+describe("Displaypreis-Vorrang", () => {
+  const arts = [{ id: "a", set: "MZMU", name: "A", stock: 0, startMs: tag(50) }];
+  const verk = [{ articleId: "a", soldAt: tag(40), qty: 1, unitPrice: 10 }];
+  it("Cardmarket statt Annahme, Eintrag vor Cardmarket", () => {
+    expect(berechneSets(arts, verk, {}, now, undefined, 1, { MZMU: 68.13 })[0].preisQuelle).toBe("Cardmarket heute");
+    const z = berechneSets(arts, verk, { MZMU: { preis: 50, displays: 2 } }, now, undefined, 1, { MZMU: 68.13 })[0];
+    expect(z.preisQuelle).toBe("eingetragen");
+    expect(z.einsatz).toBe(100);
+  });
+});

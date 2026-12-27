@@ -443,7 +443,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <div className="bst-kv"><span>Topf 19 %</span><b className="bst-num">{stichtag.summe["19"].artikel} Artikel · {stichtag.summe["19"].stueck} Stück · EK {eur(stichtag.summe["19"].ekWert)}</b></div>
               <div className="bst-kv"><span>davon nie verkauft (Display) · neu eingestellt ab 12.12. ohne EK</span><b className="bst-num">{stichtag.gruende.display} · {stichtag.gruende.neu} Artikel</b></div>
               <div className="bst-kv"><span>davon von Hand mit USt-Rechnung (Haken im Artikel abgewählt)</span><b className="bst-num">{stichtag.gruende.ust ?? 0} Artikel</b></div>
-              <div className="bst-kv"><span>Topf § 25a: davon neu eingestellt mit EK (privat gekauft) · von Hand vorgemerkt</span><b className="bst-num">{stichtag.gruende.neu_ek ?? 0} · {stichtag.gruende.privat ?? 0} Artikel</b></div>
+              <div className="bst-kv"><span>Topf § 25a: davon mit EK eingetragen (privat gekauft) · von Hand vorgemerkt</span><b className="bst-num">{stichtag.gruende.neu_ek ?? 0} · {stichtag.gruende.privat ?? 0} Artikel</b></div>
               <div className="bst-kv"><span>Topf § 25a (schon verkauft, neu mit EK oder von Hand)</span><b className="bst-num">{stichtag.summe["25a"].artikel} Artikel · {stichtag.summe["25a"].stueck} Stück · EK {eur(stichtag.summe["25a"].ekWert)}</b></div>
               <div className="bst-kv"><span>Ersparnis durch § 25a (16 % des EK im Topf § 25a)</span><b className="bst-num">{eur(Math.round(stichtag.summe["25a"].ekWert * (19 / 119) * 100) / 100)}</b></div>
               <details style={{ marginTop: 8 }}>
@@ -460,7 +460,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </>
           ) : null}
           <Erklaerung>
-            Regel (Chris, 12.12.2026): Alles ist § 25a (Nachkäufe von privat), außer Artikel, die noch nie verkauft wurden, und Artikel, die ab 12.12.2026 ohne EK neu eingestellt werden (Display-Ware): die gehen in den Topf 19 %. Neu eingestellt mit EK heißt privat gekauft und geht in § 25a (Chris, 13.12.2026). Der Haken „privat gekauft“ im Artikel zeigt den Topf; abgehakt oder angehakt gegen die Regel gilt von Hand. Ab 01.01.2027: neu eingestellte Artikel ohne EK 19 %, mit EK § 25a (Vorschlag, jeder Zugang wird bestätigt), Nachkauf von Bestandskarten § 25a (außer ausdrücklich 19 %). Verkauft wird zuerst aus dem Topf 19 %.
+            Regel (Chris, 12.12.2026): Alles ist § 25a (Nachkäufe von privat), außer Artikel, die noch nie verkauft wurden, und Artikel, die ab 12.12.2026 ohne EK neu eingestellt werden (Display-Ware): die gehen in den Topf 19 %. Ein eingetragener EK heißt privat gekauft und geht in § 25a, auch bei nie verkauftem Altbestand (Chris, 13.12. und 27.12.2026); ausdrücklich „mit USt gekauft“ bleibt 19 %. Der Haken „privat gekauft“ im Artikel zeigt den Topf; abgehakt oder angehakt gegen die Regel gilt von Hand. Ab 01.01.2027: neu eingestellte Artikel ohne EK 19 %, mit EK § 25a (Vorschlag, jeder Zugang wird bestätigt), Nachkauf von Bestandskarten § 25a (außer ausdrücklich 19 %). Verkauft wird zuerst aus dem Topf 19 %.
           </Erklaerung>
         </section>
 

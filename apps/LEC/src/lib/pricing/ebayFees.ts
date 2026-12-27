@@ -147,6 +147,29 @@ export function saleFees(sales: ReadonlyArray<FeeSale>, settings: CostSettingsVa
  * Summe der Gebuehren (`saleFees`) je Fenster und Schluessel: ein Verkauf zaehlt in jedem Fenster, das nicht nach ihm beginnt
  * (dieselbe Regel wie das Abbilden der Bestellungen auf die Fenster 30/90/365/Gesamt).
  */
+/**
+ * Vom Käufer gezahlter Versand je Fenster und Artikel, getrennt nach Steuer-Regel des Verkaufsdatums (vor / ab 01.01.2027).
+ * Gleiche Fensterlogik wie `windowFeeTotals`; der Versand ist im Nettoumsatz Einnahme, das Porto steht getrennt in den Kosten.
+ */
+export function windowShippingTotals<W extends string>(
+  windows: ReadonlyArray<{ window: W; windowFrom: Date }>,
+  sales: ReadonlyArray<{ key: string; soldAt: Date; shipping: number }>
+): Map<W, Map<string, { klein: number; regel: number }>> {
+  const out = new Map<W, Map<string, { klein: number; regel: number }>>();
+  for (const w of windows) {
+    const byKey = new Map<string, { klein: number; regel: number }>();
+    for (const s of sales) {
+      if (s.soldAt < w.windowFrom || !(s.shipping > 0)) continue;
+      const cur = byKey.get(s.key) ?? { klein: 0, regel: 0 };
+      if (umsatzsteuerAm(s.soldAt)) cur.regel += s.shipping;
+      else cur.klein += s.shipping;
+      byKey.set(s.key, cur);
+    }
+    out.set(w.window, byKey);
+  }
+  return out;
+}
+
 export function windowFeeTotals<W extends string>(
   windows: ReadonlyArray<{ window: W; windowFrom: Date }>,
   sales: ReadonlyArray<Pick<FeeSale, "key" | "soldAt">>,

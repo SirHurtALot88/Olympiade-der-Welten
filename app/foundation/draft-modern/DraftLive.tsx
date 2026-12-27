@@ -614,7 +614,7 @@ export function LiveTicker({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | nul
             <Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} />
             <b className="drf-pl" role="link" title="Vergeben · Klick öffnet das Profil" onClick={() => { if (e.playerId) k.profil(e.playerId); }}>{e.playerId ? spielerName(k, e.playerId) : "—"}</b>
             <small>{k.teamKuerzel(e.teamId)}</small>
-            {e.quelle === "sonderregel" ? <small title={MASKOTTCHEN_ERKLAERUNG}>Maskottchen von P-S</small> : null}
+            {e.quelle === "sonderregel" ? <small title={MASKOTTCHEN_ERKLAERUNG}>Maskottchen von Project Suicide</small> : null}
             {e.top3 && e.playerId && e.top3.indexOf(e.playerId) > 0 ? <small title="Die KI wählt unter ihren Top 3 (gewichtet nach Bewertungsabstand)">nahm Platz {e.top3.indexOf(e.playerId) + 1}</small> : null}
             <em className="t">{de(e.abloese ?? 0)}</em>
           </span>

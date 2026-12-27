@@ -9,8 +9,12 @@ export function agentTokenAusKopf(authorization: string | null | undefined): str
   return m ? m[1] : null;
 }
 
-/** Wo ein Agent-Token überhaupt gilt: nur lesen (GET/HEAD) und nur unter /api, nie Anmeldung und Verwaltung der Schlüssel. */
+/** Der einzige Schreibweg des Agenten (Chris 27.12.2026): Entwürfe für neue eBay-Angebote anlegen. Prüfen, Ändern, Freigeben, Einstellen gehen nur mit Anmeldung. */
+export const AGENT_SCHREIBWEG = "/api/einstellen/entwuerfe";
+
+/** Wo ein Agent-Token überhaupt gilt: nur lesen (GET/HEAD) und nur unter /api, nie Anmeldung und Verwaltung der Schlüssel; Ausnahme: Entwürfe anlegen. */
 export function agentZugangErlaubt(method: string, pathname: string): boolean {
+  if (method === "POST" && pathname === AGENT_SCHREIBWEG) return true;
   if (method !== "GET" && method !== "HEAD") return false;
   if (!pathname.startsWith("/api/")) return false;
   const gesperrt = ["/api/auth", "/api/agent-token", "/api/widget-schluessel"];

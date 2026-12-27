@@ -6,14 +6,16 @@
  * „Deine Woche“ (die drei Karten groß, daneben die Assistentin). Nichts hier rechnet Spielwerte, alles kommt von außen.
  */
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AnsageListe, type AnsageAnzeige } from "@/app/foundation/start-kalender/Ansage";
+import { URTEIL_WORT, VorschauDisziplinBlock, VorschauFuss, VorschauStar } from "@/app/foundation/start-kalender/GegnerVorschau";
 import { KalenderWochen } from "@/app/foundation/start-kalender/KalenderWochen";
 import { Bild, punkteText } from "@/app/foundation/start-kalender/teile";
 import { SaisonLauf } from "@/app/foundation/start-kalender/SaisonLauf";
 import type { KartenAktion, KartenInhalt } from "@/app/foundation/start-kalender/karten-inhalt";
 import type { AngestossenZeile } from "@/lib/foundation/start-kalender/angestossen";
+import type { GegnerVorschau } from "@/lib/foundation/start-kalender/gegner-vorschau";
 import type { StartKalenderModell } from "@/lib/foundation/start-kalender/modell";
 import { zonenKlasse, ZONEN_WORT, type LigaZeile, type NaechsterSpieltag } from "@/lib/foundation/startseite-modern";
 import type { StartSpieler } from "@/lib/foundation/startseite-neu";
@@ -28,6 +30,10 @@ export type StartKalenderProps = {
   modell: StartKalenderModell;
   eigenesTeam: { name: string; logoUrl: string | null; logoInitials: string };
   naechstes: NaechsterSpieltag | null;
+  /** Gegnervorschau zum nächsten Spiel; `zuletzt` sind die Tagespunkte des Gegners, ältester zuerst. */
+  vorschau: (GegnerVorschau & { zuletzt: number[] }) | null;
+  /** Kurzfassung für eine kommende Kalenderwoche (Wochennummer), `null` ohne Gegner. */
+  kurzVorschau: (wochenNr: number) => GegnerVorschau | null;
   aufstellung: Record<string, StartSpieler[]>;
   ligaName: string;
   tabelle: LigaZeile[];
@@ -84,9 +90,13 @@ function useVolleFlaeche(ref: React.RefObject<HTMLDivElement | null>) {
   }, [ref]);
 }
 
-function Kalender({ modell, offeneKarten }: { modell: StartKalenderModell; offeneKarten: number }) {
+function Kalender({ modell, offeneKarten, kurzVorschau, tabelle }: { modell: StartKalenderModell; offeneKarten: number; kurzVorschau: StartKalenderProps["kurzVorschau"]; tabelle: LigaZeile[] }) {
   const [gewaehlt, setGewaehlt] = useState<number | null>(null);
   const zelle = modell.zellen.find((z) => z.nr === (gewaehlt ?? modell.aktuellNr)) ?? modell.zellen[0];
+  // Nur auf Klick: eine kommende Woche zeigt die Gegnervorschau in Kurzform (die laufende steht schon groß darunter).
+  const kurzNr = zelle?.stand === "kommt" && zelle.gegner ? zelle.nr : null;
+  const kurz = useMemo(() => (kurzNr == null ? null : kurzVorschau(kurzNr)), [kurzNr, kurzVorschau]);
+  const kurzRang = kurz ? tabelle.find((z) => z.teamId === kurz.gegnerTeamId)?.rang : null;
   return (
     <section className="skal-tafel skal-kalender" data-testid="start-kalender" aria-label="Dein Kalender">
       <header>
@@ -98,9 +108,21 @@ function Kalender({ modell, offeneKarten }: { modell: StartKalenderModell; offen
       {zelle ? (
         <div className="skal-auskunft" data-testid="start-wochenauskunft">
           <b>{zelle.titel}</b>
-          {zelle.auskunft.map((text) => (
-            <span key={text}>{text}</span>
+          {zelle.auskunft.map((text, i) =>
+            // Die Disziplin-Namen stehen bei der Vorschau schon mit den Rängen dahinter.
+            kurz && i === 1 ? null : <span key={text}>{text}</span>,
+          )}
+          {kurzRang != null ? <span>Zurzeit {kurzRang}. der Liga</span> : null}
+          {kurz?.disziplinen.map((d) => (
+            <span key={d.disciplineId} data-testid="kurzvorschau-diszi">
+              {d.name}: du Rang {d.rangEigen ?? "offen"}, sie Rang {d.rangGegner ?? "offen"}{d.urteil && d.urteil !== "offen" ? <i className={`is-${d.urteil}`}> {URTEIL_WORT[d.urteil]}</i> : null}
+            </span>
           ))}
+          {kurz?.star ? (
+            <span data-testid="kurzvorschau-star">
+              Pass auf: {kurz.star.name} ({kurz.star.disziplinName})
+            </span>
+          ) : null}
           {zelle.nr === modell.aktuellNr && offeneKarten > 0 ? <span className="is-gold">{offeneKarten === 1 ? "Eine Karte wartet auf dich" : `${offeneKarten} Karten warten auf dich`}</span> : null}
         </div>
       ) : null}
@@ -108,16 +130,18 @@ function Kalender({ modell, offeneKarten }: { modell: StartKalenderModell; offen
   );
 }
 
-const rangZeile = (rang: number | null | undefined, punkte: number | null | undefined) =>
-  [rang != null ? `${rang}.` : null, punkte != null ? `${punkteText(punkte)} Punkte` : null].filter(Boolean).join(" · ");
+const rangZeile = (rang: number | null | undefined, punkte: number | null | undefined, liga?: string) =>
+  [rang != null ? `${rang}.${liga ? ` in ${liga}` : ""}` : null, punkte != null ? `${punkteText(punkte)} Punkte` : null].filter(Boolean).join(" · ");
 
 function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
   const { naechstes, eigenesTeam } = props;
   const gegner = naechstes?.gegner ?? null;
   const eigen = props.tabelle.find((z) => z.istEigen);
   const ruhen = props.assistentin?.ruhen ?? [];
+  // Die Vorschau nur auf der Startsicht; in „Deine Woche“ ist die Spalte dafür zu schmal.
+  const vorschau = props.sicht === "start" ? props.vorschau : null;
   return (
-    <section className="skal-tafel skal-spiel" data-testid="start-naechstes-spiel" aria-label="Nächstes Spiel">
+    <section className={`skal-tafel skal-spiel${vorschau ? " is-vorschau" : ""}`} data-testid="start-naechstes-spiel" aria-label="Nächstes Spiel">
       <header>
         <h2>Nächstes Spiel</h2>
         {naechstes ? <small>Spieltag {naechstes.nummer}{naechstes.heim == null ? "" : naechstes.heim ? " · Heim" : " · Auswärts"}</small> : null}
@@ -130,14 +154,15 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
             <div className="skal-seite">
               <Bild src={eigenesTeam.logoUrl} kuerzel={eigenesTeam.logoInitials} className="skal-wappen" />
               <b>{eigenesTeam.name}</b>
-              <small>{rangZeile(eigen?.rang, eigen?.punkte)}</small>
+              <small>{rangZeile(eigen?.rang, eigen?.punkte, vorschau ? props.ligaName : undefined)}</small>
             </div>
             <span>gegen</span>
             {gegner ? (
               <button type="button" className="skal-seite" onClick={() => props.onTeam(gegner.teamId)} aria-label={`Teamprofil ${gegner.name}`}>
                 <Bild src={gegner.logoUrl} kuerzel={gegner.logoInitials} className="skal-wappen" />
                 <b>{gegner.name}</b>
-                <small>{rangZeile(gegner.rang, gegner.punkte)}</small>
+                <small>{rangZeile(gegner.rang, gegner.punkte, vorschau ? props.ligaName : undefined)}</small>
+                {vorschau && vorschau.zuletzt.length > 0 ? <small>zuletzt {aufzaehlung(vorschau.zuletzt.map(punkteText))} Punkte</small> : null}
               </button>
             ) : (
               <div className="skal-seite">
@@ -145,8 +170,12 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
               </div>
             )}
           </div>
+          {vorschau?.star ? <VorschauStar star={vorschau.star} spielerBild={props.spielerBild} onSpieler={props.onSpieler} /> : null}
+          {vorschau ? <p className="skal-sotreten">So treten sie wohl an</p> : null}
           <div className="skal-diszis">
-            {naechstes.karten.map((karte) => (
+            {naechstes.karten.map((karte) => {
+              const gegnerDiszi = vorschau?.disziplinen.find((d) => d.disciplineId === karte.disciplineId);
+              return (
               <div key={karte.disciplineId} className="skal-diszi">
                 <p>
                   <b>
@@ -157,7 +186,9 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
                     {[karte.plaetze != null ? `${karte.plaetze} Plätze` : null, `${karte.siegPunkte} Punkte für den Sieg`].filter(Boolean).join(" · ")}
                   </small>
                 </p>
+                {gegnerDiszi ? <VorschauDisziplinBlock d={gegnerDiszi} spielerBild={props.spielerBild} onSpieler={props.onSpieler} /> : null}
                 <div className="skal-reihe">
+                  {gegnerDiszi ? <span className="skal-dulabel">Du:</span> : null}
                   {(props.aufstellung[karte.disciplineId] ?? []).slice(0, 8).map((s) => (
                     <button type="button" key={s.playerId} title={s.name} onClick={() => props.onSpieler(s.playerId)}>
                       <Bild src={s.bild} kuerzel={s.name.slice(0, 1)} className="skal-kopf" />
@@ -166,23 +197,29 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
                   {(props.aufstellung[karte.disciplineId] ?? []).length === 0 ? <span className="skal-still">noch keine Aufstellung</span> : null}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
+          {vorschau ? <VorschauFuss v={vorschau} /> : null}
           {ruhen.length > 0 ? <p className="skal-still">Deine Assistentin schont: {ruhen.slice(0, 3).join(", ")}{ruhen.length > 3 ? ` und ${ruhen.length - 3} weitere` : ""}.</p> : null}
           {props.ansage?.gegner && props.sicht === "start" ? <p className="skal-gegneransage">{props.ansage.gegner}</p> : null}
-          {props.ansage && props.sicht === "start" ? (
-            <button type="button" className="skal-knopf is-gold" data-testid="start-ansage-machen" onClick={() => props.onSicht("woche")}>
-              {ansageKnopfText(props.ansage)}
+          <div className="skal-knoepfe">
+            {props.ansage && props.sicht === "start" ? (
+              <button type="button" className="skal-knopf is-gold" data-testid="start-ansage-machen" onClick={() => props.onSicht("woche")}>
+                {ansageKnopfText(props.ansage)}
+              </button>
+            ) : null}
+            <button type="button" className="skal-knopf" onClick={() => props.onAnsicht("lineup")}>
+              Einsatzliste ansehen
             </button>
-          ) : null}
-          <button type="button" className="skal-knopf" onClick={() => props.onAnsicht("lineup")}>
-            Einsatzliste ansehen
-          </button>
+          </div>
         </>
       )}
     </section>
   );
 }
+
+const aufzaehlung = (teile: string[]) => (teile.length <= 1 ? (teile[0] ?? "") : `${teile.slice(0, -1).join(", ")} und ${teile.at(-1)}`);
 
 function ansageKnopfText(a: AnsageAnzeige): string {
   if (a.gewaehlt === "nichts") return "Heute ohne Ansage";
@@ -342,8 +379,8 @@ export default function StartKalender(props: StartKalenderProps) {
     <div className={`skal is-${props.sicht}`} ref={wurzel} data-testid="start-kalender-seite">
       {props.sicht === "start" ? (
         <>
-          <Kalender modell={props.modell} offeneKarten={props.karten.length} />
-          <div className="skal-raster">
+          <Kalender modell={props.modell} offeneKarten={props.karten.length} kurzVorschau={props.kurzVorschau} tabelle={props.tabelle} />
+          <div className={`skal-raster${props.vorschau ? " is-vorschau" : ""}`}>
             <NaechstesSpiel props={props} />
             <Braucht props={props} />
             <Rechts props={props} />

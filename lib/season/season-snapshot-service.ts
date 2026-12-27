@@ -2,6 +2,7 @@ import { erinnerungsfotosFuerSnapshot } from "@/lib/feier/feier-spielstand";
 import { playoffErgebnisFuer } from "@/lib/season/auf-abstieg";
 import { preisVertragFuer } from "@/lib/marktwert/marktwert-spielstand";
 import type {
+  SeasonSnapshotGeneralManagerRecord,
   DisciplineCategory,
   GameState,
   SeasonSnapshotPlayerPerformanceRecord,
@@ -23,6 +24,7 @@ import { buildPlayerRatingContractMap } from "@/lib/foundation/player-rating-con
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { buildTeamObjectiveOverview } from "@/lib/board/team-season-objectives-service";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
+import { gmWechselDerSaison } from "@/lib/foundation/gm-story";
 import {
   buildTeamDisciplineRankSnapshotRecords,
   findTeamStrengthRankCapture,
@@ -607,12 +609,11 @@ function buildSeasonSnapshotRecord(
         gmTitle: generalManager.profile.title,
         gmArchetype: generalManager.profile.archetype,
         assignedSeasonId: generalManager.assignment.assignedSeasonId,
-        source: generalManager.assignment.source,
+        // A5: Vorgänger und Grund nur in der Saison des Wechsels, sonst stünde „Nachfolger von“ in jeder Folgesaison.
+        ...(gmWechselDerSaison(generalManager.assignment, seasonId) as Pick<SeasonSnapshotGeneralManagerRecord, "source" | "previousGmId" | "dismissalReason">),
         influencePct: generalManager.assignment.influencePct,
         boardConfidenceValue: boardConfidence?.value ?? null,
         boardPressure: boardConfidence?.pressure ?? null,
-        previousGmId: generalManager.assignment.previousGmId ?? null,
-        dismissalReason: generalManager.assignment.dismissalReason ?? null,
       };
     })
     .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))

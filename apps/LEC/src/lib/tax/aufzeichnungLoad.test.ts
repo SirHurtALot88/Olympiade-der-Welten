@@ -14,7 +14,7 @@ describe("§ 25a-Dateien mit Datenbank", () => {
   let alt: string;
   beforeEach(async () => {
     db = await createTestDb();
-    display = (await db.prisma.article.create({ data: { nameNormalized: "display", nameRaw: "Display", stock: 2, currentEk: 1, createdAt: new Date("2026-11-01T12:00:00Z") } })).id;
+    display = (await db.prisma.article.create({ data: { nameNormalized: "display", nameRaw: "Display", stock: 2, currentEk: null, createdAt: new Date("2026-11-01T12:00:00Z") } })).id;
     alt = (await db.prisma.article.create({ data: { nameNormalized: "alt", nameRaw: "Alt", stock: 3, currentEk: 0.5, createdAt: new Date("2026-11-01T12:00:00Z") } })).id;
     await db.prisma.sale.create({ data: { articleId: alt, soldAt: new Date("2025-01-01T10:00:00Z"), qty: 1, unitPrice: 3, source: "t" } });
   }, T);
@@ -29,7 +29,7 @@ describe("§ 25a-Dateien mit Datenbank", () => {
     const d = await stichtagDatei(db.prisma);
     expect(d.name).toBe("stichtag-31-12-2026.csv");
     expect(d.csv).toContain(`${alt};Alt;§ 25a;schon verkauft: Nachkauf von privat;3;0,50;1,50`);
-    expect(d.csv).toContain(`${display};Display;19 %;nie verkauft (Display-Ware);2;1,00;2,00`);
+    expect(d.csv).toContain(`${display};Display;19 %;nie verkauft (Display-Ware);2;;`);
     expect(d.csv).toMatch(/Festgeschrieben am 05\.01\.2027/);
   }, T);
 

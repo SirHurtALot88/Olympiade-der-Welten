@@ -97,6 +97,8 @@ export interface SetZeile {
   preis: number | null;
   einsatz: number | null;
   einsatzIstAnnahme: boolean;
+  /** Woher der Displaypreis stammt. */
+  preisQuelle: "eingetragen" | "Chris (Erinnerung)" | "Cardmarket heute" | "Annahme" | "-";
   /** Umsatz brutto geteilt durch Einsatz. */
   quoteBrutto: number | null;
   nettoQuote: number | null;
@@ -125,6 +127,7 @@ export function berechneSets(
   nowMs: number,
   kosten: Kosten = KOSTEN_STANDARD,
   mindestArtikel = 5,
+  cmPreise: Record<string, number> = {},
 ): SetZeile[] {
   const artMap = new Map(artikel.map((a) => [a.id, a]));
   const proSet = new Map<string, SetEingabeArtikel[]>();
@@ -182,7 +185,9 @@ export function berechneSets(
     const tageOnline = einstellMs !== null ? Math.max(1, Math.floor((nowMs - einstellMs) / TAG_MS)) : null;
 
     const displays = ein.displays ?? (releaseIso ? (ANNAHME_SET[set]?.displays ?? ANNAHME_DISPLAYS) : null);
-    const preis = ein.preis ?? (releaseIso ? (ANNAHME_SET[set]?.preis ?? ANNAHME_PREIS) : null);
+    const cm = cmPreise[set];
+    const preis = ein.preis ?? ANNAHME_SET[set]?.preis ?? (cm !== undefined ? Math.round(cm * 100) / 100 : releaseIso ? ANNAHME_PREIS : null);
+    const preisQuelle: SetZeile["preisQuelle"] = preis === null ? "-" : ein.preis != null ? "eingetragen" : ANNAHME_SET[set] ? "Chris (Erinnerung)" : cm !== undefined ? "Cardmarket heute" : "Annahme";
     const einsatzIstAnnahme = ein.displays == null || ein.preis == null;
     const einsatz = displays !== null && preis !== null ? displays * preis : null;
     let tageBisBezahlt: number | null = null;
@@ -226,6 +231,7 @@ export function berechneSets(
       preis,
       einsatz,
       einsatzIstAnnahme,
+      preisQuelle,
       quoteBrutto: einsatz ? umsatz / einsatz : null,
       nettoQuote: einsatz ? netto / einsatz : null,
       tageBisBezahlt,

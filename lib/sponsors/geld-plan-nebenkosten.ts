@@ -1,6 +1,6 @@
 /**
  * GELD_PLAN_KOSTEN (26.12., Doku `docs/regeln/geld-rest.md`): die Kosten einer abgeschlossenen Saison, die die Geldregel sonst nicht kennt: Kreditzinsen,
- * Gebaeude-Wartung, Ereignisse und Behandlung. Aus denselben Zeilen wie der Kontoauszug (gezeigt = gebucht).
+ * Gebaeude-Wartung, Ereignisse, Behandlung und Strafzinsen auf ein Minus. Aus denselben Zeilen wie der Kontoauszug (gezeigt = gebucht).
  *
  * Zinsen zaehlen nur, soweit sie das Spiel verlassen (Bank): Zinsen an einen verleihenden Klub bleiben in der Kassensumme.
  * Vor dem Saisonwechsel aufrufen: das Ereignisbuch wird beim Wechsel gekuerzt.
@@ -8,7 +8,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildKontoauszuege, type KontoauszugArt } from "@/lib/finance/kontoauszug";
 
-const ARTEN: ReadonlySet<KontoauszugArt> = new Set<KontoauszugArt>(["gebaeude_wartung", "ereignis", "leiden_behandlung_spieltag"]);
+const ARTEN: ReadonlySet<KontoauszugArt> = new Set<KontoauszugArt>(["gebaeude_wartung", "ereignis", "leiden_behandlung_spieltag", "strafzins_spieltag"]);
 
 /** Nebenkosten beider Ligen in C (positiv = Geld ist abgeflossen). */
 export function geldNebenkostenDerSaison(gameState: GameState, seasonId: string): number {

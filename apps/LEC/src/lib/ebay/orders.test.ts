@@ -21,7 +21,7 @@ describe("eBay-Bestellungen umrechnen (rein)", () => {
     expect(storniert).toEqual([]);
     expect(zeilen).toHaveLength(2);
     expect(zeilen[0]).toMatchObject({ orderRef: "16-15356-57206", qty: 2, unitPrice: 49.99, legacyItemId: "111" });
-    expect(meta.get("16-15356-57206")).toEqual({ country: "DE", shippingPaid: 1.95, state: null, shippedAt: null });
+    expect(meta.get("16-15356-57206")).toEqual({ country: "DE", shippingPaid: 1.95, state: null, shippedAt: null, buyer: null });
   });
   it("stornierte Bestellungen getrennt, ohne Positionen", () => {
     const r = ebayBestellungen([bestellung({ cancelStatus: { cancelState: "CANCELED" } })]);
