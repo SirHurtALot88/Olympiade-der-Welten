@@ -90,3 +90,48 @@ describe("Beleg durch Zielbestellung", () => {
     expect(await db.prisma.shopOrder.count({ where: { ref: "ALT1" } })).toBe(1);
   });
 });
+
+describe("Käufer-Vergleich", () => {
+  const geliefert = [...Array.from({ length: 10 }, (_, i) => `B${i}`), "ZIEL"];
+  async function pos(ref: string, am: string, billbeeId: string | null) {
+    await db.prisma.shopOrder.create({ data: { ref, billbeeId, placedAt: new Date(am), items: { create: [{ title: "Maskerade", qty: 1, unitPrice: 14.99 }] } } });
+  }
+  async function kaeufer(m: Record<string, string>) {
+    await db.prisma.appSetting.create({ data: { key: "bestellungen.kaeufer", value: JSON.stringify(m) } });
+  }
+
+  it("gleiche Karte bei einem anderen Käufer ist kein Beleg", async () => {
+    for (let i = 0; i < 10; i++) await bestellung(`B${i}`, "2026-12-20T10:00:00Z", String(i));
+    await pos("ZIEL", "2026-12-14T11:09:00Z", "1");
+    await pos("QUELLE", "2026-12-14T13:03:00Z", "2");
+    await kaeufer({ ZIEL: "anna|10115", QUELLE: "bert|20095" });
+    const r = await raeumeZusammengefuehrteAuf(db.prisma, geliefert, ab, now);
+    expect(r.entfernt).toEqual([]);
+    expect(r.ohneZiel).toEqual(["QUELLE"]);
+  });
+
+  it("gleicher Käufer ist ein Beleg", async () => {
+    for (let i = 0; i < 10; i++) await bestellung(`B${i}`, "2026-12-20T10:00:00Z", String(i));
+    await pos("ZIEL", "2026-12-14T11:09:00Z", "1");
+    await pos("QUELLE", "2026-12-14T13:03:00Z", "2");
+    await kaeufer({ ZIEL: "anna|10115", QUELLE: "anna|10115" });
+    const r = await raeumeZusammengefuehrteAuf(db.prisma, geliefert, ab, now);
+    expect(r.entfernt).toEqual(["QUELLE"]);
+  });
+
+  it("holt 13-15560-09782 einmalig zurück und entfernt sie nicht wieder", async () => {
+    for (let i = 0; i < 10; i++) await bestellung(`B${i}`, "2026-12-20T10:00:00Z", String(i));
+    await pos("ZIEL", "2026-12-14T11:09:00Z", "1");
+    await db.prisma.appSetting.create({ data: { key: "bestellungen.zusammengefuehrt", value: JSON.stringify([{ ref: "13-15560-09782", placedAt: "2026-12-14T13:03:59.000Z", entferntAm: "2026-12-27T06:41:00.000Z", items: [{ title: "Maskerade", qty: 1, unitPrice: 14.99 }] }]) } });
+    const r = await raeumeZusammengefuehrteAuf(db.prisma, geliefert, ab, now);
+    expect(r.wiederhergestellt).toEqual(["13-15560-09782"]);
+    const r2 = await raeumeZusammengefuehrteAuf(db.prisma, geliefert, ab, now);
+    expect(r2.entfernt).toEqual([]);
+    expect(await db.prisma.shopOrder.count({ where: { ref: "13-15560-09782" } })).toBe(1);
+    expect((await db.prisma.shopOrder.findUnique({ where: { ref: "13-15560-09782" } }))?.shippingPaid).toBe(6.49);
+    // schon früher ohne Versand zurückgeholt: wird nachgetragen
+    await db.prisma.shopOrder.update({ where: { ref: "13-15560-09782" }, data: { shippingPaid: null } });
+    await raeumeZusammengefuehrteAuf(db.prisma, geliefert, ab, now);
+    expect((await db.prisma.shopOrder.findUnique({ where: { ref: "13-15560-09782" } }))?.shippingPaid).toBe(6.49);
+  });
+});

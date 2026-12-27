@@ -8,6 +8,9 @@
  * Fog of War: die Seite gehoert dem aktiven Manager (`teamId`). Das Kreditregister der Liga ist oeffentlich und exakt (PM-Entscheidung
  * 22.11.), die Kasse fremder Teams bleibt verborgen: sie steht in keiner Zeile dieses Modells.
  */
+import type { ZinsSaetze } from "@/lib/finance/zinsen";
+import { bekommtPflichtkredit } from "@/lib/finance/geld-selbst";
+import { leitzinsFuer, zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
 import { saisonKreditVorschlag, type SaisonKreditVorschlag } from "@/lib/finance/saison-kredit";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { alsJahresrateKredit, alsRatenKredit, istRatenKredit, kreditPlan, kreditRatenAktiv, type KreditPlan } from "@/lib/finance/kredit-raten";
@@ -131,6 +134,8 @@ export type KreditSeitenModell = {
   rateJeSaison: number;
   rateJeSpieltag: number;
   zinsSchnitt: number;
+  /** Stempel `zinsen`: Leitzins, Dispo und Guthabenzins dieser Saison; `null` ohne die Regel. */
+  zinsSaetze?: ZinsSaetze | null;
   planEinnahmen: number;
   schuldendienst: number;
   vorstand: { vertrauen: number | null; anteil: number; stufe: string };
@@ -142,7 +147,7 @@ export type KreditSeitenModell = {
   /** SAISON_KREDIT: die Vorschau zeigt bis Saisonende ins Minus; der eine Kredit, der das deckt (ganze C). `null` sonst. */
   saisonKredit: SaisonKreditVorschlag | null;
   /** Kasse im Minus: der Notkredit der Bank am Ende des Kauffensters (Fehlbetrag, Laufzeit, Zins, Rate). */
-  notkredit: { fehlbetrag: number; saisons: number; zins: number; rateJeSpieltag: number } | null;
+  notkredit: { fehlbetrag: number; saisons: number; zins: number; rateJeSpieltag: number; /** `false`: das Team entscheidet selbst, die Bank legt nichts auf. */ kommtVonSelbst: boolean } | null;
 };
 
 export function geberName(gameState: GameState, loan: Pick<LoanRecord, "lenderType" | "lenderTeamId">): string {
@@ -258,11 +263,12 @@ export function baueKreditSeitenModell(gameState: GameState, teamId: string): Kr
   const rateJeSaison = getTeamAnnualLoanInstallment(gameState, teamId);
   const zinsSchnitt = schulden > 0 ? aktive.reduce((s, k) => s + k.restschuld * k.zins, 0) / schulden : 0;
   const planEinnahmen = erwarteteEinnahmenFuer(gameState, teamId);
+  const zinsSaetze = zinsSaetzeFuer(gameState);
   const freigabe = resolveVorstandFreigabe(gameState, teamId);
   const phase = evaluateGamePhaseAction(gameState, "credit_take");
 
   const bankZinsFuer = (id: string) =>
-    computeLoanTerms({ principal: 1, termSeasons: 1, finances: gameState.teamIdentities.find((i) => i.teamId === id)?.finances ?? 5 }).interestRatePerSeason;
+    computeLoanTerms({ principal: 1, termSeasons: 1, finances: gameState.teamIdentities.find((i) => i.teamId === id)?.finances ?? 5, leitzins: leitzinsFuer(gameState) }).interestRatePerSeason;
   const liga: LigaZeile[] = gameState.teams.map((t) => {
     const rate = getTeamAnnualLoanInstallment(gameState, t.teamId);
     const plan = erwarteteEinnahmenFuer(gameState, t.teamId);
@@ -299,12 +305,13 @@ export function baueKreditSeitenModell(gameState: GameState, teamId: string): Kr
   let notkredit: KreditSeitenModell["notkredit"] = null;
   if (team.cash < -0.01) {
     const fehlbetrag = r1(-team.cash);
-    const terms = computeLoanTerms({ principal: fehlbetrag, termSeasons: INSOLVENCY_BACKSTOP_TERM_SEASONS, finances: finanzwert });
+    const terms = computeLoanTerms({ principal: fehlbetrag, termSeasons: INSOLVENCY_BACKSTOP_TERM_SEASONS, finances: finanzwert, leitzins: leitzinsFuer(gameState) });
     notkredit = {
       fehlbetrag,
       saisons: INSOLVENCY_BACKSTOP_TERM_SEASONS,
       zins: terms.interestRatePerSeason,
       rateJeSpieltag: r2(terms.installmentPerSeason / nEff),
+      kommtVonSelbst: bekommtPflichtkredit(gameState, teamId),
     };
   }
 
@@ -325,6 +332,7 @@ export function baueKreditSeitenModell(gameState: GameState, teamId: string): Kr
     rateJeSaison,
     rateJeSpieltag: r2(rateJeSaison / nEff),
     zinsSchnitt,
+    zinsSaetze,
     planEinnahmen,
     schuldendienst: planEinnahmen > 0 ? rateJeSaison / planEinnahmen : 0,
     vorstand: { vertrauen: freigabe.vertrauen ?? gameState.seasonState.boardConfidence?.[teamId]?.value ?? null, anteil: freigabe.anteil, stufe: freigabe.stufe },

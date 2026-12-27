@@ -45,6 +45,8 @@ export interface WindowAggregate {
   revenue: number;
   /** Nettoumsatz (siehe `umsatzNetto`); fehlt bei alten Staenden. */
   revenueNetto?: number;
+  /** Vom Käufer gezahlter Versand (brutto) der Verkäufe im Fenster; nur für den Cockpit-Umsatz, nicht im Artikelumsatz. */
+  versand?: number;
   ek: number;
   ebayFeeTotal: number;
   shippingCost: number;

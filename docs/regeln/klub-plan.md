@@ -1,0 +1,78 @@
+# Klub-Plan: jeder KI-Klub führt einen Plan (Paket K2, 27.12.)
+
+Stempel `seasonState.klubPlanRegel` (`lib/resolve/klub-plan.ts`), nur neue Spiele, Rückweg `OLY_KLUB_PLAN=alt`, Notbremse `alt-sofort`.
+Die Pläne selbst stehen in `seasonState.klubPlan` (je KI-Klub). Konzept: `klugere-ki-27-12.md`, Abschnitte 3 und 4.
+
+## Chris, wörtlich
+
+- 27.12.: „Der Markt sollte viel reagieren, um Interaktion zu schaffen. Und die KI muss sinnvoll planen.“
+- 27.12.: „Die Abschlusszahlungen für die Boni etc. werden ja am Ende der Saison verrechnet. Also sollte das eigentlich schon am Ende der Season in einem der Schritte passieren. [...] Da werden dann auch keine Cash-Puffer oder so berücksichtigt. Die werden dann wiederum erst berücksichtigt, wenn die neue Season beginnt und der Vorstand sagt, ja okay, ich gebe davon zum Beispiel noch was frei. Oder nee, wir müssen da doch noch mehr sparen.“
+- 27.12. (Charakter): „Er weiß ja, dass er ein Draufgänger ist und seine Taktik eher ist, zu pushen. [...] ich baue vielleicht wirklich ein höheres Reha-Zentrum, damit ich öfter pushen kann.“
+
+## Was im Plan steht
+
+| Teil | Inhalt |
+|---|---|
+| Ziel | Titel, Aufstieg, Mitte, Klasse halten, Umbau (Vorstandsziel bzw. Stärke, ab einem Viertel der Saison mit Tabelle) |
+| Töpfe | Gehalt, Kredit, Reserve, Verlängern, Kaufen, Bauen, gesperrt: zusammen genau Kasse plus sichere Einnahmen. Nur die Aufteilung steht im Spielstand, die Beträge werden live gerechnet (`klubPlanToepfeFuer`) |
+| Schwächen | höchstens 3 Disziplinen nach erreichbaren Punkten der offenen Duelle |
+| Kader | halten, verlängern, abgeben (mit Grund und Mindestpreis); alle anderen offen |
+| Wünsche | höchstens 8 mit Höchstpreis, „seit“ und Weg: Kasse, Raten, erst verkaufen, Vertragsende, Sommer |
+
+Am Saisonende zählt die neue Saison mit dem Satz des Vorstands und ohne Reserve; ab der neuen Saison greifen Reserve und Vorstandsfreigabe.
+
+**Rücklage (Koordinator 27.12., leicht änderbar):** Gebäude-Unterhalt bis Saisonende plus Puffer nach Manager als Anteil eines Jahresgehalts
+(Draufgänger 5 %, Hitzkopf 8 %, Taktiker 12 %, ruhig 20 %). Gehälter und Raten haben eigene Töpfe. Ein Sparer-GM (`bargain_hunter`) hält als Puffer
+weiter seine volle GM-Rücklage. Was darüber liegt, ist frei für Verlängern, Kaufen und Bauen.
+
+**Fehlbetrag:** während der Saison genau die Kassen-Vorschau von Saison-Kredit und Finanzseite (`kassenPrognose`), nicht eine eigene Rechnung. Reicht das Geld
+bis Saisonende nicht, stehen Kaufen und Bauen auf 0, und die teuersten Nicht-Kernspieler kommen auf den Verkaufszettel. Ihr Erlös stopft zuerst das Loch; nur der Rest zählt als Kaufgeld.
+
+## Stern-Plätze (Koordinator 27.12.)
+
+Ein Teil der 8 Wünsche ist für die besten bezahlbaren Spieler reserviert, die den Klub insgesamt stärker machen, auch ohne Lücke (`star: true`, ohne Disziplin).
+
+| Manager | Plätze |
+|---|---|
+| `star_chaser` | 3 |
+| `elite_curator`, `risk_gambler`, `rivalry_hawk` | 2 |
+| alle übrigen (auch ohne Manager) | 1 |
+| Sparer (`bargain_hunter`) | 0 |
+| Talentsucher (`talent_builder`) | 1, ein junger mit dem höchsten erwarteten Potenzial |
+
+- Kandidat ist nur, wer stärker ist als der sechstbeste eigene Spieler. Unter diesen zählt der Marktwert, wie der Klub ihn sieht, leicht gefärbt vom Manager-Geschmack.
+- Gebiet = Disziplin-Kategorie, in der der Kandidat am besten ist. Je Gebiet höchstens ein Stern; wer dort schon 2 mindestens so starke eigene Spieler hat, nimmt einen anderen.
+- Bezahlbar heißt Kaufgeld und Gehaltsrahmen, auch über Raten oder einen eigenen Verkauf (Wege Kasse, Raten, erst verkaufen; nie Sommer oder Vertragsende).
+- Ab 2 Plätzen stehen die Sterne oben auf der Liste, sonst nach den Lücken.
+
+## Manager-Charakter
+
+Charakter aus `lib/ai/manager-charakter.ts` (gemeinsam mit K1). `lib/ai/manager-planung.ts` legt Aufteilung, Reserve, Kaderbreite, Preisbereitschaft und
+Bau-Schwerpunkt fest (Draufgänger: Reha, breitere Bank; ruhig: Training, mehr Rücklage; Taktiker: Scouting; Hitzkopf: Arena). Weitblick (Sommer- und
+Vertragsende-Wege ab 0,5) und Sorgfalt (übersieht manchmal einen Spieler, fest je Spieltag) kommen aus der Manager-Güte.
+
+## Wann neu gerechnet wird
+
+Saisonende, neue Saison, Spieltag 5, Winterpause, Spieltag 16; dazwischen nur aus Anlass (Einnahmen über 5 % anders, Kernspieler verkauft oder verletzt,
+Wunsch weggekauft, Kasse knapp, Geldnot vorbei, neuer Manager). Ohne Anlass bleibt der Plan stehen.
+
+## Regeln
+
+- Nur echte KI-Klubs; Menschen (auch mit delegierten Bereichen) bekommen keinen Plan.
+- Der Plan erreicht keinen Browser (`lib/finance/nebel-kasse-filter.ts`), beim Speichern gilt der Serverstand.
+- Fremde Spieler nur durch die Brille des Klubs (`klubWissenFuer`, KI-Nebel); im Plan stehen keine Werte und keine Gehälter fremder Spieler.
+- Der Plan zahlt nichts selbst.
+
+## Leser (`lib/ai/klub-plan-lesen.ts`)
+
+- Merkliste: genau die Wünsche (`ki-merkliste.ts`).
+- Verlängern in der Saison: „verlängern“ zuerst und nie als bloße Ergänzung angeboten, „abgeben“ wird nicht verlängert, „halten“ nie freigegeben.
+- Fehlkauf: was der Plan hält, ist keiner; „abgeben“ zuerst; Geldnot-Abgaben zusätzlich (verletzt, unverkäuflich, frisch verlängert oder schon zugesagt zählt der heutige Stand); Ersatz bevorzugt aus den Wünschen.
+
+## Offen
+
+- `aktualisiereKlubPlaene` ist noch nicht im Spieltagsabschluss eingehängt (wartet auf den neuen Saisonablauf). Bis dahin ändert sich im Spiel nichts.
+- Bauen liest den Bau-Topf und den Bau-Schwerpunkt noch nicht.
+- Kredit (PR #3391): nur die Lesestellen `geliehen` und `zinslast` in den Töpfen.
+
+Ansehen: `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/zeige-klub-plan.ts H-T C-K` (nur gegen eine Kopie).

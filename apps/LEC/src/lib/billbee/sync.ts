@@ -6,7 +6,7 @@ import { recordPurchases } from "./purchases";
 import { loadActiveCostSettings } from "../dashboard/queries";
 import { currentRate, loadRateHistory } from "../ads/rates";
 import { loadAdRate, loadEbayPromo } from "../orders/ebayPromo";
-import { effectiveAdRate, saleFees, windowFeeTotals, type FeeSale } from "../pricing/ebayFees";
+import { effectiveAdRate, saleFees, windowFeeTotals, windowShippingTotals, type FeeSale } from "../pricing/ebayFees";
 import { persistShopOrders, resolveSalesToArticles } from "../orders/persist";
 import { raeumeZusammengefuehrteAuf } from "../orders/zusammengefuehrt";
 import { BillbeeClient, type BillbeeConfig } from "./client";
@@ -127,7 +127,9 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
   // Gebuehr der Fenster aus denselben Verkaeufen und mit derselben Rechnung wie die Bestellseiten (Festbetrag je Bestellung, Aktion nach Datum,
   // Anzeigen: Satz je Angebot, sonst der globale Satz); Kern in pricing/ebayFees.ts.
   const windowFees = await feesPerWindow(prisma, results, rawSales, costSettings);
-  const plan = buildImportPlan(results, costSettings, { windowFees });
+  // Vom Käufer gezahlter Versand je Fenster und Artikel (Nettoumsatz/DB; das Porto steht unverändert in den Kosten).
+  const windowShipping = windowShippingTotals(results, rawSales.map((r) => ({ key: r.nameNormalized, soldAt: r.soldAt, shipping: r.shipping ?? 0 })));
+  const plan = buildImportPlan(results, costSettings, { windowFees, windowShipping });
   progress(78, "Verkaufszahlen speichern …");
   await persistImportPlan(prisma, plan);
   progress(86, "Artikel und Bestand speichern …");

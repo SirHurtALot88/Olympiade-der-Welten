@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 
+import { kontoMitEigenemPasswort, pruefeEigenesPasswort } from "@/lib/auth/zugaenge";
 import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, RAMONA_OWNER_ID } from "@/lib/foundation/team-control-settings";
 
 /**
@@ -126,6 +127,8 @@ function constantTimeStringEqual(a: string, b: string): boolean {
  * Prueft Benutzername + Passwort gegen die konfigurierten Werte. Nutzt einen
  * zeitkonstanten Vergleich, damit die Antwortzeit das Passwort nicht verraet.
  * Gibt bei fehlender Konfiguration in Produktion immer false zurueck (fail closed).
+ * Alle ausser Chris kommen nur mit ihrem eigenen Passwort hinein (lib/auth/zugaenge.ts), nie mit dem aus der Konfiguration
+ * und nie mit einem Startpasswort.
  */
 export function verifyCredentials(username: string, password: string): AuthUserConfig | null {
   const user = getAuthUserConfig(username);
@@ -133,10 +136,15 @@ export function verifyCredentials(username: string, password: string): AuthUserC
     return null;
   }
 
-  const expectedPassword = getConfiguredPassword(user.username);
-  if (!expectedPassword) {
-    return null;
+  if (kontoMitEigenemPasswort(user.username)) {
+    return pruefeEigenesPasswort(user.username, password ?? "") ? user : null;
   }
 
-  return constantTimeStringEqual(password ?? "", expectedPassword) ? user : null;
+  return istKonfiguriertesPasswort(user.username, password) ? user : null;
+}
+
+/** Das Passwort aus der Konfiguration. Bei allen ausser Chris dient es nur noch dazu, es als neues abzulehnen. */
+export function istKonfiguriertesPasswort(username: AuthUsername, password: string): boolean {
+  const expectedPassword = getConfiguredPassword(username);
+  return Boolean(expectedPassword) && constantTimeStringEqual(password ?? "", expectedPassword!);
 }

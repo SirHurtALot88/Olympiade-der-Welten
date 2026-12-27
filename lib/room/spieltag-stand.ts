@@ -1,10 +1,12 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ligaDraftLaeuft } from "@/lib/draft/liga-draft-modell";
 import { startDraftOffen } from "@/lib/draft/draft-gehalt-anzeige";
+import { namenListe } from "@/lib/foundation/discipline-stage/offene-menschen";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { istAbgabeFest } from "@/lib/lineups/matchday-lineup-lock";
+import { kalenderSperrtSpieltag } from "@/lib/season/kalender-sperre";
 import { findePlayoffRunde } from "@/lib/season/playoff-spielstand";
 import type { OlyRoomState } from "@/types/game";
 
@@ -44,6 +46,8 @@ export function spieltagStandFuerRaum(
   if (!matchdayId || ligaDraftLaeuft(gameState) || startDraftOffen(gameState)) return KEIN_SPIELTAG;
   const playoff = findePlayoffRunde(gameState, matchdayId);
   if (!playoff && !evaluateGamePhaseAction(gameState, "set_lineup").allowed) return KEIN_SPIELTAG;
+  // Woche ohne Spiel: noch wartet niemand auf eine Aufstellung, und „Ins Spiel“ führt auf die Wochenseite statt zur Taktik.
+  if (kalenderSperrtSpieltag(gameState, room)) return KEIN_SPIELTAG;
 
   const einstellungen = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
   const playoffTeams = playoff ? new Set([playoff.duell.liga1TeamId, playoff.duell.liga2TeamId]) : null;
@@ -107,6 +111,6 @@ export function standUeberschrift(stand: SpieltagStand): string {
 
 export function standWarteText(stand: SpieltagStand): string {
   if (stand.art === "alle_abgegeben") return "Alle haben abgegeben";
-  if (stand.art === "aufstellen") return `Warten auf ${stand.wartetAuf.join(" und ")}`;
+  if (stand.art === "aufstellen") return `Warten auf ${namenListe(stand.wartetAuf)}`;
   return "";
 }

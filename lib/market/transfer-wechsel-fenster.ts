@@ -42,9 +42,23 @@ export function transferWechselAktiv(gameState: GameState): boolean {
   return istTransferfensterGemeinsam() && transferWechselFuer(gameState) === "neu";
 }
 
+let nachholFenster = false;
+
+/** Fuer die in die Preseason verlegten KI-Kaufrunden (`lib/season/nachhol-runden.ts`): das Fenster gilt genau waehrend des Ablaufs als offen. Nur synchron. */
+export function imNachholFenster<T>(ablauf: () => T): T {
+  const vorher = nachholFenster;
+  nachholFenster = true;
+  try {
+    return ablauf();
+  } finally {
+    nachholFenster = vorher;
+  }
+}
+
 /** Ist gerade das Fenster zum Saisonwechsel (Station nach den Vertraegen) offen? Ohne die Pruefung der laufenden Saisonwechsel-Buchung. */
 export function istWechselFensterOffen(gameState: GameState): boolean {
   if (!transferWechselAktiv(gameState)) return false;
+  if (nachholFenster) return true;
   return WECHSEL_FENSTER_PHASEN.has(gameState.gamePhase ?? "season_active");
 }
 

@@ -37,15 +37,16 @@ describe("dirty-sport: Stempel und Rueckweg", () => {
     }
   });
 
-  it("Schalter: leer = aus, neu/an = neu", () => {
-    expect(dirtySportSchalter()).toBe("alt");
+  it("Schalter: leer = neu, alt = Rueckweg", () => {
+    expect(dirtySportSchalter()).toBe("neu");
     process.env.OLY_DIRTY_SPORT = "neu";
     expect(dirtySportSchalter()).toBe("neu");
     process.env.OLY_DIRTY_SPORT = "alt";
     expect(dirtySportSchalter()).toBe("alt");
   });
 
-  it("ohne Schalter bleibt auch ein neues Spiel unveraendert", () => {
+  it("Rueckweg alt: auch ein neues Spiel bleibt unveraendert", () => {
+    process.env.OLY_DIRTY_SPORT = "alt";
     const gs = spielstand();
     expect(stempleDirtySportNeuesSpiel(gs)).toBe(gs);
     expect(stempleDirtySport(gs)).toBe(gs);

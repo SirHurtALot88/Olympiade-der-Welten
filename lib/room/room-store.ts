@@ -1,6 +1,5 @@
 import { createActionLogEntry } from "@/lib/game/action-log";
 import { createInitialRoomState } from "@/lib/game/create-room-state";
-import { MAX_ACTIVE_PLAYERS } from "@/lib/game/constants";
 import {
   advanceRoomArenaReveal,
   getRoomArenaOfflineBlockerIds,
@@ -37,6 +36,10 @@ import {
   isRoomMatchdayInProgress,
   resolveFoundationSaveModeForPreset,
   resolveFrankyParticipant,
+  resolveRamonaParticipant,
+  resolveRoomParticipantActiveOwnerId,
+  freierGastPlatz,
+  presetGastTeamIds,
   syncParticipantControlledTeams,
   UnknownRoomOwnershipPresetError,
 } from "@/lib/room/online-room-model";
@@ -46,7 +49,7 @@ import {
   isSandboxRoomSave,
   roomFlowSeasonContinues,
 } from "@/lib/room/room-flow-controller";
-import { findSeatByToken } from "@/lib/room/rejoin";
+import { findSeatByToken, RAUM_SITZE } from "@/lib/room/rejoin";
 import { createSeatToken } from "@/lib/room/seat-tokens";
 import { createRoomCoopSave } from "@/lib/game/new-game-setup-service";
 import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
@@ -61,6 +64,7 @@ import {
   applyGameModeOwnership,
   buildTeamControlSettingsMap,
   deriveChrisFrankyTeamIdsFromSettings,
+  RAMONA_OWNER_ID,
 } from "@/lib/foundation/team-control-settings";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -108,7 +112,7 @@ export const ORPHANED_ROOM_REPLACE_GRACE_MS = 5 * 60 * 1000;
 
 /** Kein Sitz im Raum ist gerade mit einem Socket verbunden -- Voraussetzung fuer's Ersetzen. */
 function isRoomFullyDisconnected(room: RuntimeRoom): boolean {
-  return (["A", "B"] as const).every((role) => !room.seats[role]?.connected);
+  return RAUM_SITZE.every((role) => !room.seats[role]?.connected);
 }
 
 /**
@@ -166,7 +170,8 @@ function syncPlayers(room: RuntimeRoom) {
 
   room.state = {
     ...room.state,
-    status: getSeatCount(room) === MAX_ACTIVE_PLAYERS ? "active" : "waiting",
+    // "active" wie bisher ab zwei Menschen; der dritte Platz ist freiwillig.
+    status: getSeatCount(room) >= 2 ? "active" : "waiting",
     multiplayerRoom,
     roomParticipants,
     systemControlledTeamIds,
@@ -203,6 +208,11 @@ function syncPlayers(room: RuntimeRoom) {
         role: "B",
         connected: room.seats.B.connected,
         joinedAt: room.seats.B.joinedAt,
+      },
+      C: room.seats.C && {
+        role: "C",
+        connected: room.seats.C.connected,
+        joinedAt: room.seats.C.joinedAt,
       },
     },
   };
@@ -242,7 +252,7 @@ function syncPlayers(room: RuntimeRoom) {
 function leiteTeamZuordnungAusSaveAb(
   saveId: string,
   persistence?: PersistenceService,
-): { chrisTeamIds: string[]; frankyTeamIds: string[] } | null {
+): { chrisTeamIds: string[]; frankyTeamIds: string[]; ramonaTeamIds: string[] } | null {
   const service = persistence ?? createPersistenceService();
   const save = service.getSaveById(saveId);
   if (!save) {
@@ -259,12 +269,66 @@ function leiteTeamZuordnungAusSaveAb(
   }
 
   const settingsMap = buildTeamControlSettingsMap(benannteTeams, roheEinstellungen);
-  const { chrisTeamIds, frankyTeamIds } = deriveChrisFrankyTeamIdsFromSettings(benannteTeams, settingsMap);
-  if (chrisTeamIds.length === 0 && frankyTeamIds.length === 0) {
+  const { chrisTeamIds, frankyTeamIds, ramonaTeamIds } = deriveChrisFrankyTeamIdsFromSettings(benannteTeams, settingsMap);
+  if (chrisTeamIds.length === 0 && frankyTeamIds.length === 0 && ramonaTeamIds.length === 0) {
     return null;
   }
 
-  return { chrisTeamIds, frankyTeamIds };
+  return { chrisTeamIds, frankyTeamIds, ramonaTeamIds };
+}
+
+/** Wer im Raum welche Teams fuehrt. `ramonaTeamIds` fehlt, solange Ramona nicht im Raum ist (ihre Teams im Spielstand bleiben dann). */
+function zuteilungImRaum(state: RuntimeRoom["state"]): { chrisTeamIds: string[]; frankyTeamIds: string[]; ramonaTeamIds?: string[] } {
+  const teamsVon = (participant: { participantId: string } | null) =>
+    participant
+      ? state.teamOwnership
+          .filter((entry) => entry.controllerType === "human" && entry.participantId === participant.participantId)
+          .map((entry) => entry.teamId)
+      : [];
+  const host = state.roomParticipants.find((participant) => participant.role === "host") ?? state.roomParticipants[0] ?? null;
+  const ramona = resolveRamonaParticipant(state.roomParticipants);
+  return {
+    chrisTeamIds: teamsVon(host),
+    frankyTeamIds: teamsVon(resolveFrankyParticipant(state.roomParticipants)),
+    ...(ramona ? { ramonaTeamIds: teamsVon(ramona) } : {}),
+  };
+}
+
+/**
+ * DER ZWEITE GAST NIMMT NIEMANDEM ETWAS WEG (27.12.): Gastgeber und erster Gast behalten ihre Teams, er bekommt nur
+ * KI-Teams. Zuerst die, die der Spielstand ihm zuschreibt. Sonst, nur in der Lobby und solange der Host nicht selbst
+ * zugeteilt hat, so viele wie der erste Gast, aus der Liste seines Platzes. Sonst keine: der Host teilt sie zu.
+ */
+function gibZweitemGastTeams(
+  state: RuntimeRoom["state"],
+  participantId: string,
+  persistence?: PersistenceService,
+): RuntimeRoom["state"] {
+  const neu = state.roomParticipants.find((entry) => entry.participantId === participantId)!;
+  const istRamona = resolveRamonaParticipant(state.roomParticipants)?.participantId === participantId;
+  const frei = state.teamOwnership.filter((entry) => entry.controllerType === "ai").map((entry) => entry.teamId);
+  const saveId = state.multiplayerRoom.saveId;
+  const ausSave = saveId && !isSandboxRoomSave(saveId) ? leiteTeamZuordnungAusSaveAb(saveId, persistence) : null;
+  let teams = ((istRamona ? ausSave?.ramonaTeamIds : ausSave?.frankyTeamIds) ?? []).filter((teamId) => frei.includes(teamId));
+
+  if (teams.length === 0 && state.multiplayerRoom.status === "lobby" && !state.multiplayerRoom.ownershipAssignedByHost) {
+    const ersterGast = state.roomParticipants.find((entry) => entry.role === "player" && entry.participantId !== neu.participantId);
+    const anzahl = ersterGast
+      ? state.teamOwnership.filter((entry) => entry.controllerType === "human" && entry.participantId === ersterGast.participantId).length
+      : 0;
+    const liste = presetGastTeamIds(state.multiplayerRoom.createdWithPreset, resolveRoomParticipantActiveOwnerId(neu)).filter((teamId) =>
+      frei.includes(teamId),
+    );
+    teams = [...liste, ...frei.filter((teamId) => !liste.includes(teamId))].slice(0, anzahl);
+  }
+  if (teams.length === 0) return state;
+
+  const bisher = zuteilungImRaum(state);
+  const ergaenzt = applyExplicitTeamOwnershipToState(state, {
+    ...bisher,
+    ...(istRamona ? { ramonaTeamIds: teams.slice(0, 4) } : { frankyTeamIds: teams.slice(0, 4) }),
+  });
+  return ergaenzt.ok ? ergaenzt.state : state;
 }
 
 export function createRoom(
@@ -485,7 +549,7 @@ function wendePresetMitStandTeamsAn(
 
 /** Der Sitz, dessen Teilnehmer zu diesem Zugang gehoert (Sitz A zuerst). Vergibt ein neues Token, der alte gilt nicht mehr. */
 function gibEigenenPlatzZurueck(room: RuntimeRoom, socketId: string, ownerId: string): RoomSeat | null {
-  const role = (["A", "B"] as const).find((kandidat) => {
+  const role = RAUM_SITZE.find((kandidat) => {
     const seat = room.seats[kandidat];
     return Boolean(seat) && room.state.roomParticipants.some((entry) => entry.participantId === seat!.participantId && entry.userId === ownerId);
   });
@@ -509,7 +573,7 @@ function gibEigenenPlatzZurueck(room: RuntimeRoom, socketId: string, ownerId: st
 /**
  * RAUM UND SPIELSTAND MUESSEN DASSELBE SAGEN (23.12.): fuehrt der Spielstand ein Team als von Hand, das im Raum die KI fuehrt,
  * wartet der Spieltag auf jemanden, der gar nicht aufstellen darf. Solche Teams gehen im Spielstand zurueck an die KI. Nur nach
- * dem Spielstart, nur Teams von Chris/Franky (Ramonas eigene Teams bildet der Raum nicht ab), nie ohne verbleibendes Menschenteam.
+ * dem Spielstart, Ramonas Teams nur, wenn sie im Raum ist (sonst bildet der Raum sie nicht ab), nie ohne verbleibendes Menschenteam.
  */
 function heileRaumSpielstand(room: RuntimeRoom, persistence?: PersistenceService) {
   const { status, saveId } = room.state.multiplayerRoom;
@@ -520,17 +584,20 @@ function heileRaumSpielstand(room: RuntimeRoom, persistence?: PersistenceService
     if (!save) return;
     const kiImRaum = new Set(room.state.teamOwnership.filter((entry) => entry.controllerType === "ai").map((entry) => entry.teamId));
     const settings = buildTeamControlSettingsMap(save.gameState.teams, save.gameState.seasonState.teamControlSettings);
-    const { chrisTeamIds, frankyTeamIds } = deriveChrisFrankyTeamIdsFromSettings(save.gameState.teams, settings);
-    if (![...chrisTeamIds, ...frankyTeamIds].some((teamId) => kiImRaum.has(teamId))) return;
+    const { chrisTeamIds, frankyTeamIds, ramonaTeamIds } = deriveChrisFrankyTeamIdsFromSettings(save.gameState.teams, settings);
+    const ramonaImRaum = resolveRamonaParticipant(room.state.roomParticipants) != null;
+    if (![...chrisTeamIds, ...frankyTeamIds, ...(ramonaImRaum ? ramonaTeamIds : [])].some((teamId) => kiImRaum.has(teamId))) return;
     const chris = chrisTeamIds.filter((teamId) => !kiImRaum.has(teamId));
     const franky = frankyTeamIds.filter((teamId) => !kiImRaum.has(teamId));
-    if (chris.length + franky.length === 0) return;
+    const ramona = ramonaImRaum ? ramonaTeamIds.filter((teamId) => !kiImRaum.has(teamId)) : null;
+    if (chris.length + franky.length + (ramona?.length ?? 0) === 0) return;
     service.saveSingleplayerState(
       save.saveId,
       applyGameModeOwnership(save.gameState, {
         saveMode: resolveFoundationSaveModeForPreset(room.state.multiplayerRoom.createdWithPreset),
         chrisTeamIds: chris,
         frankyTeamIds: franky,
+        ramonaTeamIds: ramona,
       }),
     );
   } catch (error) {
@@ -565,13 +632,20 @@ export function joinRoom(
     return { ok: true as const, room, seat: zurueck };
   }
 
-  if (room.seats.B) {
+  const sitz = (["B", "C"] as const).find((role) => !room.seats[role]);
+  const gastPlatz = freierGastPlatz(room.state.roomParticipants, sessionUser?.ownerId);
+  if (!sitz || !gastPlatz) {
     return { ok: false as const, error: RAUM_VOLL_MELDUNG };
   }
 
-  const resolvedDisplayName = sessionUser?.displayName || input?.displayName?.trim() || "Franky";
+  // Ohne Login zaehlt der getippte Name, ausser er ist schon vergeben (die Maske schlaegt "Franky" vor).
+  const platzName = gastPlatz === RAMONA_OWNER_ID ? "Ramona" : "Franky";
+  const getippt = input?.displayName?.trim() || "";
+  const vergeben = room.state.roomParticipants.some((entry) => entry.displayName.toLowerCase() === getippt.toLowerCase());
+  const resolvedDisplayName = sessionUser?.displayName || (getippt && !vergeben ? getippt : platzName);
+  const istZweiterGast = room.state.roomParticipants.some((entry) => entry.role === "player");
   const participantId = `participant-${crypto.randomUUID()}`;
-  room.seats.B = buildSeat("B", socketId, participantId);
+  room.seats[sitz] = buildSeat(sitz, socketId, participantId);
   room.state.roomParticipants = [
     ...room.state.roomParticipants,
     buildParticipant({
@@ -579,6 +653,7 @@ export function joinRoom(
       userId: sessionUser?.ownerId || `user-${participantId}`,
       displayName: resolvedDisplayName,
       role: "player",
+      ownerId: gastPlatz,
     }),
   ];
   // Nebenbefund (docs/MULTIPLAYER_VOLLAUSBAU_PLAN.md, "Beitritt loescht die Zuteilung des
@@ -630,7 +705,9 @@ export function joinRoom(
   //     Stand, der nur ein Team kennt, ist die Handschrift eines Solo-Standes und sagt ueber den
   //     zweiten Sitz nichts (Anlauf 1 stutzte Chris genau daran auf ein Team).
   //  4. Sonst: der bisherige 4+4-Vorschlag.
-  if (!room.state.multiplayerRoom.ownershipAssignedByHost) {
+  if (istZweiterGast) {
+    room.state = gibZweitemGastTeams(room.state, participantId, options?.persistence);
+  } else if (!room.state.multiplayerRoom.ownershipAssignedByHost) {
     const angelegtMit = room.state.multiplayerRoom.createdWithPreset;
     const mitPreset = angelegtMit ? wendeOwnershipPresetGnaedigAn(room.state, angelegtMit, options?.persistence) : null;
     const presetGibtDemGastTeams =
@@ -644,7 +721,7 @@ export function joinRoom(
       const saveId = room.state.multiplayerRoom.saveId;
       const ausSave =
         saveId && !isSandboxRoomSave(saveId) ? leiteTeamZuordnungAusSaveAb(saveId, options?.persistence) : null;
-      const beschreibtKoop = (ausSave?.frankyTeamIds.length ?? 0) > 0;
+      const beschreibtKoop = ((gastPlatz === RAMONA_OWNER_ID ? ausSave?.ramonaTeamIds : ausSave?.frankyTeamIds)?.length ?? 0) > 0;
       const uebernommen = ausSave && beschreibtKoop ? applyExplicitTeamOwnershipToState(room.state, ausSave) : null;
       room.state =
         uebernommen?.ok === true
@@ -655,14 +732,14 @@ export function joinRoom(
   room.state = appendRoomEvent(room.state, "participant_joined", { participantId, displayName: resolvedDisplayName });
   room.state.actionLog.push(
     createActionLogEntry({
-      actorRole: "B",
+      actorRole: sitz,
       type: "player_joined",
-      message: "Coach B ist dem Raum beigetreten.",
+      message: `Coach ${sitz} ist dem Raum beigetreten.`,
     }),
   );
   syncPlayers(room);
 
-  return { ok: true as const, room, seat: room.seats.B };
+  return { ok: true as const, room, seat: room.seats[sitz]! };
 }
 
 export function rejoinRoom(roomCode: string, seatToken: string, socketId: string, options?: { persistence?: PersistenceService }) {
@@ -714,7 +791,7 @@ export function rejoinRoom(roomCode: string, seatToken: string, socketId: string
 export function markDisconnected(socketId: string) {
   const betroffeneRaeume: RuntimeRoom[] = [];
   for (const room of runtimeRooms.values()) {
-    for (const role of ["A", "B"] as const) {
+    for (const role of RAUM_SITZE) {
       const seat = room.seats[role];
       if (seat?.socketId === socketId) {
         seat.connected = false;
@@ -1337,18 +1414,6 @@ function syncRoomOwnershipToBoundSave(room: RuntimeRoom, persistence?: Persisten
   if (!save) {
     return;
   }
-  const host = room.state.roomParticipants.find((participant) => participant.role === "host") ?? null;
-  const franky = resolveFrankyParticipant(room.state.roomParticipants);
-  const chrisTeamIds = host
-    ? room.state.teamOwnership
-        .filter((entry) => entry.controllerType === "human" && entry.participantId === host.participantId)
-        .map((entry) => entry.teamId)
-    : [];
-  const frankyTeamIds = franky
-    ? room.state.teamOwnership
-        .filter((entry) => entry.controllerType === "human" && entry.participantId === franky.participantId)
-        .map((entry) => entry.teamId)
-    : [];
   // PAKET 2 (docs/MULTIPLAYER_MODI_1V1_2V2_PLAN.md): stand hier vorher woertlich "online_4v4",
   // UNABHAENGIG vom Raum-Modus -- ein 1+1-/2+2-Raum haette nach jeder Umverteilung wieder auf
   // 4v4 zurueckgeschrieben und die Team-Zuteilung im Foundation-Client mit vier Plaetzen je Seite
@@ -1357,8 +1422,7 @@ function syncRoomOwnershipToBoundSave(room: RuntimeRoom, persistence?: Persisten
   // unveraendert "online_4v4" (Gegenprobe 5 im Auftrag), fuer die zwei neuen ihr eigener Modus (E4).
   const updatedGameState = applyGameModeOwnership(save.gameState, {
     saveMode: resolveFoundationSaveModeForPreset(room.state.multiplayerRoom.createdWithPreset),
-    chrisTeamIds,
-    frankyTeamIds,
+    ...zuteilungImRaum(room.state),
   });
   service.saveSingleplayerState(save.saveId, updatedGameState);
 }
@@ -1423,7 +1487,7 @@ export function applyRoomOwnershipPreset(
 export function applyRoomTeamSelection(
   roomCode: string,
   seatToken: string,
-  selection: { chrisTeamIds: string[]; frankyTeamIds: string[] },
+  selection: { chrisTeamIds: string[]; frankyTeamIds: string[]; ramonaTeamIds?: string[] },
   options?: { persistence?: PersistenceService },
 ) {
   const room = getRoom(roomCode);
@@ -1452,6 +1516,7 @@ export function applyRoomTeamSelection(
     source: "team_selection_applied",
     chrisTeamIds: selection.chrisTeamIds,
     frankyTeamIds: selection.frankyTeamIds,
+    ramonaTeamIds: selection.ramonaTeamIds ?? [],
   });
   syncPlayers(room);
   return { ok: true as const, room };
@@ -1504,17 +1569,7 @@ export function startRoom(
       room.state.roomParticipants.find((participant) => participant.role === "host") ??
       room.state.roomParticipants[0] ??
       null;
-    const franky = resolveFrankyParticipant(room.state.roomParticipants);
-    const chrisTeamIds = host
-      ? room.state.teamOwnership
-          .filter((entry) => entry.controllerType === "human" && entry.participantId === host.participantId)
-          .map((entry) => entry.teamId)
-      : [];
-    const frankyTeamIds = franky
-      ? room.state.teamOwnership
-          .filter((entry) => entry.controllerType === "human" && entry.participantId === franky.participantId)
-          .map((entry) => entry.teamId)
-      : [];
+    const { chrisTeamIds, frankyTeamIds, ramonaTeamIds } = zuteilungImRaum(room.state);
 
     if (chrisTeamIds.length === 0) {
       return { ok: false as const, error: "Weise zuerst dir mindestens ein Team zu." };
@@ -1535,6 +1590,7 @@ export function startRoom(
         saveMode: raumSaveMode,
         chrisTeamIds,
         frankyTeamIds,
+        ramonaTeamIds,
       });
       persistence.saveSingleplayerState(existingSave.saveId, updatedGameState);
       boundSaveId = existingSave.saveId;
@@ -1543,6 +1599,7 @@ export function startRoom(
         {
           chrisTeamIds,
           frankyTeamIds,
+          ramonaTeamIds,
           roomCode: room.roomCode,
           // F3 (Notausfahrt-Korrektur, Chris: "franky darf den auch nicht löschen"): stempelt
           // `created_by` mit der Host-Identitaet (Sitzung, wenn Login aktiv ist, sonst derselbe
@@ -1574,6 +1631,7 @@ export function startRoom(
             saveMode: raumSaveMode,
             chrisTeamIds,
             frankyTeamIds,
+            ramonaTeamIds,
           });
           persistence.saveSingleplayerState(boundSaveId, korrigiert);
         }
@@ -1591,7 +1649,7 @@ export function startRoom(
       kickoffLeagueSetupDraft({
         persistence,
         saveId: boundSaveId,
-        excludeTeamIds: [...chrisTeamIds, ...frankyTeamIds],
+        excludeTeamIds: [...chrisTeamIds, ...frankyTeamIds, ...(ramonaTeamIds ?? [])],
         logPrefix: "[room-start]",
       });
     }

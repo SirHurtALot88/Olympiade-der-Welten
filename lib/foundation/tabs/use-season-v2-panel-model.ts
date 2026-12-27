@@ -7,6 +7,7 @@ import {
   getTeamGeneralManager,
   getTeamGeneralManagerProfile,
 } from "@/lib/foundation/team-general-managers";
+import { gmWechselDerSaison } from "@/lib/foundation/gm-story";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import { buildApronProjection } from "@/lib/finance/apron-projection";
 import { buildSaisonstandHoverKader } from "@/lib/foundation/saisonstand-team-hover";
@@ -444,11 +445,9 @@ export function useSeasonV2PanelModel({
                   gmId: generalManager.profile.gmId,
                   gmName: generalManager.profile.name,
                   gmTitle: generalManager.profile.title,
-                  source: generalManager.assignment.source,
                   boardConfidenceValue: teamBoardConfidence?.value ?? null,
                   boardPressure: teamBoardConfidence?.pressure ?? null,
-                  previousGmId: generalManager.assignment.previousGmId ?? null,
-                  dismissalReason: generalManager.assignment.dismissalReason ?? null,
+                  ...gmWechselDerSaison(generalManager.assignment, gameState.season.id),
                 },
               ]
             : [];
@@ -472,8 +471,8 @@ export function useSeasonV2PanelModel({
             assignedSeasonId: generalManager?.assignment.assignedSeasonId ?? null,
             boardConfidenceValue: teamBoardConfidence?.value ?? null,
             boardPressure: teamBoardConfidence?.pressure ?? null,
-            previousGmId: generalManager?.assignment.previousGmId ?? null,
-            dismissalReason: generalManager?.assignment.dismissalReason ?? null,
+            previousGmId: gmWechselDerSaison(generalManager?.assignment, gameState.season.id).previousGmId,
+            dismissalReason: gmWechselDerSaison(generalManager?.assignment, gameState.season.id).dismissalReason,
             history: [...currentHistory, ...snapshotHistory].map((entry) => {
               const profile = getTeamGeneralManagerProfile(entry.gmId);
               return {

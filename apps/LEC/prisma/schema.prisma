@@ -147,6 +147,8 @@ model SaleWindow {
   revenue      Float
   /// Nettoumsatz (Umsatz ohne Umsatzsteuer der Verkaeufe ab 01.01.2027); null = alter Stand, gleich revenue.
   revenueNetto Float?
+  /// Vom Käufer gezahlter Versand der Verkäufe (brutto); im Cockpit-Umsatz mit gezählt. Alter Stand = 0.
+  versand      Float    @default(0)
   ek           Float
   margeBillbee Float
   ebayFeeTotal Float    @default(0)
@@ -733,4 +735,45 @@ model Hintergrundlauf {
 
   @@index([name, startedAt])
   @@index([startedAt])
+}
+
+/// Entwurf für ein neues eBay-Angebot („Karten einstellen“, Chris 27.12.2026). Ein Claude-Thread legt Entwürfe aus Kartenfotos an,
+/// Chris prüft und gibt sie auf der Seite frei; erst dann legt LEC das Angebot bei eBay an. Nie gelöscht: verworfene bleiben mit Status.
+/// status: entwurf | geprueft | sendet | gesendet | fehler | verworfen
+model EinstellEntwurf {
+  id            String    @id @default(cuid())
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  status        String    @default("entwurf")
+  code          String
+  name          String
+  seltenheit    String?
+  auflage       String    @default("1st")
+  zustand       String    @default("NM")
+  pack          Int       @default(1)
+  titel         String
+  preis         Float
+  menge         Int       @default(1)
+  ek            Float?
+  /// "19" oder "keine": Steuersatz am Angebot (Topf 19 % bzw. § 25a)
+  steuersatz    String    @default("19")
+  shopKategorie String?
+  beschreibung  String?
+  /// JSON: Artikelmerkmale, Hinweise, unsicher (Feldnamen, die Claude nicht sicher erkannt hat), schonDa
+  merkmale      String?
+  hinweise      String?
+  unsicher      String?
+  schonDa       String?
+  quelle        String?
+  foto          Bytes?
+  fotoMime      String?
+  ebayBildUrl   String?
+  /// Ergebnis des Prüfaufrufs (Gebühren, Warnungen, Zeit, Stand der Eingaben)
+  pruefung      String?
+  pruefStand    String?
+  ebayItemId    String?
+  gesendetAt    DateTime?
+  fehler        String?
+
+  @@index([status, createdAt])
 }

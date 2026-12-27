@@ -11,8 +11,8 @@ import { WERKSTATT_GROESSEN, type WerkstattListenSpieler } from "@/lib/werkstatt
 
 const SCHRITT = 80;
 const SORTIERUNG = { name: "Name", marktwert: "Marktwert", groesse: "Größe" } as const;
-export type BestandFilter = { suche: string; rasse: string; groesse: string; nurGeaendert: boolean; sortierung: keyof typeof SORTIERUNG };
-export const BESTAND_FILTER_LEER: BestandFilter = { suche: "", rasse: "", groesse: "", nurGeaendert: false, sortierung: "name" };
+export type BestandFilter = { suche: string; rasse: string; groesse: string; nurGeaendert: boolean; nurPruefen: boolean; sortierung: keyof typeof SORTIERUNG };
+export const BESTAND_FILTER_LEER: BestandFilter = { suche: "", rasse: "", groesse: "", nurGeaendert: false, nurPruefen: false, sortierung: "name" };
 
 const glatt = (s: string) => s.toLocaleLowerCase("de").normalize("NFD").replace(/[̀-ͯ'’]/g, "");
 
@@ -23,7 +23,8 @@ export function filtereBestand(spieler: WerkstattListenSpieler[], f: BestandFilt
       (!suche || glatt(s.name).includes(suche)) &&
       (!f.rasse || s.rasse === f.rasse) &&
       (!f.groesse || String(s.groesse) === f.groesse) &&
-      (!f.nurGeaendert || s.stand !== ""),
+      (!f.nurGeaendert || s.stand !== "") &&
+      (!f.nurPruefen || s.pruefen > 0),
   );
   const nachName = (a: WerkstattListenSpieler, b: WerkstattListenSpieler) => a.name.localeCompare(b.name, "de");
   return treffer.sort(
@@ -32,7 +33,7 @@ export function filtereBestand(spieler: WerkstattListenSpieler[], f: BestandFilt
 }
 
 export function BestandListe({
-  spieler, rassen, filter, aktId, onFilter, onWahl,
+  spieler, rassen, filter, aktId, onFilter, onWahl, originaleFehlen, onOriginale,
 }: {
   spieler: WerkstattListenSpieler[] | null;
   rassen: string[];
@@ -40,7 +41,12 @@ export function BestandListe({
   aktId: string | null;
   onFilter: (filter: BestandFilter) => void;
   onWahl: (id: string) => void;
+  /** Ramonas Originale sind noch nicht auf dem Server und dürfen hochgeladen werden. */
+  originaleFehlen: boolean;
+  /** Schickt die Datei und liefert die Meldung dazu. */
+  onOriginale: (datei: File) => Promise<string>;
 }) {
+  const [hochgeladen, setHochgeladen] = useState("");
   const treffer = useMemo(() => filtereBestand(spieler ?? [], filter), [spieler, filter]);
   const [anzahl, setAnzahl] = useState(SCHRITT);
   useEffect(() => setAnzahl(SCHRITT), [filter]);
@@ -62,6 +68,7 @@ export function BestandListe({
           {Object.entries(SORTIERUNG).map(([k, n]) => <option key={k} value={k}>nach {n}</option>)}
         </select>
         <label><input type="checkbox" checked={filter.nurGeaendert} onChange={(e) => setze({ nurGeaendert: e.target.checked })} /> nur geänderte</label>
+        <label><input type="checkbox" checked={filter.nurPruefen} onChange={(e) => setze({ nurPruefen: e.target.checked })} /> zur Prüfung</label>
       </div>
       <p className="ww-treffer">{spieler ? `${treffer.length.toLocaleString("de-DE")} Spieler` : "Liste wird geladen …"}</p>
       <div
@@ -79,6 +86,7 @@ export function BestandListe({
             <span>
               <b>{s.name}</b>
               <small style={{ color: `var(--ww-${getClassColorToken(s.klasse) ?? "ink"})` }}>{s.klasse}</small> <small>{s.rasse} · Gr. {s.groesse || "?"}</small>
+              {s.pruefen ? <> <span className="ww-chip ww-c-gold">zur Prüfung</span></> : null}
               {s.stand ? (
                 <>
                   <br />
@@ -89,6 +97,21 @@ export function BestandListe({
           </button>
         ))}
       </div>
+      {originaleFehlen ? (
+        <label className="ww-hochladen">
+          Ramonas Originale hochladen
+          <input
+            type="file"
+            accept=".json,application/json"
+            onChange={(e) => {
+              const datei = e.target.files?.[0];
+              e.target.value = "";
+              if (datei) void onOriginale(datei).then(setHochgeladen);
+            }}
+          />
+        </label>
+      ) : null}
+      {hochgeladen ? <p className="ww-treffer" role="status">{hochgeladen}</p> : null}
     </nav>
   );
 }

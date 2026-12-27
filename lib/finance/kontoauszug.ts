@@ -40,10 +40,15 @@ export type KontoauszugArt =
   /** Rate eines aufgeloesten Vertrags (Stempel `vertragAufloesen`), je Spieltag. */
   | "abfindung_rate_spieltag"
   | "leiden_behandlung_spieltag"
+  /** Zinsen auf die Kasse (Stempel `zinsen`), je Spieltag. */
+  | "strafzins_spieltag"
+  | "guthabenzins_spieltag"
   /** Klauseln (Stempel `verhandlungKlauseln`): Weiterverkaufsanteil (Gewinn-Anteil an den frueheren Verkaeufer), Einsatz-Bonus (an den Verkaeufer), Einsatzpraemie (an den Spieler, Senke). */
   | "weiterverkauf_anteil"
   | "einsatz_bonus"
   | "einsatz_praemie"
+  /** Verhandlungstisch: der abgebende Klub traegt je Spieltag einen Teil des Gehalts (Zahler −, neuer Klub +). */
+  | "gehalt_zuschuss"
   | "vertragsende_abloese"
   | "sponsor"
   | "gehalt_und_sponsor_saisonende"
@@ -195,11 +200,11 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   for (const g of gebuchteKlauseln(gameState)) {
     const v = g.vertrag;
     const spieler = v.playerName ?? spielerNamen.get(v.playerId) ?? "Spieler";
-    const art = v.art === "weiterverkauf" ? "weiterverkauf_anteil" : v.art === "einsatz_praemie" ? "einsatz_praemie" : "einsatz_bonus";
+    const art = v.art === "weiterverkauf" ? "weiterverkauf_anteil" : v.art === "einsatz_praemie" ? "einsatz_praemie" : v.art === "gehalt_zuschuss" ? "gehalt_zuschuss" : "einsatz_bonus";
     const basis = { seasonId: g.seasonId, matchdayId: g.matchdayId, phase: "saison" as const, art, quelle: "klauselVertraege", zeit: g.createdAt } as const;
     const wohin = teamName(v.empfaengerTeamId ?? "") ?? "ein Team";
     const woher = teamName(v.zahlerTeamId) ?? "einem Team";
-    const nenner = v.art === "weiterverkauf" ? `Weiterverkaufsanteil für ${spieler}` : v.art === "einsatz_bonus" ? `Einsatz-Bonus für ${spieler}` : v.art === "spieltag_bonus" ? `Spieltags-Bonus für ${spieler}` : `Einsatzprämie für ${spieler}`;
+    const nenner = v.art === "weiterverkauf" ? `Weiterverkaufsanteil für ${spieler}` : v.art === "einsatz_bonus" ? `Einsatz-Bonus für ${spieler}` : v.art === "spieltag_bonus" ? `Spieltags-Bonus für ${spieler}` : v.art === "gehalt_zuschuss" ? `Gehaltszuschuss für ${spieler}` : `Einsatzprämie für ${spieler}`;
     add(v.zahlerTeamId, { ...basis, text: v.art === "einsatz_praemie" ? `${nenner} (an den Spieler)` : `${nenner} an ${wohin}`, betrag: -g.betrag });
     if (v.empfaengerTeamId) add(v.empfaengerTeamId, { ...basis, text: `${nenner} von ${woher}`, betrag: g.betrag });
   }
@@ -273,6 +278,11 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     add(b.teamId, { ...basis, art: "abfindung_rate_spieltag", text: `Rate für aufgelöste Verträge Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.abfindungRate ?? 0 });
     if ((b.leidenBehandlung ?? 0) !== 0) {
       add(b.teamId, { ...basis, art: "leiden_behandlung_spieltag", text: `Behandlung von Leiden Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.leidenBehandlung ?? 0 });
+    }
+    if ((b.zinsen ?? 0) < 0) {
+      add(b.teamId, { ...basis, art: "strafzins_spieltag", text: `Strafzinsen aufs Minus Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.zinsen ?? 0 });
+    } else if ((b.zinsen ?? 0) > 0) {
+      add(b.teamId, { ...basis, art: "guthabenzins_spieltag", text: `Guthabenzinsen Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.zinsen ?? 0 });
     }
     add(b.teamId, { ...basis, art: "kredit_eingang_spieltag", text: `Kreditrückfluss Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditEingang ?? 0 });
   }

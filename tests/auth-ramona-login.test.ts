@@ -46,24 +46,22 @@ describe("Login fuer Ramona", () => {
     expect(authPasswordEnvVarName("franky")).toBe("OLY_USER_FRANKY_PASSWORD");
   });
 
-  it("prueft das Passwort aus OLY_USER_RAMONA_PASSWORD und verweigert in Produktion ohne Passwort", () => {
+  it("laesst Ramona nicht mit dem Passwort aus der Konfiguration hinein (nur mit eigenem, auth-eigenes-passwort)", () => {
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("OLY_USER_RAMONA_PASSWORD", "");
-    expect(verifyCredentials("ramona", "ramona")).toBeNull();
-
+    vi.stubEnv("OLY_ZUGAENGE_PATH", path.join(ROOT, "gibt-es-nicht", "zugaenge.json"));
     vi.stubEnv("OLY_USER_RAMONA_PASSWORD", "geheim-fuer-test");
-    expect(verifyCredentials("ramona", "geheim-fuer-test")?.ownerId).toBe(RAMONA_OWNER_ID);
-    expect(verifyCredentials("ramona", "falsch")).toBeNull();
-    // Ramonas Passwort oeffnet keinen anderen Benutzer.
-    vi.stubEnv("OLY_USER_FRANKY_PASSWORD", "franky-test");
-    expect(verifyCredentials("franky", "geheim-fuer-test")).toBeNull();
+    expect(verifyCredentials("ramona", "geheim-fuer-test")).toBeNull();
+    // Chris meldet sich weiter damit an.
+    vi.stubEnv("OLY_USER_CHRIS_PASSWORD", "chris-test");
+    expect(verifyCredentials("chris", "chris-test")?.username).toBe("chris");
+    expect(verifyCredentials("chris", "geheim-fuer-test")).toBeNull();
   });
 
-  it("traegt die Sitzung mit Ramonas Besitzer-ID", () => {
+  it("gibt ohne eigenes Passwort keine gueltige Sitzung", () => {
     vi.stubEnv("NODE_ENV", "test");
-    const cookie = createSessionCookieValue("ramona");
-    expect(cookie).toBeTruthy();
-    expect(verifySession(cookie)?.ownerId).toBe(RAMONA_OWNER_ID);
+    vi.stubEnv("OLY_ZUGAENGE_PATH", path.join(ROOT, "gibt-es-nicht", "zugaenge.json"));
+    expect(verifySession(createSessionCookieValue("ramona"))).toBeNull();
+    expect(verifySession(createSessionCookieValue("chris"))?.username).toBe("chris");
   });
 
   it("die Login-Auswahl und die Deploy-Dateien kennen Ramona", () => {

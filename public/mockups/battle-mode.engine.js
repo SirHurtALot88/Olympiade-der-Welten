@@ -37276,7 +37276,11 @@
         if(e.art==="rangelei")S.ringen.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub});
         // Fuer das Bild: die Duell-Szene selbst festhalten (Schlaege und Kraft stehen am Ende darin; nur gelesen).
         if(e.art==="duell")S.duellBilder.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub, sz:S.d.szenen.find(x=>x.art==="duell")||null, karte:""});
-        if((e.art==="karte"||e.art==="nachtreten")&&S.duellBilder.length)S.duellBilder[S.duellBilder.length-1].karte=e.text;
+        if(e.art==="karte"||e.art==="nachtreten"){
+          // Nur Strafen der beiden Duellanten gehoeren aufs Duell-Schild, nicht die naechste Karte irgendeines anderen.
+          const g=S.duellBilder[S.duellBilder.length-1];
+          if(g&&(e.ua===g.a||e.ua===g.b)&&S.zug-g.zug<=3)g.karte=g.karte?g.karte+" "+e.text:e.text;
+        }
         S.meldungen.push(e);
       },
       ereignis:(e)=>{
@@ -56508,8 +56512,10 @@
     }
     if(!sz.karte)return;
     // Das Schild steht oben in der Bildmitte, in Bildschirmgroesse: es verdeckt niemanden.
-    const k=1/(isiSt.zoom||1);
-    ctx.save(); ctx.translate((sicht.l+sicht.r)/2,sicht.t+10*k); ctx.scale(k,k);
+    // Unter Punktestand und Zug-Anzeige, die als HUD ueber der Leinwand liegen (sonst ueberlappen die Schriften).
+    const k=1/(isiSt.zoom||1), mitte=(sicht.l+sicht.r)/2;
+    const oben=isiHudFlaechen(sicht).reduce((y,f)=>f.l<mitte&&f.r>mitte?Math.max(y,f.b):y,sicht.t);
+    ctx.save(); ctx.translate(mitte,oben+10*k); ctx.scale(k,k);
     const unter=sz.karte.unter||"";
     setzeFont(ctx,"800 22px "+ISI_SCHRIFT); let w=ctx.measureText(sz.karte.kopf).width;
     if(unter){ setzeFont(ctx,"700 15px "+ISI_SCHRIFT); w=Math.max(w,ctx.measureText(unter).width); }

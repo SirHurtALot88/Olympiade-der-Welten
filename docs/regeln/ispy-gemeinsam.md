@@ -1,4 +1,4 @@
-# I-Spy: gemeinsame Rätsel (Regel `ispyGemeinsam`, 27.12., noch nicht scharf)
+# I-Spy: gemeinsame Rätsel (Regel `ispyGemeinsam`, 27.12., scharf für neue Spiele)
 
 Chris am 27.12.: „Weil bisher hast du es immer so, dass es aufgeteilt ist und du hast eine gelbe und eine blaue, aber das ist gar
 nicht so. Ich will jedes Asset quasi so, dass es das nicht einfach dupliziert gibt, sondern jeder kann an jedes Asset. Und so
@@ -40,7 +40,7 @@ gibt es unter dieser Regel nicht, weil nie beide Teams am selben Rätsel stehen.
 ## Stempel und Rückweg
 
 `seasonState.ispyGemeinsam` (`lib/resolve/ispy-gemeinsam.ts`), nur neue Spiele, Umschlag `formatByDisciplineId.ispyGemeinsam =
-"an"`. **Vorgabe `alt`**: scharf erst mit `OLY_ISPY_GEMEINSAM=neu`. Rückweg `=alt`, Notbremse `=aus-sofort`. Gilt nur zusammen mit
+"an"`. **Vorgabe `neu`** (seit 27.12.). Rückweg `=alt`, Notbremse `=aus-sofort`. Gilt nur zusammen mit
 `ispyRuhe`. PP: Faktor `i-spy-gemeinsam` in `data/generated/dauer-wert-faktor.json` (nach I2/I3 neu ziehen).
 
 ## Kleine Probe (27.12., Node-Motor, Kaderfamilie `kaderfamilie-live-save.json`, n=48, vier Saatströme)

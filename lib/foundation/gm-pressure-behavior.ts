@@ -1,6 +1,6 @@
 import type { GameState, TeamGeneralManagerProfile, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { clamp } from "@/lib/foundation/foundation-number-utils";
-import { buildGmStoryView } from "@/lib/foundation/gm-story";
+import { buildGmStoryView, gmWechselDerSaison } from "@/lib/foundation/gm-story";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { isBoardObjectivesV2Enabled } from "@/lib/board/board-objectives-config";
 
@@ -55,9 +55,7 @@ export function resolveGmPressureBehavior(gameState: GameState, teamId: string):
     : getBoardPressure(identity);
   const boardConfidenceValue = dynamicBoard ? dynamicBoard.value : identity?.boardConfidence ?? 5;
   const story = buildGmStoryView({
-    source: gm?.assignment.source ?? null,
-    previousGmId: gm?.assignment.previousGmId ?? null,
-    dismissalReason: gm?.assignment.dismissalReason ?? null,
+    ...gmWechselDerSaison(gm?.assignment, gameState.season.id),
     boardPressure: boardPressure * 10,
     boardConfidenceValue: boardConfidenceValue * 10,
   });

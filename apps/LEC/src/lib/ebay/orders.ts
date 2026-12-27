@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import type { OrderMeta, SaleRow } from "../billbee/map";
+import { buyerFingerprint, type OrderMeta, type SaleRow } from "../billbee/map";
 import { normalizeArticleName } from "../parsing/name";
 import { persistShopOrders, resolveSalesToArticles, type ResolvedSale } from "../orders/persist";
 import { getAccessToken } from "./oauth";
@@ -47,7 +47,7 @@ export interface EbayOrder {
   orderFulfillmentStatus?: string;
   cancelStatus?: { cancelState?: string };
   pricingSummary?: { deliveryCost?: Betrag };
-  fulfillmentStartInstructions?: { shippingStep?: { shipTo?: { contactAddress?: { countryCode?: string } } } }[];
+  fulfillmentStartInstructions?: { shippingStep?: { shipTo?: { contactAddress?: { countryCode?: string; postalCode?: string }; fullName?: string } } }[];
   lineItems?: EbayLineItem[];
 }
 
@@ -94,8 +94,9 @@ export function ebayBestellungen(orders: EbayOrder[]): { zeilen: EbayZeile[]; me
         legacyItemId: li.legacyItemId ?? null,
       });
     }
-    const land = o.fulfillmentStartInstructions?.[0]?.shippingStep?.shipTo?.contactAddress?.countryCode;
-    meta.set(ref, { country: land ? land.toUpperCase() : null, shippingPaid: zahl(o.pricingSummary?.deliveryCost), state: null, shippedAt: null });
+    const shipTo = o.fulfillmentStartInstructions?.[0]?.shippingStep?.shipTo;
+    const land = shipTo?.contactAddress?.countryCode;
+    meta.set(ref, { country: land ? land.toUpperCase() : null, shippingPaid: zahl(o.pricingSummary?.deliveryCost), state: null, shippedAt: null, buyer: buyerFingerprint(shipTo?.fullName, shipTo?.contactAddress?.postalCode) });
   }
   return { zeilen, meta, storniert };
 }

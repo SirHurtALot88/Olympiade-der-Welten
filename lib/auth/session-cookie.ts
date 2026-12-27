@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { getAuthUserConfig, getSessionSecret, isAuthEnabled, type AuthUserConfig, type AuthUsername } from "@/lib/auth/config";
+import { kontoMitEigenemPasswort, zugang } from "@/lib/auth/zugaenge";
 
 /**
  * Reine Cookie-/Signatur-Logik ohne next/headers-Abhaengigkeit. WICHTIG: diese
@@ -19,7 +20,12 @@ type SessionPayload = {
   username: AuthUsername;
   iat: number;
   exp: number;
+  /** Stand des Zugangs, nur bei eigenem Passwort (lib/auth/zugaenge.ts). */
+  v?: number;
 };
+
+export const FESTLEGEN_COOKIE_NAME = "oly_festlegen";
+export const FESTLEGEN_TTL_MS = 15 * 60 * 1000;
 
 function base64UrlEncode(input: string): string {
   return Buffer.from(input, "utf8").toString("base64url");
@@ -45,6 +51,8 @@ export function createSessionCookieValue(username: AuthUsername): string | null 
 
   const now = Date.now();
   const payload: SessionPayload = { username, iat: now, exp: now + SESSION_TTL_MS };
+  const eigener = zugang(username);
+  if (eigener.eigenes) payload.v = eigener.stand;
   const payloadBase64 = base64UrlEncode(JSON.stringify(payload));
   const signature = sign(payloadBase64, secret);
   return `${payloadBase64}.${signature}`;
@@ -89,14 +97,39 @@ export function verifySession(cookieValue: string | null | undefined): AuthUserC
     return null;
   }
 
-  return getAuthUserConfig(payload.username);
+  const user = getAuthUserConfig(payload.username);
+  if (user && kontoMitEigenemPasswort(user.username)) {
+    // Ohne eigenes Passwort gilt keine Sitzung; Sitzungen von vor dem (neuen) Passwort enden hier.
+    const eigener = zugang(user.username);
+    if (!eigener.eigenes || payload.v !== eigener.stand) return null;
+  }
+  return user;
 }
 
 /**
- * Extrahiert den oly_session-Cookiewert aus einem rohen "Cookie:"-Header-String.
- * Wird fuer den socket.io-Handshake gebraucht, der ausserhalb von Next.js'
- * Request-Kontext laeuft (next/headers `cookies()` ist dort nicht nutzbar).
+ * Kurzlebiger Schein nach der Anmeldung mit dem Startpasswort: erlaubt nur, das eigene Passwort festzulegen. Er ist keine
+ * Sitzung (eigener Cookie-Name, eigene Signatur) und gilt nur, solange genau dieses Fenster offen ist.
  */
+export function createFestlegeSchein(username: AuthUsername, nr: string): string | null {
+  const secret = getSessionSecret();
+  if (!secret) return null;
+  const payloadBase64 = base64UrlEncode(JSON.stringify({ username, nr, exp: Date.now() + FESTLEGEN_TTL_MS }));
+  return `${payloadBase64}.${sign(`festlegen:${payloadBase64}`, secret)}`;
+}
+
+export function verifyFestlegeSchein(wert: string | null | undefined): { user: AuthUserConfig; nr: string } | null {
+  const secret = getSessionSecret();
+  const [payloadBase64, signatur] = wert?.split(".") ?? [];
+  if (!secret || !payloadBase64 || !signatur) return null;
+  const erwartet = Buffer.from(sign(`festlegen:${payloadBase64}`, secret), "utf8");
+  const bekommen = Buffer.from(signatur, "utf8");
+  if (erwartet.length !== bekommen.length || !timingSafeEqual(erwartet, bekommen)) return null;
+  const payload = JSON.parse(base64UrlDecode(payloadBase64)) as { username?: string; nr?: string; exp?: number };
+  if (typeof payload.exp !== "number" || Date.now() > payload.exp || typeof payload.nr !== "string") return null;
+  const user = getAuthUserConfig(payload.username);
+  return user && zugang(user.username).fenster?.nr === payload.nr ? { user, nr: payload.nr } : null;
+}
+
 export function extractSessionCookieFromHeader(cookieHeader: string | null | undefined): string | null {
   if (!cookieHeader) {
     return null;
@@ -109,7 +142,11 @@ export function extractSessionCookieFromHeader(cookieHeader: string | null | und
     }
     const name = part.slice(0, separatorIndex).trim();
     if (name === SESSION_COOKIE_NAME) {
-      return decodeURIComponent(part.slice(separatorIndex + 1).trim());
+      try {
+        return decodeURIComponent(part.slice(separatorIndex + 1).trim());
+      } catch {
+        return null;
+      }
     }
   }
 

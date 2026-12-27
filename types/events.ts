@@ -42,6 +42,7 @@ export type SetTeamSelectionRequest = {
   seatToken: string;
   chrisTeamIds: string[];
   frankyTeamIds: string[];
+  ramonaTeamIds?: string[];
 };
 
 export type SetReadyStateRequest = {

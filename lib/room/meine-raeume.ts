@@ -1,5 +1,6 @@
+import type { CoachRole } from "@/types/game";
 import type { RaumSitz } from "@/lib/room/raum-sitze";
-import { findSeatByToken } from "@/lib/room/rejoin";
+import { findSeatByToken, RAUM_SITZE } from "@/lib/room/rejoin";
 import { alleOffenenRaeume, getRoom } from "@/lib/room/room-store";
 
 export type MeinRaum = {
@@ -16,7 +17,7 @@ export type MeinRaum = {
  */
 export function meineRaeume(sitze: readonly RaumSitz[], ownerId?: string | null): MeinRaum[] {
   const gefunden = new Map<string, MeinRaum>();
-  const merke = (room: NonNullable<ReturnType<typeof getRoom>>, rolle: "A" | "B") => {
+  const merke = (room: NonNullable<ReturnType<typeof getRoom>>, rolle: CoachRole) => {
     if (room.state.multiplayerRoom.status === "completed" || gefunden.has(room.roomCode)) return;
     const eigen = room.seats[rolle]!.participantId;
     gefunden.set(room.roomCode, {
@@ -35,7 +36,7 @@ export function meineRaeume(sitze: readonly RaumSitz[], ownerId?: string | null)
   }
   if (ownerId) {
     for (const room of alleOffenenRaeume()) {
-      const rolle = (["A", "B"] as const).find((kandidat) => {
+      const rolle = RAUM_SITZE.find((kandidat) => {
         const seat = room.seats[kandidat];
         return Boolean(seat) && room.state.roomParticipants.some((person) => person.participantId === seat!.participantId && person.userId === ownerId);
       });

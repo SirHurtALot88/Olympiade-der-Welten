@@ -15,6 +15,7 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
+import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
@@ -347,7 +348,18 @@ function bereiteTeamVor(
       ...(gewusst && gewusst.lernSpielraum > 0 && gewusst.marktwert > 0 ? { lern: { spielraum: gewusst.lernSpielraum, forderungBis: (richtpreis * gewusst.bis) / gewusst.marktwert } } : {}),
     });
   }
-  ziele.sort((a, b) => b.vorsprung * spezialist(b.playerId) - a.vorsprung * spezialist(a.playerId) || (a.playerId < b.playerId ? -1 : 1));
+  // MANAGER-GESCHMACK: die Ziele, die sich ohnehin lohnen, ordnet der GM nach seinem Geschmack; an Preis und Zahlungsbereitschaft ändert er nichts.
+  const geschmack = managerGeschmackFuer(gameState, teamId);
+  const gewogen = ziele.flatMap((ziel) => {
+    const spieler = eintragJeSpieler.get(ziel.playerId)?.spieler;
+    return spieler ? [{ spieler, ziel, nutzen: ziel.vorsprung * spezialist(ziel.playerId) }] : [];
+  });
+  if (geschmack) {
+    const faktor = geschmackFaktoren(gameState, geschmack, gewogen.map((g) => ({ spieler: g.spieler, marktwert: g.ziel.marktwert, werte: g.ziel.view.disciplineRatings })));
+    mitGeschmack(gewogen, faktor, () => "alle");
+  }
+  const rang = new Map(gewogen.map((g) => [g.ziel.playerId, g.nutzen] as const));
+  ziele.sort((a, b) => (rang.get(b.playerId) ?? 0) - (rang.get(a.playerId) ?? 0) || (a.playerId < b.playerId ? -1 : 1));
   return {
     teamId,
     zustand,
