@@ -9,7 +9,7 @@
     const s=dsGross(d);
     if(s)return {mix:dsWeich(s.t/DS_BILD.ein), a:s.a, b:s.b, kraft:s.kraft, schuetzt:s.schuetzt, s, text:null, sieger:null};
     const n=d.nachbild;
-    if(n&&d.t<n.bis)return {mix:dsWeich((n.bis-d.t)/DS_BILD.aus), a:n.a, b:n.b, kraft:n.kraft, schuetzt:n.schuetzt, s:null, text:n.text, sieger:n.sieger};
+    if(n&&d.t<n.bis)return {mix:dsWeich((n.bis-d.t)/DS_BILD.aus), a:n.a, b:n.b, kraft:n.kraft, schuetzt:n.schuetzt, s:null, text:n.text, sieger:n.sieger, gelb:n.gelb};
     return null;
   }
   // KAMERA: null oder {x,y,zoom,mix} in Metern der Disziplin. Sie mischt selbst: kam = eigene + (diese - eigene) * mix.
@@ -72,7 +72,11 @@
         dsSchildchen(g,"HOCH MIT DIR",a.x,a.y-a.h-14*m,farbe(s.a),20*m);
       } else if(s.art==="duell"){
         const l=s.schlaege[s.schlaege.length-1];
-        if(l&&s.t-l.t<0.35){ const an=o.schirm(l.an); dsStrahlen(g,(mx+an.x)/2,my,an.h*0.6,(s.t-l.t)/0.35); }
+        if(l&&s.t-l.t<0.5){
+          const an=o.schirm(l.an), von=o.schirm(l.von), x=an.x+(von.x-an.x)*0.3;
+          if(l.trifft)dsStrahlen(g,x,an.y-an.h*0.62,an.h*0.55,(s.t-l.t)/0.5);
+          else dsSchrift(g,"DANEBEN",x,an.y-an.h*1.08,22*m,"#e9dfc8","center",true);
+        }
       }
     }
     // Unterwegs: Weg-Linie (Streit suchen gestrichelt in Teamfarbe, Beschuetzer mit Ausrufezeichen), Ausweichen als kleiner Hinweis.
@@ -84,7 +88,7 @@
         g.save(); g.setLineDash([9*m,7*m]); g.lineWidth=2.5*m; g.strokeStyle=farbe(f.u); g.globalAlpha=z?0.25:0.75;
         g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); g.restore();
         dsSchrift(g,"!",a.x,a.y-a.h-22*m,42*m,w.art==="schutz"?DS_BILD.gold:farbe(f.u),"center",true);
-      } else dsSchildchen(g,w.art==="weg"?"weicht aus":"in Deckung",a.x,a.y-a.h-14*m,"rgba(255,255,255,.45)",18*m);
+      } else if(w.art!=="abstand")dsSchildchen(g,w.art==="weg"?"weicht aus":"in Deckung",a.x,a.y-a.h-14*m,"rgba(255,255,255,.45)",18*m);
     }
     // Was der Schiri zeigt, und der Griff des Schlitzohrs.
     for(const f of d.figuren.values()){
@@ -95,6 +99,18 @@
       else dsSchrift(g,"psst …",a.x,a.y-a.h-26*m,26*m,"#d9c7ff","center",true);
     }
     for(const f of d.figuren.values())if(f.liegt&&dsBenommen(d,f.u)>0&&!dsSzeneVon(d,f.u)){ const a=o.schirm(f.u); dsSterne(g,a.x,a.y-a.h*0.55,18*m,d.t); }
+    // Der Schiri: die hochgehaltene Karte sitzt in der erhobenen Hand der Figur `__schiri` (Bewegung "pfiff"); `o.karten` = {gelb,rot} als Bilder.
+    const R=dsSchiri(d);
+    if(R){
+      const a=o.schirm(R);
+      if(R.karte&&o.karten&&o.karten[R.karte]){
+        const im=o.karten[R.karte], hoch=a.h*0.3, breit=hoch*im.width/im.height, links=!!R.blick&&o.schirm(R.blick).x<a.x;
+        const glatt=g.imageSmoothingEnabled; g.imageSmoothingEnabled=false;
+        g.drawImage(im,a.x+(links?-1:1)*a.h*0.27-breit/2,a.y-a.h*0.95-hoch*0.75,breit,hoch);
+        g.imageSmoothingEnabled=glatt;
+      }
+      if(R.pose==="wegschauen")dsSchildchen(g,"schaut weg",a.x,a.y-a.h-14*m,"rgba(255,255,255,.45)",18*m);
+    }
     // 3) Die Tafel des Duells.
     if(z&&z.mix>0){
       const A=dsVon(d,z.a), B=dsVon(d,z.b), bw=880*m, bh=(z.text?176:132)*m, x=(o.w-bw)/2, y=(o.oben??34)*m;
@@ -106,7 +122,12 @@
       dsKraft(g,x+26*m,y+34*m,230*m,A.name,z.kraft.get(z.a),farbe(z.a),false,m);
       dsKraft(g,x+bw-256*m,y+34*m,230*m,B.name,z.kraft.get(z.b),farbe(z.b),true,m);
       if(z.text){
-        if(z.text.includes("Gelb")){ g.fillStyle="#ffd21f"; g.fillRect(x+30*m,y+128*m,20*m,30*m); g.fillRect(x+bw-50*m,y+128*m,20*m,30*m); }
+        // Die kleine Karte haengt nur auf der Seite dessen, der sie bekommen hat.
+        const K=o.karten&&o.karten.gelb;
+        for(const u of z.gelb||[]){
+          const kx=u===z.a?x+30*m:x+bw-52*m;
+          if(K)g.drawImage(K,kx,y+128*m,22*m,31*m); else { g.fillStyle="#ffd21f"; g.fillRect(kx,y+128*m,22*m,31*m); }
+        }
         dsSchrift(g,z.text,o.w/2,y+144*m,30*m,"#fff","center",false,bw-130*m);
       }
     }

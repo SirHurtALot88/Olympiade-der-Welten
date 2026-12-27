@@ -27,6 +27,12 @@ const bilder = {};
 for (const f of figuren)
   for (const art of ["east", "walk-east", "angriff-east", "treffer-east", "tod-east"]) bilder[`${f}/${art}`] = `data:image/png;base64,${b64(`sprites/figuren/${f}/${art}.png`)}`;
 
+for (const art of ["east", "north", "walk-east", "pfiff-east"]) bilder[`__schiri/${art}`] = `data:image/png;base64,${b64(`sprites/figuren/__schiri/${art}.png`)}`;
+for (const k of ["gelb", "rot"]) bilder[`karte/${k}`] = `data:image/png;base64,${b64(`sprites/dirty-sport/karte-${k}.png`)}`;
+// Figuren, deren Liege-Bilder eingebackenes Blut haben. Eine Richtung reicht: die Liste nennt nicht jede.
+const blutig = [...new Set(JSON.parse(readFileSync(path.join(REPO, "data", "generated", "figuren-eingebackenes-blut.json"), "utf8")).eintraege
+  .filter((e) => e.animation === "tod").map((e) => e.slug))].filter((s) => figuren.includes(s));
+
 const html = `<!doctype html><meta charset="utf-8"><style>
 @font-face{font-family:RaniraSeason;src:url(data:font/otf;base64,${b64("fonts/ranira-bold-italic.otf")})}
 @font-face{font-family:'Barlow Condensed';font-weight:700;src:url(data:font/woff2;base64,${b64("fonts/barlow-condensed-latin-700-normal.woff2")})}
@@ -48,7 +54,8 @@ function fussVon(im){ const c=document.createElement("canvas"); c.width=im.heigh
 function figurBild(f){
   const P=K.dsPose(H.d,f); let art="east", bild=0;
   const alt=pose.get(f); let seit=0;
-  const name=P?P.pose:f.geht?"walk":f.arbeitet?"arbeit":"steh";
+  let name=P?P.pose:f.geht?"walk":f.arbeitet?"arbeit":"steh";
+  if(name==="walk"&&!f.geht)name="steh";
   if(!alt||alt.name!==name){ pose.set(f,{name,ab:H.d.t}); } else seit=H.d.t-alt.ab;
   if(name==="walk"){ art="walk-east"; bild=Math.floor(H.d.t*14); }
   else if(name==="angriff"){ art="angriff-east"; bild=Math.floor(seit*14); }
@@ -57,7 +64,17 @@ function figurBild(f){
   else if(name==="arbeit"){ art="angriff-east"; bild=Math.floor(H.d.t*7); }
   const im=IM[f.bild+"/"+art], n=Math.max(1,Math.round(im.width/im.height));
   const haelt=name==="tod"||name==="treffer"||(name==="angriff"&&P&&P.zittern===0);
-  return {im, i:haelt?Math.min(n-1,bild):bild%n, zittern:P?P.zittern:0, fuss:FUSS[f.bild+"/"+art]};
+  const i=P&&P.prog!=null?Math.min(n-1,Math.floor(P.prog*n)):haelt?Math.min(n-1,bild):bild%n;
+  return {im, i, zittern:P?P.zittern:0, fuss:FUSS[f.bild+"/"+art], vor:P&&P.vor||0, zu:P?P.zu:null};
+}
+function schiriZeichnen(R,z){
+  const art=R.pose==="walk"?"walk-east":R.pose==="karte"||R.pose==="pfiff"?"pfiff-east":R.pose==="wegschauen"?"north":"east";
+  const im=IM["__schiri/"+art], h=im.height, n=Math.max(1,Math.round(im.width/h));
+  const i=art==="pfiff-east"?Math.min(n-1,Math.floor(R.prog*(n-1)+0.5)):art==="walk-east"?Math.floor(H.d.t*14)%n:0;
+  const p=schirmRoh(R.x,R.y), s=FS*z, links=R.blick&&(R.blick.x-R.blick.y)<(R.x-R.y);
+  g.fillStyle="rgba(0,0,0,.4)"; g.strokeStyle="#e9e9e9"; g.lineWidth=2.5*z; g.beginPath(); g.ellipse(p.x,p.y,26*z,11*z,0,0,7); g.fill(); g.stroke();
+  g.save(); g.translate(p.x,p.y); if(links&&art!=="north")g.scale(-1,1); g.imageSmoothingEnabled=false;
+  g.drawImage(im,i*h,0,h,h,-h*s/2,-FUSS["__schiri/"+art]*s,h*s,h*s); g.restore();
 }
 function boden(){
   g.setTransform(1,0,0,1,0,0); g.fillStyle="#07080d"; g.fillRect(0,0,1920,1080);
@@ -81,12 +98,17 @@ function zeichne(){
       g.fillStyle="#0c0e15"; g.fillRect(p.x-26*s,p.y+8*s,52*s,7*s); g.fillStyle=FARBE[f.seite]; g.fillRect(p.x-25*s,p.y+9*s,50*s*f.werk,5*s);
     }});
     dinge.push({tiefe:f.x+f.y, z(){
-      const p=schirmRoh(f.x,f.y), B=figurBild(f), h=B.im.height, s=FS*z, zit=B.zittern?Math.sin(H.d.t*45+f.x*7)*2.5*B.zittern:0;
+      const B=figurBild(f), h=B.im.height, s=FS*z, zit=B.zittern?Math.sin(H.d.t*45+f.x*7)*2.5*B.zittern:0;
+      // Ausfallschritt und Zurueckweichen sind nur Bild: ein Versatz Richtung Gegner.
+      let vx=0, vy=0; if(B.vor&&B.zu){ const dx=B.zu.x-f.x, dy=B.zu.y-f.y, l=Math.hypot(dx,dy)||1; vx=dx/l*B.vor; vy=dy/l*B.vor; }
+      const p=schirmRoh(f.x+vx,f.y+vy);
       g.fillStyle="rgba(0,0,0,.4)"; g.strokeStyle=FARBE[f.seite]; g.lineWidth=2.5*z; g.beginPath(); g.ellipse(p.x,p.y,26*z,11*z,0,0,7); g.fill(); g.stroke();
       g.save(); g.translate(p.x+zit,p.y); if(f.blick<0)g.scale(-1,1); g.imageSmoothingEnabled=false;
       g.drawImage(B.im,B.i*h,0,h,h,-h*s/2,-B.fuss*s,h*s,h*s); g.restore();
     }});
   }
+  const R=K.dsSchiri(H.d);
+  if(R)dinge.push({tiefe:R.x+R.y, z(){ schiriZeichnen(R,z); }});
   dinge.sort((a,b)=>a.tiefe-b.tiefe).forEach(o=>o.z());
   for(const f of H.kader){
     const p=schirmRoh(f.x,f.y), name=f.name+" · "+TYP[K.dsTyp(H.d,f)];
@@ -94,7 +116,8 @@ function zeichne(){
     g.fillStyle="rgba(9,11,18,.9)"; g.beginPath(); g.roundRect(p.x-w/2,p.y+14*z,w,25,6); g.fill(); g.strokeStyle=FARBE[f.seite]; g.lineWidth=1.5; g.stroke();
     g.fillStyle="#fff"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(name,p.x,p.y+14*z+13);
   }
-  K.dsZeichne(g,H.d,{w:1920,h:1080,oben:22,farbe:(u)=>FARBE[u.seite],schirm:(u)=>{ const p=schirmRoh(u.x,u.y); return {x:p.x,y:p.y,h:135*z}; }});
+  if(R){ const p=schirmRoh(R.x,R.y); g.font="700 17px 'Barlow Condensed'"; g.textAlign="center"; g.textBaseline="middle"; g.fillStyle="rgba(9,11,18,.9)"; g.beginPath(); g.roundRect(p.x-30,p.y+14*z,60,22,6); g.fill(); g.fillStyle="#fff"; g.fillText("Schiri",p.x,p.y+14*z+12); }
+  K.dsZeichne(g,H.d,{w:1920,h:1080,oben:22,karten:{gelb:IM["karte/gelb"],rot:IM["karte/rot"]},farbe:(u)=>FARBE[u.seite],schirm:(u)=>{ const p=schirmRoh(u.x,u.y); return {x:p.x,y:p.y,h:135*z}; }});
   // Kopf und Untertitel der Uebungsszene
   g.textAlign="left"; g.textBaseline="middle";
   g.fillStyle="rgba(9,11,18,.92)"; g.beginPath(); g.roundRect(28,28,430,120,12); g.fill();
@@ -111,7 +134,8 @@ window.weiter=(n)=>{ for(let i=0;i<n;i++)H.schritt(1/30); for(;gesehen<H.rufe.le
 window.bereit=(async()=>{
   await Promise.all(Object.entries(BILDER).map(([k,src])=>new Promise((ok,nein)=>{ const im=new Image(); im.onload=()=>{IM[k]=im; FUSS[k]=fussVon(im); ok();}; im.onerror=nein; im.src=src; })));
   await Promise.all([document.fonts.load("24px RaniraSeason"),document.fonts.load("700 20px 'Barlow Condensed'")]);
-  H=bauHof(K,${saat}); zeichne(); return true; })();
+  const BLUTIG=new Set(${JSON.stringify(blutig)});
+  H=bauHof(K,${saat},{blutig:(u)=>BLUTIG.has(u.bild)}); zeichne(); return true; })();
 </script>`;
 
 const tmp = mkdtempSync(path.join(os.tmpdir(), "dirty-sport-"));

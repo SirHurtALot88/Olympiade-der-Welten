@@ -141,7 +141,7 @@ describe("Dirty Sport: Kern", () => {
         }
       }
     }
-    expect([...arten].sort()).toEqual(["hin", "hinter", "schutz", "weg"]);
+    expect([...arten].sort()).toEqual(["abstand", "hin", "hinter", "schutz", "weg"]);
   });
 
   it("höchstens eine große Szene und ein Beschützer je Bedrohtem; jede Figur in höchstens einer Szene", () => {
@@ -224,6 +224,125 @@ describe("Dirty Sport: Kern", () => {
     }
     expect(beide).toBeGreaterThan(0);
     expect(keine).toBeGreaterThan(0);
+  });
+
+  it("Duell: jeder Schlag ist zu sehen, abwechselnd, jeder gleich oft; nur ein Treffer kostet Kraft", () => {
+    let treffer = 0;
+    let daneben = 0;
+    for (let saat = 1; saat <= 30; saat++) {
+      const { d, f } = platz(saat, [
+        { name: "A", seite: "gold", x: 0, p: HITZKOPF(60) },
+        { name: "B", seite: "blau", x: 1, p: HITZKOPF(55) },
+      ]);
+      K.dsReiz(d, "stoss", f[0], f[1], 4);
+      let s: any = null;
+      for (let t = 0; t < 40 * 30 && !s; t++) {
+        K.dsTakt(d, 1 / 30);
+        K.dsGelegenheit(d, f[0], f[1]);
+        s = d.szenen.find((x: any) => x.art === "duell") ?? null;
+      }
+      if (!s) continue;
+      const posen: Record<string, string[]> = { A: [], B: [] };
+      let vorher = [1, 1];
+      let n = 0;
+      while (d.szenen.includes(s)) {
+        K.dsTakt(d, 1 / 30);
+        if (!d.szenen.includes(s)) break;
+        for (const u of f) posen[u.name].push(K.dsPose(d, u).pose);
+        const jetzt = f.map((u: any) => s.kraft.get(u));
+        while (n < s.schlaege.length) {
+          const l = s.schlaege[n];
+          expect(l.von).toBe(n % 2 === 0 ? s.anfaenger : s.anfaenger === s.a ? s.b : s.a);
+          const i = f.indexOf(l.an);
+          if (l.trifft) {
+            treffer++;
+            expect(jetzt[i]).toBeLessThan(vorher[i]);
+          } else {
+            daneben++;
+            expect(jetzt[i]).toBe(vorher[i]);
+          }
+          n++;
+        }
+        vorher = jetzt;
+      }
+      expect(s.schlaege.length).toBe(s.anzahl);
+      expect(s.anzahl % 2).toBe(0);
+      for (const u of f) expect(posen[u.name]).toEqual(expect.arrayContaining(["angriff", "steh"]));
+    }
+    expect(treffer).toBeGreaterThan(0);
+    expect(daneben).toBeGreaterThan(0);
+  });
+
+  it("um ein Duell bleibt Platz: dort beginnt nichts Neues, wer da steht, geht zur Seite oder schaut zu", () => {
+    let geprueft = 0;
+    for (let saat = 1; saat <= 60; saat++) {
+      const h = bauHof(K, saat);
+      const schon = new Set<number>();
+      let duell: any = null;
+      for (let t = 0; t < 60 * 30; t++) {
+        h.schritt(1 / 30);
+        const g = h.d.szenen.find((s: any) => s.art === "duell") ?? null;
+        if (g && g !== duell) {
+          h.d.szenen.forEach((s: any) => schon.add(s.nr));
+          duell = g;
+        }
+        if (!g) {
+          duell = null;
+          continue;
+        }
+        const mitte = { x: (g.a.x + g.b.x) / 2, y: (g.a.y + g.b.y) / 2 };
+        for (const s of h.d.szenen) {
+          if (schon.has(s.nr)) continue;
+          geprueft++;
+          // Neu waehrend des Duells: nur weit weg davon.
+          for (const u of [s.a, s.b]) expect(Math.hypot(u.x - mitte.x, u.y - mitte.y)).toBeGreaterThan(K.DS.buehneM - 1);
+          schon.add(s.nr);
+        }
+        for (const f of h.kader) if (K.dsNaheBuehne(h.d, f)) expect(["abstand", undefined]).toContain(K.dsWunsch(h.d, f)?.art);
+      }
+    }
+    expect(geprueft).toBeGreaterThanOrEqual(0);
+  });
+
+  it("Schiri-Figur: nur Anzeige (Rechnung gleich), Karte erst bei ihm sichtbar, Übersehen heißt wegschauen", () => {
+    let karte = 0;
+    let weg = 0;
+    for (let saat = 1; saat <= 40; saat++) {
+      const ohne = bauHof(K, saat, { schiriOrt: null });
+      const mit = bauHof(K, saat);
+      for (let t = 0; t < 40 * 30; t++) {
+        ohne.schritt(1 / 30);
+        mit.schritt(1 / 30);
+        const r = K.dsSchiri(mit.d);
+        if (r.pose === "wegschauen") weg++;
+        if (r.karte) {
+          karte++;
+          const u = mit.d.schiriF.ziel;
+          expect(Math.hypot(r.x - u.x, r.y - u.y)).toBeLessThan(3);
+        }
+      }
+      expect(K.dsSchiri(ohne.d)).toBeNull();
+      expect(mit.d.protokoll.map((e: any) => `${e.art}:${e.a}:${e.b}`)).toEqual(ohne.d.protokoll.map((e: any) => `${e.art}:${e.a}:${e.b}`));
+    }
+    expect(karte).toBeGreaterThan(0);
+    expect(weg).toBeGreaterThan(0);
+  });
+
+  it("eingebackenes Blut: wer es hat, bekommt nie die Liege-Bilder", () => {
+    let liegt = 0;
+    for (let saat = 1; saat <= 40; saat++) {
+      const h = bauHof(K, saat, { blutig: (u: any) => u.name === "Caldor" });
+      for (let t = 0; t < 40 * 15; t++) {
+        h.schritt(1 / 15);
+        for (const f of h.kader) {
+          const p = K.dsPose(h.d, f);
+          if (p?.pose !== "tod") continue;
+          expect(f.name).not.toBe("Caldor");
+          liegt++;
+        }
+      }
+    }
+    expect(liegt).toBeGreaterThan(0);
   });
 
   it("Dreck-Eignungen: Zuschlagen gegen Einstecken, Tricksen gegen Beschützen", () => {

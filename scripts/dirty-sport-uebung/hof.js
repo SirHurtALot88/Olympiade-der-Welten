@@ -37,6 +37,7 @@ function bauHof(K, saat, optionen = {}) {
     frei: () => true,
     nutzen: (a, b) => (b.arbeitet ? 0.25 : 0),
     abgelenkt: (u) => u.arbeitet && u.werk > 0.65,
+    schiriOrt: { x: 7.0, y: 1.0 },
     melde: (e) => rufe.push(e),
     schiri: (v) => karten.push(v),
     ...optionen,
@@ -50,6 +51,8 @@ function bauHof(K, saat, optionen = {}) {
     const s = Math.min(l - halt, HOF.tempo * dt);
     f.x = klemme(f.x + (dx / l) * s, 0.6, HOF.breite - 0.6);
     f.y = klemme(f.y + (dy / l) * s, 0.6, HOF.tiefe - 0.6);
+    // Im Raute-Bild bleibt jeder im Ausschnitt (links und rechts sind x-y).
+    f.x = klemme(f.x, f.y - 6.4, f.y + 10.8);
     const bild = dx - dy;
     if (Math.abs(bild) > 0.05) f.blick = bild > 0 ? 1 : -1;
     return true;
@@ -65,15 +68,18 @@ function bauHof(K, saat, optionen = {}) {
         // Nebeneinander heisst im Bild: links und rechts voneinander (Richtung (1,-1) im Raum), damit sich keiner verdeckt.
         const anderer = szene.a === f ? szene.b : szene.a;
         if (!(K.dsBenommen(d, f) > 0 && szene.art === "tackling")) {
-          const seite = f.x - f.y <= anderer.x - anderer.y ? -1 : 1, mx = (f.x + anderer.x) / 2, my = (f.y + anderer.y) / 2, h = HOF.abstandSzene * 0.42;
+          const seite = f.x - f.y <= anderer.x - anderer.y ? -1 : 1, mx = (f.x + anderer.x) / 2, my = (f.y + anderer.y) / 2, h = HOF.abstandSzene * (szene.art === "duell" ? 0.68 : 1) * 0.42;
           f.geht = gehe(f, { x: mx + seite * h, y: my - seite * h }, dt, 0.03);
           f.blick = -seite;
         }
       } else if (K.dsBenommen(d, f) > 0) {
         // liegt oder taumelt
+      } else if (K.dsRaus(d, f)) {
+        // Platzverweis: an den Rand, dort bleibt er.
+        f.geht = gehe(f, { x: f.seite === "gold" ? 0.8 : HOF.breite - 0.8, y: f.post.y }, dt, 0.05);
       } else if (wunsch) {
         f.geht = gehe(f, wunsch.punkt, dt, wunsch.art === "hin" || wunsch.art === "schutz" ? 0.9 : 0.05);
-      } else if (!K.dsRaus(d, f)) {
+      } else {
         f.geht = gehe(f, f.post, dt, 0.05);
         if (!f.geht) {
           f.arbeitet = true;
@@ -85,6 +91,7 @@ function bauHof(K, saat, optionen = {}) {
     }
     // Niemand steht auf einem anderen: sanft auseinander (auch das ist nur Sache der Disziplin).
     for (let i = 0; i < kader.length; i++) for (let j = i + 1; j < kader.length; j++) {
+      if (K.dsSzeneVon(d, kader[i]) && K.dsSzeneVon(d, kader[j])) continue;
       const a = kader[i], b = kader[j], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy);
       if (l >= 0.9) continue;
       const nx = l > 0.01 ? dx / l : 0.7, ny = l > 0.01 ? dy / l : -0.7, s = Math.min((0.9 - l) / 2, 1.2 * dt);

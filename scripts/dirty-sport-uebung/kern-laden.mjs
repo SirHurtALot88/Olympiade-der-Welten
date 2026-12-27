@@ -17,7 +17,7 @@ function ausschnitt(datei, von, bis) {
 export const NAMEN = [
   "DS", "DS_BILD", "SOZ", "dsNeu", "dsFigur", "dsVon", "dsTakt", "dsGelegenheit", "dsNah", "dsSpannung", "dsReiz", "dsWille", "dsWunsch", "dsPose", "dsTyp",
   "dsStreitlust", "dsLust", "dsSzeneVon", "dsGebunden", "dsBenommen", "dsRaus", "dsBilanz", "dsZielWahl", "dsAngeschlagen", "dsChance",
-  "dsKamera", "dsBuehnenbild", "dsZeichne", "dsAn", "chaSetzen", "kontaktProfil", "dsKarte", "dsZiel", "dsEignung", "dsTrick", "dsUrteil",
+  "dsSchiri", "dsNaheBuehne", "dsKamera", "dsBuehnenbild", "dsZeichne", "dsAn", "chaSetzen", "kontaktProfil", "dsKarte", "dsZiel", "dsEignung", "dsTrick", "dsUrteil",
 ];
 
 export function kernQuelle() {
