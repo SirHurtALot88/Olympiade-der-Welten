@@ -13,7 +13,7 @@
   //    (u.summe), nie in die Publikum-Gunst seines Teams.
   //  - Die Sandsack-Sabotage (46-08) bleibt der einzige heimliche Trick, der Kern trickst hier nicht.
   const SC_DS=Object.freeze({
-    schritte:8, gehMs:2.8, stehM:0.9, ringM:2.3, haeufigkeit:0.02, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
+    schritte:8, gehMs:2.8, stehM:0.7, ringM:2.3, haeufigkeit:0.02, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
     dauer:Object.freeze({rangelei:Object.freeze([3,5]), duell:Object.freeze([7,9])}),
     actAnteil:0.45, applausAbCharisma:65, applausZurueck:0.5, zeitstrafeDurchgaenge:3, wiederholung:Object.freeze([1,0.7,0.5]),
     haerte:Object.freeze({dreckig:0.45, heimlich:0.5, krass:1}), feld:Object.freeze({x0:5.2, x1:20.8, y0:1.6, y1:8.8})

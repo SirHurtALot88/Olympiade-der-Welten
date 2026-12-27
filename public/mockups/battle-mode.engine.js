@@ -49729,7 +49729,7 @@
   //    (u.summe), nie in die Publikum-Gunst seines Teams.
   //  - Die Sandsack-Sabotage (46-08) bleibt der einzige heimliche Trick, der Kern trickst hier nicht.
   const SC_DS=Object.freeze({
-    schritte:8, gehMs:2.8, stehM:0.9, ringM:2.3, haeufigkeit:0.02, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
+    schritte:8, gehMs:2.8, stehM:0.7, ringM:2.3, haeufigkeit:0.02, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
     dauer:Object.freeze({rangelei:Object.freeze([3,5]), duell:Object.freeze([7,9])}),
     actAnteil:0.45, applausAbCharisma:65, applausZurueck:0.5, zeitstrafeDurchgaenge:3, wiederholung:Object.freeze([1,0.7,0.5]),
     haerte:Object.freeze({dreckig:0.45, heimlich:0.5, krass:1}), feld:Object.freeze({x0:5.2, x1:20.8, y0:1.6, y1:8.8})
@@ -50906,7 +50906,6 @@
     }
     liste.sort((a,b)=>a.key-b.key);
     for(const it of liste)it.zeichne();
-    if(dsFr)scDsZeichnen(kr,dsFr,farben);
     // Lichtkegel der Aktiven (additiv, ueber den Figuren, dezent); mit Ensemble breiter
     for(const a of aktive){
       const s=sv(a), pl=SC_PLATZ[s], hoch=scP(kr,pl.x,pl.y,S.ZB+3.3), fuss=scP(kr,pl.x,pl.y,S.ZB);
@@ -50992,6 +50991,8 @@
       ctx.font=(f.crit?"700 15px":"600 13px")+" 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
       ctx.fillText(f.txt,b[0],b[1]-kr.fig*100-((1-f.life)*20)); ctx.globalAlpha=1;
     }
+    // Streit (Balken, Karten, Duell-Tafel) ueber Schildern und Lichtkegel
+    if(dsFr)scDsZeichnen(kr,dsFr,farben);
     // Vignette
     const vg=ctx.createRadialGradient(W/2,H/2,H*0.5,W/2,H/2,W*0.62); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.5)"); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
     scSt.qa={t:buehneT,zoom:kr.zoom||1,T:kr.T,regie:scRegie.z?scRegie.z.aktuell.text:null,aktiv:aktiver?aktiver.n:null,figuren:figuren.length,jubel};
