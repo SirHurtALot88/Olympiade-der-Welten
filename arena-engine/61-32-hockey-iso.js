@@ -234,7 +234,7 @@
     liste.push({t:-4e6,zeichne:()=>hkIsoVorne(kr)});
     for(const seite of [0,1])liste.push({t:kernPunkt(kr,korbXVon(seite),H/2)[1],zeichne:()=>hkIsoTor(kr,seite)});
     const s=fsSchiri;
-    if(s){
+    if(s&&feldIsoSchiriBereit()){
       const u=feldIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=s.x; u.y=s.y;
       u.vizArt=s.pfiffT>0?"pfiff":null; u.vizArtProg=s.pfiffT>0?Math.min(1,(1-s.pfiffT/PFIFF_DAUER)/0.35):0;
       const p=kernPunkt(kr,s.x,s.y);
@@ -420,8 +420,16 @@
   }
   const hkDsDuellPaar=()=>{ const d=hkDsBild(); if(!d)return null; const s=dsGross(d); if(s)return [s.a,s.b]; const n=d.nachbild; return n&&d.t<n.bis?[n.a,n.b]:null; };
   // WOHIN DIE KAMERA SCHAUT: das Duell, sonst die laufende Szene, sonst der Beschuetzer unterwegs. `teil` steht frei, alle anderen werden blass.
+  // TOR WAEHREND DES STREITS: das Spiel laeuft in der Rechnung weiter. Fuer den Torjubel gibt die Szene Kamera und Buehne frei
+  // (sonst faellt das Tor unbemerkt), danach gehoert das Bild wieder den Streitenden. Nur Anzeige.
+  const HK_DS_TOR_AB=0.25;   // Restleben der Flugschrift "TOR!" (startet bei 1,7, faellt um 1,1 je Sekunde): gut eine Sekunde Schnitt
+  function hkDsTorSchnitt(){
+    const d=hkDsBild(); if(!d||!(dsGross(d)||dsZoff(d)||d.szenen.length||d.helfer.length||(d.nachbild&&d.t<d.nachbild.bis)||dsGesteJetzt(d)))return null;
+    const f=hkIsoTorFloat();
+    return f&&f.life>HK_DS_TOR_AB?f:null;
+  }
   function hkDsFokus(){
-    const d=hkDsBild(); if(!d)return null;
+    const d=hkDsBild(); if(!d||hkDsTorSchnitt())return null;
     const paar=hkDsDuellPaar(); if(paar)return {duell:true, teil:paar};
     const z=dsZoff(d); if(z)return {duell:false, streit:true, teil:[z.a,z.b]};   // Streit im eigenen Team: beide frei, der Rest blass
     const g=dsGesteJetzt(d); if(g)return {duell:false, streit:true, geste:true, teil:[g.u]};   // Abwinken: kurz hin, damit man es sieht
@@ -435,7 +443,7 @@
   const hkDsZoom=()=>{ const f=hkDsFokus(); return !f?1:f.duell?2.5:f.streit?3.2:1.8; };
   const hkDsPlatz=()=>hkDsFokus()?1.8:1;
   const hkDsPaarAbstand=()=>{ const f=hkDsFokus(); return !f?46:f.duell||f.streit?78:60; };
-  const hkDsTempo=()=>hkDsFokus()?7:0;
+  const hkDsTempo=()=>hkDsFokus()||hkDsTorSchnitt()?7:0;
   // Die Figur selbst: Schlag- oder Treffer-Bilder statt Lauf. Wer mit Bogen oder Zauber kaempft, rempelt (seine Angriffs-Bilder schiessen).
   function hkDsFigurMalen(kr,u,px,py,P,zeichnen){
     const alt={art:u.vizArt, prog:u.vizArtProg};
@@ -460,11 +468,21 @@
       szenen:d.szenen.filter(s=>s.art==="duell"||DS_FRUST_SZENEN.includes(s.art)).map(s=>s.art!=="duell"?s:{...s,kraft:rest(s.kraft,s.a,s.b,Math.min(1,s.schlaege.length/s.anzahl),null)}),
       nachbild:n&&{...n, kraft:rest(n.kraft,n.a,n.b,1,hkDsSeit(n,d)>=0.3?(n.sieger===n.a?n.b:n.a):null)}};
   }
+  function hkDsTorBand(tor,d){
+    const u=hkIsoMann(tor._spieler), px=Math.round(H*0.034), y=H*0.17;
+    const text="TOR während "+(dsGross(d)||d.nachbild&&d.t<d.nachbild.bis?"des Duells":"des Streits")+(u?"  ·  "+u.n:"")+"  ·  "+fsPunkte[0]+":"+fsPunkte[1];
+    ctx.save(); ctx.font="700 "+px+"px 'Barlow Condensed',sans-serif";
+    const w=ctx.measureText(text).width+px*1.6;
+    dsKasten(ctx,(W-w)/2,y-px,w,px*2,px*0.35,DS_BILD.grund,u?css(u.side===0?"--home":"--away"):DS_BILD.gold,3);
+    dsSchrift(ctx,text,W/2,y+1,px,"#fff"); ctx.restore();
+  }
   function hkDsMarken(kr,punkte){
     const d=hkDsBild(); if(!d)return;
     if(!HK_DS_KARTEN)HK_DS_KARTEN={gelb:engineBild("../sprites/dirty-sport/karte-gelb.png"), rot:engineBild("../sprites/dirty-sport/karte-rot.png")};
     const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
     const schirm=(u)=>{ const p=punkte.find(q=>q.u===u), b=p?[p.px,p.py]:kernPunkt(kr,u.x,u.y); return {x:b[0], y:b[1], h:kr.fig*74}; };
+    const tor=hkDsTorSchnitt();
+    if(tor){ hkDsTorBand(tor,d); return; }   // Duell-Tafel und Abdunkeln treten fuer das Tor zurueck
     const bild=hkDsAnzeige(d);
     dsZeichne(ctx,bild,{w:W,h:H*1.45,schirm,farbe:(u)=>css(u.side===0?"--home":"--away"),oben:H*0.11/1.45,spruchOben:H*0.11,tafel:true,karten:{gelb:ok(HK_DS_KARTEN.gelb),rot:ok(HK_DS_KARTEN.rot)}});
     // Szenentexte im dunklen Kasten: auf dem weissen Eis ist freie Schrift nicht lesbar.
@@ -566,7 +584,7 @@
     if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell?45:f0.streit?34:60;
       return f0.teil.map(u=>[u.x,u.y]).concat([[x-r,y],[x+r,y],[x-r*0.7,y-r*0.7],[x+r*0.7,y+r*0.7]]); }
     const tor=hkIsoTorFloat();
-    if(tor&&tor.life>1.1){ const u=hkIsoMann(tor._spieler); if(u)return [[u.x,u.y],[korbXVon(u.side),H/2],[korbXVon(u.side),H/2-60]]; }
+    if(tor&&(tor.life>1.1||hkDsTorSchnitt())){ const u=hkIsoMann(tor._spieler); if(u)return [[u.x,u.y],[korbXVon(u.side),H/2],[korbXVon(u.side),H/2-60]]; }
     if(done||!fsLive||fsT<1.2||fsLive.viertelpause)return alle.map(u=>{ const o=hkIsoOrt(u); return [o.x,o.y]; });
     const b=fsBall.sichtbar?{x:fsBall.x,y:fsBall.y}:{x:MID,y:H/2}, punkte=[[b.x,b.y]];
     for(const u of alle)if(Math.hypot(u.x-b.x,u.y-b.y)<HK_ISO_NAEHE)punkte.push([u.x,u.y]);
