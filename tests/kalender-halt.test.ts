@@ -7,6 +7,8 @@ import { applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation
 import { stempleSaisonKalenderNeuesSpiel } from "@/lib/resolve/saison-kalender";
 import { bereicheDerWoche, kalenderHaltStand, meldeKalenderFertig, type KalenderHaltRaum } from "@/lib/season/kalender-halt";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
+import { spieltagStandFuerRaum } from "@/lib/room/spieltag-stand";
+import type { OlyRoomState } from "@/types/game";
 
 const TEAMS = ["T-A", "T-B", "T-C", "T-KI"].map((teamId) => ({ teamId, name: teamId }));
 
@@ -210,5 +212,34 @@ describe("zu dritt", () => {
     expect(franky.weiter).toBe(false);
     expect(franky.wartetAuf).toEqual(["ramona"]);
     expect(fertig(franky.gameState, "T-C", drei).weiter).toBe(true);
+  });
+});
+
+describe("Raum-Anzeige während der Wochen ohne Spiel", () => {
+  const sitze = raum([
+    { id: "chris", role: "host", team: "T-A" },
+    { id: "franky", role: "player", team: "T-B" },
+  ]);
+  const stand = (gs: GameState) => spieltagStandFuerRaum(gs, sitze as unknown as OlyRoomState);
+
+  it("meldet erst einen Spieltag, wenn die letzte Woche davor vorbei ist", () => {
+    let gs = spiel();
+    while (kalenderHaltStand(gs, sitze)) {
+      expect(stand(gs).art).toBe("keiner");
+      const chris = fertig(gs, "T-A", sitze);
+      gs = chris.weiter ? chris.gameState : fertig(chris.gameState, "T-B", sitze).gameState;
+    }
+    expect(stand(gs).art).not.toBe("keiner");
+  });
+
+  it("ein später Klick auf die letzte Woche ist „schon vorbei“, kein Fehler", () => {
+    let gs = spiel();
+    let letzte = 0;
+    while (kalenderHaltStand(gs, sitze)) {
+      letzte = woche(gs);
+      const chris = fertig(gs, "T-A", sitze);
+      gs = chris.weiter ? chris.gameState : fertig(chris.gameState, "T-B", sitze).gameState;
+    }
+    expect(meldeKalenderFertig(gs, { teamId: "T-B", wocheNr: letzte }, sitze)).toMatchObject({ ok: false, grund: "woche_vorbei" });
   });
 });

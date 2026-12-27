@@ -146,7 +146,12 @@ export function meldeKalenderFertig(
   raum: KalenderHaltRaum | null = null,
 ): KalenderFertigErgebnis {
   const stand = kalenderHaltStand(gameState, raum);
-  if (!stand) return { ok: false, grund: "kein_halt", meldung: "Gerade steht keine Woche ohne Spiel an." };
+  if (!stand) {
+    // War die gemeinte Woche die letzte vor einem Spieltag, war nur jemand schneller: das ist kein Fehler.
+    const aktuell = kalenderFuer(gameState)?.aktuell.nr;
+    if (aktuell != null && aktuell > input.wocheNr) return { ok: false, grund: "woche_vorbei", meldung: "Diese Woche ist schon vorbei." };
+    return { ok: false, grund: "kein_halt", meldung: "Gerade steht keine Woche ohne Spiel an." };
+  }
   // Die gemeinte Woche muss die laufende sein: ein alter Bildschirm darf nicht die nächste Woche abhaken.
   if (stand.woche.nr !== input.wocheNr) return { ok: false, grund: "woche_vorbei", meldung: "Diese Woche ist schon vorbei." };
   if (stand.gesperrt) return { ok: false, grund: "draft_laeuft", meldung: "Erst wenn der Draft fertig ist." };
