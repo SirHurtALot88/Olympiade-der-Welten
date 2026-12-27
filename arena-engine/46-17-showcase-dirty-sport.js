@@ -210,7 +210,7 @@
   }
   // ---- BILD-REGIE (nur Anzeige): stellt die Streitenden frei nebeneinander und spielt Schlag, Fallen, Schieben und Abblocken aus.
   // Zeiten sind die der Rechnung (frame.t), Abstaende bleiben unter 1,4 m: gezeigt wird, was gerechnet wurde, nur lesbar.
-  const SC_DS_BILD=Object.freeze({abstand:Object.freeze({duell:1.05, rangelei:0.8, tackling:0.85}), schutzNah:0.8, schutzFern:1.65,
+  const SC_DS_BILD=Object.freeze({abstand:Object.freeze({duell:1.05, rangelei:0.8, tackling:0.85}), schutzNah:1.25, schutzFern:2.45,
     nachlauf:Object.freeze({duell:4, abschirmen:2.5, rangelei:0.2, tackling:0.9}), rang:Object.freeze({duell:4, rangelei:3, abschirmen:2.5, tackling:2})});
   // Zwei Koerper nebeneinander: so weit wie ihre Breiten, nie ueber 1,4 m (echte Naehe).
   const scDsGap=(a,b,basis)=>Math.min(1.4,Math.max(basis,scRadius(a)+scRadius(b)+0.15));
@@ -255,7 +255,7 @@
     const ort=(u)=>{ const i=S.idx.get(u), A=fr.a.figuren[i], B=fr.b.figuren[i]||A; return A?{x:A.x+(B.x-A.x)*fr.k, y:A.y+(B.y-A.y)*fr.k}:null; };
     const istAct=(u,p)=>{ const pl=SC_DS_PLATZ[u.side===1?1:0]; return Math.hypot(p.x-pl.x,p.y-pl.y)<0.15; };
     const aktiv=scDsSzenen(S).filter(r=>T>=r.t0&&T<=r.ende+SC_DS_BILD.nachlauf[r.art]).sort((x,y)=>SC_DS_BILD.rang[y.art]-SC_DS_BILD.rang[x.art]||y.t0-x.t0);
-    const rg={T, orte:new Map(), gruppen:[], duell:null};
+    const rg={T, orte:new Map(), gruppen:[], duell:null, ex, ey};
     if(!S.seiten)S.seiten=new Map();
     for(const r of aktiv){
       const dritter=r.art==="abschirmen"?r.schuetzt:null;
@@ -268,7 +268,7 @@
       const F=S.W.feld, setze=(u,p,o)=>{ rg.orte.set(u,{x:Math.max(F.x0,Math.min(F.x1,p.x)), y:Math.max(F.y0,Math.min(F.y1,p.y)), vx:0, vy:0, kipp:0, blitz:false, pose:null, geht:false, ...o}); };
       if(pv){   // ABBLOCKEN: Geschuetzter, davor der Beschuetzer (a), davor der Angreifer (b), der abprallt
         const n=scDsGap(dritter,r.a,SC_DS_BILD.schutzNah), fern=n+scDsGap(r.a,r.b,SC_DS_BILD.schutzFern-SC_DS_BILD.schutzNah), H={x:pv.x+rx*n, y:pv.y+ry*n}, G={x:pv.x+rx*fern, y:pv.y+ry*fern};
-        const vor=q<0.6?0.45*scDsRampe(q,0.2,0.6):0.45-1.2*scDsRampe(q,0.6,0.85)+0.15*scDsRampe(q,1.4,2);
+        const vor=q<0.6?0.65*scDsRampe(q,0.2,0.6):0.65-1.3*scDsRampe(q,0.6,0.85)+0.15*scDsRampe(q,1.4,2);
         const stemm=q>0.35&&q<1.1?0.2:0;
         setze(r.a,H,{zu:r.b, pose:{pose:"angriff",prog:q<0.6?0.2:0.55}, vx:rx*stemm, vy:ry*stemm});
         setze(r.b,G,{zu:r.a, pose:q<0.6?{pose:"angriff",prog:0.6*scDsRampe(q,0,0.6)}:{pose:"treffer",prog:Math.min(0.9,q-0.6)}, vx:-rx*vor, vy:-ry*vor, kipp:q>0.6&&q<1.6?vz*0.22:0, blitz:q>0.6&&q<0.75});
@@ -311,6 +311,7 @@
     }
     return rg;
   }
+  const S_hat=(fr,u)=>fr.S.heim.get(u);
   // Wer gerade im Streit steckt, steht dort, wo die Bild-Regie ihn hinstellt, sonst (unterwegs) wo die Rechnung ihn hat.
   function scDsOrt(fr,rg,u,p,dt){
     if(!fr)return null;
@@ -319,6 +320,12 @@
       const i=fr.S.idx.get(u), A=fr.a.figuren[i]; if(!A||!A.busy)return null;
       const B=fr.b.figuren[i]||A;
       frei={x:A.x+(B.x-A.x)*fr.k, y:A.y+(B.y-A.y)*fr.k, zu:A.zu, pose:A.pose, vx:0, vy:0, kipp:0, geht:A.geht||(A.pose&&A.pose.pose==="walk")||Math.hypot(B.x-A.x,B.y-A.y)>0.05};
+      // Wer nur herumsteht, verdeckt keinen Act: waagerecht auf dem Schirm mindestens eine Koerperbreite daneben.
+      if(rg&&!frei.zu)for(const pl of SC_DS_PLATZ){
+        const h=S_hat(fr,u); if(h&&Math.hypot(h.x-pl.x,h.y-pl.y)<0.15)continue;
+        const ax=frei.x-pl.x, ay=frei.y-pl.y, quer=ax*rg.ex+ay*rg.ey;
+        if(Math.hypot(ax,ay)<1.7&&Math.abs(quer)<1.15){ const mehr=(quer<0?-1.15:1.15)-quer; frei.x+=rg.ex*mehr; frei.y+=rg.ey*mehr; }
+      }
       ziel=frei;
     }
     const dx=ziel.x-p.x, dy=ziel.y-p.y, d=Math.hypot(dx,dy), v=dt>0?Math.min(d,Math.max(3.2,d*5)*dt):d;
@@ -383,10 +390,11 @@
       if(o.blitz){ ctx.save(); ctx.globalCompositeOperation="lighter"; const R=a.h*0.55, g=ctx.createRadialGradient(a.x,a.y-a.h*0.55,0,a.x,a.y-a.h*0.55,R); g.addColorStop(0,"rgba(255,245,200,.95)"); g.addColorStop(1,"rgba(255,170,60,0)"); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(a.x,a.y-a.h*0.55,R,0,6.2832); ctx.fill(); ctx.restore(); }
       if(o.unten&&typeof dsSterne==="function")dsSterne(ctx,a.x,a.y-a.h*0.6,30*m,rg.T);
     }
-    for(const g of rg?rg.gruppen:[])if(g.art==="abschirmen"&&g.q>0.6){
+    for(const g of rg?rg.gruppen:[])if(g.art==="abschirmen"){
       const H2=schirm(g.teil[0]), G=schirm(g.teil[1]), x=(H2.x+G.x)/2, y=H2.y-H2.h*0.6, k=scDsRampe(g.q,0.6,1.1);
-      if(k<1&&typeof dsStrahlen==="function")dsStrahlen(ctx,x,y,H2.h*0.8,k);
-      text("ABGEBLOCKT!",x,H2.y-H2.h-44*m,40*m,"#ffd34d");
+      if(g.q>0.6&&k<1&&typeof dsStrahlen==="function")dsStrahlen(ctx,x,y,H2.h*0.8,k);
+      // Unter den Figuren, damit die Schrift in der Nahaufnahme nicht aus dem Bild faellt.
+      text(g.q>0.6?g.teil[0].n+" blockt ab!":g.teil[0].n+" stellt sich vor "+g.teil[2].n+"!",x,Math.max(H2.y,G.y)+62*m,44*m,"#ffd34d");
     }
   }
   // </hash-aus>
