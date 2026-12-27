@@ -81,6 +81,24 @@ function kaufAngebot(gameState: GameState, teamId: string, item: GameInboxItem):
   };
 }
 
+/** Jede Angebotskarte trägt dieselben Worte. Was der Knopf im Postfach ausführlich sagt, steht beim Darüberfahren. */
+const ANGEBOTS_WORT: Partial<Record<string, string>> = {
+  "angebot-annehmen": "Annehmen",
+  "auslands-annehmen": "Annehmen",
+  "angebot-gegen-annehmen": "Annehmen",
+  tisch: "Verhandeln",
+  "angebot-gegenfordern": "Verhandeln",
+  "angebot-ablehnen": "Absagen",
+  "auslands-ablehnen": "Absagen",
+  "angebot-gegen-ablehnen": "Absagen",
+  "kredit-ablehnen": "Absagen",
+};
+
+function knopfWort<T extends { art: string; label: string; detail?: string; hover?: string }>(a: T): T {
+  const wort = ANGEBOTS_WORT[a.art];
+  return wort && wort !== a.label ? { ...a, label: wort, hover: `${a.label}. ${a.hover ?? a.detail ?? ""}`.trim() } : a;
+}
+
 const ersterSatz = (text: string) => /^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
 
 export function baueKartenInhalt(input: {
@@ -164,10 +182,11 @@ export function baueKartenInhalt(input: {
       : baueAktionen({ item })
           .filter((a) => a.art !== "profil" && a.art !== "oeffne" && a.art !== "training-leicht")
           .slice(0, 3)
+          .map((a) => knopfWort(a))
           .map((a) =>
             a.art === "tisch"
               ? { id: a.id, label: a.label, hinweis: a.hover ?? a.detail, art: "tisch" as const, angebotId: String(item.targetParams.angebotId) }
-              : brauchtBestaetigung(gameState, item, a.art as AntwortArt)
+              : a.art === "angebot-gegenfordern" || brauchtBestaetigung(gameState, item, a.art as AntwortArt)
               ? { id: a.id, label: a.label, hinweis: a.hover ?? a.detail, art: "postfach" as const, item }
               : { id: a.id, label: a.label, hinweis: a.hover ?? a.detail, art: "antwort" as const, item, antwort: a.art as AntwortArt },
           );

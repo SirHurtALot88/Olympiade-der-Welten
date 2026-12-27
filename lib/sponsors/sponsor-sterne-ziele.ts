@@ -349,7 +349,7 @@ function texte(
       };
     case "farbplatz":
       return {
-        aufgabe: `Beende die Saison in ${F} auf Platz ${l.ziel} oder besser deiner Liga.`,
+        aufgabe: `Beende die Saison in ${F} ${l.ziel <= 1 ? "auf Platz 1" : `auf Platz ${l.ziel} oder besser`} deiner Liga.`,
         hinweis: `Gezählt wird deine Platzierung in der Liga nur in den ${SPONSOR_FARBE_LABEL[hausfarbe]}-Disziplinen (${DISZIPLINEN[hausfarbe]}). Abgerechnet wird nach dem letzten Spieltag.`,
         einfluss: [{ text: "Einsatzliste", ansicht: "lineup" }, { text: "Training", ansicht: "trainingV2" }, { text: "Transfers", ansicht: "marketV2" }],
         woSehen: "Hier je Spieltag, im Spieltag-Abschluss und auf der Office-Startseite.",

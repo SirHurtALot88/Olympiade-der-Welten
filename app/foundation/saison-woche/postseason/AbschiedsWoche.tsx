@@ -214,7 +214,7 @@ export default function AbschiedsWoche(kontext: WochenSeitenProps) {
                         <em>
                           {f?.gehalt != null ? `Will ${geld(f.gehalt)} je Saison${f.jahre ? ` und ${f.jahre === 1 ? "eine Saison" : `${f.jahre} Saisons`}` : ""}` : f ? "Will erst reden" : "Forderung wird geholt …"}
                         </em>
-                        <small>Heute {geld(v.gehalt)} je Saison. Geht er, gibt es keine Ablöse.</small>
+                        <small>Heute {geld(v.gehalt)} je Saison. Geht {pronomen(gameState.players.find((p) => p.id === v.playerId)).er}, gibt es keine Ablöse.</small>
                         <div className="dpo-wahl">
                           <button
                             type="button"

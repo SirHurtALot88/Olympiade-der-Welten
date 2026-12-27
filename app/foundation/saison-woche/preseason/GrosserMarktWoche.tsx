@@ -20,6 +20,7 @@ import WochenSeite from "@/app/foundation/saison-woche/WochenSeite";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { ENTWICKLUNGS_ALTER_MAX, entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import type { WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
@@ -28,7 +29,6 @@ import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { baueLigaStaerken, bereiteTeamVor, wirkungMitKandidat } from "@/lib/market/transfermarkt-kaderstaerke";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
-import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 
@@ -70,8 +70,11 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
     .filter((a) => a.status === "offen")
     .sort((a, b) => b.betrag - a.betrag);
   const angebot = angebote[0] ?? null;
-  const grenzen = kaderGrenzenFuer(gameState);
-  const platz = grenzen.maximum - meinKader.size;
+  // Normale Plätze und Entwicklungsplätze aus derselben Rechnung wie Kader-Ausblick und Kaufsperre.
+  const kader = entwicklungsKaderVon(gameState, teamId);
+  const normalFrei = Math.max(0, kader.normalMax - kader.groesse);
+  // Sind die normalen Plätze voll, bleiben die Entwicklungsplätze: wer dafür zu alt ist, fällt an der Kaufsperre heraus.
+  const platz = normalFrei > 0 ? normalFrei : kader.frei;
 
   // Erst der Sprung in den Rängen (ohne Gehalt), dann für die Vordersten das gebuchte Wunschgehalt, dann die Auswahl.
   const spruenge = useMemo(() => {
@@ -119,7 +122,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
       gehaltFrei: gehaltFrei ?? Infinity,
       transferFrei: gehaltFrei != null ? frei : Infinity,
       kasse,
-      kaderPlaetze: Math.max(0, platz),
+      kaderPlaetze: platz,
     }).map((v) => ({
       item: v.daten.item,
       preis: v.fee,
@@ -158,17 +161,18 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const zeige = (id: string) => () => {
     document.getElementById(id)?.querySelector<HTMLButtonElement>("button")?.focus();
   };
-  const aufgaben: WochenAufgabe[] = [
-    {
-      id: "angebot",
-      titel: angebot ? `Angebot für ${angeboteSpieler?.name ?? "deinen Spieler"}` : "Angebote",
-      hinweis: angebot ? (angebote.length > 1 ? `${angebote.length} offen` : "offen") : "keines offen",
-      stand: angebot ? (abgegeben(props, "transfers") ? "frei" : "offen") : "erledigt",
-      kurz: "Angebot",
-      oeffnen: zeige("dpre-angebot"),
-    },
-    { id: "einkaufen", titel: "Einkaufen", hinweis: "so viel du willst, auch nichts", stand: "frei" },
-  ];
+  const aufgaben: WochenAufgabe[] = angebot
+    ? [
+        {
+          id: "angebot",
+          titel: `Angebot für ${angeboteSpieler?.name ?? "deinen Spieler"}`,
+          hinweis: angebote.length > 1 ? `${angebote.length} offen` : "offen",
+          stand: abgegeben(props, "transfers") ? "frei" : "offen",
+          kurz: "Angebot",
+          oeffnen: zeige("dpre-angebot"),
+        },
+      ]
+    : [];
 
   const bleibt = angebot ? `${angeboteSpieler?.name ?? "Er"} bleibt, bis du antwortest. ` : "";
 
@@ -184,12 +188,18 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
         <section className="dpre-kader">
           <h3>Dein Kader</h3>
           <div className="dpre-balken" aria-hidden="true">
-            {Array.from({ length: grenzen.maximum }, (_, i) => (
-              <i key={i} data-voll={i < meinKader.size ? "" : undefined} />
+            {Array.from({ length: kader.normalMax }, (_, i) => (
+              <i key={i} data-voll={i < kader.groesse ? "" : undefined} />
+            ))}
+            {kader.plaetze > 0 ? <span /> : null}
+            {Array.from({ length: kader.plaetze }, (_, i) => (
+              <i key={`jung-${i}`} className="is-jung" data-voll={i < kader.belegtIds.length ? "" : undefined} />
             ))}
           </div>
           <small>
-            {meinKader.size} Spieler, {platz > 0 ? `Platz für ${platz}` : "voll"}
+            {kader.groesse} Spieler von {kader.normalMax}
+            {kader.plaetze > 0 ? ` + ${kader.plaetze}` : ""} Plätzen
+            {kader.plaetze > 0 ? <small>Die {kader.plaetze} extra nur für Spieler bis {ENTWICKLUNGS_ALTER_MAX}.</small> : null}
           </small>
         </section>
       }
@@ -217,7 +227,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
             </div>
             <div className="dpre-knoepfe">
               <button type="button" className="dwo-haupt" disabled={laeuft} onClick={() => void antworte(angebot.id, "annehmen")}>
-                {c(angebot.betrag)} annehmen
+                Annehmen
               </button>
               <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => (angebotsTischMoeglich(gameState, { angebotId: angebot.id }) ? oeffneAngebotsTisch({ angebotId: angebot.id }) : oeffne.ansicht("inboxV2"))}>
                 Verhandeln

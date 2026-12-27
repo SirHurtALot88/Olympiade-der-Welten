@@ -67,6 +67,9 @@ function fertigeTeams(gameState: GameState, wocheNr: number): Set<string> {
   return new Set(fertig && fertig.wocheNr === wocheNr ? fertig.teamIds : []);
 }
 
+/** Unter dieser Kadergroesse laesst sich kein Spieltag spielen (wie `PRESEASON_BUY_MINIMUM_ROSTER` im Ablauf). */
+const KADER_SPIELFAEHIG = 7;
+
 /** Der Stand des gemeinsamen Halts, oder `null`, wenn gerade keiner ansteht (kein Kalender, Spieltag, Saison zu Ende). */
 export function kalenderHaltStand(gameState: GameState, raum: KalenderHaltRaum | null = null): KalenderHaltStand | null {
   const kalender = kalenderFuer(gameState);
@@ -134,7 +137,7 @@ export type KalenderFertigErgebnis =
       woche: KalenderWoche;
       wartetAuf: string[];
     }
-  | { ok: false; grund: "kein_halt" | "woche_vorbei" | "draft_laeuft" | "kein_mensch"; meldung: string };
+  | { ok: false; grund: "kein_halt" | "woche_vorbei" | "draft_laeuft" | "kein_mensch" | "kader_zu_klein"; meldung: string };
 
 /**
  * Meldet den Menschen, dem `teamId` gehört, für die Woche `wocheNr` fertig (oder nimmt das mit `fertig: false` zurück) und
@@ -154,6 +157,15 @@ export function meldeKalenderFertig(
   if (!mensch) return { ok: false, grund: "kein_mensch", meldung: "Dieses Team führt kein Mensch." };
 
   const setzen = input.fertig !== false;
+  // Nach Preseason Woche 3 ist der Markt zu: wer selbst einkauft, braucht vorher einen spielfaehigen Kader.
+  if (setzen && stand.woche.art === "preseason" && stand.woche.imBlock === 3) {
+    const einstellungen = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
+    for (const teamId of mensch.teamIds) {
+      const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).length;
+      if (kader >= KADER_SPIELFAEHIG || isBereichDelegiert({ ...einstellungen[teamId]!, controlMode: "manual" }, "transfers")) continue;
+      return { ok: false, grund: "kader_zu_klein", meldung: `Dein Kader hat nur ${kader} Spieler. Hol dir erst mindestens ${KADER_SPIELFAEHIG}.` };
+    }
+  }
   const teamIds = fertigeTeams(gameState, stand.woche.nr);
   for (const teamId of mensch.teamIds) {
     if (setzen) teamIds.add(teamId);
