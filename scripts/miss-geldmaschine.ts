@@ -5,11 +5,13 @@ import { ladeServerSchalter, uebernimmServerSchalter } from "./server-schalter";
 uebernimmServerSchalter(process.env, ladeServerSchalter());
 
 import { aktualisiereKiMerkliste, istKiTeam } from "@/lib/ai/ki-merkliste";
-import type { GameState, GespraechPosten } from "@/lib/data/olyDataTypes";
+import type { GameState, GespraechPosten, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { kandidaten, pruefeVorschlag, schlageVor } from "@/lib/klub/klub-gespraech";
 import { kiAntwort, kiFreiesGeld } from "@/lib/klub/klub-handel-bewertung";
 import { klubHandelVon, mitHandel } from "@/lib/klub/klub-handel-lesen";
-import { preisFuerKaeufer } from "@/lib/market/angebot-vorgang";
+import { legeAngebotAn, preisFuerKaeufer } from "@/lib/market/angebot-vorgang";
+import { kiNachfassRunde } from "@/lib/market/ki-nachfassen";
+import { kiBeobachterAktivFuer } from "@/lib/resolve/ki-beobachter";
 import { sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
 import { bucheVermittler } from "@/lib/market/spielervermittler";
 import { createLocalTransfermarktRunContext, executeLocalTransfermarktBuy, executeLocalTransfermarktSell, freieSpielerKennungen, invalidateLocalTransfermarktCachesForSave } from "@/lib/market/transfermarkt-local-service";
@@ -171,3 +173,52 @@ for (const [name, liste] of [
   if (gruende.size) console.log(`  nicht durchgegangen (${name}): ${[...gruende].map(([g, n]) => `${n}x ${g}`).join("; ")}`);
   console.log(`[Weiterverkauf, ${name}] ${e.n} durchgerechnet, ${e.gewinn} mit Gewinn (zusammen ${r1(e.summe)} C), bester Fall ${r1(e.bester)} C (Marktwert zusammen ${r1(e.mw)} C)`);
 }
+
+// ---- Nachlegen (Paket K3, `kiBeobachter`): ein Mensch lehnt jedes Angebot ab. Schraubt sich der Preis hoch? ----
+function nachlegen(start: GameState) {
+  // Nur für diese Rechnung: der eigene Klub zählt als Mensch, sein Kader bekommt je Spieler Angebote zum Marktwert.
+  let gs: GameState = {
+    ...start,
+    // Direkt nach dem Startdraft sind die Kassen leer: für die Probe hat jeder KI-Klub Geld.
+    teams: start.teams.map((t) => (t.teamId === ich ? { ...t, humanControlled: true } : { ...t, cash: Math.max(t.cash, 150) })),
+    seasonState: { ...start.seasonState, teamControlSettings: { ...start.seasonState.teamControlSettings, [ich]: { ...(start.seasonState.teamControlSettings?.[ich] as TeamControlSettings), teamId: ich, controlMode: "manual" } } },
+  };
+  const ziele = gs.rosters.filter((r) => r.teamId === ich).map((r) => r.playerId).sort((a, b) => marktwertFuerId(gs, b) - marktwertFuerId(gs, a)).slice(0, 6);
+  const erste = new Map<string, number>();
+  const abgewiesen = new Map<string, number>();
+  for (const [i, gegen] of gegner.slice(0, 24).entries()) {
+    const playerId = ziele[i % ziele.length]!;
+    const mw = marktwertFuerId(gs, playerId);
+    const a = legeAngebotAn(gs, { kaeuferTeamId: gegen, playerId, betrag: r1(mw), anbieterart: "ki", kiZahlung: r1(mw * 1.1) });
+    if (a.ok) {
+      gs = a.gameState;
+      erste.set(`${gegen}|${playerId}`, a.angebot.betrag);
+    } else abgewiesen.set(a.grund, (abgewiesen.get(a.grund) ?? 0) + 1);
+  }
+  if (abgewiesen.size) console.log(`  nicht angelegt: ${[...abgewiesen].map(([g, n]) => `${n}x ${g}`).join(", ")}`);
+  const hoechste = new Map(erste);
+  let neue = 0;
+  const spieltage = gs.season.matchdayIds;
+  for (let runde = 0; runde < 12; runde += 1) {
+    // Alles ablehnen, was offen ist.
+    gs = { ...gs, seasonState: { ...gs.seasonState, angebote: (gs.seasonState.angebote ?? []).map((a) => (a.status === "offen" ? { ...a, status: "abgelehnt" as const, grund: null, reserviert: 0 } : a)) } };
+    // Alle vier Schritte ein neuer Abschnitt der Saison, damit auch „später“ fällig wird.
+    const md = Math.min(spieltage.length, 1 + Math.floor(runde / 4) * 11);
+    gs = { ...gs, season: { ...gs.season, currentMatchday: md }, matchdayState: { ...gs.matchdayState, matchdayId: spieltage[md - 1]! } };
+    const e = kiNachfassRunde(gs, { saveId: save.saveId });
+    gs = e.gameState;
+    neue += e.neueAngebote;
+    for (const a of gs.seasonState.angebote ?? []) {
+      const k = `${a.kaeuferTeamId}|${a.playerId}`;
+      if (a.status === "offen" && erste.has(k)) hoechste.set(k, Math.max(hoechste.get(k)!, a.betrag));
+    }
+  }
+  const verhaeltnis = [...hoechste].map(([k, h]) => h / marktwertFuerId(gs, k.split("|")[1]!));
+  const sprung = [...hoechste].map(([k, h]) => h / erste.get(k)!);
+  const ueber = (gs.seasonState.kiNachfassen ?? []).filter((e) => e.grenze != null && (gs.seasonState.angebote ?? []).some((a) => a.id === e.neuesAngebotId && a.betrag > e.grenze! + 0.01)).length;
+  const art = new Map<string, number>();
+  for (const e of gs.seasonState.kiNachfassen ?? []) art.set(e.art, (art.get(e.art) ?? 0) + 1);
+  console.log(`[Nachlegen] Regel aktiv: ${kiBeobachterAktivFuer(gs)}; ${erste.size} erste Angebote zum Marktwert, ${neue} weitere nach Absagen (${[...art].map(([a, n]) => `${n}x ${a}`).join(", ")})`);
+  console.log(`  höchstes Gebot je Klub und Spieler: im Mittel ${r1((verhaeltnis.reduce((a, b) => a + b, 0) / Math.max(1, verhaeltnis.length)) * 100)} % vom Marktwert, höchstens ${r1(Math.max(...verhaeltnis) * 100)} %; größter Sprung x${Math.round(Math.max(...sprung) * 100) / 100}; über der eigenen Grenze: ${ueber}`);
+}
+nachlegen(save.gameState);

@@ -77,6 +77,7 @@ import { kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
 import { klubGedaechtnisFortschreiben } from "@/lib/klub/klub-beziehung";
+import { merkeAbsagen } from "@/lib/market/ki-nachfassen-merken";
 import { verhandlungInteressenAktivFuer } from "@/lib/resolve/verhandlung-interessen";
 import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
 import { klauselRueckkaufAktivFuer } from "@/lib/resolve/klausel-rueckkauf";
@@ -907,7 +908,8 @@ export function winterKaeuferAntwortet(gameState: GameState, angebot: AngebotVor
 export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null; kiAntworten?: boolean }): GameState {
   // KLUB_GEDAECHTNIS (27.12.): was eben beantwortet wurde, merken sich die Manager; vor dem Kappen der erledigten Vorgänge.
   // KLUB_GESPRAECH (KM5): gebrochene Zusagen, Vorkaufsrecht und Anrufe folgen danach auf demselben Stand.
-  const neu = klubHandelFortschreiben(klubGedaechtnisFortschreiben(verwalteOhneGedaechtnis(gameState, opt)), {
+  // KI_BEOBACHTER (K3): Absagen an KI-Klubs festhalten, ebenfalls vor dem Kappen; entschieden wird beim naechsten Schritt (`ki-nachfassen.ts`).
+  const neu = klubHandelFortschreiben(merkeAbsagen(klubGedaechtnisFortschreiben(verwalteOhneGedaechtnis(gameState, opt))), {
     abschluss: opt.abschluss,
     legeAn: (stand, input) => legeAngebotAn(stand, input),
   });

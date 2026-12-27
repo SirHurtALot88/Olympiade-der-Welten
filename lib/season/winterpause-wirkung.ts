@@ -6,6 +6,7 @@
  *   verlängerte KI-Spieler kommt erst jetzt, nach allen Angeboten (`docs/regeln/vertrags-mitte.md`).
  * Fristen in Spieltagen laufen in der Pause nicht (`abschluss: false`).
  */
+import { fuehreKiNachfassenAus } from "@/lib/market/ki-nachfassen";
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { gleicheVorstandsVertrauenAb, vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
 import { fuehreVertragsMitteAbgabenAus } from "@/lib/contracts/vertrags-mitte";
@@ -75,6 +76,8 @@ export function fuehreWinterpausenWocheAus(input: { saveId: string; persistence:
         legeKiAngeboteImAbschluss({ saveId, persistence });
         klubs();
       });
+      // KI_BEOBACHTER (K3): wer in der Vorwoche eine Absage bekam, meldet sich wieder.
+      schritt("Nachlegen", () => fuehreKiNachfassenAus({ saveId, persistence, kiAntworten: true }));
       schritt("Nachrücker", () => fuehreNachrueckRunden({ saveId, persistence }));
     }
     schritt("Vorverträge", () => fuehreVorvertraegeAus({ saveId, persistence }));
