@@ -698,11 +698,7 @@ export function WerkstattSeite() {
               {akt.eigen || imSpiel ? (
                 <div className="ww-text">
                   {imSpiel && akt.originalText ? (
-                    <div className="ww-reiter" role="tablist">
-                      {([["kurz", "Geschichte im Spiel"], ["text", "Ramonas Text"]] as const).map(([id, name]) => (
-                        <button key={id} type="button" role="tab" aria-selected={bestandReiter === id} className={bestandReiter === id ? "ww-an" : ""} onClick={() => setBestandReiter(id)}>{name}</button>
-                      ))}
-                    </div>
+                    <Reiter reiter={[["kurz", "Geschichte im Spiel"], ["text", "Ramonas Text"]]} an={bestandReiter} onWahl={setBestandReiter} />
                   ) : null}
                   <div className="ww-lauf" ref={laufRef} tabIndex={0}>
                     {imSpiel && akt.originalText && bestandReiter === "text" ? (
@@ -714,15 +710,12 @@ export function WerkstattSeite() {
                 </div>
               ) : (
               <div className="ww-text">
-                <div className="ww-reiter" role="tablist">
-                  {([["text", akt.von === "Ramona" ? "Ramonas Text" : `Text von ${akt.von}`], ["kurz", "Geschichte im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
-                    <button key={id} type="button" role="tab" aria-selected={reiter === id} className={reiter === id ? "ww-an" : ""} onClick={() => setReiter(id)}>{name}</button>
-                  ))}
+                <Reiter reiter={[["text", akt.von === "Ramona" ? "Ramonas Text" : `Text von ${akt.von}`], ["kurz", "Geschichte im Spiel"], ["prompt", "Prompt fürs Bild"]]} an={reiter} onWahl={setReiter}>
                   {reiter === "prompt" && akt.bildPrompt ? (
                     <button type="button" className="ww-kopie" onClick={() => void navigator.clipboard.writeText(akt.bildPrompt).then(() => { setKopiert(true); setTimeout(() => setKopiert(false), 1500); })}>{kopiert ? "Kopiert" : "Kopieren"}</button>
                   ) : null}
                   {reiter === "text" && beleg ? <span className="ww-beleg">{beleg.annahme && !beleg.zitat ? `Steht so nicht im Text, Annahme: ${beleg.grund ?? ""}` : (beleg.grund ?? "")}</span> : null}
-                </div>
+                </Reiter>
                 <div className="ww-lauf" ref={laufRef} tabIndex={0}>
                   {reiter === "prompt" ? (
                     <>
@@ -910,6 +903,18 @@ function Lore({ werte, original, gesperrt, onChange, children }: { werte: Werkst
 }
 
 /** Der Ausgangstext mit der hervorgehobenen Textstelle, aus der der Wert stammt. */
+/** Reiterzeile über dem Text, für neue Figuren und für Spieler im Bestand dieselbe. */
+function Reiter<T extends string>({ reiter, an, onWahl, children }: { reiter: ReadonlyArray<readonly [T, string]>; an: T; onWahl: (id: T) => void; children?: ReactNode }) {
+  return (
+    <div className="ww-reiter" role="tablist">
+      {reiter.map(([id, name]) => (
+        <button key={id} type="button" role="tab" aria-selected={an === id} className={an === id ? "ww-an" : ""} onClick={() => onWahl(id)}>{name}</button>
+      ))}
+      {children}
+    </div>
+  );
+}
+
 function Markiert({ text, zitat }: { text: string; zitat?: string }) {
   const i = zitat ? text.toLowerCase().indexOf(zitat.toLowerCase()) : -1;
   if (!zitat || i < 0) return <>{text}</>;
