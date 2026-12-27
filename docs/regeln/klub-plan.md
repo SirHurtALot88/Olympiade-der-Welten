@@ -86,6 +86,16 @@ Nur neue Spiele mit diesem Stempel, Saisonkalender und Transfer-Wechsel; Rückwe
 - **Topf:** In der Preseason ab Saison 2 gibt der Vorstand einem KI-Klub die Kasse über der Plan-Reserve (`lib/ai/klub-plan-reserve.ts`) abzüglich
   Saison-Kredit frei, wie im Startdraft. Ein größerer normaler Topf bleibt. Menschen (auch delegiert) sind nicht betroffen.
 
+## Wintermarkt (Koordinator 27.12.: „die kleinere Reserve nehmen, je Klubtyp verschieden, kein Klub ins Minus“)
+
+Nur KI, nur im Fenster zur Saisonmitte, nur neue Spiele mit diesem Stempel.
+
+- Der Vorstand rechnet statt mit der großen Rücklage mit der Plan-Reserve. Sie hängt am Manager (Draufgänger 5 %, Hitzkopf 8 %, Taktiker 12 %,
+  ruhig 20 % eines Jahresgehalts, Sparer die volle GM-Rücklage).
+- Vorher abgezogen: was bis Saisonende laut den bisherigen Spieltagen noch netto abfließt, offene Ablöse-Raten und der Saison-Kredit. Preisgelder zählen nicht mit.
+- Die Vertrauens-Quote gilt weiter. Ein größerer normaler Topf bleibt.
+
+## Offen
 
 - Vertragslose Wünsche stehen auf der Merkliste; die Auffüll-Käufe (Winterpause, Sommer) folgen dem Plan noch nicht (Sommermarkt, K4).
 - Bauen liest den Bau-Topf und den Bau-Schwerpunkt noch nicht.

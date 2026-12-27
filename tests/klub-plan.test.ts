@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { kaufWartetAufPreseason, planWunschFolge } from "@/lib/ai/kaeufer-gebot";
 import { mitKlubPlan } from "@/lib/ai/ki-fehlkauf";
 import { berechneKiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste";
+import { klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
 import { aktualisiereKlubPlaene, berechneKlubPlan, klubPlanAnlaesse, klubPlanToepfeFuer, klubPlanVon } from "@/lib/ai/klub-plan";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -15,6 +16,7 @@ import { nebelKasseFuerBrowser, uebernehmeServerKassen } from "@/lib/finance/neb
 import { TEAM_GENERAL_MANAGER_PROFILES } from "@/lib/foundation/team-general-managers";
 import { klubPlanRegelFuer, stempleKlubPlanRegel, stempleKlubPlanRegelNeuesSpiel } from "@/lib/resolve/klub-plan";
 import { stempleSaisonKalenderNeuesSpiel } from "@/lib/resolve/saison-kalender";
+import { stempleTransferMitte } from "@/lib/resolve/transfer-mitte";
 import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
 
 const DISZIPLINEN = ["d-1", "d-2", "d-3", "d-4"];
@@ -191,6 +193,26 @@ describe("Klub-Plan", () => {
     expect(anteil(amSpieltag(8))).toBeGreaterThan(0.35);
     expect(anteil(amSpieltag(8))).toBeLessThan(0.65);
     expect(anteil({ ...amSpieltag(8), seasonState: { ...amSpieltag(8).seasonState, klubPlanRegel: null } } as GameState)).toBe(0);
+  });
+
+  it("Wintermarkt: eine reiche KI bekommt mit der Regel mehr frei, aber nie mehr als die Kasse über der Plan-Reserve", () => {
+    const winter = stempleTransferMitte(
+      mitRegel((s) => {
+        s.season = { ...s.season, id: "season-2", currentMatchday: 6, matchdayIds: Array.from({ length: 10 }, (_, i) => `season-2-matchday-${i + 1}`) };
+        s.seasonState = { ...s.seasonState, seasonId: "season-2", matchdayResults: s.season.matchdayIds!.slice(0, 5).map((matchdayId) => ({ seasonId: "season-2", matchdayId })) as never };
+        s.matchdayState = { matchdayId: s.season.matchdayIds![5]!, status: "open", resolvedFixtureIds: [] } as never;
+        // Kleine Gehälter und voller Kader: kein Kaderpflicht-Zuschlag, kaum Abfluss bis Saisonende.
+        for (const r of s.rosters) if (r.teamId === "K-REICH") r.salary = 0.1;
+        for (let i = 0; i < 4; i += 1) {
+          s.players.push(makePlayer(`x${i}`, [50, 50, 50, 50], 4));
+          s.rosters.push({ id: `r-x${i}`, teamId: "K-REICH", playerId: `x${i}`, contractLength: 3, salary: 0.1 } as never);
+        }
+      }),
+    );
+    const frei = (state: GameState) => berechneVorstandBudgetStand(state, "K-REICH").investition.frei;
+    const ohne = { ...winter, seasonState: { ...winter.seasonState, klubPlanRegel: null } } as GameState;
+    expect(frei(winter)).toBeGreaterThan(frei(ohne));
+    expect(frei(winter)).toBeLessThanOrEqual(400 - klubPlanReserveFuer(winter, "K-REICH"));
   });
 
   it("Preseason ab Saison 2: ein KI-Klub bekommt die Kasse über der Plan-Reserve als Ablöse-Topf, ohne Regel nicht", () => {
