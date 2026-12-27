@@ -1116,7 +1116,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     onNeuLaden: () => foundationMarketV2ShellHostProps.loadSave(activeSaveId),
   });
   // Ansage vor dem Spieltag: wer die Arena öffnet, sieht das Spiel; ab da ist die Wahl zu.
-  const arenaOffen = activeView === "matchdayArena" || activeView === "battleArena" || activeView === "disciplineStage";
+  const arenaOffen = ["matchdayArena", "battleArena", "disciplineStage"].includes(activeView);
   useEffect(() => {
     if (arenaOffen && activeManagerTeamId && kannVerwaltenAktivesTeam && ansageOffen(gameState, activeManagerTeamId)) void speichereAnsage(activeManagerTeamId, null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Betreten der Arena bzw. neuem Spieltag
