@@ -9,7 +9,9 @@
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { fuehreVertragsMitteAbgabenAus } from "@/lib/contracts/vertrags-mitte";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { notiereWinterWoche, type WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
+import { notiereWinterWoche, sageKleineAnfragenAb, type WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { menschEntscheidet } from "@/lib/market/abschluss-bestaetigung";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
@@ -18,6 +20,7 @@ import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-so
 import { fuehreVorvertraegeAus } from "@/lib/market/vorvertrag";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { kiMachtDieWinterWoche } from "@/lib/season/winterpause-ki";
 
 /** Am Ende der Pause: offene Vorgänge, an denen ein Mensch beteiligt ist, verfallen. Einigungen bleiben bis zum Fensterende. */
 export function verfalleOffeneDerMenschen(gameState: GameState): GameState {
@@ -52,7 +55,15 @@ export function fuehreWinterpausenWocheAus(input: { saveId: string; persistence:
   const klubs = () => fuehreAngeboteAus({ saveId, persistence, abschluss: false, kiAntworten: true });
 
   gesammeltSpeichern(saveId, () => {
+    // Wer seine Transfers dauerhaft der KI gegeben hat, muss nichts drücken: die KI handelt, bevor die Woche notiert wird.
+    schritt("delegierte Teams", () => {
+      const stand = persistence.getSaveById(saveId)?.gameState;
+      for (const team of stand?.teams ?? []) {
+        if (isBereichDelegiert(getTeamControlSettings(stand!, team.teamId), "transfers")) kiMachtDieWinterWoche({ saveId, persistence, teamId: team.teamId, woche });
+      }
+    });
     schritt("Notiz", () => speichere((stand) => notiereWinterWoche(stand, woche)));
+    schritt("kleine Anfragen", () => speichere(sageKleineAnfragenAb));
     schritt("Antworten", klubs);
     if (woche < 3) {
       schritt("neue Angebote", () => {

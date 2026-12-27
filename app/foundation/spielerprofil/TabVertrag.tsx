@@ -516,7 +516,7 @@ function MitVertrag({
         ? { art: "gut", text: "geht jetzt" }
         : { art: "zu", text: verlaengernGrund ?? "geht nicht" },
       gross: marktueblich != null ? c(marktueblich) : "–",
-      grossText: `fordert ${pr.er} je Saison`,
+      grossText: "marktüblich je Saison",
       fakten: [
         ["Laufzeit", "2 bis 5 Saisons"],
         ["Zu heute", marktueblich != null && gehalt != null ? vzKosten(marktueblich - gehalt) : "–"],
@@ -524,7 +524,7 @@ function MitVertrag({
       ],
       tip: {
         titel: "Verlängern",
-        zeilen: [["Forderung", c(marktueblich)], ...(grenze != null ? ([["Untergrenze", c(grenze)]] as Array<[string, string]>) : [])],
+        zeilen: [["Marktüblich", c(marktueblich)], ...(grenze != null ? ([["Untergrenze", c(grenze)]] as Array<[string, string]>) : [])],
         hinweis: frei ? "Freigegeben: erst zurücknehmen." : status.aktiv ? "Öffnet die Verhandlung. Dort kommen Rolle, Klauseln und Boni dazu." : status.titel,
       },
       onKlick: aktionen.onVerlaengern,

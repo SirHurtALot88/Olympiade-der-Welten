@@ -106,6 +106,9 @@ Drei Wochen: anbieten, verhandeln, letztes Wort. Ein Bildschirm mit bis zu vier 
 - Kein Spieltag läuft: kein Training, keine Erschöpfung, kein Spieltagsgeld, keine Fristen in Spieltagen.
 - **Ein Durchgang der Klubs je Woche**, erst beim Wochenende (`lib/season/winterpause-wirkung.ts`). Während der Woche beantwortet `/api/transfermarkt/angebote` nichts sofort; angenommene Wechsel laufen trotzdem gleich.
 - Woche 3 verfällt, was bei Menschen offen ist. Der Spielervermittler aus „Verträge bis zur Saisonmitte“ (`vertrags-mitte.md`) kommt erst dann, nach allen Angeboten.
-- Verlängern über denselben Verhandlungstisch wie überall (`VerlaengerungsTischHost`); „X C zusagen“ nimmt die Forderung der Vorschau.
-- „Die KI soll das machen“ beantwortet nur offene Anfragen für eigene Spieler und meldet fertig. Gekauft und verlängert wird nichts.
+- Verlängern über denselben Verhandlungstisch wie überall (`VerlaengerungsTischHost`). „X C zusagen“ gibt es nur, wenn der Spieler zu genau dieser Forderung der Vorschau sofort Ja sagt; das ist die Zahl aus dem Verlängerungsfenster. Die Marktformel-Zahl im Profil heißt „marktüblich“, nicht „Forderung“.
+- **Genannter Preis** (`winterKaeuferAntwortet`): Liegt er über dem, was der KI-Klub zahlen will, bietet er einmal dagegen. Er steigt nur aus, wenn der Preis über dem 1,5-fachen Marktwert liegt (`WINTER_PREIS_UEBERZOGEN`).
+- **Kleine Anfragen** (erste Anfrage unter 85 % Marktwert, `WINTER_KLEIN_ANTEIL`, Spieler nicht selbst ausgeschrieben) sagt die Assistentin beim Wochenende ab. Bis dahin stehen sie oben rechts und lassen sich zurückholen (`winterpause.geholt`).
+- „Die KI soll das machen“ (`lib/season/winterpause-ki.ts`) führt die ganze Woche: Anfragen beantworten, Gegenforderungen bis 1,15-fachem Marktwert zahlen, Einigungen abschließen, in Woche 1 und 2 ein Gebot, auslaufende Verträge verlängern wie bei KI-Klubs. Zurückgestellte bleiben liegen. Wer seine Transfers ganz delegiert hat, bekommt das bei jedem Wochenende von selbst. Der Steuermodus im Spielstand ändert sich nie.
+- Während das Wochenende läuft, steht „Die Klubs verhandeln …“ über der Seite.
 - Offen: Verhandeln läuft über den bisherigen Weg (Preis nennen bzw. nachbessern); der neue Tisch hängt an `verhandelt` in `WinterpauseSeite`.

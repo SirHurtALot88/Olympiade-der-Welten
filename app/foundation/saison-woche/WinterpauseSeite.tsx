@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import VerlaengerungsTischHost from "@/app/foundation/transfermarkt-modern/VerlaengerungsTischHost";
+import { holeVerlaengerungsForderung, sageVerlaengerungZu } from "@/app/foundation/transfermarkt-modern/VerhandlungsTisch";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import { useWochenFertig } from "@/app/foundation/saison-woche/use-wochen-fertig";
 import WochenSeite from "@/app/foundation/saison-woche/WochenSeite";
@@ -22,12 +23,15 @@ import { wochenStreifen, type WochenAufgabe } from "@/lib/foundation/saison-woch
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
+import { pronomen } from "@/lib/text/pronomen";
 import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { readFoundationRoomContextFromLocation } from "@/lib/room/foundation-room-context-client";
 
 import "./winterpause.css";
 
-const BERGE = "/sprites/kulissen/climbing-eisfall/panorama.png";
+// Nordlicht-Berge wie im Mockup (Herkunft: `public/sprites/welten/quellen.json`).
+const BERGE = "/sprites/welten/zf-frostpass/horizont.png";
 const c = (wert: number) => formatTransfermarktCurrency(wert);
 const ZAHLEN = ["Keine", "Eine", "Zwei", "Drei", "Vier"];
 
@@ -43,6 +47,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
   const { gameState, teamId, saveId, source, halt, roomContext, laden, oeffne } = kontext;
   const woche = Math.min(3, Math.max(1, halt.woche.imBlock)) as WinterWoche;
   const basis = useMemo(() => ({ saveId, teamId, source }), [saveId, teamId, source]);
+  const zusageZiel = (playerId: string) => ({ ...basis, playerId, contractLength: 2, kontext: { teamId, controlMode: buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings)[teamId]?.controlMode ?? null, roomContext: readFoundationRoomContextFromLocation() } });
   const brett = useMemo(() => winterpauseBrett(gameState, teamId, woche), [gameState, teamId, woche]);
   const fertig = useWochenFertig({ saveId, teamId, source, laden });
 
@@ -53,6 +58,8 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
   const [preise, setPreise] = useState<Record<string, number>>({});
   const [vorschau, setVorschau] = useState<Record<string, Vorschau>>({});
   const [tisch, setTisch] = useState<{ teamId: string; playerId: string; playerName: string } | null>(null);
+  const [kleineOffen, setKleineOffen] = useState(false);
+  const [kiLaeuft, setKiLaeuft] = useState(false);
   const vorschauGeholt = useRef(new Set<string>());
 
   useEffect(() => {
@@ -69,14 +76,11 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       const schluessel = `${bahn.playerId}:${bahn.stand.gehalt}:${woche}`;
       if (vorschauGeholt.current.has(schluessel)) continue;
       vorschauGeholt.current.add(schluessel);
-      void winterPost("/api/contracts/renewal", basis, { playerId: bahn.playerId, action: "renew", contractLength: 2, dryRun: true }).then((antwort) => {
-        const s = antwort.daten.summary as { moraleAdjustedExpectedSalary?: number | null; confirmToken?: string; ok?: boolean; blockingReasons?: string[] } | null | undefined;
-        setVorschau((alt) => ({
-          ...alt,
-          [bahn.playerId]: { gehalt: s?.moraleAdjustedExpectedSalary ?? null, token: s?.confirmToken ?? null, ok: Boolean(s?.ok) && !(s?.blockingReasons ?? []).length },
-        }));
-      });
+      void holeVerlaengerungsForderung(zusageZiel(bahn.playerId))
+        .catch(() => ({ gehalt: null, token: null, ok: false }))
+        .then((forderung) => setVorschau((alt) => ({ ...alt, [bahn.playerId]: forderung })));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `zusageZiel` hängt nur an `basis`, `teamId` und dem Steuermodus.
   }, [brett, basis, woche]);
 
   const spieler = (id: string) => gameState.players.find((p) => p.id === id) ?? null;
@@ -282,15 +286,13 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       const zusagen = () =>
         handle(playerId, async () => {
           if (!v?.token) return null;
-          // „Vorgelegt“ zählt für ein zugesagtes Vertragsgespräch, genau wie am Verhandlungstisch.
-          await winterPost("/api/contracts/renewal", basis, { playerId, action: "renew", contractLength: 2, dryRun: true, angebotVorgelegt: true });
-          const antwort = await winterPost("/api/contracts/renewal", basis, { playerId, action: "renew", contractLength: 2, dryRun: false, confirmToken: v.token });
-          return antwort.ok ? antwort : { ...antwort, meldung: "Er unterschreibt das so nicht. Versuch es am Verhandlungstisch." };
+          const ok = await sageVerlaengerungZu(zusageZiel(playerId), v.token).catch(() => false);
+          return { ok, meldung: ok ? "" : `${pronomen(p).Er} unterschreibt das so nicht. Versuch es am Verhandlungstisch.`, daten: {} };
         });
       return (
         <>
-          {feld("Heute", `${c(stand.gehalt)} je Saison`)}
-          {knopf(v?.gehalt != null ? `${c(v.gehalt)} zusagen` : v ? "Keine Zusage möglich" : "Forderung wird geholt", () => void zusagen(), "", !v?.ok || v.gehalt == null)}
+          {feld(v?.ok && v.gehalt != null ? `${pronomen(p).Er} fordert ${c(v.gehalt)}` : "Vertrag", `heute ${c(stand.gehalt)} je Saison`)}
+          {!v || v.ok ? knopf(v?.gehalt != null ? `${c(v.gehalt)} zusagen` : "Forderung wird geholt", () => void zusagen(), "", !v?.ok || v.gehalt == null) : null}
           {knopf(
             "Verhandeln",
             () =>
@@ -366,9 +368,14 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
   };
 
   const kiUebernimmt = async () => {
-    const antwort = await winterPost("/api/winterpause", basis, { aktion: "ki" });
-    await laden();
-    if (antwort.ok) await fertig.melde(halt.woche.nr, true);
+    setKiLaeuft(true);
+    try {
+      const antwort = await winterPost("/api/winterpause", basis, { aktion: "ki" });
+      await laden();
+      if (antwort.ok) await fertig.melde(halt.woche.nr, true);
+    } finally {
+      setKiLaeuft(false);
+    }
   };
 
   return (
@@ -377,6 +384,8 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
         kontext={kontext}
         aufgaben={aufgaben}
         ohneStreifen
+        warteText="Die Klubs verhandeln …"
+        beschaeftigt={kiLaeuft}
         fertigHinweis={woche < 3 ? "dann antworten die Klubs" : "dann schließt das Fenster"}
         nichtsTun={{ bild: assistentinPortrait(gameState), satz: NIX[woche] }}
         kiKnopf={{ onClick: () => void kiUebernimmt(), gesperrt: laeuft != null }}
@@ -442,6 +451,29 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
               {brett.anfragen === 1 ? "1 Anfrage" : `${brett.anfragen} Anfragen`}
               {ohnePlatz > 0 ? `, ${ohnePlatz} weitere im Transfermarkt` : ""}
             </small>
+            {brett.abgesagt.length ? (
+              <button type="button" className="wp-kleine" aria-expanded={kleineOffen} onClick={() => setKleineOffen((alt) => !alt)}>
+                {brett.abgesagt.length === 1 ? "1 kleine sagt die Assistentin ab" : `${brett.abgesagt.length} kleine sagt die Assistentin ab`}
+              </button>
+            ) : null}
+            {kleineOffen && brett.abgesagt.length ? (
+              <ul className="wp-kleine-liste">
+                {brett.abgesagt.map((a) => (
+                  <li key={a.angebotId}>
+                    <OptimizedMediaImage className="wp-logo is-klein" src={logo(a.klubId)} alt="" fallbackLabel="?" />
+                    <span>
+                      {spieler(a.playerId)?.name}
+                      <small>
+                        {c(a.betrag)} bei Marktwert {c(spieler(a.playerId) ? marktwertFuer(gameState, spieler(a.playerId)!) : 0)}
+                      </small>
+                    </span>
+                    <button type="button" className="wp-knopf is-klein" disabled={laeuft != null} onClick={() => void handle(a.playerId, () => winterPost("/api/winterpause", basis, { aktion: "holen", angebotId: a.angebotId }))}>
+                      Zurückholen
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
           {streifen.map((s) => (
             <div key={s.nr} className={`wp-wochenkopf is-${s.stand}`}>

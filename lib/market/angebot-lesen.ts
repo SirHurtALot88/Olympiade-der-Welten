@@ -77,6 +77,8 @@ export const ANGEBOT_STATUS_TEXT: Record<AngebotStatus, string> = {
 export function angebotGrundText(grund: string | null | undefined): string {
   const code = (grund ?? "").trim();
   if (!code) return "";
+  if (code === "ki_bleibt") return "Mehr bieten sie nicht";
+  if (code === "klein_abgesagt") return "Weit unter Marktwert: die Assistentin hat abgesagt";
   if (code === "nicht_zu_haben") return "Das Team gibt ihn nicht her";
   if (code === "tisch_geplatzt") return "Die Gegenseite ist vom Tisch aufgestanden";
   if (code === "unverkaeuflich") return "Unverkäuflich: das Team gibt diesen Spieler nie her";
