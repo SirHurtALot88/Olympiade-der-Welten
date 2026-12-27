@@ -55,6 +55,8 @@ export type Person = {
   feld: number;
   /** Disziplin, in der die Person vorn mitmischt (mindestens zwei Einsätze im vorderen Viertel). */
   buehne: string | null;
+  /** Bestes Einzelergebnis im vorderen Viertel, als Beleg ohne Bühne. */
+  bestes: { platz: number; feld: number; disziplin: string } | null;
   /** Die Wendung „x mehr/weniger als gedacht“ darf je Erzählung nur einmal fallen. */
   quoteFrei: boolean;
   preis: string | null;
@@ -88,24 +90,18 @@ export const GLUECKSGRIFF: Form<Person>[] = [
   (f) => s`${f.preis!} waren für ${f.wer} geradezu unverschämt wenig: ${rangWort(f.kaderRang)}, ${beleg(f)}.`,
 ];
 
-/** Ersatzsätze ohne Bühne; welcher fällt, hängt am Namen, damit nicht jeder Klub denselben hört. */
-const AUFDREHER: Array<(wer: Stueck) => Stueck[]> = [
-  (wer) => s`Damit war nicht zu rechnen: ${wer} dreht richtig auf.`,
-  (wer) => s`Bei ${wer} ist gerade der Knoten geplatzt.`,
-  (wer) => s`${wer} macht mir im Moment richtig Freude.`,
-  (wer) => s`Meine Überraschung heißt ${wer}.`,
-  (wer) => s`Schaut euch ${wer} an: deutlich stärker, als ich dachte.`,
-  (wer) => s`${wer} hat offenbar etwas vor in dieser Saison.`,
-];
-const aufdreher = (wer: Stueck) => AUFDREHER[hash(typeof wer === "string" ? wer : wer.name) % AUFDREHER.length]!(wer);
+const bestes = (f: Person) => `Platz ${f.bestes!.platz} von ${f.bestes!.feld} im ${f.bestes!.disziplin}`;
+/** Jede Form braucht einen Beleg: Bühne, Plätze oder das beste Ergebnis (ohne einen davon gibt es den Punkt nicht). */
+const womit = (f: Person) => (plaetzeBesser(f) ? `im Schnitt Platz ${f.platz} statt ${f.erwarteterPlatz}` : `bestes Ergebnis ${bestes(f)}`);
+export const hatBeleg = (f: Person) => f.buehne != null || f.bestes != null || plaetzeBesser(f);
 
 export const BESSER: Form<Person>[] = [
-  (f) => (f.buehne ? s`${f.wer} räumt vor allem im ${f.buehne} ab. Gern weiter so.` : plaetzeBesser(f) ? s`${f.wer} landet im Schnitt auf Platz ${f.platz}, eingeplant war Platz ${f.erwarteterPlatz}. Gern weiter so.` : s`${f.wer} übertrifft sich gerade selbst. Gern weiter so.`),
-  (f) => (f.buehne ? s`Im ${f.buehne} ist mit ${f.wer} inzwischen zu rechnen, das hatte ich nicht auf dem Zettel.` : s`Ich hatte ${f.wer} kleiner eingeschätzt, ${beleg(f)}.`),
-  (f) => (f.buehne ? s`Wenn ${f.buehne} ansteht, würde ich ${f.wer} zuerst aufstellen.` : plaetzeBesser(f) ? s`Platz ${f.platz} statt ${f.erwarteterPlatz}: so sieht es aus, wenn ${f.wer} antritt.` : s`Von ${f.wer} kommt mehr, als ich eingeplant hatte.`),
-  (f) => (f.buehne ? s`Und dann ist da ${f.wer}, ohne großes Aufsehen stark im ${f.buehne}.` : s`Und dann ist da ${f.wer}, ohne großes Aufsehen: ${beleg(f)}.`),
-  (f) => (f.mehrAlsZwei ? s`${f.wer} hat mehr geholt als ${f.mehrAlsZwei[0]} und ${f.mehrAlsZwei[1]} zusammen. Damit war nicht zu rechnen.` : f.buehne ? s`Das ${f.buehne} gehört neuerdings ${f.wer}.` : aufdreher(f.wer)),
-  (f) => (f.buehne ? s`Ein Lob ist fällig: ${f.wer} liefert im ${f.buehne} ab.` : s`Ein Lob ist fällig für ${f.wer}, ${beleg(f)}.`),
+  (f) => (f.buehne ? s`${f.wer} räumt vor allem im ${f.buehne} ab. Gern weiter so.` : s`${f.wer} liegt über Plan: ${womit(f)}.`),
+  (f) => (f.buehne ? s`Im ${f.buehne} ist mit ${f.wer} inzwischen zu rechnen, das hatte ich nicht auf dem Zettel.` : s`Ich hatte ${f.wer} kleiner eingeschätzt, ${womit(f)}.`),
+  (f) => (f.buehne ? s`Wenn ${f.buehne} ansteht, würde ich ${f.wer} zuerst aufstellen.` : s`Von ${f.wer} kommt mehr als eingeplant, ${womit(f)}.`),
+  (f) => (f.buehne ? s`Und dann ist da ${f.wer}, ohne großes Aufsehen stark im ${f.buehne}.` : s`Und dann ist da ${f.wer}, ohne großes Aufsehen: ${womit(f)}.`),
+  (f) => (f.buehne ? s`Das ${f.buehne} gehört neuerdings ${f.wer}.` : s`Damit war nicht zu rechnen bei ${f.wer}: ${womit(f)}.`),
+  (f) => (f.buehne ? s`Ein Lob ist fällig: ${f.wer} liefert im ${f.buehne} ab.` : s`Ein Lob ist fällig für ${f.wer}: ${womit(f)}.`),
 ];
 
 const zuwenig = (f: Person) => (f.quoteFrei ? wenigerAls(f.quote) : "deutlich unter dem, was drin ist");
@@ -282,17 +278,32 @@ export const BANK: Form<{ liste: string[]; duelle: number }>[] = [
   (f) => s`Eure Hausmarke ist ${und(f.liste)} mit ${wort(f.duelle)} Siegen aus ${wort(f.duelle)}.`,
 ];
 
-/** `bester`/`schwaechster` sind Namen; ohne schwachen Kauf fehlt der zweite Teil. */
-export type Kaufbilanz = { neue: number; besser: number; schwaecher: number; bester: Stueck; schwaechster: Stueck | null };
-const rest = (n: number) => (n === 0 ? "" : n === 1 ? "eine Person bleibt darunter" : `${wort(n)} bleiben darunter`);
-const zahlBesser = (n: number) => (n === 0 ? "niemand liefert mehr als eingeplant" : n === 1 ? "eine Person liefert mehr als eingeplant" : `${wort(n)} liefern mehr als eingeplant`);
+export type Kaufbilanz = {
+  teuerster: Stueck;
+  preis: string;
+  urteil: "lohnt" | "geht" | "nicht" | "offen";
+  bester: Stueck | null;
+  buehne: string | null;
+  schwaechster: Stueck | null;
+};
+const URTEIL: Record<Kaufbilanz["urteil"], string> = {
+  lohnt: "und das Geld ist gut angelegt",
+  geht: "und bisher geht das in Ordnung",
+  nicht: "und dafür kommt bisher zu wenig",
+  offen: "für ein Urteil fehlen noch Einsätze",
+};
+const rest = (f: Kaufbilanz): Stueck[] => {
+  const gut = f.bester ? s`Am besten eingeschlagen hat ${f.bester}${f.buehne ? ` (${f.buehne})` : ""}` : [];
+  const schwach = f.schwaechster ? (f.bester ? s`, am wenigsten kam von ${f.schwaechster}` : s`Am wenigsten kam von ${f.schwaechster}`) : [];
+  return gut.length || schwach.length ? [" ", ...gut, ...schwach, "."] : [];
+};
 export const KAUFBILANZ: Form<Kaufbilanz>[] = [
-  (f) => s`Unter euren ${wort(f.neue)} Neuen sticht ${f.bester} heraus${f.schwaechster ? s`, am meisten schuldig bleibt ${f.schwaechster}` : ""}.`,
-  (f) => s`Kassensturz beim Einkauf: ganz vorn ${f.bester}${f.schwaechster ? s`, ganz hinten ${f.schwaechster}` : ""}. Insgesamt ${zahlBesser(f.besser)}.`,
-  (f) => s`Von den Neuen macht ${f.bester} am meisten Freude${f.schwaechster ? s`, ${f.schwaechster} am wenigsten` : ""}.`,
-  (f) => s`Beim Einkauf war ${f.bester} der Volltreffer${f.schwaechster ? s` und ${f.schwaechster} die Enttäuschung` : ""}.`,
-  (f) => s`Das Zeugnis für den Einkauf: ${f.bester} mit Sternchen${f.schwaechster ? s`, ${f.schwaechster} mit Nachhilfebedarf` : ""}.`,
-  (f) => s`${gross(zahlBesser(f.besser))}${f.schwaecher ? s`, ${rest(f.schwaecher)}` : ""}. Vorne dran ${f.bester}${f.schwaechster ? s`, hinten ${f.schwaechster}` : ""}.`,
+  (f) => s`Teuerster Einkauf: ${f.teuerster} für ${f.preis}, ${URTEIL[f.urteil]}.${rest(f)}`,
+  (f) => s`Am tiefsten habt ihr für ${f.teuerster} in die Kasse gegriffen (${f.preis}), ${URTEIL[f.urteil]}.${rest(f)}`,
+  (f) => s`${f.preis} für ${f.teuerster} war euer größter Scheck, ${URTEIL[f.urteil]}.${rest(f)}`,
+  (f) => s`Beim Einkaufen führt ${f.teuerster} die Rechnung an: ${f.preis}, ${URTEIL[f.urteil]}.${rest(f)}`,
+  (f) => s`Das meiste Geld ging an ${f.teuerster}: ${f.preis}, ${URTEIL[f.urteil]}.${rest(f)}`,
+  (f) => s`Für ${f.teuerster} habt ihr ${f.preis} hingelegt, ${URTEIL[f.urteil]}.${rest(f)}`,
 ];
 
 export const VERSPRECHEN: Form<{ wer: Stueck; offen: number; bis: number; haltbar: boolean }>[] = [
@@ -365,28 +376,37 @@ export const BOGEN = {
 } satisfies Record<string, Form<Bogen>[]>;
 
 /** „Seit dem letzten Mal“: nur Ereignisse, keine Leistungsurteile. */
-export const SEIT_BOGEN: Form<{ tage: number; vor: number | null; jetzt: number | null }>[] = [
-  (f) => s`${gross(wort(f.tage))} Spieltage seit unserem letzten Gespräch${f.vor && f.jetzt && f.vor !== f.jetzt ? `, ihr seid von Platz ${f.vor} auf ${f.jetzt} ${f.jetzt < f.vor ? "geklettert" : "gerutscht"}` : f.jetzt ? `, ihr steht weiter auf Platz ${f.jetzt}` : ""}.`,
-  (f) => s`Kurz das Neueste aus ${wort(f.tage)} Spieltagen: ${f.vor && f.jetzt && f.vor !== f.jetzt ? `vorher Platz ${f.vor}, jetzt ${f.jetzt}` : `Platz ${f.jetzt ?? "?"} wie vorher`}.`,
-  (f) => s`Seit dem letzten Mal ist einiges passiert. ${f.vor && f.jetzt && f.vor !== f.jetzt ? `Die Tabelle: von ${f.vor} auf ${f.jetzt}.` : `An Platz ${f.jetzt ?? "?"} hat sich nichts geändert.`}`,
-  (f) => s`Ihr habt ${wort(f.tage)} Spieltage nichts von mir gehört. ${f.vor && f.jetzt && f.vor !== f.jetzt ? `Von Platz ${f.vor} ging es auf ${f.jetzt}.` : `Ihr seid auf Platz ${f.jetzt ?? "?"} geblieben.`}`,
-  (f) => s`Stand der Dinge: ${f.vor && f.jetzt && f.vor !== f.jetzt ? `Platz ${f.jetzt} statt ${f.vor}` : `Platz ${f.jetzt ?? "?"}, unverändert`}.`,
-  (f) => s`Damit ihr wieder im Bild seid: ${f.vor && f.jetzt && f.vor !== f.jetzt ? `aus Platz ${f.vor} wurde Platz ${f.jetzt}` : `Platz ${f.jetzt ?? "?"} gehalten`}.`,
+export type SeitBogen = { tage: number; siege: number; vor: number | null; jetzt: number | null };
+const tageWort = (n: number) => (n === 0 ? "Kein neuer Spieltag" : n === 1 ? "Ein Spieltag" : `${gross(wort(n))} Spieltage`);
+const siegWort = (n: number) => (n === 0 ? "kein Sieg" : n === 1 ? "ein Sieg" : `${wort(n)} Siege`);
+const wohin = (f: SeitBogen) =>
+  f.jetzt == null ? "die Tabelle ist noch offen" : f.vor == null ? `ihr steht auf Platz ${f.jetzt}` : f.vor === f.jetzt ? `ihr haltet Platz ${f.jetzt}` : `ihr seid von Platz ${f.vor} auf Platz ${f.jetzt} ${f.jetzt < f.vor ? "geklettert" : "gerutscht"}`;
+export const SEIT_BOGEN: Form<SeitBogen>[] = [
+  (f) => s`${tageWort(f.tage)}, ${siegWort(f.siege)}, und ${wohin(f)}.`,
+  (f) => s`Kurz gesagt: ${tageWort(f.tage)}, ${siegWort(f.siege)}, ${wohin(f)}.`,
+  (f) => s`Das Neueste: ${tageWort(f.tage)}, ${siegWort(f.siege)}, und ${wohin(f)}.`,
+  (f) => s`${tageWort(f.tage)} weiter, ${siegWort(f.siege)} im Gepäck, und ${wohin(f)}.`,
+  (f) => s`Seitdem: ${tageWort(f.tage)}, ${siegWort(f.siege)}, ${wohin(f)}.`,
+  (f) => s`${tageWort(f.tage)} und ${siegWort(f.siege)} später: ${wohin(f)}.`,
 ];
-type SeitSpiele = { siege: number; remis: number; pleiten: number; schoenster: Stueck[] | null; schlimmster: Stueck[] | null };
-const hoch = (f: SeitSpiele) => (f.schoenster ? s`. Am schönsten: ${f.schoenster}` : "");
-const tief = (f: SeitSpiele) => (f.schlimmster ? s`, am bittersten: ${f.schlimmster}` : "");
-const zaehl = (f: SeitSpiele) => bilanzWort(f.siege, f.remis, f.pleiten);
-export const SEIT_ERGEBNISSE: Form<SeitSpiele>[] = [
-  (f) => s`${gross(zaehl(f))}${hoch(f)}${tief(f)}.`,
-  (f) => s`Unterm Strich ${zaehl(f)}${hoch(f)}${tief(f)}.`,
-  (f) => s`Die Duelle: ${zaehl(f)}${hoch(f)}${tief(f)}.`,
-  (f) => s`In Zahlen ${zaehl(f)}${hoch(f)}${tief(f)}.`,
-  (f) => s`Euer Konto seitdem: ${zaehl(f)}${hoch(f)}${tief(f)}.`,
-  (f) => s`Gezählt: ${zaehl(f)}${hoch(f)}${tief(f)}.`,
-];
-const bilanzWort = (siege: number, remis: number, pleiten: number) => {
-  const teile = [siege === 1 ? "ein Sieg" : `${wort(siege)} Siege`, pleiten === 1 ? "eine Niederlage" : `${wort(pleiten)} Niederlagen`];
-  if (remis) teile.push(remis === 1 ? "ein Unentschieden" : `${wort(remis)} Unentschieden`);
-  return `${teile.slice(0, -1).join(", ")} und ${teile[teile.length - 1]}`;
+type SeitSpiele = { remis: number; pleiten: number; schoenster: Stueck[] | null; schlimmster: Stueck[] | null };
+const dazu = (f: SeitSpiele) => {
+  const teile = [
+    f.pleiten ? (f.pleiten === 1 ? "eine Niederlage" : `${wort(f.pleiten)} Niederlagen`) : null,
+    f.remis ? (f.remis === 1 ? "ein Unentschieden" : `${wort(f.remis)} Unentschieden`) : null,
+  ].filter(Boolean);
+  return teile.length ? ` Dazu ${teile.join(" und ")}.` : "";
 };
+const paare = (f: SeitSpiele, gut: string, schlecht: string): Stueck[] => [
+  ...(f.schoenster ? s`${gut}: ${f.schoenster}` : []),
+  ...(f.schlimmster ? s`${f.schoenster ? `, ${schlecht}` : gross(schlecht)}: ${f.schlimmster}` : []),
+  f.schoenster || f.schlimmster ? "." : "",
+];
+export const SEIT_ERGEBNISSE: Form<SeitSpiele>[] = [
+  (f) => s`${paare(f, "Am schönsten", "am bittersten")}${dazu(f)}`,
+  (f) => s`${paare(f, "Glanzstück", "Tiefpunkt")}${dazu(f)}`,
+  (f) => s`${paare(f, "Obenauf", "ganz unten")}${dazu(f)}`,
+  (f) => s`${paare(f, "Zum Einrahmen", "zum Vergessen")}${dazu(f)}`,
+  (f) => s`${paare(f, "Das Beste", "das Bitterste")}${dazu(f)}`,
+  (f) => s`${paare(f, "Stark", "schwach")}${dazu(f)}`,
+];

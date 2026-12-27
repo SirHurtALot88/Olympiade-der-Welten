@@ -146,6 +146,12 @@ export function waehlePunkte(kandidaten: readonly RueckblickPunkt[]): { punkte: 
     if (k.playerId) personen.add(k.playerId);
   };
   const frei = (k: RueckblickPunkt) => !punkte.includes(k) && !(k.playerId && personen.has(k.playerId));
+  // Käufe gehören immer hinein; wer dort genannt ist, bekommt keinen zweiten Punkt.
+  const einkaeufe = sortiert.find((k) => k.bereich === "kaufbilanz");
+  if (einkaeufe) {
+    nimm(einkaeufe);
+    for (const x of einkaeufe.stuecke) if (typeof x !== "string" && x.art === "spieler") personen.add(x.id);
+  }
   for (const k of sortiert) {
     if (punkte.length >= PUNKTE_HOECHSTENS) break;
     if (k.gewicht >= PUNKT_MINDESTGEWICHT && !bereiche.has(k.bereich) && frei(k)) nimm(k);
@@ -155,9 +161,9 @@ export function waehlePunkte(kandidaten: readonly RueckblickPunkt[]): { punkte: 
     if (punkte.length >= PUNKTE_MINDESTENS) break;
     if (k.gewicht >= 40 && frei(k)) nimm(k);
   }
-  const kritisch = sortiert.find((k) => k.kritisch && k.gewicht >= PUNKT_MINDESTGEWICHT && frei(k));
-  if (kritisch && !punkte.some((p) => p.kritisch)) {
-    if (punkte.length >= PUNKTE_HOECHSTENS) punkte.pop();
+  const kritisch = sortiert.find((k) => k.bereich !== "kaufbilanz" && k.kritisch && k.gewicht >= PUNKT_MINDESTGEWICHT && frei(k));
+  if (kritisch && !punkte.some((p) => p.kritisch && p.bereich !== "kaufbilanz")) {
+    if (punkte.length >= PUNKTE_HOECHSTENS) punkte.splice(punkte.map((p) => p.bereich !== "kaufbilanz").lastIndexOf(true), 1);
     nimm(kritisch);
   }
   punkte.sort((a, b) => b.gewicht - a.gewicht);
@@ -201,6 +207,7 @@ function personenPunkte(
   mindestEinsaetze: number,
   transfersZuerst: boolean,
   buehne: (playerId: string) => string | null,
+  bestes: (playerId: string) => F.Person["bestes"] = () => null,
 ): RueckblickPunkt[] {
   const sortiert = [...eigene].sort((a, b) => b.pp - a.pp);
   const teamPp = sortiert.reduce((sum, x) => sum + x.pp, 0);
@@ -242,6 +249,7 @@ function personenPunkte(
       erwarteterPlatz: x.erwarteterPlatz,
       feld: x.feld,
       buehne: buehne(x.playerId),
+      bestes: bestes(x.playerId),
       quoteFrei: true,
       preis: preis != null ? betrag(preis) : null,
       kaderRang: rang,
@@ -259,7 +267,7 @@ function personenPunkte(
 
     if (preis != null && quote >= 1.35 && rang <= 3) {
       aus.push({ ...basis, bereich: "kauf", marke: "Glücksgriff", gewicht: 88 + zusatz / 3 + Math.min(8, 8 * (quote - 1.35)) - (rang - 1) * 4, stuecke: [], fakten: (g: Gedacht) => sag(F.GLUECKSGRIFF, f, g) } as Kandidat);
-    } else if (quote >= ERWARTUNG_UEBER && !(stark && quote < 1.35)) {
+    } else if (quote >= ERWARTUNG_UEBER && !(stark && quote < 1.35) && F.hatBeleg(f)) {
       aus.push({ ...basis, bereich: "ueber", marke: "Besser als gedacht", gewicht: 45 + Math.min(34, 45 * (quote - 1)) + Math.min(8, x.verglichenPp - x.erwartet) + (rang <= 3 ? 5 : 0), stuecke: [], fakten: (g: Gedacht) => sag(F.BESSER, f, g) } as Kandidat);
     } else if (quote <= ERWARTUNG_UNTER) {
       aus.push({ ...basis, bereich: "unter", marke: "Bleibt etwas schuldig", kritisch: true, gewicht: 50 + Math.min(30, 80 * (ERWARTUNG_UNTER - quote) + 8) + Math.min(10, x.erwartet - x.verglichenPp) + (f.teuerste ? 10 : 0), stuecke: [], fakten: (g: Gedacht) => sag(F.SCHULDET, f, g) } as Kandidat);
@@ -272,26 +280,31 @@ function personenPunkte(
     }
   }
 
-  // Ab zwei Personen derselben Art rückt die zweite nach hinten, darf aber neben der ersten stehen.
-  for (const art of ["ueber", "unter"] as const) {
-    aus.filter((p) => p.bereich === art).sort((a, b) => b.gewicht - a.gewicht).slice(1).forEach((p, i) => {
-      p.bereich = art === "ueber" ? "ueber2" : "unter2";
-      p.gewicht -= 18 + 6 * i;
-    });
-  }
+  // „Besser als gedacht“ höchstens einmal; bei den Enttäuschungen darf eine zweite Person nachrücken.
+  const rang2 = (bereich: RueckblickBereich) => aus.filter((p) => p.bereich === bereich).sort((a, b) => b.gewicht - a.gewicht).slice(1);
+  for (const p of rang2("ueber")) aus.splice(aus.indexOf(p), 1);
+  rang2("unter").forEach((p, i) => {
+    p.bereich = "unter2";
+    p.gewicht -= 18 + 6 * i;
+  });
 
-  const messbare = gekauft.filter((x) => x.verglichen >= mindestEinsaetze && x.erwartet >= 3);
-  if (messbare.length >= 5) {
-    const besser = messbare.filter((x) => x.verglichenPp / x.erwartet >= 1.15).length;
-    const schwaecher = messbare.filter((x) => x.verglichenPp / x.erwartet <= 0.85).length;
-    const nach = [...messbare].sort((a, b) => b.verglichenPp / b.erwartet - a.verglichenPp / a.erwartet);
-    aus.push({ bereich: "kaufbilanz", playerId: nach[0]!.playerId, marke: "Eure Einkäufe", gewicht: 52 + zusatz + Math.min(20, messbare.length) + Math.abs(besser - schwaecher), kritisch: schwaecher > besser, quelle: "Transferhistorie und gebuchte Einsätze gegen erwartete PP",
+  const teuer = [...kaeufe].filter((t) => preisVon.has(t.playerId)).sort((a, b) => b.fee - a.fee)[0];
+  if (teuer && gekauft.length > 0) {
+    const messbare = gekauft.filter((x) => x.verglichen >= mindestEinsaetze && x.erwartet >= 3);
+    const q = (x: SaisonErwartungZeile) => x.verglichenPp / x.erwartet;
+    const nach = messbare.filter((x) => x.playerId !== teuer.playerId).sort((a, b) => q(b) - q(a));
+    const bester = nach[0] && q(nach[0]) >= 1 ? nach[0] : null;
+    const schwaechster = nach.length && q(nach[nach.length - 1]!) < 1 ? nach[nach.length - 1]! : null;
+    const eigen = messbare.find((x) => x.playerId === teuer.playerId);
+    const urteil = !eigen ? "offen" : q(eigen) >= 1.05 || sortiert.indexOf(eigen) < 3 ? "lohnt" : q(eigen) <= 0.85 ? "nicht" : "geht";
+    aus.push({ bereich: "kaufbilanz", playerId: teuer.playerId, marke: "Eure Einkäufe", gewicht: 66 + zusatz, kritisch: urteil === "nicht" || schwaechster != null, quelle: "Transferhistorie und gebuchte Einsätze gegen erwartete PP",
       stuecke: erzaehle(F.KAUFBILANZ, {
-        neue: messbare.length,
-        besser,
-        schwaecher,
-        bester: n.spieler(nach[0]!.playerId),
-        schwaechster: schwaecher > 0 ? n.spieler(nach[nach.length - 1]!.playerId) : null,
+        teuerster: n.spieler(teuer.playerId),
+        preis: betrag(teuer.fee),
+        urteil,
+        bester: bester ? n.spieler(bester.playerId) : null,
+        buehne: bester ? buehne(bester.playerId) : null,
+        schwaechster: schwaechster ? n.spieler(schwaechster.playerId) : null,
       }) });
   }
   return aus;
@@ -343,7 +356,7 @@ function seitDem(gameState: GameState, teamId: string, ab: RueckblickMarke, erst
     const nach = (a: Duell["ausgang"]) => spiele.filter((d) => d.ausgang === a).sort((x, y) => y.abstand - x.abstand);
     const [siege, pleiten] = [nach("sieg"), nach("niederlage")];
     punkt("schluessel", "Ergebnisse", "Spieltagsergebnisse", erzaehle(F.SEIT_ERGEBNISSE, {
-      siege: siege.length, remis: nach("remis").length, pleiten: pleiten.length,
+      remis: nach("remis").length, pleiten: pleiten.length,
       schoenster: siege[0] ? paar(siege[0]) : null, schlimmster: pleiten[0] ? paar(pleiten[0]) : null,
     }), { teamId: (siege[0] ?? pleiten[0])?.zeile.opponentTeamId ?? teamId });
   }
@@ -355,6 +368,13 @@ function seitDem(gameState: GameState, teamId: string, ab: RueckblickMarke, erst
       const [e, g] = [summe(teamId), summe(gegner)];
       punkt("derby", "Derby", "Spielplan und Spieltagsergebnisse", erzaehle(e > g ? F.DERBY_SIEG : e < g ? F.DERBY_PLEITE : F.DERBY_REMIS, { gegner: n.klub(gegner), stand: `${e}:${g}`, spieltag: t.nr, zusatz: [] }), { teamId: gegner });
     }
+  }
+  const held = (gameState.seasonState.playerDisciplinePerformances ?? [])
+    .filter((p) => p.teamId === teamId && nrVonErgebnis.has(p.matchdayResultId))
+    .map((p) => ({ p, feld: (gameState.seasonState.playerDisciplinePerformances ?? []).filter((x) => x.matchdayResultId === p.matchdayResultId && x.disciplineId === p.disciplineId).length }))
+    .sort((a, b) => a.p.rankInDiscipline / a.feld - b.p.rankInDiscipline / b.feld)[0];
+  if (held && held.p.rankInDiscipline <= held.feld / 10) {
+    punkt("star", "Stark gespielt", "gebuchte Einsätze", s`${n.spieler(held.p.playerId)} war am Spieltag ${nrVonErgebnis.get(held.p.matchdayResultId)!} im ${n.disziplin(held.p.disciplineId)} Platz ${held.p.rankInDiscipline} von ${held.feld}.`, { playerId: held.p.playerId });
   }
   // Verletzte: wer noch fehlt und wer zurück ist.
   const reihe = gameState.season.matchdayIds ?? [];
@@ -384,8 +404,7 @@ function seitDem(gameState: GameState, teamId: string, ab: RueckblickMarke, erst
   const offen = [...einsatzVersprechenFuer(gameState, teamId).values()].flat().filter((v) => !v.satz).sort((a, b) => a.bisSpieltag - b.bisSpieltag)[0];
   if (offen) punkt("versprechen", "Nicht vergessen", "offene Versprechen", erzaehle(F.VERSPRECHEN, { wer: n.spieler(offen.playerId), offen: offen.offen, bis: offen.bisSpieltag, haltbar: offen.erreichbar }), { playerId: offen.playerId });
 
-  let bogen = erzaehle(F.SEIT_BOGEN, { tage: tage.length, vor, jetzt });
-  if (erstesMal) bogen = [`Wir haben darüber noch nicht gesprochen, also die letzten ${mehrzahl(tage.length, "Spieltag", "Spieltage")}. `, `Ihr steht auf Platz ${jetzt ?? "?"}${vor && jetzt && vor !== jetzt ? `, vorher ${vor}` : ""}.`];
+  const bogen = erzaehle(F.SEIT_BOGEN, { tage: tage.length, siege: spiele.filter((d) => d.ausgang === "sieg").length, vor, jetzt });
   return { bogen: { stuecke: bogen, quelle: "Tabelle (Arenabote-Archiv) und Stand" }, punkte: punkte.slice(0, 7), knapp: [] };
 }
 
@@ -442,6 +461,13 @@ function laufend(gameState: GameState, teamId: string): Teile {
         .filter((x) => x.schnitt <= 0.25)
         .sort((a, b) => a.schnitt - b.schnitt)[0];
       return beste ? n.disziplin(beste.id) : null;
+    },
+    (playerId) => {
+      const best = einsaetze
+        .filter((p) => p.teamId === teamId && p.playerId === playerId && ergebnisse.has(p.matchdayResultId))
+        .map((p) => ({ p, feld: felder.get(`${p.matchdayResultId}|${p.disciplineId}`) ?? 1 }))
+        .sort((a, b) => a.p.rankInDiscipline / a.feld - b.p.rankInDiscipline / b.feld)[0];
+      return best && best.p.rankInDiscipline <= best.feld / 4 ? { platz: best.p.rankInDiscipline, feld: best.feld, disziplin: n.disziplin(best.p.disciplineId) } : null;
     },
   );
   // Nur die ausgewählten Punkte werden ausformuliert, in ihrer Reihenfolge.
