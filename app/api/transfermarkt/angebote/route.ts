@@ -186,8 +186,9 @@ export async function POST(request: Request) {
       inEinemZug(saveId, () => {
         persistence.saveSingleplayerState(saveId, gezogen.gameState, { status: save.status });
         // Handschlag im offenen Fenster: der Wechsel laeuft gleich, sonst im Fenster bzw. im naechsten Abschluss.
+        // WINTERPAUSE: die übrigen Klubs antworten erst beim Wochenende, ein Zug an diesem Tisch löst sie nicht aus.
         try {
-          fuehreAngeboteAus({ saveId, persistence, abschluss: false });
+          fuehreAngeboteAus({ saveId, persistence, abschluss: false, nurAusfuehren: kalenderFuer(gezogen.gameState)?.aktuell.art === "winterpause" });
         } catch {
           // Die Einigung steht; die Ausfuehrung holt der naechste Abschluss nach.
         }

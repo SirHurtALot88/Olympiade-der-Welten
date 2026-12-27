@@ -16,7 +16,8 @@ export const WOCHEN_PHASE_NAME: Record<WochenHaltArt, string> = {
   postseason: "Postseason",
 };
 
-const WOCHEN_TITEL: Record<WochenHaltArt, readonly (readonly [titel: string, unter: string])[]> = {
+/** Name und Unterzeile jeder Woche ohne Spiel. Der Kalender der Startseite nennt dieselben Namen. */
+export const WOCHEN_TITEL: Record<WochenHaltArt, readonly (readonly [titel: string, unter: string])[]> = {
   preseason: [
     ["Vorstand und Sponsor", "Was er von dir will, wer bezahlt"],
     ["Der große Markt", "Kaufen, verkaufen, verhandeln"],

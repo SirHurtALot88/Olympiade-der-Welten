@@ -3,7 +3,7 @@
 /**
  * PRESEASON WOCHE 2: DER GROSSE MARKT (Skizze saisonwochen-26-12, Bild 1). Links das Angebot für einen eigenen Spieler (das
  * nächste rückt nach), in der Mitte drei Spieler, die passen. Angenommen und abgesagt wird über `/api/transfermarkt/angebote`;
- * verhandelt wird dort, wo das Spiel heute verhandelt (Postfach bzw. Angebot im Markt). Die KI-Klubs kaufen erst danach.
+ * verhandelt wird am Verhandlungstisch (ohne ihn im Postfach bzw. im Markt). Die KI-Klubs kaufen erst danach.
  */
 import { useMemo, useState } from "react";
 
@@ -21,6 +21,7 @@ import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import type { WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
 import { angeboteAnVerkaeufer } from "@/lib/market/angebot-lesen";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
@@ -218,7 +219,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
               <button type="button" className="dwo-haupt" disabled={laeuft} onClick={() => void antworte(angebot.id, "annehmen")}>
                 {c(angebot.betrag)} annehmen
               </button>
-              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => oeffne.ansicht("inboxV2")}>
+              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => (angebotsTischMoeglich(gameState, { angebotId: angebot.id }) ? oeffneAngebotsTisch({ angebotId: angebot.id }) : oeffne.ansicht("inboxV2"))}>
                 Verhandeln
               </button>
               <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => void antworte(angebot.id, "ablehnen")}>

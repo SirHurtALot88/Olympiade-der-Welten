@@ -5,6 +5,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { derbyGegnerAm } from "@/lib/rivalries/derby";
+import { WOCHEN_PHASE_NAME, WOCHEN_TITEL } from "@/lib/foundation/saison-woche/wochen-modell";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import type { KalenderWoche, Saisonkalender } from "@/lib/season/saison-kalender";
@@ -40,12 +41,6 @@ export type StartKalenderModell = {
   countdown: string;
 };
 
-const PAUSEN_WORT: Record<"preseason" | "winterpause" | "postseason", [string, string, string]> = {
-  preseason: ["Vorstand und Sponsor", "Transfermarkt", "Training, Gebäude und Kapitän"],
-  winterpause: ["Verträge und Angebote", "Verträge und Angebote", "Verträge und Angebote"],
-  postseason: ["Auf- und Abstieg", "Der große Abend", "Verträge und Transfers"],
-};
-const PHASE_NAME = { preseason: "Preseason", winterpause: "Winterpause", postseason: "Postseason" } as const;
 
 const aufzaehlen = (namen: string[]) => (namen.length <= 1 ? (namen[0] ?? "") : `${namen.slice(0, -1).join(", ")} und ${namen.at(-1)}`);
 
@@ -90,7 +85,7 @@ export function baueStartKalender(input: {
 
     if (woche.art !== "spieltag" || !woche.matchdayId) {
       const art = woche.art as "preseason" | "winterpause" | "postseason";
-      const auskunft = [PAUSEN_WORT[art][woche.imBlock - 1] ?? ""].filter(Boolean);
+      const auskunft = [...(WOCHEN_TITEL[art][woche.imBlock - 1] ?? [])];
       const vertragsWoche = art === "postseason" && woche.imBlock === 3 && enden.length > 0;
       if (vertragsWoche) {
         auskunft.push(
@@ -104,7 +99,7 @@ export function baueStartKalender(input: {
         punkte: null,
         derby: false,
         hinweis: vertragsWoche && stand === "kommt",
-        titel: `${PHASE_NAME[art]}, Woche ${woche.imBlock}`,
+        titel: `${WOCHEN_PHASE_NAME[art]}, Woche ${woche.imBlock}`,
         auskunft,
       };
     }

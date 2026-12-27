@@ -14,6 +14,7 @@ import { useWochenFertig } from "@/app/foundation/saison-woche/use-wochen-fertig
 import WochenSeite from "@/app/foundation/saison-woche/WochenSeite";
 import { winterPost, type WinterAntwort } from "@/app/foundation/saison-woche/winterpause-api";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
+import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { winterpauseBrett, type WinterBahn, type WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
 import { gebotVorschlag, gegenVorschlag, halbzeitStand, preisSchritt, preisVorschlag, winterNachrichten } from "@/lib/foundation/saison-woche/winterpause-spalte";
@@ -114,6 +115,14 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       setLaeuft(null);
     }
   }
+  /** Verhandelt wird am gemeinsamen Tisch; nur ohne ihn (Gegenüber ist ein Mensch) wird der Preis hier in der Zeile genannt. */
+  const verhandeln = (playerId: string, angebotId: string) => {
+    if (!angebotsTischMoeglich(gameState, { angebotId })) return setVerhandelt(playerId);
+    void handle(playerId, async () => {
+      oeffneAngebotsTisch({ angebotId });
+      return null;
+    });
+  };
   const angebot = (aktion: string, extra: Record<string, unknown>) => winterPost("/api/transfermarkt/angebote", basis, { aktion, ...extra });
   const abschluss = (aktion: "akzeptieren" | "abbrechen", id: string) => winterPost("/api/transfermarkt/abschluss", basis, { aktion, art: "angebot", id });
   const ruhe = (playerId: string, ruht: boolean) => handle(playerId, () => winterPost("/api/winterpause", basis, { aktion: ruht ? "ruht" : "wach", playerId }));
@@ -205,7 +214,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       return (
         <>
           {knopf(`${c(beste.betrag)} annehmen`, () => void annehmen())}
-          {woche === 2 ? knopf("Verhandeln", () => setVerhandelt(playerId), "gold") : null}
+          {woche === 2 ? knopf("Verhandeln", () => verhandeln(playerId, beste.id), "gold") : null}
           {knopf(woche === 3 ? "Absagen" : "Behalten", () => void ablehnen(), "leise")}
         </>
       );
@@ -230,7 +239,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       return (
         <>
           {knopf(`${c(forderung)} zahlen`, () => void zahlen())}
-          {woche < 3 && !a.letztes ? knopf("Verhandeln", () => setVerhandelt(playerId), "gold") : null}
+          {woche < 3 && !a.letztes ? knopf("Verhandeln", () => verhandeln(playerId, a.id), "gold") : null}
           {knopf("Absagen", () => void absagen(), "leise")}
         </>
       );

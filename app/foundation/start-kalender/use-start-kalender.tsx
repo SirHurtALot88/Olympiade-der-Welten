@@ -27,8 +27,10 @@ import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facility-catalog";
 import { dreiKartenFuer } from "@/lib/foundation/drei-karten";
+import { oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import { baueAngestossen, type AngestossenZeile } from "@/lib/foundation/start-kalender/angestossen";
 import { kartenMerkerVon } from "@/lib/foundation/start-kalender/merker";
+import { WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
 import { baueStartKalender } from "@/lib/foundation/start-kalender/modell";
 import type { StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import type { StartseiteNeu } from "@/lib/foundation/startseite-neu";
@@ -71,8 +73,6 @@ export type StartKalenderAnschluss = {
   /** `zuKarten`: der Knopf führt nur zu den Karten; er hält nichts auf und springt nicht an den Ablauf vorbei. */
   takt: { label: string; title: string; statusClass: string; onClick: () => void; gesperrt?: boolean; zuKarten?: boolean } | null;
 };
-
-const PAUSEN_NAME = { preseason: "Preseason", winterpause: "Winterpause", postseason: "Postseason" } as const;
 
 export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAnschluss | null {
   const { gameState, teamId, items, speichereMerker } = eingabe;
@@ -167,6 +167,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
     if (wahl.art === "truhe") return eingabe.onAnsicht("ausruestung");
     if (wahl.art === "aufheben") return legeWeg(inhalt);
     if (gesperrt) return;
+    if (wahl.art === "tisch") return oeffneAngebotsTisch({ angebotId: wahl.angebotId });
     setBeschaeftigt(true);
     try {
       if (wahl.art === "ereignis") {
@@ -293,7 +294,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
   );
 
   const wocheArt = kalender.aktuell.art;
-  const wochenName = wocheArt === "spieltag" ? `Spieltag ${spieltag}` : `${PAUSEN_NAME[wocheArt]} ${kalender.aktuell.imBlock}`;
+  const wochenName = wocheArt === "spieltag" ? `Spieltag ${spieltag}` : `${WOCHEN_PHASE_NAME[wocheArt]}, Woche ${kalender.aktuell.imBlock}`;
   const saisonNr = Number(/(\d+)\s*$/.exec(gameState.season.id)?.[1] ?? 1);
   const { weiter } = eingabe;
   return {

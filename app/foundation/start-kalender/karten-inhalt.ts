@@ -23,6 +23,8 @@ export type KartenAktion =
   | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "antwort"; item: GameInboxItem; antwort: AntwortArt }
   | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "ereignis"; eintragId: string; optionId: string }
   | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "postfach"; item: GameInboxItem }
+  /** Verhandlungstisch zu diesem Angebot; gebucht wird erst dort. */
+  | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "tisch"; angebotId: string }
   | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "truhe" }
   | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "aufheben" };
 
@@ -163,7 +165,9 @@ export function baueKartenInhalt(input: {
           .filter((a) => a.art !== "profil" && a.art !== "oeffne" && a.art !== "training-leicht")
           .slice(0, 3)
           .map((a) =>
-            brauchtBestaetigung(gameState, item, a.art as AntwortArt)
+            a.art === "tisch"
+              ? { id: a.id, label: a.label, hinweis: a.hover ?? a.detail, art: "tisch" as const, angebotId: String(item.targetParams.angebotId) }
+              : brauchtBestaetigung(gameState, item, a.art as AntwortArt)
               ? { id: a.id, label: a.label, hinweis: a.hover ?? a.detail, art: "postfach" as const, item }
               : { id: a.id, label: a.label, hinweis: a.hover ?? a.detail, art: "antwort" as const, item, antwort: a.art as AntwortArt },
           );
