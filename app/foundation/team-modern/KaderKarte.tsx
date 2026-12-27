@@ -68,7 +68,7 @@ export default function KaderKarte({ name, bild, sizes, klassenFarbe, verletzt, 
   return (
     <article
       {...rest}
-      className={`kk${verletzt ? " is-verletzt" : ""}${className ? ` ${className}` : ""}`}
+      className={`kkarte${verletzt ? " is-verletzt" : ""}${className ? ` ${className}` : ""}`}
       style={{ ...style, ...(klassenFarbe ? ({ "--kf": klassenFarbe } as CSSProperties) : null) }}
       tabIndex={0}
       aria-label={name}

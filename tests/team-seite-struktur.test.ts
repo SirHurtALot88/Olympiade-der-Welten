@@ -85,10 +85,10 @@ describe("Team-Seite: Karte „Bild zuerst“ (27.12.)", () => {
 
   it("öffnet bei Maus, gewählter Karte (Klick, Antippen, Pfeiltasten), Tastaturfokus und Schalter", () => {
     expect(kartenCss).toContain("@media (hover: hover)");
-    expect(kartenCss).toContain(".kk.is-gewaehlt .kk-sp");
+    expect(kartenCss).toContain(".kkarte.is-gewaehlt .kk-sp");
     expect(modern).toContain("e.detail > 0");
     expect(kartenCss).toContain(":focus-visible");
-    expect(kartenCss).toContain(".kk-alle .kk .kk-sp");
+    expect(kartenCss).toContain(".kk-alle .kkarte .kk-sp");
     expect(modern).toContain('data-testid="team-werte-zeigen"');
     expect(modern).toContain("WERTE_ZEIGEN_SCHLUESSEL");
   });

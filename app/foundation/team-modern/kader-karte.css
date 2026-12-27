@@ -3,7 +3,7 @@
  * `--e` = ein Mockup-Pixel in dieser Karte: kleinere von Breite/288 und Hoehe/306. Schmale Karten (mehr als 12 Spieler) rechnen
  * mit Breite/200 und brechen die Wertezeile um, damit die Schrift lesbar bleibt.
  */
-.kk {
+.kkarte {
   --e: min(0.3472cqw, 0.3268cqh);
   --kf: var(--bc-stumm);
   --kk-offen-rechts: calc(90 * var(--e));
@@ -18,11 +18,11 @@
   cursor: pointer;
   outline: none;
 }
-.kk > * {
+.kkarte > * {
   font-size: calc(14 * var(--e));
   line-height: 1.2;
 }
-.kk::after {
+.kkarte::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -31,12 +31,12 @@
   box-shadow: inset 0 0 0 1px #2c3748, inset 0 -3px 0 var(--kf);
   pointer-events: none;
 }
-.kk.is-verletzt::after {
+.kkarte.is-verletzt::after {
   box-shadow: inset 0 0 0 2px var(--bc-warn, var(--stufe-rot)), inset 0 -3px 0 var(--kf);
 }
-.kk.is-gewaehlt::after,
-.kk:focus-visible::after,
-.kk:has(:focus-visible)::after {
+.kkarte.is-gewaehlt::after,
+.kkarte:focus-visible::after,
+.kkarte:has(:focus-visible)::after {
   box-shadow: inset 0 0 0 2px var(--bc-gold);
 }
 .kk-art,
@@ -53,7 +53,7 @@
   font: 400 calc(120 * var(--e)) / 2 var(--bc-haus);
   color: rgba(244, 230, 196, 0.14);
 }
-.kk.is-verletzt .kk-art {
+.kkarte.is-verletzt .kk-art {
   filter: saturate(0.45);
 }
 .kk-ecke,
@@ -158,7 +158,7 @@
   margin: calc(1 * var(--e)) 0 calc(3 * var(--e));
   font-size: calc(14 * var(--e));
 }
-.kk .wk {
+.kkarte .wk {
   border-radius: 3px;
   padding: 0 0.25em;
 }
@@ -193,14 +193,10 @@
   line-height: calc(24 * var(--e));
   font-weight: 800;
   text-align: center;
+}
+/* Kästchenfarben kommen aus globals.css (Farbkonzept), hier nur die nackte Zahl (PP). */
+.kk-kz > b {
   color: var(--bc-tinte);
-}
-.kk-kz .wk.wk-voll {
-  color: var(--stufe-dunkel);
-}
-.kk-kz .wk.wk-rahmen,
-.kk-kz .wk.wk-zahl {
-  color: var(--wk-f);
 }
 .kk-kz em {
   font-style: normal;
@@ -393,82 +389,82 @@
  * WANN DIE KARTE OFFEN IST: Schalter (`.kk-alle`), Maus darueber, und gewaehlt (Klick oder Antippen, erneut zum Schliessen; Pfeiltasten
  * der Tastatursteuerung) bzw. Tastaturfokus.
  */
-.kk-alle .kk .kk-sp,
-.kk:focus-visible .kk-sp,
-.kk.is-gewaehlt .kk-sp,
-.kk:has(:focus-visible) .kk-sp {
+.kk-alle .kkarte .kk-sp,
+.kkarte:focus-visible .kk-sp,
+.kkarte.is-gewaehlt .kk-sp,
+.kkarte:has(:focus-visible) .kk-sp {
   display: flex;
 }
-.kk-alle .kk .kk-auf,
-.kk:focus-visible .kk-auf,
-.kk.is-gewaehlt .kk-auf,
-.kk:has(:focus-visible) .kk-auf,
-.kk-alle .kk .kk-stern,
-.kk:focus-visible .kk-stern,
-.kk.is-gewaehlt .kk-stern,
-.kk:has(:focus-visible) .kk-stern {
+.kk-alle .kkarte .kk-auf,
+.kkarte:focus-visible .kk-auf,
+.kkarte.is-gewaehlt .kk-auf,
+.kkarte:has(:focus-visible) .kk-auf,
+.kk-alle .kkarte .kk-stern,
+.kkarte:focus-visible .kk-stern,
+.kkarte.is-gewaehlt .kk-stern,
+.kkarte:has(:focus-visible) .kk-stern {
   display: block;
 }
-.kk-alle .kk .kk-ruhe,
-.kk-alle .kk .kk-ecke,
-.kk:focus-visible .kk-ruhe,
-.kk:focus-visible .kk-ecke,
-.kk.is-gewaehlt .kk-ruhe,
-.kk:has(:focus-visible) .kk-ruhe,
-.kk.is-gewaehlt .kk-ecke,
-.kk:has(:focus-visible) .kk-ecke {
+.kk-alle .kkarte .kk-ruhe,
+.kk-alle .kkarte .kk-ecke,
+.kkarte:focus-visible .kk-ruhe,
+.kkarte:focus-visible .kk-ecke,
+.kkarte.is-gewaehlt .kk-ruhe,
+.kkarte:has(:focus-visible) .kk-ruhe,
+.kkarte.is-gewaehlt .kk-ecke,
+.kkarte:has(:focus-visible) .kk-ecke {
   display: none;
 }
-.kk-alle .kk .kk-art,
-.kk:focus-visible .kk-art,
-.kk.is-gewaehlt .kk-art,
-.kk:has(:focus-visible) .kk-art {
+.kk-alle .kkarte .kk-art,
+.kkarte:focus-visible .kk-art,
+.kkarte.is-gewaehlt .kk-art,
+.kkarte:has(:focus-visible) .kk-art {
   width: calc(100% - var(--kk-offen-rechts));
 }
-.kk-alle .kk .kk-un,
-.kk:focus-visible .kk-un,
-.kk.is-gewaehlt .kk-un,
-.kk:has(:focus-visible) .kk-un {
+.kk-alle .kkarte .kk-un,
+.kkarte:focus-visible .kk-un,
+.kkarte.is-gewaehlt .kk-un,
+.kkarte:has(:focus-visible) .kk-un {
   right: var(--kk-offen-rechts);
 }
-.kk-alle .kk .kk-un h3,
-.kk:focus-visible .kk-un h3,
-.kk.is-gewaehlt .kk-un h3,
-.kk:has(:focus-visible) .kk-un h3 {
+.kk-alle .kkarte .kk-un h3,
+.kkarte:focus-visible .kk-un h3,
+.kkarte.is-gewaehlt .kk-un h3,
+.kkarte:has(:focus-visible) .kk-un h3 {
   font-size: calc(17.5 * var(--e));
 }
-.kk-alle .kk .tsm-sm,
-.kk:focus-visible .tsm-sm,
-.kk.is-gewaehlt .tsm-sm,
-.kk:has(:focus-visible) .tsm-sm {
+.kk-alle .kkarte .tsm-sm,
+.kkarte:focus-visible .tsm-sm,
+.kkarte.is-gewaehlt .tsm-sm,
+.kkarte:has(:focus-visible) .tsm-sm {
   gap: calc(5 * var(--e));
   font-size: calc(13 * var(--e));
 }
 @media (hover: hover) {
-  .kk:hover::after {
+  .kkarte:hover::after {
     box-shadow: inset 0 0 0 2px var(--bc-gold);
   }
-  .kk:hover .kk-sp {
+  .kkarte:hover .kk-sp {
     display: flex;
   }
-  .kk:hover .kk-auf,
-  .kk:hover .kk-stern {
+  .kkarte:hover .kk-auf,
+  .kkarte:hover .kk-stern {
     display: block;
   }
-  .kk:hover .kk-ruhe,
-  .kk:hover .kk-ecke {
+  .kkarte:hover .kk-ruhe,
+  .kkarte:hover .kk-ecke {
     display: none;
   }
-  .kk:hover .kk-art {
+  .kkarte:hover .kk-art {
     width: calc(100% - var(--kk-offen-rechts));
   }
-  .kk:hover .kk-un {
+  .kkarte:hover .kk-un {
     right: var(--kk-offen-rechts);
   }
-  .kk:hover .kk-un h3 {
+  .kkarte:hover .kk-un h3 {
     font-size: calc(17.5 * var(--e));
   }
-  .kk:hover .tsm-sm {
+  .kkarte:hover .tsm-sm {
     gap: calc(5 * var(--e));
     font-size: calc(13 * var(--e));
   }
@@ -478,20 +474,20 @@
  * oben quer statt rechts (neben 200 Pixeln Breite bleibt fuer Geld und Knoepfe kein Platz).
  */
 @container (max-width: 240px) {
-  .kk > * {
+  .kkarte > * {
     --e: min(0.49cqw, 0.3268cqh);
     --kk-offen-rechts: 0px;
   }
   /* Offen rückt das Porträt unter die Werte-Tafel, sonst läge das Gesicht dahinter. */
-  .kk-alle .kk .kk-art,
-  .kk:focus-visible .kk-art,
-  .kk.is-gewaehlt .kk-art,
-  .kk:has(:focus-visible) .kk-art {
+  .kk-alle .kkarte .kk-art,
+  .kkarte:focus-visible .kk-art,
+  .kkarte.is-gewaehlt .kk-art,
+  .kkarte:has(:focus-visible) .kk-art {
     top: calc(116 * var(--e));
     height: calc(100% - 116 * var(--e));
   }
   @media (hover: hover) {
-    .kk:hover .kk-art {
+    .kkarte:hover .kk-art {
       top: calc(116 * var(--e));
       height: calc(100% - 116 * var(--e));
     }
