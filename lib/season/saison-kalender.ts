@@ -123,6 +123,11 @@ export function kalenderFuer(gameState: GameState): Saisonkalender | null {
   };
 }
 
+/** Alle Wochen der Saison sind zu, jeder Mensch hat „Fertig“ gemeldet: jetzt fehlt nur noch „Neue Saison beginnen“. */
+export function neueSaisonFrei(gameState: GameState): boolean {
+  return isSeasonEndPhase(gameState.gamePhase) && kalenderFuer(gameState)?.abgeschlossen === true;
+}
+
 /**
  * Schließt die Woche ohne Spiel `wocheNr` ab. Wirkt nur, wenn genau sie gerade dran ist: ein zweiter Klick oder der
  * Klick des Mitspielers auf dieselbe Woche überspringt nichts. Sonst (auch bei Spieltag-Wochen und ohne Kalender)
