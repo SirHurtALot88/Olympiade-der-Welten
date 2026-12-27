@@ -96,6 +96,40 @@ describe("Winterpause: Brett", () => {
     expect(winterpauseBrett(abgelehnt, "T-A", 1).bahnen[0]!.stand).toMatchObject({ typ: "erledigt", ton: "aus" });
   });
 
+  it("ein neues Angebot verdrängt zurückgestellte Verträge und geht nie unter; das Zurückstellen bleibt gemerkt", () => {
+    const basis = spiel({ angebote: [] });
+    const namen = ["v1", "v2", "v3", "v4"];
+    const gs = {
+      ...basis,
+      players: [...basis.players, ...namen.map((id) => ({ id, name: id, gender: "female", marketValue: 20 }))],
+      rosters: [...basis.rosters.filter((r) => r.playerId !== "p2"), ...namen.map((id) => ({ id: `r-${id}`, teamId: "T-A", playerId: id, contractLength: 1, salary: 2 }))],
+    } as unknown as GameState;
+    let stand = merkeWinterZeilen(gs, "T-A", 1);
+    expect(winterZeilen(stand, "T-A", 1)).toHaveLength(4);
+    for (const id of namen) stand = setzeWinterRuht(stand, "T-A", id, true, 1);
+    const neu = { ...stand, seasonState: { ...stand.seasonState, angebote: [angebot("a9", "T-KI", "T-A", "p1", 12)] } };
+    const sichtbar = winterZeilen(neu, "T-A", 2).map((z) => z.playerId);
+    expect(sichtbar).toHaveLength(4);
+    expect(sichtbar).toContain("p1");
+    const danach = merkeWinterZeilen(neu, "T-A", 2).seasonState.winterpause!.teams["T-A"]!;
+    expect(danach.filter((z) => z.ruht)).toHaveLength(4);
+  });
+
+  it("eine Anfrage für jemanden mit gemerkter Vertragsbahn liegt nicht verdeckt dahinter", () => {
+    const basis = spiel({ angebote: [] });
+    const gs = {
+      ...basis,
+      players: [...basis.players, { id: "v1", name: "v1", gender: "female", marketValue: 20 }],
+      rosters: [...basis.rosters, { id: "r-v1", teamId: "T-A", playerId: "v1", contractLength: 1, salary: 2 }],
+    } as unknown as GameState;
+    const stand = setzeWinterRuht(merkeWinterZeilen(gs, "T-A", 1), "T-A", "v1", true, 1);
+    expect(stand.seasonState.winterpause!.teams["T-A"]!.find((z) => z.playerId === "v1")?.art).toBe("vertrag");
+    const neu = { ...stand, seasonState: { ...stand.seasonState, angebote: [angebot("a9", "T-KI", "T-A", "v1", 19)] } };
+    const bahn = winterpauseBrett(neu, "T-A", 2).bahnen.find((b) => b.playerId === "v1")!;
+    expect(bahn.art).toBe("verkauf");
+    expect(bahn.stand.typ).toBe("anfrage");
+  });
+
   it("Notiz am Wochenende, Verfall offener Menschen-Vorgänge nach Woche 3", () => {
     const gs = notiereWinterWoche(spiel(), 1);
     expect(gs.seasonState.winterpause!.teams["T-A"]![0]!.wochen[1]).toContain("Anfrage");

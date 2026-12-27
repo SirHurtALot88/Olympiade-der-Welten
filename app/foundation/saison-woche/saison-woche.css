@@ -58,6 +58,7 @@
 .dwo-ablauf small { display: block; font-weight: 500; }
 .dwo-ablauf .is-erledigt i { background: var(--wo-gruen); border-color: var(--wo-gruen); }
 .dwo-ablauf .is-erledigt i::after { content: ""; position: absolute; left: 24%; top: 28%; width: 44%; height: 22%; border: solid #06201a; border-width: 0 0 0.16em 0.16em; transform: rotate(-45deg); }
+.dwo-nichts { color: var(--wo-leise); font-size: 1.1em; }
 .dwo-mittelteil { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 0.6em; }
 
 .dwo-nix { border: 1px solid var(--wo-linie2); border-radius: 0.5em; padding: 0.65em 0.85em 0.8em; background: #10151f; }

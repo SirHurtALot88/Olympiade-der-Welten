@@ -15,6 +15,7 @@ import { dauerkartenFuer, holeArenaStand } from "@/lib/arena/arena-stand";
 import { DAUERKARTEN_LABEL, DAUERKARTEN_STUFEN } from "@/lib/arena/arena-modell";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import type { WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
@@ -26,6 +27,7 @@ import {
   type SaisonstartWahl,
 } from "@/lib/foundation/saisonstart-wahlen";
 import { angeboteAnVerkaeufer } from "@/lib/market/angebot-lesen";
+import { pruefeAushaengeschildWahl } from "@/lib/marketing/marketing-aushaengeschild";
 import { gewaehltesAushaengeschild, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
 import { marketingBotschafterKandidaten } from "@/lib/marketing/marketing-team";
 import { gespeicherterKapitaen, KAPITAEN_AUTO_QUELLE, kapitaensProfilVon, kapitaensVizeVorschlag, kapitaensVorschlag } from "@/lib/morale/kapitaens-binde";
@@ -70,6 +72,8 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
   const kartenVorschlag = saisonstartEmpfehlung(gameState, teamId, "dauerkarten");
   const gesichtWahl = gewaehltesAushaengeschild(gameState, teamId)?.playerId ?? null;
   const gesichtTipp = kiAushaengeschild(gameState, teamId);
+  // Dieselbe Prüfung wie der Server: was er ablehnen würde, ist nicht anklickbar.
+  const gesichtSperre = pruefeAushaengeschildWahl(gameState, teamId, null);
   const gesichter = useMemo(() => {
     const alle = marketingBotschafterKandidaten(gameState, teamId);
     return [...alle].sort((a, b) => Number(b.playerId === gesichtTipp) - Number(a.playerId === gesichtTipp) || b.zusatz - a.zusatz).slice(0, 3);
@@ -214,9 +218,9 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
             </div>
             <div className="dpre-knoepfe is-reihe">
               <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => void antworte("annehmen")}>
-                {c(angebot.betrag)} annehmen
+                Annehmen
               </button>
-              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => oeffne.ansicht("inboxV2")}>
+              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => (angebotsTischMoeglich(gameState, { angebotId: angebot.id }) ? oeffneAngebotsTisch({ angebotId: angebot.id }) : oeffne.ansicht("inboxV2"))}>
                 Verhandeln
               </button>
               <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => void antworte("ablehnen")}>
@@ -338,7 +342,7 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                       type="button"
                       aria-pressed={gesichtWahl === k.playerId}
                       className={!gesichtWahl && gesichtTipp === k.playerId ? "is-tipp" : undefined}
-                      disabled={laeuft || Boolean(gewaehltesAushaengeschild(gameState, teamId)?.gesperrt)}
+                      disabled={laeuft || !gesichtSperre.ok}
                       onClick={() => void schreibe({ art: "botschafter", playerId: k.playerId, kurz: spielerVon.get(k.playerId)?.name ?? "", grund: "" })}
                     >
                       <OptimizedMediaImage className="dpre-portrait" src={portraet(k.playerId)} alt="" fallbackLabel="" />
@@ -346,7 +350,9 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                     </button>
                   ))}
                 </div>
-                <p className="dpre-hinweis">Wirbt für euch und lockt Fans.</p>
+                <p className="dpre-hinweis">
+                  {gesichtSperre.ok ? "Wirbt für euch und lockt Fans." : gesichtSperre.reason === "gesperrt" ? "Steht bis Saisonende fest." : gesichtSperre.meldung}
+                </p>
               </>
             )}
           </section>
