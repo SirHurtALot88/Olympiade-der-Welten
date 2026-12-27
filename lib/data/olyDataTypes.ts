@@ -6150,8 +6150,6 @@ export type SeasonState = {
   zuHaben?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORSTAND_ZIEL_POOL (27.12., lib/resolve/vorstand-ziel-pool.ts): Wechselliste der laufenden Saison. */
   vorstandZielPool?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
-  /** ANGEBOTS_TISCH (26.12., lib/resolve/angebots-tisch.ts): Wechselliste der laufenden Saison. */
-  angebotsTisch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
    * SPUR MENSCHEN (26.12., Pakete M1 bis M13): `menschenRegel` sagt, welche Teile dieses Spiel hat (`teile`, nur neue Spiele;
    * `aus` = per Schalter abgeschaltet), Abfrage nur `menschenTeilAktiv` (lib/resolve/menschen-regel.ts). Alle Felder darunter
