@@ -20,9 +20,9 @@ async function bestellung(ref: string, am: string, billbeeId: string | null) {
 describe("zusammengefasste Bestellungen", () => {
   it("nimmt eine von Billbee nicht mehr gelieferte Bestellung samt Einzelverkaeufen heraus und protokolliert sie", async () => {
     for (let i = 0; i < 10; i++) await bestellung(`B${i}`, "2026-12-20T10:00:00Z", String(i));
-    await bestellung("ALT", "2026-12-25T20:59:00Z", "999");
+    await bestellung("ALT", "2026-12-21T20:59:00Z", "999");
     const art = await db.prisma.article.create({ data: { nameRaw: "Rihan", nameNormalized: "rihan" } as never });
-    await db.prisma.sale.create({ data: { articleId: art.id, soldAt: new Date("2026-12-25T20:59:00Z"), qty: 1, unitPrice: 14.99, orderRef: "ALT", source: "ebay-api" } });
+    await db.prisma.sale.create({ data: { articleId: art.id, soldAt: new Date("2026-12-21T20:59:00Z"), qty: 1, unitPrice: 14.99, orderRef: "ALT", source: "ebay-api" } });
     const r = await raeumeZusammengefuehrteAuf(db.prisma, Array.from({ length: 10 }, (_, i) => `B${i}`), ab, now);
     expect(r.entfernt).toEqual(["ALT"]);
     expect(await db.prisma.shopOrder.count({ where: { ref: "ALT" } })).toBe(0);
@@ -46,5 +46,47 @@ describe("zusammengefasste Bestellungen", () => {
     const r = await raeumeZusammengefuehrteAuf(db.prisma, Array.from({ length: 5 }, (_, i) => `B${i}`), ab, now);
     expect(r.uebersprungen).toBe(true);
     expect(await db.prisma.shopOrder.count()).toBe(40);
+  });
+});
+
+describe("Beleg durch Zielbestellung", () => {
+  const geliefert = [...Array.from({ length: 10 }, (_, i) => `B${i}`), "ZIEL"];
+  async function mitPositionen(ref: string, am: string, billbeeId: string | null, items: { title: string; qty: number }[]) {
+    await db.prisma.shopOrder.create({ data: { ref, billbeeId, placedAt: new Date(am), items: { create: items.map((i) => ({ ...i, unitPrice: 5 })) } } });
+  }
+
+  it("entfernt nur, wenn die Positionen in einer bleibenden Bestellung stecken", async () => {
+    for (let i = 0; i < 10; i++) await bestellung(`B${i}`, "2026-12-20T10:00:00Z", String(i));
+    await mitPositionen("ZIEL", "2026-12-25T16:57:00Z", "1", [{ title: "Rihan", qty: 1 }, { title: "Maskerena", qty: 2 }]);
+    await mitPositionen("QUELLE", "2026-12-25T20:59:00Z", "2", [{ title: "Rihan", qty: 1 }]);
+    await mitPositionen("ECHT", "2026-12-25T21:00:00Z", "3", [{ title: "Samsara", qty: 2 }]);
+    const r = await raeumeZusammengefuehrteAuf(db.prisma, geliefert, ab, now);
+    expect(r.entfernt).toEqual(["QUELLE"]);
+    expect(r.ohneZiel).toEqual(["ECHT"]);
+    expect(await db.prisma.shopOrder.count({ where: { ref: "ECHT" } })).toBe(1);
+  });
+
+  it("zu kleine Menge im Ziel ist kein Beleg", async () => {
+    for (let i = 0; i < 10; i++) await bestellung(`B${i}`, "2026-12-20T10:00:00Z", String(i));
+    await mitPositionen("ZIEL", "2026-12-25T16:57:00Z", "1", [{ title: "Rihan", qty: 1 }]);
+    await mitPositionen("QUELLE", "2026-12-25T20:59:00Z", "2", [{ title: "Rihan", qty: 2 }]);
+    const r = await raeumeZusammengefuehrteAuf(db.prisma, geliefert, ab, now);
+    expect(r.entfernt).toEqual([]);
+    expect(r.ohneZiel).toEqual(["QUELLE"]);
+  });
+
+  it("holt eine frueher ohne Beleg entfernte Bestellung aus dem Protokoll zurueck", async () => {
+    for (let i = 0; i < 10; i++) await bestellung(`B${i}`, "2026-12-20T10:00:00Z", String(i));
+    await db.prisma.appSetting.create({ data: { key: "bestellungen.zusammengefuehrt", value: JSON.stringify([{ ref: "ALT1", placedAt: "2026-12-22T12:32:00.000Z", entferntAm: "2026-12-27T06:41:00.000Z", items: [{ title: "Samsara", qty: 2, unitPrice: 4.99 }] }]) } });
+    const r = await raeumeZusammengefuehrteAuf(db.prisma, geliefert, ab, now);
+    expect(r.wiederhergestellt).toEqual(["ALT1"]);
+    const o = await db.prisma.shopOrder.findUnique({ where: { ref: "ALT1" }, include: { items: true } });
+    expect(o?.items).toHaveLength(1);
+    expect(o?.items[0]).toMatchObject({ qty: 2, unitPrice: 4.99 });
+    expect((await ladeZusammengefuehrt(db.prisma))[0].wiederhergestellt).toBeTruthy();
+    // zweiter Lauf: bleibt stehen, wird nicht wieder entfernt
+    const r2 = await raeumeZusammengefuehrteAuf(db.prisma, geliefert, ab, now);
+    expect(r2.entfernt).toEqual([]);
+    expect(await db.prisma.shopOrder.count({ where: { ref: "ALT1" } })).toBe(1);
   });
 });

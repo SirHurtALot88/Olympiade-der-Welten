@@ -151,14 +151,16 @@ describe("Postfach-Fokus", () => {
 });
 
 describe("alter Eintrag „Verletzter Spieler“: rot nur, wenn der Verletzte in der Einsatzliste steht", () => {
-  const entwurf = (spielerId: string) => ({
-    lineupId: "l1", saveId: "save-1", seasonId: "s", matchdayId: "s-md-2", teamId: "M-M", status: "draft", createdAt: "", updatedAt: "",
+  const entwurf = (spielerId: string, matchdayId = "s-md-3") => ({
+    lineupId: "l1", saveId: "save-1", seasonId: "s", matchdayId, teamId: "M-M", status: "draft", createdAt: "", updatedAt: "",
     entries: [{ disciplineId: "d", disciplineSide: "d1", slotIndex: 0, playerId: spielerId, activePlayerId: spielerId }],
   });
   // Eine ÄLTERE Verletzung: seither wurde ein weiterer Spieltag gewertet, die Pflicht-Meldung gibt es dafür nicht mehr.
   const aelter = () => {
     const gs = spielstand();
     gs.seasonState.matchdayResults = [{ id: "r1", seasonId: "s", matchdayId: "s-md-1", status: "preview_applied" }, { id: "r2", seasonId: "s", matchdayId: "s-md-2", status: "preview_applied" }] as never;
+    gs.matchdayState = { ...gs.matchdayState, matchdayId: "s-md-3" };
+    gs.seasonState.playerAvailabilityState![0]!.injuryUntilMatchday = "s-md-4";
     return gs;
   };
   const alt = (gs: GameState) => baue(gs).find((item) => item.source === "player_health_injury" && item.playerId === "p-verletzt");
@@ -175,6 +177,13 @@ describe("alter Eintrag „Verletzter Spieler“: rot nur, wenn der Verletzte in
     expect(alt(ohne)?.severity).toBe("info");
   });
 
+  it("ist Disziplin 1 schon gewertet, steht die Aufstellung fest: Info statt Halt", () => {
+    const gs = aelter();
+    gs.seasonState.lineupDrafts = [entwurf("p-verletzt")] as never;
+    gs.seasonState.matchdayResults = [...gs.seasonState.matchdayResults!, { id: "r3", seasonId: "s", matchdayId: "s-md-3", status: "preview_applied" }] as never;
+    expect(alt(gs)?.severity).toBe("info");
+  });
+
   it("neue Verletzung steht nur einmal im Postfach (23.12.)", () => {
     expect(alt(spielstand())).toBeUndefined();
     const ids = pflicht(baue(spielstand())).map((item) => item.itemId);
@@ -183,7 +192,7 @@ describe("alter Eintrag „Verletzter Spieler“: rot nur, wenn der Verletzte in
   it("gelesen, aber der Verletzte steht noch in der Einsatzliste: die Karte kommt wieder rot", () => {
     const ids = pflicht(baue(spielstand())).map((item) => item.itemId);
     const gs = setzeInboxGelesen(spielstand(), "user_local", ids, true);
-    gs.seasonState.lineupDrafts = [entwurf("p-verletzt")] as never;
+    gs.seasonState.lineupDrafts = [entwurf("p-verletzt", "s-md-2")] as never;
     expect(alt(gs)?.severity).toBe("critical");
   });
 });
