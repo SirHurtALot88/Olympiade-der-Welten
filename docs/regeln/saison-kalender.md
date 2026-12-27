@@ -88,10 +88,10 @@ Teil `ansage` der Regel `menschenRegel`, nur neue Spiele mit Kalender. Höchsten
 
 Chris 27.12., wörtlich: „Und ich fände es gut, und zum Beispiel im Taktik-Screen, wenn man schon irgendwo die gegnerische Aufstellung zeigt. […] dann sollte man auch zumindest mal die Spielernamen da irgendwo reinpacken, selbst wenn die Slots falsch sind […] Okay, nächster Spieltag ist gegen die. Das ist das Team, das ist der Star. Da musst du aufpassen.“
 
-- In „Nächstes Spiel“ (nur Startsicht): Liga-Platz und letzte Tagespunkte des Gegners, „Auf den musst du aufpassen“ (Star nur aus dem Kader des Tagesgegners), je Disziplin beide Ränge, Urteil ab 3 Plätzen Abstand, erwartete Namen, Verletzte. Vierergruppe und Staffel: die drei stärksten Gegner mit je einem Namen, der Rest wird gezählt.
+- In „Nächstes Spiel“ (nur Startsicht): Liga-Platz und letzte Tagespunkte des Gegners, „Auf den musst du aufpassen“ (Star nur aus dem Kader des Tagesgegners: wer in seiner Disziplin im Liga-Vergleich am weitesten vorne steht, nur aus sichtbaren Werten, nicht wer die höchste Zahl hat), je Disziplin beide Ränge, Urteil ab 3 Plätzen Abstand, erwartete Namen, Verletzte. Vierergruppe und Staffel: die drei stärksten Gegner mit je einem Namen, der Rest wird gezählt.
 - Klick auf eine kommende Woche: Kurzfassung in der Auskunftszeile.
 - Keine zweite Rechnung: Namen und Spannen aus `schaetzeGegnerAufstellung`, Ränge aus `berechneDisziRang`. Im Spannen-Spiel gibt es Namen auch ohne Scouting (als Vermutung beschriftet), auf der Taktik-Seite genauso. Verletzte stehen nie in der Prognose des laufenden Spieltags.
-- Der Manager-Charakter fehlt noch (kommt mit der gemeinsamen Stelle aus der KI-Aufstellung).
+- Zeile „Ihr Manager: …“ aus `managerCharakterFuer` (nichts Eigenes gerechnet), nur bei KI-Gegnern und in Spielen mit der Regel `kiDuell`, weil der Charakter nur dort wirkt.
 
 ## Einblendung „Die Saison läuft“ (`SaisonLauf.tsx`)
 

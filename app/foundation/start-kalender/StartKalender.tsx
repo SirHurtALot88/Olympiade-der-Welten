@@ -115,7 +115,7 @@ function Kalender({ modell, offeneKarten, kurzVorschau, tabelle }: { modell: Sta
           {kurzRang != null ? <span>Zurzeit {kurzRang}. der Liga</span> : null}
           {kurz?.disziplinen.map((d) => (
             <span key={d.disciplineId} data-testid="kurzvorschau-diszi">
-              {d.name}: du {d.rangEigen ?? "–"}., sie {d.rangGegner ?? "–"}.{d.urteil && d.urteil !== "offen" ? <i className={`is-${d.urteil}`}> {URTEIL_WORT[d.urteil]}</i> : null}
+              {d.name}: du Rang {d.rangEigen ?? "offen"}, sie Rang {d.rangGegner ?? "offen"}{d.urteil && d.urteil !== "offen" ? <i className={`is-${d.urteil}`}> {URTEIL_WORT[d.urteil]}</i> : null}
             </span>
           ))}
           {kurz?.star ? (

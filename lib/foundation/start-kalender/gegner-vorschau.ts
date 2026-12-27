@@ -2,15 +2,23 @@
  * GEGNERVORSCHAU auf der Startseite (27.12.; Chris: „Nächster Spieltag ist gegen die. Das ist das Team, das ist der Star. Da musst du
  * aufpassen.“). Rein, ohne Bildschirm, nur Anzeige.
  *
+ * Star: der erwartete Starter des Tagesgegners, der in seiner Disziplin im Liga-Vergleich am weitesten vorne steht, gerechnet nur
+ * aus dem, was man sehen kann (Scouting-Mitte, sonst die offene Disziplinwertung).
+ *
  * Keine zweite Rechnung: Namen und Spannen kommen aus `schaetzeGegnerAufstellung` (dieselbe Schätzung wie auf der Taktik-Seite,
  * also nur das, was das eigene Scouting hergibt), die Ränge aus `berechneDisziRang` (dieselben wie im Kopf der Einsatzliste).
  */
+import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { slotsJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
 import type { SpieltagsKarte } from "@/lib/foundation/startseite-modern";
 import { verletzteIdsVon } from "@/lib/foundation/team-seite-modell";
 import { berechneDisziRang } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { schaetzeGegnerAufstellung, type GegnerSchaetzung, type GegnerSeite } from "@/lib/lineups/gegner-schaetzung";
+import { kiDuellAktivFuer } from "@/lib/resolve/ki-duell";
+import { scoutFremdSichtFuer } from "@/lib/scouting/scout-fremd";
+import { spanneMitte } from "@/lib/scouting/scout-spanne";
+import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { getOpponentOf } from "@/lib/season/season-fixture-schedule";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
@@ -53,8 +61,10 @@ export type GegnerVorschau = {
   gegnerTeamId: string;
   gegnerName: string;
   disziplinen: VorschauDisziplin[];
-  /** Stärkster erwarteter Starter DES TAGESGEGNERS (Mitte seiner sichtbaren Spanne) in den heutigen Disziplinen. */
-  star: (VorschauSpieler & { disziplinName: string }) | null;
+  /** Der gefährlichste erwartete Starter DES TAGESGEGNERS: bester geschätzter Liga-Platz in seiner Disziplin. */
+  star: (VorschauSpieler & { disziplinName: string; ligaPlatz: number }) | null;
+  /** Wie ihr Manager tickt (`managerCharakterFuer`), `null` bei Mitspielern und ohne die Regel `kiDuell`. */
+  manager: ManagerCharakter | null;
   verletzte: Array<{ playerId: string; name: string; angabe: string }>;
   /** Grobe Treffsicherheit der Namen, `null` ohne Schätzung. */
   treffsicherheitPct: number | null;
@@ -125,7 +135,7 @@ export function baueGegnerVorschau(input: {
       : [];
 
   // Kandidaten für den Star: nur Spieler des Tagesgegners, auch dort, wo er in einer Vierergruppe steht.
-  const kandidaten: Array<VorschauSpieler & { disziplinName: string }> = [];
+  const kandidaten: Array<VorschauSpieler & { disziplinName: string; disciplineId: string }> = [];
   const disziplinen = seiten.map((eintrag): VorschauDisziplin => {
     const { seite, disciplineId } = eintrag;
     const name = gameState.disciplines.find((d) => d.id === disciplineId)?.name ?? disciplineId;
@@ -137,7 +147,7 @@ export function baueGegnerVorschau(input: {
         .map((m) => ({ teamId: m.teamId, teamName: m.name, rang: rang(m.teamId, disciplineId)?.platz ?? null }))
         .sort((a, b) => (a.rang ?? 999) - (b.rang ?? 999) || a.teamName.localeCompare(b.teamName, "de"));
       const vorne = andere.slice(0, GEGNER_FELD_MAX);
-      kandidaten.push(...namenAus(schaetze(gegnerId, eintrag), seite).map((n) => ({ ...n, disziplinName: name })));
+      kandidaten.push(...namenAus(schaetze(gegnerId, eintrag), seite).map((n) => ({ ...n, disziplinName: name, disciplineId })));
       const namen = vorne.flatMap((g) => {
         const bester = namenAus(schaetze(g.teamId, eintrag), seite).sort((a, b) => mitte(b.spanne) - mitte(a.spanne))[0];
         return bester ? [{ ...bester, teamName: g.teamName }] : [];
@@ -145,7 +155,7 @@ export function baueGegnerVorschau(input: {
       return { disciplineId, name, art: "vierer", rangEigen: eigen?.platz ?? null, rangGegner: null, rangQuelle: eigen?.quelle ?? null, urteil: null, namen, feld: vorne, feldGroesse: andere.length };
     }
     const sie = rang(gegnerId, disciplineId);
-    kandidaten.push(...namenAus(duell, seite).map((n) => ({ ...n, disziplinName: name })));
+    kandidaten.push(...namenAus(duell, seite).map((n) => ({ ...n, disziplinName: name, disciplineId })));
     return {
       disciplineId,
       name,
@@ -160,7 +170,37 @@ export function baueGegnerVorschau(input: {
     };
   });
 
-  const star = kandidaten.filter((n) => n.spanne).sort((a, b) => mitte(b.spanne) - mitte(a.spanne) || a.name.localeCompare(b.name, "de"))[0] ?? null;
+  // Vergleichsfeld: alle Kader der Liga des Gegners (ohne Liga-Split alle), je Spieler nur der sichtbare Wert.
+  const liga = getLeagueOf(gameState, gegnerId);
+  const ligaTeams = new Set(liga ? getLeagueTeamIds(gameState, liga) : gameState.teams.map((t) => t.teamId));
+  const spielerNachId = new Map(gameState.players.map((p) => [p.id, p]));
+  const feldWerte = new Map<string, Array<{ playerId: string; wert: number }>>();
+  const werteIn = (disciplineId: string) => {
+    let werte = feldWerte.get(disciplineId);
+    if (!werte) {
+      werte = gameState.rosters.flatMap((r) => {
+        const spieler = ligaTeams.has(r.teamId) ? spielerNachId.get(r.playerId) : undefined;
+        if (!spieler) return [];
+        const sicht = scoutFremdSichtFuer(gameState, teamId, spieler);
+        const spanne = sicht?.disziplinen[disciplineId];
+        const wert = sicht ? (spanne ? spanneMitte(spanne) : null) : spieler.disciplineRatings?.[disciplineId];
+        return typeof wert === "number" ? [{ playerId: spieler.id, wert }] : [];
+      });
+      feldWerte.set(disciplineId, werte);
+    }
+    return werte;
+  };
+  const gefahr = kandidaten
+    .filter((n) => n.spanne)
+    .map((n) => ({ ...n, ligaPlatz: 1 + werteIn(n.disciplineId).filter((x) => x.playerId !== n.playerId && x.wert > mitte(n.spanne)).length }))
+    .sort((a, b) => a.ligaPlatz - b.ligaPlatz || mitte(b.spanne) - mitte(a.spanne) || a.name.localeCompare(b.name, "de"))[0];
+  const star = gefahr ?? null;
+
+  // Manager-Charakter nur, wo er auch wirkt: KI-geführter Gegner in einem Spiel mit der Regel `kiDuell`.
+  const mensch =
+    (gameState.seasonState.teamControlSettings?.[gegnerId]?.controlMode ??
+      (gameState.teams.find((t) => t.teamId === gegnerId)?.humanControlled ? "manual" : "ai")) === "manual";
+  const manager = !mensch && kiDuellAktivFuer(gameState, matchdayId) ? managerCharakterFuer(gameState, gegnerId) : null;
 
   // Verletzte nur für den laufenden Spieltag: was in drei Wochen ist, weiß heute niemand.
   const verletztIds = matchdayId === gameState.matchdayState?.matchdayId ? verletzteIdsVon(gameState) : new Set<string>();
@@ -174,6 +214,7 @@ export function baueGegnerVorschau(input: {
     gegnerName: teamName(gegnerId),
     disziplinen,
     star,
+    manager,
     verletzte,
     treffsicherheitPct: geschaetzt?.treffsicherheitPct ?? null,
     vermutung: geschaetzt != null && geschaetzt.stufe <= 1,

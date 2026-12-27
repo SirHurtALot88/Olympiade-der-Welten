@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { managerCharakterFuer } from "@/lib/ai/manager-charakter";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
 import { baueGegnerVorschau, vorschauUrteil } from "@/lib/foundation/start-kalender/gegner-vorschau";
+import { stempleKiDuellNeuesSpiel } from "@/lib/resolve/ki-duell";
 import { getOpponentOf } from "@/lib/season/season-fixture-schedule";
 
 /** Gegnervorschau auf der Startseite (27.12.): Namen aus derselben Schätzung wie die Taktik-Seite, Star nur vom Tagesgegner. */
@@ -40,6 +42,30 @@ describe("Gegnervorschau", () => {
     expect(namen.length).toBeGreaterThan(0);
     for (const n of namen) expect(kaderVon(gegner).has(n.playerId)).toBe(true);
     expect(v.star && kaderVon(gegner).has(v.star.playerId)).toBe(true);
+  });
+
+  it("Star ist, wer in seiner Disziplin im Liga-Vergleich am weitesten vorne steht, nicht wer die höchste Zahl hat", () => {
+    const v = baueGegnerVorschau({ gameState: gutGescoutet(gs), teamId: eigen, matchdayId })!;
+    const [erste, zweite] = v.disziplinen;
+    const spitze = erste!.namen[0]!;
+    // In Disziplin 1 sind alle anderen viel stärker: dort steht niemand vom Gegner mehr vorne, obwohl seine Zahl gleich bleibt.
+    const stark: GameState = {
+      ...gs,
+      players: gs.players.map((p) => (kaderVon(gegner).has(p.id) ? p : { ...p, disciplineRatings: { ...p.disciplineRatings, [erste!.disciplineId]: 999 } })),
+    };
+    const w = baueGegnerVorschau({ gameState: gutGescoutet(stark), teamId: eigen, matchdayId })!;
+    expect(spitze).toBeTruthy();
+    expect(w.star!.disziplinName).toBe(zweite!.name);
+    expect(w.star!.ligaPlatz).toBeGreaterThanOrEqual(1);
+  });
+
+  it("Manager-Zeile nur mit der Regel `kiDuell` und nur bei KI-Gegnern", () => {
+    const ohne = baueGegnerVorschau({ gameState: gs, teamId: eigen, matchdayId })!;
+    expect(ohne.manager).toBeNull();
+    const neu = stempleKiDuellNeuesSpiel(gs);
+    expect(baueGegnerVorschau({ gameState: neu, teamId: eigen, matchdayId })!.manager).toBe(managerCharakterFuer(neu, gegner));
+    const mitspieler: GameState = { ...neu, teams: neu.teams.map((t) => (t.teamId === gegner ? { ...t, humanControlled: true } : t)), seasonState: { ...neu.seasonState, teamControlSettings: {} } };
+    expect(baueGegnerVorschau({ gameState: mitspieler, teamId: eigen, matchdayId })!.manager).toBeNull();
   });
 
   it("Verletzte des Gegners stehen unter „verletzt“ und nicht in der erwarteten Aufstellung", () => {
