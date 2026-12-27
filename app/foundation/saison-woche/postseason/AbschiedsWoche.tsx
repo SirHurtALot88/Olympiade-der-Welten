@@ -41,6 +41,8 @@ export default function AbschiedsWoche(kontext: WochenSeitenProps) {
   const [frage, setFrage] = useState<{ playerId: string; text: string; token: string } | null>(null);
   const [laeuft, setLaeuft] = useState<string | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
+  const [kiFrage, setKiFrage] = useState(false);
+  const [kiErgebnis, setKiErgebnis] = useState<string | null>(null);
   const schluessel = offen.map((v) => v.playerId).join(",");
 
   // Die Forderung je offenem Vertrag: dieselbe Vorschau, die auch gebucht wird.
@@ -90,6 +92,28 @@ export default function AbschiedsWoche(kontext: WochenSeitenProps) {
     if (!antwort.ok) setFehler("Das geht so gerade nicht. Unter „Verhandeln“ steht, woran es liegt.");
   }
 
+  async function kiEntscheidet() {
+    if (laeuft) return;
+    setLaeuft("ki");
+    setFehler(null);
+    const antwort = await sendePostseason(kontext, "/api/contracts/ki-uebernimmt", {});
+    await kontext.laden();
+    setLaeuft(null);
+    setKiFrage(false);
+    if (!antwort.ok) return setFehler("Das hat gerade nicht geklappt. Du kannst jeden Vertrag selbst entscheiden.");
+    const namen = (liste: unknown) => (Array.isArray(liste) ? (liste as string[]).join(", ") : "");
+    const { verlaengert, gegangen, offen: nochOffen } = antwort.daten;
+    setKiErgebnis(
+      [
+        namen(verlaengert) && `Verlängert: ${namen(verlaengert)}.`,
+        namen(gegangen) && `Ziehen gelassen: ${namen(gegangen)}.`,
+        namen(nochOffen) && `Noch bei dir: ${namen(nochOffen)}.`,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+  }
+
   async function ziehenLassen(karte: VertragsKarte) {
     if (laeuft) return;
     setLaeuft(karte.playerId);
@@ -126,6 +150,8 @@ export default function AbschiedsWoche(kontext: WochenSeitenProps) {
       fertigHinweis="Danach beginnt die neue Saison"
       nichtsTun={nichtsTun}
       ergebnisse={{ 1: saisonSchicksal(gameState, teamId).titel }}
+      bild="/sprites/feier/buehne-liga2.png"
+      kiKnopf={offen.length ? { onClick: () => setKiFrage(true), gesperrt: laeuft != null || kiFrage } : null}
       spaltenRaster={daten.abschiede.length ? "minmax(0, 0.8fr) minmax(0, 2fr)" : "minmax(0, 1fr)"}
     >
       {daten.abschiede.length ? <Abschiede kontext={kontext} liste={daten.abschiede} /> : null}
@@ -134,6 +160,21 @@ export default function AbschiedsWoche(kontext: WochenSeitenProps) {
           <h2>{offen.length === 1 ? "Ein Vertrag endet" : offen.length > 1 ? `${offen.length} Verträge enden` : "Verträge"}</h2>
           <small>{daten.abschiede.length ? "" : "Kein Karriereende in deinem Kader"}</small>
         </header>
+        {kiFrage && offen.length ? (
+          <div className="dpo-ki" data-testid="postseason-ki-frage">
+            <p>
+              Die KI entscheidet über {offen.length === 1 ? "den offenen Vertrag" : `alle ${offen.length} offenen Verträge`}. Wen sie nicht hält, der geht. Das lässt
+              sich nicht zurücknehmen.
+            </p>
+            <button type="button" className="dwo-haupt" disabled={laeuft != null} onClick={() => void kiEntscheidet()}>
+              {laeuft === "ki" ? "Die KI entscheidet …" : "Ja, so machen"}
+            </button>
+            <button type="button" className="dwo-kn" disabled={laeuft != null} onClick={() => setKiFrage(false)}>
+              Doch nicht
+            </button>
+          </div>
+        ) : null}
+        {kiErgebnis ? <p className="dpo-ki" role="status">{kiErgebnis}</p> : null}
         {daten.vertraege.length === 0 ? (
           <p className="dpo-leer">Kein Vertrag läuft aus. Dein Kader bleibt zusammen.</p>
         ) : (
@@ -271,6 +312,7 @@ function Abschiede({ kontext, liste }: { kontext: WochenSeitenProps; liste: Absc
         </figcaption>
         <OptimizedMediaImage className="dpo-kranz" src="/sprites/feier/lorbeerkranz.png" alt="" fallbackLabel="" loading="eager" />
       </figure>
+      <blockquote>{a.satz}</blockquote>
       <ul>
         <li>
           <b>{a.einsaetze}</b> {a.einsaetze === 1 ? "Einsatz" : "Einsätze"} für euch in dieser Saison

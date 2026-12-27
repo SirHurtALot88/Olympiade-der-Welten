@@ -6,7 +6,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
-import { ermittleFeierAnsicht, type SpielerAuszeichnung } from "@/lib/feier/feier-ansicht";
+import { ermittleFeierAnsicht } from "@/lib/feier/feier-ansicht";
 import { tabellenRegel } from "@/lib/foundation/historie-modern";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { baueKarriereendenUebersicht } from "@/lib/alter/karriereenden-uebersicht";
@@ -157,9 +157,17 @@ export type Moment = {
   spieler: SpielerKopf;
 };
 
+/** Ein Umschlag am großen Abend. `wert` ist fertig beschriftet; `null`, wenn er bei einem fremden Spieler verdeckt bleibt. */
+export type AbendEhrung = {
+  id: string;
+  titel: string;
+  kriterium: string;
+  platz: Array<{ playerId: string; name: string; teamId: string | null; wert: string | null }>;
+};
+
 export type AbendDaten = {
   tabelle: TabellenZeile[];
-  auszeichnungen: SpielerAuszeichnung[];
+  auszeichnungen: AbendEhrung[];
   momente: Moment[];
   /** Bester Kader nach PP (für die Figuren auf der Bühne). */
   /** Ganzer Kader, die Besten zuerst; die Seite zeigt die ersten vier mit Pixel-Figur. */
@@ -234,6 +242,39 @@ export function eigeneMomente(gameState: GameState, teamId: string): Moment[] {
   });
 }
 
+/** Comeback und Schnäppchen der Saison: nur gezeigt, was in der Vergabe der Saison schon gebucht ist (`awardsVergabe`). */
+const AUS_DER_VERGABE = [
+  { id: "schnaeppchen", titel: "Schnäppchen der Saison", kriterium: "Meiste Punkte je C Gehalt", einheit: "PP je C Gehalt", nurEigene: true },
+  { id: "comeback", titel: "Comeback der Saison", kriterium: "Beste Rückkehr nach Verletzung", einheit: "PP je Einsatz", nurEigene: false },
+] as const;
+
+export function abendEhrungen(gameState: GameState, teamId: string): AbendEhrung[] {
+  const zahl = (wert: number, stellen: number) => wert.toLocaleString("de-DE", { maximumFractionDigits: stellen });
+  const fuenf: AbendEhrung[] = (ermittleFeierAnsicht(gameState)?.auszeichnungen ?? []).map((a) => ({
+    id: a.id,
+    titel: a.titel,
+    kriterium: a.kriterium,
+    platz: a.platz.map((p) => ({ playerId: p.playerId, name: p.name, teamId: p.teamId, wert: `${zahl(p.wert, 1)} PP` })),
+  }));
+  const vergabe = gameState.seasonState.awardsVergabe;
+  if (!vergabe || vergabe.seasonId !== gameState.season.id) return fuenf;
+  const eigene = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
+  const weitere = AUS_DER_VERGABE.flatMap((art) => {
+    const platz = vergabe.spieler
+      .filter((z) => z.awardId === art.id)
+      .sort((a, b) => a.stufe - b.stufe)
+      .map((z) => ({
+        playerId: z.playerId,
+        name: spielerKopf(gameState, z.playerId).name,
+        teamId: z.teamId ?? null,
+        // Das Gehalt fremder Spieler bleibt verdeckt: aus Punkten je C ließe es sich zurückrechnen.
+        wert: art.nurEigene && !eigene.has(z.playerId) ? null : `${zahl(z.wert, 2)} ${art.einheit}`,
+      }));
+    return platz.length ? [{ id: art.id, titel: art.titel, kriterium: art.kriterium, platz }] : [];
+  });
+  return [...fuenf, ...weitere];
+}
+
 export function abendDaten(gameState: GameState, teamId: string): AbendDaten {
   const tabelle = tabelleDerSaison(gameState);
   const eigeneLiga = tabelle.find((z) => z.teamId === teamId)?.liga ?? 1;
@@ -242,7 +283,7 @@ export function abendDaten(gameState: GameState, teamId: string): AbendDaten {
   const kader = gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId);
   return {
     tabelle,
-    auszeichnungen: ermittleFeierAnsicht(gameState)?.auszeichnungen ?? [],
+    auszeichnungen: abendEhrungen(gameState, teamId),
     momente: eigeneMomente(gameState, teamId),
     figurenIds: kader.sort((a, b) => von(b) - von(a)),
     meister: tabelle.find((z) => z.liga === eigeneLiga && z.rang === 1) ?? null,
@@ -252,6 +293,8 @@ export function abendDaten(gameState: GameState, teamId: string): AbendDaten {
 // ── Woche 3: Abschiede ──────────────────────────────────────────────────────
 
 export type Abschied = SpielerKopf & {
+  /** Der Abschiedssatz, passend zum ersten passenden Wesenszug. */
+  satz: string;
   alter: number;
   saisons: number;
   medaillen: number;
@@ -274,6 +317,35 @@ export type AbschiedsDaten = {
   kader: { sicher: number; offen: number; minimum: number };
 };
 
+/** Abschiedssaetze je Wesenszug. Nur eigene Spieler, deren Wesenszuege kennt der Manager. */
+const ABSCHIEDSSATZ: Record<string, string> = {
+  Loyal: "„Ich gehe als einer von euch, und das bleibe ich auch.“",
+  Mercenary: "„Die letzte Abrechnung stimmt. Mehr wollte ich gar nicht wissen.“",
+  Ambitious: "„Ich hätte gern noch einen Titel mitgenommen. Holt ihn für mich.“",
+  Eloquent: "„Ich habe eine Rede vorbereitet. Setzt euch, sie ist nicht kurz.“",
+  Cool: "„War gut. Macht kein großes Ding daraus.“",
+  ColdBlooded: "„Jede Karriere endet. Meine endet ordentlich.“",
+  Egomaniac: "„Sucht gar nicht erst nach Ersatz, den gibt es nicht.“",
+  Diva: "„Ich erwarte Blumen. Viele Blumen.“",
+  FiredUp: "„Ein Spiel hätte ich noch in mir. Mindestens eins!“",
+  Timid: "„Ich wusste nicht, dass ihr extra meinetwegen kommt.“",
+  Diligent: "„Ich habe mein Fach leer geräumt und gefegt.“",
+  Lazy: "„Endlich ausschlafen.“",
+  Relaxed: "„Alles gut. Ich komme ab und zu auf der Tribüne vorbei.“",
+  FanFavorite: "„Die Kurve wird mir am meisten fehlen.“",
+  Gambler: "„Ich höre auf, solange ich vorne liege.“",
+  Fearless: "„Angst vor dem, was kommt? Fange ich jetzt nicht mehr an.“",
+  Caring: "„Passt aufeinander auf. Und esst vernünftig.“",
+  Disciplined: "„Der Plan war immer, mit Haltung zu gehen.“",
+};
+const ABSCHIEDSSATZ_OHNE = "„Danke für die Zeit hier. Sie war gut.“";
+
+function abschiedsSatz(gameState: GameState, playerId: string): string {
+  const spieler = gameState.players.find((p) => p.id === playerId);
+  const zug = [...(spieler?.traitsPositive ?? []), ...(spieler?.traitsNegative ?? [])].find((t) => ABSCHIEDSSATZ[t]);
+  return zug ? ABSCHIEDSSATZ[zug]! : ABSCHIEDSSATZ_OHNE;
+}
+
 /** Die Karriereenden des eigenen Teams, nur wenn sie schon im Winter entschieden und gemeldet wurden (nie vorher angedeutet). */
 export function eigeneAbschiede(gameState: GameState, teamId: string): Abschied[] {
   const buch = karriereBuchVon(gameState);
@@ -284,6 +356,7 @@ export function eigeneAbschiede(gameState: GameState, teamId: string): Abschied[
     .filter((z) => z.ende && z.eigen)
     .map((z) => ({
       ...spielerKopf(gameState, z.playerId),
+      satz: abschiedsSatz(gameState, z.playerId),
       alter: z.alter,
       saisons: z.saisons,
       medaillen: z.medaillen.gold + z.medaillen.silber + z.medaillen.bronze,

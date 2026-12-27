@@ -6688,6 +6688,8 @@ export type SeasonState = {
    * deren Feier sich fuer diesen Manager schon geoeffnet hat. Geschrieben ueber `/api/season/feier-gesehen`.
    */
   feierGesehen?: Record<string, string[]>;
+  /** KI-KAUFRUNDEN vom Saisonwechsel (27.12., Spiele mit Kalender): Saison-Kennung, fuer die sie in der Preseason gelaufen sind. */
+  kiNachholRunden?: string;
   /**
    * DIE WAND (27.12., Postseason Woche 2): je Team der Moment, den der Manager am großen Abend als schönsten gewählt hat. Nur
    * Erinnerung, ohne Wirkung. Geschrieben über `/api/saisonende/wand`.

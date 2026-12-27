@@ -56,7 +56,10 @@ Eine Halt-Woche endet, wenn jeder Mensch „Fertig“ gemeldet oder die Bereiche
 
 - Ende Woche 1: offene Aufstiegsduelle werden zu Ende gerechnet (wie vor dem Saisonwechsel), danach die Saisonabrechnung.
 - Ende Woche 2: Saisonwechsel bis einschließlich Karriereenden und Vertragsphase. Woche 3 zeigt Abschiede und auslaufende Verträge.
-- Nach Woche 3: „Saison N+1 beginnen“ öffnet das Transferfenster und startet die neue Saison; offene Vertragsentscheidungen sperren den Knopf.
+- Nach Woche 3: „Saison N+1 beginnen“ öffnet das Transferfenster (abgemachte Wechsel, Auslandsklubs) und startet die neue Saison; offene Vertragsentscheidungen sperren den Knopf. Balken „Die anderen Klubs räumen auf“ in Prozent.
+- Die KI-Kaufrunden (Nachrücken, Ausland, Nachkauf) laufen mit Kalender **nur** im Preseason-Lauf nach „Fertig“ in Woche 2 (`lib/season/nachhol-runden.ts`, Merker `seasonState.kiNachholRunden`), nicht mehr beim Saisonwechsel.
+- „Die KI soll das machen“ (Woche 3, `lib/contracts/ki-uebernimmt-vertraege.ts`) entscheidet einmalig die offenen Verträge wie bei übergebenem Bereich, nie unter die Mindestkadergröße; die Delegation bleibt.
+- Ehrungen am Abend: fünf Feier-Auszeichnungen plus Schnäppchen und Comeback aus `awardsVergabe`; der Schnäppchen-Wert fremder Spieler bleibt verdeckt.
 - Ein Karriereende erscheint nur, wenn es im Winter entschieden wurde (`karriereBuch.spieltag` vor dem letzten Spieltag).
 - Die Wand (`seasonState.saisonWand`, `POST /api/saisonende/wand`) ist reine Erinnerung.
 - Mit Kalender zeigt das Saisonfinale diese Schritte nur noch an; Playoff-Weiter und selbstöffnende Feier entfallen. Spiele ohne Kalender bleiben unverändert.

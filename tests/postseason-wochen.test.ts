@@ -4,7 +4,9 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
-import { abschiedsDaten, eigeneAbschiede, playoffDuellKarten, saisonSchicksal } from "@/lib/foundation/saison-woche/postseason-modell";
+import { abendEhrungen, abschiedsDaten, eigeneAbschiede, playoffDuellKarten, saisonSchicksal } from "@/lib/foundation/saison-woche/postseason-modell";
+import { imNachholFenster, istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
+import { kiKauftErstInDerPreseason } from "@/lib/season/nachhol-runden";
 import { stempleSaisonKalenderNeuesSpiel } from "@/lib/resolve/saison-kalender";
 import { kalenderSperrtSpieltag } from "@/lib/season/kalender-sperre";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
@@ -99,5 +101,50 @@ describe("Abschiede", () => {
     ]);
     expect(daten.kader.offen).toBe(1);
     expect(daten.kader.sicher).toBe(1);
+  });
+});
+
+describe("Ehrungen aus der Vergabe", () => {
+  function mitVergabe() {
+    const gameState = spiel();
+    return {
+      ...gameState,
+      seasonState: {
+        ...gameState.seasonState,
+        awardsVergabe: {
+          seasonId: "season-1",
+          spieler: [
+            { awardId: "schnaeppchen", playerId: "p3", stufe: 1, wert: 4.2, text: "", teamId: "T-A" },
+            { awardId: "schnaeppchen", playerId: "p-fremd", stufe: 2, wert: 3.1, text: "", teamId: "T-B" },
+            { awardId: "comeback", playerId: "p-fremd", stufe: 1, wert: 2.5, text: "", teamId: "T-B" },
+          ],
+        },
+      },
+    } as unknown as GameState;
+  }
+
+  it("zeigt Comeback und Schnäppchen, das Gehaltsverhältnis Fremder bleibt verdeckt", () => {
+    const ehrungen = abendEhrungen(mitVergabe(), "T-A");
+    const schnaeppchen = ehrungen.find((e) => e.id === "schnaeppchen")!;
+    expect(schnaeppchen.platz.map((p) => p.wert)).toEqual(["4,2 PP je C Gehalt", null]);
+    expect(ehrungen.find((e) => e.id === "comeback")!.platz[0]!.wert).toBe("2,5 PP je Einsatz");
+  });
+
+  it("zeigt eine Vergabe der Vorsaison nicht", () => {
+    const gameState = mitVergabe();
+    gameState.season = { ...gameState.season, id: "season-2" };
+    expect(abendEhrungen(gameState, "T-A").some((e) => e.id === "comeback")).toBe(false);
+  });
+});
+
+describe("KI-Käufe in der Preseason", () => {
+  it("nur Spiele mit Kalender verlegen die Kaufrunden, und das Fenster gilt nur während des Nachholens", () => {
+    expect(kiKauftErstInDerPreseason(spiel({ kalender: false }))).toBe(false);
+    const neu = { ...spiel(), gamePhase: "season_active" } as GameState;
+    neu.seasonState = { ...neu.seasonState, transferWechsel: { regel: "neu" } } as unknown as GameState["seasonState"];
+    const offenImNachholen = imNachholFenster(() => istWechselFensterOffen(neu));
+    expect(kiKauftErstInDerPreseason(neu)).toBe(true);
+    expect(offenImNachholen).toBe(true);
+    expect(istWechselFensterOffen(neu)).toBe(false);
   });
 });

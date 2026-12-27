@@ -15,7 +15,7 @@ import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild
 
 const AKTE = [
   { kurz: "Tabelle", titel: "Der große Abend", unter: (saison: string) => `${saison} ist zu Ende. Zuerst die Tabelle.`, weiter: "Weiter zu den Ehrungen" },
-  { kurz: "Ehrungen", titel: "Die Ehrungen", unter: () => "Fünf Umschläge. Klick sie auf.", weiter: "Weiter zu deinen Momenten" },
+  { kurz: "Ehrungen", titel: "Die Ehrungen", unter: () => "Klick die Umschläge auf.", weiter: "Weiter zu deinen Momenten" },
   { kurz: "Deine Momente", titel: "Deine drei Momente", unter: () => "Welcher war der schönste? Er kommt an die Wand.", weiter: "Weiter zu den Abschieden" },
 ] as const;
 
@@ -34,7 +34,9 @@ export default function GrosserAbend({
 }) {
   const { gameState, teamId, halt, saveId } = kontext;
   const [akt, setAkt] = useState<0 | 1 | 2>(0);
-  const [applaus, setApplaus] = useState(0);
+  // Aufstieg und Meisterschaft regnen von selbst Konfetti, sobald der Abend aufgeht (Zähler startet dann bei 1).
+  const [applaus, setApplaus] = useState(() => (schicksal.art === "aufstieg" || schicksal.art === "meister" ? 1 : 0));
+  const feiern = () => setApplaus((n) => n + 1);
   const fertig = useWochenFertig({ saveId, teamId, source: kontext.source, laden: kontext.laden });
   const meinMensch = halt.menschen.find((m) => m.teamIds.includes(teamId));
   const andere = halt.menschen.filter((m) => m !== meinMensch && m.status !== "delegiert");
@@ -68,7 +70,7 @@ export default function GrosserAbend({
 
       <main>
         {akt === 0 ? <Tabelle kontext={kontext} daten={daten} schicksal={schicksal} /> : null}
-        {akt === 1 ? <Ehrungen kontext={kontext} daten={daten} /> : null}
+        {akt === 1 ? <Ehrungen kontext={kontext} daten={daten} onAuf={feiern} /> : null}
         {akt === 2 ? <Momente kontext={kontext} daten={daten} /> : null}
       </main>
 
@@ -82,7 +84,7 @@ export default function GrosserAbend({
             </span>
           ))}
         </div>
-        <button type="button" className="dwo-kn" onClick={() => setApplaus((n) => n + 1)}>
+        <button type="button" className="dwo-kn" onClick={feiern}>
           Applaus
         </button>
         <button type="button" className="dwo-haupt" onClick={weiter} disabled={fertig.laeuft} data-testid="abend-weiter">
@@ -191,17 +193,17 @@ function Tabelle({ kontext, daten, schicksal }: { kontext: WochenSeitenProps; da
   );
 }
 
-function Ehrungen({ kontext, daten }: { kontext: WochenSeitenProps; daten: AbendDaten }) {
+function Ehrungen({ kontext, daten, onAuf }: { kontext: WochenSeitenProps; daten: AbendDaten; onAuf: () => void }) {
   const { gameState } = kontext;
   const [offen, setOffen] = useState<string[]>([]);
   return (
-    <ol className="dpo-akt dpo-ehrungen">
+    <ol className={`dpo-akt dpo-ehrungen is-${daten.auszeichnungen.length}`}>
       {daten.auszeichnungen.map((a) => {
         const sieger = a.platz[0];
         const auf = offen.includes(a.id);
         const spieler = sieger ? spielerKopf(gameState, sieger.playerId) : null;
         return (
-          <li key={a.id} className={auf ? "is-auf" : ""}>
+          <li key={a.id} className={`${auf ? "is-auf" : ""}${a.id === "mvp" ? " is-mvp" : ""}`}>
             <OptimizedMediaImage className="dpo-ehrung__preis" src={`/sprites/awards/${a.id}-gold.png`} alt="" fallbackLabel="" loading="eager" />
             <h3>{a.titel}</h3>
             <small>{a.kriterium}</small>
@@ -212,19 +214,23 @@ function Ehrungen({ kontext, daten }: { kontext: WochenSeitenProps; daten: Abend
                 <Gesicht url={spieler.portraitUrl} name={sieger.name} />
                 <b>{sieger.name}</b>
                 <span>
-                  {sieger.teamId ? teamKopf(gameState, sieger.teamId).name : "Ohne Klub"}, {sieger.wert} PP
+                  {sieger.teamId ? teamKopf(gameState, sieger.teamId).name : "Ohne Klub"}
+                  {sieger.wert ? `, ${sieger.wert}` : ""}
                 </span>
                 <ul>
                   {a.platz.slice(1).map((p, i) => (
                     <li key={p.playerId}>
                       {i + 2}. {p.name}
-                      <em>{p.wert}</em>
+                      {p.wert ? <em>{p.wert.split(" ")[0]}</em> : null}
                     </li>
                   ))}
                 </ul>
               </>
             ) : (
-              <button type="button" className="dpo-umschlag" onClick={() => setOffen([...offen, a.id])} data-testid={`ehrung-${a.id}`}>
+              <button type="button" className="dpo-umschlag" onClick={() => {
+                  setOffen([...offen, a.id]);
+                  onAuf();
+                }} data-testid={`ehrung-${a.id}`}>
                 Umschlag öffnen
               </button>
             )}

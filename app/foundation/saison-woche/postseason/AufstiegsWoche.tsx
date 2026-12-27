@@ -230,8 +230,15 @@ function DuellTafel({
     return aufstellung.entwurf.entries.filter((e) => e.disciplineSide === RUNDEN_SEITE[index]);
   };
 
+  const gegner = ich ? (ich.teamId === duell.liga1.teamId ? duell.liga2 : duell.liga1) : null;
+  const ichOben = ich != null && ich.teamId === duell.liga1.teamId;
+  // Das Arena-Bild hinter dem Duell: die Kulisse des nächsten (bzw. letzten) Spiels.
+  const bildSpiel = duell.spiele[duell.naechstesSpiel ?? Math.max(0, duell.spiele.filter((s) => s.ergebnis).length - 1)];
+  const arena = (bildSpiel && einsatzlisteKulisseBild(bildSpiel.disziplinId)) ?? "/sprites/stadion/stadion-grund.png";
+
   return (
     <section className={`dwo-t dpo-duell${gross ? " is-gross" : ""}`} data-testid={`postseason-duell-${duell.duellNr}`}>
+      <OptimizedMediaImage className="dpo-duell__arena" src={arena} alt="" fallbackLabel="" loading="eager" />
       <div className="dpo-vs">
         <span>
           <Logo url={duell.liga1.logoUrl} />
@@ -241,14 +248,18 @@ function DuellTafel({
           </small>
         </span>
         <span className="dpo-stand">
-          <em>{duell.siege1 + duell.siege2 > 0 ? `${duell.siege1} : ${duell.siege2}` : "gegen"}</em>
-          <small>
-            {sieger
-              ? duell.siege1 === duell.siege2
-                ? `Gleichstand: ${sieger.name} bleibt in Liga 1`
-                : `${sieger.name} spielt in Liga 1`
-              : "Wer zwei Spiele gewinnt, spielt in Liga 1"}
-          </small>
+          {sieger ? (
+            <>
+              <em>{duell.siege1} : {duell.siege2}</em>
+              <strong>{duell.siege1 === duell.siege2 ? `Gleichstand: ${sieger.name} bleibt in Liga 1` : `${sieger.name} spielt in Liga 1`}</strong>
+            </>
+          ) : (
+            <>
+              <small>Wer zwei Spiele gewinnt,</small>
+              <strong>spielt in Liga 1</strong>
+              {duell.siege1 + duell.siege2 > 0 ? <em>{duell.siege1} : {duell.siege2}</em> : null}
+            </>
+          )}
         </span>
         <span>
           <Logo url={duell.liga2.logoUrl} />
@@ -266,36 +277,38 @@ function DuellTafel({
           const siegerKurz = erg?.siegerTeamId === duell.liga1.teamId ? duell.liga1.code : erg?.siegerTeamId === duell.liga2.teamId ? duell.liga2.code : null;
           const starter = gross && !erg ? startIds(spiel.index) : [];
           return (
-            <li key={spiel.index} className={erg ? "is-gespielt" : spiel.index === duell.naechstesSpiel ? "is-jetzt" : ""}>
-              <OptimizedMediaImage className="dpo-spiele__szene" src={einsatzlisteKulisseBild(spiel.disziplinId) ?? "/sprites/stadion/stadion-grund.png"} alt="" fallbackLabel="" loading="eager" />
-              <small>{SPIEL_TITEL[spiel.index]}</small>
-              <b>
-                <DisziplinIkon disciplineId={spiel.disziplinId} label={spiel.name} />
-                {spiel.name}
-              </b>
-              {erg ? (
-                <>
+            <li key={spiel.index} className={erg ? "is-gespielt" : spiel.index === duell.naechstesSpiel ? "is-jetzt" : spiel.index === 2 ? "is-vielleicht" : ""}>
+              <div className="dpo-spiele__kopf">
+                <DisziplinIkon disciplineId={spiel.disziplinId} label={spiel.name} size="2.6em" rand="0" />
+                <span>
+                  <small>{SPIEL_TITEL[spiel.index]}</small>
+                  <b>{spiel.name}</b>
+                </span>
+                {erg ? (
                   <em>
                     {erg.liga1} : {erg.liga2}
                   </em>
-                  <span>{siegerKurz ? `Sieg für ${siegerKurz}` : "Unentschieden"}</span>
-                  <button type="button" className="dwo-kn" onClick={() => onWieder(spiel.index)}>
-                    Ansehen
-                  </button>
-                </>
-              ) : starter.length ? (
-                <>
+                ) : null}
+              </div>
+              <div className="dpo-spiele__unten">
+                {erg ? (
+                  <>
+                    <span>{siegerKurz ? `Sieg für ${siegerKurz}` : "Unentschieden"}</span>
+                    <button type="button" className="dwo-kn" onClick={() => onWieder(spiel.index)}>
+                      Ansehen
+                    </button>
+                  </>
+                ) : starter.length ? (
                   <div className="dpo-starter">
                     {starter.map((e) => {
                       const s = gameStateName(e.playerId);
                       return <Gesicht key={e.playerId} url={s.portraitUrl} name={s.name} />;
                     })}
                   </div>
-                  <span>{aufstellung?.istVorschlag ? "Vorschlag deiner Assistentin" : "Deine Aufstellung"}</span>
-                </>
-              ) : (
-                <span>{nichtNoetig ? "Nicht mehr nötig" : gross ? "Aufstellung kommt, wenn es so weit ist" : "Noch offen"}</span>
-              )}
+                ) : (
+                  <span>{nichtNoetig ? "Nicht mehr nötig" : spiel.index === 2 ? "Nur wenn es 1:1 steht" : gross ? "Aufstellung kommt, wenn es so weit ist" : "Noch offen"}</span>
+                )}
+              </div>
             </li>
           );
         })}
@@ -304,11 +317,14 @@ function DuellTafel({
       {duell.siegerTeamId == null ? (
         <div className="dpo-tun">
           {gross && onAendern ? (
-            <button type="button" className="dwo-kn" onClick={onAendern} disabled={laeuft != null}>
-              Aufstellung ändern
-            </button>
+            <>
+              <button type="button" className="dwo-kn" onClick={onAendern} disabled={laeuft != null}>
+                Aufstellung ändern
+              </button>
+              {aufstellung?.entwurf ? <small>{aufstellung.istVorschlag ? "Aufstellung: Vorschlag deiner Assistentin" : "Es spielt deine Aufstellung"}</small> : null}
+            </>
           ) : null}
-          <button type="button" className="dwo-kn" onClick={onErgebnis} disabled={laeuft != null || (!gross && wartetAuf.length > 0)}>
+          <button type="button" className="dwo-kn dpo-tun__rechts" onClick={onErgebnis} disabled={laeuft != null || (!gross && wartetAuf.length > 0)}>
             {laeuft === "bisEnde" || laeuft === "rest" ? "Rechnet …" : "Nur das Ergebnis"}
           </button>
           <button type="button" className="dwo-haupt" onClick={onArena} disabled={laeuft != null || wartetAuf.length > 0} data-testid="postseason-arena">
@@ -319,15 +335,15 @@ function DuellTafel({
       {wartetAuf.length && duell.siegerTeamId == null ? <p className="dpo-hinweis">{wartetAuf.join(" und ")} stellt noch auf.</p> : null}
       {fehler && gross ? <p className="dwo-fehler" role="alert">{fehler}</p> : null}
 
-      {gross && ich ? (
+      {gross && ich && gegner ? (
         <div className="dpo-folgen">
           <div className={sieger?.teamId === teamId ? "is-da" : sieger ? "is-weg" : ""}>
             <b>Ihr gewinnt</b>
-            <span>Nächste Saison in Liga 1</span>
+            <span>{ichOben ? `Ihr bleibt in Liga 1. ${gegner.name} versucht es nächste Saison wieder.` : `Ihr steigt auf und spielt nächste Saison in Liga 1, mit mehr Geld.`}</span>
           </div>
           <div className={sieger && sieger.teamId !== teamId ? "is-da" : sieger ? "is-weg" : ""}>
             <b>Ihr verliert</b>
-            <span>Nächste Saison in Liga 2</span>
+            <span>{ichOben ? `${gegner.name} nimmt euren Platz. Nächste Saison spielt ihr in Liga 2, mit weniger Geld.` : `Ihr bleibt in Liga 2 und versucht es nächste Saison wieder.`}</span>
           </div>
         </div>
       ) : null}

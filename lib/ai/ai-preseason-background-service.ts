@@ -14,6 +14,7 @@ import {
   teamsMitVerkaufInDieserRunde,
 } from "@/lib/ai/ki-mittelrunde";
 import { meldeSaisonstartSchritt } from "@/lib/ai/ki-saisonstart-fortschritt";
+import { fuehreNachholRunden } from "@/lib/season/nachhol-runden";
 import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import { invalidateSaveSessionCache } from "@/lib/persistence/save-session-cache";
 import { gesammeltSpeichern, istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
@@ -374,6 +375,8 @@ async function executeAiPreseasonBackgroundWork(input: {
 
     // Season-Market-Modus: Kader existieren bereits → alle Manager-Aktionen in einer Runde, dann Markt.
     meldeSaisonstartSchritt(1);
+    // Spiele mit Kalender: die KI-Kaufrunden, die sonst am Saisonwechsel liefen, zuerst (dieselbe Reihenfolge wie dort).
+    if (fenster !== "mitte") fuehreNachholRunden({ saveId, persistence });
     const managerPlan = (teamIds: string[], ligaPlan?: AiLeagueManagementPreview) =>
       applyAiManagerPlan({
         save: persistence.getSaveById(saveId) ?? latestBeforeManager,

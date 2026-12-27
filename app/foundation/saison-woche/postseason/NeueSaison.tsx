@@ -18,7 +18,19 @@ import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
 
 const WARTEN_MS = 4000;
 
-type Stand = { art: "bereit" } | { art: "fenster"; schritt: number } | { art: "saison" } | { art: "fehler"; text: string };
+type Stand = { art: "bereit" } | { art: "fenster"; anteil: number } | { art: "saison" } | { art: "fehler"; text: string };
+
+/**
+ * Anteil des Fensterlaufs aus seinem gemeldeten Schritt (`WECHSEL_SCHRITTE`, 1 bis 6). Die Gewichte sind die gemessenen Laufzeiten
+ * eines Kalender-Spiels mit 40 Klubs (Angebote unter den Klubs vorn, die restlichen Stationen hinten); innerhalb eines Schritts zählt
+ * „x von y“. Die Saison selbst (rund zehn Sekunden) steht am Ende.
+ */
+const BALKEN_BIS = [0, 0.03, 0.55, 0.56, 0.68, 0.7, 0.92] as const;
+function anteilAus(fortschritt: { schritt: number; fertig?: number; gesamt?: number } | undefined): number {
+  const schritt = Math.min(6, Math.max(1, fortschritt?.schritt ?? 1));
+  const innen = fortschritt?.gesamt ? Math.min(1, (fortschritt.fertig ?? 0) / fortschritt.gesamt) : 0;
+  return BALKEN_BIS[schritt - 1] + (BALKEN_BIS[schritt] - BALKEN_BIS[schritt - 1]) * innen;
+}
 
 // Die Kette läuft außerhalb der Seite: beim Nachladen des Spielstands wird die Seite neu aufgebaut, der zweite Schritt muss trotzdem
 // folgen. Nach einem Neuladen des Browsers genügt ein zweiter Klick (das Fenster ist dann schon offen).
@@ -50,14 +62,16 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
       const antwort = await fetch(`/api/season/transition?saveId=${encodeURIComponent(saveId)}`)
         .then((r) => r.json())
         .catch(() => null);
-      const lauf = (antwort as { lauf?: { status: string; fortschritt?: { schritt: number }; fehler?: string | null } | null } | null)?.lauf;
+      const lauf = (antwort as { lauf?: { status: string; fortschritt?: { schritt: number; fertig?: number; gesamt?: number }; fehler?: string | null } | null } | null)?.lauf;
       if (!lauf) return true;
       if (lauf.status === "fertig") return true;
       if (lauf.status === "fehler") {
         setStand({ art: "fehler", text: lauf.fehler ?? "Das Transferfenster ließ sich nicht öffnen." });
         return false;
       }
-      setStand({ art: "fenster", schritt: lauf.fortschritt?.schritt ?? 1 });
+      // Nie rückwärts: innerhalb eines Schritts gibt es mehrere Durchgänge.
+      const bisher = staende.get(saveId);
+      setStand({ art: "fenster", anteil: Math.max(bisher?.art === "fenster" ? bisher.anteil : 0, anteilAus(lauf.fortschritt)) });
     }
   }
 
@@ -67,7 +81,7 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
     const phase = gameState.gamePhase;
     // Bei `next_season_ready` ist das Fenster schon offen; davor laufen die restlichen Stationen samt Markt im Hintergrund.
     if (transferWechselAktiv(gameState) && phase !== "next_season_ready") {
-      setStand({ art: "fenster", schritt: 1 });
+      setStand({ art: "fenster", anteil: 0 });
       if (phase === "season_completed" || phase === "season_review") {
         await sendePostseason(kontext, "/api/season/transition", { action: "open_transfer_window", dryRun: false });
       }
@@ -111,13 +125,14 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
           <h2>Saison {nummer} ist abgeschlossen</h2>
           <p>
             {stand.art === "fenster"
-              ? `Das Transferfenster wird geöffnet (Schritt ${stand.schritt}). Das kann ein paar Minuten dauern.`
+              ? "Die abgemachten Wechsel werden gebucht. Das dauert ein bis zwei Minuten."
               : stand.art === "saison"
-                ? "Die neue Saison wird angelegt. Das kann ein paar Minuten dauern."
+                ? "Die neue Saison wird angelegt."
                 : sperre
                   ? "Es sind noch Verträge offen. Erst müssen alle Mitspieler entschieden haben."
                   : "Alle Abschiede sind genommen. Als Nächstes kommt die Preseason."}
           </p>
+          {laeuft ? <Aufraeumen anteil={stand.art === "fenster" ? stand.anteil : 0.95} /> : null}
           {stand.art === "fehler" ? (
             <p className="dwo-fehler" role="alert">
               {stand.text}
@@ -130,6 +145,19 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+function Aufraeumen({ anteil }: { anteil: number }) {
+  const prozent = Math.max(2, Math.round(anteil * 100));
+  return (
+    <div className="dpo-raeumen" data-testid="klubs-raeumen-auf">
+      <span>Die anderen Klubs räumen auf</span>
+      <b>{prozent} %</b>
+      <i role="progressbar" aria-label="Die anderen Klubs räumen auf" aria-valuemin={0} aria-valuemax={100} aria-valuenow={prozent}>
+        <u style={{ width: `${prozent}%` }} />
+      </i>
     </div>
   );
 }
