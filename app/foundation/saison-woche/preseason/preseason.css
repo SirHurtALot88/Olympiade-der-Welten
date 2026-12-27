@@ -54,7 +54,7 @@
 .dwoche .dpre-neues small { display: block; }
 
 /* Vorstands-Tisch über der Woche */
-.dwoche .dpre-overlay { position: fixed; inset: 0; z-index: 80; background: #0a0d12f4; overflow: auto; padding: 2.5em; }
+.dwoche .dpre-overlay { position: fixed; inset: 0; z-index: var(--z-dialog); background: #0a0d12f4; overflow: auto; padding: 2.5em; }
 .dwoche .dpre-overlay__zu { position: fixed; top: 0.8em; right: 1.2em; z-index: 1; border: 1px solid var(--wo-linie2); border-radius: 0.4em; background: #151c29; padding: 0.4em 1em; font-weight: 700; }
 
 /* Woche 2: Angebot */
