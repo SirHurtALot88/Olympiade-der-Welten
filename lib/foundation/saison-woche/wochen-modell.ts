@@ -103,8 +103,16 @@ export function wochenKnopf(halt: KalenderHaltStand, teamId: string, aufgaben: r
     return { art: "warten", label: "Doch noch nicht fertig", kopfLabel: `erst ${namen(halt.wartetAuf)}`, aufgabe: null };
   }
   const offen = aufgaben.find((a) => a.stand === "offen") ?? null;
-  if (offen) return { art: "weiter", label: "Weiter", kopfLabel: offen.kurz ?? offen.titel, aufgabe: offen };
+  if (offen) return { art: "weiter", label: "Weiter", kopfLabel: kopfText(offen), aufgabe: offen };
   return { art: "fertig", label: fertig, kopfLabel: danach, aufgabe: null };
+}
+
+/** „Weiter · Tempest“ sagt nichts: wo der Kurzname ein Spieler ist, steht davor, worum es geht. */
+function kopfText(aufgabe: WochenAufgabe): string {
+  const kurz = aufgabe.kurz ?? aufgabe.titel;
+  if (aufgabe.id === "markt" && kurz !== "Markt") return `Entscheidung zu ${kurz}`;
+  if (aufgabe.id.startsWith("vertrag")) return `Vertrag mit ${kurz}`;
+  return kurz;
 }
 
 const namen = (liste: readonly string[]) =>

@@ -13,6 +13,7 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { starteKiSaisonstartKaufLaufImHintergrund, type KiPreseasonLaufScope } from "@/lib/ai/ai-preseason-background-service";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
+import { beginneLauf, LAEUFT_SCHON, laeuftSchon, saisonSetupSchluessel } from "@/lib/season/laufende-laeufe";
 import { saisonstartKaufStand, starteSaisonstartKaufNebenlauf } from "@/lib/season/saisonstart-kauflauf";
 
 type PreSeasonWorkflowBody = {
@@ -36,10 +37,14 @@ const kiScope = (auth: { room: KiPreseasonLaufScope["room"]; participant: KiPres
 /** Stand des KI-Kauffensters zum Saisonstart im Nebenprozess (fuer die Fortschrittsanzeige). Nur lesend. */
 export async function GET(request: Request) {
   const saveId = new URL(request.url).searchParams.get("saveId")?.trim() ?? "";
-  return NextResponse.json({ lauf: saveId ? saisonstartKaufStand(saveId) : null }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(
+    { lauf: saveId ? saisonstartKaufStand(saveId) : null, setupLaeuft: saveId ? laeuftSchon(saisonSetupSchluessel(saveId)) : false },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function POST(request: Request) {
+  let frei: (() => void) | null = null;
   try {
     const body = (await request.json().catch(() => ({}))) as PreSeasonWorkflowBody;
     const source = body.source === "prisma" ? "prisma" : "sqlite";
@@ -75,6 +80,17 @@ export async function POST(request: Request) {
         { success: false, error: writeAuth.reason, summary: null, warnings: writeAuth.warnings, blockingReasons: [writeAuth.reason] },
         { status: writeAuth.status },
       );
+    }
+
+    // „Neue Saison starten“ läuft genau einmal: Doppelklick, zweiter Tab oder Mitspieler bekommen „läuft schon“.
+    if (!dryRun && body.stepId === "next_season_setup") {
+      frei = beginneLauf(saisonSetupSchluessel(saveId));
+      if (!frei) {
+        return NextResponse.json(
+          { success: false, error: LAEUFT_SCHON, summary: null, warnings: writeAuth.warnings, blockingReasons: [LAEUFT_SCHON] },
+          { status: 409 },
+        );
+      }
     }
 
     const summary = dryRun
@@ -149,5 +165,7 @@ export async function POST(request: Request) {
       },
       { status: 500 },
     );
+  } finally {
+    frei?.();
   }
 }

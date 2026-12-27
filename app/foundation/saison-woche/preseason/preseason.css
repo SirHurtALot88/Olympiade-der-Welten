@@ -87,6 +87,9 @@
 .dwoche .dpre-balken { display: flex; gap: 0.2em; height: 1.6em; margin-bottom: 0.4em; padding: 0 0.25em; }
 .dwoche .dpre-balken i { flex: 1; transform: skewX(-12deg); border-radius: 2px; background: #222b3b; }
 .dwoche .dpre-balken i[data-voll] { background: var(--wo-gruen); }
+.dwoche .dpre-balken span { flex: 0.4; }
+.dwoche .dpre-balken i.is-jung:not([data-voll]) { background: transparent; border: 1px dashed var(--wo-gold); }
+.dwoche .dpre-kader small small { display: block; font-size: 1em; color: var(--wo-leise); }
 .dwoche .dpre-kandidaten > header b { font-size: 1.9em; color: var(--wo-gold); margin-left: 0.3em; }
 
 /* Woche 3 */
