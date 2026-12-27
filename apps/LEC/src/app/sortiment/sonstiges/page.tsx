@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/shell/AppShell";
 import { SonstigesSatz } from "@/components/sortiment/SonstigesSatz";
+import { SonstigesPreis } from "@/components/sortiment/SonstigesPreis";
 import { SortierListe, type ListeSpalte, type ListeZeile } from "@/components/sortiment/SortierListe";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
@@ -117,7 +118,7 @@ export default async function Page() {
           </p>
           <p className="bst-sub">
             Der Vorschlag richtet sich nach den Tagen ohne Verkauf (seit der letzten Woche mit Verkauf, sonst seit dem Einstellen): ab {SONSTIGES.startTage} Tagen ein 1-€-Schritt nach unten (x,99), danach frühestens alle {SONSTIGES.abstandTage} Tage wieder,
-            bei bekanntem EK nie unter EK plus Gebühren. Beim Anzeigensatz gibt es ab {SONSTIGES.satzAbTage} Tagen ohne Verkauf einen Punkt mehr (höchstens {SONSTIGES.satzMax} %). Preise setzt du selbst bei eBay. Die Anzeigen-Automatik für Karten rührt diese Angebote nicht an,
+            bei bekanntem EK nie unter EK plus Gebühren. Beim Anzeigensatz gibt es ab {SONSTIGES.satzAbTage} Tagen ohne Verkauf einen Punkt mehr (höchstens {SONSTIGES.satzMax} %). Den Preis kannst du in der Tabelle „Anzeigensatz und Preis setzen“ je Angebot direkt bei eBay ändern (Endung ,99). Die Anzeigen-Automatik für Karten rührt diese Angebote nicht an,
             sie bleiben in der LEC-Kampagne und ihren Satz setzt du hier.
           </p>
           {live === null && <div className="bst-note">Der Anzeigensatz direkt aus eBay war gerade nicht abrufbar; gezeigt wird nur, was LEC selbst gesetzt hat.</div>}
@@ -127,12 +128,12 @@ export default async function Page() {
           <SortierListe spalten={SPALTEN} zeilen={liste} csvName="sonstige-artikel.csv" leer="Keine aktiven Angebote außerhalb von Sammelkarten gefunden." />
         </section>
         <section className="bst-card">
-          <h3>Anzeigensatz setzen</h3>
-          <p className="bst-sub">Setzt nur dieses eine Angebot bei eBay (2 bis 20 %). Das Feld ist mit dem Vorschlag oder dem aktuellen Satz vorbelegt.</p>
+          <h3>Anzeigensatz und Preis setzen</h3>
+          <p className="bst-sub">Setzt nur dieses eine Angebot bei eBay (2 bis 20 %). Die Felder sind mit dem Vorschlag oder dem aktuellen Wert vorbelegt. Der Preis ändert bei eBay nur den Preis, nicht Bestand oder Titel.</p>
           <div className="tax-scroll">
             <table className="tax-table">
               <thead>
-                <tr><th>Angebot</th><th className="num">Satz jetzt</th><th>Neuer Satz</th></tr>
+                <tr><th>Angebot</th><th className="num">Satz jetzt</th><th>Neuer Satz</th><th className="num">Preis jetzt</th><th>Neuer Preis</th></tr>
               </thead>
               <tbody>
                 {zeilen.map((z) => (
@@ -140,6 +141,8 @@ export default async function Page() {
                     <td>{z.name}</td>
                     <td className="num">{z.satz === null ? "–" : `${z.satz.toLocaleString("de-DE")} %`}</td>
                     <td><SonstigesSatz itemId={z.itemId} aktuell={z.satz} vorschlag={z.neuerSatz} /></td>
+                    <td className="num">{z.preis === null ? "–" : `${de2(z.preis)} €`}</td>
+                    <td><SonstigesPreis itemId={z.itemId} aktuell={z.preis} /></td>
                   </tr>
                 ))}
               </tbody>
