@@ -317,9 +317,10 @@
   // Wer gerade im Streit steckt, steht dort, wo die Bild-Regie ihn hinstellt, sonst (unterwegs) wo die Rechnung ihn hat.
   function scDsOrt(fr,rg,u,p,dt){
     if(!fr)return null;
+    if(!fr.S.bildOrt)fr.S.bildOrt=new WeakMap();
     let ziel=rg&&rg.orte.get(u), frei=null;
     if(!ziel){
-      const i=fr.S.idx.get(u), A=fr.a.figuren[i]; if(!A||!A.busy)return null;
+      const i=fr.S.idx.get(u), A=fr.a.figuren[i]; if(!A||!A.busy){ fr.S.bildOrt.delete(u); return null; }
       const B=fr.b.figuren[i]||A;
       frei={x:A.x+(B.x-A.x)*fr.k, y:A.y+(B.y-A.y)*fr.k, zu:A.zu, pose:A.pose, vx:0, vy:0, kipp:0, geht:A.geht||(A.pose&&A.pose.pose==="walk")||Math.hypot(B.x-A.x,B.y-A.y)>0.05};
       // Wer nur herumsteht, verdeckt keinen Act: waagerecht auf dem Schirm mindestens eine Koerperbreite daneben.
@@ -330,8 +331,11 @@
       }
       ziel=frei;
     }
-    const dx=ziel.x-p.x, dy=ziel.y-p.y, d=Math.hypot(dx,dy), v=dt>0?Math.min(d,Math.max(3.2,d*5)*dt):d;
-    if(d>0.01){ p.x+=dx/d*v; p.y+=dy/d*v; }
+    // Eigener Bild-Ort: die Laufregel der Buehne zieht jede Figur sonst gleichzeitig zu ihrem Warteplatz zurueck.
+    const alt=fr.S.bildOrt.get(u)||{x:p.x,y:p.y};
+    const dx=ziel.x-alt.x, dy=ziel.y-alt.y, d=Math.hypot(dx,dy), v=dt>0?Math.min(d,Math.max(3.2,d*5)*dt):d;
+    if(d>0.01){ alt.x+=dx/d*v; alt.y+=dy/d*v; }
+    fr.S.bildOrt.set(u,alt); p.x=alt.x; p.y=alt.y;
     const geht=ziel.geht||d-v>0.15;
     p.bewegt=geht; if(geht&&d>0.01){ p.vx=dx/d; p.vy=dy/d; }
     // Noch auf dem Weg: erst hinlaufen, dann die Pose.
