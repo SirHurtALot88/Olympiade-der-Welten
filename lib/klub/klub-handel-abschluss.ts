@@ -106,7 +106,9 @@ export function schliesseAb(gameState: GameState, ich: string, gegen: string, ge
     verlauf: [...handel.verlauf, { id: id("handschlag", 0), seasonNr: saison, woche, a: ich, b: gegen, satz }].slice(-60),
   });
   const schluessel = id("handschlag", 0);
-  taten.push({ id: `gespraech:${schluessel}:g`, tat: "handschlag", werTeamId: gegen, gegenTeamId: ich });
-  taten.push({ id: `gespraech:${schluessel}:i`, tat: "handschlag", werTeamId: ich, gegenTeamId: gegen });
+  // Gutes Geschäft zählt wie ein Wechsel nach seiner Größe (Kleinstgeschäfte kaum): Geld plus 5 C je Abmachung, sonst kauft man sich mit Kleinkram Freundschaft.
+  const betrag = Math.abs(geld) + 5 * abmachungen.length;
+  taten.push({ id: `gespraech:${schluessel}:g`, tat: "handschlag", werTeamId: gegen, gegenTeamId: ich, betrag });
+  taten.push({ id: `gespraech:${schluessel}:i`, tat: "handschlag", werTeamId: ich, gegenTeamId: gegen, betrag });
   return bucheKlubTaten(stand, taten);
 }
