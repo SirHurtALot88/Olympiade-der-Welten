@@ -39,11 +39,11 @@ export function ecke(bestand: ReadonlyArray<Pick<Zeile, "n" | "r" | "u">>, f: Ec
 
 /**
  * Nur Paare, aus denen sich eine Figur denken lässt. Alle leeren Rasse-Unterklasse-Paare wären Hunderte, die meisten Zufall
- * oder Unsinn („Human als God“). Gezeigt wird nur, was noch höchstens einmal da ist.
+ * oder Unsinn („Human als God“). Gezeigt wird nur, was noch höchstens dreimal da ist.
  */
 const ANREGUNGEN: ReadonlyArray<readonly [string, string]> = [
-  ["Elf", "Bot"], ["Orc", "Mage"], ["Dragon", "Warrior"], ["Dwarf", "Undead"], ["Dwarf", "Beast"], ["Aqua", "Knight"],
-  ["Elf", "Angel"], ["Orc", "Healer"], ["Dwarf", "Pirate"], ["Lizard", "Undead"], ["Alien", "Swashbuckler"], ["Animal", "Pirate"],
+  ["Dwarf", "Vigilante"], ["Goblin", "Strategist"], ["Orc", "Healer"], ["Dwarf", "Pirate"],
+  ["Orc", "Mage"], ["Dwarf", "Assassin"], ["Elf", "Behemoth"], ["Dragon", "Ninja"], ["Dwarf", "Undead"], ["Goblin", "Cleric"],
 ];
 const GOBLIN_ANREGUNGEN = ["Beast", "Behemoth", "Maniac", "Pet Master", "Shaman", "Pirate", "Royalty", "Healer"];
 const GNOM_ANREGUNGEN = ["Warrior", "Mage", "Vigilante", "Assassin", "Beast"];
@@ -81,10 +81,10 @@ function baue(): { zeilen: Zeile[]; karten: Omit<Luecken, "eigene"> } {
   const selteneU = [...U].sort((a, b) => uk(a) - uk(b)).slice(0, 8);
   const gnomFehlt = GNOM_ANREGUNGEN.filter((u) => !ru("Gnom", u)).slice(0, 3);
   const goblinFehlt = GOBLIN_ANREGUNGEN.filter((u) => !ru("Goblin", u)).slice(0, 6);
-  const rollen = ANREGUNGEN.filter(([r, u]) => ru(r, u) <= 1).slice(0, 8);
-  const MEHRZAHL: Record<string, string> = { Elf: "Elfen", Orc: "Orcs", Dragon: "Drachen", Dwarf: "Zwergen", Lizard: "Echsen", Animal: "Tieren", Alien: "Aliens", Aqua: "Wasserwesen" };
+  const rollen = ANREGUNGEN.filter(([r, u]) => ru(r, u) <= 3).slice(0, 8);
+  const MEHRZAHL: Record<string, string> = { Elf: "Elfen", Goblin: "Goblins", Orc: "Orcs", Dragon: "Drachen", Dwarf: "Zwergen", Lizard: "Echsen", Animal: "Tieren", Alien: "Aliens", Aqua: "Wasserwesen" };
   // Die zwei ersten Paare tragen den Beispielsatz, mit den heutigen Zahlen.
-  const satz = rollen.slice(0, 2).map(([r, u]) => `unter ${zahl(rasse(r))} ${MEHRZAHL[r] ?? r} ${ru(r, u) ? "genau einen" : "noch keinen"} ${u}`);
+  const satz = rollen.slice(0, 2).map(([r, u]) => `unter ${zahl(rasse(r))} ${MEHRZAHL[r] ?? r} ${ru(r, u) === 0 ? `noch keinen ${u}` : ru(r, u) === 1 ? `genau einen ${u}` : `nur ${wort(ru(r, u))} ${u}s`}`);
   const gut = (r: string) => c((p) => p.r === r && p.a.endsWith("-G"));
   const boese = (r: string) => c((p) => p.r === r && p.a.endsWith("-B"));
   const frau = (r: string) => c((p) => p.r === r && p.g === "f");
@@ -92,7 +92,7 @@ function baue(): { zeilen: Zeile[]; karten: Omit<Luecken, "eigene"> } {
   const karten: Luecken["karten"] = [
     { titel: "Seltene Rassen", text: `Gnome gibt es nur ${wort(rasse("Gnom"))}.${gnomFehlt.length ? ` Noch keiner ist ${reihe(gnomFehlt, "oder")}, so ein Gnom wäre der erste.` : ""} Auch Pflanzenwesen sind mit ${rasse("Plant")} noch eine kleine Truppe.`, chips: selteneR.map(chipR), bilder: bilder(zeig((p) => p.r === "Gnom")) },
     { titel: "Goblins, die nicht tricksen", text: `${Wort(ru("Goblin", "Trickster"))} von ${rasse("Goblin")} Goblins sind Trickster.${goblinFehlt.length ? ` Noch kein Goblin ist ${reihe(goblinFehlt.slice(0, 3), "oder")}. Ein Goblin als ${goblinFehlt[0]} wäre etwas ganz Neues.` : ""}`, chips: goblinFehlt.map((u) => chipRU("Goblin", u)), bilder: bilder(zeig((p) => p.r === "Goblin")) },
-    { titel: "Seltene Unterklassen", text: "Tüftler, Henker und kluge Köpfe für den Plan gibt es kaum. Wenn eine Geschichte vom Bauen, Richten oder Planen erzählt, passt sie genau in diese Lücke.", chips: selteneU.map(chipU), bilder: bilder(zeig((p) => p.u.includes("Engineer") || p.u.includes("Strategist"))) },
+    { titel: "Seltene Unterklassen", text: `Am seltensten sind ${reihe(selteneU.slice(0, 3))}: Tüftler, Henker und Planer gibt es kaum. Vigilantes fehlen dagegen nicht, davon haben wir ${zahl(uk("Vigilante"))}.`, chips: selteneU.map(chipU), bilder: bilder(zeig((p) => p.u.includes("Engineer") || p.u.includes("Strategist"))) },
     { titel: "Rollen, die fast fehlen", text: `${satz.length ? `Es gibt ${satz.join(" und ")}. ` : ""}Solche Paare fallen im Spiel sofort auf.`, chips: rollen.map(([r, u]) => chipRU(r, u)), bilder: bilder(rollen.flatMap(([r, u]) => zeig((p) => p.r === r && p.u.includes(u)))) },
     { titel: "Gegen den Strich", text: "Gute Dämonen und böse Zwerge sind selten. Auch weibliche Drachen und Tauren gibt es kaum, und katzenkleine Figuren sind eine Ausnahme.", chips: [{ t: "gute Dämonen", n: `${gut("Demon")} von ${rasse("Demon")}` }, { t: "böse Zwerge", n: `${boese("Dwarf")} von ${rasse("Dwarf")}` }, { t: "weibliche Drachen", n: `${frau("Dragon")} von ${rasse("Dragon")}` }, { t: "weibliche Tauren", n: `${frau("Tauren")} von ${rasse("Tauren")}` }, { t: "so klein wie eine Katze", n: zahl(c((p) => p.h <= 2)) }], bilder: bilder([...zeig((p) => p.r === "Demon" && p.a.endsWith("-G")).slice(0, 2), ...zeig((p) => p.r === "Dwarf" && p.a.endsWith("-B")).slice(0, 2), ...zeig((p) => p.r === "Dragon" && p.g === "f").slice(0, 2)]) },
     { titel: "Davon haben wir genug", text: "Menschen, Warrior und Trickster sind reichlich da. Neue dürfen trotzdem kommen, sie brauchen dann eine besonders gute Geschichte.", chips: [chipR("Human"), chipU("Warrior"), chipU("Trickster"), chipRU("Human", "Knight"), chipRU("Human", "Undead"), chipRU("Construct", "Bot")], bilder: bilder(zeig((p) => p.r === "Human" && p.u.includes("Warrior"))) },
