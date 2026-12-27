@@ -12,6 +12,7 @@ schneller“; auf ein Fragezeichen kommen Verbündete helfen. **Was du erarbeite
 
 - Ein Raum je Halle für beide Teams: **8 Rätsel** bei fünf und sechs je Seite, darunter wie bisher. An einem Rätsel arbeitet nur
   ein Team. Der Balken gehört dem Rätsel; wer geht, lässt ihn liegen.
+- Gilt ab drei je Seite; zwei gegen zwei bleibt beim bisherigen Ablauf (`abJeSeite`, rho sonst 0,69 statt 0,76).
 - Doppelte Größe (Aufwand 4 / 6,4 / 10) und doppelter Wert (20 / 50 / 90).
 - 92 % des Werts stecken in der Arbeit, 8 % im Öffnen. Von fremder Vorarbeit nimmt man nichts weg; bis Hallenende
   liegengeblieben zählt voll. Überschüssiges Tempo zählt fürs nächste Öffnen.

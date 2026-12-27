@@ -71,7 +71,7 @@ ID in `DIRTY_SPORT_DISZIPLINEN` eintragen (Umschlag `formatByDisciplineId.dirtyS
 
 ## I-Spy (angeschlossen 27.12., `arena-engine/42-03`)
 
-Läuft nur mit `dirtySport` **und** den gemeinsamen Rätseln (`ispyGemeinsam`); ohne beide ist die Rechnung bitgleich. Beides ist für neue Spiele an.
+Läuft nur mit `dirtySport` **und** den gemeinsamen Rätseln (`ispyGemeinsam`); ohne beide ist die Rechnung bitgleich. Beides ist für neue Spiele an. **Zwei gegen zwei bleibt beim bisherigen Ablauf** (`ISPY_GEMEINSAM.abJeSeite` 3): mit den neuen Regeln fiel rho dort von 0,76 auf 0,69 (16 echte Paarungen, n=64, vier Saatströme).
 
 - **Andocken:** `ispyEingriffWaehle` (wer raus ist, eine Zeitstrafe absitzt, in Duell oder Rangelei steckt oder zum Streit/Beschützen unterwegs ist, rätselt den Zug nicht) und `ispyEingriffAnwenden` (die Uhr läuft einen Zug = 5 s in 8 Schritten mit Laufwegen, Halle 20 × 8 m, dann wird die verlorene Zeit abgezogen).
 - **Kosten in Zügen, nur einmal:** Szenenzeit ÷ 5 s; ein sitzender Schubser kostet das Opfer genau einen Zug, wer abprallt, verliert einen Zug. Trifft es jemanden beim Öffnen, sinkt stattdessen die Chance (wie „wird gestört“). Wer rätselt, bleibt stehen (`bleibt`).

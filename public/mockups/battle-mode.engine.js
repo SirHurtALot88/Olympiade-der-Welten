@@ -13203,6 +13203,22 @@
     const b=w*Math.max(0,Math.min(1,anteil));
     if(b>1)dsKasten(g,rechts?x+w-b:x,y+19*m,b,14*m,4*m,farbe);
   }
+  // DIE DUELL-TAFEL, fuer jede Disziplin dieselbe: mitte/oben in Pixeln, m = Massstab, t={links,rechts:{name,kraft,farbe,gelb}, unter, karte, bild}.
+  function dsTafel(g,mitte,oben,m,t){
+    const bw=880*m, bh=(t.karte?176:132)*m, x=mitte-bw/2, y=oben, K=t.bild;
+    dsKasten(g,x,y,bw,bh,14*m,DS_BILD.grund,DS_BILD.gold,3*m);
+    dsSchrift(g,"DUELL",mitte,y+40*m,50*m,DS_BILD.gold,"center",true);
+    dsSchrift(g,t.unter,mitte,y+86*m,23*m,"#e9dfc8","center",false,330*m);
+    dsKraft(g,x+26*m,y+34*m,230*m,t.links.name,t.links.kraft,t.links.farbe,false,m);
+    dsKraft(g,x+bw-256*m,y+34*m,230*m,t.rechts.name,t.rechts.kraft,t.rechts.farbe,true,m);
+    if(!t.karte)return;
+    // Die kleine Karte haengt nur auf der Seite dessen, der sie bekommen hat.
+    for(const [wer,kx] of [[t.links,x+30*m],[t.rechts,x+bw-52*m]]){
+      if(!wer.gelb)continue;
+      if(K)g.drawImage(K,kx,y+128*m,22*m,31*m); else { g.fillStyle="#ffd21f"; g.fillRect(kx,y+128*m,22*m,31*m); }
+    }
+    dsSchrift(g,t.karte,mitte,y+144*m,30*m,"#fff","center",false,bw-130*m);
+  }
   function dsZeichne(g,d,o){
     const m=o.h/1080, farbe=o.farbe||(()=>"#f0a030"), z=dsBuehnenbild(d);
     g.save();
@@ -13272,23 +13288,13 @@
     }
     // 3) Die Tafel des Duells.
     if(z&&z.mix>0){
-      const A=dsVon(d,z.a), B=dsVon(d,z.b), bw=880*m, bh=(z.text?176:132)*m, x=(o.w-bw)/2, y=(o.oben??34)*m;
+      const A=dsVon(d,z.a), B=dsVon(d,z.b), tausch=o.schirm(z.a).x>o.schirm(z.b).x, seite=(u,n)=>({name:n.name,kraft:z.kraft.get(u),farbe:farbe(u),gelb:(z.gelb||[]).includes(u)});
       g.globalAlpha=z.mix;
-      dsKasten(g,x,y,bw,bh,14*m,DS_BILD.grund,DS_BILD.gold,3*m);
-      dsSchrift(g,"DUELL",o.w/2,y+40*m,50*m,DS_BILD.gold,"center",true);
-      const unter=z.schuetzt!=null?A.name+" beschützt "+dsVon(d,z.schuetzt).name:z.s?"beide wollen es wissen":dsVon(d,z.sieger).name+" gewinnt";
-      dsSchrift(g,unter,o.w/2,y+86*m,23*m,"#e9dfc8","center",false,330*m);
-      dsKraft(g,x+26*m,y+34*m,230*m,A.name,z.kraft.get(z.a),farbe(z.a),false,m);
-      dsKraft(g,x+bw-256*m,y+34*m,230*m,B.name,z.kraft.get(z.b),farbe(z.b),true,m);
-      if(z.text){
-        // Die kleine Karte haengt nur auf der Seite dessen, der sie bekommen hat.
-        const K=o.karten&&o.karten.gelb;
-        for(const u of z.gelb||[]){
-          const kx=u===z.a?x+30*m:x+bw-52*m;
-          if(K)g.drawImage(K,kx,y+128*m,22*m,31*m); else { g.fillStyle="#ffd21f"; g.fillRect(kx,y+128*m,22*m,31*m); }
-        }
-        dsSchrift(g,z.text,o.w/2,y+144*m,30*m,"#fff","center",false,bw-130*m);
-      }
+      const a=seite(z.a,A), b=seite(z.b,B), oben=(o.oben??34)*m;   // wer im Bild links steht, steht auch links auf der Tafel
+      dsTafel(g,o.w/2,oben,m,{links:tausch?b:a,rechts:tausch?a:b,karte:z.text,bild:o.karten&&o.karten.gelb,
+        unter:z.schuetzt!=null?A.name+" beschützt "+dsVon(d,z.schuetzt).name:z.s?"beide wollen es wissen":dsVon(d,z.sieger).name+" gewinnt"});
+      // Die Szene-Fortsetzung der App spiegelt den oberen Bildrand nach oben: die Tafel nicht verschwommen mitnehmen.
+      if(cv.dataset)cv.dataset.fortsetzungOhneKopf=String((oben+(z.text?176:132)*m+12)/H);
     }
     g.restore();
   }
@@ -29410,7 +29416,7 @@
   // `dehnung` Abspieltempo (Zeitfaktor, nur
   // Anzeige; ein Zug etwa 5 s bei 6 gegen 6).
   const ISPY_GEMEINSAM={
-    arbeit:0.92, dieb:0, liegen:1, helferTempo:0.8, helferLust:0.2, helferAbStufe:1, lauerLust:1, aufgebenNach:2,
+    abJeSeite:3, arbeit:0.92, dieb:0, liegen:1, helferTempo:0.8, helferLust:0.2, helferAbStufe:1, lauerLust:1, aufgebenNach:2,
     offenBleiben:0, tempoRest:1, rueckfall:0.85, spur:1, bleiben:0.1,
     aufwand:{1:4,2:6.4,3:10}, punktFaktor:2, halleAb:5, halleK:3, zufallBreite:0,
     zP:0.05, zPFrage:0.2, zKoennen:1.4, zMitte:57, zDauer:2, zLangsam:0.6, zSchnell:1.6, hilfRuf:20, starkRuf:1, rufMitte:60, rufSpann:20, rufWeit:0.5, treu:2, treuZuege:2, dehnung:2.67
@@ -36634,7 +36640,8 @@
     const mineT=mine.map(p=>TEILNEHMER.find(x=>x.side===0&&x.n===p.n)).filter(Boolean);
     const gegnerT=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
     // GEMEINSAME RAETSEL (27.12., 42-02): eigener Ablauf mit EINEM Raum fuer beide Teams.
-    ISPY_GEMEINSAM_SPIEL=ISPY_RUHIG_SPIEL&&ispyGemeinsam();
+    // Erst ab drei je Seite: zu zweit entscheidet sonst zu oft, wer wem hilft oder wen stoert (rho 0,69 statt 0,76), dort bleibt der alte Ablauf.
+    ISPY_GEMEINSAM_SPIEL=ISPY_RUHIG_SPIEL&&ispyGemeinsam()&&Math.max(mineT.length,gegnerT.length)>=ISPY_GEMEINSAM.abJeSeite;
     ISPY_GEMEINSAM_BILANZ=null;
     ISPY_DS_BILANZ=null;
     if(ISPY_GEMEINSAM_SPIEL){ ispyGSpiel(art,{BL,NBH,mine,gegner,mineT,gegnerT,layoutVariante}); return; }
@@ -50155,8 +50162,9 @@
     for(const e of S.meldungen.get(gi)||[]){
       if(e.art==="sucht"||e.art==="ablassen"||e.art==="ausweichen")continue;
       const u=e.ua||e.ub; if(!e.text||!u)continue;
+      // kein grosses Band: es laege ueber der Duell-Tafel, die dasselbe sagt (wie Hockey 34-04)
       const pfiff=e.art==="karte"||e.art==="ermahnung"||e.art==="pfiff";
-      feed(u.side,e.text,e.art==="duell"||e.art==="karte"||e.art==="nachtreten",pfiff&&sch?"Schiedsrichter · "+sch.name:undefined,pfiff?"schiri":"sabotage");
+      feed(u.side,e.text,false,pfiff&&sch?"Schiedsrichter · "+sch.name:undefined,pfiff?"schiri":"sabotage");
     }
   }
 
@@ -56597,7 +56605,7 @@
       const ein=[1-z.kraftA,1-z.kraftB], ganz=Math.max(ein[0],ein[1]), unten=z.sieger&&isiDsIst(z.sieger,B.u)?0:1;
       const balken=(i,getan,von)=>Math.max(i===unten?0:0.12, 1-(ganz>0&&von?ein[i]/ganz*(getan/von):0));
       sz.kraft=[balken(0,bisher(false),treffer[1]), balken(1,bisher(true),treffer[0])];
-      sz.karte={kopf:"Duell! "+A.u.n+" gegen "+B.u.n,farbe:"#ff9a7a"};
+      sz.karte={tafel:true,unter:"beide wollen es wissen"};
       if(n<auf){ A.pose={art:"angriff",prog:0.15}; B.pose={art:"angriff",prog:0.15}; return true; }
       if(k<N){
         const h=z.schlaege[k], wer=h.ich?A:B, ziel=h.ich?B:A, v=h.ich?dir:-dir, q=x/T;
@@ -56624,7 +56632,7 @@
         const auf=ISI_DS.duellNach-0.75;
         verlierer.kipp=v*1.25*(m<auf?isiDsTeil(m/0.45):1-isiDsTeil((m-auf)/0.65));
       }
-      sz.karte={kopf:sieger.u.n+" gewinnt das Duell",farbe:"#f2d75a",unter:z.karte||""};
+      sz.karte={tafel:true,unter:sieger.u.n+" gewinnt",text:z.karte||""};
       return m<ISI_DS.duellNach;
     }
     if(z.art==="rangelei"){
@@ -56736,6 +56744,18 @@
       st.weg.set(o.u,neu); o.dx=(o.dx||0)+neu.x; o.dy=(o.dy||0)+neu.y;
     }
   }
+  // Dieselbe Duell-Tafel wie in den anderen Disziplinen (20-08): Namen, Kraft, Karten; wer links steht, steht auch links auf der Tafel.
+  let ISI_DS_KARTE=null;
+  function isiDsDuellTafel(sz,teil){
+    if(!ISI_DS_KARTE)ISI_DS_KARTE=engineBild("../sprites/dirty-sport/karte-gelb.png");
+    const text=sz.karte.text||"", seite=(name,i)=>{
+      const o=teil.find(x=>isiDsIst(name,x.u)); if(!o)return {name:"",kraft:0,farbe:"#888",gelb:false};
+      return {name:o.u.n, kraft:isiDsTeil(sz.kraft?sz.kraft[i]:1), farbe:o.u.side===0?css("--home"):css("--away"), gelb:["Gelb","Zeitstrafe"].some(w=>text.includes(w+" für beide")||text.includes(w+" für "+o.u.n))};
+    };
+    const A=seite(sz.z.a,0), B=seite(sz.z.b,1), aLinks=sz.dir>0;
+    dsTafel(ctx,0,0,H*1.45/1080,{links:aLinks?A:B, rechts:aLinks?B:A, unter:sz.karte.unter, karte:text,
+      bild:ISI_DS_KARTE.complete&&ISI_DS_KARTE.naturalWidth?ISI_DS_KARTE:null});
+  }
   // Ueber den Figuren: Halt-Bogen des Beschuetzers, Funken beim Treffer und das Schild der Szene (die eine grosse Ansage).
   function isiDsWirkung(liste,sicht){
     const sz=isiDsFokus(); if(!sz)return;
@@ -56745,16 +56765,6 @@
       ctx.save(); ctx.strokeStyle="#8fe39a"; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(mx,my,8,22,0,r>0?-1.2:Math.PI-1.2,r>0?1.2:Math.PI+1.2); ctx.stroke(); ctx.restore();
     }
     const teil=liste.filter(o=>o.inSzene);
-    // Duell: ueber jedem sein Kraftbalken in Teamfarbe.
-    if(sz.z.art==="duell"&&sz.kraft){
-      // Fest nebeneinander ueber der Kampfstelle: die Balken wandern nicht mit den Figuren und verdecken sich nie.
-      const mx=(sz.K.x+sz.F.x)/2, y=sz.F.y-94;
-      for(const [name,i] of [[sz.z.a,0],[sz.z.b,1]]){
-        const o=teil.find(x=>isiDsIst(name,x.u)); if(!o)continue;
-        const x=mx+(i===0?-1:1)*sz.dir*29-24;
-        ctx.save(); ctx.fillStyle="rgba(8,10,14,.9)"; ctx.fillRect(x-2,y-2,52,9); ctx.fillStyle=o.u.side===0?css("--home"):css("--away"); ctx.fillRect(x,y,48*isiDsTeil(sz.kraft[i]),5); ctx.restore();
-      }
-    }
     if(sz.daneben)isiText("daneben",sz.daneben.x,sz.daneben.y-108,"#dfe4ee",13,"800");
     if(sz.funke&&teil.length>1){
       // Zwischen den beiden, die sich beruehren (die zwei naechsten).
@@ -56771,6 +56781,7 @@
     const k=1/(isiSt.zoom||1), mitte=(sicht.l+sicht.r)/2;
     const oben=isiHudFlaechen(sicht).reduce((y,f)=>f.l<mitte&&f.r>mitte?Math.max(y,f.b):y,sicht.t);
     ctx.save(); ctx.translate(mitte,oben+10*k); ctx.scale(k,k);
+    if(sz.karte.tafel){ isiDsDuellTafel(sz,teil); ctx.restore(); return; }
     const unter=sz.karte.unter||"";
     setzeFont(ctx,"800 22px "+ISI_SCHRIFT); let w=ctx.measureText(sz.karte.kopf).width;
     if(unter){ setzeFont(ctx,"700 15px "+ISI_SCHRIFT); w=Math.max(w,ctx.measureText(unter).width); }

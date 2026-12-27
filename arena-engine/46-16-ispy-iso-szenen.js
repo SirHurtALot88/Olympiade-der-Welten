@@ -121,7 +121,7 @@
       const ein=[1-z.kraftA,1-z.kraftB], ganz=Math.max(ein[0],ein[1]), unten=z.sieger&&isiDsIst(z.sieger,B.u)?0:1;
       const balken=(i,getan,von)=>Math.max(i===unten?0:0.12, 1-(ganz>0&&von?ein[i]/ganz*(getan/von):0));
       sz.kraft=[balken(0,bisher(false),treffer[1]), balken(1,bisher(true),treffer[0])];
-      sz.karte={kopf:"Duell! "+A.u.n+" gegen "+B.u.n,farbe:"#ff9a7a"};
+      sz.karte={tafel:true,unter:"beide wollen es wissen"};
       if(n<auf){ A.pose={art:"angriff",prog:0.15}; B.pose={art:"angriff",prog:0.15}; return true; }
       if(k<N){
         const h=z.schlaege[k], wer=h.ich?A:B, ziel=h.ich?B:A, v=h.ich?dir:-dir, q=x/T;
@@ -148,7 +148,7 @@
         const auf=ISI_DS.duellNach-0.75;
         verlierer.kipp=v*1.25*(m<auf?isiDsTeil(m/0.45):1-isiDsTeil((m-auf)/0.65));
       }
-      sz.karte={kopf:sieger.u.n+" gewinnt das Duell",farbe:"#f2d75a",unter:z.karte||""};
+      sz.karte={tafel:true,unter:sieger.u.n+" gewinnt",text:z.karte||""};
       return m<ISI_DS.duellNach;
     }
     if(z.art==="rangelei"){
@@ -260,6 +260,18 @@
       st.weg.set(o.u,neu); o.dx=(o.dx||0)+neu.x; o.dy=(o.dy||0)+neu.y;
     }
   }
+  // Dieselbe Duell-Tafel wie in den anderen Disziplinen (20-08): Namen, Kraft, Karten; wer links steht, steht auch links auf der Tafel.
+  let ISI_DS_KARTE=null;
+  function isiDsDuellTafel(sz,teil){
+    if(!ISI_DS_KARTE)ISI_DS_KARTE=engineBild("../sprites/dirty-sport/karte-gelb.png");
+    const text=sz.karte.text||"", seite=(name,i)=>{
+      const o=teil.find(x=>isiDsIst(name,x.u)); if(!o)return {name:"",kraft:0,farbe:"#888",gelb:false};
+      return {name:o.u.n, kraft:isiDsTeil(sz.kraft?sz.kraft[i]:1), farbe:o.u.side===0?css("--home"):css("--away"), gelb:["Gelb","Zeitstrafe"].some(w=>text.includes(w+" für beide")||text.includes(w+" für "+o.u.n))};
+    };
+    const A=seite(sz.z.a,0), B=seite(sz.z.b,1), aLinks=sz.dir>0;
+    dsTafel(ctx,0,0,H*1.45/1080,{links:aLinks?A:B, rechts:aLinks?B:A, unter:sz.karte.unter, karte:text,
+      bild:ISI_DS_KARTE.complete&&ISI_DS_KARTE.naturalWidth?ISI_DS_KARTE:null});
+  }
   // Ueber den Figuren: Halt-Bogen des Beschuetzers, Funken beim Treffer und das Schild der Szene (die eine grosse Ansage).
   function isiDsWirkung(liste,sicht){
     const sz=isiDsFokus(); if(!sz)return;
@@ -269,16 +281,6 @@
       ctx.save(); ctx.strokeStyle="#8fe39a"; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(mx,my,8,22,0,r>0?-1.2:Math.PI-1.2,r>0?1.2:Math.PI+1.2); ctx.stroke(); ctx.restore();
     }
     const teil=liste.filter(o=>o.inSzene);
-    // Duell: ueber jedem sein Kraftbalken in Teamfarbe.
-    if(sz.z.art==="duell"&&sz.kraft){
-      // Fest nebeneinander ueber der Kampfstelle: die Balken wandern nicht mit den Figuren und verdecken sich nie.
-      const mx=(sz.K.x+sz.F.x)/2, y=sz.F.y-94;
-      for(const [name,i] of [[sz.z.a,0],[sz.z.b,1]]){
-        const o=teil.find(x=>isiDsIst(name,x.u)); if(!o)continue;
-        const x=mx+(i===0?-1:1)*sz.dir*29-24;
-        ctx.save(); ctx.fillStyle="rgba(8,10,14,.9)"; ctx.fillRect(x-2,y-2,52,9); ctx.fillStyle=o.u.side===0?css("--home"):css("--away"); ctx.fillRect(x,y,48*isiDsTeil(sz.kraft[i]),5); ctx.restore();
-      }
-    }
     if(sz.daneben)isiText("daneben",sz.daneben.x,sz.daneben.y-108,"#dfe4ee",13,"800");
     if(sz.funke&&teil.length>1){
       // Zwischen den beiden, die sich beruehren (die zwei naechsten).
@@ -295,6 +297,7 @@
     const k=1/(isiSt.zoom||1), mitte=(sicht.l+sicht.r)/2;
     const oben=isiHudFlaechen(sicht).reduce((y,f)=>f.l<mitte&&f.r>mitte?Math.max(y,f.b):y,sicht.t);
     ctx.save(); ctx.translate(mitte,oben+10*k); ctx.scale(k,k);
+    if(sz.karte.tafel){ isiDsDuellTafel(sz,teil); ctx.restore(); return; }
     const unter=sz.karte.unter||"";
     setzeFont(ctx,"800 22px "+ISI_SCHRIFT); let w=ctx.measureText(sz.karte.kopf).width;
     if(unter){ setzeFont(ctx,"700 15px "+ISI_SCHRIFT); w=Math.max(w,ctx.measureText(unter).width); }
