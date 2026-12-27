@@ -27,3 +27,7 @@ Bilder `public/sprites/arena/wettessen/gerichte/` (Herkunft `quellen.json`, Best
 
 rho je Spiel 0,81 (Schranke 0,75), Pp-Abweichung 11 (Schranke 25). Ohne die Regel ist der Fingerabdruck unverändert.
 `disziplin-abnahme.json` und die Rangtreue-Zahl im HUD sind nicht angepasst. Vor dem Scharfschalten mit zweitem Saatstamm nachmessen.
+
+## Bild (Nachbesserung 27.12.)
+
+Jeder Esser hat seinen eigenen Takt (`weGerTakt`, nur Anzeige-Zeiten, kein `rr()`), der Bissen wandert vom Teller zum Mund (`weGbHand`), die Nahaufnahme bleibt je Runde beim Hauptesser und seinem Nachbarn (`weGbGeschichte`), dort höchstens eine Blase und eine Zahl. Während der Duell-Tafel kein „On Fire“-Einblender (`cv.dataset.duellTafel`).

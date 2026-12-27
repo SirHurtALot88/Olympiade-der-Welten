@@ -1998,7 +1998,7 @@ export default function ArenaHudErlebnis({
         : null}
       {regieAn && !istPod ? <ArenaHudRegie /> : null}
 
-      {einb && einblender && !stand.ohneEinblender ? (
+      {einb && einblender && !stand.ohneEinblender && !(typeof document !== "undefined" && document.getElementById("cv")?.dataset.duellTafel) ? (
         <div className={`hud einb auf ${einblender.zustand === "kalt" ? "kalt" : ""}`}>
           <Por src={einb.portrait} name={einb.n} />
           <b>{einblender.zustand === "fire" ? "On Fire!" : "Läuft nicht"}</b>

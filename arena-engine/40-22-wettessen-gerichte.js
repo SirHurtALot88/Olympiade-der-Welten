@@ -216,6 +216,23 @@
       for(const r of u.runden){ const g=r.ger; WE_GER_BILANZ.wahl[g.wahl]++; if(g.wahl)WE_GER_BILANZ.art[WE_GER_ANGEBOT[u.runden.indexOf(r)][g.wahl-1].art]++; if(g.wahl&&!r.punkte)WE_GER_BILANZ.voll++; if(g.gewalt)WE_GER_BILANZ.gewalt++; if(g.spei)WE_GER_BILANZ.spei++; }
       const m=u.runden.findIndex(r=>r.mauerNeu); u.mauerMinute=m>=0?m+1:null;
     }
+    weGerTakt(art);
+  }
+  // JEDER IN SEINEM TAKT (Koordinator-Sichtung 27.12.): wann einer zugreift und wann er fertig ist. Der Gierige (WAGNIS) greift
+  // sofort, der Kluge (TECHNIK) schaut laenger, die Essdauer folgt dem Zeitbedarf. Nur Zeiten fuer Bild und Gutschrift-Moment:
+  // Wahl, Punkte und Erfolg stehen vorher fest, kein rr().
+  const WE_GER_TAKT=Object.freeze({fruehest:0.12, spaetest:0.42, dauer:0.46, schluss:0.90});
+  function weGerTakt(art){
+    TEILNEHMER.forEach((u,i)=>{
+      for(let ri=0;ri<art.rundenN;ri++){
+        const r=u.runden[ri], G=r&&r.ger; if(!G||G.pause)continue;
+        const streu=(cypherHash(seed,9900+ri*37+i)%1000)/1000;
+        const start=Math.max(WE_GER_TAKT.fruehest,Math.min(WE_GER_TAKT.spaetest,0.10+u.TECHNIK*0.0022-(u.WAGNIS-50)*0.0012+streu*0.18));
+        G.start=start;
+        G.ende=r.punkte?Math.min(WE_GER_TAKT.schluss,start+Math.max(0.2,Math.min(1,G.need))*WE_GER_TAKT.dauer):Math.min(WE_GER_TAKT.schluss,start+WE_GER_TAKT.dauer);
+        G.fertig=r.punkte?G.ende:null;
+      }
+    });
   }
   const weGerGericht=(u,ri)=>{ const r=u.runden&&u.runden[ri]; return r&&r.ger&&r.ger.wahl?WE_GER_ANGEBOT[ri][r.ger.wahl-1]:null; };
   // Fortschritt der laufenden Runde 0..1.

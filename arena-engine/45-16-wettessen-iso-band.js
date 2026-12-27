@@ -242,7 +242,7 @@
     if(!wiSt.bake||wiSt.schluessel!==schluessel){ wiSt.bake=wiBacken(k,farben); wiSt.schluessel=schluessel; }
     const B=weDsBild(k,art);   // Stoeren, Klauen, Duell (46-18); null ohne Dirty-Sport-Regel
     ctx.save(); weDsKameraAn(B);
-    const nah=(weGbAktiv()&&(!B||(!B.teil.size&&B.zoom<=1.001)))?weGbKamera(k):null;
+    const nah=(weGbAktiv()&&(!B||(!B.steht.size&&B.zoom<=1.001)))?weGbKamera(k):null;
     if(nah){ ctx.translate(W/2,H/2); ctx.scale(nah.zoom,nah.zoom); ctx.translate(-nah.fx,-nah.fy); }
     ctx.drawImage(wiSt.bake,0,0,W,H);
     const rang=[...TEILNEHMER].sort((a,b)=>wettessenAnzeigeSumme(b)-wettessenAnzeigeSumme(a));
@@ -281,7 +281,7 @@
     // vorhandenen Bausteine aus 45-15, nur an den Sitzplatz gesetzt.
     for(const s of schilder){
       if(B&&(B.teil.has(s.u)||B.blass.has(s.u)))continue;
-      if(ger)weGbPuste(s.x-20,s.kopf+12,s.u); else zeichneWettessenMagen(s.x-13,s.kopf+34,s.u,1);
+      if(ger)weGbPuste(s.x-30,s.kopf+12,s.u); else zeichneWettessenMagen(s.x-13,s.kopf+34,s.u,1);
       zeichneWettessenNameChip(s.x,s.oben?s.y-16:s.y,s.u.n,s.farbe);
       wiStandSchild(s.x,s.oben?s.y:s.y+16,s.u,s.fuehrt);
     }
@@ -289,7 +289,7 @@
     for(const s of schilder)if(!ger&&(!B||!B.teil.size))zeichneWettessenStempel(s.x,s.oben?s.kopf+53:s.kopf+38,s.u,art);
     // "+N" der Minute (stepBuehne() setzt den Text), ueber dem jeweiligen Esser
     for(const fl of floats){
-      if(fl._teilnehmer==null)continue;
+      if(fl._teilnehmer==null||(nah&&weGbKamera.ziel&&fl._teilnehmer!==weGbKamera.ziel.id))continue;   // Nahaufnahme: nur eine Zahl
       const s=schilder.find(x=>x.u.id===fl._teilnehmer); if(!s)continue;
       ctx.save(); ctx.globalAlpha=Math.max(0,fl.life); ctx.textAlign="center"; ctx.textBaseline="middle";
       ctx.font=(fl.crit?"800 16px":"800 14px")+" 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
@@ -297,7 +297,7 @@
       ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.8)"; ctx.lineJoin="round"; ctx.strokeText(fl.txt,fx,fy);
       ctx.fillStyle=fl.crit?"#7ee79b":"#fff2d0"; ctx.fillText(fl.txt,fx,fy); ctx.restore();
     }
-    if(ger&&(!B||!B.teil.size))weGbBlasen(schilder);
+    if(ger){ weGbHand(k,schilder); if(!B||!B.teil.size)weGbBlasen(schilder); }
     weDsWelt(k,B,farben);
     ctx.restore();   // Ende der Kamera: ab hier Bildschirm-Koordinaten
     weDsOben(k,B,farben);

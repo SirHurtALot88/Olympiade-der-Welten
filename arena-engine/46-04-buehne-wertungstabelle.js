@@ -227,6 +227,7 @@
         {id:"leist",kopf:"Leist", titel:"Beitrag gegen Erwartung", wert:z=>leistungBuehne(z.u), fmt:v=>v+" %",
           farbe:v=>v>=140?"var(--ok)":v<=60?"var(--crit)":null},
         {id:"eig",  kopf:"Eig",  wert:z=>z.eig?Math.round(z.eig):null}],
-      fuss:w.fuss||""};
+      // Gerichte-Regel (27.12.): der Fusstext muss das neue Spiel erklaeren, nicht die Minute am Tisch.
+      fuss:art.wettessen&&weGbAktiv()?"Je Runde stehen vor jedem drei Gerichte: eines nehmen oder alle stehen lassen. Punkte gibt es nur für den leeren Teller; große, scharfe, eklige und zähe bringen mehr. Wer sich übernimmt, geht leer aus, wer sich übergibt, setzt eine Runde aus. Die Puste sinkt mit jedem harten Bissen.":(w.fuss||"")};
   }
 

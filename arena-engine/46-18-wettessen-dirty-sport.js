@@ -151,7 +151,7 @@
           weg=0;
           if(r.punkte&&anteil>0){
             if(r.ger.need>1-anteil){ weg=r.punkte; r.ereignis=art.failWort; r.ger.gestoert=true; r.ger.fertig=null; r.ger.rest=Math.max(0.1,1-(1-anteil)/r.ger.need); }
-            else r.ger.fertig=Math.min(0.87,r.ger.fertig+anteil*WE_GER.spanne);
+            else r.ger.fertig=r.ger.ende=Math.min(0.92,r.ger.fertig+anteil*WE_GER.spanne);
           }
           r.punkte-=weg;
         } else {
@@ -338,7 +338,7 @@
     if(du&&du.sieger)d.szenen=d.szenen.map(x=>x.art==="duell"&&x.a===du.a&&x.b===du.b&&x.schlaege?{...x,schlaege:x.schlaege.map(h=>h.von===du.sieger?{...h,trifft:true}:h)}:x);
     const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
     // Die App setzt die Szene oben unscharf fort; die Duell-Tafel darf darin nicht ein zweites Mal erscheinen.
-    if(du&&cv.dataset)cv.dataset.fortsetzungOhneKopf=String(0.3);
+    if(du&&cv.dataset){ cv.dataset.fortsetzungOhneKopf=String(0.3); cv.dataset.duellTafel="1"; }   // duellTafel: die App haelt "On Fire" zurueck
     dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,karten:{gelb:ok(bild.gelb),rot:ok(bild.rot)}});
     for(const [u,o] of B.rg.orte){
       const a=schirm(u);

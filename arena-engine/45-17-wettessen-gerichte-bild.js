@@ -5,7 +5,7 @@
   const WE_GB=Object.freeze({
     breite:Object.freeze({klein:0.25, mittel:0.29, gross:0.35, riesig:0.42}),   // Meter auf dem Tisch
     // drei Plaetze nebeneinander (auf dem Schirm waagerecht) auf dem Tischset vor jedem Esser
-    reihe:0.23, mitte:0.38, essY:0.46, bissen:8, zoom:2.1,
+    reihe:0.23, mitte:0.38, essY:0.50, bissen:12, zoom:2.6, happen:3,
     farbe:Object.freeze({normal:"#f4ead0", scharf:"#ff6b4a", eklig:"#9ee05a", zaeh:"#d8a25a"})
   });
   const weGbSt={bild:Object.create(null), form:new WeakMap(), biss:new Map()};
@@ -57,18 +57,23 @@
   function weGbStand(u){
     const ri=u.aktuell, r=ri>=0&&u.runden?u.runden[ri]:null; if(!r||!r.ger)return null;
     const ph=weGerPhase(), G=r.ger, g=G.wahl?WE_GER_ANGEBOT[ri][G.wahl-1]:null;
-    let lage="waehlt", rest=1;
+    let lage="waehlt", rest=1, hand=0;
     if(G.pause)lage="pause";
     else if(ph>=G.start){
       if(!g)lage="laesst";
       else {
-        const ende=r.punkte?G.fertig:0.86;
-        const anteil=Math.max(0,Math.min(1,(ph-G.start)/Math.max(0.05,ende-G.start)));
-        rest=1-anteil*(r.punkte?1:1-G.rest);
+        const ende=r.punkte?G.fertig:(G.ende||0.86);
+        const p=Math.max(0,Math.min(1,(ph-G.start)/Math.max(0.05,ende-G.start)));
         lage=ph<ende?"isst":r.punkte?"leer":G.spei?"spei":"voll";
+        const soll=r.punkte?1:1-G.rest;   // so viel verschwindet insgesamt
+        if(lage==="isst"){
+          const n=Math.min(WE_GB.happen-1,Math.floor(p*WE_GB.happen)), teil=p*WE_GB.happen-n;
+          hand=Math.sin(Math.PI*Math.max(0,Math.min(1,(teil-0.12)/0.76)));   // 0 = auf dem Teller, 1 = am Mund
+          rest=1-soll*(n+(teil>0.5?1:0))/WE_GB.happen;
+        } else rest=1-soll;
       }
     }
-    return {r,ri,ph,G,g,lage,rest};
+    return {r,ri,ph,G,g,lage,rest,hand};
   }
   // Fuer die Figur (wiEsser): beissen, zuruecklehnen, anlaufen, Eimer.
   function weGbAkt(u,i){
@@ -102,7 +107,7 @@
         const g=angebot[j], d=(j-1)*WE_GB.reihe, gx=x+d, gy=seite*WE_GB.mitte-d, genommen=st.G.wahl===j+1&&ph>=st.G.start;
         if(genommen){
           const t=Math.min(1,(ph-st.G.start)/0.06), tx=gx+(x-gx)*t, ty=gy+(seite*WE_GB.essY-gy)*t;
-          weGbGericht(k,g,tx,ty,st.lage==="leer"?0:st.rest,1,true);
+          weGbGericht(k,g,tx,ty,st.lage==="leer"||st.hand>0.25?0:st.rest,1,true);
           continue;
         }
         if(weg>=1)continue;
@@ -118,25 +123,57 @@
     ctx.save(); ctx.beginPath(); e.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath();
     ctx.fillStyle="#a8854f"; ctx.fill(); ctx.strokeStyle=css(vorn?"--away":"--home"); ctx.lineWidth=2; ctx.stroke(); ctx.restore();
   }
-  // Die Kamera geht bei den spannenden Momenten an den Platz: Zugreifen oder Stehenlassen, dann Uebernehmen oder Wuergen.
-  // Nur aus den gerechneten Runden, kein Zufall. Liefert {zoom,fx,fy} oder null.
+  // Das Essen in der Hand: nach allen Figuren gezeichnet, damit man sieht, wie es vom Teller zum Mund geht.
+  function weGbHand(k,schilder){
+    if(done)return;
+    for(const s of schilder){
+      const st=weGbStand(s.u); if(!st||st.lage!=="isst"||st.hand<=0.25||st.rest<=0)continue;
+      const im=weGbBild(st.g.bild); if(!im)continue;
+      const i=k.paare.findIndex(p=>p.heim===s.u||p.gast===s.u); if(i<0)continue;
+      const vorn=k.paare[i].gast===s.u, seite=vorn?1:-1;
+      const t=(st.hand-0.25)/0.75, teller=wiP(k,wiSitzX(k,i),seite*WE_GB.essY,WI.HOCH), mund=[s.x+(vorn?-4:4),s.kopf+k.T*0.33];
+      const f=weGbForm(im), br=k.T*Math.max(0.30,WE_GB.breite[st.g.s]*1.1), m=Math.min(br/f.w,k.T*0.5/f.h)*(1-0.15*t), w=f.w*m, h=f.h*m;
+      const x=teller[0]+(mund[0]-teller[0])*t, y=teller[1]+(mund[1]-teller[1])*t;
+      const stufe=Math.max(0,Math.min(WE_GB.bissen-1,Math.round((1-st.rest)*WE_GB.bissen)));
+      ctx.save(); ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(weGbAngebissen(st.g.bild,im,stufe),f.x,f.y,f.w,f.h,x-w/2,y-h/2,w,h);
+      if(t>0.85){ ctx.fillStyle="#f4ead0"; for(const [dx,dy] of [[-0.55,0.45],[0.5,0.6],[0.05,0.8]])ctx.fillRect(x+dx*w,y+dy*h,2,2); }   // Kruemel
+      ctx.restore();
+    }
+  }
+  // DIE GESCHICHTE DER RUNDE: ein Hauptesser (Uebergeben, Uebernommen, Pause, der groesste Brocken, das Stehenlassen) und sein
+  // Nachbar am Tisch als Gegenbild. Die Kamera bleibt vom Zugreifen bis zum Ausgang bei den beiden. Nur gerechnete Runden.
+  const weGbGross={klein:1,mittel:2,gross:3,riesig:4};
+  function weGbGeschichte(k,ri){
+    const esser=[];
+    k.paare.forEach((p,i)=>{ for(const vorn of [false,true]){ const u=vorn?p.gast:p.heim, r=u&&u.runden&&u.runden[ri]; if(!r||!r.ger)continue;
+      const G=r.ger, g=G.wahl?WE_GER_ANGEBOT[ri][G.wahl-1]:null;
+      let wert=G.spei?100:g&&!r.punkte?80:!g&&!G.pause?55:G.pause?30:weGbGross[g.s]*12+(g.art!=="normal"?8:0);
+      wert+=((i*2+(vorn?1:0)+ri*5)%12)*0.01;   // Gleichstand: jede Runde ein anderer Platz
+      esser.push({u,i,vorn,r,G,g,wert}); } });
+    if(!esser.length)return null;
+    const a=esser.reduce((m,e)=>e.wert>m.wert?e:m);
+    const gegen=(e)=>Math.abs((e.g?weGbGross[e.g.s]:0)-(a.g?weGbGross[a.g.s]:0));
+    const nah=esser.filter(e=>e!==a&&e.vorn===a.vorn&&Math.abs(e.i-a.i)===1&&!e.G.pause);
+    const b=nah.length?nah.reduce((m,e)=>gegen(e)>gegen(m)?e:m):null;
+    return {a,b};
+  }
+  // Liefert {zoom,fx,fy} oder null (ganze Tafel).
   function weGbKamera(k){
+    weGbKamera.ziel=null;
     if(done||!TEILNEHMER[0])return null;
     const ri=TEILNEHMER[0].aktuell; if(ri<0)return null;
-    const ph=weGerPhase(); let ziel=null, von=0, bis=0;
-    const bester=(wert)=>{ let z=null, w=0; k.paare.forEach((p,i)=>{ for(const vorn of [false,true]){ const u=vorn?p.gast:p.heim, r=u&&u.runden&&u.runden[ri]; if(!r||!r.ger)continue; let v=wert(r,ri); if(v>0)v+=((i*2+(vorn?1:0)+ri*5)%12)*0.001; if(v>w){ w=v; z={i,vorn,u,G:r.ger}; } } }); return z; };
-    if(ph<0.55){
-      // gerade Runden zeigen, wer etwas stehen laesst; sonst der groesste Brocken
-      ziel=bester((r,n)=>r.ger.pause?0:!r.ger.wahl?9:1+({klein:1,mittel:2,gross:3,riesig:4})[WE_GER_ANGEBOT[n][r.ger.wahl-1].s]);
-      if(ziel){ von=ziel.G.start-0.09; bis=ziel.G.start+0.16; }
-    } else {
-      ziel=bester(r=>r.ger.spei?3:!r.punkte&&r.ger.wahl?2:r.ger.pause?1:0);
-      if(ziel){ von=0.62; bis=0.94; }
-    }
-    if(!ziel||ph<von||ph>bis)return null;
-    let m=Math.min(1,(ph-von)/0.05,(bis-ph)/0.05); m=m*m*(3-2*m);
-    weGbKamera.ziel=ziel.u; const zoom=1+(WE_GB.zoom-1)*m, seite=ziel.vorn?1:-1, f=wiP(k,wiSitzX(k,ziel.i),seite*0.75,WI.HOCH+0.2);
-    return {zoom, fx:Math.max(W/(2*zoom),Math.min(W-W/(2*zoom),W/2+(f[0]-W/2)*m)), fy:Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(f[1]-H/2)*m))};
+    const ph=weGerPhase(), S=weGbGeschichte(k,ri); if(!S)return null;
+    const A=S.a, ende=A.G.pause?0.7:(A.G.ende||A.G.start+0.25);
+    const von=Math.max(0.13,(A.G.pause?0.2:A.G.start)-0.08), bis=Math.min(0.97,ende+0.09);
+    if(ph<von||ph>bis)return null;
+    let m=Math.max(0,Math.min(1,(ph-von)/0.06,(bis-ph)/0.05)); m=m*m*(3-2*m);
+    weGbKamera.ziel=A.u;
+    // Mitte: die Figuren (nicht der Tisch), bei zweien dazwischen.
+    const punkt=(e)=>{ const q=wiP(k,wiSitzX(k,e.i),(e.vorn?1:-1)*WI.SITZ,WI.HOCKER); return [q[0],q[1]-k.T*0.35]; };
+    const p1=punkt(A), p2=S.b?punkt(S.b):p1, f=[p1[0]*0.65+p2[0]*0.35, p1[1]*0.65+p2[1]*0.35];
+    const zoom=1+(WE_GB.zoom-1)*m, zx=f[0], zy=f[1]+H*0.07/WE_GB.zoom;   // oben liegt das HUD: Figur etwas unter die Mitte
+    return {zoom, fx:Math.max(W/(2*zoom),Math.min(W-W/(2*zoom),W/2+(zx-W/2)*m)), fy:Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(zy-H/2)*m))};
   }
   // Die Karte der Runde in gross: was gerade vor jedem Platz steht, mit Punkten und Art.
   const WE_GB_ART_NAME=Object.freeze({normal:"", scharf:"SCHARF", eklig:"EKLIG", zaeh:"ZÄH"});
@@ -162,12 +199,13 @@
   function weGbBlasen(schilder){
     if(done)return;
     for(const s of schilder){
+      if(weGbKamera.ziel&&s.u!==weGbKamera.ziel)continue;   // in der Naehe spricht nur einer
       const st=weGbStand(s.u); if(!st)continue;
       let txt=null, farbe="#f4ead0";
       if(st.lage==="waehlt"){ if(st.ph>0.10)txt="?"; }
       else if(st.lage==="laesst"){ if(st.ph<st.G.start+0.25)txt="Nee, danke"; }
       else if(st.lage==="isst"){
-        if(st.ph<st.G.start+0.16){ if(s.u===weGbKamera.ziel)txt=st.g.n; }
+        if(st.ph<st.G.start+0.14){ if(s.u===weGbKamera.ziel)txt=st.g.n; }
         else if(st.g.art==="scharf"){ txt="HEISS!"; farbe=WE_GB.farbe.scharf; }
         else if(st.G.wuergt){ txt="würg …"; farbe=WE_GB.farbe.eklig; }
         else if(st.g.art==="zaeh"){ txt="kaut und kaut"; farbe=WE_GB.farbe.zaeh; }
