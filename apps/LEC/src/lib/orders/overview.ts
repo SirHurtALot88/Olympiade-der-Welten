@@ -172,15 +172,36 @@ export function bestellKennzahlen(orders: OrderView[], today: string): { woche: 
   return { woche: kennzahlVon(woche), vorher: kennzahlVon(vorher) };
 }
 
-/** Eine Woche (7 Tage) in Umsatz, Bestellungen, Anzeigenkosten und ROAS. */
+/**
+ * Eine Woche (7 Tage) in Nettoumsatz, Umsatz, Bestellungen und Anzeigenkosten.
+ * Steuergröße seit der Regelbesteuerung (Chris, 27.12.2026): der Nettoumsatz in Euro, je mehr, desto besser. Nettoumsatz heißt in LEC
+ * (Chris' Definition): was nach Umsatzsteuer, eBay-Gebühr, Anzeigen, Porto, Verpackung und Einkauf übrig bleibt, also die Summe des
+ * Bestellgewinns (`rating.profit`). Der ROAS bleibt nur als Nebenzahl (bei Basis-Anzeigen ist er fast genau 100 ÷ Durchschnittssatz).
+ */
 export interface WochenZahlen {
   orders: number;
+  /** Artikelumsatz brutto (ohne Käuferversand). */
   revenue: number;
-  /** Anzeigenkosten (brutto) laut Bestellrechnung (Satz zum Verkaufszeitpunkt). */
+  /** Artikelumsatz ohne Umsatzsteuer (Kleinunternehmer: gleich dem Umsatz). */
+  umsatzOhneUst: number;
+  /** Nettoumsatz (Steuergröße): Gewinn nach Umsatzsteuer, eBay-Gebühr, Anzeigen, Porto, Verpackung und Einkauf (Summe `rating.profit`), nur Bestellungen mit Rechnung. */
+  nettoUmsatz: number;
+  /** Bestellungen ohne vollständige Rechnung (fehlen im Nettoumsatz). */
+  ohneRechnung: number;
+  /** Anzeigenkosten laut Bestellrechnung (Satz zum Verkaufszeitpunkt). */
   adFees: number;
-  /** Umsatz ÷ Anzeigenkosten; null ohne Anzeigenkosten. */
+  /** Umsatz ÷ Anzeigenkosten; null ohne Anzeigenkosten. Nur Nebenzahl. */
   roas: number | null;
 }
+
+/** Umsatzsteuer, die auf den Artikelumsatz entfällt (die Bestellrechnung rechnet sie auf Artikel plus Käuferversand). */
+const ustAufArtikel = (r: { revenue: number; shippingIncome?: number; ust?: number }): number => {
+  const ust = r.ust ?? 0;
+  const basis = r.revenue + (r.shippingIncome ?? 0);
+  return ust > 0 && basis > 0 ? (ust * r.revenue) / basis : 0;
+};
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Letzte 7 Tage (mit heute) gegen die 7 Tage davor, für die Wochenzeile auf „Heute“ (Review 18.12.2026). */
 export function wochenVergleich(orders: OrderView[], today: string): { woche: WochenZahlen; vorwoche: WochenZahlen } {
@@ -189,15 +210,21 @@ export function wochenVergleich(orders: OrderView[], today: string): { woche: Wo
   const summe = (von: string, bis: string): WochenZahlen => {
     let n = 0;
     let revenue = 0;
+    let ohneUst = 0;
+    let netto = 0;
+    let ohneRechnung = 0;
     let adFees = 0;
     for (const o of orders) {
       const k = dayKey(o.placedAt);
       if (k < von || k > bis) continue;
       n += 1;
       revenue += o.rating.revenue;
+      ohneUst += o.rating.revenue - ustAufArtikel(o.rating);
+      if (o.rating.profit === null || o.rating.profit === undefined) ohneRechnung += 1;
+      else netto += o.rating.profit;
       adFees += o.rating.adFee;
     }
-    return { orders: n, revenue, adFees, roas: adFees > 0 ? revenue / adFees : null };
+    return { orders: n, revenue: r2(revenue), umsatzOhneUst: r2(ohneUst), nettoUmsatz: r2(netto), ohneRechnung, adFees: r2(adFees), roas: adFees > 0 ? revenue / adFees : null };
   };
   return { woche: summe(ab, today), vorwoche: summe(vorAb, shiftDay(today, -7)) };
 }

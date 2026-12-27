@@ -162,6 +162,7 @@ import { draftGeldFuer } from "@/lib/resolve/draft-geld";
 import { auslandKaderFuer } from "@/lib/resolve/ausland-kader";
 import { kaderNachBedarfFuer } from "@/lib/resolve/kader-nach-bedarf";
 import { kiGeldNutzenFuer } from "@/lib/resolve/ki-geld-nutzen";
+import { kiDuellFuer } from "@/lib/resolve/ki-duell";
 import { kadergeldOhneBauFuer } from "@/lib/resolve/kadergeld-ohne-bau";
 import { spannenSaatFuer } from "@/lib/resolve/spannen-saat";
 import { draftGehaltSpanneFuer } from "@/lib/resolve/draft-gehalt-spanne";
@@ -238,6 +239,7 @@ import { kiNotkaderFuer } from "@/lib/resolve/ki-notkader";
 import { kiNachwuchsFuer } from "@/lib/resolve/ki-nachwuchs";
 import { kaderSicherungFuer } from "@/lib/resolve/kader-sicherung";
 import { saisonKreditFuer } from "@/lib/resolve/saison-kredit";
+import { zinsenFuer } from "@/lib/resolve/zinsen";
 import { geldverleiherFuer } from "@/lib/resolve/geldverleiher";
 import { vereinslosSofortFuer } from "@/lib/resolve/vereinslos-sofort";
 import { abschlussBestaetigungFuer } from "@/lib/resolve/abschluss-bestaetigung";
@@ -521,6 +523,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiNachwuchs", "kiNachwuchs", kiNachwuchsFuer(gs, md)),
     z("kaderSicherung", "kaderSicherung", kaderSicherungFuer(gs, md)),
     z("saisonKredit", "saisonKredit", saisonKreditFuer(gs, md)),
+    z("zinsen", "zinsen", zinsenFuer(gs, md)),
     z("geldverleiher", "geldverleiher", geldverleiherFuer(gs, md)),
     z("vereinslosSofort", "vereinslosSofort", vereinslosSofortFuer(gs, md)),
     z("abschlussBestaetigung", "abschlussBestaetigung", abschlussBestaetigungFuer(gs, md)),
@@ -532,6 +535,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandKader", "auslandKader", auslandKaderFuer(gs, md)),
     z("kaderNachBedarf", "kaderNachBedarf", kaderNachBedarfFuer(gs, md)),
     z("kiGeldNutzen", "kiGeldNutzen", kiGeldNutzenFuer(gs, md)),
+    z("kiDuell", "kiDuell", kiDuellFuer(gs, md)),
     z("kadergeldOhneBau", "kadergeldOhneBau", kadergeldOhneBauFuer(gs, md)),
     z("spannenSaat", "spannenSaat", spannenSaatFuer(gs, md)),
     z("draftGehaltSpanne", "draftGehaltSpanne", draftGehaltSpanneFuer(gs, md)),

@@ -159,12 +159,14 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Entwicklungsplätze (2 Plätze U23) | `docs/regeln/entwicklungsplaetze.md` | Kadergröße, Kaufsperre, junge Spieler |
 | Wirtschaftssystem der Welt | `docs/regeln/wirtschaftssystem-welt.md` | Geld, Transfers, Verträge, Ausland, Gehalt |
 | Weltfaktor, Börse, Weltvermögen | `docs/regeln/welt-boerse.md` | Faktor, Marktwerte, Ausblick |
-| Normalpreis zwischen Klubs = Marktwert (`OLY_NORMALPREIS`) | `docs/regeln/normal-preis.md` | Ablöse, Forderung, KI-Gebote |
+| Normalpreis = Marktwert (`OLY_NORMALPREIS`) | `docs/regeln/normal-preis.md` | Ablöse, Forderung, KI-Gebote |
 | Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,35 | `docs/regeln/ligageld.md`, `geld-verteilung.md` | Sponsor-Topf, Apron, KI-Bauen |
 | Notreserve, Vorstands-Rücklage, KI-Puffer | `docs/regeln/not-reserve.md` | Kasse, Rücklage, Quote, Verkaufserlös |
 | Kaderpflicht-Geld nicht für Gebäude | `docs/regeln/kadergeld-ohne-bau.md` | Gebäude-Freigabe, Kadergeld |
 | Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`) | `docs/regeln/ki-markt-liste.md`, `transferliste.md` | Liste, KI-Verkauf, Vermittler |
 | Transferfenster | `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md` | Angebote, Menge |
-| Spur Menschen (Stempel `menschenRegel`, Schritte nach dem Spieltag) | `docs/regeln/menschen.md` | Beziehungen, Derby, Ansprache, Bewährung, Chronik |
-| Stellschrauben (Master-Schrauben, Tag `@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
+| KI-Duelle (`kiDuell`) | `docs/regeln/ki-duell.md` | KI-Aufstellung |
+| Spur Menschen (`menschenRegel`) | `docs/regeln/menschen.md` | Beziehungen, Derby, Ansprache, Bewährung, Chronik |
+| Stellschrauben (`@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
+| Leitzins, Dispo (`OLY_ZINSEN`) | `docs/regeln/zinsen.md` | Kredite, Minus |
 | Glossar: englische Kennung ↔ deutscher Name (Traits, Gebäude) | `docs/regeln/glossar-namen.md` | Chris sagt „Trait“, „Recovery Center“ o. ä. |

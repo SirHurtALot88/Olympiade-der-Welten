@@ -79,6 +79,8 @@ const GRUPPE_JE_ART: Partial<Record<KontoauszugArt, CashGruppe>> = {
   gebaeude_einnahme_saisonende: "gebaeude",
   arena_ausbau: "gebaeude",
   kredit_zins_spieltag: "kredite",
+  strafzins_spieltag: "kredite",
+  guthabenzins_spieltag: "kredite",
   kredit_tilgung_spieltag: "kredite",
   kredit_eingang_spieltag: "kredite",
   kredit_aufnahme: "kredite",

@@ -14,7 +14,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { erwarteteKiGeldBauten } from "@/lib/ai/ki-geld-bau-aussicht";
 import { geldGebaeudeImBau } from "@/lib/facilities/gebaeude-ertrag";
 import { berechneGebaeudeSaisonbetraege } from "@/lib/facilities/gebaeude-saisonbetraege";
-import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag";
+import { kaderJahresgehaltAmSpieltag, spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
 import { eigeneSponsorenAktivFuer } from "@/lib/resolve/eigene-sponsoren";
 import { geldRestFuer } from "@/lib/resolve/geld-rest";
 import { lohnWachstumFuer } from "@/lib/resolve/lohn-wachstum";
@@ -37,6 +37,8 @@ import { SPONSOR_VERTRAGSFORM, vertragsformZahlen } from "@/lib/sponsors/sponsor
 import { vertragsformGilt } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
 import { markeJeKlub, sponsorFaktor, sponsorFaktorRoh, sponsorLigaVon, teamPlanPosten } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { runde1, SPONSOR_TOPF, treueBonus } from "@/lib/sponsors/sponsor-topf-modell";
+import { zinsJeSpieltag } from "@/lib/finance/zinsen";
+import { zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
 
 function geldRestGilt(gameState: GameState): boolean {
   return geldRestFuer(gameState) === "neu" && ligageldAktiv(gameState) && eigeneSponsorenAktivFuer(gameState);
@@ -128,6 +130,8 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
   const saison = gameState.seasonState.seasonId;
   const treueRegel = sponsorTreueAktivFuer(gameState);
   const vertragsformen = vertragsformGilt(gameState);
+  const saetze = zinsSaetzeFuer(gameState);
+  const spieltage = spieltageDerSaison(gameState);
   const aus: Record<string, Posten> = {};
   for (const team of gameState.teams) {
     const id = team.teamId;
@@ -154,7 +158,10 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
     const imBau = geldGebaeudeImBau(gameState, id);
     // Und die KI beginnt waehrend der Saison weitere (nach dem Stichtag), ebenfalls anteilig.
     const spaeter = erwarteteKiGeldBauten(gameState, id);
-    const eigen = tickets + marketing + (plan.gebaeudeEinnahme ?? 0) + imBau.einnahme + spaeter.einnahme + (plan.medaillen ?? 0) + GELD_REST.termineAnteil * (plan.termine ?? 0) + farb + boni + premien;
+    // Stempel `zinsen`: erwarteter Guthabenzins der Saison (heutige Kasse), damit TV und Sponsor ihn nicht obendrauf zahlen. Strafzinsen plant die
+    // Regel nicht: die KI deckt ein Minus mit Krediten; was trotzdem abfliesst, kommt als Nebenkosten der Vorsaison zum Soll.
+    const zinsen = saetze ? Math.max(0, zinsJeSpieltag(richtwert ? GELD_REST.richtwertKasseJeTeam[liga] : team.cash, spieltage, saetze)) * spieltage : 0;
+    const eigen = tickets + marketing + (plan.gebaeudeEinnahme ?? 0) + imBau.einnahme + spaeter.einnahme + (plan.medaillen ?? 0) + GELD_REST.termineAnteil * (plan.termine ?? 0) + farb + boni + premien + zinsen;
     aus[id] = {
       gehalt: kaderJahresgehaltAmSpieltag(gameState, id, null),
       unterhalt: berechneGebaeudeSaisonbetraege(gameState, id).upkeep + imBau.unterhalt + spaeter.unterhalt,

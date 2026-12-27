@@ -10,6 +10,8 @@
  * Kasse trotzdem ins Minus (jetzt oder nach dem nächsten Spieltag), wird derselbe Kredit erhöht (`stockeSaisonKreditAuf`), nie ein zweiter aufgenommen.
  * Menschen bekommen nichts automatisch, sie sehen die Warnung mit dem Vorschlag (`saisonKreditVorschlag`).
  */
+import { ZINSEN } from "@/lib/finance/zinsen";
+import { leitzinsFuer } from "@/lib/finance/zinsen-stand";
 import { gemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { erwarteteEinnahmenFuer } from "@/lib/finance/sponsor-erwartung";
@@ -55,8 +57,11 @@ export function saisonKrediteDerSaison(gameState: GameState, teamId: string): Lo
 function laufzeitFuer(gameState: GameState, teamId: string, betrag: number): number {
   const einnahmen = erwarteteEinnahmenFuer(gameState, teamId);
   const finances = gameState.teamIdentities.find((entry) => entry.teamId === teamId)?.finances ?? 5;
+  // Stempel `zinsen`: bei teurem Geld darf die Rate mehr belegen (kuerzer), bei billigem weniger (laenger).
+  const leitzins = leitzinsFuer(gameState);
+  const anteil = SAISON_KREDIT_RATEN_ANTEIL * (leitzins == null ? 1 : leitzins / ZINSEN.leitzinsStart);
   const passt = SAISON_KREDIT_LAUFZEITEN.find(
-    (termSeasons) => computeLoanTerms({ principal: betrag, termSeasons, finances }).installmentPerSeason <= einnahmen * SAISON_KREDIT_RATEN_ANTEIL,
+    (termSeasons) => computeLoanTerms({ principal: betrag, termSeasons, finances, leitzins }).installmentPerSeason <= einnahmen * anteil,
   );
   return passt ?? SAISON_KREDIT_LAUFZEITEN[SAISON_KREDIT_LAUFZEITEN.length - 1]!;
 }
