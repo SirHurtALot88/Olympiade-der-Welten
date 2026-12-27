@@ -186,6 +186,15 @@
         const belegt=TEILNEHMER.filter(x=>x!==u&&x.side===u.side&&isi.fig.get(x)&&isi.fig.get(x).idx===r.fundort).map(x=>isi.fig.get(x).platz);
         let platz=0; while(belegt.includes(platz))platz++;
         s.platz=platz; s.ziel=isiStand(orte.get(r.fundort),u.side,platz);
+        if(ISPY_GEMEINSAM_SPIEL){
+          // Zu zweit: beide stehen nebeneinander AN der Truhe, der Helfer auf der freien Gegenseite. Ist ein Platz noch von
+          // jemandem besetzt, der gleich weitergeht, nimmt die Figur den naechsten freien Platz daneben.
+          const p=orte.get(r.fundort), eigen=isiStand(p,u.side,0), gegen=isiStand(p,1-u.side,0), d=u.side===0?-1:1;
+          const ab=(q,dx,dy)=>({x:q.x+dx,y:q.y+dy});
+          const wahl=r.hilft?[gegen,ab(eigen,d*46,0),ab(gegen,0,34),ab(eigen,0,-34),ab(eigen,0,38)]:[eigen,ab(eigen,0,36),ab(eigen,0,-36),ab(eigen,d*44,0),ab(gegen,0,36)];
+          const frei=(q)=>!TEILNEHMER.some(x=>{ const f=x!==u&&isi.fig.get(x); return f&&f.idx===r.fundort&&Math.hypot(f.ziel.x-q.x,f.ziel.y-q.y)<38; });
+          s.ziel=wahl.find(frei)||wahl[0];
+        }
       } else { s.idx=null; s.platz=0; s.ziel=s.pos; }
     }
     // Position, Phase und Schubser-Versatz
@@ -328,6 +337,7 @@
 
   // ---------------- Zeichnen: Bausteine ----------------
   const ISI_SCHRIFT="'Barlow Condensed',sans-serif";
+  const ISI_WORT=Object.freeze({mechanik:"Schloss",verhoer:"Verhör",logik:"Rätsel"});
   function isiText(txt,x,y,farbe,px,gewicht){
     setzeFont(ctx,(gewicht||"700")+" "+px+"px "+ISI_SCHRIFT); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineJoin="round";
     ctx.lineWidth=Math.max(3,px*0.24); ctx.strokeStyle="rgba(7,9,14,.9)"; ctx.strokeText(txt,x,y); ctx.fillStyle=farbe; ctx.fillText(txt,x,y);
@@ -379,7 +389,7 @@
   function isiZoom(){
     const k=isi.kam; if(!k)return null;
     const a=isiUhr()-k.t0; if(a<0||a>1.8){ isi.kam=null; return null; }
-    const e=a<0.35?a/0.35:a>1.35?Math.max(0,(1.8-a)/0.45):1, z=1+0.32*e*e*(3-2*e);
+    const e=a<0.35?a/0.35:a>1.35?Math.max(0,(1.8-a)/0.45):1, z=1+(ISPY_GEMEINSAM_SPIEL?0.18:0.32)*e*e*(3-2*e);
     const fx=W/2+(Math.max(W/2/z,Math.min(W-W/2/z,k.x))-W/2), fy=Math.max(Math.min(258,H-H/2/z),Math.min(H-H/2/z,k.y));   // unten liegt die Zug-Leiste des HUD: nie so nach oben fahren, dass die untere Reihe darunter verschwindet
     return {z,x:fx,y:fy};
   }
@@ -399,6 +409,88 @@
     return out;
   }
 
+  // ---------------- GEMEINSAM: hoechstens zwei grosse Ansagen (I2) ----------------
+  // Die wichtigste gewinnt: Wegschnappen, zu zweit, Aufgeben, macht weiter, dann geoeffnet / gescheitert. Eine Ansage liegt nie
+  // ueber Kopf, Namen oder Balken (ausser Wegschnappen, wenn gar kein freier Platz da ist); wer verliert, bekommt nur ein kleines
+  // Zeichen an der Figur (+Punkte, ✘).
+  const ISI_ANSAGEN_MAX=2;
+  function isiAnsagenListe(art,liste,orte){
+    const out=[];
+    for(const o of liste){
+      const r=o.r; if(!r||r.fundort==null)continue;
+      if(o.phase==="ergebnis"&&r.versuch&&r.versuch!=="an"&&!r.hilft&&o.alter-o.z.ende<2.2){
+        const ok=r.ereignis===art.erfolgWort, pkt=r.punkte?"  +"+r.punkte:"";
+        if(ok&&r.klau)out.push({o,prio:0,kopf:"✔ weggeschnappt!"+pkt,unter:"angefangen von "+r.klau,farbe:"#f2d75a"});
+        else if(!ok&&r.aufgegeben)out.push({o,prio:2,kopf:"✘ gibt auf",unter:"Arbeit bleibt liegen",farbe:"#ffb39c"});
+        else if(ok)out.push({o,prio:4,kopf:"✔ geöffnet"+pkt,unter:r.mit?"zu zweit mit "+r.mit:"",farbe:"#8fe39a"});
+        else out.push({o,prio:4,kopf:"✘ "+(r.grund||"misslungen"),unter:"Balken fällt auf "+Math.round((r.fn||0)*100)+" %",farbe:"#ffb39c"});
+      }
+      else if(o.phase==="suchen"&&r.hilft){
+        const l=liste.find(x=>x.u.side===o.u.side&&x.u.n===r.hilft&&x.s.idx===o.s.idx);
+        if(l&&l.phase!=="gehen")out.push({o,l,prio:1,kopf:"zu zweit",unter:"",farbe:"#f2d75a"});
+      }
+      else if(!r.hilft&&(o.phase==="gehen"||(o.phase==="suchen"&&o.alter-o.z.geh<1.1))){
+        const v=isiUebernimmt(art,liste,o);
+        if(v)out.push({o,prio:3,kopf:"macht weiter",unter:(v.wer.length>1?"Vorarbeit":"von "+v.wer[0])+": "+Math.round(v.fn*100)+" %",farbe:"#f2efe6",rand:o.u.side});
+      }
+    }
+    return out.sort((a,b)=>a.prio-b.prio||b.o.alter-a.o.alter);
+  }
+  function isiAnsagen(art,liste,orte,belegt,sicht,farben,hud){
+    const flaeche=(k,selbst)=>belegt.reduce((a,x)=>(selbst&&x.o===selbst)?a:a+Math.max(0,Math.min(k.r,x.r)-Math.max(k.l,x.l))*Math.max(0,Math.min(k.b,x.b)-Math.max(k.t,x.t)),0);
+    let gezeigt=0;
+    for(const a of isiAnsagenListe(art,liste,orte)){
+      const o=a.o, r=o.r;
+      // "zu zweit": Verbindung zwischen den beiden, immer sichtbar
+      if(a.l){ ctx.save(); ctx.strokeStyle="#f2d75a"; ctx.lineWidth=3; ctx.setLineDash([4,3]); ctx.beginPath(); ctx.moveTo(o.x,o.y+3); ctx.lineTo(a.l.x,a.l.y+3); ctx.stroke(); ctx.restore(); }
+      // Bestohlene: Ausruf nur, wenn sie nah dabeistehen (sonst steht der Name im Schild)
+      if(r.klau&&a.prio===0)for(const n of r.klau.split(", ")){
+        const g=liste.find(x=>x.u.side!==o.u.side&&x.u.n===n);
+        if(!g||Math.hypot(g.x-o.x,g.y-o.y)>ISI_NAH)continue;
+        const k={l:g.x-27,r:g.x+27,t:g.y-70,b:g.y-54};
+        if(flaeche(k,g))continue;
+        ctx.save(); ctx.strokeStyle="#f2d75a"; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(g.x,g.y+1,27,12,0,0,6.2832); ctx.stroke(); ctx.restore();
+        isiText("meins!",g.x,g.y-62,"#f2d75a",15,"800"); belegt.push(k);
+      }
+      let platz=null;
+      // Keine Ansage fuer jemanden, den man gerade nicht sieht (Anzeigefeld oder Bildrand): sie haenge sonst herrenlos in der Halle.
+      const sichtbar=o.x>sicht.l&&o.x<sicht.r&&o.y<sicht.b&&!hud.some(h=>o.x>h.l&&o.x<h.r&&o.y-25>h.t&&o.y-25<h.b);
+      if(gezeigt<ISI_ANSAGEN_MAX&&sichtbar){
+        const px=a.prio===0?16:14;
+        setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT); let bw=ctx.measureText(a.kopf).width;
+        if(a.unter){ setzeFont(ctx,"700 11px "+ISI_SCHRIFT); bw=Math.max(bw,ctx.measureText(a.unter).width); }
+        bw+=12; const bh=px+7+(a.unter?13:0), x=a.l?(o.x+a.l.x)/2:o.x, y=a.l?Math.min(o.y,a.l.y):o.y, m=19+bw/2;
+        const stellen=[[0,-56-bh],[-m,-30-bh/2],[m,-30-bh/2],[0,-74-bh],[-m,-58-bh],[m,-58-bh],[-m,-8-bh/2],[m,-8-bh/2],[0,30],[-m,20],[m,20],[0,-96-bh],[0,54],[-m-44,-40],[m+44,-40]];
+        let beste=Infinity, wahl=null;
+        for(const [dx,dy] of stellen){
+          const l=Math.max(sicht.l+2,Math.min(sicht.r-bw-2,x+dx-bw/2)), t=Math.max(sicht.t+2,Math.min(sicht.b-bh-2,y+dy)), k={l,r:l+bw,t,b:t+bh};
+          const f=flaeche(k,null); if(f<beste){ beste=f; wahl=k; } if(!f)break;
+        }
+        if(wahl&&(!beste||a.prio===0))platz={k:wahl,bw,bh,px};
+      }
+      if(platz){
+        gezeigt++; const {k,bw,bh,px}=platz; belegt.push(k);
+        // Steht die Ansage nicht direkt an der Figur, zeigt ein Strich auf sie.
+        const zx=Math.max(k.l,Math.min(k.r,o.x)), zy=Math.max(k.t,Math.min(k.b,o.y-25));
+        if(!a.l&&Math.hypot(zx-o.x,zy-(o.y-25))>34){ ctx.save(); ctx.strokeStyle=a.farbe; ctx.globalAlpha=0.7; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(zx,zy); ctx.lineTo(o.x,o.y-25); ctx.stroke(); ctx.restore(); }
+        isiTafel(k.l,k.t,bw,bh,a.rand!=null?farben[a.rand]:a.farbe);
+        isiText(a.kopf,k.l+bw/2,k.t+(px+7)/2+0.5,a.farbe,px,"800");
+        if(a.unter){ setzeFont(ctx,"700 11px "+ISI_SCHRIFT); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle="#dfe4ee"; ctx.fillText(a.unter,k.l+bw/2,k.t+px+12); }
+      }
+    }
+    // Ergebnisse ohne Schild und Vorarbeit-Punkte: kleines Zeichen direkt ueber der Figur.
+    for(const o of liste){
+      const r=o.r; if(o.phase!=="ergebnis"||!r)continue;
+      const t=Math.max(0,Math.min(1,(o.alter-o.z.ende)/Math.max(0.01,o.z.T-o.z.ende)));
+      const fehl=r.versuch&&r.versuch!=="an"&&r.ereignis!==art.erfolgWort;
+      const txt=r.punkte>0?"+"+r.punkte:fehl?"✘":null; if(!txt)continue;
+      const k={l:o.x-13,r:o.x+13,t:o.y-64,b:o.y-50};
+      if(flaeche(k,o))continue;
+      ctx.save(); ctx.globalAlpha=1-t*t; isiText(txt,o.x,o.y-57,fehl&&!r.punkte?"#ff8a6a":r.vorarbeit?"#f2d75a":"#ffffff",14,"800"); ctx.restore();
+    }
+  }
+  const ISI_NAH=200;
+
   // ---------------- Ein Bild ----------------
   const isiSt={liste:[],orte:null,zoom:1,thema:"archiv"};
   function ispyIsoZeichnen(art){
@@ -417,11 +509,7 @@
     // Regie gemeinsam: Wegschnappen und Aufgeben zuerst, dann zu zweit am Tresor.
     if(gem)for(const o of liste){
       if(o.phase==="ergebnis"&&o.r&&(o.r.klau||o.r.aufgegeben)&&o.alter-o.z.ende<0.25){
-        // Beim Wegschnappen muessen Dieb UND Bestohlener im Bild bleiben: liegen sie weit auseinander, faehrt die Kamera nicht heran.
-        const g=o.r.klau&&liste.find(x=>x.u.side!==o.u.side&&o.r.klau.split(", ").includes(x.u.n));
-        if(!g)isiKamera(o.x,o.y-20,true);
-        else if(Math.hypot(g.x-o.x,g.y-o.y)<=240&&Math.min(g.y,o.y)>=250)isiKamera((o.x+g.x)/2,(o.y+g.y)/2-20,true);
-        else isi.kam=null;
+        const p=orte.get(o.r.fundort)||o; isiKamera((o.x+p.x)/2,(o.y+p.y)/2-20,true);
       }
       else if(o.phase==="suchen"&&o.r&&o.r.hilft&&o.alter-o.z.geh<0.25)isiKamera(o.x,o.y-20);
     }
@@ -498,7 +586,7 @@
       let k8=2;
       if(o.stoss&&o.stoss.c<0.85){ const g=o.stoss.gegner; k8=g.x>=o.x?0:4; }
       else if(geht)k8=isiK8(dx,dy);
-      else if(o.phase==="suchen"||(o.phase==="gehen"&&s.idx!=null))k8=o.u.side===0?7:5;
+      else if(o.phase==="suchen"||(o.phase==="gehen"&&s.idx!=null))k8=(ISPY_GEMEINSAM_SPIEL&&orte.has(s.idx)?o.x<orte.get(s.idx).x:o.u.side===0)?7:5;
       else if(s.d<0)k8=o.u.side===0?1:3;
       if(ISPY_GEMEINSAM_SPIEL&&!geht&&o.phase!=="suchen"){
         const dieb=liste.find(x=>x.u.side!==o.u.side&&x.phase==="ergebnis"&&x.r&&x.r.klau&&x.alter-x.z.ende<1.4&&x.r.klau.split(", ").includes(o.u.n));
@@ -530,7 +618,7 @@
     const frei=(k,selbst)=>belegt.reduce((a,o)=>(selbst&&o.o===selbst)?a:a+Math.max(0,Math.min(k.r,o.r)-Math.max(k.l,o.l))*Math.max(0,Math.min(k.b,o.b)-Math.max(k.t,o.t)),0);
     for(const {p,faecher} of schilder){
       if(!faecher.length)continue;
-      const zeile=(fc)=>(ISPY_SKILL_KUERZEL[ISPY_RAETSEL_SUBSKILL[fc.f.art]]||"?")+" · "+(ISPY_PUNKTWERT[fc.stufe]||ISPY_PUNKTWERT[1]);
+      const zeile=(fc)=>(gem?(fc.stufe===3?"Tresor":ISI_WORT[fc.f.art]||"Rätsel"):(ISPY_SKILL_KUERZEL[ISPY_RAETSEL_SUBSKILL[fc.f.art]]||"?"))+" · "+(ISPY_PUNKTWERT[fc.stufe]||ISPY_PUNKTWERT[1]);
       const gleich=faecher.length<2||zeile(faecher[0])===zeile(faecher[1]);
       for(const fc of gleich?[faecher[0]]:faecher){
         const sterne="★".repeat(Math.max(1,Math.min(3,fc.stufe||1))), text=zeile(fc);
@@ -572,11 +660,6 @@
       isiTafel(k.l,k.t,w,13,farben[u.side]);
       ctx.fillStyle="#f2efe6"; ctx.textAlign="center"; ctx.textBaseline="middle"; setzeFont(ctx,"700 11px "+ISI_SCHRIFT); ctx.fillText(text,(k.l+k.r)/2,k.t+7);
     }
-    const meinsOrt=(g)=>({x:g.x,y:hud.some(h=>g.x>h.l-30&&g.x<h.r+30&&g.y-72<h.b)?g.y+28:g.y-62});
-    if(gem)for(const o of liste){
-      if(o.phase!=="ergebnis"||!o.r||!o.r.klau||o.alter-o.z.ende>=1.4)continue;
-      for(const g of liste)if(g.u.side!==o.u.side&&o.r.klau.split(", ").includes(g.u.n)){ const m=meinsOrt(g); belegt.push({l:m.x-30,r:m.x+30,t:m.y-9,b:m.y+9,schild:true}); belegt.push({l:g.x-22,r:g.x+22,t:g.y-52,b:g.y+12,schild:true}); }
-    }
     // ---- Spannung (ruhig): wer am Knackversuch sitzt, hat einen pulsierenden Ring um sein Fach und ein Fragezeichen ----
     for(const o of liste){
       if(o.phase!=="suchen"||!o.r||!o.r.versuch||o.r.versuch==="sofort"||o.s.idx==null)continue;
@@ -590,7 +673,7 @@
     for(const o of liste){
       if(o.phase==="gehen"&&o.r&&o.r.reaktion)isiText("!",o.x,o.y-60,"#f2d75a",18,"800");
       if(o.phase==="idle")isiText("…",o.x,o.y-58,"#c3cad8",14);
-      if(o.phase!=="ergebnis"||!o.r)continue;
+      if(o.phase!=="ergebnis"||!o.r||gem)continue;   // gemeinsam: hoechstens zwei Ansagen, s. isiAnsagen()
       const t=Math.max(0,Math.min(1,(o.alter-o.z.ende)/Math.max(0.01,o.z.T-o.z.ende)));
       // ruhig: Ergebnis, Grund und Punkte stehen in EINEM Schild direkt neben der Figur, der es passiert (Bodenring s. isiFigur).
       if(o.r.versuch&&o.r.versuch!=="an"){
@@ -598,12 +681,6 @@
         const pkt=o.r.punkte?"  +"+o.r.punkte:"";
         let kopf=ok?"✔ geknackt"+pkt:"✘ "+(o.r.grund||"misslungen");
         let unter=ok?ispyZuschlagText(o.r):(o.r.punkte?"Teilpunkte +"+o.r.punkte:"");
-        if(gem){
-          if(ok&&o.r.klau){ kopf="✔ weggeschnappt!"+pkt; unter="angefangen von "+o.r.klau; }
-          else if(ok&&o.r.mit){ unter="zu zweit mit "+o.r.mit; }
-          else if(!ok&&o.r.aufgegeben){ kopf="✘ gibt auf"; unter=(o.r.grund||"zweimal gescheitert")+" · Arbeit bleibt liegen"; }
-          else if(!ok){ unter="Balken fällt auf "+Math.round((o.r.fn||0)*100)+" %"+(o.r.punkte?" · +"+o.r.punkte:""); }
-        }
         ctx.save(); ctx.globalAlpha=1-Math.max(0,t-0.85)*6;
         setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT); let bw=ctx.measureText(kopf).width;
         if(unter){ setzeFont(ctx,"700 11px "+ISI_SCHRIFT); bw=Math.max(bw,ctx.measureText(unter).width); }
@@ -623,43 +700,14 @@
       else if(o.r.punkte>0){
         const gross=o.r.stufe===3&&o.r.ereignis===art.erfolgWort;
         let ny=o.y-58; while(ny>o.y-112&&frei({l:o.x-18,r:o.x+18,t:ny-9,b:ny+9}))ny-=13;   // ueber einem Namensschild hinweg
-        const txt="+"+o.r.punkte+(gem&&o.r.vorarbeit?" für Vorarbeit":"");
-        ctx.save(); ctx.globalAlpha=1-t*t; isiText(txt,o.x,ny-t*18,gross?"#8fe39a":gem&&o.r.vorarbeit?"#f2d75a":"#ffffff",gross?19:14,"800"); ctx.restore();
+        ctx.save(); ctx.globalAlpha=1-t*t; isiText("+"+o.r.punkte,o.x,ny-t*18,gross?"#8fe39a":"#ffffff",gross?19:14,"800"); ctx.restore();
       }
       if(o.r.ereignis===art.erfolgWort&&t<1){
         const x1=o.u.side===0?66:W-66, y1=356, x0=o.x, y0=o.y-30, e=t*t*(3-2*t), blatt=isiBild("zettel");
         if(blatt)ctx.drawImage(blatt,x0+(x1-x0)*e-12,y0+(y1-y0)*e-Math.sin(Math.PI*e)*70-7,24,15);
       }
     }
-    // ---- Gemeinsam: zu zweit, angefangene Arbeit uebernehmen, Bestohlene ----
-    if(gem)for(const o of liste){
-      if(!o.r||o.r.fundort==null)continue;
-      if(o.phase==="suchen"&&o.r.hilft){
-        const l=liste.find(x=>x.u.side===o.u.side&&x.u.n===o.r.hilft&&x.s.idx===o.s.idx);
-        if(!l||l.phase==="gehen")continue;
-        ctx.save(); ctx.strokeStyle="#f2d75a"; ctx.lineWidth=2.6; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(o.x,o.y+2); ctx.lineTo(l.x,l.y+2); ctx.stroke(); ctx.restore();
-        const mx=(o.x+l.x)/2, my=Math.min(o.y,l.y)-72;
-        isiTafel(mx-31,my-9,62,18,"#f2d75a"); isiText("zu zweit",mx,my+0.5,"#f2d75a",13,"800");
-      }
-      // angefangene Arbeit: schon beim Hinlaufen angesagt, kurz ueber das Ankommen hinaus
-      if(o.phase==="gehen"||(o.phase==="suchen"&&o.alter-o.z.geh<1.1)){
-        const v=isiUebernimmt(art,liste,o);
-        if(v){
-          const txt=(v.wer.length>1?"Vorarbeit":v.wer[0])+": "+Math.round(v.fn*100)+" % · macht weiter";
-          setzeFont(ctx,"700 12px "+ISI_SCHRIFT); const w=ctx.measureText(txt).width+12, l=Math.max(sicht.l+2,Math.min(sicht.r-w-2,o.x-w/2));
-          let top=Math.max(sicht.t+2,o.y-78);
-          if(hud.some(h=>l<h.r&&l+w>h.l&&top<h.b&&top+17>h.t))top=o.y+26;
-          isiTafel(l,top,w,17,farben[o.u.side]); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle="#f2efe6"; ctx.fillText(txt,l+w/2,top+9);
-        }
-      }
-      if(o.phase==="ergebnis"&&o.r.klau&&o.alter-o.z.ende<1.4){
-        for(const n of o.r.klau.split(", ")){
-          const g=liste.find(x=>x.u.side!==o.u.side&&x.u.n===n); if(!g)continue;
-          ctx.save(); ctx.strokeStyle="#f2d75a"; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(g.x,g.y+1,27,12,0,0,6.2832); ctx.stroke(); ctx.restore();
-          const m=meinsOrt(g); isiText("!  meins!",m.x,m.y,"#f2d75a",15,"800");
-        }
-      }
-    }
+    if(gem)isiAnsagen(art,liste,orte,belegt,sicht,farben,hud);
     // ---- Schubser: Wirkung und Wort zwischen den beiden ----
     for(const o of liste){
       if(!o.stoss||o.stoss.S.rolle!=="taeter")continue;

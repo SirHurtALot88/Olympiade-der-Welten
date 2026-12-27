@@ -250,7 +250,7 @@
       :BB().tennis?"auf dem Platz"
       :BB().schach?"an den Brettern"
       :BB().fechten?"an der Bahn"
-      :BB().schatzsuche?"an den Fundorten"
+      :BB().schatzsuche?(ISPY_GEMEINSAM_SPIEL?"am Rätseln":"an den Fundorten")
       :BB().gauntlet?"ausgeschieden"
       :"aufgetreten";
     document.querySelectorAll(".scoreline .tname em").forEach(e=>{
@@ -286,7 +286,10 @@
     // ausgeschiedene Kaempfer -- dieselbe Quelle wie #score/`buehneStand()` oben.
     //
     // WEG C PARALLEL: `runden` ist leer — gezaehlt wird, wer (im Bild) an den Stationen arbeitet.
-    const fertig=parHud
+    const fertig=(BB().schatzsuche&&ISPY_GEMEINSAM_SPIEL)
+      // GEMEINSAM (I2): "am Raetseln" = wer im zuletzt gezeigten Zug an einem Raetsel sitzt.
+      ?(s)=>TEILNEHMER.filter(u=>{ const r=u.side===s&&u.aktuell>=0&&u.runden&&u.runden[u.aktuell]; return !!r&&r.fundort!=null; }).length
+      :parHud
       ? (s)=>{ const sz=SANDSACK_PAR_SZENE; return sz&&sspAbschnitt(sz)!=="auftakt"?(sz.seiten[s]?sz.seiten[s].traeger.length:0):0; }
       : BB().gauntlet
       ?(s)=>gauntletLebendeFrueher(s,true)+TEILNEHMER.filter(u=>u.side===s&&gauntletRausJetzt(u)).length

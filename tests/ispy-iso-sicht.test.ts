@@ -131,7 +131,10 @@ describe("I-Spy Iso-Halle: gemeinsame Raetsel (Bild = Wertung)", () => {
         if (!f.hilft || f.phase !== "suchen") continue;
         const l = figuren.find((x) => x.side === f.side && x.n === f.hilft && x.idx === f.idx && x.phase === "suchen");
         if (!l) continue;
-        expect(Math.hypot(f.x - l.x, f.y - l.y), `${f.n} hilft ${l.n}`).toBeLessThanOrEqual(80);
+        // nebeneinander an der Truhe (je eine Seite), ohne sich zu verdecken
+        const abstand = Math.hypot(f.x - l.x, f.y - l.y);
+        expect(abstand, `${f.n} hilft ${l.n}`).toBeLessThanOrEqual(140);
+        expect(abstand, `${f.n} verdeckt ${l.n}`).toBeGreaterThanOrEqual(36);
         geprueft += 1;
       }
     }
