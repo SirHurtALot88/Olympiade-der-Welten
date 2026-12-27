@@ -143,7 +143,7 @@ async function schritt(name, tun, bereit) {
   const lang = await seite.evaluate(() => window.__olyLang).catch(() => null);
   const langsam = [...uhr.fertig].sort((a, b) => b.bis - b.von - (a.bis - a.von)).slice(0, 3).map((a) => ({ methode: a.methode, pfad: a.pfad, ms: Math.round(a.bis - a.von), bytes: a.bytes, status: a.status }));
   const m = {
-    station, name, ...(verlauf.length ? { verlauf } : {}),
+    station, name, start, ...(verlauf.length ? { verlauf } : {}),
     bedienbar: Math.round((bedienbarAb ?? ende) - start),
     gesamt: Math.round(t.gesamt), server: Math.round(t.server), uebertragung: Math.round(t.uebertragung), anzeige: Math.round(t.anzeige),
     hintergrundFertig: Math.round(hintergrund - start),
