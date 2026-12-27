@@ -80,14 +80,19 @@ export function kiMarktGebote(gameState: GameState, saveId: string, schritt: KiM
   return { ...mit, seasonState: { ...mit.seasonState, kiGebote: gameState.seasonState.kiGebote } };
 }
 
-function merkeSchritt(gameState: GameState, schritt: KiMarktSchritt, wechsel: KiMarktWechsel[]): GameState {
+function merkeSchritt(gameState: GameState, schritt: KiMarktSchritt, wechsel: KiMarktWechsel[], geplatzt: string[]): GameState {
   const bisher = gameState.seasonState.kiMarktRunden;
   const stand = bisher?.seasonId === gameState.season.id ? bisher : { seasonId: gameState.season.id, erledigt: [] as string[], wechsel: {} as Record<string, KiMarktWechsel[]> };
   return {
     ...gameState,
     seasonState: {
       ...gameState.seasonState,
-      kiMarktRunden: { seasonId: stand.seasonId, erledigt: [...new Set([...stand.erledigt, schritt])], wechsel: { ...stand.wechsel, [schritt]: wechsel } },
+      kiMarktRunden: {
+        seasonId: stand.seasonId,
+        erledigt: [...new Set([...stand.erledigt, schritt])],
+        wechsel: { ...stand.wechsel, [schritt]: wechsel },
+        geplatzt: { ...stand.geplatzt, [schritt]: geplatzt },
+      },
     },
   };
 }
@@ -99,6 +104,14 @@ function geschaefte(vorher: GameState, nachher: GameState): KiMarktWechsel[] {
     .filter((angebot) => angebot.status === "ausgefuehrt" && !schonDurch.has(angebot.id))
     .map((angebot) => ({ playerId: angebot.playerId, vonTeamId: angebot.verkaeuferTeamId, zuTeamId: angebot.kaeuferTeamId, betrag: angebot.preis ?? angebot.betrag }))
     .sort((a, b) => b.betrag - a.betrag);
+}
+
+/** Angebote mit einem Menschen, die in diesem Schritt geplatzt sind („Seit der letzten Runde“ nennt sie mit Grund). */
+function geplatzte(vorher: GameState, nachher: GameState): string[] {
+  const schon = new Set((vorher.seasonState.angebote ?? []).filter((angebot) => angebot.status === "gescheitert").map((angebot) => angebot.id));
+  return (nachher.seasonState.angebote ?? [])
+    .filter((a) => a.status === "gescheitert" && !schon.has(a.id) && (!kiAntwortetFuer(nachher, a.kaeuferTeamId) || !kiAntwortetFuer(nachher, a.verkaeuferTeamId)))
+    .map((a) => a.id);
 }
 
 /**
@@ -123,7 +136,7 @@ export function kiMarktRunde(input: { saveId: string; persistence: PersistenceSe
     vertrauenErstAmEnde(() => mitVollzugsTakt(MARKT_SCHRITT[schritt].vollzuege, rechne));
     const danach = persistence.getSaveById(saveId)!;
     wechsel = geschaefte(vorher.gameState, danach.gameState);
-    persistence.saveSingleplayerState(saveId, merkeSchritt(danach.gameState, schritt, wechsel), { status: danach.status });
+    persistence.saveSingleplayerState(saveId, merkeSchritt(danach.gameState, schritt, wechsel, geplatzte(vorher.gameState, danach.gameState)), { status: danach.status });
     gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
   };
   try {

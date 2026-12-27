@@ -22,7 +22,7 @@ export type MarktSatzTeil = { text: string; fett?: boolean };
 
 export type MarktBewegung = {
   id: string;
-  art: "wechsel" | "kampf" | "nachgelegt" | "gebot" | "ausgestiegen";
+  art: "geplatzt" | "wechsel" | "kampf" | "nachgelegt" | "gebot" | "ausgestiegen";
   playerId: string;
   /** Klub, dessen Wappen die Zeile trägt. */
   klubId: string;
@@ -150,6 +150,29 @@ export function marktBewegungen(gameState: GameState, teamId: string, runde: num
         folge,
       },
       gewicht({ playerId: w.playerId, klubIds: [w.vonTeamId, w.zuTeamId], betrag: w.betrag, dazu: 5 }),
+    );
+  }
+
+  // Ein geplatztes eigenes Geschäft steht ganz oben, mit dem Grund.
+  const geplatzt = new Set(stand?.seasonId === saison ? schritte.flatMap((s) => stand.geplatzt?.[s] ?? []) : []);
+  for (const a of angebote) {
+    if (!geplatzt.has(a.id) || (a.kaeuferTeamId !== teamId && a.verkaeuferTeamId !== teamId)) continue;
+    const name = spielerVon(gameState, a.playerId)?.name ?? "einen Spieler";
+    const verkauf = a.verkaeuferTeamId === teamId;
+    const andere = klubName(gameState, verkauf ? a.kaeuferTeamId : a.verkaeuferTeamId);
+    const grund = a.grund === "kader_voll" ? "Beim Käufer ist kein Kaderplatz frei" : angebotGrundText(a.grund) || "Der Wechsel ging nicht";
+    zeile(
+      {
+        id: `geplatzt-${a.id}`,
+        art: "geplatzt",
+        playerId: a.playerId,
+        klubId: verkauf ? a.kaeuferTeamId : a.verkaeuferTeamId,
+        satz: verkauf
+          ? [normal("Dein Verkauf von "), fett(name), normal(" an "), fett(andere), normal(" ist geplatzt")]
+          : [normal("Dein Kauf von "), fett(name), normal(" bei "), fett(andere), normal(" ist geplatzt")],
+        folge: `${grund}.`,
+      },
+      { gewicht: 200, mein: true },
     );
   }
 

@@ -27,6 +27,8 @@ import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { klubWert } from "@/lib/klub/klub-beziehung";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { angebotVorgangAktiv, fuehreAngeboteAus, kiAntwortetFuer, kiKaeuferAktiv, kiKaeuferBudget, legeAngebotAn, type AngebotAnlegenGrund } from "@/lib/market/angebot-vorgang";
+import { kaderAmWechselAktiv } from "@/lib/market/erwarteter-kader";
+import { platzFuerNeuesGebot } from "@/lib/market/kauf-zusage";
 import { tauschKandidatenFuer, tauschWertFuer, wechselWilleFuer, type Lage, type WechselWille } from "@/lib/market/angebots-tisch-zug";
 import { TISCH } from "@/lib/market/angebots-tisch";
 import { abRaster, kiZahlweise, verkaeuferSicht } from "@/lib/market/ki-kaeufer";
@@ -195,6 +197,8 @@ function legeNachfassAn(
     sicht: verkaeuferSicht(gameState, eintrag.verkaeuferTeamId),
   });
   if (!zahlweise) return { ok: false, grund: "keine_kasse" };
+  // HANDSCHLAG: nachgelegt wird nur, wenn neben dem schon Zugesagten noch Platz ist (beim Tausch bleibt der Kader gleich groß).
+  if (paket.art !== "tausch" && kaderAmWechselAktiv(gameState) && !platzFuerNeuesGebot(gameState, eintrag.kaeuferTeamId, eintrag.playerId)) return { ok: false, grund: "zu_viele_offene" };
   const angelegt = legeAngebotAn(gameState, {
     kaeuferTeamId: eintrag.kaeuferTeamId,
     playerId: eintrag.playerId,

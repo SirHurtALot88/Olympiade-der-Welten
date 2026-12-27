@@ -8,6 +8,7 @@
 import { vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { gespraechGrund } from "@/lib/market/angebot-gespraech";
 import { handschlagFuer } from "@/lib/market/handschlag";
+import { zusageHindernis } from "@/lib/market/handschlag-pruefung";
 import { wortbruchWarnung } from "@/lib/klub/klub-handel-lesen";
 import type { AngebotKlauseln, AngebotTischStand, AngebotVorgangRecord, GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { abloeseRatenBegrenzen, ersteRateSaisonFuerAngebot, verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
@@ -587,6 +588,8 @@ function legenVerkauf(gameState: GameState, lage: Lage, stand: AngebotTischStand
 
   if ((preis.preis === 0 || meinWert <= limit + 1e-9) && bezahlbar(gebot.betrag, gebot.raten, gebot.sofort)) {
     const einig: AngebotVorgangRecord = { ...mitPaket(gebot, paket), status: "angenommen", grund: null, tisch: { ...stand, ...mitWert(paket), letzterWert: meinWert, ihr: meinWert, ausgang: "einig", spruch: "Abgemacht. Hand drauf.", log: [...stand.log, { runde: stand.runde, mein: meinWert, ihr: meinWert }] } };
+    const hindert = handschlagGrund(ersetze(gameState, einig), einig, lage.richtung);
+    if (hindert) return { ok: false, grund: hindert };
     const nach = andereAbsagen(ersetze(gameState, einig), lage, angebot.id);
     return { ok: true, angebotId: angebot.id, gameState: mitGeduld(nach, lage, stand.punkte) };
   }
@@ -677,6 +680,8 @@ function legenKauf(gameState: GameState, lage: Lage, stand: AngebotTischStand, p
 
   if (antwort.status === "angenommen") {
     const einig: AngebotVorgangRecord = { ...angebot, status: "angenommen", grund: null, letztes: null, gegenBetrag: null, gegenSofort: null, gegenRaten: null, tisch: { ...basisStand, ihr: meinWert, ausgang: "einig", spruch: "Einverstanden. Hand drauf.", log: [...stand.log, { runde: stand.runde, mein: meinWert, ihr: meinWert }] } };
+    const hindert = handschlagGrund(ersetze(arbeit, einig), einig, lage.richtung);
+    if (hindert) return { ok: false, grund: hindert };
     return { ok: true, angebotId: angebot.id, gameState: ersetze(arbeit, einig) };
   }
   if (antwort.status === "abgelehnt" && antwort.grund !== "verhandlung_geplatzt") {
@@ -746,6 +751,14 @@ function ausstiegOderAntwort(gameState: GameState, angebot: AngebotVorgangRecord
 /** Zahle ich beim Verkauf mit Tausch drauf, muss das Geld da sein. */
 function kannDraufzahlen(gameState: GameState, lage: Lage, betrag: number): boolean {
   return betrag <= 0 || betrag <= kasseFreiFuerKauf(gameState, lage.meinTeamId, 0) + 1e-9;
+}
+
+/** HANDSCHLAG: warum diese Einigung nicht gelten kann (der Käufer hält sie nicht), aus Sicht dessen, der gerade am Tisch sitzt. */
+function handschlagGrund(gameState: GameState, angebot: AngebotVorgangRecord, richtung: TischRichtung): TischGrund | null {
+  const hindert = zusageHindernis(gameState, angebot);
+  if (!hindert) return null;
+  if (richtung === "verkauf") return hindert === "kader_voll" ? "kaeufer_kein_platz" : "kaeufer_kein_geld";
+  return hindert === "kader_voll" ? "kader_voll" : hindert === "vorstand_gehalt" ? "vorstand_budget" : "budget_reicht_nicht";
 }
 
 function kaufFrei(gameState: GameState, teamId: string, eigene: number): number {
@@ -846,6 +859,8 @@ export function tischZug(gameState: GameState, meinTeamId: string, ziel: TischZi
       aktualisiertAm: jetzt(gameState),
       tisch: einig,
     };
+    const hindert = handschlagGrund(ersetze(gameState, neu), neu, lage.richtung);
+    if (hindert) return { ok: false, grund: hindert };
     return { ok: true, angebotId: angebot.id, gameState: mitGeduld(ersetze(gameState, neu), lage, stand.punkte) };
   }
   if (zug.art === "aufstehen") {
