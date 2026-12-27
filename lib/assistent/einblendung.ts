@@ -8,17 +8,20 @@
 import { assistentFuer, offeneFaelle } from "@/lib/assistent/assistent-stand";
 import { erinnerungen, grosserHinweis, quittung, sortierteAnfragen } from "@/lib/assistent/vorausschau";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import type { EinsatzlisteLuecken } from "@/lib/foundation/einsatzliste-luecken-store";
 import { minuskartenFristFuer } from "@/lib/lineups/minuskarten-frist";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { UEBERLASTUNG_SCHWELLE } from "@/lib/training/spieltag-training";
 
-export type EinblendungZiel = "lineup" | "inboxV2" | "marketV2" | "teams" | "trainingCompact";
+export type EinblendungZiel = "lineup" | "inboxV2" | "marketV2" | "teams" | "trainingCompact" | "finances";
 
 export type EinblendungKnopf =
   | { art: "so_machen"; hinweis: string; label: string }
   | { art: "ansicht"; ansicht: EinblendungZiel; label: string }
-  | { art: "tisch"; angebotId: string; label: string };
+  | { art: "tisch"; angebotId: string; label: string }
+  | { art: "doch_nicht"; hinweis: string; label: string }
+  | { art: "luecken" | "andere_disziplin" | "karten"; label: string };
 
 export type Anliegen = {
   /** Gleicher Schlüssel = dieselbe Sache; „Lass mal“ und die Neu-Zahl hängen daran. */
@@ -82,7 +85,14 @@ export function anliegenFuer(gameState: GameState, teamId: string): Anliegen[] {
     });
   } else {
     const erledigt = quittung(gameState, teamId);
-    if (erledigt) aus.push({ schluessel: `erledigt:${matchdayId}:${erledigt.satz}`, satz: erledigt.satz, seiten: ["lineup", "lineupV2"] });
+    if (erledigt) {
+      aus.push({
+        schluessel: `erledigt:${matchdayId}:${erledigt.satz}`,
+        satz: erledigt.satz,
+        knopf: erledigt.zurueck ? { art: "doch_nicht", hinweis: erledigt.zurueck, label: "Doch nicht" } : undefined,
+        seiten: SEITEN.taktik,
+      });
+    }
   }
 
   if (matchdayId) {
@@ -130,6 +140,7 @@ export function anliegenFuer(gameState: GameState, teamId: string): Anliegen[] {
         schluessel: `minus:${matchdayId}:${frist.offen}`,
         satz: `${karten} noch offen. ${wann}`,
         grund: frist.strafpunkte > 0 ? `Liegen lassen kostet ${frist.strafpunkte} Punkte.` : undefined,
+        knopf: { art: "ansicht", ansicht: "lineup", label: "Zur Aufstellung" },
         seiten: SEITEN.taktik,
       });
     }
@@ -180,11 +191,38 @@ export function anliegenFuer(gameState: GameState, teamId: string): Anliegen[] {
       schluessel: e.schluessel === "vertraege" ? `vertraege:${gameState.season.id}:${e.text}` : e.schluessel,
       satz: e.text,
       playerId: e.playerId,
-      knopf: e.schluessel === "vertraege" ? { art: "ansicht", ansicht: "teams", label: "Zum Kader" } : undefined,
+      knopf:
+        e.schluessel === "sponsor"
+          ? { art: "ansicht", ansicht: "finances", label: "Zu den Finanzen" }
+          : e.schluessel === "vertraege" || e.schluessel.startsWith("klausel:")
+            ? { art: "ansicht", ansicht: "teams", label: "Zum Kader" }
+            : { art: "ansicht", ansicht: "lineup", label: "Zur Aufstellung" },
       seiten: e.schluessel === "sponsor" ? SEITEN.sponsor : e.schluessel === "vertraege" ? SEITEN.vertraege : SEITEN.kader,
     });
   }
   return aus;
+}
+
+/**
+ * Auf der Taktik-Seite zählt, was dort gerade steht (auch Ungespeichertes), und sie bietet die Knöpfe der Seite an:
+ * „Lücken füllen“ (nur die gewählte Disziplin), zur anderen Disziplin, zu den Formkarten.
+ */
+export function mitEinsatzliste(anliegen: readonly Anliegen[], stand: EinsatzlisteLuecken | null, matchdayId: string | undefined): Anliegen[] {
+  if (!stand) return [...anliegen];
+  const aus = anliegen.map((a): Anliegen => (a.schluessel.startsWith("minus:") ? { ...a, knopf: { art: "karten", label: "Karten zeigen" } } : a));
+  const stelle = aus.findIndex((a) => a.schluessel.startsWith("plaetze:"));
+  const ohne = aus.filter((a) => !a.schluessel.startsWith("plaetze:"));
+  const hier = stand.aktiv.frei > 0;
+  const ziel = hier ? stand.aktiv : stand.andere;
+  if (!stand.bedienbar || ziel.frei === 0) return ohne;
+  const satz = `In ${ziel.name} ${ziel.frei === 1 ? "ist noch ein Platz" : `sind noch ${ziel.frei} Plätze`} offen.`;
+  ohne.splice(stelle < 0 ? 0 : stelle, 0, {
+    schluessel: `plaetze:${matchdayId}:${ziel.name}:${ziel.frei}`,
+    satz: hier ? `${satz} Soll ich ${ziel.frei === 1 ? "ihn" : "sie"} füllen?` : satz,
+    knopf: hier ? { art: "luecken", label: "Ja, füllen" } : { art: "andere_disziplin", label: `Zu ${ziel.name}` },
+    seiten: SEITEN.taktik,
+  });
+  return ohne;
 }
 
 /* ------------------------------------------------------------------ Gemerktes im Browser, je Spielstand und Team */

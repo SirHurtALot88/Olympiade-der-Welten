@@ -53,6 +53,7 @@ import { pausenMarkenFuer } from "@/lib/assistent/pausen-marke";
 import { einsatzVersprechenFuer, versprechenHover, versprechenSatz, type EinsatzVersprechen } from "@/lib/morale/einsatz-versprechen";
 import { berechneDisziRang, berechneGegnerRaenge, ordneVierergruppe, type DisziRang, type GegnerRangZeile } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { setEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
+import { setEinsatzlisteLuecken } from "@/lib/foundation/einsatzliste-luecken-store";
 import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import { formationFuerSeite, type GelegteFormation } from "@/lib/lineups/formation";
 import { minMaxText, schaetzeGegnerAufstellung, type GegnerSchaetzung } from "@/lib/lineups/gegner-schaetzung";
@@ -782,6 +783,25 @@ export default function EinsatzlisteModern(props: Props) {
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, []);
+
+  // Offene Plätze für die Assistentin (27.12.): derselbe Stand und dieselben Aktionen wie hier auf der Seite.
+  const andereSeiteId: Seite = seite === "d1" ? "d2" : "d1";
+  const freiAktiv = slots.filter((s) => s.disciplineSide === seite && !selections[s.key]).length;
+  const freiAndere = slots.filter((s) => s.disciplineSide !== seite && !selections[s.key]).length;
+  const nameAktiv = disziplin(seite)?.displayName ?? seite.toUpperCase();
+  const nameAndere = disziplin(andereSeiteId)?.displayName ?? andereSeiteId.toUpperCase();
+  const lueckenBedienbar = kannVerteilen && Boolean(onApplyAssignments) && !festgelegt;
+  useEffect(() => {
+    setEinsatzlisteLuecken({
+      aktiv: { name: nameAktiv, frei: freiAktiv },
+      andere: { name: nameAndere, frei: freiAndere },
+      bedienbar: lueckenBedienbar,
+      fuellen: () => tastenRef.current.a(),
+      wechseln: () => tastenRef.current.d(),
+      karten: () => setKontextTab("karten"),
+    });
+  }, [nameAktiv, freiAktiv, nameAndere, freiAndere, lueckenBedienbar, setKontextTab]);
+  useEffect(() => () => setEinsatzlisteLuecken(null), []);
 
   /* ---------------- Kader ---------------- */
   const fokusBesetzer = fokusSlot ? selections[fokusSlot.key] ?? "" : "";

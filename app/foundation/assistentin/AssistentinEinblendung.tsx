@@ -10,9 +10,10 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ErzaehlMir } from "@/app/foundation/assistentin/ErzaehlMir";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
-import { EINBLENDUNG_LEER, anliegenFuer, einblendungGibtEs, ergaenze, leseEinblendungMerker, type Anliegen, type EinblendungMerker, type EinblendungZiel } from "@/lib/assistent/einblendung";
+import { EINBLENDUNG_LEER, anliegenFuer, einblendungGibtEs, ergaenze, leseEinblendungMerker, mitEinsatzliste, type Anliegen, type EinblendungMerker, type EinblendungZiel } from "@/lib/assistent/einblendung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
+import { abonniereEinsatzlisteLuecken, getEinsatzlisteLuecken } from "@/lib/foundation/einsatzliste-luecken-store";
 import { oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import { angebotsTischAktivFuer } from "@/lib/resolve/angebots-tisch";
 import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
@@ -93,7 +94,10 @@ export function AssistentinEinblendung(props: {
   // Selbst aufgeklappt auf einer Seite ohne eigenes Anliegen: gilt nur bis zum nächsten Seitenwechsel.
   const [geholtAuf, setGeholtAuf] = useState<string | null>(null);
 
-  const anliegen = useMemo(() => anliegenFuer(gameState, teamId), [gameState, teamId]);
+  const gerechnet = useMemo(() => anliegenFuer(gameState, teamId), [gameState, teamId]);
+  const einsatzliste = useSyncExternalStore(abonniereEinsatzlisteLuecken, getEinsatzlisteLuecken, () => null);
+  const aufTaktik = ansicht === "lineup" || ansicht === "lineupV2";
+  const anliegen = mitEinsatzliste(gerechnet, aufTaktik ? einsatzliste : null, gameState.matchdayState?.matchdayId);
   const offen = anliegen.filter((a) => !merker.abgetan.includes(a.schluessel));
   const hier = offen.filter((a) => a.seiten.includes(ansicht));
   const geholt = geholtAuf === ansicht;
@@ -160,7 +164,7 @@ export function AssistentinEinblendung(props: {
 
   const gesperrt = props.gesperrt || schreibt;
 
-  async function antworte(hinweis: string, antwort: "so_machen" | "lass_mal") {
+  async function antworte(hinweis: string, antwort: "so_machen" | "lass_mal" | "doch_nicht") {
     if (gesperrt) return;
     setSchreibt(true);
     setFehler(null);
@@ -198,7 +202,8 @@ export function AssistentinEinblendung(props: {
   // Ohne Angebotstisch führt „Ansehen“ ins Postfach. Auf der Zielseite selbst braucht es den Knopf nicht.
   const ziel: EinblendungZiel | null =
     knopf?.art === "ansicht" ? knopf.ansicht : knopf?.art === "tisch" && !angebotsTischAktivFuer(gameState) ? "inboxV2" : null;
-  const zeigeKnopf = knopf && ziel !== ansicht;
+  const zeigeKnopf = knopf && ziel !== ansicht && !(aufTaktik && ziel === "lineup");
+  const schreibKnopf = knopf?.art === "so_machen" || knopf?.art === "doch_nicht";
 
   return (
     <aside className="asse" style={abstand == null ? undefined : { bottom: abstand, maxHeight: `calc(100vh - ${abstand + 16}px)` }} aria-label="Deine Assistentin" data-testid="assistentin-einblendung">
@@ -239,9 +244,12 @@ export function AssistentinEinblendung(props: {
               type="button"
               className="asse-ja"
               data-testid="assistentin-ja"
-              disabled={knopf.art === "so_machen" && gesperrt}
+              disabled={schreibKnopf && gesperrt}
               onClick={() => {
-                if (knopf.art === "so_machen") void antworte(knopf.hinweis, "so_machen");
+                if (knopf.art === "so_machen" || knopf.art === "doch_nicht") void antworte(knopf.hinweis, knopf.art);
+                else if (knopf.art === "luecken") einsatzliste?.fuellen();
+                else if (knopf.art === "andere_disziplin") einsatzliste?.wechseln();
+                else if (knopf.art === "karten") einsatzliste?.karten();
                 else if (ziel) props.onAnsicht(ziel);
                 else if (knopf.art === "tisch") oeffneAngebotsTisch({ angebotId: knopf.angebotId });
               }}

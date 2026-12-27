@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { EINBLENDUNG_LEER, anliegenFuer, ergaenze, leseEinblendungMerker } from "@/lib/assistent/einblendung";
+import { EINBLENDUNG_LEER, anliegenFuer, ergaenze, leseEinblendungMerker, mitEinsatzliste } from "@/lib/assistent/einblendung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 describe("Assistentin als Einblendung", () => {
@@ -18,5 +18,21 @@ describe("Assistentin als Einblendung", () => {
   it("merkt Schlüssel einmal und begrenzt die Liste", () => {
     expect(ergaenze(["a"], ["a", "b"])).toEqual(["a", "b"]);
     expect(ergaenze(Array.from({ length: 80 }, (_, i) => `s${i}`), ["neu"])).toHaveLength(80);
+  });
+
+  it("bietet auf der Taktik-Seite „Lücken füllen“ an, erst für die gewählte, dann für die andere Disziplin", () => {
+    const nichts = () => {};
+    const stand = (frei: number, andere: number, bedienbar = true) => ({
+      aktiv: { name: "Mini DM", frei },
+      andere: { name: "Takeshi", frei: andere },
+      bedienbar,
+      fuellen: nichts,
+      wechseln: nichts,
+      karten: nichts,
+    });
+    expect(mitEinsatzliste([], stand(2, 6), "m1")[0]).toMatchObject({ satz: "In Mini DM sind noch 2 Plätze offen. Soll ich sie füllen?", knopf: { art: "luecken" } });
+    expect(mitEinsatzliste([], stand(0, 6), "m1")[0]!.knopf).toMatchObject({ art: "andere_disziplin", label: "Zu Takeshi" });
+    expect(mitEinsatzliste([], stand(0, 0), "m1")).toEqual([]);
+    expect(mitEinsatzliste([], stand(2, 6, false), "m1")).toEqual([]);
   });
 });
