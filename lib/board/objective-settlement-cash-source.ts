@@ -46,9 +46,9 @@ function roundCash(value: number) {
 /**
  * Die Cash-Wirkung der Vorstandsziele der AKTUELLEN Saison.
  *
- * Reihenfolge: Beleg zuerst, Projektion nur ohne Beleg.
+ * Reihenfolge: Beleg zuerst, Projektion nur ohne Beleg. `nurTeamIds` spart in der Projektion die Ziele der anderen Teams.
  */
-export function getObjectiveCashByTeam(gameState: GameState): ObjectiveSettlementCashSource {
+export function getObjectiveCashByTeam(gameState: GameState, nurTeamIds?: string[]): ObjectiveSettlementCashSource {
   const seasonId = gameState.season.id;
   const applyLog = (gameState.seasonState.objectiveRewardApplyLogs ?? []).find((log) => log.seasonId === seasonId) ?? null;
   const warnungen: string[] = [];
@@ -78,7 +78,7 @@ export function getObjectiveCashByTeam(gameState: GameState): ObjectiveSettlemen
   const byTeamId = new Map<string, number>();
   try {
     // Gerechnet wird wie die Abrechnung: auf dem Stand nach Sponsor, Apron, Gebäuden und Kreditraten.
-    const settlement = buildTeamSeasonObjectiveSettlement(gameState.nebelKasse ? gameState : gameStateAmSaisonende(gameState));
+    const settlement = buildTeamSeasonObjectiveSettlement(gameState.nebelKasse ? gameState : gameStateAmSaisonende(gameState), nurTeamIds);
     for (const [teamId, summary] of Object.entries(settlement.byTeamId)) {
       if (!summary) continue;
       byTeamId.set(teamId, roundCash(summary.cashDelta));

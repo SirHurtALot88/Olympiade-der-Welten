@@ -78,7 +78,7 @@ function rechne(gameState: GameState): GameState {
   try {
     let stand = gameState;
     stand = applyFormCardPenaltyWithRerank(stand, seasonId).gameState;
-    const sponsor = applySponsorSettlement({ gameState: stand, saveId: "prognose", phase: "season_end", execute: true, deductSalary: true });
+    const sponsor = applySponsorSettlement({ gameState: stand, saveId: "prognose", phase: "season_end", execute: true, deductSalary: true, nurKasse: true });
     if (sponsor.applied) stand = sponsor.gameState;
     const apron = applyApronSettlement({ gameState: stand, saveId: "prognose", execute: true });
     if (apron.applied) stand = apron.gameState;

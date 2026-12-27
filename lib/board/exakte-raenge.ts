@@ -21,7 +21,7 @@ export function exakteLigaRaenge(gameState: GameState, teamIds: string[]): NonNu
     return {};
   }
   // Nur nach dem letzten Spieltag: dann rechnet der Server die Vorstandsprognose wie die Abrechnung (sonst reicht der Rang oben).
-  const zielCash = alleSpieltageGewertet(gameState) ? getObjectiveCashByTeam(gameState).byTeamId : new Map<string, number>();
+  const zielCash = alleSpieltageGewertet(gameState) ? getObjectiveCashByTeam(gameState, teamIds).byTeamId : new Map<string, number>();
   const split = isLeagueSplitActive(gameState);
   return Object.fromEntries(
     teamIds.flatMap((teamId) => {
