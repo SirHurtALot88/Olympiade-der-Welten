@@ -71,6 +71,7 @@ import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
 import { kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
+import { klubGedaechtnisFortschreiben } from "@/lib/klub/klub-beziehung";
 import { verhandlungInteressenAktivFuer } from "@/lib/resolve/verhandlung-interessen";
 import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
 import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln";
@@ -891,6 +892,11 @@ export function winterKaeuferAntwortet(gameState: GameState, angebot: AngebotVor
  * laeuft die Frist der Menschen, Vorgaenge fruehere Saisons und ein Ueberhang an erledigten fallen weg. Rein; dieselbe Referenz ohne Aenderung.
  */
 export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null; kiAntworten?: boolean }): GameState {
+  // KLUB_GEDAECHTNIS (27.12.): was eben beantwortet wurde, merken sich die Manager; vor dem Kappen der erledigten Vorgänge.
+  return klubGedaechtnisFortschreiben(verwalteOhneGedaechtnis(gameState, opt));
+}
+
+function verwalteOhneGedaechtnis(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null; kiAntworten?: boolean }): GameState {
   const alle = gameState.seasonState.angebote ?? [];
   if (alle.length === 0) return gameState;
   const saison = gameState.season.id;
@@ -1174,7 +1180,7 @@ export function fuehreAngeboteAus(input: {
   });
   input.persistence.saveSingleplayerState(
     input.saveId,
-    { ...merkeAngebotVersuche(ersetzeAngebote(stand.gameState, neueListe), neueListe), logs: [...stand.gameState.logs, ...zeilen] },
+    klubGedaechtnisFortschreiben({ ...merkeAngebotVersuche(ersetzeAngebote(stand.gameState, neueListe), neueListe), logs: [...stand.gameState.logs, ...zeilen] }),
     { status: stand.status },
   );
   return ergebnisse;

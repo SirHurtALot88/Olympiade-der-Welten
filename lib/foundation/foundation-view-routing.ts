@@ -48,6 +48,7 @@ export const FOUNDATION_VIEW_IDS = [
   "changelog",
   "battleArena",
   "weltkarte",
+  "klubAkte",
 ] as const;
 
 export type FoundationViewId = (typeof FOUNDATION_VIEW_IDS)[number];
@@ -154,6 +155,9 @@ export function normalizeFoundationViewParam(view: string | null | undefined): F
   }
   if (view === "was-ist-neu" || view === "patchnotes" || view === "patch-notes") {
     return "changelog";
+  }
+  if (view === "klubAkte" || view === "klub-akte" || view === "klubs") {
+    return "klubAkte";
   }
   if (view === "weltkarte" || view === "karte" || view === "welt" || view === "world-map") {
     return "weltkarte";

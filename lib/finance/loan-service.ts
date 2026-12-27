@@ -39,7 +39,7 @@ import {
   ratenSicht,
 } from "@/lib/finance/kredit-raten";
 import { parseSeasonNumber } from "@/lib/season/transfer-standings-balance";
-import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
+import { klubWert } from "@/lib/klub/klub-beziehung";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { resolveTeamLiquidityBufferTarget } from "@/lib/ai/planner-cash-buffer-policy";
@@ -235,9 +235,9 @@ function getTeamMarketValueTotal(gameState: GameState, teamId: string): number {
   return row?.marketValueTotal ?? 0;
 }
 
-/** Numerischer Beziehungswert (0 wenn kein Eintrag vorliegt), siehe `getTeamRelationship`. */
-function getTeamRelationshipValue(fromTeamId: string, toTeamId: string): number {
-  return getTeamRelationship(fromTeamId, toTeamId)?.value ?? 0;
+/** Numerischer Beziehungswert (0 wenn kein Eintrag vorliegt); mit KLUB_GEDAECHTNIS der bleibende Wert, sonst das Beziehungsblatt. */
+function getTeamRelationshipValue(gameState: GameState, fromTeamId: string, toTeamId: string): number {
+  return klubWert(gameState, fromTeamId, toTeamId);
 }
 
 /**
@@ -532,7 +532,7 @@ export function buildLoanOffers(
       ? Math.max(0, (lenderControl?.lendingBudget ?? 0) - getTeamLentOutTotal(gameState, lender.teamId))
       : Number.POSITIVE_INFINITY;
     if (lenderIstManuell && manuellerRahmen < principal) continue;
-    const relationshipValue = getTeamRelationshipValue(lender.teamId, borrowerTeamId);
+    const relationshipValue = getTeamRelationshipValue(gameState, lender.teamId, borrowerTeamId);
     if (relationshipValue <= RIVAL_CUTOFF) continue;
 
     let lenderOfferAmount = computeLenderOfferAmount(gameState, lender.teamId, { relationshipValue, borrowerTeamId });
@@ -658,7 +658,7 @@ export function originateLoan(
     if (!lender) {
       return { ok: false, loan: null, reason: "lender_not_found", capacity: 0, terms: null, gameState };
     }
-    relationshipValue = getTeamRelationshipValue(lenderTeamId, input.borrowerTeamId);
+    relationshipValue = getTeamRelationshipValue(gameState, lenderTeamId, input.borrowerTeamId);
     if (relationshipValue <= RIVAL_CUTOFF) {
       return { ok: false, loan: null, reason: "lender_hostile_relationship", capacity: 0, terms: null, gameState };
     }
@@ -823,7 +823,7 @@ export function stockeSaisonKreditAuf(gameState: GameState, loanId: string, betr
   const geberKann =
     geber != null &&
     (getTeamControlSettings(gameState, geber)?.controlMode ?? "ai") === "ai" &&
-    nurUeberschuss(gameState, geber, computeLenderOfferAmount(gameState, geber, { relationshipValue: getTeamRelationshipValue(geber, loan!.borrowerTeamId), borrowerTeamId: loan!.borrowerTeamId }), plus) >= plus;
+    nurUeberschuss(gameState, geber, computeLenderOfferAmount(gameState, geber, { relationshipValue: getTeamRelationshipValue(gameState, geber, loan!.borrowerTeamId), borrowerTeamId: loan!.borrowerTeamId }), plus) >= plus;
   if (!loan || (loan.zweck !== "saison" && loan.uebergangsFensterSaison == null) || loan.status === "paid" || (loan.lenderType !== "bank" && !geberKann) || !(plus > 0) || !saisonKreditAktivFuer(gameState)) {
     return { ok: false, loan: null, gameState };
   }

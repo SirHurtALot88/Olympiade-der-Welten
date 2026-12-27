@@ -86,6 +86,8 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
     label: "Markt",
     items: [
       { id: "marketV2", label: "Transfermarkt", tooltip: "Kaufen, verkaufen und verhandeln.", icon: "⇄" },
+      // Klub-Akte (27.12., KM1): wie die Manager zu uns stehen und was bei ihnen hängen geblieben ist.
+      { id: "klubAkte", label: "Klub-Akte", tooltip: "Wie die anderen Klubs zu euch stehen und woran sich ihre Manager erinnern.", icon: "♟" },
       { id: "scoutingCenterV2", label: "Scouting", tooltip: "Reports, Watchlist und Empfehlungen.", icon: "◐" },
     ],
   },

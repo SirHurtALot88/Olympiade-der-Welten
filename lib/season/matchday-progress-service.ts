@@ -7,6 +7,7 @@ import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { bucheVersprechenTruhen } from "@/lib/ausruestung/ausruestung-helden";
 import { managerKarussellNachSpieltag } from "@/lib/season/manager-karussell";
+import { klubGedaechtnisFortschreiben } from "@/lib/klub/klub-beziehung";
 import { menschenNachSpieltag } from "@/lib/season/menschen-nach-spieltag";
 import { formLenkungFuerSpieltag } from "@/lib/morale/form-lenken";
 import { marketingAktionenNachSpieltag } from "@/lib/marketing/marketing-aktionen-takt";
@@ -538,9 +539,11 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     gewertet: spieltagNr,
     naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,
   });
+  // KLUB_GEDAECHTNIS (27.12., lib/klub/klub-beziehung.ts): fälligen Saisonwechsel nachholen und Kredit-Taten buchen. Vor dem Karussell: Die Tat merkt sich, wer heute noch im Amt ist. Ohne Stempel dieselbe Referenz.
+  const nextGameStateGedaechtnis: GameState = klubGedaechtnisFortschreiben(nextGameStateMenschen);
   // MANAGER-KARUSSELL (27.12., lib/season/manager-karussell.ts, Stempel `managerKarussell`): höchstens eine Entlassung bei den KI-Klubs.
   // Vor Merkliste und Geboten, damit der neue Manager sie schon prägt. Ohne Stempel oder Anlass dieselbe Referenz.
-  const nextGameState: GameState = managerKarussellNachSpieltag(nextGameStateMenschen, {
+  const nextGameState: GameState = managerKarussellNachSpieltag(nextGameStateGedaechtnis, {
     saveId: prepared.saveId,
     matchdayId: prepared.currentMatchdayId,
     gewertet: spieltagNr,

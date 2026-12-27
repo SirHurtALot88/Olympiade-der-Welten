@@ -1,0 +1,106 @@
+/*
+ * KLUB-AKTE (27.12., KM1). Vorlage: Mockup `5-klub-akte`. Drei Spalten, alles in em, die Wurzel setzt die Schriftgröße:
+ * sie wächst mit dem Fenster (2560x1440 füllt, 1920x1080 und 1710x1112 quetschen nichts). Alle Klassen beginnen mit `kakte`.
+ */
+.kakte {
+  --kakte-tafel: #10151f;
+  --kakte-freund: #5fd598;
+  --kakte-bekannt: #6cc7ff;
+  --kakte-angespannt: #ff9f43;
+  --kakte-feind: #ff6b63;
+  display: grid;
+  grid-template-columns: minmax(0, 26fr) minmax(0, 44fr) minmax(0, 25fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.75em;
+  height: max(640px, var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))));
+  box-sizing: border-box;
+  color: var(--bc-tinte);
+  font-family: var(--bc-zahl);
+  font-size: clamp(12px, min(0.84vw, 1.55vh), 26px);
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
+  background: transparent;
+}
+.kakte:has(> .kakte-hinweis) { grid-template-rows: auto minmax(0, 1fr); }
+.kakte h1, .kakte h2, .kakte h3 { font-family: var(--bc-haus); font-weight: 700; font-style: italic; margin: 0; padding: 0 0.2em 0 0; }
+.kakte button { font: inherit; color: inherit; cursor: pointer; }
+.kakte ul { list-style: none; margin: 0; padding: 0; }
+.kakte p { margin: 0; }
+
+.kakte-hinweis { grid-column: 1 / -1; color: var(--bc-leise); }
+
+.kakte-links, .kakte-mitte, .kakte-rechts { background: var(--kakte-tafel); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); min-width: 0; min-height: 0; }
+.kakte-links, .kakte-rechts { display: flex; flex-direction: column; padding: 0.8em; gap: 0.6em; }
+.kakte-links h2 { font-size: 1.35em; color: var(--bc-creme); }
+
+.kakte-liste { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.3em; }
+.kakte-liste hr { border: 0; border-top: 1px solid var(--bc-linie); margin: 0.2em 0; width: 100%; }
+.kakte .kakte-zeile { display: flex; align-items: center; gap: 0.7em; text-align: left; background: none; border: 1px solid transparent; border-radius: 0.5em; padding: 0.45em 0.6em; flex: 1 0 auto; max-height: 4.6em; }
+.kakte .kakte-zeile:hover { border-color: var(--bc-linie-2); }
+.kakte .kakte-zeile.an { border-color: var(--bc-gold); background: rgba(240, 195, 90, 0.1); }
+.kakte-zeile .kakte-wappen { width: 2.7em; height: 2.7em; }
+.kakte-zeile.mensch .kakte-wappen { outline: 2px solid var(--kakte-bekannt); border-radius: 0.35em; }
+.kakte-zeile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.kakte-zeile-text b { font-size: 1.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kakte-zeile-text span { color: var(--bc-leise); font-size: 0.88em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kakte-zeile em { font-style: normal; font-weight: 700; white-space: nowrap; }
+.kakte-wappen { width: 3.6em; height: 3.6em; object-fit: contain; flex: none; }
+.kakte-initialen { display: inline-grid; place-items: center; background: var(--bc-flaeche-2); border-radius: 0.35em; font-weight: 700; }
+
+.kakte .freund { --kakte-ton: var(--kakte-freund); }
+.kakte .bekannt { --kakte-ton: var(--kakte-bekannt); }
+.kakte .neutral { --kakte-ton: var(--bc-leise); }
+.kakte .angespannt { --kakte-ton: var(--kakte-angespannt); }
+.kakte .feind { --kakte-ton: var(--kakte-feind); }
+.kakte-zeile em { color: var(--kakte-ton); }
+
+.kakte-mitte { display: flex; flex-direction: column; overflow: hidden; }
+.kakte-bild { position: relative; flex: 1 1 0; min-height: 11em; overflow: hidden; display: grid; place-items: center; }
+.kakte-bild > .kakte-portraet { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; image-rendering: pixelated; }
+.kakte-bild.ohne > .kakte-wappen { width: 9em; height: 9em; }
+.kakte-namen { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.6em 1.2em 0.6em; background: linear-gradient(180deg, transparent, var(--kakte-tafel) 80%); }
+.kakte-namen h2 { font-size: 2.2em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kakte-namen p { font-size: 1.05em; }
+.kakte-namen span { color: var(--bc-leise); font-size: 0.92em; }
+.kakte-unten { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 0.5em 1.2em 0.9em; display: flex; flex-direction: column; gap: 0.6em; }
+.kakte-unten blockquote { margin: 0; background: var(--bc-creme); color: #1a1408; border-radius: 0.6em; padding: 0.7em 1em; font-size: 1.12em; font-weight: 600; }
+.kakte-unten h3 { font-size: 1.2em; color: var(--bc-creme); }
+.kakte-unten li { position: relative; padding: 0.35em 0 0.45em 1.8em; border-bottom: 1px solid var(--bc-linie); display: flex; flex-direction: column; }
+.kakte-unten li:last-child { border-bottom: 0; }
+.kakte-unten li::before { content: ""; position: absolute; left: 0.1em; top: 0.75em; width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--kakte-freund); }
+.kakte-unten li.schlecht::before { background: var(--kakte-feind); border-radius: 0.1em; transform: rotate(45deg); }
+.kakte-unten li span, .kakte-leer, .kakte-fuss { color: var(--bc-leise); font-size: 0.9em; }
+
+.kakte-rechts { overflow-y: auto; }
+.kakte-rechts h3 { font-size: 1.2em; color: var(--bc-creme); margin-top: 0.3em; }
+.kakte-stand { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; padding: 0.7em 0.6em; background: var(--bc-flaeche-2); border-radius: 0.6em; border-bottom: 3px solid var(--kakte-ton); }
+.kakte-stand > div { text-align: center; min-width: 0; display: flex; flex-direction: column; }
+.kakte-stand span { color: var(--bc-leise); font-size: 0.88em; }
+.kakte-stand b { font-family: var(--bc-haus); font-style: italic; font-size: 1.75em; color: var(--kakte-ton); padding: 0 0.15em; }
+.kakte-stand small { color: var(--bc-stumm); font-size: 0.8em; }
+.kakte-wirkung li { position: relative; padding: 0.25em 0 0.25em 1.4em; }
+.kakte-wirkung li::before { content: ""; position: absolute; left: 0.15em; top: 0.65em; width: 0.5em; height: 0.5em; transform: rotate(45deg); background: var(--bc-gold); }
+.kakte-wirkung li.schlecht::before { background: var(--kakte-feind); }
+.kakte-wirkung li.gut::before { background: var(--kakte-freund); }
+.kakte-duell { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; }
+.kakte-duell > div { border: 1px solid var(--bc-linie-2); border-radius: 0.5em; padding: 0.45em 0.8em; display: flex; flex-direction: column; }
+.kakte-duell b { font-size: 1.9em; line-height: 1.05; }
+.kakte-duell span { color: var(--bc-leise); font-size: 0.88em; }
+.kakte-kredit { background: var(--bc-creme); color: #1a1408; border-radius: 0.3em; padding: 0.5em 0.8em; font-weight: 600; }
+.kakte-station { color: var(--bc-leise); }
+.kakte-tasten { margin-top: auto; display: flex; flex-direction: column; gap: 0.55em; }
+.kakte .kakte-knopf { flex: none; text-align: center; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-2); border-radius: 0.4em; padding: 0.65em 1em; font-weight: 700; }
+.kakte .kakte-knopf:hover { border-color: var(--bc-gold); }
+.kakte .kakte-knopf.gold { background: var(--bc-gold); border-color: var(--bc-gold); color: #1a1408; }
+.kakte-kein { padding: 2em; color: var(--bc-leise); }
+.kakte-skala-bahn { position: relative; height: 0.55em; margin: 0.3em 0.3em 0; border-radius: 1em; background: linear-gradient(90deg, var(--kakte-feind), var(--kakte-angespannt) 30%, #5a6579 50%, var(--kakte-bekannt) 70%, var(--kakte-freund)); }
+.kakte-skala-bahn i { position: absolute; top: 50%; width: 1.1em; height: 1.1em; transform: translate(-50%, -50%) rotate(45deg); background: var(--bc-creme); border: 2px solid var(--kakte-tafel); }
+.kakte-skala-enden { display: flex; justify-content: space-between; margin-top: 0.45em; color: var(--bc-stumm); font-size: 0.8em; }
+.kakte-geschaefte li { display: flex; flex-direction: column; padding: 0.3em 0; border-bottom: 1px solid var(--bc-linie); }
+.kakte-geschaefte span { color: var(--bc-leise); font-size: 0.88em; }
+.kakte-tickt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25em 0.8em; margin: 0; }
+.kakte-tickt dt { color: var(--bc-stumm); font-weight: 700; }
+.kakte-tickt dd { margin: 0; }
+.kakte-abgeben li { display: flex; justify-content: space-between; gap: 0.8em; padding: 0.25em 0; border-bottom: 1px solid var(--bc-linie); }
+.kakte-abgeben span { color: var(--bc-leise); white-space: nowrap; }

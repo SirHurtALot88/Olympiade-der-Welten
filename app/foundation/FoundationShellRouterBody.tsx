@@ -353,6 +353,11 @@ const FoundationChangelogHost = dynamic(() => import("@/app/foundation/changelog
   loading: () => <FoundationPanelSkeleton label="Changelog wird geladen…" />,
 });
 
+const KlubAkteSeite = dynamic(() => import("@/app/foundation/klub-akte/KlubAkteSeite"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Klub-Akte wird geladen…" />,
+});
+
 const WeltkarteSeite = dynamic(() => import("@/app/foundation/weltkarte/WeltkarteSeite"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Weltkarte wird geladen…" />,
@@ -3637,6 +3642,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
           {activeView === "saisonFeier" || activeView === "erinnerungsfotos" ? (
             <SaisonendeFeier {...saisonendeFeierProps} start={activeView === "erinnerungsfotos" ? "galerie" : "feier"} />
+          ) : null}
+
+          {activeView === "klubAkte" ? (
+            <KlubAkteSeite
+              gameState={gameState}
+              meinTeamId={activeManagerTeamId}
+              onOpenTeam={(teamId) => openTeamProfileById(teamId)}
+              onOpenMarkt={() => setFoundationView("marketV2", setActiveView, { push: true })}
+            />
           ) : null}
 
           {activeView === "weltkarte" ? <WeltkarteSeite spieler={gameState.players} onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)} /> : null}

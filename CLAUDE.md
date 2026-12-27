@@ -168,3 +168,4 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Leitzins, Dispo (`OLY_ZINSEN`) | `docs/regeln/zinsen.md` | Kredite, Minus |
 | KI: Duelle, Klub-Plan, GM | `docs/regeln/ki-duell.md`, `klub-plan.md`, `manager-karussell.md` | KI |
 | Glossar: englische Kennung ↔ deutscher Name (Traits, Gebäude) | `docs/regeln/glossar-namen.md` | Chris sagt „Trait“, „Recovery Center“ o. ä. |
+|Klub-Gedächtnis|`docs/regeln/klub-gedaechtnis.md`|KM1|
