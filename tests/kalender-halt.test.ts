@@ -190,3 +190,25 @@ describe("Sperren", () => {
     expect(meldeKalenderFertig(gs, { teamId: "T-A", wocheNr: 1 })).toMatchObject({ ok: false, grund: "draft_laeuft" });
   });
 });
+
+describe("zu dritt", () => {
+  const drei = raum([
+    { id: "chris", role: "host", team: "T-A" },
+    { id: "franky", role: "player", team: "T-B" },
+    { id: "ramona", role: "player", team: "T-C" },
+  ]);
+  (drei.roomParticipants[2] as { ownerId?: string }).ownerId = "ramona_local";
+
+  it("die Woche geht erst weiter, wenn alle drei fertig sind, und nennt die fehlenden", () => {
+    let gs = spiel({ ramona: true });
+    // Ramona steht sonst auf Halbautomatik (Transfers selbst), in Preseason-Woche 1 ist Vorstand und Sponsor KI: alles selbst.
+    gs = delegiere(gs, "T-C", { stufe: "voll_selbst" });
+    const chris = fertig(gs, "T-A", drei);
+    expect(chris.weiter).toBe(false);
+    expect(chris.wartetAuf).toEqual(["franky", "ramona"]);
+    const franky = fertig(chris.gameState, "T-B", drei);
+    expect(franky.weiter).toBe(false);
+    expect(franky.wartetAuf).toEqual(["ramona"]);
+    expect(fertig(franky.gameState, "T-C", drei).weiter).toBe(true);
+  });
+});

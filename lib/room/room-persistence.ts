@@ -42,6 +42,7 @@
 import type Database from "better-sqlite3";
 
 import { getDatabase } from "@/lib/persistence/sqlite";
+import { RAUM_SITZE } from "@/lib/room/rejoin";
 import type { CoachRole, OlyRoomState, RoomRealtimeEvent } from "@/types/game";
 import type { RoomSeat, RuntimeRoom } from "@/types/room";
 
@@ -362,7 +363,7 @@ export function persistRuntimeRoom(room: RuntimeRoom): void {
         payload_json: JSON.stringify(kuerzeChronikFuerAblage(state)),
       });
 
-      for (const role of ["A", "B"] as const) {
+      for (const role of RAUM_SITZE) {
         const seat = room.seats[role];
         if (!seat) continue;
         upsertSeat.run({
