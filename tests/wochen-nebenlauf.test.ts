@@ -4,6 +4,8 @@
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { GET as versionGet } from "@/app/api/singleplayer-state/version/route";
+import { beginneLauf, wochenLaufSchluessel } from "@/lib/season/laufende-laeufe";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { entsperreSpielstand, schreibsperreGrund } from "@/lib/persistence/schreibsperre";
 import { resetDatabaseForTests } from "@/lib/persistence/sqlite";
@@ -94,4 +96,13 @@ describe("Wochenende im Nebenlauf", () => {
     expect(takte).toBeGreaterThan(5);
     expect(schreibsperreGrund(saveId)).toBeNull();
   }, 180_000);
+
+  it("sagt den Browsern, dass die Woche noch rechnet, damit sie den halben Stand nicht zeigen", async () => {
+    const rechnet = async () =>
+      ((await (await versionGet(new Request(`http://localhost/api/singleplayer-state/version?saveId=${saveId}`))).json()) as { wocheRechnet: boolean }).wocheRechnet;
+    const frei = beginneLauf(wochenLaufSchluessel(saveId));
+    expect(await rechnet()).toBe(true);
+    frei?.();
+    expect(await rechnet()).toBe(false);
+  });
 });

@@ -1310,8 +1310,9 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       if (beschaeftigt()) return;
       const params = new URLSearchParams({ saveId: activeSaveId });
       const response = await fetch(`/api/singleplayer-state/version?${params.toString()}`, { cache: "no-store" });
-      const payload = (await response.json()) as { ok?: boolean; saveVersion?: number };
-      if (cancelled || !response.ok || !payload.ok || typeof payload.saveVersion !== "number") return;
+      const payload = (await response.json()) as { ok?: boolean; saveVersion?: number; wocheRechnet?: boolean };
+      // `wocheRechnet`: die neue Woche ist erst halb fertig, sie kommt mit den Antworten der Klubs in einem Stück.
+      if (cancelled || !response.ok || !payload.ok || payload.wocheRechnet || typeof payload.saveVersion !== "number") return;
       const laden = sollStandNachladen({
         serverVersion: payload.saveVersion,
         clientVersion: gameStateRef.current.saveVersion ?? 0,

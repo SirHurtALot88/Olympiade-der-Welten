@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { laeuftSchon, wochenLaufSchluessel } from "@/lib/season/laufende-laeufe";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -35,5 +36,7 @@ export async function GET(request: Request) {
     saveVersion: save.saveVersion ?? 0,
     signature,
     contentSignature,
+    // Das Ende einer Woche rechnet noch: der Stand hat die neue Woche schon, aber noch ohne die Antworten der Klubs.
+    wocheRechnet: laeuftSchon(wochenLaufSchluessel(save.saveId)),
   });
 }
