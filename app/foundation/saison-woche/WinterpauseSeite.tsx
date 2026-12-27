@@ -201,7 +201,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
             {feld("Dein Preis", `Marktwert ${c(mw)}`)}
             {regler(playerId, preis, preisSchritt(mw), Math.max(preis, mw * 4))}
             {knopf(`Für ${c(preis)} anbieten`, () => void fordern(preis))}
-            {knopf("Bleibt hier", () => void ablehnen(), "leise")}
+            {knopf("Absagen", () => void ablehnen(), "leise")}
           </>
         );
       }
@@ -217,9 +217,10 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       }
       return (
         <>
-          {knopf(`${c(beste.betrag)} annehmen`, () => void annehmen())}
-          {woche === 2 ? knopf("Verhandeln", () => verhandeln(playerId, beste.id), "gold") : null}
-          {knopf(woche === 3 ? "Absagen" : "Behalten", () => void ablehnen(), "leise")}
+          {knopf("Annehmen", () => void annehmen())}
+          {/* In Woche 3 antwortet nur noch der Tisch sofort; eine Forderung per Zeile käme zu spät. */}
+          {knopf("Verhandeln", () => verhandeln(playerId, beste.id), "gold", woche === 3 && !angebotsTischMoeglich(gameState, { angebotId: beste.id }))}
+          {knopf("Absagen", () => void ablehnen(), "leise")}
         </>
       );
     }
@@ -242,8 +243,8 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       }
       return (
         <>
-          {knopf(`${c(forderung)} zahlen`, () => void zahlen())}
-          {woche < 3 && !a.letztes ? knopf("Verhandeln", () => verhandeln(playerId, a.id), "gold") : null}
+          {knopf("Annehmen", () => void zahlen())}
+          {knopf("Verhandeln", () => verhandeln(playerId, a.id), "gold", Boolean(a.letztes) || (woche === 3 && !angebotsTischMoeglich(gameState, { angebotId: a.id })))}
           {knopf("Absagen", () => void absagen(), "leise")}
         </>
       );
@@ -449,8 +450,12 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
             <h2>Dein Markt</h2>
             <small>
               {brett.anfragen === 1 ? "1 Anfrage" : `${brett.anfragen} Anfragen`}
-              {ohnePlatz > 0 ? `, ${ohnePlatz} weitere im Transfermarkt` : ""}
             </small>
+            {ohnePlatz > 0 ? (
+              <button type="button" className="wp-kleine" onClick={() => oeffne.ansicht("marketV2")}>
+                {ohnePlatz === 1 ? "1 weitere im Transfermarkt" : `${ohnePlatz} weitere im Transfermarkt`}
+              </button>
+            ) : null}
             {brett.abgesagt.length ? (
               <button type="button" className="wp-kleine" aria-expanded={kleineOffen} onClick={() => setKleineOffen((alt) => !alt)}>
                 {brett.abgesagt.length === 1 ? "1 kleine sagt die Assistentin ab" : `${brett.abgesagt.length} kleine sagt die Assistentin ab`}
