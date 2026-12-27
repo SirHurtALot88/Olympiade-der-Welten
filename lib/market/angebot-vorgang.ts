@@ -46,6 +46,7 @@ import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { angebotLebt, angebotReserviert, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
+import { hoechstensKaufpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
 import { auslandVertragVon, istAuslandKlubId, sichtFuerSpieler, sichtFuerVerein, vereinsName } from "@/lib/market/ausland-direktkauf";
@@ -261,7 +262,9 @@ export function legeAngebotAn(
   // TRANSFER_GELD_SOFORT: fuer ihn ist schon Geld geflossen, er ist vergeben.
   if (spielerSchonBezahlt(gameState, input.playerId)) return { ok: false, grund: SCHON_VERKAUFT_GRUND };
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
-  const betrag = runde(input.betrag);
+  // ZU_HABEN: für ein frisches Schnäppchen zahlt ein KI-Klub höchstens den Kaufpreis (keine Geldmaschine).
+  const vonKi = input.anbieterart === "ki";
+  const betrag = vonKi ? hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.betrag)) : runde(input.betrag);
   const marktwert = marktwertFuer(gameState, spieler);
   if (marktwert > 0 && betrag > marktwert * ANGEBOT_MAX_VIELFACHES_MW) return { ok: false, grund: "betrag_zu_hoch" };
   const restSaisons = roster.contractLength ?? 0;
@@ -303,8 +306,8 @@ export function legeAngebotAn(
     betrag,
     ...(ratenPlan.raten > 0 ? { raten: ratenPlan.raten, sofort: ratenPlan.sofort } : {}),
     ...(klauseln ? { klauseln } : {}),
-    ...(input.kiZahlung != null && input.kiZahlung > 0 ? { kiZahlung: runde(input.kiZahlung) } : {}),
-    ...(input.kiLernGrenze != null && input.kiLernGrenze > 0 ? { kiLernGrenze: runde(input.kiLernGrenze) } : {}),
+    ...(input.kiZahlung != null && input.kiZahlung > 0 ? { kiZahlung: hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.kiZahlung)) } : {}),
+    ...(input.kiLernGrenze != null && input.kiLernGrenze > 0 ? { kiLernGrenze: hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.kiLernGrenze)) } : {}),
     ...(input.kiZahlung != null && input.kiZahlung > 0 ? { kiVerlauf: [{ von: "kaeufer" as const, art: "gebot" as const, betrag }] } : {}),
     gestelltAm: jetzt(gameState),
     status: ausstieg ? "angenommen" : "offen",
@@ -404,7 +407,8 @@ export function antworteAlsVerkaeufer(gameState: GameState, verkaeuferTeamId: st
   if (antwort.art === "ablehnen") return aendere(gameState, mitStatus(angebot, gameState, "abgelehnt", { grund: null }));
   // Beim Vermittler nur mit `verkaufsWege` und wenn der Klub weiss, was er hoechstens zahlt (Klubs unserer Ligen).
   if (angebot.vermittler && !(verkaufsWegeAktivFuer(gameState) && angebot.kiZahlung != null && kiKaeuferAktiv(gameState))) return { ok: false, grund: "nicht_mehr_offen" };
-  const gegen = runde(antwort.betrag);
+  // ZU_HABEN: mehr als den Kaufpreis fordert man von einem KI-Klub für ein frisches Schnäppchen nicht nach.
+  const gegen = angebot.anbieterart === "ki" ? hoechstensKaufpreis(gameState, verkaeuferTeamId, angebot.playerId, runde(antwort.betrag)) : runde(antwort.betrag);
   if (!Number.isFinite(gegen) || gegen <= angebot.betrag) return { ok: false, grund: "betrag_ungueltig" };
   // Ein Mensch fordert mehr bei gleicher Zahlweise (gleicher Sofortbetrag, gleiche Ratenzahl, hoehere Ratensumme).
   return aendere(
@@ -471,7 +475,7 @@ export function bessereAngebotNach(
   if (angebot.status !== "gegenforderung") return { ok: false, grund: "nicht_mehr_offen" };
   if (angebot.letztes) return { ok: false, grund: "letztes_angebot" };
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
-  const betrag = runde(input.betrag);
+  const betrag = angebot.anbieterart === "ki" ? hoechstensKaufpreis(gameState, angebot.verkaeuferTeamId, angebot.playerId, runde(input.betrag)) : runde(input.betrag);
   const spieler = gameState.players.find((eintrag) => eintrag.id === angebot.playerId);
   const marktwert = spieler ? marktwertFuer(gameState, spieler) : 0;
   if (marktwert > 0 && betrag > marktwert * ANGEBOT_MAX_VIELFACHES_MW) return { ok: false, grund: "betrag_zu_hoch" };

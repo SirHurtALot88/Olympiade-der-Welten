@@ -30,6 +30,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { readFoundationRoomContextFromLocation } from "@/lib/room/foundation-room-context-client";
+import { zuHabenWochenSatz } from "@/lib/market/zu-haben";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 
 import "./winterpause.css";
@@ -394,6 +395,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       <WochenSeite
         kontext={kontext}
         aufgaben={aufgaben}
+        leerText={zuHaben ? zuHabenWochenSatz(zh.eintraege.filter((e) => !e.wahl.weg && !e.angebot).length) : null}
         ohneStreifen
         spaltenRaster={zuHaben ? "23em minmax(0, 1fr)" : undefined}
         warteText="Die Klubs verhandeln …"

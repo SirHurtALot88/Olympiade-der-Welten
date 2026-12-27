@@ -28,6 +28,7 @@ const STADION = "/sprites/stadion/stadion-grund.png";
 export default function WochenSeite({
   kontext,
   aufgaben,
+  leerText,
   fertigHinweis,
   nichtsTun,
   kiKnopf,
@@ -44,6 +45,7 @@ export default function WochenSeite({
 }: {
   kontext: WochenSeitenProps;
   aufgaben: readonly WochenAufgabe[];
+  leerText?: string | null;
   /** Was nach „Fertig“ passiert (steht beim Darüberfahren über dem Knopf der Kopfzeile). */
   fertigHinweis: string;
   nichtsTun?: WochenNichtsTun | null;
@@ -144,6 +146,7 @@ export default function WochenSeite({
         </div>
         <WochenSpalte
           aufgaben={aufgaben}
+          leerText={leerText}
           nichtsTun={nichtsTun}
           mitspieler={mitspieler}
           kiKnopf={kiKnopf}

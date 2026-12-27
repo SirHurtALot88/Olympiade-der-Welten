@@ -20,6 +20,7 @@ import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read
 import {
   schwacheDisziplinen,
   waehleZuHaben,
+  zuBilligOhneHaken,
   zuHabenGrundKurz,
   zuHabenGrundLang,
   zuHabenHaken,
@@ -146,9 +147,18 @@ export function zuHabenEintraege(
       eigenes: r.eigenes,
     };
   });
-  const gewaehlt = waehleZuHaben(kandidaten.filter((k) => !k.eigenes));
+  const hakenVon = (k: (typeof kandidaten)[number]) =>
+    zuHabenHaken({
+      zuege: k.item.traitsNegative ?? [],
+      verdeckt: k.item.hiddenNegativeTraitCount ?? 0,
+      verletzt: istVerletzt(gameState, k.playerId, k.item.transferliste!.teamId),
+      gehaltBis: k.gehalt > 0 ? k.gehalt : null,
+      gehaltFrei: lage.gehaltFrei,
+      restSaisons: Math.ceil(k.item.transferliste!.restSaisons),
+    });
+  const gewaehlt = waehleZuHaben(kandidaten.filter((k) => !k.eigenes && !zuBilligOhneHaken(k.preis, k.marktwert, hakenVon(k))));
   // Wofür ich schon biete, bleibt stehen, auch wenn das Geld dafür jetzt gebunden ist.
-  const eigene = kandidaten.filter((k) => k.eigenes).map((k): ZuHabenWahl => ({ ...k, bester: k.spruenge[0] ?? { disziplinId: DISZIPLINEN[0]!, vorher: 0, nachher: 0 } }));
+  const eigene = kandidaten.filter((k) => k.eigenes).map((k): ZuHabenWahl => ({ ...k, bester: [...k.spruenge].sort((x, y) => y.vorher - y.nachher - (x.vorher - x.nachher))[0] ?? { disziplinId: DISZIPLINEN[0]!, vorher: 0, nachher: 0 } }));
   const alle = [...eigene, ...gewaehlt].slice(0, 3);
   if (alle.length === 0) return [];
 
@@ -181,14 +191,7 @@ export function zuHabenEintraege(
         einsaetze: kader.length > 0 && gespielt > 0 ? { gespielt: einsaetze.get(w.playerId) ?? 0, moeglich: gespielt } : null,
         restSaisons: info.restSaisons,
       }),
-      haken: zuHabenHaken({
-        zuege: k.item.traitsNegative ?? [],
-        verdeckt: k.item.hiddenNegativeTraitCount ?? 0,
-        verletzt: istVerletzt(gameState, w.playerId, info.teamId),
-        gehaltBis: k.gehalt > 0 ? k.gehalt : null,
-        gehaltFrei: lage.gehaltFrei,
-        restSaisons: Math.ceil(info.restSaisons),
-      }),
+      haken: hakenVon(k),
       wahl: w,
       angebot: offen ? { id: offen.id, status: offen.status, betrag: offen.betrag } : null,
       bezahltDurch: !w.bezahlbar && w.mitErloes && lage.angebot ? (gameState.players.find((p) => p.id === lage.angebot!.playerId)?.name ?? null) : null,

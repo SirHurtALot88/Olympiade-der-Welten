@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { schwacheDisziplinen, waehleZuHaben, zuHabenGrundLang, zuHabenHaken, type ZuHabenKandidat } from "@/lib/market/zu-haben";
+import { schwacheDisziplinen, waehleZuHaben, zuHabenGrundLang, zuHabenHaken, type ZuHabenKandidat, zuBilligOhneHaken, zuHabenWochenSatz } from "@/lib/market/zu-haben";
 import { fensterNummer } from "@/lib/market/schnaeppchen-weiterverkauf";
 
 const k = (playerId: string, sprung: number, extra: Partial<ZuHabenKandidat> = {}, disziplinId = `d-${playerId}`): ZuHabenKandidat => ({
@@ -67,5 +67,20 @@ describe("zu-haben: Fenster für den Weiterverkauf", () => {
     expect(fensterNummer(1, 9, 20)).toBe(3);
     expect(fensterNummer(1, 19, 20)).toBe(4);
     expect(fensterNummer(2, -1, 20)).toBe(4);
+  });
+});
+
+describe("zu billig und Wochensatz", () => {
+  const ohne = { titel: "Kein Haken bekannt", text: "" };
+  it("zeigt weit unter Marktwert nur mit echtem Haken", () => {
+    expect(zuBilligOhneHaken(10, 22, ohne)).toBe(true);
+    expect(zuBilligOhneHaken(10, 22, { titel: "unbekannt", text: "" })).toBe(true);
+    expect(zuBilligOhneHaken(10, 22, { titel: "Verletzt", text: "" })).toBe(false);
+    expect(zuBilligOhneHaken(17, 22, ohne)).toBe(false);
+  });
+  it("nennt die Anzahl in Worten", () => {
+    expect(zuHabenWochenSatz(0)).toBeNull();
+    expect(zuHabenWochenSatz(1)).toBe("Du musst nichts entscheiden, aber ein Spieler ist zu haben.");
+    expect(zuHabenWochenSatz(3)).toBe("Du musst nichts entscheiden, aber drei Spieler sind zu haben.");
   });
 });

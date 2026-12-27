@@ -30,6 +30,7 @@ import { angeboteAnVerkaeufer } from "@/lib/market/angebot-lesen";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { baueLigaStaerken, bereiteTeamVor, wirkungMitKandidat } from "@/lib/market/transfermarkt-kaderstaerke";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
+import { zuHabenWochenSatz } from "@/lib/market/zu-haben";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
@@ -232,6 +233,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
     <WochenSeite
       kontext={props}
       aufgaben={aufgaben}
+      leerText={zuHaben ? zuHabenWochenSatz(zh.eintraege.filter((e) => !e.wahl.weg && !e.angebot).length) : null}
       fertigHinweis={saison1 ? "dann beginnt Woche 3" : "dann kaufen die anderen Klubs ein"}
       nichtsTun={{ bild: assistentinPortrait(gameState), satz: `${bleibt}Kaufen tue ich ohne dich nichts.` }}
       kiKnopf={{ label: "Die KI soll das machen", onClick: zumFertig, gesperrt: laeuft || fertig.laeuft }}

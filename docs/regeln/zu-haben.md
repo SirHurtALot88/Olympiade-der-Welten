@@ -16,7 +16,11 @@ Konzept „Transfermarkt und Klubbeziehungen“, Abschnitt 4.10. **Stempel `seas
 
 ## Keine Geldmaschine
 
-Wer ein Schnäppchen im selben oder im nächsten Fenster wieder verkauft, bekommt von KI-Klubs höchstens den Kaufpreis als Grundlage (`schnaeppchen-weiterverkauf.ts`, wirkt in `abloeseFuer`). Danach gilt wieder der Verkaufswert.
+Wer ein Schnäppchen (von einem KI-Klub unter Marktwert) im selben oder nächsten Fenster weiterverkauft, bekommt von KI-Klubs höchstens den Kaufpreis (`schnaeppchen-weiterverkauf.ts`). Das gilt für die Verkaufs-Grundlage (`abloeseFuer`), den Preisrahmen der Transferliste, Gebote und Nachbesserungen von KI-Klubs, Gegenforderungen an sie und Auslandsangebote. Der freie Markt bringt in neuen Spielen ohnehin nichts (`abgabeAufloesung`). Danach gilt wieder der Verkaufswert.
+
+Weit unter Marktwert (unter 70 %) wird nur gezeigt, wenn ein echter Haken dabeisteht (nicht „unbekannt“, nicht „Kein Haken bekannt“). Die Preise selbst kommen unverändert aus der Transferliste.
+
+Messung 27.12., Preis durch Marktwert über alle angebotsfähigen Gelisteten: frisch angelegtes Spiel 0,70 bis 0,94 (Mitte 0,75, 278 von 351 unter 80 %), Kopie des Live-Stands 0,34 bis 1,00 (Mitte 0,75, 226 von 370 unter 80 %, 5 unter 60 %). Meist letztes Vertragsjahr. Sofortiger Weiterverkauf eines Schnäppchens mit Gewinn: 0 Fälle.
 
 ## Nicht Teil davon
 

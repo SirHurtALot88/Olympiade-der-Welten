@@ -12,7 +12,7 @@ export const ZU_HABEN = {
   /** So viele Ränge muss er in einer davon mindestens heben, sonst lieber keiner als ein beliebiger. */
   mindestSprung: 2,
   /** So viel zählt ein günstiger Preis (Abstand unter Marktwert) gegen gewonnene Ränge. */
-  preisGewicht: 10,
+  preisGewicht: 10, billigOhneHaken: 0.7,
 } as const;
 
 /** Die schwächsten Disziplinen eines Teams nach Liga-Rang (1 = bester); bei Gleichstand zählt die Kennung. */
@@ -130,4 +130,17 @@ export function zuHabenHaken(f: {
   if (f.restSaisons <= 1) return { titel: "Wenig Vertrag", text: "Nur noch eine Saison, dann ist er frei." };
   if (f.verdeckt > 0) return { titel: "unbekannt", text: "Dein Scout kennt ihn noch nicht ganz. Ein Auftrag lohnt sich." };
   return { titel: "Kein Haken bekannt", text: "Dein Scout hat nichts Auffälliges gefunden." };
+}
+
+/** Weit unter Marktwert zeigen wir nur, wenn ein echter Haken dabeisteht („unbekannt“ und „Kein Haken bekannt“ sind keiner). */
+export function zuBilligOhneHaken(preis: number, marktwert: number, haken: ZuHabenHaken): boolean {
+  if (!(marktwert > 0) || preis >= marktwert * ZU_HABEN.billigOhneHaken) return false;
+  return haken.titel === "unbekannt" || haken.titel === "Kein Haken bekannt";
+}
+
+/** Der Satz in der Wochenspalte, wenn nichts zu entscheiden ist, links aber Spieler zu haben sind. */
+export function zuHabenWochenSatz(anzahl: number): string | null {
+  if (anzahl <= 0) return null;
+  if (anzahl === 1) return "Du musst nichts entscheiden, aber ein Spieler ist zu haben.";
+  return `Du musst nichts entscheiden, aber ${anzahl === 2 ? "zwei" : "drei"} Spieler sind zu haben.`;
 }

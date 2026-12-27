@@ -40,7 +40,7 @@ export function ZuHabenListe({ props, stand }: { props: WochenSeitenProps; stand
                 <span>
                   <b>{e.item.name}</b>
                   <small>{e.klub}</small>
-                  <em>{e.angebot ? "du bietest" : e.grundKurz}</em>
+                  <em>{e.angebot ? (e.angebot.status === "angenommen" ? "ihr seid euch einig" : "du bietest") : e.grundKurz}</em>
                 </span>
                 <strong className={e.fehlt === 0 ? "is-geht" : undefined}>{c(e.preis)}</strong>
               </button>
@@ -106,7 +106,7 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: Wochen
     <section className="dwo-t zh-karte" data-testid="zu-haben-karte">
       <header>
         <h2>
-          {item.name} {weg ? "ist schon weg" : "ist zu haben"}
+          {item.name} {weg ? "ist schon weg" : angebot?.status === "angenommen" ? "kommt zu dir" : "ist zu haben"}
         </h2>
         <button type="button" className="dwo-kn" onClick={() => stand.oeffnen(null)}>
           {zurueck}

@@ -56,3 +56,9 @@ export function schnaeppchenGrundlage(gameState: GameState, roster: Pick<RosterE
   const jetzt = nummerVon(gameState, gameState.season.id, gameState.matchdayState.matchdayId);
   return jetzt - nummerVon(gameState, kauf.seasonId, kauf.matchdayId) <= 1 ? kauf.fee : null;
 }
+
+/** Deckelt, was ein KI-Klub (Liga, Ausland, Transferliste) für ein frisches Schnäppchen zahlt: höchstens den Kaufpreis. Sonst bleibt der Betrag. */
+export function hoechstensKaufpreis(gameState: GameState, verkaeuferTeamId: string, playerId: string, betrag: number): number {
+  const hoechstens = schnaeppchenGrundlage(gameState, { teamId: verkaeuferTeamId, playerId });
+  return hoechstens != null && betrag > hoechstens ? hoechstens : betrag;
+}
