@@ -2,6 +2,8 @@ import {
   menschIstDran,
   SAISONSTART_SCHRITT_ID,
   SAISONSTART_SCHRITT_TITEL,
+  SAISONSTART_WAHLEN,
+  saisonstartStand,
   saisonstartSchrittStand,
   type SaisonstartSchritt,
 } from "@/lib/foundation/saisonstart-wahlen";
@@ -477,6 +479,13 @@ function isSeasonUnderway(gameState: GameState) {
  * SAISONSTART-WAHLEN (25.12., `saisonstart-wahlen.ts`): „Verein“ nach dem Sponsor, „Mannschaft“ nach den Transfers. Der Schritt fehlt, wenn es
  * fuer dieses Team keine einzige Wahl gibt; solange eine offen ist, ist er Pflicht („ready“, nicht wegdrueckbar) und fuehrt „Weiter“.
  */
+/** Was im Schritt „Verein“ noch offen ist, in Worten („Verein festlegen“ sagte nicht, dass es ums Werbegeld geht). */
+function vereinWahlText(gameState: GameState, teamId: string | null): string {
+  const offen = SAISONSTART_WAHLEN.verein.filter((art) => saisonstartStand(gameState, teamId, art) === "offen");
+  const namen = (offen.length > 0 ? offen : SAISONSTART_WAHLEN.verein).map((art) => (art === "dauerkarten" ? "Dauerkarten" : "Werbegeld"));
+  return `${namen.join(" und ")} wählen`;
+}
+
 function buildSaisonstartSteps(gameState: GameState, teamId: string | null, schritt: SaisonstartSchritt): GameFlowStep[] {
   const stand = saisonstartSchrittStand(gameState, teamId, schritt);
   if (stand === "entfaellt") return [];
@@ -485,7 +494,7 @@ function buildSaisonstartSteps(gameState: GameState, teamId: string | null, schr
     step({
       stepId: SAISONSTART_SCHRITT_ID[schritt],
       label: `${titel} festlegen`,
-      cta: `Weiter: ${titel} festlegen`,
+      cta: schritt === "verein" ? `Weiter: ${vereinWahlText(gameState, teamId)}` : `Weiter: ${titel} festlegen`,
       status: stand === "offen" ? "ready" : "completed",
       nichtQuittierbar: stand === "offen",
       targetView: "home",

@@ -22,6 +22,9 @@ export const z = (w: number | null | undefined, stellen = 1): string =>
 /** Ganze Zahl ohne Nachkommastellen; 0 wird als leer gezeigt. */
 export const oderStrich = (w: number | null | undefined): ReactNode => (w ? w : <span className="bl-m0">–</span>);
 export const S = (nr: number) => `S${nr}`;
+export const anzahlEinsaetze = (n: number): string => (n === 1 ? "1 Einsatz" : `${n} Einsätze`);
+export const anzahlEinsaetzen = (n: number): string => (n === 1 ? "1 Einsatz" : `${n} Einsätzen`);
+export const letzteSpieltage = (n: number): string => (n === 1 ? "letzter Spieltag" : `letzte ${n} Spieltage`);
 
 export type TipZeile = { l: ReactNode; w: ReactNode; summe?: boolean };
 

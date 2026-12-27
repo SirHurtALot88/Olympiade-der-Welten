@@ -1,5 +1,6 @@
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 
+import { leitzinsFuer, zinsNeigung } from "@/lib/finance/zinsen-stand";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 import { uebergangsFensterZielSaison, uebergangsKreditVon } from "@/lib/finance/saison-kredit-fenster";
 import { estimateUpgradeBuyFloorMw, isCashHoardingTeam, isStrategicHoardTeam } from "@/lib/ai/ai-budget-deploy-service";
@@ -272,14 +273,15 @@ function resolveServiceableTermSeasons(input: {
   // Die kürzeste Laufzeit, deren Rate NUR den Vorsichts-Anteil des Rahmens belegt — so wandert ein großer
   // Betrag auf eine längere (günstigere) Laufzeit, ein kleiner bleibt kurz (variable, prudente Laufzeiten).
   const comfortRoom = room * TERM_PRUDENCE_FRACTION;
+  const leitzins = leitzinsFuer(input.gameState);
   for (const termSeasons of TERM_CANDIDATES) {
-    const terms = computeLoanTerms({ principal: input.principal, termSeasons, finances: input.finances });
+    const terms = computeLoanTerms({ principal: input.principal, termSeasons, finances: input.finances, leitzins });
     if (terms.installmentPerSeason <= comfortRoom) return termSeasons;
   }
   // Passt nicht in den Vorsichts-Anteil, aber noch in den vollen Rahmen → nimm die längste Laufzeit,
   // deren Rate wenigstens den vollen Rahmen nicht sprengt (kleinste mögliche Rate).
   for (let i = TERM_CANDIDATES.length - 1; i >= 0; i -= 1) {
-    const terms = computeLoanTerms({ principal: input.principal, termSeasons: TERM_CANDIDATES[i]!, finances: input.finances });
+    const terms = computeLoanTerms({ principal: input.principal, termSeasons: TERM_CANDIDATES[i]!, finances: input.finances, leitzins });
     if (terms.installmentPerSeason <= room) return TERM_CANDIDATES[i]!;
   }
   // Selbst die längste Laufzeit sprengt den Rahmen: KEINE Ausnahme mehr (22.11.). Die KI geht durch dieselbe Sperre wie der Mensch.
@@ -300,7 +302,7 @@ function pruefeKiKredit(input: {
 }): { termSeasons: number } | { grund: string } {
   let letzter: string | null = null;
   for (const kandidat of TERM_CANDIDATES.filter((t) => t >= input.termSeasons)) {
-    const bank = computeLoanTerms({ principal: input.principal, termSeasons: kandidat, finances: input.finances });
+    const bank = computeLoanTerms({ principal: input.principal, termSeasons: kandidat, finances: input.finances, leitzins: leitzinsFuer(input.gameState) });
     const k = kreditKonditionen(input.gameState, input.principal, bank.interestRatePerSeason, kandidat);
     const pruefung = pruefeKreditAufnahme(input.gameState, input.teamId, k.installmentPerSeason);
     if (pruefung.ok) return { termSeasons: kandidat };
@@ -365,14 +367,14 @@ export function risikoKreditRahmen(
   if (risiko < RISIKO_KREDIT_SCHWELLE) return null;
   const probe = originateLoan(gameState, { borrowerTeamId: teamId, principal: wunsch, termSeasons: DEFAULT_TERM_SEASONS }, { execute: false });
   if (probe.capacity <= 0) return null;
-  const betrag = round(Math.min(wunsch, probe.capacity) * risiko * resolveWillingness(gameState, teamId, gameState.season.id), 1);
+  const betrag = round(Math.min(wunsch, probe.capacity) * Math.min(1, risiko * resolveWillingness(gameState, teamId, gameState.season.id) * zinsNeigung(gameState)), 1);
   if (betrag < MIN_MEANINGFUL_SHORTFALL) return null;
   const finances = gameState.teamIdentities.find((entry) => entry.teamId === teamId)?.finances ?? 5;
   const laufzeit = resolveServiceableTermSeasons({ gameState, teamId, principal: betrag, finances });
   if (laufzeit == null) return null;
   const erlaubt = pruefeKiKredit({ gameState, teamId, principal: betrag, termSeasons: laufzeit, finances });
   if ("grund" in erlaubt) return null;
-  const konditionen = computeLoanTerms({ principal: betrag, termSeasons: erlaubt.termSeasons, finances });
+  const konditionen = computeLoanTerms({ principal: betrag, termSeasons: erlaubt.termSeasons, finances, leitzins: leitzinsFuer(gameState) });
   const kosten = round(Math.max(0, konditionen.installmentPerSeason * erlaubt.termSeasons - betrag), 2);
   return { betrag, laufzeit: erlaubt.termSeasons, kosten, risiko };
 }
@@ -396,7 +398,7 @@ function risikoKreditOder(gameState: GameState, teamId: string, sonst: AiLoanDec
   if (fehlt < MIN_MEANINGFUL_SHORTFALL) return sonst;
   const probe = originateLoan(gameState, { borrowerTeamId: teamId, principal: fehlt, termSeasons: DEFAULT_TERM_SEASONS }, { execute: false });
   if (probe.capacity <= 0) return sonst;
-  const betrag = round(Math.min(fehlt, probe.capacity) * risiko * resolveWillingness(gameState, teamId, gameState.season.id), 1);
+  const betrag = round(Math.min(fehlt, probe.capacity) * Math.min(1, risiko * resolveWillingness(gameState, teamId, gameState.season.id) * zinsNeigung(gameState)), 1);
   if (betrag < MIN_MEANINGFUL_SHORTFALL) return sonst;
   const finances = identity?.finances ?? 5;
   const laufzeit = resolveServiceableTermSeasons({ gameState, teamId, principal: betrag, finances });
@@ -537,7 +539,8 @@ function entscheideKiKredit(gameState: GameState, teamId: string): AiLoanDecisio
 
   const willingness = resolveWillingness(gameState, teamId, seasonId);
   const cappedAmount = Math.min(amountShortfall, capacity);
-  const loanAmount = round(cappedAmount * willingness, 1);
+  // Stempel `zinsen`: teures Geld nur so weit wie noetig; unter dem harten Kader-Minimum bremst der Zins nicht.
+  const loanAmount = round(cappedAmount * Math.min(1, willingness * (belowHardMin ? 1 : zinsNeigung(gameState))), 1);
   if (loanAmount <= 0) return noLoan("no_capacity");
 
   const finances = identity?.finances ?? 5;

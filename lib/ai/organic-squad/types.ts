@@ -216,6 +216,8 @@ export type OrganicTeamState = {
   weights: OrganicUtilityWeights;
   /** Per-discipline need + coverage for the current squad. */
   disciplineNeeds: DisciplineNeed[];
+  /** STARTDRAFT MIT PLAN (K6): Lage je Disziplin gegen das Liga-Feld; fehlt = kein Zuschlag (bit-gleich). */
+  disziplinPlan?: { lage: import("@/lib/ai/organic-squad/discipline-need").DisziplinLage[]; aufgegeben: ReadonlySet<string>; anlauf: number };
   /** Need weight per core axis (0–1), derived from disciplineNeeds; used by quality scoring. */
   needAxisWeights: Record<CoreAxis, number>;
   /**

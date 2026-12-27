@@ -19,7 +19,10 @@
  *   ihres eigenen Spielers. Keine neue Wirtschaft, keine neuen Spielstand-Felder.
  *
  * Was je Stufe sichtbar ist:
- *   - Stufe 0: Gegner und Disziplin-Schnitt als grobe Spanne, keine Namen, keine Slots.
+ *   - Stufe 0: Gegner und Disziplin-Schnitt als grobe Spanne, keine Namen, keine Slots. Ausnahme Spannen-Spiel (Chris 27.12.:
+ *     „dann sollte man auch zumindest mal die Spielernamen da irgendwo reinpacken, selbst wenn die Slots falsch sind“): dort sind
+ *     Kader und Spannen ohnehin sichtbar, also gibt es auch ohne Scouting die Prognose mit Namen.
+ *   - Verletzte des Gegners stehen für den laufenden Spieltag nicht in der Prognose.
  *   - Stufe 1–2: Namen und Spannen je Slot, aufgestellt nach der PROGNOSE (optimale Zuteilung des
  *     bekannten Kaders). Den echten KI-Entwurf sieht man hier noch nicht.
  *   - Stufe ≥ 3, KI-Gegner: die Slots kommen aus dem bereits geschriebenen KI-Entwurf
@@ -41,6 +44,7 @@
  */
 import type { GameState, LineupDraftEntry } from "@/lib/data/olyDataTypes";
 import { getManualControlTeamIds } from "@/lib/foundation/team-control-settings";
+import { verletzteIdsVon } from "@/lib/foundation/team-seite-modell";
 import { optimaleZuteilung } from "@/lib/lineups/einsatzliste-anzeige";
 import { getScoutingConfidencePct, getScoutingUncertainty } from "@/lib/progression/player-potential-service";
 import { getEffectiveScoutingLevel } from "@/lib/scouting/facility-scout-pipeline-service";
@@ -168,10 +172,11 @@ export function schaetzeGegnerAufstellung(input: {
           (draft) => draft.teamId === gegnerTeamId && draft.seasonId === input.seasonId && draft.matchdayId === input.matchdayId,
         ) ?? null
       : null;
-  const quelle: "ki-muster" | "prognose" | "verdeckt" = stufe <= 0 ? "verdeckt" : kiEntwurf ? "ki-muster" : "prognose";
-
   const sichtVon = new Map(kader.map(({ player }) => [player.id, scoutFremdSichtFuer(gameState, input.eigenesTeamId, player)] as const));
   const spannenSpiel = [...sichtVon.values()].some((sicht) => sicht != null);
+  // Ohne Scouting verrät nur das Spannen-Spiel Namen: die Prognose stützt sich dort allein auf die sichtbaren Spannen.
+  const quelle: "ki-muster" | "prognose" | "verdeckt" = stufe <= 0 && !spannenSpiel ? "verdeckt" : kiEntwurf ? "ki-muster" : "prognose";
+  const verletzt = input.matchdayId === gameState.matchdayState?.matchdayId ? verletzteIdsVon(gameState) : new Set<string>();
   // Was man von einem Spieler in einer Disziplin kennt: im Spannen-Spiel die Spanne (Mitte), sonst den Wert.
   const bekannt = (playerId: string, disciplineId: string): { wert: number; spanne: { min: number; max: number } | null } | null => {
     const sicht = sichtVon.get(playerId);
@@ -191,7 +196,7 @@ export function schaetzeGegnerAufstellung(input: {
   const disciplineBySeite = new Map(input.seiten.map((entry) => [entry.seite, entry.disciplineId] as const));
   const prognose = optimaleZuteilung({
     slotKeys: prognoseSlots,
-    slotWerteJeSpieler: kader.map(({ player }) => [
+    slotWerteJeSpieler: kader.filter(({ player }) => !verletzt.has(player.id)).map(({ player }) => [
       player.id,
       prognoseSlots.map((slotKey) => {
         const disciplineId = disciplineBySeite.get(slotKey.slice(0, 2) as GegnerSeite) ?? "";

@@ -4,7 +4,7 @@
  * NACH DER DRITTEN WOCHE: die neue Saison anlegen. Zwei vorhandene Schritte hintereinander, dieselben wie auf der
  * Saisonende-Seite: erst das Transferfenster zum Saisonwechsel öffnen (läuft im Hintergrund), dann „Neue Saison starten“.
  */
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
@@ -164,7 +164,8 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
                   ? "Es sind noch Verträge offen. Erst müssen alle Mitspieler entschieden haben."
                   : "Alle Abschiede sind genommen. Als Nächstes kommt die Preseason."}
           </p>
-          {laeuft ? <Aufraeumen anteil={stand.art === "fenster" ? stand.anteil : 0.95} /> : null}
+          {stand.art === "fenster" ? <Aufraeumen anteil={stand.anteil} /> : null}
+          {stand.art === "saison" ? <SaisonEntsteht /> : null}
           {stand.art === "fehler" ? (
             <p className="dwo-fehler" role="alert">
               {stand.text}
@@ -177,6 +178,21 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+/** Beim Anlegen der Saison gibt es keinen Prozentstand; die laufende Uhr zeigt, dass gearbeitet wird. */
+function SaisonEntsteht() {
+  const [sekunden, setSekunden] = useState(0);
+  useEffect(() => {
+    const uhr = window.setInterval(() => setSekunden((s) => s + 1), 1000);
+    return () => window.clearInterval(uhr);
+  }, []);
+  return (
+    <div className="dpo-raeumen" data-testid="saison-entsteht" role="status">
+      <span>Kalender, Ligen, Verträge und Kader entstehen. Das kann eine Minute dauern.</span>
+      <b>{sekunden} s</b>
     </div>
   );
 }

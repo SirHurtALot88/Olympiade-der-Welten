@@ -18,8 +18,8 @@ export type OffenerBonus = {
 };
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
-/** Disziplinen je Spieltag, in denen ein Spieler hoechstens eingesetzt werden kann (Einsaetze zaehlen je Disziplin). */
-const EINSAETZE_JE_SPIELTAG = 2;
+/** Ein Spieler tritt je Spieltag nur in einer Disziplin an (nie in beiden), also hoechstens ein Einsatz je Spieltag. */
+const EINSAETZE_JE_SPIELTAG = 1;
 
 /** Spieltage der laufenden Saison, die noch nicht gewertet sind. */
 function restSpieltage(gameState: GameState): number {

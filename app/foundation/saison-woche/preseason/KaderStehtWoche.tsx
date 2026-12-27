@@ -52,8 +52,11 @@ function kandidatenFuerBinde(gameState: GameState, teamId: string): Player[] {
   const zweiter = kapitaensVorschlag(gameState, teamId, { ohneSpielerId: erster.kapitaen.id });
   const gewaehlt = gespeicherterKapitaen(gameState, teamId)?.playerId;
   const gewaehltSpieler = gewaehlt ? gameState.players.find((p) => p.id === gewaehlt) : null;
-  const liste = [erster.kapitaen, erster.vize, zweiter?.kapitaen, zweiter?.vize, gewaehltSpieler].filter((p): p is Player => Boolean(p));
-  return [...new Map(liste.map((p) => [p.id, p])).values()].slice(0, 3);
+  const liste = [erster.kapitaen, erster.vize, zweiter?.kapitaen, zweiter?.vize].filter((p): p is Player => Boolean(p));
+  const drei = [...new Map(liste.map((p) => [p.id, p])).values()].slice(0, 3);
+  // Wer die Binde hat, steht immer unter den dreien, sonst wäre keine Karte markiert.
+  if (gewaehltSpieler && !drei.some((p) => p.id === gewaehltSpieler.id)) drei.splice(Math.min(drei.length, 2), 1, gewaehltSpieler);
+  return drei;
 }
 
 export default function KaderStehtWoche(props: WochenSeitenProps) {
@@ -67,7 +70,8 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
   const karten = useMemo(() => kandidatenFuerBinde(gameState, teamId), [gameState, teamId]);
   const vorschlag = useMemo(() => kapitaensVorschlag(gameState, teamId), [gameState, teamId]);
   const eigeneWahl = gespeicherterKapitaen(gameState, teamId);
-  const gewaehlt = eigeneWahl && eigeneWahl.source !== KAPITAEN_AUTO_QUELLE ? eigeneWahl.playerId : null;
+  // Solange die Wahl offen ist, zählt nur eine eigene (nicht der automatisch eingetragene Vorschlag); sonst steht fest, wer sie trägt.
+  const gewaehlt = eigeneWahl && (binde !== "offen" || eigeneWahl.source !== KAPITAEN_AUTO_QUELLE) ? eigeneWahl.playerId : null;
   const dauerkarte = holeArenaStand(gameState, teamId).dauerkarten;
   const kartenVorschlag = saisonstartEmpfehlung(gameState, teamId, "dauerkarten");
   const gesichtWahl = gewaehltesAushaengeschild(gameState, teamId)?.playerId ?? null;
@@ -260,7 +264,7 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                 >
                   <OptimizedMediaImage className="dpre-portrait" src={portraet(spieler.id)} alt={spieler.name} fallbackLabel={spieler.name} />
                   <span>
-                    {vorschlag?.kapitaen.id === spieler.id ? <em>Vorschlag</em> : null}
+                    {gewaehlt === spieler.id ? <em>✓ Kapitän</em> : vorschlag?.kapitaen.id === spieler.id ? <em>Vorschlag</em> : null}
                     <b>{spieler.name}</b>
                     <small>{gut ? `${gut.charAt(0).toUpperCase()}${gut.slice(1)}` : KAPITAENS_ROLLEN_NAME[profil.rolle]}</small>
                   </span>
