@@ -28,13 +28,14 @@ import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaA
 import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facility-catalog";
 import { dreiKartenFuer } from "@/lib/foundation/drei-karten";
 import { baueAngestossen, type AngestossenZeile } from "@/lib/foundation/start-kalender/angestossen";
+import { baueGegnerVorschau } from "@/lib/foundation/start-kalender/gegner-vorschau";
 import { kartenMerkerVon } from "@/lib/foundation/start-kalender/merker";
 import { baueStartKalender } from "@/lib/foundation/start-kalender/modell";
 import type { StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import type { StartseiteNeu } from "@/lib/foundation/startseite-neu";
 import { steuertKiTeam } from "@/lib/market/transferliste";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
-import type { SaisonVerlauf } from "@/lib/season/saisonstand-modern-logik";
+import { formAusVerlauf, type SaisonVerlauf } from "@/lib/season/saisonstand-modern-logik";
 
 export type StartKalenderEingabe = {
   /** Die Startseite ist offen und zeigt ein eigenes Team. Ob es einen Kalender gibt, prüft der Hook selbst. */
@@ -117,6 +118,22 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
           })
         : null,
     [kalender, gameState, teamId, eingabe.verlauf],
+  );
+
+  // Gegnervorschau (27.12.): nächstes Spiel groß, eine angeklickte kommende Woche in Kurzform.
+  const naechstes = startseite?.naechster ?? null;
+  const verlauf = eingabe.verlauf;
+  const vorschau = useMemo(() => {
+    if (!kalender || !teamId || !naechstes?.matchdayId) return null;
+    const v = baueGegnerVorschau({ gameState, teamId, matchdayId: naechstes.matchdayId, karten: naechstes.karten });
+    return v ? { ...v, zuletzt: formAusVerlauf(verlauf?.byTeamId[v.gegnerTeamId], 3).map((f) => f.punkte) } : null;
+  }, [kalender, gameState, teamId, naechstes, verlauf]);
+  const kurzVorschau = useCallback(
+    (wochenNr: number) => {
+      const matchdayId = kalender?.wochen.find((w) => w.nr === wochenNr)?.matchdayId;
+      return matchdayId && teamId ? baueGegnerVorschau({ gameState, teamId, matchdayId }) : null;
+    },
+    [kalender, gameState, teamId],
   );
 
   // „Die Saison läuft“: seit dem letzten Besuch ist eine Woche vergangen. Nur im Browser gemerkt, reine Anzeige.
@@ -253,7 +270,9 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
       onSicht={setSicht}
       modell={modell}
       eigenesTeam={{ name: team.name, logoUrl: logo.src, logoInitials: logo.initials }}
-      naechstes={startseite?.naechster ?? null}
+      naechstes={naechstes}
+      vorschau={vorschau}
+      kurzVorschau={kurzVorschau}
       aufstellung={startseite?.neu.aufstellung ?? {}}
       ligaName={startseite?.ligaName ?? ""}
       tabelle={startseite?.zeilen ?? []}
