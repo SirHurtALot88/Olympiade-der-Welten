@@ -25,7 +25,7 @@
  * NUR ANZEIGE: kein Kauf, Verkauf, Vertragsende und keine KI liest diese Zahl (der Stempelwert „scharf“ ist eine spätere Scheibe).
  * Gerechnet und gezeigt wird weiter nur unter dem Oberschalter `verhandlungNeuFuer` (alt = kein Effekt).
  */
-import { gemerktJe } from "@/lib/foundation/rechen-merker";
+import { gemerktJe, spielerJeKennung } from "@/lib/foundation/rechen-merker";
 import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
@@ -353,7 +353,7 @@ function abgabeRangliste(gameState: GameState, teamId: string) {
   // ENTWICKLUNGSPLAETZE (20.12.): Entwicklungsspieler stehen ausserhalb des Wunschkaders, kein Abgabedruck, und sie zaehlen nicht mit.
   const entwicklung = nachwuchsSchutzIds(gameState, teamId); // dazu, mit Regel `kiNachwuchs`, die Talente eines KI-Klubs
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId && !entwicklung.has(eintrag.playerId));
-  const spielerNachId = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const spielerNachId = spielerJeKennung(gameState.players);
   const zeilen = kader.map((eintrag) => {
     const p = spielerNachId.get(eintrag.playerId);
     return { id: eintrag.playerId, staerke: p?.rating ?? 0, mw: p?.marketValue ?? 0 };
