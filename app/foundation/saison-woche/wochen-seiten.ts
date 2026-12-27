@@ -2,6 +2,7 @@
  * Welche Woche ohne Spiel welche Seite hat. Ohne Eintrag bleibt die Startseite, wie sie ist. Winterpause (P5) und Saisonende (P6)
  * tragen ihre Seiten hier ein; jede rendert `WochenSeite`.
  */
+import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
@@ -10,7 +11,11 @@ import { wochenSeitenId, type WochenSeitenId } from "@/lib/foundation/saison-woc
 import { kalenderHaltStand, type KalenderHaltRaum, type KalenderHaltStand } from "@/lib/season/kalender-halt";
 import { kalenderFuer, type Saisonkalender } from "@/lib/season/saison-kalender";
 
-export const WOCHEN_SEITEN: Partial<Record<WochenSeitenId, ComponentType<WochenSeitenProps>>> = {};
+export const WOCHEN_SEITEN: Partial<Record<WochenSeitenId, ComponentType<WochenSeitenProps>>> = {
+  "preseason-1": dynamic(() => import("@/app/foundation/saison-woche/preseason/VorstandSponsorWoche"), { ssr: false }),
+  "preseason-2": dynamic(() => import("@/app/foundation/saison-woche/preseason/GrosserMarktWoche"), { ssr: false }),
+  "preseason-3": dynamic(() => import("@/app/foundation/saison-woche/preseason/KaderStehtWoche"), { ssr: false }),
+};
 
 export type AktiveWochenSeite = {
   Seite: ComponentType<WochenSeitenProps>;

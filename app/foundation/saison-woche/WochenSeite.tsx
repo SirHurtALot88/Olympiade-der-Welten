@@ -32,6 +32,7 @@ export default function WochenSeite({
   fertigHinweis,
   nichtsTun,
   kiKnopf,
+  vorFertig,
   spalte,
   ergebnisse,
   spaltenRaster,
@@ -44,6 +45,8 @@ export default function WochenSeite({
   fertigHinweis: string;
   nichtsTun?: WochenNichtsTun | null;
   kiKnopf?: { label?: string; onClick: () => void; gesperrt?: boolean } | null;
+  /** Läuft vor „Fertig“ (z. B. liegengebliebene Vorschläge übernehmen); `false` bricht ab. */
+  vorFertig?: () => Promise<boolean>;
   /** Kästen der Seite in der rechten Spalte, unter „Diese Woche“. */
   spalte?: ReactNode;
   /** Was in erledigten Wochen passiert ist, je Stelle im Block (1 bis 3). */
@@ -60,7 +63,12 @@ export default function WochenSeite({
 
   const onKnopf = () => {
     if (knopf.art === "weiter") knopf.aufgabe?.oeffnen?.();
-    else if (knopf.art === "fertig") void fertig.melde(halt.woche.nr, true);
+    else if (knopf.art === "fertig") {
+      void (async () => {
+        if (vorFertig && !(await vorFertig())) return;
+        await fertig.melde(halt.woche.nr, true);
+      })();
+    }
     else if (knopf.art === "warten") void fertig.melde(halt.woche.nr, false);
   };
 
