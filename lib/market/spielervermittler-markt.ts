@@ -14,12 +14,17 @@ import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { vermittlerKaeufer, type VermittlerUmfrage } from "@/lib/ai/kaeufer-gebot";
+import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { legeVermittlerAngebote, verkauftNurNachZusage } from "@/lib/market/vermittler-angebot";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
-import { vermittlerAngebotFuer } from "@/lib/market/spielervermittler";
+import { vermittlerAngebotFuer, vermittlerVerkaufswert } from "@/lib/market/spielervermittler";
+import { AUSLAND_ANTEIL_MAX, AUSLAND_ANTEIL_MIN, AUSLAND_DA, AUSLAND_JE_FENSTER, AUSLAND_MAX_BIETER, bieterAuktion, UMFRAGE_BODEN, vermittlerVersuche, vorsichtFaktor } from "@/lib/market/vermittler-bieter";
+import { kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
+import { kaderMitZusagen } from "@/lib/market/kauf-zusage";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
-import { verkaufsWurf, vermittlerFindet, vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
+import { abschnittVonSpieltag, verkaufsAbschnitt, verkaufsWurf, vermittlerFindet, vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { sucheAuslandsKaeufer, verkaufeUeberVermittlerInsAusland, verkaufsChancen } from "@/lib/schatten/auslands-angebote";
 import type { VerkaufVormerkung } from "@/lib/market/verkauf-vormerkung";
@@ -43,6 +48,91 @@ export type VermittlerAuftragErgebnis = {
 /** Ein Kaeufer des Vermittlers: ein Team aus unseren Ligen oder (mit `ausland`) ein Klub im Ausland, mit dem Preis in der Spanne. */
 type VermittlerBieter = { teamId: string; preis: number; zb?: number; ausland?: string };
 
+type AuftragMitAngebot = { v: VerkaufVormerkung; angebot: NonNullable<ReturnType<typeof vermittlerAngebotFuer>> };
+
+const mitMindestPreis = (a: AuftragMitAngebot) => a.v.vermittler?.mindestPreis != null && a.v.vermittler.mindestPreis > 0;
+
+/**
+ * VERMITTLER_BIETER (27.12.): kein Wurf. Alle Klubs mit Bedarf und Geld (Ausland nur fuer Menschen) nennen ihre Grenze, `bieterAuktion`
+ * bestimmt Preis und Sieger. Die Umfrage zaehlt, wer gar nicht will, wem das Geld fehlt und wer den Mindestpreis nicht zahlt.
+ */
+function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAngebot[], saveId: string | null, umfrage?: Map<string, VermittlerUmfrage>): Map<string, VermittlerBieter[]> {
+  const boden = (a: AuftragMitAngebot) => Math.min(a.v.vermittler!.mindestPreis!, Math.round(vermittlerVerkaufswert(a.angebot) * UMFRAGE_BODEN * 100) / 100);
+  // Wer auf der Seite „will ihn“ steht und aus der Kasse zahlen kann, wird auch angerufen: bis zu seinem Hoechstpreis, hoechstens seine Kasse.
+  const wunschGrenze = (teamId: string, playerId: string) => {
+    const wunsch = klubPlanVon(gameState, teamId)?.wuensche.find((w) => w.playerId === playerId);
+    const team = gameState.teams.find((t) => t.teamId === teamId);
+    return wunsch?.weg === "kasse" && team ? Math.min(wunsch.hoechstpreis, team.cash) : null;
+  };
+  const beiUns = vermittlerKaeufer(gameState, auftraege.map((a) => ({ playerId: a.v.playerId, preisMin: boden(a) })), saveId, umfrage, null, wunschGrenze);
+  const versucheVon = (a: AuftragMitAngebot) => vermittlerVersuche(gameState, a.v.playerId);
+  // Was ein einzelner Klub zahlt: 89 bis 99 % des Verkaufswerts, je Spieler fest.
+  const sollVon = (a: AuftragMitAngebot) => (a.angebot.preisMin + (a.angebot.preisMax - a.angebot.preisMin) * verkaufsWurf(gameState, a.v.playerId, "preis")) * vorsichtFaktor(versucheVon(a));
+  // Wer keinen Platz hat, koennte nach der Zusage nicht kaufen: er bietet nicht.
+  const hatPlatz = (teamId: string, playerId: string) => {
+    const team = gameState.teams.find((t) => t.teamId === teamId);
+    if (!team) return false;
+    const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;
+    // Beide Zaehlweisen des Kaufwegs (fuer das Fenster und sofort): sonst bietet ein Klub, dessen Kauf dann abgelehnt wird.
+    const groesse = Math.max(kaderMitZusagen(gameState, teamId, kader, playerId, true), kaderMitZusagen(gameState, teamId, kader, playerId, false));
+    return !kaderVollFuerKauf(gameState, teamId, playerId, groesse, getTeamPlayerMax(team, gameState.teamIdentities?.find((i) => i.teamId === teamId)));
+  };
+  const liga = new Map(
+    auftraege.map((a) => {
+      const faktor = vorsichtFaktor(versucheVon(a));
+      const willig = beiUns.get(a.v.playerId) ?? [];
+      const mitPlatz = willig.filter((k) => hatPlatz(k.teamId, a.v.playerId)).map((k) => ({ teamId: k.teamId, grenze: k.zb * faktor }));
+      return [a.v.playerId, { willig: willig.length, mitPlatz }] as const;
+    }),
+  );
+  // NOTAUSGANG AUSLAND: nur fuer Menschen, nur ohne zahlenden Klub unserer Ligen, nicht in jedem Fenster, hoechstens zwei je Verein und Fenster.
+  const imAusland = new Map<string, number>();
+  const zielAusland: Array<{ playerId: string; preisMin: number; preisMax: number; bieter: number }> = [];
+  for (const a of auftraege) {
+    const { v } = a;
+    const mindest = v.vermittler!.mindestPreis!;
+    if (v.vermittler!.quelle !== "mensch" || liga.get(v.playerId)!.mitPlatz.some((k) => k.grenze >= mindest)) continue;
+    const schonDort = imAusland.get(v.teamId) ?? auslandVerkaeufeImFenster(gameState, v.teamId, auftraege.map((x) => x.v.playerId));
+    imAusland.set(v.teamId, schonDort);
+    if (schonDort >= AUSLAND_JE_FENSTER || verkaufsWurf(gameState, v.playerId, "ausland") >= AUSLAND_DA / Math.max(1, versucheVon(a))) continue;
+    const anteil = AUSLAND_ANTEIL_MIN + (AUSLAND_ANTEIL_MAX - AUSLAND_ANTEIL_MIN) * verkaufsWurf(gameState, v.playerId, "ausland-preis");
+    const hoechstens = Math.floor(vermittlerVerkaufswert(a.angebot) * anteil * vorsichtFaktor(versucheVon(a)) * 10) / 10;
+    if (hoechstens < mindest) continue;
+    imAusland.set(v.teamId, schonDort + 1);
+    zielAusland.push({ playerId: v.playerId, preisMin: mindest, preisMax: hoechstens, bieter: verkaufsWurf(gameState, v.playerId, "ausland-zahl") < 0.5 ? 1 : AUSLAND_MAX_BIETER });
+  }
+  const ausland = sucheAuslandsKaeufer(gameState, zielAusland);
+  return new Map(
+    auftraege.map((a) => {
+      const { v } = a;
+      const mindest = v.vermittler!.mindestPreis!;
+      const { willig, mitPlatz } = liga.get(v.playerId)!;
+      const bieter = zielAusland.find((z) => z.playerId === v.playerId)?.bieter ?? 0;
+      const gebote: Array<{ teamId: string; grenze: number; ausland?: string }> = [
+        ...mitPlatz,
+        ...(ausland.get(v.playerId) ?? []).slice(0, bieter).map((k) => ({ teamId: k.klubId, grenze: k.preis, ausland: k.name })),
+      ];
+      const auktion = bieterAuktion(gebote, mindest, sollVon(a));
+      const u = umfrage?.get(v.playerId);
+      if (u) {
+        u.zuTeuer = mitPlatz.filter((k) => k.grenze < mindest).length;
+        u.kaderVoll = willig - mitPlatz.length;
+      }
+      return [v.playerId, auktion.map(({ teamId, preis, grenze, ausland: name }) => ({ teamId, preis, zb: Math.round(grenze * 100) / 100, ...(name ? { ausland: name } : {}) }))] as const;
+    }),
+  );
+}
+
+/** Spieler eines Vereins, die in diesem Fenster schon mit dem Vermittler ins Ausland gehen (Angebot offen, zugesagt oder vollzogen). */
+function auslandVerkaeufeImFenster(gameState: GameState, teamId: string, ohne: readonly string[]): number {
+  const fenster = verkaufsAbschnitt(gameState).nummer;
+  const spieler = (gameState.seasonState.auslandsAngebotListe ?? [])
+    .filter((a) => a.verkaufsweg?.art === "vermittler" && a.teamId === teamId && a.seasonId === gameState.season.id && !ohne.includes(a.playerId))
+    .filter((a) => ["offen", "angenommen", "vollzogen"].includes(a.status) && abschnittVonSpieltag(gameState, a.erstelltSpieltag) === fenster)
+    .map((a) => a.playerId);
+  return new Set(spieler).size;
+}
+
 /** Alle Kaeufer je Spieler, teuerste zuerst; bei gleichem Preis unsere Teams vor dem Ausland. */
 function vermittlerBieter(
   gameState: GameState,
@@ -52,6 +142,11 @@ function vermittlerBieter(
   /** VERKAUFSWEGE (sonst `null`): nur wessen Wurf unter der gezeigten Chance liegt, bekommt Angebote; Reihenfolge und Betrag streuen um die Schaetzung. */
   chancen: ReturnType<typeof verkaufsChancen> | null = null,
 ): Map<string, VermittlerBieter[]> {
+  const mit = auftraege.filter(mitMindestPreis);
+  if (mit.length > 0) {
+    const ohne = auftraege.filter((a) => !mitMindestPreis(a));
+    return new Map([...(ohne.length ? vermittlerBieter(gameState, ohne, saveId, umfrage, chancen) : []), ...bieterMitGrenzen(gameState, mit, saveId, umfrage)]);
+  }
   const wege = chancen != null;
   const beiUns = vermittlerKaeufer(gameState, auftraege.map(({ v, angebot }) => ({ playerId: v.playerId, preisMin: angebot.preisMin })), saveId, umfrage);
   const ausland = sucheAuslandsKaeufer(
@@ -183,7 +278,8 @@ export function fuehreVermittlerAuftraegeAus(input: {
       logs.push(logZeile(v.id, `Vermittler: ${n.spieler} wechselt von ${n.team} zu ${ziel} für ${erledigt.preis!.toFixed(1)} C${erledigt.erloes != null ? ` (Erlös ${erledigt.erloes.toFixed(1)} C)` : ""}.`));
     } else {
       ergebnisse.push({ teamId: v.teamId, activePlayerId: v.activePlayerId, ergebnis: "kein_kaeufer" });
-      logs.push(logZeile(v.id, `Vermittler: Kein Team nimmt ${n.spieler} zu ${angebot.preisMin.toFixed(1)} bis ${angebot.preisMax.toFixed(1)} C (Bedarf und Geld fehlen). Er bleibt bei ${n.team}.`));
+      const zu = v.vermittler?.mindestPreis ? `für mindestens ${v.vermittler.mindestPreis.toFixed(1)} C` : `zu ${angebot.preisMin.toFixed(1)} bis ${angebot.preisMax.toFixed(1)} C`;
+      logs.push(logZeile(v.id, `Vermittler: Kein Team nimmt ${n.spieler} ${zu} (Bedarf und Geld fehlen). Er bleibt bei ${n.team}.`));
     }
   }
 

@@ -848,6 +848,8 @@ services:
       OLY_ISPY_RUHE: ${OLY_ISPY_RUHE:-}
       # klub-gedaechtnis (lib/resolve/klub-gedaechtnis.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KLUB_GEDAECHTNIS: ${OLY_KLUB_GEDAECHTNIS:-}
+      # VERMITTLER_BIETER (27.12.): der Vermittler verkauft an echte Klubs, die sich überbieten, mit Mindestpreis; nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
+      OLY_VERMITTLER_BIETER: ${OLY_VERMITTLER_BIETER:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

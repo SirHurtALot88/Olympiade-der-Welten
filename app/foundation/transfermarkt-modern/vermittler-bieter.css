@@ -1,0 +1,38 @@
+/* „Wie verkaufst du?“ (27.12., Paket KM4). Maße in em, damit die Spalte in „Wer ihn will“, in der Kaderansicht und im Verkaufsfenster passt. */
+.tmk .vb{display:flex;flex-direction:column;gap:.7em;min-height:0;flex:1 0 auto}
+.tmk .vb p{margin:0;color:var(--tinte);line-height:1.35}
+.tmk .vb small{color:var(--leise);font-size:.9em;line-height:1.3}
+.tmk .vb h3{margin:.2em 0 0;font:400 1.35em/1.1 var(--haus);color:var(--creme)}
+.tmk .vb .vb-gross{font-size:1.15em}
+.tmk .vb-wahl{display:grid;gap:.4em}
+.tmk .vb-wahl button{display:grid;gap:.1em;text-align:left;padding:.7em .9em;border-radius:.45em;border:1px solid var(--linie-2);background:var(--flaeche-2);color:var(--tinte);font:inherit;cursor:pointer}
+.tmk .vb-wahl button span{color:var(--leise);font-size:.95em}
+.tmk .vb-wahl button b{font-size:1.1em}
+.tmk .vb-wahl button.an{border-color:var(--gold);background:rgba(240,195,90,.14)}
+.tmk .vb-wahl button:disabled{opacity:.55;cursor:default}
+.tmk .vb-preis{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:.6em;border-top:1px solid var(--linie);padding-top:.7em}
+.tmk .vb-preis b,.tmk .vb-preis small{display:block}
+.tmk .vb-preis strong{font:700 1.5em/1 var(--zahl);color:#fff;min-width:3.4em;text-align:center}
+.tmk .vb-unten{margin-top:auto;display:grid;gap:.5em}
+.tmk .vb-unten .knopf{width:100%}
+.tmk .vb-chance{display:flex;justify-content:space-between;align-items:baseline;gap:.6em}
+.tmk .vb-chance b{color:var(--gruen, #63d394);font-size:1.35em}
+.tmk .vb-bieter{list-style:none;margin:0;padding:0;display:grid;gap:.4em}
+.tmk .vb-bieter li{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;align-items:center;gap:.6em;padding:.45em .7em;border-radius:.45em;background:var(--flaeche-2);border:1px solid transparent}
+.tmk .vb-bieter li.gewinnt{border-color:var(--gold)}
+.tmk .vb-bieter img{width:2.6em;height:2.6em;object-fit:contain}
+.tmk .vb-bieter i{width:2.6em;height:2.6em;display:grid;place-items:center;border-radius:50%;background:var(--flaeche-3);font-style:normal;font-size:.8em;font-weight:700}
+.tmk .vb-bieter span b,.tmk .vb-bieter span small{display:block}
+.tmk .vb-bieter strong{font:700 1.15em/1 var(--zahl)}
+.tmk .vb-bieter li.gewinnt strong{color:var(--gold);font-size:1.4em}
+.tmk .vb-rechnung{margin:0;display:grid;gap:.3em}
+.tmk .vb-rechnung div{display:flex;justify-content:space-between;gap:.6em}
+.tmk .vb-rechnung dt,.tmk .vb-rechnung dd{margin:0}
+.tmk .vb-rechnung .summe{border-top:2px solid var(--gold);padding-top:.3em;font-weight:700;font-size:1.1em}
+.tmk .vb-rechnung .summe dd{color:var(--gold)}
+.tmk .vb-rechnung .minus dd{color:var(--warn)}
+.tmk .vb-rechnung .plus dd{color:var(--gruen, #63d394)}
+/* In „Wer ihn will“ füllt der Weg die Spalte, die Knöpfe bleiben unten stehen (Mockup). Bild und Netz stehen dort schon links. */
+.tmk .wiw .wege>.vb{flex:1 0 auto}
+.tmk .wiw .vb-unten{position:sticky;bottom:0;background:var(--flaeche-1);padding-top:.4em}
+.tmk .wiw .vb .abk-profil,.tmk .wiw .vb .abk-hinweis{display:none}

@@ -5982,6 +5982,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERMITTLER_BIETER (27.12., lib/resolve/vermittler-bieter.ts): Wechselliste der laufenden Saison. */
+  /** VERMITTLER_BIETER: wie oft der Vermittler in diesem Fenster je Spieler losgeschickt wurde („es spricht sich herum“). */
+  vermittlerFenster?: { schluessel: string; versuche: Record<string, number> };
+  vermittlerBieter?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** INTERESSE_STUFEN (27.12., lib/resolve/interesse-stufen.ts): Wechselliste der laufenden Saison. */
   interesseStufen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MANAGER_KARUSSELL (27.12., lib/resolve/manager-karussell.ts): Stempel, nur neue Spiele. */
@@ -6591,7 +6595,9 @@ export type SeasonState = {
      */
     vermittler?: {
       /** Wen der Vermittler zuletzt gefragt hat und woran es lag (lib/ai/kaeufer-gebot.ts). */
-      umfrage?: { gefragt: number; ohneBedarf: number; ohneGeld: number } | null;
+      umfrage?: { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer?: number; kaderVoll?: number } | null;
+      /** VERMITTLER_BIETER (27.12.): darunter verkauft er nicht; die Klubs überbieten sich. Fehlt bei Aufträgen ohne die Regel (alter Weg). */
+      mindestPreis?: number | null;
       mwFix: number;
       faktorMin: number;
       faktorMax: number;
