@@ -150,6 +150,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
               regelAktiv: Boolean(vermittler.regelAktiv),
               angebot: vermittler.angebot ?? null,
               wege: vermittler.wege ?? null,
+              bieter: vermittler.bieter ?? null,
               auftrag: vermittlerAuftrag,
               anzahl: (vermittler.auftraege ?? []).length,
               max: vermittler.max ?? 3,

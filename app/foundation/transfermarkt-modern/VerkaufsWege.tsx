@@ -10,7 +10,10 @@ import { VerkaufsVorschauKarte } from "@/app/foundation/abschluss/AbschlussKarte
 import { abschlussAktiv } from "@/lib/market/abschluss-bestaetigung";
 import { verkaufsVorschauFuer } from "@/lib/market/abschluss-profil";
 
+import type { VermittlerBieterAnsicht } from "@/lib/market/vermittler-ansicht";
+
 import { betragC, de } from "./tm-format";
+import VermittlerBieterWege from "./VermittlerBieterWege";
 import VermittlerKasten, { chanceText, gegenKaufpreis, type VerkaufsWegeAnzeige, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige, type VermittlerImPostfach } from "./VermittlerKasten";
 
 /**
@@ -82,7 +85,9 @@ export default function VerkaufsWege(props: {
     anzahl: number;
     max: number;
     busy: boolean;
-    beauftragen: () => void;
+    beauftragen: (mindestPreis?: number) => void;
+    /** Stempel `vermittlerBieter`. */
+    bieter?: VermittlerBieterAnsicht | null;
     zurueck: () => void;
     /** Stempel `vermittlerAngebot`: erst Angebot, dann Annehmen. */
     mitZusage?: boolean;
@@ -101,6 +106,31 @@ export default function VerkaufsWege(props: {
   const v = props.vermittler;
   const vorschau = vermittlerVorschau(props.transferliste, v?.auftrag);
   const wege = !abloese?.abloesefrei ? (v?.wege ?? null) : null;
+  // VERMITTLER_BIETER (27.12.): ein Weg-Wähler statt der zwei Preiskästen, damit nur eine Rechnung Zahlen nennt.
+  if (v?.regelAktiv && v.bieter && !abloese?.abloesefrei) {
+    return (
+      <VermittlerBieterWege
+        name={props.name}
+        gender={props.gender}
+        ansicht={v.bieter}
+        imPostfach={v.auftrag?.imPostfach ?? null}
+        kaufpreis={kaufpreis}
+        gameState={props.transferliste?.gameState ?? null}
+        playerId={props.transferliste?.playerId ?? null}
+        onTransferliste={props.transferliste?.onOeffnen}
+        wechselZeit={props.wechselZeit}
+        anzahl={v.anzahl}
+        max={v.max}
+        verletzt={props.verletzt}
+        darfVerwalten={props.darfVerwalten}
+        busy={v.busy}
+        vorschau={vorschau ? <VerkaufsVorschauKarte vorschau={vorschau} /> : null}
+        onLosschicken={(mindestPreis) => v.beauftragen(mindestPreis)}
+        onZurueck={v.zurueck}
+        onAntwort={v.antworte}
+      />
+    );
+  }
   return (
     <>
       <div className="fw" data-testid="tm-verkauf-werte">
@@ -123,7 +153,7 @@ export default function VerkaufsWege(props: {
           verletzt={props.verletzt}
           darfVerwalten={props.darfVerwalten}
           busy={v.busy}
-          onBeauftragen={v.beauftragen}
+          onBeauftragen={() => v.beauftragen()}
           onZurueck={v.zurueck}
           mitZusage={v.mitZusage}
           onAntwort={v.antworte}

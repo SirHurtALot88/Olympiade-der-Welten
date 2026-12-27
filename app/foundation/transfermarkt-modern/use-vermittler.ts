@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import type { VermittlerBieterAnsicht } from "@/lib/market/vermittler-ansicht";
 import { marktGrundText } from "@/lib/market/transfermarkt-gruende";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 
@@ -23,6 +24,8 @@ export type VermittlerAntwort = {
   angebot?: VermittlerAngebotAnzeige | null;
   /** VERKAUFSWEGE: Chancen beider Wege fuer den gewaehlten Spieler. */
   wege?: VerkaufsWegeAnzeige | null;
+  /** Stempel `vermittlerBieter`: Mindestpreis, Chance und Bieter. */
+  bieter?: VermittlerBieterAnsicht | null;
   /** Nur nach einem Auftrag im offenen Fenster: was der Vermittler sofort erreicht hat. */
   sofort?: "verkauft" | "kein_kaeufer" | null;
 };
@@ -59,11 +62,11 @@ export function useVermittler(input: {
   const anfrage = (url: string, body: Record<string, unknown>) =>
     postJson<VermittlerAntwort>(url, schreibKontext(body, { teamId, controlMode: input.controlMode, roomContext: input.roomContext }));
 
-  async function lade(aktion: "lesen" | "buchen") {
+  async function lade(aktion: "lesen" | "buchen", mindestPreis?: number) {
     if (!saveId || !activePlayerId) return;
     try {
       if (aktion === "buchen") setBusy(true);
-      const { daten: antwort } = await anfrage("/api/transfermarkt/sell-vermittler", { saveId, teamId, activePlayerId, aktion, source: input.source });
+      const { daten: antwort } = await anfrage("/api/transfermarkt/sell-vermittler", { saveId, teamId, activePlayerId, aktion, source: input.source, mindestPreis });
       setDaten(antwort);
       if (aktion === "buchen") {
         if (antwort.success === false) input.onFehler(VERMITTLER_GRUND[antwort.error ?? ""] ?? marktGrundText(antwort.error) ?? "Der Spielervermittler hat nicht geklappt.");
@@ -124,5 +127,5 @@ export function useVermittler(input: {
     void lade("lesen");
   }, [aktiv, saveId, teamId, activePlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { daten: aktiv ? daten : null, busy, beauftragen: () => void lade("buchen"), zurueck: () => void zurueck(), antworte: (antwort: "annehmen" | "ablehnen", da: VermittlerImPostfach) => void antworte(antwort, da) };
+  return { daten: aktiv ? daten : null, busy, beauftragen: (mindestPreis?: number) => void lade("buchen", mindestPreis), zurueck: () => void zurueck(), antworte: (antwort: "annehmen" | "ablehnen", da: VermittlerImPostfach) => void antworte(antwort, da) };
 }

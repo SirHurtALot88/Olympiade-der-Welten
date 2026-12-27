@@ -622,7 +622,7 @@ export function kaeuferGeboteFensterNach(spieltagNr: number, anzahlSpieltage: nu
 }
 
 /** Was der Vermittler bei den Klubs gehoert hat (Anzeige): gefragt, davon ohne Bedarf bzw. ohne Geld. Wer uebrig ist, bietet. */
-export type VermittlerUmfrage = { gefragt: number; ohneBedarf: number; ohneGeld: number };
+export type VermittlerUmfrage = { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer?: number; kaderVoll?: number };
 
 function zaehleUmfrage(
   umfrage: Map<string, VermittlerUmfrage>,
@@ -630,13 +630,16 @@ function zaehleUmfrage(
   teamId: string,
   team: TeamRechnung | null,
   preisMinJeSpieler: ReadonlyMap<string, number>,
+  zusage: (teamId: string, playerId: string, preisMin: number) => number | null,
 ) {
   for (const [playerId, preisMin] of preisMinJeSpieler) {
     if (gameState.rosters.some((r) => r.teamId === teamId && r.playerId === playerId)) continue;
     const u = umfrage.get(playerId) ?? { gefragt: 0, ohneBedarf: 0, ohneGeld: 0 };
     u.gefragt += 1;
     const ziel = team?.ziele.find((z) => z.playerId === playerId);
-    const bietet = team && ziel ? kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest)) != null : false;
+    const bietet =
+      zusage(teamId, playerId, preisMin) != null ||
+      (team && ziel ? kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest)) != null : false);
     if (!bietet) {
       if (team && team.budget.rest < preisMin) u.ohneGeld += 1;
       else u.ohneBedarf += 1;
@@ -660,10 +663,17 @@ export function vermittlerKaeufer(
   /** Wird gefuellt: je Spieler, wie viele Klubs gefragt wurden und woran es bei den uebrigen lag. */
   umfrage?: Map<string, VermittlerUmfrage>,
   nurTeams: readonly string[] | null = null,
+  /** Was ein Klub fuer diesen Spieler laut eigenem Plan schon zahlen will (`null` = nichts); zaehlt wie Bedarf und Geld. */
+  wunschGrenze: ((teamId: string, playerId: string) => number | null) | null = null,
 ): Map<string, Array<{ teamId: string; zb: number }>> {
   const ergebnis = new Map<string, Array<{ teamId: string; zb: number }>>();
   if (ziele.length === 0) return ergebnis;
   const preisMinJeSpieler = new Map(ziele.map((ziel) => [ziel.playerId, ziel.preisMin] as const));
+  const zusage = (teamId: string, playerId: string, preisMin: number) => {
+    const grenze = wunschGrenze?.(teamId, playerId) ?? null;
+    if (grenze == null || grenze < preisMin || gameState.rosters.some((r) => r.teamId === teamId && r.playerId === playerId)) return null;
+    return grenze;
+  };
   const fremde: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
   for (const eintrag of gameState.rosters) {
     if (!preisMinJeSpieler.has(eintrag.playerId) || istUnverkaeuflich(gameState, eintrag.playerId) || istFrischVerlaengert(gameState, eintrag.playerId)) continue;
@@ -673,17 +683,19 @@ export function vermittlerKaeufer(
   const kiTeamIds = gameState.teams.map((team) => team.teamId).filter((id) => istKiTeam(gameState, id) && (!nurTeams || nurTeams.includes(id))).sort();
   for (const teamId of kiTeamIds) {
     const team = bereiteTeamVor(gameState, teamId, fremde, saveId, null);
-    if (umfrage) zaehleUmfrage(umfrage, gameState, teamId, team, preisMinJeSpieler);
-    if (!team) continue;
-    for (const ziel of team.ziele) {
-      const preisMin = preisMinJeSpieler.get(ziel.playerId);
-      if (preisMin == null) continue;
-      const obergrenze = Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest);
-      const zb = kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, obergrenze);
+    if (umfrage) zaehleUmfrage(umfrage, gameState, teamId, team, preisMinJeSpieler, zusage);
+    for (const [playerId, preisMin] of preisMinJeSpieler) {
+      const ziel = team?.ziele.find((z) => z.playerId === playerId);
+      const gerechnet =
+        team && ziel
+          ? kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest))
+          : null;
+      const ausPlan = zusage(teamId, playerId, preisMin);
+      const zb = ausPlan != null && (gerechnet == null || ausPlan > gerechnet) ? ausPlan : gerechnet;
       if (zb == null) continue;
-      const liste = ergebnis.get(ziel.playerId) ?? [];
+      const liste = ergebnis.get(playerId) ?? [];
       liste.push({ teamId, zb });
-      ergebnis.set(ziel.playerId, liste);
+      ergebnis.set(playerId, liste);
     }
   }
   for (const liste of ergebnis.values()) liste.sort((a, b) => b.zb - a.zb || (a.teamId < b.teamId ? -1 : 1));

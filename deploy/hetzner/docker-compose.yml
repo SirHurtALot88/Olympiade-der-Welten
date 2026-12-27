@@ -833,6 +833,8 @@ services:
       OLY_MENSCHEN_AUS: ${OLY_MENSCHEN_AUS:-}
       # INTERESSE_STUFEN (27.12.): vier Interesse-Stufen und ihr Preis, nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
       OLY_INTERESSE_STUFEN: ${OLY_INTERESSE_STUFEN:-}
+      # VERMITTLER_BIETER (27.12.): der Vermittler verkauft an echte Klubs, die sich überbieten, mit Mindestpreis; nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
+      OLY_VERMITTLER_BIETER: ${OLY_VERMITTLER_BIETER:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
