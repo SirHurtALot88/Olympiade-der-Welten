@@ -9,6 +9,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { VerkaufsVorschauKarte } from "@/app/foundation/abschluss/AbschlussKarte";
 import { abschlussAktiv } from "@/lib/market/abschluss-bestaetigung";
 import { verkaufsVorschauFuer } from "@/lib/market/abschluss-profil";
+import { ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 
 import type { VermittlerBieterAnsicht } from "@/lib/market/vermittler-ansicht";
 
@@ -67,6 +68,15 @@ function vermittlerVorschau(liste: { gameState: GameState; playerId: string } | 
   });
 }
 
+/** Kommt die Ablöse in Raten, wie viel davon in dieser Saison (sonst `null`): damit „Kasse danach“ zur Rechnung passt. */
+function diesesJahr(liste: { gameState: GameState } | null | undefined, da: VermittlerImPostfach | null | undefined): number | null {
+  if (!liste || da?.status !== "offen") return null;
+  const vorgang = liste.gameState.seasonState.angebote?.find((a) => a.id === da.angebotId);
+  if (!vorgang) return null;
+  const jetzt = ratenAnteilDerSaison(liste.gameState, { betrag: vorgang.betrag, raten: vorgang.raten, sofort: vorgang.sofort }).dieseSaison;
+  return jetzt < vorgang.betrag ? jetzt : null;
+}
+
 export default function VerkaufsWege(props: {
   name: string;
   gender?: string | null;
@@ -115,6 +125,7 @@ export default function VerkaufsWege(props: {
         ansicht={v.bieter}
         imPostfach={v.auftrag?.imPostfach ?? null}
         kaufpreis={kaufpreis}
+        dieseSaison={diesesJahr(props.transferliste, v.auftrag?.imPostfach)}
         gameState={props.transferliste?.gameState ?? null}
         playerId={props.transferliste?.playerId ?? null}
         onTransferliste={props.transferliste?.onOeffnen}

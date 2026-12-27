@@ -46,6 +46,8 @@ export default function VermittlerBieterWege(props: {
   ansicht: VermittlerBieterAnsicht;
   imPostfach: VermittlerImPostfach | null;
   kaufpreis: number | null;
+  /** Ablöse in Raten: so viel davon kommt in dieser Saison (`null` = alles). */
+  dieseSaison: number | null;
   gameState: GameState | null;
   /** `null` = das Fenster ist offen. */
   wechselZeit: string | null;
@@ -144,6 +146,7 @@ export default function VermittlerBieterWege(props: {
             <div className="summe"><dt>Bei dir kommt an</dt><dd className="t" data-testid="tm-vb-netto">{betragC(e.netto)}</dd></div>
             {gegen != null ? <div className={gegen < 0 ? "minus" : "plus"}><dt>Gegen den Kaufpreis</dt><dd className="t">{gegen < 0 ? "− " : "+ "}{betragC(Math.abs(gegen))}</dd></div> : null}
           </dl>
+          {props.dieseSaison != null ? <small data-testid="tm-vb-raten">Die Ablöse kommt in Raten, {betragC(props.dieseSaison)} davon in dieser Saison.</small> : null}
           {props.vorschau}
           <div className="vb-unten">
             {props.imPostfach?.status === "offen" ? (

@@ -14,6 +14,8 @@ Konzept `/mnt/project-files/plan/markt-klubbeziehungen-27-12/konzept.md`, Abschn
 - **Echte Klubs:** alle KI-Teams, die Bedarf und Geld haben (`vermittlerKaeufer`), bei Menschen auch das Ausland. Ihre Grenze ist der höchste
   Preis, den sie zahlen würden. Wer keinen Kaderplatz hat, bietet nicht. Das Ausland zahlt höchstens den Einzelpreis (89 bis 99 %) und treibt
   nichts hoch, damit nicht mehr Geld von außen in die Welt kommt.
+- **Wer auf der Seite „will ihn“ steht** und laut Klub-Plan aus der Kasse zahlt, wird immer angerufen: seine Grenze ist sein Höchstpreis,
+  höchstens seine Kasse (sagt `vermittlerKaeufer` selbst mehr, gilt das). Klubs mit „Raten“ oder „erst verkaufen“ nur, wenn die eigene Rechnung sie findet.
 - **Preis** (`lib/market/vermittler-bieter.ts`): einer allein zahlt 89 bis 99 % des Verkaufswerts, mindestens den Mindestpreis. Mehrere überbieten
   sich: Vorletzter plus 0,5 C, nie über die Grenze des Siegers. Keine Obergrenze nach Marktwert außer den Grenzen der Klubs.
 - **Keiner:** keine Gebühr, die Zählung nennt „brauchen keinen“, „haben das Geld nicht“, „zahlen keine X C“, „haben keinen Platz“. Er fragt nach jedem Spieltag neu.
