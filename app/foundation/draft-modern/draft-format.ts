@@ -183,7 +183,7 @@ export function fertigGrundText(grund: string | null | undefined): string | null
 }
 
 /** Kurze Erklärung zum Sonderregel-Pick (Start-Fenster, Ticker, Pick-Liste): wer Nula ist und warum die Spielerin schon vergeben ist. */
-export const MASKOTTCHEN_ERKLAERUNG = "Nula ist das Maskottchen von Project Suicide (P-S): P-S kauft die Spielerin immer selbst, noch vor dem ersten Pick.";
+export const MASKOTTCHEN_ERKLAERUNG = "Nula ist das Maskottchen von Project Suicide: Der Klub kauft die Spielerin immer selbst, noch vor dem ersten Pick.";
 
 /** Herkunftszeile eines Picks (Pick-Tafel/Ticker). */
 export function pickHerkunft(e: { quelle: string; grund?: string | null }): string {
@@ -233,9 +233,9 @@ export function ersterEigenerPickText(a: {
   const zug = a.mein?.naechsterZug;
   const vorher = a.mein?.picksBisZug;
   if (!zug || vorher == null) return null;
-  const nr = rundePick(zug, a.anzeigeVersatz);
-  if (vorher === 0) return `Du ziehst als Erstes (${nr})`;
-  return `Dein erster Pick ist ${nr}, ${vorher === 1 ? "1 Pick kommt" : `${vorher} Picks kommen`} vor dir`;
+  const stelle = zug.platz + (zug.runde === 1 ? a.anzeigeVersatz : 0);
+  if (vorher === 0) return `Du ziehst als Erstes (Runde ${zug.runde}, Pick ${stelle})`;
+  return `Dein erster Pick ist Pick ${stelle} in Runde ${zug.runde}`;
 }
 
 /** Saison 1: der Draft wartet, bis alle Menschen, die selbst verhandeln, ihr Budget mit dem Vorstand unterschrieben haben. */

@@ -19,6 +19,8 @@ export type GeldZiel = {
   playerId: string;
   fee: number | null;
   salary: number | null;
+  /** Geschätztes Handgeld, das bei der Unterschrift dazukommt. */
+  handgeld?: number;
   /** Woher das Ziel kommt: der gewählte Spieler oder der teuerste Wunsch auf der Merkliste. */
   herkunft: "ausgewaehlt" | "merkliste";
 };
@@ -216,6 +218,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
         <div className={`vorst ${platzSperre || !pruefung.passt ? "rot" : pruefung.hinweis ? "" : "ok"}`} data-testid="tm-geld-vorschau" title={platzSperre ?? pruefung.text}>
           <b>{ziel.herkunft === "merkliste" ? `Wunsch ${ziel.name}` : ziel.name}: {platzSperre ? "kein Platz" : !pruefung.passt ? "passt nicht" : pruefung.hinweis ? "erlaubt, über Budget" : "passt"}</b>
           <small className={platzSperre ? undefined : "vorst-kurz"}>{platzSperre ?? pruefung.text}</small>
+          {!platzSperre && pruefung.passt && (ziel.handgeld ?? 0) > 0 ? <small data-testid="tm-geld-handgeld">Dazu kommt rund {de(ziel.handgeld!, 1)} C Handgeld, noch nicht abgezogen.</small> : null}
         </div>
       )}
 
