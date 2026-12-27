@@ -63,6 +63,7 @@ describe("Raum-Fehler reissen nicht die Bedienung weg (F6)", () => {
 
     const vollerRaum = (() => {
       joinRoom(roomCode, "f6-b", { displayName: "Franky" });
+      joinRoom(roomCode, "f6-b2", { displayName: "Ramona" });
       return joinRoom(roomCode, "f6-c", { displayName: "Dritter" });
     })();
     expect(vollerRaum.ok).toBe(false);

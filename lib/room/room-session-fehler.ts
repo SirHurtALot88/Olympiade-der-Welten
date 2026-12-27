@@ -17,7 +17,7 @@
  */
 
 /** `joinRoom`: der Raum hat schon zwei aktive Coaches. Ein zweiter Klick aendert daran nichts. */
-export const RAUM_VOLL_MELDUNG = "Der Raum hat bereits zwei aktive Coaches.";
+export const RAUM_VOLL_MELDUNG = "Der Raum ist voll: Alle drei Plätze sind vergeben.";
 
 /** `joinRoom`: unter diesem Code existiert kein Raum. Ebenfalls endgueltig. */
 export const RAUM_NICHT_GEFUNDEN_MELDUNG = "Dieser Raum wurde nicht gefunden.";

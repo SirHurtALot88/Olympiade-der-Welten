@@ -1096,6 +1096,7 @@ export function createRoomCoopSave(
   input: {
     chrisTeamIds: string[];
     frankyTeamIds: string[];
+    ramonaTeamIds?: string[];
     roomCode: string;
     now?: string;
     /**
@@ -1117,6 +1118,7 @@ export function createRoomCoopSave(
     gameMode: "battle",
     chrisTeamIds: input.chrisTeamIds,
     frankyTeamIds: input.frankyTeamIds,
+    ramonaTeamIds: input.ramonaTeamIds,
     saveId,
     saveName,
     now: input.now,

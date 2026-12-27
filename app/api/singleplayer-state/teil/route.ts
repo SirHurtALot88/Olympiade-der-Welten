@@ -88,7 +88,7 @@ export async function POST(request: Request) {
       const teamBesitzer = getTeamControlSettings(save.gameState, id)?.ownerId;
       if (teamBesitzer && teamBesitzer !== "ai") erlaubteBesitzer.add(normalisiereMerklistenBesitzer(teamBesitzer));
       // Lesezeichen gehören dem Manager: im Raum dem Sitz, sonst der Anmeldung.
-      const eigener = recht.participant ? resolveRoomParticipantActiveOwnerId(recht.participant.role) : activeOwnerId;
+      const eigener = recht.participant ? resolveRoomParticipantActiveOwnerId(recht.participant) : activeOwnerId;
       if (eigener) erlaubteBesitzer.add(normalisiereMerklistenBesitzer(eigener));
     }
     if (teil.ops.some((op) => op.liste === "merkliste" && !erlaubteBesitzer.has(teilDerOp(op)))) {

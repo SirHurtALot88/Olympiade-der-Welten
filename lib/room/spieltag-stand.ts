@@ -1,6 +1,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ligaDraftLaeuft } from "@/lib/draft/liga-draft-modell";
 import { startDraftOffen } from "@/lib/draft/draft-gehalt-anzeige";
+import { namenListe } from "@/lib/foundation/discipline-stage/offene-menschen";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
@@ -110,6 +111,6 @@ export function standUeberschrift(stand: SpieltagStand): string {
 
 export function standWarteText(stand: SpieltagStand): string {
   if (stand.art === "alle_abgegeben") return "Alle haben abgegeben";
-  if (stand.art === "aufstellen") return `Warten auf ${stand.wartetAuf.join(" und ")}`;
+  if (stand.art === "aufstellen") return `Warten auf ${namenListe(stand.wartetAuf)}`;
   return "";
 }
