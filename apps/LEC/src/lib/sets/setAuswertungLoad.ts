@@ -20,13 +20,15 @@ export async function speichereEinstellung(prisma: PrismaClient, set: string, e:
 }
 
 export async function loadSetAuswertung(prisma: PrismaClient, now: Date = new Date()): Promise<{ zeilen: SetZeile[]; kosten: Kosten }> {
-  const [basis, einstellungen, cs, codes, sales] = await Promise.all([
+  const [basis, einstellungen, cs, codes, sales, eks] = await Promise.all([
     ladeQuoteBasis(prisma),
     ladeEinstellungen(prisma),
     prisma.costSettings.findFirst({ where: { active: true }, orderBy: { createdAt: "desc" } }),
     prisma.article.findMany({ where: { isCard: true, setCode: { not: null } }, select: { id: true, setCode: true } }),
     prisma.sale.findMany({ select: { articleId: true, soldAt: true, qty: true, unitPrice: true } }),
+    prisma.article.findMany({ where: { isCard: true, setCode: { not: null } }, select: { id: true, currentEk: true } }),
   ]);
+  const ekVon = new Map(eks.map((e) => [e.id, e.currentEk]));
   const kosten: Kosten = cs
     ? { provision: cs.ebayCommissionRate * (1 + cs.ebayCommissionVat), fix: cs.ebayCommissionFixed * (1 + cs.ebayCommissionVat), anzeigen: cs.adFeeRateSingle, porto: cs.shippingDomesticLow, ust: 0.19 }
     : KOSTEN_STANDARD;
@@ -36,7 +38,7 @@ export async function loadSetAuswertung(prisma: PrismaClient, now: Date = new Da
   for (const a of basis.articles) {
     const set = setVon.get(a.id);
     if (!set) continue;
-    arts.push({ id: a.id, set, name: a.nameRaw, stock: a.stock, startMs: startVon.get(a.id) ?? null });
+    arts.push({ id: a.id, set, name: a.nameRaw, stock: a.stock, ek: ekVon.get(a.id) ?? null, preis: a.ebayPrice ?? a.currentVk ?? null, eingestellt: a.ebayPrice !== null && a.ebayPrice !== undefined, startMs: startVon.get(a.id) ?? null });
   }
   const verk = sales.filter((s) => setVon.has(s.articleId)).map((s) => ({ articleId: s.articleId, soldAt: s.soldAt.getTime(), qty: s.qty, unitPrice: s.unitPrice }));
   return { zeilen: berechneSets(arts, verk, einstellungen, now.getTime(), kosten), kosten };

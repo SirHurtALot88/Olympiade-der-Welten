@@ -36,3 +36,20 @@ describe("berechneSets", () => {
     expect(berechneSets(arts, verk, {}, now)).toHaveLength(0);
   });
 });
+
+describe("Herkunft und Übrig", () => {
+  it("trennt nach EK und rechnet übrig", () => {
+    const arts = [
+      { id: "a", set: "T", name: "A", stock: 1, ek: 0, preis: 20, eingestellt: false, startMs: tag(50) },
+      { id: "b", set: "T", name: "B", stock: 0, ek: 3, preis: 10, eingestellt: true, startMs: tag(50) },
+    ];
+    const verk = [{ articleId: "b", soldAt: tag(40), qty: 2, unitPrice: 10 }, { articleId: "a", soldAt: tag(30), qty: 1, unitPrice: 30 }];
+    const [z] = berechneSets(arts, verk, { T: { displays: 1, preis: 5 } }, now, undefined, 1);
+    expect(z.umsatzMitEk).toBe(20);
+    expect(z.umsatzOhneEk).toBe(30);
+    expect(z.ekKostenVerkauft).toBe(6);
+    expect(z.uebrigUnten).toBe(Math.round((z.netto - 5 - 6) * 100) / 100);
+    expect(z.zurueckStueck).toBe(1);
+    expect(z.zurueckWert).toBe(20);
+  });
+});

@@ -72,6 +72,7 @@ export function SetAuswertungPage({ zeilen, annahmen }: { zeilen: SetZeile[]; an
     { key: "qb", label: "Umsatz ÷ Einsatz", value: (z) => z.quoteBrutto ?? 0, num: true },
     { key: "net", label: "Netto (Schätzung)", value: (z) => z.netto, num: true },
     { key: "qn", label: "Netto ÷ Einsatz", value: (z) => z.nettoQuote ?? 0, num: true },
+    { key: "ue", label: "Übrig nach Displaykosten", value: (z) => z.uebrigOben ?? -99999, num: true },
     { key: "bez", label: "Tage bis bezahlt", value: (z) => z.tageBisBezahlt ?? z.tageBisBezahltPrognose ?? 99999, num: true, first: "asc" },
   ];
   const B = useSortierung(zeilen, wochen, "set", "asc");
@@ -135,10 +136,38 @@ export function SetAuswertungPage({ zeilen, annahmen }: { zeilen: SetZeile[]; an
                   <td className="n">{mal(z.quoteBrutto)}</td>
                   <td className="n">{eur(z.netto)}</td>
                   <td className="n">{mal(z.nettoQuote)}</td>
+                  <td className="n" title="Netto minus Displayeinsatz. Die untere Zahl zieht zusätzlich den EK aller verkauften Stücke von Artikeln mit EK ab (nachgekaufte Karten, nicht aus dem Display).">
+                    {z.uebrigOben === null ? "–" : <><b>{eur(z.uebrigOben)}</b>{z.ekKostenVerkauft > 0 && <small> bis {eur(z.uebrigUnten)}</small>}</>}
+                  </td>
                   <td className="n" title={z.tageBisBezahlt === null && z.tageBisBezahltPrognose !== null ? "Hochrechnung nach bisherigem Tempo" : ""}>
                     {z.tageBisBezahlt !== null ? z.tageBisBezahlt : z.tageBisBezahltPrognose !== null ? `~${z.tageBisBezahltPrognose}` : "–"}
                   </td>
                   <td><button type="button" className="eik-btn" onClick={() => setEdit(z.set)}>ändern</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="eik-card">
+        <h2>Herkunft und zurückgehaltene Ware</h2>
+        <p className="eik-hint">
+          Display oder Nachkauf lässt sich vor Januar nur grob trennen: Artikel ohne EK stammen vermutlich aus dem Display, Artikel mit EK wurden (auch) einzeln nachgekauft. Das gilt je Artikel, nicht je Stück.
+          Ab Januar zeigt der Steuertopf mehr: 19 % ist überwiegend Display, § 25a überwiegend einzeln gekauft (Einzelkarten von Händlern mit USt-Rechnung wären ebenfalls 19 %). „Noch nicht eingestellt“ sind Karten
+          mit Lagerbestand ohne eBay-Angebot, zum Preis des Artikels (Billbee), also zurückgehaltene Funde.
+        </p>
+        <div className="eik-tw">
+          <table>
+            <thead><tr><th>Set</th><th className="n">Umsatz ohne EK (Display?)</th><th className="n">Umsatz mit EK (Nachkauf?)</th><th className="n">EK der verkauften Stücke mit EK</th><th className="n">Noch nicht eingestellt</th></tr></thead>
+            <tbody>
+              {zeilen.map((z) => (
+                <tr key={z.set}>
+                  <td><b>{z.set}</b></td>
+                  <td className="n">{eur(z.umsatzOhneEk)}</td>
+                  <td className="n">{eur(z.umsatzMitEk)}</td>
+                  <td className="n">{eur(z.ekKostenVerkauft)}</td>
+                  <td className="n">{z.zurueckStueck > 0 ? `${z.zurueckStueck} Stück, ${eur(z.zurueckWert)}` : "–"}</td>
                 </tr>
               ))}
             </tbody>

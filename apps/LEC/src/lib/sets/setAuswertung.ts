@@ -26,6 +26,12 @@ export interface SetEingabeArtikel {
   set: string;
   name: string;
   stock: number;
+  /** Einkaufspreis je Stück laut Billbee (null/0 = keiner; Display-Karten tragen meist keinen, einzeln nachgekaufte schon). */
+  ek?: number | null;
+  /** Angebotspreis bei eBay, sonst Billbee-Preis; null = unbekannt. */
+  preis?: number | null;
+  /** Hat ein eBay-Angebot (Preis aus eBay). */
+  eingestellt?: boolean;
   /** Einstelldatum (exakt oder aus der Artikelnummer geschätzt), sonst null. */
   startMs: number | null;
 }
@@ -76,6 +82,17 @@ export interface SetZeile {
   restbestand: number;
   artikelMitBestand: number;
   netto: number;
+  /** Umsatz brutto von Artikeln mit EK (vermutlich nachgekauft) und ohne EK (vermutlich Display). */
+  umsatzMitEk: number;
+  umsatzOhneEk: number;
+  /** Einkaufskosten der verkauften Stücke von Artikeln mit EK (bei Nachkauf fällig, bei Display-Stücken nicht). */
+  ekKostenVerkauft: number;
+  /** Netto minus Displayeinsatz: obere Grenze (ohne EK-Abzug) und untere (alle Stücke mit EK als Nachkauf abgezogen). */
+  uebrigOben: number | null;
+  uebrigUnten: number | null;
+  /** Noch nicht eingestellte Ware im Lager: Stück und Wert zum Preis des Artikels (sofern bekannt). */
+  zurueckStueck: number;
+  zurueckWert: number;
   displays: number | null;
   preis: number | null;
   einsatz: number | null;
@@ -135,7 +152,7 @@ export function berechneSets(
     const releaseIso = ein.release || ERSCHEINEN[set] || null;
     const releaseQuelle = ein.release ? "eingetragen" : ERSCHEINEN[set] ? "bekannt" : "-";
 
-    let umsatz = 0, stueck = 0, letzte60 = 0, netto = 0;
+    let umsatz = 0, stueck = 0, letzte60 = 0, netto = 0, mitEk = 0, ekKosten = 0;
     const fenster: Record<number, Fenster> = {};
     for (const w of WOCHEN_FENSTER) fenster[w] = { umsatz: 0, stueck: 0, voll: einstellMs !== null && einstellMs + w * 7 * TAG_MS <= nowMs };
     const klassen: Record<string, { stueck: number; umsatz: number }> = {};
@@ -148,6 +165,8 @@ export function berechneSets(
       stueck += v.qty;
       proKarte.set(v.articleId, (proKarte.get(v.articleId) ?? 0) + b);
       if (v.soldAt >= nowMs - 60 * TAG_MS) letzte60 += b;
+      const ek = artMap.get(v.articleId)?.ek ?? 0;
+      if (ek > 0) { mitEk += b; ekKosten += ek * v.qty; }
       const n = nettoVonVerkauf(b, v.qty, kosten);
       netto += n;
       nettoTage.push({ ms: v.soldAt, n });
@@ -196,6 +215,13 @@ export function berechneSets(
       restbestand: arts.reduce((s, a) => s + Math.max(0, a.stock), 0),
       artikelMitBestand: arts.filter((a) => a.stock > 0).length,
       netto: r2(netto),
+      umsatzMitEk: r2(mitEk),
+      umsatzOhneEk: r2(umsatz - mitEk),
+      ekKostenVerkauft: r2(ekKosten),
+      uebrigOben: einsatz !== null ? r2(netto - einsatz) : null,
+      uebrigUnten: einsatz !== null ? r2(netto - einsatz - ekKosten) : null,
+      zurueckStueck: arts.filter((a) => a.stock > 0 && a.eingestellt === false).reduce((x, a) => x + a.stock, 0),
+      zurueckWert: r2(arts.filter((a) => a.stock > 0 && a.eingestellt === false).reduce((x, a) => x + a.stock * (a.preis ?? 0), 0)),
       displays,
       preis,
       einsatz,
