@@ -29,7 +29,7 @@ describe("Apron-Warnung", () => {
   it("nennt beim Überschreiten die Linie, den Überschuss und die Abgabe", () => {
     const w = apronKaufWarnung(liga(), "a", { playerId: "neu", gehalt: 30 });
     expect(w).toMatchObject({ linie: 1, ueberschritten: true, ueber: 10, kosten: 8, ausgleichWeg: 0, ruht: false });
-    expect(apronWarnungText(w!).titel).toBe("1. Apron wird überschritten");
+    expect(apronWarnungText(w!).titel).toBe("1st Apron wird überschritten");
     expect(apronWarnungText(w!).satz).toContain("8,0 C Cash");
   });
 

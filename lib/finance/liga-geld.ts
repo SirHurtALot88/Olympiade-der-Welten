@@ -153,9 +153,9 @@ export function wunschAus(lage: GeldLage): GehaltsWunsch {
     gehalt: lage.gehalt,
     ueber,
     frei: r1(Math.max(0, wunsch - lage.gehalt)),
-    grund: amApron ? "bis zur geschätzten 1. Apron-Linie" : "so viel trägt sich voraussichtlich, mit Tickets und Marketing",
+    grund: amApron ? "bis zum geschätzten 1st Apron" : "so viel trägt sich voraussichtlich, mit Tickets und Marketing",
     warnung: ueber > 0
-      ? `Achtung: ${c(ueber)} über dem Wunsch des Vorstands. Gesperrt ist das nicht${lage.gehalt > lage.einnahmen ? ", aber so viel Gehalt trägt sich voraussichtlich nicht" : lage.gehalt > lage.line1 ? ", aber über der 1. Apron-Linie wird eine Abgabe fällig" : ""}.`
+      ? `Achtung: ${c(ueber)} über dem Wunsch des Vorstands. Gesperrt ist das nicht${lage.gehalt > lage.einnahmen ? ", aber so viel Gehalt trägt sich voraussichtlich nicht" : lage.gehalt > lage.line1 ? ", aber über dem 1st Apron wird eine Abgabe fällig" : ""}.`
       : null,
   };
 }

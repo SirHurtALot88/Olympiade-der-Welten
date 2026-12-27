@@ -447,7 +447,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               {wunsch ? (
                 <div className="summe" data-testid="bg-gehalt-empfohlen"><span>Wunsch des Vorstands je Saison<small>{wunsch.grund}</small></span><b className="t">{C(wunsch.wunsch, 1)}</b></div>
               ) : draftLage ? (
-                <div className="summe" data-testid="bg-gehalt-empfohlen"><span>Empfohlen je Saison<small>{draftLage.line1 < draftLage.einnahmen ? "bis zur geschätzten 1. Apron-Linie" : "so viel trägt sich ohne Startgeld"}</small></span><b className="t">{C(empfohlen(v0.stand.gehalt.gesamt)!, 1)}<small>höchstens möglich {C(v0.stand.gehalt.gesamt, 1)}</small></b></div>
+                <div className="summe" data-testid="bg-gehalt-empfohlen"><span>Empfohlen je Saison<small>{draftLage.line1 < draftLage.einnahmen ? "bis zum geschätzten 1st Apron" : "so viel trägt sich ohne Startgeld"}</small></span><b className="t">{C(empfohlen(v0.stand.gehalt.gesamt)!, 1)}<small>höchstens möglich {C(v0.stand.gehalt.gesamt, 1)}</small></b></div>
               ) : (
                 <div className="summe"><span>Gehaltstopf je Saison</span><b className="t">{C(v0.stand.gehalt.gesamt, 1)}<small>{C(v0.stand.gehalt.gesamt / SPIELTAGE)} je Spieltag</small></b></div>
               )}

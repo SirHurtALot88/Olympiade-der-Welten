@@ -208,7 +208,7 @@ const zahl = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",
 
 /** Überschrift und Satz der Warnung, überall gleich. */
 export function apronWarnungText(w: ApronWarnung): { titel: string; satz: string; kurz: string; hinweis: string } {
-  const titel = w.ueberschritten ? `${w.linie}. Apron wird überschritten` : `Du liegst über dem ${w.linie}. Apron`;
+  const titel = w.ueberschritten ? `${w.linie === 1 ? "1st" : "2nd"} Apron wird überschritten` : `Du liegst über dem ${w.linie === 1 ? "1st" : "2nd"} Apron`;
   const enthalten = [
     ...(w.handgeldProJahr > 0.05 ? [`${zahl(w.handgeldProJahr)} C Handgeld je Saison`] : []),
     ...(w.mitFestenWechseln ? ["deinen schon festen Wechseln"] : []),
