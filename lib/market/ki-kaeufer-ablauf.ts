@@ -16,7 +16,9 @@ import { angebotVorgangAktiv, kiAntwortetFuer, kiKaeuferAktiv, kiKaeuferBudget, 
 import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
 import { kiKlubWissenAktivFuer } from "@/lib/resolve/ki-klub-wissen";
 import { sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
-import { KI_KAEUFER, kiEroeffnung, kiZahlweise, verkaeuferSicht } from "@/lib/market/ki-kaeufer";
+import { KI_KAEUFER, abRaster, kiEroeffnung, kiZahlweise, verkaeuferSicht } from "@/lib/market/ki-kaeufer";
+import { TISCH } from "@/lib/market/angebots-tisch";
+import { klauselRueckkaufAktivFuer } from "@/lib/resolve/klausel-rueckkauf";
 import { mitTauschAbgang } from "@/lib/ai/ki-tausch";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
@@ -24,6 +26,10 @@ import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
 import { ausstiegWirktOhneKlauselStempel } from "@/lib/resolve/vertrags-punkte";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
+
+/** So viel von seinem Gebot verspricht ein knapper KI-Käufer erst nach Einsätzen (Startwert, ungemessen). */
+const KNAPP_BONUS_ANTEIL = 0.1;
+const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
 /** Legt die neuen Angebote der KI-Klubs an. Rein; ohne Regel oder ohne Gebote dieselbe Referenz. */
 export function legeKiAngebote(gameState: GameState): GameState {
@@ -66,11 +72,16 @@ export function legeKiAngebote(gameState: GameState): GameState {
       zahlweise = kiZahlweise(stand, { wert: gebot.ueberWert ? gebot.betrag * (gebot.eroeffnungFaktor ?? 1) : eroeffnung, zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
     }
     if (!zahlweise) continue;
+    // RUECKKAUF/KM7: ein knapper KI-Käufer legt statt eines Teils vom Bargeld einen Einsatz-Bonus hin (er kostet erst, wenn der Spieler wirklich spielt).
+    const knapp = klauselRueckkaufAktivFuer(stand) && budget.kasseFrei < zahlweise.betrag * KI_KAEUFER.ratenWennKasseUnter && !(klausel && zahlweise.betrag === klausel.betrag);
+    const bonusTeil = knapp ? abRaster(zahlweise.betrag * KNAPP_BONUS_ANTEIL) : 0;
+    const bar = r2(zahlweise.betrag - bonusTeil);
     const ergebnis = legeAngebotAn(stand, {
       kaeuferTeamId: gebot.teamId,
       playerId: gebot.playerId,
-      betrag: zahlweise.betrag,
-      sofort: zahlweise.raten > 0 ? zahlweise.sofort : null,
+      betrag: bar,
+      sofort: zahlweise.raten > 0 ? Math.min(zahlweise.sofort, bar) : null,
+      ...(bonusTeil > 0 ? { klauseln: { einsatzBonus: { einsaetze: TISCH.bonusEinsaetze, betrag: bonusTeil } } } : {}),
       raten: zahlweise.raten > 0 ? zahlweise.raten : null,
       anbieterart: "ki",
       kiZahlung: zb,

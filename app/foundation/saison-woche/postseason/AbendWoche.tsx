@@ -12,6 +12,7 @@ import WochenSeite from "@/app/foundation/saison-woche/WochenSeite";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import GrosserAbend from "@/app/foundation/saison-woche/postseason/GrosserAbend";
 import SommerGeldFlaeche from "@/app/foundation/saison-woche/postseason/SommerGeldFlaeche";
+import RueckkaufKarten from "@/app/foundation/saison-woche/postseason/RueckkaufKarten";
 import "@/app/foundation/saison-woche/postseason/postseason.css";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { abendDaten, saisonSchicksal, teamKopf } from "@/lib/foundation/saison-woche/postseason-modell";
@@ -86,6 +87,7 @@ export default function AbendWoche(kontext: WochenSeitenProps) {
           zumGebaeude={() => kontext.oeffne.ansicht("facilitiesOverviewV2")}
           liegenLassen={() => setLiegen(true)}
         />
+        <RueckkaufKarten kontext={kontext} />
         {overlay}
       </WochenSeite>
     );
@@ -118,6 +120,7 @@ export default function AbendWoche(kontext: WochenSeitenProps) {
           </div>
         </div>
       </section>
+      <RueckkaufKarten kontext={kontext} />
       {overlay}
     </WochenSeite>
   );

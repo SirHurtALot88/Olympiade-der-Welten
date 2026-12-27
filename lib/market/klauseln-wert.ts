@@ -14,8 +14,10 @@ import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
 import { KLAUSELN, zeitwertFuer } from "@/lib/market/klauseln";
 import { einsatzBoniAktivFuer } from "@/lib/resolve/einsatz-boni";
+import { rueckkaufAnteil } from "@/lib/market/rueckkauf";
+import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 
-export type KlauselWerte = { weiterverkauf: number; bonus: number; spieltag: number; summe: number };
+export type KlauselWerte = { weiterverkauf: number; bonus: number; spieltag: number; rueckkauf: number; summe: number };
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
@@ -60,11 +62,19 @@ export function bonusWahrscheinlichkeit(gameState: GameState, playerId: string, 
   return Math.max(KLAUSELN.pMin, Math.min(KLAUSELN.pMax, erwartet / Math.max(1, einsaetze)));
 }
 
+/** Wie viel Luft nach oben er hat, 0 bis 1: erwarteter Marktwert in 2 Saisons gegen heute (+60 % und mehr = 1). */
+export function rueckkaufPotenzialFuer(gameState: GameState, playerId: string): number {
+  const spieler = gameState.players.find((p) => p.id === playerId);
+  const heute = spieler ? marktwertFuer(gameState, spieler) : 0;
+  if (!spieler || !(heute > 0)) return 0;
+  return Math.max(0, Math.min(1, (marktwertPrognoseFuer(gameState as never, spieler, 2) / heute - 1) / 0.6));
+}
+
 /** Was die Klauseln dem Verkaeufer wert sind, in C (ohne Deckel). `betrag` = der gebotene Gesamtpreis (= spaeterer Kaufpreis und Basis des Gewinns). */
 export function klauselnWertFuer(gameState: GameState, eingabe: { playerId: string; kaeuferTeamId: string; betrag: number; klauseln: AngebotKlauseln | null | undefined }): KlauselWerte {
   const { klauseln } = eingabe;
   const spieler = gameState.players.find((p) => p.id === eingabe.playerId);
-  if (!klauseln || !spieler) return { weiterverkauf: 0, bonus: 0, spieltag: 0, summe: 0 };
+  if (!klauseln || !spieler) return { weiterverkauf: 0, bonus: 0, spieltag: 0, rueckkauf: 0, summe: 0 };
   let weiterverkauf = 0;
   if ((klauseln.weiterverkaufProzent ?? 0) > 0) {
     const gewinn = Math.max(0, marktwertPrognoseFuer(gameState as never, spieler, 2) - eingabe.betrag);
@@ -77,7 +87,8 @@ export function klauselnWertFuer(gameState: GameState, eingabe: { playerId: stri
     bonus = klauseln.einsatzBonus.betrag * bonusWahrscheinlichkeit(gameState, eingabe.playerId, eingabe.kaeuferTeamId, klauseln.einsatzBonus.einsaetze) * zeitwert;
   }
   const spieltag = boniNeu && klauseln.spieltagBonus && klauseln.spieltagBonus.betrag > 0 ? spieltagBonusWert(gameState, eingabe.playerId, eingabe.kaeuferTeamId, klauseln.spieltagBonus) : 0;
-  return { weiterverkauf: r2(weiterverkauf), bonus: r2(bonus), spieltag, summe: r2(weiterverkauf + bonus + spieltag) };
+  const rueckkauf = klauseln.rueckkauf ? rueckkaufAnteil(rueckkaufPotenzialFuer(gameState, spieler.id), klauseln.rueckkauf) * eingabe.betrag : 0;
+  return { weiterverkauf: r2(weiterverkauf), bonus: r2(bonus), spieltag, rueckkauf: r2(rueckkauf), summe: r2(weiterverkauf + bonus + spieltag + rueckkauf) };
 }
 
 /** Der Richtpreis, den der Verkaeufer mit den Klauseln noch verlangt: Preis minus Wert der Klauseln, nie mehr als `abschlagMax` darunter. */

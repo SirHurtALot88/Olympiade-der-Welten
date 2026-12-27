@@ -858,6 +858,8 @@ services:
       OLY_ANGEBOTS_TISCH: ${OLY_ANGEBOTS_TISCH:-}
       # klub-gespraech (lib/resolve/klub-gespraech.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KLUB_GESPRAECH: ${OLY_KLUB_GESPRAECH:-}
+      # klausel-rueckkauf (lib/resolve/klausel-rueckkauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KLAUSEL_RUECKKAUF: ${OLY_KLAUSEL_RUECKKAUF:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

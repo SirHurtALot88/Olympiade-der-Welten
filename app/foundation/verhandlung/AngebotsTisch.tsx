@@ -22,6 +22,7 @@ import {
   type TischPaket,
   type TischRaten,
 } from "@/lib/market/angebots-tisch";
+import { RUECKKAUF, rueckkaufPreis, rueckkaufSatz } from "@/lib/market/rueckkauf";
 import { ANGEBOTS_TISCH_EREIGNIS, type AngebotsTischZiel } from "@/lib/foundation/angebots-tisch-ruf";
 import type { TischAnsicht, TischFrage, TischZugEingabe } from "@/lib/market/angebots-tisch-zug";
 
@@ -97,6 +98,7 @@ function startPaket(a: TischAnsicht): TischPaket {
       weiterverkauf: basis.klauseln?.weiterverkaufProzent ?? 0,
       bonus: basis.klauseln?.einsatzBonus?.betrag ?? 0,
       zuschuss: a.stand.zuschussAnteil > 0,
+      rueckkauf: basis.klauseln?.rueckkauf ?? a.ihrRueckkauf ?? null,
       tausch: basis.tausch ? { playerId: basis.tausch, wert: a.stand.tauschWert ?? 0 } : null,
     };
   }
@@ -110,6 +112,7 @@ function paketText(a: TischAnsicht, paket: TischPaket, name: (id: string) => str
   else if (paket.abloese > 0) teile.push(paket.raten === 0 ? c(paket.abloese) : `${c(paket.abloese)} in ${paket.raten + 1} Raten`);
   if (paket.weiterverkauf > 0) teile.push(`${paket.weiterverkauf} % vom Weiterverkauf`);
   if (paket.bonus > 0) teile.push(`${c(paket.bonus)} nach ${TISCH.bonusEinsaetze} Einsätzen`);
+  if (paket.rueckkauf) teile.push(`${a.richtung === "kauf" ? "Rückkaufrecht für sie" : "Rückkaufrecht für dich"} (${Math.round(paket.rueckkauf.faktor * 100)}\u00a0%)`);
   if (a.richtung === "kauf" && paket.zuschuss) teile.push(`${a.gegen.name} zahlt das halbe Gehalt bis Saisonende`);
   return teile.join(" und ") || c(0);
 }
@@ -127,6 +130,7 @@ function abschlussZeilen(a: TischAnsicht, paket: TischPaket, name: (id: string) 
   const zeilen: Array<[string, string]> = [["Ablöse", c(Math.max(0, gesamt - tauschWert))], ["Zahlung", ZAHLWEISEN[(verkauf ? a.ihrRaten : mein?.raten) ?? 0] ?? ZAHLWEISEN[0]]];
   if (klauseln?.weiterverkaufProzent) zeilen.push(["Anteil am Weiterverkauf", `${klauseln.weiterverkaufProzent} %`]);
   if (klauseln?.einsatzBonus) zeilen.push([`Bonus nach ${TISCH.bonusEinsaetze} Einsätzen`, c(klauseln.einsatzBonus.betrag)]);
+  if (klauseln?.rueckkauf) zeilen.push([verkauf ? "Rückkaufrecht für dich" : `Rückkaufrecht für ${a.gegen.name}`, `${Math.round(klauseln.rueckkauf.faktor * 100)}\u00a0% vom Preis, ${klauseln.rueckkauf.sommer === 1 ? "1 Sommer" : "2 Sommer"}`]);
   if (tausch) zeilen.push([verkauf ? "Du bekommst dazu" : "Du gibst dazu", tausch]);
   if (!verkauf && a.stand.zuschussAnteil > 0) zeilen.push(["Gehalt bis Saisonende", `${a.gegen.name} zahlt die Hälfte`]);
   return zeilen;
@@ -137,6 +141,7 @@ function ihrText(a: TischAnsicht): string {
   const teile = [a.ihrTausch ? `${a.ihrTausch.name} und ${a.ihrText}` : a.ihrText];
   if (a.ihrKlauseln?.weiterverkaufProzent) teile.push(`${a.ihrKlauseln.weiterverkaufProzent} % vom Weiterverkauf`);
   if (a.ihrKlauseln?.einsatzBonus) teile.push(`${c(a.ihrKlauseln.einsatzBonus.betrag)} Bonus`);
+  if (a.ihrRueckkauf) teile.push(rueckkaufSatz(a.ihrRueckkauf));
   return teile.join(" und ");
 }
 
@@ -343,6 +348,31 @@ export function AngebotsTischFenster({
         ) : null}
         {werte.klauselnErlaubt ? schieber("Anteil am Weiterverkauf", paket.weiterverkauf, 0, 30, 5, " %", (v) => setze({ weiterverkauf: v }), a.ihrKlauseln?.weiterverkaufProzent ?? (verkauf ? 0 : null)) : null}
         {werte.klauselnErlaubt && werte.bonusMax > 0 ? schieber(`Bonus nach ${TISCH.bonusEinsaetze} Einsätzen`, paket.bonus, 0, werte.bonusMax, 0.5, " C", (v) => setze({ bonus: halbe(v) }), a.ihrKlauseln?.einsatzBonus?.betrag ?? (verkauf ? 0 : null)) : null}
+        {werte.rueckkaufPotenzial != null ? (
+          <div className="pkt">
+            <div className="pl">
+              <b>{verkauf ? "Rückkaufrecht für dich" : "Rückkaufrecht für sie"}</b>
+              <small>{paket.rueckkauf ? `zurück für ${rueckkaufPreis(tischBetrag(paket).betrag, paket.rueckkauf).toLocaleString("de-DE")} C` : ""}</small>
+            </div>
+            <div className="rueck">
+              <div className="opt" style={{ ["--n" as string]: 3 }}>
+                {([0, 1, 2] as const).map((n) => (
+                  <button type="button" key={n} aria-pressed={(paket.rueckkauf?.sommer ?? 0) === n} onClick={() => setze({ rueckkauf: n === 0 ? null : { faktor: paket.rueckkauf?.faktor ?? RUECKKAUF.kiVerlangt.faktor, sommer: n } })}>
+                    {n === 0 ? "keins" : n === 1 ? "1 Sommer" : "2 Sommer"}
+                    {!verkauf && a.ihrRueckkauf?.sommer === n ? <i className="ihre" title="Das verlangt die Gegenseite"><Wappen team={a.gegen} /></i> : null}
+                  </button>
+                ))}
+              </div>
+              {paket.rueckkauf ? (
+                <div className="faktor">
+                  <button type="button" aria-label="Rückkaufpreis weniger" onClick={() => setze({ rueckkauf: { ...paket.rueckkauf!, faktor: Math.max(RUECKKAUF.faktorMin, Math.round((paket.rueckkauf!.faktor - RUECKKAUF.faktorSchritt) * 100) / 100) } })}>−</button>
+                  <output>{Math.round(paket.rueckkauf.faktor * 100)}{"\u00a0%"}</output>
+                  <button type="button" aria-label="Rückkaufpreis mehr" onClick={() => setze({ rueckkauf: { ...paket.rueckkauf!, faktor: Math.min(RUECKKAUF.faktorMax, Math.round((paket.rueckkauf!.faktor + RUECKKAUF.faktorSchritt) * 100) / 100) } })}>+</button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
         <div className="pkt">
           <div className="pl"><b>Tauschspieler</b></div>
           <div className="opt tausch">
