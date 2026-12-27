@@ -124,7 +124,7 @@ describe("Kalenderzellen", () => {
     expect(modell.zellen).toHaveLength(29);
     const ersterSpieltag = modell.zellen.find((z) => z.spieltag === 1)!;
     expect([ersterSpieltag.punkte, ersterSpieltag.gegner?.name, ersterSpieltag.stand]).toEqual([4, "Black Panthers", "vorbei"]);
-    expect(modell.zellen.find((z) => z.nr === 29)!.auskunft).toEqual(["Verträge und Transfers", "Ein Vertrag endet: Grimbolt"]);
+    expect(modell.zellen.find((z) => z.nr === 29)!.auskunft).toEqual(["Abschiede", "Karriereenden und Verträge", "Ein Vertrag endet: Grimbolt"]);
     expect(modell.countdown).toBe("Noch 17 Spieltage, dann der große Abend");
   });
 });
