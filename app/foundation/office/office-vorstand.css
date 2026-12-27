@@ -340,6 +340,25 @@ button.ov-chip:disabled {
   grid-auto-rows: minmax(7.4em, 1fr);
   overflow: auto;
 }
+/* Sieben oder mehr Ziele (Zusagen aus dem Gespräch) passen ohne Abschneiden: enger, ganzer Text im Tooltip. */
+.ov-ziele:has(> :nth-child(7)) {
+  grid-auto-rows: minmax(0, 1fr);
+  font-size: 0.9em;
+}
+.ov-ziele:has(> :nth-child(7)) .ov-ziel p {
+  margin-top: 0;
+  -webkit-line-clamp: 1;
+}
+.ov-ziele:has(> :nth-child(7)) .ov-ziel h3 {
+  font-size: 1.14em;
+}
+.ov-ziele:has(> :nth-child(7)) .ov-marken {
+  margin-bottom: 0;
+}
+.ov-ziele:has(> :nth-child(7)) .ov-folge {
+  gap: 0.05em;
+  line-height: 1.2;
+}
 .ov-zeile {
   --ov-zf: var(--stufe-gruen);
   align-items: center;

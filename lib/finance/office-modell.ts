@@ -16,6 +16,9 @@ import { erwartungsVertrauen, zielVertrauen } from "@/lib/board/ziel-vertrauen";
 import {
   bereichDesZiels,
   GESPRAECH_VERTRAUEN_ID,
+  GESPRAECH_ZUSATZ_ID,
+  ZUSATZZIEL_VERFEHLT_VERTRAUEN,
+  zusatzZielLohn,
   kaderUnterSoll,
   LIEBLING_VERKAUF_VERTRAUEN,
   LIEBLING_VERLAENGERUNG_VERTRAUEN,
@@ -241,6 +244,10 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     const tier = split ? getLeagueOf(gameState, teamId) : null;
     return gameState.teams.filter((t) => !tier || getLeagueOf(gameState, t.teamId) === tier).length;
   })();
+  const zusatzZielId = lesVorstandGespraech(gameState, teamId).zusagen.find((z) => z.art === "zusatz")?.zielId;
+  // Der volle Lohn haengt am uebernommenen Ziel; solange es offen ist, steht er nicht im Eintrag.
+  const zusatzBasis = zusatzZielId ? alle.find((o) => o.objectiveId === zusatzZielId) : undefined;
+  const zusatzLohn = zusatzZielId ? zusatzZielLohn(zusatzBasis ?? { objectiveId: zusatzZielId, status: "open" }) : null;
   const ziele: OfficeZiel[] = sichtbar.map((o) => {
     const laufzeit = o.laufzeit;
     const mehrjaehrig = Boolean(laufzeit && laufzeit.bisSaisonNr > laufzeit.vonSaisonNr);
@@ -256,8 +263,10 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     const tabelle = zielVertrauen(o.objectiveId);
     const form = zielForm(o, ligaGroesse);
     const freiwillig = Boolean(o.optional);
-    const erfuelltWert = tabelle ? tabelle.erfuellt : delta > 0 ? delta : 0.3;
-    const verfehltWert = freiwillig ? 0 : tabelle ? tabelle.verfehlt : Math.min(0, delta) || -0.3;
+    // Gehaltsbudget einfrieren bucht beim Halten nichts, nur der Bruch kostet.
+    const erfuelltWert = o.objectiveId === "vorstand-gespraech-einfrieren" ? 0 : o.objectiveId === GESPRAECH_ZUSATZ_ID && zusatzLohn != null ? zusatzLohn : tabelle ? tabelle.erfuellt : delta > 0 ? delta : 0.3;
+    // Eine gehaltene Ruecklage kann man nicht brechen: verfehlt kostet nichts.
+    const verfehltWert = freiwillig || o.objectiveId === "vorstand-budget-ruecklage-voll" ? 0 : o.objectiveId === GESPRAECH_ZUSATZ_ID ? ZUSATZZIEL_VERFEHLT_VERTRAUEN : tabelle ? tabelle.verfehlt : Math.min(0, delta) || -0.3;
     let szenario = {
       verfehlt: verfehltWert,
       // „Bleibt es wie heute“: was auf Kurs ist, zählt als erfüllt; sonst, was der heutige Stand bucht.
