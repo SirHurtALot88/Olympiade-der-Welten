@@ -5,6 +5,7 @@
  */
 import type { GameState, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
 import { steuertKiTeam } from "@/lib/market/transferliste";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -24,6 +25,9 @@ function nummerVon(gameState: GameState, seasonId: string, matchdayId: string | 
   // Spieltags-Kennungen früherer Saisons sind gleich aufgebaut; steht eine nicht drin, zählt der Saisonanfang.
   return fensterNummer(parseSeasonNumber(seasonId), matchdayId ? ids.indexOf(matchdayId) : -1, ids.length);
 }
+
+/** Ab diesem Vielfachen des Marktwerts beim Kauf gilt der Spieler als entwickelt (kleine Schwankungen zählen nicht). */
+export const ENTWICKELT_AB = 1.1;
 
 const JE_HISTORIE = new WeakMap<object, Map<string, TransferHistoryEntry>>();
 
@@ -54,7 +58,12 @@ export function schnaeppchenGrundlage(gameState: GameState, roster: Pick<RosterE
   const von = kauf.fromTeamId;
   if (!von || !(istAuslandKlubId(von) || steuertKiTeam(gameState, von))) return null;
   const jetzt = nummerVon(gameState, gameState.season.id, gameState.matchdayState.matchdayId);
-  return jetzt - nummerVon(gameState, kauf.seasonId, kauf.matchdayId) <= 1 ? kauf.fee : null;
+  if (jetzt - nummerVon(gameState, kauf.seasonId, kauf.matchdayId) > 1) return null;
+  // Wer ihn weitergebracht hat, darf daran verdienen: ist der Marktwert seit dem Kauf deutlich gestiegen, gilt keine Grenze.
+  const spieler = gameState.players.find((p) => p.id === roster.playerId);
+  const marktwertJetzt = spieler ? marktKaufpreisFuer(spieler, gameState) : null;
+  if (marktwertJetzt != null && marktwertJetzt >= kauf.marketValue * ENTWICKELT_AB) return null;
+  return kauf.fee;
 }
 
 /** Deckelt, was ein KI-Klub (Liga, Ausland, Transferliste) für ein frisches Schnäppchen zahlt: höchstens den Kaufpreis. Sonst bleibt der Betrag. */

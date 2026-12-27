@@ -16,7 +16,7 @@ Konzept „Transfermarkt und Klubbeziehungen“, Abschnitt 4.10. **Stempel `seas
 
 ## Keine Geldmaschine
 
-Wer ein Schnäppchen (von einem KI-Klub unter Marktwert) im selben oder nächsten Fenster weiterverkauft, bekommt von KI-Klubs höchstens den Kaufpreis (`schnaeppchen-weiterverkauf.ts`). Das gilt für die Verkaufs-Grundlage (`abloeseFuer`), den Preisrahmen der Transferliste, Gebote und Nachbesserungen von KI-Klubs, Gegenforderungen an sie und Auslandsangebote. Der freie Markt bringt in neuen Spielen ohnehin nichts (`abgabeAufloesung`). Danach gilt wieder der Verkaufswert.
+Wer ein Schnäppchen (von einem KI-Klub unter Marktwert) im selben oder nächsten Fenster weiterverkauft, bekommt von KI-Klubs höchstens den Kaufpreis (`schnaeppchen-weiterverkauf.ts`). Das gilt für die Verkaufs-Grundlage (`abloeseFuer`), den Preisrahmen der Transferliste, Gebote und Nachbesserungen von KI-Klubs, Gegenforderungen an sie und Auslandsangebote. Der freie Markt bringt in neuen Spielen ohnehin nichts (`abgabeAufloesung`). Danach gilt wieder der Verkaufswert. Die Grenze fällt auch sofort weg, sobald der Marktwert seit dem Kauf um mindestens 10 % gestiegen ist (`ENTWICKELT_AB`): wer einen Spieler entwickelt, verdient daran normal.
 
 Weit unter Marktwert (unter 70 %) wird nur gezeigt, wenn ein echter Haken dabeisteht (nicht „unbekannt“, nicht „Kein Haken bekannt“). Die Preise selbst kommen unverändert aus der Transferliste.
 
