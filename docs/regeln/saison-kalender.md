@@ -96,6 +96,15 @@ Teil `ansage` der Regel `menschenRegel`, nur neue Spiele mit Kalender. Höchsten
 - KI-Klubs sagen nach Charakter und sparsam an (je Spieltag etwa jeder achte). Die Ansage des Gegners steht in einer Zeile auf der Startseite.
 - Arenabote K09: verfehlte Ansagen (eine von Menschen sicher, höchstens eine von der KI), gehaltene nur bei Außenseiter.
 
+## Gegnervorschau (27.12., `lib/foundation/start-kalender/gegner-vorschau.ts`)
+
+Chris 27.12., wörtlich: „Und ich fände es gut, und zum Beispiel im Taktik-Screen, wenn man schon irgendwo die gegnerische Aufstellung zeigt. […] dann sollte man auch zumindest mal die Spielernamen da irgendwo reinpacken, selbst wenn die Slots falsch sind […] Okay, nächster Spieltag ist gegen die. Das ist das Team, das ist der Star. Da musst du aufpassen.“
+
+- In „Nächstes Spiel“ (nur Startsicht): Liga-Platz und letzte Tagespunkte des Gegners, „Auf den musst du aufpassen“ (Star nur aus dem Kader des Tagesgegners), je Disziplin beide Ränge, Urteil ab 3 Plätzen Abstand, erwartete Namen, Verletzte. Vierergruppe und Staffel: die drei stärksten Gegner mit je einem Namen, der Rest wird gezählt.
+- Klick auf eine kommende Woche: Kurzfassung in der Auskunftszeile.
+- Keine zweite Rechnung: Namen und Spannen aus `schaetzeGegnerAufstellung`, Ränge aus `berechneDisziRang`. Im Spannen-Spiel gibt es Namen auch ohne Scouting (als Vermutung beschriftet), auf der Taktik-Seite genauso. Verletzte stehen nie in der Prognose des laufenden Spieltags.
+- Der Manager-Charakter fehlt noch (kommt mit der gemeinsamen Stelle aus der KI-Aufstellung).
+
 ## Einblendung „Die Saison läuft“ (`SaisonLauf.tsx`)
 
 Ist seit dem letzten Besuch eine Woche vergangen, läuft der Kalender sichtbar bis heute. Reine Anzeige (nur im Browser gemerkt), überspringbar per Knopf, Leertaste, Enter oder Esc, aus bei „weniger Bewegung“.
