@@ -4,9 +4,11 @@
  * Gelesen wird nur die Transfer-Historie (Ablöse und damaliger Marktwert stehen dort); nichts wird zusätzlich gemerkt.
  */
 import type { GameState, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import { wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
 import { steuertKiTeam } from "@/lib/market/transferliste";
+import { vertragslosWeiterverkaufAktivFuer } from "@/lib/resolve/vertragslos-weiterverkauf";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 
@@ -52,18 +54,43 @@ function letzterKauf(gameState: GameState, teamId: string, playerId: string): Tr
  * Nur Menschen-Teams, nur Käufe von KI-Klubs unter Marktwert.
  */
 export function schnaeppchenGrundlage(gameState: GameState, roster: Pick<RosterEntry, "teamId" | "playerId">): number | null {
+  const vertragslos = vertragslosHoechstpreis(gameState, roster);
+  if (vertragslos != null) return vertragslos;
   if (!gameState.seasonState.zuHaben || !zuHabenAktivFuer(gameState) || steuertKiTeam(gameState, roster.teamId)) return null;
   const kauf = letzterKauf(gameState, roster.teamId, roster.playerId);
   if (!kauf || !(kauf.fee > 0) || !(kauf.fee < kauf.marketValue)) return null;
-  const von = kauf.fromTeamId;
+  // Käufe bei Klubs unserer Ligen tragen den Verkäufer nur in der Gegenbuchung. Nachgetragen mit derselben Regel wie die Vertragslosen (nur neue Spiele).
+  const von = kauf.fromTeamId ?? (vertragslosWeiterverkaufAktivFuer(gameState) ? wechselKlubs(gameState, kauf).vonId : null);
   if (!von || !(istAuslandKlubId(von) || steuertKiTeam(gameState, von))) return null;
   return nochFrisch(gameState, kauf) ? kauf.fee : null;
 }
 
+/** Untergrenze, wenn er gar nichts gekostet hat: ein Preis von 0 ließe sich nicht buchen, ein Gewinn von unter 0,5 C lohnt keine Maschine. */
+export const VERTRAGSLOS_MINDESTGRUNDLAGE = 0.5;
+
+/**
+ * VERTRAGSLOS_WEITERVERKAUF (27.12., nur neue Spiele, Doku `docs/regeln/vertragslos-weiterverkauf.md`): wer vertragslos geholt wurde (Ablöse 0) und im selben
+ * oder nächsten Fenster weitergeht, bringt von KI-Klubs höchstens das, was er gekostet hat (Handgeld), plus was sein Marktwert seitdem gestiegen ist. Ohne
+ * Sprung bei 10 %: nur die Entwicklung zahlt sich aus, nie das Umsonst-Holen. Nur Menschen-Teams; `null` = keine Grenze.
+ */
+export function vertragslosHoechstpreis(gameState: GameState, roster: Pick<RosterEntry, "teamId" | "playerId">): number | null {
+  if (!vertragslosWeiterverkaufAktivFuer(gameState) || steuertKiTeam(gameState, roster.teamId)) return null;
+  const kauf = letzterKauf(gameState, roster.teamId, roster.playerId);
+  if (!kauf || kauf.fromTeamId || kauf.fee !== 0 || !imSelbenOderNaechstenFenster(gameState, kauf)) return null;
+  const spieler = gameState.players.find((p) => p.id === roster.playerId);
+  const heute = spieler ? marktKaufpreisFuer(spieler, gameState) : null;
+  const zuwachs = heute != null && kauf.marketValue > 0 ? Math.max(0, heute - kauf.marketValue) : 0;
+  return Math.max(VERTRAGSLOS_MINDESTGRUNDLAGE, Math.round(((kauf.handgeld ?? 0) + zuwachs) * 100) / 100);
+}
+
+function imSelbenOderNaechstenFenster(gameState: GameState, kauf: TransferHistoryEntry): boolean {
+  const jetzt = nummerVon(gameState, gameState.season.id, gameState.matchdayState.matchdayId);
+  return jetzt - nummerVon(gameState, kauf.seasonId, kauf.matchdayId) <= 1;
+}
+
 /** Selbes oder nächstes Fenster und nicht entwickelt. */
 function nochFrisch(gameState: GameState, kauf: TransferHistoryEntry): boolean {
-  const jetzt = nummerVon(gameState, gameState.season.id, gameState.matchdayState.matchdayId);
-  if (jetzt - nummerVon(gameState, kauf.seasonId, kauf.matchdayId) > 1) return false;
+  if (!imSelbenOderNaechstenFenster(gameState, kauf)) return false;
   // Wer ihn weitergebracht hat, darf daran verdienen: ist der Marktwert seit dem Kauf deutlich gestiegen, gilt keine Grenze.
   const spieler = gameState.players.find((p) => p.id === kauf.playerId);
   const marktwertJetzt = spieler ? marktKaufpreisFuer(spieler, gameState) : null;

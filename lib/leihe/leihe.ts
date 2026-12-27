@@ -7,6 +7,7 @@
  * GELD: Sofort fliesst nur die Leihgebuehr. Das Gehalt teilt sich laufend: jede Gehaltssumme rechnet den Ausleiher mit seinem Anteil und
  * den Verleiher mit dem Rest (`gehaltsFaktor`). Alles geht von Kasse zu Kasse, es entsteht kein Geld.
  */
+import { vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, LeihBuch, LeiheVertrag, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { resolveNegotiatedAnnualSalary } from "@/lib/foundation/player-economy-contract";
@@ -224,6 +225,10 @@ export function pruefeLeihe(gameState: GameState, b: LeiheBedingungen): string |
   if (!(b.gehaltsAnteil >= Z.anteilMin && b.gehaltsAnteil <= 1)) return "Der Ausleiher trägt 50 bis 100 % vom Gehalt.";
   if (b.kaufOption != null) {
     if (b.dauer === "winter") return "Eine Kaufoption gibt es nur bei einer Leihe bis Saisonende.";
+    // Sonst ginge ein frisch vertragslos Geholter über die Leihe doch zum Marktwert an einen KI-Klub.
+    if (istKiTeam(gameState, b.ausleiherTeamId) && vertragslosHoechstpreis(gameState, { teamId: b.verleiherTeamId, playerId: b.playerId }) != null) {
+      return "Er kam gerade erst ablösefrei. Eine Kaufoption an einen KI-Klub geht noch nicht.";
+    }
     const min = kaufOptionMindestens(gameState, b.playerId);
     if (!(b.kaufOption >= min)) return `Die Kaufoption liegt mindestens beim Marktwert, ${geldText(min)}.`;
   }

@@ -44,7 +44,8 @@ import { startSchritteStand } from "@/lib/board/start-schritte";
 import SaisonstartSammel from "@/app/foundation/saisonstart/SaisonstartSammel";
 import { aktiveWochenSeite } from "@/app/foundation/saison-woche/wochen-seiten";
 import { abonniereWochenKopf, getWochenKopf } from "@/lib/foundation/saison-woche/wochen-kopf-store";
-import { WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
+import { wochenKopfDaten, WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
@@ -1132,6 +1133,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     offen: Boolean(activeManagerTeamId) && ansageOffen(gameState, activeManagerTeamId ?? ""),
     schliesse: () => void (activeManagerTeamId && speichereAnsage(activeManagerTeamId, null)),
   });
+  // Wochen ohne Spiel (Preseason, Winterpause, Postseason): jede Seite zeigt im Kopf die Woche, nicht den alten Spieltag.
+  const pausenKopf = useMemo(() => {
+    const kalender = imBrowser ? kalenderFuer(gameState) : null;
+    return kalender ? wochenKopfDaten(kalender, Number(/(\d+)\s*$/.exec(gameState.season.id)?.[1] ?? 1)) : null;
+  }, [imBrowser, gameState]);
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =
@@ -1536,7 +1542,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 gross: `Woche ${bestenKopf.woche} / ${bestenKopf.wochen.length}`,
                 striche: bestenKopf.wochen.map((w) => `${w.pause ? "is-pause " : ""}${w.nr < bestenKopf.woche ? "is-gespielt" : w.nr === bestenKopf.woche ? "is-jetzt" : ""}`),
               }
-            : wochenKopf ?? startKalender?.saisonKopf ?? null
+            : wochenKopf ?? startKalender?.saisonKopf ?? pausenKopf
         }
         onNavigate={(view) => {
           if (view === "prize") {
@@ -3884,10 +3890,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 kasseLabel={formatNlCoins(gameState.teams.find((t: { teamId: string }) => t.teamId === activeManagerTeamId)?.cash ?? 0)}
               />
               <div className="woche">
-                <small>Saison {Number(/(\d+)$/.exec(gameState.season.id)?.[1] ?? 1)} · Spieltag</small>
-                <b>
-                  {gameState.season.currentMatchday} / {gameState.season.matchdayIds?.length || 20}
-                </b>
+                <small>{pausenKopf?.klein ?? `Saison ${Number(/(\d+)$/.exec(gameState.season.id)?.[1] ?? 1)} · Spieltag`}</small>
+                <b>{pausenKopf?.gross ?? `${gameState.season.currentMatchday} / ${gameState.season.matchdayIds?.length || 20}`}</b>
               </div>
             </>
           ) : null
