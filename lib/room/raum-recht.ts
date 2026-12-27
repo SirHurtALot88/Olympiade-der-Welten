@@ -5,6 +5,7 @@ import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, RAMONA_OWNER_ID } from "@/lib
 import { createPersistenceService, type PersistenceService } from "@/lib/persistence/persistence-service";
 import { findSeatByToken } from "@/lib/room/rejoin";
 import { getRoom } from "@/lib/room/room-store";
+import type { TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { isSandboxRoomSave } from "@/lib/room/room-flow-controller";
 
 /**
@@ -21,9 +22,8 @@ export function darfRaumFuerSpielstand(
   const save = persistence.getSaveById(id);
   if (!save) return true;
   if (persistence.listSaves().find((entry) => entry.saveId === id)?.createdBy === ownerId) return true;
-  return Object.values(save.gameState.seasonState.teamControlSettings ?? {}).some(
-    (setting) => setting.controlMode === "manual" && setting.ownerId === ownerId,
-  );
+  const zuteilung: Record<string, TeamControlSettings> = save.gameState.seasonState.teamControlSettings ?? {};
+  return Object.values(zuteilung).some((setting) => setting.controlMode === "manual" && setting.ownerId === ownerId);
 }
 
 const KONTEN_PLAETZE = new Set<string>([DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, RAMONA_OWNER_ID]);
