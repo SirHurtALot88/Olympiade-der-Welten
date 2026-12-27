@@ -16,7 +16,7 @@
 
 Die Olympiade läuft **ausschließlich** auf dem Hetzner-Server `OlympiadeServer` (IPv4 `135.181.102.2`, Benutzer `root`). PC-Spiel: `docs/regeln/pc-abgleich.md`; Spielstand am Server.
 App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo dort `/root/Olympiade-der-Welten`, Spielstand `/app/data/persistence/oly-app.sqlite` (Volume `oly-data`), `deploy/hetzner/docker-compose.yml`, Dienst `oly-app`. Zugang und `deploy/hetzner/.env` hat Chris, nie im Repo.
-- **Per SSH kommen Agenten nicht an den Server, per HTTPS schon**. Vor „komme nicht ran“ neu messen. Die App steht hinter `/login`; Testbenutzer **Franky** (Passwort bei Chris, nie ins Repo). Live-Tests legen echte Spielstände an: eigene Kartenschmiede-Testabende löschen (`DELETE /api/kartenschmiede/spielstaende/<id>`, nur `gespeichertVon: "Franky"`).
+- **Per SSH kommen Agenten nicht an den Server, per HTTPS schon**. Vor „komme nicht ran“ neu messen. Die App steht hinter `/login`. **Kein Agent nutzt Mitspieler-Konten:** ansehen mit Prüfer-Token, schreibend testen nur mit Chris' Ja (`server-betrieb.md`, „Eigene Passwörter“).
 - **Befehle für Chris immer ohne nachgestellte `#`-Kommentare** (seine Shell ist zsh); Erklärungen in den Fließtext.
 - **Spielstände holen:** `git fetch origin live-save`, dann `git show origin/live-save:data/online-saves/hetzner-live.sqlite.gz > /tmp/abbild.gz`, `gunzip -c /tmp/abbild.gz > /tmp/abbild.sqlite`, Werkzeuge mit `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite` auf die **Kopie** richten. Das macht der SessionStart-Hook.
 - **Chris' In-Game-Meldungen** (Flagge im Spiel) liegen auf dem Branch `bug-reports`: `git fetch origin bug-reports`, `git ls-tree -r --name-only origin/bug-reports`, `git show origin/bug-reports:data/bug-reports/<datei>.json`. Vor jeder Runde einmal lesen (`docs/BUGFIXING_AGENT.md`).
@@ -145,7 +145,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Server, Spielstände, Meldungen, Spiegel, Deploy | `docs/regeln/server-betrieb.md`, `spieler-ausgaben.md` | jeder Zugriff darauf |
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |
 | ESLint-Regeln, Altlastliste | `docs/regeln/lint-regeln.md` | `oly/*` meldet |
-|Kalender, Sommergeld|`docs/regeln/saison-kalender.md`, `sommer-geld.md`|Zeit|
+|Kalender, Sommergeld, Tempo|`docs/regeln/saison-kalender.md`, `sommer-geld.md`, `tempo-messen.md`|Zeit|
 | Klubs untereinander: Gedächtnis, Gespräch, Leihe, Rückkauf, Interesse, Vermittler, „Zu haben“ | `docs/regeln/klub-*.md`, `leihe.md`, `klausel-rueckkauf.md`, `interesse-stufen.md`, `vermittler-bieter.md`, `zu-haben.md` | Markt |
 | Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele) | `docs/regeln/start-ziele.md`, `liebling-ziel.md`, `vorstand-ziele.md` | Vorstandsziele, Sponsorwahl |
 | Ereignis-Briefe (Welt sperrt „Weiter“), Marketing-Aktionen | `docs/regeln/ereignisse.md`, `marketing-aktionen.md` | Ereignisse, Postfach |

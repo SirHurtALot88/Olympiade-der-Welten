@@ -19,6 +19,7 @@ import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { erwarteteKaderIds, kaderAmWechselAktiv, kiAbgabeErlaubt, kiEntscheidetAbgabe } from "@/lib/market/erwarteter-kader";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
@@ -431,7 +432,12 @@ function bereiteTeamVor(
  * (allein gerechnet) in sein Kaufbudget passen, mit Reservierung; (2) je Spieler laufen alle Gebote im Wettstreit zusammen, der Sieger
  * zahlt sein Gebot. Teams in aufsteigender Kennung, Gleichstände nach Kennung: dieselbe Eingabe, dasselbe Ergebnis.
  */
-export function berechneKaeuferGebote(
+export function berechneKaeuferGebote(...args: Parameters<typeof rechneKaeuferGebote>): KaeuferGeboteErgebnis {
+  // Rein auf EINEM Stand: Kaderlisten, Geldnot und Nachschlagetabellen gelten fuer alle Teams und Ziele, also je Lauf einmal.
+  return mitRechenMerker(() => rechneKaeuferGebote(...args));
+}
+
+function rechneKaeuferGebote(
   gameState: GameState,
   optionen?: {
     teamIds?: readonly string[];
@@ -717,7 +723,11 @@ function zaehleUmfrage(
  * `nurTeams` rechnet nur diese Klubs (Rechenlast). Sortiert nach `zb` absteigend, Gleichstand nach Kennung. Ohne Eintrag im Ergebnis hat kein Team Bedarf UND Geld. Unabhaengig von den Stempeln
  * `kaeuferGebot` und `verhandlung`, damit der Vermittler auch im heutigen Verkaufsweg ein echtes Team findet.
  */
-export function vermittlerKaeufer(
+export function vermittlerKaeufer(...args: Parameters<typeof rechneVermittlerKaeufer>): ReturnType<typeof rechneVermittlerKaeufer> {
+  return mitRechenMerker(() => rechneVermittlerKaeufer(...args));
+}
+
+function rechneVermittlerKaeufer(
   gameState: GameState,
   ziele: ReadonlyArray<{ playerId: string; preisMin: number }>,
   saveId: string | null = null,

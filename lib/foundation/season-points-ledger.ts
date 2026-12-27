@@ -1,4 +1,4 @@
-import { gemerkt } from "@/lib/foundation/rechen-merker";
+import { gemerkt, merkerAktiv } from "@/lib/foundation/rechen-merker";
 import type {
   DisciplineCategory,
   DisciplineResultRecord,
@@ -348,7 +348,23 @@ export function buildSeasonPointsLedger(
   gameState: GameState,
   seasonId: string = gameState.season.id,
 ): SeasonPointsLedger {
-  return gemerkt(`punktetabelle:${seasonId}`, gameState, () => rechneSeasonPointsLedger(gameState, seasonId));
+  return gemerkt(`punktetabelle:${seasonId}`, gameState, () => ausDenQuellen(gameState, seasonId));
+}
+
+/**
+ * Buchungen im selben Block ändern Kader und Kassen, nicht die Ergebnisse: solange alles, was die Punktetabelle liest, dasselbe Objekt ist,
+ * gilt sie auch für den neuen Stand. Wer in `rechneSeasonPointsLedger` etwas Neues liest, muss es hier nachtragen.
+ */
+function ausDenQuellen(gameState: GameState, seasonId: string): SeasonPointsLedger {
+  if (!merkerAktiv()) return rechneSeasonPointsLedger(gameState, seasonId);
+  const s = gameState.seasonState;
+  const quellen = [s.matchdayResults, s.disciplineResults, s.playerDisciplinePerformances, s.disciplineSchedule, s.wertungsSkalen, s.seasonId, gameState.disciplines, gameState.teams.map((team) => team.teamId).join()];
+  const fach = gemerkt(`punktetabelle-quellen:${seasonId}`, s.playerDisciplinePerformances ?? s, () => ({ quellen: [] as unknown[], tabelle: null as SeasonPointsLedger | null }));
+  if (!fach.tabelle || quellen.some((quelle, i) => quelle !== fach.quellen[i])) {
+    fach.quellen = quellen;
+    fach.tabelle = rechneSeasonPointsLedger(gameState, seasonId);
+  }
+  return fach.tabelle;
 }
 
 function rechneSeasonPointsLedger(gameState: GameState, seasonId: string): SeasonPointsLedger {

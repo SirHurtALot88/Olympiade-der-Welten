@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { applyAiLegacyLineupBatchLocally, ergaenzeDelegierteFormkarten } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { mittelRundeOffen } from "@/lib/ai/ki-mittelrunde";
+import { schliesseAnsage } from "@/lib/ansage/ansage";
 import { ensureMatchdayResolveSnapshot } from "@/lib/foundation/matchday-resolve-snapshot";
 import { kickoffArenaVorlauf } from "@/lib/battle/arena-vorlauf-service";
 import { describeLineupCommitment } from "@/lib/lineups/matchday-lineup-lock";
@@ -114,6 +115,18 @@ function rechneNachAbgabe(params: LegacyLineupKeyParams, standVorAbgabe: GameSta
   }
 }
 
+function schliesseAnsageNachAbgabe(params: LegacyLineupKeyParams) {
+  try {
+    const persistence = createPersistenceService();
+    const stand = persistence.getSaveById(params.saveId)?.gameState;
+    if (!stand) return;
+    const geschlossen = schliesseAnsage(stand, params.teamId, params.matchdayId);
+    if (geschlossen !== stand) persistence.saveSingleplayerState(params.saveId, geschlossen);
+  } catch {
+    // Kippt das Speichern nicht: die Arena schließt die Ansage beim Öffnen wie bisher selbst.
+  }
+}
+
 export async function GET(request: Request) {
   const params = parseKeyParams(request);
   if (!params) {
@@ -155,6 +168,8 @@ export async function PUT(request: Request) {
     confirmLock?: boolean;
     /** Die Oberfläche fragt nur nach, was sie bestätigen lassen soll: Antwort 200 statt 409 (Spieltest 22.12.). */
     nurNachfragen?: boolean;
+    /** Die Oberfläche geht nach dem Speichern sofort in die Arena: die Ansage wird gleich mit geschlossen. */
+    arenaDirekt?: boolean;
   };
   if (!Array.isArray(body.entries)) {
     return NextResponse.json({ error: "entries array is required." }, { status: 400 });
@@ -231,7 +246,11 @@ export async function PUT(request: Request) {
       }
       const gespeichert = saveLocalLegacyLineupDraft(params, body.entries!, modifiers, undefined, { lockMatchday: true });
       // Auf-/Abstiegs-Playoff: kein Liga-Spieltag, also weder KI-Aufstellungen für alle noch Vorausrechnung.
-      if (gespeichert.ok && !playoff) rechneNachAbgabe(params, save.gameState);
+      if (gespeichert.ok && !playoff) {
+        rechneNachAbgabe(params, save.gameState);
+        // Sonst schrieb `POST /api/ansage` beim Öffnen der Arena den Stand ein zweites Mal, und der Browser holte alles neu.
+        if (body.arenaDirekt === true) schliesseAnsageNachAbgabe(params);
+      }
       return gespeichert;
     };
     let result;

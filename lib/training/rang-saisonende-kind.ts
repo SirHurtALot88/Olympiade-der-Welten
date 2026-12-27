@@ -2,8 +2,8 @@
  * RANG AM SAISONENDE, AUSSERHALB DES SERVERS (27.12.): die Rechnung dauert auf dem Server rund 20 Sekunden. Sie läuft in einem eigenen,
  * kurzlebigen Prozess, damit der Server währenddessen allen weiter antwortet. Der Server merkt sich nur die Ergebnisse.
  *
- * Höchstens ein solcher Prozess zugleich. Der Spieltagsabschluss geht vor: läuft er, wird nicht gerechnet (`null`), startet er, weicht
- * dieser Prozess (`abschluss-kind-marke.ts`). Bei knappem Speicher wird auch nicht gerechnet (`null`, der Browser fragt später wieder).
+ * Höchstens ein solcher Prozess zugleich. Große Rechnungen gehen vor: läuft eine, wird nicht gerechnet (`null`), startet eine, weicht
+ * dieser Prozess (`rechen-reihe.ts`). Bei knappem Speicher wird auch nicht gerechnet (`null`, der Browser fragt später wieder).
  * Nur ohne Kindprozess (Entwicklung, Tests, Rückweg `OLY_RANG_KIND=aus`) rechnet der Server selbst; dann steht er je Team rund 1 s.
  */
 import { fork } from "node:child_process";
@@ -12,8 +12,8 @@ import path from "node:path";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
-import { abschlussKindLaeuft, meldeEntbehrlichesKind } from "@/lib/season/abschluss-kind-marke";
 import { gebauteSchalter } from "@/lib/season/abschluss-nebenlauf";
+import { meldeEntbehrlichesKind, rechenPlatzBesetzt } from "@/lib/season/rechen-reihe";
 import {
   berechneRangAmSaisonende,
   merkeTeamStaende,
@@ -76,7 +76,7 @@ function imKind(auftrag: RangKindAuftrag): Promise<Extract<RangKindAntwort, { ar
       resolve(antwort);
     };
     const uhr = setTimeout(() => fertig(null, "Zeitgrenze"), ZEITGRENZE_MS);
-    const abmelden = meldeEntbehrlichesKind(() => fertig(null, "weicht dem Spieltagsabschluss"));
+    const abmelden = meldeEntbehrlichesKind(() => fertig(null, "weicht einer großen Rechnung"));
     try {
       // Wird der Speicher knapp, soll der Kern zuerst diesen Prozess beenden (nur Linux).
       writeFileSync(`/proc/${kind.pid}/oom_score_adj`, "800");
@@ -94,7 +94,7 @@ function imKind(auftrag: RangKindAuftrag): Promise<Extract<RangKindAntwort, { ar
 }
 
 async function rechne(gameState: GameState, saveId: string, teamId: string, plaene: PlanStand, signatur: string): Promise<RangAmSaisonende | null> {
-  if (abschlussKindLaeuft()) return null;
+  if (rechenPlatzBesetzt()) return null;
   let ergebnis: RangAmSaisonende;
   if (alsKindErlaubt()) {
     if (freierSpeicherMb(MIN_FREI_MB) < MIN_FREI_MB) return null;
@@ -112,7 +112,7 @@ async function rechne(gameState: GameState, saveId: string, teamId: string, plae
   return ergebnis;
 }
 
-/** `null`: gerade nicht berechenbar (Abschluss läuft oder die Rechnung brach ab); später noch einmal fragen. */
+/** `null`: gerade nicht berechenbar (große Rechnung läuft oder die Rechnung brach ab); später noch einmal fragen. */
 export function holeRangAmSaisonende(input: { gameState: GameState; saveId: string; teamId: string; plaene: PlanStand }): Promise<RangAmSaisonende | null> {
   const { gameState, saveId, teamId, plaene } = input;
   const signatur = rangSaisonendeSignatur(gameState, teamId, plaene);

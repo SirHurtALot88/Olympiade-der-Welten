@@ -1,3 +1,4 @@
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { listBookedMatchdaySides, repairFrozenAiDraftsWithBlockedPlayers } from "@/lib/ai/ai-frozen-draft-blocked-repair";
 import { entferneKaderFremdeEintraege } from "@/lib/lineups/aufstellung-kader-abgleich";
 import { kartenEffektMitRegel } from "@/lib/lineups/formkarten-wirkung";
@@ -2288,7 +2289,8 @@ export function applyAiLegacyLineupBatchLocally(
 	  // Netz (`aufstellung-kader-abgleich.ts`): ein Entwurf mit kaderfremdem Spieler verliert ihn hier, gilt damit als
 	  // unvollstaendig und wird auch ohne `aiEligible` neu gebildet. Sonst blieb der Spieltag auf `missing_scores` stehen.
 	  preparedGameState = entferneKaderFremdeEintraege(preparedGameState).gameState;
-	  if (!dryRun && typeof persistence.saveSingleplayerState === "function") {
+	  // Nur schreiben, wenn die Vorbereitung etwas geändert hat: jeder Schreibvorgang verwirft die Zwischenspeicher und lässt den Browser alles neu holen.
+	  if (!dryRun && preparedGameState !== save.gameState && typeof persistence.saveSingleplayerState === "function") {
 	    persistence.saveSingleplayerState(scope.saveId, preparedGameState);
 	  }
 
@@ -2309,6 +2311,8 @@ export function applyAiLegacyLineupBatchLocally(
     matchdayId: scope.matchdayId,
   });
 
+  // Rechen-Merker über alle Teams: die Schleife liest nur (geschrieben wird danach), sonst rechnet jeder Spieler Kader, Moral und Trainingsplan neu.
+  mitRechenMerker(() => {
   for (const team of scope.teams) {
     // Ein delegiertes menschliches Team wird NIE ueberschrieben, auch nicht auf ausdrueckliche
     // Bitte des Batch-Aufrufers: was der Mensch gesetzt hat, bleibt. Die KI fuellt nur Luecken.
@@ -2826,6 +2830,8 @@ export function applyAiLegacyLineupBatchLocally(
       modifiers,
     });
   }
+
+  });
 
   if (!dryRun && pendingDrafts.length > 0) {
     const saveStartedAt = performance.now();

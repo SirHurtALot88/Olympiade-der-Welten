@@ -32,11 +32,26 @@ mit Domain und Login-Geheimnissen — die Datei ist absichtlich nicht versionier
 kein `ssh` im Container und Port 22 nicht erreichbar, aber die Netzwerk-Policy der Umgebung steht jetzt
 auf „alle Domains“, und `https://olympiade.duckdns.org/api/health` antwortet mit 200 (früher `403 CONNECT
 tunnel failed`). **Vor jeder Aussage „komme nicht ran“ neu messen**, statt diesen Absatz zu glauben.
-Die App selbst (Foundation, Kartenschmiede) steht hinter `/login`. Zum Live-Testen gibt es den
-Testbenutzer **Franky** — das Passwort hat Chris, es gehört nicht ins Repo. Live-Tests legen echte
-Spielstände auf dem Server an, und die Spielstand-Liste der Kartenschmiede ist für alle Benutzer
-dieselbe: eigene Testabende danach wieder löschen (`DELETE /api/kartenschmiede/spielstaende/<id>`,
-nur die mit `gespeichertVon: "Franky"`), sonst kann eine spätere Map sie für ihre Übernahme ziehen.
+Die App selbst (Foundation, Kartenschmiede) steht hinter `/login`.
+
+### Eigene Passwörter der Mitspieler
+
+Chris, 27.12.: Die Mitspieler legen ihr Passwort selbst fest und geben dabei eine Mail-Adresse an. **Das Repo ist öffentlich:**
+Startpasswörter und wessen Anmeldung offen ist, gehören nie in Code, Doku, Commit oder PR.
+
+- Chris öffnet in den Einstellungen (Spielregeln, „Anmeldung der Mitspieler“) je Person die erste Anmeldung und tippt dabei das
+  Startpasswort selbst ein. Offen 24 Stunden oder bis das eigene Passwort gesetzt ist; „Schließen“ macht sie sofort zu, ebenso
+  zehn Fehlversuche für das Konto. Die Liste zeigt, wann das Startpasswort benutzt und wann das eigene Passwort gesetzt wurde.
+- Solange kein eigenes Passwort gesetzt ist, gilt die bisherige Anmeldung unverändert. Danach gilt das Passwort aus der `.env`
+  für diese Person nicht mehr, ältere Sitzungen enden.
+- Vergessen: Chris öffnet erneut. Mailversand gibt es noch nicht.
+- Ablage nur `zugaenge.json` neben der SQLite (Volume `oly-data`): scrypt-Hashes und Mail, nie Klartext, nie im Spielstand.
+  Die Sicherung nimmt sie nur verschlüsselt mit (`backup.md`). Datei beschädigt: Anmeldung wie ohne Datei; aus der
+  Sicherung zurückholen.
+- **Kein Agent meldet sich mit einem Mitspieler-Konto an.** Ansehen geht mit dem Prüfer-Token. Braucht ein Live-Test
+  Schreibzugriff, fragt der Agent vorher Chris; dabei angelegte Testabende der Kartenschmiede wieder löschen
+  (`DELETE /api/kartenschmiede/spielstaende/<id>`), sonst kann eine spätere Map sie übernehmen.
+
 Die Spielstände der Olympiade selbst kommen weiter über GitHub, siehe unten.
 
 **Befehle für Chris immer ohne nachgestellte `#`-Kommentare schreiben.** Seine Shell ist zsh, und
@@ -304,6 +319,10 @@ Agenten sollen Bilder direkt von `https://olympiade.duckdns.org/foundation` mach
 - **Agent-Seite:** In den Umgebungs-Einstellungen von Claude Code steht der Token als Netzwerk-Secret (Typ Bearer, Website `olympiade.duckdns.org`, Header `Authorization`, Präfix `Bearer`). Der Proxy hängt ihn an jede Anfrage an; der Agent sieht ihn nie und trägt ihn nirgends ein.
 - **Bild machen:** `node scripts/pruefer-screenshot.mjs "<Pfad>" <ausgabe.png> [--vp=1920x1080] [--hud=80|aus] [--klick=Text ...] [--warte=ms]`. HUD-Größe in der Arena ist 80 % (Chris' Regel für Bilder). Beispiel Testarena: Pfad `/foundation?view=battleArena&team=<Team>&saveId=<aktiver Save>` mit `--klick=TDM --klick=Arena --klick="Kampf starten"`.
 - **Grenzen:** Ein Bild zeigt, was der Spielstand auf dem Server gerade hat (Stempel alt oder neu). Braucht eine Ansicht einen Schreib-Aufruf, bekommt sie 403 und bleibt leer; das ist gewollt, dann den Weg melden statt den Prüfer zu erweitern.
+
+## Eine Reihe für alle großen Rechnungen (27.12.)
+
+Spieltagsabschluss, Winterpausen- und Postseason-Wochen, Fenster zum Saisonwechsel und KI-Käufe zum Saisonstart rechnen je in einem eigenen Prozess mit bis zu 1,3 GB. Im ganzen Server läuft immer nur einer (`lib/season/rechen-reihe.ts`), auch bei zwei Spielständen: der nächste wartet der Reihe nach, sein Spielstand ist dabei schon gesperrt, und den freien Speicher prüft er erst, wenn er dran ist. Vorrechnungen, auf die niemand wartet, stellen sich nicht an. Wer einen neuen großen Kindprozess baut, startet ihn über `starteRechenKind` oder holt sich vorher den Platz. Test: `tests/rechen-reihe.test.ts`.
 
 ## „Neue Saison starten“ im Nebenlauf (23.12.)
 

@@ -6,15 +6,16 @@ import {
   PROGRESSION_CLASS_ORDER,
 } from "@/lib/training/class-progression-config";
 import type { Player } from "@/lib/data/olyDataTypes";
+import { mitRamonaPersoenlichkeit } from "@/lib/werkstatt/ramona-bestand";
 import type { WerkstattListen } from "@/lib/werkstatt/typen";
 
 /** Datenmüll bzw. Einzelfall im Bestand, nicht zur Auswahl. */
 const MUELL = new Set(["Klasse", "Aquatic"]);
 
 let bestand: Player[] | null = null;
-/** Die Spielerliste des Spiels, nur lesend und je Prozess einmal geladen. */
+/** Die Spielerliste, wie ein neues Spiel sie bekommt (ohne Chris' Änderungen), nur lesend und je Prozess einmal geladen. */
 export function werkstattBestand(): Player[] {
-  bestand ??= loadImportedPlayerStats();
+  bestand ??= loadImportedPlayerStats().map(mitRamonaPersoenlichkeit);
   return bestand;
 }
 

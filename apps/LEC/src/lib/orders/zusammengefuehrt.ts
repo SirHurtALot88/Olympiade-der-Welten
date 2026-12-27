@@ -14,6 +14,8 @@ export const ZUSAMMENGEFUEHRT_KEY = "bestellungen.zusammengefuehrt";
 /** So lange hat Billbee Zeit, eine reine eBay-Bestellung selbst zu liefern, bevor das Fehlen als „zusammengefasst“ gilt. */
 /** Einmalig zurückgeholt (eBay-Abgleich 27.12.2026): wurde mit einer fremden Bestellung desselben Artikels verwechselt, Betrag steckt in keiner anderen. */
 const ZU_UNRECHT_ENTFERNT = new Set(["13-15560-09782"]);
+/** Käuferversand der einmalig zurückgeholten Bestellungen (laut eBay), da Billbee sie nicht mehr liefert. */
+const VERSAND_ZURUECKGEHOLT: Record<string, number> = { "13-15560-09782": 6.49 };
 export const ZUSAMMENGEFUEHRT_KARENZ_STUNDEN = 12;
 const MAX_EINTRAEGE = 2000;
 
@@ -87,6 +89,8 @@ export async function raeumeZusammengefuehrteAuf(prisma: PrismaClient, geliefert
   // Zu wenig geliefert: kein Beleg, dass Billbee den ganzen Zeitraum gesehen hat.
   if (da.size < 5) return bericht;
   bericht.wiederhergestellt = await stelleOhneZielWiederHer(prisma, now);
+  // Käuferversand nachtragen, solange er fehlt (die Bestellung kommt nicht mehr aus Billbee, ein späterer Abruf überschreibt ihn nicht).
+  for (const [ref, versand] of Object.entries(VERSAND_ZURUECKGEHOLT)) await prisma.shopOrder.updateMany({ where: { ref, shippingPaid: null }, data: { shippingPaid: versand } });
   const karenz = new Date(now.getTime() - ZUSAMMENGEFUEHRT_KARENZ_STUNDEN * 3_600_000);
   const imZeitraum = await prisma.shopOrder.findMany({ where: { placedAt: { gte: ab } }, select: { id: true, ref: true, placedAt: true, billbeeId: true, items: { select: { title: true, qty: true, unitPrice: true } } } });
   // Zurückgeholte Bestellungen bleiben: sie sind nie wieder in Billbee zu finden und würden sonst bei jedem Lauf erneut verschwinden.
@@ -140,7 +144,7 @@ export async function stelleOhneZielWiederHer(prisma: PrismaClient, now: Date): 
     const { rows } = await resolveSalesToArticles(prisma, e.items.map((i) => ({ nameNormalized: normalizeArticleName(i.title).normalized, nameRaw: i.title, soldAt: am, qty: i.qty, unitPrice: i.unitPrice, orderRef: e.ref })));
     const eks = new Map((await prisma.article.findMany({ where: { id: { in: rows.map((r) => r.articleId).filter((a): a is string => !!a) } }, select: { id: true, currentEk: true } })).map((a) => [a.id, a.currentEk != null && a.currentEk > 0 ? a.currentEk : null]));
     await prisma.shopOrder.create({
-      data: { ref: e.ref, placedAt: am, notifiedAt: now, items: { create: rows.map((r) => ({ articleId: r.articleId, title: r.nameRaw, qty: r.qty, unitPrice: r.unitPrice, ekAtSale: r.articleId ? eks.get(r.articleId) ?? null : null })) } },
+      data: { ref: e.ref, placedAt: am, notifiedAt: now, shippingPaid: VERSAND_ZURUECKGEHOLT[e.ref] ?? null, items: { create: rows.map((r) => ({ articleId: r.articleId, title: r.nameRaw, qty: r.qty, unitPrice: r.unitPrice, ekAtSale: r.articleId ? eks.get(r.articleId) ?? null : null })) } },
     });
     const verkaeufe = rows.flatMap((r) => (r.articleId ? [{ articleId: r.articleId, soldAt: am, qty: r.qty, unitPrice: r.unitPrice, orderRef: e.ref, source: "ebay-api" }] : []));
     if (verkaeufe.length > 0) await prisma.sale.createMany({ data: verkaeufe });

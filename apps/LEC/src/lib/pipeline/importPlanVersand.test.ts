@@ -38,3 +38,16 @@ describe("Versand des Käufers im Nettoumsatz und DB", () => {
     expect(a.dbI).toBeCloseTo(20 * (1 - ustAnteil(REGEL_UST)) - 4 * (1 - 0.5 * ustAnteil(REGEL_UST)) + 7.99 * (1 - ustAnteil(REGEL_UST)), 8);
   });
 });
+
+describe("Versand als eigene Fensterspalte (Cockpit-Umsatz)", () => {
+  it("das Fenster trägt den Versand, der Artikelumsatz bleibt unverändert", () => {
+    const v = new Map([["365" as const, new Map([[KEY, { klein: 6.49, regel: 7.99 }]])]]);
+    const a = ohneVersand([row({ regel: { qty: 1, revenue: 10, ek: 2 } })], v);
+    expect(a.versand).toBeCloseTo(6.49 + 7.99, 8);
+    expect(a.revenue).toBe(20);
+  });
+
+  it("ohne Versand-Eintrag ist die Spalte 0", () => {
+    expect(ohneVersand([row()]).versand).toBe(0);
+  });
+});

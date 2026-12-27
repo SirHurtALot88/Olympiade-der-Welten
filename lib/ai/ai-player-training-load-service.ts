@@ -1,3 +1,4 @@
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { nachwuchsTalentIds } from "@/lib/ai/ki-nachwuchs";
 import { pflegeFall } from "@/lib/morale/wechsel-pflege";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -643,11 +644,14 @@ export function playerNeedsLineupRestFromTrainingLoad(input: {
       : settings?.trainingIntensity === "hard"
         ? "hard"
         : "normal");
-  const plan = buildTeamPlayerTrainingLoadPlanMap({
-    gameState: input.gameState,
-    teamId: input.teamId,
-    teamBaselineIntensity: intensity,
-  }).get(input.playerId);
+  // Die Aufstellungs-KI fragt je Spieler: der Plan des ganzen Kaders wird im Rechen-Merker nur einmal je Team gebaut.
+  const plan = gemerktJe("trainingslast-plan", input.gameState, `${input.teamId}|${intensity}`, () =>
+    buildTeamPlayerTrainingLoadPlanMap({
+      gameState: input.gameState,
+      teamId: input.teamId,
+      teamBaselineIntensity: intensity,
+    }),
+  ).get(input.playerId);
   return plan?.needsLineupRest ?? false;
 }
 

@@ -29,7 +29,7 @@ import FoundationPanelSkeleton from "@/components/foundation/FoundationPanelSkel
 
 import { isFoundationTeamManagementLocked } from "@/lib/foundation/foundation-admin-dev-flags";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
-import type { DisciplineCategory, FormCardPlanRecord, GameState, LineupDraftModifiers, Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
+import type { DisciplineCategory, FormCardPlanRecord, GameState, LineupDraft, LineupDraftModifiers, Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
 import {
   appendRoomContextToParams,
   readFoundationRoomContextFromLocation,
@@ -381,6 +381,8 @@ type LegacyLineupLabClientProps = {
     plans: FormCardPlanRecord[];
     saveVersion?: number | null;
   }) => void;
+  /** Springt die Oberfläche nach dieser Abgabe in die Arena? Dann schließt das Speichern die Ansage gleich mit. */
+  arenaFolgtNachAbgabe?: (abgabe: Pick<LineupDraft, "seasonId" | "matchdayId" | "teamId" | "entries">) => boolean;
   onOpenArena?: (payload: {
     saveId: string;
     seasonId: string;
@@ -4070,13 +4072,14 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       const query = new URLSearchParams(params);
       query.set("source", source);
       withRoomQuery(query);
+      const arenaDirekt = !options?.silent && Boolean(props.arenaFolgtNachAbgabe?.({ ...params, entries: entriesToSave as LineupDraft["entries"] }));
       const putLineup = (confirmLock: boolean) =>
         fetch(`/api/lineups/legacy?${query.toString()}`, {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ entries: entriesToSave, modifiers, confirmLock, nurNachfragen: !confirmLock }),
+          body: JSON.stringify({ entries: entriesToSave, modifiers, confirmLock, nurNachfragen: !confirmLock, arenaDirekt }),
         });
       let response = await putLineup(false);
       let payload = (await response.json()) as {
