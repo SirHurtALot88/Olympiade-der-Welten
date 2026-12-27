@@ -100,7 +100,8 @@ export function wochenKnopf(halt: KalenderHaltStand, teamId: string, aufgaben: r
     return { art: "warten", label: "Doch noch nicht fertig", kopfLabel: `Warten auf ${namen(halt.wartetAuf)}`, aufgabe: null };
   }
   const offen = aufgaben.find((a) => a.stand === "offen") ?? null;
-  if (offen) return { art: "weiter", label: "Weiter", kopfLabel: `Weiter: ${offen.kurz ?? offen.titel}`, aufgabe: offen };
+  // Der Knopf der Kopfzeile schreibt „Weiter“ selbst davor.
+  if (offen) return { art: "weiter", label: "Weiter", kopfLabel: offen.kurz ?? offen.titel, aufgabe: offen };
   return { art: "fertig", label: fertig, kopfLabel: fertig, aufgabe: null };
 }
 

@@ -242,7 +242,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       const kasse = (gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) - angebotReserviert(gameState, teamId);
       return (
         <>
-          {feld("Dein Gebot", `Marktwert ${marktwertSichtText(sicht)}, Kasse danach ${c(kasse - gebot)}`)}
+          {feld("Dein Gebot", `Marktwert ${marktwertSichtText(sicht)}, ${gebot > kasse ? "dafür reicht die Kasse nicht" : `Kasse danach ${c(kasse - gebot)}`}`)}
           {regler(playerId, gebot, preisSchritt(gebot), Math.max(gebot, sicht.bis * 4))}
           {knopf(`${c(gebot)} bieten`, () => void handle(playerId, () => angebot("anbieten", { playerId, betrag: gebot })), "", gebot > kasse)}
           {knopf("Lieber nicht", () => void ruhe(playerId, true), "leise")}
@@ -322,6 +322,8 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
   const bahnen = brett.bahnen;
   const imBrett = new Set(bahnen.map((b) => b.playerId));
   const weitereVertraege = brett.vertragsEnden.filter((id) => woche > 1 || !imBrett.has(id));
+  // Anfragen, für die keine Bahn mehr frei ist, liegen wie gewohnt im Transfermarkt.
+  const ohnePlatz = brett.anfragen - bahnen.filter((b) => b.art === "verkauf" && (b.stand.typ === "anfrage" || b.stand.typ === "wartet")).length;
   const nachrichten = woche > 1 ? winterNachrichten(gameState, teamId, 3) : [];
   const halbzeit = halbzeitStand(gameState, teamId);
   const alleLiegen = () => setLiegen(new Set([...liegen, ...offen.map((b) => b.playerId)]));
@@ -429,7 +431,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
             <h2>Dein Markt</h2>
             <small>
               {brett.anfragen === 1 ? "1 Anfrage" : `${brett.anfragen} Anfragen`}
-              {brett.weitere > 0 ? `, ${brett.weitere} weitere Fälle` : ""}
+              {ohnePlatz > 0 ? `, ${ohnePlatz} weitere im Transfermarkt` : ""}
             </small>
           </div>
           {streifen.map((s) => (

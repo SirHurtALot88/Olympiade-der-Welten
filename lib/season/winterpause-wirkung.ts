@@ -49,7 +49,7 @@ export function fuehreWinterpausenWocheAus(input: { saveId: string; persistence:
     const neu = aendere(save.gameState);
     if (neu !== save.gameState) persistence.saveSingleplayerState(saveId, neu, { status: save.status });
   };
-  const klubs = () => fuehreAngeboteAus({ saveId, persistence, abschluss: false });
+  const klubs = () => fuehreAngeboteAus({ saveId, persistence, abschluss: false, kiAntworten: true });
 
   gesammeltSpeichern(saveId, () => {
     schritt("Notiz", () => speichere((stand) => notiereWinterWoche(stand, woche)));

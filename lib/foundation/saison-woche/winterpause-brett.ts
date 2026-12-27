@@ -56,10 +56,8 @@ export type WinterBahn = {
 
 export type WinterBrett = {
   bahnen: WinterBahn[];
-  /** Offene Anfragen für eigene Spieler, auch die ohne Bahn. */
+  /** Laufende Anfragen für eigene Spieler, auch die ohne Bahn. */
   anfragen: number;
-  /** Bahnen, die nicht mehr aufs Brett passen. */
-  weitere: number;
   /** Auslaufende Verträge (nur eigenes Wissen; angekündigte Karriereenden fehlen). */
   vertragsEnden: string[];
 };
@@ -169,7 +167,11 @@ function standVerkauf(gameState: GameState, teamId: string, playerId: string): {
     const genannt = Math.max(...gegen.map((a) => a.gegenBetrag ?? 0));
     return { klubIds: gegen.slice(0, 2).map((a) => a.kaeuferTeamId), stand: { typ: "wartet", text: `Du hast ${c(genannt)} genannt.` } };
   }
-  return { klubIds: liste.slice(-1).map((a) => a.kaeuferTeamId), stand: { typ: "erledigt", ton: "aus", titel: "Kein Verkauf", text: "Bleibt bei dir." } };
+  const letztes = liste.at(-1);
+  // Steigt der Käufer aus, sagt die Karte es und warum; sonst habe ich selbst abgesagt.
+  const grund = letztes?.grund ? angebotGrundText(letztes.grund) : "";
+  const titel = letztes && grund ? `${klubName(gameState, letztes.kaeuferTeamId)} steigt aus` : "Kein Verkauf";
+  return { klubIds: letztes ? [letztes.kaeuferTeamId] : [], stand: { typ: "erledigt", ton: "aus", titel, text: grund ? `${grund}.` : "Bleibt bei dir." } };
 }
 
 function standKauf(gameState: GameState, teamId: string, playerId: string, name: string): { stand: WinterStand; klubIds: string[] } {
@@ -214,8 +216,11 @@ function ausblick(art: WinterArt, woche: 2 | 3, klubs: string[], spieler: Player
     if (woche === 3) return "Letztes Wort. Was offen bleibt, verfällt.";
     return klubs.length > 1 ? "Beide antworten. Du suchst dir den besseren aus." : `${klubs[0] ?? "Der Verein"}: ja, nein oder ein Gegenangebot.`;
   }
-  if (art === "kauf") return woche === 2 ? `${klubs[0] ?? "Der Verein"} sagt zu oder nennt einen anderen Preis.` : `Seid ihr euch einig, kommt ${pr.er} sofort.`;
-  return woche === 2 ? `${pr.Er} sagt ja oder hört sich bei anderen um.` : `Ohne Zusage geht ${pr.er} im Sommer ohne Ablöse.`;
+  // Wer „es“ ist, heißt beim Namen: „kommt es sofort“ liest sich falsch.
+  const wer = pr.er === "es" ? (spieler?.name ?? "der Neue") : pr.er;
+  const Wer = wer === pr.er ? pr.Er : wer;
+  if (art === "kauf") return woche === 2 ? `${klubs[0] ?? "Der Verein"} sagt zu oder nennt einen anderen Preis.` : `Seid ihr euch einig, kommt ${wer} sofort.`;
+  return woche === 2 ? `${Wer} sagt ja oder hört sich bei anderen um.` : `Ohne Zusage geht ${wer} im Sommer ohne Ablöse.`;
 }
 
 function satzFuer(gameState: GameState, art: WinterArt, stand: WinterStand, klubs: string[], woche: WinterWoche, spieler: Player | undefined): string {
@@ -236,7 +241,7 @@ function satzFuer(gameState: GameState, art: WinterArt, stand: WinterStand, klub
     if (stand.rivalen.length > 0) return `${klubs.join(" und ")} ${stand.rivalen.length > 1 ? "werben" : "wirbt"} um ${pr.ihn}`;
     return `${pr.Sein()} Vertrag endet im Sommer`;
   }
-  if (stand.typ === "ruht") return art === "kauf" ? "Lieber nicht" : "Abgewartet";
+  if (stand.typ === "ruht") return art === "kauf" ? "Du bietest nicht" : `${pr.Sein()} Vertrag bleibt offen`;
   return stand.titel;
 }
 
@@ -264,7 +269,7 @@ export function winterpauseBrett(gameState: GameState, teamId: string, woche: Wi
           ? standKauf(gameState, teamId, zeile.playerId, spieler?.name ?? "Der Neue")
           : standVertrag(gameState, teamId, zeile.playerId);
     const ruht = zeile.ruht && (gelesen.stand.typ === "gebot" || gelesen.stand.typ === "vertrag");
-    const stand: WinterStand = ruht ? { typ: "ruht", text: zeile.art === "kauf" ? "Lieber nicht." : "Du hast abgewartet." } : gelesen.stand;
+    const stand: WinterStand = ruht ? { typ: "ruht", text: zeile.art === "kauf" ? "Lieber nicht." : "Du wartest ab." } : gelesen.stand;
     const klubNamen = gelesen.klubIds.map((id) => klubName(gameState, id));
     const text = (w: WinterWoche) =>
       w < woche ? (zeile.wochen[w] ?? "Noch nichts los.") : w > woche && stand.typ !== "erledigt" ? ausblick(zeile.art, w as 2 | 3, klubNamen, spieler) : "";
@@ -279,12 +284,10 @@ export function winterpauseBrett(gameState: GameState, teamId: string, woche: Wi
     };
   });
 
-  const da = new Set(zeilen.map((z) => z.playerId));
-  const anfragen = new Set(saisonAngebote(gameState, "verkaeuferTeamId", teamId).filter((a) => a.status === "offen").map((a) => a.playerId));
+  const anfragen = new Set(saisonAngebote(gameState, "verkaeuferTeamId", teamId).filter((a) => a.status === "offen" || a.status === "gegenforderung").map((a) => a.playerId));
   return {
     bahnen,
     anfragen: anfragen.size,
-    weitere: lebendeZeilen(gameState, teamId, woche).filter((z) => !da.has(z.playerId)).length,
     vertragsEnden: auslaufende(gameState, teamId).map((r) => r.playerId),
   };
 }
