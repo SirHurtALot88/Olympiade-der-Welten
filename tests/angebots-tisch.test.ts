@@ -147,6 +147,14 @@ describe("Verhandlungstisch: Verkauf an eine KI", () => {
     expect(angebote(r.gameState)[0]).toMatchObject({ status: "angenommen", betrag: 12.5 });
   });
 
+  it("was er schon zurückgelegt hat, kann er zahlen, auch wenn seine Kasse heute knapper ist", () => {
+    const gs = spielstand({ angebote: [kiAngebot()], cashK: 3 });
+    const r = tischZug(gs, "M1", ziel, { art: "legen", paket: paket(10) });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(angebote(r.gameState)[0]).toMatchObject({ status: "angenommen", betrag: 10 });
+  });
+
   it("Einschlagen nimmt ihr Angebot an", () => {
     const r = tischZug(spielstand({ angebote: [kiAngebot()] }), "M1", ziel, { art: "einschlagen" });
     expect(r.ok && angebote(r.gameState)[0]!.status).toBe("angenommen");

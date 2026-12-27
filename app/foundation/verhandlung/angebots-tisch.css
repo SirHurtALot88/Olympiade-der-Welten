@@ -48,6 +48,7 @@
 .atisch .zwei small { display: block; font-weight: 500; }
 .atisch .gb { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, #1b2334, var(--tafel) 70%); }
 .atisch .gb > div { position: absolute; inset: auto 0 0; padding: calc(var(--u) * 2) calc(var(--u) * 1.2) calc(var(--u) * 0.6); background: linear-gradient(transparent, var(--tafel)); }
+.atisch .gb .gmbild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; image-rendering: pixelated; }
 .atisch .gb h2 { font-size: calc(var(--u) * 2); color: #fff; }
 .atisch .gb small { font-size: calc(var(--u) * 1.1); }
 .atisch .wappen { width: calc(var(--u) * 2); height: calc(var(--u) * 2); object-fit: contain; flex: none; }
@@ -98,6 +99,10 @@
 .atisch .reg input::-moz-range-thumb { width: calc(var(--u) * 0.9); height: calc(var(--u) * 1.7); background: var(--gold); border: 2px solid var(--tafel); border-radius: 0; }
 .atisch .opt { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: calc(var(--u) * 0.5); }
 .atisch .opt button { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 0.6); border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; min-height: calc(var(--u) * 3.2); padding: calc(var(--u) * 0.4) calc(var(--u) * 0.6); font-weight: 600; font-size: calc(var(--u) * 1.12); text-align: center; line-height: 1.1; }
+.atisch .zuteuer { margin: 0 0 calc(var(--u) * 0.4); color: var(--rot); font-weight: 700; font-size: calc(var(--u) * 1.1); }
+.atisch .opt button { position: relative; }
+.atisch .opt .ihre { position: absolute; top: calc(var(--u) * -0.7); right: calc(var(--u) * 0.3); line-height: 0; }
+.atisch .opt .ihre .wappen { width: calc(var(--u) * 1.6); height: calc(var(--u) * 1.6); border: 2px solid var(--creme); border-radius: calc(var(--u) * 0.3); background: var(--tafel); }
 .atisch .opt button:hover:enabled { border-color: var(--gold); }
 .atisch .opt button:disabled { opacity: 0.4; }
 .atisch .opt button[aria-pressed="true"] { background: rgba(240, 195, 90, 0.18); border-color: var(--gold); color: #fff; }

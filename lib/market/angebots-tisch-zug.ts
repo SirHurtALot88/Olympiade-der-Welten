@@ -8,11 +8,13 @@
 import type { AngebotKlauseln, AngebotTischStand, AngebotVorgangRecord, GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { abloeseRatenBegrenzen, ersteRateSaisonFuerAngebot, verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
 import { istJeSpieltagSaison, spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
-import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
+import { getPlayerPortraitMediaModel, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { gmPortraetPfadNachName } from "@/lib/foundation/gm-aussehen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
 import {
+  kasseFreiFuerKauf,
   ANGEBOT_FRIST_ABSCHLUESSE,
   ANGEBOT_MAX_VIELFACHES_MW,
   angebotVorgangAktiv,
@@ -312,7 +314,7 @@ function startStand(gameState: GameState, lage: Lage): AngebotTischStand | null 
     ja: [],
     zuschussAnteil: 0,
     log: [{ runde: 0, mein: null, ihr }],
-    spruch: lage.richtung === "verkauf" ? `Wir haben unser Angebot auf den Tisch gelegt. Was sagt ihr?` : gebot ? `Unter dem, was wir verlangen, wird es schwer.` : `${name} hört sich an, was ihr zahlen wollt.`,
+    spruch: lage.richtung === "verkauf" ? `Wir haben unser Angebot auf den Tisch gelegt. Was sagt ihr?` : gebot ? `Unter dem, was wir verlangen, wird es schwer.` : `Wir hören uns an, was ihr zahlen wollt.`,
     ausgang: null,
   };
 }
@@ -349,7 +351,8 @@ export function tischAnsicht(gameState: GameState, meinTeamId: string, ziel: Tis
   };
   const team = (id: string) => {
     const t = sichtFuerVerein(gameState, id).teams.find((x) => x.teamId === id);
-    return { teamId: id, name: vereinsName(gameState, id), logo: t?.logoPath ?? null, kurz: t?.shortCode ?? id, gm: getTeamGeneralManager(gameState, id)?.profile.name ?? null };
+    const gm = getTeamGeneralManager(gameState, id)?.profile.name ?? null;
+    return { teamId: id, name: vereinsName(gameState, id), logo: getTeamLogoBrowserUrl(id, t?.logoPath) ?? null, kurz: t?.shortCode ?? id, gm, gmBild: gmPortraetPfadNachName(gm) };
   };
   const bieter =
     lage.richtung === "verkauf"
@@ -384,6 +387,7 @@ export function tischAnsicht(gameState: GameState, meinTeamId: string, ziel: Tis
       grundText: geschlossen ? angebotGrundText(angebot?.grund) : null,
       ihrText: gebot ? zahlweiseText({ betrag: gebot.betrag, sofort: gebot.sofort ?? gebot.betrag, raten: gebot.raten ?? 0 }, (wert) => new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(wert)) : null,
       ihrBetrag: gebot?.betrag ?? null,
+      ihrRaten: gebot?.raten ?? 0,
       ihrKlauseln: lage.richtung === "verkauf" ? (angebot?.klauseln ?? null) : null,
       ihrTausch: lage.richtung === "verkauf" && angebot?.tauschAbgangPlayerId ? { ...person(angebot.tauschAbgangPlayerId), wert: stand.tauschWert ?? 0 } : null,
       meinPaket: angebot && lage.richtung === "kauf" ? { betrag: angebot.betrag, raten: angebot.raten ?? 0, klauseln: angebot.klauseln ?? null, tausch: angebot.tauschAbgangPlayerId ?? null } : null,
@@ -391,6 +395,7 @@ export function tischAnsicht(gameState: GameState, meinTeamId: string, ziel: Tis
       bieter,
       kandidaten,
       zuschuss: zuschussLage(gameState, lage),
+      kasseFrei: lage.richtung === "kauf" ? kasseFreiFuerKauf(gameState, meinTeamId, angebot && angebotLebt(angebot) ? angebot.reserviert : 0) : null,
       gefragt: stand.gefragtRunde === stand.runde,
       fragePreis: tischFragePreis(stand.fragen),
     },
@@ -474,7 +479,8 @@ function legenVerkauf(gameState: GameState, lage: Lage, stand: AngebotTischStand
   const gebot = tischBetrag(paket);
   const tauschWert = paket.tausch?.wert ?? 0;
   const budget = kiKaeuferBudget(gameState, lage.kaeuferTeamId, angebot.reserviert);
-  const bezahlbar = (betrag: number, raten: number, sofort: number) => reserve(gameState, betrag, raten, sofort, tauschWert) <= Math.min(budget.kasseFrei, budget.jahresRahmen) + 1e-9;
+  // Was er schon zurückgelegt hat, kann er immer zahlen; darüber entscheidet sein heutiger Kaufrahmen.
+  const bezahlbar = (betrag: number, raten: number, sofort: number) => reserve(gameState, betrag, raten, sofort, tauschWert) <= Math.max(angebot.reserviert, Math.min(budget.kasseFrei, budget.jahresRahmen)) + 1e-9;
   const basis: AngebotVorgangRecord = { ...angebot, fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE, aktualisiertAm: jetzt(gameState) };
 
   const mitPaket = (g: { betrag: number; sofort: number; raten: number }, p: TischPaket): AngebotVorgangRecord => ({

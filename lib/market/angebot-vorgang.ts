@@ -235,6 +235,12 @@ function rechenStandFuerKauf(gameState: GameState, teamId: string): GameState {
   return isTransferBuyPhaseOpen(gameState) ? gameState : standMitFestenVerkaeufen(gameState, teamId).gameState;
 }
 
+/** So viel darf dieses Team für ein Gebot noch aus der Kasse nehmen (dieselbe Rechnung wie beim Anlegen; das eigene laufende Gebot zählt zurück). */
+export function kasseFreiFuerKauf(gameState: GameState, teamId: string, eigeneReservierung = 0): number {
+  const cash = rechenStandFuerKauf(gameState, teamId).teams.find((team) => team.teamId === teamId)?.cash ?? 0;
+  return runde(cash - kaufReserviertGesamt(gameState, teamId) + eigeneReservierung);
+}
+
 /** Legt ein Angebot an. Rein. Der Betrag wird im Budget des Kaeufers reserviert (Kasse minus schon Reserviertes muss reichen). */
 export function legeAngebotAn(
   gameState: GameState,

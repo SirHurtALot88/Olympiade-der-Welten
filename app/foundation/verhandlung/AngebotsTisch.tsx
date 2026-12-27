@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import ClassIcon from "@/app/foundation/ClassIcon";
 import {
   TISCH,
+  tischBetrag,
   tischFragePreis,
   tischKlauselWert,
   tischNeinFolge,
@@ -109,6 +110,24 @@ function paketText(a: TischAnsicht, paket: TischPaket, name: (id: string) => str
   return teile.join(" und ") || c(0);
 }
 
+const ZAHLWEISEN = ["alles sofort", "2 Raten", "3 Raten"] as const;
+
+/** Die Zeilen der Handschlag-Karte: was wirklich gebucht wird (beim Verkauf ihr letztes Angebot, beim Kauf meins). */
+function abschlussZeilen(a: TischAnsicht, paket: TischPaket, name: (id: string) => string): Array<[string, string]> {
+  const verkauf = a.richtung === "verkauf";
+  const mein = a.meinPaket;
+  const klauseln = verkauf ? a.ihrKlauseln : (mein?.klauseln ?? null);
+  const tausch = verkauf ? (a.ihrTausch?.name ?? null) : mein?.tausch ? name(mein.tausch) : null;
+  const gesamt = verkauf ? (a.ihrBetrag ?? 0) : (mein?.betrag ?? 0);
+  const tauschWert = verkauf ? (a.ihrTausch?.wert ?? 0) : mein?.tausch ? (paket.tausch?.wert ?? 0) : 0;
+  const zeilen: Array<[string, string]> = [["Ablöse", c(Math.max(0, gesamt - tauschWert))], ["Zahlung", ZAHLWEISEN[(verkauf ? a.ihrRaten : mein?.raten) ?? 0] ?? ZAHLWEISEN[0]]];
+  if (klauseln?.weiterverkaufProzent) zeilen.push(["Anteil am Weiterverkauf", `${klauseln.weiterverkaufProzent} %`]);
+  if (klauseln?.einsatzBonus) zeilen.push([`Bonus nach ${TISCH.bonusEinsaetze} Einsätzen`, c(klauseln.einsatzBonus.betrag)]);
+  if (tausch) zeilen.push([verkauf ? "Du bekommst dazu" : "Du gibst dazu", tausch]);
+  if (!verkauf && a.stand.zuschussAnteil > 0) zeilen.push(["Gehalt bis Saisonende", `${a.gegen.name} zahlt die Hälfte`]);
+  return zeilen;
+}
+
 function ihrText(a: TischAnsicht): string {
   if (!a.ihrText) return "ihre Forderung";
   const teile = [a.ihrTausch ? `${a.ihrTausch.name} und ${a.ihrText}` : a.ihrText];
@@ -161,19 +180,20 @@ export function AngebotsTischFenster({
     return () => window.removeEventListener("keydown", taste, true);
   }, [onZu]);
 
-  const zug = async (eingabe: TischZugEingabe) => {
-    if (!a || laeuft) return;
+  const zug = async (eingabe: TischZugEingabe): Promise<TischAnsicht | null> => {
+    if (!a || laeuft) return null;
     setLaeuft(true);
     setFehler(null);
     const antwort = await sende({ aktion: "tisch_zug", angebotId: aktuell.angebotId ?? a.angebotId ?? undefined, playerId: aktuell.playerId ?? undefined, zug: eingabe });
     setLaeuft(false);
     if (!antwort.success) {
       setFehler(GRUENDE[antwort.error ?? ""] ?? "Das geht gerade nicht.");
-      return;
+      return null;
     }
     if (antwort.angebotId) setAktuell((alt) => ({ ...alt, angebotId: antwort.angebotId }));
     if (antwort.ansicht) setA(antwort.ansicht);
     else await lade({ ...aktuell, angebotId: antwort.angebotId ?? aktuell.angebotId });
+    return antwort.ansicht ?? null;
   };
 
   const name = useMemo(() => {
@@ -205,7 +225,14 @@ export function AngebotsTischFenster({
   const tauschKandidat = paket.tausch ? a.kandidaten.find((k) => k.playerId === paket.tausch!.playerId) : null;
   const untergrenze = paket.tausch ? -paket.tausch.wert + 0.5 : 0.5;
   const obergrenze = halbe(Math.max(s.ihr * (verkauf ? 2 : 1.5), a.spieler.mwBis * 1.5, paket.abloese, 5));
+  // Schon der sofortige Teil passt nicht in die Kasse: dann lehnt der Server ab, also vorher sagen.
+  const zuTeuer = !verkauf && a.kasseFrei != null && tischBetrag(paket).sofort - (paket.tausch?.wert ?? 0) > a.kasseFrei + 1e-9;
   const setze = (teil: Partial<TischPaket>) => setPaket((alt) => ({ ...(alt ?? paket), ...teil }));
+  // Wie im Mockup: kommt ein Tauschspieler dazu oder geht, gleicht das Bargeld den Wert aus, der Gesamtwert bleibt.
+  const setzeTausch = (neu: TischPaket["tausch"]) => {
+    const bar = halbe(paket.abloese + (paket.tausch?.wert ?? 0) - (neu?.wert ?? 0));
+    setze({ tausch: neu, abloese: Math.max(neu ? -neu.wert + 0.5 : 0.5, bar) });
+  };
   const anderesGebot = a.bieter.filter((b) => b.angebotId !== a.angebotId && b.betrag > (a.ihrBetrag ?? 0));
   const druckKostet = verkauf && anderesGebot.length > 0 ? 0 : 1;
   const druckGeht = !s.druck && !s.letztes && a.angebotId != null && s.punkte > druckKostet && (verkauf || a.ihrText != null);
@@ -254,7 +281,7 @@ export function AngebotsTischFenster({
           <span>Einig in Runde {s.runde}</span>
           <h2>{a.spieler.name}</h2>
           <dl>
-            <div><dt>Abgemacht</dt><dd>{verkauf ? ihrOderMein(a, paket, name) : paketText(a, paket, name)}</dd></div>
+            {abschlussZeilen(a, paket, name).map(([was, wieviel]) => <div key={was}><dt>{was}</dt><dd>{wieviel}</dd></div>)}
           </dl>
           <i className="stempel">Handschlag</i>
           <p>{verkauf ? "Der Wechsel läuft im nächsten Fenster." : "Jetzt fehlt noch das Ja des Spielers."}</p>
@@ -278,11 +305,15 @@ export function AngebotsTischFenster({
       onZu={() => setWahl(false)}
       onWaehlen={async (id, wert) => {
         if (s.ja.includes(id)) {
-          setze({ tausch: { playerId: id, wert } });
+          setzeTausch({ playerId: id, wert });
           setWahl(false);
           return;
         }
-        await zug({ art: "tausch_fragen", playerId: id });
+        const neu = await zug({ art: "tausch_fragen", playerId: id });
+        if (neu?.stand.ja.includes(id)) {
+          setzeTausch({ playerId: id, wert });
+          setWahl(false);
+        }
       }}
     />
   ) : (
@@ -293,9 +324,10 @@ export function AngebotsTischFenster({
           <div className="pkt">
             <div className="pl"><b>Zahlung</b></div>
             <div className="opt" style={{ ["--n" as string]: 3 }}>
-              {(["alles sofort", "2 Raten", "3 Raten"] as const).map((text, i) => (
+              {ZAHLWEISEN.map((text, i) => (
                 <button type="button" key={text} aria-pressed={paket.raten === i} onClick={() => setze({ raten: i as TischRaten })} disabled={paket.abloese <= 0 && i > 0}>
                   {text}
+                  {verkauf && a.angebotId != null && a.ihrRaten === i ? <i className="ihre" title="So will die Gegenseite zahlen"><Wappen team={a.gegen} /></i> : null}
                 </button>
               ))}
             </div>
@@ -306,7 +338,7 @@ export function AngebotsTischFenster({
         <div className="pkt">
           <div className="pl"><b>Tauschspieler</b></div>
           <div className="opt tausch">
-            <button type="button" aria-pressed={!paket.tausch} onClick={() => setze({ tausch: null, abloese: Math.max(0.5, paket.abloese) })}><span>keiner</span></button>
+            <button type="button" aria-pressed={!paket.tausch} onClick={() => setzeTausch(null)}><span>keiner</span></button>
             {tauschKandidat ? (
               <button type="button" aria-pressed="true" onClick={() => setWahl(true)}>
                 {tauschKandidat.portrait ? <img src={tauschKandidat.portrait} alt="" /> : null}
@@ -328,6 +360,7 @@ export function AngebotsTischFenster({
           </div>
         ) : null}
       </div>
+      {zuTeuer ? <p className="zuteuer" role="status">Deine freie Kasse ({c(a.kasseFrei ?? 0)}) reicht dafür nicht.</p> : null}
       <div className="paket">
         <div><small>Dein Angebot</small><b>{paketText(a, paket, name)}</b></div>
         <div>
@@ -355,7 +388,7 @@ export function AngebotsTischFenster({
             <button type="button" className="kn ja" onClick={() => void zug({ art: "einschlagen" })} disabled={laeuft || !a.ihrText || a.angebotId == null}>
               Einschlagen<small>{a.ihrText ? ihrText(a) : "erst bieten"}</small>
             </button>
-            <button type="button" className="haupt" data-testid="tisch-legen" onClick={() => void zug({ art: "legen", paket })} disabled={laeuft || (eins && verkauf && a.angebotId == null)}>
+            <button type="button" className="haupt" data-testid="tisch-legen" onClick={() => void zug({ art: "legen", paket })} disabled={laeuft || zuTeuer || (eins && verkauf && a.angebotId == null)}>
               Angebot hinlegen
               <small>Runde {s.runde}, {preis.preis === 0 ? "kostet nichts" : `bei Nein −${zuPunkte || preis.preis} Punkte`}</small>
             </button>
@@ -394,7 +427,7 @@ export function AngebotsTischFenster({
             </div>
           ) : null}
           <div className="gb">
-            <Wappen team={a.gegen} riesig />
+            {a.gegen.gmBild ? <img className="gmbild" src={a.gegen.gmBild} alt={a.gegen.gm ?? a.gegen.name} /> : <Wappen team={a.gegen} riesig />}
             <div><h2>{a.gegen.gm ?? a.gegen.name}</h2>{a.gegen.gm ? <small>{a.gegen.name}</small> : null}</div>
           </div>
           <div className={`ged ${stufe} ${folge !== "weiter" ? "eng" : ""}`} data-testid="tisch-geduld">
@@ -451,10 +484,6 @@ export function AngebotsTischFenster({
       </div>
     </div>
   );
-}
-
-function ihrOderMein(a: TischAnsicht, paket: TischPaket, name: (id: string) => string): string {
-  return a.ihrText ? ihrText(a) : paketText(a, paket, name);
 }
 
 function Wappen({ team, gross, riesig }: { team: TischAnsicht["gegen"]; gross?: boolean; riesig?: boolean }) {
