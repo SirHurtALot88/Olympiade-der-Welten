@@ -31,6 +31,8 @@ import {
   type ZielBereich,
   type ZielEntwurf,
 } from "@/lib/board/vorstand-ziele-erweitert";
+import { zielPoolGruppenText } from "@/lib/board/ziel-pool";
+import { vorstandZielPoolAktivFuer } from "@/lib/resolve/vorstand-ziel-pool";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { restlaufzeit } from "@/lib/contracts/vertragslaufzeit";
 import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
@@ -43,8 +45,12 @@ import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-poli
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 
 export type OfficeZiel = {
+  /** VORSTAND_ZIEL_POOL: „Das kannst du tun“. */
+  tipp: string | null;
   id: string;
   bereich: ZielBereich;
+  /** Gruppenname eines Pool-Ziels (Entwicklung, Verein, …), feiner als `bereich`. */
+  bereichText: string | null;
   label: string;
   detail: string | null;
   hinweis: string | null;
@@ -55,6 +61,9 @@ export type OfficeZiel = {
    */
   anzeigeStatus: TeamSeasonObjectiveRecord["status"];
   kursGrund: string;
+  /** Eigener Chip-Text und rote Farbe eines Pool-Ziels („Offen“, „Eng“, „In Gefahr“); sonst `null`. */
+  lageText: string | null;
+  lageSchlecht: boolean;
   /** Verlängern-Ziel ohne Unterschrift: „Offen“, zählt nicht als „auf Kurs“. */
   unterschriftFehlt: boolean;
   ist: string;
@@ -210,7 +219,8 @@ function zielForm(o: TeamSeasonObjectiveRecord, ligaGroesse: number): Pick<Offic
     if (soll != null && (o.currentValue == null || ist != null || o.currentValue === "offen")) return { art: "rang", rang: { ist, soll, von }, zaehler: null };
   }
   const zaehler = /^(\d+)\/(\d+)/.exec(String(o.currentValue ?? ""));
-  if (zaehler && Number(zaehler[2]) <= 10) return { art: "zaehler", rang: null, zaehler: { ist: Number(zaehler[1]), soll: Number(zaehler[2]) } };
+  // Pool-Ziele zeigen auch groessere Zaehler (Balken statt Kaestchen).
+  if (zaehler && (Number(zaehler[2]) <= 10 || o.objectiveId.startsWith("pool-"))) return { art: "zaehler", rang: null, zaehler: { ist: Number(zaehler[1]), soll: Number(zaehler[2]) } };
   return { art: "sonst", rang: null, zaehler: null };
 }
 
@@ -281,13 +291,17 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     return {
       id: o.objectiveId,
       bereich: bereichDesZiels(o),
+      bereichText: zielPoolGruppenText(o),
       label: o.label,
       detail: o.detail ?? null,
       hinweis: o.actionHint ?? null,
+      tipp: o.poolTipp ?? null,
       status: o.status,
       anzeigeStatus,
       unterschriftFehlt,
       kursGrund: kurs.begruendung,
+      lageText: o.objectiveId.startsWith("pool-") && anzeigeStatus !== "completed" && anzeigeStatus !== "failed" ? kurs.label : null,
+      lageSchlecht: Boolean(kurs.schlecht),
       ist: wert(o.currentValue),
       // Ohne Liga-Werte (vor dem Draft hat niemand Gehalt) ist der Zielrang der Gehaltsquote nur ein Platzhalter "1".
       soll: wert(o.objectiveId === "finance-salary-ratio" && o.currentValue == null ? null : o.targetValue),
@@ -313,6 +327,8 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
       quelle: o.source ?? "",
     };
   });
+  // VORSTAND_ZIEL_POOL: „Alle erfüllt“ rechnet je Ziel mindestens mit dem heutigen Stand (wer das Saisonziel übertrifft, sieht das dort).
+  if (vorstandZielPoolAktivFuer(gameState)) for (const z of ziele) z.szenario = { ...z.szenario, erfuellt: Math.max(z.szenario.erfuellt, z.szenario.heute) };
   // Reihenfolge: verbindlich zuerst (Sport), dann Finanzen, Kader, Kabine; Zusagen/Vorstand zuletzt.
   const reihenfolge: Record<ZielBereich, number> = { sport: 0, finanzen: 1, kader: 2, kabine: 3 };
   ziele.sort((a, b) => reihenfolge[a.bereich] - reihenfolge[b.bereich]);
