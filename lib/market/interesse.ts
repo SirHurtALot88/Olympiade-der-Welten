@@ -13,6 +13,7 @@
 import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import type { GameState, KlubPlan, KlubPlanWunsch } from "@/lib/data/olyDataTypes";
+import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { angebotLebt } from "@/lib/market/angebot-lesen";
@@ -80,7 +81,8 @@ function ausWunsch(gameState: GameState, plan: KlubPlan, wunsch: KlubPlanWunsch,
   if (passend && wunsch.weg === "raten") return { stufe: "will", grund: `${fuer} und würden in Raten zahlen.` };
   if (passend && wunsch.weg === "erst_verkaufen") return { stufe: "will", grund: `${fuer}; dafür müssen sie erst verkaufen.` };
   if (wunsch.weg === "vertragsende") return { stufe: "interessiert", grund: `${fuer} und warten auf ${pr.sein("")} Vertragsende.` };
-  if (wunsch.weg === "sommer") return { stufe: "interessiert", grund: `${fuer}, Geld haben sie erst im Sommer.` };
+  // Nach der Saisonabrechnung ist schon Sommer: dann reicht das Geld schlicht noch nicht.
+  if (wunsch.weg === "sommer") return { stufe: "interessiert", grund: isSeasonEndPhase(gameState.gamePhase ?? "season_active") ? `${fuer}, aber das Geld reicht ihnen noch nicht.` : `${fuer}, Geld haben sie erst im Sommer.` };
   return { stufe: "interessiert", grund: `${fuer}, aber ${pr.sein("")} Preis liegt ihnen noch zu hoch.` };
 }
 
