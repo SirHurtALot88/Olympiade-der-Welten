@@ -1569,3 +1569,45 @@
   padding: 0.1em 0.6em;
   font-size: 0.85em;
 }
+
+/* Disziplin-Leiste unter dem Kader (27.12.): der Körper hat schon Rand, die Leiste braucht keinen eigenen. */
+.tsm-koerper > .drl {
+  margin: calc(0.6 * var(--tsu)) 0 0;
+}
+/* Karten (27.12.): PP je Bereich als Balken, Erschöpfung immer sichtbar. */
+.tsm-ax4 .tsm-ppb {
+  display: block;
+  width: 80%;
+  height: 0.22em;
+  margin: 0.16em auto 0.05em;
+  border-radius: 0.11em;
+  background: rgba(255, 255, 255, 0.12);
+}
+.tsm-ax4 .tsm-ppb u {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bc-tinte);
+}
+.tsm-zs .tsm-blitz {
+  width: 1.05em;
+  height: 1.05em;
+  fill: none;
+  stroke: var(--bc-leise);
+  stroke-width: 2.4;
+}
+.tsm-zs > span.tsm-zsw {
+  gap: 0.45em;
+  padding: 0.05em 0.3em;
+}
+.tsm-zsw > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+}
+.tsm-zsw .bc-moral {
+  display: inline-flex;
+}
+/* Viele Marken oben (zum Verkauf, Forderung, Stern) schieben den unteren Block nicht mehr aus der Karte. */
+.tsm-hk .tsm-ob { flex: 0 1 auto; min-height: 0; }
+.tsm-hk .tsm-un { flex: 0 0 auto; }

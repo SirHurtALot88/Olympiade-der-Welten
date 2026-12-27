@@ -1,0 +1,29 @@
+/* Leiste mit allen 20 Disziplinen (Vorsilbe drl-): Kaderseite und Teamprofil. */
+.drl {
+  flex: none;
+  display: grid;
+  grid-template-columns: calc(8 * var(--tsu)) repeat(4, minmax(0, 1fr));
+  gap: calc(0.6 * var(--tsu));
+  margin: 0 calc(0.8 * var(--tsu)) calc(0.7 * var(--tsu));
+  padding: calc(0.4 * var(--tsu)) calc(0.6 * var(--tsu));
+  background: var(--bc-flaeche-1);
+  border: 1px solid var(--bc-linie);
+  border-radius: var(--bc-r);
+}
+.drl-tt { display: flex; flex-direction: column; justify-content: center; gap: calc(0.2 * var(--tsu)); min-width: 0; }
+.drl-tt h2 { margin: 0; font: 400 calc(1.05 * var(--tsu)) / 1.1 var(--bc-haus); color: var(--bc-creme); }
+.drl-tt small { font-size: calc(0.78 * var(--tsu)); color: var(--bc-leise); cursor: help; line-height: 1.2; }
+.drl-tt .wk-schild { align-self: flex-start; font-size: 0.72em; }
+.drl-g { display: grid; gap: calc(0.25 * var(--tsu)); border-top: calc(0.16 * var(--tsu)) solid var(--c); padding-top: calc(0.3 * var(--tsu)); min-width: 0; }
+.drl-c { display: flex; flex-direction: column; align-items: center; gap: calc(0.1 * var(--tsu)); padding: calc(0.2 * var(--tsu)) calc(0.15 * var(--tsu)); border-radius: calc(0.35 * var(--tsu)); border: 1px solid transparent; min-width: 0; cursor: help; }
+.drl-c.is-heute { border-color: var(--bc-gold); background: rgba(240, 195, 90, 0.09); }
+.drl-c img { width: calc(1.3 * var(--tsu)); height: calc(1.3 * var(--tsu)); filter: brightness(1.4); }
+.drl-c small { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drl-n { font-size: calc(0.76 * var(--tsu)); color: var(--bc-leise); font-weight: 600; }
+.drl-c.is-heute .drl-n { color: var(--bc-creme); }
+.drl-u { font-size: calc(0.74 * var(--tsu)); color: var(--bc-tinte); }
+.drl-r { display: flex; align-items: center; gap: calc(0.1 * var(--tsu)); }
+.drl-r .wk { font-size: calc(1.08 * var(--tsu)); }
+.drl--duell .drl-r .wk { font-size: calc(0.95 * var(--tsu)); min-width: 1.85em; padding: 0 0.12em; }
+.drl-r i { font-style: normal; font-size: calc(0.62 * var(--tsu)); color: var(--bc-stumm); }
+.drl-r i.wir { color: var(--bc-gold); }

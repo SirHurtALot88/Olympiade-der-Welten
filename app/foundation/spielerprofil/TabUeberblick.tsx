@@ -31,7 +31,7 @@ import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import { baueEntwicklungStart, kaderPlatzNachOvr } from "@/lib/foundation/spielerprofil-start-modell";
-import { baueKarriereStart, baueLeistungStart, baueRolleStart } from "@/lib/foundation/spielerprofil-leistung-modell";
+import { baueErwartungJeSpieltag, baueKarriereStart, baueLeistungStart, baueRolleStart } from "@/lib/foundation/spielerprofil-leistung-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
 import { anspracheOffen } from "@/lib/morale/ansprache-kern";
 import { AnspracheZeile } from "./AnspracheZeile";
@@ -434,6 +434,12 @@ export function TabUeberblick({
     const kategorie = new Map(data.disciplineValues.map((zeile) => [zeile.id, zeile.category] as const));
     return baueLeistungStart(modell.gameState, data.playerId, (id) => achseVonKategorie(kategorie.get(id)));
   }, [modell.gameState, data.playerId, data.disciplineValues]);
+  // Gestrichelt in den offenen Spieltagen: nur mit exakten Werten und Team, sonst verriete die Säule den wahren Wert.
+  const erwartung = useMemo(() => {
+    if (!modell.gameState || modell.nebel || !data.teamId || data.ausland) return [];
+    const eignung = new Map(data.disciplineValues.map((zeile) => [zeile.id, zeile.value] as const));
+    return baueErwartungJeSpieltag(modell.gameState, data.playerId, (id) => eignung.get(id), modell.verletzung.verletzt ? (modell.verletzung.nochSpieltage ?? 1) : 0);
+  }, [modell.gameState, modell.nebel, modell.verletzung, data]);
   const rolle = useMemo(() => {
     if (!modell.gameState || modell.nebel || !data.teamId) return null;
     const raenge = modell.raenge?.disziplinen;
@@ -475,6 +481,7 @@ export function TabUeberblick({
             felder={felder}
             leistung={data.ausland ? null : leistung}
             leer={leerText(data)}
+            erwartung={erwartung}
             disziplinWert={(id) => data.disciplineValues.find((zeile) => zeile.id === id)?.value}
             onTab={onTab}
           />
