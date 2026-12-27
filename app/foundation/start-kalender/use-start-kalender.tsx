@@ -110,8 +110,13 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
   if (!team) return null;
 
   const spieltag = kalender.aktuell.spieltag;
+  const belegt = new Set<string>();
   const karten = auswahl.karten
-    .map((karte) => baueKartenInhalt({ gameState, teamId, karte, items }))
+    .map((karte) => {
+      const inhalt = baueKartenInhalt({ gameState, teamId, karte, items, belegt });
+      if (inhalt?.bild.src) belegt.add(inhalt.bild.src);
+      return inhalt;
+    })
     .filter((k): k is KartenInhalt => k != null);
   const erledigtePlaetze = Object.keys(auswahl.merker.vergeben).length - karten.length;
 

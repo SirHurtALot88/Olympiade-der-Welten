@@ -11,6 +11,8 @@
   --skal-gold: #f0c35a;
   --skal-leise: #9aa7ba;
   --skal-stumm: #66738a;
+  --skal-pause: #7cc4ee;
+  --skal-auf: #6fcf8d;
   font-size: var(--sk-u, clamp(12.5px, min(calc((100vw - 64px) * 0.008333), calc(100vh * 0.014815)), 34px));
   height: var(--sk-h, calc(100vh - 3rem));
   display: flex;
@@ -51,7 +53,10 @@
 .skal .skal-wochen { display: flex; gap: 0.6em; min-width: 0; }
 .skal .skal-block { display: flex; flex-direction: column; gap: 0.25em; flex-basis: 0; min-width: 0; }
 .skal .skal-block > div { display: flex; gap: 0.2em; }
-.skal .skal-blocktitel { font-size: 0.72em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--skal-stumm); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skal .skal-blocktitel { font-size: 1em; color: var(--skal-leise); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 0.15em; border-bottom: 2px solid var(--skal-linie2); }
+.skal .skal-block.is-preseason .skal-blocktitel,
+.skal .skal-block.is-winter .skal-blocktitel,
+.skal .skal-block.is-postseason .skal-blocktitel { color: var(--skal-pause); border-bottom-color: var(--skal-pause); }
 .skal button.skal-woche { position: relative; flex: 1; min-width: 0; height: 5.6em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15em; border: 1px solid var(--skal-linie); border-radius: 0.4em; background: #111723; }
 .skal .skal-woche.is-vorbei { opacity: 0.72; }
 .skal .skal-woche.is-jetzt { border: 2px solid var(--skal-gold); background: rgba(240, 195, 90, 0.14); }
@@ -139,6 +144,12 @@
 .skal .skal-tabelle li i { font-style: normal; width: 1.8em; color: var(--skal-stumm); text-align: right; flex: none; }
 .skal .skal-tabelle li span:not(.skal-zlogo) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .skal .skal-tabelle li b { font-variant-numeric: tabular-nums; }
+.skal .skal-tabelle li em { font-style: normal; flex: none; font-size: 0.88em; white-space: nowrap; color: var(--skal-leise); }
+.skal .skal-tabelle li em.is-zone-auf,
+.skal .skal-tabelle li em.is-zone-meister { color: var(--skal-auf); }
+.skal .skal-tabelle li em.is-zone-relauf { color: var(--skal-pause); }
+.skal .skal-tabelle li em.is-zone-ab,
+.skal .skal-tabelle li em.is-zone-rel { color: var(--stufe-orange); }
 
 @media (max-width: 760px) {
   .skal { height: auto; overflow: visible; }

@@ -33,8 +33,9 @@ export type KartenInhalt = {
   kategorie: string;
   titel: string;
   satz: string;
-  /** Rote Zeile unter dem Satz (z. B. Kaderwarnung bei einem Verkauf). */
+  /** Kurze rote Zeile unter dem Satz (z. B. Kaderwarnung bei einem Verkauf); `warnungLang` steht beim Darüberfahren. */
   warnung?: string | null;
+  warnungLang?: string | null;
   bild: KartenBild;
   aktionen: KartenAktion[];
 };
@@ -78,13 +79,18 @@ function kaufAngebot(gameState: GameState, teamId: string, item: GameInboxItem):
   };
 }
 
+const ersterSatz = (text: string) => /^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
+
 export function baueKartenInhalt(input: {
   gameState: GameState;
   teamId: string;
   karte: Karte;
   items: readonly GameInboxItem[];
+  /** Bilder, die eine frühere Karte schon zeigt: kein Spieler erscheint zweimal mit demselben Bild. */
+  belegt?: ReadonlySet<string>;
 }): KartenInhalt | null {
   const { gameState, teamId, karte } = input;
+  const frei = (bild: KartenBild | null) => (bild && !(bild.src && input.belegt?.has(bild.src)) ? bild : null);
   const kategorie = KATEGORIE[karte.bereich];
 
   if (karte.art === "truhe") {
@@ -132,7 +138,7 @@ export function baueKartenInhalt(input: {
       kategorie,
       titel: eintrag.titel,
       satz: textVorDerWahl((eintrag.text ?? []).join(" ")),
-      bild: spielerBild(gameState, karte.playerId) ?? zeichen(karte.bereich === "mannschaft" ? "K" : "V"),
+      bild: frei(spielerBild(gameState, karte.playerId)) ?? frei(teamBild(gameState, teamId)) ?? zeichen(karte.bereich === "mannschaft" ? "K" : "V"),
       aktionen: optionen.slice(0, 4).map((option) => {
         const marken = markenVorDerWahl(wirkungFuer(gameState, eintrag, option)).map((m) => m.text);
         const bezahlbar = istBezahlbar(gameState, teamId, option);
@@ -164,8 +170,9 @@ export function baueKartenInhalt(input: {
   if (aktionen.length === 0) aktionen.push({ id: "ansehen", label: "Ansehen", art: "postfach", item });
   const vorgang = gameState.seasonState.angebote?.find((angebot) => angebot.id === item.targetParams.angebotId);
   const bild =
-    spielerBild(gameState, karte.playerId) ??
-    teamBild(gameState, vorgang?.kaeuferTeamId === teamId ? vorgang.verkaeuferTeamId : vorgang?.kaeuferTeamId) ??
+    frei(spielerBild(gameState, karte.playerId)) ??
+    frei(teamBild(gameState, vorgang?.kaeuferTeamId === teamId ? vorgang.verkaeuferTeamId : vorgang?.kaeuferTeamId)) ??
+    frei(teamBild(gameState, teamId)) ??
     zeichen(karte.bereich === "markt" ? "M" : karte.bereich === "mannschaft" ? "K" : "V");
   const kurz = items.length === 1 ? kaufAngebot(gameState, teamId, item) : null;
   return {
@@ -173,7 +180,8 @@ export function baueKartenInhalt(input: {
     kategorie,
     titel: kurz?.titel ?? (items.length > 1 ? `${items.length} Trainingswünsche` : item.title),
     satz: kurz?.satz ?? (items.length > 1 ? "Mehrere Spieler wollen anders trainieren." : item.description),
-    warnung: kurz?.warnung ?? null,
+    warnung: kurz?.warnung ? ersterSatz(kurz.warnung) : null,
+    warnungLang: kurz?.warnung ?? null,
     bild,
     aktionen,
   };

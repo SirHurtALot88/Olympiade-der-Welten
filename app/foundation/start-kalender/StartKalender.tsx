@@ -12,7 +12,7 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { KartenAktion, KartenInhalt } from "@/app/foundation/start-kalender/karten-inhalt";
 import type { AngestossenZeile } from "@/lib/foundation/start-kalender/angestossen";
 import type { KalenderBlock, KalenderZelle, StartKalenderModell } from "@/lib/foundation/start-kalender/modell";
-import type { LigaZeile, NaechsterSpieltag } from "@/lib/foundation/startseite-modern";
+import { zonenKlasse, ZONEN_WORT, type LigaZeile, type NaechsterSpieltag } from "@/lib/foundation/startseite-modern";
 import type { StartSpieler } from "@/lib/foundation/startseite-neu";
 
 import "./start-kalender.css";
@@ -305,16 +305,20 @@ function Rechts({ props }: { props: StartKalenderProps }) {
           </button>
         </header>
         <ul>
-          {zeilen.map((z) => (
-            <li key={z.teamId}>
-              <button type="button" className={z.istEigen ? "is-ich" : ""} onClick={() => props.onTeam(z.teamId)}>
-                <i>{z.rang != null ? `${z.rang}.` : ""}</i>
-                <Bild src={z.logoUrl} kuerzel={z.logoInitials} className="skal-zlogo" />
-                <span>{z.name}</span>
-                <b>{punkteText(z.punkte)}</b>
-              </button>
-            </li>
-          ))}
+          {zeilen.map((z) => {
+            const zone = zonenKlasse(z.zone, z.rang, tabelle.length);
+            return (
+              <li key={z.teamId}>
+                <button type="button" className={z.istEigen ? "is-ich" : ""} onClick={() => props.onTeam(z.teamId)}>
+                  <i>{z.rang != null ? `${z.rang}.` : ""}</i>
+                  <Bild src={z.logoUrl} kuerzel={z.logoInitials} className="skal-zlogo" />
+                  <span>{z.name}</span>
+                  {zone && ZONEN_WORT[zone] ? <em className={`is-zone-${zone}`}>{ZONEN_WORT[zone]}</em> : null}
+                  <b>{punkteText(z.punkte)}</b>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </section>
     </div>
@@ -331,7 +335,7 @@ function GrossKarte({ inhalt, props }: { inhalt: KartenInhalt; props: StartKalen
         <small>{inhalt.kategorie}</small>
         <h3>{inhalt.titel}</h3>
         <p>{inhalt.satz}</p>
-        {inhalt.warnung ? <em>{inhalt.warnung}</em> : null}
+        {inhalt.warnung ? <em data-bc-tip={inhalt.warnungLang ?? undefined}>{inhalt.warnung}</em> : null}
       {inhalt.karte.verfaelltJetzt ? <em>Die Frist läuft mit diesem Spieltag ab.</em> : null}
         <div className="skal-antworten">
           {inhalt.aktionen.map((aktion) => (
