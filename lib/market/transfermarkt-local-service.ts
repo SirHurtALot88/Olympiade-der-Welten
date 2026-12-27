@@ -1,3 +1,4 @@
+import { mindestGehaltFuerSpieler } from "@/lib/market/wechsel-gehalt";
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { klubName, wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import { SCHON_VERKAUFT_GRUND, spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
@@ -1093,6 +1094,7 @@ type LocalTransfermarktBuyContext = {
   priorDefianceSurchargePct: number;
   lastCounterSalary: number | null;
   lastNegotiatedSalary: number | null;
+  genannteForderungGehalt: number | null;
   promisedRole: RosterPromisedRole;
   /** VERTRAGS_PUNKTE: Rolle und Klauseln am Draft-Tisch, sonst `null`. */
   vertragsPunkte: VertragsPunkteAnsicht | null;
@@ -1268,6 +1270,7 @@ type KaufVerhandlungsFelder = Pick<
   | "priorDefianceSurchargePct"
   | "lastCounterSalary"
   | "lastNegotiatedSalary"
+  | "genannteForderungGehalt"
   | "vertragsPunkte"
 > & {
   /** Das Draft-Gehalt (nur fuer die Draft-Verhandlung gebraucht). */
@@ -1311,6 +1314,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
     priorDefianceSurchargePct,
     lastCounterSalary,
     lastNegotiatedSalary,
+    genannteForderungGehalt,
   } = felder;
   const scoutingLevel = team ? getFacilityLevel(getTeamFacilityState(gameState, team.teamId), "scouting_office") : 0;
   // LAUFZEIT-FORDERUNG (28.11.): Fenster des Spielers (Stempel `laufzeitForderung`); Draft-Festkonditionen sind ausgenommen (1 Jahr fest).
@@ -1364,6 +1368,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
     priorDefianceSurchargePct,
     lastCounterSalary ?? "-",
     lastNegotiatedSalary ?? "-",
+    genannteForderungGehalt ?? "-",
     laufzeitFensterKauf ? `lzf${laufzeitFensterKauf.mindest}-${laufzeitFensterKauf.hoechst}-${laufzeitFensterKauf.festigkeit}-${laufzeitFensterKauf.wunsch}-${laufzeitFensterKauf.tendenz?.aufschlagFaktor ?? "x"}` : "-",
     gehaltskurveFaktorKauf === 1 ? "-" : `gk${gehaltskurveFaktorKauf.toFixed(4)}`,
     forderungAufschlagCacheSchluessel(forderungAufschlagKauf),
@@ -1391,6 +1396,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
       priorDefianceSurchargePct,
       lastCounterSalary,
       lastNegotiatedSalary,
+      genannteForderungGehalt,
       laufzeitFenster: laufzeitFensterKauf,
       gehaltskurveFaktor: gehaltskurveFaktorKauf,
       forderungAufschlag: forderungAufschlagKauf,
@@ -1811,8 +1817,11 @@ function verhandlungsGedaechtnis(
     activeNegotiationDraft?.status === "countered" && negotiationConditionsUnchanged
       ? activeNegotiationDraft.offeredSalary ?? null
       : null;
+  // GENANNTE FORDERUNG: gilt fuer genau das genannte Paket, auch nachdem das Gegenangebot eingeschlagen ist.
+  const zusage = punkteUnveraendert && activeNegotiationDraft?.status !== "rejected_bad_experience" ? activeNegotiationDraft?.genannteZusage ?? null : null;
+  const genannteForderungGehalt = zusage && zusage.contractLength === contractLength && zusage.contractShape === contractShape ? zusage.gehalt : null;
 
-  return { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary };
+  return { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary, genannteForderungGehalt };
 }
 
 function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): LocalTransfermarktBuyContext {
@@ -1951,7 +1960,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   const rechenStand = fest?.gameState ?? gameState;
   const rechenKader = Math.max(0, rosterBefore - (fest?.verkaeufe.length ?? 0));
   const rechenKasse = rechenStand.teams.find((entry) => entry.teamId === params.teamId)?.cash ?? team?.cash ?? 0;
-  if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, kaderMitZusagen(rechenStand, params.teamId, rechenKader, params.playerId, params.fuerFenster === true), getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
+  if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, kaderMitZusagen(rechenStand, params.teamId, rechenKader, params.playerId, params.fuerFenster === true, { ohneHandschlaege: params.transferSource === "angebot_vorgang" }), getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
   if (
     team &&
     purchasePrice != null &&
@@ -2001,7 +2010,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
           ? vertragslosPunkte(gameState, params.teamId, player, purchasePrice, params.vertragsPunkte)
           : null;
 
-  const { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary } = verhandlungsGedaechtnis(
+  const { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary, genannteForderungGehalt } = verhandlungsGedaechtnis(
     gameState,
     params,
     contractLength,
@@ -2025,6 +2034,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     priorDefianceSurchargePct,
     lastCounterSalary,
     lastNegotiatedSalary,
+    genannteForderungGehalt,
     purchasePrice,
     marketValueReference,
     salary,
@@ -3089,7 +3099,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
   const mitHandgeld = (item: TransfermarktFreeAgentItem): TransfermarktFreeAgentItem => {
     const spieler = spielerNachId?.get(item.playerId);
     if (!spieler || item.salary == null) return item;
-    const h = handgeldFuerKauf(gameState, spieler, { jahresgehalt: item.salary, laufzeit: 1 });
+    const h = handgeldFuerKauf(gameState, spieler, { jahresgehalt: item.salary, laufzeit: 1, mitAbloese: item.transferliste != null });
     const mitH = h && h.betrag > 0 ? { ...item, handgeldRichtwert: { betrag: h.betrag, hover: handgeldHoverText(h, neuerVertragEndSaison(gameState, h.laufzeit)) } } : item;
     // Vertragslose (Stempel `vertragsloseAngebot`): normale und heutige Forderung. Nur Anzeige, nur wenn er schon gesenkt hat.
     if (item.transferliste) return mitH;
@@ -3413,7 +3423,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   }
   if (purchasePrice == null || (purchasePrice <= 0 && (marketValueReference == null || marketValueReference <= 0))) blockingReasons.push("market_value_missing");
   if (salary == null || salary <= 0) blockingReasons.push("salary_demand_missing");
-  if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, kaderMitZusagen(gameState, params.teamId, rosterEntries.length, params.playerId, false), getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
+  if (team && kaderVollFuerKauf(gameState, params.teamId, params.playerId, kaderMitZusagen(gameState, params.teamId, rosterEntries.length, params.playerId, false, { ohneHandschlaege: params.transferSource === "angebot_vorgang" }), getTeamPlayerMax(team, teamIdentity))) blockingReasons.push("roster_limit_reached");
   if (rueckkehrFast?.blockingReason) blockingReasons.push(rueckkehrFast.blockingReason);
   if (rueckkehrFast?.warnings.length) warnings.push(...rueckkehrFast.warnings);
   if (
@@ -4546,9 +4556,13 @@ export function wunschGehaelterFuer(input: { saveId: string; teamId: string; pla
     if (jeSaison == null || !verhandlung.yearlySalarySchedule.length) continue;
     const klausel = werbeklauselAktiv(gameState) ? klauselFuerVertrag(gameState, input.teamId, player, null) : null;
     const faktor = klausel != null ? gehaltMitKlausel(jeSaison, klausel, alleTraitsVon(player)) / jeSaison : 1;
-    const plan = verhandlung.yearlySalarySchedule.map((jahr) => Math.round(jahr.salary * faktor * 100) / 100);
-    const jeSaisonMitKlausel = Math.round(jeSaison * faktor * 100) / 100;
-    const h = handgeldFuerKauf(gameState, player, { jahresgehalt: jeSaisonMitKlausel, laufzeit: contractLength });
+    // WECHSEL_GEHALT: steht er bei einem anderen Klub, nennt die Liste nie weniger, als beim Wechsel gebucht wird.
+    const mindest = mindestGehaltFuerSpieler(gameState, playerId);
+    const beiUns = gameState.rosters.some((r) => r.teamId === input.teamId && r.playerId === playerId);
+    const anhebung = !beiUns && jeSaison * faktor < mindest ? mindest / (jeSaison * faktor) : 1;
+    const plan = verhandlung.yearlySalarySchedule.map((jahr) => Math.round(jahr.salary * faktor * anhebung * 100) / 100);
+    const jeSaisonMitKlausel = Math.round(jeSaison * faktor * anhebung * 100) / 100;
+    const h = handgeldFuerKauf(gameState, player, { jahresgehalt: jeSaisonMitKlausel, laufzeit: contractLength, mitAbloese: !istVertragslos(gameState, player.id) });
     gehaelter[playerId] = {
       erstesJahr: plan[0]!,
       jeSaison: jeSaisonMitKlausel,

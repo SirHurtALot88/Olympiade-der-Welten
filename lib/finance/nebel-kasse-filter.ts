@@ -85,6 +85,11 @@ export function nebelKasseFuerBrowser<T extends GameState>(gameState: T, ownerId
     const { klubPlan: _geheim, ...ohnePlan } = ergebnis.seasonState;
     ergebnis = { ...ergebnis, seasonState: ohnePlan as typeof ergebnis.seasonState };
   }
+  // KI_BEOBACHTER (27.12.): wie weit ein KI-Klub noch gehen würde, geht nie an einen Menschen (die Absagen selbst schon, fürs Postfach).
+  if (ergebnis.seasonState?.kiNachfassen?.length) {
+    const kiNachfassen = ergebnis.seasonState.kiNachfassen.map((e) => ({ ...e, zahlung: 0, grenze: null }));
+    ergebnis = { ...ergebnis, seasonState: { ...ergebnis.seasonState, kiNachfassen } };
+  }
   // Notbremse `OLY_TRANSFER_BILANZ=aus-sofort` (nur Server-Variable, kein Build-Arg): der Server liefert KEINE Bilanzen aus, auch nicht die des eigenen
   // Teams und auch nicht bei ausgeschaltetem Nebel. Die Lesestelle im Browser ist nur die zweite Absicherung.
   if (transferBilanzNotbremse() && ((ergebnis.seasonState.transferBilanzen?.length ?? 0) > 0)) {
@@ -250,9 +255,10 @@ export function uebernehmeServerKassen<T extends GameState>(
 /** KLUB_PLAN (27.12.): den Plan schreibt nur der Server, der Browser bekommt ihn nie (`nebelKasseFuerBrowser`); beim Speichern gilt deshalb immer der Serverstand. */
 function mitServerKlubPlan<T extends GameState>(vomClient: T, vomServer: GameState): T {
   const server = vomServer.seasonState.klubPlan;
-  if (vomClient.seasonState.klubPlan === server) return vomClient;
-  const { klubPlan: _client, ...rest } = vomClient.seasonState;
-  return { ...vomClient, seasonState: server !== undefined ? { ...rest, klubPlan: server } : rest };
+  const nachfassen = vomServer.seasonState.kiNachfassen;
+  if (vomClient.seasonState.klubPlan === server && vomClient.seasonState.kiNachfassen === nachfassen) return vomClient;
+  const { klubPlan: _client, kiNachfassen: _clientNachfassen, ...rest } = vomClient.seasonState;
+  return { ...vomClient, seasonState: { ...rest, ...(server !== undefined ? { klubPlan: server } : {}), ...(nachfassen !== undefined ? { kiNachfassen: nachfassen } : {}) } };
 }
 
 function uebernehmeServerKassenKern<T extends GameState>(vomClient: T, vomServer: GameState, besitzer: string | null | undefined, erstellerId?: string | null): T {

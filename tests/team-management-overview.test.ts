@@ -190,6 +190,19 @@ describe("team management overview", () => {
     expect(result[0]?.historicalLastSeasonPoints).toBe(118.4);
   });
 
+  it("zeigt nach gebuchter Minuskarten-Strafe die 0 der Tabelle, nicht die Summe aus den Disziplinen", () => {
+    const gameState = createGameState({ teams: [createTeam()] });
+    gameState.seasonState = {
+      ...gameState.seasonState,
+      standings: { "A-A": { points: 0, rank: 16, disciplineValues: { tennis: 31.5 } } } as GameState["seasonState"]["standings"],
+      formCardPenaltyAppliedSeasonIds: ["season-1"],
+      formCardPenaltyDetails: { "season-1": { "A-A": { punkte: 31.5, karten: 15 } } },
+    };
+    const row = buildTeamSeasonOverviewRows({ gameState })[0]!;
+    expect(row.points).toBe(0);
+    expect(row.rank).toBe(16);
+  });
+
   it("builds lightweight standings rows without season derivations", () => {
     const gameState = createGameState();
     const lightweight = buildLightweightTeamSeasonStandRows({

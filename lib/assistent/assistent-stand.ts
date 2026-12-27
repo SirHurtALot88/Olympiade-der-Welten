@@ -19,10 +19,11 @@ export const ASSISTENT_GRENZEN = {
   vertragBisC: { min: 0, max: 20, schritt: 0.5 },
   /** Mindestens 2: in der Saison zaehlt das laufende Jahr mit, 1 waere keine Verlaengerung. */
   vertragSaisons: { min: 2, max: 4, schritt: 1 },
+  anfragenAbProzent: { min: 0, max: 120, schritt: 5 },
 } as const;
 
 /** Ohne Zutun des Menschen tut der Assistent nichts. */
-export const ASSISTENT_AUS: AssistentVorgaben = { reparierenBisC: 0, vertragBisC: 0, vertragSaisons: 2, muedeLeicht: false };
+export const ASSISTENT_AUS: AssistentVorgaben = { reparierenBisC: 0, vertragBisC: 0, vertragSaisons: 2, muedeLeicht: false, anfragenAbProzent: 0 };
 
 function klemme(wert: unknown, grenzen: { min: number; max: number; schritt: number }, sonst: number): number {
   if (typeof wert !== "number" || !Number.isFinite(wert)) return sonst;
@@ -38,6 +39,7 @@ export function normalisiereVorgaben(eingabe: unknown): AssistentVorgaben {
     vertragBisC: klemme(roh.vertragBisC, ASSISTENT_GRENZEN.vertragBisC, ASSISTENT_AUS.vertragBisC),
     vertragSaisons: klemme(roh.vertragSaisons, ASSISTENT_GRENZEN.vertragSaisons, ASSISTENT_AUS.vertragSaisons),
     muedeLeicht: roh.muedeLeicht === true,
+    anfragenAbProzent: klemme(roh.anfragenAbProzent, ASSISTENT_GRENZEN.anfragenAbProzent, ASSISTENT_AUS.anfragenAbProzent),
   };
 }
 
@@ -223,12 +225,14 @@ export function assistentinLage(
     name: fall.art === "vertrag" ? namen.spieler(fall.id) : namen.gebaeude(fall.id),
   }));
   const aktiv =
-    (bereich.gebaeude && vorgaben.reparierenBisC > 0) || (bereich.vertraege && vorgaben.vertragBisC > 0) || (bereich.training && vorgaben.muedeLeicht);
+    (bereich.gebaeude && vorgaben.reparierenBisC > 0) ||
+    (bereich.vertraege && (vorgaben.vertragBisC > 0 || vorgaben.anfragenAbProzent > 0)) || (bereich.training && vorgaben.muedeLeicht);
   return {
     stand,
     bereich,
     zeilen,
     offen,
+    aktiv,
     satz: assistentinSatz({ aktiv, erledigt: zeilen.length, offen }),
     ruhen: geschonteSpielerIds(gameState, stand).map(namen.spieler),
   };

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import type { VermittlerBieterAnsicht } from "@/lib/market/vermittler-ansicht";
 import { marktGrundText } from "@/lib/market/transfermarkt-gruende";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 
@@ -23,6 +24,8 @@ export type VermittlerAntwort = {
   angebot?: VermittlerAngebotAnzeige | null;
   /** VERKAUFSWEGE: Chancen beider Wege fuer den gewaehlten Spieler. */
   wege?: VerkaufsWegeAnzeige | null;
+  /** Stempel `vermittlerBieter`: Mindestpreis, Chance und Bieter. */
+  bieter?: VermittlerBieterAnsicht | null;
   /** Nur nach einem Auftrag im offenen Fenster: was der Vermittler sofort erreicht hat. */
   sofort?: "verkauft" | "kein_kaeufer" | null;
 };
@@ -52,19 +55,26 @@ export function useVermittler(input: {
   /** Nach Beauftragen oder Zurücknehmen (Vormerkungen neu lesen, Spielstand neu laden). */
   onGeaendert?: (antwort: VermittlerAntwort | null) => void | Promise<void>;
 }) {
-  const [daten, setDaten] = useState<VermittlerAntwort | null>(null);
+  // Die Antwort gehoert genau einem Spieler: nach dem Wechsel gilt nichts Altes, und verspaetete Antworten fallen weg.
+  const [stand, setStand] = useState<{ schluessel: string; daten: VermittlerAntwort | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const { aktiv, saveId, teamId, activePlayerId } = input;
+  const schluessel = `${saveId}|${teamId}|${activePlayerId}`;
+  const aktuell = useRef(schluessel);
+  useEffect(() => {
+    aktuell.current = schluessel;
+  }, [schluessel]);
+  const daten = stand?.schluessel === schluessel ? stand.daten : null;
 
   const anfrage = (url: string, body: Record<string, unknown>) =>
     postJson<VermittlerAntwort>(url, schreibKontext(body, { teamId, controlMode: input.controlMode, roomContext: input.roomContext }));
 
-  async function lade(aktion: "lesen" | "buchen") {
+  async function lade(aktion: "lesen" | "buchen", mindestPreis?: number) {
     if (!saveId || !activePlayerId) return;
     try {
       if (aktion === "buchen") setBusy(true);
-      const { daten: antwort } = await anfrage("/api/transfermarkt/sell-vermittler", { saveId, teamId, activePlayerId, aktion, source: input.source });
-      setDaten(antwort);
+      const { daten: antwort } = await anfrage("/api/transfermarkt/sell-vermittler", { saveId, teamId, activePlayerId, aktion, source: input.source, mindestPreis });
+      if (aktuell.current === schluessel) setStand({ schluessel, daten: antwort });
       if (aktion === "buchen") {
         if (antwort.success === false) input.onFehler(VERMITTLER_GRUND[antwort.error ?? ""] ?? marktGrundText(antwort.error) ?? "Der Spielervermittler hat nicht geklappt.");
         else {
@@ -73,6 +83,7 @@ export function useVermittler(input: {
         }
       }
     } catch {
+      if (aktuell.current === schluessel) setStand({ schluessel, daten: null });
       input.onFehler("Der Spielervermittler hat nicht geklappt.");
     } finally {
       setBusy(false);
@@ -124,5 +135,6 @@ export function useVermittler(input: {
     void lade("lesen");
   }, [aktiv, saveId, teamId, activePlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { daten: aktiv ? daten : null, busy, beauftragen: () => void lade("buchen"), zurueck: () => void zurueck(), antworte: (antwort: "annehmen" | "ablehnen", da: VermittlerImPostfach) => void antworte(antwort, da) };
+  const laedt = aktiv && Boolean(saveId && activePlayerId) && stand?.schluessel !== schluessel;
+  return { daten: aktiv ? daten : null, laedt, busy, beauftragen: (mindestPreis?: number) => void lade("buchen", mindestPreis), zurueck: () => void zurueck(), antworte: (antwort: "annehmen" | "ablehnen", da: VermittlerImPostfach) => void antworte(antwort, da) };
 }

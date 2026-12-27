@@ -16,6 +16,7 @@ import type { AngebotKlauseln, AngebotVorgangRecord, GameLogEntry, GameState, Kl
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
 import { KLAUSELN } from "@/lib/market/klauseln";
+import { rueckkaufBasis, rueckkaufPreis } from "@/lib/market/rueckkauf";
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
@@ -72,6 +73,9 @@ export function registriereKlauselVertraege(
       gezaehlt: 0,
       stand: { seasonId: gameState.season.id, einsaetze: einsaetzeJetzt(gameState, angebot.playerId) },
     });
+  }
+  if (k.rueckkauf && !vorhanden.has(`klausel:${angebot.id}:rueckkauf`)) {
+    neu.push({ ...basis, id: `klausel:${angebot.id}:rueckkauf`, art: "rueckkauf", bisSaisonNr: saisonNr + k.rueckkauf.sommer - 1, basis: rueckkaufBasis(kaufpreis, k), betrag: rueckkaufPreis(rueckkaufBasis(kaufpreis, k), k.rueckkauf) });
   }
   if (neu.length === 0) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, klauselVertraege: [...(gameState.seasonState.klauselVertraege ?? []), ...neu] } };
@@ -174,6 +178,13 @@ export function bucheKlauseln(gameState: GameState, matchdayId: string, jetzt: s
       if (betrag <= 0) return { ...v, erledigt: true, gebucht: [...(v.gebucht ?? []), { seasonId: gameState.season.id, matchdayId, createdAt: jetzt, betrag: 0, grund: "kein_gewinn" }] };
       const text = `${spieler}: ${v.prozent} % vom Gewinn des Weiterverkaufs (${r2(verkauf.fee)} − ${r2(v.basis ?? 0)} C) gehen von ${teamName(v.zahlerTeamId)} an ${teamName(v.empfaengerTeamId)}.`;
       return { ...v, erledigt: true, gebucht: [...(v.gebucht ?? []), buche(v, betrag, text, "weiterverkauf")] };
+    }
+    if (v.art === "rueckkauf") {
+      // Verlaesst er den neuen Klub auf anderem Weg, ist das Recht weg.
+      if (gameState.rosters.some((r) => r.playerId === v.playerId && r.teamId === v.zahlerTeamId)) return v;
+      if (istAuslandKlubId(v.zahlerTeamId)) return v;
+      geaendert = true;
+      return { ...v, erledigt: true };
     }
     if (v.art === "gehalt_zuschuss") {
       const beimKlub = gameState.rosters.some((r) => r.playerId === v.playerId && r.teamId === v.empfaengerTeamId);

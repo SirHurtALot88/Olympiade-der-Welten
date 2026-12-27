@@ -97,7 +97,9 @@ export function istKleineAnfrage(gameState: GameState, angebot: AngebotVorgangRe
   const eintrag = kaderEintrag(gameState, teamId, angebot.playerId);
   if (!eintrag || istGelistet(gameState, teamId, eintrag.id)) return false;
   const mw = marktwertVon(gameState, angebot.playerId);
-  return mw > 0 && angebot.betrag < mw * WINTER_KLEIN_ANTEIL;
+  // Wer der Assistentin eine eigene Grenze gesetzt hat, für den gilt die.
+  const eigene = gameState.seasonState.assistent?.[teamId]?.vorgaben.anfragenAbProzent ?? 0;
+  return mw > 0 && angebot.betrag < mw * (eigene > 0 ? eigene / 100 : WINTER_KLEIN_ANTEIL);
 }
 
 const kleine = (gameState: GameState, teamId: string): AngebotVorgangRecord[] =>
@@ -150,8 +152,20 @@ function merklisteKandidaten(gameState: GameState, teamId: string): string[] {
     });
 }
 
+/** In diesem Spieltag (also dieser Pause) gekauft und in meinem Kader. */
+function frischGeholt(gameState: GameState, teamId: string, playerId: string): boolean {
+  return (
+    Boolean(kaderEintrag(gameState, teamId, playerId)) &&
+    saisonAngebote(gameState, "kaeuferTeamId", teamId, playerId).some((a) => a.status === "ausgefuehrt" && a.aktualisiertAm === gameState.matchdayState.matchdayId)
+  );
+}
+
 /** Die Bahnen, die es gerade geben sollte (ohne die gemerkten). */
 function lebendeZeilen(gameState: GameState, teamId: string, woche: WinterWoche): Array<Pick<WinterpauseZeile, "playerId" | "art">> {
+  // In dieser Pause gebucht (auch über „Zu haben“, ohne Umweg über eine Bahn): bleibt als „Geholt“ stehen.
+  const geholtJetzt = saisonAngebote(gameState, "kaeuferTeamId", teamId)
+    .filter((a) => frischGeholt(gameState, teamId, a.playerId))
+    .map((a) => a.playerId);
   const lebende = (liste: AngebotVorgangRecord[]) => {
     const beste = new Map<string, number>();
     for (const a of liste) if (angebotLebt(a)) beste.set(a.playerId, Math.max(beste.get(a.playerId) ?? 0, a.betrag));
@@ -159,6 +173,7 @@ function lebendeZeilen(gameState: GameState, teamId: string, woche: WinterWoche)
   };
   const verkauf = lebende(saisonAngebote(gameState, "verkaeuferTeamId", teamId).filter((a) => !istKleineAnfrage(gameState, a)));
   const kauf = [
+    ...geholtJetzt,
     ...lebende(saisonAngebote(gameState, "kaeuferTeamId", teamId)),
     // Nach Woche 2 kommt keine Antwort mehr rechtzeitig: neue Gebote aus der Merkliste nur vorher.
     ...(woche < 3 ? merklisteKandidaten(gameState, teamId) : []),
@@ -195,7 +210,7 @@ function alleWinterZeilen(gameState: GameState, teamId: string, woche: WinterWoc
   const da = new Set(zeilen.map((z) => z.playerId));
   for (const neu of lebendeZeilen(gameState, teamId, woche)) {
     if (da.has(neu.playerId)) continue;
-    if (zeilen.length >= WINTER_BAHNEN && !fremderKlubWartet(gameState, teamId, neu)) continue;
+    if (zeilen.length >= WINTER_BAHNEN && !fremderKlubWartet(gameState, teamId, neu) && !frischGeholt(gameState, teamId, neu.playerId)) continue;
     da.add(neu.playerId);
     zeilen.push({ ...neu, wochen: {} });
   }
@@ -207,7 +222,7 @@ function alleWinterZeilen(gameState: GameState, teamId: string, woche: WinterWoc
  * selbst zurückgestellt habe. Verdrängte Zeilen bleiben gemerkt.
  */
 export function winterZeilen(gameState: GameState, teamId: string, woche: WinterWoche): WinterpauseZeile[] {
-  const dringlich = (z: WinterpauseZeile) => (z.ruht ? 2 : fremderKlubWartet(gameState, teamId, z) ? 0 : 1);
+  const dringlich = (z: WinterpauseZeile) => (z.ruht ? 2 : fremderKlubWartet(gameState, teamId, z) ? 0 : frischGeholt(gameState, teamId, z.playerId) ? 0.5 : 1);
   const rang: Record<WinterArt, number> = { verkauf: 0, kauf: 1, vertrag: 2 };
   return alleWinterZeilen(gameState, teamId, woche)
     .map((z) => ({ z, d: dringlich(z) }))
@@ -247,9 +262,13 @@ function standVerkauf(gameState: GameState, teamId: string, playerId: string): {
 
 function standKauf(gameState: GameState, teamId: string, playerId: string, name: string): { stand: WinterStand; klubIds: string[] } {
   const angebot = saisonAngebote(gameState, "kaeuferTeamId", teamId, playerId).at(-1) ?? null;
+  const roster = gameState.rosters.find((r) => r.playerId === playerId);
+  // Schon in meinem Kader (gekauft, egal auf welchem Weg): nie „Vom Tisch“.
+  if (roster?.teamId === teamId) {
+    return { klubIds: [teamId], stand: { typ: "erledigt", ton: "gut", titel: "Geholt", text: "Gehört jetzt dir." } };
+  }
   if (!angebot) {
-    const roster = gameState.rosters.find((r) => r.playerId === playerId);
-    if (!roster || roster.teamId === teamId) return { klubIds: [], stand: { typ: "erledigt", ton: "aus", titel: "Vom Tisch", text: "Nicht mehr zu haben." } };
+    if (!roster) return { klubIds: [], stand: { typ: "erledigt", ton: "aus", titel: "Vom Tisch", text: "Nicht mehr zu haben." } };
     return { klubIds: [roster.teamId], stand: { typ: "gebot" } };
   }
   const klubIds = [angebot.verkaeuferTeamId];

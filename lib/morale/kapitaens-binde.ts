@@ -10,6 +10,7 @@
  * die Binde, und die Spieltagsbuchung ernennt ihn fest (`ernenneFehlendeKapitaene`). Ein Spieltag wartet nie. Nichts haengt an einem Team
  * oder Benutzer; jedes Team rechnet fuer sich.
  */
+import { gemerkt, merkerAktiv } from "@/lib/foundation/rechen-merker";
 import type { GameState, Player, TeamCaptainRecord } from "@/lib/data/olyDataTypes";
 import { istEinsetzbar } from "@/lib/fatigue/fatigue-injury-service";
 import { getCachedPlayerRatingContractMap, mvsBetrag } from "@/lib/foundation/player-rating-contract";
@@ -40,8 +41,30 @@ import { kapitaensFuehrungsZuschlag } from "@/lib/persoenlichkeit/persoenlichkei
 const runde1 = (x: number) => Math.round(x * 10) / 10;
 
 function kaderVon(gameState: GameState, teamId: string): Player[] {
+  if (merkerAktiv()) return alleKader(gameState).get(teamId) ?? [];
   const ids = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
   return gameState.players.filter((p) => ids.has(p.id));
+}
+
+/** Alle Kader auf einmal (Reihenfolge wie in `players`), statt je Team die ganze Spielerliste zu durchsuchen. */
+function alleKader(gameState: GameState): Map<string, Player[]> {
+  return gemerkt("kapitaens-kader", gameState, () => {
+    const teamsJeSpieler = new Map<string, Set<string>>();
+    for (const r of gameState.rosters) {
+      const teams = teamsJeSpieler.get(r.playerId);
+      if (teams) teams.add(r.teamId);
+      else teamsJeSpieler.set(r.playerId, new Set([r.teamId]));
+    }
+    const kader = new Map<string, Player[]>();
+    for (const p of gameState.players) {
+      for (const teamId of teamsJeSpieler.get(p.id) ?? []) {
+        const liste = kader.get(teamId);
+        if (liste) liste.push(p);
+        else kader.set(teamId, [p]);
+      }
+    }
+    return kader;
+  });
 }
 
 export function teamFarbeVon(gameState: Pick<GameState, "teamIdentities">, teamId: string): KapitaensFarbe | null {

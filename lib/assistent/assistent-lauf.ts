@@ -14,6 +14,8 @@ import {
   mitAssistentStand,
   wendeSchonungAn,
 } from "@/lib/assistent/assistent-stand";
+import { unterDerGrenze } from "@/lib/assistent/vorausschau";
+import { antworteAlsVerkaeufer } from "@/lib/market/angebot-vorgang";
 import { applyContractRenewalAction, previewContractRenewalAction, type ContractActionPreview } from "@/lib/contracts/contract-renewal-service";
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import { istVerlaengerungVorgemerkt } from "@/lib/contracts/verlaengerung-vormerkung";
@@ -141,6 +143,26 @@ function verlaengere(lauf: Lauf, teamId: string, bisC: number, saisons: number, 
   }
 }
 
+/** Anfragen unter der Grenze des Menschen absagen; sie bleiben mit dem Grund „klein_abgesagt“ einsehbar. */
+function sageAb(lauf: Lauf, teamId: string, prozent: number): void {
+  let stand = lauf.save.gameState;
+  for (const angebot of stand.seasonState.angebote ?? []) {
+    if (!unterDerGrenze(stand, teamId, angebot.id, prozent)) continue;
+    const ergebnis = antworteAlsVerkaeufer(stand, teamId, angebot.id, { art: "ablehnen" });
+    if (!ergebnis.ok) continue;
+    stand = {
+      ...ergebnis.gameState,
+      seasonState: {
+        ...ergebnis.gameState.seasonState,
+        angebote: (ergebnis.gameState.seasonState.angebote ?? []).map((a) => (a.id === angebot.id ? { ...a, grund: "klein_abgesagt" } : a)),
+      },
+    };
+  }
+  if (stand === lauf.save.gameState) return;
+  lauf.persistence.saveSingleplayerState(lauf.save.saveId, stand, { status: lauf.save.status });
+  neuLesen(lauf);
+}
+
 export type AssistentLaufErgebnis = { teams: number; repariert: number; verlaengert: number };
 
 /** Ein Lauf fuer alle Menschen-Teams (oder nur `teamIds`) des Spielstands. Ohne Vorgaben ein No-Op. */
@@ -169,6 +191,8 @@ export function fuehreAssistentAus(input: { saveId: string; teamIds?: readonly s
       : leererBericht(lauf.save.gameState, wocheNr);
     if (assistent.bereich.gebaeude && vorgaben.reparierenBisC > 0) repariere(lauf, teamId, vorgaben.reparierenBisC, bericht);
     if (assistent.bereich.vertraege && vorgaben.vertragBisC > 0) verlaengere(lauf, teamId, vorgaben.vertragBisC, vorgaben.vertragSaisons, bericht);
+
+    if (assistent.bereich.vertraege && vorgaben.anfragenAbProzent > 0) sageAb(lauf, teamId, vorgaben.anfragenAbProzent);
 
     const stand: AssistentTeamStand = { ...assistentFuer(lauf.save.gameState, teamId)!.stand, woche: bericht };
     persistence.saveSingleplayerState(input.saveId, mitAssistentStand(lauf.save.gameState, teamId, stand), { status: lauf.save.status });

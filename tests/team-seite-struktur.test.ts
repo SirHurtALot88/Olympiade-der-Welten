@@ -45,9 +45,9 @@ describe("Team-Seite: Karten", () => {
     expect(modern).toMatch(/vkSichtbar: eigenesTeam/);
   });
 
-  it("MVS, PP und Achsenwerte laufen über die gemeinsamen Formatierer, MVS nur mit Wertung (mvsAlsGuete)", () => {
+  it("MVS (nur noch in der Liste, 27.12.), PP und Achsenwerte laufen über die gemeinsamen Formatierer", () => {
     expect(modern).toContain("formatMvsKarte(s.mvs)");
-    expect(modern).toContain("mvsAlsGuete(s.mvs)");
+    expect(modern).toContain("formatPpKarte(s.pps)");
     expect(modern).toContain("formatAchsenWert(werte[a])");
   });
 
@@ -77,6 +77,25 @@ describe("Team-Seite: Karten", () => {
   it("Merkliste: Stern am Team und am Spieler", () => {
     expect(modern).toContain("onToggleSpielerMerken");
     expect(modern).toContain("onToggleTeamMerken");
+  });
+});
+
+describe("Team-Seite: Karte „Bild zuerst“ (27.12.)", () => {
+  const kartenCss = lies("app/foundation/team-modern/kader-karte.css");
+
+  it("öffnet bei Maus, gewählter Karte (Klick, Antippen, Pfeiltasten), Tastaturfokus und Schalter", () => {
+    expect(kartenCss).toContain("@media (hover: hover)");
+    expect(kartenCss).toContain(".kkarte.is-gewaehlt .kk-sp");
+    expect(modern).toContain("e.detail > 0");
+    expect(kartenCss).toContain(":focus-visible");
+    expect(kartenCss).toContain(".kk-alle .kkarte .kk-sp");
+    expect(modern).toContain('data-testid="team-werte-zeigen"');
+    expect(modern).toContain("WERTE_ZEIGEN_SCHLUESSEL");
+  });
+
+  it("Karte trägt keine eigene Schrift und keinen node-Import", () => {
+    expect(kartenCss).not.toMatch(/font-family\s*:/);
+    expect(lies("app/foundation/team-modern/KaderKarte.tsx")).not.toMatch(/from\s+["']node:/);
   });
 });
 

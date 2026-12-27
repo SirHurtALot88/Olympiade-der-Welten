@@ -8,6 +8,7 @@
  * die Seite rechnet nichts ein zweites Mal. Einheit C; Gehaelter gross je Saison, klein je Spieltag.
  */
 
+import { KONTOAUSZUG_ART_TEXT as ART_TEXT } from "@/lib/finance/kontoauszug-art-text";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -442,58 +443,6 @@ function zinsHinweis(art: KontoauszugZeile["art"], s: FinanzSeiteModell["zinsSae
   if (art === "guthabenzins_spieltag") return `Guthabenzins: ${zinsProzent(s.guthaben)} je Saison auf die Kasse über ${ZINSEN.freibetrag} C (Leitzins ${zinsProzent(s.leitzins)}).`;
   return undefined;
 }
-
-const ART_TEXT: Record<string, string> = {
-  transfer_kauf: "Kauf",
-  transfer_verkauf: "Verkauf",
-  vertragsende_abloese: "Verkauf (Vertragsende)",
-  sponsor: "Sponsor",
-  gehalt_und_sponsor_saisonende: "Saisonabrechnung",
-  gehalt_spieltag: "Gehalt",
-  leiden_behandlung_spieltag: "Behandlung",
-  sponsor_basis_spieltag: "Sponsor-Basis",
-  tv_geld_spieltag: "TV-Gelder",
-  tv_korrektur_spieltag: "TV-Korrektur",
-  rang_abschlag_spieltag: "Rangprämie Abschlag",
-  rang_schlussausgleich: "Rangprämie Schlussausgleich",
-  gebaeude_einnahme_spieltag: "Gebäude-Einnahme",
-  gebaeude_unterhalt_spieltag: "Gebäude-Unterhalt",
-  marketing_spieltag: "Marketing",
-  scouting_auftrag_spieltag: "Scouting-Aufträge",
-  kredit_zins_spieltag: "Kreditzins",
-  strafzins_spieltag: "Strafzinsen",
-  guthabenzins_spieltag: "Guthabenzinsen",
-  kredit_tilgung_spieltag: "Kredittilgung",
-  kredit_eingang_spieltag: "Kreditrückfluss",
-  apron: "Apron",
-  vorstandsziele: "Vorstandsziele",
-  notfall_kasse: "Notfall-Kasse",
-  kaderaufbau: "Kaderaufbau aus dem Startbudget",
-  startkasse: "Startkasse",
-  dauerkarten: "Dauerkarten",
-  tickets_spieltag: "Ticket-Einnahmen",
-  arena_ausbau: "Arena-Ausbau",
-  medaillen: "Medaillen",
-  farb_meister: "Farb-Meister",
-  vorstand_praemien: "Vorstands-Prämien",
-  kredit_aufnahme: "Kreditaufnahme",
-  kredit_vergabe: "Kredit vergeben",
-  kredit_rate_saisonende: "Kreditrate (Saisonende)",
-  kredit_abloesung: "Kreditablösung",
-  gebaeude_bau: "Gebäudebau",
-  gebaeude_rueckbau: "Gebäude-Rückbau (Erstattung)",
-  gebaeude_wartung: "Gebäude-Wartung",
-  gebaeude_unterhalt_saisonende: "Gebäude-Unterhalt (Saisonende)",
-  gebaeude_einnahme_saisonende: "Gebäude-Einnahme (Saisonende)",
-  sponsor_ereignis: "Sponsor-Ereignis",
-  ereignis: "Ereignis-Brief",
-  handgeld: "Handgeld",
-  abloese_rate: "Ablöse (Einigung, Raten)",
-  weiterverkauf_anteil: "Weiterverkaufsanteil",
-  einsatz_bonus: "Einsatz-Bonus",
-  einsatz_praemie: "Einsatzprämie",
-  gehalt_zuschuss: "Gehaltszuschuss",
-};
 
 /** Sortierbarer Spaltenkopf der Finanz-Tabellen: Klick sortiert, zweiter Klick dreht (Designregel 21.11.). */
 function FinKopf({
@@ -1346,7 +1295,7 @@ function GuvAnsicht({ m, salaryFactorOutlook }: { m: FinanzSeiteModell; salaryFa
         <div className="fin-hinweis" style={{ marginTop: 8 }}>
           <b>Apron</b>
           <span>
-            Gehaltsbasis {C(apron.salaryBasis)} · Linie 1 {C(apron.line1)} · Linie 2 {C(apron.line2)} ·{" "}
+            Gehaltsbasis {C(apron.salaryBasis)} · 1st Apron {C(apron.line1)} · 2nd Apron {C(apron.line2)} ·{" "}
             {apron.nettoDelta === 0 ? "keine Abgabe" : `${Cv(apron.nettoDelta)} erwartet`}.{" "}
             {apronKonjunkturKurzhinweis({ konjunkturhebel: apron.konjunkturhebel, salaryFactor: apron.salaryFactor })}
           </span>
@@ -1405,7 +1354,7 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
       </div>
     );
   }
-  const zoneText = a.zone === "unter_linie_1" ? "unter beiden Linien" : a.zone === "zwischen_den_linien" ? "zwischen den Linien" : "über Linie 2";
+  const zoneText = a.zone === "unter_linie_1" ? "unter beiden Linien" : a.zone === "zwischen_den_linien" ? "zwischen den Linien" : "über dem 2nd Apron";
   const cols = "minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)";
   return (
     <div className="fin-tl" data-testid="fin-apron">
@@ -1414,12 +1363,12 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
           <small>Median-Gehalt der Liga</small>
           <strong className="bc-t">{C(a.medianSalary)}</strong>
         </div>
-        <div data-bc-tip={`1. Apron-Linie. Wer mit der Gehaltsbasis darüber liegt, zahlt ${Math.round(APRON_RATE_ZONE_1 * 100)} % des Überschusses (bis zur 2. Linie). Wer darunter liegt, bekommt einen gleichen Teil des Topfes.`}>
-          <small>1. Apron · Median × {zahl(a.medianSalary > 0 ? a.line1 / a.medianSalary : 0, 2)}</small>
+        <div data-bc-tip={`1st Apron. Wer mit der Gehaltsbasis darüber liegt, zahlt ${Math.round(APRON_RATE_ZONE_1 * 100)} % des Überschusses (bis zum 2nd Apron). Wer darunter liegt, bekommt einen gleichen Teil des Topfes.`}>
+          <small>1st Apron · Median × {zahl(a.medianSalary > 0 ? a.line1 / a.medianSalary : 0, 2)}</small>
           <strong className="bc-t">{C(a.line1)}</strong>
         </div>
-        <div data-bc-tip={`2. Apron-Linie. Der Teil der Gehaltsbasis über dieser Linie kostet ${Math.round(APRON_RATE_ZONE_2 * 100)} % statt ${Math.round(APRON_RATE_ZONE_1 * 100)} %.`}>
-          <small>2. Apron · Median × {zahl(a.medianSalary > 0 ? a.line2 / a.medianSalary : 0, 2)}</small>
+        <div data-bc-tip={`2nd Apron. Der Teil der Gehaltsbasis über dieser Linie kostet ${Math.round(APRON_RATE_ZONE_2 * 100)} % statt ${Math.round(APRON_RATE_ZONE_1 * 100)} %.`}>
+          <small>2nd Apron · Median × {zahl(a.medianSalary > 0 ? a.line2 / a.medianSalary : 0, 2)}</small>
           <strong className="bc-t">{C(a.line2)}</strong>
         </div>
         <div className="is-su" data-bc-tip="Die Gehaltsbasis ist die verhandelte Jahressumme deines Kaders, über die Laufzeit geglättet. Nur sie läuft gegen die Linien, nicht die Gehaltsspalte der Tabellen.">
@@ -1472,9 +1421,9 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
       <div className="fin-th" style={{ "--cols": cols } as CSSProperties}>
         <FinKopf text="Team" kopf={apronKopf("team")} />
         <FinKopf text="Gehaltsbasis" kopf={apronKopf("basis")} re titel="Weniger Gehalt ist besser: der erste Klick sortiert aufsteigend" />
-        <FinKopf text="Abstand Linie 1" kopf={apronKopf("abstand")} re titel="Kleiner Abstand ist besser: der erste Klick sortiert aufsteigend" />
+        <FinKopf text="Abstand 1st Apron" kopf={apronKopf("abstand")} re titel="Kleiner Abstand ist besser: der erste Klick sortiert aufsteigend" />
         <FinKopf text="Zahlt" kopf={apronKopf("zahlt")} re titel="Abgabe an den Topf, höchste zuerst" />
-        <FinKopf text="Erhält" kopf={apronKopf("erhaelt")} re titel="Anteil am Topf (nur Teams unter Linie 1), höchster zuerst" />
+        <FinKopf text="Erhält" kopf={apronKopf("erhaelt")} re titel="Anteil am Topf (nur Teams unter dem 1st Apron), höchster zuerst" />
         <FinKopf text="Netto" kopf={apronKopf("netto")} re />
       </div>
       {ligaZeilen.map((r) => {

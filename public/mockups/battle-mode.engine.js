@@ -4780,6 +4780,24 @@
     for(const e of z.bilder.values())if(!e.im&&!e.fehler)return false;
     return true;
   }
+  // <hash-aus> SCHRITT AUS DEM WEG (27.12.), reine Anzeige. In den Feldspielen und auf den Buehnen steht die Uhr `t` still, die Figuren
+  // zeigten immer dasselbe Laufbild und glitten. Gibt die gelaufenen Laufzyklen fuer `u.vizAniPhase` zurueck: ein Zyklus je `laenge`
+  // Bildpunkte, hoechstens LAUF_TAKT_MAX Zyklen je Sekunde (wer schnell laeuft, macht laengere statt hektischer Schritte).
+  // `zeit` ist die Uhr der Disziplin; steht sie (Pause, zweites Zeichnen), bleibt das Bild stehen. Spruenge (neue Aufstellung,
+  // Zuruecksetzen) zaehlen nicht als Weg.
+  const LAUF_SCHRITT=56, LAUF_TAKT_MAX=2.4, laufSpur=new WeakMap();
+  function laufPhaseAusWeg(u,x,y,zeit,laenge){
+    let s=laufSpur.get(u);
+    if(!s){ s={x,y,zeit,phase:((Number(u.id)||0)*0.37)%1}; laufSpur.set(u,s); return s.phase; }
+    const dt=zeit-s.zeit, d=Math.hypot(x-s.x,y-s.y);
+    if(dt>0&&dt<=1.5&&d<=laenge*2)s.phase=(s.phase+Math.min(d/laenge,dt*LAUF_TAKT_MAX))%1;
+    if(dt!==0){ s.x=x; s.y=y; s.zeit=zeit; }
+    return s.phase;
+  }
+  // FUESSE AUF DEN BODENRING: die Iso-Buehnen zeichnen bei y=-19 um den Ringmittelpunkt, die Fuesse einer Pixel-Figur liegen aber
+  // PIXEL_FUSS*Groesse unter dem Ankerpunkt, sie stand also ein paar Punkte in der Luft. Versatz nach unten in Figur-Einheiten.
+  const laufFussVersatz=(u)=>pixelFigurBereit(u.n)?19-PIXEL_FUSS*groesseFaktor(u.groesse):0;
+  // </hash-aus>
   // Bereit = die Frontpose ist geladen und vermessen (sie traegt den Massstab). Vorher
   // bleibt die Figur beim Baukasten — kein halbes Bild, kein Springen der Groesse.
   function pixelFigurBereit(name){
@@ -4896,6 +4914,20 @@
     "Enforcer":{south:[15]},
     "Lumen Serene":{south:[7,8,9,10,11,12,13]},
   };
+  // ANGRIFF, DER IN WAHRHEIT EIN ZUSAMMENBRUCH IST (27.12., Koordinator-Sichtung I-Spy: Isuzu lag beim Raetseln in einer Blutlache): die
+  // Figur geht in diesen Richtungen zu Boden und steht nicht mehr auf. Kein einzelnes Bild hilft, also spielt die Richtung nie; es nimmt
+  // die naechste heile (Ost statt Diagonale, sonst Sued). Gefunden per Hoehenvergleich erstes/letztes Bild ueber alle Figuren, dann Augenschein.
+  const PIXEL_ANGRIFF_KAPUTT={
+    "Isuzu":["south-east","north-east"],
+    "Etwas M":["east","north"],
+    "Snow Eagle":["north-east"],
+  };
+  function angriffRichtungHeil(name,def,d){
+    const k=name&&PIXEL_ANGRIFF_KAPUTT[name];
+    if(!k||!k.includes(d))return d;
+    const wunsch=d.startsWith("north")?"north":"east";
+    return [wunsch,"east","south","north"].find(x=>def[x]&&!k.includes(x))||d;
+  }
   function angriffFrameSicher(name,dir,f){
     const sperr=name&&PIXEL_ANGRIFF_SPERRFRAMES[name]&&PIXEL_ANGRIFF_SPERRFRAMES[name][dir];
     if(!sperr||!sperr.length)return f;
@@ -5058,7 +5090,7 @@
       if(def){
         const wunsch=(r0===2)?"south":(r0===0)?"north":"east";
         const dd=(diagName&&def[diagName])?diagName:null;
-        const d=dd||(def[wunsch]?wunsch:(def.east?"east":"south"));
+        const d0=dd||(def[wunsch]?wunsch:(def.east?"east":"south")), d=art==="angriff"?angriffRichtungHeil(u.n,def,d0):d0;
         const [stamm,n]=def[d];
         const e=z.bilder.get(stamm+"-"+d+".png");
         // Lauf-Streifen mit kaputten Bildern (PIXEL_LAUF_BEREICH): nur der saubere Bereich, sonst Grundpose.
@@ -5082,7 +5114,7 @@
           }
           if(!isFinite(f))f=n-1;
           // Gespiegelt wird nur der Ost-Streifen (fuer Westen); die Front nie.
-          zeichneBild(e,f,0,0,0,dd?diagSpiegel:(spiegel&&d==="east"));
+          zeichneBild(e,f,0,0,0,(dd&&d===dd)?diagSpiegel:((dd?diagSpiegel:spiegel)&&d==="east"));   // ersetzte Diagonale: nach Westen weiter gespiegelt
           return;
         }
       }
@@ -6442,7 +6474,7 @@
           ? vn-1
           : istAngriff
             ? Math.max(0, Math.min(vn-1, Math.floor((1-u.lunge/0.2)*vn)))
-            : Math.floor((t*7+u.id)%vn);
+            : Math.floor((((u.vizAniPhase!=null&&isFinite(u.vizAniPhase))?u.vizAniPhase*vn:(t*7+u.id))%vn+vn)%vn);
         // dh/dw UND der Boden-Anker (y-46) skalieren mit Z (s. groesseFaktor oben) — sonst
         // waechst nur die Breite/Hoehe des Bilds, aber die Fuesse rutschen relativ zum
         // Schatten weg (schwebt bei Z<1, versinkt bei Z>1).
@@ -37630,7 +37662,10 @@
   //  - Verhindertes wird nur mitgeschrieben (Bilanz), noch nicht in die Leistung gebucht.
   const ISPY_DS=Object.freeze({
     zugS:5, schritte:8, breiteM:20, tiefeM:8, gehMs:2.6, stehM:0.9, stossZuege:1, zeitstrafeZuege:2, frustFaktor:0.9, ausbruchChance:0.5, aufpassenZuege:3, aufpassenBonus:10,
-    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.05, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3
+    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.15, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3,
+    // ERST RAETSEL, DANN STREIT: vor dem ersten geoeffneten Raetsel kein Stoss, danach nach jeder Szene so viele Zuege Ruhe (Zuschauer
+    // sollen den Szenen folgen und dazwischen raetseln sehen).
+    ruheZuege:2, ruheNachDuellZuege:3
   });
   // ZEICHEN ALS SIGNAL (Konzept Teil 1, Abschnitt 10): Fragezeichen lockt, Ausrufezeichen schreckt ab, ausser den Lauerer
   // kurz vor Schluss. `klauen`: ein sitzender Stoss gegen einen, der allein am Fragezeichen haengt, nimmt ihm den Platz.
@@ -37699,7 +37734,11 @@
     const {mineT,gegnerT,seed:saat,zuegeGesamt}=o;
     const W=ispyDsWerte();
     const S={w:W, tick:0, signale:[], d:null, zug:0, zuegeGesamt, lay:null, rundenZahl:new Map(), pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
-      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map(), ringen:[], duellBilder:[], frustBilder:[]};
+      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map(), ringen:[], duellBilder:[], frustBilder:[], geoeffnet:false, ruheBis:0};
+    const ruhig=()=>!S.geoeffnet||S.zug<S.ruheBis;
+    // In der Pause nach einer Szene bleibt nur der Stoss ans Fragezeichen (kurz, gehoert zum Raetseln).
+    const inRuhe=(art,a,b)=>ruhig()&&art==="tackling"&&!(S.geoeffnet&&(alleinFrage(b)||kamWegen(a,b)));
+    const ruheAb=(zuege)=>{ S.ruheBis=Math.max(S.ruheBis,S.zug+1+zuege); };
     const fv=(u)=>{ const a=S.arbeit.get(u); return a?Math.min(1,a.t.fortschritt/ispyAufwand(a.t.stufeAktuell)):0; };
     const klemm=(x)=>Math.max(-1,Math.min(1,x));
     const schulde=(u,zuege)=>{
@@ -37746,10 +37785,10 @@
       frei:(u)=>!S.ansatz.has(u)&&(S.schuld.get(u)||0)<1&&!((S.strafeBis.get(u)||0)>S.zug),
       // Stoeren lohnt, wenn der andere besser raetselt als man selbst und gerade weit an seinem Raetsel ist.
       nutzen:(a,b)=>klemm(0.6*klemm((ispyGSchluessel(b)-ispyGSchluessel(a))/25)+(S.arbeit.has(b)?0.3+0.4*fv(b):-0.3)+signal(a,b)),
-      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!(art==="rangelei"&&(alleinFrage(b)||kamWegen(a,b))),
+      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!inRuhe(art,a,b)&&!(art==="rangelei"&&(alleinFrage(b)||kamWegen(a,b))),
       vorrang:(a,b)=>alleinFrage(b),
       anlass:(a,b)=>alleinFrage(b)?W.anlass:1,
-      haeufigkeit:W.haeufigkeit,
+      get haeufigkeit(){ return S.geoeffnet?W.haeufigkeit:0; },
       rangeleiAb:W.rangeleiAb,
       duellAb:W.duellAb,
       duellLust:W.duellLust,
@@ -37767,6 +37806,8 @@
       kosten:(u,{art,sek,verloren})=>schulde(u,art==="tackling"&&verloren?ISPY_DS.stossZuege:sek/ISPY_DS.zugS),
       melde:(e)=>{
         if(e.art==="sucht"){ if(alleinFrage(e.ub))S.kamFrage.set(e.ua,e.ub); else S.kamFrage.delete(e.ua); }
+        if(e.art==="tackling"||e.art==="rangelei")ruheAb(W.ruheZuege);
+        if(e.art==="duell")ruheAb(W.ruheNachDuellZuege);
         if(e.art==="rangelei")S.ringen.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub});
         // Fuer das Bild: die Duell-Szene selbst festhalten (Schlaege und Kraft stehen am Ende darin; nur gelesen).
         if(e.art==="duell")S.duellBilder.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub, sz:S.d.szenen.find(x=>x.art==="duell")||null, karte:""});
@@ -37854,6 +37895,7 @@
     const belegt=new Set();
     for(const e of plan){
       if(!e.t)continue;
+      if(e.t.nr>0)S.geoeffnet=true;   // ein Raetsel an diesem Platz wurde schon geoeffnet und ersetzt
       S.arbeit.set(e.u,{t:e.t, dx:belegt.has(e.t)?0.6:-0.6});
       belegt.add(e.t);
       if(e.ansatz)S.ansatz.add(e.u);
@@ -51028,11 +51070,13 @@
   }
   function scFigurZeichnen(kr,u,fx,fy,sx,sy,bewegt,fn){
     const r=blickAusWinkel(u,sx,sy);
-    const vx0=u.vx, vy0=u.vy, sp=bewegt?12:2.9;
+    const vx0=u.vx, vy0=u.vy, sp=bewegt?12:2.9, ani0=u.vizAniPhase;
+    const phase=laufPhaseAusWeg(u,fx,fy,buehneT,LAUF_SCHRITT*kr.fig);   // Schrittbild aus dem Weg (11-01)
+    u.vizAniPhase=bewegt?phase:null;
     u.vx=(r===1)?-sp:(r===3)?sp:0; u.vy=(r===0)?-sp:(r===2)?sp:0;
     ctx.save();
-    try{ ctx.translate(fx,fy); ctx.scale(kr.fig,kr.fig); fn(); }
-    finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; }
+    try{ ctx.translate(fx,fy+laufFussVersatz(u)*kr.fig); ctx.scale(kr.fig,kr.fig); fn(); }
+    finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; if(ani0===undefined)delete u.vizAniPhase; else u.vizAniPhase=ani0; }
   }
   // MINDESTABSTAND HALTEN (Nachbesserung S2): nach der Bewegung der Figuren schiebt diese Funktion jedes Paar unter dem Mindestabstand (scMinAbst, Fusspunkte in Metern) auseinander; der Act steht fest, alle
   // anderen weichen. Das Ensemble im Ring ist von vornherein weit genug auseinander (gleiche Winkelabstaende, Ringradius nach Koerperbreite), die Funktion faengt nur Wege (Einruecken aus der Gasse, Rundenwechsel)
@@ -53374,13 +53418,16 @@
     const q=tiP(kr,d.x,d.y,0), u=d.u, k=kr.fig*tiMass(u);
     ctx.fillStyle="rgba(0,0,0,.34)"; ctx.beginPath(); ctx.ellipse(q[0],q[1],17*k,6.5*k,0,0,6.2832); ctx.fill();
     if(d.ring){ ctx.strokeStyle=d.ring; ctx.lineWidth=2.6; ctx.beginPath(); ctx.ellipse(q[0],q[1],19*k,7.5*k,0,0,6.2832); ctx.stroke(); }
-    const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
+    const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,ani:u.vizAniPhase};
+    const phase=laufPhaseAusWeg(u,q[0],q[1],buehneT,LAUF_SCHRITT*k);
+    u.vizAniPhase=(!d.bank&&Math.abs(d.vx)+Math.abs(d.vy)>=3)?phase:null;
     u.vx=d.vx; u.vy=d.vy; u.lunge=0; u.tgt=null;   // keine Angriffs-Pose: bei manchen Figuren waere das ein Bogenschuss; der Schwung kommt vom Schlaeger
     tennisSchlaegerAus=true;
     ctx.save(); ctx.globalAlpha=d.alpha==null?1:d.alpha; ctx.translate(q[0],q[1]); ctx.scale(k,k);
-    try{ zeichneSprite(ctx,u,0,-19,true); }
-    finally{ ctx.restore(); tennisSchlaegerAus=false; u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; }
-    if(d.winkel!=null){ ctx.save(); ctx.globalAlpha=d.alpha==null?1:d.alpha; tiSchlaegerMalen(kr,q,u,d.dir,d.winkel,tiMass(u)); ctx.restore(); }
+    const fv=laufFussVersatz(u);   // Fuesse auf den Ring (11-01)
+    try{ zeichneSprite(ctx,u,0,-19+fv,true); }
+    finally{ ctx.restore(); tennisSchlaegerAus=false; u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; if(alt.ani===undefined)delete u.vizAniPhase; else u.vizAniPhase=alt.ani; }
+    if(d.winkel!=null){ ctx.save(); ctx.globalAlpha=d.alpha==null?1:d.alpha; tiSchlaegerMalen(kr,[q[0],q[1]+fv*k],u,d.dir,d.winkel,tiMass(u)); ctx.restore(); }
   }
   // Blickrichtung aus der Laufrichtung im Bild: seitlich, sonst vorn/hinten.
   function tiBlickLauf(dx,dy){
@@ -56201,7 +56248,12 @@
     ctx.fillStyle=farben[0]; ctx.fillRect(x0,y,h,7);
     ctx.fillStyle=farben[1]; ctx.fillRect(x0+h,y,voll-h,7);
     ctx.lineWidth=t.fehl>0?2:1; ctx.strokeStyle=t.fehl>0?"#ff8a6a":t.laeuft?"rgba(255,255,255,.85)":"rgba(255,255,255,.28)"; ctx.strokeRect(x0-1.5,y-1.5,w+3,10);
-    isiText(Math.round(t.fortschritt*100)+" %",x0+w+17,y+3.5,t.fehl>0?"#ffb39c":"#f2efe6",11,"800");
+    // Am Deckel steht keine Zahl mehr, die wie festgefroren wirkt: der letzte Schritt ist das Oeffnen, und der pulsiert.
+    if(t.fehl<=0&&t.fortschritt>=ISI_VOLL-0.005){
+      const puls=0.5+0.5*Math.sin(isiUhr()*7);
+      ctx.save(); ctx.globalAlpha=0.35+0.65*puls; ctx.lineWidth=2.5; ctx.strokeStyle="#f2d75a"; ctx.strokeRect(x0-2.5,y-2.5,w+5,12); ctx.restore();
+      isiText(t.laeuft?"öffnet …":"fast offen",x0+w+29,y+3.5,"#f2d75a",11,"800");
+    } else isiText(Math.round(t.fortschritt*100)+" %",x0+w+17,y+3.5,t.fehl>0?"#ffb39c":"#f2efe6",11,"800");
     if(t.fehl>0)isiDaneben(x,y);
   }
   // Fehlversuch: rote Tafel, auch an abgedunkelten Orten.
@@ -56308,10 +56360,12 @@
     const c=cv.getBoundingClientRect(); if(!c||!c.width||!c.height)return out;
     const kx=(sicht.r-sicht.l)/c.width, ky=(sicht.b-sicht.t)/c.height;
     const kopf=document.querySelector?document.querySelector(".oly-hud-erlebnis .hud.sb"):null;   // Anzeige der App
-    for(const e of [document.getElementById("bbug"),document.getElementById("ispyZugUhr"),kopf]){
+    const spalten=document.querySelectorAll?Array.from(document.querySelectorAll(".oly-hud-erlebnis .hud.kol")):[];   // Spielerlisten links und rechts
+    for(const e of [document.getElementById("bbug"),document.getElementById("ispyZugUhr"),kopf,...spalten]){
       if(!e||e.hidden||!e.getBoundingClientRect)continue;
       const r=e.getBoundingClientRect(); if(!r.height||r.bottom<=c.top)continue;
-      out.push({l:sicht.l+(r.left-c.left)*kx,r:sicht.l+(r.right-c.left)*kx,t:sicht.t+(r.top-c.top)*ky,b:sicht.t+(r.bottom-c.top)*ky,schild:true});
+      const spalte=spalten.indexOf(e)>=0?(e.classList.contains("r")?"r":"l"):null;
+      out.push({l:sicht.l+(r.left-c.left)*kx,r:sicht.l+(r.right-c.left)*kx,t:sicht.t+(r.top-c.top)*ky,b:sicht.t+(r.bottom-c.top)*ky,schild:true,spalte});
     }
     return out;
   }
@@ -56468,9 +56522,11 @@
     setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT); let bw=ctx.measureText(a.kopf).width;
     if(a.unter){ setzeFont(ctx,"700 12px "+ISI_SCHRIFT); bw=Math.max(bw,ctx.measureText(a.unter).width); }
     bw+=16; const bh=px+9+(a.unter?14:0), m=56+bw/2;
+    // Nie unter die Spielerlisten: das Schild bleibt im freien Feld dazwischen.
+    const links=belegt.reduce((v,x)=>x.spalte==="l"?Math.max(v,x.r):v,sicht.l), rechts=belegt.reduce((v,x)=>x.spalte==="r"?Math.min(v,x.l):v,sicht.r);
     let wahl=null, beste=Infinity;
     for(const [dx,dy] of [[0,-72-bh],[0,38],[m,-30-bh],[-m,-30-bh],[m,0],[-m,0],[0,-100-bh],[0,62],[m+40,-60],[-m-40,-60],[0,-130-bh],[0,86],[-m,40],[m,40],[-m-60,0],[m+60,0],[0,-165-bh]]){
-      const l=Math.max(sicht.l+2,Math.min(sicht.r-bw-2,p.x+dx-bw/2)), t=Math.max(sicht.t+2,Math.min(sicht.b-bh-2,p.y+dy)), k={l,r:l+bw,t,b:t+bh};
+      const l=Math.max(links+4,Math.min(rechts-bw-4,p.x+dx-bw/2)), t=Math.max(sicht.t+2,Math.min(sicht.b-bh-2,p.y+dy)), k={l,r:l+bw,t,b:t+bh};
       const f=flaeche(k); if(f<beste){ beste=f; wahl=k; } if(!f)break;
     }
     belegt.push(wahl);
@@ -56932,7 +56988,9 @@
         const auf=ISI_DS.duellNach-0.75;
         verlierer.pose={art:"tod",prog:m<auf?Math.min(0.999,m/0.7):Math.max(0,0.999*(1-(m-auf)/0.65))};
       } else {
-        verlierer.pose={art:"treffer",prog:Math.min(0.5,q)}; verlierer.zy=-8*Math.sin(Math.PI*q);   // ohne Fall-Bilder: benommen
+        verlierer.pose={art:"treffer",prog:Math.min(0.5,q)};   // ohne Fall-Bilder: er kippt sichtbar um und steht wieder auf
+        const auf=ISI_DS.duellNach-0.75;
+        verlierer.kipp=v*1.25*(m<auf?isiDsTeil(m/0.45):1-isiDsTeil((m-auf)/0.65));
       }
       sz.karte={kopf:sieger.u.n+" gewinnt das Duell",farbe:"#f2d75a",unter:z.karte||""};
       return m<ISI_DS.duellNach;
@@ -77101,20 +77159,23 @@
   // Hoechstgroesse: Riesen wuerden Mitspieler und deren Schild verdecken, deshalb endet das Figurenmass bei FELD_ISO_MAX_GROESSE.
   const FELD_ISO_MAX_GROESSE=1.15;
   const feldIsoMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>FELD_ISO_MAX_GROESSE?FELD_ISO_MAX_GROESSE/g:1; };
-  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort,fest){
-    const s=feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
+  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort,fest,schritt){
+    const s=feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,ani:u.vizAniPhase};
     u.vx=s.dx; u.vy=s.dy;
     if(blick&&!u.vx&&!u.vy)u.tgt=blick;
     if(pose&&pose.sturz){ u.vx=0; u.vy=0; }
     if(pose&&pose.angriff){ u.vx=0; u.vy=0; u.lunge=0.1; u.tgt=pose.angriff; }
     if(fest){ u.vx=0; u.vy=0; u.tgt=fest; }
     const c=feldIsoMass(u)*(pose&&pose.sturz?1.15:1), k2=c!==1?Object.assign({},kr,{fig:kr.fig*c}):kr;
+    // Schrittbild aus dem Weg (11-01): nur wer sich gerade bewegt; im Stehen bleibt die Standpose.
+    const phase=laufPhaseAusWeg(u,px,py,fsT,(schritt||LAUF_SCHRITT)*k2.fig);
+    u.vizAniPhase=(u.vx||u.vy)?phase:null;
     // Sturz: die Figur kippt um ihren Fusspunkt vom Gegner weg und bleibt liegen. Die eigenen Treffer-Bilder enden bei vielen Figuren im Stehen.
     const kipp=pose&&pose.sturz?(pose.kipp==null?1:pose.kipp)*(pose.seite||1)*1.38:0;
     ctx.save();
     if(kipp){ ctx.translate(px,py-6); ctx.rotate(kipp); ctx.translate(-px,-(py-6)); }
-    try{ kernFigurZeichnen(k2,u,px,py-kr.koerperHoch,spieler); }
-    finally { ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; }
+    try{ kernFigurZeichnen(k2,u,px,py-kr.koerperHoch+laufFussVersatz(u)*k2.fig,spieler); }
+    finally { ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; if(alt.ani===undefined)delete u.vizAniPhase; else u.vizAniPhase=alt.ani; }
   }
   // Entzerrung im Bild, NUR quer zur Spielrichtung (qx,qy): die Stelle in Spielrichtung (Anspiellinie, erstes Down) bleibt die gerechnete.
   // Grosse Figuren brauchen mehr Platz.
@@ -77250,7 +77311,7 @@
       q.hub=cfg.sprung?cfg.sprung(q.u):0;
       const blick=cfg.blick?cfg.blick(q.u):null;
       const fest=cfg.blickFest?cfg.blickFest(q.u):null;
-      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest);
+      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest,cfg.schritt);
       dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):q.vorn?py+300:py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
       schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
     }
@@ -79219,7 +79280,7 @@
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
     T:30, Tmin:11, fig:1.15, rand:{seite:70,oben:112,unten:82}, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
     mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, ballOben:true,
-    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:hkDsZoom,blass:hkDsBlass,platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:hkDsTempo, marken:hkIsoMarken, figur:hkIsoFigurRahmen, stellung:hkIsoStellung
+    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:hkDsZoom,blass:hkDsBlass,platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:hkDsTempo, marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
   });
   // </hash-aus>
   // <hash-aus> HOCKEY PENALTYSCHIESSEN ISO (23.12.): der Shootout auf der Feld-Iso-Buehne (61-30); reine Anzeige aus HS (32-01), kein rr(), zaehlt nicht zum Motor-Hash.
@@ -79709,7 +79770,7 @@
     rand:{seite:200,oben:126,unten:122}, bildMitte:0.55,
     mass:hkIsoMass, passen:hsiPassen, ganz:hsiGanz,
     hintergrund:hsiHintergrund, boden:hsiBoden, dinge:hsiDinge, ball:hsiBall, stellung:hsiStellung, blick:hsiBlick, blickFest:hsiBlickFest,
-    figur:hsiFigur, schild:hsiSchild, marken:hsiMarken
+    figur:hsiFigur, schritt:100, schild:hsiSchild, marken:hsiMarken
   });
   // Lesesonde (Sichtpruefung, Aufnahmen): Bildpunkte, Blickrichtung und was gerade laeuft. Read-only.
   // Die grosse Tor-Karte der App (70-01) entfaellt in der Iso-Ansicht: sie laege auf der Kopfleiste, der Ruf steht schon am Tor.

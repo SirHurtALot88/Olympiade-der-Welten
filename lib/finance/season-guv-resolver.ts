@@ -44,6 +44,8 @@ export type SeasonGuvResolveOptions = {
   transferNetByTeamId?: Map<string, number> | null;
   /** Gehaltssumme je Team. Fehlt sie, wird sie aus den Rosterverträgen gebildet. */
   salaryTotalByTeamId?: Map<string, number> | null;
+  /** Der Posten „Vorstandsziele“ bleibt 0: für Aufrufer, die ihn ohnehin weglassen (er rechnet sonst alle Ziele der Liga durch). */
+  ohneBoardziele?: boolean;
 };
 
 /**
@@ -73,7 +75,7 @@ export function resolveSeasonGuvPartsByTeam(
   // Ziele gegen den LEBENDEN Kontostand werten, wanderte die GuV-Zeile mit jeder späteren Buchung
   // (am Abbild `1hf25q` gemessen: 5 von 32 Teams wichen vom Beleg ab, bis zu 4,0 C).
   // Siehe `lib/board/objective-settlement-cash-source.ts`.
-  const objectiveCash = getObjectiveCashByTeam(gameState);
+  const objectiveCash = options?.ohneBoardziele ? null : getObjectiveCashByTeam(gameState);
   // Mid-Season-Sponsor-Ereignisse: beim Spieltagswechsel sofort verrechnet, in `sponsorEvents`
   // protokolliert — und bis hierher in KEINEM Posten. Sie sind kein Teil der Sponsor-Zeile: die
   // liest `sponsorPayoutLogs` und die Vertragskomponenten, nie `sponsorEvents`.
@@ -133,8 +135,8 @@ export function resolveSeasonGuvPartsByTeam(
       apronSalaryFactor: apron?.salaryFactor ?? null,
       apronGedeckelt: apronRow?.gedeckelt ?? false,
       apronGebucht,
-      objectiveCashDelta: objectiveCash.byTeamId.get(team.teamId) ?? 0,
-      boardzieleGebucht: objectiveCash.gebucht && objectiveCash.quelle === "beleg",
+      objectiveCashDelta: objectiveCash?.byTeamId.get(team.teamId) ?? 0,
+      boardzieleGebucht: objectiveCash != null && objectiveCash.gebucht && objectiveCash.quelle === "beleg",
       salaryTotal: salaryTotals.get(team.teamId) ?? 0,
       loanInterest: loans.interest,
       loanPrincipal: loans.principal,

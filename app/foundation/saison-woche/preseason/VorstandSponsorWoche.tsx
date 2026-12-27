@@ -15,7 +15,8 @@ import { useWochenFertig } from "@/app/foundation/saison-woche/use-wochen-fertig
 import WochenSeite from "@/app/foundation/saison-woche/WochenSeite";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { GameState, SommerUrteilAntwort } from "@/lib/data/olyDataTypes";
+import { sommerUrteilVon } from "@/lib/finance/sommer-urteil-lesen";
 import type { VorstandAktionEingabe } from "@/lib/finance/vorstand-aktion-typen";
 import {
   beurteileBudgetWahl,
@@ -34,6 +35,7 @@ import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import type { SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
 
 import { abgegeben, c } from "./gemeinsam";
+import SommerUrteilFlaeche, { SommerAusgegeben } from "./SommerUrteilFlaeche";
 import { sponsorKarten, TAGS } from "./sponsor-karten";
 import "./preseason.css";
 
@@ -101,6 +103,9 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
   const [meldung, setMeldung] = useState<string | null>(null);
   const [tisch, setTisch] = useState(false);
   const fertig = useWochenFertig({ saveId, teamId, source, laden });
+  // SOMMER_GELD: hat der Vorstand ein Urteil, steht es zuerst da; Vorstand und Sponsor liegen eine Aufgabe weiter.
+  const urteil = sommerUrteilVon(gameState, teamId);
+  const [ansicht, setAnsicht] = useState<"urteil" | "woche">(() => (urteil && !urteil.antwort ? "urteil" : "woche"));
 
   const vereinbarung = lesBudgetVereinbarung(gameState, teamId);
   const sperre = useMemo(() => (vereinbarung ? null : budgetGespraechSperre(gameState, teamId)), [gameState, teamId, vereinbarung]);
@@ -166,11 +171,27 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
   };
 
   const zeige = (id: string) => () => {
-    const ziel = document.getElementById(id);
-    ziel?.querySelector<HTMLButtonElement>("button")?.focus();
+    setAnsicht("woche");
+    window.requestAnimationFrame(() => document.getElementById(id)?.querySelector<HTMLButtonElement>("button")?.focus());
+  };
+
+  const antworte = async (antwort: SommerUrteilAntwort) => {
+    await unterschreibeVorstand({ aktion: { aktion: "sommer_antwort", antwort } });
   };
 
   const aufgaben: WochenAufgabe[] = [
+    ...(urteil
+      ? ([
+          {
+            id: "urteil",
+            titel: "Sein Urteil",
+            hinweis: urteil.antwort ? "besprochen" : "nach dem Sommer",
+            stand: urteil.antwort ? "erledigt" : abgegeben(props, "vorstand") ? "frei" : "offen",
+            kurz: "Antwort",
+            oeffnen: () => setAnsicht("urteil"),
+          },
+        ] satisfies WochenAufgabe[])
+      : []),
     {
       id: "vorstand",
       titel: "Vorstand",
@@ -195,6 +216,26 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
   const neuigkeiten = useMemo(() => neuesAusDerLiga(gameState, teamId), [gameState, teamId]);
   const charakter = gespraechCharakter(gameState, teamId).charakter;
   const vorstandSatz = CHARAKTER_TEXT_VERHANDLUNG[charakter].satz;
+
+  if (urteil && ansicht === "urteil") {
+    return (
+      <WochenSeite
+        kontext={props}
+        aufgaben={aufgaben}
+        fertigHinweis="dann beginnt Woche 2"
+        // Nach der Antwort gibt es nichts mehr, was ohne dich passiert.
+        nichtsTun={urteil.antwort ? null : {
+          bild: assistentinPortrait(gameState),
+          satz: urteil.urteil === "sparen" ? "Dann ist es wie Ablehnen: keine Zusage, und sein Vertrauen sinkt etwas." : urteil.urteil === "drauf" ? "Dann nehme ich, was er drauflegt." : "Dann ändert sich nichts.",
+        }}
+        kiKnopf={{ onClick: () => void uebernimm(), gesperrt: laeuft != null || fertig.laeuft }}
+        spaltenRaster="minmax(0, 1fr) minmax(0, 2.1fr)"
+        spalte={<SommerAusgegeben gameState={gameState} teamId={teamId} urteil={urteil} />}
+      >
+        <SommerUrteilFlaeche gameState={gameState} teamId={teamId} urteil={urteil} laeuft={laeuft != null} meldung={meldung} antworte={(a) => void antworte(a)} />
+      </WochenSeite>
+    );
+  }
 
   return (
     <WochenSeite

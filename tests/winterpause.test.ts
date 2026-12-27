@@ -24,7 +24,8 @@ import { stempleSaisonKalenderNeuesSpiel } from "@/lib/resolve/saison-kalender";
 import { meldeKalenderFertig } from "@/lib/season/kalender-halt";
 import { kalenderSperrtSpieltag } from "@/lib/season/kalender-sperre";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
-import { verfalleOffeneDerMenschen } from "@/lib/season/winterpause-wirkung";
+import { offenerWinterDurchgang } from "@/lib/season/winter-durchgang";
+import { holeWinterDurchgangNach, verfalleOffeneDerMenschen } from "@/lib/season/winterpause-wirkung";
 
 const MD = Array.from({ length: 20 }, (_, i) => `md-${i + 1}`);
 
@@ -221,5 +222,32 @@ describe("Winterpause: „Die KI soll das machen“", () => {
     kiMachtDieWinterWoche({ saveId: "s", persistence, teamId: "T-A", woche: 1 });
     expect(stand.seasonState.angebote![0]!.status).not.toBe("offen");
     expect(stand.seasonState.teamControlSettings).toEqual(vorher);
+  });
+});
+
+describe("Winterpause: Neustart zwischen „Fertig“ und dem Durchgang der Klubs", () => {
+  it("der Durchgang wird genau einmal nachgeholt", () => {
+    const vorher = spiel();
+    const antwort = meldeKalenderFertig(vorher, { teamId: "T-A", wocheNr: kalenderFuer(vorher)!.aktuell.nr }, null);
+    if (!antwort.ok) throw new Error(antwort.grund);
+    // Ab hier „stirbt“ der Server: gespeichert ist die geschlossene Woche samt Merker, gerechnet noch nichts.
+    let stand = antwort.gameState;
+    expect(offenerWinterDurchgang(stand)).toBe(1);
+    let geschrieben = 0;
+    const persistence = {
+      getSaveById: () => ({ saveId: "winter-neustart", status: "active", gameState: stand }),
+      saveSingleplayerState: (_id: string, neu: GameState) => {
+        stand = neu;
+        geschrieben += 1;
+      },
+    } as unknown as PersistenceService;
+
+    expect(holeWinterDurchgangNach("winter-neustart", persistence)).toBe(true);
+    expect(offenerWinterDurchgang(stand)).toBeNull();
+    expect(stand.seasonState.winterpause!.teams["T-A"]![0]!.wochen[1]).toContain("Anfrage");
+
+    const bisher = geschrieben;
+    expect(holeWinterDurchgangNach("winter-neustart", persistence)).toBe(false);
+    expect(geschrieben).toBe(bisher);
   });
 });

@@ -45,9 +45,19 @@ Startpasswörter und wessen Anmeldung offen ist, gehören nie in Code, Doku, Com
   neues Startpasswort ein. Offen 24 Stunden oder bis das eigene Passwort samt Mail gesetzt ist; „Schließen“ macht sie sofort
   zu, ebenso zehn Fehlversuche für das Konto. Die Liste zeigt, wann das Startpasswort benutzt und wann das eigene gesetzt wurde.
 - Vergessen: Chris öffnet erneut. Mailversand gibt es noch nicht.
+- **Mein Passwort ändern** (27.12.): jede angemeldete Person in den Einstellungen, Reiter „Mein Passwort“ (altes, neues
+  zweimal). Danach enden ihre anderen Anmeldungen samt PC-Spiel; Fehlversuche bremst die Anmelde-Bremse. Hat Chris ein
+  eigenes, gilt `OLY_USER_CHRIS_PASSWORD` nicht mehr.
+- **Rückweg, falls Chris sich aussperrt** (nur Serverbesitzer): in `deploy/hetzner/.env` bei `OLY_USER_CHRIS_PASSWORD` ein
+  **neues** Passwort eintragen (das unveränderte alte bleibt ungültig), dann
+  `docker compose -f deploy/hetzner/docker-compose.yml up -d oly-app`. Damit gilt das neue aus der `.env`, bis er wieder ein
+  eigenes setzt; alle Sitzungen von vorher enden. Angemeldete PC-Spiele enden erst, wenn er danach wieder ein eigenes setzt
+  (bei Verdacht auf Fremdzugriff also gleich tun). Nie wieder einen früheren Wert in die `.env` eintragen. **Die Datei
+  `zugaenge.json` dafür nicht löschen:** ohne sie (auch nach Verlust des Volumes oder einer alten Sicherung) gilt wieder, was
+  in der `.env` steht.
 - Ablage nur `zugaenge.json` neben der SQLite (Volume `oly-data`): scrypt-Hashes und Mail, nie Klartext, nie im Spielstand.
-  Die Sicherung nimmt sie nur verschlüsselt mit (`backup.md`). Datei beschädigt: außer Chris kommt niemand hinein; aus der
-  Sicherung zurückholen.
+  Die Sicherung nimmt sie nur verschlüsselt mit (`backup.md`). Datei beschädigt: niemand kommt hinein (auch Chris nicht); aus der
+  Sicherung zurückholen, sonst die Datei weglegen und vorher in der `.env` ein neues Passwort für Chris eintragen.
 - **Kein Agent meldet sich mit einem Mitspieler-Konto an.** Ansehen geht mit dem Prüfer-Token. Braucht ein Live-Test
   Schreibzugriff, fragt der Agent vorher Chris; dabei angelegte Testabende der Kartenschmiede wieder löschen
   (`DELETE /api/kartenschmiede/spielstaende/<id>`), sonst kann eine spätere Map sie übernehmen.
@@ -319,6 +329,10 @@ Agenten sollen Bilder direkt von `https://olympiade.duckdns.org/foundation` mach
 - **Agent-Seite:** In den Umgebungs-Einstellungen von Claude Code steht der Token als Netzwerk-Secret (Typ Bearer, Website `olympiade.duckdns.org`, Header `Authorization`, Präfix `Bearer`). Der Proxy hängt ihn an jede Anfrage an; der Agent sieht ihn nie und trägt ihn nirgends ein.
 - **Bild machen:** `node scripts/pruefer-screenshot.mjs "<Pfad>" <ausgabe.png> [--vp=1920x1080] [--hud=80|aus] [--klick=Text ...] [--warte=ms]`. HUD-Größe in der Arena ist 80 % (Chris' Regel für Bilder). Beispiel Testarena: Pfad `/foundation?view=battleArena&team=<Team>&saveId=<aktiver Save>` mit `--klick=TDM --klick=Arena --klick="Kampf starten"`.
 - **Grenzen:** Ein Bild zeigt, was der Spielstand auf dem Server gerade hat (Stempel alt oder neu). Braucht eine Ansicht einen Schreib-Aufruf, bekommt sie 403 und bleibt leer; das ist gewollt, dann den Weg melden statt den Prüfer zu erweitern.
+
+## Eine Reihe für alle großen Rechnungen (27.12.)
+
+Spieltagsabschluss, Winterpausen- und Postseason-Wochen, Fenster zum Saisonwechsel und KI-Käufe zum Saisonstart rechnen je in einem eigenen Prozess mit bis zu 1,3 GB. Im ganzen Server läuft immer nur einer (`lib/season/rechen-reihe.ts`), auch bei zwei Spielständen: der nächste wartet der Reihe nach, sein Spielstand ist dabei schon gesperrt, und den freien Speicher prüft er erst, wenn er dran ist. Vorrechnungen, auf die niemand wartet, stellen sich nicht an. Wer einen neuen großen Kindprozess baut, startet ihn über `starteRechenKind` oder holt sich vorher den Platz. Test: `tests/rechen-reihe.test.ts`.
 
 ## „Neue Saison starten“ im Nebenlauf (23.12.)
 

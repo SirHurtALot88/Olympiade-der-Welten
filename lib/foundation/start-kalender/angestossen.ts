@@ -7,6 +7,7 @@ import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facili
 import { leseTeamBauten } from "@/lib/facilities/facility-bauzeit";
 import { auslaufendeVertraege } from "@/lib/foundation/start-kalender/modell";
 import { angeboteAnVerkaeufer, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
+import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { offeneZusagen } from "@/lib/morale/versprechen";
 
 export type AngestossenZeile = {
@@ -22,7 +23,7 @@ const zahlC = (wert: number) => `${wert.toLocaleString("de-DE", { maximumFractio
 
 export function baueAngestossen(gameState: GameState, teamId: string, ohne: ReadonlySet<string> = new Set()): AngestossenZeile[] {
   const spielerName = (id: string) => gameState.players.find((p) => p.id === id)?.name ?? "Ein Spieler";
-  const teamName = (id: string) => gameState.teams.find((t) => t.teamId === id)?.name ?? "Ein Klub";
+  const teamName = (id: string) => vereinsName(gameState, id);
   const zeilen: AngestossenZeile[] = [];
 
   for (const a of angeboteVonKaeufer(gameState, teamId)) {

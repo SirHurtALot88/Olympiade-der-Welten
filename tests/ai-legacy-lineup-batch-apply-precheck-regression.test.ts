@@ -323,3 +323,30 @@ describe("applyAiLegacyLineupBatchLocally bleibt nach der Perf-Vorpruefung ergeb
     expect(stripNonDeterministic(result)).toMatchSnapshot();
   });
 });
+
+describe("applyAiLegacyLineupBatchLocally ohne Arbeit", () => {
+  it("schreibt den Spielstand nicht, wenn alle Aufstellungen schon stehen", () => {
+    const fixture = buildMixedFixture();
+    const persistence = createInMemoryPersistence(fixture.gameState);
+    const params = {
+      saveId: fixture.saveId,
+      seasonId: fixture.gameState.season.id,
+      matchdayId: fixture.gameState.matchdayState.matchdayId,
+      overwriteExisting: false,
+      includeWarningTeams: true,
+      dryRun: false,
+    };
+    applyAiLegacyLineupBatchLocally(params, persistence);
+
+    let geschrieben = 0;
+    const schreiben = persistence.saveSingleplayerState.bind(persistence);
+    persistence.saveSingleplayerState = (saveId, gameState) => {
+      geschrieben += 1;
+      return schreiben(saveId, gameState);
+    };
+    const zweiter = applyAiLegacyLineupBatchLocally(params, persistence);
+
+    expect(zweiter.summary.savedTeams).toBe(0);
+    expect(geschrieben).toBe(0);
+  });
+});

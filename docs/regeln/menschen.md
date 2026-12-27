@@ -245,6 +245,12 @@ Zahlen sind Vorschläge.
 
 Ansage vor dem Spieltag, gebucht nach dem Spieltag (Schritt nach `derby`). Regeln und Zahlen: `saison-kalender.md`, Abschnitt „Ansage vor dem Spieltag“. Rückweg `OLY_MENSCHEN_AUS=ansage`.
 
+## Teil `wechsel-am-tisch` (27.12., Mechanik-Runde W6)
+
+Offener Wechselwunsch: beim Verlängern 12 % mehr Gehaltsforderung (`WECHSEL_AUFSCHLAG`, Startwert, ungemessen), mit Satz am Verhandlungstisch.
+Der Aufschlag fällt weg, sobald die Moral wieder über der Rücknahme-Grenze steht. Ein Wunsch allein sperrt das vorzeitige Verlängern nicht.
+Nur neue Spiele; Rückweg `OLY_MENSCHEN_AUS=wechsel-am-tisch`. Code `lib/morale/moral-verhalten.ts`.
+
 ## Teil `frust` (27.12., Ausraster und Streit im eigenen Team)
 
 Chris: Wer stark spielt, während das Team schwach ist, soll platzen können, auch mit Beef unter den eigenen Leuten. Nur neue Spiele, Rückweg `OLY_MENSCHEN_AUS=frust`.

@@ -12,8 +12,24 @@ import { buildTeamObjectiveOverview } from "@/lib/board/team-season-objectives-s
 import type { GameState, TeamBoardConfidenceRecord } from "@/lib/data/olyDataTypes";
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
 
+let wartet = false;
+
+/**
+ * Während `ablauf` (nur synchron) zieht das Speichern das Vertrauen nicht nach: ein Winterdurchgang bucht über hundert Wechsel, und jeder rechnete
+ * sonst alle Vorstandsziele der Liga neu. Der Aufrufer speichert danach einmal; der Vorstand urteilt also am Ende der Woche.
+ */
+export function vertrauenErstAmEnde<T>(ablauf: () => T): T {
+  const vorher = wartet;
+  wartet = true;
+  try {
+    return ablauf();
+  } finally {
+    wartet = vorher;
+  }
+}
+
 export function gleicheVorstandsVertrauenAb(gameState: GameState): GameState {
-  if (!vertrauenAktuellAktivFuer(gameState)) return gameState;
+  if (wartet || !vertrauenAktuellAktivFuer(gameState)) return gameState;
   const gespeichert = gameState.seasonState.boardConfidence ?? {};
   if (Object.keys(gespeichert).length === 0) return gameState;
 

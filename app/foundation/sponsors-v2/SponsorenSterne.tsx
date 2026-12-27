@@ -1138,7 +1138,7 @@ function Fortschritt({ z, liga }: { z: NonNullable<SterneUebersicht["ziel"]>; li
       <span className={nahe ? "o nahe" : "o"} style={{ left: nahe ? pos(z.stand) : `clamp(3.4em, ${pos(z.stand)}, calc(100% - 3.4em))` }}>
         <small>heute</small>
         {fmt(z.stand)}
-        {z.kleinerBesser && liga ? ` von ${liga}` : ""}
+        {z.kleinerBesser && liga && z.typ !== "aushaengeschild" ? ` von ${liga}` : ""}
       </span>
       <span className="o r0" style={{ left: pos(z.ziel) }}>
         <small>Ziel</small>

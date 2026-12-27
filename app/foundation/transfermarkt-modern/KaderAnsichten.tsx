@@ -35,7 +35,10 @@ import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 import VertragAufloesenDialog from "./VertragAufloesenDialog";
 import { AbschiedZeile } from "./verkaufs-kontext";
 import VerkaufsWege from "./VerkaufsWege";
+import { useInteresse } from "./use-interesse";
 import { useVermittler } from "./use-vermittler";
+import { WerIhnWillFenster, WerIhnWillKasten } from "./WerIhnWill";
+import { interesseStufenAktivFuer } from "@/lib/resolve/interesse-stufen";
 import KaderraengeListe from "./KaderraengeListe";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
@@ -147,7 +150,7 @@ export default function KaderAnsichten(props: Props) {
   const merkeVerkauftesGehalt = (gehalt: number | null | undefined) =>
     setVerkauftGehalt((alt) => ({ vorher: props.teamGehalt, abzug: (alt.vorher === props.teamGehalt ? alt.abzug : 0) + (gehalt ?? 0) }));
   const [wahl, setWahl] = useSeitenStand<string | null>("tm:verkaufWahl", null);
-  const [vorschau, setVorschau] = useState<TransfermarktSellPreview | null>(null);
+  const [vorschauRoh, setVorschau] = useState<TransfermarktSellPreview | null>(null);
   const [vorschauFehler, setVorschauFehler] = useState<string | null>(null);
   const [vorschauLaedt, setVorschauLaedt] = useState(false);
   const [bestaetigen, setBestaetigen] = useState(false);
@@ -172,6 +175,8 @@ export default function KaderAnsichten(props: Props) {
     { key: "mw", richtung: "ab" },
   );
   const gewaehlt = sortiert.find((r) => r.playerId === wahl) ?? sortiert[0] ?? null;
+  // Die Vorschau des vorigen Spielers gilt nie für den neu gewählten.
+  const vorschau = vorschauRoh?.activePlayer?.id === gewaehlt?.activePlayerId ? vorschauRoh : null;
   const gewaehltPr = pronomen(vormerkGameState?.players?.find((p) => p.id === gewaehlt?.playerId));
   // Mindestkader aus der gemeinsamen Regel des Spielstands (nie eine feste Zahl).
   const kaderWarnText = vormerkGameState
@@ -204,8 +209,21 @@ export default function KaderAnsichten(props: Props) {
   /** Mit Spielervermittler gibt es keinen Sofortverkauf mehr in der Oberflaeche (Chris 22.12.); ohne ihn bliebe sonst kein Weg. */
   const ohneVermittler = props.source !== "sqlite" || vermittler?.regelAktiv === false;
 
+  // „Wer ihn will“ (Stempel `interesseStufen`): nur eigene, selbst gefuehrte Teams fragen den Server.
+  const [interesseOffen, setInteresseOffen] = useState(false);
+  const interesse = useInteresse({
+    aktiv: modus === "verkauf" && props.source === "sqlite" && props.darfVerwalten && props.controlMode !== "ai" && props.controlMode !== "passive" && Boolean(vormerkGameState && interesseStufenAktivFuer(vormerkGameState)),
+    saveId: props.saveId,
+    teamId,
+    playerId: gewaehlt?.playerId ?? null,
+    controlMode: props.controlMode,
+    roomContext: props.roomContext,
+    stand: `${(vormerkGameState?.seasonState.angebote ?? []).length}|${JSON.stringify(vermittler?.bieter?.ergebnis ?? null)}`,
+  });
+
   useEffect(() => {
     setBestaetigen(false);
+    setInteresseOffen(false);
   }, [gewaehlt?.playerId, modus]);
 
   async function ladeVormerkung(aktion: "lesen" | "vormerken" | "zuruecknehmen", activePlayerId?: string) {
@@ -282,7 +300,7 @@ export default function KaderAnsichten(props: Props) {
   );
 
   // Stempel `vertragAufloesen`: der Knopf gilt immer, auch ohne offenes Fenster. Ist der Verkaufsweg selbst schon eine Aufloesung (kein Kaeufer), ersetzt er "Verkaufen".
-  const vorschauPasst = vorschau?.activePlayer?.id === gewaehlt?.activePlayerId;
+  const vorschauPasst = vorschau != null;
   const aufloesung = vorschauPasst ? vorschau?.vertragAufloesung ?? null : null;
   const nurAufloesung = Boolean(aufloesung && vorschau?.aufloesung);
   // "Danach": ausserhalb der Fenster bucht der Verkauf nichts, die Aufloesung aber schon; dann zeigen die Zeilen ihre Folgen.
@@ -355,6 +373,40 @@ export default function KaderAnsichten(props: Props) {
   const auslaufend = sortiert.filter((r) => (r.contractLength ?? 0) <= 1);
 
   const kopfSpalten = modus === "verkauf";
+
+  // Die Verkaufswege stehen in der rechten Spalte und, mit Stempel `interesseStufen`, auch in „Wer ihn will“.
+  const wege = (gewaehlt: TransfermarktV2RosterRow, vorOeffnen?: () => void) => (
+        <VerkaufsWege
+          name={gewaehlt.name}
+          gender={gewaehltPr.key}
+          marktwert={vorschau?.abloese?.marktwert ?? gewaehlt.marketValue ?? null}
+          kaufpreis={vorschauPasst ? vorschau?.activePlayer?.purchasePrice ?? null : null}
+          abloese={vorschauPasst ? vorschau?.abloese : null}
+          vertragBis={vertragsEndSaisonFuerSpieler(vormerkGameState, gewaehlt.playerId, teamId)}
+          wechselZeit={wechselZeit}
+          vermittler={vermittler ? {
+            regelAktiv: Boolean(vermittler.regelAktiv),
+            angebot: vermittler.angebot ?? null,
+            wege: vermittler.wege ?? null,
+            bieter: vermittler.bieter ?? null,
+            auftrag: vermittlerAuftrag,
+            anzahl: (vermittler.auftraege ?? []).length,
+            max: vermittler.max ?? 3,
+            busy: vermittlung.busy,
+            beauftragen: vermittlung.beauftragen,
+            zurueck: vermittlung.zurueck,
+            mitZusage: vermittler.mitZusage,
+            antworte: vermittlung.antworte,
+          } : null}
+          verletzt={props.verletzt.has(gewaehlt.playerId)}
+          darfVerwalten={props.darfVerwalten}
+          transferliste={vormerkGameState ? {
+            gameState: vormerkGameState,
+            playerId: gewaehlt.playerId,
+            onOeffnen: props.darfVerwalten && props.openTransferliste ? () => { vorOeffnen?.(); props.openTransferliste?.(gewaehlt.playerId); } : undefined,
+          } : null}
+        />
+  );
 
   return (
     <div className="vk" data-testid={modus === "verkauf" ? "tm-verkauf" : "tm-vertrag"}>
@@ -458,35 +510,14 @@ export default function KaderAnsichten(props: Props) {
                     </div>
                   );
                 })()}
-                <VerkaufsWege
-                  name={gewaehlt.name}
-                  gender={gewaehltPr.key}
-                  marktwert={vorschau?.abloese?.marktwert ?? gewaehlt.marketValue ?? null}
-                  kaufpreis={vorschauPasst ? vorschau?.activePlayer?.purchasePrice ?? null : null}
-                  abloese={vorschauPasst ? vorschau?.abloese : null}
-                  vertragBis={vertragsEndSaisonFuerSpieler(vormerkGameState, gewaehlt.playerId, teamId)}
-                  wechselZeit={wechselZeit}
-                  vermittler={vermittler ? {
-                    regelAktiv: Boolean(vermittler.regelAktiv),
-                    angebot: vermittler.angebot ?? null,
-                    wege: vermittler.wege ?? null,
-                    auftrag: vermittlerAuftrag,
-                    anzahl: (vermittler.auftraege ?? []).length,
-                    max: vermittler.max ?? 3,
-                    busy: vermittlung.busy,
-                    beauftragen: vermittlung.beauftragen,
-                    zurueck: vermittlung.zurueck,
-                    mitZusage: vermittler.mitZusage,
-                    antworte: vermittlung.antworte,
-                  } : null}
-                  verletzt={props.verletzt.has(gewaehlt.playerId)}
-                  darfVerwalten={props.darfVerwalten}
-                  transferliste={vormerkGameState ? {
-                    gameState: vormerkGameState,
-                    playerId: gewaehlt.playerId,
-                    onOeffnen: props.darfVerwalten && props.openTransferliste ? () => props.openTransferliste?.(gewaehlt.playerId) : undefined,
-                  } : null}
-                />
+                {interesse ? <WerIhnWillKasten ansicht={interesse} onOeffnen={() => setInteresseOffen(true)} /> : null}
+                {wege(gewaehlt)}
+                {vermittlung.laedt ? (
+                  <div className="vorst" data-testid="tm-vermittler-laedt">
+                    <small>Ich rechne für {gewaehlt.name} …</small>
+                    <div className="akt"><button type="button" className="knopf haupt" disabled>Losschicken</button></div>
+                  </div>
+                ) : null}
                 {aufloesung && props.darfVerwalten && (
                   <div className="vorst" data-testid="tm-aufloesen-kasten">
                     <b title={`Ohne Käufer: Der Vertrag endet sofort, du zahlst die Abfindung und bekommst kein Geld.`}>Auflösen ohne Käufer: kostet {betragC(aufloesung.abfindung)}{aufloesung.anteil != null ? ` (${Math.round(aufloesung.anteil * 100)} % vom Restgehalt)` : ""}.</b>
@@ -580,6 +611,12 @@ export default function KaderAnsichten(props: Props) {
           onBestaetigen={() => void verkaufen(true)}
           onAbbrechen={() => setAufloesenOffen(false)}
         />
+      ) : null}
+      {modus === "verkauf" && interesseOffen && interesse && gewaehlt && vormerkGameState ? (
+        <WerIhnWillFenster ansicht={interesse} gameState={vormerkGameState} bildUrl={gewaehlt.portraitUrl ?? null} onSchliessen={() => setInteresseOffen(false)}>
+          {wege(gewaehlt, () => setInteresseOffen(false))}
+          {vorschauFehler ? <div className="hin w">{vorschauFehler}</div> : null}
+        </WerIhnWillFenster>
       ) : null}
     </div>
   );

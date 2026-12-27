@@ -4,7 +4,7 @@
  * EINSTELLUNGEN im neuen Stil (29.11.). Vorlage: public/mockups/einstellungen-modern-18-11.html, Bau docs/design/seiten-formbilanz-scouting-einstellungen-29-11.md.
  * Neu gebaut, nicht in die alte Seite eingehaengt (Chris, 18.11.): sie loest `FoundationTeamSettingsNewLook` (2962 Zeilen) ab.
  *
- * Drei Reiter: MITSPIELER (Delegation je Besitzer und Bereich, `lib/foundation/team-delegation.ts`), SPIELREGELN (Scouting-Nebel, feste Regeln des
+ * Reiter MEIN PASSWORT (27.12., eigenes Passwort ändern) und: MITSPIELER (Delegation je Besitzer und Bereich, `lib/foundation/team-delegation.ts`), SPIELREGELN (Scouting-Nebel, feste Regeln des
  * Spielstands) und TEAM-PROFIL (Werkzeug: Identitaets-Rohwerte je Team). SPIELSTAENDE und NEUES SPIEL sind seit 30.11. die Startseite (`app/HomePageClient.tsx`,
  * `app/start-modern/`), nicht mehr hier.
  *
@@ -30,6 +30,7 @@ import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
 import { AgentenZugangKarte } from "./AgentenZugangKarte";
+import { MeinPasswortKarte } from "./MeinPasswortKarte";
 import { ZugaengeKarte } from "./ZugaengeKarte";
 import { ligaGroesseFuer } from "@/lib/season/league-split";
 import "./einstellungen-modern.css";
@@ -37,10 +38,11 @@ import "./einstellungen-modern.css";
 /** Die Seite liest ihre Daten und Handler aus dem Render-Scope der Shell (lose typisiert, wie alle Seiten im Router-Body). */
 export type EinstellungenModernProps = FoundationShellRouterBodyProps;
 
-type Reiter = "mitspieler" | "regeln" | "profil";
+type Reiter = "mitspieler" | "regeln" | "passwort" | "profil";
 const REITER: ReadonlyArray<{ id: Reiter; label: string }> = [
   { id: "mitspieler", label: "Mitspieler und Delegation" },
   { id: "regeln", label: "Spielregeln" },
+  { id: "passwort", label: "Mein Passwort" },
   { id: "profil", label: "Team-Profil" },
 ];
 
@@ -50,7 +52,7 @@ function leseReiterAusUrl(): Reiter {
   try {
     const q = new URLSearchParams(window.location.search);
     const t = q.get("ansicht") ?? q.get("tab");
-    if (t === "mitspieler" || t === "regeln" || t === "profil") return t;
+    if (t === "mitspieler" || t === "regeln" || t === "passwort" || t === "profil") return t;
     if (t === "control") return "mitspieler";
     if (t === "team" || t === "strategy") return "profil";
   } catch {
@@ -511,6 +513,11 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
       ) : null}
       {reiter === "mitspieler" ? mitspieler : null}
       {reiter === "regeln" ? regeln : null}
+      {reiter === "passwort" ? (
+        <div className="ein-arbeit zwei" data-testid="einstellungen-passwort">
+          <MeinPasswortKarte />
+        </div>
+      ) : null}
       {reiter === "profil" ? profil : null}
     </section>
   );

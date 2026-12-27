@@ -207,8 +207,8 @@ describe("Verhandlungstisch Verlängerung: Lücken laut Mockup", () => {
     for (const modus of ["verl", "kauf"] as const) {
       const html = renderToStaticMarkup(<VerhandlungsTisch {...basis} modus={modus} geld={geldMit({ basis: 81.9, linie1: 87.4, linie2: 102.6, zone: "unter" })} />);
       expect(html).toContain('data-testid="tisch-apron"');
-      expect(html).toContain('Apron 1 <b class="t">87,4</b>');
-      expect(html).toContain('Apron 2 <b class="t">102,6</b>');
+      expect(html).toContain('1st Apron <b class="t">87,4</b>');
+      expect(html).toContain('2nd Apron <b class="t">102,6</b>');
       expect(html).toContain(`Heute zählen 81,9 C: ${APRON_ZONE_TEXT.unter}.`);
     }
   });

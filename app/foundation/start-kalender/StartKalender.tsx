@@ -37,12 +37,14 @@ export type StartKalenderProps = {
   aufstellung: Record<string, StartSpieler[]>;
   ligaName: string;
   tabelle: LigaZeile[];
+  /** Offene Minuskarten ab der Rückrunde (`dringend`: heute muss eine liegen); `null` sonst. */
+  minusWarnung?: { satz: string; dringend: boolean } | null;
   karten: KartenInhalt[];
   /** Plätze, die diese Woche schon eine Karte hatten und jetzt leer sind. */
   erledigtePlaetze: number;
   angestossen: AngestossenZeile[];
   spielerBild: (playerId: string) => { src: string | null; kuerzel: string };
-  assistentin: { bild: string | null; satz: string; ruhen: string[] } | null;
+  assistentin: { bild: string | null; satz: string; ruhen: string[]; fragt?: boolean } | null;
   assistentinKarte: ReactNode;
   /** `null`: diese Woche gibt es keine Ansage (kein Spieltag, oder das Spiel kennt sie nicht). */
   ansage: AnsageAnzeige | null;
@@ -215,6 +217,11 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
           </div>
         </>
       )}
+      {props.minusWarnung ? (
+        <p className={props.minusWarnung.dringend ? "skal-minus is-dringend" : "skal-still skal-minus"} data-testid="start-minuskarten">
+          Minuskarten: {props.minusWarnung.satz}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -286,7 +293,7 @@ function Rechts({ props }: { props: StartKalenderProps }) {
           <span>
             <b>Deine Assistentin</b>
             <small>„{assistentin.satz}“</small>
-            <em>Grenzen einstellen ›</em>
+            <em>{assistentin.fragt ? "Antworten ›" : "Grenzen einstellen ›"}</em>
           </span>
         </button>
       ) : null}

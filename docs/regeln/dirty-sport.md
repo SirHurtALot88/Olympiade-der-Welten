@@ -78,7 +78,7 @@ Läuft nur mit `dirtySport` **und** den gemeinsamen Rätseln (`ispyGemeinsam`); 
 - **Zeichen als Signal** (Chris 27.12., `ISPY_DS_ZEICHEN`): Fragezeichen lockt (`nutzen` +0,3), Ausrufezeichen schreckt ab (−0,3), Lauerer (Ausweichneigung über 60) kommen dafür bei Balken über drei Viertel (+0,4). Reagiert wird ab dem Zug nach dem Zeichen.
 - **Klauen** (Chris 27.12.): Das Fragezeichen ist selbst ein Anlass loszulaufen (`anlass` 40 auf die Chance je Wahl, der Charakter zählt weiter), und wer allein daran hängt und in Sicht ist, wird zuerst gewählt (`vorrang`). Dafür ist die Grundhäufigkeit klein. Gegen ihn gibt es nur den Stoß, keine Rangelei. Wer deswegen kam, darf auch klauen, wenn das Zeichen unterwegs verschwindet, solange der andere allein geblieben ist. Sitzt der Stoß, ist der Platz weg (`verdraengt`), das Erarbeitete behält der Verdrängte. Der Dieb rätselt dort weiter, wenn er deswegen kam, lauert oder wenig Skrupel hat. **Zu zweit wird keiner verdrängt.**
 - **Fürs Bild** (Bilanz `ispyDirtySportStand()`): `signale` = wer wegen welches Fragezeichens losläuft (`wer`, `ziel`, `fundort`, `geklaut`); Ereignis `tackling` = der Stoß (mit `zeichen` des Gestoßenen); Ereignis `klau` = wer den Platz verliert, an welchem `fundort`, und ob der Dieb übernimmt (`uebernimmt`). Die Ticker-Zeile des Diebs sagt dasselbe.
-- **Aus:** `trick` und eigener Mann. **Stellschrauben** (`ISPY_DS`): `haeufigkeit` 0.05 (1 = normal), `rangeleiAb` 22, `duellAb` 30, `duellLust` 3, `schutzFrueh` 0.08. Zeitstrafe = 2 Züge, Rot = Rest des Spiels.
+- **Aus:** `trick` und eigener Mann. **Stellschrauben** (`ISPY_DS`): `haeufigkeit` 0.15 (1 = normal), `rangeleiAb` 22, `duellAb` 30, `duellLust` 3, `schutzFrueh` 0.08. Zeitstrafe = 2 Züge, Rot = Rest des Spiels.
 - **Nur mitgeschrieben:** verhinderte Leistung, Ereignisse (Beziehungen), Karten (keine Sperre nach dem Spiel). Sonden `__arena.ispyDirtySport(an, werte)` und `ispyDirtySportStand()`.
 
 **Messung 27.12.** (Tüftel-Fassung mit schärferem Hilferuf, #3438 Stand 01c0c158; Node-Motor, `dauerBloecke("neu2")`, Gast symmetrisch, n=48, vier Saatströme 1337/5000000/770001/5550001, Median über fünf Kaderpaarungen, Mittel der Ströme). Zwei Messkader: `kaderfamilie-live-save.json` (ohne Persönlichkeit und Beziehungen) und dieselben Spieler mit `cw` und `bz` aus dem Live-Stand.
@@ -165,3 +165,7 @@ Buchung der Beziehungen aus den Dirty-Sport-Ereignissen (die Frust-Begegnungen w
 ## Offene Punkte
 
 - **Nebenfund Breaking (27.12., nicht Teil dieses Bausteins):** `arena-engine/43-01-breaking-motor.js` meldet Begegnungen mit `art:"rempler"`, aber `PROTOKOLL_ART` in `lib/beziehungen/begegnungen.ts` kennt diesen Schlüssel nicht (dort heißt er `raus`). Die Rempler aus Breaking kommen darum vermutlich nicht in den Beziehungen an. Nur gelesen, nicht nachgestellt.
+
+## I-Spy: erst rätseln, dann Streit (Koordinator-Sichtung 27.12.)
+
+Vor dem ersten geöffneten Rätsel gibt es keinen Stoß. Nach einer Szene ruht der Streit (nach Stoß oder Rangelei 2 Züge, nach einem Duell 3); nur der kurze Griff nach dem Platz am Fragezeichen bleibt erlaubt (`ISPY_DS.ruheZuege`, `ruheNachDuellZuege` in `arena-engine/42-03`). Damit die Zahl der Szenen je Spiel dabei ähnlich bleibt, ist `haeufigkeit` 0,15. Gemessen: rho 6 gegen 6 0,776, 3 gegen 3 0,767.

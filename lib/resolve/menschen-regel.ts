@@ -32,10 +32,11 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "versprechen" = Versprechen, die zaehlen (M8, lib/morale/versprechen.ts)
  *   "sponsortermin" = Sponsorentermin rechtzeitig, KI-Entscheidung im Postfach (M11a, lib/foundation/inbox-sponsor-termin.ts)
  *   "ansage" = Ansage vor dem Spieltag (P8, lib/ansage/ansage.ts; nur Spiele mit Saisonkalender)
+ *   "wechsel-am-tisch" = Wer weg will, verlangt bei der Verlaengerung mehr und der Tisch sagt es (W6, lib/morale/moral-verhalten.ts)
  *   "staerke" = Moral und Form zaehlen in der Arena mehr (M10, lib/morale/form-moral-modifikator.ts)
  *   "frust" = Frustausraster und Streit mit den eigenen Leuten, nur zusammen mit Dirty Sport (arena-engine/20-09, lib/morale/frust.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "frust"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust"];
 
 export type MenschenRegel = "alt" | "neu";
 

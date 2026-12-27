@@ -10,7 +10,10 @@
   //  - Verhindertes wird nur mitgeschrieben (Bilanz), noch nicht in die Leistung gebucht.
   const ISPY_DS=Object.freeze({
     zugS:5, schritte:8, breiteM:20, tiefeM:8, gehMs:2.6, stehM:0.9, stossZuege:1, zeitstrafeZuege:2, frustFaktor:0.9, ausbruchChance:0.5, aufpassenZuege:3, aufpassenBonus:10,
-    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.05, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3
+    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.15, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3,
+    // ERST RAETSEL, DANN STREIT: vor dem ersten geoeffneten Raetsel kein Stoss, danach nach jeder Szene so viele Zuege Ruhe (Zuschauer
+    // sollen den Szenen folgen und dazwischen raetseln sehen).
+    ruheZuege:2, ruheNachDuellZuege:3
   });
   // ZEICHEN ALS SIGNAL (Konzept Teil 1, Abschnitt 10): Fragezeichen lockt, Ausrufezeichen schreckt ab, ausser den Lauerer
   // kurz vor Schluss. `klauen`: ein sitzender Stoss gegen einen, der allein am Fragezeichen haengt, nimmt ihm den Platz.
@@ -79,7 +82,11 @@
     const {mineT,gegnerT,seed:saat,zuegeGesamt}=o;
     const W=ispyDsWerte();
     const S={w:W, tick:0, signale:[], d:null, zug:0, zuegeGesamt, lay:null, rundenZahl:new Map(), pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
-      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map(), ringen:[], duellBilder:[], frustBilder:[]};
+      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map(), ringen:[], duellBilder:[], frustBilder:[], geoeffnet:false, ruheBis:0};
+    const ruhig=()=>!S.geoeffnet||S.zug<S.ruheBis;
+    // In der Pause nach einer Szene bleibt nur der Stoss ans Fragezeichen (kurz, gehoert zum Raetseln).
+    const inRuhe=(art,a,b)=>ruhig()&&art==="tackling"&&!(S.geoeffnet&&(alleinFrage(b)||kamWegen(a,b)));
+    const ruheAb=(zuege)=>{ S.ruheBis=Math.max(S.ruheBis,S.zug+1+zuege); };
     const fv=(u)=>{ const a=S.arbeit.get(u); return a?Math.min(1,a.t.fortschritt/ispyAufwand(a.t.stufeAktuell)):0; };
     const klemm=(x)=>Math.max(-1,Math.min(1,x));
     const schulde=(u,zuege)=>{
@@ -126,10 +133,10 @@
       frei:(u)=>!S.ansatz.has(u)&&(S.schuld.get(u)||0)<1&&!((S.strafeBis.get(u)||0)>S.zug),
       // Stoeren lohnt, wenn der andere besser raetselt als man selbst und gerade weit an seinem Raetsel ist.
       nutzen:(a,b)=>klemm(0.6*klemm((ispyGSchluessel(b)-ispyGSchluessel(a))/25)+(S.arbeit.has(b)?0.3+0.4*fv(b):-0.3)+signal(a,b)),
-      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!(art==="rangelei"&&(alleinFrage(b)||kamWegen(a,b))),
+      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!inRuhe(art,a,b)&&!(art==="rangelei"&&(alleinFrage(b)||kamWegen(a,b))),
       vorrang:(a,b)=>alleinFrage(b),
       anlass:(a,b)=>alleinFrage(b)?W.anlass:1,
-      haeufigkeit:W.haeufigkeit,
+      get haeufigkeit(){ return S.geoeffnet?W.haeufigkeit:0; },
       rangeleiAb:W.rangeleiAb,
       duellAb:W.duellAb,
       duellLust:W.duellLust,
@@ -147,6 +154,8 @@
       kosten:(u,{art,sek,verloren})=>schulde(u,art==="tackling"&&verloren?ISPY_DS.stossZuege:sek/ISPY_DS.zugS),
       melde:(e)=>{
         if(e.art==="sucht"){ if(alleinFrage(e.ub))S.kamFrage.set(e.ua,e.ub); else S.kamFrage.delete(e.ua); }
+        if(e.art==="tackling"||e.art==="rangelei")ruheAb(W.ruheZuege);
+        if(e.art==="duell")ruheAb(W.ruheNachDuellZuege);
         if(e.art==="rangelei")S.ringen.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub});
         // Fuer das Bild: die Duell-Szene selbst festhalten (Schlaege und Kraft stehen am Ende darin; nur gelesen).
         if(e.art==="duell")S.duellBilder.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub, sz:S.d.szenen.find(x=>x.art==="duell")||null, karte:""});
@@ -234,6 +243,7 @@
     const belegt=new Set();
     for(const e of plan){
       if(!e.t)continue;
+      if(e.t.nr>0)S.geoeffnet=true;   // ein Raetsel an diesem Platz wurde schon geoeffnet und ersetzt
       S.arbeit.set(e.u,{t:e.t, dx:belegt.has(e.t)?0.6:-0.6});
       belegt.add(e.t);
       if(e.ansatz)S.ansatz.add(e.u);

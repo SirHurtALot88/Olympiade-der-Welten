@@ -14,7 +14,9 @@ export type VorstandAktionEingabe = {
     | "budget_unterschreiben"
     | "tisch_unterschreiben"
     | "tisch_saison_unterschreiben"
-    | "gespraech_lassen";
+    | "gespraech_lassen"
+    | "sommer_antwort";
+  antwort?: string;
   betrag?: number;
   antrag?: GespraechAntrag;
   wahl?: BudgetWahl;

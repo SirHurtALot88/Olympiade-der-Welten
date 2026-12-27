@@ -6,6 +6,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { ANGEBOT_MAX_OFFEN_JE_KAEUFER, gespraechGrund } from "@/lib/market/angebot-gespraech";
 import { angebotLebt, angeboteDerSaison } from "@/lib/market/angebot-lesen";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { angebotsTischAktivFuer } from "@/lib/resolve/angebots-tisch";
@@ -30,7 +31,7 @@ function kiFuehrt(gameState: GameState, teamId: string): boolean {
 }
 
 /** Gehört zu diesem Geschäft ein Tisch (nur neue Spiele, Gegenüber ist die KI, noch offen)? Ob es DEIN Team ist, prüft die Seite selbst. */
-export function angebotsTischMoeglich(gameState: GameState, ziel: AngebotsTischZiel): boolean {
+export function angebotsTischMoeglich(gameState: GameState, ziel: AngebotsTischZiel, meinTeamId: string | null = null): boolean {
   if (!angebotsTischAktivFuer(gameState)) return false;
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
   if (angebotVorgangFuer(gameState, matchdayId) !== "neu" || !verhandlungSpielraumAktivFuer(gameState, matchdayId)) return false;
@@ -43,5 +44,8 @@ export function angebotsTischMoeglich(gameState: GameState, ziel: AngebotsTischZ
   }
   if (!ziel.playerId) return false;
   const roster = gameState.rosters.find((entry) => entry.playerId === ziel.playerId);
-  return Boolean(roster && kiFuehrt(gameState, roster.teamId));
+  if (!roster || !kiFuehrt(gameState, roster.teamId)) return false;
+  // Neues Gespräch: nur, wenn der Kaufweg es jetzt auch annimmt (Fenster, Sperren, Zusagen, zu viele offene Angebote).
+  if (gespraechGrund(gameState, meinTeamId, ziel.playerId)) return false;
+  return !meinTeamId || angeboteDerSaison(gameState).filter((e) => e.kaeuferTeamId === meinTeamId && angebotLebt(e)).length < ANGEBOT_MAX_OFFEN_JE_KAEUFER;
 }

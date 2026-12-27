@@ -422,6 +422,42 @@ describe("fatigue injury service", () => {
     expect(result.gameState.seasonState.playerAvailabilityState).toEqual([]);
   });
 
+  // 27.12. (`arena_eingabe_divergenz`): der Eintrag eines verkauften Verletzten steht noch unter dem alten Klub. Die Buchung
+  // filterte ihn weg und heilte den Spieler damit, schon nach Disziplin 1.
+  it.each(["d1", "d2"] as const)("nimmt die Verletzung beim Klubwechsel mit (Buchung bis %s)", (commitThroughSide) => {
+    const gameState = createGameState("player-1", 20);
+    gameState.seasonState.lineupDrafts = [];
+    gameState.seasonState.playerAvailabilityState = [
+      {
+        playerId: "player-1",
+        teamId: "B-B",
+        fatigue: 0,
+        injuryStatus: "injured",
+        injuryUntilMatchday: "md-3",
+        injuredAtSeasonId: "season-1",
+        injuredAtMatchdayId: "md-1",
+        injuryReason: "einsatz_verletzung",
+      },
+    ];
+    expect(getPlayerAvailabilityView(gameState, "player-1", "A-A", "md-2").isUnavailable).toBe(true);
+
+    const result = applyFatigueAndInjuryAfterMatchday({
+      gameState,
+      saveId: "save-1",
+      seasonId: "season-1",
+      matchdayId: "md-2",
+      matchdayResultId: "result-2",
+      timestamp: "2026-06-13T00:00:00.000Z",
+      commitThroughSide,
+    });
+
+    expect(result.gameState.seasonState.playerAvailabilityState).toEqual([
+      expect.objectContaining({ teamId: "A-A", injuryStatus: "injured", injuryUntilMatchday: "md-3" }),
+    ]);
+    expect(getPlayerAvailabilityView(result.gameState, "player-1", "A-A", "md-2").isUnavailable).toBe(true);
+    expect(getPlayerAvailabilityView(result.gameState, "player-1", "A-A", "md-3").isUnavailable).toBe(true);
+  });
+
   /**
    * Hier stand `toBe(recovery.normalRecovery * 0.5)`, und der Fall hiess „halves the final
    * recovery while injured". Beides war die eingetippte Halbierung ein zweites Mal — der Test

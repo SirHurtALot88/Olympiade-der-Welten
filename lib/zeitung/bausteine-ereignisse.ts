@@ -5,7 +5,8 @@
  * passiert ist:
  *   K01 Sensation, K02 Absturz (`lib/season/sensation.ts`), K03 Fortsetzung (greift eine frühere Ausgabe auf),
  *   K04 öffentliche Antwort auf einen Brief, K05 Revanche, K06 gegen den alten Klub, K07 Freunde auf zwei Seiten,
- *   K08 Serie eines Spielers, K09 Ansage vor dem Spieltag (`lib/ansage/ansage.ts`), K10 Managerwechsel mitten in der Saison (Manager-Karussell).
+ *   K08 Serie eines Spielers, K09 Ansage vor dem Spieltag (`lib/ansage/ansage.ts`), K10 Managerwechsel mitten in der Saison (Manager-Karussell),
+ *   K11 eigenes Derby, K12 eigene Verletzte, K13 eigene Zugaenge (Klubs der Menschen).
  *
  * Privat bleibt privat: aus dem Ereignisbuch nur die Antworten, die der Brief selbst als öffentlich beschreibt; Freunde nur
  * aus der bekannten Vorgeschichte; bei Sensation und Absturz nie der Rang nach Werten, nur eine grobe Stufe (Nebel).
@@ -15,6 +16,7 @@ import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
 import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
+import { derbyGegnerAm } from "@/lib/rivalries/derby";
 import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensation";
 import { klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import { zitatVon } from "@/lib/zeitung/bausteine-sport";
@@ -658,6 +660,108 @@ function k09Ansage({ lage, eigene }: Umfeld): Kandidat[] {
   });
 }
 
+/*
+ * K11 bis K13 (W9): was die Klubs der Menschen selbst betrifft, Derby, Verletzte, neue Gesichter. Nur oeffentliche Zahlen.
+ */
+const menschKlubs = (lage: Lage) => [...lage.saison.klubs.values()].filter((k) => k.mensch).sort((a, b) => a.id.localeCompare(b.id));
+
+/** K11: ein eigenes Derby an diesem Spieltag (Pflicht: eine Zeitung laesst kein Derby aus). */
+function k11Derby({ lage }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  const gemeldet = new Set<string>();
+  return menschKlubs(lage).flatMap((K): Kandidat[] => {
+    const rivale = derbyGegnerAm(gs, K.id, lage.tag.matchdayId);
+    const G = rivale ? (lage.saison.klubs.get(rivale) ?? lage.saison.andere.get(rivale)) : null;
+    const eigen = lage.tag.punkte.get(K.id);
+    const fremd = rivale ? lage.tag.punkte.get(rivale) : undefined;
+    if (!G || eigen == null || fremd == null || gemeldet.has(K.id) || gemeldet.has(G.id) || gemeldet.size) return [];
+    gemeldet.add(K.id);
+    gemeldet.add(G.id);
+    return [
+      {
+        z: "K11",
+        rubrik: "Derby",
+        plaetze: ["A", "C", "E"],
+        punkte: 68,
+        pflicht: true,
+        ereignis: true,
+        klubs: [K.id, G.id],
+        spieler: [],
+        baue: () => ({
+          titel:
+            eigen > fremd
+              ? lage.w("K11s", [satz`Derbysieg für ${K.akk}.`, satz`${K.Nom} ${K.v("gewinnt", "gewinnen")} das Derby.`])
+              : eigen < fremd
+                ? lage.w("K11n", [satz`${G.Nom} ${G.v("holt", "holen")} das Derby.`, satz`Derbypleite für ${K.akk}.`])
+                : lage.w("K11u", [satz`Derby ohne Sieger.`, satz`Remis im Derby.`]),
+          text: [satz`Im Derby zwischen ${K.dat} und ${G.dat} steht es am Ende ${zahl(eigen)}:${zahl(fremd)}.`],
+          bild: (eigen >= fremd ? K : G).bild,
+        }),
+      },
+    ];
+  });
+}
+
+/** K12: Ausfaelle in den Klubs der Menschen. */
+function k12Verletzt({ lage }: Umfeld): Kandidat[] {
+  const eigene = new Set(menschKlubs(lage).map((k) => k.id));
+  const faelle = lage.tag.verletzte.filter((v) => eigene.has(v.klubId)).sort((a, b) => b.spieltage - a.spieltage || a.spielerId.localeCompare(b.spielerId));
+  const v = faelle[0];
+  const P = v ? lage.saison.spieler(v.spielerId) : null;
+  if (!v || !P) return [];
+  const K = klub(lage, v.klubId);
+  const dauer = v.spieltage === 1 ? "am nächsten Spieltag" : `in den nächsten ${zahlwort(v.spieltage)} Spieltagen`;
+  const weitere = faelle.filter((x) => x.klubId === v.klubId).length - 1;
+  return [
+    {
+      z: "K12",
+      rubrik: "Verletzung",
+      plaetze: ["C", "E", "G"],
+      punkte: 60,
+      ereignis: true,
+      klubs: [K.id],
+      spieler: [P.id],
+      baue: () => ({
+        titel: lage.w("K12t", [satz`${P.n} fällt aus.`, satz`${K.Nom} ${K.v("muss", "müssen")} ohne ${P.n} planen.`]),
+        text: [satz`${P.n} fehlt ${K.dat} ${dauer}.${weitere > 0 ? ` Dazu fällt noch ${weitere === 1 ? "ein weiterer Spieler" : `${zahlwort(weitere)} weitere Spieler`} aus.` : ""}`],
+        bild: P.bild,
+      }),
+    },
+  ];
+}
+
+/** K13: neue Gesichter in den Klubs der Menschen (ohne den Startdraft). */
+function k13Zugang({ lage }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  const eigene = new Set(menschKlubs(lage).map((k) => k.id));
+  const neu = lage.saison.wechsel.filter((w) => {
+    if (!w.zuId || !eigene.has(w.zuId) || w.tag !== lage.nr) return false;
+    const zeile = gs.rosters.find((r) => r.teamId === w.zuId && r.playerId === w.spielerId);
+    return Boolean(zeile) && !zeile!.draftPickS1;
+  });
+  const klubId = neu[0]?.zuId;
+  if (!klubId) return [];
+  const namen = neu.filter((w) => w.zuId === klubId).flatMap((w) => lage.saison.spieler(w.spielerId) ?? []).slice(0, 3);
+  if (!namen.length) return [];
+  const K = klub(lage, klubId);
+  return [
+    {
+      z: "K13",
+      rubrik: "Neu im Klub",
+      plaetze: ["C", "E", "G"],
+      punkte: 56,
+      ereignis: true,
+      klubs: [K.id],
+      spieler: namen.map((p) => p.id),
+      baue: () => ({
+        titel: lage.w("K13t", [satz`Neue Gesichter bei ${K.dat}.`, satz`${K.Nom} ${K.v("legt", "legen")} nach.`]),
+        text: [satz`${reihe(namen.map((p) => p.n))} ${namen.length === 1 ? "gehört" : "gehören"} jetzt zu ${K.dat}.`],
+        bild: namen[0]!.bild,
+      }),
+    },
+  ];
+}
+
 /** Die Ereignis-Bausteine einer Lage. `mitAndererLiga`: die andere Liga hat keine eigene Lage, ihr Größtes kommt hier mit. */
 export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandidat[] {
   const umfeld: Umfeld = {
@@ -669,5 +773,5 @@ export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandida
   // Wer „schon wieder“ überrascht, steht in der Fortsetzung und nicht noch einmal als neue Sensation da.
   const schonErzaehlt = new Set(fortsetzung.flatMap((k) => k.spieler));
   const neu = [k01Sensation, k02Absturz].flatMap((f) => f(umfeld)).filter((k) => !k.spieler.some((id) => schonErzaehlt.has(id)));
-  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage, k10Managerwechsel].flatMap((f) => f(umfeld))];
+  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage, k10Managerwechsel, k11Derby, k12Verletzt, k13Zugang].flatMap((f) => f(umfeld))];
 }

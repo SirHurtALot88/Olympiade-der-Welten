@@ -12,7 +12,7 @@
  */
 import { ZINSEN } from "@/lib/finance/zinsen";
 import { leitzinsFuer } from "@/lib/finance/zinsen-stand";
-import { gemerkt } from "@/lib/foundation/rechen-merker";
+import { gemerkt, mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { erwarteteEinnahmenFuer } from "@/lib/finance/sponsor-erwartung";
 import { buildFinanzSeiteModell, type FinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
@@ -187,6 +187,11 @@ export type SaisonKreditAufnahme = { teamId: string; betrag: number; laufzeit: n
  * dieselbe Referenz.
  */
 export function sichereKiZahlungsfaehigkeit(gameState: GameState): { gameState: GameState; kredite: SaisonKreditAufnahme[] } {
+  // Rechen-Merker: je Stand dieselbe Kassen-Vorschau und dieselben Gehaltssummen nur einmal (jeder Kredit erzeugt einen neuen Stand).
+  return mitRechenMerker(() => rechneZahlungsfaehigkeit(gameState));
+}
+
+function rechneZahlungsfaehigkeit(gameState: GameState): { gameState: GameState; kredite: SaisonKreditAufnahme[] } {
   const kredite: SaisonKreditAufnahme[] = [];
   if (!saisonKreditAktivFuer(gameState) || gameState.seasonState.leagueSetupStatus === "in_progress") return { gameState, kredite };
   let stand = gameState;

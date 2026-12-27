@@ -12,6 +12,7 @@ import { hasSeasonEndSponsorPayout } from "@/lib/season/season-end-sponsor-payou
 import type { StandingsPreviewSource } from "@/lib/standings/standings-preview-engine";
 import { applySponsorSettlement } from "@/lib/sponsor/sponsor-settlement-service";
 import { applyApronSettlement } from "@/lib/season/apron-settlement-service";
+import { legeSommerGeldAn } from "@/lib/finance/sommer-geld";
 import {
   applyFacilitySeasonEndFinance,
   hasFacilitySeasonEndFinanceApplied,
@@ -543,6 +544,10 @@ function writeLocalCashPrizeApply(input: {
     if (tail.loanSettlementApplied || tail.objectiveRewardsApplied || tail.standingsGuvRefreshedTeams.length > 0) {
       input.persistence.saveSingleplayerState(beforeTail.saveId, tail.gameState);
     }
+    // SOMMER_GELD (27.12.): jetzt steht das Ergebnis der Abrechnung fest; daraus bekommt jedes Menschen-Team seinen Sommer-Topf.
+    const abgerechnet = resolveLocalSave(input.persistence, save.saveId).gameState;
+    const mitSommerGeld = legeSommerGeldAn(save.gameState, abgerechnet);
+    if (mitSommerGeld !== abgerechnet) input.persistence.saveSingleplayerState(save.saveId, mitSommerGeld);
   }
 
   return auditLog;

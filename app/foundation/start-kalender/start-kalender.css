@@ -39,6 +39,7 @@
 .skal img { display: block; }
 .skal .skal-leer { display: inline-flex; align-items: center; justify-content: center; background: #1a2231; color: var(--skal-leise); font-weight: 700; }
 .skal .skal-still { color: var(--skal-stumm); font-size: 0.92em; }
+.skal .skal-minus.is-dringend { border: 1px solid #c9574b; border-radius: 0.45em; padding: 0.3em 0.7em; color: #ffb4aa; font-weight: 700; }
 .skal .skal-mitte { margin: auto; text-align: center; font-size: 1.1em; }
 
 .skal .skal-tafel { background: var(--skal-tafel); border: 1px solid var(--skal-linie); border-radius: 0.55em; padding: 0.65em 0.9em 0.75em; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 0.5em; overflow: hidden; }

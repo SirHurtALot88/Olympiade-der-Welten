@@ -175,8 +175,13 @@ export default function AbschiedsWoche(kontext: WochenSeitenProps) {
           </div>
         ) : null}
         {kiErgebnis ? <p className="dpo-ki" role="status">{kiErgebnis}</p> : null}
+        {daten.vorvertraege.length ? (
+          <p className="dpo-leer" data-testid="postseason-vorvertraege">
+            Per Vorvertrag gegangen, ablösefrei: {daten.vorvertraege.map((v) => `${v.name} (zu ${v.klub})`).join(", ")}.
+          </p>
+        ) : null}
         {daten.vertraege.length === 0 ? (
-          <p className="dpo-leer">Kein Vertrag läuft aus. Dein Kader bleibt zusammen.</p>
+          <p className="dpo-leer">{daten.vorvertraege.length ? "Sonst läuft kein Vertrag aus." : "Kein Vertrag läuft aus. Dein Kader bleibt zusammen."}</p>
         ) : (
           <ul className="dpo-karten">
             {daten.vertraege.map((v) => {

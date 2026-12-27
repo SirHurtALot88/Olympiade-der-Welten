@@ -139,6 +139,24 @@
     for(const e of z.bilder.values())if(!e.im&&!e.fehler)return false;
     return true;
   }
+  // <hash-aus> SCHRITT AUS DEM WEG (27.12.), reine Anzeige. In den Feldspielen und auf den Buehnen steht die Uhr `t` still, die Figuren
+  // zeigten immer dasselbe Laufbild und glitten. Gibt die gelaufenen Laufzyklen fuer `u.vizAniPhase` zurueck: ein Zyklus je `laenge`
+  // Bildpunkte, hoechstens LAUF_TAKT_MAX Zyklen je Sekunde (wer schnell laeuft, macht laengere statt hektischer Schritte).
+  // `zeit` ist die Uhr der Disziplin; steht sie (Pause, zweites Zeichnen), bleibt das Bild stehen. Spruenge (neue Aufstellung,
+  // Zuruecksetzen) zaehlen nicht als Weg.
+  const LAUF_SCHRITT=56, LAUF_TAKT_MAX=2.4, laufSpur=new WeakMap();
+  function laufPhaseAusWeg(u,x,y,zeit,laenge){
+    let s=laufSpur.get(u);
+    if(!s){ s={x,y,zeit,phase:((Number(u.id)||0)*0.37)%1}; laufSpur.set(u,s); return s.phase; }
+    const dt=zeit-s.zeit, d=Math.hypot(x-s.x,y-s.y);
+    if(dt>0&&dt<=1.5&&d<=laenge*2)s.phase=(s.phase+Math.min(d/laenge,dt*LAUF_TAKT_MAX))%1;
+    if(dt!==0){ s.x=x; s.y=y; s.zeit=zeit; }
+    return s.phase;
+  }
+  // FUESSE AUF DEN BODENRING: die Iso-Buehnen zeichnen bei y=-19 um den Ringmittelpunkt, die Fuesse einer Pixel-Figur liegen aber
+  // PIXEL_FUSS*Groesse unter dem Ankerpunkt, sie stand also ein paar Punkte in der Luft. Versatz nach unten in Figur-Einheiten.
+  const laufFussVersatz=(u)=>pixelFigurBereit(u.n)?19-PIXEL_FUSS*groesseFaktor(u.groesse):0;
+  // </hash-aus>
   // Bereit = die Frontpose ist geladen und vermessen (sie traegt den Massstab). Vorher
   // bleibt die Figur beim Baukasten — kein halbes Bild, kein Springen der Groesse.
   function pixelFigurBereit(name){
@@ -255,6 +273,20 @@
     "Enforcer":{south:[15]},
     "Lumen Serene":{south:[7,8,9,10,11,12,13]},
   };
+  // ANGRIFF, DER IN WAHRHEIT EIN ZUSAMMENBRUCH IST (27.12., Koordinator-Sichtung I-Spy: Isuzu lag beim Raetseln in einer Blutlache): die
+  // Figur geht in diesen Richtungen zu Boden und steht nicht mehr auf. Kein einzelnes Bild hilft, also spielt die Richtung nie; es nimmt
+  // die naechste heile (Ost statt Diagonale, sonst Sued). Gefunden per Hoehenvergleich erstes/letztes Bild ueber alle Figuren, dann Augenschein.
+  const PIXEL_ANGRIFF_KAPUTT={
+    "Isuzu":["south-east","north-east"],
+    "Etwas M":["east","north"],
+    "Snow Eagle":["north-east"],
+  };
+  function angriffRichtungHeil(name,def,d){
+    const k=name&&PIXEL_ANGRIFF_KAPUTT[name];
+    if(!k||!k.includes(d))return d;
+    const wunsch=d.startsWith("north")?"north":"east";
+    return [wunsch,"east","south","north"].find(x=>def[x]&&!k.includes(x))||d;
+  }
   function angriffFrameSicher(name,dir,f){
     const sperr=name&&PIXEL_ANGRIFF_SPERRFRAMES[name]&&PIXEL_ANGRIFF_SPERRFRAMES[name][dir];
     if(!sperr||!sperr.length)return f;
@@ -417,7 +449,7 @@
       if(def){
         const wunsch=(r0===2)?"south":(r0===0)?"north":"east";
         const dd=(diagName&&def[diagName])?diagName:null;
-        const d=dd||(def[wunsch]?wunsch:(def.east?"east":"south"));
+        const d0=dd||(def[wunsch]?wunsch:(def.east?"east":"south")), d=art==="angriff"?angriffRichtungHeil(u.n,def,d0):d0;
         const [stamm,n]=def[d];
         const e=z.bilder.get(stamm+"-"+d+".png");
         // Lauf-Streifen mit kaputten Bildern (PIXEL_LAUF_BEREICH): nur der saubere Bereich, sonst Grundpose.
@@ -441,7 +473,7 @@
           }
           if(!isFinite(f))f=n-1;
           // Gespiegelt wird nur der Ost-Streifen (fuer Westen); die Front nie.
-          zeichneBild(e,f,0,0,0,dd?diagSpiegel:(spiegel&&d==="east"));
+          zeichneBild(e,f,0,0,0,(dd&&d===dd)?diagSpiegel:((dd?diagSpiegel:spiegel)&&d==="east"));   // ersetzte Diagonale: nach Westen weiter gespiegelt
           return;
         }
       }
