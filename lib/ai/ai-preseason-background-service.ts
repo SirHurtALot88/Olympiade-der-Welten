@@ -51,6 +51,7 @@ import { resolveAiBulkTeamWriteScope, type AiBulkTeamWriteScopeInput } from "@/l
 import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
 import { ermittleDelegierteTransferTeamIds } from "@/lib/ai/ki-delegierte-transfers";
 import { istEinzelschrittDraftAktiv, ligaDraftDieserSaison, ligaDraftLaeuft } from "@/lib/draft/liga-draft-modell";
+import { KI_WARTET_GRUND, kiWartetMitKaeufen } from "@/lib/season/preseason-markt";
 
 /**
  * DER KI-PRESEASON-LAUF (Setup-Draft in Saison 1, Kauffenster jeder Folgesaison) — als Dienst.
@@ -931,6 +932,11 @@ export async function fuehreKiPreseasonLaufAus(input: {
       });
     }
 
+    // PRESEASON MIT KALENDER (P4): die KI kauft erst nach Woche 2, ebenfalls ohne Lauf-Datensatz (nur verschoben).
+    if (!fenster && kiWartetMitKaeufen(freshSave.gameState)) {
+      return antwort({ ok: true, skipped: true, reason: KI_WARTET_GRUND, run: null, saveVersion: currentSaveVersion(persistence, saveId) });
+    }
+
     const existingRun = freshSave.gameState.seasonState.aiPreseasonAutomationRuns?.[datensatzKey] ?? null;
     // OFFENE MITTELRUNDE: wir halten den Lauf-Schluessel, also arbeitet in diesem Prozess niemand daran. Ein Datensatz „running“ stammt dann
     // von einem abgebrochenen Lauf (Neustart) und sperrt nicht.
@@ -1109,6 +1115,7 @@ export function pruefeKiSaisonstartKaufLauf(
   if (!getTransferWindowStatus(gameState).isSeasonStartSetup) {
     return { ok: false, grund: "kein_saisonstart_fenster" };
   }
+  if (kiWartetMitKaeufen(gameState)) return { ok: false, grund: KI_WARTET_GRUND };
   const vorhanden = gameState.seasonState.aiPreseasonAutomationRuns?.[seasonId] ?? null;
   if (vorhanden?.status === "completed" || (vorhanden?.status === "running" && !isStaleRunningRun(vorhanden))) {
     return { ok: false, grund: `lauf_${vorhanden.status}` };

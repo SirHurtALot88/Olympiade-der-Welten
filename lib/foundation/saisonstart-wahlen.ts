@@ -77,9 +77,15 @@ export function menschIstDran(gameState: GameState, teamId: string | null | unde
 const hatImKader = (gameState: GameState, teamId: string, playerId: string | null | undefined) =>
   Boolean(playerId) && gameState.rosters.some((r) => r.teamId === teamId && r.playerId === playerId);
 
-export function saisonstartStand(gameState: GameState, teamId: string | null | undefined, art: SaisonstartWahl): SaisonstartStand {
+export function saisonstartStand(
+  gameState: GameState,
+  teamId: string | null | undefined,
+  art: SaisonstartWahl,
+  optionen: { kaderSteht?: boolean } = {},
+): SaisonstartStand {
   if (!menschIstDran(gameState, teamId, BEREICH[art])) return "entfaellt";
-  if (SAISONSTART_WAHLEN.mannschaft.includes(art)) {
+  // `kaderSteht`: die Preseason-Woche „Der Kader steht“ fragt nach dem Markt, auch ohne „Transfers finalisieren“.
+  if (!optionen.kaderSteht && SAISONSTART_WAHLEN.mannschaft.includes(art)) {
     // Erst wenn der Kader steht: sonst waehlt man jemanden, der gleich verkauft wird.
     if (!activeTeamTransfersFinalized(gameState, teamId) || !gameState.rosters.some((r) => r.teamId === teamId)) return "entfaellt";
   }

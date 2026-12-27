@@ -2,9 +2,9 @@
  * Welche Woche ohne Spiel welche Seite hat. Ohne Eintrag bleibt die Startseite, wie sie ist. Winterpause (P5) und Saisonende (P6)
  * tragen ihre Seiten hier ein; jede rendert `WochenSeite`.
  */
+import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 
-import WinterpauseSeite from "@/app/foundation/saison-woche/WinterpauseSeite";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { wochenSeitenId, type WochenSeitenId } from "@/lib/foundation/saison-woche/wochen-modell";
@@ -12,9 +12,12 @@ import { kalenderHaltStand, type KalenderHaltRaum, type KalenderHaltStand } from
 import { kalenderFuer, type Saisonkalender } from "@/lib/season/saison-kalender";
 
 export const WOCHEN_SEITEN: Partial<Record<WochenSeitenId, ComponentType<WochenSeitenProps>>> = {
-  "winterpause-1": WinterpauseSeite,
-  "winterpause-2": WinterpauseSeite,
-  "winterpause-3": WinterpauseSeite,
+  "preseason-1": dynamic(() => import("@/app/foundation/saison-woche/preseason/VorstandSponsorWoche"), { ssr: false }),
+  "preseason-2": dynamic(() => import("@/app/foundation/saison-woche/preseason/GrosserMarktWoche"), { ssr: false }),
+  "preseason-3": dynamic(() => import("@/app/foundation/saison-woche/preseason/KaderStehtWoche"), { ssr: false }),
+  "winterpause-1": dynamic(() => import("@/app/foundation/saison-woche/WinterpauseSeite"), { ssr: false }),
+  "winterpause-2": dynamic(() => import("@/app/foundation/saison-woche/WinterpauseSeite"), { ssr: false }),
+  "winterpause-3": dynamic(() => import("@/app/foundation/saison-woche/WinterpauseSeite"), { ssr: false }),
 };
 
 export type AktiveWochenSeite = {
