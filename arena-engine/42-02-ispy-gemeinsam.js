@@ -20,7 +20,7 @@
   // Je Spieler VOR der Raetselwahl: liefert einen Eingriff (Stoeren oder Beschuetzen, dann raetselt er diesen Zug nicht) oder null.
   function ispyEingriffWaehle(u,ctx,tick){ return ispyDsWaehle(ctx.ds,u); }
   // Nach allen Wahlen, VOR dem Fortschritt: darf je Plan-Eintrag `mult` (Zeitverlust) und am Zustand `verdraengt` setzen.
-  function ispyEingriffAnwenden(ctx,plan,tick){ ispyDsAnwenden(ctx.ds,ctx.alle,plan); }
+  function ispyEingriffAnwenden(ctx,plan,tick){ ispyDsAnwenden(ctx.ds,ctx.alle,plan,tick); }
 
   // Wert eines Raetsels unter dieser Regel (auch fuer Anzeigen: ausserhalb der Regel der normale Punktwert).
   function ispyPunkte(stufe){ return (ISPY_PUNKTWERT[stufe]||ISPY_PUNKTWERT[1])*(ISPY_GEMEINSAM_SPIEL?ISPY_GEMEINSAM.punktFaktor:1); }
@@ -112,6 +112,8 @@
       const eingriff=ispyEingriffWaehle(u,ctx,tick);
       if(eingriff){ plan.push(eintrag({t:null,eingriff})); z.amWerk=false; continue; }
       const standort=z.verdraengt?null:z.idx, verbot=z.verdraengt?z.idx:null;
+      // Geklauter Platz (42-03): wer ihn uebernommen hat, raetselt genau dort weiter. Ohne Dirty Sport nie gesetzt.
+      const halt=z.halt&&truhen.some(q=>q.idx===z.halt.idx&&q.nr===z.halt.nr&&!q.leer)?z.halt.idx:null; z.halt=null;
       const sieht2=Math.min(ISPY_SIEHT2_MAX,ISPY_SIEHT2_BASIS+u.SPUERSINN*ISPY_SIEHT2_K);
       const sieht3=Math.min(ISPY_SIEHT3_MAX,ISPY_SIEHT3_BASIS+u.SPUERSINN*ISPY_SIEHT3_K);
       const bonus=(t)=>(istLaeufer&&t.idx===zielIdx)?ISPY_HINWEIS_BONUS:0;
@@ -119,7 +121,7 @@
         ||(t.stufeAktuell===2&&w.x<sieht2+bonus(t))||(t.stufeAktuell===3&&w.x<sieht3+bonus(t));
       let beste=null;
       for(const t of truhen){
-        if(t.leer||t.idx===verbot||!sichtbar(t)||(z.fehl.get(t.idx+":"+t.nr)||0)>=G.aufgebenNach)continue;
+        if(t.leer||t.idx===verbot||(halt!=null&&t.idx!==halt)||!sichtbar(t)||(z.fehl.get(t.idx+":"+t.nr)||0)>=G.aufgebenNach)continue;
         const b=besetzt.get(t.idx), leute=b?[...b.dran,...b.noch]:[];
         if(leute.length&&(b.side!==u.side||leute.length>=2))continue;
         const lauf=t.idx!==standort, weg=ispyWegV2(u,t,ermued,!lauf,restTicks);

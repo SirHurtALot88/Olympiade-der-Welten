@@ -73,31 +73,35 @@ ID in `DIRTY_SPORT_DISZIPLINEN` eintragen (Umschlag `formatByDisciplineId.dirtyS
 
 Läuft nur mit `dirtySport` **und** den gemeinsamen Rätseln (`ispyGemeinsam`); ohne beide ist die Rechnung bitgleich. Beides ist aus.
 
-- **Andocken:** `ispyEingriffWaehle` (wer raus ist, eine Zeitstrafe absitzt, in Duell oder Rangelei steckt oder zum Streit/Beschützen unterwegs ist, rätselt den Zug nicht) und `ispyEingriffAnwenden` (die Uhr läuft einen Zug = 4 s in 8 Schritten mit Laufwegen, Halle 20 × 8 m, dann wird die verlorene Zeit abgezogen).
-- **Kosten in Zügen, nur einmal:** Szenenzeit ÷ 4 s; ein sitzender Schubser kostet das Opfer genau einen Zug, wer abprallt, verliert einen Zug. Trifft es jemanden beim Öffnen, sinkt stattdessen die Chance (wie „wird gestört“). Wer rätselt, bleibt stehen (`bleibt`).
-- **Aus:** `trick` und eigener Mann. **Stellschrauben** (`ISPY_DS`): `haeufigkeit` 0.12 (1 = normal), `rangeleiAb` 22, `duellAb` 30, `duellLust` 3, `schutzFrueh` 0.2. Zeitstrafe = 2 Züge, Rot = Rest des Spiels, erarbeitete Punkte bleiben.
-- **Nur mitgeschrieben:** verhinderte Leistung, Ereignisse (Beziehungen), Karten (keine Sperre nach dem Spiel). Sonden `__arena.ispyDirtySport(an)` und `ispyDirtySportStand()`.
+- **Andocken:** `ispyEingriffWaehle` (wer raus ist, eine Zeitstrafe absitzt, in Duell oder Rangelei steckt oder zum Streit/Beschützen unterwegs ist, rätselt den Zug nicht) und `ispyEingriffAnwenden` (die Uhr läuft einen Zug = 5 s in 8 Schritten mit Laufwegen, Halle 20 × 8 m, dann wird die verlorene Zeit abgezogen).
+- **Kosten in Zügen, nur einmal:** Szenenzeit ÷ 5 s; ein sitzender Schubser kostet das Opfer genau einen Zug, wer abprallt, verliert einen Zug. Trifft es jemanden beim Öffnen, sinkt stattdessen die Chance (wie „wird gestört“). Wer rätselt, bleibt stehen (`bleibt`).
+- **Zeichen als Signal** (Chris 27.12., `ISPY_DS_ZEICHEN`): Fragezeichen lockt (`nutzen` +0,3), Ausrufezeichen schreckt ab (−0,3), Lauerer (Ausweichneigung über 60) kommen dafür bei Balken über drei Viertel (+0,4). Reagiert wird ab dem Zug nach dem Zeichen.
+- **Klauen:** Wer klauen will, geht gezielt auf einen los, der allein am Fragezeichen hängt (`klauLust` 0,3 je Zug für Lauerer und Skrupellose, andere ein Viertel). Das ist immer ein Stoß, keine Rangelei. Sitzt er, ist der Platz weg (`verdraengt`), das Erarbeitete behält der Verdrängte. Lauerer und Skrupellose rätseln dort weiter. **Zu zweit wird keiner verdrängt.** Fürs Bild: `signale` (wer auf welches Zeichen losging, ob geklaut) und Ereignis `klau`.
+- **Aus:** `trick` und eigener Mann. **Stellschrauben** (`ISPY_DS`): `haeufigkeit` 0.06 (1 = normal), `rangeleiAb` 22, `duellAb` 30, `duellLust` 3, `schutzFrueh` 0.08. Zeitstrafe = 2 Züge, Rot = Rest des Spiels.
+- **Nur mitgeschrieben:** verhinderte Leistung, Ereignisse (Beziehungen), Karten (keine Sperre nach dem Spiel). Sonden `__arena.ispyDirtySport(an, werte)` und `ispyDirtySportStand()`.
 
-**Messung 27.12.** (Node-Motor, `dauerBloecke("neu2")`, Gast symmetrisch, n=48, vier Saatströme 1337/5000000/770001/5550001, Median über fünf Kaderpaarungen, Mittel der Ströme). Zwei Messkader: `kaderfamilie-live-save.json` (wie I1, ohne Persönlichkeit und Beziehungen) und dieselben Spieler mit `cw` und `bz` aus dem Live-Stand.
+**Messung 27.12.** (Tüftel-Fassung #3438 Stand 9d919b1b; Node-Motor, `dauerBloecke("neu2")`, Gast symmetrisch, n=48, vier Saatströme 1337/5000000/770001/5550001, Median über fünf Kaderpaarungen, Mittel der Ströme). Zwei Messkader: `kaderfamilie-live-save.json` (ohne Persönlichkeit und Beziehungen) und dieselben Spieler mit `cw` und `bz` aus dem Live-Stand.
 
-| rho in einem Spiel, reine Eignung | ohne Stören | mit Stören, Kader wie I1 | mit Stören, mit Charakter und Rivalen |
+| rho in einem Spiel, reine Eignung | ohne Stören | Stören mit Klau | Stören ohne Klau |
 |---|---|---|---|
-| 6 gegen 6 | 0,761 | **0,748** (0,738 bis 0,764) | **0,760** (0,754 bis 0,767) |
-| 3 gegen 3 | 0,748 | 0,752 (0,707 bis 0,784) | 0,770 (0,758 bis 0,794) |
+| 6 gegen 6, Messkader | 0,779 | 0,770 | 0,779 |
+| 3 gegen 3, Messkader | 0,752 | **0,743** | 0,765 |
+| 6 gegen 6, mit Charakter und Rivalen | 0,779 | 0,784 | 0,778 |
+| 3 gegen 3, mit Charakter und Rivalen | 0,752 | 0,755 | 0,775 |
 
-| Weitere Prüfungen | ohne | mit |
+| Weitere Prüfungen (Messkader) | ohne | mit |
 |---|---|---|
-| Pp-Abweichung (n=24, zwei Ströme, Schranke 25) | 25,3 / 21,5 | 24,6 / 21,0 |
-| klar besseres Team gewinnt (363 Spiele, Stärkeabstand ab 10 %) | 98,3 % | 98,3 % (mit Charakter 98,6 %) |
+| Pp-Abweichung (n=24, zwei Ströme, Schranke 25) | 17,4 / 17,8 | 16,3 / 16,2 |
+| klar besseres Team gewinnt (363 Spiele, Stärkeabstand ab 10 %) | 98,1 % | 97,2 % |
 
-| Szenen je Spiel (mit Charakter und Rivalen, n=40 je Kaderpaarung) | Stöße | Rettungen | Rangeleien | Duelle | Spiele ohne Duell | Karten |
-|---|---|---|---|---|---|---|
-| 6 gegen 6, Kader wie im Spielstand | 6,8 | 3,3 | 1,5 | 0,9 | 31 % | 1,3 |
-| 6 gegen 6, lauter Hitzköpfe | 10,0 | 7,0 | 4,9 | 2,2 | 0 % | 3,0 |
-| 6 gegen 6, lauter Ruhige | 2,1 | 0,8 | 0,4 | 0,2 | 77 % | 0,3 |
-| 3 gegen 3, Kader wie im Spielstand | 2,9 | 0,6 | 1,1 | 0,8 | 38 % | 1,0 |
+| Szenen je Spiel (mit Charakter und Rivalen, n=40 je Kaderpaarung) | Stöße | Rettungen | Rangeleien | Duelle | Spiele ohne Duell | Klaus | Karten |
+|---|---|---|---|---|---|---|---|
+| 6 gegen 6, Kader wie im Spielstand | 9,2 | 3,9 | 1,1 | 1,0 | 27 % | 0,4 | 1,4 |
+| 6 gegen 6, lauter Hitzköpfe | 13,7 | 6,1 | 3,6 | 2,0 | 2 % | 0,6 | 3,2 |
+| 6 gegen 6, lauter Ruhige | 5,5 | 2,0 | 0,2 | 0,2 | 85 % | 0,3 | 0,2 |
+| 3 gegen 3, Kader wie im Spielstand | 6,8 | 1,1 | 0,9 | 0,7 | 39 % | 0,9 | 1,1 |
 
-Ziele (Koordinator und Konzept, 27.12.): 6 gegen 6 rund 6 bis 7 Schubser, 1 bis 2 Rangeleien, 2 bis 4 Rettungen, etwa 1 Duell; mit Hitzköpfen mehr, mit Ruhigen auch mal keins. „Hitzköpfe“/„Ruhige“ sind für die Probe gesetzte Werte. Züge je Spiel und damit die Zuschauzeit ändern sich nicht (32 Züge).
+**Offenes Ziel:** 2 bis 4 Klaus je Spiel werden nicht erreicht (0,4). Bei 6 gegen 6 gibt es rund 29 Fragezeichen, davon löst ein Helfer 10; viele Stöße werden von Beschützern abgefangen, verfehlen, oder das Zeichen ist bei Ankunft weg. Mehr Klau-Gänge heben Stöße und Rettungen über ihre Ziele (bei `klauLust` 1: 14,7 Stöße, 6,1 Rettungen, 0,9 Klaus). Züge je Spiel bleiben 32.
 
 ## Noch nicht gebaut
 

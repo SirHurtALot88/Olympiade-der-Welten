@@ -1459,7 +1459,7 @@
     ispyGemeinsam:(an)=>{ if(an===true||an===false||an===null)ISPY_GEMEINSAM_EXPLIZIT=an; return ispyGemeinsam(); },
     ispyGemeinsamStand:()=>ISPY_GEMEINSAM_BILANZ?JSON.parse(JSON.stringify(ISPY_GEMEINSAM_BILANZ)):null,
     // Stoeren, Duell, Beschuetzen (42-03): Messschalter (true/false, null = wie der Umschlag) und Bilanz des letzten Spiels.
-    ispyDirtySport:(an)=>{ if(an===true||an===false||an===null)ISPY_DS_EXPLIZIT=an; return ispyDsAn(); },
+    ispyDirtySport:(an,werte)=>{ if(an===true||an===false||an===null)ISPY_DS_EXPLIZIT=an; if(werte!==undefined)ISPY_DS_PROBE=werte; return ispyDsAn(); },
     ispyDirtySportStand:()=>ISPY_DS_BILANZ?JSON.parse(JSON.stringify(ISPY_DS_BILANZ)):null,
     // I-SPY-SONDE (PR 2, Bauplan 7.2/PR-0-Vorschlag "schatzsuchProbe()"): rein lesend, wie
     // spieleBuehneAuftritt() direkt darueber, aber zusaetzlich mit den additiven Feldern

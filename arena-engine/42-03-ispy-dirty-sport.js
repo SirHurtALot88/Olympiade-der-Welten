@@ -5,14 +5,18 @@
   // eigenen Kette des Kerns. Das Bild dazu (46-15) kommt spaeter; bis dahin erzaehlen die Ticker-Zeilen die Szenen.
   //  - Eine kleine eigene Uhr: je Zug `zugS` Zuschauersekunden in `schritte` Schritten, mit Laufwegen in Metern.
   //  - Wer raetselt, bleibt stehen (`bleibt`); wer Streit sucht oder beschuetzt, laeuft und raetselt in dem Zug nicht.
-  //  - KOSTEN in Zuegen und nur einmal: Szenenzeit/4 s, ein sitzender Schubser kostet das Opfer genau einen Zug (mehr nie),
+  //  - KOSTEN in Zuegen und nur einmal: Szenenzeit/`zugS`, ein sitzender Schubser kostet das Opfer genau einen Zug (mehr nie),
   //    wer abprallt, verliert einen Zug. Ein Zug, der schon in der Szene verstrichen ist, wird nicht noch einmal berechnet.
   //  - Verhindertes wird nur mitgeschrieben (Bilanz), noch nicht in die Leistung gebucht.
   const ISPY_DS=Object.freeze({
-    zugS:4, schritte:8, breiteM:20, tiefeM:8, gehMs:2.6, stehM:0.9, stossZuege:1, zeitstrafeZuege:2, aufpassenZuege:3, aufpassenBonus:10,
-    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.12, rangeleiAb:22, duellAb:30, schutzFrueh:0.2, duellLust:3
+    zugS:5, schritte:8, breiteM:20, tiefeM:8, gehMs:2.6, stehM:0.9, stossZuege:1, zeitstrafeZuege:2, aufpassenZuege:3, aufpassenBonus:10,
+    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.06, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3
   });
-  let ISPY_DS_EXPLIZIT=null;
+  // ZEICHEN ALS SIGNAL (Konzept Teil 1, Abschnitt 10): Fragezeichen lockt, Ausrufezeichen schreckt ab, ausser den Lauerer
+  // kurz vor Schluss. `klauen`: ein sitzender Stoss gegen einen, der allein am Fragezeichen haengt, nimmt ihm den Platz.
+  const ISPY_DS_ZEICHEN=Object.freeze({frage:0.3, ruf:-0.3, wegschnappen:0.4, abBalken:0.75, lauererAb:60, klauen:true, klauLust:0.3, klauSonst:0.25});
+  let ISPY_DS_EXPLIZIT=null, ISPY_DS_PROBE=null;
+  function ispyDsWerte(){ return ISPY_DS_PROBE?{...ISPY_DS,...ISPY_DS_ZEICHEN,...ISPY_DS_PROBE}:{...ISPY_DS,...ISPY_DS_ZEICHEN}; }
   function ispyDsAn(){ return ISPY_DS_EXPLIZIT!=null?ISPY_DS_EXPLIZIT:dsAn(); }
   // Bilanz des letzten gebauten Spiels (nur Sonden und spaetere Anzeige, nie Wertung).
   let ISPY_DS_BILANZ=null;
@@ -25,11 +29,12 @@
     return ISPY_DS_GEZEIGT.get(r);
   }
   // Welche Meldung des Kerns in die Zeile kommt (die erste in dieser Reihenfolge gewinnt).
-  const ISPY_DS_WICHTIG=Object.freeze(["nachtreten","duell-ende","karte","gegenstoss","abschirmen","duell","tackling","rangelei-ende","rangelei","aufhelfen","hilfe","schutz"]);
+  const ISPY_DS_WICHTIG=Object.freeze(["klau","nachtreten","duell-ende","karte","gegenstoss","abschirmen","duell","tackling","rangelei-ende","rangelei","aufhelfen","hilfe","schutz"]);
 
   function ispyDsStart(o){
     const {mineT,gegnerT,seed:saat,zuegeGesamt}=o;
-    const S={d:null, zug:0, zuegeGesamt, lay:null, pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
+    const W=ispyDsWerte();
+    const S={w:W, tick:0, signale:[], klauf:new Map(), d:null, zug:0, zuegeGesamt, lay:null, pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
       strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map()};
     const fv=(u)=>{ const a=S.arbeit.get(u); return a?Math.min(1,a.t.fortschritt/ispyAufwand(a.t.stufeAktuell)):0; };
     const klemm=(x)=>Math.max(-1,Math.min(1,x));
@@ -39,18 +44,39 @@
       if(neu>0)S.schuld.set(u,(S.schuld.get(u)||0)+neu);
     };
     S.schulde=schulde;
+    const zeichen=(u)=>{ const a=S.arbeit.get(u); return a?ispyZeichenVon(u,a.t,S.tick):null; };
+    const lauerer=(u)=>{ const f=S.d.figuren.get(u); return !!f&&f.profil.aw>W.lauererAb; };
+    const signal=(a,b)=>{
+      const z=zeichen(b);
+      if(z==="frage")return W.frage;
+      if(z==="ruf")return lauerer(a)&&fv(b)>W.abBalken?W.wegschnappen:W.ruf;
+      return 0;
+    };
+    S.zeichen=zeichen;
+    // KLAUEN: nur wer allein an seinem Fragezeichen haengt. Der Dieb bleibt am Balken, wenn er lauert oder wenig Skrupel hat.
+    const klauen=(e)=>{
+      const a=S.nachName.get(e.wer), b=S.nachName.get(e.gegen), werk=b&&S.arbeit.get(b);
+      if(!a||!werk||a.side===b.side||S.ansatz.has(b)||zeichen(b)!=="frage")return;
+      for(const [v,w] of S.arbeit)if(v!==b&&w.t===werk.t)return;
+      ispyZ(b).verdraengt=true;
+      const uebernimmt=lauerer(a)||dsSkrupel(S.d.figuren.get(a))<=DS.skrupel.ohne;
+      if(uebernimmt){ const z=ispyZ(a); z.idx=werk.t.idx; z.amWerk=true; z.halt={idx:werk.t.idx, nr:werk.t.nr}; }
+      S.log.push({zug:S.zug, art:"klau", wer:e.wer, gegen:e.gegen, uebernimmt});
+      S.meldungen.push({art:"klau", ua:a, ub:b, text:a.n+" drängt "+b.n+(uebernimmt?" weg und macht am selben Rätsel weiter.":" vom Rätsel weg.")});
+      const sig=S.signale.filter(x=>x.wer===e.wer&&x.ziel===e.gegen).pop(); if(sig)sig.geklaut=true;
+    };
     S.d=dsNeu({
       saat,
       ort:(u)=>S.pos.get(u)||{x:0,y:0},
       frei:(u)=>!S.ansatz.has(u)&&(S.schuld.get(u)||0)<1&&!((S.strafeBis.get(u)||0)>S.zug),
       // Stoeren lohnt, wenn der andere besser raetselt als man selbst und gerade weit an seinem Raetsel ist.
-      nutzen:(a,b)=>klemm(0.6*klemm((ispyGSchluessel(b)-ispyGSchluessel(a))/25)+(S.arbeit.has(b)?0.3+0.4*fv(b):-0.3)),
-      erlaubt:(art)=>art!=="trick"&&art!=="eigener",
-      haeufigkeit:ISPY_DS.haeufigkeit,
-      rangeleiAb:ISPY_DS.rangeleiAb,
-      duellAb:ISPY_DS.duellAb,
-      duellLust:ISPY_DS.duellLust,
-      schutzFrueh:ISPY_DS.schutzFrueh,
+      nutzen:(a,b)=>klemm(0.6*klemm((ispyGSchluessel(b)-ispyGSchluessel(a))/25)+(S.arbeit.has(b)?0.3+0.4*fv(b):-0.3)+signal(a,b)),
+      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!(art==="rangelei"&&S.klauf.get(a)===b),
+      haeufigkeit:W.haeufigkeit,
+      rangeleiAb:W.rangeleiAb,
+      duellAb:W.duellAb,
+      duellLust:W.duellLust,
+      schutzFrueh:W.schutzFrueh,
       dauer:ISPY_DS.dauer,
       bleibt:(u)=>S.arbeit.has(u),
       abgelenkt:(u)=>S.arbeit.has(u),
@@ -63,10 +89,13 @@
       kosten:(u,{art,sek,verloren})=>schulde(u,art==="tackling"&&verloren?ISPY_DS.stossZuege:sek/ISPY_DS.zugS),
       melde:(e)=>S.meldungen.push(e),
       ereignis:(e)=>{
-        S.log.push({zug:S.zug, ...e});
+        // Am Stoss haengt das Zeichen des Gestossenen (fuer Bild und Messung).
+        const opfer=e.art==="tackling"?S.nachName.get(e.gegen):null;
+        S.log.push({zug:S.zug, ...e, zeichen:(opfer&&zeichen(opfer))||undefined});
         if(e.art==="tackling"&&e.ausgang==="sitzt"){
           const u=S.nachName.get(e.gegen);
           if(u){ S.aufpassenBis.set(u,S.zug+ISPY_DS.aufpassenZuege+1); S.taeter.set(u,e.wer); }
+          if(W.klauen)klauen(e);
         }
       }
     });
@@ -82,7 +111,7 @@
     S.lay=layout;
     S.d.szenen.length=0; S.d.helfer.length=0; S.d.wartend.length=0; S.d.wuensche.clear();
     for(const f of S.d.figuren.values()){ f.benommenBis=S.d.t; f.liegt=false; }
-    S.arbeit.clear(); S.ansatz.clear(); S.vorab.clear();
+    S.arbeit.clear(); S.ansatz.clear(); S.vorab.clear(); S.klauf.clear();
     for(const [team,x] of [[mineT,0.8],[gegnerT,ISPY_DS.breiteM-0.8]])
       team.forEach((u,i)=>S.pos.set(u,{x, y:(i+1)*ISPY_DS.tiefeM/(team.length+1)}));
   }
@@ -122,8 +151,9 @@
     return null;
   }
   // NACH allen Wahlen, VOR dem Fortschritt (42-02): die Uhr laeuft einen Zug weit, dann wird die verlorene Zeit abgezogen.
-  function ispyDsAnwenden(S,alle,plan){
+  function ispyDsAnwenden(S,alle,plan,tick){
     if(!S)return;
+    S.tick=tick;
     S.meldungen.length=0;
     S.arbeit.clear(); S.ansatz.clear();
     const belegt=new Set();
@@ -138,6 +168,11 @@
       for(const u of alle)if(ispyDsLaufen(S,u,h)&&S.arbeit.has(u))S.schulde(u,1/ISPY_DS.schritte);
       dsTakt(S.d,h);
     }
+    // Fuer das Bild: wer auf welches Zeichen losgelaufen ist (ob er geklaut hat, traegt `klauen` nach).
+    for(const e of S.meldungen)if(e.art==="sucht"){
+      const z=S.zeichen(e.ub);
+      if(z)S.signale.push({zug:S.zug, wer:e.ua.n, ziel:e.ub.n, zeichen:z, geklaut:false});
+    }
     for(const e of plan){
       const offen=S.schuld.get(e.u)||0;
       if(offen<=1e-9)continue;
@@ -150,6 +185,25 @@
       }
       S.schuld.set(e.u,offen-nimm);
       S.verloren.set(e.u,(S.verloren.get(e.u)||0)+nimm);
+    }
+  }
+  // WER KLAUEN WILL, geht gezielt los (Lauerer und Skrupellose eher als andere, kurze Wege zuerst): je Gegner, der allein
+  // an einem Fragezeichen haengt, hoechstens einer. Er raetselt ab dem naechsten Zug nicht, bis er da war.
+  function ispyDsKlauGaenge(S){
+    const d=S.d, W=S.w;
+    if(!W.klauen||!(W.klauLust>0))return;
+    for(const [b,werk] of S.arbeit){
+      if(werk.t.leer||S.ansatz.has(b)||S.zeichen(b)!=="frage")continue;
+      if([...S.arbeit].some(([v,w])=>v!==b&&w.t===werk.t))continue;
+      const o=S.pos.get(b), weit=(u)=>Math.hypot(S.pos.get(u).x-o.x, S.pos.get(u).y-o.y);
+      const gegner=[...d.figuren.values()].filter(f=>f.u.side!==b.side&&!d.wuensche.has(f.u)&&dsBereit(d,f.u)&&dsErlaubt(d,"tackling",f.u,b))
+        .sort((x,y)=>weit(x.u)-weit(y.u));
+      for(const f of gegner){
+        if(d.rr()>=W.klauLust*(f.profil.aw>W.lauererAb||dsSkrupel(f)<=DS.skrupel.ohne?1:W.klauSonst))continue;
+        S.klauf.set(f.u,b);
+        S.signale.push({zug:S.zug, wer:f.name, ziel:d.figuren.get(b).name, zeichen:"frage", geklaut:false});
+        dsWunschSetzen(d,f.u,"hin",b); break;
+      }
     }
   }
   // NACH dem Fortschritt: die Szenen dieses Zugs kommen in die Ticker-Zeilen der Beteiligten (je Figur eine, die
@@ -174,6 +228,7 @@
     }
     for(const text of zug.zeilen)S.zeilen.push({zug:S.zug, text});
     S.zug++;
+    ispyDsKlauGaenge(S);
   }
   function ispyDsBilanz(S){
     if(!S)return null;
@@ -181,7 +236,7 @@
     const je=(m)=>Object.fromEntries([...m].map(([u,v])=>[u.n,Math.round(v*100)/100]));
     return {
       zuege:S.zug, stoesse:zaehl("tackling"), stoesseSitzen:zaehl("tackling",e=>e.ausgang==="sitzt"), rangeleien:zaehl("rangelei"),
-      duelle:zaehl("duell"), rettungen:zaehl("rettung"), aufgeholfen:zaehl("hilfe")+zaehl("aufhelfen"),
+      duelle:zaehl("duell"), rettungen:zaehl("rettung"), klaus:zaehl("klau"), signale:S.signale.map(x=>({...x})), aufgeholfen:zaehl("hilfe")+zaehl("aufhelfen"),
       karten:S.d.karten.map(k=>({...k})), ermahnungen:[...S.d.figuren.values()].reduce((s,f)=>s+f.z.ermahnt,0),
       // Verlorene Zuege je Spieler (Szene, Strafe, Ausfall) und Zuege unterwegs.
       verloren:je(S.verloren), unterwegs:je(S.unterwegs),

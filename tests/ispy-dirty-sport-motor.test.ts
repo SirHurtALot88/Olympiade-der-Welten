@@ -10,8 +10,10 @@ type Bilanz = {
   zuege: number;
   stoesse: number;
   rettungen: number;
+  klaus: number;
+  signale: Array<{ zug: number; wer: string; ziel: string; zeichen: string; geklaut: boolean }>;
   verloren: Record<string, number>;
-  ereignisse: Array<{ art: string; zug: number; wer: string | null; gegen: string | null; ausgang: string | null; abstandM: number | null }>;
+  ereignisse: Array<{ art: string; zug: number; wer: string | null; gegen: string | null; ausgang: string | null; abstandM: number | null; zeichen?: string }>;
 };
 
 const familie = (
@@ -27,26 +29,26 @@ describe("I-Spy mit Dirty Sport (echter Node-Motor)", () => {
   }, 120_000);
   afterAll(() => seite?.schliessen?.());
 
-  const lauf = (dirty: boolean, gemeinsam = true) =>
+  const lauf = (dirty: boolean, gemeinsam = true, werte: Record<string, unknown> | null = null, n = 6) =>
     seite.evaluate(
-      ([kader, an, gem]) => {
+      ([kader, an, gem, w, anzahl]) => {
         const A = (window as unknown as { __arena: Record<string, (...a: unknown[]) => any> }).__arena;
         A.ispyRuhe(true);
         A.ispyGemeinsam(gem);
-        A.ispyDirtySport(an);
+        A.ispyDirtySport(an, w);
         const spiele: string[] = [];
         const bilanzen: unknown[] = [];
-        for (let i = 0; i < 6; i += 1) {
+        for (let i = 0; i < (anzahl as number); i += 1) {
           const x = A.disziplinProbe("i-spy", { n: 1, saat0: 1337 + i * 7919, kaderFamilie: [(kader as unknown[])[i % 2]], jeSeite: 6 });
           spiele.push(JSON.stringify(x.varianten[0].spiele[0]));
           bilanzen.push(A.ispyDirtySportStand());
         }
-        A.ispyDirtySport(null);
+        A.ispyDirtySport(null, null);
         A.ispyGemeinsam(null);
         A.ispyRuhe(null);
         return { spiele, bilanzen };
       },
-      [familie, dirty, gemeinsam],
+      [familie, dirty, gemeinsam, werte, n],
     ) as Promise<{ spiele: string[]; bilanzen: Array<Bilanz | null> }>;
 
   it("ohne die gemeinsamen Raetsel tut die Regel nichts", async () => {
@@ -75,4 +77,17 @@ describe("I-Spy mit Dirty Sport (echter Node-Motor)", () => {
       for (const v of Object.values(x.verloren)) expect(v).toBeLessThanOrEqual(x.zuege);
     }
   }, 60_000);
+
+  it("Klauen: nur nach einem sitzenden Stoss aufs Fragezeichen, und abschaltbar", async () => {
+    const mit = (await lauf(true, true, { klauLust: 1, klauSonst: 0.5 }, 24)).bilanzen as Bilanz[];
+    expect(mit.reduce((s, x) => s + x.klaus, 0)).toBeGreaterThan(0);
+    for (const x of mit)
+      for (const k of x.ereignisse.filter((e) => e.art === "klau")) {
+        const stoss = x.ereignisse.some((e) => e.art === "tackling" && e.zug === k.zug && e.wer === k.wer && e.gegen === k.gegen && e.ausgang === "sitzt" && e.zeichen === "frage");
+        expect(stoss).toBe(true);
+      }
+    expect(mit.some((x) => x.signale.some((z) => z.geklaut))).toBe(true);
+    const ohne = (await lauf(true, true, { klauen: false }, 12)).bilanzen as Bilanz[];
+    expect(ohne.every((x) => x.klaus === 0)).toBe(true);
+  }, 120_000);
 });
