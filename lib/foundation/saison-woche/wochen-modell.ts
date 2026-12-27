@@ -2,6 +2,7 @@
  * WOCHEN OHNE SPIEL (Gesamtkonzept Etappe 1, Pakete P4 bis P6): die reinen Teile, die Preseason, Winterpause und Postseason gemeinsam
  * haben (Mockups saison-26-12 und saisonwochen-26-12): Wochenstreifen, Kopfzeile, der eine „Weiter“-Knopf und die Zeilen der Mitspieler.
  */
+import { MARKT_RUNDEN_NAMEN } from "@/lib/foundation/saison-woche/markt-runden";
 import type { KalenderHaltMensch, KalenderHaltStand } from "@/lib/season/kalender-halt";
 import type { KalenderWoche, KalenderWocheArt, Saisonkalender } from "@/lib/season/saison-kalender";
 
@@ -95,9 +96,11 @@ const meinMensch = (halt: KalenderHaltStand, teamId: string) => halt.menschen.fi
 
 /** Der eine Knopf der Woche: erst zur ersten offenen Entscheidung, dann „Fertig“, danach warten (mit Rücknahme). */
 export function wochenKnopf(halt: KalenderHaltStand, teamId: string, aufgaben: readonly WochenAufgabe[]): WochenKnopf {
-  const fertig = `Fertig mit Woche ${halt.woche.imBlock}`;
+  // MARKTRUNDEN: vor der letzten Runde führt der Knopf in die nächste Runde, nicht in die nächste Woche.
+  const naechsteRunde = halt.marktRunde != null && halt.marktRunde < MARKT_RUNDEN_NAMEN.length ? MARKT_RUNDEN_NAMEN[halt.marktRunde]! : null;
+  const fertig = naechsteRunde ? `Weiter: ${naechsteRunde}` : `Fertig mit Woche ${halt.woche.imBlock}`;
   // Die Kopfzeile schreibt selbst „Weiter“ davor: `kopfLabel` ist nur, was danach kommt.
-  const danach = halt.woche.imBlock < 3 ? `zu Woche ${halt.woche.imBlock + 1}` : halt.woche.art === "preseason" ? "zu Spieltag 1" : halt.woche.art === "winterpause" ? "zur Rückrunde" : "in die neue Saison";
+  const danach = naechsteRunde ? `zu ${naechsteRunde}` : halt.woche.imBlock < 3 ? `zu Woche ${halt.woche.imBlock + 1}` : halt.woche.art === "preseason" ? "zu Spieltag 1" : halt.woche.art === "winterpause" ? "zur Rückrunde" : "in die neue Saison";
   if (halt.gesperrt === "draft") return { art: "gesperrt", label: "Erst der Draft", kopfLabel: "nach dem Draft", aufgabe: null };
   if (meinMensch(halt, teamId)?.status === "fertig") {
     return { art: "warten", label: "Doch noch nicht fertig", kopfLabel: `erst ${namen(halt.wartetAuf)}`, aufgabe: null };

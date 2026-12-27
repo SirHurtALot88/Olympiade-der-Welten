@@ -4328,6 +4328,8 @@ export type KiNachfass = {
   art: "offen" | "mehr_geld" | "tausch" | "spaeter" | "aufgegeben" | "erledigt";
   erledigt?: boolean;
   neuesAngebotId?: string | null;
+  /** Wie der umworbene Spieler das Nachlegen sieht (`lib/market/umworben-reaktion.ts`), je Spieler einmal in der Saison. */
+  reaktion?: { art: string; punkte: number; satz: string } | null;
   /** Laenge der Transfer-Historie beim Absagen: spaetere Kaeufe des Klubs sind „stattdessen geholt“. */
   historie?: number | null;
 };
@@ -6150,6 +6152,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_FENSTER_PLAN (27.12., lib/resolve/ki-fenster-plan.ts): Wechselliste der laufenden Saison. */
+  kiFensterPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_BEOBACHTER (27.12., lib/resolve/ki-beobachter.ts): KI-Klubs lassen nach einer Absage nicht locker; nur neue Spiele. */
   kiBeobachter?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_BEOBACHTER: Absagen an KI-Klubs und was sie daraus gemacht haben (`lib/market/ki-nachfassen.ts`). */
@@ -6237,7 +6241,9 @@ export type SeasonState = {
    * Spieltag-Wochen stehen nicht hier, sie ergeben sich aus den gewerteten Spieltagen. Eintrag einer anderen Saison zählt nicht.
    * `fertig`: die Teams, deren Menschen für die laufende Halt-Woche „Fertig“ gemeldet haben (`lib/season/kalender-halt.ts`).
    */
-  kalender?: { seasonId: string; erledigtBis: number; fertig?: { wocheNr: number; teamIds: string[] } } | null;
+  kalender?: { seasonId: string; erledigtBis: number; fertig?: { wocheNr: number; teamIds: string[] }; marktRunde?: { wocheNr: number; runde: number } | null } | null;
+  /** MARKTRUNDEN (27.12., K4, `lib/ai/ki-markt-runde.ts`): welche Schritte dieser Saison gelaufen sind und was dabei gewechselt hat. */
+  kiMarktRunden?: { seasonId: string; erledigt: string[]; wechsel: Record<string, Array<{ playerId: string; vonTeamId: string; zuTeamId: string; betrag: number }>> } | null;
   /** WINTERPAUSE (27.12., P5, `lib/foundation/saison-woche/winterpause-brett.ts`): Bahnen je Team; nur Spiele mit Saisonkalender. */
   winterpause?: { seasonId: string; teams: Record<string, WinterpauseZeile[]>; /** Kleine Anfragen, die der Mensch zurückgeholt hat (Angebots-Kennungen je Team). */ geholt?: Record<string, string[]> } | null;
   /** Winterwoche zu, Durchgang der Klubs noch nicht gebucht (`lib/season/winter-durchgang.ts`). */

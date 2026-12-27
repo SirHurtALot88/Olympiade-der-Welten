@@ -39,7 +39,8 @@
  */
 
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
-import { klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
+import { klubPlanBedarfDringend, klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
+import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { klubPlanRegelAktivFuer } from "@/lib/resolve/klub-plan";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
@@ -1034,7 +1035,14 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   // Vorher abgezogen: was bis Saisonende laut den bisherigen Spieltagen noch abfließt, offene Raten und der Saison-Kredit. So bringt ein Winterkauf keinen Klub ins Minus.
   const winterSpielraum =
     gedeckelt && klubPlanRegelAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai" && istMittelFensterOffen(gameState)
-      ? Math.max(0, cash - klubPlanReserveFuer(gameState, teamId) - restAbflussBisSaisonende(gameState, teamId) - ratenBel.offenDieseSaison - saisonKreditReserve)
+      ? Math.max(
+          0,
+          cash -
+            klubPlanReserveFuer(gameState, teamId, undefined, kiFensterPlanAktivFuer(gameState) && klubPlanBedarfDringend(gameState, teamId)) -
+            restAbflussBisSaisonende(gameState, teamId) -
+            ratenBel.offenDieseSaison -
+            saisonKreditReserve,
+        )
       : null;
   const transferFreiFuer = (gesamt: number): number => {
     // KI_GELD_NUTZEN (Chris 22.12.: „für den Draft ist alles freigegeben, bis auf den Sicherheitsanteil“): kein Ablöse-Topf im Startdraft, nur die Kasse über dem Sicherheitsanteil.
@@ -1072,7 +1080,8 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   // Kreditraten und Gebaeudeunterhalt DIESER Saison (gebucht plus offen): beides laeuft ueber die Kasse je Spieltag und steckt nicht im Topf. Nur Kaeufe mit Abloese ziehen es ab (`abloeseGrenze`),
   // Verlaengerungen und Vertragslose nie.
   const pufferFixkosten = pufferAktiv ? r2(kreditRatenDerSaison(gameState, teamId) + berechneGebaeudeSaisonbetraege(gameState, teamId).upkeep) : 0;
-  if (pufferAktiv) {
+  // MARKTRUNDEN (K4): im Winter-Spielraum sind die Gehälter bis Saisonende schon abgezogen, der Gehalts-Puffer zöge sie ein zweites Mal ab.
+  if (pufferAktiv && !(winterSpielraum != null && kiFensterPlanAktivFuer(gameState))) {
     transferFrei = Math.max(0, transferFrei - pufferGebunden);
     transferFreiVorUmschicht = Math.max(0, transferFreiVorUmschicht - pufferGebunden);
   }

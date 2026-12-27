@@ -7,6 +7,7 @@
  * Dieselben Funktionen, dieselbe Reihenfolge, nur spaeter. Das Fenster gilt dafuer genau waehrend dieses Laufs als offen.
  */
 import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
+import { schrittErledigt } from "@/lib/ai/ki-markt-runde";
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { fuehreNachkaufNachAusland } from "@/lib/ai/nachkauf-nach-ausland";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -36,7 +37,9 @@ export function fuehreNachholRunden(input: { saveId: string; persistence: Persis
     imNachholFenster(() =>
       mitRechenMerker(() =>
         gesammeltSpeichern(input.saveId, () => {
-          fuehreNachrueckRunden(input);
+          // MARKTRUNDEN (K4): das Nachrücken unter den Klubs haben die drei Runden schon getan.
+          const stand = input.persistence.getSaveById(input.saveId);
+          if (!stand || !schrittErledigt(stand.gameState, "runde3")) fuehreNachrueckRunden(input);
           fuehreAuslandsKaufRunde(input);
           fuehreNachkaufNachAusland(input);
           const danach = input.persistence.getSaveById(input.saveId);

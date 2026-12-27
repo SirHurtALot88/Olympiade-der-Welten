@@ -131,3 +131,19 @@
 .dwoche .dpre-angebot.is-breit > header { grid-column: 1 / -1; }
 .dwoche .dpre-angebot.is-breit > .dpre-gross { grid-column: 1; grid-row: 2 / -1; height: 100%; }
 .dwoche .dpre-angebot.is-breit > :not(header, .dpre-gross) { grid-column: 2; }
+
+/* MARKTRUNDEN (K4): die drei Runden oben in der Spalte, „Seit der letzten Runde“ und die Angebots-Leiter. */
+.dwoche .dpre-runden { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35em; margin-bottom: 0.8em; }
+.dwoche .dpre-runden li { display: flex; flex-direction: column; border-top: 3px solid var(--wo-linie2); padding-top: 0.35em; color: var(--wo-leise); }
+.dwoche .dpre-runden li.is-jetzt { border-color: var(--wo-gold); color: var(--wo-creme); }
+.dwoche .dpre-runden li.is-durch { border-color: var(--wo-creme); }
+.dwoche .dpre-runden b { font: italic 700 1.05em/1.15 var(--schrift-haus); }
+.dwoche .dpre-runden small { font-size: 0.9em; line-height: 1.25; grid-column: 1 / -1; }
+.dwoche .dpre-seit { margin-bottom: 0.8em; }
+.dwoche .dpre-seit ul { display: flex; flex-direction: column; gap: 0.3em; }
+.dwoche .dpre-seit li button { display: block; width: 100%; text-align: left; font-size: 1em; line-height: 1.25; border-left: 3px solid var(--wo-linie2); padding-left: 0.5em; }
+.dwoche .dpre-seit li.is-mein button { border-color: var(--wo-gold); color: var(--wo-creme); }
+.dwoche .dpre-leiter { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4em; margin: 0.5em 0; }
+.dwoche .dpre-leiter li { display: flex; flex-direction: column; align-items: center; border: 1px solid var(--wo-linie2); border-radius: 0.35em; padding: 0.25em 0.7em; color: var(--wo-leise); }
+.dwoche .dpre-leiter li.is-offen { border-color: var(--wo-gold); color: var(--wo-gold); }
+.dwoche .dpre-leiter b { font-size: 1.15em; }

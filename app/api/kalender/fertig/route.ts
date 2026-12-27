@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { kiMarktRunde, type KiMarktSchritt } from "@/lib/ai/ki-markt-runde";
 import { NextResponse } from "next/server";
 
 import { aktualisiereKlubPlaene } from "@/lib/ai/klub-plan";
@@ -23,6 +24,8 @@ type FertigBody = {
   wocheNr?: number;
   /** `false` nimmt „Fertig“ zurück. */
   fertig?: boolean;
+  /** Marktrunden: die Runde, die die Seite zeigt. */
+  runde?: number | null;
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
   participantId?: string | null;
@@ -87,7 +90,8 @@ export async function POST(request: Request) {
       if (kiKauft) return NextResponse.json({ ok: false, reason: LAEUFT_SCHON, meldung: kiKauft }, { status: 409 });
     }
 
-    const ergebnis = meldeKalenderFertig(save.gameState, { teamId, wocheNr, fertig: body.fertig !== false }, writeAuth.room?.state ?? null);
+    const runde = typeof body.runde === "number" && Number.isInteger(body.runde) ? body.runde : null;
+    const ergebnis = meldeKalenderFertig(save.gameState, { teamId, wocheNr, fertig: body.fertig !== false, runde }, writeAuth.room?.state ?? null);
     if (!ergebnis.ok) return NextResponse.json({ ok: false, reason: ergebnis.grund, meldung: ergebnis.meldung }, { status: 409 });
 
     // Ist die Woche für alle vorbei, planen die KI-Klubs neu, falls sich ihre Lage geändert hat (K2, nur neue Spiele, synchron wie oben).
@@ -100,6 +104,15 @@ export async function POST(request: Request) {
       }
     }
     persistence.saveSingleplayerState(saveId, gameState);
+    // MARKTRUNDEN: alle sind durch die Runde, jetzt sind die KI-Klubs dran (ihre Geschäfte fallen erst nach dem Klick).
+    if (ergebnis.neueRunde) {
+      const frei = beginneLauf(wochenLaufSchluessel(saveId));
+      try {
+        kiMarktRunde({ saveId, persistence, schritt: `runde${ergebnis.neueRunde - 1}` as KiMarktSchritt });
+      } finally {
+        frei?.();
+      }
+    }
     // Was beim Ende der Woche passiert (Klubs antworten usw.). Ein Fehlschlag darf die beendete Woche nicht zuruecknehmen.
     if (ergebnis.weiter) {
       const frei = beginneLauf(wochenLaufSchluessel(saveId));

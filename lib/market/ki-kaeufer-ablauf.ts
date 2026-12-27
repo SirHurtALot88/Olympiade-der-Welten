@@ -31,8 +31,11 @@ import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 const KNAPP_BONUS_ANTEIL = 0.1;
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
-/** Legt die neuen Angebote der KI-Klubs an. Rein; ohne Regel oder ohne Gebote dieselbe Referenz. */
-export function legeKiAngebote(gameState: GameState): GameState {
+/**
+ * Legt die neuen Angebote der KI-Klubs an. Rein; ohne Regel oder ohne Gebote dieselbe Referenz.
+ * `eroeffnungNaeher` (Marktrunden, Deadline Day): so weit von der üblichen Eröffnung Richtung Zahlungsbereitschaft (0 bis 1).
+ */
+export function legeKiAngebote(gameState: GameState, opt: { eroeffnungNaeher?: number } = {}): GameState {
   if (!kiKaeuferAktiv(gameState)) return gameState;
   const gebote = gameState.seasonState.kiGebote;
   if (!gebote || gebote.seasonId !== gameState.season.id || gebote.gebote.length === 0) return gameState;
@@ -69,7 +72,9 @@ export function legeKiAngebote(gameState: GameState): GameState {
       // Mit KI_KLUB_WISSEN bleibt er bei seiner Schaetzung; die Forderung hoert er dann erst in der Verhandlung.
       const wunsch = verkaeuferWichtigkeitAktivFuer(stand) && !kiKlubWissenAktivFuer(stand) && !mensch ? verhandlungsWunschFuer(stand, gebot.teamId, gebot.playerId) : null;
       const eroeffnung = wunsch?.ok ? kiEroeffnung({ ...gebot, richtpreis: wunsch.richtpreis }) : kiEroeffnung(gebot);
-      zahlweise = kiZahlweise(stand, { wert: gebot.ueberWert ? gebot.betrag * (gebot.eroeffnungFaktor ?? 1) : eroeffnung, zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
+      const wert = gebot.ueberWert ? gebot.betrag * (gebot.eroeffnungFaktor ?? 1) : eroeffnung;
+      const naeher = opt.eroeffnungNaeher ? wert + Math.max(0, zb - wert) * opt.eroeffnungNaeher : wert;
+      zahlweise = kiZahlweise(stand, { wert: naeher, zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
     }
     if (!zahlweise) continue;
     // RUECKKAUF/KM7: ein knapper KI-Käufer legt statt eines Teils vom Bargeld einen Einsatz-Bonus hin (er kostet erst, wenn der Spieler wirklich spielt).
