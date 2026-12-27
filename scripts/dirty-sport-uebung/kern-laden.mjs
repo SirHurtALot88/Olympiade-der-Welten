@@ -1,4 +1,4 @@
-// Laedt den echten Dirty-Sport-Baustein (arena-engine/20-07 und 20-08) samt den Modulen, die er liest, fuer Tests und die Uebungsszene.
+// Laedt den echten Dirty-Sport-Baustein (arena-engine/20-07 bis 20-09) samt den Modulen, die er liest, fuer Tests und die Uebungsszene.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +17,7 @@ function ausschnitt(datei, von, bis) {
 export const NAMEN = [
   "DS", "DS_BILD", "SOZ", "dsNeu", "dsFigur", "dsVon", "dsTakt", "dsGelegenheit", "dsNah", "dsSpannung", "dsReiz", "dsWille", "dsWunsch", "dsPose", "dsTyp",
   "dsStreitlust", "dsLust", "dsSzeneVon", "dsGebunden", "dsBenommen", "dsRaus", "dsBilanz", "dsZielWahl", "dsAngeschlagen", "dsChance",
+  "DSF", "dsZoff", "dsErwartet", "dsAufgegeben", "dsAlleingang", "dsFrustFaktor", "dsLage", "dsPatzer", "dsFrustTakt",
   "dsSchiri", "dsNaheBuehne", "dsKamera", "dsBuehnenbild", "dsZeichne", "dsAn", "chaSetzen", "kontaktProfil", "dsKarte", "dsZiel", "dsFrustMelde", "dsEignung", "dsTrick", "dsUrteil",
 ];
 
@@ -31,6 +32,7 @@ export function kernQuelle() {
     lies("20-06-kern-charakter.js"),
     lies("20-07-kern-dirty-sport.js"),
     lies("20-08-kern-dirty-sport-szene.js"),
+    lies("20-09-kern-dirty-sport-frust.js"),
   ].join("\n");
 }
 

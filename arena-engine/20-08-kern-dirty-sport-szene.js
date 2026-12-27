@@ -12,9 +12,17 @@
     if(n&&d.t<n.bis)return {mix:dsWeich((n.bis-d.t)/DS_BILD.aus), a:n.a, b:n.b, kraft:n.kraft, schuetzt:n.schuetzt, s:null, text:n.text, sieger:n.sieger, gelb:n.gelb};
     return null;
   }
+  // Streit im eigenen Team (20-09): dieselbe Buehne, aber ohne Kraft-Anzeige; wer schreit, bekommt den Spruch in einem dunklen Kasten.
+  function dsZoffBild(d){
+    const s=d.frustAn&&d.szenen.find(x=>x.art==="zoff"||x.art==="eigenrempler");
+    if(!s)return null;
+    return {mix:dsWeich(s.t/DS_BILD.ein)*dsWeich((s.dauer-s.t)/DS_BILD.ein), a:s.a, b:s.b, s};
+  }
+  // Wer gerade im Mittelpunkt steht (Duell oder Streit): die Disziplin laesst beide deckend und die anderen blass.
+  function dsImMittelpunkt(d){ const z=dsBuehnenbild(d)||dsZoffBild(d); return z?[z.a,z.b]:null; }
   // KAMERA: null oder {x,y,zoom,mix} in Metern der Disziplin. Sie mischt selbst: kam = eigene + (diese - eigene) * mix.
   function dsKamera(d){
-    const z=dsBuehnenbild(d); if(!z||z.mix<=0)return null;
+    const z=dsBuehnenbild(d)||dsZoffBild(d); if(!z||z.mix<=0)return null;
     const o=d.c.bild||d.c.ort, a=o(z.a), b=o(z.b);
     return {x:(a.x+b.x)/2, y:(a.y+b.y)/2, zoom:DS_BILD.zoom, mix:z.mix};
   }
@@ -44,15 +52,22 @@
     const b=w*Math.max(0,Math.min(1,anteil));
     if(b>1)dsKasten(g,rechts?x+w-b:x,y+19*m,b,14*m,4*m,farbe);
   }
+  // Ein Spruch in einem dunklen Kasten, ganz im Bild gehalten.
+  function dsSpruch(g,text,x,y,rand,px,o){
+    g.font="700 "+px+"px "+DS_BILD.zahl;
+    const w=g.measureText(text).width+px*1.2, mx=Math.max(w/2+8,Math.min(o.w-w/2-8,x)), my=Math.max(px,o.spruchOben||0,y);
+    dsKasten(g,mx-w/2,my-px*0.8,w,px*1.6,px*0.35,DS_BILD.grund,rand,2);
+    dsSchrift(g,text,mx,my+1,px,"#fff");
+  }
   function dsZeichne(g,d,o){
-    const m=o.h/1080, farbe=o.farbe||(()=>"#f0a030"), z=dsBuehnenbild(d);
+    const m=o.h/1080, farbe=o.farbe||(()=>"#f0a030"), z=dsBuehnenbild(d), y=z?null:dsZoffBild(d), licht=z||y;
     g.save();
     // 1) Rest abdunkeln: ein Lichtkegel um die beiden.
-    if(z&&z.mix>0){
-      const a=o.schirm(z.a), b=o.schirm(z.b), x=(a.x+b.x)/2, y=(a.y-a.h/2+b.y-b.h/2)/2;
+    if(licht&&licht.mix>0){
+      const a=o.schirm(licht.a), b=o.schirm(licht.b), x=(a.x+b.x)/2, y=(a.y-a.h/2+b.y-b.h/2)/2;
       const innen=Math.hypot(a.x-b.x,a.y-b.y)/2+Math.max(a.h,b.h)*1.25;
       const v=g.createRadialGradient(x,y,innen*0.8,x,y,innen*1.9);
-      v.addColorStop(0,"rgba(0,0,0,0)"); v.addColorStop(1,"rgba(0,0,0,"+(DS_BILD.dunkel*z.mix).toFixed(3)+")");
+      v.addColorStop(0,"rgba(0,0,0,0)"); v.addColorStop(1,"rgba(0,0,0,"+(DS_BILD.dunkel*licht.mix).toFixed(3)+")");
       g.fillStyle=v; g.fillRect(0,0,o.w,o.h);
     }
     // 2) Zeichen an den Figuren.
@@ -70,6 +85,12 @@
         dsSchildchen(g,"BIS HIERHER",a.x,a.y-a.h-14*m,farbe(s.a),22*m);
       } else if(s.art==="hilfe"){
         dsSchildchen(g,"HOCH MIT DIR",a.x,a.y-a.h-14*m,farbe(s.a),20*m);
+      } else if(s.art==="zoff"||s.art==="eigenrempler"){
+        if(s.art==="eigenrempler"&&s.t<0.6)dsStrahlen(g,mx,my,a.h*0.55,s.t/0.6);
+        dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,farbe(s.a),32*m,o);
+        if(s.antwort&&s.t>1.4)dsSpruch(g,s.antwort,b.x,b.y-b.h-(Math.abs(a.x-b.x)<320*m?92:30)*m,farbe(s.b),26*m,o);
+      } else if(s.art==="ruhig"||s.art==="aufbau"){
+        dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,"#7be08a",24*m,o);
       } else if(s.art==="duell"){
         const l=s.schlaege[s.schlaege.length-1];
         if(l&&s.t-l.t<0.5){
@@ -82,7 +103,13 @@
     // Unterwegs: Weg-Linie (Streit suchen gestrichelt in Teamfarbe, Beschuetzer mit Ausrufezeichen), Ausweichen als kleiner Hinweis.
     for(const f of d.figuren.values()){
       const w=dsWunsch(d,f.u); if(!w)continue;
-      const a=o.schirm(f.u);
+      const a=o.schirm(f.u), eigen=d.wuensche.get(f.u);
+      // Auf dem Weg zum eigenen Mann: kein Kampf-Zeichen, sondern woran man erkennt, wie er gestimmt ist.
+      if(w.art==="hin"&&eigen&&eigen.frust){
+        const laut=eigen.frust.typ==="zoff"||eigen.frust.typ==="eigenrempler";
+        dsSchrift(g,laut?"#!":"…",a.x,a.y-a.h-22*m,34*m,laut?"#ff9a3d":"#7be08a","center",true);
+        continue;
+      }
       if(w.art==="hin"||w.art==="schutz"){
         const b=o.schirm(w.gegner);
         g.save(); g.setLineDash([9*m,7*m]); g.lineWidth=2.5*m; g.strokeStyle=farbe(f.u); g.globalAlpha=z?0.25:0.75;
@@ -95,7 +122,8 @@
       const c=d.zeichen.find(x=>x.u===f.u&&d.t<x.bis), trick=d.t<f.trickBis;
       if(!c&&!trick)continue;
       const a=o.schirm(f.u);
-      if(c)dsSchildchen(g,c.text,a.x,a.y-a.h-44*m,c.farbe,22*m);
+      // Wer gerade angeschrien wird, traegt sein Schild unter den Fuessen: oben steht der Spruch.
+      if(c){ const sz=dsSzeneVon(d,f.u); dsSchildchen(g,c.text,a.x,sz&&DS_FRUST_SZENEN.includes(sz.art)?a.y+58*m:a.y-a.h-44*m,c.farbe,22*m); }
       else dsSchrift(g,"psst …",a.x,a.y-a.h-26*m,26*m,"#d9c7ff","center",true);
     }
     for(const f of d.figuren.values())if(f.liegt&&dsBenommen(d,f.u)>0&&!dsSzeneVon(d,f.u)){ const a=o.schirm(f.u); dsSterne(g,a.x,a.y-a.h*0.55,18*m,d.t); }

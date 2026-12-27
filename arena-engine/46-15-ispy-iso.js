@@ -588,7 +588,7 @@
   function isiLicht(orte,fok,laeufer){
     if(!isiDunkel){ isiDunkel=document.createElement("canvas"); isiDunkel.width=W; isiDunkel.height=H; }
     const g=isiDunkel.getContext("2d");
-    g.globalCompositeOperation="source-over"; g.clearRect(0,0,W,H); g.fillStyle="rgba(3,5,10,"+(isiDsFokus()&&isiDsFokus().z.art==="duell"?0.66:0.36)+")"; g.fillRect(0,0,W,H);   // beim Duell tritt alles andere zurueck
+    g.globalCompositeOperation="source-over"; g.clearRect(0,0,W,H); g.fillStyle="rgba(3,5,10,"+(isiDsFokus()&&["duell","zoff","eigenrempler","solo"].includes(isiDsFokus().z.art)?0.66:0.36)+")"; g.fillRect(0,0,W,H);   // beim Duell tritt alles andere zurueck
     g.globalCompositeOperation="destination-out";
     for(const i of [fok.idx,...fok.neben]){
       const p=i!=null&&orte.get(i); if(!p)continue;

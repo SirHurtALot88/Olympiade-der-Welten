@@ -60,6 +60,8 @@
   }
   function isiDsStart(z,orte,A,B,H,clk){
     const PA={x:A.x,y:A.y}, PB={x:B.x,y:B.y}, PH=H?{x:H.x,y:H.y}:null;
+    // Frust ohne Gegenueber (20-09): er bleibt, wo er ist.
+    if(z.art==="solo")return {z,t0:clk,PA,PB:PA,PH:null,F:PA,K:PA,KH:null,dir:1,lauf:0,idx:A.s.idx,side:A.u.side,blk:ispyAnzeigeBlock,karte:null,funke:0};
     let ort=null, idx=B.s.idx;
     if(idx!=null)ort=orte.get(idx);
     if(!ort){ let d=1e9; for(const p of orte.values()){ const e=Math.hypot(p.x-PB.x,p.y-PB.y); if(e<d){ d=e; ort=p; idx=p.idx; } } }
@@ -89,6 +91,20 @@
     const z=sz.z, t=isiDsSek(sz,clk), da=ISI_DS.schau+sz.lauf, dir=sz.dir, n=t-da;
     for(const o of [A,B,H])if(o){ o.inSzene=true; o.kipp=0; o.stoss=null; o.pose=null; o.stumm=true; o.dx=0; o.dy=0; }
     sz.karte=null; sz.funke=0; sz.funkeBei=null; sz.daneben=null; sz.mitte={x:sz.F.x-dir*ISI_DS.neben/2,y:sz.F.y};
+    if(z.art==="solo"){
+      isiDsSteh(A,sz.PA,null); sz.mitte={x:sz.PA.x,y:sz.PA.y};
+      if(z.frust==="aufgeben"){
+        // Er setzt sich hin: die Fall-Bilder bis zur Haelfte und halten.
+        A.pose=isiDsKannFallen(A.u)?{art:"tod",prog:Math.min(0.6,t)}:{art:"treffer",prog:0.45};
+        sz.karte={kopf:A.u.n+" gibt auf",farbe:"#ff9a7a"};
+        return t<2.6;
+      }
+      const q=(t%0.9)/0.9;
+      if(t>0.3&&t<2.1){ A.pose={art:"angriff",prog:Math.min(0.5,q)}; A.zy=-6*Math.sin(Math.PI*q); }
+      // Was gesagt wird, steht als zweite Zeile im Schild: ueber den Koepfen verdeckte es die Zug-Anzeige.
+      sz.karte={kopf:z.frust==="alleingang"?A.u.n+" spielt ab jetzt für sich":A.u.n+" lässt den Frust raus",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#ff9a3d"};
+      return t<2.4;
+    }
     if(t<ISI_DS.schau){
       // Erst hinschauen, dann loslaufen.
       isiDsSteh(A,sz.PA,B); if(H)isiDsSteh(H,sz.PH,B); isiDsSteh(B,sz.PB,null); B.phase="suchen";
@@ -172,6 +188,27 @@
         sz.karte={kopf:z.ausgang==="eskaliert"?"Jetzt wird es ein Duell":"Sie lassen voneinander ab",farbe:"#ffb39c"};
       }
       return n<R+1.3;
+    }
+    if(z.art==="zoff"){
+      // Anschreien: Angriffs-Bild ohne Treffer, zweimal vorgebeugt; der andere zuckt einmal und haelt dagegen, wenn er kann.
+      isiDsSteh(A,sz.K,B); isiDsSteh(B,sz.F,A);
+      const laut=(n>0.1&&n<0.9)||(n>1.6&&n<2.4);
+      if(laut){ A.pose={art:"angriff",prog:0.2}; A.x+=dir*7*Math.abs(Math.sin(n*9)); }
+      if(n>0.6&&n<1.2){ B.pose={art:"treffer",prog:(n-0.6)/0.6}; B.x+=dir*6; }
+      const unter=(z.spruch?"„"+z.spruch+"“":"")+(z.antwort&&n>1.4?"   "+B.u.n+": „"+z.antwort+"“":"");
+      sz.karte={kopf:A.u.n+" schreit den eigenen Mann "+B.u.n+" an",unter,farbe:"#ff9a3d"};
+      return n<3.6;
+    }
+    if(z.art==="ruhig"||z.art==="aufbau"){
+      isiDsSteh(A,sz.K,B); isiDsSteh(B,sz.F,A);
+      if(n>0.2&&n<2)A.pose={art:"angriff",prog:0.12};
+      sz.karte={kopf:z.art==="ruhig"?A.u.n+" beruhigt "+B.u.n:A.u.n+" baut "+B.u.n+" auf",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#8fe39a"};
+      return n<2.8;
+    }
+    if(z.art==="eigenrempler"){
+      isiDsSchlag(sz,n,A,B,sz.K,sz.F,false);
+      if(n>=ISI_DS.holen)sz.karte={kopf:A.u.n+" rempelt den eigenen Mann "+B.u.n+" um",unter:z.spruch?"„"+z.spruch+"“":"",farbe:"#ff9a7a"};
+      return n<2.2;
     }
     // STOSS und Klau: mit dem Treffer ist das Fragezeichen des Bestohlenen weg.
     const treffer=ISI_DS.holen, ende=ISI_DS.holen+ISI_DS.halt+0.45;

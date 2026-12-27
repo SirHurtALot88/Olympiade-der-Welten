@@ -48,6 +48,7 @@ import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
 import { ereignisMoralPunkte } from "@/lib/ereignisse/buch";
 import { abschiedsZeile, freundschaftStandZeilen } from "@/lib/morale/freundschaft-moral";
 import { wechselwunschAktiv } from "@/lib/morale/moral-verhalten";
+import { frustMoralPunkte } from "@/lib/morale/frust";
 import { derbyMoralPunkte } from "@/lib/rivalries/derby";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
 import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
@@ -750,10 +751,12 @@ export function getMoraleRankThresholds(rankSpace: number) {
 }
 
 /** Verblassende Punkte, die nach der Mischung oben drauf kommen (gemeinsam in `ereignisPunkte`), je mit eigenem Grund. */
-function nachhallGruende(briefe: number, derby: number): PlayerMoraleReason[] {
+function nachhallGruende(briefe: number, derby: number, frust: { punkte: number; allein: number }): PlayerMoraleReason[] {
   const gruende: PlayerMoraleReason[] = [];
   if (briefe) gruende.push({ reasonId: "ereignis", label: "Ereignis-Briefe", valueDelta: roundValue(briefe, 1), source: "ereignisse" });
   if (derby) gruende.push({ reasonId: "derby", label: "Derby", valueDelta: roundValue(derby, 1), source: "derby" });
+  if (frust.allein) gruende.push({ reasonId: "frust-allein", label: "Muss alles allein machen", valueDelta: roundValue(frust.allein, 1), source: "frust" });
+  if (frust.punkte) gruende.push({ reasonId: "frust-team", label: frust.punkte < 0 ? "Streit im eigenen Team" : "Vom Mitspieler aufgebaut", valueDelta: roundValue(frust.punkte, 1), source: "frust" });
   return gruende;
 }
 
@@ -766,10 +769,11 @@ type MoralAufschlaege = { gruende: PlayerMoraleReason[]; ereignisPunkte: number;
 function moralAufschlaege(gameState: GameState, playerId: string, teamId: string): MoralAufschlaege {
   const briefPunkte = ereignisMoralPunkte(gameState, playerId);
   const derbyPunkte = derbyMoralPunkte(gameState, teamId);
+  const frust = frustMoralPunkte(gameState, playerId);
   const abschied = abschiedsZeile(gameState, playerId, teamId);
   return {
-    gruende: [...(abschied ? [abschied] : []), ...nachhallGruende(briefPunkte, derbyPunkte)],
-    ereignisPunkte: roundValue(briefPunkte + derbyPunkte, 1),
+    gruende: [...(abschied ? [abschied] : []), ...nachhallGruende(briefPunkte, derbyPunkte, frust)],
+    ereignisPunkte: roundValue(briefPunkte + derbyPunkte + frust.punkte + frust.allein, 1),
     abschiedPunkte: abschied?.valueDelta ?? 0,
   };
 }

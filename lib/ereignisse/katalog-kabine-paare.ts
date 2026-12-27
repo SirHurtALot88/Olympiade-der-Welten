@@ -93,7 +93,7 @@ function paareVon(spieler: KaderSpieler[]): Array<[KaderSpieler, KaderSpieler]> 
 
 /* ---------- T32: Aneinandergeraten ---------- */
 
-export type HeisserMoment = { art: "niederlage"; disziplin: string } | { art: "platz"; ohne: string };
+export type HeisserMoment = { art: "niederlage"; disziplin: string } | { art: "platz"; ohne: string } | { art: "ausraster"; wer: string; disziplin: string };
 
 /**
  * Was am letzten Spieltag passiert ist: beide standen in derselben Disziplin und die ging verloren, oder einer hat den Platz des anderen
@@ -101,6 +101,17 @@ export type HeisserMoment = { art: "niederlage"; disziplin: string } | { art: "p
  */
 export function heisserMoment(gameState: GameState, teamId: string, a: KaderSpieler, b: KaderSpieler, spieltag: number): HeisserMoment | null {
   if (spieltag < 2) return null;
+  // Auf dem Feld hat es schon geknallt (lib/morale/frust.ts): das ist der Anlass, vor allem anderen.
+  const letzter = gameState.season.matchdayIds?.[spieltag - 2];
+  const streit = (gameState.seasonState.frustBuch ?? []).find(
+    (e) => e.seasonId === gameState.seasonState.seasonId && e.matchdayId === letzter && e.teamId === teamId && e.art !== "aufgerichtet"
+      && ((e.akteurId === a.id && e.zielId === b.id) || (e.akteurId === b.id && e.zielId === a.id)),
+  );
+  if (streit) {
+    const plan = (gameState.seasonState.disciplineSchedule ?? []).find((p) => p.seasonId === gameState.season.id && p.matchdayId === letzter);
+    const slot = [plan?.discipline1, plan?.discipline2].find((d) => d?.disciplineId === streit.disciplineId);
+    return { art: "ausraster", wer: streit.akteurId, disziplin: slot?.displayName ?? "der Disziplin" };
+  }
   const gemeinsam = zusammenAufgestellt(gameState, teamId, a.id, b.id, spieltag - 1);
   if (gemeinsam.length) {
     const verloren = ergebnisseAm(gameState, teamId, spieltag - 1).find((z) => gemeinsam.includes(z.disciplineSide) && bilanzArtDerZeile(z) === "N");
@@ -134,6 +145,10 @@ const KRACH_TEXT = {
     (a: string, b: string, d: string) => `Nach der Niederlage in ${d} hat ${a} die Schuld verteilt, den größten Teil an ${b}. ${b} hat mit einem Trinkkrug geantwortet. Der Krug ist hin, der Zeugwart will ihn ersetzt haben.`,
     (a: string, b: string, d: string) => `${d} ging verloren, und in der Kabine ging es weiter. ${a} und ${b} haben sich angebrüllt, bis der Zeugwart das Licht ausmachen wollte. Eine Bank steht seitdem schief.`,
   ],
+  ausraster: [
+    (a: string, b: string, d: string) => `In ${d} hat ${a} mitten im Wettkampf den eigenen Mann angegangen: ${b}. In der Kabine ging es ohne Zuschauer weiter, nur nicht leiser.`,
+    (a: string, b: string, d: string) => `Was ${a} in ${d} vor allen Leuten zu ${b} gesagt hat, will ${b} so nicht stehen lassen. Seitdem sitzen beide an entgegengesetzten Enden der Bank.`,
+  ],
   platz: [
     (a: string, b: string) => `${b} stand diesmal in der Aufstellung, ${a} nicht. Beim Abendessen hat ${a} das sehr deutlich angesprochen, ${b} hat nicht leiser geantwortet. Ein Stuhl hat es nicht überstanden.`,
     (a: string, b: string) => `${a} saß draußen, ${b} war drin. Seit dem Morgentraining reden beide nur noch über die Kabine hinweg, und zwar laut.`,
@@ -166,17 +181,18 @@ const T32: EreignisVorlage = {
       const urteil = passung(x, y);
       const wert = paarWert(stand, x.id, y.id);
       const reibung = wert <= KABINE_PAAR.reibungAb;
-      if (urteil.wort !== "reibt-sich" && !reibung) return [];
+      // Nach einem Ausraster auf dem Feld braucht es keine schlechte Passung mehr.
+      if (moment.art !== "ausraster" && urteil.wort !== "reibt-sich" && !reibung) return [];
       const unbeteiligt = kapitaen && kapitaen.id !== x.id && kapitaen.id !== y.id ? kapitaen : null;
-      const chance = krachChance({
+      const chance = moment.art === "ausraster" ? 100 : krachChance({
         passungsPunkte: urteil.punkte,
         hitzkopf: werte(x).AGG >= KABINE_PAAR.hitzkopfAb || werte(y).AGG >= KABINE_PAAR.hitzkopfAb,
         reibung,
         starkerKapitaen: !!unbeteiligt && werte(unbeteiligt).FUE >= KABINE_PAAR.starkerKapitaenAb,
       });
       if (saat(`${ctx.saveId}|${ctx.seasonId}|T32|${spieltag}|${x.id}|${y.id}`) % 100 >= chance) return [];
-      // Wer den Krach anfaengt: wer den Platz verloren hat, sonst wer hitziger ist.
-      const zuerst = moment.art === "platz" ? moment.ohne === x.id : werte(x).AGG >= werte(y).AGG;
+      // Wer den Krach anfaengt: wer auf dem Feld losging bzw. den Platz verloren hat, sonst wer hitziger ist.
+      const zuerst = moment.art === "ausraster" ? moment.wer === x.id : moment.art === "platz" ? moment.ohne === x.id : werte(x).AGG >= werte(y).AGG;
       const [a, b] = zuerst ? [x, y] : [y, x];
       return [{ a, b, urteil, wert, moment, chance, kapitaen: unbeteiligt }];
     });
@@ -224,7 +240,7 @@ const T32: EreignisVorlage = {
     );
 
     const texte = KRACH_TEXT[moment.art];
-    const text = texte[saat(`${ctx.saveId}|${ctx.seasonId}|T32|text|${a.id}|${b.id}`) % texte.length]!(a.name, b.name, moment.art === "niederlage" ? moment.disziplin : "");
+    const text = texte[saat(`${ctx.saveId}|${ctx.seasonId}|T32|text|${a.id}|${b.id}`) % texte.length]!(a.name, b.name, moment.art === "platz" ? "" : moment.disziplin);
     const warum = urteil.geschichte ?? urteil.gruende.filter((g) => g.punkte < 0).slice(0, 2).map((g) => g.text).join(" · ");
     return {
       spielerId: a.id,
@@ -234,7 +250,7 @@ const T32: EreignisVorlage = {
       kacheln: [
         { label: "Passung", wert: PASSUNG_WORT[urteil.wort] },
         { label: "Warum", wert: warum || "alter Ärger" },
-        { label: "Auslöser", wert: moment.art === "niederlage" ? "gemeinsam verloren" : "Platz verloren" },
+        { label: "Auslöser", wert: moment.art === "ausraster" ? "Ausraster im Wettkampf" : moment.art === "niederlage" ? "gemeinsam verloren" : "Platz verloren" },
       ],
       vorab: [
         { art: "moral", spielerIds: [a.id, b.id], punkte: KABINE_PAAR.krachMoral, wer: "Beide" },

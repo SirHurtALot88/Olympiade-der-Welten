@@ -140,6 +140,15 @@
       "inhalt": "Dirty-Sport-Bild: Kamera auf das Duell, Rest abgedunkelt, Namen, Kraft-Anzeige, Rufe, Karten"
     },
     {
+      "datei": "20-09-kern-dirty-sport-frust.js",
+      "anker": "  // ==================== DIRTY-SPORT-FRUST (27.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Frustausraster und Streit im eigenen Team: Ausloeser (Lage gegen Erwartung, Patzer), Abwinken, Anschreien, Rempler, Alleingang, Aufgeben, Beruhigen, Aufbauen, Begegnungen; Stempel frust; docs/regeln/dirty-sport.md"
+    },
+    {
       "datei": "30-01-feldspiel-art-kopf.js",
       "anker": "  // DAS BUeHNE-CHASSIS.",
       "davor": 1,
