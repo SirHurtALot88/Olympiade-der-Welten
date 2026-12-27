@@ -3,7 +3,7 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 
-import { getSessionSecret, isAuthEnabled, verifyCredentials } from "@/lib/auth/config";
+import { getSessionSecret, isAuthEnabled, istKonfiguriertesPasswort, verifyCredentials } from "@/lib/auth/config";
 import { createSession } from "@/lib/auth/session";
 import { FESTLEGEN_COOKIE_NAME, sessionCookieOptions, verifyFestlegeSchein } from "@/lib/auth/session-cookie";
 import { legeZugangFest, mailFehler, neuesPasswortFehler } from "@/lib/auth/zugaenge";
@@ -14,7 +14,7 @@ function scheinAus(cookieKopf: string | null): string | null {
   return paar ? paar.slice(vorsatz.length) : null;
 }
 
-/** Eigenes Passwort und Mail festlegen, nach der Anmeldung mit Start- oder bisherigem Passwort (lib/auth/zugaenge.ts). Nichts davon protokollieren. */
+/** Eigenes Passwort und Mail festlegen, nach der Anmeldung mit dem Startpasswort (lib/auth/zugaenge.ts). Nichts davon protokollieren. */
 export async function POST(request: Request) {
   if (!isAuthEnabled() || !getSessionSecret()) {
     return NextResponse.json({ ok: false, error: "Login ist deaktiviert." }, { status: 404 });
@@ -29,8 +29,8 @@ export async function POST(request: Request) {
   const email = typeof body?.email === "string" ? body.email : "";
   const { username, displayName, ownerId } = schein.user;
   const konto = username as Parameters<typeof legeZugangFest>[0];
-  // Das bisherige Passwort zaehlt nicht als eigenes.
-  const altes = verifyCredentials(konto, password) ? "Bitte wähle ein anderes Passwort." : null;
+  // Weder das bisherige eigene noch das aus der Konfiguration zaehlt als neues.
+  const altes = verifyCredentials(konto, password) || istKonfiguriertesPasswort(konto, password) ? "Bitte wähle ein anderes Passwort." : null;
   const fehler = neuesPasswortFehler(konto, password) ?? altes ?? mailFehler(email);
   if (fehler) return NextResponse.json({ ok: false, error: fehler }, { status: 400 });
 

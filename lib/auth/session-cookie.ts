@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { getAuthUserConfig, getSessionSecret, isAuthEnabled, type AuthUserConfig, type AuthUsername } from "@/lib/auth/config";
-import { MIT_BISHERIGEM_PASSWORT, mussEigenesFestlegen, zugang } from "@/lib/auth/zugaenge";
+import { kontoMitEigenemPasswort, zugang } from "@/lib/auth/zugaenge";
 
 /**
  * Reine Cookie-/Signatur-Logik ohne next/headers-Abhaengigkeit. WICHTIG: diese
@@ -98,18 +98,17 @@ export function verifySession(cookieValue: string | null | undefined): AuthUserC
   }
 
   const user = getAuthUserConfig(payload.username);
-  if (user) {
-    // Sitzungen von vor dem (neuen) eigenen Passwort enden hier.
+  if (user && kontoMitEigenemPasswort(user.username)) {
+    // Ohne eigenes Passwort gilt keine Sitzung; Sitzungen von vor dem (neuen) Passwort enden hier.
     const eigener = zugang(user.username);
-    if (eigener.eigenes && payload.v !== eigener.stand) return null;
+    if (!eigener.eigenes || payload.v !== eigener.stand) return null;
   }
   return user;
 }
 
 /**
- * Kurzlebiger Schein nach der Anmeldung mit Start- oder bisherigem Passwort: erlaubt nur, das eigene Passwort festzulegen. Er ist keine
- * Sitzung (eigener Cookie-Name, eigene Signatur) und gilt nur, solange genau dieses Fenster offen ist bzw. noch kein
- * eigenes Passwort besteht.
+ * Kurzlebiger Schein nach der Anmeldung mit dem Startpasswort: erlaubt nur, das eigene Passwort festzulegen. Er ist keine
+ * Sitzung (eigener Cookie-Name, eigene Signatur) und gilt nur, solange genau dieses Fenster offen ist.
  */
 export function createFestlegeSchein(username: AuthUsername, nr: string): string | null {
   const secret = getSessionSecret();
@@ -128,9 +127,7 @@ export function verifyFestlegeSchein(wert: string | null | undefined): { user: A
   const payload = JSON.parse(base64UrlDecode(payloadBase64)) as { username?: string; nr?: string; exp?: number };
   if (typeof payload.exp !== "number" || Date.now() > payload.exp || typeof payload.nr !== "string") return null;
   const user = getAuthUserConfig(payload.username);
-  if (!user) return null;
-  const gilt = payload.nr === MIT_BISHERIGEM_PASSWORT ? mussEigenesFestlegen(user.username) : zugang(user.username).fenster?.nr === payload.nr;
-  return gilt ? { user, nr: payload.nr } : null;
+  return user && zugang(user.username).fenster?.nr === payload.nr ? { user, nr: payload.nr } : null;
 }
 
 export function extractSessionCookieFromHeader(cookieHeader: string | null | undefined): string | null {

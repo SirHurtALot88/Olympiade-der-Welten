@@ -22,7 +22,7 @@ export default function LoginFormClient() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
-  // Ohne eigenes Passwort geht es nach der Anmeldung erst weiter, wenn es samt Mail steht (lib/auth/zugaenge.ts).
+  // Nach der Anmeldung mit dem Startpasswort geht es erst weiter, wenn das eigene Passwort steht (lib/auth/zugaenge.ts).
   const [festlegen, setFestlegen] = useState(false);
   const [neu, setNeu] = useState("");
   const [nochmal, setNochmal] = useState("");
@@ -161,7 +161,7 @@ export default function LoginFormClient() {
             <button className="primary-button" type="submit" disabled={isBusy}>
               {isBusy ? "Anmelden ..." : "Anmelden"}
             </button>
-            {username !== "chris" ? <p>Passwort vergessen? Sag Chris Bescheid.</p> : null}
+            {username !== "chris" ? <p>Noch kein eigenes Passwort oder vergessen? Dann muss Chris deine Anmeldung öffnen.</p> : null}
           </form>
         </LobbyCard>
         )}

@@ -77,8 +77,8 @@ export function ZugaengeKarte() {
         <h2>Anmeldung der Mitspieler</h2>
       </div>
       <div className="ein-pb">
-        <p className="ein-txt" title="Ein Fenster brauchst du nur, wenn die Person ihr Passwort nicht weiß. Es schließt nach 24 Stunden oder wenn das neue gesetzt ist.">
-          Beim nächsten Anmelden legt jede Person ihr eigenes Passwort und ihre Mail fest.
+        <p className="ein-txt" title="Nimm ein neues Startpasswort, kein früher benutztes. Das Fenster schließt nach 24 Stunden oder wenn das eigene Passwort gesetzt ist.">
+          Ohne eigenes Passwort kommt die Person nicht hinein. Öffne, sag ihr das Startpasswort, dann legt sie ihres fest.
         </p>
         {konten.map((k) => (
           <div key={k.konto} className="ein-rg" style={{ gridTemplateColumns: "minmax(0, 1fr) 11em 15em" }} data-testid={`zugang-${k.konto}`}>

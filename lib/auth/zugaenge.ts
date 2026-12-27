@@ -7,23 +7,18 @@ import type { AuthUsername } from "@/lib/auth/config";
 /**
  * EIGENE PASSWÖRTER DER MITSPIELER (Chris, 27.12.): sie sollen ihr Passwort selbst festlegen und dabei eine Mail-Adresse angeben.
  *
- * Das Repo ist öffentlich, deshalb gibt es KEIN Startpasswort im Code oder in der Konfiguration. Die erste Anmeldung ist zu,
- * bis Chris sie in den Einstellungen für eine Person öffnet und dabei selbst ein Startpasswort eintippt. Das Fenster gilt
- * `FENSTER_STUNDEN` und schließt, sobald die Person ihr eigenes Passwort gesetzt hat. Solange niemand öffnet und kein eigenes
- * Passwort besteht, ändert sich an der Anmeldung nichts (Passwort aus der `.env`, laufende Sitzungen). Passwort vergessen:
- * Chris öffnet erneut.
- *
- * PFLICHT (Chris, 27.12.): wer noch kein eigenes Passwort hat, bekommt mit dem bisherigen keine Sitzung, sondern muss beim
- * nächsten Anmelden eins festlegen und eine Mail angeben. Laufende Sitzungen bleiben bis dahin gültig.
+ * PFLICHT (27.12.): Das Repo ist öffentlich, und ein früher vergebenes Passwort kann dadurch bekannt sein. Deshalb reicht für
+ * alle außer Chris das Passwort aus der `.env` NICHT mehr, weder zum Anmelden noch zum Registrieren, und Sitzungen ohne
+ * eigenes Passwort gelten nicht. Der einzige Weg hinein: Chris öffnet in den Einstellungen die Anmeldung der Person und tippt
+ * dabei selbst ein neues Startpasswort ein (im Code und in der Konfiguration steht keins). Das Fenster gilt `FENSTER_STUNDEN`
+ * und schließt, sobald die Person ihr eigenes Passwort samt Mail gesetzt hat. Passwort vergessen: Chris öffnet erneut.
  *
  * Ablage: `zugaenge.json` neben der SQLite-Datei (Volume `oly-data`), wie `pruefer-tokens.json` bewusst NICHT im Spielstand:
  * Spiegel (`live-save`) und Zurückspielen dürfen Zugänge weder verbreiten noch löschen. Gespeichert sind nur scrypt-Hashes,
- * nie Klartext. Ein Neustart schreibt nichts. Ist die Datei beschädigt, gilt die Anmeldung wie ohne Datei, und es wird
- * nichts darüber geschrieben.
+ * nie Klartext. Ein Neustart schreibt nichts. Ist die Datei beschädigt, kommt außer Chris niemand hinein, und es wird
+ * nichts darüber geschrieben (aus der Sicherung zurückholen).
  */
 export const FENSTER_STUNDEN = 24;
-/** Schein nach der Anmeldung mit dem bisherigen Passwort (kein Fenster nötig, weil es nur die Person kennt). */
-export const MIT_BISHERIGEM_PASSWORT = "bisher";
 /** Nach so vielen Fehlversuchen für das Konto schließt ein offenes Fenster, egal von wo sie kommen. */
 export const FEHLVERSUCHE_JE_FENSTER = 10;
 export const PASSWORT_MIN_LAENGE = 8;
@@ -48,7 +43,7 @@ type Konto = {
 type Konten = Partial<Record<AuthUsername, Konto>>;
 
 export type Zugang = {
-  /** Es gibt ein selbst gewähltes Passwort; das aus der `.env` gilt dann nicht mehr. */
+  /** Es gibt ein selbst gewähltes Passwort; ohne eines kommt außer Chris niemand hinein. */
   eigenes: boolean;
   /** Steigt bei jedem Festlegen; Sitzungen mit älterem Stand gelten nicht mehr. */
   stand: number;
@@ -60,7 +55,7 @@ export type Zugang = {
   gestoert: boolean;
 };
 
-/** Chris verwaltet die Zugänge und behält sein Passwort aus der `.env`; alle anderen können ein eigenes bekommen. */
+/** Chris verwaltet die Zugänge und behält sein Passwort aus der `.env`; alle anderen brauchen ein eigenes. */
 export function kontoMitEigenemPasswort(username: AuthUsername): boolean {
   return username !== "chris";
 }
@@ -161,7 +156,7 @@ export function mailFehler(email: string): string | null {
   return wert.length <= MAIL_MAX_LAENGE && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(wert) ? null : "Bitte gib eine gültige Mail-Adresse an.";
 }
 
-/** Chris öffnet die erste Anmeldung. Das bisherige Passwort bleibt gültig, bis die Person ein eigenes gesetzt hat. */
+/** Chris öffnet die erste Anmeldung. Ein schon gesetztes eigenes Passwort bleibt gültig, bis das neue gespeichert ist. */
 export function oeffneFenster(username: AuthUsername, startPasswort: string, env: NodeJS.ProcessEnv = process.env): boolean {
   const konten = lies(env);
   if (!konten || !kontoMitEigenemPasswort(username)) return false;
@@ -210,24 +205,17 @@ export function schliesseFenster(username: AuthUsername, env: NodeJS.ProcessEnv 
   return true;
 }
 
-/** Muss diese Person beim Anmelden erst ein eigenes Passwort festlegen? Bei beschädigter Datei nicht (nichts speicherbar). */
-export function mussEigenesFestlegen(username: AuthUsername, env: NodeJS.ProcessEnv = process.env): boolean {
-  const { eigenes, gestoert } = zugang(username, env);
-  return kontoMitEigenemPasswort(username) && !eigenes && !gestoert;
-}
-
 /**
- * Speichert Passwort und Mail und schließt das Fenster. `nr` ist das offene Fenster oder `MIT_BISHERIGEM_PASSWORT`
- * (nur solange noch kein eigenes besteht); dadurch kommt nur der erste durch. Prüfen und Schreiben ohne `await`.
+ * Speichert Passwort und Mail und schließt das Fenster. Gilt nur, solange genau das Fenster `nr` offen ist; dadurch kommt
+ * nur der erste durch. Prüfen und Schreiben laufen ohne `await`, also ohne Lücke dazwischen.
  */
 export function legeZugangFest(username: AuthUsername, passwort: string, email: string, nr: string, env: NodeJS.ProcessEnv = process.env): boolean {
   const hash = hashe(passwort);
   const konten = lies(env);
   const konto = konten?.[username];
-  if (!konten || !kontoMitEigenemPasswort(username)) return false;
-  if (nr === MIT_BISHERIGEM_PASSWORT ? Boolean(konto?.hash) : offen(konto?.fenster)?.nr !== nr) return false;
+  if (!konten || !konto || offen(konto.fenster)?.nr !== nr) return false;
   schreibe(
-    { ...konten, [username]: { hash, email: email.trim().toLowerCase(), stand: (konto?.stand ?? 0) + 1, geaendertAm: new Date().toISOString() } },
+    { ...konten, [username]: { hash, email: email.trim().toLowerCase(), stand: konto.stand + 1, geaendertAm: new Date().toISOString() } },
     env,
   );
   return true;
