@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { getAuthUserConfig, getSessionSecret, isAuthEnabled, type AuthUserConfig, type AuthUsername } from "@/lib/auth/config";
-import { kontoMitEigenemPasswort, zugang } from "@/lib/auth/zugaenge";
+import { sitzungsMerkmal, zugang } from "@/lib/auth/zugaenge";
 
 /**
  * Reine Cookie-/Signatur-Logik ohne next/headers-Abhaengigkeit. WICHTIG: diese
@@ -20,8 +20,8 @@ type SessionPayload = {
   username: AuthUsername;
   iat: number;
   exp: number;
-  /** Stand des Zugangs, nur bei eigenem Passwort (lib/auth/zugaenge.ts). */
-  v?: number;
+  /** Bindet die Sitzung an das geltende Passwort (`sitzungsMerkmal`, lib/auth/zugaenge.ts). */
+  k: string;
 };
 
 export const FESTLEGEN_COOKIE_NAME = "oly_festlegen";
@@ -43,6 +43,11 @@ function sign(payloadBase64: string, secret: string): string {
  * Baut den Cookie-Wert "payload.signature". Gibt null zurueck, wenn kein Secret
  * verfuegbar ist (z. B. Produktion ohne OLY_AUTH_SECRET) - fail closed.
  */
+function bindung(username: AuthUsername, secret: string): string | null {
+  const merkmal = sitzungsMerkmal(username);
+  return merkmal === null ? null : sign(`zugang:${username}:${merkmal}`, secret);
+}
+
 export function createSessionCookieValue(username: AuthUsername): string | null {
   const secret = getSessionSecret();
   if (!secret) {
@@ -50,9 +55,8 @@ export function createSessionCookieValue(username: AuthUsername): string | null 
   }
 
   const now = Date.now();
-  const payload: SessionPayload = { username, iat: now, exp: now + SESSION_TTL_MS };
-  const eigener = zugang(username);
-  if (eigener.eigenes) payload.v = eigener.stand;
+  // Ohne geltendes Passwort entsteht ein Cookie, das `verifySession` nie annimmt.
+  const payload: SessionPayload = { username, iat: now, exp: now + SESSION_TTL_MS, k: bindung(username, secret) ?? "" };
   const payloadBase64 = base64UrlEncode(JSON.stringify(payload));
   const signature = sign(payloadBase64, secret);
   return `${payloadBase64}.${signature}`;
@@ -98,11 +102,8 @@ export function verifySession(cookieValue: string | null | undefined): AuthUserC
   }
 
   const user = getAuthUserConfig(payload.username);
-  if (user && kontoMitEigenemPasswort(user.username)) {
-    // Ohne eigenes Passwort gilt keine Sitzung; Sitzungen von vor dem (neuen) Passwort enden hier.
-    const eigener = zugang(user.username);
-    if (!eigener.eigenes || payload.v !== eigener.stand) return null;
-  }
+  // Außer Chris gilt ohne eigenes Passwort keine Sitzung; jeder Passwortwechsel beendet die Sitzungen von vorher.
+  if (user && payload.k !== (bindung(user.username, secret) ?? null)) return null;
   return user;
 }
 
