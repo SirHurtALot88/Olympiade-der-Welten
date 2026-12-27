@@ -341,7 +341,8 @@
         isiKamera(o.stoss.gegner.x,o.stoss.gegner.y-20);
       else if(o.phase==="ergebnis"&&o.r&&o.r.stufe===3&&o.r.ereignis===art.erfolgWort&&o.alter-o.z.ende<0.25)isiKamera(o.x,o.y-20);
     }
-    const zoom=isiZoom(); isiSt.zoom=zoom?zoom.z:1;
+    // Kurzfassung (46-17): eigene Kamera auf Akteur und Ziel statt des kurzen Heranfahrens
+    const zoom=kfiFilmLaeuft()?kfiKamera(liste,orte):isiZoom(); isiSt.zoom=zoom?zoom.z:1;
     ctx.save();
     if(zoom){ ctx.translate(W/2,H/2); ctx.scale(zoom.z,zoom.z); ctx.translate(-zoom.x,-zoom.y); }
     ctx.drawImage(isiHintergrund(thema),0,0);

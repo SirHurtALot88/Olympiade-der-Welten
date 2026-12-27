@@ -2,7 +2,7 @@
 
 import {
   festeFassung,
-  KURZFASSUNG_DISZIPLIN,
+  hatKurzfassung,
   liesKurzfassung,
   setzeKurzfassung,
   starteVonSelbst,
@@ -1475,10 +1475,10 @@ export default function FoundationBattleArenaHost({
       .finally(() => setSpultVor(false));
   };
 
-  // Climbing-Kurzfassung: solange die Vorstellung steht, nachsehen, ob der fertige Motor sie anbietet.
+  // Kurzfassung: solange die Vorstellung steht, nachsehen, ob der fertige Motor sie anbietet.
   useEffect(() => {
     setKurzfassungFehlt(false);
-    if (!motorBereit || spieltagDisziplinId !== KURZFASSUNG_DISZIPLIN || vorstellungErledigt) return undefined;
+    if (!motorBereit || !hatKurzfassung(spieltagDisziplinId) || vorstellungErledigt) return undefined;
     const pruefe = () => setKurzfassungFehlt(liesKurzfassung() == null);
     pruefe();
     const uhr = window.setInterval(pruefe, 250);
@@ -1602,11 +1602,11 @@ export default function FoundationBattleArenaHost({
       ? { text: "Die Arena konnte nicht geladen werden. Dein Spielstand ist unverändert.", fehler: true, onErneut: versucheNeu }
       : null;
     // CLIMBING-KURZFASSUNG: Fassung vor dem Start setzen (zu zweit meldet der Gastgeber seine Wahl, der Gast übernimmt sie).
-    const kurzRaum = disziplin === KURZFASSUNG_DISZIPLIN ? (spieltag.kurzfassungRaum ?? null) : null;
+    const kurzRaum = hatKurzfassung(disziplin) ? (spieltag.kurzfassungRaum ?? null) : null;
     const fest = festeFassung(kurzRaum);
     const waehleFassung = (modus: KurzfassungModus) => {
-      if (arenaGeladen && disziplin === KURZFASSUNG_DISZIPLIN && liesKurzfassung() != null) setStartetSelbst(vorstellungsSchluessel);
-      if (arenaGeladen && disziplin === KURZFASSUNG_DISZIPLIN && setzeKurzfassung(modus)) kurzRaum?.melde?.(modus);
+      if (arenaGeladen && hatKurzfassung(disziplin) && liesKurzfassung() != null) setStartetSelbst(vorstellungsSchluessel);
+      if (arenaGeladen && hatKurzfassung(disziplin) && setzeKurzfassung(modus)) kurzRaum?.melde?.(modus);
     };
     const ganzesSpielAusLeiste = () => {
       if (spultVor) return;

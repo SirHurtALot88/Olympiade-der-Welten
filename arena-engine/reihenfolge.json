@@ -744,6 +744,8 @@
       ],
       "inhalt": "I-Spy auf der gemalten Iso-Buehne (23.12.): Halle je Kulisse, Fundorte mit zwei Faechern, Figuren, Fortschritt, Schubser nur bei Naehe, Beweistische. Nur Anzeige (hash-aus), Rueckweg ?ispyiso=0."
     },
+    {"datei": "46-16-ispy-kurzfassung-regie.js", "anker": "  // <hash-aus> I-SPY KURZFASSUNG REGIE", "davor": 0, "disziplinen": ["i-spy"], "inhalt": "I-Spy-Kurzfassung: stummer Mitschnitt und Drehbuch (Ereignisse, Fenster, Kamera-Fokus, Tafel; reine Anzeige, hash-aus)"},
+    {"datei": "46-17-ispy-kurzfassung-bild.js", "anker": "  // <hash-aus> I-SPY KURZFASSUNG BILD", "davor": 0, "disziplinen": ["i-spy"], "inhalt": "I-Spy-Kurzfassung: Adapter fuer den Abspieler 65-07, Kamera auf Akteur und Ziel, Stand-Tafel (reine Anzeige, hash-aus)"},
     {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
       "anker": "  // ================== EISKUNSTLAUF: DUETT-B",
@@ -1260,7 +1262,7 @@
     },
     {"datei": "65-05-climbing-iso.js", "anker": "  // <hash-aus> CLIMBING ISO-WAND", "davor": 0, "disziplinen": ["climbing"], "inhalt": "Climbing auf der neuen Buehne: isometrische Wand, Absaetze, Publikum, Regie-Kamera, Schilder (reine Anzeige, hash-aus; alte Ansicht ?climbing=alt)"},
     {"datei": "65-06-climbing-kurzfassung-regie.js", "anker": "  // <hash-aus> CLIMBING KURZFASSUNG REGIE", "davor": 0, "disziplinen": ["climbing"], "inhalt": "Climbing-Kurzfassung: stummer Mitschnitt und Drehbuch (Regie-Regeln R1-R12, reine Anzeige, hash-aus)"},
-    {"datei": "65-07-climbing-kurzfassung-abspielen.js", "anker": "  // <hash-aus> CLIMBING KURZFASSUNG ABSPIELEN", "davor": 0, "disziplinen": ["climbing"], "inhalt": "Climbing-Kurzfassung abspielen: Schnitte, Blende, Kamera, Stand-Tafel, Gespraech, Zeitleiste (reine Anzeige, hash-aus)"},
+    {"datei": "65-07-climbing-kurzfassung-abspielen.js", "anker": "  // <hash-aus> CLIMBING KURZFASSUNG ABSPIELEN", "davor": 0, "disziplinen": ["climbing", "i-spy"], "inhalt": "Kurzfassung abspielen (ein Abspieler fuer alle): Schnitte, Blende, Stand-Tafel, Gespraech, Zeitleiste, Bedienung; Adapter je Disziplin, Climbing-Kamera und -Tafel (reine Anzeige, hash-aus)"},
     {
       "datei": "65-02-bahn-zeichnen-streckenband.js",
       "anker": "  function zeichneSpurt(){",
@@ -1303,6 +1305,7 @@
       "disziplinen": ["kern"],
       "inhalt": "Kommentatoren-Gespraech fuer alle Disziplinen: Welt-, Stand- und Wettsaetze (GK_WELT, GK_STAND, GK_WETTEN) und Planer gkPlane; kennt keine Disziplin; nur Anzeige"
     },
+    {"datei": "70-05-ispy-gespraech.js", "anker": "  // <hash-aus> I-SPY GESPRAECH", "davor": 0, "disziplinen": ["i-spy"], "inhalt": "I-Spy-Kurzfassung: Saetze zum Bild (KI_BILD) und Blatt je Szene, Einstieg kiGespraech; nur Text, nur Anzeige"},
     {
       "datei": "71-01-ui-hud-system.js",
       "anker": "  // HUD-SYSTEM (17.11., docs/design/hud-syst",

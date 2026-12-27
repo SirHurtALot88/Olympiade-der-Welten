@@ -890,8 +890,8 @@
     // <hash-aus> Sichtpruefung: neue Kletterwand an/aus (reine Anzeige, s. 65-05)
     climbingIsoQa:(an)=>{ if(an!==undefined){ ciQa=an===null?null:!!an; try{ if(!running)draw(); }catch(e){} } return climbingIsoAktiv(); },
     // Kurzfassung (65-06): Mitschnitt (stummer Zweitlauf) und Drehbuch; `saat` nur fuer Gegenproben.
-    kurzfassungMitschnitt:(saat)=>kfMitschnitt(saat),
-    kurzfassungDrehbuch:(saat)=>kfDrehbuch(kfMitschnitt(saat)),
+    kurzfassungMitschnitt:(saat)=>(kfaAdapter()||kfaClimbing()).mitschnitt(saat),
+    kurzfassungDrehbuch:(saat)=>{ const A=kfaAdapter()||kfaClimbing(); return A.drehbuch(A.mitschnitt(saat)); },
     // </hash-aus>
     canyonFigurenProbe:()=>{
       if(!bahnCanyonAktiv||!CANYON)return null;

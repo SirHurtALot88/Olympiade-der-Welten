@@ -2235,6 +2235,9 @@
   }
   function endstandNachlaufPruefen(){
     const n=endstandNachlauf; if(!n)return;
+    // <hash-aus> Kurzfassung (65-07): solange das Gezeigte laeuft, wartet der Endstand-Bildschirm
+    if(typeof kfaHaeltEndstand==="function"&&kfaHaeltEndstand())return;
+    // </hash-aus>
     const v=jetztMs()-n.seitMs;
     // Im Sonden-Modus kein Wischer: der laeuft in CSS-Wandzeit und wuerde einen
     // sonst pixelstabilen Sonden-Screenshot zufaellig mitten im Keil treffen.

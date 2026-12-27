@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { LeidenIcon } from "@/components/foundation/leiden";
 import "@/components/foundation/leiden/leiden.css";
 import "./arena-vorstellung.css";
+import { hatKurzfassung } from "./arena-kurzfassung";
 import { getClassColorToken, getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { BcMoralGesicht } from "@/components/foundation/broadcast/BcMoralGesicht";
@@ -1124,7 +1125,7 @@ export function ArenaVorstellung({
   stoerung?: VorraumStoerung | null;
 }) {
   const art = tafel.art;
-  const kurzWege = tafel.disciplineId === "climbing" && !kurzfassungFehlt;
+  const kurzWege = hatKurzfassung(tafel.disciplineId) && !kurzfassungFehlt;
   const hauptGanz = kurzWege && festeFassung === "ganz";
   // Große Staffel: die ganze Liga in einem Rennen. Vier Spalten reichen dafür nicht, die Tafel wird zur Liste.
   const grossesFeld = art === "pod" && tafel.teams.length > 4;

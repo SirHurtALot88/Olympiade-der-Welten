@@ -221,10 +221,7 @@
     if(!dreh||!ms||!dreh.haupt||!Array.isArray(dreh.szenen)||!dreh.szenen.length)return {wette:null, zeilen:[]};
     welt=welt||{};
     const namen=new Set(ms.laeufer.map(u=>u.n));
-    let fakten=(welt.fakten||[]).filter(f=>!f.spieler||namen.has(f.spieler));
-    // MVP-Rennen: nur die bestplatzierte Person dieses Spiels
-    const spitze=fakten.find(f=>f.art==="mvp_spitze"), mvp=fakten.filter(f=>f.art==="mvp");
-    if(mvp.length>1){ const rang=(f)=>{ const i=KG_WORT.indexOf(f.w.p); return i>=0?i:Number(f.w.p); }; const best=mvp.slice().sort((a,b)=>rang(a)-rang(b))[0]; fakten=fakten.filter(f=>f.art!=="mvp"||f===best); }
+    const fakten=gkFakten(welt.fakten||[],namen);
     return gkPlane({szenen:kgBlatt(dreh,ms,welt), wette:{f:dreh.haupt.favorit, g:dreh.haupt.gegner}, weltfakten:fakten,
       teams:welt.teams||["",""], worte:KG_WORTE, bild:KG_BILD, saat:parseInt(String(dreh.kennung||"0").slice(0,7),16)||0, punkte:welt.siegPunkte});
   }
