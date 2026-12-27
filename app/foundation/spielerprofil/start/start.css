@@ -335,3 +335,13 @@
 .sps-azb > i { border-radius: 0; }
 .sps-vs .sps-vor { display: block; width: 52%; max-width: 0.85em; border: 1px dashed rgba(244, 230, 196, 0.45); border-bottom: 0; border-radius: 0.14em 0.14em 0 0; box-sizing: border-box; cursor: help; }
 .sps-vor-note { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--bc-stumm); }
+/* Netz-Legende unter dem Netz statt darin: unten links steht „Führung“. */
+.sps-nz__netz:has(.sps-nz__legende) { height: calc(100% - 1.5em); }
+.sps-nz__netz .sps-nz__legende { top: 100%; bottom: auto; flex-direction: row; gap: 1em; white-space: nowrap; }
+/* Rolle im Kader: die letzte Zeile braucht Luft zum Rand. */
+.sps-rolle .spr-pb { gap: 0.3em; }
+.sps-rolle .sps-nx, .sps-rolle .sps-zl { height: 1.55em; }
+/* Erste Saison: die Karriere hat nur eine Zeile, der Platz geht an die Leistung. */
+.sps-raster.is-erste-saison { grid-template-columns: 41em minmax(0, 9em) minmax(0, 1fr); }
+.sps-raster.is-erste-saison > .sps-paar { grid-column: 2 / 4; }
+.sps-raster.is-erste-saison > .sps-leistung { grid-column: 1 / 3; }

@@ -58,12 +58,28 @@ export function marktwertAnzeigeText(a: MwAnzeige, stellen = 1): string {
 /** Mitte der sichtbaren Spanne (exakt: der Wert selbst). Nur für Schnitte und Ränge; verrät nichts, was die Spanne nicht zeigt. */
 export const marktwertAnzeigeMitte = (a: MwAnzeige): number => (a.von + a.bis) / 2;
 
+/** Sicherheitszuschlag auf die Breite der Summe: so liegt der wahre Kaderwert praktisch immer in der Spanne. */
+const SUMMEN_ZUSCHLAG = 1.5;
+
 /**
- * Summe mehrerer Anzeigen (Kaderwert eines fremden Teams): die Ränder addiert, also nur aus Sichtbarem, ohne Rückschluss auf Einzelwerte.
+ * Summe mehrerer Anzeigen (Kaderwert eines fremden Teams). Die Ränder zu addieren wäre viel zu weit: die Fehler einzelner Spieler
+ * gleichen sich aus. Darum Summe der Spannenmitten plus/minus die quadratisch addierten Halbbreiten. Alles aus Sichtbarem gerechnet,
+ * verrät also nichts; der wahre Wert liegt darin, aber nicht in der Mitte (jeder Spieler sitzt außermittig in seiner Spanne).
  * `null`, wenn keine Anzeige verschleiert ist (dann gilt die genaue Zahl wie bisher).
  */
 export function marktwertSummeVerdeckt(anzeigen: ReadonlyArray<MwAnzeige | null | undefined>): MwAnzeige | null {
   if (!anzeigen.some((a) => a && !a.exakt)) return null;
-  const summe = anzeigen.reduce((s, a) => ({ von: s.von + (a?.von ?? 0), bis: s.bis + (a?.bis ?? 0) }), { von: 0, bis: 0 });
-  return { von: Math.round(summe.von * 10) / 10, bis: Math.round(summe.bis * 10) / 10, exakt: false };
+  let unten = 0;
+  let oben = 0;
+  let quadrate = 0;
+  for (const a of anzeigen) {
+    if (!a) continue;
+    unten += a.von;
+    oben += a.bis;
+    quadrate += ((a.bis - a.von) / 2) ** 2;
+  }
+  const mitte = (unten + oben) / 2;
+  const halb = SUMMEN_ZUSCHLAG * Math.sqrt(quadrate);
+  // Nie weiter als die addierten Ränder (ein einzelner verdeckter Spieler behält seine Spanne).
+  return { von: r1(Math.max(unten, mitte - halb)), bis: r1(Math.min(oben, mitte + halb)), exakt: false };
 }
