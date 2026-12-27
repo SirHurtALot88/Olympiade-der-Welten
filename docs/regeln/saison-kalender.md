@@ -61,3 +61,18 @@ Ausbau der Delegation, nur Spiele mit Kalender. Der Mensch setzt je Team Grenzen
 - Grenzfälle bleiben beim Menschen: Gehalt über der Grenze, fremde Angebote, Abschiedsgedanken, Ablehnung, Gehaltsbudget, Apron, „lohnt sich nicht“.
 - Sie läuft nach jedem gewerteten Spieltag und jeder Woche ohne Spiel, **nie beim Klick auf eine Vorgabe** (nur die Trainingsregel wirkt sofort, sie ist umkehrbar). Wer eine Stufe selbst setzt, behält recht, bis der Spieler wieder frisch ist.
 - Anzeige bis P8 bei der Delegation (Einstellungen). Texte aus `assistent-stand.ts` (`erledigtZeilen`, `assistentinSatz`), damit die Startseite dasselbe sagt. Schreibweg `POST /api/assistent`.
+
+## Wochen mit Bildschirm (P4 bis P6)
+
+- Rahmen `app/foundation/saison-woche/` (`WochenSeite`, `WOCHEN_SEITEN`). `lib/season/kalender-sperre.ts` hält den Spieltag zu, solange eine Woche mit Seite offen ist (`WOCHEN_MIT_SEITE`); Wirkungen beim Wochenende stehen in `lib/season/wochen-wirkungen.ts`.
+
+## Winterpause (P5)
+
+Drei Wochen: anbieten, verhandeln, letztes Wort. Ein Bildschirm mit bis zu vier Zeilen (Verkauf, Kauf, Vertrag), gemerkt in `seasonState.winterpause` (nur Zeilenliste, Wochennotizen, „zurückgestellt“; der Rest kommt aus Angeboten und Kader).
+
+- Kein Spieltag läuft: kein Training, keine Erschöpfung, kein Spieltagsgeld, keine Fristen in Spieltagen.
+- **Ein Durchgang der Klubs je Woche**, erst beim Wochenende (`lib/season/winterpause-wirkung.ts`). Während der Woche beantwortet `/api/transfermarkt/angebote` nichts sofort; angenommene Wechsel laufen trotzdem gleich.
+- Woche 3 verfällt, was bei Menschen offen ist. Der Spielervermittler aus „Verträge bis zur Saisonmitte“ (`vertrags-mitte.md`) kommt erst dann, nach allen Angeboten.
+- Verlängern über denselben Verhandlungstisch wie überall (`VerlaengerungsTischHost`); „X C zusagen“ nimmt die Forderung der Vorschau.
+- „Die KI soll das machen“ beantwortet nur offene Anfragen für eigene Spieler und meldet fertig. Gekauft und verlängert wird nichts.
+- Offen: Verhandeln läuft über den bisherigen Weg (Preis nennen bzw. nachbessern); der neue Tisch hängt an `verhandelt` in `WinterpauseSeite`.
