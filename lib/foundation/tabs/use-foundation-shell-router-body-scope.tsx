@@ -1,4 +1,5 @@
 "use client";
+import { istNurErstesEintragenDesTeams, type MarktStand } from "@/lib/foundation/tabs/markt-wechsel";
 import { ARENA_ZWEITE_DISZIPLIN_EREIGNIS } from "@/lib/foundation/battle-arena/arena-spielende";
 import { findePlayoffRunde } from "@/lib/season/playoff-spielstand";
 import { offenePflichtBriefe } from "@/lib/ereignisse/buch";
@@ -8836,7 +8837,12 @@ export function useFoundationShellRouterBodyScope({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profilVertragsStand, playerProfileData?.playerId]);
+  const marktStandRef = useRef<MarktStand | null>(null);
   useEffect(() => {
+    const vorher = marktStandRef.current;
+    const jetzt = { saveId: activeSaveId, teamId: marketTeamId, source: readMeta.source };
+    marktStandRef.current = jetzt;
+    if (istNurErstesEintragenDesTeams(vorher, jetzt)) return;
     setMarketBuyPreview(null);
     setMarketBuyPreviewContext(null);
     setMarketBuyError(null);
@@ -8845,16 +8851,6 @@ export function useFoundationShellRouterBodyScope({
     setMarketBuySubject(null);
     setFoundationPanel(null);
   }, [activeSaveId, marketTeamId, readMeta.source]);
-
-  useEffect(() => {
-    setMarketBuyPreview(null);
-    setMarketBuyPreviewContext(null);
-    setMarketPreviewPlayerId(null);
-    setMarketBuyError(null);
-    setMarketBuySuccess(null);
-    setMarketBuySubject(null);
-    setFoundationPanel(null);
-  }, [marketTeamId]);
 
   useEffect(() => {
     if (!isTransferMarketViewActive || marketTeamId || !selectedTeamId) {
