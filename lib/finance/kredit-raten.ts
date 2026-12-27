@@ -568,6 +568,7 @@ export function bucheKreditRaten(
       seasonsRemaining: Math.max(0, Math.ceil(ratenOffenNeu / n)),
       missedPayments: missed,
       status,
+      ...(status === "paid" ? { bezahltSaisonId: gameState.season.id } : {}),
       ratenRest: { zins: r4(neueRestZins), tilgung: r4(neueRestTilg) },
     };
     return fortgeschrieben;

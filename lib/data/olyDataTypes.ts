@@ -2822,6 +2822,10 @@ export type LoanRecord = {
   zweck?: "saison";
   /** KM8 (`kreditGespraech`): der Geber stundet die naechste Rate (`zugesagt`), danach `genutzt` -- hoechstens einmal je Kredit. */
   stundung?: "zugesagt" | "genutzt";
+  /** Saison, in der der Kredit zurückgezahlt war. */
+  bezahltSaisonId?: string;
+  /** Nur bei vorzeitiger Ablösung: so viele Raten waren bis dahin bezahlt (Jahresraten-Kredit: so viele Saisons). */
+  abgeloestNachRaten?: number;
   /** Stempel `saisonKredit`: der Kredit eines KI-Klubs im Übergangsfenster zu dieser Saison (höchstens einer je Fenster). */
   uebergangsFensterSaison?: number;
   /**

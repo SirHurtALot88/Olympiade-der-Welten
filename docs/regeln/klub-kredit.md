@@ -23,6 +23,10 @@ Sätze, Untergrenze und Rahmen sind die aus `docs/regeln/zinsen.md`; hier stehen
 
 Ein Anruf um Geld gilt nur in seiner Saison und zwei Wochen lang; danach ist auch der zugesagte Satz weg.
 
+## Beziehung
+
+Ein zurückgezahlter Kredit zählt nur dann als gute Tat, wenn er nicht vorzeitig abgelöst wurde oder bis dahin mindestens eine halbe Saison lief, und je Klubpaar und Saison nur einmal. Sofort zurückzahlen bringt nichts.
+
 ## Ausland
 
 Nur für von Menschen geführte Klubs, bewusst zahm: nur Klubs, mit denen man schon ein Geschäft hatte, Zins = Leitzins + 2 Punkte (nie unter der Untergrenze), kein Nachlass, ein Auslandskredit gleichzeitig, höchstens ein Viertel der festen Einnahmen, ein Klub höchstens die Hälfte seiner Kasse. Geld und Raten laufen über seine Kasse. Die Angebote stehen auf der Kreditseite.

@@ -1113,6 +1113,7 @@ export function applyLoanSettlement(
         principalOutstanding: becomesPaid ? 0 : nextOutstanding,
         seasonsRemaining: nextSeasonsRemaining,
         status: becomesPaid ? ("paid" as const) : loan.status,
+        ...(becomesPaid ? { bezahltSaisonId: gameState.season.id } : {}),
       };
     }
     // defaulted_capitalized
@@ -1404,6 +1405,10 @@ export function applyEarlyPayoff(
           ? {
               ...entry,
               status: "paid" as const,
+              bezahltSaisonId: gameState.season.id,
+              abgeloestNachRaten: istRatenKredit(entry)
+                ? Math.max(0, entry.termSeasons * (entry.ratenJeSaison ?? 0) - (entry.ratenOffen ?? 0))
+                : Math.max(0, entry.termSeasons - entry.seasonsRemaining),
               principalOutstanding: 0,
               seasonsRemaining: 0,
               ...(istRatenKredit(entry) ? { ratenOffen: 0 } : {}),

@@ -9,11 +9,12 @@
  * Gebucht wird nur, was im Spielstand wirklich steht (Angebote zwischen Klubs, Kredite zwischen Klubs), jede Tat genau einmal.
  * Zwischen Menschen ändert das System keine Preise. Alle Zahlen sind ungemessene Startwerte.
  */
-import type { AngebotVorgangRecord, GameState, KlubTat, ManagerErinnerung } from "@/lib/data/olyDataTypes";
+import type { AngebotVorgangRecord, GameState, KlubTat, LoanRecord, ManagerErinnerung } from "@/lib/data/olyDataTypes";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { managerCharakterFuer } from "@/lib/ai/manager-charakter";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { klubGedaechtnisAktivFuer } from "@/lib/resolve/klub-gedaechtnis";
+import { kreditGespraechAktivFuer } from "@/lib/resolve/kredit-gespraech";
 import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
 
 /** Wie `istKiTeam` in ki-merkliste.ts, hier eigenstaendig: jenes Modul zieht Node-Kram mit, diese Datei laeuft auch im Browser. */
@@ -239,16 +240,30 @@ function tatenAusAngeboten(gameState: GameState): KlubTatEintrag[] {
   return taten;
 }
 
+/** Vorzeitig abgelöst zählt erst, wenn der Kredit eine halbe Saison lief (Jahresraten-Kredit: eine Rate). */
+function liefLangGenug(kredit: LoanRecord): boolean {
+  if (kredit.abgeloestNachRaten == null) return true;
+  return kredit.abgeloestNachRaten >= Math.max(1, Math.ceil((kredit.ratenJeSaison ?? 0) / 2));
+}
+
 function tatenAusKrediten(gameState: GameState): KlubTatEintrag[] {
   const taten: KlubTatEintrag[] = [];
+  // KM8 (`kreditGespraech`): sonst kauft man sich Freundschaft mit Leihen und sofort Zurückzahlen.
+  const streng = kreditGespraechAktivFuer(gameState);
+  // Streng: je Klubpaar und Saison zählt ein zurückgezahlter Kredit, der größte.
+  const zurueck = new Map<string, KlubTatEintrag>();
   for (const kredit of gameState.seasonState.loans ?? []) {
     // Auslandskredite (KM8) sind kein Verhaeltnis zwischen zwei Klubs der Liga.
     if (kredit.lenderType !== "team" || !kredit.lenderTeamId || !gameState.teams.some((t) => t.teamId === kredit.lenderTeamId)) continue;
     const geber = { werTeamId: kredit.lenderTeamId, gegenTeamId: kredit.borrowerTeamId, betrag: kredit.principalOriginal };
     if (kredit.missedPayments > 0) taten.push({ id: `verpasst:${kredit.loanId}:${gameState.season.id}`, tat: "kredit_verpasst", ...geber });
-    else if (kredit.status === "paid") taten.push({ id: `bezahlt:${kredit.loanId}`, tat: "kredit_zurueck", ...geber });
+    else if (kredit.status === "paid") {
+      if (streng && !liefLangGenug(kredit)) continue;
+      const id = streng && kredit.bezahltSaisonId ? `bezahlt:${kredit.lenderTeamId}>${kredit.borrowerTeamId}:${kredit.bezahltSaisonId}` : `bezahlt:${kredit.loanId}`;
+      if ((zurueck.get(id)?.betrag ?? -1) < kredit.principalOriginal) zurueck.set(id, { id, tat: "kredit_zurueck", ...geber });
+    }
   }
-  return taten;
+  return [...taten, ...zurueck.values()];
 }
 
 /** Wie voll eine Tat zählt: gute Taten über Geld nach ihrer Größe, Ärger immer ganz. */

@@ -5,6 +5,7 @@ import { bucheKreditRaten } from "@/lib/finance/kredit-raten";
 import { gespraechAnsicht, schlageVor, antworteAufAnruf, type Vorschlag } from "@/lib/klub/klub-gespraech";
 import { baueKlubAkteDetail } from "@/lib/klub/klub-akte-modell";
 import { geldAnrufVerfallen, klubHandelVon } from "@/lib/klub/klub-handel-lesen";
+import { klubGedaechtnisFortschreiben, klubWert } from "@/lib/klub/klub-beziehung";
 import { klubHandelFortschreiben } from "@/lib/klub/klub-handel-folgen";
 import { kiNimmtNicht, kreditMax, sageStundungZu, stundungMoeglich } from "@/lib/klub/klub-kredit";
 import { auslandKreditZins } from "@/lib/finance/ausland-kredit";
@@ -239,6 +240,31 @@ describe("Kredite im Klubgespräch (KM8)", () => {
     const gs = { ...basis, seasonState: { ...basis.seasonState, sponsorPayoutLogs: [{ teamId: "H-T", seasonId: "season-1", cashDelta: 40 }] } } as unknown as GameState;
     expect(kiNimmtNicht(gs, "H-T", 1, 10, 0.05)).toContain("Länger als 4");
     expect(kiNimmtNicht(gs, "H-T", 1, 3, 0.05)).toBeNull();
+  });
+
+  it("leihen und sofort zurückzahlen, mehrfach, macht keine Freunde", () => {
+    let gs = spielstand({ "T-G": 60 });
+    const vorher = klubWert(gs, "H-T", "T-G");
+    for (let i = 0; i < 6; i += 1) {
+      const kredit = originateLoan(gs, { borrowerTeamId: "T-G", lenderType: "team", lenderTeamId: "H-T", principal: 10, termSeasons: 3 }, { execute: true });
+      if (!kredit.ok) throw new Error(kredit.reason ?? "Kredit");
+      const ab = applyEarlyPayoff(kredit.gameState, kredit.loan!.loanId, { execute: true });
+      if (!ab.ok) throw new Error(ab.reason ?? "Ablösung");
+      gs = klubGedaechtnisFortschreiben(ab.gameState);
+    }
+    expect(gs.seasonState.loans!.filter((l) => l.status === "paid")).toHaveLength(6);
+    expect(klubWert(gs, "H-T", "T-G")).toBe(vorher);
+  });
+
+  it("nach einer halben Saison zählt die Rückzahlung, je Klub und Saison einmal", () => {
+    const basis = spielstand();
+    const kredit = (loanId: string, abgeloestNachRaten?: number) =>
+      ({ loanId, borrowerTeamId: "T-G", lenderType: "team", lenderTeamId: "H-T", principalOriginal: 10, principalOutstanding: 0, interestRatePerSeason: 0.1, termSeasons: 3, seasonsRemaining: 0, installmentPerSeason: 4, originatedSeasonId: "season-1", bezahltSaisonId: "season-1", status: "paid", missedPayments: 0, ratenJeSaison: 10, abgeloestNachRaten }) as unknown as LoanRecord;
+    const nach = (loans: LoanRecord[]) => klubWert(klubGedaechtnisFortschreiben({ ...basis, seasonState: { ...basis.seasonState, loans } } as GameState), "H-T", "T-G");
+    const ohne = klubWert(basis, "H-T", "T-G");
+    expect(nach([kredit("a", 4)])).toBe(ohne);
+    expect(nach([kredit("a", 5)])).toBeGreaterThan(ohne);
+    expect(nach([kredit("a", 5), kredit("b")])).toBe(nach([kredit("a", 5)]));
   });
 });
 
