@@ -111,7 +111,7 @@
     else{
       // cfg.schnell: liegt etwas Verlangtes ausserhalb des Bildes (langer Pass), faehrt die Kamera sofort hin.
       const draussen=!!(cfg.schnell&&punkte&&punkte.some(([x,y])=>{ const [sx,sy]=imBild(x,y,s.x,s.y,s.T); return sx<randL*0.5||sx>VW-randR*0.5||sy<R.oben*0.85||sy>H-R.unten*0.5; }));
-      const d=draussen?cfg.schnell:(cfg.daempfung||3), a=1-Math.exp(-d*dt), az=1-Math.exp(-(T<s.T?d*1.6:d*0.5)*dt);   // schnell heraus, gemaechlich heran
+      const d=draussen?cfg.schnell:((cfg.tempo&&cfg.tempo())||cfg.daempfung||3), a=1-Math.exp(-d*dt), az=1-Math.exp(-(T<s.T?d*1.6:d*0.5)*dt);   // schnell heraus, gemaechlich heran
       s.x+=(zx-s.x)*a; s.y+=(zy-s.y)*a; s.T+=(T-s.T)*az; s.t=fsT;
     }
     feldIsoKameraStaende[stelle]=feldIsoKameraStand=s;
@@ -263,7 +263,8 @@
       if(!q.pose.angriff)continue;
       const o=punkte.find(p=>p.u===q.pose.angriff); if(!o)continue;
       const seite=q.px<o.px?-1:1;
-      if(Math.abs(q.px-o.px)<46*kr.fig){ q.px=o.px+seite*46*kr.fig; q.py=o.py-6; }
+      const weg=(cfg.paarAbstand?cfg.paarAbstand():46)*kr.fig;
+      if(Math.abs(q.px-o.px)<weg){ q.px=o.px+seite*weg; q.py=o.py-6; }
     }
     for(const q of punkte){
       if(!q.pose||!q.pose.sturz||q.pose.seite)continue;   // die Disziplin darf die Fallrichtung vorgeben (Hockey: an der Bande ins Eis)
@@ -273,9 +274,9 @@
     // Kein Knaeuel: wer nicht beteiligt ist, rueckt quer zur Spielrichtung ein Stueck aus dem Zweikampf heraus.
     if(paar.length){
       const n=Math.hypot(kr.m[2],kr.m[3])||1, qx=kr.m[2]/n, qy=kr.m[3]/n;
-      const mx=paar.reduce((a,p)=>a+p.px,0)/paar.length, my=paar.reduce((a,p)=>a+p.py,0)/paar.length, frei=74*kr.fig;
+      const mx=paar.reduce((a,p)=>a+p.px,0)/paar.length, my=paar.reduce((a,p)=>a+p.py,0)/paar.length, frei=74*kr.fig*(cfg.platz?cfg.platz():1);
       for(const q of punkte){
-        if(q.pose||paar.some(o=>o.pose.angriff===q.u))continue;   // wer angegriffen wird, bleibt am Zweikampf (auch ohne eigene Pose)
+        if(q.pose||paar.some(o=>o.pose.angriff===q.u)||(cfg.bleibt&&cfg.bleibt(q.u)))continue;   // wer angegriffen wird, bleibt am Zweikampf (auch ohne eigene Pose)
         const dx=q.px-mx, dy=q.py-my, d=Math.hypot(dx,dy*(dy>0?0.75:1)); if(d>=frei)continue;   // davor (naeher an der Kamera) braucht es mehr Platz
         const seite=(dx*qx+dy*qy)<0?-1:1;
         q.px+=qx*seite*(frei-d); q.py+=qy*seite*(frei-d);

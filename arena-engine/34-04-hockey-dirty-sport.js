@@ -14,11 +14,11 @@
     zuschauer:2,            // eine Sekunde Spielzeit sind zwei Zuschauersekunden (ZEIT_DEHNUNG.hockey)
     haeufigkeit:0.1,        // wie oft einer von sich aus Streit sucht (der Check ist der Hauptanlass)
     rangeleiAb:25, duellAb:40, duellLust:3, schutzFrueh:0.8,
-    dauer:Object.freeze({rangelei:Object.freeze([2.5,4]), duell:Object.freeze([7,9])}),
+    dauer:Object.freeze({rangelei:Object.freeze([3,4.5]), abschirmen:3.5, duell:Object.freeze([7,9])}),
     ruheS:22,               // so viele Zuschauersekunden Ruhe nach einer Szene, bis die naechste beginnen darf
-    duelleJeSpiel:2,
+    duelleJeSpiel:1,
     checkAntwort:0.55, checkAntwortFoul:0.8, sternAufschlag:0.25,   // Anlass nach einem Check: wie oft einer losgeht
-    abstandM:1.15, duellAbstandM:1.6, schutzM:1.1, tempo:1.1,
+    abstandM:1.4, duellAbstandM:2.2, bankTempo:2.4, schutzM:1.1, tempo:1.1,
     wiederholung:Object.freeze([1,0.7,0.5])
   });
   let hkDs=null, HK_DS_EXPLIZIT=null, HK_DS_PROBE=null;
@@ -48,6 +48,10 @@
       erlaubt:(art,a,b)=>{
         if(art==="trick"||art==="eigener")return false;
         if(!feld(a)||!feld(b))return false;
+        // Kurz vor der Drittelsirene faengt nichts mehr an, die Pause schnitte die Szene ab.
+        const periode=(spieldauerVon("hockey")||240)/3, rest=periode-(fsT%periode);
+        if((art==="tackling"||art==="rangelei")&&rest<6)return false;
+        if(art==="duell"&&rest<9)return false;
         if(art==="duell")return S.d.duelle<S.W.duelleJeSpiel;
         if(art==="tackling")return S.d.t-S.letzteSzene>=S.W.ruheS;
         return true;
@@ -140,7 +144,8 @@
     // Waehrend des Nachbilds bleiben beide Duellanten, wo sie gekaempft haben (der Verlierer liegt dort), erst dann geht es zur Strafbank.
     const n=hkDs.d.nachbild;
     if(n&&hkDs.d.t<n.bis&&(u===n.a||u===n.b))return {x:u.x, y:u.y, tempo:0};
-    if(hkDsImKasten(u))return null;
+    // Wer bestraft ist, faehrt zuegig vom Eis auf die Bank.
+    if(hkDsImKasten(u)){ const z=strafbankZiel(u); return {x:z.x, y:z.y, tempo:hkDs.W.bankTempo}; }
     const S=hkDs, d=S.d, W=S.W, M=hkDsMass(), ort=d.c.ort;
     const px=(p)=>({x:p.x/M.mx, y:p.y/M.my, tempo:W.tempo});
     const s=dsSzeneVon(d,u);

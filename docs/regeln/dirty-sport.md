@@ -126,10 +126,10 @@ Läuft mit `dirtySport`, nie im Shootout; ohne Umschlag bitgleich.
 - **Verlust:** keine eigenen Kosten. Wer in einer Szene steckt, unterwegs ist oder benommen steht, zählt wie nicht auf dem Eis (kein Pass, kein Stockcheck, kein Abpraller); führt er den Puck, bleibt der liegen. Torwarte machen nicht mit.
 - **Schiri:** Gelb und Zeitstrafe = 2 Minuten auf der Strafbank (`verhaengeStrafe`), Rot = bis zum Ende. Duell: beide. Bei nur noch drei Feldspielern bleibt es bei der Ermahnung. Tore bleiben.
 - **Impact:** das erwartbar Verhinderte (nach der Eignung des Gestörten) kommt in den Wert des Störers bzw. Retters (`feldspielWertHockey`), nie auf den Spielstand. Derselbe gegen denselben: 100, 70, 50 %.
-- **Ruhe zwischen Szenen** 22 Zuschauersekunden, höchstens 2 Duelle je Spiel. Drittelpause beendet offene Szenen.
-- **Häufigkeit** (`HK_DS`, 24 Spiele, Spielstand-Kader, 6 gegen 6): je Spiel rund 6 Stöße, 0,6 Rangeleien, 0,6 Duelle, 1,8 Rettungen, 1,2 Karten.
-- **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=8, vier Saatströme): 6 gegen 6 im Mittel 0,79 (ohne 0,79), 3 gegen 3 0,79 (ohne 0,83). Kleinster Einzelstrom 0,765.
-- **Bild** (`61-32`): Gegenüberstehen quer zum Bild, Unbeteiligte blass, Schläger weg bei Rangelei und Duell, Duell-Tafel mit Kamera nah, der Balken des Verlierers ist erst beim letzten Schlag leer, dann fällt er.
+- **Ruhe zwischen Szenen** 22 Zuschauersekunden, höchstens 1 Duell je Spiel. Drittelpause beendet offene Szenen.
+- **Häufigkeit** (`HK_DS`, 24 Spiele, Spielstand-Kader, 6 gegen 6): je Spiel rund 6 Stöße, 0,8 Rangeleien, 0,5 Duelle, 1,5 Rettungen, 0,9 Karten.
+- **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=8, vier Saatströme), Mittel mit / ohne Regel: 6 gegen 6 0,78 / 0,79, 5 0,78 / 0,78, 4 0,81 / 0,79, 3 0,81 / 0,83, 2 0,76 / 0,76. Kleinster Einzelstrom 0,70 (2 gegen 2, ohne Regel ebenso).
+- **Bild** (`61-32`): Gegenüberstehen quer zum Bild, Unbeteiligte blass, Schläger weg bei Rangelei und Duell, Duell-Tafel mit Kamera nah, der Balken des Verlierers ist erst beim letzten Schlag leer, dann fällt er. Kamera nah an den Beteiligten, Texte in dunklen Kästen, Bestrafte laufen zügig zur Bank. Kurz vor der Pause beginnt keine neue Szene.
 - Sonden `__arena.hockeyDirtySport(an, werte)` und `hockeyDirtySportStand()`.
 
 ## Noch nicht gebaut

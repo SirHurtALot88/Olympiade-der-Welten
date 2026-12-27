@@ -419,17 +419,20 @@
     return !!(s&&(s.art==="duell"||s.art==="rangelei"))||!!(n&&d.t<n.bis&&(u===n.a||u===n.b));
   }
   const hkDsDuellPaar=()=>{ const d=hkDsBild(); if(!d)return null; const s=dsGross(d); if(s)return [s.a,s.b]; const n=d.nachbild; return n&&d.t<n.bis?[n.a,n.b]:null; };
-  // Unbeteiligte werden blass: im Duell alle anderen, sonst wer im Bild um eine Szene herumsteht.
-  function hkDsBlass(u){
-    const d=hkDsBild(); if(!d)return false;
-    const paar=hkDsDuellPaar();
-    if(paar)return u!==paar[0]&&u!==paar[1];
-    const teil=[]; for(const s of d.szenen){ teil.push(s.a,s.b); if(s.schuetzt)teil.push(s.schuetzt); }
-    if(!teil.length||teil.includes(u))return false;
-    const q=feldIsoBildPunkte.find(p=>p.u===u);
-    return !!q&&teil.some(v=>{ const p=feldIsoBildPunkte.find(o=>o.u===v); return p&&Math.hypot(p.px-q.px,p.py-q.py)<110; });
+  // WOHIN DIE KAMERA SCHAUT: das Duell, sonst die laufende Szene, sonst der Beschuetzer unterwegs. `teil` steht frei, alle anderen werden blass.
+  function hkDsFokus(){
+    const d=hkDsBild(); if(!d)return null;
+    const paar=hkDsDuellPaar(); if(paar)return {duell:true, teil:paar};
+    const s=d.szenen.find(x=>x.art!=="hilfe");
+    if(s)return {duell:false, teil:s.schuetzt?[s.a,s.b,s.schuetzt]:[s.a,s.b]};
+    const h=d.helfer[0]; return h?{duell:false, teil:[h.u,h.opfer,h.gegen]}:null;
   }
-  const hkDsZoom=()=>hkDsDuellPaar()?1.6:1;
+  const hkDsBlass=(u)=>{ const f=hkDsFokus(); return !!f&&!f.teil.includes(u); };
+  const hkDsBleibtStehen=(u)=>{ const f=hkDsFokus(); return !!f&&f.teil.includes(u); };
+  const hkDsZoom=()=>{ const f=hkDsFokus(); return !f?1:f.duell?2.5:1.8; };
+  const hkDsPlatz=()=>hkDsFokus()?1.8:1;
+  const hkDsPaarAbstand=()=>{ const f=hkDsFokus(); return !f?46:f.duell?78:60; };
+  const hkDsTempo=()=>hkDsFokus()?7:0;
   // Die Figur selbst: Schlag- oder Treffer-Bilder statt Lauf. Wer mit Bogen oder Zauber kaempft, rempelt (seine Angriffs-Bilder schiessen).
   function hkDsFigurMalen(kr,u,px,py,P,zeichnen){
     const alt={art:u.vizArt, prog:u.vizArtProg};
@@ -447,11 +450,12 @@
   }
   const d0Zeit=()=>hkDs?hkDs.d.t:0;
   // Balken im Duell: keiner ist leer, bevor der letzte Schlag sitzt.
+  // Jeder Treffer zieht sichtbar mehr ab, je weiter das Duell ist; der Verlierer ist bis zum letzten Schlag fast leer, dann ganz. Nur Anzeige.
   function hkDsAnzeige(d){
-    const n=d.nachbild, rest=(k,a,b,leer)=>new Map([a,b].map(u=>[u,u===leer?0:Math.max(0.12,k.get(u))]));
+    const n=d.nachbild, rest=(k,a,b,p,leer)=>new Map([a,b].map(u=>[u,u===leer?0:Math.max(0.1,1-(1-k.get(u))*(1+1.6*p))]));
     return {...d,
-      szenen:d.szenen.map(s=>s.art==="duell"?{...s,kraft:rest(s.kraft,s.a,s.b,null)}:s),
-      nachbild:n&&{...n, kraft:rest(n.kraft,n.a,n.b,hkDsSeit(n,d)>=0.3?(n.sieger===n.a?n.b:n.a):null)}};
+      szenen:d.szenen.filter(s=>s.art==="duell").map(s=>({...s,kraft:rest(s.kraft,s.a,s.b,Math.min(1,s.schlaege.length/s.anzahl),null)})),
+      nachbild:n&&{...n, kraft:rest(n.kraft,n.a,n.b,1,hkDsSeit(n,d)>=0.3?(n.sieger===n.a?n.b:n.a):null)}};
   }
   function hkDsMarken(kr,punkte){
     const d=hkDsBild(); if(!d)return;
@@ -460,11 +464,20 @@
     const schirm=(u)=>{ const p=punkte.find(q=>q.u===u), b=p?[p.px,p.py]:kernPunkt(kr,u.x,u.y); return {x:b[0], y:b[1], h:kr.fig*74}; };
     const bild=hkDsAnzeige(d);
     dsZeichne(ctx,bild,{w:W,h:H*1.45,schirm,farbe:(u)=>css(u.side===0?"--home":"--away"),oben:H*0.11/1.45,karten:{gelb:ok(HK_DS_KARTEN.gelb),rot:ok(HK_DS_KARTEN.rot)}});
+    // Szenentexte im dunklen Kasten: auf dem weissen Eis ist freie Schrift nicht lesbar.
     for(const s of d.szenen){
-      if(s.art!=="abschirmen"||!s.schuetzt)continue;
-      const a=schirm(s.a), b=schirm(s.b), h=schirm(s.schuetzt), x=(a.x+b.x)/2;
-      if(s.t<0.5)dsStrahlen(ctx,x,(a.y+b.y)/2-a.h*0.55,a.h*0.6,s.t/0.5);
-      dsSchildchen(ctx,s.a.n+(s.t<0.7?" stellt sich vor "+s.schuetzt.n:" blockt ab!"),x,Math.max(a.y,b.y,h.y)+48,"#ffd34d",17);
+      const a=schirm(s.a), b=schirm(s.b), x=(a.x+b.x)/2, mitte=(a.y+b.y)/2-a.h*0.55, oben=Math.min(a.y-a.h,b.y-b.h)-18;
+      if(s.art==="tackling"){
+        const k=s.t/s.dauer; if(k<0.45)dsStrahlen(ctx,x,mitte,a.h*0.55,k/0.45);
+        dsSchildchen(ctx,s.sitzt?(s.dreckig?"VON HINTEN!":"SCHUBS!"):"HÄLT STAND",x,oben,"#ffd34d",19);
+      } else if(s.art==="rangelei"){
+        dsStrahlen(ctx,x,mitte,a.h*0.45,(s.t%0.55)/0.55);
+        dsSchildchen(ctx,"GERANGEL",x,oben,"#ffd34d",19);
+      } else if(s.art==="abschirmen"&&s.schuetzt){
+        const h=schirm(s.schuetzt);
+        if(s.t<0.5)dsStrahlen(ctx,x,mitte,a.h*0.6,s.t/0.5);
+        dsSchildchen(ctx,s.a.n+(s.t<0.9?" stellt sich vor "+s.schuetzt.n:" blockt ab!"),x,Math.max(a.y,b.y,h.y)+48,"#ffd34d",19);
+      }
     }
   }
 
@@ -529,6 +542,7 @@
     for(const u of FSTEAM[0].concat(FSTEAM[1])){
       if(!(u.strafeBis>fsT))continue;
       const duell=hkDsDuellPaar(); if(duell&&duell.includes(u))continue;   // waehrend des Duells sagt es die Tafel (zwei Schilder laegen uebereinander)
+      const ziel=strafbankZiel(u); if(Math.hypot(u.x-ziel.x,u.y-ziel.y)>46)continue;   // das Schild erst auf der Bank
       const p=q(u); if(!p)continue;
       const r=Math.max(0,Math.ceil((u.strafeBis-fsT)*zeitFaktor())), text="STRAFBANK "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0");
       ctx.font="700 12px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -544,9 +558,10 @@
   const hkIsoOrt=(u)=>hkIsoStellung(u)||u;   // die gezeigte Stelle
   function hkIsoPassen(){
     const alle=FSTEAM[0].concat(FSTEAM[1]);
-    // Duell: die Kamera gehoert den beiden (samt Platz fuer Koepfe und Schrift).
-    const paar=hkDsDuellPaar();
-    if(paar){ const x=(paar[0].x+paar[1].x)/2, y=(paar[0].y+paar[1].y)/2; return [[paar[0].x,paar[0].y],[paar[1].x,paar[1].y],[x-110,y],[x+110,y],[x-70,y-70],[x+70,y+70]]; }
+    // Streit: die Kamera gehoert den Beteiligten (samt Platz fuer Koepfe und Schrift).
+    const f0=hkDsFokus();
+    if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell?45:60;
+      return f0.teil.map(u=>[u.x,u.y]).concat([[x-r,y],[x+r,y],[x-r*0.7,y-r*0.7],[x+r*0.7,y+r*0.7]]); }
     const tor=hkIsoTorFloat();
     if(tor&&tor.life>1.1){ const u=hkIsoMann(tor._spieler); if(u)return [[u.x,u.y],[korbXVon(u.side),H/2],[korbXVon(u.side),H/2-60]]; }
     if(done||!fsLive||fsT<1.2||fsLive.viertelpause)return alle.map(u=>{ const o=hkIsoOrt(u); return [o.x,o.y]; });
@@ -580,6 +595,6 @@
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
     T:30, Tmin:11, fig:1.15, rand:{seite:70,oben:112,unten:82}, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
     mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, ballOben:true,
-    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:hkDsZoom,blass:hkDsBlass, marken:hkIsoMarken, figur:hkIsoFigurRahmen, stellung:hkIsoStellung
+    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:hkDsZoom,blass:hkDsBlass,platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:hkDsTempo, marken:hkIsoMarken, figur:hkIsoFigurRahmen, stellung:hkIsoStellung
   });
   // </hash-aus>
