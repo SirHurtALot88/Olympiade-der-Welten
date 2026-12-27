@@ -25,9 +25,10 @@ const SCHREIBE = args.includes("--schreibe");
 // "neu" die Regel "neu2". `--nur=a,b` misst nur diese Schluessel und mischt sie in die vorhandene Datei (die anderen Eintraege bleiben unveraendert).
 const NUR_ARG = args.find((a) => a.startsWith("--nur="));
 // 07.12. (docs/design/tennis-rho-sym-07-12.md): "tennis-neu2" = Tennis "alt" gegen "neu2" (Wurfstreuung nur unter neu2); "tennis" bleibt "alt" gegen "neu".
-const ALLE = ["showcase", "speed-schach", "eiskunstlauf", "fechten", "tennis", "i-spy", "breaking", "breaking-gauntlet", "tennis-neu2"];
+// 27.12. (docs/regeln/ispy-ruhig.md): "i-spy-ruhe" = I-Spy "neu" (Referenz) gegen "neu2" mit ruhiger Schatzsuche (Regel ispyRuhe).
+const ALLE = ["showcase", "speed-schach", "eiskunstlauf", "fechten", "tennis", "i-spy", "i-spy-ruhe", "breaking", "breaking-gauntlet", "tennis-neu2"];
 const DISZ = NUR_ARG ? NUR_ARG.slice(6).split(",") : ALLE;
-const NEU2 = { "i-spy": 1, breaking: 1, "breaking-gauntlet": 1 };
+const NEU2 = { "i-spy": 1, "i-spy-ruhe": 1, breaking: 1, "breaking-gauntlet": 1 };
 const DATEI = path.join(WURZEL, "data/generated/dauer-wert-faktor.json");
 const KS = [2, 3, 4, 5, 6];
 const fam = ladeKaderFamilieAusDatei(process.env.OLY_KADER_FAMILIE ?? path.join(WURZEL, "data/generated/kaderfamilie-live-save.json"));
@@ -39,10 +40,12 @@ const quantil = (arr, p) => { const s = [...arr].sort((a, b) => a - b); const i 
 const runde = (x) => Math.round(x * 1000) / 1000;
 
 async function messe(schluessel, k, regelAlt) {
-  const d = schluessel === "breaking-gauntlet" ? "breaking" : schluessel === "tennis-neu2" ? "tennis" : schluessel;
+  const d = schluessel === "breaking-gauntlet" ? "breaking" : schluessel === "tennis-neu2" ? "tennis" : schluessel === "i-spy-ruhe" ? "i-spy" : schluessel;
+  const ruhe = schluessel === "i-spy-ruhe" && regelAlt !== "alt";
   const regel = NEU2[schluessel] ? (regelAlt === "alt" ? "neu" : "neu2") : schluessel === "tennis-neu2" ? (regelAlt === "alt" ? "alt" : "neu2") : regelAlt;
-  return seite.evaluate(({ d, k, regel, n, familie, gauntlet }) => {
+  return seite.evaluate(({ d, k, regel, n, familie, gauntlet, ruhe }) => {
     const A = window.__arena; A.dauerBloecke(regel); if (gauntlet) A.breakingFormat("gauntlet");
+    if (d === "i-spy") A.ispyRuhe(ruhe);
     try {
       const x = A.disziplinProbe(d, { n, kaderFamilie: familie, jeSeite: k, seitenDiag: true });
       const alle = x.varianten ? x.varianten.flatMap((v) => v.spiele) : x.spiele;
@@ -50,8 +53,8 @@ async function messe(schluessel, k, regelAlt) {
         werte: alle.flatMap((s) => s.teilnehmer.map((t) => t.wert)),
         margen: alle.map((s) => Math.abs(s.seiten[0] - s.seiten[1])),
       };
-    } finally { A.dauerBloecke(null); if (gauntlet) A.breakingFormat(null); }
-  }, { d, k, regel, n: SPIELE, familie: fam.familie, gauntlet: schluessel === "breaking-gauntlet" });
+    } finally { A.dauerBloecke(null); if (gauntlet) A.breakingFormat(null); if (d === "i-spy") A.ispyRuhe(null); }
+  }, { d, k, regel, n: SPIELE, familie: fam.familie, gauntlet: schluessel === "breaking-gauntlet", ruhe });
 }
 
 const ergebnis = NUR_ARG && existsSync(DATEI)

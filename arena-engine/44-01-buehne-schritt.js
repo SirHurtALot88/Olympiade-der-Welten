@@ -98,7 +98,7 @@
         if(BB().duett)kuerEnthuellungSchwebe(u,r,versuchBig);
         // WETTESSEN (Uebersichts-Paket 03.11., PR 1): "+Delta" in der Einheit des Tages, nicht in
         // Punkten -- dieselbe Skala wie die Tafel, ueber der der Schweber jetzt steht.
-        else schwebe({x:0,y:0,txt:BB().wettessen?"+"+wettessenWuerstchenText(wettessenWuerstchen(r.punkte)):"+"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
+        else if(!(r.ruhe&&!r.punkte))schwebe({x:0,y:0,txt:BB().wettessen?"+"+wettessenWuerstchenText(wettessenWuerstchen(r.punkte)):"+"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
       }
       // KUEHNER VERSUCH — PUNKTESIEG!-Pops: aus demselben Grund wie der kg/X-
       // Schweber oben jetzt in hebenTickerAmUrteil() (Lampen-Moment), nicht mehr hier.

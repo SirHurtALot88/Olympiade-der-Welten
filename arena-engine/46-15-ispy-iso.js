@@ -147,7 +147,7 @@
   function isiZeiten(u,art,d){
     const T=ispyVizZyklus(art), r=d>=0&&u.runden?u.runden[d]:null, skill=r?ISPY_RAETSEL_SUBSKILL[r.art]:null;
     const ende=(skill&&u[skill]>=ISPY_VIZ_STARK_SCHWELLE)?ISPY_VIZ_SUCHE_STARK_ENDE:ISPY_VIZ_SUCHE_SCHWACH_ENDE;
-    return {T,geh:T*ISPY_VIZ_GEHEN_ANTEIL,ende:T*ende,r};
+    return {T,geh:T*ISPY_VIZ_GEHEN_ANTEIL,ende:r&&r.versuch==="an"?T*1e6:T*ende,r};   // ruhig: wer ansetzt, hat in diesem Zug noch kein Ergebnis
   }
   const isiGegner=(u,r)=>r&&r.schubs?TEILNEHMER.find(x=>x.side!==u.side&&x.n===r.schubs.gegner):null;
   const isiStossKey=(u,g,d)=>d+"|"+(u.side===0?u.n+"|"+g.n:g.n+"|"+u.n);
@@ -339,7 +339,7 @@
     for(const o of liste){
       if(o.stoss&&o.stoss.S.rolle==="taeter"&&(o.stoss.S.ausgang==="treffer"||o.stoss.S.ausgang==="foul")&&o.stoss.c>0.2&&o.stoss.c<0.5)
         isiKamera(o.stoss.gegner.x,o.stoss.gegner.y-20);
-      else if(o.phase==="ergebnis"&&o.r&&o.r.stufe===3&&o.r.ereignis===art.erfolgWort&&o.alter-o.z.ende<0.25)isiKamera(o.x,o.y-20);
+      else if(o.phase==="ergebnis"&&o.r&&o.r.stufe===3&&(o.r.ereignis===art.erfolgWort||o.r.versuch)&&o.alter-o.z.ende<0.25)isiKamera(o.x,o.y-20);
     }
     const zoom=isiZoom(); isiSt.zoom=zoom?zoom.z:1;
     ctx.save();
@@ -365,6 +365,8 @@
           const o=am[am.length-1], r=o.r, q=Math.max(0,Math.min(1,(o.alter-o.z.geh)/Math.max(0.01,o.z.ende-o.z.geh)));
           offen=false; laeuft=true; stufe=r.stufe||stufe;
           fortschritt=r.fv!=null&&r.fn!=null?r.fv+(r.fn-r.fv)*q:(r.ereignis===art.erfolgWort?q:Math.min(q,0.86));
+          // ruhig: beim Knackversuch bleibt der Balken bis zum Ergebnis voll (kein Vorwegnehmen eines Fehlversuchs).
+          if(r.versuch==="erg")fortschritt=1; else if(r.versuch)fortschritt=r.fv+(1-r.fv)*(r.versuch==="an"?Math.min(1,q*1e6/0.6):q);
         }
         faecher.push({side,f,fach,stufe,offen,fortschritt,laeuft});
         ctx.save(); ctx.globalAlpha=laeuft?0.55:0.3; ctx.fillStyle=farben[side]; isiRaute(fach.x,fach.y+9,29,14.5); ctx.fill();
@@ -399,7 +401,7 @@
       o.k8=k8; o.geht=geht||!!(o.stoss&&Math.abs(o.dx)+Math.abs(o.dy)>2);
       o.zx=0; o.zy=Math.sin(clk*5+o.u.id)*0.7;
       if(o.phase==="ergebnis"){
-        const a=o.alter-o.z.ende, ok=o.r&&o.r.ereignis===art.erfolgWort, wenig=o.r&&o.r.fv!=null&&(o.r.fn-o.r.fv)<0.15;
+        const a=o.alter-o.z.ende, ok=o.r&&o.r.ereignis===art.erfolgWort, wenig=o.r&&(o.r.ruhe?!!o.r.versuch:o.r.fv!=null&&(o.r.fn-o.r.fv)<0.15);
         if(ok&&a<0.4)o.zy-=Math.sin(a/0.4*Math.PI)*12;
         else if(!ok&&wenig&&a<0.35)o.zx=Math.sin(a*40)*3;
       }
@@ -457,16 +459,36 @@
       isiTafel(k.l,k.t,w,13,farben[u.side]);
       ctx.fillStyle="#f2efe6"; ctx.textAlign="center"; ctx.textBaseline="middle"; setzeFont(ctx,"700 11px "+ISI_SCHRIFT); ctx.fillText(text,(k.l+k.r)/2,k.t+7);
     }
+    // ---- Spannung (ruhig): wer am Knackversuch sitzt, hat einen pulsierenden Ring um sein Fach und ein Fragezeichen ----
+    for(const o of liste){
+      if(o.phase!=="suchen"||!o.r||!o.r.versuch||o.r.versuch==="sofort"||o.s.idx==null)continue;
+      const p=orte.get(o.s.idx); if(!p)continue;
+      const fach=isiFach(p,o.u.side), puls=0.5+0.5*Math.sin(clk*9);
+      ctx.save(); ctx.strokeStyle="#f2d75a"; ctx.globalAlpha=0.55+0.4*puls; ctx.lineWidth=2.6; isiRaute(fach.x,fach.y+9,36+7*puls,18+3.5*puls); ctx.stroke(); ctx.restore();
+      isiText("?",o.x,o.y-62-3*puls,"#f2d75a",22+4*puls,"800");
+    }
     // ---- Ueber den Figuren: Reaktion, Warten, Punktgewinn, fliegender Fund ----
     for(const o of liste){
       if(o.phase==="gehen"&&o.r&&o.r.reaktion)isiText("!",o.x,o.y-60,"#f2d75a",18,"800");
       if(o.phase==="idle")isiText("…",o.x,o.y-58,"#c3cad8",14);
       if(o.phase!=="ergebnis"||!o.r)continue;
       const t=Math.max(0,Math.min(1,(o.alter-o.z.ende)/Math.max(0.01,o.z.T-o.z.ende)));
+      // ruhig: das Ergebnis des Knackversuchs steht gross ueber der Figur, der Fehlversuch mit seinem Grund.
+      if(o.r.versuch&&o.r.versuch!=="an"){
+        const ok=o.r.ereignis===art.erfolgWort, a=Math.min(1,(o.alter-o.z.ende)/0.25), px=Math.round(13+4*a);
+        const txt=ok?"✔ geknackt!":"✘ "+(o.r.grund||"misslungen");
+        ctx.save(); ctx.globalAlpha=1-Math.max(0,t-0.8)*5;
+        setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT);
+        const bw=ctx.measureText(txt).width+14, bx=Math.max(4,Math.min(W-bw-4,o.x-bw/2)), by=o.y-78;
+        isiTafel(bx,by,bw,px+7,ok?"#8fe39a":"#ff8a6a");
+        isiText(txt,bx+bw/2,by+(px+7)/2+0.5,ok?"#8fe39a":"#ffb39c",px,"800");
+        ctx.restore();
+      }
       if(o.r.punkte>0){
         const gross=o.r.stufe===3&&o.r.ereignis===art.erfolgWort;
-        let ny=o.y-58; while(ny>o.y-112&&frei({l:o.x-18,r:o.x+18,t:ny-9,b:ny+9}))ny-=13;   // ueber einem Namensschild hinweg
-        ctx.save(); ctx.globalAlpha=1-t*t; isiText("+"+o.r.punkte,o.x,ny-t*18,gross?"#8fe39a":"#ffffff",gross?19:14,"800"); ctx.restore();
+        let ny=o.r.versuch?o.y-96:o.y-58; while(ny>o.y-112&&frei({l:o.x-18,r:o.x+18,t:ny-9,b:ny+9}))ny-=13;   // ueber einem Namensschild hinweg
+        const spur=o.r.versuch&&o.r.ereignis!==art.erfolgWort;   // ruhig: nach einem Fehlversuch nur die kleine graue Spur-Gutschrift
+        ctx.save(); ctx.globalAlpha=1-t*t; isiText("+"+o.r.punkte,o.x,ny-t*18,spur?"#c3cad8":gross?"#8fe39a":"#ffffff",spur?12:gross?19:14,"800"); ctx.restore();
       }
       if(o.r.ereignis===art.erfolgWort&&t<1){
         const x1=o.u.side===0?66:W-66, y1=356, x0=o.x, y0=o.y-30, e=t*t*(3-2*t), blatt=isiBild("zettel");
@@ -502,6 +524,7 @@
     ispyIsoStand:()=>{ if(!ispyIsoAktiv()||!TEILNEHMER.length)return null;
       return {thema:isiSt.thema,zoom:isiSt.zoom,orte:isiSt.orte?[...isiSt.orte.values()].map(p=>({idx:p.idx,x:Math.round(p.x),y:Math.round(p.y),aktiv:p.aktiv})):[],
         figuren:isiSt.liste.map(o=>({n:o.u.n,side:o.u.side,zug:o.s.d,phase:o.phase,idx:o.s.idx,x:Math.round(o.x),y:Math.round(o.y),blick:o.k8,
+          versuch:(o.r&&o.r.versuch)||null,ok:!!(o.r&&o.r.ereignis===BUEHNE_ART["i-spy"].erfolgWort),
           stoss:o.stoss?{c:Math.round(o.stoss.c*100)/100,rolle:o.stoss.S.rolle,ausgang:o.stoss.S.ausgang,gegner:o.stoss.S.gegner}:null}))}; },
   }; }
   // </hash-aus>

@@ -64,6 +64,7 @@ import { battlefieldBundFuer, battlefieldBundUmschlag } from "@/lib/resolve/batt
 import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
+import { ispyRuheFuer, ispyRuheUmschlag } from "@/lib/resolve/ispy-ruhe";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
 import { spurtTackleNaeheFuer, spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolFuer, takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
@@ -203,6 +204,8 @@ export type ArenaFormatByDisciplineId = {
   fechtenPlanke?: "planke";
   /** BASKETBALL REBOUND "KRAFT" (19.12., lib/resolve/basketball-rebound.ts, F16): nur die neue Regel reist mit (Rebound-Gerangel mit Power, Health und Groesse); ohne Feld rechnet der Motor die reine Zweitchance. Nur Basketball und "alle". */
   basketballRebound?: "kraft";
+  /** ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): nur die neue Regel reist mit (ruhige Schatzsuche mit Fehlversuchen). Nur I-Spy und "alle". */
+  ispyRuhe?: "ruhig";
   climbing?: ClimbingFormat;
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
@@ -312,6 +315,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof fechtenPlankeFuer>[0] &
     Parameters<typeof spurtTackleNaeheFuer>[0] &
     Parameters<typeof basketballReboundFuer>[0] &
+    Parameters<typeof ispyRuheFuer>[0] &
     Parameters<typeof takeshiPoolFuer>[0] &
     Parameters<typeof sozialBausteinFuer>[0] &
     Parameters<typeof charakterAnweisungenFuer>[0] &
@@ -339,7 +343,10 @@ export function arenaFormatByDisciplineId(
   const mitPlanke = planke.fechtenPlanke ? { ...(mitTdm ?? {}), ...planke } : mitTdm;
   // BASKETBALL REBOUND "KRAFT" (19.12., F16): nur fuer Basketball (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor die reine Zweitchance.
   const reb = disziplin === "basketball" || disziplin === "alle" ? basketballReboundUmschlag(gameState, matchdayId) : {};
-  const mitReb = reb.basketballRebound ? { ...(mitPlanke ?? {}), ...reb } : mitPlanke;
+  const mitReb0 = reb.basketballRebound ? { ...(mitPlanke ?? {}), ...reb } : mitPlanke;
+  // ISPY_RUHE (27.12.): nur fuer I-Spy (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
+  const ruhe = disziplin === "i-spy" || disziplin === "alle" ? ispyRuheUmschlag(gameState, matchdayId) : {};
+  const mitReb = ruhe.ispyRuhe ? { ...(mitReb0 ?? {}), ...ruhe } : mitReb0;
   // TAKESHI-POOL (18.12., Scheibe 3b): nur fuer Takeshi (und "alle"); nur der Wert "pool" reist mit, ohne Feld rechnet der Motor das heutige Takeshi.
   const pool = disziplin === "takeshis-castle" || disziplin === "alle" ? takeshiPoolUmschlag(gameState, matchdayId) : {};
   const mitPool = pool.takeshiPool ? { ...(mitReb ?? {}), ...pool } : mitReb;

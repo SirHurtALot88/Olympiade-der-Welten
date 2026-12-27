@@ -28163,9 +28163,27 @@
   // WURFSTREUUNG JE DAUER-REGEL (07.12., docs/design/tennis-rho-sym-07-12.md): die Stauchung des Wurfs je Durchgang
   // (art.wurfStreuung, heute nur Tennis) gilt nur unter "neu2"; "alt"/"neu" bekommen null = ungestaucht, bit-gleich zum Stand davor.
   function buehneWurfStreuung(art){ return (art&&art.wurfStreuung!=null&&dauerRegel()==="neu2")?art.wurfStreuung:null; }
+  // ===== I SPY RUHIG (27.12., docs/regeln/ispy-ruhig.md) =====
+  // Chris 27.12.: "i spy sachen muessen etwas laenger dauern und ggf. auch mal fehlschlagen damit die punkte sich nicht krass
+  // ueberschlagen sondern man dem geschehen auch mal folgen kann". Nur neue Spiele (Stempel `seasonState.ispyRuhe`, Umschlag
+  // `formatByDisciplineId.ispyRuhe="ruhig"`); ohne Feld rechnet die Schatzsuche Zeichen fuer Zeichen wie bisher.
+  // `zuege` [Hallen, Zuege je Halle], `aufwand` und `mindest` (Zuege mindestens) je Stufe, ab Stufe `ansetzen` ein eigener
+  // Ansatz-Zug vor dem Ergebnis, `chance` je Stufe + `steil` je Punkt Koennen ueber 50, `nerven` Anteil NERVEN am Koennen,
+  // `rueckfall` Balkenstand nach einem Fehlversuch, `spur` Punkteanteil eines Fehlversuchs, `stoss` Abzug beim Gerempelt-Werden.
+  const ISPY_RUHE={
+    zuege:[2,16], aufwand:{1:2,2:3.2,3:5}, ansetzen:2,
+    chance:{1:0.88,2:0.76,3:0.64}, steil:0.022, min:0.12, max:0.95, nerven:0.35, rueckfall:0.5, spur:0.9, stoss:0.15, teil:0.85, ueber:1
+  };
+  let ISPY_RUHE_EXPLIZIT=null;
+  function ispyRuhig(){
+    if(ISPY_RUHE_EXPLIZIT!=null)return ISPY_RUHE_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId;
+    return !!f&&f.ispyRuhe==="ruhig";
+  }
   // [Bloecke(, Durchgaenge je Block)] der Disziplin bei Kadergroesse k nach der Dauer-Regel; `null` = Regel "alt" oder ohne Eintrag.
   function dauerBloeckeFuer(d){
     const r=dauerRegel(); if(r==="alt")return null;
+    if(d==="i-spy"&&r==="neu2"&&ispyRuhig())return ISPY_RUHE.zuege;
     const t=(r==="neu2"?DAUER_BLOECKE_NEU2:DAUER_BLOECKE)[d]; if(!t)return null;
     return t;
   }
@@ -34811,7 +34829,29 @@
     return Math.max(ISPY_KNACK.tempoMin,Math.min(ISPY_KNACK.tempoMax,
       Math.pow(Math.max(1,K||0)/ISPY_KNACK.tempoRef,ISPY_KNACK.tempoExp)));
   }
-  function ispyAufwand(stufe){ return (ISPY_V2.aufwand[stufe]||1)*ISPY_V2.aufwandSkala; }
+  // I SPY RUHIG (27.12., Werte: ISPY_RUHE in 40-17): je gebautem Spiel festgehalten, damit ein Spiel nie mittendrin wechselt.
+  let ISPY_RUHIG_SPIEL=false;
+  function ispyAufwand(stufe){ return ISPY_RUHIG_SPIEL?(ISPY_RUHE.aufwand[stufe]||1):(ISPY_V2.aufwand[stufe]||1)*ISPY_V2.aufwandSkala; }
+  // ERFOLGSCHANCE EINES KNACKVERSUCHS: Koennen am gewaehlten Weg plus Nerven, muede Spieler schlechter, Gerempelte deutlich.
+  function ispyChance(u,skill,stufe,ermued,gestoert){
+    const R=ISPY_RUHE, K=((1-R.nerven)*ispyKEff(u,skill)+R.nerven*(u.NERVEN||0))*ermued;
+    return Math.max(R.min,Math.min(R.max,(R.chance[stufe]||0.7)+(K-50)*R.steil-(gestoert?R.stoss:0)));
+  }
+  // GRUND EINES FEHLVERSUCHS, aus den Werten der Figur abgelesen (nie ein blosses "Pech").
+  function ispyFehlGrund(u,skill,art,ermued,gestoert){
+    if(gestoert)return "wird gestört";
+    if(ermued<0.85)return "Konzentration weg";
+    if((u.NERVEN||0)<ispyKEff(u,skill)-8)return "Nerven flattern";
+    return art==="logik"?"verrechnet sich":art==="verhoer"?"Zeuge macht dicht":"Schloss klemmt";
+  }
+  // Ortswert ruhig: erwartete Punkte je Zug bis zum Ergebnis (Fuellzuege plus Ansatz-Zug).
+  function ispyWertRuhig(t,tempo,faktor,istAktuell,restTicks,p){
+    const R=ISPY_RUHE, E=ispyAufwand(t.stufeAktuell), rest=Math.max(0,E-t.fortschritt);
+    const zuege=Math.max(1,Math.ceil(rest/Math.max(1e-6,tempo)-1e-9))+(t.stufeAktuell>=R.ansetzen?1:0)+(istAktuell?0:ISPY_V2.laufVerlust);
+    const PW=ISPY_PUNKTWERT[t.stufeAktuell]*faktor, TA=R.teil, anteil=PW*TA*rest/E;
+    const w=(p*(anteil+PW*(1-TA))+(1-p)*anteil*R.spur)/zuege;
+    return zuege<=restTicks?w:w*0.02;
+  }
   // ERWARTETE PUNKTE JE TICK an Truhe t bei Tempo `tempo` (ohne Zufall), Restzeit beachtet.
   function ispyWert(t,tempo,faktor,istAktuell,restTicks){
     const E=ispyAufwand(t.stufeAktuell), rest=Math.max(0,E-t.fortschritt);
@@ -34835,13 +34875,16 @@
     return (1-m)*(u[skill]||0)+m*kompetenz;
   }
   function ispyWegV2(u,t,ermued,istAktuell,restTicks){
+    const wert=(skill,tempo,faktor)=>ISPY_RUHIG_SPIEL
+      ?ispyWertRuhig(t,tempo,faktor,istAktuell,restTicks,ispyChance(u,skill,t.stufeAktuell,ermued,false))
+      :ispyWert(t,tempo,faktor,istAktuell,restTicks);
     const prim=ISPY_RAETSEL_SUBSKILL[t.art];
     const tp=ispyTempo(ispyKEff(u,prim))*ermued;
-    const a={skill:prim,tempo:tp,faktor:1,neben:false,wert:ispyWert(t,tp,1,istAktuell,restTicks)};
+    const a={skill:prim,tempo:tp,faktor:1,neben:false,wert:wert(prim,tp,1)};
     if(t.stufeAktuell!==3||!t.neben)return a;
     const tn=ispyTempo(ispyKEff(u,t.neben))*ermued;
     const b={skill:t.neben,tempo:tn,faktor:ISPY_NEBENWEG_PUNKTFAKTOR,neben:true,
-      wert:ispyWert(t,tn,ISPY_NEBENWEG_PUNKTFAKTOR,istAktuell,restTicks)};
+      wert:wert(t.neben,tn,ISPY_NEBENWEG_PUNKTFAKTOR)};
     return b.wert>a.wert?b:a;
   }
   // REAKTIONSWURF (R-2) -- Zeichen fuer Zeichen die Laeufer-Bestimmung aus ispySeiteTick().
@@ -34886,6 +34929,11 @@
       const t=inhaberVon(ispyZ(u));
       if(t)belegt.set(t.idx,(belegt.get(t.idx)||0)+1);
     }
+    // RUHIG: wer im letzten Zug angesetzt hat, haelt seinen Fundort, bis das Ergebnis da ist.
+    if(ISPY_RUHIG_SPIEL)for(const u of teilnehmer){
+      const a=ispyZ(u).ansatz;
+      if(a)belegt.set(a.idx,(belegt.get(a.idx)||0)+1);
+    }
     const plan=[];
     for(const u of reihenfolge){
       const z=ispyZ(u);
@@ -34893,10 +34941,17 @@
       const istLaeufer=(u===laeufer);
       const x=rr();
       const w2=(rr()+rr())/2;
+      const w3=ISPY_RUHIG_SPIEL?rr():0;                        // ruhig: der Wurf des Knackversuchs, immer gezogen
       const sieht2=Math.min(ISPY_SIEHT2_MAX,ISPY_SIEHT2_BASIS+u.SPUERSINN*ISPY_SIEHT2_K);
       const sieht3=Math.min(ISPY_SIEHT3_MAX,ISPY_SIEHT3_BASIS+u.SPUERSINN*ISPY_SIEHT3_K);
       const ermued=Math.max(ISPY_AUSDAUER_BODEN,
         1-Math.max(0,60-u.AUSDAUER)*ISPY_AUSDAUER_K*(tick/Math.max(1,art.rundenN-1)));
+      if(ISPY_RUHIG_SPIEL&&z.ansatz){
+        const a=z.ansatz, t=truheVon(a.idx);
+        if(t){ plan.push({u,wahl:{t,weg:a.weg},w2,w3,ermued,tick,letzter:restTicks<=1,istLaeufer,zielIdx,lauf:false,wechsel:null,mult:1,schubs:null});
+          z.verdraengt=false; continue; }
+        z.ansatz=null;
+      }
       const aktuell=inhaberVon(z);
       const standort=z.verdraengt?null:z.idx;
       const verbot=z.verdraengt?z.idx:null;
@@ -34922,7 +34977,7 @@
       z.verdraengt=false;
       if(wahl)z.idx=wahl.t.idx;
       z.amWerk=!!wahl;
-      plan.push({u,wahl,w2,istLaeufer,zielIdx,lauf,wechsel,mult:1,schubs:null});
+      plan.push({u,wahl,w2,w3,ermued,tick,letzter:restTicks<=1,istLaeufer,zielIdx,lauf,wechsel,mult:1,schubs:null});
     }
     return plan;
   }
@@ -35001,13 +35056,15 @@
       const u=e.u, z=ispyZ(u);
       const rHinweis=e.istLaeufer||undefined;
       const rReaktion=(e.istLaeufer&&e.wahl&&e.wahl.t.idx===e.zielIdx)||undefined;
-      if(!e.wahl){ u.runden.push({punkte:0, ereignis:art.failWort, hinweis:rHinweis}); continue; }
+      if(!e.wahl){ u.runden.push(ISPY_RUHIG_SPIEL?{punkte:0, ereignis:ISPY_ARBEIT_WORT, arbeit:true, ruhe:true, hinweis:rHinweis}
+        :{punkte:0, ereignis:art.failWort, hinweis:rHinweis}); continue; }
       const t=e.wahl.t, weg=e.wahl.weg, stufe=t.stufeAktuell, E=ispyAufwand(stufe);
-      const basis={art:t.art, stufe, fundort:t.idx, reaktion:rReaktion, hinweis:rHinweis,
+      const basis={art:t.art, stufe, fundort:t.idx, reaktion:rReaktion, hinweis:rHinweis, ruhe:ISPY_RUHIG_SPIEL||undefined,
         bleibt:!e.lauf||undefined, neben:weg.neben||undefined, wechsel:e.wechsel||undefined,
         schubs:e.schubs||undefined};
-      if(t.leer){ u.runden.push({punkte:0, ereignis:art.failWort, ...basis, fv:1, fn:1}); continue; }
+      if(t.leer){ u.runden.push({punkte:0, ereignis:ISPY_RUHIG_SPIEL?ISPY_ARBEIT_WORT:art.failWort, arbeit:ISPY_RUHIG_SPIEL||undefined, ...basis, fv:1, fn:1}); continue; }
       if(stufe===3)u._arbeitetTresor=true;
+      if(ISPY_RUHIG_SPIEL){ ispyRuhigZug(art,e,t,weg,basis,merke); continue; }
       const zufall=1-ISPY_V2.zufallBreite/2+ISPY_V2.zufallBreite*e.w2;
       const delta=weg.tempo*zufall*(e.lauf?1-ISPY_V2.laufVerlust:1)*e.mult;
       const vor=t.fortschritt, eff=Math.max(0,Math.min(delta,E-vor));
@@ -35048,6 +35105,52 @@
       }
     }
     return ereignisse;
+  }
+  // EIN ZUG RUHIG (27.12.): Balken fuellen, bei vollem Balken der Knackversuch -- kleine Funde sofort, ab Stufe
+  // `ansetzen` erst ein Ansatz-Zug (man sieht ihn bangen) und im naechsten Zug das Ergebnis. Die Punkte fuer den
+  // Fortschritt sammelt jeder still auf seinem Konto (wie bisher anteilig zum Koennen) und bekommt sie erst mit dem
+  // Ergebnis: gelungen alles plus Knackbonus, misslungen nur den `spur`-Anteil. Ein Fehlversuch wirft den Balken
+  // auf `rueckfall` zurueck. Im letzten Zug wird das Restkonto als Teilfund ausgezahlt.
+  const ISPY_ARBEIT_WORT="rätselt weiter", ISPY_ANSATZ_WORT="setzt an", ISPY_TEIL_WORT="sichert eine Spur";
+  function ispyAuszahlen(z,roh){ const p=Math.round(z.rest+roh)-Math.round(z.rest); z.rest+=roh; return p; }
+  function ispyRuhigZug(art,e,t,weg,basis,merke){
+    const R=ISPY_RUHE, u=e.u, z=ispyZ(u), stufe=t.stufeAktuell, E=ispyAufwand(stufe), r3=(x)=>Math.round(x*1000)/1000;
+    const PW=ISPY_PUNKTWERT[stufe]*weg.faktor, TA=R.teil, vor=t.fortschritt;
+    let art2="erg";
+    if(z.ansatz){ z.ansatz=null; }
+    else {
+      const zufall=1-ISPY_V2.zufallBreite/2+ISPY_V2.zufallBreite*e.w2;
+      const delta=weg.tempo*zufall*(e.lauf?1-ISPY_V2.laufVerlust:1)*e.mult;
+      const eff=Math.max(0,Math.min(delta,E-vor));
+      t.fortschritt=vor+eff;
+      // Nach einem Fehlversuch zaehlt erst wieder, was ueber den alten Stand hinausgeht (kein zweites Mal Punkte).
+      const neu=Math.max(0,t.fortschritt-Math.max(vor,t.bezahlt||0));
+      t.bezahlt=Math.max(t.bezahlt||0,t.fortschritt);
+      z.konto=(z.konto||0)+PW*TA*(neu+R.ueber*Math.max(0,delta-eff))/E;
+      if(t.fortschritt<E-1e-9){
+        const punkte=e.letzter?ispyAuszahlen(z,z.konto*R.spur):0;
+        if(e.letzter)z.konto=0;
+        u.runden.push({punkte, ereignis:punkte?ISPY_TEIL_WORT:ISPY_ARBEIT_WORT, arbeit:!punkte||undefined, ...basis, fv:r3(vor/E), fn:r3(t.fortschritt/E)});
+        return;
+      }
+      t.fortschritt=E;
+      if(stufe>=R.ansetzen&&!e.letzter){
+        z.ansatz={idx:t.idx,weg};
+        u.runden.push({punkte:0, ereignis:ISPY_ANSATZ_WORT, versuch:"an", ...basis, fv:r3(vor/E), fn:1});
+        return;
+      }
+      art2="sofort";
+    }
+    const gestoert=!!(e.schubs&&e.schubs.rolle==="opfer"&&(e.schubs.ausgang==="treffer"||e.schubs.ausgang==="foul"));
+    const p=ispyChance(u,weg.skill,stufe,e.ermued,gestoert), ok=e.w3<p;
+    const punkte=ispyAuszahlen(z,ok?(z.konto||0)+PW*(1-TA):(z.konto||0)*R.spur);
+    z.konto=0;
+    z.amWerk=false;
+    if(ok){ u.funde[stufe]=(u.funde[stufe]||0)+1; t.leer=true; t.bezahlt=0; merke(t,true); }
+    else { t.fortschritt=E*R.rueckfall; merke(t,false); }
+    u.runden.push({punkte, ereignis:ok?art.erfolgWort:art.failWort, versuch:art2, chance:r3(p),
+      grund:ok?undefined:ispyFehlGrund(u,weg.skill,t.art,e.ermued,gestoert), ...basis,
+      fv:art2==="sofort"?r3(vor/E):1, fn:ok?1:r3(R.rueckfall)});
   }
   // Startzustand je Teilnehmer (vor Tick 0). Haftfaktor aus der Persoenlichkeit mit Traits.
   function ispyV2Start(teilnehmer,spieler){
@@ -35271,6 +35374,7 @@
     // zweite, seitengetrennte Berechnung. Die Kartenwahl wirkt NUR auf die beiden
     // Zeichen-Verbraucher (bodenSchatzsuche()/stepSchatzsuche()).
     ispyKnackSetzen();
+    ISPY_RUHIG_SPIEL=ISPY_MOTOR!=="alt"&&ispyRuhig();
     const layoutVariante=ispyWaehleLayoutVariante(seed);
     ISPY_VISUELLES_LAYOUT=art.fundorte.map(f=>layoutVariante.transform(f));
     // ZWEI HALLEN (01.12.): Block-Zahl und Zuege je Halle; mit einem Block (Regel "alt"/"neu") bleibt alles wie bisher (ISPY_HALLEN null).
@@ -35406,6 +35510,15 @@
     const stufe=r.stufe||1;
     const erfolg=ereignis===BUEHNE_ART["i-spy"].erfolgWort;
     const hinweisOhneFolge=r.hinweis&&!r.reaktion;
+    if(r.ruhe){
+      const am=ISPY_STUFE_AN[stufe]||"am Fund", was=" ("+artLabel+", Stufe "+stufe+(r.neben?", Nebenweg":"")+")";
+      const gestoert=r.schubs&&r.schubs.rolle==="opfer"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul")?" (gerade von "+r.schubs.gegner+" geschubst)":"";
+      const plus=r.punkte?" +"+r.punkte:"";
+      if(r.versuch==="an")return u.n+" setzt "+am+" an"+was+" … gelingt es?";
+      if(erfolg)return u.n+" knackt "+(ISPY_STUFE_AKK[stufe]||"den Fund")+was+" — "+ereignis+"!"+plus;
+      if(r.versuch)return u.n+" scheitert "+am+was+": "+(r.grund||ereignis)+(r.grund==="wird gestört"?gestoert:"")+"."+(r.punkte?" Spur +"+r.punkte:"");
+      return u.n+(r.punkte?" sichert noch eine Spur "+am+was+"."+plus:" rätselt weiter.");
+    }
     // KNACK-MOTOR V2 (17.11.): Balkenstand statt "scheitert", dazu Ortswechsel und Schubser.
     if(r.fv!=null){
       const S=r.schubs, g=S&&S.gegner;
@@ -35520,9 +35633,12 @@
         if(neu.v2)for(const k of Object.keys(neu.v2))if(k in ISPY_V2)
           ISPY_V2[k]=typeof ISPY_V2[k]==="object"?{...ISPY_V2[k],...neu.v2[k]}:neu.v2[k];
         if(neu.kontakt)for(const k of Object.keys(neu.kontakt))if(k in ISPY_KONTAKT)ISPY_KONTAKT[k]=neu.kontakt[k];
+        if(neu.ruhe)for(const k of Object.keys(neu.ruhe))if(k in ISPY_RUHE)ISPY_RUHE[k]=neu.ruhe[k];
       }
-      return {v2:JSON.parse(JSON.stringify(ISPY_V2)),kontakt:{...ISPY_KONTAKT}};
+      return {v2:JSON.parse(JSON.stringify(ISPY_V2)),kontakt:{...ISPY_KONTAKT},ruhe:JSON.parse(JSON.stringify(ISPY_RUHE))};
     },
+    // I SPY RUHIG (27.12.): Messhebel true/false, null = Stempel des Kaders.
+    ispyRuhe:(an)=>{ if(an===true||an===false||an===null)ISPY_RUHE_EXPLIZIT=an; return ispyRuhig(); },
     // I-SPY-SONDE (PR 2, Bauplan 7.2/PR-0-Vorschlag "schatzsuchProbe()"): rein lesend, wie
     // spieleBuehneAuftritt() direkt darueber, aber zusaetzlich mit den additiven Feldern
     // u.funde/u.reaktionen (die NIE in wert()/u.summe einfliessen, s. Kommentar bei
@@ -35546,6 +35662,7 @@
         runden:u.runden.map(r=>({punkte:r.punkte,ereignis:r.ereignis,art:r.art||null,
           stufe:r.stufe||null,fundort:r.fundort??null,reaktion:!!r.reaktion,hinweis:!!r.hinweis,
           fv:r.fv??null,fn:r.fn??null,bleibt:!!r.bleibt,wechsel:r.wechsel||null,neben:!!r.neben,
+          versuch:r.versuch||null,grund:r.grund||null,chance:r.chance??null,arbeit:!!r.arbeit,
           schubs:r.schubs?{...r.schubs}:null}))}));
       M.zurueck(g);
       return {disziplin:"i-spy", teilnehmer:teiln};
@@ -36707,7 +36824,7 @@
         if(BB().duett)kuerEnthuellungSchwebe(u,r,versuchBig);
         // WETTESSEN (Uebersichts-Paket 03.11., PR 1): "+Delta" in der Einheit des Tages, nicht in
         // Punkten -- dieselbe Skala wie die Tafel, ueber der der Schweber jetzt steht.
-        else schwebe({x:0,y:0,txt:BB().wettessen?"+"+wettessenWuerstchenText(wettessenWuerstchen(r.punkte)):"+"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
+        else if(!(r.ruhe&&!r.punkte))schwebe({x:0,y:0,txt:BB().wettessen?"+"+wettessenWuerstchenText(wettessenWuerstchen(r.punkte)):"+"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
       }
       // KUEHNER VERSUCH — PUNKTESIEG!-Pops: aus demselben Grund wie der kg/X-
       // Schweber oben jetzt in hebenTickerAmUrteil() (Lampen-Moment), nicht mehr hier.
@@ -42280,6 +42397,10 @@
           // KNACK-MOTOR V2 (17.11.): echter Balkenstand vor/nach diesem Zug (r.fv/r.fn, Anteil am
           // Aufwand der Truhe) fuer ispyVerweilFortschritt(); Schubser als Schwebetext und Stoss.
           u.vizIspyFv=r.fv!=null?r.fv:null; u.vizIspyFn=r.fn!=null?r.fn:null;
+          // RUHIG (27.12.): Weiterraetseln und Ansetzen haben noch kein Ergebnis (kein Ton, kein Kopfschuetteln); wer
+          // ansetzt, bleibt den ganzen Zug ueber dran, ein Fehlversuch ist immer sichtbar.
+          u.vizIspyStill=!!(r.ruhe&&!r.versuch); u.vizIspyFehl=!!(r.ruhe&&r.versuch&&r.versuch!=="an"&&!u.vizIspyErfolg);
+          if(r.versuch==="an"){ u.vizIspyStill=true; u.vizIspySuchEnde=1; }
           u.vizIspyStoss=0;
           if(r.schubs){
             const S=r.schubs, opfer=S.rolle==="opfer";
@@ -42305,6 +42426,7 @@
           u.vizIspyErfolg=false; u.vizIspyStufe=0; u.vizIspyReaktion=false;
           u.vizIspySkill=null;
           u.vizIspyFv=null; u.vizIspyFn=null; u.vizIspyStoss=0;
+          u.vizIspyStill=!!(r&&r.ruhe); u.vizIspyFehl=false;
           u.vizPhase="idle";
         }
         u.vizIspyT=0;
@@ -42356,16 +42478,16 @@
             // KNACK-MOTOR V2 (17.11.): ein Zug ohne Knacken ist Fortschritt am Balken, kein
             // Scheitern -- Kopfschuetteln/Fehl-Ton nur noch, wenn er (fast) nichts geschafft hat.
             const v2Arbeit=u.vizIspyFv!=null&&!u.vizIspyErfolg;
-            const v2Wenig=v2Arbeit&&(u.vizIspyFn-u.vizIspyFv)<0.15;
+            const v2Wenig=u.vizIspyFehl||(!u.vizIspyStill&&v2Arbeit&&(u.vizIspyFn-u.vizIspyFv)<0.15);
             if(u.vizIspyErfolg)u.vizJubelT=ISPY_VIZ_JUBEL_T;
-            else if(!v2Arbeit||v2Wenig)u.vizIspyKopfschuettelT=ISPY_VIZ_KOPFSCHUETTEL_T;
+            else if(v2Wenig||(!v2Arbeit&&!u.vizIspyStill))u.vizIspyKopfschuettelT=ISPY_VIZ_KOPFSCHUETTEL_T;
             // ERFOLGS-/FEHL-TON (TON_KATALOG["i-spy"].geknackt/.tresor/.fehl, Konzept 5.4):
             // dieselbe Phasenkante, "tresor" (der krasse Fund) nur bei Stufe 3, sonst
             // "geknackt" fuer Notiz/Akte -- u.vizIspyStufe/-Erfolg kommen unveraendert aus
             // der Erkennungsschleife oben (r.stufe/r.ereignis===art.erfolgWort), kein
             // neuer Zustand.
             if(u.vizIspyErfolg)sfx("i-spy",u.vizIspyStufe===3?"tresor":"geknackt");
-            else if(!v2Arbeit||v2Wenig)sfx("i-spy","fehl");
+            else if(v2Wenig||(!v2Arbeit&&!u.vizIspyStill))sfx("i-spy","fehl");
           }
         }
       }
@@ -42697,15 +42819,17 @@
     // UND vom stufe="routine" direkt darunter -- das liess jede einzelne Untersuchung
     // (Erfolg wie Fehlschlag) ungebremst durch (gemessen 95,4 Zeilen/min, 97 von 99
     // Protokollzeilen im Ticker). Jetzt kind nur noch, wenn tatsaechlich big.
-    const ispyBig=versuchBig||fuehrungswechsel;
-    feed(u.side,ispyTickerZeile(u,r)+fallakteAnhang,ispyBig,undefined,
-      ispyBig?(versuchBig?"tresor":"fuehrungswechsel"):undefined,undefined,undefined,
+    // RUHIG (27.12.): gross ist nur der geknackte Tresor; Ansetzen und jedes Ergebnis stehen im Ticker, Weiterraetseln nirgends.
+    const ruhigGross=r.ruhe&&ispyErfolg&&r.stufe===3;
+    const ispyBig=(r.ruhe?ruhigGross:versuchBig)||fuehrungswechsel;
+    if(!r.arbeit)feed(u.side,ispyTickerZeile(u,r)+fallakteAnhang,ispyBig,undefined,
+      ispyBig?((r.ruhe?ruhigGross:versuchBig)?"tresor":"fuehrungswechsel"):undefined,undefined,undefined,
       // KNACK-MOTOR V2 (17.11.): Notizen und Akten werden jetzt fast jeden Zug geknackt (der
       // Balken laeuft ueber mehrere Zuege, der Ueberschuss traegt weiter) -- sie stehen nur
       // noch im Protokoll, sonst sprengt der Ticker die 30 Zeilen/min (verify-i-spy-ticker-
       // paket-07-10.mjs: 34,7/min mit Akten). Tresore, grosse Momente und jeder Schubser-
       // Treffer bzw. jedes Foul bleiben sichtbar.
-      (r.ereignis===BUEHNE_ART["i-spy"].erfolgWort&&(r.fv==null||(r.stufe||1)>=3))||ispyBig
+      r.ruhe||(r.ereignis===BUEHNE_ART["i-spy"].erfolgWort&&(r.fv==null||(r.stufe||1)>=3))||ispyBig
         ||(r.schubs&&r.schubs.rolle==="taeter"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul"))
         ?undefined:"routine");
     // AM ENDE DER ENTHUELLUNG (Konzept: "am Ende blendet der Ticker [...] ein"): die
@@ -53135,7 +53259,7 @@
   function isiZeiten(u,art,d){
     const T=ispyVizZyklus(art), r=d>=0&&u.runden?u.runden[d]:null, skill=r?ISPY_RAETSEL_SUBSKILL[r.art]:null;
     const ende=(skill&&u[skill]>=ISPY_VIZ_STARK_SCHWELLE)?ISPY_VIZ_SUCHE_STARK_ENDE:ISPY_VIZ_SUCHE_SCHWACH_ENDE;
-    return {T,geh:T*ISPY_VIZ_GEHEN_ANTEIL,ende:T*ende,r};
+    return {T,geh:T*ISPY_VIZ_GEHEN_ANTEIL,ende:r&&r.versuch==="an"?T*1e6:T*ende,r};   // ruhig: wer ansetzt, hat in diesem Zug noch kein Ergebnis
   }
   const isiGegner=(u,r)=>r&&r.schubs?TEILNEHMER.find(x=>x.side!==u.side&&x.n===r.schubs.gegner):null;
   const isiStossKey=(u,g,d)=>d+"|"+(u.side===0?u.n+"|"+g.n:g.n+"|"+u.n);
@@ -53327,7 +53451,7 @@
     for(const o of liste){
       if(o.stoss&&o.stoss.S.rolle==="taeter"&&(o.stoss.S.ausgang==="treffer"||o.stoss.S.ausgang==="foul")&&o.stoss.c>0.2&&o.stoss.c<0.5)
         isiKamera(o.stoss.gegner.x,o.stoss.gegner.y-20);
-      else if(o.phase==="ergebnis"&&o.r&&o.r.stufe===3&&o.r.ereignis===art.erfolgWort&&o.alter-o.z.ende<0.25)isiKamera(o.x,o.y-20);
+      else if(o.phase==="ergebnis"&&o.r&&o.r.stufe===3&&(o.r.ereignis===art.erfolgWort||o.r.versuch)&&o.alter-o.z.ende<0.25)isiKamera(o.x,o.y-20);
     }
     const zoom=isiZoom(); isiSt.zoom=zoom?zoom.z:1;
     ctx.save();
@@ -53353,6 +53477,8 @@
           const o=am[am.length-1], r=o.r, q=Math.max(0,Math.min(1,(o.alter-o.z.geh)/Math.max(0.01,o.z.ende-o.z.geh)));
           offen=false; laeuft=true; stufe=r.stufe||stufe;
           fortschritt=r.fv!=null&&r.fn!=null?r.fv+(r.fn-r.fv)*q:(r.ereignis===art.erfolgWort?q:Math.min(q,0.86));
+          // ruhig: beim Knackversuch bleibt der Balken bis zum Ergebnis voll (kein Vorwegnehmen eines Fehlversuchs).
+          if(r.versuch==="erg")fortschritt=1; else if(r.versuch)fortschritt=r.fv+(1-r.fv)*(r.versuch==="an"?Math.min(1,q*1e6/0.6):q);
         }
         faecher.push({side,f,fach,stufe,offen,fortschritt,laeuft});
         ctx.save(); ctx.globalAlpha=laeuft?0.55:0.3; ctx.fillStyle=farben[side]; isiRaute(fach.x,fach.y+9,29,14.5); ctx.fill();
@@ -53387,7 +53513,7 @@
       o.k8=k8; o.geht=geht||!!(o.stoss&&Math.abs(o.dx)+Math.abs(o.dy)>2);
       o.zx=0; o.zy=Math.sin(clk*5+o.u.id)*0.7;
       if(o.phase==="ergebnis"){
-        const a=o.alter-o.z.ende, ok=o.r&&o.r.ereignis===art.erfolgWort, wenig=o.r&&o.r.fv!=null&&(o.r.fn-o.r.fv)<0.15;
+        const a=o.alter-o.z.ende, ok=o.r&&o.r.ereignis===art.erfolgWort, wenig=o.r&&(o.r.ruhe?!!o.r.versuch:o.r.fv!=null&&(o.r.fn-o.r.fv)<0.15);
         if(ok&&a<0.4)o.zy-=Math.sin(a/0.4*Math.PI)*12;
         else if(!ok&&wenig&&a<0.35)o.zx=Math.sin(a*40)*3;
       }
@@ -53445,16 +53571,36 @@
       isiTafel(k.l,k.t,w,13,farben[u.side]);
       ctx.fillStyle="#f2efe6"; ctx.textAlign="center"; ctx.textBaseline="middle"; setzeFont(ctx,"700 11px "+ISI_SCHRIFT); ctx.fillText(text,(k.l+k.r)/2,k.t+7);
     }
+    // ---- Spannung (ruhig): wer am Knackversuch sitzt, hat einen pulsierenden Ring um sein Fach und ein Fragezeichen ----
+    for(const o of liste){
+      if(o.phase!=="suchen"||!o.r||!o.r.versuch||o.r.versuch==="sofort"||o.s.idx==null)continue;
+      const p=orte.get(o.s.idx); if(!p)continue;
+      const fach=isiFach(p,o.u.side), puls=0.5+0.5*Math.sin(clk*9);
+      ctx.save(); ctx.strokeStyle="#f2d75a"; ctx.globalAlpha=0.55+0.4*puls; ctx.lineWidth=2.6; isiRaute(fach.x,fach.y+9,36+7*puls,18+3.5*puls); ctx.stroke(); ctx.restore();
+      isiText("?",o.x,o.y-62-3*puls,"#f2d75a",22+4*puls,"800");
+    }
     // ---- Ueber den Figuren: Reaktion, Warten, Punktgewinn, fliegender Fund ----
     for(const o of liste){
       if(o.phase==="gehen"&&o.r&&o.r.reaktion)isiText("!",o.x,o.y-60,"#f2d75a",18,"800");
       if(o.phase==="idle")isiText("…",o.x,o.y-58,"#c3cad8",14);
       if(o.phase!=="ergebnis"||!o.r)continue;
       const t=Math.max(0,Math.min(1,(o.alter-o.z.ende)/Math.max(0.01,o.z.T-o.z.ende)));
+      // ruhig: das Ergebnis des Knackversuchs steht gross ueber der Figur, der Fehlversuch mit seinem Grund.
+      if(o.r.versuch&&o.r.versuch!=="an"){
+        const ok=o.r.ereignis===art.erfolgWort, a=Math.min(1,(o.alter-o.z.ende)/0.25), px=Math.round(13+4*a);
+        const txt=ok?"✔ geknackt!":"✘ "+(o.r.grund||"misslungen");
+        ctx.save(); ctx.globalAlpha=1-Math.max(0,t-0.8)*5;
+        setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT);
+        const bw=ctx.measureText(txt).width+14, bx=Math.max(4,Math.min(W-bw-4,o.x-bw/2)), by=o.y-78;
+        isiTafel(bx,by,bw,px+7,ok?"#8fe39a":"#ff8a6a");
+        isiText(txt,bx+bw/2,by+(px+7)/2+0.5,ok?"#8fe39a":"#ffb39c",px,"800");
+        ctx.restore();
+      }
       if(o.r.punkte>0){
         const gross=o.r.stufe===3&&o.r.ereignis===art.erfolgWort;
-        let ny=o.y-58; while(ny>o.y-112&&frei({l:o.x-18,r:o.x+18,t:ny-9,b:ny+9}))ny-=13;   // ueber einem Namensschild hinweg
-        ctx.save(); ctx.globalAlpha=1-t*t; isiText("+"+o.r.punkte,o.x,ny-t*18,gross?"#8fe39a":"#ffffff",gross?19:14,"800"); ctx.restore();
+        let ny=o.r.versuch?o.y-96:o.y-58; while(ny>o.y-112&&frei({l:o.x-18,r:o.x+18,t:ny-9,b:ny+9}))ny-=13;   // ueber einem Namensschild hinweg
+        const spur=o.r.versuch&&o.r.ereignis!==art.erfolgWort;   // ruhig: nach einem Fehlversuch nur die kleine graue Spur-Gutschrift
+        ctx.save(); ctx.globalAlpha=1-t*t; isiText("+"+o.r.punkte,o.x,ny-t*18,spur?"#c3cad8":gross?"#8fe39a":"#ffffff",spur?12:gross?19:14,"800"); ctx.restore();
       }
       if(o.r.ereignis===art.erfolgWort&&t<1){
         const x1=o.u.side===0?66:W-66, y1=356, x0=o.x, y0=o.y-30, e=t*t*(3-2*t), blatt=isiBild("zettel");
@@ -53490,6 +53636,7 @@
     ispyIsoStand:()=>{ if(!ispyIsoAktiv()||!TEILNEHMER.length)return null;
       return {thema:isiSt.thema,zoom:isiSt.zoom,orte:isiSt.orte?[...isiSt.orte.values()].map(p=>({idx:p.idx,x:Math.round(p.x),y:Math.round(p.y),aktiv:p.aktiv})):[],
         figuren:isiSt.liste.map(o=>({n:o.u.n,side:o.u.side,zug:o.s.d,phase:o.phase,idx:o.s.idx,x:Math.round(o.x),y:Math.round(o.y),blick:o.k8,
+          versuch:(o.r&&o.r.versuch)||null,ok:!!(o.r&&o.r.ereignis===BUEHNE_ART["i-spy"].erfolgWort),
           stoss:o.stoss?{c:Math.round(o.stoss.c*100)/100,rolle:o.stoss.S.rolle,ausgang:o.stoss.S.ausgang,gegner:o.stoss.S.gegner}:null}))}; },
   }; }
   // </hash-aus>
