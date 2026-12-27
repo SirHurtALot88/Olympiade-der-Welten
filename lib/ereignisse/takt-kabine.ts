@@ -7,7 +7,7 @@ import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { verhindertZwischen } from "@/lib/ereignisse/helfer";
 import { KABINE_PAAR } from "@/lib/ereignisse/katalog-kabine-paare";
-import { KABINE, zusammenAufgestellt } from "@/lib/ereignisse/katalog-kabine";
+import { freundUnholbar, KABINE, zusammenAufgestellt } from "@/lib/ereignisse/katalog-kabine";
 import type { EreignisEintrag, EreignisFolge, EreignisZusage, KabinenZusage } from "@/lib/ereignisse/typen";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 
@@ -47,8 +47,8 @@ function ausgangHolen(gs: GameState, e: EreignisEintrag, z: EreignisZusage, k: E
   const vorbei = alt || (k.fenster === "mitte" && mitte != null && gewertet >= mitte + 1);
   const geboten = z.gespraech === true || angebotGemacht(gs, e.teamId, k.freundId);
   if (!vorbei) return geboten && !z.gespraech ? "angebot" : "offen";
-  // Wer ein Angebot gemacht hat und leer ausging, hat sein Wort nicht gebrochen.
-  if (geboten) return entfallen;
+  // Wer ein Angebot gemacht hat und leer ausging, hat sein Wort nicht gebrochen. Ebenso, wenn der Freund gar nicht zu holen ist.
+  if (geboten || freundUnholbar(gs, e.teamId, k.freundId)) return entfallen;
   const punkte = k.ziel === "kader" ? z.gebrochen : KABINE.merkenOhneAngebot;
   return {
     status: "gebrochen",

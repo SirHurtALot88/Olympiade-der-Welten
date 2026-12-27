@@ -3892,6 +3892,12 @@ export type ContractNegotiationDraft = {
    * (×1,12), und beides zu stapeln wäre zweimal kassiert für denselben Vorfall.
    */
   defianceSurchargePct?: number;
+  /**
+   * GENANNTE FORDERUNG (27.12.): das Paket, zu dem er in dieser Verhandlung Ja gesagt hat (sein Geld-Gegenangebot bzw. „beim Gehalt
+   * einig“ mit seiner Wunsch-Laufzeit und -Form). `gehalt` zählt ein Extra-Handgeld schon mit. Wer genau das (oder mehr) bietet,
+   * bekommt die Zusage; bleibt über das Einschlagen hinaus stehen und fällt erst mit einer Absage.
+   */
+  genannteZusage?: { gehalt: number; contractLength: number; contractShape: ContractShape } | null;
   updatedAt: string;
 };
 

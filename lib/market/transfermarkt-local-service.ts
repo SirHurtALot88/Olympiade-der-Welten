@@ -1093,6 +1093,7 @@ type LocalTransfermarktBuyContext = {
   priorDefianceSurchargePct: number;
   lastCounterSalary: number | null;
   lastNegotiatedSalary: number | null;
+  genannteForderungGehalt: number | null;
   promisedRole: RosterPromisedRole;
   /** VERTRAGS_PUNKTE: Rolle und Klauseln am Draft-Tisch, sonst `null`. */
   vertragsPunkte: VertragsPunkteAnsicht | null;
@@ -1268,6 +1269,7 @@ type KaufVerhandlungsFelder = Pick<
   | "priorDefianceSurchargePct"
   | "lastCounterSalary"
   | "lastNegotiatedSalary"
+  | "genannteForderungGehalt"
   | "vertragsPunkte"
 > & {
   /** Das Draft-Gehalt (nur fuer die Draft-Verhandlung gebraucht). */
@@ -1311,6 +1313,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
     priorDefianceSurchargePct,
     lastCounterSalary,
     lastNegotiatedSalary,
+    genannteForderungGehalt,
   } = felder;
   const scoutingLevel = team ? getFacilityLevel(getTeamFacilityState(gameState, team.teamId), "scouting_office") : 0;
   // LAUFZEIT-FORDERUNG (28.11.): Fenster des Spielers (Stempel `laufzeitForderung`); Draft-Festkonditionen sind ausgenommen (1 Jahr fest).
@@ -1364,6 +1367,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
     priorDefianceSurchargePct,
     lastCounterSalary ?? "-",
     lastNegotiatedSalary ?? "-",
+    genannteForderungGehalt ?? "-",
     laufzeitFensterKauf ? `lzf${laufzeitFensterKauf.mindest}-${laufzeitFensterKauf.hoechst}-${laufzeitFensterKauf.festigkeit}-${laufzeitFensterKauf.wunsch}-${laufzeitFensterKauf.tendenz?.aufschlagFaktor ?? "x"}` : "-",
     gehaltskurveFaktorKauf === 1 ? "-" : `gk${gehaltskurveFaktorKauf.toFixed(4)}`,
     forderungAufschlagCacheSchluessel(forderungAufschlagKauf),
@@ -1391,6 +1395,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
       priorDefianceSurchargePct,
       lastCounterSalary,
       lastNegotiatedSalary,
+      genannteForderungGehalt,
       laufzeitFenster: laufzeitFensterKauf,
       gehaltskurveFaktor: gehaltskurveFaktorKauf,
       forderungAufschlag: forderungAufschlagKauf,
@@ -1811,8 +1816,11 @@ function verhandlungsGedaechtnis(
     activeNegotiationDraft?.status === "countered" && negotiationConditionsUnchanged
       ? activeNegotiationDraft.offeredSalary ?? null
       : null;
+  // GENANNTE FORDERUNG: gilt fuer genau das genannte Paket, auch nachdem das Gegenangebot eingeschlagen ist.
+  const zusage = punkteUnveraendert && activeNegotiationDraft?.status !== "rejected_bad_experience" ? activeNegotiationDraft?.genannteZusage ?? null : null;
+  const genannteForderungGehalt = zusage && zusage.contractLength === contractLength && zusage.contractShape === contractShape ? zusage.gehalt : null;
 
-  return { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary };
+  return { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary, genannteForderungGehalt };
 }
 
 function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): LocalTransfermarktBuyContext {
@@ -2001,7 +2009,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
           ? vertragslosPunkte(gameState, params.teamId, player, purchasePrice, params.vertragsPunkte)
           : null;
 
-  const { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary } = verhandlungsGedaechtnis(
+  const { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary, genannteForderungGehalt } = verhandlungsGedaechtnis(
     gameState,
     params,
     contractLength,
@@ -2025,6 +2033,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     priorDefianceSurchargePct,
     lastCounterSalary,
     lastNegotiatedSalary,
+    genannteForderungGehalt,
     purchasePrice,
     marketValueReference,
     salary,

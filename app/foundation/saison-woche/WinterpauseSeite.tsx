@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import { KlubVerhandlung } from "@/app/foundation/transfermarkt-modern/KlubVerhandlung";
 import VerlaengerungsTischHost from "@/app/foundation/transfermarkt-modern/VerlaengerungsTischHost";
 import { holeVerlaengerungsForderung, sageVerlaengerungZu } from "@/app/foundation/transfermarkt-modern/VerhandlungsTisch";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
@@ -63,6 +64,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
   const [preise, setPreise] = useState<Record<string, number>>({});
   const [vorschau, setVorschau] = useState<Record<string, Vorschau>>({});
   const [tisch, setTisch] = useState<{ teamId: string; playerId: string; playerName: string } | null>(null);
+  const [spielerTisch, setSpielerTisch] = useState<string | null>(null);
   const [kleineOffen, setKleineOffen] = useState(false);
   const [kiLaeuft, setKiLaeuft] = useState(false);
   const vorschauGeholt = useRef(new Set<string>());
@@ -76,6 +78,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
   useEffect(() => {
     setLiegen(new Set());
     setVerhandelt(null);
+    setSpielerTisch(null);
     setMeldung({});
     setPreise({});
   }, [woche, teamId]);
@@ -288,7 +291,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       return (
         <>
           {knopf("Standardvertrag", () => void handle(playerId, () => angebot("spieler_standard", { angebotId: stand.angebot.id })))}
-          {knopf("Mit ihm verhandeln", () => oeffne.spieler(playerId), "gold")}
+          {knopf("Mit ihm verhandeln", () => setSpielerTisch(playerId), "gold")}
         </>
       );
     }
@@ -544,6 +547,17 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
         </div>
         )}
       </WochenSeite>
+      {spielerTisch && kontext.verhandlung ? (
+        <KlubVerhandlung
+          hostProps={kontext.verhandlung.profilHost}
+          playerId={spielerTisch}
+          weg={kontext.verhandlung.weg}
+          onZu={() => {
+            setSpielerTisch(null);
+            void laden();
+          }}
+        />
+      ) : null}
       {tisch ? (
         <VerlaengerungsTischHost
           subjekt={tisch}
