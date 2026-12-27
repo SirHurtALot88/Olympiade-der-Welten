@@ -2,10 +2,11 @@
  * Wer mit einem Raum an einen Spielstand darf (27.12.). Nur mit aktiver Anmeldung gefragt (`lib/socket/server.ts`).
  */
 import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, RAMONA_OWNER_ID } from "@/lib/foundation/team-control-settings";
-import { createPersistenceService, type PersistenceService } from "@/lib/persistence/persistence-service";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { findSeatByToken } from "@/lib/room/rejoin";
 import { getRoom } from "@/lib/room/room-store";
 import type { TeamControlSettings } from "@/lib/data/olyDataTypes";
+import type { PersistenceService } from "@/lib/persistence/types";
 import { isSandboxRoomSave } from "@/lib/room/room-flow-controller";
 
 /**
