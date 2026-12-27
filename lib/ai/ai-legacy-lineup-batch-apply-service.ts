@@ -2288,7 +2288,8 @@ export function applyAiLegacyLineupBatchLocally(
 	  // Netz (`aufstellung-kader-abgleich.ts`): ein Entwurf mit kaderfremdem Spieler verliert ihn hier, gilt damit als
 	  // unvollstaendig und wird auch ohne `aiEligible` neu gebildet. Sonst blieb der Spieltag auf `missing_scores` stehen.
 	  preparedGameState = entferneKaderFremdeEintraege(preparedGameState).gameState;
-	  if (!dryRun && typeof persistence.saveSingleplayerState === "function") {
+	  // Nur schreiben, wenn die Vorbereitung etwas geändert hat: jeder Schreibvorgang verwirft die Zwischenspeicher und lässt den Browser alles neu holen.
+	  if (!dryRun && preparedGameState !== save.gameState && typeof persistence.saveSingleplayerState === "function") {
 	    persistence.saveSingleplayerState(scope.saveId, preparedGameState);
 	  }
 
