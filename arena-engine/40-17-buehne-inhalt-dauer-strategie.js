@@ -92,6 +92,25 @@
     const f=echterKader&&echterKader.formatByDisciplineId;
     return !!f&&f.ispyRuhe==="ruhig";
   }
+  // ===== I SPY GEMEINSAM (27.12., docs/regeln/ispy-gemeinsam.md, Motor in 42-02) =====
+  // Jedes Raetsel gibt es nur einmal, beide Teams duerfen ran. Umschlag `formatByDisciplineId.ispyGemeinsam="an"`, gilt nur
+  // zusammen mit der ruhigen Schatzsuche. Fassung 2 (Konzept Abschnitt 3 und 6): was du erarbeitet hast, bleibt deins.
+  // `arbeit` Anteil des Werts in der Arbeit (Rest im Oeffnen), `dieb` Anteil der fremden Vorarbeit fuer den Oeffner, `liegen`
+  // Anteil bis Hallenende liegengebliebener Vorarbeit, `helferTempo` Tempo des Zweiten, `helferLust` Gewicht in der Wahl,
+  // `helferAbStufe` zu zweit erst ab dieser Stufe, `lauerLust` Schleicher auf halbfertige Gegner-Truhen, `aufgebenNach`
+  // Fehlversuche, `offenBleiben` Zuege zusaetzlich offen, `tempoRest` Anteil ueberschuessigen Tempos fuers naechste Oeffnen,
+  // `rueckfall` Balken nach Fehlversuch, `spur` Rest des Guthabens nach Fehlversuch, `bleiben` Bonus fuers Dranbleiben,
+  // `dehnung` Abspieltempo (Zeitfaktor, nur Anzeige; ein Zug etwa 4 s bei 6 gegen 6).
+  const ISPY_GEMEINSAM={
+    arbeit:0.9, dieb:0, liegen:0.9, helferTempo:0.6, helferLust:0.15, helferAbStufe:3, lauerLust:0.25, aufgebenNach:2,
+    offenBleiben:0, tempoRest:1, rueckfall:0.7, spur:1, bleiben:0.25, dehnung:2.15
+  };
+  let ISPY_GEMEINSAM_EXPLIZIT=null;
+  function ispyGemeinsam(){
+    if(ISPY_GEMEINSAM_EXPLIZIT!=null)return ISPY_GEMEINSAM_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId;
+    return !!f&&f.ispyGemeinsam==="an";
+  }
   // [Bloecke(, Durchgaenge je Block)] der Disziplin bei Kadergroesse k nach der Dauer-Regel; `null` = Regel "alt" oder ohne Eintrag.
   function dauerBloeckeFuer(d){
     const r=dauerRegel(); if(r==="alt")return null;

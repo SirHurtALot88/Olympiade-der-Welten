@@ -20,6 +20,7 @@ import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
 import { basketballReboundAktivFuer } from "@/lib/resolve/basketball-rebound";
 import { ispyRuheAktivFuer } from "@/lib/resolve/ispy-ruhe";
 import { dirtySportUmschlag } from "@/lib/resolve/dirty-sport";
+import { ispyGemeinsamAktivFuer } from "@/lib/resolve/ispy-gemeinsam";
 import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
 import { spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
@@ -225,6 +226,7 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "i-spy" && ispyRuheAktivFuer(input.gameState, input.matchdayId) ? { ispyRuhe: "ruhig" } : {}),
       // DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): nur angeschlossene Disziplinen neuer Spiele; sonst bleibt der Hash.
       ...dirtySportUmschlag(input.gameState, input.disciplineId, input.matchdayId),
+      ...(input.disciplineId === "i-spy" && ispyGemeinsamAktivFuer(input.gameState, input.matchdayId) ? { ispyGemeinsam: "an" } : {}),
       // FECHTEN PLANKE (15.12., lib/resolve/fechten-planke.ts): nur fuer Fechten und nur unter "neu" -- ein Vorlauf der Treffer-Treppe behaelt seinen Hash.
       ...(input.disciplineId === "fechten" && fechtenPlankeAktivFuer(input.gameState, input.matchdayId) ? { fechtenPlanke: "planke" } : {}),
       // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): nur fuer das Zeitfahren; jede andere Disziplin behaelt ihren Hash.

@@ -66,6 +66,7 @@ import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/re
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
 import { ispyRuheFuer, ispyRuheUmschlag } from "@/lib/resolve/ispy-ruhe";
+import { ispyGemeinsamFuer, ispyGemeinsamUmschlag } from "@/lib/resolve/ispy-gemeinsam";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
 import { spurtTackleNaeheFuer, spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolFuer, takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
@@ -207,6 +208,7 @@ export type ArenaFormatByDisciplineId = {
   basketballRebound?: "kraft";
   /** ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): nur die neue Regel reist mit (ruhige Schatzsuche mit Fehlversuchen). Nur I-Spy und "alle". */
   ispyRuhe?: "ruhig";
+  ispyGemeinsam?: "an";
   climbing?: ClimbingFormat;
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
@@ -320,6 +322,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof spurtTackleNaeheFuer>[0] &
     Parameters<typeof basketballReboundFuer>[0] &
     Parameters<typeof ispyRuheFuer>[0] &
+    Parameters<typeof ispyGemeinsamFuer>[0] &
     Parameters<typeof takeshiPoolFuer>[0] &
     Parameters<typeof sozialBausteinFuer>[0] &
     Parameters<typeof charakterAnweisungenFuer>[0] &
@@ -349,8 +352,11 @@ export function arenaFormatByDisciplineId(
   const reb = disziplin === "basketball" || disziplin === "alle" ? basketballReboundUmschlag(gameState, matchdayId) : {};
   const mitReb0 = reb.basketballRebound ? { ...(mitPlanke ?? {}), ...reb } : mitPlanke;
   // ISPY_RUHE (27.12.): nur fuer I-Spy (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
-  const ruhe = disziplin === "i-spy" || disziplin === "alle" ? ispyRuheUmschlag(gameState, matchdayId) : {};
-  const mitReb = ruhe.ispyRuhe ? { ...(mitReb0 ?? {}), ...ruhe } : mitReb0;
+  const ruhe =
+    disziplin === "i-spy" || disziplin === "alle"
+      ? { ...ispyRuheUmschlag(gameState, matchdayId), ...ispyGemeinsamUmschlag(gameState, matchdayId) }
+      : {};
+  const mitReb = ruhe.ispyRuhe || ruhe.ispyGemeinsam ? { ...(mitReb0 ?? {}), ...ruhe } : mitReb0;
   // TAKESHI-POOL (18.12., Scheibe 3b): nur fuer Takeshi (und "alle"); nur der Wert "pool" reist mit, ohne Feld rechnet der Motor das heutige Takeshi.
   const pool = disziplin === "takeshis-castle" || disziplin === "alle" ? takeshiPoolUmschlag(gameState, matchdayId) : {};
   const mitPool = pool.takeshiPool ? { ...(mitReb ?? {}), ...pool } : mitReb;
