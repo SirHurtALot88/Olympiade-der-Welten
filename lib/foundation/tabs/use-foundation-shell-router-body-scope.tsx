@@ -92,6 +92,7 @@ import {
 import { computeTeamTopSixAxisStats } from "@/lib/market/transfermarkt-roster-impact";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { LOCAL_TRANSFER_WINDOW_PHASE, getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
+import { kiWartetMitKaeufen } from "@/lib/season/preseason-markt";
 import { transferImmerAktiv, vertragsFensterLiegtVoraus, vormerkGrundText } from "@/lib/market/vormerk-regel";
 import {
   getTransfermarktScoutingDisclosure,
@@ -11010,7 +11011,7 @@ export function useFoundationShellRouterBodyScope({
      * genau einmal pro Saison.
      */
     const followingSeasonTrigger =
-      !isFirstSeason && getTransferWindowStatus(gameState).isSeasonStartSetup;
+      !isFirstSeason && getTransferWindowStatus(gameState).isSeasonStartSetup && !kiWartetMitKaeufen(gameState);
     const runKey = `${activeSaveId}:${gameState.season.id}`;
     /**
      * LIGA-DRAFT IM EINZELSCHRITT (Review #1619, A1): gibt es fuer diese Saison einen Liga-Draft (nur mit Schalter

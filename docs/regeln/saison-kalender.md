@@ -87,3 +87,14 @@ Teil `ansage` der Regel `menschenRegel`, nur neue Spiele mit Kalender. Höchsten
 ## Einblendung „Die Saison läuft“ (`SaisonLauf.tsx`)
 
 Ist seit dem letzten Besuch eine Woche vergangen, läuft der Kalender sichtbar bis heute. Reine Anzeige (nur im Browser gemerkt), überspringbar per Knopf, Leertaste, Enter oder Esc, aus bei „weniger Bewegung“.
+
+## Wochenseiten und Preseason (P4, `app/foundation/saison-woche/`)
+
+In einer Halt-Woche ersetzt die Wochenseite die Startseite. Rahmen und rechte Spalte (`WochenSeite`, `WochenSpalte`) teilen sich alle Phasen; eine neue Seite meldet sich in `wochen-seiten.ts` und in `WOCHEN_MIT_SEITE` (`lib/season/kalender-sperre.ts`). Was am Ende einer Woche passiert, steht in `lib/season/wochen-wirkungen.ts`.
+
+- Preseason 1 Vorstand und Sponsor, 2 der große Markt, 3 der Kader steht.
+- **KI-Klubs kaufen erst, wenn in Woche 2 alle Menschen „Fertig“ gemeldet haben** (`lib/season/preseason-markt.ts`); Saison 1 hat dafür den Draft.
+- Nach Woche 3 ist das Fenster zu: Formkarten liegen bereit und die Apron-Linien stehen (`schliesseTransfersNachPreseasonAb`), „Transfers finalisieren“ entfällt. Liegengebliebene Vorschläge (Binde, Dauerkarten, Training, Gesicht, Werbegeld, Prämien) werden mit „Fertig“ übernommen.
+- Die drei Marktvorschläge in Woche 2 passen **zusammen** in Ablöse, Gehalt, Kasse und Kaderplatz, heben verschiedene Disziplinen, und keiner will allein mehr als das halbe freie Gehalt (`preseason/markt-vorschlaege.ts`, nur Vorschlag, kein Deckel). Gibt es weniger, stehen weniger da.
+- Vorstandskarten nennen, was man dafür verspricht; „mehr“ kommt aus der Freigabe oder, wenn er die nicht gibt, aus der Rücklage.
+- „Nichts tun“ kauft, verkauft und unterschreibt nichts; erst „Die KI soll das machen“ übergibt die Woche.
