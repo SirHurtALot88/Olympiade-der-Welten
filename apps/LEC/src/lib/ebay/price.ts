@@ -88,3 +88,40 @@ export async function setzeEbayPreis(prisma: PrismaClient, articleId: string, pr
   ]);
   return { articleId: art.id, itemId: art.ebayItemId, vorher, nachher: price, hinweise };
 }
+
+export interface AngebotPreisErgebnis {
+  itemId: string;
+  vorher: number | null;
+  nachher: number;
+  hinweise: string[];
+}
+
+/**
+ * Preis EINES eBay-Angebots setzen, auch ohne LEC-Artikel (Seite „Sonstige Artikel“, Privatverkäufe). Gleicher Ablauf wie `setzeEbayPreis`
+ * (nur StartPrice, danach zurücklesen und prüfen); gibt es zur Nummer doch einen LEC-Artikel, wird der VK dort mit nachgezogen.
+ */
+export async function setzeEbayPreisFuerAngebot(prisma: PrismaClient, itemId: string, price: number, fetchFn: FetchFn = fetch, now: Date = new Date()): Promise<AngebotPreisErgebnis> {
+  const fehler = preisFehler(price);
+  if (fehler) throw new EbayError(fehler);
+  if (!/^\d{6,15}$/.test(itemId)) throw new EbayError("Ungültige eBay-Angebotsnummer.");
+  const token = await getAccessToken(prisma, fetchFn, now);
+  const vorherXml = await call(token, "GetItem", buildGetItem(itemId), fetchFn);
+  checkAck(vorherXml);
+  const vorher = startPriceOf(vorherXml);
+  const mengeVorher = parseItemVat(vorherXml).quantity;
+  const hinweise = checkAck(await call(token, "ReviseItem", buildRevisePriceRequest(itemId, price), fetchFn));
+  const nachXml = await call(token, "GetItem", buildGetItem(itemId), fetchFn);
+  checkAck(nachXml);
+  const gelesen = startPriceOf(nachXml);
+  if (gelesen === null || Math.abs(gelesen - price) > 0.005) throw new EbayError(`eBay meldet nach dem Ändern ${gelesen ?? "keinen"} Preis statt ${price.toFixed(2)} €. Bitte das Angebot prüfen.`);
+  const mengeNach = parseItemVat(nachXml).quantity;
+  if (mengeVorher !== null && mengeNach !== null && mengeVorher !== mengeNach) hinweise.push(`Achtung: Die Menge bei eBay hat sich von ${mengeVorher} auf ${mengeNach} geändert (nicht durch LEC).`);
+  const art = await prisma.article.findFirst({ where: { ebayItemId: itemId }, select: { id: true } });
+  if (art) {
+    await prisma.$transaction([
+      prisma.article.update({ where: { id: art.id }, data: { ebayPrice: price, ebayPriceAt: now, currentVk: price, vkGesetztAt: now } }),
+      ...(vorher !== null && Math.abs(vorher - price) > 0.005 ? [prisma.priceChange.create({ data: { articleId: art.id, at: now, before: vorher, after: price } })] : []),
+    ]);
+  }
+  return { itemId, vorher, nachher: price, hinweise };
+}

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { clearAccessTokenCache, saveEbayKeys, saveRefreshToken } from "./credentials";
-import { buildRevisePriceRequest, preisFehler, setzeEbayPreis, startPriceOf } from "./price";
+import { buildRevisePriceRequest, preisFehler, setzeEbayPreis, setzeEbayPreisFuerAngebot, startPriceOf } from "./price";
 
 const SECRET = "ein-langes-app-geheimnis";
 const NOW = new Date("2026-12-09T09:00:00Z");
@@ -60,6 +60,15 @@ describe("VK bei eBay setzen mit Datenbank", () => {
   afterEach(async () => {
     await db.cleanup();
   });
+
+  it("setzt den Preis eines Angebots ohne LEC-Artikel", async () => {
+    const f = fakeEbay();
+    const r = await setzeEbayPreisFuerAngebot(db.prisma, "999000111222", 6.99, f.fetchFn, NOW);
+    expect(r).toMatchObject({ vorher: 5.99, nachher: 6.99, itemId: "999000111222" });
+    expect(f.bodies).toEqual(["GetItem", "ReviseItem", "GetItem"]);
+    expect((await db.prisma.article.findUnique({ where: { id } }))?.ebayPrice).toBe(5.99);
+    await expect(setzeEbayPreisFuerAngebot(db.prisma, "999000111222", 6.5, f.fetchFn, NOW)).rejects.toThrow(/,99/);
+  }, DB_TEST_TIMEOUT_MS);
 
   it("setzt den Preis, liest zurück, merkt ebayPrice und die Preisänderung", async () => {
     const f = fakeEbay();

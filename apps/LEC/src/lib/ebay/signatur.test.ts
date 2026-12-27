@@ -24,8 +24,9 @@ describe("eBay-Anfragesignatur (Finances, Ed25519)", () => {
     expect(verify(null, Buffer.from(base), publicKey, sig)).toBe(true);
   });
 
-  it("nimmt Query-Teil in @path und Digest bei Body auf", () => {
+  it("setzt den Query-Teil als @query, @path bleibt der Pfad; Digest bei Body", () => {
     const h = signiereAnfrage(schluessel, { method: "POST", url: "https://apiz.ebay.com/x/y?a=1", created: 1, body: "{}" });
+    expect(h["Signature-Input"]).toBe('sig1=("content-digest" "x-ebay-signature-key" "@method" "@path" "@query" "@authority");created=1');
     expect(h["Signature-Input"]).toContain('"content-digest"');
     expect(h["Content-Digest"]).toMatch(/^sha-256=:.+:$/);
   });
