@@ -22,3 +22,15 @@ export async function fuehreWochenWirkungAus(input: { saveId: string; persistenc
     if (meldungen.length > 0) console.warn(`[kalender] Postseason Woche ${woche.imBlock}:`, meldungen.join(", "));
   }
 }
+
+/** Erst nach den Schreibvorgängen des Aufrufers: der Lauf liest frisch und sperrt ggf. den Spielstand. */
+function starteKiKaeufe({ saveId, persistence }: { saveId: string; persistence: PersistenceService }): void {
+  setImmediate(() => {
+    const lauf = { saveId, scope: { room: null, participant: null, activeOwnerId: null }, persistence, logPrefix: "[preseason-woche-2]" };
+    try {
+      if (!starteSaisonstartKaufNebenlauf(lauf)) starteKiSaisonstartKaufLaufImHintergrund(lauf);
+    } catch (error) {
+      console.warn("[preseason] KI-Kaeufe nach Woche 2 nicht gestartet:", error);
+    }
+  });
+}

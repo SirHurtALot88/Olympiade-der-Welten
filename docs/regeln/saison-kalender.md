@@ -42,7 +42,7 @@ Chris, 26.12., zu den Ideen 1 bis 6, wörtlich: „alles mit rein!“
 
 ## Gemeinsame Halte (P3, `lib/season/kalender-halt.ts`)
 
-Eine Halt-Woche endet, wenn jeder Mensch „Fertig“ gemeldet oder die Bereiche dieser Woche an die KI abgegeben hat. Allein genügt ein Klick, ohne Klick geht nie etwas weiter. Bildschirme dazu gibt es noch nicht (P4 bis P6).
+Eine Halt-Woche endet, wenn jeder Mensch „Fertig“ gemeldet oder die Bereiche dieser Woche an die KI abgegeben hat. Allein genügt ein Klick, ohne Klick geht nie etwas weiter. Die Bildschirme liegen unter `app/foundation/saison-woche/`.
 
 - `kalenderHaltStand(gameState, raum?)`: `null` = gerade kein Halt. Sonst `woche`, `menschen` (`name`, `teamIds`, `status` fertig | offen | delegiert, `offline`), `wartetAuf`, `gesperrt` (`"draft"`). Rein, läuft im Browser und auf dem Server.
 - Schreiben nur über `POST /api/kalender/fertig` (`saveId`, `teamId`, `wocheNr`, `fertig`, dazu der Raum-Kontext). Antwort `weiter`, `wartetAuf`; 409 `woche_vorbei`, `draft_laeuft`, `kein_halt`.
@@ -51,6 +51,15 @@ Eine Halt-Woche endet, wenn jeder Mensch „Fertig“ gemeldet oder die Bereiche
 - Mensch = im Raum der Sitz; Teams eines Menschen, der nicht im Raum sitzt, zählen als abwesend und halten ohne Delegation auf. Ein Raum hat heute zwei Sitze, ein dritter Mensch zählt also als abwesend.
 - Bereiche je Woche (`bereicheDerWoche`): Preseason 1 Vorstand + Sponsor, 2 Käufe/Verträge, 3 Training + Gebäude + Kapitän; Winterpause Käufe/Verträge; Postseason 1 Taktik, 2 alle Bereiche (nur Voll KI wird nicht abgewartet), 3 Käufe/Verträge.
 - Solange der Startdraft offen ist, endet keine Woche. Ein noch offenes Playoff sperrt Postseason Woche 1 nicht (Aufgabe P6).
+
+## Postseason-Wochen (P6, `lib/season/saisonende-wirkungen.ts`)
+
+- Ende Woche 1: offene Aufstiegsduelle werden zu Ende gerechnet (wie vor dem Saisonwechsel), danach die Saisonabrechnung.
+- Ende Woche 2: Saisonwechsel bis einschließlich Karriereenden und Vertragsphase. Woche 3 zeigt Abschiede und auslaufende Verträge.
+- Nach Woche 3: „Saison N+1 beginnen“ öffnet das Transferfenster und startet die neue Saison; offene Vertragsentscheidungen sperren den Knopf.
+- Ein Karriereende erscheint nur, wenn es im Winter entschieden wurde (`karriereBuch.spieltag` vor dem letzten Spieltag).
+- Die Wand (`seasonState.saisonWand`, `POST /api/saisonende/wand`) ist reine Erinnerung.
+- Mit Kalender zeigt das Saisonfinale diese Schritte nur noch an; Playoff-Weiter und selbstöffnende Feier entfallen. Spiele ohne Kalender bleiben unverändert.
 
 ## Assistentin für die Routine (P12, `lib/assistent/`)
 
