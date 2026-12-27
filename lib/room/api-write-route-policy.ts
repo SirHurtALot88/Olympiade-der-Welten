@@ -47,6 +47,12 @@ export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
     reason: "Spieler-Werkstatt: speichert Änderungen an vorhandenen Spielern in eigenen Dateien, keinen Spielstand, kein Raum. Nur Chris, sonst 403.",
   },
   {
+    routePath: "werkstatt/originale",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Spieler-Werkstatt: legt Ramonas Originaltexte in einer eigenen Datei auf dem Server ab, keinen Spielstand, kein Raum. Nur Chris, sonst 403.",
+  },
+  {
     routePath: "werkstatt/pruefung",
     methods: ["POST"],
     policy: "allowlisted",
