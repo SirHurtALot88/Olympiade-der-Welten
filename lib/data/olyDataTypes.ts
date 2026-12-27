@@ -5714,6 +5714,53 @@ export type ChronikEintrag = {
   gewicht: number;
 };
 
+/** SOMMER_GELD: was nach der Saisonabrechnung zum Einkaufen da ist. `ausgegebenStart`/`verkaeufeStart` = Stand der Saison beim Anlegen; alles danach zaehlt gegen bzw. fuer den Topf. */
+export type SommerGeldTopf = {
+  seasonId: string;
+  /** Ergebnis der Abrechnung (Kasse nachher minus vorher, ohne Kredite). */
+  grundlage: number;
+  /** Satz des Vorstands (0,7 bis 1). */
+  satz: number;
+  /** Unverbrauchtes Transferbudget der Saison samt freigegebenem Anteil aus Verkaeufen. */
+  rest: number;
+  /** Zum Einkaufen; nie mehr als die Kasse. */
+  betrag: number;
+  kasseVorher: number;
+  kasseNachher: number;
+  ausgegebenStart: number;
+  verkaeufeStart: number;
+  /** Zeitpunkt der Abrechnung: was danach gekauft wurde, stammt aus diesem Topf (Anzeige Woche 4). */
+  angelegtAm?: string;
+  /** Aufschlüsselung der `grundlage` aus den Buchungen der Abrechnung; die Summe ist die Grundlage. */
+  posten?: Array<{ art: SommerGeldPostenArt; betrag: number; text?: string }>;
+};
+
+export type SommerGeldPostenArt = "sponsor" | "ziele" | "gehaelter" | "gebaeude" | "kredit" | "steuer" | "sonstiges";
+
+export type SommerUrteilArt = "drauf" | "bleibt" | "sparen";
+export type SommerUrteilAntwort = "nehmen" | "gehalt" | "liegen" | "passt" | "mehr" | "zusagen" | "verhandeln" | "ablehnen";
+
+/** Sein Urteil in Woche 4 (`lib/finance/sommer-urteil.ts`). Die Beträge wirken nur auf den Rest und nur bis zum Winter. */
+export type SommerUrteil = {
+  seasonId: string;
+  urteil: SommerUrteilArt;
+  antwort: SommerUrteilAntwort | null;
+  /** Freies Transferbudget beim Saisonwechsel, ohne sein Urteil: darauf beziehen sich die Beträge. */
+  basis: number;
+  kasse: number;
+  reserve: number;
+  gehalt: number;
+  linie: number;
+  /** Was er drauflegt (`drauf`, `bleibt`) bzw. um wie viel die Gehälter sinken sollen (`sparen`). */
+  betrag: number;
+  zielRang: number | null;
+  transferDelta: number;
+  gehaltDelta: number;
+  /** Nur nach „Zusagen“: am Deadline Day geprüft. */
+  erfuellt?: boolean | null;
+  angelegtAm?: string;
+};
+
 export type SeasonState = {
   seasonId: string;
   schedule: Fixture[];
@@ -5919,6 +5966,11 @@ export type SeasonState = {
   zinsen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_DUELL (27.12., lib/resolve/ki-duell.ts): Wechselliste der laufenden Saison. */
   kiDuell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SOMMER_GELD (27.12., lib/resolve/sommer-geld.ts): Wechselliste der laufenden Saison. */
+  sommerGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SOMMER_GELD: der Sommer-Topf je Menschen-Team, angelegt mit der Saisonabrechnung (`lib/finance/sommer-geld.ts`). */
+  sommerGeldToepfe?: Record<string, SommerGeldTopf> | null;
+  sommerUrteile?: Record<string, SommerUrteil> | null;
   /** ANGEBOTS_TISCH (26.12., lib/resolve/angebots-tisch.ts): Wechselliste der laufenden Saison. */
   angebotsTisch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
