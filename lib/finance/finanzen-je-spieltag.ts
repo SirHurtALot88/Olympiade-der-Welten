@@ -52,6 +52,8 @@ export type SpieltagTeilsummen = {
   abfindungRate: number;
   /** Behandlung chronischer Leiden (<= 0, Stempel `leidenBehandlung`). */
   leidenBehandlung: number;
+  /** Zinsen (Stempel `zinsen`): Guthabenzins minus Strafzins. */
+  zinsen: number;
   cashDelta: number;
   /** Anzahl gebuchter Spieltage dieses Teams in der Saison. */
   anzahl: number;
@@ -122,7 +124,7 @@ export function summeSpieltagBuchungen(
   teamId: string,
   seasonId?: string,
 ): SpieltagTeilsummen {
-  const out: SpieltagTeilsummen = { gehalt: 0, sponsorBasis: 0, gebaeudeEinnahme: 0, gebaeudeUnterhalt: 0, rangAbschlag: 0, marketing: 0, tickets: 0, dauerkarten: 0, kreditZins: 0, kreditTilgung: 0, kreditEingang: 0, tvKorrektur: 0, abfindungRate: 0, leidenBehandlung: 0, cashDelta: 0, anzahl: 0 };
+  const out: SpieltagTeilsummen = { gehalt: 0, sponsorBasis: 0, gebaeudeEinnahme: 0, gebaeudeUnterhalt: 0, rangAbschlag: 0, marketing: 0, tickets: 0, dauerkarten: 0, kreditZins: 0, kreditTilgung: 0, kreditEingang: 0, tvKorrektur: 0, abfindungRate: 0, leidenBehandlung: 0, zinsen: 0, cashDelta: 0, anzahl: 0 };
   for (const b of spieltagBuchungenDerSaison(gameState, teamId, seasonId)) {
     out.gehalt += b.gehalt;
     out.sponsorBasis += b.sponsorBasis;
@@ -138,6 +140,7 @@ export function summeSpieltagBuchungen(
     out.tvKorrektur += b.tvKorrektur ?? 0;
     out.abfindungRate += b.abfindungRate ?? 0;
     out.leidenBehandlung += b.leidenBehandlung ?? 0;
+    out.zinsen += b.zinsen ?? 0;
     out.cashDelta += b.cashDelta;
     out.anzahl += 1;
   }
@@ -156,6 +159,7 @@ export function summeSpieltagBuchungen(
     tvKorrektur: runde1(out.tvKorrektur),
     abfindungRate: runde1(out.abfindungRate),
     leidenBehandlung: runde1(out.leidenBehandlung),
+    zinsen: runde1(out.zinsen),
     cashDelta: runde1(out.cashDelta),
     anzahl: out.anzahl,
   };

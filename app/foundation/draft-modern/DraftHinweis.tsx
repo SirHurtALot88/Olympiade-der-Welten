@@ -68,7 +68,7 @@ export function StartWahlDialog({
           Dein Team ist noch leer. {meinPick ? <><strong>{meinPick}.</strong> </> : null}
           Jede Runde beginnt beim schwächsten Team; solange alle Kader leer sind, zieht mit mehr Kasse später.{" "}
           {meinPick ? null : <>Der Draft steht bei {nr}. </>}
-          Runde 1 hat {teams} Picks (bis zu {maxRunden} Runden). {sonderPick ? <span data-testid="draft-maskottchen-hinweis">Einer davon steht schon fest: {MASKOTTCHEN_ERKLAERUNG} </span> : null}Noch ist nichts
+          {meinPick ? <>Runde 1 hat {teams} Picks, es gibt bis zu {maxRunden} Runden. </> : <>Runde 1 hat {teams} Picks (bis zu {maxRunden} Runden). </>}{sonderPick ? <span data-testid="draft-maskottchen-hinweis">Einer davon steht schon fest: {MASKOTTCHEN_ERKLAERUNG} </span> : null}Noch ist nichts
           gepickt, und kein KI-Team pickt, bevor du gewählt hast.
         </p>
         <div className="drf-wahl-optionen">
@@ -316,7 +316,7 @@ export function DraftHinweis({
     : rechnet && !offen
     ? `Die KI-Teams kaufen gerade ihre Kader, das dauert einige Minuten. ${fortschritt ? `${kiFortschrittText(fortschritt, teamName)}. ` : ""}Du kannst dich solange umsehen oder neu laden.`
     : offen
-    ? `${meinPick ?? `Der Draft steht bei ${nr}`} (Runde 1 hat ${ansicht.teams.length + ansicht.anzeigeVersatz} Picks, bis zu ${ansicht.regeln.maxRunden} Runden). Noch ist nichts gepickt. Richte erst dein Office ein, dann entscheidest du:`
+    ? `${meinPick ?? `Der Draft steht bei ${nr}`} (bis zu ${ansicht.regeln.maxRunden} Runden, Runde 1 mit ${ansicht.teams.length + ansicht.anzeigeVersatz} Picks). Noch ist nichts gepickt. Richte erst dein Office ein, dann entscheidest du:`
     : ansicht.wartetAufStart
       ? "Du hast gewählt — der Draft startet, sobald alle Mitspieler gewählt haben."
       : mein?.status === "nachzug"

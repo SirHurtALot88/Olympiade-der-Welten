@@ -1,4 +1,5 @@
-export type CoachRole = "A" | "B";
+/** Sitz im Raum: A = Gastgeber, B und C = die zwei Gastplaetze (27.12.: drei Menschen). */
+export type CoachRole = "A" | "B" | "C";
 
 export type RoomStatus = "waiting" | "active";
 export type MultiplayerRoomStatus = "lobby" | "setup" | "draft_setup" | "season_active" | "paused" | "completed";
@@ -94,6 +95,11 @@ export type RoomParticipant = {
   displayName: string;
   connectionStatus: RoomConnectionStatus;
   role: RoomParticipantRole;
+  /**
+   * Nur Gaeste: welcher Besitzer des Spielstands dieser Mensch ist (Franky oder Ramona), beim Beitritt vom Server vergeben.
+   * Fehlt in Raeumen von vor dem 27.12.; dort ist der Gast Franky.
+   */
+  ownerId?: string;
   controlledTeamIds: string[];
   readyState: RoomReadyState;
   lastSeenAt: string;

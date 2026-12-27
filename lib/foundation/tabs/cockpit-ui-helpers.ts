@@ -106,6 +106,7 @@ export function formatCockpitReason(reason: string) {
   // (`commitArenaDiscipline`, `use-foundation-shell-router-body-scope.tsx`) ausgeschoepft ist --
   // im Normalfall bucht der Lauf automatisch, sobald der Vorlauf fertig ist.
   if (reason === "ki_mittelrunde_laeuft") return "Die KI-Klubs handeln noch im Transferfenster zur Saisonmitte — bitte ein paar Minuten warten und erneut versuchen.";
+  if (reason === "kalender_woche_offen") return "Erst die laufende Woche abschließen: auf der Startseite „Fertig“ drücken.";
   if (reason === "arena_vorlauf_laeuft") return "Die Arena-Duelle werden noch ausgetragen — bitte kurz warten und erneut versuchen.";
   if (reason === "arena_eingabe_divergenz") return "Die Aufstellung hat sich seit dem Arena-Vorlauf geändert — ein neuer Vorlauf läuft, bitte kurz warten.";
   if (reason === "arena_vorlauf_teilausfall") return "Mindestens eine Arena-Disziplin ist ausgefallen und wird über die PPS-Wertung gebucht.";

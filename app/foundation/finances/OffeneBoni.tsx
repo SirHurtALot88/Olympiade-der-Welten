@@ -10,7 +10,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 type Zeile = FinanzSeiteModell["offeneBoni"][number];
 
-const ART: Record<string, string> = { einsatz_bonus: "Einmalbonus", spieltag_bonus: "Je Spieltag", einsatz_praemie: "Einsatzprämie" };
+const ART: Record<string, string> = { einsatz_bonus: "Einmalbonus", spieltag_bonus: "Je Spieltag", einsatz_praemie: "Einsatzprämie", gehalt_zuschuss: "Gehaltszuschuss" };
 const geld = (wert: number) => `${wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} C`;
 
 const SPALTEN: Array<{ id: "spieler" | "art" | "gegen" | "stand" | "saison" | "offen"; titel: string; re?: boolean; tip?: string }> = [

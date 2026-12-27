@@ -12,6 +12,7 @@ import { transferGeldSofortAktivFuer } from "@/lib/resolve/transfer-geld-sofort"
 import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
+import { angebotsTischMoeglich } from "@/lib/foundation/angebots-tisch-ruf";
 import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
 import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
 import { vermittlerWechselTermin } from "@/lib/market/vermittler-stand";
@@ -153,6 +154,8 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
       kaeufer,
       verkaeufer,
       spieler: name,
+      // VERHANDLUNGSTISCH (26.12.): nur mit der Regel gesetzt, laufende Spiele sehen keinen neuen Wert.
+      ...(offen && angebotsTischMoeglich(input.gameState, { angebotId: angebot.id }) ? { amTisch: true } : {}),
     },
     source: ANGEBOT_QUELLE,
   };

@@ -24,6 +24,8 @@ import {
   waehleErsteSaisonSchritt,
   zaehleErsteSaisonSchritte,
   zaehleUngeseheneTouren,
+  ohneKalenderSchritt,
+  seitenTourenFuer,
   type TutorialUmfeld,
 } from "@/lib/tutorial/tutorial-logik";
 import {
@@ -344,7 +346,9 @@ export default function TutorialHost(props: TutorialHostProps) {
 
   // --- Fenster und Menue ---
   const zaehlung = zaehleErsteSaisonSchritte(gameState, teamId);
-  const ungesehen = zaehleUngeseheneTouren(stand.gesehen, kapitelFertig);
+  const ungesehen = zaehleUngeseheneTouren(stand.gesehen, kapitelFertig, gameState);
+  // Kapitel, die es in diesem Spielstand gibt (die Kalender-Kapitel nur in Spielen mit Saisonkalender).
+  const kapitelDesSpiels = KAPITEL.filter((k) => !k.zuletzt && !k.schritte.every((s) => ohneKalenderSchritt(s, gameState)));
   const seitenTourHier = umfeld ? findeSeitenTour(umfeld) : null;
 
   const [menuePos, setMenuePos] = useState<{ top: number; right: number } | null>(null);
@@ -410,7 +414,7 @@ export default function TutorialHost(props: TutorialHostProps) {
       {wahl ? (
         <TutorialOverlay
           schritt={wahl.schritt}
-          wo={wahl.typ === "erste" ? `Kapitel ${KAPITEL.filter((k) => !k.zuletzt).findIndex((k) => k.id === wahl.kapitel.id) + 1 || KAPITEL.length} · ${wahl.kapitel.titel}` : `Tour · ${wahl.tour.titel}`}
+          wo={wahl.typ === "erste" ? `Kapitel ${kapitelDesSpiels.findIndex((k) => k.id === wahl.kapitel.id) + 1 || kapitelDesSpiels.length + 1} · ${wahl.kapitel.titel}` : `Tour · ${wahl.tour.titel}`}
           istKapitel={wahl.typ === "erste"}
           schrittIds={wahl.schrittIds}
           gezeigtImKapitel={gezeigtFuer(wahl.schluessel)}
@@ -444,7 +448,7 @@ export default function TutorialHost(props: TutorialHostProps) {
                 <h4>Erste Saison</h4>
                 <button type="button" className="pk" data-testid="tutorial-menue-erste" onClick={() => (stand.ersteSaison === "laeuft" ? setzeErsteSaisonFort() : (setMenueOffen(false), setFenster("start")))}>
                   {stand.ersteSaison === "laeuft" ? "Erste-Saison-Tour fortsetzen" : stand.ersteSaison === "fertig" ? "Erste-Saison-Tour noch einmal" : "Erste-Saison-Tour starten"}
-                  <small>{kapitelFertig.size} von {KAPITEL.length - 1} Kapiteln</small>
+                  <small>{kapitelDesSpiels.filter((k) => kapitelFertig.has(k.id)).length} von {kapitelDesSpiels.length} Kapiteln</small>
                 </button>
                 {stand.ersteSaison === "laeuft" ? (
                   <button type="button" className="pk" data-testid="tutorial-menue-beenden" onClick={() => { schreibe({ aktion: "fertig" }); setManuell(null); setMenueOffen(false); }}>
@@ -453,7 +457,7 @@ export default function TutorialHost(props: TutorialHostProps) {
                 ) : null}
                 <hr />
                 <h4>Alle Touren</h4>
-                {SEITEN_TOUREN.map((tour) => {
+                {seitenTourenFuer(gameState).map((tour) => {
                   const gesehen = stand.gesehen.includes(tour.id) || istSeitenTourDurchKapitelAbgedeckt(tour, kapitelFertig);
                   return (
                     <button key={tour.id} type="button" className={`pk${gesehen ? "" : " neu"}`} data-testid={`tutorial-menue-tour-${tour.id}`} onClick={() => starteSeitenTour(tour)}>

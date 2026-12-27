@@ -79,7 +79,7 @@ import { hatKlauseln, klauselnBegrenzen, klauselWertWort, type KlauselWertWort }
 import { klauselnWertFuer, richtpreisMitKlauseln } from "@/lib/market/klauseln-wert";
 import { listenAnnahmeAb, listenVerkaufFrei } from "@/lib/market/ki-markt-annahme";
 import { ausgeschriebenerPreis } from "@/lib/market/transferliste-markt";
-import { registriereKlauselVertraege } from "@/lib/finance/klauseln-buchung";
+import { registriereGehaltZuschuss, registriereKlauselVertraege } from "@/lib/finance/klauseln-buchung";
 import { altePromisedRole, nimmtTieferRolleGelassen, rollenFaktor, rollenInfo } from "@/lib/market/kaderrolle";
 import { ausstiegWirktOhneKlauselStempel } from "@/lib/resolve/vertrags-punkte";
 import { freiwilligePunkte } from "@/lib/contracts/tisch-vertragspunkte";
@@ -176,7 +176,7 @@ export function spielerGespraechOffen(gameState: GameState, angebot: AngebotVorg
 }
 
 /** Der Preis des Verkaeufers fuer DIESEN Kaeufer (mit Interessen der Gegenseite, wenn der Stempel gilt). Eine Stelle fuer Wunsch und Antwort. */
-function preisFuerKaeufer(gameState: GameState, kaeuferTeamId: string, verkaeuferTeamId: string, playerId: string, saveId: string | null, kvCache: ReturnType<typeof neuerKvCache> | null = null, mitTausch = false) {
+export function preisFuerKaeufer(gameState: GameState, kaeuferTeamId: string, verkaeuferTeamId: string, playerId: string, saveId: string | null, kvCache: ReturnType<typeof neuerKvCache> | null = null, mitTausch = false) {
   const wichtig = verkaeuferWichtigkeitAktivFuer(gameState) && kiAntwortetFuer(gameState, verkaeuferTeamId);
   return verkaeuferPreis(gameState, verkaeuferTeamId, playerId, saveId, kvCache, verhandlungInteressenAktiv(gameState) ? { kaeuferTeamId } : null, mitTausch, wichtig);
 }
@@ -233,6 +233,12 @@ export type AngebotAnlegenErgebnis =
 /** FESTE VERKÄUFE (22.12.): bei geschlossenem Fenster zählt beim Bieten mit, was sicher verkauft wird. Nur zum Prüfen, nie speichern. */
 function rechenStandFuerKauf(gameState: GameState, teamId: string): GameState {
   return isTransferBuyPhaseOpen(gameState) ? gameState : standMitFestenVerkaeufen(gameState, teamId).gameState;
+}
+
+/** So viel darf dieses Team für ein Gebot noch aus der Kasse nehmen (dieselbe Rechnung wie beim Anlegen; das eigene laufende Gebot zählt zurück). */
+export function kasseFreiFuerKauf(gameState: GameState, teamId: string, eigeneReservierung = 0): number {
+  const cash = rechenStandFuerKauf(gameState, teamId).teams.find((team) => team.teamId === teamId)?.cash ?? 0;
+  return runde(cash - kaufReserviertGesamt(gameState, teamId) + eigeneReservierung);
 }
 
 /** Legt ein Angebot an. Rein. Der Betrag wird im Budget des Kaeufers reserviert (Kasse minus schon Reserviertes muss reichen). */
@@ -620,7 +626,7 @@ export function angebotPaketFuer(
 }
 
 /** Kassenlage, Vorliebe, Abzinsungssatz und verdeckter Spielraum des Verkaeufers fuer dieses Geschaeft (eine Rechenstelle fuer Wunsch und Antwort). */
-function kontextFuer(
+export function kontextFuer(
   gameState: GameState,
   geschaeft: { kaeuferTeamId: string; verkaeuferTeamId: string; playerId: string },
   preis: { richtpreis: number; sicht: { zuHaben: boolean; abgabedruck: number } | null; interessen?: { spielraumFaktor: number; druck: boolean } | null },
@@ -845,11 +851,46 @@ export function kiAngebotsKaeuferAntwortet(gameState: GameState, angebot: Angebo
   return antworteAufGegenforderung(gameState, angebot.kaeuferTeamId, angebot.id, gegen <= grenze + 1e-9 ? "annehmen" : "ablehnen");
 }
 
+/** WINTERPAUSE (P5): ab diesem Vielfachen des Marktwerts ist ein genannter Preis klar ueberzogen, der KI-Kaeufer steigt aus. */
+export const WINTER_PREIS_UEBERZOGEN = 1.5;
+
+/**
+ * WINTERPAUSE (P5): der KI-Kaeufer auf den Preis, den ein Mensch nennt. Klar ueberzogen steigt er aus. Liegt der Preis darunter, aber ueber dem,
+ * was er zahlen will, bietet er einmal dagegen (hoechstens die halbe Strecke), statt abzubrechen. `null`: der normale Weg entscheidet (annehmen oder
+ * entgegenkommen). Rein.
+ */
+export function winterKaeuferAntwortet(gameState: GameState, angebot: AngebotVorgangRecord): AngebotVorgangRecord | null {
+  const gegen = angebot.gegenBetrag;
+  const spieler = gameState.players.find((eintrag) => eintrag.id === angebot.playerId);
+  const marktwert = spieler ? marktwertFuer(gameState, spieler) : 0;
+  if (gegen == null || !(marktwert > 0)) return null;
+  const leer = { gegenBetrag: null, gegenSofort: null, gegenRaten: null };
+  if (gegen > marktwert * WINTER_PREIS_UEBERZOGEN + 1e-9) return mitStatus(angebot, gameState, "abgelehnt", { ...leer, grund: "ki_zu_teuer" });
+  if ((angebot.runde ?? 1) > 1) return null;
+  const grenze = angebot.kiZahlung != null ? Math.max(angebot.kiZahlung, angebot.kiLernGrenze ?? 0) : (angebot.kiGrenze ?? angebot.betrag * 1.1);
+  if (gegen <= grenze + 1e-9) return null;
+  // Hat er zu seiner Grenze noch Luft, nennt sie ihm der normale Weg.
+  if (angebot.kiZahlung != null && angebot.betrag < grenze * 0.995) return null;
+  const wunsch = Math.min((angebot.betrag + gegen) / 2, Math.max(grenze, angebot.betrag * 1.1));
+  const budget = kiKaeuferBudget(gameState, angebot.kaeuferTeamId, angebot.reserviert);
+  // Hoeher nur, so weit seine Kasse traegt (bei Raten gar nicht); sonst bleibt er bei seinem Gebot, aber am Tisch.
+  const ziel = angebot.raten ? angebot.betrag : Math.floor(Math.min(wunsch, budget.kasseFrei) * 10) / 10;
+  const hoeher = ziel > angebot.betrag;
+  return mitStatus(angebot, gameState, "offen", {
+    ...leer,
+    ...(hoeher ? { betrag: ziel, reserviert: ziel } : {}),
+    letztes: null,
+    grund: hoeher ? null : "ki_bleibt",
+    runde: (angebot.runde ?? 1) + 1,
+    fristAbschluesse: ANGEBOT_FRIST_ABSCHLUESSE,
+  });
+}
+
 /**
  * Pflegt alle Vorgaenge der Saison: Spieler weg = verfallen, die Verkaeufer-KI beantwortet offene Angebote, im Spieltagsabschluss (`abschluss`)
  * laeuft die Frist der Menschen, Vorgaenge fruehere Saisons und ein Ueberhang an erledigten fallen weg. Rein; dieselbe Referenz ohne Aenderung.
  */
-export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null }): GameState {
+export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null; kiAntworten?: boolean }): GameState {
   const alle = gameState.seasonState.angebote ?? [];
   if (alle.length === 0) return gameState;
   const saison = gameState.season.id;
@@ -864,6 +905,7 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
       continue;
     }
     let angebot = eintrag;
+    let winter: AngebotVorgangRecord | null = null;
     // KI_KAEUFER (S6): Verkaeufer-KI und Kaeufer-KI antworten im Wechsel, bis jemand annimmt, abbricht oder ein Mensch dran ist (hoechstens `KI_RUNDEN_JE_DURCHGANG` Schritte).
     for (let schritt = 0; schritt < KI_RUNDEN_JE_DURCHGANG && angebotLebt(angebot); schritt += 1) {
       const imKader = sichtFuerVerein(gameState, angebot.verkaeuferTeamId).rosters.some((roster) => roster.teamId === angebot.verkaeuferTeamId && roster.playerId === angebot.playerId);
@@ -929,6 +971,11 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
             angebot = mitStatus(angebot, gameState, "verfallen", { grund: kaeufer.grund });
           }
         }
+      } else if (
+        opt.kiAntworten && angebot.status === "gegenforderung" && !kiAntwortetFuer(gameState, angebot.verkaeuferTeamId) && kiAntwortetFuer(gameState, angebot.kaeuferTeamId) && (winter = winterKaeuferAntwortet(arbeit, angebot))
+      ) {
+        angebot = winter;
+        geaendert = true;
       } else if (angebot.status === "gegenforderung" && angebot.kiZahlung != null && kiKaeuferAktiv(arbeit) && kiAntwortetFuer(gameState, angebot.kaeuferTeamId)) {
         // KI_KAEUFER (S6): der Kaeufer antwortet auf die Gegenforderung, auf dem Stand des Durchgangs (Vorgang und Nachbarn in der Liste, wie sie jetzt sind).
         const stand = ersetzeAngebote(arbeit, [...neu, angebot, ...alle.slice(index + 1)]);
@@ -949,7 +996,11 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
         // VERHANDLUNG-SPIELER: der Spieler wartet nur bei offenem Fenster; dann nimmt er seine Standard-Konditionen.
         const rest = (angebot.spieler?.fristRest ?? SPIELER_GESPRAECH_FRIST) - 1;
         angebot = { ...angebot, spieler: { ...(angebot.spieler ?? { phase: "offen" }), phase: rest <= 0 ? "standard" : "offen", fristRest: Math.max(0, rest) } };
-      } else if (opt.abschluss && (angebot.status === "offen" || angebot.status === "gegenforderung")) {
+      } else if (
+        (opt.abschluss && (angebot.status === "offen" || angebot.status === "gegenforderung")) ||
+        // WINTERPAUSE (P5): die Kaeufer-KI antwortet beim Wochenende auf den genannten Preis, ohne dass eine Frist weiterzaehlt.
+        (opt.kiAntworten && angebot.status === "gegenforderung" && kiAngeboteAktivFuer(arbeit) && kiAntwortetFuer(gameState, angebot.kaeuferTeamId))
+      ) {
         // Wartet auf einen Menschen (Verkaeufer bzw. Kaeufer der Gegenforderung); eine KI als Kaeufer antwortet mit dem Stempel `kiAngebote` (V3) selbst, sonst verfaellt es.
         const wartetAufKi = angebot.status === "gegenforderung" && kiAntwortetFuer(gameState, angebot.kaeuferTeamId);
         const rest = (angebot.fristAbschluesse ?? ANGEBOT_FRIST_ABSCHLUESSE) - 1;
@@ -973,6 +1024,8 @@ export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean
           : angebot.status === "gegenforderung" && angebot.kiZahlung != null && kiKaeuferAktiv(arbeit) && kiAntwortetFuer(gameState, angebot.kaeuferTeamId);
       if (!beantwortet || !weiter) break;
     }
+    // WINTERPAUSE (P5): steigt der Kaeufer auf einen genannten Preis aus, heisst der Grund aus Sicht des Verkaeufers, nicht „Angebot zu niedrig“.
+    if (opt.kiAntworten && eintrag.status === "gegenforderung" && angebot.status === "abgelehnt" && angebot.grund === "zu_niedrig") angebot = { ...angebot, grund: "ki_zu_teuer" };
     if (angebot !== eintrag) geaendert = true;
     // KADER_AM_WECHSEL: eine eben gegebene Zusage zaehlt fuer die folgenden Antworten mit (sonst sagte ein Klub zweimal auf denselben freien Platz zu).
     if (angebot.status === "angenommen" && eintrag.status !== "angenommen" && kaderAmWechselAktiv(arbeit)) {
@@ -1051,6 +1104,8 @@ export function fuehreAngeboteAus(input: {
   abschluss?: boolean;
   /** KADER_AM_WECHSEL: danach laufen noch die Auslandswechsel und ein Nachlauf. Ein Kauf, der erst nach einem Auslandsverkauf Platz hat, bleibt bis dahin offen. */
   auslandFolgt?: boolean;
+  /** Winterpause: die Kaeufer-KI antwortet auch ohne Spieltagsabschluss auf Preise (keine Fristen). */
+  kiAntworten?: boolean;
   /** KADER_AM_WECHSEL: Nachlauf, fuehrt nur noch die offenen Zusagen aus (keine neuen Antworten, keine Fristen). */
   nurAusfuehren?: boolean;
 }): AngebotAusfuehrung[] {
@@ -1059,7 +1114,7 @@ export function fuehreAngeboteAus(input: {
   if (!angebotVorgangAktiv(save.gameState, save.gameState.matchdayState?.matchdayId ?? null)) return [];
   if ((save.gameState.seasonState.angebote ?? []).length === 0) return [];
 
-  const gepflegt = input.nurAusfuehren ? save.gameState : verwalteAngebote(save.gameState, { abschluss: input.abschluss === true, saveId: input.saveId });
+  const gepflegt = input.nurAusfuehren ? save.gameState : verwalteAngebote(save.gameState, { abschluss: input.abschluss === true, saveId: input.saveId, kiAntworten: input.kiAntworten });
   if (gepflegt !== save.gameState) input.persistence.saveSingleplayerState(input.saveId, gepflegt, { status: save.status });
   if (!fensterOffen(gepflegt)) return [];
 
@@ -1233,8 +1288,12 @@ function fuehreEinsAus(
       }
     }
     const amMinimum: AngebotAusfuehrung = { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_am_minimum" };
+    // VERHANDLUNGSTISCH: beim Tausch vom Tisch kommt ein Spieler zurueck, der Kader des Verkaeufers bleibt gleich gross.
+    const tischTausch = Boolean(aktuell.tisch && aktuell.tauschAbgangPlayerId);
     if (kaderGroesse(sicht, angebot.verkaeuferTeamId) <= 0) return amMinimum;
-    if (amWechsel) {
+    if (tischTausch) {
+      // Kadergroesse unveraendert: keine Mindestkader-Pruefung.
+    } else if (amWechsel) {
       // Gerechnet auf den Kader nach dem Fenster (samt noch nicht gebuchter Zugaenge): die Reihenfolge der Buchungen entscheidet nicht.
       // Geschuetzt wird wie bisher: Auslandsklubs immer, KI-Teams mit MEHR_WECHSEL bzw. OHNE TAUSCH.
       const geschuetzt =
@@ -1387,6 +1446,15 @@ function fuehreEinsAus(
       if (nach) {
         const mitVertraegen = registriereKlauselVertraege(nach.gameState, aktuell, preis);
         if (mitVertraegen !== nach.gameState) input.persistence.saveSingleplayerState(input.saveId, mitVertraegen, { status: nach.status });
+      }
+    }
+    // VERHANDLUNGSTISCH: zugesagter Gehaltszuschuss des Verkaeufers, je Spieltag bis Saisonende.
+    if ((aktuell.tisch?.zuschussAnteil ?? 0) > 0) {
+      const nach = input.persistence.getSaveById(input.saveId);
+      const gehalt = nach?.gameState.rosters.find((r) => r.teamId === angebot.kaeuferTeamId && r.playerId === angebot.playerId)?.salary ?? 0;
+      if (nach) {
+        const mitZuschuss = registriereGehaltZuschuss(nach.gameState, aktuell, { anteil: aktuell.tisch!.zuschussAnteil, gehalt });
+        if (mitZuschuss !== nach.gameState) input.persistence.saveSingleplayerState(input.saveId, mitZuschuss, { status: nach.status });
       }
     }
     genommen.add(angebot.playerId);

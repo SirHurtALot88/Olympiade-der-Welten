@@ -516,7 +516,7 @@ function MitVertrag({
         ? { art: "gut", text: "geht jetzt" }
         : { art: "zu", text: verlaengernGrund ?? "geht nicht" },
       gross: marktueblich != null ? c(marktueblich) : "–",
-      grossText: `fordert ${pr.er} je Saison`,
+      grossText: "marktüblich je Saison",
       fakten: [
         ["Laufzeit", "2 bis 5 Saisons"],
         ["Zu heute", marktueblich != null && gehalt != null ? vzKosten(marktueblich - gehalt) : "–"],
@@ -524,7 +524,7 @@ function MitVertrag({
       ],
       tip: {
         titel: "Verlängern",
-        zeilen: [["Forderung", c(marktueblich)], ...(grenze != null ? ([["Untergrenze", c(grenze)]] as Array<[string, string]>) : [])],
+        zeilen: [["Marktüblich", c(marktueblich)], ...(grenze != null ? ([["Untergrenze", c(grenze)]] as Array<[string, string]>) : [])],
         hinweis: frei ? "Freigegeben: erst zurücknehmen." : status.aktiv ? "Öffnet die Verhandlung. Dort kommen Rolle, Klauseln und Boni dazu." : status.titel,
       },
       onKlick: aktionen.onVerlaengern,
@@ -750,7 +750,7 @@ function MitVertrag({
       ["Ausstiegsklausel", ausstiegGilt(gameState, eintrag) && eintrag.ausstiegsKlausel ? c(eintrag.ausstiegsKlausel.betrag) : "keine"],
       ["Handgeld", eintrag.handgeld ? c(eintrag.handgeld.betrag) : "keines"],
       ...klauseln.map((k): [string, string] => [
-        k.art === "weiterverkauf" ? "Weiterverkaufsanteil" : k.art === "einsatz_bonus" ? "Einsatz-Bonus" : k.art === "spieltag_bonus" ? "Bonus je Spieltag" : "Einsatzprämie",
+        k.art === "weiterverkauf" ? "Weiterverkaufsanteil" : k.art === "einsatz_bonus" ? "Einsatz-Bonus" : k.art === "spieltag_bonus" ? "Bonus je Spieltag" : k.art === "gehalt_zuschuss" ? "Gehaltszuschuss je Spieltag" : "Einsatzprämie",
         k.art === "weiterverkauf" ? `${k.prozent} %` : c(k.betrag),
       ]),
     ];

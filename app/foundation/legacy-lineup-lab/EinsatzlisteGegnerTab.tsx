@@ -221,7 +221,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
       {geschaetzt && !istPod ? (
         <p className="gg-quelle">
           <span className={`bc-marke${geschaetzt.quelle === "prognose" ? " is-gelb" : ""}`}>{geschaetzt.quelle === "prognose" ? "PROGNOSE" : geschaetzt.quelle === "ki-muster" ? "MUSTER" : "VERDECKT"}</span>
-          {QUELLE_TEXT[geschaetzt.quelle]}
+          {geschaetzt.stufe <= 0 && geschaetzt.quelle === "prognose" ? "Kaum gescoutet: die Namen sind eine Vermutung aus dem, was du sehen kannst." : QUELLE_TEXT[geschaetzt.quelle]}
         </p>
       ) : null}
 

@@ -35,6 +35,8 @@ export type TourSchritt = {
   /** Delegierbarer Bereich: ist er an die KI abgegeben (`isBereichDelegiert`), wird der Schritt ausgelassen. */
   bereich?: DelegationBereich;
   erledigt?: ErledigtPruefung;
+  /** Nur in Spielen mit Saisonkalender (neue Spiele); sonst entfaellt der Schritt. */
+  nurKalender?: boolean;
 };
 
 export type Kapitel = {
@@ -53,6 +55,8 @@ export type SeitenTour = {
   anker: string;
   /** Schritt-IDs, entweder aus den Kapiteln (ein Text, zwei Verwendungen) oder aus `EIGENE_SCHRITTE`. */
   schritte: readonly string[];
+  /** Die Seite gibt es nur mit („nur“) oder nur ohne („ohne“) Saisonkalender. */
+  kalender?: "nur" | "ohne";
 };
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -99,6 +103,37 @@ export const KAPITEL: readonly Kapitel[] = [
         tust: "Klick auf „Zum Gespräch“.",
         wirkt: "Du kommst an den Verhandlungstisch. Ohne Unterschrift startet der Draft nicht. Den Sponsor wählst du in neuen Spielen nach dem Draft.",
         bereich: "vorstand", erledigt: "budget",
+      },
+    ],
+  },
+  // Spiele mit Saisonkalender (P8): die neue Startseite und die Assistentin, die von den Einstellungen dorthin gezogen ist.
+  {
+    id: "woche",
+    titel: "Deine Woche",
+    schritte: [
+      {
+        id: "woche.kalender", art: "I", ziel: t("start-kalender"), ansichten: ["homeV2"], nurKalender: true,
+        titel: "Dein Kalender",
+        tust: "Klick eine Woche an, dann siehst du, was dort ansteht.",
+        wirkt: "Der gelbe Knopf springt immer zum nächsten Ereignis.",
+      },
+      {
+        id: "assistentin.vorstellung", art: "I", ziel: t("start-assistentin"), ansichten: ["homeV2"], nurKalender: true,
+        titel: "Hallo, ich bin deine Assistentin",
+        tust: "Du findest mich hier auf der Startseite, ich nehme dir das Kleine ab.",
+        wirkt: "Alles Große bleibt bei dir.",
+      },
+      {
+        id: "assistentin.grenzen", art: "K", ziel: t("start-assistentin"), ansichten: ["homeV2"], nurKalender: true,
+        titel: "Gib mir deine Grenzen",
+        tust: "Klick auf mich, dann stellst du ein, was ich reparieren, verlängern und schonen darf.",
+        wirkt: "Ohne deine Grenzen tue ich nichts.",
+      },
+      {
+        id: "assistentin.karte", art: "I", ziel: t("assistentin"), ansichten: ["homeV2"], nurKalender: true,
+        titel: "Hier stellst du sie ein",
+        tust: "Stell mit Plus und Minus die Beträge ein und schalte das leichte Training ein oder aus.",
+        wirkt: "Daran halte ich mich und sage dir, was bei dir bleibt.",
       },
     ],
   },
@@ -597,7 +632,8 @@ export const EIGENE_SCHRITTE: readonly TourSchritt[] = [
 ];
 
 export const SEITEN_TOUREN: readonly SeitenTour[] = [
-  { id: "start", titel: "Startseite", ansichten: ["homeV2"], anker: t("hm-hero"), schritte: ["start.hero", "start.entscheidungen", "start.kasse", "faden.gelber-knopf"] },
+  { id: "start", titel: "Startseite", ansichten: ["homeV2"], anker: t("hm-hero"), kalender: "ohne", schritte: ["start.hero", "start.entscheidungen", "start.kasse", "faden.gelber-knopf"] },
+  { id: "start-kalender", titel: "Startseite", ansichten: ["homeV2"], anker: t("start-kalender-seite"), kalender: "nur", schritte: ["woche.kalender", "assistentin.vorstellung", "assistentin.grenzen", "assistentin.karte", "faden.gelber-knopf"] },
   { id: "office", titel: "Office", ansichten: ["homeV2"], anker: t("office-modern"), schritte: ["faden.vorstand", "office.ziel", "faden.zum-gespraech"] },
   { id: "budget", titel: "Budget-Gespräch", ansichten: [], anker: t("budget-gespraech"), schritte: ["budget.lage", "budget.weg", "budget.hebel", "budget.unterschreiben"] },
   { id: "draft", titel: "Draft", ansichten: [], anker: t("draft-brett"), schritte: ["draft.am-zug", "draft.brett", "draft.mein", "draft.picken"] },
