@@ -215,7 +215,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
         <section className="t gegner">
           <div className="gb">
             {a.partner.bild ? (
-              <img className="gmbild" src={a.partner.bild} alt={a.partner.manager} />
+              <OptimizedMediaImage src={a.partner.bild} alt={a.partner.manager} className="gmbild" loading="eager" />
             ) : a.partner.logo ? (
               <OptimizedMediaImage src={a.partner.logo} alt={a.partner.name} className="wappen riesig" />
             ) : null}
