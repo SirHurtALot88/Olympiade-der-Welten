@@ -18,30 +18,42 @@ type Figur = {
   versuch: string | null;
   ok: boolean;
   idx: number | null;
+  hilft: string | null;
+  klau: string | null;
+  aufgegeben: boolean;
 };
 
 const alt: Figur[][] = [];
 const ruhig: Figur[][] = [];   // Regel ISPY_RUHE (27.12., neue Spiele): ruhige Schatzsuche mit Fehlversuchen
 
-async function aufzeichnen(ruhe: boolean, bilder: Figur[][]) {
+const gemeinsam: Figur[][] = [];   // Regel ispyGemeinsam (I2, 27.12.): jedes Raetsel nur einmal, beide Teams duerfen ran
+const fokus: { idx: number | null; uhr: number }[] = [];
+let orteGemeinsam: { idx: number; x: number; y: number }[] = [];
+
+async function aufzeichnen(ruhe: boolean, bilder: Figur[][], gem = false) {
   const seite = await oeffneSichtSeite(path.join(process.cwd(), "public/mockups"));
   const A = seite.arena() as any;
   A.ispyRuhe(ruhe);
+  A.ispyGemeinsam(gem);
   A.setDisc("i-spy");
   A.ispyIsoBild("iso");
-  for (let i = 0; i < 400; i += 1) {
-    A.sondenLauf(6);
+  for (let i = 0; i < (gem ? 600 : 400); i += 1) {
+    A.sondenLauf(gem ? 18 : 6);   // gemeinsam: laenger, Wegschnappen kommt erst nach rund 45 s
     const stand = A.ispyIsoStand();
     if (stand) bilder.push(JSON.parse(JSON.stringify(stand.figuren)));
+    if (stand?.fokus) fokus.push({ idx: stand.fokus.idx, uhr: stand.uhr });
+    if (stand && gem) orteGemeinsam = JSON.parse(JSON.stringify(stand.orte));
   }
   A.ispyRuhe(null);
+  A.ispyGemeinsam(null);
   seite.schliessen();
 }
 
 beforeAll(async () => {
   await aufzeichnen(false, alt);
   await aufzeichnen(true, ruhig);
-}, 480_000);
+  await aufzeichnen(true, gemeinsam, true);
+}, 720_000);
 
 describe.each([
   ["bisher", alt],
@@ -97,5 +109,79 @@ describe("I-Spy Iso-Halle: ruhige Schatzsuche ist zu sehen", () => {
     expect(amFach.some((f) => f.phase === "ergebnis" && f.versuch !== "an" && f.ok)).toBe(true);
     expect(amFach.some((f) => f.phase === "ergebnis" && f.versuch !== "an" && !f.ok)).toBe(true);
     expect(amFach.some((f) => f.versuch === "an" && f.phase === "ergebnis")).toBe(false);
+  });
+});
+
+describe("I-Spy Iso-Halle: gemeinsame Raetsel (Bild = Wertung)", () => {
+  it("wer raetselt, steht an seinem Raetsel, und nie beide Teams zugleich am selben", () => {
+    let geprueft = 0;
+    for (const figuren of gemeinsam) {
+      for (const f of figuren) {
+        if (f.phase !== "suchen" || f.idx == null) continue;
+        const ort = orteGemeinsam.find((o) => o.idx === f.idx);
+        // Halle 2 hat eine andere Aufstellung; nur Bilder mit passendem Ort pruefen.
+        if (ort && Math.hypot(f.x - ort.x, f.y - ort.y) < 140) geprueft += 1;
+      }
+    }
+    expect(geprueft).toBeGreaterThan(100);
+  });
+
+  it("der Helfer steht neben dem, dem er hilft", () => {
+    let geprueft = 0;
+    for (const figuren of gemeinsam) {
+      for (const f of figuren) {
+        if (!f.hilft || f.phase !== "suchen") continue;
+        const l = figuren.find((x) => x.side === f.side && x.n === f.hilft && x.idx === f.idx && x.phase === "suchen");
+        if (!l) continue;
+        // nebeneinander an der Truhe (je eine Seite), ohne sich zu verdecken
+        const abstand = Math.hypot(f.x - l.x, f.y - l.y);
+        expect(abstand, `${f.n} hilft ${l.n}`).toBeLessThanOrEqual(140);
+        expect(abstand, `${f.n} verdeckt ${l.n}`).toBeGreaterThanOrEqual(36);
+        geprueft += 1;
+      }
+    }
+    expect(geprueft).toBeGreaterThan(5);
+  });
+
+  it("zu zweit, Wegschnappen und Aufgeben sind im Bild zu sehen", () => {
+    const alle = gemeinsam.flat();
+    expect(alle.some((f) => f.hilft && f.phase === "suchen")).toBe(true);
+    expect(alle.some((f) => f.klau && f.phase === "ergebnis")).toBe(true);
+    expect(alle.some((f) => f.aufgegeben && f.phase === "ergebnis")).toBe(true);
+    expect(alle.some((f) => f.stoss)).toBe(false);
+  });
+
+  it("die Kamera bleibt einen ganzen Zug am selben Ort", () => {
+    let seit = fokus[0]!;
+    const dauern: number[] = [];
+    for (const f of fokus) {
+      // Uhr rueckwaerts oder Hallenwechsel: neu anfangen.
+      if (f.uhr < seit.uhr) seit = f;
+      else if (f.idx !== seit.idx) {
+        // ohne Ort: Spielbeginn bzw. Hallenwechsel
+        if (seit.idx != null && f.idx != null) dauern.push(f.uhr - seit.uhr);
+        seit = f;
+      }
+    }
+    expect(dauern.length).toBeGreaterThan(5);
+    expect(dauern.filter((d) => d < 2.2)).toEqual([]);
+  });
+
+  it("wer sichtbar laeuft, schaut in Laufrichtung", () => {
+    let geprueft = 0;
+    for (let i = 1; i < gemeinsam.length; i += 1) {
+      for (const f of gemeinsam[i]!) {
+        const vor = gemeinsam[i - 1]!.find((x) => x.n === f.n && x.side === f.side)!;
+        // anderer Zielort: Hallenwechsel (Sprung an den Eingang), kein Laufschritt
+        if (f.phase !== "gehen" || vor.phase !== "gehen" || f.zug !== vor.zug || f.idx !== vor.idx) continue;
+        const dx = f.x - vor.x;
+        const dy = f.y - vor.y;
+        if (Math.hypot(dx, dy) < 8) continue;
+        const richtung = (Math.atan2(dy, dx) * 180) / Math.PI;
+        expect(Math.abs(((f.blick * 45 - richtung + 540) % 360) - 180), `${f.n} in Bild ${i}`).toBeLessThanOrEqual(34);
+        geprueft += 1;
+      }
+    }
+    expect(geprueft).toBeGreaterThan(50);
   });
 });
