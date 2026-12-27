@@ -62,12 +62,9 @@ const attributeGleich = (a: WerkstattWerte, b: WerkstattWerte) => (Object.keys(a
 const istAchse = (feld: string): feld is PersoenlichkeitsWert => feld in PERSOENLICHKEITS_WERT_NAME;
 /** Die Klasse folgt den Werten; wer schon im Spiel ist, behält seine, bis ein Wert geändert wird. */
 /** Anführungszeichen in einem Zitat, das selbst in Anführungszeichen steht. */
-/** Tauscht eine gute oder schlechte Seite an ihrem Platz. Ein leerer Name heißt: nur weg bzw. nur dazu. */
-const tausche = (liste: string[], weg: string, hin: string) => {
-  const ohne = liste.filter((x) => x !== hin);
-  if (!weg) return hin ? [...ohne, hin] : ohne;
-  return liste.includes(weg) ? ohne.flatMap((x) => (x !== weg ? [x] : hin ? [hin] : [])) : liste;
-};
+/** Tauscht eine gute oder schlechte Seite an ihrem Platz, ohne `hin` fällt sie weg. */
+const tausche = (liste: string[], weg: string, hin: string) =>
+  liste.includes(weg) ? liste.filter((x) => x !== hin).flatMap((x) => (x !== weg ? [x] : hin ? [hin] : [])) : liste;
 const istSeite = (feld: string): feld is "traitsPositive" | "traitsNegative" => feld === "traitsPositive" || feld === "traitsNegative";
 const innen = (t: string) => t.replaceAll("„", "‚").replaceAll("“", "‘");
 const klasseVon = (e: WerkstattEintrag, w: WerkstattWerte) => (e.bestand && attributeGleich(e.vorschlag, w) ? e.bestand.klasse : klasseAusWerten(w));
@@ -396,8 +393,7 @@ export function WerkstattSeite() {
         // Ohne Festlegung rechnet das Spiel die Achse wieder wie vorher.
         if (wahl === "bisher") delete neu.persoenlichkeit[v.feld];
       } else if (istSeite(v.feld)) {
-        const [heute, vorschlag] = [String(v.heute), String(v.vorschlag)];
-        neu[v.feld] = wahl !== "bisher" ? tausche(neu[v.feld], heute, vorschlag) : neu[v.feld].includes(heute) ? neu[v.feld] : tausche(neu[v.feld], vorschlag, heute);
+        neu[v.feld] = wahl === "bisher" ? [...akt.vorschlag[v.feld]] : tausche(neu[v.feld], String(v.heute), String(v.vorschlag));
       } else if (v.feld === "gender") {
         if (wahl === "bisher" || neu.gender === v.heute) neu.gender = String(ziel);
       } else if (wahl === "bisher" || neu.attributes[v.feld] === v.heute) neu.attributes[v.feld] = Number(ziel);
