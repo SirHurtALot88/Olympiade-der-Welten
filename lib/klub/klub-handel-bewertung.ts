@@ -253,7 +253,7 @@ export function kiAntwort(gameState: GameState, ich: string, gegen: string, gebe
         ? "Du verkaufst dein Wissen gerade an die halbe Liga, das ist nicht mehr viel wert."
         : "Du hast diese Saison schon reichlich an Gesprächen verdient, viel zahlt dir dafür keiner mehr.";
       const stufe = wirksam >= bedarf * 0.6 ? "fehlt" : "keine_chance";
-      return { stufe, satz: satzFuer(gameState, gegen, stufe), fehlt };
+      return { stufe, satz: `${satzFuer(gameState, gegen, stufe)} ${fehlt}`, fehlt };
     }
     nutzen = wirksam;
   }

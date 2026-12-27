@@ -29,7 +29,7 @@ import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { neuerKvCache } from "@/lib/ai/kaeufer-verfuegbarkeit";
 import { standMitFestenVerkaeufen } from "@/lib/market/feste-verkaeufe";
 import { rosterMaxFuer, rosterMinFuer } from "@/lib/ai/organic-squad/types";
-import type { AngebotKlauseln, AngebotStatus, AngebotVorgangRecord, GameLogEntry, GameState, KaderRolle } from "@/lib/data/olyDataTypes";
+import type { AngebotKlauseln, AngebotStatus, AngebotVorgangRecord, GameLogEntry, GameState, KaderRolle, Player } from "@/lib/data/olyDataTypes";
 import {
   ABLOESE_ABZINSUNG,
   abloeseRatenBegrenzen,
@@ -62,7 +62,8 @@ import { VERHANDLUNG, schreibeVerhandlungsStand, verhandlungsKontext, verhandlun
 import { vorliebeHinweis } from "@/lib/market/angebot-verhandlung-text";
 import { zaehleVerhandlung, type VerhandlungsEreignis } from "@/lib/market/verhandlung-zaehler";
 import { kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
-import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
+import { gehaltAusJahresplan } from "@/lib/foundation/player-economy-contract";
+import { mindestGehaltFuerSpieler, mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import { fuehreTauschAbgangAus } from "@/lib/market/ki-tausch-ausfuehrung";
 import { OHNE_TAUSCH_MINDESTKADER } from "@/lib/resolve/ki-ohne-tausch";
 import { vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
@@ -585,8 +586,7 @@ export function angebotPaketFuer(
   localRunContext?: Parameters<typeof previewLocalTransfermarktBuy>[0]["localRunContext"],
 ): AngebotPaket | null {
   try {
-    const rechne = (contractLength?: number) =>
-      previewLocalTransfermarktBuy({
+    const paramsFuer = (contractLength?: number): Parameters<typeof previewLocalTransfermarktBuy>[0] => ({
         saveId,
         seasonId: gameState.season.id,
         teamId: kaeuferTeamId,
@@ -597,11 +597,19 @@ export function angebotPaketFuer(
         ...(contractLength != null ? { contractLength } : {}),
         ...(auslandVertragVon(gameState, playerId) ? { auslandKlubId: auslandVertragVon(gameState, playerId)!.klub.id } : {}),
         ...(localRunContext ? { localRunContext } : {}),
-      });
+    });
+    const rechne = (contractLength?: number) => previewLocalTransfermarktBuy(paramsFuer(contractLength));
     // Gezeigt = gebucht (27.12.): Gehalt und Handgeld gehören zur Wunschlaufzeit, mit der „Standardvertrag“ auch gebucht wird.
     const entwurf = rechne();
     const wunschLaufzeit = laufzeitWunschAus(entwurf);
-    const vorschau = wunschLaufzeit === entwurf.contractLength ? entwurf : rechne(wunschLaufzeit);
+    let vorschau = wunschLaufzeit === entwurf.contractLength ? entwurf : rechne(wunschLaufzeit);
+    // WECHSEL_GEHALT: unter diesem Gehalt geht er nicht. Gerechnet wie beim Kauf (`mitWechselGehalt`), damit Gehalt UND Handgeld die gebuchten sind.
+    const mindest = mindestGehaltFuerSpieler(gameState, playerId);
+    if (mindest > 0) {
+      const params = { ...paramsFuer(wunschLaufzeit), contractShape: vorschau.contractShape };
+      const angehoben = mitWechselGehalt(params, mindest);
+      if (angehoben !== params) vorschau = previewLocalTransfermarktBuy(angehoben);
+    }
     const gehalt = vorschau.gehaltMitKlausel ?? vorschau.salary ?? vorschau.expectedSalary;
     if (typeof gehalt !== "number" || !Number.isFinite(gehalt)) return null;
     const rechen = rechenStandFuerKauf(gameState, kaeuferTeamId);
@@ -609,8 +617,6 @@ export function angebotPaketFuer(
     const kader = rechen.rosters.filter((eintrag) => eintrag.teamId === kaeuferTeamId).length;
     const rahmen = kaufRahmen(rechen, kaeuferTeamId);
     const grenze = rahmen.gedeckelt ? rahmen.grenzeFuer(kader, 0, 0) : null;
-    // WECHSEL_GEHALT: unter diesem Gehalt geht er nicht, der Kauf legt mindestens so viel vor.
-    const mindest = mindestGehaltImWechsel(gameState, gameState.rosters.find((eintrag) => eintrag.playerId === playerId));
     return {
       gehalt: runde(Math.max(gehalt, mindest)),
       laufzeit: wunschLaufzeit,
@@ -1264,6 +1270,64 @@ function gruendeText(grund: string | undefined): string {
   }
 }
 
+/** Die Kauf-Bedingungen aus der Einigung mit dem Spieler (Buchung und Anzeige). */
+function einigKaufParams(
+  angebot: AngebotVorgangRecord,
+  einig: NonNullable<NonNullable<AngebotVorgangRecord["spieler"]>["einig"]>,
+  spieler: Player | null,
+  forderung: ReturnType<typeof spielerForderungFuer> | null,
+  freiwillig: ReturnType<typeof freiwilligePunkte> | null,
+) {
+  return {
+    offeredSalary: einig.gehalt,
+    contractLength: einig.laufzeit,
+    contractShape: einig.form,
+    promisedRole: altePromisedRole(einig.rolle),
+    rollenFaktor: Math.round(rollenFaktor(angebot.spieler?.erwartet ?? einig.rolle, einig.rolle, nimmtTieferRolleGelassen(spieler)) * klauselFaktor(forderung, Boolean(einig.klausel), einig.klauselVielfaches) * (freiwillig?.faktor ?? 1) * 10000) / 10000,
+  };
+}
+
+/**
+ * GEZEIGT = GEBUCHT: zu diesen Bedingungen wird ein vereinbartes Angebot unterschrieben (Einigung mit dem Spieler, sonst Standardvertrag),
+ * gerechnet mit denselben Kauf-Angaben wie die Buchung. `gehalt` = vereinbartes Gehalt je Saison, `ersteSaison` = Rate der laufenden Saison
+ * nach dem Zahlungsplan. `null`, wenn nichts gerechnet werden kann.
+ */
+export function angebotBuchungsKonditionen(gameState: GameState, saveId: string, angebot: AngebotVorgangRecord): { gehalt: number; ersteSaison: number; laufzeit: number; handgeld: number } | null {
+  const einig = verhandlungSpielerAktiv(gameState) && angebot.spieler?.phase === "einig" ? (angebot.spieler.einig ?? null) : null;
+  const paket = einig ? null : angebotPaketFuer(gameState, saveId, angebot.kaeuferTeamId, angebot.playerId, runde(angebot.betrag));
+  if (!einig && !paket) return null;
+  try {
+    const sicht = sichtFuerVerein(gameState, angebot.verkaeuferTeamId);
+    const forderung = einig && verhandlungKlauselnAktiv(gameState) ? spielerForderungFuer(sicht, angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag) : null;
+    const freiSpieler = einig?.freiwillig ? sicht.players.find((p) => p.id === angebot.playerId) ?? null : null;
+    const freiwillig = freiSpieler && einig?.freiwillig ? freiwilligePunkte(sicht, angebot.kaeuferTeamId, freiSpieler, angebot.betrag, forderung?.art ?? null, { rolle: null, ...einig.freiwillig }) : null;
+    const params: Parameters<typeof previewLocalTransfermarktBuy>[0] = {
+      saveId,
+      seasonId: gameState.season.id,
+      teamId: angebot.kaeuferTeamId,
+      playerId: angebot.playerId,
+      purchasePriceOverride: runde(angebot.betrag),
+      purchasePriceOverrideReason: ANGEBOT_TRANSFER_QUELLE,
+      klubAbloese: true,
+      ...(istAuslandKlubId(angebot.verkaeuferTeamId) ? { auslandKlubId: angebot.verkaeuferTeamId } : {}),
+      ...(einig
+        ? einigKaufParams(angebot, einig, gameState.players.find((p) => p.id === angebot.playerId) ?? null, forderung, freiwillig)
+        : { contractLength: paket!.laufzeit, contractShape: paket!.standardForm }),
+    };
+    const vorschau = previewLocalTransfermarktBuy(mitWechselGehalt(params, einig ? 0 : mindestGehaltFuerSpieler(gameState, angebot.playerId)));
+    const gehalt = vorschau.gehaltMitKlausel ?? vorschau.offeredSalary ?? vorschau.salary;
+    if (typeof gehalt !== "number") return null;
+    return {
+      gehalt: runde(gehalt),
+      ersteSaison: runde(gehaltAusJahresplan(vorschau.yearlySalarySchedule, gehalt)),
+      laufzeit: einig?.laufzeit ?? paket!.laufzeit,
+      handgeld: runde(vorschau.handgeld?.betrag ?? 0),
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Das Rollen-Versprechen steht am Kadereintrag des neuen Klubs (VERHANDLUNG-SPIELER); die Einsaetze der Saison messen spaeter, ob es gehalten wird. */
 function speichereRollenVersprechen(input: { saveId: string; persistence: PersistenceService }, angebot: AngebotVorgangRecord, rolle: KaderRolle): void {
   const nach = input.persistence.getSaveById(input.saveId);
@@ -1397,13 +1461,7 @@ function fuehreEinsAus(
       ...(ausland ? { auslandKlubId: ausland } : {}),
       ...(mitAnzahlung ? { abloeseRaten: { sofort: rest.sofort, saisonAnteil: rest.saisonAnteil } } : {}),
       ...(einig
-        ? {
-            offeredSalary: einig.gehalt,
-            contractLength: einig.laufzeit,
-            contractShape: einig.form,
-            promisedRole: altePromisedRole(einig.rolle),
-            rollenFaktor: Math.round(rollenFaktor(aktuell.spieler?.erwartet ?? einig.rolle, einig.rolle, nimmtTieferRolleGelassen(spielerObjekt)) * klauselFaktor(forderung, Boolean(einig.klausel), einig.klauselVielfaches) * (freiwillig?.faktor ?? 1) * 10000) / 10000,
-          }
+        ? einigKaufParams(aktuell, einig, spielerObjekt, forderung, freiwillig)
         : standard
           ? { contractLength: standard.laufzeit, contractShape: standard.standardForm }
           : {}),

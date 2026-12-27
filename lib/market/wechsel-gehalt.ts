@@ -6,6 +6,7 @@ import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { mindestGehaltBeimWechsel, wechselAusnahmeAusSpielstand } from "@/lib/market/spieler-zustimmung";
 import { previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
+import { sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { wechselGehaltAktivFuer } from "@/lib/resolve/wechsel-gehalt";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 
@@ -23,6 +24,14 @@ export function mindestGehaltImWechsel(gameState: GameState, eintrag: Pick<Roste
     gebuchteSpieltage: gebuchteSpieltage(gameState),
   });
   return mindestGehaltBeimWechsel(gehaltJetzt, ausnahme);
+}
+
+/**
+ * DIE EINE Untergrenze je Spieler mit Vertrag, auch im Ausland (dessen Kader steht nicht in `rosters`, sondern in der Auslandswelt).
+ * Verhandlung, Karten und Marktliste fragen hier; die Buchung reicht denselben Kadereintrag an `mindestGehaltImWechsel`.
+ */
+export function mindestGehaltFuerSpieler(gameState: GameState, playerId: string): number {
+  return mindestGehaltImWechsel(gameState, sichtFuerSpieler(gameState, playerId).rosters.find((r) => r.playerId === playerId));
 }
 
 /**

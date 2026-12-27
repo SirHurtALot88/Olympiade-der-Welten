@@ -17,7 +17,7 @@
 .dwoche .dpo-duell > .dpo-duell__arena { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; filter: brightness(0.4) saturate(1.15); }
 .dpo-vs { flex: 0 1 auto; min-height: 0; padding-top: 1.4em; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1em; text-align: center; text-shadow: 0 0.1em 0.6em #000, 0 0 0.3em #000; }
 .dpo-vs > span { display: flex; flex-direction: column; align-items: center; gap: 0.15em; min-width: 0; }
-.dpo-vs b { font: italic 700 1.35em/1.15 var(--schrift-haus); color: var(--wo-creme); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 0.2em; }
+.dpo-vs b { font: italic 700 1.35em/1.15 var(--schrift-haus); color: var(--wo-creme); overflow-wrap: break-word; max-width: 100%; padding: 0 0.2em; }
 .dwoche .dpo-vs .dpo-logo { width: 4.6em; height: 4.6em; border-radius: 50%; object-fit: cover; border: 0.14em solid var(--wo-linie2); }
 .dwoche .is-gross .dpo-vs b { font-size: 1.9em; }
 .dwoche .is-gross .dpo-vs .dpo-logo { width: 11em; height: 11em; border-color: var(--wo-gold); box-shadow: 0 0 2.5em rgba(240, 195, 90, 0.35); }

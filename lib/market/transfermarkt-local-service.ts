@@ -1,3 +1,4 @@
+import { mindestGehaltFuerSpieler } from "@/lib/market/wechsel-gehalt";
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { klubName, wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import { SCHON_VERKAUFT_GRUND, spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
@@ -4555,8 +4556,12 @@ export function wunschGehaelterFuer(input: { saveId: string; teamId: string; pla
     if (jeSaison == null || !verhandlung.yearlySalarySchedule.length) continue;
     const klausel = werbeklauselAktiv(gameState) ? klauselFuerVertrag(gameState, input.teamId, player, null) : null;
     const faktor = klausel != null ? gehaltMitKlausel(jeSaison, klausel, alleTraitsVon(player)) / jeSaison : 1;
-    const plan = verhandlung.yearlySalarySchedule.map((jahr) => Math.round(jahr.salary * faktor * 100) / 100);
-    const jeSaisonMitKlausel = Math.round(jeSaison * faktor * 100) / 100;
+    // WECHSEL_GEHALT: steht er bei einem anderen Klub, nennt die Liste nie weniger, als beim Wechsel gebucht wird.
+    const mindest = mindestGehaltFuerSpieler(gameState, playerId);
+    const beiUns = gameState.rosters.some((r) => r.teamId === input.teamId && r.playerId === playerId);
+    const anhebung = !beiUns && jeSaison * faktor < mindest ? mindest / (jeSaison * faktor) : 1;
+    const plan = verhandlung.yearlySalarySchedule.map((jahr) => Math.round(jahr.salary * faktor * anhebung * 100) / 100);
+    const jeSaisonMitKlausel = Math.round(jeSaison * faktor * anhebung * 100) / 100;
     const h = handgeldFuerKauf(gameState, player, { jahresgehalt: jeSaisonMitKlausel, laufzeit: contractLength, mitAbloese: !istVertragslos(gameState, player.id) });
     gehaelter[playerId] = {
       erstesJahr: plan[0]!,

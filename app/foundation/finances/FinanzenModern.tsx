@@ -8,6 +8,7 @@
  * die Seite rechnet nichts ein zweites Mal. Einheit C; Gehaelter gross je Saison, klein je Spieltag.
  */
 
+import { KONTOAUSZUG_ART_TEXT as ART_TEXT } from "@/lib/finance/kontoauszug-art-text";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -442,58 +443,6 @@ function zinsHinweis(art: KontoauszugZeile["art"], s: FinanzSeiteModell["zinsSae
   if (art === "guthabenzins_spieltag") return `Guthabenzins: ${zinsProzent(s.guthaben)} je Saison auf die Kasse über ${ZINSEN.freibetrag} C (Leitzins ${zinsProzent(s.leitzins)}).`;
   return undefined;
 }
-
-const ART_TEXT: Record<string, string> = {
-  transfer_kauf: "Kauf",
-  transfer_verkauf: "Verkauf",
-  vertragsende_abloese: "Verkauf (Vertragsende)",
-  sponsor: "Sponsor",
-  gehalt_und_sponsor_saisonende: "Saisonabrechnung",
-  gehalt_spieltag: "Gehalt",
-  leiden_behandlung_spieltag: "Behandlung",
-  sponsor_basis_spieltag: "Sponsor-Basis",
-  tv_geld_spieltag: "TV-Gelder",
-  tv_korrektur_spieltag: "TV-Korrektur",
-  rang_abschlag_spieltag: "Rangprämie Abschlag",
-  rang_schlussausgleich: "Rangprämie Schlussausgleich",
-  gebaeude_einnahme_spieltag: "Gebäude-Einnahme",
-  gebaeude_unterhalt_spieltag: "Gebäude-Unterhalt",
-  marketing_spieltag: "Marketing",
-  scouting_auftrag_spieltag: "Scouting-Aufträge",
-  kredit_zins_spieltag: "Kreditzins",
-  strafzins_spieltag: "Strafzinsen",
-  guthabenzins_spieltag: "Guthabenzinsen",
-  kredit_tilgung_spieltag: "Kredittilgung",
-  kredit_eingang_spieltag: "Kreditrückfluss",
-  apron: "Apron",
-  vorstandsziele: "Vorstandsziele",
-  notfall_kasse: "Notfall-Kasse",
-  kaderaufbau: "Kaderaufbau aus dem Startbudget",
-  startkasse: "Startkasse",
-  dauerkarten: "Dauerkarten",
-  tickets_spieltag: "Ticket-Einnahmen",
-  arena_ausbau: "Arena-Ausbau",
-  medaillen: "Medaillen",
-  farb_meister: "Farb-Meister",
-  vorstand_praemien: "Vorstands-Prämien",
-  kredit_aufnahme: "Kreditaufnahme",
-  kredit_vergabe: "Kredit vergeben",
-  kredit_rate_saisonende: "Kreditrate (Saisonende)",
-  kredit_abloesung: "Kreditablösung",
-  gebaeude_bau: "Gebäudebau",
-  gebaeude_rueckbau: "Gebäude-Rückbau (Erstattung)",
-  gebaeude_wartung: "Gebäude-Wartung",
-  gebaeude_unterhalt_saisonende: "Gebäude-Unterhalt (Saisonende)",
-  gebaeude_einnahme_saisonende: "Gebäude-Einnahme (Saisonende)",
-  sponsor_ereignis: "Sponsor-Ereignis",
-  ereignis: "Ereignis-Brief",
-  handgeld: "Handgeld",
-  abloese_rate: "Ablöse (Einigung, Raten)",
-  weiterverkauf_anteil: "Weiterverkaufsanteil",
-  einsatz_bonus: "Einsatz-Bonus",
-  einsatz_praemie: "Einsatzprämie",
-  gehalt_zuschuss: "Gehaltszuschuss",
-};
 
 /** Sortierbarer Spaltenkopf der Finanz-Tabellen: Klick sortiert, zweiter Klick dreht (Designregel 21.11.). */
 function FinKopf({

@@ -1,7 +1,7 @@
 "use client";
 
 /** „Zu haben“: die Liste oben links und die Karte zum angeklickten Spieler (Mockup Markt und Klubbeziehungen, „Der große Markt“). */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { mwSpanneText, gehaltSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -10,6 +10,7 @@ import type { useZuHaben } from "@/app/foundation/saison-woche/zu-haben/use-zu-h
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { DISZIPLIN_LABEL } from "@/lib/ausruestung/ausruestung-katalog";
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
+import { laufzeitAuswahlText } from "@/lib/contracts/vertragsende";
 import { naechstesKaufFenster } from "@/lib/market/kauf-zusage";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { pronomen } from "@/lib/text/pronomen";
@@ -72,6 +73,22 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: Wochen
   const fenster = naechstesKaufFenster(gameState);
   const kommtWann = isTransferBuyPhaseOpen(gameState) || !fenster ? "sofort" : fenster === "mitte" ? "zur Saisonmitte" : "zum Saisonwechsel";
   const weg = eintrag.wahl.weg;
+  // Was der Standardvertrag bucht (Wechselgehalt eingerechnet): dieselbe Rechnung wie beim Kauf.
+  const [standard, setStandard] = useState<{ gehalt: number; laufzeit: number } | null>(null);
+  useEffect(() => {
+    let abgebrochen = false;
+    setStandard(null);
+    const parameter = new URLSearchParams({ saveId, teamId, ids: item.playerId, standard: "1", preis: String(eintrag.preis) });
+    void fetch(`/api/transfermarkt/wunsch-gehalt?${parameter.toString()}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((daten: { standard?: { gehalt: number; laufzeit: number } | null }) => {
+        if (!abgebrochen) setStandard(daten.standard ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      abgebrochen = true;
+    };
+  }, [saveId, teamId, item.playerId, eintrag.preis]);
 
   const zahlen = async () => {
     setLaeuft(true);
@@ -157,7 +174,8 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: Wochen
           <p className="zh-hinweis">
             {item.salary != null && !eintrag.haken.titel.endsWith("Gehalt") ? (
               <>
-                Will <b>{gehaltSpanneText(item.salary, item.gehaltSpanne)} C</b> Gehalt je Saison.{" "}
+                Will <b>{standard && !item.gehaltSpanne ? c(standard.gehalt) : `${gehaltSpanneText(item.salary, item.gehaltSpanne)} C`}</b> Gehalt je Saison
+                {standard ? ` (Standardvertrag, ${laufzeitAuswahlText(gameState, standard.laufzeit)})` : ""}.{" "}
               </>
             ) : null}
             {eintrag.bezahltDurch

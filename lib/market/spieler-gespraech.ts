@@ -14,7 +14,7 @@
  */
 import { freiwilligePunkte } from "@/lib/contracts/tisch-vertragspunkte";
 import type { VertragsPunkteAnsicht } from "@/lib/contracts/vertrags-punkte";
-import { mindestGehaltImWechsel } from "@/lib/market/wechsel-gehalt";
+import { mindestGehaltFuerSpieler } from "@/lib/market/wechsel-gehalt";
 import type { AngebotVorgangRecord, ContractNegotiationDraft, ContractNegotiationDraftStatus, ContractShape, FreiwilligeKlauseln, GameLogEntry, GameState, KaderRolle, SpielerGespraechRecord } from "@/lib/data/olyDataTypes";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { ANGEBOT_TRANSFER_QUELLE, kiAntwortetFuer, laufzeitWunschAus, SPIELER_GESPRAECH_FRIST, verhandlungKlauselnAktiv, verhandlungSpielerAktiv } from "@/lib/market/angebot-vorgang";
@@ -187,11 +187,6 @@ export function forderungImGeschaeft(gameState: GameState, angebot: Pick<Angebot
   return spielerForderungFuer(sichtFuerVerein(gameState, angebot.verkaeuferTeamId), angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag ?? null);
 }
 
-/** WECHSEL_GEHALT: unter diesem Gehalt geht er von seinem heutigen Klub nicht weg (0 = keine Huerde). */
-function mindestGehaltVon(gameState: GameState, angebot: Pick<AngebotVorgangRecord, "playerId" | "verkaeuferTeamId">): number {
-  return mindestGehaltImWechsel(gameState, gameState.rosters.find((r) => r.teamId === angebot.verkaeuferTeamId && r.playerId === angebot.playerId));
-}
-
 /**
  * SEINE WUENSCHE zum Anzeigen und Vorbelegen (22.12.): das Gehalt gehoert zur Wunschlaufzeit und -form. Die Vorschau ohne Laufzeit rechnet den
  * Vertragsvorschlag des Spiels (andere Laufzeit, andere Forderung), darum eine zweite mit seinem Wunsch.
@@ -201,8 +196,13 @@ function wunschFuer(saveId: string, gameState: GameState, angebot: AngebotVorgan
   const zumWunsch = vorschauFuer(saveId, gameState, angebot, { laufzeit: wunsch.laufzeit, form: wunsch.form });
   const gehalt = zumWunsch?.expectedSalary != null ? runde2(zumWunsch.expectedSalary) : wunsch.gehalt;
   // WECHSEL_GEHALT: er wuenscht nie weniger als das Gehalt, unter dem er nicht geht.
-  const mindest = mindestGehaltVon(gameState, angebot);
+  const mindest = mindestGehaltFuerSpieler(gameState, angebot.playerId);
   return { ...wunsch, gehalt: mindest > 0 && (gehalt == null || gehalt < mindest) ? mindest : gehalt };
+}
+
+/** Ein Gegenvorschlag nennt nie weniger Gehalt, als gebucht werden kann (auch ein vor dem Fix gemerkter). */
+function gegenMitGrenze(gegen: SpielerGespraechRecord["gegen"] | null, mindest: number): SpielerGespraechRecord["gegen"] | null {
+  return gegen?.gehalt != null && gegen.gehalt < mindest ? { ...gegen, gehalt: mindest } : gegen;
 }
 
 function ansichtAus(saveId: string, gameState: GameState, angebot: AngebotVorgangRecord, vorschau: Vorschau, erwartet: { rolle: KaderRolle; rang: number; kader: number }): SpielerGespraechAnsicht {
@@ -225,7 +225,7 @@ function ansichtAus(saveId: string, gameState: GameState, angebot: AngebotVorgan
     runde: sp?.runde ?? 1,
     geduld: sp?.geduld ?? geduldStartFuer(player, vorschau.acceptanceScore),
     gebot: sp?.gebot ?? null,
-    gegen: sp?.gegen ?? null,
+    gegen: gegenMitGrenze(sp?.gegen ?? null, mindestGehaltFuerSpieler(gameState, angebot.playerId)),
     einig: sp?.einig ?? null,
     antwort: sp?.antwort ?? null,
     neinGrund: sp?.neinGrund ?? null,
@@ -401,7 +401,8 @@ export function spielerGespraechRunde(
     const vorschau = vorschauFuer(input.saveId, gs, angebot0, {});
     if (!vorschau) return { ok: false, grund: "vorschau_fehlt" };
     const einig = {
-      gehalt: runde2(gegen.gehalt ?? gebot.gehalt),
+      // Nie weniger annehmen, als gebucht werden kann.
+      gehalt: runde2(Math.max(gegen.gehalt ?? gebot.gehalt, mindestGehaltFuerSpieler(gs, angebot0.playerId))),
       laufzeit: gegen.laufzeit ?? gebot.laufzeit,
       form: gegen.form ?? gebot.form ?? wunschAus(vorschau).form,
       rolle: gebot.rolle,
@@ -444,7 +445,7 @@ export function spielerGespraechRunde(
   const runde = (basis.runde ?? 1) + (basis.gebot ? 1 : 0);
   const wille = vorschau.acceptanceScore ?? 100;
   // WECHSEL_GEHALT: unter seiner Untergrenze sagt er nicht zu, er nennt sie als Gegenforderung.
-  const mindest = mindestGehaltVon(gs, angebot0);
+  const mindest = mindestGehaltFuerSpieler(gs, angebot0.playerId);
   const zuWenig = mindest > 0 && gehalt < mindest - 1e-9;
   const urteil = vorschau.verdict ?? "accept";
   const verdikt = zuWenig && (urteil === "accept" || urteil === "counter_conditions" || urteil === "counter_money") ? ("counter_money" as const) : urteil;
@@ -469,9 +470,10 @@ export function spielerGespraechRunde(
   const zuKurz = vorschau.laufzeitForderung?.abgelehnt === true;
   if (zuKurz) {
     geduld -= geduldKosten("zu_kurz", { ...kostenEingabe, fehlendeJahre: Math.max(1, (vorschau.laufzeitForderung?.mindest ?? laufzeit) - laufzeit) });
-    const gegen = { gehalt: null, laufzeit: vorschau.laufzeitForderung?.mindest ?? laufzeit, form: null };
+    // Liegt auch das Gehalt unter seiner Untergrenze, nennt er beides: sonst waere „annehmen“ ein Gehalt, das nie gebucht wird.
+    const gegen = { gehalt: zuWenig ? mindest : null, laufzeit: vorschau.laufzeitForderung?.mindest ?? laufzeit, form: null };
     const stand = entwurfSchreiben(gs, input.saveId, angebot0, vorschau, "countered");
-    const neu = mitSpieler(angebot0, { ...basis, phase: "offen", gebot, runde, geduld, antwort: "zu_kurz", gegen }, stand);
+    const neu = mitSpieler(angebot0, { ...basis, phase: "offen", gebot, runde, geduld, antwort: zuWenig ? "gegen" : "zu_kurz", gegen }, stand);
     const fertig = ersetzen(stand, neu);
     speichere(fertig);
     return antwort(neu, fertig, vorschau);

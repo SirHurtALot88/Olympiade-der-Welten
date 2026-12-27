@@ -27,6 +27,7 @@ import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/m
 import { winterpauseBrett, type WinterBahn, type WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
 import { gebotVorschlag, gegenVorschlag, halbzeitStand, preisSchritt, preisVorschlag, winterNachrichten } from "@/lib/foundation/saison-woche/winterpause-spalte";
 import { wochenStreifen, type WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
+import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
@@ -99,6 +100,21 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `zusageZiel` hängt nur an `basis`, `teamId` und dem Steuermodus.
   }, [brett, basis, woche]);
+
+  // Was „Unterschreiben“ bucht (Gehalt, Laufzeit, Handgeld): dieselbe Rechnung wie die Abschluss-Karte, vom Server.
+  const unterschriften = brett.bahnen.flatMap((b) => (b.art === "kauf" && b.stand.typ === "bestaetigen" ? [b.stand.angebot.id] : [])).join(",");
+  const [konditionen, setKonditionen] = useState<Record<string, AbschlussAnsicht> | null>(null);
+  useEffect(() => {
+    if (!unterschriften) return;
+    let abgebrochen = false;
+    setKonditionen(null);
+    void winterPost("/api/transfermarkt/abschluss", basis, { aktion: "lesen" }).then((antwort) => {
+      if (!abgebrochen && antwort.ok) setKonditionen(Object.fromEntries(((antwort.daten.offen as AbschlussAnsicht[] | undefined) ?? []).map((a) => [a.id, a])));
+    });
+    return () => {
+      abgebrochen = true;
+    };
+  }, [unterschriften, basis, gameState]);
 
   const spieler = (id: string) => gameState.players.find((p) => p.id === id) ?? null;
   const braucht = (b: WinterBahn) => ["anfrage", "gegenforderung", "gebot", "bestaetigen", "gespraech", "vertrag"].includes(b.stand.typ);
@@ -282,9 +298,12 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
     }
 
     if (stand.typ === "bestaetigen") {
+      const k = bahn.art === "kauf" ? konditionen?.[stand.angebot.id] : undefined;
       return (
         <>
-          {knopf("Unterschreiben", () => void handle(playerId, () => abschluss("akzeptieren", stand.angebot.id)), "gold")}
+          {k?.gehalt != null ? feld(`Gehalt ${c(k.gehalt)} je Saison`, [k.gehaltErsteSaison != null ? `in dieser Saison ${c(k.gehaltErsteSaison)}` : null, k.laufzeit].filter(Boolean).join(", ")) : null}
+          {k ? feld(`Ablöse ${c(k.abloese)}`, k.handgeld ? `plus ${c(k.handgeld)} Handgeld` : k.zahlweise) : null}
+          {knopf("Unterschreiben", () => void handle(playerId, () => abschluss("akzeptieren", stand.angebot.id)), "gold", bahn.art === "kauf" && konditionen == null)}
           {knopf("Doch nicht", () => void handle(playerId, () => abschluss("abbrechen", stand.angebot.id)), "leise")}
         </>
       );
