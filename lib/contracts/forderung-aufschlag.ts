@@ -28,6 +28,8 @@ import { marketingGehaltsAufschlagFuer } from "@/lib/marketing/marketing-aktione
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { notReserveAktivFuer } from "@/lib/resolve/not-reserve";
+import { interessierteKlubsAnzahl } from "@/lib/market/interesse-anzahl";
+import { interesseStufenAktivFuer } from "@/lib/resolve/interesse-stufen";
 import { getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
 
 export const FORDERUNG_AUFSCHLAG = {
@@ -214,6 +216,8 @@ export function potenzialAbstandFuer(gameState: Pick<GameState, "playerPotential
  * unter den Funden hat. Je Team hoechstens einmal; menschliche Auftraege zaehlen nicht (kein Verraten fremder Suchen).
  */
 export function interessentenAnzahlFuer(gameState: Pick<GameState, "seasonState" | "season">, teamId: string | null | undefined, playerId: string): number {
+  // INTERESSE_STUFEN (27.12.): dann zählt die eine Interesse-Liste, sonst zählte Interesse doppelt. Gezählt wird ab „interessiert“.
+  if (interesseStufenAktivFuer(gameState)) return interessierteKlubsAnzahl(gameState, teamId, playerId);
   const stand = gameState.seasonState?.scoutAuftraegeByTeamId;
   if (!stand) return 0;
   const saison = gameState.season?.id;

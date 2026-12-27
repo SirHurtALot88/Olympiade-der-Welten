@@ -5982,6 +5982,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** INTERESSE_STUFEN (27.12., lib/resolve/interesse-stufen.ts): Wechselliste der laufenden Saison. */
+  interesseStufen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MANAGER_KARUSSELL (27.12., lib/resolve/manager-karussell.ts): Stempel, nur neue Spiele. */
   managerKarussell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** Alle Manager-Wechsel mit Stempel `managerKarussell`: Stationen der Manager und Quelle der Zeitungsmeldung. */

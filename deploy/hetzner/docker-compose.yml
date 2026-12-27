@@ -832,6 +832,8 @@ services:
       OLY_MENSCHEN: ${OLY_MENSCHEN:-}
       # Spur Menschen: einzelne Teile abschalten, z. B. "derby,kabine" (lib/resolve/menschen-regel.ts).
       OLY_MENSCHEN_AUS: ${OLY_MENSCHEN_AUS:-}
+      # INTERESSE_STUFEN (27.12.): vier Interesse-Stufen und ihr Preis, nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
+      OLY_INTERESSE_STUFEN: ${OLY_INTERESSE_STUFEN:-}
       # manager-karussell (lib/resolve/manager-karussell.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_MANAGER_KARUSSELL: ${OLY_MANAGER_KARUSSELL:-}
       # Zinsen je Spieltag (lib/resolve/zinsen.ts, nur neue Spiele): leer = an, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

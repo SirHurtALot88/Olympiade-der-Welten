@@ -17,6 +17,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { angebotLebt } from "@/lib/market/angebot-lesen";
 import { klubTischWirkung } from "@/lib/klub/klub-beziehung";
 import { klubGedaechtnisAktivFuer } from "@/lib/resolve/klub-gedaechtnis";
+import type { InteresseZahlen } from "@/lib/market/interesse-aufschlag";
 import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -128,14 +129,29 @@ function wechselDesSpielers(gameState: GameState, verkaeuferTeamId: string, play
   return "keiner";
 }
 
+/** INTERESSE_STUFEN: die Saetze zur Nachfrage aus der einen Liste (der Kaeufer selbst ist in `ernste` mitgezaehlt). */
+export function stufenSaetze(zahlen: InteresseZahlen, pr: Pronomen = pronomen("m")): string[] {
+  const andere = Math.max(0, zahlen.ernste - 1);
+  const zu = zahlen.interessiert + zahlen.beobachtet;
+  const wort = (n: number) => ["", "Ein", "Zwei", "Drei", "Vier", "Fünf"][n] ?? "Mehrere";
+  const saetze: string[] = [];
+  if (andere > 0) saetze.push(`${wort(andere)} ${andere === 1 ? "anderer Klub will" : "andere Klubs wollen"} ${pr.ihn} ernsthaft.`);
+  if (zu > 0) saetze.push(`${andere > 0 ? "Dazu" : "Es"} ${zu === 1 ? "schaut" : "schauen"} ${wort(zu).toLowerCase()} ${zu === 1 ? "Klub" : "Klubs"} zu.`);
+  return saetze;
+}
+
 /** Alle Interessen der Gegenseite fuer dieses Geschaeft. Rein; ohne Stempel ruft niemand diese Funktion. */
-export function interessenFuer(gameState: GameState, eingabe: { kaeuferTeamId: string; verkaeuferTeamId: string; playerId: string }): Interessen {
+export function interessenFuer(gameState: GameState, eingabe: { kaeuferTeamId: string; verkaeuferTeamId: string; playerId: string }, stufen: InteresseZahlen | null = null): Interessen {
   const gruende: InteressenGrund[] = [];
-  const mitbieter = mitbieterFuer(gameState, eingabe);
-  let nachfrage = Math.min(INTERESSEN.nachfrageMax, 1 + INTERESSEN.mitbieterJe * mitbieter);
+  const mitbieter = stufen ? Math.min(INTERESSEN.mitbieterMax, Math.max(0, stufen.ernste - 1)) : mitbieterFuer(gameState, eingabe);
+  // INTERESSE_STUFEN: die Nachfrage sitzt dann im Aufschlag der Interesse-Liste (`interesse-aufschlag.ts`), hier bliebe sie doppelt.
+  let nachfrage = stufen ? 1 : Math.min(INTERESSEN.nachfrageMax, 1 + INTERESSEN.mitbieterJe * mitbieter);
   const pr = pronomen(gameState.players.find((p) => p.id === eingabe.playerId));
-  const satz = mitbieterSatz(mitbieter, pr);
-  if (satz) gruende.push({ art: "mitbieter", text: satz });
+  if (stufen) for (const text of stufenSaetze(stufen, pr)) gruende.push({ art: "mitbieter", text });
+  else {
+    const satz = mitbieterSatz(mitbieter, pr);
+    if (satz) gruende.push({ art: "mitbieter", text: satz });
+  }
 
   let rivale = false;
   if (klubGedaechtnisAktivFuer(gameState)) {
@@ -187,5 +203,7 @@ export function alleInteressenSaetze(): string[] {
     WECHSEL_UNZUFRIEDEN_SATZ,
     WECHSEL_WILL_WEG_SATZ,
     EHRGEIZ_SATZ,
+    ...stufenSaetze({ ernste: 2, interessiert: 1, beobachtet: 0 }),
+    ...stufenSaetze({ ernste: 4, interessiert: 1, beobachtet: 2 }),
   ];
 }
