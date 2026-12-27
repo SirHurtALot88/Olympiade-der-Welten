@@ -60,7 +60,7 @@ const angebot = (id: string, betrag: number): GameInboxItem => ({
   source: "angebot_vorgang",
 });
 
-function anschluss(gameState: GameState): StartKalenderAnschluss | null {
+function anschluss(gameState: GameState, startseite: StartKalenderEingabe["startseite"] = null): StartKalenderAnschluss | null {
   let ergebnis: StartKalenderAnschluss | null = null;
   const eingabe: StartKalenderEingabe = {
     offen: true,
@@ -69,7 +69,7 @@ function anschluss(gameState: GameState): StartKalenderAnschluss | null {
     saveId: "save",
     roomContext: null,
     schreibgeschuetzt: false,
-    startseite: null,
+    startseite,
     verlauf: null,
     items: [],
     weiter: { globalNextDisabled: false, globalNextLabel: "Arena öffnen", globalNextTitle: "", globalNextStatusClass: "is-ready", pflicht: false, ausloesen: () => {} },
@@ -183,5 +183,18 @@ describe("Kurze Karte beim Kaufangebot", () => {
     const zweite = baueKartenInhalt({ gameState: mitAngebot, teamId: "A-A", karte, items: [item], belegt: new Set([inhalt.bild.src!]) })!;
     expect(zweite.bild.src).not.toBe(inhalt.bild.src);
     expect(inhalt.satz).toContain("Black Panthers will ihn haben. Marktwert 33,3 C.");
+  });
+});
+
+describe("Minuskarten auf der Startseite", () => {
+  const startseite = (dringend: boolean) =>
+    ({ naechster: null, zeilen: [], ligaName: "", neu: { aufstellung: {}, minusHinweis: "3 offen, liegen lassen kostet 12 P.", minusDringend: dringend } }) as unknown as StartKalenderEingabe["startseite"];
+  const html = (spieltag: number, dringend = false) => renderToStaticMarkup(createElement(() => anschluss(stand({ spieltag }), startseite(dringend))!.seite as never));
+
+  it("in der Hinrunde still, ab der Rückrunde vorgewarnt, heute fällig auffällig", () => {
+    expect(html(4)).not.toContain("start-minuskarten");
+    expect(html(14)).toContain("Minuskarten: 3 offen");
+    expect(html(14)).not.toContain("is-dringend");
+    expect(html(4, true)).toContain("skal-minus is-dringend");
   });
 });

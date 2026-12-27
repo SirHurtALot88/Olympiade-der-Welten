@@ -3222,8 +3222,9 @@ function buildAiBias(input: {
   };
 }
 
-export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveOverview {
-  const cached = TEAM_OBJECTIVE_OVERVIEW_CACHE.get(gameState);
+/** `nurTeamIds`: nur deren Ziele bauen (die Ligaraenge rechnen weiter ueber alle Teams); so ein Teilstand wird nicht gemerkt. */
+export function buildTeamObjectiveOverview(gameState: GameState, nurTeamIds?: string[]): TeamObjectiveOverview {
+  const cached = nurTeamIds ? undefined : TEAM_OBJECTIVE_OVERVIEW_CACHE.get(gameState);
   if (cached) {
     return cached;
   }
@@ -3244,7 +3245,7 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
   // Nach der Abrechnung gilt ihr Stand (W4): die Ziele der abgerechneten Saison werden nicht neu erzeugt.
   const abgerechnet = (gameState.seasonState.objectiveRewardApplyLogs ?? []).find((log) => log.seasonId === gameState.season.id)?.payload.ziele ?? [];
 
-  for (const team of gameState.teams) {
+  for (const team of nurTeamIds ? gameState.teams.filter((t) => nurTeamIds.includes(t.teamId)) : gameState.teams) {
     const row = rowsByTeamId.get(team.teamId);
     if (!row) {
       warnings.push(`${team.teamId}:objective_row_missing`);
@@ -3300,12 +3301,12 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
     aiBiasByTeamId,
     warnings: Array.from(new Set(warnings)),
   };
-  TEAM_OBJECTIVE_OVERVIEW_CACHE.set(gameState, overview);
+  if (!nurTeamIds) TEAM_OBJECTIVE_OVERVIEW_CACHE.set(gameState, overview);
   return overview;
 }
 
-export function buildTeamSeasonObjectiveSettlement(gameState: GameState): TeamSeasonObjectiveSettlement {
-  const overview = buildTeamObjectiveOverview(gameState);
+export function buildTeamSeasonObjectiveSettlement(gameState: GameState, nurTeamIds?: string[]): TeamSeasonObjectiveSettlement {
+  const overview = buildTeamObjectiveOverview(gameState, nurTeamIds);
   const teamById = new Map(gameState.teams.map((team) => [team.teamId, team] as const));
   const rows: TeamSeasonObjectiveSettlementRow[] = overview.objectives.map((objective) => {
     // KRITISCH (Doppelauszahlung): Objectives aus dem Sponsor-Vertrags-Spiegel (`sponsor_v2_contract`)
