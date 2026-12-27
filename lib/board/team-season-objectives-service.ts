@@ -3250,10 +3250,10 @@ export function buildTeamObjectiveOverview(gameState: GameState, nurTeamIds?: st
     return cached;
   }
   // Reines Lesen EINES Stands: Marktwert-Stufen, Nachschlagetabellen und Punktetabelle einmal statt je Team.
-  return mitRechenMerker(() => rechneTeamObjectiveOverview(gameState));
+  return mitRechenMerker(() => rechneTeamObjectiveOverview(gameState, nurTeamIds));
 }
 
-function rechneTeamObjectiveOverview(gameState: GameState): TeamObjectiveOverview {
+function rechneTeamObjectiveOverview(gameState: GameState, nurTeamIds?: string[]): TeamObjectiveOverview {
   const rows = buildTeamSeasonOverviewRows({ gameState });
   const rowsByTeamId = new Map(rows.map((row) => [row.teamId, row] as const));
   const objectives: TeamSeasonObjectiveRecord[] = [];
