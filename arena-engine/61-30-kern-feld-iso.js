@@ -82,7 +82,7 @@
     const fassen=(liste)=>{
       let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
       for(const [x,y] of liste){ const u=ans.a*x*mx+ans.c*y*my, v=ans.b*x*mx+ans.d*y*my; if(u<u0)u0=u; if(u>u1)u1=u; if(v<v0)v0=v; if(v>v1)v1=v; }
-      T=Math.max(cfg.Tmin||16,Math.min(cfg.T,(VW-randL-randR)/Math.max(1,u1-u0),(H-R.oben-R.unten)/Math.max(1,v1-v0)));
+      T=Math.max(cfg.Tmin||16,Math.min(cfg.T*(cfg.zoom?cfg.zoom():1),(VW-randL-randR)/Math.max(1,u1-u0),(H-R.oben-R.unten)/Math.max(1,v1-v0)));
       const u=(u0+u1)/2, v=(v0+v1)/2, det=ans.a*ans.d-ans.b*ans.c;
       zx=(ans.d*u-ans.c*v)/det/mx; zy=(ans.a*v-ans.b*u)/det/my;
       bildMitte=(R.oben+(H-R.oben-R.unten)/2)/H;
@@ -291,7 +291,7 @@
       // Wer gerade im Zweikampf steht, liegt oben; wer das Paar verdecken wuerde, tritt zurueck.
       const stoert=!q.pose&&!paar.some(o=>o.pose.angriff===q.u)&&paar.some(o=>Math.abs(o.px-px)<34*kr.fig&&Math.abs(o.py-py)<44*kr.fig);
       q.vorn=!!(cfg.vorn&&cfg.vorn(q.u));
-      const alpha=q.vorn||q.pose||paar.some(o=>o.pose.angriff===q.u)?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
+      const alpha=cfg.blass&&cfg.blass(q.u)?0.38:q.vorn||q.pose||paar.some(o=>o.pose.angriff===q.u)?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
       q.hub=cfg.sprung?cfg.sprung(q.u):0;
       const blick=cfg.blick?cfg.blick(q.u):null;
       const fest=cfg.blickFest?cfg.blickFest(q.u):null;

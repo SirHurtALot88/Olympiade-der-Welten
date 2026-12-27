@@ -395,7 +395,8 @@
 
   // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Hockey-Zweig aus feldspielWert() (33-01), Aufruf dort als
   // `if((dId||feldspielDisc)==="hockey")return feldspielWertHockey(u);`. Rumpf unveraendert (jeder Pfad endet mit return), kein rr().
-  function feldspielWertHockey(u){
+  function feldspielWertHockey(u){ return feldspielWertHockeyOhneStreit(u)+hkDsBonus(u); } // hkDsBonus: Verhindertes durch Stoeren und Beschuetzen (34-04), ohne Umschlag 0
+  function feldspielWertHockeyOhneStreit(u){
     // HOCKEY-SHOOTOUT (29.11.): eigener Spielerwert (¼ Tore + ¾ xG, Torwart Basis + c x verhinderte Tore), s. hsWertTeile.
     if(HS&&HS.zahl.has(u))return hsWert(u);
     // DER TORWART WIRD WIE IM ECHTEN EISHOCKEY BEWERTET: ueber GSAA (goals saved above

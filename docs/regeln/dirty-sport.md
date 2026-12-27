@@ -5,7 +5,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
 - Stempel `seasonState.dirtySport`, nur neue Spiele, **scharf seit 27.12.** (Rückweg `OLY_DIRTY_SPORT=alt`, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
-- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase** und **Hockey** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
 
@@ -117,6 +117,20 @@ Läuft nur mit `dirtySport` **und** Doppelbühne; ohne beides ist die Rechnung b
 - **Häufigkeit** (`SC_DS`): 0,02, bei kleinen Teams bis doppelt. Je Spiel (20 Spiele, Spielstand-Kader): 6 gegen 6 rund 4 Stöße, 0,9 Rangeleien, 0,8 Duelle, 1,8 Rettungen, 1,25 Karten; 3 gegen 3 rund 1 / 0,6 / 0,55 / 0,4; 2 gegen 2 rund 0,6 / 0,45 / 0,3 / 0,1.
 - **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=12, zwei Saatströme): 6 gegen 6 0,86 / 0,86 (ohne 0,89 / 0,88), 3 gegen 3 0,76 / 0,81 (ohne 0,90 / 0,86), also knapp über der Schranke 0,75.
 - Sonden `__arena.showcaseDirtySport(an, werte)` und `showcaseDirtySportStand()`.
+
+## Hockey (angeschlossen 27.12., `arena-engine/34-04`)
+
+Läuft mit `dirtySport`, nie im Shootout; ohne Umschlag bitgleich.
+
+- **Der Bodycheck bleibt der Sport** und wird wie bisher gepfiffen. Er ist der Anlass: nach einem sitzenden Check oder Foul geht oft einer aus der Mannschaft des Gecheckten (oder er selbst) auf den Checker los, dessen Leute gehen dazwischen. Wer geht, entscheidet der Charakter.
+- **Verlust:** keine eigenen Kosten. Wer in einer Szene steckt, unterwegs ist oder benommen steht, zählt wie nicht auf dem Eis (kein Pass, kein Stockcheck, kein Abpraller); führt er den Puck, bleibt der liegen. Torwarte machen nicht mit.
+- **Schiri:** Gelb und Zeitstrafe = 2 Minuten auf der Strafbank (`verhaengeStrafe`), Rot = bis zum Ende. Duell: beide. Bei nur noch drei Feldspielern bleibt es bei der Ermahnung. Tore bleiben.
+- **Impact:** das erwartbar Verhinderte (nach der Eignung des Gestörten) kommt in den Wert des Störers bzw. Retters (`feldspielWertHockey`), nie auf den Spielstand. Derselbe gegen denselben: 100, 70, 50 %.
+- **Ruhe zwischen Szenen** 22 Zuschauersekunden, höchstens 2 Duelle je Spiel. Drittelpause beendet offene Szenen.
+- **Häufigkeit** (`HK_DS`, 24 Spiele, Spielstand-Kader, 6 gegen 6): je Spiel rund 6 Stöße, 0,6 Rangeleien, 0,6 Duelle, 1,8 Rettungen, 1,2 Karten.
+- **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=8, vier Saatströme): 6 gegen 6 im Mittel 0,79 (ohne 0,79), 3 gegen 3 0,79 (ohne 0,83). Kleinster Einzelstrom 0,765.
+- **Bild** (`61-32`): Gegenüberstehen quer zum Bild, Unbeteiligte blass, Schläger weg bei Rangelei und Duell, Duell-Tafel mit Kamera nah, der Balken des Verlierers ist erst beim letzten Schlag leer, dann fällt er.
+- Sonden `__arena.hockeyDirtySport(an, werte)` und `hockeyDirtySportStand()`.
 
 ## Noch nicht gebaut
 
