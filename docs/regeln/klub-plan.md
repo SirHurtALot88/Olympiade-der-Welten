@@ -56,6 +56,9 @@ Vertragsende-Wege ab 0,5) und Sorgfalt (übersieht manchmal einen Spieler, fest 
 Saisonende, neue Saison, Spieltag 5, Winterpause, Spieltag 16; dazwischen nur aus Anlass (Einnahmen über 5 % anders, Kernspieler verkauft oder verletzt,
 Wunsch weggekauft, Kasse knapp, Geldnot vorbei, neuer Manager). Ohne Anlass bleibt der Plan stehen.
 
+Geprüft wird an zwei Stellen (`aktualisiereKlubPlaene`): beim Spieltagsabschluss (vor Merkliste und Käufer-Geboten) und wenn eine Kalenderwoche ohne Spiel für
+alle vorbei ist (`app/api/kalender/fertig`). Eine Störung hält beides nicht auf.
+
 ## Regeln
 
 - Nur echte KI-Klubs; Menschen (auch mit delegierten Bereichen) bekommen keinen Plan.
@@ -67,11 +70,34 @@ Wunsch weggekauft, Kasse knapp, Geldnot vorbei, neuer Manager). Ohne Anlass blei
 
 - Merkliste: genau die Wünsche (`ki-merkliste.ts`).
 - Verlängern in der Saison: „verlängern“ zuerst und nie als bloße Ergänzung angeboten, „abgeben“ wird nicht verlängert, „halten“ nie freigegeben.
+- Käufer-Gebote (`kaeufer-gebot.ts`, auch Angebote außerhalb der Fenster): Wünsche mit Kasse, Raten oder erst verkaufen führen die Zielliste an
+  (`planWunschFolge`; je Spieltag kommen nur etwa 80 % dran, die Reihenfolge ist gewürfelt). Bis zum Höchstpreis des Plans darf ein Wunsch die Kaufschwelle
+  wie ein Gelegenheitskauf um 15 % senken. Geld, Vorstand, Gehaltsrahmen und „nicht zu haben“ gelten unverändert.
+- Transferliste (`ki-markt-liste.ts`): „abgeben“ ist ein Grund („Platz schaffen“), ein Weg „erst verkaufen“ zählt wie ein Wunschspieler im Blick.
+- Interesse („Wer will diesen Spieler?“): liest die Wünsche live.
 - Fehlkauf: was der Plan hält, ist keiner; „abgeben“ zuerst; Geldnot-Abgaben zusätzlich (verletzt, unverkäuflich, frisch verlängert oder schon zugesagt zählt der heutige Stand); Ersatz bevorzugt aus den Wünschen.
+
+## Käufe in der Preseason (Koordinator 27.12.: „ein Teil der Käufe wirklich in der Preseason“)
+
+Nur neue Spiele mit diesem Stempel, Saisonkalender und Transfer-Wechsel; Rückweg wie oben (`OLY_KLUB_PLAN=alt`).
+
+- **Warten:** Nach dem Fenster zur Saisonmitte kauft rund die Hälfte der KI-Klubs nicht mehr, sondern hebt ihre Käufe für die Preseason auf
+  (`kaufWartetAufPreseason`, `KB_PRESEASON_ANTEIL` 0,5; je Stand, Saison und Klub gewürfelt).
+- **Topf:** In der Preseason ab Saison 2 gibt der Vorstand einem KI-Klub die Kasse über der Plan-Reserve (`lib/ai/klub-plan-reserve.ts`) abzüglich
+  Saison-Kredit frei, wie im Startdraft. Ein größerer normaler Topf bleibt. Menschen (auch delegiert) sind nicht betroffen.
+
+## Wintermarkt (Koordinator 27.12.: „die kleinere Reserve nehmen, je Klubtyp verschieden, kein Klub ins Minus“)
+
+Nur KI, nur im Fenster zur Saisonmitte, nur neue Spiele mit diesem Stempel.
+
+- Der Vorstand rechnet statt mit der großen Rücklage mit der Plan-Reserve. Sie hängt am Manager (Draufgänger 5 %, Hitzkopf 8 %, Taktiker 12 %,
+  ruhig 20 % eines Jahresgehalts, Sparer die volle GM-Rücklage).
+- Vorher abgezogen: was bis Saisonende laut den bisherigen Spieltagen noch netto abfließt, offene Ablöse-Raten und der Saison-Kredit. Preisgelder zählen nicht mit.
+- Die Vertrauens-Quote gilt weiter. Ein größerer normaler Topf bleibt.
 
 ## Offen
 
-- `aktualisiereKlubPlaene` ist noch nicht im Spieltagsabschluss eingehängt (wartet auf den neuen Saisonablauf). Bis dahin ändert sich im Spiel nichts.
+- Vertragslose Wünsche stehen auf der Merkliste; die Auffüll-Käufe (Winterpause, Sommer) folgen dem Plan noch nicht (Sommermarkt, K4).
 - Bauen liest den Bau-Topf und den Bau-Schwerpunkt noch nicht.
 - Kredit (PR #3391): nur die Lesestellen `geliehen` und `zinslast` in den Töpfen.
 
