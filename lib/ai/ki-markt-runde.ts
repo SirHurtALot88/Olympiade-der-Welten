@@ -11,13 +11,15 @@
  */
 import { aktualisiereKaeuferGebote, kaeuferGebotAktiv } from "@/lib/ai/kaeufer-gebot";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
 import type { GameState, KiGebot } from "@/lib/data/olyDataTypes";
 import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
-import { angebotVorgangAktiv, fuehreAngeboteAus, kiAntwortetFuer, kiKaeuferAktiv, type AngebotAusfuehrung } from "@/lib/market/angebot-vorgang";
+import { angebotVorgangAktiv, fuehreAngeboteAus, kiAntwortetFuer, kiKaeuferAktiv } from "@/lib/market/angebot-vorgang";
 import { legeKiAngebote } from "@/lib/market/ki-kaeufer-ablauf";
 import { fuehreKiNachfassenAus } from "@/lib/market/ki-nachfassen";
 import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
+import { mitVollzugsTakt } from "@/lib/market/vollzugs-takt";
 import { imNachholFenster } from "@/lib/market/transfer-wechsel-fenster";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -28,15 +30,16 @@ export type KiMarktSchritt = "abend" | "abschiede" | "auftakt" | "runde1" | "run
 
 /**
  * Startwerte (ungemessen): welcher Anteil der KI-Klubs in einem Schritt Gebote rechnet, wem er bieten darf und wie weit er über die
- * übliche Eröffnung hinausgeht (0 = wie sonst, 1 = gleich sein Höchstes).
+ * übliche Eröffnung hinausgeht (0 = wie sonst, 1 = gleich sein Höchstes), wie viele KI-Wechsel dieser Klick bucht (`vollzuege`,
+ * nur wegen der Rechenzeit: der Rest geht im nächsten Schritt durch; `null` = alle).
  */
-export const MARKT_SCHRITT: Record<KiMarktSchritt, { anteil: number; an: "menschen" | "alle" | "ki"; naeher: number; nachfassen: boolean }> = {
-  abend: { anteil: 0.25, an: "alle", naeher: 0, nachfassen: false },
-  abschiede: { anteil: 0.25, an: "alle", naeher: 0, nachfassen: false },
-  auftakt: { anteil: 0.65, an: "menschen", naeher: 0, nachfassen: true },
-  runde1: { anteil: 0.5, an: "alle", naeher: 0, nachfassen: true },
-  runde2: { anteil: 0.6, an: "alle", naeher: 0.5, nachfassen: true },
-  runde3: { anteil: 0.7, an: "ki", naeher: 0.5, nachfassen: false },
+export const MARKT_SCHRITT: Record<KiMarktSchritt, { anteil: number; an: "menschen" | "alle" | "ki"; naeher: number; nachfassen: boolean; vollzuege: number | null }> = {
+  abend: { anteil: 0.25, an: "alle", naeher: 0, nachfassen: false, vollzuege: 5 },
+  abschiede: { anteil: 0.25, an: "alle", naeher: 0, nachfassen: false, vollzuege: 5 },
+  auftakt: { anteil: 0.65, an: "menschen", naeher: 0, nachfassen: true, vollzuege: 4 },
+  runde1: { anteil: 0.35, an: "alle", naeher: 0, nachfassen: true, vollzuege: 4 },
+  runde2: { anteil: 0.35, an: "alle", naeher: 0.5, nachfassen: true, vollzuege: 6 },
+  runde3: { anteil: 0.3, an: "ki", naeher: 0.5, nachfassen: false, vollzuege: null },
 };
 
 /** Ein Geschäft, das in diesem Schritt zustande kam (öffentlich wie die Transferhistorie). */
@@ -89,13 +92,12 @@ function merkeSchritt(gameState: GameState, schritt: KiMarktSchritt, wechsel: Ki
   };
 }
 
-function geschaefte(gameState: GameState, ergebnisse: readonly AngebotAusfuehrung[]): KiMarktWechsel[] {
-  return ergebnisse
-    .filter((ergebnis) => ergebnis.ergebnis === "ausgefuehrt")
-    .flatMap((ergebnis) => {
-      const angebot = gameState.seasonState.angebote?.find((eintrag) => eintrag.id === ergebnis.angebotId);
-      return angebot ? [{ playerId: angebot.playerId, vonTeamId: angebot.verkaeuferTeamId, zuTeamId: angebot.kaeuferTeamId, betrag: ergebnis.preis ?? angebot.betrag }] : [];
-    })
+/** Die Wechsel, die in diesem Schritt durchgingen, auf welchem Weg auch immer (auch beim Nachlegen), das teuerste zuerst. */
+function geschaefte(vorher: GameState, nachher: GameState): KiMarktWechsel[] {
+  const schonDurch = new Set((vorher.seasonState.angebote ?? []).filter((angebot) => angebot.status === "ausgefuehrt").map((angebot) => angebot.id));
+  return (nachher.seasonState.angebote ?? [])
+    .filter((angebot) => angebot.status === "ausgefuehrt" && !schonDurch.has(angebot.id))
+    .map((angebot) => ({ playerId: angebot.playerId, vonTeamId: angebot.verkaeuferTeamId, zuTeamId: angebot.kaeuferTeamId, betrag: angebot.preis ?? angebot.betrag }))
     .sort((a, b) => b.betrag - a.betrag);
 }
 
@@ -110,13 +112,17 @@ export function kiMarktRunde(input: { saveId: string; persistence: PersistenceSe
   const preseason = schritt !== "abend" && schritt !== "abschiede";
   let wechsel: KiMarktWechsel[] = [];
   const lauf = () => {
-    if (MARKT_SCHRITT[schritt].nachfassen) fuehreKiNachfassenAus({ saveId, persistence, kiAntworten: true });
-    const save = persistence.getSaveById(saveId)!;
-    const mitGeboten = kiMarktGebote(save.gameState, saveId, schritt);
-    if (mitGeboten !== save.gameState) persistence.saveSingleplayerState(saveId, mitGeboten, { status: save.status });
-    const ergebnisse = fuehreAngeboteAus({ saveId, persistence, abschluss: false, kiAntworten: true });
+    // Das Vorstandsvertrauen wird einmal am Ende nachgezogen, sonst rechnete jeder einzelne Wechsel die Ziele aller Klubs neu.
+    const rechne = () => {
+      if (MARKT_SCHRITT[schritt].nachfassen) fuehreKiNachfassenAus({ saveId, persistence, kiAntworten: true });
+      const save = persistence.getSaveById(saveId)!;
+      const mitGeboten = kiMarktGebote(save.gameState, saveId, schritt);
+      if (mitGeboten !== save.gameState) persistence.saveSingleplayerState(saveId, mitGeboten, { status: save.status });
+      fuehreAngeboteAus({ saveId, persistence, abschluss: false, kiAntworten: true });
+    };
+    vertrauenErstAmEnde(() => mitVollzugsTakt(MARKT_SCHRITT[schritt].vollzuege, rechne));
     const danach = persistence.getSaveById(saveId)!;
-    wechsel = geschaefte(danach.gameState, ergebnisse);
+    wechsel = geschaefte(vorher.gameState, danach.gameState);
     persistence.saveSingleplayerState(saveId, merkeSchritt(danach.gameState, schritt, wechsel), { status: danach.status });
     gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
   };

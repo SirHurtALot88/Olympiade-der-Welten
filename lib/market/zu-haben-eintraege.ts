@@ -40,6 +40,8 @@ export type ZuHabenEintrag = {
   klubId: string;
   klub: string;
   preis: number;
+  /** Was der Klub eine Marktrunde vorher wollte; `null`, wenn der Preis nicht gefallen ist. */
+  preisVorher: number | null;
   /** Handgeld obendrauf, wie der Kauf es rechnet (0 bei Spielern unserer Klubs). */
   handgeld: number;
   /** Warum Ablöse, Handgeld oder Gehalt nicht gehen; `null`, wenn der Kauf geht. */
@@ -186,13 +188,15 @@ export function zuHabenEintraege(
     const info = k.item.transferliste!;
     const liste = grundVon.get(`${info.teamId}|${w.playerId}`);
     const kader = gameState.rosters.filter((r) => r.teamId === info.teamId);
-    const sinkt = liste?.grund === "geld" && winterWoche > 1;
+    const preisVorher = info.nimmtAbVorher != null && info.nimmtAbVorher > w.preis ? info.nimmtAbVorher : null;
+    const sinkt = liste?.grund === "geld" && (winterWoche > 1 || preisVorher != null);
     const offen = meine.get(w.playerId);
     return {
       item: k.item,
       klubId: info.teamId,
       klub: info.teamName,
       preis: w.preis,
+      preisVorher,
       handgeld: k.handgeld,
       sperre: k.sperre,
       fehlt: Math.max(0, Math.round((w.preis + k.handgeld - lage.frei) * 10) / 10),

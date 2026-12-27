@@ -24,6 +24,23 @@ Dynamik zeigt, dass sie ihn wirklich haben wollen.“
 - Rechnung `lib/ai/ki-markt-runde.ts`, Stand `lib/season/markt-runden-stand.ts`, Anzeige `lib/foundation/saison-woche/markt-runden.ts`
   (Runden, Gebots-Leiter) und `markt-feed.ts` (Feed, eigene Gebote).
 
+## Geschäfte unter KI-Klubs (27.12.)
+
+- **Vor dem ersten Gebot fragt der Klub den Preis** (`lib/ai/kaeufer-tischpreis.ts`, dieselbe Rechnung wie die Antwort des Verkäufers) und
+  bietet ihn nur, wenn er ihn zahlen kann und will. Vorher bot er auf seine eigene, zu niedrige Schätzung, und die Verhandlung platzte sofort.
+  Geprüft werden alle Wunschziele; unbezahlbare zählen nicht mit.
+- Wer in welcher Runde rechnet, steht in `MARKT_SCHRITT` (`anteil`).
+- **Vollzugs-Takt** (`vollzuege`, `lib/market/vollzugs-takt.ts`): nur wegen der Rechenzeit bucht ein Klick eine begrenzte Zahl Wechsel; weitere
+  reine KI-Geschäfte bleiben „angenommen“ und gehen im nächsten Schritt durch (der letzte Schritt bucht alle). Menschen und bezahlte Wechsel warten nie.
+- Messen (Sommerfenster ohne Spiele, nur auf einer Kopie): `OLY_APP_SQLITE_PATH=/tmp/x.sqlite npx tsx scripts/miss-marktrunden.ts`.
+  Probe 27.12. (Kopie des Live-Stands): vorher 41 Versuche, 5 Wechsel im Fenster, 30-mal „Verhandlung geplatzt“; nachher 19 Versuche,
+  22 Wechsel (316 C, 11 Käufer), kleinster Kader 12, je Klick 1 bis 10 s im Messprozess (vorher 1 bis 9 s).
+
+## Was der Browser bekommt
+
+Angebote, Gebote und Vermittler-Anfragen gehen ohne die Rechengrößen der KI-Klubs an den Browser (`lib/market/angebote-sicht.ts`); beim
+Speichern gelten dafür immer die Werte des Servers. `kiZahlung` steht dort auf 0: die Anzeige erkennt daran den KI-Klub am Tisch.
+
 ## Anzeige auf der Marktseite
 
 - „Seit der letzten Runde“: Wechsel, mehrere lebende Gebote für denselben Spieler, Nachlegen, weitere Gebote an mich, Ausstiege. Höchstens
@@ -48,7 +65,5 @@ weiter die Freigabe des Vorstands.
 
 ## Offen
 
-- Preisnachlass der Liste „Zu haben“ je Runde (Konzept 4.10) ist nicht gebaut.
-- Wechsel, die schon beim Nachlegen (`fuehreKiNachfassenAus`) gebucht werden, stehen nicht in `kiMarktRunden.wechsel` und fehlen im Feed.
 - Die Vermittler-Zeile („Gebote ansehen“) und „Dir fehlt X C“ aus dem Mockup sind bei den eigenen Geboten nicht gebaut.
 - Alle Anteile und Punkte sind ungemessene Startwerte.

@@ -150,6 +150,7 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: Wochen
           <p className="zh-preis">
             <small>Sie wollen</small>
             <b>{c(eintrag.preis)}</b>
+            {eintrag.preisVorher != null && !weg ? <span>Preis gefallen, vorher {c(eintrag.preisVorher)}</span> : null}
             {eintrag.handgeld > 0 ? <span>plus {c(eintrag.handgeld)} Handgeld</span> : null}
             <span>{weg ? "nicht mehr zu haben" : angebot ? `dein Gebot: ${c(angebot.betrag)}` : eintrag.fehlt > 0 ? `dir fehlen ${c(eintrag.fehlt)}` : eintrag.wahl.bezahlbar ? "das kannst du zahlen" : "das geht gerade nicht"}</span>
           </p>

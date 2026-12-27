@@ -12,7 +12,7 @@ import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import { abloeseFuer, abloeseHoverText } from "@/lib/market/abloese-modell";
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
-import { listenAnnahmeAb, listenVerkaufFrei } from "@/lib/market/ki-markt-annahme";
+import { listenAnnahmeAb, listenVerkaufFrei, marktRundenZeit } from "@/lib/market/ki-markt-annahme";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 import { weltKlub } from "@/lib/schatten/schatten-anzeige";
 import { TRANSFERLISTE_GRUND_TEXT, alleTransferlisten, gueltigerWunschpreis, listenEintragFuer, transferlisteAktiv, type TransferlisteEintrag } from "@/lib/market/transferliste";
@@ -40,6 +40,8 @@ export type TransferlisteMarktInfo = {
   vertragBisSaison: number | null;
   /** ZU_HABEN: ab diesem Betrag sagt der KI-Klub heute Ja (nie über dem ausgeschriebenen Preis); fehlt ohne Regel und bei Menschen. */
   nimmtAb?: number;
+  /** ZU_HABEN: was er eine Marktrunde vorher wollte, wenn der Preis seitdem gefallen ist. */
+  nimmtAbVorher?: number;
   /** „ZU_HABEN“: der Klub gibt ihn diesem Käufer heute zu keinem Preis her. */
   nimmtNicht?: boolean;
   /** Fertiger Hover-Text mit Team, Datum, Grund und allen Faktoren. */
@@ -126,8 +128,12 @@ export function gelisteteMarktSpieler(gameState: GameState, teamId: string | nul
         listenVerkaufFrei(platz.stand, eintrag.teamId, eintrag.playerId) &&
         verkaeuferPreis(platz.stand, eintrag.teamId, eintrag.playerId).ok;
 
-      if (rechnet) info.nimmtAb = Math.ceil(listenAnnahmeAb(platz.stand, eintrag.teamId, eintrag.playerId, info.richtpreis) * 10 - 1e-6) / 10;
-      else info.nimmtNicht = true;
+      if (rechnet) {
+        const ab = (rundeFrueher: boolean) => Math.ceil(listenAnnahmeAb(platz.stand, eintrag.teamId, eintrag.playerId, info.richtpreis, { rundeFrueher }) * 10 - 1e-6) / 10;
+        info.nimmtAb = ab(false);
+        const vorher = marktRundenZeit(platz.stand) > 0 ? ab(true) : info.nimmtAb;
+        if (vorher > info.nimmtAb) info.nimmtAbVorher = vorher;
+      } else info.nimmtNicht = true;
     }
     ergebnis.push({ player, rosterEntry: platz.rosterEntry, info });
   }
