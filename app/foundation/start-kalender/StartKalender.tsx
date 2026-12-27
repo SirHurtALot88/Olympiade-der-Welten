@@ -9,6 +9,7 @@ import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AnsageListe, type AnsageAnzeige } from "@/app/foundation/start-kalender/Ansage";
+import GeldKacheln from "@/app/foundation/start-kalender/GeldKacheln";
 import { URTEIL_WORT, VorschauDisziplinBlock, VorschauFuss, VorschauStar } from "@/app/foundation/start-kalender/GegnerVorschau";
 import { KalenderWochen } from "@/app/foundation/start-kalender/KalenderWochen";
 import { Bild, punkteText } from "@/app/foundation/start-kalender/teile";
@@ -18,7 +19,7 @@ import type { AngestossenZeile } from "@/lib/foundation/start-kalender/angestoss
 import type { GegnerVorschau } from "@/lib/foundation/start-kalender/gegner-vorschau";
 import type { StartKalenderModell } from "@/lib/foundation/start-kalender/modell";
 import { zonenKlasse, ZONEN_WORT, type LigaZeile, type NaechsterSpieltag } from "@/lib/foundation/startseite-modern";
-import type { StartSpieler } from "@/lib/foundation/startseite-neu";
+import type { StartseiteNeu, StartSpieler } from "@/lib/foundation/startseite-neu";
 
 import "./start-kalender.css";
 
@@ -35,6 +36,10 @@ export type StartKalenderProps = {
   /** Kurzfassung für eine kommende Kalenderwoche (Wochennummer), `null` ohne Gegner. */
   kurzVorschau: (wochenNr: number) => GegnerVorschau | null;
   aufstellung: Record<string, StartSpieler[]>;
+  /** Kasse und Sponsorziel wie auf der Finanz- und Sponsorseite; `null`, solange die Startdaten fehlen. */
+  geld: Pick<StartseiteNeu, "kasse" | "sponsor" | "sponsorNachDraft"> | null;
+  onKasse: () => void;
+  onSponsor: () => void;
   ligaName: string;
   tabelle: LigaZeile[];
   /** Offene Minuskarten ab der Rückrunde (`dringend`: heute muss eine liegen); `null` sonst. */
@@ -389,7 +394,10 @@ export default function StartKalender(props: StartKalenderProps) {
           <Kalender modell={props.modell} offeneKarten={props.karten.length} kurzVorschau={props.kurzVorschau} tabelle={props.tabelle} />
           <div className={`skal-raster${props.vorschau ? " is-vorschau" : ""}`}>
             <NaechstesSpiel props={props} />
-            <Braucht props={props} />
+            <div className="skal-mitte-spalte">
+              <Braucht props={props} />
+              {props.geld ? <GeldKacheln {...props.geld} onKasse={props.onKasse} onSponsor={props.onSponsor} /> : null}
+            </div>
             <Rechts props={props} />
           </div>
         </>

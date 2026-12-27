@@ -287,6 +287,21 @@ function eigenePaarung(uebersicht: SpieltagsUebersicht | null, teamId: string): 
   return uebersicht.paarungen.find((p) => p.homeTeamId === teamId || p.awayTeamId === teamId) ?? null;
 }
 
+/** Welche Disziplinen eines Spieltags das Team in der Vierergruppe bestreitet und wer mit ihm darin steht (Teamprofil, „Heute gegen uns“). */
+export function vierergruppenFuer(
+  uebersicht: SpieltagsUebersicht | null,
+  teamId: string,
+): Array<{ disciplineId: string; mitglieder: Array<{ teamId: string }> }> {
+  const paarung = eigenePaarung(uebersicht, teamId);
+  if (!uebersicht || !paarung) return [];
+  const heim = paarung.homeTeamId === teamId;
+  return paarung.disziplinen.flatMap((d) => {
+    const podId = heim ? d.miniDmPodIdHeim : d.miniDmPodIdGast;
+    const pod = podId ? (uebersicht.miniDmPods ?? []).find((p) => p.podId === podId) : null;
+    return pod ? [{ disciplineId: d.disciplineId, mitglieder: pod.mitglieder }] : [];
+  });
+}
+
 /** Eigene Seite eines Duell-Ergebnisses: 0..10-Wert und Teampunkte. */
 function eigeneSeite(d: SpieltagsPaarung["disziplinen"][number], heim: boolean): { punkte: number | null; stand: string | null; abstand?: number } {
   const punkte = heim ? d.punkteHeim : d.punkteGast;

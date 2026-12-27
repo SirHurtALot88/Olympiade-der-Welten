@@ -15,6 +15,7 @@ import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaA
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import { baueKaderDisziplinen, baueTeamFinanzen, baueTeamVerlauf } from "@/lib/foundation/team-reiter-modell";
 import { baueTeamUeberblick } from "@/lib/foundation/team-ueberblick-modell";
+import { baueHeuteGegenUns } from "@/lib/foundation/start-kalender/heute-gegen-uns";
 import { saisonNr } from "@/lib/foundation/transfer-chronik";
 
 import TeamKopf, { TeamDach, type TeamReiterId } from "@/app/foundation/team-modern/TeamKopf";
@@ -92,6 +93,10 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
     });
   }, [gs, team, darfVerwalten, raenge, data, standRows, meinTeamId, viewerOwnerId, playerRatingsById]);
 
+  const heute = useMemo(
+    () => (gs && ueberblick && meinTeamId ? baueHeuteGegenUns({ gameState: gs, meinTeamId, gegnerTeamId: data.teamId }) : null),
+    [gs, ueberblick, meinTeamId, data.teamId],
+  );
   // Reiter des fremden Teams; Saisonverlauf, Kader-Matrix und Finanzen werden nur gebaut, solange ihr Reiter offen ist.
   const [reiter, setReiter] = useSeitenStand<TeamProfilReiterId>("teamprofil:reiter", "ueberblick");
   const reiterEingabe = useMemo(
@@ -124,6 +129,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
         fin={fin}
         saisonNr={saisonNr(gs.season?.id)}
         team={team}
+        heute={heute}
         onClose={onClose}
         onOpenPlayer={onOpenPlayer}
         onOpenTeam={onOpenTeam}

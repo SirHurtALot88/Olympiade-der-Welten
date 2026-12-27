@@ -151,3 +151,8 @@ Drei Wochen: anbieten, verhandeln, letztes Wort. Ein Bildschirm mit bis zu vier 
 - „Die KI soll das machen“ (`lib/season/winterpause-ki.ts`) führt die ganze Woche: Anfragen beantworten, Gegenforderungen bis 1,15-fachem Marktwert zahlen, Einigungen abschließen, in Woche 1 und 2 ein Gebot, auslaufende Verträge verlängern wie bei KI-Klubs. Zurückgestellte bleiben liegen. Wer seine Transfers ganz delegiert hat, bekommt das bei jedem Wochenende von selbst. Der Steuermodus im Spielstand ändert sich nie.
 - Während das Wochenende läuft, steht „Die Klubs verhandeln …“ über der Seite.
 - Offen: Verhandeln läuft über den bisherigen Weg (Preis nennen bzw. nachbessern); der neue Tisch hängt an `verhandelt` in `WinterpauseSeite`.
+
+## Kasse, Sponsorziel und „Heute gegen uns“ (27.12., nur Anzeige)
+
+- Unter „Das braucht dich“ stehen zwei Kacheln (`GeldKacheln.tsx`): Kasse bis Saisonende mit tiefstem offenen Stand und Sponsorziel. Beide lesen `startseite.neu`, also dieselbe Rechnung wie Finanz- und Sponsorseite; ein Klick öffnet die jeweilige Seite.
+- Auf dem Teamprofil des Tagesgegners steht links „Heute gegen uns“ (`lib/foundation/start-kalender/heute-gegen-uns.ts`): Ränge und erwartete Namen aus `baueGegnerVorschau`, keine eigene Rechnung. Der Verlauf bleibt über „Verlauf“ erreichbar. Die Disziplin-Leiste darunter zeigt den Kader-Rang und ist so beschriftet.

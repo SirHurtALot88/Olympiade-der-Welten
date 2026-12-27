@@ -62,7 +62,8 @@ export type StartKalenderEingabe = {
     onGelesen: (teamId: string, itemIds: string[]) => void;
     onPostfach: (item: GameInboxItem) => void;
   };
-  onAnsicht: (ansicht: AngestossenZeile["ansicht"] | "lineup" | "ausruestung" | "seasonV2") => void;
+  onAnsicht: (ansicht: AngestossenZeile["ansicht"] | "lineup" | "ausruestung" | "seasonV2" | "finances") => void;
+  onSponsor: () => void;
   onSpieler: (playerId: string) => void;
   onTeam: (teamId: string) => void;
   onNeuLaden: () => Promise<unknown>;
@@ -287,6 +288,9 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
       vorschau={vorschau}
       kurzVorschau={kurzVorschau}
       aufstellung={startseite?.neu.aufstellung ?? {}}
+      geld={startseite?.neu ?? null}
+      onKasse={() => eingabe.onAnsicht("finances")}
+      onSponsor={eingabe.onSponsor}
       ligaName={startseite?.ligaName ?? ""}
       tabelle={startseite?.zeilen ?? []}
       minusWarnung={minusWarnung}
