@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { TransferlisteKnopf } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -26,8 +27,8 @@ const wie = (n: number) => (n === 1 ? "Einer" : zahl(n));
 
 function Wappen({ zeile, gameState }: { zeile: BieterZeile; gameState: GameState }) {
   const url = zeile.ausland ? null : getTeamLogoBrowserUrl(zeile.teamId, gameState.teams.find((t) => t.teamId === zeile.teamId)?.logoPath);
-  if (url) return <img src={url} alt="" />;
-  return <i aria-hidden="true">{zeile.name.split(/\s+/).filter((w) => !w.startsWith("(")).map((w) => w[0]).join("").slice(0, 3)}</i>;
+  const kuerzel = <i aria-hidden="true">{zeile.name.split(/\s+/).filter((w) => !w.startsWith("(")).map((w) => w[0]).join("").slice(0, 3)}</i>;
+  return <OptimizedMediaImage className="vb-wappen" src={url} alt="" fallback={kuerzel} />;
 }
 
 /** „Elf Klubs angerufen. Sieben brauchen niemanden wie Grimbolt, vier haben kein Geld frei.“ */
