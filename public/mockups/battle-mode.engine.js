@@ -28182,16 +28182,23 @@
   }
   // ===== I SPY GEMEINSAM (27.12., docs/regeln/ispy-gemeinsam.md, Motor in 42-02) =====
   // Jedes Raetsel gibt es nur einmal, beide Teams duerfen ran. Umschlag `formatByDisciplineId.ispyGemeinsam="an"`, gilt nur
-  // zusammen mit der ruhigen Schatzsuche. Fassung 2 (Konzept Abschnitt 3 und 6): was du erarbeitet hast, bleibt deins.
+  // zusammen mit der ruhigen Schatzsuche. Fassung 3 ("Tueftel-Fassung", Konzept Abschnitt 10): was du erarbeitet hast, bleibt
+  // deins; weniger, groessere Raetsel; Zeichen statt Tempo-Wuerfel.
   // `arbeit` Anteil des Werts in der Arbeit (Rest im Oeffnen), `dieb` Anteil der fremden Vorarbeit fuer den Oeffner, `liegen`
   // Anteil bis Hallenende liegengebliebener Vorarbeit, `helferTempo` Tempo des Zweiten, `helferLust` Gewicht in der Wahl,
   // `helferAbStufe` zu zweit erst ab dieser Stufe, `lauerLust` Schleicher auf halbfertige Gegner-Truhen, `aufgebenNach`
   // Fehlversuche, `offenBleiben` Zuege zusaetzlich offen, `tempoRest` Anteil ueberschuessigen Tempos fuers naechste Oeffnen,
   // `rueckfall` Balken nach Fehlversuch, `spur` Rest des Guthabens nach Fehlversuch, `bleiben` Bonus fuers Dranbleiben,
-  // `dehnung` Abspieltempo (Zeitfaktor, nur Anzeige; ein Zug etwa 4 s bei 6 gegen 6).
+  // `aufwand`/`punktFaktor` Groesse und Wert eines Raetsels, `halleAb`/`halleK` ab so vielen je Seite nur 2+2*halleK Raetsel,
+  // `zufallBreite` Tempo-Wuerfel je Zug, `z...` Zeichen: Chance `zP` +/- `zKoennen`*(Koennen-`zMitte`)/100, haelt `zDauer`
+  // Zuege, Tempofaktor `zLangsam` (Fragezeichen) bzw. `zSchnell` (Ausrufezeichen), `hilfRuf` Hilferuf: das Fragezeichen des
+  // Fuehrenden hebt den Wert fuers Helfen um 1+hilfRuf*(TEAMGEIST-rufMitte)/rufSpann*Naehe, `dehnung` Abspieltempo (Zeitfaktor, nur
+  // Anzeige; ein Zug etwa 5 s bei 6 gegen 6).
   const ISPY_GEMEINSAM={
-    arbeit:0.9, dieb:0, liegen:0.9, helferTempo:0.6, helferLust:0.15, helferAbStufe:3, lauerLust:0.25, aufgebenNach:2,
-    offenBleiben:0, tempoRest:1, rueckfall:0.7, spur:1, bleiben:0.25, dehnung:2.15
+    arbeit:0.92, dieb:0, liegen:1, helferTempo:0.8, helferLust:0.2, helferAbStufe:1, lauerLust:1, aufgebenNach:2,
+    offenBleiben:0, tempoRest:1, rueckfall:0.85, spur:1, bleiben:0.1,
+    aufwand:{1:4,2:6.4,3:10}, punktFaktor:2, halleAb:5, halleK:3, zufallBreite:0,
+    zP:0.1, zKoennen:1.4, zMitte:57, zDauer:2, zLangsam:0.6, zSchnell:1.6, hilfRuf:3, rufMitte:20, rufSpann:60, dehnung:2.67
   };
   let ISPY_GEMEINSAM_EXPLIZIT=null;
   function ispyGemeinsam(){
@@ -34853,7 +34860,7 @@
   }
   // I SPY RUHIG (27.12., Werte: ISPY_RUHE in 40-17): je gebautem Spiel festgehalten, damit ein Spiel nie mittendrin wechselt.
   let ISPY_RUHIG_SPIEL=false;
-  function ispyAufwand(stufe){ return ISPY_RUHIG_SPIEL?(ISPY_RUHE.aufwand[stufe]||1):(ISPY_V2.aufwand[stufe]||1)*ISPY_V2.aufwandSkala; }
+  function ispyAufwand(stufe){ if(ISPY_GEMEINSAM_SPIEL)return ISPY_GEMEINSAM.aufwand[stufe]||1; return ISPY_RUHIG_SPIEL?(ISPY_RUHE.aufwand[stufe]||1):(ISPY_V2.aufwand[stufe]||1)*ISPY_V2.aufwandSkala; }
   // ERFOLGSCHANCE EINES KNACKVERSUCHS: Koennen am gewaehlten Weg plus Nerven, muede Spieler schlechter, Gerempelte deutlich.
   function ispyChance(u,skill,stufe,ermued,gestoert){
     const R=ISPY_RUHE, K=((1-R.nerven)*ispyKEff(u,skill)+R.nerven*(u.NERVEN||0))*ermued;
@@ -35786,6 +35793,24 @@
   // Nach allen Wahlen, VOR dem Fortschritt: darf je Plan-Eintrag `mult` (Zeitverlust) und am Zustand `verdraengt` setzen.
   function ispyEingriffAnwenden(ctx,plan,tick){}
 
+  // Wert eines Raetsels unter dieser Regel (auch fuer Anzeigen: ausserhalb der Regel der normale Punktwert).
+  function ispyPunkte(stufe){ return (ISPY_PUNKTWERT[stufe]||ISPY_PUNKTWERT[1])*(ISPY_GEMEINSAM_SPIEL?ISPY_GEMEINSAM.punktFaktor:1); }
+  // ZEICHEN ("Die Zeichen sind das Tempo"): je Spieler und Raetsel ein Zustand, der `zDauer` Zuege haelt (normal: 1 Zug).
+  // `wz` ist eine eigene Zufallszahl je Spieler und Zug. Liefert den Tempofaktor und merkt das Zeichen an der Plan-Zeile.
+  function ispyGZeichen(x,t,tick,bilanz){
+    const G=ISPY_GEMEINSAM, z=ispyZ(x.u);
+    if(z.zBis==null||tick>=z.zBis||z.zIdx!==t.idx||z.zNr!==t.nr){
+      const q=(ispyKEff(x.u,x.weg.skill)-G.zMitte)/100*G.zKoennen;
+      z.zArt=x.wz<G.zP-q?"frage":(x.wz>1-G.zP-q?"ruf":null);
+      z.zBis=tick+(z.zArt?G.zDauer:1); z.zIdx=t.idx; z.zNr=t.nr;
+      if(z.zArt)bilanz[z.zArt]++;
+    }
+    x.zeichen=z.zArt||undefined;
+    return z.zArt==="frage"?G.zLangsam:z.zArt==="ruf"?G.zSchnell:1;
+  }
+  // ABFRAGE (auch fuer Stoeren und Klauen): welches Zeichen hat `u` gerade an der Truhe `t`? "frage", "ruf" oder null.
+  // `tick<=zBis`: auch das Zeichen des letzten Zuges zaehlt noch ("seit dem letzten Zug").
+  function ispyZeichenVon(u,t,tick){ const z=ispyZ(u); return z.zArt&&z.zIdx===t.idx&&z.zNr===t.nr&&tick<=z.zBis?z.zArt:null; }
   function ispyGSchluessel(u){
     const NA=0.3, ks=ISPY_KNACK.kombiSchluessel;
     return NA*u.NERVEN+(1-NA)*((1-ks)*(u.LOGIK+u.MENSCHENKENNTNIS+u.FINGERFERTIGKEIT)/3+ks*(u.KOMBINIEREN||0));
@@ -35793,7 +35818,9 @@
   // EIN Raum fuer beide Teams; so viele Raetsel, wie die groessere Seite braucht (6 / 8 / 10 / 12).
   function ispyGRaum(art,mineT,gegnerT){
     const mehr=mineT.length>=gegnerT.length;
-    const truhen=ispyBaueRaum(art,mehr?mineT:gegnerT);
+    const G=ISPY_GEMEINSAM, gross=mehr?mineT:gegnerT;
+    let truhen=ispyBaueRaum(art,gross);
+    if(gross.length>=G.halleAb){ const wenige=new Set(ispyAktiveFundorte(art.fundorte,G.halleK)); truhen=truhen.filter(t=>wenige.has(t.idx)); }
     for(const u of (mehr?gegnerT:mineT)){ u.funde={1:0,2:0,3:0}; u.reaktionen=0; u._arbeitetTresor=false; u._letzteReaktionTick=-Infinity; }
     // anteile: wer wie viel vom Balken erarbeitet hat (v Aufwand-Einheiten, vf dieselben mal Punktfaktor des Wegs).
     for(const t of truhen){ t.nr=0; t.offenBis=-1; t.marke=0; t.anteile=new Map(); }
@@ -35802,7 +35829,7 @@
   function ispyGSumme(t,side){ let s=0; for(const [u,c] of t.anteile)if(u.side===side)s+=c.v; return s; }
   // WERT JE ZUG, selbst zu loesen: was das eigene Team dabei gewinnt (Oeffnen, eigener Rest, gerettete bzw. gestohlene Vorarbeit).
   function ispyGWertAllein(u,t,weg,tempo,lauf,restTicks,ermued){
-    const G=ISPY_GEMEINSAM, E=ispyAufwand(t.stufeAktuell), rest=Math.max(0,E-t.fortschritt), PW=ISPY_PUNKTWERT[t.stufeAktuell];
+    const G=ISPY_GEMEINSAM, E=ispyAufwand(t.stufeAktuell), rest=Math.max(0,E-t.fortschritt), PW=ispyPunkte(t.stufeAktuell);
     const zuege=Math.max(1,Math.ceil(rest/Math.max(1e-6,tempo)-1e-9))+(t.stufeAktuell>=ISPY_RUHE.ansetzen?1:0)+(lauf?ISPY_V2.laufVerlust:0);
     if(zuege>restTicks)return G.arbeit*PW*weg.faktor*G.liegen*Math.min(rest,tempo*restTicks)/E/Math.max(1,restTicks);
     const fremd=ispyGSumme(t,1-u.side)/E, eigen=ispyGSumme(t,u.side)/E;
@@ -35812,7 +35839,7 @@
   }
   // WERT JE ZUG, dem Kollegen `lead` zu helfen: schneller fertig (bevor ein anderer drankommt) plus der eigene Anteil am Balken.
   function ispyGWertHilfe(u,t,weg,lead,leadWeg,restTicks){
-    const G=ISPY_GEMEINSAM, E=ispyAufwand(t.stufeAktuell), rest=Math.max(0,E-t.fortschritt), PW=ISPY_PUNKTWERT[t.stufeAktuell];
+    const G=ISPY_GEMEINSAM, E=ispyAufwand(t.stufeAktuell), rest=Math.max(0,E-t.fortschritt), PW=ispyPunkte(t.stufeAktuell);
     if(rest<=leadWeg.tempo*1e-3)return 0;
     const ans=t.stufeAktuell>=ISPY_RUHE.ansetzen?1:0, th=weg.tempo*G.helferTempo;
     const z1=Math.ceil(rest/Math.max(1e-6,leadWeg.tempo)-1e-9)+ans, z2=Math.ceil(rest/Math.max(1e-6,leadWeg.tempo+th)-1e-9)+ans;
@@ -35824,12 +35851,12 @@
   }
 
   // PHASE 1: Reaktion je Seite, dann waehlen alle Spieler BEIDER Teams in einer Reihenfolge (wer staerker ist, ist zuerst da).
-  // rr() in fester Menge: 1 je Seite, 4 je Spieler (Sicht, zweimal Zufall, Knackwurf), unabhaengig von jedem Ausgang.
+  // rr() in fester Menge: 1 je Seite, 5 je Spieler (Sicht, zweimal Zufall, Knackwurf, Zeichen), unabhaengig von jedem Ausgang.
   function ispyGWaehle(ctx,tick){
-    const {art,teams,alle,truhen}=ctx, G=ISPY_GEMEINSAM, restTicks=art.rundenN-tick;
+    const {art,teams,alle,truhen,bilanz}=ctx, G=ISPY_GEMEINSAM, restTicks=art.rundenN-tick;
     const reakt=[0,1].map(sd=>ispyReaktion(teams[sd],truhen,tick,ctx.sichtbar[sd],ctx.teamgeist[sd]));
     const wurf=new Map();
-    for(const u of alle)wurf.set(u,{x:rr(),w2:(rr()+rr())/2,w3:rr()});
+    for(const u of alle)wurf.set(u,{x:rr(),w2:(rr()+rr())/2,w3:rr(),wz:rr()});
     // Gleichstand: abwechselnd eine Seite zuerst, damit keine dauerhaft den Vortritt hat.
     const reihenfolge=[...alle].sort((a,b)=>(ispyGSchluessel(b)-ispyGSchluessel(a))
       ||(((a.side+tick)%2)-((b.side+tick)%2))||(a.id-b.id));
@@ -35849,7 +35876,7 @@
       u._arbeitetTresor=false;
       const istLaeufer=(u===r.laeufer), zielIdx=r.zielIdx;
       const ermued=Math.max(ISPY_AUSDAUER_BODEN,1-Math.max(0,60-u.AUSDAUER)*ISPY_AUSDAUER_K*(tick/Math.max(1,art.rundenN-1)));
-      const eintrag=(extra)=>({u,w2:w.w2,w3:w.w3,ermued,tick,letzter:restTicks<=1,istLaeufer,zielIdx,
+      const eintrag=(extra)=>({u,w2:w.w2,w3:w.w3,wz:w.wz,ermued,tick,letzter:restTicks<=1,istLaeufer,zielIdx,
         lauf:false,wechsel:null,mult:1,schubs:null,hilfe:false,...extra});
       if(z.ansatz){ plan.push(eintrag({t:truheVon(z.ansatz.idx),weg:z.ansatz.weg,ansatz:true})); z.verdraengt=false; continue; }
       for(const b of besetzt.values())b.noch.delete(u);
@@ -35870,12 +35897,19 @@
         const mit=leute[0]||null;
         // Wer noch davorsteht, aber schwaecher ist, ordnet sich unter: dann zaehlt der Platz fuer diesen Spieler als eigener.
         const hilfe=!!mit&&(b.dran.length>0||ispyGSchluessel(mit)>=ispyGSchluessel(u));
-        let wert;
+        let wert, ruf=null;
         if(hilfe){
           if(t.stufeAktuell<G.helferAbStufe)continue;
           const leadWeg=ispyWegV2(mit,t,1,true,restTicks), p=kontaktSpielerMap.get(u);
           const sozial=(sozAn()&&p)?1+sozNeigung(sozWertVon(p,mit.n),"helfen"):1;
           wert=ispyGWertHilfe(u,t,weg,mit,leadWeg,restTicks)*sozial;
+          // HILFERUF: ein Fragezeichen am Raetsel zieht Teamkameraden an, je naeher und je mehr Teamgeist, desto eher.
+          if(ispyZeichenVon(mit,t,tick)==="frage"){
+            const von=z.idx==null?null:truhen.find(q=>q.idx===z.idx), weit=von?Math.abs(von.x-t.x):0.5;
+            const zug=G.hilfRuf*Math.max(0,(u.TEAMGEIST-G.rufMitte)/G.rufSpann)*Math.max(0,1-weit);
+            wert*=1+zug;
+            if(zug>0&&lauf)ruf=mit;
+          }
         } else {
           wert=ispyGWertAllein(u,t,weg,weg.tempo*(lauf?1-ISPY_V2.laufVerlust:1),lauf,restTicks,ermued);
           // Opportunisten und Schleicher lauern auf halbfertige Truhen des Gegners.
@@ -35883,14 +35917,15 @@
         }
         if(z.amWerk&&!lauf)wert*=1+z.haft+G.bleiben;
         const naeher=u.side===0?t.x:(1-t.x);
-        if(!beste||wert>beste.wert+1e-12||(Math.abs(wert-beste.wert)<=1e-12&&naeher<beste.naeher))beste={t,weg,wert,naeher,hilfe,lauf};
+        if(!beste||wert>beste.wert+1e-12||(Math.abs(wert-beste.wert)<=1e-12&&naeher<beste.naeher))beste={t,weg,wert,naeher,hilfe,lauf,ruf};
       }
       const lauf=!!beste&&beste.t.idx!==z.idx;
       const wechsel=(lauf&&z.idx!=null&&(z.amWerk||z.verdraengt))?(z.verdraengt?"verdraengt":"aussicht"):null;
       z.verdraengt=false;
       z.amWerk=!!beste;
       if(beste){ z.idx=beste.t.idx; platz(beste.t.idx,u.side).dran.push(u); }
-      plan.push(eintrag(beste?{t:beste.t,weg:beste.weg,hilfe:beste.hilfe,lauf,wechsel}:{t:null}));
+      if(beste&&beste.ruf)bilanz.gerufen++;
+      plan.push(eintrag(beste?{t:beste.t,weg:beste.weg,hilfe:beste.hilfe,lauf,wechsel,kommtWegen:beste.ruf?beste.ruf.n:undefined}:{t:null}));
     }
     return plan;
   }
@@ -35905,21 +35940,21 @@
     const basis=(e,t,extra)=>({punkte:0, art:t.art, stufe:t.stufeAktuell, fundort:t.idx, ruhe:true, gemeinsam:true,
       reaktion:(e.istLaeufer&&t.idx===e.zielIdx)||undefined, hinweis:e.istLaeufer||undefined,
       bleibt:!e.lauf||undefined, neben:(e.weg&&e.weg.neben)||undefined, wechsel:e.wechsel||undefined,
-      schubs:e.schubs||undefined, fv:r3(t.fortschritt/ispyAufwand(t.stufeAktuell)), ...extra});
+      schubs:e.schubs||undefined, zeichen:e.zeichen, kommtWegen:e.kommtWegen, geloest:e.geloest, fv:r3(t.fortschritt/ispyAufwand(t.stufeAktuell)), ...extra});
     for(const e of plan)if(!e.t)push(e,{punkte:0, ereignis:ISPY_ARBEIT_WORT, arbeit:true, ruhe:true, gemeinsam:true, hinweis:e.istLaeufer||undefined});
     for(const t of truhen){
       const leute=plan.filter(e=>e.t===t);
       if(!leute.length)continue;
       // FUEHREND ist, wer schon angesetzt hat, sonst der Staerkere; er macht den Knackversuch.
       leute.sort((a,b)=>((b.ansatz?1:0)-(a.ansatz?1:0))||((a.hilfe?1:0)-(b.hilfe?1:0))||(ispyGSchluessel(b.u)-ispyGSchluessel(a.u)));
-      const e=leute[0], u=e.u, z=ispyZ(u), stufe=t.stufeAktuell, E=ispyAufwand(stufe), PW=ISPY_PUNKTWERT[stufe];
+      const e=leute[0], u=e.u, z=ispyZ(u), stufe=t.stufeAktuell, E=ispyAufwand(stufe), PW=ispyPunkte(stufe);
       const fv=r3(t.fortschritt/E), mit=leute[1]||null;
       if(u.side!=null&&stufe===3)for(const x of leute)x.u._arbeitetTresor=true;
       if(e.ansatz){ z.ansatz=null; }
       else {
         const wege=leute.map((x,i)=>{
-          const zufall=1-ISPY_V2.zufallBreite/2+ISPY_V2.zufallBreite*x.w2;
-          return x.weg.tempo*zufall*(x.lauf?1-ISPY_V2.laufVerlust:1)*x.mult*(i?G.helferTempo:1);
+          const zufall=1-G.zufallBreite/2+G.zufallBreite*x.w2;
+          return ispyGZeichen(x,t,tick,bilanz)*x.weg.tempo*zufall*(x.lauf?1-ISPY_V2.laufVerlust:1)*x.mult*(i?G.helferTempo:1);
         });
         const summe=wege.reduce((a,b)=>a+b,0), eff=Math.max(0,Math.min(summe,E-t.fortschritt));
         const bezahlt=Math.max(t.fortschritt,t.marke);
@@ -35931,6 +35966,8 @@
           const zx=ispyZ(x.u), ueber=summe>0?(summe-eff)*wege[i]/summe:0;
           zx.tempo=(zx.tempo||0)+G.tempoRest*G.arbeit*PW*x.weg.faktor*ueber/E;
         });
+        // KNOTEN LOEST SICH: arbeitet ein Zweiter mit, endet das Fragezeichen des Fuehrenden, er ist zwei Zuege lang normal.
+        if(mit&&z.zArt==="frage"){ z.zArt=null; z.zBis=tick+G.zDauer; e.geloest=mit.u.n; bilanz.geloest++; }
         if(mit){ bilanz.hilfsZuege++; bilanz.paare.add(t.idx+":"+t.nr+":"+t.halle); mit.u.support=(mit.u.support||0)+1; }
       }
       const fn=r3(Math.min(1,t.fortschritt/E));
@@ -35979,7 +36016,7 @@
     if(hallenEnde)for(const t of truhen){
       if(t.leer)continue;
       const E=ispyAufwand(t.stufeAktuell);
-      for(const [wer,c] of t.anteile){ const wert=G.liegen*G.arbeit*ISPY_PUNKTWERT[t.stufeAktuell]*c.vf/E; gib(wer,wert); bilanz.liegen+=wert; }
+      for(const [wer,c] of t.anteile){ const wert=G.liegen*G.arbeit*ispyPunkte(t.stufeAktuell)*c.vf/E; gib(wer,wert); bilanz.liegen+=wert; }
       t.anteile=new Map();
     }
     // AUSZAHLEN: jeder hat in diesem Zug genau eine Zeile; dort kommen seine Punkte an (auch fuer Vorarbeit an fremdem Ort).
@@ -35998,7 +36035,7 @@
   function ispyGSpiel(art,o){
     const {BL,NBH,mine,gegner,mineT,gegnerT,layoutVariante}=o;
     const avg=(arr)=>arr.length?arr.reduce((s,u)=>s+u.TEAMGEIST,0)/arr.length:0;
-    const bilanz={klaus:0, weitergemacht:0, hilfsZuege:0, paare:new Set(), fehlversuche:0, aufgegeben:0, geoeffnet:0, liegen:0, punkte:[0,0]};
+    const bilanz={frage:0, ruf:0, gerufen:0, geloest:0, klaus:0, weitergemacht:0, hilfsZuege:0, paare:new Set(), fehlversuche:0, aufgegeben:0, geoeffnet:0, liegen:0, punkte:[0,0]};
     const raum0=ispyWaehleRaum(0,mineT);
     const artH=BL>1?{...art,rundenN:NBH}:art;
     for(const u of mineT.concat(gegnerT)){ u.support=0; u.klaus=0; }
@@ -36037,7 +36074,7 @@
         ctx.sichtbar=ispyGFortschritt(ctx,plan,tick,tick===artH.rundenN-1);
       }
     }
-    ISPY_GEMEINSAM_BILANZ={klaus:bilanz.klaus, weitergemacht:bilanz.weitergemacht, zuZweit:bilanz.paare.size, hilfsZuege:bilanz.hilfsZuege,
+    ISPY_GEMEINSAM_BILANZ={frage:bilanz.frage, ruf:bilanz.ruf, gerufen:bilanz.gerufen, geloest:bilanz.geloest, klaus:bilanz.klaus, weitergemacht:bilanz.weitergemacht, zuZweit:bilanz.paare.size, hilfsZuege:bilanz.hilfsZuege,
       fehlversuche:bilanz.fehlversuche, aufgegeben:bilanz.aufgegeben, geoeffnet:bilanz.geoeffnet,
       liegen:Math.round(bilanz.liegen), punkte:bilanz.punkte.slice()};
   }
