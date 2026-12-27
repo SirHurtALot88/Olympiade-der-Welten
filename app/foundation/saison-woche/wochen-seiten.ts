@@ -2,12 +2,9 @@
  * Welche Woche ohne Spiel welche Seite hat. Ohne Eintrag bleibt die Startseite, wie sie ist. Winterpause (P5) und Saisonende (P6)
  * tragen ihre Seiten hier ein; jede rendert `WochenSeite`.
  */
+import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 
-import AbendWoche from "@/app/foundation/saison-woche/postseason/AbendWoche";
-import AbschiedsWoche from "@/app/foundation/saison-woche/postseason/AbschiedsWoche";
-import AufstiegsWoche from "@/app/foundation/saison-woche/postseason/AufstiegsWoche";
-import NeueSaison from "@/app/foundation/saison-woche/postseason/NeueSaison";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { wochenSeitenId, type WochenSeitenId } from "@/lib/foundation/saison-woche/wochen-modell";
@@ -16,10 +13,16 @@ import { kalenderFuer, type Saisonkalender } from "@/lib/season/saison-kalender"
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 
 export const WOCHEN_SEITEN: Partial<Record<WochenSeitenId, ComponentType<WochenSeitenProps>>> = {
-  "postseason-1": AufstiegsWoche,
-  "postseason-2": AbendWoche,
-  "postseason-3": AbschiedsWoche,
+  "preseason-1": dynamic(() => import("@/app/foundation/saison-woche/preseason/VorstandSponsorWoche"), { ssr: false }),
+  "preseason-2": dynamic(() => import("@/app/foundation/saison-woche/preseason/GrosserMarktWoche"), { ssr: false }),
+  "preseason-3": dynamic(() => import("@/app/foundation/saison-woche/preseason/KaderStehtWoche"), { ssr: false }),
+  "postseason-1": dynamic(() => import("@/app/foundation/saison-woche/postseason/AufstiegsWoche"), { ssr: false }),
+  "postseason-2": dynamic(() => import("@/app/foundation/saison-woche/postseason/AbendWoche"), { ssr: false }),
+  "postseason-3": dynamic(() => import("@/app/foundation/saison-woche/postseason/AbschiedsWoche"), { ssr: false }),
 };
+
+/** Alle Wochen sind zu, es fehlt nur noch „Neue Saison beginnen“. */
+const NeueSaison = dynamic(() => import("@/app/foundation/saison-woche/postseason/NeueSaison"), { ssr: false });
 
 export type AktiveWochenSeite = {
   Seite: ComponentType<WochenSeitenProps>;

@@ -1,4 +1,6 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
+import type { SaisonstartEmpfehlung, SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import type { KalenderHaltStand } from "@/lib/season/kalender-halt";
 import type { Saisonkalender } from "@/lib/season/saison-kalender";
@@ -15,6 +17,14 @@ export type WochenSeitenProps = {
   halt: KalenderHaltStand;
   /** Den Stand nach einem Schreibweg neu laden. */
   laden: () => Promise<unknown>;
+  /** Schreibwege der App, die schon für das aktive Team abgesichert sind (Besitz, Raum, Neuladen). */
+  aktionen: {
+    vorstand: VorstandAktionFn;
+    saisonstart: (empfehlung: SaisonstartEmpfehlung, teamId: string) => Promise<{ ok: boolean; meldung: string }>;
+    saisonstartSelbst: (art: SaisonstartWahl) => void;
+    /** Angebot für einen Spieler im Markt öffnen (dort wird auch verhandelt). */
+    kaufAngebot: (playerId: string) => void;
+  };
   oeffne: {
     ansicht: (ansicht: string) => void;
     spieler: (playerId: string) => void;

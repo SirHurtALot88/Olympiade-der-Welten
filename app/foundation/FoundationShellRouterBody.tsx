@@ -584,6 +584,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   arenaAktion,
   marketingAktion,
   saisonstartUebernehmen,
+  openMarketOfferPanel,
   kannVerwaltenAktivesTeam,
   repayLoanEarlyForActiveTeam,
   antworteKiKreditAnfrage,
@@ -2341,6 +2342,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               kalender={wochenSeite.kalender}
               halt={wochenSeite.halt}
               laden={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+              aktionen={{
+                vorstand: vorstandBudgetAktion,
+                saisonstart: saisonstartUebernehmen,
+                saisonstartSelbst: saisonstartSelbstWaehlen,
+                kaufAngebot: openMarketOfferPanel,
+              }}
               oeffne={{
                 ansicht: (ansicht) => setFoundationView(ansicht as FoundationView, setActiveView, { push: true }),
                 spieler: (playerId) => openPlayerDrawerById(playerId),
