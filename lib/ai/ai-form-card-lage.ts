@@ -73,7 +73,12 @@ function ligaBild(gameState: GameState, liga: string, teamIds: string[], discipl
   return bild;
 }
 
-export function baueKartenLage(context: LegacyLineupLoadedContext): KartenLage | null {
+/** Was die Lage aus dem Aufstellungs-Kontext braucht; das Trainings-Modul (`ki-training-lage.ts`) baut nur diesen Teil. */
+export type KartenLageKontext = Pick<LegacyLineupLoadedContext, "gameState" | "seasonDisciplineSchedule" | "matchdayId"> &
+  { season: Pick<LegacyLineupLoadedContext["season"], "id" | "currentMatchday"> } &
+  Partial<Pick<LegacyLineupLoadedContext, "teamId" | "team" | "matchday">> & { save: { id: string } };
+
+export function baueKartenLage(context: KartenLageKontext): KartenLage | null {
   const gameState = context.gameState;
   const teamId = context.teamId ?? context.team?.id;
   const plan = context.seasonDisciplineSchedule ?? [];
