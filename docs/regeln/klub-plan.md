@@ -21,6 +21,10 @@ Die Pläne selbst stehen in `seasonState.klubPlan` (je KI-Klub). Konzept: `kluge
 
 Am Saisonende zählt die neue Saison mit dem Satz des Vorstands und ohne Reserve; ab der neuen Saison greifen Reserve und Vorstandsfreigabe.
 
+**Rücklage (Koordinator 27.12., leicht änderbar):** Gebäude-Unterhalt bis Saisonende plus Puffer nach Manager als Anteil eines Jahresgehalts
+(Draufgänger 5 %, Hitzkopf 8 %, Taktiker 12 %, ruhig 20 %). Gehälter und Raten haben eigene Töpfe. Ein Sparer-GM (`bargain_hunter`) hält als Puffer
+weiter seine volle GM-Rücklage. Was darüber liegt, ist frei für Verlängern, Kaufen und Bauen.
+
 ## Manager-Charakter
 
 Charakter aus `lib/ai/manager-charakter.ts` (gemeinsam mit K1). `lib/ai/manager-planung.ts` legt Aufteilung, Reserve, Kaderbreite, Preisbereitschaft und

@@ -37,6 +37,7 @@ import type {
 import { getTeamAnnualLoanInstallment, getTeamAnnualLoanInterest, getTeamOutstandingDebt } from "@/lib/finance/loan-service";
 import { istJeSpieltagSaison, ungebuchterAnteil, ungebuchtesGehalt } from "@/lib/finance/finanzen-je-spieltag";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { computeFacilitySeasonCash } from "@/lib/finance/season-end-guv";
 import { berechneVorstandBudgetStand, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gespielteSpieltage, gesamtSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import { seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
@@ -115,12 +116,19 @@ export type KlubPlanToepfe = {
   zinslast: number;
 };
 
-/** Was der Klub als Notreserve zurückhalten will (GM, Finanzwert, Charakter). */
+/**
+ * Rücklage, erklärbar (Koordinator 27.12.): der Gebäude-Unterhalt bis Saisonende plus ein Puffer nach Manager (Draufgänger klein, Vorsichtiger groß).
+ * Die Gehälter und Raten bis Saisonende haben eigene Töpfe. Ein Sparer-GM hält als Puffer weiter seine volle GM-Rücklage.
+ */
 function reserveSollFuer(gameState: GameState, teamId: string, planung: ManagerPlanung): number {
-  const basis =
-    kiGeldRuecklage(gameState, teamId) ??
-    gmReserveC(getTeamGeneralManager(gameState, teamId)?.profile?.archetype ?? null, gameState.teamIdentities?.find((i) => i.teamId === teamId)?.finances);
-  return basis * planung.reserveFaktor;
+  const offen = istJeSpieltagSaison(gameState) ? ungebuchterAnteil(gameState, teamId) : 1;
+  const unterhalt = computeFacilitySeasonCash(gameState, teamId, null).paidUpkeep * offen;
+  const archetyp = getTeamGeneralManager(gameState, teamId)?.profile?.archetype ?? null;
+  if (archetyp === "bargain_hunter") {
+    return unterhalt + (kiGeldRuecklage(gameState, teamId) ?? gmReserveC(archetyp, gameState.teamIdentities?.find((i) => i.teamId === teamId)?.finances));
+  }
+  const jahresGehalt = gameState.rosters.filter((r) => r.teamId === teamId).reduce((s, r) => s + (r.salary ?? 0), 0);
+  return unterhalt + jahresGehalt * planung.pufferAnteil;
 }
 
 /**
