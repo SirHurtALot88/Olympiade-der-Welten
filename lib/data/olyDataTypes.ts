@@ -2820,6 +2820,12 @@ export type LoanRecord = {
   missedPayments: number;
   /** SAISON_KREDIT (22.12., Stempel `saisonKredit`): Kredit fuer die Zahlungsfaehigkeit bis Saisonende (deckt die Prognose); fehlt = anderer Zweck. */
   zweck?: "saison";
+  /** KM8 (`kreditGespraech`): der Geber stundet die naechste Rate (`zugesagt`), danach `genutzt` -- hoechstens einmal je Kredit. */
+  stundung?: "zugesagt" | "genutzt";
+  /** Saison, in der der Kredit zurückgezahlt war. */
+  bezahltSaisonId?: string;
+  /** Nur bei vorzeitiger Ablösung: so viele Raten waren bis dahin bezahlt (Jahresraten-Kredit: so viele Saisons). */
+  abgeloestNachRaten?: number;
   /** Stempel `saisonKredit`: der Kredit eines KI-Klubs im Übergangsfenster zu dieser Saison (höchstens einer je Fenster). */
   uebergangsFensterSaison?: number;
   /**
@@ -3293,7 +3299,11 @@ export type GespraechPosten =
   | { art: "vorkaufsrecht"; playerId: string }
   | { art: "nicht_bieten"; playerId: string }
   | { art: "gefallen"; groesse: "klein" | "gross" }
-  | { art: "einloesen"; gefallenId: string };
+  | { art: "einloesen"; gefallenId: string }
+  /** KM8: der Klub dieser Seite leiht dem anderen. `zins` rechnet der Server (Satz je Saison); beim Anruf ist er zugesagt. */
+  | { art: "kredit"; betrag: number; laufzeit: number; zins?: number }
+  /** KM8: eine Rate spaeter (nur per Anruf, der Geber stundet). */
+  | { art: "stundung"; loanId: string };
 
 export type KlubAbmachung = {
   id: string;
@@ -6164,6 +6174,8 @@ export type SeasonState = {
   vertragslosWeiterverkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_TRAINING_LAGE (27.12., lib/resolve/ki-training-lage.ts): Wechselliste der laufenden Saison. */
   kiTrainingLage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KREDIT_GESPRAECH (27.12., lib/resolve/kredit-gespraech.ts): Wechselliste der laufenden Saison. */
+  kreditGespraech?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERMITTLER_BIETER (27.12., lib/resolve/vermittler-bieter.ts): Wechselliste der laufenden Saison. */
   /** VERMITTLER_BIETER: wie oft der Vermittler in diesem Fenster je Spieler losgeschickt wurde („es spricht sich herum“). */
   vermittlerFenster?: { schluessel: string; versuche: Record<string, number> };
