@@ -539,7 +539,10 @@
       const faecher=[];
       if(gem){
         const f=raeume[0][idx]||art.fundorte[idx], fach={x:p.x,y:p.y}, t=isiTruhe(art,liste,idx,f);
-        const moebel=ispyMoebelArt(f), name=isiMoebelName(moebel,t.offen,t.fortschritt);
+        // Der Gegenstand folgt dem RAETSEL, das gerade daliegt (Stufe wechselt je Nachfuellung), nicht dem Platz: Stufe 3 ist
+        // immer die Truhe, sonst Stuhl (Verhoer), Schreibtisch (Raetsel), Tor bzw. Schrank (Schloss).
+        const moebel=t.stufe===3?"truhe":f.art==="verhoer"?"verhoer":f.art==="logik"?"schreibtisch":f.bild==="tuer"?"tuer":"aktenschrank";
+        const name=isiMoebelName(moebel,t.offen,t.fortschritt);
         faecher.push({side:t.side,f,fach,stufe:t.stufe,offen:t.offen,fortschritt:t.fortschritt,laeuft:t.laeuft,t});
         ctx.save(); ctx.globalAlpha=t.laeuft?0.55:0.3; ctx.fillStyle=t.side==null?"#c9bfa6":farben[t.side]; isiRaute(fach.x,fach.y+9,31,15.5); ctx.fill();
         ctx.globalAlpha=0.9; ctx.strokeStyle=ctx.fillStyle; ctx.lineWidth=1.3; ctx.stroke(); ctx.restore();
