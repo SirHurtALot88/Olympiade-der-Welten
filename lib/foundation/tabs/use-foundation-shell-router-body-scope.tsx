@@ -184,7 +184,7 @@ import {
   getTeamGeneralManagerProfile,
   withNormalizedTeamGeneralManagers,
 } from "@/lib/foundation/team-general-managers";
-import { buildGmStoryView } from "@/lib/foundation/gm-story";
+import { buildGmStoryView, gmWechselDerSaison } from "@/lib/foundation/gm-story";
 import { getFormCardFlowStatus, ligaDraftDieserSaisonFertig } from "@/lib/foundation/form-card-flow";
 import {
   getLineupDraftSideCounts,
@@ -9410,10 +9410,11 @@ export function useFoundationShellRouterBodyScope({
     () => (selectedTeam ? buildScoutPipelineSummary(gameState, selectedTeam.teamId) : null),
     [gameState, selectedTeam],
   );
-  const selectedTeamGeneralManager = useMemo(
-    () => (selectedTeam ? getTeamGeneralManager(gameState, selectedTeam.teamId) : null),
-    [gameState, selectedTeam?.teamId],
-  );
+  const selectedTeamGeneralManager = useMemo(() => {
+    const gm = selectedTeam ? getTeamGeneralManager(gameState, selectedTeam.teamId) : null;
+    // A5: „neuer GM“ gilt nur in der Saison des Wechsels.
+    return gm ? { ...gm, assignment: { ...gm.assignment, ...gmWechselDerSaison(gm.assignment, gameState.season.id) } } : null;
+  }, [gameState, selectedTeam?.teamId]) as ReturnType<typeof getTeamGeneralManager>;
   const {
     teamObjectiveOverview,
     selectedTeamObjectives,
@@ -12605,11 +12606,9 @@ export function useFoundationShellRouterBodyScope({
                   gmId: generalManager.profile.gmId,
                   gmName: generalManager.profile.name,
                   gmTitle: generalManager.profile.title,
-                  source: generalManager.assignment.source,
                   boardConfidenceValue: boardConfidence?.value ?? null,
                   boardPressure: boardConfidence?.pressure ?? null,
-                  previousGmId: generalManager.assignment.previousGmId ?? null,
-                  dismissalReason: generalManager.assignment.dismissalReason ?? null,
+                  ...gmWechselDerSaison(generalManager.assignment, gameState.season.id),
                 },
               ]
             : [];
@@ -12633,8 +12632,8 @@ export function useFoundationShellRouterBodyScope({
             assignedSeasonId: generalManager?.assignment.assignedSeasonId ?? null,
             boardConfidenceValue: boardConfidence?.value ?? null,
             boardPressure: boardConfidence?.pressure ?? null,
-            previousGmId: generalManager?.assignment.previousGmId ?? null,
-            dismissalReason: generalManager?.assignment.dismissalReason ?? null,
+            previousGmId: gmWechselDerSaison(generalManager?.assignment, gameState.season.id).previousGmId,
+            dismissalReason: gmWechselDerSaison(generalManager?.assignment, gameState.season.id).dismissalReason,
             history: [...currentHistory, ...snapshotHistory].map((entry) => {
               const profile = getTeamGeneralManagerProfile(entry.gmId);
               return {

@@ -1010,6 +1010,9 @@ export function buildTeamGeneralManagerAssignments(
       influencePct: current.influencePct ?? resolveGmInfluencePct(identity, false),
       source: current.source ?? (team.humanControlled ? "human_slot" : "auto_generated"),
       ...(current.changedSeasonId ? { changedSeasonId: current.changedSeasonId } : {}),
+      // A5: Vorgänger und Grund bleiben beim behaltenen GM stehen, sonst sind sie nach dem nächsten Laden weg.
+      ...(current.previousGmId ? { previousGmId: current.previousGmId } : {}),
+      ...(current.dismissalReason ? { dismissalReason: current.dismissalReason } : {}),
     };
   });
 

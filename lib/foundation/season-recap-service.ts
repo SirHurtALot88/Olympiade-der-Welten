@@ -147,7 +147,8 @@ function buildZeugnis(input: {
 
 function buildGmKarussell(input: { gameState: GameState; snapshot: SeasonSnapshotRecord }): SeasonRecapEntry | null {
   const assignments = Object.values(input.gameState.seasonState.teamGeneralManagers ?? {}).filter(
-    (entry) => entry.source === "board_replacement" && entry.assignedSeasonId === input.gameState.season.id,
+    // A5: `assignedSeasonId` wird jede Saison neu gesetzt, ein alter Wechsel galt damit ewig als neu. Nur `changedSeasonId` zählt.
+    (entry) => entry.source === "board_replacement" && entry.changedSeasonId === input.gameState.season.id,
   );
   if (assignments.length === 0) return null;
 
