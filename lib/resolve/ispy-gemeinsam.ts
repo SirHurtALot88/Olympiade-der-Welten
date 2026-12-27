@@ -5,14 +5,14 @@
  * Asset." Im Motor (arena-engine/42-02, Werte `ISPY_GEMEINSAM` in 40-17): ein Raum fuer beide Teams, der Fortschritt gehoert
  * dem Raetsel, zu zweit, aufgeben, Punkteregel Arbeit/Oeffnen. Gilt nur zusammen mit der ruhigen Schatzsuche (`ispyRuhe`).
  *
- * NOCH NICHT SCHARF: die Vorgabe ist `alt`, bis das Bild dazu steht (Paket I2) und die Rangfolge die Schranke nimmt.
+ * SCHARF seit 27.12.: Bild (Paket I2) steht, die Rangfolge nimmt die Schranke 0,75.
  * NUR NEUE SPIELE (Muster `ursprung`, wie `ispyRuhe`): nur der Weg "neues Spiel" stempelt `neu`; Laden, Saisonwechsel und
  * Spieltag fuehren den Wert fort und schalten nie von `alt` auf `neu`. Gebuchte Spieltage werden nicht umgerechnet.
  * Umschlag `formatByDisciplineId.ispyGemeinsam = "an"` (nur bei "neu"; "alt" laesst das Feld weg).
  *
  * SCHALTER `OLY_ISPY_GEMEINSAM` (Server):
- *   "neu" | "an"                      neue Regel fuer neue Spiele
- *   nicht gesetzt | "alt" | "aus"     keine neue Regel; ein Spiel mit der Regel rechnet ab dem naechsten Spieltag alt
+ *   nicht gesetzt | "neu" | "an"      neue Regel fuer neue Spiele (Standard)
+ *   "alt" | "aus"                     keine neue Regel; ein Spiel mit der Regel rechnet ab dem naechsten Spieltag alt
  *   "aus-sofort" | "alt-sofort"       Notbremse: jeder Rechenweg sofort alt
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -25,7 +25,7 @@ export type IspyGemeinsamWechsel = RegelWechsel<IspyGemeinsam>;
 /** `ursprung: "neu"` = das Spiel wurde mit dieser Regel angelegt. */
 export type IspyGemeinsamStempel = RegelStempel<IspyGemeinsam> & { ursprung?: "neu" };
 
-export const ISPY_GEMEINSAM_VORGABE: IspyGemeinsam = "alt";
+export const ISPY_GEMEINSAM_VORGABE: IspyGemeinsam = "neu";
 
 const kern = definiereRegelStempel<IspyGemeinsam>({
   feld: "ispyGemeinsam",

@@ -4,7 +4,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 „mir geht es darum dass spieler aktiv konfrontation suchen, manche mehr manche weniger manche wollen ihr aus dem weg gehen“.
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
-- Stempel `seasonState.dirtySport`, nur neue Spiele, **vorerst aus** (`OLY_DIRTY_SPORT=neu` schaltet ein, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
+- Stempel `seasonState.dirtySport`, nur neue Spiele, **scharf seit 27.12.** (Rückweg `OLY_DIRTY_SPORT=alt`, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
 - **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
@@ -71,7 +71,7 @@ ID in `DIRTY_SPORT_DISZIPLINEN` eintragen (Umschlag `formatByDisciplineId.dirtyS
 
 ## I-Spy (angeschlossen 27.12., `arena-engine/42-03`)
 
-Läuft nur mit `dirtySport` **und** den gemeinsamen Rätseln (`ispyGemeinsam`); ohne beide ist die Rechnung bitgleich. Beides ist aus.
+Läuft nur mit `dirtySport` **und** den gemeinsamen Rätseln (`ispyGemeinsam`); ohne beide ist die Rechnung bitgleich. Beides ist für neue Spiele an.
 
 - **Andocken:** `ispyEingriffWaehle` (wer raus ist, eine Zeitstrafe absitzt, in Duell oder Rangelei steckt oder zum Streit/Beschützen unterwegs ist, rätselt den Zug nicht) und `ispyEingriffAnwenden` (die Uhr läuft einen Zug = 5 s in 8 Schritten mit Laufwegen, Halle 20 × 8 m, dann wird die verlorene Zeit abgezogen).
 - **Kosten in Zügen, nur einmal:** Szenenzeit ÷ 5 s; ein sitzender Schubser kostet das Opfer genau einen Zug, wer abprallt, verliert einen Zug. Trifft es jemanden beim Öffnen, sinkt stattdessen die Chance (wie „wird gestört“). Wer rätselt, bleibt stehen (`bleibt`).

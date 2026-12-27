@@ -49,7 +49,7 @@ async function messe(schluessel, k, regelAlt) {
   const regel = NEU2[schluessel] ? (regelAlt === "alt" ? "neu" : "neu2") : schluessel === "tennis-neu2" ? (regelAlt === "alt" ? "alt" : "neu2") : regelAlt;
   const strom = (saat0) => seite.evaluate(({ d, k, regel, n, familie, gauntlet, ruhe, gemeinsam, saat0 }) => {
     const A = window.__arena; A.dauerBloecke(regel); if (gauntlet) A.breakingFormat("gauntlet");
-    if (d === "i-spy") { A.ispyRuhe(ruhe); A.ispyGemeinsam(gemeinsam); }
+    if (d === "i-spy") { A.ispyRuhe(ruhe); A.ispyGemeinsam(gemeinsam); A.ispyDirtySport(gemeinsam); }
     try {
       const x = A.disziplinProbe(d, { n, saat0, kaderFamilie: familie, jeSeite: k, seitenDiag: true });
       const alle = x.varianten ? x.varianten.flatMap((v) => v.spiele) : x.spiele;
@@ -57,7 +57,7 @@ async function messe(schluessel, k, regelAlt) {
         werte: alle.flatMap((s) => s.teilnehmer.map((t) => t.wert)),
         margen: alle.map((s) => Math.abs(s.seiten[0] - s.seiten[1])),
       };
-    } finally { A.dauerBloecke(null); if (gauntlet) A.breakingFormat(null); if (d === "i-spy") { A.ispyRuhe(null); A.ispyGemeinsam(null); } }
+    } finally { A.dauerBloecke(null); if (gauntlet) A.breakingFormat(null); if (d === "i-spy") { A.ispyRuhe(null); A.ispyGemeinsam(null); A.ispyDirtySport(null); } }
   }, { d, k, regel, n: SPIELE, familie: fam.familie, gauntlet: schluessel === "breaking-gauntlet", ruhe, gemeinsam, saat0 });
   const alle = { werte: [], margen: [] };
   for (let j = 0; j < SAATEN; j++) {

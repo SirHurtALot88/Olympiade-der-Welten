@@ -36,8 +36,13 @@ describe("ispy-gemeinsam: Stempel und Rueckweg", () => {
     }
   });
 
-  it("noch nicht scharf: ohne Schalter bekommt auch ein neues Spiel kein Feld", () => {
-    expect(ispyGemeinsamSchalter()).toBe("alt");
+  it("scharf: ohne Schalter bekommt ein neues Spiel die Regel", () => {
+    expect(ispyGemeinsamSchalter()).toBe("neu");
+    expect(ispyGemeinsamUmschlag(stempleIspyGemeinsamNeuesSpiel(spielstand()), "md-1")).toEqual({ ispyGemeinsam: "an" });
+  });
+
+  it("Rueckweg alt: auch ein neues Spiel bekommt kein Feld", () => {
+    process.env.OLY_ISPY_GEMEINSAM = "alt";
     const gs = spielstand();
     expect(stempleIspyGemeinsamNeuesSpiel(gs)).toBe(gs);
     expect(stempleIspyGemeinsam(gs)).toBe(gs);

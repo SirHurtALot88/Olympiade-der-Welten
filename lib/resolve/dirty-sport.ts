@@ -5,12 +5,12 @@
  * „mir geht es darum dass spieler aktiv konfrontation suchen, manche mehr manche weniger manche wollen ihr aus dem weg gehen“.
  * Motor-Baustein `arena-engine/20-07-kern-dirty-sport.js` (Bild: `20-08`), für alle Disziplinen; jede wird einzeln zugeschaltet (`DIRTY_SPORT_DISZIPLINEN`).
  *
- * VORERST AUS und NUR NEUE SPIELE (Muster `ursprung`): nur der Weg „neues Spiel“ legt den Stempel an, und nur bei gesetztem Schalter. Ein Spielstand
+ * SCHARF seit 27.12., NUR NEUE SPIELE (Muster `ursprung`): nur der Weg „neues Spiel“ legt den Stempel an. Ein Spielstand
  * ohne Stempel bleibt Zeichen für Zeichen unverändert (kein Feld, kein Umschlag). Gebuchte Spieltage behalten ihre Regel.
  *
  * SCHALTER `OLY_DIRTY_SPORT` (Server):
- *   nicht gesetzt | "alt" | "aus"     aus (Standard, bis die erste Disziplin angeschlossen und gesichtet ist)
- *   "neu" | "an"                      neue Spiele bekommen die Regel
+ *   nicht gesetzt | "neu" | "an"      neue Spiele bekommen die Regel (Standard)
+ *   "alt" | "aus"                     Rückweg: keine neue Regel, Spiele mit der Regel rechnen ab dem nächsten Spieltag alt
  *   "alt-sofort" | "aus-sofort"       Notbremse: jeder Rechenweg sofort alt, auch für gestempelte Spiele
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -23,7 +23,7 @@ export type DirtySportWechsel = RegelWechsel<DirtySport>;
 /** `ursprung: "neu"` = das Spiel wurde mit dieser Regel angelegt. */
 export type DirtySportStempel = RegelStempel<DirtySport> & { ursprung?: "neu" };
 
-export const DIRTY_SPORT_VORGABE: DirtySport = "alt";
+export const DIRTY_SPORT_VORGABE: DirtySport = "neu";
 
 /** Disziplinen, deren Motor den Baustein angeschlossen hat (docs/regeln/dirty-sport.md). I-Spy rechnet es nur mit den gemeinsamen Rätseln. */
 export const DIRTY_SPORT_DISZIPLINEN: ReadonlySet<string> = new Set<string>(["i-spy"]);
