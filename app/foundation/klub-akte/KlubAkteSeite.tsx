@@ -11,6 +11,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueKlubAkte, baueKlubAkteDetail, kurzeKlubListe, type KlubAkteDetail, type KlubAkteZeile } from "@/lib/klub/klub-akte-modell";
 import type { KlubStufe } from "@/lib/klub/klub-beziehung";
 import { oeffneKlubGespraech } from "@/lib/foundation/klub-gespraech-ruf";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 import "@/components/foundation/broadcast/broadcast.css";
@@ -34,14 +35,7 @@ const STUFEN_KLASSE: Record<KlubStufe, string> = {
 };
 
 function Wappen({ logo, name }: { logo: KlubAkteZeile["logo"]; name: string }) {
-  return logo.src ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img className="kakte-wappen" src={logo.src} alt="" />
-  ) : (
-    <span className="kakte-wappen kakte-initialen" aria-label={name}>
-      {logo.initials}
-    </span>
-  );
+  return <OptimizedMediaImage src={logo.src} alt="" className="kakte-wappen" onErrorClassName="kakte-wappen kakte-initialen" fallbackLabel={logo.initials} title={name} />;
 }
 
 function Klubzeile({ klub, aktiv, onWaehle }: { klub: KlubAkteZeile; aktiv: boolean; onWaehle: () => void }) {
@@ -63,8 +57,7 @@ function Manager({ detail }: { detail: KlubAkteDetail }) {
     <section className="kakte-mitte" aria-label={detail.manager}>
       <div className={`kakte-bild${detail.portraet ? "" : " ohne"}`}>
         {detail.portraet ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={detail.portraet} alt="" />
+          <OptimizedMediaImage src={detail.portraet} alt="" className="kakte-portraet" loading="eager" fetchPriority="high" fallback={<Wappen logo={detail.logo} name={detail.name} />} />
         ) : (
           <Wappen logo={detail.logo} name={detail.name} />
         )}
