@@ -72,11 +72,11 @@
 .dwoche.dpo-neu { grid-template-rows: minmax(0, 1fr); }
 
 /* ── Der große Abend ── */
-.dwoche.dpo-abend { position: fixed; inset: 0; z-index: 400; height: 100dvh; max-height: none; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.8em; padding: 1.4em 2em; background: #070a10; font-size: clamp(11px, min(0.84vw, 1.5vh), 36px); }
+.dwoche.dpo-abend { position: fixed; inset: 0; z-index: var(--z-drawer); height: 100dvh; max-height: none; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.8em; padding: 1.4em 2em; background: #070a10; font-size: clamp(11px, min(0.84vw, 1.5vh), 36px); }
 .dwoche .dpo-abend__buehne { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; image-rendering: pixelated; opacity: 0.55; pointer-events: none; }
 .dpo-abend > header, .dpo-abend > main, .dpo-abend > footer { position: relative; }
 .dpo-abend > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1em; }
-.dwoche.dpo-abend h1 { margin: 0; font: italic 700 3.2em/1.1 var(--schrift-haus); color: var(--wo-creme); text-shadow: 0 0.06em 0.3em #000; }
+.dwoche.dpo-abend h2.dpo-abend__titel { margin: 0; font: italic 700 3.2em/1.1 var(--schrift-haus); color: var(--wo-creme); text-shadow: 0 0.06em 0.3em #000; }
 .dpo-abend header p { font-size: 1.3em; text-shadow: 0 0.06em 0.3em #000; }
 .dpo-abend nav { display: flex; gap: 0.4em; flex-wrap: wrap; justify-content: flex-end; }
 .dwoche.dpo-abend nav button { padding: 0.45em 1em; border-radius: 99em; border: 1px solid var(--wo-linie2); background: rgba(12, 16, 23, 0.85); font-weight: 700; }

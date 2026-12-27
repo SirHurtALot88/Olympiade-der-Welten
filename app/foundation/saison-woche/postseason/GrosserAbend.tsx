@@ -51,7 +51,7 @@ export default function GrosserAbend({
       <OptimizedMediaImage className="dpo-abend__buehne" src="/sprites/feier/buehne-liga2.png" alt="" fallbackLabel="" loading="eager" />
       <header>
         <div>
-          <h1>{AKTE[akt].titel}</h1>
+          <h2 className="dpo-abend__titel">{AKTE[akt].titel}</h2>
           <p>{AKTE[akt].unter(saisonName)}</p>
         </div>
         <nav>
