@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { getAccessToken } from "./oauth";
+import { ladeOderErzeugeSchluessel, signiereAnfrage, type SignierSchluessel } from "./signatur";
 
 /**
  * eBay-Guthaben (Chris 09.12.2026: „prüfen, ob du die offenen Zahlungen von eBay ziehen und anzeigen kannst, also das, was man sich
@@ -62,8 +63,9 @@ export function parseAuszahlungen(body: { payouts?: { payoutDate?: string; amoun
   return (body.payouts ?? []).map((p) => ({ datum: p.payoutDate ?? null, betrag: zahl(p.amount), status: p.payoutStatus ?? null }));
 }
 
-async function hole<T>(url: string, token: string, fetchFn: FetchFn): Promise<T> {
-  const res = await fetchFn(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "X-EBAY-C-MARKETPLACE-ID": "EBAY_DE" } });
+async function hole<T>(url: string, token: string, fetchFn: FetchFn, signer?: SignierSchluessel): Promise<T> {
+  const signatur = signer ? signiereAnfrage(signer, { method: "GET", url }) : {};
+  const res = await fetchFn(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "X-EBAY-C-MARKETPLACE-ID": "EBAY_DE", ...signatur } });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     throw new Error(`eBay-Guthaben: HTTP ${res.status}${res.status === 403 ? " (fehlt das Recht „Finanzen lesen“? Dann einmal neu mit eBay verbinden)" : ""} ${text.slice(0, 200)}`);
@@ -72,12 +74,12 @@ async function hole<T>(url: string, token: string, fetchFn: FetchFn): Promise<T>
 }
 
 /** Holt Guthaben und die letzten Auszahlungen direkt von eBay. */
-export async function holeGuthaben(token: string, fetchFn: FetchFn = fetch): Promise<Guthaben> {
-  const summe = parseGuthaben(await hole(`${FINANCES_BASE}/seller_funds_summary`, token, fetchFn));
+export async function holeGuthaben(token: string, fetchFn: FetchFn = fetch, signer?: SignierSchluessel): Promise<Guthaben> {
+  const summe = parseGuthaben(await hole(`${FINANCES_BASE}/seller_funds_summary`, token, fetchFn, signer));
   // Auszahlungen sind eine Zugabe: scheitert der Abruf, zeigt die Kachel trotzdem das Guthaben.
   let auszahlungen: Guthaben["auszahlungen"] = [];
   try {
-    auszahlungen = parseAuszahlungen(await hole(`${FINANCES_BASE}/payout?limit=3&sort=-payoutDate`, token, fetchFn));
+    auszahlungen = parseAuszahlungen(await hole(`${FINANCES_BASE}/payout?limit=3&sort=-payoutDate`, token, fetchFn, signer));
   } catch {
     auszahlungen = [];
   }
@@ -114,7 +116,8 @@ export async function aktualisiereGuthaben(prisma: PrismaClient, opts: { fetchFn
   if (!opts.erzwingen && !guthabenFaellig(alt, now)) return alt;
   try {
     const token = await getAccessToken(prisma, opts.fetchFn ?? fetch, now);
-    const guthaben = await holeGuthaben(token, opts.fetchFn ?? fetch);
+    const signer = await ladeOderErzeugeSchluessel(prisma, undefined, opts.fetchFn ?? fetch);
+    const guthaben = await holeGuthaben(token, opts.fetchFn ?? fetch, signer);
     const neu: GuthabenStand = { guthaben, stand: now.toISOString(), fehler: null, versuch: now.toISOString() };
     await speichere(prisma, neu);
     return neu;
