@@ -10,6 +10,7 @@ import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { saisonstartEmpfehlung, saisonstartStand } from "@/lib/foundation/saisonstart-wahlen";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
+import { sponsorZielMitBotschafter } from "@/lib/sponsors/sponsor-topf-buchung";
 
 import "./saisonstart.css";
 
@@ -34,6 +35,7 @@ export default function SaisonstartHinweis({
   const empfehlung = saisonstartEmpfehlung(gameState, teamId, art);
   if (!empfehlung || (empfehlung.art !== "dauerkarten" && empfehlung.art !== "botschafter")) return null;
   const kann = empfehlung.art === "dauerkarten" ? Boolean(onArenaAktion) : Boolean(onMarketingAktion);
+  const ziel = empfehlung.art === "botschafter" ? sponsorZielMitBotschafter(gameState, teamId, empfehlung.playerId) : null;
 
   async function uebernehmen() {
     if (!empfehlung || laeuft || (empfehlung.art !== "dauerkarten" && empfehlung.art !== "botschafter")) return;
@@ -53,6 +55,11 @@ export default function SaisonstartHinweis({
         Empfehlung: <b>{empfehlung.kurz}</b>
       </div>
       <p>{empfehlung.grund}</p>
+      {ziel && ziel.dann !== ziel.jetzt ? (
+        <p data-testid="saisonstart-sponsorziel">
+          Dein Sponsorziel heißt dann <b>Platz {ziel.dann} oder besser</b> (bisher Platz {ziel.jetzt}).
+        </p>
+      ) : null}
       <div className="saisonstart-knoepfe">
         <button type="button" className="is-ja" disabled={!kann || laeuft} onClick={uebernehmen} data-testid={`saisonstart-${art}-uebernehmen`}>
           Empfehlung übernehmen

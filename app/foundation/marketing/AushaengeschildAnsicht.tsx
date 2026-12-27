@@ -23,6 +23,7 @@ import { marketingBotschafterKandidaten, marketingTeamUebersicht } from "@/lib/m
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
 import SaisonstartHinweis from "@/app/foundation/saisonstart/SaisonstartHinweis";
 import { saisonstartStand } from "@/lib/foundation/saisonstart-wahlen";
+import { sponsorZielMitBotschafter } from "@/lib/sponsors/sponsor-topf-buchung";
 
 const MINUS = "−";
 const FARB_VAR = ["var(--bc-p1)", "var(--bc-p4)", "var(--bc-p5)", "var(--bc-p6)"];
@@ -86,6 +87,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
   const [sel, setSel] = useState<string | null>(startWahl ?? wirksam);
   const aktuell = liste.find((k) => k.playerId === (sel ?? wirksam)) ?? liste[0] ?? null;
   const u = marketingTeamUebersicht(gameState, teamId);
+  const sponsorZiel = aktiv && aktuell && !gesperrt ? sponsorZielMitBotschafter(gameState, teamId, aktuell.playerId) : null;
   const vorlieben = stempel?.klassenVorliebe?.[teamId] ?? null;
 
   if (!aktiv) {
@@ -240,6 +242,14 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
         </div>
         <div className="fin-kb">
           <div className="mk-kb">
+            {sponsorZiel ? (
+              <div className="mk-frage" data-testid="ag-sponsorziel">
+                <h4>Sponsorziel: Platz {sponsorZiel.dann} oder besser</h4>
+                <p className="mk-klein">
+                  {sponsorZiel.dann === sponsorZiel.jetzt ? "Mit dieser Wahl bleibt die Zahl gleich." : `Mit dieser Wahl ändert sich die Zahl (bisher Platz ${sponsorZiel.jetzt}).`} Fest steht sie am ersten Spieltag.
+                </p>
+              </div>
+            ) : null}
             <div className="mk-frage">
               <h4>{C1(aktuell.jetzt.werbegeld)} → {C1(aktuell.alsGesicht.werbegeld)} Werbegeld</h4>
               <p className="mk-klein">

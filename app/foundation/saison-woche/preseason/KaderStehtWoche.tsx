@@ -30,6 +30,7 @@ import { angeboteAnVerkaeufer } from "@/lib/market/angebot-lesen";
 import { pruefeAushaengeschildWahl } from "@/lib/marketing/marketing-aushaengeschild";
 import { gewaehltesAushaengeschild, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
 import { marketingBotschafterKandidaten } from "@/lib/marketing/marketing-team";
+import { sponsorZielMitBotschafter } from "@/lib/sponsors/sponsor-topf-buchung";
 import { gespeicherterKapitaen, KAPITAEN_AUTO_QUELLE, kapitaensProfilVon, kapitaensVizeVorschlag, kapitaensVorschlag } from "@/lib/morale/kapitaens-binde";
 import { KAPITAENS_ROLLEN_NAME, KAPITAENS_WIRKUNGEN } from "@/lib/morale/kapitaens-profil-rechner";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
@@ -78,6 +79,12 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
     const alle = marketingBotschafterKandidaten(gameState, teamId);
     return [...alle].sort((a, b) => Number(b.playerId === gesichtTipp) - Number(a.playerId === gesichtTipp) || b.zusatz - a.zusatz).slice(0, 3);
   }, [gameState, teamId, gesichtTipp]);
+  // Die Zahl eines Sponsorziels „Markenbotschafter auf Platz X“ hängt an der Wahl: sie steht vor dem Klick bei jedem Kandidaten.
+  const gesichtZiele = useMemo(
+    () => new Map(gesichter.map((k) => [k.playerId, sponsorZielMitBotschafter(gameState, teamId, k.playerId)?.dann ?? null])),
+    [gameState, teamId, gesichter],
+  );
+  const zeigtZiel = [...gesichtZiele.values()].some((z) => z != null);
   const spielerVon = useMemo(() => new Map(gameState.players.map((p) => [p.id, p])), [gameState.players]);
   const kader = gameState.rosters.filter((r) => r.teamId === teamId).map((r) => spielerVon.get(r.playerId)).filter((p): p is Player => Boolean(p));
   const haeufigster = TRAINING.map((t) => t.modus).sort((a, b) => kader.filter((p) => (p.trainingMode ?? "mittel") === b).length - kader.filter((p) => (p.trainingMode ?? "mittel") === a).length)[0]!;
@@ -347,11 +354,12 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                     >
                       <OptimizedMediaImage className="dpre-portrait" src={portraet(k.playerId)} alt="" fallbackLabel="" />
                       <b>{spielerVon.get(k.playerId)?.name ?? k.playerId}</b>
+                      {gesichtZiele.get(k.playerId) != null ? <small>Ziel Platz {gesichtZiele.get(k.playerId)}</small> : null}
                     </button>
                   ))}
                 </div>
                 <p className="dpre-hinweis">
-                  {gesichtSperre.ok ? "Wirbt für euch und lockt Fans." : gesichtSperre.reason === "gesperrt" ? "Steht bis Saisonende fest." : gesichtSperre.meldung}
+                  {gesichtSperre.ok ? (zeigtZiel ? "Euer Sponsorziel richtet sich nach dem Gesicht: die Platzzahl steht unter dem Namen." : "Wirbt für euch und lockt Fans.") : gesichtSperre.reason === "gesperrt" ? "Steht bis Saisonende fest." : gesichtSperre.meldung}
                 </p>
               </>
             )}

@@ -111,6 +111,11 @@ In einer Halt-Woche ersetzt die Wochenseite die Startseite. Rahmen und rechte Sp
 - Vorstandskarten nennen, was man dafür verspricht; „mehr“ kommt aus der Freigabe oder, wenn er die nicht gibt, aus der Rücklage.
 - „Nichts tun“ kauft, verkauft und unterschreibt nichts; erst „Die KI soll das machen“ übergibt die Woche.
 
+## Rivale und Neustart (27.12.)
+
+- **Rivale aus der eigenen Liga** (`getPrimaryTeamRivalry`; Vorstandsziel, Verhandlungstisch): nur Spiele mit Kalender und zwei Ligen. Zuerst zählt, wen das eigene Team am wenigsten mag; ohne echte Rivalität in der Liga die stärkste Abneigung, ohne Abneigung keiner. Laufende Spielstände ohne Kalender bleiben.
+- **Winterwoche und Neustart** (`lib/season/winter-durchgang.ts`): „Fertig“ schreibt mit dem Schließen der Woche den Merker `seasonState.winterDurchgangOffen`; der Durchgang löscht ihn im selben Schreibvorgang. Liegt er noch, holen Serverstart und das nächste „Fertig“ den Durchgang genau einmal nach.
+
 ## Winterpause (P5)
 
 Drei Wochen: anbieten, verhandeln, letztes Wort. Ein Bildschirm mit bis zu vier Zeilen (Verkauf, Kauf, Vertrag), gemerkt in `seasonState.winterpause` (nur Zeilenliste, Wochennotizen, „zurückgestellt“; der Rest kommt aus Angeboten und Kader).

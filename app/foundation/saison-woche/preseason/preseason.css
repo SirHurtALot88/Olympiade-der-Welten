@@ -114,6 +114,7 @@
 .dwoche .dpre-gesichter button { border: 1px solid var(--wo-linie2); border-radius: 0.4em; overflow: hidden; background: var(--wo-tafel2); text-align: center; }
 .dwoche .dpre-gesichter .dpre-portrait { display: block; width: 100%; height: 6em; object-fit: cover; object-position: center 15%; }
 .dwoche .dpre-gesichter b { display: block; padding: 0.2em 0.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dwoche .dpre-gesichter small { display: block; padding: 0 0.3em 0.3em; color: var(--wo-gold); }
 
 .dwoche .dpre-fuss { display: flex; align-items: center; justify-content: flex-end; gap: 0.8em; font-size: 1.05em; color: var(--wo-leise); }
 .dwoche .dpre-fuss > span { min-width: 0; text-align: right; }
