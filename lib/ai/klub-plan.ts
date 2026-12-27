@@ -20,6 +20,7 @@ import { baueLigaLage, schwaechenFuer, type LigaLage } from "@/lib/ai/klub-plan-
 import { fehlkaufKandidaten } from "@/lib/ai/ki-fehlkauf";
 import { kiGeldKaderZiel } from "@/lib/ai/ki-geld-ziel";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { aufgegebenVon } from "@/lib/market/ki-nachfassen-merken";
 import { baueKiSichtKontext, kiSichtAufSpieler } from "@/lib/ai/ki-nebel";
 import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
 import { managerPlanungFuer, type ManagerPlanung } from "@/lib/ai/manager-planung";
@@ -100,7 +101,8 @@ export type KlubPlanAnlass =
   | "verkauft"
   | "wunsch_weg"
   | "kasse_knapp"
-  | "kasse_erholt";
+  | "kasse_erholt"
+  | "abgesagt";
 
 const rund = (wert: number) => Math.round(wert * 100) / 100;
 
@@ -365,6 +367,8 @@ function wunschListe(input: {
     latte.set(d.disciplineId, werte[d.slots - 1] ?? 0);
   }
   const eigene = new Set(kader.map((k) => k.spieler.id));
+  // KI_BEOBACHTER (K3): wen er abgesagt hat, will er in dieser Saison nicht mehr (weder als Star noch als Verstärkung).
+  for (const playerId of aufgegebenVon(gameState, teamId)) eigene.add(playerId);
   const bewertet: Wunschkandidat[] = [];
   const fremde: Array<{ spieler: Player; besitzer: RosterEntry | null; werte: Readonly<Record<string, number>> }> = [];
   for (const { spieler, besitzer } of input.kandidaten) {
@@ -660,6 +664,9 @@ export function klubPlanAnlaesse(gameState: GameState, teamId: string, vorher: K
   if (toepfe.fehlbetrag <= 0 && vorher.kader.some((z) => z.grund === "geld")) anlaesse.push("kasse_erholt");
   // Ein neuer Manager plant selbst: anderer Charakter, andere Aufteilung.
   if ((getTeamGeneralManager(gameState, teamId)?.assignment.gmId ?? null) !== (vorher.merker.manager ?? null)) anlaesse.push("neuer_manager");
+  // KI_BEOBACHTER (K3): er hat jemanden abgeschrieben, der noch auf dem Zettel steht.
+  const abgeschrieben = aufgegebenVon(gameState, teamId);
+  if (vorher.wuensche.some((w) => abgeschrieben.has(w.playerId))) anlaesse.push("abgesagt");
   return anlaesse;
 }
 

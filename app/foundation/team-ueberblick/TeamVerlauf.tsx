@@ -324,8 +324,11 @@ export function VermoegenKopf({ verlauf }: { verlauf: TeamVerlauf }) {
 
 export default function TeamVerlaufPanels({
   verlauf,
+  zurueck,
 }: {
   verlauf: TeamVerlauf;
+  /** Zurück zu „Heute gegen uns“ (nur beim Tagesgegner). */
+  zurueck?: () => void;
 }) {
   const s = verlauf.saisons;
   const jetzt = s.find((x) => x.laufend) ?? s.at(-1) ?? null;
@@ -345,6 +348,11 @@ export default function TeamVerlaufPanels({
   }
   return (
     <div className="tue-links" data-testid="team-ueberblick-verlauf">
+      {zurueck ? (
+        <button type="button" className="tue-zurueck" onClick={zurueck} data-testid="ue-links-heute">
+          ‹ Heute gegen uns
+        </button>
+      ) : null}
       <BcPanel
         className="tue-entw"
         titel="Entwicklung"

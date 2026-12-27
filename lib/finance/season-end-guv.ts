@@ -40,6 +40,7 @@
  * Buchung und beide Oberflächen wirklich dieselbe Rechnung lesen können.
  */
 
+import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { arenaUnterhaltDerSaison, ohneAltesArenaGebaeude } from "@/lib/arena/arena-gebaeude";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
 import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinweis";
@@ -588,7 +589,7 @@ export function computeTeamLoanShareRows(gameState: GameState, teamId: string): 
         loanId: loan.loanId,
         lenderName:
           loan.lenderType === "team"
-            ? (gameState.teams.find((candidate) => candidate.teamId === loan.lenderTeamId)?.name ?? "Team")
+            ? vereinsName(gameState, loan.lenderTeamId ?? "Team")
             : "Bank",
         installment,
         interest,

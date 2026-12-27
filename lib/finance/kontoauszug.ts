@@ -368,7 +368,7 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   const kredite = new Map((gameState.seasonState.loans ?? []).map((l) => [l.loanId, l] as const));
   for (const l of gameState.seasonState.loanOriginationLogs ?? []) {
     const basis = { seasonId: l.seasonId, matchdayId: null, phase: "kaufphase" as const, quelle: "loanOriginationLogs", zeit: l.createdAt };
-    add(l.borrowerTeamId, { ...basis, art: "kredit_aufnahme", text: l.lenderType === "team" && l.lenderTeamId ? `Kredit von ${teamName(l.lenderTeamId) ?? "einem Team"}` : "Kredit (Bank)", betrag: l.borrowerCashDelta });
+    add(l.borrowerTeamId, { ...basis, art: "kredit_aufnahme", text: l.lenderType === "team" && l.lenderTeamId ? `Kredit von ${teamName(l.lenderTeamId) ?? KLUB_NAMEN.get(l.lenderTeamId) ?? "einem Team"}` : "Kredit (Bank)", betrag: l.borrowerCashDelta });
     if (l.lenderType === "team" && l.lenderTeamId) {
       add(l.lenderTeamId, { ...basis, art: "kredit_vergabe", text: `Kredit an ${teamName(l.borrowerTeamId) ?? "ein Team"}`, betrag: l.lenderCashDelta ?? -l.principal });
     }

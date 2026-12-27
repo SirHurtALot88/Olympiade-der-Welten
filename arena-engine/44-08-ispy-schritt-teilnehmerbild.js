@@ -531,7 +531,8 @@
     // Protokollzeilen im Ticker). Jetzt kind nur noch, wenn tatsaechlich big.
     // RUHIG (27.12.): gross ist nur der geknackte Tresor; Ansetzen und jedes Ergebnis stehen im Ticker, Weiterraetseln nirgends.
     const ruhigGross=r.ruhe&&ispyErfolg&&r.stufe===3;
-    const ispyBig=(r.ruhe?ruhigGross:versuchBig)||fuehrungswechsel;
+    // GEMEINSAM (I2): kein grosses Tresor-Band, es verdeckt die gemeinsamen Raetsel; Schild an der Figur und Kamera zeigen es.
+    const ispyBig=!r.gemeinsam&&((r.ruhe?ruhigGross:versuchBig)||fuehrungswechsel);
     if(!r.arbeit)feed(u.side,ispyTickerZeile(u,r)+fallakteAnhang,ispyBig,undefined,
       ispyBig?((r.ruhe?ruhigGross:versuchBig)?"tresor":"fuehrungswechsel"):undefined,undefined,undefined,
       // KNACK-MOTOR V2 (17.11.): Notizen und Akten werden jetzt fast jeden Zug geknackt (der

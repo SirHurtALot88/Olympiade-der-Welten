@@ -5,6 +5,8 @@
  * die Klauselwerte, Raten und Reservierungen sind die vorhandenen. Neu sind nur die sichtbare Geduld (Preis steht vorher fest), die vier Züge und der Tauschspieler.
  * Am Tisch sitzt nur eine KI als Gegenüber; Angebote zwischen zwei Menschen laufen wie bisher über das Postfach. Rein: `tischZug` gibt einen neuen Spielstand zurück.
  */
+import { vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
+import { gespraechGrund } from "@/lib/market/angebot-gespraech";
 import { handschlagFuer } from "@/lib/market/handschlag";
 import { wortbruchWarnung } from "@/lib/klub/klub-handel-lesen";
 import type { AngebotKlauseln, AngebotTischStand, AngebotVorgangRecord, GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
@@ -95,7 +97,7 @@ export type TischGrund =
   | "nicht_verfuegbar"
   | string;
 
-type Lage = {
+export type Lage = {
   richtung: TischRichtung;
   playerId: string;
   /** Ich. */
@@ -118,6 +120,9 @@ export function tischLage(gameState: GameState, meinTeamId: string, ziel: TischZ
   }
   const playerId = angebot?.playerId ?? ziel.playerId ?? "";
   if (!playerId) return { ok: false, grund: "angebot_unbekannt" };
+  // NEUES GESPRÄCH: dieselbe Antwort wie der Kaufweg, damit sich kein Tisch öffnet, an dem er Nein sagt.
+  const nein = angebot ? null : gespraechGrund(gameState, meinTeamId, playerId);
+  if (nein && nein !== "eigenes_team") return { ok: false, grund: nein };
   // HANDSCHLAG: der KI-Klub hat ihn schon zugesagt.
   const vergeben = handschlagFuer(gameState, playerId);
   if (vergeben && vergeben.id !== angebot?.id) return { ok: false, grund: "nicht_verfuegbar" };
@@ -183,7 +188,8 @@ export function tauschWertFuer(gameState: GameState, lage: Lage, playerId: strin
   const marktwert = marktwertFuer(gameState, spieler);
   if (lage.richtung === "kauf") {
     const faktor = TISCH.tauschMindest + (TISCH.tauschFaktor - TISCH.tauschMindest) * schwaecherAnteil(gameState, lage, playerId);
-    return Math.max(0.5, halbe(marktwert * faktor));
+    // Frisch vertragslos Geholte zählen auch als Tauschspieler nur, was sie gekostet haben (sonst läuft die Geldmaschine über den Tausch).
+    return Math.max(0.5, Math.min(halbe(marktwert * faktor), vertragslosHoechstpreis(gameState, { teamId: lage.meinTeamId, playerId }) ?? Infinity));
   }
   const preis = preisFuerKaeufer(gameState, lage.meinTeamId, lage.gegenueberTeamId, playerId, null);
   return Math.max(0.5, halbe(Math.max(marktwert * TISCH.tauschFaktor, preis.ok ? preis.richtpreis : 0)));

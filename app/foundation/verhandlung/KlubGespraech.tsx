@@ -19,9 +19,13 @@ import "./klub-gespraech.css";
 export type GespraechSende = (daten: Record<string, unknown>) => Promise<{ success?: boolean; error?: string | null; ansicht?: GespraechAnsicht | null; gesendet?: boolean; geaendert?: boolean }>;
 
 type Seite = "gebe" | "bekomme";
-type Auswahl = { gebe: string[]; bekomme: string[]; geldGebe: number; geldBekomme: number };
+type Kredit = { seite: Seite; betrag: number; laufzeit: number };
+type Auswahl = { gebe: string[]; bekomme: string[]; geldGebe: number; geldBekomme: number; kredit: Kredit | null };
 
-const LEER: Auswahl = { gebe: [], bekomme: [], geldGebe: 0, geldBekomme: 0 };
+const LEER: Auswahl = { gebe: [], bekomme: [], geldGebe: 0, geldBekomme: 0, kredit: null };
+const prozent = (w: number) => new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(w * 100);
+/** Zu einem Kredit legt nur der Nehmer etwas dazu: ein Vorkaufsrecht oder einen Gefallen. */
+const istZugabe = (p: GespraechPosten) => p.art === "vorkaufsrecht" || p.art === "gefallen";
 const zahl = (wert: number) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(wert);
 const artSchluessel = (p: GespraechPosten) => (p.art === "gefallen" ? `gefallen:${p.groesse}` : p.art === "einloesen" ? `einloesen:${p.gefallenId}` : p.art);
 
@@ -84,6 +88,25 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
     return () => window.removeEventListener("keydown", taste, true);
   }, [onZu]);
 
+  // Kredit: Satz und Raten rechnet der Server, sobald Betrag, Laufzeit oder Zugabe wechseln.
+  const kreditVorschlag = (() => {
+    if (!a || !wahl.kredit) return null;
+    const posten: GespraechPosten = { art: "kredit", betrag: wahl.kredit.betrag, laufzeit: wahl.kredit.laufzeit };
+    const zugaben = (wahl.kredit.seite === "gebe" ? wahl.bekomme : wahl.gebe).flatMap((s) => (wahl.kredit!.seite === "gebe" ? a.bekomme : a.gebe).filter((k) => k.schluessel === s).map((k) => k.posten));
+    return wahl.kredit.seite === "gebe" ? { gebe: [posten], bekomme: zugaben } : { gebe: zugaben, bekomme: [posten] };
+  })();
+  const kreditSchluessel = kreditVorschlag ? JSON.stringify(kreditVorschlag) : "";
+  useEffect(() => {
+    if (!kreditSchluessel) return;
+    let weg = false;
+    void sende({ aktion: "ansicht", gegenTeamId, vorschlag: JSON.parse(kreditSchluessel) }).then((antwort) => {
+      if (!weg && antwort.success && antwort.ansicht) setA(antwort.ansicht);
+    });
+    return () => {
+      weg = true;
+    };
+  }, [sende, gegenTeamId, kreditSchluessel]);
+
   if (!a) {
     return (
       <div className="atisch kgespraech" data-testid="klub-gespraech">
@@ -99,22 +122,32 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
   const gewaehlt = (seite: Seite) => wahl[seite].map((s) => karten(seite).find((k) => k.schluessel === s)).filter((k): k is Karte => Boolean(k));
   const geld = (seite: Seite) => (seite === "gebe" ? wahl.geldGebe : wahl.geldBekomme);
   const geldMax = (seite: Seite) => (seite === "gebe" ? a.geld.gebeMax : a.geld.bekommeMax);
-  const posten = (seite: Seite): GespraechPosten[] => [...(geld(seite) > 0 ? [{ art: "geld", betrag: geld(seite) } as GespraechPosten] : []), ...gewaehlt(seite).map((k) => k.posten)];
+  const posten = (seite: Seite): GespraechPosten[] => kreditVorschlag ? kreditVorschlag[seite] : [...(geld(seite) > 0 ? [{ art: "geld", betrag: geld(seite) } as GespraechPosten] : []), ...gewaehlt(seite).map((k) => k.posten)];
+  const kredit = wahl.kredit;
+  const rechnung = kredit ? (a.kredit?.rechnung ?? null) : null;
+  const laufzeiten = a.kredit?.laufzeiten ?? [];
+  const offenText = a.kredit?.fehler ? "geht so nicht" : "wird gerechnet";
+  const kreditMax = kredit && a.kredit ? a.kredit[kredit.seite].max : 0;
   const aendern = (neu: (alt: Auswahl) => Auswahl) => {
     setWahl(neu);
-    setA((alt) => (alt ? { ...alt, antwort: null } : alt));
+    // Eine alte Kredit-Rechnung darf nie neben einem neuen Betrag stehen (gezeigt = gebucht).
+    setA((alt) => (alt ? { ...alt, antwort: null, kredit: alt.kredit ? { ...alt.kredit, rechnung: null, folge: null, fehler: null } : null } : alt));
     setHinweis(false);
     setFehler(null);
     setGesendet(false);
   };
   const dazu = (seite: Seite, schluessel: string) => aendern((w) => ({ ...w, [seite]: [...w[seite], schluessel] }));
   const weg = (seite: Seite, schluessel: string) => aendern((w) => ({ ...w, [seite]: w[seite].filter((s) => s !== schluessel) }));
+  // Ein Kredit ist ein eigener Vorschlag: alles andere kommt vom Tisch.
+  const nimmKredit = (seite: Seite) => aendern(() => ({ ...LEER, kredit: { seite, betrag: Math.min(8, a.kredit?.[seite].max ?? 1), laufzeit: 4 } }));
+  const setzeKredit = (neu: Partial<Kredit>) => aendern((w) => (w.kredit ? { ...w, kredit: { ...w.kredit, ...neu, betrag: Math.max(1, Math.min(kreditMax, neu.betrag ?? w.kredit.betrag)) } } : w));
+  const schritt = (richtung: -1 | 1) => laufzeiten[Math.max(0, Math.min(laufzeiten.length - 1, laufzeiten.indexOf(kredit!.laufzeit) + richtung))]!;
   const setzeGeld = (seite: Seite, betrag: number) => aendern((w) => ({ ...w, [seite === "gebe" ? "geldGebe" : "geldBekomme"]: Math.max(0, Math.min(geldMax(seite), Math.round(betrag * 2) / 2)) }));
 
   const antwort = a.antwort;
   const einig = antwort?.stufe === "einverstanden";
   const abgeschlossen = a.zu === "einig";
-  const bereit = posten("gebe").length > 0 && posten("bekomme").length > 0;
+  const bereit = kredit ? Boolean(rechnung) : posten("gebe").length > 0 && posten("bekomme").length > 0;
 
   const sag = async () => {
     if (laeuft || !bereit) return;
@@ -133,7 +166,10 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
   };
 
   const spalte = (seite: Seite) => {
-    const offen = karten(seite).filter((k) => !wahl[seite].includes(k.schluessel));
+    const kreditHier = kredit?.seite === seite;
+    // Mit Kredit auf dem Tisch: nur noch eine Zugabe, und zwar auf der Seite des Nehmers (die KI-Nehmer legen nichts dazu).
+    const zugabeSeite = kredit != null && !kreditHier && (kredit.seite === "bekomme" || a.partner.mensch);
+    const offen = karten(seite).filter((k) => !wahl[seite].includes(k.schluessel) && (!kredit || (zugabeSeite && !wahl[seite].length && istZugabe(k.posten))));
     const arten = new Map<string, Karte[]>();
     for (const k of offen) {
       // Je Art eine Zeile (mit Auswahl, wenn es mehrere gibt); schon Gewähltes derselben Art bleibt wählbar.
@@ -144,6 +180,30 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
       <div className={`halb ${seite}`}>
         <h2>{seite === "gebe" ? "Ich gebe" : "Ich bekomme"}</h2>
         <div className="tablett" data-testid={`gespraech-${seite}`}>
+          {kreditHier ? (
+            <>
+              <button type="button" className="karte" data-testid="kredit-karte" onClick={() => aendern(() => LEER)}>
+                <span><b>Kredit {zahl(kredit.betrag)} C</b><small>{rechnung ? `${prozent(rechnung.zins)} % je Saison, ${kredit.laufzeit} Saisons` : offenText}</small></span><i>−</i>
+              </button>
+              <div className="geld">
+                <button type="button" aria-label="weniger leihen" onClick={() => setzeKredit({ betrag: kredit.betrag - 1 })}>−</button>
+                <b>{zahl(kredit.betrag)} C</b>
+                <button type="button" aria-label="mehr leihen" onClick={() => setzeKredit({ betrag: kredit.betrag + 1 })}>+</button>
+                <small>bis {zahl(kreditMax)} C</small>
+              </div>
+              <div className="geld">
+                <button type="button" aria-label="kürzere Laufzeit" onClick={() => setzeKredit({ laufzeit: schritt(-1) })}>−</button>
+                <b>{kredit.laufzeit} Saisons</b>
+                <button type="button" aria-label="längere Laufzeit" onClick={() => setzeKredit({ laufzeit: schritt(1) })}>+</button>
+                <small>Laufzeit</small>
+              </div>
+            </>
+          ) : null}
+          {kredit && !kreditHier ? (
+            <div className="karte fest">
+              <span><b>Zins und Raten</b><small>{rechnung ? (rechnung.rateJeSpieltag != null ? `${zahl(rechnung.gesamtZinsen)} C Zinsen in ${rechnung.ratenGesamt} Raten` : `${zahl(rechnung.gesamtZinsen)} C Zinsen`) : offenText}</small></span>
+            </div>
+          ) : null}
           {geld(seite) > 0 ? (
             <>
               <button type="button" className="karte" onClick={() => setzeGeld(seite, 0)}>
@@ -163,9 +223,16 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
             </button>
           ))}
         </div>
-        <span className="dl">Dazulegen</span>
+        {arten.size || (a.kredit && !kredit) || (!kredit && geld(seite) === 0 && geldMax(seite) >= 0.5) ? <span className="dl">Dazulegen</span> : null}
         <div className="kchips">
-          {geld(seite) === 0 && geldMax(seite) >= 0.5 ? (
+          {a.kredit && !kredit ? (
+            <div className="kchip">
+              <button type="button" data-testid={`kredit-${seite}`} onClick={() => nimmKredit(seite)} disabled={a.kredit[seite].max < 1}>
+                <span><b>Kredit</b><small>{a.kredit[seite].max >= 1 ? `${seite === "gebe" ? "du verleihst" : "du leihst dir"} bis ${zahl(a.kredit[seite].max)} C` : a.kredit[seite].grund}</small></span><i>+</i>
+              </button>
+            </div>
+          ) : null}
+          {!kredit && geld(seite) === 0 && geldMax(seite) >= 0.5 ? (
             <div className="kchip">
               <button type="button" onClick={() => setzeGeld(seite, Math.min(2, geldMax(seite)))}>
                 <span><b>Geld</b><small>bis {zahl(geldMax(seite))} C</small></span><i>+</i>
@@ -193,7 +260,10 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
     );
   };
 
-  const folgen = [...gewaehlt("gebe"), ...gewaehlt("bekomme")].flatMap((k) => (k.folge ? [{ schluessel: k.schluessel, folge: k.folge }] : []));
+  const folgen = [
+    ...(kredit && (a.kredit?.folge || a.kredit?.fehler) ? [{ schluessel: "kredit", folge: (a.kredit.folge ?? a.kredit.fehler)! }] : []),
+    ...[...gewaehlt("gebe"), ...gewaehlt("bekomme")].flatMap((k) => (k.folge ? [{ schluessel: k.schluessel, folge: k.folge }] : [])),
+  ];
   const spruch = hinweis && antwort?.fehlt ? antwort.fehlt : gesendet ? "Liegt jetzt in der Klub-Akte der Gegenseite." : a.spruch;
   const kurz = a.partner.manager.split(" ")[0];
 

@@ -8,6 +8,9 @@
  * Fog of War: die Seite gehoert dem aktiven Manager (`teamId`). Das Kreditregister der Liga ist oeffentlich und exakt (PM-Entscheidung
  * 22.11.), die Kasse fremder Teams bleibt verborgen: sie steht in keiner Zeile dieses Modells.
  */
+import { istAuslandKlubId, vereinsName } from "@/lib/market/ausland-direktkauf";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { ZinsSaetze } from "@/lib/finance/zinsen";
 import { bekommtPflichtkredit } from "@/lib/finance/geld-selbst";
 import { leitzinsFuer, zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
@@ -150,9 +153,12 @@ export type KreditSeitenModell = {
   notkredit: { fehlbetrag: number; saisons: number; zins: number; rateJeSpieltag: number; /** `false`: das Team entscheidet selbst, die Bank legt nichts auf. */ kommtVonSelbst: boolean } | null;
 };
 
+/** Wappen eines Gebers: unser Team oder (KM8) ein Auslandsklub. */
+export const geberWappen = (id: string): string | null => (istAuslandKlubId(id) ? auslandLogoUrl(id) : getStaticTeamLogoUrl(id));
+
 export function geberName(gameState: GameState, loan: Pick<LoanRecord, "lenderType" | "lenderTeamId">): string {
   if (loan.lenderType !== "team") return "Bank";
-  return gameState.teams.find((t) => t.teamId === loan.lenderTeamId)?.name ?? "Team";
+  return loan.lenderTeamId ? vereinsName(gameState, loan.lenderTeamId) : "Team";
 }
 
 export function spieltageDerSaison(gameState: GameState): number {

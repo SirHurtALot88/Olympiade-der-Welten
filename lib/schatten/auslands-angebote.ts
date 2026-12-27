@@ -23,7 +23,7 @@
  * TRANSFERLISTE (22.12., `auslands-transferliste.ts`): wer als Mensch einen Spieler listet, bekommt dafuer Angebote, ohne diese Deckel,
  * an jedem Spieltagsabschluss bis zum Fenster zur Saisonmitte (hoechstens eines je Spieler und Saison).
  */
-import { hoechstensKaufpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
+import { hoechstensKaufpreis, vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import { frischVerlaengertGrund, istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { mitAuslandKasse } from "@/lib/market/ausland-direktkauf";
@@ -202,6 +202,8 @@ function begrenztesGebot(gameState: GameState, betrag: number, a: { mw: number; 
 export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag: RosterEntry): "annehmen" | "ablehnen" {
   // KI_MARKT_LISTE: Obergrenze fuer Verkaeufe aus der Liste.
   if (!listenVerkaufFrei(gameState, angebot.teamId, eintrag.playerId)) return "ablehnen";
+  // Eine KI verkauft für ein Menschen-Team keinen frisch Vertragslosen zum gedeckelten Preis.
+  if (vertragslosHoechstpreis(gameState, { teamId: angebot.teamId, playerId: eintrag.playerId }) != null) return "ablehnen";
   const mw = mwFunktion(gameState);
   const kader = gameState.rosters.filter((r) => r.teamId === angebot.teamId).map((r) => mw(r.playerId) ?? 0).sort((a, b) => b - a);
   const rang = kader.filter((wert) => wert > angebot.mw).length + 1;
@@ -844,7 +846,8 @@ function nachgelegtesGebot(gameState: GameState, angebot: AuslandsAngebotRecord)
   const runden = angebot.nachgebote ?? 0;
   if (runden >= regeln.nachlegenMax) return null;
   const eintrag = gameState.rosters.find((r) => r.id === angebot.activePlayerId);
-  const betrag = begrenztesGebot(gameState, runde(angebot.betrag * (1 + regeln.nachlegenSchritt)), { mw: angebot.mw, luecke: angebot.luecke, lage: eintrag ? vertragsLageFaktor(gameState, eintrag) : 1 });
+  // Auch nachgelegt wird nie über den Deckel fürs frische Schnäppchen (sonst holt zweimal Ablehnen den Gewinn doch).
+  const betrag = hoechstensKaufpreis(gameState, angebot.teamId, angebot.playerId, begrenztesGebot(gameState, runde(angebot.betrag * (1 + regeln.nachlegenSchritt)), { mw: angebot.mw, luecke: angebot.luecke, lage: eintrag ? vertragsLageFaktor(gameState, eintrag) : 1 }));
   // Am Hoechstgebot angekommen: es gibt nichts nachzulegen.
   if (!(betrag > angebot.betrag)) return null;
   const hoeher: AuslandsAngebotRecord = { ...angebot, betrag, nachgebote: runden + 1 };

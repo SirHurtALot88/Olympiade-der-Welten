@@ -19,10 +19,12 @@ import { Delta, formatDelta } from "@/components/foundation/broadcast/Delta";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { FinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import {
   baueKreditPlan,
   baueKreditSeitenModell,
   baueKreditVorschau,
+  geberWappen,
   KREDIT_LAUFZEITEN,
   SCHULDENDIENST_KI_GRENZE,
   SCHULDENDIENST_OBERGRENZE,
@@ -369,7 +371,7 @@ function LaufendeKredite({
               <span className="is-re">Aktion</span>
             </div>
             {liste.map((x) => {
-              const logo = x.geberId ? getStaticTeamLogoUrl(x.geberId) : null;
+              const logo = x.geberId ? geberWappen(x.geberId) : null;
               return (
                 <div
                   key={x.loanId}
@@ -621,7 +623,7 @@ function NeuerKredit({
             <span className="is-re">Zinsen</span>
           </div>
           {(v?.angebote ?? []).map((a) => {
-            const logo = a.geberId ? getStaticTeamLogoUrl(a.geberId) : null;
+            const logo = a.geberId ? geberWappen(a.geberId) : null;
             const gew = v?.gewaehlt && v.gewaehlt.geberId === a.geberId;
             return (
               <button
@@ -650,6 +652,7 @@ function NeuerKredit({
                     <b>{a.geberName}</b>
                     <small>
                       {a.guenstigstes ? <span className="kre-marke">günstigstes</span> : null}
+                      {a.geberId && istAuslandKlubId(a.geberId) ? <span className="kre-marke is-ausland">Ausland</span> : null}
                       {a.geberId ? `leiht bis ${z1(a.maxBetrag)} C` : `Finanzwert ${z1(k.finanzwert)} von 10`}
                     </small>
                   </span>
