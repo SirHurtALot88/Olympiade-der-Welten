@@ -115,7 +115,7 @@ Läuft nur mit `dirtySport` **und** Doppelbühne; ohne beides ist die Rechnung b
 - **Schiri:** derselbe wie bei der Sabotage, mit demselben Kartenstand; erst Ermahnung. Schon der offene Stoß ist auf der Bühne verboten. Zeitstrafe = 3 Durchgänge. Rot = bis zum Ende kein Eingreifen mehr, der eigene Auftritt findet noch statt.
 - **Aus:** `trick` (die Sandsack-Sabotage aus 46-08 bleibt der einzige Trick) und eigener Mann.
 - **Häufigkeit** (`SC_DS`): 0,02, bei kleinen Teams bis doppelt. Je Spiel (20 Spiele, Spielstand-Kader): 6 gegen 6 rund 3 Stöße, 1,1 Rangeleien, 0,65 Duelle, 2,3 Rettungen, 1 Karte; 3 gegen 3 rund 1 / 0,65 / 0,5 / 0,45.
-- **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=12, zwei Saatströme): 6 gegen 6 0,88 / 0,87 (ohne 0,89 / 0,88), 3 gegen 3 0,83 / 0,75 (ohne 0,90 / 0,86).
+- **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=12, zwei Saatströme): 6 gegen 6 0,86 / 0,86 (ohne 0,89 / 0,88), 3 gegen 3 0,76 / 0,81 (ohne 0,90 / 0,86), also knapp über der Schranke 0,75.
 - Sonden `__arena.showcaseDirtySport(an, werte)` und `showcaseDirtySportStand()`.
 
 ## Noch nicht gebaut
