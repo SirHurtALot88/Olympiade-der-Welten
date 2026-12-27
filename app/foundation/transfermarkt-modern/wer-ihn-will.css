@@ -1,0 +1,72 @@
+/*
+ * „Wer ihn will“ (27.12., Paket KM3). Vorlage: Mockup `markt-klubbeziehungen-27-12`, Ansicht „Interesse“. Eine Einheit `--u` wie im Mockup
+ * (1920x1080: 16 px, 2560x1440: 21 px), damit die Aufteilung auf beiden Schirmen gleich sitzt.
+ */
+.tmk.tmk-tisch-host.wiw-host{--u:clamp(10px,min(calc(100vw / 120),calc(100vh / 67.5)),40px);z-index:1300;font-size:var(--u)}
+.tmk .wiw{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--grund);color:var(--tinte);font:500 calc(1.05 * var(--u))/1.25 var(--zahl)}
+.tmk .wiw h1,.tmk .wiw h2,.tmk .wiw p,.tmk .wiw ul,.tmk .wiw dl,.tmk .wiw dd{margin:0;padding:0}
+.tmk .wiw-kopf{display:flex;align-items:center;justify-content:space-between;gap:calc(1 * var(--u));padding:calc(.6 * var(--u)) calc(1.6 * var(--u));border-bottom:1px solid var(--linie)}
+.tmk .wiw-kopf span{display:block;color:var(--gold);font-size:calc(.8 * var(--u));font-weight:700}
+.tmk .wiw-kopf h1{font:400 calc(2.1 * var(--u))/1.02 var(--haus);color:#fff;white-space:nowrap}
+.tmk .wiw-kopf .zurueck{background:var(--gold);color:#1a1408;font-weight:700;font-size:calc(1.15 * var(--u));padding:calc(.55 * var(--u)) calc(2 * var(--u));min-width:calc(16 * var(--u));text-align:center;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+.tmk .wiw-buehne{display:grid;grid-template-columns:calc(28 * var(--u)) minmax(0,1fr) calc(30 * var(--u));gap:calc(.75 * var(--u));padding:calc(.75 * var(--u)) calc(.9 * var(--u));min-height:0}
+.tmk .wiw .tafel{display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:calc(.55 * var(--u));padding:calc(.7 * var(--u)) calc(1 * var(--u)) calc(.8 * var(--u));min-width:0;min-height:0;overflow:hidden}
+.tmk .wiw .tafel>header{display:flex;align-items:baseline;gap:calc(.75 * var(--u));margin-bottom:calc(.5 * var(--u))}
+.tmk .wiw .tafel>header>small{margin-left:auto;color:var(--leise)}
+.tmk .wiw h2{font:400 calc(1.5 * var(--u))/1.15 var(--haus);color:var(--creme);white-space:nowrap}
+/* links */
+.tmk .wiw .will .gross{flex:1;min-height:0;border-radius:calc(.45 * var(--u));overflow:hidden;margin-bottom:calc(.5 * var(--u));background:var(--flaeche-2)}
+.tmk .wiw .will .gross img{width:100%;height:100%;object-fit:cover;object-position:center 15%}
+.tmk .wiw .zl{font-size:calc(1.25 * var(--u));flex:none}
+.tmk .wiw .zl div{display:flex;justify-content:space-between;align-items:baseline;gap:calc(1 * var(--u));padding:calc(.45 * var(--u)) 0;border-top:1px solid var(--linie)}
+.tmk .wiw .zl div:first-child{border:0}
+.tmk .wiw .zl dt{color:var(--leise)}
+.tmk .wiw .zl dd{font-weight:700;white-space:nowrap}
+.tmk .wiw .zl .minus2 dd{color:var(--leise)}
+.tmk .wiw .zl .gut2 dd{color:var(--gut)}
+.tmk .wiw .zl .su{border-top:2px solid var(--gold)}
+.tmk .wiw .zl .su dt{color:var(--tinte);font-weight:700}
+.tmk .wiw .zl .su dd{color:var(--gold);font-size:calc(1.6 * var(--u));line-height:1.1}
+/* unten links sitzt die Meldeflagge des Spiels: der Hinweis weicht ihr aus */
+.tmk .wiw .hinw{color:var(--leise);font-size:calc(1.05 * var(--u));margin-top:calc(.5 * var(--u));padding-left:calc(2 * var(--u))}
+/* Mitte: die Treppe */
+.tmk .wiw .wiw-treppe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(.6 * var(--u));flex:1;min-height:0;padding-top:calc(.4 * var(--u))}
+.tmk .wiw .stf{display:flex;flex-direction:column;justify-content:flex-end;min-height:0;min-width:0}
+.tmk .wiw .stf .lg{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:calc(.35 * var(--u));flex:1;min-height:0;overflow:hidden;padding-bottom:calc(.5 * var(--u))}
+.tmk .wiw .stf .lg.zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:end;justify-items:center}
+.tmk .wiw .stf .lg.zwei em{grid-column:1 / -1}
+.tmk .wiw .stf .lg span{display:flex;flex-direction:column;align-items:center;gap:calc(.15 * var(--u));min-width:0;max-width:100%}
+.tmk .wiw .stf .lg img,.tmk .wiw .stf .lg .kein-logo{width:calc(4.8 * var(--u));height:calc(4.8 * var(--u));object-fit:contain}
+.tmk .wiw .stf .lg small{color:var(--leise);font-size:calc(.95 * var(--u));line-height:1.1;text-align:center}
+.tmk .wiw .stf .lg em{font-style:normal;color:var(--leise);font-weight:700}
+.tmk .wiw .stf.leer .lg em{color:var(--stumm);font-weight:500}
+.tmk .wiw .kein-logo{display:grid;place-items:center;border:1px solid var(--linie-2);border-radius:50%;font-style:normal;font-weight:700;color:var(--creme);flex:none}
+.tmk .wiw .sockel{flex:none;text-align:center;border-top:calc(.22 * var(--u)) solid;border-radius:calc(.3 * var(--u)) calc(.3 * var(--u)) 0 0;padding:calc(.7 * var(--u)) calc(.4 * var(--u))}
+.tmk .wiw .sockel b{display:block;font:400 calc(1.55 * var(--u))/1.1 var(--haus);color:#fff}
+.tmk .wiw .sockel small{display:block;color:var(--leise);font-size:calc(1.05 * var(--u));margin-top:calc(.15 * var(--u))}
+.tmk .wiw .s0 .sockel{height:22%;border-color:#46546d;background:linear-gradient(#1c2434,#121824)}
+.tmk .wiw .s1 .sockel{height:35%;border-color:#5cc8ff;background:linear-gradient(#1d2a40,#121824)}
+.tmk .wiw .s2 .sockel{height:48%;border-color:var(--gold);background:linear-gradient(#4a3813,#171309)}
+.tmk .wiw .s3 .sockel{height:61%;border-color:var(--heim);background:linear-gradient(#5e3312,#1b1109)}
+.tmk .wiw .stf.leer .sockel{opacity:.55}
+.tmk .wiw .skala{position:relative;flex:none;height:calc(.7 * var(--u));background:#1a212e;border-radius:calc(.35 * var(--u));margin:calc(3.8 * var(--u)) calc(1 * var(--u)) calc(3 * var(--u))}
+.tmk .wiw .skala .fuell{position:absolute;top:0;bottom:0;background:var(--gold)}
+.tmk .wiw .skala .mark{position:absolute;top:calc(-.3 * var(--u));width:calc(.22 * var(--u));height:calc(1.3 * var(--u));margin-left:calc(-.11 * var(--u));background:var(--creme)}
+.tmk .wiw .skala .mark.fo{background:var(--gold)}
+.tmk .wiw .skala .mark b,.tmk .wiw .skala .mark small{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+.tmk .wiw .skala .mark b{bottom:calc(1.55 * var(--u));font-size:calc(1.6 * var(--u));line-height:1}
+.tmk .wiw .skala .mark.fo b{color:var(--gold)}
+.tmk .wiw .skala .mark small{top:calc(1.55 * var(--u));color:var(--leise);font-size:calc(1 * var(--u))}
+.tmk .wiw .skala .mark.links b,.tmk .wiw .skala .mark.links small{left:auto;right:0;transform:none}
+.tmk .wiw .skala .mark.rechts b,.tmk .wiw .skala .mark.rechts small{left:0;transform:none}
+.tmk .wiw .was{display:grid;gap:calc(.45 * var(--u));list-style:none;flex:none;min-height:calc(7 * var(--u));align-content:start}
+.tmk .wiw .was li{display:flex;gap:calc(.8 * var(--u));align-items:center;font-size:calc(1.18 * var(--u))}
+.tmk .wiw .was img,.tmk .wiw .was .kein-logo{width:calc(2 * var(--u));height:calc(2 * var(--u));object-fit:contain;font-size:calc(.7 * var(--u))}
+/* rechts: die Verkaufswege, wie im Verkaufsfenster */
+.tmk .wiw .wege{display:flex;flex-direction:column;gap:calc(.55 * var(--u));min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--linie-2) transparent}
+.tmk .wiw .wege>*{flex:none}
+/* Kurzfassung in den Verkaufsansichten */
+.tmk .wiw-kasten{display:flex;flex-direction:column;gap:calc(.3 * var(--u))}
+.tmk .wiw-kasten small{color:var(--leise)}
+.tmk .wiw-kopfzeile{display:flex;align-items:center;gap:calc(.7 * var(--u));white-space:nowrap}
+.tmk .wiw-kopfzeile small{font-size:calc(.85 * var(--u));color:var(--leise)}

@@ -167,5 +167,5 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Transferfenster | `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md` | Angebote, Menge |
 | Spur Menschen (Stempel `menschenRegel`, Schritte nach dem Spieltag) | `docs/regeln/menschen.md` | Beziehungen, Derby, Ansprache, Bewährung, Chronik |
 | Stellschrauben (Master-Schrauben, Tag `@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
-| Klub-Plan je KI-Klub | `docs/regeln/klub-plan.md` | KI-Markt, Verlängern |
+| Klub-Plan, Interesse | `docs/regeln/klub-plan.md`, `interesse-stufen.md` | KI-Markt, Preise |
 | Glossar: englische Kennung ↔ deutscher Name (Traits, Gebäude) | `docs/regeln/glossar-namen.md` | Chris sagt „Trait“, „Recovery Center“ o. ä. |
