@@ -16,10 +16,9 @@
  */
 import { meldeWechselAnteil } from "@/lib/season/wechsel-fortschritt";
 import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
-import { kaufOptionReserviert } from "@/lib/leihe/leihe-gehalt";
 import { beraterHaken } from "@/lib/ai/berater-haken";
 import { angebotVomKaeuferBestaetigt, angebotWartetAufBestaetigung } from "@/lib/market/abschluss-bestaetigung";
-import { nurNochAbloesefrei, vorvertragHandgeldReserviert } from "@/lib/market/vorvertrag-lesen";
+import { nurNochAbloesefrei } from "@/lib/market/vorvertrag-lesen";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
@@ -45,7 +44,9 @@ import { kaderJahresgehaltAmSpieltag } from "@/lib/finance/finanzen-je-spieltag"
 import { abloeseGrenze, kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
-import { angebotLebt, angebotReserviert, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
+import { angebotLebt, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
+import { ANGEBOT_MAX_VIELFACHES_MW, kaufReserviertGesamt, vorstandGibtAbloeseFrei } from "@/lib/market/kauf-reserve";
+export { ANGEBOT_MAX_VIELFACHES_MW, kaufReserviertGesamt, vorstandGibtAbloeseFrei };
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { hoechstensKaufpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
@@ -68,7 +69,7 @@ import { vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
 import { handschlagFuer, meldeGeplatzteEinigungen } from "@/lib/market/handschlag";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
-import { SCHON_VERKAUFT_GRUND, spielerSchonBezahlt, verrechneVorab, vorabGebuehr, vorabHandgeldReserviert, vorabOffen, vorabVerrechnet } from "@/lib/finance/transfer-geld-vorab";
+import { SCHON_VERKAUFT_GRUND, spielerSchonBezahlt, verrechneVorab, vorabGebuehr, vorabOffen, vorabVerrechnet } from "@/lib/finance/transfer-geld-vorab";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
 import { kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
@@ -108,8 +109,6 @@ export const ANGEBOT_BAND_UNTEN = 0.85;
 export const ANGEBOT_FRIST_ABSCHLUESSE = 2;
 /** Erledigte Vorgaenge einer Saison, die im Spielstand bleiben (juengste zuerst), fuer Liste und Postfach. */
 export const ANGEBOT_ARCHIV_MAX = 40;
-/** Eine Gebots-Obergrenze gegen Tippfehler: ueber dem Vielfachen des Marktwerts wird nicht geboten. */
-export const ANGEBOT_MAX_VIELFACHES_MW = 4;
 /** Quelle der Buchungen im Transferverlauf. */
 export const ANGEBOT_TRANSFER_QUELLE = "angebot_vorgang";
 /** KI_KAEUFER (S6): so viele Antworten wechseln Verkaeufer-KI und Kaeufer-KI hoechstens je Vorgang und Durchgang (Eroeffnung, zwei Nachbesserungen, jeweils die Antwort dazu). */
@@ -340,26 +339,6 @@ export function ratenFuerAngebot(gameState: GameState, betrag: number, raten?: n
   // ZEITVERSATZ-FIX: die erste Rate faellt dort, wo der Kauf spaeter wirklich ausgefuehrt wird (`ersteRateSaisonFuerAngebot`), nicht dort, wo gerade geantwortet wird.
   const anteil = ratenAnteilDerSaison(gameState, { betrag, raten: begrenzt.raten, sofort: begrenzt.sofort, ersteRateSaison: ersteRateSaisonFuerAngebot(gameState) });
   return { raten: begrenzt.raten, sofort: anteil.sofort, dieseSaison: anteil.dieseSaison };
-}
-
-/**
- * Gibt der Vorstand die Abloese frei? Dieselbe Rechnung wie die harte Sperre im Kaufweg (`kaufRahmen`, Kaeufe bis zum Pflichtkader nie gesperrt):
- * ein Angebot, das beim Wechsel am Vorstand scheitern muesste, wird gar nicht erst angenommen (Probe 20.12.: sonst scheiterten fast alle im Fenster).
- */
-export function vorstandGibtAbloeseFrei(gameState: GameState, teamId: string, betrag: number): boolean {
-  const rahmen = kaufRahmen(gameState, teamId);
-  if (!rahmen.gedeckelt) return true;
-  const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).length;
-  if (kader < rahmen.pflichtKader) return true;
-  return betrag <= abloeseGrenze(rahmen, kader, betrag > 0) + 1e-9;
-}
-
-/** Kasse, die fuer Kauf-Vormerkungen UND Angebote schon festgehalten ist (ohne Rundungsabweichung zu `kaufReserviert`). */
-export function kaufReserviertGesamt(gameState: GameState, teamId: string): number {
-  const vormerkungen = (gameState.seasonState.kaufVormerkungen ?? [])
-    .filter((eintrag) => eintrag.teamId === teamId)
-    .reduce((summe, eintrag) => summe + Math.max(0, eintrag.reserviert ?? 0), 0);
-  return vormerkungen + angebotReserviert(gameState, teamId) + vorvertragHandgeldReserviert(gameState, teamId) + vorabHandgeldReserviert(gameState, teamId) + kaufOptionReserviert(gameState.rosters, teamId);
 }
 
 export type AngebotAenderungGrund =

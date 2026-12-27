@@ -3098,7 +3098,7 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
   const mitHandgeld = (item: TransfermarktFreeAgentItem): TransfermarktFreeAgentItem => {
     const spieler = spielerNachId?.get(item.playerId);
     if (!spieler || item.salary == null) return item;
-    const h = handgeldFuerKauf(gameState, spieler, { jahresgehalt: item.salary, laufzeit: 1 });
+    const h = handgeldFuerKauf(gameState, spieler, { jahresgehalt: item.salary, laufzeit: 1, mitAbloese: item.transferliste != null });
     const mitH = h && h.betrag > 0 ? { ...item, handgeldRichtwert: { betrag: h.betrag, hover: handgeldHoverText(h, neuerVertragEndSaison(gameState, h.laufzeit)) } } : item;
     // Vertragslose (Stempel `vertragsloseAngebot`): normale und heutige Forderung. Nur Anzeige, nur wenn er schon gesenkt hat.
     if (item.transferliste) return mitH;
@@ -4557,7 +4557,7 @@ export function wunschGehaelterFuer(input: { saveId: string; teamId: string; pla
     const faktor = klausel != null ? gehaltMitKlausel(jeSaison, klausel, alleTraitsVon(player)) / jeSaison : 1;
     const plan = verhandlung.yearlySalarySchedule.map((jahr) => Math.round(jahr.salary * faktor * 100) / 100);
     const jeSaisonMitKlausel = Math.round(jeSaison * faktor * 100) / 100;
-    const h = handgeldFuerKauf(gameState, player, { jahresgehalt: jeSaisonMitKlausel, laufzeit: contractLength });
+    const h = handgeldFuerKauf(gameState, player, { jahresgehalt: jeSaisonMitKlausel, laufzeit: contractLength, mitAbloese: !istVertragslos(gameState, player.id) });
     gehaelter[playerId] = {
       erstesJahr: plan[0]!,
       jeSaison: jeSaisonMitKlausel,

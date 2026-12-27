@@ -15,7 +15,7 @@ import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { istJeSpieltagSaison } from "@/lib/finance/finanzen-je-spieltag";
 import { merkeKlubZahlung } from "@/lib/finance/klub-zahlungen";
 import { kaufOptionReserviert } from "@/lib/leihe/leihe-gehalt";
-import { ANGEBOT_MAX_VIELFACHES_MW, kaufReserviertGesamt, vorstandGibtAbloeseFrei } from "@/lib/market/angebot-vorgang";
+import { ANGEBOT_MAX_VIELFACHES_MW, kaufReserviertGesamt, vorstandGibtAbloeseFrei } from "@/lib/market/kauf-reserve";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { bucheKlubTaten, istKiTeam, klubStufe, klubWert, type KlubTatEintrag } from "@/lib/klub/klub-beziehung";
 import { geldText, spielerName, teamName } from "@/lib/klub/klub-handel-lesen";
