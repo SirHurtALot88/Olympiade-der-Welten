@@ -359,7 +359,7 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                   ))}
                 </div>
                 <p className="dpre-hinweis">
-                  {gesichtSperre.ok ? (zeigtZiel ? "Euer Sponsorziel richtet sich nach dem Gesicht: die Platzzahl steht unter dem Namen." : "Wirbt für euch und lockt Fans.") : gesichtSperre.reason === "gesperrt" ? "Steht bis Saisonende fest." : gesichtSperre.meldung}
+                  {gesichtSperre.ok ? (zeigtZiel ? "Sponsorziel: Euer Gesicht muss diesen Platz unter allen Spielern eurer Liga erreichen, gezählt nach PP der Saison." : "Wirbt für euch und lockt Fans.") : gesichtSperre.reason === "gesperrt" ? "Steht bis Saisonende fest." : gesichtSperre.meldung}
                 </p>
               </>
             )}
