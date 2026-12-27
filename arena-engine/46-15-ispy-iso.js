@@ -311,6 +311,7 @@
     const r=z.r, b=ISPY_G_BILD.get(r)||{c:[0,0],wer:[],naechste:null,fn:r.fn||0,offen:false};
     return {ri:z.ri, r, stufe:r.stufe, offen:b.offen, fn:b.fn, c:b.c, wer:b.wer, naechste:b.naechste};
   }
+  const ISI_VOLL=0.95;
   function isiTruhe(art,liste,idx,f){
     const zeilen=isiZeilen(art,liste,idx), clk=isiUhr();
     const stand=isiTruheStand(zeilen,Infinity);
@@ -333,8 +334,10 @@
     // Fehlversuch: der Balken faellt sichtbar von voll auf den Restwert.
     for(const o of liste){
       if(o.phase!=="ergebnis"||!o.r||o.r.fundort!==idx||o.r.hilft||!o.r.versuch||o.r.versuch==="an"||o.r.ereignis===art.erfolgWort)continue;
-      const a=(o.alter-o.z.ende)/0.8; if(a<1&&o.r.fn!=null){ t.fortschritt=1-(1-o.r.fn)*Math.max(0,(a-0.25)/0.75); t.fehl=1-a; t.side=o.u.side; }
+      const a=(o.alter-o.z.ende)/1.2; if(a<1&&o.r.fn!=null){ t.fortschritt=ISI_VOLL-Math.max(0,ISI_VOLL-o.r.fn)*Math.max(0,(a-0.25)/0.75); t.fehl=1-a; t.side=o.u.side; }
     }
+    // Voll ist der Balken erst, wenn sich etwas oeffnet.
+    if(!t.offen)t.fortschritt=Math.min(t.fortschritt,ISI_VOLL);
     return t;
   }
   // Zweifarbiger Balken: die Laenge ist der Fortschritt am Raetsel, die Farben zeigen, wessen Arbeit darin steckt.
@@ -346,6 +349,7 @@
     ctx.fillStyle=farben[1]; ctx.fillRect(x0+h,y,voll-h,7);
     ctx.lineWidth=t.fehl>0?2:1; ctx.strokeStyle=t.fehl>0?"#ff8a6a":t.laeuft?"rgba(255,255,255,.85)":"rgba(255,255,255,.28)"; ctx.strokeRect(x0-1.5,y-1.5,w+3,10);
     isiText(Math.round(t.fortschritt*100)+" %",x0+w+17,y+3.5,t.fehl>0?"#ffb39c":"#f2efe6",11,"800");
+    if(t.fehl>0)isiText("✘ daneben",x,y+19,"#ff8a6a",12,"800");
   }
   // Uebernimmt diese Figur gerade angefangene Arbeit anderer? Liefert deren Stand (sonst null).
   function isiUebernimmt(art,liste,o){
@@ -455,18 +459,20 @@
     const clk=isiUhr();
     // Ansagen, die ueber mehrere Zuege gelten (zu zweit, Zeichen), kommen je Raetsel nur EINMAL, sonst steht dieselbe Tafel Zug um Zug da.
     const rein=(o,prio,karte,einmal)=>{ const key=prio+"|"+o.u.side+"|"+(einmal||o.u.n+"|"+o.s.d); if(isi.gesehen.has(key))return; isi.gesehen.add(key);
-      isi.warte.push(Object.assign({key,prio,t:clk,idx:o.r.fundort,side:o.u.side},karte)); };
+      isi.warte.push(Object.assign({key,prio,t:clk,idx:o.r.fundort,side:o.u.side,wer:[n0(o)]},karte)); };
+    const n0=(o)=>o.u.n;
     for(const o of liste){
       const r=o.r; if(!r||r.fundort==null||o.s.idx!==r.fundort)continue;
       const n=o.u.n, pkt=r.punkte?"  +"+r.punkte:"";
       if(o.phase==="ergebnis"&&r.versuch&&r.versuch!=="an"&&!r.hilft){
         const ok=r.ereignis===art.erfolgWort;
-        if(ok&&r.klau)rein(o,0,{kopf:n+" schnappt es weg!"+pkt,unter:"angefangen von "+r.klau,farbe:"#f2d75a"});
-        else if(ok)rein(o,r.stufe===3?1:5,{kopf:(r.stufe===3?"Tresor offen!":n+" öffnet")+pkt,unter:r.mit?n+" und "+r.mit:r.stufe===3?n:"",farbe:"#8fe39a"});
+        if(ok&&r.klau)rein(o,0,{kopf:n+" schnappt es weg!"+pkt,unter:"angefangen von "+r.klau,farbe:"#f2d75a",ergebnis:true});
+        else if(ok)rein(o,r.stufe===3?1:5,{kopf:(r.stufe===3?"Tresor offen!":n+" öffnet")+pkt,unter:r.stufe===3?n:"",farbe:"#8fe39a",ergebnis:true});
         else if(r.aufgegeben)rein(o,2,{kopf:n+" gibt auf",unter:"die Arbeit bleibt liegen",farbe:"#ffb39c"});
         else rein(o,4,{kopf:n+": "+(r.grund||"misslungen"),unter:"Balken fällt auf "+Math.round((r.fn||0)*100)+" %",farbe:"#ffb39c"});
       }
-      else if(o.phase==="suchen"&&r.hilft&&r.stufe===3)rein(o,1,{kopf:"Zu zweit am Tresor",unter:r.hilft+" und "+n,farbe:"#f2d75a"},r.fundort+"|"+[r.hilft,n].sort().join("|"));
+      // Zusammenarbeit wird nur angesagt, wenn jemand wegen eines Fragezeichens gekommen ist, und erst, wenn beide dort stehen.
+      else if(o.phase==="suchen"&&r.kommtWegen&&isiDort({side:o.u.side,idx:r.fundort,wer:[r.kommtWegen,n]}))rein(o,1,{kopf:n+" hilft "+r.kommtWegen,unter:"",farbe:"#f2d75a",wer:[r.kommtWegen,n]},r.fundort+"|"+n);
       else if(o.phase==="suchen"&&r.zeichen==="frage"&&!r.hilft){
         const hilfe=TEILNEHMER.some(x=>x!==o.u&&x.side===o.u.side&&x.runden&&[x.runden[o.s.d],x.runden[o.s.d+1]].some(q=>q&&q.kommtWegen===n));
         rein(o,hilfe?2.5:4.5,{kopf:n+" hängt fest",unter:"",farbe:"#8fc8ff",frage:true},r.fundort+"|"+n);
@@ -482,7 +488,10 @@
     const clk=isiUhr();
     if(isi.block!==ispyAnzeigeBlock){ isi.block=ispyAnzeigeBlock; isiFokusNeu(); }
     isiEreignisse(art,liste);
-    isi.warte=isi.warte.filter(e=>clk-e.t<=(e.prio===0?2*ISI_HALT:1.5*ISI_HALT));
+    isi.warte=isi.warte.filter(e=>clk-e.t<=(e.ergebnis?1.2:1.5*ISI_HALT));
+    // Geht am gezeigten Ort etwas auf, kommt der Text sofort, ohne die Kamera zu bewegen.
+    const jetzt=isi.fok&&isi.warte.find(e=>e.ergebnis&&e.idx===isi.fok.idx);
+    if(jetzt){ isi.warte.splice(isi.warte.indexOf(jetzt),1); isi.fok=Object.assign({},isi.fok,{karte:jetzt}); }
     // Wo wird gerade gearbeitet, und wie voll ist der Balken?
     const tut=new Map();
     for(const o of liste){
@@ -509,11 +518,17 @@
     // Die beiden Nebenorte bleiben stehen, solange der Hauptort derselbe ist; sonst flackert das Licht bei jedem Zugschritt.
     let nb=isi.neben;
     if(!nb||nb.ort!==(f?f.idx:null)||nb.block!==ispyAnzeigeBlock||clk<nb.seit||clk-nb.seit>=2*ISI_HALT)
-      nb=isi.neben={ort:f?f.idx:null,block:ispyAnzeigeBlock,seit:clk,set:new Set([...tut].filter(([i])=>!f||i!==f.idx).sort((a,b)=>b[1].w-a[1].w).slice(0,2).map(([i])=>i))};
+      nb=isi.neben={ort:f?f.idx:null,block:ispyAnzeigeBlock,seit:clk,set:new Set([...tut].filter(([i])=>(!f||i!==f.idx)&&isiImBild(orte,f&&f.idx,i)).sort((a,b)=>b[1].w-a[1].w).slice(0,1).map(([i])=>i))};
     const neben=nb.set;
     return {idx:f?f.idx:null,karte:f?f.karte:null,seit:f?f.seit:0,neben,hell:(i)=>i!=null&&((!!f&&i===f.idx)||neben.has(i))};
   }
   // Ruhige Kamerafahrt zum Hauptort.
+  // Liegt Ort `i` ganz im Ausschnitt, den die Kamera am Ort `haupt` zeigt (mit Rand fuer Schild, Balken und Kopfkaesten)?
+  function isiImBild(orte,haupt,i){
+    const p=orte.get(i), m=haupt!=null?orte.get(haupt):null, z=ISI_ZOOM; if(!p)return false;
+    const cx=Math.max(W/2/z,Math.min(W-W/2/z,m?m.x:W/2)), cy=Math.max(H/2/z,Math.min(H-H/2/z,m?m.y-10:H/2));
+    return Math.abs(p.x-cx)<=W/2/z-90&&p.y-cy<=H/2/z-40&&cy-p.y<=H/2/z-90;
+  }
   function isiFahrt(orte,fok){
     const clk=isiUhr(), p=fok.idx!=null?orte.get(fok.idx):null;
     const z=ISI_ZOOM, zx=Math.max(W/2/z,Math.min(W-W/2/z,p?p.x:W/2)), zy=Math.max(H/2/z,Math.min(H-H/2/z,p?p.y-10:H/2));
@@ -527,7 +542,7 @@
   function isiLicht(orte,fok,laeufer){
     if(!isiDunkel){ isiDunkel=document.createElement("canvas"); isiDunkel.width=W; isiDunkel.height=H; }
     const g=isiDunkel.getContext("2d");
-    g.globalCompositeOperation="source-over"; g.clearRect(0,0,W,H); g.fillStyle="rgba(3,5,10,.56)"; g.fillRect(0,0,W,H);
+    g.globalCompositeOperation="source-over"; g.clearRect(0,0,W,H); g.fillStyle="rgba(3,5,10,.36)"; g.fillRect(0,0,W,H);
     g.globalCompositeOperation="destination-out";
     for(const i of [fok.idx,...fok.neben]){
       const p=i!=null&&orte.get(i); if(!p)continue;
@@ -542,15 +557,30 @@
     ctx.drawImage(isiDunkel,0,0);
   }
   // Die eine grosse Ansage: am Hauptort, ueber nichts anderem.
+  // Ein Einblender steht nur, solange alle Genannten wirklich an diesem Ort sind (angekommen, nicht schon weitergelaufen).
+  function isiDort(a){
+    return (a.wer||[]).every(n=>isiSt.liste.some(o=>o.u.side===a.side&&o.u.n===n&&o.s.idx===a.idx&&o.phase!=="start"
+      &&(o.phase!=="gehen"||Math.hypot(o.x-o.s.ziel.x,o.y-o.s.ziel.y)<24)));
+  }
+  // Geoeffnete Raetsel einer Seite ueber alle Hallen, nur aus gezeigten Zuegen.
+  function isiGeoeffnet(art,liste,side){
+    const offen=new Set();
+    for(const o of liste){
+      if(o.u.side!==side||!o.u.runden)continue;
+      const ende=Math.min(isiGezeigt(o),o.u.runden.length-1);
+      for(let ri=0;ri<=ende;ri++){ const r=o.u.runden[ri]; if(r&&r.fundort!=null&&r.ereignis===art.erfolgWort)offen.add(ri+":"+r.fundort); }
+    }
+    return offen.size;
+  }
   function isiAnsage(orte,fok,belegt,sicht){
-    const a=fok.karte, p=a&&orte.get(a.idx); if(!p)return;
+    const a=fok.karte, p=a&&orte.get(a.idx); if(!p||!isiDort(a))return;
     const flaeche=(k)=>belegt.reduce((s,x)=>s+Math.max(0,Math.min(k.r,x.r)-Math.max(k.l,x.l))*Math.max(0,Math.min(k.b,x.b)-Math.max(k.t,x.t)),0);
     const px=17;
     setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT); let bw=ctx.measureText(a.kopf).width;
     if(a.unter){ setzeFont(ctx,"700 12px "+ISI_SCHRIFT); bw=Math.max(bw,ctx.measureText(a.unter).width); }
     bw+=16; const bh=px+9+(a.unter?14:0), m=56+bw/2;
     let wahl=null, beste=Infinity;
-    for(const [dx,dy] of [[0,-72-bh],[0,38],[m,-30-bh],[-m,-30-bh],[m,0],[-m,0],[0,-100-bh],[0,62],[m+40,-60],[-m-40,-60]]){
+    for(const [dx,dy] of [[0,-72-bh],[0,38],[m,-30-bh],[-m,-30-bh],[m,0],[-m,0],[0,-100-bh],[0,62],[m+40,-60],[-m-40,-60],[0,-130-bh],[0,86],[-m,40],[m,40],[-m-60,0],[m+60,0],[0,-165-bh]]){
       const l=Math.max(sicht.l+2,Math.min(sicht.r-bw-2,p.x+dx-bw/2)), t=Math.max(sicht.t+2,Math.min(sicht.b-bh-2,p.y+dy)), k={l,r:l+bw,t,b:t+bh};
       const f=flaeche(k); if(f<beste){ beste=f; wahl=k; } if(!f)break;
     }
@@ -598,8 +628,6 @@
     const sicht=zoom?{l:zoom.x-W/2/zoom.z,r:zoom.x+W/2/zoom.z,t:zoom.y-H/2/zoom.z,b:zoom.y+H/2/zoom.z}:{l:0,r:W,t:0,b:H};
     const hud=isiHudFlaechen(sicht);
     for(const h of hud)belegt.push(h);
-    // Die beiden Zaehlkaesten unten an den Seiten (Bildschirmmass, s. Ende) duerfen keine Ansage verdecken.
-    if(ISPY_GEMEINSAM_SPIEL){ const kx=(sicht.r-sicht.l)/W, ky=(sicht.b-sicht.t)/H; for(const x of [66,W-66])belegt.push({l:sicht.l+(x-60)*kx,r:sicht.l+(x+60)*kx,t:sicht.t+312*ky,b:sicht.t+352*ky}); }
     const dinge=[];                                                     // Moebel und Figuren, nach Tiefe sortiert
     const raeume=[0,1].map(s=>ISPY_RAEUME[ISPY_RAUM_AKTIV[s]]||art.fundorte);
     const schilder=[];
@@ -616,8 +644,8 @@
         const moebel=t.stufe===3?"truhe":f.art==="verhoer"?"verhoer":f.art==="logik"?"schreibtisch":f.bild==="tuer"?"tuer":"aktenschrank";
         const name=isiMoebelName(moebel,t.offen,t.fortschritt);
         faecher.push({side:t.side,f,fach,stufe:t.stufe,offen:t.offen,fortschritt:t.fortschritt,laeuft:t.laeuft,t});
-        ctx.save(); ctx.globalAlpha=t.laeuft?0.55:0.3; ctx.fillStyle=t.side==null?"#c9bfa6":farben[t.side]; isiRaute(fach.x,fach.y+9,31,15.5); ctx.fill();
-        ctx.globalAlpha=0.9; ctx.strokeStyle=ctx.fillStyle; ctx.lineWidth=1.3; ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.globalAlpha=!hell(idx)?0.07:t.laeuft?0.55:0.3; ctx.fillStyle=t.side==null?"#c9bfa6":farben[t.side]; isiRaute(fach.x,fach.y+9,31,15.5); ctx.fill();
+        ctx.globalAlpha=hell(idx)?0.9:0.18; ctx.strokeStyle=ctx.fillStyle; ctx.lineWidth=1.3; ctx.stroke(); ctx.restore();
         dinge.push({y:fach.y+10,zeichne:()=>isiMoebel(fach.x,fach.y,name,t.offen&&moebel==="verhoer",t.laeuft?t.fortschritt:0)});
         belegt.push({l:fach.x-28,r:fach.x+28,t:fach.y-40,b:fach.y+14});
       }
@@ -694,6 +722,7 @@
 
     // ---- Fundort-Schilder: Sterne, Faehigkeit und Punktwert; darunter der Balken je Fach ----
     const frei=(k,selbst)=>belegt.reduce((a,o)=>(selbst&&o.o===selbst)?a:a+Math.max(0,Math.min(k.r,o.r)-Math.max(k.l,o.l))*Math.max(0,Math.min(k.b,o.b)-Math.max(k.t,o.t)),0);
+    if(gem)for(const {p,faecher} of schilder)if(faecher.length&&hell(p.idx)){ const x=faecher[0].fach.x, y=faecher[0].fach.y+17; belegt.push({l:x-36,r:x+64,t:y-3,b:y+10}); }
     for(const {p,faecher} of schilder){
       if(!faecher.length)continue;
       const zeile=(fc)=>(gem?(fc.stufe===3?"Tresor":ISI_WORT[fc.f.art]||"Rätsel"):(ISPY_SKILL_KUERZEL[ISPY_RAETSEL_SUBSKILL[fc.f.art]]||"?"))+" · "+ispyPunkte(fc.stufe);
@@ -717,7 +746,7 @@
             ctx.save(); ctx.globalAlpha=0.6; ctx.fillStyle="rgba(8,10,14,.85)"; ctx.fillRect(x-23,y,46,4); ctx.fillStyle=farben[0]; ctx.fillRect(x-22,y+0.5,h,3); ctx.fillStyle=farben[1]; ctx.fillRect(x-22+h,y+0.5,voll-h,3); ctx.restore(); }
         }
         else if(fc.offen)isiText("✔ offen",x,y+3,"#8fe39a",12,"800");
-        else if(fc.fortschritt>0.001||fc.laeuft){ isiBalken(x,y,fc.t,farben); belegt.push({l:x-36,r:x+64,t:y-3,b:y+10}); }
+        else if(fc.fortschritt>0.001||fc.laeuft)isiBalken(x,y,fc.t,farben);
         continue;
       }
       for(const fc of faecher){
@@ -740,7 +769,7 @@
       let k=kasten(stellen[0]), beste=Infinity;
       for(const q of stellen){ const c=kasten(q), d=frei(c); if(d<beste){ beste=d; k=c; } if(!d)break; }
       belegt.push(k);
-      ctx.save(); if(gem&&!hell(o.s.idx))ctx.globalAlpha=0.45;
+      ctx.save(); if(gem&&!hell(o.s.idx))ctx.globalAlpha=0.7;
       isiTafel(k.l,k.t,w,13,farben[u.side]);
       ctx.fillStyle="#f2efe6"; ctx.textAlign="center"; ctx.textBaseline="middle"; setzeFont(ctx,"700 11px "+ISI_SCHRIFT); ctx.fillText(text,(k.l+k.r)/2,k.t+7); ctx.restore();
     }
@@ -748,7 +777,7 @@
     for(const o of liste){
       if(o.phase!=="suchen"||!o.r||!o.r.versuch||o.r.versuch==="sofort"||o.s.idx==null)continue;
       const p=orte.get(o.s.idx); if(!p)continue;
-      if(o.r.hilft)continue;
+      if(o.r.hilft||(gem&&!hell(o.s.idx)))continue;
       const fach=gem?p:isiFach(p,o.u.side), puls=0.5+0.5*Math.sin(clk*9);
       ctx.save(); ctx.strokeStyle="#f2d75a"; ctx.globalAlpha=0.55+0.4*puls; ctx.lineWidth=2.6; isiRaute(fach.x,fach.y+9,36+7*puls,18+3.5*puls); ctx.stroke(); ctx.restore();
       if(!gem)isiText("?",o.x,o.y-62-3*puls,"#f2d75a",22+4*puls,"800");
@@ -823,10 +852,10 @@
     }
     ctx.restore();
     // ---- Zaehlung an den Beweistischen: nach der Kamera gezeichnet, damit ein Heranfahren sie nie anschneidet ----
-    for(const side of [0,1]){
+    if(!gem)for(const side of [0,1]){
       const x=side===0?66:W-66, funde=isiFunde(art,liste,side), gesamt=[...orte.values()].filter(p=>p.aktiv[side]).length;
       isiTafel(x-58,314,116,36,farben[side]);
-      isiText(ISPY_GEMEINSAM_SPIEL?"Geöffnet "+funde.orte:"Akte "+funde.orte+" von "+gesamt,x,324,"#f2efe6",13,"800");
+      isiText("Akte "+funde.orte+" von "+gesamt,x,324,"#f2efe6",13,"800");
       isiText("★"+funde.stufen[1]+"  ★★"+funde.stufen[2]+"  ★★★"+funde.stufen[3],x,340,"#f2d75a",11);
     }
   }

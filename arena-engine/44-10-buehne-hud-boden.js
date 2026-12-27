@@ -253,11 +253,13 @@
       :BB().schatzsuche?(ISPY_GEMEINSAM_SPIEL?"am Rätseln":"an den Fundorten")
       :BB().gauntlet?"ausgeschieden"
       :"aufgetreten";
-    document.querySelectorAll(".scoreline .tname em").forEach(e=>{
+    document.querySelectorAll(".scoreline .tname em").forEach((e,seite)=>{
       if(e.dataset.origHtml===undefined)e.dataset.origHtml=e.innerHTML;
       // Nur schreiben, wenn sich der Text aendert: dieses Element wurde bei JEDEM Bild neu aufgebaut
       // (Style-/Layout-Invalidierung je Bild, Fix-Paket B Schach-Ruckler-Pruefung) -- reine Anzeige.
-      const neu=e.dataset.origHtml.replace(/im Kampf/g,auftrittsWort);
+      // I-Spy gemeinsam: die Zahl der geoeffneten Raetsel steht oben in der Mannschaftskarte.
+      const geoeffnet=BB().schatzsuche&&ISPY_GEMEINSAM_SPIEL&&ispyIsoAktiv()?" · "+isiGeoeffnet(BB(),isiSt.liste,seite)+" geöffnet":"";
+      const neu=e.dataset.origHtml.replace(/im Kampf/g,auftrittsWort+geoeffnet);
       if(e.innerHTML!==neu)e.innerHTML=neu;});
     // Nicht mehr per innerHTML-Restore (Fable-Fund Runde 2, s. updateHudFeldspiel) —
     // #klsuffix ist ein eigenes Element, das die Live-Spans #clock/#phase nie beruehrt.
