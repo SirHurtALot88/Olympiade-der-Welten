@@ -1,0 +1,220 @@
+/**
+ * KLUB-PLAN (27.12., Paket K2, `docs/regeln/klub-plan.md`): jeder KI-Klub führt einen Plan mit Ziel, Töpfen, Schwächen, Kader und Wünschen.
+ * Geprüft wird die Wirkung: die Töpfe gehen genau auf, jeder zahlungsfähige Klub will jemanden, der Plan verrät keine Werte, erreicht keinen Menschen,
+ * wird nur aus Anlass neu gerechnet, und ohne die Regel passiert nichts.
+ */
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { aktualisiereKlubPlaene, berechneKlubPlan, klubPlanAnlaesse, klubPlanToepfeFuer, klubPlanVon } from "@/lib/ai/klub-plan";
+import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
+import { nebelKasseFuerBrowser, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
+import { klubPlanRegelFuer, stempleKlubPlanRegel, stempleKlubPlanRegelNeuesSpiel } from "@/lib/resolve/klub-plan";
+
+const DISZIPLINEN = ["d-1", "d-2", "d-3", "d-4"];
+const ENV = ["OLY_KLUB_PLAN", "NEXT_PUBLIC_OLY_KLUB_PLAN"] as const;
+const gemerkt: Record<string, string | undefined> = {};
+
+function makeTeam(teamId: string, cash: number, humanControlled = false): Team {
+  return { teamId, shortCode: teamId, name: teamId, budget: 325, cash, identityId: teamId, humanControlled, rosterLimit: 14, logoPath: null } as Team;
+}
+
+function makePlayer(id: string, werte: number[], marktwert: number): Player {
+  return {
+    id,
+    name: `Spieler ${id}`,
+    rating: 50,
+    marketValue: marktwert,
+    salaryDemand: 2,
+    className: "Hero",
+    race: "Human",
+    alignment: "neutral",
+    gender: "n/a",
+    subclasses: [],
+    traitsPositive: [],
+    traitsNegative: [],
+    coreStats: { pow: 50, spe: 50, men: 50, soc: 50 },
+    preferredDisciplineIds: [],
+    disciplineRatings: Object.fromEntries(DISZIPLINEN.map((d, i) => [d, werte[i % werte.length]!])),
+    disciplineTierCounts: { above20: 0, above40: 0, above60: 0, above80: 0 },
+    fatigue: 0,
+    form: 0,
+    potential: 0,
+    trainingMode: "mittel",
+    currentXP: 0,
+    injuryStatus: "healthy",
+  } as unknown as Player;
+}
+
+const KI = ["K-REICH", "K-ARM", "K-MITTE"];
+const ALLE = ["M-M", "B-B", ...KI];
+const KASSE: Record<string, number> = { "M-M": 200, "B-B": 200, "K-REICH": 400, "K-ARM": 2, "K-MITTE": 60 };
+const STAERKE: Record<string, number> = { "M-M": 80, "B-B": 70, "K-REICH": 55, "K-ARM": 35, "K-MITTE": 45 };
+
+/** Zwei Menschen und drei KI-Klubs (reich, arm, mittel) mit je 12 Spielern, dazu freie Spieler. */
+function spielstand(extra?: (s: GameState) => void): GameState {
+  const players: Player[] = [];
+  const rosters: Array<Record<string, unknown>> = [];
+  for (const team of ALLE) {
+    for (let i = 0; i < 12; i += 1) {
+      const id = `${team}-${i}`;
+      players.push(makePlayer(id, [STAERKE[team]! + ((i * 7) % 11), STAERKE[team]! - ((i * 3) % 9), STAERKE[team]! + ((i * 5) % 13), STAERKE[team]!], 4 + i));
+      rosters.push({ id: `r-${id}`, teamId: team, playerId: id, contractLength: i % 3 === 0 ? 1 : 3, salary: team === "K-ARM" ? 3 : 2 });
+    }
+  }
+  for (let i = 0; i < 30; i += 1) players.push(makePlayer(`f${i}`, [40 + ((i * 3) % 55), 40 + ((i * 7) % 55), 40 + ((i * 11) % 55), 40], 3 + (i % 20)));
+  const ids = Array.from({ length: 10 }, (_, i) => `season-1-matchday-${i + 1}`);
+  const state = {
+    gamePhase: "season_active",
+    season: { id: "season-1", name: "Season 1", year: 2028, currentMatchday: 3, matchdayIds: ids },
+    seasonState: {
+      seasonId: "season-1",
+      schedule: [],
+      standings: {},
+      matchdayResults: [
+        { seasonId: "season-1", matchdayId: ids[0] },
+        { seasonId: "season-1", matchdayId: ids[1] },
+      ],
+      teamControlSettings: Object.fromEntries(
+        ALLE.map((teamId) => [teamId, { teamId, controlMode: KI.includes(teamId) ? "ai" : "manual", ownerId: KI.includes(teamId) ? "ai" : teamId === "M-M" ? "user_local" : "franky_remote_placeholder", ownerSlot: "user" }]),
+      ),
+    },
+    matchdayState: { matchdayId: ids[2], status: "open", resolvedFixtureIds: ids.slice(0, 2) },
+    teams: ALLE.map((teamId) => makeTeam(teamId, KASSE[teamId]!, !KI.includes(teamId))),
+    players,
+    rosters,
+    disciplines: DISZIPLINEN.map((id, i) => ({ id, name: id, category: i % 2 ? "speed" : "power", weight: 1 })),
+    transferHistory: [],
+    teamIdentities: [],
+  } as unknown as GameState;
+  extra?.(state);
+  return state;
+}
+
+const mitRegel = (extra?: (s: GameState) => void) => stempleKlubPlanRegelNeuesSpiel(spielstand(extra));
+
+describe("Klub-Plan", () => {
+  beforeEach(() => {
+    for (const n of ENV) {
+      gemerkt[n] = process.env[n];
+      delete process.env[n];
+    }
+  });
+  afterEach(() => {
+    for (const n of ENV) {
+      if (gemerkt[n] === undefined) delete process.env[n];
+      else process.env[n] = gemerkt[n];
+    }
+  });
+
+  it("Stempel: nur neue Spiele, Rückweg alt bleibt alt", () => {
+    expect(klubPlanRegelFuer(spielstand())).toBe("alt");
+    expect(klubPlanRegelFuer(stempleKlubPlanRegel(spielstand()))).toBe("alt");
+    expect(klubPlanRegelFuer(mitRegel())).toBe("neu");
+    process.env.OLY_KLUB_PLAN = "alt";
+    const alt = mitRegel();
+    delete process.env.OLY_KLUB_PLAN;
+    expect(klubPlanRegelFuer(stempleKlubPlanRegel(alt))).toBe("alt");
+    process.env.OLY_KLUB_PLAN = "alt-sofort";
+    expect(aktualisiereKlubPlaene(mitRegel()).seasonState.klubPlan).toBeUndefined();
+  });
+
+  it("ohne Regel ändert sich nichts", () => {
+    const state = spielstand();
+    expect(aktualisiereKlubPlaene(state)).toBe(state);
+    expect(klubPlanVon(state, "K-REICH")).toBeNull();
+  });
+
+  it("nur KI-Klubs bekommen einen Plan, Menschen nie", () => {
+    const state = aktualisiereKlubPlaene(mitRegel());
+    expect(Object.keys(state.seasonState.klubPlan ?? {}).sort()).toEqual([...KI].sort());
+    expect(klubPlanVon(state, "M-M")).toBeNull();
+  });
+
+  it("die Töpfe ergeben zusammen genau Kasse plus sichere Einnahmen", () => {
+    const state = aktualisiereKlubPlaene(mitRegel());
+    for (const teamId of KI) {
+      const t = klubPlanToepfeFuer(state, teamId, state.seasonState.klubPlan![teamId]!.anteile);
+      const summe = t.gehalt + t.kredit + t.reserve + t.verlaengern + t.kaufen + t.bauen + t.gesperrt;
+      expect(Math.round(summe * 100)).toBe(Math.round(Math.max(0, t.gesamt) * 100));
+      expect(Math.round(t.gesamt * 100)).toBe(Math.round((t.kasse + t.sichereEinnahmen) * 100));
+    }
+  });
+
+  it("jeder zahlungsfähige Klub hat höchstens 8 Wünsche, mindestens einen, nie eigene Spieler und höchstens 3 Schwächen", () => {
+    const state = aktualisiereKlubPlaene(mitRegel());
+    for (const teamId of KI) {
+      const plan = state.seasonState.klubPlan![teamId]!;
+      const toepfe = klubPlanToepfeFuer(state, teamId, plan.anteile);
+      expect(plan.schwaechen.length).toBeLessThanOrEqual(3);
+      expect(plan.wuensche.length).toBeLessThanOrEqual(8);
+      if (toepfe.fehlbetrag <= 0) expect(plan.wuensche.length).toBeGreaterThan(0);
+      const eigene = new Set(state.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
+      for (const w of plan.wuensche) {
+        expect(eigene.has(w.playerId)).toBe(false);
+        expect(w.besitzerTeamId).not.toBe(teamId);
+        if (w.weg === "vertragsende") expect(w.hoechstpreis).toBe(0);
+      }
+      for (const zeile of plan.kader) expect(eigene.has(zeile.playerId)).toBe(true);
+    }
+  });
+
+  it("der Plan verrät keine Werte fremder Spieler", () => {
+    const state = aktualisiereKlubPlaene(mitRegel());
+    for (const plan of Object.values(state.seasonState.klubPlan ?? {})) {
+      for (const w of plan.wuensche) expect(Object.keys(w).sort()).toEqual(["besitzerTeamId", "disciplineId", "hoechstpreis", "playerId", "seit", "weg"]);
+      for (const zeile of plan.kader) expect(Object.keys(zeile).every((k) => ["playerId", "urteil", "grund", "mindestpreis"].includes(k))).toBe(true);
+      expect(JSON.stringify(plan).length).toBeLessThan(3500);
+    }
+  });
+
+  it("ist deterministisch und wird ohne Anlass nicht neu gerechnet", () => {
+    const einmal = aktualisiereKlubPlaene(mitRegel());
+    expect(einmal.seasonState.klubPlan).toEqual(aktualisiereKlubPlaene(mitRegel()).seasonState.klubPlan);
+    expect(aktualisiereKlubPlaene(einmal)).toBe(einmal);
+    expect(klubPlanAnlaesse(einmal, "K-REICH", einmal.seasonState.klubPlan!["K-REICH"])).toEqual([]);
+  });
+
+  it("rechnet aus Anlass neu: verkaufter Spieler, weggekaufter Wunsch, Spieltag 5, neue Saison", () => {
+    const eins = aktualisiereKlubPlaene(mitRegel());
+    const plan = eins.seasonState.klubPlan!["K-REICH"]!;
+    const gehalten = plan.kader.find((z) => z.urteil !== "abgeben")!;
+    const ohne: GameState = { ...eins, rosters: eins.rosters.filter((r) => r.playerId !== gehalten.playerId) };
+    expect(klubPlanAnlaesse(ohne, "K-REICH", plan)).toContain("verkauft");
+    const wunsch = plan.wuensche[0]!;
+    const weg: GameState = {
+      ...eins,
+      rosters: [...eins.rosters.filter((r) => r.playerId !== wunsch.playerId), { id: "r-neu", teamId: wunsch.besitzerTeamId === "M-M" ? "B-B" : "M-M", playerId: wunsch.playerId, contractLength: 3, salary: 2 } as never],
+    };
+    expect(klubPlanAnlaesse(weg, "K-REICH", plan)).toContain("wunsch_weg");
+    const spaeter: GameState = {
+      ...eins,
+      seasonState: { ...eins.seasonState, matchdayResults: eins.season.matchdayIds.slice(0, 5).map((matchdayId) => ({ seasonId: "season-1", matchdayId })) as never },
+    };
+    expect(klubPlanAnlaesse(spaeter, "K-REICH", plan)).toContain("spieltag5");
+    const neueSaison: GameState = { ...eins, season: { ...eins.season, id: "season-2" }, seasonState: { ...eins.seasonState, seasonId: "season-2" } };
+    expect(klubPlanAnlaesse(neueSaison, "K-REICH", plan)).toContain("neue_saison");
+    expect(klubPlanVon(neueSaison, "K-REICH")).toBeNull();
+  });
+
+  it("fehlt Geld für die Gehälter, kommt etwas auf den Verkaufszettel", () => {
+    const pleite = mitRegel((s) => {
+      s.teams = s.teams.map((t) => (t.teamId === "K-ARM" ? { ...t, cash: -500 } : t));
+      // Über dem Mindestkader von 12, sonst darf niemand gehen.
+      for (const id of ["K-ARM-12", "K-ARM-13"]) {
+        s.players.push(makePlayer(id, [30, 30, 30, 30], 3));
+        s.rosters.push({ id: `r-${id}`, teamId: "K-ARM", playerId: id, contractLength: 3, salary: 3 } as never);
+      }
+    });
+    const plan = berechneKlubPlan(pleite, "K-ARM");
+    expect(klubPlanToepfeFuer(pleite, "K-ARM", plan.anteile).fehlbetrag).toBeGreaterThan(0);
+    expect(plan.kader.some((z) => z.urteil === "abgeben" && z.mindestpreis != null)).toBe(true);
+  });
+
+  it("der Browser bekommt den Plan nie, und beim Speichern bleibt der Plan des Servers", () => {
+    const server = aktualisiereKlubPlaene(mitRegel());
+    const browser = nebelKasseFuerBrowser(server, "user_local");
+    expect(browser.seasonState.klubPlan).toBeUndefined();
+    const zurueck = uebernehmeServerKassen(browser, server, "user_local");
+    expect(zurueck.seasonState.klubPlan).toEqual(server.seasonState.klubPlan);
+  });
+});

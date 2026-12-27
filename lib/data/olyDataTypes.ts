@@ -226,6 +226,61 @@ export type KiMerklisteEintrag = {
   stand: string | null;
 };
 
+/**
+ * KLUB_PLAN (27.12., `lib/ai/klub-plan.ts`, Doku `docs/regeln/klub-plan.md`): der Plan EINES KI-Klubs. Geheim: verlaesst den Server nie (`nebel-kasse-filter.ts`).
+ * Betraege der Geldtoepfe werden live gerechnet (`klubPlanToepfeFuer`), gespeichert ist nur die Aufteilung (`anteile`).
+ */
+export type KlubPlanZiel = "titel" | "aufstieg" | "mitte" | "klassenerhalt" | "umbau";
+export type KlubPlanUrteil = "halten" | "verlaengern" | "abgeben" | "offen";
+export type KlubPlanWeg = "kasse" | "raten" | "erst_verkaufen" | "vertragsende" | "sommer";
+export type KlubPlanBauFokus = "reha" | "training" | "scouting" | "arena";
+
+export type KlubPlanSchwaeche = {
+  disciplineId: string;
+  /** Erreichbare Punkte: so viele Punkte mehr bringt ein besserer Spieler in den offenen Duellen (Erwartungswert). */
+  punkte: number;
+  duelle: number;
+  /** Disziplinrang des Klubs in seiner Liga. */
+  rang: number;
+};
+
+/** Nur Spieler mit einem Urteil stehen hier; alle anderen des Kaders sind „offen“. */
+export type KlubPlanKaderZeile = {
+  playerId: string;
+  urteil: Exclude<KlubPlanUrteil, "offen">;
+  grund: "kern" | "stamm" | "talent" | "schwaeche" | "fehlkauf" | "sitzt" | "alt" | "entbehrlich" | "geld";
+  /** Nur bei „abgeben“: darunter gibt er ihn nicht her (C). */
+  mindestpreis?: number;
+};
+
+export type KlubPlanWunsch = {
+  playerId: string;
+  /** `null` = vertragslos. */
+  besitzerTeamId: string | null;
+  /** Die Schwaeche, die er loest; `null` = allgemeine Verstaerkung. */
+  disciplineId: string | null;
+  hoechstpreis: number;
+  /** Spieltag, an dem der Spieler auf die Liste kam. */
+  seit: string | null;
+  weg: KlubPlanWeg;
+};
+
+export type KlubPlan = {
+  seasonId: string;
+  matchdayId: string | null;
+  /** In dieser Saison schon erledigte Anlaesse (fester Zeitpunkt oder Ereignis). */
+  anlaesse: string[];
+  ziel: KlubPlanZiel;
+  anteile: { verlaengern: number; kaufen: number; bauen: number };
+  kaderZiel: number;
+  bauFokus: KlubPlanBauFokus;
+  schwaechen: KlubPlanSchwaeche[];
+  kader: KlubPlanKaderZeile[];
+  wuensche: KlubPlanWunsch[];
+  /** Merker fuer die Ereignis-Anlaesse: feste Einnahmen, verletzte Kernspieler, Kasse unter Reserve. */
+  merker: { einnahmen: number; verletzt: string[]; knapp: boolean };
+};
+
 /** KB1a (19.12.): ein Gebot eines KI-Teams auf einen Spieler eines fremden Teams, gerechnet im Fenster-/Spieltagsabschluss. Noch keine Buchung. */
 export type KiGebot = {
   teamId: string;
@@ -5896,6 +5951,10 @@ export type SeasonState = {
   moralLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_VERKAUF_LEISTUNG (23.12., lib/resolve/ki-verkauf-leistung.ts): Wechselliste der laufenden Saison. */
   kiVerkaufLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_PLAN (27.12., lib/resolve/klub-plan.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */
+  klubPlanRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KLUB_PLAN (lib/ai/klub-plan.ts): ein Plan je KI-Klub. Geheim, geht nie an den Browser. */
+  klubPlan?: Record<string, KlubPlan> | null;
   /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */
   kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** START_ZIELE (22.12., lib/resolve/start-ziele.ts): Wechselliste der laufenden Saison. */
