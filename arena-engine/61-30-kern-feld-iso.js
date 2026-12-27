@@ -147,20 +147,23 @@
   // Hoechstgroesse: Riesen wuerden Mitspieler und deren Schild verdecken, deshalb endet das Figurenmass bei FELD_ISO_MAX_GROESSE.
   const FELD_ISO_MAX_GROESSE=1.15;
   const feldIsoMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>FELD_ISO_MAX_GROESSE?FELD_ISO_MAX_GROESSE/g:1; };
-  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort,fest){
-    const s=feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
+  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort,fest,schritt){
+    const s=feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,ani:u.vizAniPhase};
     u.vx=s.dx; u.vy=s.dy;
     if(blick&&!u.vx&&!u.vy)u.tgt=blick;
     if(pose&&pose.sturz){ u.vx=0; u.vy=0; }
     if(pose&&pose.angriff){ u.vx=0; u.vy=0; u.lunge=0.1; u.tgt=pose.angriff; }
     if(fest){ u.vx=0; u.vy=0; u.tgt=fest; }
     const c=feldIsoMass(u)*(pose&&pose.sturz?1.15:1), k2=c!==1?Object.assign({},kr,{fig:kr.fig*c}):kr;
+    // Schrittbild aus dem Weg (11-01): nur wer sich gerade bewegt; im Stehen bleibt die Standpose.
+    const phase=laufPhaseAusWeg(u,px,py,fsT,(schritt||LAUF_SCHRITT)*k2.fig);
+    u.vizAniPhase=(u.vx||u.vy)?phase:null;
     // Sturz: die Figur kippt um ihren Fusspunkt vom Gegner weg und bleibt liegen. Die eigenen Treffer-Bilder enden bei vielen Figuren im Stehen.
     const kipp=pose&&pose.sturz?(pose.kipp==null?1:pose.kipp)*(pose.seite||1)*1.38:0;
     ctx.save();
     if(kipp){ ctx.translate(px,py-6); ctx.rotate(kipp); ctx.translate(-px,-(py-6)); }
-    try{ kernFigurZeichnen(k2,u,px,py-kr.koerperHoch,spieler); }
-    finally { ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; }
+    try{ kernFigurZeichnen(k2,u,px,py-kr.koerperHoch+laufFussVersatz(u)*k2.fig,spieler); }
+    finally { ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; if(alt.ani===undefined)delete u.vizAniPhase; else u.vizAniPhase=alt.ani; }
   }
   // Entzerrung im Bild, NUR quer zur Spielrichtung (qx,qy): die Stelle in Spielrichtung (Anspiellinie, erstes Down) bleibt die gerechnete.
   // Grosse Figuren brauchen mehr Platz.
@@ -295,7 +298,7 @@
       q.hub=cfg.sprung?cfg.sprung(q.u):0;
       const blick=cfg.blick?cfg.blick(q.u):null;
       const fest=cfg.blickFest?cfg.blickFest(q.u):null;
-      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest);
+      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest,cfg.schritt);
       dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):q.vorn?py+300:py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
       schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
     }

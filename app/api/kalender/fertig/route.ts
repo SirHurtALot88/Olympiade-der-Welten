@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import { aktualisiereKlubPlaene } from "@/lib/ai/klub-plan";
 import { fuehreAssistentAus } from "@/lib/assistent/assistent-lauf";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
@@ -89,7 +90,16 @@ export async function POST(request: Request) {
     const ergebnis = meldeKalenderFertig(save.gameState, { teamId, wocheNr, fertig: body.fertig !== false }, writeAuth.room?.state ?? null);
     if (!ergebnis.ok) return NextResponse.json({ ok: false, reason: ergebnis.grund, meldung: ergebnis.meldung }, { status: 409 });
 
-    persistence.saveSingleplayerState(saveId, ergebnis.gameState);
+    // Ist die Woche für alle vorbei, planen die KI-Klubs neu, falls sich ihre Lage geändert hat (K2, nur neue Spiele, synchron wie oben).
+    let gameState = ergebnis.gameState;
+    if (ergebnis.weiter) {
+      try {
+        gameState = aktualisiereKlubPlaene(gameState);
+      } catch (error) {
+        console.warn("[klub-plan] nach der Kalenderwoche uebersprungen:", error);
+      }
+    }
+    persistence.saveSingleplayerState(saveId, gameState);
     // Was beim Ende der Woche passiert (Klubs antworten usw.). Ein Fehlschlag darf die beendete Woche nicht zuruecknehmen.
     if (ergebnis.weiter) {
       const frei = beginneLauf(wochenLaufSchluessel(saveId));

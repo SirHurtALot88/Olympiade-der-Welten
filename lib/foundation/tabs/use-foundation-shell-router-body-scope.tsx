@@ -387,6 +387,7 @@ import { computeTeamBuildingUpkeepRows, computeTeamBuildingCost } from "@/lib/fo
 import { countTeamSeasonInjuries } from "@/lib/foundation/team-history-health-metrics";
 import { usePlayerDirectorySlice } from "@/lib/foundation/use-player-directory-slice";
 import { useSeasonRatingsSlice } from "@/lib/foundation/use-season-ratings-slice";
+import { merkeListenUnveraendert, nachladeVersion } from "@/lib/foundation/nachlade-version";
 import { usePlayerDirectorySortWorker } from "@/lib/foundation/use-player-directory-sort-worker";
 import { useSeasonDerivations } from "@/lib/foundation/use-season-derivations";
 import { useTeamOverviewSlice } from "@/lib/foundation/use-team-overview-slice";
@@ -1474,7 +1475,11 @@ export function useFoundationShellRouterBodyScope({
   const shouldLoadSeasonLedger = shouldBuildPlayerDirectory;
   const shouldLoadSeasonRatings = shouldBuildPlayerRatings || shouldBuildTrainingView;
   const shouldFetchSeasonRatingsFromApi = shouldLoadSeasonRatings && !shouldLoadSeasonLedger;
-  const seasonContentSignature = useMemo(() => buildGameStateContentSignature(gameState), [gameState]);
+  // Kennung der geladenen Listen: bleibt stehen, wenn ein eigener Klick an ihnen nichts ändert (`nachlade-version.ts`).
+  const seasonContentSignature = useMemo(
+    () => buildGameStateContentSignature({ ...gameState, saveVersion: nachladeVersion(activeSaveId, gameState.saveVersion ?? 0) }),
+    [activeSaveId, gameState],
+  );
   // Auch der Teams-Tab braucht den Directory-Slice: seine Kader-/Verträge-
   // Rostertabelle zeigt pro Spieler ausklappbare Disziplin-PPs, und die stehen
   // nur im SERVER-gerechneten Slice richtig drin (der Client hält den kompakten
@@ -2202,7 +2207,10 @@ export function useFoundationShellRouterBodyScope({
           return true;
         }
         if (response.ok && payload.success && payload.saveVersion != null) {
-          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+          setGameState((current) => {
+            merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
+            return { ...current, saveVersion: payload.saveVersion };
+          });
         }
         return Boolean(response.ok && payload.success);
       } catch (error) {
@@ -2231,7 +2239,10 @@ export function useFoundationShellRouterBodyScope({
           return true;
         }
         if (response.ok && payload.success && payload.saveVersion != null) {
-          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+          setGameState((current) => {
+            merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
+            return { ...current, saveVersion: payload.saveVersion };
+          });
         }
         return Boolean(response.ok && payload.success);
       } catch (error) {
@@ -2270,7 +2281,11 @@ export function useFoundationShellRouterBodyScope({
           return false;
         }
         if (payload.saveVersion != null) {
-          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+          setGameState((current) => {
+            // Nur das Schließen ändert keine Liste; eine gewählte Ansage wirkt im Spiel.
+            if (!wahl) merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
+            return { ...current, saveVersion: payload.saveVersion };
+          });
         }
         return true;
       } catch (error) {
@@ -2308,7 +2323,10 @@ export function useFoundationShellRouterBodyScope({
           return true;
         }
         if (response.ok && payload.success && payload.saveVersion != null) {
-          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+          setGameState((current) => {
+            merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
+            return { ...current, saveVersion: payload.saveVersion };
+          });
         }
         return Boolean(response.ok && payload.success);
       } catch (error) {
@@ -2344,7 +2362,10 @@ export function useFoundationShellRouterBodyScope({
           return true;
         }
         if (response.ok && payload.success && payload.saveVersion != null) {
-          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+          setGameState((current) => {
+            merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
+            return { ...current, saveVersion: payload.saveVersion };
+          });
         }
         return Boolean(response.ok && payload.success);
       } catch (error) {
@@ -10747,6 +10768,30 @@ export function useFoundationShellRouterBodyScope({
     return () => window.clearTimeout(timer);
   }, [activeView]);
 
+  /**
+   * Führt diese Abgabe gleich in die Arena? Nur von der Einsatzliste, nur wenn kein eigenes Team mehr offen ist und -- online --
+   * alle Menschen abgegeben haben (dieselbe Regel wie beim globalen „Weiter“). Die Einsatzliste fragt das schon VOR dem Speichern,
+   * damit der Server die Ansage im selben Schreibvorgang schließt.
+   */
+  const arenaFolgtNachAbgabe = (abgabe: Pick<LineupDraft, "seasonId" | "matchdayId" | "teamId" | "entries">) => {
+    if ((activeView !== "lineup" && activeView !== "lineupV2") || abgabe.matchdayId !== gameState.matchdayState.matchdayId) {
+      return false;
+    }
+    const andereEntwuerfe = (gameState.seasonState.lineupDrafts ?? []).filter(
+      (entry) => !(entry.seasonId === abgabe.seasonId && entry.matchdayId === abgabe.matchdayId && entry.teamId === abgabe.teamId),
+    );
+    const bereitschaft = buildMatchdayReadinessTeamsFromState({
+      teams: gameState.teams,
+      controlModeByTeamId: resolvedTeamControlSettings,
+      lineupDrafts: [...andereEntwuerfe, abgabe],
+      seasonId: gameState.season.id,
+      matchdayId: abgabe.matchdayId,
+    });
+    return (
+      evaluateMatchdayHumanReadiness(bereitschaft.filter((team) => canManageTeamId(team.id))).pendingTeamIds.length === 0 &&
+      canJumpToArenaAfterLineupSave({ isOnlineGame: isOnlineSaveMode(activeSaveGameMode), activeTeamReady: true, teams: bereitschaft })
+    );
+  };
   const handleHumanLineupSaved = (payload: {
     saveId: string;
     seasonId: string;
@@ -10774,31 +10819,9 @@ export function useFoundationShellRouterBodyScope({
 
     skipNextFullPersistCountRef.current += 1;
 
-    // ABGEGEBEN HEISST: AB IN DIE ARENA (24.12., ein Klick weniger). Nur beim Abgeben von der Einsatzliste, nur wenn kein eigenes
-    // Team mehr offen ist und -- online -- alle Menschen abgegeben haben (dieselbe Regel wie beim globalen „Weiter“).
-    if (
-      !payload.silent &&
-      (activeView === "lineup" || activeView === "lineupV2") &&
-      payload.matchdayId === gameState.matchdayState.matchdayId &&
-      isTeamMatchdayLineupSubmitted(payload.draft as LineupDraft | null | undefined)
-    ) {
-      const andereEntwuerfe = (gameState.seasonState.lineupDrafts ?? []).filter(
-        (entry) => !(entry.seasonId === payload.seasonId && entry.matchdayId === payload.matchdayId && entry.teamId === payload.teamId),
-      );
-      const bereitschaft = buildMatchdayReadinessTeamsFromState({
-        teams: gameState.teams,
-        controlModeByTeamId: resolvedTeamControlSettings,
-        lineupDrafts: [...andereEntwuerfe, payload.draft as LineupDraft],
-        seasonId: gameState.season.id,
-        matchdayId: payload.matchdayId,
-      });
-      const eigeneOffen = evaluateMatchdayHumanReadiness(bereitschaft.filter((team) => canManageTeamId(team.id))).pendingTeamIds;
-      if (
-        eigeneOffen.length === 0 &&
-        canJumpToArenaAfterLineupSave({ isOnlineGame: isOnlineSaveMode(activeSaveGameMode), activeTeamReady: true, teams: bereitschaft })
-      ) {
-        setFoundationView("matchdayArena", setActiveView, { push: true });
-      }
+    // ABGEGEBEN HEISST: AB IN DIE ARENA (24.12., ein Klick weniger). Nur beim Abgeben von der Einsatzliste.
+    if (!payload.silent && isTeamMatchdayLineupSubmitted(payload.draft as LineupDraft | null | undefined) && arenaFolgtNachAbgabe(payload.draft as LineupDraft)) {
+      setFoundationView("matchdayArena", setActiveView, { push: true });
     }
 
     if (payload.draft) {
@@ -14185,6 +14208,7 @@ export function useFoundationShellRouterBodyScope({
     globalNextTitle,
     handleFormCardPlanSaved,
     handleHumanLineupSaved,
+    arenaFolgtNachAbgabe,
     handleManagerTeamSelect,
     historyAllSeasonsSelected,
     historyClassFilter,

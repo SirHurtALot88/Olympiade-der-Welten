@@ -145,8 +145,8 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Server, Spielstände, Meldungen, Spiegel, Deploy | `docs/regeln/server-betrieb.md`, `spieler-ausgaben.md` | jeder Zugriff darauf |
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |
 | ESLint-Regeln, Altlastliste | `docs/regeln/lint-regeln.md` | `oly/*` meldet |
-|Kalender, Sommergeld|`docs/regeln/saison-kalender.md`, `sommer-geld.md`|Zeit|
-| Klubs untereinander: Gedächtnis, Gespräch, Kredit, Leihe, Rückkauf, Interesse, Vermittler, „Zu haben“ | `docs/regeln/klub-*.md`, `leihe.md`, `klausel-rueckkauf.md`, `interesse-stufen.md`, `vermittler-bieter.md`, `zu-haben.md` | Markt |
+|Kalender, Sommergeld, Tempo|`docs/regeln/saison-kalender.md`, `sommer-geld.md`, `tempo-messen.md`|Zeit|
+| Klubs untereinander: Gedächtnis, Gespräch, Leihe, Rückkauf, Interesse, Vermittler, „Zu haben“ | `docs/regeln/klub-*.md`, `leihe.md`, `klausel-rueckkauf.md`, `interesse-stufen.md`, `vermittler-bieter.md`, `zu-haben.md` | Markt |
 | Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele) | `docs/regeln/start-ziele.md`, `liebling-ziel.md`, `vorstand-ziele.md` | Vorstandsziele, Sponsorwahl |
 | Ereignis-Briefe (Welt sperrt „Weiter“), Marketing-Aktionen | `docs/regeln/ereignisse.md`, `marketing-aktionen.md` | Ereignisse, Postfach |
 | Arenabote | `docs/regeln/zeitung.md` | jede Zeitungsänderung |

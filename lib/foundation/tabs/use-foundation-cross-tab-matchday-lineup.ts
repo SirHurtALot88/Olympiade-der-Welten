@@ -172,6 +172,8 @@ export function useFoundationCrossTabMatchdayLineup(input: {
   const aiLineupEnsureRunStartedRef = useRef<Set<string>>(new Set());
   const aiLineupEnsureAttemptsRef = useRef<Map<string, number>>(new Map());
   const aiLineupEnsureAbortRef = useRef<AbortController | null>(null);
+  const standVersionRef = useRef(input.gameState.saveVersion);
+  standVersionRef.current = input.gameState.saveVersion;
 
   const homeCurrentLineupDraft = useMemo(() => {
     if (!shouldBuildMatchdayDerivations) {
@@ -413,7 +415,10 @@ export function useFoundationCrossTabMatchdayLineup(input: {
           // Erst jetzt gilt der Lauf als erledigt. Eine Ablehnung bleibt offen und wird beim
           // naechsten Betreten der Arena erneut versucht.
           aiLineupEnsureRunStartedRef.current.add(runKey);
-          await input.loadSave(input.activeSaveId, input.foundationSaveMode, { compactInitial: true });
+          // Hat der Lauf nichts aufgestellt und steht der Browser schon auf dieser Version, gibt es nichts neu zu holen.
+          if (payload.summary?.savedTeams !== 0 || payload.saveVersion == null || payload.saveVersion !== standVersionRef.current) {
+            await input.loadSave(input.activeSaveId, input.foundationSaveMode, { compactInitial: true });
+          }
         }
         return payload;
       } catch (error) {

@@ -485,7 +485,7 @@
     rand:{seite:200,oben:126,unten:122}, bildMitte:0.55,
     mass:hkIsoMass, passen:hsiPassen, ganz:hsiGanz,
     hintergrund:hsiHintergrund, boden:hsiBoden, dinge:hsiDinge, ball:hsiBall, stellung:hsiStellung, blick:hsiBlick, blickFest:hsiBlickFest,
-    figur:hsiFigur, schild:hsiSchild, marken:hsiMarken
+    figur:hsiFigur, schritt:100, schild:hsiSchild, marken:hsiMarken
   });
   // Lesesonde (Sichtpruefung, Aufnahmen): Bildpunkte, Blickrichtung und was gerade laeuft. Read-only.
   // Die grosse Tor-Karte der App (70-01) entfaellt in der Iso-Ansicht: sie laege auf der Kopfleiste, der Ruf steht schon am Tor.

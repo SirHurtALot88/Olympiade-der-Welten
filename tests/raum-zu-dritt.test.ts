@@ -13,6 +13,7 @@ import {
   applyGameModeOwnership,
 } from "@/lib/foundation/team-control-settings";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { entsperreSpielstand, sperreSpielstand } from "@/lib/persistence/schreibsperre";
 import { resetDatabaseForTests } from "@/lib/persistence/sqlite";
 import { resolveRoomParticipantActiveOwnerId } from "@/lib/room/online-room-model";
 import { RAUM_VOLL_MELDUNG } from "@/lib/room/room-session-fehler";
@@ -191,4 +192,22 @@ describe("mit Spielstand", () => {
     },
     AUFBAU_ZEITGRENZE_MS,
   );
+});
+
+describe("ein langer Lauf rechnet auf dem Spielstand des Raums", () => {
+  it("Teams umteilen wird mit der Meldung des Laufs abgelehnt, die Zuordnung im Raum bleibt; danach geht es", () => {
+    const { room, code, a, b } = raumZuDritt();
+    const { saveId } = room.state.multiplayerRoom;
+    const vorher = teamsVon(room, b.participantId);
+    const auswahl = { chrisTeamIds: teamsVon(room, a.participantId), frankyTeamIds: vorher.slice(1), ramonaTeamIds: [] };
+    sperreSpielstand(saveId, "Die Klubs verhandeln gerade.");
+    try {
+      expect(applyRoomTeamSelection(code, a.seatToken, auswahl)).toEqual({ ok: false, error: "Die Klubs verhandeln gerade." });
+      expect(teamsVon(getRoom(code)!, b.participantId)).toEqual(vorher);
+    } finally {
+      entsperreSpielstand(saveId);
+    }
+    expect(applyRoomTeamSelection(code, a.seatToken, auswahl).ok).toBe(true);
+    expect(teamsVon(getRoom(code)!, b.participantId)).toEqual(vorher.slice(1));
+  });
 });

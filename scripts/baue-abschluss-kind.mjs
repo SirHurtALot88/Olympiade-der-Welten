@@ -1,21 +1,20 @@
 /**
- * Baut den Kindprozess des Spieltagsabschlusses (`lib/season/abschluss-nebenlauf-lauf.ts`) zu EINER Datei zusammen (24.12.).
+ * Baut die Kindprozesse (Spieltagsabschluss und die Laeufe aus `lib/season/rechen-kind.ts`) je zu EINER Datei zusammen (24.12.).
  * Ohne das uebersetzt `tsx` bei jedem Start rund 1100 Dateien neben dem laufenden Server: gemessen 130 bis 230 MB mehr Speicher und
  * rund 1,5 Sekunden je Lauf. JSON bleibt Datei (`require`), sonst hielte der Prozess den Text zusaetzlich als Quelltext fest.
- * Laeuft am Ende von `npm run build`. Fehlt die Datei, nimmt der Server wie bisher `tsx`.
+ * Laeuft am Ende von `npm run build`. Fehlt eine Datei, nimmt der Server `tsx`.
  *
- * Aufruf: node scripts/baue-abschluss-kind.mjs [Zieldatei, Standard .next/abschluss-kind.cjs; muss im Projektordner liegen] [Einstieg]
- * Der zweite Parameter baut auf dieselbe Weise einen anderen Kindprozess (27.12.: Rang am Saisonende).
+ * Aufruf: node scripts/baue-abschluss-kind.mjs                       alle nach .next/
+ *         node scripts/baue-abschluss-kind.mjs <Zieldatei> [Einstieg]  nur einen dorthin (muss im Projektordner liegen)
  */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 const wurzel = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ziel = path.resolve(wurzel, process.argv[2] ?? path.join(".next", "abschluss-kind.cjs"));
 const alsPfad = (datei) => datei.split(path.sep).join("/");
 
-const jsonBleibtDatei = {
+const jsonBleibtDatei = (ziel) => ({
   name: "json-bleibt-datei",
   setup(bauen) {
     bauen.onResolve({ filter: /\.json$/ }, async (args) => {
@@ -27,22 +26,34 @@ const jsonBleibtDatei = {
       return { path: relativ.startsWith(".") ? relativ : `./${relativ}`, external: true };
     });
   },
-};
-
-await build({
-  absWorkingDir: wurzel,
-  entryPoints: [process.argv[3] ?? "lib/season/abschluss-nebenlauf-lauf.ts"],
-  outfile: ziel,
-  bundle: true,
-  platform: "node",
-  format: "cjs",
-  target: "node22",
-  packages: "external",
-  tsconfig: "tsconfig.json",
-  // Namen bleiben (tsx behaelt sie auch); gekuerzt wird nur Leerraum.
-  keepNames: true,
-  minifyWhitespace: true,
-  legalComments: "none",
-  logLevel: "warning",
-  plugins: [jsonBleibtDatei],
 });
+
+const ABSCHLUSS = "lib/season/abschluss-nebenlauf-lauf.ts";
+/** `<skript>-kind.cjs` sucht `lib/season/rechen-kind.ts`. */
+const LAEUFE = ["saisonstart-kauflauf", "saisonwechsel-lauf", "wochen-lauf"];
+/** Training: Rang am Saisonende (`lib/training/rang-saisonende-kind.ts`). */
+const RANG = ["lib/training/rang-saisonende-lauf.ts", ".next/rang-saisonende-kind.cjs"];
+const bauten = process.argv[2]
+  ? [[process.argv[3] ?? ABSCHLUSS, process.argv[2]]]
+  : [[ABSCHLUSS, ".next/abschluss-kind.cjs"], ...LAEUFE.map((name) => [`scripts/${name}.ts`, `.next/${name}-kind.cjs`]), RANG];
+
+for (const [einstieg, datei] of bauten) {
+  const ziel = path.resolve(wurzel, datei);
+  await build({
+    absWorkingDir: wurzel,
+    entryPoints: [einstieg],
+    outfile: ziel,
+    bundle: true,
+    platform: "node",
+    format: "cjs",
+    target: "node22",
+    packages: "external",
+    tsconfig: "tsconfig.json",
+    // Namen bleiben (tsx behaelt sie auch); gekuerzt wird nur Leerraum.
+    keepNames: true,
+    minifyWhitespace: true,
+    legalComments: "none",
+    logLevel: "warning",
+    plugins: [jsonBleibtDatei(ziel)],
+  });
+}

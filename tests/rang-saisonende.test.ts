@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { beendeEntbehrlicheKinder, meldeAbschlussKind, meldeEntbehrlichesKind } from "@/lib/season/abschluss-kind-marke";
+import { meldeEntbehrlichesKind, nimmRechenPlatzSofort } from "@/lib/season/rechen-reihe";
 import { berechneRangAmSaisonende, leereRangSaisonendeMerker } from "@/lib/training/rang-saisonende";
 import { holeRangAmSaisonende } from "@/lib/training/rang-saisonende-kind";
 
@@ -34,20 +34,19 @@ describe("Rang am Saisonende (Server, 25.12.)", () => {
     expect(JSON.stringify(ergebnis)).not.toMatch(/trainingsZiel|attributeSheetStats/);
   });
 
-  it("merkt sich das Ergebnis, rechnet nicht neben dem Spieltagsabschluss und weicht ihm", async () => {
+  it("merkt sich das Ergebnis, rechnet nicht neben einer großen Rechnung und weicht ihr", async () => {
     leereRangSaisonendeMerker();
     const frage = (plaene = {}) => holeRangAmSaisonende({ gameState: stand as never, saveId: "u", teamId: "eins", plaene });
     const erstes = await frage();
     expect(await frage()).toBe(erstes);
 
-    const ende = meldeAbschlussKind();
-    expect(await frage({ a: { modus: "hart" } })).toBeNull();
-    ende();
-
     let beendet = 0;
     meldeEntbehrlichesKind(() => beendet++);
-    beendeEntbehrlicheKinder();
-    beendeEntbehrlicheKinder();
+    const frei = nimmRechenPlatzSofort()!;
+    expect(beendet).toBe(1);
+    expect(await frage({ a: { modus: "hart" } })).toBeNull();
+    frei();
+    nimmRechenPlatzSofort()!();
     expect(beendet).toBe(1);
   });
 });

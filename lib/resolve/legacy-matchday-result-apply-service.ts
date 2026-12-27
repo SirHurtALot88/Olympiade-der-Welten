@@ -1237,7 +1237,11 @@ export class LegacyMatchdayResultApplyService {
     // Seiten fuer Teams von Menschen ablegen, gerechnet auf dem Stand VOR dem Buchen (der Stand der Arena). Regel "alt": dieselbe Referenz.
     // BEZIEHUNGEN (B2, 15.12., lib/beziehungen/ereignis-buchung.ts): die echten Koerperkontakte dieses Spieltags (Zeitfahren) werden in `seasonState.spielerBeziehungen` gebucht,
     // nur bei aktiver Regel (Server-Standard aus), idempotent je Spieltag und Disziplin, ohne Wirkung auf Punkte, PP, Rang oder Moral.
+    // Beziehungen sind Eingabe der Arena: gebucht erst, wenn der Spieltag komplett gewertet ist (beide Seiten auf einmal, `gebucht` haelt es
+    // idempotent). Schon nach Disziplin 1 gebucht, passte der Vorlauf fuer Disziplin 2 nicht mehr (`arena_eingabe_divergenz`, 27.12.).
     // KARTEN (16.12., lib/resolve/schiri-karten.ts): Karten der Schiedsrichter (Zeitfahren, TDM) ins Kartenkonto, daraus Sperren (Rot, fuenf Gelbe = 1 Spieltag); nur bei aktivem Stempel schiriRegel, idempotent.
+    const beziehungsSeiten: Array<"d1" | "d2"> =
+      isPartialCommit && getMatchdayScoringProgress(nextGameStateOhnePraemien, params.matchdayId).completion === "partial" ? [] : ["d1", "d2"];
     const nextGameStateOhneKarten = bucheBeziehungenNachSpieltag(bucheKapitaensSpieltag(
       save.gameState,
       schliesseBauzeitAb(
@@ -1253,7 +1257,7 @@ export class LegacyMatchdayResultApplyService {
       ),
       params.matchdayId,
       neuGeschriebeneSeiten as Array<"d1" | "d2">,
-    ), prepared.preview, params.matchdayId, neuGeschriebeneSeiten as Array<"d1" | "d2">);
+    ), prepared.preview, params.matchdayId, beziehungsSeiten);
     const nextGameState = bucheKartenNachSpieltag(nextGameStateOhneKarten, prepared.preview, params.matchdayId, neuGeschriebeneSeiten as Array<"d1" | "d2">);
     /**
      * DIE GEBUCHTE RECHNUNG WIRD GESTEMPELT — damit die Buehne danach SIE zeigt und nicht neu

@@ -1,3 +1,4 @@
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import { verleihPufferFuer } from "@/lib/finance/geldverleiher";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamCashSalarySoftTarget, getTeamSalarySum } from "@/lib/ai/ai-cash-salary-target-service";
@@ -40,6 +41,11 @@ export function resolveTeamRosterMarketValue(gameState: GameState, teamId: strin
 }
 
 export function getLeagueMedianTeamSalary(gameState: GameState): number {
+  // Gefragt je Klub und Verleiher: im Rechen-Merker nur einmal je Spielstand (sonst jedes Mal alle Kader aller Klubs).
+  return gemerkt("liga-median-gehalt", gameState, () => rechneLeagueMedianTeamSalary(gameState));
+}
+
+function rechneLeagueMedianTeamSalary(gameState: GameState): number {
   const salaries = gameState.teams
     .map((team) => getTeamSalarySum(gameState, team.teamId))
     .filter((value) => value > 0)

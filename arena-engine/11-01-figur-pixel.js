@@ -139,6 +139,24 @@
     for(const e of z.bilder.values())if(!e.im&&!e.fehler)return false;
     return true;
   }
+  // <hash-aus> SCHRITT AUS DEM WEG (27.12.), reine Anzeige. In den Feldspielen und auf den Buehnen steht die Uhr `t` still, die Figuren
+  // zeigten immer dasselbe Laufbild und glitten. Gibt die gelaufenen Laufzyklen fuer `u.vizAniPhase` zurueck: ein Zyklus je `laenge`
+  // Bildpunkte, hoechstens LAUF_TAKT_MAX Zyklen je Sekunde (wer schnell laeuft, macht laengere statt hektischer Schritte).
+  // `zeit` ist die Uhr der Disziplin; steht sie (Pause, zweites Zeichnen), bleibt das Bild stehen. Spruenge (neue Aufstellung,
+  // Zuruecksetzen) zaehlen nicht als Weg.
+  const LAUF_SCHRITT=56, LAUF_TAKT_MAX=2.4, laufSpur=new WeakMap();
+  function laufPhaseAusWeg(u,x,y,zeit,laenge){
+    let s=laufSpur.get(u);
+    if(!s){ s={x,y,zeit,phase:((Number(u.id)||0)*0.37)%1}; laufSpur.set(u,s); return s.phase; }
+    const dt=zeit-s.zeit, d=Math.hypot(x-s.x,y-s.y);
+    if(dt>0&&dt<=1.5&&d<=laenge*2)s.phase=(s.phase+Math.min(d/laenge,dt*LAUF_TAKT_MAX))%1;
+    if(dt!==0){ s.x=x; s.y=y; s.zeit=zeit; }
+    return s.phase;
+  }
+  // FUESSE AUF DEN BODENRING: die Iso-Buehnen zeichnen bei y=-19 um den Ringmittelpunkt, die Fuesse einer Pixel-Figur liegen aber
+  // PIXEL_FUSS*Groesse unter dem Ankerpunkt, sie stand also ein paar Punkte in der Luft. Versatz nach unten in Figur-Einheiten.
+  const laufFussVersatz=(u)=>pixelFigurBereit(u.n)?19-PIXEL_FUSS*groesseFaktor(u.groesse):0;
+  // </hash-aus>
   // Bereit = die Frontpose ist geladen und vermessen (sie traegt den Massstab). Vorher
   // bleibt die Figur beim Baukasten — kein halbes Bild, kein Springen der Groesse.
   function pixelFigurBereit(name){
