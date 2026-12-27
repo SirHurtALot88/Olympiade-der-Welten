@@ -23,6 +23,7 @@
  * TRANSFERLISTE (22.12., `auslands-transferliste.ts`): wer als Mensch einen Spieler listet, bekommt dafuer Angebote, ohne diese Deckel,
  * an jedem Spieltagsabschluss bis zum Fenster zur Saisonmitte (hoechstens eines je Spieler und Saison).
  */
+import { hoechstensKaufpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import { frischVerlaengertGrund, istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { mitAuslandKasse } from "@/lib/market/ausland-direktkauf";
@@ -417,7 +418,9 @@ export function verkaufsChancen(gameState: GameState, playerIds: readonly string
 export function listenRahmen(gameState: GameState, eintrag: RosterEntry, spieler: Player, gefragt: boolean): { min: number; max: number } | null {
   const vw = abloeseFuer(gameState, spieler, eintrag, { ohneStempel: true })?.richtpreis;
   if (vw == null || !(vw > 0)) return null;
-  return { min: runde(vw * LISTE_VW_MIN), max: runde(vw * (gefragt ? LISTE_VW_MAX_GEFRAGT : LISTE_VW_MAX)) };
+  // ZU_HABEN: ein frisches Schnäppchen lässt sich auch nicht über die Liste mit Gewinn weitergeben.
+  const deckel = (betrag: number) => hoechstensKaufpreis(gameState, eintrag.teamId, eintrag.playerId, betrag);
+  return { min: deckel(runde(vw * LISTE_VW_MIN)), max: deckel(runde(vw * (gefragt ? LISTE_VW_MAX_GEFRAGT : LISTE_VW_MAX))) };
 }
 
 /** Der Angebotsdatensatz der Bedarfsrunde. */
@@ -447,7 +450,7 @@ function baueAngebot(a: {
     kontinent: kaeufer.k,
     kaeuferName: SCHATTEN_STAMM.find((s) => s.id === kaeufer.id)?.name ?? kaeufer.id,
     kontinentName: SCHATTEN_KONTINENTE.find((k) => k.id === kaeufer.k)?.name ?? kaeufer.k,
-    betrag: a.betrag,
+    betrag: hoechstensKaufpreis(a.gameState, a.eintrag.teamId, a.eintrag.playerId, a.betrag),
     vk: runde(a.vk),
     ...(auslandsPreisFuer(a.gameState) === "neu" ? { preisRegel: "neu" as const, luecke: a.luecke ?? 0 } : {}),
     restgehalt: a.restgehalt,

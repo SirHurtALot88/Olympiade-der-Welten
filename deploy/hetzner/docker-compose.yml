@@ -862,6 +862,8 @@ services:
       OLY_KLAUSEL_RUECKKAUF: ${OLY_KLAUSEL_RUECKKAUF:-}
       # leihe (lib/resolve/leihe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_LEIHE: ${OLY_LEIHE:-}
+      # zu-haben (lib/resolve/zu-haben.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ZU_HABEN: ${OLY_ZU_HABEN:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
