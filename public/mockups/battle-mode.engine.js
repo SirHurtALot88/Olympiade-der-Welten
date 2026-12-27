@@ -53712,6 +53712,21 @@
       const c=(clk-t0)/ISI.CLASH; if(c<0||c>1)continue;
       o.stoss={c,gegner:go,S:o.r.schubs};
     }
+    // FRAGEZEICHEN ALS SIGNAL (Rechnung: die Zeile des Helfers traegt kommtWegen). Immer in dieser Reihenfolge: Zeichen, der
+    // Kollege dreht sich hin, laeuft los, kommt an, erst dann verschwindet das Zeichen und der Balken laeuft schneller.
+    if(ISPY_GEMEINSAM_SPIEL){
+      for(const o of liste){
+        if(o.phase!=="gehen"||!o.r||!o.r.kommtWegen||o.s.idx==null)continue;
+        const dreh=Math.min(0.35,o.z.geh*0.4), g=Math.max(0,Math.min(1,(o.alter-dreh)/Math.max(0.01,o.z.geh-dreh)));
+        o.x=o.s.von.x+(o.s.ziel.x-o.s.von.x)*g; o.y=o.s.von.y+(o.s.ziel.y-o.s.von.y)*g; o.dreht=g<=0;
+      }
+      for(const o of liste){
+        if(!o.r||o.s.idx==null||o.r.hilft)continue;
+        o.wartet=liste.some(h=>{ if(h===o||h.u.side!==o.u.side)return false;
+          if(h.s.d===o.s.d)return !!h.r&&h.r.kommtWegen===o.u.n&&h.phase==="gehen";
+          const r=h.s.d<o.s.d&&h.u.runden&&h.u.runden[o.s.d]; return !!r&&r.kommtWegen===o.u.n; });
+      }
+    }
     // Versatz erst rechnen, wenn alle Grundpositionen stehen (der Angreifer laeuft zum Standplatz des Opfers).
     const weich=(t)=>{ const k=Math.max(0,Math.min(1,t)); return k*k*(3-2*k); };
     const bogen=(t)=>Math.sin(Math.PI*Math.max(0,Math.min(1,t)));
@@ -53786,7 +53801,8 @@
       const vorher=isiTruheStand(zeilen,lead.s.d), c0=vorher&&!vorher.offen?vorher.c:[0,0], b=ISPY_G_BILD.get(r);
       const c1=b?b.c:c0, qq=r.versuch==="an"?Math.min(1,q*1e6/0.6):q;
       t.offen=false; t.laeuft=true; t.side=lead.u.side; t.fuehrt=lead; t.stufe=r.stufe||t.stufe;
-      t.fortschritt=r.versuch==="erg"?1:r.versuch?r.fv+(1-r.fv)*qq:r.fv+((r.fn!=null?r.fn:r.fv)-r.fv)*q;
+      // Kommt noch Hilfe, haengt der Balken bis zu ihrer Ankunft.
+      t.fortschritt=lead.wartet?r.fv:r.versuch==="erg"?1:r.versuch?r.fv+(1-r.fv)*qq:r.fv+((r.fn!=null?r.fn:r.fv)-r.fv)*q;
       t.c=[c0[0]+(c1[0]-c0[0])*qq,c0[1]+(c1[1]-c0[1])*qq];
       t.helfer=am.find(o=>o!==lead&&o.u.side===lead.u.side&&o.r.hilft)||null;
     }
@@ -53926,6 +53942,10 @@
         else rein(o,4,{kopf:n+": "+(r.grund||"misslungen"),unter:"Balken fällt auf "+Math.round((r.fn||0)*100)+" %",farbe:"#ffb39c"});
       }
       else if(o.phase==="suchen"&&r.hilft&&r.stufe===3)rein(o,1,{kopf:"Zu zweit am Tresor",unter:r.hilft+" und "+n,farbe:"#f2d75a"});
+      else if(o.phase==="suchen"&&r.zeichen==="frage"&&!r.hilft){
+        const hilfe=TEILNEHMER.some(x=>x!==o.u&&x.side===o.u.side&&x.runden&&[x.runden[o.s.d],x.runden[o.s.d+1]].some(q=>q&&q.kommtWegen===n));
+        rein(o,hilfe?2.5:4.5,{kopf:n+" hängt fest",unter:"",farbe:"#8fc8ff",frage:true});
+      }
       else if(o.phase==="suchen"&&r.zeichen==="ruf")rein(o,3,{kopf:n+" hat den Dreh raus",unter:"",farbe:"#f2d75a"});
       else if(!r.hilft&&o.phase==="gehen"){
         const v=isiUebernimmt(art,liste,o);
@@ -53946,7 +53966,11 @@
       const x=tut.get(o.s.idx); if(!x||w>x.w)tut.set(o.s.idx,{w,side:o.u.side});
     }
     let f=isi.fok;
-    if(!f||!orte.has(f.idx)||clk-f.seit>=ISI_HALT){
+    // Am Ort eines Fragezeichens bleibt die Kamera, bis die Hilfe da ist; die Ansage sagt, wer kommt.
+    const kommt=f&&liste.find(o=>o.s.idx===f.idx&&o.r&&o.r.kommtWegen&&o.phase==="gehen");
+    if(kommt&&f.karte&&f.karte.frage)f.karte=Object.assign({},f.karte,{kopf:kommt.u.n+" kommt zu Hilfe",unter:kommt.r.kommtWegen+" hängt fest"});
+    const bleibt=!!f&&clk-f.seit<3*ISI_HALT&&(!!kommt||liste.some(o=>o.s.idx===f.idx&&o.wartet));
+    if(!f||!orte.has(f.idx)||(!bleibt&&clk-f.seit>=ISI_HALT)){
       const andere=f?1-f.side:0;   // beide Teams etwa gleich oft
       const e=isi.warte.filter(x=>orte.has(x.idx)).sort((a,b)=>a.prio-b.prio||(a.side===andere?0:1)-(b.side===andere?0:1)||a.t-b.t)[0];
       if(e){ isi.warte.splice(isi.warte.indexOf(e),1); f={idx:e.idx,side:e.side,seit:clk,karte:e}; }
@@ -53971,7 +53995,7 @@
   }
   // Abdunkeln: volles Licht am Hauptort, etwas weniger an den zwei Nebenorten.
   let isiDunkel=null;
-  function isiLicht(orte,fok){
+  function isiLicht(orte,fok,laeufer){
     if(!isiDunkel){ isiDunkel=document.createElement("canvas"); isiDunkel.width=W; isiDunkel.height=H; }
     const g=isiDunkel.getContext("2d");
     g.globalCompositeOperation="source-over"; g.clearRect(0,0,W,H); g.fillStyle="rgba(3,5,10,.56)"; g.fillRect(0,0,W,H);
@@ -53981,6 +54005,10 @@
       const haupt=i===fok.idx, rad=haupt?135:105, v=g.createRadialGradient(p.x,p.y-12,rad*0.45,p.x,p.y-12,rad);
       v.addColorStop(0,"rgba(0,0,0,"+(haupt?1:0.75)+")"); v.addColorStop(1,"rgba(0,0,0,0)");
       g.fillStyle=v; g.beginPath(); g.arc(p.x,p.y-12,rad,0,6.2832); g.fill();
+    }
+    for(const o of laeufer){
+      const v=g.createRadialGradient(o.x,o.y-22,14,o.x,o.y-22,52); v.addColorStop(0,"rgba(0,0,0,.85)"); v.addColorStop(1,"rgba(0,0,0,0)");
+      g.fillStyle=v; g.beginPath(); g.arc(o.x,o.y-22,52,0,6.2832); g.fill();
     }
     ctx.drawImage(isiDunkel,0,0);
   }
@@ -54004,7 +54032,7 @@
   }
   // Tempo-Zeichen aus der Rechnung (r.zeichen): "ruf" = laeuft gerade schneller, "frage" = haengt gerade.
   function isiZeichen(o,hell){
-    const z=o.r&&o.r.zeichen; if(!z||o.s.idx!==o.r.fundort||o.phase==="start"||o.phase==="idle")return;
+    const z=o.wartet?"frage":o.r&&o.r.zeichen; if(!z||o.s.idx!==o.r.fundort||o.phase==="start"||o.phase==="idle")return;
     const clk=isiUhr(), ruf=z==="ruf", auf=Math.min(1,(o.alter)/0.3);
     const y=o.y-68-(ruf?Math.sin(auf*Math.PI)*9:Math.sin(clk*2.2+o.u.id)*3);
     ctx.save(); ctx.globalAlpha=hell?1:0.6; isiText(ruf?"!":"?",o.x,y,ruf?"#ffd21f":"#8fc8ff",hell?26:19,"800"); ctx.restore();
@@ -54101,6 +54129,7 @@
       const s=o.s, dx=s.ziel.x-s.von.x, dy=s.ziel.y-s.von.y, geht=o.phase==="gehen"&&Math.hypot(dx,dy)>6;
       let k8=2;
       if(o.stoss&&o.stoss.c<0.85){ const g=o.stoss.gegner; k8=g.x>=o.x?0:4; }
+      else if(o.dreht)k8=isiK8(o.s.ziel.x-o.x,o.s.ziel.y-o.y);   // erst hinschauen, dann loslaufen
       else if(geht)k8=isiK8(dx,dy);
       else if(o.phase==="suchen"||(o.phase==="gehen"&&s.idx!=null))k8=(ISPY_GEMEINSAM_SPIEL&&orte.has(s.idx)?o.x<orte.get(s.idx).x:o.u.side===0)?7:5;
       else if(s.d<0)k8=o.u.side===0?1:3;
@@ -54130,7 +54159,7 @@
     ctx.restore();
     dinge.sort((a,b)=>a.y-b.y);
     for(const d of dinge)d.zeichne();
-    if(gem)isiLicht(orte,fok);
+    if(gem)isiLicht(orte,fok,liste.filter(o=>o.r&&o.r.kommtWegen&&o.phase==="gehen"));
 
     // ---- Fundort-Schilder: Sterne, Faehigkeit und Punktwert; darunter der Balken je Fach ----
     const frei=(k,selbst)=>belegt.reduce((a,o)=>(selbst&&o.o===selbst)?a:a+Math.max(0,Math.min(k.r,o.r)-Math.max(k.l,o.l))*Math.max(0,Math.min(k.b,o.b)-Math.max(k.t,o.t)),0);
@@ -54277,7 +54306,7 @@
       return {thema:isiSt.thema,zoom:isiSt.zoom,fokus:isiSt.fokus||null,uhr:isiUhr(),orte:isiSt.orte?[...isiSt.orte.values()].map(p=>({idx:p.idx,x:Math.round(p.x),y:Math.round(p.y),aktiv:p.aktiv})):[],
         figuren:isiSt.liste.map(o=>({n:o.u.n,side:o.u.side,zug:o.s.d,phase:o.phase,idx:o.s.idx,x:Math.round(o.x),y:Math.round(o.y),blick:o.k8,
           versuch:(o.r&&o.r.versuch)||null,ok:!!(o.r&&o.r.ereignis===BUEHNE_ART["i-spy"].erfolgWort),
-          hilft:(o.r&&o.r.hilft)||null,klau:(o.r&&o.r.klau)||null,aufgegeben:!!(o.r&&o.r.aufgegeben),zeichen:(o.r&&o.r.zeichen)||null,
+          hilft:(o.r&&o.r.hilft)||null,klau:(o.r&&o.r.klau)||null,aufgegeben:!!(o.r&&o.r.aufgegeben),zeichen:(o.r&&o.r.zeichen)||null,kommt:(o.r&&o.r.kommtWegen)||null,wartet:!!o.wartet,
           stoss:o.stoss?{c:Math.round(o.stoss.c*100)/100,rolle:o.stoss.S.rolle,ausgang:o.stoss.S.ausgang,gegner:o.stoss.S.gegner}:null}))}; },
   }; }
   // </hash-aus>
