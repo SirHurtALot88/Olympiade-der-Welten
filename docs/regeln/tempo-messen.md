@@ -25,3 +25,6 @@ Die Meldung `LANGSAMER` kommt sofort beim Messen; das Tabellen-Kommando endet da
   (`lib/season/rechen-kind.ts`, `docs/regeln/saison-kalender.md`).
 - Nach dem Beschleunigen belegen, dass das Ergebnis gleich blieb:
   `scripts/tempo/station-rechnen.mjs … --stand <datei>` (Wert `gelesen`), Dateien vorher und nachher vergleichen.
+- Ein neuer kleiner Klick (Merken, Gelesen, Haken), der an Wertungen, Spielerverzeichnis, Team-Übersicht und Saisonstand nichts ändert,
+  meldet seine Version über `merkeListenUnveraendert` (`lib/foundation/nachlade-version.ts`) und kommt in den Wächter
+  `tests/nachlade-version.test.ts`. Dann holt die Seite diese Listen nicht neu.
