@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { getAuthUserConfig, getSessionSecret, isAuthEnabled, type AuthUserConfig, type AuthUsername } from "@/lib/auth/config";
-import { zugang } from "@/lib/auth/zugaenge";
+import { MIT_BISHERIGEM_PASSWORT, mussEigenesFestlegen, zugang } from "@/lib/auth/zugaenge";
 
 /**
  * Reine Cookie-/Signatur-Logik ohne next/headers-Abhaengigkeit. WICHTIG: diese
@@ -107,8 +107,9 @@ export function verifySession(cookieValue: string | null | undefined): AuthUserC
 }
 
 /**
- * Kurzlebiger Schein nach der Anmeldung mit dem Startpasswort: erlaubt nur, das eigene Passwort festzulegen. Er ist keine
- * Sitzung (eigener Cookie-Name, eigene Signatur) und gilt nur, solange genau dieses Fenster offen ist.
+ * Kurzlebiger Schein nach der Anmeldung mit Start- oder bisherigem Passwort: erlaubt nur, das eigene Passwort festzulegen. Er ist keine
+ * Sitzung (eigener Cookie-Name, eigene Signatur) und gilt nur, solange genau dieses Fenster offen ist bzw. noch kein
+ * eigenes Passwort besteht.
  */
 export function createFestlegeSchein(username: AuthUsername, nr: string): string | null {
   const secret = getSessionSecret();
@@ -127,7 +128,9 @@ export function verifyFestlegeSchein(wert: string | null | undefined): { user: A
   const payload = JSON.parse(base64UrlDecode(payloadBase64)) as { username?: string; nr?: string; exp?: number };
   if (typeof payload.exp !== "number" || Date.now() > payload.exp || typeof payload.nr !== "string") return null;
   const user = getAuthUserConfig(payload.username);
-  return user && zugang(user.username).fenster?.nr === payload.nr ? { user, nr: payload.nr } : null;
+  if (!user) return null;
+  const gilt = payload.nr === MIT_BISHERIGEM_PASSWORT ? mussEigenesFestlegen(user.username) : zugang(user.username).fenster?.nr === payload.nr;
+  return gilt ? { user, nr: payload.nr } : null;
 }
 
 export function extractSessionCookieFromHeader(cookieHeader: string | null | undefined): string | null {

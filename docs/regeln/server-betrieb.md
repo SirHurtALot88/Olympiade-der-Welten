@@ -39,11 +39,13 @@ Die App selbst (Foundation, Kartenschmiede) steht hinter `/login`.
 Chris, 27.12.: Die Mitspieler legen ihr Passwort selbst fest und geben dabei eine Mail-Adresse an. **Das Repo ist öffentlich:**
 Startpasswörter und wessen Anmeldung offen ist, gehören nie in Code, Doku, Commit oder PR.
 
-- Chris öffnet in den Einstellungen (Spielregeln, „Anmeldung der Mitspieler“) je Person die erste Anmeldung und tippt dabei das
-  Startpasswort selbst ein. Offen 24 Stunden oder bis das eigene Passwort gesetzt ist; „Schließen“ macht sie sofort zu, ebenso
-  zehn Fehlversuche für das Konto. Die Liste zeigt, wann das Startpasswort benutzt und wann das eigene Passwort gesetzt wurde.
-- Solange kein eigenes Passwort gesetzt ist, gilt die bisherige Anmeldung unverändert. Danach gilt das Passwort aus der `.env`
-  für diese Person nicht mehr, ältere Sitzungen enden.
+- **Pflicht:** Wer noch kein eigenes Passwort hat, bekommt mit dem bisherigen aus der `.env` keine Sitzung, sondern muss beim
+  nächsten Anmelden eins festlegen und eine Mail angeben. Laufende Sitzungen bleiben gültig. Danach gilt das Passwort aus der
+  `.env` für diese Person nicht mehr, ältere Sitzungen enden.
+- Weiß die Person ihr Passwort nicht, öffnet Chris in den Einstellungen (Spielregeln, „Anmeldung der Mitspieler“) ihre
+  Anmeldung und tippt dabei ein Startpasswort selbst ein. Offen 24 Stunden oder bis das eigene Passwort gesetzt ist;
+  „Schließen“ macht sie sofort zu, ebenso zehn Fehlversuche für das Konto. Die Liste zeigt, wann das Startpasswort benutzt
+  und wann das eigene Passwort gesetzt wurde.
 - Vergessen: Chris öffnet erneut. Mailversand gibt es noch nicht.
 - Ablage nur `zugaenge.json` neben der SQLite (Volume `oly-data`): scrypt-Hashes und Mail, nie Klartext, nie im Spielstand.
   Die Sicherung nimmt sie nur verschlüsselt mit (`backup.md`). Datei beschädigt: Anmeldung wie ohne Datei; aus der

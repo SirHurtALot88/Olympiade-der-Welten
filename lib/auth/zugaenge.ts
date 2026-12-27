@@ -13,12 +13,17 @@ import type { AuthUsername } from "@/lib/auth/config";
  * Passwort besteht, ändert sich an der Anmeldung nichts (Passwort aus der `.env`, laufende Sitzungen). Passwort vergessen:
  * Chris öffnet erneut.
  *
+ * PFLICHT (Chris, 27.12.): wer noch kein eigenes Passwort hat, bekommt mit dem bisherigen keine Sitzung, sondern muss beim
+ * nächsten Anmelden eins festlegen und eine Mail angeben. Laufende Sitzungen bleiben bis dahin gültig.
+ *
  * Ablage: `zugaenge.json` neben der SQLite-Datei (Volume `oly-data`), wie `pruefer-tokens.json` bewusst NICHT im Spielstand:
  * Spiegel (`live-save`) und Zurückspielen dürfen Zugänge weder verbreiten noch löschen. Gespeichert sind nur scrypt-Hashes,
  * nie Klartext. Ein Neustart schreibt nichts. Ist die Datei beschädigt, gilt die Anmeldung wie ohne Datei, und es wird
  * nichts darüber geschrieben.
  */
 export const FENSTER_STUNDEN = 24;
+/** Schein nach der Anmeldung mit dem bisherigen Passwort (kein Fenster nötig, weil es nur die Person kennt). */
+export const MIT_BISHERIGEM_PASSWORT = "bisher";
 /** Nach so vielen Fehlversuchen für das Konto schließt ein offenes Fenster, egal von wo sie kommen. */
 export const FEHLVERSUCHE_JE_FENSTER = 10;
 export const PASSWORT_MIN_LAENGE = 8;
@@ -205,17 +210,24 @@ export function schliesseFenster(username: AuthUsername, env: NodeJS.ProcessEnv 
   return true;
 }
 
+/** Muss diese Person beim Anmelden erst ein eigenes Passwort festlegen? Bei beschädigter Datei nicht (nichts speicherbar). */
+export function mussEigenesFestlegen(username: AuthUsername, env: NodeJS.ProcessEnv = process.env): boolean {
+  const { eigenes, gestoert } = zugang(username, env);
+  return kontoMitEigenemPasswort(username) && !eigenes && !gestoert;
+}
+
 /**
- * Speichert Passwort und Mail und schließt das Fenster. Gilt nur, solange genau das Fenster `nr` offen ist; dadurch kommt
- * nur der erste durch. Prüfen und Schreiben laufen ohne `await`, also ohne Lücke dazwischen.
+ * Speichert Passwort und Mail und schließt das Fenster. `nr` ist das offene Fenster oder `MIT_BISHERIGEM_PASSWORT`
+ * (nur solange noch kein eigenes besteht); dadurch kommt nur der erste durch. Prüfen und Schreiben ohne `await`.
  */
 export function legeZugangFest(username: AuthUsername, passwort: string, email: string, nr: string, env: NodeJS.ProcessEnv = process.env): boolean {
   const hash = hashe(passwort);
   const konten = lies(env);
   const konto = konten?.[username];
-  if (!konten || !konto || offen(konto.fenster)?.nr !== nr) return false;
+  if (!konten || !kontoMitEigenemPasswort(username)) return false;
+  if (nr === MIT_BISHERIGEM_PASSWORT ? Boolean(konto?.hash) : offen(konto?.fenster)?.nr !== nr) return false;
   schreibe(
-    { ...konten, [username]: { hash, email: email.trim().toLowerCase(), stand: konto.stand + 1, geaendertAm: new Date().toISOString() } },
+    { ...konten, [username]: { hash, email: email.trim().toLowerCase(), stand: (konto?.stand ?? 0) + 1, geaendertAm: new Date().toISOString() } },
     env,
   );
   return true;

@@ -22,7 +22,7 @@ export default function LoginFormClient() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
-  // Nach der Anmeldung mit dem Startpasswort geht es erst weiter, wenn das eigene Passwort steht (lib/auth/zugaenge.ts).
+  // Ohne eigenes Passwort geht es nach der Anmeldung erst weiter, wenn es samt Mail steht (lib/auth/zugaenge.ts).
   const [festlegen, setFestlegen] = useState(false);
   const [neu, setNeu] = useState("");
   const [nochmal, setNochmal] = useState("");

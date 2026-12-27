@@ -11,16 +11,39 @@ import {
   neuesGeraetCookie,
   type Anmeldeversuch,
 } from "@/lib/auth/anmelde-bremse";
-import { getAuthUserConfig, getSessionSecret, isAuthEnabled, verifyCredentials } from "@/lib/auth/config";
+import { getAuthUserConfig, getSessionSecret, isAuthEnabled, verifyCredentials, type AuthUsername } from "@/lib/auth/config";
 import { createSession } from "@/lib/auth/session";
 import { createFestlegeSchein, FESTLEGEN_COOKIE_NAME, FESTLEGEN_TTL_MS, sessionCookieOptions } from "@/lib/auth/session-cookie";
-import { merkeStartAnmeldung, pruefeStartPasswort, zaehleFehlversuch, zugang } from "@/lib/auth/zugaenge";
+import {
+  merkeStartAnmeldung,
+  MIT_BISHERIGEM_PASSWORT,
+  mussEigenesFestlegen,
+  pruefeStartPasswort,
+  zaehleFehlversuch,
+  zugang,
+} from "@/lib/auth/zugaenge";
 
 const GERAET_MERKEN_SEKUNDEN = 60 * 60 * 24 * 365;
 
 function pausenText(sekunden: number): string {
   if (sekunden < 120) return `${sekunden} Sekunden`;
   return `${Math.ceil(sekunden / 60)} Minuten`;
+}
+
+/** Kein Zugang, nur der Schein zum Festlegen des eigenen Passworts. */
+function festlegenAntwort(username: AuthUsername, nr: string | undefined) {
+  const schein = nr ? createFestlegeSchein(username, nr) : null;
+  if (!schein) {
+    return NextResponse.json({ ok: false, error: "Login ist derzeit nicht verfuegbar (fehlende Server-Konfiguration)." }, { status: 500 });
+  }
+  const antwort = NextResponse.json({ ok: true, passwortFestlegen: true });
+  antwort.cookies.set(FESTLEGEN_COOKIE_NAME, schein, {
+    ...sessionCookieOptions(),
+    sameSite: "strict",
+    path: "/api/auth",
+    maxAge: FESTLEGEN_TTL_MS / 1000,
+  });
+  return antwort;
 }
 
 export async function POST(request: Request) {
@@ -67,24 +90,16 @@ export async function POST(request: Request) {
       anmeldeBremse.erfolg(versuch);
       merkeStartAnmeldung(person.username);
       const nr = zugang(person.username).fenster?.nr;
-      const schein = nr ? createFestlegeSchein(person.username, nr) : null;
-      if (!schein) {
-        return NextResponse.json({ ok: false, error: "Login ist derzeit nicht verfuegbar (fehlende Server-Konfiguration)." }, { status: 500 });
-      }
-      const festlegen = NextResponse.json({ ok: true, passwortFestlegen: true });
-      festlegen.cookies.set(FESTLEGEN_COOKIE_NAME, schein, {
-        ...sessionCookieOptions(),
-        sameSite: "strict",
-        path: "/api/auth",
-        maxAge: FESTLEGEN_TTL_MS / 1000,
-      });
-      return festlegen;
+      return festlegenAntwort(person.username, nr);
     }
     anmeldeBremse.fehlversuch(versuch);
     if (person) zaehleFehlversuch(person.username);
     return NextResponse.json({ ok: false, error: "Falscher Benutzer oder falsches Passwort." }, { status: 401 });
   }
   anmeldeBremse.erfolg(versuch);
+
+  // Mitspieler ohne eigenes Passwort: keine Sitzung, erst Passwort und Mail festlegen (lib/auth/zugaenge.ts).
+  if (mussEigenesFestlegen(user.username)) return festlegenAntwort(user.username, MIT_BISHERIGEM_PASSWORT);
 
   const sessionCreated = await createSession(user.username);
   if (!sessionCreated) {

@@ -73,11 +73,30 @@ async function richteEin(username: string, password: string, email: string) {
 }
 
 describe("Ohne geöffnetes Fenster", () => {
-  it("ändert sich nichts: kein Startpasswort, das bisherige Passwort und laufende Sitzungen gelten", async () => {
+  it("führt das bisherige Passwort nur zum Festlegen, laufende Sitzungen bleiben gültig", async () => {
+    const alteSitzung = createSessionCookieValue(A)!;
+    const { json, cookie } = await scheinFuer(A, `${ALT}-${A}`);
+    expect(json).toEqual({ ok: true, passwortFestlegen: true });
+    expect(sitzung.size).toBe(0);
     expect((await scheinFuer(A)).status).toBe(401);
-    expect(verifyCredentials(A, `${ALT}-${A}`)?.username).toBe(A);
-    expect(verifySession(createSessionCookieValue(A))?.username).toBe(A);
+    expect(verifySession(alteSitzung)?.username).toBe(A);
+
+    for (const password of [`${ALT}-${A}`, "kurz"]) {
+      expect((await festlegen(anfrage({ password, email: "a@example.org" }, cookie))).status).toBe(400);
+    }
+    expect((await festlegen(anfrage({ password: "Sehr-Eigen-42", email: "" }, cookie))).status).toBe(400);
     expect(existsSync(datei)).toBe(false);
+
+    expect((await festlegen(anfrage({ password: "Sehr-Eigen-42", email: "a@example.org" }, cookie))).status).toBe(200);
+    expect(verifySession(sitzung.get(SESSION_COOKIE_NAME))?.username).toBe(A);
+    expect(verifySession(alteSitzung)).toBeNull();
+    expect((await scheinFuer(A, `${ALT}-${A}`)).status).toBe(401);
+    expect((await festlegen(anfrage({ password: "Ein-anderes-7", email: "x@example.org" }, cookie))).status).toBe(401);
+    expect((await scheinFuer(A, "Sehr-Eigen-42")).json).toMatchObject({ ok: true, user: { username: A } });
+  });
+
+  it("der Verwalter meldet sich wie bisher an", async () => {
+    expect((await scheinFuer(VERWALTER, `${ALT}-${VERWALTER}`)).json).toMatchObject({ ok: true, user: { username: VERWALTER } });
   });
 });
 
@@ -224,7 +243,7 @@ describe("Eigenes Passwort festlegen", () => {
 
   it("eine beschädigte Datei sperrt niemanden aus, öffnet nichts und wird nicht überschrieben", async () => {
     writeFileSync(datei, "{kaputt");
-    expect(verifyCredentials(A, `${ALT}-${A}`)?.username).toBe(A);
+    expect((await scheinFuer(A, `${ALT}-${A}`)).json).toMatchObject({ ok: true, user: { username: A } });
     expect((await oeffne(A)).status).toBe(400);
     expect((await scheinFuer(A)).status).toBe(401);
     expect(readFileSync(datei, "utf8")).toBe("{kaputt");
