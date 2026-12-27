@@ -11,6 +11,7 @@
  * Sponsor-Basis und Gebaeude je Spieltag als Zeilen der Phase `saison` hinzu, ohne dass sich dieses Format aendert.
  */
 
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
@@ -130,6 +131,11 @@ function r2(v: number): number {
 
 /** Zeilen aller Teams in einem Durchlauf (ein Pass ueber die Ledger, nicht einer je Team). */
 export function buildKontoauszuege(gameState: GameState, seasonId?: string | null): Map<string, TeamKontoauszug> {
+  // Im Rechen-Merker einmal je Stand: die Kassenprognose jedes Klubs baute sonst jedes Mal die Auszüge ALLER Klubs. Das Ergebnis nicht verändern.
+  return gemerkt(`kontoauszuege:${seasonId ?? ""}`, gameState, () => rechneKontoauszuege(gameState, seasonId));
+}
+
+function rechneKontoauszuege(gameState: GameState, seasonId?: string | null): Map<string, TeamKontoauszug> {
   const nurSaison = seasonId ?? null;
   const proTeam = new Map<string, KontoauszugZeile[]>();
   const add = (teamId: string | null | undefined, zeile: KontoauszugZeile) => {

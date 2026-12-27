@@ -14,6 +14,7 @@ import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import type { GameState, KlubPlan, KlubPlanWunsch } from "@/lib/data/olyDataTypes";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { angebotLebt } from "@/lib/market/angebot-lesen";
@@ -136,7 +137,7 @@ export function interesseFuer(gameState: GameState, frage: InteresseFrage, grund
       (a) => (a.quelle === "chefscout" || a.quelle === "ki") && !a.pausiert && a.saisonId === saison && a.funde.some((f) => f.playerId === playerId),
     );
     if (gefunden) merke(id, "beobachtet", "hatten einen Scout da.");
-    else if (kiMerklisteFuerTeam(gameState, id).some((e) => e.playerId === playerId)) merke(id, "beobachtet", `haben ${pr.ihn} auf der Merkliste.`);
+    else if (gemerktJe("merkliste-spieler", gameState, id, () => new Set(kiMerklisteFuerTeam(gameState, id).map((e) => e.playerId))).has(playerId)) merke(id, "beobachtet", `haben ${pr.ihn} auf der Merkliste.`);
   }
 
   // Die Unterlegenen neben dem Sieger eines KI-Gebots sind ernsthafte Klubs ohne Namen; schon genannte ernste nicht doppelt zählen.
