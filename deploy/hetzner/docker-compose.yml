@@ -118,6 +118,9 @@ services:
       OLY_USER_CHRIS_PASSWORD: ${OLY_USER_CHRIS_PASSWORD:-}
       OLY_USER_FRANKY_PASSWORD: ${OLY_USER_FRANKY_PASSWORD:-}
       OLY_USER_RAMONA_PASSWORD: ${OLY_USER_RAMONA_PASSWORD:-}
+      # Franky und Ramona legen beim ersten Anmelden mit diesem Startpasswort ein eigenes fest (lib/auth/zugaenge.ts,
+      # docs/regeln/server-betrieb.md). Rueckweg: OLY_STARTPASSWORT=aus (dann gelten wieder die beiden Werte oben).
+      OLY_STARTPASSWORT: ${OLY_STARTPASSWORT:-1234}
       # Pruefer-Zugang nur Lesen (lib/auth/pruefer.ts, docs/regeln/server-betrieb.md); leer = aus.
       OLY_PRUEFER_TOKEN: ${OLY_PRUEFER_TOKEN:-}
       # Arena-Vorlauf (Latenz-Fix 18.10., PR #1290): ohne diese Durchreichung erreichte ein Wert in

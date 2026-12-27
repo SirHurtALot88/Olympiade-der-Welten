@@ -32,6 +32,7 @@ import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 import { assistentFuer } from "@/lib/assistent/assistent-stand";
 
 import { AgentenZugangKarte } from "./AgentenZugangKarte";
+import { ZugaengeKarte } from "./ZugaengeKarte";
 import { AssistentinKarte } from "./AssistentinKarte";
 import { ligaGroesseFuer } from "@/lib/season/league-split";
 import "./einstellungen-modern.css";
@@ -383,6 +384,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
           ))}
         </div>
       </section>
+      <ZugaengeKarte />
       <AgentenZugangKarte />
       <section className="ein-pan" aria-label="Scouting-Nebel">
         <div className="ein-pk">

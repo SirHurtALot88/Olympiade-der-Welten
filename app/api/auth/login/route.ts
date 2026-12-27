@@ -13,7 +13,8 @@ import {
 } from "@/lib/auth/anmelde-bremse";
 import { getAuthUserConfig, getSessionSecret, isAuthEnabled, verifyCredentials } from "@/lib/auth/config";
 import { createSession } from "@/lib/auth/session";
-import { sessionCookieOptions } from "@/lib/auth/session-cookie";
+import { createFestlegeSchein, FESTLEGEN_COOKIE_NAME, FESTLEGEN_TTL_MS, sessionCookieOptions } from "@/lib/auth/session-cookie";
+import { brauchtEigenesPasswort, istStartAnmeldung, zugangStand } from "@/lib/auth/zugaenge";
 
 const GERAET_MERKEN_SEKUNDEN = 60 * 60 * 24 * 365;
 
@@ -56,6 +57,32 @@ export async function POST(request: Request) {
       { ok: false, error: `Zu viele Fehlversuche. Bitte in ${pausenText(warten)} erneut versuchen.` },
       { status: 429, headers: { "Retry-After": String(warten) } },
     );
+  }
+
+  const person = getAuthUserConfig(username);
+  if (person && brauchtEigenesPasswort(person.username)) {
+    if (zugangStand(person.username).art === "gestoert") {
+      return NextResponse.json(
+        { ok: false, error: "Die Anmeldung für dieses Konto ist gerade gestört. Bitte sag Chris Bescheid." },
+        { status: 503 },
+      );
+    }
+    // Startpasswort: noch keine Sitzung, nur der Schein zum Festlegen (app/api/auth/festlegen).
+    if (istStartAnmeldung(person.username, password)) {
+      anmeldeBremse.erfolg(versuch);
+      const schein = createFestlegeSchein(person.username, zugangStand(person.username).stand);
+      if (!schein) {
+        return NextResponse.json({ ok: false, error: "Login ist derzeit nicht verfuegbar (fehlende Server-Konfiguration)." }, { status: 500 });
+      }
+      const festlegen = NextResponse.json({ ok: true, passwortFestlegen: true });
+      festlegen.cookies.set(FESTLEGEN_COOKIE_NAME, schein, {
+        ...sessionCookieOptions(),
+        sameSite: "strict",
+        path: "/api/auth",
+        maxAge: FESTLEGEN_TTL_MS / 1000,
+      });
+      return festlegen;
+    }
   }
 
   const user = verifyCredentials(username, password);

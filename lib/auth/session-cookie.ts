@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { getAuthUserConfig, getSessionSecret, isAuthEnabled, type AuthUserConfig, type AuthUsername } from "@/lib/auth/config";
+import { brauchtEigenesPasswort, zugangStand } from "@/lib/auth/zugaenge";
 
 /**
  * Reine Cookie-/Signatur-Logik ohne next/headers-Abhaengigkeit. WICHTIG: diese
@@ -19,7 +20,12 @@ type SessionPayload = {
   username: AuthUsername;
   iat: number;
   exp: number;
+  /** Stand des Zugangs (nur Konten mit eigenem Passwort, lib/auth/zugaenge.ts). */
+  v?: number;
 };
+
+export const FESTLEGEN_COOKIE_NAME = "oly_festlegen";
+export const FESTLEGEN_TTL_MS = 15 * 60 * 1000;
 
 function base64UrlEncode(input: string): string {
   return Buffer.from(input, "utf8").toString("base64url");
@@ -45,6 +51,12 @@ export function createSessionCookieValue(username: AuthUsername): string | null 
 
   const now = Date.now();
   const payload: SessionPayload = { username, iat: now, exp: now + SESSION_TTL_MS };
+  if (brauchtEigenesPasswort(username)) {
+    // Ohne eigenes Passwort gibt es keine Sitzung.
+    const zugang = zugangStand(username);
+    if (zugang.art !== "eigenes") return null;
+    payload.v = zugang.stand;
+  }
   const payloadBase64 = base64UrlEncode(JSON.stringify(payload));
   const signature = sign(payloadBase64, secret);
   return `${payloadBase64}.${signature}`;
@@ -89,7 +101,39 @@ export function verifySession(cookieValue: string | null | undefined): AuthUserC
     return null;
   }
 
-  return getAuthUserConfig(payload.username);
+  const user = getAuthUserConfig(payload.username);
+  if (user && brauchtEigenesPasswort(user.username)) {
+    // Alte Sitzungen (vor dem eigenen Passwort oder vor einem Zuruecksetzen) enden hier.
+    const zugang = zugangStand(user.username);
+    if (zugang.art !== "eigenes" || payload.v !== zugang.stand) return null;
+  }
+  return user;
+}
+
+/**
+ * Kurzlebiger Schein nach der Anmeldung mit dem Startpasswort: erlaubt nur, das eigene Passwort festzulegen. Er ist keine
+ * Sitzung (eigener Cookie-Name, eigene Signatur) und verfaellt mit dem Festlegen, weil sich der Stand dabei aendert.
+ */
+export function createFestlegeSchein(username: AuthUsername, stand: number): string | null {
+  const secret = getSessionSecret();
+  if (!secret) return null;
+  const payloadBase64 = base64UrlEncode(JSON.stringify({ username, v: stand, exp: Date.now() + FESTLEGEN_TTL_MS }));
+  return `${payloadBase64}.${sign(`festlegen:${payloadBase64}`, secret)}`;
+}
+
+export function verifyFestlegeSchein(wert: string | null | undefined): { user: AuthUserConfig; stand: number } | null {
+  const secret = getSessionSecret();
+  const [payloadBase64, signatur] = wert?.split(".") ?? [];
+  if (!secret || !payloadBase64 || !signatur) return null;
+  const erwartet = Buffer.from(sign(`festlegen:${payloadBase64}`, secret), "utf8");
+  const bekommen = Buffer.from(signatur, "utf8");
+  if (erwartet.length !== bekommen.length || !timingSafeEqual(erwartet, bekommen)) return null;
+  const payload = JSON.parse(base64UrlDecode(payloadBase64)) as { username?: string; v?: number; exp?: number };
+  if (typeof payload.exp !== "number" || Date.now() > payload.exp || typeof payload.v !== "number") return null;
+  const user = getAuthUserConfig(payload.username);
+  if (!user || !brauchtEigenesPasswort(user.username)) return null;
+  const zugang = zugangStand(user.username);
+  return zugang.art === "start" && zugang.stand === payload.v ? { user, stand: payload.v } : null;
 }
 
 /**

@@ -32,11 +32,26 @@ mit Domain und Login-Geheimnissen — die Datei ist absichtlich nicht versionier
 kein `ssh` im Container und Port 22 nicht erreichbar, aber die Netzwerk-Policy der Umgebung steht jetzt
 auf „alle Domains“, und `https://olympiade.duckdns.org/api/health` antwortet mit 200 (früher `403 CONNECT
 tunnel failed`). **Vor jeder Aussage „komme nicht ran“ neu messen**, statt diesen Absatz zu glauben.
-Die App selbst (Foundation, Kartenschmiede) steht hinter `/login`. Zum Live-Testen gibt es den
-Testbenutzer **Franky** — das Passwort hat Chris, es gehört nicht ins Repo. Live-Tests legen echte
-Spielstände auf dem Server an, und die Spielstand-Liste der Kartenschmiede ist für alle Benutzer
-dieselbe: eigene Testabende danach wieder löschen (`DELETE /api/kartenschmiede/spielstaende/<id>`,
-nur die mit `gespeichertVon: "Franky"`), sonst kann eine spätere Map sie für ihre Übernahme ziehen.
+Die App selbst (Foundation, Kartenschmiede) steht hinter `/login`.
+
+### Eigene Passwörter (Franky, Ramona)
+
+Chris, 27.12.: „Mach 1234 erstmal sie soll es ja selbst festlegen“, „Bei franky ebenso für den nächsten login“, „Und beide
+müssen sich mit Mail registrieren für recovery“.
+
+- Franky und Ramona melden sich einmal mit dem Startpasswort an (`OLY_STARTPASSWORT`, Vorgabe in `docker-compose.yml`) und legen
+  dann Passwort (mindestens 8 Zeichen) und Mail fest; vorher gibt es keine Sitzung. Danach gelten weder Startpasswort noch
+  `OLY_USER_FRANKY_PASSWORD`/`OLY_USER_RAMONA_PASSWORD`. Chris meldet sich wie bisher an.
+- Ablage nur `zugaenge.json` neben der SQLite (Volume `oly-data`): scrypt-Hash und Mail, nie Klartext, nie im Spielstand, Repo
+  oder Protokoll. Die Sicherung nimmt sie nur verschlüsselt mit (`backup.md`). Datei beschädigt: die beiden kommen nicht
+  hinein, bis Chris sie aus der Sicherung zurückholt oder löscht (dann wieder Startpasswort).
+- Vergessen: Chris, Einstellungen, „Anmeldung der Mitspieler“, „Passwort zurücksetzen“. Mailversand gibt es noch nicht.
+- Rückweg: `OLY_STARTPASSWORT=aus` in `deploy/hetzner/.env` (dann wieder die beiden Werte aus der `.env`).
+- **Kein Agent meldet sich als Franky oder Ramona an.** Bis zum 27.12. war Franky der Testbenutzer; wer heute mit dem
+  Startpasswort ein eigenes festlegt, sperrt die echte Person aus. Ansehen geht mit dem Prüfer-Token. Braucht ein Live-Test
+  Schreibzugriff, fragt der Agent vorher Chris; dabei angelegte Testabende der Kartenschmiede wieder löschen
+  (`DELETE /api/kartenschmiede/spielstaende/<id>`), sonst kann eine spätere Map sie übernehmen.
+
 Die Spielstände der Olympiade selbst kommen weiter über GitHub, siehe unten.
 
 **Befehle für Chris immer ohne nachgestellte `#`-Kommentare schreiben.** Seine Shell ist zsh, und

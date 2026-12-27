@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 
+import { brauchtEigenesPasswort, pruefeEigenesPasswort } from "@/lib/auth/zugaenge";
 import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, RAMONA_OWNER_ID } from "@/lib/foundation/team-control-settings";
 
 /**
@@ -126,11 +127,16 @@ function constantTimeStringEqual(a: string, b: string): boolean {
  * Prueft Benutzername + Passwort gegen die konfigurierten Werte. Nutzt einen
  * zeitkonstanten Vergleich, damit die Antwortzeit das Passwort nicht verraet.
  * Gibt bei fehlender Konfiguration in Produktion immer false zurueck (fail closed).
+ * Franky und Ramona (lib/auth/zugaenge.ts): nur ihr eigenes Passwort; das Startpasswort fuehrt nie hierueber hinein.
  */
 export function verifyCredentials(username: string, password: string): AuthUserConfig | null {
   const user = getAuthUserConfig(username);
   if (!user) {
     return null;
+  }
+
+  if (brauchtEigenesPasswort(user.username)) {
+    return pruefeEigenesPasswort(user.username, password ?? "") ? user : null;
   }
 
   const expectedPassword = getConfiguredPassword(user.username);
