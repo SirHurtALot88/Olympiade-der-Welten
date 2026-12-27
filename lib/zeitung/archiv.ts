@@ -61,7 +61,10 @@ export function stempleSpieltag(vorher: GameState, nachher: GameState, matchdayI
 export function zeitungBeimSpieltagswechsel(vorher: GameState, nachher: GameState, input: { saveId: string; matchdayId: string }): GameState {
   try {
     const gestempelt = stempleSpieltag(vorher, nachher, input.matchdayId);
-    return { ...gestempelt, seasonState: { ...gestempelt.seasonState, zeitungsArchiv: friereAusgabenEin(vorher, input.saveId) } };
+    // MANAGER-KARUSSELL: eine Entlassung beim Abschluss dieses Spieltags gehört noch in seine Ausgabe.
+    const wechsel = nachher.seasonState.managerWechsel;
+    const stand = wechsel ? { ...vorher, seasonState: { ...vorher.seasonState, managerWechsel: wechsel } } : vorher;
+    return { ...gestempelt, seasonState: { ...gestempelt.seasonState, zeitungsArchiv: friereAusgabenEin(stand, input.saveId) } };
   } catch (error) {
     console.error("[zeitung] einfrieren", error);
     return nachher;

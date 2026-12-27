@@ -69,6 +69,7 @@ const SEASON_LISTEN: ReadonlyArray<readonly [string, string]> = [
   ["contractNegotiationDrafts", "teamId"],
   ["staffelWechselPaare", "teamId"],
   ["contractEvents", "teamId"],
+  ["managerWechsel", "teamId"],
   ["injuryEvents", "teamId"],
   ["facilityEvents", "teamId"],
   ["playerAvailabilityState", "teamId"],

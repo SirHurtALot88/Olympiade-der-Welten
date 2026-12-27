@@ -32,6 +32,9 @@ export function formatGmDismissalReason(reason: string | null | undefined) {
   if (reason === "low_board_confidence") return "Board Confidence zu niedrig";
   if (reason === "high_board_pressure") return "Board-Druck eskaliert";
   if (reason === "board_pressure") return "Board-Druck eskaliert";
+  if (reason === "board_objective_missed") return "Saisonziel klar verfehlt";
+  if (reason === "losing_streak") return "Negativserie";
+  if (reason === "cash_crisis") return "Kasse im Minus";
   if (reason === "objective_failure") return "Boardziele verfehlt";
   if (reason === "season_reset") return "Season-Neustart";
   return reason.replaceAll("_", " ");

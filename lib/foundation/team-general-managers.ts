@@ -1,6 +1,7 @@
 import gmNamenDaten from "@/data/gm-namen.json";
 import type {
   GameState,
+  ManagerWechselEintrag,
   Team,
   TeamBoardConfidenceRecord,
   TeamControlSettings,
@@ -14,8 +15,15 @@ import type {
 } from "@/lib/data/olyDataTypes";
 import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID } from "@/lib/foundation/team-control-settings";
 import { kaderOptUntergrenze } from "@/lib/resolve/kader-regel";
+import { managerKarussellAktiv } from "@/lib/resolve/manager-karussell";
 
 export const GM_INFLUENCE_PCT = 30;
+/** MANAGER_KARUSSELL: wer anderswo schon gearbeitet hat, bekommt diesen Zuschlag auf die Passung und taucht so wieder auf. */
+export const GM_KARUSSELL_ERFAHRUNG_BONUS = 30;
+/** MANAGER_KARUSSELL: höchstens dieser Anteil der Klubs wechselt je Saison (Saisonmitte plus folgender Saisonstart), bei 40 Klubs 8. */
+export const GM_KARUSSELL_ANTEIL_JE_SAISON = 0.2;
+/** MANAGER_KARUSSELL: wer nach diesem Spieltag kam, übersteht den folgenden Saisonstart. */
+export const GM_KARUSSELL_SCHONFRIST_SPIELTAG = 10;
 export const GM_WILDCARD_ASSIGNMENT_CHANCE_PCT = 7;
 const GM_WILDCARD_MAX_SCORE_GAP = 75;
 /** Score-Band um den Best-Fit, aus dem ein Seed-Salt einen GM wählen darf (Audit-Varianz). */
@@ -516,9 +524,14 @@ function slug(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-function resolveGmInfluencePct(identity: TeamIdentity | null | undefined, isReplacement: boolean) {
+/**
+ * Einfluss des Managers auf den Klub, aus dem Vorstandsvertrauen. Bisher 20 bis 50 %; mit MANAGER_KARUSSELL 30 bis 50 %
+ * (Chris 27.12.). Vertrauen 1 = 30, Vertrauen 10 = 50.
+ */
+export function resolveGmInfluencePct(identity: TeamIdentity | null | undefined, isReplacement: boolean, karussell = false) {
   const boardConfidence = identity?.boardConfidence ?? 5;
-  const base = Math.max(20, Math.min(50, Math.round(20 + boardConfidence * 3)));
+  const roh = karussell ? 30 + ((boardConfidence - 1) * 20) / 9 : 20 + boardConfidence * 3;
+  const base = Math.max(karussell ? 30 : 20, Math.min(50, Math.round(roh)));
   return isReplacement ? Math.min(50, base + 3) : base;
 }
 
@@ -855,6 +868,8 @@ function pickBestUnusedGeneralManager(input: {
   seedSalt?: string | null;
   /** Doppelte Zuweisung auflösen: bevorzugt einen freien GM dieses Archetyps. */
   preferArchetype?: TeamGeneralManagerArchetype | null;
+  /** MANAGER_KARUSSELL: Zuschlag auf die Passung je GM. */
+  bonusByGmId?: ReadonlyMap<string, number> | null;
 }): PickedGeneralManager {
   if (input.team.humanControlled) {
     // Human-GM nach OWNERSHIP zuweisen (Chris/Franky), nicht nach positionalem teamIndex.
@@ -886,13 +901,9 @@ function pickBestUnusedGeneralManager(input: {
   const scoredCandidates = candidatePool
     .map((profile) => ({
       profile,
-      score: scoreGeneralManagerFit(
-        input.team,
-        input.identity,
-        profile,
-        input.seasonId,
-        input.assignedArchetypeCounts,
-      ),
+      score:
+        scoreGeneralManagerFit(input.team, input.identity, profile, input.seasonId, input.assignedArchetypeCounts) +
+        (input.bonusByGmId?.get(profile.gmId) ?? 0),
     }))
     .sort((left, right) => {
       if (right.score !== left.score) {
@@ -943,6 +954,41 @@ function stripGeneralManagerSourceNote(sourceNote: string | null | undefined) {
   return base.length ? base : "team_identity";
 }
 
+function erfahrungsBonus(wechsel: readonly ManagerWechselEintrag[]): ReadonlyMap<string, number> {
+  return new Map(wechsel.map((w) => [w.alterGmId, GM_KARUSSELL_ERFAHRUNG_BONUS] as const));
+}
+
+/**
+ * MANAGER_KARUSSELL: der Nachfolger für einen Klub mitten in der Saison. Aus dem freien Pool, nie der Entlassene oder ein
+ * früher von diesem Klub Entlassener, anderer Stil als der Entlassene. `identity` ist die Klub-Identität OHNE Manager.
+ */
+export function waehleNachfolgeGm(input: {
+  team: Team;
+  seasonId: string;
+  identity: TeamIdentity | null;
+  alterGmId: string;
+  vergebeneGmIds: Iterable<string>;
+  wechsel: readonly ManagerWechselEintrag[];
+}): TeamGeneralManagerProfile {
+  const vergeben = [...input.vergebeneGmIds];
+  const counts = new Map<TeamGeneralManagerArchetype, number>();
+  for (const gmId of vergeben) {
+    const profil = getTeamGeneralManagerProfile(gmId);
+    if (profil && gmId !== input.alterGmId) counts.set(profil.archetype, (counts.get(profil.archetype) ?? 0) + 1);
+  }
+  const alt = getTeamGeneralManagerProfile(input.alterGmId);
+  return pickBestUnusedGeneralManager({
+    team: input.team,
+    teamIndex: 0,
+    seasonId: input.seasonId,
+    identity: input.identity,
+    usedGmIds: new Set([...vergeben, input.alterGmId, ...input.wechsel.filter((w) => w.teamId === input.team.teamId).map((w) => w.alterGmId)]),
+    excludedArchetypes: alt ? [alt.archetype] : undefined,
+    assignedArchetypeCounts: counts,
+    bonusByGmId: erfahrungsBonus(input.wechsel),
+  }).profile;
+}
+
 export function getTeamGeneralManagerProfile(gmId: string | null | undefined) {
   return gmId ? profileById.get(gmId) ?? null : null;
 }
@@ -956,6 +1002,8 @@ export function buildTeamGeneralManagerAssignments(
   transferHistory?: TransferHistoryEntry[] | null,
   seedSalt?: string | null,
   teamControlSettings?: Record<string, TeamControlSettings> | null,
+  /** MANAGER_KARUSSELL: nur mit Stempel, `wechsel` = bisherige Wechselliste. */
+  karussell?: { wechsel: readonly ManagerWechselEintrag[] } | null,
 ) {
   const effectiveSeedSalt =
     seedSalt && seedSalt.trim().length > 0 ? seedSalt.trim() : gmAssignmentSeedSalt;
@@ -968,6 +1016,35 @@ export function buildTeamGeneralManagerAssignments(
   const usedGmIds = new Set<string>();
   const assignedArchetypeCounts = new Map<TeamGeneralManagerArchetype, number>();
   const assignments: Record<string, TeamGeneralManagerAssignment> = {};
+  // Wer zum Saisonstart gehen muss, steht EINMAL fest (beide Schleifen unten lesen dasselbe).
+  const rauswurfKandidaten: Array<{ teamId: string; probability: number; roll: number; vorsaisonId: string }> = [];
+  for (const team of teams) {
+    const current = existing?.[team.teamId] ?? null;
+    if (!current?.assignedSeasonId || current.assignedSeasonId === seasonId) continue;
+    let probability = getBoardReplacementProbability(boardConfidenceByTeamId?.[team.teamId], identityByTeamId.get(team.teamId) ?? null);
+    if (transferHistory) {
+      const stats = getTeamSeasonTransferStats(transferHistory, current.assignedSeasonId, team.teamId);
+      probability = applyTransferBalanceRiskToReplacementProbability(probability, { ...stats, isHotSeat: probability >= 0.55 });
+    }
+    // Schonfrist: wer erst spät in der letzten Saison kam, bleibt.
+    if (karussell && current.changedSeasonId === current.assignedSeasonId && (current.changedSpieltag ?? 0) > GM_KARUSSELL_SCHONFRIST_SPIELTAG) {
+      probability = 0;
+    }
+    const roll = (hashString(`${seasonId}:${team.teamId}:gm-hotseat-v2`) % 1000) / 1000;
+    if (probability > 0 && roll < probability && !team.humanControlled) {
+      rauswurfKandidaten.push({ teamId: team.teamId, probability, roll, vorsaisonId: current.assignedSeasonId });
+    }
+  }
+  if (karussell && rauswurfKandidaten.length > 0) {
+    // Keine Entlassungswelle: Mitte der Vorsaison und dieser Saisonstart zusammen höchstens ein Fünftel der Klubs.
+    const vorsaisonId = rauswurfKandidaten[0]!.vorsaisonId;
+    const inDerSaison = karussell.wechsel.filter((w) => w.seasonId === vorsaisonId && w.matchdayId != null).length;
+    const platz = Math.max(0, Math.round(teams.length * GM_KARUSSELL_ANTEIL_JE_SAISON) - inDerSaison);
+    rauswurfKandidaten.sort((a, b) => b.probability - a.probability || a.roll - b.roll || a.teamId.localeCompare(b.teamId));
+    rauswurfKandidaten.length = Math.min(rauswurfKandidaten.length, platz);
+  }
+  const rauswurf = new Set(rauswurfKandidaten.map((k) => k.teamId));
+
   // Jeder GM gehört höchstens einem Team. Beim Behalten gewinnen menschliche Teams, dann die Listenreihenfolge;
   // wer einen schon vergebenen GM trägt, bekommt unten einen freien (bevorzugt gleicher Archetyp).
   const claimOrder = [...teams].sort((a, b) => Number(b.humanControlled) - Number(a.humanControlled));
@@ -976,20 +1053,7 @@ export function buildTeamGeneralManagerAssignments(
     const current = existing?.[team.teamId] ?? null;
     const currentProfile = getTeamGeneralManagerProfile(current?.gmId);
     const identity = identityByTeamId.get(team.teamId) ?? null;
-    const shouldEvaluateReplacement = Boolean(current?.assignedSeasonId && current.assignedSeasonId !== seasonId);
-    let boardReplacementProbability = shouldEvaluateReplacement
-      ? getBoardReplacementProbability(boardConfidenceByTeamId?.[team.teamId], identity)
-      : 0;
-    if (transferHistory && shouldEvaluateReplacement) {
-      const statsSeasonId = current?.assignedSeasonId ?? seasonId;
-      const stats = getTeamSeasonTransferStats(transferHistory, statsSeasonId, team.teamId);
-      boardReplacementProbability = applyTransferBalanceRiskToReplacementProbability(boardReplacementProbability, {
-        ...stats,
-        isHotSeat: boardReplacementProbability >= 0.55,
-      });
-    }
-    const hotSeatRoll = (hashString(`${seasonId}:${team.teamId}:gm-hotseat-v2`) % 1000) / 1000;
-    const isFired = boardReplacementProbability > 0 && hotSeatRoll < boardReplacementProbability && !team.humanControlled;
+    const isFired = rauswurf.has(team.teamId);
     if (!current || !currentProfile || usedGmIds.has(currentProfile.gmId)) {
       return;
     }
@@ -1007,12 +1071,17 @@ export function buildTeamGeneralManagerAssignments(
       teamId: team.teamId,
       gmId: currentProfile.gmId,
       assignedSeasonId: seasonId,
-      influencePct: current.influencePct ?? resolveGmInfluencePct(identity, false),
+      influencePct:
+        current.influencePct != null && (!karussell || current.influencePct >= 30)
+          ? current.influencePct
+          : resolveGmInfluencePct(identity, false, Boolean(karussell)),
       source: current.source ?? (team.humanControlled ? "human_slot" : "auto_generated"),
       ...(current.changedSeasonId ? { changedSeasonId: current.changedSeasonId } : {}),
       // A5: Vorgänger und Grund bleiben beim behaltenen GM stehen, sonst sind sie nach dem nächsten Laden weg.
       ...(current.previousGmId ? { previousGmId: current.previousGmId } : {}),
       ...(current.dismissalReason ? { dismissalReason: current.dismissalReason } : {}),
+      ...(current.changedMatchdayId ? { changedMatchdayId: current.changedMatchdayId } : {}),
+      ...(current.changedSpieltag != null ? { changedSpieltag: current.changedSpieltag } : {}),
     };
   });
 
@@ -1025,33 +1094,23 @@ export function buildTeamGeneralManagerAssignments(
     const current = existing?.[team.teamId] ?? null;
     const currentProfile = getTeamGeneralManagerProfile(current?.gmId);
     const identity = identityByTeamId.get(team.teamId) ?? null;
-    const shouldEvaluateReplacement = Boolean(current?.assignedSeasonId && current.assignedSeasonId !== seasonId);
-    let boardReplacementProbability = shouldEvaluateReplacement
-      ? getBoardReplacementProbability(boardConfidenceByTeamId?.[team.teamId], identity)
-      : 0;
-    if (transferHistory && shouldEvaluateReplacement) {
-      const statsSeasonId = current?.assignedSeasonId ?? seasonId;
-      const stats = getTeamSeasonTransferStats(transferHistory, statsSeasonId, team.teamId);
-      boardReplacementProbability = applyTransferBalanceRiskToReplacementProbability(boardReplacementProbability, {
-        ...stats,
-        isHotSeat: boardReplacementProbability >= 0.55,
-      });
-    }
-    const hotSeatRoll = (hashString(`${seasonId}:${team.teamId}:gm-hotseat-v2`) % 1000) / 1000;
-    const isFired = boardReplacementProbability > 0 && hotSeatRoll < boardReplacementProbability && !team.humanControlled;
+    const isFired = rauswurf.has(team.teamId);
     const duplicateOf =
       currentProfile && !isFired && assignedGmOwner.get(currentProfile.gmId) !== team.teamId ? currentProfile : null;
     // Determine dismissal reason only if the team is actually being replaced
     const boardReplacementReason = isFired
       ? getBoardReplacementReason(boardConfidenceByTeamId?.[team.teamId])
       : null;
+    // MANAGER_KARUSSELL: nie jemanden zurückholen, den dieser Klub schon entlassen hat; wer anderswo war, ist gefragt.
+    const gesperrt = karussell ? karussell.wechsel.filter((w) => w.teamId === team.teamId).map((w) => w.alterGmId) : [];
     const picked = pickBestUnusedGeneralManager({
       team,
       teamIndex: index,
       ownerId: ownerIdByTeamId.get(team.teamId),
       seasonId,
       identity,
-      usedGmIds,
+      usedGmIds: gesperrt.length ? new Set([...usedGmIds, ...gesperrt]) : usedGmIds,
+      bonusByGmId: karussell ? erfahrungsBonus(karussell.wechsel) : null,
       excludedArchetypes:
         isFired && currentProfile ? [currentProfile.archetype] : undefined,
       assignedArchetypeCounts,
@@ -1065,7 +1124,7 @@ export function buildTeamGeneralManagerAssignments(
       teamId: team.teamId,
       gmId: profile.gmId,
       assignedSeasonId: seasonId,
-      influencePct: resolveGmInfluencePct(identity, isFired),
+      influencePct: resolveGmInfluencePct(identity, isFired, Boolean(karussell)),
       source: isFired && currentProfile ? "board_replacement" : (existing?.[team.teamId]?.source ?? picked.source),
       previousGmId: (isFired || duplicateOf) && currentProfile ? currentProfile.gmId : undefined,
       ...(current && current.gmId !== profile.gmId ? { changedSeasonId: seasonId } : {}),
@@ -1174,6 +1233,7 @@ export function withNormalizedTeamGeneralManagers(
   gameState: GameState,
   options?: { saveId?: string | null },
 ): GameState {
+  const karussell = managerKarussellAktiv(gameState) ? { wechsel: gameState.seasonState.managerWechsel ?? [] } : null;
   const assignments = buildTeamGeneralManagerAssignments(
     gameState.teams,
     gameState.season.id,
@@ -1183,7 +1243,30 @@ export function withNormalizedTeamGeneralManagers(
     gameState.transferHistory,
     resolveGmAssignmentSeedSalt(gameState, options),
     gameState.seasonState.teamControlSettings,
+    karussell,
   );
+  // MANAGER_KARUSSELL: Wechsel zum Saisonstart einmal in die Wechselliste.
+  const neueWechsel: ManagerWechselEintrag[] = karussell
+    ? Object.values(assignments)
+        .filter(
+          (a) =>
+            a.source === "board_replacement" &&
+            a.changedSeasonId === gameState.season.id &&
+            !a.changedMatchdayId &&
+            a.previousGmId &&
+            a.dismissalReason &&
+            !karussell.wechsel.some((w) => w.seasonId === gameState.season.id && w.teamId === a.teamId && w.neuerGmId === a.gmId),
+        )
+        .map((a) => ({
+          seasonId: gameState.season.id,
+          matchdayId: null,
+          spieltag: null,
+          teamId: a.teamId,
+          alterGmId: a.previousGmId!,
+          neuerGmId: a.gmId,
+          grund: a.dismissalReason ?? null,
+        }))
+    : [];
 
   return {
     ...gameState,
@@ -1195,6 +1278,7 @@ export function withNormalizedTeamGeneralManagers(
     seasonState: {
       ...gameState.seasonState,
       teamGeneralManagers: assignments,
+      ...(neueWechsel.length ? { managerWechsel: [...karussell!.wechsel, ...neueWechsel] } : {}),
     },
   };
 }

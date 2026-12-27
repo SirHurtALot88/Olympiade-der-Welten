@@ -32,6 +32,7 @@ import { fuehreKiPreseasonLaufAus } from "@/lib/ai/ai-preseason-background-servi
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { parseJsonSpalte } from "@/lib/persistence/blob-ablage";
 import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
+import { managerKarussellFuer } from "@/lib/resolve/manager-karussell";
 import { ruhmRegelFuer } from "@/lib/resolve/ruhm-regel";
 import { transferBilanzRegelFuer, transferBilanzWirktFuer } from "@/lib/resolve/transfer-bilanz-regel";
 import { bauzeitRegelFuer, bauzeitWirktFuer } from "@/lib/resolve/bauzeit-regel";
@@ -450,6 +451,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("geldRest", "geldRest", geldRestFuer(gs, md)),
     z("geldPlanKosten", "geldPlanKosten", geldPlanKostenFuer(gs, md)),
     z("menschenRegel", "menschenRegel", menschenRegelFuer(gs, md)),
+    z("managerKarussell", "managerKarussell", managerKarussellFuer(gs, md)),
     z("saisonKalender", "saisonKalender", saisonKalenderFuer(gs, md)),
     z("lohnWachstum", "lohnWachstum", lohnWachstumFuer(gs, md)),
     z("lohnKlassen", "lohnKlassen", lohnKlassenFuer(gs, md)),

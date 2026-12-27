@@ -992,7 +992,28 @@ export type TeamGeneralManagerAssignment = {
   previousGmId?: string | null;
   /** Saison, in der hier zuletzt wirklich ein ANDERER Sportchef kam (`assignedSeasonId` wird jede Saison neu gesetzt, auch beim Behalten). */
   changedSeasonId?: string | null;
-  dismissalReason?: "low_board_confidence" | "high_board_pressure" | null;
+  dismissalReason?: ManagerEntlassungsGrund | null;
+  /** Nur bei einem Wechsel mitten in der Saison (Manager-Karussell): der gewertete Spieltag. */
+  changedMatchdayId?: string;
+  changedSpieltag?: number;
+};
+
+export type ManagerEntlassungsGrund =
+  | "low_board_confidence"
+  | "high_board_pressure"
+  | "board_objective_missed"
+  | "losing_streak"
+  | "cash_crisis";
+
+export type ManagerWechselEintrag = {
+  seasonId: string;
+  /** `null` = Wechsel zum Saisonstart. */
+  matchdayId: string | null;
+  spieltag: number | null;
+  teamId: string;
+  alterGmId: string;
+  neuerGmId: string;
+  grund: ManagerEntlassungsGrund | null;
 };
 
 export type PlayerAttributeSheetStats = {
@@ -5768,6 +5789,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MANAGER_KARUSSELL (27.12., lib/resolve/manager-karussell.ts): Stempel, nur neue Spiele. */
+  managerKarussell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Alle Manager-Wechsel mit Stempel `managerKarussell`: Stationen der Manager und Quelle der Zeitungsmeldung. */
+  managerWechsel?: ManagerWechselEintrag[];
   /**
    * SPUR MENSCHEN (26.12., Pakete M1 bis M13): `menschenRegel` sagt, welche Teile dieses Spiel hat (`teile`, nur neue Spiele;
    * `aus` = per Schalter abgeschaltet), Abfrage nur `menschenTeilAktiv` (lib/resolve/menschen-regel.ts). Alle Felder darunter

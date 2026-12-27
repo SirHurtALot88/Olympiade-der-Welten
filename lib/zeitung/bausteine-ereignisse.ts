@@ -5,13 +5,15 @@
  * passiert ist:
  *   K01 Sensation, K02 Absturz (`lib/season/sensation.ts`), K03 Fortsetzung (greift eine frühere Ausgabe auf),
  *   K04 öffentliche Antwort auf einen Brief, K05 Revanche, K06 gegen den alten Klub, K07 Freunde auf zwei Seiten,
- *   K08 Serie eines Spielers.
+ *   K08 Serie eines Spielers, K09 Managerwechsel mitten in der Saison (Manager-Karussell).
  *
  * Privat bleibt privat: aus dem Ereignisbuch nur die Antworten, die der Brief selbst als öffentlich beschreibt; Freunde nur
  * aus der bekannten Vorgeschichte; bei Sensation und Absturz nie der Rang nach Werten, nur eine grobe Stufe (Nebel).
  */
 import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
+import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
+import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
 import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensation";
 import { klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import { zitatVon } from "@/lib/zeitung/bausteine-sport";
@@ -522,6 +524,49 @@ function k08Spielerserie({ lage, eigene }: Umfeld): Kandidat[] {
   ];
 }
 
+const K09_GRUND: Record<ManagerEntlassungsGrund, string> = {
+  board_objective_missed: "Das Saisonziel war zu weit weg.",
+  losing_streak: "Zuletzt ging wenig zusammen.",
+  cash_crisis: "Der Vorstand hatte genug vom Wirtschaften.",
+  low_board_confidence: "Das Vertrauen war aufgebraucht.",
+  high_board_pressure: "Der Druck wurde zu groß.",
+};
+
+/** K09: Managerwechsel an diesem Spieltag (`seasonState.managerWechsel`, Manager-Karussell). */
+function k09Managerwechsel({ lage, eigene }: Umfeld): Kandidat[] {
+  const alle = lage.saison.gameState.seasonState.managerWechsel ?? [];
+  const heute = alle.filter(
+    (w) => w.seasonId === lage.saison.gameState.season.id && w.matchdayId === lage.tag.matchdayId && eigene(w.teamId),
+  );
+  return heute.flatMap((w): Kandidat[] => {
+    const neu = getTeamGeneralManagerProfile(w.neuerGmId);
+    const alt = getTeamGeneralManagerProfile(w.alterGmId);
+    if (!neu || !alt) return [];
+    const K = klub(lage, w.teamId);
+    // Die letzte Station des Neuen: wo wurde er zuletzt entlassen?
+    const station = [...alle].reverse().find((v) => v !== w && v.alterGmId === w.neuerGmId);
+    const vorher = station ? klub(lage, station.teamId) : null;
+    return [
+      {
+        z: "K09",
+        rubrik: `Trainerbank${ligaZusatz(lage, w.teamId)}`,
+        plaetze: ["B", "C", "E", "G"],
+        punkte: 72,
+        ereignis: true,
+        klubs: [K.id],
+        spieler: [],
+        baue: () => ({
+          titel: lage.w("K09t", [satz`${K.Nom}: ${neu.name} übernimmt für ${alt.name}.`, satz`Neuer Manager ${K.bei}: ${neu.name}.`]),
+          text: [
+            satz`${alt.name} muss gehen. ${w.grund ? K09_GRUND[w.grund] : ""} ${neu.name} übernimmt und will vieles anders machen.`,
+            ...(vorher ? [satz`Zuletzt war ${neu.name} ${vorher.bei} im Amt.`] : []),
+          ],
+        }),
+      },
+    ];
+  });
+}
+
 /** Die Ereignis-Bausteine einer Lage. `mitAndererLiga`: die andere Liga hat keine eigene Lage, ihr Größtes kommt hier mit. */
 export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandidat[] {
   const umfeld: Umfeld = {
@@ -533,5 +578,5 @@ export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandida
   // Wer „schon wieder“ überrascht, steht in der Fortsetzung und nicht noch einmal als neue Sensation da.
   const schonErzaehlt = new Set(fortsetzung.flatMap((k) => k.spieler));
   const neu = [k01Sensation, k02Absturz].flatMap((f) => f(umfeld)).filter((k) => !k.spieler.some((id) => schonErzaehlt.has(id)));
-  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie].flatMap((f) => f(umfeld))];
+  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Managerwechsel].flatMap((f) => f(umfeld))];
 }
