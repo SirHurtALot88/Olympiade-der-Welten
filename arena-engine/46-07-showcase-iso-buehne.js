@@ -304,8 +304,8 @@
 
   // Bei Stoss, Gerangel und Duell haelt die Kamera kurz drauf (Ort aus der Rechnung), danach gleitet sie zur Regie zurueck.
   const scDsKam={mix:0,x:13,y:5,abg:null};
-  function scDsKamera(basis,kr,fr,dt){
-    const z=!done&&scDsBlickziel(fr);
+  function scDsKamera(basis,kr,rg,dt){
+    const z=!done&&scDsBlickziel(rg);
     if(z){ if(scDsKam.mix<0.05){ scDsKam.x=z.x; scDsKam.y=z.y; } const a=1-Math.exp(-dt*5); scDsKam.x+=(z.x-scDsKam.x)*a; scDsKam.y+=(z.y-scDsKam.y)*a; }
     scDsKam.mix=scK(scDsKam.mix+(z?dt*2.4:-dt*1.4),0,1);
     if(scDsKam.mix<=0||typeof kernRegieKrBauen!=="function")return kr;
@@ -803,7 +803,8 @@
     const basis=scBasis();
     let kr=scRegieKamera(basis,art)||basis;
     const dsGi=doppel?showcaseDoppelGruppeIdx():null, dsFr=doppel?scDsFrame(showcaseDoppelPlan(),dsGi,scSabPhase(art,dsGi)):null;   // Buehnensturm: die festgehaltenen Orte (46-17)
-    kr=scDsKamera(basis,kr,dsFr,dt);
+    const dsRg=scDsRegie(dsFr,kr);
+    kr=scDsKamera(basis,kr,dsRg,dt);
     kernAktuell=null;
     // Hintergrund und Halle
     ctx.fillStyle="#0a0606"; ctx.fillRect(0,0,W,H);
@@ -866,7 +867,8 @@
     const jz=scJuryZustand(jury);
     const figuren=[];
     for(const side of [0,1])for(const u of TEILNEHMER.filter(x=>x.side===side)){ const z=ziele.get(u); { const hind=(doppel&&!z.sabotage&&!z.weg)?aktive.filter(a=>a!==u).map(a=>{ const pl=SC_PLATZ[sv(a)]; return {x:pl.x,y:pl.y,r:scMinAbst(a,u,true)-0.02,ra:SHOWCASE_DOPPEL.ringMax+0.15}; }):null, p=scFigurPos(u,z,dt,hind); figuren.push({u,z,p,nah:Math.hypot(z.x-p.x,z.y-p.y)<0.45}); } }
-    for(const fg of figuren)fg.ds=scDsOrt(dsFr,fg.u,fg.p,dt);
+    for(const fg of figuren)fg.ds=scDsOrt(dsFr,dsRg,fg.u,fg.p,dt);
+    const dsBlass=scDsBlasse(kr,dsRg,figuren);   // wer die Szene verdecken wuerde, wird blass
     if(doppel)scAbstandHalten(figuren.filter(fg=>!fg.ds));   // wer im Streit steckt, steht dicht beim anderen (Ort aus der Rechnung)
     // Bodenlicht der Plaetze (unter den Figuren)
     for(const s of [0,1]){
@@ -902,16 +904,18 @@
     const beschriftung=[];
     for(const {u,z,p,ds} of figuren){
       const ist=z.rolle==="act", seite=sv(u), rolle=z.rolle, jb=doppel&&buehneT<scSt.jubelBis[seite];
-      liste.push({key:p.x+p.y+(ist?0.02:0),zeichne:()=>{
+      const blass=dsBlass.has(u);
+      liste.push({key:p.x+p.y+(ist?0.02:0)+(ds&&ds.teil?3:0),zeichne:()=>{
         const b=scP(kr,p.x,p.y,S.ZB);
+        ctx.save(); if(blass)ctx.globalAlpha=0.22;
         // Schatten und Teamring am Boden
         ctx.save(); ctx.translate(b[0],b[1]);
         ctx.fillStyle="rgba(0,0,0,.34)"; ctx.beginPath(); ctx.ellipse(0,0,kr.ringRx*1.1,kr.ringRy*1.1,0,0,6.2832); ctx.fill();
-        ctx.strokeStyle=farben[seite]; ctx.lineWidth=Math.max(1.2,kr.T*(ist?0.04:0.028)); ctx.globalAlpha=ist?0.95:0.75; ctx.beginPath(); ctx.ellipse(0,0,kr.ringRx,kr.ringRy,0,0,6.2832); ctx.stroke(); ctx.restore();
+        ctx.strokeStyle=farben[seite]; ctx.lineWidth=Math.max(1.2,kr.T*(ist?0.04:0.028)); ctx.globalAlpha*=ist?0.95:0.75; ctx.beginPath(); ctx.ellipse(0,0,kr.ringRx,kr.ringRy,0,0,6.2832); ctx.stroke(); ctx.restore();
         // Blick: in Laufrichtung, im Stehen der Aktive zum Publikum (vorn), Ensemble zum Act, Wartende zur Buehne
         let sx,sy;
         const zq=ds&&ds.zu&&scSt.pos.get(ds.zu);
-        if(zq&&!ds.geht){ const v=scBildRichtung(kr,zq.x-p.x,zq.y-p.y); sx=v[0]; sy=v[1]; }   // im Streit schaut man den an, um den es geht
+        if(zq&&ds.schaut){ const v=scBildRichtung(kr,zq.x-p.x,zq.y-p.y); sx=v[0]; sy=v[1]; }   // im Streit schaut man den an, um den es geht
         else if(p.bewegt){ const v=scBildRichtung(kr,p.vx,p.vy); sx=v[0]; sy=v[1]; }
         else if(ist){ sx=0; sy=1; }
         else if(rolle==="ensemble"||rolle==="helfer"){ const pl=SC_PLATZ[seite], v=scBildRichtung(kr,pl.x-p.x,pl.y-p.y); sx=v[0]; sy=v[1]; }
@@ -921,13 +925,17 @@
         const hup=rolle==="helfer"?(jb?3.6:1.1)*Math.abs(Math.sin(buehneT*(jb?9:4.2)+z.idx*1.7)):(rolle==="ensemble"&&jb&&!p.bewegt?2.8*Math.abs(Math.sin(buehneT*9+z.idx*1.3)):0);
         scFigurZeichnen(kr,u,dsV?dsV[0]:b[0],dsV?dsV[1]:b[1],sx,sy,p.bewegt,()=>{
           if(skala!==1)ctx.scale(skala,skala);
+          if(ds&&ds.kipp)ctx.rotate(ds.kipp);
+          if(ds&&ds.blitz)ctx.filter="brightness(1.9) saturate(1.6)";
           if(hup>0&&!ds)ctx.translate(0,-hup);
           if(ds&&ds.pose){ const zurueck=scDsPoseSetzen(u,ds); try{ zeichneSprite(ctx,u,0,-19); }finally{ zurueck(); } }
           else if(ist&&!ds)scActZeichnen(u,art); else zeichneSprite(ctx,u,0,-19);
           if(rolle==="helfer"&&hup>2.4){ ctx.strokeStyle="#f6c750"; ctx.lineWidth=1.4; ctx.beginPath(); for(const sg of [-1,1]){ ctx.moveTo(sg*8,-50); ctx.lineTo(sg*12,-54); ctx.moveTo(sg*9,-45); ctx.lineTo(sg*14,-46); } ctx.stroke(); }
         });
+        ctx.restore();
       }});
-      beschriftung.push({u,z,p,ist,seite,rolle});
+      // Im Duell haengen keine Schilder im Bild (nur die Tafel); wer blass ist, traegt keins.
+      if(!(dsRg&&dsRg.duell)&&!blass)beschriftung.push({u,z,p,ist,seite,rolle});
     }
     liste.sort((a,b)=>a.key-b.key);
     for(const it of liste)it.zeichne();
@@ -951,6 +959,8 @@
       const b=scP(kr,p.x,p.y,S.ZB);
       if(ist){
         const name=u.n.length>16?u.n.slice(0,15)+"…":u.n, y=Math.max(b[1]-kr.fig*105,Math.min(H*0.2,b[1]-6));
+        // Eine dunkle Unterlage fuer den ganzen Block (Gunst-Balken, Ensemble, Name, Act), damit er auch vor der Rueckwand lesbar bleibt.
+        if(doppel){ const oben=gunst&&nahAuf?y-37:y-20, bw=Math.max(116,textBreite(name,10.5,"700")+20); ctx.fillStyle="rgba(10,8,16,.72)"; ctx.beginPath(); ctx.roundRect(b[0]-bw/2,oben,bw,y+25-oben,6); ctx.fill(); }
         scText(name,b[0],y,farben[seite],10.5,"700"); belegt.push(rechteck(b[0],y,textBreite(name,10.5,"700")+6,13));
         const ACT=SHOWCASE_ACTS.find(a=>a.id===u.vizAct);
         if(ACT){ const label=ACT.label.toUpperCase(), bw=label.length*5.6+14, by=y+9;
@@ -959,9 +969,9 @@
           belegt.push(rechteck(b[0],by+6.5,bw,13)); }
         if(doppel&&pr){ const v=(seite===0?pr.tilt:-pr.tilt)*100, anz=[...ziele.values()].filter(q=>q.rolle==="ensemble"&&q.act===u).length;
           const et=anz?"Ensemble "+(Math.abs(v)<0.05?"±0":(v>0?"+":"−")+Math.abs(v).toFixed(1).replace(".",","))+" %":"ohne Ensemble";
-          scText(et,b[0],y-11,"#f6c750",8.5,"700"); belegt.push(rechteck(b[0],y-11,textBreite(et,8.5,"700")+6,11)); }
+          scText(et,b[0],y-13,"#f6c750",8.5,"700"); belegt.push(rechteck(b[0],y-13,textBreite(et,8.5,"700")+6,11)); }
         // Nahaufnahme: die Plakette an der Rueckwand liegt dann ausserhalb des Bildes, deshalb ein kleiner Gunst-Balken ueber dem Act (dieselbe Zahl wie die Plakette)
-        if(doppel&&gunst&&nahAuf){ const bw=72, bh=5, bx=b[0]-bw/2, by=y-26, pz=Math.round(gunst.anteil*100);
+        if(doppel&&gunst&&nahAuf){ const bw=72, bh=5, bx=b[0]-bw/2, by=y-29, pz=Math.round(gunst.anteil*100);
           ctx.fillStyle="rgba(10,6,12,.85)"; ctx.fillRect(bx-1.5,by-1.5,bw+3,bh+3); ctx.fillStyle=farben[0]; ctx.fillRect(bx,by,bw*gunst.anteil,bh); ctx.fillStyle=farben[1]; ctx.fillRect(bx+bw*gunst.anteil,by,bw*(1-gunst.anteil),bh);
           ctx.fillStyle="#fff6d0"; ctx.fillRect(bx+bw*gunst.anteil-0.75,by-2,1.5,bh+4);
           scText(String(pz),bx-9,by+bh/2,"#fff6e6",8.5,"700"); scText(String(100-pz),bx+bw+9,by+bh/2,"#fff6e6",8.5,"700"); belegt.push(rechteck(b[0],by+bh/2,bw+30,bh+6)); }
@@ -999,7 +1009,7 @@
     if(jz.js&&jz.js.aktiv&&jz.js.aktuelleSeite!=null)scJuryTafeln(jz.js,farben);
     else if(jz.js&&jz.js.aktiv&&jz.js.zeigeErgebnis)scJuryErgebnis(jz.js,farben);
     // Rote Flut der Rueckwand beim dritten X, goldener Buzzer
-    if(jury&&jury.vizXFlutSeit!=null){ const sx2=buehneT-jury.vizXFlutSeit; if(sx2<0.6){ ctx.globalAlpha=(1-sx2/0.6)*0.35; ctx.fillStyle="#ff2d2d"; ctx.fillRect(0,0,W,H*0.5); ctx.globalAlpha=1; } }
+    if(jury&&jury.vizXFlutSeit!=null){ const sx2=buehneT-jury.vizXFlutSeit; if(sx2<0.6){ ctx.globalAlpha=(1-sx2/0.6)*0.35; ctx.fillStyle="#ff2d2d"; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; } }
     if(jz.goldSeit!=null){
       const s2=jz.goldSeit, alpha=s2<1.6?1:Math.max(0,1-(s2-1.6)/0.6), u0=TEILNEHMER.reduce((a,x)=>(x.vizGoldBuzzerSeit!=null&&(!a||x.vizGoldBuzzerSeit>a.vizGoldBuzzerSeit))?x:a,null);
       ctx.save(); ctx.globalAlpha=alpha*0.4; const gl=ctx.createRadialGradient(W/2,H*0.4,10,W/2,H*0.4,W*0.6); gl.addColorStop(0,"rgba(255,215,110,.6)"); gl.addColorStop(1,"rgba(255,215,110,0)"); ctx.fillStyle=gl; ctx.fillRect(0,0,W,H);
@@ -1017,7 +1027,7 @@
       ctx.fillText(f.txt,b[0],b[1]-kr.fig*100-((1-f.life)*20)); ctx.globalAlpha=1;
     }
     // Streit (Balken, Karten, Duell-Tafel) ueber Schildern und Lichtkegel
-    if(dsFr)scDsZeichnen(kr,dsFr,farben);
+    if(dsFr)scDsZeichnen(kr,dsFr,dsRg,farben);
     // Vignette
     const vg=ctx.createRadialGradient(W/2,H/2,H*0.5,W/2,H/2,W*0.62); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.5)"); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
     scSt.qa={t:buehneT,zoom:kr.zoom||1,T:kr.T,regie:scRegie.z?scRegie.z.aktuell.text:null,aktiv:aktiver?aktiver.n:null,figuren:figuren.length,jubel};
