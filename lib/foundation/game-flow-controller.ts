@@ -33,6 +33,7 @@ import { isMatchdayResultFullyCommitted } from "@/lib/season/season-discipline-s
 import { isLegacySeasonCompletedFlagSet } from "@/lib/season/season-completion-state";
 import { playoffLage, type PlayoffLage } from "@/lib/season/playoff-lage";
 import { POST_TRANSFER_FACILITIES_STEP_ID, POST_TRANSFER_TRAINING_STEP_ID } from "@/lib/foundation/resolve-game-flow-action-step";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 
 export type GameFlowPhase =
   | "preseason"
@@ -184,7 +185,7 @@ function buildPreseasonSteps(gameState: GameState, activeTeamId: string | null):
 
   // Sicherheitsnetz: Ist die Saison schon abgeschlossen, das Playoff aber noch offen (Stand von vor diesem Ablauf),
   // führt „Weiter“ zuerst ins Playoff und erst dann in den Saisonrückblick.
-  const playoff = isSeasonReviewPhase ? playoffLage(gameState, activeTeamId) : null;
+  const playoff = isSeasonReviewPhase && !kalenderFuer(gameState) ? playoffLage(gameState, activeTeamId) : null;
 
   return [
     ...(playoff && playoff.art !== "ergebnis" ? buildPlayoffSteps(playoff, activeTeamId) : []),
@@ -798,7 +799,8 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
   const boardFlowWarnings = uniq([...boardSignals.blockers, ...boardSignals.warnings]);
 
   // Auf-/Abstiegs-Playoff (22.12.): ein Extra-Spieltag nach dem letzten. Erst danach „Saison abschließen“.
-  const playoff = hasFullMatchdayResult ? playoffLage(gameState, activeTeamId) : null;
+  // Mit Saisonkalender ist das Playoff die erste Woche der Postseason: der letzte Spieltag läuft weiter, ohne es abzuwarten.
+  const playoff = hasFullMatchdayResult && !kalenderFuer(gameState) ? playoffLage(gameState, activeTeamId) : null;
   const playoffOffen = playoff != null && playoff.art !== "ergebnis";
 
   return [

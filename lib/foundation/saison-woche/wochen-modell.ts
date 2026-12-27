@@ -75,7 +75,7 @@ export type WochenAufgabe = {
   hinweis: string;
   /** `offen`: erst entscheiden, dann „Fertig“. `frei`: darf man, muss man nicht. */
   stand: "offen" | "frei" | "erledigt";
-  /** Kurzname für den Knopf oben („Weiter: Sponsor“); ohne Angabe der Titel. */
+  /** Kurzname für den Knopf oben (die Kopfzeile schreibt selbst „Weiter“ davor); ohne Angabe der Titel. */
   kurz?: string;
   /** Springt zur Entscheidung. */
   oeffnen?: () => void;

@@ -18,6 +18,9 @@ export const WOCHEN_MIT_SEITE: readonly WochenSeitenId[] = [
   "winterpause-1",
   "winterpause-2",
   "winterpause-3",
+  "postseason-1",
+  "postseason-2",
+  "postseason-3",
 ];
 
 /**

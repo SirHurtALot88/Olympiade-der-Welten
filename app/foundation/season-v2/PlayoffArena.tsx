@@ -60,6 +60,7 @@ export function PlayoffSpiel({
           gastTeamId: duell.liga2TeamId,
           podTeamId: eigenes ?? duell.liga1TeamId,
           podTeamIds: null,
+          zuschauer: !eigenes,
           ohnePods: true,
           disziplinName: disziplinName(spiel.disziplinId),
           disziplinNr: spielIndex + 1,

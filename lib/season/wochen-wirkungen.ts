@@ -6,16 +6,26 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import type { KalenderWoche } from "@/lib/season/saison-kalender";
 import { starteKiSaisonstartKaufLaufImHintergrund } from "@/lib/ai/ai-preseason-background-service";
 import { schliesseTransfersNachPreseasonAb } from "@/lib/draft/draft-transfer-abschluss";
+import { schliesseAbendWocheAb, schliesseAufstiegsWocheAb } from "@/lib/season/saisonende-wirkungen";
 import { starteSaisonstartKaufNebenlauf } from "@/lib/season/saisonstart-kauflauf";
 import { fuehreWinterpausenWocheAus } from "@/lib/season/winterpause-wirkung";
 
-export function fuehreWochenWirkungAus(input: { saveId: string; persistence: PersistenceService; woche: KalenderWoche }): void {
+export async function fuehreWochenWirkungAus(input: { saveId: string; persistence: PersistenceService; woche: KalenderWoche }): Promise<void> {
   const { saveId, persistence, woche } = input;
   // Preseason Woche 2 ist zu (alle Menschen fertig): jetzt kaufen die KI-Klubs ein.
   if (woche.art === "preseason" && woche.imBlock === 2) starteKiKaeufe(input);
   if (woche.art === "winterpause") fuehreWinterpausenWocheAus({ saveId, persistence, woche: woche.imBlock as 1 | 2 | 3 });
   // Preseason Woche 3 ist zu: das Fenster schließt, die Formkarten der Saison liegen bereit („Transfers finalisieren“ entfällt).
   if (woche.art === "preseason" && woche.imBlock === 3) schliesseFenster(input);
+  if (woche.art === "postseason") {
+    const meldungen =
+      woche.imBlock === 1
+        ? await schliesseAufstiegsWocheAb(saveId, persistence)
+        : woche.imBlock === 2
+          ? await schliesseAbendWocheAb(saveId, persistence)
+          : [];
+    if (meldungen.length > 0) console.warn(`[kalender] Postseason Woche ${woche.imBlock}:`, meldungen.join(", "));
+  }
 }
 
 function schliesseFenster({ saveId, persistence }: { saveId: string; persistence: PersistenceService }): void {
