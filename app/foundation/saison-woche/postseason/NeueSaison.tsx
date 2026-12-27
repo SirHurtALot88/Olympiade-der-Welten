@@ -4,7 +4,7 @@
  * NACH DER DRITTEN WOCHE: die neue Saison anlegen. Zwei vorhandene Schritte hintereinander, dieselben wie auf der
  * Saisonende-Seite: erst das Transferfenster zum Saisonwechsel öffnen (läuft im Hintergrund), dann „Neue Saison starten“.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
@@ -21,16 +21,24 @@ const WARTEN_MS = 4000;
 
 type Stand = { art: "bereit" } | { art: "fenster"; schritt: number } | { art: "saison" } | { art: "fehler"; text: string };
 
+// Die Kette läuft außerhalb der Seite: beim Nachladen des Spielstands wird die Seite neu aufgebaut, der zweite Schritt muss trotzdem
+// folgen. Nach einem Neuladen des Browsers genügt ein zweiter Klick (das Fenster ist dann schon offen).
+const BEREIT: Stand = { art: "bereit" };
+const staende = new Map<string, Stand>();
+const hoerer = new Set<() => void>();
+function abonniere(hoer: () => void) {
+  hoerer.add(hoer);
+  return () => void hoerer.delete(hoer);
+}
+function setze(saveId: string, stand: Stand) {
+  staende.set(saveId, stand);
+  hoerer.forEach((h) => h());
+}
+
 export default function NeueSaison(kontext: WochenSeitenProps) {
   const { gameState, teamId, saveId, kalender } = kontext;
-  const [stand, setStand] = useState<Stand>({ art: "bereit" });
-  const lebt = useRef(true);
-  useEffect(() => {
-    lebt.current = true;
-    return () => {
-      lebt.current = false;
-    };
-  }, []);
+  const stand = useSyncExternalStore(abonniere, () => staende.get(saveId) ?? BEREIT, () => BEREIT);
+  const setStand = (naechster: Stand) => setze(saveId, naechster);
 
   const nummer = Number(gameState.season.id.match(/\d+/)?.[0] ?? 1);
   const team = gameState.teams.find((t) => t.teamId === teamId);
@@ -40,7 +48,6 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
   async function warteAufFenster(): Promise<boolean> {
     for (;;) {
       await new Promise((r) => setTimeout(r, WARTEN_MS));
-      if (!lebt.current) return false;
       const antwort = await fetch(`/api/season/transition?saveId=${encodeURIComponent(saveId)}`)
         .then((r) => r.json())
         .catch(() => null);
@@ -56,7 +63,8 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
   }
 
   async function los() {
-    if (laeuft) return;
+    const jetzt = staende.get(saveId)?.art;
+    if (jetzt === "fenster" || jetzt === "saison") return;
     const phase = gameState.gamePhase;
     // Bei `next_season_ready` ist das Fenster schon offen; davor laufen die restlichen Stationen samt Markt im Hintergrund.
     if (transferWechselAktiv(gameState) && phase !== "next_season_ready") {
@@ -75,7 +83,7 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
       confirmToken: PRESEASON_NEXT_SEASON_SETUP_CONFIRM_TOKEN,
     });
     await kontext.laden();
-    if (lebt.current && !antwort.ok) setStand({ art: "fehler", text: "Die neue Saison ließ sich nicht anlegen. Bitte noch einmal versuchen." });
+    setStand(antwort.ok ? BEREIT : { art: "fehler", text: "Die neue Saison ließ sich nicht anlegen. Bitte noch einmal versuchen." });
   }
 
   const beschriftung = `Saison ${nummer + 1} beginnen`;
