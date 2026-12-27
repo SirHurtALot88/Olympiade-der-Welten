@@ -4,8 +4,9 @@
  * PRESEASON WOCHE 2: DER GROSSE MARKT (Skizze saisonwochen-26-12, Bild 1). Links das Angebot für einen eigenen Spieler (das
  * nächste rückt nach), in der Mitte drei Spieler, die passen. Angenommen und abgesagt wird über `/api/transfermarkt/angebote`;
  * verhandelt wird am Verhandlungstisch (ohne ihn im Postfach bzw. im Markt). Die KI-Klubs kaufen erst danach.
+ * Mit Marktrunden kommen dazu, was seit der letzten Runde in der Liga los war, und die eigenen Gebote (`MarktBewegungen.tsx`).
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getClassColorClassName } from "@/app/foundation/classVisuals";
@@ -17,7 +18,8 @@ import { abloeseFuerKauf } from "@/app/foundation/transfermarkt-modern/tm-team";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import { useWochenFertig } from "@/app/foundation/saison-woche/use-wochen-fertig";
 import WochenSeite from "@/app/foundation/saison-woche/WochenSeite";
-import { gebotsLeiter, MARKT_RUNDEN_NAMEN, MARKT_RUNDEN_UNTER, marktRundenFeed, umworbenSatz } from "@/lib/foundation/saison-woche/markt-runden";
+import { marktBewegungen, marktEigeneGebote } from "@/lib/foundation/saison-woche/markt-feed";
+import { gebotsLeiter, MARKT_RUNDEN_NAMEN, MARKT_RUNDEN_UNTER, umworbenSatz } from "@/lib/foundation/saison-woche/markt-runden";
 import { useZuHaben } from "@/app/foundation/saison-woche/zu-haben/use-zu-haben";
 import { ZuHabenKarte, ZuHabenListe } from "@/app/foundation/saison-woche/zu-haben/ZuHaben";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
@@ -38,6 +40,7 @@ import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/li
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 
 import { abgegeben, c } from "./gemeinsam";
+import { EigeneGebote, MarktFeed } from "./MarktBewegungen";
 import { waehleVorschlaege } from "./markt-vorschlaege";
 import "./preseason.css";
 
@@ -166,9 +169,14 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const angeboteSpieler = angebot ? spielerVon.get(angebot.playerId) : null;
   const bieter = angebot?.kaeuferTeamId ? teamVon.get(angebot.kaeuferTeamId) : null;
   const zumFertig = () => void fertig.melde(halt.woche.nr, true, halt.marktRunde);
-  // MARKTRUNDEN (K4): die Woche läuft in drei Runden; rechts stehen die Runden und was seit der letzten passiert ist.
+  // MARKTRUNDEN (K4): die Woche läuft in drei Runden; rechts stehen die Runden, auf der Fläche die Bewegungen und meine Gebote.
   const runde = halt.marktRunde ?? null;
-  const feedZeilen = useMemo(() => (runde == null ? [] : marktRundenFeed(gameState, teamId, runde)), [gameState, teamId, runde]);
+  const feedZeilen = useMemo(() => (runde == null ? [] : marktBewegungen(gameState, teamId, runde)), [gameState, teamId, runde]);
+  const meineGebote = useMemo(() => (runde == null ? [] : marktEigeneGebote(gameState, teamId)), [gameState, teamId, runde]);
+  const nachGebot = async () => {
+    await laden();
+    setNeuLaden((n) => n + 1);
+  };
   const leiter = angebot?.kaeuferTeamId ? gebotsLeiter(gameState, angebot.kaeuferTeamId, angebot.playerId) : [];
 
   const zeige = (id: string) => () => {
@@ -181,16 +189,24 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
           titel: `Angebot für ${angeboteSpieler?.name ?? "deinen Spieler"}`,
           hinweis: angebote.length > 1 ? `${angebote.length} offen` : "offen",
           stand: abgegeben(props, "transfers") ? "frei" : "offen",
-          kurz: "Angebot",
-          oeffnen: zeige("dpre-angebot"),
+          // In den Marktrunden sagt „Weiter“, wohin es springt.
+          kurz: runde != null ? "zum Angebot" : "Angebot",
+          ...(runde != null ? { knopf: "Zum Angebot" } : {}),
+          oeffnen: () => {
+            // Liegt gerade ein Spieler aus „Zu haben“ offen, erst zurück zum Angebot.
+            zh.oeffnen(null);
+            requestAnimationFrame(zeige("dpre-angebot"));
+          },
         },
       ]
     : [];
 
   const bleibt = angebot ? `${angeboteSpieler?.name ?? "Er"} bleibt, bis du antwortest. ` : "";
 
+  // Mit Marktrunden braucht „niemand fragt an“ nur eine kleine Box, der Platz gehört den Bewegungen.
+  const niemandFragt = runde != null && !(angebot && angeboteSpieler);
   const angebotKasten = (
-    <section className={`dwo-t dpre-angebot${zuHaben ? " is-breit" : ""}`} id="dpre-angebot" data-testid="preseason-angebot">
+    <section className={`dwo-t dpre-angebot${zuHaben && !niemandFragt ? " is-breit" : ""}${niemandFragt ? " is-klein" : ""}`} id="dpre-angebot" data-testid="preseason-angebot">
       <header>
         <h2>{angebot ? (leiter.length ? `${bieter?.name ?? "Ein Klub"} legt nach` : `Sie wollen ${angeboteSpieler?.name ?? "einen Spieler"}`) : "Niemand will deine Leute"}</h2>
       </header>
@@ -250,6 +266,99 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
     </section>
   );
 
+  // Die große Fläche gehört den Bewegungen, wenn dort sonst nichts stünde.
+  const laedtNoch = feed.busy || gehaltOffen;
+  const feedGross = runde != null && (zuHaben ? niemandFragt && !zh.offen : !kandidaten.length && !laedtNoch);
+  // Niemand fragt an und rechts stehen Vorschläge: dann ist links unter der kleinen Box Platz.
+  const feedLinks = !feedGross && niemandFragt;
+  const bewegungenKasten = (form: "gross" | "spalte" | "breit") =>
+    runde == null ? null : <MarktFeed gameState={gameState} zeilen={feedZeilen} runde={runde} form={form} onSpieler={oeffne.spieler} />;
+  const eigene = (max: number) => (runde == null ? null : <EigeneGebote props={props} gebote={meineGebote} max={max} nachAktion={nachGebot} />);
+  // Ohne Marktrunden bleibt das Raster wie bisher: jede Fläche direkt, ohne Stapel.
+  const stapel = (inhalt: ReactNode) => (runde == null ? inhalt : <div className="dpre-stapel">{inhalt}</div>);
+
+  const kandidatenKasten = zuHaben ? null : (
+    <section className={`dwo-t dpre-kandidaten${feedGross ? " is-klein" : ""}`} data-testid="preseason-kandidaten">
+      <header>
+        <h2>{saison1 ? "Die letzten Transfers" : "Wer uns helfen würde"}</h2>
+        <small>
+          Passen zusammen ins Budget · Ablöse frei <b>{c(frei)}</b>
+          {gehaltFrei != null ? (
+            <>
+              {" "}
+              · Gehalt frei <b>{c(gehaltFrei)}</b>
+            </>
+          ) : null}
+        </small>
+      </header>
+      {kandidaten.length ? (
+        <div className="dpre-drei">
+          {kandidaten.map(({ item, preis, handgeld, bester, anzahl }) => (
+            <article key={item.playerId}>
+              <button type="button" className="dpre-gross" onClick={() => oeffne.spieler(item.playerId)}>
+                <OptimizedMediaImage
+                  className="dpre-portrait"
+                  src={getPlayerPortraitBrowserUrl(item.playerId, item.portraitUrl, spielerVon.get(item.playerId)?.portraitPath)}
+                  alt={item.name}
+                  fallbackLabel={item.name}
+                />
+              </button>
+              <h3>{item.name}</h3>
+              <span className={getClassColorClassName(item.className)}>{item.className}</span>
+              <p className="dpre-preis">
+                <span>{item.transferliste ? "Steht auf der Liste" : preis === 0 ? "Ohne Klub, keine Ablöse" : "Ohne Klub, verlangt"}</span>
+                <b>{c(preis)}</b>
+              </p>
+              <p className="dpre-rang">
+                <span>Euer Rang {gameState.disciplines.find((d) => d.id === bester.disziplinId)?.name ?? bester.disziplinId}</span>
+                <b>
+                  {bester.vorher}. → <em>{bester.nachherBest === bester.nachherSchlecht ? `${bester.nachherBest}.` : `${bester.nachherBest}. bis ${bester.nachherSchlecht}.`}</em>
+                </b>
+              </p>
+              <small>
+                {anzahl === 1 ? "hebt eine Disziplin" : `hebt ${anzahl} Disziplinen`} · Marktwert {mwSpanneText(item.marketValue, item.marktwertSpanne)}
+              </small>
+              <button type="button" className="dwo-haupt" onClick={() => aktionen.kaufAngebot(item.playerId)}>
+                Angebot machen
+              </button>
+              <small className="dpre-gehalt">
+                {item.salary != null ? (
+                  <>
+                    Will <b>{gehaltSpanneText(item.salary, item.gehaltSpanne)} C</b> Gehalt je Saison
+                  </>
+                ) : null}
+                {handgeld > 0 ? ` · ${c(handgeld)} Handgeld` : null}
+                {preis + handgeld > 0 ? ` · Kasse danach ${c(kasse - preis - handgeld)}` : null}
+              </small>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="dpre-fertig">
+          {feed.busy || gehaltOffen
+            ? "Ich sehe mich um …"
+            : feed.fehler
+              ? "Die Liste lädt gerade nicht."
+              : platz <= 0
+                ? "Der Kader ist voll. Erst muss jemand gehen."
+                : "Gerade stärkt uns niemand, den wir bezahlen könnten."}
+        </p>
+      )}
+      <div className="dpre-mehr">
+        <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("marketV2")}>
+          Ganzer Markt
+        </button>
+        <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("merkliste")}>
+          Meine Merkliste
+        </button>
+        <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("teams")}>
+          Eigenen Spieler anbieten
+        </button>
+        <small>nur wenn du stöbern willst</small>
+      </div>
+    </section>
+  );
+
   return (
     <WochenSeite
       kontext={props}
@@ -274,19 +383,6 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
       kiKnopf={{ label: "Die KI soll das machen", onClick: zumFertig, gesperrt: laeuft || fertig.laeuft }}
       spaltenRaster={zuHaben ? "minmax(0, 1fr) minmax(0, 2.2fr)" : "minmax(0, 1fr) minmax(0, 2.1fr)"}
       spalte={
-        <>
-        {feedZeilen.length ? (
-          <section className="dpre-seit" data-testid="preseason-seit">
-            <h3>{runde === 1 ? "Schon passiert" : "Seit der letzten Runde"}</h3>
-            <ul>
-              {feedZeilen.map((z) => (
-                <li key={z.id} className={z.mein ? "is-mein" : undefined}>
-                  <button type="button" onClick={() => oeffne.spieler(z.playerId)}>{z.text}</button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
         <section className="dpre-kader">
           <h3>Dein Kader</h3>
           <div className="dpre-balken" aria-hidden="true">
@@ -304,100 +400,43 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
             {kader.plaetze > 0 ? <small>Die {kader.plaetze} extra nur für Spieler bis {ENTWICKLUNGS_ALTER_MAX}.</small> : null}
           </small>
         </section>
-        </>
       }
     >
       {zuHaben ? (
         <>
-          <ZuHabenListe props={props} stand={zh} />
-          {zh.offen ? (
-            <ZuHabenKarte key={zh.offen.item.playerId} props={props} stand={zh} eintrag={zh.offen} zurueck={angeboteSpieler ? `Zurück zu ${angeboteSpieler.name}` : "Zurück"} />
-          ) : (
-            angebotKasten
+          {stapel(
+            <>
+              <ZuHabenListe props={props} stand={zh} />
+              {feedGross ? null : bewegungenKasten("spalte")}
+            </>,
+          )}
+          {stapel(
+            <>
+              {zh.offen ? (
+                <ZuHabenKarte key={zh.offen.item.playerId} props={props} stand={zh} eintrag={zh.offen} zurueck={angeboteSpieler ? `Zurück zu ${angeboteSpieler.name}` : "Zurück"} />
+              ) : (
+                angebotKasten
+              )}
+              {feedGross ? bewegungenKasten("gross") : null}
+              {eigene(3)}
+            </>,
           )}
         </>
       ) : (
         <>
-          {angebotKasten}
-          <section className="dwo-t dpre-kandidaten" data-testid="preseason-kandidaten">
-            <header>
-              <h2>{saison1 ? "Die letzten Transfers" : "Wer uns helfen würde"}</h2>
-              <small>
-                Passen zusammen ins Budget · Ablöse frei <b>{c(frei)}</b>
-                {gehaltFrei != null ? (
-                  <>
-                    {" "}
-                    · Gehalt frei <b>{c(gehaltFrei)}</b>
-                  </>
-                ) : null}
-              </small>
-            </header>
-            {kandidaten.length ? (
-              <div className="dpre-drei">
-                {kandidaten.map(({ item, preis, handgeld, bester, anzahl }) => (
-                  <article key={item.playerId}>
-                    <button type="button" className="dpre-gross" onClick={() => oeffne.spieler(item.playerId)}>
-                      <OptimizedMediaImage
-                        className="dpre-portrait"
-                        src={getPlayerPortraitBrowserUrl(item.playerId, item.portraitUrl, spielerVon.get(item.playerId)?.portraitPath)}
-                        alt={item.name}
-                        fallbackLabel={item.name}
-                      />
-                    </button>
-                    <h3>{item.name}</h3>
-                    <span className={getClassColorClassName(item.className)}>{item.className}</span>
-                    <p className="dpre-preis">
-                      <span>{item.transferliste ? "Steht auf der Liste" : preis === 0 ? "Ohne Klub, keine Ablöse" : "Ohne Klub, verlangt"}</span>
-                      <b>{c(preis)}</b>
-                    </p>
-                    <p className="dpre-rang">
-                      <span>Euer Rang {gameState.disciplines.find((d) => d.id === bester.disziplinId)?.name ?? bester.disziplinId}</span>
-                      <b>
-                        {bester.vorher}. → <em>{bester.nachherBest === bester.nachherSchlecht ? `${bester.nachherBest}.` : `${bester.nachherBest}. bis ${bester.nachherSchlecht}.`}</em>
-                      </b>
-                    </p>
-                    <small>
-                      {anzahl === 1 ? "hebt eine Disziplin" : `hebt ${anzahl} Disziplinen`} · Marktwert {mwSpanneText(item.marketValue, item.marktwertSpanne)}
-                    </small>
-                    <button type="button" className="dwo-haupt" onClick={() => aktionen.kaufAngebot(item.playerId)}>
-                      Angebot machen
-                    </button>
-                    <small className="dpre-gehalt">
-                      {item.salary != null ? (
-                        <>
-                          Will <b>{gehaltSpanneText(item.salary, item.gehaltSpanne)} C</b> Gehalt je Saison
-                        </>
-                      ) : null}
-                      {handgeld > 0 ? ` · ${c(handgeld)} Handgeld` : null}
-                      {preis + handgeld > 0 ? ` · Kasse danach ${c(kasse - preis - handgeld)}` : null}
-                    </small>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p className="dpre-fertig">
-                {feed.busy || gehaltOffen
-                  ? "Ich sehe mich um …"
-                  : feed.fehler
-                    ? "Die Liste lädt gerade nicht."
-                    : platz <= 0
-                      ? "Der Kader ist voll. Erst muss jemand gehen."
-                      : "Gerade stärkt uns niemand, den wir bezahlen könnten."}
-              </p>
-            )}
-            <div className="dpre-mehr">
-              <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("marketV2")}>
-                Ganzer Markt
-              </button>
-              <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("merkliste")}>
-                Meine Merkliste
-              </button>
-              <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("teams")}>
-                Eigenen Spieler anbieten
-              </button>
-              <small>nur wenn du stöbern willst</small>
-            </div>
-          </section>
+          {stapel(
+            <>
+              {angebotKasten}
+              {feedLinks ? bewegungenKasten("spalte") : null}
+              {eigene(2)}
+            </>,
+          )}
+          {stapel(
+            <>
+              {kandidatenKasten}
+              {feedGross ? bewegungenKasten("gross") : feedLinks ? null : bewegungenKasten("breit")}
+            </>,
+          )}
         </>
       )}
     </WochenSeite>

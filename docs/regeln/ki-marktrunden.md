@@ -21,7 +21,16 @@ Dynamik zeigt, dass sie ihn wirklich haben wollen.“
 - KI-Geschäfte fallen erst, nachdem die Menschen geklickt haben: kein Vorsprung der KI. In der Preseason gilt das Fenster dafür als offen
   (wie bei den Nachholrunden); die Nachrück-Runde dort entfällt.
 - Nachlegen nach einer Absage läuft je Runde mit (`fuehreKiNachfassenAus`); „später“ heißt in der Marktwoche: nächste Runde.
-- Rechnung `lib/ai/ki-markt-runde.ts`, Stand `lib/season/markt-runden-stand.ts`, Anzeige `lib/foundation/saison-woche/markt-runden.ts`.
+- Rechnung `lib/ai/ki-markt-runde.ts`, Stand `lib/season/markt-runden-stand.ts`, Anzeige `lib/foundation/saison-woche/markt-runden.ts`
+  (Runden, Gebots-Leiter) und `markt-feed.ts` (Feed, eigene Gebote).
+
+## Anzeige auf der Marktseite
+
+- „Seit der letzten Runde“: Wechsel, mehrere lebende Gebote für denselben Spieler, Nachlegen, weitere Gebote an mich, Ausstiege. Höchstens
+  fünf, je Spieler eine Zeile, gewichtet nach Betroffenheit, gebotenem Betrag, Rivale, eigener Liga. Steht groß, wo die Fläche sonst leer wäre.
+- Nie gezeigt: Gebote anderer Menschen, Obergrenzen der KI, Beträge fremder Gebote gegen meines, Marktwerte (auch nicht zum Sortieren).
+- „Deine eigenen Gebote“ mit Stand; auf eine Gegenforderung zahlen, verhandeln oder lassen (bestehende Route `/api/transfermarkt/angebote`).
+- „Weiter“ sagt, wohin es geht („Zum Angebot“, „Zu den Gegenangeboten“, „Zum Deadline Day“, „Zu Woche 3“).
 
 - Blieb ein Schritt liegen (Neustart), kommt er beim nächsten „Fertig“ zuerst.
 
@@ -40,5 +49,6 @@ weiter die Freigabe des Vorstands.
 ## Offen
 
 - Preisnachlass der Liste „Zu haben“ je Runde (Konzept 4.10) ist nicht gebaut.
-- „Deine eigenen Gebote“ als eigene Liste (Mockup) ist nicht gebaut; eigene Zusagen stehen unter „Seit der letzten Runde“.
+- Wechsel, die schon beim Nachlegen (`fuehreKiNachfassenAus`) gebucht werden, stehen nicht in `kiMarktRunden.wechsel` und fehlen im Feed.
+- Die Vermittler-Zeile („Gebote ansehen“) und „Dir fehlt X C“ aus dem Mockup sind bei den eigenen Geboten nicht gebaut.
 - Alle Anteile und Punkte sind ungemessene Startwerte.
