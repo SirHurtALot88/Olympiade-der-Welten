@@ -326,7 +326,9 @@
       if(f._spieler==null)continue;
       const q=punkte.find(p=>p.u.id===f._spieler); if(!q)continue;
       ctx.font=(f._gross?"800 22px":"700 15px")+" 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center";
-      const fy=q.py-84*kr.fig-Math.max(0,1-f.life)*20, txt=cfg.wort?cfg.wort(f.txt):f.txt, w=ctx.measureText(txt).width;
+      // `cfg.wortUnten` (Hockey, TOR): ueber dem Kopf stuende das Wort auf dem Spieler dahinter. Dann unter das eigene Namensschild.
+      const unten=cfg.wortUnten&&cfg.wortUnten(f,q);
+      const fy=unten?q.py+52*kr.fig:q.py-84*kr.fig-Math.max(0,1-f.life)*20, txt=unten||(cfg.wort?cfg.wort(f.txt):f.txt), w=ctx.measureText(txt).width;
       if(!feldIsoWortFrei(q.px,fy,w))continue;
       feldIsoWortOrte.push({x:q.px,y:fy,w});
       ctx.fillStyle=f._wucht?css("--wucht"):f._def?css("--crit"):f._gross?css("--warn"):f._hilfe?"#9ec9ff":css("--ok");

@@ -195,7 +195,7 @@
       g.globalAlpha=z.mix;
       const a=seite(z.a,A), b=seite(z.b,B), oben=(o.oben??34)*m;   // wer im Bild links steht, steht auch links auf der Tafel
       dsTafel(g,o.w/2,oben,m,{links:tausch?b:a,rechts:tausch?a:b,karte:z.text,bild:o.karten&&o.karten.gelb,
-        unter:z.schuetzt!=null?A.name+" beschützt "+dsVon(d,z.schuetzt).name:z.s?"beide wollen es wissen":dsVon(d,z.sieger).name+" gewinnt"});
+        unter:!z.s?dsVon(d,z.sieger).name+" gewinnt":z.schuetzt!=null?A.name+" beschützt "+dsVon(d,z.schuetzt).name:"beide wollen es wissen"});   // nach dem letzten Schlag steht immer der Sieger da
       // Die Szene-Fortsetzung der App spiegelt den oberen Bildrand nach oben: die Tafel nicht verschwommen mitnehmen.
       if(cv.dataset)cv.dataset.fortsetzungOhneKopf=String((oben+(z.text?176:132)*m+12)/H);
     }
