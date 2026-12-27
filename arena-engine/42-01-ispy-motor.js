@@ -920,9 +920,11 @@
       const neu=Math.max(0,t.fortschritt-Math.max(vor,t.bezahlt||0));
       t.bezahlt=Math.max(t.bezahlt||0,t.fortschritt);
       z.konto=(z.konto||0)+PW*TA*(neu+R.ueber*Math.max(0,delta-eff))/E;
+      // Nur fuer die Anzeige: woraus das Konto besteht (je Fundort bzw. Tempo-Ueberschuss), damit der Zuschlag erklaert werden kann.
+      z.je=z.je||{}; z.je[t.idx]=(z.je[t.idx]||0)+PW*TA*neu/E; z.tempo=(z.tempo||0)+PW*TA*R.ueber*Math.max(0,delta-eff)/E;
       if(t.fortschritt<E-1e-9){
         const punkte=e.letzter?ispyAuszahlen(z,z.konto*R.spur):0;
-        if(e.letzter)z.konto=0;
+        if(e.letzter){ z.konto=0; z.je={}; z.tempo=0; }
         u.runden.push({punkte, ereignis:punkte?ISPY_TEIL_WORT:ISPY_ARBEIT_WORT, arbeit:!punkte||undefined, ...basis, fv:r3(vor/E), fn:r3(t.fortschritt/E)});
         return;
       }
@@ -937,11 +939,15 @@
     const gestoert=!!(e.schubs&&e.schubs.rolle==="opfer"&&(e.schubs.ausgang==="treffer"||e.schubs.ausgang==="foul"));
     const p=ispyChance(u,weg.skill,stufe,e.ermued,gestoert), ok=e.w3<p;
     const punkte=ispyAuszahlen(z,ok?(z.konto||0)+PW*(1-TA):(z.konto||0)*R.spur);
-    z.konto=0;
+    // Zuschlag zum Schildwert, nur bei Gelingen: Tempo-Ueberschuss und liegengebliebene Vorarbeit an anderen Fundorten.
+    const plusTempo=ok?Math.round(z.tempo||0):0;
+    const plusVorher=ok?Math.round(Object.keys(z.je||{}).reduce((a,i)=>a+(+i===t.idx?0:z.je[i]),0)):0;
+    z.konto=0; z.je={}; z.tempo=0;
     z.amWerk=false;
     if(ok){ u.funde[stufe]=(u.funde[stufe]||0)+1; t.leer=true; t.bezahlt=0; merke(t,true); }
     else { t.fortschritt=E*R.rueckfall; merke(t,false); }
     u.runden.push({punkte, ereignis:ok?art.erfolgWort:art.failWort, versuch:art2, chance:r3(p),
+      plusTempo:plusTempo||undefined, plusVorher:plusVorher||undefined,
       grund:ok?undefined:ispyFehlGrund(u,weg.skill,t.art,e.ermued,gestoert), ...basis,
       fv:art2==="sofort"?r3(vor/E):1, fn:ok?1:r3(R.rueckfall)});
   }
@@ -1308,7 +1314,8 @@
       const gestoert=r.schubs&&r.schubs.rolle==="opfer"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul")?" (gerade von "+r.schubs.gegner+" geschubst)":"";
       const plus=r.punkte?" +"+r.punkte:"";
       if(r.versuch==="an")return u.n+" setzt "+am+" an"+was+" … gelingt es?";
-      if(erfolg)return u.n+" knackt "+(ISPY_STUFE_AKK[stufe]||"den Fund")+was+" — "+ereignis+"!"+plus;
+      if(erfolg)return u.n+" knackt "+(ISPY_STUFE_AKK[stufe]||"den Fund")+was+" — "+ereignis+"!"+plus
+        +(ispyZuschlagText(r)?" ("+ispyZuschlagText(r)+")":"");
       if(r.versuch)return u.n+" scheitert "+am+was+": "+(r.grund||ereignis)+(r.grund==="wird gestört"?gestoert:"")+"."+(r.punkte?" Spur +"+r.punkte:"");
       return u.n+(r.punkte?" sichert noch eine Spur "+am+was+"."+plus:" rätselt weiter.");
     }
@@ -1346,6 +1353,14 @@
       :u.n+" scheitert ";
     return praefix+(ISPY_STUFE_AN[stufe]||"am Fund")+" ("+artLabel+", Stufe "+stufe+") — "
       +ereignis+"; jetzt (weiter) angebrochen (+15% für den Nächsten). +"+r.punkte;
+  }
+  // RUHIG: "Fund 25 · Tempo +11" -- leer, wenn nichts ueber den Fund hinaus gutgeschrieben wurde.
+  function ispyZuschlagText(r){
+    const t=r.plusTempo||0, v=r.plusVorher||0, fund=Math.max(0,r.punkte-t-v);
+    // Weniger als der Schildwert heisst: ein Teil wurde schon frueher als Teilpunkte gutgeschrieben.
+    const rest=fund<(ISPY_PUNKTWERT[r.stufe]||0)*0.9;
+    if(!t&&!v)return rest&&r.punkte?"Rest vom Fund":"";
+    return (rest?"Rest ":"Fund ")+fund+(t?" · Tempo +"+t:"")+(v?" · Vorarbeit +"+v:"");
   }
   const ISPY_ART_LABEL={logik:"Logik",verhoer:"Verhör",mechanik:"Mechanik"};
   const ISPY_STUFE_AKK={1:"die Notiz",2:"die Akte",3:"den Tresor"};
@@ -1455,7 +1470,7 @@
         runden:u.runden.map(r=>({punkte:r.punkte,ereignis:r.ereignis,art:r.art||null,
           stufe:r.stufe||null,fundort:r.fundort??null,reaktion:!!r.reaktion,hinweis:!!r.hinweis,
           fv:r.fv??null,fn:r.fn??null,bleibt:!!r.bleibt,wechsel:r.wechsel||null,neben:!!r.neben,
-          versuch:r.versuch||null,grund:r.grund||null,chance:r.chance??null,arbeit:!!r.arbeit,
+          versuch:r.versuch||null,plusTempo:r.plusTempo||0,plusVorher:r.plusVorher||0,grund:r.grund||null,chance:r.chance??null,arbeit:!!r.arbeit,
           schubs:r.schubs?{...r.schubs}:null}))}));
       M.zurueck(g);
       return {disziplin:"i-spy", teilnehmer:teiln};

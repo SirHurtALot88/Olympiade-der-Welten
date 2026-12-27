@@ -35127,9 +35127,11 @@
       const neu=Math.max(0,t.fortschritt-Math.max(vor,t.bezahlt||0));
       t.bezahlt=Math.max(t.bezahlt||0,t.fortschritt);
       z.konto=(z.konto||0)+PW*TA*(neu+R.ueber*Math.max(0,delta-eff))/E;
+      // Nur fuer die Anzeige: woraus das Konto besteht (je Fundort bzw. Tempo-Ueberschuss), damit der Zuschlag erklaert werden kann.
+      z.je=z.je||{}; z.je[t.idx]=(z.je[t.idx]||0)+PW*TA*neu/E; z.tempo=(z.tempo||0)+PW*TA*R.ueber*Math.max(0,delta-eff)/E;
       if(t.fortschritt<E-1e-9){
         const punkte=e.letzter?ispyAuszahlen(z,z.konto*R.spur):0;
-        if(e.letzter)z.konto=0;
+        if(e.letzter){ z.konto=0; z.je={}; z.tempo=0; }
         u.runden.push({punkte, ereignis:punkte?ISPY_TEIL_WORT:ISPY_ARBEIT_WORT, arbeit:!punkte||undefined, ...basis, fv:r3(vor/E), fn:r3(t.fortschritt/E)});
         return;
       }
@@ -35144,11 +35146,15 @@
     const gestoert=!!(e.schubs&&e.schubs.rolle==="opfer"&&(e.schubs.ausgang==="treffer"||e.schubs.ausgang==="foul"));
     const p=ispyChance(u,weg.skill,stufe,e.ermued,gestoert), ok=e.w3<p;
     const punkte=ispyAuszahlen(z,ok?(z.konto||0)+PW*(1-TA):(z.konto||0)*R.spur);
-    z.konto=0;
+    // Zuschlag zum Schildwert, nur bei Gelingen: Tempo-Ueberschuss und liegengebliebene Vorarbeit an anderen Fundorten.
+    const plusTempo=ok?Math.round(z.tempo||0):0;
+    const plusVorher=ok?Math.round(Object.keys(z.je||{}).reduce((a,i)=>a+(+i===t.idx?0:z.je[i]),0)):0;
+    z.konto=0; z.je={}; z.tempo=0;
     z.amWerk=false;
     if(ok){ u.funde[stufe]=(u.funde[stufe]||0)+1; t.leer=true; t.bezahlt=0; merke(t,true); }
     else { t.fortschritt=E*R.rueckfall; merke(t,false); }
     u.runden.push({punkte, ereignis:ok?art.erfolgWort:art.failWort, versuch:art2, chance:r3(p),
+      plusTempo:plusTempo||undefined, plusVorher:plusVorher||undefined,
       grund:ok?undefined:ispyFehlGrund(u,weg.skill,t.art,e.ermued,gestoert), ...basis,
       fv:art2==="sofort"?r3(vor/E):1, fn:ok?1:r3(R.rueckfall)});
   }
@@ -35515,7 +35521,8 @@
       const gestoert=r.schubs&&r.schubs.rolle==="opfer"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul")?" (gerade von "+r.schubs.gegner+" geschubst)":"";
       const plus=r.punkte?" +"+r.punkte:"";
       if(r.versuch==="an")return u.n+" setzt "+am+" an"+was+" … gelingt es?";
-      if(erfolg)return u.n+" knackt "+(ISPY_STUFE_AKK[stufe]||"den Fund")+was+" — "+ereignis+"!"+plus;
+      if(erfolg)return u.n+" knackt "+(ISPY_STUFE_AKK[stufe]||"den Fund")+was+" — "+ereignis+"!"+plus
+        +(ispyZuschlagText(r)?" ("+ispyZuschlagText(r)+")":"");
       if(r.versuch)return u.n+" scheitert "+am+was+": "+(r.grund||ereignis)+(r.grund==="wird gestört"?gestoert:"")+"."+(r.punkte?" Spur +"+r.punkte:"");
       return u.n+(r.punkte?" sichert noch eine Spur "+am+was+"."+plus:" rätselt weiter.");
     }
@@ -35553,6 +35560,14 @@
       :u.n+" scheitert ";
     return praefix+(ISPY_STUFE_AN[stufe]||"am Fund")+" ("+artLabel+", Stufe "+stufe+") — "
       +ereignis+"; jetzt (weiter) angebrochen (+15% für den Nächsten). +"+r.punkte;
+  }
+  // RUHIG: "Fund 25 · Tempo +11" -- leer, wenn nichts ueber den Fund hinaus gutgeschrieben wurde.
+  function ispyZuschlagText(r){
+    const t=r.plusTempo||0, v=r.plusVorher||0, fund=Math.max(0,r.punkte-t-v);
+    // Weniger als der Schildwert heisst: ein Teil wurde schon frueher als Teilpunkte gutgeschrieben.
+    const rest=fund<(ISPY_PUNKTWERT[r.stufe]||0)*0.9;
+    if(!t&&!v)return rest&&r.punkte?"Rest vom Fund":"";
+    return (rest?"Rest ":"Fund ")+fund+(t?" · Tempo +"+t:"")+(v?" · Vorarbeit +"+v:"");
   }
   const ISPY_ART_LABEL={logik:"Logik",verhoer:"Verhör",mechanik:"Mechanik"};
   const ISPY_STUFE_AKK={1:"die Notiz",2:"die Akte",3:"den Tresor"};
@@ -35662,7 +35677,7 @@
         runden:u.runden.map(r=>({punkte:r.punkte,ereignis:r.ereignis,art:r.art||null,
           stufe:r.stufe||null,fundort:r.fundort??null,reaktion:!!r.reaktion,hinweis:!!r.hinweis,
           fv:r.fv??null,fn:r.fn??null,bleibt:!!r.bleibt,wechsel:r.wechsel||null,neben:!!r.neben,
-          versuch:r.versuch||null,grund:r.grund||null,chance:r.chance??null,arbeit:!!r.arbeit,
+          versuch:r.versuch||null,plusTempo:r.plusTempo||0,plusVorher:r.plusVorher||0,grund:r.grund||null,chance:r.chance??null,arbeit:!!r.arbeit,
           schubs:r.schubs?{...r.schubs}:null}))}));
       M.zurueck(g);
       return {disziplin:"i-spy", teilnehmer:teiln};
@@ -43200,6 +43215,14 @@
     const perRunde=n0+n1;
     if(perRunde<=0||!art.rundenN){ zuguhr.hidden=true; split.hidden=true; return; }
     zuguhr.hidden=false; split.hidden=false;
+    // ISO-HALLE: die Zug-Anzeige darf den Punktestand (#bbug, oben mittig) nie verdecken -- sie sitzt direkt darunter.
+    const bug=document.getElementById("bbug"), halter=zuguhr.offsetParent;
+    let uhrOben="";
+    if(zuguhr.classList.contains("iso")&&bug&&!bug.hidden&&halter){
+      const b=bug.getBoundingClientRect(), h=halter.getBoundingClientRect();
+      if(b.height&&h.height&&b.top-h.top<h.height*0.3)uhrOben=Math.round((b.bottom-h.top)*(halter.offsetHeight/h.height)+4)+"px";
+    }
+    zuguhr.style.top=uhrOben;
     const rundenFertig=Math.max(0,Math.min(art.rundenN,Math.floor(buehneZeiger/perRunde)));
     const inRunde=buehneZeiger-rundenFertig*perRunde;
     const laufAnteil=art.rundenDauer>0?Math.max(0,Math.min(1,1-(buehneAkt/art.rundenDauer))):0;
@@ -53409,6 +53432,7 @@
     const farbe=u.side===0?css("--home"):css("--away"), x=o.x+(o.zx||0), y=o.y+(o.zy||0);
     ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(o.x,o.y+1,16*k,6.5*k,0,0,6.2832); ctx.fill();
     ctx.strokeStyle=farbe; ctx.lineWidth=2.4; ctx.beginPath(); ctx.ellipse(o.x,o.y+1,18*k,7.5*k,0,0,6.2832); ctx.stroke();
+    if(o.ring){ ctx.strokeStyle=o.ring; ctx.lineWidth=3.4; ctx.beginPath(); ctx.ellipse(o.x,o.y+1,24*k,10.5*k,0,0,6.2832); ctx.stroke(); }   // ruhig: wem das Ergebnis gehoert
     const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,blick8:u.vizBlick8,blick:u.vizBlick,phase:u.vizPhase};
     const west=k8===3||k8===4||k8===5;
     u.vx=(west?-1:1)*(geht?12:2.9); u.vy=0; u.lunge=0; u.tgt=null; u.vizBlick8=k8; u.vizBlick=undefined; u.vizPhase=o.phase;
@@ -53431,6 +53455,21 @@
     const e=a<0.35?a/0.35:a>1.35?Math.max(0,(1.8-a)/0.45):1, z=1+0.32*e*e*(3-2*e);
     const fx=W/2+(Math.max(W/2/z,Math.min(W-W/2/z,k.x))-W/2), fy=Math.max(Math.min(258,H-H/2/z),Math.min(H-H/2/z,k.y));   // unten liegt die Zug-Leiste des HUD: nie so nach oben fahren, dass die untere Reihe darunter verschwindet
     return {z,x:fx,y:fy};
+  }
+
+  // Anzeigefelder, die ueber der Leinwand liegen (Punktestand, Zug-Anzeige), in Hallen-Koordinaten.
+  function isiHudFlaechen(sicht){
+    const out=[];
+    if(typeof document==="undefined"||!cv||!cv.getBoundingClientRect)return out;
+    const c=cv.getBoundingClientRect(); if(!c||!c.width||!c.height)return out;
+    const kx=(sicht.r-sicht.l)/c.width, ky=(sicht.b-sicht.t)/c.height;
+    const kopf=document.querySelector?document.querySelector(".oly-hud-erlebnis .hud.sb"):null;   // Anzeige der App
+    for(const e of [document.getElementById("bbug"),document.getElementById("ispyZugUhr"),kopf]){
+      if(!e||e.hidden||!e.getBoundingClientRect)continue;
+      const r=e.getBoundingClientRect(); if(!r.height||r.bottom<=c.top)continue;
+      out.push({l:sicht.l+(r.left-c.left)*kx,r:sicht.l+(r.right-c.left)*kx,t:sicht.t+(r.top-c.top)*ky,b:sicht.t+(r.bottom-c.top)*ky,schild:true});
+    }
+    return out;
   }
 
   // ---------------- Ein Bild ----------------
@@ -53459,6 +53498,8 @@
     ctx.drawImage(isiHintergrund(thema),0,0);
 
     const belegt=[];                                                    // Flaechen, die keine Beschriftung verdecken darf
+    const sicht=zoom?{l:zoom.x-W/2/zoom.z,r:zoom.x+W/2/zoom.z,t:zoom.y-H/2/zoom.z,b:zoom.y+H/2/zoom.z}:{l:0,r:W,t:0,b:H};
+    for(const h of isiHudFlaechen(sicht))belegt.push(h);
     const dinge=[];                                                     // Moebel und Figuren, nach Tiefe sortiert
     const raeume=[0,1].map(s=>ISPY_RAEUME[ISPY_RAUM_AKTIV[s]]||art.fundorte);
     const schilder=[];
@@ -53510,6 +53551,7 @@
       else if(geht)k8=isiK8(dx,dy);
       else if(o.phase==="suchen"||(o.phase==="gehen"&&s.idx!=null))k8=o.u.side===0?7:5;
       else if(s.d<0)k8=o.u.side===0?1:3;
+      o.ring=o.phase==="ergebnis"&&o.r&&o.r.versuch&&o.r.versuch!=="an"?(o.r.ereignis===art.erfolgWort?"#8fe39a":"#ff8a6a"):null;
       o.k8=k8; o.geht=geht||!!(o.stoss&&Math.abs(o.dx)+Math.abs(o.dy)>2);
       o.zx=0; o.zy=Math.sin(clk*5+o.u.id)*0.7;
       if(o.phase==="ergebnis"){
@@ -53543,7 +53585,7 @@
         const w=ctx.measureText(sterne+"  "+text).width+10, cx=gleich?p.x:fc.fach.x+(fc.side===0?-8:8);
         const kasten=[[0,-54],[0,-66],[0,19],[-34,-58],[34,-58],[0,-80],[0,30],[-44,19],[44,19]].map(([dx,dy])=>({l:cx+dx-w/2,r:cx+dx+w/2,t:p.y+dy,b:p.y+dy+14}));
         let k=kasten[0], beste=Infinity; for(const q of kasten){ const d=frei(q); if(d<beste){ beste=d; k=q; } if(!d)break; }
-        belegt.push(k);
+        belegt.push(k); k.schild=true;
         isiTafel(k.l,k.t,w,14,gleich?"rgba(242,215,90,.6)":farben[fc.side]);
         ctx.textBaseline="middle"; ctx.textAlign="left"; setzeFont(ctx,"700 11px "+ISI_SCHRIFT);
         ctx.fillStyle="#f2d75a"; ctx.fillText(sterne,k.l+5,k.t+7.5); ctx.fillStyle="#eee8d8"; ctx.fillText("  "+text,k.l+5+ctx.measureText(sterne).width,k.t+7.5);
@@ -53585,22 +53627,31 @@
       if(o.phase==="idle")isiText("…",o.x,o.y-58,"#c3cad8",14);
       if(o.phase!=="ergebnis"||!o.r)continue;
       const t=Math.max(0,Math.min(1,(o.alter-o.z.ende)/Math.max(0.01,o.z.T-o.z.ende)));
-      // ruhig: das Ergebnis des Knackversuchs steht gross ueber der Figur, der Fehlversuch mit seinem Grund.
+      // ruhig: Ergebnis, Grund und Punkte stehen in EINEM Schild direkt neben der Figur, der es passiert (Bodenring s. isiFigur).
       if(o.r.versuch&&o.r.versuch!=="an"){
-        const ok=o.r.ereignis===art.erfolgWort, a=Math.min(1,(o.alter-o.z.ende)/0.25), px=Math.round(13+4*a);
-        const txt=ok?"✔ geknackt!":"✘ "+(o.r.grund||"misslungen");
-        ctx.save(); ctx.globalAlpha=1-Math.max(0,t-0.8)*5;
-        setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT);
-        const bw=ctx.measureText(txt).width+14, bx=Math.max(4,Math.min(W-bw-4,o.x-bw/2)), by=o.y-78;
-        isiTafel(bx,by,bw,px+7,ok?"#8fe39a":"#ff8a6a");
-        isiText(txt,bx+bw/2,by+(px+7)/2+0.5,ok?"#8fe39a":"#ffb39c",px,"800");
+        const ok=o.r.ereignis===art.erfolgWort, a=Math.min(1,(o.alter-o.z.ende)/0.25), px=Math.round(13+3*a);
+        const kopf=ok?"✔ geknackt"+(o.r.punkte?"  +"+o.r.punkte:""):"✘ "+(o.r.grund||"misslungen");
+        const unter=ok?ispyZuschlagText(o.r):(o.r.punkte?"Teilpunkte +"+o.r.punkte:"");
+        ctx.save(); ctx.globalAlpha=1-Math.max(0,t-0.85)*6;
+        setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT); let bw=ctx.measureText(kopf).width;
+        if(unter){ setzeFont(ctx,"700 11px "+ISI_SCHRIFT); bw=Math.max(bw,ctx.measureText(unter).width); }
+        bw+=12; const bh=px+7+(unter?13:0), aussen=o.u.side===0?-1:1;
+        const stellen=[[aussen*(19+bw/2),-30-bh/2],[aussen*(19+bw/2),-12-bh/2],[0,-54-bh],[-aussen*(19+bw/2),-30-bh/2],[aussen*(19+bw/2),-48-bh/2],[-aussen*(19+bw/2),-12-bh/2],[0,22],[aussen*(19+bw/2),4-bh/2],[-aussen*(19+bw/2),4-bh/2],[0,-70-bh]];
+        // im SICHTBAREN Ausschnitt halten: beim Heranfahren ist oben und an den Seiten Halle abgeschnitten.
+        const kasten=([dx,dy])=>{ const l=Math.max(sicht.l+2,Math.min(sicht.r-bw-2,o.x+dx-bw/2)), top=Math.max(sicht.t+2,Math.min(sicht.b-bh-2,o.y+dy)); return {l,r:l+bw,t:top,b:top+bh}; };
+        // Stationsschilder zaehlen fuenffach: das Ergebnis darf das naechste Schild nicht verdecken.
+        const schilderDrin=(c)=>belegt.reduce((a,x)=>x.schild?a+Math.max(0,Math.min(c.r,x.r)-Math.max(c.l,x.l))*Math.max(0,Math.min(c.b,x.b)-Math.max(c.t,x.t)):a,0);
+        let k=kasten(stellen[0]), beste=Infinity; for(const q of stellen){ const c=kasten(q), d=frei(c,o)+4*schilderDrin(c); if(d<beste){ beste=d; k=c; } if(!d)break; }
+        belegt.push(k);
+        isiTafel(k.l,k.t,bw,bh,ok?"#8fe39a":"#ff8a6a");
+        isiText(kopf,k.l+bw/2,k.t+(px+7)/2+0.5,ok?"#8fe39a":"#ffb39c",px,"800");
+        if(unter){ setzeFont(ctx,"700 11px "+ISI_SCHRIFT); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle="#dfe4ee"; ctx.fillText(unter,k.l+bw/2,k.t+px+12); }
         ctx.restore();
       }
-      if(o.r.punkte>0){
+      else if(o.r.punkte>0){
         const gross=o.r.stufe===3&&o.r.ereignis===art.erfolgWort;
-        let ny=o.r.versuch?o.y-96:o.y-58; while(ny>o.y-112&&frei({l:o.x-18,r:o.x+18,t:ny-9,b:ny+9}))ny-=13;   // ueber einem Namensschild hinweg
-        const spur=o.r.versuch&&o.r.ereignis!==art.erfolgWort;   // ruhig: nach einem Fehlversuch nur die kleine graue Spur-Gutschrift
-        ctx.save(); ctx.globalAlpha=1-t*t; isiText("+"+o.r.punkte,o.x,ny-t*18,spur?"#c3cad8":gross?"#8fe39a":"#ffffff",spur?12:gross?19:14,"800"); ctx.restore();
+        let ny=o.y-58; while(ny>o.y-112&&frei({l:o.x-18,r:o.x+18,t:ny-9,b:ny+9}))ny-=13;   // ueber einem Namensschild hinweg
+        ctx.save(); ctx.globalAlpha=1-t*t; isiText("+"+o.r.punkte,o.x,ny-t*18,gross?"#8fe39a":"#ffffff",gross?19:14,"800"); ctx.restore();
       }
       if(o.r.ereignis===art.erfolgWort&&t<1){
         const x1=o.u.side===0?66:W-66, y1=356, x0=o.x, y0=o.y-30, e=t*t*(3-2*t), blatt=isiBild("zettel");

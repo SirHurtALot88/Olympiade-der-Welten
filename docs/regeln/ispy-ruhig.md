@@ -13,6 +13,9 @@ Chris am 27.12.: „i spy sachen müssen etwas länger dauern und ggf. auch mal 
 - Punkte gibt es erst mit dem Ergebnis: der Fortschritt sammelt sich still an; beim Fehlversuch entfällt der Knackbonus (15 %) und
   ein Zehntel des Angesammelten, der Balken fällt auf die Hälfte (für den zweiten Anlauf dort gibt es nur, was darüber hinausgeht).
 - 2 Hallen zu je 16 statt 22 Zügen.
+- Anzeige (Sichtung 27.12.): Ergebnis, Grund und Punkte stehen in einem Schild direkt an der Figur (mit Bodenring), ohne die
+  Stationsschilder zu verdecken. Weichen die Punkte vom Schildwert ab, steht darunter warum („Fund 25 · Tempo +11“, „Rest 8 ·
+  Vorarbeit +13“). Die Zug-Anzeige sitzt unter dem Punktestand.
 
 Werte: `ISPY_RUHE` in `arena-engine/40-17`, Ablauf `ispyRuhigZug` in `arena-engine/42-01`.
 
