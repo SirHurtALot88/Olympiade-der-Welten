@@ -250,6 +250,7 @@
       }
       const war=st.weg.get(o.u)||{x:0,y:0}, neu={x:war.x+(zx-war.x)*0.3,y:war.y+(zy-war.y)*0.3};
       if(Math.hypot(neu.x,neu.y)<0.5){ st.weg.delete(o.u); continue; }
+      if(Math.hypot(neu.x-war.x,neu.y-war.y)>0.6)o.schritt=(Math.hypot(neu.x,neu.y)/ISI_SCHRITT+o.u.id*0.37)%1;   // ausweichen heisst gehen, nicht gleiten
       st.weg.set(o.u,neu); o.dx=(o.dx||0)+neu.x; o.dy=(o.dy||0)+neu.y;
     }
   }
