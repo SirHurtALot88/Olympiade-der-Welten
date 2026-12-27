@@ -92,14 +92,15 @@ describe("Online-Raum mit Anmeldung", () => {
     await expect(verbinde(`${SESSION_COOKIE_NAME}=%E0%A4%A`)).rejects.toThrow("nicht_angemeldet");
   });
 
-  it("öffnet einen fremden Spielstand nicht, den eigenen schon; der Verwalter darf beide", async () => {
+  it("bindet keinen fremden Spielstand an den Raum, den eigenen schon; der Verwalter darf beide", async () => {
     // Franky hat hier kein eigenes Passwort gesetzt; die Sitzung entsteht deshalb erst nach dem Einrichten.
     await richteEin(FRANKY);
     const franky = await verbinde(cookie(FRANKY));
-    expect((await antwort(franky, "createRoom", { saveId: saveVonChris })).art).toBe("fehler");
-    expect((await antwort(franky, "createRoom", { saveId: saveVonFranky })).art).toBe("ok");
-    const chris = await verbinde(cookie(VERWALTER));
-    expect((await antwort(chris, "createRoom", { saveId: saveVonChris })).art).toBe("ok");
+    const gebunden = async (socket: Socket, saveId: string) =>
+      (await antwort(socket, "createRoom", { saveId })).daten.state.multiplayerRoom.saveId;
+    expect(await gebunden(franky, saveVonChris)).not.toBe(saveVonChris);
+    expect(await gebunden(await verbinde(cookie(FRANKY)), saveVonFranky)).toBe(saveVonFranky);
+    expect(await gebunden(await verbinde(cookie(VERWALTER)), saveVonChris)).toBe(saveVonChris);
   });
 
   it("ein fremdes Sitz-Token reicht nicht", async () => {

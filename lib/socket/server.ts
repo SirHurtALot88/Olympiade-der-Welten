@@ -143,13 +143,13 @@ export function ensureSocketServer(httpServer: HttpServer) {
        * Bewusst NUR dieser eine Fehlertyp: alles andere fliegt weiter, damit ein echter
        * Programmfehler nicht als hoefliche Meldung verschwindet.
        */
-      if (sessionUser && !darfRaumFuerSpielstand(payload?.saveId, sessionUser.ownerId)) {
-        emitRoomError(io, socket.id, "Diesen Spielstand kannst du nicht für einen Raum öffnen.");
-        return;
-      }
+      // Die Startseite schickt den gerade aktiven Spielstand mit; wer dort nicht mitspielt, bekommt den Raum ohne ihn
+      // (beim Start entsteht dann ein frischer Spielstand).
+      const eingabe =
+        sessionUser && !darfRaumFuerSpielstand(payload?.saveId, sessionUser.ownerId) ? { ...payload, saveId: null } : payload;
       let erstellterRaum: ReturnType<typeof createRoom>;
       try {
-        erstellterRaum = createRoom(socket.id, payload, sessionUser);
+        erstellterRaum = createRoom(socket.id, eingabe, sessionUser);
       } catch (error) {
         if (error instanceof UnknownRoomOwnershipPresetError) {
           emitRoomError(
