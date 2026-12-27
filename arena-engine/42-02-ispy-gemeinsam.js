@@ -6,9 +6,10 @@
   // `formatByDisciplineId.ispyGemeinsam="an"`; ohne ihn rechnet 42-01 Zeichen fuer Zeichen wie bisher.
   //  - Ein Raum je Halle. An einem Raetsel arbeitet nur EIN Team, hoechstens zu zweit (der Zweite bringt 60 % Tempo).
   //  - Der Fortschritt gehoert dem Raetsel: wer geht, laesst ihn liegen.
-  //  - Punkte: `arbeit` des Werts steckt in der Arbeit, der Rest im Oeffnen. Oeffnet der Gegner, bleibt dem Vorarbeiter
-  //    nur (1-`dieb`), den Rest nimmt der Oeffner mit. Bis Hallenende liegengeblieben: `liegen` der Vorarbeit.
-  //  - Fehlversuch: Balken auf `rueckfall`, die Anteile schrumpfen mit; nach `aufgebenNach` Fehlversuchen gibt man auf.
+  //  - Punkte: `arbeit` des Werts steckt in der Arbeit, der Rest im Oeffnen. Was man erarbeitet hat, bleibt einem (`dieb` 0).
+  //    Bis Hallenende liegengeblieben: `liegen` der Vorarbeit.
+  //  - Fehlversuch: Balken auf `rueckfall`, die Anteile auf `spur`; die schon bezahlte Strecke (t.marke) zahlt nicht noch
+  //    einmal. Nach `aufgebenNach` Fehlversuchen gibt man auf.
   let ISPY_GEMEINSAM_SPIEL=false;
   // Bilanz des letzten gebauten Spiels (nur Sonden und spaetere Anzeige, nie Wertung).
   let ISPY_GEMEINSAM_BILANZ=null;
@@ -31,7 +32,7 @@
     const truhen=ispyBaueRaum(art,mehr?mineT:gegnerT);
     for(const u of (mehr?gegnerT:mineT)){ u.funde={1:0,2:0,3:0}; u.reaktionen=0; u._arbeitetTresor=false; u._letzteReaktionTick=-Infinity; }
     // anteile: wer wie viel vom Balken erarbeitet hat (v Aufwand-Einheiten, vf dieselben mal Punktfaktor des Wegs).
-    for(const t of truhen){ t.nr=0; t.offenBis=-1; t.anteile=new Map(); }
+    for(const t of truhen){ t.nr=0; t.offenBis=-1; t.marke=0; t.anteile=new Map(); }
     return truhen;
   }
   function ispyGSumme(t,side){ let s=0; for(const [u,c] of t.anteile)if(u.side===side)s+=c.v; return s; }
@@ -41,7 +42,8 @@
     const zuege=Math.max(1,Math.ceil(rest/Math.max(1e-6,tempo)-1e-9))+(t.stufeAktuell>=ISPY_RUHE.ansetzen?1:0)+(lauf?ISPY_V2.laufVerlust:0);
     if(zuege>restTicks)return G.arbeit*PW*weg.faktor*G.liegen*Math.min(rest,tempo*restTicks)/E/Math.max(1,restTicks);
     const fremd=ispyGSumme(t,1-u.side)/E, eigen=ispyGSumme(t,u.side)/E;
-    const gewinn=PW*weg.faktor*(1-G.arbeit+G.arbeit*rest/E)+PW*G.arbeit*(G.dieb*fremd+(1-G.liegen)*eigen);
+    const offen=Math.max(0,E-Math.max(t.fortschritt,t.marke))/E;              // nur Strecke ueber der Marke bringt Guthaben
+    const gewinn=PW*weg.faktor*(1-G.arbeit+G.arbeit*offen)+PW*G.arbeit*(G.dieb*fremd+(1-G.liegen)*eigen);
     return ispyChance(u,weg.skill,t.stufeAktuell,ermued,false)*gewinn/zuege;
   }
   // WERT JE ZUG, dem Kollegen `lead` zu helfen: schneller fertig (bevor ein anderer drankommt) plus der eigene Anteil am Balken.
@@ -115,7 +117,7 @@
           // Opportunisten und Schleicher lauern auf halbfertige Truhen des Gegners.
           if(ispyGSumme(t,1-u.side)>0)wert*=1+G.lauerLust*Math.max(0,z.aw-50)/50;
         }
-        if(z.amWerk&&!lauf)wert*=1+z.haft;
+        if(z.amWerk&&!lauf)wert*=1+z.haft+G.bleiben;
         const naeher=u.side===0?t.x:(1-t.x);
         if(!beste||wert>beste.wert+1e-12||(Math.abs(wert-beste.wert)<=1e-12&&naeher<beste.naeher))beste={t,weg,wert,naeher,hilfe,lauf};
       }
@@ -156,9 +158,11 @@
           return x.weg.tempo*zufall*(x.lauf?1-ISPY_V2.laufVerlust:1)*x.mult*(i?G.helferTempo:1);
         });
         const summe=wege.reduce((a,b)=>a+b,0), eff=Math.max(0,Math.min(summe,E-t.fortschritt));
+        const bezahlt=Math.max(t.fortschritt,t.marke);
         t.fortschritt+=eff;
+        const neu=Math.max(0,t.fortschritt-bezahlt);
         leute.forEach((x,i)=>{
-          const teil=summe>0?eff*wege[i]/summe:0, c=t.anteile.get(x.u)||{v:0,vf:0};
+          const teil=summe>0?neu*wege[i]/summe:0, c=t.anteile.get(x.u)||{v:0,vf:0};
           c.v+=teil; c.vf+=teil*x.weg.faktor; t.anteile.set(x.u,c);
           const zx=ispyZ(x.u), ueber=summe>0?(summe-eff)*wege[i]/summe:0;
           zx.tempo=(zx.tempo||0)+G.tempoRest*G.arbeit*PW*x.weg.faktor*ueber/E;
@@ -194,15 +198,15 @@
         zeile.ereignis=art.erfolgWort; zeile.fn=1;
         bilanz.geoeffnet++; merke(t,u.side,true);
       } else {
-        t.fortschritt=E*R.rueckfall;
-        for(const c of t.anteile.values()){ c.v*=R.rueckfall; c.vf*=R.rueckfall; }
+        t.fortschritt=E*G.rueckfall; t.marke=E;
+        for(const c of t.anteile.values()){ c.v*=G.spur; c.vf*=G.spur; }
         for(const x of leute){
           const zx=ispyZ(x.u), k=t.idx+":"+t.nr, n=(zx.fehl.get(k)||0)+1;
           zx.fehl.set(k,n);
           if(n>=G.aufgebenNach){ zx.amWerk=false; bilanz.aufgegeben++; if(x===e)zeile.aufgegeben=true; }
         }
         bilanz.fehlversuche++;
-        zeile.ereignis=art.failWort; zeile.grund=ispyFehlGrund(u,e.weg.skill,t.art,e.ermued,gestoert); zeile.fn=r3(R.rueckfall);
+        zeile.ereignis=art.failWort; zeile.grund=ispyFehlGrund(u,e.weg.skill,t.art,e.ermued,gestoert); zeile.fn=r3(G.rueckfall);
         merke(t,u.side,false);
       }
       push(e,zeile); helferZeilen();
@@ -261,7 +265,7 @@
         for(const t of truhen)if(t.leer&&tick>t.offenBis){
           const folge=ISPY_NACHFUELL_FOLGE_BY_ART[t.art];
           t.stufeAktuell=folge[t.folgePos%folge.length];
-          t.folgePos++; t.nr++; t.fortschritt=0; t.leer=false; t.anteile=new Map();
+          t.folgePos++; t.nr++; t.fortschritt=0; t.marke=0; t.leer=false; t.anteile=new Map();
         }
         if(ISPY_NACHFUELL_SONDE)ISPY_NACHFUELL_SONDE(tick,truhen,truhen);
         const plan=ispyGWaehle(ctx,tick);
@@ -282,7 +286,7 @@
     if(r.versuch==="an")return u.n+" setzt "+am+" an"+was+" … gelingt es?"+vor;
     if(r.ereignis===BUEHNE_ART["i-spy"].erfolgWort)
       return u.n+(r.mit?" und "+r.mit+" knacken ":" knackt ")+(ISPY_STUFE_AKK[stufe]||"den Fund")+was+" — "+r.ereignis+"!"
-        +(r.klau?" Die Vorarbeit von "+r.klau+" kassiert "+u.n+" mit.":"")+" +"+r.punkte;
+        +(r.klau?" Angefangen hatte "+r.klau+".":"")+" +"+r.punkte;
     if(r.versuch)return u.n+" scheitert "+am+was+": "+(r.grund||r.ereignis)+"."+(r.aufgegeben?" "+u.n+" gibt auf.":"")+vor;
     return u.n+(r.mit?" rätselt mit "+r.mit+" "+am+" weiter.":" rätselt weiter.")+vor;
   }
