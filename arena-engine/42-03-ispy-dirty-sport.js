@@ -144,7 +144,11 @@
         if(e.art==="rangelei")S.ringen.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub});
         // Fuer das Bild: die Duell-Szene selbst festhalten (Schlaege und Kraft stehen am Ende darin; nur gelesen).
         if(e.art==="duell")S.duellBilder.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub, sz:S.d.szenen.find(x=>x.art==="duell")||null, karte:""});
-        if((e.art==="karte"||e.art==="nachtreten")&&S.duellBilder.length)S.duellBilder[S.duellBilder.length-1].karte=e.text;
+        if(e.art==="karte"||e.art==="nachtreten"){
+          // Nur Strafen der beiden Duellanten gehoeren aufs Duell-Schild, nicht die naechste Karte irgendeines anderen.
+          const g=S.duellBilder[S.duellBilder.length-1];
+          if(g&&(e.ua===g.a||e.ua===g.b)&&S.zug-g.zug<=3)g.karte=g.karte?g.karte+" "+e.text:e.text;
+        }
         S.meldungen.push(e);
       },
       ereignis:(e)=>{

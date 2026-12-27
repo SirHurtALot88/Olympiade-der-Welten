@@ -289,8 +289,10 @@
     }
     if(!sz.karte)return;
     // Das Schild steht oben in der Bildmitte, in Bildschirmgroesse: es verdeckt niemanden.
-    const k=1/(isiSt.zoom||1);
-    ctx.save(); ctx.translate((sicht.l+sicht.r)/2,sicht.t+10*k); ctx.scale(k,k);
+    // Unter Punktestand und Zug-Anzeige, die als HUD ueber der Leinwand liegen (sonst ueberlappen die Schriften).
+    const k=1/(isiSt.zoom||1), mitte=(sicht.l+sicht.r)/2;
+    const oben=isiHudFlaechen(sicht).reduce((y,f)=>f.l<mitte&&f.r>mitte?Math.max(y,f.b):y,sicht.t);
+    ctx.save(); ctx.translate(mitte,oben+10*k); ctx.scale(k,k);
     const unter=sz.karte.unter||"";
     setzeFont(ctx,"800 22px "+ISI_SCHRIFT); let w=ctx.measureText(sz.karte.kopf).width;
     if(unter){ setzeFont(ctx,"700 15px "+ISI_SCHRIFT); w=Math.max(w,ctx.measureText(unter).width); }
