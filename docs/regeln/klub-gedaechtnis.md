@@ -13,6 +13,20 @@ Menschen haben keine Akte: sie erinnern sich selbst.
 - **Manager-Akte** (`seasonState.managerAkte[gmId]`): hängt an der Person und zieht beim Klubwechsel mit. Taktiker vergessen langsam, Draufgänger schnell.
 - Stufen: befreundet (ab 3), gut bekannt (ab 2), neutral, angespannt (ab −2), verfeindet (ab −4).
 
+## Was bewegt wie viel
+
+Skala −5 bis +5. Stufen: befreundet ab 3, gut bekannt ab 2, angespannt ab −2, verfeindet ab −4.
+
+| Tat | Klub | Manager (zählt am Tisch halb) |
+|---|---|---|
+| Handschlag, Kredit zurückgezahlt | +0,2 | +0,5 |
+| freches Gebot | 0 | −0,3 |
+| geplatztes Gespräch | −0,1 | −0,5 |
+| Kreditrate verpasst | −0,3 | −1 |
+| weggeschnappt | −0,4 | −1 |
+
+Die angezeigte Stufe folgt dem Klubwert. Starke Freundschaften und Feindschaften zu Spielbeginn kommen aus dem Beziehungsblatt, nicht aus einzelnen Taten.
+
 ## Was es bewirkt
 
 | Wirkung | Wo |

@@ -99,3 +99,8 @@
 .kakte-skala-enden { display: flex; justify-content: space-between; margin-top: 0.45em; color: var(--bc-stumm); font-size: 0.8em; }
 .kakte-geschaefte li { display: flex; flex-direction: column; padding: 0.3em 0; border-bottom: 1px solid var(--bc-linie); }
 .kakte-geschaefte span { color: var(--bc-leise); font-size: 0.88em; }
+.kakte-tickt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25em 0.8em; margin: 0; }
+.kakte-tickt dt { color: var(--bc-stumm); font-weight: 700; }
+.kakte-tickt dd { margin: 0; }
+.kakte-abgeben li { display: flex; justify-content: space-between; gap: 0.8em; padding: 0.25em 0; border-bottom: 1px solid var(--bc-linie); }
+.kakte-abgeben span { color: var(--bc-leise); white-space: nowrap; }

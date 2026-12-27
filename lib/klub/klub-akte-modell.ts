@@ -6,6 +6,7 @@ import type { GameState, ManagerErinnerung } from "@/lib/data/olyDataTypes";
 import { ligageldPlatzFuer } from "@/lib/sponsors/sponsor-topf-buchung";
 import { sponsorLigaVon } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
+import { transferlisteAktiv, transferlisteFuer } from "@/lib/market/transferliste";
 import { getGmAussehen, gmPortraetPfad } from "@/lib/foundation/gm-aussehen";
 import { getTeamGeneralManager, getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
@@ -40,6 +41,12 @@ export type KlubAkteDetail = KlubAkteZeile & {
   wirkung: { art: "gut" | "schlecht" | "ruhig"; text: string }[];
   arena: { vorn: number; hinten: number } | null;
   kredite: string[];
+  /** Wie der Manager kauft und aufstellt (dieselben zwei Sätze wie im Teamprofil); `null` ohne GM. */
+  tickt: { kauf: string; aufstellung: string } | null;
+  /** Wen der Klub laut Transferliste gerade abgeben will; leer, wenn die Liste nicht gilt oder nichts draufsteht. */
+  abzugeben: { playerId: string; name: string; preis: string | null }[];
+  /** Die Stufe stand schon vor allem, was zwischen euch passiert ist. */
+  schonImmer: boolean;
   /** Lage auf der Skala verfeindet (−5) bis befreundet (+5). */
   wert: number;
   /** Abgeschlossene Wechsel zwischen den beiden Klubs, neueste zuerst. */
@@ -77,6 +84,10 @@ const ENTLASSUNGS_GRUND: Record<string, string> = {
 
 const geld = (wert: number) => `${wert.toLocaleString("de-DE", { maximumFractionDigits: 1 })} C`;
 const saisonNr = (seasonId: string | null | undefined) => Number(/(\d+)$/.exec(seasonId ?? "")?.[1] ?? 1) || 1;
+
+/** Die GM-Sätze sind teils ohne Umlaute gespeichert. */
+const UMLAUTE: [RegExp, string][] = [[/oesung/g, "ösung"], [/aeuf/g, "äuf"], [/aeude/g, "äude"], [/aessig/g, "äßig"], [/fuell/g, "füll"], [/noetig/g, "nötig"], [/Einsaetze/g, "Einsätze"], [/fuer /g, "für "]];
+const deutsch = (satz: string) => UMLAUTE.reduce((text, [muster, ersatz]) => text.replace(muster, ersatz), satz);
 
 const CHARAKTER_SATZ: Record<ManagerCharakter, (er: string) => string> = {
   draufgaenger: (er) => `Draufgänger. Vergisst schnell, was war, ${er} schaut nach vorn.`,
@@ -261,6 +272,13 @@ export function baueKlubAkteDetail(gameState: GameState, meinTeamId: string, tea
     wirkung,
     arena: direkteDuelle(gameState, meinTeamId, teamId),
     kredite,
+    tickt: gm ? { kauf: deutsch(gm.profile.marketDoctrine), aufstellung: deutsch(gm.profile.lineupDoctrine) } : null,
+    abzugeben: transferlisteAktiv(gameState)
+      ? transferlisteFuer(gameState, teamId)
+          .slice(0, 4)
+          .map((e) => ({ playerId: e.playerId, name: spielerName(gameState, e.playerId), preis: e.wunschpreis ? geld(e.wunschpreis) : null }))
+      : [],
+    schonImmer: !basis.mitspieler && basis.stufe !== "neutral" && klubStufe(klubStartwert(teamId, meinTeamId)) === basis.stufe,
     geschaefte: (gameState.seasonState.angebote ?? [])
       .filter(
         (a) =>
@@ -268,7 +286,7 @@ export function baueKlubAkteDetail(gameState: GameState, meinTeamId: string, tea
           ((a.kaeuferTeamId === meinTeamId && a.verkaeuferTeamId === teamId) || (a.kaeuferTeamId === teamId && a.verkaeuferTeamId === meinTeamId)),
       )
       .reverse()
-      .slice(0, 4)
+      .slice(0, 3)
       .map((a) => {
         const spieler = spielerName(gameState, a.playerId);
         const preis = geld(a.preis ?? a.betrag);

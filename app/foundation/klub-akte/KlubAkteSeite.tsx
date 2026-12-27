@@ -139,7 +139,7 @@ export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpe
           <div>
             <span>{detail.name}</span>
             <b>{detail.mitspieler ? "Mitspieler" : detail.stufe}</b>
-            {!detail.mitspieler && detail.vonHausAus !== detail.stufe ? <small>von Haus aus {detail.vonHausAus}</small> : null}
+            {detail.schonImmer ? <small>war schon immer so</small> : !detail.mitspieler && detail.vonHausAus !== detail.stufe ? <small>von Haus aus {detail.vonHausAus}</small> : null}
           </div>
           <Wappen logo={detail.logo} name={detail.name} />
         </div>
@@ -166,9 +166,35 @@ export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpe
           ))}
         </ul>
 
+        {detail.tickt ? (
+          <>
+            <h3>So tickt {detail.manager.split(" ")[0]}</h3>
+            <dl className="kakte-tickt">
+              <dt>Kauf</dt>
+              <dd>{detail.tickt.kauf}</dd>
+              <dt>Aufstellung</dt>
+              <dd>{detail.tickt.aufstellung}</dd>
+            </dl>
+          </>
+        ) : null}
+
+        {detail.abzugeben.length ? (
+          <>
+            <h3>Will abgeben</h3>
+            <ul className="kakte-abgeben">
+              {detail.abzugeben.map((s) => (
+                <li key={s.playerId}>
+                  <b>{s.name}</b>
+                  <span>{s.preis ?? "Preis offen"}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+
         {detail.stationen.length ? (
           <>
-            <h3>Stationen</h3>
+            <h3>Wechsel auf der Bank</h3>
             {detail.stationen.map((s) => (
               <p key={s} className="kakte-station">
                 {s}
