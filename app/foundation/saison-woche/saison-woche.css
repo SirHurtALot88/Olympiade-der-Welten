@@ -52,6 +52,9 @@
 .dwoche .dwo-t h2 { font: italic 700 1.6em/1.15 var(--schrift-haus); color: var(--wo-creme); white-space: nowrap; }
 
 .dwo-spalte { gap: 0.6em; }
+/* Der eine Knopf darf nie angeschnitten sein: passt die Spalte nicht (drei Manager, kleines Fenster), läuft der Rest dahinter durch. */
+.dwo-t.dwo-spalte { overflow-y: auto; }
+.dwoche .dwo-spalte > .dwo-haupt { flex: none; position: sticky; bottom: 0; z-index: 1; }
 .dwo-ablauf li + li { border-top: 1px solid var(--wo-linie); }
 .dwoche .dwo-ablauf button, .dwo-ablauf li > div { display: grid; grid-template-columns: 1.7em 1fr; gap: 0.75em; align-items: center; width: 100%; padding: 0.55em 0; font-weight: 700; font-size: 1.1em; }
 .dwo-ablauf i { width: 1.55em; height: 1.55em; border-radius: 50%; border: 2px solid #4a566c; position: relative; }
