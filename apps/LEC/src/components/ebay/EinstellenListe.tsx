@@ -311,7 +311,7 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
   const [busy, setBusy] = useState(false);
   const neuLaden = () => window.location.reload();
   const gewaehlt = offen.filter((e) => auswahl.has(e.id));
-  const ohneEk = offen.filter((e) => e.ek == null && e.steuersatz === "keine").length;
+  const ohneEk = offen.filter((e) => e.ek == null && !/^(MAMS|MAMO)-/i.test(e.code)).length;
 
   async function stapel(aktion: "pruefen" | "senden") {
     setBusy(true);
@@ -347,7 +347,7 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
         </p>
         {ohneEk > 0 && (
           <div className="bst-note">
-            {ohneEk} von {offen.length} Entwürfen sind Karten aus der privaten Sammlung ohne EK (§ 25a). Das ist in Ordnung; wo du einen EK kennst, trag ihn ein, LEC schätzt keinen. Display-Karten (MAMS, MAMO) laufen mit 19 %.
+            {ohneEk} von {offen.length} Entwürfen sind Karten aus der privaten Sammlung ohne EK. Das ist in Ordnung: sie laufen vorerst mit 19 %, später lassen sie sich evtl. gesammelt auf § 25a umstellen. Wo du einen EK kennst, trag ihn ein (dann § 25a), LEC schätzt keinen.
           </div>
         )}
         {gewaehlt.length > 0 && (

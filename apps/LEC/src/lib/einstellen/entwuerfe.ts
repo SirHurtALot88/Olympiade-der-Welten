@@ -113,9 +113,9 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
     const steuer = r.steuer as { topf: "§ 25a" | "19 %" };
     const display = DISPLAY_SETS.test(String(r.code));
     const ekBekannt = !!(k.ek && k.ek > 0);
-    // Aus der alten privaten Sammlung (kein Display-Set): § 25a, ohne EK (Chris 27.12.: es gibt keinen Wert je Karte). Kein Fehler, nur Hinweis; EK wird nie geschätzt.
+    // Aus der alten privaten Sammlung (kein Display-Set): § 25a, ohne EK (Chris 27.12.: kein Wert je Karte; „sicherheitshalber alle auf 19 %“). 19 % ist der Standard, § 25a nur mit bekanntem EK (z. B. Dreireich-Riss). Kein Fehler, nur Hinweis; EK wird nie geschätzt.
     const steuerUnsicher: string[] = [];
-    if (!display && !ekBekannt) hinweise.push("EK fehlt, aus privater Sammlung (§ 25a, kein Einkaufspreis je Karte).");
+    if (!display && !ekBekannt) hinweise.push("EK fehlt, aus privater Sammlung (kein Einkaufspreis je Karte). Vorerst 19 %; später evtl. gesammelt auf § 25a umstellen, falls der Steuerberater zustimmt.");
     const e = await prisma.einstellEntwurf.create({
       data: {
         status: "entwurf",
@@ -129,7 +129,7 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
         preis: preis?.einstieg ?? 4.99,
         menge: Number.isInteger(k.menge) && (k.menge as number) > 0 ? (k.menge as number) : 1,
         ek: k.ek && k.ek > 0 ? k.ek : null,
-        steuersatz: display ? "19" : "keine",
+        steuersatz: ekBekannt ? "keine" : "19",
         merkmale: JSON.stringify({ artikelmerkmale: r.artikelmerkmale, steuer, preis, cardmarket: r.cardmarket, alternativen: r.alternativen }),
         hinweise: JSON.stringify(hinweise),
         unsicher: JSON.stringify([...new Set([...(k.unsicher ?? []), ...steuerUnsicher])]),
