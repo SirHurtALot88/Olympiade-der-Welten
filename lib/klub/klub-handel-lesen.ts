@@ -2,7 +2,7 @@
  * KLUB-HANDEL LESEN (KM5, Doku `docs/regeln/klub-gespraech.md`): was zwischen den Klubs gilt. Leicht und ohne Node-Kram,
  * läuft auch im Browser (Klub-Akte, Verhandlungstisch) und in `angebot-vorgang.ts`.
  */
-import type { GameState, GespraechPosten, KlubAbmachung, KlubHandel } from "@/lib/data/olyDataTypes";
+import type { GameState, GespraechPosten, KlubAbmachung, KlubHandel, KlubAnruf } from "@/lib/data/olyDataTypes";
 import { managerCharakterFuer } from "@/lib/ai/manager-charakter";
 import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { istKiTeam } from "@/lib/klub/klub-beziehung";
@@ -26,6 +26,19 @@ export function saisonNr(gameState: GameState): number {
 /** Die „Woche“, in der ein Klub höchstens einmal ernsthaft redet: die Kalenderwoche, ohne Kalender der Spieltag. */
 export function gespraechsWoche(gameState: GameState): string {
   return `${gameState.season.id}|${kalenderFuer(gameState)?.aktuell.nr ?? gameState.season.currentMatchday}`;
+}
+
+/** Wie oft angerufen wird und wie lange ein Anruf gilt. `@stellschraube` */
+export const KLUB_ANRUF = { abstandWochen: 3, jeSaison: 6, giltWochen: 2 } as const;
+export const wochenNr = (woche: string) => Number(woche.split("|")[1] ?? 0);
+
+/**
+ * Ein Anruf um Geld (Kredit, Stundung) gilt nur in seiner Saison und `giltWochen` lang: der zugesagte Satz soll nicht
+ * liegen bleiben, bis sich Stimmung und Leitzins geändert haben.
+ */
+export function geldAnrufVerfallen(gameState: GameState, a: Pick<KlubAnruf, "seasonNr" | "woche" | "gebe" | "bekomme">): boolean {
+  if (![...a.gebe, ...a.bekomme].some((p) => p.art === "kredit" || p.art === "stundung")) return false;
+  return a.seasonNr !== saisonNr(gameState) || wochenNr(gespraechsWoche(gameState)) - wochenNr(a.woche) >= KLUB_ANRUF.giltWochen;
 }
 
 export function teamName(gameState: GameState, teamId: string): string {
@@ -168,5 +181,5 @@ export function hatWortGebrochen(gameState: GameState, teamId: string): boolean 
 }
 
 export function offeneAnrufe(gameState: GameState, anTeamId: string) {
-  return klubHandelVon(gameState).anrufe.filter((a) => a.anTeamId === anTeamId && a.status === "offen");
+  return klubHandelVon(gameState).anrufe.filter((a) => a.anTeamId === anTeamId && a.status === "offen" && !geldAnrufVerfallen(gameState, a));
 }

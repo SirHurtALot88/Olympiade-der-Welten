@@ -8,6 +8,8 @@ import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { bucheKlubTaten, istKiTeam, KLUB_GEDAECHTNIS_ZAHLEN, klubStartwert, klubWert, mitBremse } from "@/lib/klub/klub-beziehung";
 import { berichtSchonGegeben, berichtWert, gedaempftesGeld, gespraechsGeldBisher, KLUB_HANDEL_ZAHLEN, kiFreiesGeld, klubGewichte, postenWert, stimmungGegen, visierte, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
 import {
+  KLUB_ANRUF,
+  wochenNr,
   gespraechsWoche,
   interesseStufe,
   kiGehtMit,
@@ -26,9 +28,8 @@ import { kreditGespraechAktivFuer } from "@/lib/resolve/kredit-gespraech";
 
 export type LegeGebotAn = (gameState: GameState, input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart: "ki" }) => { ok: true; gameState: GameState } | { ok: false };
 
-export const KLUB_ANRUF = { abstandWochen: 3, jeSaison: 6, giltWochen: 2 } as const;
+export { KLUB_ANRUF };
 
-const wochenNr = (woche: string) => Number(woche.split("|")[1] ?? 0);
 const inKraft = (status: AngebotVorgangRecord["status"]) => status === "angenommen" || status === "ausgefuehrt";
 
 /** Ein Bruch: Zusage tot, Klub und Manager merken es sich, die Freunde des Opfers auch. */

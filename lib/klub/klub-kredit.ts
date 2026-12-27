@@ -9,7 +9,7 @@ import { istGeldverleiher } from "@/lib/finance/geldverleiher";
 import { KREDIT_SPERRE_TEXT, pruefeKreditAufnahme } from "@/lib/finance/kredit-pruefung";
 import { ganzeMillionen, saisonKreditBetragFuer } from "@/lib/finance/kredit-konditionen-rein";
 import { berechneKreditRahmen, buildLoanOffers, getLendableCash, kreditKonditionen, originateLoan, verleihbarAn } from "@/lib/finance/loan-service";
-import { kassenPrognose } from "@/lib/finance/saison-kredit";
+import { kassenPrognose, laufzeitFuer } from "@/lib/finance/saison-kredit";
 import { istKiTeam } from "@/lib/klub/klub-beziehung";
 import { stimmungGegen } from "@/lib/klub/klub-handel-bewertung";
 import { geldText, interesseStufe, laufendeAbmachungen, offeneGefallen } from "@/lib/klub/klub-handel-lesen";
@@ -99,6 +99,9 @@ export function kiNimmtNicht(gameState: GameState, ki: string, betrag: number, l
   const bedarf = kiBedarf(gameState, ki);
   if (bedarf <= 0) return "Sie brauchen gerade kein Geld.";
   if (betrag > bedarf) return `Mehr als ${geldText(bedarf)} wollen sie sich nicht leihen.`;
+  // Nicht länger als nötig: sonst zahlt die KI über viele Saisons Zinsen, die sie nicht müsste.
+  const hoechstens = Math.max(K.anrufLaufzeit, laufzeitFuer(gameState, ki, betrag));
+  if (laufzeit > hoechstens) return `Länger als ${hoechstens} Saisons wollen sie sich nicht binden.`;
   const bank = originateLoan(gameState, { borrowerTeamId: ki, lenderType: "bank", principal: betrag, termSeasons: laufzeit }, { execute: false });
   if (bank.terms && zins > bank.terms.interestRatePerSeason + 1e-9) return "Bei der Bank bekommen sie es billiger.";
   return null;

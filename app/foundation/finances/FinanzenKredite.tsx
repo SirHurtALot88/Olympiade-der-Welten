@@ -19,6 +19,7 @@ import { Delta, formatDelta } from "@/components/foundation/broadcast/Delta";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { FinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import {
   baueKreditPlan,
   baueKreditSeitenModell,
@@ -651,6 +652,7 @@ function NeuerKredit({
                     <b>{a.geberName}</b>
                     <small>
                       {a.guenstigstes ? <span className="kre-marke">günstigstes</span> : null}
+                      {a.geberId && istAuslandKlubId(a.geberId) ? <span className="kre-marke is-ausland">Ausland</span> : null}
                       {a.geberId ? `leiht bis ${z1(a.maxBetrag)} C` : `Finanzwert ${z1(k.finanzwert)} von 10`}
                     </small>
                   </span>

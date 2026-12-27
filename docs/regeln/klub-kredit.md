@@ -13,7 +13,7 @@ Sätze, Untergrenze und Rahmen sind die aus `docs/regeln/zinsen.md`; hier stehen
 - Leihen und verleihen geht in beide Richtungen. Gerechnet und gebucht wird mit demselben Aufruf wie auf der Kreditseite (`originateLoan`, gezeigt = gebucht).
 - **Zugabe** senkt den Satz um einen Anteil vom Banksatz: kleiner Gefallen 5 %, großer Gefallen 10 %, Vorkaufsrecht 10 %. Deckel (25 %, Verbündete 50 %) und Untergrenze (Guthabenzins + 3 Punkte, + 1 je weitere Saison) gelten trotzdem.
 - **KI als Geber:** verleiht nur Überschuss. Charakter: der Vorsichtige höchstens die Hälfte seines Rahmens und höchstens 4 Saisons; der Fuchs will ab der Hälfte ein Vorkaufsrecht oder einen Gefallen; der Hitzkopf gibt bei schlechter Stimmung nichts.
-- **KI als Nehmer:** nur mit echter Lücke (Vorschau im Minus oder Kasse unter dem Puffer), nur so viel wie nötig, nur nicht teurer als bei der Bank, höchstens ein Kredit je Saison. Die KI legt keine Zugabe obendrauf.
+- **KI als Nehmer:** nur mit echter Lücke (Vorschau im Minus oder Kasse unter dem Puffer), nur so viel wie nötig, nur nicht teurer als bei der Bank, höchstens ein Kredit je Saison, und nicht länger als 4 Saisons, außer die Rate wäre sonst nicht tragbar. Die KI legt keine Zugabe obendrauf.
 - **Zwischen Menschen** rechnet niemand eine Antwort aus: der Vorschlag geht an den anderen. Der vom Server gerechnete Satz ist zugesagt.
 
 ## Anrufe
@@ -21,13 +21,15 @@ Sätze, Untergrenze und Rahmen sind die aus `docs/regeln/zinsen.md`; hier stehen
 - **Angebot:** rutscht die Vorschau eines Menschen ins Minus, ruft ein Klub mit einem Kredit über 4 Saisons an (der Geldverleiher zuerst, sonst der billigste). Höchstens einmal je Saison, im normalen Anruf-Abstand.
 - **Stundung:** kann ein Mensch die nächste Rate eines Klub-Kredits nicht zahlen, bietet der Geber „eine Rate später“ gegen einen großen Gefallen oder ein Vorkaufsrecht an. Die Rate fällt aus, ohne Strafzins und ohne Verzugszähler, der Zins des Spieltags kommt auf die Restschuld, gezahlt wird sie am Ende. **Einmal je Kredit.**
 
+Ein Anruf um Geld gilt nur in seiner Saison und zwei Wochen lang; danach ist auch der zugesagte Satz weg.
+
 ## Ausland
 
 Nur für von Menschen geführte Klubs, bewusst zahm: nur Klubs, mit denen man schon ein Geschäft hatte, Zins = Leitzins + 2 Punkte (nie unter der Untergrenze), kein Nachlass, ein Auslandskredit gleichzeitig, höchstens ein Viertel der festen Einnahmen, ein Klub höchstens die Hälfte seiner Kasse. Geld und Raten laufen über seine Kasse. Die Angebote stehen auf der Kreditseite.
 
 ## Geldschleife
 
-`OLY_APP_SQLITE_PATH=<Kopie> npx tsx scripts/miss-geldmaschine.ts --nur-kredit` (27.12., Abbild des Live-Stands, Regeln nur im Speicher): kein Satz unter der Untergrenze, leihen und sofort ablösen bringt 0 C. Billig leihen und teurer weiterverleihen ist möglich, aber klein: die KI nimmt nur, was ihr fehlt, und der Gewinn lag bei höchstens 1,7 C je Saison bei vollem Ausfallrisiko.
+`OLY_APP_SQLITE_PATH=<Kopie> npx tsx scripts/miss-geldmaschine.ts --nur-kredit` (27.12., Abbild des Live-Stands, Regeln nur im Speicher): kein Satz unter der Untergrenze, leihen und sofort ablösen bringt 0 C. Billig leihen und teurer weiterverleihen ist möglich, aber klein: die KI nimmt nur, was ihr fehlt. Der Gewinn lag bei höchstens 1,7 C je Saison, mit mehreren Gebern und wenn man mit allen Klubs verbündet ist bis etwa 3 C, immer bei vollem Ausfallrisiko (Gegenlesen am 27.12.).
 
 ## Offen (bewusst nicht gebaut)
 

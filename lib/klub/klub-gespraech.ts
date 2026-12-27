@@ -25,6 +25,7 @@ import {
   type Antwort,
 } from "@/lib/klub/klub-handel-bewertung";
 import {
+  geldAnrufVerfallen,
   gespraechsWoche,
   geldText,
   interesseStufe,
@@ -393,7 +394,7 @@ export function schlageVor(gameState: GameState, ich: string, gegen: string, v: 
 export function antworteAufAnruf(gameState: GameState, meinTeamId: string, anrufId: string, ja: boolean): GespraechErgebnis {
   const handel = klubHandelVon(gameState);
   const anruf = handel.anrufe.find((a) => a.id === anrufId && a.anTeamId === meinTeamId);
-  if (!anruf || anruf.status !== "offen") return { ok: false, grund: "Das Angebot liegt nicht mehr auf dem Tisch." };
+  if (!anruf || anruf.status !== "offen" || geldAnrufVerfallen(gameState, anruf)) return { ok: false, grund: "Das Angebot liegt nicht mehr auf dem Tisch." };
   const mitStatus = (stand: GameState, status: KlubAnruf["status"]) => {
     const h = klubHandelVon(stand);
     return mitHandel(stand, { ...h, anrufe: h.anrufe.map((a) => (a.id === anrufId ? { ...a, status } : a)) });
@@ -418,7 +419,10 @@ export function antworteAufAnruf(gameState: GameState, meinTeamId: string, anruf
   if (anruf.gebe.some((p) => p.art === "nicht_abwerben") && (zusagenVoll(gameState, meinTeamId, "nicht_abwerben", Z.zusagenMax) || zusagenVoll(gameState, anruf.vonTeamId, "nicht_abwerben", Z.zusagenMax))) {
     return { ok: false, grund: "Mehr als zwei „Nicht abwerben“ gleichzeitig gehen nicht." };
   }
+  // Kredit und Stundung: das zugesagte Vorkaufsrecht muss einen Spieler treffen, den ich noch habe.
+  const geldAnruf = anruf.bekomme.some((p) => p.art === "kredit" || p.art === "stundung");
   for (const p of anruf.gebe) {
+    if (geldAnruf && p.art === "vorkaufsrecht" && !gameState.rosters.some((r) => r.teamId === meinTeamId && r.playerId === p.playerId)) return { ok: false, grund: "Diesen Spieler hast du nicht mehr." };
     if (p.art === "geld" && p.betrag > geldMax(gameState, meinTeamId) + 1e-9) return { ok: false, grund: "Dafür reicht dein freies Geld nicht." };
     if (p.art === "bericht" && wissenProzent(gameState, meinTeamId, p.playerId) <= wissenProzent(gameState, anruf.vonTeamId, p.playerId)) return { ok: false, grund: "Dein Bericht sagt ihnen nichts Neues mehr." };
   }

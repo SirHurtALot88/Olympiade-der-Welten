@@ -14,6 +14,7 @@ import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-ch
 import { FRANKY_OWNER_ID, getTeamControlSettings, LOCAL_USER_DISPLAY_LABEL, RAMONA_DISPLAY_LABEL, DEFAULT_ACTIVE_OWNER_ID, RAMONA_OWNER_ID } from "@/lib/foundation/team-control-settings";
 import { klubGedaechtnisAktivFuer } from "@/lib/resolve/klub-gedaechtnis";
 import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
+import { kreditKonditionen } from "@/lib/finance/loan-service";
 import { klubHandelVon, laufendeAbmachungen, offeneAnrufe, offeneGefallen, postenText } from "@/lib/klub/klub-handel-lesen";
 import { erinnerungenAn, istKiTeam, klubStartwert, klubStufe, klubTischWirkung, klubWert, type KlubStufe } from "@/lib/klub/klub-beziehung";
 
@@ -252,6 +253,16 @@ export function direkteDuelle(gameState: GameState, meinTeamId: string, teamId: 
   return vorn + hinten > 0 ? { vorn, hinten } : null;
 }
 
+const zahl = (w: number) => w.toLocaleString("de-DE", { maximumFractionDigits: 2 });
+
+/** Was der angebotene Kredit kostet, in Zahlen wie am Tisch: Rate und Zinsen zum zugesagten Satz. */
+function kreditKosten(gameState: GameState, p: { betrag: number; laufzeit: number; zins?: number }): string {
+  if (p.zins == null) return "Zins und Raten";
+  const k = kreditKonditionen(gameState, p.betrag, p.zins, p.laufzeit);
+  const raten = k.rateJeSpieltag != null ? `${zahl(k.rateJeSpieltag)} C je Spieltag in ${k.ratenGesamt} Raten` : `${zahl(k.installmentPerSeason)} C je Saison, ${p.laufzeit} Saisons`;
+  return `${raten}, zusammen ${zahl(k.gesamtZinsen)} C Zinsen`;
+}
+
 function handelMit(gameState: GameState, meinTeamId: string, teamId: string): KlubAkteHandel | null {
   if (!klubGespraechAktivFuer(gameState)) return null;
   const bis = (n: number) => `bis Ende Saison ${n}`;
@@ -263,15 +274,16 @@ function handelMit(gameState: GameState, meinTeamId: string, teamId: string): Kl
     return { id: a.id, titel: `Nicht bieten: ${wer}`, text: `${ich ? "du hältst dich raus" : "sie halten sich raus"}, ${bis(a.bisSaison)}` };
   });
   const gefallen = offeneGefallen(gameState, meinTeamId, teamId);
-  const titel = (posten: Parameters<typeof postenText>[1][]) => posten.map((p) => postenText(gameState, p).titel);
+  // Ein Kredit steht mit seinem Satz da; Rate und Zinsen stehen auf der Gegenseite (man gibt oder bekommt sie zurück).
+  const mitSatz = (p: Parameters<typeof postenText>[1]) => (p.art === "kredit" ? `${postenText(gameState, p).titel} (${postenText(gameState, p).unter})` : postenText(gameState, p).titel);
+  const kosten = (seite: Parameters<typeof postenText>[1][]) => seite.flatMap((p) => (p.art === "kredit" ? [kreditKosten(gameState, p)] : []));
   const anrufe = offeneAnrufe(gameState, meinTeamId)
     .filter((a) => a.vonTeamId === teamId)
     .map((a) => ({
       id: a.id,
       satz: a.satz,
-      // Ein Kredit ohne Zugabe: die Gegenleistung sind Zins und Raten.
-      gebe: a.gebe.length ? titel(a.gebe) : ["Zins und Raten"],
-      bekomme: a.bekomme.map((p) => (p.art === "kredit" ? `${postenText(gameState, p).titel} (${postenText(gameState, p).unter})` : postenText(gameState, p).titel)),
+      gebe: [...a.gebe.map(mitSatz), ...kosten(a.bekomme)],
+      bekomme: [...a.bekomme.map(mitSatz), ...kosten(a.gebe)],
     }));
   const brueche = klubHandelVon(gameState)
     .wortbruch.filter((w) => saisonNr(gameState.season.id) - w.seasonNr < 2 && ((w.teamId === teamId && w.beiTeamId === meinTeamId) || (w.teamId === meinTeamId && w.beiTeamId === teamId)))

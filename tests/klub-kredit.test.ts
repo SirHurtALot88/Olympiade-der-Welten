@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { bucheKreditRaten } from "@/lib/finance/kredit-raten";
 import { gespraechAnsicht, schlageVor, antworteAufAnruf, type Vorschlag } from "@/lib/klub/klub-gespraech";
-import { klubHandelVon } from "@/lib/klub/klub-handel-lesen";
+import { baueKlubAkteDetail } from "@/lib/klub/klub-akte-modell";
+import { geldAnrufVerfallen, klubHandelVon } from "@/lib/klub/klub-handel-lesen";
 import { klubHandelFortschreiben } from "@/lib/klub/klub-handel-folgen";
-import { kreditMax, sageStundungZu, stundungMoeglich } from "@/lib/klub/klub-kredit";
+import { kiNimmtNicht, kreditMax, sageStundungZu, stundungMoeglich } from "@/lib/klub/klub-kredit";
 import { auslandKreditZins } from "@/lib/finance/ausland-kredit";
 import { applyEarlyPayoff, buildLoanOffers, klubZinsBoden, originateLoan } from "@/lib/finance/loan-service";
 
@@ -110,6 +111,10 @@ describe("Kredite im Klubgespräch (KM8)", () => {
     expect(r.gameState.seasonState.loans).toEqual([]);
     const anruf = klubHandelVon(r.gameState).anrufe[0]!;
     expect(anruf.gebe).toMatchObject([{ art: "kredit", betrag: 2 }]);
+    // In der Akte sieht der Geber vor dem Ja, was zurückkommt.
+    const karte = baueKlubAkteDetail(r.gameState, "M-M", "T-G")!.handel!.anrufe[0]!;
+    expect(karte.gebe.join()).toContain("Kredit 2");
+    expect(karte.bekomme.join()).toMatch(/je Spieltag in \d+ Raten, zusammen [\d,]+ C Zinsen/);
     const ja = antworteAufAnruf(r.gameState, "M-M", anruf.id, true);
     if (!ja.ok) throw new Error(ja.grund);
     expect(ja.gameState.seasonState.loans).toMatchObject([{ borrowerTeamId: "T-G", lenderTeamId: "M-M" }]);
@@ -218,4 +223,22 @@ describe("Kredite im Klubgespräch (KM8)", () => {
     if (!ja.ok) throw new Error(ja.grund);
     expect(ja.gameState.seasonState.loans![0]!.stundung).toBe("zugesagt");
   });
+
+  it("ein Anruf um Geld verfällt nach zwei Wochen mitsamt dem zugesagten Satz", () => {
+    const r = schlageVor(spielstand({ "M-M": 80 }), "T-G", "M-M", leihen(2));
+    if (!r.ok) throw new Error(r.grund);
+    const anruf = klubHandelVon(r.gameState).anrufe[0]!;
+    const spaeter = { ...r.gameState, season: { ...r.gameState.season, currentMatchday: r.gameState.season.currentMatchday + 2 } } as GameState;
+    expect(geldAnrufVerfallen(r.gameState, anruf)).toBe(false);
+    expect(geldAnrufVerfallen(spaeter, anruf)).toBe(true);
+    expect(antworteAufAnruf(spaeter, "M-M", anruf.id, true).ok).toBe(false);
+  });
+
+  it("die KI bindet sich nicht länger als nötig", () => {
+    const basis = spielstand({ "H-T": 0 });
+    const gs = { ...basis, seasonState: { ...basis.seasonState, sponsorPayoutLogs: [{ teamId: "H-T", seasonId: "season-1", cashDelta: 40 }] } } as unknown as GameState;
+    expect(kiNimmtNicht(gs, "H-T", 1, 10, 0.05)).toContain("Länger als 4");
+    expect(kiNimmtNicht(gs, "H-T", 1, 3, 0.05)).toBeNull();
+  });
 });
+
