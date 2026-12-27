@@ -1361,6 +1361,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         saveId={activeSaveId}
         seasonId={gameState.season.id}
         anstoss={aiPreseasonBusy}
+        wochenErledigt={gameState.seasonState.kalender?.erledigtBis}
         onFertig={reloadAfterMarketRosterApply}
         onErneut={runAiPreseasonBackground}
         onSchritt={setSaisonstartSchritt}

@@ -179,18 +179,44 @@ const gemerkteZeilen = (gameState: GameState, teamId: string): WinterpauseZeile[
   return merker && merker.seasonId === gameState.season.id ? (merker.teams[teamId] ?? []) : [];
 };
 
-/** Die bis zu vier Bahnen des Teams: erst die gemerkten, dann was neu dazugekommen ist. */
-export function winterZeilen(gameState: GameState, teamId: string, woche: WinterWoche): WinterpauseZeile[] {
-  const zeilen = [...gemerkteZeilen(gameState, teamId)];
+/** Wartet in dieser Zeile ein fremder Klub auf mich (Angebot, Gegenforderung, Einigung, Werben um meinen Spieler)? */
+function fremderKlubWartet(gameState: GameState, teamId: string, z: Pick<WinterpauseZeile, "playerId" | "art">): boolean {
+  if (z.art === "vertrag") return Boolean(kaderEintrag(gameState, teamId, z.playerId)) && vorvertragOffeneAngebote(gameState, z.playerId).length > 0;
+  const stand = z.art === "verkauf" ? standVerkauf(gameState, teamId, z.playerId).stand : standKauf(gameState, teamId, z.playerId, "").stand;
+  return stand.typ === "anfrage" || stand.typ === "gegenforderung" || stand.typ === "bestaetigen" || stand.typ === "gespraech";
+}
+
+/** Alle Zeilen des Teams, die es zu merken gibt: die gemerkten, was noch auf freie Bahnen passt und jedes wartende Angebot. */
+function alleWinterZeilen(gameState: GameState, teamId: string, woche: WinterWoche): WinterpauseZeile[] {
+  // Fragt ein Klub nach jemandem, dessen Bahn bisher nur den Vertrag zeigt, wird daraus die Anfrage: sonst läge sie verdeckt dahinter.
+  const zeilen = gemerkteZeilen(gameState, teamId).map((z): WinterpauseZeile => {
+    if (z.art !== "vertrag") return z;
+    const typ = standVerkauf(gameState, teamId, z.playerId).stand.typ;
+    return typ === "anfrage" || typ === "bestaetigen" ? { ...z, art: "verkauf", ruht: false } : z;
+  });
   const da = new Set(zeilen.map((z) => z.playerId));
   for (const neu of lebendeZeilen(gameState, teamId, woche)) {
-    if (zeilen.length >= WINTER_BAHNEN) break;
     if (da.has(neu.playerId)) continue;
+    if (zeilen.length >= WINTER_BAHNEN && !fremderKlubWartet(gameState, teamId, neu)) continue;
     da.add(neu.playerId);
     zeilen.push({ ...neu, wochen: {} });
   }
+  return zeilen;
+}
+
+/**
+ * Die bis zu vier sichtbaren Bahnen. Zuerst, wo ein fremder Klub wartet (sein Angebot verfällt), dann der Rest, zuletzt was ich
+ * selbst zurückgestellt habe. Verdrängte Zeilen bleiben gemerkt.
+ */
+export function winterZeilen(gameState: GameState, teamId: string, woche: WinterWoche): WinterpauseZeile[] {
+  const dringlich = (z: WinterpauseZeile) => (z.ruht ? 2 : fremderKlubWartet(gameState, teamId, z) ? 0 : 1);
   const rang: Record<WinterArt, number> = { verkauf: 0, kauf: 1, vertrag: 2 };
-  return zeilen.sort((a, b) => rang[a.art] - rang[b.art]);
+  return alleWinterZeilen(gameState, teamId, woche)
+    .map((z) => ({ z, d: dringlich(z) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, WINTER_BAHNEN)
+    .map((x) => x.z)
+    .sort((a, b) => rang[a.art] - rang[b.art]);
 }
 
 function standVerkauf(gameState: GameState, teamId: string, playerId: string): { stand: WinterStand; klubIds: string[] } {
@@ -357,7 +383,7 @@ function mitZeilen(gameState: GameState, teamId: string, zeilen: WinterpauseZeil
 
 /** Hält die heutigen Bahnen fest, bevor gehandelt wird: eine beantwortete Anfrage oder ein verlängerter Vertrag bleibt stehen. */
 export function merkeWinterZeilen(gameState: GameState, teamId: string, woche: WinterWoche): GameState {
-  return mitZeilen(gameState, teamId, winterZeilen(gameState, teamId, woche));
+  return mitZeilen(gameState, teamId, alleWinterZeilen(gameState, teamId, woche));
 }
 
 /** „Abwarten“ / „Lieber nicht“ (und zurück). */
@@ -365,7 +391,7 @@ export function setzeWinterRuht(gameState: GameState, teamId: string, playerId: 
   return mitZeilen(
     gameState,
     teamId,
-    winterZeilen(gameState, teamId, woche).map((z) => (z.playerId === playerId ? { ...z, ruht } : z)),
+    alleWinterZeilen(gameState, teamId, woche).map((z) => (z.playerId === playerId ? { ...z, ruht } : z)),
   );
 }
 
@@ -375,7 +401,7 @@ export function notiereWinterWoche(gameState: GameState, woche: WinterWoche): Ga
   for (const team of gameState.teams) {
     if (!menschEntscheidet(gameState, team.teamId)) continue;
     const bahnen = winterpauseBrett(stand, team.teamId, woche).bahnen;
-    const zeilen = winterZeilen(stand, team.teamId, woche).map((z) => {
+    const zeilen = alleWinterZeilen(stand, team.teamId, woche).map((z) => {
       const bahn = bahnen.find((b) => b.playerId === z.playerId);
       return bahn ? { ...z, wochen: { ...z.wochen, [woche]: wochenNotiz(bahn) } } : z;
     });

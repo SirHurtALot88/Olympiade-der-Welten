@@ -20,6 +20,7 @@ export function SaisonstartFortschritt({
   saveId,
   seasonId,
   anstoss,
+  wochenErledigt,
   onFertig,
   onErneut,
   onSchritt,
@@ -28,6 +29,8 @@ export function SaisonstartFortschritt({
   seasonId: string;
   /** Wechselt, wenn die Oberflaeche den Lauf selbst anstoesst (Ausloeser beim Laden, „Erneut versuchen"): dann neu fragen. */
   anstoss: boolean;
+  /** Geschlossene Kalenderwochen: nach Preseason Woche 2 startet der Server den Lauf selbst, dann neu fragen. */
+  wochenErledigt?: number;
   /** Der Lauf ist fertig: Spielstand neu laden. */
   onFertig: () => unknown;
   onErneut: () => unknown;
@@ -121,7 +124,7 @@ export function SaisonstartFortschritt({
       beendet = true;
       if (uhr) clearTimeout(uhr);
     };
-  }, [saveId, seasonId, anstoss, aufsetzen, ende]);
+  }, [saveId, seasonId, anstoss, wochenErledigt, aufsetzen, ende]);
 
   // Eigener Effekt: ein neuer Abfrage-Durchlauf (Neuladen des Stands) darf das Ausblenden nicht abbrechen.
   useEffect(() => {

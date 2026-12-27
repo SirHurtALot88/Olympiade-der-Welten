@@ -1,7 +1,7 @@
 "use client";
 
 /** Der Abend selbst, bildschirmfüllend (Bilder 4, 4b, 4c): Tabelle, Ehrungen, deine drei Momente. */
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -48,6 +48,19 @@ export default function GrosserAbend({
     if (meinMensch?.status !== "fertig") void fertig.melde(halt.woche.nr, true);
   };
 
+  // Die Leertaste drückt den großen Knopf; der Abend liegt über der Seite, deren „Weiter“ hier nicht gemeint ist.
+  useEffect(() => {
+    const taste = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target as HTMLElement | null)?.closest("input,textarea,select,[contenteditable='true']")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!fertig.laeuft) weiter();
+    };
+    window.addEventListener("keydown", taste, true);
+    return () => window.removeEventListener("keydown", taste, true);
+  });
+
   return createPortal(
     <div className="dwoche dpo-abend" role="dialog" aria-label={AKTE[akt].titel} data-testid="grosser-abend" data-akt={akt}>
       <OptimizedMediaImage className="dpo-abend__buehne" src="/sprites/feier/buehne-liga2.png" alt="" fallbackLabel="" loading="eager" />
@@ -92,15 +105,21 @@ export default function GrosserAbend({
         </button>
       </footer>
 
-      {applaus > 0 ? (
-        <div key={applaus} className="dpo-konfetti" aria-hidden="true">
-          {Array.from({ length: 12 }, (_, i) => (
-            <b key={i} style={{ "--c": i % 6, "--r": Math.floor(i / 6) } as CSSProperties} />
-          ))}
-        </div>
-      ) : null}
+      {applaus > 0 ? <Konfetti key={applaus} /> : null}
     </div>,
     document.body,
+  );
+}
+
+/** Wenige kleine Schnipsel, gleichmäßig über die Breite, einmal von oben nach unten; liegen hinter allem Text. */
+const SCHNIPSEL = 48;
+function Konfetti() {
+  return (
+    <div className="dpo-konfetti" aria-hidden="true">
+      {Array.from({ length: SCHNIPSEL }, (_, i) => (
+        <b key={i} style={{ left: `${((i + 0.5) / SCHNIPSEL) * 100}%`, "--f": i % 5, "--d": `${(((i * 29) % SCHNIPSEL) / SCHNIPSEL) * 1.1}s` } as CSSProperties} />
+      ))}
+    </div>
   );
 }
 
@@ -183,7 +202,7 @@ function Tabelle({ kontext, daten, schicksal }: { kontext: WochenSeitenProps; da
                   <Logo url={z.logoUrl} />
                   {z.name}
                 </td>
-                <td>{z.punkte ?? "–"}</td>
+                <td>{z.punkte?.toLocaleString("de-DE") ?? "–"}</td>
               </tr>
             ))}
           </tbody>
