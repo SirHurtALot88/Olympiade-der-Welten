@@ -10,6 +10,7 @@ import { berechneKiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste";
 import { aktualisiereKlubPlaene, berechneKlubPlan, klubPlanAnlaesse, klubPlanToepfeFuer, klubPlanVon } from "@/lib/ai/klub-plan";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { nebelKasseFuerBrowser, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
+import { TEAM_GENERAL_MANAGER_PROFILES } from "@/lib/foundation/team-general-managers";
 import { klubPlanRegelFuer, stempleKlubPlanRegel, stempleKlubPlanRegelNeuesSpiel } from "@/lib/resolve/klub-plan";
 
 const DISZIPLINEN = ["d-1", "d-2", "d-3", "d-4"];
@@ -168,10 +169,43 @@ describe("Klub-Plan", () => {
     }
   });
 
+  const mitManager = (archetype: string, extra?: (s: GameState) => void) =>
+    mitRegel((s) => {
+      const gmId = TEAM_GENERAL_MANAGER_PROFILES.find((p) => p.archetype === archetype)!.gmId;
+      s.seasonState.teamGeneralManagers = { "K-REICH": { teamId: "K-REICH", gmId } as never };
+      extra?.(s);
+    });
+  const sterneVon = (state: GameState) => berechneKlubPlan(state, "K-REICH").wuensche.filter((w) => w.star);
+
+  it("Stern-Plätze: ohne Manager höchstens einer, Star-Jäger zwei bis drei ganz oben, der Sparer keiner", () => {
+    expect(sterneVon(mitRegel())).toHaveLength(1);
+    const jaeger = berechneKlubPlan(mitManager("star_chaser"), "K-REICH").wuensche;
+    const sterne = jaeger.filter((w) => w.star);
+    expect(sterne.length).toBeGreaterThanOrEqual(2);
+    expect(sterne.length).toBeLessThanOrEqual(3);
+    expect(jaeger.slice(0, sterne.length)).toEqual(sterne);
+    for (const w of sterne) {
+      expect(w.disciplineId).toBeNull();
+      expect(["kasse", "raten", "erst_verkaufen"]).toContain(w.weg);
+    }
+    expect(sterneVon(mitManager("bargain_hunter"))).toHaveLength(0);
+  });
+
+  it("Stern-Plätze: nur bezahlbar, und wer auf dem Gebiet schon genug Stars hat, sucht dort keinen", () => {
+    const ohneGeld = mitManager("star_chaser", (s) => {
+      s.teams = s.teams.map((t) => (t.teamId === "K-REICH" ? { ...t, cash: -500 } : t));
+    });
+    expect(sterneVon(ohneGeld)).toHaveLength(0);
+    const satt = mitManager("star_chaser", (s) => {
+      for (const p of s.players) if (p.id === "K-REICH-0" || p.id === "K-REICH-1") p.disciplineRatings = Object.fromEntries(DISZIPLINEN.map((d) => [d, 99]));
+    });
+    expect(sterneVon(satt)).toHaveLength(0);
+  });
+
   it("der Plan verrät keine Werte fremder Spieler", () => {
     const state = aktualisiereKlubPlaene(mitRegel());
     for (const plan of Object.values(state.seasonState.klubPlan ?? {})) {
-      for (const w of plan.wuensche) expect(Object.keys(w).sort()).toEqual(["besitzerTeamId", "disciplineId", "hoechstpreis", "playerId", "seit", "weg"]);
+      for (const w of plan.wuensche) expect(Object.keys(w).filter((k) => k !== "star").sort()).toEqual(["besitzerTeamId", "disciplineId", "hoechstpreis", "playerId", "seit", "weg"]);
       for (const zeile of plan.kader) expect(Object.keys(zeile).every((k) => ["playerId", "urteil", "grund", "mindestpreis"].includes(k))).toBe(true);
       expect(JSON.stringify(plan).length).toBeLessThan(3500);
     }
@@ -204,6 +238,14 @@ describe("Klub-Plan", () => {
     const neueSaison: GameState = { ...eins, season: { ...eins.season, id: "season-2" }, seasonState: { ...eins.seasonState, seasonId: "season-2" } };
     expect(klubPlanAnlaesse(neueSaison, "K-REICH", plan)).toContain("neue_saison");
     expect(klubPlanVon(neueSaison, "K-REICH")).toBeNull();
+  });
+
+  it("rechnet neu, wenn ein neuer Manager kommt und wenn die Geldnot vorbei ist", () => {
+    const eins = aktualisiereKlubPlaene(mitRegel());
+    const plan = eins.seasonState.klubPlan!["K-REICH"]!;
+    expect(klubPlanAnlaesse(eins, "K-REICH", { ...plan, merker: { ...plan.merker, manager: "ein-anderer" } })).toContain("neuer_manager");
+    const ausNot = { ...plan, kader: [{ ...plan.kader[0]!, urteil: "abgeben" as const, grund: "geld" as const }, ...plan.kader.slice(1)] };
+    expect(klubPlanAnlaesse(eins, "K-REICH", ausNot)).toContain("kasse_erholt");
   });
 
   it("fehlt Geld für die Gehälter, kommt etwas auf den Verkaufszettel", () => {
@@ -250,5 +292,8 @@ describe("Klub-Plan", () => {
     const kandidaten = [gehalten, offen].map((playerId) => ({ teamId: "K-REICH", playerId, activePlayerId: `r-${playerId}`, grund: "sitzt" as const, dringlichkeit: 1 }));
     expect(mitKlubPlan(mitGeldnot, "K-REICH", kandidaten).map((k) => k.playerId)).toEqual([geld, offen]);
     expect(mitKlubPlan(spielstand(), "K-REICH", kandidaten)).toBe(kandidaten);
+    // Der Plan kann älter sein: wer inzwischen verletzt ist, wird nicht mehr verkauft.
+    const verletzt: GameState = { ...mitGeldnot, seasonState: { ...mitGeldnot.seasonState, playerAvailabilityState: [{ playerId: geld, teamId: "K-REICH", injuryStatus: "injured" }] as never } };
+    expect(mitKlubPlan(verletzt, "K-REICH", kandidaten).map((k) => k.playerId)).not.toContain(geld);
   });
 });

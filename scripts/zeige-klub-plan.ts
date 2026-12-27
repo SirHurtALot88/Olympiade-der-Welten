@@ -55,7 +55,7 @@ for (const code of gesucht.length ? gesucht : ["H-T", "C-K", "T-G", "W-W", "C-C"
   }
   console.log(`Wünsche (${plan.wuensche.length}):`);
   for (const w of plan.wuensche) {
-    console.log(`  - ${spielerName.get(w.playerId)} (${w.besitzerTeamId ? kurz(w.besitzerTeamId) : "vertragslos"}) für ${w.disciplineId ? disziplinName.get(w.disciplineId) : "die Breite"}: ${w.weg === "vertragsende" ? "ablösefrei" : `bis ${w.hoechstpreis}`}, Weg ${w.weg}`);
+    console.log(`  - ${spielerName.get(w.playerId)} (${w.besitzerTeamId ? kurz(w.besitzerTeamId) : "vertragslos"}) für ${w.star ? "den Kern (Star)" : w.disciplineId ? disziplinName.get(w.disciplineId) : "die Breite"}: ${w.weg === "vertragsende" ? "ablösefrei" : `bis ${w.hoechstpreis}`}, Weg ${w.weg}`);
   }
 }
 console.log(`\nFünf Klubs: ${Date.now() - start} ms`);

@@ -13,6 +13,7 @@ import {
   buildTeamGeneralManagerAssignments,
   getTeamGeneralManagerProfile,
 } from "@/lib/foundation/team-general-managers";
+import { gmWechselDerSaison } from "@/lib/foundation/gm-story";
 
 function createTeam(overrides?: Partial<Team>): Team {
   return {
@@ -265,5 +266,27 @@ describe("board replacement dismissal reason matches the actual firing driver", 
     // Zweiter Lauf in derselben Saison und die Folgesaison: die Marke bleibt bei der Wechsel-Saison.
     expect(bau("season-2", { [team.teamId]: gewechselt }, 9).changedSeasonId).toBe("season-2");
     expect(bau("season-3", { [team.teamId]: gewechselt }, 9).changedSeasonId).toBe("season-2");
+  });
+});
+
+describe("A5: Vorgänger und Grund überstehen das nächste Laden", () => {
+  it("behält previousGmId und dismissalReason, wertet den Wechsel aber nur in seiner Saison als neu", () => {
+    const team = createTeam();
+    const identity = createIdentity(team.teamId);
+    const bau = (saison: string, vorher: Record<string, TeamGeneralManagerAssignment>, vertrauen: number) =>
+      buildTeamGeneralManagerAssignments([team], saison, vorher, [identity], {
+        [team.teamId]: { teamId: team.teamId, value: vertrauen, pressure: 11 - vertrauen, warnings: [] },
+      })[team.teamId]!;
+    const start: TeamGeneralManagerAssignment = { teamId: team.teamId, gmId: "gm-rivalry-hawk-01", assignedSeasonId: "season-1", influencePct: 30, source: "auto_generated" };
+
+    const gewechselt = bau("season-2", { [team.teamId]: start }, 1.5);
+    const nachgeladen = bau("season-2", { [team.teamId]: gewechselt }, 9);
+    expect(nachgeladen.previousGmId).toBe(start.gmId);
+    expect(nachgeladen.dismissalReason).toBe(gewechselt.dismissalReason);
+    expect(gmWechselDerSaison(nachgeladen, "season-2").previousGmId).toBe(start.gmId);
+
+    const naechsteSaison = bau("season-3", { [team.teamId]: nachgeladen }, 9);
+    expect(naechsteSaison.previousGmId).toBe(start.gmId);
+    expect(gmWechselDerSaison(naechsteSaison, "season-3")).toEqual({ source: "auto_generated", previousGmId: null, dismissalReason: null });
   });
 });

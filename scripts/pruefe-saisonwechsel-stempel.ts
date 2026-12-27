@@ -32,6 +32,7 @@ import { fuehreKiPreseasonLaufAus } from "@/lib/ai/ai-preseason-background-servi
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { parseJsonSpalte } from "@/lib/persistence/blob-ablage";
 import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
+import { managerKarussellFuer } from "@/lib/resolve/manager-karussell";
 import { ruhmRegelFuer } from "@/lib/resolve/ruhm-regel";
 import { transferBilanzRegelFuer, transferBilanzWirktFuer } from "@/lib/resolve/transfer-bilanz-regel";
 import { bauzeitRegelFuer, bauzeitWirktFuer } from "@/lib/resolve/bauzeit-regel";
@@ -162,8 +163,10 @@ import { draftGeldFuer } from "@/lib/resolve/draft-geld";
 import { auslandKaderFuer } from "@/lib/resolve/ausland-kader";
 import { kaderNachBedarfFuer } from "@/lib/resolve/kader-nach-bedarf";
 import { kiGeldNutzenFuer } from "@/lib/resolve/ki-geld-nutzen";
+import { kiDuellFuer } from "@/lib/resolve/ki-duell";
 import { klubPlanRegelFuer } from "@/lib/resolve/klub-plan";
 import { interesseStufenFuer } from "@/lib/resolve/interesse-stufen";
+import { kiDraftPlanFuer } from "@/lib/resolve/ki-draft-plan";
 import { vermittlerBieterFuer } from "@/lib/resolve/vermittler-bieter";
 import { kadergeldOhneBauFuer } from "@/lib/resolve/kadergeld-ohne-bau";
 import { spannenSaatFuer } from "@/lib/resolve/spannen-saat";
@@ -241,6 +244,7 @@ import { kiNotkaderFuer } from "@/lib/resolve/ki-notkader";
 import { kiNachwuchsFuer } from "@/lib/resolve/ki-nachwuchs";
 import { kaderSicherungFuer } from "@/lib/resolve/kader-sicherung";
 import { saisonKreditFuer } from "@/lib/resolve/saison-kredit";
+import { zinsenFuer } from "@/lib/resolve/zinsen";
 import { geldverleiherFuer } from "@/lib/resolve/geldverleiher";
 import { vereinslosSofortFuer } from "@/lib/resolve/vereinslos-sofort";
 import { abschlussBestaetigungFuer } from "@/lib/resolve/abschluss-bestaetigung";
@@ -453,6 +457,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("geldRest", "geldRest", geldRestFuer(gs, md)),
     z("geldPlanKosten", "geldPlanKosten", geldPlanKostenFuer(gs, md)),
     z("menschenRegel", "menschenRegel", menschenRegelFuer(gs, md)),
+    z("managerKarussell", "managerKarussell", managerKarussellFuer(gs, md)),
     z("saisonKalender", "saisonKalender", saisonKalenderFuer(gs, md)),
     z("lohnWachstum", "lohnWachstum", lohnWachstumFuer(gs, md)),
     z("lohnKlassen", "lohnKlassen", lohnKlassenFuer(gs, md)),
@@ -524,6 +529,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiNachwuchs", "kiNachwuchs", kiNachwuchsFuer(gs, md)),
     z("kaderSicherung", "kaderSicherung", kaderSicherungFuer(gs, md)),
     z("saisonKredit", "saisonKredit", saisonKreditFuer(gs, md)),
+    z("zinsen", "zinsen", zinsenFuer(gs, md)),
     z("geldverleiher", "geldverleiher", geldverleiherFuer(gs, md)),
     z("vereinslosSofort", "vereinslosSofort", vereinslosSofortFuer(gs, md)),
     z("abschlussBestaetigung", "abschlussBestaetigung", abschlussBestaetigungFuer(gs, md)),
@@ -535,8 +541,10 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandKader", "auslandKader", auslandKaderFuer(gs, md)),
     z("kaderNachBedarf", "kaderNachBedarf", kaderNachBedarfFuer(gs, md)),
     z("kiGeldNutzen", "kiGeldNutzen", kiGeldNutzenFuer(gs, md)),
+    z("kiDuell", "kiDuell", kiDuellFuer(gs, md)),
     z("klubPlanRegel", "klubPlanRegel", klubPlanRegelFuer(gs, md)),
     z("interesseStufen", "interesseStufen", interesseStufenFuer(gs, md)),
+    z("kiDraftPlan", "kiDraftPlan", kiDraftPlanFuer(gs, md)),
     z("vermittlerBieter", "vermittlerBieter", vermittlerBieterFuer(gs, md)),
     z("kadergeldOhneBau", "kadergeldOhneBau", kadergeldOhneBauFuer(gs, md)),
     z("spannenSaat", "spannenSaat", spannenSaatFuer(gs, md)),

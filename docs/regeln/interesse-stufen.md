@@ -13,6 +13,8 @@ geben“. Konzept: `/mnt/project-files/plan/markt-klubbeziehungen-27-12/konzept.
 | interessiert | anderer Wunsch im Klub-Plan (Geld erst im Sommer, wartet auf Vertragsende, Preis zu hoch) |
 | beobachtet | Scout eines KI-Klubs hat ihn gefunden, oder er steht auf dessen Merkliste |
 
+Ein Stern-Platz im Klub-Plan (`star: true`, ohne Disziplin) zählt wie jeder Wunsch; der Satz nennt „suchen einen Star“ statt einer Disziplin.
+
 ## Der Aufschlag (`lib/market/interesse-aufschlag.ts`)
 
 Erster ernster Klub (bietet oder will) 0 %, jeder weitere 8 %, interessiert 2 %, beobachtet 0,5 %. Bis 24 % voll, darüber weiche Bremse Richtung

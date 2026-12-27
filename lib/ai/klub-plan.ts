@@ -20,6 +20,7 @@ import { fehlkaufKandidaten } from "@/lib/ai/ki-fehlkauf";
 import { kiGeldKaderZiel, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { baueKiSichtKontext, kiSichtAufSpieler } from "@/lib/ai/ki-nebel";
+import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
 import { managerPlanungFuer, type ManagerPlanung } from "@/lib/ai/manager-planung";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
@@ -37,6 +38,7 @@ import type {
 import { getTeamAnnualLoanInstallment, getTeamAnnualLoanInterest, getTeamOutstandingDebt } from "@/lib/finance/loan-service";
 import { istJeSpieltagSaison, ungebuchterAnteil, ungebuchtesGehalt } from "@/lib/finance/finanzen-je-spieltag";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { kassenPrognose } from "@/lib/finance/saison-kredit";
 import { computeFacilitySeasonCash } from "@/lib/finance/season-end-guv";
 import { berechneVorstandBudgetStand, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gespielteSpieltage, gesamtSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
@@ -75,6 +77,14 @@ export const KLUB_PLAN_WERTE = {
   stammAb: 4,
   altAb: 33,
   talentBis: 23,
+  /** So viele Star-Kandidaten je Klub bekommen höchstens einen Preis gerechnet. */
+  sternKandidaten: 30,
+  /** Vorsortierung: bis zu diesem Vielfachen der Kaufkraft wird für einen Star-Kandidaten ein Preis gerechnet. */
+  sternPreisSpielraum: 1.1,
+  /** So viele eigene Spieler mindestens gleicher Klasse auf dem Gebiet, dann sucht er seinen Star woanders. */
+  sterneJeGebiet: 2,
+  /** Wie stark der Manager-Geschmack die Wahl des Stars verschiebt (Exponent; 0 = nur Klasse). */
+  sternGeschmackGewicht: 0.25,
 } as const;
 
 export type KlubPlanAnlass =
@@ -86,9 +96,11 @@ export type KlubPlanAnlass =
   | "winterpause"
   | "spieltag16"
   | "ausfall"
+  | "neuer_manager"
   | "verkauft"
   | "wunsch_weg"
-  | "kasse_knapp";
+  | "kasse_knapp"
+  | "kasse_erholt";
 
 const rund = (wert: number) => Math.round(wert * 100) / 100;
 
@@ -109,7 +121,7 @@ export type KlubPlanToepfe = {
   bauen: number;
   /** Was der Vorstand (noch) nicht freigibt. */
   gesperrt: number;
-  /** Was für Gehälter und Raten fehlt (sonst 0). */
+  /** Was bis Saisonende fehlt (sonst 0): während der Saison dieselbe Kassen-Vorschau wie Saison-Kredit und Finanzseite, sonst Gehälter und Raten. */
   fehlbetrag: number;
   /** Lesestelle Kredit: geliehenes Geld und Zinsen je Saison. */
   geliehen: number;
@@ -183,6 +195,13 @@ export function klubPlanToepfeFuer(
       bauen = bauenNeu;
     }
   }
+  // Eine Wahrheit: die Kassen-Vorschau kennt auch Unterhalt, Apron und Prämien. Reicht sie nicht, wird nicht gekauft oder gebaut, nur verlängert.
+  const fehlbetrag = jeSpieltag ? cent(Math.max(0, -kassenPrognose(gameState, teamId).tief)) : Math.max(0, cent(gehaltBedarf) + cent(kreditBedarf) - gesamt);
+  if (jeSpieltag && fehlbetrag > 0) {
+    gesperrt += kaufen + bauen;
+    kaufen = 0;
+    bauen = 0;
+  }
   const c = (wert: number) => wert / 100;
   return {
     horizont: naechste ? "naechste" : "rest",
@@ -196,7 +215,7 @@ export function klubPlanToepfeFuer(
     kaufen: c(kaufen),
     bauen: c(bauen),
     gesperrt: c(gesperrt),
-    fehlbetrag: c(Math.max(0, cent(gehaltBedarf) + cent(kreditBedarf) - gesamt)),
+    fehlbetrag: c(fehlbetrag),
     geliehen: rund(getTeamOutstandingDebt(gameState, teamId)),
     zinslast: rund(getTeamAnnualLoanInterest(gameState, teamId)),
   };
@@ -362,9 +381,11 @@ function wunschListe(input: {
   }
   const eigene = new Set(kader.map((k) => k.spieler.id));
   const bewertet: Wunschkandidat[] = [];
+  const fremde: Array<{ spieler: Player; besitzer: RosterEntry | null; werte: Readonly<Record<string, number>> }> = [];
   for (const { spieler, besitzer } of input.kandidaten) {
     if (eigene.has(spieler.id) || besitzer?.teamId === teamId) continue;
     const werte = werteVon(spieler);
+    fremde.push({ spieler, besitzer, werte });
     let disziplin: string | null = null;
     let inSchwaechen = 0;
     let bester = 0;
@@ -377,6 +398,19 @@ function wunschListe(input: {
     for (const d of lage.disziplinen) breite += Math.max(0, (werte[d.disciplineId] ?? 0) - (latte.get(d.disciplineId) ?? 0));
     const nutzen = inSchwaechen + (0.3 * breite) / Math.max(1, lage.disziplinen.length);
     if (nutzen > 0) bewertet.push({ spieler, besitzer, disziplin, nutzen });
+  }
+  // MANAGER-GESCHMACK: ordnet die Kandidaten je nach GM um (`manager-geschmack.ts`). Die Lücken und ihre Höchstzahl je Schwäche bleiben.
+  const geschmack = managerGeschmackFuer(gameState, teamId);
+  // Bei den Sternen nur sanft: Klasse entscheidet, der Geschmack sorgt dafür, dass nicht alle denselben wollen.
+  let sternGeschmack: (playerId: string) => number = () => 1;
+  if (geschmack) {
+    const faktor = geschmackFaktoren(
+      gameState,
+      geschmack,
+      bewertet.map((k) => ({ spieler: k.spieler, marktwert: wissen?.spieler(k.spieler)?.marktwert ?? marktwertFuer(gameState, k.spieler), werte: werteVon(k.spieler) })),
+    );
+    sternGeschmack = (playerId) => faktor(playerId) ** KLUB_PLAN_WERTE.sternGeschmackGewicht;
+    mitGeschmack(bewertet, faktor, (k) => k.disziplin ?? "breite");
   }
   bewertet.sort((a, b) => b.nutzen - a.nutzen || a.spieler.id.localeCompare(b.spieler.id));
 
@@ -392,7 +426,7 @@ function wunschListe(input: {
   const offen = toepfe.horizont === "rest" && istJeSpieltagSaison(gameState) ? ungebuchterAnteil(gameState, teamId) : 1;
   const raten = abloeseRatenAktivFuer(gameState);
 
-  const preisVon = (k: Wunschkandidat): { preis: number; gehalt: number } | null => {
+  const preisVon = (k: Pick<Wunschkandidat, "spieler" | "besitzer">): { preis: number; gehalt: number } | null => {
     const gewusst = wissen?.spieler(k.spieler) ?? null;
     const mw = gewusst ? gewusst.marktwert : marktwertFuer(gameState, k.spieler);
     const gehalt = grundGehaltFuer(gameState, k.spieler) ?? 0;
@@ -402,7 +436,7 @@ function wunschListe(input: {
     const preis = abloese.ergebnis.abloesefrei ? mw : abloese.ergebnis.richtpreis * (gewusst?.wunschFaktor ?? 1);
     return { preis, gehalt: Math.max(gehalt, k.besitzer.salary ?? 0) };
   };
-  const wegFuer = (k: Wunschkandidat, hoechstpreis: number, gehalt: number): KlubPlanWeg | null => {
+  const wegFuer = (k: Pick<Wunschkandidat, "spieler" | "besitzer">, hoechstpreis: number, gehalt: number): KlubPlanWeg | null => {
     const laeuftAus = k.besitzer != null && (k.besitzer.contractLength ?? 0) <= 1;
     const gehaltRest = gehalt * offen;
     if (gehalt <= gehaltFrei) {
@@ -420,15 +454,85 @@ function wunschListe(input: {
   const spieltagId = gameState.matchdayState?.matchdayId ?? null;
   const zahlungsfaehig = toepfe.fehlbetrag <= 0;
   const jeSchwaeche = new Map<string, number>();
+  const wunsch = (k: { spieler: Player; besitzer: RosterEntry | null }, disciplineId: string | null, hoechstpreis: number, weg: KlubPlanWeg): KlubPlanWunsch => ({
+    playerId: k.spieler.id,
+    besitzerTeamId: k.besitzer?.teamId ?? null,
+    disciplineId,
+    hoechstpreis: weg === "vertragsende" ? 0 : hoechstpreis,
+    seit: vorherJeId.get(k.spieler.id)?.seit ?? spieltagId,
+    weg,
+  });
+  // Sorgfalt: manchmal übersieht er einen (außer er hat ihn schon auf dem Zettel).
+  const uebersieht = (spielerId: string) =>
+    !vorherJeId.has(spielerId) && wurf(`${teamId}|${gameState.season.id}|${spieltagId}|${spielerId}`) > planung.sorgfalt;
+
+  // STAR-PLÄTZE (Koordinator 27.12.): die besten bezahlbaren Spieler, auch ohne Lücke. Bezahlbar heisst jetzt: Kaufgeld und Gehaltsrahmen, auch ueber einen Verkauf.
+  const sterne: KlubPlanWunsch[] = [];
+  if (planung.starPlaetze > 0 && toepfe.kaufen + verkaufsErloes > 0) {
+    const kategorie = new Map(gameState.disciplines.map((d) => [d.id, d.category] as const));
+    const jeGebiet = (werte: Readonly<Record<string, number>>) => {
+      const summen = new Map<string, { summe: number; anzahl: number }>();
+      for (const d of lage.disziplinen) {
+        const gebiet = kategorie.get(d.disciplineId) ?? "";
+        const s = summen.get(gebiet) ?? { summe: 0, anzahl: 0 };
+        summen.set(gebiet, { summe: s.summe + (werte[d.disciplineId] ?? 0), anzahl: s.anzahl + 1 });
+      }
+      return new Map([...summen].map(([gebiet, s]) => [gebiet, s.summe / s.anzahl] as const));
+    };
+    const schnitt = (werte: Readonly<Record<string, number>>) =>
+      lage.disziplinen.reduce((s, d) => s + (werte[d.disciplineId] ?? 0), 0) / Math.max(1, lage.disziplinen.length);
+    const eigeneWerte = kader.map((k) => k.spieler.disciplineRatings ?? {});
+    const eigeneGebiete = eigeneWerte.map(jeGebiet);
+    // Ein Star muss in den Kern kommen (stärker als der sechstbeste eigene Spieler). Unter denen zählt die Klasse: der Marktwert, wie der Klub ihn sieht.
+    const schwelle = eigeneWerte.map(schnitt).sort((a, b) => b - a)[5] ?? 0;
+    // Grob vorsortiert, damit nicht für jeden Unbezahlbaren eine Ablöse gerechnet wird.
+    const preisGrenze = Math.max(toepfe.kaufen + verkaufsErloes, raten ? toepfe.kaufen / KLUB_PLAN_WERTE.ratenAnzahlung : 0);
+    const gehaltGrenze = gehaltFrei + abgabeGehalt;
+    const auswahl = fremde
+      .flatMap((k) => {
+        if (planung.starJung) {
+          const alter = alterVonSpieler(gameState, k.spieler.id);
+          if (alter == null || alter > KLUB_PLAN_WERTE.talentBis) return [];
+          const potenzial = wissen?.potenzial(k.spieler, k.spieler.potential ?? null) ?? k.spieler.potential ?? 0;
+          if (potenzial <= schwelle) return [];
+        } else if (schnitt(k.werte) <= schwelle) return [];
+        const marktwert = wissen?.spieler(k.spieler).marktwert ?? marktwertFuer(gameState, k.spieler);
+        if (marktwert > preisGrenze * KLUB_PLAN_WERTE.sternPreisSpielraum) return [];
+        const klasse = planung.starJung ? (wissen?.potenzial(k.spieler, k.spieler.potential ?? null) ?? k.spieler.potential ?? 0) : marktwert;
+        return [{ ...k, klasse: klasse * sternGeschmack(k.spieler.id) }];
+      })
+      .sort((a, b) => b.klasse - a.klasse || a.spieler.id.localeCompare(b.spieler.id));
+    const belegt = new Set<string>();
+    let geprueft = 0;
+    for (const k of auswahl) {
+      if (sterne.length >= planung.starPlaetze || geprueft >= KLUB_PLAN_WERTE.sternKandidaten) break;
+      const gebiete = jeGebiet(k.werte);
+      const [gebiet, wert] = [...gebiete].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] ?? ["", 0];
+      // Wer auf diesem Gebiet schon genug Stars hat, nimmt einen anderen.
+      if (belegt.has(gebiet) || eigeneGebiete.filter((g) => (g.get(gebiet) ?? 0) >= wert).length >= KLUB_PLAN_WERTE.sterneJeGebiet) continue;
+      if (Math.max(grundGehaltFuer(gameState, k.spieler) ?? 0, k.besitzer?.salary ?? 0) > gehaltGrenze) continue;
+      if (uebersieht(k.spieler.id)) continue;
+      const kosten = preisVon(k);
+      if (!kosten) continue;
+      geprueft += 1;
+      const hoechstpreis = rund(kosten.preis * planung.preisFaktor);
+      const weg = wegFuer(k, hoechstpreis, kosten.gehalt);
+      if (weg !== "kasse" && weg !== "raten" && weg !== "erst_verkaufen") continue;
+      belegt.add(gebiet);
+      sterne.push({ ...wunsch(k, null, hoechstpreis, weg), star: true });
+    }
+  }
+
   const wuensche: KlubPlanWunsch[] = [];
+  const vergeben = new Set(sterne.map((w) => w.playerId));
   const ohneWeg: Array<{ k: Wunschkandidat; hoechstpreis: number; gehalt: number }> = [];
   let bepreist = 0;
   for (const k of bewertet) {
-    if (wuensche.length >= KLUB_PLAN_WERTE.wuenscheMax || bepreist >= KLUB_PLAN_WERTE.preisKandidaten * 3) break;
+    if (wuensche.length >= KLUB_PLAN_WERTE.wuenscheMax - sterne.length || bepreist >= KLUB_PLAN_WERTE.preisKandidaten * 3) break;
+    if (vergeben.has(k.spieler.id)) continue;
     const schluessel = k.disziplin ?? "breite";
     if ((jeSchwaeche.get(schluessel) ?? 0) >= KLUB_PLAN_WERTE.jeSchwaeche) continue;
-    // Sorgfalt: manchmal übersieht er einen (außer er hat ihn schon auf dem Zettel).
-    if (!vorherJeId.has(k.spieler.id) && wurf(`${teamId}|${gameState.season.id}|${spieltagId}|${k.spieler.id}`) > planung.sorgfalt) continue;
+    if (uebersieht(k.spieler.id)) continue;
     const kosten = preisVon(k);
     if (!kosten) continue;
     bepreist += 1;
@@ -439,22 +543,16 @@ function wunschListe(input: {
       continue;
     }
     jeSchwaeche.set(schluessel, (jeSchwaeche.get(schluessel) ?? 0) + 1);
-    wuensche.push({
-      playerId: k.spieler.id,
-      besitzerTeamId: k.besitzer?.teamId ?? null,
-      disciplineId: k.disziplin,
-      hoechstpreis: weg === "vertragsende" ? 0 : hoechstpreis,
-      seit: vorherJeId.get(k.spieler.id)?.seit ?? spieltagId,
-      weg,
-    });
+    wuensche.push(wunsch(k, k.disziplin, hoechstpreis, weg));
   }
   // Jeder zahlungsfähige Klub will jemanden: findet sich kein Weg, merkt er sich die günstigsten Verstärkungen für den Sommer.
-  if (wuensche.length === 0 && zahlungsfaehig) {
+  if (wuensche.length === 0 && sterne.length === 0 && zahlungsfaehig) {
     for (const { k, hoechstpreis } of ohneWeg.sort((a, b) => a.hoechstpreis + a.gehalt - (b.hoechstpreis + b.gehalt)).slice(0, 2)) {
       wuensche.push({ playerId: k.spieler.id, besitzerTeamId: k.besitzer?.teamId ?? null, disciplineId: k.disziplin, hoechstpreis, seit: vorherJeId.get(k.spieler.id)?.seit ?? spieltagId, weg: "sommer" });
     }
   }
-  return wuensche;
+  // Wer auf Stars aus ist, setzt sie oben auf den Zettel; sonst kommen die Lücken zuerst.
+  return planung.starPlaetze >= 2 ? [...sterne, ...wuensche] : [...wuensche, ...sterne];
 }
 
 // ─── Plan ────────────────────────────────────────────────────────────────────
@@ -529,6 +627,7 @@ export function berechneKlubPlan(
     merker: {
       einnahmen: rund(festeEinnahmenFuer(gameState, teamId)),
       verletzt: verletzteKernspieler(gameState, teamId, urteile),
+      manager: getTeamGeneralManager(gameState, teamId)?.assignment.gmId ?? null,
       knapp: toepfe.fehlbetrag > 0 || toepfe.reserve + 0.01 < reserveSollFuer(gameState, teamId, planung),
     },
   };
@@ -571,6 +670,10 @@ export function klubPlanAnlaesse(gameState: GameState, teamId: string, vorher: K
   const toepfe = klubPlanToepfeFuer(gameState, teamId, vorher.anteile);
   const knapp = toepfe.fehlbetrag > 0 || toepfe.reserve + 0.01 < reserveSollFuer(gameState, teamId, managerPlanungFuer(gameState, teamId));
   if (knapp && !vorher.merker.knapp) anlaesse.push("kasse_knapp");
+  // Wer aus Geldnot verkaufen wollte und das Geld inzwischen hat, nimmt die Spieler wieder vom Zettel.
+  if (toepfe.fehlbetrag <= 0 && vorher.kader.some((z) => z.grund === "geld")) anlaesse.push("kasse_erholt");
+  // Ein neuer Manager plant selbst: anderer Charakter, andere Aufteilung.
+  if ((getTeamGeneralManager(gameState, teamId)?.assignment.gmId ?? null) !== (vorher.merker.manager ?? null)) anlaesse.push("neuer_manager");
   return anlaesse;
 }
 

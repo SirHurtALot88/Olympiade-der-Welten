@@ -13,6 +13,7 @@
 import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import type { GameState, KlubPlan, KlubPlanWunsch } from "@/lib/data/olyDataTypes";
+import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { angebotLebt } from "@/lib/market/angebot-lesen";
@@ -74,13 +75,15 @@ function disziplinName(gameState: GameState, id: string | null): string | null {
 function ausWunsch(gameState: GameState, plan: KlubPlan, wunsch: KlubPlanWunsch, grundpreis: number | null, pr: Pronomen): { stufe: InteresseStufe; grund: string } {
   const disziplin = disziplinName(gameState, wunsch.disciplineId);
   const platz = plan.schwaechen.find((s) => s.disciplineId === wunsch.disciplineId)?.rang ?? null;
-  const fuer = disziplin ? `suchen Verstärkung für ${disziplin}${platz ? ` (Platz ${platz} in ihrer Liga)` : ""}` : "suchen Verstärkung in der Breite";
+  // Ein Stern-Platz (Klub-Plan) hat keine Disziplin und ist kein Wunsch nach Breite: der Klub will die Klasse.
+  const fuer = wunsch.star ? "suchen einen Star" : disziplin ? `suchen Verstärkung für ${disziplin}${platz ? ` (Platz ${platz} in ihrer Liga)` : ""}` : "suchen Verstärkung in der Breite";
   const passend = grundpreis == null || wunsch.hoechstpreis >= INTERESSE_PASSEND_AB * grundpreis;
   if (passend && wunsch.weg === "kasse") return { stufe: "will", grund: `${fuer} und haben das Geld.` };
   if (passend && wunsch.weg === "raten") return { stufe: "will", grund: `${fuer} und würden in Raten zahlen.` };
   if (passend && wunsch.weg === "erst_verkaufen") return { stufe: "will", grund: `${fuer}; dafür müssen sie erst verkaufen.` };
   if (wunsch.weg === "vertragsende") return { stufe: "interessiert", grund: `${fuer} und warten auf ${pr.sein("")} Vertragsende.` };
-  if (wunsch.weg === "sommer") return { stufe: "interessiert", grund: `${fuer}, Geld haben sie erst im Sommer.` };
+  // Nach der Saisonabrechnung ist schon Sommer: dann reicht das Geld schlicht noch nicht.
+  if (wunsch.weg === "sommer") return { stufe: "interessiert", grund: isSeasonEndPhase(gameState.gamePhase ?? "season_active") ? `${fuer}, aber das Geld reicht ihnen noch nicht.` : `${fuer}, Geld haben sie erst im Sommer.` };
   return { stufe: "interessiert", grund: `${fuer}, aber ${pr.sein("")} Preis liegt ihnen noch zu hoch.` };
 }
 

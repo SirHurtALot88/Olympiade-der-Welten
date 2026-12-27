@@ -81,6 +81,14 @@ describe("interesse: Stufen aus dem Spielstand", () => {
     expect(interesseZahlen(lage)).toEqual({ ernste: 2, interessiert: 1, beobachtet: 2 });
   });
 
+  it("ein Stern-Platz heisst Star, nicht Breite", () => {
+    const gs = spielstand((s) => {
+      const w = wunsch(10, "kasse");
+      s.seasonState.klubPlan = { K2: { ...w, wuensche: [{ ...w.wuensche[0]!, disciplineId: null, star: true }] } };
+    });
+    expect(interesseFuer(gs, { playerId: "p1", besitzerTeamId: "M1" }, 10).klubs[0]!.grund).toBe("suchen einen Star und haben das Geld.");
+  });
+
   it("ein Hoechstpreis weit unter dem Verkaufswert ist nur Interesse", () => {
     const gs = spielstand((s) => {
       s.seasonState.klubPlan = { K2: wunsch(5, "kasse") };
