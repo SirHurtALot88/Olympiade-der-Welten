@@ -1,5 +1,5 @@
 /**
- * Ohne Anmeldung geht keine Seite mit Spielstand-Daten hinaus: `proxy.ts` leitet vor dem Rechnen um, die Spielseite prüft selbst.
+ * Seiten nur mit Anmeldung: `proxy.ts` leitet vor dem Rechnen um, die Spielseite prüft zusätzlich selbst.
  */
 import { readdirSync } from "node:fs";
 import path from "node:path";

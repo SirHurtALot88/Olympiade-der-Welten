@@ -1,8 +1,6 @@
 /**
- * Welche Seiten eine Anmeldung brauchen (27.12.). Die Umleitung in den Layouts allein reicht nicht: Next rechnet die Seite
- * trotzdem und schickt ihren Inhalt mit. Deshalb weist `proxy.ts` Seitenaufrufe ohne Sitzung ab, bevor gerechnet wird, und
- * Seiten, die Spielstand-Daten laden, prüfen zusätzlich selbst (`app/foundation/page.tsx`).
- * Neue Seite unter `app/`: hier eintragen, sonst wird `tests/auth-seiten-schutz.test.ts` rot.
+ * Welche Seiten eine Anmeldung brauchen (27.12.). `proxy.ts` prüft sie vor dem Rechnen; Seiten, die Spielstand-Daten
+ * laden, prüfen zusätzlich selbst. Neue Seite unter `app/`: hier eintragen, sonst wird `tests/auth-seiten-schutz.test.ts` rot.
  */
 const GESCHUETZT = /^\/(index|foundation|room|werkstatt|dev-arena)(?=$|[/.])/;
 

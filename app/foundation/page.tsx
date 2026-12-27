@@ -23,7 +23,7 @@ type FoundationPageProps = {
 };
 
 export default async function FoundationPage({ searchParams }: FoundationPageProps) {
-  // Vor JEDEM Laden prüfen: die Umleitung im Layout hält das Rechnen dieser Seite nicht auf (27.12.).
+  // Vor jedem Laden selbst prüfen (27.12.).
   if (isAuthEnabled() && !(await getSessionUser())) redirect("/login");
 
   const resolvedSearchParams = searchParams ? await searchParams : undefined;

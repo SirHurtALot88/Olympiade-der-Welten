@@ -46,7 +46,7 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  // Seiten ohne Anmeldung: umleiten, BEVOR Next rechnet (sonst reist der Seiteninhalt mit der Umleitung mit, 27.12.).
+  // Seiten ohne Anmeldung: hier umleiten, bevor Next rechnet (27.12.).
   if (seiteBrauchtAnmeldung(pathname)) {
     const person = verifySession(request.cookies.get(SESSION_COOKIE_NAME)?.value ?? null);
     const pruefer = !person && pruefMethodeErlaubt(request.method) && pruefTokenGueltig(request.headers.get("authorization"));
