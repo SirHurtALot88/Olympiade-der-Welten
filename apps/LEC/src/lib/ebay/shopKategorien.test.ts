@@ -11,7 +11,7 @@ describe("kategoriePfadFuerTitel", () => {
     expect(kategoriePfadFuerTitel("Yu-Gi-Oh! GEIM-DE001 Foo Common NM")).toEqual(["Yu-Gi-Oh!", "Booster", "Weitere Booster A–M"]);
     expect(kategoriePfadFuerTitel("Yu-Gi-Oh! MVP1-DEG04 Blauäugiger Chaos-MAX-Drache Gold Rare")).toEqual(["Yu-Gi-Oh!", "Booster", "MVP1 - Dark Side Movie Pack"]);
     expect(kategoriePfadFuerTitel("Yu-Gi-Oh! D.D. Krähe Platinum Secret Rare NM 1st")).toEqual(["Yu-Gi-Oh!", "YGO Sonstiges"]);
-    expect(kategoriePfadFuerTitel("Pokemon 086/189 Guardevoir ex Holo NM DE")).toEqual(["Pokemon"]);
+    expect(kategoriePfadFuerTitel("Pokemon 086/189 Guardevoir ex Holo NM DE")).toEqual(["Pokemon", "Alle Karten"]);
     expect(kategoriePfadFuerTitel("Space Hulk Todesengel Kartenspiel")).toBeNull();
   });
   it("hält Kategorienamen ein (höchstens 30 Zeichen)", async () => {
