@@ -87,6 +87,11 @@ describe("Ohne eigenes Passwort", () => {
     expect(verifySession(createSessionCookieValue(VERWALTER))?.username).toBe(VERWALTER);
   });
 
+  it("das Passwort aus der Konfiguration lässt sich nicht als Startpasswort setzen", async () => {
+    expect((await oeffne(A, `${ALT}-${A}`)).status).toBe(400);
+    expect(existsSync(datei)).toBe(false);
+  });
+
   it("auch im offenen Fenster ist das Passwort aus der Konfiguration weder Zugang noch neues Passwort", async () => {
     await oeffne(A);
     expect((await scheinFuer(A, `${ALT}-${A}`)).status).toBe(401);
