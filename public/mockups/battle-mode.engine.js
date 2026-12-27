@@ -49810,7 +49810,15 @@
   }
   function scDsLaufen(S,u,h){
     const d=S.d;
-    if(dsSzeneVon(d,u)||dsBenommen(d,u)>0)return;
+    if(dsBenommen(d,u)>0)return;
+    const sz=dsSzeneVon(d,u);
+    if(sz){   // im Stoss, Gerangel oder Duell stehen die beiden dicht voreinander (der Act bleibt, wo er ist)
+      if(S.akt[u.side===1?1:0]===u)return;
+      const o=S.pos.get(u), g=S.pos.get(sz.a===u?sz.b:sz.a); if(!o||!g)return;
+      const dx=g.x-o.x, dy=g.y-o.y, l=Math.hypot(dx,dy); if(l<=S.W.stehM+0.01)return;
+      const k=Math.min(1,S.W.gehMs*h/l,(l-S.W.stehM)/l); o.x+=dx*k; o.y+=dy*k;
+      return;
+    }
     let w=(S.strafeBis.get(u)||0)>S.gi||dsRaus(d,u)?null:dsWunsch(d,u);
     const act=S.akt[u.side===1?1:0]===u;
     if(act&&w&&w.art!=="hin")w=null;   // der Act bleibt auf seinem Platz
