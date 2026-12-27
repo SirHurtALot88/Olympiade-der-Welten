@@ -35,6 +35,9 @@ const DISZIPLINEN = [...officialDisciplineWeightOrder] as string[];
 /** So viele der besten Kandidaten bekommen vorab ihr gebuchtes Wunschgehalt. */
 export const ZU_HABEN_GEHALT_FUER = 60;
 
+/** Ab diesem Anteil unter dem Preis der Vorrunde zeigt die Karte „Preis gefallen“. */
+const PREIS_GEFALLEN_AB = 0.05;
+
 export type ZuHabenEintrag = {
   item: TransfermarktFreeAgentItem;
   klubId: string;
@@ -188,7 +191,8 @@ export function zuHabenEintraege(
     const info = k.item.transferliste!;
     const liste = grundVon.get(`${info.teamId}|${w.playerId}`);
     const kader = gameState.rosters.filter((r) => r.teamId === info.teamId);
-    const preisVorher = info.nimmtAbVorher != null && info.nimmtAbVorher > w.preis ? info.nimmtAbVorher : null;
+    // Erst ein spürbarer Nachlass ist eine Meldung wert („vorher 13,0 C“ bei 12,9 C wirkt wie ein Witz).
+    const preisVorher = info.nimmtAbVorher != null && (info.nimmtAbVorher - w.preis) / info.nimmtAbVorher >= PREIS_GEFALLEN_AB ? info.nimmtAbVorher : null;
     const sinkt = liste?.grund === "geld" && (winterWoche > 1 || preisVorher != null);
     const offen = meine.get(w.playerId);
     return {

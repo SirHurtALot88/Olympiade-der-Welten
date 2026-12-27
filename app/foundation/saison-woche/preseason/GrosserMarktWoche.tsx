@@ -198,7 +198,22 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const zeige = (id: string) => () => {
     document.getElementById(id)?.querySelector<HTMLButtonElement>("button")?.focus();
   };
-  const aufgaben: WochenAufgabe[] = angebot
+  // Ein zugesagter Kauf ohne Gespräch bzw. Bestätigung kommt nicht: steht zuerst unter „Diese Woche“.
+  const offeneKaeufe: WochenAufgabe[] = meineGebote
+    .filter((g) => g.stand === "gespraech" || g.stand === "bestaetigen")
+    .map((g) => {
+      const bestaetigen = g.stand === "bestaetigen";
+      return {
+        id: `kauf-${g.angebotId}`,
+        titel: bestaetigen ? `Kauf bestätigen: ${g.name}` : `Gespräch mit ${g.name}`,
+        hinweis: "sonst kommt der Kauf nicht",
+        stand: abgegeben(props, "transfers") ? "frei" : "offen",
+        kurz: bestaetigen ? "zur Bestätigung" : "zum Gespräch",
+        knopf: bestaetigen ? "Zur Bestätigung" : "Zum Gespräch",
+        oeffnen: () => (bestaetigen ? oeffne.ansicht("inboxV2") : gespraech(g.playerId)),
+      };
+    });
+  const angebotsAufgaben: WochenAufgabe[] = angebot
     ? [
         {
           id: "angebot",
@@ -216,6 +231,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
         },
       ]
     : [];
+  const aufgaben = [...offeneKaeufe, ...angebotsAufgaben];
 
   const bleibt = angebot ? `${angeboteSpieler?.name ?? "Der Spieler"} bleibt, bis du antwortest. ` : "";
 

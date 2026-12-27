@@ -14,9 +14,23 @@ export function angebotFuerBrowser<T extends AngebotVorgangRecord>(angebot: T): 
   return { ...rest, ...(angebot.kiZahlung != null ? { kiZahlung: 0 } : {}) } as T;
 }
 
+/** Positivliste: nur, was Konkurrenz- und Interesse-Anzeige lesen. Alles andere (Grenzen, Deckel, Schätzwerte) bleibt am Server. */
 function gebotFuerBrowser(gebot: KiGebot): KiGebot {
-  const { lernGrenze: _lern, ...rest } = gebot;
-  return { ...rest, zahlungsbereitschaft: gebot.betrag };
+  return {
+    teamId: gebot.teamId,
+    playerId: gebot.playerId,
+    besitzerTeamId: gebot.besitzerTeamId,
+    betrag: gebot.betrag,
+    mitbieter: gebot.mitbieter,
+    richtpreis: gebot.betrag,
+    marktwert: 0,
+    zahlungsbereitschaft: gebot.betrag,
+    wissensgrad: 1,
+    zweitesGebot: null,
+    stufe: null,
+    disziplinId: null,
+    stand: gebot.stand,
+  };
 }
 
 /** Die Angebote eines Vermittlers ohne die Grenze des Klubs. */
