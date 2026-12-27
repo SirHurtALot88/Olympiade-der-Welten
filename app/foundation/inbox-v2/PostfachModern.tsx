@@ -22,6 +22,7 @@ import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
 import { istLesePflicht } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { naechsteMeldung } from "@/lib/foundation/inbox-naechste";
 import SpielerNamenText from "@/app/foundation/inbox-v2/SpielerNamenText";
+import { oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import { ANGEBOT_QUELLE } from "@/lib/market/angebot-lesen";
 import { abonnierePostfachFokus, getPostfachFokus, nimmPostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { entscheidePostfachTaste } from "@/lib/foundation/postfach-tasten";
@@ -211,7 +212,7 @@ function absenderLabel(id: PostfachAbsenderId) {
 
 /* ------------------------------------------------------------------ Aktionen einer Meldung */
 type FolgeMarke = { text: string; ton: "p" | "m" | "n" };
-type Aktion = {
+export type Aktion = {
   id: string;
   label: string;
   detail: string;
@@ -220,7 +221,7 @@ type Aktion = {
   gilt: string;
   /** Erklärung nur beim Darüberfahren. */
   hover?: string;
-  art: AntwortArt | "training-leicht" | "oeffne" | "profil";
+  art: AntwortArt | "training-leicht" | "oeffne" | "profil" | "tisch";
   /** Abweichendes Ziel für „oeffne“ (zweiter Knopf); sonst das Ziel der Meldung. */
   ziel?: GameInboxItem;
 };
@@ -389,7 +390,50 @@ function portraitVon(spieler: Player | null): string | null {
   return spieler ? getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) : null;
 }
 
-function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
+/** VERHANDLUNGSTISCH: öffnet den Tisch zu diesem Angebot; gebucht wird erst dort. */
+function tischAktion(gegenueber: string): Aktion {
+  return {
+    id: "angebot-tisch",
+    label: "Verhandeln",
+    detail: `Du setzt dich mit ${gegenueber} an den Tisch: Runde für Runde, mit fünf Geduldspunkten.`,
+    gilt: "Öffnet den Tisch",
+    hover: "Du verhandelst selbst über Ablöse, Zahlweise, Klauseln und einen Tauschspieler. Jeder Schritt sagt vorher, was er Geduld kostet.",
+    art: "tisch",
+  };
+}
+
+/** Die Wege, über die eine Antwort gebucht wird; Postfach und Startseiten-Karten reichen dieselben herein. */
+export type AntwortWege = {
+  onTrainingModus: (playerId: string, modus: PlayerTrainingMode, marke?: { teamId: string; id: string }) => void;
+  onStatus: (item: GameInboxItem, status: GameInboxItem["status"], marke?: { teamId: string; id: string }) => void;
+  onKreditAntwort?: (anfrageId: string, antwort: "annehmen" | "ablehnen") => Buchung;
+  onAuslandsAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen") => Buchung;
+  onAngebotAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen", betrag?: number) => Buchung;
+};
+
+/** Bucht eine Antwort auf eine Meldung; `null`, wenn diese Antwort zu ihr nicht passt. */
+export function bucheAntwort(item: GameInboxItem, art: AntwortArt, teamId: string, wege: AntwortWege): { buchung: Buchung; marke?: { teamId: string; id: string } } | null {
+  const wunsch = wunschDaten(item);
+  const kredit = kreditDaten(item);
+  const ausland = auslandsDaten(item);
+  const angebot = angebotDaten(item);
+  const id = antwortMarke(item, art);
+  const marke = id ? { teamId, id } : undefined;
+  let buchung: Buchung = undefined;
+  if (art === "wunsch-erfuellen" && wunsch && item.playerId) wege.onTrainingModus(item.playerId, wunsch.wunsch, marke);
+  else if (art === "wunsch-ablehnen") wege.onStatus(item, "done", marke);
+  else if ((art === "kredit-annehmen" || art === "kredit-ablehnen") && kredit) buchung = wege.onKreditAntwort?.(kredit.anfrageId, art === "kredit-annehmen" ? "annehmen" : "ablehnen");
+  else if ((art === "auslands-annehmen" || art === "auslands-ablehnen") && ausland) buchung = wege.onAuslandsAntwort?.(ausland.angebotId, art === "auslands-annehmen" ? "annehmen" : "ablehnen");
+  else if (art === "angebot-annehmen" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "annehmen");
+  else if (art === "angebot-ablehnen" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "ablehnen");
+  else if (art === "angebot-gegenfordern" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "gegenfordern", angebot.gegenVorschlag);
+  else if (art === "angebot-gegen-annehmen" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "gegen_annehmen");
+  else if (art === "angebot-gegen-ablehnen" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "gegen_ablehnen");
+  else return null;
+  return { buchung, marke };
+}
+
+export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
   // Ereignis-Briefe haben ihre Antworten im Brief selbst (EreignisBrief).
   if (eintrag.item.source === EREIGNIS_QUELLE) return [];
   const { item } = eintrag;
@@ -481,7 +525,8 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       art: "angebot-annehmen",
     });
     // Beim Vermittler laesst sich nur nachverhandeln, wenn der Klub weiss, was er hoechstens zahlt (Regel `verkaufsWege`).
-    if (!item.targetParams.vermittler || item.targetParams.verhandelbar) aktionen.push({
+    if (item.targetParams.amTisch === true) aktionen.push(tischAktion(angebot.kaeufer));
+    else if (!item.targetParams.vermittler || item.targetParams.verhandelbar) aktionen.push({
       id: "angebot-gegenfordern",
       label: `Gegenforderung ${cZahl(angebot.gegenVorschlag)} C`,
       detail: `${angebot.kaeufer} bekommt deine Forderung und antwortet bis zum nächsten Spieltagsabschluss.`,
@@ -511,6 +556,7 @@ function baueAktionen(eintrag: PostfachEintrag): Aktion[] {
       hover: "Du nimmst die Gegenforderung an. Das Budget muss reichen.",
       art: "angebot-gegen-annehmen",
     });
+    if (item.targetParams.amTisch === true) aktionen.push(tischAktion(angebot.verkaeufer));
     aktionen.push({
       id: "angebot-gegen-ablehnen",
       label: "Ablehnen",
@@ -805,28 +851,20 @@ export default function PostfachModern({
       return;
     }
     if (schreibgeschuetzt) return;
+    if (aktion.art === "tisch") {
+      const angebotId = angebotDaten(item)?.angebotId;
+      if (angebotId) oeffneAngebotsTisch({ angebotId });
+      return;
+    }
     if (aktion.art === "training-leicht") {
       if (item.playerId) onTrainingModus(item.playerId, "leicht");
       return;
     }
     const art: AntwortArt = aktion.art;
     const wunsch = wunschDaten(item);
-    const kredit = kreditDaten(item);
-    const ausland = auslandsDaten(item);
-    const angebotA = angebotDaten(item);
-    const id = antwortMarke(item, art);
-    const marke = id ? { teamId: aktivesTeamId, id } : undefined;
-    let buchung: Buchung = undefined;
-    if (art === "wunsch-erfuellen" && wunsch && item.playerId) onTrainingModus(item.playerId, wunsch.wunsch, marke);
-    else if (art === "wunsch-ablehnen") onStatus(item, "done", marke);
-    else if ((art === "kredit-annehmen" || art === "kredit-ablehnen") && kredit) buchung = onKreditAntwort?.(kredit.anfrageId, art === "kredit-annehmen" ? "annehmen" : "ablehnen");
-    else if ((art === "auslands-annehmen" || art === "auslands-ablehnen") && ausland) buchung = onAuslandsAntwort?.(ausland.angebotId, art === "auslands-annehmen" ? "annehmen" : "ablehnen");
-    else if (art === "angebot-annehmen" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "annehmen");
-    else if (art === "angebot-ablehnen" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "ablehnen");
-    else if (art === "angebot-gegenfordern" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "gegenfordern", angebotA.gegenVorschlag);
-    else if (art === "angebot-gegen-annehmen" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "gegen_annehmen");
-    else if (art === "angebot-gegen-ablehnen" && angebotA) buchung = onAngebotAntwort?.(angebotA.angebotId, "gegen_ablehnen");
-    else return;
+    const gebucht = bucheAntwort(item, art, aktivesTeamId, { onTrainingModus, onStatus, onKreditAntwort, onAuslandsAntwort, onAngebotAntwort });
+    if (!gebucht) return;
+    const { buchung, marke } = gebucht;
 
     const halt = { eintrag, antwort: { art, ...(wunsch ? { vorher: wunsch.aktuell } : {}) }, ansicht: `${item.itemId}|${ordner}|${absender}|${aktivesTeamId}`, wartet: Boolean(buchung) };
     setGewaehlt(item.itemId);
