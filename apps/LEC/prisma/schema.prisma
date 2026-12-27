@@ -147,6 +147,8 @@ model SaleWindow {
   revenue      Float
   /// Nettoumsatz (Umsatz ohne Umsatzsteuer der Verkaeufe ab 01.01.2027); null = alter Stand, gleich revenue.
   revenueNetto Float?
+  /// Vom Käufer gezahlter Versand der Verkäufe (brutto); im Cockpit-Umsatz mit gezählt. Alter Stand = 0.
+  versand      Float    @default(0)
   ek           Float
   margeBillbee Float
   ebayFeeTotal Float    @default(0)

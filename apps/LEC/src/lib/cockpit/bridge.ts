@@ -36,7 +36,8 @@ export interface Bridge {
 }
 
 export function buildBridge(sums: WindowSums): Bridge {
-  const revenue = sums.revenue;
+  // Cockpit-Umsatz = Artikelumsatz plus vom Käufer gezahlter Versand (27.12.; Nettoumsatz enthält den Versand schon).
+  const revenue = sums.revenue + (sums.versand ?? 0);
   // Anteile am NETTOumsatz (DB I/II/III sind ab 2027 netto); die Umsatz-Zeile selbst bleibt der Kundenumsatz (brutto).
   const netto = sums.revenueNetto;
   const ust = revenue - netto;
