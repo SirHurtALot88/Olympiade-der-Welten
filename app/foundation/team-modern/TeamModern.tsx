@@ -552,7 +552,6 @@ export default function TeamModern(props: TeamModernProps) {
     const { entry, player } = row;
     const portrait = props.getPlayerPortraitModel(player);
     const farbe = klassenKartenfarbe(player.className);
-    const achseNr = farbe ? ({ POW: 0, SPE: 1, MEN: 2, SOC: 3 } as Record<string, number>)[farbe.achse] ?? 0 : 0;
     // Bereichswerte = Schnitt der jeweils fünf Disziplinen (Chris 25.12.).
     const achsSpannen = s.sicht ? (["pow", "spe", "men", "soc"] as const).map((k) => s.sicht!.achsen[k]) : null;
     const werte = achsSpannen ? achsSpannen.map((x) => (x ? spanneMitte(x) : null)) : (["pow", "spe", "men", "soc"] as const).map((k) => achsenWert(player, k));
