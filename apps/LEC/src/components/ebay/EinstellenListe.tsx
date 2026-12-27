@@ -19,7 +19,7 @@ export interface EntwurfAnsicht {
   hatFoto: boolean;
   hinweise: string[];
   unsicher: string[];
-  schonDa: { id: string; titel: string; bestand: number; aktiv: boolean }[];
+  schonDa: { id: string; titel: string; bestand: number; aktiv: boolean; grund?: string }[];
   pruefung: { at: string; gebuehren: { posten: { name: string; betrag: number }[]; summe: number }; warnungen: string[]; shopKategorie: string | null; merkmale: { name: string; wert: string | string[] }[]; merkmaleOhneWert: string[] } | null;
   fehler: string | null;
   ebayItemId: string | null;

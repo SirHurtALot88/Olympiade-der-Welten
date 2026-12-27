@@ -59,11 +59,11 @@ export async function berechneKarten(karten: KarteIn[]) {
   const vorhanden = codes.length
     ? await prisma.article.findMany({
         where: { setCode: { in: codes } },
-        select: { id: true, nameRaw: true, setCode: true, stock: true, active: true, hidden: true, currentVk: true, ebayItemId: true },
+        select: { id: true, nameRaw: true, setCode: true, stock: true, active: true, hidden: true, currentVk: true, ebayItemId: true, billbeeId: true, ebayEndedAt: true, delistMarkedAt: true },
       })
     : [];
 
-  const ergebnis = karten.map((k) => {
+  const ergebnis = await Promise.all(karten.map(async (k) => {
     const code = text(k.code).toUpperCase();
     const seltenheit = text(k.seltenheit);
     const zustandRoh = text(k.zustand).toUpperCase();
@@ -119,8 +119,34 @@ export async function berechneKarten(karten: KarteIn[]) {
 
     const gleich = vorhanden.filter((a) => (a.setCode ?? "").toUpperCase() === code);
     const gleicheSeltenheit = seltenheitName ? gleich.filter((a) => rarityFromTitle(a.nameRaw) === seltenheitName) : gleich;
-    const schonDa = gleicheSeltenheit.map((a) => ({ id: a.id, titel: a.nameRaw, bestand: a.stock, aktiv: a.active && !a.hidden, vk: a.currentVk, ebayItemId: a.ebayItemId }));
-    if (schonDa.length > 0) hinweise.push("Gibt es schon: bei gleicher Auflage und gleichem Zustand nur den Bestand am bestehenden Artikel erhöhen, kein neues Angebot.");
+    const letzterVerkauf = new Map<string, { soldAt: Date; unitPrice: number }>();
+    for (const a of gleicheSeltenheit) {
+      const v = await prisma.sale.findFirst({ where: { articleId: a.id }, orderBy: { soldAt: "desc" }, select: { soldAt: true, unitPrice: true } });
+      if (v) letzterVerkauf.set(a.id, v);
+    }
+    const grund = (a: (typeof gleicheSeltenheit)[number]) =>
+      a.delistMarkedAt ? "zum Auslisten markiert" : a.hidden ? "ausgeblendet" : a.ebayEndedAt ? "bei eBay beendet" : a.stock <= 0 ? "ausverkauft" : !a.active ? "nicht aktiv" : "aktiv";
+    const schonDa = gleicheSeltenheit.map((a) => {
+      const v = letzterVerkauf.get(a.id);
+      return {
+        id: a.id,
+        titel: a.nameRaw,
+        bestand: a.stock,
+        aktiv: a.active && !a.hidden,
+        vk: a.currentVk,
+        ebayItemId: a.ebayItemId,
+        billbeeId: a.billbeeId,
+        grund: grund(a),
+        letzterVerkauf: v ? { am: v.soldAt.toISOString().slice(0, 10), preis: v.unitPrice } : null,
+      };
+    });
+    if (schonDa.length > 0) {
+      hinweise.push("Gibt es schon: bei gleicher Auflage und gleichem Zustand nur den Bestand am bestehenden Artikel erhöhen, kein neues Angebot.");
+      for (const a of schonDa)
+        hinweise.push(
+          `War schon einmal eingestellt: ${a.titel} (${a.grund}, Bestand ${a.bestand}${a.vk != null ? `, letzter Preis ${a.vk.toFixed(2).replace(".", ",")} €` : ""}${a.letzterVerkauf ? `, letzter Verkauf ${a.letzterVerkauf.am} für ${a.letzterVerkauf.preis.toFixed(2).replace(".", ",")} €` : ", nie verkauft"})${a.billbeeId ? `. Billbee-Artikel ${a.billbeeId} vorhanden: dessen SKU weiterverwenden, sonst entsteht ein doppelter Artikel.` : "."}`,
+        );
+    }
 
     return {
       code,
@@ -150,7 +176,7 @@ export async function berechneKarten(karten: KarteIn[]) {
       schonDa,
       hinweise,
     };
-  });
+  }));
 
   return { preisfuehrerStand: katalog.preisStand, karten: ergebnis };
 }
