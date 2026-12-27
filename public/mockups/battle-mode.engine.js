@@ -53926,7 +53926,7 @@
   // Ansage. Hoechstens zwei weitere Orte bleiben hell, alles andere ist gedaempft. Vorrang: Wegschnappen, Tresor, Aufgeben,
   // Ausrufezeichen, Fehlversuch, Oeffnen, Weitermachen; ohne Ereignis der vollste Balken.
   const ISI_HALT=2.4, ISI_ZOOM=1.15;
-  function isiFokusNeu(){ isi.fok=null; isi.warte=[]; isi.gesehen=new Set(); isi.cam=null; }
+  function isiFokusNeu(){ isi.neben=null; isi.fok=null; isi.warte=[]; isi.gesehen=new Set(); isi.cam=null; }
   function isiEreignisse(art,liste){
     const clk=isiUhr();
     const rein=(o,prio,karte)=>{ const key=prio+"|"+o.u.side+"|"+o.u.n+"|"+o.s.d; if(isi.gesehen.has(key))return; isi.gesehen.add(key);
@@ -53981,7 +53981,11 @@
       }
       isi.fok=f;
     }
-    const neben=new Set([...tut].filter(([i])=>!f||i!==f.idx).sort((a,b)=>b[1].w-a[1].w).slice(0,2).map(([i])=>i));
+    // Die beiden Nebenorte bleiben stehen, solange der Hauptort derselbe ist; sonst flackert das Licht bei jedem Zugschritt.
+    let nb=isi.neben;
+    if(!nb||nb.ort!==(f?f.idx:null)||nb.block!==ispyAnzeigeBlock||clk<nb.seit||clk-nb.seit>=2*ISI_HALT)
+      nb=isi.neben={ort:f?f.idx:null,block:ispyAnzeigeBlock,seit:clk,set:new Set([...tut].filter(([i])=>!f||i!==f.idx).sort((a,b)=>b[1].w-a[1].w).slice(0,2).map(([i])=>i))};
+    const neben=nb.set;
     return {idx:f?f.idx:null,karte:f?f.karte:null,seit:f?f.seit:0,neben,hell:(i)=>i!=null&&((!!f&&i===f.idx)||neben.has(i))};
   }
   // Ruhige Kamerafahrt zum Hauptort.
