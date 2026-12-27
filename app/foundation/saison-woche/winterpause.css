@@ -1,0 +1,88 @@
+/*
+ * WINTERPAUSE (27.12., P5). Brett: Porträts links, drei Wochenspalten, die breite wandert. Alles in em wie der Rahmen
+ * (`saison-woche.css`), damit 2560x1440, 1920x1080 und 1710x1112 ohne Seitenscroll passen.
+ */
+.wp-brett {
+  display: grid;
+  grid-template-rows: auto repeat(4, minmax(0, 1fr)) auto;
+  gap: 0.55em 0.65em;
+  min-height: 0;
+  height: 100%;
+}
+
+.dwoche .wp-ecke h2 { font: italic 700 1.5em/1.15 var(--schrift-haus); color: var(--wo-creme); white-space: nowrap; }
+.wp-ecke { align-self: center; }
+.wp-ecke small { display: block; }
+
+.wp-wochenkopf { border: 1px solid var(--wo-linie); border-radius: 0.55em; background: var(--wo-tafel); padding: 0.55em 1em; }
+.wp-wochenkopf span { display: block; font-weight: 700; color: var(--wo-leise); }
+.wp-wochenkopf b { display: block; font: italic 700 1.55em/1.2 var(--schrift-haus); color: var(--wo-creme); white-space: nowrap; }
+.wp-wochenkopf.is-jetzt { border-color: var(--wo-gold); background: linear-gradient(90deg, #2a2312, var(--wo-tafel) 70%); }
+.wp-wochenkopf.is-jetzt span { color: var(--wo-gold); }
+.wp-wochenkopf.is-jetzt b { color: var(--wo-gold); }
+
+/* Jede Bahn belegt genau eine Zeile des Bretts: die Spalten kommen vom Brett (subgrid). */
+.wp-bahn { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; min-height: 0; }
+
+.dwoche .wp-figur { position: relative; overflow: hidden; border: 1px solid var(--wo-linie2); border-radius: 0.55em; background: #0a0d12; min-height: 0; }
+.dwoche .wp-figur__bild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.wp-figur > span { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4em 0.8em 0.45em; background: linear-gradient(transparent, rgba(8, 10, 14, 0.92) 55%); }
+.wp-figur b { display: block; font: italic 700 1.45em/1.1 var(--schrift-haus); color: #fff; overflow-wrap: anywhere; }
+.wp-figur small { display: block; }
+
+.wp-notiz { display: flex; align-items: center; border: 1px solid var(--wo-linie); border-radius: 0.55em; background: var(--wo-tafel); padding: 0.6em 1.1em; font-size: 1.15em; color: var(--wo-leise); overflow: hidden; }
+.wp-notiz.is-kommt { border-style: dashed; background: transparent; }
+
+.wp-karte { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 0.55em; border: 1px solid rgba(240, 195, 90, 0.45); border-radius: 0.55em; background: var(--wo-tafel2); padding: 0.5em 1em; min-height: 0; overflow: hidden; }
+.wp-karte.is-gut { border-color: var(--wo-gold); background: #1b1810; }
+.wp-karte.is-aus { border-color: rgba(240, 96, 90, 0.65); background: var(--wo-tafel); }
+.wp-karte.is-liegt { border-color: var(--wo-linie); opacity: 0.75; }
+.wp-karte__kopf { display: flex; align-items: center; gap: 0.7em; }
+.dwoche .wp-karte h3 { font: 700 1.3em/1.2 var(--schrift-zahl); color: #fff; }
+.dwoche .wp-logo { flex: none; width: 2.7em; height: 2.7em; object-fit: contain; }
+.dwoche .wp-logo.is-klein { width: 2.2em; height: 2.2em; }
+.wp-karte__unten { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+.wp-feld { display: block; flex: 1 1 8em; }
+.wp-feld b, .wp-feld small { display: block; }
+.wp-ergebnis { font-size: 1.15em; color: var(--wo-creme); }
+.wp-ergebnis.is-aus { color: var(--wo-leise); }
+.wp-meldung { color: #f0605a; font-weight: 700; font-size: 0.95em; }
+
+.dwoche .wp-knopf { flex: 1 1 auto; border: 1px solid var(--wo-linie2); border-radius: 0.4em; background: #151c29; padding: 0.55em 0.75em; font-weight: 700; font-size: 1.05em; text-align: center; white-space: nowrap; }
+.dwoche .wp-knopf.is-gold { border-color: var(--wo-gold); background: rgba(240, 195, 90, 0.12); color: var(--wo-gold); }
+.dwoche .wp-knopf.is-leise { flex: 0 1 auto; color: var(--wo-creme); }
+.dwoche .wp-knopf:hover:not(:disabled) { filter: brightness(1.2); }
+.dwoche .wp-knopf:disabled { opacity: 0.4; }
+
+.wp-regler { display: inline-flex; align-items: center; gap: 0.6em; flex: none; }
+.dwoche .wp-regler button { width: 2em; height: 2em; border: 1px solid var(--wo-linie2); border-radius: 0.4em; background: #151c29; font-size: 1.15em; font-weight: 700; text-align: center; }
+.dwoche .wp-regler button:disabled { opacity: 0.4; }
+.wp-regler b { font-size: 1.55em; min-width: 3.4em; text-align: center; white-space: nowrap; }
+
+.wp-ruhig { grid-column: 1 / -1; grid-row: 2 / span 4; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.6em; border: 1px dashed var(--wo-linie); border-radius: 0.55em; text-align: center; padding: 2em; }
+.wp-ruhig b { font: italic 700 2em/1.2 var(--schrift-haus); color: var(--wo-creme); }
+
+.wp-fuss { grid-column: 1 / -1; grid-row: 6; display: flex; align-items: center; gap: 0.6em; flex-wrap: wrap; }
+.dwoche .wp-knopf.is-klein { flex: none; font-size: 1em; padding: 0.5em 0.9em; }
+.dwoche .wp-knopf.is-rechts { margin-left: auto; }
+
+/* Rechte Spalte */
+.wp-halbzeit { position: relative; margin: -0.7em -1.1em 0; border-bottom: 1px solid var(--wo-linie); }
+.dwoche .wp-halbzeit__bild { display: block; width: 100%; height: 6.4em; object-fit: cover; object-position: 50% 38%; image-rendering: pixelated; filter: brightness(0.72) saturate(0.8); -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent); }
+.wp-halbzeit__kopf { display: flex; align-items: baseline; justify-content: space-between; margin-top: -1.3em; position: relative; padding: 0 1.1em; }
+.dwoche .wp-halbzeit h2 { font: italic 700 1.55em/1.1 var(--schrift-haus); color: var(--wo-creme); }
+.wp-halbzeit dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; margin: 0.4em 1.1em 0.35em; }
+.wp-halbzeit dl > div { display: flex; justify-content: space-between; align-items: baseline; background: var(--wo-tafel2); border-radius: 0.35em; padding: 0.3em 0.7em; font-weight: 700; }
+.wp-halbzeit dt, .wp-halbzeit dd { margin: 0; }
+.wp-halbzeit dd { font-size: 1.3em; }
+.dwoche .wp-halbzeit p { margin: 0 1.1em 0.55em; color: var(--wo-leise); }
+
+.wp-vertraege > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.45em; margin: 0.35em 0 0.2em; }
+.dwoche .wp-vertraege button { display: block; text-align: center; }
+.dwoche .wp-vertraege__bild { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 20%; border: 1px solid var(--wo-linie2); border-radius: 0.35em; }
+.wp-vertraege button span { display: block; font-size: 0.9em; line-height: 1.15; overflow-wrap: anywhere; }
+.dwoche .wp-vertraege h2, .dwoche .wp-andere h2 { font: italic 700 1.35em/1.2 var(--schrift-haus); color: var(--wo-creme); }
+.wp-andere li { display: flex; gap: 0.7em; align-items: center; padding: 0.3em 0; }
+.wp-andere li span, .wp-andere li small { display: block; }
+.wp-andere li span { font-weight: 700; line-height: 1.2; }
+.wp-andere li small { font-weight: 500; }

@@ -4,13 +4,18 @@
  */
 import type { ComponentType } from "react";
 
+import WinterpauseSeite from "@/app/foundation/saison-woche/WinterpauseSeite";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { wochenSeitenId, type WochenSeitenId } from "@/lib/foundation/saison-woche/wochen-modell";
 import { kalenderHaltStand, type KalenderHaltRaum, type KalenderHaltStand } from "@/lib/season/kalender-halt";
 import { kalenderFuer, type Saisonkalender } from "@/lib/season/saison-kalender";
 
-export const WOCHEN_SEITEN: Partial<Record<WochenSeitenId, ComponentType<WochenSeitenProps>>> = {};
+export const WOCHEN_SEITEN: Partial<Record<WochenSeitenId, ComponentType<WochenSeitenProps>>> = {
+  "winterpause-1": WinterpauseSeite,
+  "winterpause-2": WinterpauseSeite,
+  "winterpause-3": WinterpauseSeite,
+};
 
 export type AktiveWochenSeite = {
   Seite: ComponentType<WochenSeitenProps>;

@@ -33,6 +33,8 @@ export default function WochenSeite({
   nichtsTun,
   kiKnopf,
   spalte,
+  spalteOben,
+  ohneStreifen = false,
   ergebnisse,
   spaltenRaster,
   bild = STADION,
@@ -46,6 +48,10 @@ export default function WochenSeite({
   kiKnopf?: { label?: string; onClick: () => void; gesperrt?: boolean } | null;
   /** Kästen der Seite in der rechten Spalte, unter „Diese Woche“. */
   spalte?: ReactNode;
+  /** Ganz oben in der rechten Spalte, über „Diese Woche“ (Winterpause: „Halbzeit“). */
+  spalteOben?: ReactNode;
+  /** Die Seite zeichnet ihre Wochenköpfe selbst (Winterpause: je Spalte des Bretts eine). */
+  ohneStreifen?: boolean;
   /** Was in erledigten Wochen passiert ist, je Stelle im Block (1 bis 3). */
   ergebnisse?: Partial<Record<number, string>>;
   /** `grid-template-columns` der Fläche links neben der Spalte. */
@@ -92,7 +98,8 @@ export default function WochenSeite({
   });
 
   return (
-    <div className="dwoche" data-testid="wochen-seite" data-woche={`${art}-${halt.woche.imBlock}`}>
+    <div className={`dwoche${ohneStreifen ? " is-ohne-streifen" : ""}`} data-testid="wochen-seite" data-woche={`${art}-${halt.woche.imBlock}`}>
+      {ohneStreifen ? null : (
       <ol className="dwo-streifen" data-jetzt={halt.woche.imBlock}>
         {wochenStreifen(art, halt.woche.imBlock, ergebnisse).map((feld) => (
           <li key={feld.nr} className={`is-${feld.stand}`} aria-current={feld.stand === "jetzt" ? "step" : undefined}>
@@ -106,6 +113,7 @@ export default function WochenSeite({
           </li>
         ))}
       </ol>
+      )}
       <div className="dwo-buehne">
         <div className="dwo-flaeche" style={spaltenRaster ? ({ gridTemplateColumns: spaltenRaster } as CSSProperties) : undefined}>
           {children}
@@ -121,6 +129,7 @@ export default function WochenSeite({
           onKnopf={onKnopf}
           laeuft={fertig.laeuft}
           fehler={fertig.fehler}
+          oben={spalteOben}
         >
           {spalte}
         </WochenSpalte>
