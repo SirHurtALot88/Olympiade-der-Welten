@@ -3279,7 +3279,69 @@ export type TeamBoardConfidenceRecord = {
 };
 
 /** KLUB_GEDAECHTNIS: eine Tat, an die sich ein Manager erinnert. */
-export type KlubTat = "handschlag" | "frech" | "geplatzt" | "kredit_zurueck" | "kredit_verpasst" | "weggeschnappt";
+export type KlubTat = "handschlag" | "frech" | "geplatzt" | "kredit_zurueck" | "kredit_verpasst" | "weggeschnappt" | "gefallen_getan" | "gefallen_verweigert" | "wortbruch";
+
+/** KLUB_GESPRAECH (KM5): eine Zeile auf dem Tisch. In `gebe` gibt der Anrufende, in `bekomme` gibt der Angerufene. */
+export type GespraechPosten =
+  | { art: "geld"; betrag: number }
+  | { art: "bericht"; playerId: string }
+  | { art: "nicht_abwerben" }
+  | { art: "vorkaufsrecht"; playerId: string }
+  | { art: "nicht_bieten"; playerId: string }
+  | { art: "gefallen"; groesse: "klein" | "gross" }
+  | { art: "einloesen"; gefallenId: string };
+
+export type KlubAbmachung = {
+  id: string;
+  art: "nicht_abwerben" | "vorkaufsrecht" | "nicht_bieten";
+  /** Wer gebunden ist (bei `nicht_abwerben` beide). */
+  geberTeamId: string;
+  nehmerTeamId: string;
+  playerId?: string | null;
+  seasonNr: number;
+  bisSaison: number;
+  status: "laeuft" | "gebrochen" | "beendet";
+  gebrochenVon?: string | null;
+  /** Angebote, die es beim Handschlag schon gab (zählen nicht als Bruch). */
+  vorher: string[];
+  /** Vorkaufsrecht: fremdes Angebot → Woche, in der der Berechtigte davon erfahren hat. */
+  gemeldet?: Record<string, string>;
+};
+
+export type KlubGefallen = {
+  id: string;
+  schuldnerTeamId: string;
+  glaeubigerTeamId: string;
+  groesse: "klein" | "gross";
+  seasonNr: number;
+  bisSaison: number;
+  status: "offen" | "eingeloest" | "verweigert";
+};
+
+/** Ein Anruf eines KI-Klubs bei einem Menschen oder ein Vorschlag unter Menschen. `gebe`/`bekomme` aus Sicht von `anTeamId`. */
+export type KlubAnruf = {
+  id: string;
+  vonTeamId: string;
+  anTeamId: string;
+  gebe: GespraechPosten[];
+  bekomme: GespraechPosten[];
+  satz: string;
+  woche: string;
+  seasonNr: number;
+  status: "offen" | "angenommen" | "abgelehnt" | "verfallen";
+};
+
+export type KlubHandel = {
+  abmachungen: KlubAbmachung[];
+  gefallen: KlubGefallen[];
+  anrufe: KlubAnruf[];
+  /** Laufende Gespräche, Schlüssel "VON>MIT": Geduld und ob diese Woche schon eingeschlagen oder aufgelegt wurde. */
+  gespraeche: Record<string, { woche: string; punkte: number; zu: "einig" | "geplatzt" | null }>;
+  /** Schon weitergegebene Berichte, "GEBER>NEHMER:playerId:saison". */
+  berichte: string[];
+  wortbruch: Array<{ teamId: string; beiTeamId: string; seasonNr: number; satz: string }>;
+  verlauf: Array<{ id: string; seasonNr: number; woche: string; a: string; b: string; satz: string }>;
+};
 
 export type ManagerErinnerung = {
   id: string;
@@ -5996,6 +6058,10 @@ export type SeasonState = {
   leitzins?: { seasonId: string; satz: number; faktor: number } | null;
   /** ZINSEN (27.12., lib/resolve/zinsen.ts): Strafzins auf ein Minus, Guthabenzins auf grosse Kassen; `ursprung: "neu"` = neues Spiel mit der Regel. */
   zinsen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KLUB_GESPRAECH (27.12., lib/resolve/klub-gespraech.ts): Wechselliste der laufenden Saison. */
+  klubGespraech?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_GESPRAECH (27.12., KM5, lib/klub/klub-gespraech.ts): Abmachungen, Gefallen, Anrufe und Gespräche zwischen Klubs. */
+  klubHandel?: KlubHandel | null;
   /** KLUB_GEDAECHTNIS (27.12., lib/resolve/klub-gedaechtnis.ts): Wechselliste der laufenden Saison. */
   /** KLUB_GEDAECHTNIS (27.12., `lib/klub/klub-beziehung.ts`): bleibende Klub-zu-Klub-Werte, Schluessel "VON>ZU", nur Abweichungen vom Beziehungsblatt. */
   klubBeziehung?: Record<string, number> | null;
@@ -6014,6 +6080,8 @@ export type SeasonState = {
   angebotsTisch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): Wechselliste der laufenden Saison. */
   ispyRuhe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ANGEBOTS_TISCH (26.12., lib/resolve/angebots-tisch.ts): Wechselliste der laufenden Saison. */
+  angebotsTisch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
    * SPUR MENSCHEN (26.12., Pakete M1 bis M13): `menschenRegel` sagt, welche Teile dieses Spiel hat (`teile`, nur neue Spiele;
    * `aus` = per Schalter abgeschaltet), Abfrage nur `menschenTeilAktiv` (lib/resolve/menschen-regel.ts). Alle Felder darunter

@@ -91,6 +91,8 @@ import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtig
 import { istGelistet } from "@/lib/market/transferliste";
 import { merkeAngebotVersuche } from "@/lib/market/angebot-versuche";
 import { kiKaeuferAktivFuer } from "@/lib/resolve/ki-kaeufer";
+import { klubHandelFortschreiben } from "@/lib/klub/klub-handel-folgen";
+import { kiGebotGesperrt, vorkaufHaelt } from "@/lib/klub/klub-handel-lesen";
 import { KI_KAEUFER, kiKaeuferEntscheidung } from "@/lib/market/ki-kaeufer";
 
 /** Je Kaeufer hoechstens so viele lebendige Angebote gleichzeitig. */
@@ -225,6 +227,7 @@ export type AngebotAnlegenGrund =
   | "verhandlung_gesperrt"
   | "unverkaeuflich"
   | "schon_verkauft"
+  | "abmachung"
   | FrischVerlaengertGrund;
 
 export type AngebotAnlegenErgebnis =
@@ -256,6 +259,8 @@ export function legeAngebotAn(
   const spieler = gameState.players.find((eintrag) => eintrag.id === input.playerId);
   if (!roster || !spieler) return { ok: false, grund: "spieler_nicht_im_kader" };
   if (roster.teamId === input.kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
+  // KLUB_GESPRAECH (KM5): ein KI-Klub hält seine Zusage; ein Mensch darf sie brechen (mit Warnung und Folge).
+  if (input.anbieterart === "ki" && kiGebotGesperrt(gameState, input.kaeuferTeamId, roster.teamId, input.playerId)) return { ok: false, grund: "abmachung" };
   if (istUnverkaeuflich(gameState, input.playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
   const frisch = frischVerlaengertGrund(gameState, input.playerId);
   if (frisch) return { ok: false, grund: frisch };
@@ -331,7 +336,7 @@ export function ratenFuerAngebot(gameState: GameState, betrag: number, raten?: n
  * Gibt der Vorstand die Abloese frei? Dieselbe Rechnung wie die harte Sperre im Kaufweg (`kaufRahmen`, Kaeufe bis zum Pflichtkader nie gesperrt):
  * ein Angebot, das beim Wechsel am Vorstand scheitern muesste, wird gar nicht erst angenommen (Probe 20.12.: sonst scheiterten fast alle im Fenster).
  */
-function vorstandGibtAbloeseFrei(gameState: GameState, teamId: string, betrag: number): boolean {
+export function vorstandGibtAbloeseFrei(gameState: GameState, teamId: string, betrag: number): boolean {
   const rahmen = kaufRahmen(gameState, teamId);
   if (!rahmen.gedeckelt) return true;
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId).length;
@@ -893,7 +898,11 @@ export function winterKaeuferAntwortet(gameState: GameState, angebot: AngebotVor
  */
 export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null; kiAntworten?: boolean }): GameState {
   // KLUB_GEDAECHTNIS (27.12.): was eben beantwortet wurde, merken sich die Manager; vor dem Kappen der erledigten Vorgänge.
-  return klubGedaechtnisFortschreiben(verwalteOhneGedaechtnis(gameState, opt));
+  // KLUB_GESPRAECH (KM5): gebrochene Zusagen, Vorkaufsrecht und Anrufe folgen danach auf demselben Stand.
+  return klubHandelFortschreiben(klubGedaechtnisFortschreiben(verwalteOhneGedaechtnis(gameState, opt)), {
+    abschluss: opt.abschluss,
+    legeAn: (stand, input) => legeAngebotAn(stand, input),
+  });
 }
 
 function verwalteOhneGedaechtnis(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null; kiAntworten?: boolean }): GameState {
@@ -918,7 +927,7 @@ function verwalteOhneGedaechtnis(gameState: GameState, opt: { abschluss: boolean
       let beantwortet = false;
       if (!imKader) {
         angebot = mitStatus(angebot, gameState, "verfallen", { grund: "spieler_nicht_mehr_im_kader" });
-      } else if (angebot.status === "offen" && kiAntwortetFuer(gameState, angebot.verkaeuferTeamId)) {
+      } else if (angebot.status === "offen" && kiAntwortetFuer(gameState, angebot.verkaeuferTeamId) && !vorkaufHaelt(arbeit, angebot)) {
         beantwortet = true;
         const antwort = antwortDerVerkaeuferKi(arbeit, angebot, opt.saveId ?? null, kvCache);
         const verhandlung = antwort.geduld != null

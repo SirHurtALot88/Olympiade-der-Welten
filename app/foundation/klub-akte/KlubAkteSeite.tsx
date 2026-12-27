@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueKlubAkte, baueKlubAkteDetail, kurzeKlubListe, type KlubAkteDetail, type KlubAkteZeile } from "@/lib/klub/klub-akte-modell";
 import type { KlubStufe } from "@/lib/klub/klub-beziehung";
+import { oeffneKlubGespraech } from "@/lib/foundation/klub-gespraech-ruf";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
@@ -21,6 +22,8 @@ export type KlubAkteSeiteProps = {
   meinTeamId: string | null | undefined;
   onOpenTeam: (teamId: string) => void;
   onOpenMarkt: () => void;
+  /** Antwort auf einen Anruf; gibt den Grund zurück, wenn es nicht geht. */
+  onAntwort: (gegenTeamId: string, anrufId: string, ja: boolean) => Promise<string | null>;
 };
 
 const STUFEN_KLASSE: Record<KlubStufe, string> = {
@@ -43,6 +46,7 @@ function Klubzeile({ klub, aktiv, onWaehle }: { klub: KlubAkteZeile; aktiv: bool
         <b>{klub.name}</b>
         <span>{klub.manager}</span>
       </span>
+      {klub.anruft ? <i className="kakte-klingelt">ruft an</i> : null}
       <em className={klub.mitspieler ? "neutral" : STUFEN_KLASSE[klub.stufe]}>{klub.mitspieler ? "Mitspieler" : klub.stufe}</em>
     </button>
   );
@@ -86,7 +90,9 @@ function Manager({ detail }: { detail: KlubAkteDetail }) {
   );
 }
 
-export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpenMarkt }: KlubAkteSeiteProps) {
+export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpenMarkt, onAntwort }: KlubAkteSeiteProps) {
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [laeuft, setLaeuft] = useState(false);
   const [wahl, setWahl] = useSeitenStand<string | null>("klubAkte:wahl", null);
   const [alle, setAlle] = useState(false);
   const modell = useMemo(() => (meinTeamId ? baueKlubAkte(gameState, meinTeamId) : null), [gameState, meinTeamId]);
@@ -103,6 +109,14 @@ export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpe
 
   const ki = liste.filter((k) => !k.mitspieler);
   const menschen = liste.filter((k) => k.mitspieler);
+
+  const antworte = async (anrufId: string, ja: boolean) => {
+    if (laeuft) return;
+    setLaeuft(true);
+    setFehler(await onAntwort(detail.teamId, anrufId, ja));
+    setLaeuft(false);
+  };
+  const vorname = detail.mitspieler ? detail.manager : detail.manager.split(" ")[0];
 
   return (
     <div className="bc kakte" data-testid="klub-akte">
@@ -149,6 +163,53 @@ export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpe
             </div>
           </div>
         )}
+
+        {detail.handel?.anrufe.map((a) => (
+          <div className="kakte-anruf" key={a.id}>
+            <b>„{a.satz}“</b>
+            <span>Du gibst: {a.gebe.join(", ")}</span>
+            <span>Du bekommst: {a.bekomme.join(", ")}</span>
+            <div>
+              <button type="button" className="kakte-knopf gold" disabled={laeuft} onClick={() => void antworte(a.id, true)}>Annehmen</button>
+              <button type="button" className="kakte-knopf" disabled={laeuft} onClick={() => void antworte(a.id, false)}>Ablehnen</button>
+            </div>
+          </div>
+        ))}
+        {fehler ? <p className="kakte-fehler" role="alert">{fehler}</p> : null}
+
+        {detail.handel ? (
+          <>
+            <h3>Abmachungen</h3>
+            {detail.handel.abmachungen.length ? (
+              detail.handel.abmachungen.map((a) => (
+                <p className="kakte-abmachung" key={a.id}>
+                  <b>{a.titel}</b>
+                  <span>{a.text}</span>
+                </p>
+              ))
+            ) : (
+              <p className="kakte-leer">Keine laufende Abmachung.</p>
+            )}
+            {detail.handel.brueche.map((satz, i) => (
+              <p className="kakte-fehler" key={i}>{satz}</p>
+            ))}
+            {detail.mitspieler ? null : (
+              <>
+                <h3>Gefallen</h3>
+                <div className="kakte-gefallen">
+                  <div className={detail.handel.gut ? "an" : ""}>
+                    <b>{detail.handel.gut || "Keinen"}</b>
+                    <span>hast du gut</span>
+                  </div>
+                  <div className={detail.handel.schuldig ? "an" : ""}>
+                    <b>{detail.handel.schuldig || "Keinen"}</b>
+                    <span>schuldest du</span>
+                  </div>
+                </div>
+              </>
+            )}
+          </>
+        ) : null}
 
         <h3>Was das bedeutet</h3>
         <ul className="kakte-wirkung">
@@ -241,9 +302,14 @@ export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpe
           <button type="button" className="kakte-knopf" onClick={() => onOpenTeam(detail.teamId)}>
             Kader ansehen
           </button>
-          <button type="button" className="kakte-knopf gold" onClick={onOpenMarkt}>
+          <button type="button" className={`kakte-knopf${detail.handel ? "" : " gold"}`} onClick={onOpenMarkt}>
             Zum Transfermarkt
           </button>
+          {detail.handel ? (
+            <button type="button" className="kakte-knopf gold" data-testid="klub-anrufen" onClick={() => oeffneKlubGespraech(detail.teamId)}>
+              {detail.mitspieler ? `${detail.name} etwas vorschlagen` : `${vorname} anrufen`}
+            </button>
+          ) : null}
         </div>
       </aside>
     </div>

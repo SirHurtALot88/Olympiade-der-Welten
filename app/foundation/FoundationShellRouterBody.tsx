@@ -3,6 +3,7 @@
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
 import { AngebotsTischHost } from "@/app/foundation/verhandlung/AngebotsTisch";
+import { KlubGespraechHost } from "@/app/foundation/verhandlung/KlubGespraech";
 import { scoutBerichtReiterFuer } from "@/lib/scouting/scout-bericht-reiter";
 import { AbschlussBewertungenProvider } from "@/app/foundation/abschluss/AbschlussBewertungen";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
@@ -1321,6 +1322,19 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
   // Auf-/Abstiegs-Playoff: steht es an, zeigt die Einsatzliste den Extra-Spieltag des Duells.
   const playoffSpieltag = playoffEinsatzlisteSpieltag(gameState, activeManagerTeamId);
+
+  /** KLUBGESPRÄCH (KM5): ein Weg für Fenster und Klub-Akte; nach einer Änderung wird der Stand neu geladen. */
+  const sendeKlubGespraech = async (daten: Record<string, unknown>) => {
+    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") return { success: false, error: "In diesem Stand kann man nicht anrufen." };
+    const antwort = await fetch("/api/klub/gespraech", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, ...daten })),
+    });
+    const ergebnis = await antwort.json();
+    if (ergebnis.geaendert) await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
+    return ergebnis;
+  };
 
   return (
     // OVR und PPs der Abschluss-Karten kommen aus denselben Bewertungen wie die Kopfzeile.
@@ -3650,6 +3664,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               meinTeamId={activeManagerTeamId}
               onOpenTeam={(teamId) => openTeamProfileById(teamId)}
               onOpenMarkt={() => setFoundationView("marketV2", setActiveView, { push: true })}
+              onAntwort={async (gegenTeamId, anrufId, ja) => {
+                const ergebnis = await sendeKlubGespraech({ aktion: ja ? "annehmen" : "ablehnen", gegenTeamId, anrufId });
+                return ergebnis.success ? null : (ergebnis.error ?? "Das geht gerade nicht.");
+              }}
             />
           ) : null}
 
@@ -3831,6 +3849,29 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           return ergebnis;
         }}
         onSpieler={(playerId) => void props.openPlayerProfileById?.(playerId, null, { tab: "overview", push: true })}
+      />
+      {/* KLUBGESPRÄCH: geöffnet über `oeffneKlubGespraech` (`lib/foundation/klub-gespraech-ruf.ts`). */}
+      <KlubGespraechHost
+        sende={sendeKlubGespraech}
+        kopf={
+          activeManagerTeamId ? (
+            <>
+              <FoundationKopfKennzahlen
+                gameState={gameState}
+                teamId={activeManagerTeamId}
+                playerRatingsById={kopfRatingsById}
+                kasseLabel={formatNlCoins(gameState.teams.find((t: { teamId: string }) => t.teamId === activeManagerTeamId)?.cash ?? 0)}
+              />
+              <div className="woche">
+                <small>Saison {Number(/(\d+)$/.exec(gameState.season.id)?.[1] ?? 1)} · Spieltag</small>
+                <b>
+                  {gameState.season.currentMatchday} / {gameState.season.matchdayIds?.length || 20}
+                </b>
+              </div>
+            </>
+          ) : null
+        }
+        onTransfertisch={() => setFoundationView("marketV2", setActiveView, { push: true })}
       />
     </main>
     </AbschlussBewertungenProvider>

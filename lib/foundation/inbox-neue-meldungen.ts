@@ -42,6 +42,7 @@ import { AUSLANDS_ANGEBOT_QUELLE, auslandsAngebotHoverDaten, auslandsAngebotText
 import { buildKiDraftClaudeDeckelMeldung } from "@/lib/foundation/inbox-ki-draft-claude";
 import { buildAufstiegPlayoffMeldung } from "@/lib/foundation/inbox-aufstieg-playoff";
 import { buildAngebotMeldungen } from "@/lib/foundation/inbox-angebote";
+import { buildKlubGespraechMeldungen } from "@/lib/foundation/inbox-klubgespraech";
 import { buildSelbstAngebotMeldungen } from "@/lib/foundation/inbox-selbstangebote";
 import { buildVorvertragMeldungen } from "@/lib/foundation/inbox-vorvertraege";
 import { buildKaderLageMeldungen } from "@/lib/foundation/inbox-kader-lage";
@@ -488,6 +489,7 @@ export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInbox
     ...buildAuslandsAngebotMeldungen(input),
     ...buildZusageGeplatztMeldungen(input),
     ...buildAngebotMeldungen(input),
+    ...buildKlubGespraechMeldungen(input),
     ...buildSelbstAngebotMeldungen(input),
     ...buildVorvertragMeldungen(input),
     ...buildKaderLageMeldungen(input),

@@ -43,5 +43,5 @@ Verkauft ein Mensch, ändert die Regel keine Preise. Alle Zahlen (`KLUB_GEDAECHT
 
 ## Anzeige
 
-Seite „Klub-Akte“ (`app/foundation/klub-akte/`, Gruppe Markt). Abmachungen, Gefallen, Anrufen und Bündnis fehlen, bis sie wirken.
+Seite „Klub-Akte“ (`app/foundation/klub-akte/`, Gruppe Markt). Abmachungen, Gefallen und Anrufen kommen mit dem Klubgespräch (`klub-gespraech.md`); Bündnis fehlt, bis es wirkt.
 Frühere Stationen kommen aus `seasonState.managerWechsel` (Manager-Karussell), sobald es das gibt.

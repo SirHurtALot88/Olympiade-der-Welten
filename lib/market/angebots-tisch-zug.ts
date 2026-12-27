@@ -5,6 +5,7 @@
  * die Klauselwerte, Raten und Reservierungen sind die vorhandenen. Neu sind nur die sichtbare Geduld (Preis steht vorher fest), die vier Züge und der Tauschspieler.
  * Am Tisch sitzt nur eine KI als Gegenüber; Angebote zwischen zwei Menschen laufen wie bisher über das Postfach. Rein: `tischZug` gibt einen neuen Spielstand zurück.
  */
+import { wortbruchWarnung } from "@/lib/klub/klub-handel-lesen";
 import type { AngebotKlauseln, AngebotTischStand, AngebotVorgangRecord, GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { abloeseRatenBegrenzen, ersteRateSaisonFuerAngebot, verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
 import { istJeSpieltagSaison, spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
@@ -459,6 +460,7 @@ export function tischAnsicht(gameState: GameState, meinTeamId: string, ziel: Tis
       kasseFrei: kasseFreiFuerKauf(gameState, meinTeamId, lage.richtung === "kauf" && angebot && angebotLebt(angebot) ? angebot.reserviert : 0),
       gefragt: stand.gefragtRunde === stand.runde,
       fragePreis: tischFragePreis(stand.fragen),
+      warnung: wortbruchWarnung(gameState, meinTeamId, lage.gegenueberTeamId, lage.playerId, lage.richtung),
     },
   };
 }

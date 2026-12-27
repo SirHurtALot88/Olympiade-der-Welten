@@ -32,6 +32,9 @@ export const KLUB_GEDAECHTNIS_ZAHLEN = {
     kredit_zurueck: { klub: 1.6, manager: 1.2 },
     kredit_verpasst: { klub: -2, manager: -1.5 },
     weggeschnappt: { klub: -1, manager: -1 },
+    gefallen_getan: { klub: 1, manager: 1 },
+    gefallen_verweigert: { klub: -1.5, manager: -2 },
+    wortbruch: { klub: -3, manager: -3 },
   } satisfies Record<KlubTat, { klub: number; manager: number }>,
   /** Ab diesem Betrag (C) zählt ein gutes Geschäft voll, darunter quadratisch weniger: Kleinstgeschäfte kaufen keine Freundschaft. */
   volleWirkungAb: 10,
@@ -186,7 +189,7 @@ export function klubTischWirkung(gameState: GameState, verkaeuferTeamId: string,
 // BUCHEN
 // ---------------------------------------------------------------------------------------------------------------------------------------
 
-type Tat = {
+export type KlubTatEintrag = {
   id: string;
   tat: KlubTat;
   /** Der Klub, der sich erinnert. */
@@ -201,8 +204,8 @@ function istLigaKlub(gameState: GameState, teamId: string): boolean {
   return gameState.teams.some((t) => t.teamId === teamId);
 }
 
-function tatenAusAngeboten(gameState: GameState): Tat[] {
-  const taten: Tat[] = [];
+function tatenAusAngeboten(gameState: GameState): KlubTatEintrag[] {
+  const taten: KlubTatEintrag[] = [];
   const angebote = (gameState.seasonState.angebote ?? []).filter(
     (a) => a.seasonId === gameState.season.id && istLigaKlub(gameState, a.kaeuferTeamId) && istLigaKlub(gameState, a.verkaeuferTeamId),
   );
@@ -234,8 +237,8 @@ function tatenAusAngeboten(gameState: GameState): Tat[] {
   return taten;
 }
 
-function tatenAusKrediten(gameState: GameState): Tat[] {
-  const taten: Tat[] = [];
+function tatenAusKrediten(gameState: GameState): KlubTatEintrag[] {
+  const taten: KlubTatEintrag[] = [];
   for (const kredit of gameState.seasonState.loans ?? []) {
     if (kredit.lenderType !== "team" || !kredit.lenderTeamId) continue;
     const geber = { werTeamId: kredit.lenderTeamId, gegenTeamId: kredit.borrowerTeamId, betrag: kredit.principalOriginal };
@@ -246,7 +249,7 @@ function tatenAusKrediten(gameState: GameState): Tat[] {
 }
 
 /** Wie voll eine Tat zählt: gute Taten über Geld nach ihrer Größe, Ärger immer ganz. */
-function gutesGeschaeftAnteil(t: Tat): number {
+function gutesGeschaeftAnteil(t: KlubTatEintrag): number {
   if ((t.tat !== "handschlag" && t.tat !== "kredit_zurueck") || t.betrag == null) return 1;
   return Math.min(1, Math.max(0, t.betrag / Z.volleWirkungAb) ** 2);
 }
@@ -258,11 +261,17 @@ function gutesGeschaeftAnteil(t: Tat): number {
 export function klubGedaechtnisFortschreiben(gameState: GameState): GameState {
   if (!klubGedaechtnisAktivFuer(gameState)) return gameState;
   const basis = mitUebergang(gameState);
+  return bucheKlubTaten(basis, [...tatenAusAngeboten(basis), ...tatenAusKrediten(basis)]);
+}
+
+/** Bucht fertige Taten (jede `id` genau einmal). Auch für das Klubgespräch (`klub-gespraech.ts`). */
+export function bucheKlubTaten(gameState: GameState, eingang: readonly KlubTatEintrag[]): GameState {
+  if (!klubGedaechtnisAktivFuer(gameState)) return gameState;
+  const basis = mitUebergang(gameState);
   const stand = basis.seasonState.klubGedaechtnisStand ?? { seasonId: basis.season.id, gebucht: [], kredite: [] };
   const gebucht = new Set([...stand.gebucht, ...(stand.kredite ?? [])]);
-  const neue = [...tatenAusAngeboten(basis), ...tatenAusKrediten(basis)].filter((t) => !gebucht.has(t.id));
+  const neue = eingang.filter((t) => !gebucht.has(t.id));
   if (neue.length === 0) return basis;
-
   const beziehung = { ...(basis.seasonState.klubBeziehung ?? {}) };
   const akten = { ...(basis.seasonState.managerAkte ?? {}) };
   const saisonIds = [...stand.gebucht];
