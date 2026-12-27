@@ -122,6 +122,24 @@
       "inhalt": "Charakter-Baustein: vier Anweisungen, Folgen oder Eigensinn, Neigungsfaktoren; Stempel charakterAnweisungen; docs/regeln/charakter-anweisungen.md"
     },
     {
+      "datei": "20-07-kern-dirty-sport.js",
+      "anker": "  // ==================== DIRTY-SPORT-BAUSTEIN (27.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Dirty-Sport-Baustein: Streitlust, Wunsch hin/weg, Spannung, Tackling, Rangelei, Duell, Beschützer, Schiri, Nachlese; Stempel dirtySport; docs/regeln/dirty-sport.md"
+    },
+    {
+      "datei": "20-08-kern-dirty-sport-szene.js",
+      "anker": "  // ==================== DIRTY-SPORT-SZENE (27.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Dirty-Sport-Bild: Kamera auf das Duell, Rest abgedunkelt, Namen, Kraft-Anzeige, Rufe, Karten"
+    },
+    {
       "datei": "30-01-feldspiel-art-kopf.js",
       "anker": "  // DAS BUeHNE-CHASSIS.",
       "davor": 1,
@@ -281,6 +299,13 @@
       "davor": 0,
       "disziplinen": ["feldspiel"],
       "inhalt": "loeseFlugAuf, bewegeSpielerLive, stepFeldspielLive, fsLerpPositionen, stepFeldspiel, Restzeit"
+    },
+    {
+      "datei": "34-04-hockey-dirty-sport.js",
+      "anker": "  // ================== HOCKEY: RANGELN, DUELL, BESCHUETZEN",
+      "davor": 0,
+      "disziplinen": ["hockey"],
+      "inhalt": "Dirty-Sport-Anschluss Hockey: Streit nach dem Check, Beschuetzen, Duell, Strafbank, Impact; Sonden hockeyDirtySport"
     },
     {
       "datei": "35-01-feldspiel-hud.js",
@@ -500,6 +525,20 @@
       "inhalt": "I-Spy-Tick-Rechner, Knack-Motor V2 (ISPY_V2), zwei Hallen, baueSchatzsuche, Fallakte; Sonden window.__arena (sondenIspy)"
     },
     {
+      "datei": "42-02-ispy-gemeinsam.js",
+      "anker": "  // ================== I-SPY GEMEINSAM",
+      "davor": 0,
+      "disziplinen": ["i-spy"],
+      "inhalt": "I-Spy mit gemeinsamen Raetseln (Regel ispyGemeinsam): Wahl, Fortschritt am Raetsel, Punkteregel, Anschlussstellen Stoeren"
+    },
+    {
+      "datei": "42-03-ispy-dirty-sport.js",
+      "anker": "  // ================== I-SPY: STOEREN, DUELL, BESCHUETZEN",
+      "davor": 0,
+      "disziplinen": ["i-spy"],
+      "inhalt": "I-Spy an den Dirty-Sport-Baustein angeschlossen: Uhr mit Laufwegen, Kosten in Zuegen, Ticker, Bilanz (nur mit dirtySport und ispyGemeinsam)"
+    },
+    {
       "datei": "43-01-breaking-motor.js",
       "anker": "  // ================== BREAKING WIRD ZUM GAU",
       "davor": 0,
@@ -675,6 +714,13 @@
       "inhalt": "Showcase S4: Jury-Schlusswertung (fuenf Juroren, Port des Jury-Kerns zwischen Marken, Streichwerte, Kippen knapper Ergebnisse, Lesestand fuer Bild und HUD)"
     },
     {
+      "datei": "46-17-showcase-dirty-sport.js",
+      "anker": "  // ================== SHOWCASE: BUEHNENSTURM, BESCHUETZEN, DUELL",
+      "davor": 0,
+      "disziplinen": ["showcase"],
+      "inhalt": "Showcase: Buehnensturm, Beschuetzen, Duell (Anschluss an den Dirty-Sport-Baustein 20-07), Impact, festgehaltene Schritte fuers Bild"
+    },
+    {
       "datei": "46-07-showcase-iso-buehne.js",
       "anker": "  // <hash-aus> SHOWCASE ISO-BUEHNE (Scheibe S1",
       "davor": 0,
@@ -743,6 +789,15 @@
         "i-spy"
       ],
       "inhalt": "I-Spy auf der gemalten Iso-Buehne (23.12.): Halle je Kulisse, Fundorte mit zwei Faechern, Figuren, Fortschritt, Schubser nur bei Naehe, Beweistische. Nur Anzeige (hash-aus), Rueckweg ?ispyiso=0."
+    },
+    {
+      "datei": "46-16-ispy-iso-szenen.js",
+      "anker": "  // <hash-aus> SZENEN DER I-SPY-HALLE",
+      "davor": 0,
+      "disziplinen": [
+        "i-spy"
+      ],
+      "inhalt": "I-Spy: Stoss, Klau, Rettung und Rangelei aus dem Dirty-Sport-Baustein auf der Iso-Halle gestellt. Nur Anzeige (hash-aus)."
     },
     {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",

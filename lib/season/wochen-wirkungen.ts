@@ -12,6 +12,7 @@ import { starteKiSaisonstartKaufLaufImHintergrund } from "@/lib/ai/ai-preseason-
 import { schliesseTransfersNachPreseasonAb } from "@/lib/draft/draft-transfer-abschluss";
 import { starteSaisonstartKaufNebenlauf } from "@/lib/season/saisonstart-kauflauf";
 import { kiZiehtRueckkaeufe } from "@/lib/market/rueckkauf-vertrag";
+import { fuehreKiNachfassenAus } from "@/lib/market/ki-nachfassen";
 import { istRechenWoche, rechneWoche, rechneWocheImNebenlauf } from "@/lib/season/wochen-nebenlauf";
 
 export async function fuehreWochenWirkungAus(input: { saveId: string; persistence: PersistenceService; woche: KalenderWoche }): Promise<void> {
@@ -30,6 +31,17 @@ export async function fuehreWochenWirkungAus(input: { saveId: string; persistenc
     // RUECKKAUF: mit dem Geld aus der Abrechnung ziehen die KI-Klubs zu Beginn von Woche 2 ihre Rechte.
     if (woche.imBlock === 1) zieheKiRueckkaeufe(input);
     if (meldungen.length > 0) console.warn(`[kalender] Postseason Woche ${woche.imBlock}:`, meldungen.join(", "));
+  }
+  // KI_BEOBACHTER (K3): auch zwischen den Spieltagen melden sich die Klubs wieder. Nicht ab Preseason Woche 2 (dort läuft der KI-Kauflauf bzw. das Fenster
+  // schließt) und nicht in der Winterpause (dort im Durchgang selbst, `winterpause-wirkung.ts`).
+  if (woche.art !== "winterpause" && !(woche.art === "preseason" && woche.imBlock >= 2)) legeKiNach(input);
+}
+
+function legeKiNach({ saveId, persistence }: { saveId: string; persistence: PersistenceService }): void {
+  try {
+    fuehreKiNachfassenAus({ saveId, persistence });
+  } catch (error) {
+    console.warn("[ki-nachfassen] in der Kalenderwoche uebersprungen:", error);
   }
 }
 

@@ -6,6 +6,7 @@ import type { GameState, GespraechPosten, KlubAbmachung } from "@/lib/data/olyDa
 import { bucheKlubTaten, type KlubTatEintrag } from "@/lib/klub/klub-beziehung";
 import { merkeKlubZahlung } from "@/lib/finance/klub-zahlungen";
 import { berichtSchluessel, gespraechsGeldBisher, gespraechsGeldSchluessel, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
+import { bucheKredit, sageStundungZu, stundungMoeglich } from "@/lib/klub/klub-kredit";
 import { gespraechsWoche, klubHandelVon, mitHandel, postenText, saisonNr, teamName } from "@/lib/klub/klub-handel-lesen";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { schreibeScoutEintraege, scoutEintraege, scoutTag } from "@/lib/scouting/scout-kraft";
@@ -55,6 +56,18 @@ export function schliesseAb(gameState: GameState, ich: string, gegen: string, ge
   const taten: KlubTatEintrag[] = [];
   let geld = 0; // von `ich` an `gegen`
   const zeilen = [...gebe.map((p) => ({ p, von: ich, an: gegen })), ...bekomme.map((p) => ({ p, von: gegen, an: ich }))];
+  // KM8: Kredit und Stundung zuerst. Gehen sie heute nicht mehr, passiert nichts von allem.
+  for (const { p, von, an } of zeilen) {
+    if (p.art === "kredit") {
+      const zugaben = zeilen.filter((z) => z.von === an).map((z) => z.p);
+      const gebucht = bucheKredit(stand, { geber: von, nehmer: an, betrag: p.betrag, laufzeit: p.laufzeit, zugaben, zugesagterZins: p.zins });
+      if (!gebucht) return gameState;
+      stand = gebucht;
+    } else if (p.art === "stundung") {
+      if (!stundungMoeglich(stand, p.loanId, von, an)) return gameState;
+      stand = sageStundungZu(stand, p.loanId);
+    }
+  }
 
   zeilen.forEach(({ p, von, an }, i) => {
     switch (p.art) {
@@ -104,7 +117,8 @@ export function schliesseAb(gameState: GameState, ich: string, gegen: string, ge
     };
     stand = { ...stand, teams: stand.teams.map((t) => (t.teamId === ich ? { ...t, cash: Math.round((t.cash - geld) * 100) / 100 } : t.teamId === gegen ? { ...t, cash: Math.round((t.cash + geld) * 100) / 100 } : t)) };
   }
-  const satz = `${teamName(stand, ich)} gibt ${gebe.map((p) => postenText(stand, p).titel).join(", ")}; ${teamName(stand, gegen)} gibt ${bekomme.map((p) => postenText(stand, p).titel).join(", ")}.`;
+  const titel = (liste: GespraechPosten[]) => (liste.length ? liste.map((p) => postenText(stand, p).titel).join(", ") : "Zins und Raten");
+  const satz = `${teamName(stand, ich)} gibt ${titel(gebe)}; ${teamName(stand, gegen)} gibt ${titel(bekomme)}.`;
   const handel = klubHandelVon(stand);
   stand = mitHandel(stand, {
     ...handel,

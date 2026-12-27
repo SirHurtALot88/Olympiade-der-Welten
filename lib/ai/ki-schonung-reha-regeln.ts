@@ -123,6 +123,8 @@ export type KiRehaEingabe = {
   bauLaeuft?: boolean;
   /** BAUZEIT: der Bau der naechsten Stufe wird noch vor dem Saisonende fertig (fehlt = ja). */
   bauzeitPasstInSaison?: boolean;
+  /** Regel `kiTrainingLage`: der Manager pusht gern (Draufgaenger, Hitzkopf) und baut dafuer am Reha-Zentrum. */
+  pushtGern?: boolean;
 };
 
 export type KiRehaEntscheidung = {
@@ -171,6 +173,14 @@ export function entscheideKiReha(input: KiRehaEingabe): KiRehaEntscheidung {
   if (reich) {
     wunsch = 2;
     grund.push("freies_geld_bei_finanzwert");
+  }
+  // Wer gern pusht, will das Reha-Zentrum (Chris 27.12.: „ich baue vielleicht wirklich ein hoeheres Reha-Zentrum, damit ich oefter pushen kann“).
+  if (input.pushtGern) {
+    const ziel = input.freiesGeldNachRuecklage >= KI_REHA_FREIES_GELD_STUFE2 ? 2 : 1;
+    if (ziel > wunsch) {
+      wunsch = ziel;
+      grund.push("manager_pusht_gern");
+    }
   }
   if (wunsch === 0 || input.aktuelleStufe >= wunsch) return { zielStufe: wunsch, grund, amGeldGescheitert: false, bauen: false };
   // BAUZEIT (07.12.): ein Bau laeuft schon (je Gebaeude nur einer), oder er wuerde erst am Saisonende fertig und taugte nichts mehr:

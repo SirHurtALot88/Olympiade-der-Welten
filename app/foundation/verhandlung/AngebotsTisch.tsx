@@ -50,6 +50,10 @@ const GRUENDE: Record<string, string> = {
   unverkaeuflich: "Er ist gerade nicht zu haben.",
   tausch_will_nicht: "Der Tauschspieler macht den Wechsel nicht mit.",
   erst_bieten: "Erst ein Angebot hinlegen.",
+  kein_fenster: "In dieser Saison öffnet kein Kauffenster mehr.",
+  schon_verkauft: "Er ist schon vergeben.",
+  vertrag_endet: "Sein Vertrag läuft aus, er ist nur noch ablösefrei zu haben.",
+  player_sold_this_season_unavailable: "Du hast ihn diese Saison verkauft.",
 };
 
 const FRAGEN: Record<"verkauf" | "kauf", TischFrage[]> = {

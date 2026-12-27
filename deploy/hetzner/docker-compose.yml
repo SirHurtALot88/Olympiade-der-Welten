@@ -835,6 +835,12 @@ services:
       OLY_MENSCHEN: ${OLY_MENSCHEN:-}
       # Spur Menschen: einzelne Teile abschalten, z. B. "derby,kabine" (lib/resolve/menschen-regel.ts).
       OLY_MENSCHEN_AUS: ${OLY_MENSCHEN_AUS:-}
+      # ispy-ruhe (lib/resolve/ispy-ruhe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ISPY_RUHE: ${OLY_ISPY_RUHE:-}
+      # dirty-sport (lib/resolve/dirty-sport.ts): leer = neue Spiele bekommen die Regel, "alt" = Rueckweg, "alt-sofort" = Notbremse.
+      OLY_DIRTY_SPORT: ${OLY_DIRTY_SPORT:-}
+      # ispy-gemeinsam (lib/resolve/ispy-gemeinsam.ts): leer = an fuer neue Spiele, "alt" = Rueckweg.
+      OLY_ISPY_GEMEINSAM: ${OLY_ISPY_GEMEINSAM:-}
       # INTERESSE_STUFEN (27.12.): vier Interesse-Stufen und ihr Preis, nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
       OLY_INTERESSE_STUFEN: ${OLY_INTERESSE_STUFEN:-}
       # manager-karussell (lib/resolve/manager-karussell.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -847,8 +853,6 @@ services:
       OLY_ANGEBOTS_TISCH: ${OLY_ANGEBOTS_TISCH:-}
       # sommer-geld (lib/resolve/sommer-geld.ts): leer = neue Regel bei neuen Spielen, "alt" = Rueckweg, "alt-sofort" = Notbremse.
       OLY_SOMMER_GELD: ${OLY_SOMMER_GELD:-}
-      # ispy-ruhe (lib/resolve/ispy-ruhe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
-      OLY_ISPY_RUHE: ${OLY_ISPY_RUHE:-}
       # klub-gedaechtnis (lib/resolve/klub-gedaechtnis.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KLUB_GEDAECHTNIS: ${OLY_KLUB_GEDAECHTNIS:-}
       # VERMITTLER_BIETER (27.12.): der Vermittler verkauft an echte Klubs, die sich überbieten, mit Mindestpreis; nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
@@ -863,6 +867,14 @@ services:
       OLY_ZU_HABEN: ${OLY_ZU_HABEN:-}
       # vorstand-ziel-pool (lib/resolve/vorstand-ziel-pool.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VORSTAND_ZIEL_POOL: ${OLY_VORSTAND_ZIEL_POOL:-}
+      # ki-beobachter (lib/resolve/ki-beobachter.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_BEOBACHTER: ${OLY_KI_BEOBACHTER:-}
+      # vertragslos-weiterverkauf (lib/resolve/vertragslos-weiterverkauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VERTRAGSLOS_WEITERVERKAUF: ${OLY_VERTRAGSLOS_WEITERVERKAUF:-}
+      # ki-training-lage (lib/resolve/ki-training-lage.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_TRAINING_LAGE: ${OLY_KI_TRAINING_LAGE:-}
+      # kredit-gespraech (lib/resolve/kredit-gespraech.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KREDIT_GESPRAECH: ${OLY_KREDIT_GESPRAECH:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

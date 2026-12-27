@@ -25,7 +25,7 @@ const ohneC = (wert: number) => geld(wert, 1).replace(/\s*C$/, "");
  * Angebot (`AngebotMachen`), rechts Verlauf, darunter über Mitte und Rechts „Das kostet dein Team“ (`VerhandlungKosten`). Der Zahlungsplan steht
  * hier, damit Angebot und Gehaltsbild dieselbe Wahl zeigen. Das Fenster gilt für das aktive Team des Betrachters (`weg.meinTeamId`).
  */
-export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { data: PlayerDetailDrawerData; gameState: GameState; modell: SpielerprofilModell; weg: AngebotWeg; onZu: () => void }) {
+export function VerhandlungsFenster({ data, gameState, modell, weg, onZu, onAnTisch }: { data: PlayerDetailDrawerData; gameState: GameState; modell: SpielerprofilModell; weg: AngebotWeg; onZu: () => void; onAnTisch?: () => void }) {
   const meinTeamId = weg.meinTeamId as string;
   const meinTeam = gameState.teams.find((team) => team.teamId === meinTeamId) ?? null;
   const meine = useMemo(() => angeboteVonKaeufer(gameState, meinTeamId).filter((angebot) => angebot.playerId === data.playerId), [gameState, meinTeamId, data.playerId]);
@@ -38,7 +38,7 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
   // VERHANDLUNGSTISCH (26.12., nur neue Spiele): mit einem KI-Klub verhandelt man Runde für Runde am Tisch, mit laufendem Angebot oder neu.
   const laufend = meine.find((angebot) => angebotLebt(angebot)) ?? null;
   const tischZiel = laufend ? { angebotId: laufend.id } : { playerId: data.playerId };
-  const amTisch = !istUnverkaeuflich(gameState, data.playerId) && angebotsTischMoeglich(gameState, tischZiel);
+  const amTisch = !istUnverkaeuflich(gameState, data.playerId) && angebotsTischMoeglich(gameState, tischZiel, meinTeamId);
 
   // Nach der Einigung mit dem Spieler ist hier nichts mehr zu tun: das Fenster schließt, der Abschluss steht auf der Seite dahinter.
   const zu = useRef(onZu);
@@ -92,7 +92,8 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
                 type="button"
                 className="vf-zu"
                 onClick={() => {
-                  onZu();
+                  // Zum Tisch wird nur dieses Fenster geschlossen: „Zurück“ in der Hülle würde nach direktem Laden die Seite neu laden.
+                  (onAnTisch ?? onZu)();
                   oeffneAngebotsTisch(tischZiel);
                 }}
                 data-testid="verhandlung-an-den-tisch"

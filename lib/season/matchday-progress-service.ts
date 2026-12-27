@@ -23,6 +23,7 @@ import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { fuehreStreuRunde } from "@/lib/ai/angebots-streuung";
+import { fuehreKiNachfassenAus } from "@/lib/market/ki-nachfassen";
 import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { kalenderSperrtSpieltag } from "@/lib/season/kalender-sperre";
@@ -793,6 +794,12 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     gesammeltSpeichern(save.saveId, () => fuehreNachrueckRunden({ saveId: save.saveId, persistence }));
   } catch {
     // Wie oben.
+  }
+  // KI_BEOBACHTER (K3, lib/market/ki-nachfassen.ts): wer eine Absage bekam, legt nach, vertagt oder sagt ab. Vor der Streuung, damit dieser Klub zuerst dran ist.
+  try {
+    gesammeltSpeichern(save.saveId, () => fuehreKiNachfassenAus({ saveId: save.saveId, persistence }));
+  } catch (error) {
+    console.warn("[ki-nachfassen] beim Abschluss uebersprungen:", error);
   }
   // ANGEBOTS_STREUUNG (lib/ai/angebots-streuung.ts): ausserhalb der Fenster bietet ein Teil der KI-Klubs; gewechselt wird erst im naechsten Fenster.
   try {

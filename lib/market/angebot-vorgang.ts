@@ -45,12 +45,11 @@ import { abloeseGrenze, kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { angebotLebt, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
+import { ANGEBOT_MAX_OFFEN_JE_KAEUFER, gespraechGrund } from "@/lib/market/angebot-gespraech";
 import { ANGEBOT_MAX_VIELFACHES_MW, kaufReserviertGesamt, vorstandGibtAbloeseFrei } from "@/lib/market/kauf-reserve";
 export { ANGEBOT_MAX_VIELFACHES_MW, kaufReserviertGesamt, vorstandGibtAbloeseFrei };
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
-import { hoechstensKaufpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
-import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
-import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
+import { hoechstensKaufpreis, vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { auslandVertragVon, istAuslandKlubId, sichtFuerSpieler, sichtFuerVerein, vereinsName } from "@/lib/market/ausland-direktkauf";
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
@@ -70,13 +69,14 @@ import { vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
 import { handschlagFuer, meldeGeplatzteEinigungen } from "@/lib/market/handschlag";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
-import { SCHON_VERKAUFT_GRUND, spielerSchonBezahlt, verrechneVorab, vorabGebuehr, vorabOffen, vorabVerrechnet } from "@/lib/finance/transfer-geld-vorab";
+import { SCHON_VERKAUFT_GRUND, verrechneVorab, vorabGebuehr, vorabOffen, vorabVerrechnet } from "@/lib/finance/transfer-geld-vorab";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
 import { kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
 import { klubGedaechtnisFortschreiben } from "@/lib/klub/klub-beziehung";
+import { merkeAbsagen } from "@/lib/market/ki-nachfassen-merken";
 import { verhandlungInteressenAktivFuer } from "@/lib/resolve/verhandlung-interessen";
 import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
 import { klauselRueckkaufAktivFuer } from "@/lib/resolve/klausel-rueckkauf";
@@ -103,7 +103,7 @@ import { kiGebotGesperrt, vorkaufHaelt } from "@/lib/klub/klub-handel-lesen";
 import { KI_KAEUFER, kiKaeuferEntscheidung } from "@/lib/market/ki-kaeufer";
 
 /** Je Kaeufer hoechstens so viele lebendige Angebote gleichzeitig. */
-export const ANGEBOT_MAX_OFFEN_JE_KAEUFER = 3;
+export { ANGEBOT_MAX_OFFEN_JE_KAEUFER };
 /** Ab diesem Anteil des Richtpreises antwortet der Verkaeufer mit einer Gegenforderung statt mit einer Absage. */
 export const ANGEBOT_BAND_UNTEN = 0.85;
 /** So viele Spieltagsabschluesse wartet ein Vorgang auf einen Menschen, dann verfaellt er. */
@@ -256,38 +256,25 @@ export function legeAngebotAn(
   input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart?: "mensch" | "ki"; raten?: number | null; sofort?: number | null; klauseln?: AngebotKlauseln | null; kiZahlung?: number | null; kiLernGrenze?: number | null; vermittler?: boolean },
 ): AngebotAnlegenErgebnis {
   if (!angebotVorgangAktiv(gameState)) return { ok: false, grund: "regel_aus" };
-  if (!isTransferBuyPhaseOpen(gameState) && naechstesKaufFenster(gameState) == null) return { ok: false, grund: "kein_fenster" };
   const kaeufer = gameState.teams.find((team) => team.teamId === input.kaeuferTeamId);
   if (!kaeufer) return { ok: false, grund: "team_unbekannt" };
+  // Fenster, Sperren und Zusagen: dieselbe Antwort wie der Knopf „An den Tisch“ (`angebot-gespraech.ts`).
+  const nein = gespraechGrund(gameState, input.kaeuferTeamId, input.playerId, { vermittler: input.vermittler });
+  if (nein) return { ok: false, grund: nein };
   // AUSLANDS-DIREKTKAUF: steht er bei einem Auslandsklub, ist dieser der Verkaeufer (Sicht nur zum Rechnen, gespeichert wird `gameState`).
   const roster = sichtFuerSpieler(gameState, input.playerId).rosters.find((eintrag) => eintrag.playerId === input.playerId);
   const spieler = gameState.players.find((eintrag) => eintrag.id === input.playerId);
   if (!roster || !spieler) return { ok: false, grund: "spieler_nicht_im_kader" };
-  if (roster.teamId === input.kaeuferTeamId) return { ok: false, grund: "eigenes_team" };
   // KLUB_GESPRAECH (KM5): ein KI-Klub hält seine Zusage; ein Mensch darf sie brechen (mit Warnung und Folge).
   if (input.anbieterart === "ki" && kiGebotGesperrt(gameState, input.kaeuferTeamId, roster.teamId, input.playerId)) return { ok: false, grund: "abmachung" };
-  if (istUnverkaeuflich(gameState, input.playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
-  const frisch = frischVerlaengertGrund(gameState, input.playerId);
-  if (frisch) return { ok: false, grund: frisch };
-  // TRANSFER_GELD_SOFORT: fuer ihn ist schon Geld geflossen, er ist vergeben.
-  if (spielerSchonBezahlt(gameState, input.playerId)) return { ok: false, grund: SCHON_VERKAUFT_GRUND };
-  // HANDSCHLAG: ein KI-Klub, der ihn schon zugesagt hat, nimmt kein weiteres Angebot.
-  const vergeben = handschlagFuer(gameState, input.playerId);
-  if (vergeben && vergeben.kaeuferTeamId !== input.kaeuferTeamId) return { ok: false, grund: SCHON_VERKAUFT_GRUND };
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
   // ZU_HABEN: für ein frisches Schnäppchen zahlt ein KI-Klub höchstens den Kaufpreis (keine Geldmaschine).
   const vonKi = input.anbieterart === "ki";
   const betrag = vonKi ? hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.betrag)) : runde(input.betrag);
   const marktwert = marktwertFuer(gameState, spieler);
   if (marktwert > 0 && betrag > marktwert * ANGEBOT_MAX_VIELFACHES_MW) return { ok: false, grund: "betrag_zu_hoch" };
-  const restSaisons = roster.contractLength ?? 0;
-  // Der Vermittler hat auch auslaufende Spieler schon immer gegen Geld vermittelt.
-  if (!(restSaisons > 0) || (!input.vermittler && nurNochAbloesefrei(gameState, roster))) return { ok: false, grund: "vertrag_endet" };
-  if (getSoldPlayerSeasonBan({ gameState, playerId: input.playerId, teamId: input.kaeuferTeamId })) return { ok: false, grund: "player_sold_this_season_unavailable" };
-  // VERHANDLUNG-GEDULD: ein Team, das die Verhandlung abgebrochen hat, spricht eine Weile nicht mit diesem Kaeufer.
-  const verhandelt = verhandlungGeduldAktiv(gameState);
-  const stand = verhandelt ? verhandlungsStandFuer(gameState, input.kaeuferTeamId, roster.teamId) : null;
-  if (stand && stand.sperreRest > 0) return { ok: false, grund: "verhandlung_gesperrt" };
+  // VERHANDLUNG-GEDULD: Geduld des Gegenübers für die erste Runde.
+  const stand = verhandlungGeduldAktiv(gameState) ? verhandlungsStandFuer(gameState, input.kaeuferTeamId, roster.teamId) : null;
   const eigene = (gameState.seasonState.angebote ?? []).filter(
     (eintrag) => eintrag.seasonId === gameState.season.id && eintrag.kaeuferTeamId === input.kaeuferTeamId && angebotLebt(eintrag),
   );
@@ -740,6 +727,8 @@ export function antwortDerVerkaeuferKi(
   gameState = sicht;
   // KI_MARKT_LISTE: aus der Liste gibt ein Klub je Fenster nur begrenzt ab, damit ihn niemand halb leer kauft.
   if (!listenVerkaufFrei(gameState, angebot.verkaeuferTeamId, angebot.playerId)) return { status: "abgelehnt", grund: "nicht_zu_haben" };
+  // Eine KI verkauft für ein Menschen-Team (delegiert) keinen frisch Vertragslosen zum gedeckelten Preis.
+  if (vertragslosHoechstpreis(gameState, { teamId: angebot.verkaeuferTeamId, playerId: angebot.playerId }) != null) return { status: "abgelehnt", grund: "nicht_zu_haben" };
   // MEHR_WECHSEL (Chris 22.12.): ein Angebot klar ueber Marktwert nimmt ein KI-Verkaeufer an, auch wenn er den Spieler sonst nicht hergaebe; nur der Mindestkader schuetzt.
   // VERKAEUFER_WICHTIGKEIT: dann rechnet sich „klar ueber Marktwert“ erst nach dem Preis und steigt mit der Wichtigkeit.
   const nachWichtigkeit = verkaeuferWichtigkeitAktivFuer(gameState) && !spielerIstGelistet(gameState, angebot.verkaeuferTeamId, angebot.playerId);
@@ -907,7 +896,8 @@ export function winterKaeuferAntwortet(gameState: GameState, angebot: AngebotVor
 export function verwalteAngebote(gameState: GameState, opt: { abschluss: boolean; saveId?: string | null; kiAntworten?: boolean }): GameState {
   // KLUB_GEDAECHTNIS (27.12.): was eben beantwortet wurde, merken sich die Manager; vor dem Kappen der erledigten Vorgänge.
   // KLUB_GESPRAECH (KM5): gebrochene Zusagen, Vorkaufsrecht und Anrufe folgen danach auf demselben Stand.
-  const neu = klubHandelFortschreiben(klubGedaechtnisFortschreiben(verwalteOhneGedaechtnis(gameState, opt)), {
+  // KI_BEOBACHTER (K3): Absagen an KI-Klubs festhalten, ebenfalls vor dem Kappen; entschieden wird beim naechsten Schritt (`ki-nachfassen.ts`).
+  const neu = klubHandelFortschreiben(merkeAbsagen(klubGedaechtnisFortschreiben(verwalteOhneGedaechtnis(gameState, opt))), {
     abschluss: opt.abschluss,
     legeAn: (stand, input) => legeAngebotAn(stand, input),
   });

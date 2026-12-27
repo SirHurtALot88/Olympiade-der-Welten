@@ -38,6 +38,8 @@ import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
 import { klubPlanRegelAktivFuer } from "@/lib/resolve/klub-plan";
+import { kiBeobachterAktivFuer } from "@/lib/resolve/ki-beobachter";
+import { kiKaeuferAktivFuer } from "@/lib/resolve/ki-kaeufer";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
@@ -160,7 +162,7 @@ export type KaeuferGeboteErgebnis = {
 };
 
 /** KLUB-PLAN: `anteil` der bezahlbaren Wünsche führt in dieser Runde die Liste an, `streuung` würfelt ihre Reihenfolge (in Plätzen). */
-export const KB_PLAN = { anteil: 0.8, streuung: 1.5 } as const;
+export const KB_PLAN = { anteil: 0.8, streuung: 1.5, wartetAbSpieltagen: 3, wartetVorrang: 2 } as const;
 
 /**
  * Die Wünsche des Klub-Plans, die er jetzt bezahlen kann, mit ihrem Platz in dieser Runde (kleiner = zuerst). Leer ohne Plan (alte Spiele).
@@ -171,10 +173,18 @@ export function planWunschFolge(gameState: GameState, teamId: string, saveId: st
   const wuensche = klubPlanVon(gameState, teamId)?.wuensche ?? [];
   const lauf = `${saveId ?? ""}|${teamId}|${gameState.season.id}|${gameState.matchdayState?.matchdayId ?? ""}`;
   const wurf = (schluessel: string) => (seededFormJitter(`kb-plan|${lauf}|${schluessel}`, 1) + 1) / 2;
+  // KI_BEOBACHTER (M14): wen er seit mehreren Spieltagen will, den bietet er sicher an und zuerst.
+  const ids = kiBeobachterAktivFuer(gameState) ? gameState.season.matchdayIds ?? [] : [];
+  const jetzt = ids.indexOf(gameState.matchdayState?.matchdayId ?? "");
+  const wartetLange = (seit: string | null) => {
+    const ab = seit == null ? -1 : ids.indexOf(seit);
+    return ab >= 0 && jetzt - ab >= KB_PLAN.wartetAbSpieltagen;
+  };
   wuensche.forEach((w, i) => {
     if (w.weg !== "kasse" && w.weg !== "raten" && w.weg !== "erst_verkaufen") return;
-    if (wurf(`an|${w.playerId}`) >= KB_PLAN.anteil) return;
-    folge.set(w.playerId, { platz: i + wurf(`ort|${w.playerId}`) * KB_PLAN.streuung, hoechstpreis: w.hoechstpreis });
+    const lange = wartetLange(w.seit);
+    if (!lange && wurf(`an|${w.playerId}`) >= KB_PLAN.anteil) return;
+    folge.set(w.playerId, { platz: i + wurf(`ort|${w.playerId}`) * KB_PLAN.streuung - (lange ? KB_PLAN.wartetVorrang : 0), hoechstpreis: w.hoechstpreis });
   });
   return folge;
 }
@@ -263,7 +273,9 @@ function bereiteTeamVor(
     bisher.set(a.playerId, [...(bisher.get(a.playerId) ?? []), a]);
   }
   const nachlegbar = new Map<string, number>();
-  for (const [playerId, liste] of bisher) if (liste.length === 1 && liste[0]!.status === "abgelehnt") nachlegbar.set(playerId, liste[0]!.betrag);
+  // KI_BEOBACHTER (K3): mit KI-Angeboten legt der Klub nur noch ueber `ki-nachfassen.ts` nach (hier entstuende daraus nie ein zweites Angebot).
+  const nachfassen = kiBeobachterAktivFuer(gameState) && kiKaeuferAktivFuer(gameState);
+  for (const [playerId, liste] of nachfassen ? [] : bisher) if (liste.length === 1 && liste[0]!.status === "abgelehnt") nachlegbar.set(playerId, liste[0]!.betrag);
   const schonVersucht = new Set([...bisher.keys()].filter((playerId) => !nachlegbar.has(playerId)));
   const gehaltFrei = plan.economy.salaryCap;
   const rosterMin = plan.economy.rosterMin ?? 0;

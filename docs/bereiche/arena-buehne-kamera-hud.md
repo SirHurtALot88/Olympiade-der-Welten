@@ -8,7 +8,7 @@ Die Arena fühlt sich an wie eine moderne Sportübertragung (Vorbild Formel 1, d
 ## Bibel-Leitplanken
 - „Arena als Sportübertragung“: keine Zufallszahlen über Köpfen; Stand, Position, Zeit und Rückstand in Tabellen und Einblendungen; man weiß immer, wo man steht.
 - Kamera: Regie-Modus (schneidet zur Action, zoomt bei Verletzung, krassem Play, knappem Ende) und freier Modus (Klick auf Spieler); Streckenleiste anklickbar. Die Führung folgt immer einer nachvollziehbaren Logik.
-- „Jede Disziplin muss bestehen“: Punkt 6 Spannung, Punkt 7 Dauer 3 bis 5 Minuten, keine Zeitlupe.
+- „Jede Disziplin muss bestehen“: Punkt 6 Spannung, Punkt 7 Dauer höchstens 3, eher 2 Minuten (Chris 26.12.), keine Zeitlupe.
 - Ton: Publikum, Treffer, Pfiffe; Heimpublikum lauter.
 
 ## Chris-Entscheidungen
