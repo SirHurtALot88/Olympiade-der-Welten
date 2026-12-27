@@ -508,4 +508,156 @@ describe("Dirty Sport: Kern", () => {
       expect(readFileSync(path.join(wurzel, "arena-engine", datei), "utf8")).not.toMatch(/truhe|rätsel|raetsel|i-?spy/i);
     }
   });
+
+  /* Die neun Punkte der Gegenpruefung (27.12., /mnt/project-files/plan/dirty-sport-27-12/5-kern-pruefung.md). */
+  const paar = (extra: any = {}, saat = 1, a = HITZKOPF(60), b = roh()) =>
+    platz(saat, [{ name: "A", seite: "gold", x: 0, p: a }, { name: "B", seite: "blau", x: 1, p: b }], extra);
+
+  it("Pruefpunkt 1: auch der Gelb-Weg endet bei Rot", () => {
+    const { d, f } = paar();
+    const folge = [1, 2, 3].map(() => K.dsKarte(d, f[0], "verwarnung", "test", f[1]));
+    expect(folge).toEqual(["verwarnung", "zeitstrafe", "platzverweis"]);
+    expect(d.figuren.get(f[0]).raus).toBe(true);
+    expect(d.karten.map((k: any) => k.art)).toEqual(["gelb", "zeit", "rot"]);
+  });
+
+  it("Pruefpunkt 2: der Schiri der Disziplin ersetzt den eigenen, die Kartenliste hat die Form von kartenAusProtokoll", () => {
+    const gefragt: any[] = [];
+    const ohne = paar({ urteil: (v: any) => (gefragt.push(v), null) });
+    expect(K.dsUrteil(ohne.d, ohne.f[0], "dreckig", ohne.f[1])).toBeNull();
+    expect(ohne.karten).toEqual([]);
+    expect(gefragt[0].abstandM).toBeCloseTo(1, 5);
+    const gelb = paar({ urteil: () => "gelb" });
+    for (let i = 0; i < 3; i++) expect(K.dsUrteil(gelb.d, gelb.f[0], "dreckig", gelb.f[1])).toBe("verwarnung");
+    expect(gelb.d.karten).toEqual([]);
+    const eigen = paar();
+    K.dsKarte(eigen.d, eigen.f[0], "verwarnung", "stoss", eigen.f[1]);
+    expect(eigen.d.karten).toEqual([{ art: "gelb", a: "A", b: "B", vorfall: "stoss" }]);
+  });
+
+  it("Pruefpunkt 3: verweigert die Disziplin die Strafe, bleibt es bei der Ermahnung", () => {
+    const { d, f } = paar({ schiri: () => false });
+    expect(K.dsKarte(d, f[0], "zeitstrafe", "trick", f[1])).toBe("ermahnung");
+    expect(d.figuren.get(f[0]).z.zeitstrafe).toBe(0);
+    expect(d.karten).toEqual([]);
+    expect(d.verhindert).toEqual([]);
+  });
+
+  it("Pruefpunkt 4: jedes Ereignis traegt den Abstand", () => {
+    let zahl = 0;
+    for (let saat = 1; saat <= 20; saat++) {
+      const h = bauHof(K, saat);
+      for (let t = 0; t < 40 * 15; t++) h.schritt(1 / 15);
+      for (const e of h.d.ereignisse) {
+        if (e.gegen == null) continue;
+        zahl++;
+        expect(e.abstandM).toBeGreaterThanOrEqual(0);
+        expect(e.abstandM).toBeLessThanOrEqual(3);
+      }
+    }
+    expect(zahl).toBeGreaterThan(20);
+  });
+
+  it("Pruefpunkt 5: laufen die beiden auseinander, bricht das Duell ab, ohne Sieger und ohne Karte", () => {
+    let geprueft = 0;
+    for (let saat = 1; saat <= 30; saat++) {
+      const { d, f, karten } = paar({}, saat, HITZKOPF(60), HITZKOPF(55));
+      K.dsReiz(d, "stoss", f[0], f[1], 4);
+      for (let t = 0; t < 400 && !d.szenen.some((s: any) => s.art === "duell"); t++) {
+        K.dsTakt(d, 0.1);
+        K.dsGelegenheit(d, f[0], f[1]);
+      }
+      if (!d.szenen.some((s: any) => s.art === "duell")) continue;
+      geprueft++;
+      const vorher = karten.length;
+      f[1].x = 40;
+      K.dsTakt(d, 0.1);
+      expect(d.szenen.some((s: any) => s.art === "duell")).toBe(false);
+      expect(d.ereignisse.at(-1)).toMatchObject({ art: "duell", ausgang: "abgebrochen", sieger: null });
+      expect(karten.length).toBe(vorher);
+    }
+    expect(geprueft).toBeGreaterThan(5);
+  });
+
+  it("Pruefpunkt 6: die Disziplin sagt, was ein Foul ist", () => {
+    const zaehle = (extra: any) => {
+      let n = 0;
+      for (let saat = 1; saat <= 40; saat++) {
+        const { d, f, karten } = paar({ ...extra, erlaubt: { dreckig: false, rangelei: false, duell: false, schutz: false } }, saat);
+        for (let i = 0; i < 20; i++) K.dsGelegenheit(d, f[0], f[1]);
+        n += karten.length;
+      }
+      return n;
+    };
+    expect(zaehle({})).toBe(0);
+    expect(zaehle({ foul: (art: string) => (art === "tackling" ? "dreckig" : null) })).toBeGreaterThan(0);
+  });
+
+  it("Pruefpunkt 7: eigener Mann als Ziel ist zu, offen erst mit ausdruecklicher Erlaubnis und hohem Frust, ohne Duell", () => {
+    const team = (extra: any, frust: number) => {
+      let n = 0;
+      for (let saat = 1; saat <= 60; saat++) {
+        const { d, f } = platz(
+          saat,
+          [{ name: "A", seite: "gold", x: 0, p: HITZKOPF(60, 5) }, { name: "B", seite: "gold", x: 1, p: roh() }],
+          extra,
+        );
+        K.dsReiz(d, "stoss", f[0], f[1], 4);
+        d.figuren.get(f[0]).frust = frust;
+        const s = K.dsGelegenheit(d, f[0], f[1]);
+        if (!s) continue;
+        n++;
+        expect(["tackling", "rangelei"]).toContain(s.art);
+        expect(s.dreckig).toBeFalsy();
+        expect(d.ereignisse.every((e: any) => e.eigenes)).toBe(true);
+      }
+      return n;
+    };
+    expect(team({}, 90)).toBe(0);
+    expect(team({ erlaubt: { eigener: true } }, 30)).toBe(0);
+    expect(team({ erlaubt: { eigener: true } }, 90)).toBeGreaterThan(0);
+  });
+
+  it("Pruefpunkt 8: Frust je Spieler, Reaktion aus dem Charakter, hoechstens ein Ausbruch je Team", () => {
+    const vulkan = { ...roh([], [], 80, 30), cw: { AGG: 80, TEA: 20, PRO: 50, NER: 30, FAI: 50, LOY: 50, EHR: 90, FUE: 30, RAM: 50 } };
+    const antreiber = { ...roh(), cw: { AGG: 50, TEA: 80, PRO: 50, NER: 70, FAI: 50, LOY: 50, EHR: 50, FUE: 80, RAM: 50 } };
+    const { d, f } = platz(1, [
+      { name: "V", seite: "gold", x: 0, p: vulkan },
+      { name: "T", seite: "gold", x: 1, p: antreiber },
+      { name: "G", seite: "blau", x: 9 },
+    ]);
+    expect(d.figuren.get(f[0]).reaktion).toBe("vulkan");
+    expect(d.figuren.get(f[1]).reaktion).toBe("antreiber");
+    for (let i = 0; i < 8; i++) {
+      K.dsFrustMelde(d, f[0], 30, "patzer", f[1]);
+      K.dsFrustMelde(d, f[1], 30, "allein", null);
+    }
+    laufe(d, 2);
+    expect(d.ausbrueche.filter((e: any) => e.stufe >= 2)).toHaveLength(1);
+    expect(d.ausbrueche[0]).toMatchObject({ wer: "V", gegen: "T", grund: "patzer", stufe: 3, reaktion: "alleingang" });
+    expect(d.ereignisse.filter((e: any) => e.art === "ausbruch")[0]).toMatchObject({ eigenes: true, abstandM: 1 });
+    laufe(d, 300);
+    expect(d.figuren.get(f[0]).frust).toBeLessThan(5);
+    // Ein uebersehenes Foul hebt den Frust des Opfers.
+    const p = paar({ sehChance: () => 0 });
+    K.dsUrteil(p.d, p.f[0], "dreckig", p.f[1]);
+    expect(p.d.figuren.get(p.f[1]).frust).toBeGreaterThan(0);
+  });
+
+  it("Pruefpunkt 9: verhinderte Leistung je Vorgang mit Taeter, Opfer, Sekunden und wer abgewehrt hat", () => {
+    const arten = new Set<string>();
+    let abgewehrt = 0;
+    for (let saat = 1; saat <= 40; saat++) {
+      const h = bauHof(K, saat);
+      for (let t = 0; t < 45 * 15; t++) h.schritt(1 / 15);
+      for (const e of h.d.verhindert) {
+        arten.add(e.art);
+        if (e.art === "stoerung") expect(e.taeter && e.opfer && e.sek > 0).toBeTruthy();
+        if (e.art === "schutz" && e.abgewehrtVon) abgewehrt++;
+      }
+    }
+    expect(arten.has("stoerung")).toBe(true);
+    expect(arten.has("schutz")).toBe(true);
+    expect(abgewehrt).toBeGreaterThan(0);
+  });
 });

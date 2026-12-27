@@ -9,16 +9,18 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 ## Regeln des Kerns
 
-- Ein Stoß passiert nur, wenn beide in Rechnung **und** Bild nebeneinander stehen. Der Kern bewegt nie eine Figur.
+- Ein Stoß passiert nur, wenn beide in Rechnung **und** Bild nebeneinander stehen. Der Kern bewegt nie eine Figur. Kommen sie während einer Szene auseinander (weiter als `nahM` × 1,5) oder muss einer vom Platz, bricht sie ab: kein Sieger, keine Karte aus dem Ausgang.
 - **Wollen:** Streitlust (Aggressivität, Kontaktbereitschaft, Ausweichneigung, Nervenstärke; ab 60 sucht er, bis 40 meidet er), Skrupel (Fairness), Beherrschung (Disziplin, Professionalität), Beistand (Loyalität, Teamgeist, Freundschaft). Alles fließend.
 - **Können:** vier Dreck-Eignungen aus den Attributen. Zuschlagen (Power, Torment, Dexterity) gegen Einstecken (Health, Will, Stamina); Tricksen (Dexterity, Intelligence, Awareness) gegen Beschützen (Awareness, Health, Determination). Die Eignungsmatrix bleibt unberührt.
 - **Keine festen Rollen:** jede Lage wird neu entschieden. Wer gut beschützt, greift auch selbst an, wenn sein Charakter es will. `dsTyp` ist nur eine Beschreibung für die Anzeige, keine Regel.
 - Gelegenheitstäter gehen nur auf Angeschlagene oder Abgelenkte los, nie auf Stärkere. Jeder erfolglose Versuch nimmt Lust.
-- **Schiri:** hart wird nie gepfiffen. Dreckig (Stoß von hinten): Ermahnung, dann Gelb. Heimlich (Trick): Gelb, hat es gewirkt Zeitstrafe. Krass (Nachtreten): Rot mit `sperre:true`. Er sieht gut die Hälfte; übersehen hebt trotzdem die Spannung.
+- **Schiri:** hart wird nie gepfiffen. Dreckig (Stoß von hinten): Ermahnung, dann Gelb. Heimlich (Trick): Gelb, hat es gewirkt Zeitstrafe. Krass (Nachtreten): Rot mit `sperre:true`. Er sieht gut die Hälfte; übersehen hebt trotzdem die Spannung und den Frust des Opfers. Zweite Verwarnung = Zeitstrafe, zweite Zeitstrafe = Rot.
 - **Duell:** eine große Szene zur Zeit. Gelb für den, der anfängt, der andere wird ermahnt (`duellKarten`: `"beide"` für Hockey, `"keine"` für TDM).
 - **Duell im Bild:** die Schläge gehen abwechselnd (Anfänger zuerst, jeder gleich oft): ausholen, zustoßen, zurückweichen, Pause. Nur ein Treffer kostet Kraft („DANEBEN“ sonst).
 - **Platz ums Duell** (`DS.buehneM`, 4 m): dort beginnt nichts Neues, was nebenan läuft, endet sofort, wer da steht, geht zur Seite (Wunsch `abstand`) und schaut zu.
-- Prügeln gibt nie Punkte. Kosten der Szenen meldet der Kern, die Disziplin zieht sie ab.
+- Prügeln gibt nie Punkte.
+- **Eigener Mann als Ziel:** Standard zu. Nur mit `erlaubt("eigener",a,b) === true` und ab 70 Frust; nie Duell, Stoß von hinten oder Trick, höchstens eine Ermahnung, die anderen gehen nur dazwischen.
+- **Frust je Spieler** (getrennt von der Spannung je Paar): wächst durch `dsFrustMelde(d,u,menge,grund,wegen)`, schneller bei Reizbaren (Ehrgeiz, Disziplin, Nerven, Aggressivität), kühlt ab. Reaktion nach Charakter: Vulkan, Antreiber, Stiller, dazwischen. Stufen 1 Abwinken, 2 Ausbruch, 3 Alleingang, 4 Aufgeben (nur im letzten Fünftel, `spielAnteil`); ab Stufe 2 höchstens einmal je Team und nie während eines Duells. **Bisher nur mitgeschrieben** (`d.ausbrueche`, Ereignis `ausbruch`), ohne Bild und Wirkung.
 
 ## Eine Disziplin anschließen: die sechs Fragen
 
@@ -33,7 +35,14 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 Fürs Bild: `schiriOrt {x,y}` stellt den Schiri als Figur dazu, `blutig(u)` nennt Figuren, deren Liege-Bilder eingebackenes Blut haben (`data/generated/figuren-eingebackenes-blut.json`; schon ein `tod`-Eintrag in einer Richtung reicht). Sie sacken benommen zusammen statt zu liegen.
 
-Dazu je nach Sport: `duellKarten`, `sehChance(u,sorte)` (Schiri-Persönlichkeit), `schiri(vorfall)` (Zeitstrafe und Platzverweis **ausführen**: der Kern sperrt selbst nur bei Rot), `melde(ereignis)` (Kommentar), `muede(u)`.
+Dazu je nach Sport:
+
+- `foul(art,a,b,{dreckig})` → `null`, `"dreckig"`, `"heimlich"` oder `"krass"`: Was ist hier ein Foul? In Showcase, Eiskunstlauf, Tennis oder Schach schon der offene Stoß. Ohne `foul`: hart nie, dreckig schon.
+- **Nur ein Schiri:** Hat die Disziplin schon einen (Showcase, TDM, Zeitfahren), ersetzt `urteil({u,gegen,sorte,grund,gewirkt,abstandM})` → `"gelb"`, `"zeit"`, `"rot"`, `"ermahnung"` oder `null` den eigenen samt Hochzählen. Ohne `urteil`: `sehChance(u,sorte)`, Kartenliste `d.karten` (Form wie `kartenAusProtokoll`, ohne Ermahnungen).
+- `schiri(vorfall)` führt Strafen aus (der Kern sperrt selbst nur bei Rot). Gibt es `false` zurück (z. B. zu wenige Spieler), wird nur ermahnt. `strafeS(karte)` = Sekunden, die die Strafe das Team kostet.
+- `duellKarten`, `dauer {tackling,rangelei,duell,abschirmen,hilfe}` (Sekunden, Zahl oder [von,bis]; ein Duell von 8 bis 15 s passt nicht überall), `vomPlatz(u)`, `spielAnteil()`, `melde(ereignis)`, `ausbruch(e)`, `muede(u)`.
+
+**Uhr und Kosten:** `dt` in `dsTakt` sind Zuschauersekunden. `kosten` ist für Disziplinen mit Zügen oder Durchgängen. Läuft die Disziplin in Echtzeit (Hockey), ist die gebundene Zeit schon der Verlust: dann `kosten.sek` **nicht** zusätzlich abziehen, sonst zahlt der Spieler doppelt.
 
 ## Ablauf je Spiel
 
@@ -47,8 +56,12 @@ Dazu je nach Sport: `duellKarten`, `sehChance(u,sorte)` (Schiri-Persönlichkeit)
 
 ## Ereignisse für Beziehungen
 
-Jede Szene meldet `{t, art, wer, gegen, retter, gerettet, sieger, ausgang, fair, dreckig, nachgetreten}` mit Namen. `art`: `tackling`, `rangelei`, `duell`, `rettung`, `hilfe`, `aufhelfen`, `trick`.
+Jede Szene meldet `{t, art, wer, gegen, retter, gerettet, sieger, ausgang, fair, dreckig, nachgetreten, abstandM, eigenes, grund, stufe}` mit Namen. `art`: `tackling`, `rangelei`, `duell`, `rettung`, `hilfe`, `aufhelfen`, `trick`, `ausbruch`.
 Der Kern **bucht nichts**. Chris, 27.12.: Wer jemanden rettet oder aufpasst, wächst mit ihm zusammen, wer sich duelliert, wird eher zum Rivalen, aber nicht sofort. Die Buchung und ihre Zahlen kommen später aus dem Konzept.
+
+## Verhinderte Leistung (Impact-Rating)
+
+`d.verhindert`: je Vorgang `{t, art, taeter, opfer, sek, abgewehrtVon, folge}`. `art`: `stoerung` (Opfer verlor Zeit), `schutz` (abgewehrt), `strafe` (eigenes Team verlor Zeit). Der Kern rechnet keine Punkte: Die Disziplin bewertet `sek` mit dem erwartbaren Ertrag des Opfers und zählt es in ihren `wert` (keine eigenen PP, Gesamtkonzept Teil 4, Abschnitt 11).
 
 ## Anschalten
 
@@ -56,7 +69,7 @@ ID in `DIRTY_SPORT_DISZIPLINEN` eintragen (Umschlag `formatByDisciplineId.dirtyS
 
 ## Noch nicht gebaut
 
-Buchung der Beziehungen aus den Ereignissen, Hass-Prügelei statt Disziplin, Gangart, eigene PP für Aufpasser und Störer, Bestechung, Sperre im Spielstand, Folgen bei Fans und Vorstand.
+Buchung der Beziehungen aus den Ereignissen, Bilder und Folgen der Ausbrüche, Hass-Prügelei statt Disziplin, Gangart, Bewertung der verhinderten Leistung im `wert` einer Disziplin, Bestechung, Sperre im Spielstand, Folgen bei Fans und Vorstand.
 
 ## Offene Punkte
 
