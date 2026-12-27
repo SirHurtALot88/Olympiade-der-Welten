@@ -3,7 +3,7 @@
  *
  * Zwei Ebenen, weil Manager wechseln:
  *   - KLUB ZU KLUB (`seasonState.klubBeziehung`, −5 bis +5 je Richtung): Startwert ist das Beziehungsblatt, Taten verschieben ihn dauerhaft,
- *     beim Saisonwechsel rutscht er ein Viertel zurück. Nah am Rand bewegt eine Tat weniger (weiche Bremse).
+ *     beim Saisonwechsel rutscht er ein Fünftel zurück. Nah am Rand bewegt eine Tat weniger (weiche Bremse).
  *   - DER MANAGER ERINNERT SICH (`seasonState.managerAkte[gmId]`): an der Person, nicht am Klub.
  *
  * Gebucht wird nur, was im Spielstand wirklich steht (Angebote zwischen Klubs, Kredite zwischen Klubs), jede Tat genau einmal.
@@ -24,20 +24,23 @@ export function istKiTeam(gameState: GameState, teamId: string): boolean {
 }
 
 export const KLUB_GEDAECHTNIS_ZAHLEN = {
+  /** Etwa drei gute Geschäfte je Stufe; ein gehaltenes größeres Wort zählt wie zwei, ein gebrochenes kostet eine ganze Stufe. */
   taten: {
-    handschlag: { klub: 0.2, manager: 0.5 },
+    handschlag: { klub: 0.8, manager: 0.6 },
     frech: { klub: 0, manager: -0.3 },
-    geplatzt: { klub: -0.1, manager: -0.5 },
-    kredit_zurueck: { klub: 0.2, manager: 0.5 },
-    kredit_verpasst: { klub: -0.3, manager: -1 },
-    weggeschnappt: { klub: -0.4, manager: -1 },
+    geplatzt: { klub: -0.6, manager: -0.5 },
+    kredit_zurueck: { klub: 1.6, manager: 1.2 },
+    kredit_verpasst: { klub: -2, manager: -1.5 },
+    weggeschnappt: { klub: -1, manager: -1 },
   } satisfies Record<KlubTat, { klub: number; manager: number }>,
+  /** Ab diesem Betrag (C) zählt ein gutes Geschäft voll, darunter quadratisch weniger: Kleinstgeschäfte kaufen keine Freundschaft. */
+  volleWirkungAb: 10,
   /** Unter diesem Anteil der Forderung ist ein Gebot frech. */
   frechUnter: 0.6,
   /** Spieltags-Ereignisse („Ergebnisse verschieben sie leicht“): Anteil der Saisonsumme, der beim Saisonwechsel bleibt. */
   ergebnisAnteil: 0.15,
   /** Beim Saisonwechsel zurück zum Startwert. */
-  rueckweg: 0.25,
+  rueckweg: 0.2,
   /** Je Saison verblasst so viel einer Erinnerung. */
   verblassen: { taktiker: 0.2, draufgaenger: 0.45, ruhig: 1 / 3, hitzkopf: 1 / 3 },
   erinnerungenMax: 12,
@@ -76,7 +79,7 @@ export function mitBremse(wert: number, delta: number): number {
   return r2(skala(wert + delta * Math.max(0.15, 1 - nachAussen / 6)));
 }
 
-/** SAISONWECHSEL (rein): Ergebnisse der alten Saison einrechnen, ein Viertel zurück zum Startwert, Erinnerungen verblassen. */
+/** SAISONWECHSEL (rein): Ergebnisse der alten Saison einrechnen, ein Fünftel zurück zum Startwert, Erinnerungen verblassen. */
 function saisonUebergang(gameState: GameState, alteSaisonId: string): GameState {
   const beziehung = { ...(gameState.seasonState.klubBeziehung ?? {}) };
   const ergebnisse = new Map<string, number>();
@@ -242,6 +245,12 @@ function tatenAusKrediten(gameState: GameState): Tat[] {
   return taten;
 }
 
+/** Wie voll eine Tat zählt: gute Taten über Geld nach ihrer Größe, Ärger immer ganz. */
+function gutesGeschaeftAnteil(t: Tat): number {
+  if ((t.tat !== "handschlag" && t.tat !== "kredit_zurueck") || t.betrag == null) return 1;
+  return Math.min(1, Math.max(0, t.betrag / Z.volleWirkungAb) ** 2);
+}
+
 /**
  * Trägt neue Taten ein (und holt einen fälligen Saisonwechsel nach). Rein und idempotent; ohne die Regel oder ohne Neues dieselbe Referenz.
  * Aufrufer: die Angebots-Vorgänge (`angebot-vorgang.ts`) und der Spieltagsabschluss.
@@ -262,7 +271,9 @@ export function klubGedaechtnisFortschreiben(gameState: GameState): GameState {
   for (const t of neue) {
     // „bezahlt“ darf in keiner späteren Saison ein zweites Mal zählen.
     (t.tat === "kredit_zurueck" ? kreditIds : saisonIds).push(t.id);
-    const wirkung = Z.taten[t.tat];
+    const roh = Z.taten[t.tat];
+    const gross = gutesGeschaeftAnteil(t);
+    const wirkung = { klub: r2(roh.klub * gross), manager: r2(roh.manager * gross) };
     if (wirkung.klub !== 0) {
       const key = paar(t.werTeamId, t.gegenTeamId);
       beziehung[key] = mitBremse(beziehung[key] ?? klubStartwert(t.werTeamId, t.gegenTeamId), wirkung.klub);

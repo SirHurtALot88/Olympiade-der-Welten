@@ -118,4 +118,11 @@ describe("Klub-Beziehung und Gedächtnis", () => {
     expect(direkteDuelle(mit("T-G", "C-K"), "T-G", "H-T")).toBeNull();
     expect(direkteDuelle(mit("H-T", "T-G"), "T-G", "H-T")).toEqual({ vorn: 1, hinten: 0 });
   });
+
+  it("Tempo: drei gute Geschäfte sind eine Stufe, Kleinkram zählt kaum", () => {
+    const nach = (betraege: number[]) => betraege.reduce((wert, b) => mitBremse(wert, 0.8 * Math.min(1, b / 10) ** 2), 0);
+    expect(klubStufe(nach([10, 10]))).toBe("neutral");
+    expect(klubStufe(nach([10, 10, 10]))).toBe("gut bekannt");
+    expect(klubStufe(nach(Array(10).fill(2)))).toBe("neutral");
+  });
 });

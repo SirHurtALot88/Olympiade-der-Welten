@@ -2,7 +2,7 @@
  * KLUB-AKTE (27.12., Paket KM1): was die Seite zeigt. Rein. Es steht nur da, was im Spielstand wirklich passiert ist oder
  * heute wirklich wirkt; fremde Erinnerungen an Dritte zeigt die Seite nicht.
  */
-import type { GameState, ManagerErinnerung } from "@/lib/data/olyDataTypes";
+import type { GameState, ManagerErinnerung, TeamGeneralManagerArchetype } from "@/lib/data/olyDataTypes";
 import { ligageldPlatzFuer } from "@/lib/sponsors/sponsor-topf-buchung";
 import { sponsorLigaVon } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
@@ -41,7 +41,7 @@ export type KlubAkteDetail = KlubAkteZeile & {
   wirkung: { art: "gut" | "schlecht" | "ruhig"; text: string }[];
   arena: { vorn: number; hinten: number } | null;
   kredite: string[];
-  /** Wie der Manager kauft und aufstellt (dieselben zwei Sätze wie im Teamprofil); `null` ohne GM. */
+  /** Wie der Manager kauft und aufstellt (in einfachem Deutsch, je Manager-Typ); `null` ohne GM. */
   tickt: { kauf: string; aufstellung: string } | null;
   /** Wen der Klub laut Transferliste gerade abgeben will; leer, wenn die Liste nicht gilt oder nichts draufsteht. */
   abzugeben: { playerId: string; name: string; preis: string | null }[];
@@ -78,16 +78,26 @@ const ENTLASSUNGS_GRUND: Record<string, string> = {
   low_board_confidence: "kein Vertrauen im Vorstand",
   high_board_pressure: "Druck vom Vorstand",
   board_objective_missed: "Saisonziel klar verfehlt",
-  losing_streak: "Negativserie",
+  losing_streak: "nach einer Pleitenserie",
   cash_crisis: "Kasse im Minus",
 };
 
 const geld = (wert: number) => `${wert.toLocaleString("de-DE", { maximumFractionDigits: 1 })} C`;
 const saisonNr = (seasonId: string | null | undefined) => Number(/(\d+)$/.exec(seasonId ?? "")?.[1] ?? 1) || 1;
 
-/** Die GM-Sätze sind teils ohne Umlaute gespeichert. */
-const UMLAUTE: [RegExp, string][] = [[/oesung/g, "ösung"], [/aeuf/g, "äuf"], [/aeude/g, "äude"], [/aessig/g, "äßig"], [/fuell/g, "füll"], [/noetig/g, "nötig"], [/Einsaetze/g, "Einsätze"], [/fuer /g, "für "]];
-const deutsch = (satz: string) => UMLAUTE.reduce((text, [muster, ersatz]) => text.replace(muster, ersatz), satz);
+/** Wie der Manager-Typ kauft und aufstellt, in einfachem Deutsch (die Sätze im GM-Profil sind Fachsprache). */
+const SO_TICKT: Record<TeamGeneralManagerArchetype, { kauf: string; aufstellung: string }> = {
+  bargain_hunter: { kauf: "Sucht Schnäppchen. Lange Verträge gibt es nur, wenn sie sich rechnen.", aufstellung: "Spielt solide und schont die teuren Leute." },
+  talent_builder: { kauf: "Holt lieber junge Spieler, die noch wachsen, als fertige teure.", aufstellung: "Lässt die Jungen ran, wenn die Saison es erlaubt." },
+  star_chaser: { kauf: "Holt lieber einen Star als drei Solide, auch wenn er viel kostet.", aufstellung: "Setzt die Besten ein, auch wenn sie müde sind." },
+  depth_spammer: { kauf: "Kauft viele bezahlbare Spieler statt weniger großer Namen.", aufstellung: "Wechselt viel durch und schont die Stars öfter." },
+  elite_curator: { kauf: "Hält den Kader klein und fein. Wer nicht passt, wird schnell verkauft.", aufstellung: "Die Stars spielen die wichtigsten Plätze." },
+  facility_architect: { kauf: "Baut lieber Gebäude, als teuer einzukaufen.", aufstellung: "Geht vorsichtig mit den Kräften um." },
+  risk_gambler: { kauf: "Wagt unsichere Geschäfte, wenn viel zu holen ist.", aufstellung: "Gibt oft Vollgas, auch wenn es wehtun kann." },
+  culture_keeper: { kauf: "Holt nur, wer in die Truppe passt, und hält seine Leute.", aufstellung: "Wechselt fair durch und vermeidet Ärger." },
+  rivalry_hawk: { kauf: "Kauft gezielt gegen die Rivalen.", aufstellung: "Gegen Rivalen wird voll dagegengehalten, koste es was es wolle." },
+  systems_tinkerer: { kauf: "Rechnet viel und greift zu, wo er einen klaren Vorteil sieht.", aufstellung: "Tüftelt, bis jeder am passenden Platz steht." },
+};
 
 const CHARAKTER_SATZ: Record<ManagerCharakter, (er: string) => string> = {
   draufgaenger: (er) => `Draufgänger. Vergisst schnell, was war, ${er} schaut nach vorn.`,
@@ -272,7 +282,7 @@ export function baueKlubAkteDetail(gameState: GameState, meinTeamId: string, tea
     wirkung,
     arena: direkteDuelle(gameState, meinTeamId, teamId),
     kredite,
-    tickt: gm ? { kauf: deutsch(gm.profile.marketDoctrine), aufstellung: deutsch(gm.profile.lineupDoctrine) } : null,
+    tickt: gm ? SO_TICKT[gm.profile.archetype] : null,
     abzugeben: transferlisteAktiv(gameState)
       ? transferlisteFuer(gameState, teamId)
           .slice(0, 4)
