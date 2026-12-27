@@ -23,11 +23,11 @@ export async function GET(req: NextRequest) {
   const ende = new Date(startOfBerlinDay(bis).getTime() + 86_400_000);
   const ctx = await loadOrdersContext(prisma);
   const rows = await prisma.shopOrder.findMany({ where: { placedAt: { gte: start, lt: ende } }, include: ORDER_INCLUDE });
-  const tage = new Map<string, { tag: string; bestellungen: number; umsatz: number; ebayGebuehr: number; anzeigenGebuehr: number; verkaufskosten: number; privatBestellungen: number; privatUmsatz: number; privatEbayGebuehr: number; refs: { ref: string; zeit: string; umsatz: number; gebuehr: number; privat: boolean }[] }>();
+  const tage = new Map<string, { tag: string; bestellungen: number; umsatz: number; ebayGebuehr: number; anzeigenGebuehr: number; verkaufskosten: number; versand: number; privatBestellungen: number; privatUmsatz: number; privatEbayGebuehr: number; refs: { ref: string; zeit: string; umsatz: number; gebuehr: number; privat: boolean }[] }>();
   for (const r of rows) {
     const o = viewOrder(r, ctx);
     const tag = dayKey(o.placedAt);
-    const t = tage.get(tag) ?? { tag, bestellungen: 0, umsatz: 0, ebayGebuehr: 0, anzeigenGebuehr: 0, verkaufskosten: 0, privatBestellungen: 0, privatUmsatz: 0, privatEbayGebuehr: 0, refs: [] };
+    const t = tage.get(tag) ?? { tag, bestellungen: 0, umsatz: 0, ebayGebuehr: 0, anzeigenGebuehr: 0, verkaufskosten: 0, versand: 0, privatBestellungen: 0, privatUmsatz: 0, privatEbayGebuehr: 0, refs: [] };
     tage.set(tag, t);
     t.refs.push({ ref: o.ref, zeit: o.placedAt, umsatz: o.rating.revenue + (o.rating.shippingIncome ?? 0), gebuehr: o.rating.fee + o.rating.adFee, privat: o.privat === true });
     // Privatverkäufe (Chris, 23.12.2026) zählen nicht in den Gewerbeumsatz; sie stehen als eigener Topf daneben (Grund für Abweichungen zu eBay).
@@ -39,6 +39,7 @@ export async function GET(req: NextRequest) {
     }
     t.bestellungen += 1;
     t.umsatz += o.rating.revenue + (o.rating.shippingIncome ?? 0);
+    t.versand += o.rating.shippingIncome ?? 0;
     t.ebayGebuehr += o.rating.fee;
     t.anzeigenGebuehr += o.rating.adFee;
     t.verkaufskosten += o.rating.fee + o.rating.adFee;
