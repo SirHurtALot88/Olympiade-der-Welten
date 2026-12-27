@@ -24,7 +24,8 @@ Werte: `ISPY_RUHE` in `arena-engine/40-17`, Ablauf `ispyRuhigZug` in `arena-engi
 `seasonState.ispyRuhe` (`lib/resolve/ispy-ruhe.ts`), **nur neue Spiele** (`ursprung: "neu"`): laufende Spielstände bleiben beim alten
 Ablauf, auch über den Saisonwechsel. Umschlag `formatByDisciplineId.ispyRuhe = "ruhig"`. Rückweg `OLY_ISPY_RUHE=alt`
 (nächster Spieltag), Notbremse `aus-sofort`. PP: eigener Quantil-Faktor `i-spy-ruhe` in `data/generated/dauer-wert-faktor.json`
-(`scripts/miss-dauer-wert-faktor.mjs 24 --nur=i-spy-ruhe --schreibe`).
+(`scripts/miss-dauer-wert-faktor.mjs 24 --nur=i-spy-ruhe --saaten=12 --schreibe`; ein einzelner Saatstrom
+schwankt am oberen Ende um rund 4 %).
 
 ## Messung (27.12., Node-Motor, Kaderfamilie `kaderfamilie-live-save.json`, Gast sortiert)
 
