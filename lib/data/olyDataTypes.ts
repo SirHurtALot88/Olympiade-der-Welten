@@ -2556,6 +2556,8 @@ export type SpieltagFinanzBuchung = {
   abfindungRate?: number;
   /** Behandlung chronischer Leiden an diesem Spieltag (<= 0, Stempel `leidenBehandlung`). */
   leidenBehandlung?: number;
+  /** Zinsen auf die Kasse (Stempel `zinsen`): Strafzins auf ein Minus (< 0) oder Guthabenzins (> 0). */
+  zinsen?: number;
   kreditEingang?: number;
   kredit?: SpieltagKreditPosten[];
   /**
@@ -2577,6 +2579,7 @@ export type SpieltagFinanzBuchung = {
     tickets?: number;
     tvGeld?: number;
     leidenBehandlung?: number;
+    zinsen?: number;
   };
   createdAt: string;
 };
@@ -5768,6 +5771,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** Leitzins der Saison samt Wirtschaftsfaktor (lib/finance/zinsen-stand.ts), geschrieben von der Spieltagsbuchung. */
+  leitzins?: { seasonId: string; satz: number; faktor: number } | null;
+  /** ZINSEN (27.12., lib/resolve/zinsen.ts): Strafzins auf ein Minus, Guthabenzins auf grosse Kassen; `ursprung: "neu"` = neues Spiel mit der Regel. */
+  zinsen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**
    * SPUR MENSCHEN (26.12., Pakete M1 bis M13): `menschenRegel` sagt, welche Teile dieses Spiel hat (`teile`, nur neue Spiele;
    * `aus` = per Schalter abgeschaltet), Abfrage nur `menschenTeilAktiv` (lib/resolve/menschen-regel.ts). Alle Felder darunter

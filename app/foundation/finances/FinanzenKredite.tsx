@@ -11,6 +11,7 @@
  * Rang 1 = geringste Schulden (Rangregel 21.11.). Alle Tabellen sortierbar. Einheit C; Rate gross je Saison, klein je Spieltag.
  */
 
+import { ZINSEN, zinsProzent } from "@/lib/finance/zinsen";
 import { useDeferredValue, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BcIcon } from "@/components/foundation/broadcast";
@@ -119,10 +120,17 @@ function Kennzahlen({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeitenMo
         <strong className="bc-t">{geld(k.rateJeSaison)}</strong>
         <small className="bc-t">{z2(k.rateJeSpieltag)} C je Spieltag</small>
       </div>
-      <div>
+      <div
+        title={
+          k.zinsSaetze
+            ? `Leitzins ${zinsProzent(k.zinsSaetze.leitzins)}: folgt der Wirtschaft, neu nur zum Saisonwechsel und nur den halben Weg. Dispo (Kasse im Minus) ${zinsProzent(k.zinsSaetze.dispo)}, Guthabenzins ${zinsProzent(k.zinsSaetze.guthaben)} auf die Kasse über ${ZINSEN.freibetrag} C. Laufende Kredite behalten ihren Satz.`
+            : undefined
+        }
+        data-testid="kre-zins"
+      >
         <span className="bc-gk">Ø Zins</span>
         <strong className="bc-t">{k.schulden > 0 ? pz(k.zinsSchnitt) : "–"}</strong>
-        <small>je Saison</small>
+        <small>{k.zinsSaetze ? `Leitzins ${zinsProzent(k.zinsSaetze.leitzins)}` : "je Saison"}</small>
       </div>
       <div>
         <span className="bc-gk">Rahmen frei</span>

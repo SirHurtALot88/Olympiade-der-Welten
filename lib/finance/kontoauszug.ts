@@ -40,6 +40,9 @@ export type KontoauszugArt =
   /** Rate eines aufgeloesten Vertrags (Stempel `vertragAufloesen`), je Spieltag. */
   | "abfindung_rate_spieltag"
   | "leiden_behandlung_spieltag"
+  /** Zinsen auf die Kasse (Stempel `zinsen`), je Spieltag. */
+  | "strafzins_spieltag"
+  | "guthabenzins_spieltag"
   /** Klauseln (Stempel `verhandlungKlauseln`): Weiterverkaufsanteil (Gewinn-Anteil an den frueheren Verkaeufer), Einsatz-Bonus (an den Verkaeufer), Einsatzpraemie (an den Spieler, Senke). */
   | "weiterverkauf_anteil"
   | "einsatz_bonus"
@@ -273,6 +276,11 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     add(b.teamId, { ...basis, art: "abfindung_rate_spieltag", text: `Rate für aufgelöste Verträge Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.abfindungRate ?? 0 });
     if ((b.leidenBehandlung ?? 0) !== 0) {
       add(b.teamId, { ...basis, art: "leiden_behandlung_spieltag", text: `Behandlung von Leiden Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.leidenBehandlung ?? 0 });
+    }
+    if ((b.zinsen ?? 0) < 0) {
+      add(b.teamId, { ...basis, art: "strafzins_spieltag", text: `Strafzinsen aufs Minus Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.zinsen ?? 0 });
+    } else if ((b.zinsen ?? 0) > 0) {
+      add(b.teamId, { ...basis, art: "guthabenzins_spieltag", text: `Guthabenzinsen Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.zinsen ?? 0 });
     }
     add(b.teamId, { ...basis, art: "kredit_eingang_spieltag", text: `Kreditrückfluss Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditEingang ?? 0 });
   }

@@ -829,6 +829,8 @@ services:
       OLY_MENSCHEN: ${OLY_MENSCHEN:-}
       # Spur Menschen: einzelne Teile abschalten, z. B. "derby,kabine" (lib/resolve/menschen-regel.ts).
       OLY_MENSCHEN_AUS: ${OLY_MENSCHEN_AUS:-}
+      # Zinsen je Spieltag (lib/resolve/zinsen.ts, nur neue Spiele): leer = an, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ZINSEN: ${OLY_ZINSEN:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

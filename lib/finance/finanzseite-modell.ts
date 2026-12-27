@@ -33,6 +33,8 @@ import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/fin
 import type { FinancesViewModel, TeamFinancesState } from "@/lib/foundation/finances/finances-types";
 import { vormerkAnzeigeFuer, type VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
 import { tvKorrekturStand } from "@/lib/sponsors/tv-geld";
+import { zinsJeSpieltag, type ZinsSaetze } from "@/lib/finance/zinsen";
+import { zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
 
 export type VerlaufPunkt = {
   id: string;
@@ -76,6 +78,8 @@ export type FinanzSeiteModell = {
   ausgabenBisher: number;
   guvPrognose: number | null;
   prognoseEnde: number;
+  /** Stempel `zinsen`: Leitzins, Dispo und Guthabenzins dieser Saison; `null` ohne die Regel. */
+  zinsSaetze?: ZinsSaetze | null;
   prognoseSpanne: number;
   tiefsterStand: number;
   saisonendeGebucht: boolean;
@@ -199,9 +203,9 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     }
   }
   const guv = f?.guv ?? null;
-  // Behandlungskosten (Leiden) stehen nicht in der GuV: sie stecken in der Kasse und zählen hier nicht als „schon gebuchte GuV“.
+  // Behandlungskosten (Leiden) und Zinsen stehen nicht in der GuV: sie stecken in der Kasse und zählen hier nicht als „schon gebuchte GuV“.
   const gebuchtJe = jeSpieltag ? summeSpieltagBuchungen(gameState, teamId) : null;
-  const jeSpieltagGebucht = gebuchtJe ? r2(gebuchtJe.cashDelta - gebuchtJe.leidenBehandlung) : 0;
+  const jeSpieltagGebucht = gebuchtJe ? r2(gebuchtJe.cashDelta - gebuchtJe.leidenBehandlung - gebuchtJe.zinsen) : 0;
   // KREDITRATEN JE SPIELTAG (22.11.): die GuV zaehlt nur den Zins, die Tilgung steht aber in der Kasse (gebucht) und kommt noch (offen).
   // Die ganze Saisontilgung zieht die Prognose deshalb zusaetzlich ab; ohne Raten-Saison ist es 0 und nichts aendert sich.
   const kreditTilgung = jeSpieltag && !saisonendeGebucht ? kreditSaisonTilgungRaten(gameState, teamId) : 0;
@@ -254,7 +258,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
         ...(Math.abs(ratenSumme) > 0.004 ? [{ key: "abloese_raten", label: "Offene Ablöse-Raten", betrag: ratenSumme }] : []),
         ...(vorschussSumme > 0.004 ? [{ key: "vorschuss_raten", label: "Offene Vorschuss-Rückzahlungen", betrag: vorschussSumme }] : []),
       ];
-  const prognoseEnde = saisonendeGebucht ? kasse : r2(kasse + erwartung);
+  let prognoseEnde = saisonendeGebucht ? kasse : r2(kasse + erwartung);
   // Gespielte Spieltage nach heute tragen die heutige Kasse fort (flach), damit die Linie bis zum Ende sichtbar bleibt.
   // Im Modus je Spieltag laeuft die Linie mit der erwarteten Spieltagsbuchung weiter (Gehalt, Sponsor-Basis, Gebaeude).
   const erwartung1 = jeSpieltag && !saisonendeGebucht ? erwarteteSpieltagBuchung(gameState, teamId) : null;
@@ -268,17 +272,27 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   // (und damit `tiefAbHeute`, also der Saison-Kredit) dort eine Delle; das Saisonende selbst (`prognoseEnde`) enthaelt sie schon ueber die GuV.
   const tvSchluss = saisonendeGebucht ? null : tvKorrekturStand(gameState, teamId);
   const tvSchlussBetrag = tvSchluss && !tvSchluss.gebucht ? tvSchluss.betrag : 0;
+  // ZINSEN (Stempel `zinsen`): je offenem Spieltag auf den Stand, mit dem die Linie in ihn hineingeht (gleiche Rechnung wie die Buchung).
+  const saetze = zinsSaetzeFuer(gameState);
+  const mitZinsen = jeSpieltag && !saisonendeGebucht ? saetze : null;
+  let zinsSumme = 0;
   let laufKasse = kasse;
   for (const p of verlauf) {
     if (p.art === "spieltag" && !p.gebucht) {
       const rateHeute = raten.reduce((x, posten) => x + (posten.spieltag === p.spieltag ? posten.betrag : 0), 0);
       const tvHeute = p.spieltag === gesamt ? tvSchlussBetrag : 0;
       const vorschussHeute = vorschussOffen.reduce((x, posten) => x + (posten.spieltag === p.spieltag ? posten.betrag : 0), 0);
-      const heuteWert = r2((heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag) + rateHeute + vorschussHeute + tvHeute);
+      const zinsHeute = mitZinsen ? r2(zinsJeSpieltag(laufKasse, gesamt, mitZinsen)) : 0;
+      zinsSumme = r2(zinsSumme + zinsHeute);
+      const heuteWert = r2((heimTage && heimTage.size > 0 ? r2(ohneTickets + (heimTage.has(p.spieltag ?? -1) ? heimWert : 0)) : erwartetJeSpieltag) + rateHeute + vorschussHeute + tvHeute + zinsHeute);
       laufKasse = r2(laufKasse + heuteWert);
       p.kasse = laufKasse;
       p.bewegung = heuteWert;
     }
+  }
+  if (zinsSumme !== 0) {
+    prognoseEnde = r2(prognoseEnde + zinsSumme);
+    prognosePosten?.push({ key: "zinsen", label: zinsSumme < 0 ? "Strafzinsen aufs Minus (Schätzung)" : "Guthabenzinsen (Schätzung)", betrag: zinsSumme });
   }
   verlauf.push({
     id: "ende",
@@ -286,7 +300,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     spieltag: null,
     art: "ende",
     kasse: prognoseEnde,
-    bewegung: saisonendeGebucht ? endeSumme : erwartung,
+    bewegung: saisonendeGebucht ? endeSumme : r2(erwartung + zinsSumme),
     // Chris 19.12.: der Endbalken zeigt, was zur Linie noch fehlt (nicht den Rest inklusive der Spieltage, die schon als Balken stehen).
     balken: saisonendeGebucht ? undefined : r2(prognoseEnde - laufKasse),
     gebucht: saisonendeGebucht,
@@ -343,6 +357,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     ausgabenBisher: kontoauszug.summeAbfluss,
     guvPrognose: guv,
     prognoseEnde,
+    zinsSaetze: saetze,
     prognoseSpanne,
     tiefsterStand: r2(tiefsterStand),
     saisonendeGebucht,

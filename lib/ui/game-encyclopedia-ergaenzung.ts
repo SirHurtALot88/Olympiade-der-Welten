@@ -69,7 +69,7 @@ export const GAME_ENCYCLOPEDIA_ERGAENZUNG: GameEncyclopediaEntry[] = [
     category: "Finanzen",
     short: "Geliehenes Geld mit Zins und Laufzeit, von der Bank oder von einem anderen Team.",
     meaning:
-      "Mit einem Kredit leihst du dir Geld und zahlst es mit Zinsen in Raten zurück. Der Zins hängt vom Finanzwert deines Teams und von der Laufzeit ab. Andere Teams leihen meist günstiger als die Bank. Wer nicht zahlen kann, rutscht in den Verzug.",
+      "Mit einem Kredit leihst du dir Geld und zahlst es mit Zinsen in Raten zurück. Der Zins hängt vom Finanzwert deines Teams und von der Laufzeit ab. Andere Teams leihen meist günstiger als die Bank. Wer nicht zahlen kann, rutscht in den Verzug. In neuen Spielen gibt es einen Leitzins zwischen 10 und 30 % (Start 20 %), der der Wirtschaft mit Verzögerung folgt. Die Bank rechnet um ihn herum, befreundete Teams gehen bis zu einem Viertel darunter, Verbündete bis zur Hälfte. Eine Kasse im Minus kostet das Doppelte davon als Strafzinsen, ein Kredit ist also billiger. Auf die Kasse über 20 C gibt es 1 bis 6 % Guthabenzins. Beides wird je Spieltag gebucht.",
     factors: ["Finanzwert und Vertrauen des Vorstands", "Laufzeit", "Bank oder Team als Geber", "Verzug kostet Strafe und Vertrauen"],
     usage: "Nimm einen Kredit nur für etwas, das sich rechnet. Tilgen kannst du jederzeit früher.",
     caveat: "Raten und Ausfallfolgen werden gerade überarbeitet; maßgeblich ist, was die Kreditseite zeigt.",

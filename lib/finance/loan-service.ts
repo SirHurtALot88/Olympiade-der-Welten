@@ -1,4 +1,7 @@
 import { GELDVERLEIHER, istGeldverleiher, verleihRahmenFuer, verliehenOffen } from "@/lib/finance/geldverleiher";
+import { kassenPrognose } from "@/lib/finance/saison-kredit";
+import { ZINSEN } from "@/lib/finance/zinsen";
+import { zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
 import { geldverleiherAktivFuer } from "@/lib/resolve/geldverleiher";
 import { randomUUID } from "@/lib/utils/random-id";
 
@@ -254,12 +257,25 @@ export function computeTeamLoanRate(input: {
   lenderHighestDebtRate?: number;
   /** Zusaetzlicher Nachlass (Stempel `geldverleiher`). */
   rabatt?: number;
+  /** Stempel `zinsen`: Nachlaesse als Anteil vom Banksatz (zusammen hoechstens 25 %), Untergrenze ueber dem Guthabenzins statt fest 5 %. */
+  guthabenzins?: number | null;
+  /** Laufzeit in Saisons: je laenger das Geld gebunden ist, desto hoeher die Untergrenze (nur mit `guthabenzins`). */
+  termSeasons?: number;
+  /** Verbuendete: welcher Teil des Zusatz-Nachlasses gilt (0 bis 1, `geberLuft`). */
+  luft?: number;
 }): number {
-  const interactionDiscount = TEAM_INTERACTION_DISCOUNT;
-  const relationshipDiscount = (Math.max(0, input.relationshipValue) / 5) * TEAM_RELATIONSHIP_DISCOUNT_MAX;
-  const yieldAppetite = Math.max(0, (input.lenderFinances - 5) / 5) * 0.01;
+  // Stempel `zinsen`: bei 20 % Leitzins sind feste Punkte zu wenig, darum Anteile vom Banksatz. Vor allem die gute Beziehung zaehlt (bis 15 %), dazu 5 % fuers
+  // Klubgeschaeft, bis 5 % Finanzwert, 5 % Geldverleiher; zusammen nie mehr als 25 %. Verbuendete bekommen bis 25 % dazu, zusammen nie mehr als 50 %.
+  const anteilig = input.guthabenzins != null;
+  const interactionDiscount = anteilig ? input.bankRate * 0.05 : TEAM_INTERACTION_DISCOUNT;
+  const buendnis = anteilig ? clamp(input.relationshipValue - 4, 0, 1) * clamp(input.luft ?? 1, 0, 1) : 0;
+  const relationshipDiscount =
+    (Math.max(0, input.relationshipValue) / 5) * (anteilig ? input.bankRate * 0.15 : TEAM_RELATIONSHIP_DISCOUNT_MAX) + input.bankRate * 0.25 * buendnis;
+  const yieldAppetite = Math.max(0, (input.lenderFinances - 5) / 5) * (anteilig ? input.bankRate * 0.05 : 0.01);
+  const rabatt = anteilig && input.rabatt ? input.bankRate * 0.05 : (input.rabatt ?? 0);
   const maxRate = input.bankRate - interactionDiscount;
-  const rate = input.bankRate - interactionDiscount - relationshipDiscount - yieldAppetite - (input.rabatt ?? 0);
+  const nachlass = interactionDiscount + relationshipDiscount + yieldAppetite + rabatt;
+  const rate = input.bankRate - (anteilig ? Math.min(nachlass, input.bankRate * (ZINSEN.klubNachlassMax + (ZINSEN.klubNachlassBuendnisMax - ZINSEN.klubNachlassMax) * buendnis)) : nachlass);
   /**
    * NIEMAND VERLEIHT UNTER SEINEN EIGENEN KOSTEN — gefragt von Chris (`ua6cx9`):
    * „M-M einen KRedit genommen … für 76,2 Mio über 13% von der Bank und für R-C und S-C je
@@ -287,8 +303,10 @@ export function computeTeamLoanRate(input: {
     Number.isFinite(input.lenderHighestDebtRate) && (input.lenderHighestDebtRate ?? 0) > 0
       ? (input.lenderHighestDebtRate as number)
       : 0;
-  const boden = Math.max(TEAM_LOAN_FLOOR, eigeneKosten);
-  return roundRate(Math.max(boden, clamp(rate, TEAM_LOAN_FLOOR, maxRate)));
+  const bindung = ZINSEN.klubKreditUeberGuthaben + ZINSEN.klubKreditJeWeitereSaison * Math.max(0, (input.termSeasons ?? 1) - 1);
+  const untergrenze = anteilig ? input.guthabenzins! + bindung : TEAM_LOAN_FLOOR;
+  const boden = Math.max(untergrenze, eigeneKosten);
+  return roundRate(Math.max(boden, clamp(rate, untergrenze, maxRate)));
 }
 
 /**
@@ -315,6 +333,23 @@ export function getLendableCash(gameState: GameState, lenderTeamId: string): num
   if (!lender) return 0;
   const buffer = resolveTeamLiquidityBufferTarget(gameState, lenderTeamId);
   return roundCash(Math.max(0, lender.cash - buffer));
+}
+
+/**
+ * Stempel `zinsen`: ein KI-Geber verleiht nichts, was er laut eigener Kassen-Vorschau bis Saisonende selbst braucht. Die Vorschau wird nur gerechnet, wenn der
+ * Betrag sonst reichen wuerde.
+ */
+function nurUeberschuss(gameState: GameState, geberId: string, betrag: number, bedarf: number): number {
+  if (betrag < bedarf || !zinsSaetzeFuer(gameState)) return betrag;
+  return roundCash(Math.min(betrag, Math.max(0, kassenPrognose(gameState, geberId).tief)));
+}
+
+/** Wie gut es die Lage eines verbuendeten Gebers hergibt: 1, wenn ihm nach dem Verleihen bis Saisonende seine volle Reserve bleibt, 0 ohne Reserve. */
+function geberLuft(gameState: GameState, geberId: string, beziehung: number, betrag: number): number {
+  if (!(beziehung > 4) || !zinsSaetzeFuer(gameState)) return 1;
+  const reserve = resolveTeamLiquidityBufferTarget(gameState, geberId);
+  const rest = kassenPrognose(gameState, geberId).tief - betrag;
+  return reserve > 0 ? clamp(rest / reserve, 0, 1) : rest >= 0 ? 1 : 0;
 }
 
 /**
@@ -454,9 +489,10 @@ export function buildLoanOffers(
     currentOutstandingDebt,
   });
 
-  const bankTerms = computeLoanTerms({ principal, termSeasons, finances: borrowerFinances });
+  const saetze = zinsSaetzeFuer(gameState);
+  const bankTerms = computeLoanTerms({ principal, termSeasons, finances: borrowerFinances, leitzins: saetze?.leitzins });
   // Ueber dem Rahmen (nur `saison`): die Bank leiht trotzdem, mit Aufschlag.
-  const bankZins = saison && (gesperrtWegenAusfall || principal > capacity) ? zinsUeberRahmen(bankTerms.interestRatePerSeason) : bankTerms.interestRatePerSeason;
+  const bankZins = saison && (gesperrtWegenAusfall || principal > capacity) ? zinsUeberRahmen(bankTerms.interestRatePerSeason, saetze?.leitzins) : bankTerms.interestRatePerSeason;
   const bankK = kreditKonditionen(gameState, principal, bankZins, termSeasons);
   const offers: LoanOffer[] = [
     {
@@ -497,7 +533,8 @@ export function buildLoanOffers(
     const relationshipValue = getTeamRelationshipValue(lender.teamId, borrowerTeamId);
     if (relationshipValue <= RIVAL_CUTOFF) continue;
 
-    const lenderOfferAmount = computeLenderOfferAmount(gameState, lender.teamId, { relationshipValue, borrowerTeamId });
+    let lenderOfferAmount = computeLenderOfferAmount(gameState, lender.teamId, { relationshipValue, borrowerTeamId });
+    if (!lenderIstManuell) lenderOfferAmount = nurUeberschuss(gameState, lender.teamId, lenderOfferAmount, principal);
     if (lenderOfferAmount < principal) continue;
 
     const lenderIdentity = gameState.teamIdentities.find((entry) => entry.teamId === lender.teamId) ?? null;
@@ -510,6 +547,9 @@ export function buildLoanOffers(
       // Der Verleiher darf nicht unter seinen eigenen Schuldzins gehen (`ua6cx9`).
       lenderHighestDebtRate: getTeamHighestDebtRate(gameState, lender.teamId),
       rabatt: istGeldverleiher(gameState, lender.teamId) ? GELDVERLEIHER.zinsRabatt : 0,
+      guthabenzins: saetze?.guthaben,
+      termSeasons,
+      luft: geberLuft(gameState, lender.teamId, relationshipValue, principal),
     });
 
     const teamK = kreditKonditionen(gameState, principal, rate, termSeasons);
@@ -620,9 +660,12 @@ export function originateLoan(
     if (relationshipValue <= RIVAL_CUTOFF) {
       return { ok: false, loan: null, reason: "lender_hostile_relationship", capacity: 0, terms: null, gameState };
     }
-    const lenderOfferAmount = options?.geberZugestimmt
+    let lenderOfferAmount = options?.geberZugestimmt
       ? getLendableCash(gameState, lenderTeamId)
       : computeLenderOfferAmount(gameState, lenderTeamId, { relationshipValue, borrowerTeamId: input.borrowerTeamId });
+    if (!options?.geberZugestimmt && (getTeamControlSettings(gameState, lenderTeamId)?.controlMode ?? "ai") !== "manual") {
+      lenderOfferAmount = nurUeberschuss(gameState, lenderTeamId, lenderOfferAmount, ganzzahlig ? Math.min(roh, input.principal) : input.principal);
+    }
     if (ganzzahlig && lenderOfferAmount < input.principal && lenderOfferAmount >= roh && input.principal > 1) input = { ...input, principal: input.principal - 1 };
     if (lenderOfferAmount < input.principal) {
       return { ok: false, loan: null, reason: "lender_insufficient_cash", capacity: 0, terms: null, gameState };
@@ -669,9 +712,10 @@ export function originateLoan(
     return { ok: false, loan: null, reason: "over_capacity", capacity, terms: null, gameState };
   }
 
-  let bankTerms = computeLoanTerms({ principal: input.principal, termSeasons, finances });
+  const saetze = zinsSaetzeFuer(gameState);
+  let bankTerms = computeLoanTerms({ principal: input.principal, termSeasons, finances, leitzins: saetze?.leitzins });
   if (saison && lenderType === "bank" && (gesperrtWegenAusfall || input.principal > capacity)) {
-    const rate = zinsUeberRahmen(bankTerms.interestRatePerSeason);
+    const rate = zinsUeberRahmen(bankTerms.interestRatePerSeason, saetze?.leitzins);
     bankTerms = { interestRatePerSeason: rate, installmentPerSeason: annuityInstallment(input.principal, rate, termSeasons) };
   }
   let terms = bankTerms;
@@ -687,6 +731,9 @@ export function originateLoan(
       // Satz vom gezeigten ab (gezeigt = gebucht).
       lenderHighestDebtRate: getTeamHighestDebtRate(gameState, lender.teamId),
       rabatt: istGeldverleiher(gameState, lender.teamId) ? GELDVERLEIHER.zinsRabatt : 0,
+      guthabenzins: saetze?.guthaben,
+      termSeasons,
+      luft: geberLuft(gameState, lender.teamId, relationshipValue, input.principal),
     });
     terms = {
       interestRatePerSeason: teamRate,
@@ -774,7 +821,7 @@ export function stockeSaisonKreditAuf(gameState: GameState, loanId: string, betr
   const geberKann =
     geber != null &&
     (getTeamControlSettings(gameState, geber)?.controlMode ?? "ai") === "ai" &&
-    computeLenderOfferAmount(gameState, geber, { relationshipValue: getTeamRelationshipValue(geber, loan!.borrowerTeamId), borrowerTeamId: loan!.borrowerTeamId }) >= plus;
+    nurUeberschuss(gameState, geber, computeLenderOfferAmount(gameState, geber, { relationshipValue: getTeamRelationshipValue(geber, loan!.borrowerTeamId), borrowerTeamId: loan!.borrowerTeamId }), plus) >= plus;
   if (!loan || (loan.zweck !== "saison" && loan.uebergangsFensterSaison == null) || loan.status === "paid" || (loan.lenderType !== "bank" && !geberKann) || !(plus > 0) || !saisonKreditAktivFuer(gameState)) {
     return { ok: false, loan: null, gameState };
   }
