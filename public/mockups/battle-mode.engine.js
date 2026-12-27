@@ -15997,6 +15997,7 @@
         // Feldpositionswert. Ausserhalb von Football immer 0 und ungelesen.
         epa:0,
         x:0,y:0};
+      if(feldspielDisc==="hockey")kontaktSpielerMap.set(spielerNeu,p); // 34-04: Charakter, Attribute und Beziehungen fuer den Streit (WeakMap, kein Spielerfeld)
       // BASKETBALL-REGEL "DEFENSE" (28.11.): Antizipation der Help Defense -- zweites Rezept auf denselben Attributen
       // (inkl. Slot-/Form-Aufschlag), in der WeakMap statt am Spielerobjekt (Fingerabdruck).
       if(bbR)bbDef(spielerNeu).antiz=mische({a:attr},bbR.antiz);
@@ -16628,6 +16629,7 @@
         return true;
       }
       traeger.taumeltBis=fsT+HK_TAUMEL;
+      hkDsCheck(decker,traeger,false); // 34-04: der Check ist der Anlass fuer Streit und Beschuetzen
       // Sturz statt Tod: s. Kommentar im Foul-Zweig direkt oberhalb.
       traeger.down=true; traeger.downBis=fsT+HK_STURZ; vizSturzSetzen(traeger,true);
       decker.checks++;
@@ -16785,7 +16787,7 @@
   // Steht er auf dem Eis? Die eine Frage, die alle Zuteilungen stellen muessen — genau
   // wie `!u.torwart`. Ausserhalb von Hockey ist `strafeBis` immer 0 und die Antwort immer
   // ja, ohne einen zusaetzlichen Wuerfel oder Zweig.
-  function aufDemEis(u){ return !(u.strafeBis>fsT); }
+  function aufDemEis(u){ return !(u.strafeBis>fsT)&&!hkDsGebunden(u); } // hkDsGebunden (34-04): wer im Streit steckt, spielt gerade nicht mit
   // SICHERHEITSNETZ GEGEN DEN EINGEFRORENEN PUCK. Wer einen freien Puck holt, entscheidet
   // LAUF_ZUM_BALL_RADIUS (260 px): naeher dran, dann laeuft er hin. Liegt der Puck weiter
   // weg als das von JEDEM Spieler, laeuft niemand — und das Spiel steht, bis die Uhr
@@ -24187,7 +24189,8 @@
 
   // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Hockey-Zweig aus feldspielWert() (33-01), Aufruf dort als
   // `if((dId||feldspielDisc)==="hockey")return feldspielWertHockey(u);`. Rumpf unveraendert (jeder Pfad endet mit return), kein rr().
-  function feldspielWertHockey(u){
+  function feldspielWertHockey(u){ return feldspielWertHockeyOhneStreit(u)+hkDsBonus(u); } // hkDsBonus: Verhindertes durch Stoeren und Beschuetzen (34-04), ohne Umschlag 0
+  function feldspielWertHockeyOhneStreit(u){
     // HOCKEY-SHOOTOUT (29.11.): eigener Spielerwert (¼ Tore + ¾ xG, Torwart Basis + c x verhinderte Tore), s. hsWertTeile.
     if(HS&&HS.zahl.has(u))return hsWert(u);
     // DER TORWART WIRD WIE IM ECHTEN EISHOCKEY BEWERTET: ueber GSAA (goals saved above
@@ -25017,6 +25020,8 @@
       // leerem auf `tempoMin` faellt. Ohne Puste-Rezept gibt pusteFaktor 1 zurueck und die
       // Zeile ist rechnerisch nicht vorhanden.
       if(u.pusteMax>0)tempoMul*=pusteFaktor(u,FB().puste.tempoMin);
+      // HOCKEY DIRTY SPORT (34-04): wer im Streit steckt oder hinfaehrt, hat genau dieses eine Ziel.
+      if(hkDs&&istHockey()){ const z=hkDsZiel(u); if(z){ zx=z.x; zy=z.y; tempoMul=z.tempo; } }
       const tempoPx=(230+(u.LAUFTEMPO-50)*0.70)*tempoMul*(u.hatBall?dribbelFaktor:1)
         *(FELD_SKALA?feldTempoSkala():1); // Feldmassstab (SPACING-MODUL), sonst exakt 1 -> unveraendert
       const dx=zx-u.x, dy=zy-u.y, distZiel=Math.hypot(dx,dy);
@@ -25104,6 +25109,7 @@
     // Schiedsrichterlauf noetig (kein Foulort), nur das sanfte Auslaufen der Spieler wie
     // nach Spielende (`done`-Zweig oben) — hier zeitlich begrenzt statt endgueltig.
     if(fsLive.phase==="viertelpause"){
+      if(hkDs)hkDsPause(); // 34-04
       fsLive.viertelpause.t+=dt;
       bewegeSpielerLive(dt);
       if(fsLive.viertelpause.t>=fsLive.viertelpause.dauer){
@@ -25119,6 +25125,7 @@
       return;
     }
     fsT+=dt;
+    if(hkDsAn()&&istHockey()&&!HS)hkDsTakt(dt); // HOCKEY DIRTY SPORT (34-04)
     if(fsT>=(spieldauerVon(feldspielDisc)||SPIELDAUER_BASKETBALL)){ done=true; fsAktuell=null; fsBall={sichtbar:false,x:0,y:0};
       // Opus-Review-Fund (30.08.): toter Code entfernt — dieser Zweig ist nur erreichbar,
       // wenn fsLive.phase bereits "laufend" ist (der "freiwurf"-Zweig direkt darueber
@@ -25267,7 +25274,7 @@
         fsLive.reboundKampf.t+=dt;
         if(!nah.length){ fsLive.reboundKampf=null; } // Ball wieder ausser jeder Reichweite gerollt
         else if(fsLive.reboundKampf.t>=fsLive.reboundKampf.dauer){
-          const jetzt=[...FSTEAM[0],...FSTEAM[1]].filter(u=>dist(u,f)<GREIF_REICHWEITE);
+          const jetzt=[...FSTEAM[0],...FSTEAM[1]].filter(u=>dist(u,f)<GREIF_REICHWEITE&&!hkDsGebunden(u));
           let kandidaten=jetzt.length?jetzt:nah;
           // WETTLAUF UM DEN LOSEN PUCK (Hockey), Begruendung bei PUCK_LAUF_FENSTER.
           // `ankunft` bleibt ausserhalb von Hockey null, dann ist das Gewicht unten
@@ -25418,7 +25425,7 @@
         const stealReichweite=feldspielDisc==="basketball"?BK_STEAL_REICHWEITE:STEAL_REICHWEITE;
         for(const v of deckerAlle){
           if(fsLive.ball.traeger!==traeger)break;
-          if(v.stealCd<=0&&dist(v,traeger)<stealReichweite)versucheSteal(v,traeger,art);
+          if(v.stealCd<=0&&dist(v,traeger)<stealReichweite&&!hkDsGebunden(v))versucheSteal(v,traeger,art);
         }
         // BASKETBALL-REGEL "DEFENSE" (B3): wer gerade hilft (Hilfe-Fenster, v. a. die Help Defense), greift am Ball mit zu.
         if(bbR&&bbR.hilfeSteal)for(const v of FSTEAM[1-traeger.side]){
@@ -25682,6 +25689,194 @@
     const roh=basketballLaufRoh();
     return roh&&roh.punkte>=8?roh:null;
   }
+  // ================== HOCKEY: RANGELN, DUELL, BESCHUETZEN, STRAFBANK (27.12.) ==================
+  // Anschluss des Dirty-Sport-Bausteins (20-07) an das Feldspiel-Hockey. Doku: docs/regeln/dirty-sport.md, Abschnitt "Hockey".
+  // Laeuft NUR mit Umschlag `formatByDisciplineId.dirtySport="neu"` (nie im Shootout); ohne ihn ist `hkDs` null und die Rechnung
+  // bitgleich. Zufall nur aus der Kette des Kerns, nie aus rr().
+  //  - Die Disziplin laeuft in Echtzeit: die Zeit in einer Szene IST der Verlust (keine zusaetzlichen Kosten). Wer gebunden ist
+  //    (Szene, unterwegs als Beschuetzer, benommen), zaehlt wie "nicht auf dem Eis": kein Pass, kein Stockcheck, kein Abpraller.
+  //    Das Spiel laeuft daneben weiter.
+  //  - Der normale Bodycheck (31-02) bleibt der Sport. Er ist der Anlass: der Gecheckte oder ein Mitspieler geht auf den Checker los,
+  //    dessen Leute gehen dazwischen. Daraus werden Stoss, Rangelei und (selten) das Duell.
+  //  - Karten werden zur Hockey-Strafbank: Gelb und Zeitstrafe = 2 Minuten, Rot = bis zum Ende. Duell: beide (Chris, 16.12.).
+  //    Geholte Tore bleiben.
+  //  - IMPACT: wer stoert oder einen Stoss abwehrt, bekommt das erwartbar Verhinderte (nach der Eignung des Gegners) in seinen Wert.
+  const HK_DS=Object.freeze({
+    zuschauer:2,            // eine Sekunde Spielzeit sind zwei Zuschauersekunden (ZEIT_DEHNUNG.hockey)
+    haeufigkeit:0.1,        // wie oft einer von sich aus Streit sucht (der Check ist der Hauptanlass)
+    rangeleiAb:25, duellAb:40, duellLust:3, schutzFrueh:0.8,
+    dauer:Object.freeze({rangelei:Object.freeze([3,4.5]), abschirmen:3.5, duell:Object.freeze([7,9])}),
+    ruheS:22,               // so viele Zuschauersekunden Ruhe nach einer Szene, bis die naechste beginnen darf
+    duelleJeSpiel:1,
+    checkAntwort:0.55, checkAntwortFoul:0.8, sternAufschlag:0.25,   // Anlass nach einem Check: wie oft einer losgeht
+    abstandM:1.4, duellAbstandM:2.2, bankTempo:2.4, schutzM:1.1, tempo:1.1,
+    wiederholung:Object.freeze([1,0.7,0.5])
+  });
+  let hkDs=null, HK_DS_EXPLIZIT=null, HK_DS_PROBE=null;
+  const HK_DS_BONUS=new WeakMap();   // Figur -> Impact aus Verhindertem (nichts an den Spielerobjekten)
+  const hkDsAn=()=>HK_DS_EXPLIZIT!=null?HK_DS_EXPLIZIT:dsAn();
+  const hkDsWerte=()=>HK_DS_PROBE?{...HK_DS,...HK_DS_PROBE}:HK_DS;
+  const hkDsBonus=(u)=>HK_DS_BONUS.get(u)||0;
+  const hkDsLaeuft=()=>!!(hkDs&&hkDs.live===fsLive);
+  // Meter auf dem Eis (60 x 26 m zwischen den Banden, wie in der Iso-Ansicht 61-32)
+  const hkDsMass=()=>{ const k=RINK(); return {mx:60/(k.r-k.l), my:26/(k.u-k.o)}; };
+  const hkDsImKasten=(u)=>u.strafeBis>fsT;
+  function hkDsGebunden(u){
+    if(!hkDsLaeuft())return false;
+    const d=hkDs.d;
+    return !!(dsSzeneVon(d,u)||dsHelferVon(d,u)||dsBenommen(d,u)>0);
+  }
+
+  function hkDsStart(){
+    const W=hkDsWerte(), M=hkDsMass(), liste=FSTEAM[0].concat(FSTEAM[1]);
+    const S={live:fsLive, W, liste, name:new Map(), verbucht:0, paar:new Map(), letzteSzene:-1e9, letztesDuell:-1e9, log:[], eigMittel:liste.reduce((a,u)=>a+(u.eig||0),0)/Math.max(1,liste.length)};
+    const ort=(u)=>({x:u.x*M.mx, y:u.y*M.my});
+    const feld=(u)=>!hkDsImKasten(u)&&!stehtImTor(u);
+    const c={
+      saat:"hockey-ds|"+liste.map(u=>u.n).join(",")+"|"+seed,
+      ort, frei:(u)=>feld(u)&&!u.down&&!u.hatBall,
+      nutzen:(a,b)=>Math.max(-1,Math.min(1,0.15+((b.eig||0)-(a.eig||0))/60+(b.hatBall?0.2:0))),
+      erlaubt:(art,a,b)=>{
+        if(art==="trick"||art==="eigener")return false;
+        if(!feld(a)||!feld(b))return false;
+        // Kurz vor der Drittelsirene faengt nichts mehr an, die Pause schnitte die Szene ab.
+        const periode=(spieldauerVon("hockey")||240)/3, rest=periode-(fsT%periode);
+        if((art==="tackling"||art==="rangelei")&&rest<6)return false;
+        if(art==="duell"&&rest<9)return false;
+        if(art==="duell")return S.d.duelle<S.W.duelleJeSpiel;
+        if(art==="tackling")return S.d.t-S.letzteSzene>=S.W.ruheS;
+        return true;
+      },
+      // Der Sport selbst wird nie gepfiffen, der Stoss in den Ruecken schon.
+      foul:(art,a,b,{dreckig})=>art==="nachtreten"?"krass":art==="tackling"&&dreckig?"dreckig":null,
+      duellKarten:"beide",
+      haeufigkeit:W.haeufigkeit, rangeleiAb:W.rangeleiAb, duellAb:W.duellAb, duellLust:W.duellLust, schutzFrueh:W.schutzFrueh, dauer:W.dauer, buehneM:3,
+      bleibt:(u)=>stehtImTor(u)||u.hatBall,
+      vomPlatz:(u)=>hkDsImKasten(u),
+      spielAnteil:()=>fsT/(spieldauerVon("hockey")||240),
+      strafeS:(k)=>k==="platzverweis"?Math.max(0,(spieldauerVon("hockey")||240)-fsT)*S.W.zuschauer:HK_STRAFE_DAUER*S.W.zuschauer,
+      schiri:(v)=>{
+        if(v.karte==="ermahnung")return true;
+        const u=v.wer, gegner=v.gegen||FSTEAM[1-u.side][0];
+        const grund=v.art==="duell"?"Prügelei":v.art==="nachtreten"?"Nachtreten":"Foul abseits des Pucks";
+        if(!verhaengeStrafe(u,gegner,grund))return false;
+        if(v.karte==="platzverweis")u.strafeBis=(spieldauerVon("hockey")||240)+999;
+        return true;
+      },
+      melde:(e)=>{
+        const u=e.ua||e.ub;
+        if(!u||!e.text||e.art==="sucht"||e.art==="ablassen"||e.art==="weicht"||e.art==="hinter"||e.art==="tackling")return;
+        feed(u.side,e.text,false,undefined,"zweikampf");   // kein grosses Band: es laege ueber der Duell-Tafel und den Figuren
+      },
+      ereignis:(e)=>S.log.push({...e, zeit:fsT})
+    };
+    S.d=dsNeu(c);
+    for(const u of liste){ dsFigur(S.d,u,{name:u.n, seite:u.side, p:kontaktSpielerMap.get(u)}); S.name.set(u.n,u); }
+    return S;
+  }
+
+  // ERWARTBAR, nicht gewuerfelt: was der Gestoerte nach seiner Eignung in dieser Zeit beigetragen haette.
+  function hkDsGutschrift(u,opfer,sek){
+    if(!u||!opfer||!sek||u.torwart)return;
+    const S=hkDs, key=u.n+">"+opfer.n, n=S.paar.get(key)||0;
+    S.paar.set(key,n+1);
+    const F=S.W.wiederholung, rate=HK_TW_BASIS/(spieldauerVon("hockey")||240);
+    HK_DS_BONUS.set(u,hkDsBonus(u)+sek/S.W.zuschauer*rate*((opfer.eig||S.eigMittel)/(S.eigMittel||1))*F[Math.min(F.length-1,n)]);
+  }
+
+  // EIN TAKT (aus stepFeldspielLive): die Uhr des Kerns, dann die Folgen fuer Puck und Wertung.
+  function hkDsTakt(dt){
+    if(!hkDsLaeuft())hkDs=hkDsStart();
+    const S=hkDs, d=S.d;
+    dsTakt(d,dt*S.W.zuschauer);
+    if(d.szenen.length)S.letzteSzene=d.t;
+    for(;S.verbucht<d.verhindert.length;S.verbucht++){
+      const v=d.verhindert[S.verbucht];
+      if(v.art==="stoerung")hkDsGutschrift(S.name.get(v.taeter),S.name.get(v.opfer),v.sek);
+      else if(v.art==="schutz")hkDsGutschrift(S.name.get(v.abgewehrtVon),S.name.get(v.opfer),v.sek);
+    }
+    // Wer in eine Szene geraet, fuehrt keinen Puck: er laesst ihn liegen.
+    const t=fsLive.ball.traeger;
+    if(t&&hkDsGebunden(t)){
+      t.hatBall=false; fsLive.ball.traeger=null; t.frischerPassVon=null;
+      fsLive.ball.frei=haltePuckImFeld({x:t.x+(t.side===0?36:-36), y:t.y+(t.y<H/2?20:-20), vonSeite:t.side});
+    }
+  }
+  // Drittelpause: offene Szenen enden ohne Ausgang.
+  function hkDsPause(){
+    if(!hkDsLaeuft())return;
+    const d=hkDs.d; d.szenen.length=0; d.helfer.length=0; d.wartend.length=0; d.wuensche.clear();
+    for(const f of d.figuren.values()){ f.benommenBis=d.t; f.liegt=false; }
+  }
+  // ANLASS (aus hockeyBodycheck): nach einem sitzenden Check bzw. einem gepfiffenen. Der Gecheckte oder einer seiner Leute geht auf den Checker los.
+  function hkDsCheck(checker,opfer,foul){
+    if(!hkDsLaeuft()||hkDsImKasten(checker))return;
+    const S=hkDs, d=S.d, W=S.W;
+    dsReiz(d,foul?"foul":"stoss",opfer,checker);
+    dsFrustMelde(d,opfer,foul?30:16,"check",checker);
+    if(d.t-S.letzteSzene<W.ruheS||d.szenen.length)return;
+    const stern=FSTEAM[opfer.side].every(v=>(v.eig||0)<=(opfer.eig||0));
+    if(d.rr()>=(foul?W.checkAntwortFoul:W.checkAntwort)+(stern?W.sternAufschlag:0))return;
+    // Wer geht? Die Mitspieler in Rufweite (Loyalitaet, Beschuetzen) zuerst, sonst der Gecheckte selbst.
+    const reihe=dsKandidaten(d,opfer,checker).map(k=>k.f.u).concat(opfer);
+    for(const v of reihe){
+      if(!dsBereit(d,v)||!dsErlaubt(d,"tackling",v,checker))continue;
+      if(d.rr()>=dsWille(d,v,checker,"schutz"))continue;
+      dsReiz(d,"freund",v,checker);
+      dsWunschSetzen(d,v,"hin",checker);
+      return;
+    }
+  }
+  // WOHIN ER FAEHRT, wenn er im Streit steckt (Leinwandpunkte) - null: er spielt Hockey.
+  // Wer streitet, steht dicht voreinander, quer zum Bild (Richtung (1,-1) am Boden liegt in der Raute waagerecht), damit beide frei stehen.
+  const HK_DS_QUER=Object.freeze({x:0.707, y:-0.707});
+  function hkDsZiel(u){
+    if(!hkDsLaeuft()||stehtImTor(u))return null;
+    // Waehrend des Nachbilds bleiben beide Duellanten, wo sie gekaempft haben (der Verlierer liegt dort), erst dann geht es zur Strafbank.
+    const n=hkDs.d.nachbild;
+    if(n&&hkDs.d.t<n.bis&&(u===n.a||u===n.b))return {x:u.x, y:u.y, tempo:0};
+    // Wer bestraft ist, faehrt zuegig vom Eis auf die Bank.
+    if(hkDsImKasten(u)){ const z=strafbankZiel(u); return {x:z.x, y:z.y, tempo:hkDs.W.bankTempo}; }
+    const S=hkDs, d=S.d, W=S.W, M=hkDsMass(), ort=d.c.ort;
+    const px=(p)=>({x:p.x/M.mx, y:p.y/M.my, tempo:W.tempo});
+    const s=dsSzeneVon(d,u);
+    if(s){
+      if(s.art==="hilfe")return {x:u.x, y:u.y, tempo:0};
+      const o=ort(u), v=s.a===u?s.b:s.a, g=ort(v);
+      if(s.art==="abschirmen"&&s.schuetzt){
+        // a = Beschuetzer, b = Angreifer: der Beschuetzer stellt sich zwischen seinen Mann und den Angreifer.
+        const h=ort(s.schuetzt), an=ort(s.b), dx=an.x-h.x, dy=an.y-h.y, l=Math.hypot(dx,dy)||1;
+        const m={x:h.x+dx/l*W.schutzM, y:h.y+dy/l*W.schutzM};
+        return px(u===s.a?m:{x:m.x+dx/l*W.abstandM, y:m.y+dy/l*W.abstandM});
+      }
+      if(!s.mitte){ const a=ort(s.a), b=ort(s.b); s.mitte={x:(a.x+b.x)/2, y:(a.y+b.y)/2}; s.vz=Math.sign((a.x-b.x)*HK_DS_QUER.x+(a.y-b.y)*HK_DS_QUER.y)||-1; }
+      const vz=(u===s.a?s.vz:-s.vz)*(s.art==="duell"?W.duellAbstandM:W.abstandM)/2;
+      return px({x:s.mitte.x+HK_DS_QUER.x*vz, y:s.mitte.y+HK_DS_QUER.y*vz});
+    }
+    if(dsBenommen(d,u)>0)return {x:u.x, y:u.y, tempo:0};
+    if(u.hatBall)return null;
+    const w=dsWunsch(d,u);
+    if(!w)return null;
+    if(w.art==="schutz"){
+      // Er faehrt nicht in den Angreifer, sondern davor: zwischen Angreifer und Mitspieler.
+      const g=ort(w.gegner), h=ort(w.hinter), dx=h.x-g.x, dy=h.y-g.y, l=Math.hypot(dx,dy)||1, m=Math.min(W.schutzM,l);
+      return px({x:g.x+dx/l*m, y:g.y+dy/l*m});
+    }
+    return px(w.punkt);
+  }
+  // Lesesonden und Messhebel.
+  function sondenHockeyDs(){ return {
+    hockeyDirtySport:(an,werte)=>{ HK_DS_EXPLIZIT=an==null?null:!!an; HK_DS_PROBE=werte||null; hkDs=null; },
+    hockeyDirtySportStand:()=>{
+      if(!hkDs)return null;
+      const d=hkDs.d, n=(art,f)=>hkDs.log.filter(e=>e.art===art&&(!f||f(e))).length;
+      return {t:d.t, stoesse:n("tackling"), rangeleien:n("rangelei"), duelle:d.duelle, rettungen:n("rettung"), hilfen:n("hilfe")+n("aufhelfen"),
+        karten:d.karten.map(k=>({...k})), ermahnungen:[...d.figuren.values()].reduce((s,f)=>s+f.z.ermahnt,0),
+        szenen:d.szenen.map(s=>({art:s.art, a:s.a.n, b:s.b.n, t:s.t, dauer:s.dauer, abstandM:s.abstandM})), wege:[...d.wuensche].map(([u,w])=>({wer:u.n, art:w.art, gegen:w.gegner.n})),
+        verhindert:Object.fromEntries(hkDs.liste.filter(u=>hkDsBonus(u)>0).map(u=>[u.n,Math.round(hkDsBonus(u)*100)/100])),
+        ereignisse:hkDs.log.map(e=>({...e}))};
+    }
+  }; }
   // ZUSATZ JE DISZIPLIN, rechts an die Restzeit angehaengt (Bauplan-Tabelle Abschnitt 3).
   function feldspielKontextZusatz(){
     if(!fsLive)return "";
@@ -76510,7 +76705,7 @@
     const fassen=(liste)=>{
       let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
       for(const [x,y] of liste){ const u=ans.a*x*mx+ans.c*y*my, v=ans.b*x*mx+ans.d*y*my; if(u<u0)u0=u; if(u>u1)u1=u; if(v<v0)v0=v; if(v>v1)v1=v; }
-      T=Math.max(cfg.Tmin||16,Math.min(cfg.T,(VW-randL-randR)/Math.max(1,u1-u0),(H-R.oben-R.unten)/Math.max(1,v1-v0)));
+      T=Math.max(cfg.Tmin||16,Math.min(cfg.T*(cfg.zoom?cfg.zoom():1),(VW-randL-randR)/Math.max(1,u1-u0),(H-R.oben-R.unten)/Math.max(1,v1-v0)));
       const u=(u0+u1)/2, v=(v0+v1)/2, det=ans.a*ans.d-ans.b*ans.c;
       zx=(ans.d*u-ans.c*v)/det/mx; zy=(ans.a*v-ans.b*u)/det/my;
       bildMitte=(R.oben+(H-R.oben-R.unten)/2)/H;
@@ -76539,7 +76734,7 @@
     else{
       // cfg.schnell: liegt etwas Verlangtes ausserhalb des Bildes (langer Pass), faehrt die Kamera sofort hin.
       const draussen=!!(cfg.schnell&&punkte&&punkte.some(([x,y])=>{ const [sx,sy]=imBild(x,y,s.x,s.y,s.T); return sx<randL*0.5||sx>VW-randR*0.5||sy<R.oben*0.85||sy>H-R.unten*0.5; }));
-      const d=draussen?cfg.schnell:(cfg.daempfung||3), a=1-Math.exp(-d*dt), az=1-Math.exp(-(T<s.T?d*1.6:d*0.5)*dt);   // schnell heraus, gemaechlich heran
+      const d=draussen?cfg.schnell:((cfg.tempo&&cfg.tempo())||cfg.daempfung||3), a=1-Math.exp(-d*dt), az=1-Math.exp(-(T<s.T?d*1.6:d*0.5)*dt);   // schnell heraus, gemaechlich heran
       s.x+=(zx-s.x)*a; s.y+=(zy-s.y)*a; s.T+=(T-s.T)*az; s.t=fsT;
     }
     feldIsoKameraStaende[stelle]=feldIsoKameraStand=s;
@@ -76694,7 +76889,8 @@
       if(!q.pose.angriff)continue;
       const o=punkte.find(p=>p.u===q.pose.angriff); if(!o)continue;
       const seite=q.px<o.px?-1:1;
-      if(Math.abs(q.px-o.px)<46*kr.fig){ q.px=o.px+seite*46*kr.fig; q.py=o.py-6; }
+      const weg=(cfg.paarAbstand?cfg.paarAbstand():46)*kr.fig;
+      if(Math.abs(q.px-o.px)<weg){ q.px=o.px+seite*weg; q.py=o.py-6; }
     }
     for(const q of punkte){
       if(!q.pose||!q.pose.sturz||q.pose.seite)continue;   // die Disziplin darf die Fallrichtung vorgeben (Hockey: an der Bande ins Eis)
@@ -76704,9 +76900,9 @@
     // Kein Knaeuel: wer nicht beteiligt ist, rueckt quer zur Spielrichtung ein Stueck aus dem Zweikampf heraus.
     if(paar.length){
       const n=Math.hypot(kr.m[2],kr.m[3])||1, qx=kr.m[2]/n, qy=kr.m[3]/n;
-      const mx=paar.reduce((a,p)=>a+p.px,0)/paar.length, my=paar.reduce((a,p)=>a+p.py,0)/paar.length, frei=74*kr.fig;
+      const mx=paar.reduce((a,p)=>a+p.px,0)/paar.length, my=paar.reduce((a,p)=>a+p.py,0)/paar.length, frei=74*kr.fig*(cfg.platz?cfg.platz():1);
       for(const q of punkte){
-        if(q.pose||paar.some(o=>o.pose.angriff===q.u))continue;   // wer angegriffen wird, bleibt am Zweikampf (auch ohne eigene Pose)
+        if(q.pose||paar.some(o=>o.pose.angriff===q.u)||(cfg.bleibt&&cfg.bleibt(q.u)))continue;   // wer angegriffen wird, bleibt am Zweikampf (auch ohne eigene Pose)
         const dx=q.px-mx, dy=q.py-my, d=Math.hypot(dx,dy*(dy>0?0.75:1)); if(d>=frei)continue;   // davor (naeher an der Kamera) braucht es mehr Platz
         const seite=(dx*qx+dy*qy)<0?-1:1;
         q.px+=qx*seite*(frei-d); q.py+=qy*seite*(frei-d);
@@ -76722,7 +76918,7 @@
       // Wer gerade im Zweikampf steht, liegt oben; wer das Paar verdecken wuerde, tritt zurueck.
       const stoert=!q.pose&&!paar.some(o=>o.pose.angriff===q.u)&&paar.some(o=>Math.abs(o.px-px)<34*kr.fig&&Math.abs(o.py-py)<44*kr.fig);
       q.vorn=!!(cfg.vorn&&cfg.vorn(q.u));
-      const alpha=q.vorn||q.pose||paar.some(o=>o.pose.angriff===q.u)?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
+      const alpha=cfg.blass&&cfg.blass(q.u)?0.38:q.vorn||q.pose||paar.some(o=>o.pose.angriff===q.u)?1:stoert?0.55:(verdeckt&&!traegt)?0.74:1;
       q.hub=cfg.sprung?cfg.sprung(q.u):0;
       const blick=cfg.blick?cfg.blick(q.u):null;
       const fest=cfg.blickFest?cfg.blickFest(q.u):null;
@@ -78366,6 +78562,8 @@
   const hkIsoSchussFlug=()=>{ const f=fsLive&&!done?fsLive.ball.flug:null; return f&&f.hockey&&f.art!=="pass"?f:null; };
   // Die Angriffs-Bilder der Figuren (Hieb samt Funken) nur beim Bodycheck: Schuss, Parade und Stockcheck zeigt der Schlaeger selbst.
   function hkIsoPose(u){
+    const P=hkDsPose(u);
+    if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35),ds:P}:{angriff:P.zu,ds:P};
     for(const k of hkIsoKontakte()){
       if(k.art!=="check")continue;
       if(u===k.von)return {angriff:k.zu};
@@ -78444,6 +78642,10 @@
   }
   // Figur samt Schlaeger: zeigt die Kelle nach hinten (oben im Bild), liegt der Schlaeger hinter der Figur, sonst davor.
   function hkIsoFigurRahmen(kr,u,px,py,zeichnen){
+    const P=hkDsPose(u);
+    if(P){ const sturz=P.pose==="tod", down=u.down, vs=u.vizSturz; u.down=false; u.vizSturz=false; hkIsoEigenerStock=true;
+      try{ hkDsFigurMalen(kr,u,px,py,P,zeichnen); if(!sturz&&!hkDsOhneStock(u))hkIsoStockMalen(kr,u,px,py); } finally{ hkIsoEigenerStock=false; u.down=down; if(vs===undefined)delete u.vizSturz; else u.vizSturz=vs; }
+      return; }
     const sturz=!!(hkIsoPose(u)||{}).sturz, liegt=sturz||!!u.down, hinten=!liegt&&hkIsoStock(kr,u,px,py).vy<-0.25;
     if(hinten)hkIsoStockMalen(kr,u,px,py);
     // Beim Sturz kippt die Buehne die stehende Figur selbst: die Liege-Bilder der Rechnung fuer diesen Aufruf abschalten (sonst doppelt gekippt).
@@ -78484,6 +78686,94 @@
       }
       hkIsoPuckMalen(px,py-2,g,!f&&!!(fsLive&&fsLive.ball.frei));
     }};
+  }
+
+  // ---- Streit im Bild (34-04, nur Anzeige): Posen, gefallene Handschuhe, Duell-Tafel, Kamera ------------------------------
+  const HK_DS_NACH=new WeakMap();   // Nachbild des Duells -> Uhr beim ersten Bild (fuer den letzten Schlag)
+  let HK_DS_KARTEN=null;
+  const hkDsBild=()=>hkDsLaeuft()&&!done?hkDs.d:null;
+  function hkDsSeit(n,d){ let t=HK_DS_NACH.get(n); if(t==null){ t=d.t; HK_DS_NACH.set(n,t); } return d.t-t; }
+  // Die Pose einer Figur im Streit, sonst null (dann zeigt sie ihr Hockey).
+  function hkDsPose(u){
+    const d=hkDsBild(); if(!d)return null;
+    const n=d.nachbild;
+    if(n&&d.t<n.bis&&(u===n.a||u===n.b)){
+      // Der letzte Schlag nach der Rechnung: der Sieger holt aus, erst dann ist der Balken leer und der andere faellt.
+      const t=hkDsSeit(n,d), gegner=u===n.a?n.b:n.a;
+      if(u===n.sieger)return {pose:t<0.55?"angriff":"steh", prog:Math.min(0.999,t/0.55), seit:t, zu:gegner, vor:t<0.55?0.3*Math.sin(Math.PI*t/0.55):0};
+      if(t<0.3)return {pose:"treffer", prog:t/0.8, seit:t, zu:gegner, vor:0};
+      return {pose:"tod", seit:t-0.3, zu:gegner, vor:-0.25};
+    }
+    const P=dsPose(d,u);
+    return P&&P.zu&&P.pose!=="walk"?P:null;
+  }
+  // Wer gerade in einem Kampf steckt, hat den Schlaeger fallen lassen.
+  function hkDsOhneStock(u){
+    const d=hkDsBild(); if(!d)return false;
+    const s=dsSzeneVon(d,u), n=d.nachbild;
+    return !!(s&&(s.art==="duell"||s.art==="rangelei"))||!!(n&&d.t<n.bis&&(u===n.a||u===n.b));
+  }
+  const hkDsDuellPaar=()=>{ const d=hkDsBild(); if(!d)return null; const s=dsGross(d); if(s)return [s.a,s.b]; const n=d.nachbild; return n&&d.t<n.bis?[n.a,n.b]:null; };
+  // WOHIN DIE KAMERA SCHAUT: das Duell, sonst die laufende Szene, sonst der Beschuetzer unterwegs. `teil` steht frei, alle anderen werden blass.
+  function hkDsFokus(){
+    const d=hkDsBild(); if(!d)return null;
+    const paar=hkDsDuellPaar(); if(paar)return {duell:true, teil:paar};
+    const s=d.szenen.find(x=>x.art!=="hilfe");
+    if(s)return {duell:false, teil:s.schuetzt?[s.a,s.b,s.schuetzt]:[s.a,s.b]};
+    const h=d.helfer[0]; return h?{duell:false, teil:[h.u,h.opfer,h.gegen]}:null;
+  }
+  const hkDsBlass=(u)=>{ const f=hkDsFokus(); return !!f&&!f.teil.includes(u); };
+  const hkDsBleibtStehen=(u)=>{ const f=hkDsFokus(); return !!f&&f.teil.includes(u); };
+  const hkDsZoom=()=>{ const f=hkDsFokus(); return !f?1:f.duell?2.5:1.8; };
+  const hkDsPlatz=()=>hkDsFokus()?1.8:1;
+  const hkDsPaarAbstand=()=>{ const f=hkDsFokus(); return !f?46:f.duell?78:60; };
+  const hkDsTempo=()=>hkDsFokus()?7:0;
+  // Die Figur selbst: Schlag- oder Treffer-Bilder statt Lauf. Wer mit Bogen oder Zauber kaempft, rempelt (seine Angriffs-Bilder schiessen).
+  function hkDsFigurMalen(kr,u,px,py,P,zeichnen){
+    const alt={art:u.vizArt, prog:u.vizArtProg};
+    let art=P.pose==="angriff"||P.pose==="treffer"?P.pose:null, prog=P.prog!=null?P.prog:Math.min(0.999,(P.seit||0)/0.6), hub=0, vor=P.vor||0;
+    if(art==="angriff"&&isiDsRempler(u)){ art=null; hub=5*Math.sin(Math.PI*Math.min(1,prog)); vor+=0.2*Math.sin(Math.PI*Math.min(1,prog)); }
+    ctx.save();
+    if(P.zu&&(vor||P.zittern)){
+      const q=feldIsoBildPunkte.find(o=>o.u===u), z=feldIsoBildPunkte.find(o=>o.u===P.zu);
+      if(q&&z){ const l=Math.hypot(z.px-q.px,z.py-q.py)||1, weit=vor*kr.T*kr.mx; ctx.translate((z.px-q.px)/l*weit+Math.sin(d0Zeit()*46)*(P.zittern||0),(z.py-q.py)/l*weit); }
+    }
+    if(hub)ctx.translate(0,-hub);
+    if(art){ u.vizArt=art; u.vizArtProg=Math.max(0,Math.min(0.999,prog)); }
+    try{ zeichnen(); }
+    finally{ ctx.restore(); if(alt.art===undefined)delete u.vizArt; else u.vizArt=alt.art; if(alt.prog===undefined)delete u.vizArtProg; else u.vizArtProg=alt.prog; }
+  }
+  const d0Zeit=()=>hkDs?hkDs.d.t:0;
+  // Balken im Duell: keiner ist leer, bevor der letzte Schlag sitzt.
+  // Jeder Treffer zieht sichtbar mehr ab, je weiter das Duell ist; der Verlierer ist bis zum letzten Schlag fast leer, dann ganz. Nur Anzeige.
+  function hkDsAnzeige(d){
+    const n=d.nachbild, rest=(k,a,b,p,leer)=>new Map([a,b].map(u=>[u,u===leer?0:Math.max(0.1,1-(1-k.get(u))*(1+1.6*p))]));
+    return {...d,
+      szenen:d.szenen.filter(s=>s.art==="duell").map(s=>({...s,kraft:rest(s.kraft,s.a,s.b,Math.min(1,s.schlaege.length/s.anzahl),null)})),
+      nachbild:n&&{...n, kraft:rest(n.kraft,n.a,n.b,1,hkDsSeit(n,d)>=0.3?(n.sieger===n.a?n.b:n.a):null)}};
+  }
+  function hkDsMarken(kr,punkte){
+    const d=hkDsBild(); if(!d)return;
+    if(!HK_DS_KARTEN)HK_DS_KARTEN={gelb:engineBild("../sprites/dirty-sport/karte-gelb.png"), rot:engineBild("../sprites/dirty-sport/karte-rot.png")};
+    const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
+    const schirm=(u)=>{ const p=punkte.find(q=>q.u===u), b=p?[p.px,p.py]:kernPunkt(kr,u.x,u.y); return {x:b[0], y:b[1], h:kr.fig*74}; };
+    const bild=hkDsAnzeige(d);
+    dsZeichne(ctx,bild,{w:W,h:H*1.45,schirm,farbe:(u)=>css(u.side===0?"--home":"--away"),oben:H*0.11/1.45,karten:{gelb:ok(HK_DS_KARTEN.gelb),rot:ok(HK_DS_KARTEN.rot)}});
+    // Szenentexte im dunklen Kasten: auf dem weissen Eis ist freie Schrift nicht lesbar.
+    for(const s of d.szenen){
+      const a=schirm(s.a), b=schirm(s.b), x=(a.x+b.x)/2, mitte=(a.y+b.y)/2-a.h*0.55, oben=Math.min(a.y-a.h,b.y-b.h)-18;
+      if(s.art==="tackling"){
+        const k=s.t/s.dauer; if(k<0.45)dsStrahlen(ctx,x,mitte,a.h*0.55,k/0.45);
+        dsSchildchen(ctx,s.sitzt?(s.dreckig?"VON HINTEN!":"SCHUBS!"):"HÄLT STAND",x,oben,"#ffd34d",19);
+      } else if(s.art==="rangelei"){
+        dsStrahlen(ctx,x,mitte,a.h*0.45,(s.t%0.55)/0.55);
+        dsSchildchen(ctx,"GERANGEL",x,oben,"#ffd34d",19);
+      } else if(s.art==="abschirmen"&&s.schuetzt){
+        const h=schirm(s.schuetzt);
+        if(s.t<0.5)dsStrahlen(ctx,x,mitte,a.h*0.6,s.t/0.5);
+        dsSchildchen(ctx,s.a.n+(s.t<0.9?" stellt sich vor "+s.schuetzt.n:" blockt ab!"),x,Math.max(a.y,b.y,h.y)+48,"#ffd34d",19);
+      }
+    }
   }
 
   // ---- Zuletzt, ueber allem: Schweif, Strafbank, Zweikampf, Parade ---------------------------------------------------------
@@ -78542,9 +78832,12 @@
         ctx.strokeStyle=css("--crit"); ctx.lineWidth=3; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.moveTo(a.px,a.py-24*kr.fig); ctx.lineTo(b.px,b.py-10*kr.fig); ctx.stroke(); ctx.setLineDash([]);
       }
     }
+    hkDsMarken(kr,punkte);
     // Strafbank: Name und Restzeit (wie die Anzeigetafel auf Sendezeit gerechnet) ueber dem Sitzenden
     for(const u of FSTEAM[0].concat(FSTEAM[1])){
       if(!(u.strafeBis>fsT))continue;
+      const duell=hkDsDuellPaar(); if(duell&&duell.includes(u))continue;   // waehrend des Duells sagt es die Tafel (zwei Schilder laegen uebereinander)
+      const ziel=strafbankZiel(u); if(Math.hypot(u.x-ziel.x,u.y-ziel.y)>46)continue;   // das Schild erst auf der Bank
       const p=q(u); if(!p)continue;
       const r=Math.max(0,Math.ceil((u.strafeBis-fsT)*zeitFaktor())), text="STRAFBANK "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0");
       ctx.font="700 12px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -78560,6 +78853,10 @@
   const hkIsoOrt=(u)=>hkIsoStellung(u)||u;   // die gezeigte Stelle
   function hkIsoPassen(){
     const alle=FSTEAM[0].concat(FSTEAM[1]);
+    // Streit: die Kamera gehoert den Beteiligten (samt Platz fuer Koepfe und Schrift).
+    const f0=hkDsFokus();
+    if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell?45:60;
+      return f0.teil.map(u=>[u.x,u.y]).concat([[x-r,y],[x+r,y],[x-r*0.7,y-r*0.7],[x+r*0.7,y+r*0.7]]); }
     const tor=hkIsoTorFloat();
     if(tor&&tor.life>1.1){ const u=hkIsoMann(tor._spieler); if(u)return [[u.x,u.y],[korbXVon(u.side),H/2],[korbXVon(u.side),H/2-60]]; }
     if(done||!fsLive||fsT<1.2||fsLive.viertelpause)return alle.map(u=>{ const o=hkIsoOrt(u); return [o.x,o.y]; });
@@ -78593,7 +78890,7 @@
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
     T:30, Tmin:11, fig:1.15, rand:{seite:70,oben:112,unten:82}, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
     mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, ballOben:true,
-    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose, marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
+    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:hkDsZoom,blass:hkDsBlass,platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:hkDsTempo, marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
   });
   // </hash-aus>
   // <hash-aus> HOCKEY PENALTYSCHIESSEN ISO (23.12.): der Shootout auf der Feld-Iso-Buehne (61-30); reine Anzeige aus HS (32-01), kein rr(), zaehlt nicht zum Motor-Hash.
@@ -118069,6 +118366,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           anzeige:t.anzeige,zielzeit:t.zielzeit,wert:t.wert}))};})():null,
     // HOCKEY: Sonden und Messhebel stehen in 32-01-hockey-shootout (`sondenHockey()`, Phase 2 Schritt 3, 06.12.).
     ...sondenHockey(),
+    ...sondenHockeyDs(),
     // HOEHENKORREKTUR DIREKT ABLESEN (13.09.) statt sie aus gerenderten Pixelhoehen
     // rueckwaerts zu erraten — genau daran ist die erste Fehlermeldung zu diesem Thema
     // gescheitert (sie schloss aus "Krag'Zul ist 94 px hoch" auf "korr haengt am oberen

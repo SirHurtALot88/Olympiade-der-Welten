@@ -301,6 +301,13 @@
       "inhalt": "loeseFlugAuf, bewegeSpielerLive, stepFeldspielLive, fsLerpPositionen, stepFeldspiel, Restzeit"
     },
     {
+      "datei": "34-04-hockey-dirty-sport.js",
+      "anker": "  // ================== HOCKEY: RANGELN, DUELL, BESCHUETZEN",
+      "davor": 0,
+      "disziplinen": ["hockey"],
+      "inhalt": "Dirty-Sport-Anschluss Hockey: Streit nach dem Check, Beschuetzen, Duell, Strafbank, Impact; Sonden hockeyDirtySport"
+    },
+    {
       "datei": "35-01-feldspiel-hud.js",
       "anker": "  // ZUSATZ JE DISZIPLIN, rechts an die Restz",
       "davor": 0,
