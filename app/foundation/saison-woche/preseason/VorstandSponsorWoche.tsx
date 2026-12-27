@@ -223,7 +223,8 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
         kontext={props}
         aufgaben={aufgaben}
         fertigHinweis="dann beginnt Woche 2"
-        nichtsTun={{
+        // Nach der Antwort gibt es nichts mehr, was ohne dich passiert.
+        nichtsTun={urteil.antwort ? null : {
           bild: assistentinPortrait(gameState),
           satz: urteil.urteil === "sparen" ? "Dann ist es wie Ablehnen: keine Zusage, und sein Vertrauen sinkt etwas." : urteil.urteil === "drauf" ? "Dann nehme ich, was er drauflegt." : "Dann ändert sich nichts.",
         }}
