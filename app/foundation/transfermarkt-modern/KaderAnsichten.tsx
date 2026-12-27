@@ -216,7 +216,7 @@ export default function KaderAnsichten(props: Props) {
     playerId: gewaehlt?.playerId ?? null,
     controlMode: props.controlMode,
     roomContext: props.roomContext,
-    stand: `${(vormerkGameState?.seasonState.angebote ?? []).length}`,
+    stand: `${(vormerkGameState?.seasonState.angebote ?? []).length}|${JSON.stringify(vermittler?.bieter?.ergebnis ?? null)}`,
   });
 
   useEffect(() => {

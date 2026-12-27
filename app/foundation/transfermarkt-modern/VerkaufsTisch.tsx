@@ -101,7 +101,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
     playerId: subject.playerId,
     controlMode: null,
     roomContext: props.roomContext,
-    stand: `${preview?.activePlayer?.id ?? ""}|${(gameState.seasonState.angebote ?? []).length}`,
+    stand: `${preview?.activePlayer?.id ?? ""}|${(gameState.seasonState.angebote ?? []).length}|${JSON.stringify(vermittler?.bieter?.ergebnis ?? null)}`,
   });
   const vermittlerAuftrag = (vermittler?.auftraege ?? []).find((z) => z.activePlayerId === activePlayerId) ?? null;
   // WECHSELSPERRE (23.12.): gerade verlängert heißt kein Verkauf; nur die Auflösung (kein Käufer, kein Erlös) bleibt.

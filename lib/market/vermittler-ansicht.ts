@@ -4,7 +4,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { interessePreisFuer } from "@/lib/market/interesse";
-import { mindestVorschlag, vermittlerBieterRegel } from "@/lib/market/vermittler-bieter";
+import { mindestVorschlag, vermittlerBieterRegel, vermittlerVersuche } from "@/lib/market/vermittler-bieter";
 import { VERMITTLER_GEBUEHR, vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
 import { vermittlerAngebotFuer, vermittlerVerkaufswert } from "@/lib/market/spielervermittler";
 import { vermittlerAngebotStand } from "@/lib/market/vermittler-stand";
@@ -24,6 +24,8 @@ export type VermittlerBieterAnsicht = {
   chanceBasis: number;
   ernste: number;
   gebuehrAnteil: number;
+  /** Aufträge für ihn in diesem Fenster („es spricht sich herum“). */
+  versuche: number;
   /** `null` = noch nicht losgeschickt. */
   ergebnis: VermittlerErgebnisAnsicht | null;
 };
@@ -45,8 +47,18 @@ export function vermittlerBieterAnsicht(gameState: GameState, teamId: string, ac
     chanceBasis: verkaufsChancen(gameState, [platz.playerId]).get(platz.playerId)?.vermittler ?? 0.5,
     ernste: interessePreisFuer(gameState, { playerId: platz.playerId, besitzerTeamId: teamId }).zahlen.ernste,
     gebuehrAnteil: VERMITTLER_GEBUEHR,
+    versuche: vermittlerVersuche(gameState, platz.playerId),
     ergebnis: auftrag ? ergebnisFuer(gameState, teamId, platz.playerId, auftrag.vermittler!) : null,
   };
+}
+
+/** Die Klubs, die beim Vermittler gerade für ihn bieten (leer ohne Auftrag oder ohne Angebot). */
+export function vermittlerBieterZeilen(gameState: GameState, teamId: string, playerId: string): BieterZeile[] {
+  if (!vermittlerBieterRegel(gameState)) return [];
+  const auftrag = (gameState.seasonState.verkaufVormerkungen ?? []).find((v) => v.teamId === teamId && v.playerId === playerId && v.vermittler?.mindestPreis);
+  if (!auftrag) return [];
+  const ergebnis = ergebnisFuer(gameState, teamId, playerId, auftrag.vermittler!);
+  return ergebnis.art === "bieter" ? ergebnis.bieter : [];
 }
 
 type Auftrag = NonNullable<NonNullable<GameState["seasonState"]["verkaufVormerkungen"]>[number]["vermittler"]>;

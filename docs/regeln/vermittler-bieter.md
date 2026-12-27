@@ -9,15 +9,18 @@ Konzept `/mnt/project-files/plan/markt-klubbeziehungen-27-12/konzept.md`, Abschn
 
 ## Regel
 
-- **Mindestpreis** (`verkaufVormerkungen[].vermittler.mindestPreis`): Vorschlag sind 90 % des Verkaufswerts heute, auf halbe C abgerundet. KI-Aufträge
+- **Mindestpreis** (`verkaufVormerkungen[].vermittler.mindestPreis`): Vorschlag sind 80 % des Verkaufswerts heute, auf halbe C abgerundet. KI-Aufträge
   nehmen das untere Ende ihrer Spanne (89 %).
-- **Echte Klubs:** alle KI-Teams, die Bedarf und Geld haben (`vermittlerKaeufer`), bei Menschen auch das Ausland. Ihre Grenze ist der höchste
-  Preis, den sie zahlen würden. Wer keinen Kaderplatz hat, bietet nicht. Das Ausland zahlt höchstens den Einzelpreis (89 bis 99 %) und treibt
-  nichts hoch, damit nicht mehr Geld von außen in die Welt kommt.
+- **Echte Klubs:** alle KI-Teams, die Bedarf und Geld haben (`vermittlerKaeufer`). Ihre Grenze ist der höchste Preis, den sie zahlen würden.
+  Wer keinen Kaderplatz hat, bietet nicht.
+- **Ausland ist nur der Notausgang** (27.12.), nur für Menschen und nur, wenn kein Klub unserer Ligen den Mindestpreis zahlt: je Spieler und Fenster
+  in der Hälfte der Fälle da, ein oder zwei Bieter, 70 bis 85 % des Verkaufswerts, je Verein höchstens zwei Spieler je Fenster.
+- **Es spricht sich herum** (`seasonState.vermittlerFenster`): ab dem zweiten Auftrag für denselben Spieler im selben Fenster zahlen alle je Versuch
+  10 % weniger (höchstens 30 %), das Ausland ist seltener da. Nachfragen nach Spieltagen zählen nicht als neuer Versuch.
 - **Wer auf der Seite „will ihn“ steht** und laut Klub-Plan aus der Kasse zahlt, wird immer angerufen: seine Grenze ist sein Höchstpreis,
   höchstens seine Kasse (sagt `vermittlerKaeufer` selbst mehr, gilt das). Klubs mit „Raten“ oder „erst verkaufen“ nur, wenn die eigene Rechnung sie findet.
-- **Preis** (`lib/market/vermittler-bieter.ts`): einer allein zahlt 89 bis 99 % des Verkaufswerts, mindestens den Mindestpreis. Mehrere überbieten
-  sich: Vorletzter plus 0,5 C, nie über die Grenze des Siegers. Keine Obergrenze nach Marktwert außer den Grenzen der Klubs.
+- **Preis** (`lib/market/vermittler-bieter.ts`): einer allein zahlt 89 bis 99 % des Verkaufswerts, mindestens den Mindestpreis, nie über seine Grenze.
+  Mehrere überbieten sich: Vorletzter plus 0,5 C. Keine Obergrenze nach Marktwert außer den Grenzen der Klubs.
 - **Keiner:** keine Gebühr, die Zählung nennt „brauchen keinen“, „haben das Geld nicht“, „zahlen keine X C“, „haben keinen Platz“. Er fragt nach jedem Spieltag neu.
 - 8 % Gebühr wie bisher. Verkauft wird nur mit Zusage (`vermittlerAngebot`); Angebot, Gegenforderung und Wechseltermin wie gehabt.
 - **Aufträge ohne Mindestpreis** (vor der Regel erteilt) laufen unverändert.
@@ -25,7 +28,8 @@ Konzept `/mnt/project-files/plan/markt-klubbeziehungen-27-12/konzept.md`, Abschn
 ## Anzeige
 
 `VermittlerBieterWege.tsx`, eingehängt über `VerkaufsWege.tsx` (Verkaufsfenster, Kaderansicht, „Wer ihn will“). Selbst verhandeln nennt keine
-Beträge: so kommen auf der Seite alle Preise aus einer Rechnung (Forderung links, Gebote rechts). „Chance in Worten“ ist eine Schätzung
+Beträge: so kommen auf der Seite alle Preise aus einer Rechnung (Forderung links, Gebote rechts). Wer beim Vermittler bietet, steht in der Mitte
+unter „Bietet“ und zählt als ernster Klub (`interesse-ansicht.ts`). „Chance in Worten“ ist eine Schätzung
 (`vermittler-chance-wort.ts`), das Ergebnis kommt aus den Klubs.
 
 ## Stempel
@@ -35,7 +39,7 @@ Beträge: so kommen auf der Seite alle Preise aus einer Rechnung (Forderung link
 
 ## Noch nicht gebaut (Konzept 4.2)
 
-Ladenhüter (Klubs beim nächsten Versuch vorsichtiger), sinkende Bindung des angebotenen Spielers, Antwort erst mit der nächsten Marktrunde.
+Sinkende Bindung des angebotenen Spielers, Antwort erst mit der nächsten Marktrunde.
 
 ## Prüfen
 

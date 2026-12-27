@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { TransferlisteKnopf } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { vorsichtFaktor } from "@/lib/market/vermittler-bieter";
 import { chanceWort } from "@/lib/market/vermittler-chance-wort";
 import type { BieterZeile, VermittlerBieterAnsicht } from "@/lib/market/vermittler-ansicht";
 import { pronomen } from "@/lib/text/pronomen";
@@ -20,22 +21,24 @@ import "./vermittler-bieter.css";
 const ZAHL = ["Kein", "Ein", "Zwei", "Drei", "Vier", "Fünf", "Sechs", "Sieben", "Acht", "Neun", "Zehn", "Elf", "Zwölf"];
 const zahl = (n: number) => ZAHL[n] ?? String(n);
 const klein = (text: string) => text.toLowerCase();
+/** „Einer braucht …“, nicht „Ein braucht …“. */
+const wie = (n: number) => (n === 1 ? "Einer" : zahl(n));
 
 function Wappen({ zeile, gameState }: { zeile: BieterZeile; gameState: GameState }) {
   const url = zeile.ausland ? null : getTeamLogoBrowserUrl(zeile.teamId, gameState.teams.find((t) => t.teamId === zeile.teamId)?.logoPath);
   if (url) return <img src={url} alt="" />;
-  return <i aria-hidden="true">{zeile.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 3)}</i>;
+  return <i aria-hidden="true">{zeile.name.split(/\s+/).filter((w) => !w.startsWith("(")).map((w) => w[0]).join("").slice(0, 3)}</i>;
 }
 
-/** „Elf Klubs angerufen. Sieben brauchen keinen wie ihn, vier haben das Geld nicht.“ */
-function keinerSatz(e: { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer: number; kaderVoll: number; mindestPreis: number }, ihn: string): string {
+/** „Elf Klubs angerufen. Sieben brauchen niemanden wie Grimbolt, vier haben kein Geld frei.“ */
+function keinerSatz(e: { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer: number; kaderVoll: number; mindestPreis: number }, name: string): string {
   if (e.gefragt === 0) return "Es war kein Klub zu erreichen.";
   const gruende = [
-    ...(e.ohneBedarf > 0 ? [`${klein(zahl(e.ohneBedarf))} ${e.ohneBedarf === 1 ? "braucht" : "brauchen"} keinen wie ${ihn}`] : []),
-    ...(e.ohneGeld > 0 ? [`${klein(zahl(e.ohneGeld))} ${e.ohneGeld === 1 ? "hat" : "haben"} das Geld nicht`] : []),
-    ...(e.zuTeuer > 0 ? [`${klein(zahl(e.zuTeuer))} ${e.zuTeuer === 1 ? "zahlt" : "zahlen"} keine ${betragC(e.mindestPreis)}`] : []),
+    ...(e.ohneBedarf > 0 ? [`${klein(wie(e.ohneBedarf))} ${e.ohneBedarf === 1 ? "braucht" : "brauchen"} niemanden wie ${name}`] : []),
+    ...(e.ohneGeld > 0 ? [`${klein(wie(e.ohneGeld))} ${e.ohneGeld === 1 ? "hat" : "haben"} kein Geld frei`] : []),
+    ...(e.zuTeuer > 0 ? [`${klein(wie(e.zuTeuer))} ${e.zuTeuer === 1 ? "zahlt" : "zahlen"} keine ${betragC(e.mindestPreis)}`] : []),
   ];
-  if (e.kaderVoll > 0) gruende.push(`${klein(zahl(e.kaderVoll))} ${e.kaderVoll === 1 ? "hat" : "haben"} keinen Platz im Kader`);
+  if (e.kaderVoll > 0) gruende.push(`${klein(wie(e.kaderVoll))} ${e.kaderVoll === 1 ? "hat" : "haben"} keinen Platz im Kader`);
   const satz = gruende.join(", ");
   return `${zahl(e.gefragt)} ${e.gefragt === 1 ? "Klub" : "Klubs"} angerufen.${satz ? ` ${satz.charAt(0).toUpperCase()}${satz.slice(1)}.` : ""}`;
 }
@@ -106,10 +109,11 @@ export default function VermittlerBieterWege(props: {
             <button type="button" className="knopf" onClick={() => stelle(0.5)} aria-label="Mindestpreis erhöhen" data-testid="tm-vb-plus">+</button>
           </div>
           <p>Er ruft jeden Klub an, der Bedarf und Geld hat{props.gameState?.schattenWelt ? ", auch im Ausland" : ""}. Die Antwort steht gleich hier und im Postfach, danach fragt er nach jedem Spieltag neu.</p>
+          {ansicht.versuche > 0 ? <p data-testid="tm-vb-herum">Er war in diesem Fenster schon unterwegs. Das hat sich herumgesprochen, die Klubs sind vorsichtiger.</p> : null}
           <div className="vb-unten">
             <div className="vb-chance" data-testid="tm-vb-chance">
               <span>Chance, dass er jemanden findet</span>
-              <b>{chanceWort({ basis: ansicht.chanceBasis, ernste: ansicht.ernste, mindestPreis: mindest, verkaufswert: ansicht.verkaufswert })}</b>
+              <b>{chanceWort({ basis: ansicht.chanceBasis * vorsichtFaktor(ansicht.versuche + 1) ** 3, ernste: ansicht.ernste, mindestPreis: mindest, verkaufswert: ansicht.verkaufswert })}</b>
             </div>
             <button type="button" className={`knopf haupt${sperre ? " zu" : ""}`} disabled={Boolean(sperre) || props.busy} onClick={() => props.onLosschicken(mindest)} data-testid="tm-vb-losschicken">Losschicken</button>
             {sperre ? <small>{sperre}</small> : null}
@@ -118,8 +122,8 @@ export default function VermittlerBieterWege(props: {
       ) : e.art === "keiner" ? (
         <>
           <h3 data-testid="tm-vb-keiner">Niemand beißt an</h3>
-          <p className="vb-gross">{keinerSatz(e, pr.ihn)}</p>
-          <p>Das kostet nichts. Er fragt nach jedem Spieltag wieder, mit mindestens {betragC(e.mindestPreis)}.</p>
+          <p className="vb-gross">{keinerSatz(e, props.name.split(" ")[0]!)}</p>
+          <p>Das kostet nichts, er fragt nach jedem Spieltag wieder mit mindestens {betragC(e.mindestPreis)}. Aber es spricht sich herum: Schickst du ihn in diesem Fenster noch einmal los, bieten die Klubs weniger.</p>
           <div className="vb-unten">
             <button type="button" className="knopf haupt" disabled={!props.darfVerwalten || props.busy} onClick={props.onZurueck} data-testid="tm-vb-preis-aendern">Anderen Preis versuchen</button>
             {liste}

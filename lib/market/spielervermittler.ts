@@ -15,6 +15,7 @@
  * sobald es im Spiel gefuehrt wird (`altersZuschlag`, heute 0). Verletzte nimmt der Vermittler nicht (Meta-Gaming).
  * Mehrspieler: je Team getrennt, hoechstens `VERMITTLER_MAX_JE_TEAM` zugleich.
  */
+import { merkeVermittlerVersuch } from "@/lib/market/vermittler-bieter";
 import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { VERMITTLER_VW_MAX, VERMITTLER_VW_MIN, VERMITTLER_VW_SCHAETZUNG, vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
@@ -209,10 +210,11 @@ export function bucheVermittler(
         vermittler,
       };
   const liste = vorhanden ? bisher.map((v) => (v === vorhanden ? vormerkung : v)) : [...bisher, vormerkung];
+  const zaehle = (stand: GameState) => (vermittler.mindestPreis != null ? merkeVermittlerVersuch(stand, platz.playerId) : stand);
   return {
     ok: true,
     vormerkung,
-    gameState: { ...gameState, seasonState: { ...gameState.seasonState, verkaufVormerkungen: liste } },
+    gameState: zaehle({ ...gameState, seasonState: { ...gameState.seasonState, verkaufVormerkungen: liste } }),
   };
 }
 

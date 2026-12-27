@@ -9,7 +9,7 @@ import { bucheVermittler } from "@/lib/market/spielervermittler";
 import { sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
 import { legeVermittlerAngebote } from "@/lib/market/vermittler-angebot";
 import { vermittlerBieterAnsicht } from "@/lib/market/vermittler-ansicht";
-import { BIETER_SCHRITT, bieterAuktion, mindestVorschlag } from "@/lib/market/vermittler-bieter";
+import { BIETER_SCHRITT, bieterAuktion, vorsichtFaktor, mindestVorschlag } from "@/lib/market/vermittler-bieter";
 import { chanceWort } from "@/lib/market/vermittler-chance-wort";
 
 describe("bieterAuktion", () => {
@@ -39,7 +39,7 @@ describe("bieterAuktion", () => {
   });
 
   it("Vorschlag und Chance in Worten", () => {
-    expect(mindestVorschlag(30.74)).toBe(27.5);
+    expect(mindestVorschlag(30.74)).toBe(24.5);
     const stand = { basis: 0.6, ernste: 1, verkaufswert: 30 };
     expect(chanceWort({ ...stand, mindestPreis: 30 })).toBe("sehr gut");
     expect(chanceWort({ ...stand, mindestPreis: 45 })).toBe("schwach");
@@ -124,5 +124,11 @@ describe("Vermittler mit Bietern im Spielstand", () => {
     const gs = schicken(s, 5);
     expect(gs.seasonState.verkaufVormerkungen![0]!.vermittler!.mindestPreis).toBeUndefined();
     expect(vermittlerBieterAnsicht(gs, s.ich, s.activePlayerId)).toBeNull();
+  });
+});
+
+describe("es spricht sich herum", () => {
+  it("der erste Versuch zählt voll, danach je 10 % weniger, höchstens 30 %", () => {
+    expect([0, 1, 2, 3, 4, 9].map((n) => Math.round(vorsichtFaktor(n) * 10) / 10)).toEqual([1, 1, 0.9, 0.8, 0.7, 0.7]);
   });
 });
