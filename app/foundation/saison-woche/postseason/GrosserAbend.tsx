@@ -1,7 +1,7 @@
 "use client";
 
 /** Der Abend selbst, bildschirmfüllend (Bilder 4, 4b, 4c): Tabelle, Ehrungen, deine drei Momente. */
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -47,6 +47,19 @@ export default function GrosserAbend({
     onFertig();
     if (meinMensch?.status !== "fertig") void fertig.melde(halt.woche.nr, true);
   };
+
+  // Die Leertaste drückt den großen Knopf; der Abend liegt über der Seite, deren „Weiter“ hier nicht gemeint ist.
+  useEffect(() => {
+    const taste = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target as HTMLElement | null)?.closest("input,textarea,select,[contenteditable='true']")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!fertig.laeuft) weiter();
+    };
+    window.addEventListener("keydown", taste, true);
+    return () => window.removeEventListener("keydown", taste, true);
+  });
 
   return createPortal(
     <div className="dwoche dpo-abend" role="dialog" aria-label={AKTE[akt].titel} data-testid="grosser-abend" data-akt={akt}>
@@ -189,7 +202,7 @@ function Tabelle({ kontext, daten, schicksal }: { kontext: WochenSeitenProps; da
                   <Logo url={z.logoUrl} />
                   {z.name}
                 </td>
-                <td>{z.punkte ?? "–"}</td>
+                <td>{z.punkte?.toLocaleString("de-DE") ?? "–"}</td>
               </tr>
             ))}
           </tbody>
