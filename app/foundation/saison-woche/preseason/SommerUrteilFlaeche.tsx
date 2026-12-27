@@ -11,7 +11,7 @@ import { sommerOptionen } from "@/lib/finance/sommer-urteil";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getRosterEntryDisplaySalary } from "@/lib/foundation/tabs/season-stand-render-helpers";
 import { sommerEinkaeufe, vorstandGesicht, zieleDerVorsaison } from "@/lib/foundation/saison-woche/sommer-geld-modell";
-import { getLeagueOf } from "@/lib/season/league-split";
+import { getTeamApronSalaryBase, resolveSeasonApronLinesForTeam } from "@/lib/season/apron-service";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 
 import "../sommer-geld.css";
@@ -30,7 +30,18 @@ const WORT: Record<SommerUrteilAntwort, string> = {
   ablehnen: "Dann eben nicht. Ich merke mir das.",
 };
 
-function urteilsSaetze(urteil: SommerUrteil, lage: { kasse: number; gehalt: number; liga: string }): { blase: string; satz: string } {
+type ApronLage = { name: "1st Apron" | "2nd Apron"; linie: number; ueber: number };
+
+/** Die Gehaltsgrenze, über der der Klub liegt (sonst die erste), mit denselben Zahlen wie die Finanzseite. */
+function apronLage(gameState: GameState, teamId: string): ApronLage & { basis: number; deutlich: boolean } {
+  const basis = getTeamApronSalaryBase(gameState, teamId);
+  const { line1, line2 } = resolveSeasonApronLinesForTeam(gameState, teamId);
+  const zweite = line2 > 0 && basis > line2 + 0.05;
+  const linie = zweite ? line2 : line1;
+  return { basis, name: zweite ? "2nd Apron" : "1st Apron", linie, ueber: linie > 0 ? basis - linie : 0, deutlich: line1 > 0 && basis > line1 * 1.05 };
+}
+
+function urteilsSaetze(urteil: SommerUrteil, lage: { kasse: number; gehalt: number; apron: ApronLage }): { blase: string; satz: string } {
   if (urteil.antwort) {
     const satz: Record<SommerUrteilAntwort, string> = {
       nehmen: `${c(urteil.betrag)} mehr für Einkäufe.`,
@@ -46,11 +57,11 @@ function urteilsSaetze(urteil: SommerUrteil, lage: { kasse: number; gehalt: numb
   }
   // Warum er so entscheidet: ein bis zwei Zeilen mit den zwei Zahlen, die zählen.
   const kasse = `In der Kasse liegen ${c(lage.kasse)}, die Notreserve wäre ${c(urteil.reserve)}.`;
-  const gehaelter = `Die Gehälter liegen bei ${c(lage.gehalt)}, ${lage.liga} trägt ${c(urteil.linie)}.`;
+  const gehaelter = `Die Gehälter liegen bei ${c(lage.gehalt)}, der ${lage.apron.name} bei ${c(lage.apron.linie)}.`;
   if (urteil.urteil === "drauf") return { blase: "Es ist Luft in der Kasse. Nutzt sie.", satz: `${kasse} Es bleibt genug übrig, er gibt ${c(urteil.betrag)} mehr frei.` };
   if (urteil.urteil === "bleibt") {
-    const knapp = urteil.linie > 0 && urteil.gehalt > urteil.linie ? `nur knapp über dem, was ${lage.liga} trägt` : `für ${lage.liga} im Rahmen`;
-    return { blase: "Der Sommer war in Ordnung. Weiter so.", satz: `${kasse} Die Gehälter von ${c(lage.gehalt)} sind ${knapp}. Er lässt alles, wie es ist.` };
+    const knapp = lage.apron.ueber > 0.05 ? `liegen nur knapp über dem ${lage.apron.name}` : `liegen unter dem ${lage.apron.name}`;
+    return { blase: "Der Sommer war in Ordnung. Weiter so.", satz: `${kasse} Die Gehälter von ${c(lage.gehalt)} ${knapp}. Er lässt alles, wie es ist.` };
   }
   const gehalt = urteil.linie > 0 && urteil.gehalt > urteil.linie;
   return {
@@ -125,19 +136,18 @@ export default function SommerUrteilFlaeche({
   const optionen = sommerOptionen(gameState, teamId);
   const { charakter, bild } = vorstandGesicht(gameState, teamId);
   const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
-  const ueber = urteil.linie > 0 ? urteil.gehalt - urteil.linie : 0;
   const sponsor = getTeamSponsorContract(gameState, teamId);
   const vertrauen = stand.vertrauen ?? 5;
   const ziele = zieleDerVorsaison(gameState, teamId);
-  const liga = getLeagueOf(gameState, teamId) === "liga2" ? "Liga 2" : "Liga 1";
+  const apron = apronLage(gameState, teamId);
   // Dieselbe Zahl wie oben in der Kopfzeile. Weicht die Zahl, mit der die Liga rechnet, ab (Handgeld, Jahresschnitt), sagt die Kachel das.
   const spielerVonId = new Map(gameState.players.map((p) => [p.id, p] as const));
   const kopfGehalt = gameState.rosters
     .filter((r) => r.teamId === teamId)
     .reduce((summe, r) => summe + (spielerVonId.has(r.playerId) ? Number(getRosterEntryDisplaySalary(r, spielerVonId.get(r.playerId)) ?? 0) : 0), 0);
-  const jahresschnitt = Math.abs(urteil.gehalt - kopfGehalt) >= 0.5;
-  const gehaltGezeigt = jahresschnitt ? urteil.gehalt : kopfGehalt;
-  const { blase, satz } = urteilsSaetze(urteil, { kasse, gehalt: gehaltGezeigt, liga });
+  const jahresschnitt = Math.abs(apron.basis - kopfGehalt) >= 0.5;
+  const gehaltGezeigt = jahresschnitt ? apron.basis : kopfGehalt;
+  const { blase, satz } = urteilsSaetze(urteil, { kasse, gehalt: gehaltGezeigt, apron });
 
   return (
     <>
@@ -163,10 +173,10 @@ export default function SommerUrteilFlaeche({
             <b className="dsg-c">{c(kasse)}</b>
             <span>Notreserve wäre {c(urteil.reserve)}</span>
           </li>
-          <li className={ueber > urteil.linie * 0.05 ? "is-rot" : ueber > 0.05 ? "is-warn" : undefined}>
+          <li className={apron.deutlich ? "is-rot" : apron.ueber > 0.05 ? "is-warn" : undefined}>
             <small>{jahresschnitt ? "Gehälter im Jahresschnitt" : "Gehälter"}</small>
             <b className="dsg-c">{c(gehaltGezeigt)}</b>
-            <span>{ueber > 0.05 ? `${c(ueber)} über dem, was ${liga} trägt` : `für ${liga} im Rahmen`}</span>
+            <span>{apron.ueber > 0.05 ? `${c(apron.ueber)} über dem ${apron.name}` : `unter dem ${apron.name}`}</span>
           </li>
           <li className={sponsor ? undefined : "is-leise"}>
             <small>Sponsor</small>
