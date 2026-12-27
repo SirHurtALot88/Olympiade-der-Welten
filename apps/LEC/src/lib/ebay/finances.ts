@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { getAccessToken } from "./oauth";
-import { ladeOderErzeugeSchluessel, signiereAnfrage, type SignierSchluessel } from "./signatur";
+import { ladeOderErzeugeSchluessel, signiereAnfrage, type SignierSchluessel, type SignierVariante } from "./signatur";
 
 /**
  * eBay-Guthaben (Chris 09.12.2026: „prüfen, ob du die offenen Zahlungen von eBay ziehen und anzeigen kannst, also das, was man sich
@@ -63,8 +63,8 @@ export function parseAuszahlungen(body: { payouts?: { payoutDate?: string; amoun
   return (body.payouts ?? []).map((p) => ({ datum: p.payoutDate ?? null, betrag: zahl(p.amount), status: p.payoutStatus ?? null }));
 }
 
-async function hole<T>(url: string, token: string, fetchFn: FetchFn, signer?: SignierSchluessel): Promise<T> {
-  const signatur = signer ? signiereAnfrage(signer, { method: "GET", url }) : {};
+async function hole<T>(url: string, token: string, fetchFn: FetchFn, signer?: SignierSchluessel, variante?: SignierVariante): Promise<T> {
+  const signatur = signer ? signiereAnfrage(signer, { method: "GET", url, variante }) : {};
   const res = await fetchFn(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "X-EBAY-C-MARKETPLACE-ID": "EBAY_DE", ...signatur } });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
@@ -140,12 +140,12 @@ export interface EbayTransaktion {
  * Transaktionen (Verkäufe, Gebühren, Gutschriften) je Zeitraum, nur lesend. Datum als UTC-Zeitraum, z. B.
  * `von` = "2026-12-01", `bis` = "2026-12-21" (bis ausschließlich). Blättert über `offset`.
  */
-export async function holeTransaktionen(token: string, von: string, bis: string, fetchFn: FetchFn = fetch, signer?: SignierSchluessel): Promise<EbayTransaktion[]> {
+export async function holeTransaktionen(token: string, von: string, bis: string, fetchFn: FetchFn = fetch, signer?: SignierSchluessel, variante?: SignierVariante): Promise<EbayTransaktion[]> {
   const out: EbayTransaktion[] = [];
   for (let offset = 0; offset < 10_000; offset += 200) {
     const filter = `transactionDate:[${von}T00:00:00.000Z..${bis}T00:00:00.000Z]`;
     const url = `${FINANCES_BASE}/transaction?filter=${encodeURIComponent(filter)}&limit=200&offset=${offset}`;
-    const body = await hole<{ transactions?: { orderId?: string; transactionType?: string; transactionDate?: string; amount?: Betrag; totalFeeAmount?: Betrag; bookingEntry?: string }[]; next?: string }>(url, token, fetchFn, signer);
+    const body = await hole<{ transactions?: { orderId?: string; transactionType?: string; transactionDate?: string; amount?: Betrag; totalFeeAmount?: Betrag; bookingEntry?: string }[]; next?: string }>(url, token, fetchFn, signer, variante);
     const liste = body.transactions ?? [];
     for (const t of liste) {
       const vorzeichen = t.bookingEntry === "DEBIT" ? -1 : 1;
