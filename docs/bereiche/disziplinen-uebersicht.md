@@ -1,7 +1,7 @@
 # Steckbrief: Die 20 Disziplinen (Übersicht)
 
 ## Ziel
-Jede der 20 Disziplinen besteht den Kontakt-Check der Bibel, hat mindestens zwei klar verschiedene Varianten und Team- und Solo-Wertung, läuft im 2,5D-Look und dauert 3 bis 5 Minuten. Details je Disziplin folgen später als eigene Steckbriefe (Gruppen, Opus-Konzepte).
+Jede der 20 Disziplinen besteht den Kontakt-Check der Bibel, hat mindestens zwei klar verschiedene Varianten und Team- und Solo-Wertung, läuft im 2,5D-Look und dauert höchstens 3, eher 2 Minuten (Chris 26.12.). Details je Disziplin folgen später als eigene Steckbriefe (Gruppen, Opus-Konzepte).
 
 ## Bibel-Leitplanken
 - „Jede Disziplin muss bestehen (Kontakt-Check)“ Punkte 1 bis 9, besonders 8: mindestens zwei Varianten; ergibt Solo keinen Sinn, kommt eine dritte dazu (Basketball Streetball 1v1).

@@ -112,6 +112,7 @@ import { stempleKiFehlkaufNeuesSpiel } from "@/lib/resolve/ki-fehlkauf";
 import { stempleArenaSpreizungNeuesSpiel } from "@/lib/resolve/arena-spreizung";
 import { stemplePlatzLeistungNeuesSpiel } from "@/lib/resolve/platz-leistung";
 import { stempleIspyRuheNeuesSpiel } from "@/lib/resolve/ispy-ruhe";
+import { stempleDirtySportNeuesSpiel } from "@/lib/resolve/dirty-sport";
 import { stempleGeldVerteilungNeuesSpiel } from "@/lib/resolve/geld-verteilung";
 import { stempleMvsSkalaNeuesSpiel } from "@/lib/resolve/mvs-skala";
 import { stempleLaufzeitPlanNeuesSpiel } from "@/lib/resolve/laufzeit-plan";
@@ -298,7 +299,8 @@ const TAKESHI_TEXT = { alt: "Takeshi alt", lang: "Takeshi lang", weit: "Takeshi 
  * Setzt auf den frisch gebauten Stand dieselben Lade-Stempel, die der Server beim ersten Laden des Spielstands setzt
  * (Ausschnitt aus `save-repository.ts`, nur die reinen Stempel, ohne Persistenz). Danach lesen die Resolver wie im echten Spiel.
  */
-function mitLadeStempeln(gameState: GameState): GameState {
+function mitLadeStempeln(eingang: GameState): GameState {
+  const gameState = stempleDirtySportNeuesSpiel(eingang);
   return stempleSpielzeitRegel(
     stempleDauerRegel(
       stempleKaderRegel(

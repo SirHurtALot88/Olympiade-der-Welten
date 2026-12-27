@@ -122,6 +122,24 @@
       "inhalt": "Charakter-Baustein: vier Anweisungen, Folgen oder Eigensinn, Neigungsfaktoren; Stempel charakterAnweisungen; docs/regeln/charakter-anweisungen.md"
     },
     {
+      "datei": "20-07-kern-dirty-sport.js",
+      "anker": "  // ==================== DIRTY-SPORT-BAUSTEIN (27.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Dirty-Sport-Baustein: Streitlust, Wunsch hin/weg, Spannung, Tackling, Rangelei, Duell, Beschützer, Schiri, Nachlese; Stempel dirtySport; docs/regeln/dirty-sport.md"
+    },
+    {
+      "datei": "20-08-kern-dirty-sport-szene.js",
+      "anker": "  // ==================== DIRTY-SPORT-SZENE (27.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Dirty-Sport-Bild: Kamera auf das Duell, Rest abgedunkelt, Namen, Kraft-Anzeige, Rufe, Karten"
+    },
+    {
       "datei": "30-01-feldspiel-art-kopf.js",
       "anker": "  // DAS BUeHNE-CHASSIS.",
       "davor": 1,

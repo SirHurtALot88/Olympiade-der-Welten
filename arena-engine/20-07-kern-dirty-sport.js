@@ -1,0 +1,591 @@
+  // ==================== DIRTY-SPORT-BAUSTEIN (27.12.): STOSSEN, RANGELN, DUELL, BESCHUETZEN ====================
+  // Einmal gebaut, fuer alle Disziplinen. Anschluss (sechs Fragen): docs/regeln/dirty-sport.md. Zahlen und Woerter stehen NUR hier; das Bild dazu in 20-08.
+  // SPIELER SUCHEN DIE KONFRONTATION SELBST (Chris 27.12.): jeder hat eine STREITLUST aus Persoenlichkeit und Eigenschaften (kein neuer Wert). Er sucht Streit und laeuft zum
+  // Gegner, nimmt an, weicht aus oder fluechtet hinter einen Beschuetzer. Der Kern WUENSCHT nur "hin" oder "weg" (dsWunsch); LAUFEN muss die Disziplin, und wer laeuft, arbeitet
+  // nicht. Er bewegt NIE selbst eine Figur und ein Stoss passiert nur, wenn beide in Rechnung UND Bild wirklich nebeneinander stehen. Kosten der Szenen sagt er der Disziplin.
+  // Eigener Zufallsstrom (nie rr(), nie Math.random()); der Zustand lebt im Objekt `d` je Spiel, nichts an Laeufer-/Spielerobjekten; Pruegeln gibt nie Punkte.
+  // KOENNEN ist getrennt von WOLLEN (Gesamtkonzept Teil 4, 4 und 5): vier DRECK-EIGNUNGEN aus den vorhandenen Attributen `p.a` entscheiden, wer gewinnt (Zuschlagen gegen
+  // Einstecken, Tricksen gegen Beschuetzen); STREITLUST, SKRUPEL (Fairness) und BEHERRSCHUNG (Disziplin, Professionalitaet) entscheiden, was einer tut.
+  // Liest nur vorhandene Werte: Attribute `p.a`, kontaktProfil (20-02), Beziehungen `p.bz` (20-05), Persoenlichkeit `p.cw` und Anweisungen (20-06). Kein neuer Wert zum Pflegen.
+  // STEMPEL: aktiv nur unter `formatByDisciplineId.dirtySport==="neu"` (lib/resolve/dirty-sport.ts, vorerst aus, `OLY_DIRTY_SPORT`).
+  const DS=Object.freeze({
+    nahM:2.0,            // echte Naehe (Disziplin darf enger: Zeitfahren 1,4)
+    rufM:6.0,            // so weit laeuft ein Beschuetzer los
+    anlaufS:4,           // nach so vielen Sekunden gibt er auf
+    wartenS:10,          // so lange schwelt ein Duell, das auf die freie Buehne wartet
+    wahlS:1.0,           // so oft ueberlegt jeder neu, ob er Streit sucht oder ihm ausweicht
+    jagdS:6,             // so lange verfolgt einer seinen Gegner, dann laesst er ab
+    ausweichS:3,         // so lange dauert ein Ausweichen
+    ausweichM:3.0, hinterM:1.2,
+    sichtM:12,           // weiter weg sucht keiner Streit
+    // STREITLUST, eine gemeinsame Antwort auf „ist er streitlustig?“ (Konzept 4c). Die Gewichte sind ein noch nicht erprobter STARTWERT, nur hier aendern.
+    streitlust:Object.freeze({grund:50, kb:0.35, agg:0.6, aw:0.25, ner:0.1}),
+    lust:Object.freeze({suchen:60, meidet:40, breite:5, jeWahl:0.4, frust:12, frustHalbwertS:60}),
+    angeschlagenS:8,     // so lange nach einer Szene gilt einer als angeschlagen (Beute fuer Opportunisten)
+    erholungS:8,         // nach einer Szene ist die Lust erst langsam wieder da
+    spannung:Object.freeze({stoss:22, klau:26, freund:30, spott:15, knapp:12, foul:30, rivaleStart:0.5, halbwertS:25, nachSzene:0.25}),
+    stufe:Object.freeze({rangelei:35, duell:68}),
+    haeufigkeit:Object.freeze({normal:1, selten:0.35, "sehr-selten":0.12}),
+    duellBremse:0.7,     // weiche Bremse: jedes schon geschlagene Duell macht das naechste unwahrscheinlicher
+    tackling:Object.freeze({dauerS:1.3, benommenS:1.6, stolperS:0.9}),
+    rangelei:Object.freeze({dauerS:Object.freeze([3,5]), benommenS:1.5}),
+    duell:Object.freeze({dauerS:Object.freeze([8,15]), schlagS:1.3, verlust:Object.freeze([0.08,0.18]), benommenS:4, knapp:0.15}),
+    // DRECK-EIGNUNGEN (vier Balken im Profil). Die Eignungsmatrix der Disziplinen bleibt davon unberuehrt.
+    eignung:Object.freeze({
+      zuschlagen:Object.freeze({power:0.45, torment:0.35, dexterity:0.20}),
+      einstecken:Object.freeze({health:0.45, will:0.30, stamina:0.25}),
+      tricksen:Object.freeze({dexterity:0.40, intelligence:0.35, awareness:0.25}),
+      beschuetzen:Object.freeze({awareness:0.35, health:0.35, determination:0.30})
+    }),
+    // SKRUPEL aus Fairness: bis `ohne` greift einer in die Trickkiste, ab `mit` spielt er sauber; dazwischen fliessend (Mitte, Breite). `bonus` = wie viel ein dreckiger Stoss besser sitzt.
+    skrupel:Object.freeze({ohne:40, mit:60, mitte:35, breite:8, max:0.5, bonus:6, raubeinHilft:0.6}),
+    // SCHIRI: er sieht gut die Haelfte; wen er schon ermahnt oder verwarnt hat, hat er im Blick.
+    schiri:Object.freeze({sieht:0.55, imBlick:0.2}),
+    trickS:1.2,
+    abschirmenS:2.4,
+    hilfeS:2.4,
+    verliererAufschlag:1.2   // der Verlierer zahlt nur ein wenig mehr
+  });
+  function dsAn(){ const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.dirtySport==="neu"; }
+  // NEUES SPIEL. `c` ist der Stecker der Disziplin:
+  //   saat, ort(u) -> {x,y} in Metern (Rechnung), bild(u) -> {x,y} in Metern (gezeigt, Standard = ort), frei(u) -> darf er gerade handeln,
+  //   nutzen(a,b) -> -1..1 (was es A bringt, B jetzt zu stoeren, abzueglich dessen, was A dabei verpasst), gegenwehr(b,a) -> -1..1 (optional),
+  //   kosten(u,{art,sek,verloren}), erlaubt(art,a,b) oder {tackling:false,...}, haeufigkeit, nahM, rufM, bonus(u,art) -> Lage-Vorteil auf eine Dreck-Eignung,
+  //   duellKarten "anfaenger"|"beide"|"keine", sehChance(u,sorte) -> 0..1 (Schiri), melde(ereignis), schiri(vorfall), muede(u) -> 0..1,
+  //   angeschlagen(u), abgelenkt(u) -> bool, sichtM, ereignis(e) (s. dsEreignis)  (alles ausser saat, ort und frei ist optional)
+  function dsNeu(c){
+    let s=(normalisiereSaat(c.saat)^0x44535054)>>>0;
+    const rr=()=>{ s=(s+0x6D2B79F5)>>>0; let z=s; z=Math.imul(z^(z>>>15),z|1); z^=z+Math.imul(z^(z>>>7),z|61); return ((z^(z>>>14))>>>0)/4294967296; };
+    return {c, rr, t:0, figuren:new Map(), spannung:new Map(), szenen:[], helfer:[], wuensche:new Map(), wartend:[], protokoll:[], ereignisse:[], zeichen:[], nachbild:null, nr:0, duelle:0};
+  }
+  // Spieler anmelden: `p` = Rohdaten (tp/tn/cw/bz, Persoenlichkeit), `seite` = Teamkennung.
+  function dsFigur(d,u,{name,seite,p}){
+    const roh=p||{};
+    const nr=d.figuren.size, profil=kontaktProfil(roh);
+    d.figuren.set(u,{u,nr,name,seite,p:roh,profil,lust:dsStreitlust(roh,profil),frust:0,wahl:(nr%5)*DS.wahlS/5,benommenBis:0,liegt:false,letzte:-1e9,gelb:0,zeit:0,raus:false,
+      ermahnt:0, trickBis:-1e9, trickZu:null,
+      z:{tackling:0,getackelt:0,dreckig:0,trick:0,rangelei:0,duell:0,duellSieg:0,geschuetzt:0,geholfen:0,ermahnt:0,gelb:0,zeitstrafe:0,rot:0,sek:0,gesucht:0,gewichen:0,anlaufS:0,ausweichS:0}});
+  }
+  // STREITLUST auf einer Skala um 50: Kontaktbereitschaft, Aggressivitaet (wie im Profil), Ausweichneigung, Nervenstaerke. Ohne `cw` zaehlt 50.
+  function dsStreitlust(p,pr){
+    const G=DS.streitlust, q=pr||kontaktProfil(p);
+    return G.grund+G.kb*(q.kb-50)+G.agg*(chaWert(p,"AGG")-50)-G.aw*(q.aw-50)+G.ner*(chaWert(p,"NER")-50);
+  }
+  const dsOpportunist=(f)=>f.profil.pers==="opportunist";
+  // DRECK-EIGNUNG "zuschlagen" | "einstecken" | "tricksen" | "beschuetzen", 1..100 aus den Attributen. Ohne Attribut-Bogen zaehlt 50.
+  function dsEignung(p,art){
+    const G=DS.eignung[art], a=p&&p.a;
+    let summe=0, gewicht=0;
+    for(const k in G){ const v=a?a[k]:null; if(typeof v==="number"&&isFinite(v)){ summe+=G[k]*v; gewicht+=G[k]; } }
+    return gewicht>0?summe/gewicht:50;
+  }
+  // Dasselbe fuer eine angemeldete Figur, plus Lage-Vorteil der Disziplin (`c.bonus`, z. B. Stand am Hang).
+  const dsWert=(d,u,art)=>dsEignung(dsVon(d,u).p,art)+(d.c.bonus?d.c.bonus(u,art):0);
+  const dsSkrupel=(f)=>chaWert(f.p,"FAI");
+  // Wie leicht einer in die Trickkiste greift (0..1), fliessend.
+  const dsDreckLust=(f)=>1/(1+Math.exp((dsSkrupel(f)-DS.skrupel.mitte)/DS.skrupel.breite));
+  const dsBeherrschung=(f)=>(f.profil.di+chaWert(f.p,"PRO"))/2;
+  // Was gezeigte Karten und Ermahnungen bremsen: wer sich im Griff hat, haelt inne; wer nicht, legt nach.
+  const dsStrafLast=(f)=>(f.gelb+f.zeit+0.5*f.ermahnt)*(dsBeherrschung(f)/50);
+  // WAS FUER EINER (fuer Anzeige und Texte; im Spiel entscheidet fliessend die Zahl).
+  function dsTyp(d,u){
+    const f=dsVon(d,u);
+    if(dsOpportunist(f))return "gelegenheit";
+    const skrupel=dsSkrupel(f), ohne=skrupel<=DS.skrupel.ohne, mit=skrupel>=DS.skrupel.mit;
+    if(f.lust>=DS.lust.suchen)return ohne?"dreckskerl":mit?"raubein":"streithahn";
+    if(ohne)return "schlitzohr";
+    if(f.lust<=DS.lust.meidet)return "ausweicher";
+    return f.profil.schutz?"beschuetzer":mit?"sportsmann":"sportler";
+  }
+  // Angeschlagen oder abgelenkt: frisch aus einer Szene, oder die Disziplin sagt es.
+  function dsAngeschlagen(d,u){
+    const f=dsVon(d,u);
+    return d.t-f.letzte<DS.angeschlagenS||!!(d.c.angeschlagen&&d.c.angeschlagen(u))||!!(d.c.abgelenkt&&d.c.abgelenkt(u));
+  }
+  // WEICHE BREMSE: jeder erfolglose Versuch nimmt Lust, sie kommt langsam wieder.
+  const dsFrust=(d,u)=>{ const f=dsVon(d,u); if(f)f.frust+=1; };
+  const dsVon=(d,u)=>d.figuren.get(u)||null;
+  const dsAbstand=(o,a,b)=>{ const x=o(a), y=o(b); return Math.hypot(x.x-y.x,x.y-y.y); };
+  // NAEHE: in Rechnung UND Bild. Ohne sie passiert nichts.
+  function dsAbstandM(d,a,b){ return Math.max(dsAbstand(d.c.ort,a,b), d.c.bild?dsAbstand(d.c.bild,a,b):0); }
+  function dsNah(d,a,b){ return dsAbstandM(d,a,b)<=(d.c.nahM??DS.nahM); }
+  function dsErlaubt(d,art,a,b){
+    const e=d.c.erlaubt;
+    if(typeof e==="function")return e(art,a,b)!==false;
+    return !e||e[art]!==false;
+  }
+  const dsSzeneVon=(d,u)=>d.szenen.find(s=>s.a===u||s.b===u)||null;
+  const dsHelferVon=(d,u)=>d.helfer.find(h=>h.u===u)||null;
+  const dsBenommen=(d,u)=>{ const f=dsVon(d,u); return f?Math.max(0,f.benommenBis-d.t):0; };
+  const dsRaus=(d,u)=>!!(dsVon(d,u)||{}).raus;
+  // Gebunden = er kann gerade nichts Neues anfangen (Szene, unterwegs als Beschuetzer, benommen, vom Platz). Wer nur sucht oder ausweicht (dsWunsch), ist NICHT gebunden.
+  function dsGebunden(d,u){ return !!(dsSzeneVon(d,u)||dsHelferVon(d,u)||dsBenommen(d,u)>0||dsRaus(d,u)); }
+  const dsBereit=(d,u)=>!dsGebunden(d,u)&&d.c.frei(u)!==false;
+  // Was die beiden voneinander halten (-100..+100, der schlechtere Blick zaehlt).
+  function dsHaltung(A,B){ return Math.min(sozWertVon(A.p,B.name),sozWertVon(B.p,A.name)); }
+  // SPANNUNG je Gegnerpaar: startet mit der Beziehung, steigt mit Anlaessen (weich Richtung 100), kuehlt zum Start zurueck.
+  function dsPaar(d,a,b){
+    const A=dsVon(d,a), B=dsVon(d,b), k=A.nr<B.nr?A.nr+":"+B.nr:B.nr+":"+A.nr;
+    let e=d.spannung.get(k);
+    if(!e){ const start=Math.max(0,-dsHaltung(A,B))*DS.spannung.rivaleStart; e={wert:start,start,jagden:0}; d.spannung.set(k,e); }
+    return e;
+  }
+  const dsSpannung=(d,a,b)=>dsPaar(d,a,b).wert;
+  // Anlass (auch von der Disziplin: "klau", "spott", "knapp", "foul"): `menge` 0..1 skaliert.
+  function dsReiz(d,art,a,b,menge=1){
+    if(!dsVon(d,a)||!dsVon(d,b))return 0;
+    const e=dsPaar(d,a,b), plus=(DS.spannung[art]||0)*menge;
+    e.wert+=plus*(1-e.wert/100);
+    return e.wert;
+  }
+  // WER GEWINNT: Aussicht von A gegen B. Stoss: Zuschlagen gegen Einstecken. Trick: Tricksen gegen Beschuetzen. Rangelei und Duell: beide teilen aus und stecken ein.
+  function dsChance(d,a,b,art){
+    let diff;
+    if(art==="trick")diff=dsWert(d,a,"tricksen")-dsWert(d,b,"beschuetzen");
+    else if(art==="tackling")diff=dsWert(d,a,"zuschlagen")-dsWert(d,b,"einstecken");
+    else diff=(dsWert(d,a,"zuschlagen")+dsWert(d,a,"einstecken")-dsWert(d,b,"zuschlagen")-dsWert(d,b,"einstecken"))/2;
+    return 1/(1+Math.exp(-diff/12));
+  }
+  // WILL ER? lage = "angriff" | "gegenwehr" | "schutz". Nutzen, Charakter, Beziehung, Anweisung, Risiko einer Karte; keine Verbote, nur Gewichte.
+  function dsWille(d,a,b,lage){
+    const A=dsVon(d,a), B=dsVon(d,b), pr=A.profil, c=d.c;
+    const nutzen=lage==="angriff"?(c.nutzen?c.nutzen(a,b):0):lage==="gegenwehr"?(c.gegenwehr?c.gegenwehr(a,b):0.3):0.3;
+    let z=-1.4+2.2*nutzen+dsSpannung(d,a,b)/28+3*sozNeigung(sozWertVon(A.p,B.name),"angreifen");
+    if(chaVon(a))z+=2*Math.log(Math.max(0.1,chaNeig(a,lage==="schutz"?"schuetzen":"angreifen")));
+    if(lage==="schutz"){
+      // Freunde im Stich lassen? Teamgeist, Loyalitaet (Freundschaft steckt schon oben) und wie gut er aufpassen kann.
+      z+=(chaWert(A.p,"TEA")-50)/30+(chaWert(A.p,"LOY")-50)/40+(dsWert(d,a,"beschuetzen")-50)/60+(pr.schutz?1.4:-0.4)+(A.lust-50)/60;
+    } else {
+      z+=(A.lust-50)/(lage==="angriff"?12:20)-(pr.di-50)/45-0.8*dsStrafLast(A)-0.5*A.frust;
+    }
+    if(lage==="gegenwehr"&&pr.revanche)z+=0.8;
+    if(lage==="angriff"){ const aus=dsChance(d,a,b,"tackling"); if(aus<pr.pMin)z-=4*(pr.pMin-aus); }
+    let p=1/(1+Math.exp(-z));
+    if(lage==="angriff")p*=(DS.haeufigkeit[c.haeufigkeit]??1)*(1-Math.exp(-(d.t-A.letzte)/DS.erholungS));
+    return p;
+  }
+  function dsMelde(d,art,a,b,text,extra){
+    const A=a!=null?dsVon(d,a):null, B=b!=null?dsVon(d,b):null;
+    const e={t:d.t, art, a:A&&A.name, b:B&&B.name, ua:a, ub:b, text, ...(extra||{})};
+    d.protokoll.push(e);
+    if(d.c.melde)d.c.melde(e);
+    return e;
+  }
+  function dsKosten(d,u,art,sek,verloren){
+    const f=dsVon(d,u); if(!f)return;
+    const s=sek*(verloren?DS.verliererAufschlag:1);
+    f.z.sek+=s;
+    if(d.c.kosten)d.c.kosten(u,{art,sek:s,verloren:!!verloren});
+  }
+  // EREIGNIS NACH AUSSEN: jede Szene meldet, wer gegen wen, wer wen gerettet hat und wie es ausging (Namen). Daraus werden SPAETER Beziehungen gebucht (besser oder
+  // schlechter); der Kern bucht nichts und kennt dafuer keine Zahlen. Felder: art, wer (fing an), gegen, retter, gerettet, sieger, ausgang, fair, dreckig, nachgetreten.
+  function dsEreignis(d,art,wer,gegen,e={}){
+    const n=(u)=>u!=null?dsVon(d,u).name:null;
+    const eintrag={t:+d.t.toFixed(2), art, wer:n(wer), gegen:n(gegen), retter:n(e.retter), gerettet:n(e.gerettet), sieger:n(e.sieger),
+      ausgang:e.ausgang||null, fair:!!e.fair, dreckig:!!e.dreckig, nachgetreten:!!e.nachgetreten};
+    d.ereignisse.push(eintrag);
+    if(d.c.ereignis)d.c.ereignis(eintrag);
+    return eintrag;
+  }
+  // SCHIRI. Vier Sorten Taten: HART (Schubser, Rempler, Rangelei um den Platz) gehoert zum Sport und wird nie gepfiffen; DRECKIG erst Ermahnung, dann Gelb; HEIMLICH Gelb, hat es
+  // gewirkt Zeitstrafe; KRASS Rot und Sperre. Zweite Verwarnung = Zeitstrafe, zweite Zeitstrafe = Platzverweis. Rueckfrage der Disziplin: `c.schiri(vorfall)`.
+  const DS_KARTE_WORT=Object.freeze({ermahnung:"Ermahnung", verwarnung:"Gelb", zeitstrafe:"Zeitstrafe", platzverweis:"Rot"});
+  function dsZeichen(d,u,text,farbe){ d.zeichen=d.zeichen.filter(x=>x.u!==u&&x.bis>d.t); d.zeichen.push({u,text,farbe,bis:d.t+2.4}); }
+  function dsKarte(d,u,karte,grund,gegen,extra){
+    const f=dsVon(d,u); if(!f||f.raus)return null;
+    let k=karte;
+    if(k==="ermahnung"&&(f.ermahnt>=1||f.gelb>=1||f.zeit>=1))k="verwarnung";
+    if(k==="verwarnung"&&f.gelb>=1)k="zeitstrafe";
+    else if(k==="zeitstrafe"&&f.zeit>=1)k="platzverweis";
+    if(k==="ermahnung"){ f.ermahnt++; f.z.ermahnt++; dsZeichen(d,u,"ERMAHNT","#e9dfc8"); }
+    else if(k==="verwarnung"){ f.gelb++; f.z.gelb++; dsZeichen(d,u,"GELB","#ffd21f"); }
+    else if(k==="zeitstrafe"){ f.zeit++; f.z.zeitstrafe++; dsZeichen(d,u,"ZEITSTRAFE","#ff9a3d"); }
+    else { f.raus=true; f.z.rot++; dsZeichen(d,u,"ROT","#e5484d"); }
+    const vorfall={t:d.t, art:grund, karte:k, wer:u, gegen, name:f.name, ...(extra||{})};
+    if(d.c.schiri)d.c.schiri(vorfall);
+    return k;
+  }
+  // Hat er es gesehen, und was folgt? sorte "dreckig" | "heimlich" | "krass". Uebersehen heisst nicht vergessen: die Spannung steigt so oder so.
+  function dsUrteil(d,u,sorte,gegen,{grund,gewirkt}={}){
+    const f=dsVon(d,u), G=dsVon(d,gegen);
+    dsReiz(d,"foul",u,gegen);
+    const sieht=Math.min(1,(d.c.sehChance?d.c.sehChance(u,sorte):DS.schiri.sieht)+(f.ermahnt||f.gelb?DS.schiri.imBlick:0));
+    if(d.rr()>=sieht){ dsMelde(d,"uebersehen",u,gegen,"Der Schiri hat nichts gesehen."+(sorte==="heimlich"?"":" "+G.name+" schon.")); return null; }
+    const karte=sorte==="krass"?"platzverweis":sorte==="heimlich"?(gewirkt?"zeitstrafe":"verwarnung"):"ermahnung";
+    const k=dsKarte(d,u,karte,grund||sorte,gegen,sorte==="krass"?{sperre:true}:null);
+    if(k)dsMelde(d,"karte",u,gegen,(k==="ermahnung"?"Der Schiri ermahnt "+f.name:DS_KARTE_WORT[k]+" für "+f.name)+".",{karte:k});
+    return k;
+  }
+  const dsZug=(d,[von,bis])=>von+d.rr()*(bis-von);
+  function dsSzene(d,art,a,b,dauer,extra){
+    const s={nr:++d.nr, art, a, b, t:0, dauer, ...(extra||{})};
+    d.szenen.push(s);
+    return s;
+  }
+  const dsGross=(d)=>d.szenen.find(s=>s.art==="duell")||null;
+  const dsBuehnenLust=(d)=>d.rr()<1/(1+DS.duellBremse*d.duelle);
+  // GELEGENHEIT: die Disziplin meldet, dass A den Gegner B gerade stoeren koennte. Rueckgabe: die Szene oder null.
+  function dsGelegenheit(d,a,b){
+    const A=dsVon(d,a), B=dsVon(d,b);
+    if(!A||!B||A.seite===B.seite)return null;
+    if(!dsBereit(d,a)||dsGebunden(d,b))return null;
+    if(!dsErlaubt(d,"tackling",a,b)||!dsNah(d,a,b))return null;
+    if(d.rr()>=dsWille(d,a,b,"angriff"))return null;
+    return dsAnstoss(d,a,b);
+  }
+  // Der erste Stoss, und wie weit es geht. Wer gezielt hingelaufen ist, hat sich schon entschieden (dsTakt).
+  function dsAnstoss(d,a,b){
+    const A=dsVon(d,a), B=dsVon(d,b);
+    d.wuensche.delete(a); d.wuensche.delete(b);
+    const spannung=dsReiz(d,"stoss",a,b);
+    const wehrt=d.c.frei(b)!==false&&d.rr()<dsWille(d,b,a,"gegenwehr");
+    A.letzte=d.t;
+    let s=null;
+    if(wehrt&&spannung>=DS.stufe.duell&&dsErlaubt(d,"duell",a,b)&&dsBuehnenLust(d)){
+      if(!dsGross(d))s=dsDuell(d,a,b,null);
+      else { d.wartend.push({a,b,bis:d.t+DS.wartenS}); s=dsTackling(d,a,b); dsMelde(d,"schwelt",a,b,A.name+" und "+B.name+" haben noch eine Rechnung offen."); }
+    } else if(wehrt&&spannung>=DS.stufe.rangelei&&dsErlaubt(d,"rangelei",a,b)) s=dsRangelei(d,a,b);
+    else s=dsTackling(d,a,b);
+    dsSchutzSuchen(d,s);
+    return s;
+  }
+  // TACKLING: ein Stoss im Vorbeigehen. Sitzt er, ist B kurz benommen; sonst kommt A aus dem Tritt.
+  function dsTackling(d,a,b){
+    const A=dsVon(d,a), B=dsVon(d,b), T=DS.tackling;
+    // Ohne Skrupel kommt der Stoss auch mal in den Ruecken: er sitzt besser, ist aber nicht mehr "nur hart".
+    const dreckig=dsErlaubt(d,"dreckig",a,b)&&d.rr()<DS.skrupel.max*dsDreckLust(A);
+    const bonus=dreckig?DS.skrupel.bonus/12:0, p=dsChance(d,a,b,"tackling"), q=p/(p+(1-p)*Math.exp(-bonus)), sitzt=d.rr()<q;
+    A.z.tackling++; if(dreckig)A.z.dreckig++;
+    const s=dsSzene(d,"tackling",a,b,T.dauerS,{sitzt,dreckig});
+    if(sitzt){
+      B.z.getackelt++; B.benommenBis=d.t+T.benommenS; B.liegt=true;
+      dsKosten(d,a,"tackling",T.dauerS,false); dsKosten(d,b,"tackling",T.benommenS,true);
+      dsMelde(d,"tackling",a,b,dreckig?A.name+" rammt "+B.name+" von hinten um.":A.name+" rammt "+B.name+" weg.",{sitzt,dreckig});
+    } else {
+      dsFrust(d,a);
+      dsKosten(d,a,"tackling",T.stolperS,true);
+      dsMelde(d,"tackling",a,b,B.name+" steht wie eine Wand, "+A.name+" prallt ab.",{sitzt,dreckig});
+    }
+    dsEreignis(d,"tackling",a,b,{ausgang:sitzt?"sitzt":"abgeprallt",sieger:sitzt?a:b,dreckig});
+    if(dreckig)dsUrteil(d,a,"dreckig",b,{grund:"stoss-von-hinten",gewirkt:sitzt});
+    return s;
+  }
+  // RANGELEI: beide zerren. Kosten fuer beide gleich, der Verlierer etwas mehr.
+  function dsRangelei(d,a,b){
+    const A=dsVon(d,a), B=dsVon(d,b);
+    A.z.rangelei++; B.z.rangelei++;
+    const s=dsSzene(d,"rangelei",a,b,dsZug(d,DS.rangelei.dauerS),{sieger:d.rr()<dsChance(d,a,b,"rangelei")?a:b});
+    dsMelde(d,"rangelei",a,b,A.name+" und "+B.name+" zerren aneinander, keiner lässt los.");
+    return s;
+  }
+  // DUELL: die eine grosse Szene. Schlagabtausch um Schlagabtausch; die Kraft-Anzeige IST die Rechnung.
+  function dsDuell(d,a,b,schuetzt,anfaenger){
+    const A=dsVon(d,a), B=dsVon(d,b);
+    d.duelle++; A.z.duell++; B.z.duell++; A.letzte=B.letzte=d.t; A.benommenBis=B.benommenBis=d.t; A.liegt=B.liegt=false;
+    const s=dsSzene(d,"duell",a,b,dsZug(d,DS.duell.dauerS),{kraft:new Map([[a,1],[b,1]]), schlaege:[], naechster:0.9, schuetzt, anfaenger:anfaenger??a});
+    d.nachbild=null;
+    dsMelde(d,"duell",a,b,"Duell! "+A.name+" gegen "+B.name+(schuetzt!=null?", "+A.name+" beschützt "+dsVon(d,schuetzt).name:"")+".",{gross:true});
+    return s;
+  }
+  function dsSchlag(d,s){
+    const gewinnt=d.rr()<dsChance(d,s.a,s.b,"duell")?s.a:s.b, verliert=gewinnt===s.a?s.b:s.a;
+    s.kraft.set(verliert,Math.max(0.02,s.kraft.get(verliert)-dsZug(d,DS.duell.verlust)));
+    s.schlaege.push({t:s.t, von:gewinnt, an:verliert});
+  }
+  // BESCHUETZER: hoechstens einer je Bedrohtem. Er wird nur ausgesucht; LAUFEN muss ihn die Disziplin (dsWunsch "schutz"), sonst kommt er nie an.
+  function dsSchutzSuchen(d,s){
+    if(!s)return null;
+    return dsBeschuetzerRufen(d,s.b,s.a,s.art==="duell"?1:s.art==="rangelei"?0.85:0.55);
+  }
+  function dsKandidaten(d,opfer,gegen){
+    const O=dsVon(d,opfer), liste=[];
+    for(const f of d.figuren.values()){
+      if(f.seite!==O.seite||f.u===opfer||!dsBereit(d,f.u)||!dsErlaubt(d,"schutz",f.u,gegen))continue;
+      const weg=dsAbstand(d.c.ort,f.u,opfer);
+      if(weg>(d.c.rufM??DS.rufM))continue;
+      liste.push({f,weg,rang:sozWertVon(f.p,O.name)/30+(f.profil.schutz?2:0)+(chaWert(f.p,"TEA")-50)/25+(chaWert(f.p,"LOY")-50)/35+(dsWert(d,f.u,"beschuetzen")-50)/25+(f.lust-50)/40-weg/4});
+    }
+    return liste.sort((x,y)=>y.rang-x.rang||x.f.nr-y.f.nr);
+  }
+  function dsBeschuetzerRufen(d,opfer,gegen,gewicht){
+    if(d.helfer.some(h=>h.opfer===opfer))return null;
+    const O=dsVon(d,opfer);
+    for(const {f} of dsKandidaten(d,opfer,gegen)){
+      const freund=3*sozNeigung(sozWertVon(f.p,O.name),"schuetzen");
+      if(d.rr()>=gewicht*Math.min(1,dsWille(d,f.u,gegen,"schutz")*Math.exp(freund)))continue;
+      const h={u:f.u, opfer, gegen, t:0};
+      d.helfer.push(h); d.wuensche.delete(f.u);
+      dsReiz(d,"freund",f.u,gegen);
+      dsMelde(d,"schutz",f.u,opfer,f.name+" stürmt los, um "+O.name+" zu beschützen.");
+      return h;
+    }
+    return null;
+  }
+  // STREITSUCHE. Wie gern er jetzt auf diesen Gegner losgeht: Streitlust, verschoben durch Lage, Feindschaft, Muedigkeit, Anweisung und gezeigte Karten.
+  function dsLust(d,u,gegen){
+    const f=dsVon(d,u);
+    let l=f.lust-10*dsStrafLast(f)-25*(d.c.muede?d.c.muede(u):0)-DS.lust.frust*f.frust;
+    if(chaVon(u))l+=25*Math.log(Math.max(0.1,chaNeig(u,"angreifen")));
+    if(gegen!=null){
+      const G=dsVon(d,gegen);
+      l+=dsSpannung(d,u,gegen)/4+30*sozNeigung(sozWertVon(f.p,G.name),"angreifen")+12*(d.c.nutzen?d.c.nutzen(u,gegen):0);
+    }
+    return l;
+  }
+  function dsZielWahl(d,u){
+    const f=dsVon(d,u), e=chaVon(u);
+    let best=null, bv=-1e9;
+    for(const g of d.figuren.values()){
+      if(g.seite===f.seite||g.raus||dsSzeneVon(d,g.u)||!dsErlaubt(d,"tackling",u,g.u))continue;
+      // Der Opportunist geht nur auf Angeschlagene oder Abgelenkte los, und nie auf einen Staerkeren.
+      if(dsOpportunist(f)&&(!dsAngeschlagen(d,g.u)||dsChance(d,u,g.u,"duell")<0.5))continue;
+      const weg=dsAbstand(d.c.ort,u,g.u);
+      if(weg>(d.c.sichtM??DS.sichtM))continue;
+      let v=-dsPaar(d,u,g.u).jagden+dsSpannung(d,u,g.u)/25+4*sozNeigung(sozWertVon(f.p,g.name),"angreifen")+2*(d.c.nutzen?d.c.nutzen(u,g.u):0)-weg/4;
+      if(f.profil.neigung==="staerkster")v+=((dsWert(d,g.u,"zuschlagen")+dsWert(d,g.u,"einstecken"))/2-50)/30;
+      if(e&&e.folgt&&e.an==="jagd"&&e.beute===g.u)v+=2;
+      if(v>bv){ bv=v; best=g.u; }
+    }
+    return best;
+  }
+  function dsWunschSetzen(d,u,art,gegner,hinter){
+    d.wuensche.set(u,{art, gegner, hinter:hinter??null, t:0});
+    const f=dsVon(d,u), G=dsVon(d,gegner);
+    if(art==="hin"){ f.z.gesucht++; dsPaar(d,u,gegner).jagden+=1; dsMelde(d,"sucht",u,gegner,f.name+" hat es auf "+G.name+" abgesehen."); }
+    else { f.z.gewichen++; dsMelde(d,art==="weg"?"weicht":"hinter",u,gegner,art==="weg"?f.name+" geht "+G.name+" aus dem Weg.":f.name+" geht hinter "+dsVon(d,hinter).name+" in Deckung."); }
+  }
+  // Einmal je Sekunde und freier Figur: werde ich gesucht (annehmen, ausweichen, Deckung), sonst: suche ich selbst?
+  function dsWahl(d,u){
+    const f=dsVon(d,u), L=DS.lust;
+    let jaeger=null, nah=1e9;
+    for(const [v,w] of d.wuensche){
+      if(w.art!=="hin"||w.gegner!==u)continue;
+      const m=dsAbstand(d.c.ort,u,v);
+      if(m<nah){ nah=m; jaeger=v; }
+    }
+    if(jaeger!=null&&nah<=(d.c.rufM??DS.rufM)+2){
+      const l=dsLust(d,u,jaeger);
+      // Der Opportunist kneift vor Staerkeren, egal wie gross die Lust ist.
+      const kneift=dsOpportunist(f)&&dsChance(d,u,jaeger,"duell")<0.5;
+      if(kneift||d.rr()<1/(1+Math.exp(-(L.meidet-l)/L.breite))){
+        const deckung=dsKandidaten(d,u,jaeger).find(k=>k.f.profil.schutz||sozWertVon(k.f.p,f.name)>=SOZ.schwelle||k.f.lust>=L.suchen||dsWert(d,k.f.u,"beschuetzen")>=65);
+        if(deckung){ dsWunschSetzen(d,u,"hinter",jaeger,deckung.f.u); dsBeschuetzerRufen(d,u,jaeger,1); }
+        else dsWunschSetzen(d,u,"weg",jaeger);
+      } else if(d.rr()<1/(1+Math.exp(-(l-L.suchen-10)/L.breite)))dsWunschSetzen(d,u,"hin",jaeger);
+      return;
+    }
+    const g=dsZielWahl(d,u);
+    if(g==null)return;
+    // Fuer den Opportunisten ist das Angebot selbst der Anlass: auf Beute geht er auch mit mittlerer Lust los.
+    const schwelle=dsOpportunist(f)?L.meidet+5:L.suchen;
+    const p=L.jeWahl*(1/(1+Math.exp(-(dsLust(d,u,g)-DS.lust.frust*dsPaar(d,u,g).jagden*0.6-schwelle)/L.breite)))*(DS.haeufigkeit[d.c.haeufigkeit]??1)*(1-Math.exp(-(d.t-f.letzte)/DS.erholungS));
+    if(d.rr()<p)dsWunschSetzen(d,u,"hin",g);
+  }
+  // DER WUNSCH an die Bewegung der Disziplin: null (sie macht ihr Eigenes) oder {art:"hin"|"weg"|"hinter"|"schutz", gegner, hinter, punkt:{x,y}} in Metern.
+  // Die Disziplin laeuft zum Punkt, so weit ihr Platz es erlaubt; "hin" und "schutz" sind erfuellt, sobald beide wirklich nebeneinander stehen.
+  function dsWunsch(d,u){
+    const h=dsHelferVon(d,u), w=h?{art:"schutz",gegner:h.gegen,hinter:h.opfer}:d.wuensche.get(u);
+    if(!w||dsSzeneVon(d,u)||dsBenommen(d,u)>0||dsRaus(d,u))return null;
+    const o=d.c.ort(u), g=d.c.ort(w.gegner);
+    let punkt={x:g.x,y:g.y};
+    if(w.art==="weg"||w.art==="hinter"){
+      const von=w.art==="weg"?o:d.c.ort(w.hinter), dx=von.x-g.x, dy=von.y-g.y, l=Math.hypot(dx,dy)||1, m=w.art==="weg"?DS.ausweichM:DS.hinterM;
+      punkt={x:von.x+dx/l*m, y:von.y+dy/l*m};
+    }
+    return {art:w.art, gegner:w.gegner, hinter:w.hinter, punkt};
+  }
+  function dsStreitTakt(d,dt){
+    for(const [u,w] of [...d.wuensche]){
+      if(d.wuensche.get(u)!==w)continue;
+      const f=dsVon(d,u);
+      if(dsSzeneVon(d,u)||dsHelferVon(d,u)||f.raus){ d.wuensche.delete(u); continue; }
+      if(dsBenommen(d,u)>0||d.c.frei(u)===false)continue;
+      w.t+=dt;
+      if(w.art==="hin"){
+        f.z.anlaufS+=dt;
+        const G=dsVon(d,w.gegner);
+        if(G.raus||w.t>DS.jagdS){
+          d.wuensche.delete(u); f.letzte=d.t; dsFrust(d,u);
+          dsMelde(d,"ablassen",u,w.gegner,f.name+" lässt von "+G.name+" ab.");
+        } else if(!dsGebunden(d,w.gegner)&&dsNah(d,u,w.gegner))dsAnstoss(d,u,w.gegner);
+      } else {
+        f.z.ausweichS+=dt;
+        if(w.t>DS.ausweichS)d.wuensche.delete(u);
+      }
+    }
+    for(const f of d.figuren.values()){
+      f.wahl-=dt;
+      if(f.wahl>0)continue;
+      f.wahl+=DS.wahlS;
+      if(!d.wuensche.has(f.u)&&dsBereit(d,f.u))dsWahl(d,f.u);
+    }
+  }
+  // Wohin ein Beschuetzer unterwegs ist (die Figur, vor die er sich stellt), sonst null.
+  function dsZiel(d,u){ const h=dsHelferVon(d,u); return h?h.gegen:null; }
+  function dsBeschuetzerAngekommen(d,h){
+    const H=dsVon(d,h.u), G=dsVon(d,h.gegen), O=dsVon(d,h.opfer);
+    d.szenen=d.szenen.filter(s=>!((s.a===h.gegen&&s.b===h.opfer)&&s.art!=="duell"));
+    d.helfer=d.helfer.filter(x=>x!==h);
+    d.wuensche.delete(h.gegen);
+    // KEINE FESTE ROLLE: ob er nur dazwischensteht oder selbst draufgeht, entscheidet er jetzt, aus Charakter und Lage (vor `letzte`, sonst fehlt ihm die Lust).
+    const drauf=dsErlaubt(d,"tackling",h.u,h.gegen)&&d.rr()<dsWille(d,h.u,h.gegen,"angriff");
+    H.z.geschuetzt++; H.letzte=d.t;
+    if(!G.raus&&!dsSzeneVon(d,h.gegen)&&dsBenommen(d,h.gegen)<=0){
+      // Ein Duell braucht schon Spannung zwischen den beiden UND den Willen des Angreifers, sonst dreht er ab.
+      if(dsSpannung(d,h.u,h.gegen)>=DS.stufe.rangelei&&dsErlaubt(d,"duell",h.u,h.gegen)&&!dsGross(d)&&dsBuehnenLust(d)&&d.rr()<dsWille(d,h.gegen,h.u,"gegenwehr")){ dsDuell(d,h.u,h.gegen,h.opfer,h.gegen); return; }
+      if(drauf){
+        dsMelde(d,"gegenstoss",h.u,h.gegen,H.name+" geht selbst auf "+G.name+" los, für "+O.name+".");
+        const s=dsTackling(d,h.u,h.gegen);
+        dsEreignis(d,"rettung",h.gegen,h.opfer,{retter:h.u,gerettet:h.opfer,ausgang:s.sitzt?"weggestossen":"abgeprallt"});
+        return;
+      }
+      G.letzte=d.t; dsFrust(d,h.gegen);
+      dsSzene(d,"abschirmen",h.u,h.gegen,DS.abschirmenS,{schuetzt:h.opfer});
+      dsKosten(d,h.u,"schutz",DS.abschirmenS,false); dsKosten(d,h.gegen,"schutz",DS.abschirmenS,true);
+      dsMelde(d,"abschirmen",h.u,h.gegen,H.name+" stellt sich vor "+O.name+". "+G.name+" dreht ab.");
+      dsEreignis(d,"rettung",h.gegen,h.opfer,{retter:h.u,gerettet:h.opfer,ausgang:"abgedreht"});
+    }
+  }
+  // AUFHELFEN: ein Teamkollege, der schon danebensteht (nie ein Weg, nie neue Naehe).
+  function dsHilfeSuchen(d,u){
+    const U=dsVon(d,u);
+    for(const f of d.figuren.values()){
+      if(f.seite!==U.seite||f.u===u||!dsBereit(d,f.u)||!dsErlaubt(d,"hilfe",f.u,u)||!dsNah(d,f.u,u))continue;
+      const z=-1.2+(chaWert(f.p,"TEA")-50)/25+4*sozNeigung(sozWertVon(f.p,U.name),"helfen")+(f.profil.schutz?1:0);
+      if(d.rr()>=1/(1+Math.exp(-z)))continue;
+      U.benommenBis=d.t+dsBenommen(d,u)/2; f.z.geholfen++;
+      dsSzene(d,"hilfe",f.u,u,Math.min(DS.hilfeS,Math.max(1,dsBenommen(d,u))));
+      dsKosten(d,f.u,"hilfe",DS.hilfeS,false);
+      dsEreignis(d,"hilfe",f.u,u,{retter:f.u,gerettet:u,ausgang:"aufgeholfen"});
+      dsMelde(d,"hilfe",f.u,u,f.name+" hilft "+U.name+" wieder auf.");
+      return;
+    }
+  }
+  // RAUBEIN: hart, offen, und danach hilft er auf. Nur wer Skrupel hat und gern streitet, und nur wenn er ohnehin danebensteht.
+  function dsRaubeinHilft(d,w,v){
+    const W=dsVon(d,w), V=dsVon(d,v);
+    if(!dsBereit(d,w)||dsBenommen(d,v)<=0||dsSkrupel(W)<DS.skrupel.mit||W.lust<DS.lust.suchen||!dsNah(d,w,v)||!dsErlaubt(d,"hilfe",w,v))return false;
+    if(d.rr()>=DS.skrupel.raubeinHilft)return false;
+    V.benommenBis=d.t+dsBenommen(d,v)/2; W.z.geholfen++;
+    dsSzene(d,"hilfe",w,v,Math.max(1,Math.min(DS.hilfeS,dsBenommen(d,v))));
+    dsKosten(d,w,"hilfe",DS.hilfeS,false);
+    dsEreignis(d,"aufhelfen",w,v,{ausgang:"aufgeholfen",fair:true});
+    dsPaar(d,w,v).wert*=DS.spannung.nachSzene;
+    dsMelde(d,"aufhelfen",w,v,W.name+" hilft "+V.name+" selbst wieder hoch.");
+    return true;
+  }
+  function dsEnde(d,s){
+    const A=dsVon(d,s.a), B=dsVon(d,s.b), paar=()=>{ dsPaar(d,s.a,s.b).wert*=DS.spannung.nachSzene; A.letzte=B.letzte=d.t; };
+    if(s.art==="tackling"){ if(s.sitzt&&!dsSzeneVon(d,s.b)&&(s.dreckig||!dsRaubeinHilft(d,s.a,s.b)))dsHilfeSuchen(d,s.b); return; }
+    if(s.art==="rangelei"){
+      const w=dsVon(d,s.sieger), v=s.sieger===s.a?B:A;
+      v.benommenBis=d.t+DS.rangelei.benommenS; v.liegt=false; dsFrust(d,v.u);
+      dsKosten(d,w.u,"rangelei",s.dauer,false); dsKosten(d,v.u,"rangelei",s.dauer,true);
+      dsEreignis(d,"rangelei",s.a,s.b,{sieger:s.sieger,ausgang:"durchgesetzt"});
+      dsMelde(d,"rangelei-ende",w.u,v.u,w.name+" setzt sich gegen "+v.name+" durch.");
+      paar(); return;
+    }
+    if(s.art!=="duell")return;
+    const ka=s.kraft.get(s.a), kb=s.kraft.get(s.b);
+    const sieger=ka===kb?(d.rr()<0.5?s.a:s.b):ka>kb?s.a:s.b, verlierer=sieger===s.a?s.b:s.a, W=dsVon(d,sieger), V=dsVon(d,verlierer);
+    W.z.duellSieg++; dsFrust(d,verlierer);
+    V.benommenBis=d.t+DS.duell.benommenS; V.liegt=true;
+    dsKosten(d,sieger,"duell",s.dauer,false); dsKosten(d,verlierer,"duell",s.dauer,true);
+    dsMelde(d,"duell-ende",sieger,verlierer,W.name+" gewinnt das Duell gegen "+V.name+".",{gross:true});
+    // KARTEN (`c.duellKarten`): "anfaenger" (Standard) = Gelb fuer den, der angefangen hat, der andere wird ermahnt; "beide" (Hockey) = Gelb fuer beide; "keine" (Kampf-Sport) = nichts.
+    const regel=d.c.duellKarten||"anfaenger";
+    let zeile="";
+    if(regel!=="keine"){
+      const erster=s.anfaenger, zweiter=erster===s.a?s.b:s.a;
+      const ge=dsKarte(d,erster,"verwarnung","duell",zweiter), gz=dsKarte(d,zweiter,regel==="beide"?"verwarnung":"ermahnung","duell",erster);
+      zeile=ge&&ge===gz?DS_KARTE_WORT[ge]+" für beide":[ge&&DS_KARTE_WORT[ge]+" für "+dsVon(d,erster).name, gz&&(gz==="ermahnung"?dsVon(d,zweiter).name+" wird ermahnt":DS_KARTE_WORT[gz]+" für "+dsVon(d,zweiter).name)].filter(Boolean).join(", ");
+    }
+    // NACHTRETEN (krass): nur ohne Skrupel, ohne Beherrschung und mit Haerte.
+    const tritt=!W.raus&&dsErlaubt(d,"dreckig",sieger,verlierer)&&d.rr()<dsDreckLust(W)*Math.max(0,(55-dsBeherrschung(W))/100)*(W.profil.ha/60);
+    if(tritt){
+      dsMelde(d,"nachtreten",sieger,verlierer,W.name+" tritt nach.",{gross:true});
+      const k=dsUrteil(d,sieger,"krass",verlierer,{grund:"nachtreten"});
+      zeile=W.name+" tritt nach"+(k?": "+DS_KARTE_WORT[k]:", der Schiri sieht nichts");
+    }
+    if(zeile&&!tritt)dsMelde(d,"karte",s.a,s.b,zeile+".");
+    // Knapp und sauber ausgetragen = fair (Respekt statt Groll); das Ereignis traegt es nach aussen.
+    const fair=!tritt&&Math.abs(ka-kb)<=DS.duell.knapp&&(A.profil.di+B.profil.di)/2>=50;
+    const beschuetzt=s.schuetzt!=null;
+    dsEreignis(d,"duell",s.anfaenger,s.anfaenger===s.a?s.b:s.a,{retter:beschuetzt?s.a:null,gerettet:s.schuetzt,sieger,ausgang:"ausgekaempft",fair,nachgetreten:tritt});
+    d.nachbild={bis:d.t+2.6, text:zeile, sieger, a:s.a, b:s.b, kraft:s.kraft, schuetzt:s.schuetzt};
+    paar();
+    if(tritt||!dsRaubeinHilft(d,sieger,verlierer))dsHilfeSuchen(d,verlierer);
+  }
+  // TRICK (Schlitzohr): klauen, sabotieren, ansaegen. Die Disziplin meldet die Gelegenheit: A ist an B (oder mit `amZiel` an dessen Sache). Der beste Aufpasser auf B's Seite in
+  // Sichtweite kann es merken; der Schiri urteilt davon unabhaengig. Rueckgabe: null (kein Versuch) oder {gelungen, aufpasser, karte}; die WIRKUNG setzt die Disziplin.
+  function dsTrick(d,a,b,{amZiel}={}){
+    const A=dsVon(d,a), B=dsVon(d,b);
+    if(!A||!B||A.seite===B.seite||!dsBereit(d,a)||!dsErlaubt(d,"trick",a,b)||(!amZiel&&!dsNah(d,a,b)))return null;
+    const z=-2+4*(dsDreckLust(A)-0.3)+2*(d.c.nutzen?d.c.nutzen(a,b):0)+dsSpannung(d,a,b)/40-0.8*dsStrafLast(A)-0.5*A.frust;
+    if(d.rr()>=(1/(1+Math.exp(-z)))*(DS.haeufigkeit[d.c.haeufigkeit]??1)*(1-Math.exp(-(d.t-A.letzte)/DS.erholungS)))return null;
+    A.letzte=d.t; A.z.trick++; A.trickBis=d.t+DS.trickS; A.trickZu=b; d.wuensche.delete(a);
+    let wacht=null, bester=-1;
+    for(const f of d.figuren.values()){
+      if(f.seite!==B.seite||dsGebunden(d,f.u)||dsAbstand(d.c.ort,f.u,a)>(d.c.sichtM??DS.sichtM)/2)continue;
+      const w=dsWert(d,f.u,"beschuetzen"); if(w>bester){ bester=w; wacht=f; }
+    }
+    const gelungen=!wacht||d.rr()<dsChance(d,a,wacht.u,"trick");
+    dsKosten(d,a,"trick",DS.trickS,false);
+    if(gelungen)dsMelde(d,"trick",a,b,A.name+" bedient sich heimlich bei "+B.name+".",{gelungen});
+    else { dsFrust(d,a); dsReiz(d,"freund",wacht.u,a); dsMelde(d,"trick",a,b,wacht.name+" passt auf und erwischt "+A.name+".",{gelungen}); }
+    dsEreignis(d,"trick",a,b,{retter:gelungen?null:wacht.u,gerettet:gelungen?null:b,ausgang:gelungen?"gelungen":"erwischt",dreckig:true});
+    const karte=dsUrteil(d,a,"heimlich",b,{grund:"trick",gewirkt:gelungen});
+    return {gelungen, aufpasser:wacht&&wacht.u, karte};
+  }
+  // DIE UHR. Die Disziplin ruft das jeden Takt mit ihren Sekunden.
+  function dsTakt(d,dt){
+    d.t+=dt;
+    const kuehl=Math.pow(0.5,dt/DS.spannung.halbwertS);
+    const ruhiger=Math.pow(0.5,dt/DS.lust.frustHalbwertS);
+    for(const e of d.spannung.values()){ e.wert=e.start+(e.wert-e.start)*kuehl; e.jagden*=ruhiger; }
+    for(const f of d.figuren.values())f.frust*=ruhiger;
+    for(const h of d.helfer.slice()){
+      h.t+=dt;
+      if(dsRaus(d,h.u)||h.t>DS.anlaufS){ d.helfer=d.helfer.filter(x=>x!==h); continue; }
+      if(dsNah(d,h.u,h.gegen))dsBeschuetzerAngekommen(d,h);
+    }
+    dsStreitTakt(d,dt);
+    for(const s of d.szenen.slice()){
+      if(!d.szenen.includes(s))continue;
+      s.t+=dt;
+      if(s.art==="duell")while(s.naechster<=s.t&&s.naechster<s.dauer-0.4){ dsSchlag(d,s); s.naechster+=DS.duell.schlagS; }
+      if(s.t>=s.dauer){ d.szenen=d.szenen.filter(x=>x!==s); dsEnde(d,s); }
+    }
+    if(!dsGross(d))for(const w of d.wartend.slice()){
+      if(d.t>w.bis){ d.wartend=d.wartend.filter(x=>x!==w); continue; }
+      if(!dsBereit(d,w.a)||!dsBereit(d,w.b)||!dsNah(d,w.a,w.b))continue;
+      d.wartend=d.wartend.filter(x=>x!==w);
+      dsDuell(d,w.a,w.b,null); break;
+    }
+  }
+  // POSE fuer die Disziplin (vorhandene Bewegungen: walk, angriff, treffer, tod): {pose, seit, zu, zittern} oder null = sie macht ihr Eigenes.
+  function dsPose(d,u){
+    const s=dsSzeneVon(d,u), w=dsWunsch(d,u);
+    if(w)return {pose:"walk", seit:d.t, zu:w.art==="hin"||w.art==="schutz"?w.gegner:null, zittern:0};
+    if(s){
+      const zu=s.a===u?s.b:s.a;
+      if(s.art==="duell"){
+        const l=s.schlaege[s.schlaege.length-1], seit=l?s.t-l.t:s.t;
+        if(l&&seit<0.8)return {pose:l.von===u?"angriff":"treffer", seit, zu, zittern:0};
+        return {pose:"angriff", seit:0, zu, zittern:0.3};
+      }
+      if(s.art==="rangelei"){ const k=Math.floor(s.t/0.55); return {pose:(k%2===0)===(s.a===u)?"angriff":"treffer", seit:s.t-k*0.55, zu, zittern:1}; }
+      if(s.art==="tackling"){
+        if(s.a===u)return {pose:s.sitzt?"angriff":"treffer", seit:s.t, zu, zittern:0};
+        return {pose:s.sitzt?"tod":"angriff", seit:s.t, zu, zittern:0};
+      }
+      if(s.art==="abschirmen")return {pose:s.a===u?"angriff":"treffer", seit:Math.min(s.t,0.6), zu, zittern:0};
+      if(s.art==="hilfe"&&s.a===u)return {pose:"angriff", seit:0.2, zu, zittern:0};
+    }
+    const f=dsVon(d,u);
+    if(f&&d.t<f.trickBis)return {pose:"angriff", seit:DS.trickS-(f.trickBis-d.t), zu:f.trickZu, zittern:0};
+    if(f&&dsBenommen(d,u)>0)return {pose:f.liegt?"tod":"treffer", seit:1, zu:null, zittern:f.liegt?0:0.5};
+    return null;
+  }
+  // Zaehlung je Spieler (Name -> Zaehler), fuer Zusammenfassung und spaeter den Verletzungswurf.
+  function dsBilanz(d){ const aus={}; for(const f of d.figuren.values())aus[f.name]={...f.z, seite:f.seite}; return aus; }

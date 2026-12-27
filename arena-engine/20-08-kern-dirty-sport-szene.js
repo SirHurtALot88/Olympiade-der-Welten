@@ -1,0 +1,114 @@
+  // ==================== DIRTY-SPORT-SZENE (27.12.): DAS DUELL ALS WIEDERVERWENDBARES BILD ====================
+  // Zeichnet, was 20-07 rechnet (Gezeigt = gerechnet): Kamera hin, Rest abgedunkelt, Namen, Kraft-Anzeige, Rufe, Karten. Die FIGUREN zeichnet die Disziplin selbst (Pose: dsPose).
+  // Reihenfolge je Bild: Welt und Figuren zeichnen, danach dsZeichne(ctx,d,o) in Bildschirm-Koordinaten. o={w,h, schirm(u)->{x,y,h} (Fuesse, Figurenhoehe in Pixeln), farbe(u)->css}.
+  const DS_BILD=Object.freeze({zoom:1.35, ein:0.45, aus:0.6, dunkel:0.72, gold:"#ffd34d", grund:"rgba(9,11,18,.94)",
+    haus:"'RaniraSeason',Georgia,serif", zahl:"'Barlow Condensed','Arial Narrow',sans-serif"});
+  const dsWeich=(x)=>{ const k=Math.max(0,Math.min(1,x)); return k*k*(3-2*k); };
+  // Wie stark gerade das Duell im Bild steht (0..1), und um wen.
+  function dsBuehnenbild(d){
+    const s=dsGross(d);
+    if(s)return {mix:dsWeich(s.t/DS_BILD.ein), a:s.a, b:s.b, kraft:s.kraft, schuetzt:s.schuetzt, s, text:null, sieger:null};
+    const n=d.nachbild;
+    if(n&&d.t<n.bis)return {mix:dsWeich((n.bis-d.t)/DS_BILD.aus), a:n.a, b:n.b, kraft:n.kraft, schuetzt:n.schuetzt, s:null, text:n.text, sieger:n.sieger};
+    return null;
+  }
+  // KAMERA: null oder {x,y,zoom,mix} in Metern der Disziplin. Sie mischt selbst: kam = eigene + (diese - eigene) * mix.
+  function dsKamera(d){
+    const z=dsBuehnenbild(d); if(!z||z.mix<=0)return null;
+    const o=d.c.bild||d.c.ort, a=o(z.a), b=o(z.b);
+    return {x:(a.x+b.x)/2, y:(a.y+b.y)/2, zoom:DS_BILD.zoom, mix:z.mix};
+  }
+  function dsKasten(g,x,y,w,h,r,fuell,rand,lw){
+    g.beginPath(); g.roundRect(x,y,w,h,r); g.fillStyle=fuell; g.fill();
+    if(rand){ g.strokeStyle=rand; g.lineWidth=lw||1.5; g.stroke(); }
+  }
+  function dsSchrift(g,text,x,y,px,farbe,ausrichtung,haus,breite){
+    g.font=(haus?"":"700 ")+px+"px "+(haus?DS_BILD.haus:DS_BILD.zahl); g.textAlign=ausrichtung||"center"; g.textBaseline="middle"; g.fillStyle=farbe;
+    if(breite)g.fillText(text,x,y,breite); else g.fillText(text,x,y);
+  }
+  function dsSchildchen(g,text,x,y,rand,px){
+    g.font="700 "+px+"px "+DS_BILD.zahl; const w=g.measureText(text).width+px;
+    dsKasten(g,x-w/2,y-px*0.75,w,px*1.5,px*0.35,DS_BILD.grund,rand);
+    dsSchrift(g,text,x,y+1,px,"#fff");
+  }
+  function dsSterne(g,x,y,r,t){ for(let i=0;i<3;i++){ const w=t*3+i*2.09; dsSchrift(g,"✦",x+Math.cos(w)*r,y+Math.sin(w)*r*0.3,r*0.75,"#ffe27a"); } }
+  function dsStrahlen(g,x,y,r,k){
+    g.save(); g.globalAlpha*=1-k; g.strokeStyle="#ffecaa"; g.lineWidth=Math.max(2,r*0.09);
+    for(let i=0;i<7;i++){ const w=i*0.9+0.3; g.beginPath(); g.moveTo(x+Math.cos(w)*r*(0.25+k*0.5),y+Math.sin(w)*r*(0.25+k*0.5)); g.lineTo(x+Math.cos(w)*r*(0.6+k*0.7),y+Math.sin(w)*r*(0.6+k*0.7)); g.stroke(); }
+    g.restore();
+  }
+  // Der Name ueber der Kraft-Anzeige, samt dem Balken (links laeuft er nach rechts, rechts nach links).
+  function dsKraft(g,x,y,w,name,anteil,farbe,rechts,m){
+    dsSchrift(g,name,rechts?x+w:x,y,27*m,farbe,rechts?"right":"left",false,w);
+    dsKasten(g,x,y+19*m,w,14*m,4*m,"#1b1e28");
+    const b=w*Math.max(0,Math.min(1,anteil));
+    if(b>1)dsKasten(g,rechts?x+w-b:x,y+19*m,b,14*m,4*m,farbe);
+  }
+  function dsZeichne(g,d,o){
+    const m=o.h/1080, farbe=o.farbe||(()=>"#f0a030"), z=dsBuehnenbild(d);
+    g.save();
+    // 1) Rest abdunkeln: ein Lichtkegel um die beiden.
+    if(z&&z.mix>0){
+      const a=o.schirm(z.a), b=o.schirm(z.b), x=(a.x+b.x)/2, y=(a.y-a.h/2+b.y-b.h/2)/2;
+      const innen=Math.hypot(a.x-b.x,a.y-b.y)/2+Math.max(a.h,b.h)*1.25;
+      const v=g.createRadialGradient(x,y,innen*0.8,x,y,innen*1.9);
+      v.addColorStop(0,"rgba(0,0,0,0)"); v.addColorStop(1,"rgba(0,0,0,"+(DS_BILD.dunkel*z.mix).toFixed(3)+")");
+      g.fillStyle=v; g.fillRect(0,0,o.w,o.h);
+    }
+    // 2) Zeichen an den Figuren.
+    for(const s of d.szenen){
+      const a=o.schirm(s.a), b=o.schirm(s.b), mx=(a.x+b.x)/2, my=(a.y-a.h*0.55+b.y-b.h*0.55)/2;
+      if(s.art==="tackling"){
+        const k=s.t/s.dauer;
+        if(k<0.45)dsStrahlen(g,mx,my,a.h*0.55,k/0.45);
+        g.save(); g.globalAlpha=1-dsWeich((k-0.6)/0.4);
+        dsSchrift(g,s.sitzt?(s.dreckig?"VON HINTEN!":"SCHUBS!"):"HÄLT STAND",b.x,b.y-b.h*1.18-k*24*m,(s.sitzt?36:28)*m,DS_BILD.gold,"center",true); g.restore();
+      } else if(s.art==="rangelei"){
+        const k=(s.t%0.55)/0.55; dsStrahlen(g,mx,my,a.h*0.45,k);
+        dsSchrift(g,"GERANGEL",mx,Math.min(a.y-a.h,b.y-b.h)-18*m,30*m,DS_BILD.gold,"center",true);
+      } else if(s.art==="abschirmen"){
+        dsSchildchen(g,"BIS HIERHER",a.x,a.y-a.h-14*m,farbe(s.a),22*m);
+      } else if(s.art==="hilfe"){
+        dsSchildchen(g,"HOCH MIT DIR",a.x,a.y-a.h-14*m,farbe(s.a),20*m);
+      } else if(s.art==="duell"){
+        const l=s.schlaege[s.schlaege.length-1];
+        if(l&&s.t-l.t<0.35){ const an=o.schirm(l.an); dsStrahlen(g,(mx+an.x)/2,my,an.h*0.6,(s.t-l.t)/0.35); }
+      }
+    }
+    // Unterwegs: Weg-Linie (Streit suchen gestrichelt in Teamfarbe, Beschuetzer mit Ausrufezeichen), Ausweichen als kleiner Hinweis.
+    for(const f of d.figuren.values()){
+      const w=dsWunsch(d,f.u); if(!w)continue;
+      const a=o.schirm(f.u);
+      if(w.art==="hin"||w.art==="schutz"){
+        const b=o.schirm(w.gegner);
+        g.save(); g.setLineDash([9*m,7*m]); g.lineWidth=2.5*m; g.strokeStyle=farbe(f.u); g.globalAlpha=z?0.25:0.75;
+        g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); g.restore();
+        dsSchrift(g,"!",a.x,a.y-a.h-22*m,42*m,w.art==="schutz"?DS_BILD.gold:farbe(f.u),"center",true);
+      } else dsSchildchen(g,w.art==="weg"?"weicht aus":"in Deckung",a.x,a.y-a.h-14*m,"rgba(255,255,255,.45)",18*m);
+    }
+    // Was der Schiri zeigt, und der Griff des Schlitzohrs.
+    for(const f of d.figuren.values()){
+      const c=d.zeichen.find(x=>x.u===f.u&&d.t<x.bis), trick=d.t<f.trickBis;
+      if(!c&&!trick)continue;
+      const a=o.schirm(f.u);
+      if(c)dsSchildchen(g,c.text,a.x,a.y-a.h-44*m,c.farbe,22*m);
+      else dsSchrift(g,"psst …",a.x,a.y-a.h-26*m,26*m,"#d9c7ff","center",true);
+    }
+    for(const f of d.figuren.values())if(f.liegt&&dsBenommen(d,f.u)>0&&!dsSzeneVon(d,f.u)){ const a=o.schirm(f.u); dsSterne(g,a.x,a.y-a.h*0.55,18*m,d.t); }
+    // 3) Die Tafel des Duells.
+    if(z&&z.mix>0){
+      const A=dsVon(d,z.a), B=dsVon(d,z.b), bw=880*m, bh=(z.text?176:132)*m, x=(o.w-bw)/2, y=(o.oben??34)*m;
+      g.globalAlpha=z.mix;
+      dsKasten(g,x,y,bw,bh,14*m,DS_BILD.grund,DS_BILD.gold,3*m);
+      dsSchrift(g,"DUELL",o.w/2,y+40*m,50*m,DS_BILD.gold,"center",true);
+      const unter=z.schuetzt!=null?A.name+" beschützt "+dsVon(d,z.schuetzt).name:z.s?"beide wollen es wissen":dsVon(d,z.sieger).name+" gewinnt";
+      dsSchrift(g,unter,o.w/2,y+86*m,23*m,"#e9dfc8","center",false,330*m);
+      dsKraft(g,x+26*m,y+34*m,230*m,A.name,z.kraft.get(z.a),farbe(z.a),false,m);
+      dsKraft(g,x+bw-256*m,y+34*m,230*m,B.name,z.kraft.get(z.b),farbe(z.b),true,m);
+      if(z.text){
+        if(z.text.includes("Gelb")){ g.fillStyle="#ffd21f"; g.fillRect(x+30*m,y+128*m,20*m,30*m); g.fillRect(x+bw-50*m,y+128*m,20*m,30*m); }
+        dsSchrift(g,z.text,o.w/2,y+144*m,30*m,"#fff","center",false,bw-130*m);
+      }
+    }
+    g.restore();
+  }
