@@ -386,6 +386,7 @@ import { computeTeamBuildingUpkeepRows, computeTeamBuildingCost } from "@/lib/fo
 import { countTeamSeasonInjuries } from "@/lib/foundation/team-history-health-metrics";
 import { usePlayerDirectorySlice } from "@/lib/foundation/use-player-directory-slice";
 import { useSeasonRatingsSlice } from "@/lib/foundation/use-season-ratings-slice";
+import { merkeListenUnveraendert, nachladeVersion } from "@/lib/foundation/nachlade-version";
 import { usePlayerDirectorySortWorker } from "@/lib/foundation/use-player-directory-sort-worker";
 import { useSeasonDerivations } from "@/lib/foundation/use-season-derivations";
 import { useTeamOverviewSlice } from "@/lib/foundation/use-team-overview-slice";
@@ -1473,7 +1474,11 @@ export function useFoundationShellRouterBodyScope({
   const shouldLoadSeasonLedger = shouldBuildPlayerDirectory;
   const shouldLoadSeasonRatings = shouldBuildPlayerRatings || shouldBuildTrainingView;
   const shouldFetchSeasonRatingsFromApi = shouldLoadSeasonRatings && !shouldLoadSeasonLedger;
-  const seasonContentSignature = useMemo(() => buildGameStateContentSignature(gameState), [gameState]);
+  // Kennung der geladenen Listen: bleibt stehen, wenn ein eigener Klick an ihnen nichts ändert (`nachlade-version.ts`).
+  const seasonContentSignature = useMemo(
+    () => buildGameStateContentSignature({ ...gameState, saveVersion: nachladeVersion(activeSaveId, gameState.saveVersion ?? 0) }),
+    [activeSaveId, gameState],
+  );
   // Auch der Teams-Tab braucht den Directory-Slice: seine Kader-/Verträge-
   // Rostertabelle zeigt pro Spieler ausklappbare Disziplin-PPs, und die stehen
   // nur im SERVER-gerechneten Slice richtig drin (der Client hält den kompakten
@@ -2201,7 +2206,10 @@ export function useFoundationShellRouterBodyScope({
           return true;
         }
         if (response.ok && payload.success && payload.saveVersion != null) {
-          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+          setGameState((current) => {
+            merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
+            return { ...current, saveVersion: payload.saveVersion };
+          });
         }
         return Boolean(response.ok && payload.success);
       } catch (error) {
@@ -2230,7 +2238,10 @@ export function useFoundationShellRouterBodyScope({
           return true;
         }
         if (response.ok && payload.success && payload.saveVersion != null) {
-          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+          setGameState((current) => {
+            merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
+            return { ...current, saveVersion: payload.saveVersion };
+          });
         }
         return Boolean(response.ok && payload.success);
       } catch (error) {
@@ -2269,7 +2280,11 @@ export function useFoundationShellRouterBodyScope({
           return false;
         }
         if (payload.saveVersion != null) {
-          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+          setGameState((current) => {
+            // Nur das Schließen ändert keine Liste; eine gewählte Ansage wirkt im Spiel.
+            if (!wahl) merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
+            return { ...current, saveVersion: payload.saveVersion };
+          });
         }
         return true;
       } catch (error) {
@@ -2307,7 +2322,10 @@ export function useFoundationShellRouterBodyScope({
           return true;
         }
         if (response.ok && payload.success && payload.saveVersion != null) {
-          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+          setGameState((current) => {
+            merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
+            return { ...current, saveVersion: payload.saveVersion };
+          });
         }
         return Boolean(response.ok && payload.success);
       } catch (error) {
@@ -2343,7 +2361,10 @@ export function useFoundationShellRouterBodyScope({
           return true;
         }
         if (response.ok && payload.success && payload.saveVersion != null) {
-          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+          setGameState((current) => {
+            merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
+            return { ...current, saveVersion: payload.saveVersion };
+          });
         }
         return Boolean(response.ok && payload.success);
       } catch (error) {
