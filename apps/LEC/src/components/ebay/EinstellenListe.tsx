@@ -158,7 +158,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
           <label style={markiert("seltenheit") ? { outline: "2px solid #d29922" } : undefined}>
             Seltenheit <input value={seltenheit} onChange={(ev) => setSeltenheit(ev.target.value)} size={16} />
           </label>
-          <label style={markiert("ek") ? { outline: "2px solid #d29922" } : undefined}>
+          <label>
             EK € (nie geschätzt) <input value={ek} onChange={(ev) => setEk(ev.target.value)} size={6} placeholder="leer" />
           </label>
           <label style={markiert("steuersatz") ? { outline: "2px solid #d29922" } : undefined}>
@@ -311,7 +311,7 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
   const [busy, setBusy] = useState(false);
   const neuLaden = () => window.location.reload();
   const gewaehlt = offen.filter((e) => auswahl.has(e.id));
-  const ohneEk = offen.filter((e) => e.ek == null && e.unsicher.includes("ek")).length;
+  const ohneEk = offen.filter((e) => e.ek == null && e.steuersatz === "keine").length;
 
   async function stapel(aktion: "pruefen" | "senden") {
     setBusy(true);
@@ -347,7 +347,7 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
         </p>
         {ohneEk > 0 && (
           <div className="bst-note">
-            {ohneEk} von {offen.length} Entwürfen haben keinen EK (gelb markiert). Ohne EK kann LEC die Marge nicht richtig rechnen und § 25a nicht sicher belegen; Display-Karten (MAMS, MAMO) brauchen keinen.
+            {ohneEk} von {offen.length} Entwürfen sind Karten aus der privaten Sammlung ohne EK (§ 25a). Das ist in Ordnung; wo du einen EK kennst, trag ihn ein, LEC schätzt keinen. Display-Karten (MAMS, MAMO) laufen mit 19 %.
           </div>
         )}
         {gewaehlt.length > 0 && (

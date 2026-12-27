@@ -113,8 +113,9 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
     const steuer = r.steuer as { topf: "§ 25a" | "19 %" };
     const display = DISPLAY_SETS.test(String(r.code));
     const ekBekannt = !!(k.ek && k.ek > 0);
-    // Aus der Sammlung (kein Display-Set): § 25a vorbelegt, aber unsicher, solange kein EK da ist; wir schätzen keinen EK.
-    const steuerUnsicher = !display && !ekBekannt ? ["steuersatz", "ek"] : [];
+    // Aus der alten privaten Sammlung (kein Display-Set): § 25a, ohne EK (Chris 27.12.: es gibt keinen Wert je Karte). Kein Fehler, nur Hinweis; EK wird nie geschätzt.
+    const steuerUnsicher: string[] = [];
+    if (!display && !ekBekannt) hinweise.push("EK fehlt, aus privater Sammlung (§ 25a, kein Einkaufspreis je Karte).");
     const e = await prisma.einstellEntwurf.create({
       data: {
         status: "entwurf",
