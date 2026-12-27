@@ -82,12 +82,11 @@ function Duell({ d }: { d: VorschauDisziplin }) {
 }
 
 export default function TeamHeuteGegenUns({ v, portraitVon, onOpenPlayer }: { v: HeuteGegenUns; portraitVon: PortraitVon; onOpenPlayer: (playerId: string, activePlayerId: string) => void }) {
-  const quelle = v.disziplinen.some((d) => d.rangQuelle === "saison") ? "Rang nach Saisonpunkten" : "Rang nach Kaderstärke";
   const rest: Portrait = { portraitVon, onOpenPlayer, starId: v.star?.playerId ?? null };
   return (
     <div className="hgu" data-testid="heute-gegen-uns">
       <p className="hgu-quelle">
-        Spieltag {v.spieltag} · {v.heim ? "Heim" : "Auswärts"} · {quelle}
+        Spieltag {v.spieltag} · {v.heim ? "Heim" : "Auswärts"} · Kader-Rang
       </p>
       {v.disziplinen.map((d) => (
         <section key={d.disciplineId} className="hgu-d" data-testid={`heute-diszi-${d.disciplineId}`}>

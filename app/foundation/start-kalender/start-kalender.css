@@ -256,12 +256,12 @@
 .skal .skal-nulllinie { stroke: var(--skal-linie2); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .skal .skal-linie-feld i { position: absolute; width: 0.75em; height: 0.75em; margin: -0.375em 0 0 -0.375em; border-radius: 50%; background: var(--skal-creme); }
 .skal .skal-linie-feld i.is-minus { background: var(--stufe-orange); }
-.skal .skal-aufgabe { font-size: 1.1em; line-height: 1.3; margin-top: auto; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.skal .skal-fortschritt { position: relative; flex: none; height: 0.7em; border-radius: 0.35em; background: #1a2231; margin-bottom: auto; }
+.skal .skal-aufgabe { font-size: 1.1em; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.skal .skal-fortschritt { position: relative; flex: none; height: 0.7em; border-radius: 0.35em; background: #1a2231; }
 .skal .skal-fortschritt i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0.35em; background: var(--skal-gold); }
 .skal .skal-fortschritt.is-voll i { background: var(--stufe-gruen); }
 .skal .skal-null { position: absolute; right: 0; transform: translateY(-100%); font-size: 0.75em; color: var(--skal-stumm); }
-.skal .skal-zwei { display: flex; justify-content: space-between; gap: 1em; flex: none; }
+.skal .skal-zwei { display: flex; justify-content: space-between; gap: 1em; flex: none; margin-top: auto; }
 .skal .skal-zwei span { display: flex; flex-direction: column; min-width: 0; }
 .skal .skal-zwei span + span { text-align: right; }
 .skal .skal-zwei small { color: var(--skal-leise); font-size: 0.85em; }

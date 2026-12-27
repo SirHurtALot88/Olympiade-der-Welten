@@ -115,7 +115,7 @@ Chris 27.12., wörtlich: „Und ich fände es gut, und zum Beispiel im Taktik-Sc
 
 - In „Nächstes Spiel“ (nur Startsicht): Liga-Platz und letzte Tagespunkte des Gegners, „Auf den musst du aufpassen“ (Star nur aus dem Kader des Tagesgegners: wer in seiner Disziplin im Liga-Vergleich am weitesten vorne steht, nur aus sichtbaren Werten, nicht wer die höchste Zahl hat), je Disziplin beide Ränge, Urteil ab 3 Plätzen Abstand, erwartete Namen, Verletzte. Vierergruppe und Staffel: die drei stärksten Gegner mit je einem Namen, der Rest wird gezählt.
 - Klick auf eine kommende Woche: Kurzfassung in der Auskunftszeile.
-- Keine zweite Rechnung: Namen und Spannen aus `schaetzeGegnerAufstellung`, Ränge aus `berechneDisziRang`. Im Spannen-Spiel gibt es Namen auch ohne Scouting (als Vermutung beschriftet), auf der Taktik-Seite genauso. Verletzte stehen nie in der Prognose des laufenden Spieltags.
+- Keine zweite Rechnung: Namen und Spannen aus `schaetzeGegnerAufstellung`, Ränge nach Kaderstärke (`buildTeamDisciplineRankRowsFromGameState`, wie die Disziplin-Leiste im Teamprofil; nicht die Saisonpunkte). Im Spannen-Spiel gibt es Namen auch ohne Scouting (als Vermutung beschriftet), auf der Taktik-Seite genauso. Verletzte stehen nie in der Prognose des laufenden Spieltags.
 - Zeile „Ihr Manager: …“ aus `managerCharakterFuer` (nichts Eigenes gerechnet), nur bei KI-Gegnern und in Spielen mit der Regel `kiDuell`, weil der Charakter nur dort wirkt.
 
 ## Einblendung „Die Saison läuft“ (`SaisonLauf.tsx`)
@@ -155,4 +155,4 @@ Drei Wochen: anbieten, verhandeln, letztes Wort. Ein Bildschirm mit bis zu vier 
 ## Kasse, Sponsorziel und „Heute gegen uns“ (27.12., nur Anzeige)
 
 - Unter „Das braucht dich“ stehen zwei Kacheln (`GeldKacheln.tsx`): Kasse bis Saisonende mit tiefstem offenen Stand und Sponsorziel. Beide lesen `startseite.neu`, also dieselbe Rechnung wie Finanz- und Sponsorseite; ein Klick öffnet die jeweilige Seite.
-- Auf dem Teamprofil des Tagesgegners steht links „Heute gegen uns“ (`lib/foundation/start-kalender/heute-gegen-uns.ts`): Ränge und erwartete Namen aus `baueGegnerVorschau`, keine eigene Rechnung. Der Verlauf bleibt über „Verlauf“ erreichbar. Die Disziplin-Leiste darunter zeigt den Kader-Rang und ist so beschriftet.
+- Auf dem Teamprofil des Tagesgegners steht links „Heute gegen uns“ (`lib/foundation/start-kalender/heute-gegen-uns.ts`): Ränge und erwartete Namen aus `baueGegnerVorschau`, keine eigene Rechnung. Der Verlauf bleibt über „Verlauf“ erreichbar. Die Ränge sind überall der Kader-Rang wie in der Disziplin-Leiste darunter (auch in „Nächstes Spiel“), nicht die Saisonpunkte, damit auf einer Seite nie zwei Ränge stehen.
