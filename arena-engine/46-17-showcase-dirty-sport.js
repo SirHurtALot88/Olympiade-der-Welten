@@ -223,9 +223,9 @@
     for(const e of S.meldungen.get(gi)||[]){
       if(e.art==="sucht"||e.art==="ablassen"||e.art==="ausweichen")continue;
       const u=e.ua||e.ub; if(!e.text||!u)continue;
-      const frust=e.art==="zoff"||e.art==="eigenrempler"||e.art==="aufgeben";
+      // kein grosses Band: es laege ueber der Duell-Tafel, die dasselbe sagt (wie Hockey 34-04)
       const pfiff=e.art==="karte"||e.art==="ermahnung"||e.art==="pfiff";
-      feed(u.side,e.text,frust||e.art==="duell"||e.art==="karte"||e.art==="nachtreten",pfiff&&sch?"Schiedsrichter · "+sch.name:undefined,pfiff?"schiri":"sabotage");
+      feed(u.side,e.text,e.art==="aufgeben",pfiff&&sch?"Schiedsrichter · "+sch.name:undefined,pfiff?"schiri":"sabotage");
     }
   }
 

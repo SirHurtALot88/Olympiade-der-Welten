@@ -54,7 +54,8 @@ export function saisonKrediteDerSaison(gameState: GameState, teamId: string): Lo
   );
 }
 
-function laufzeitFuer(gameState: GameState, teamId: string, betrag: number): number {
+/** Die kürzeste Saison-Kredit-Laufzeit, deren Jahresrate der Klub tragen kann. */
+export function laufzeitFuer(gameState: GameState, teamId: string, betrag: number): number {
   const einnahmen = erwarteteEinnahmenFuer(gameState, teamId);
   const finances = gameState.teamIdentities.find((entry) => entry.teamId === teamId)?.finances ?? 5;
   // Stempel `zinsen`: bei teurem Geld darf die Rate mehr belegen (kuerzer), bei billigem weniger (laenger).

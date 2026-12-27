@@ -11,6 +11,9 @@
 .kgespraech .karte, .kgespraech .kchip > button { display: flex; justify-content: space-between; align-items: center; gap: var(--u); width: 100%; text-align: left; border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; padding: calc(var(--u) * 0.4) calc(var(--u) * 0.8); flex: none; }
 .kgespraech .karte { background: #1c2433; }
 .kgespraech .karte:hover, .kgespraech .kchip > button:hover { border-color: var(--gold); }
+.kgespraech .karte.fest, .kgespraech .karte.fest:hover { border-color: var(--linie2); border-style: dashed; }
+.kgespraech .kchip > button:disabled { opacity: 0.55; cursor: default; }
+.kgespraech .kchip > button:disabled:hover { border-color: var(--linie2); }
 .kgespraech .karte b, .kgespraech .kchip b { display: block; font-size: calc(var(--u) * 1.15); line-height: 1.15; }
 .kgespraech .karte small, .kgespraech .kchip small { display: block; color: var(--leise); font-size: calc(var(--u) * 0.92); line-height: 1.15; }
 .kgespraech .karte i, .kgespraech .kchip i { font-style: normal; font-size: calc(var(--u) * 1.4); color: var(--leise); }

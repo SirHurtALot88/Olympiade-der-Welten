@@ -81,6 +81,22 @@
     dsKasten(g,mx-w/2,my-px*0.8,w,px*1.6,px*0.35,DS_BILD.grund,rand,2);
     dsSchrift(g,text,mx,my+1,px,"#fff");
   }
+  // DIE DUELL-TAFEL, fuer jede Disziplin dieselbe: mitte/oben in Pixeln, m = Massstab, t={links,rechts:{name,kraft,farbe,gelb}, unter, karte, bild}.
+  function dsTafel(g,mitte,oben,m,t){
+    const bw=880*m, bh=(t.karte?176:132)*m, x=mitte-bw/2, y=oben, K=t.bild;
+    dsKasten(g,x,y,bw,bh,14*m,DS_BILD.grund,DS_BILD.gold,3*m);
+    dsSchrift(g,"DUELL",mitte,y+40*m,50*m,DS_BILD.gold,"center",true);
+    dsSchrift(g,t.unter,mitte,y+86*m,23*m,"#e9dfc8","center",false,330*m);
+    dsKraft(g,x+26*m,y+34*m,230*m,t.links.name,t.links.kraft,t.links.farbe,false,m);
+    dsKraft(g,x+bw-256*m,y+34*m,230*m,t.rechts.name,t.rechts.kraft,t.rechts.farbe,true,m);
+    if(!t.karte)return;
+    // Die kleine Karte haengt nur auf der Seite dessen, der sie bekommen hat.
+    for(const [wer,kx] of [[t.links,x+30*m],[t.rechts,x+bw-52*m]]){
+      if(!wer.gelb)continue;
+      if(K)g.drawImage(K,kx,y+128*m,22*m,31*m); else { g.fillStyle="#ffd21f"; g.fillRect(kx,y+128*m,22*m,31*m); }
+    }
+    dsSchrift(g,t.karte,mitte,y+144*m,30*m,"#fff","center",false,bw-130*m);
+  }
   function dsZeichne(g,d,o){
     const m=o.h/1080, farbe=o.farbe||(()=>"#f0a030"), z=dsBuehnenbild(d), y=z?null:dsZoffBild(d), licht=z||y;
     g.save();
@@ -175,23 +191,13 @@
     }
     // 3) Die Tafel des Duells.
     if(z&&z.mix>0){
-      const A=dsVon(d,z.a), B=dsVon(d,z.b), bw=880*m, bh=(z.text?176:132)*m, x=(o.w-bw)/2, y=(o.oben??34)*m;
+      const A=dsVon(d,z.a), B=dsVon(d,z.b), tausch=o.schirm(z.a).x>o.schirm(z.b).x, seite=(u,n)=>({name:n.name,kraft:z.kraft.get(u),farbe:farbe(u),gelb:(z.gelb||[]).includes(u)});
       g.globalAlpha=z.mix;
-      dsKasten(g,x,y,bw,bh,14*m,DS_BILD.grund,DS_BILD.gold,3*m);
-      dsSchrift(g,"DUELL",o.w/2,y+40*m,50*m,DS_BILD.gold,"center",true);
-      const unter=z.schuetzt!=null?A.name+" beschützt "+dsVon(d,z.schuetzt).name:z.s?"beide wollen es wissen":dsVon(d,z.sieger).name+" gewinnt";
-      dsSchrift(g,unter,o.w/2,y+86*m,23*m,"#e9dfc8","center",false,330*m);
-      dsKraft(g,x+26*m,y+34*m,230*m,A.name,z.kraft.get(z.a),farbe(z.a),false,m);
-      dsKraft(g,x+bw-256*m,y+34*m,230*m,B.name,z.kraft.get(z.b),farbe(z.b),true,m);
-      if(z.text){
-        // Die kleine Karte haengt nur auf der Seite dessen, der sie bekommen hat.
-        const K=o.karten&&o.karten.gelb;
-        for(const u of z.gelb||[]){
-          const kx=u===z.a?x+30*m:x+bw-52*m;
-          if(K)g.drawImage(K,kx,y+128*m,22*m,31*m); else { g.fillStyle="#ffd21f"; g.fillRect(kx,y+128*m,22*m,31*m); }
-        }
-        dsSchrift(g,z.text,o.w/2,y+144*m,30*m,"#fff","center",false,bw-130*m);
-      }
+      const a=seite(z.a,A), b=seite(z.b,B), oben=(o.oben??34)*m;   // wer im Bild links steht, steht auch links auf der Tafel
+      dsTafel(g,o.w/2,oben,m,{links:tausch?b:a,rechts:tausch?a:b,karte:z.text,bild:o.karten&&o.karten.gelb,
+        unter:z.schuetzt!=null?A.name+" beschützt "+dsVon(d,z.schuetzt).name:z.s?"beide wollen es wissen":dsVon(d,z.sieger).name+" gewinnt"});
+      // Die Szene-Fortsetzung der App spiegelt den oberen Bildrand nach oben: die Tafel nicht verschwommen mitnehmen.
+      if(cv.dataset)cv.dataset.fortsetzungOhneKopf=String((oben+(z.text?176:132)*m+12)/H);
     }
     g.restore();
   }

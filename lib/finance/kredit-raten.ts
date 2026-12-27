@@ -291,7 +291,8 @@ export function kreditSaisonZerlegung(gameState: GameState, loan: LoanRecord): K
   }
   const n = sicht.ratenJeSaison ?? 1;
   const gebucht = kreditSaisonGebucht(gameState, loan.loanId, loan.borrowerTeamId);
-  const offen = Math.min(sicht.ratenOffen ?? 0, offeneSpieltageDesTeams(gameState, loan.borrowerTeamId));
+  // Eine gestundete Rate faellt in dieser Saison weg (sie kommt am Ende dazu).
+  const offen = Math.min(sicht.ratenOffen ?? 0, Math.max(0, offeneSpieltageDesTeams(gameState, loan.borrowerTeamId) - (sicht.stundung === "zugesagt" ? 1 : 0)));
   let rest = sicht.principalOutstanding;
   let zins = gebucht.zins;
   let tilgung = gebucht.tilgung;
@@ -347,7 +348,7 @@ export function erwarteteKreditRate(gameState: GameState, teamId: string): { rat
   let eingang = 0;
   for (const loan of gameState.seasonState.loans ?? []) {
     const sicht = ratenSicht(gameState, loan);
-    if (!sicht || (sicht.ratenOffen ?? 0) <= 0) continue;
+    if (!sicht || (sicht.ratenOffen ?? 0) <= 0 || sicht.stundung === "zugesagt") continue;
     const n = sicht.ratenJeSaison ?? 1;
     const s = ratenSchritt(sicht.principalOutstanding, sicht.interestRatePerSeason, n, sicht.rateJeSpieltag ?? 0, sicht.ratenOffen ?? 0);
     if (sicht.borrowerTeamId === teamId) rate -= s.zahlung;
@@ -475,6 +476,13 @@ export function bucheKreditRaten(
     if (offen <= 0) return loan;
     geaendert = true;
 
+    // STUNDUNG (KM8): diese Rate faellt aus, ohne Strafzins und ohne Verzugszaehler. Nur der Zins des Spieltags kommt auf die Restschuld.
+    if (sicht.stundung === "zugesagt") {
+      const restschuld = r4(sicht.principalOutstanding + (sicht.principalOutstanding * sicht.interestRatePerSeason) / n);
+      const neueRate = rateFuerRestraten(restschuld, sicht.interestRatePerSeason, n, offen);
+      return { ...sicht, principalOutstanding: restschuld, rateJeSpieltag: neueRate, installmentPerSeason: r1(neueRate * n), stundung: "genutzt" as const };
+    }
+
     const rest0 = sicht.ratenRest ?? { zins: 0, tilgung: 0 };
     const s = ratenSchritt(sicht.principalOutstanding, sicht.interestRatePerSeason, n, rate, offen);
     const rohZins = s.zins + rest0.zins;
@@ -560,6 +568,7 @@ export function bucheKreditRaten(
       seasonsRemaining: Math.max(0, Math.ceil(ratenOffenNeu / n)),
       missedPayments: missed,
       status,
+      ...(status === "paid" ? { bezahltSaisonId: gameState.season.id } : {}),
       ratenRest: { zins: r4(neueRestZins), tilgung: r4(neueRestTilg) },
     };
     return fortgeschrieben;

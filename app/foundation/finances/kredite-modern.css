@@ -154,6 +154,12 @@
   color: #0b0d12;
   background: var(--bc-gut);
 }
+/* Geber von einem anderen Kontinent: nur Kennzeichnung, keine Wertung. */
+.fin .kre-marke.is-ausland {
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+}
 
 /* Kennzahlen */
 .fin .kre-kz {

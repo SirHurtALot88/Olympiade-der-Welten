@@ -139,6 +139,9 @@ export function postenWert(gameState: GameState, ich: string, gegen: string, pos
     }
     case "gefallen":
       return spalte === "gebe" ? { nutzen: Z.gefallenWert[posten.groesse] * g.gefallen, kosten: 0 } : { nutzen: 0, kosten: Z.gefallenWert[posten.groesse] * g.gefallen };
+    // Kredit und Stundung rechnet `klub-kredit.ts` (Zins und Raten), nicht die Waage.
+    case "kredit":
+    case "stundung":
     case "einloesen":
       return { nutzen: 0, kosten: 0 };
   }
@@ -205,7 +208,7 @@ export const KLUB_SAETZE: Record<ManagerCharakter, Record<AntwortArt, string[]>>
 };
 
 /** Fester, aber wechselnder Satz: gleiche Woche und gleicher Klub sagen dasselbe. */
-function satzFuer(gameState: GameState, gegen: string, art: AntwortArt): string {
+export function satzFuer(gameState: GameState, gegen: string, art: AntwortArt): string {
   const liste = KLUB_SAETZE[managerCharakterFuer(gameState, gegen)][art];
   let h = 2166136261;
   for (const zeichen of `${gespraechsWoche(gameState)}|${gegen}|${art}`) h = Math.imul(h ^ zeichen.charCodeAt(0), 16777619) >>> 0;
