@@ -97,7 +97,9 @@ export function istKleineAnfrage(gameState: GameState, angebot: AngebotVorgangRe
   const eintrag = kaderEintrag(gameState, teamId, angebot.playerId);
   if (!eintrag || istGelistet(gameState, teamId, eintrag.id)) return false;
   const mw = marktwertVon(gameState, angebot.playerId);
-  return mw > 0 && angebot.betrag < mw * WINTER_KLEIN_ANTEIL;
+  // Wer der Assistentin eine eigene Grenze gesetzt hat, für den gilt die.
+  const eigene = gameState.seasonState.assistent?.[teamId]?.vorgaben.anfragenAbProzent ?? 0;
+  return mw > 0 && angebot.betrag < mw * (eigene > 0 ? eigene / 100 : WINTER_KLEIN_ANTEIL);
 }
 
 const kleine = (gameState: GameState, teamId: string): AngebotVorgangRecord[] =>

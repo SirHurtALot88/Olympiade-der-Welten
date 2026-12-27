@@ -16,6 +16,9 @@ import {
   berichtDerWoche,
   geschonteSpielerIds,
 } from "@/lib/assistent/assistent-stand";
+import { anfragenZeile, erinnerungen, grosserHinweis, sortierteAnfragen, type HinweisAntwort } from "@/lib/assistent/vorausschau";
+import { oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
+import { angebotsTischAktivFuer } from "@/lib/resolve/angebots-tisch";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
 import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facility-catalog";
@@ -77,6 +80,7 @@ export function AssistentinKarte(props: {
   gesperrt: boolean;
   onGespeichert: () => Promise<unknown>;
   onFehler: (text: string) => void;
+  onMarkt: () => void;
 }) {
   const { gameState, team } = props;
   const [schreibt, setSchreibt] = useState(false);
@@ -84,31 +88,45 @@ export function AssistentinKarte(props: {
   const gebaeudeName = (id: string) => FACILITY_CATALOG_BY_ID[id as FacilityId]?.label ?? id;
   const lage = assistentinLage(gameState, team.teamId, { spieler: spielerName, gebaeude: gebaeudeName });
   if (!lage) return null;
-  const { stand, bereich, zeilen, offen, satz } = lage;
+  const { stand, bereich, zeilen, offen, satz, aktiv } = lage;
   const vorgaben = stand.vorgaben;
   const gesperrt = props.gesperrt || schreibt;
 
-  async function setze(teil: Partial<AssistentVorgaben>) {
+  const hinweis = grosserHinweis(gameState, team.teamId);
+  const merken = erinnerungen(gameState, team.teamId);
+  const anfragen = bereich.vertraege ? sortierteAnfragen(gameState, team.teamId) : null;
+  const anfrageText = anfragen ? anfragenZeile(anfragen) : null;
+  const tisch = angebotsTischAktivFuer(gameState);
+
+  async function schicke(inhalt: Record<string, unknown>) {
     if (gesperrt) return;
     setSchreibt(true);
     try {
       const body = withRoomContextBody(
-        { saveId: props.saveId, teamId: team.teamId, vorgaben: { ...vorgaben, ...teil }, activeManagerTeamId: team.teamId, controlMode: "manual" as const },
+        { saveId: props.saveId, teamId: team.teamId, ...inhalt, activeManagerTeamId: team.teamId, controlMode: "manual" as const },
         props.roomContext as Parameters<typeof withRoomContextBody>[1],
       );
       const response = await fetch("/api/assistent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.success) {
-        props.onFehler(formatRoomWriteErrorCode(payload.error) ?? "Die Vorgabe konnte nicht gespeichert werden.");
+        props.onFehler(
+          payload.error === "hinweis_veraltet"
+            ? "Die Lage hat sich geändert, schau noch einmal hin."
+            : (formatRoomWriteErrorCode(payload.error) ?? "Das konnte nicht gespeichert werden."),
+        );
+        if (payload.error === "hinweis_veraltet") await props.onGespeichert();
         return;
       }
       await props.onGespeichert();
     } catch (error) {
-      props.onFehler(error instanceof Error ? error.message : "Die Vorgabe konnte nicht gespeichert werden.");
+      props.onFehler(error instanceof Error ? error.message : "Das konnte nicht gespeichert werden.");
     } finally {
       setSchreibt(false);
     }
   }
+
+  const setze = (teil: Partial<AssistentVorgaben>) => schicke({ vorgaben: { ...vorgaben, ...teil } });
+  const antworte = (antwort: HinweisAntwort) => schicke({ hinweis: { schluessel: hinweis!.schluessel, antwort } });
 
   const gesichter = [...new Set([...geschonteSpielerIds(gameState, stand), ...(berichtDerWoche(gameState, stand)?.verlaengert.map((v) => v.playerId) ?? [])])];
   // Gleiche Gruende zusammenfassen, damit zwoelf teure Vertraege nicht zwoelf Zeilen werden.
@@ -125,8 +143,65 @@ export function AssistentinKarte(props: {
       <div className="assi-inhalt">
         <div className="assi-kopf">
           {portrait ? <OptimizedMediaImage className="assi-portrait" src={portrait} alt="" fallbackLabel="A" loading="eager" /> : null}
-          <p data-testid="assistentin-satz">„{satz}“</p>
+          <div className={`assi-blase${hinweis ? " is-hinweis" : ""}`}>
+            <p data-testid="assistentin-satz">„{hinweis ? hinweis.satz : satz}“</p>
+            {hinweis ? <small data-testid="assistentin-grund">{hinweis.grund}</small> : null}
+          </div>
         </div>
+        {hinweis ? (
+          <div className="assi-knoepfe" data-testid="assistentin-hinweis">
+            {hinweis.aktion?.art === "pausieren" ? (
+              <button type="button" className="assi-ja" disabled={gesperrt} data-testid="assistentin-so-machen" onClick={() => void antworte("so_machen")}>
+                So machen
+              </button>
+            ) : hinweis.aktion?.art === "markt" ? (
+              <button type="button" className="assi-ja" onClick={props.onMarkt}>
+                Zum Transfermarkt
+              </button>
+            ) : null}
+            {hinweis.playerId ? <Gesicht gameState={gameState} playerId={hinweis.playerId} /> : null}
+            <button type="button" className="assi-nein" disabled={gesperrt} data-testid="assistentin-lass-mal" onClick={() => void antworte("lass_mal")}>
+              Lass mal
+            </button>
+          </div>
+        ) : null}
+        {merken.length > 0 || anfrageText ? (
+          <div className="assi-merken" data-testid="assistentin-merken">
+            <b>Nicht vergessen</b>
+            {merken.map((e) => (
+              <span key={e.schluessel}>{e.text}</span>
+            ))}
+            {anfrageText ? <span>{anfrageText}</span> : null}
+            {anfragen?.ernste.map((a) => (
+              <div key={a.angebotId} className="assi-anfrage">
+                <Gesicht gameState={gameState} playerId={a.playerId} />
+                <span>
+                  <strong>{a.name}</strong>
+                  <small>
+                    {a.klub} bietet {assistentBetrag(a.betrag)}, Marktwert {assistentBetrag(a.marktwert)}
+                  </small>
+                </span>
+                {tisch ? (
+                  <button type="button" onClick={() => oeffneAngebotsTisch({ angebotId: a.angebotId })}>
+                    Ansehen
+                  </button>
+                ) : null}
+              </div>
+            ))}
+            {anfragen && anfragen.abgesagt.length > 0 ? (
+              <details data-testid="assistentin-abgesagt">
+                <summary>Was ich abgesagt habe</summary>
+                {anfragen.abgesagt.map((a) => (
+                  <small key={a.angebotId}>
+                    {a.name}: {a.klub} bot {assistentBetrag(a.betrag)} bei {assistentBetrag(a.marktwert)} Marktwert
+                  </small>
+                ))}
+              </details>
+            ) : null}
+          </div>
+        ) : null}
+        <details className="assi-grenzen" open={!aktiv} data-testid="assistentin-grenzen">
+          <summary>Deine Grenzen</summary>
         <Regler
           titel="Reparieren"
           hinweis="Gebäude, höchstens je Woche"
@@ -179,6 +254,19 @@ export function AssistentinKarte(props: {
             <span className="assi-ki">KI</span>
           )}
         </div>
+        <Regler
+          titel="Anfragen"
+          hinweis="unter so viel vom Marktwert sage ich ab"
+          ki={bereich.vertraege ? null : "Transfers macht schon die KI"}
+          wert={vorgaben.anfragenAbProzent}
+          grenzen={ASSISTENT_GRENZEN.anfragenAbProzent}
+          text={(w) => (w === 0 ? "aus" : `${w} %`)}
+          gesperrt={gesperrt}
+          onWert={(w) => void setze({ anfragenAbProzent: w })}
+          testId="assistentin-anfragen"
+        />
+          <p className="assi-hinweis">Sie arbeitet nach jedem Spieltag und jeder Woche ohne Spiel. Die Trainingsregel gilt sofort.</p>
+        </details>
         {zeilen.length > 0 ? (
           <div className="assi-fertig" data-testid="assistentin-erledigt">
             <b>Diese Woche erledigt</b>
@@ -216,7 +304,6 @@ export function AssistentinKarte(props: {
             ))}
           </div>
         ) : null}
-        <p className="assi-hinweis">Sie arbeitet nach jedem Spieltag und jeder Woche ohne Spiel. Die Trainingsregel gilt sofort.</p>
       </div>
     </section>
   );

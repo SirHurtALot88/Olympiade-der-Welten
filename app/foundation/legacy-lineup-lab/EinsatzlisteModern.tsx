@@ -49,6 +49,7 @@ import {
   type Seite,
 } from "@/lib/lineups/einsatzliste-modern-logik";
 import { setzeEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
+import { pausenMarkenFuer } from "@/lib/assistent/pausen-marke";
 import { einsatzVersprechenFuer, versprechenHover, versprechenSatz, type EinsatzVersprechen } from "@/lib/morale/einsatz-versprechen";
 import { berechneDisziRang, berechneGegnerRaenge, ordneVierergruppe, type DisziRang, type GegnerRangZeile } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { setEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
@@ -548,6 +549,16 @@ export default function EinsatzlisteModern(props: Props) {
     return ids;
   }, [rosterCardByActivePlayerId]);
 
+  /* „Soll pausieren“ (Assistentin): solange die Marke gilt, verteilen die Knöpfe an diesem Spieler vorbei. */
+  const pausenGruende = useMemo(() => {
+    const gsP = context?.gameState ?? null;
+    const marken = gsP && eigenTeamId ? pausenMarkenFuer(gsP, eigenTeamId, context?.matchday?.id ?? context?.matchdayId) : [];
+    const jeSpieler = new Map(marken.map((m) => [m.playerId, m.grund] as const));
+    const aus = new Map<string, string>();
+    for (const [id, karte] of rosterCardByActivePlayerId) if (jeSpieler.has(karte.id)) aus.set(id, jeSpieler.get(karte.id)!);
+    return aus;
+  }, [context?.gameState, context?.matchday?.id, context?.matchdayId, eigenTeamId, rosterCardByActivePlayerId]);
+
   const gold = useMemo(
     () =>
       goldPruefung({
@@ -690,17 +701,30 @@ export default function EinsatzlisteModern(props: Props) {
   const verteile = (modus: "optimieren" | "auffuellen") => {
     if (festgelegt) return meldung(festHinweis);
     if (!kannBedienen || !onApplyAssignments) return;
-    const v = berechneVerteilung({
-      modus,
-      slots: slots.map((slot) => ({ key: slot.key, side: slot.disciplineSide })),
-      selections,
-      werte: werteListe,
-      ausgeschlossen: verletzte,
-      captainSeite,
-      nameVon: spielerName,
-      // „Lücken füllen“ gilt nur der gerade aktiven Disziplin (Chris 21.11.), „Beste Aufstellung“ bleibt über beide.
-      nurSeite: modus === "auffuellen" ? seite : undefined,
-    });
+    const verteilung = (teil: { modus: typeof modus; selections: Readonly<Record<string, string>>; ausgeschlossen: ReadonlySet<string> }) =>
+      berechneVerteilung({
+        slots: slots.map((slot) => ({ key: slot.key, side: slot.disciplineSide })),
+        werte: werteListe,
+        captainSeite,
+        nameVon: spielerName,
+        // „Lücken füllen“ gilt nur der gerade aktiven Disziplin (Chris 21.11.), „Beste Aufstellung“ bleibt über beide.
+        nurSeite: modus === "auffuellen" ? seite : undefined,
+        ...teil,
+      });
+    let v = verteilung({ modus, selections, ausgeschlossen: new Set([...verletzte, ...pausenGruende.keys()]) });
+    // Bliebe sonst ein Platz leer, geht der volle Platz vor.
+    let trotzPause: string[] = [];
+    const leer = slots.filter((s) => !v.neu[s.key] && (modus === "optimieren" || s.disciplineSide === seite));
+    if (leer.length > 0 && pausenGruende.size > 0) {
+      const rest = verteilung({ modus: "auffuellen", selections: v.neu, ausgeschlossen: verletzte });
+      trotzPause = [...pausenGruende.keys()].filter((id) => Object.values(rest.neu).includes(id) && !Object.values(v.neu).includes(id));
+      const wechsel = slots.flatMap((s) => {
+        const vorher = selections[s.key] ?? "";
+        const nachher = rest.neu[s.key] ?? "";
+        return vorher === nachher ? [] : [{ slotKey: s.key, vorher, nachher }];
+      });
+      v = { neu: rest.neu, wechsel, gewinn: Number((v.gewinn + rest.gewinn).toFixed(1)) };
+    }
     if (v.wechsel.length === 0) {
       meldung(modus === "optimieren" ? "Das ist schon die beste Verteilung." : `In ${disziplin(seite)?.displayName ?? "dieser Disziplin"} gibt es keine Lücke zu füllen.`);
       return;
@@ -708,7 +732,7 @@ export default function EinsatzlisteModern(props: Props) {
     onApplyAssignments(
       v.neu,
       modus === "optimieren" ? `Beste Aufstellung gesetzt (${vz(v.gewinn)})` : `${v.wechsel.length === 1 ? "1 Lücke" : `${v.wechsel.length} Lücken`} in ${disziplin(seite)?.displayName ?? seite.toUpperCase()} gefüllt`,
-      `${v.wechsel.length} Plätze geändert`,
+      `${v.wechsel.length} Plätze geändert${trotzPause.length > 0 ? `. ${trotzPause.map(spielerName).join(" und ")} läuft trotz Pause, sonst bliebe ein Platz leer` : ""}`,
     );
   };
   /** Leeren: nur die aktive Disziplin (`seite`) oder beide (`alle`); die andere Seite bleibt stehen. */
@@ -833,7 +857,7 @@ export default function EinsatzlisteModern(props: Props) {
         const a = arenaWertFuer(z.id, slotKey);
         return a ? [{ id: z.id, name: z.karte.name, wert: platzZahl(a), erklaerung: arenaWertKurztext(a) }] : [];
       })
-      .sort((a, b) => b.wert - a.wert || auswahlWert(b.id, slotKey) - auswahlWert(a.id, slotKey) || a.name.localeCompare(b.name, "de"));
+      .sort((a, b) => Number(pausenGruende.has(a.id)) - Number(pausenGruende.has(b.id)) || b.wert - a.wert || auswahlWert(b.id, slotKey) - auswahlWert(a.id, slotKey) || a.name.localeCompare(b.name, "de"));
 
   const sichtbarBasis = useMemo(() => {
     const suche = playerFilter.trim().toLowerCase();
@@ -1656,6 +1680,7 @@ export default function EinsatzlisteModern(props: Props) {
           <span>
             <LeidenMarken gameState={gs} playerId={z.karte.id} viewerTeamId={eigenTeamId} groesse={14} />
             {z.sperre ? <BcMarke ton="rot">{z.sperre}</BcMarke> : null}
+            {pausenGruende.has(z.id) && !z.platz ? <BcMarke ton="gelb" titel={pausenGruende.get(z.id)!}>Soll pausieren</BcMarke> : null}
             {(() => {
               const platz = z.platz ? slots.find((s) => s.key === z.platz) : null;
               return platz ? (

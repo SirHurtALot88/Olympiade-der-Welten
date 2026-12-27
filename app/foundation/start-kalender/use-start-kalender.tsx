@@ -22,6 +22,7 @@ import {
 import { ansageSchlagzeile } from "@/lib/ansage/ansage-texte";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { assistentinLage } from "@/lib/assistent/assistent-stand";
+import { grosserHinweis } from "@/lib/assistent/vorausschau";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
@@ -266,7 +267,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
         const bild = player ? getPlayerPortraitMediaModel(player) : null;
         return { src: bild?.src ?? null, kuerzel: bild?.initials ?? "?" };
       }}
-      assistentin={lage ? { bild: assistentinPortrait(gameState), satz: lage.satz, ruhen: lage.ruhen } : null}
+      assistentin={lage ? { bild: assistentinPortrait(gameState), satz: grosserHinweis(gameState, teamId)?.satz ?? lage.satz, ruhen: lage.ruhen } : null}
       assistentinKarte={
         lage ? (
           <AssistentinKarte
@@ -278,6 +279,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
             gesperrt={eingabe.schreibgeschuetzt}
             onGespeichert={eingabe.onNeuLaden}
             onFehler={setMeldung}
+            onMarkt={() => eingabe.onAnsicht("marketV2")}
           />
         ) : null
       }

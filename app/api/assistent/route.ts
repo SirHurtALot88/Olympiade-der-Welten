@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { assistentFuer, mitAssistentStand, normalisiereVorgaben, wendeSchonungAn } from "@/lib/assistent/assistent-stand";
+import { beantworteHinweis } from "@/lib/assistent/vorausschau";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -14,6 +15,8 @@ type AssistentBody = {
   teamId?: string;
   /** Die neuen Grenzen dieses Teams, immer vollstaendig. */
   vorgaben?: unknown;
+  /** Antwort auf den großen Hinweis („So machen“ bzw. „Lass mal“). */
+  hinweis?: { schluessel?: string; antwort?: string };
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
   participantId?: string | null;
@@ -36,7 +39,9 @@ export async function POST(request: Request) {
     const teamId = body.teamId?.trim() ?? "";
 
     if (source === "prisma") return NextResponse.json({ success: false, error: "prisma_read_only" }, { status: 409 });
-    if (!saveId || !teamId || !body.vorgaben || typeof body.vorgaben !== "object") {
+    const antwort = body.hinweis?.antwort === "so_machen" || body.hinweis?.antwort === "lass_mal" ? body.hinweis.antwort : null;
+    const schluessel = body.hinweis?.schluessel?.trim() ?? "";
+    if (!saveId || !teamId || (!(antwort && schluessel) && (!body.vorgaben || typeof body.vorgaben !== "object"))) {
       return NextResponse.json({ success: false, error: "missing_fields" }, { status: 400 });
     }
 
@@ -63,15 +68,19 @@ export async function POST(request: Request) {
     const assistent = assistentFuer(save.gameState, teamId);
     if (!assistent) return NextResponse.json({ success: false, error: "assistent_nicht_verfuegbar" }, { status: 409 });
 
-    const vorgaben = normalisiereVorgaben(body.vorgaben);
-    const gesetzt = mitAssistentStand(save.gameState, teamId, { ...assistent.stand, vorgaben });
-    persistence.saveSingleplayerState(saveId, wendeSchonungAn(gesetzt, teamId), { status: save.status });
+    // Frisch gerechnet: gebucht wird nur der Hinweis, den der Mensch gesehen hat.
+    const vorgaben = antwort ? assistent.stand.vorgaben : normalisiereVorgaben(body.vorgaben);
+    const naechster = antwort
+      ? beantworteHinweis(save.gameState, teamId, schluessel, antwort)
+      : wendeSchonungAn(mitAssistentStand(save.gameState, teamId, { ...assistent.stand, vorgaben }), teamId);
+    if (!naechster) return NextResponse.json({ success: false, error: "hinweis_veraltet" }, { status: 409 });
+    persistence.saveSingleplayerState(saveId, naechster, { status: save.status });
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
       teamId,
       action: "assistent_vorgaben",
       eventType: "save_updated",
-      affectedViews: ["home", "teamSettings", "training"],
+      affectedViews: ["home", "teamSettings", "training", "lineup"],
       dryRun: false,
       success: true,
     });

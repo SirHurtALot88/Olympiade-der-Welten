@@ -1,4 +1,5 @@
 import { ANWEISUNG_DISZIPLINEN, bereinigeAnweisungen } from "@/lib/lineups/anweisungen";
+import { loeschePausenMarken } from "@/lib/assistent/pausen-marke";
 import { BREAKING_DISCIPLINE_ID, bereinigeBreakingWaffen } from "@/lib/lineups/breaking-waffen";
 import { kapitaensHaerteFaktor } from "@/lib/morale/kapitaens-binde";
 import { resolveFormMoralRegeln } from "@/lib/morale/form-moral-regeln";
@@ -1726,7 +1727,11 @@ export function saveLocalLegacyLineupDraft(
    * `set_lineup` sonst mit `transfers_not_finalized`). Und `ensureSeasonApronLinesFrozen` gibt
    * denselben Zustand zurück, sobald die Linien stehen — jedes weitere Speichern ist ein No-op.
    */
-  const nextGameState = ensureSeasonApronLinesFrozen(mitEinsatzliste, "transfers_finalized");
+  const nextGameState = ensureSeasonApronLinesFrozen(
+    // Wer aufgestellt ist, „soll“ nicht mehr pausieren.
+    loeschePausenMarken(mitEinsatzliste, effectiveParams.teamId, effectiveParams.matchdayId, normalizedEntries.map((e) => e.playerId)),
+    "transfers_finalized",
+  );
 
   resolvedPersistence.saveSingleplayerState(save.saveId, nextGameState);
 
@@ -1934,7 +1939,11 @@ export function saveLocalLegacyLineupDraftBatch(
 
   // Apron-Einfrierung NACH den Formkarten (siehe Funktionskommentar oben und der Kommentar an
   // `ensureLocalLegacyFormCardsForSeason`, dessen Reihenfolge hier bewusst gespiegelt wird).
-  const nextGameState = ensureSeasonApronLinesFrozen(mitEinsatzlisten, "transfers_finalized");
+  const ohneErledigteMarken = mitEinsatzlisten.seasonState.lineupDrafts!.reduce(
+    (stand, d) => loeschePausenMarken(stand, d.teamId, d.matchdayId, d.entries.map((e) => e.playerId)),
+    mitEinsatzlisten,
+  );
+  const nextGameState = ensureSeasonApronLinesFrozen(ohneErledigteMarken, "transfers_finalized");
 
   // GENAU EIN Schreibvorgang fuer n Teams (Stufe 2.1) — unabhaengig davon, wie viele Teams im
   // Aufruf steckten, hier steht nur dieser eine Aufruf.

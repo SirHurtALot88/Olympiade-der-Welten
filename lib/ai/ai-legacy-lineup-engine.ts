@@ -23,6 +23,7 @@ import { kiPlatzwert, ordneSpielerAufPlaetze } from "@/lib/ai/ai-belastung-platz
 import { kiStimmungsWert } from "@/lib/ai/ki-stimmung";
 import { KI_KRAEFTE, kiErschoepfungsVorschau, kiManagerGuete, kiRisikoKosten } from "@/lib/ai/ki-kraefte-schonen";
 import { versprechenAufstellungsZug } from "@/lib/morale/versprechen-kern";
+import { sollPausieren } from "@/lib/assistent/pausen-marke";
 import { pflegeAufstellungsZug } from "@/lib/morale/wechsel-pflege";
 import {
   istTauschEignungsverlustKlein,
@@ -501,6 +502,7 @@ const SIDE_WEIGHT_MAX = 1.6;
 const ALLOCATION_FILL_BONUS = 1_000_000;
 // Spieler ohne Disziplin-Score füllen nur auf, wenn sonst ein Slot leer bliebe.
 const ALLOCATION_MISSING_SCORE_PENALTY = 10_000;
+const PAUSE_ABZUG = 100_000;
 
 // Marginaler Punktwert eines Rang-Schritts rund um den aktuellen Rang des Teams.
 // Ohne bekannten Rang: mittlere Schrittweite der ganzen Zeile (neutraler Erwartungswert).
@@ -608,7 +610,9 @@ function buildSideCandidate(
   const stimmung = stimmungsWert && Number.isFinite(score) ? (stimmungsScore - score) * getFatiguePerformanceMultiplier(health.fatigue) : 0;
   // Teil `wechsel-pflege`: ein KI-Klub gibt Unzufriedenen, die er halten will, eher einen Einsatz.
   const pflege = context.gameState ? pflegeAufstellungsZug(context.gameState, context.teamId, player.playerId, context.matchdayId) : 0;
-  const baseSelectionScore = getSelectionScore(context, player.playerId, stimmungsScore, lineupStrategy) + versprochen + pflege;
+  // „Soll pausieren“: nur, wenn sonst niemand den Platz füllt (der Abzug bleibt unter dem Füll-Bonus).
+  const pause = context.gameState && sollPausieren(context.gameState, context.teamId, player.playerId, context.matchdayId) ? PAUSE_ABZUG : 0;
+  const baseSelectionScore = getSelectionScore(context, player.playerId, stimmungsScore, lineupStrategy) + versprochen + pflege - pause;
   // Gebundener taktischer Jitter (±5, deterministisch pro Spieler|Disziplin|
   // Spieltag): die AI wählt schon nach Fatigue-adjustiertem Erwartungswert,
   // nimmt aber nicht mehr stur die perfekt Besten — knappe Kandidaten tauschen

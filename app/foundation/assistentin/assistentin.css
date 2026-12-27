@@ -11,7 +11,25 @@
 .assi .assi-inhalt > * { flex: none; }
 .assi .assi-kopf { display: flex; gap: 0.8em; align-items: stretch; margin-bottom: 0.4em; padding-bottom: 0.7em; border-bottom: 1px solid rgba(244, 230, 196, 0.13); }
 .assi .assi-portrait { width: 6.4em; height: 7.47em; flex: none; object-fit: cover; image-rendering: pixelated; border: 2px solid #f0c35a; border-radius: 8px; }
-.assi .assi-kopf p { flex: 1; min-width: 0; margin: 0; display: flex; align-items: center; padding: 0.7em 0.9em; border-radius: 8px; background: #151c29; font-size: 1.1em; line-height: 1.35; }
+.assi .assi-blase { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.45em; padding: 0.7em 0.9em; border-radius: 8px; background: #151c29; }
+.assi .assi-blase p { margin: 0; font-size: 1.1em; line-height: 1.35; }
+.assi .assi-blase.is-hinweis p { font-size: 1.3em; color: #f4e6c4; }
+.assi .assi-blase small { color: #9aa7ba; line-height: 1.35; }
+.assi .assi-knoepfe { display: flex; align-items: center; gap: 0.6em; margin-bottom: 0.4em; }
+.assi .assi-knoepfe button, .assi .assi-anfrage button { padding: 0.5em 1.1em; border-radius: 7px; border: 1px solid rgba(244, 230, 196, 0.3); background: #151c29; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.assi .assi-knoepfe button:disabled { opacity: 0.4; cursor: default; }
+.assi .assi-knoepfe .assi-ja { background: #f0c35a; border-color: #f0c35a; color: #14100a; }
+.assi .assi-knoepfe .assi-nein { margin-left: auto; }
+.assi .assi-knoepfe .assi-ges { width: 2.8em; height: 2.8em; }
+.assi .assi-merken { display: flex; flex-direction: column; gap: 0.35em; padding: 0.55em 0 0.6em; border-bottom: 1px solid rgba(244, 230, 196, 0.13); }
+.assi .assi-merken > b { font-size: 1.05em; color: #f4e6c4; }
+.assi .assi-merken > span { line-height: 1.35; }
+.assi .assi-anfrage { display: flex; align-items: center; gap: 0.6em; }
+.assi .assi-anfrage .assi-ges { width: 2.8em; height: 2.8em; }
+.assi .assi-anfrage > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.assi .assi-anfrage small, .assi details small { display: block; color: #9aa7ba; line-height: 1.35; }
+.assi summary { cursor: pointer; color: #9aa7ba; }
+.assi .assi-grenzen > summary { font-weight: 700; color: #f4e6c4; font-size: 1.05em; padding: 0.3em 0; }
 .assi .assi-zeile { display: flex; align-items: center; justify-content: space-between; gap: 0.8em; min-height: 3.6em; padding: 0.3em 0; border-bottom: 1px solid rgba(244, 230, 196, 0.13); }
 .assi .assi-zeile > span:first-child { display: flex; flex-direction: column; min-width: 0; }
 .assi .assi-zeile b { font-size: 1.15em; color: #f4e6c4; }
