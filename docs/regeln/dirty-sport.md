@@ -114,8 +114,9 @@ Läuft nur mit `dirtySport` **und** Doppelbühne; ohne beides ist die Rechnung b
 - **Impact:** das erwartbar Verhinderte (nach der Eignung des Gestörten) kommt in `u.summe` des Störers bzw. Retters, nie in die Publikum-Gunst. Derselbe gegen denselben: 100, 70, 50 %.
 - **Schiri:** derselbe wie bei der Sabotage, mit demselben Kartenstand; erst Ermahnung. Schon der offene Stoß ist auf der Bühne verboten. Zeitstrafe = 3 Durchgänge. Rot = bis zum Ende kein Eingreifen mehr, der eigene Auftritt findet noch statt.
 - **Aus:** `trick` (die Sandsack-Sabotage aus 46-08 bleibt der einzige Trick) und eigener Mann.
-- **Häufigkeit** (`SC_DS`): 0,02, bei kleinen Teams bis doppelt. Je Spiel (20 Spiele, Spielstand-Kader): 6 gegen 6 rund 4 Stöße, 0,9 Rangeleien, 0,8 Duelle, 1,8 Rettungen, 1,25 Karten; 3 gegen 3 rund 1 / 0,6 / 0,55 / 0,4; 2 gegen 2 rund 0,6 / 0,45 / 0,3 / 0,1.
-- **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=12, zwei Saatströme): 6 gegen 6 0,86 / 0,86 (ohne 0,89 / 0,88), 3 gegen 3 0,76 / 0,81 (ohne 0,90 / 0,86), also knapp über der Schranke 0,75.
+- **Charakter und Werte** kommen aus dem Kader-Eintrag (`SQUAD`/`OPP`, per Name). `kontaktSpielerMap` ist auf der Bühne leer; wer sie dort liest, rechnet ohne `cw`, `tp`/`tn` und Attribute (Test `tests/showcase-dirty-sport-charakter.test.ts`).
+- **Häufigkeit** (`SC_DS`): 0,05, bei kleinen Teams bis doppelt. Mit Charakterwerten aus dem Live-Stand, je Spiel (20 Spiele über alle Kader der Messfamilie): 6 gegen 6 rund 0,8 Stöße, 0,3 Rangeleien, 0,6 Duelle, 5,7 Rettungen, 1 Karte; 3 gegen 3 rund 0,9 / 0,15 / 0,1 / 1,6 / 0,2. Beschützer fangen viele Stöße ab. Ruhige Kader bleiben ruhig.
+- **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=12, Saatströme 1337 und 5000000): 2 bis 6 je Seite mit Charakterwerten 0,80 bis 0,90 (ohne Dirty Sport 0,83 bis 0,91). Vier weitere Ströme bei 2, 3 und 6: 0,77 bis 0,90. Pp-Abweichung 8,8 / 12,8 (zwei Saatstämme, Messfamilie ohne Charakterwerte).
 - Sonden `__arena.showcaseDirtySport(an, werte)` und `showcaseDirtySportStand()`.
 
 ## Hockey (angeschlossen 27.12., `arena-engine/34-04`)
