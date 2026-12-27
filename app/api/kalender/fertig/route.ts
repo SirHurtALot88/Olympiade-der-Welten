@@ -8,7 +8,10 @@ import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonfli
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
-import { meldeKalenderFertig } from "@/lib/season/kalender-halt";
+import { kiKaufVorSpieltag } from "@/lib/season/ki-kauf-vor-spieltag";
+import { kalenderHaltStand, meldeKalenderFertig } from "@/lib/season/kalender-halt";
+import { beginneLauf, LAEUFT_SCHON, laeuftSchon, wochenLaufSchluessel } from "@/lib/season/laufende-laeufe";
+import { fuehreWochenWirkungAus } from "@/lib/season/wochen-wirkungen";
 
 type FertigBody = {
   saveId?: string;
@@ -70,10 +73,31 @@ export async function POST(request: Request) {
     const save = persistence.getSaveById(saveId);
     if (!save) return NextResponse.json({ ok: false, reason: "save_not_found", meldung: "Spielstand nicht gefunden." }, { status: 404 });
 
+    // Genau ein Lauf: solange das Ende der letzten Woche noch rechnet, wird keine weitere geschlossen.
+    if (laeuftSchon(wochenLaufSchluessel(saveId))) {
+      return NextResponse.json({ ok: false, reason: LAEUFT_SCHON, meldung: "Die letzte Woche wird noch abgeschlossen. Bitte kurz warten." }, { status: 409 });
+    }
+    const halt = kalenderHaltStand(save.gameState, writeAuth.room?.state ?? null);
+    if (body.fertig !== false && halt && halt.woche.nr === wocheNr && halt.woche.art === "preseason" && halt.woche.imBlock === 3) {
+      const kiKauft = kiKaufVorSpieltag(saveId, persistence);
+      if (kiKauft) return NextResponse.json({ ok: false, reason: LAEUFT_SCHON, meldung: kiKauft }, { status: 409 });
+    }
+
     const ergebnis = meldeKalenderFertig(save.gameState, { teamId, wocheNr, fertig: body.fertig !== false }, writeAuth.room?.state ?? null);
     if (!ergebnis.ok) return NextResponse.json({ ok: false, reason: ergebnis.grund, meldung: ergebnis.meldung }, { status: 409 });
 
     persistence.saveSingleplayerState(saveId, ergebnis.gameState);
+    // Was beim Ende der Woche passiert (Klubs antworten usw.). Ein Fehlschlag darf die beendete Woche nicht zuruecknehmen.
+    if (ergebnis.weiter) {
+      const frei = beginneLauf(wochenLaufSchluessel(saveId));
+      try {
+        await fuehreWochenWirkungAus({ saveId, persistence, woche: ergebnis.woche });
+      } catch (error) {
+        console.warn("[kalender] Wirkung der Woche uebersprungen:", error);
+      } finally {
+        frei?.();
+      }
+    }
     // Der Assistent (P12) arbeitet fuer die naechste Woche, sobald sie beginnt, sonst fuer das Team, das gerade fertig meldet.
     // Ein Fehlschlag darf das gemeldete „Fertig“ nicht zuruecknehmen.
     if (body.fertig !== false) {
@@ -88,7 +112,7 @@ export async function POST(request: Request) {
       teamId,
       action: "kalender_fertig",
       eventType: "save_updated",
-      affectedViews: ["home"],
+      affectedViews: ["home", "team", "market", "inbox"],
       dryRun: false,
       success: true,
     });

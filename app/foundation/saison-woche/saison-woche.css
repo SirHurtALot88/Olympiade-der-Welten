@@ -1,0 +1,91 @@
+/*
+ * WOCHEN OHNE SPIEL (27.12.). Vorlage: Mockups saison-26-12 (Ansicht 5) und saisonwochen-26-12. Alles in em; die Wurzel setzt die
+ * Schriftgröße wie bei „Die Besten“ (2560x1440 füllt, 1920x1080 und 1710x1112 quetschen nichts).
+ */
+.dwoche {
+  --wo-tafel: #0c1017;
+  --wo-tafel2: #121824;
+  --wo-linie: rgba(244, 230, 196, 0.13);
+  --wo-linie2: rgba(244, 230, 196, 0.3);
+  --wo-creme: #f4e6c4;
+  --wo-gold: #f0c35a;
+  --wo-gruen: #62d394;
+  --wo-leise: #a3b0c2;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.8em;
+  height: max(620px, var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))));
+  font: 500 clamp(10.5px, min(0.8vw, 1.42vh), 34px) / 1.25 var(--schrift-zahl);
+  color: #eef2f8;
+  min-width: 0;
+}
+.dwoche.is-ohne-streifen { grid-template-rows: minmax(0, 1fr); }
+.dwoche * { min-width: 0; box-sizing: border-box; }
+.dwoche button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+.dwoche button:disabled { cursor: default; }
+.dwoche button:focus-visible { outline: 2px solid var(--wo-gold); outline-offset: 2px; }
+.dwoche h2, .dwoche h3, .dwoche p { margin: 0; font-weight: 500; }
+.dwoche ul, .dwoche ol { list-style: none; margin: 0; padding: 0; }
+.dwoche small { font-size: 0.86em; color: var(--wo-leise); }
+
+/* Wochenkacheln */
+.dwo-streifen { display: grid; grid-template-columns: 1.7fr 1fr 1fr; gap: 0.8em; }
+.dwo-streifen[data-jetzt="2"] { grid-template-columns: 1fr 1.7fr 1fr; }
+.dwo-streifen[data-jetzt="3"] { grid-template-columns: 1fr 1fr 1.7fr; }
+.dwo-streifen li { position: relative; overflow: hidden; border: 1px solid var(--wo-linie); border-radius: 0.55em; background: var(--wo-tafel); padding: 0.65em 1.2em 0.7em; min-height: 6.1em; }
+.dwo-streifen li > * { position: relative; }
+.dwo-streifen span { display: block; font-weight: 700; color: var(--wo-leise); }
+.dwo-streifen b { display: block; font: italic 700 1.5em/1.15 var(--schrift-haus); color: var(--wo-creme); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 0.2em; }
+.dwo-streifen small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.15em; }
+.dwo-streifen .is-erledigt b { color: var(--wo-leise); }
+.dwo-streifen .is-jetzt { border-color: var(--wo-gold); background: linear-gradient(90deg, #2a2312, var(--wo-tafel) 70%); }
+.dwo-streifen .is-jetzt span { color: var(--wo-gold); }
+.dwo-streifen .is-jetzt b { font-size: 2.1em; color: #fff; }
+.dwoche .dwo-streifen__bild { position: absolute; inset: 0 0 0 auto; width: 45%; height: 100%; object-fit: cover; object-position: center 62%; opacity: 0.55; image-rendering: pixelated; -webkit-mask: linear-gradient(90deg, transparent, #000 45%); mask: linear-gradient(90deg, transparent, #000 45%); }
+
+/* Fläche und Spalte */
+.dwo-buehne { display: grid; grid-template-columns: minmax(0, 1fr) 27em; gap: 0.8em; min-height: 0; }
+.dwo-flaeche { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 0.8em; min-height: 0; }
+.dwo-t { background: var(--wo-tafel); border: 1px solid var(--wo-linie); border-radius: 0.55em; padding: 0.7em 1.1em 1em; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.dwo-t > header { display: flex; align-items: baseline; gap: 0.75em; margin-bottom: 0.6em; }
+.dwo-t > header > small { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dwoche .dwo-t h2 { font: italic 700 1.6em/1.15 var(--schrift-haus); color: var(--wo-creme); white-space: nowrap; }
+
+.dwo-spalte { gap: 0.6em; }
+/* Der eine Knopf darf nie angeschnitten sein: passt die Spalte nicht (drei Manager, kleines Fenster), läuft der Rest dahinter durch. */
+.dwo-t.dwo-spalte { overflow-y: auto; }
+.dwoche .dwo-spalte > .dwo-haupt { flex: none; position: sticky; bottom: 0; z-index: 1; }
+.dwo-ablauf li + li { border-top: 1px solid var(--wo-linie); }
+.dwoche .dwo-ablauf button, .dwo-ablauf li > div { display: grid; grid-template-columns: 1.7em 1fr; gap: 0.75em; align-items: center; width: 100%; padding: 0.55em 0; font-weight: 700; font-size: 1.1em; }
+.dwo-ablauf i { width: 1.55em; height: 1.55em; border-radius: 50%; border: 2px solid #4a566c; position: relative; }
+.dwo-ablauf small { display: block; font-weight: 500; }
+.dwo-ablauf .is-erledigt i { background: var(--wo-gruen); border-color: var(--wo-gruen); }
+.dwo-ablauf .is-erledigt i::after { content: ""; position: absolute; left: 24%; top: 28%; width: 44%; height: 22%; border: solid #06201a; border-width: 0 0 0.16em 0.16em; transform: rotate(-45deg); }
+.dwo-nichts { color: var(--wo-leise); font-size: 1.1em; }
+.dwo-mittelteil { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 0.6em; }
+
+.dwo-nix { border: 1px solid var(--wo-linie2); border-radius: 0.5em; padding: 0.65em 0.85em 0.8em; background: #10151f; }
+.dwo-nix > b { color: var(--wo-gold); }
+.dwo-nix > div { display: flex; gap: 0.9em; align-items: flex-start; margin-top: 0.45em; }
+.dwoche .dwo-nix__bild { flex: none; width: 4.4em; height: 5em; object-fit: cover; border: 2px solid var(--wo-gold); border-radius: 0.35em; image-rendering: pixelated; }
+.dwo-nix p { font-size: 1.12em; line-height: 1.25; }
+
+.dwo-mit { display: flex; align-items: center; gap: 0.85em; }
+.dwoche .dwo-mit__logo { flex: none; width: 2.9em; height: 2.9em; object-fit: contain; border: 2px solid #6aa5ff; border-radius: 0.35em; }
+.dwo-mit b, .dwo-mit small { display: block; }
+
+.dwoche .dwo-kn { border: 1px solid var(--wo-linie2); border-radius: 0.4em; background: #151c29; padding: 0.6em 0.8em; font-weight: 700; font-size: 1.1em; text-align: center; }
+.dwoche .dwo-haupt { background: var(--wo-gold); color: #1a1408; font-weight: 700; font-size: 1.2em; text-align: center; padding: 0.65em 1em; clip-path: polygon(1.6% 0, 100% 0, 98.4% 100%, 0 100%); }
+.dwoche .dwo-haupt:hover:not(:disabled) { filter: brightness(1.1); }
+.dwoche .dwo-haupt.is-leise { background: #151c29; color: var(--wo-creme); }
+.dwoche .dwo-haupt:disabled, .dwoche .dwo-kn:disabled { opacity: 0.4; }
+.dwo-fehler { color: #f0605a; font-weight: 700; }
+
+/* Wochenende läuft: sichtbarer Fortschritt statt stiller Wartezeit. */
+.dwoche { position: relative; }
+.dwo-warten { position: absolute; inset: 0; z-index: var(--z-dialog); display: grid; place-items: center; background: rgba(7, 10, 16, 0.72); cursor: progress; }
+.dwo-warten > div { display: grid; justify-items: center; gap: 0.7em; min-width: 22em; padding: 1.6em 2em; border: 1px solid rgba(240, 196, 92, 0.55); border-radius: 10px; background: #0f141d; }
+.dwo-warten b { font-family: var(--schrift-haus); font-size: 1.7em; color: #f7e7bd; }
+.dwo-warten i { display: block; width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, transparent, #f0c45c, transparent) 0 0 / 40% 100% no-repeat #232b38; animation: dwo-laeuft 1.3s linear infinite; }
+.dwo-warten small { opacity: 0.75; }
+@keyframes dwo-laeuft { from { background-position: -60% 0; } to { background-position: 160% 0; } }

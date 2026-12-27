@@ -2,6 +2,8 @@ import {
   menschIstDran,
   SAISONSTART_SCHRITT_ID,
   SAISONSTART_SCHRITT_TITEL,
+  SAISONSTART_WAHLEN,
+  saisonstartStand,
   saisonstartSchrittStand,
   type SaisonstartSchritt,
 } from "@/lib/foundation/saisonstart-wahlen";
@@ -33,6 +35,7 @@ import { isMatchdayResultFullyCommitted } from "@/lib/season/season-discipline-s
 import { isLegacySeasonCompletedFlagSet } from "@/lib/season/season-completion-state";
 import { playoffLage, type PlayoffLage } from "@/lib/season/playoff-lage";
 import { POST_TRANSFER_FACILITIES_STEP_ID, POST_TRANSFER_TRAINING_STEP_ID } from "@/lib/foundation/resolve-game-flow-action-step";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 
 export type GameFlowPhase =
   | "preseason"
@@ -184,7 +187,7 @@ function buildPreseasonSteps(gameState: GameState, activeTeamId: string | null):
 
   // Sicherheitsnetz: Ist die Saison schon abgeschlossen, das Playoff aber noch offen (Stand von vor diesem Ablauf),
   // führt „Weiter“ zuerst ins Playoff und erst dann in den Saisonrückblick.
-  const playoff = isSeasonReviewPhase ? playoffLage(gameState, activeTeamId) : null;
+  const playoff = isSeasonReviewPhase && !kalenderFuer(gameState) ? playoffLage(gameState, activeTeamId) : null;
 
   return [
     ...(playoff && playoff.art !== "ergebnis" ? buildPlayoffSteps(playoff, activeTeamId) : []),
@@ -405,10 +408,15 @@ function resolveOnboardingStepStatus(
     }
     return hasPersistedTeamCaptain(gameState, activeTeamId) ? "completed" : "ready";
   }
+  // SAISONKALENDER: ab Preseason Woche 3 ist der Transferblock vorbei. Ein Kauf ist nie Pflicht.
+  const woche = kalenderFuer(gameState)?.aktuell;
   if (stepId === "first_transfers") {
-    return hasTransfers ? "completed" : "ready";
+    return hasTransfers || (woche && (woche.art !== "preseason" || woche.imBlock >= 3)) ? "completed" : "ready";
   }
   if (stepId === "fill_roster") {
+    // Mit Kalender ist in Spieltag-Wochen das Kauffenster zu: kein Schritt, den niemand erledigen kann. Den Mindestkader
+    // prueft vorher „Fertig“ in Preseason Woche 3 (`kalender-halt.ts`).
+    if (woche?.art === "spieltag") return "completed";
     // Ab Minimum-Kader (spielfähig) gilt der Schritt als erledigt — konsistent mit `buy_players`
     // und der Absicht "Leertaste führt weiter". Vorher wurde der volle Optimal-Kader
     // (`targetRosterCount`, z. B. 14) verlangt, sodass "Kader auffüllen" auch bei bereits
@@ -471,6 +479,13 @@ function isSeasonUnderway(gameState: GameState) {
  * SAISONSTART-WAHLEN (25.12., `saisonstart-wahlen.ts`): „Verein“ nach dem Sponsor, „Mannschaft“ nach den Transfers. Der Schritt fehlt, wenn es
  * fuer dieses Team keine einzige Wahl gibt; solange eine offen ist, ist er Pflicht („ready“, nicht wegdrueckbar) und fuehrt „Weiter“.
  */
+/** Was im Schritt „Verein“ noch offen ist, in Worten („Verein festlegen“ sagte nicht, dass es ums Werbegeld geht). */
+function vereinWahlText(gameState: GameState, teamId: string | null): string {
+  const offen = SAISONSTART_WAHLEN.verein.filter((art) => saisonstartStand(gameState, teamId, art) === "offen");
+  const namen = (offen.length > 0 ? offen : SAISONSTART_WAHLEN.verein).map((art) => (art === "dauerkarten" ? "Dauerkarten" : "Werbegeld"));
+  return `${namen.join(" und ")} wählen`;
+}
+
 function buildSaisonstartSteps(gameState: GameState, teamId: string | null, schritt: SaisonstartSchritt): GameFlowStep[] {
   const stand = saisonstartSchrittStand(gameState, teamId, schritt);
   if (stand === "entfaellt") return [];
@@ -479,7 +494,7 @@ function buildSaisonstartSteps(gameState: GameState, teamId: string | null, schr
     step({
       stepId: SAISONSTART_SCHRITT_ID[schritt],
       label: `${titel} festlegen`,
-      cta: `Weiter: ${titel} festlegen`,
+      cta: schritt === "verein" ? `Weiter: ${vereinWahlText(gameState, teamId)}` : `Weiter: ${titel} festlegen`,
       status: stand === "offen" ? "ready" : "completed",
       nichtQuittierbar: stand === "offen",
       targetView: "home",
@@ -798,7 +813,8 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
   const boardFlowWarnings = uniq([...boardSignals.blockers, ...boardSignals.warnings]);
 
   // Auf-/Abstiegs-Playoff (22.12.): ein Extra-Spieltag nach dem letzten. Erst danach „Saison abschließen“.
-  const playoff = hasFullMatchdayResult ? playoffLage(gameState, activeTeamId) : null;
+  // Mit Saisonkalender ist das Playoff die erste Woche der Postseason: der letzte Spieltag läuft weiter, ohne es abzuwarten.
+  const playoff = hasFullMatchdayResult && !kalenderFuer(gameState) ? playoffLage(gameState, activeTeamId) : null;
   const playoffOffen = playoff != null && playoff.art !== "ergebnis";
 
   return [

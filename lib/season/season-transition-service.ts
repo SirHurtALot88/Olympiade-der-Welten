@@ -12,6 +12,7 @@ import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreVerlaengerungVormerkungenAus } from "@/lib/contracts/verlaengerung-vormerkung";
 import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { istWechselFensterOffen, transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
 import { vertragsentscheidungSperrgruende } from "@/lib/contracts/vertragsentscheidung";
 import { fuehreNachkaufNachAusland } from "@/lib/ai/nachkauf-nach-ausland";
@@ -36,6 +37,7 @@ import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout
 import { SEASON_TRANSITION_STEPS, type SeasonTransitionStepId } from "@/lib/season/season-transition-steps";
 import { applyDefaultTrainingFieldsToRosteredPlayers } from "@/lib/training/player-training-backfill";
 import { meldeWechselSchritt } from "@/lib/season/wechsel-fortschritt";
+import { kiKauftErstInDerPreseason } from "@/lib/season/nachhol-runden";
 import { fuehreKarriereEndenAus, karriereendenZeigen } from "@/lib/alter/karriere-ende";
 
 // Audit R2/V1: Phasen, die der Saisonübergang NICHT auf "season_review" zurücksetzen darf (der User ist im
@@ -791,23 +793,26 @@ async function wendeStationAn(save: PersistedSaveGame, persistence: PersistenceS
   let gameStateNachFensterOeffnung = gameStateNachVormerkung;
   if (computed.appliedStep === "season_end_management" && istWechselFensterOffen(gameStateVorVerkaeufen)) {
     try {
+      mitRechenMerker(() => {
       meldeWechselSchritt(1);
       const ausfuehrungen = fuehreKaufVormerkungenAus({ saveId: save.saveId, persistence, durchgang: "vor_angeboten", abgangFolgt: true });
       // ANGEBOTE ZWISCHEN TEAMS (20.12., Stempel `angebotVorgang`): im Fenster zum Saisonwechsel laufen die angenommenen Wechsel nach den Kaeufen der Vormerkliste.
       meldeWechselSchritt(2);
       const angebotsWechsel = fuehreAngeboteAus({ saveId: save.saveId, persistence, abschluss: false, auslandFolgt: true });
+      // Mit Saisonkalender kaufen die KI-Klubs erst in Preseason Woche 2 (`lib/season/nachhol-runden.ts`); hier laufen nur die abgemachten Wechsel.
+      const kauftSpaeter = kiKauftErstInDerPreseason(gameStateVorVerkaeufen);
       meldeWechselSchritt(3);
-      angebotsWechsel.push(...fuehreNachrueckRunden({ saveId: save.saveId, persistence }));
+      if (!kauftSpaeter) angebotsWechsel.push(...fuehreNachrueckRunden({ saveId: save.saveId, persistence }));
       // AUSLAND_MARKT (22.12.): wie im Spieltagsabschluss schauen danach die KI-Klubs ins Ausland, und die Auslandsklubs bieten fuer unsere Spieler.
       let auslandsWechsel = 0;
       const stand = persistence.getSaveById(save.saveId)?.gameState;
       meldeWechselSchritt(4);
       if (stand && auslandMarktAktivFuer(stand)) {
         gesammeltSpeichern(save.saveId, () => {
-          auslandsWechsel += fuehreAuslandsKaufRunde({ saveId: save.saveId, persistence }).length;
+          if (!kauftSpaeter) auslandsWechsel += fuehreAuslandsKaufRunde({ saveId: save.saveId, persistence }).length;
           auslandsWechsel += fuehreAuslandsWechselFensterAus({ saveId: save.saveId, persistence }).neu;
           // KAUF_BEDARF: wer eben ans Ausland verkauft hat, sucht noch in diesem Fenster Ersatz (lib/ai/nachkauf-nach-ausland.ts).
-          auslandsWechsel += fuehreNachkaufNachAusland({ saveId: save.saveId, persistence });
+          if (!kauftSpaeter) auslandsWechsel += fuehreNachkaufNachAusland({ saveId: save.saveId, persistence });
         });
       }
       // FESTE VERKÄUFE (22.12.): auch Einigungen, die auf einen angenommenen Verkauf gewartet haben, laufen in diesem zweiten Durchgang.
@@ -820,6 +825,7 @@ async function wendeStationAn(save: PersistedSaveGame, persistence: PersistenceS
       if (ausfuehrungen.length > 0 || angebotsWechsel.length > 0 || auslandsWechsel > 0) {
         gameStateNachFensterOeffnung = persistence.getSaveById(save.saveId)?.gameState ?? gameStateVorVerkaeufen;
       }
+      });
     } catch (error) {
       merkeFehler("saisonwechsel_fenster", error);
     }

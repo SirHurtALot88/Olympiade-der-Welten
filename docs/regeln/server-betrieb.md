@@ -32,11 +32,26 @@ mit Domain und Login-Geheimnissen — die Datei ist absichtlich nicht versionier
 kein `ssh` im Container und Port 22 nicht erreichbar, aber die Netzwerk-Policy der Umgebung steht jetzt
 auf „alle Domains“, und `https://olympiade.duckdns.org/api/health` antwortet mit 200 (früher `403 CONNECT
 tunnel failed`). **Vor jeder Aussage „komme nicht ran“ neu messen**, statt diesen Absatz zu glauben.
-Die App selbst (Foundation, Kartenschmiede) steht hinter `/login`. Zum Live-Testen gibt es den
-Testbenutzer **Franky** — das Passwort hat Chris, es gehört nicht ins Repo. Live-Tests legen echte
-Spielstände auf dem Server an, und die Spielstand-Liste der Kartenschmiede ist für alle Benutzer
-dieselbe: eigene Testabende danach wieder löschen (`DELETE /api/kartenschmiede/spielstaende/<id>`,
-nur die mit `gespeichertVon: "Franky"`), sonst kann eine spätere Map sie für ihre Übernahme ziehen.
+Die App selbst (Foundation, Kartenschmiede) steht hinter `/login`.
+
+### Eigene Passwörter der Mitspieler
+
+Chris, 27.12.: Die Mitspieler legen ihr Passwort selbst fest und geben dabei eine Mail-Adresse an. **Das Repo ist öffentlich:**
+Startpasswörter und wessen Anmeldung offen ist, gehören nie in Code, Doku, Commit oder PR.
+
+- **Pflicht:** Für alle außer Chris reicht das Passwort aus der `.env` nicht (mehr), weder im Browser noch beim
+  PC-Abgleich. Ohne eigenes Passwort gibt es keine Anmeldung und keine gültige Sitzung.
+- Chris öffnet in den Einstellungen (Spielregeln, „Anmeldung der Mitspieler“) je Person die Anmeldung und tippt dabei ein
+  neues Startpasswort ein. Offen 24 Stunden oder bis das eigene Passwort samt Mail gesetzt ist; „Schließen“ macht sie sofort
+  zu, ebenso zehn Fehlversuche für das Konto. Die Liste zeigt, wann das Startpasswort benutzt und wann das eigene gesetzt wurde.
+- Vergessen: Chris öffnet erneut. Mailversand gibt es noch nicht.
+- Ablage nur `zugaenge.json` neben der SQLite (Volume `oly-data`): scrypt-Hashes und Mail, nie Klartext, nie im Spielstand.
+  Die Sicherung nimmt sie nur verschlüsselt mit (`backup.md`). Datei beschädigt: außer Chris kommt niemand hinein; aus der
+  Sicherung zurückholen.
+- **Kein Agent meldet sich mit einem Mitspieler-Konto an.** Ansehen geht mit dem Prüfer-Token. Braucht ein Live-Test
+  Schreibzugriff, fragt der Agent vorher Chris; dabei angelegte Testabende der Kartenschmiede wieder löschen
+  (`DELETE /api/kartenschmiede/spielstaende/<id>`), sonst kann eine spätere Map sie übernehmen.
+
 Die Spielstände der Olympiade selbst kommen weiter über GitHub, siehe unten.
 
 **Befehle für Chris immer ohne nachgestellte `#`-Kommentare schreiben.** Seine Shell ist zsh, und

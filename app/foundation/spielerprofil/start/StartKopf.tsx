@@ -194,7 +194,7 @@ function GehaltHover({ data, modell, vertragBis, forderung }: { data: PlayerDeta
         ...(laufend?.saison != null ? [{ name: laufend.art === "verlaengert" ? "Verlängert in" : "Unterschrieben in", wert: `S${laufend.saison}` }] : []),
         ...staffel.slice(1).map((jahr) => ({ name: `dann in ${jahr.label.replace(/^Season\s*/, "S")}`, wert: geld(jahr.salary, 1) })),
         ...(vertragBis != null ? [{ name: "Läuft", wert: <VertragsEnde saison={vertragBis} /> }] : []),
-        ...(forderung != null ? [{ name: "Fordert heute", wert: geld(forderung, 1), summe: true }] : []),
+        ...(forderung != null ? [{ name: "Marktüblich", wert: geld(forderung, 1), summe: true }] : []),
         ...fruehere.map((u) => ({ name: `${u.saison != null ? `S${u.saison} · ` : ""}${kurz(u.teamId)} · ${u.art}${u.laufzeit ? `, ${saisonsText(u.laufzeit)}` : ""}`, wert: geld(u.gehalt, 1) })),
       ]}
       fuss={fruehere.length === 0 ? "Keine früheren Verträge gespeichert." : "Darunter: frühere Verträge."}
@@ -340,7 +340,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           mitte={
             forderung != null && mehr != null ? (
               <span data-testid="spielerprofil-gehalt-forderung">
-                fordert heute <b>{geld(forderung, 1)}</b>
+                marktüblich <b>{geld(forderung, 1)}</b>
                 {mehr !== 0 ? <span className={mehr > 0 ? "is-minus" : "is-plus"}> {vorzeichen(mehr)}</span> : null}
               </span>
             ) : null

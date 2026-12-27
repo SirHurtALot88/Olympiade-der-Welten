@@ -98,7 +98,7 @@ describe("Apron-Warnung", () => {
   it("nennt Handgeld, weil es zur bemessenen Summe zählt", () => {
     const w = apronKaufWarnung(liga(), "a", { playerId: "neu", gehalt: 24, handgeldProJahr: 6 })!;
     expect(w).toMatchObject({ summe: 130, handgeldProJahr: 6, gedeckelt: false, kosten: 8 });
-    expect(apronWarnungText(w).satz).toContain("mit 6,0 C Handgeld je Saison");
+    expect(apronWarnungText(w).satz).toContain("davon 6,0 C Handgeld aus diesem Kauf");
   });
 
   it("nimmt im laufenden Draft die Prognose aus Picks und Restkassen statt des halb leeren Medians", () => {

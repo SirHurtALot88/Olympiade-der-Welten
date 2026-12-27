@@ -1,3 +1,4 @@
+import { namenListe } from "@/lib/foundation/discipline-stage/offene-menschen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
@@ -345,9 +346,11 @@ export function describeRoomFlowButton(input: {
   const flow = input.state.roomFlowState;
   const stepDefinition = getRoomFlowStep(flow.step);
   const ownedTeamId = participant?.controlledTeamIds[0] ?? null;
-  const missingParticipant = input.state.roomParticipants.find(
-    (entry) => flow.requiredParticipantIds.includes(entry.participantId) && !flow.completedParticipantIds.includes(entry.participantId),
-  );
+  const fehlende = input.state.roomParticipants
+    .filter(
+      (entry) => flow.requiredParticipantIds.includes(entry.participantId) && !flow.completedParticipantIds.includes(entry.participantId),
+    )
+    .map((entry) => entry.displayName);
   const aiTeamCount = input.state.teamOwnership.filter((entry) => entry.controllerType === "ai").length;
   const aiReadyCount = flow.aiAutoCompletedTeamIds.length;
   const aiPending = stepDefinition.aiAutoStep && aiReadyCount < aiTeamCount;
@@ -420,7 +423,7 @@ export function describeRoomFlowButton(input: {
   }
 
   if (!flow.canHostAdvance) {
-    const name = missingParticipant?.displayName ?? "Mitspieler";
+    const name = namenListe(fehlende) || "Mitspieler";
     return {
       label: isHost ? `Warten auf ${name}` : "Warten auf Host",
       status: "waiting_for_player",

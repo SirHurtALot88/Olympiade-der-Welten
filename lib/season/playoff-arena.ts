@@ -25,7 +25,7 @@ import { findLeagueMovementLog } from "@/lib/season/league-movement-service";
 import { erstellePlayoffSerie, standDesDuells } from "@/lib/season/playoff-anlegen";
 import { buchePlayoffSpieltag } from "@/lib/season/playoff-buchung";
 import { PLAYOFF_MUEDIGKEIT_JE_SPIEL } from "@/lib/season/playoff-serie";
-import { playoffAufstellung, playoffStelltSelbstAuf } from "@/lib/season/playoff-lage";
+import { offenePlayoffSerie, playoffAufstellung, playoffStelltSelbstAuf } from "@/lib/season/playoff-lage";
 import {
   playoffDisziplinenDerRunde,
   playoffRundeVonSpiel,
@@ -66,6 +66,39 @@ export class PlayoffAufstellungFehlt extends Error {
   constructor(readonly teamId: string) {
     super("playoff_aufstellung_fehlt");
   }
+}
+
+export type PlayoffRundenAufstellung = {
+  duellNr: number;
+  runde: 1 | 2;
+  matchdayId: string;
+  /** `null`, wenn die KI keine Aufstellung zustande bringt. */
+  entwurf: LineupDraft | null;
+  /** `true`: noch nichts gespeichert, das ist der Vorschlag der Assistentin. */
+  istVorschlag: boolean;
+};
+
+/** Die Aufstellung eines Teams für die laufende Runde seines Duells: die gespeicherte, sonst der Vorschlag der Assistentin. */
+export function playoffRundenAufstellung(gameState: GameState, saveId: string, teamId: string): PlayoffRundenAufstellung | null {
+  const serie = offenePlayoffSerie(gameState);
+  const duell = serie?.duelle.find((d) => d.liga1TeamId === teamId || d.liga2TeamId === teamId);
+  const index = duell ? standDesDuells(duell).naechstesSpiel : null;
+  if (!serie || !duell || index == null) return null;
+  const runde = playoffRundeVonSpiel(index);
+  const matchdayId = playoffSpieltagId(serie.seasonId, duell.nr, runde);
+  const kopf = { duellNr: duell.nr, runde, matchdayId };
+  const eigene = playoffAufstellung(gameState, teamId, matchdayId);
+  if (eigene) return { ...kopf, entwurf: eigene, istVorschlag: false };
+  const vorschlag = kiAufstellung(playoffSicht(gameState, matchdayId), saveId, serie.seasonId, matchdayId, teamId);
+  return { ...kopf, entwurf: vorschlag ? { ...vorschlag, status: "submitted" } : null, istVorschlag: true };
+}
+
+/** Übernimmt den Vorschlag als abgegebene Aufstellung; unverändert, wenn schon eine da ist. */
+export function uebernehmePlayoffVorschlag(gameState: GameState, saveId: string, teamId: string): GameState {
+  const runde = playoffRundenAufstellung(gameState, saveId, teamId);
+  if (!runde?.istVorschlag || !runde.entwurf) return gameState;
+  const andere = (gameState.seasonState.lineupDrafts ?? []).filter((e) => !(e.teamId === teamId && e.matchdayId === runde.matchdayId));
+  return { ...gameState, seasonState: { ...gameState.seasonState, lineupDrafts: [...andere, runde.entwurf] } };
 }
 
 /** Je früherem Einsatz im Duell ein Stück müder. */

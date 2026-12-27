@@ -79,7 +79,12 @@ function snapshotZeilenGenebelt(zeilen: Zeile[] | undefined, fremd: Set<string>,
 
 /** Der Spielstand fuer den Browser eines Menschen: fremde Kassen der laufenden Saison als Stufe (siehe Kopf). */
 export function nebelKasseFuerBrowser<T extends GameState>(gameState: T, ownerId: string | null | undefined, erstellerId?: string | null): T {
-  const ergebnis = nebelKasseFuerBrowserKern(gameState, ownerId, erstellerId);
+  let ergebnis = nebelKasseFuerBrowserKern(gameState, ownerId, erstellerId);
+  // KLUB_PLAN (27.12.): der Plan eines KI-Klubs geht nie an einen Menschen, auch nicht bei ausgeschaltetem Nebel. Zurueck kommt er vom Server (unten).
+  if (ergebnis.seasonState?.klubPlan) {
+    const { klubPlan: _geheim, ...ohnePlan } = ergebnis.seasonState;
+    ergebnis = { ...ergebnis, seasonState: ohnePlan as typeof ergebnis.seasonState };
+  }
   // Notbremse `OLY_TRANSFER_BILANZ=aus-sofort` (nur Server-Variable, kein Build-Arg): der Server liefert KEINE Bilanzen aus, auch nicht die des eigenen
   // Teams und auch nicht bei ausgeschaltetem Nebel. Die Lesestelle im Browser ist nur die zweite Absicherung.
   if (transferBilanzNotbremse() && ((ergebnis.seasonState.transferBilanzen?.length ?? 0) > 0)) {
@@ -223,7 +228,7 @@ export function uebernehmeServerKassen<T extends GameState>(
   besitzer: string | null | undefined,
   erstellerId?: string | null,
 ): T {
-  const ergebnis = uebernehmeServerKassenKern(vomClient, vomServer, besitzer, erstellerId);
+  const ergebnis = mitServerKlubPlan(uebernehmeServerKassenKern(vomClient, vomServer, besitzer, erstellerId), vomServer);
   // Transfer-Bilanz (07.12.): Datensaetze und Erwartungen schreibt NUR der Server (Buchungsweg, Kaufweg), fuer ALLE Teams und unabhaengig vom Nebel.
   // Aus dem Browser kommt nie ein Wert an: so laesst sich weder Vertrauen faelschen noch eine Bilanz loeschen.
   const server = vomServer.seasonState;
@@ -240,6 +245,14 @@ export function uebernehmeServerKassen<T extends GameState>(
       ...(server.transferErwartungen !== undefined ? { transferErwartungen: server.transferErwartungen } : {}),
     },
   };
+}
+
+/** KLUB_PLAN (27.12.): den Plan schreibt nur der Server, der Browser bekommt ihn nie (`nebelKasseFuerBrowser`); beim Speichern gilt deshalb immer der Serverstand. */
+function mitServerKlubPlan<T extends GameState>(vomClient: T, vomServer: GameState): T {
+  const server = vomServer.seasonState.klubPlan;
+  if (vomClient.seasonState.klubPlan === server) return vomClient;
+  const { klubPlan: _client, ...rest } = vomClient.seasonState;
+  return { ...vomClient, seasonState: server !== undefined ? { ...rest, klubPlan: server } : rest };
 }
 
 function uebernehmeServerKassenKern<T extends GameState>(vomClient: T, vomServer: GameState, besitzer: string | null | undefined, erstellerId?: string | null): T {

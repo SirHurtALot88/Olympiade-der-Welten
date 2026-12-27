@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { BillbeeArtikelRow, BillbeeImportResult, BillbeeRow } from "../pipeline/rows";
 import type { SaleWindowKey } from "../parsing/date";
 import { normalizeArticleName } from "../parsing/name";
@@ -316,6 +317,8 @@ export interface SaleRow {
   /** Preis je Stueck, brutto (Positionssumme / Menge). */
   unitPrice: number;
   orderRef: string | null;
+  /** Anteil dieser Position am Versand, den der Kaeufer zahlt (nach Positionssumme aller Positionen der Bestellung); 0 wenn keiner. */
+  shipping?: number;
 }
 
 /** Einzelverkaeufe (eine Zeile je Bestellposition) der Bestellungen; Stornos ausgenommen. */
@@ -329,6 +332,10 @@ export function extractSales(orders: Json[], opts: { excludeStates?: number[]; c
     if (Number.isNaN(soldAt.getTime())) continue;
     const ref = order.OrderNumber ?? order.BillBeeOrderId;
     const items = Array.isArray(order.OrderItems) ? (order.OrderItems as Json[]) : [];
+    // Versand des Kaeufers wird nach Positionssumme auf ALLE Positionen der Bestellung verteilt (auch Nicht-Karten), damit der Anteil
+    // von Nicht-Karten (sonstige Artikel) nirgends in der Statistik landet.
+    const bestellSumme = items.reduce((n, it) => n + (num(it.TotalPrice) ?? (num(it.UnitPrice) ?? 0) * (num(it.Quantity) ?? 0)), 0);
+    const versand = num(order.ShippingCost) ?? 0;
     for (const item of items) {
       const product = (item.Product && typeof item.Product === "object" ? item.Product : {}) as Json;
       if (!isSaleItem(item, product)) continue;
@@ -345,6 +352,7 @@ export function extractSales(orders: Json[], opts: { excludeStates?: number[]; c
         qty,
         unitPrice: lineTotal / qty,
         orderRef: ref !== undefined && ref !== null ? String(ref) : null,
+        shipping: bestellSumme > 0 && versand > 0 ? (versand * lineTotal) / bestellSumme : 0,
       });
     }
   }
@@ -362,6 +370,16 @@ export interface OrderMeta {
   shippedAt: Date | null;
   /** Interne Billbee-ID der Bestellung (BillBeeOrderId), fuer Schreibzugriffe wie den Steuermodus; null = nicht geliefert. */
   billbeeId?: string | null;
+  /** Käufer-Fingerabdruck (Name und PLZ, nur Buchstaben/Ziffern), erkennt zusammengefasste Bestellungen desselben Käufers; null = unbekannt. */
+  buyer?: string | null;
+}
+
+/** Fingerabdruck aus Name und PLZ; ohne beides null. Gleiche Rechnung für Billbee und eBay. */
+export function buyerFingerprint(name: unknown, zip: unknown): string | null {
+  const n = typeof name === "string" ? name.toLowerCase().replace(/[^a-zäöüß]/g, "") : "";
+  const z = typeof zip === "string" || typeof zip === "number" ? String(zip).replace(/\D/g, "") : "";
+  // Nur ein Hash wird gespeichert, nie Name oder PLZ im Klartext.
+  return n && z ? createHash("sha256").update(`${n}|${z}`).digest("hex").slice(0, 16) : null;
 }
 
 /** Datum aus einem Billbee-Feld (ISO-Text); ungueltig oder leer = null. */
@@ -382,7 +400,8 @@ export function extractOrderMeta(orders: Json[]): Map<string, OrderMeta> {
     const name = typeof addr.Country === "string" && addr.Country.trim() ? addr.Country.trim() : null;
     const country = iso ?? (name && /^(deutschland|germany)$/i.test(name) ? "DE" : name);
     const bid = order.BillBeeOrderId ?? order.Id;
-    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost), state: num(order.State ?? order.OrderStateId), shippedAt: dateOf(order.ShippedAt), billbeeId: bid != null && bid !== "" ? String(bid) : null });
+    const fullName = [addr.FirstName, addr.LastName].filter((x) => typeof x === "string" && x.trim()).join(" ") || addr.Name;
+    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost), state: num(order.State ?? order.OrderStateId), shippedAt: dateOf(order.ShippedAt), billbeeId: bid != null && bid !== "" ? String(bid) : null, buyer: buyerFingerprint(fullName, addr.Zip) });
   }
   return out;
 }

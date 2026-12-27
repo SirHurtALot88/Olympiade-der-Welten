@@ -288,7 +288,7 @@ export default function HomePage({ authEnabled = false }: { authEnabled?: boolea
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      router.push("/login");
+      window.location.assign("/login");
     }
   }
 

@@ -85,3 +85,55 @@ export function exportSpiel(d: StoredDoc): JsonObject {
     steam: s ? { appid: s.appid ?? null, positiv: s.positiv ?? null, negativ: s.negativ ?? null, stand: s.stand ?? null } : null,
   };
 }
+
+/**
+ * Chat-Wissen (Chris 27.12.2026): Was Chris im Projektchat über Spiele und seinen Geschmack sagt, mit Begründung.
+ * Gehört Claude (schreibbar über den Link), Chris sieht es im Reiter „Dein Profil“. Anders als chatNotizen am Spiel
+ * funktioniert es auch für Spiele, die nicht in der Liste stehen (abgelehnt oder nie besessen), und für allgemeine
+ * Aussagen („Schleichen stresst“). Aussagen über Chris und über Ramona bleiben getrennt (Feld wer).
+ */
+export const CHAT_WISSEN_PFAD = "meta/chatwissen";
+export const CHAT_WISSEN_MAX = 500;
+const ARTEN = ["spiel", "geschmack"] as const;
+const WER = ["chris", "ramona", "beide"] as const;
+const URTEILE = ["mag", "stoert", "gemischt", "offen"] as const;
+
+const text = (v: unknown, max: number): string => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/** Prüft einen Eintrag; ungültige werden verworfen (null). */
+export function chatWissenEintrag(e: unknown): JsonObject | null {
+  if (!isPlainObject(e)) return null;
+  const id = text(e.id, 80).replace(/[^a-z0-9._-]/gi, "-").toLowerCase();
+  const art = ARTEN.find((a) => a === e.art);
+  const wer = WER.find((w) => w === e.wer);
+  const urteil = URTEILE.find((u) => u === e.urteil);
+  const t = text(e.text, 600);
+  if (!id || !art || !wer || !urteil || !t) return null;
+  const tags = Array.isArray(e.tags) ? e.tags.map((x) => text(x, 40)).filter(Boolean).slice(0, 8) : [];
+  const name = text(e.name, 120);
+  const appid = typeof e.appid === "number" && Number.isFinite(e.appid) ? Math.trunc(e.appid) : null;
+  return { id, art, wer, urteil, text: t, tags, name, appid, datum: text(e.datum, 40), quelle: text(e.quelle, 120) };
+}
+
+/**
+ * Wendet { upsert: [...], entfernen: [id, …] } auf den Bestand an (gleiche id ersetzt den Eintrag).
+ * Gibt null zurück, wenn nichts Gültiges drin ist oder der Bestand über CHAT_WISSEN_MAX wüchse.
+ */
+export function chatWissenAnwenden(aktuell: unknown, eingabe: unknown): { eintraege: JsonObject[] } | null {
+  if (!isPlainObject(eingabe)) return null;
+  const alt = isPlainObject(aktuell) && Array.isArray(aktuell.eintraege) ? aktuell.eintraege.filter(isPlainObject) : [];
+  const map = new Map<string, JsonObject>(alt.map((e) => [String(e.id), e]));
+  let geaendert = false;
+  for (const e of Array.isArray(eingabe.upsert) ? eingabe.upsert : []) {
+    const ok = chatWissenEintrag(e);
+    if (ok) {
+      map.set(String(ok.id), ok);
+      geaendert = true;
+    }
+  }
+  for (const id of Array.isArray(eingabe.entfernen) ? eingabe.entfernen : []) {
+    if (typeof id === "string" && map.delete(id)) geaendert = true;
+  }
+  if (!geaendert || map.size > CHAT_WISSEN_MAX) return null;
+  return { eintraege: [...map.values()] };
+}

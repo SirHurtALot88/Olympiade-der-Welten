@@ -6,6 +6,7 @@ import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
 import { bucheVersprechenTruhen } from "@/lib/ausruestung/ausruestung-helden";
+import { managerKarussellNachSpieltag } from "@/lib/season/manager-karussell";
 import { menschenNachSpieltag } from "@/lib/season/menschen-nach-spieltag";
 import { formLenkungFuerSpieltag } from "@/lib/morale/form-lenken";
 import { marketingAktionenNachSpieltag } from "@/lib/marketing/marketing-aktionen-takt";
@@ -22,6 +23,7 @@ import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { fuehreStreuRunde } from "@/lib/ai/angebots-streuung";
 import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
 import { fuehreKaufVormerkungenAus } from "@/lib/market/kauf-vormerkung";
+import { kalenderSperrtSpieltag } from "@/lib/season/kalender-sperre";
 import { fuehreAuslandsAngeboteAus } from "@/lib/schatten/auslands-angebote";
 import { fuehreAuslandsKaderSicherungAus } from "@/lib/schatten/schatten-spielstand";
 import { schattenWertungNachSpieltag } from "@/lib/schatten/schatten-wertung-spielstand";
@@ -530,7 +532,15 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   const nextGameStateSchatten: GameState = schattenWertungNachSpieltag(nextGameStateZiel, prepared.currentMatchdayId);
   // SPUR MENSCHEN (26.12., lib/season/menschen-nach-spieltag.ts, Stempel `menschenRegel`): Beziehungen, Gespraech, Derby, Karriere-Vorzeichen, Chronik, Bewaehrung.
   // Nach allem, was der Spieltag gebucht hat, damit Merkliste, Bewertung und Arenabote es sehen. Ohne Stempel oder Teile dieselbe Referenz.
-  const nextGameState: GameState = menschenNachSpieltag(nextGameStateSchatten, {
+  const nextGameStateMenschen: GameState = menschenNachSpieltag(nextGameStateSchatten, {
+    saveId: prepared.saveId,
+    matchdayId: prepared.currentMatchdayId,
+    gewertet: spieltagNr,
+    naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,
+  });
+  // MANAGER-KARUSSELL (27.12., lib/season/manager-karussell.ts, Stempel `managerKarussell`): höchstens eine Entlassung bei den KI-Klubs.
+  // Vor Merkliste und Geboten, damit der neue Manager sie schon prägt. Ohne Stempel oder Anlass dieselbe Referenz.
+  const nextGameState: GameState = managerKarussellNachSpieltag(nextGameStateMenschen, {
     saveId: prepared.saveId,
     matchdayId: prepared.currentMatchdayId,
     gewertet: spieltagNr,
@@ -803,8 +813,9 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   meldeAbschlussSchritt("Verträge und Transferliste");
   // VERTRAGS_MITTE (Stempel `vertragsMitte`): letzter Ausweg Spielervermittler fuer Nicht-Verlaengerte, erst NACH allen Angeboten aus Liga und Ausland.
   // Ohne Regel oder ausserhalb der Saisonmitte ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
+  // Steht fuer einen Menschen die Winterpause an, kommt der letzte Ausweg erst an ihrem Ende (lib/season/winterpause-wirkung.ts).
   try {
-    fuehreVertragsMitteAbgabenAus({ saveId: save.saveId, persistence });
+    if (!kalenderSperrtSpieltag(finalGameState)) fuehreVertragsMitteAbgabenAus({ saveId: save.saveId, persistence });
   } catch (error) {
     console.warn("[vertrags-mitte] letzter Ausweg beim Abschluss uebersprungen:", error);
   }

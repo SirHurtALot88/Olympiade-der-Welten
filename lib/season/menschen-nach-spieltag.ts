@@ -7,6 +7,7 @@
  * in einem Schritt hält den Abschluss nie auf.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { menschenAnsage } from "@/lib/season/menschen/ansage";
 import { menschenBewaehrung } from "@/lib/season/menschen/bewaehrung";
 import { menschenBeziehungen } from "@/lib/season/menschen/beziehungen";
 import { menschenChronik } from "@/lib/season/menschen/chronik";
@@ -22,6 +23,7 @@ export const MENSCHEN_SCHRITTE: ReadonlyArray<{ name: string; schritt: MenschenS
   { name: "gespraech", schritt: menschenGespraech },
   { name: "form", schritt: menschenForm },
   { name: "derby", schritt: menschenDerby },
+  { name: "ansage", schritt: menschenAnsage },
   { name: "moral-verhalten", schritt: menschenMoralVerhalten },
   { name: "karriere-vorzeichen", schritt: menschenKarriereVorzeichen },
   { name: "chronik", schritt: menschenChronik },

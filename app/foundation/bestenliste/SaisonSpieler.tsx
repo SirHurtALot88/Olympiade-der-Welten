@@ -27,6 +27,9 @@ import {
   type Sort,
   type Spalte,
   type TeamKurz,
+  anzahlEinsaetze,
+  anzahlEinsaetzen,
+  letzteSpieltage,
 } from "@/app/foundation/bestenliste/teile";
 import { PlatzLegende } from "@/app/foundation/bestenliste/SpielerEwig";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
@@ -210,13 +213,13 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
           unter={`${zeilen.length} Spieler eingesetzt`}
           inhalt={<TipInhalt titel="Disziplinen je Spieltag" zeilen={saison.spieltage.slice(-10).map((t) => ({ l: `Spieltag ${t}`, w: (saison.disziplinenJeSpieltag.get(t) ?? []).map((d) => dName.get(d)?.name ?? d).join(", ") }))} />}
         />
-        <Kachel titel="Meiste Player Points" bild={best ? <Portrait s={best.spieler} /> : null} wert={best ? z(best.s.pp) : "–"} unter={best ? <><em>{best.spieler.name}</em> · {best.s.e} Einsätze</> : null} inhalt={top6(basis.nachPp, "Meiste Player Points", (x) => z(x.s.pp))} />
+        <Kachel titel="Meiste Player Points" bild={best ? <Portrait s={best.spieler} /> : null} wert={best ? z(best.s.pp) : "–"} unter={best ? <><em>{best.spieler.name}</em> · {anzahlEinsaetze(best.s.e)}</> : null} inhalt={top6(basis.nachPp, "Meiste Player Points", (x) => z(x.s.pp))} />
         <Kachel
           titel="Bester Schnitt"
           bild={schnitt ? <Portrait s={schnitt.spieler} /> : null}
           wert={schnitt ? z(schnitt.s.pp / schnitt.s.e, 2) : "–"}
-          unter={schnitt ? <><em>{schnitt.spieler.name}</em> · ab {basis.mindest} Einsätzen</> : null}
-          inhalt={top6(basis.schnitt, "Bester Schnitt je Einsatz", (x) => z(x.s.pp / x.s.e, 2), `Gewertet ab ${basis.mindest} Einsätzen.`)}
+          unter={schnitt ? <><em>{schnitt.spieler.name}</em> · ab {anzahlEinsaetzen(basis.mindest)}</> : null}
+          inhalt={top6(basis.schnitt, "Bester Schnitt je Einsatz", (x) => z(x.s.pp / x.s.e, 2), `Gewertet ab ${anzahlEinsaetzen(basis.mindest)}.`)}
         />
         <Kachel titel="Meiste Medaillenpunkte" bild={mp ? <Portrait s={mp.spieler} /> : null} wert={mp ? z(mp.s.mp) : "–"} unter={mp ? <><em>{mp.spieler.name}</em> · {mp.s.plaetze.gold ?? 0} Gold</> : null} inhalt={top6(basis.nachMp, "Meiste Medaillenpunkte", (x) => z(x.s.mp), "Gold 5, Silber 3, Bronze 1, Top 10 0,5, Top 25 0,2, Top 50 0,1.")} />
         <Kachel
@@ -226,7 +229,7 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
           unter={gold && (gold.s.plaetze.gold ?? 0) > 0 ? <em>{gold.spieler.name}</em> : "noch kein Gold"}
           inhalt={top6(basis.nachGold.filter((x) => (x.s.plaetze.gold ?? 0) > 0), "Meiste Goldmedaillen", (x) => `${x.s.plaetze.gold} ×`)}
         />
-        <Kachel titel="In Form" bild={form ? <Portrait s={form.spieler} /> : null} wert={form ? z(form.form) : "–"} unter={form ? <><em>{form.spieler.name}</em> · letzte {Math.min(3, gespielt)} Spieltage</> : null} inhalt={top6(basis.nachForm, "Player Points der letzten 3 Spieltage", (x) => z(x.form))} />
+        <Kachel titel="In Form" bild={form ? <Portrait s={form.spieler} /> : null} wert={form ? z(form.form) : "–"} unter={form ? <><em>{form.spieler.name}</em> · {letzteSpieltage(Math.min(3, gespielt))}</> : null} inhalt={top6(basis.nachForm, "Player Points der letzten 3 Spieltage", (x) => z(x.form))} />
         <Kachel
           titel={`Spieler des Spieltags ${basis.letzter}`}
           bild={tag ? <Portrait s={tag.spieler} /> : null}

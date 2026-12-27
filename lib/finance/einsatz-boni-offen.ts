@@ -18,8 +18,8 @@ export type OffenerBonus = {
 };
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
-/** Disziplinen je Spieltag, in denen ein Spieler hoechstens eingesetzt werden kann (Einsaetze zaehlen je Disziplin). */
-const EINSAETZE_JE_SPIELTAG = 2;
+/** Ein Spieler tritt je Spieltag nur in einer Disziplin an (nie in beiden), also hoechstens ein Einsatz je Spieltag. */
+const EINSAETZE_JE_SPIELTAG = 1;
 
 /** Spieltage der laufenden Saison, die noch nicht gewertet sind. */
 function restSpieltage(gameState: GameState): number {
@@ -36,7 +36,9 @@ export function offeneBoniFuer(gameState: GameState, teamId: string): OffenerBon
     if (v.erledigt || v.art === "weiterverkauf") continue;
     const rolle = v.zahlerTeamId === teamId ? "zahlt" : v.empfaengerTeamId === teamId ? "bekommt" : null;
     if (!rolle) continue;
-    if (!gameState.rosters.some((r) => r.playerId === v.playerId && r.teamId === v.zahlerTeamId)) continue;
+    // Gehaltszuschuss: der Spieler steht beim Empfaenger, der Zahler ist sein alter Klub.
+    const halter = v.art === "gehalt_zuschuss" ? v.empfaengerTeamId : v.zahlerTeamId;
+    if (!gameState.rosters.some((r) => r.playerId === v.playerId && r.teamId === halter)) continue;
     const betrag = v.betrag ?? 0;
     const ziel = v.einsaetze ?? 0;
     const gezaehlt = Math.min(ziel, v.gezaehlt ?? 0);
@@ -48,9 +50,9 @@ export function offeneBoniFuer(gameState: GameState, teamId: string): OffenerBon
       if (fehlt <= rest * EINSAETZE_JE_SPIELTAG) bisSaisonende = betrag;
     } else {
       offen = betrag * fehlt;
-      bisSaisonende = betrag * Math.min(fehlt, v.art === "spieltag_bonus" ? rest : rest * EINSAETZE_JE_SPIELTAG);
+      bisSaisonende = betrag * Math.min(fehlt, v.art === "spieltag_bonus" || v.art === "gehalt_zuschuss" ? rest : rest * EINSAETZE_JE_SPIELTAG);
     }
-    const stand = `${gezaehlt} von ${ziel} ${v.art === "spieltag_bonus" ? "Spieltagen" : "Einsätzen"}`;
+    const stand = `${gezaehlt} von ${ziel} ${v.art === "spieltag_bonus" || v.art === "gehalt_zuschuss" ? "Spieltagen" : "Einsätzen"}`;
     liste.push({ vertrag: v, rolle, offen: r2(offen), bisSaisonende: r2(bisSaisonende), stand });
   }
   return liste;

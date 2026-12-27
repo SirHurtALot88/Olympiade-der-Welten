@@ -998,6 +998,16 @@ function einsichten(){const done=aktiv().filter(g=>!prov(g)),out=[];const wc=akt
   const sb=done.filter(g=>(g.merkmale||[]).includes('sandbox')),nsb=done.filter(g=>!(g.merkmale||[]).includes('sandbox'));
   if(sb.length>=2){const m=mean(sb.map(g=>g.chris.f))-mean(nsb.map(g=>g.chris.f));out.push([m,`<b>Sandbox ohne roten Faden:</b> Fun im Schnitt ${f1(mean(sb.map(g=>g.chris.f)))} gegenüber ${f1(mean(nsb.map(g=>g.chris.f)))} beim Rest.`]);}
   return out;}
+/* Chat-Wissen (Chris 27.12.2026): Aussagen aus dem Projektchat mit Begründung, von Claude über den Link geschrieben. Chris und Ramona getrennt. */
+const CW_URTEIL={mag:['Mag','var(--green)'],stoert:['Stört','var(--red)'],gemischt:['Gemischt','var(--gold)'],offen:['Offen','var(--muted)']};
+const CW_WER={chris:'Chris',ramona:'Ramona',beide:'Chris und Ramona'};
+function chatWissenKarte(){const E=Array.isArray(state.chatWissen)?state.chatWissen:[];if(!E.length)return '';
+  const zeile=e=>{const u=CW_URTEIL[e.urteil]||CW_URTEIL.offen;
+    return `<div class="ins"><div><span class="tag" style="border-color:${u[1]};color:${u[1]}">${u[0]}</span></div><div>${e.name?`<b>${esc(e.name)}</b>: `:''}${esc(e.text)}<div class="small">${esc([CW_WER[e.wer]||'',(e.tags||[]).join(', '),e.datum].filter(Boolean).join(' · '))}</div></div></div>`;};
+  const teil=(t,arr)=>arr.length?`<h3 class="mt">${t} (${arr.length})</h3>${arr.map(zeile).join('')}`:'';
+  const ch=E.filter(e=>e.wer!=='ramona'),ra=E.filter(e=>e.wer==='ramona');
+  return `<div class="card mt"><h2>Aus deinen Chats</h2><p class="sub">Was du Claude im Projektchat über Spiele und deinen Geschmack gesagt hast, mit Begründung. Claude liest das für Empfehlungen, dein Profil oben ändert sich dadurch nicht.</p>
+    <div class="grid g2">${'<div>'+teil('Geschmack',ch.filter(e=>e.art==='geschmack'))+teil('Spiele ohne Eintrag in der Liste',ch.filter(e=>e.art==='spiel'))+'</div>'}<div>${teil('Ramona',ra)}</div></div></div>`;}
 function renderProfil(){compute();const P=D.profil,done=aktiv().filter(g=>!prov(g));const base=CFG.profilStart;
   const b0=k=>([...base.vorlieben,...base.dealbreaker].find(x=>x.k===k)||{gewicht:0}).gewicht;
   const item=(x,col)=>{const d=x.gewicht-b0(x.k);const n=aktiv().filter(g=>(g.merkmale||[]).includes(x.k));const fm=mean(n.filter(g=>!prov(g)).map(g=>g.chris.f));
@@ -1016,6 +1026,7 @@ function renderProfil(){compute();const P=D.profil,done=aktiv().filter(g=>!prov(
     <div class="card"><h2>So weichst du ab</h2><p class="sub">Live aus deinen Werten berechnet.</p>${einsichten().map(([n,t])=>`<div class="ins"><div class="num ${n<0?'neg':'pos'}">${sg(n)}</div><div>${t}</div></div>`).join('')||'<p class="note">Sobald Claude-Vorschläge da sind, steht hier mehr.</p>'}</div>
   </div>
   ${SERVER?zugangKarte():''}
+  ${chatWissenKarte()}
   <div class="card mt"><h2>Was Claude über dich wissen soll</h2><p class="sub">Allgemeine Hinweise, die in jeden Vorschlag und jede Empfehlung einfließen, z. B. wie du Sportspiele spielst oder was dich grundsätzlich nervt.</p>
     <textarea data-chg="notizen" placeholder="z. B. „Bei Sportspielen nur Franchise-/Manager-Modi, nie Online-Ultimate-Modi“" aria-label="Was Claude über dich wissen soll">${esc(P.notizen||'')}</textarea></div>
   <div class="grid g2 mt">
@@ -1902,13 +1913,13 @@ const datenDatei=()=>fetch(BASE+'daten.json',{cache:'no-cache'}).then(r=>r.ok?r.
 /* Startdaten vom Server: erst der Sammelaufruf, bei einem alten Server die bisherigen Einzelanfragen */
 async function startDaten(){
   try{const R=await DB.batch([{op:'list',path:'spiele',limit:5000},{op:'get',path:'meta/profil'},{op:'get',path:'meta/sync'},{op:'list',path:'log',dir:'desc',limit:300},
-      {op:'get',path:'meta/steamstand'},{op:'list',path:'forecast',limit:5000},{op:'list',path:'koopentscheid',limit:5000}]);
+      {op:'get',path:'meta/steamstand'},{op:'list',path:'forecast',limit:5000},{op:'list',path:'koopentscheid',limit:5000},{op:'get',path:'meta/chatwissen'}]);
     for(const i of [0,1,2])if(R[i].error)throw {code:'unavailable',message:R[i].error};
-    return {gs:R[0].docs,prof:R[1].doc,sy:R[2].doc,lg:R[3].docs||[],ss:R[4].doc,fe:R[5].docs||null,ke:R[6].docs||null};}
+    return {gs:R[0].docs,prof:R[1].doc,sy:R[2].doc,lg:R[3].docs||[],ss:R[4].doc,fe:R[5].docs||null,ke:R[6].docs||null,cw:R[7]&&R[7].doc||null};}
   catch(e){if(!(e&&e.code==='invalid_argument'))throw e;}
   const [gs,prof,sy,lg,ss]=await Promise.all([DB.collection('spiele').limit(5000).get(),DB.doc('meta/profil').get(),DB.doc('meta/sync').get(),
     DB.collection('log').orderBy('ts','desc').limit(300).get(),DB.doc('meta/steamstand').get().catch(()=>null)]);
-  return {gs:gs.docs,prof,sy,lg:lg.docs,ss,fe:null,ke:null};}
+  return {gs:gs.docs,prof,sy,lg:lg.docs,ss,fe:null,ke:null,cw:null};}
 function profilAus(p){D.profil=Object.assign(JSON.parse(JSON.stringify(CFG.profilStart)),JSON.parse(JSON.stringify(p)));}
 function steamStandText(ss){return ss&&ss.exists&&ss.data()&&ss.data().stand?new Date(ss.data().stand).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):null;}
 async function boot(){
@@ -1935,6 +1946,7 @@ async function boot(){
     D.profil=JSON.parse(JSON.stringify(CFG.profilStart));if(S.prof.exists)profilAus(S.prof.data());
     D.log=S.lg.map(d=>d.data());
     if(S.fe){state.fcEnt=new Map(S.fe.map(d=>[Number(d.id),d.data()]));state.fcLern=null;}
+    state.chatWissen=S.cw&&S.cw.exists&&S.cw.data()&&Array.isArray(S.cw.data().eintraege)?S.cw.data().eintraege:[];
     if(S.ke){state.koopEnt=new Map(S.ke.map(d=>[Number(d.id),d.data()]));state.koopLern=null;}
     const sv=S.sy.exists?S.sy.data():null,dv=datenVersion();
     /* Excel-Stand nur holen, wenn er neuer ist als der auf dem Server (oder die Seite die Version nicht kennt) */

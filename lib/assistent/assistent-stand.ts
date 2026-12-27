@@ -206,3 +206,30 @@ export function assistentinSatz(input: { aktiv: boolean; erledigt: number; offen
   if (vertraege.length === 1) return `${anfang}${vertraege[0]!.name} will dich selbst sprechen.`;
   return `${anfang}${offen.length === 1 ? "Eine Reparatur ist mir zu groß. Die gehört dir." : `${anzahl(offen.length, "Reparatur", "Reparaturen")} sind mir zu groß. Die gehören dir.`}`;
 }
+
+/** Satz, Zeilen und offene Faelle auf einmal: Karte und Startseite sagen so immer dasselbe. */
+export function assistentinLage(
+  gameState: GameState,
+  teamId: string,
+  namen: { spieler: (playerId: string) => string; gebaeude: (facilityId: string) => string },
+) {
+  const assistent = assistentFuer(gameState, teamId);
+  if (!assistent) return null;
+  const { stand, bereich } = assistent;
+  const { vorgaben } = stand;
+  const zeilen = erledigtZeilen(gameState, stand, namen);
+  const offen = offeneFaelle(gameState, teamId, stand).map((fall) => ({
+    ...fall,
+    name: fall.art === "vertrag" ? namen.spieler(fall.id) : namen.gebaeude(fall.id),
+  }));
+  const aktiv =
+    (bereich.gebaeude && vorgaben.reparierenBisC > 0) || (bereich.vertraege && vorgaben.vertragBisC > 0) || (bereich.training && vorgaben.muedeLeicht);
+  return {
+    stand,
+    bereich,
+    zeilen,
+    offen,
+    satz: assistentinSatz({ aktiv, erledigt: zeilen.length, offen }),
+    ruhen: geschonteSpielerIds(gameState, stand).map(namen.spieler),
+  };
+}

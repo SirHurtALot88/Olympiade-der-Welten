@@ -29,10 +29,8 @@ import { resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings
 import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
-import { assistentFuer } from "@/lib/assistent/assistent-stand";
-
 import { AgentenZugangKarte } from "./AgentenZugangKarte";
-import { AssistentinKarte } from "./AssistentinKarte";
+import { ZugaengeKarte } from "./ZugaengeKarte";
 import { ligaGroesseFuer } from "@/lib/season/league-split";
 import "./einstellungen-modern.css";
 
@@ -105,7 +103,6 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
     foundationSaveMode,
     formatFoundationSaveModeLabel,
     formatScenarioTypeLabel,
-    foundationManageableTeamIds,
     gameState,
     loadSave,
     readMeta,
@@ -153,14 +150,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
   }, [teams, resolvedTeamControlSettings]);
   const kiAnzahl = teams.length - [...menschTeams.values()].reduce((a, l) => a + l.length, 0);
 
-  /* ---------------------------------------------------------------- Assistentin (P12): nur das eigene Team, das gerade gefuehrt wird */
-  const eigene = new Set<string>(foundationManageableTeamIds ?? []);
-  const assistentinTeam =
-    [activeManagerTeamId, selectedTeamId, ...eigene]
-      .filter((id): id is string => Boolean(id) && eigene.has(id as string))
-      .map((id) => teams.find((t) => t.teamId === id))
-      .find((t): t is Team => Boolean(t) && assistentFuer(gs, t!.teamId) != null) ?? null;
-  const spalten = Math.min(5, Math.max(2, menschTeams.size + 1 + (assistentinTeam ? 1 : 0)));
+  const spalten = Math.min(5, Math.max(2, menschTeams.size + 1));
 
   /* ---------------------------------------------------------------- Mitspieler / Delegation */
   async function schreibeDelegation(team: Team, stufe: keyof typeof DELEGATION_STUFEN, bereicheWahl: Record<string, "selbst" | "ki">) {
@@ -264,18 +254,6 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
           </section>
         );
       })}
-      {assistentinTeam ? (
-        <AssistentinKarte
-          key={assistentinTeam.teamId}
-          gameState={gs}
-          team={assistentinTeam}
-          saveId={activeSaveId}
-          roomContext={roomContext}
-          gesperrt={gesperrt}
-          onGespeichert={() => loadSave(activeSaveId, foundationSaveMode, { compactInitial: false })}
-          onFehler={(text) => setMeldung({ text, art: "w" })}
-        />
-      ) : null}
       <section className="ein-pan" aria-label="Am Tisch">
         <div className="ein-pk">
           <h2>Am Tisch</h2>
@@ -383,6 +361,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
           ))}
         </div>
       </section>
+      <ZugaengeKarte />
       <AgentenZugangKarte />
       <section className="ein-pan" aria-label="Scouting-Nebel">
         <div className="ein-pk">

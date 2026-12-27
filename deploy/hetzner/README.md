@@ -95,6 +95,8 @@ So wird der Login auf dem Server eingeschaltet:
    ```
 3. Danach verlangt `https://deine-domain.de/` eine Anmeldung unter `/login`.
 
+Angemeldet wird mit dem Wert aus der `.env` nur Chris. Alle anderen brauchen ein selbst festgelegtes Passwort (`docs/regeln/server-betrieb.md`, „Eigene Passwörter“).
+
 Ohne `OLY_AUTH_SECRET` und die beiden Passwoerter startet der Login bewusst
 nicht funktionsfaehig (kein unsicherer Default in Produktion) - die restliche
 App laeuft trotzdem weiter.
