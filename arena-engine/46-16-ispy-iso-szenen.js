@@ -144,7 +144,9 @@
         const auf=ISI_DS.duellNach-0.75;
         verlierer.pose={art:"tod",prog:m<auf?Math.min(0.999,m/0.7):Math.max(0,0.999*(1-(m-auf)/0.65))};
       } else {
-        verlierer.pose={art:"treffer",prog:Math.min(0.5,q)}; verlierer.zy=-8*Math.sin(Math.PI*q);   // ohne Fall-Bilder: benommen
+        verlierer.pose={art:"treffer",prog:Math.min(0.5,q)};   // ohne Fall-Bilder: er kippt sichtbar um und steht wieder auf
+        const auf=ISI_DS.duellNach-0.75;
+        verlierer.kipp=v*1.25*(m<auf?isiDsTeil(m/0.45):1-isiDsTeil((m-auf)/0.65));
       }
       sz.karte={kopf:sieger.u.n+" gewinnt das Duell",farbe:"#f2d75a",unter:z.karte||""};
       return m<ISI_DS.duellNach;

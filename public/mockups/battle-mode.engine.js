@@ -37142,7 +37142,10 @@
   //  - Verhindertes wird nur mitgeschrieben (Bilanz), noch nicht in die Leistung gebucht.
   const ISPY_DS=Object.freeze({
     zugS:5, schritte:8, breiteM:20, tiefeM:8, gehMs:2.6, stehM:0.9, stossZuege:1, zeitstrafeZuege:2, aufpassenZuege:3, aufpassenBonus:10,
-    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.05, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3
+    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.15, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3,
+    // ERST RAETSEL, DANN STREIT: vor dem ersten geoeffneten Raetsel kein Stoss, danach nach jeder Szene so viele Zuege Ruhe (Zuschauer
+    // sollen den Szenen folgen und dazwischen raetseln sehen).
+    ruheZuege:2, ruheNachDuellZuege:3
   });
   // ZEICHEN ALS SIGNAL (Konzept Teil 1, Abschnitt 10): Fragezeichen lockt, Ausrufezeichen schreckt ab, ausser den Lauerer
   // kurz vor Schluss. `klauen`: ein sitzender Stoss gegen einen, der allein am Fragezeichen haengt, nimmt ihm den Platz.
@@ -37206,7 +37209,11 @@
     const {mineT,gegnerT,seed:saat,zuegeGesamt}=o;
     const W=ispyDsWerte();
     const S={w:W, tick:0, signale:[], d:null, zug:0, zuegeGesamt, lay:null, pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
-      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map(), ringen:[], duellBilder:[]};
+      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map(), ringen:[], duellBilder:[], geoeffnet:false, ruheBis:0};
+    const ruhig=()=>!S.geoeffnet||S.zug<S.ruheBis;
+    // In der Pause nach einer Szene bleibt nur der Stoss ans Fragezeichen (kurz, gehoert zum Raetseln).
+    const inRuhe=(art,a,b)=>ruhig()&&art==="tackling"&&!(S.geoeffnet&&(alleinFrage(b)||kamWegen(a,b)));
+    const ruheAb=(zuege)=>{ S.ruheBis=Math.max(S.ruheBis,S.zug+1+zuege); };
     const fv=(u)=>{ const a=S.arbeit.get(u); return a?Math.min(1,a.t.fortschritt/ispyAufwand(a.t.stufeAktuell)):0; };
     const klemm=(x)=>Math.max(-1,Math.min(1,x));
     const schulde=(u,zuege)=>{
@@ -37253,10 +37260,10 @@
       frei:(u)=>!S.ansatz.has(u)&&(S.schuld.get(u)||0)<1&&!((S.strafeBis.get(u)||0)>S.zug),
       // Stoeren lohnt, wenn der andere besser raetselt als man selbst und gerade weit an seinem Raetsel ist.
       nutzen:(a,b)=>klemm(0.6*klemm((ispyGSchluessel(b)-ispyGSchluessel(a))/25)+(S.arbeit.has(b)?0.3+0.4*fv(b):-0.3)+signal(a,b)),
-      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!(art==="rangelei"&&(alleinFrage(b)||kamWegen(a,b))),
+      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!inRuhe(art,a,b)&&!(art==="rangelei"&&(alleinFrage(b)||kamWegen(a,b))),
       vorrang:(a,b)=>alleinFrage(b),
       anlass:(a,b)=>alleinFrage(b)?W.anlass:1,
-      haeufigkeit:W.haeufigkeit,
+      get haeufigkeit(){ return S.geoeffnet?W.haeufigkeit:0; },
       rangeleiAb:W.rangeleiAb,
       duellAb:W.duellAb,
       duellLust:W.duellLust,
@@ -37273,6 +37280,8 @@
       kosten:(u,{art,sek,verloren})=>schulde(u,art==="tackling"&&verloren?ISPY_DS.stossZuege:sek/ISPY_DS.zugS),
       melde:(e)=>{
         if(e.art==="sucht"){ if(alleinFrage(e.ub))S.kamFrage.set(e.ua,e.ub); else S.kamFrage.delete(e.ua); }
+        if(e.art==="tackling"||e.art==="rangelei")ruheAb(W.ruheZuege);
+        if(e.art==="duell")ruheAb(W.ruheNachDuellZuege);
         if(e.art==="rangelei")S.ringen.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub});
         // Fuer das Bild: die Duell-Szene selbst festhalten (Schlaege und Kraft stehen am Ende darin; nur gelesen).
         if(e.art==="duell")S.duellBilder.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub, sz:S.d.szenen.find(x=>x.art==="duell")||null, karte:""});
@@ -37354,6 +37363,7 @@
     const belegt=new Set();
     for(const e of plan){
       if(!e.t)continue;
+      if(e.t.nr>0)S.geoeffnet=true;   // ein Raetsel an diesem Platz wurde schon geoeffnet und ersetzt
       S.arbeit.set(e.u,{t:e.t, dx:belegt.has(e.t)?0.6:-0.6});
       belegt.add(e.t);
       if(e.ansatz)S.ansatz.add(e.u);
@@ -55195,7 +55205,12 @@
     ctx.fillStyle=farben[0]; ctx.fillRect(x0,y,h,7);
     ctx.fillStyle=farben[1]; ctx.fillRect(x0+h,y,voll-h,7);
     ctx.lineWidth=t.fehl>0?2:1; ctx.strokeStyle=t.fehl>0?"#ff8a6a":t.laeuft?"rgba(255,255,255,.85)":"rgba(255,255,255,.28)"; ctx.strokeRect(x0-1.5,y-1.5,w+3,10);
-    isiText(Math.round(t.fortschritt*100)+" %",x0+w+17,y+3.5,t.fehl>0?"#ffb39c":"#f2efe6",11,"800");
+    // Am Deckel steht keine Zahl mehr, die wie festgefroren wirkt: der letzte Schritt ist das Oeffnen, und der pulsiert.
+    if(t.fehl<=0&&t.fortschritt>=ISI_VOLL-0.005){
+      const puls=0.5+0.5*Math.sin(isiUhr()*7);
+      ctx.save(); ctx.globalAlpha=0.35+0.65*puls; ctx.lineWidth=2.5; ctx.strokeStyle="#f2d75a"; ctx.strokeRect(x0-2.5,y-2.5,w+5,12); ctx.restore();
+      isiText(t.laeuft?"öffnet …":"fast offen",x0+w+29,y+3.5,"#f2d75a",11,"800");
+    } else isiText(Math.round(t.fortschritt*100)+" %",x0+w+17,y+3.5,t.fehl>0?"#ffb39c":"#f2efe6",11,"800");
     if(t.fehl>0)isiDaneben(x,y);
   }
   // Fehlversuch: rote Tafel, auch an abgedunkelten Orten.
@@ -55302,10 +55317,12 @@
     const c=cv.getBoundingClientRect(); if(!c||!c.width||!c.height)return out;
     const kx=(sicht.r-sicht.l)/c.width, ky=(sicht.b-sicht.t)/c.height;
     const kopf=document.querySelector?document.querySelector(".oly-hud-erlebnis .hud.sb"):null;   // Anzeige der App
-    for(const e of [document.getElementById("bbug"),document.getElementById("ispyZugUhr"),kopf]){
+    const spalten=document.querySelectorAll?Array.from(document.querySelectorAll(".oly-hud-erlebnis .hud.kol")):[];   // Spielerlisten links und rechts
+    for(const e of [document.getElementById("bbug"),document.getElementById("ispyZugUhr"),kopf,...spalten]){
       if(!e||e.hidden||!e.getBoundingClientRect)continue;
       const r=e.getBoundingClientRect(); if(!r.height||r.bottom<=c.top)continue;
-      out.push({l:sicht.l+(r.left-c.left)*kx,r:sicht.l+(r.right-c.left)*kx,t:sicht.t+(r.top-c.top)*ky,b:sicht.t+(r.bottom-c.top)*ky,schild:true});
+      const spalte=spalten.indexOf(e)>=0?(e.classList.contains("r")?"r":"l"):null;
+      out.push({l:sicht.l+(r.left-c.left)*kx,r:sicht.l+(r.right-c.left)*kx,t:sicht.t+(r.top-c.top)*ky,b:sicht.t+(r.bottom-c.top)*ky,schild:true,spalte});
     }
     return out;
   }
@@ -55462,9 +55479,11 @@
     setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT); let bw=ctx.measureText(a.kopf).width;
     if(a.unter){ setzeFont(ctx,"700 12px "+ISI_SCHRIFT); bw=Math.max(bw,ctx.measureText(a.unter).width); }
     bw+=16; const bh=px+9+(a.unter?14:0), m=56+bw/2;
+    // Nie unter die Spielerlisten: das Schild bleibt im freien Feld dazwischen.
+    const links=belegt.reduce((v,x)=>x.spalte==="l"?Math.max(v,x.r):v,sicht.l), rechts=belegt.reduce((v,x)=>x.spalte==="r"?Math.min(v,x.l):v,sicht.r);
     let wahl=null, beste=Infinity;
     for(const [dx,dy] of [[0,-72-bh],[0,38],[m,-30-bh],[-m,-30-bh],[m,0],[-m,0],[0,-100-bh],[0,62],[m+40,-60],[-m-40,-60],[0,-130-bh],[0,86],[-m,40],[m,40],[-m-60,0],[m+60,0],[0,-165-bh]]){
-      const l=Math.max(sicht.l+2,Math.min(sicht.r-bw-2,p.x+dx-bw/2)), t=Math.max(sicht.t+2,Math.min(sicht.b-bh-2,p.y+dy)), k={l,r:l+bw,t,b:t+bh};
+      const l=Math.max(links+4,Math.min(rechts-bw-4,p.x+dx-bw/2)), t=Math.max(sicht.t+2,Math.min(sicht.b-bh-2,p.y+dy)), k={l,r:l+bw,t,b:t+bh};
       const f=flaeche(k); if(f<beste){ beste=f; wahl=k; } if(!f)break;
     }
     belegt.push(wahl);
@@ -55910,7 +55929,9 @@
         const auf=ISI_DS.duellNach-0.75;
         verlierer.pose={art:"tod",prog:m<auf?Math.min(0.999,m/0.7):Math.max(0,0.999*(1-(m-auf)/0.65))};
       } else {
-        verlierer.pose={art:"treffer",prog:Math.min(0.5,q)}; verlierer.zy=-8*Math.sin(Math.PI*q);   // ohne Fall-Bilder: benommen
+        verlierer.pose={art:"treffer",prog:Math.min(0.5,q)};   // ohne Fall-Bilder: er kippt sichtbar um und steht wieder auf
+        const auf=ISI_DS.duellNach-0.75;
+        verlierer.kipp=v*1.25*(m<auf?isiDsTeil(m/0.45):1-isiDsTeil((m-auf)/0.65));
       }
       sz.karte={kopf:sieger.u.n+" gewinnt das Duell",farbe:"#f2d75a",unter:z.karte||""};
       return m<ISI_DS.duellNach;
