@@ -5,14 +5,17 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { planWunschFolge } from "@/lib/ai/kaeufer-gebot";
+import { kaufWartetAufPreseason, planWunschFolge } from "@/lib/ai/kaeufer-gebot";
 import { mitKlubPlan } from "@/lib/ai/ki-fehlkauf";
 import { berechneKiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste";
 import { aktualisiereKlubPlaene, berechneKlubPlan, klubPlanAnlaesse, klubPlanToepfeFuer, klubPlanVon } from "@/lib/ai/klub-plan";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
+import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { nebelKasseFuerBrowser, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 import { TEAM_GENERAL_MANAGER_PROFILES } from "@/lib/foundation/team-general-managers";
 import { klubPlanRegelFuer, stempleKlubPlanRegel, stempleKlubPlanRegelNeuesSpiel } from "@/lib/resolve/klub-plan";
+import { stempleSaisonKalenderNeuesSpiel } from "@/lib/resolve/saison-kalender";
+import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
 
 const DISZIPLINEN = ["d-1", "d-2", "d-3", "d-4"];
 const ENV = ["OLY_KLUB_PLAN", "NEXT_PUBLIC_OLY_KLUB_PLAN"] as const;
@@ -178,6 +181,34 @@ describe("Klub-Plan", () => {
     for (const playerId of folge.keys()) expect(kaufbar).toContain(playerId);
     expect(planWunschFolge(state, "K-REICH", "save-a")).toEqual(folge);
     expect(planWunschFolge(spielstand(), "K-REICH", "save-a").size).toBe(0);
+  });
+
+  it("Preseason-Käufer: erst nach dem Fenster zur Saisonmitte wartet rund die Hälfte, ohne Regel niemand", () => {
+    const basis = stempleTransferWechsel(stempleSaisonKalenderNeuesSpiel(mitRegel()));
+    const amSpieltag = (nr: number) => ({ ...basis, season: { ...basis.season, currentMatchday: nr }, matchdayState: { ...basis.matchdayState, matchdayId: basis.season.matchdayIds![nr - 1]! } }) as GameState;
+    const anteil = (state: GameState) => Array.from({ length: 200 }, (_, i) => (kaufWartetAufPreseason(state, "K-REICH", `save-${i}`) ? 1 : 0)).reduce<number>((a, b) => a + b, 0) / 200;
+    expect(anteil(amSpieltag(3))).toBe(0);
+    expect(anteil(amSpieltag(8))).toBeGreaterThan(0.35);
+    expect(anteil(amSpieltag(8))).toBeLessThan(0.65);
+    expect(anteil({ ...amSpieltag(8), seasonState: { ...amSpieltag(8).seasonState, klubPlanRegel: null } } as GameState)).toBe(0);
+  });
+
+  it("Preseason ab Saison 2: ein KI-Klub bekommt die Kasse über der Plan-Reserve als Ablöse-Topf, ohne Regel nicht", () => {
+    const preseason = stempleSaisonKalenderNeuesSpiel(
+      mitRegel((s) => {
+        s.season = { ...s.season, id: "season-2", currentMatchday: 1, matchdayIds: Array.from({ length: 10 }, (_, i) => `season-2-matchday-${i + 1}`) };
+        s.seasonState = { ...s.seasonState, seasonId: "season-2", matchdayResults: [] };
+        s.matchdayState = { matchdayId: "season-2-matchday-1", status: "open", resolvedFixtureIds: [] } as never;
+        // Wenig Vertrauen und ein Kauf dieser Saison: der normale Topf ist knapp, die Kasse trotzdem voll.
+        s.seasonState.boardConfidence = { "K-REICH": { teamId: "K-REICH", value: 1, pressure: 5, warnings: [] } } as never;
+        s.transferHistory = [{ id: "t-1", seasonId: "season-2", transferType: "buy", toTeamId: "K-REICH", playerId: "K-REICH-0", fee: 400 }] as never;
+      }),
+    );
+    const frei = (state: GameState) => berechneVorstandBudgetStand(state, "K-REICH").investition.frei;
+    const ohne = { ...preseason, seasonState: { ...preseason.seasonState, klubPlanRegel: null } } as GameState;
+    expect(frei(ohne)).toBeLessThan(200);
+    expect(frei(preseason)).toBeGreaterThan(300);
+    expect(frei(preseason)).toBeLessThanOrEqual(400);
   });
 
   const mitManager = (archetype: string, extra?: (s: GameState) => void) =>

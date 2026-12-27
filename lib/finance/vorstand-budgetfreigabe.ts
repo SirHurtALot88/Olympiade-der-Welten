@@ -39,6 +39,10 @@
  */
 
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
+import { klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
+import { klubPlanRegelAktivFuer } from "@/lib/resolve/klub-plan";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { KI_OFFENSIV_MEHR_EINNAHMEN, KI_OFFENSIV_ENDE_ZIEL, kiGeldOffensiv, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
 import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
@@ -1003,10 +1007,17 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   const saisonKreditReserve = (gameState.seasonState?.loans ?? [])
     .filter((l) => l.borrowerTeamId === teamId && l.zweck === "saison" && l.originatedSeasonId === seasonId && l.status === "active")
     .reduce((summe, l) => summe + l.principalOutstanding, 0);
+  // KLUB_PLAN (27.12., nur neue Spiele): in der Preseason gibt der Vorstand einem KI-Klub wie im Startdraft die Kasse über der kleinen Plan-Reserve frei.
+  // Sonst steht der Topf bei den meisten auf 0, und in der Preseason kauft niemand.
+  const preseasonReserve =
+    gedeckelt && saisonNr > 1 && klubPlanRegelAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai" && kalenderFuer(gameState)?.aktuell.art === "preseason"
+      ? klubPlanReserveFuer(gameState, teamId)
+      : null;
   const transferFreiFuer = (gesamt: number): number => {
     // KI_GELD_NUTZEN (Chris 22.12.: „für den Draft ist alles freigegeben, bis auf den Sicherheitsanteil“): kein Ablöse-Topf im Startdraft, nur die Kasse über dem Sicherheitsanteil.
     if (draftPuffer && gedeckelt) return Math.max(0, cash - (gmRuecklage ?? ruecklageErg.ruecklage) - saisonKreditReserve);
     let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
+    if (preseasonReserve != null) return Math.max(frei, cash - preseasonReserve - saisonKreditReserve);
     if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
     if (gedeckelt && (alle || q0 > 1 + 1e-9)) {
       // Mit `erloesNachFreigabe` mindert dieser Boden die Verkaufserlöse nicht: bei 100 % und mehr sind sie voll frei.

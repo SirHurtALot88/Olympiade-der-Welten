@@ -77,7 +77,15 @@ alle vorbei ist (`app/api/kalender/fertig`). Eine Störung hält beides nicht au
 - Interesse („Wer will diesen Spieler?“): liest die Wünsche live.
 - Fehlkauf: was der Plan hält, ist keiner; „abgeben“ zuerst; Geldnot-Abgaben zusätzlich (verletzt, unverkäuflich, frisch verlängert oder schon zugesagt zählt der heutige Stand); Ersatz bevorzugt aus den Wünschen.
 
-## Offen
+## Käufe in der Preseason (Koordinator 27.12.: „ein Teil der Käufe wirklich in der Preseason“)
+
+Nur neue Spiele mit diesem Stempel, Saisonkalender und Transfer-Wechsel; Rückweg wie oben (`OLY_KLUB_PLAN=alt`).
+
+- **Warten:** Nach dem Fenster zur Saisonmitte kauft rund die Hälfte der KI-Klubs nicht mehr, sondern hebt ihre Käufe für die Preseason auf
+  (`kaufWartetAufPreseason`, `KB_PRESEASON_ANTEIL` 0,5; je Stand, Saison und Klub gewürfelt).
+- **Topf:** In der Preseason ab Saison 2 gibt der Vorstand einem KI-Klub die Kasse über der Plan-Reserve (`lib/ai/klub-plan-reserve.ts`) abzüglich
+  Saison-Kredit frei, wie im Startdraft. Ein größerer normaler Topf bleibt. Menschen (auch delegiert) sind nicht betroffen.
+
 
 - Vertragslose Wünsche stehen auf der Merkliste; die Auffüll-Käufe (Winterpause, Sommer) folgen dem Plan noch nicht (Sommermarkt, K4).
 - Bauen liest den Bau-Topf und den Bau-Schwerpunkt noch nicht.

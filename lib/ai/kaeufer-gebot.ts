@@ -34,6 +34,10 @@ import { mitWerbeBonus } from "@/lib/ai/werbe-wahl";
 import { verleihPufferFuer } from "@/lib/finance/geldverleiher";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
+import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
+import { klubPlanRegelAktivFuer } from "@/lib/resolve/klub-plan";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { auslandsVorauswahl, auslandsZiele } from "@/lib/market/ki-direkt-ausland";
@@ -172,6 +176,22 @@ export function planWunschFolge(gameState: GameState, teamId: string, saveId: st
     folge.set(w.playerId, { platz: i + wurf(`ort|${w.playerId}`) * KB_PLAN.streuung, hoechstpreis: w.hoechstpreis });
   });
   return folge;
+}
+
+/** KLUB-PLAN: so viele KI-Klubs (Anteil, je Saison gewürfelt) sparen ihre Käufe beim Saisonwechsel für die Preseason auf. */
+export const KB_PRESEASON_ANTEIL = 0.5;
+
+/**
+ * Wartet dieser Klub mit dem Bieten bis zur Preseason? Nur neue Spiele (Klub-Plan) mit Saisonkalender, und nur, wenn ein Kauf erst am Saisonwechsel
+ * käme (nach dem Fenster zur Saisonmitte bis zur neuen Saison). In der Preseason bieten dann alle wieder. Abgemachte Wechsel sind nicht betroffen.
+ */
+export function kaufWartetAufPreseason(gameState: GameState, teamId: string, saveId: string | null): boolean {
+  if (!klubPlanRegelAktivFuer(gameState) || kalenderFuer(gameState) == null || !transferWechselAktiv(gameState)) return false;
+  if ((gameState.gamePhase ?? "season_active") === "season_active") {
+    const mitte = mittelSpieltagNummer(gameState);
+    if (mitte == null || (gameState.season.currentMatchday ?? 1) <= mitte || istMittelFensterOffen(gameState)) return false;
+  }
+  return (seededFormJitter(`kb-preseason|${saveId ?? ""}|${gameState.season.id}|${teamId}`, 1) + 1) / 2 < KB_PRESEASON_ANTEIL;
 }
 
 function besteDisziplin(zustand: TeamRechnung["zustand"], view: OrganicPlayerView): string | null {
@@ -438,7 +458,7 @@ export function berechneKaeuferGebote(
   }
   const kiTeamIds = gameState.teams
     .map((team) => team.teamId)
-    .filter((id) => istKiTeam(gameState, id) && (!optionen?.teamIds || optionen.teamIds.includes(id)))
+    .filter((id) => istKiTeam(gameState, id) && (!optionen?.teamIds || optionen.teamIds.includes(id)) && !kaufWartetAufPreseason(gameState, id, optionen?.saveId ?? null))
     .sort();
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
   const saveId = optionen?.saveId ?? null;
