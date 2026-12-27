@@ -602,6 +602,16 @@ export type KapitaensBilanzEintrag = {
   stufen: Record<string, number>;
 };
 
+export type WinterpauseBahnArt = "verkauf" | "kauf" | "vertrag";
+
+/** Eine Bahn des Winterpausen-Bretts: welcher Spieler, was in früheren Wochen darin stand, ob zurückgestellt. */
+export type WinterpauseZeile = {
+  playerId: string;
+  art: WinterpauseBahnArt;
+  wochen: Partial<Record<1 | 2 | 3, string>>;
+  ruht?: boolean;
+};
+
 export type StandingRecord = {
   points: number;
   rank?: number | null;
@@ -5802,6 +5812,8 @@ export type SeasonState = {
    * `fertig`: die Teams, deren Menschen für die laufende Halt-Woche „Fertig“ gemeldet haben (`lib/season/kalender-halt.ts`).
    */
   kalender?: { seasonId: string; erledigtBis: number; fertig?: { wocheNr: number; teamIds: string[] } } | null;
+  /** WINTERPAUSE (27.12., P5, `lib/foundation/saison-woche/winterpause-brett.ts`): Bahnen je Team; nur Spiele mit Saisonkalender. */
+  winterpause?: { seasonId: string; teams: Record<string, WinterpauseZeile[]> } | null;
   /** ASSISTENT FUER DIE ROUTINE (26.12., P12, `lib/assistent/`): Vorgaben und Wochenbericht je Team; nur Spiele mit Saisonkalender. */
   assistent?: Record<string, AssistentTeamStand> | null;
   /** GELD_PLAN_KOSTEN (26.12., lib/resolve/geld-plan-kosten.ts): Wechselliste der laufenden Saison. */

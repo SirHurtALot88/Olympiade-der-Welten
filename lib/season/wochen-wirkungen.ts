@@ -4,7 +4,9 @@
  */
 import type { PersistenceService } from "@/lib/persistence/types";
 import type { KalenderWoche } from "@/lib/season/saison-kalender";
+import { fuehreWinterpausenWocheAus } from "@/lib/season/winterpause-wirkung";
 
 export function fuehreWochenWirkungAus(input: { saveId: string; persistence: PersistenceService; woche: KalenderWoche }): void {
-  void input;
+  const { saveId, persistence, woche } = input;
+  if (woche.art === "winterpause") fuehreWinterpausenWocheAus({ saveId, persistence, woche: woche.imBlock as 1 | 2 | 3 });
 }
