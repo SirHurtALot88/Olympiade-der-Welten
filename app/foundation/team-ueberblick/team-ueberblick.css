@@ -2262,3 +2262,44 @@ span.tue-th {
   flex: none;
   margin-left: auto;
 }
+
+/* „Heute gegen uns“ (27.12.): linke Spalte auf dem Profil des Tagesgegners. */
+.tue-links > .tue-heute { flex: 1; }
+.tue-heute .bc-pan__koerper { padding: calc(0.5 * var(--tsu)) calc(0.7 * var(--tsu)); }
+.tue .tue-heute__wahl { margin-left: auto; }
+.hgu { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(0.7 * var(--tsu)); overflow: auto; }
+.hgu ul { list-style: none; margin: 0; padding: 0; }
+.hgu p, .hgu h4 { margin: 0; }
+.hgu-d { display: flex; flex-direction: column; gap: calc(0.45 * var(--tsu)); }
+.hgu-d + .hgu-d { border-top: 1px solid var(--bc-linie); padding-top: calc(0.6 * var(--tsu)); }
+.hgu h4 { display: flex; align-items: center; font: italic 400 calc(1.3 * var(--tsu))/1.15 var(--schrift-haus); color: var(--bc-gold); }
+.hgu-vs { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(0.6 * var(--tsu)); }
+.hgu-vs p { display: flex; flex-direction: column; align-items: center; min-width: calc(3.4 * var(--tsu)); }
+.hgu-vs small { font-size: calc(0.78 * var(--tsu)); color: var(--bc-leise); }
+.hgu-vs b { font-size: calc(2 * var(--tsu)); line-height: 1; }
+.hgu-vs em { justify-self: center; text-align: center; font-style: normal; font-weight: 700; font-size: calc(0.95 * var(--tsu)); border: 1px solid var(--bc-linie); border-radius: calc(0.35 * var(--tsu)); padding: calc(0.15 * var(--tsu)) calc(0.6 * var(--tsu)); color: var(--bc-leise); }
+.hgu-vs.is-chance em { color: var(--stufe-gruen); border-color: var(--stufe-gruen); }
+.hgu-vs.is-chance p:first-child b { color: var(--stufe-gruen); }
+.hgu-vs.is-gefahr em { color: var(--stufe-orange); border-color: var(--stufe-orange); }
+.hgu-vs.is-gefahr p:last-child b { color: var(--stufe-orange); }
+.hgu-quelle { color: var(--bc-leise); font-size: calc(0.82 * var(--tsu)); }
+.hgu .hgu-gruppe { align-self: flex-start; font-weight: 700; border: 1px solid var(--bc-linie); border-radius: calc(0.35 * var(--tsu)); padding: calc(0.1 * var(--tsu)) calc(0.6 * var(--tsu)); }
+.hgu .hgu-gruppe.is-chance { color: var(--stufe-gruen); border-color: var(--stufe-gruen); }
+.hgu .hgu-gruppe.is-gefahr { color: var(--stufe-orange); border-color: var(--stufe-orange); }
+.hgu-feld { display: flex; flex-direction: column; gap: calc(0.25 * var(--tsu)); }
+.hgu-feld li p { display: flex; gap: calc(0.5 * var(--tsu)); }
+.hgu-feld li p b { min-width: 2em; text-align: right; }
+.hgu-feld li p span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.hgu-feld li.is-wir { color: var(--bc-gold); }
+.hgu-feld li.is-vor p b { color: var(--stufe-orange); }
+.hgu-feld li.is-hinter p b { color: var(--stufe-gruen); }
+.tue .hgu-namen button, .tue .hgu-feld button { width: 100%; display: flex; align-items: center; gap: calc(0.5 * var(--tsu)); padding: calc(0.15 * var(--tsu)) 0; background: none; border: 0; cursor: pointer; text-align: left; font-size: calc(0.95 * var(--tsu)); }
+.tue .hgu-namen button:hover span, .tue .hgu-feld button:hover span { color: var(--bc-gold); }
+.hgu-bild { width: calc(2 * var(--tsu)); height: calc(2 * var(--tsu)); object-fit: cover; border-radius: calc(0.3 * var(--tsu)); border: 1px solid var(--bc-linie); flex: none; }
+.tue .hgu-feld button { padding-left: calc(2.5 * var(--tsu)); }
+.hgu button.is-star .hgu-bild { border: 2px solid var(--bc-gold); }
+.hgu button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hgu button i { margin-left: calc(0.45 * var(--tsu)); font-style: normal; font-size: 0.8em; font-weight: 700; color: var(--bc-gold); text-transform: uppercase; letter-spacing: 0.08em; }
+.hgu button > b { flex: none; border: 1px dashed var(--bc-linie); border-radius: calc(0.3 * var(--tsu)); padding: 0 calc(0.4 * var(--tsu)); }
+.hgu-still { color: var(--bc-leise); font-size: calc(0.9 * var(--tsu)); }
+.hgu-fuss { margin-top: auto !important; color: var(--bc-leise); font-size: calc(0.8 * var(--tsu)); line-height: 1.3; }
