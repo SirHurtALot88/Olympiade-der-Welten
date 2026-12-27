@@ -53329,7 +53329,8 @@
         isiKamera(o.stoss.gegner.x,o.stoss.gegner.y-20);
       else if(o.phase==="ergebnis"&&o.r&&o.r.stufe===3&&o.r.ereignis===art.erfolgWort&&o.alter-o.z.ende<0.25)isiKamera(o.x,o.y-20);
     }
-    const zoom=isiZoom(); isiSt.zoom=zoom?zoom.z:1;
+    // Kurzfassung (46-17): eigene Kamera auf Akteur und Ziel statt des kurzen Heranfahrens
+    const zoom=kfiFilmLaeuft()?kfiKamera(liste,orte):isiZoom(); isiSt.zoom=zoom?zoom.z:1;
     ctx.save();
     if(zoom){ ctx.translate(W/2,H/2); ctx.scale(zoom.z,zoom.z); ctx.translate(-zoom.x,-zoom.y); }
     ctx.drawImage(isiHintergrund(thema),0,0);
@@ -53492,6 +53493,317 @@
         figuren:isiSt.liste.map(o=>({n:o.u.n,side:o.u.side,zug:o.s.d,phase:o.phase,idx:o.s.idx,x:Math.round(o.x),y:Math.round(o.y),blick:o.k8,
           stoss:o.stoss?{c:Math.round(o.stoss.c*100)/100,rolle:o.stoss.S.rolle,ausgang:o.stoss.S.ausgang,gegner:o.stoss.S.gegner}:null}))}; },
   }; }
+  // </hash-aus>
+  // <hash-aus> I-SPY KURZFASSUNG REGIE (27.12., docs/design/ispy-kurzfassung-27-12.md): stummer Mitschnitt der Schatzsuche mit derselben Saat
+  // und reine Funktion "Drehbuch" (welche Zuege gezeigt werden, worauf die Kamera schaut, was auf der Tafel nach dem Schnitt steht).
+  // Reine Anzeige: liest nur, was bauBuehne()/stepBuehne() ohnehin rechnen, kein rr(), kein Feld an Teilnehmern.
+
+  // Silent run: baut dasselbe Spiel, laeuft es Tick fuer Tick (dieselbe Schrittweite wie das sichtbare) und haelt fest, was im BILD wann
+  // passiert (isiFigurenStand, 46-15): Start und Ergebnis jedes Zuges, Schubser, Hallenwechsel und Stand. Danach ist alles wie vorher.
+  function kfiMitschnitt(saatQa){
+    const M=MOTOREN["i-spy"], art=BUEHNE_ART["i-spy"];
+    if(!M||!art)return null;
+    const saat=saatQa!==undefined?saatQa:gebuchteSaatFuerAktuelleDisziplin();
+    const g=M.sichern();
+    const v={seed, stumm, schnell:schnelldurchAktiv, floats:floats.slice(), halle:ISPY_HALLEN, blk:ispyAnzeigeBlock, layout:ISPY_VISUELLES_LAYOUT,
+      raum:ISPY_RAUM_AKTIV, akte:ispyFallakte, kulisse:kulisseAktiv, plan:buehnePlan, vorf:buehneVorfaelle, soz:buehneSozListe,
+      vm:buehneVmSzene, ruf:buehneRufSzene, verletzt:[...momentVerletzt], kontakt:kontaktLetzteMessung};
+    try{
+      stumm=true; schnelldurchAktiv=true;
+      M.vorher(); M.bau(saat);
+      if(!TEILNEHMER.length||!ispyIsoAktiv())return null;
+      const zf=zeitFaktor(), dt=(1/60)/zf;
+      const zuege=new Map(), enth=[], stoss=[], stossDa=new Set(), halle=[], proben=[];
+      const summen=()=>[0,1].map(s=>TEILNEHMER.reduce((a,u)=>a+(u.side===s?u.summe||0:0),0));
+      const zuvor=new Map(TEILNEHMER.map(u=>[u,u.aktuell]));
+      let blk=ispyAnzeigeBlock, naechste=0, nach=0, ende=null, n=0;
+      while(n<200000){
+        stepBuehne(dt); n++;
+        for(const u of TEILNEHMER)if(u.aktuell!==zuvor.get(u)){ zuvor.set(u,u.aktuell); enth.push({t:buehneT, id:u.id, d:u.aktuell, seiten:summen()}); }
+        const orte=isiOrte(art);
+        for(const o of isiFigurenStand(art,orte)){
+          if(o.s.d<0)continue;
+          const k=o.u.id+"|"+o.s.d;
+          let e=zuege.get(k);
+          if(!e){
+            const fach=o.s.idx!=null&&orte.has(o.s.idx)?isiFach(orte.get(o.s.idx),o.u.side):null;
+            e={id:o.u.id, d:o.s.d, start:buehneT, erg:null, idx:o.s.idx, fach:fach?{x:fach.x,y:fach.y}:null};
+            zuege.set(k,e);
+          }
+          if(e.erg==null&&o.phase==="ergebnis")e.erg=buehneT;
+          if(o.stoss&&o.stoss.S.rolle==="taeter"&&!stossDa.has(k)){
+            stossDa.add(k);
+            stoss.push({t:buehneT, a:o.u.id, b:o.stoss.gegner.u.id, d:o.s.d, ausgang:o.stoss.S.ausgang});
+          }
+        }
+        if(ispyAnzeigeBlock!==blk){ blk=ispyAnzeigeBlock; halle.push({t:buehneT, blk}); }
+        if(buehneT>=naechste-1e-9){ proben.push({t:buehneT, seiten:summen()}); naechste=buehneT+0.25/zf; }
+        if(done){ if(ende==null)ende=buehneT; nach+=dt; if(nach*zf>9)break; }
+      }
+      if(ende==null)return null;
+      const byId=new Map(TEILNEHMER.map(u=>[u.id,u]));
+      const liste=[...zuege.values()].map(e=>{
+        const r=byId.get(e.id).runden[e.d]||{};
+        return Object.assign(e,{punkte:r.punkte||0, stufe:r.stufe||0, erfolg:r.ereignis===art.erfolgWort, typ:r.art||null, reaktion:!!r.reaktion});
+      });
+      const k=TEILNEHMER.filter(u=>u.side===0).length;
+      const stand=summen();
+      return {k, dehnung:zf, ende, proben, enth, zuege:liste, stoss, halle, hallen:bnBloecke(art), zuegeJeHalle:bnBlockN(art), teiln:TEILNEHMER.length,
+        zyklus:ispyVizZyklus(art)*zf,
+        laeufer:TEILNEHMER.map(u=>({id:u.id, n:u.n, seite:u.side, eig:u.eig||0, summe:u.summe||0})),
+        teams:[0,1].map(s=>(VEREIN[s]&&(VEREIN[s].kurz||VEREIN[s].name))||(s?"Gast":"Heim")),
+        stand, sieger:stand[0]>stand[1]?0:stand[1]>stand[0]?1:null};
+    } finally {
+      M.zurueck(g);
+      stumm=v.stumm; schnelldurchAktiv=v.schnell;
+      floats.length=0; for(const f of v.floats)floats.push(f);
+      seed=v.seed; ISPY_HALLEN=v.halle; ispyAnzeigeBlock=v.blk; ISPY_VISUELLES_LAYOUT=v.layout; ISPY_RAUM_AKTIV=v.raum; ispyFallakte=v.akte;
+      kulisseAktiv=v.kulisse; buehnePlan=v.plan; buehneVorfaelle=v.vorf; buehneSozListe=v.soz; buehneVmSzene=v.vm; buehneRufSzene=v.ruf;
+      momentVerletzt.clear(); for(const x of v.verletzt)momentVerletzt.add(x);
+      kontaktLetzteMessung=v.kontakt;
+    }
+  }
+
+  // KI-REIN-ANFANG (reine Funktionen, tests/ispy-kurzfassung-regie.test.ts loest diesen Block heraus)
+  // Zielzeit in Zuschauersekunden: kleine Spiele sind kurz, der Film darf nie laenger als drei Viertel des ganzen Spiels sein.
+  const kfiZiel=(k,voll)=>Math.min(k<=2?68:k<=4?100:128, Math.round(voll*0.75));
+  const kfiRund=(v)=>Math.round(v*1000)/1000;
+  const kfiHash=(s)=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(16).padStart(8,"0"); };
+  // Wer gerade vorn ist: 0, 1 oder null (gleich)
+  const kfiVorn=(st)=>st[0]>st[1]?0:st[1]>st[0]?1:null;
+  // Stand zur Zeit t aus den Enthuellungen
+  function kfiStand(ms,t){ let s=[0,0]; for(const e of ms.enth){ if(e.t>t+1e-9)break; s=e.seiten; } return s; }
+  // Punkte einer Figur aus den bis t enthuellten Zuegen
+  function kfiSumme(ms,id,t){
+    const bis=new Set(ms.enth.filter(e=>e.id===id&&e.t<=t+1e-9).map(e=>e.d));
+    return ms.zuege.reduce((a,e)=>a+(e.id===id&&bis.has(e.d)?e.punkte:0),0);
+  }
+  // Halle und Zug (lokal, ab 1) zur Zeit t
+  function kfiZug(ms,t){
+    let d=0; for(const e of ms.enth){ if(e.t>t+1e-9)break; if(e.d>d)d=e.d; }
+    return {halle:Math.floor(d/ms.zuegeJeHalle)+1, zug:(d%ms.zuegeJeHalle)+1};
+  }
+  // Fuehrungswechsel: die Fuehrung geht auf die andere Seite UEBER und haelt mindestens 8 Zuschauersekunden (oder bis zum Schluss).
+  function kfiWechsel(ms){
+    const roh=[]; let letzte=null;
+    for(const e of ms.enth){
+      const f=kfiVorn(e.seiten); if(f===null)continue;
+      if(letzte!==null&&f!==letzte)roh.push({t:e.t, f, id:e.id, d:e.d, seiten:e.seiten});
+      letzte=f;
+    }
+    return roh.filter((w,i)=>{ const n=roh[i+1]; return !n||(n.t-w.t)*ms.dehnung>=8; });
+  }
+  // Alle sehenswerten Ereignisse (Zeit = wann man es im Bild sieht, in Zuschauersekunden)
+  function kfiEreignisse(ms){
+    const Z=ms.dehnung, wer=(id)=>{ const u=ms.laeufer.find(x=>x.id===id); return u?{id, n:u.n, seite:u.seite}:null; };
+    const zug=new Map(ms.zuege.map(e=>[e.id+"|"+e.d,e]));
+    const aus=[];
+    for(const e of ms.zuege){
+      if(e.erg==null)continue;
+      if(e.erfolg&&e.stufe>=2)aus.push({typ:e.stufe>=3?"tresor":"akte", v:e.erg*Z, start:e.start*Z, a:wer(e.id), b:null, punkte:e.punkte, gewicht:e.stufe>=3?8:3.5, zug:e});
+      else if(e.reaktion&&e.idx!=null)aus.push({typ:"reaktion", v:e.erg*Z, start:e.start*Z, a:wer(e.id), b:null, punkte:e.punkte, gewicht:3, zug:e});
+    }
+    for(const s of ms.stoss){
+      const g={treffer:7, foul:6.5, ausgewichen:2.5, abgeprallt:2, haenger:1.5}[s.ausgang]; if(!g)continue;
+      aus.push({typ:s.ausgang, v:s.t*Z, start:s.t*Z, a:wer(s.a), b:wer(s.b), punkte:0, gewicht:g, zug:zug.get(s.a+"|"+s.d), zugB:zug.get(s.b+"|"+s.d)});
+    }
+    for(const w of kfiWechsel(ms)){
+      const e=zug.get(w.id+"|"+w.d); if(!e)continue;
+      const bild=(e.erg!=null?e.erg:w.t)*Z;
+      aus.push({typ:"fuehrung", v:bild, start:e.start*Z, a:wer(w.id), b:null, team:w.f, punkte:e.punkte, vorsprung:Math.abs(w.seiten[0]-w.seiten[1]), gewicht:9, zug:e});
+    }
+    // Spaetes zaehlt mehr
+    const halb=ms.ende*Z/2;
+    for(const x of aus)if(x.v>halb)x.gewicht+=1.5;
+    return aus.sort((a,b)=>a.v-b.v);
+  }
+  // Fenster um ein Ereignis (Zuschauersekunden): mindestens 10 s (ruhiger Schnitt), der Akteur ist vom Hinlaufen bis zum Ergebnis zu sehen
+  function kfiFenster(x){
+    let von, bis;
+    if(x.typ==="tresor"){ von=Math.max(x.start-1, x.v-9); bis=x.v+3.5; }
+    else if(x.typ==="akte"){ von=x.v-6; bis=x.v+3; }
+    else if(x.typ==="fuehrung"){ von=x.v-7; bis=x.v+4; }
+    else if(x.typ==="reaktion"){ von=x.start-2; bis=x.v+2.5; }
+    else { von=x.v-5; bis=x.v+3.5; }
+    if(bis-von<10)von=bis-10;
+    return {von,bis};
+  }
+  // Auswahl: immer das beste noch offene Ereignis -- nach Gewicht, mit Zuschlag fuer Abstand zu schon gewaehlten Szenen (so verteilt sich der
+  // Film ueber das Spiel). Nahe Fenster werden zu einem, je Art begrenzt, bis das Budget verbraucht ist. Was in einer Szene liegt, gehoert dazu.
+  function kfiAuswahl(ms,E,ab,bisMax,budget){
+    const szenen=[], zahl={}, grenze={tresor:3, fuehrung:3, treffer:3, foul:1, ausgewichen:0, abgeprallt:0, haenger:0, akte:3, reaktion:1};   // 0 = traegt keine eigene Szene
+    let frei=budget, offen=E.filter(x=>x.v>=ab&&x.v<=bisMax-1);
+    const abstand=(x)=>szenen.length?Math.min(...szenen.map(s=>x.v<s.von?s.von-x.v:x.v>s.bis?x.v-s.bis:0)):Math.min(x.v-ab,bisMax-x.v);
+    while(offen.length&&frei>4){
+      for(const s of szenen){ const drin=offen.filter(x=>x.v>=s.von+1&&x.v<=s.bis-1); if(drin.length){ s.ereignisse.push(...drin); offen=offen.filter(x=>!drin.includes(x)); } }
+      let x=null, punkte=-1;
+      for(const q of offen){ const w=q.gewicht+Math.min(60,abstand(q))/8; if(w>punkte){ punkte=w; x=q; } }
+      if(!x)break;
+      offen=offen.filter(q=>q!==x);
+      if((zahl[x.typ]||0)>=grenze[x.typ])continue;
+      const f=kfiFenster(x); f.von=Math.max(ab,f.von); f.bis=Math.min(bisMax,Math.max(f.bis,f.von+10));
+      if(f.bis-f.von<8)continue;
+      const nah=szenen.filter(s=>f.von<s.bis+5&&f.bis>s.von-5);
+      if(nah.length){
+        if(nah.length>1)continue;
+        const s=nah[0], von=Math.min(s.von,f.von), bis=Math.max(s.bis,f.bis), mehr=(bis-von)-(s.bis-s.von);
+        if(bis-von>20||mehr>frei+2)continue;
+        frei-=mehr; s.von=von; s.bis=bis; s.ereignisse.push(x);
+      } else {
+        const L=f.bis-f.von; if(L>frei+2)continue;
+        frei-=L; szenen.push({von:f.von, bis:f.bis, ereignisse:[x], haupt:x});
+      }
+      zahl[x.typ]=(zahl[x.typ]||0)+1;
+    }
+    // Was in einer Szene liegt, aber nicht gewaehlt wurde, gehoert zu ihr (Kamera und Gespraech kennen es)
+    for(const s of szenen){ const drin=offen.filter(x=>x.v>=s.von+1&&x.v<=s.bis-1); s.ereignisse.push(...drin); offen=offen.filter(x=>!drin.includes(x)); }
+    return szenen.sort((a,b)=>a.von-b.von);
+  }
+  // Worauf die Kamera wann schaut: je Ereignis Akteur (und Ziel); davor und dazwischen beim ersten bzw. naechsten
+  function kfiFokus(ereignisse,von){
+    const L=ereignisse.slice().sort((a,b)=>a.v-b.v), aus=[];
+    let bisher=0;
+    for(const x of L){
+      const rel=x.v-von, bis=rel+2.2;
+      if(bis<=bisher)continue;
+      aus.push({ab:kfiRund(bisher), bis:kfiRund(bis), ids:[x.a&&x.a.id,x.b&&x.b.id].filter(i=>i!=null)});
+      bisher=bis;
+    }
+    return aus;
+  }
+  function kfiDrehbuch(ms){
+    if(!ms||!ms.enth||!ms.enth.length)return null;
+    const Z=ms.dehnung, voll=ms.ende*Z, ziel=kfiZiel(ms.k,voll), A=ms.k<=2?13:15, F=ms.k<=2?12:15;
+    const E=kfiEreignisse(ms), endeV=voll;
+    if(endeV<A+F+10)return null;
+    const wer=(u)=>({id:u.id, n:u.n, seite:u.seite});
+    const best=(L)=>L.slice().sort((a,b)=>b.eig-a.eig||a.id-b.id)[0];
+    const oben=best(ms.laeufer), andere=best(ms.laeufer.filter(u=>u.seite!==oben.seite));
+    const haupt={favorit:wer(oben), gegner:wer(andere||oben)};
+    const mitte=kfiAuswahl(ms,E,A,endeV-F,ziel-A-F);
+    // Auftakt: die ersten Zuege, Kamera auf die ganze Halle
+    const roh=[{art:"auftakt", von:0, bis:A, ereignisse:E.filter(x=>x.v<A-1)}]
+      .concat(mitte.map(s=>({art:s.haupt.typ, von:s.von, bis:s.bis, ereignisse:s.ereignisse, haupt:s.haupt})));
+    // Finale: die letzten Sekunden. Kamera auf den besten Sucher bzw. auf den letzten grossen Fund
+    const mvp=ms.laeufer.slice().sort((a,b)=>b.summe-a.summe||a.id-b.id)[0];
+    roh.push({art:"finale", von:endeV-F, bis:endeV, ereignisse:E.filter(x=>x.v>=endeV-F)});
+    // Anschliessende Szenen ohne nennenswerte Luecke: kein Schnitt, die erste laeuft bis zur naechsten
+    for(let i=0;i+1<roh.length;i++)if(roh[i+1].von-roh[i].bis<1.5)roh[i].bis=roh[i+1].von;
+    let vorher=0;
+    const szenen=roh.filter(s=>s.bis-s.von>2).map((s,i,alle)=>{
+      const von=s.von/Z, bis=s.bis/Z, stand=kfiStand(ms,von), Zg=kfiZug(ms,von);
+      const ereignisse=s.ereignisse.slice().sort((a,b)=>a.v-b.v).map(x=>({typ:x.typ, rel:kfiRund(x.v-s.von), a:x.a, b:x.b, team:x.team, punkte:x.punkte, vorsprung:x.vorsprung}));
+      const h=s.haupt||s.ereignisse[s.ereignisse.length-1];
+      let akteur=h&&h.a||null, zielWer=h&&h.b||null, fokus=kfiFokus(s.ereignisse,s.von), weit=false;
+      if(s.art==="auftakt"){ akteur=haupt.favorit; zielWer=haupt.gegner; fokus=[]; weit=true; }
+      if(s.art==="finale"){
+        // Die letzten 8 s auf den bisher Besten (nichts vorwegnehmen), nach dem Schluss wieder die ganze Halle
+        const L=s.bis-s.von, bisher=ms.laeufer.map(u=>({u,p:kfiSumme(ms,u.id,(s.bis-7)/Z)})).sort((a,b)=>b.p-a.p||a.u.id-b.u.id)[0].u;
+        akteur=wer(bisher); zielWer=null;
+        fokus=fokus.filter(f=>f.ab<L-8).map(f=>Object.assign({},f,{bis:Math.min(f.bis,L-8)}));
+        fokus.push({ab:fokus.length?fokus[fokus.length-1].bis:0, bis:kfiRund(L+1.5), ids:[bisher.id]}, {ab:kfiRund(L+1.5), bis:999, ids:[]});
+      }
+      // Seit der letzten Szene passiert (fuer die Tafel nach dem Schnitt)
+      const lueckeE=E.filter(x=>x.v>vorher&&x.v<=s.von), neu=kfiStand(ms,von), alt=kfiStand(ms,vorher/Z);
+      const gross=lueckeE.filter(x=>x.typ==="tresor").sort((a,b)=>b.punkte-a.punkte)[0]||lueckeE.filter(x=>x.typ==="fuehrung").pop();
+      const seit=[ms.teams[0]+" +"+(neu[0]-alt[0])+", "+ms.teams[1]+" +"+(neu[1]-alt[1])];
+      if(gross)seit.push(gross.typ==="tresor"?gross.a.n+" knackt den Tresor":gross.a.n+" bringt die Führung");
+      vorher=s.bis;
+      return {nr:i+1, art:s.art, von:kfiRund(von), bis:kfiRund(bis), dauer:kfiRund(s.bis-s.von), weit, akteur, ziel:zielWer, fokus, ereignisse,
+        standVorher:stand, standNachher:kfiStand(ms,bis), halle:Zg.halle,
+        tafel:i===0?null:{halle:Zg.halle, zug:Zg.zug, hallen:ms.hallen, zuege:ms.zuegeJeHalle, seit},
+        grund:i===0?"Der Start":s.art==="finale"?"Die letzten Züge":({tresor:"Tresor geknackt", akte:"Akte geknackt", fuehrung:"Die Führung wechselt", treffer:"Ein Schubser trifft", foul:"Ein Foul",
+          ausgewichen:"Ausgewichen", abgeprallt:"Abgeprallt", haenger:"Gerangel", reaktion:"Einer reagiert auf den Gegner"}[s.art]||"")};
+    });
+    const dauer=szenen.reduce((a,s)=>a+s.dauer,0);
+    return {kennung:kfiHash(JSON.stringify([ms.stand,ms.laeufer.map(u=>u.n),ms.zuege.length])), k:ms.k, dehnung:Z, dauer:kfiRund(dauer), voll:kfiRund(voll),
+      haupt, mvp:wer(mvp), sieger:ms.sieger, stand:ms.stand, teams:ms.teams, szenen};
+  }
+  // KI-REIN-ENDE
+  // </hash-aus>
+  // <hash-aus> I-SPY KURZFASSUNG BILD (27.12.): der Adapter fuer den gemeinsamen Abspieler (65-07) -- Uhr, Proben, Kamera auf Akteur und Ziel,
+  // Stand-Tafel nach dem Schnitt. Reine Anzeige: liest nur, was die Halle (46-15) und das Drehbuch (46-16) schon haben.
+  const kfiSt={kam:null, uz:0, acc:0};
+  // In der Kurzfassung? (try: die Halle kann gezeichnet werden, bevor der Abspieler aufgesetzt ist)
+  function kfiFilmLaeuft(){ try{ return disc==="i-spy"&&kfaLaeuft(); }catch(e){ return false; } }
+
+  // Kamera: Rechteck um die Figuren des Fokus und ihre Faecher, in den freien Teil der Leinwand (ohne Anzeigetafel und Gespraech), weich nachgefuehrt.
+  // Liefert wie isiZoom() {z,x,y}.
+  function kfiKamera(liste,orte){
+    const sz=kfaSzene(), rel=kfaRel(), rand=kfaRand();
+    const oben=rand.oben+4, unten=H-rand.unten-4, hoch=Math.max(120,unten-oben), mitteY=(oben+unten)/2;
+    const F=sz.fokus&&(sz.fokus.find(f=>rel>=f.ab&&rel<f.bis)||sz.fokus.find(f=>f.ab>rel)||sz.fokus[sz.fokus.length-1]);
+    const punkte=[];
+    if(F&&!sz.weit)for(const id of F.ids){
+      const o=liste.find(q=>q.u.id===id); if(!o)continue;
+      punkte.push([o.x,o.y-78],[o.x,o.y+30]);
+      if(o.s.idx!=null&&orte.has(o.s.idx)){ const p=isiFach(orte.get(o.s.idx),o.u.side); punkte.push([p.x,p.y-56],[p.x,p.y+34]); }
+    }
+    let ziel;
+    if(punkte.length){
+      const xs=punkte.map(p=>p[0]), ys=punkte.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+      const z=Math.max(1,Math.min(1.85,(W-40)/(x1-x0+300),hoch/(y1-y0+70)));
+      ziel={z, cx:(x0+x1)/2, cy:(y0+y1)/2};
+    } else {
+      // Ganze Halle: alles zwischen dem Kopf der obersten Figur und dem unteren Rand der Faecher
+      const z=Math.max(0.86,Math.min(1.1,hoch/330));
+      ziel={z, cx:W/2, cy:278};
+    }
+    const clk=isiUhr(), dtv=Math.max(0,(clk-kfiSt.uz)*zeitFaktor()); kfiSt.uz=clk;
+    let k=kfiSt.kam;
+    if(!k)k=kfiSt.kam={z:ziel.z, cx:ziel.cx, cy:ziel.cy};
+    else { const a=1-Math.exp(-dtv/0.4); k.z+=(ziel.z-k.z)*a; k.cx+=(ziel.cx-k.cx)*a; k.cy+=(ziel.cy-k.cy)*a; }
+    const z=k.z;
+    const x=Math.max(W/2/z,Math.min(W-W/2/z,k.cx)), xf=z<1?W/2:x;
+    // Bildpunkt der Ziel-Mitte = Mitte des freien Bereichs; die Halle soll den freien Bereich fuellen (oben/unten nicht leer)
+    let y=k.cy-(mitteY-H/2)/z;
+    const min=(H/2-oben)/z, max=H-(unten-H/2)/z;
+    y=min<=max?Math.max(min,Math.min(max,y)):(min+max)/2;
+    return {z, x:xf, y};
+  }
+
+  function kfiBilderFertig(){
+    isiBilderStart();
+    return ISI_NAMEN.every(n=>{ const im=isi.bilder[n]; return !!im&&im.complete; });
+  }
+  // Ein Tick der sichtbaren Halle: die Figuren laufen wie im Mitschnitt, auch waehrend eines Schnitts
+  function kfiStandTick(){
+    const art=BB();
+    if(TEILNEHMER.length)isiFigurenStand(art,isiOrte(art));
+  }
+  function kfiTafelHtml(sz){
+    const T=sz.tafel||{}, f=ispyFuehrung()||{heim:0,gast:0};
+    const k=(s)=>(VEREIN[s]&&(VEREIN[s].kurz||VEREIN[s].name))||(s?"Gast":"Heim"), esc=(t)=>lsEsc(t==null?"":String(t));
+    const kopf=T.hallen>1?"Halle "+T.halle+" · Zug "+T.zug+" von "+T.zuege:"Zug "+T.zug+" von "+T.zuege;
+    const d=Math.abs(f.heim-f.gast), v=f.heim>=f.gast?0:1;
+    const vorn=d===0?"Gleichstand":"Vorn: <b>"+esc(k(v))+"</b>, "+d+" Punkte vor <b>"+esc(k(1-v))+"</b>";
+    const seit=(T.seit||[]).join(" · ");
+    return "<div class=\"z1\"><span class=\"uhr\">"+esc(kopf)+"</span><span class=\"st\">"+esc(k(0)+" "+f.heim+" : "+f.gast+" "+k(1))+"</span></div>"
+      +"<div class=\"z2\">"+vorn+"</div>"+(seit?"<div class=\"z3\">Seitdem: "+esc(seit)+"</div>":"");
+  }
+  function kfiAdapter(){
+    return {
+      disc:"i-spy",
+      da:()=>ispyIsoAktiv()&&typeof kfiMitschnitt==="function"&&typeof kfiDrehbuch==="function",
+      mitschnitt:(saat)=>kfiMitschnitt(saat), drehbuch:(m)=>kfiDrehbuch(m),
+      gespraech:(d,m,w)=>typeof kiGespraech==="function"?kiGespraech(d,m,w):null,
+      zeit:()=>buehneT,
+      tick:()=>{ kfiStandTick(); updateHudBuehne(); },
+      // Nach der letzten Enthuellung laeuft die Halle weiter, bis der letzte Zug im Bild zu Ende ist
+      nachTick:(dt)=>{
+        let n=0; kfiSt.acc+=dt;
+        while(kfiSt.acc>=1/60){ kfiSt.acc-=1/60; anzeigeSechzigstel(zeitFaktor()); stepFloats(); kfiStandTick(); n++; }
+        updateHudBuehne(); return n;
+      },
+      nachMin:ispyVizZyklus(BB())*zeitFaktor()+0.6, nachMax:Math.max(ispyVizZyklus(BB())*zeitFaktor()+3.4,12), haeltEndstand:true,
+      probe:(q)=>{ const f=ispyFuehrung()||{heim:0,gast:0}; return q.seiten[0]!==f.heim||q.seiten[1]!==f.gast?"Spielstand bei "+Math.round(q.t*10)/10+" s weicht ab":null; },
+      abweichung:()=>null,
+      aufraeumen:()=>{ floats.length=0; EFFEKTE=[]; calloutAus(); hudEinblenderWeg(); isi.kam=null; kfiSt.kam=null; kfiSt.uz=isiUhr(); },
+      frei:()=>{},
+      tafelHtml:(sz)=>kfiTafelHtml(sz),
+      bilder:()=>kfiBilderFertig()
+    };
+  }
   // </hash-aus>
   // ================== EISKUNSTLAUF: DUETT-BUEHNENBILD (#856/#857, gehaertet Ziel 2) ==================
   // Eigene Zeichenfunktion, exklusiv hinter `art.duett` (BUEHNE_ART.eiskunstlauf) — die
@@ -82186,8 +82498,8 @@
     // <hash-aus> Sichtpruefung: neue Kletterwand an/aus (reine Anzeige, s. 65-05)
     climbingIsoQa:(an)=>{ if(an!==undefined){ ciQa=an===null?null:!!an; try{ if(!running)draw(); }catch(e){} } return climbingIsoAktiv(); },
     // Kurzfassung (65-06): Mitschnitt (stummer Zweitlauf) und Drehbuch; `saat` nur fuer Gegenproben.
-    kurzfassungMitschnitt:(saat)=>kfMitschnitt(saat),
-    kurzfassungDrehbuch:(saat)=>kfDrehbuch(kfMitschnitt(saat)),
+    kurzfassungMitschnitt:(saat)=>(kfaAdapter()||kfaClimbing()).mitschnitt(saat),
+    kurzfassungDrehbuch:(saat)=>{ const A=kfaAdapter()||kfaClimbing(); return A.drehbuch(A.mitschnitt(saat)); },
     // </hash-aus>
     canyonFigurenProbe:()=>{
       if(!bahnCanyonAktiv||!CANYON)return null;
@@ -92088,6 +92400,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // (65-06), dazwischen Blende und stumm gerechnete Ticks, dazu Kamera (R10), Stand-Tafel (R9), Gespraech (70-03) und Zeitleiste. REINE ANZEIGE:
   // jeder Tick wird gerechnet wie sonst (anzeigeSechzigstel), kein rr(), kein Feld an Laeufern. EINE Uhr (kfaUhr) fuer Wanduhr (loop) und Sonde (kurzfassungBild).
   // Ohne kfMitschnitt/kfDrehbuch laeuft einfach das ganze Spiel. Rueckweg: localStorage olyKurzfassung="0".
+  // EIN ABSPIELER FUER ALLE DISZIPLINEN (27.12.): Uhr, Schnitte, Blende, Gespraech, Zeitleiste und Bedienung stehen hier; was je Disziplin
+  // verschieden ist (Mitschnitt, Drehbuch, Uhr, Proben, Kamera, Tafel), liefert ein ADAPTER (kfaAdapter): Climbing unten, I Spy in 46-17.
   const KFA_BLENDE=0.25, KFA_TAFEL=3, KFA_REAKTION=2, KFA_NACH_MAX=3.4, KFA_ZMAX=1.55;
   let kfaModus=null;          // "kurz" | "ganz", null = noch nicht gelesen
   let kfa=null;               // Zustand des laufenden Spiels (null = noch nicht entschieden)
@@ -92098,8 +92412,26 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(kfaModus===null){ let aus=false; try{ aus=localStorage.getItem("olyKurzfassung")==="0"; }catch(e){} kfaModus=aus?"ganz":"kurz"; }
     return kfaModus;
   }
-  function kfaDaFuerDisziplin(){
-    return disc==="climbing"&&!!bahnCanyonAktiv&&climbingIsoAktiv()&&typeof kfMitschnitt==="function"&&typeof kfDrehbuch==="function";
+  // ADAPTER je Disziplin (Funktionen, keine Konstanten: so ist die Reihenfolge der Module egal)
+  function kfaAdapter(){
+    if(disc==="climbing")return kfaClimbing();
+    if(disc==="i-spy"&&typeof kfiAdapter==="function")return kfiAdapter();
+    return null;
+  }
+  function kfaDaFuerDisziplin(){ const A=kfaAdapter(); return !!A&&A.da(); }
+  function kfaClimbing(){
+    return {
+      disc:"climbing",
+      da:()=>!!bahnCanyonAktiv&&climbingIsoAktiv()&&typeof kfMitschnitt==="function"&&typeof kfDrehbuch==="function",
+      mitschnitt:(saat)=>kfMitschnitt(saat), drehbuch:(m)=>kfDrehbuch(m),
+      gespraech:(d,m,w)=>typeof kfGespraech==="function"?kfGespraech(d,m,w):null,
+      zeit:()=>rennT,
+      tick:()=>updateHudBahn(), nachTick:()=>{ updateHudBahn(); return 0; }, nachMax:KFA_NACH_MAX, haeltEndstand:false,
+      probe:(q)=>{ const st=bahnTeamstand().seiten; return q.seiten.some((v,i)=>Math.abs(v-st[i])>0.01)?"Spielstand bei "+q.t+" s weicht ab":null; },
+      abweichung:()=>kfaAbweichungCanyon(), aufraeumen:()=>kfaAufraeumenCanyon(),
+      frei:()=>{ if(typeof ciSt!=="undefined")ciSt.frei=null; },
+      tafelHtml:(sz)=>kfaTafelHtml(sz), bilder:()=>ciBilderFertig()
+    };
   }
   const kfaLaeuft=()=>!!(kfa&&kfa.an);
 
@@ -92107,17 +92439,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function kfaEntscheiden(sonde){
     if(kfa)return kfa.an;
     if(!kfaDaFuerDisziplin()||done||ticksSeitReset!==0||schnelldurchAktiv||stumm||(sondenAktiv&&!sonde))return false;
-    kfa={an:false, abgebrochen:false};
+    const A=kfaAdapter();
+    kfa={an:false, abgebrochen:false, ad:A, disc:A.disc};
     if(kfaModusLesen()!=="kurz")return false;
     try{
       const t0=performance.now();
-      const mit=kfMitschnitt(), dreh=mit&&kfDrehbuch(mit);
+      const mit=A.mitschnitt(), dreh=mit&&A.drehbuch(mit);
       if(!dreh||!Array.isArray(dreh.szenen)||!dreh.szenen.length)return false;
       let gespraech=[];
-      if(typeof kfGespraech==="function"){ try{
-        const meta=(echterKader&&echterKader.meta)||{};
-        const g=kfGespraech(dreh,mit,{fakten:meta.weltfakten||[], siegPunkte:meta.siegPunkte, teams:[0,1].map(s=>(VEREIN[s]&&VEREIN[s].name)||"")});
-        gespraech=(g&&g.zeilen)||[]; }catch(e){ console.warn("Kurzfassung: Gespraech nicht gebaut: "+(e&&e.message||e)); } }
+      try{
+        const meta=(echterKader&&echterKader.meta)||{}, je=(meta.jeDisziplin&&meta.jeDisziplin[A.disc])||meta;
+        const g=A.gespraech(dreh,mit,{fakten:je.weltfakten||[], siegPunkte:je.siegPunkte, teams:[0,1].map(s=>(VEREIN[s]&&VEREIN[s].name)||"")});
+        gespraech=(g&&g.zeilen)||[]; }catch(e){ console.warn("Kurzfassung: Gespraech nicht gebaut: "+(e&&e.message||e)); }
       const ms=performance.now()-t0;
       const szenen=dreh.szenen.slice().sort((a,b)=>a.von-b.von);
       Object.assign(kfa,{an:true, mit, dreh, szenen, gespraech, mitschnittMs:Math.round(ms), idx:0, phase:"szene", t:0, alpha:0, nach:0, schnitte:0, uebersprungen:0, geschnitten:false, begonnen:0,
@@ -92140,22 +92473,23 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   const kfaSzene=()=>kfa.szenen[kfa.idx];
   // Zuschauersekunden seit Szenenbeginn (nach dem Spielende laeuft die Uhr fuer das letzte Gespraech weiter)
-  const kfaRel=()=>Math.max(0,(rennT-kfaSzene().von)*zeitFaktor())+kfa.nach;
+  const kfaZeit=()=>kfa.ad.zeit();
+  const kfaRel=()=>Math.max(0,(kfaZeit()-kfaSzene().von)*zeitFaktor())+kfa.nach;
 
   function kfaEin(){
     anzeigeSechzigstel(zeitFaktor());
     stepFloats();
-    updateHudBahn();
+    kfa.ad.tick();
     // Sicherung 1.4: an jeder Probe des Mitschnitts muss der Spielstand passen
-    const P=kfa.mit&&kfa.mit.proben;
-    while(P&&kfa.probe<P.length&&rennT>=P[kfa.probe].t-0.002){
+    const P=kfa.mit&&kfa.mit.proben, jetzt=kfaZeit();
+    while(P&&kfa.probe<P.length&&jetzt>=P[kfa.probe].t-0.002){
       const q=P[kfa.probe++];
-      if(Math.abs(rennT-q.t)<=0.002&&!kfa.abweichung){ const st=bahnTeamstand().seiten; if(q.seiten.some((v,i)=>Math.abs(v-st[i])>0.01))kfa.abweichung="Spielstand bei "+q.t+" s weicht ab"; }
+      if(Math.abs(jetzt-q.t)<=0.002&&!kfa.abweichung){ const f=kfa.ad.probe(q); if(f)kfa.abweichung=f; }
     }
   }
   // Sicherung 1.4: das sichtbare Spiel muss Ereignis fuer Ereignis (und Probe fuer Probe im Stand, s. kfaEin) dem Mitschnitt gleichen. null = passt.
-  function kfaAbweichung(){
-    if(kfa.abweichung)return kfa.abweichung;
+  function kfaAbweichung(){ return kfa.abweichung||kfa.ad.abweichung(); }
+  function kfaAbweichungCanyon(){
     const soll=kfa.mit&&kfa.mit.ereignisse;
     if(!Array.isArray(soll)||!CANYON)return null;
     const ist=CANYON.ereignisse, gleich=(a,b)=>!!b&&a.typ===b.typ&&a.id===b.id&&Math.abs(a.t-b.t)<=0.002;
@@ -92170,10 +92504,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function kfaEnde(){
     if(kfa)kfa.an=false;
     kfaDomWeg();
-    if(typeof ciSt!=="undefined")ciSt.frei=null;
+    if(kfa&&kfa.ad)kfa.ad.frei();
   }
+  // Solange die Kurzfassung laeuft, wartet der Endstand-Bildschirm (70-01): das letzte Bild soll zu Ende gezeigt werden.
+  function kfaHaeltEndstand(){ try{ return !!(kfa&&kfa.an&&kfa.ad&&kfa.ad.haeltEndstand); }catch(e){ return false; } }
   // Nach dem Schnitt: nichts aus der Luecke darf stehenbleiben, und die Kamera springt hart.
-  function kfaAufraeumen(){
+  function kfaAufraeumen(){ kfa.ad.aufraeumen(); }
+  function kfaAufraeumenCanyon(){
     floats.length=0; EFFEKTE=[];
     calloutAus(); hudEinblenderWeg();
     viVorher.clear();
@@ -92183,13 +92520,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Ausgelassene Ticks stumm rechnen (wie schnellDurch). budgetMs = Haeppchen je Bild (Sonde: alles in einem).
   function kfaSpulen(budgetMs){
-    const ziel=kfa.ziel==null?Infinity:kfa.szenen[kfa.ziel].von, bis=wandMs()+budgetMs, von=rennT, vor=schnelldurchAktiv;
+    const ziel=kfa.ziel==null?Infinity:kfa.szenen[kfa.ziel].von, bis=wandMs()+budgetMs, von=kfaZeit(), vor=schnelldurchAktiv;
     let n=0;
     schnelldurchAktiv=true;
-    try{ while(!done&&rennT+1e-9<ziel&&n<600000){ kfaEin(); n++; if(!(n&31)&&wandMs()>=bis)break; } }
+    try{ while(!done&&kfaZeit()+1e-9<ziel&&n<600000){ kfaEin(); n++; if(!(n&31)&&wandMs()>=bis)break; } }
     finally{ schnelldurchAktiv=vor; }
-    kfa.uebersprungen+=rennT-von;
-    if(!done&&rennT+1e-9<ziel)return false;
+    kfa.uebersprungen+=kfaZeit()-von;
+    if(!done&&kfaZeit()+1e-9<ziel)return false;
     return true;
   }
   function kfaSchnittBeginnen(zielIdx){
@@ -92199,18 +92536,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function kfaUhr(dtWand,dtSpiel,budgetMs){
     let ticks=0;
     if(!kfaLaeuft())return ticks;
-    if(done){ if(kfa.phase!=="nach"){ kfa.phase="nach"; kfa.alpha=0; } kfa.nach+=dtSpiel; updateHudBahn(); kfaNachPruefen(); return ticks; }
+    if(done){
+      if(kfa.phase!=="nach"){ kfa.phase="nach"; kfa.alpha=0; }
+      kfa.nach+=dtSpiel; ticks+=kfa.ad.nachTick(dtSpiel); kfaNachPruefen(); return ticks;
+    }
     if(kfa.phase==="szene"){
       acc+=dtSpiel;
       while(acc>=1/60&&!done){
         kfaEin(); acc-=1/60; ticks++;
         const sz=kfaSzene();
-        if(!done&&rennT+1e-9>=sz.bis){
+        if(!done&&kfaZeit()+1e-9>=sz.bis){
           const naechste=kfa.szenen[kfa.idx+1];
           if(naechste){
-            if(naechste.von>rennT+0.05){ const f=kfaAbweichung(); if(f){ kfaAbbrechen(f); return ticks; } kfaSchnittBeginnen(kfa.idx+1); break; }
-            if(rennT+1e-9>=naechste.von){ kfa.idx++; kfa.begonnen=kfa.idx+1; }
-          } else if((kfa.ende-rennT)*zeitFaktor()>1.5){ kfaSchnittBeginnen(null); break; }
+            if(naechste.von>kfaZeit()+0.05){ const f=kfaAbweichung(); if(f){ kfaAbbrechen(f); return ticks; } kfaSchnittBeginnen(kfa.idx+1); break; }
+            if(kfaZeit()+1e-9>=naechste.von){ kfa.idx++; kfa.begonnen=kfa.idx+1; }
+          } else if((kfa.ende-kfaZeit())*zeitFaktor()>1.5){ kfaSchnittBeginnen(null); break; }
         }
       }
     } else if(kfa.phase==="zu"){
@@ -92234,12 +92574,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function kfaNachPruefen(){
     const es=document.getElementById("endstand");
     const nr=kfaSzene().nr, rest=kfa.gespraech.some(z=>z.szene===nr&&z.rel+z.dauer>kfaRel());
-    if((es&&!es.hidden)||!rest||kfa.nach>KFA_NACH_MAX)kfaEnde();
+    const max=kfa.ad.nachMax;
+    if((es&&!es.hidden)||(!rest&&kfa.nach>=Math.min(max,kfa.ad.nachMin||0))||kfa.nach>max)kfaEnde();
   }
   // Jedes Bild (auch pausiert, auch ohne laufende Uhr): Quick-Sim und Disziplinwechsel beenden die Kurzfassung, sonst das DOM nachfuehren.
   function kfaJeBild(){
     if(!kfaLaeuft())return;
-    if(schnelldurchVersprechen||disc!=="climbing"){ kfaEnde(); return; }
+    if(schnelldurchVersprechen||disc!==kfa.disc){ kfaEnde(); return; }
     if(done){ const es=document.getElementById("endstand"); if(es&&!es.hidden){ kfaEnde(); return; } }
     kfaDomZeichnen();
   }
@@ -92327,6 +92668,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const s=document.createElement("style"); s.id="kfa-stil";
     s.textContent=[
       ".kfa-an .oly-hud-erlebnis .hud.kol,.kfa-an .oly-hud-erlebnis .hud.rating,.kfa-an .oly-hud-erlebnis .hud.einb{display:none!important}",
+      // I Spy: in der Kurzfassung bleibt nur der Stand oben, Regeltext und Balken weg; Zug-Anzeige und Zugtabelle auch
+      ".kfa-an #ispyZugUhr,.kfa-an #ispySplit{display:none!important}",
+      ".kfa-an.kfa-i-spy .oly-hud-erlebnis .hud.sb .mass,.kfa-an.kfa-i-spy .oly-hud-erlebnis .hud.sb .viz{display:none!important}",
       ".kfa-wurzel{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:var(--schrift-zahl,'Barlow Condensed',sans-serif);color:#f4e6c4}",
       ".kfa-blende{position:absolute;inset:0;background:#07090d;z-index:29;opacity:0}",
       // Stand-Tafel links neben der Anzeigetafel (kfaTafelSetzen): Masse in em, die Grundgroesse --kfa-f passt kfaTafelSetzen an (nie unter 16 px)
@@ -92368,13 +92712,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(!kfa.gespraech.length)d.rede.hidden=true;
     d.pos=neu("",d.leiste,"u");
     d.hinweis=neu("kfa-hinweis",w); d.hinweis.hidden=true;
-    rahmen.classList.add("kfa-an");
+    rahmen.classList.add("kfa-an","kfa-"+kfa.disc);
     kfaDom=d;
-    if(typeof ciSt!=="undefined")ciSt.frei=null;
+    kfa.ad.frei();
   }
   function kfaDomWeg(){
     if(!kfaDom)return;
-    kfaDom.rahmen.classList.remove("kfa-an"); kfaDom.w.remove(); kfaDom=null;
+    kfaDom.rahmen.classList.remove("kfa-an","kfa-climbing","kfa-i-spy"); kfaDom.w.remove(); kfaDom=null;
   }
   const kfaEsc=(t)=>lsEsc(t==null?"":String(t));
   // Solange die Kurzfassung laeuft, zeigt der grosse Stand im Solo-Duell nur ENTSCHIEDENE Duelle (springt mit der Glocke); sonst null.
@@ -92405,7 +92749,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Die Tafel steht links neben der Anzeigetafel, unter den kleinen Kaertchen oben links und nie tiefer als die Anzeigetafel: so verdeckt sie keine Figur
   // (das Band darueber haelt die Kamera frei, kfaRand). Passt der Text nicht, wird die Schrift kleiner (mindestens 16 px), dann faellt der zweite Satz weg.
   function kfaTafelSetzen(d,sz){
-    d.tafel.innerHTML=kfaTafelHtml(sz);
+    d.tafel.innerHTML=kfa.ad.tafelHtml(sz);
     const rb=d.rahmen.getBoundingClientRect(), cb=cv.getBoundingClientRect();
     const masse=(sel)=>{ const e=document.querySelector(sel), r=e&&e.getBoundingClientRect(); return r&&r.width&&r.height?r:null; };
     const sb=masse(".oly-hud-erlebnis .hud.sb"), eck=masse(".oly-hud-erlebnis .hud.eck.l");
@@ -92430,7 +92774,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     setze("tafel",tafel?"an"+kfa.idx+"|"+window.innerWidth+"x"+window.innerHeight:"aus",()=>{
       d.tafel.hidden=!tafel;
       if(tafel)kfaTafelSetzen(d,sz);
-      if(typeof ciSt!=="undefined")ciSt.frei=null;
+      kfa.ad.frei();
     });
     // Gespraech: genau eine Zeile gross, die vorige klein darueber
     let jetzt=null, vorige=null;
@@ -92449,14 +92793,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       d.leiste.querySelectorAll("i").forEach(e=>e.remove());
       kfa.szenen.slice(0,kfa.begonnen).forEach((s,i)=>{
         const e=document.createElement("i"); e.style.left=proz(s.von); e.style.width=(Math.max(0,Math.min(L,s.bis)-s.von)/L*100).toFixed(2)+"%";
-        e.addEventListener("mouseenter",()=>{ if(!s.grund||(i===kfa.idx&&rennT<s.bis))return; d.hinweis.textContent=s.grund; d.hinweis.hidden=false;
+        e.addEventListener("mouseenter",()=>{ if(!s.grund||(i===kfa.idx&&kfaZeit()<s.bis))return; d.hinweis.textContent=s.grund; d.hinweis.hidden=false;
           const rb=d.rahmen.getBoundingClientRect(), eb=e.getBoundingClientRect(); d.hinweis.style.left=Math.max(270,Math.min(rb.width-270,eb.left+eb.width/2-rb.left))+"px";
           d.hinweis.style.bottom=Math.round(rb.bottom-(d.rede.hidden?eb:d.rede.getBoundingClientRect()).top+6)+"px"; });
         e.addEventListener("mouseleave",()=>{ d.hinweis.hidden=true; });
         d.leiste.insertBefore(e,d.pos);
       });
     });
-    setze("pos",proz(rennT),()=>{ d.pos.style.left=proz(rennT); });
+    setze("pos",proz(kfaZeit()),()=>{ d.pos.style.left=proz(kfaZeit()); });
   }
   // Belegte Teile der Leinwand (logische Pixel), unten das Gespraech, oben Anzeigetafel und Stand-Tafel: Kamera und Schilder halten sie frei
   function kfaRand(){
@@ -92477,7 +92821,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   // ---------------- Bedienung und Sonden ----------------
   function kurzfassungWahl(modus){
-    if(modus===undefined)return {modus:kfaModusLesen(), verfuegbar:kfaDaFuerDisziplin(), bilder:ciBilderFertig(), laeuft:kfaLaeuft(), szene:kfaLaeuft()?kfaSzene().nr:null};
+    if(modus===undefined){ const A=kfaAdapter(); return {modus:kfaModusLesen(), verfuegbar:!!A&&A.da(), bilder:A?A.bilder():false, laeuft:kfaLaeuft(), szene:kfaLaeuft()?kfaSzene().nr:null}; }
     if(modus!=="kurz"&&modus!=="ganz")return kurzfassungWahl();
     const lief=kfaLaeuft();
     kfaModus=modus;
@@ -92506,10 +92850,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const dt=Math.min(rest,1/60); rest-=dt; sondenSimMs+=dt*1000;
       if(kfaLaeuft())kfaUhr(dt,dt,1e9);
       else if(!done){ acc+=dt; while(acc>=1/60){ kfaEin(); acc-=1/60; } }
-      else updateHudBahn();
+      else if(kfa&&kfa.ad)kfa.ad.nachTick(dt);
     }while(rest>1e-9);
     draw(); kfaJeBild();
-    return {an:kfaLaeuft(), szene:kfaLaeuft()?kfaSzene().nr:null, phase:kfaLaeuft()?kfa.phase:null, rel:kfaLaeuft()?+kfaRel().toFixed(2):null, rennT:+rennT.toFixed(3), done};
+    return {an:kfaLaeuft(), szene:kfaLaeuft()?kfaSzene().nr:null, phase:kfaLaeuft()?kfa.phase:null, rel:kfaLaeuft()?+kfaRel().toFixed(2):null, rennT:+rennT.toFixed(3), t:kfa&&kfa.ad?+kfaZeit().toFixed(3):null, done};
   }
   // </hash-aus>
   function zeichneSpurt(){
@@ -96606,6 +96950,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function endstandNachlaufPruefen(){
     const n=endstandNachlauf; if(!n)return;
+    // <hash-aus> Kurzfassung (65-07): solange das Gezeigte laeuft, wartet der Endstand-Bildschirm
+    if(typeof kfaHaeltEndstand==="function"&&kfaHaeltEndstand())return;
+    // </hash-aus>
     const v=jetztMs()-n.seitMs;
     // Im Sonden-Modus kein Wischer: der laeuft in CSS-Wandzeit und wuerde einen
     // sonst pixelstabilen Sonden-Screenshot zufaellig mitten im Keil treffen.
@@ -98302,10 +98649,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(!dreh||!ms||!dreh.haupt||!Array.isArray(dreh.szenen)||!dreh.szenen.length)return {wette:null, zeilen:[]};
     welt=welt||{};
     const namen=new Set(ms.laeufer.map(u=>u.n));
-    let fakten=(welt.fakten||[]).filter(f=>!f.spieler||namen.has(f.spieler));
-    // MVP-Rennen: nur die bestplatzierte Person dieses Spiels
-    const spitze=fakten.find(f=>f.art==="mvp_spitze"), mvp=fakten.filter(f=>f.art==="mvp");
-    if(mvp.length>1){ const rang=(f)=>{ const i=KG_WORT.indexOf(f.w.p); return i>=0?i:Number(f.w.p); }; const best=mvp.slice().sort((a,b)=>rang(a)-rang(b))[0]; fakten=fakten.filter(f=>f.art!=="mvp"||f===best); }
+    const fakten=gkFakten(welt.fakten||[],namen);
     return gkPlane({szenen:kgBlatt(dreh,ms,welt), wette:{f:dreh.haupt.favorit, g:dreh.haupt.gegner}, weltfakten:fakten,
       teams:welt.teams||["",""], worte:KG_WORTE, bild:KG_BILD, saat:parseInt(String(dreh.kennung||"0").slice(0,7),16)||0, punkte:welt.siegPunkte});
   }
@@ -98376,7 +98720,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const GK_WETTEN=[
     {name:"zeche",
       auftakt:["V:{g}! Da setze ich drauf.","G:{f}! Um die Zeche!"],
-      fuehrt_g:["G:{f}! {vorn} Vorsprung!","V:Der Wirt schreibt noch nichts an."], fuehrt_v:["V:{g}! {vorn} vorn. Ich nehme den Roten.","G:Abgerechnet wird ganz oben!"],
+      fuehrt_g:["G:{f}! {vorn} Vorsprung!","V:Der Wirt schreibt noch nichts an."], fuehrt_v:["V:{g}! {vorn} vorn. Ich nehme den Roten.","G:Abgerechnet wird {abrechnung}!"],
       loesung_g:["G:{f}! {ziel}! Die Zeche zahlst du!","V:Schön. Einmal in all den Jahren."], loesung_v:["V:{g}! {ziel}. Ich habe Durst, Gorrak.","G:Und mein Einsatz kommt erst noch!"],
       schluss_g:["V:Dann zahle ich jetzt die Zeche.","G:Und zwar die ganze!"], schluss_v:["G:Dann zahle ich eben die Zeche!","V:Mit Trinkgeld. Gute Nacht."]},
     {name:"stiefel",
@@ -98404,6 +98748,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const gkFuelle=(s,v)=>s.replace(/\{(\w+)\}/g,(m,k)=>v[k]!==undefined?String(v[k]):m);
   const gkStreuung=(s)=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
 
+  // Weltfakten fuer ein Spiel: nur ueber die Figuren dieses Spiels; vom MVP-Rennen nur die bestplatzierte Person.
+  function gkFakten(alle,namen){
+    let fakten=(alle||[]).filter(f=>!f.spieler||namen.has(f.spieler));
+    const mvp=fakten.filter(f=>f.art==="mvp");
+    if(mvp.length>1){
+      const ZAHL=["null","eins","zwei","drei","vier","fünf","sechs","sieben","acht","neun","zehn","elf","zwölf"];
+      const rang=(f)=>{ const i=ZAHL.indexOf(f.w.p); return i>=0?i:Number(f.w.p); }, best=mvp.slice().sort((a,b)=>rang(a)-rang(b))[0];
+      fakten=fakten.filter(f=>f.art!=="mvp"||f===best);
+    }
+    return fakten;
+  }
+
   // e = {szenen, wette:{f,g}, weltfakten, teams:[name0,name1], worte, bild, saat, punkte}; Ergebnis {wette, zeilen}.
   // Gierig und ohne Zufall: je Szene zuerst die Ereignisse (schwerstes zuerst), dann Zustaende, Weltfakten und Wette in die Luecken.
   function gkPlane(e){
@@ -98412,7 +98768,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const zeilen=[], benutzt=new Set(), faktenWeg=new Set(), rueckWeg=new Set(), einmalWeg=new Set(), jePerson={}, fuehrt={g:0,v:0};
     const loesung=e.szenen.flatMap(s=>s.momente).find(m=>m.art==="loesung")||null;
     const faktKey=(f)=>f.art+"|"+(f.spieler||"")+"|"+(f.seite==null?"":f.seite);
-    const grund={f:F&&F.n, g:G&&G.n, beim:worte.beim, ziel:worte.ziel};
+    const grund={f:F&&F.n, g:G&&G.n, beim:worte.beim, ziel:worte.ziel, abrechnung:worte.abrechnung||"ganz oben"};
 
     e.szenen.forEach((sz,szIdx)=>{
       const letzte=szIdx===e.szenen.length-1, ende=sz.dauer-0.15+(letzte?(sz.nachlauf||0):0);
@@ -98539,7 +98895,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const sortiert=(L)=>L.slice().sort((a,b)=>rangVon(b)-rangVon(a)||gkStreuung(faktKey(a)+"|"+saat)-gkStreuung(faktKey(b)+"|"+saat));
 
       const schluss=()=>{
-        if(!letzte||!loesung)return;
+        if(!letzte||!loesung||sz.ohneSchluss)return;
         const L=block(W["schluss_"+loesung.rolle],grund), a=Math.max(0.6,gkRund(ende-gkLaenge(L)-0.01));
         for(let k=L.length;k>0;k--){ const neu=platz(L.slice(0,k),a,ende,true,null)||platz(L.slice(0,k),0.6,ende,true,null); if(neu){ lege(neu,{anlass:"wette", art:"schluss_"+loesung.rolle, quelle:"Wette entschieden: "+loesung.quelle},null); return; } }
       };
@@ -98591,6 +98947,142 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return {wette:W.name, zeilen};
   }
   // GK-REIN-ENDE
+  // </hash-aus>
+  // <hash-aus> I-SPY GESPRAECH (27.12., docs/regeln/kommentar-gespraech.md): Saetze zum Bild in der Halle und das "Blatt", das je Szene Momente
+  // und Stand aus Drehbuch und Mitschnitt (46-16) liest. Den Ablauf plant der Kern (70-04). Nur Text, reine Anzeige, ohne Zufall.
+  // KIG-REIN-ANFANG (tests/ispy-gespraech.test.ts loest diesen Block heraus)
+  const KI_WORTE={beim:"Bei I Spy", ziel:"Schluss", abrechnung:"am Schluss"};
+  // rolle: g/v = Gorraks/Vex' Wahl ist {a}, gb/vb = ist {b}; ohne rolle fuer alle.
+  const KI_BILD={
+    vorschau:[
+      {z:["G:Zwölf Verstecke je Halle! Wer findet mehr?","V:Notiz, Akte, Tresor. Je schwerer, desto teurer."]},
+      {z:["G:Ran an die Truhen! Los!","V:Zwei Hallen. Gezählt wird die Team-Summe."]}],
+    halle:[{z:["G:Zweite Halle! Alles neu versteckt!","V:Der Stand zählt weiter. Die Akten nicht."]},{z:["G:Neue Halle, neues Glück!","V:Neue Verstecke. Alte Schwächen."]}],
+    tresor:[
+      {rolle:"g",z:["V:{a}! Der große Tresor, Gorrak.","G:Siehst du! Mein Riecher stimmt!"]},
+      {rolle:"v",z:["G:{a}! Tresor auf! Dein Einsatz, Vex!","V:Ich wusste das. Natürlich."]},
+      {z:["G:{a}! Der Tresor ist auf!","V:Drei Sterne. Das dicke Ding."]},
+      {z:["G:{a}! Drei Sterne geknackt!","V:Sehr teuer für die anderen."]},
+      {z:["V:{a}! Der schwere Tresor gibt nach.","G:Endlich! Raus mit der Beute!"]},
+      {z:["G:{a}! Knack! Offen das Ding!","V:{t} freut sich. Laut."]}],
+    akte:[
+      {z:["G:{a}! Die Akte ist offen!","V:Sauber gelesen."]},
+      {z:["V:{a}! Eine Akte gefunden.","G:Immer weiter so!"]},
+      {z:["G:{a}! Da liegt die Akte!","V:{t} sammelt Papier."]},
+      {z:["V:{a}! Zwei Sterne, nicht schlecht.","G:Weiter zur nächsten Kiste!"]},
+      {z:["G:{a}! Wieder ein Fund!","V:Ich notiere das."]},
+      {z:["V:{a}! Akte gesichert.","G:Und nicht einmal geschwitzt!"]},
+      {z:["G:{a}! Aufgemacht, reingeschaut, mitgenommen!","V:So arbeitet man."]}],
+    treffer:[
+      {rolle:"gb",z:["V:{b}! Weggeschubst. Dein Einsatz, Gorrak.","G:Aufstehen! Zurück ans Fach!"]},
+      {rolle:"vb",z:["G:{b}! Weg vom Fach! Ha!","V:Das merke ich mir, {a}."]},
+      {z:["G:{a}! Schubst {b} vom Fach!","V:Dort steht der Balken jetzt still."]},
+      {z:["G:Weg da, {b}! {a} will an die Truhe!","V:Höflich geht anders."]}],
+    foul:[
+      {z:["V:Foul von {a} an {b}.","G:Das kostet Zeit!"]},
+      {z:["G:{a}! Viel zu grob!","V:Zeitstrafe. {b} darf sich freuen."]}],
+    ausgewichen:[
+      {z:["G:{a} will {b} wegschubsen!","V:Ins Leere. Elegant ausgewichen."]},
+      {z:["V:{b}! Weicht {a} einfach aus.","G:Feige! Aber klug!"]}],
+    abgeprallt:[
+      {z:["G:{a}! Prallt an {b} ab!","V:{b} steht wie ein Schrank."]}],
+    haenger:[
+      {z:["G:{a} und {b} am selben Fach!","V:Gerangel. Beide verlieren Zeit."]}],
+    fuehrung:[
+      {z:["G:{t}! Jetzt vorn! Dank {a}!","V:Vorn. Noch."]},
+      {z:["V:Führungswechsel. {a} war es.","G:{t}! Das dreht die Sache!"]},
+      {z:["G:{a}! Und {t} überholt!","V:Es wird eng."]}],
+    reaktion:[
+      {z:["G:{a} sieht den Fund drüben und rennt!","V:Abschauen ist erlaubt. Angeblich."]},
+      {z:["V:{a} hat drüben etwas gesehen.","G:Und sprintet hin!"]}],
+    stand_vorn:[
+      {z:["V:{t} liegt klar vorn.","G:Noch ist nichts entschieden!"]},
+      {z:["G:{t}! Das ist ein Polster!","V:Das holt man nicht mehr leicht."]},
+      {z:["V:{t} zieht davon.","G:Dann eben mehr Tempo drüben!"]}],
+    // Zwischenstand der Wette ohne Zahl (die Punkte an den Figuren zaehlen weiter)
+    wette_vorn:[
+      {rolle:"g",z:["G:{a}! Mein Finder liegt vorn!","V:Der Wirt schreibt noch nichts an."]},
+      {rolle:"v",z:["V:{a} liegt vorn. Ich sitze gut.","G:Abgerechnet wird am Schluss!"]}],
+    stand_knapp:[{z:["V:Fast gleichauf, die beiden.","G:Das ist Nervensache!"]}],
+    kurz_vor_tresor:[{z:["G:{a}! Am Tresor! Gleich knackt es!","V:Noch ist er zu."]},{z:["V:{a} sitzt am großen Tresor.","G:Komm schon!"]}],
+    sieg:[
+      {z:["G:Schluss! {t} gewinnt!","V:{s} zu {n}. Sauber gerechnet."]},
+      {z:["G:Das war's! {t} holt den Sieg!","V:{s} zu {n}. Ich habe mitgezählt."]}],
+    remis:[{z:["V:Gleichstand. Wie unbefriedigend.","G:Dann eben Unentschieden!"]}],
+    bester:[
+      {z:["V:Bester Finder bisher: {a}.","G:Nase wie ein Bluthund!"]},
+      {z:["G:{a}! Niemand hat bisher mehr!","V:Sauber gearbeitet. Nicht schlecht."]}]
+  };
+  // ---------------- Blatt: je Szene Momente, Stand und Sichtbarkeit ----------------
+  // G9: bis zwoelf als Wort, darueber als Zahl
+  // Sichtbar ist, worauf die Kamera gerade schaut (46-17 kfiKamera): die Figuren des Fokus; in der ganzen Halle alle.
+  function kiSicht(sz,ms){
+    const id=(n)=>{ const u=ms.laeufer.find(x=>x.n===n); return u?u.id:null; };
+    return (name,rel)=>{
+      if(sz.weit||!sz.fokus||!sz.fokus.length)return true;
+      const F=sz.fokus.find(f=>rel>=f.ab&&rel<f.bis)||sz.fokus.find(f=>f.ab>rel)||sz.fokus[sz.fokus.length-1];
+      return F.ids.includes(id(name));
+    };
+  }
+  function kiBlatt(dreh,ms,welt){
+    const F=dreh.haupt.favorit, V=dreh.haupt.gegner, Z=dreh.dehnung;
+    const eigen=(id)=>ms.laeufer.find(u=>u.id===id);
+    const summeBis=(id,t)=>kfiSumme(ms,id,t);
+    let fuehrtGenannt=false, standMal=0, standLetzt=0;
+    return dreh.szenen.map((sz,i)=>{
+      const art=i===0?"auftakt":i===dreh.szenen.length-1?"schluss":"mitte", M=[], sichtbar=kiSicht(sz,ms);
+      const q=(t)=>"Mitschnitt "+Math.round(t*10)/10+" s";
+      for(const e of sz.ereignisse){
+        const rel=e.rel, a=e.a, b=e.b;
+        if(a&&!sichtbar(a.n,rel))continue;
+        const quelle=q(sz.von+rel/Z)+": "+e.typ+" "+(a&&a.n);
+        const teamName=a?dreh.teams[a.seite]:null;
+        const gewicht={tresor:80, fuehrung:90, treffer:70, foul:65, ausgewichen:40, abgeprallt:35, haenger:32, akte:50, reaktion:30}[e.typ];
+        if(!gewicht)continue;
+        const w={};
+        const m={art:e.typ, rel, a, w, team:e.typ==="fuehrung"?e.team:a.seite, gewicht, quelle};
+        if(e.typ==="treffer"||e.typ==="foul"||e.typ==="abgeprallt"||e.typ==="ausgewichen"||e.typ==="haenger"){ m.b=b; m.pech=e.typ==="treffer"||e.typ==="foul"?b:a; m.glueck=e.typ==="treffer"?a:null; }
+        else m.glueck=a;
+        if(teamName&&m.w)m.w.t=dreh.teams[m.team];
+        M.push(m);
+      }
+      // Zustaende: Halle, Stand, Tresor in Arbeit
+      if(art==="auftakt")M.push({art:"vorschau", von:0, bis:sz.dauer, gewicht:50, quelle:"Regeln: Notiz 10, Akte 25, Tresor 45"});
+      if(i>0&&dreh.szenen[i-1].halle!==sz.halle)M.push({art:"halle", von:0, bis:Math.min(sz.dauer,6), gewicht:28, quelle:"Halle "+sz.halle});
+      const st=sz.standVorher, d=Math.abs(st[0]-st[1]), v=st[0]>st[1]?0:1;
+      if(art==="mitte"&&d>0&&d<=40)M.push({art:"stand_knapp", von:0, bis:sz.dauer, gewicht:7, team:v, quelle:"Stand "+st[0]+" zu "+st[1]});
+      // Der Abstand steht oben im Bild: hoechstens zweimal ansagen, das zweite Mal erst, wenn er sich verdreifacht hat
+      else if(art==="mitte"&&d>40&&standMal<2&&d>=3*standLetzt){ standMal++; standLetzt=d; M.push({art:"stand_vorn", von:0, bis:sz.dauer, gewicht:6, team:v, quelle:"Stand "+st[0]+" zu "+st[1]}); }
+      // Wette: Zwischenstand der beiden Wettfiguren (einmal je Vorsprung)
+      if(art==="mitte"&&!fuehrtGenannt){
+        const pf=summeBis(F.id,sz.von), pv=summeBis(V.id,sz.von), dd=Math.abs(pf-pv);
+        if(dd>=30){ const rolle=pf>pv?"g":"v", w=rolle==="g"?F:V; M.push({art:"wette_vorn", rolle, a:{id:w.id,n:w.n,seite:w.seite||eigen(w.id).seite}, von:0.5, bis:sz.dauer, gewicht:8, quelle:F.n+" "+pf+", "+V.n+" "+pv+" Punkte"}); fuehrtGenannt=true; }
+      }
+      if(art==="schluss"){
+        // Nichts vorwegnehmen: waehrend der letzten Zuege nur der bisher Beste; Endstand und Wette erst nach dem Schluss
+        const ende=sz.dauer, t=sz.bis-7/Z, bisher=ms.laeufer.map(u=>({u,p:summeBis(u.id,t)})).sort((a,b)=>b.p-a.p||a.u.id-b.u.id)[0];
+        if(bisher&&bisher.p>0){ const u=bisher.u, wer={id:u.id,n:u.n,seite:u.seite}; M.push({art:"bester", rel:Math.max(0.6,ende-7), a:wer, team:u.seite, gewicht:55, quelle:"Höchste Einzelsumme bei "+Math.round(t*10)/10+" s"}); }
+        const gewonnen=ms.sieger;
+        if(gewonnen!==null)M.push({art:"sieg", rel:ende-0.2, team:gewonnen, w:{s:String(ms.stand[gewonnen]), n:String(ms.stand[1-gewonnen])}, gewicht:95, quelle:"Endstand "+ms.stand[0]+" zu "+ms.stand[1]});
+        else M.push({art:"remis", rel:ende-0.2, gewicht:95, quelle:"Endstand "+ms.stand[0]+" zu "+ms.stand[1]});
+        const sf=eigen(F.id).summe, sv=eigen(V.id).summe;
+        if(sf!==sv){ const w=sf>sv?F:V, verl=w===F?V:F; M.push({art:"loesung", rel:ende+4.6, rolle:sf>sv?"g":"v", a:w, gewicht:100, glueck:w, pech:verl, quelle:w.n+" "+Math.max(sf,sv)+" Punkte, "+verl.n+" "+Math.min(sf,sv)}); }
+      }
+      const fokusIds=[...new Set((sz.fokus||[]).flatMap(f=>f.ids))];
+      return {nr:sz.nr, art, dauer:sz.dauer, nachlauf:art==="schluss"?11:0, ohneSchluss:true, momente:M, sichtbar,
+        fokus:fokusIds.map(x=>eigen(x)&&eigen(x).n).filter(Boolean), fokusSeiten:sz.weit?[0,1]:[...new Set(fokusIds.map(x=>eigen(x)&&eigen(x).seite))]};
+    });
+  }
+  // Einstieg: Drehbuch, Mitschnitt und Welt ({fakten, siegPunkte, teams}) hinein, alle Zeilen heraus.
+  function kiGespraech(dreh,ms,welt){
+    if(!dreh||!ms||!dreh.haupt||!Array.isArray(dreh.szenen)||!dreh.szenen.length)return {wette:null, zeilen:[]};
+    welt=welt||{};
+    const teams=welt.teams&&welt.teams[0]?welt.teams:dreh.teams;
+    const fakten=gkFakten(welt.fakten||[],new Set(ms.laeufer.map(u=>u.n)));
+    return gkPlane({szenen:kiBlatt(Object.assign({},dreh,{teams}),ms,welt), wette:{f:dreh.haupt.favorit, g:dreh.haupt.gegner}, weltfakten:fakten,
+      teams, worte:KI_WORTE, bild:KI_BILD, saat:parseInt(String(dreh.kennung||"0").slice(0,7),16)||0, punkte:welt.siegPunkte});
+  }
+  // KIG-REIN-ENDE
   // </hash-aus>
   // =====================================================================================
   // HUD-SYSTEM (17.11., docs/design/hud-system-17-11.md). Ein Broadcast-HUD fuer alle zwanzig
@@ -111705,10 +112197,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // ein Live-Spiel nach einer Mess-Sonde mit der Blockzahl des Messlaufs da.
       sichern:()=>({disc, buehneDisc, TEILNEHMER, buehneT, buehneZeiger, buehneQueue, buehneAkt, done, LASTEN_FINALE, SANDSACK_WEGC, SANDSACK_PAR_FILM, SANDSACK_PAR_SZENE, kontaktSeed,
         inhaltBloecke:BUEHNE_ART[buehneDisc]&&BUEHNE_ART[buehneDisc].rundenNBasis!=null?BUEHNE_ART[buehneDisc].bloecke:null,
+        inhaltBlockN:BUEHNE_ART[buehneDisc]&&BUEHNE_ART[buehneDisc].rundenNBasis!=null?BUEHNE_ART[buehneDisc].blockN:null,
         hebenVersuche:buehneDisc==="gewichtheben"&&BUEHNE_ART[buehneDisc]?BUEHNE_ART[buehneDisc].rundenN/2:null,
         blockZustand:{buehneBlockGrenzen, buehneBlockPauseBis, buehneBlockPauseGedient, buehneZwischenstand, buehneUhrAbzug}, schachWellen}),
       zurueck:(a)=>{disc=a.disc; buehneDisc=a.buehneDisc; TEILNEHMER=a.TEILNEHMER; if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;
                     if(a.inhaltBloecke!=null)buehneInhaltAnwenden(a.buehneDisc,a.inhaltBloecke);
+                    // Zuege je Block mit zurueck: die Vorgabe oben kennt nur die Blockzahl und setzte sonst die Laenge des Einzelblocks
+                    // (I Spy 32 statt 22 -- in der zweiten Halle blieben die Figuren bis Zug 32 am Eingang stehen).
+                    if(a.inhaltBlockN!=null){ const x=BUEHNE_ART[a.buehneDisc]; x.blockN=a.inhaltBlockN; x.rundenN=a.inhaltBlockN*x.bloecke; }
                     if(a.hebenVersuche!=null)spielzeitHebenAnwenden(a.buehneDisc,a.hebenVersuche);
                     if(a.blockZustand){ buehneBlockGrenzen=a.blockZustand.buehneBlockGrenzen; buehneBlockPauseBis=a.blockZustand.buehneBlockPauseBis;
                       buehneBlockPauseGedient=a.blockZustand.buehneBlockPauseGedient; buehneZwischenstand=a.blockZustand.buehneZwischenstand; buehneUhrAbzug=a.blockZustand.buehneUhrAbzug||0; }

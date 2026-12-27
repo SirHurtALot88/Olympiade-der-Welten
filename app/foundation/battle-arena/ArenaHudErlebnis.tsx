@@ -11,7 +11,7 @@ import { KampfKartenHover, KampfRolleSymbol, KampfRollenLegende } from "./ArenaH
 import { HoverKarte, type HoverKarteAusloeser } from "@/components/foundation/broadcast/HoverKarte";
 import ArenaHudRegie from "./ArenaHudRegie";
 import type { HudZfEinblender } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
-import { KURZFASSUNG_DISZIPLIN, liesKurzfassung, type KurzfassungRaum, type KurzfassungStand } from "./arena-kurzfassung";
+import { hatKurzfassung, liesKurzfassung, type KurzfassungRaum, type KurzfassungStand } from "./arena-kurzfassung";
 import { ZfEinblenderKarte, ZfEndKette, ZfName, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfGruppenLeiste, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
@@ -660,7 +660,7 @@ export default function ArenaHudErlebnis({
         if (alt[0] !== l || alt[1] !== r || alt[3] !== ul || alt[4] !== ur) a.seitenRand(l, r, ul, ur);
       }
       setZiele((alt) => (alt && alt.overlay === overlay && alt.leiste === leisteHost && alt.wurzel === wurzel ? alt : { overlay: overlay!, leiste: leisteHost, wurzel }));
-      const kurz = s.disc === KURZFASSUNG_DISZIPLIN ? liesKurzfassung() : null;
+      const kurz = hatKurzfassung(s.disc) ? liesKurzfassung() : null;
       setKf((alt) => (alt?.modus === kurz?.modus && alt?.verfuegbar === kurz?.verfuegbar ? alt : kurz));
       const sig = JSON.stringify(s);
       if (sig !== letzteSignatur.current) {

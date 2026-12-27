@@ -1,7 +1,8 @@
 # Gespräch der Kommentatoren (Gorrak und Vex)
 
-Gilt für alle zwanzig Disziplinen. Ton und Sprache: `docs/design/kommentar-stil-12-12.md`. Zuerst gebaut für die Climbing-Kurzfassung
-(`docs/design/climbing-kurzfassung-26-12.md`).
+Gilt für alle zwanzig Disziplinen. Ton und Sprache: `docs/design/kommentar-stil-12-12.md`. Gebaut für die Climbing-Kurzfassung
+(`docs/design/climbing-kurzfassung-26-12.md`) und I Spy (`docs/design/ispy-kurzfassung-27-12.md`). Zählt eine Anzeige laufend weiter, nennt kein
+Satz eine Zahl daraus.
 
 Chris, 26.12.: „die kommentatoren müssen noch besser und sinnvoller kommentieren zu dem was sie dort sehen und nicht nur belanglos brabbeln, wie
 gesagt auch gerne mit infos aus der welt ergänzen was geerade passiert, welche spieler gerade top sind oder aufholen, mvp race was passiert auf dem feld usw“

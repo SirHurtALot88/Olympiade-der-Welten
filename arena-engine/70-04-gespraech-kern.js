@@ -63,7 +63,7 @@
   const GK_WETTEN=[
     {name:"zeche",
       auftakt:["V:{g}! Da setze ich drauf.","G:{f}! Um die Zeche!"],
-      fuehrt_g:["G:{f}! {vorn} Vorsprung!","V:Der Wirt schreibt noch nichts an."], fuehrt_v:["V:{g}! {vorn} vorn. Ich nehme den Roten.","G:Abgerechnet wird ganz oben!"],
+      fuehrt_g:["G:{f}! {vorn} Vorsprung!","V:Der Wirt schreibt noch nichts an."], fuehrt_v:["V:{g}! {vorn} vorn. Ich nehme den Roten.","G:Abgerechnet wird {abrechnung}!"],
       loesung_g:["G:{f}! {ziel}! Die Zeche zahlst du!","V:Schön. Einmal in all den Jahren."], loesung_v:["V:{g}! {ziel}. Ich habe Durst, Gorrak.","G:Und mein Einsatz kommt erst noch!"],
       schluss_g:["V:Dann zahle ich jetzt die Zeche.","G:Und zwar die ganze!"], schluss_v:["G:Dann zahle ich eben die Zeche!","V:Mit Trinkgeld. Gute Nacht."]},
     {name:"stiefel",
@@ -91,6 +91,18 @@
   const gkFuelle=(s,v)=>s.replace(/\{(\w+)\}/g,(m,k)=>v[k]!==undefined?String(v[k]):m);
   const gkStreuung=(s)=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
 
+  // Weltfakten fuer ein Spiel: nur ueber die Figuren dieses Spiels; vom MVP-Rennen nur die bestplatzierte Person.
+  function gkFakten(alle,namen){
+    let fakten=(alle||[]).filter(f=>!f.spieler||namen.has(f.spieler));
+    const mvp=fakten.filter(f=>f.art==="mvp");
+    if(mvp.length>1){
+      const ZAHL=["null","eins","zwei","drei","vier","fünf","sechs","sieben","acht","neun","zehn","elf","zwölf"];
+      const rang=(f)=>{ const i=ZAHL.indexOf(f.w.p); return i>=0?i:Number(f.w.p); }, best=mvp.slice().sort((a,b)=>rang(a)-rang(b))[0];
+      fakten=fakten.filter(f=>f.art!=="mvp"||f===best);
+    }
+    return fakten;
+  }
+
   // e = {szenen, wette:{f,g}, weltfakten, teams:[name0,name1], worte, bild, saat, punkte}; Ergebnis {wette, zeilen}.
   // Gierig und ohne Zufall: je Szene zuerst die Ereignisse (schwerstes zuerst), dann Zustaende, Weltfakten und Wette in die Luecken.
   function gkPlane(e){
@@ -99,7 +111,7 @@
     const zeilen=[], benutzt=new Set(), faktenWeg=new Set(), rueckWeg=new Set(), einmalWeg=new Set(), jePerson={}, fuehrt={g:0,v:0};
     const loesung=e.szenen.flatMap(s=>s.momente).find(m=>m.art==="loesung")||null;
     const faktKey=(f)=>f.art+"|"+(f.spieler||"")+"|"+(f.seite==null?"":f.seite);
-    const grund={f:F&&F.n, g:G&&G.n, beim:worte.beim, ziel:worte.ziel};
+    const grund={f:F&&F.n, g:G&&G.n, beim:worte.beim, ziel:worte.ziel, abrechnung:worte.abrechnung||"ganz oben"};
 
     e.szenen.forEach((sz,szIdx)=>{
       const letzte=szIdx===e.szenen.length-1, ende=sz.dauer-0.15+(letzte?(sz.nachlauf||0):0);
@@ -226,7 +238,7 @@
       const sortiert=(L)=>L.slice().sort((a,b)=>rangVon(b)-rangVon(a)||gkStreuung(faktKey(a)+"|"+saat)-gkStreuung(faktKey(b)+"|"+saat));
 
       const schluss=()=>{
-        if(!letzte||!loesung)return;
+        if(!letzte||!loesung||sz.ohneSchluss)return;
         const L=block(W["schluss_"+loesung.rolle],grund), a=Math.max(0.6,gkRund(ende-gkLaenge(L)-0.01));
         for(let k=L.length;k>0;k--){ const neu=platz(L.slice(0,k),a,ende,true,null)||platz(L.slice(0,k),0.6,ende,true,null); if(neu){ lege(neu,{anlass:"wette", art:"schluss_"+loesung.rolle, quelle:"Wette entschieden: "+loesung.quelle},null); return; } }
       };

@@ -274,54 +274,64 @@ export function baueKommentarWeltfakten(gameState: GameState, eingabe: Weltfakte
   return fakten;
 }
 
-/** Disziplinen mit Kommentatoren-Gespraech (bisher nur die Climbing-Kurzfassung). Eine neue Disziplin braucht hier ihren Eintrag. */
-const MIT_GESPRAECH = "climbing";
-const GEMERKT = new WeakMap<GameState, Map<string, { weltfakten: Weltfakt[]; siegPunkte: number | null }>>();
+/** Disziplinen mit Kommentatoren-Gespraech (Kurzfassungen). Eine neue Disziplin braucht hier ihren Eintrag. */
+const MIT_GESPRAECH: ReadonlyArray<string> = ["climbing", "i-spy"];
+
+export type KommentarMeta = { weltfakten: Weltfakt[]; siegPunkte: number | null };
+const GEMERKT = new WeakMap<GameState, Map<string, KommentarMeta>>();
 
 type ArenaKaderKurz = ReadonlyArray<{ id: string; n: string }>;
 
+type MetaEingabe = {
+  heimTeamId: string;
+  gastTeamId: string;
+  heim: ArenaKaderKurz;
+  gast: ArenaKaderKurz;
+  aufstellung: Readonly<Record<string, { d?: string } | undefined>> | null | undefined;
+  spieltag: boolean;
+};
+
+function metaFuerDisziplin(gameState: GameState, eingabe: MetaEingabe, matchdayId: string, disciplineId: string): KommentarMeta {
+  // Teilnehmer: die fuer die Disziplin Aufgestellten, ohne Aufstellung der ganze Kader.
+  const ids = (kader: ArenaKaderKurz) => {
+    const gesetzt = kader.filter((s) => eingabe.aufstellung?.[s.n]?.d === disciplineId);
+    return (gesetzt.length ? gesetzt : kader).map((s) => s.id);
+  };
+  const teams = [eingabe.heimTeamId, eingabe.gastTeamId] as const;
+  const spieler = [ids(eingabe.heim), ids(eingabe.gast)] as const;
+  const schluessel = JSON.stringify([disciplineId, matchdayId, teams, spieler]);
+  const jeStand = GEMERKT.get(gameState) ?? new Map<string, KommentarMeta>();
+  GEMERKT.set(gameState, jeStand);
+  let meta = jeStand.get(schluessel);
+  if (!meta) {
+    meta = {
+      weltfakten: baueKommentarWeltfakten(gameState, { matchdayId, disciplineId, teams, spieler }),
+      siegPunkte: moeglichePunkteJeEinsatz(gameState, matchdayId, disciplineId),
+    };
+    jeStand.set(schluessel, meta);
+  }
+  return meta;
+}
+
 /**
- * Die Anzeige-Meta des Gespraechs fuer `__olyArenaKader.meta` (nie Teil der Motor-Signatur). `spieltag`: in der Spieltags-Ansicht nur,
- * wenn der Spieltag die Disziplin hat. Ein Fehler in der Faktenrechnung stoert die Arena nie (dann leere Liste).
+ * Die Anzeige-Meta des Gespraechs fuer `__olyArenaKader.meta` (nie Teil der Motor-Signatur), je Disziplin unter `jeDisziplin`
+ * (`weltfakten`/`siegPunkte` oben = die erste davon). `spieltag`: in der Spieltags-Ansicht nur fuer die Disziplinen des Spieltags.
+ * Ein Fehler in der Faktenrechnung stoert die Arena nie (dann leere Liste).
  */
-export function kommentarMetaFuer(
-  gameState: GameState,
-  eingabe: {
-    heimTeamId: string;
-    gastTeamId: string;
-    heim: ArenaKaderKurz;
-    gast: ArenaKaderKurz;
-    aufstellung: Readonly<Record<string, { d?: string } | undefined>> | null | undefined;
-    spieltag: boolean;
-  },
-): { weltfakten: Weltfakt[]; siegPunkte: number | null } {
-  const leer = { weltfakten: [] as Weltfakt[], siegPunkte: null };
+export function kommentarMetaFuer(gameState: GameState, eingabe: MetaEingabe): KommentarMeta & { jeDisziplin?: Record<string, KommentarMeta> } {
+  const leer: KommentarMeta = { weltfakten: [], siegPunkte: null };
   try {
     const matchdayId = gameState.matchdayState?.matchdayId;
     if (!matchdayId) return leer;
+    let disziplinen = MIT_GESPRAECH;
     if (eingabe.spieltag) {
       const plan = gameState.seasonState.disciplineSchedule?.find((s) => s.matchdayId === matchdayId);
-      if (plan?.discipline1?.disciplineId !== MIT_GESPRAECH && plan?.discipline2?.disciplineId !== MIT_GESPRAECH) return leer;
+      disziplinen = MIT_GESPRAECH.filter((d) => plan?.discipline1?.disciplineId === d || plan?.discipline2?.disciplineId === d);
     }
-    // Teilnehmer: die fuer die Disziplin Aufgestellten, ohne Aufstellung der ganze Kader.
-    const ids = (kader: ArenaKaderKurz) => {
-      const gesetzt = kader.filter((s) => eingabe.aufstellung?.[s.n]?.d === MIT_GESPRAECH);
-      return (gesetzt.length ? gesetzt : kader).map((s) => s.id);
-    };
-    const teams = [eingabe.heimTeamId, eingabe.gastTeamId] as const;
-    const spieler = [ids(eingabe.heim), ids(eingabe.gast)] as const;
-    const schluessel = JSON.stringify([matchdayId, teams, spieler]);
-    const jeStand = GEMERKT.get(gameState) ?? new Map();
-    GEMERKT.set(gameState, jeStand);
-    let meta = jeStand.get(schluessel);
-    if (!meta) {
-      meta = {
-        weltfakten: baueKommentarWeltfakten(gameState, { matchdayId, disciplineId: MIT_GESPRAECH, teams, spieler }),
-        siegPunkte: moeglichePunkteJeEinsatz(gameState, matchdayId, MIT_GESPRAECH),
-      };
-      jeStand.set(schluessel, meta);
-    }
-    return meta;
+    if (!disziplinen.length) return leer;
+    const jeDisziplin: Record<string, KommentarMeta> = {};
+    for (const d of disziplinen) jeDisziplin[d] = metaFuerDisziplin(gameState, eingabe, matchdayId, d);
+    return { ...jeDisziplin[disziplinen[0]!]!, jeDisziplin };
   } catch (fehler) {
     console.warn("Kommentator-Weltfakten nicht gebaut", fehler);
     return leer;

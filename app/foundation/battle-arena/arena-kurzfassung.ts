@@ -25,7 +25,12 @@ export type KurzfassungRaum = {
   melde: ((modus: KurzfassungModus) => void) | null;
 };
 
-export const KURZFASSUNG_DISZIPLIN = "climbing";
+/** Disziplinen mit Kurzfassung (27.12.: I Spy als zweite, docs/design/ispy-kurzfassung-27-12.md). */
+export const KURZFASSUNG_DISZIPLINEN: ReadonlyArray<string> = ["climbing", "i-spy"];
+
+export function hatKurzfassung(disziplin: string | null | undefined): boolean {
+  return !!disziplin && KURZFASSUNG_DISZIPLINEN.includes(disziplin);
+}
 
 /** Kennung des Spiels, für das eine Raum-Wahl gilt (Spieltag + Disziplin); vom Browser gebildet, nicht aus dem Raum-Stand. */
 export function kurzfassungSpielKennung(matchdayId: string | null | undefined, disciplineId: string): string {

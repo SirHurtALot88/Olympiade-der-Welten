@@ -2,6 +2,8 @@
   // (65-06), dazwischen Blende und stumm gerechnete Ticks, dazu Kamera (R10), Stand-Tafel (R9), Gespraech (70-03) und Zeitleiste. REINE ANZEIGE:
   // jeder Tick wird gerechnet wie sonst (anzeigeSechzigstel), kein rr(), kein Feld an Laeufern. EINE Uhr (kfaUhr) fuer Wanduhr (loop) und Sonde (kurzfassungBild).
   // Ohne kfMitschnitt/kfDrehbuch laeuft einfach das ganze Spiel. Rueckweg: localStorage olyKurzfassung="0".
+  // EIN ABSPIELER FUER ALLE DISZIPLINEN (27.12.): Uhr, Schnitte, Blende, Gespraech, Zeitleiste und Bedienung stehen hier; was je Disziplin
+  // verschieden ist (Mitschnitt, Drehbuch, Uhr, Proben, Kamera, Tafel), liefert ein ADAPTER (kfaAdapter): Climbing unten, I Spy in 46-17.
   const KFA_BLENDE=0.25, KFA_TAFEL=3, KFA_REAKTION=2, KFA_NACH_MAX=3.4, KFA_ZMAX=1.55;
   let kfaModus=null;          // "kurz" | "ganz", null = noch nicht gelesen
   let kfa=null;               // Zustand des laufenden Spiels (null = noch nicht entschieden)
@@ -12,8 +14,26 @@
     if(kfaModus===null){ let aus=false; try{ aus=localStorage.getItem("olyKurzfassung")==="0"; }catch(e){} kfaModus=aus?"ganz":"kurz"; }
     return kfaModus;
   }
-  function kfaDaFuerDisziplin(){
-    return disc==="climbing"&&!!bahnCanyonAktiv&&climbingIsoAktiv()&&typeof kfMitschnitt==="function"&&typeof kfDrehbuch==="function";
+  // ADAPTER je Disziplin (Funktionen, keine Konstanten: so ist die Reihenfolge der Module egal)
+  function kfaAdapter(){
+    if(disc==="climbing")return kfaClimbing();
+    if(disc==="i-spy"&&typeof kfiAdapter==="function")return kfiAdapter();
+    return null;
+  }
+  function kfaDaFuerDisziplin(){ const A=kfaAdapter(); return !!A&&A.da(); }
+  function kfaClimbing(){
+    return {
+      disc:"climbing",
+      da:()=>!!bahnCanyonAktiv&&climbingIsoAktiv()&&typeof kfMitschnitt==="function"&&typeof kfDrehbuch==="function",
+      mitschnitt:(saat)=>kfMitschnitt(saat), drehbuch:(m)=>kfDrehbuch(m),
+      gespraech:(d,m,w)=>typeof kfGespraech==="function"?kfGespraech(d,m,w):null,
+      zeit:()=>rennT,
+      tick:()=>updateHudBahn(), nachTick:()=>{ updateHudBahn(); return 0; }, nachMax:KFA_NACH_MAX, haeltEndstand:false,
+      probe:(q)=>{ const st=bahnTeamstand().seiten; return q.seiten.some((v,i)=>Math.abs(v-st[i])>0.01)?"Spielstand bei "+q.t+" s weicht ab":null; },
+      abweichung:()=>kfaAbweichungCanyon(), aufraeumen:()=>kfaAufraeumenCanyon(),
+      frei:()=>{ if(typeof ciSt!=="undefined")ciSt.frei=null; },
+      tafelHtml:(sz)=>kfaTafelHtml(sz), bilder:()=>ciBilderFertig()
+    };
   }
   const kfaLaeuft=()=>!!(kfa&&kfa.an);
 
@@ -21,17 +41,18 @@
   function kfaEntscheiden(sonde){
     if(kfa)return kfa.an;
     if(!kfaDaFuerDisziplin()||done||ticksSeitReset!==0||schnelldurchAktiv||stumm||(sondenAktiv&&!sonde))return false;
-    kfa={an:false, abgebrochen:false};
+    const A=kfaAdapter();
+    kfa={an:false, abgebrochen:false, ad:A, disc:A.disc};
     if(kfaModusLesen()!=="kurz")return false;
     try{
       const t0=performance.now();
-      const mit=kfMitschnitt(), dreh=mit&&kfDrehbuch(mit);
+      const mit=A.mitschnitt(), dreh=mit&&A.drehbuch(mit);
       if(!dreh||!Array.isArray(dreh.szenen)||!dreh.szenen.length)return false;
       let gespraech=[];
-      if(typeof kfGespraech==="function"){ try{
-        const meta=(echterKader&&echterKader.meta)||{};
-        const g=kfGespraech(dreh,mit,{fakten:meta.weltfakten||[], siegPunkte:meta.siegPunkte, teams:[0,1].map(s=>(VEREIN[s]&&VEREIN[s].name)||"")});
-        gespraech=(g&&g.zeilen)||[]; }catch(e){ console.warn("Kurzfassung: Gespraech nicht gebaut: "+(e&&e.message||e)); } }
+      try{
+        const meta=(echterKader&&echterKader.meta)||{}, je=(meta.jeDisziplin&&meta.jeDisziplin[A.disc])||meta;
+        const g=A.gespraech(dreh,mit,{fakten:je.weltfakten||[], siegPunkte:je.siegPunkte, teams:[0,1].map(s=>(VEREIN[s]&&VEREIN[s].name)||"")});
+        gespraech=(g&&g.zeilen)||[]; }catch(e){ console.warn("Kurzfassung: Gespraech nicht gebaut: "+(e&&e.message||e)); }
       const ms=performance.now()-t0;
       const szenen=dreh.szenen.slice().sort((a,b)=>a.von-b.von);
       Object.assign(kfa,{an:true, mit, dreh, szenen, gespraech, mitschnittMs:Math.round(ms), idx:0, phase:"szene", t:0, alpha:0, nach:0, schnitte:0, uebersprungen:0, geschnitten:false, begonnen:0,
@@ -54,22 +75,23 @@
 
   const kfaSzene=()=>kfa.szenen[kfa.idx];
   // Zuschauersekunden seit Szenenbeginn (nach dem Spielende laeuft die Uhr fuer das letzte Gespraech weiter)
-  const kfaRel=()=>Math.max(0,(rennT-kfaSzene().von)*zeitFaktor())+kfa.nach;
+  const kfaZeit=()=>kfa.ad.zeit();
+  const kfaRel=()=>Math.max(0,(kfaZeit()-kfaSzene().von)*zeitFaktor())+kfa.nach;
 
   function kfaEin(){
     anzeigeSechzigstel(zeitFaktor());
     stepFloats();
-    updateHudBahn();
+    kfa.ad.tick();
     // Sicherung 1.4: an jeder Probe des Mitschnitts muss der Spielstand passen
-    const P=kfa.mit&&kfa.mit.proben;
-    while(P&&kfa.probe<P.length&&rennT>=P[kfa.probe].t-0.002){
+    const P=kfa.mit&&kfa.mit.proben, jetzt=kfaZeit();
+    while(P&&kfa.probe<P.length&&jetzt>=P[kfa.probe].t-0.002){
       const q=P[kfa.probe++];
-      if(Math.abs(rennT-q.t)<=0.002&&!kfa.abweichung){ const st=bahnTeamstand().seiten; if(q.seiten.some((v,i)=>Math.abs(v-st[i])>0.01))kfa.abweichung="Spielstand bei "+q.t+" s weicht ab"; }
+      if(Math.abs(jetzt-q.t)<=0.002&&!kfa.abweichung){ const f=kfa.ad.probe(q); if(f)kfa.abweichung=f; }
     }
   }
   // Sicherung 1.4: das sichtbare Spiel muss Ereignis fuer Ereignis (und Probe fuer Probe im Stand, s. kfaEin) dem Mitschnitt gleichen. null = passt.
-  function kfaAbweichung(){
-    if(kfa.abweichung)return kfa.abweichung;
+  function kfaAbweichung(){ return kfa.abweichung||kfa.ad.abweichung(); }
+  function kfaAbweichungCanyon(){
     const soll=kfa.mit&&kfa.mit.ereignisse;
     if(!Array.isArray(soll)||!CANYON)return null;
     const ist=CANYON.ereignisse, gleich=(a,b)=>!!b&&a.typ===b.typ&&a.id===b.id&&Math.abs(a.t-b.t)<=0.002;
@@ -84,10 +106,13 @@
   function kfaEnde(){
     if(kfa)kfa.an=false;
     kfaDomWeg();
-    if(typeof ciSt!=="undefined")ciSt.frei=null;
+    if(kfa&&kfa.ad)kfa.ad.frei();
   }
+  // Solange die Kurzfassung laeuft, wartet der Endstand-Bildschirm (70-01): das letzte Bild soll zu Ende gezeigt werden.
+  function kfaHaeltEndstand(){ try{ return !!(kfa&&kfa.an&&kfa.ad&&kfa.ad.haeltEndstand); }catch(e){ return false; } }
   // Nach dem Schnitt: nichts aus der Luecke darf stehenbleiben, und die Kamera springt hart.
-  function kfaAufraeumen(){
+  function kfaAufraeumen(){ kfa.ad.aufraeumen(); }
+  function kfaAufraeumenCanyon(){
     floats.length=0; EFFEKTE=[];
     calloutAus(); hudEinblenderWeg();
     viVorher.clear();
@@ -97,13 +122,13 @@
   }
   // Ausgelassene Ticks stumm rechnen (wie schnellDurch). budgetMs = Haeppchen je Bild (Sonde: alles in einem).
   function kfaSpulen(budgetMs){
-    const ziel=kfa.ziel==null?Infinity:kfa.szenen[kfa.ziel].von, bis=wandMs()+budgetMs, von=rennT, vor=schnelldurchAktiv;
+    const ziel=kfa.ziel==null?Infinity:kfa.szenen[kfa.ziel].von, bis=wandMs()+budgetMs, von=kfaZeit(), vor=schnelldurchAktiv;
     let n=0;
     schnelldurchAktiv=true;
-    try{ while(!done&&rennT+1e-9<ziel&&n<600000){ kfaEin(); n++; if(!(n&31)&&wandMs()>=bis)break; } }
+    try{ while(!done&&kfaZeit()+1e-9<ziel&&n<600000){ kfaEin(); n++; if(!(n&31)&&wandMs()>=bis)break; } }
     finally{ schnelldurchAktiv=vor; }
-    kfa.uebersprungen+=rennT-von;
-    if(!done&&rennT+1e-9<ziel)return false;
+    kfa.uebersprungen+=kfaZeit()-von;
+    if(!done&&kfaZeit()+1e-9<ziel)return false;
     return true;
   }
   function kfaSchnittBeginnen(zielIdx){
@@ -113,18 +138,21 @@
   function kfaUhr(dtWand,dtSpiel,budgetMs){
     let ticks=0;
     if(!kfaLaeuft())return ticks;
-    if(done){ if(kfa.phase!=="nach"){ kfa.phase="nach"; kfa.alpha=0; } kfa.nach+=dtSpiel; updateHudBahn(); kfaNachPruefen(); return ticks; }
+    if(done){
+      if(kfa.phase!=="nach"){ kfa.phase="nach"; kfa.alpha=0; }
+      kfa.nach+=dtSpiel; ticks+=kfa.ad.nachTick(dtSpiel); kfaNachPruefen(); return ticks;
+    }
     if(kfa.phase==="szene"){
       acc+=dtSpiel;
       while(acc>=1/60&&!done){
         kfaEin(); acc-=1/60; ticks++;
         const sz=kfaSzene();
-        if(!done&&rennT+1e-9>=sz.bis){
+        if(!done&&kfaZeit()+1e-9>=sz.bis){
           const naechste=kfa.szenen[kfa.idx+1];
           if(naechste){
-            if(naechste.von>rennT+0.05){ const f=kfaAbweichung(); if(f){ kfaAbbrechen(f); return ticks; } kfaSchnittBeginnen(kfa.idx+1); break; }
-            if(rennT+1e-9>=naechste.von){ kfa.idx++; kfa.begonnen=kfa.idx+1; }
-          } else if((kfa.ende-rennT)*zeitFaktor()>1.5){ kfaSchnittBeginnen(null); break; }
+            if(naechste.von>kfaZeit()+0.05){ const f=kfaAbweichung(); if(f){ kfaAbbrechen(f); return ticks; } kfaSchnittBeginnen(kfa.idx+1); break; }
+            if(kfaZeit()+1e-9>=naechste.von){ kfa.idx++; kfa.begonnen=kfa.idx+1; }
+          } else if((kfa.ende-kfaZeit())*zeitFaktor()>1.5){ kfaSchnittBeginnen(null); break; }
         }
       }
     } else if(kfa.phase==="zu"){
@@ -148,12 +176,13 @@
   function kfaNachPruefen(){
     const es=document.getElementById("endstand");
     const nr=kfaSzene().nr, rest=kfa.gespraech.some(z=>z.szene===nr&&z.rel+z.dauer>kfaRel());
-    if((es&&!es.hidden)||!rest||kfa.nach>KFA_NACH_MAX)kfaEnde();
+    const max=kfa.ad.nachMax;
+    if((es&&!es.hidden)||(!rest&&kfa.nach>=Math.min(max,kfa.ad.nachMin||0))||kfa.nach>max)kfaEnde();
   }
   // Jedes Bild (auch pausiert, auch ohne laufende Uhr): Quick-Sim und Disziplinwechsel beenden die Kurzfassung, sonst das DOM nachfuehren.
   function kfaJeBild(){
     if(!kfaLaeuft())return;
-    if(schnelldurchVersprechen||disc!=="climbing"){ kfaEnde(); return; }
+    if(schnelldurchVersprechen||disc!==kfa.disc){ kfaEnde(); return; }
     if(done){ const es=document.getElementById("endstand"); if(es&&!es.hidden){ kfaEnde(); return; } }
     kfaDomZeichnen();
   }
@@ -241,6 +270,9 @@
     const s=document.createElement("style"); s.id="kfa-stil";
     s.textContent=[
       ".kfa-an .oly-hud-erlebnis .hud.kol,.kfa-an .oly-hud-erlebnis .hud.rating,.kfa-an .oly-hud-erlebnis .hud.einb{display:none!important}",
+      // I Spy: in der Kurzfassung bleibt nur der Stand oben, Regeltext und Balken weg; Zug-Anzeige und Zugtabelle auch
+      ".kfa-an #ispyZugUhr,.kfa-an #ispySplit{display:none!important}",
+      ".kfa-an.kfa-i-spy .oly-hud-erlebnis .hud.sb .mass,.kfa-an.kfa-i-spy .oly-hud-erlebnis .hud.sb .viz{display:none!important}",
       ".kfa-wurzel{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:var(--schrift-zahl,'Barlow Condensed',sans-serif);color:#f4e6c4}",
       ".kfa-blende{position:absolute;inset:0;background:#07090d;z-index:29;opacity:0}",
       // Stand-Tafel links neben der Anzeigetafel (kfaTafelSetzen): Masse in em, die Grundgroesse --kfa-f passt kfaTafelSetzen an (nie unter 16 px)
@@ -282,13 +314,13 @@
     if(!kfa.gespraech.length)d.rede.hidden=true;
     d.pos=neu("",d.leiste,"u");
     d.hinweis=neu("kfa-hinweis",w); d.hinweis.hidden=true;
-    rahmen.classList.add("kfa-an");
+    rahmen.classList.add("kfa-an","kfa-"+kfa.disc);
     kfaDom=d;
-    if(typeof ciSt!=="undefined")ciSt.frei=null;
+    kfa.ad.frei();
   }
   function kfaDomWeg(){
     if(!kfaDom)return;
-    kfaDom.rahmen.classList.remove("kfa-an"); kfaDom.w.remove(); kfaDom=null;
+    kfaDom.rahmen.classList.remove("kfa-an","kfa-climbing","kfa-i-spy"); kfaDom.w.remove(); kfaDom=null;
   }
   const kfaEsc=(t)=>lsEsc(t==null?"":String(t));
   // Solange die Kurzfassung laeuft, zeigt der grosse Stand im Solo-Duell nur ENTSCHIEDENE Duelle (springt mit der Glocke); sonst null.
@@ -319,7 +351,7 @@
   // Die Tafel steht links neben der Anzeigetafel, unter den kleinen Kaertchen oben links und nie tiefer als die Anzeigetafel: so verdeckt sie keine Figur
   // (das Band darueber haelt die Kamera frei, kfaRand). Passt der Text nicht, wird die Schrift kleiner (mindestens 16 px), dann faellt der zweite Satz weg.
   function kfaTafelSetzen(d,sz){
-    d.tafel.innerHTML=kfaTafelHtml(sz);
+    d.tafel.innerHTML=kfa.ad.tafelHtml(sz);
     const rb=d.rahmen.getBoundingClientRect(), cb=cv.getBoundingClientRect();
     const masse=(sel)=>{ const e=document.querySelector(sel), r=e&&e.getBoundingClientRect(); return r&&r.width&&r.height?r:null; };
     const sb=masse(".oly-hud-erlebnis .hud.sb"), eck=masse(".oly-hud-erlebnis .hud.eck.l");
@@ -344,7 +376,7 @@
     setze("tafel",tafel?"an"+kfa.idx+"|"+window.innerWidth+"x"+window.innerHeight:"aus",()=>{
       d.tafel.hidden=!tafel;
       if(tafel)kfaTafelSetzen(d,sz);
-      if(typeof ciSt!=="undefined")ciSt.frei=null;
+      kfa.ad.frei();
     });
     // Gespraech: genau eine Zeile gross, die vorige klein darueber
     let jetzt=null, vorige=null;
@@ -363,14 +395,14 @@
       d.leiste.querySelectorAll("i").forEach(e=>e.remove());
       kfa.szenen.slice(0,kfa.begonnen).forEach((s,i)=>{
         const e=document.createElement("i"); e.style.left=proz(s.von); e.style.width=(Math.max(0,Math.min(L,s.bis)-s.von)/L*100).toFixed(2)+"%";
-        e.addEventListener("mouseenter",()=>{ if(!s.grund||(i===kfa.idx&&rennT<s.bis))return; d.hinweis.textContent=s.grund; d.hinweis.hidden=false;
+        e.addEventListener("mouseenter",()=>{ if(!s.grund||(i===kfa.idx&&kfaZeit()<s.bis))return; d.hinweis.textContent=s.grund; d.hinweis.hidden=false;
           const rb=d.rahmen.getBoundingClientRect(), eb=e.getBoundingClientRect(); d.hinweis.style.left=Math.max(270,Math.min(rb.width-270,eb.left+eb.width/2-rb.left))+"px";
           d.hinweis.style.bottom=Math.round(rb.bottom-(d.rede.hidden?eb:d.rede.getBoundingClientRect()).top+6)+"px"; });
         e.addEventListener("mouseleave",()=>{ d.hinweis.hidden=true; });
         d.leiste.insertBefore(e,d.pos);
       });
     });
-    setze("pos",proz(rennT),()=>{ d.pos.style.left=proz(rennT); });
+    setze("pos",proz(kfaZeit()),()=>{ d.pos.style.left=proz(kfaZeit()); });
   }
   // Belegte Teile der Leinwand (logische Pixel), unten das Gespraech, oben Anzeigetafel und Stand-Tafel: Kamera und Schilder halten sie frei
   function kfaRand(){
@@ -391,7 +423,7 @@
 
   // ---------------- Bedienung und Sonden ----------------
   function kurzfassungWahl(modus){
-    if(modus===undefined)return {modus:kfaModusLesen(), verfuegbar:kfaDaFuerDisziplin(), bilder:ciBilderFertig(), laeuft:kfaLaeuft(), szene:kfaLaeuft()?kfaSzene().nr:null};
+    if(modus===undefined){ const A=kfaAdapter(); return {modus:kfaModusLesen(), verfuegbar:!!A&&A.da(), bilder:A?A.bilder():false, laeuft:kfaLaeuft(), szene:kfaLaeuft()?kfaSzene().nr:null}; }
     if(modus!=="kurz"&&modus!=="ganz")return kurzfassungWahl();
     const lief=kfaLaeuft();
     kfaModus=modus;
@@ -420,9 +452,9 @@
       const dt=Math.min(rest,1/60); rest-=dt; sondenSimMs+=dt*1000;
       if(kfaLaeuft())kfaUhr(dt,dt,1e9);
       else if(!done){ acc+=dt; while(acc>=1/60){ kfaEin(); acc-=1/60; } }
-      else updateHudBahn();
+      else if(kfa&&kfa.ad)kfa.ad.nachTick(dt);
     }while(rest>1e-9);
     draw(); kfaJeBild();
-    return {an:kfaLaeuft(), szene:kfaLaeuft()?kfaSzene().nr:null, phase:kfaLaeuft()?kfa.phase:null, rel:kfaLaeuft()?+kfaRel().toFixed(2):null, rennT:+rennT.toFixed(3), done};
+    return {an:kfaLaeuft(), szene:kfaLaeuft()?kfaSzene().nr:null, phase:kfaLaeuft()?kfa.phase:null, rel:kfaLaeuft()?+kfaRel().toFixed(2):null, rennT:+rennT.toFixed(3), t:kfa&&kfa.ad?+kfaZeit().toFixed(3):null, done};
   }
   // </hash-aus>
