@@ -28,7 +28,7 @@
     const n0=TEILNEHMER.filter(u=>u.side===0).length, n1=TEILNEHMER.filter(u=>u.side===1).length;
     const perRunde=n0+n1;
     if(perRunde<=0||!art.rundenN){ zuguhr.hidden=true; split.hidden=true; return; }
-    zuguhr.hidden=false; split.hidden=false;
+    zuguhr.hidden=false; split.hidden=!!ISPY_GEMEINSAM_SPIEL;   // gemeinsam: die Punktezeile unten zoege den Blick ab
     // ISO-HALLE: die Zug-Anzeige darf den Punktestand (#bbug, oben mittig) nie verdecken -- sie sitzt direkt darunter.
     const bug=document.getElementById("bbug"), halter=zuguhr.offsetParent;
     let uhrOben="";

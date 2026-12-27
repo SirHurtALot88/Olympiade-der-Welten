@@ -27,6 +27,7 @@ const alt: Figur[][] = [];
 const ruhig: Figur[][] = [];   // Regel ISPY_RUHE (27.12., neue Spiele): ruhige Schatzsuche mit Fehlversuchen
 
 const gemeinsam: Figur[][] = [];   // Regel ispyGemeinsam (I2, 27.12.): jedes Raetsel nur einmal, beide Teams duerfen ran
+const fokus: { idx: number | null; uhr: number }[] = [];
 let orteGemeinsam: { idx: number; x: number; y: number }[] = [];
 
 async function aufzeichnen(ruhe: boolean, bilder: Figur[][], gem = false) {
@@ -40,6 +41,7 @@ async function aufzeichnen(ruhe: boolean, bilder: Figur[][], gem = false) {
     A.sondenLauf(gem ? 18 : 6);   // gemeinsam: laenger, Wegschnappen kommt erst nach rund 45 s
     const stand = A.ispyIsoStand();
     if (stand) bilder.push(JSON.parse(JSON.stringify(stand.figuren)));
+    if (stand?.fokus) fokus.push({ idx: stand.fokus.idx, uhr: stand.uhr });
     if (stand && gem) orteGemeinsam = JSON.parse(JSON.stringify(stand.orte));
   }
   A.ispyRuhe(null);
@@ -149,12 +151,29 @@ describe("I-Spy Iso-Halle: gemeinsame Raetsel (Bild = Wertung)", () => {
     expect(alle.some((f) => f.stoss)).toBe(false);
   });
 
+  it("die Kamera bleibt einen ganzen Zug am selben Ort", () => {
+    let seit = fokus[0]!;
+    const dauern: number[] = [];
+    for (const f of fokus) {
+      // Uhr rueckwaerts oder Hallenwechsel: neu anfangen.
+      if (f.uhr < seit.uhr) seit = f;
+      else if (f.idx !== seit.idx) {
+        // ohne Ort: Spielbeginn bzw. Hallenwechsel
+        if (seit.idx != null && f.idx != null) dauern.push(f.uhr - seit.uhr);
+        seit = f;
+      }
+    }
+    expect(dauern.length).toBeGreaterThan(5);
+    expect(dauern.filter((d) => d < 2.2)).toEqual([]);
+  });
+
   it("wer sichtbar laeuft, schaut in Laufrichtung", () => {
     let geprueft = 0;
     for (let i = 1; i < gemeinsam.length; i += 1) {
       for (const f of gemeinsam[i]!) {
         const vor = gemeinsam[i - 1]!.find((x) => x.n === f.n && x.side === f.side)!;
-        if (f.phase !== "gehen" || vor.phase !== "gehen" || f.zug !== vor.zug) continue;
+        // anderer Zielort: Hallenwechsel (Sprung an den Eingang), kein Laufschritt
+        if (f.phase !== "gehen" || vor.phase !== "gehen" || f.zug !== vor.zug || f.idx !== vor.idx) continue;
         const dx = f.x - vor.x;
         const dy = f.y - vor.y;
         if (Math.hypot(dx, dy) < 8) continue;
