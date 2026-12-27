@@ -18,6 +18,7 @@
 import { cashOptionValue } from "@/lib/ai/organic-squad/cash-option-value";
 import { classifyCompositionLane } from "@/lib/ai/organic-squad/composition-plan";
 import { disciplineSupportFactor, marginalCoverageValue } from "@/lib/ai/organic-squad/coverage-curve";
+import { lageHebung } from "@/lib/ai/organic-squad/discipline-need";
 import { computePlayerQuality } from "@/lib/ai/organic-squad/quality";
 import {
   CATEGORY_TO_AXIS,
@@ -542,8 +543,18 @@ export function buyUtility(player: OrganicPlayerView, state: OrganicTeamState): 
     (player.werbeBonus ?? 0) +
     (player.bekanntBonus ?? 0) +
     // TEAM_KERN: Zuschlag nach Kaderplatz; nur die drei teuersten fragen hart nach dem Kern (Signature-Spieler).
-    kernWert(player, state)
+    kernWert(player, state) +
+    planWert(player, state)
   );
+}
+
+/** STARTDRAFT MIT PLAN (K6, `kiDraftPlan`): Nutzen-Punkte je ganzer „Linie“, die ein Zugang in hinteren Disziplinen aufholt. */
+const DISZIPLIN_PLAN_WERT = 160;
+
+function planWert(player: OrganicPlayerView, state: OrganicTeamState): number {
+  const plan = state.disziplinPlan;
+  if (!plan || plan.anlauf <= 0) return 0;
+  return DISZIPLIN_PLAN_WERT * plan.anlauf * lageHebung(player.disciplineRatings, plan.lage, plan.aufgegeben);
 }
 
 /** TEAM_KERN: Platz 1 bis 3 zaehlt voll (samt Signature-Zu- oder Abschlag), Platz 4 bis 8 halb, danach nur die normale Passung. */
