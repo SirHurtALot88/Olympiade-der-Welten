@@ -9,6 +9,7 @@
  *
  * Blatt-Modul (nur Typen, Zahlen, Regel): `scouting-reveal-state.ts` und `lib/ai/ki-nebel.ts` lesen es ohne Importkreis.
  */
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import type { GameState, ScoutWissenStand } from "@/lib/data/olyDataTypes";
 import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
@@ -198,6 +199,11 @@ export function scoutKraftProzent(gameState: GameState, teamId: string, playerId
 
 /** Alle fremden Spieler, die `teamId` gerade kennt (nur über 0), für Listen und die KI-Sicht. */
 export function scoutKraftBekannte(gameState: GameState, teamId: string): Map<string, number> {
+  // Im Rechen-Merker einmal je Stand und Klub (die KI-Sicht fragt mehrmals). Die Karte nicht verändern.
+  return gemerktJe("scout-kraft-bekannte", gameState, teamId, () => rechneBekannte(gameState, teamId));
+}
+
+function rechneBekannte(gameState: GameState, teamId: string): Map<string, number> {
   const ergebnis = new Map<string, number>();
   if (!scoutKraftAktivFuer(gameState)) return ergebnis;
   const eigene = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));

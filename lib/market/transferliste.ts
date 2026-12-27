@@ -15,6 +15,7 @@
  * Die KI-Seite (`kiTransferlisteAbschluss`) fasst nur Teams an, die die KI steuert: ein Menschen-Team, auch mit delegiertem Bereich,
  * pflegt seine Liste selbst.
  */
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import { frischVerlaengertGrund, istFrischVerlaengert, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { auslandDirektkaufMoeglich, istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
@@ -64,7 +65,8 @@ function istGueltig(gameState: GameState, eintrag: TransferlisteEintrag): boolea
 
 /** Alle gueltigen Eintraege aller Teams. */
 export function alleTransferlisten(gameState: GameState): TransferlisteEintrag[] {
-  return (gameState.seasonState.transferliste ?? []).filter((e) => istGueltig(gameState, e));
+  // Im Rechen-Merker einmal je Stand: jede Preisfrage (`istGelistet`) prüfte sonst alle Einträge aller Klubs neu. Die Liste nicht verändern.
+  return gemerkt("transferlisten", gameState, () => (gameState.seasonState.transferliste ?? []).filter((e) => istGueltig(gameState, e)));
 }
 
 /** Die Liste eines Teams (nur gueltige Eintraege). */
