@@ -3,17 +3,20 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import { PRUEFER_OWNER_ID } from "@/lib/auth/pruefer";
+import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { aendereBestand, ladeBestandEintrag } from "@/lib/werkstatt/bestand";
 import { darfWerkstattAendern } from "@/lib/werkstatt/rechte";
 import type { WerkstattBestandAktion, WerkstattWerte } from "@/lib/werkstatt/typen";
 
-const AKTIONEN: ReadonlySet<string> = new Set<WerkstattBestandAktion>(["speichern", "freischalten", "original"]);
+const AKTIONEN: ReadonlySet<string> = new Set<WerkstattBestandAktion>(["speichern", "freischalten", "original", "passt"]);
 type Kontext = { params: Promise<{ id: string }> };
 
-/** Ein Spieler zum Ansehen. Reines Lesen. */
+/** Ein Spieler zum Ansehen. Reines Lesen. Ramonas private Originaltexte bekommen nur Menschen, nicht der Lese-Zugang der Agenten. */
 export async function GET(_request: Request, { params }: Kontext) {
   try {
     const eintrag = ladeBestandEintrag((await params).id);
+    if (eintrag && (await resolveAuthoritativeWriteOwnerId()) === PRUEFER_OWNER_ID) eintrag.originalText = "";
     return eintrag ? NextResponse.json({ ok: true, eintrag }) : NextResponse.json({ ok: false, error: "nicht_gefunden" }, { status: 404 });
   } catch (fehler) {
     console.error("werkstatt_bestand_fehlgeschlagen", fehler);
@@ -21,7 +24,7 @@ export async function GET(_request: Request, { params }: Kontext) {
   }
 }
 
-/** Änderung speichern, für neue Spiele freischalten oder das Original zurückholen. Nie ein Spielstand. */
+/** Änderung speichern, für neue Spiele freischalten, das Original zurückholen oder über die offenen Punkte entscheiden. Nie ein Spielstand. */
 export async function POST(request: Request, { params }: Kontext) {
   if (!(await darfWerkstattAendern())) {
     return NextResponse.json({ ok: false, error: "nur_chris", message: "Nur Chris darf hier etwas ändern." }, { status: 403 });

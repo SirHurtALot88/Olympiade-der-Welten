@@ -20,8 +20,10 @@ describe("Lore-Texte", () => {
     // Chris' 270 Einträge mit Original; neue Lieferungen tragen eine Quelle und keine internen Felder. Zwei von Chris' Einträgen
     // waren nur eine Notiz ohne Spieltext: ihr Text kommt aus Lieferung 11, die Notiz bleibt stehen.
     expect(Object.values(lore).filter((e) => e.original).length).toBe(270);
-    expect(Object.values(lore).filter((e) => e.quelle === "lieferung-01").length).toBe(100);
-    expect(Object.values(lore).filter((e) => e.quelle === "lieferung-02").length).toBe(100);
+    expect(Object.values(lore).filter((e) => e.quelle === "lieferung-01").length).toBe(76);
+    expect(Object.values(lore).filter((e) => e.quelle === "lieferung-02").length).toBe(86);
+    // Ramonas Kurztexte (27.12.) haben 24 Einträge aus Lieferung 1 und 14 aus Lieferung 2 ersetzt.
+    expect(Object.values(lore).filter((e) => e.quelle === "ramona").length).toBe(404);
     expect(JSON.stringify(loreQuelle)).not.toMatch(/"faden"|"bauart"|"gruppe"/);
     for (const [id, e] of Object.entries(lore)) {
       expect(spielerIds.has(id), e.name).toBe(true);
