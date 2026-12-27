@@ -93,6 +93,8 @@ function teamSignatur(gameState: GameState, teamId: string, kader: Player[]): st
     ]),
     (gameState.seasonState.playerAvailabilityState ?? []).filter((e) => ids.has(e.playerId)),
     gameState.seasonState.teamFacilities?.[teamId] ?? null,
+    // Regel `kiTrainingLage`: die KI-Ziele haengen an den Schwaechen aus dem Klub-Plan.
+    gameState.seasonState.klubPlan?.[teamId]?.schwaechen ?? null,
     (gameState.seasonState.lineupDrafts ?? []).filter((d) => d.teamId === teamId),
   ]);
 }
