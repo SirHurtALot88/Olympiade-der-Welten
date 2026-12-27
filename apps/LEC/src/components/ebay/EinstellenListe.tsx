@@ -22,6 +22,7 @@ export interface EntwurfAnsicht {
   pruefung: { at: string; gebuehren: { posten: { name: string; betrag: number }[]; summe: number }; warnungen: string[]; shopKategorie: string | null; merkmale: { name: string; wert: string }[]; merkmaleOhneWert: string[] } | null;
   fehler: string | null;
   ebayItemId: string | null;
+<<<<<<< HEAD
   merkmale: {
     steuer?: { topf: string };
     preis?: { marge?: number; marktwert?: number; gewinn?: number; cm?: { trend: number | null; avg1: number | null; avg7: number | null; avg30: number | null; ab: number | null }; spanne?: { min: number; opt: number } };
@@ -45,6 +46,11 @@ interface Alternative {
 
 const zahl2 = (v: number | null | undefined) => (v == null ? "–" : v.toFixed(2).replace(".", ","));
 
+=======
+  merkmale: { steuer?: { topf: string }; preis?: { marge?: number; marktwert?: number } } | null;
+}
+
+>>>>>>> b8ba10b867b0978fcc9034df5f64d9d8e9cb9181
 const eur = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
 const STATUS: Record<string, string> = { entwurf: "Entwurf", geprueft: "Geprüft, bereit zur Freigabe", sendet: "Wird gesendet …", gesendet: "Eingestellt", fehler: "Fehler", verworfen: "Verworfen" };
 const FELDNAMEN: Record<string, string> = { code: "Set-Code", seltenheit: "Seltenheit", name: "Name", auflage: "Auflage", zustand: "Zustand", menge: "Menge", pack: "Packgröße" };
@@ -105,12 +111,15 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
       setBestaetigen(false);
       neuLaden();
     });
+<<<<<<< HEAD
   const version = (a: Alternative) =>
     los(async () => {
       const r = await api(e.id, "version", { idProduct: a.idProduct, seltenheit: a.seltenheit });
       if (!r.ok) setMeldung(r.meldung ?? "Version nicht übernommen.");
       else neuLaden();
     });
+=======
+>>>>>>> b8ba10b867b0978fcc9034df5f64d9d8e9cb9181
   const verwerfen = () =>
     los(async () => {
       await api(e.id, "verwerfen");
@@ -177,6 +186,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
             </label>
           </div>
         )}
+<<<<<<< HEAD
         {e.merkmale?.preis?.cm && (
           <div className="bst-note" style={{ background: "var(--panel2)", color: "var(--ink)" }}>
             <b>Cardmarket:</b> Trend {zahl2(e.merkmale.preis.cm.trend)} · Ø 1 T {zahl2(e.merkmale.preis.cm.avg1)} · Ø 7 T {zahl2(e.merkmale.preis.cm.avg7)} · Ø 30 T {zahl2(e.merkmale.preis.cm.avg30)} · ab {zahl2(e.merkmale.preis.cm.ab)}
@@ -243,6 +253,8 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
             </table>
           </details>
         )}
+=======
+>>>>>>> b8ba10b867b0978fcc9034df5f64d9d8e9cb9181
         {e.hinweise.map((h) => (
           <p key={h} className="bst-sub" style={{ margin: "4px 0 0" }}>
             {h}

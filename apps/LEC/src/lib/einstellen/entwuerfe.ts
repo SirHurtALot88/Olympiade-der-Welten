@@ -122,7 +122,11 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
         menge: Number.isInteger(k.menge) && (k.menge as number) > 0 ? (k.menge as number) : 1,
         ek: k.ek && k.ek > 0 ? k.ek : null,
         steuersatz: steuer.topf === "19 %" ? "19" : "keine",
+<<<<<<< HEAD
         merkmale: JSON.stringify({ artikelmerkmale: r.artikelmerkmale, steuer, preis, cardmarket: r.cardmarket, alternativen: r.alternativen }),
+=======
+        merkmale: JSON.stringify({ artikelmerkmale: r.artikelmerkmale, steuer, preis, cardmarket: r.cardmarket }),
+>>>>>>> b8ba10b867b0978fcc9034df5f64d9d8e9cb9181
         hinweise: JSON.stringify(hinweise),
         unsicher: JSON.stringify(k.unsicher ?? []),
         schonDa: JSON.stringify(r.schonDa ?? []),
@@ -198,6 +202,7 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
   return { ok: true };
 }
 
+<<<<<<< HEAD
 /**
  * Andere Cardmarket-Version wählen (Chris sieht auf der Seite die Alternativen): Preis, Seltenheit und Titel werden neu berechnet,
  * der Prüfstand fällt weg. `seltenheit` kommt aus der Alternative (leer = Seltenheit bleibt).
@@ -227,6 +232,8 @@ export async function waehleVersion(prisma: PrismaClient, id: string, idProduct:
   return { ok: true };
 }
 
+=======
+>>>>>>> b8ba10b867b0978fcc9034df5f64d9d8e9cb9181
 export async function verwirfEntwurf(prisma: PrismaClient, id: string): Promise<boolean> {
   const r = await prisma.einstellEntwurf.updateMany({ where: { id, status: { in: ["entwurf", "geprueft", "fehler"] } }, data: { status: "verworfen" } });
   return r.count === 1;
