@@ -15,7 +15,8 @@ import { applyFatigueAndInjuryAfterMatchday } from "@/lib/fatigue/fatigue-injury
 import { getFatiguePerformanceMultiplier, getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
 import { calculateFormModifierForSide, getFormCardColorForDisciplineCategory } from "@/lib/lineups/legacy-lineup-modifiers";
 import { loadLocalLegacyLineupContextFromGameState } from "@/lib/lineups/legacy-lineup-local-service";
-import { createPersistenceService, type PersistenceService } from "@/lib/persistence/persistence-service";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import type { PersistenceService } from "@/lib/persistence/types";
 import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
 
 const arg = (name: string, sonst: string) => {
@@ -118,6 +119,7 @@ const verletzteJeTyp = new Map<string, number>();
 let kaderMuede = 0;
 const einsaetze = new Map<string, number>();
 let leerePlaetze = 0;
+const gelegteKarten = new Set<string>();
 
 for (const [index, matchdayId] of matchdayIds.entries()) {
   stand = amSpieltag(stand, matchdayId, index);
@@ -134,7 +136,7 @@ for (const [index, matchdayId] of matchdayIds.entries()) {
       const duell = duelle.get(`${matchdayId}|${draft.teamId}|${side}`);
       const modifier = draft.modifiers?.[side];
       const karten = [modifier?.primaryFormCardId, modifier?.secondaryFormCardId].filter((id): id is string => Boolean(id));
-      karten.forEach((id) => benutzt.add(id));
+      karten.forEach((id) => (benutzt.add(id), gelegteKarten.add(id)));
       if (!slot || !duell) continue;
       leerePlaetze += Math.max(0, duell.slots - eintraege.length);
       if (eintraege.length === 0) continue;
@@ -274,7 +276,7 @@ console.log(
       risikoJeEinsatz: Math.round((100 * zeilen.reduce((s, x) => s + x.risiko, 0)) / Math.max(1, zeilen.reduce((s, x) => s + x.anzahl, 0))) / 100,
       verletzungen,
       leerePlaetze,
-      offeneMinuskarten: (stand.seasonState.formCards ?? []).filter((k) => !k.isUsed && (k.cardValue ?? 0) < 0 && klubs.includes(k.teamId)).length,
+      offeneMinuskarten: (stand.seasonState.formCards ?? []).filter((k) => !gelegteKarten.has(k.id) && (k.cardValue ?? 0) < 0 && klubs.includes(k.teamId)).length,
       jeManager,
       verschiedeneEingesetzteJeKlub: Math.round((10 * einsaetze.size) / Math.max(1, new Set(zeilen.map((z) => z.team)).size)) / 10,
       tippTrefferVollgas,
