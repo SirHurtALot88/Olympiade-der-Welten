@@ -127,7 +127,8 @@ export default function VermittlerBieterWege(props: {
         <>
           <h3 data-testid="tm-vb-keiner">Niemand beißt an</h3>
           <p className="vb-gross">{keinerSatz(e, props.name.split(" ")[0]!)}</p>
-          <p>Das kostet nichts, er fragt nach jedem Spieltag wieder mit mindestens {betragC(e.mindestPreis)}. Aber es spricht sich herum: Schickst du ihn in diesem Fenster noch einmal los, bieten die Klubs weniger.</p>
+          <p>Das kostet nichts. Er fragt nach jedem Spieltag wieder mit mindestens {betragC(e.mindestPreis)}.</p>
+          <p>Schickst du ihn in diesem Fenster noch einmal los, bieten die Klubs weniger, denn das spricht sich herum.</p>
           <div className="vb-unten">
             <button type="button" className="knopf haupt" disabled={!props.darfVerwalten || props.busy} onClick={props.onZurueck} data-testid="tm-vb-preis-aendern">Anderen Preis versuchen</button>
             {liste}

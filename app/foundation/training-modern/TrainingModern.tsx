@@ -92,6 +92,7 @@ import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/Discipline
 import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 import { ATTRIBUT_KUERZEL } from "@/lib/ui/attribut-kuerzel";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type TrainingModernProps = TrainingCompactClientProps & {
@@ -1751,7 +1752,9 @@ export default function TrainingModern(props: TrainingModernProps) {
   );
   // Rang am Saisonende: der Server rechnet alle Spieler weiter, hier kommt nur das Ergebnis für dieses Team an.
   const saveId = useFoundationStateOptional()?.activeSaveId ?? null;
-  const welt = useRangSaisonende(gameState, saveId, selectedTeam.teamId, ansicht !== "plan");
+  // Nur für Teams, die ein Mensch führt: für alle anderen lehnt der Server ab, sonst fragte die Seite vergeblich immer wieder.
+  const menschlich = getTeamControlSettings(gameState, selectedTeam.teamId)?.controlMode === "manual";
+  const welt = useRangSaisonende(gameState, saveId, selectedTeam.teamId, menschlich && ansicht !== "plan");
   const wirkung = useMemo(
     () => (wirkungRoh ? { ...wirkungRoh, zeilen: mitWeltPrognose(wirkungRoh.zeilen, welt.daten, aktivId) } : null),
     [wirkungRoh, welt.daten, aktivId],
