@@ -5,7 +5,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
 - Stempel `seasonState.dirtySport`, nur neue Spiele, **vorerst aus** (`OLY_DIRTY_SPORT=neu` schaltet ein, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
-- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+- **Angeschlossen: I-Spy** und **Showcase** (s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
 
@@ -103,6 +103,20 @@ Läuft nur mit `dirtySport` **und** den gemeinsamen Rätseln (`ispyGemeinsam`); 
 | 3 gegen 3, Kader wie im Spielstand | 5,9 | 0,6 | 0,6 | 0,6 | 47 % | 2,3 | 0,9 |
 
 Züge je Spiel bleiben 32.
+
+## Showcase (angeschlossen 27.12., `arena-engine/46-17`)
+
+Läuft nur mit `dirtySport` **und** Doppelbühne; ohne beides ist die Rechnung bitgleich.
+
+- **Wer:** alle, die gerade nicht auftreten, stürmen den Act des Gegners oder schützen den eigenen. Der Act fängt nie an, wehrt sich aber.
+- **Uhr:** je Durchgang 2 Sekunden in 8 Schritten mit Laufwegen auf der Bühne. Jeder Schritt wird festgehalten (`ds.frames`); das Bild zeigt genau diese Orte und Posen.
+- **Kosten:** nur der Act. In der Zeit, in der er benommen ist oder ringt, führt er mit halber Kraft auf (`actAnteil` 0,45); ab Charisma 65 holt er die Hälfte davon zurück. Ein Ensemble-Mitglied, das unterwegs ist, zählt so lange nicht für seinen Act.
+- **Impact:** das erwartbar Verhinderte (nach der Eignung des Gestörten) kommt in `u.summe` des Störers bzw. Retters, nie in die Publikum-Gunst. Derselbe gegen denselben: 100, 70, 50 %.
+- **Schiri:** derselbe wie bei der Sabotage, mit demselben Kartenstand; erst Ermahnung. Schon der offene Stoß ist auf der Bühne verboten. Zeitstrafe = 3 Durchgänge. Rot = bis zum Ende kein Eingreifen mehr, der eigene Auftritt findet noch statt.
+- **Aus:** `trick` (die Sandsack-Sabotage aus 46-08 bleibt der einzige Trick) und eigener Mann.
+- **Häufigkeit** (`SC_DS`): 0,02, bei kleinen Teams bis doppelt. Je Spiel (20 Spiele, Spielstand-Kader): 6 gegen 6 rund 3 Stöße, 1,1 Rangeleien, 0,65 Duelle, 2,3 Rettungen, 1 Karte; 3 gegen 3 rund 1 / 0,65 / 0,5 / 0,45.
+- **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=12, zwei Saatströme): 6 gegen 6 0,88 / 0,87 (ohne 0,89 / 0,88), 3 gegen 3 0,83 / 0,75 (ohne 0,90 / 0,86).
+- Sonden `__arena.showcaseDirtySport(an, werte)` und `showcaseDirtySportStand()`.
 
 ## Noch nicht gebaut
 
