@@ -14,6 +14,7 @@
  *   "alt-sofort" | "aus-sofort"       Notbremse: jeder Rechenweg sofort alt, auch für gestempelte Spiele
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type DirtySport = "alt" | "neu";
@@ -85,13 +86,19 @@ export function dirtySportAktivFuer(gameState: Quelle, matchdayId?: string | nul
   return !notbremse() && dirtySportFuer(gameState, matchdayId) === "neu";
 }
 
-/** Kader-Umschlag: `formatByDisciplineId.dirtySport = "neu"`, nur für angeschlossene Disziplinen. */
+/** Frustausraster und Streit im eigenen Team (Menschen-Teil "frust"): nur dort, wo auch der Baustein läuft. */
+export function frustAktivFuer(gameState: Quelle, matchdayId?: string | null): boolean {
+  return dirtySportAktivFuer(gameState, matchdayId) && menschenTeilAktiv(gameState as Parameters<typeof menschenTeilAktiv>[0], "frust", matchdayId);
+}
+
+/** Kader-Umschlag: `formatByDisciplineId.dirtySport = "neu"` (dazu `frust`), nur für angeschlossene Disziplinen. */
 export function dirtySportUmschlag(
   gameState: Quelle,
   disziplin: string | null | undefined,
   matchdayId?: string | null,
   angeschlossen: ReadonlySet<string> = DIRTY_SPORT_DISZIPLINEN,
-): { dirtySport?: "neu" } {
+): { dirtySport?: "neu"; frust?: "neu" } {
   const passt = disziplin === "alle" ? angeschlossen.size > 0 : Boolean(disziplin) && angeschlossen.has(disziplin as string);
-  return passt && dirtySportAktivFuer(gameState, matchdayId) ? { dirtySport: "neu" } : {};
+  if (!passt || !dirtySportAktivFuer(gameState, matchdayId)) return {};
+  return frustAktivFuer(gameState, matchdayId) ? { dirtySport: "neu", frust: "neu" } : { dirtySport: "neu" };
 }

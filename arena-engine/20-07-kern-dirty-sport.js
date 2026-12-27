@@ -77,16 +77,16 @@
     let s=(normalisiereSaat(c.saat)^0x44535054)>>>0;
     const rr=()=>{ s=(s+0x6D2B79F5)>>>0; let z=s; z=Math.imul(z^(z>>>15),z|1); z^=z+Math.imul(z^(z>>>7),z|61); return ((z^(z>>>14))>>>0)/4294967296; };
     const so=c.schiriOrt;
-    return {c, rr, t:0, figuren:new Map(), spannung:new Map(), szenen:[], helfer:[], wuensche:new Map(), wartend:[], protokoll:[], ereignisse:[], zeichen:[], nachbild:null, nr:0, duelle:0, karten:[], verhindert:[], ausbrueche:[], ausbruchSeiten:new Set(),
+    return dsLetzte={c, rr, t:0, frustAn:c.frust??dsFrustAn(), abwinks:0, aufbauSeiten:new Set(), patzer:new Map(), begegnungen:[], gesten:[], figuren:new Map(), spannung:new Map(), szenen:[], helfer:[], wuensche:new Map(), wartend:[], protokoll:[], ereignisse:[], zeichen:[], nachbild:null, nr:0, duelle:0, karten:[], verhindert:[], ausbrueche:[], ausbruchSeiten:new Set(),
       schiriF:so?{x:so.x, y:so.y, art:"frei", t:0, ziel:null, karte:null, offen:[], blick:null, geht:false}:null};
   }
   // Spieler anmelden: `p` = Rohdaten (tp/tn/cw/bz, Persoenlichkeit), `seite` = Teamkennung.
-  function dsFigur(d,u,{name,seite,p}){
+  function dsFigur(d,u,{name,seite,p,eig}){
     const roh=p||{};
     const nr=d.figuren.size, profil=kontaktProfil(roh), w=(k)=>chaWert(roh,k);
     const reizbar=50+0.4*(w("EHR")-50)-0.45*(profil.di-50)-0.3*(w("NER")-50)+0.25*(w("AGG")-50);
     const reaktion=w("TEA")>=60&&w("FUE")>=55&&w("NER")>=50?"antreiber":reizbar>=55&&w("TEA")<50?"vulkan":reizbar<50&&w("NER")<40?"stiller":"dazwischen";
-    d.figuren.set(u,{u,nr,name,seite,p:roh,profil,lust:dsStreitlust(roh,profil),leerlauf:0,frust:0,frustGrund:null,frustWegen:null,stufe:0,abwinkBis:0,wahl:(nr%5)*DS.wahlS/5,benommenBis:0,liegt:false,letzte:-1e9,gelb:0,zeit:0,raus:false,
+    d.figuren.set(u,{u,nr,name,seite,p:roh,eig:eig??u.eig??0,aufgegeben:false,alleingang:false,wutBis:-1e9,profil,lust:dsStreitlust(roh,profil),leerlauf:0,frust:0,frustGrund:null,frustWegen:null,stufe:0,abwinkBis:0,wahl:(nr%5)*DS.wahlS/5,benommenBis:0,liegt:false,letzte:-1e9,gelb:0,zeit:0,raus:false,
       ermahnt:0, trickBis:-1e9, trickZu:null, reizbar, reaktion,
       z:{tackling:0,getackelt:0,dreckig:0,trick:0,rangelei:0,duell:0,duellSieg:0,geschuetzt:0,geholfen:0,ermahnt:0,gelb:0,zeitstrafe:0,rot:0,sek:0,gesucht:0,gewichen:0,anlaufS:0,ausweichS:0}});
   }
@@ -140,7 +140,7 @@
   }
   const dsSzeneVon=(d,u)=>d.szenen.find(s=>s.a===u||s.b===u)||null;
   const dsHelferVon=(d,u)=>d.helfer.find(h=>h.u===u)||null;
-  const dsBenommen=(d,u)=>{ const f=dsVon(d,u); return f?Math.max(0,f.benommenBis-d.t):0; };
+  const dsBenommen=(d,u)=>{ const f=dsVon(d,u); return f?(f.aufgegeben?99:Math.max(0,f.benommenBis-d.t)):0; };
   const dsRaus=(d,u)=>!!(dsVon(d,u)||{}).raus;
   // Gebunden = er kann gerade nichts Neues anfangen (Szene, unterwegs als Beschuetzer, benommen, vom Platz). Wer nur sucht oder ausweicht (dsWunsch), ist NICHT gebunden.
   function dsGebunden(d,u){ return !!(dsSzeneVon(d,u)||dsHelferVon(d,u)||dsBenommen(d,u)>0||dsRaus(d,u)); }
@@ -325,11 +325,11 @@
   // FRUST MELDEN (jede Disziplin, `menge` rund 10..40): `grund` z. B. "allein", "nicht-gepfiffen", "patzer", "selbst", "knapp"; `wegen` = wer ihn ausgeloest hat (darf ein Mitspieler sein).
   function dsFrustMelde(d,u,menge,grund,wegen){
     const f=dsVon(d,u); if(!f||f.raus)return 0;
-    f.frust+=Math.max(0,menge)*Math.max(0.2,f.reizbar/50)*(1-f.frust/100);
+    f.frust+=Math.max(0,menge)*Math.max(0.2,f.reizbar/50)*(d.frustAn?dsFrustFaktor(d,f,wegen)*(d.c.frustFaktor??1):1)*(1-f.frust/100);
     f.frustGrund=grund||null; f.frustWegen=wegen!=null?wegen:null;
     return f.frust;
   }
-  // Wann der Frust sichtbar wird. Der Kern SCHREIBT NUR MIT (`d.ausbrueche`, Ereignis "ausbruch"); Bilder und Folgen im Spiel kommen spaeter.
+  // Wann der Frust sichtbar wird. Der Kern schreibt mit (`d.ausbrueche`, Ereignis "ausbruch"); was einer dann tut, steht in 20-09 (nur mit der Frust-Regel).
   function dsFrustTakt(d,dt){
     const G=DS.frust, kuehl=Math.pow(0.5,dt/G.halbwertS);
     for(const f of d.figuren.values()){
@@ -344,13 +344,19 @@
       // Stufe 1 hoechstens alle paar Sekunden; ab Stufe 2 wartet er, bis die grosse Buehne frei ist, und je Team gibt es nur einen Ausbruch.
       if(stufe===1&&d.t<f.abwinkBis)continue;
       if(stufe>=2&&(dsGross(d)||d.ausbruchSeiten.has(f.seite)))continue;
+      if(d.frustAn&&stufe>=2&&(dsZoff(d)||!dsBereit(d,f.u)))continue;
       f.stufe=stufe; f.abwinkBis=d.t+G.abwinkPauseS;
-      if(stufe>=2)d.ausbruchSeiten.add(f.seite);
-      const w=f.frustWegen, reaktion=stufe===1?"abwinken":f.reaktion==="antreiber"?"aufbauen":f.reaktion==="stiller"?"rueckzug":stufe===2?"ausbruch":stufe===3?"alleingang":"aufgeben";
+      let reaktion=stufe===1?"abwinken":f.reaktion==="antreiber"?"aufbauen":f.reaktion==="stiller"?"rueckzug":stufe===2?"ausbruch":stufe===3?"alleingang":"aufgeben";
+      // SELTEN (`c.ausbruchChance`, je Disziplin): sonst reisst er sich zusammen und winkt nur ab.
+      if(d.frustAn&&(reaktion==="ausbruch"||reaktion==="alleingang")&&d.rr()>=(d.c.ausbruchChance??1))reaktion="abwinken";
+      // Der eine Ausbruch je Team: wer nur abwinkt, still wird oder antreibt, verbraucht ihn nicht.
+      if(stufe>=2&&!(d.frustAn&&(reaktion==="abwinken"||f.reaktion==="antreiber"||f.reaktion==="stiller")))d.ausbruchSeiten.add(f.seite);
+      const w=f.frustWegen;
       const e={t:+d.t.toFixed(2), wer:f.name, gegen:w!=null?dsVon(d,w).name:null, grund:f.frustGrund, stufe, reaktion, abstandM:w!=null?+dsAbstandM(d,f.u,w).toFixed(2):null, ende:"offen"};
       d.ausbrueche.push(e);
       if(d.c.ausbruch)d.c.ausbruch(e);
       dsEreignis(d,"ausbruch",f.u,w,{ausgang:reaktion, grund:f.frustGrund, stufe, abstandM:e.abstandM});
+      if(d.frustAn)dsFrustHandeln(d,f,e);
     }
   }
   const dsZug=(d,[von,bis])=>von+d.rr()*(bis-von);
@@ -537,7 +543,7 @@
     const f=dsVon(d,u), L=DS.lust;
     let jaeger=null, nah=1e9;
     for(const [v,w] of d.wuensche){
-      if(w.art!=="hin"||w.gegner!==u)continue;
+      if(w.art!=="hin"||w.gegner!==u||w.frust)continue;
       const m=dsAbstand(d.c.ort,u,v);
       if(m<nah){ nah=m; jaeger=v; }
     }
@@ -582,12 +588,19 @@
       if(d.wuensche.get(u)!==w)continue;
       const f=dsVon(d,u);
       if(dsSzeneVon(d,u)||dsHelferVon(d,u)||f.raus){ d.wuensche.delete(u); continue; }
-      if(dsBenommen(d,u)>0||d.c.frei(u)===false)continue;
+      // Ein Frust-Wunsch endet, wenn einer vom Platz muss, und altert auch, solange der Wuetende nicht kann (sonst wartet sein Ziel ewig).
+      if(w.frust&&(dsVomPlatz(d,u)||dsVomPlatz(d,w.gegner)||w.t>DS.jagdS)){ dsFrustVerpufft(d,u,w); continue; }
+      if(dsBenommen(d,u)>0||d.c.frei(u)===false){ if(w.frust)w.t+=dt; continue; }
       w.t+=dt;
       if(w.art==="hin"){
         f.z.anlaufS+=dt;
         const G=dsVon(d,w.gegner);
-        if(G.raus||w.t>DS.jagdS){
+        if(w.frust){
+          if(G.raus||G.aufgegeben||w.t>DS.jagdS)dsFrustVerpufft(d,u,w);
+          // Nur eine grosse Szene zur Zeit: laeuft schon ein Duell oder ein Streit, wartet er (und laesst es irgendwann).
+          else if((w.frust.typ==="zoff"||w.frust.typ==="eigenrempler")&&(dsGross(d)||dsZoff(d)))continue;
+          else if(!dsGebunden(d,w.gegner)&&!dsNaheBuehne(d,u)&&!dsNaheBuehne(d,w.gegner)&&dsNah(d,u,w.gegner))dsFrustAnkunft(d,u,w);
+        } else if(G.raus||w.t>DS.jagdS){
           d.wuensche.delete(u); f.letzte=d.t; dsLeerlauf(d,u);
           dsMelde(d,"ablassen",u,w.gegner,f.name+" lässt von "+G.name+" ab.");
         } else if(!dsGebunden(d,w.gegner)&&!dsNaheBuehne(d,u)&&!dsNaheBuehne(d,w.gegner)&&dsNah(d,u,w.gegner))dsAnstoss(d,u,w.gegner);
@@ -621,7 +634,7 @@
     H.z.geschuetzt++; H.letzte=d.t;
     if(!G.raus&&!dsSzeneVon(d,h.gegen)&&dsBenommen(d,h.gegen)<=0){
       // Ein Duell braucht schon Spannung zwischen den beiden UND den Willen des Angreifers, sonst dreht er ab.
-      if(!eigen&&dsSpannung(d,h.u,h.gegen)>=DS.stufe.rangelei&&dsErlaubt(d,"duell",h.u,h.gegen)&&!dsGross(d)&&dsBuehnenLust(d)&&d.rr()<dsWille(d,h.gegen,h.u,"gegenwehr")){ dsDuell(d,h.u,h.gegen,h.opfer,h.gegen); return; }
+      if(!eigen&&dsSpannung(d,h.u,h.gegen)>=DS.stufe.rangelei&&dsErlaubt(d,"duell",h.u,h.gegen)&&!dsGross(d)&&!dsZoff(d)&&dsBuehnenLust(d)&&d.rr()<dsWille(d,h.gegen,h.u,"gegenwehr")){ dsDuell(d,h.u,h.gegen,h.opfer,h.gegen); return; }
       if(drauf){
         dsMelde(d,"gegenstoss",h.u,h.gegen,H.name+" geht selbst auf "+G.name+" los, für "+O.name+".");
         const s=dsTackling(d,h.u,h.gegen);
@@ -679,7 +692,7 @@
         dsKosten(d,s.a,"rangelei",s.dauer,false); dsKosten(d,s.b,"rangelei",s.dauer,false);
         dsVerhindert(d,"stoerung",s.a,s.b,s.dauer,null,"gebunden"); dsVerhindert(d,"stoerung",s.b,s.a,s.dauer,null,"gebunden");
         dsEreignis(d,"rangelei",s.a,s.b,{ausgang:"eskaliert",abstandM:s.abstandM});
-        if(!dsGross(d))dsDuell(d,s.a,s.b,null);
+        if(!dsGross(d)&&!dsZoff(d))dsDuell(d,s.a,s.b,null);
         else { d.wartend.push({a:s.a,b:s.b,bis:d.t+DS.wartenS}); dsMelde(d,"schwelt",s.a,s.b,A.name+" und "+B.name+" haben noch eine Rechnung offen."); }
         return;
       }
@@ -792,7 +805,7 @@
       if(s.art==="duell")while(s.schlaege.length<s.anzahl&&s.naechster<=s.t){ dsSchlag(d,s); s.naechster+=DS.duell.schlagS; }
       if(s.t>=s.dauer){ d.szenen=d.szenen.filter(x=>x!==s); dsEnde(d,s); }
     }
-    if(!dsGross(d))for(const w of d.wartend.slice()){
+    if(!dsGross(d)&&!dsZoff(d))for(const w of d.wartend.slice()){
       if(d.t>w.bis){ d.wartend=d.wartend.filter(x=>x!==w); continue; }
       if(!dsBereit(d,w.a)||!dsBereit(d,w.b)||!dsNah(d,w.a,w.b))continue;
       d.wartend=d.wartend.filter(x=>x!==w);
@@ -830,6 +843,7 @@
     if(w)return {pose:"walk", seit:d.t, zu:w.art==="hin"||w.art==="schutz"?w.gegner:null, zittern:0};
     if(s){
       const zu=s.a===u?s.b:s.a;
+      if(DS_FRUST_SZENEN.includes(s.art))return dsFrustPose(s,u,zu);
       if(s.art==="duell")return dsDuellPose(d,s,u,zu);
       if(s.art==="rangelei"){ const k=Math.floor(s.t/0.55); return {pose:(k%2===0)===(s.a===u)?"angriff":"treffer", seit:s.t-k*0.55, zu, zittern:1}; }
       if(s.art==="tackling"){
@@ -839,8 +853,12 @@
       if(s.art==="abschirmen")return {pose:s.a===u?"angriff":"treffer", seit:Math.min(s.t,0.6), zu, zittern:0};
       if(s.art==="hilfe"&&s.a===u)return {pose:"angriff", seit:0.2, zu, zittern:0};
     }
+    const G=dsGesteVon(d,u);
+    if(G)return dsGestePose(G,d.t);
     const f=dsVon(d,u);
     if(f&&d.t<f.trickBis)return {pose:"angriff", seit:DS.trickS-(f.trickBis-d.t), zu:f.trickZu, zittern:0};
+    if(f&&f.aufgegeben)return {pose:"tod", seit:1, zu:null, zittern:0};
+    if(f&&d.t<f.wutBis)return {pose:"angriff", seit:DSF.wutS-(f.wutBis-d.t), zu:null, zittern:1.2};
     if(f&&dsBenommen(d,u)>0)return {pose:f.liegt?"tod":"treffer", seit:1, zu:null, zittern:f.liegt?0:0.5};
     // Zuschauen: wer am Rand der Buehne steht, schaut zum Duell.
     const g=dsGross(d);

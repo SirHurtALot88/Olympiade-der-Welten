@@ -5858,6 +5858,20 @@ export type FrozenValuationSnapshot = {
 };
 
 // SPUR MENSCHEN (26.12.): Eintraege der Felder in `SeasonState` (siehe dort).
+/** Ein Streit im eigenen Team (lib/morale/frust.ts): wer wen angeschrien, umgestossen oder aufgerichtet hat, und was es an Moral kostet. */
+export type FrustEintrag = {
+  seasonId: string;
+  matchdayId: string;
+  disciplineId: string;
+  teamId: string;
+  akteurId: string;
+  zielId: string;
+  art: "angebruellt" | "eigenrempler" | "aufgerichtet";
+  grund?: string;
+  moralAkteur: number;
+  moralZiel: number;
+};
+
 export type DerbyEintrag = {
   seasonId: string;
   matchdayId: string;
@@ -6263,6 +6277,8 @@ export type SeasonState = {
   menschenGebucht?: string[];
   /** M4: Spiele gegen Rivalen und ihr Nachhall in der Moral. */
   derbyBuch?: DerbyEintrag[];
+  /** Streit im eigenen Team aus der Arena (lib/morale/frust.ts, Menschen-Teil "frust"): nur die laufende Saison. */
+  frustBuch?: FrustEintrag[];
   /** M5: Abschied eines Freundes, je Verkauf und Zurueckgebliebenem genau ein Eintrag. */
   freundAbschiede?: FreundAbschied[];
   /** M6: offene Kabinen-Wuensche ("Hol meinen Freund"). */

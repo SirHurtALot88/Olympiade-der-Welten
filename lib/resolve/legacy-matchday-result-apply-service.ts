@@ -31,6 +31,7 @@ import { stempleTakeshiPool } from "@/lib/resolve/takeshi-pool";
 import { stempleKampfLeicht } from "@/lib/resolve/kampf-leicht";
 import { stempleTdmRollenAufstellung } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { stempleSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
+import { bucheFrustNachSpieltag } from "@/lib/morale/frust";
 import { bucheBeziehungenNachSpieltag } from "@/lib/beziehungen/ereignis-buchung";
 import { bucheKartenNachSpieltag } from "@/lib/resolve/schiri-karten";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
@@ -1247,9 +1248,10 @@ export class LegacyMatchdayResultApplyService {
     // Beziehungen sind Eingabe der Arena: gebucht erst, wenn der Spieltag komplett gewertet ist (beide Seiten auf einmal, `gebucht` haelt es
     // idempotent). Schon nach Disziplin 1 gebucht, passte der Vorlauf fuer Disziplin 2 nicht mehr (`arena_eingabe_divergenz`, 27.12.).
     // KARTEN (16.12., lib/resolve/schiri-karten.ts): Karten der Schiedsrichter (Zeitfahren, TDM) ins Kartenkonto, daraus Sperren (Rot, fuenf Gelbe = 1 Spieltag); nur bei aktivem Stempel schiriRegel, idempotent.
+    // STREIT IM EIGENEN TEAM (27.12., lib/morale/frust.ts): aus denselben Begegnungen das Buch fuer Moral, Kabinen-Brief und Zeitung; ohne die Regel dieselbe Referenz.
     const beziehungsSeiten: Array<"d1" | "d2"> =
       isPartialCommit && getMatchdayScoringProgress(nextGameStateOhnePraemien, params.matchdayId).completion === "partial" ? [] : ["d1", "d2"];
-    const nextGameStateOhneKarten = bucheBeziehungenNachSpieltag(bucheKapitaensSpieltag(
+    const nextGameStateOhneFrust = bucheBeziehungenNachSpieltag(bucheKapitaensSpieltag(
       save.gameState,
       schliesseBauzeitAb(
         bucheTransferBilanzNachSpieltag(
@@ -1265,6 +1267,7 @@ export class LegacyMatchdayResultApplyService {
       params.matchdayId,
       neuGeschriebeneSeiten as Array<"d1" | "d2">,
     ), prepared.preview, params.matchdayId, beziehungsSeiten);
+    const nextGameStateOhneKarten = bucheFrustNachSpieltag(nextGameStateOhneFrust, prepared.preview, params.matchdayId, beziehungsSeiten);
     const nextGameState = bucheKartenNachSpieltag(nextGameStateOhneKarten, prepared.preview, params.matchdayId, neuGeschriebeneSeiten as Array<"d1" | "d2">);
     /**
      * DIE GEBUCHTE RECHNUNG WIRD GESTEMPELT — damit die Buehne danach SIE zeigt und nicht neu

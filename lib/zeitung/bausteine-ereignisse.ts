@@ -372,6 +372,25 @@ function k04Oeffentlich({ lage, eigene }: Umfeld): Kandidat[] {
       });
     }
   }
+  // Streit im eigenen Team (lib/morale/frust.ts): nur der echte Stoss kommt ins Blatt, das Anschreien bleibt in der Kabine.
+  const heute = gs.season.matchdayIds?.[lage.nr - 1];
+  for (const e of gs.seasonState.frustBuch ?? []) {
+    if (e.seasonId !== saisonId || e.matchdayId !== heute || e.art !== "eigenrempler" || !eigene(e.teamId)) continue;
+    const K = klub(lage, e.teamId);
+    const A = lage.saison.spieler(e.akteurId);
+    const B = lage.saison.spieler(e.zielId);
+    if (!A || !B) continue;
+    faelle.push({
+      punkte: 56,
+      klubs: [K.id],
+      spieler: [A.id, B.id],
+      baue: () => ({
+        titel: satz`${A.n} rempelt den eigenen Mitspieler um.`,
+        text: [satz`Mitten im Wettkampf hat ${A.n} beim eigenen Klub die Nerven verloren und ${B.n} umgestoßen. ${K.Nom} ${K.v("wird", "werden")} darüber reden müssen.`],
+        bild: A.bild,
+      }),
+    });
+  }
   // Am lautesten ist, wer danebenlag, dann wer geliefert hat.
   const laut = (x: (typeof stichler)[number]) => (x.eigen < x.fremd ? 66 : x.eigen > x.fremd ? 62 : 50);
   stichler.sort((a, b) => laut(b) - laut(a) || a.K.id.localeCompare(b.K.id));
