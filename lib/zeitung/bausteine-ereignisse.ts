@@ -5,7 +5,7 @@
  * passiert ist:
  *   K01 Sensation, K02 Absturz (`lib/season/sensation.ts`), K03 Fortsetzung (greift eine frühere Ausgabe auf),
  *   K04 öffentliche Antwort auf einen Brief, K05 Revanche, K06 gegen den alten Klub, K07 Freunde auf zwei Seiten,
- *   K08 Serie eines Spielers, K09 Managerwechsel mitten in der Saison (Manager-Karussell).
+ *   K08 Serie eines Spielers, K10 Managerwechsel mitten in der Saison (Manager-Karussell).
  *
  * Privat bleibt privat: aus dem Ereignisbuch nur die Antworten, die der Brief selbst als öffentlich beschreibt; Freunde nur
  * aus der bekannten Vorgeschichte; bei Sensation und Absturz nie der Rang nach Werten, nur eine grobe Stufe (Nebel).
@@ -524,7 +524,7 @@ function k08Spielerserie({ lage, eigene }: Umfeld): Kandidat[] {
   ];
 }
 
-const K09_GRUND: Record<ManagerEntlassungsGrund, string> = {
+const K10_GRUND: Record<ManagerEntlassungsGrund, string> = {
   board_objective_missed: "Das Saisonziel war zu weit weg.",
   losing_streak: "Zuletzt ging wenig zusammen.",
   cash_crisis: "Der Vorstand hatte genug vom Wirtschaften.",
@@ -532,7 +532,7 @@ const K09_GRUND: Record<ManagerEntlassungsGrund, string> = {
   high_board_pressure: "Der Druck wurde zu groß.",
 };
 
-/** K09: Managerwechsel an diesem Spieltag (`seasonState.managerWechsel`, Manager-Karussell). */
+/** K10: Managerwechsel an diesem Spieltag (`seasonState.managerWechsel`, Manager-Karussell). */
 function k09Managerwechsel({ lage, eigene }: Umfeld): Kandidat[] {
   const alle = lage.saison.gameState.seasonState.managerWechsel ?? [];
   const heute = alle.filter(
@@ -548,7 +548,7 @@ function k09Managerwechsel({ lage, eigene }: Umfeld): Kandidat[] {
     const vorher = station ? klub(lage, station.teamId) : null;
     return [
       {
-        z: "K09",
+        z: "K10",
         rubrik: `Trainerbank${ligaZusatz(lage, w.teamId)}`,
         plaetze: ["B", "C", "E", "G"],
         punkte: 72,
@@ -556,9 +556,9 @@ function k09Managerwechsel({ lage, eigene }: Umfeld): Kandidat[] {
         klubs: [K.id],
         spieler: [],
         baue: () => ({
-          titel: lage.w("K09t", [satz`${K.Nom}: ${neu.name} übernimmt für ${alt.name}.`, satz`Neuer Manager ${K.bei}: ${neu.name}.`]),
+          titel: lage.w("K10t", [satz`${K.Nom}: ${neu.name} übernimmt für ${alt.name}.`, satz`Neuer Manager ${K.bei}: ${neu.name}.`]),
           text: [
-            satz`${alt.name} muss gehen. ${w.grund ? K09_GRUND[w.grund] : ""}`,
+            satz`${alt.name} muss gehen. ${w.grund ? K10_GRUND[w.grund] : ""}`,
             satz`Mit ${neu.name} ändert sich der Kurs auf dem Markt: „${neu.marketDoctrine}“`,
             ...(vorher ? [satz`Zuletzt war ${neu.name} ${vorher.bei} im Amt.`] : []),
           ],

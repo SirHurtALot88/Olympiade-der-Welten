@@ -96,6 +96,14 @@ describe("Manager-Karussell", () => {
     expect(wechsel.some((w) => w.teamId === MENSCH)).toBe(false);
   });
 
+  it("wer in dieser Saison gehen musste, übernimmt in derselben Saison keinen anderen Klub", () => {
+    let gs = spielstand(reihen.map((i) => i.teamId));
+    for (let s = 5; s <= 19; s += 1) gs = abschluss(gs, s);
+    const wechsel = gs.seasonState.managerWechsel!;
+    const entlassen = new Set(wechsel.map((w) => w.alterGmId));
+    expect(wechsel.filter((w) => entlassen.has(w.neuerGmId))).toEqual([]);
+  });
+
   it("der Nachfolger hat einen anderen Stil und prägt Kaderziel, Identität und Strategie neu", () => {
     const basis = spielstand(krisenKlubs);
     const teamId = krisenKlubs[1]!;

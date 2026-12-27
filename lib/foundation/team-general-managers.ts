@@ -954,8 +954,16 @@ function stripGeneralManagerSourceNote(sourceNote: string | null | undefined) {
   return base.length ? base : "team_identity";
 }
 
-function erfahrungsBonus(wechsel: readonly ManagerWechselEintrag[]): ReadonlyMap<string, number> {
-  return new Map(wechsel.map((w) => [w.alterGmId, GM_KARUSSELL_ERFAHRUNG_BONUS] as const));
+/**
+ * Wer in einer FRÜHEREN Saison anderswo entlassen wurde, ist bei etwa der Hälfte der Klubs gefragt (fest je Saison, Klub und Manager).
+ * So tauchen bekannte Namen wieder auf, und es kommen trotzdem neue dazu.
+ */
+function erfahrungsBonus(wechsel: readonly ManagerWechselEintrag[], seasonId: string, teamId: string): ReadonlyMap<string, number> {
+  return new Map(
+    wechsel
+      .filter((w) => w.seasonId !== seasonId && hashString(`${seasonId}:${teamId}:${w.alterGmId}:erfahrung`) % 1000 < 500)
+      .map((w) => [w.alterGmId, GM_KARUSSELL_ERFAHRUNG_BONUS] as const),
+  );
 }
 
 /**
@@ -982,10 +990,15 @@ export function waehleNachfolgeGm(input: {
     teamIndex: 0,
     seasonId: input.seasonId,
     identity: input.identity,
-    usedGmIds: new Set([...vergeben, input.alterGmId, ...input.wechsel.filter((w) => w.teamId === input.team.teamId).map((w) => w.alterGmId)]),
+    // Wer in dieser Saison irgendwo gehen musste, pausiert bis zum Sommer: sonst wandert derselbe Manager Woche für Woche weiter.
+    usedGmIds: new Set([
+      ...vergeben,
+      input.alterGmId,
+      ...input.wechsel.filter((w) => w.teamId === input.team.teamId || w.seasonId === input.seasonId).map((w) => w.alterGmId),
+    ]),
     excludedArchetypes: alt ? [alt.archetype] : undefined,
     assignedArchetypeCounts: counts,
-    bonusByGmId: erfahrungsBonus(input.wechsel),
+    bonusByGmId: erfahrungsBonus(input.wechsel, input.seasonId, input.team.teamId),
   }).profile;
 }
 
@@ -1110,7 +1123,7 @@ export function buildTeamGeneralManagerAssignments(
       seasonId,
       identity,
       usedGmIds: gesperrt.length ? new Set([...usedGmIds, ...gesperrt]) : usedGmIds,
-      bonusByGmId: karussell ? erfahrungsBonus(karussell.wechsel) : null,
+      bonusByGmId: karussell ? erfahrungsBonus(karussell.wechsel, seasonId, team.teamId) : null,
       excludedArchetypes:
         isFired && currentProfile ? [currentProfile.archetype] : undefined,
       assignedArchetypeCounts,

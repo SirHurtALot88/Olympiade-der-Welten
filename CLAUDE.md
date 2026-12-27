@@ -150,7 +150,6 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele) | `docs/regeln/start-ziele.md`, `liebling-ziel.md` | Vorstandsziele, Sponsorwahl |
 | Ereignis-Briefe (Welt sperrt „Weiter“), Marketing-Aktionen | `docs/regeln/ereignisse.md`, `marketing-aktionen.md` | Ereignisse, Postfach |
 | Arenabote | `docs/regeln/zeitung.md` | jede Zeitungsänderung |
-|Manager-Karussell|`docs/regeln/manager-karussell.md`|GM|
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Sicherungskopie | `docs/regeln/backup.md` | Backup, Dropbox-Platz |
 | Spieler-Werkstatt | `docs/regeln/spieler-werkstatt.md` | neue Spieler |
@@ -169,5 +168,5 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Spur Menschen (`menschenRegel`) | `docs/regeln/menschen.md` | Beziehungen, Derby, Ansprache, Bewährung, Chronik |
 | Stellschrauben (`@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
 | Leitzins, Dispo (`OLY_ZINSEN`) | `docs/regeln/zinsen.md` | Kredite, Minus |
-| KI: Duelle, Klub-Plan | `docs/regeln/ki-duell.md`, `klub-plan.md` | KI |
+| KI: Duelle, Klub-Plan, GM | `docs/regeln/ki-duell.md`, `klub-plan.md`, `manager-karussell.md` | KI |
 | Glossar: englische Kennung ↔ deutscher Name (Traits, Gebäude) | `docs/regeln/glossar-namen.md` | Chris sagt „Trait“, „Recovery Center“ o. ä. |

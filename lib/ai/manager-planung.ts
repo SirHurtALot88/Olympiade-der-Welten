@@ -7,6 +7,7 @@
  */
 import { KI_KRAEFTE, kiManagerGuete } from "@/lib/ai/ki-kraefte-schonen";
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
+import { MANAGER_GESCHMACK_WERTE, managerGeschmackFuer } from "@/lib/ai/manager-geschmack";
 import type { GameState, KlubPlanBauFokus } from "@/lib/data/olyDataTypes";
 
 export type ManagerPlanungsStil = {
@@ -46,8 +47,13 @@ export function managerPlanungFuer(gameState: GameState, teamId: string): Manage
   const charakter = managerCharakterFuer(gameState, teamId);
   const stufe = klemme((kiManagerGuete(gameState, teamId) - KI_KRAEFTE.gueteMin) / (KI_KRAEFTE.gueteMax - KI_KRAEFTE.gueteMin));
   const neigung = charakter === "taktiker" ? 0.1 : charakter === "draufgaenger" || charakter === "hitzkopf" ? -0.1 : 0;
+  const stil = PLANUNGS_STIL[charakter];
+  // Manager-Karussell: innerhalb desselben Charakters unterscheiden sich GMs bei Kadergröße und Preisklasse.
+  const geschmack = managerGeschmackFuer(gameState, teamId);
   return {
-    ...PLANUNGS_STIL[charakter],
+    ...stil,
+    kaderPlus: stil.kaderPlus + (geschmack ? Math.round(geschmack.kader * geschmack.staerke) : 0),
+    preisFaktor: stil.preisFaktor * (1 + (geschmack ? MANAGER_GESCHMACK_WERTE.preisSpanne * geschmack.preis * geschmack.staerke : 0)),
     charakter,
     weitblick: klemme(0.35 + 0.6 * stufe + neigung),
     sorgfalt: klemme(0.6 + 0.35 * stufe),

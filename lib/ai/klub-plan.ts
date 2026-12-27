@@ -20,6 +20,7 @@ import { fehlkaufKandidaten } from "@/lib/ai/ki-fehlkauf";
 import { kiGeldKaderZiel, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { baueKiSichtKontext, kiSichtAufSpieler } from "@/lib/ai/ki-nebel";
+import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
 import { managerPlanungFuer, type ManagerPlanung } from "@/lib/ai/manager-planung";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
@@ -387,6 +388,16 @@ function wunschListe(input: {
     for (const d of lage.disziplinen) breite += Math.max(0, (werte[d.disciplineId] ?? 0) - (latte.get(d.disciplineId) ?? 0));
     const nutzen = inSchwaechen + (0.3 * breite) / Math.max(1, lage.disziplinen.length);
     if (nutzen > 0) bewertet.push({ spieler, besitzer, disziplin, nutzen });
+  }
+  // MANAGER-GESCHMACK: ordnet die Kandidaten je nach GM um (`manager-geschmack.ts`). Die Lücken und ihre Höchstzahl je Schwäche bleiben.
+  const geschmack = managerGeschmackFuer(gameState, teamId);
+  if (geschmack) {
+    const faktor = geschmackFaktoren(
+      gameState,
+      geschmack,
+      bewertet.map((k) => ({ spieler: k.spieler, marktwert: wissen?.spieler(k.spieler)?.marktwert ?? marktwertFuer(gameState, k.spieler), werte: werteVon(k.spieler) })),
+    );
+    mitGeschmack(bewertet, faktor, (k) => k.disziplin ?? "breite");
   }
   bewertet.sort((a, b) => b.nutzen - a.nutzen || a.spieler.id.localeCompare(b.spieler.id));
 

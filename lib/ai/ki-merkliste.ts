@@ -31,8 +31,9 @@ import { nachfolgerGesuchtFuer } from "@/lib/alter/karriere-vorzeichen-lesen";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
 import { buildStepTeamState, createOrganicPlanStepState } from "@/lib/ai/organic-squad/draft-builder";
-import { SOLIDE_THRESHOLD } from "@/lib/ai/organic-squad/types";
+import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
+import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
 import { mitWerbeBonus } from "@/lib/ai/werbe-wahl";
 import type { GameState, KiMerklisteEintrag, KiMerklisteStufe, KlubPlan, Player, TransferWishlistEntry } from "@/lib/data/olyDataTypes";
 import { KI_MERKLISTE_STUFEN_AB, KI_MERKLISTE_TECHNIK_MAX, kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
@@ -92,10 +93,11 @@ export function berechneKiMerklisteFuerTeam(
   const kasse = planInput.economy.cash;
   const topf = planInput.economy.feeCap;
 
-  const bewertet = planInput.candidates
+  const lohnend = planInput.candidates
     .filter((kandidat) => kandidat.marketValue <= kasse && (topf == null || kandidat.marketValue <= topf))
     .map((kandidat) => ({ kandidat, vorsprung: buyUtility(kandidat, zustand) - stopp }))
-    .filter((zeile) => zeile.vorsprung > 0)
+    .filter((zeile) => zeile.vorsprung > 0);
+  const bewertet = nachManagerGeschmack(gameState, teamId, lohnend)
     .sort((a, b) => b.vorsprung - a.vorsprung || (a.kandidat.playerId < b.kandidat.playerId ? -1 : 1))
     .slice(0, KI_MERKLISTE_TECHNIK_MAX);
   if (bewertet.length === 0) return [];
@@ -129,6 +131,24 @@ export function berechneKiMerklisteFuerTeam(
       stand: matchdayId,
     };
   });
+}
+
+/** MANAGER-GESCHMACK: was sich lohnt, ordnet der GM nach seinem Geschmack (`manager-geschmack.ts`). Ohne die Regel unverändert. */
+function nachManagerGeschmack<T extends { kandidat: OrganicPlayerView; vorsprung: number }>(gameState: GameState, teamId: string, zeilen: T[]): T[] {
+  const geschmack = managerGeschmackFuer(gameState, teamId);
+  if (!geschmack) return zeilen;
+  const spielerJeId = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const gewogen = zeilen.flatMap((zeile) => {
+    const spieler = spielerJeId.get(zeile.kandidat.playerId);
+    return spieler ? [{ zeile, spieler, nutzen: zeile.vorsprung }] : [];
+  });
+  const faktor = geschmackFaktoren(
+    gameState,
+    geschmack,
+    gewogen.map((g) => ({ spieler: g.spieler, marktwert: g.zeile.kandidat.marketValue, werte: g.zeile.kandidat.disciplineRatings })),
+  );
+  mitGeschmack(gewogen, faktor, () => "alle");
+  return gewogen.map((g) => ({ ...g.zeile, vorsprung: g.nutzen }));
 }
 
 /** KLUB_PLAN: die Wünsche in Planreihenfolge als Merkliste; wer inzwischen im eigenen Kader steht, fällt weg. */
