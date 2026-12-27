@@ -583,17 +583,23 @@ export function angebotPaketFuer(
   localRunContext?: Parameters<typeof previewLocalTransfermarktBuy>[0]["localRunContext"],
 ): AngebotPaket | null {
   try {
-    const vorschau = previewLocalTransfermarktBuy({
-      saveId,
-      seasonId: gameState.season.id,
-      teamId: kaeuferTeamId,
-      playerId,
-      purchasePriceOverride: richtpreis,
-      purchasePriceOverrideReason: ANGEBOT_TRANSFER_QUELLE,
-      klubAbloese: true,
-      ...(auslandVertragVon(gameState, playerId) ? { auslandKlubId: auslandVertragVon(gameState, playerId)!.klub.id } : {}),
-      ...(localRunContext ? { localRunContext } : {}),
-    });
+    const rechne = (contractLength?: number) =>
+      previewLocalTransfermarktBuy({
+        saveId,
+        seasonId: gameState.season.id,
+        teamId: kaeuferTeamId,
+        playerId,
+        purchasePriceOverride: richtpreis,
+        purchasePriceOverrideReason: ANGEBOT_TRANSFER_QUELLE,
+        klubAbloese: true,
+        ...(contractLength != null ? { contractLength } : {}),
+        ...(auslandVertragVon(gameState, playerId) ? { auslandKlubId: auslandVertragVon(gameState, playerId)!.klub.id } : {}),
+        ...(localRunContext ? { localRunContext } : {}),
+      });
+    // Gezeigt = gebucht (27.12.): Gehalt und Handgeld gehören zur Wunschlaufzeit, mit der „Standardvertrag“ auch gebucht wird.
+    const entwurf = rechne();
+    const wunschLaufzeit = laufzeitWunschAus(entwurf);
+    const vorschau = wunschLaufzeit === entwurf.contractLength ? entwurf : rechne(wunschLaufzeit);
     const gehalt = vorschau.gehaltMitKlausel ?? vorschau.salary ?? vorschau.expectedSalary;
     if (typeof gehalt !== "number" || !Number.isFinite(gehalt)) return null;
     const rechen = rechenStandFuerKauf(gameState, kaeuferTeamId);
@@ -605,7 +611,7 @@ export function angebotPaketFuer(
     const mindest = mindestGehaltImWechsel(gameState, gameState.rosters.find((eintrag) => eintrag.playerId === playerId));
     return {
       gehalt: runde(Math.max(gehalt, mindest)),
-      laufzeit: laufzeitWunschAus(vorschau),
+      laufzeit: wunschLaufzeit,
       form: vorschau.contractPreference?.shapePreference ?? vorschau.contractShape ?? "balanced",
       standardForm: vorschau.contractShape ?? "balanced",
       handgeld: runde(vorschau.handgeld?.betrag ?? 0),
@@ -1329,6 +1335,9 @@ function fuehreEinsAus(
   // VERTRAGS_PUNKTE: was der Mensch ihm von sich aus angeboten hat (gerechnet auf dem Stand vor dem Verkauf, wie im Gespraech).
   const freiSpieler = einig?.freiwillig ? sicht.players.find((p) => p.id === angebot.playerId) ?? null : null;
   const freiwillig = freiSpieler && einig?.freiwillig ? freiwilligePunkte(sicht, angebot.kaeuferTeamId, freiSpieler, angebot.betrag, forderung?.art ?? null, { rolle: null, ...einig.freiwillig }) : null;
+  // STANDARDVERTRAG: ein Mensch bekommt genau die Laufzeit, die ihm vorher gezeigt wurde (gerechnet, solange er noch beim alten Klub ist).
+  // Ohne diese Angabe buchte der Kauf den Vertragsvorschlag des Spiels (gezeigt 2 Saisons, gebucht 1). Die KI bleibt beim Vorschlag.
+  const standard = !einig && !kiAntwortetFuer(snapshot, angebot.kaeuferTeamId) ? angebotPaketFuer(snapshot, input.saveId, angebot.kaeuferTeamId, angebot.playerId, preis) : null;
   try {
     const verkauf = ausland ? { activePlayerRemoved: true } : executeLocalTransfermarktSell({
       saveId: input.saveId,
@@ -1375,7 +1384,9 @@ function fuehreEinsAus(
             promisedRole: altePromisedRole(einig.rolle),
             rollenFaktor: Math.round(rollenFaktor(aktuell.spieler?.erwartet ?? einig.rolle, einig.rolle, nimmtTieferRolleGelassen(spielerObjekt)) * klauselFaktor(forderung, Boolean(einig.klausel), einig.klauselVielfaches) * (freiwillig?.faktor ?? 1) * 10000) / 10000,
           }
-        : {}),
+        : standard
+          ? { contractLength: standard.laufzeit, contractShape: standard.standardForm }
+          : {}),
       bypassSoldThisSeasonCooldown: true,
       ...(bezahlt ? { vereinbart: true } : {}),
       ...(tausch.gehaltAbgang > 0 ? { tauschGehalt: tausch.gehaltAbgang } : {}),

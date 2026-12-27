@@ -192,6 +192,24 @@ describe("S36 Hol meinen Freund", () => {
     expect(brief(abrechnen(imKader(nach, "L", "p1"), 5)).zusage!.status).toBe("entfallen");
   });
 
+  it("ist der Freund wirklich nicht zu holen, kostet der Wortbruch nichts", () => {
+    const nach = antworten(zustellen(gs(), "S36"), "zusagen");
+    const moralVorher = moral(nach, "p1");
+    const nichtZuHolen: GameState[] = [
+      // Nicht mehr in der Welt (Karriere beendet).
+      { ...nach, players: nach.players.filter((p) => p.id !== "f1") },
+      // Ein anderer Klub hat ihn fest zugesagt.
+      { ...nach, seasonState: { ...nach.seasonState, kaufVormerkungen: [{ playerId: "f1", teamId: "L", zusage: {} }] as never } },
+    ];
+    for (const stand of nichtZuHolen) {
+      const fertig = abrechnen(stand, 11);
+      expect(brief(fertig).zusage!.status).toBe("entfallen");
+      expect(moral(fertig, "p1")).toBe(moralVorher);
+    }
+    // Steht er nur bei einem anderen Klub unter Vertrag, war er zu holen: das Wort ist gebrochen.
+    expect(brief(abrechnen(imKader(nach, "L", "f1"), 11)).zusage!.status).toBe("gebrochen");
+  });
+
   it("über den Saisonwechsel wird in der neuen Saison abgerechnet", () => {
     const nach = antworten(zustellen(gs(), "S36", 15), "zusagen");
     expect(brief(nach).zusage!.kabine).toMatchObject({ fenster: "wechsel" });

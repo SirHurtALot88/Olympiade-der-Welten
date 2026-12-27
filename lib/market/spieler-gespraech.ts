@@ -290,6 +290,7 @@ function entwurfSchreiben(gameState: GameState, saveId: string, angebot: Angebot
     playerId: angebot.playerId,
     playerName: gameState.players.find((p) => p.id === angebot.playerId)?.name ?? "Spieler",
     priorDefianceSurchargePct: alt?.defianceSurchargePct ?? 0,
+    priorGenannteZusage: alt?.genannteZusage,
     preview: {
       expectedSalary: vorschau.expectedSalary ?? null,
       baseExpectedSalary: vorschau.baseExpectedSalary ?? null,
@@ -316,6 +317,7 @@ function entwurfSchreiben(gameState: GameState, saveId: string, angebot: Angebot
       blockingReasons: vorschau.negotiationBlockingReasons ?? [],
       verdict: vorschau.verdict ?? null,
       counterSalary: vorschau.counterSalary ?? null,
+      counterConditions: vorschau.counterConditions ?? null,
       pendingDefianceSurchargePct: vorschau.pendingDefianceSurchargePct ?? 0,
       status,
     },
@@ -331,7 +333,7 @@ function entwurfNeuStart(gameState: GameState, angebot: AngebotVorgangRecord): G
   const neu = drafts.map((eintrag) => {
     if (eintrag.teamId !== angebot.kaeuferTeamId || eintrag.playerId !== angebot.playerId || eintrag.status !== "countered") return eintrag;
     geaendert = true;
-    return { ...eintrag, status: "accepted_pending_confirm" as const, lastCounterSalary: null };
+    return { ...eintrag, status: "accepted_pending_confirm" as const, lastCounterSalary: null, genannteZusage: null };
   });
   return geaendert ? { ...gameState, seasonState: { ...gameState.seasonState, contractNegotiationDrafts: neu } } : gameState;
 }

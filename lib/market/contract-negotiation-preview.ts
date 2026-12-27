@@ -140,6 +140,11 @@ type NegotiationPreviewInput = {
   lastCounterSalary?: number | null;
   /** Das Angebot, auf das dieses Gegenangebot folgte — Bezugspunkt für „du bist entgegengekommen". */
   lastNegotiatedSalary?: number | null;
+  /**
+   * GENANNTE FORDERUNG (27.12., `ContractNegotiationDraft.genannteZusage`): das Gehalt (mit Extra-Handgeld gerechnet), zu dem er für
+   * genau diese Laufzeit und Form schon Ja gesagt hat. Der Aufrufer prüft die Konditionen. Ein Angebot ab dieser Zahl ist eine Zusage.
+   */
+  genannteForderungGehalt?: number | null;
   seasonIdBase?: string | null;
   seasonLabelBase: string;
 };
@@ -2731,7 +2736,8 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
         };
       }
       reasons.push(`Beim Gehalt ist man sich einig — ${pr.er} verhandelt jetzt über Laufzeit/Form statt über Geld.`);
-    } else if (r >= pride) {
+    } else if (r >= pride && O - D * Math.min(rFull, pride) >= 0.02) {
+      // Die Zahl, die er selbst nennt, ist auf Cent gerundet und kann die Kappe um einen Bruchteil uebersteigen: die gilt (unten), keine Absage.
       // Ueber Anspruch + Stolz-Kappe, aber unter der Geld-Schwelle: mehr Geld zu fordern waere
       // fuer ihn selbst unglaubwuerdig (er nennt nie mehr als D*P). Er sagt ehrlich ab, statt
       // eine Zahl zu nennen, die er selbst nicht vertreten kann.
@@ -2829,6 +2835,16 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       }
     }
 
+    // GENANNTE FORDERUNG (27.12.): wozu er schon Ja gesagt hat, gilt. Nur Rückzieher, zu kurze Laufzeit und Schmerzgrenze gehen vor.
+    const genannt = input.genannteForderungGehalt ?? null;
+    if (genannt != null && O >= genannt - 0.005 && verdict !== "accept" && !input.affrontRetreat && !laufzeitBewertung?.abgelehnt && !(boden && offeredSalary < boden.gehalt - 0.005)) {
+      verdict = "accept";
+      counterSalary = null;
+      counterConditions = null;
+      concededFromLastCounter = false;
+      reasons.push(`Das ist, was ${pr.er} selbst verlangt hat. ${pr.Er} sagt zu.`);
+    }
+
     const normalized = calculateNegotiationChances({
       offerRatio: r,
       rReject,
@@ -2914,7 +2930,19 @@ export function buildContractNegotiationDraft(input: {
   preview: ContractNegotiationPreview;
   /** Trotz-Aufschlag des VORHERIGEN Drafts — der neue Wert waechst nur monoton daraus. */
   priorDefianceSurchargePct?: number;
+  /** GENANNTE FORDERUNG aus dem vorherigen Draft; der Aufrufer reicht sie nur weiter, wenn Rolle und Klauseln gleich geblieben sind. */
+  priorGenannteZusage?: ContractNegotiationDraft["genannteZusage"];
+  /** Extra-Handgeld dieser Runde als Gehaltsplus (`handgeldBonus`): seine Zahl galt mit diesem Handgeld. */
+  handgeldBonus?: number | null;
 }): ContractNegotiationDraft {
+  const { preview } = input;
+  const mitHandgeld = (gehalt: number) => roundMoney(gehalt * (1 + (input.handgeldBonus ?? 0)), 2);
+  let genannteZusage = preview.status === "rejected_bad_experience" ? null : input.priorGenannteZusage ?? null;
+  if (preview.status === "countered" && preview.verdict === "counter_money" && preview.counterSalary != null) {
+    genannteZusage = { gehalt: mitHandgeld(preview.counterSalary), contractLength: preview.contractLength, contractShape: preview.contractShape };
+  } else if (preview.status === "countered" && preview.verdict === "counter_conditions" && preview.counterConditions && preview.offeredSalary != null) {
+    genannteZusage = { gehalt: mitHandgeld(preview.offeredSalary), ...preview.counterConditions };
+  }
   return {
     draftId: `contract-draft:${input.seasonId}:${input.teamId}:${input.playerId}`,
     saveId: input.saveId,
@@ -2958,6 +2986,7 @@ export function buildContractNegotiationDraft(input: {
       input.preview.status === "rejected_bad_experience"
         ? 0
         : Math.max(input.priorDefianceSurchargePct ?? 0, input.preview.pendingDefianceSurchargePct ?? 0),
+    genannteZusage,
     updatedAt: new Date().toISOString(),
   };
 }

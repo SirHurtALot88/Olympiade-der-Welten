@@ -277,7 +277,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       return (
         <>
           {knopf("Standardvertrag", () => void handle(playerId, () => angebot("spieler_standard", { angebotId: stand.angebot.id })))}
-          {knopf("Mit ihm verhandeln", () => oeffne.spieler(playerId), "gold")}
+          {knopf("Mit ihm verhandeln", () => kontext.aktionen.kaufAngebot(playerId), "gold")}
         </>
       );
     }
