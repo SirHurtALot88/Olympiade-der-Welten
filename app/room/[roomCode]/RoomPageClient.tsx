@@ -585,8 +585,8 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                   ? "Gesperrt, solange ein Spieltag läuft. Zwischen zwei Spieltagen kannst du wieder umverteilen."
                   : canReassignTeams
                     ? isLobby
-                      ? `Nur der Host · höchstens ${MAX_TEAMS_PER_HUMAN} je Mitspieler`
-                      : `Zwischen den Spieltagen · höchstens ${MAX_TEAMS_PER_HUMAN} je Mitspieler`
+                      ? `Nur der Host · max. ${MAX_TEAMS_PER_HUMAN} je Person`
+                      : `Zwischen Spieltagen · max. ${MAX_TEAMS_PER_HUMAN} je Person`
                     : "Der Host legt fest, wer welche Teams übernimmt."}
               </small>
               {canReassignTeams ? (
@@ -646,7 +646,8 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
 
           <div className="sm-sp" style={{ gridTemplateRows: "auto minmax(0, 1fr)" }}>
             <section className="sm-pan" data-testid="room-flow-controller">
-              <header>
+              {/* „Warten auf Chris, Franky und Ramona“ ist zu dritt breiter als die Zeile: dann bricht die Marke um. */}
+              <header style={{ flexWrap: "wrap" }}>
                 <h2>Spielstand</h2>
                 <small>{isLobby ? "Raum bereit machen" : stand ? standUeberschrift(stand) : "wird gelesen"}</small>
                 <div className="sm-re">
