@@ -17,7 +17,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 - **Schiri:** hart wird nie gepfiffen. Dreckig (Stoß von hinten): Ermahnung, dann Gelb. Heimlich (Trick): Gelb, hat es gewirkt Zeitstrafe. Krass (Nachtreten): Rot mit `sperre:true`. Er sieht gut die Hälfte; übersehen hebt trotzdem die Spannung und den Frust des Opfers. Zweite Verwarnung = Zeitstrafe, zweite Zeitstrafe = Rot.
 - **Duell:** eine große Szene zur Zeit. Gelb für den, der anfängt, der andere wird ermahnt (`duellKarten`: `"beide"` für Hockey, `"keine"` für TDM).
 - **Duell im Bild:** die Schläge gehen abwechselnd (Anfänger zuerst, jeder gleich oft): ausholen, zustoßen, zurückweichen, Pause. Nur ein Treffer kostet Kraft („DANEBEN“ sonst).
-- **Platz ums Duell** (`DS.buehneM`, 4 m): dort beginnt nichts Neues, was nebenan läuft, endet sofort, wer da steht, geht zur Seite (Wunsch `abstand`) und schaut zu.
+- **Platz ums Duell** (4 m, je Disziplin `buehneM`): dort beginnt nichts Neues, was nebenan läuft, endet sofort, wer da steht, geht zur Seite (Wunsch `abstand`) und schaut zu. Wer an seiner Sache arbeitet (`bleibt(u)` → `true`, z. B. der Rätsler in I-Spy), muss nicht weichen und verliert keinen Zug; Neues anfangen darf er dort trotzdem nicht.
 - Prügeln gibt nie Punkte.
 - **Eigener Mann als Ziel:** Standard zu. Nur mit `erlaubt("eigener",a,b) === true` und ab 70 Frust; nie Duell, Stoß von hinten oder Trick, höchstens eine Ermahnung, die anderen gehen nur dazwischen.
 - **Frust je Spieler** (getrennt von der Spannung je Paar): wächst durch `dsFrustMelde(d,u,menge,grund,wegen)`, schneller bei Reizbaren (Ehrgeiz, Disziplin, Nerven, Aggressivität), kühlt ab. Reaktion nach Charakter: Vulkan, Antreiber, Stiller, dazwischen. Stufen 1 Abwinken, 2 Ausbruch, 3 Alleingang, 4 Aufgeben (nur im letzten Fünftel, `spielAnteil`); ab Stufe 2 höchstens einmal je Team und nie während eines Duells. **Bisher nur mitgeschrieben** (`d.ausbrueche`, Ereignis `ausbruch`), ohne Bild und Wirkung.
@@ -40,7 +40,7 @@ Dazu je nach Sport:
 - `foul(art,a,b,{dreckig})` → `null`, `"dreckig"`, `"heimlich"` oder `"krass"`: Was ist hier ein Foul? In Showcase, Eiskunstlauf, Tennis oder Schach schon der offene Stoß. Ohne `foul`: hart nie, dreckig schon.
 - **Nur ein Schiri:** Hat die Disziplin schon einen (Showcase, TDM, Zeitfahren), ersetzt `urteil({u,gegen,sorte,grund,gewirkt,abstandM})` → `"gelb"`, `"zeit"`, `"rot"`, `"ermahnung"` oder `null` den eigenen samt Hochzählen. Ohne `urteil`: `sehChance(u,sorte)`, Kartenliste `d.karten` (Form wie `kartenAusProtokoll`, ohne Ermahnungen).
 - `schiri(vorfall)` führt Strafen aus (der Kern sperrt selbst nur bei Rot). Gibt es `false` zurück (z. B. zu wenige Spieler), wird nur ermahnt. `strafeS(karte)` = Sekunden, die die Strafe das Team kostet.
-- `duellKarten`, `dauer {tackling,rangelei,duell,abschirmen,hilfe}` (Sekunden, Zahl oder [von,bis]; ein Duell von 8 bis 15 s passt nicht überall), `vomPlatz(u)`, `spielAnteil()`, `melde(ereignis)`, `ausbruch(e)`, `muede(u)`.
+- `buehneM`, `bleibt(u)`, `duellKarten`, `dauer {tackling,rangelei,duell,abschirmen,hilfe}` (Sekunden, Zahl oder [von,bis]; ein Duell von 8 bis 15 s passt nicht überall), `vomPlatz(u)`, `spielAnteil()`, `melde(ereignis)`, `ausbruch(e)`, `muede(u)`.
 
 **Uhr und Kosten:** `dt` in `dsTakt` sind Zuschauersekunden. `kosten` ist für Disziplinen mit Zügen oder Durchgängen. Läuft die Disziplin in Echtzeit (Hockey), ist die gebundene Zeit schon der Verlust: dann `kosten.sek` **nicht** zusätzlich abziehen, sonst zahlt der Spieler doppelt.
 

@@ -660,4 +660,43 @@ describe("Dirty Sport: Kern", () => {
     expect(arten.has("schutz")).toBe(true);
     expect(abgewehrt).toBeGreaterThan(0);
   });
+
+  /** Zwei Hitzkoepfe im Duell, daneben (2 m) einer, der nur seine Arbeit macht. */
+  function duellMitNachbar(extra: any) {
+    for (let saat = 1; saat <= 40; saat++) {
+      const { d, f } = platz(
+        saat,
+        [
+          { name: "A", seite: "gold", x: 0, p: HITZKOPF(60) },
+          { name: "B", seite: "blau", x: 1, p: HITZKOPF(55) },
+          { name: "N", seite: "gold", x: 0.5, y: 2 },
+        ],
+        extra,
+      );
+      K.dsReiz(d, "stoss", f[0], f[1], 4);
+      for (let t = 0; t < 400 && !d.szenen.some((s: any) => s.art === "duell"); t++) {
+        K.dsTakt(d, 0.1);
+        K.dsGelegenheit(d, f[0], f[1]);
+      }
+      if (d.szenen.some((s: any) => s.art === "duell")) return { d, f };
+    }
+    throw new Error("kein Duell zustande gekommen");
+  }
+
+  it("Platz ums Duell ist je Disziplin einstellbar, Standard 4 m", () => {
+    const weit = duellMitNachbar({});
+    expect(K.dsWunsch(weit.d, weit.f[2])?.art).toBe("abstand");
+    const eng = duellMitNachbar({ buehneM: 1.5 });
+    expect(K.dsNaheBuehne(eng.d, eng.f[2])).toBe(false);
+    expect(K.dsWunsch(eng.d, eng.f[2])?.art).not.toBe("abstand");
+  });
+
+  it("wer an seiner Sache bleibt, muss nicht weichen, faengt dort aber nichts Neues an", () => {
+    const { d, f } = duellMitNachbar({ bleibt: (u: any) => u.name === "N" });
+    expect(K.dsNaheBuehne(d, f[2])).toBe(true);
+    expect(K.dsWunsch(d, f[2])).toBeNull();
+    expect(K.dsPose(d, f[2])).toBeNull();
+    expect(K.dsGelegenheit(d, f[2], f[1])).toBeNull();
+    expect(K.dsTrick(d, f[2], f[1], { amZiel: true })).toBeNull();
+  });
 });

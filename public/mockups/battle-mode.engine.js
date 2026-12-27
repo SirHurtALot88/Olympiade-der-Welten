@@ -12342,6 +12342,7 @@
   //   (data/generated/figuren-eingebackenes-blut.json), er bekommt statt Liegen eine andere Bewegung,
   //   urteil({u,gegen,sorte,grund,gewirkt,abstandM}) -> "gelb"|"zeit"|"rot"|"ermahnung"|null: ersetzt den eigenen Schiri (vorhandener Schiri-Kern der Disziplin),
   //   foul(art,a,b,{dreckig}) -> null|"dreckig"|"heimlich"|"krass": was hier ein Foul ist, dauer {tackling,rangelei,duell,abschirmen,hilfe} in Sekunden (Zahl oder [von,bis]),
+  //   buehneM (Platz um ein Duell, Standard DS.buehneM), bleibt(u) -> true: er bleibt an seiner Sache und muss nicht weichen,
   //   strafeS(karte) -> Sekunden, die eine Strafe das eigene Team kostet, vomPlatz(u) -> bool, spielAnteil() -> 0..1 (fuer "Aufgeben"), ausbruch(e)
   //   (alles ausser saat, ort und frei ist optional). `dt` in dsTakt sind ZUSCHAUERSEKUNDEN.
   function dsNeu(c){
@@ -12417,10 +12418,13 @@
   function dsGebunden(d,u){ return !!(dsSzeneVon(d,u)||dsHelferVon(d,u)||dsBenommen(d,u)>0||dsRaus(d,u)); }
   // DIE BUEHNE: um ein laufendes Duell bleibt Platz (DS.buehneM). Wer dort steht und nicht mitmacht, faengt nichts an und wird nicht angegangen.
   function dsDuellMitte(d,s){ const a=d.c.ort(s.a), b=d.c.ort(s.b); return {x:(a.x+b.x)/2, y:(a.y+b.y)/2}; }
+  const dsBuehneM=(d)=>d.c.buehneM??DS.buehneM;
+  // Wer an seiner Sache bleibt (`c.bleibt`), muss nicht weichen und gafft nicht; Neues anfangen darf er am Duell trotzdem nicht.
+  const dsBleibt=(d,u)=>!!(d.c.bleibt&&d.c.bleibt(u));
   function dsNaheBuehne(d,u){
     const g=dsGross(d); if(!g||g.a===u||g.b===u)return false;
     const m=dsDuellMitte(d,g), o=d.c.ort(u);
-    return Math.hypot(o.x-m.x,o.y-m.y)<DS.buehneM;
+    return Math.hypot(o.x-m.x,o.y-m.y)<dsBuehneM(d);
   }
   const dsBereit=(d,u)=>!dsGebunden(d,u)&&d.c.frei(u)!==false&&!dsNaheBuehne(d,u);
   // Was die beiden voneinander halten (-100..+100, der schlechtere Blick zaehlt).
@@ -12526,7 +12530,7 @@
       const g=dsGross(d), m=g?dsDuellMitte(d,g):null;
       let z=heim;
       // Beim Duell schaut er von der Seite zu (im Raute-Bild quer = Richtung (1,-1)), auf der Seite, auf der er schon ist.
-      if(m){ const seite=(r.x-r.y)>=(m.x-m.y)?1:-1, h=(DS.buehneM-0.6)*0.707; z={x:m.x+seite*h, y:m.y-seite*h}; }
+      if(m){ const seite=(r.x-r.y)>=(m.x-m.y)?1:-1, h=Math.max(1.5,dsBuehneM(d)-0.6)*0.707; z={x:m.x+seite*h, y:m.y-seite*h}; }
       gehe(z);
       r.blick=m;
     }
@@ -12708,7 +12712,7 @@
     const s=dsSzene(d,"duell",a,b,T.vorlaufS+anzahl*T.schlagS+0.4,{kraft:new Map([[a,1],[b,1]]), schlaege:[], anzahl, naechster:T.vorlaufS+T.treffS, schuetzt, anfaenger:anfaenger??a});
     d.nachbild=null;
     // Was nebenan noch laeuft, ist damit vorbei (Ausgang wie gerechnet, aber kein Aufhelfen mitten im Bild).
-    const m=dsDuellMitte(d,s), nah=(u)=>{ const o=d.c.ort(u); return Math.hypot(o.x-m.x,o.y-m.y)<DS.buehneM; };
+    const m=dsDuellMitte(d,s), nah=(u)=>{ const o=d.c.ort(u); return Math.hypot(o.x-m.x,o.y-m.y)<dsBuehneM(d); };
     for(const x of d.szenen.slice()){
       if(x===s||!(nah(x.a)||nah(x.b)))continue;
       d.szenen=d.szenen.filter(y=>y!==x);
@@ -12818,9 +12822,9 @@
   // DER WUNSCH an die Bewegung der Disziplin: null (sie macht ihr Eigenes) oder {art:"hin"|"weg"|"hinter"|"schutz", gegner, hinter, punkt:{x,y}} in Metern.
   // Die Disziplin laeuft zum Punkt, so weit ihr Platz es erlaubt; "hin" und "schutz" sind erfuellt, sobald beide wirklich nebeneinander stehen.
   function dsWunsch(d,u){
-    if(dsNaheBuehne(d,u)&&!dsSzeneVon(d,u)&&!(dsBenommen(d,u)>0)&&!dsRaus(d,u)){
+    if(dsNaheBuehne(d,u)&&!dsBleibt(d,u)&&!dsSzeneVon(d,u)&&!(dsBenommen(d,u)>0)&&!dsRaus(d,u)){
       // Platz machen: vom Duell weg bis an den Rand der Buehne. Wohin genau er kann, weiss die Disziplin.
-      const g=dsGross(d), m=dsDuellMitte(d,g), o=d.c.ort(u), dx=o.x-m.x, dy=o.y-m.y, l=Math.hypot(dx,dy), r=DS.buehneM+0.2;
+      const g=dsGross(d), m=dsDuellMitte(d,g), o=d.c.ort(u), dx=o.x-m.x, dy=o.y-m.y, l=Math.hypot(dx,dy), r=dsBuehneM(d)+0.2;
       return {art:"abstand", gegner:g.a, hinter:null, punkt:l>0.05?{x:m.x+dx/l*r, y:m.y+dy/l*r}:{x:m.x+r*0.7, y:m.y+r*0.7}};
     }
     const h=dsHelferVon(d,u), w=h?{art:"schutz",gegner:h.gegen,hinter:h.opfer}:d.wuensche.get(u);
@@ -13081,7 +13085,7 @@
     if(f&&dsBenommen(d,u)>0)return {pose:f.liegt?"tod":"treffer", seit:1, zu:null, zittern:f.liegt?0:0.5};
     // Zuschauen: wer am Rand der Buehne steht, schaut zum Duell.
     const g=dsGross(d);
-    if(g&&f&&!f.raus&&dsAbstand(d.c.ort,u,g.a)<DS.buehneM+2)return {pose:"steh", seit:0, zu:g.a, zittern:0};
+    if(g&&f&&!f.raus&&!dsBleibt(d,u)&&dsAbstand(d.c.ort,u,g.a)<dsBuehneM(d)+2)return {pose:"steh", seit:0, zu:g.a, zittern:0};
     return null;
   }
   // Zaehlung je Spieler (Name -> Zaehler), fuer Zusammenfassung und spaeter den Verletzungswurf.
