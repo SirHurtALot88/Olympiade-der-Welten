@@ -95,6 +95,7 @@ export function AssistentinKarte(props: {
   const gesperrt = props.gesperrt || schreibt;
 
   const hinweis = grosserHinweis(gameState, team.teamId);
+  const erledigt = hinweis ? null : quittung(gameState, team.teamId);
   const merken = erinnerungen(gameState, team.teamId);
   const anfragen = bereich.vertraege ? sortierteAnfragen(gameState, team.teamId) : null;
   const anfrageText = anfragen ? anfragenZeile(anfragen) : null;
@@ -146,8 +147,18 @@ export function AssistentinKarte(props: {
         <div className="assi-kopf">
           {portrait ? <OptimizedMediaImage className="assi-portrait" src={portrait} alt="" fallbackLabel="A" loading="eager" /> : null}
           <div className={`assi-blase${hinweis ? " is-hinweis" : ""}`}>
-            <p data-testid="assistentin-satz">„{hinweis?.satz ?? quittung(gameState, team.teamId) ?? satz}“</p>
+            <p data-testid="assistentin-satz">„{hinweis?.satz ?? erledigt?.satz ?? satz}“</p>
             {hinweis ? <small data-testid="assistentin-grund">{hinweis.grund}</small> : null}
+            {erledigt ? (
+              <small>
+                Von Hand aufstellen kannst du trotzdem.
+                {erledigt.zurueck ? (
+                  <button type="button" className="assi-zurueck" disabled={gesperrt} data-testid="assistentin-doch-nicht" onClick={() => void schicke({ hinweis: { schluessel: erledigt.zurueck, antwort: "doch_nicht" } })}>
+                    Doch nicht
+                  </button>
+                ) : null}
+              </small>
+            ) : null}
           </div>
         </div>
         {hinweis ? (

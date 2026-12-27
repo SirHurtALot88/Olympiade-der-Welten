@@ -7411,7 +7411,18 @@ export type AssistentVorgaben = {
 };
 
 /** „Soll pausieren“ (`lib/assistent/pausen-marke.ts`): gilt nur an diesem Spieltag. */
-export type PausenMarke = { teamId: string; seasonId: string; matchdayId: string; playerId: string; grund: string };
+export type PausenMarke = {
+  teamId: string;
+  seasonId: string;
+  matchdayId: string;
+  playerId: string;
+  grund: string;
+  /** Für „Doch nicht“: der Hinweis, der die Marke gesetzt hat, und die Plätze, die dabei frei wurden. */
+  hinweis?: string;
+  raus?: LineupDraftEntry[];
+  /** Wer laut Vorschlag am besten einspringt. */
+  einspringer?: string;
+};
 
 export type AssistentOffen = {
   art: "vertrag" | "gebaeude";

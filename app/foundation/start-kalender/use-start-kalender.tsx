@@ -268,7 +268,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
         const bild = player ? getPlayerPortraitMediaModel(player) : null;
         return { src: bild?.src ?? null, kuerzel: bild?.initials ?? "?" };
       }}
-      assistentin={lage ? { bild: assistentinPortrait(gameState), satz: hinweis?.satz ?? quittung(gameState, teamId) ?? lage.satz, fragt: hinweis != null, ruhen: lage.ruhen } : null}
+      assistentin={lage ? { bild: assistentinPortrait(gameState), satz: hinweis?.satz ?? quittung(gameState, teamId)?.satz ?? lage.satz, fragt: hinweis != null, ruhen: lage.ruhen } : null}
       assistentinKarte={
         lage ? (
           <AssistentinKarte

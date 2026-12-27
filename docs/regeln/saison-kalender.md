@@ -81,8 +81,8 @@ Ausbau der Delegation, nur Spiele mit Kalender. Der Mensch setzt je Team Grenzen
 Chris, 27.12., wörtlich: „Punkt 1 finde ich super. Punkt 2 finde ich auch super.“ (an Zusagen und Fristen erinnern, vor dem Spieltag warnen, auch wegen müder Topspieler vor Derby oder Paradedisziplin), „Punkt 3 finde ich auch gut“ (Anfragen sortieren). Kein Flüstern beim Verhandeln. Zum Übernehmen: nicht in der Aufstellung, markiert, „aber man trotzdem ja die Möglichkeit hat, es trotzdem zu tun“.
 
 - Höchstens ein großer Satz je Kalenderwoche, der wichtigste zuerst; „So machen“ und „Lass mal“ lassen sie bis zur nächsten Woche ruhen (außer es brennt: Verletzter aufgestellt, zu wenig Fitte). Ohne Anlass schweigt sie.
-- Sie liest drei Spieltag-Wochen voraus, nur Wissen des Menschen; nie etwas über ein Karriereende.
-- **„Soll pausieren“** (`seasonState.pausenMarken`, je Team und Spieltag): der Spieler verlässt die offene Aufstellung, der Platz bleibt frei. „Lücken füllen“, „Beste Aufstellung“ und die Aufstellungs-KI nehmen ihn nur, wenn sonst ein Platz leer bliebe. Selbst aufstellen löscht die Marke.
+- Sie liest drei Spieltag-Wochen voraus, nur Wissen des Menschen, und nennt dieselbe Erschöpfung wie die Taktik-Seite; nie etwas über ein Karriereende.
+- **„Soll pausieren“** (`seasonState.pausenMarken`, je Team und Spieltag): der Spieler verlässt die offene Aufstellung, der Platz bleibt frei. „Lücken füllen“, „Beste Aufstellung“ und die Aufstellungs-KI nehmen ihn nur, wenn sonst ein Platz leer bliebe. Selbst aufstellen löscht die Marke. Danach bestätigt sie („Erledigt, X pausiert heute. Y kann einspringen.“); „Doch nicht“ nimmt Marke und freien Platz zurück.
 - Anfragen: die zwei ernsten liegen oben; unter der Grenze des Menschen (`anfragenAbProzent`, Standard aus) sagt sie nach dem Spieltag ab, auch in der Winterpause statt der 85 %. Selbst ausgeschriebene und laufende Verhandlungen bleiben.
 
 ## Startseite mit Kalender (P8, `app/foundation/start-kalender/`)

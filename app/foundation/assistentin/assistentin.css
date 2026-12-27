@@ -15,6 +15,7 @@
 .assi .assi-blase p { margin: 0; font-size: 1.1em; line-height: 1.35; }
 .assi .assi-blase.is-hinweis p { font-size: 1.3em; color: #f4e6c4; }
 .assi .assi-blase small { color: #9aa7ba; line-height: 1.35; }
+.assi .assi-zurueck { margin-left: 0.8em; padding: 0; border: 0; background: none; color: #f0c35a; font: inherit; text-decoration: underline; cursor: pointer; }
 .assi .assi-knoepfe { display: flex; align-items: center; gap: 0.6em; margin-bottom: 0.4em; }
 .assi .assi-knoepfe button, .assi .assi-anfrage button { padding: 0.5em 1.1em; border-radius: 7px; border: 1px solid rgba(244, 230, 196, 0.3); background: #151c29; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .assi .assi-knoepfe button:disabled { opacity: 0.4; cursor: default; }

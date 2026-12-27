@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { loeschePausenMarken, pausenMarkenFuer, sollPausieren } from "@/lib/assistent/pausen-marke";
-import { beantworteHinweis, grosserHinweis, unterDerGrenze } from "@/lib/assistent/vorausschau";
+import { beantworteHinweis, grosserHinweis, quittung, unterDerGrenze } from "@/lib/assistent/vorausschau";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { resetDatabaseForTests } from "@/lib/persistence/sqlite";
@@ -63,6 +63,11 @@ describe("Assistentin denkt mit", () => {
     expect(danach.seasonState.lineupDrafts![0]!.entries.map((e) => e.playerId)).toEqual([kader[1]]);
     expect(danach.players).toBe(mitListe.players);
     expect(grosserHinweis(danach, teamId)).toBeNull();
+    // „Doch nicht“ stellt alles wieder her.
+    const zurueck = beantworteHinweis(danach, teamId, quittung(danach, teamId)!.zurueck!, "doch_nicht")!;
+    expect(pausenMarkenFuer(zurueck, teamId, heute)).toEqual([]);
+    expect(zurueck.seasonState.lineupDrafts![0]!.entries.map((e) => e.playerId).sort()).toEqual([kader[0], kader[1]].sort());
+    expect(grosserHinweis(zurueck, teamId)).not.toBeNull();
     // Von Hand aufgestellt: die Marke ist weg.
     expect(pausenMarkenFuer(loeschePausenMarken(danach, teamId, heute, [kader[0]!]), teamId, heute)).toEqual([]);
   });

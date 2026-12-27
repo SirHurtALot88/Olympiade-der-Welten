@@ -15,7 +15,7 @@ type AssistentBody = {
   teamId?: string;
   /** Die neuen Grenzen dieses Teams, immer vollstaendig. */
   vorgaben?: unknown;
-  /** Antwort auf den großen Hinweis („So machen“ bzw. „Lass mal“). */
+  /** Antwort auf den großen Hinweis („So machen“, „Lass mal“ bzw. „Doch nicht“). */
   hinweis?: { schluessel?: string; antwort?: string };
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     const teamId = body.teamId?.trim() ?? "";
 
     if (source === "prisma") return NextResponse.json({ success: false, error: "prisma_read_only" }, { status: 409 });
-    const antwort = body.hinweis?.antwort === "so_machen" || body.hinweis?.antwort === "lass_mal" ? body.hinweis.antwort : null;
+    const antwort = body.hinweis?.antwort === "so_machen" || body.hinweis?.antwort === "lass_mal" || body.hinweis?.antwort === "doch_nicht" ? body.hinweis.antwort : null;
     const schluessel = body.hinweis?.schluessel?.trim() ?? "";
     if (!saveId || !teamId || (!(antwort && schluessel) && (!body.vorgaben || typeof body.vorgaben !== "object"))) {
       return NextResponse.json({ success: false, error: "missing_fields" }, { status: 400 });

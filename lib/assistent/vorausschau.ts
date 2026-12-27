@@ -6,11 +6,12 @@
  * Höchstens EIN großer Satz je Woche; „Lass mal“ und „So machen“ lassen sie bis zur nächsten Woche ruhen (außer es brennt).
  */
 import { assistentFuer, mitAssistentStand, assistentWocheNr } from "@/lib/assistent/assistent-stand";
-import { pausenMarkenFuer, setzePausenMarke, sollPausieren } from "@/lib/assistent/pausen-marke";
+import { loeschePausenMarken, pausenMarkenFuer, setzePausenMarke, sollPausieren } from "@/lib/assistent/pausen-marke";
 import type { GameState, LineupDraft, Player } from "@/lib/data/olyDataTypes";
 import { angeboteAnVerkaeufer, angeboteDerSaison } from "@/lib/market/angebot-lesen";
 import { istGelistet } from "@/lib/market/transferliste";
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
+import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { derbyGegnerAm } from "@/lib/rivalries/derby";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
@@ -34,6 +35,7 @@ export type Hinweis = {
   grund: string;
   aktion: HinweisAktion | null;
   playerId?: string;
+  einspringer?: string;
 };
 
 export type AnfrageZeile = { angebotId: string; playerId: string; name: string; klub: string; betrag: number; marktwert: number };
@@ -85,7 +87,7 @@ function kommendeSpieltage(gameState: GameState, teamId: string): Spieltag[] {
 
 type Mann = { player: Player; fatigue: number; verletztBis: number | null };
 
-function kader(gameState: GameState, teamId: string): Mann[] {
+function kader(gameState: GameState, teamId: string, matchdayId: string): Mann[] {
   const ids = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
   const verletzt = new Map<string, number>();
   for (const e of gameState.seasonState.playerAvailabilityState ?? []) {
@@ -95,7 +97,12 @@ function kader(gameState: GameState, teamId: string): Mann[] {
   }
   return gameState.players
     .filter((p) => ids.has(p.id))
-    .map((player) => ({ player, fatigue: Math.round(player.fatigue ?? 0), verletztBis: verletzt.get(player.id) ?? null }));
+    // Dieselbe Erschöpfung, die die Taktik-Seite zeigt.
+    .map((player) => ({
+      player,
+      fatigue: Math.round(getPlayerAvailabilityView(gameState, player.id, teamId, matchdayId).fatigue ?? player.fatigue ?? 0),
+      verletztBis: verletzt.get(player.id) ?? null,
+    }));
 }
 
 /** Verletzt am Spieltag `matchdayId`? `injuryUntilMatchday` ist der erste Spieltag, an dem er wieder kann. */
@@ -118,15 +125,17 @@ function ersatz(gameState: GameState, leute: Mann[], tag: Spieltag, disziplinId:
   return rangfolge(leute, disziplinId).find((m) => !ohne.has(m.player.id) && !fehltAm(gameState, m, tag.matchdayId) && m.fatigue < UEBERLASTUNG_SCHWELLE) ?? null;
 }
 
-function einspringer(gameState: GameState, teamId: string, leute: Mann[], tag: Spieltag, playerId: string): string {
+function einspringer(gameState: GameState, teamId: string, leute: Mann[], tag: Spieltag, playerId: string): string | undefined {
   const liste = offeneAufstellung(gameState, teamId, tag.matchdayId)?.entries ?? [];
   const eintrag = liste.find((e) => e.playerId === playerId);
   const mann = leute.find((m) => m.player.id === playerId)!;
   const disziplin = eintrag?.disciplineId ?? [...tag.disziplinen].sort((a, b) => wert(mann, b.id) - wert(mann, a.id))[0]?.id;
-  if (!disziplin) return "";
+  if (!disziplin) return undefined;
   const nehmer = ersatz(gameState, leute, tag, disziplin, new Set([playerId, ...liste.map((e) => e.playerId)]));
-  return nehmer ? ` Am besten springt ${nehmer.player.name} ein.` : "";
+  return nehmer?.player.name;
 }
+
+const springtEin = (name: string | undefined) => (name ? ` Am besten springt ${name} ein.` : "");
 
 /** Alle Hinweise, der wichtigste zuerst; welcher gezeigt wird, entscheidet `grosserHinweis`. */
 export function alleHinweise(gameState: GameState, teamId: string): Hinweis[] {
@@ -134,7 +143,7 @@ export function alleHinweise(gameState: GameState, teamId: string): Hinweis[] {
   const tage = kommendeSpieltage(gameState, teamId);
   const heute = tage[0];
   if (!heute) return [];
-  const leute = kader(gameState, teamId);
+  const leute = kader(gameState, teamId, heute.matchdayId);
   const aus: Hinweis[] = [];
   const liste = offeneAufstellung(gameState, teamId, heute.matchdayId);
   const aenderbar = !liste || liste.status === "draft" || liste.status === "submitted";
@@ -144,11 +153,13 @@ export function alleHinweise(gameState: GameState, teamId: string): Hinweis[] {
     for (const e of liste.entries) {
       const m = leute.find((x) => x.player.id === e.playerId);
       if (!m || !fehltAm(gameState, m, heute.matchdayId)) continue;
+      const fuer = einspringer(gameState, teamId, leute, heute, m.player.id);
       aus.push({
+        einspringer: fuer,
         schluessel: `verletzt:${heute.matchdayId}:${m.player.id}`,
         brennt: true,
         satz: `${m.player.name} ist verletzt, steht aber noch in der Aufstellung. Ich würde ${m.player.name} rausnehmen.`,
-        grund: `Verletzt heißt nicht einsetzbar.${einspringer(gameState, teamId, leute, heute, m.player.id)}`,
+        grund: `Verletzt heißt nicht einsetzbar.${springtEin(fuer)}`,
         aktion: { art: "pausieren", playerId: m.player.id, matchdayId: heute.matchdayId },
         playerId: m.player.id,
       });
@@ -187,12 +198,14 @@ export function alleHinweise(gameState: GameState, teamId: string): Hinweis[] {
           const anlass = tag.derby ? `Derby mit ${d.name}` : tag.stark ? `ein starker Gegner in ${d.name}` : d.name;
           const rang = gewicht * 1000 - tag.abstand * 100 + wert(m, d.id);
           if (beste && beste.gewicht >= rang) continue;
+          const fuer = einspringer(gameState, teamId, leute, heute, m.player.id);
           beste = {
+            einspringer: fuer,
             gewicht: rang,
             schluessel: `pause:${heute.matchdayId}:${m.player.id}`,
             brennt: false,
             satz: `${m.player.name} ist platt, und ${wann(tag.abstand)} ${tag.derby || tag.stark ? "ist" : "kommt"} ${anlass}. Ich würde ${m.player.name} heute draußen lassen.`,
-            grund: `Müdigkeit ${m.fatigue}, in ${d.name} ${rolle} (${komma(wert(m, d.id))}).${einspringer(gameState, teamId, leute, heute, m.player.id)}`,
+            grund: `Erschöpfung ${m.fatigue}, in ${d.name} ${rolle} (${komma(wert(m, d.id))}).${springtEin(fuer)}`,
             aktion: { art: "pausieren", playerId: m.player.id, matchdayId: heute.matchdayId },
             playerId: m.player.id,
           };
@@ -242,15 +255,50 @@ function lassRuhen(gameState: GameState, teamId: string, schluessel: string): Ga
 }
 
 /** Was sie nach „So machen“ sagt, solange die Marke dieses Spieltags steht; sonst `null`. */
-export function quittung(gameState: GameState, teamId: string): string | null {
-  const namen = pausenMarkenFuer(gameState, teamId, gameState.matchdayState.matchdayId).map(
-    (m) => gameState.players.find((p) => p.id === m.playerId)?.name ?? m.playerId,
-  );
-  if (namen.length === 0) return null;
-  return `Gemerkt: ${namen.join(" und ")} ${namen.length === 1 ? "pausiert" : "pausieren"} heute. Aufstellen kannst du trotzdem.`;
+export function quittung(gameState: GameState, teamId: string): { satz: string; zurueck: string | null } | null {
+  const marken = pausenMarkenFuer(gameState, teamId, gameState.matchdayState.matchdayId);
+  const letzte = marken.at(-1);
+  if (!letzte) return null;
+  const namen = marken.map((m) => gameState.players.find((p) => p.id === m.playerId)?.name ?? m.playerId);
+  const ein = letzte.einspringer ? ` ${letzte.einspringer} kann einspringen.` : "";
+  return {
+    satz: `Erledigt, ${namen.join(" und ")} ${namen.length === 1 ? "pausiert" : "pausieren"} heute.${ein}`,
+    zurueck: letzte.hinweis ?? null,
+  };
 }
 
-export type HinweisAntwort = "so_machen" | "lass_mal";
+export type HinweisAntwort = "so_machen" | "lass_mal" | "doch_nicht";
+
+function mitAufstellung(gameState: GameState, liste: LineupDraft, entries: LineupDraft["entries"]): GameState {
+  return {
+    ...gameState,
+    seasonState: {
+      ...gameState.seasonState,
+      lineupDrafts: (gameState.seasonState.lineupDrafts ?? []).map((d) => (d === liste ? { ...d, entries, updatedAt: new Date().toISOString() } : d)),
+    },
+  };
+}
+
+/** „Doch nicht“: Marke weg, der Spieler zurück auf seinen Platz (wenn er noch frei ist), der Hinweis darf wieder kommen. */
+function nimmZurueck(gameState: GameState, teamId: string, schluessel: string): GameState | null {
+  const matchdayId = gameState.matchdayState.matchdayId;
+  const marke = pausenMarkenFuer(gameState, teamId, matchdayId).find((m) => m.hinweis === schluessel);
+  const stand = assistentFuer(gameState, teamId)?.stand;
+  if (!marke || !stand) return null;
+  let neu = loeschePausenMarken(gameState, teamId, matchdayId, [marke.playerId]);
+  const liste = offeneAufstellung(neu, teamId, matchdayId);
+  if (liste && (liste.status === "draft" || liste.status === "submitted")) {
+    const frei = (marke.raus ?? []).filter(
+      (alt) =>
+        !liste.entries.some(
+          (e) => e.playerId === alt.playerId || (e.disciplineId === alt.disciplineId && e.disciplineSide === alt.disciplineSide && e.slotIndex === alt.slotIndex),
+        ),
+    );
+    if (frei.length > 0) neu = mitAufstellung(neu, liste, [...liste.entries, ...frei]);
+  }
+  if (!stand.ruht) return neu;
+  return mitAssistentStand(neu, teamId, { ...stand, ruht: { ...stand.ruht, schluessel: stand.ruht.schluessel.filter((s) => s !== schluessel) } });
+}
 
 /**
  * Antwort auf den Hinweis, gegen den frischen Stand gerechnet (gezeigt = gebucht). „So machen“ ändert genau eine Sache: die Marke
@@ -258,23 +306,15 @@ export type HinweisAntwort = "so_machen" | "lass_mal";
  * `null`: den Hinweis gibt es so nicht mehr.
  */
 export function beantworteHinweis(gameState: GameState, teamId: string, schluessel: string, antwort: HinweisAntwort): GameState | null {
+  if (antwort === "doch_nicht") return nimmZurueck(gameState, teamId, schluessel);
   const hinweis = grosserHinweis(gameState, teamId);
   if (!hinweis || hinweis.schluessel !== schluessel) return null;
   if (antwort === "lass_mal" || hinweis.aktion?.art !== "pausieren") return lassRuhen(gameState, teamId, schluessel);
   const { playerId, matchdayId } = hinweis.aktion;
-  let stand = setzePausenMarke(gameState, { teamId, matchdayId, playerId, grund: hinweis.grund });
-  const liste = offeneAufstellung(stand, teamId, matchdayId);
-  if (liste && liste.entries.some((e) => e.playerId === playerId)) {
-    stand = {
-      ...stand,
-      seasonState: {
-        ...stand.seasonState,
-        lineupDrafts: (stand.seasonState.lineupDrafts ?? []).map((d) =>
-          d === liste ? { ...d, entries: d.entries.filter((e) => e.playerId !== playerId), updatedAt: new Date().toISOString() } : d,
-        ),
-      },
-    };
-  }
+  const liste = offeneAufstellung(gameState, teamId, matchdayId);
+  const raus = liste?.entries.filter((e) => e.playerId === playerId) ?? [];
+  let stand = setzePausenMarke(gameState, { teamId, matchdayId, playerId, grund: hinweis.grund, hinweis: schluessel, raus, einspringer: hinweis.einspringer });
+  if (liste && raus.length > 0) stand = mitAufstellung(stand, offeneAufstellung(stand, teamId, matchdayId)!, liste.entries.filter((e) => e.playerId !== playerId));
   return lassRuhen(stand, teamId, schluessel);
 }
 
