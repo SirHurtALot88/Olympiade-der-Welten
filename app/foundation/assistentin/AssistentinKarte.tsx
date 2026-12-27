@@ -22,11 +22,8 @@ import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facili
 import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
-<<<<<<< HEAD:app/foundation/assistentin/AssistentinKarte.tsx
 import "./assistentin.css";
 
-=======
->>>>>>> origin/claude/project-thread-64l6v7:app/foundation/einstellungen-modern/AssistentinKarte.tsx
 function Gesicht({ gameState, playerId }: { gameState: GameState; playerId: string }) {
   const player = gameState.players.find((p) => p.id === playerId);
   const bild = player ? getPlayerPortraitMediaModel(player) : null;
