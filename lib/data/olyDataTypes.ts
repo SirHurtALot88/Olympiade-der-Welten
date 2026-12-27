@@ -263,6 +263,8 @@ export type KlubPlanWunsch = {
   /** Spieltag, an dem der Spieler auf die Liste kam. */
   seit: string | null;
   weg: KlubPlanWeg;
+  /** Auf der Liste, weil er zu den besten bezahlbaren gehört, nicht wegen einer Lücke. */
+  star?: true;
 };
 
 export type KlubPlan = {
