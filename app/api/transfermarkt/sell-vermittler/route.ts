@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { vermittlerAngeboteFuerBrowser } from "@/lib/market/angebote-sicht";
 import { fuehreVermittlerAuftraegeAus, sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
 import { VERMITTLER_GEBUEHR } from "@/lib/market/verkaufs-chance";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
         activePlayerId: z.activePlayerId,
         playerId: z.playerId,
         ...z.vermittler,
-        angebote: (z.vermittler?.angebote ?? []).map((a) => ({ ...a, teamName: a.ausland ? `${a.ausland} (Ausland)` : (stand.teams.find((t) => t.teamId === a.teamId)?.name ?? a.teamId) })),
+        angebote: vermittlerAngeboteFuerBrowser(z.vermittler?.angebote ?? []).map((a) => ({ ...a, teamName: a.ausland ? `${a.ausland} (Ausland)` : (stand.teams.find((t) => t.teamId === a.teamId)?.name ?? a.teamId) })),
         // VERMITTLER_ANGEBOT: wird gefragt, statt automatisch zu verkaufen; dazu das Angebot im Postfach bzw. die Zusage.
         mitZusage: verkauftNurNachZusage(stand),
         imPostfach: vermittlerAngebotStand(stand, z.teamId, z.playerId),
