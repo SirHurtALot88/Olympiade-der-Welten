@@ -26,7 +26,6 @@ const jsonBleibtDatei = (ziel) => ({
       return { path: relativ.startsWith(".") ? relativ : `./${relativ}`, external: true };
     });
   },
-};
 });
 
 const ABSCHLUSS = "lib/season/abschluss-nebenlauf-lauf.ts";
