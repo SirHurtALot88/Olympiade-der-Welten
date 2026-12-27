@@ -29,16 +29,16 @@ export async function GET(req: NextRequest) {
     const tag = dayKey(o.placedAt);
     const t = tage.get(tag) ?? { tag, bestellungen: 0, umsatz: 0, ebayGebuehr: 0, anzeigenGebuehr: 0, verkaufskosten: 0, privatBestellungen: 0, privatUmsatz: 0, privatEbayGebuehr: 0, refs: [] };
     tage.set(tag, t);
-    t.refs.push({ ref: o.ref, zeit: o.placedAt, umsatz: o.rating.revenue, gebuehr: o.rating.fee + o.rating.adFee, privat: o.privat === true });
+    t.refs.push({ ref: o.ref, zeit: o.placedAt, umsatz: o.rating.revenue + (o.rating.shippingIncome ?? 0), gebuehr: o.rating.fee + o.rating.adFee, privat: o.privat === true });
     // Privatverkäufe (Chris, 23.12.2026) zählen nicht in den Gewerbeumsatz; sie stehen als eigener Topf daneben (Grund für Abweichungen zu eBay).
     if (o.privat) {
       t.privatBestellungen += 1;
-      t.privatUmsatz += o.rating.revenue;
+      t.privatUmsatz += o.rating.revenue + (o.rating.shippingIncome ?? 0);
       t.privatEbayGebuehr += o.rating.fee + o.rating.adFee;
       continue;
     }
     t.bestellungen += 1;
-    t.umsatz += o.rating.revenue;
+    t.umsatz += o.rating.revenue + (o.rating.shippingIncome ?? 0);
     t.ebayGebuehr += o.rating.fee;
     t.anzeigenGebuehr += o.rating.adFee;
     t.verkaufskosten += o.rating.fee + o.rating.adFee;
