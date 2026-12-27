@@ -13,6 +13,9 @@ import { resolveNegotiatedAnnualSalary } from "@/lib/foundation/player-economy-c
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { istJeSpieltagSaison } from "@/lib/finance/finanzen-je-spieltag";
+import { merkeKlubZahlung } from "@/lib/finance/klub-zahlungen";
+import { kaufOptionReserviert } from "@/lib/leihe/leihe-gehalt";
+import { ANGEBOT_MAX_VIELFACHES_MW, kaufReserviertGesamt, vorstandGibtAbloeseFrei } from "@/lib/market/angebot-vorgang";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { bucheKlubTaten, istKiTeam, klubStufe, klubWert, type KlubTatEintrag } from "@/lib/klub/klub-beziehung";
 import { geldText, spielerName, teamName } from "@/lib/klub/klub-handel-lesen";
@@ -39,6 +42,8 @@ export const LEIHE_ZAHLEN = {
   stamm: 8,
   /** Der Spieler sagt nur zu, wenn er beim neuen Klub unter die besten so vielen kaeme. */
   brauchtIhn: 10,
+  /** Zwischen zwei Menschen: Gebühr höchstens das so-Vielfache des Listenpreises (sonst schiebt man sich Geld zu). */
+  menschenGebuehrMax: 2,
 } as const;
 const Z = LEIHE_ZAHLEN;
 
@@ -222,6 +227,12 @@ export function pruefeLeihe(gameState: GameState, b: LeiheBedingungen): string |
     const min = kaufOptionMindestens(gameState, b.playerId);
     if (!(b.kaufOption >= min)) return `Die Kaufoption liegt mindestens beim Marktwert, ${geldText(min)}.`;
   }
+  if (!istKiTeam(gameState, b.verleiherTeamId) && !istKiTeam(gameState, b.ausleiherTeamId)) {
+    const hoechstGebuehr = zehntel(Z.menschenGebuehrMax * listenGebuehr(gameState, b.playerId, b.dauer));
+    if (b.gebuehr != null && b.gebuehr > hoechstGebuehr + 1e-9) return `Unter Mitspielern ist die Gebühr höchstens ${geldText(hoechstGebuehr)}.`;
+    const hoechstOption = Math.max(kaufOptionMindestens(gameState, b.playerId), Math.floor(ANGEBOT_MAX_VIELFACHES_MW * marktwertFuerId(gameState, b.playerId)));
+    if (b.kaufOption != null && b.kaufOption > hoechstOption + 1e-9) return `Unter Mitspielern ist die Kaufoption höchstens ${geldText(hoechstOption)}.`;
+  }
   return (
     leiheWegSperre(gameState, b.verleiherTeamId, b.ausleiherTeamId) ??
     leihbarSperre(gameState, b.verleiherTeamId, b.playerId) ??
@@ -233,7 +244,11 @@ export function pruefeLeihe(gameState: GameState, b: LeiheBedingungen): string |
 function kassenSperre(gameState: GameState, b: LeiheBedingungen): string | null {
   const k = leiheKosten(gameState, b);
   const kasse = (teamId: string) => gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
-  if (k.sofort > 0 && kasse(b.ausleiherTeamId) < k.sofort) return `Dafür braucht ${teamName(gameState, b.ausleiherTeamId)} ${geldText(k.sofort)} in der Kasse.`;
+  const mensch = !istKiTeam(gameState, b.ausleiherTeamId);
+  // Bei einem Menschen zählt, was für Gebote und gezogene Kaufoptionen schon festliegt, nicht doppelt.
+  const frei = kasse(b.ausleiherTeamId) - (mensch ? kaufReserviertGesamt(gameState, b.ausleiherTeamId) : 0);
+  if (k.sofort > 0 && frei < k.sofort) return `Dafür braucht ${teamName(gameState, b.ausleiherTeamId)} ${geldText(k.sofort)} freies Geld in der Kasse.`;
+  if (mensch && k.gebuehr > 0 && !vorstandGibtAbloeseFrei(gameState, b.ausleiherTeamId, k.gebuehr)) return `Der Vorstand von ${teamName(gameState, b.ausleiherTeamId)} gibt ${geldText(k.gebuehr)} Leihgebühr nicht frei.`;
   if (k.sofort < 0 && kasse(b.verleiherTeamId) < -k.sofort) return `${teamName(gameState, b.verleiherTeamId)} muss seinen Gehaltsanteil sofort zahlen, dafür reicht die Kasse nicht.`;
   return null;
 }
@@ -275,7 +290,13 @@ export function fuehreLeiheAus(gameState: GameState, b: LeiheBedingungen): GameS
       ...(s.transferliste ? { transferliste: offen(s.transferliste) } : {}),
     },
   };
-  return zahle(stand, b.ausleiherTeamId, b.verleiherTeamId, k.sofort);
+  let gezahlt = zahle(stand, b.ausleiherTeamId, b.verleiherTeamId, k.sofort);
+  const von = { vonTeamId: b.ausleiherTeamId, anTeamId: b.verleiherTeamId, playerId: b.playerId };
+  gezahlt = merkeKlubZahlung(gezahlt, { ...von, betrag: k.gebuehr, art: "leihe_gebuehr" });
+  // Der Gehaltsausgleich kann in beide Richtungen laufen.
+  if (k.ausgleich > 0) gezahlt = merkeKlubZahlung(gezahlt, { ...von, betrag: k.ausgleich, art: "leihe_gehaltsausgleich" });
+  if (k.ausgleich < 0) gezahlt = merkeKlubZahlung(gezahlt, { vonTeamId: b.verleiherTeamId, anTeamId: b.ausleiherTeamId, playerId: b.playerId, betrag: -k.ausgleich, art: "leihe_gehaltsausgleich" });
+  return gezahlt;
 }
 
 /** Warum die Kaufoption gerade nicht gezogen werden kann; `null` = sie kann. */
@@ -286,7 +307,10 @@ export function kaufOptionSperre(gameState: GameState, entry: RosterEntry): stri
   const e = leiheEinsaetze(gameState, entry.playerId, l.abSpieltag);
   if (e.spieltage > 0 && e.einsaetze / e.spieltage < 0.5) return "Er will nicht bleiben: er hat zu selten gespielt.";
   const kasse = gameState.teams.find((t) => t.teamId === entry.teamId)?.cash ?? 0;
-  if (kasse < l.kaufOption) return `Dafür fehlt Geld: ${geldText(l.kaufOption)}.`;
+  // Beim Ziehen durch einen Menschen zählen Reserviertes und Vorstand; beim Vollzug (schon gezogen) nur noch die Kasse.
+  const zieht = !l.optionGezogen && !istKiTeam(gameState, entry.teamId);
+  if (kasse - (zieht ? kaufReserviertGesamt(gameState, entry.teamId) : 0) < l.kaufOption) return `Dafür fehlt Geld: ${geldText(l.kaufOption)}.`;
+  if (zieht && !vorstandGibtAbloeseFrei(gameState, entry.teamId, l.kaufOption + kaufOptionReserviert(gameState.rosters, entry.teamId))) return `Der Vorstand gibt ${geldText(l.kaufOption)} dafür nicht frei.`;
   const max = getTeamPlayerMax(gameState.teams.find((t) => t.teamId === entry.teamId), gameState.teamIdentities?.find((i) => i.teamId === entry.teamId));
   const eigene = gameState.rosters.filter((r) => r.teamId === entry.teamId && !r.leihe).length;
   const alter = alterVonSpieler(gameState, entry.playerId);
@@ -320,8 +344,10 @@ function beende(gameState: GameState, entry: RosterEntry, taten: KlubTatEintrag[
   const gekauft = Boolean(l.kaufOption) && l.seasonId === gameState.season.id && (l.optionGezogen ? !kaufOptionSperre(gameState, entry) : kiZiehtOption(gameState, entry));
   let stand = gameState;
   if (l.einsatzVersprechen && anteil != null) {
-    if (anteil >= Z.versprechenGehalten) stand = zahle(stand, l.verleiherTeamId, entry.teamId, runde(l.gebuehr / 2));
-    else if (anteil < Z.einsatzGrenze) stand = zahle(stand, entry.teamId, l.verleiherTeamId, l.gebuehr);
+    const zurueck = anteil >= Z.versprechenGehalten ? { von: l.verleiherTeamId, an: entry.teamId, betrag: runde(l.gebuehr / 2) } : anteil < Z.einsatzGrenze ? { von: entry.teamId, an: l.verleiherTeamId, betrag: l.gebuehr } : null;
+    if (zurueck) {
+      stand = merkeKlubZahlung(zahle(stand, zurueck.von, zurueck.an, zurueck.betrag), { vonTeamId: zurueck.von, anTeamId: zurueck.an, betrag: zurueck.betrag, art: "leihe_versprechen", playerId: entry.playerId });
+    }
   }
   const tatId = `leihe:${l.seasonId}:${l.abSpieltag}:${entry.playerId}`;
   if (anteil != null && e.spieltage >= 3 && anteil >= Z.versprechenGehalten) taten.push({ id: tatId, tat: "leihe_genutzt", werTeamId: l.verleiherTeamId, gegenTeamId: entry.teamId, playerId: entry.playerId });
@@ -332,6 +358,7 @@ function beende(gameState: GameState, entry: RosterEntry, taten: KlubTatEintrag[
   stand = { ...stand, rosters: stand.rosters.map((r) => (r.id === entry.id && r.playerId === entry.playerId ? neu : r)) };
   if (gekauft) {
     stand = zahle(stand, entry.teamId, l.verleiherTeamId, l.kaufOption!);
+    stand = merkeKlubZahlung(stand, { vonTeamId: entry.teamId, anTeamId: l.verleiherTeamId, betrag: l.kaufOption!, art: "leihe_kaufoption", playerId: entry.playerId });
     const eintrag: TransferHistoryEntry = {
       id: `leihkauf-${stand.season.id}-${entry.playerId}`,
       playerId: entry.playerId,

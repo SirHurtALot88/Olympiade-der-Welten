@@ -22,6 +22,10 @@ Vorgabe Chris (27.12.): Konzept Transfermarkt und Klubbeziehungen „bitte einba
   Spieler muss mindestens die halbe Zeit gespielt haben. Der Vertrag geht mit.
 - Rückruf nur in der Winterpause und nur, wenn vereinbart.
 
+- **Menschen:** Gebühr und gezogene Kaufoption brauchen freies Geld (ohne Reserviertes) und die Vorstandsfreigabe; eine gezogene Kaufoption ist bis zum Vollzug reserviert.
+  Zwischen zwei Menschen: Gebühr höchstens das Doppelte des Listenpreises, Kaufoption höchstens das Vierfache des Marktwerts.
+- Gebühr, Ausgleich, Versprechen und Kaufoption stehen im Kontoauszug (`seasonState.klubZahlungen`); im Vorstands-Topf zählen alle außer dem Gehaltsausgleich.
+
 ## Verhandeln
 
 Der KI-Manager antwortet auf Gebühr, Gehaltsanteil, Einsatz-Versprechen und Kaufoption mit ja, Gegenvorschlag oder Nein mit Grund

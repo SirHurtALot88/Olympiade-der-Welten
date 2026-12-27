@@ -181,6 +181,11 @@ export function pruefeVorschlag(gameState: GameState, ich: string, gegen: string
   if (hat(v.gebe, "geld") && hat(v.bekomme, "geld")) return "Geld liegt nur auf einer Seite.";
   if ((hat(v.gebe, "geld") && hat(v.bekomme, "gefallen")) || (hat(v.bekomme, "geld") && hat(v.gebe, "gefallen"))) return "Ein Gefallen wird nie zu Geld.";
   if (hat(v.gebe, "nicht_abwerben")) return "Nicht abwerben gilt ohnehin für beide.";
+  // Die Obergrenze gilt auch innerhalb eines Vorschlags.
+  for (const [geber, zeilen] of [[ich, v.gebe], [gegen, v.bekomme]] as const) {
+    const neue = zeilen.filter((p) => p.art === "nicht_bieten").length;
+    if (neue && neue + laufendeAbmachungen(gameState, geber).filter((a) => a.art === "nicht_bieten" && a.geberTeamId === geber).length > Z.zusagenMax) return "Mehr als zwei „Nicht bieten“ gleichzeitig gehen nicht.";
+  }
   for (const p of v.gebe) {
     if (p.art !== "einloesen") continue;
     const groesse = klubHandelVon(gameState).gefallen.find((g) => g.id === p.gefallenId)!.groesse;

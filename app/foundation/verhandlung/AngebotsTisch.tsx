@@ -22,7 +22,7 @@ import {
   type TischPaket,
   type TischRaten,
 } from "@/lib/market/angebots-tisch";
-import { RUECKKAUF, rueckkaufPreis, rueckkaufSatz } from "@/lib/market/rueckkauf";
+import { RUECKKAUF, rueckkaufBasis, rueckkaufPreis, rueckkaufSatz } from "@/lib/market/rueckkauf";
 import { ANGEBOTS_TISCH_EREIGNIS, type AngebotsTischZiel } from "@/lib/foundation/angebots-tisch-ruf";
 import type { TischAnsicht, TischFrage, TischZugEingabe } from "@/lib/market/angebots-tisch-zug";
 
@@ -130,7 +130,7 @@ function abschlussZeilen(a: TischAnsicht, paket: TischPaket, name: (id: string) 
   const zeilen: Array<[string, string]> = [["Ablöse", c(Math.max(0, gesamt - tauschWert))], ["Zahlung", ZAHLWEISEN[(verkauf ? a.ihrRaten : mein?.raten) ?? 0] ?? ZAHLWEISEN[0]]];
   if (klauseln?.weiterverkaufProzent) zeilen.push(["Anteil am Weiterverkauf", `${klauseln.weiterverkaufProzent} %`]);
   if (klauseln?.einsatzBonus) zeilen.push([`Bonus nach ${TISCH.bonusEinsaetze} Einsätzen`, c(klauseln.einsatzBonus.betrag)]);
-  if (klauseln?.rueckkauf) zeilen.push([verkauf ? "Rückkaufrecht für dich" : `Rückkaufrecht für ${a.gegen.name}`, `${Math.round(klauseln.rueckkauf.faktor * 100)}\u00a0% vom Preis, ${klauseln.rueckkauf.sommer === 1 ? "1 Sommer" : "2 Sommer"}`]);
+  if (klauseln?.rueckkauf) zeilen.push([verkauf ? "Rückkaufrecht für dich" : `Rückkaufrecht für ${a.gegen.name}`, `zurück für ${c(rueckkaufPreis(rueckkaufBasis(gesamt, klauseln), klauseln.rueckkauf))}, ${klauseln.rueckkauf.sommer === 1 ? "1 Sommer" : "2 Sommer"}`]);
   if (tausch) zeilen.push([verkauf ? "Du bekommst dazu" : "Du gibst dazu", tausch]);
   if (!verkauf && a.stand.zuschussAnteil > 0) zeilen.push(["Gehalt bis Saisonende", `${a.gegen.name} zahlt die Hälfte`]);
   return zeilen;
@@ -352,7 +352,7 @@ export function AngebotsTischFenster({
           <div className="pkt">
             <div className="pl">
               <b>{verkauf ? "Rückkaufrecht für dich" : "Rückkaufrecht für sie"}</b>
-              <small>{paket.rueckkauf ? `zurück für ${rueckkaufPreis(tischBetrag(paket).betrag, paket.rueckkauf).toLocaleString("de-DE")} C` : ""}</small>
+              <small>{paket.rueckkauf ? `zurück für ${rueckkaufPreis(rueckkaufBasis(tischBetrag(paket).betrag, paket.bonus > 0 ? { einsatzBonus: { einsaetze: TISCH.bonusEinsaetze, betrag: paket.bonus } } : null), paket.rueckkauf).toLocaleString("de-DE")} C` : ""}</small>
             </div>
             <div className="rueck">
               <div className="opt" style={{ ["--n" as string]: 3 }}>

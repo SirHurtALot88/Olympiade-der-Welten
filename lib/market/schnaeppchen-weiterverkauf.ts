@@ -57,13 +57,29 @@ export function schnaeppchenGrundlage(gameState: GameState, roster: Pick<RosterE
   if (!kauf || !(kauf.fee > 0) || !(kauf.fee < kauf.marketValue)) return null;
   const von = kauf.fromTeamId;
   if (!von || !(istAuslandKlubId(von) || steuertKiTeam(gameState, von))) return null;
+  return nochFrisch(gameState, kauf) ? kauf.fee : null;
+}
+
+/** Selbes oder nächstes Fenster und nicht entwickelt. */
+function nochFrisch(gameState: GameState, kauf: TransferHistoryEntry): boolean {
   const jetzt = nummerVon(gameState, gameState.season.id, gameState.matchdayState.matchdayId);
-  if (jetzt - nummerVon(gameState, kauf.seasonId, kauf.matchdayId) > 1) return null;
+  if (jetzt - nummerVon(gameState, kauf.seasonId, kauf.matchdayId) > 1) return false;
   // Wer ihn weitergebracht hat, darf daran verdienen: ist der Marktwert seit dem Kauf deutlich gestiegen, gilt keine Grenze.
-  const spieler = gameState.players.find((p) => p.id === roster.playerId);
+  const spieler = gameState.players.find((p) => p.id === kauf.playerId);
   const marktwertJetzt = spieler ? marktKaufpreisFuer(spieler, gameState) : null;
-  if (marktwertJetzt != null && marktwertJetzt >= kauf.marketValue * ENTWICKELT_AB) return null;
-  return kauf.fee;
+  return !(marktwertJetzt != null && marktwertJetzt >= kauf.marketValue * ENTWICKELT_AB);
+}
+
+/**
+ * VERTRAGSLOS GEHOLT (nur Handgeld, Ablöse 0) und noch frisch: die Bieter beim Vermittler zahlen höchstens den Marktwert. Sonst brächte erst das Überbieten
+ * mehrerer Klubs das Doppelte für jemanden, der eben noch umsonst zu haben war. Nur Menschen-Teams; `null` = keine Grenze.
+ */
+export function vertragslosGrenze(gameState: GameState, roster: Pick<RosterEntry, "teamId" | "playerId">): number | null {
+  if (steuertKiTeam(gameState, roster.teamId)) return null;
+  const kauf = letzterKauf(gameState, roster.teamId, roster.playerId);
+  if (!kauf || kauf.fromTeamId || kauf.fee !== 0 || !nochFrisch(gameState, kauf)) return null;
+  const spieler = gameState.players.find((p) => p.id === roster.playerId);
+  return (spieler ? marktKaufpreisFuer(spieler, gameState) : null) ?? kauf.marketValue;
 }
 
 /** Deckelt, was ein KI-Klub (Liga, Ausland, Transferliste) für ein frisches Schnäppchen zahlt: höchstens den Kaufpreis. Sonst bleibt der Betrag. */

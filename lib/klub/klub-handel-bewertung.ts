@@ -6,7 +6,7 @@ import type { GameState, GespraechPosten } from "@/lib/data/olyDataTypes";
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { gedaechtnisSumme, klubWert, KLUB_GEDAECHTNIS_ZAHLEN } from "@/lib/klub/klub-beziehung";
-import { geldText, gespraechsWoche, hatWortGebrochen, interesseStufe, klubHandelVon } from "@/lib/klub/klub-handel-lesen";
+import { geldText, gespraechsWoche, hatWortGebrochen, interesseStufe, klubHandelVon, laufendeAbmachungen, saisonNr } from "@/lib/klub/klub-handel-lesen";
 import { getLendableCash } from "@/lib/finance/loan-service";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
@@ -38,6 +38,8 @@ export const KLUB_HANDEL_ZAHLEN = {
   },
   /** Unter Menschen: höchstens so viel über dem Wert der Zeilen der Gegenseite darf Geld fließen. */
   menschenGeldFaktor: 1.35,
+  /** Geldbremse: je so viel schon erhaltenes Gesprächsgeld der Saison zählt ein weiteres C für Ware nur noch halb (C). */
+  geldBremseWeite: 2.5,
 } as const;
 
 const Z = KLUB_HANDEL_ZAHLEN;
@@ -47,10 +49,27 @@ export function klubGewichte(gameState: GameState, teamId: string) {
   return Z.gewicht[managerCharakterFuer(gameState, teamId)];
 }
 
+/** `scoutKraftBekannte` rechnet die ganze Mappe; ein Gespräch fragt sie je Spieler. Je Spielstand einmal. */
+const BEKANNTE = new WeakMap<GameState, Map<string, Map<string, number>>>();
+function bekannte(gameState: GameState, teamId: string): Map<string, number> {
+  let jeTeam = BEKANNTE.get(gameState);
+  if (!jeTeam) BEKANNTE.set(gameState, (jeTeam = new Map()));
+  let karte = jeTeam.get(teamId);
+  if (!karte) jeTeam.set(teamId, (karte = scoutKraftBekannte(gameState, teamId)));
+  return karte;
+}
+
+const EIGENE = new WeakMap<object, Set<string>>();
+function hatImKader(gameState: GameState, teamId: string, playerId: string): boolean {
+  let menge = EIGENE.get(gameState.rosters);
+  if (!menge) EIGENE.set(gameState.rosters, (menge = new Set(gameState.rosters.map((r) => `${r.teamId}|${r.playerId}`))));
+  return menge.has(`${teamId}|${playerId}`);
+}
+
 /** Wie gut kennt dieser Klub den Spieler, 0 bis 100. */
 export function wissenProzent(gameState: GameState, teamId: string, playerId: string): number {
-  if (gameState.rosters.some((r) => r.teamId === teamId && r.playerId === playerId)) return 100;
-  if (scoutKraftAktivFuer(gameState)) return Math.round(scoutKraftBekannte(gameState, teamId).get(playerId) ?? 0);
+  if (hatImKader(gameState, teamId, playerId)) return 100;
+  if (scoutKraftAktivFuer(gameState)) return Math.round(bekannte(gameState, teamId).get(playerId) ?? 0);
   return Math.max(0, ...(gameState.seasonState.scoutIntelByTeamId?.[teamId] ?? []).filter((e) => e.playerId === playerId).map((e) => e.certainty ?? 0));
 }
 
@@ -110,7 +129,9 @@ export function postenWert(gameState: GameState, ich: string, gegen: string, pos
       return { nutzen: 0.5 + Math.min(4, visierte(gameState, ich, gegen).length) * 0.9, kosten: nichtAbwerbenPreis(gameState, ich, gegen) };
     case "vorkaufsrecht": {
       const stufe = interesseStufe(gameState, gegen, posten.playerId);
-      return spalte === "gebe" ? { nutzen: mw(posten.playerId) * [0.02, 0.04, 0.07, 0.1][stufe]!, kosten: 0 } : { nutzen: 0, kosten: 0.5 + mw(posten.playerId) * 0.1 };
+      return spalte === "gebe"
+        ? { nutzen: mw(posten.playerId) * [0.02, 0.04, 0.07, 0.1][stufe]! * 0.5 ** vorkaufsrechteBeiAnderen(gameState, ich, gegen, posten.playerId), kosten: 0 }
+        : { nutzen: 0, kosten: 0.5 + mw(posten.playerId) * 0.1 };
     }
     case "nicht_bieten": {
       const stufe = interesseStufe(gameState, gegen, posten.playerId);
@@ -121,6 +142,27 @@ export function postenWert(gameState: GameState, ich: string, gegen: string, pos
     case "einloesen":
       return { nutzen: 0, kosten: 0 };
   }
+}
+
+/** Jedes schon laufende Vorkaufsrecht auf denselben Spieler bei einem anderen Klub halbiert, was das nächste wert ist. */
+function vorkaufsrechteBeiAnderen(gameState: GameState, geber: string, nehmer: string, playerId: string): number {
+  return laufendeAbmachungen(gameState, geber).filter((a) => a.art === "vorkaufsrecht" && a.geberTeamId === geber && a.playerId === playerId && a.nehmerTeamId !== nehmer).length;
+}
+
+export const gespraechsGeldSchluessel = (gameState: GameState, teamId: string) => `${saisonNr(gameState)}:${teamId}`;
+
+/** So viel Bargeld hat dieser Klub in dieser Saison schon über Gespräche bekommen. */
+export function gespraechsGeldBisher(gameState: GameState, teamId: string): number {
+  return klubHandelVon(gameState).gespraechsGeld?.[gespraechsGeldSchluessel(gameState, teamId)] ?? 0;
+}
+
+/**
+ * GELDBREMSE: was Ware im Wert von `wert` C noch an Geld bringt, nach `bisher` C in dieser Saison. Jedes weitere C zählt 0,5^(bisher/X);
+ * die Formel summiert das geschlossen, Aufteilen in viele kleine Geschäfte bringt deshalb nichts.
+ */
+export function gedaempftesGeld(wert: number, bisher: number): number {
+  const x = Z.geldBremseWeite;
+  return x * Math.log2(2 ** (bisher / x) + (Math.max(0, wert) * Math.LN2) / x) - bisher;
 }
 
 /** Stimmung des angerufenen Klubs: Beziehung plus halbes Gedächtnis seines Managers. */
@@ -201,6 +243,20 @@ export function kiAntwort(gameState: GameState, ich: string, gegen: string, gebe
   if (stimmung <= Z.keineChanceAb && verlangtAbmachung) return { stufe: "keine_chance", satz: satzFuer(gameState, gegen, "stimmung"), fehlt: "Bei dieser Stimmung geben sie euch ihr Wort nicht." };
   const verlangt = Math.max(0.9, Math.min(1.3, 1 - stimmung * 0.04)) * (hatWortGebrochen(gameState, ich) ? 1.3 : 1);
   const bedarf = verlangt * kosten;
+  // Wer Geld will, dem zählt die Ware gedämpft (gerechnet in C Bargeld, so wie dieser Klub Geld gewichtet).
+  if (bekomme.some((p) => p.art === "geld")) {
+    const jeC = verlangt * gewichte.geld;
+    const bisher = gespraechsGeldBisher(gameState, ich);
+    const wirksam = gedaempftesGeld(nutzen / jeC, bisher) * jeC;
+    if (nutzen + 1e-9 >= bedarf && wirksam + 1e-9 < bedarf && bisher >= Z.geldBremseWeite / 2) {
+      const fehlt = gebe.some((p) => p.art === "bericht")
+        ? "Du verkaufst dein Wissen gerade an die halbe Liga, das ist nicht mehr viel wert."
+        : "Du hast diese Saison schon reichlich an Gesprächen verdient, viel zahlt dir dafür keiner mehr.";
+      const stufe = wirksam >= bedarf * 0.6 ? "fehlt" : "keine_chance";
+      return { stufe, satz: satzFuer(gameState, gegen, stufe), fehlt };
+    }
+    nutzen = wirksam;
+  }
   if (nutzen + 1e-9 >= bedarf && (nutzen > 0 || frei.size > 0)) return { stufe: "einverstanden", satz: satzFuer(gameState, gegen, "einverstanden"), fehlt: null };
   const luecke = Math.max(0.1, bedarf - nutzen);
   const geldErlaubt = !bekomme.some((p) => p.art === "geld") && !bekomme.some((p) => p.art === "gefallen");
