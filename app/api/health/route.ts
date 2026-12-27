@@ -6,6 +6,8 @@ import { getHeapStatistics } from "node:v8";
 import { NextResponse } from "next/server";
 
 import { APP_BUILD_DATE, APP_BUILD_SHA_SHORT } from "@/lib/app-version";
+import { isAuthEnabled } from "@/lib/auth/config";
+import { getSessionUser } from "@/lib/auth/session";
 import { draftVorrechnungStand } from "@/lib/draft/draft-vorrechnen-stand";
 import { getDatabase, getDatabasePath } from "@/lib/persistence/sqlite";
 import { speicherStandFuer } from "@/lib/persistence/speicher-stand";
@@ -50,6 +52,9 @@ export async function GET() {
     // sofort mit `arenaChromium: "pruefe"`, kein Hinweis auf einen Fehler.
     const arenaChromium = leseSelftestStatusOhneZuWarten();
 
+    // Die Kennung des aktiven Spielstands nur für Angemeldete (und den Prüfer); der Healthcheck selbst bleibt frei.
+    const darfKennungSehen = !isAuthEnabled() || Boolean(await getSessionUser());
+
     return NextResponse.json({
       ok: true,
       generatedAt: new Date().toISOString(),
@@ -59,7 +64,7 @@ export async function GET() {
       gebautAm: APP_BUILD_DATE,
       database: {
         ok: true,
-        activeSaveId: activeSave?.save_id ?? null,
+        activeSaveId: darfKennungSehen ? (activeSave?.save_id ?? null) : null,
       },
       // Freier Platz auf dem Laufwerk des Spielstands (13.12.). `ok` oben bleibt bewusst true, auch wenn es knapp
       // wird: der Healthcheck soll den Container nicht neu starten lassen, nur warnen. Der Live-Save-Waechter

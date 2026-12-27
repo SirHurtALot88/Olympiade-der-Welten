@@ -142,7 +142,11 @@ export function extractSessionCookieFromHeader(cookieHeader: string | null | und
     }
     const name = part.slice(0, separatorIndex).trim();
     if (name === SESSION_COOKIE_NAME) {
-      return decodeURIComponent(part.slice(separatorIndex + 1).trim());
+      try {
+        return decodeURIComponent(part.slice(separatorIndex + 1).trim());
+      } catch {
+        return null;
+      }
     }
   }
 
