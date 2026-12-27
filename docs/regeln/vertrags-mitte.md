@@ -17,6 +17,8 @@ Ergänzt `verlaengerung-plan.md` (verlängern in der Saison) und `laufzeit-plan.
 | Spieltag 11 (Nachlese) | wer noch da ist, wird verlängert; ein Ergänzungsspieler nur, wenn kein freier Spieler zu bekommen ist, der mindestens so viel wert ist |
 | Ende des Mitte-Fensters | Spielervermittler nur als letzter Ausweg, nach allen Angeboten aus Liga und Ausland |
 
+Mit Saisonkalender (`saison-kalender.md`, Winterpause) läuft dieser letzte Ausweg nicht beim Spieltagsabschluss, sondern am Ende von Winterpausen-Woche 3.
+
 - **Nicht auf die Liste** kommt, wen der Klub halten will und nur gerade nicht bezahlen kann, wenn die Jahresrechnung aufgeht (`kader-sicherung.md` verlängert dann am Saisonende), und wem nur ein Jahr angeboten würde (Alter).
 - **Vermittler** nur, wenn alles zutrifft: kein Angebot liegt vor, der Kader trägt den Abgang (nie unter 12), ein Vertragsloser ist als Ersatz bezahlbar (mindestens 75 % des Marktwerts bei den sechs Besten, sonst 50 %; Gehalt höchstens 1,25-fach), und Erlös minus Ersatzkosten liegt über dem Leistungsverlust bis Saisonende (Marktwert-Abstand zum Ersatz mal Anteil der restlichen Spieltage). Nur KI-Teams, nie für Menschen. Die übrige Liste schickt auslaufende Spieler nicht mehr von selbst zum Vermittler.
 - **Verkauf vereinbart:** wen der Klub schon abgegeben hat (angenommenes Angebot, Zusage, Vormerkung), verlängert er nicht mehr.

@@ -7,7 +7,7 @@
  * Disziplinen mit vier Teams (Mini DM, Battlefield, Takeshi, Staffel) tragen die Marke „4 Teams“
  * (nicht „4er“: das las sich wie die Zahl der Plätze).
  */
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { isViererPodDiscipline } from "@/lib/season/season-discipline-schedule";
@@ -81,6 +81,18 @@ function DisziIcon({ id, name }: { id?: string | null; name?: string | null }) {
 }
 
 export default function SaisonInfoModern(p: SaisonInfoModernProps) {
+  // Die Leertaste drückt „Erledigt“: die Seite darunter ist verdeckt, ihr „Weiter“ hier nicht gemeint.
+  useEffect(() => {
+    const taste = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target as HTMLElement | null)?.closest("input,textarea,select,[contenteditable='true']")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (p.bereit) p.onErledigt();
+    };
+    window.addEventListener("keydown", taste, true);
+    return () => window.removeEventListener("keydown", taste, true);
+  });
   const reveal = (i: number) => ({ "--sai-i": i }) as CSSProperties;
   return (
     <div

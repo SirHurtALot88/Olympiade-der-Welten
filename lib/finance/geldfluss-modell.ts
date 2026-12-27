@@ -74,7 +74,7 @@ export function geldflussSchritt(maximum: number): number {
 const LAUFEND_AUSSER_GUV: Array<{ key: string; label: string; arten: KontoauszugArt[] }> = [
   { key: "leiden_behandlung", label: "Behandlung von Leiden", arten: ["leiden_behandlung_spieltag"] },
   { key: "scouting_auftraege", label: "Scouting-Aufträge", arten: ["scouting_auftrag_spieltag"] },
-  { key: "einsatz_boni", label: "Einsatz-Boni", arten: ["einsatz_bonus", "einsatz_praemie"] },
+  { key: "einsatz_boni", label: "Einsatz-Boni", arten: ["einsatz_bonus", "einsatz_praemie", "gehalt_zuschuss"] },
   { key: "abfindungsraten", label: "Raten für aufgelöste Verträge", arten: ["abfindung_rate_spieltag"] },
   { key: "vorstand_praemien", label: "Sieg- und Treueprämien", arten: ["vorstand_praemien"] },
   { key: "notfall_kasse", label: "Notfall-Kasse", arten: ["notfall_kasse"] },

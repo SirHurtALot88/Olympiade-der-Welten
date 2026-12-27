@@ -127,6 +127,17 @@ export type LigaZeile = {
   istGegner: boolean;
 };
 
+/** Zonen wie im Saisonstand: `meister`, `auf`, `ab`, `rel` (Relegation) oder `relauf` (Aufstiegsspiele). */
+export function zonenKlasse(zone: LigaZeile["zone"], rang: number | null, teams: number): string | null {
+  if (zone === "titel") return "meister";
+  if (zone === "aufstieg") return "auf";
+  if (zone === "abstieg") return "ab";
+  if (zone === "playoff") return rang != null && rang <= teams / 2 ? "relauf" : "rel";
+  return null;
+}
+
+export const ZONEN_WORT: Record<string, string> = { auf: "steigt auf", ab: "steigt ab", rel: "Relegation", relauf: "Aufstiegsspiele" };
+
 export type KartenMitglied = { teamId: string; name: string; logoUrl: string | null; logoInitials: string; rang: number | null; staerke: number; istEigen: boolean };
 
 export type SpieltagsKarte = {

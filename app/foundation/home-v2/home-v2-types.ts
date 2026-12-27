@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import type { StartseiteNeu } from "@/lib/foundation/startseite-neu";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
@@ -217,4 +218,6 @@ export type HomeV2ClientProps = {
   onOpenPlayer: (playerId: string) => void;
   /** Teamprofil (Klick auf einen Teamnamen der Startseite). */
   onOpenTeam?: (teamId: string) => void;
+  /** Spiele mit Saisonkalender: die neue Startseite (P8) ersetzt `HomeModern`. */
+  startKalender?: ReactNode;
 };
