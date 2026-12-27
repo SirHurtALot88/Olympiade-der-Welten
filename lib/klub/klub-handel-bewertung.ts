@@ -142,6 +142,9 @@ export function postenWert(gameState: GameState, ich: string, gegen: string, pos
     // Kredit und Stundung rechnet `klub-kredit.ts` (Zins und Raten), nicht die Waage.
     case "kredit":
     case "stundung":
+    // Leihe und Freundschaftsspiel entscheidet nicht die Waage (`leihe-ki.ts`, `klub-spiel.ts`).
+    case "leihe":
+    case "freundschaftsspiel":
     case "einloesen":
       return { nutzen: 0, kosten: 0 };
   }

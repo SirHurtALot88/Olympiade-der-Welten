@@ -3,7 +3,8 @@
  * beim Vorkaufsrecht und gebrochenes Wort. Abgeleitet aus `seasonState.klubHandel`, alles Info, hält nie einen Spieltag auf.
  */
 import type { GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
-import { gespraechsWoche, klubHandelVon, laufendeAbmachungen, offeneAnrufe, saisonNr, spielerName, teamName } from "@/lib/klub/klub-handel-lesen";
+import { spieleDerSaison } from "@/lib/klub/klub-spiel";
+import { geldText, gespraechsWoche, klubHandelVon, laufendeAbmachungen, offeneAnrufe, saisonNr, spielerName, teamName } from "@/lib/klub/klub-handel-lesen";
 import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
 
 type Eingabe = { saveId: string; gameState: GameState; team: Team; createdAt: string };
@@ -42,5 +43,12 @@ export function buildKlubGespraechMeldungen(input: Eingabe): GameInboxItem[] {
     if (w.seasonNr !== saisonNr(gameState) || (w.beiTeamId !== team.teamId && w.teamId !== team.teamId)) return;
     items.push(basis(`bruch:${w.seasonNr}:${i}`, w.teamId === team.teamId ? "Du hast dein Wort gebrochen" : `${teamName(gameState, w.teamId)} haben ihr Wort gebrochen`, w.satz));
   });
+  // Das Ergebnis des Freundschaftsspiels, einmal und in einer Zeile.
+  for (const s of spieleDerSaison(gameState)) {
+    if (s.status !== "gespielt" || (s.a !== team.teamId && s.b !== team.teamId)) continue;
+    const gegner = teamName(gameState, s.a === team.teamId ? s.b : s.a);
+    const ergebnis = s.siegerTeamId == null ? "Unentschieden" : s.siegerTeamId === team.teamId ? "Gewonnen" : "Verloren";
+    items.push(basis(`spiel:${s.id}`, `Freundschaftsspiel gegen ${gegner}: ${ergebnis}`, `Die zweite Reihe hat gespielt. ${geldText(s.einnahmeJeKlub ?? 0)} Eintrittsgeld sind auf dem Konto, wer dabei war, geht müder in die Saison.`));
+  }
   return items;
 }

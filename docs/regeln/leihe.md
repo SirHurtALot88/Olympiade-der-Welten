@@ -54,4 +54,4 @@ Am Saisonende steht jede noch offene Kaufoption einmal im Postfach (`lib/foundat
 
 ## Offen
 
-Anruf-Karte „ein Klub will leihen“, Leihe als Zeile im Klubgespräch, Zahlen messen.
+Zahlen messen. Anruf-Karte und Zeile im Klubgespräch: `klub-abmachungen.md`.

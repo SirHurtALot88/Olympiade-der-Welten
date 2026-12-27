@@ -3303,7 +3303,26 @@ export type GespraechPosten =
   /** KM8: der Klub dieser Seite leiht dem anderen. `zins` rechnet der Server (Satz je Saison); beim Anruf ist er zugesagt. */
   | { art: "kredit"; betrag: number; laufzeit: number; zins?: number }
   /** KM8: eine Rate spaeter (nur per Anruf, der Geber stundet). */
-  | { art: "stundung"; loanId: string };
+  | { art: "stundung"; loanId: string }
+  /** KLUB_ABMACHUNGEN: der Klub dieser Seite verleiht den Spieler an den anderen (eigener Vorschlag, Bedingungen wie im Leih-Fenster). */
+  | { art: "leihe"; playerId: string; dauer: "winter" | "saisonende"; gehaltsAnteil: number }
+  /** KLUB_ABMACHUNGEN: ein Freundschaftsspiel in der Preseason (eigener Vorschlag, nur unter Befreundeten). */
+  | { art: "freundschaftsspiel" };
+
+/** KLUB_ABMACHUNGEN: ein vereinbartes bzw. gespieltes Freundschaftsspiel. */
+export type KlubSpiel = {
+  id: string;
+  seasonId: string;
+  a: string;
+  b: string;
+  status: "vereinbart" | "gespielt";
+  /** `null` = Unentschieden bzw. noch nicht gespielt. */
+  siegerTeamId?: string | null;
+  /** Eintrittsgeld je Klub (C), erst mit `gespielt`. */
+  einnahmeJeKlub?: number;
+  /** Wer mitgespielt hat (zweite Reihe beider Klubs). */
+  spielerIds?: string[];
+};
 
 export type KlubAbmachung = {
   id: string;
@@ -3370,6 +3389,12 @@ export type KlubHandel = {
   /** Über Gespräche erhaltenes Bargeld, "saisonNr:teamId" → C (nur die laufende Saison); danach richtet sich die Geldbremse. */
   gespraechsGeld?: Record<string, number>;
   verlauf: Array<{ id: string; seasonNr: number; woche: string; a: string; b: string; satz: string }>;
+  /** Laufende Nummer der Handschläge, nie gekürzt (IDs bleiben eindeutig, auch wenn der Verlauf voll ist). */
+  laufNr?: number;
+  /** KLUB_ABMACHUNGEN: Freundschaftsspiele (laufende und letzte Saison, für den Kontoauszug). */
+  spiele?: KlubSpiel[];
+  /** KLUB_ABMACHUNGEN: welche Wochen-Durchgänge der KI-Klubs schon liefen, "saison:woche". */
+  kiLauf?: string[];
 };
 
 export type ManagerErinnerung = {
@@ -6135,6 +6160,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_ABMACHUNGEN (27.12., lib/resolve/klub-abmachungen.ts): Wechselliste der laufenden Saison. */
+  klubAbmachungen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KREDIT_GESPRAECH (27.12., lib/resolve/kredit-gespraech.ts): Wechselliste der laufenden Saison. */
   kreditGespraech?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERMITTLER_BIETER (27.12., lib/resolve/vermittler-bieter.ts): Wechselliste der laufenden Saison. */

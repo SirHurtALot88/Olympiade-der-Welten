@@ -25,6 +25,8 @@ type Auswahl = { gebe: string[]; bekomme: string[]; geldGebe: number; geldBekomm
 const LEER: Auswahl = { gebe: [], bekomme: [], geldGebe: 0, geldBekomme: 0, kredit: null };
 const prozent = (w: number) => new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(w * 100);
 /** Zu einem Kredit legt nur der Nehmer etwas dazu: ein Vorkaufsrecht oder einen Gefallen. */
+/** Leihe und Freundschaftsspiel liegen allein auf dem Tisch, ohne Gegenzeile. */
+const istEinzeln = (p: GespraechPosten) => p.art === "leihe" || p.art === "freundschaftsspiel";
 const istZugabe = (p: GespraechPosten) => p.art === "vorkaufsrecht" || p.art === "gefallen";
 const zahl = (wert: number) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(wert);
 const artSchluessel = (p: GespraechPosten) => (p.art === "gefallen" ? `gefallen:${p.groesse}` : p.art === "einloesen" ? `einloesen:${p.gefallenId}` : p.art);
@@ -136,18 +138,23 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
     setFehler(null);
     setGesendet(false);
   };
-  const dazu = (seite: Seite, schluessel: string) => aendern((w) => ({ ...w, [seite]: [...w[seite], schluessel] }));
+  const dazu = (seite: Seite, schluessel: string) => {
+    const k = karten(seite).find((x) => x.schluessel === schluessel);
+    // Eine Einzelzeile räumt den Tisch; alles andere nimmt eine liegende Einzelzeile wieder herunter.
+    aendern((w) => (k && istEinzeln(k.posten) ? { ...LEER, [seite]: [schluessel] } : einzeln ? { ...LEER, [seite]: [schluessel] } : { ...w, [seite]: [...w[seite], schluessel] }));
+  };
   const weg = (seite: Seite, schluessel: string) => aendern((w) => ({ ...w, [seite]: w[seite].filter((s) => s !== schluessel) }));
   // Ein Kredit ist ein eigener Vorschlag: alles andere kommt vom Tisch.
   const nimmKredit = (seite: Seite) => aendern(() => ({ ...LEER, kredit: { seite, betrag: Math.min(8, a.kredit?.[seite].max ?? 1), laufzeit: 4 } }));
   const setzeKredit = (neu: Partial<Kredit>) => aendern((w) => (w.kredit ? { ...w, kredit: { ...w.kredit, ...neu, betrag: Math.max(1, Math.min(kreditMax, neu.betrag ?? w.kredit.betrag)) } } : w));
   const schritt = (richtung: -1 | 1) => laufzeiten[Math.max(0, Math.min(laufzeiten.length - 1, laufzeiten.indexOf(kredit!.laufzeit) + richtung))]!;
-  const setzeGeld = (seite: Seite, betrag: number) => aendern((w) => ({ ...w, [seite === "gebe" ? "geldGebe" : "geldBekomme"]: Math.max(0, Math.min(geldMax(seite), Math.round(betrag * 2) / 2)) }));
+  const setzeGeld = (seite: Seite, betrag: number) => aendern((w) => ({ ...(einzeln ? LEER : w), [seite === "gebe" ? "geldGebe" : "geldBekomme"]: Math.max(0, Math.min(geldMax(seite), Math.round(betrag * 2) / 2)) }));
 
   const antwort = a.antwort;
   const einig = antwort?.stufe === "einverstanden";
   const abgeschlossen = a.zu === "einig";
-  const bereit = kredit ? Boolean(rechnung) : posten("gebe").length > 0 && posten("bekomme").length > 0;
+  const einzeln = [...gewaehlt("gebe"), ...gewaehlt("bekomme")].find((k) => istEinzeln(k.posten)) ?? null;
+  const bereit = kredit ? Boolean(rechnung) : einzeln ? true : posten("gebe").length > 0 && posten("bekomme").length > 0;
 
   const sag = async () => {
     if (laeuft || !bereit) return;
@@ -216,6 +223,11 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
                 <small>frei: {zahl(geldMax(seite))} C</small>
               </div>
             </>
+          ) : null}
+          {einzeln && !gewaehlt(seite).length ? (
+            <div className="karte fest">
+              <span><b>Keine Gegenzeile</b><small>{einzeln.posten.art === "leihe" ? "Gebühr und Gehalt stehen rechts" : "ihr spielt gegeneinander"}</small></span>
+            </div>
           ) : null}
           {gewaehlt(seite).map((k) => (
             <button type="button" className="karte" key={k.schluessel} onClick={() => weg(seite, k.schluessel)}>
