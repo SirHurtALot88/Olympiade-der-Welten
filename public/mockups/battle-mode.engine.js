@@ -4780,6 +4780,24 @@
     for(const e of z.bilder.values())if(!e.im&&!e.fehler)return false;
     return true;
   }
+  // <hash-aus> SCHRITT AUS DEM WEG (27.12.), reine Anzeige. In den Feldspielen und auf den Buehnen steht die Uhr `t` still, die Figuren
+  // zeigten immer dasselbe Laufbild und glitten. Gibt die gelaufenen Laufzyklen fuer `u.vizAniPhase` zurueck: ein Zyklus je `laenge`
+  // Bildpunkte, hoechstens LAUF_TAKT_MAX Zyklen je Sekunde (wer schnell laeuft, macht laengere statt hektischer Schritte).
+  // `zeit` ist die Uhr der Disziplin; steht sie (Pause, zweites Zeichnen), bleibt das Bild stehen. Spruenge (neue Aufstellung,
+  // Zuruecksetzen) zaehlen nicht als Weg.
+  const LAUF_SCHRITT=56, LAUF_TAKT_MAX=2.4, laufSpur=new WeakMap();
+  function laufPhaseAusWeg(u,x,y,zeit,laenge){
+    let s=laufSpur.get(u);
+    if(!s){ s={x,y,zeit,phase:((Number(u.id)||0)*0.37)%1}; laufSpur.set(u,s); return s.phase; }
+    const dt=zeit-s.zeit, d=Math.hypot(x-s.x,y-s.y);
+    if(dt>0&&dt<=1.5&&d<=laenge*2)s.phase=(s.phase+Math.min(d/laenge,dt*LAUF_TAKT_MAX))%1;
+    if(dt!==0){ s.x=x; s.y=y; s.zeit=zeit; }
+    return s.phase;
+  }
+  // FUESSE AUF DEN BODENRING: die Iso-Buehnen zeichnen bei y=-19 um den Ringmittelpunkt, die Fuesse einer Pixel-Figur liegen aber
+  // PIXEL_FUSS*Groesse unter dem Ankerpunkt, sie stand also ein paar Punkte in der Luft. Versatz nach unten in Figur-Einheiten.
+  const laufFussVersatz=(u)=>pixelFigurBereit(u.n)?19-PIXEL_FUSS*groesseFaktor(u.groesse):0;
+  // </hash-aus>
   // Bereit = die Frontpose ist geladen und vermessen (sie traegt den Massstab). Vorher
   // bleibt die Figur beim Baukasten — kein halbes Bild, kein Springen der Groesse.
   function pixelFigurBereit(name){
@@ -6442,7 +6460,7 @@
           ? vn-1
           : istAngriff
             ? Math.max(0, Math.min(vn-1, Math.floor((1-u.lunge/0.2)*vn)))
-            : Math.floor((t*7+u.id)%vn);
+            : Math.floor((((u.vizAniPhase!=null&&isFinite(u.vizAniPhase))?u.vizAniPhase*vn:(t*7+u.id))%vn+vn)%vn);
         // dh/dw UND der Boden-Anker (y-46) skalieren mit Z (s. groesseFaktor oben) — sonst
         // waechst nur die Breite/Hoehe des Bilds, aber die Fuesse rutschen relativ zum
         // Schatten weg (schwebt bei Z<1, versinkt bei Z>1).
@@ -48195,11 +48213,13 @@
   }
   function scFigurZeichnen(kr,u,fx,fy,sx,sy,bewegt,fn){
     const r=blickAusWinkel(u,sx,sy);
-    const vx0=u.vx, vy0=u.vy, sp=bewegt?12:2.9;
+    const vx0=u.vx, vy0=u.vy, sp=bewegt?12:2.9, ani0=u.vizAniPhase;
+    const phase=laufPhaseAusWeg(u,fx,fy,buehneT,LAUF_SCHRITT*kr.fig);   // Schrittbild aus dem Weg (11-01)
+    u.vizAniPhase=bewegt?phase:null;
     u.vx=(r===1)?-sp:(r===3)?sp:0; u.vy=(r===0)?-sp:(r===2)?sp:0;
     ctx.save();
-    try{ ctx.translate(fx,fy); ctx.scale(kr.fig,kr.fig); fn(); }
-    finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; }
+    try{ ctx.translate(fx,fy+laufFussVersatz(u)*kr.fig); ctx.scale(kr.fig,kr.fig); fn(); }
+    finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; if(ani0===undefined)delete u.vizAniPhase; else u.vizAniPhase=ani0; }
   }
   // MINDESTABSTAND HALTEN (Nachbesserung S2): nach der Bewegung der Figuren schiebt diese Funktion jedes Paar unter dem Mindestabstand (scMinAbst, Fusspunkte in Metern) auseinander; der Act steht fest, alle
   // anderen weichen. Das Ensemble im Ring ist von vornherein weit genug auseinander (gleiche Winkelabstaende, Ringradius nach Koerperbreite), die Funktion faengt nur Wege (Einruecken aus der Gasse, Rundenwechsel)
@@ -50523,13 +50543,16 @@
     const q=tiP(kr,d.x,d.y,0), u=d.u, k=kr.fig*tiMass(u);
     ctx.fillStyle="rgba(0,0,0,.34)"; ctx.beginPath(); ctx.ellipse(q[0],q[1],17*k,6.5*k,0,0,6.2832); ctx.fill();
     if(d.ring){ ctx.strokeStyle=d.ring; ctx.lineWidth=2.6; ctx.beginPath(); ctx.ellipse(q[0],q[1],19*k,7.5*k,0,0,6.2832); ctx.stroke(); }
-    const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
+    const alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,ani:u.vizAniPhase};
+    const phase=laufPhaseAusWeg(u,q[0],q[1],buehneT,LAUF_SCHRITT*k);
+    u.vizAniPhase=(!d.bank&&Math.abs(d.vx)+Math.abs(d.vy)>=3)?phase:null;
     u.vx=d.vx; u.vy=d.vy; u.lunge=0; u.tgt=null;   // keine Angriffs-Pose: bei manchen Figuren waere das ein Bogenschuss; der Schwung kommt vom Schlaeger
     tennisSchlaegerAus=true;
     ctx.save(); ctx.globalAlpha=d.alpha==null?1:d.alpha; ctx.translate(q[0],q[1]); ctx.scale(k,k);
-    try{ zeichneSprite(ctx,u,0,-19,true); }
-    finally{ ctx.restore(); tennisSchlaegerAus=false; u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; }
-    if(d.winkel!=null){ ctx.save(); ctx.globalAlpha=d.alpha==null?1:d.alpha; tiSchlaegerMalen(kr,q,u,d.dir,d.winkel,tiMass(u)); ctx.restore(); }
+    const fv=laufFussVersatz(u);   // Fuesse auf den Ring (11-01)
+    try{ zeichneSprite(ctx,u,0,-19+fv,true); }
+    finally{ ctx.restore(); tennisSchlaegerAus=false; u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; if(alt.ani===undefined)delete u.vizAniPhase; else u.vizAniPhase=alt.ani; }
+    if(d.winkel!=null){ ctx.save(); ctx.globalAlpha=d.alpha==null?1:d.alpha; tiSchlaegerMalen(kr,[q[0],q[1]+fv*k],u,d.dir,d.winkel,tiMass(u)); ctx.restore(); }
   }
   // Blickrichtung aus der Laufrichtung im Bild: seitlich, sonst vorn/hinten.
   function tiBlickLauf(dx,dy){
@@ -73483,20 +73506,23 @@
   // Hoechstgroesse: Riesen wuerden Mitspieler und deren Schild verdecken, deshalb endet das Figurenmass bei FELD_ISO_MAX_GROESSE.
   const FELD_ISO_MAX_GROESSE=1.15;
   const feldIsoMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>FELD_ISO_MAX_GROESSE?FELD_ISO_MAX_GROESSE/g:1; };
-  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort,fest){
-    const s=feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt};
+  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort,fest,schritt){
+    const s=feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,ani:u.vizAniPhase};
     u.vx=s.dx; u.vy=s.dy;
     if(blick&&!u.vx&&!u.vy)u.tgt=blick;
     if(pose&&pose.sturz){ u.vx=0; u.vy=0; }
     if(pose&&pose.angriff){ u.vx=0; u.vy=0; u.lunge=0.1; u.tgt=pose.angriff; }
     if(fest){ u.vx=0; u.vy=0; u.tgt=fest; }
     const c=feldIsoMass(u)*(pose&&pose.sturz?1.15:1), k2=c!==1?Object.assign({},kr,{fig:kr.fig*c}):kr;
+    // Schrittbild aus dem Weg (11-01): nur wer sich gerade bewegt; im Stehen bleibt die Standpose.
+    const phase=laufPhaseAusWeg(u,px,py,fsT,(schritt||LAUF_SCHRITT)*k2.fig);
+    u.vizAniPhase=(u.vx||u.vy)?phase:null;
     // Sturz: die Figur kippt um ihren Fusspunkt vom Gegner weg und bleibt liegen. Die eigenen Treffer-Bilder enden bei vielen Figuren im Stehen.
     const kipp=pose&&pose.sturz?(pose.kipp==null?1:pose.kipp)*(pose.seite||1)*1.38:0;
     ctx.save();
     if(kipp){ ctx.translate(px,py-6); ctx.rotate(kipp); ctx.translate(-px,-(py-6)); }
-    try{ kernFigurZeichnen(k2,u,px,py-kr.koerperHoch,spieler); }
-    finally { ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; }
+    try{ kernFigurZeichnen(k2,u,px,py-kr.koerperHoch+laufFussVersatz(u)*k2.fig,spieler); }
+    finally { ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; if(alt.ani===undefined)delete u.vizAniPhase; else u.vizAniPhase=alt.ani; }
   }
   // Entzerrung im Bild, NUR quer zur Spielrichtung (qx,qy): die Stelle in Spielrichtung (Anspiellinie, erstes Down) bleibt die gerechnete.
   // Grosse Figuren brauchen mehr Platz.
@@ -73631,7 +73657,7 @@
       q.hub=cfg.sprung?cfg.sprung(q.u):0;
       const blick=cfg.blick?cfg.blick(q.u):null;
       const fest=cfg.blickFest?cfg.blickFest(q.u):null;
-      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest);
+      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest,cfg.schritt);
       dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):q.vorn?py+300:py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
       schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
     }
@@ -75498,7 +75524,7 @@
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
     T:30, Tmin:11, fig:1.15, rand:{seite:70,oben:112,unten:82}, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
     mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, ballOben:true,
-    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose, marken:hkIsoMarken, figur:hkIsoFigurRahmen, stellung:hkIsoStellung
+    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose, marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
   });
   // </hash-aus>
   // <hash-aus> HOCKEY PENALTYSCHIESSEN ISO (23.12.): der Shootout auf der Feld-Iso-Buehne (61-30); reine Anzeige aus HS (32-01), kein rr(), zaehlt nicht zum Motor-Hash.
@@ -75988,7 +76014,7 @@
     rand:{seite:200,oben:126,unten:122}, bildMitte:0.55,
     mass:hkIsoMass, passen:hsiPassen, ganz:hsiGanz,
     hintergrund:hsiHintergrund, boden:hsiBoden, dinge:hsiDinge, ball:hsiBall, stellung:hsiStellung, blick:hsiBlick, blickFest:hsiBlickFest,
-    figur:hsiFigur, schild:hsiSchild, marken:hsiMarken
+    figur:hsiFigur, schritt:100, schild:hsiSchild, marken:hsiMarken
   });
   // Lesesonde (Sichtpruefung, Aufnahmen): Bildpunkte, Blickrichtung und was gerade laeuft. Read-only.
   // Die grosse Tor-Karte der App (70-01) entfaellt in der Iso-Ansicht: sie laege auf der Kopfleiste, der Ruf steht schon am Tor.

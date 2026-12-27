@@ -654,7 +654,7 @@
           ? vn-1
           : istAngriff
             ? Math.max(0, Math.min(vn-1, Math.floor((1-u.lunge/0.2)*vn)))
-            : Math.floor((t*7+u.id)%vn);
+            : Math.floor((((u.vizAniPhase!=null&&isFinite(u.vizAniPhase))?u.vizAniPhase*vn:(t*7+u.id))%vn+vn)%vn);
         // dh/dw UND der Boden-Anker (y-46) skalieren mit Z (s. groesseFaktor oben) — sonst
         // waechst nur die Breite/Hoehe des Bilds, aber die Fuesse rutschen relativ zum
         // Schatten weg (schwebt bei Z<1, versinkt bei Z>1).
