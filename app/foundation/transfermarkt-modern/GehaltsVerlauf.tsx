@@ -16,7 +16,7 @@ export default function GehaltsVerlauf({ saisons, linien, apronTestId }: { saiso
   const pct = (v: number) => `${(v / hoechster) * 100}%`;
   const rahmen = linien.find((l) => l.art === "rahmen")?.wert ?? null;
   const apron = linien.find((l) => l.art === "apron1")?.wert ?? null;
-  const darueber = (summe: number) => [apron != null && summe > apron + 0.05 ? "über Apron 1" : null, rahmen != null && summe > rahmen + 0.05 ? "über dem Rahmen" : null].filter(Boolean).join(", ");
+  const darueber = (summe: number) => [apron != null && summe > apron + 0.05 ? "über 1st Apron" : null, rahmen != null && summe > rahmen + 0.05 ? "über dem Rahmen" : null].filter(Boolean).join(", ");
   const mitZusagen = saisons.some((s) => s.zugesagt > 0);
   return (
     <div className="gv" data-testid="tisch-gehaltsverlauf">

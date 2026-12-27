@@ -76,6 +76,15 @@ Ausbau der Delegation, nur Spiele mit Kalender. Der Mensch setzt je Team Grenzen
 - Sie läuft nach jedem gewerteten Spieltag und jeder Woche ohne Spiel, **nie beim Klick auf eine Vorgabe** (nur die Trainingsregel wirkt sofort, sie ist umkehrbar). Wer eine Stufe selbst setzt, behält recht, bis der Spieler wieder frisch ist.
 - Anzeige seit P8 auf der Startseite („Deine Woche“, `app/foundation/assistentin/`), nicht mehr in den Einstellungen. Texte aus `assistent-stand.ts` (`assistentinLage`). Schreibweg `POST /api/assistent`.
 
+### Sie denkt mit (27.12., `lib/assistent/vorausschau.ts`)
+
+Chris, 27.12., wörtlich: „Punkt 1 finde ich super. Punkt 2 finde ich auch super.“ (an Zusagen und Fristen erinnern, vor dem Spieltag warnen, auch wegen müder Topspieler vor Derby oder Paradedisziplin), „Punkt 3 finde ich auch gut“ (Anfragen sortieren). Kein Flüstern beim Verhandeln. Zum Übernehmen: nicht in der Aufstellung, markiert, „aber man trotzdem ja die Möglichkeit hat, es trotzdem zu tun“.
+
+- Höchstens ein großer Satz je Kalenderwoche, der wichtigste zuerst; „So machen“ und „Lass mal“ lassen sie bis zur nächsten Woche ruhen (außer es brennt: Verletzter aufgestellt, zu wenig Fitte). Ohne Anlass schweigt sie.
+- Sie liest drei Spieltag-Wochen voraus, nur Wissen des Menschen, und nennt dieselbe Erschöpfung wie die Taktik-Seite; nie etwas über ein Karriereende.
+- **„Soll pausieren“** (`seasonState.pausenMarken`, je Team und Spieltag): der Spieler verlässt die offene Aufstellung, der Platz bleibt frei. „Lücken füllen“, „Beste Aufstellung“ und die Aufstellungs-KI nehmen ihn nur, wenn sonst ein Platz leer bliebe. Selbst aufstellen löscht die Marke. Danach bestätigt sie („Erledigt, X pausiert heute. Y kann einspringen.“); „Doch nicht“ nimmt Marke und freien Platz zurück.
+- Anfragen: die zwei ernsten liegen oben; unter der Grenze des Menschen (`anfragenAbProzent`, Standard aus) sagt sie nach dem Spieltag ab, auch in der Winterpause statt der 85 %. Selbst ausgeschriebene und laufende Verhandlungen bleiben.
+
 ## Startseite mit Kalender (P8, `app/foundation/start-kalender/`)
 
 Nur Spiele mit Kalender und eigene Teams; alle anderen behalten `HomeModern`. Zwei Sichten: „Start“ (Kalender mit 29 Wochen, nächstes Spiel, die Karten, Assistentin, was läuft, Tabelle) und „Deine Woche“ (Karten groß, Assistentin mit Grenzen). Die eine Kopfzeile trägt Woche und „Weiter“: erst zu den Karten, dann der nächste Schritt; nur Dringendes hält auf (liegengelassene Meldungen nicht). In Wochen ohne Spiel übernimmt die jeweilige Wochenseite, sobald es sie gibt.
@@ -119,6 +128,11 @@ In einer Halt-Woche ersetzt die Wochenseite die Startseite. Rahmen und rechte Sp
 - Die drei Marktvorschläge in Woche 2 passen **zusammen** in Ablöse, Gehalt, Kasse und Kaderplatz, heben verschiedene Disziplinen, und keiner will allein mehr als das halbe freie Gehalt (`preseason/markt-vorschlaege.ts`, nur Vorschlag, kein Deckel). Gibt es weniger, stehen weniger da.
 - Vorstandskarten nennen, was man dafür verspricht; „mehr“ kommt aus der Freigabe oder, wenn er die nicht gibt, aus der Rücklage.
 - „Nichts tun“ kauft, verkauft und unterschreibt nichts; erst „Die KI soll das machen“ übergibt die Woche.
+
+## Rivale und Neustart (27.12.)
+
+- **Rivale aus der eigenen Liga** (`getPrimaryTeamRivalry`; Vorstandsziel, Verhandlungstisch): nur Spiele mit Kalender und zwei Ligen. Zuerst zählt, wen das eigene Team am wenigsten mag; ohne echte Rivalität in der Liga die stärkste Abneigung, ohne Abneigung keiner. Laufende Spielstände ohne Kalender bleiben.
+- **Winterwoche und Neustart** (`lib/season/winter-durchgang.ts`): „Fertig“ schreibt mit dem Schließen der Woche den Merker `seasonState.winterDurchgangOffen`; der Durchgang löscht ihn im selben Schreibvorgang. Liegt er noch, holen Serverstart und das nächste „Fertig“ den Durchgang genau einmal nach.
 
 ## Winterpause (P5)
 

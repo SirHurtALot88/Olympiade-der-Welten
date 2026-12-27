@@ -8,6 +8,9 @@
 import { ALLES_KARTE_ZIEL_SOURCE, frischeVerschobenesZielAuf, findeZielErsatz, istZielTauschbar } from "@/lib/board/team-season-objectives-service";
 import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import { zielTauschAngebote } from "@/lib/board/ziel-tausch-angebote";
+import { zielLohn } from "@/lib/board/ziel-latte";
+import { zusatzZielLohn } from "@/lib/board/vorstand-ziele-erweitert";
+import { zielVertrauen } from "@/lib/board/ziel-vertrauen";
 import type { GameState, VorstandBitteArt, VorstandGespraechZustand, VorstandZusageArt } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { vorstandZielRang } from "@/lib/finance/vorstand-budget-gespraech";
@@ -182,6 +185,8 @@ export function saisonTischLage(gameState: GameState, teamId: string): SaisonLag
     const altName = zielKlartext(o.label);
     const zu = sperreVon({ bitte: "ziel", zielId: o.objectiveId, zusagen: [] });
     let stufen: TischStufe[] = [];
+    const fest = zielVertrauen(o.objectiveId);
+    const altLohn = fest ? { ok: fest.erfuellt, fail: Math.abs(fest.verfehlt) } : zielLohn(o);
     if (neu) {
       stufen = zielTauschAngebote(gameState, teamId, o.objectiveId, charakter).map((a) => {
         const neuName = zielKlartext(a.ziel.label);
@@ -191,6 +196,9 @@ export function saisonTischLage(gameState: GameState, teamId: string): SaisonLag
           folge: `„${neuName}“ · erreicht +${de(a.lohnOk)}, verfehlt −${de(a.lohnFail)}`,
           kurz: `„${neuName}“ statt „${altName}“`,
           id: a.id,
+          // „alles geschafft / verfehlt“ am Tisch: neues Ziel gegen das alte.
+          ok: r2(a.lohnOk - altLohn.ok),
+          nein: r2(altLohn.fail - a.lohnFail),
         };
       });
     } else if (!zu) {
@@ -227,8 +235,12 @@ export function saisonTischLage(gameState: GameState, teamId: string): SaisonLag
         ? { nein: -0.5 }
         : art === "vertrauen"
           ? { sofort: -0.25 }
-          : art === "zusatz"
-            ? { ok: zusatz?.boardConfidenceDelta && zusatz.boardConfidenceDelta > 0 ? zusatz.boardConfidenceDelta : 0, nein: -0.2 }
+          : art === "ruecklageVoll"
+            ? { ok: 0.2 }
+            : art === "deckel"
+              ? { nein: -0.3 }
+            : art === "zusatz"
+            ? { ok: zusatz ? zusatzZielLohn(zusatz) : 0, nein: -0.2 }
             : art === "zielhoch"
               ? { nein: zielhochVerfehlt }
               : {};
@@ -239,7 +251,7 @@ export function saisonTischLage(gameState: GameState, teamId: string): SaisonLag
       titel: info.titel || ZUSAGE_TEXT_NEU[art].titel,
       hinweis: `+${ZUSAGE_WERT[art][charakter]} Punkte`,
       zu: zusageSperre(gameState, teamId, { bitte: null }, art),
-      stufen: [{ text: "", gewicht: ZUSAGE_WERT[art][charakter], folge: zielKlartext(`${info.bezug} ${info.folge}`.trim()), kurz: GIB_KURZ[art], ...wirkung }],
+      stufen: [{ text: "", gewicht: ZUSAGE_WERT[art][charakter], folge: zielKlartext(`${zusatz ? `Zusätzlich „${zusatz.label}“.` : info.bezug} ${info.folge}`.trim()), kurz: GIB_KURZ[art], ...wirkung }],
     });
   });
 

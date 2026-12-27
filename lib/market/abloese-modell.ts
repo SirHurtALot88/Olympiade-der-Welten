@@ -25,6 +25,7 @@
  * NUR ANZEIGE: kein Kauf, Verkauf, Vertragsende und keine KI liest diese Zahl (der Stempelwert „scharf“ ist eine spätere Scheibe).
  * Gerechnet und gezeigt wird weiter nur unter dem Oberschalter `verhandlungNeuFuer` (alt = kein Effekt).
  */
+import { schnaeppchenGrundlage } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { nachwuchsSchutzIds } from "@/lib/ai/ki-nachwuchs";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -287,7 +288,12 @@ export function abloeseFuerMitStufe( // @stellschraube transfer.preise
     wechselwunsch: options?.wechselwunsch,
     abgabedruck: options?.abgabedruck ?? (angebotenOhneDruck(gameState, rosterEntry) || kiListeOhneDruck(gameState, rosterEntry) ? 0 : abgabedruckImKader(gameState, player, rosterEntry)),
   });
-  return { ergebnis, stufe: breakdown.bracket ?? null };
+  // ZU_HABEN (27.12.): ein frisch geholtes Schnäppchen bringt beim Weiterverkauf höchstens den Kaufpreis als Grundlage (`schnaeppchen-weiterverkauf.ts`).
+  const hoechstens = schnaeppchenGrundlage(gameState, rosterEntry);
+  return {
+    ergebnis: hoechstens != null && ergebnis.richtpreis > hoechstens ? { ...ergebnis, richtpreis: hoechstens } : ergebnis,
+    stufe: breakdown.bracket ?? null,
+  };
 }
 
 const kiListenCache = new WeakMap<object, Map<string, boolean>>();

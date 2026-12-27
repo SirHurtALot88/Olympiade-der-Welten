@@ -17,6 +17,8 @@ import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { kaderAmWechselAktiv, kiAbgabeErlaubt, kiEntscheidetAbgabe } from "@/lib/market/erwarteter-kader";
 import { kaderPlusFuer, kaderMinPlusFuer } from "@/lib/resolve/kader-regel";
 import { interessenFuer, type Interessen } from "@/lib/market/angebot-interessen";
+import { interessePreisFuer, type InteressePreis } from "@/lib/market/interesse";
+import { interesseStufenAktivFuer } from "@/lib/resolve/interesse-stufen";
 import { preisMitAufschlagNormal, preisMitWichtigkeit, wichtigkeitFuer, type Wichtigkeit } from "@/lib/market/spieler-wichtigkeit";
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { gueltigerWunschpreis, istGelistet, listenEintragFuer } from "@/lib/market/transferliste";
@@ -26,7 +28,7 @@ import { freundschaftBremse } from "@/lib/morale/freundschaft-moral";
 const FREUNDSCHAFT_PREIS_AUFSCHLAG = 0.2;
 
 export type VerkaeuferPreis =
-  | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null; interessen: Interessen | null; wichtigkeit?: Wichtigkeit | null }
+  | { ok: true; richtpreis: number; marktwert: number; richtpreisNormal: number; sicht: KvSicht | null; interessen: Interessen | null; wichtigkeit?: Wichtigkeit | null; interesse?: InteressePreis | null }
   | { ok: false; grund: FrischVerlaengertGrund | "unverkaeuflich" | "nicht_zu_haben" | "kader_am_minimum" | "vertrag_endet" | "kein_preis"; detail?: string | null };
 
 export function verkaeuferPreis(
@@ -41,6 +43,8 @@ export function verkaeuferPreis(
   mitTausch = false,
   /** VERKAEUFER_WICHTIGKEIT: nur gesetzt, wenn der Stempel gilt UND eine KI antwortet (der Aufrufer fragt beides). Dann verlangt der Klub nach der Wichtigkeit des Spielers. */
   mitWichtigkeit = false,
+  /** INTERESSE_STUFEN: wer zahlen würde (zählt selbst als ein ernster Klub, ein Menschen-Gebot nur vor einer zahlenden KI). */
+  zahlerTeamId: string | null = null,
 ): VerkaeuferPreis {
   const rosterEntry = gameState.rosters.find((eintrag) => eintrag.teamId === besitzerTeamId && eintrag.playerId === playerId);
   const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
@@ -58,7 +62,10 @@ export function verkaeuferPreis(
       : kader <= rosterMinFuer(kaderMinPlusFuer(gameState));
     if (amMinimum) return { ok: false, grund: "kader_am_minimum" };
   }
-  const wirkung = interessen ? interessenFuer(gameState, { kaeuferTeamId: interessen.kaeuferTeamId, verkaeuferTeamId: besitzerTeamId, playerId }) : null;
+  // INTERESSE_STUFEN (27.12.): die Nachfrage kommt dann aus der einen Interesse-Liste und wirkt ganz unten, nicht zusätzlich über die Mitbieter.
+  const zahler = zahlerTeamId ?? interessen?.kaeuferTeamId ?? null;
+  const interesse = interesseStufenAktivFuer(gameState) ? interessePreisFuer(gameState, { playerId, besitzerTeamId, zahlerTeamId: zahler }) : null;
+  const wirkung = interessen ? interessenFuer(gameState, { kaeuferTeamId: interessen.kaeuferTeamId, verkaeuferTeamId: besitzerTeamId, playerId }, interesse?.zahlen ?? null) : null;
   const faktoren = wirkung ? { nachfrage: wirkung.nachfrage, wechselwunsch: wirkung.wechselwunsch } : {};
   const erg = abloeseFuerMitStufe(gameState, spieler, rosterEntry, { ohneStempel: true, saveId, ...faktoren });
   if (!erg) return { ok: false, grund: "kein_preis" };
@@ -82,7 +89,8 @@ export function verkaeuferPreis(
     }
   }
   // WUNSCHPREIS (22.12.): wer einen nennt, verlangt den, nicht den gerechneten Richtpreis (Bedeutung, Interessen und Druck sind darin schon sein Urteil).
-  richtpreis = gueltigerWunschpreis(listenEintragFuer(gameState, besitzerTeamId, playerId)?.wunschpreis) ?? richtpreis;
+  const wunschpreis = gueltigerWunschpreis(listenEintragFuer(gameState, besitzerTeamId, playerId)?.wunschpreis);
+  richtpreis = wunschpreis ?? richtpreis;
   if (!(richtpreis > 0)) return { ok: false, grund: "kein_preis" };
   const wichtigkeit = wichtigZaehlt
     ? wichtigkeitFuer(gameState, { verkaeuferTeamId: besitzerTeamId, playerId, wechsel: wirkung?.wechsel ?? null, willAbgeben: sicht?.zuHaben === true || istFreigegeben(gameState, rosterEntry) })
@@ -98,5 +106,7 @@ export function verkaeuferPreis(
     const bremse = freundschaftBremse(gameState, playerId, besitzerTeamId);
     if (bremse > 0) richtpreis = Math.round(richtpreis * (1 + FREUNDSCHAFT_PREIS_AUFSCHLAG * bremse) * 100) / 100;
   }
-  return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht, interessen: wirkung, ...(wichtigkeit ? { wichtigkeit } : {}) };
+  // INTERESSE_STUFEN: wer einen Wunschpreis nennt, hat die Nachfrage darin schon berücksichtigt.
+  if (interesse && wunschpreis == null && interesse.aufschlag.gesamt > 0) richtpreis = Math.round(richtpreis * (1 + interesse.aufschlag.gesamt) * 100) / 100;
+  return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht, interessen: wirkung, ...(wichtigkeit ? { wichtigkeit } : {}), ...(interesse ? { interesse } : {}) };
 }

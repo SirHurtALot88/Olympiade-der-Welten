@@ -5,6 +5,9 @@
  * Chris 26.12.: fünf große Geduldspunkte, der Preis jeder Aktion steht VOR dem Klick, gefährdete Punkte sind schraffiert.
  */
 
+import type { AngebotRueckkauf } from "@/lib/data/olyDataTypes";
+import { rueckkaufAnteil } from "@/lib/market/rueckkauf";
+
 export const TISCH = {
   punkte: 5,
   geduldJePunkt: 20,
@@ -44,6 +47,8 @@ export type TischPaket = {
   bonus: number;
   zuschuss: boolean;
   tausch: TischTausch | null;
+  /** Rückkaufrecht (Stempel `klauselRueckkauf`): beim Verkauf verlange ich es, beim Kauf gebe ich es. */
+  rueckkauf?: AngebotRueckkauf | null;
 };
 
 export type TischWerte = {
@@ -59,6 +64,8 @@ export type TischWerte = {
   bonusMax: number;
   ratenErlaubt: boolean;
   klauselnErlaubt: boolean;
+  /** Nur mit Rückkaufrecht: sein Potenzial (0 bis 1), daraus folgt, was das Recht wert ist. `null` = gibt es nicht. */
+  rueckkaufPotenzial?: number | null;
 };
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
@@ -74,8 +81,9 @@ export function tischBetrag(paket: Pick<TischPaket, "abloese" | "raten" | "tausc
 }
 
 /** Was die Klauseln des Pakets der Gegenseite wert sind (gedeckelt wie beim Richtpreis). */
-export function tischKlauselWert(paket: Pick<TischPaket, "weiterverkauf" | "bonus">, werte: TischWerte): number {
-  return r2(Math.min(werte.klauselMax, paket.weiterverkauf * werte.wvJeProzent + paket.bonus * werte.bonusJeC));
+export function tischKlauselWert(paket: Pick<TischPaket, "weiterverkauf" | "bonus"> & Partial<Pick<TischPaket, "abloese" | "tausch" | "rueckkauf">>, werte: TischWerte): number {
+  const rueckkauf = paket.rueckkauf && werte.rueckkaufPotenzial != null ? rueckkaufAnteil(werte.rueckkaufPotenzial, paket.rueckkauf) * Math.max(0, (paket.abloese ?? 0) + (paket.tausch?.wert ?? 0)) : 0;
+  return r2(Math.min(werte.klauselMax, paket.weiterverkauf * werte.wvJeProzent + paket.bonus * werte.bonusJeC + rueckkauf));
 }
 
 /** Der Sofortwert des ganzen Pakets: beim Verkauf das, was sie mein Preis kostet; beim Kauf das, was ihnen mein Angebot bringt. */

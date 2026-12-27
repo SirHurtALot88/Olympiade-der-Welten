@@ -9,6 +9,7 @@ import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { saisonstandDisciplineColumns } from "@/lib/foundation/saisonstand-column-contract";
 import { buildTeamSeasonAreaPoints } from "@/lib/foundation/season-area-points";
 import { buildTeamPrizeSummary } from "@/lib/season/prize-money";
+import { formkartenStrafeJeTeam } from "@/lib/season/form-card-penalty-service";
 import { getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
 import { buildHistoricalLeagueTierLookup } from "@/lib/season/league-history";
 import { buildAllTimeTableFromSnapshots } from "@/lib/season/season-snapshot-helpers";
@@ -442,6 +443,8 @@ function buildTeamSeasonOverviewRowsUncached(input: TeamManagementSnapshotInput)
       seasonState: gameState.seasonState,
     }).find((row) => row.seasonLabel === "Aktuell")?.factor ?? 1;
 
+  const strafeJeTeam = formkartenStrafeJeTeam(gameState, seasonId);
+
   const baseRows = gameState.teams.map((team) => {
     const generalManager = getTeamGeneralManager(gameState, team.teamId);
     const roster = rostersByTeamId.get(team.teamId) ?? [];
@@ -546,8 +549,9 @@ function buildTeamSeasonOverviewRowsUncached(input: TeamManagementSnapshotInput)
       standing?.points != null && Number.isFinite(standing.points)
         ? roundValue(standing.points, 1)
         : null;
+    // Eine gebuchte Minuskarten-Strafe kann auf 0 kürzen: dann ist die 0 der Stand, kein „noch nichts gespielt“.
     const currentVisiblePoints =
-      storedStandingPoints != null && storedStandingPoints > 0
+      storedStandingPoints != null && (storedStandingPoints > 0 || strafeJeTeam.has(team.teamId))
         ? storedStandingPoints
         : visibleSeasonPoints != null && visibleSeasonPoints > 0
           ? visibleSeasonPoints

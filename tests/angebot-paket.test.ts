@@ -54,10 +54,12 @@ describe("Angebots-Paket (S1)", () => {
     expect(paket).not.toBeNull();
     if (!paket) return;
     const vorschau = previewLocalTransfermarktBuy({ saveId: "paket", seasonId: gs.season.id, teamId: team.teamId, playerId: star.playerId, purchasePriceOverride: 40, localRunContext: runContext });
-    expect(paket.gehalt).toBeCloseTo(vorschau.gehaltMitKlausel ?? vorschau.salary ?? 0, 1);
     // Laufzeit = sein Wunsch, dieselbe Quelle wie im Spielergespraech (22.12.: vorher stand hier eine andere Zahl als dort).
     expect(paket.laufzeit).toBe(laufzeitWunschAus(vorschau));
-    expect(paket.handgeld).toBeCloseTo(vorschau.handgeld?.betrag ?? 0, 1);
+    // Gehalt und Handgeld gehoeren zu genau dieser Laufzeit (27.12.: mit ihr wird auch gebucht).
+    const zurLaufzeit = previewLocalTransfermarktBuy({ saveId: "paket", seasonId: gs.season.id, teamId: team.teamId, playerId: star.playerId, purchasePriceOverride: 40, contractLength: paket.laufzeit, localRunContext: runContext });
+    expect(paket.gehalt).toBeCloseTo(zurLaufzeit.gehaltMitKlausel ?? zurLaufzeit.salary ?? 0, 1);
+    expect(paket.handgeld).toBeCloseTo(zurLaufzeit.handgeld?.betrag ?? 0, 1);
     expect(paket.gehalt).toBeGreaterThan(0);
     expect(paket.handgeld).toBeGreaterThan(0);
     expect(paket.kasseFrei).toBeCloseTo(team.cash, 1);

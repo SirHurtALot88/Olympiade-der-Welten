@@ -114,6 +114,7 @@
 .dwoche .dpre-gesichter button { border: 1px solid var(--wo-linie2); border-radius: 0.4em; overflow: hidden; background: var(--wo-tafel2); text-align: center; }
 .dwoche .dpre-gesichter .dpre-portrait { display: block; width: 100%; height: 6em; object-fit: cover; object-position: center 15%; }
 .dwoche .dpre-gesichter b { display: block; padding: 0.2em 0.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dwoche .dpre-gesichter small { display: block; padding: 0 0.3em 0.3em; color: var(--wo-gold); }
 
 .dwoche .dpre-fuss { display: flex; align-items: center; justify-content: flex-end; gap: 0.8em; font-size: 1.05em; color: var(--wo-leise); }
 .dwoche .dpre-fuss > span { min-width: 0; text-align: right; }
@@ -124,3 +125,9 @@
 .dwoche .dpre-letzte__kopf b { display: block; line-height: 1.3; }
 .dwoche .dpre-letzte__kopf .dpre-logo { width: 1.4em; height: 1.4em; vertical-align: -0.3em; }
 .dwoche .dpre-mini { width: 4.4em; height: 4.4em; object-fit: cover; object-position: center 15%; border-radius: 0.35em; border: 1px solid var(--wo-linie2); flex: none; }
+
+/* Woche 2 mit „Zu haben“: das Angebot bekommt die breite Mitte, Bild links, Antworten rechts. */
+.dwoche .dpre-angebot.is-breit { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr); column-gap: 1.2em; }
+.dwoche .dpre-angebot.is-breit > header { grid-column: 1 / -1; }
+.dwoche .dpre-angebot.is-breit > .dpre-gross { grid-column: 1; grid-row: 2 / -1; height: 100%; }
+.dwoche .dpre-angebot.is-breit > :not(header, .dpre-gross) { grid-column: 2; }

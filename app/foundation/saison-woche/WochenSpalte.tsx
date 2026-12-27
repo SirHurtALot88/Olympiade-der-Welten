@@ -18,6 +18,7 @@ export type WochenNichtsTun = {
 
 export default function WochenSpalte({
   aufgaben,
+  leerText,
   nichtsTun,
   mitspieler,
   kiKnopf,
@@ -29,6 +30,8 @@ export default function WochenSpalte({
   children,
 }: {
   aufgaben: readonly WochenAufgabe[];
+  /** Eigener Satz statt „nichts zu entscheiden“. */
+  leerText?: string | null;
   nichtsTun?: WochenNichtsTun | null;
   mitspieler: readonly (WochenMitspieler & { logo: string | null })[];
   /** Fehlt, wenn die KI in dieser Woche nichts übernehmen kann. */
@@ -46,7 +49,7 @@ export default function WochenSpalte({
     <aside className="dwo-t dwo-spalte" data-testid="wochen-spalte">
       {oben}
       <h2>Diese Woche</h2>
-      {aufgaben.length === 0 ? <p className="dwo-nichts">Diese Woche ist nichts zu entscheiden.</p> : null}
+      {aufgaben.length === 0 ? <p className="dwo-nichts">{leerText ?? "Diese Woche ist nichts zu entscheiden."}</p> : null}
       <ul className="dwo-ablauf">
         {aufgaben.map((aufgabe) => (
           <li key={aufgabe.id} className={`is-${aufgabe.stand}`} data-testid={`wochen-aufgabe-${aufgabe.id}`} data-stand={aufgabe.stand}>

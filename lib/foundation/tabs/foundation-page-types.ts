@@ -105,7 +105,8 @@ export type FoundationView =
   | "ausruestung"
   | "changelog"
   | "battleArena"
-  | "weltkarte";
+  | "weltkarte"
+  | "klubAkte";
 
 export const SEASON_SETUP_STEP_IDS: NewGameFlowStepId[] = [
   "season_intro",

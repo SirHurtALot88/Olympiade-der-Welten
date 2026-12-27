@@ -5,6 +5,7 @@ import { useMemo, type CSSProperties } from "react";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { pronomen } from "@/lib/text/pronomen";
 import { ZAHLUNGSPLAN_TEXT } from "@/lib/foundation/contract-shape-label";
 import { buildFinancesViewModel } from "@/lib/foundation/finances/use-finances-view-model";
 import { buildFinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
@@ -53,7 +54,7 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
         : null,
     [gameState, meinTeamId],
   );
-  const apronLinien = apron ? ([["ist-apron1", "1. Apron", apron.linien.line1], ["ist-apron2", "2. Apron", apron.linien.line2]] as const) : [];
+  const apronLinien = apron ? ([["ist-apron1", "1st Apron", apron.linien.line1], ["ist-apron2", "2nd Apron", apron.linien.line2]] as const) : [];
   const apronNachher = apron && entwurf ? apron.basis + entwurf.gehalt : null;
   const apronText = apron
     ? `Luxusabgabe der Liga: Wer über der Linie liegt, gibt am Saisonende an die Teams darunter ab. Gezählt wird das verhandelte Gehalt je Saison (Schnitt), nicht die Rate des Zahlungsplans. Stand heute${apron.fest ? "" : ", die Linien können sich noch verschieben"}.`
@@ -252,7 +253,7 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
               <em>Kader danach: {kader.kaderGroesse + 1} Spieler</em>
             </div>
             <div className="vf-lk vf-rg" title="Wo er in unserem Kader stehen würde. Rang 1 ist der beste. Bei einem Fremden steht eine Spanne.">
-              <small>Kaderränge, wenn er kommt</small>
+              <small>Kaderränge, wenn {pronomen(data.gender).er} kommt</small>
               <div className="vf-rgs">
                 {kader.disziplinen
                   .filter((zeile) => beste.some((e) => e.id === zeile.id) && zeile.rangVon != null)

@@ -9,7 +9,8 @@
 import type { VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { offeneVorabPlaene } from "@/lib/finance/transfer-geld-vorab";
 import type { ContractShape, GameState, KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
-import { kaderAmWechselAktiv, kaderBewegungenFuer } from "@/lib/market/erwarteter-kader";
+import { kaderAmWechselAktiv, kaderBewegungenFuer, kiEntscheidetAbgabe } from "@/lib/market/erwarteter-kader";
+import { vermittlerBieterAktivFuer } from "@/lib/resolve/vermittler-bieter";
 import { mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -145,10 +146,34 @@ export function zusagenReserviert(gameState: GameState, teamId: string, ohnePlay
 }
 
 /**
+ * HANDSCHLAG (Stempel `vermittlerBieter`): angenommene, noch nicht gebuchte Käufe eines KI-Klubs halten ihren Platz frei. Tausch zählt nicht
+ * (der Kader bleibt gleich), schon Bezahltes steht in `zusagenReserviert`.
+ */
+function kiHandschlagKaeufe(gameState: GameState, teamId: string, ohnePlayerId: string): number {
+  if (!vermittlerBieterAktivFuer(gameState) || !kiEntscheidetAbgabe(gameState, teamId)) return 0;
+  const bezahlt = new Set(offeneVorabPlaene(gameState).filter((p) => p.kaeuferTeamId === teamId && p.vorab!.gebunden).map((p) => p.playerId));
+  const imKader = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
+  return new Set(
+    (gameState.seasonState.angebote ?? [])
+      .filter((a) => a.seasonId === gameState.season.id && a.kaeuferTeamId === teamId && a.status === "angenommen" && !a.tauschAbgangPlayerId)
+      .map((a) => a.playerId)
+      .filter((id) => id !== ohnePlayerId && !bezahlt.has(id) && !imKader.has(id)),
+  ).size;
+}
+
+/**
  * Kadergröße, gegen die ein weiterer Kauf geprüft wird: Kader plus zugesagte Neuzugänge, abzüglich vorgemerkter Verkäufe (die laufen im
  * Fenster zuerst). `fuerFenster`: die neue Einigung läuft selbst erst im Fenster, dann zählen die Verkäufe auch ohne andere Zusagen.
  */
-export function kaderMitZusagen(gameState: GameState, teamId: string, kader: number, ohnePlayerId: string, fuerFenster: boolean): number {
+export function kaderMitZusagen(
+  gameState: GameState,
+  teamId: string,
+  kader: number,
+  ohnePlayerId: string,
+  fuerFenster: boolean,
+  /** Beim Ausführen der Angebote selbst: dort entscheidet die Reihenfolge, die Einigungen zählen nicht gegeneinander. */
+  opts: { ohneHandschlaege?: boolean } = {},
+): number {
   // KADER_AM_WECHSEL (22.12.): laeuft die Einigung erst im Fenster, zaehlt alles Zugesagte (auch angenommene Angebote, Auslandsverkaeufe, Vorvertraege).
   // Blosse Kauf-Vormerkungen ohne Einigung halten weiter keinen Platz frei.
   if (fuerFenster && kaderAmWechselAktiv(gameState)) {
@@ -157,7 +182,7 @@ export function kaderMitZusagen(gameState: GameState, teamId: string, kader: num
     const zugaenge = new Set(bewegungen.zugaenge.filter((id) => id !== ohnePlayerId && !nurVorgemerkt.has(id)));
     return Math.max(0, kader + zugaenge.size - new Set(bewegungen.abgaenge).size);
   }
-  const zugesagt = zusagenReserviert(gameState, teamId, ohnePlayerId).kader;
+  const zugesagt = zusagenReserviert(gameState, teamId, ohnePlayerId).kader + (opts.ohneHandschlaege ? 0 : kiHandschlagKaeufe(gameState, teamId, ohnePlayerId));
   if (zugesagt === 0 && !fuerFenster) return kader;
   const verkaeufe = (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.teamId === teamId && !v.vermittler).length;
   const netto = kader + zugesagt - verkaeufe;

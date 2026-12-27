@@ -31,7 +31,7 @@ import { transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import { ANGEBOT_STATUS_TEXT, angebotLebt, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText } from "@/lib/market/angebot-lesen";
 import type { VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
-import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { konkurrenzAngebot } from "@/lib/market/konkurrenz";
 import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
@@ -150,7 +150,8 @@ export function TabVertrag({
   /** Merkliste des Betrachters (Weg „Merken“ bei fremden Spielern). */
   merken?: { verfuegbar: boolean; gemerkt: boolean; umschalten: () => void };
 }) {
-  const gameState = modell.gameState;
+  // AUSLAND (27.12.): steht er bei einem Auslandsklub, hat er einen Vertrag dort (Sicht nur zur Anzeige), sonst hieß er „vertragslos“ ohne „Angebot machen“.
+  const gameState = modell.gameState ? sichtFuerSpieler(modell.gameState, data.playerId) : null;
   const eintrag = gameState?.rosters.find((r) => r.playerId === data.playerId) ?? null;
   if (!gameState || !eintrag || !data.teamId) return <Vertragslos data={data} modell={modell} onTab={onTab} merken={merken} />;
   return <MitVertrag data={data} modell={modell} aktionen={aktionen} onTab={onTab} merken={merken} gameState={gameState} eintrag={eintrag} />;

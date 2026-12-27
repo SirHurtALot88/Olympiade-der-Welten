@@ -20,9 +20,9 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildKontoauszuege } from "@/lib/finance/kontoauszug";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { rosterMinFuer } from "@/lib/ai/organic-squad/types";
-import { fuehreAngeboteAus, legeAngebotAn, verwalteAngebote } from "@/lib/market/angebot-vorgang";
+import { angebotPaketFuer, fuehreAngeboteAus, kiAntwortetFuer, legeAngebotAn, verwalteAngebote } from "@/lib/market/angebot-vorgang";
 import { auslandVertragVon, mitVorgemerktenGesichert, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
-import { executeLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
+import { executeLocalTransfermarktBuy, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { stempleAngebotVorgang } from "@/lib/resolve/angebot-vorgang";
 import { stempleAuslandDirektkaufNeuesSpiel } from "@/lib/resolve/ausland-direktkauf";
@@ -150,6 +150,26 @@ describe("Direktkauf beim Auslandsklub: Angebot und Fenster", () => {
     keineSichtGespeichert(nachher);
     expect(fuehreAngeboteAus({ saveId: "s", persistence })).toEqual([]);
     expect(weltKlub(persistence.getSaveById("s")!.gameState).kasse).toBeCloseTo(112, 2);
+  });
+
+  it("Standardvertrag bucht die Laufzeit, die vorher gezeigt wurde", () => {
+    let abweichend = 0;
+    const roh = spielstand();
+    // Ein Mensch, der seine Transfers selbst macht.
+    const manuell = { [roh.teamId]: { teamId: roh.teamId, controlMode: "manual" as const } };
+    const basis: ReturnType<typeof spielstand> = { ...roh, gameState: { ...roh.gameState, seasonState: { ...roh.gameState.seasonState, teamControlSettings: { ...roh.gameState.seasonState.teamControlSettings, ...manuell } } } as GameState };
+    for (const { p: playerId } of basis.gameState.schattenWelt!.teams[0]!.spieler.slice(0, 8)) {
+      const persistence = inMemory(angenommen(basis.gameState, basis.teamId, playerId, 12));
+      const vorher = persistence.getSaveById("s")!.gameState;
+      expect(kiAntwortetFuer(vorher, basis.teamId)).toBe(false);
+      const paket = angebotPaketFuer(vorher, "s", basis.teamId, playerId, 12)!;
+      const ohneWunsch = previewLocalTransfermarktBuy({ saveId: "s", seasonId: vorher.season.id, teamId: basis.teamId, playerId, klubAbloese: true, auslandKlubId: klub.id }).contractLength;
+      if (ohneWunsch !== paket.laufzeit) abweichend += 1;
+      expect(fuehreAngeboteAus({ saveId: "s", persistence })).toMatchObject([{ ergebnis: "ausgefuehrt" }]);
+      expect(persistence.getSaveById("s")!.gameState.rosters.find((r) => r.playerId === playerId)?.contractLength).toBe(paket.laufzeit);
+    }
+    // Sonst pruefte der Test nichts: bei mindestens einem weicht seine Wunschlaufzeit vom Vorschlag des Spiels ab.
+    expect(abweichend).toBeGreaterThan(0);
   });
 
   it("im letzten Vertragsjahr bleibt das Gebot mit Ablöse offen, solange man ihn im Ausland nicht direkt ansprechen kann", () => {

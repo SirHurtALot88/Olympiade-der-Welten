@@ -314,6 +314,7 @@ Chris, 22.12.: „Es darf ja nur ein Gehalt geben. Da kann ja nicht sein, dass d
 Bis 22.12. standen diese Sätze in der Wurzel-`CLAUDE.md`; dort steht jetzt nur die Kurzform.
 
 - **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf und Kauf nur vormerken, kein Sofort, kein Abschlag** (Chris, 18./19.12.; Ausnahme Vertragslose: immer, 22.12., `vereinslos-sofort.md`; Stempel `transferMitte`/`transferWechsel`, Rückweg `OLY_TRANSFER_MITTE|WECHSEL=alt`); Verkauf unter Marktwert erlaubt. **Vertragsende ist ablösefrei** (`vertragsendeOhneGeld`); Vorvertrag ab Mitte (`docs/regeln/vorvertrag.md`). Kauf ohne offenes Fenster ist eine verbindliche Einigung (`kauf-zusage.md`, `OLY_KAUF_ZUSAGE=alt`). **Mit der letzten Bestätigung fließt schon das Geld** (ganz bzw. erste Rate), der Spieler wechselt erst im Fenster (Chris, 22.12., `transfer-geld-sofort.md`; nur neue Spiele, `OLY_TRANSFER_GELD_SOFORT=alt`).
+- **Sommergeld** (Chris, 27.12.): mit der Saisonabrechnung gibt der Vorstand Ergebnis × Satz sofort frei, ohne Rücklage, nie mehr als die Kasse; die Rücklage zählt erst wieder mit der neuen Saison (`sommer-geld.md`, Stempel `sommerGeld`, nur neue Spiele, `OLY_SOMMER_GELD=alt`).
 - **Wer zu uns will, gibt beim Gehalt nach** (Chris, 24.12.; höchstens 25 %, Gierige weniger, Mensch und KI; `gehalts-nachlass.md`, Stempel `gehaltsNachlass`, nur neue Spiele, `OLY_GEHALTS_NACHLASS=alt`).
 - **Zinsen** (Chris, 27.12.; nur neue Spiele, `zinsen.md`, `OLY_ZINSEN=alt`): Leitzins 10 bis 30 % (Start 20 %) folgt der Wirtschaft verzögert; Dispo aufs Minus = 2 × Leitzins, Guthaben 1 bis 6 % über 20 C; Klub-Nachlass höchstens 25 %, Verbündete 50 %, nie unter Guthabenzins + 3 Punkte.
 - **Kein harter Gehaltsdeckel** (`OLY_SALARY_CEILING_V2` aus). **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei (Stufen nach Vertrauen); die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
@@ -345,3 +346,8 @@ Nach Auf- oder Abstieg zählt `startplatz` (und der Rang vor dem ersten Spieltag
 ## Transfers nach dem Draft (Chris, 24.12.)
 
 „beim draft hat man ja den button für ich bin fertig oder sobald er zu ende ist müsste das automatisch abgeschlossen sein“. Mit dem Ende des ganzen Liga-Drafts schließt der Server die Transfers jedes Menschen-Teams ab (Formkarten, Apron-Linien; `lib/draft/draft-transfer-abschluss.ts`). Kaufen und Verkaufen bleiben offen. Ein Team unter dem Mindestkader bleibt offen, der Ablauf nennt den Grund. Spielstände, die schon am offenen Schritt stehen, schließt das nächste „Weiter“ ab. Ab Saison 2 bleibt der Klick.
+
+## Prognose und Handgeld am Saisonende (27.12.)
+
+- **Vorstandsprognose wie die Abrechnung:** Nach dem letzten Spieltag rechnet die Prognose auf dem Stand nach Sponsor, Apron, Gebäuden und Kreditraten (`lib/board/saisonende-prognose-stand.ts`), in derselben Reihenfolge wie die Buchung. Vorher gilt der heutige Stand, weil Einnahmen der kommenden Spieltage noch fehlen. Für den Browser rechnet der Server (`nebelKasse.raenge[team].zielCashPrognose`).
+- **KI-Handgeld nicht ins Minus** (Stempel `klubPlanRegel`, nur neue Spiele): Ein Vorvertragsangebot der KI braucht den tiefsten vorhergesagten Kassenstand bis nach der Abrechnung (`kassenPrognose(...).tief`) minus Reserviertes. Menschen wie bisher.

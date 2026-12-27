@@ -198,6 +198,7 @@ export type Stand = {
   inSaison: { abSpieltag: number; endSaisonNummer?: number | null; endSaisonLabel?: string | null; altesGehaltSaison: number; neuesGehaltSaison: number; altesGehaltProSpieltag: number; neuesGehaltProSpieltag: number } | null;
   /** WECHSELSPERRE (23.12.): Hinweis vor der Unterschrift; nur Verlaengerung. */
   sperreHinweis: string | null;
+  wunschHinweis: string | null;
 };
 
 type Antwort = {
@@ -282,6 +283,7 @@ export function normalisiere(modus: TischModus, antwort: any): Stand | null {
       frueh: null,
       inSaison: null,
       sperreHinweis: null,
+      wunschHinweis: null,
     };
   }
   const neg = summary.negotiationPreview ?? null;
@@ -309,6 +311,7 @@ export function normalisiere(modus: TischModus, antwort: any): Stand | null {
     frueh: summary.fruehVerlaengerung ?? null,
     inSaison: summary.inSaison ?? null,
     sperreHinweis: summary.wechselSperreHinweis ?? null,
+    wunschHinweis: summary.wechselWunschHinweis ?? null,
   };
 }
 
@@ -812,8 +815,8 @@ export default function VerhandlungsTisch(props: TischProps) {
     const linie2 = prognose?.line2 ?? apron?.linie2 ?? null;
     const stehtBei = apron && !prognose ? ` Heute zählen ${betragC(apron.basis)}: ${APRON_ZONE_TEXT[apron.zone]}.` : "";
     const hinweis = `Apron-Linien von heute, am Median der Liga; darüber kostet es eine Abgabe. Sie wandern mit den Gehältern der Liga.${stehtBei}`;
-    if (linie1 != null && linie1 > 0) verlaufLinien.push({ art: "apron1", wert: linie1, name: "Apron 1", hinweis });
-    if (linie2 != null && linie2 > 0) verlaufLinien.push({ art: "apron2", wert: linie2, name: "Apron 2", hinweis });
+    if (linie1 != null && linie1 > 0) verlaufLinien.push({ art: "apron1", wert: linie1, name: "1st Apron", hinweis });
+    if (linie2 != null && linie2 > 0) verlaufLinien.push({ art: "apron2", wert: linie2, name: "2nd Apron", hinweis });
   }
   // Nach einem Abbruch beim Draft-Pick gibt es nichts mehr zu verhandeln.
   const abgebrochen = modus === "kauf" && Boolean(props.draftPick) && Boolean(stand?.blocking.includes("spieler_abgesagt"));
@@ -923,7 +926,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <div className="gz"><span>Heutiges Gehalt</span><b className="t">{betragC(props.aktuellesGehalt ?? null)}<small>{betragC(jeSpieltag(props.aktuellesGehalt ?? null), 2)} je Spieltag</small></b></div>
               )}
               {/* GEHALTSNACHLASS (24.12.): warum er nachgibt, ohne die Grenze zu verraten. */}
-              {neg.gehaltsNachlass ? (
+              {neg.gehaltsNachlass && !stand?.wunschHinweis ? (
                 <div className={`nachlass ${neg.gehaltsNachlass.stufe === "unbedingt" || neg.gehaltsNachlass.stufe === "gern" ? "gut" : ""}`} data-testid="tisch-nachlass">
                   <b>{neg.gehaltsNachlass.titel}</b>
                   <span>{neg.gehaltsNachlass.gruende.join(" · ")}</span>
@@ -1099,17 +1102,24 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ) : null}
                 </>
               )}
-              <h4>Verhandlungschancen</h4>
-              <div className="chance" aria-label="Verhandlungschancen">
-                <i className="ja" style={{ flexBasis: `${(chancen[0] / summe) * 100}%` }} />
-                <i className="nf" style={{ flexBasis: `${(chancen[1] / summe) * 100}%` }} />
-                <i className="no" style={{ flexBasis: `${(chancen[2] / summe) * 100}%` }} />
-              </div>
-              <div className="chance-legende" data-testid="tisch-chancen">
-                <span className="ja"><i />Zusage <b className="t">{Math.round(chancen[0])} %</b></span>
-                <span className="nf"><i />Nachforderung <b className="t">{Math.round(chancen[1])} %</b></span>
-                <span className="no"><i />Absage <b className="t">{Math.round(chancen[2])} %</b></span>
-              </div>
+              {stand?.blocking.includes("early_renewal_player_unhappy") ? (
+                // Keine Chancen zeigen, wenn er ohnehin nicht unterschreibt: „69 % Zusage“ neben „will nicht“ widerspricht sich.
+                <div className="hin w" data-testid="tisch-keine-chancen">Zurzeit unterschreibt {pr.er} nicht vorzeitig.</div>
+              ) : (
+                <>
+                <h4>Verhandlungschancen</h4>
+                <div className="chance" aria-label="Verhandlungschancen">
+                  <i className="ja" style={{ flexBasis: `${(chancen[0] / summe) * 100}%` }} />
+                  <i className="nf" style={{ flexBasis: `${(chancen[1] / summe) * 100}%` }} />
+                  <i className="no" style={{ flexBasis: `${(chancen[2] / summe) * 100}%` }} />
+                </div>
+                <div className="chance-legende" data-testid="tisch-chancen">
+                  <span className="ja"><i />Zusage <b className="t">{Math.round(chancen[0])} %</b></span>
+                  <span className="nf"><i />Nachforderung <b className="t">{Math.round(chancen[1])} %</b></span>
+                  <span className="no"><i />Absage <b className="t">{Math.round(chancen[2])} %</b></span>
+                </div>
+                </>
+              )}
             </div>
             {/* Antwort und Abschluss stehen unter der scrollenden Spalte (Generalprobe 23.12.: nach der Zusage rutschten die Knöpfe unten aus dem Fenster). */}
             <div className="dsp-fuss">
@@ -1228,6 +1238,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ) : (
                     <div className="hin">{stand?.frueh ? `Ohne Verlängerung läuft ${pr.sein()} Vertrag einfach weiter${stand.frueh.endSaisonNummer != null ? ` (${bisEinschlText(stand.frueh.endSaisonNummer)})` : ""}.` : `Ohne Verlängerung endet der Vertrag nach dieser Saison; ${name} geht dann${vkWeg ? " ablösefrei" : ""}.`}</div>
                   )}
+                  {stand?.wunschHinweis ? <div className="hin w" data-testid="tisch-wechselwunsch">{stand.wunschHinweis}</div> : null}
                   {stand?.sperreHinweis ? <div className="hin w" data-testid="tisch-wechselsperre">{stand.sperreHinweis}</div> : null}
                   {budget?.gehalt ? (
                     <div className="fw" data-testid="tisch-budget">

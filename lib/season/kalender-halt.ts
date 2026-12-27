@@ -17,6 +17,7 @@ import { DELEGATION_BEREICHE, isBereichDelegiert } from "@/lib/foundation/team-d
 import { buildTeamControlSettingsMap, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
 import { resolveRoomParticipantActiveOwnerId } from "@/lib/room/online-room-model";
 import { istHaltWoche, kalenderFuer, schliesseKalenderWocheAb, type KalenderWoche } from "@/lib/season/saison-kalender";
+import { merkeWinterDurchgang } from "@/lib/season/winter-durchgang";
 import type { OlyRoomState } from "@/types/game";
 
 export type KalenderHaltRaum = Pick<OlyRoomState, "roomParticipants" | "teamOwnership">;
@@ -191,9 +192,12 @@ export function meldeKalenderFertig(
 
   const danach = kalenderHaltStand(gemeldet, raum)!;
   const weiter = setzen && danach.wartetAuf.length === 0;
+  let neu = weiter ? schliesseKalenderWocheAb(gemeldet, stand.woche.nr) : gemeldet;
+  // Im selben Schreibvorgang wie das Schließen: der Durchgang der Klubs ist noch offen (übersteht einen Neustart).
+  if (weiter && stand.woche.art === "winterpause") neu = merkeWinterDurchgang(neu, stand.woche.imBlock as 1 | 2 | 3);
   return {
     ok: true,
-    gameState: weiter ? schliesseKalenderWocheAb(gemeldet, stand.woche.nr) : gemeldet,
+    gameState: neu,
     weiter,
     woche: stand.woche,
     wartetAuf: danach.wartetAuf,

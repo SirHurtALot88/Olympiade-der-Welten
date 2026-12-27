@@ -976,6 +976,9 @@ async function bearbeitePost(request: Request) {
       playerId: summaryPlayer.id,
       playerName: summaryPlayer.name,
       priorDefianceSurchargePct: priorNegotiationDraft?.defianceSurchargePct ?? 0,
+      priorGenannteZusage:
+        (priorNegotiationDraft?.vertragsKennung ?? null) === (summary.vertragsPunkte?.kennung ?? null) ? priorNegotiationDraft?.genannteZusage : null,
+      handgeldBonus: summary.handgeldBonus,
       preview: {
         expectedSalary: summary.expectedSalary ?? null,
         baseExpectedSalary: summary.baseExpectedSalary ?? null,
@@ -1004,6 +1007,7 @@ async function bearbeitePost(request: Request) {
         // pendingDefianceSurchargePct ist der Aufschlag, den der Klick jetzt festschreibt (9.1).
         verdict: summary.verdict ?? null,
         counterSalary: summary.counterSalary ?? null,
+        counterConditions: summary.counterConditions ?? null,
         pendingDefianceSurchargePct: summary.pendingDefianceSurchargePct ?? 0,
         status: body.status,
       },

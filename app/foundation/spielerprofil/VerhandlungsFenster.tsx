@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
@@ -39,6 +39,24 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
   const laufend = meine.find((angebot) => angebotLebt(angebot)) ?? null;
   const tischZiel = laufend ? { angebotId: laufend.id } : { playerId: data.playerId };
   const amTisch = !istUnverkaeuflich(gameState, data.playerId) && angebotsTischMoeglich(gameState, tischZiel);
+
+  // Nach der Einigung mit dem Spieler ist hier nichts mehr zu tun: das Fenster schließt, der Abschluss steht auf der Seite dahinter.
+  const zu = useRef(onZu);
+  useEffect(() => {
+    zu.current = onZu;
+  }, [onZu]);
+  const wegMitSchluss = useMemo<AngebotWeg>(() => {
+    const spieler = weg.spieler;
+    if (!spieler) return weg;
+    return {
+      ...weg,
+      spieler: async (angebotId, aktion, daten) => {
+        const antwort = await spieler(angebotId, aktion, daten);
+        if (aktion !== "spieler_lesen" && (antwort.gespraech?.phase === "einig" || antwort.gespraech?.phase === "standard")) zu.current();
+        return antwort;
+      },
+    };
+  }, [weg]);
 
   useEffect(() => {
     const taste = (ereignis: KeyboardEvent) => {
@@ -85,7 +103,7 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
           </div>
           <div className="vf-scroll">
             <div className="spr-ent">
-              <AngebotMachen data={data} gameState={gameState} weg={weg} zahlungsplan={zahlungsplan} onZahlungsplan={setZahlungsplan} onKontext={setKontext} onVorstandScheitert={setVorstandScheitert} />
+              <AngebotMachen data={data} gameState={gameState} weg={wegMitSchluss} zahlungsplan={zahlungsplan} onZahlungsplan={setZahlungsplan} onKontext={setKontext} onVorstandScheitert={setVorstandScheitert} />
             </div>
           </div>
         </section>

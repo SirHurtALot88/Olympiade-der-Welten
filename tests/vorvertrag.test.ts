@@ -8,6 +8,13 @@ const dienst = vi.hoisted(() => ({
   vorschau: (_p: Record<string, unknown>): Record<string, unknown> => ({}),
   /** Gehaltsbudget des Vorstands; `null` = ungedeckelt. */
   budget: null as number | null,
+  /** Tiefster vorhergesagter Kassenstand bis nach der Abrechnung. */
+  tief: Infinity,
+}));
+
+vi.mock("@/lib/finance/saison-kredit", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  kassenPrognose: () => ({ kasse: 0, tief: dienst.tief, naechster: null }),
 }));
 
 vi.mock("@/lib/market/transfermarkt-local-service", async (importOriginal) => ({
@@ -388,5 +395,27 @@ describe("Vorvertrag: keine Abloese im letzten Vertragsjahr", () => {
     expect(angebot(mit(11))).toEqual({ ok: false, grund: "vertrag_endet" });
     const zugesagt = { id: "v1", seasonId: "season-2", playerId: "p1", teamId: "B", vonTeamId: "A", gehalt: 5, laufzeit: 2, status: "zugesagt" } as unknown as VorvertragRecord;
     expect(angebot(mit(8, [zugesagt]))).toEqual({ ok: false, grund: "vertrag_endet" });
+  });
+});
+
+describe("vorvertrag: Handgeld der KI nach allen Zahlungen", () => {
+  const eingabe = { saveId: "s", zielTeamId: "A", playerId: "p2", gehalt: 6, laufzeit: 3, anbieterart: "ki" as const, handgeldAufschlag: 4 };
+  const stand = (klubPlan: boolean) => {
+    const gs = zustand(12);
+    const state = gs.seasonState as Record<string, unknown>;
+    state.handgeldRegel = { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] };
+    state.handgeldAufschlag = { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] };
+    if (klubPlan) state.klubPlanRegel = { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
+    return gs;
+  };
+
+  it("lehnt ab, wenn die Prognose bis zum Wechsel das Handgeld nicht deckt; alte Spiele und Menschen wie bisher", () => {
+    dienst.vorschau = () => ({ verdict: "accept", acceptanceScore: 60, expectedSalary: 6, salary: 5 });
+    dienst.tief = -3;
+    expect(legeVorvertragAn(stand(true), eingabe)).toEqual({ ok: false, grund: "budget_reicht_nicht" });
+    expect(legeVorvertragAn(stand(false), eingabe).ok).toBe(true);
+    expect(legeVorvertragAn(stand(true), { ...eingabe, anbieterart: "mensch" }).ok).toBe(true);
+    dienst.tief = Infinity;
+    expect(legeVorvertragAn(stand(true), eingabe).ok).toBe(true);
   });
 });

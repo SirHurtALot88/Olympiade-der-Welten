@@ -1198,14 +1198,14 @@ export default function FoundationSponsorsNewLook({
             {row.apronStatus !== "unter" ? (
               <span
                 className={`nl-sponsor-league-apron is-${row.apronStatus === "ueber_linie_2" ? "linie2" : "linie1"}`}
-                title={`Gehalt ${formatSponsorMoney(row.salaryTotal)} liegt über der ${
-                  row.apronStatus === "ueber_linie_2" ? "2." : "1."
-                } Apron-Linie (${formatSponsorMoney(
+                title={`Gehalt ${formatSponsorMoney(row.salaryTotal)} liegt über dem ${
+                  row.apronStatus === "ueber_linie_2" ? "2nd" : "1st"
+                } Apron (${formatSponsorMoney(
                   row.apronStatus === "ueber_linie_2" ? apronLines.line2 : apronLines.line1,
                 )}) — Abgabe am Saisonende möglich.`}
               >
                 {" "}
-                über {row.apronStatus === "ueber_linie_2" ? "2." : "1."} Linie
+                über {row.apronStatus === "ueber_linie_2" ? "2nd" : "1st"} Apron
               </span>
             ) : null}
           </span>
@@ -1674,7 +1674,7 @@ export default function FoundationSponsorsNewLook({
               genau deshalb hier sichtbar: eine Grenze, gegen die man kalkuliert, muss man kennen. */}
           <p className="nl-sponsor-league-apron-lines">
             Apron-Linien{apronLines.frozen ? " (eingefroren)" : " (noch nicht eingefroren — Vorschau)"}: Median-Gehalt{" "}
-            {formatSponsorMoney(apronLines.medianSalary)} · 1. Linie {formatSponsorMoney(apronLines.line1)} · 2. Linie{" "}
+            {formatSponsorMoney(apronLines.medianSalary)} · 1st Apron {formatSponsorMoney(apronLines.line1)} · 2nd Apron{" "}
             {formatSponsorMoney(apronLines.line2)}
             {apronLines.usedReferenceSalary ? " · Referenzgehalt (Liga noch ohne echte Gehälter)" : ""}
           </p>

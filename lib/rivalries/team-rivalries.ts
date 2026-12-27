@@ -1,4 +1,6 @@
 import type { GameState, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
+import { ligaZuordnungDerSaison } from "@/lib/season/liga-raenge";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 
 type CoreAxis = "pow" | "spe" | "men" | "soc";
 
@@ -114,6 +116,31 @@ export function getTeamRelationship(fromTeamId: string, toTeamId: string) {
   return RELATIONSHIP_BY_PAIR.get(`${fromTeamId}->${toTeamId}`) ?? null;
 }
 
+function baueRivalitaet(
+  teams: Team[],
+  identitiesByTeamId: Map<string, TeamIdentity>,
+  teamAId: string,
+  teamBId: string,
+): TeamRivalryLedgerEntry {
+  const teamAValue = getRelationshipValue(teamAId, teamBId);
+  const teamBValue = getRelationshipValue(teamBId, teamAId);
+  const axisA = strongestIdentityAxis(identitiesByTeamId.get(teamAId) ?? null);
+  const axisB = strongestIdentityAxis(identitiesByTeamId.get(teamBId) ?? null);
+  return {
+    rivalryId: [teamAId, teamBId].sort().join("__"),
+    teamAId,
+    teamBId,
+    teamAValue,
+    teamBValue,
+    intensity: Math.max(Math.abs(Math.min(teamAValue, 0)), Math.abs(Math.min(teamBValue, 0))),
+    isMutual: teamAValue <= -2 && teamBValue <= -2,
+    theme: axisA === axisB ? axisToTheme(axisA) : "overall",
+    label: `${getTeamLabel(teams, teamAId)} vs. ${getTeamLabel(teams, teamBId)}`,
+    status: "active",
+    source: "team_relationship_sheet",
+  };
+}
+
 export function buildTeamRivalryLedger(gameState: Pick<GameState, "teams" | "teamIdentities">): TeamRivalryLedgerEntry[] {
   const identitiesByTeamId = new Map(gameState.teamIdentities.map((identity) => [identity.teamId, identity] as const));
   const teamIds = gameState.teams.map((team) => team.teamId);
@@ -121,31 +148,9 @@ export function buildTeamRivalryLedger(gameState: Pick<GameState, "teams" | "tea
 
   for (let leftIndex = 0; leftIndex < teamIds.length; leftIndex += 1) {
     for (let rightIndex = leftIndex + 1; rightIndex < teamIds.length; rightIndex += 1) {
-      const teamAId = teamIds[leftIndex];
-      const teamBId = teamIds[rightIndex];
-      const teamAValue = getRelationshipValue(teamAId, teamBId);
-      const teamBValue = getRelationshipValue(teamBId, teamAId);
-      const isMutual = teamAValue <= -2 && teamBValue <= -2;
-      const intensity = Math.max(Math.abs(Math.min(teamAValue, 0)), Math.abs(Math.min(teamBValue, 0)));
-      const qualifies = intensity >= 4 || isMutual || teamAValue + teamBValue <= -5;
-      if (!qualifies) continue;
-
-      const axisA = strongestIdentityAxis(identitiesByTeamId.get(teamAId) ?? null);
-      const axisB = strongestIdentityAxis(identitiesByTeamId.get(teamBId) ?? null);
-      const theme = axisA === axisB ? axisToTheme(axisA) : "overall";
-      rivalries.push({
-        rivalryId: [teamAId, teamBId].sort().join("__"),
-        teamAId,
-        teamBId,
-        teamAValue,
-        teamBValue,
-        intensity,
-        isMutual,
-        theme,
-        label: `${getTeamLabel(gameState.teams, teamAId)} vs. ${getTeamLabel(gameState.teams, teamBId)}`,
-        status: "active",
-        source: "team_relationship_sheet",
-      });
+      const eintrag = baueRivalitaet(gameState.teams, identitiesByTeamId, teamIds[leftIndex], teamIds[rightIndex]);
+      const qualifies = eintrag.intensity >= 4 || eintrag.isMutual || eintrag.teamAValue + eintrag.teamBValue <= -5;
+      if (qualifies) rivalries.push(eintrag);
     }
   }
 
@@ -205,7 +210,42 @@ export function getActiveTeamAllyTeamIds(
   return allyTeamIds;
 }
 
-export function getPrimaryTeamRivalry(gameState: Pick<GameState, "teams" | "teamIdentities">, teamId: string) {
+/**
+ * DER RIVALE AUS DER EIGENEN LIGA (27.12.; nur Spiele mit Saisonkalender und zwei Ligen, laufende Spielstände bleiben wie sie
+ * waren). Gegen ihn geht es um Platz und Achse, das ist nur in derselben Tabelle sinnvoll. Zuerst zählt, wen DIESES Team am
+ * wenigsten mag. Ohne echte Rivalität in der Liga der schlechteste Nachbar, sofern es überhaupt Abneigung gibt.
+ */
+function ligaRivale(
+  gameState: Pick<GameState, "teams" | "teamIdentities">,
+  teamId: string,
+  ligaVonTeam: Record<string, string>,
+): TeamRivalryLedgerEntry | null {
+  const liga = ligaVonTeam[teamId];
+  const nachbarn = gameState.teams.filter((team) => team.teamId !== teamId && ligaVonTeam[team.teamId] === liga);
+  const identities = new Map(gameState.teamIdentities.map((identity) => [identity.teamId, identity] as const));
+  const eigen = (entry: TeamRivalryLedgerEntry) => (entry.teamAId === teamId ? entry.teamAValue : entry.teamBValue);
+  const nachAbneigung = (left: TeamRivalryLedgerEntry, right: TeamRivalryLedgerEntry) =>
+    eigen(left) - eigen(right) || right.intensity - left.intensity || left.label.localeCompare(right.label, "de");
+  const nachbarIds = new Set(nachbarn.map((team) => team.teamId));
+  const echte = buildTeamRivalryLedger(gameState)
+    .filter((e) => (e.teamAId === teamId && nachbarIds.has(e.teamBId)) || (e.teamBId === teamId && nachbarIds.has(e.teamAId)))
+    .sort(nachAbneigung);
+  if (echte[0]) return echte[0];
+  const rest = nachbarn
+    .map((team) => baueRivalitaet(gameState.teams, identities, teamId, team.teamId))
+    .filter((e) => e.intensity > 0)
+    .sort(nachAbneigung);
+  return rest[0] ?? null;
+}
+
+export function getPrimaryTeamRivalry(
+  gameState: Pick<GameState, "teams" | "teamIdentities"> & Partial<Pick<GameState, "seasonState" | "season" | "matchdayState">>,
+  teamId: string,
+) {
+  if (gameState.seasonState && gameState.season && gameState.matchdayState && kalenderFuer(gameState as GameState)) {
+    const ligaVonTeam = ligaZuordnungDerSaison(gameState);
+    if (ligaVonTeam?.[teamId]) return ligaRivale(gameState, teamId, ligaVonTeam);
+  }
   return buildTeamRivalryLedger(gameState)
     .filter((entry) => entry.teamAId === teamId || entry.teamBId === teamId)
     .sort((left, right) => {

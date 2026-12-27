@@ -3,6 +3,8 @@
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
 import { AngebotsTischHost } from "@/app/foundation/verhandlung/AngebotsTisch";
+import { KlubGespraechHost } from "@/app/foundation/verhandlung/KlubGespraech";
+import { LeiheHost } from "@/app/foundation/leihe/LeihFenster";
 import { scoutBerichtReiterFuer } from "@/lib/scouting/scout-bericht-reiter";
 import { AbschlussBewertungenProvider } from "@/app/foundation/abschluss/AbschlussBewertungen";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
@@ -351,6 +353,11 @@ const NachDemSpieltagHost = dynamic(() => import("@/app/foundation/nach-dem-spie
 const FoundationChangelogHost = dynamic(() => import("@/app/foundation/changelog/FoundationChangelogHost"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Changelog wird geladen…" />,
+});
+
+const KlubAkteSeite = dynamic(() => import("@/app/foundation/klub-akte/KlubAkteSeite"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Klub-Akte wird geladen…" />,
 });
 
 const WeltkarteSeite = dynamic(() => import("@/app/foundation/weltkarte/WeltkarteSeite"), {
@@ -1316,6 +1323,32 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
   // Auf-/Abstiegs-Playoff: steht es an, zeigt die Einsatzliste den Extra-Spieltag des Duells.
   const playoffSpieltag = playoffEinsatzlisteSpieltag(gameState, activeManagerTeamId);
+
+  /** KLUBGESPRÄCH (KM5): ein Weg für Fenster und Klub-Akte; nach einer Änderung wird der Stand neu geladen. */
+  const sendeKlubGespraech = async (daten: Record<string, unknown>) => {
+    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") return { success: false, error: "In diesem Stand kann man nicht anrufen." };
+    const antwort = await fetch("/api/klub/gespraech", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, ...daten })),
+    });
+    const ergebnis = await antwort.json();
+    if (ergebnis.geaendert) await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
+    return ergebnis;
+  };
+
+  /** LEIHE (KM6): wie das Klubgespraech, nach einer Aenderung wird der Stand neu geladen. */
+  const sendeLeihe = async (daten: Record<string, unknown>) => {
+    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") return { success: false, error: "In diesem Stand kann man nicht leihen." };
+    const antwort = await fetch("/api/klub/leihe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: activeManagerTeamId, ...daten })),
+    });
+    const ergebnis = await antwort.json();
+    if (ergebnis.geaendert) await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
+    return ergebnis;
+  };
 
   return (
     // OVR und PPs der Abschluss-Karten kommen aus denselben Bewertungen wie die Kopfzeile.
@@ -2403,6 +2436,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 saisonstart: saisonstartUebernehmen,
                 saisonstartSelbst: saisonstartSelbstWaehlen,
                 kaufAngebot: openMarketOfferPanel,
+              }}
+              verhandlung={{
+                profilHost: { gameState, activeSaveId, readMetaSource: readMeta.source === "prisma" ? "prisma" : "sqlite", foundationManageableTeamIds, effectiveActiveOwnerId },
+                weg: angebotWeg,
               }}
               oeffne={{
                 ansicht: (ansicht) => {
@@ -3639,6 +3676,19 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             <SaisonendeFeier {...saisonendeFeierProps} start={activeView === "erinnerungsfotos" ? "galerie" : "feier"} />
           ) : null}
 
+          {activeView === "klubAkte" ? (
+            <KlubAkteSeite
+              gameState={gameState}
+              meinTeamId={activeManagerTeamId}
+              onOpenTeam={(teamId) => openTeamProfileById(teamId)}
+              onOpenMarkt={() => setFoundationView("marketV2", setActiveView, { push: true })}
+              onAntwort={async (gegenTeamId, anrufId, ja) => {
+                const ergebnis = await sendeKlubGespraech({ aktion: ja ? "annehmen" : "ablehnen", gegenTeamId, anrufId });
+                return ergebnis.success ? null : (ergebnis.error ?? "Das geht gerade nicht.");
+              }}
+            />
+          ) : null}
+
           {activeView === "weltkarte" ? <WeltkarteSeite spieler={gameState.players} onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)} /> : null}
 
           {activeView === "diszis" ? (
@@ -3817,6 +3867,30 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           return ergebnis;
         }}
         onSpieler={(playerId) => void props.openPlayerProfileById?.(playerId, null, { tab: "overview", push: true })}
+      />
+      {/* KLUBGESPRÄCH: geöffnet über `oeffneKlubGespraech` (`lib/foundation/klub-gespraech-ruf.ts`). */}
+      <LeiheHost sende={sendeLeihe} />
+      <KlubGespraechHost
+        sende={sendeKlubGespraech}
+        kopf={
+          activeManagerTeamId ? (
+            <>
+              <FoundationKopfKennzahlen
+                gameState={gameState}
+                teamId={activeManagerTeamId}
+                playerRatingsById={kopfRatingsById}
+                kasseLabel={formatNlCoins(gameState.teams.find((t: { teamId: string }) => t.teamId === activeManagerTeamId)?.cash ?? 0)}
+              />
+              <div className="woche">
+                <small>Saison {Number(/(\d+)$/.exec(gameState.season.id)?.[1] ?? 1)} · Spieltag</small>
+                <b>
+                  {gameState.season.currentMatchday} / {gameState.season.matchdayIds?.length || 20}
+                </b>
+              </div>
+            </>
+          ) : null
+        }
+        onTransfertisch={() => setFoundationView("marketV2", setActiveView, { push: true })}
       />
     </main>
     </AbschlussBewertungenProvider>

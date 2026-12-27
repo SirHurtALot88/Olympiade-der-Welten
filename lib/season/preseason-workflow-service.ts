@@ -3,6 +3,7 @@ import { geldNebenkostenDerSaison } from "@/lib/sponsors/geld-plan-nebenkosten";
 import { stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
 import { stempleGeldPlanKosten } from "@/lib/resolve/geld-plan-kosten";
 import { stempleGeldRestSaisonwechsel } from "@/lib/resolve/geld-rest";
+import { stelleSommerUrteile } from "@/lib/finance/sommer-urteil";
 import { stempleLohnWachstumSaisonwechsel } from "@/lib/resolve/lohn-wachstum";
 import { ereignisBuchNachSaisonwechsel } from "@/lib/ereignisse/buch";
 import { ausblickVon } from "@/lib/ereignisse/katalog-liga-welt";
@@ -1051,7 +1052,8 @@ function buildNextSeasonGameState(
   // aus dem Spieltags-Result-Apply (legacy-matchday-result-apply-service.ts).
   return {
     auditLog,
-    gameState: nextGameState,
+    // SOMMER_GELD (27.12.): der Vorstand fällt sein Urteil für Woche 4 auf dem Stand der neuen Saison. Ohne Regel dieselbe Referenz.
+    gameState: stelleSommerUrteile(nextGameState),
   };
 }
 
