@@ -13,6 +13,9 @@ import { holeVerlaengerungsForderung, sageVerlaengerungZu } from "@/app/foundati
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import { useWochenFertig } from "@/app/foundation/saison-woche/use-wochen-fertig";
 import WochenSeite from "@/app/foundation/saison-woche/WochenSeite";
+import { useZuHaben } from "@/app/foundation/saison-woche/zu-haben/use-zu-haben";
+import { ZuHabenKarte, ZuHabenListe } from "@/app/foundation/saison-woche/zu-haben/ZuHaben";
+import { useMarktFeed } from "@/app/foundation/transfermarkt-modern/tm-daten";
 import { winterPost, type WinterAntwort } from "@/app/foundation/saison-woche/winterpause-api";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
@@ -27,6 +30,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { readFoundationRoomContextFromLocation } from "@/lib/room/foundation-room-context-client";
+import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 
 import "./winterpause.css";
 
@@ -61,6 +65,12 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
   const [kleineOffen, setKleineOffen] = useState(false);
   const [kiLaeuft, setKiLaeuft] = useState(false);
   const vorschauGeholt = useRef(new Set<string>());
+
+  // ZU_HABEN: links neben dem Brett, was die Klubs in dieser Woche von sich aus anbieten.
+  const zuHaben = zuHabenAktivFuer(gameState);
+  const marktStand = woche * 100000 + (gameState.seasonState.angebote?.length ?? 0) * 1000 + (gameState.seasonState.transferliste?.length ?? 0);
+  const feed = useMarktFeed({ saveId, seasonId: gameState.season.id, teamId, source, bereit: zuHaben, suche: "", neuLaden: marktStand, roomContext });
+  const zh = useZuHaben(kontext, feed, marktStand);
 
   useEffect(() => {
     setLiegen(new Set());
@@ -385,6 +395,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
         kontext={kontext}
         aufgaben={aufgaben}
         ohneStreifen
+        spaltenRaster={zuHaben ? "23em minmax(0, 1fr)" : undefined}
         warteText="Die Klubs verhandeln …"
         beschaeftigt={kiLaeuft}
         fertigHinweis={woche < 3 ? "dann antworten die Klubs" : "dann schließt das Fenster"}
@@ -445,6 +456,10 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
           </>
         }
       >
+        {zuHaben ? <ZuHabenListe props={kontext} stand={zh} /> : null}
+        {zuHaben && zh.offen ? (
+          <ZuHabenKarte key={zh.offen.item.playerId} props={kontext} stand={zh} eintrag={zh.offen} zurueck="Zurück zum Brett" />
+        ) : (
         <div className="wp-brett" data-testid="winterpause-brett" data-woche={woche} style={{ gridTemplateColumns: spalten }}>
           <div className="wp-ecke">
             <h2>Dein Markt</h2>
@@ -525,6 +540,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
             ) : null}
           </div>
         </div>
+        )}
       </WochenSeite>
       {tisch ? (
         <VerlaengerungsTischHost

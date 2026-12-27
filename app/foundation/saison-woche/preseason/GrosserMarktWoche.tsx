@@ -17,6 +17,8 @@ import { abloeseFuerKauf } from "@/app/foundation/transfermarkt-modern/tm-team";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import { useWochenFertig } from "@/app/foundation/saison-woche/use-wochen-fertig";
 import WochenSeite from "@/app/foundation/saison-woche/WochenSeite";
+import { useZuHaben } from "@/app/foundation/saison-woche/zu-haben/use-zu-haben";
+import { ZuHabenKarte, ZuHabenListe } from "@/app/foundation/saison-woche/zu-haben/ZuHaben";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -28,6 +30,7 @@ import { angeboteAnVerkaeufer } from "@/lib/market/angebot-lesen";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { baueLigaStaerken, bereiteTeamVor, wirkungMitKandidat } from "@/lib/market/transfermarkt-kaderstaerke";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
+import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
@@ -54,6 +57,8 @@ function freiFuerNeue(gameState: GameState, teamId: string) {
 
 export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const { gameState, teamId, saveId, source, roomContext, laden, halt, aktionen, oeffne } = props;
+  // ZU_HABEN: links, was die Klubs von sich aus anbieten; rechts das Angebot bzw. der angeklickte Spieler (statt der drei Vorschläge).
+  const zuHaben = zuHabenAktivFuer(gameState);
   const [laeuft, setLaeuft] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [neuLaden, setNeuLaden] = useState(0);
@@ -78,6 +83,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
 
   // Erst der Sprung in den Rängen (ohne Gehalt), dann für die Vordersten das gebuchte Wunschgehalt, dann die Auswahl.
   const spruenge = useMemo(() => {
+    if (zuHaben) return [];
     const spieler = gameState.rosters.map((r) => ({ playerId: r.playerId, teamId: r.teamId, ratings: spielerVon.get(r.playerId)?.disciplineRatings ?? {} }));
     const liga = getLeagueOf(gameState, teamId);
     const teamIds = liga ? getLeagueTeamIds(gameState, liga) : gameState.teams.map((t) => t.teamId);
@@ -99,7 +105,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
       })
       .sort((a, b) => b.gewinn - a.gewinn)
       .slice(0, GEHALT_FUER);
-  }, [feed.items, gameState, teamId, frei, gehaltFrei, kasse, meinKader, spielerVon]);
+  }, [zuHaben, feed.items, gameState, teamId, frei, gehaltFrei, kasse, meinKader, spielerVon]);
 
   const vorauswahl = useMemo(() => spruenge.map((s) => s.item), [spruenge]);
   const { items: mitGehalt } = useWunschGehaelter({ items: vorauswahl, saveId, teamId, stand: neuLaden, aktiv: source === "sqlite", alle: true });
@@ -154,6 +160,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
     }
   };
 
+  const zh = useZuHaben(props, feed, neuLaden);
   const angeboteSpieler = angebot ? spielerVon.get(angebot.playerId) : null;
   const bieter = angebot?.kaeuferTeamId ? teamVon.get(angebot.kaeuferTeamId) : null;
   const zumFertig = () => void fertig.melde(halt.woche.nr, true);
@@ -176,6 +183,51 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
 
   const bleibt = angebot ? `${angeboteSpieler?.name ?? "Er"} bleibt, bis du antwortest. ` : "";
 
+  const angebotKasten = (
+    <section className={`dwo-t dpre-angebot${zuHaben ? " is-breit" : ""}`} id="dpre-angebot" data-testid="preseason-angebot">
+      <header>
+        <h2>{angebot ? `Sie wollen ${angeboteSpieler?.name ?? "einen Spieler"}` : "Niemand will deine Leute"}</h2>
+      </header>
+      {angebot && angeboteSpieler ? (
+        <>
+          <button type="button" className="dpre-gross" onClick={() => oeffne.spieler(angebot.playerId)}>
+            <OptimizedMediaImage
+              className="dpre-portrait"
+              src={getPlayerPortraitBrowserUrl(angebot.playerId, angeboteSpieler.portraitUrl, angeboteSpieler.portraitPath)}
+              alt={angeboteSpieler.name}
+              fallbackLabel={angeboteSpieler.name}
+            />
+            <span className={getClassColorClassName(angeboteSpieler.className)}>{angeboteSpieler.className}</span>
+          </button>
+          <div className="dpre-bieter">
+            {bieter ? <OptimizedMediaImage className="dpre-logo" src={getTeamLogoBrowserUrl(bieter.teamId, bieter.logoPath)} alt="" fallbackLabel="" /> : null}
+            <p>
+              <b>{bieter?.name ?? "Ein Klub von außen"}</b> bietet <strong>{c(angebot.betrag)}</strong>
+            </p>
+          </div>
+          <div className="dpre-knoepfe">
+            <button type="button" className="dwo-haupt" disabled={laeuft} onClick={() => void antworte(angebot.id, "annehmen")}>
+              Annehmen
+            </button>
+            <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => (angebotsTischMoeglich(gameState, { angebotId: angebot.id }) ? oeffneAngebotsTisch({ angebotId: angebot.id }) : oeffne.ansicht("inboxV2"))}>
+              Verhandeln
+            </button>
+            <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => void antworte(angebot.id, "ablehnen")}>
+              Absagen
+            </button>
+          </div>
+          <p className="dpre-hinweis">
+            Gehst du mit, hast du für Neue bis zu <b>{c(frei + angebot.betrag * erloesFrei)}</b> statt {c(frei)}.
+          </p>
+          {angebote.length > 1 ? <p className="dpre-hinweis">Danach wartet noch {angebote.length === 2 ? "ein Angebot" : `${angebote.length - 1} Angebote`}.</p> : null}
+        </>
+      ) : (
+        <p className="dpre-fertig">Falls doch jemand anfragt, steht es hier.</p>
+      )}
+      {meldung ? <p className="dwo-fehler">{meldung}</p> : null}
+    </section>
+  );
+
   return (
     <WochenSeite
       kontext={props}
@@ -183,7 +235,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
       fertigHinweis={saison1 ? "dann beginnt Woche 3" : "dann kaufen die anderen Klubs ein"}
       nichtsTun={{ bild: assistentinPortrait(gameState), satz: `${bleibt}Kaufen tue ich ohne dich nichts.` }}
       kiKnopf={{ label: "Die KI soll das machen", onClick: zumFertig, gesperrt: laeuft || fertig.laeuft }}
-      spaltenRaster="minmax(0, 1fr) minmax(0, 2.1fr)"
+      spaltenRaster={zuHaben ? "minmax(0, 1fr) minmax(0, 2.2fr)" : "minmax(0, 1fr) minmax(0, 2.1fr)"}
       spalte={
         <section className="dpre-kader">
           <h3>Dein Kader</h3>
@@ -204,128 +256,99 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
         </section>
       }
     >
-      <section className="dwo-t dpre-angebot" id="dpre-angebot" data-testid="preseason-angebot">
-        <header>
-          <h2>{angebot ? `Sie wollen ${angeboteSpieler?.name ?? "einen Spieler"}` : "Niemand will deine Leute"}</h2>
-        </header>
-        {angebot && angeboteSpieler ? (
-          <>
-            <button type="button" className="dpre-gross" onClick={() => oeffne.spieler(angebot.playerId)}>
-              <OptimizedMediaImage
-                className="dpre-portrait"
-                src={getPlayerPortraitBrowserUrl(angebot.playerId, angeboteSpieler.portraitUrl, angeboteSpieler.portraitPath)}
-                alt={angeboteSpieler.name}
-                fallbackLabel={angeboteSpieler.name}
-              />
-              <span className={getClassColorClassName(angeboteSpieler.className)}>{angeboteSpieler.className}</span>
-            </button>
-            <div className="dpre-bieter">
-              {bieter ? <OptimizedMediaImage className="dpre-logo" src={getTeamLogoBrowserUrl(bieter.teamId, bieter.logoPath)} alt="" fallbackLabel="" /> : null}
-              <p>
-                <b>{bieter?.name ?? "Ein Klub von außen"}</b> bietet <strong>{c(angebot.betrag)}</strong>
+      {zuHaben ? (
+        <>
+          <ZuHabenListe props={props} stand={zh} />
+          {zh.offen ? (
+            <ZuHabenKarte key={zh.offen.item.playerId} props={props} stand={zh} eintrag={zh.offen} zurueck={angeboteSpieler ? `Zurück zu ${angeboteSpieler.name}` : "Zurück"} />
+          ) : (
+            angebotKasten
+          )}
+        </>
+      ) : (
+        <>
+          {angebotKasten}
+          <section className="dwo-t dpre-kandidaten" data-testid="preseason-kandidaten">
+            <header>
+              <h2>{saison1 ? "Die letzten Transfers" : "Wer uns helfen würde"}</h2>
+              <small>
+                Passen zusammen ins Budget · Ablöse frei <b>{c(frei)}</b>
+                {gehaltFrei != null ? (
+                  <>
+                    {" "}
+                    · Gehalt frei <b>{c(gehaltFrei)}</b>
+                  </>
+                ) : null}
+              </small>
+            </header>
+            {kandidaten.length ? (
+              <div className="dpre-drei">
+                {kandidaten.map(({ item, preis, handgeld, bester, anzahl }) => (
+                  <article key={item.playerId}>
+                    <button type="button" className="dpre-gross" onClick={() => oeffne.spieler(item.playerId)}>
+                      <OptimizedMediaImage
+                        className="dpre-portrait"
+                        src={getPlayerPortraitBrowserUrl(item.playerId, item.portraitUrl, spielerVon.get(item.playerId)?.portraitPath)}
+                        alt={item.name}
+                        fallbackLabel={item.name}
+                      />
+                    </button>
+                    <h3>{item.name}</h3>
+                    <span className={getClassColorClassName(item.className)}>{item.className}</span>
+                    <p className="dpre-preis">
+                      <span>{item.transferliste ? "Steht auf der Liste" : preis === 0 ? "Ohne Klub, keine Ablöse" : "Ohne Klub, verlangt"}</span>
+                      <b>{c(preis)}</b>
+                    </p>
+                    <p className="dpre-rang">
+                      <span>Euer Rang {gameState.disciplines.find((d) => d.id === bester.disziplinId)?.name ?? bester.disziplinId}</span>
+                      <b>
+                        {bester.vorher}. → <em>{bester.nachherBest === bester.nachherSchlecht ? `${bester.nachherBest}.` : `${bester.nachherBest}. bis ${bester.nachherSchlecht}.`}</em>
+                      </b>
+                    </p>
+                    <small>
+                      {anzahl === 1 ? "hebt eine Disziplin" : `hebt ${anzahl} Disziplinen`} · Marktwert {mwSpanneText(item.marketValue, item.marktwertSpanne)}
+                    </small>
+                    <button type="button" className="dwo-haupt" onClick={() => aktionen.kaufAngebot(item.playerId)}>
+                      Angebot machen
+                    </button>
+                    <small className="dpre-gehalt">
+                      {item.salary != null ? (
+                        <>
+                          Will <b>{gehaltSpanneText(item.salary, item.gehaltSpanne)} C</b> Gehalt je Saison
+                        </>
+                      ) : null}
+                      {handgeld > 0 ? ` · ${c(handgeld)} Handgeld` : null}
+                      {preis + handgeld > 0 ? ` · Kasse danach ${c(kasse - preis - handgeld)}` : null}
+                    </small>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="dpre-fertig">
+                {feed.busy || gehaltOffen
+                  ? "Ich sehe mich um …"
+                  : feed.fehler
+                    ? "Die Liste lädt gerade nicht."
+                    : platz <= 0
+                      ? "Der Kader ist voll. Erst muss jemand gehen."
+                      : "Gerade stärkt uns niemand, den wir bezahlen könnten."}
               </p>
+            )}
+            <div className="dpre-mehr">
+              <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("marketV2")}>
+                Ganzer Markt
+              </button>
+              <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("merkliste")}>
+                Meine Merkliste
+              </button>
+              <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("teams")}>
+                Eigenen Spieler anbieten
+              </button>
+              <small>nur wenn du stöbern willst</small>
             </div>
-            <div className="dpre-knoepfe">
-              <button type="button" className="dwo-haupt" disabled={laeuft} onClick={() => void antworte(angebot.id, "annehmen")}>
-                Annehmen
-              </button>
-              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => (angebotsTischMoeglich(gameState, { angebotId: angebot.id }) ? oeffneAngebotsTisch({ angebotId: angebot.id }) : oeffne.ansicht("inboxV2"))}>
-                Verhandeln
-              </button>
-              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => void antworte(angebot.id, "ablehnen")}>
-                Absagen
-              </button>
-            </div>
-            <p className="dpre-hinweis">
-              Gehst du mit, hast du für Neue bis zu <b>{c(frei + angebot.betrag * erloesFrei)}</b> statt {c(frei)}.
-            </p>
-            {angebote.length > 1 ? <p className="dpre-hinweis">Danach wartet noch {angebote.length === 2 ? "ein Angebot" : `${angebote.length - 1} Angebote`}.</p> : null}
-          </>
-        ) : (
-          <p className="dpre-fertig">Falls doch jemand anfragt, steht es hier.</p>
-        )}
-        {meldung ? <p className="dwo-fehler">{meldung}</p> : null}
-      </section>
-
-      <section className="dwo-t dpre-kandidaten" data-testid="preseason-kandidaten">
-        <header>
-          <h2>{saison1 ? "Die letzten Transfers" : "Wer uns helfen würde"}</h2>
-          <small>
-            Passen zusammen ins Budget · Ablöse frei <b>{c(frei)}</b>
-            {gehaltFrei != null ? (
-              <>
-                {" "}
-                · Gehalt frei <b>{c(gehaltFrei)}</b>
-              </>
-            ) : null}
-          </small>
-        </header>
-        {kandidaten.length ? (
-          <div className="dpre-drei">
-            {kandidaten.map(({ item, preis, handgeld, bester, anzahl }) => (
-              <article key={item.playerId}>
-                <button type="button" className="dpre-gross" onClick={() => oeffne.spieler(item.playerId)}>
-                  <OptimizedMediaImage
-                    className="dpre-portrait"
-                    src={getPlayerPortraitBrowserUrl(item.playerId, item.portraitUrl, spielerVon.get(item.playerId)?.portraitPath)}
-                    alt={item.name}
-                    fallbackLabel={item.name}
-                  />
-                </button>
-                <h3>{item.name}</h3>
-                <span className={getClassColorClassName(item.className)}>{item.className}</span>
-                <p className="dpre-preis">
-                  <span>{item.transferliste ? "Steht auf der Liste" : preis === 0 ? "Ohne Klub, keine Ablöse" : "Ohne Klub, verlangt"}</span>
-                  <b>{c(preis)}</b>
-                </p>
-                <p className="dpre-rang">
-                  <span>Euer Rang {gameState.disciplines.find((d) => d.id === bester.disziplinId)?.name ?? bester.disziplinId}</span>
-                  <b>
-                    {bester.vorher}. → <em>{bester.nachherBest === bester.nachherSchlecht ? `${bester.nachherBest}.` : `${bester.nachherBest}. bis ${bester.nachherSchlecht}.`}</em>
-                  </b>
-                </p>
-                <small>
-                  {anzahl === 1 ? "hebt eine Disziplin" : `hebt ${anzahl} Disziplinen`} · Marktwert {mwSpanneText(item.marketValue, item.marktwertSpanne)}
-                </small>
-                <button type="button" className="dwo-haupt" onClick={() => aktionen.kaufAngebot(item.playerId)}>
-                  Angebot machen
-                </button>
-                <small className="dpre-gehalt">
-                  {item.salary != null ? (
-                    <>
-                      Will <b>{gehaltSpanneText(item.salary, item.gehaltSpanne)} C</b> Gehalt je Saison
-                    </>
-                  ) : null}
-                  {handgeld > 0 ? ` · ${c(handgeld)} Handgeld` : null}
-                  {preis + handgeld > 0 ? ` · Kasse danach ${c(kasse - preis - handgeld)}` : null}
-                </small>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className="dpre-fertig">
-            {feed.busy || gehaltOffen
-              ? "Ich sehe mich um …"
-              : feed.fehler
-                ? "Die Liste lädt gerade nicht."
-                : platz <= 0
-                  ? "Der Kader ist voll. Erst muss jemand gehen."
-                  : "Gerade stärkt uns niemand, den wir bezahlen könnten."}
-          </p>
-        )}
-        <div className="dpre-mehr">
-          <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("marketV2")}>
-            Ganzer Markt
-          </button>
-          <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("merkliste")}>
-            Meine Merkliste
-          </button>
-          <button type="button" className="dwo-kn" onClick={() => oeffne.ansicht("teams")}>
-            Eigenen Spieler anbieten
-          </button>
-          <small>nur wenn du stöbern willst</small>
-        </div>
-      </section>
+          </section>
+        </>
+      )}
     </WochenSeite>
   );
 }

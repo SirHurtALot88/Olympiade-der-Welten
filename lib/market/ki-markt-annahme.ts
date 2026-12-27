@@ -5,6 +5,8 @@
  * wie dringend will er den Spieler los sein, wie viel Verlust nimmt sein Manager hin, was kostet ihn der Ersatz bei dem Kader, den er dann noch hat.
  * Ergebnis ist eine Untergrenze hoechstens beim ausgeschriebenen Preis: wer den Preis bietet, bekommt den Spieler weiterhin.
  */
+import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import type { GameState, TeamGeneralManagerArchetype } from "@/lib/data/olyDataTypes";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
@@ -115,6 +117,13 @@ export function spieltageSeit(gameState: GameState, seit: string | null, seasonI
   return jetzt < 0 || damals < 0 ? 0 : Math.max(0, jetzt - damals);
 }
 
+/** ZU_HABEN: in der Winterpause vergeht kein Spieltag, aber jede Marktwoche zählt wie einer („er gibt nach, je länger er steht“). */
+function marktWochenOhneSpieltag(gameState: GameState): number {
+  if (!zuHabenAktivFuer(gameState)) return 0;
+  const woche = kalenderFuer(gameState)?.aktuell;
+  return woche?.art === "winterpause" ? woche.imBlock - 1 : 0;
+}
+
 /**
  * Ab welchem Betrag nimmt der gelistete KI-Klub an? Nie ueber dem ausgeschriebenen Preis. Ohne Regel, ohne KI-Eintrag oder bei Menschen
  * bleibt es beim ausgeschriebenen Preis.
@@ -131,7 +140,7 @@ export function listenAnnahmeAb(gameState: GameState, teamId: string, playerId: 
       ? KI_MARKT.nachlassHochImKurs
       : Math.min(
           geldnot ? KI_MARKT.geldnotNachlassMax : KI_MARKT.nachlassMax,
-          drang * lust * (geldnot ? KI_MARKT.geldnotNachlassJeDrang : KI_MARKT.nachlassJeDrang) + spieltageSeit(gameState, eintrag.seit, eintrag.seasonId) * KI_MARKT.nachlassJeSpieltag,
+          drang * lust * (geldnot ? KI_MARKT.geldnotNachlassJeDrang : KI_MARKT.nachlassJeDrang) + (spieltageSeit(gameState, eintrag.seit, eintrag.seasonId) + marktWochenOhneSpieltag(gameState)) * KI_MARKT.nachlassJeSpieltag,
         );
   let grenze = ausgeschrieben * (1 - nachlass);
 
