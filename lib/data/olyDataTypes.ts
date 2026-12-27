@@ -5633,6 +5633,23 @@ export type ChronikEintrag = {
   gewicht: number;
 };
 
+/** SOMMER_GELD: was nach der Saisonabrechnung zum Einkaufen da ist. `ausgegebenStart`/`verkaeufeStart` = Stand der Saison beim Anlegen; alles danach zaehlt gegen bzw. fuer den Topf. */
+export type SommerGeldTopf = {
+  seasonId: string;
+  /** Ergebnis der Abrechnung (Kasse nachher minus vorher, ohne Kredite). */
+  grundlage: number;
+  /** Satz des Vorstands (0,7 bis 1). */
+  satz: number;
+  /** Unverbrauchtes Transferbudget der Saison samt freigegebenem Anteil aus Verkaeufen. */
+  rest: number;
+  /** Zum Einkaufen; nie mehr als die Kasse. */
+  betrag: number;
+  kasseVorher: number;
+  kasseNachher: number;
+  ausgegebenStart: number;
+  verkaeufeStart: number;
+};
+
 export type SeasonState = {
   seasonId: string;
   schedule: Fixture[];
@@ -5828,6 +5845,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SOMMER_GELD (27.12., lib/resolve/sommer-geld.ts): Wechselliste der laufenden Saison. */
+  sommerGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SOMMER_GELD: der Sommer-Topf je Menschen-Team, angelegt mit der Saisonabrechnung (`lib/finance/sommer-geld.ts`). */
+  sommerGeldToepfe?: Record<string, SommerGeldTopf> | null;
   /** ANGEBOTS_TISCH (26.12., lib/resolve/angebots-tisch.ts): Wechselliste der laufenden Saison. */
   angebotsTisch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

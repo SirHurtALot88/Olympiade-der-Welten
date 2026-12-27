@@ -260,6 +260,7 @@ import { scoutKraftFuer } from "@/lib/resolve/scout-kraft";
 import { verkaufsWegeFuer } from "@/lib/resolve/verkaufs-wege";
 import { abloeseRatenFuer } from "@/lib/resolve/abloese-raten";
 import { transferGeldSofortFuer } from "@/lib/resolve/transfer-geld-sofort";
+import { sommerGeldFuer } from "@/lib/resolve/sommer-geld";
 import { verhandlungGeduldFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumFuer } from "@/lib/resolve/verhandlung-spielraum";
 import { verhandlungInteressenFuer } from "@/lib/resolve/verhandlung-interessen";
@@ -558,6 +559,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("scoutKraft", "scoutKraft", scoutKraftFuer(gs, md)),
     z("abloeseRaten", "abloeseRaten", abloeseRatenFuer(gs, md)),
     z("transferGeldSofort", "transferGeldSofort", transferGeldSofortFuer(gs, md)),
+    z("sommerGeld", "sommerGeld", sommerGeldFuer(gs, md)),
     z("verkaufsWege", "verkaufsWege", verkaufsWegeFuer(gs, md)),
     z("verhandlungGeduld", "verhandlungGeduld", verhandlungGeduldFuer(gs, md)),
     z("verhandlungSpielraum", "verhandlungSpielraum", verhandlungSpielraumFuer(gs, md)),
