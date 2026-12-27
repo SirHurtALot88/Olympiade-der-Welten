@@ -66,7 +66,7 @@ export default function AbendWoche(kontext: WochenSeitenProps) {
         kontext={kontext}
         aufgaben={aufgaben}
         fertigHinweis="Danach kommen die Abschiede"
-        nichtsTun={{ bild: assistentinPortrait(gameState), satz: "Das Geld bleibt auf dem Konto. In Woche 4 redet dann aber der Vorstand mit." }}
+        nichtsTun={{ bild: assistentinPortrait(gameState), satz: "Das Geld bleibt auf dem Konto. Vor der neuen Saison redet dann aber der Vorstand mit." }}
         ergebnisse={{ 1: schicksal.titel }}
         spaltenRaster="minmax(0, 1fr) minmax(0, 2.15fr)"
         spalte={

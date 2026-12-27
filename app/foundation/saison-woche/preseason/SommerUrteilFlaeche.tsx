@@ -9,6 +9,7 @@ import type { GameState, SommerUrteil, SommerUrteilAntwort } from "@/lib/data/ol
 import { CHARAKTER_TEXT_VERHANDLUNG } from "@/lib/finance/vorstand-gespraech";
 import { sommerOptionen } from "@/lib/finance/sommer-urteil";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { getRosterEntryDisplaySalary } from "@/lib/foundation/tabs/season-stand-render-helpers";
 import { sommerEinkaeufe, vorstandGesicht, zieleDerVorsaison } from "@/lib/foundation/saison-woche/sommer-geld-modell";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
@@ -29,7 +30,7 @@ const WORT: Record<SommerUrteilAntwort, string> = {
   ablehnen: "Dann eben nicht. Ich merke mir das.",
 };
 
-function urteilsSaetze(urteil: SommerUrteil): { blase: string; satz: string } {
+function urteilsSaetze(urteil: SommerUrteil, lage: { kasse: number; gehalt: number; liga: string }): { blase: string; satz: string } {
   if (urteil.antwort) {
     const satz: Record<SommerUrteilAntwort, string> = {
       nehmen: `${c(urteil.betrag)} mehr für Einkäufe.`,
@@ -39,16 +40,22 @@ function urteilsSaetze(urteil: SommerUrteil): { blase: string; satz: string } {
       mehr: `Du versprichst Platz ${urteil.zielRang} oder besser und bekommst ${c(urteil.betrag)} mehr.`,
       zusagen: `Du senkst die Gehälter bis zum Deadline Day um ${c(urteil.betrag)}. Schaffst du es, wächst das Vertrauen und nächsten Sommer der Satz.`,
       verhandeln: `Du versprichst Platz ${urteil.zielRang} oder besser. Die Gehälter dürfen bis zum Winter warten.`,
-      ablehnen: "Bis zum Winter gibt er kein neues Geld, und sein Vertrauen sinkt.",
+      ablehnen: "Du sagst nichts zu. Es bleibt beim Rest, und sein Vertrauen sinkt etwas.",
     };
     return { blase: WORT[urteil.antwort], satz: satz[urteil.antwort] };
   }
-  if (urteil.urteil === "drauf") return { blase: "Es ist Luft in der Kasse. Nutzt sie.", satz: `Die Kasse liegt über dem, was er zurücklegt. Er gibt ${c(urteil.betrag)} mehr frei.` };
-  if (urteil.urteil === "bleibt") return { blase: "Der Sommer war in Ordnung. Weiter so.", satz: "Alles im Rahmen. Deine Einkäufe aus dem Sommer fasst er nicht an." };
+  // Warum er so entscheidet: ein bis zwei Zeilen mit den zwei Zahlen, die zählen.
+  const kasse = `In der Kasse liegen ${c(lage.kasse)}, die Notreserve wäre ${c(urteil.reserve)}.`;
+  const gehaelter = `Die Gehälter liegen bei ${c(lage.gehalt)}, ${lage.liga} trägt ${c(urteil.linie)}.`;
+  if (urteil.urteil === "drauf") return { blase: "Es ist Luft in der Kasse. Nutzt sie.", satz: `${kasse} Es bleibt genug übrig, er gibt ${c(urteil.betrag)} mehr frei.` };
+  if (urteil.urteil === "bleibt") {
+    const knapp = urteil.linie > 0 && urteil.gehalt > urteil.linie ? `nur knapp über dem, was ${lage.liga} trägt` : `für ${lage.liga} im Rahmen`;
+    return { blase: "Der Sommer war in Ordnung. Weiter so.", satz: `${kasse} Die Gehälter von ${c(lage.gehalt)} sind ${knapp}. Er lässt alles, wie es ist.` };
+  }
   const gehalt = urteil.linie > 0 && urteil.gehalt > urteil.linie;
   return {
     blase: gehalt ? "Der Sommer war schön. Die Gehälter sind es nicht." : "Der Sommer war schön. Die Kasse ist es nicht.",
-    satz: `Er kürzt das Budget, bis ${gehalt ? "die Gehälter" : "die Kasse"} wieder ${gehalt ? "passen" : "passt"}. Deine Einkäufe aus dem Sommer fasst er nicht an.`,
+    satz: `${gehalt ? gehaelter : kasse} Darum gibt er weniger frei. Deine Einkäufe aus dem Sommer fasst er nicht an.`,
   };
 }
 
@@ -117,13 +124,20 @@ export default function SommerUrteilFlaeche({
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   const optionen = sommerOptionen(gameState, teamId);
   const { charakter, bild } = vorstandGesicht(gameState, teamId);
-  const { blase, satz } = urteilsSaetze(urteil);
   const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
   const ueber = urteil.linie > 0 ? urteil.gehalt - urteil.linie : 0;
   const sponsor = getTeamSponsorContract(gameState, teamId);
   const vertrauen = stand.vertrauen ?? 5;
   const ziele = zieleDerVorsaison(gameState, teamId);
   const liga = getLeagueOf(gameState, teamId) === "liga2" ? "Liga 2" : "Liga 1";
+  // Dieselbe Zahl wie oben in der Kopfzeile. Weicht die Zahl, mit der die Liga rechnet, ab (Handgeld, Jahresschnitt), sagt die Kachel das.
+  const spielerVonId = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const kopfGehalt = gameState.rosters
+    .filter((r) => r.teamId === teamId)
+    .reduce((summe, r) => summe + (spielerVonId.has(r.playerId) ? Number(getRosterEntryDisplaySalary(r, spielerVonId.get(r.playerId)) ?? 0) : 0), 0);
+  const jahresschnitt = Math.abs(urteil.gehalt - kopfGehalt) >= 0.5;
+  const gehaltGezeigt = jahresschnitt ? urteil.gehalt : kopfGehalt;
+  const { blase, satz } = urteilsSaetze(urteil, { kasse, gehalt: gehaltGezeigt, liga });
 
   return (
     <>
@@ -150,9 +164,9 @@ export default function SommerUrteilFlaeche({
             <span>Notreserve wäre {c(urteil.reserve)}</span>
           </li>
           <li className={ueber > urteil.linie * 0.05 ? "is-rot" : ueber > 0.05 ? "is-warn" : undefined}>
-            <small>Gehälter</small>
-            <b className="dsg-c">{c(urteil.gehalt)}</b>
-            <span>{ueber > 0.05 ? `${c(ueber)} über dem, was ${liga} trägt` : "im Rahmen"}</span>
+            <small>{jahresschnitt ? "Gehälter im Jahresschnitt" : "Gehälter"}</small>
+            <b className="dsg-c">{c(gehaltGezeigt)}</b>
+            <span>{ueber > 0.05 ? `${c(ueber)} über dem, was ${liga} trägt` : `für ${liga} im Rahmen`}</span>
           </li>
           <li className={sponsor ? undefined : "is-leise"}>
             <small>Sponsor</small>

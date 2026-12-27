@@ -15,7 +15,7 @@
 
 - **Postseason Woche 2** zeigt mit Topf die Geld-Seite: links die Buchungen der Abrechnung (`posten` im Topf), in der Mitte „Zum Einkaufen“. Der große Abend liegt wie bisher darüber.
 - **Preseason Woche 1 („Woche 4“):** beim Saisonwechsel fällt der Vorstand je Menschen-Team ein Urteil (`seasonState.sommerUrteile`, `lib/finance/sommer-urteil.ts`).
-  - **Sparen:** Kasse unter der halben Notreserve oder Gehälter über 105 % der ersten Apron-Linie. Ohne Antwort bleibt ein Drittel des freien Budgets, „Zusagen“ (Gehälter bis Deadline Day senken) alles, „Verhandeln“ (Platz versprechen) zwei Drittel, „Ablehnen“ nichts.
+  - **Sparen:** Kasse unter der halben Notreserve oder Gehälter über 105 % der ersten Apron-Linie. „Zusagen“ (Gehälter bis Deadline Day senken) lässt das freie Budget ganz, „Verhandeln“ (Platz versprechen) zwei Drittel, „Ablehnen“ ein Drittel ohne Zusage bei Vertrauen −0,15. Ohne Antwort gilt genau „Ablehnen“ (am Deadline Day gebucht).
   - **Etwas drauf:** nach Budget liegt noch mindestens eine Notreserve extra auf dem Konto. Bis zu ein Viertel mehr, wahlweise ins Gehalt.
   - **So bleibt es:** sonst. Mit Platz-Versprechen bis zu ein Fünftel mehr.
 - **Nie rückwirkend, nie unter null, keine Geldstrafe, nur bis zum Winter** (Spieltag 10). Unter dem Kader-Minimum kürzt er nicht.

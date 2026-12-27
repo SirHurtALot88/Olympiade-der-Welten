@@ -26,17 +26,16 @@ export const ANTWORTEN_JE_URTEIL: Record<SommerUrteil["urteil"], readonly Sommer
   sparen: ["zusagen", "verhandeln", "ablehnen"],
 };
 
-type Wirkung = Pick<SommerUrteil, "transferDelta" | "gehaltDelta" | "sperre">;
+type Wirkung = Pick<SommerUrteil, "transferDelta" | "gehaltDelta">;
 
 /** Was eine Antwort am Budget ändert; `null` = was ohne Antwort gilt. */
 function wirkung(urteil: SommerUrteil["urteil"], antwort: SommerUrteilAntwort | null, basis: number, betrag: number): Wirkung {
-  const nur = (transferDelta: number, gehaltDelta = 0, sperre = false): Wirkung => ({ transferDelta: r2(transferDelta), gehaltDelta: r2(gehaltDelta), sperre });
+  const nur = (transferDelta: number, gehaltDelta = 0): Wirkung => ({ transferDelta: r2(transferDelta), gehaltDelta: r2(gehaltDelta) });
   if (urteil === "drauf") return antwort === "gehalt" ? nur(0, betrag) : antwort === "liegen" ? nur(0) : nur(betrag);
   if (urteil === "bleibt") return antwort === "mehr" ? nur(betrag) : nur(0);
-  // Sparen: ohne Antwort bleibt ein Drittel, mit Zusage alles, verhandelt zwei Drittel, abgelehnt nichts.
+  // Sparen: mit Zusage bleibt alles, verhandelt zwei Drittel, abgelehnt ein Drittel. Ohne Antwort ist es wie abgelehnt.
   if (antwort === "zusagen") return nur(0);
   if (antwort === "verhandeln") return nur(-basis / 3);
-  if (antwort === "ablehnen") return nur(-basis, 0, true);
   return nur((-2 * basis) / 3);
 }
 
@@ -102,10 +101,11 @@ export function beantworteSommerUrteil(gameState: GameState, teamId: string, ant
   return { ok: true, reason: null, meldung: "Abgemacht.", gameState: schreibe(gameState, teamId, neu) };
 }
 
-/** Deadline Day (Ende Preseason Woche 3): wurde die Gehaltszusage gehalten? Rein und idempotent. */
+/** Deadline Day (Ende Preseason Woche 3): wurde die Gehaltszusage gehalten? Wer auf „sparen“ nie geantwortet hat, hat abgelehnt. Rein und idempotent. */
 export function pruefeSommerZusagen(gameState: GameState): GameState {
   return gameState.teams.reduce((stand, team) => {
     const urteil = sommerUrteilVon(stand, team.teamId);
+    if (urteil && urteil.urteil === "sparen" && !urteil.antwort) return schreibe(stand, team.teamId, { ...urteil, antwort: "ablehnen" });
     if (!urteil || urteil.antwort !== "zusagen" || urteil.erfuellt != null) return stand;
     const erfuellt = getTeamApronSalaryBase(stand, team.teamId) <= urteil.gehalt - urteil.betrag + 0.01;
     return schreibe(stand, team.teamId, { ...urteil, erfuellt });
@@ -116,7 +116,7 @@ export type SommerOption = { antwort: SommerUrteilAntwort; titel: string; satz: 
 
 const c = (wert: number) => `${(Math.round(wert * 10) / 10).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C`;
 
-/** Die Karten in Woche 4. `frei` ist dieselbe Zahl, die nach der Antwort gebucht gilt. */
+/** Die Karten im Gespräch. `frei` ist dieselbe Zahl, die nach der Antwort gebucht gilt. */
 export function sommerOptionen(gameState: GameState, teamId: string): SommerOption[] {
   const urteil = sommerUrteilVon(gameState, teamId);
   if (!urteil) return [];
@@ -128,7 +128,7 @@ export function sommerOptionen(gameState: GameState, teamId: string): SommerOpti
     mehr: ["Mehr erbitten", urteil.betrag >= 0.5 ? `Platz ${urteil.zielRang} versprechen, dafür mehr Geld` : "Dafür ist gerade nicht genug übrig"],
     zusagen: ["Zusagen", `Gehälter bis Deadline Day um ${c(urteil.betrag)} senken`],
     verhandeln: ["Verhandeln", `Platz ${urteil.zielRang} versprechen, dafür Aufschub`],
-    ablehnen: ["Ablehnen", "Kein neues Geld bis zum Winter"],
+    ablehnen: ["Ablehnen", "Ohne Zusage, sein Vertrauen sinkt etwas"],
   };
   return ANTWORTEN_JE_URTEIL[urteil.urteil].map((antwort) => {
     const probe = schreibe(gameState, teamId, { ...urteil, antwort, ...wirkung(urteil.urteil, antwort, urteil.basis, urteil.betrag) });

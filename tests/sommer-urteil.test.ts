@@ -1,5 +1,5 @@
 /**
- * Sommergeld, Teil 2 (Chris 27.12.): sein Urteil in Woche 4 aendert nur den Rest, nie unter null, nur bis zum Winter und nie
+ * Sommergeld, Teil 2 (Chris 27.12.): sein Urteil vor der Saison aendert nur den Rest, nie unter null, nur bis zum Winter und nie
  * unter das Kader-Minimum. Fixture wie in `sommer-geld.test.ts`, neue Saison mit dem Topf der Vorsaison.
  */
 import { describe, expect, it } from "vitest";
@@ -74,7 +74,7 @@ function neueSaison(cash: number, opts: { kader?: number; matchday?: number; con
 const frei = (gs: GameState) => berechneVorstandBudgetStand(gs, "K-1").investition.frei;
 
 describe("Sommergeld: sein Urteil", () => {
-  it("bei leerer Kasse: sparen; ohne Antwort ein Drittel, zugesagt alles, abgelehnt nichts", () => {
+  it("bei leerer Kasse: sparen; zugesagt alles, verhandelt zwei Drittel, abgelehnt so viel wie ohne Antwort", () => {
     const vorher = neueSaison(3);
     const gs = stelleSommerUrteile(vorher);
     const urteil = sommerUrteilVon(gs, "K-1")!;
@@ -83,7 +83,7 @@ describe("Sommergeld: sein Urteil", () => {
     const optionen = Object.fromEntries(sommerOptionen(gs, "K-1").map((o) => [o.antwort, o.frei]));
     expect(optionen.zusagen).toBeCloseTo(frei(vorher), 1);
     expect(optionen.verhandeln).toBeCloseTo((2 * frei(vorher)) / 3, 1);
-    expect(optionen.ablehnen).toBe(0);
+    expect(optionen.ablehnen).toBeCloseTo(frei(gs), 2);
     for (const antwort of ["zusagen", "verhandeln", "ablehnen"]) {
       const r = beantworteSommerUrteil(gs, "K-1", antwort);
       expect(r.ok).toBe(true);
@@ -97,6 +97,14 @@ describe("Sommergeld: sein Urteil", () => {
     expect(sommerUrteilVon(pruefeSommerZusagen(gs), "K-1")!.erfuellt).toBe(false);
     const gespart = { ...gs, rosters: gs.rosters.map((r) => ({ ...r, salary: 3 })) } as GameState;
     expect(sommerUrteilVon(pruefeSommerZusagen(gespart), "K-1")!.erfuellt).toBe(true);
+  });
+
+  it("nie geantwortet gilt am Deadline Day als abgelehnt, ohne dass sich das Budget aendert", () => {
+    const gs = stelleSommerUrteile(neueSaison(3));
+    const nach = pruefeSommerZusagen(gs);
+    expect(sommerUrteilVon(nach, "K-1")!.antwort).toBe("ablehnen");
+    expect(frei(nach)).toBeCloseTo(frei(gs), 2);
+    expect(pruefeSommerZusagen(nach)).toBe(nach);
   });
 
   it("volle Kasse: kein Sparen, keine Kuerzung", () => {

@@ -2399,7 +2399,7 @@ function buildSommerUrteilDrafts(input: { gameState: GameState; team: Team; row:
   if (urteil.antwort === "zusagen") {
     const ziel = Math.round((urteil.gehalt - urteil.betrag) * 10) / 10;
     const status: TeamSeasonObjectiveStatus = urteil.erfuellt == null ? "open" : urteil.erfuellt ? "completed" : "failed";
-    return [{ ...basis, objectiveId: "vorstand-sommer-gehalt", label: `Gehälter auf ${String(ziel).replace(".", ",")} C senken`, detail: "In Woche 4 zugesagt. Geprüft wird am Deadline Day: gehalten bringt 0,30 Vertrauen, verfehlt kostet 0,30. Kein Geldabzug.", targetValue: `${ziel} C`, currentValue: status === "open" ? "offen" : status === "completed" ? "gehalten" : "verfehlt", status, boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.3 : 0 }];
+    return [{ ...basis, objectiveId: "vorstand-sommer-gehalt", label: `Gehälter auf ${String(ziel).replace(".", ",")} C senken`, detail: "Vor der Saison zugesagt. Geprüft wird am Deadline Day: gehalten bringt 0,30 Vertrauen, verfehlt kostet 0,30. Kein Geldabzug.", targetValue: `${ziel} C`, currentValue: status === "open" ? "offen" : status === "completed" ? "gehalten" : "verfehlt", status, boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.3 : 0 }];
   }
   if (urteil.antwort === "verhandeln" || urteil.antwort === "mehr") {
     const rank = input.row.rank ?? null;
@@ -2407,10 +2407,10 @@ function buildSommerUrteilDrafts(input: { gameState: GameState; team: Team; row:
     const aus = getRemainingMatchdays(input.gameState) === 0;
     const geschafft = rank != null && rank <= ziel;
     const status: TeamSeasonObjectiveStatus = !aus || rank == null ? "open" : geschafft ? "completed" : "failed";
-    return [{ ...basis, objectiveId: "vorstand-sommer-platz", label: `Versprochen: Platz ${ziel} oder besser`, detail: "In Woche 4 versprochen. Geschafft bringt 0,30 Vertrauen, verfehlt kostet 0,50. Kein Geldabzug.", targetValue: `Top ${ziel}`, currentValue: rank ?? "offen", status, boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.5 : 0 }];
+    return [{ ...basis, objectiveId: "vorstand-sommer-platz", label: `Versprochen: Platz ${ziel} oder besser`, detail: "Vor der Saison versprochen. Geschafft bringt 0,30 Vertrauen, verfehlt kostet 0,50. Kein Geldabzug.", targetValue: `Top ${ziel}`, currentValue: rank ?? "offen", status, boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.5 : 0 }];
   }
   if (urteil.antwort === "ablehnen") {
-    return [{ ...basis, objectiveId: "vorstand-sommer-abgelehnt", label: "Sparen abgelehnt", detail: "In Woche 4 abgelehnt. Der Vorstand gibt bis zum Winter kein neues Geld, und er merkt es sich: Vertrauen −0,30.", targetValue: "Sparen", currentValue: "abgelehnt", status: "failed", boardConfidenceDelta: -0.3 }];
+    return [{ ...basis, objectiveId: "vorstand-sommer-abgelehnt", label: "Keine Sparzusage", detail: "Vor der Saison nichts zugesagt. Der Vorstand merkt es sich: Vertrauen −0,15. Kein Geldabzug.", targetValue: "Sparen", currentValue: "abgelehnt", status: "failed", boardConfidenceDelta: -0.15 }];
   }
   return [];
 }

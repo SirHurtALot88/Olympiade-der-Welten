@@ -225,7 +225,7 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
         fertigHinweis="dann beginnt Woche 2"
         nichtsTun={{
           bild: assistentinPortrait(gameState),
-          satz: urteil.urteil === "sparen" ? "Dann gibt er nur ein Drittel frei. Sparen musst du nichts." : urteil.urteil === "drauf" ? "Dann nehme ich, was er drauflegt." : "Dann ändert sich nichts.",
+          satz: urteil.urteil === "sparen" ? "Dann ist es wie Ablehnen: keine Zusage, und sein Vertrauen sinkt etwas." : urteil.urteil === "drauf" ? "Dann nehme ich, was er drauflegt." : "Dann ändert sich nichts.",
         }}
         kiKnopf={{ onClick: () => void uebernimm(), gesperrt: laeuft != null || fertig.laeuft }}
         spaltenRaster="minmax(0, 1fr) minmax(0, 2.1fr)"

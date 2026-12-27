@@ -1209,12 +1209,12 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   const bindAnteil = gedeckelt && hebelWirkt && !sommer ? investitionAnteilWirksam(gameState, Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0))) : 0;
   const gebunden = bindAnteil > 0 ? r2(bindAnteil * Math.max(0, transferGesamt - verkaeufe)) : 0;
   const gebundenOffen = Math.max(0, gebunden - Math.max(0, gebaeudeImTopf - bauVerbaut));
-  // SOMMER_URTEIL (Woche 4): er ändert nur den Rest, nie unter null und nie über die Kasse. Unter dem Kader-Minimum kürzt er nicht.
+  // SOMMER_URTEIL (vor der Saison): er ändert nur den Rest, nie unter null und nie über die Kasse. Unter dem Kader-Minimum kürzt er nicht.
   const urteil = sommerUrteilWirkung(gameState, teamId);
   const kuerzt = kaderIst >= kaderMin;
   const urteilTransfer = !urteil ? 0 : urteil.transferDelta < 0 && !kuerzt ? 0 : urteil.transferDelta;
   if (urteil) {
-    transferFrei = urteil.sperre && kuerzt ? 0 : Math.max(0, Math.min(Math.max(transferFrei, cash - saisonKreditReserve), transferFrei + urteilTransfer));
+    transferFrei = Math.max(0, Math.min(Math.max(transferFrei, cash - saisonKreditReserve), transferFrei + urteilTransfer));
     transferGesamt = Math.max(0, transferGesamt + urteilTransfer);
     gesperrt = Math.max(0, cash - transferFrei);
   }
@@ -1282,7 +1282,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
       ...(pufferFixkosten > 0 ? { pufferFixkosten } : {}),
       gesperrt: r2(gesperrt),
       quote: wirksamerAnteil,
-      grund: urteil && (urteil.sperre || urteilTransfer !== 0) ? `${grund} ${urteil.sperre ? "Nach dem Gespräch in Woche 4: kein neues Geld bis zum Winter." : `Nach dem Gespräch in Woche 4: ${urteilTransfer > 0 ? "+" : "−"}${zahlText(Math.abs(urteilTransfer))} C bis zum Winter.`}` : grund,
+      grund: urteilTransfer !== 0 ? `${grund} Nach dem Gespräch vor der Saison: ${urteilTransfer > 0 ? "+" : "−"}${zahlText(Math.abs(urteilTransfer))} C bis zum Winter.` : grund,
       ...(ratenBel.offenGesamt > 0 || ratenDieseSaison > 0
         ? { raten: { dieseSaison: r2(ratenDieseSaison), offenDieseSaison: ratenBel.offenDieseSaison, ratenSpaeter: ratenBel.spaeter, offenGesamt: ratenBel.offenGesamt } }
         : {}),

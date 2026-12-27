@@ -5675,8 +5675,6 @@ export type SommerUrteil = {
   zielRang: number | null;
   transferDelta: number;
   gehaltDelta: number;
-  /** Abgelehnt: kein neues Geld bis zum Winter. */
-  sperre: boolean;
   /** Nur nach „Zusagen“: am Deadline Day geprüft. */
   erfuellt?: boolean | null;
   angelegtAm?: string;
