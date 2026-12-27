@@ -212,8 +212,10 @@
 
   // Schiedsrichter als Zusatzfigur (nur wenn die Disziplin einen hat: fsSchiri).
   const feldIsoSchiriFigur={n:null,id:0,side:0,hp:1,x:0,y:0,vx:0,vy:0,lunge:0,vizArt:null,vizArtProg:0};
+  // Vor dem Anpfiff ist sein Bild oft noch unterwegs: dann gar nicht zeichnen (der Baukasten-Ersatz steht ohne Kopf da).
+  const feldIsoSchiriBereit=()=>!PIXEL_FIGUR_AKTIV||!!pixelFigurBereit(SCHIRI_FIGUR);
   function feldIsoSchiriDing(kr){
-    const s=fsSchiri; if(!s)return null;
+    const s=fsSchiri; if(!s||!feldIsoSchiriBereit())return null;
     const u=feldIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=s.x; u.y=s.y;
     u.vizArt=s.pfiffT>0?"pfiff":null; u.vizArtProg=s.pfiffT>0?Math.min(1,(1-s.pfiffT/PFIFF_DAUER)/0.35):0;
     const p=kernPunkt(kr,s.x,s.y);

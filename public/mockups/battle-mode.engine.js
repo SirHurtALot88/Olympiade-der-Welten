@@ -12747,7 +12747,9 @@
   function dsDuell(d,a,b,schuetzt,anfaenger){
     const A=dsVon(d,a), B=dsVon(d,b);
     d.duelle++; A.z.duell++; B.z.duell++; A.letzte=B.letzte=d.t; A.benommenBis=B.benommenBis=d.t; A.liegt=B.liegt=false;
-    const T=DS.duell, anzahl=Math.max(2,2*Math.round((dsDauer(d,"duell",T.dauerS)-T.vorlaufS)/(2*T.schlagS)));
+    const T=DS.duell; let anzahl=Math.max(2,2*Math.round((dsDauer(d,"duell",T.dauerS)-T.vorlaufS)/(2*T.schlagS)));
+    // `c.duellRestS` (Disziplinen mit Runden): so viel Zeit bleibt bis zum Rundenwechsel. Das Duell wird kuerzer, statt ohne Sieger zu verschwinden.
+    if(d.c.duellRestS)anzahl=Math.min(anzahl,Math.max(2,2*Math.floor((d.c.duellRestS()-T.vorlaufS-0.4)/(2*T.schlagS))));
     const s=dsSzene(d,"duell",a,b,T.vorlaufS+anzahl*T.schlagS+0.4,{kraft:new Map([[a,1],[b,1]]), schlaege:[], anzahl, naechster:T.vorlaufS+T.treffS, schuetzt, anfaenger:anfaenger??a});
     d.nachbild=null;
     // Was nebenan noch laeuft, ist damit vorbei (Ausgang wie gerechnet, aber kein Aufhelfen mitten im Bild).
@@ -12762,6 +12764,7 @@
     dsMelde(d,"duell",a,b,"Duell! "+A.name+" gegen "+B.name+(schuetzt!=null?", "+A.name+" beschützt "+dsVon(d,schuetzt).name:"")+".",{gross:true});
     return s;
   }
+  const dsDuellMinS=()=>DS.duell.vorlaufS+2*DS.duell.schlagS+0.4;   // zwei Schlaege: das kuerzeste Duell
   // Wer im Takt k schlaegt: abwechselnd, der Anfaenger zuerst. Ob der Schlag sitzt, entscheidet das Koennen; nur ein Treffer kostet Kraft.
   const dsSchlaeger=(s,k)=>k%2===0?s.anfaenger:(s.anfaenger===s.a?s.b:s.a);
   function dsSchlag(d,s){
@@ -13116,6 +13119,7 @@
     if(!dsGross(d)&&!dsZoff(d))for(const w of d.wartend.slice()){
       if(d.t>w.bis){ d.wartend=d.wartend.filter(x=>x!==w); continue; }
       if(!dsBereit(d,w.a)||!dsBereit(d,w.b)||!dsNah(d,w.a,w.b))continue;
+      if(d.c.duellRestS&&d.c.duellRestS()<dsDuellMinS())continue;   // passt nicht mehr in die Runde
       d.wartend=d.wartend.filter(x=>x!==w);
       dsDuell(d,w.a,w.b,null); break;
     }
@@ -50358,7 +50362,7 @@
   //    (u.summe), nie in die Publikum-Gunst seines Teams.
   //  - Die Sandsack-Sabotage (46-08) bleibt der einzige heimliche Trick, der Kern trickst hier nicht.
   const SC_DS=Object.freeze({
-    schritte:8, gehMs:2.8, stehM:0.7, ringM:2.3, haeufigkeit:0.05, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
+    schritte:8, siegerS:1.2, gehMs:2.8, stehM:0.7, ringM:2.3, haeufigkeit:0.05, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
     dauer:Object.freeze({rangelei:Object.freeze([3,5]), duell:Object.freeze([7,9])}),
     actAnteil:0.45, applausAbCharisma:65, applausZurueck:0.5, zeitstrafeDurchgaenge:3, frustFaktor:1.1, ausbruchChance:0.65, wiederholung:Object.freeze([1,0.7,0.5]),
     haerte:Object.freeze({dreckig:0.45, heimlich:0.5, krass:1}), feld:Object.freeze({x0:5.2, x1:20.8, y0:1.6, y1:8.8})
@@ -50374,7 +50378,7 @@
     if(!scDsAn())return null;
     const {N,dt,schiriCtx}=o, W=scDsWerte();
     const S={W,N,dt,sc:schiriCtx, pos:new Map(), heim:new Map(), akt:[null,null], strafeBis:new Map(), sabo:new Map(), nr:0, gi:0,
-      frames:[], auftritt:new Map(), meldungen:new Map(), bonus:new Map(), bonusListe:new Map(), verloren:new Map(), paarZahl:new Map(), taeter:new Map(), liste:TEILNEHMER.slice(), idx:new Map()};
+      restS:1e9, frames:[], auftritt:new Map(), meldungen:new Map(), bonus:new Map(), bonusListe:new Map(), verloren:new Map(), paarZahl:new Map(), taeter:new Map(), liste:TEILNEHMER.slice(), idx:new Map()};
     S.liste.forEach((u,i)=>S.idx.set(u,i));
     let p=0,n=0, eig=0; for(const u of S.liste){ eig+=u.eig||0; for(const r of u.runden||[])if(r){ p+=r.punkte; n++; } }
     S.punkteMittel=n?p/n:0; S.eigMittel=S.liste.length?eig/S.liste.length:1;
@@ -50388,6 +50392,7 @@
       nutzen:(a,b)=>istAct(b)&&a.side!==b.side?Math.max(-1,Math.min(1,0.45+((b.eig||0)-(a.eig||0))/60)):-0.5,
       erlaubt:(art,a,b)=>{
         if(art==="trick"||art==="eigener")return false;
+        if(art==="duell"&&S.restS<dsDuellMinS()+SC_DS.siegerS)return false;   // kein Duell, das der Rundenwechsel abschnitte
         if(art==="tackling"||art==="rangelei"||art==="duell")return !istAct(a)||!!(S.d&&S.d.figuren.get(a)&&S.taeter.get(a)===b);
         return !istAct(a);
       },
@@ -50399,6 +50404,7 @@
       abgelenkt:(u)=>istAct(u),
       // Auf der Buehne ist schon der offene Stoss verboten.
       foul:(art,a,b,{dreckig})=>art==="nachtreten"?"krass":art==="trick"?"heimlich":"dreckig",
+      duellRestS:()=>S.restS-SC_DS.siegerS,
       spielAnteil:()=>S.gi/Math.max(1,S.gesamt),
       strafeS:(k)=>k==="platzverweis"?Math.max(0,S.gesamt-S.gi)*S.dt:W.zeitstrafeDurchgaenge*S.dt,
       schiri:(v)=>{ if(v.karte==="zeitstrafe")S.strafeBis.set(v.wer,S.gi+W.zeitstrafeDurchgaenge); return true; },
@@ -50481,6 +50487,7 @@
     for(let k=0;k<K;k++){
       for(const u of S.liste)scDsLaufen(S,u,h);
       const vorSchutz=d.verhindert.length;
+      S.restS=(S.N-t)*S.dt-(k+1)*h;   // nach diesem Schritt bis zum Rundenwechsel
       dsTakt(d,h);
       // Stehen Gegner beim Act ohnehin nebeneinander, kann es auch so passieren.
       for(const s of [0,1]){ const b=S.akt[s]; if(!b)continue; for(const u of S.liste)if(u.side!==b.side&&dsNah(d,u,b)&&!S.sabo.get(u))dsGelegenheit(d,u,b); }
@@ -50554,7 +50561,7 @@
     if(!S)return null;
     const zaehl=(art,f)=>S.log.filter(e=>e.art===art&&(!f||f(e))).length;
     const je=(m)=>Object.fromEntries([...m].map(([u,v])=>[u.n,Math.round(v*10)/10]));
-    return {stoesse:zaehl("tackling"), stoesseSitzen:zaehl("tackling",e=>e.ausgang==="sitzt"), rangeleien:zaehl("rangelei"), duelle:zaehl("duell"),
+    return {stoesse:zaehl("tackling"), stoesseSitzen:zaehl("tackling",e=>e.ausgang==="sitzt"), rangeleien:zaehl("rangelei"), duelle:zaehl("duell"), rundeS:S.N*S.dt, duelleBegonnen:S.d.duelle,
       rettungen:zaehl("rettung"), hilfen:zaehl("hilfe")+zaehl("aufhelfen"), karten:S.d.karten.map(k=>({...k})),
       ermahnungen:[...S.d.figuren.values()].reduce((s,f)=>s+f.z.ermahnt,0), verloren:je(S.verloren), verhindert:je(S.bonus), frames:S.frames.length,
       ereignisse:S.log.map(e=>({...e})),
@@ -77320,8 +77327,10 @@
 
   // Schiedsrichter als Zusatzfigur (nur wenn die Disziplin einen hat: fsSchiri).
   const feldIsoSchiriFigur={n:null,id:0,side:0,hp:1,x:0,y:0,vx:0,vy:0,lunge:0,vizArt:null,vizArtProg:0};
+  // Vor dem Anpfiff ist sein Bild oft noch unterwegs: dann gar nicht zeichnen (der Baukasten-Ersatz steht ohne Kopf da).
+  const feldIsoSchiriBereit=()=>!PIXEL_FIGUR_AKTIV||!!pixelFigurBereit(SCHIRI_FIGUR);
   function feldIsoSchiriDing(kr){
-    const s=fsSchiri; if(!s)return null;
+    const s=fsSchiri; if(!s||!feldIsoSchiriBereit())return null;
     const u=feldIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=s.x; u.y=s.y;
     u.vizArt=s.pfiffT>0?"pfiff":null; u.vizArtProg=s.pfiffT>0?Math.min(1,(1-s.pfiffT/PFIFF_DAUER)/0.35):0;
     const p=kernPunkt(kr,s.x,s.y);
@@ -79015,7 +79024,7 @@
     liste.push({t:-4e6,zeichne:()=>hkIsoVorne(kr)});
     for(const seite of [0,1])liste.push({t:kernPunkt(kr,korbXVon(seite),H/2)[1],zeichne:()=>hkIsoTor(kr,seite)});
     const s=fsSchiri;
-    if(s){
+    if(s&&feldIsoSchiriBereit()){
       const u=feldIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=s.x; u.y=s.y;
       u.vizArt=s.pfiffT>0?"pfiff":null; u.vizArtProg=s.pfiffT>0?Math.min(1,(1-s.pfiffT/PFIFF_DAUER)/0.35):0;
       const p=kernPunkt(kr,s.x,s.y);
@@ -79201,8 +79210,16 @@
   }
   const hkDsDuellPaar=()=>{ const d=hkDsBild(); if(!d)return null; const s=dsGross(d); if(s)return [s.a,s.b]; const n=d.nachbild; return n&&d.t<n.bis?[n.a,n.b]:null; };
   // WOHIN DIE KAMERA SCHAUT: das Duell, sonst die laufende Szene, sonst der Beschuetzer unterwegs. `teil` steht frei, alle anderen werden blass.
+  // TOR WAEHREND DES STREITS: das Spiel laeuft in der Rechnung weiter. Fuer den Torjubel gibt die Szene Kamera und Buehne frei
+  // (sonst faellt das Tor unbemerkt), danach gehoert das Bild wieder den Streitenden. Nur Anzeige.
+  const HK_DS_TOR_AB=0.25;   // Restleben der Flugschrift "TOR!" (startet bei 1,7, faellt um 1,1 je Sekunde): gut eine Sekunde Schnitt
+  function hkDsTorSchnitt(){
+    const d=hkDsBild(); if(!d||!(dsGross(d)||dsZoff(d)||d.szenen.length||d.helfer.length||(d.nachbild&&d.t<d.nachbild.bis)||dsGesteJetzt(d)))return null;
+    const f=hkIsoTorFloat();
+    return f&&f.life>HK_DS_TOR_AB?f:null;
+  }
   function hkDsFokus(){
-    const d=hkDsBild(); if(!d)return null;
+    const d=hkDsBild(); if(!d||hkDsTorSchnitt())return null;
     const paar=hkDsDuellPaar(); if(paar)return {duell:true, teil:paar};
     const z=dsZoff(d); if(z)return {duell:false, streit:true, teil:[z.a,z.b]};   // Streit im eigenen Team: beide frei, der Rest blass
     const g=dsGesteJetzt(d); if(g)return {duell:false, streit:true, geste:true, teil:[g.u]};   // Abwinken: kurz hin, damit man es sieht
@@ -79216,7 +79233,7 @@
   const hkDsZoom=()=>{ const f=hkDsFokus(); return !f?1:f.duell?2.5:f.streit?3.2:1.8; };
   const hkDsPlatz=()=>hkDsFokus()?1.8:1;
   const hkDsPaarAbstand=()=>{ const f=hkDsFokus(); return !f?46:f.duell||f.streit?78:60; };
-  const hkDsTempo=()=>hkDsFokus()?7:0;
+  const hkDsTempo=()=>hkDsFokus()||hkDsTorSchnitt()?7:0;
   // Die Figur selbst: Schlag- oder Treffer-Bilder statt Lauf. Wer mit Bogen oder Zauber kaempft, rempelt (seine Angriffs-Bilder schiessen).
   function hkDsFigurMalen(kr,u,px,py,P,zeichnen){
     const alt={art:u.vizArt, prog:u.vizArtProg};
@@ -79241,11 +79258,21 @@
       szenen:d.szenen.filter(s=>s.art==="duell"||DS_FRUST_SZENEN.includes(s.art)).map(s=>s.art!=="duell"?s:{...s,kraft:rest(s.kraft,s.a,s.b,Math.min(1,s.schlaege.length/s.anzahl),null)}),
       nachbild:n&&{...n, kraft:rest(n.kraft,n.a,n.b,1,hkDsSeit(n,d)>=0.3?(n.sieger===n.a?n.b:n.a):null)}};
   }
+  function hkDsTorBand(tor,d){
+    const u=hkIsoMann(tor._spieler), px=Math.round(H*0.034), y=H*0.17;
+    const text="TOR während "+(dsGross(d)||d.nachbild&&d.t<d.nachbild.bis?"des Duells":"des Streits")+(u?"  ·  "+u.n:"")+"  ·  "+fsPunkte[0]+":"+fsPunkte[1];
+    ctx.save(); ctx.font="700 "+px+"px 'Barlow Condensed',sans-serif";
+    const w=ctx.measureText(text).width+px*1.6;
+    dsKasten(ctx,(W-w)/2,y-px,w,px*2,px*0.35,DS_BILD.grund,u?css(u.side===0?"--home":"--away"):DS_BILD.gold,3);
+    dsSchrift(ctx,text,W/2,y+1,px,"#fff"); ctx.restore();
+  }
   function hkDsMarken(kr,punkte){
     const d=hkDsBild(); if(!d)return;
     if(!HK_DS_KARTEN)HK_DS_KARTEN={gelb:engineBild("../sprites/dirty-sport/karte-gelb.png"), rot:engineBild("../sprites/dirty-sport/karte-rot.png")};
     const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
     const schirm=(u)=>{ const p=punkte.find(q=>q.u===u), b=p?[p.px,p.py]:kernPunkt(kr,u.x,u.y); return {x:b[0], y:b[1], h:kr.fig*74}; };
+    const tor=hkDsTorSchnitt();
+    if(tor){ hkDsTorBand(tor,d); return; }   // Duell-Tafel und Abdunkeln treten fuer das Tor zurueck
     const bild=hkDsAnzeige(d);
     dsZeichne(ctx,bild,{w:W,h:H*1.45,schirm,farbe:(u)=>css(u.side===0?"--home":"--away"),oben:H*0.11/1.45,spruchOben:H*0.11,tafel:true,karten:{gelb:ok(HK_DS_KARTEN.gelb),rot:ok(HK_DS_KARTEN.rot)}});
     // Szenentexte im dunklen Kasten: auf dem weissen Eis ist freie Schrift nicht lesbar.
@@ -79347,7 +79374,7 @@
     if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell?45:f0.streit?34:60;
       return f0.teil.map(u=>[u.x,u.y]).concat([[x-r,y],[x+r,y],[x-r*0.7,y-r*0.7],[x+r*0.7,y+r*0.7]]); }
     const tor=hkIsoTorFloat();
-    if(tor&&tor.life>1.1){ const u=hkIsoMann(tor._spieler); if(u)return [[u.x,u.y],[korbXVon(u.side),H/2],[korbXVon(u.side),H/2-60]]; }
+    if(tor&&(tor.life>1.1||hkDsTorSchnitt())){ const u=hkIsoMann(tor._spieler); if(u)return [[u.x,u.y],[korbXVon(u.side),H/2],[korbXVon(u.side),H/2-60]]; }
     if(done||!fsLive||fsT<1.2||fsLive.viertelpause)return alle.map(u=>{ const o=hkIsoOrt(u); return [o.x,o.y]; });
     const b=fsBall.sichtbar?{x:fsBall.x,y:fsBall.y}:{x:MID,y:H/2}, punkte=[[b.x,b.y]];
     for(const u of alle)if(Math.hypot(u.x-b.x,u.y-b.y)<HK_ISO_NAEHE)punkte.push([u.x,u.y]);
