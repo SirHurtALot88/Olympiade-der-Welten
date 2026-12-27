@@ -1,0 +1,54 @@
+/* KLUBGESPRÄCH (Mockup `6-gespraech`): baut auf dem Rahmen `.atisch` auf, alles in --u. */
+.kgespraech .buehne { grid-template-columns: calc(var(--u) * 27) minmax(0, 1fr) calc(var(--u) * 26); }
+.kgespraech .ged > div { grid-auto-flow: column; }
+
+.kgespraech .mitte { padding: calc(var(--u) * 0.7) calc(var(--u) * 1) calc(var(--u) * 1); }
+.kgespraech .haelften { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1.4); }
+.kgespraech .halb { display: flex; flex-direction: column; min-height: 0; --rand: var(--gold); }
+.kgespraech .halb.bekomme { --rand: #52c8ff; }
+.kgespraech .t .halb h2 { font-size: calc(var(--u) * 2); margin-bottom: calc(var(--u) * 0.5); }
+.kgespraech .tablett { flex: 1 1 0; min-height: calc(var(--u) * 11); display: flex; flex-direction: column; gap: calc(var(--u) * 0.4); padding: calc(var(--u) * 0.6); border: 1px solid var(--linie2); border-top: 3px solid var(--rand); border-radius: calc(var(--u) * 0.4); overflow: auto; }
+.kgespraech .karte, .kgespraech .kchip > button { display: flex; justify-content: space-between; align-items: center; gap: var(--u); width: 100%; text-align: left; border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; padding: calc(var(--u) * 0.4) calc(var(--u) * 0.8); flex: none; }
+.kgespraech .karte { background: #1c2433; }
+.kgespraech .karte:hover, .kgespraech .kchip > button:hover { border-color: var(--gold); }
+.kgespraech .karte b, .kgespraech .kchip b { display: block; font-size: calc(var(--u) * 1.15); line-height: 1.15; }
+.kgespraech .karte small, .kgespraech .kchip small { display: block; color: var(--leise); font-size: calc(var(--u) * 0.92); line-height: 1.15; }
+.kgespraech .karte i, .kgespraech .kchip i { font-style: normal; font-size: calc(var(--u) * 1.4); color: var(--leise); }
+.kgespraech .geld { display: flex; align-items: center; gap: calc(var(--u) * 0.7); padding: calc(var(--u) * 0.2) calc(var(--u) * 0.6); }
+.kgespraech .geld button { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; font-size: calc(var(--u) * 1.3); }
+.kgespraech .geld b { font-size: calc(var(--u) * 1.3); min-width: calc(var(--u) * 5); text-align: center; }
+.kgespraech .geld small { margin-left: auto; color: var(--leise); }
+.kgespraech .dl { color: var(--leise); margin: calc(var(--u) * 0.6) 0 calc(var(--u) * 0.3); }
+.kgespraech .kchips { flex: 0 1 auto; display: flex; flex-direction: column; gap: calc(var(--u) * 0.35); min-height: 0; max-height: 50%; overflow: auto; }
+.kgespraech .kchip { display: flex; gap: calc(var(--u) * 0.35); flex: none; }
+.kgespraech .kchip > button { flex: 1; }
+.kgespraech .kchip label { position: relative; display: grid; place-items: center; flex: none; width: calc(var(--u) * 4.6); border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); color: var(--leise); font-size: calc(var(--u) * 0.95); }
+.kgespraech .kchip label:focus-within { border-color: var(--gold); }
+.kgespraech .kchip select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.kgespraech .kchip option { color: #000; }
+
+.kgespraech .waage { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 0.6); margin: calc(var(--u) * 0.8) 0 calc(var(--u) * 0.6); }
+.kgespraech .waage span { display: grid; place-items: center; min-height: calc(var(--u) * 2.6); background: #151c29; color: var(--leise); font-weight: 700; font-size: calc(var(--u) * 1.15); transform: skewX(-12deg); }
+.kgespraech .waage .an.keine_chance { background: var(--rot); color: #1a0a08; }
+.kgespraech .waage .an.fehlt { background: var(--orange); color: #1a1006; }
+.kgespraech .waage .an.einverstanden { background: var(--gruen); color: #06180f; }
+.kgespraech .tueren { display: flex; align-items: center; gap: calc(var(--u) * 0.8); }
+.kgespraech .tueren > small { color: var(--leise); }
+.kgespraech .tueren .haupt { margin-left: auto; min-width: calc(var(--u) * 17); font-size: calc(var(--u) * 1.2); }
+.kgespraech .tueren .haupt small { display: block; font-weight: 500; font-size: calc(var(--u) * 0.92); }
+
+.kgespraech .rechts { gap: calc(var(--u) * 0.5); }
+.kgespraech .rechts h2 { margin-top: calc(var(--u) * 0.6); }
+.kgespraech .folgen { list-style: none; display: grid; gap: calc(var(--u) * 0.5); overflow: auto; min-height: 0; flex: 0 1 auto; }
+.kgespraech .folgen li { position: relative; padding-left: calc(var(--u) * 1.3); font-size: calc(var(--u) * 1.15); }
+.kgespraech .folgen li::before { content: "◆"; position: absolute; left: 0; color: var(--gold); font-size: calc(var(--u) * 0.8); top: calc(var(--u) * 0.2); }
+.kgespraech .leise { color: var(--leise); font-size: calc(var(--u) * 1.1); }
+.kgespraech .rechts dl { margin: 0; }
+.kgespraech .rechts dd { white-space: normal; text-align: right; }
+.kgespraech .fuss { margin-top: auto; display: grid; gap: calc(var(--u) * 0.5); }
+
+@media (max-aspect-ratio: 1/1) {
+  .kgespraech .haelften { grid-template-columns: 1fr; }
+}
+
+.kgespraech .weiter button { background: var(--gold); box-shadow: none; color: #1a1408; clip-path: polygon(1.6% 0, 100% 0, 98.4% 100%, 0 100%); }

@@ -371,6 +371,7 @@ export function AngebotsTischFenster({
       {!verkauf && paket.tausch && paket.abloese <= 0 && paket.tausch.wert > s.ihr + 0.05 ? (
         <p className="zuteuer" role="status">{tauschKandidat?.name ?? "Dein Spieler"} allein ist ihnen mehr wert, als sie verlangen.</p>
       ) : null}
+      {a.warnung && !beendet ? <p className="zuteuer" role="status">{a.warnung}</p> : null}
       {zuTeuer ? <p className="zuteuer" role="status">Deine freie Kasse ({c(Math.max(0, a.kasseFrei))}) reicht dafür nicht.</p> : null}
       <div className="paket">
         <div><small>Dein Angebot</small><b>{paketText(a, paket, name)}</b></div>

@@ -1,0 +1,112 @@
+/**
+ * KLUB-HANDEL ABSCHLIESSEN (KM5): was nach dem Handschlag passiert. Rein. Geld wandert nur von Kasse zu Kasse, Wissen wird abgeschrieben,
+ * Abmachungen und Gefallen kommen in `seasonState.klubHandel`, beide Manager merken es sich.
+ */
+import type { GameState, GespraechPosten, KlubAbmachung } from "@/lib/data/olyDataTypes";
+import { bucheKlubTaten, type KlubTatEintrag } from "@/lib/klub/klub-beziehung";
+import { berichtSchluessel, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
+import { gespraechsWoche, klubHandelVon, mitHandel, postenText, saisonNr, teamName } from "@/lib/klub/klub-handel-lesen";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
+import { schreibeScoutEintraege, scoutEintraege, scoutTag } from "@/lib/scouting/scout-kraft";
+import { scoutSichtStempel } from "@/lib/scouting/scout-wissen";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
+import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
+
+/** Der Bericht: `nehmer` weiss danach so viel wie `geber` (nie weniger als vorher); er veraltet wie jedes Scouting. */
+function gibBericht(gameState: GameState, geber: string, nehmer: string, playerId: string): GameState {
+  const prozent = wissenProzent(gameState, geber, playerId);
+  if (prozent <= wissenProzent(gameState, nehmer, playerId)) return gameState;
+  if (scoutKraftAktivFuer(gameState)) {
+    const karte = new Map(scoutEintraege(gameState, nehmer));
+    karte.set(playerId, { prozent, tag: scoutTag(gameState), folge: scoutEintraege(gameState, geber).get(playerId)?.folge ?? "" });
+    return schreibeScoutEintraege(gameState, new Map([[nehmer, karte]]));
+  }
+  const alt = gameState.seasonState.scoutIntelByTeamId?.[nehmer] ?? [];
+  const jetzt = new Date(0).toISOString();
+  return {
+    ...gameState,
+    seasonState: {
+      ...gameState.seasonState,
+      scoutIntelByTeamId: {
+        ...gameState.seasonState.scoutIntelByTeamId,
+        [nehmer]: [...alt, { playerId, teamId: nehmer, seasonId: gameState.season.id, source: "auftrag", certainty: prozent, startedAt: jetzt, lastTickAt: null, ticksCompleted: 0, ...scoutSichtStempel(gameState) }],
+      },
+    },
+  };
+}
+
+function bisSaisonFuer(gameState: GameState, art: KlubAbmachung["art"]): number {
+  const imSommer = isSeasonEndPhase(gameState.gamePhase) || kalenderFuer(gameState)?.aktuell.art === "postseason";
+  return saisonNr(gameState) + (imSommer ? 1 : 0) + (art === "vorkaufsrecht" ? 1 : 0);
+}
+
+/** `gebe` legt `ich` hin, `bekomme` legt `gegen` hin. Der Vorschlag ist geprüft und angenommen. */
+export function schliesseAb(gameState: GameState, ich: string, gegen: string, gebe: GespraechPosten[], bekomme: GespraechPosten[]): GameState {
+  let stand = gameState;
+  const saison = saisonNr(stand);
+  const woche = gespraechsWoche(stand);
+  const nummer = klubHandelVon(stand).verlauf.length + 1;
+  const id = (art: string, i: number) => `${art}-${stand.season.id}-${nummer}-${i}`;
+  const vorher = (stand.seasonState.angebote ?? []).map((a) => a.id);
+  const abmachungen: KlubAbmachung[] = [];
+  const gefallen = [...klubHandelVon(stand).gefallen];
+  const berichte = [...klubHandelVon(stand).berichte];
+  const taten: KlubTatEintrag[] = [];
+  let geld = 0; // von `ich` an `gegen`
+  const zeilen = [...gebe.map((p) => ({ p, von: ich, an: gegen })), ...bekomme.map((p) => ({ p, von: gegen, an: ich }))];
+
+  zeilen.forEach(({ p, von, an }, i) => {
+    switch (p.art) {
+      case "geld":
+        geld += von === ich ? p.betrag : -p.betrag;
+        break;
+      case "bericht":
+        stand = gibBericht(stand, von, an, p.playerId);
+        berichte.push(berichtSchluessel(stand, von, an, p.playerId));
+        break;
+      case "nicht_abwerben":
+      case "vorkaufsrecht":
+      case "nicht_bieten":
+        abmachungen.push({
+          id: id("abmachung", i),
+          art: p.art,
+          geberTeamId: von,
+          nehmerTeamId: an,
+          ...(p.art === "nicht_abwerben" ? {} : { playerId: p.playerId }),
+          seasonNr: saison,
+          bisSaison: bisSaisonFuer(stand, p.art),
+          status: "laeuft",
+          vorher,
+        });
+        break;
+      case "gefallen":
+        gefallen.push({ id: id("gefallen", i), schuldnerTeamId: von, glaeubigerTeamId: an, groesse: p.groesse, seasonNr: saison, bisSaison: saison + 2, status: "offen" });
+        break;
+      case "einloesen": {
+        // Wer die Zeile hinlegt, ist der Gläubiger: er löst ein, der andere liefert.
+        const k = gefallen.findIndex((g) => g.id === p.gefallenId && g.status === "offen");
+        if (k >= 0) gefallen[k] = { ...gefallen[k]!, status: "eingeloest" };
+        if (von === gegen) taten.push({ id: `getan:${p.gefallenId}`, tat: "gefallen_getan", werTeamId: gegen, gegenTeamId: ich });
+        break;
+      }
+    }
+  });
+
+  if (geld !== 0) {
+    stand = { ...stand, teams: stand.teams.map((t) => (t.teamId === ich ? { ...t, cash: Math.round((t.cash - geld) * 100) / 100 } : t.teamId === gegen ? { ...t, cash: Math.round((t.cash + geld) * 100) / 100 } : t)) };
+  }
+  const satz = `${teamName(stand, ich)} gibt ${gebe.map((p) => postenText(stand, p).titel).join(", ")}; ${teamName(stand, gegen)} gibt ${bekomme.map((p) => postenText(stand, p).titel).join(", ")}.`;
+  const handel = klubHandelVon(stand);
+  stand = mitHandel(stand, {
+    ...handel,
+    abmachungen: [...handel.abmachungen, ...abmachungen],
+    gefallen,
+    berichte: [...new Set(berichte)],
+    gespraeche: { ...handel.gespraeche, [`${ich}>${gegen}`]: { woche, punkte: handel.gespraeche[`${ich}>${gegen}`]?.punkte ?? 5, zu: "einig" } },
+    verlauf: [...handel.verlauf, { id: id("handschlag", 0), seasonNr: saison, woche, a: ich, b: gegen, satz }].slice(-60),
+  });
+  const schluessel = id("handschlag", 0);
+  taten.push({ id: `gespraech:${schluessel}:g`, tat: "handschlag", werTeamId: gegen, gegenTeamId: ich });
+  taten.push({ id: `gespraech:${schluessel}:i`, tat: "handschlag", werTeamId: ich, gegenTeamId: gegen });
+  return bucheKlubTaten(stand, taten);
+}

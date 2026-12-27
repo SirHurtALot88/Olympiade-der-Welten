@@ -12,6 +12,8 @@ import { getTeamGeneralManager, getTeamGeneralManagerProfile } from "@/lib/found
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
 import { FRANKY_OWNER_ID, getTeamControlSettings, LOCAL_USER_DISPLAY_LABEL, RAMONA_DISPLAY_LABEL, DEFAULT_ACTIVE_OWNER_ID, RAMONA_OWNER_ID } from "@/lib/foundation/team-control-settings";
 import { klubGedaechtnisAktivFuer } from "@/lib/resolve/klub-gedaechtnis";
+import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
+import { klubHandelVon, laufendeAbmachungen, offeneAnrufe, offeneGefallen, postenText } from "@/lib/klub/klub-handel-lesen";
 import { erinnerungenAn, istKiTeam, klubStartwert, klubStufe, klubTischWirkung, klubWert, type KlubStufe } from "@/lib/klub/klub-beziehung";
 
 export type KlubAkteZeile = {
@@ -22,7 +24,9 @@ export type KlubAkteZeile = {
   stufe: KlubStufe;
   wert: number;
   mitspieler: boolean;
-  /** Steht in der kurzen Liste (nicht neutral oder mit Erinnerung). */
+  /** Der Klub hat angerufen und wartet auf eine Antwort (KM5). */
+  anruft: boolean;
+  /** Steht in der kurzen Liste (nicht neutral, mit Erinnerung, Abmachung, Gefallen oder Anruf). */
   auffaellig: boolean;
 };
 
@@ -51,6 +55,17 @@ export type KlubAkteDetail = KlubAkteZeile & {
   wert: number;
   /** Abgeschlossene Wechsel zwischen den beiden Klubs, neueste zuerst. */
   geschaefte: { id: string; text: string; wann: string }[];
+  /** Klubgespräch (KM5): `null`, wenn es in diesem Spielstand keine Gespräche gibt. */
+  handel: KlubAkteHandel | null;
+};
+
+export type KlubAkteHandel = {
+  abmachungen: { id: string; titel: string; text: string }[];
+  gut: number;
+  schuldig: number;
+  anrufe: { id: string; satz: string; gebe: string[]; bekomme: string[] }[];
+  /** Gebrochenes Wort zwischen euch, diese und letzte Saison. */
+  brueche: string[];
 };
 
 export type KlubAkteModell = {
@@ -109,6 +124,7 @@ export function erinnerungsSatz(gameState: GameState, e: ManagerErinnerung): str
   const betrag = e.betrag != null ? geld(e.betrag) : null;
   switch (e.tat) {
     case "handschlag":
+      if (!e.playerId) return "Ihr habt am Telefon eingeschlagen.";
       return `Ihr seid euch um ${spieler} einig geworden${betrag ? `, für ${betrag}` : ""}.`;
     case "frech":
       return `Dein erstes Gebot für ${spieler} war frech.`;
@@ -118,6 +134,12 @@ export function erinnerungsSatz(gameState: GameState, e: ManagerErinnerung): str
       return `Du hast den Kredit${betrag ? ` über ${betrag}` : ""} zurückgezahlt, ohne eine Rate zu verpassen.`;
     case "kredit_verpasst":
       return `Du hast beim Kredit${betrag ? ` über ${betrag}` : ""} eine Rate verpasst.`;
+    case "gefallen_getan":
+      return "Du hast einen Gefallen eingelöst, als es darauf ankam.";
+    case "gefallen_verweigert":
+      return "Du hast einen Gefallen verweigert, den du schuldig warst.";
+    case "wortbruch":
+      return e.playerId ? `Du hast dein Wort gebrochen, es ging um ${spieler}.` : "Du hast dein Wort gebrochen.";
     case "weggeschnappt":
       return `Du hast ${spieler} an ${nameVon(gameState, e.dritterTeamId ?? "")} verkauft, obwohl sie dort selbst Interesse hatten.`;
   }
@@ -130,6 +152,9 @@ const ZITAT: Record<ManagerErinnerung["tat"], string> = {
   kredit_zurueck: "Geliehen, zurückgezahlt. So mag ich das.",
   kredit_verpasst: "Ich warte nicht gern auf mein Geld.",
   weggeschnappt: "Ausgerechnet an die. Das vergesse ich nicht so bald.",
+  gefallen_getan: "Wenn es drauf ankommt, seid ihr da.",
+  gefallen_verweigert: "Ihr wart mir etwas schuldig.",
+  wortbruch: "Euer Wort ist nichts wert.",
 };
 
 function zeile(gameState: GameState, meinTeamId: string, teamId: string): KlubAkteZeile {
@@ -138,6 +163,10 @@ function zeile(gameState: GameState, meinTeamId: string, teamId: string): KlubAk
   const wert = klubWert(gameState, teamId, meinTeamId);
   const stufe = klubStufe(wert);
   const gm = getTeamGeneralManager(gameState, teamId);
+  const gespraech = klubGespraechAktivFuer(gameState);
+  const anruft = gespraech && offeneAnrufe(gameState, meinTeamId).some((a) => a.vonTeamId === teamId);
+  const gefallen = gespraech ? offeneGefallen(gameState, meinTeamId, teamId) : null;
+  const gebunden = gespraech && (laufendeAbmachungen(gameState, meinTeamId, teamId).length > 0 || Boolean(gefallen && (gefallen.gut.length || gefallen.schuldig.length)));
   return {
     teamId,
     name: team.name,
@@ -146,7 +175,8 @@ function zeile(gameState: GameState, meinTeamId: string, teamId: string): KlubAk
     stufe,
     wert,
     mitspieler,
-    auffaellig: !mitspieler && (stufe !== "neutral" || erinnerungenAn(gameState, teamId, meinTeamId).length > 0),
+    anruft,
+    auffaellig: anruft || gebunden || (!mitspieler && (stufe !== "neutral" || erinnerungenAn(gameState, teamId, meinTeamId).length > 0)),
   };
 }
 
@@ -167,7 +197,8 @@ export function kurzeKlubListe(klubs: readonly KlubAkteZeile[], platz = 8): Klub
   const gewaehlt = new Set(
     [...ki].sort((a, b) => Number(b.auffaellig) - Number(a.auffaellig) || Math.abs(b.wert) - Math.abs(a.wert)).slice(0, platz).map((k) => k.teamId),
   );
-  return klubs.filter((k) => k.mitspieler || gewaehlt.has(k.teamId));
+  // Wer angerufen hat, steht immer drin.
+  return klubs.filter((k) => k.mitspieler || k.anruft || gewaehlt.has(k.teamId));
 }
 
 /** Disziplinen aus den direkten Duellen dieser Saison (Spielplan); `null`, wenn die beiden nie gegeneinander gespielt haben. */
@@ -200,6 +231,27 @@ export function direkteDuelle(gameState: GameState, meinTeamId: string, teamId: 
   }
 
   return vorn + hinten > 0 ? { vorn, hinten } : null;
+}
+
+function handelMit(gameState: GameState, meinTeamId: string, teamId: string): KlubAkteHandel | null {
+  if (!klubGespraechAktivFuer(gameState)) return null;
+  const bis = (n: number) => `bis Ende Saison ${n}`;
+  const abmachungen = laufendeAbmachungen(gameState, meinTeamId, teamId).map((a) => {
+    const ich = a.geberTeamId === meinTeamId;
+    const wer = spielerName(gameState, a.playerId);
+    if (a.art === "nicht_abwerben") return { id: a.id, titel: "Nicht abwerben", text: `gilt für beide, ${bis(a.bisSaison)}` };
+    if (a.art === "vorkaufsrecht") return { id: a.id, titel: `Vorkaufsrecht auf ${wer}`, text: `${ich ? "sie dürfen bei jedem Gebot mitgehen" : "du erfährst jedes Gebot zuerst"}, ${bis(a.bisSaison)}` };
+    return { id: a.id, titel: `Nicht bieten: ${wer}`, text: `${ich ? "du hältst dich raus" : "sie halten sich raus"}, ${bis(a.bisSaison)}` };
+  });
+  const gefallen = offeneGefallen(gameState, meinTeamId, teamId);
+  const titel = (posten: Parameters<typeof postenText>[1][]) => posten.map((p) => postenText(gameState, p).titel);
+  const anrufe = offeneAnrufe(gameState, meinTeamId)
+    .filter((a) => a.vonTeamId === teamId)
+    .map((a) => ({ id: a.id, satz: a.satz, gebe: titel(a.gebe), bekomme: titel(a.bekomme) }));
+  const brueche = klubHandelVon(gameState)
+    .wortbruch.filter((w) => saisonNr(gameState.season.id) - w.seasonNr < 2 && ((w.teamId === teamId && w.beiTeamId === meinTeamId) || (w.teamId === meinTeamId && w.beiTeamId === teamId)))
+    .map((w) => w.satz);
+  return { abmachungen, gut: gefallen.gut.length, schuldig: gefallen.schuldig.length, anrufe, brueche };
 }
 
 export function baueKlubAkteDetail(gameState: GameState, meinTeamId: string, teamId: string): KlubAkteDetail | null {
@@ -279,6 +331,7 @@ export function baueKlubAkteDetail(gameState: GameState, meinTeamId: string, tea
           .map((e) => ({ playerId: e.playerId, name: spielerName(gameState, e.playerId), preis: e.wunschpreis ? geld(e.wunschpreis) : null }))
       : [],
     schonImmer: !basis.mitspieler && basis.stufe !== "neutral" && klubStufe(klubStartwert(teamId, meinTeamId)) === basis.stufe,
+    handel: handelMit(gameState, meinTeamId, teamId),
     geschaefte: (gameState.seasonState.angebote ?? [])
       .filter(
         (a) =>
