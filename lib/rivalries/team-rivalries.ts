@@ -1,3 +1,4 @@
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 
 type CoreAxis = "pow" | "spe" | "men" | "soc";
@@ -206,7 +207,8 @@ export function getActiveTeamAllyTeamIds(
 }
 
 export function getPrimaryTeamRivalry(gameState: Pick<GameState, "teams" | "teamIdentities">, teamId: string) {
-  return buildTeamRivalryLedger(gameState)
+  // Alle Paarungen der Liga: im Merker-Block einmal je Stand (`filter` kopiert, die Liste bleibt unsortiert).
+  return gemerkt("rivalitaeten", gameState, () => buildTeamRivalryLedger(gameState))
     .filter((entry) => entry.teamAId === teamId || entry.teamBId === teamId)
     .sort((left, right) => {
       const leftOwnValue = left.teamAId === teamId ? left.teamAValue : left.teamBValue;
