@@ -303,7 +303,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
               }),
             "gold",
           )}
-          {knopf(woche === 1 ? "Abwarten" : "Ziehen lassen", () => void ruhe(playerId, true), "leise")}
+          {knopf("Abwarten", () => void ruhe(playerId, true), "leise")}
         </>
       );
     }

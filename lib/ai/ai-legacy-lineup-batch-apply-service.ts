@@ -26,6 +26,9 @@ import {
   istKaderDuenn,
   KI_PUSH_DECKEL_SEITEN_FATIGUE,
 } from "@/lib/ai/ki-schonung-reha-regeln";
+import { baueSpieltagsLage, bestimmeDuellIntensitaet, KI_DUELL_WERTE } from "@/lib/ai/spieltags-lage";
+import { kiManagerGuete } from "@/lib/ai/ki-kraefte-schonen";
+import { getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
 import type { StaleAiLineupFinding } from "@/lib/ai/ai-lineup-freshness";
 import {
   calculateFormModifierForSide,
@@ -1351,6 +1354,14 @@ function pickSecondaryFormCardForSide(input: {
   });
 }
 
+/** Anteil des Kaders, der muede oder verletzt ist (`kiDuell`: auch ein Draufgaenger bremst dann). */
+function kaderBelastungVon(context: LegacyLineupLoadedContext): number {
+  const kader = context.rosterPlayers ?? [];
+  if (kader.length === 0) return 0;
+  const belastet = kader.filter((p) => p.availabilityBlocker != null || (p.fatigue ?? 0) >= KI_DUELL_WERTE.kader.muedeAb).length;
+  return belastet / kader.length;
+}
+
 function getAiIntensityForSide(input: {
   context: LegacyLineupLoadedContext;
   side: "d1" | "d2";
@@ -1410,6 +1421,24 @@ function getAiIntensityForSide(input: {
     hasTopHalfPressure ||
     hasLargeDisciplineLeverage ||
     hasLateComebackWindow;
+
+  // Duelle klug spielen (`kiDuell`): offene Duelle mit Vollgas, klare geschont; die Schon-Regel R2 (Seite zu muede) gilt weiter.
+  const lage = baueSpieltagsLage(input.context);
+  const duell = lage?.seiten[input.side];
+  if (lage && duell && (duell.auftrag !== "normal" || duell.bluff)) {
+    return bestimmeDuellIntensitaet({
+      lage,
+      seite: duell,
+      avgSideFatigue,
+      maxVerletzungsRisiko: Math.max(0, ...sideFatigues.map((wert) => getInjuryRiskPercent(wert))),
+      duennerKader: istKaderDuenn(input.context.activePlayers.length, resolveKiSpieltagsBedarf(input.context)),
+      kaderBelastung: kaderBelastungVon(input.context),
+      saat: `${input.context.save.id}|${input.context.teamId}|${input.context.matchdayId}|${input.disciplineId}`,
+      vorsichtig: kiManagerGuete(input.context.gameState!, input.context.teamId!),
+      // Nur die Mess-Uebersteuerung `OLY_AI_PUSH_FATIGUE_CEILING` greift hier; sonst gilt die Schwelle je Manager-Typ.
+      pushDeckel: process.env.OLY_AI_PUSH_FATIGUE_CEILING ? pushFatigueCeiling : undefined,
+    });
+  }
 
   // KI-Schonung (21.11., docs/design/ki-schonung-reha-analyse-21-11.md R1/R2): die Entscheidung steht als reine
   // Funktion mit allen Schwellen in `ki-schonung-reha-regeln.ts`. Push nur bis Seiten-Durchschnitt 30 (auch der

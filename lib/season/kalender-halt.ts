@@ -88,7 +88,7 @@ export function kalenderHaltStand(gameState: GameState, raum: KalenderHaltRaum |
       if (einstellung?.controlMode !== "manual") continue;
       // Laut Spielstand ein Menschenteam: dem Sitz zuschlagen, der zu diesem Besitzer gehört, sonst ist er abwesend.
       person = sitze.find(
-        (entry) => entry.userId === einstellung.ownerId || resolveRoomParticipantActiveOwnerId(entry.role) === einstellung.ownerId,
+        (entry) => entry.userId === einstellung.ownerId || resolveRoomParticipantActiveOwnerId(entry) === einstellung.ownerId,
       );
     }
     const id = person?.participantId ?? einstellung?.ownerId ?? team.teamId;

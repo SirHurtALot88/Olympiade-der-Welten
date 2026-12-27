@@ -164,6 +164,7 @@ export type SpieltagsKarte = {
 };
 
 export type NaechsterSpieltag = {
+  matchdayId?: string;
   nummer: number;
   heim: boolean | null;
   gegner: { teamId: string; name: string; logoUrl: string | null; logoInitials: string; rang: number | null; punkte: number | null; bilanz: SaisonBilanz | null } | null;
@@ -524,7 +525,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
           });
         }
       }
-      naechster = { nummer: nummerAusId(gameState, naechsteId), heim, gegner, karten };
+      naechster = { matchdayId: naechsteId, nummer: nummerAusId(gameState, naechsteId), heim, gegner, karten };
     } else {
       naechster = { nummer: nummerAusId(gameState, naechsteId), heim: null, gegner: null, karten: [] };
     }

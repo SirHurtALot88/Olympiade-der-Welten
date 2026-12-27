@@ -21,6 +21,7 @@ import type { DisciplineSide, LegacyLineupEntryInput, LegacyLineupLoadedContext 
 import { validateLegacyLineupContext } from "@/lib/lineups/legacy-lineup-validator";
 import { kiPlatzwert, ordneSpielerAufPlaetze } from "@/lib/ai/ai-belastung-platzwahl";
 import { kiStimmungsWert } from "@/lib/ai/ki-stimmung";
+import { baueSpieltagsLage, duellGewichtVon, duellSchonAbzug, KI_DUELL_WERTE, type SpieltagsLage, type SpieltagsSeite } from "@/lib/ai/spieltags-lage";
 import { KI_KRAEFTE, kiErschoepfungsVorschau, kiManagerGuete, kiRisikoKosten } from "@/lib/ai/ki-kraefte-schonen";
 import { versprechenAufstellungsZug } from "@/lib/morale/versprechen-kern";
 import { pflegeAufstellungsZug } from "@/lib/morale/wechsel-pflege";
@@ -290,8 +291,12 @@ function evaluateCaptainOpportunity(input: {
   /** Seiten mit negativer Netto-Formbilanz aus dem heutigen Formkarten-Zug. */
   negativeFormCardSides: ReadonlySet<DisciplineSide>;
 }): CaptainOpportunity {
-  const { context, entries, candidate, totalTeams } = input;
-  const rank = context.teamDisciplineRanks?.[candidate.disciplineId]?.rank ?? null;
+  const { context, entries, candidate } = input;
+  // Duelle klug spielen (`kiDuell`): Rang in der eigenen Liga statt ueber alle Teams, offene Duelle zuerst.
+  const lage = baueSpieltagsLage(context);
+  const duell = lage?.seiten[candidate.disciplineSide];
+  const totalTeams = duell?.eigenRang != null ? lage!.ligaGroesse : input.totalTeams;
+  const rank = duell?.eigenRang ?? context.teamDisciplineRanks?.[candidate.disciplineId]?.rank ?? null;
   const requiredPlayers = getCaptainRequiredPlayers(context, candidate.disciplineId, candidate.disciplineSide);
   const strongestScore = getCaptainSideStrongestScore(context, entries, candidate.disciplineId, candidate.disciplineSide);
   const contribution = Number.isFinite(candidate.estimatedContribution) ? candidate.estimatedContribution : 0;
@@ -308,7 +313,7 @@ function evaluateCaptainOpportunity(input: {
     CAPTAIN_SHARE_MULTIPLIER_MAX,
     Math.max(CAPTAIN_SHARE_MULTIPLIER_MIN, boostShare / CAPTAIN_REFERENCE_BOOST_SHARE),
   );
-  const opportunityScore = rawBoost * leverage * sizeMultiplier;
+  const opportunityScore = rawBoost * leverage * sizeMultiplier * (duell ? KI_DUELL_WERTE.kapitaen[duell.auftrag] : 1);
   const selectionScore = opportunityScore * shareMultiplier;
 
   // Konzession, harter Weg: Das Team spielt auf dieser Seite heute selbst eine negative
@@ -630,6 +635,22 @@ function buildSideCandidate(
     stimmung,
     versprochen,
   };
+}
+
+/**
+ * Duelle klug spielen (`kiDuell`): in entschiedenen Duellen verlieren die Stammkraefte der Seite (die besten so viele, wie Plaetze
+ * da sind) etwas Auswahlwert, damit Ersatz und Nachwuchs spielen. Wer ein Versprechen auf Einsaetze hat, bleibt unberuehrt.
+ */
+function wendeDuellSchonungAn(kandidaten: Array<SideCandidate | null>, seite: SpieltagsSeite | undefined, plaetze: number): void {
+  if (!seite || plaetze <= 0) return;
+  const stamm = kandidaten
+    .filter((k): k is SideCandidate => k != null && k.hasScore)
+    .sort((a, b) => b.stimmungsScore - a.stimmungsScore || a.playerId.localeCompare(b.playerId))
+    .slice(0, plaetze);
+  for (const k of stamm) {
+    if (k.versprochen > 0) continue;
+    k.selectionScore -= duellSchonAbzug(seite, { staerke: k.stimmungsScore, erschoepfung: k.health.fatigue });
+  }
 }
 
 /**
@@ -1033,6 +1054,15 @@ export function buildAiLegacyLineupSuggestion(context: LegacyLineupLoadedContext
     }
   }
 
+  // Duelle klug spielen (`kiDuell`): das Seitengewicht kommt aus dem Duell (offen zieht die Besten an) statt aus der Rangtabelle.
+  const lage: SpieltagsLage | null = baueSpieltagsLage(context);
+  if (lage) {
+    const daempfung = 0.5 + 0.5 * Math.min(1, getStrategyOpportunityConcentration(lineupStrategy));
+    for (const plan of sidePlans) {
+      plan.weight = 1 + (duellGewichtVon(lage.seiten[plan.side]) - 1) * daempfung;
+    }
+  }
+
   // Kandidaten für ALLE aktiven Spieler auf BEIDEN Seiten (kein usedPlayerIds-Vorfilter mehr) —
   // die Entscheidung, wer wo spielt, fällt global im DP statt per Aufrufreihenfolge.
   const orderedPlayers = [...context.activePlayers].sort((left, right) => left.playerId.localeCompare(right.playerId));
@@ -1048,6 +1078,10 @@ export function buildAiLegacyLineupSuggestion(context: LegacyLineupLoadedContext
   }));
   wahreZusagen(allocationPlayers.map((player) => player.d1));
   wahreZusagen(allocationPlayers.map((player) => player.d2));
+  if (lage) {
+    wendeDuellSchonungAn(allocationPlayers.map((player) => player.d1), lage.seiten.d1, d1Plan.playerCount);
+    wendeDuellSchonungAn(allocationPlayers.map((player) => player.d2), lage.seiten.d2, d2Plan.playerCount);
+  }
 
   const allocation = allocatePlayersAcrossSides({
     players: allocationPlayers,
@@ -1091,7 +1125,10 @@ export function buildAiLegacyLineupSuggestion(context: LegacyLineupLoadedContext
 
   // Audit-Zeile für die globale Zuteilung (bewusst NICHT mit "D1"/"D2" beginnend, damit die
   // Preview-Seitenfilter sie nicht als Slot-Zeile einsammeln).
-  const allocationReasoning = `ALLOC global: d1=${d1Plan.disciplineId ?? "-"} weight=${d1Plan.weight.toFixed(3)} (rank=${d1Plan.rank ?? "n/a"}, swing=${d1Plan.swing?.toFixed(3) ?? "n/a"}) | d2=${d2Plan.disciplineId ?? "-"} weight=${d2Plan.weight.toFixed(3)} (rank=${d2Plan.rank ?? "n/a"}, swing=${d2Plan.swing?.toFixed(3) ?? "n/a"}) | strategy=${lineupStrategy}`;
+  const duellHinweis = lage
+    ? ` | duell d1=${lage.seiten.d1?.auftrag ?? "-"}(${lage.seiten.d1?.abstand ?? "n/a"}) d2=${lage.seiten.d2?.auftrag ?? "-"}(${lage.seiten.d2?.abstand ?? "n/a"}) stufe=${lage.stufe}`
+    : "";
+  const allocationReasoning = `ALLOC global: d1=${d1Plan.disciplineId ?? "-"} weight=${d1Plan.weight.toFixed(3)} (rank=${d1Plan.rank ?? "n/a"}, swing=${d1Plan.swing?.toFixed(3) ?? "n/a"}) | d2=${d2Plan.disciplineId ?? "-"} weight=${d2Plan.weight.toFixed(3)} (rank=${d2Plan.rank ?? "n/a"}, swing=${d2Plan.swing?.toFixed(3) ?? "n/a"}) | strategy=${lineupStrategy}${duellHinweis}`;
 
   const entries = [...d1.entries, ...d2.entries];
   const validation = validateLegacyLineupContext({

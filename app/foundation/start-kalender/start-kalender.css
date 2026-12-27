@@ -97,7 +97,6 @@
 .skal .skal-knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5em; padding: 0.3em 1em; border: 1px solid var(--skal-linie2); border-radius: 0.45em; background: #151c29; font-weight: 700; text-align: center; }
 .skal button.skal-knopf:hover:not(:disabled) { border-color: var(--skal-creme); }
 .skal button.skal-knopf.is-gold { background: var(--skal-gold); border-color: var(--skal-gold); color: #17120a; }
-.skal .skal-spiel > button.skal-knopf { margin-top: auto; flex: none; }
 
 /* Karten: drei Zeilen wie im Mockup, links das Bild, rechts Bereich und Anliegen */
 .skal .skal-kurzkarten,
@@ -154,7 +153,8 @@
 @media (max-width: 760px) {
   .skal { height: auto; overflow: visible; }
   .skal .skal-raster,
-  .skal .skal-raster.is-woche { grid-template-columns: minmax(0, 1fr); }
+  .skal .skal-raster.is-woche,
+  .skal .skal-raster.is-vorschau { grid-template-columns: minmax(0, 1fr); }
   .skal .skal-wochen { overflow-x: auto; }
   .skal .skal-block { flex-basis: auto; min-width: max-content; }
   .skal .skal-block button.skal-woche { min-width: 2.8em; }
@@ -204,3 +204,40 @@
 .skal.skal-lauf button.skal-woche { pointer-events: none; }
 .skal.skal-lauf .skal-woche.is-jetzt { box-shadow: 0 0 1.2em rgba(240, 195, 90, 0.55); }
 .skal.skal-lauf p { color: var(--skal-leise); font-size: 1.35em; min-height: 1.6em; }
+
+/* Gegnervorschau (27.12.): „Nächstes Spiel“ bekommt mehr Breite, Star und erwartete Namen je Disziplin */
+.skal .skal-raster.is-vorschau { grid-template-columns: 40em minmax(0, 1fr) 31em; }
+.skal .skal-spiel.is-vorschau .skal-wappen { width: 4.4em; height: 4.4em; }
+.skal .skal-spiel.is-vorschau .skal-seite { gap: 0.05em; }
+.skal button.skal-star { flex: none; display: flex; align-items: center; gap: 0.8em; padding: 0.4em 0.65em; border: 1px solid rgba(240, 195, 90, 0.5); border-radius: 0.45em; background: rgba(240, 195, 90, 0.09); text-align: left; }
+.skal button.skal-star:hover { border-color: var(--skal-gold); }
+.skal .skal-starbild { width: 4em; height: 4em; object-fit: cover; object-position: 50% 15%; border-radius: 0.4em; border: 2px solid var(--skal-gold); flex: none; }
+.skal .skal-star > span { display: flex; flex-direction: column; min-width: 0; }
+.skal .skal-star small { font-size: 0.74em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--skal-gold); font-weight: 700; }
+.skal .skal-star b { font: italic 400 1.4em/1.2 var(--schrift-haus); color: var(--skal-creme); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skal .skal-star em { font-style: normal; color: var(--skal-leise); font-size: 0.95em; }
+.skal .skal-gegnerblock { display: flex; flex-direction: column; gap: 0.35em; }
+.skal .skal-diszi .skal-raenge { justify-content: flex-start; align-items: center; flex-wrap: wrap; }
+.skal .skal-raenge b { color: var(--skal-creme); font-size: 1.1em; }
+.skal .skal-raenge em { margin-left: auto; font-style: normal; font-weight: 700; font-size: 0.9em; border: 1px solid var(--skal-linie2); border-radius: 0.3em; padding: 0.05em 0.5em; white-space: nowrap; color: var(--skal-leise); }
+.skal .skal-raenge em.is-gefahr { color: var(--stufe-orange); border-color: var(--stufe-orange); }
+.skal .skal-raenge em.is-chance { color: var(--stufe-gruen); border-color: var(--stufe-gruen); }
+.skal .skal-namen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25em 0.6em; }
+.skal .skal-namen button { display: flex; align-items: center; gap: 0.45em; min-width: 0; text-align: left; }
+.skal .skal-namen button > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skal .skal-namen.is-feld small { display: block; color: var(--skal-stumm); font-size: 0.82em; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; }
+.skal .skal-namen button:hover > span:last-child { color: var(--skal-gold); }
+.skal .skal-namenbild { width: 1.9em; height: 1.9em; object-fit: cover; border-radius: 0.3em; border: 1px solid var(--skal-linie2); flex: none; }
+.skal .skal-spiel.is-vorschau .skal-reihe { align-items: center; border-top: 1px solid var(--skal-linie); padding-top: 0.3em; }
+.skal .skal-spiel.is-vorschau .skal-diszi { padding: 0.4em 0.6em; gap: 0.28em; }
+.skal .skal-spiel.is-vorschau .skal-diszis { gap: 0.4em; }
+.skal .skal-spiel.is-vorschau { gap: 0.4em; }
+.skal .skal-spiel.is-vorschau .skal-reihe .skal-kopf { width: 2.1em; height: 2.1em; }
+.skal .skal-dulabel { color: var(--skal-leise); font-size: 0.92em; font-weight: 700; }
+.skal .skal-gegnerfuss { flex: none; line-height: 1.3; }
+.skal .skal-sotreten { flex: none; font-weight: 700; color: var(--skal-creme); }
+.skal .skal-knoepfe { display: flex; gap: 0.6em; margin-top: auto; flex: none; }
+.skal .skal-knoepfe .skal-knopf { flex: 1; }
+.skal .skal-auskunft span i { font-style: normal; font-weight: 700; }
+.skal .skal-auskunft span i.is-gefahr { color: var(--stufe-orange); }
+.skal .skal-auskunft span i.is-chance { color: var(--stufe-gruen); }

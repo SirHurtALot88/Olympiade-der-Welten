@@ -25,6 +25,7 @@ import {
 } from "@/lib/season/apron-service";
 import { ledgerText } from "@/lib/finance/kontoauszug-texte";
 import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
+import { ZINSEN, zinsProzent } from "@/lib/finance/zinsen";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
 import { buildFinanzSeiteModell, startAufteilung, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
 import type { KontoauszugZeile } from "@/lib/finance/kontoauszug";
@@ -434,6 +435,14 @@ const artName = (z: Pick<KontoauszugZeile, "art" | "text">): string =>
       ? "Rundung"
       : (ART_TEXT[z.art] ?? z.art);
 
+/** Hover auf den Zinszeilen (Stempel `zinsen`): die Regel in einem Satz. */
+function zinsHinweis(art: KontoauszugZeile["art"], s: FinanzSeiteModell["zinsSaetze"]): string | undefined {
+  if (!s) return undefined;
+  if (art === "strafzins_spieltag") return `Strafzins (Dispo): ${zinsProzent(s.dispo)} je Saison, doppelter Leitzins, auf das Minus, mit dem du in den Spieltag gehst. Ein Kredit ist billiger.`;
+  if (art === "guthabenzins_spieltag") return `Guthabenzins: ${zinsProzent(s.guthaben)} je Saison auf die Kasse über ${ZINSEN.freibetrag} C (Leitzins ${zinsProzent(s.leitzins)}).`;
+  return undefined;
+}
+
 const ART_TEXT: Record<string, string> = {
   transfer_kauf: "Kauf",
   transfer_verkauf: "Verkauf",
@@ -452,6 +461,8 @@ const ART_TEXT: Record<string, string> = {
   marketing_spieltag: "Marketing",
   scouting_auftrag_spieltag: "Scouting-Aufträge",
   kredit_zins_spieltag: "Kreditzins",
+  strafzins_spieltag: "Strafzinsen",
+  guthabenzins_spieltag: "Guthabenzinsen",
   kredit_tilgung_spieltag: "Kredittilgung",
   kredit_eingang_spieltag: "Kreditrückfluss",
   apron: "Apron",
@@ -556,6 +567,7 @@ function Kontoauszug({ m, gew, onZeile }: { m: FinanzSeiteModell; gew: string | 
               className={`fin-tz${gew === id ? " is-gew" : ""}`}
               style={{ "--cols": cols } as CSSProperties}
               onClick={() => onZeile(id)}
+              data-bc-tip={zinsHinweis(z.art, m.zinsSaetze)}
             >
               <span className="fin-qu">
                 {z.phase === "kaufphase" ? "Kaufphase" : z.phase === "saisonende" ? "Saisonende" : z.matchdayId ? `Spieltag ${/(\d+)$/.exec(z.matchdayId)?.[1] ?? ""}` : "Saison"}

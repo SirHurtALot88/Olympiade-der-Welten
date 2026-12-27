@@ -23,7 +23,9 @@ import { handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { baueStoryKontext, ladeSpielerOptik, loreMarktAktiv, loreMarktPassung, loreVerkaufsAnpassung, storyAktiv, storyDelta } from "@/lib/ai/organic-squad/draft-story";
 import { projectCashFlow } from "@/lib/ai/organic-squad/cash-flow-forecast";
 import { classifyCompositionLane, deriveCompositionCounts } from "@/lib/ai/organic-squad/composition-plan";
-import { computeDisciplineNeeds, deriveNeedAxisWeights } from "@/lib/ai/organic-squad/discipline-need";
+import { computeDisciplineNeeds, deriveNeedAxisWeights, ligaMittelfeld, type LageDisziplin } from "@/lib/ai/organic-squad/discipline-need";
+import { kiDraftPlanAktivFuer } from "@/lib/resolve/ki-draft-plan";
+import { getLeagueOf } from "@/lib/season/league-split";
 import {
   deriveLeagueSuperstarLicenses,
   MARQUEE_TARGET_MW_FLOOR,
@@ -570,6 +572,45 @@ export function planOrganicDraftForTeam(input: OrganicDraftPlanInput): OrganicDr
   };
 }
 
+/**
+ * STARTDRAFT MIT PLAN (K6): die Mittelfeld-Linie je Disziplin aus den Kadern, die die Liga-Gegner JETZT haben. Fremde Werte so, wie der Klub sie
+ * sieht (KI-Nebel), Picks sind am Brett öffentlich. Ohne Liga-Einteilung zählen alle anderen Klubs.
+ */
+function baueLigaFeld(gameState: GameState, teamId: string, kiSicht: KiSichtKontext | null): { mitte: Record<string, number>; disziplinen: LageDisziplin[] } {
+  const disziplinen: LageDisziplin[] = gameState.disciplines.map((d) => ({ id: d.id, category: d.category, plaetze: d.playerCount ?? 4 }));
+  const liga = getLeagueOf(gameState, teamId);
+  const spieler = spielerNachKennung(gameState.players ?? []);
+  const kaderJeGegner = new Map<string, Array<Partial<Record<string, number>>>>();
+  for (const team of gameState.teams) {
+    if (team.teamId !== teamId && getLeagueOf(gameState, team.teamId) === liga) kaderJeGegner.set(team.teamId, []);
+  }
+  for (const eintrag of gameState.rosters ?? []) {
+    const kader = kaderJeGegner.get(eintrag.teamId);
+    const player = kader ? spieler(eintrag.playerId) : undefined;
+    if (kader && player) kader.push(toOrganicPlayerView(player, undefined, undefined, undefined, gameState, kiSicht).disciplineRatings);
+  }
+  return { mitte: ligaMittelfeld([...kaderJeGegner.values()], disziplinen), disziplinen };
+}
+
+/**
+ * Weniger Plätze plant der KI-Startdraft nie: Ein Spieltag bindet in zwei Disziplinen bis zu 6 + 6 = 12 Spieler (jeder nur einmal),
+ * dazu Luft für zwei Ausfälle (Koordinator, 27.12.). Die freien Plätze füllt der Klub später in den Transferfenstern.
+ */
+export const KI_DRAFT_KADER_UNTERGRENZE = 14;
+
+/**
+ * Kaderziel nach Startkasse (Teil 3 der Regel). `false` = wieder überall 16 (Chris 22.12.), der Rest des Plans bleibt. Wirkt nur im Startdraft,
+ * laufende Spiele berührt die Umstellung nicht.
+ */
+export const KI_DRAFT_KADER_NACH_KASSE: boolean = true;
+
+/** STARTDRAFT MIT PLAN (K6): so viele Spieler trägt die Startkasse zum Zielpreis eines Stammspielers („depth“-Stufe des ganzen Marktes), nie unter der Untergrenze. */
+export function draftKaderTragbar(startKasse: number, gameState: GameState, rosterMin: number): number {
+  const boden = Math.max(KI_DRAFT_KADER_UNTERGRENZE, rosterMin + 1);
+  const stammPreis = buildLeagueMarketBrackets(gameState.players.map((player) => preisWertFuer(gameState, player))).depth.targetMw;
+  return stammPreis > 0 ? Math.max(boden, Math.floor(Math.max(0, startKasse) / stammPreis)) : boden;
+}
+
 /** Baut den Planrahmen (Eingabe der Greedy-Schleife) aus dem Spielstand, ohne zu planen. */
 export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDraftFrame {
   const rosterMinSaison = rosterMinFuer(kaderMinPlusFuer(input.gameState));
@@ -640,6 +681,9 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     })
     .filter((view) => view.marketValue > 0);
   const salaryTotal = startingSquad.reduce((sum, view) => sum + view.salary, 0);
+  // STARTDRAFT MIT PLAN (K6): nur im laufenden Startdraft, nie für die Merkliste (`marktModus`).
+  const draftPlan = imStartdraft && kiDraftPlanAktivFuer(input.gameState);
+  const ligaFeld = draftPlan ? baueLigaFeld(input.gameState, input.team.teamId, kiSicht) : null;
 
   // FINANZKONZEPT V2 (Stufe 1 bis 3), alles per Env einzeln abschaltbar fuer den A/B-Vergleich.
   //  Stufe 1: Ruecklage nach Finanzwert (Budget = Kasse + Kaderwert, Zielgehalt statt Gehalt des leeren Kaders).
@@ -753,6 +797,21 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     gmOptGesenkt = anpassung.delta < 0 && opt < identitaetsOpt;
     optEntscheidung = { identitaetsOpt, optTarget: opt, gmDelta: opt - identitaetsOpt, grund: anpassung.grund };
     if (opt !== planWeights.optTarget) planWeights = { ...planWeights, optTarget: opt };
+  }
+
+  // STARTDRAFT MIT PLAN (K6, „bessere statt mehr Spieler“): das Ziel 16 gilt, „wenn das Geld es trägt“ (`ki-geld-ziel.ts`). Reicht die Startkasse nicht für so
+  // viele Plätze zum Preis eines Stammspielers des Marktes, plant der KI-Klub weniger Plätze und dafür stärkere Spieler. Nie unter `KI_DRAFT_KADER_UNTERGRENZE`.
+  if (KI_DRAFT_KADER_NACH_KASSE && draftPlan && istKiGeldKlub(input.gameState, input.team.teamId)) {
+    const startKasse = input.gameState.seasonState.ligaDraft?.teams?.[input.team.teamId]?.startKasse ?? ctx.cash;
+    const tragbar = draftKaderTragbar(startKasse, input.gameState, rosterMinSaison);
+    if (tragbar < planWeights.optTarget) {
+      const grund = `Startkasse traegt ${tragbar} Stammplaetze: Opt ${planWeights.optTarget} -> ${tragbar}, weniger Spieler, dafuer staerker`;
+      planWeights = { ...planWeights, optTarget: tragbar };
+      gmOptGesenkt = true;
+      if (optEntscheidung) {
+        optEntscheidung = { ...optEntscheidung, optTarget: tragbar, gmDelta: tragbar - optEntscheidung.identitaetsOpt, grund: optEntscheidung.grund ? `${optEntscheidung.grund}; ${grund}` : grund };
+      }
+    }
   }
 
   // FENSTER AUF OPT, Hebel (b) (PM-Entscheidung 19.11. im Rahmen von Chris' Regel „GM darf Opt um bis zu 2 senken, bewusst einen
@@ -932,6 +991,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     identityAxisWeights: ctx.identityAxisWeights,
     disciplines: ctx.disciplines,
     composition,
+    ...(ligaFeld ? { ligaFeld } : {}),
     // KI_GELD_NUTZEN: fuer KI-Klubs ist die Puffer-Rechnung die Grenze, nicht die Gehaltsdecke aus der Haltung.
     economy: economyFuer(planWeights, gmRuecklage != null ? undefined : salaryCeilingDebug?.salaryCeiling),
     draftSeed: input.draftSeed ?? null,

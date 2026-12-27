@@ -236,6 +236,7 @@ function Ehrungen({ kontext, daten, onAuf }: { kontext: WochenSeitenProps; daten
                   {sieger.teamId ? teamKopf(gameState, sieger.teamId).name : "Ohne Klub"}
                   {sieger.wert ? `, ${sieger.wert}` : ""}
                 </span>
+                {a.platz.some((p) => !p.wert) ? <small>Werte verdeckt: Gehälter fremder Spieler kennst du nicht.</small> : null}
                 <ul>
                   {a.platz.slice(1).map((p, i) => (
                     <li key={p.playerId}>

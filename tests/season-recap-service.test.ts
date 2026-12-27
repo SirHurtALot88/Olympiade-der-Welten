@@ -88,7 +88,7 @@ describe("Saisonende-Rückblick", () => {
       seasonState: {
         seasonSnapshots: [snapshot()],
         teamGeneralManagers: {
-          t1: { teamId: "t1", gmId: "gm-x", assignedSeasonId: "season-2", influencePct: 50, source: "board_replacement", dismissalReason: "low_board_confidence" },
+          t1: { teamId: "t1", gmId: "gm-x", assignedSeasonId: "season-2", changedSeasonId: "season-2", influencePct: 50, source: "board_replacement", dismissalReason: "low_board_confidence" },
           // Regulärer Wechsel — gehört NICHT ins Karussell.
           t2: { teamId: "t2", gmId: "gm-y", assignedSeasonId: "season-2", influencePct: 50, source: "auto_generated" },
         },

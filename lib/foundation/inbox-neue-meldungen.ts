@@ -48,6 +48,8 @@ import { buildKaderLageMeldungen } from "@/lib/foundation/inbox-kader-lage";
 import { buildAbschlussMeldungen } from "@/lib/foundation/inbox-abschluss";
 import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
+import { zinsProzent } from "@/lib/finance/zinsen";
+import { zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
 
 type NeueMeldungenInput = {
   saveId: string;
@@ -392,6 +394,7 @@ export function buildKasseMinusMeldung(input: NeueMeldungenInput): GameInboxItem
   if (!abgangsRegelnAktivFuer(gameState)) return [];
   const kasse = gameState.teams.find((eintrag) => eintrag.teamId === team.teamId)?.cash ?? 0;
   if (kasse >= -0.01) return [];
+  const dispo = zinsSaetzeFuer(gameState)?.dispo ?? null;
   const kontrolle = getTeamControlSettings(gameState, team.teamId);
   if (kontrolle && isBereichDelegiert(kontrolle, "transfers")) return [];
   return [
@@ -401,7 +404,7 @@ export function buildKasseMinusMeldung(input: NeueMeldungenInput): GameInboxItem
       category: "finance",
       severity: "warning",
       title: "Deine Kasse ist im Minus",
-      description: `Dir fehlen ${(-kasse).toFixed(1).replace(".", ",")} C. Du bekommst keinen Kredit von selbst: nimm unter Kredite einen auf oder verkaufe einen Spieler.`,
+      description: `Dir fehlen ${(-kasse).toFixed(1).replace(".", ",")} C. Du bekommst keinen Kredit von selbst: nimm unter Kredite einen auf oder verkaufe einen Spieler.${dispo != null ? ` Solange die Kasse im Minus ist, kostet das Strafzinsen (${zinsProzent(dispo)} je Saison, je Spieltag gebucht).` : ""}`,
       ctaLabel: "Kredit aufnehmen",
       targetView: "credits",
       targetParams: { team: team.teamId },
