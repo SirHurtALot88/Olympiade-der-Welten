@@ -61,7 +61,7 @@
   function dsAn(){ const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.dirtySport==="neu"; }
   // NEUES SPIEL. `c` ist der Stecker der Disziplin:
   //   saat, ort(u) -> {x,y} in Metern (Rechnung), bild(u) -> {x,y} in Metern (gezeigt, Standard = ort), frei(u) -> darf er gerade handeln,
-  //   nutzen(a,b) -> -1..1 (was es A bringt, B jetzt zu stoeren, abzueglich dessen, was A dabei verpasst), gegenwehr(b,a) -> -1..1 (optional),
+  //   nutzen(a,b) -> -1..1 (was es A bringt, B jetzt zu stoeren, abzueglich dessen, was A dabei verpasst), gegenwehr(b,a) -> -1..1 (optional), vorrang(a,b) -> bool (optional),
   //   kosten(u,{art,sek,verloren}), erlaubt(art,a,b) oder {tackling:false,...}, haeufigkeit, nahM, rufM, bonus(u,art) -> Lage-Vorteil auf eine Dreck-Eignung,
   //   duellKarten "anfaenger"|"beide"|"keine", sehChance(u,sorte) -> 0..1 (Schiri), melde(ereignis), schiri(vorfall), muede(u) -> 0..1,
   //   angeschlagen(u), abgelenkt(u) -> bool, sichtM, ereignis(e) (s. dsEreignis),
@@ -505,7 +505,8 @@
   }
   function dsZielWahl(d,u){
     const f=dsVon(d,u), e=chaVon(u);
-    let best=null, bv=-1e9;
+    // `vorrang(a,b)` (Disziplin): steht so einer in Sicht, wird nur unter diesen gewaehlt. Es entstehen keine Gaenge dazu.
+    let best=null, bv=-1e9, vorn=false;
     for(const g of d.figuren.values()){
       if(!dsZielOk(d,u,g.u)||g.raus||dsSzeneVon(d,g.u)||!dsErlaubt(d,"tackling",u,g.u))continue;
       // Der Opportunist geht nur auf Angeschlagene oder Abgelenkte los, und nie auf einen Staerkeren.
@@ -515,7 +516,8 @@
       let v=-dsPaar(d,u,g.u).jagden+dsSpannung(d,u,g.u)/25+4*sozNeigung(sozWertVon(f.p,g.name),"angreifen")+2*(d.c.nutzen?d.c.nutzen(u,g.u):0)-weg/4;
       if(f.profil.neigung==="staerkster")v+=((dsWert(d,g.u,"zuschlagen")+dsWert(d,g.u,"einstecken"))/2-50)/30;
       if(e&&e.folgt&&e.an==="jagd"&&e.beute===g.u)v+=2;
-      if(v>bv){ bv=v; best=g.u; }
+      const erst=!!(d.c.vorrang&&d.c.vorrang(u,g.u));
+      if((erst&&!vorn)||(erst===vorn&&v>bv)){ bv=v; best=g.u; vorn=erst; }
     }
     return best;
   }

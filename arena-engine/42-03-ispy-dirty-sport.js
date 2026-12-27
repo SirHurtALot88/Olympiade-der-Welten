@@ -10,11 +10,11 @@
   //  - Verhindertes wird nur mitgeschrieben (Bilanz), noch nicht in die Leistung gebucht.
   const ISPY_DS=Object.freeze({
     zugS:5, schritte:8, breiteM:20, tiefeM:8, gehMs:2.6, stehM:0.9, stossZuege:1, zeitstrafeZuege:2, aufpassenZuege:3, aufpassenBonus:10,
-    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.06, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3
+    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.09, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3
   });
   // ZEICHEN ALS SIGNAL (Konzept Teil 1, Abschnitt 10): Fragezeichen lockt, Ausrufezeichen schreckt ab, ausser den Lauerer
   // kurz vor Schluss. `klauen`: ein sitzender Stoss gegen einen, der allein am Fragezeichen haengt, nimmt ihm den Platz.
-  const ISPY_DS_ZEICHEN=Object.freeze({frage:0.3, ruf:-0.3, wegschnappen:0.4, abBalken:0.75, lauererAb:60, klauen:true, klauLust:0.3, klauSonst:0.25});
+  const ISPY_DS_ZEICHEN=Object.freeze({frage:0.3, ruf:-0.3, wegschnappen:0.4, abBalken:0.75, lauererAb:60, klauen:true});
   let ISPY_DS_EXPLIZIT=null, ISPY_DS_PROBE=null;
   function ispyDsWerte(){ return ISPY_DS_PROBE?{...ISPY_DS,...ISPY_DS_ZEICHEN,...ISPY_DS_PROBE}:{...ISPY_DS,...ISPY_DS_ZEICHEN}; }
   function ispyDsAn(){ return ISPY_DS_EXPLIZIT!=null?ISPY_DS_EXPLIZIT:dsAn(); }
@@ -34,7 +34,7 @@
   function ispyDsStart(o){
     const {mineT,gegnerT,seed:saat,zuegeGesamt}=o;
     const W=ispyDsWerte();
-    const S={w:W, tick:0, signale:[], klauf:new Map(), d:null, zug:0, zuegeGesamt, lay:null, pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
+    const S={w:W, tick:0, signale:[], d:null, zug:0, zuegeGesamt, lay:null, pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
       strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map()};
     const fv=(u)=>{ const a=S.arbeit.get(u); return a?Math.min(1,a.t.fortschritt/ispyAufwand(a.t.stufeAktuell)):0; };
     const klemm=(x)=>Math.max(-1,Math.min(1,x));
@@ -53,11 +53,18 @@
       return 0;
     };
     S.zeichen=zeichen;
+    // ZUERST DAS FRAGEZEICHEN: von den ohnehin geplanten Schubsern geht einer auf den los, der allein am Fragezeichen
+    // haengt und in Sicht ist (keine zusaetzlichen Gaenge). Gegen ihn gibt es nur den Stoss, keine Rangelei.
+    const alleinFrage=(b)=>{
+      const werk=S.arbeit.get(b);
+      if(!W.klauen||!werk||werk.t.leer||S.ansatz.has(b)||zeichen(b)!=="frage")return false;
+      for(const [v,w] of S.arbeit)if(v!==b&&w.t===werk.t)return false;
+      return true;
+    };
     // KLAUEN: nur wer allein an seinem Fragezeichen haengt. Der Dieb bleibt am Balken, wenn er lauert oder wenig Skrupel hat.
     const klauen=(e)=>{
       const a=S.nachName.get(e.wer), b=S.nachName.get(e.gegen), werk=b&&S.arbeit.get(b);
-      if(!a||!werk||a.side===b.side||S.ansatz.has(b)||zeichen(b)!=="frage")return;
-      for(const [v,w] of S.arbeit)if(v!==b&&w.t===werk.t)return;
+      if(!a||!werk||a.side===b.side||!alleinFrage(b))return;
       ispyZ(b).verdraengt=true;
       const uebernimmt=lauerer(a)||dsSkrupel(S.d.figuren.get(a))<=DS.skrupel.ohne;
       if(uebernimmt){ const z=ispyZ(a); z.idx=werk.t.idx; z.amWerk=true; z.halt={idx:werk.t.idx, nr:werk.t.nr}; }
@@ -71,7 +78,8 @@
       frei:(u)=>!S.ansatz.has(u)&&(S.schuld.get(u)||0)<1&&!((S.strafeBis.get(u)||0)>S.zug),
       // Stoeren lohnt, wenn der andere besser raetselt als man selbst und gerade weit an seinem Raetsel ist.
       nutzen:(a,b)=>klemm(0.6*klemm((ispyGSchluessel(b)-ispyGSchluessel(a))/25)+(S.arbeit.has(b)?0.3+0.4*fv(b):-0.3)+signal(a,b)),
-      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!(art==="rangelei"&&S.klauf.get(a)===b),
+      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!(art==="rangelei"&&alleinFrage(b)),
+      vorrang:(a,b)=>alleinFrage(b),
       haeufigkeit:W.haeufigkeit,
       rangeleiAb:W.rangeleiAb,
       duellAb:W.duellAb,
@@ -111,7 +119,7 @@
     S.lay=layout;
     S.d.szenen.length=0; S.d.helfer.length=0; S.d.wartend.length=0; S.d.wuensche.clear();
     for(const f of S.d.figuren.values()){ f.benommenBis=S.d.t; f.liegt=false; }
-    S.arbeit.clear(); S.ansatz.clear(); S.vorab.clear(); S.klauf.clear();
+    S.arbeit.clear(); S.ansatz.clear(); S.vorab.clear();
     for(const [team,x] of [[mineT,0.8],[gegnerT,ISPY_DS.breiteM-0.8]])
       team.forEach((u,i)=>S.pos.set(u,{x, y:(i+1)*ISPY_DS.tiefeM/(team.length+1)}));
   }
@@ -187,25 +195,6 @@
       S.verloren.set(e.u,(S.verloren.get(e.u)||0)+nimm);
     }
   }
-  // WER KLAUEN WILL, geht gezielt los (Lauerer und Skrupellose eher als andere, kurze Wege zuerst): je Gegner, der allein
-  // an einem Fragezeichen haengt, hoechstens einer. Er raetselt ab dem naechsten Zug nicht, bis er da war.
-  function ispyDsKlauGaenge(S){
-    const d=S.d, W=S.w;
-    if(!W.klauen||!(W.klauLust>0))return;
-    for(const [b,werk] of S.arbeit){
-      if(werk.t.leer||S.ansatz.has(b)||S.zeichen(b)!=="frage")continue;
-      if([...S.arbeit].some(([v,w])=>v!==b&&w.t===werk.t))continue;
-      const o=S.pos.get(b), weit=(u)=>Math.hypot(S.pos.get(u).x-o.x, S.pos.get(u).y-o.y);
-      const gegner=[...d.figuren.values()].filter(f=>f.u.side!==b.side&&!d.wuensche.has(f.u)&&dsBereit(d,f.u)&&dsErlaubt(d,"tackling",f.u,b))
-        .sort((x,y)=>weit(x.u)-weit(y.u));
-      for(const f of gegner){
-        if(d.rr()>=W.klauLust*(f.profil.aw>W.lauererAb||dsSkrupel(f)<=DS.skrupel.ohne?1:W.klauSonst))continue;
-        S.klauf.set(f.u,b);
-        S.signale.push({zug:S.zug, wer:f.name, ziel:d.figuren.get(b).name, zeichen:"frage", geklaut:false});
-        dsWunschSetzen(d,f.u,"hin",b); break;
-      }
-    }
-  }
   // NACH dem Fortschritt: die Szenen dieses Zugs kommen in die Ticker-Zeilen der Beteiligten (je Figur eine, die
   // wichtigste; ausgegeben in der Reihenfolge, in der sie passiert sind).
   function ispyDsNach(S){
@@ -228,7 +217,6 @@
     }
     for(const text of zug.zeilen)S.zeilen.push({zug:S.zug, text});
     S.zug++;
-    ispyDsKlauGaenge(S);
   }
   function ispyDsBilanz(S){
     if(!S)return null;

@@ -79,7 +79,7 @@ describe("I-Spy mit Dirty Sport (echter Node-Motor)", () => {
   }, 60_000);
 
   it("Klauen: nur nach einem sitzenden Stoss aufs Fragezeichen, und abschaltbar", async () => {
-    const mit = (await lauf(true, true, { klauLust: 1, klauSonst: 0.5 }, 24)).bilanzen as Bilanz[];
+    const mit = (await lauf(true, true, { haeufigkeit: 1 }, 24)).bilanzen as Bilanz[];
     expect(mit.reduce((s, x) => s + x.klaus, 0)).toBeGreaterThan(0);
     for (const x of mit)
       for (const k of x.ereignisse.filter((e) => e.art === "klau")) {
