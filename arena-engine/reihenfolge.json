@@ -707,6 +707,13 @@
       "inhalt": "Showcase S4: Jury-Schlusswertung (fuenf Juroren, Port des Jury-Kerns zwischen Marken, Streichwerte, Kippen knapper Ergebnisse, Lesestand fuer Bild und HUD)"
     },
     {
+      "datei": "46-17-showcase-dirty-sport.js",
+      "anker": "  // ================== SHOWCASE: BUEHNENSTURM, BESCHUETZEN, DUELL",
+      "davor": 0,
+      "disziplinen": ["showcase"],
+      "inhalt": "Showcase: Buehnensturm, Beschuetzen, Duell (Anschluss an den Dirty-Sport-Baustein 20-07), Impact, festgehaltene Schritte fuers Bild"
+    },
+    {
       "datei": "46-07-showcase-iso-buehne.js",
       "anker": "  // <hash-aus> SHOWCASE ISO-BUEHNE (Scheibe S1",
       "davor": 0,
