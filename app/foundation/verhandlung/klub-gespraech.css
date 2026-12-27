@@ -22,7 +22,7 @@
 .kgespraech .geld b { font-size: calc(var(--u) * 1.3); min-width: calc(var(--u) * 5); text-align: center; }
 .kgespraech .geld small { margin-left: auto; color: var(--leise); }
 .kgespraech .dl { color: var(--leise); margin: calc(var(--u) * 0.6) 0 calc(var(--u) * 0.3); }
-.kgespraech .kchips { flex: 0 1 auto; display: flex; flex-direction: column; gap: calc(var(--u) * 0.35); min-height: 0; max-height: 50%; overflow: auto; }
+.kgespraech .kchips { flex: 0 1 auto; display: flex; flex-direction: column; gap: calc(var(--u) * 0.35); min-height: 0; max-height: 64%; overflow: auto; }
 .kgespraech .kchip { display: flex; gap: calc(var(--u) * 0.35); flex: none; }
 .kgespraech .kchip > button { flex: 1; }
 .kgespraech .kchip label { position: relative; display: grid; place-items: center; flex: none; width: calc(var(--u) * 4.6); border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); color: var(--leise); font-size: calc(var(--u) * 0.95); }

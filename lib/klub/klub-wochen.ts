@@ -181,7 +181,7 @@ export function leihAnrufEntwurf(gameState: GameState, ki: string, mensch: strin
   for (const id of meine) {
     if (rangImKader(gameState, ki, id) > 8) continue;
     const b = bedingungen(mensch, ki, id);
-    if (passt(b)) return { vonTeamId: ki, gebe: [posten(b)], bekomme: [], satz: `${spielerName(gameState, id)} sitzt bei euch oft draussen. Bei uns würde er spielen. Leiht ihr ihn uns?` };
+    if (passt(b)) return { vonTeamId: ki, gebe: [posten(b)], bekomme: [], satz: `${spielerName(gameState, id)} dürfte bei euch oft draußen sitzen. Bei uns würde er spielen. Leiht ihr ihn uns?` };
   }
   for (const id of kiLeihPlan(gameState, ki).verleiht) {
     if (rangImKader(gameState, mensch, id) > 8) continue;
