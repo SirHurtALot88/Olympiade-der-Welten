@@ -151,6 +151,7 @@ export function buildContractDissolutionOffers(input: OfferInput): ContractDisso
 
   for (const rosterEntry of input.gameState.rosters) {
     if (rosterEntry.teamId !== input.teamId) continue;
+    if (rosterEntry.leihe) continue; // LEIHE (KM6): einen geliehenen Vertrag loest der Ausleiher nicht auf.
     // TRANSFER_GELD_SOFORT: wer schon bezahlt ist, wird nicht mehr aufgeloest, er gehoert dem Kaeufer.
     if (spielerSchonBezahlt(input.gameState, rosterEntry.playerId)) continue;
     const player = playersById.get(rosterEntry.playerId);

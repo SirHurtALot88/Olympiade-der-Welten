@@ -1,4 +1,5 @@
 import { bucheKlubMoral } from "@/lib/klub/klub-buch";
+import { beendeFaelligeLeihen } from "@/lib/leihe/leihe";
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { merkeMittelRundeOffen } from "@/lib/ai/ki-mittelrunde";
 import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
@@ -825,6 +826,14 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   }
   // TRANSFER_GELD_SOFORT (22.12., Stempel `transferGeldSofort`): nach allen Transferschritten fliesst das Geld fuer neu geeinigte Wechsel; was geplatzt ist, geht zurueck.
   gleicheTransferGeldAbUndSpeichere({ saveId: save.saveId, persistence });
+  // LEIHE (KM6): „bis zum Winter“ endet mit der Hinrunde; Leihen einer alten Saison sind vorbei.
+  try {
+    const stand = persistence.getSaveById(save.saveId);
+    const zurueck = stand ? beendeFaelligeLeihen(stand.gameState) : null;
+    if (stand && zurueck && zurueck !== stand.gameState) persistence.saveSingleplayerState(save.saveId, zurueck, { status: stand.status });
+  } catch (error) {
+    console.warn("[leihe] Rueckgabe beim Abschluss uebersprungen:", error);
+  }
   // FENSTER ZUR SAISONMITTE, KI-SEITE: Kaufen und Verkaufen der KI-Teams laeuft im Hintergrund an, sobald das Fenster offen ist.
   try {
     // Dynamisch und losgeloest: der KI-Lauf haengt am schweren Markt-Stack und dauert Minuten; der Spieltagswechsel wartet nicht.

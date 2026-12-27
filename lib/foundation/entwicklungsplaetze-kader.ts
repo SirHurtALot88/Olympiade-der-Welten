@@ -52,6 +52,8 @@ export type EntwicklungsKader = {
   frei: number;
   /** Spieler ueber `normalMax`, die NICHT durch junge Spieler gedeckt sind (z. B. nach dem Altern). 0 im Normalfall. */
   ueberMax: number;
+  /** Ausgeliehene Spieler (stehen auch in `belegtIds`). */
+  geliehenIds: string[];
   /** Junge Spieler (bis 23) im Kader. */
   jungeIds: string[];
 };
@@ -80,18 +82,23 @@ export function entwicklungsKaderVon(gameState: Quelle, teamId: string): Entwick
   const normalMax = getTeamPlayerMax(team, identitaet);
   const plaetze = entwicklungsplaetzeAnzahl(gameState);
   const kader = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId);
+  // LEIHE (KM6): Geliehene sitzen zuerst auf den Zusatzplaetzen (auch ohne Ueberzahl) und zaehlen damit weder fuer das Normalmaximum noch fuer die Apron.
+  const geliehen = kader.filter((eintrag) => eintrag.leihe).map((eintrag) => eintrag.playerId);
   const jung = kader
+    .filter((eintrag) => !eintrag.leihe)
     .map((eintrag) => ({ id: eintrag.playerId, mw: findeSpieler(gameState.players, eintrag.playerId)?.marketValue ?? 0, alter: alterVonSpieler(gameState, eintrag.playerId) }))
     .filter((z) => istEntwicklungsAlter(z.alter))
     .sort((a, b) => a.mw - b.mw || (a.id < b.id ? -1 : 1));
-  const ueberzaehlig = Math.max(0, kader.length - normalMax);
-  const belegt = plaetze > 0 ? jung.slice(0, Math.min(plaetze, ueberzaehlig)) : [];
+  const eigene = kader.length - geliehen.length;
+  const ueberzaehlig = Math.max(0, eigene - normalMax);
+  const belegt = plaetze > 0 ? jung.slice(0, Math.min(Math.max(0, plaetze - geliehen.length), ueberzaehlig)) : [];
   return {
     normalMax,
     plaetze,
     groesse: kader.length,
-    belegtIds: belegt.map((z) => z.id),
-    frei: plaetze > 0 ? Math.max(0, normalMax + plaetze - Math.max(kader.length, normalMax)) : 0,
+    belegtIds: [...geliehen, ...belegt.map((z) => z.id)],
+    geliehenIds: geliehen,
+    frei: plaetze > 0 ? Math.max(0, normalMax + plaetze - geliehen.length - Math.max(eigene, normalMax)) : 0,
     ueberMax: Math.max(0, ueberzaehlig - belegt.length),
     jungeIds: jung.map((z) => z.id),
   };
@@ -104,15 +111,18 @@ export function entwicklungsKaderVon(gameState: Quelle, teamId: string): Entwick
 export function darfAufEntwicklungsplatz(gameState: Quelle, teamId: string, playerId: string): boolean {
   const k = entwicklungsKaderVon(gameState, teamId);
   if (k.plaetze <= 0 || k.groesse >= k.normalMax + k.plaetze) return false;
+  const eigene = k.groesse - k.geliehenIds.length;
   if (!istEntwicklungsAlter(alterVonSpieler(gameState, playerId))) return false;
   const jungDanach = k.jungeIds.filter((id) => id !== playerId).length + 1;
-  const ueberDanach = k.groesse + 1 - k.normalMax;
-  return ueberDanach <= jungDanach;
+  const ueberDanach = eigene + 1 - k.normalMax;
+  return ueberDanach <= Math.min(jungDanach, k.plaetze - k.geliehenIds.length);
 }
 
 /** Sperrt `kaderSizeBefore >= normalMax` den Kauf? Mit Entwicklungsplatz-Ausnahme: false, wenn der Spieler auf einen freien Entwicklungsplatz darf. */
 export function kaderVollFuerKauf(gameState: Quelle, teamId: string, playerId: string, kaderSizeBefore: number, normalMax: number): boolean {
-  if (kaderSizeBefore < normalMax) return false;
+  // LEIHE: Geliehene zaehlen nicht fuer das Normalmaximum.
+  const geliehen = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId && eintrag.leihe).length;
+  if (kaderSizeBefore - geliehen < normalMax) return false;
   // `kaderSizeBefore` zaehlt zugesagte Zugaenge mit, `darfAufEntwicklungsplatz` nur den Kader: ohne diese Zeile wurde daraus Platz 19.
   if (kaderSizeBefore >= normalMax + entwicklungsplaetzeAnzahl(gameState)) return true;
   return !darfAufEntwicklungsplatz(gameState, teamId, playerId);

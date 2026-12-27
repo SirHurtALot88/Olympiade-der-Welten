@@ -35,6 +35,8 @@ export const KLUB_GEDAECHTNIS_ZAHLEN = {
     gefallen_getan: { klub: 1, manager: 1 },
     gefallen_verweigert: { klub: -1.5, manager: -2 },
     wortbruch: { klub: -3, manager: -3 },
+    leihe_genutzt: { klub: 0.8, manager: 0.6 },
+    leihe_sitzen: { klub: -1, manager: -1 },
   } satisfies Record<KlubTat, { klub: number; manager: number }>,
   /** Ab diesem Betrag (C) zählt ein gutes Geschäft voll, darunter quadratisch weniger: Kleinstgeschäfte kaufen keine Freundschaft. */
   volleWirkungAb: 10,

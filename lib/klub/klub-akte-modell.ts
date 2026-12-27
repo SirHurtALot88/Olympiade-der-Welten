@@ -2,6 +2,7 @@
  * KLUB-AKTE (27.12., Paket KM1): was die Seite zeigt. Rein. Es steht nur da, was im Spielstand wirklich passiert ist oder
  * heute wirklich wirkt; fremde Erinnerungen an Dritte zeigt die Seite nicht.
  */
+import { leiheAktivFuer } from "@/lib/resolve/leihe";
 import type { GameState, ManagerErinnerung, TeamGeneralManagerArchetype } from "@/lib/data/olyDataTypes";
 import { ligageldPlatzFuer } from "@/lib/sponsors/sponsor-topf-buchung";
 import { sponsorLigaVon } from "@/lib/sponsors/sponsor-topf-eingaben";
@@ -57,6 +58,8 @@ export type KlubAkteDetail = KlubAkteZeile & {
   geschaefte: { id: string; text: string; wann: string }[];
   /** Klubgespräch (KM5): `null`, wenn es in diesem Spielstand keine Gespräche gibt. */
   handel: KlubAkteHandel | null;
+  /** Leihe (KM6): gibt es den Knopf (Regel aktiv oder noch eine laufende Leihe mit diesem Klub)? */
+  leihe: boolean;
 };
 
 export type KlubAkteHandel = {
@@ -150,6 +153,10 @@ export function erinnerungsSatz(gameState: GameState, e: ManagerErinnerung): str
       return "Du hast einen Gefallen verweigert, den du schuldig warst.";
     case "wortbruch":
       return e.playerId ? `Du hast dein Wort gebrochen, es ging um ${spieler}.` : "Du hast dein Wort gebrochen.";
+    case "leihe_genutzt":
+      return `${spieler} hat bei dir als Leihspieler oft gespielt.`;
+    case "leihe_sitzen":
+      return `Du hast ${spieler} ausgeliehen und kein einziges Mal eingesetzt.`;
     case "weggeschnappt":
       return `Du hast ${spieler} an ${nameVon(gameState, e.dritterTeamId ?? "")} verkauft, obwohl sie dort selbst Interesse hatten.`;
   }
@@ -165,6 +172,8 @@ const ZITAT: Record<ManagerErinnerung["tat"], string> = {
   gefallen_getan: "Wenn es drauf ankommt, seid ihr da.",
   gefallen_verweigert: "Ihr wart mir etwas schuldig.",
   wortbruch: "Euer Wort ist nichts wert.",
+  leihe_genutzt: "Er hat bei euch gespielt. So verleiht man gern.",
+  leihe_sitzen: "Er saß bei euch nur herum. Das merke ich mir.",
 };
 
 function zeile(gameState: GameState, meinTeamId: string, teamId: string): KlubAkteZeile {
@@ -342,6 +351,7 @@ export function baueKlubAkteDetail(gameState: GameState, meinTeamId: string, tea
       : [],
     schonImmer: !basis.mitspieler && basis.stufe !== "neutral" && klubStufe(klubStartwert(teamId, meinTeamId)) === basis.stufe,
     handel: handelMit(gameState, meinTeamId, teamId),
+    leihe: leiheAktivFuer(gameState) || gameState.rosters.some((r) => r.leihe && [r.teamId, r.leihe.verleiherTeamId].includes(meinTeamId)),
     geschaefte: (gameState.seasonState.angebote ?? [])
       .filter(
         (a) =>

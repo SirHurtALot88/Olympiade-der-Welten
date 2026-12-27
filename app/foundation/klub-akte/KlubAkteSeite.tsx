@@ -11,6 +11,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueKlubAkte, baueKlubAkteDetail, kurzeKlubListe, type KlubAkteDetail, type KlubAkteZeile } from "@/lib/klub/klub-akte-modell";
 import type { KlubStufe } from "@/lib/klub/klub-beziehung";
 import { oeffneKlubGespraech } from "@/lib/foundation/klub-gespraech-ruf";
+import { oeffneLeihe } from "@/lib/foundation/leihe-ruf";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
@@ -305,6 +306,11 @@ export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpe
           <button type="button" className={`kakte-knopf${detail.handel ? "" : " gold"}`} onClick={onOpenMarkt}>
             Zum Transfermarkt
           </button>
+          {detail.leihe ? (
+            <button type="button" className="kakte-knopf" data-testid="klub-leihe" onClick={() => oeffneLeihe(detail.teamId)}>
+              Leihe
+            </button>
+          ) : null}
           {detail.handel ? (
             <button type="button" className="kakte-knopf gold" data-testid="klub-anrufen" onClick={() => oeffneKlubGespraech(detail.teamId)}>
               {detail.mitspieler ? `${detail.name} etwas vorschlagen` : `${vorname} anrufen`}
