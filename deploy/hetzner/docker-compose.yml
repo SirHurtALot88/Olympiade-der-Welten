@@ -842,6 +842,8 @@ services:
       OLY_ANGEBOTS_TISCH: ${OLY_ANGEBOTS_TISCH:-}
       # sommer-geld (lib/resolve/sommer-geld.ts): leer = neue Regel bei neuen Spielen, "alt" = Rueckweg, "alt-sofort" = Notbremse.
       OLY_SOMMER_GELD: ${OLY_SOMMER_GELD:-}
+      # ispy-ruhe (lib/resolve/ispy-ruhe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ISPY_RUHE: ${OLY_ISPY_RUHE:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

@@ -29,6 +29,14 @@
     const perRunde=n0+n1;
     if(perRunde<=0||!art.rundenN){ zuguhr.hidden=true; split.hidden=true; return; }
     zuguhr.hidden=false; split.hidden=false;
+    // ISO-HALLE: die Zug-Anzeige darf den Punktestand (#bbug, oben mittig) nie verdecken -- sie sitzt direkt darunter.
+    const bug=document.getElementById("bbug"), halter=zuguhr.offsetParent;
+    let uhrOben="";
+    if(zuguhr.classList.contains("iso")&&bug&&!bug.hidden&&halter){
+      const b=bug.getBoundingClientRect(), h=halter.getBoundingClientRect();
+      if(b.height&&h.height&&b.top-h.top<h.height*0.3)uhrOben=Math.round((b.bottom-h.top)*(halter.offsetHeight/h.height)+4)+"px";
+    }
+    zuguhr.style.top=uhrOben;
     const rundenFertig=Math.max(0,Math.min(art.rundenN,Math.floor(buehneZeiger/perRunde)));
     const inRunde=buehneZeiger-rundenFertig*perRunde;
     const laufAnteil=art.rundenDauer>0?Math.max(0,Math.min(1,1-(buehneAkt/art.rundenDauer))):0;
