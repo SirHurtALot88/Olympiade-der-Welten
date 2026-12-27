@@ -352,7 +352,7 @@ export function AngebotsTischFenster({
         </div>
         {!verkauf && werte.zuschussWert > 0 ? (
           <div className="pkt">
-            <div className="pl"><b>Gehalt bis Sommer</b><small>{a.zuschuss ? `${c(a.zuschuss.jeSpieltag)} je Spieltag` : ""}</small></div>
+            <div className="pl"><b>Gehalt bis Saisonende</b><small>{a.zuschuss ? `mit Hälfte sparst du ${c(a.zuschuss.jeSpieltag * a.zuschuss.spieltage)}` : ""}</small></div>
             <div className="opt" style={{ ["--n" as string]: 2 }}>
               <button type="button" aria-pressed={!paket.zuschuss} onClick={() => setze({ zuschuss: false })}>zahlst du ganz</button>
               <button type="button" aria-pressed={paket.zuschuss} onClick={() => setze({ zuschuss: true })}>{a.gegen.name} zahlt die Hälfte</button>
