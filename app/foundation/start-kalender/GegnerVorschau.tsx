@@ -56,11 +56,10 @@ const MANAGER_WORT = {
 
 /** Die Gegner-Zeilen einer Disziplin: beide Ränge, das Urteil und die erwarteten Namen. */
 export function VorschauDisziplinBlock({ d, spielerBild, onSpieler }: { d: VorschauDisziplin; spielerBild: SpielerBild; onSpieler: (id: string) => void }) {
-  const rangHinweis = d.rangQuelle === "saison" ? "Platz in dieser Disziplin nach Saisonpunkten" : "Platz in dieser Disziplin nach Kaderstärke";
   const weitere = d.feldGroesse - d.feld.length;
   return (
     <div className="skal-gegnerblock" data-testid={`gegner-diszi-${d.disciplineId}`}>
-      <p className="skal-raenge" title={rangHinweis}>
+      <p className="skal-raenge" title="Rang nach Kaderstärke in dieser Disziplin">
         {d.art === "duell" ? (
           <>
             <span>
