@@ -1544,6 +1544,25 @@ export type ArenaVerletzungsstand = {
 
 const LEERER_ARENA_VERLETZUNGSSTAND: ArenaVerletzungsstand = { heuteVerletzt: new Set(), gesperrt: new Set() };
 
+/**
+ * DIE EINTRAEGE, MIT DENEN EINE BUCHUNG WEITERRECHNET: nur die aktuellen Kader. Eine Verletzung gehoert dem SPIELER
+ * (`getPlayerAvailabilityView`): hat ein Verletzter den Klub gewechselt, steht sein Eintrag noch unter dem alten und zieht HIER
+ * mit. Ihn nur wegzufiltern heilte den Spieler mit der naechsten Buchung, mitten im Spieltag schon nach Disziplin 1: er durfte
+ * in Disziplin 2 wieder ran, und der Arena-Vorlauf passte nicht mehr (`arena_eingabe_divergenz`, 27.12.).
+ */
+function verfuegbarkeitDesAktuellenKaders(gameState: GameState): PlayerAvailabilityStateRecord[] {
+  const eintraege = gameState.seasonState.playerAvailabilityState ?? [];
+  let aktuell = eintraege.filter((entry) => isActiveRosterPlayer(gameState, entry.playerId, entry.teamId));
+  for (const entry of eintraege) {
+    if (entry.injuryStatus === "healthy" || isActiveRosterPlayer(gameState, entry.playerId, entry.teamId)) continue;
+    const teamId = getRosterTeamForPlayer(gameState, entry.playerId);
+    // Vereinslos: faellt weg wie bisher. Hat der neue Klub schon einen eigenen Befund, gilt der.
+    if (!teamId || aktuell.some((e) => e.playerId === entry.playerId && e.teamId === teamId && e.injuryStatus !== "healthy")) continue;
+    aktuell = updateAvailability(aktuell, { ...entry, teamId });
+  }
+  return aktuell;
+}
+
 function stelleVerletzungsstatusVorDemSpieltagHer(
   entries: PlayerAvailabilityStateRecord[],
   matchdayId: string,
@@ -2052,9 +2071,7 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
       matchdayId: input.matchdayId,
       injuryRehearsal: input.injuryRehearsal,
     });
-  let nextAvailability = (gameState.seasonState.playerAvailabilityState ?? []).filter((entry) =>
-    isActiveRosterPlayer(gameState, entry.playerId, entry.teamId),
-  );
+  let nextAvailability = verfuegbarkeitDesAktuellenKaders(gameState);
   const nextPlayers = gameState.players.map((player) => ({ ...player }));
   const playerIndexById = new Map(nextPlayers.map((player, index) => [player.id, index] as const));
   const playerNameById = new Map(gameState.players.map((player) => [player.id, player.name] as const));
