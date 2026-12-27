@@ -237,7 +237,7 @@
 .dpo-kader i.is-offen { background: transparent; border: 2px dashed var(--wo-gold); }
 
 /* Rückkaufrecht (Woche 2) */
-.dwo-flaeche:has(> .dpo-rueckkauf) { grid-template-rows: minmax(0, 1fr) auto; }
+.dwoche .dwo-flaeche:has(> .dpo-rueckkauf) { grid-template-rows: minmax(0, 1fr) auto; }
 .dpo-rueckkauf { flex: none; border: 1px solid var(--wo-gold); border-radius: 0.55em; background: var(--wo-tafel); padding: 0.8em 1.2em; }
 .dwoche .dpo-rueckkauf h3 { font: italic 700 1.6em/1.15 var(--schrift-haus); color: var(--wo-creme); }
 .dpo-rueckkauf ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(28em, 1fr)); gap: 0.6em; margin-top: 0.6em; }
