@@ -15,6 +15,7 @@ import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidung";
 import { setWochenKopf } from "@/lib/foundation/saison-woche/wochen-kopf-store";
 import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
+import { LAEUFT_SCHON } from "@/lib/season/laufende-laeufe";
 
 const WARTEN_MS = 4000;
 
@@ -90,6 +91,8 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
       if (antwort.status === 202 && !(await warteAufFenster())) return;
     }
     setStand({ art: "saison" });
+    // Legt gerade jemand anderes (oder ein Lauf von vor dem Neuladen) die Saison an, wird nur gewartet.
+    if (await setupLaeuft()) return warteAufSetup();
     // Der Bestätigungsschlüssel hängt am Spielstand: erst die Vorschau, dann derselbe Schritt scharf (wie im Cockpit).
     const vorschau = await sendePostseason(kontext, "/api/season/preseason-workflow", { dryRun: true });
     const schritte = (vorschau.daten as { summary?: { steps?: Array<{ stepId: string; confirmToken?: string | null }> } | null }).summary?.steps;
@@ -98,9 +101,38 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
       stepId: "next_season_setup",
       confirmToken: schritte?.find((s) => s.stepId === "next_season_setup")?.confirmToken ?? null,
     });
+    if (antwort.daten.error === LAEUFT_SCHON) return warteAufSetup();
     await kontext.laden();
     setStand(antwort.ok ? BEREIT : { art: "fehler", text: "Die neue Saison ließ sich nicht anlegen. Bitte noch einmal versuchen." });
   }
+
+  async function setupLaeuft(): Promise<boolean> {
+    const antwort = (await fetch(`/api/season/preseason-workflow?saveId=${encodeURIComponent(saveId)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .catch(() => null)) as { setupLaeuft?: boolean } | null;
+    return antwort?.setupLaeuft === true;
+  }
+
+  async function warteAufSetup() {
+    do await new Promise((r) => setTimeout(r, WARTEN_MS));
+    while (await setupLaeuft());
+    await kontext.laden();
+    setStand(BEREIT);
+  }
+
+  // Nach einem Neuladen mitten im Lauf: anzeigen, dass er läuft, und von selbst weitermachen.
+  useEffect(() => {
+    void (async () => {
+      const fenster = (await fetch(`/api/season/transition?saveId=${encodeURIComponent(saveId)}`)
+        .then((r) => r.json())
+        .catch(() => null)) as { lauf?: { status: string } | null } | null;
+      if (fenster?.lauf?.status === "laeuft") return void los();
+      if (await setupLaeuft()) {
+        setStand({ art: "saison" });
+        await warteAufSetup();
+      }
+    })();
+  }, [saveId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const beschriftung = `Saison ${nummer + 1} beginnen`;
   const sperre = offen.length > 0;
