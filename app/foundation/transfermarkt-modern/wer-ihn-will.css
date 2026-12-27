@@ -2,12 +2,12 @@
  * „Wer ihn will“ (27.12., Paket KM3). Vorlage: Mockup `markt-klubbeziehungen-27-12`, Ansicht „Interesse“. Eine Einheit `--u` wie im Mockup
  * (1920x1080: 16 px, 2560x1440: 21 px), damit die Aufteilung auf beiden Schirmen gleich sitzt.
  */
-.tmk.tmk-tisch-host.wiw-host{--u:clamp(10px,min(calc(100vw / 120),calc(100vh / 67.5)),40px);z-index:1300;font-size:var(--u)}
+.tmk.tmk-tisch-host.wiw-host{--u:clamp(10px,min(calc(100vw / 120),calc(100vh / 67.5)),40px);z-index:var(--z-dialog);font-size:var(--u)}
 .tmk .wiw{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--grund);color:var(--tinte);font:500 calc(1.05 * var(--u))/1.25 var(--zahl)}
-.tmk .wiw h1,.tmk .wiw h2,.tmk .wiw p,.tmk .wiw ul,.tmk .wiw dl,.tmk .wiw dd{margin:0;padding:0}
+.tmk .wiw h2,.tmk .wiw p,.tmk .wiw ul,.tmk .wiw dl,.tmk .wiw dd{margin:0;padding:0}
 .tmk .wiw-kopf{display:flex;align-items:center;justify-content:space-between;gap:calc(1 * var(--u));padding:calc(.6 * var(--u)) calc(1.6 * var(--u));border-bottom:1px solid var(--linie)}
 .tmk .wiw-kopf span{display:block;color:var(--gold);font-size:calc(.8 * var(--u));font-weight:700}
-.tmk .wiw-kopf h1{font:400 calc(2.1 * var(--u))/1.02 var(--haus);color:#fff;white-space:nowrap}
+.tmk .wiw .wiw-kopf h2{font:400 calc(2.1 * var(--u))/1.02 var(--haus);color:#fff;white-space:nowrap}
 .tmk .wiw-kopf .zurueck{background:var(--gold);color:#1a1408;font-weight:700;font-size:calc(1.15 * var(--u));padding:calc(.55 * var(--u)) calc(2 * var(--u));min-width:calc(16 * var(--u));text-align:center;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
 .tmk .wiw-buehne{display:grid;grid-template-columns:calc(28 * var(--u)) minmax(0,1fr) calc(30 * var(--u));gap:calc(.75 * var(--u));padding:calc(.75 * var(--u)) calc(.9 * var(--u));min-height:0}
 .tmk .wiw .tafel{display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:calc(.55 * var(--u));padding:calc(.7 * var(--u)) calc(1 * var(--u)) calc(.8 * var(--u));min-width:0;min-height:0;overflow:hidden}
@@ -17,6 +17,7 @@
 /* links */
 .tmk .wiw .will .gross{flex:1;min-height:0;border-radius:calc(.45 * var(--u));overflow:hidden;margin-bottom:calc(.5 * var(--u));background:var(--flaeche-2)}
 .tmk .wiw .will .gross img{width:100%;height:100%;object-fit:cover;object-position:center 15%}
+.tmk .wiw .will .gross span.wiw-bild{display:grid;place-items:center;width:100%;height:100%;font:400 calc(4 * var(--u))/1 var(--haus);color:var(--creme)}
 .tmk .wiw .zl{font-size:calc(1.25 * var(--u));flex:none}
 .tmk .wiw .zl div{display:flex;justify-content:space-between;align-items:baseline;gap:calc(1 * var(--u));padding:calc(.45 * var(--u)) 0;border-top:1px solid var(--linie)}
 .tmk .wiw .zl div:first-child{border:0}

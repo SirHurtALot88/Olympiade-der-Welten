@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -33,8 +34,8 @@ const vorzeichen = (wert: number) => `${wert > 0 ? "+ " : wert < 0 ? "− " : ""
 
 function Logo({ klub, gameState }: { klub: InteresseKlub; gameState: GameState }) {
   const url = klub.ausland ? null : getTeamLogoBrowserUrl(klub.teamId, gameState.teams.find((t) => t.teamId === klub.teamId)?.logoPath);
-  if (url) return <img src={url} alt="" />;
-  return <i className="kein-logo" aria-hidden="true">{klub.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 3)}</i>;
+  const kuerzel = <i className="kein-logo" aria-hidden="true">{klub.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 3)}</i>;
+  return <OptimizedMediaImage className="klub-logo" src={url} alt="" fallback={kuerzel} />;
 }
 
 /** Die Preisleiste: Marktwert, Forderung und das Stück dazwischen. */
@@ -71,12 +72,12 @@ export function WerIhnWillFenster(props: {
     <div className="tmk tmk-tisch-host wiw-host">
       <div className="wiw" role="dialog" aria-modal="true" aria-label={`Wer ${ansicht.name} will`} data-testid="wer-ihn-will">
         <header className="wiw-kopf">
-          <div><span>Verkaufen</span><h1>{ansicht.name}</h1></div>
+          <div><span>Verkaufen</span><h2>{ansicht.name}</h2></div>
           <button type="button" className="zurueck" onClick={props.onSchliessen} data-testid="wiw-zurueck">Zurück</button>
         </header>
         <div className="wiw-buehne">
           <section className="tafel will">
-            <div className="gross">{props.bildUrl ? <img src={props.bildUrl} alt={ansicht.name} /> : null}</div>
+            <div className="gross"><OptimizedMediaImage className="wiw-bild" src={props.bildUrl} alt={ansicht.name} loading="eager" fetchPriority="high" /></div>
             <dl className="zl">
               {ansicht.zeilen.map((z) => (
                 <div key={z.art} className={z.prozent != null && z.prozent > 0 ? "gut2" : z.prozent != null && z.prozent < 0 ? "minus2" : undefined}>
