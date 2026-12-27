@@ -45,6 +45,8 @@ const GRUENDE: Record<string, string> = {
   kein_ki_gegenueber: "Dieses Angebot kommt von einem Menschen, antworte im Postfach.",
   regel_aus: "Für diesen Spielstand gibt es den Verhandlungstisch nicht.",
   unverkaeuflich: "Er ist gerade nicht zu haben.",
+  tausch_will_nicht: "Der Tauschspieler macht den Wechsel nicht mit.",
+  erst_bieten: "Erst ein Angebot hinlegen.",
 };
 
 const FRAGEN: Record<"verkauf" | "kauf", TischFrage[]> = {
@@ -223,15 +225,16 @@ export function AngebotsTischFenster({
   const beendet = Boolean(a.ausgang) || a.geschlossen;
   const kurz = a.gegen.gm?.split(" ")[0] ?? a.gegen.name;
   const tauschKandidat = paket.tausch ? a.kandidaten.find((k) => k.playerId === paket.tausch!.playerId) : null;
-  const untergrenze = paket.tausch ? -paket.tausch.wert + 0.5 : 0.5;
+  // Beim Kauf zahlt nie der andere Klub drauf (wie auf dem Server).
+  const untergrenze = paket.tausch ? (verkauf ? -paket.tausch.wert + 0.5 : 0) : 0.5;
   const obergrenze = halbe(Math.max(s.ihr * (verkauf ? 2 : 1.5), a.spieler.mwBis * 1.5, paket.abloese, 5));
   // Schon der sofortige Teil passt nicht in die Kasse: dann lehnt der Server ab, also vorher sagen.
-  const zuTeuer = !verkauf && a.kasseFrei != null && tischBetrag(paket).sofort - (paket.tausch?.wert ?? 0) > a.kasseFrei + 1e-9;
+  const zuTeuer = (verkauf ? -paket.abloese : tischBetrag(paket).sofort - (paket.tausch?.wert ?? 0)) > Math.max(0, a.kasseFrei) + 1e-9;
   const setze = (teil: Partial<TischPaket>) => setPaket((alt) => ({ ...(alt ?? paket), ...teil }));
   // Wie im Mockup: kommt ein Tauschspieler dazu oder geht, gleicht das Bargeld den Wert aus, der Gesamtwert bleibt.
   const setzeTausch = (neu: TischPaket["tausch"]) => {
     const bar = halbe(paket.abloese + (paket.tausch?.wert ?? 0) - (neu?.wert ?? 0));
-    setze({ tausch: neu, abloese: Math.max(neu ? -neu.wert + 0.5 : 0.5, bar) });
+    setze({ tausch: neu, abloese: Math.max(neu ? (verkauf ? -neu.wert + 0.5 : 0) : 0.5, bar) });
   };
   const anderesGebot = a.bieter.filter((b) => b.angebotId !== a.angebotId && b.betrag > (a.ihrBetrag ?? 0));
   const druckKostet = verkauf && anderesGebot.length > 0 ? 0 : 1;
@@ -248,7 +251,9 @@ export function AngebotsTischFenster({
         ? `Vorsicht! Sagt ${kurz} nein, ${folge === "geplatzt" ? "platzt das Gespräch" : "kommt das letzte Angebot"}.`
         : preis.preis > 0
           ? `Sagt ${kurz} nein, kostet das ${punktWort(preis.preis)}.${preis.stur ? " Du gibst nicht nach." : ""}`
-          : "Genau das liegt schon auf dem Tisch.";
+          : Math.abs(meinWert - s.ihr) <= Math.max(0.05, s.ihr * TISCH.kostenlos)
+            ? "Genau das liegt schon auf dem Tisch."
+            : verkauf ? "Das ist nicht mehr, als sie schon bieten." : "Das ist so viel, wie sie wollen, oder mehr.";
 
   const stufe = s.punkte <= 1 ? "rot" : s.punkte <= 2 ? "orange" : "gruen";
 
@@ -311,7 +316,8 @@ export function AngebotsTischFenster({
         }
         const neu = await zug({ art: "tausch_fragen", playerId: id });
         if (neu?.stand.ja.includes(id)) {
-          setzeTausch({ playerId: id, wert });
+          // Erst nach dem Ja steht der genaue Wert fest; genau der wird gebucht.
+          setzeTausch({ playerId: id, wert: neu.kandidaten.find((k) => k.playerId === id)?.wert ?? wert });
           setWahl(false);
         }
       }}
@@ -345,8 +351,8 @@ export function AngebotsTischFenster({
                 <span>{tauschKandidat.name}<small>zählt {c(paket.tausch!.wert)}</small></span>
               </button>
             ) : null}
-            <button type="button" onClick={() => setWahl(true)} disabled={a.kandidaten.length === 0}>
-              <span>{tauschKandidat ? "Anderen aussuchen" : verkauf ? `Aus dem Kader der ${a.gegen.name} aussuchen` : "Einen von deinen dazugeben"}</span>
+            <button type="button" onClick={() => setWahl(true)} disabled={a.kandidaten.length === 0 || a.angebotId == null}>
+              <span>{tauschKandidat ? "Anderen aussuchen" : verkauf ? `Aus dem Kader der ${a.gegen.name} aussuchen` : "Einen von deinen dazugeben"}{a.angebotId == null ? <small>nach dem ersten Angebot</small> : null}</span>
             </button>
           </div>
         </div>
@@ -360,7 +366,10 @@ export function AngebotsTischFenster({
           </div>
         ) : null}
       </div>
-      {zuTeuer ? <p className="zuteuer" role="status">Deine freie Kasse ({c(a.kasseFrei ?? 0)}) reicht dafür nicht.</p> : null}
+      {!verkauf && paket.tausch && paket.abloese <= 0 && paket.tausch.wert > s.ihr + 0.05 ? (
+        <p className="zuteuer" role="status">{tauschKandidat?.name ?? "Dein Spieler"} allein ist ihnen mehr wert, als sie verlangen.</p>
+      ) : null}
+      {zuTeuer ? <p className="zuteuer" role="status">Deine freie Kasse ({c(Math.max(0, a.kasseFrei))}) reicht dafür nicht.</p> : null}
       <div className="paket">
         <div><small>Dein Angebot</small><b>{paketText(a, paket, name)}</b></div>
         <div>
@@ -501,7 +510,10 @@ function Tauschwahl({ a, gewaehlt, onZu, onWaehlen }: { a: TischAnsicht; gewaehl
   const s = a.stand;
   const verkauf = a.richtung === "verkauf";
   const zuWenig = s.punkte <= 1;
-  const liste = [...a.kandidaten].sort((x, y) => (nach === "chance" ? y.chance - x.chance : y.mwBis - x.mwBis)).slice(0, 16);
+  // Sechzehn Kacheln wie im Mockup: die nicht wählbaren bleiben immer sichtbar (grau), der Rest füllt auf.
+  const zu = a.kandidaten.filter((k) => k.gesperrt).slice(0, 6);
+  const offen = a.kandidaten.filter((k) => !k.gesperrt).sort((x, y) => (nach === "chance" ? y.chance - x.chance : y.mwBis - x.mwBis)).slice(0, 16 - zu.length);
+  const liste = nach === "chance" ? [...offen, ...zu] : [...offen, ...zu].sort((x, y) => y.mwBis - x.mwBis);
   return (
     <div className="auswahl" data-testid="tisch-tauschwahl">
       <header className="akopf">
@@ -519,16 +531,19 @@ function Tauschwahl({ a, gewaehlt, onZu, onWaehlen }: { a: TischAnsicht; gewaehl
         {liste.map((k) => {
           const nein = s.nein.includes(k.playerId);
           const ja = s.ja.includes(k.playerId);
-          const stufe = nein ? "nein" : k.chance >= 60 ? "g" : k.chance >= 30 ? "o" : "r";
+          const stufe = nein ? "nein" : k.gesperrt ? "zu" : k.chance >= 60 ? "g" : k.chance >= 30 ? "o" : "r";
           return (
-            <button type="button" key={k.playerId} className={stufe} disabled={nein || gewaehlt === k.playerId || (zuWenig && !ja)} onClick={() => void onWaehlen(k.playerId, k.wert)}>
+            <button type="button" key={k.playerId} className={stufe} disabled={nein || k.gesperrt != null || gewaehlt === k.playerId || (zuWenig && !ja)} onClick={() => void onWaehlen(k.playerId, k.wert)}>
               {k.portrait ? <img src={k.portrait} alt="" /> : <i />}
               <span>
                 <b><ClassIcon classNameValue={k.klasse} showLabel={false} />{k.name}</b>
                 <small>{k.grund}</small>
               </span>
-              <em>{spanne(k.mwVon, k.mwBis)}</em>
-              <strong>{gewaehlt === k.playerId ? "dabei" : nein ? "Nein" : ja ? "Ja" : `${k.chance} %`}</strong>
+              <em>
+                {spanne(k.mwVon, k.mwBis)}
+                {k.gesperrt ? null : <small>zählt {k.wertGenau ? "" : "rund "}{c(k.wert)}</small>}
+              </em>
+              <strong>{gewaehlt === k.playerId ? "dabei" : nein ? "Nein" : k.gesperrt ? "–" : ja ? "Ja" : `${k.chance} %`}</strong>
             </button>
           );
         })}

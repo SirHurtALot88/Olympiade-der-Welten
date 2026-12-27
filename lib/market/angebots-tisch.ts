@@ -15,8 +15,12 @@ export const TISCH = {
   kostenlos: 0.005,
   /** Sind die Punkte weg, platzt es nur bei diesem Abstand; darunter kommt ihr letztes Angebot. */
   platztAb: 0.25,
-  /** So viel vom sichtbaren Marktwert zählt ein Tauschspieler. */
+  /** Höchstens so viel vom Marktwert zählt mein Tauschspieler (beim Verkauf: mindestens so viel kostet ihrer). */
   tauschFaktor: 0.95,
+  /** So viel vom Marktwert zählt mein Spieler, wenn sie genug bessere haben. */
+  tauschMindest: 0.5,
+  /** So viele der Besten eines Klubs gibt er nicht im Tausch her. */
+  unverkaeuflichBeste: 3,
   /** Anteil am Gehalt, den der abgebende Klub beim Zuschuss bis Saisonende trägt. */
   zuschussAnteil: 0.5,
   /** Einsätze, nach denen der Bonus fällig ist. */

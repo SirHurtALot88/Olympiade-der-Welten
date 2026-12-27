@@ -57,6 +57,8 @@ import { bonusMaxFuer, klauselnBegrenzen, klauselWertWort } from "@/lib/market/k
 import { klauselnWertFuer } from "@/lib/market/klauseln-wert";
 import { verschleiereWunsch } from "@/lib/market/richtpreis-nebel";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
+import { SPIELER_NEIN_W } from "@/lib/market/kaderrolle";
+import { kaufAntwortDesSpielers } from "@/lib/market/transfermarkt-local-service";
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { angebotsTischAktivFuer } from "@/lib/resolve/angebots-tisch";
@@ -149,18 +151,74 @@ function marktwertSichtbar(gameState: GameState, teamId: string, spieler: Player
   return { von: anzeige.von, bis: anzeige.bis, mitte: r2((anzeige.von + anzeige.bis) / 2) };
 }
 
-/** So viel zählt ein Tauschspieler, gemessen an dem, was ich von ihm sehe. */
-export function tauschWertFuer(gameState: GameState, meinTeamId: string, playerId: string): number {
+/** Wer beim Tausch den Spieler bekommt. */
+const empfaenger = (lage: Lage) => (lage.richtung === "verkauf" ? lage.meinTeamId : lage.gegenueberTeamId);
+
+/** Anteil des Kaders der Gegenseite, der schwächer ist als dieser Spieler (0 bis 1). */
+function schwaecherAnteil(gameState: GameState, lage: Lage, playerId: string): number {
+  const wert = (id: string) => {
+    const p = spielerVon(gameState, id);
+    return p ? marktwertFuer(gameState, p) : 0;
+  };
+  const gegen = sichtFuerVerein(gameState, lage.gegenueberTeamId).rosters.filter((r) => r.teamId === lage.gegenueberTeamId).map((r) => wert(r.playerId));
+  return gegen.length ? gegen.filter((w) => w < wert(playerId)).length / gegen.length : 0;
+}
+
+/**
+ * So viel zählt ein Tauschspieler; genau diese Zahl wird gebucht.
+ * Verkauf (sie geben ihn her): ihr Preis für ihn, wie beim normalen Kauf, mindestens `tauschFaktor` vom Marktwert. Sonst bekäme ich ihre Leute billiger als beim Kauf.
+ * Kauf (ich gebe ihn her): nur so viel, wie sie ihn brauchen, von `tauschMindest` (haben genug bessere) bis `tauschFaktor` (wäre bei ihnen ganz oben).
+ */
+export function tauschWertFuer(gameState: GameState, lage: Lage, playerId: string): number {
   const spieler = spielerVon(gameState, playerId);
   if (!spieler) return 0;
-  return Math.max(0.5, halbe(marktwertSichtbar(gameState, meinTeamId, spieler).mitte * TISCH.tauschFaktor));
+  const marktwert = marktwertFuer(gameState, spieler);
+  if (lage.richtung === "kauf") {
+    const faktor = TISCH.tauschMindest + (TISCH.tauschFaktor - TISCH.tauschMindest) * schwaecherAnteil(gameState, lage, playerId);
+    return Math.max(0.5, halbe(marktwert * faktor));
+  }
+  const preis = preisFuerKaeufer(gameState, lage.meinTeamId, lage.gegenueberTeamId, playerId, null);
+  return Math.max(0.5, halbe(Math.max(marktwert * TISCH.tauschFaktor, preis.ok ? preis.richtpreis : 0)));
+}
+
+/** Was die Auswahlliste nennt, BEVOR ich frage: bei fremden, nicht ausgescouteten Spielern nur „rund“ (Scouting-Nebel). Nach dem Ja steht der genaue Wert da. */
+function tauschWertAnzeige(gameState: GameState, lage: Lage, playerId: string, gefragt: boolean): { wert: number; genau: boolean } {
+  const wert = tauschWertFuer(gameState, lage, playerId);
+  const spieler = spielerVon(gameState, playerId);
+  if (gefragt || lage.richtung === "kauf" || !spieler) return { wert, genau: true };
+  const anzeige = marktwertAnzeigeFuerTeam(gameState, lage.meinTeamId, spieler);
+  const marktwert = marktwertFuer(gameState, spieler);
+  if (!anzeige || anzeige.exakt || !(marktwert > 0)) return { wert, genau: true };
+  return { wert: Math.max(0.5, halbe(((anzeige.von + anzeige.bis) / 2) * (wert / marktwert))), genau: false };
+}
+
+/** Warum der Spieler nicht zu diesem Klub will, sonst `null`. */
+export type WechselWille = (zielTeamId: string, playerId: string, preis: number) => string | null;
+
+/** Die Wechselbereitschaft des normalen Kaufs (dieselbe Vorschau, dieselbe Schwelle wie im Spielergespräch). */
+export function wechselWilleFuer(gameState: GameState, saveId: string): WechselWille {
+  return (zielTeamId, playerId, preis) => {
+    try {
+      const antwort = kaufAntwortDesSpielers({ saveId, seasonId: gameState.season.id, teamId: zielTeamId, playerId, purchasePriceOverride: preis, purchasePriceOverrideReason: "angebot_vorgang" });
+      if ((antwort.acceptanceScore ?? 100) < SPIELER_NEIN_W) return "will nicht wechseln";
+      if (antwort.verdict === "reject_not_about_money") return "will nicht, am Geld liegt es nicht";
+      return null;
+    } catch {
+      return "ein Wechsel geht gerade nicht";
+    }
+  };
+}
+
+/** Warum dieser Kandidat nicht wählbar ist (unverkäuflich oder er will nicht), sonst `null`. */
+function tauschSperre(gameState: GameState, lage: Lage, kandidat: TischKandidat, will: WechselWille): string | null {
+  return kandidat.gesperrt ?? will(empfaenger(lage), kandidat.playerId, tauschWertFuer(gameState, lage, kandidat.playerId));
 }
 
 function imLaufendenAngebot(gameState: GameState, playerId: string): boolean {
   return angeboteDerSaison(gameState).some((e) => angebotLebt(e) && (e.playerId === playerId || e.tauschAbgangPlayerId === playerId));
 }
 
-export type TischKandidat = { playerId: string; chance: number; grund: string };
+export type TischKandidat = { playerId: string; chance: number; grund: string; /** Unverkäuflich: die drei Besten ihres Klubs. */ gesperrt: string | null };
 
 /**
  * Wer als Tauschspieler in Frage kommt: beim Verkauf aus dem Kader der Gegenseite (je wichtiger dort, desto seltener), beim Kauf aus meinem Kader
@@ -175,7 +233,6 @@ export function tauschKandidatenFuer(gameState: GameState, lage: Lage): TischKan
     return p ? marktwertFuer(gameState, p) : 0;
   };
   const sortiert = [...kader].sort((a, b) => wert(b.playerId) - wert(a.playerId));
-  const gegenKader = sichtFuerVerein(gameState, lage.gegenueberTeamId).rosters.filter((r) => r.teamId === lage.gegenueberTeamId).map((r) => wert(r.playerId));
   const einsaetze = new Map<string, number>(kader.map((r) => [r.playerId, spielerEinsaetze(gameState, r.playerId)]));
   const maxEinsaetze = Math.max(1, ...einsaetze.values());
   return sortiert
@@ -183,17 +240,18 @@ export function tauschKandidatenFuer(gameState: GameState, lage: Lage): TischKan
     .map((r) => {
       const platz = sortiert.indexOf(r);
       if (lage.richtung === "verkauf") {
+        if (platz < TISCH.unverkaeuflichBeste) return { playerId: r.playerId, chance: 0, grund: "einer ihrer drei Besten, unverkäuflich", gesperrt: "einer ihrer drei Besten, unverkäuflich" };
         const rang = sortiert.length > 1 ? 1 - platz / (sortiert.length - 1) : 1;
         const wichtig = 0.6 * rang + 0.4 * ((einsaetze.get(r.playerId) ?? 0) / maxEinsaetze);
         const vertrag = (r.contractLength ?? 0) <= 1 ? 10 : (r.contractLength ?? 0) >= 4 ? -5 : 0;
         const chance = Math.round(Math.max(3, Math.min(97, 100 - 95 * Math.pow(wichtig, 0.8) + vertrag)));
         const grund = wichtig >= 0.75 ? "Leistungsträger, den geben sie ungern her" : (r.contractLength ?? 0) <= 1 ? "Vertrag läuft aus" : wichtig <= 0.35 ? "Ergänzung in ihrem Kader" : "fester Platz im Kader";
-        return { playerId: r.playerId, chance, grund };
+        return { playerId: r.playerId, chance, grund, gesperrt: null };
       }
-      const schwaecher = gegenKader.length ? gegenKader.filter((w) => w < wert(r.playerId)).length / gegenKader.length : 0;
+      const schwaecher = schwaecherAnteil(gameState, lage, r.playerId);
       const chance = Math.round(Math.max(3, Math.min(95, 10 + 85 * schwaecher)));
       const grund = schwaecher >= 0.7 ? "wäre bei ihnen weit oben" : schwaecher >= 0.35 ? "würde ihren Kader ergänzen" : "davon haben sie genug bessere";
-      return { playerId: r.playerId, chance, grund };
+      return { playerId: r.playerId, chance, grund, gesperrt: null };
     });
 }
 
@@ -296,7 +354,6 @@ function startStand(gameState: GameState, lage: Lage): AngebotTischStand | null 
   if (ihr == null) return null;
   const stand = verhandlungsStandFuer(gameState, lage.kaeuferTeamId, lage.verkaeuferTeamId);
   const punkte = lage.richtung === "verkauf" ? TISCH.punkte : Math.max(1, Math.min(TISCH.punkte, Math.floor(stand.geduld / TISCH.geduldJePunkt)));
-  const name = vereinsName(gameState, lage.gegenueberTeamId);
   return {
     richtung: lage.richtung,
     punkte,
@@ -324,7 +381,7 @@ function standVon(gameState: GameState, lage: Lage): AngebotTischStand | null {
 }
 
 /** Alles, was der Tisch anzeigt. Werte der Gegenseite nur als Ergebnis, nie ihr Limit. */
-export function tischAnsicht(gameState: GameState, meinTeamId: string, ziel: TischZiel) {
+export function tischAnsicht(gameState: GameState, meinTeamId: string, ziel: TischZiel, will: WechselWille) {
   const gefunden = tischLage(gameState, meinTeamId, ziel);
   if (!gefunden.ok) return { ok: false as const, grund: gefunden.grund };
   const lage = gefunden.lage;
@@ -360,7 +417,11 @@ export function tischAnsicht(gameState: GameState, meinTeamId: string, ziel: Tis
           .filter((e) => e.playerId === lage.playerId && e.verkaeuferTeamId === meinTeamId && angebotLebt(e) && e.kiZahlung != null)
           .map((e) => ({ angebotId: e.id, team: team(e.kaeuferTeamId), betrag: e.betrag }))
       : [];
-  const kandidaten = tauschKandidatenFuer(gameState, lage).map((k) => ({ ...k, ...person(k.playerId), wert: tauschWertFuer(gameState, meinTeamId, k.playerId) }));
+  const kandidaten = tauschKandidatenFuer(gameState, lage).map((k) => {
+    const gesperrt = tauschSperre(gameState, lage, k, will);
+    const anzeige = tauschWertAnzeige(gameState, lage, k.playerId, stand.ja.includes(k.playerId));
+    return { ...k, gesperrt, chance: gesperrt ? 0 : k.chance, grund: gesperrt ?? k.grund, ...person(k.playerId), wert: anzeige.wert, wertGenau: anzeige.genau };
+  });
   const angebot = lage.angebot;
   const ausgang = stand.ausgang ?? (angebot && angebot.status === "angenommen" ? "einig" : null);
   const geschlossen = angebot != null && !angebotLebt(angebot);
@@ -395,7 +456,7 @@ export function tischAnsicht(gameState: GameState, meinTeamId: string, ziel: Tis
       bieter,
       kandidaten,
       zuschuss: zuschussLage(gameState, lage),
-      kasseFrei: lage.richtung === "kauf" ? kasseFreiFuerKauf(gameState, meinTeamId, angebot && angebotLebt(angebot) ? angebot.reserviert : 0) : null,
+      kasseFrei: kasseFreiFuerKauf(gameState, meinTeamId, lage.richtung === "kauf" && angebot && angebotLebt(angebot) ? angebot.reserviert : 0),
       gefragt: stand.gefragtRunde === stand.runde,
       fragePreis: tischFragePreis(stand.fragen),
     },
@@ -440,10 +501,11 @@ function andereAbsagen(gameState: GameState, lage: Lage, angebotId: string): Gam
 /** Bringt das Paket in die erlaubte Form; der Wert des Tauschspielers kommt immer vom Server. */
 function paketPruefen(gameState: GameState, lage: Lage, stand: AngebotTischStand, werte: TischWerte, roh: TischPaket): TischPaket {
   const tauschId = roh.tausch?.playerId ?? null;
-  const tausch: TischTausch | null = tauschId && stand.ja.includes(tauschId) && tauschKandidatenFuer(gameState, lage).some((k) => k.playerId === tauschId) ? { playerId: tauschId, wert: tauschWertFuer(gameState, lage.meinTeamId, tauschId) } : null;
+  const tausch: TischTausch | null = tauschId && stand.ja.includes(tauschId) && tauschKandidatenFuer(gameState, lage).some((k) => k.playerId === tauschId && !k.gesperrt) ? { playerId: tauschId, wert: tauschWertFuer(gameState, lage, tauschId) } : null;
   const spieler = spielerVon(gameState, lage.playerId);
   const hoechstens = spieler ? Math.max(1, marktwertFuer(gameState, spieler)) * ANGEBOT_MAX_VIELFACHES_MW : 1e6;
-  const untergrenze = tausch ? -tausch.wert + 0.5 : 0.5;
+  // Beim Kauf zahlt nie der andere Klub drauf: der Tauschspieler senkt höchstens meinen Barbetrag auf null.
+  const untergrenze = tausch ? (lage.richtung === "kauf" ? 0 : -tausch.wert + 0.5) : 0.5;
   const abloese = halbe(Math.max(untergrenze, Math.min(hoechstens - (tausch?.wert ?? 0), Number(roh.abloese) || 0)));
   const raten = werte.ratenErlaubt && abloese > 0 ? (([0, 1, 2] as const).find((n) => n === roh.raten) ?? 0) : 0;
   const weiterverkauf = werte.klauselnErlaubt ? Math.max(0, Math.min(30, Math.round((Number(roh.weiterverkauf) || 0) / 5) * 5)) : 0;
@@ -638,6 +700,11 @@ function ausstiegOderAntwort(gameState: GameState, angebot: AngebotVorgangRecord
   return antwortDerVerkaeuferKi(gameState, angebot, null);
 }
 
+/** Zahle ich beim Verkauf mit Tausch drauf, muss das Geld da sein. */
+function kannDraufzahlen(gameState: GameState, lage: Lage, betrag: number): boolean {
+  return betrag <= 0 || betrag <= kasseFreiFuerKauf(gameState, lage.meinTeamId, 0) + 1e-9;
+}
+
 function kaufFrei(gameState: GameState, teamId: string, eigene: number): number {
   return (gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) - (kaufReserviertGesamt(gameState, teamId) - eigene);
 }
@@ -656,7 +723,7 @@ function frageAntwort(gameState: GameState, lage: Lage, stand: AngebotTischStand
     return wort === "viel" || wort === "spuerbar" ? "Ein Anteil am Weiterverkauf tut uns richtig weh." : "Beim Weiterverkauf lässt sich reden.";
   }
   if (frage === "tauschwunsch") {
-    const bester = tauschKandidatenFuer(gameState, lage).sort((a, b) => b.chance - a.chance)[0];
+    const bester = tauschKandidatenFuer(gameState, lage).filter((k) => !k.gesperrt).sort((a, b) => b.chance - a.chance)[0];
     const name = bester ? spielerVon(gameState, bester.playerId)?.name : null;
     if (lage.richtung === "kauf") return name ? `Für ${name} würden wir uns interessieren.` : "Von euch brauchen wir niemanden.";
     return name ? `${name} könnten wir am ehesten entbehren.` : "Von unseren Leuten geben wir keinen her.";
@@ -671,7 +738,7 @@ function frageAntwort(gameState: GameState, lage: Lage, stand: AngebotTischStand
 }
 
 /** Ein Zug am Tisch. Rein: liefert den neuen Spielstand oder den Grund, warum er nicht geht. */
-export function tischZug(gameState: GameState, meinTeamId: string, ziel: TischZiel, zug: TischZugEingabe): TischZugErgebnis {
+export function tischZug(gameState: GameState, meinTeamId: string, ziel: TischZiel, zug: TischZugEingabe, will: WechselWille): TischZugErgebnis {
   const gefunden = tischLage(gameState, meinTeamId, ziel);
   if (!gefunden.ok) return { ok: false, grund: gefunden.grund };
   const lage = gefunden.lage;
@@ -692,10 +759,21 @@ export function tischZug(gameState: GameState, meinTeamId: string, ziel: TischZi
     if (stand.letztes) return { ok: false, grund: "letztes_angebot" };
     const werte = tischWerte(gameState, lage, stand.ihr);
     const paket = paketPruefen(gameState, lage, stand, werte, zug.paket);
+    const mit = paket.tausch ? tauschKandidatenFuer(gameState, lage).find((k) => k.playerId === paket.tausch!.playerId) : null;
+    if (mit && tauschSperre(gameState, lage, mit, will)) return { ok: false, grund: "tausch_will_nicht" };
+    if (lage.richtung === "verkauf" && !kannDraufzahlen(gameState, lage, -paket.abloese)) return { ok: false, grund: "budget_reicht_nicht" };
     return lage.richtung === "verkauf" ? legenVerkauf(gameState, lage, stand, paket, werte) : legenKauf(gameState, lage, stand, paket, werte);
   }
   if (zug.art === "einschlagen") {
     if (!angebot) return { ok: false, grund: "erst_bieten" };
+    // Beim Handschlag noch einmal: will der Tauschspieler noch, und kann ich draufzahlen?
+    const mitId = angebot.tauschAbgangPlayerId;
+    if (mitId && stand.tauschWert != null) {
+      const mit = tauschKandidatenFuer(gameState, lage).find((k) => k.playerId === mitId);
+      // Der Spieler steht im laufenden Angebot und fehlt deshalb in der Liste: seine Bereitschaft wird trotzdem geprüft.
+      if (mit?.gesperrt || will(empfaenger(lage), mitId, stand.tauschWert)) return { ok: false, grund: "tausch_will_nicht" };
+      if (lage.richtung === "verkauf" && !kannDraufzahlen(gameState, lage, stand.tauschWert - angebot.betrag)) return { ok: false, grund: "budget_reicht_nicht" };
+    }
     const einig: AngebotTischStand = { ...stand, ausgang: "einig", spruch: "Abgemacht. Hand drauf.", log: [...stand.log, { runde: stand.runde, mein: stand.ihr, ihr: stand.ihr }] };
     if (lage.richtung === "verkauf") {
       const ja = antworteAlsVerkaeufer(gameState, meinTeamId, angebot.id, { art: "annehmen" });
@@ -703,7 +781,7 @@ export function tischZug(gameState: GameState, meinTeamId: string, ziel: TischZi
       return { ok: true, angebotId: angebot.id, gameState: mitGeduld(andereAbsagen(ersetze(ja.gameState, { ...ja.angebot, tisch: einig }), lage, angebot.id), lage, stand.punkte) };
     }
     if (angebot.status !== "gegenforderung" || angebot.gegenBetrag == null) return { ok: false, grund: "nicht_mehr_offen" };
-    const tauschWert = angebot.tauschAbgangPlayerId ? (stand.tauschWert ?? tauschWertFuer(gameState, meinTeamId, angebot.tauschAbgangPlayerId)) : 0;
+    const tauschWert = angebot.tauschAbgangPlayerId ? (stand.tauschWert ?? tauschWertFuer(gameState, lage, angebot.tauschAbgangPlayerId)) : 0;
     const raten = angebot.gegenRaten ?? angebot.raten ?? 0;
     const sofort = angebot.gegenRaten != null || angebot.gegenSofort != null ? (angebot.gegenSofort ?? angebot.gegenBetrag) : (angebot.sofort ?? angebot.gegenBetrag);
     const plan = ratenFuerAngebot(gameState, angebot.gegenBetrag, raten, sofort);
@@ -743,6 +821,7 @@ export function tischZug(gameState: GameState, meinTeamId: string, ziel: TischZi
   if (zug.art === "tausch_fragen") {
     const kandidat = tauschKandidatenFuer(gameState, lage).find((k) => k.playerId === zug.playerId);
     if (!kandidat) return { ok: false, grund: "nicht_verfuegbar" };
+    if (tauschSperre(gameState, lage, kandidat, will)) return { ok: false, grund: "tausch_will_nicht" };
     if (stand.ja.includes(zug.playerId) || stand.nein.includes(zug.playerId)) return { ok: false, grund: "schon_gefragt" };
     if (stand.punkte <= 1) return { ok: false, grund: "keine_punkte" };
     const fenster = `${gameState.season.id}|${Number(gameState.season.currentMatchday) <= (mittelSpieltagNummer(gameState) ?? 0) ? "a" : "b"}`;
@@ -767,7 +846,7 @@ export function tischZug(gameState: GameState, meinTeamId: string, ziel: TischZi
     const betrag = Math.max(angebot.betrag, halbe(zielBetrag));
     const faktor = angebot.betrag > 0 ? betrag / angebot.betrag : 1;
     const budget = kiKaeuferBudget(gameState, lage.kaeuferTeamId, angebot.reserviert);
-    const tauschWert = angebot.tauschAbgangPlayerId ? (stand.tauschWert ?? tauschWertFuer(gameState, meinTeamId, angebot.tauschAbgangPlayerId)) : 0;
+    const tauschWert = angebot.tauschAbgangPlayerId ? (stand.tauschWert ?? tauschWertFuer(gameState, lage, angebot.tauschAbgangPlayerId)) : 0;
     const sofort = angebot.sofort != null ? r2(angebot.sofort * faktor) : betrag;
     const neuReserve = reserve(gameState, betrag, angebot.raten ?? 0, sofort, tauschWert);
     const geht = neuReserve <= Math.min(budget.kasseFrei, budget.jahresRahmen) + 1e-9;

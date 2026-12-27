@@ -20,7 +20,7 @@ import {
 } from "@/lib/market/angebot-vorgang";
 import { legeVorvertragAn, vorvertragWunsch, zieheVorvertragZurueck } from "@/lib/market/vorvertrag";
 import { verschleiereWunsch } from "@/lib/market/richtpreis-nebel";
-import { tischAnsicht, tischLage, tischZug, type TischZugEingabe } from "@/lib/market/angebots-tisch-zug";
+import { tischAnsicht, tischLage, tischZug, wechselWilleFuer, type TischZugEingabe } from "@/lib/market/angebots-tisch-zug";
 import { spielerGespraechLesen, spielerGespraechRunde, type SpielerAktion } from "@/lib/market/spieler-gespraech";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -175,12 +175,12 @@ export async function POST(request: Request) {
     }
 
     if (aktion === "tisch_ansicht") {
-      const sicht = tischAnsicht(gameState, teamId, tischZiel);
+      const sicht = tischAnsicht(gameState, teamId, tischZiel, wechselWilleFuer(gameState, saveId));
       return NextResponse.json(sicht.ok ? { success: true, ansicht: sicht.ansicht } : { success: false, error: sicht.grund });
     }
     if (aktion === "tisch_zug") {
       if (!body.zug?.art) return NextResponse.json({ success: false, error: "zug ist noetig." }, { status: 400 });
-      const gezogen = tischZug(gameState, teamId, tischZiel, body.zug);
+      const gezogen = tischZug(gameState, teamId, tischZiel, body.zug, wechselWilleFuer(gameState, saveId));
       if (!gezogen.ok) return NextResponse.json({ success: false, error: gezogen.grund }, { status: 409 });
       inEinemZug(saveId, () => {
         persistence.saveSingleplayerState(saveId, gezogen.gameState, { status: save.status });
@@ -194,7 +194,7 @@ export async function POST(request: Request) {
       });
       notifyRoomGameplayWrite(writeAuth, { saveId, teamId, action: alsVerkaeufer ? "transfermarkt_sell" : "transfermarkt_buy", eventType: "transfer_completed", affectedViews: ["team", "market", "inbox"], dryRun: false, success: true });
       const neu = persistence.getSaveById(saveId)?.gameState ?? gezogen.gameState;
-      const sicht = tischAnsicht(neu, teamId, { angebotId: gezogen.angebotId, playerId: tischZiel.playerId });
+      const sicht = tischAnsicht(neu, teamId, { angebotId: gezogen.angebotId, playerId: tischZiel.playerId }, wechselWilleFuer(neu, saveId));
       return NextResponse.json({ success: true, angebotId: gezogen.angebotId, ansicht: sicht.ok ? sicht.ansicht : null });
     }
 

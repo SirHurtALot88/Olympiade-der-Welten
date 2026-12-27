@@ -28,9 +28,18 @@ sie schlagen ein. Sind die Punkte weg: über 25 % Abstand stehen sie auf (Sperre
 - **Druck machen:** einmal je Verhandlung; beim Verkauf mit zwei Bietern kostenlos („zwei Bieter ausspielen“).
 - **Klub zahlt Gehalt bis Sommer** (nur Kauf, Gehalt je Spieltag, vor der Saisonmitte): der abgebende Klub trägt 50 % vom Wechsel bis Saisonende,
   gebucht je Spieltag als Klausel `gehalt_zuschuss`.
-- **Tauschspieler:** zählt 0,95 × Mitte des sichtbaren Marktwerts (Scouting-Nebel), in beiden Richtungen gibt ihn der Käufer
-  ab (`tauschAbgangPlayerId`). Chance je Spieler: beim Verkauf sinkt sie mit der Wichtigkeit im Kader der Gegenseite, beim Kauf steigt sie, je
-  stärker er im Vergleich zu ihrem Kader ist. Gewürfelt wird mit derselben Zahl; ein Nein kostet 1 Punkt.
+- **Tauschspieler:** in beiden Richtungen gibt ihn der Käufer ab (`tauschAbgangPlayerId`). Chance je Spieler: beim Verkauf sinkt sie mit der Wichtigkeit im
+  Kader der Gegenseite, beim Kauf steigt sie, je stärker er im Vergleich zu ihrem Kader ist. Gewürfelt wird mit derselben Zahl; ein Nein kostet 1 Punkt.
+
+## Tauschspieler: Wert, Sperren, Wille (27.12., niemand zahlt klar drauf)
+
+- **Verkauf (sie geben ihn):** er zählt ihren Preis wie beim normalen Kauf (`preisFuerKaeufer`), mindestens 0,95 × Marktwert. Vorher zählte 0,95 × Marktwert,
+  Stammspieler waren so um bis zu rund 60 C unter ihrem Preis zu haben. Vor dem Ja steht bei Fremden nur „rund“, danach der genaue Wert.
+- **Kauf (ich gebe ihn):** 0,5 bis 0,95 × Marktwert, je nachdem, wie viele in ihrem Kader schwächer sind. Die Ablöse fällt höchstens auf 0, der Klub zahlt nie drauf.
+- **Unverkäuflich:** die drei Besten (Marktwert) der Gegenseite, grau in der Liste.
+- **Wille:** dieselbe Vorschau wie beim normalen Kauf (`kaufAntwortDesSpielers`, unter `SPIELER_NEIN_W` oder „am Geld liegt es nicht“ = nein). Geprüft in der
+  Liste, beim Fragen, beim Hinlegen und noch einmal beim Handschlag. `tischZug`/`tischAnsicht` verlangen die Prüfung als Argument (`wechselWilleFuer`).
+- Zahle ich beim Verkauf drauf, muss das Geld in der Kasse sein.
 
 Klauseln und Raten sind die vorhandenen (`verhandlung.md`, `vertrags-punkte.md`); es gibt keine zweite Kauf-Rechnung. Gebucht wird wie bisher im
 Transferfenster.

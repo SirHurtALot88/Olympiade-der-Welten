@@ -12,8 +12,12 @@ vi.mock("@/lib/finance/vorstand-budgetfreigabe", async (importOriginal) => ({
 }));
 
 import { TISCH, tischBetrag, tischNeinFolge, tischPaketWert, tischPreis, type TischPaket, type TischWerte } from "@/lib/market/angebots-tisch";
-import { tischAnsicht, tischLage, tischZug } from "@/lib/market/angebots-tisch-zug";
+import { tischAnsicht as ansichtMit, tischLage, tischZug as zugMit, type WechselWille } from "@/lib/market/angebots-tisch-zug";
 import { bucheKlauseln, registriereGehaltZuschuss } from "@/lib/finance/klauseln-buchung";
+
+const willig: WechselWille = () => null;
+const tischAnsicht = (gs: Parameters<typeof ansichtMit>[0], team: string, ziel: Parameters<typeof ansichtMit>[2], will: WechselWille = willig) => ansichtMit(gs, team, ziel, will);
+const tischZug = (gs: Parameters<typeof zugMit>[0], team: string, ziel: Parameters<typeof zugMit>[2], zug: Parameters<typeof zugMit>[3], will: WechselWille = willig) => zugMit(gs, team, ziel, zug, will);
 
 const MD = Array.from({ length: 20 }, (_, i) => `season-2-md-${i + 1}`);
 const stempel = () => ({ seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" });
@@ -21,7 +25,7 @@ const stempel = () => ({ seasonId: "season-2", wechsel: [{ ab: null, format: "ne
 function spielstand(opt: { tisch?: boolean; angebote?: unknown[]; cashK?: number; cashM?: number } = {}) {
   const aktuell = 4;
   const team = (teamId: string, cash: number, mensch = false) => ({ teamId, name: `Team ${teamId}`, shortCode: teamId, cash, humanControlled: mensch });
-  const spieler = ["p1", "p2", "k1", "k2", "k3", "m1", "m2"].map((id, i) => ({ id, name: id.toUpperCase(), marketValue: 18 - i, className: "Sprinter" }));
+  const spieler = ["p1", "p2", "k1", "k2", "k3", "m1", "m2", "k4", "k5"].map((id, i) => ({ id, name: id.toUpperCase(), marketValue: 18 - i, className: "Sprinter" }));
   const platz = (playerId: string, teamId: string, contractLength = 3) => ({ id: `r-${playerId}`, playerId, teamId, contractLength, salary: 4 });
   return {
     gamePhase: "season_active",
@@ -45,7 +49,7 @@ function spielstand(opt: { tisch?: boolean; angebote?: unknown[]; cashK?: number
       kaufVormerkungen: [],
       angebote: opt.angebote ?? [],
     },
-    rosters: [platz("p1", "V1"), platz("p2", "M1"), platz("k1", "K1"), platz("k2", "K1", 1), platz("k3", "K1"), platz("m1", "M1"), platz("m2", "M1")],
+    rosters: [platz("p1", "V1"), platz("p2", "M1"), platz("k1", "K1"), platz("k2", "K1", 1), platz("k3", "K1"), platz("k4", "K1"), platz("k5", "K1"), platz("m1", "M1"), platz("m2", "M1")],
     teams: [team("M1", opt.cashM ?? 200, true), team("K1", opt.cashK ?? 200), team("V1", 80)],
     players: spieler,
     teamIdentities: [],
@@ -122,7 +126,7 @@ describe("Verhandlungstisch: Verkauf an eine KI", () => {
     expect(a.ansicht.stand.punkte).toBe(TISCH.punkte);
     expect(a.ansicht.stand.ihr).toBe(10);
     expect(JSON.stringify(a.ansicht)).not.toContain('"kiZahlung"');
-    expect(a.ansicht.kandidaten.map((k) => k.playerId).sort()).toEqual(["k1", "k2", "k3"]);
+    expect(a.ansicht.kandidaten.map((k) => k.playerId).sort()).toEqual(["k1", "k2", "k3", "k4", "k5"]);
   });
 
   it("Gegenangebot: der angezeigte Preis wird gebucht, ihr Angebot sinkt nie", () => {
@@ -193,7 +197,7 @@ describe("Verhandlungstisch: Verkauf an eine KI", () => {
 
   it("Tauschspieler: die Antwort steht mit der Chance fest, ein Nein kostet einen Punkt", () => {
     let gs = spielstand({ angebote: [kiAngebot()] });
-    for (const playerId of ["k1", "k2", "k3"]) {
+    for (const playerId of ["k4", "k5"]) {
       const vorher = angebote(gs)[0]!.tisch?.punkte ?? 5;
       const r = tischZug(gs, "M1", ziel, { art: "tausch_fragen", playerId });
       expect(r.ok).toBe(true);
@@ -206,8 +210,59 @@ describe("Verhandlungstisch: Verkauf an eine KI", () => {
   });
 
   it("ein Tauschspieler, der nicht zugesagt hat, kommt nicht ins Paket", () => {
-    const r = tischZug(spielstand({ angebote: [kiAngebot()] }), "M1", ziel, { art: "legen", paket: paket(8, { tausch: { playerId: "k1", wert: 99 } }) });
+    const r = tischZug(spielstand({ angebote: [kiAngebot()] }), "M1", ziel, { art: "legen", paket: paket(8, { tausch: { playerId: "k4", wert: 99 } }) });
     expect(r.ok && angebote(r.gameState)[0]!.tauschAbgangPlayerId).toBeFalsy();
+  });
+});
+
+describe("Verhandlungstisch: Tauschspieler", () => {
+  /** Ein Ja zu k4 steht schon fest. */
+  const mitJa = (opt: Parameters<typeof spielstand>[0] = {}) =>
+    spielstand({ ...opt, angebote: [kiAngebot({ tisch: { richtung: "verkauf", punkte: 5, runde: 1, ihr: 10, start: 10, letzterWert: null, letztes: false, fragen: 0, gefragtRunde: 0, weiss: [], druck: false, druckPlus: 0, nein: [], ja: ["k4"], zuschussAnteil: 0, log: [], spruch: "", ausgang: null } })] });
+  const k4 = paket(-10, { tausch: { playerId: "k4", wert: 0 } });
+  const weigert: WechselWille = (team, playerId) => (playerId === "k4" && team === "M1" ? "will nicht wechseln" : null);
+
+  it("die drei Besten ihres Klubs sind unverkäuflich", () => {
+    const a = tischAnsicht(mitJa(), "M1", ziel);
+    if (!a.ok) throw new Error(a.grund);
+    expect(a.ansicht.kandidaten.filter((k) => k.gesperrt).map((k) => k.playerId).sort()).toEqual(["k1", "k2", "k3"]);
+    expect(tischZug(mitJa(), "M1", ziel, { art: "tausch_fragen", playerId: "k1" })).toMatchObject({ ok: false, grund: "tausch_will_nicht" });
+  });
+
+  it("ihr Spieler zählt so viel, wie sie beim normalen Kauf verlangen, nicht den Marktwert", () => {
+    const r = tischZug(mitJa(), "M1", ziel, { art: "legen", paket: k4 });
+    if (!r.ok) throw new Error(r.grund);
+    // Marktwert 11, verlangter Preis 20 (Verkäufer-KI): gebucht wird mit 20.
+    expect(angebote(r.gameState)[0]!.tisch.tauschWert).toBe(20);
+  });
+
+  it("wer nicht will, ist grau, nicht wählbar und kommt nicht ins Paket", () => {
+    const a = tischAnsicht(mitJa(), "M1", ziel, weigert);
+    if (!a.ok) throw new Error(a.grund);
+    expect(a.ansicht.kandidaten.find((k) => k.playerId === "k4")).toMatchObject({ gesperrt: "will nicht wechseln", chance: 0 });
+    expect(tischZug(mitJa(), "M1", ziel, { art: "legen", paket: k4 }, weigert)).toMatchObject({ ok: false, grund: "tausch_will_nicht" });
+  });
+
+  it("beim Handschlag wird noch einmal gefragt", () => {
+    const hingelegt = tischZug(mitJa(), "M1", ziel, { art: "legen", paket: paket(5, { tausch: { playerId: "k4", wert: 0 } }) });
+    if (!hingelegt.ok || angebote(hingelegt.gameState)[0]!.status !== "offen") throw new Error("kein offenes Paket");
+    expect(tischZug(hingelegt.gameState, "M1", ziel, { art: "einschlagen" }, weigert)).toMatchObject({ ok: false, grund: "tausch_will_nicht" });
+    expect(tischZug(hingelegt.gameState, "M1", ziel, { art: "einschlagen" })).toMatchObject({ ok: true });
+  });
+
+  it("draufzahlen geht nur mit Geld in der Kasse", () => {
+    expect(tischZug(mitJa({ cashM: 2 }), "M1", ziel, { art: "legen", paket: k4 })).toMatchObject({ ok: false, grund: "budget_reicht_nicht" });
+  });
+
+  it("mein Spieler zählt nur, soweit sie ihn brauchen; beim Kauf zahlt nie der andere Klub drauf", () => {
+    const gs = spielstand();
+    const a = tischAnsicht(gs, "M1", { playerId: "p1" });
+    if (!a.ok) throw new Error(a.grund);
+    for (const k of a.ansicht.kandidaten) {
+      const marktwert = (k.mwVon + k.mwBis) / 2;
+      expect(k.wert).toBeLessThanOrEqual(Math.round(marktwert * TISCH.tauschFaktor * 2) / 2);
+      expect(k.wert).toBeGreaterThanOrEqual(Math.floor(marktwert * TISCH.tauschMindest));
+    }
   });
 });
 

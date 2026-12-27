@@ -173,12 +173,13 @@
 .atisch .ausw b { display: flex; align-items: center; gap: calc(var(--u) * 0.35); font-size: calc(var(--u) * 1.15); line-height: 1.1; }
 .atisch .ausw b .class-icon { width: calc(var(--u) * 1.2); height: calc(var(--u) * 1.2); }
 .atisch .ausw small { display: block; color: var(--leise); font-size: calc(var(--u) * 0.95); line-height: 1.15; }
-.atisch .ausw em { font-style: normal; color: var(--leise); white-space: nowrap; }
+.atisch .ausw em { font-style: normal; color: var(--leise); white-space: nowrap; text-align: right; }
 .atisch .ausw strong { font-size: calc(var(--u) * 1.6); text-align: right; white-space: nowrap; }
 .atisch .ausw .g strong { color: var(--gruen); }
 .atisch .ausw .o strong { color: var(--orange); }
 .atisch .ausw .r strong { color: var(--rot); }
 .atisch .ausw .nein strong { color: var(--rot); }
+.atisch .ausw .zu img { filter: grayscale(1); }
 
 @media (max-aspect-ratio: 1/1) {
   .atisch { overflow: auto; }
