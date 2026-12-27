@@ -161,3 +161,46 @@
   .skal .skal-kurzkarten,
   .skal .skal-grosskarten { grid-template-rows: none; grid-auto-rows: minmax(9em, auto); }
 }
+
+/* Deine Ansage (Mockup Ansicht 3, linke Spalte) */
+.skal .skal-ansagetafel { overflow: auto; }
+.skal .skal-ansagen { display: flex; flex-direction: column; gap: 0.5em; flex: 0 1 auto; min-height: 0; }
+.skal button.skal-ansage { flex: 0 1 8.4em; min-height: 5.4em; display: grid; grid-template-columns: 4.2em minmax(0, 1fr); align-items: center; gap: 0.7em; padding: 0.45em 0.8em; border: 1px solid var(--skal-linie2); border-radius: 0.45em; background: #151c29; }
+.skal button.skal-ansage:hover:not(:disabled) { border-color: var(--skal-gold); }
+.skal button.skal-ansage[aria-pressed="true"] { border-color: var(--skal-gold); background: rgba(240, 195, 90, 0.16); }
+.skal .skal-ansagen.is-gewaehlt button.skal-ansage[aria-pressed="false"] { opacity: 0.45; }
+.skal .skal-ansagen.is-gewaehlt button.skal-ansage[aria-pressed="false"]:hover:not(:disabled) { opacity: 0.8; }
+.skal button.skal-ansage.is-still { flex: 0 0 auto; min-height: 3.2em; display: block; color: var(--skal-leise); font-weight: 600; }
+.skal .skal-ansagebild { display: flex; align-items: center; justify-content: center; }
+.skal .skal-ansageportrait { width: 3.8em; height: 3.8em; object-fit: cover; border-radius: 0.4em; border: 1px solid var(--skal-linie2); }
+.skal .skal-ansagetext { display: flex; flex-direction: column; gap: 0.15em; min-width: 0; }
+.skal .skal-ansagetext b { font-size: 1.15em; line-height: 1.2; }
+.skal .skal-ansagetext small { color: var(--skal-leise); font-size: 0.92em; }
+.skal .skal-ansagetext small i { font-style: normal; margin-left: 0.4em; border: 1px solid var(--skal-linie2); border-radius: 0.3em; padding: 0 0.4em; color: var(--skal-creme); white-space: nowrap; }
+.skal .skal-ansage.is-mut-mutig .skal-ansagetext small i { border-color: var(--stufe-orange); color: var(--stufe-orange); }
+.skal .skal-ansage.is-mut-sicher .skal-ansagetext small i { border-color: var(--stufe-gruen); color: var(--stufe-gruen); }
+.skal .skal-ansagefolge { display: flex; flex-wrap: wrap; gap: 0 0.8em; }
+.skal .skal-ansagefolge .is-gut { color: var(--stufe-gruen); }
+.skal .skal-ansagefolge .is-schlecht { color: var(--stufe-orange); }
+.skal .skal-ansagehinweis { flex: none; color: var(--skal-leise); font-size: 0.95em; line-height: 1.35; }
+.skal .skal-gegneransage { flex: none; border-left: 3px solid var(--skal-gold); padding-left: 0.6em; color: var(--skal-creme); font-size: 0.95em; }
+.skal .skal-blatt { flex: none; background: #e8dcbc; color: #231d12; border-radius: 0.3em; padding: 0.55em 0.8em 0.65em; display: flex; flex-direction: column; gap: 0.2em; transform: rotate(-0.6deg); box-shadow: 0 0.4em 1.2em rgba(0, 0, 0, 0.5); }
+.skal .skal-blatt > span { font-size: 0.82em; font-weight: 700; border-bottom: 1px solid rgba(35, 29, 18, 0.3); padding-bottom: 0.15em; }
+.skal .skal-blatt b { font: italic 400 1.35em/1.15 var(--schrift-haus); }
+.skal .skal-blatt p { font-size: 0.95em; line-height: 1.3; }
+.skal .skal-launen { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: 0.5em; }
+.skal .skal-launen p { display: flex; justify-content: space-between; align-items: center; gap: 0.6em; padding: 0.45em 0.75em; border-radius: 0.4em; background: #151c29; }
+.skal .skal-launen span { font-weight: 700; }
+.skal .skal-launen b { font-size: 1.15em; }
+.skal .skal-launen .is-gut b { color: var(--stufe-gruen); }
+.skal .skal-launen .is-schlecht b { color: var(--stufe-orange); }
+.skal .skal-zurliste { flex: none; margin-top: auto; }
+
+/* „Die Saison läuft“ (Mockup Ansicht 7) */
+.skal.skal-lauf { position: fixed; inset: 0; z-index: 400; height: auto; background: rgba(4, 6, 10, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6em; padding: 0 3em; text-align: center; }
+.skal.skal-lauf h2 { font: italic 400 3.2em/1.1 var(--schrift-haus); color: #eef2f8; }
+.skal.skal-lauf .skal-wochen { width: min(100%, 108em); }
+.skal.skal-lauf .skal-blocktitel { text-align: center; }
+.skal.skal-lauf button.skal-woche { pointer-events: none; }
+.skal.skal-lauf .skal-woche.is-jetzt { box-shadow: 0 0 1.2em rgba(240, 195, 90, 0.55); }
+.skal.skal-lauf p { color: var(--skal-leise); font-size: 1.35em; min-height: 1.6em; }

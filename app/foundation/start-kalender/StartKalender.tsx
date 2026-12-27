@@ -8,10 +8,13 @@
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import { AnsageListe, type AnsageAnzeige } from "@/app/foundation/start-kalender/Ansage";
+import { KalenderWochen } from "@/app/foundation/start-kalender/KalenderWochen";
+import { Bild, punkteText } from "@/app/foundation/start-kalender/teile";
+import { SaisonLauf } from "@/app/foundation/start-kalender/SaisonLauf";
 import type { KartenAktion, KartenInhalt } from "@/app/foundation/start-kalender/karten-inhalt";
 import type { AngestossenZeile } from "@/lib/foundation/start-kalender/angestossen";
-import type { KalenderBlock, KalenderZelle, StartKalenderModell } from "@/lib/foundation/start-kalender/modell";
+import type { StartKalenderModell } from "@/lib/foundation/start-kalender/modell";
 import { zonenKlasse, ZONEN_WORT, type LigaZeile, type NaechsterSpieltag } from "@/lib/foundation/startseite-modern";
 import type { StartSpieler } from "@/lib/foundation/startseite-neu";
 
@@ -35,6 +38,11 @@ export type StartKalenderProps = {
   spielerBild: (playerId: string) => { src: string | null; kuerzel: string };
   assistentin: { bild: string | null; satz: string; ruhen: string[] } | null;
   assistentinKarte: ReactNode;
+  /** `null`: diese Woche gibt es keine Ansage (kein Spieltag, oder das Spiel kennt sie nicht). */
+  ansage: AnsageAnzeige | null;
+  /** Kalender läuft seit dieser Woche bis heute („Die Saison läuft“), `null` = keine Einblendung. */
+  laufVon: number | null;
+  onLaufEnde: () => void;
   meldung: string | null;
   gesperrt: boolean;
   onAktion: (aktion: KartenAktion, inhalt: KartenInhalt) => void;
@@ -76,26 +84,6 @@ function useVolleFlaeche(ref: React.RefObject<HTMLDivElement | null>) {
   }, [ref]);
 }
 
-function Bild({ src, kuerzel, className }: { src: string | null; kuerzel: string; className: string }) {
-  const leer = (
-    <span aria-hidden="true" className={`${className} skal-leer`}>
-      {kuerzel}
-    </span>
-  );
-  return src ? <OptimizedMediaImage src={src} alt="" className={className} loading="eager" fallback={leer} /> : leer;
-}
-
-const punkteText = (wert: number) => wert.toLocaleString("de-DE", { maximumFractionDigits: 1 });
-const BLOCK_REIHE: KalenderBlock[] = ["preseason", "hinrunde", "winter", "rueckrunde", "postseason"];
-const PAUSEN_ZEICHEN: Record<string, string> = { preseason: "✎", winter: "❄", postseason: "★" };
-
-function blockTitel(block: KalenderBlock, zellen: KalenderZelle[]): string {
-  if (block === "preseason") return "Preseason";
-  if (block === "winter") return "Winterpause";
-  if (block === "postseason") return "Postseason";
-  return `Spieltag ${zellen[0]?.spieltag} bis ${zellen.at(-1)?.spieltag}`;
-}
-
 function Kalender({ modell, offeneKarten }: { modell: StartKalenderModell; offeneKarten: number }) {
   const [gewaehlt, setGewaehlt] = useState<number | null>(null);
   const zelle = modell.zellen.find((z) => z.nr === (gewaehlt ?? modell.aktuellNr)) ?? modell.zellen[0];
@@ -106,45 +94,7 @@ function Kalender({ modell, offeneKarten }: { modell: StartKalenderModell; offen
         <small>Klick eine Woche an</small>
         <span className="skal-countdown">{modell.countdown}</span>
       </header>
-      <div className="skal-wochen">
-        {BLOCK_REIHE.map((block) => {
-          const zellen = modell.zellen.filter((z) => z.block === block);
-          if (zellen.length === 0) return null;
-          return (
-            <div key={block} className={`skal-block is-${block}`} style={{ flexGrow: zellen.length }}>
-              <span className="skal-blocktitel">{blockTitel(block, zellen)}</span>
-              <div>
-                {zellen.map((z) => (
-                  <button
-                    type="button"
-                    key={z.nr}
-                    className={`skal-woche is-${z.stand}${z.nr === zelle?.nr ? " is-wahl" : ""}${z.derby ? " is-derby" : ""}`}
-                    aria-label={`${z.titel}${z.auskunft.length ? `: ${z.auskunft.join(", ")}` : ""}`}
-                    aria-pressed={z.nr === zelle?.nr}
-                    title={z.auskunft.join(" · ")}
-                    onClick={() => setGewaehlt(z.nr)}
-                  >
-                    {z.hinweis || (z.stand === "jetzt" && offeneKarten > 0) ? <i aria-hidden="true">!</i> : null}
-                    {z.spieltag != null ? (
-                      <>
-                        {z.gegner ? <Bild src={z.gegner.logoUrl} kuerzel={z.gegner.logoInitials} className="skal-zlogo" /> : <span className="skal-zlogo skal-leer" />}
-                        <b>{z.spieltag}</b>
-                        <em className={z.punkte != null && z.punkte >= 4 ? "is-gut" : ""}>
-                          {z.punkte != null ? `+${punkteText(z.punkte)}` : z.stand === "jetzt" ? "jetzt" : z.derby ? "Derby" : " "}
-                        </em>
-                      </>
-                    ) : (
-                      <span className="skal-zeichen" aria-hidden="true">
-                        {PAUSEN_ZEICHEN[z.block]}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <KalenderWochen zellen={modell.zellen} wahlNr={zelle?.nr} offeneKarten={offeneKarten} onWahl={setGewaehlt} />
       {zelle ? (
         <div className="skal-auskunft" data-testid="start-wochenauskunft">
           <b>{zelle.titel}</b>
@@ -219,11 +169,39 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
             ))}
           </div>
           {ruhen.length > 0 ? <p className="skal-still">Deine Assistentin schont: {ruhen.slice(0, 3).join(", ")}{ruhen.length > 3 ? ` und ${ruhen.length - 3} weitere` : ""}.</p> : null}
+          {props.ansage?.gegner && props.sicht === "start" ? <p className="skal-gegneransage">{props.ansage.gegner}</p> : null}
+          {props.ansage && props.sicht === "start" ? (
+            <button type="button" className="skal-knopf is-gold" data-testid="start-ansage-machen" onClick={() => props.onSicht("woche")}>
+              {ansageKnopfText(props.ansage)}
+            </button>
+          ) : null}
           <button type="button" className="skal-knopf" onClick={() => props.onAnsicht("lineup")}>
             Einsatzliste ansehen
           </button>
         </>
       )}
+    </section>
+  );
+}
+
+function ansageKnopfText(a: AnsageAnzeige): string {
+  if (a.gewaehlt === "nichts") return "Heute ohne Ansage";
+  return a.gewaehlt ? "Deine Ansage steht" : a.offen ? "Ansage machen" : "Ansage ansehen";
+}
+
+/** Linke Spalte von „Deine Woche“: die Ansage, darunter geht es zur Einsatzliste. */
+function DeineAnsage({ props, a }: { props: StartKalenderProps; a: AnsageAnzeige }) {
+  const n = props.naechstes;
+  return (
+    <section className="skal-tafel skal-ansagetafel" data-testid="deine-ansage" aria-label="Deine Ansage">
+      <header>
+        <h2>Deine Ansage</h2>
+        <small>eine je Spieltag, wenn du willst</small>
+      </header>
+      <AnsageListe a={a} />
+      <button type="button" className="skal-knopf skal-zurliste" onClick={() => props.onAnsicht("lineup")}>
+        Einsatzliste ansehen{n?.gegner ? ` · gegen ${n.gegner.name}` : ""}
+      </button>
     </section>
   );
 }
@@ -373,7 +351,7 @@ export default function StartKalender(props: StartKalenderProps) {
         </>
       ) : (
         <div className="skal-raster is-woche">
-          <NaechstesSpiel props={props} />
+          {props.ansage ? <DeineAnsage props={props} a={props.ansage} /> : <NaechstesSpiel props={props} />}
           <section className="skal-tafel skal-deine" data-testid="deine-woche" aria-label="Deine Woche">
             <header>
               <h2>Das braucht dich</h2>
@@ -400,6 +378,7 @@ export default function StartKalender(props: StartKalenderProps) {
           <div className="skal-rechts">{props.assistentinKarte}</div>
         </div>
       )}
+      {props.laufVon != null ? <SaisonLauf modell={props.modell} von={props.laufVon} onEnde={props.onLaufEnde} /> : null}
     </div>
   );
 }

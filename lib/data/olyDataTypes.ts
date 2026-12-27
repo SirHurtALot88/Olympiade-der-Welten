@@ -5538,6 +5538,24 @@ export type AnspracheEintrag = {
   versprechen?: "einsaetze" | "rolle" | "vertrag";
 };
 
+export type AnsageMut = "sicher" | "offen" | "mutig";
+
+/** Ansage vor dem Spieltag (lib/ansage/ansage.ts): je Klub und Spieltag höchstens eine; `ergebnis`, `fans`, `team` erst nach der Wertung. */
+export type AnsageEintrag = {
+  seasonId: string;
+  matchdayId: string;
+  teamId: string;
+  art: "disziplin" | "spieler" | "nichts";
+  disciplineId?: string;
+  playerId?: string;
+  mut?: AnsageMut;
+  /** Arena geöffnet: die Wahl steht. */
+  zu?: boolean;
+  ergebnis?: "geklappt" | "schief" | "ohne";
+  fans?: number;
+  team?: number;
+};
+
 export type FormwocheEintrag = { seasonId: string; matchdayId: string; teamId: string; playerId: string };
 
 /** M9b: `tief` = Spieltage in Folge unter der Schwelle; `seit` ("seasonId:matchdayId") = der Wechselwunsch ist offen. */
@@ -5784,6 +5802,8 @@ export type SeasonState = {
   kabinenWuensche?: KabinenWunsch[];
   /** M7: Ansprachen an Spieler (hoechstens eine je Spieltag und Klub). */
   ansprachen?: AnspracheEintrag[];
+  /** Ansagen vor dem Spieltag, nur die laufende Saison (lib/ansage/ansage.ts). */
+  ansagen?: AnsageEintrag[];
   /** M9: angesetzte Formwochen. */
   formwochen?: FormwocheEintrag[];
   /** M9b: Wechselwuensche nach tiefer Moral (lib/season/menschen/moral-verhalten.ts). */

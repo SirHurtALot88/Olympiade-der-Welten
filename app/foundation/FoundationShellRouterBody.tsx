@@ -56,6 +56,7 @@ import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { abonniereBestenKopf, getBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
 import { useStartKalender } from "@/app/foundation/start-kalender/use-start-kalender";
+import { ansageOffen } from "@/lib/ansage/ansage";
 import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
 import {
@@ -567,6 +568,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   navigateToInboxItem,
   markiereInboxGelesen,
   speichereKartenMerker,
+  speichereAnsage,
   weiterImKalender,
   gameInboxItems,
   navigateToPrizeFinanceViewFromRouting,
@@ -1083,6 +1085,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     items: gameInboxItems,
     weiter: weiterImKalender,
     speichereMerker: (teamId, merker) => void speichereKartenMerker(teamId, merker),
+    speichereAnsage,
     wege: {
       onTrainingModus: (playerId, modus, marke) => setPlayerTrainingMode(playerId, modus, marke),
       onStatus: (item, status, marke) => antworteInboxStatus(item, status, marke),
@@ -1101,6 +1104,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     onTeam: (teamId) => openTeamProfileById(teamId),
     onNeuLaden: () => foundationMarketV2ShellHostProps.loadSave(activeSaveId),
   });
+  // Ansage vor dem Spieltag: wer die Arena öffnet, sieht das Spiel; ab da ist die Wahl zu.
+  const arenaOffen = activeView === "matchdayArena" || activeView === "battleArena" || activeView === "disciplineStage";
+  useEffect(() => {
+    if (arenaOffen && activeManagerTeamId && kannVerwaltenAktivesTeam && ansageOffen(gameState, activeManagerTeamId)) void speichereAnsage(activeManagerTeamId, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Betreten der Arena bzw. neuem Spieltag
+  }, [arenaOffen, activeManagerTeamId, gameState.matchdayState?.matchdayId]);
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =

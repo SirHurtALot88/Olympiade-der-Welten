@@ -263,6 +263,7 @@ import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/spon
 import { buildFoundationNavAttention } from "@/lib/foundation/foundation-nav-attention";
 import { inboxBesitzerFuerTeam, setzeInboxGelesen } from "@/lib/foundation/inbox-gelesen";
 import { setzeKartenMerker } from "@/lib/foundation/start-kalender/merker";
+import { schliesseAnsage, setzeAnsage, type AnsageWahl } from "@/lib/ansage/ansage";
 import { feierBesitzerFuerTeam, setzeFeierGesehen } from "@/lib/feier/feier-gesehen";
 import { useFeierAutoOeffnen } from "@/lib/feier/use-feier-auto-oeffnen";
 import { setzeTutorialStand, tutorialBesitzerFuerTeam, type TutorialAktion } from "@/lib/tutorial/tutorial-stand";
@@ -2236,6 +2237,47 @@ export function useFoundationShellRouterBodyScope({
         return false;
       }
     });
+  }
+
+  /** Ansage vor dem Spieltag (lib/ansage/ansage.ts): erst lokal, dann der Server. `wahl` null = die Arena ist offen, die Wahl steht. */
+  async function speichereAnsage(teamId: string, wahl: AnsageWahl | null): Promise<string | null> {
+    if (readMeta.readOnly || readMeta.source === "prisma") {
+      return null;
+    }
+    const matchdayId = gameState.matchdayState.matchdayId;
+    const aenderung = (stand: GameState) => {
+      if (!wahl) return schliesseAnsage(stand, teamId, matchdayId);
+      const ergebnis = setzeAnsage(stand, { teamId, matchdayId, wahl, saveId: activeSaveId });
+      return ergebnis.ok ? ergebnis.gameState : stand;
+    };
+    setGameState(aenderung);
+    let meldung: string | null = null;
+    await speichereGezielt(aenderung, async () => {
+      try {
+        const response = await fetch("/api/ansage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, matchdayId, ...(wahl ? { wahl } : { schliessen: true }) })),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (await handleStaleRoomSaveWrite(payload)) {
+          return true;
+        }
+        if (!response.ok || !payload.ok) {
+          meldung = payload.meldung ?? "Das hat nicht geklappt.";
+          return false;
+        }
+        if (payload.saveVersion != null) {
+          setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+        }
+        return true;
+      } catch (error) {
+        console.error(error);
+        meldung = "Das hat nicht geklappt.";
+        return false;
+      }
+    });
+    return meldung;
   }
 
   /**
@@ -14261,6 +14303,7 @@ export function useFoundationShellRouterBodyScope({
     repayLoanEarlyForActiveTeam,
     antworteKiKreditAnfrage,
     speichereKartenMerker,
+    speichereAnsage,
     weiterImKalender,
     antworteEreignisBrief,
     antworteAuslandsAngebot,

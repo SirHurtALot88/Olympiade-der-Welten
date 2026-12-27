@@ -4,12 +4,23 @@
  * Die Startseite mit Kalender (P8) an die App-Schale angeschlossen: Sicht („Start“ / „Deine Woche“), die drei Karten samt Merker,
  * und was die eine Kopfzeile (Titel, Woche, „Weiter“) solange zeigt. Ohne Saisonkalender oder auf fremden Teams: `null`.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import type { AnsageAnzeige } from "@/app/foundation/start-kalender/Ansage";
 import { AssistentinKarte } from "@/app/foundation/assistentin/AssistentinKarte";
 import { bucheAntwort, type AntwortWege } from "@/app/foundation/inbox-v2/PostfachModern";
 import { baueKartenInhalt, type KartenAktion, type KartenInhalt } from "@/app/foundation/start-kalender/karten-inhalt";
 import StartKalender, { type StartSicht } from "@/app/foundation/start-kalender/StartKalender";
+import {
+  ansageEintraege,
+  ansageOffen,
+  ansageTeilAktiv,
+  ansageVon,
+  ansageVorschlaege,
+  type AnsageWahl,
+} from "@/lib/ansage/ansage";
+import { ansageSchlagzeile } from "@/lib/ansage/ansage-texte";
+import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { assistentinLage } from "@/lib/assistent/assistent-stand";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
@@ -21,6 +32,7 @@ import { kartenMerkerVon } from "@/lib/foundation/start-kalender/merker";
 import { baueStartKalender } from "@/lib/foundation/start-kalender/modell";
 import type { StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import type { StartseiteNeu } from "@/lib/foundation/startseite-neu";
+import { steuertKiTeam } from "@/lib/market/transferliste";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import type { SaisonVerlauf } from "@/lib/season/saisonstand-modern-logik";
 
@@ -38,6 +50,8 @@ export type StartKalenderEingabe = {
   /** „Weiter“ ohne die liegengelassenen Meldungen (`weiterImKalender` aus dem Scope). */
   weiter: { globalNextDisabled: boolean; globalNextLabel: string; globalNextTitle: string; globalNextStatusClass: string; pflicht: boolean; ausloesen: () => void };
   speichereMerker: (teamId: string, merker: NonNullable<ReturnType<typeof dreiKartenFuer>>["merker"]) => void;
+  /** Ansage vor dem Spieltag; die Rückgabe ist eine Meldung, wenn der Server ablehnt. */
+  speichereAnsage: (teamId: string, wahl: AnsageWahl | null) => Promise<string | null>;
   wege: AntwortWege & {
     onEreignisAntwort: (eintragId: string, optionId: string) => Promise<{ ok: boolean }>;
     onGelesen: (teamId: string, itemIds: string[]) => void;
@@ -105,6 +119,24 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
     [kalender, gameState, teamId, eingabe.verlauf],
   );
 
+  // „Die Saison läuft“: seit dem letzten Besuch ist eine Woche vergangen. Nur im Browser gemerkt, reine Anzeige.
+  const [lauf, setLauf] = useState<{ schluessel: string; von: number } | null>(null);
+  const laufSchluessel = kalender && teamId ? `oly:saisonlauf:${eingabe.saveId}:${teamId}:${gameState.season.id}` : null;
+  useEffect(() => {
+    if (!laufSchluessel || !woche) return;
+    let vorher = 0;
+    try {
+      vorher = Number(window.localStorage.getItem(laufSchluessel)) || 0;
+      window.localStorage.setItem(laufSchluessel, String(woche));
+    } catch {
+      return;
+    }
+    if (vorher > 0 && vorher < woche && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      queueMicrotask(() => setLauf({ schluessel: laufSchluessel, von: vorher }));
+    }
+  }, [laufSchluessel, woche]);
+  const beendeLauf = useCallback(() => setLauf(null), []);
+
   if (!kalender || !teamId || !auswahl || !modell) return null;
   const team = gameState.teams.find((t) => t.teamId === teamId);
   if (!team) return null;
@@ -151,6 +183,70 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
     }
   }
 
+  const matchdayId = kalender.aktuell.art === "spieltag" ? kalender.aktuell.matchdayId : null;
+  const teamName = (id: string) => gameState.teams.find((t) => t.teamId === id)?.name ?? id;
+  const ansage: AnsageAnzeige | null = matchdayId && ansageTeilAktiv(gameState, matchdayId) ? baueAnsage(matchdayId) : null;
+
+  function baueAnsage(spieltagId: string): AnsageAnzeige {
+    const meine = teamId!;
+    const vorschlaege = ansageVorschlaege(gameState, meine, spieltagId, eingabe.saveId).map((v) => {
+      const player = v.playerId ? gameState.players.find((p) => p.id === v.playerId) : null;
+      return { ...v, bild: player ? (getPlayerPortraitMediaModel(player).src ?? null) : null };
+    });
+    const eintrag = ansageVon(gameState, meine, spieltagId);
+    const gewaehlt = !eintrag || (eintrag.art === "nichts" && eintrag.zu) ? null : eintrag.art === "nichts" ? "nichts" : `${eintrag.art}:${eintrag.disciplineId ?? eintrag.playerId}`;
+    return {
+      vorschlaege,
+      gewaehlt,
+      offen: ansageOffen(gameState, meine, spieltagId) && !gesperrt,
+      mitFans: arenaAktiv(gameState),
+      gegner: gegnerZeile(spieltagId),
+      letzte: letzteAnsage(spieltagId),
+      onWahl: (schluessel) => void waehle(schluessel, vorschlaege),
+    };
+  }
+
+  /** Nur KI-Ansagen des Spielgegners, eine Zeile. */
+  function gegnerZeile(spieltagId: string): string | null {
+    const paarung = (gameState.seasonState.schedule ?? []).find((f) => f.matchdayId === spieltagId && (f.homeTeamId === teamId || f.awayTeamId === teamId));
+    const gegnerId = paarung ? (paarung.homeTeamId === teamId ? paarung.awayTeamId : paarung.homeTeamId) : null;
+    if (!gegnerId || !steuertKiTeam(gameState, gegnerId)) return null;
+    const e = ansageVon(gameState, gegnerId, spieltagId);
+    if (!e || e.art === "nichts") return null;
+    const was =
+      e.art === "spieler"
+        ? `„${spielerNameVon(e.playerId!)} ist heute unser Bester“`
+        : `„Heute holen wir ${gameState.disciplines.find((d) => d.id === e.disciplineId)?.name ?? e.disciplineId}“`;
+    return `${teamName(gegnerId)} sagen an: ${was}`;
+  }
+
+  function spielerNameVon(id: string) {
+    return gameState.players.find((p) => p.id === id)?.name ?? id;
+  }
+
+  function letzteAnsage(spieltagId: string): AnsageAnzeige["letzte"] {
+    const reihe = gameState.season.matchdayIds;
+    const davor = reihe[reihe.indexOf(spieltagId) - 1];
+    const e = davor ? ansageEintraege(gameState).find((x) => x.teamId === teamId && x.matchdayId === davor) : null;
+    if (!e || e.art === "nichts" || !e.ergebnis || e.ergebnis === "ohne") return null;
+    const was = e.art === "spieler" ? spielerNameVon(e.playerId!) : (gameState.disciplines.find((d) => d.id === e.disciplineId)?.name ?? e.disciplineId!);
+    const zeile = ansageSchlagzeile({ art: e.art, geklappt: e.ergebnis === "geklappt", wer: teamName(teamId!), was, wurf: reihe.indexOf(davor) });
+    return { spieltag: reihe.indexOf(davor) + 1, geklappt: e.ergebnis === "geklappt", ...zeile, fans: e.fans ?? 0, team: e.team ?? 0 };
+  }
+
+  async function waehle(schluessel: string, vorschlaege: AnsageAnzeige["vorschlaege"]) {
+    setMeldung(null);
+    const v = vorschlaege.find((x) => x.schluessel === schluessel);
+    const wahl: AnsageWahl =
+      v?.art === "disziplin"
+        ? { art: "disziplin", disciplineId: v.disciplineId!, mut: v.mut }
+        : v?.art === "spieler"
+          ? { art: "spieler", playerId: v.playerId!, mut: v.mut }
+          : { art: "nichts" };
+    const fehler = await eingabe.speichereAnsage(teamId!, wahl);
+    if (fehler) setMeldung(fehler);
+  }
+
   const seite = (
     <StartKalender
       sicht={sicht}
@@ -184,6 +280,9 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
           />
         ) : null
       }
+      ansage={ansage}
+      laufVon={lauf && lauf.schluessel === laufSchluessel ? lauf.von : null}
+      onLaufEnde={beendeLauf}
       meldung={meldung}
       gesperrt={gesperrt}
       onAktion={(wahl, inhalt) => void aktion(wahl, inhalt)}
@@ -209,7 +308,9 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
       ? null
       : sicht === "start" && karten.length > 0
         ? { label: karten.length === 1 ? "1 Karte" : `${karten.length} Karten`, title: "Springt zum nächsten Ereignis", statusClass: "is-ready", onClick: () => setSicht("woche"), zuKarten: true }
-        : {
+        : sicht === "start" && ansage && ansage.offen && !ansage.gewaehlt
+          ? { label: "Ansage", title: "Freiwillig: sag an, was heute passiert", statusClass: "is-ready", onClick: () => setSicht("woche"), zuKarten: true }
+          : {
             label: weiter.globalNextLabel,
             title: karten.length > 0 ? "Offene Karten kannst du liegen lassen" : weiter.globalNextTitle,
             statusClass: weiter.globalNextStatusClass,

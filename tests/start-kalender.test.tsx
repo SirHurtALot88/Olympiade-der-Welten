@@ -74,6 +74,7 @@ function anschluss(gameState: GameState): StartKalenderAnschluss | null {
     items: [],
     weiter: { globalNextDisabled: false, globalNextLabel: "Arena öffnen", globalNextTitle: "", globalNextStatusClass: "is-ready", pflicht: false, ausloesen: () => {} },
     speichereMerker: () => {},
+    speichereAnsage: async () => null,
     wege: {
       onTrainingModus: () => {},
       onStatus: () => {},
