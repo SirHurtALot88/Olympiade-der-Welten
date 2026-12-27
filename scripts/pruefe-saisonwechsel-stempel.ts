@@ -164,6 +164,7 @@ import { auslandKaderFuer } from "@/lib/resolve/ausland-kader";
 import { kaderNachBedarfFuer } from "@/lib/resolve/kader-nach-bedarf";
 import { kiGeldNutzenFuer } from "@/lib/resolve/ki-geld-nutzen";
 import { kiDuellFuer } from "@/lib/resolve/ki-duell";
+import { kiTrainingLageFuer } from "@/lib/resolve/ki-training-lage";
 import { klubPlanRegelFuer } from "@/lib/resolve/klub-plan";
 import { kiBeobachterFuer } from "@/lib/resolve/ki-beobachter";
 import { kiFensterPlanFuer } from "@/lib/resolve/ki-fenster-plan";
@@ -172,6 +173,7 @@ import { kiDraftPlanFuer } from "@/lib/resolve/ki-draft-plan";
 import { klubGedaechtnisFuer } from "@/lib/resolve/klub-gedaechtnis";
 import { vermittlerBieterFuer } from "@/lib/resolve/vermittler-bieter";
 import { klubGespraechFuer } from "@/lib/resolve/klub-gespraech";
+import { kreditGespraechFuer } from "@/lib/resolve/kredit-gespraech";
 import { klauselRueckkaufFuer } from "@/lib/resolve/klausel-rueckkauf";
 import { leiheFuer } from "@/lib/resolve/leihe";
 import { kadergeldOhneBauFuer } from "@/lib/resolve/kadergeld-ohne-bau";
@@ -223,6 +225,8 @@ import { normalPreisFuer } from "@/lib/resolve/normal-preis";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
 import { ispyRuheFuer } from "@/lib/resolve/ispy-ruhe";
+import { dirtySportFuer } from "@/lib/resolve/dirty-sport";
+import { ispyGemeinsamFuer } from "@/lib/resolve/ispy-gemeinsam";
 import { mvsSkalaFuer } from "@/lib/resolve/mvs-skala";
 import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
 import { kiOhneTauschFuer } from "@/lib/resolve/ki-ohne-tausch";
@@ -282,6 +286,7 @@ import { verhandlungInteressenFuer } from "@/lib/resolve/verhandlung-interessen"
 import { verhandlungKlauselnFuer } from "@/lib/resolve/verhandlung-klauseln";
 import { angebotsTischFuer } from "@/lib/resolve/angebots-tisch";
 import { zuHabenFuer } from "@/lib/resolve/zu-haben";
+import { vertragslosWeiterverkaufFuer } from "@/lib/resolve/vertragslos-weiterverkauf";
 import { einsatzBoniFuer } from "@/lib/resolve/einsatz-boni";
 import { kiKaeuferFuer } from "@/lib/resolve/ki-kaeufer";
 import { verhandlungSpielerFuer } from "@/lib/resolve/verhandlung-spieler";
@@ -511,6 +516,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("platzLeistung", "platzLeistung", platzLeistungFuer(gs, md)),
     z("ispyRuhe", "ispyRuhe", ispyRuheFuer(gs, md)),
+    z("dirtySport", "dirtySport", dirtySportFuer(gs, md)),
+    z("ispyGemeinsam", "ispyGemeinsam", ispyGemeinsamFuer(gs, md)),
     z("mvsSkala", "mvsSkala", mvsSkalaFuer(gs, md)),
     z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
     z("kiFehlkauf", "kiFehlkauf", kiFehlkaufFuer(gs, md)),
@@ -554,6 +561,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kaderNachBedarf", "kaderNachBedarf", kaderNachBedarfFuer(gs, md)),
     z("kiGeldNutzen", "kiGeldNutzen", kiGeldNutzenFuer(gs, md)),
     z("kiDuell", "kiDuell", kiDuellFuer(gs, md)),
+    z("kiTrainingLage", "kiTrainingLage", kiTrainingLageFuer(gs, md)),
     z("klubPlanRegel", "klubPlanRegel", klubPlanRegelFuer(gs, md)),
     z("kiBeobachter", "kiBeobachter", kiBeobachterFuer(gs, md)),
     z("kiFensterPlan", "kiFensterPlan", kiFensterPlanFuer(gs, md)),
@@ -562,6 +570,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("klubGedaechtnis", "klubGedaechtnis", klubGedaechtnisFuer(gs, md)),
     z("vermittlerBieter", "vermittlerBieter", vermittlerBieterFuer(gs, md)),
     z("klubGespraech", "klubGespraech", klubGespraechFuer(gs, md)),
+    z("kreditGespraech", "kreditGespraech", kreditGespraechFuer(gs, md)),
     z("klauselRueckkauf", "klauselRueckkauf", klauselRueckkaufFuer(gs, md)),
     z("leihe", "leihe", leiheFuer(gs, md)),
     z("kadergeldOhneBau", "kadergeldOhneBau", kadergeldOhneBauFuer(gs, md)),
@@ -599,6 +608,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("verhandlungKlauseln", "verhandlungKlauseln", verhandlungKlauselnFuer(gs, md)),
     z("angebotsTisch", "angebotsTisch", angebotsTischFuer(gs, md)),
     z("zuHaben", "zuHaben", zuHabenFuer(gs, md)),
+    z("vertragslosWeiterverkauf", "vertragslosWeiterverkauf", vertragslosWeiterverkaufFuer(gs, md)),
     z("einsatzBoni", "einsatzBoni", einsatzBoniFuer(gs, md)),
     z("kiKaeufer", "kiKaeufer", kiKaeuferFuer(gs, md)),
     z("handgeldNurFrei", "handgeldNurFrei", handgeldNurFreiFuer(gs, md)),

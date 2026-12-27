@@ -31,6 +31,7 @@
  * Schalters; eine neue Saison (Stempel einer anderen Saison) beginnt mit dem Format des Schalters. Nur
  * Battle-Spielstaende (der Manager-Modus kennt die Arena nicht).
  */
+import { dirtySportFuer, dirtySportUmschlag } from "@/lib/resolve/dirty-sport";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
@@ -65,6 +66,7 @@ import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/re
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
 import { ispyRuheFuer, ispyRuheUmschlag } from "@/lib/resolve/ispy-ruhe";
+import { ispyGemeinsamFuer, ispyGemeinsamUmschlag } from "@/lib/resolve/ispy-gemeinsam";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
 import { spurtTackleNaeheFuer, spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolFuer, takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
@@ -206,6 +208,7 @@ export type ArenaFormatByDisciplineId = {
   basketballRebound?: "kraft";
   /** ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): nur die neue Regel reist mit (ruhige Schatzsuche mit Fehlversuchen). Nur I-Spy und "alle". */
   ispyRuhe?: "ruhig";
+  ispyGemeinsam?: "an";
   climbing?: ClimbingFormat;
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
@@ -284,6 +287,8 @@ export type ArenaFormatByDisciplineId = {
   spurtFormat?: SpurtFormat;
   /** SPURT TACKLE NUR BEI NAEHE (23.12., lib/resolve/spurt-tackle-naehe.ts): nur die neue Regel reist mit; ohne Feld tackelt der Spurt wie vorher (bis 7 m und 1,6 Spuren). */
   spurtTackleNaehe?: "nah";
+  /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): nur fuer angeschlossene Disziplinen neuer Spiele; fehlt sonst. */
+  dirtySport?: "neu";
   /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */
   basketballFormat?: "dreier";
   /** FORMAT-VARIANTEN (29.11.): Gewichtheben-Spiel als Sandsack-Schicht gezogen; fehlt sonst (Hantel-Umschlag byte-gleich). */
@@ -293,6 +298,7 @@ export type ArenaFormatByDisciplineId = {
 export function arenaFormatByDisciplineId(
   gameState: FormatQuelle &
     Parameters<typeof hockeyTorwartFuer>[0] &
+    Parameters<typeof dirtySportFuer>[0] &
     Parameters<typeof basketballPusteFuer>[0] &
     Parameters<typeof breakingFormatFuer>[0] &
     Parameters<typeof wertungEinMassFuer>[0] &
@@ -316,6 +322,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof spurtTackleNaeheFuer>[0] &
     Parameters<typeof basketballReboundFuer>[0] &
     Parameters<typeof ispyRuheFuer>[0] &
+    Parameters<typeof ispyGemeinsamFuer>[0] &
     Parameters<typeof takeshiPoolFuer>[0] &
     Parameters<typeof sozialBausteinFuer>[0] &
     Parameters<typeof charakterAnweisungenFuer>[0] &
@@ -345,8 +352,11 @@ export function arenaFormatByDisciplineId(
   const reb = disziplin === "basketball" || disziplin === "alle" ? basketballReboundUmschlag(gameState, matchdayId) : {};
   const mitReb0 = reb.basketballRebound ? { ...(mitPlanke ?? {}), ...reb } : mitPlanke;
   // ISPY_RUHE (27.12.): nur fuer I-Spy (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
-  const ruhe = disziplin === "i-spy" || disziplin === "alle" ? ispyRuheUmschlag(gameState, matchdayId) : {};
-  const mitReb = ruhe.ispyRuhe ? { ...(mitReb0 ?? {}), ...ruhe } : mitReb0;
+  const ruhe =
+    disziplin === "i-spy" || disziplin === "alle"
+      ? { ...ispyRuheUmschlag(gameState, matchdayId), ...ispyGemeinsamUmschlag(gameState, matchdayId) }
+      : {};
+  const mitReb = ruhe.ispyRuhe || ruhe.ispyGemeinsam ? { ...(mitReb0 ?? {}), ...ruhe } : mitReb0;
   // TAKESHI-POOL (18.12., Scheibe 3b): nur fuer Takeshi (und "alle"); nur der Wert "pool" reist mit, ohne Feld rechnet der Motor das heutige Takeshi.
   const pool = disziplin === "takeshis-castle" || disziplin === "alle" ? takeshiPoolUmschlag(gameState, matchdayId) : {};
   const mitPool = pool.takeshiPool ? { ...(mitReb ?? {}), ...pool } : mitReb;
@@ -376,7 +386,10 @@ export function arenaFormatByDisciplineId(
   const mitBund = bund.battlefieldBund ? { ...(mitSozial ?? {}), ...bund } : mitSozial;
   // CHARAKTER UND ANWEISUNGEN (23.12.): nur TDM, Zeitfahren (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const charakter = charakterAnweisungenUmschlag(gameState, disziplin, matchdayId);
-  return charakter.charakter ? { ...(mitBund ?? {}), ...charakter } : mitBund;
+  const mitCharakter = charakter.charakter ? { ...(mitBund ?? {}), ...charakter } : mitBund;
+  // DIRTY_SPORT (27.12.): nur angeschlossene Disziplinen; ohne Feld bleibt der Umschlag wie vorher.
+  const dirty = dirtySportUmschlag(gameState, disziplin, matchdayId);
+  return dirty.dirtySport ? { ...(mitCharakter ?? {}), ...dirty } : mitCharakter;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);

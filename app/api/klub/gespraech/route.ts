@@ -71,7 +71,8 @@ export async function POST(request: Request) {
 
     const gegen = body.gegenTeamId?.trim() ?? "";
     if (aktion === "ansicht") {
-      const ansicht = gespraechAnsicht(save.gameState, teamId, gegen);
+      const vorschlag = body.vorschlag ? { gebe: body.vorschlag.gebe ?? [], bekomme: body.vorschlag.bekomme ?? [] } : null;
+      const ansicht = gespraechAnsicht(save.gameState, teamId, gegen, null, vorschlag);
       return NextResponse.json(ansicht ? { success: true, ansicht } : { success: false, error: "In diesem Spielstand gibt es keine Klubgespräche." });
     }
 
@@ -89,7 +90,8 @@ export async function POST(request: Request) {
       success: true,
       geaendert,
       gesendet: ergebnis.gesendet ?? false,
-      ansicht: gegen ? gespraechAnsicht(ergebnis.gameState, teamId, gegen, ergebnis.antwort) : null,
+      // Nach einem Vorschlag bleibt die Kredit-Rechnung stehen; nach einem Handschlag ist der Tisch leer.
+      ansicht: gegen ? gespraechAnsicht(ergebnis.gameState, teamId, gegen, ergebnis.antwort, aktion === "vorschlagen" ? (body.vorschlag ?? null) : null) : null,
     });
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);

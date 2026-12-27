@@ -624,7 +624,7 @@
   }
   // I SPY RUHIG (27.12., Werte: ISPY_RUHE in 40-17): je gebautem Spiel festgehalten, damit ein Spiel nie mittendrin wechselt.
   let ISPY_RUHIG_SPIEL=false;
-  function ispyAufwand(stufe){ return ISPY_RUHIG_SPIEL?(ISPY_RUHE.aufwand[stufe]||1):(ISPY_V2.aufwand[stufe]||1)*ISPY_V2.aufwandSkala; }
+  function ispyAufwand(stufe){ if(ISPY_GEMEINSAM_SPIEL)return ISPY_GEMEINSAM.aufwand[stufe]||1; return ISPY_RUHIG_SPIEL?(ISPY_RUHE.aufwand[stufe]||1):(ISPY_V2.aufwand[stufe]||1)*ISPY_V2.aufwandSkala; }
   // ERFOLGSCHANCE EINES KNACKVERSUCHS: Koennen am gewaehlten Weg plus Nerven, muede Spieler schlechter, Gerempelte deutlich.
   function ispyChance(u,skill,stufe,ermued,gestoert){
     const R=ISPY_RUHE, K=((1-R.nerven)*ispyKEff(u,skill)+R.nerven*(u.NERVEN||0))*ermued;
@@ -1182,6 +1182,12 @@
     if(window.__ISPY_LAYOUT_DEBUG)console.log("ISPY_LAYOUT_DEBUG",layoutVariante.name,seed);
     const mineT=mine.map(p=>TEILNEHMER.find(x=>x.side===0&&x.n===p.n)).filter(Boolean);
     const gegnerT=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
+    // GEMEINSAME RAETSEL (27.12., 42-02): eigener Ablauf mit EINEM Raum fuer beide Teams.
+    // Erst ab drei je Seite: zu zweit entscheidet sonst zu oft, wer wem hilft oder wen stoert (rho 0,69 statt 0,76), dort bleibt der alte Ablauf.
+    ISPY_GEMEINSAM_SPIEL=ISPY_RUHIG_SPIEL&&ispyGemeinsam()&&Math.max(mineT.length,gegnerT.length)>=ISPY_GEMEINSAM.abJeSeite;
+    ISPY_GEMEINSAM_BILANZ=null;
+    ISPY_DS_BILANZ=null;
+    if(ISPY_GEMEINSAM_SPIEL){ ispyGSpiel(art,{BL,NBH,mine,gegner,mineT,gegnerT,layoutVariante}); return; }
     // RAUMWAHL (I-1): je Seite unabhaengig voneinander, s. Kopfkommentar bei
     // ispyWaehleRaum() oben -- echter Standard "Werkstatt" fuer beide Seiten, sofern keine
     // Vorgabe (window.__arena.ispyRaumWahl()) gesetzt ist. `{...art,fundorte:...}` ersetzt
@@ -1292,6 +1298,7 @@
   // herbei" ist deshalb wahr, auch ohne den Vorgaenger beim Namen zu nennen.
   function ispyTickerZeile(u,r){
     const ereignis=r.ereignis;
+    if(r.gemeinsam&&r.art==null)return ispyGTickerZeile(u,r);
     // HINWEIS OHNE FOLGE (NEU, additiv, Reaktionskanal-Umbau 22.09., Fable Abschnitt 6.3):
     // `r.hinweis` markiert jeden Teilnehmer, der in diesem Tick als Laeufer bestimmt war;
     // `r.reaktion` (bestehend) ist nur dann WAHR, wenn er der gemeldeten Truhe auch wirklich
@@ -1309,6 +1316,7 @@
     const stufe=r.stufe||1;
     const erfolg=ereignis===BUEHNE_ART["i-spy"].erfolgWort;
     const hinweisOhneFolge=r.hinweis&&!r.reaktion;
+    if(r.gemeinsam)return ispyGTickerZeile(u,r);
     if(r.ruhe){
       const am=ISPY_STUFE_AN[stufe]||"am Fund", was=" ("+artLabel+", Stufe "+stufe+(r.neben?", Nebenweg":"")+")";
       const gestoert=r.schubs&&r.schubs.rolle==="opfer"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul")?" (gerade von "+r.schubs.gegner+" geschubst)":"";
@@ -1358,7 +1366,7 @@
   function ispyZuschlagText(r){
     const t=r.plusTempo||0, v=r.plusVorher||0, fund=Math.max(0,r.punkte-t-v);
     // Weniger als der Schildwert heisst: ein Teil wurde schon frueher als Teilpunkte gutgeschrieben.
-    const rest=fund<(ISPY_PUNKTWERT[r.stufe]||0)*0.9;
+    const rest=fund<(r.stufe?ispyPunkte(r.stufe):0)*0.9;
     if(!t&&!v)return rest&&r.punkte?"Rest vom Fund":"";
     return (rest?"Rest ":"Fund ")+fund+(t?" · Tempo +"+t:"")+(v?" · Vorarbeit +"+v:"");
   }
@@ -1442,11 +1450,18 @@
           ISPY_V2[k]=typeof ISPY_V2[k]==="object"?{...ISPY_V2[k],...neu.v2[k]}:neu.v2[k];
         if(neu.kontakt)for(const k of Object.keys(neu.kontakt))if(k in ISPY_KONTAKT)ISPY_KONTAKT[k]=neu.kontakt[k];
         if(neu.ruhe)for(const k of Object.keys(neu.ruhe))if(k in ISPY_RUHE)ISPY_RUHE[k]=neu.ruhe[k];
+        if(neu.gemeinsam)for(const k of Object.keys(neu.gemeinsam))if(k in ISPY_GEMEINSAM)ISPY_GEMEINSAM[k]=neu.gemeinsam[k];
       }
-      return {v2:JSON.parse(JSON.stringify(ISPY_V2)),kontakt:{...ISPY_KONTAKT},ruhe:JSON.parse(JSON.stringify(ISPY_RUHE))};
+      return {v2:JSON.parse(JSON.stringify(ISPY_V2)),kontakt:{...ISPY_KONTAKT},ruhe:JSON.parse(JSON.stringify(ISPY_RUHE)),gemeinsam:{...ISPY_GEMEINSAM}};
     },
     // I SPY RUHIG (27.12.): Messhebel true/false, null = Stempel des Kaders.
     ispyRuhe:(an)=>{ if(an===true||an===false||an===null)ISPY_RUHE_EXPLIZIT=an; return ispyRuhig(); },
+    // I SPY GEMEINSAM (27.12.): Messhebel true/false, null = Stempel des Kaders. Bilanz des letzten Spiels (Klaus, zu zweit ...).
+    ispyGemeinsam:(an)=>{ if(an===true||an===false||an===null)ISPY_GEMEINSAM_EXPLIZIT=an; return ispyGemeinsam(); },
+    ispyGemeinsamStand:()=>ISPY_GEMEINSAM_BILANZ?JSON.parse(JSON.stringify(ISPY_GEMEINSAM_BILANZ)):null,
+    // Stoeren, Duell, Beschuetzen (42-03): Messschalter (true/false, null = wie der Umschlag) und Bilanz des letzten Spiels.
+    ispyDirtySport:(an,werte)=>{ if(an===true||an===false||an===null)ISPY_DS_EXPLIZIT=an; if(werte!==undefined)ISPY_DS_PROBE=werte; return ispyDsAn(); },
+    ispyDirtySportStand:()=>ISPY_DS_BILANZ?JSON.parse(JSON.stringify(ISPY_DS_BILANZ)):null,
     // I-SPY-SONDE (PR 2, Bauplan 7.2/PR-0-Vorschlag "schatzsuchProbe()"): rein lesend, wie
     // spieleBuehneAuftritt() direkt darueber, aber zusaetzlich mit den additiven Feldern
     // u.funde/u.reaktionen (die NIE in wert()/u.summe einfliessen, s. Kommentar bei
@@ -1471,7 +1486,9 @@
           stufe:r.stufe||null,fundort:r.fundort??null,reaktion:!!r.reaktion,hinweis:!!r.hinweis,
           fv:r.fv??null,fn:r.fn??null,bleibt:!!r.bleibt,wechsel:r.wechsel||null,neben:!!r.neben,
           versuch:r.versuch||null,plusTempo:r.plusTempo||0,plusVorher:r.plusVorher||0,grund:r.grund||null,chance:r.chance??null,arbeit:!!r.arbeit,
-          schubs:r.schubs?{...r.schubs}:null}))}));
+          schubs:r.schubs?{...r.schubs}:null,
+          // Gemeinsame Raetsel (Regel ispyGemeinsam), sonst null.
+          hilft:r.hilft||null,zeichen:r.zeichen||null,kommtWegen:r.kommtWegen||null,geloest:r.geloest||null}))}));
       M.zurueck(g);
       return {disziplin:"i-spy", teilnehmer:teiln};
     },

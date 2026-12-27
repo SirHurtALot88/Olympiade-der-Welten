@@ -8,6 +8,8 @@ import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { bucheKlubTaten, istKiTeam, KLUB_GEDAECHTNIS_ZAHLEN, klubStartwert, klubWert, mitBremse } from "@/lib/klub/klub-beziehung";
 import { berichtSchonGegeben, berichtWert, gedaempftesGeld, gespraechsGeldBisher, KLUB_HANDEL_ZAHLEN, kiFreiesGeld, klubGewichte, postenWert, stimmungGegen, visierte, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
 import {
+  KLUB_ANRUF,
+  wochenNr,
   gespraechsWoche,
   interesseStufe,
   kiGehtMit,
@@ -20,13 +22,14 @@ import {
   teamName,
   zusagenVoll,
 } from "@/lib/klub/klub-handel-lesen";
+import { kreditAnrufEntwurf, stundungAnrufEntwurf } from "@/lib/klub/klub-kredit";
 import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
+import { kreditGespraechAktivFuer } from "@/lib/resolve/kredit-gespraech";
 
 export type LegeGebotAn = (gameState: GameState, input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart: "ki" }) => { ok: true; gameState: GameState } | { ok: false };
 
-export const KLUB_ANRUF = { abstandWochen: 3, jeSaison: 6, giltWochen: 2 } as const;
+export { KLUB_ANRUF };
 
-const wochenNr = (woche: string) => Number(woche.split("|")[1] ?? 0);
 const inKraft = (status: AngebotVorgangRecord["status"]) => status === "angenommen" || status === "ausgefuehrt";
 
 /** Ein Bruch: Zusage tot, Klub und Manager merken es sich, die Freunde des Opfers auch. */
@@ -186,10 +189,22 @@ function pflegeAnrufe(gameState: GameState): GameState {
   let anrufe = handel.anrufe.map((a) =>
     a.status === "offen" && (a.seasonNr !== saison || wochenNr(woche) - wochenNr(a.woche) >= KLUB_ANRUF.giltWochen) ? { ...a, status: "verfallen" as const } : a,
   );
+  const kredite = kreditGespraechAktivFuer(stand);
+  const neuerAnruf = (mensch: string, entwurf: AnrufEntwurf & { vonTeamId: string }, kennung: string): KlubAnruf => ({ id: `${kennung}-${stand.season.id}-${wochenNr(woche)}-${entwurf.vonTeamId}-${mensch}`, anTeamId: mensch, woche, seasonNr: saison, status: "offen", ...entwurf });
   for (const mensch of menschenTeams(stand)) {
+    // Stundung zuerst: die Rate wartet nicht auf den Anruf-Abstand (höchstens ein Anruf je Wochenkarte).
+    if (kredite && !anrufe.some((a) => a.anTeamId === mensch && a.seasonNr === saison && a.woche === woche)) {
+      const stundung = stundungAnrufEntwurf(stand, mensch, anrufe);
+      if (stundung) anrufe = [...anrufe, neuerAnruf(mensch, stundung, "stundung")];
+    }
     const bisher = anrufe.filter((a) => a.anTeamId === mensch && a.seasonNr === saison && istKiTeam(stand, a.vonTeamId));
     if (bisher.length >= KLUB_ANRUF.jeSaison) continue;
     if (anrufe.some((a) => a.anTeamId === mensch && (a.status === "offen" || (a.seasonNr === saison && wochenNr(woche) - wochenNr(a.woche) < KLUB_ANRUF.abstandWochen)))) continue;
+    const kredit = kredite ? kreditAnrufEntwurf(stand, mensch, anrufe, saison) : null;
+    if (kredit) {
+      anrufe = [...anrufe, neuerAnruf(mensch, kredit, "anruf")];
+      continue;
+    }
     // Feste, aber wechselnde Reihenfolge je Woche.
     const reihe = stand.teams
       .filter((t) => istKiTeam(stand, t.teamId))

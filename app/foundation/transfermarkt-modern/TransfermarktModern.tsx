@@ -1256,6 +1256,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           playerId={klubVerhandlungId}
           weg={props.angebotWeg}
           onZu={() => { setDialog(null); props.onCloseOfferPanel?.(); }}
+          onAnTisch={() => setDialog(null)}
         />
       ) : null}
 

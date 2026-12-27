@@ -20,6 +20,7 @@ import { Delta } from "@/components/foundation/broadcast/Delta";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { Team } from "@/lib/data/olyDataTypes";
+import type { HeuteGegenUns } from "@/lib/foundation/start-kalender/heute-gegen-uns";
 import { formatMvsKarte, formatPpKarte } from "@/lib/foundation/team-seite-karten";
 import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
 import type { TeamFinanzen, TeamKaderDisziplinen as KaderDisziplinenModell, TeamVerlauf } from "@/lib/foundation/team-reiter-modell";
@@ -33,6 +34,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import DisziplinRangLeiste from "@/app/foundation/shared/DisziplinRangLeiste";
 import TeamFinanzenTransfers from "./TeamFinanzenTransfers";
+import TeamHeuteGegenUns from "./TeamHeuteGegenUns";
 import TeamKaderDisziplinen from "./TeamKaderDisziplinen";
 import TeamUeberblickBilder from "./TeamUeberblickBilder";
 import TeamVerlaufPanels from "./TeamVerlauf";
@@ -118,6 +120,8 @@ export type TeamUeberblickProps = {
   fin: TeamFinanzen | null;
   saisonNr: number;
   team: Team;
+  /** Nur auf dem Profil des Tagesgegners: links „Heute gegen uns“ statt Verlauf (der Verlauf bleibt umschaltbar). */
+  heute: HeuteGegenUns | null;
   onClose: () => void;
   onOpenPlayer: (playerId: string, activePlayerId: string) => void;
   onOpenTeam?: (teamId: string) => void;
@@ -125,7 +129,7 @@ export type TeamUeberblickProps = {
   logoVon: (teamId: string) => { src: string | null; initials: string };
 };
 
-export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, fin, saisonNr, team, onClose, onOpenPlayer, onOpenTeam, portraitVon, logoVon }: TeamUeberblickProps) {
+export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, fin, saisonNr, team, heute, onClose, onOpenPlayer, onOpenTeam, portraitVon, logoVon }: TeamUeberblickProps) {
   const logo = getTeamLogoModel(team, { variant: "thumb" });
   const spalten = {
     name: { wert: (z: UeberblickKaderZeile) => z.name, standard: "auf" as const },
@@ -138,6 +142,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
   };
   const { sortiert, kopf } = useTabellenSortierung(modell.kader, spalten, { key: "ovr", richtung: "ab" });
   const [ansicht, setAnsicht] = useKaderAnsicht();
+  const [links, setLinks] = useState<"heute" | "verlauf">("heute");
   const th = (key: keyof typeof spalten, text: string, titel: string, links?: boolean) => {
     const k = kopf(key);
     return (
@@ -241,8 +246,32 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
       ) : null}
       {reiter === "ueberblick" ? (
       <>
-      <div className={`tue-koerper${verlauf ? " tue-koerper--drei" : ""}`}>
-        {verlauf ? <TeamVerlaufPanels verlauf={verlauf} /> : null}
+      <div className={`tue-koerper${verlauf || heute ? " tue-koerper--drei" : ""}`}>
+        {heute && links === "heute" ? (
+          <div className="tue-links">
+            <BcPanel
+              className="tue-heute"
+              titel="Heute gegen uns"
+              kopfInhalt={
+                <>
+                  <span className="tsm-chips tue-heute__wahl" role="group" aria-label="Linke Spalte">
+                    <button type="button" aria-pressed="true" className="an">
+                      Heute
+                    </button>
+                    <button type="button" aria-pressed="false" onClick={() => setLinks("verlauf")} data-testid="ue-links-verlauf" title={`Spieltag ${heute.spieltag} · ${heute.heim ? "Heim" : "Auswärts"}. Entwicklung, PP und Vermögen über die Saisons`}>
+                      Verlauf
+                    </button>
+                  </span>
+                </>
+              }
+              data-testid="team-ueberblick-heute"
+            >
+              <TeamHeuteGegenUns v={heute} portraitVon={portraitVon} onOpenPlayer={onOpenPlayer} />
+            </BcPanel>
+          </div>
+        ) : verlauf ? (
+          <TeamVerlaufPanels verlauf={verlauf} zurueck={heute ? () => setLinks("heute") : undefined} />
+        ) : null}
         <BcPanel
           className="tue-kader"
           titel="Kader"
@@ -441,7 +470,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
 
       <DisziplinRangLeiste
         titel={modell.duell ? "Wer ist wo stärker?" : "Stärken nach Disziplin"}
-        untertitel={modell.duell ? `links wir, rechts sie; Rang ${modell.duell.alleTeams ? "unter allen Teams" : `in ${feldName}`}` : "Rang in der Liga, bester Spieler"}
+        untertitel={modell.duell ? `links wir, rechts sie; Kader-Rang ${modell.duell.alleTeams ? "unter allen Teams" : `in ${feldName}`}` : "Rang in der Liga, bester Spieler"}
         untertitelHover={`Rang des Kaders (Rang 1 ist der beste), darunter der beste Spieler der Disziplin; im Scouting-Nebel zählt nur der sichtbare Bereich. Gerahmt sind die Disziplinen dieses Spieltags.${modell.duell?.alleTeams ? " Wir spielen in einer anderen Liga, darum stehen beide Ränge im Feld aller Teams." : ""}`}
         zeilen={modell.staerken.map((s) => ({
           id: s.id,

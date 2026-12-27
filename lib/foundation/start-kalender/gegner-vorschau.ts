@@ -6,14 +6,15 @@
  * aus dem, was man sehen kann (Scouting-Mitte, sonst die offene Disziplinwertung).
  *
  * Keine zweite Rechnung: Namen und Spannen kommen aus `schaetzeGegnerAufstellung` (dieselbe Schätzung wie auf der Taktik-Seite,
- * also nur das, was das eigene Scouting hergibt), die Ränge aus `berechneDisziRang` (dieselben wie im Kopf der Einsatzliste).
+ * also nur das, was das eigene Scouting hergibt), die Ränge aus der Kaderstärke je Disziplin (dieselben wie in der
+ * Disziplin-Leiste des Teamprofils; „wer ist stärker“ sagt der Kader, nicht die bisherigen Punkte).
  */
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { slotsJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
 import type { SpieltagsKarte } from "@/lib/foundation/startseite-modern";
 import { verletzteIdsVon } from "@/lib/foundation/team-seite-modell";
-import { berechneDisziRang } from "@/lib/lineups/einsatzliste-diszi-rang";
+import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import { schaetzeGegnerAufstellung, type GegnerSchaetzung, type GegnerSeite } from "@/lib/lineups/gegner-schaetzung";
 import { kiDuellAktivFuer } from "@/lib/resolve/ki-duell";
 import { scoutFremdSichtFuer } from "@/lib/scouting/scout-fremd";
@@ -46,8 +47,6 @@ export type VorschauDisziplin = {
   /** Rang 1 ist der beste; in der eigenen Liga, ohne Liga-Split unter allen. */
   rangEigen: number | null;
   rangGegner: number | null;
-  /** Woraus die Ränge stammen (vor der ersten Wertung die Kaderstärke). */
-  rangQuelle: "kader" | "saison" | null;
   urteil: VorschauUrteil | null;
   /** Duell: die erwartete Aufstellung des Gegners. Feld: je Gegner sein stärkster erwarteter Starter. */
   namen: VorschauSpieler[];
@@ -122,10 +121,10 @@ export function baueGegnerVorschau(input: {
   };
   const duell = seiten.length > 0 ? schaetze(gegnerId) : null;
 
-  const rang = (id: string, disciplineId: string) => {
-    const r = berechneDisziRang(gameState, id, disciplineId);
-    return r ? { platz: r.liga ?? r.gesamt, quelle: r.quelle } : null;
-  };
+  // Kader-Rang wie in der Disziplin-Leiste: in der eigenen Liga, gegen ein Team der anderen Liga beide unter allen.
+  const feldArt = getLeagueOf(gameState, teamId) === getLeagueOf(gameState, gegnerId) ? "scoped" : "combined";
+  const raenge = new Map(buildTeamDisciplineRankRowsFromGameState(gameState, gameState.disciplines, feldArt).map((z) => [z.teamId, z.disciplineRanks] as const));
+  const rang = (id: string, disciplineId: string) => raenge.get(id)?.[disciplineId] ?? null;
 
   const namenAus = (schaetzung: GegnerSchaetzung | null, seite: GegnerSeite): VorschauSpieler[] =>
     schaetzung?.status === "geschaetzt"
@@ -144,7 +143,7 @@ export function baueGegnerVorschau(input: {
     if (karte?.art === "vierer") {
       const andere = karte.gruppe
         .filter((m) => m.teamId !== teamId)
-        .map((m) => ({ teamId: m.teamId, teamName: m.name, rang: rang(m.teamId, disciplineId)?.platz ?? null }))
+        .map((m) => ({ teamId: m.teamId, teamName: m.name, rang: rang(m.teamId, disciplineId) }))
         .sort((a, b) => (a.rang ?? 999) - (b.rang ?? 999) || a.teamName.localeCompare(b.teamName, "de"));
       const vorne = andere.slice(0, GEGNER_FELD_MAX);
       kandidaten.push(...namenAus(schaetze(gegnerId, eintrag), seite).map((n) => ({ ...n, disziplinName: name, disciplineId })));
@@ -152,7 +151,7 @@ export function baueGegnerVorschau(input: {
         const bester = namenAus(schaetze(g.teamId, eintrag), seite).sort((a, b) => mitte(b.spanne) - mitte(a.spanne))[0];
         return bester ? [{ ...bester, teamName: g.teamName }] : [];
       });
-      return { disciplineId, name, art: "vierer", rangEigen: eigen?.platz ?? null, rangGegner: null, rangQuelle: eigen?.quelle ?? null, urteil: null, namen, feld: vorne, feldGroesse: andere.length };
+      return { disciplineId, name, art: "vierer", rangEigen: eigen, rangGegner: null, urteil: null, namen, feld: vorne, feldGroesse: andere.length };
     }
     const sie = rang(gegnerId, disciplineId);
     kandidaten.push(...namenAus(duell, seite).map((n) => ({ ...n, disziplinName: name, disciplineId })));
@@ -160,10 +159,9 @@ export function baueGegnerVorschau(input: {
       disciplineId,
       name,
       art: "duell",
-      rangEigen: eigen?.platz ?? null,
-      rangGegner: sie?.platz ?? null,
-      rangQuelle: eigen?.quelle ?? null,
-      urteil: vorschauUrteil(eigen?.platz ?? null, sie?.platz ?? null),
+      rangEigen: eigen,
+      rangGegner: sie,
+      urteil: vorschauUrteil(eigen, sie),
       namen: namenAus(duell, seite),
       feld: [],
       feldGroesse: 0,
