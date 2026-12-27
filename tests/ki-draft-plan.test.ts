@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { aufgegebeneDisziplinen, disziplinLage, lageHebung, ligaMittelfeld, type LageDisziplin } from "@/lib/ai/organic-squad/discipline-need";
+import { draftKaderTragbar, KI_DRAFT_KADER_UNTERGRENZE } from "@/lib/ai/organic-squad/draft-adapter";
+import type { GameState } from "@/lib/data/olyDataTypes";
 
 const DISZIPLINEN: LageDisziplin[] = [
   { id: "kraft", category: "power", plaetze: 2 },
@@ -56,5 +58,18 @@ describe("Disziplin-Lage gegen das Liga-Feld", () => {
     const einseitig = aufgegebeneDisziplinen(lage, { pow: 0.6, spe: 0.2, men: 0.15, soc: 0.05 });
     expect(einseitig.size).toBe(5);
     expect([...einseitig].every((id) => id.startsWith("social"))).toBe(true);
+  });
+});
+
+describe("Kaderziel des KI-Startdrafts", () => {
+  const leererStand = { players: [] } as unknown as GameState;
+
+  it("auch ohne Startkasse bleiben 12 Spieltagsplaetze plus zwei Ausfaelle gedeckt", () => {
+    expect(KI_DRAFT_KADER_UNTERGRENZE).toBe(6 + 6 + 2);
+    expect(draftKaderTragbar(0, leererStand, 12)).toBe(14);
+  });
+
+  it("ein hoeherer Mindestkader hebt die Untergrenze mit", () => {
+    expect(draftKaderTragbar(0, leererStand, 15)).toBe(16);
   });
 });

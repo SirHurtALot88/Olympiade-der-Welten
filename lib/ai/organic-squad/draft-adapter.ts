@@ -592,10 +592,17 @@ function baueLigaFeld(gameState: GameState, teamId: string, kiSicht: KiSichtKont
   return { mitte: ligaMittelfeld([...kaderJeGegner.values()], disziplinen), disziplinen };
 }
 
-/** STARTDRAFT MIT PLAN (K6): so viele Spieler trägt die Startkasse zum Zielpreis eines Stammspielers („depth“-Stufe des ganzen Marktes), nie nur bis zum Minimum (`rosterMin` + 1). */
+/**
+ * Weniger Plätze plant der KI-Startdraft nie: Ein Spieltag bindet in zwei Disziplinen bis zu 6 + 6 = 12 Spieler (jeder nur einmal),
+ * dazu Luft für zwei Ausfälle (Koordinator, 27.12.). Die freien Plätze füllt der Klub später in den Transferfenstern.
+ */
+export const KI_DRAFT_KADER_UNTERGRENZE = 14;
+
+/** STARTDRAFT MIT PLAN (K6): so viele Spieler trägt die Startkasse zum Zielpreis eines Stammspielers („depth“-Stufe des ganzen Marktes), nie unter der Untergrenze. */
 export function draftKaderTragbar(startKasse: number, gameState: GameState, rosterMin: number): number {
+  const boden = Math.max(KI_DRAFT_KADER_UNTERGRENZE, rosterMin + 1);
   const stammPreis = buildLeagueMarketBrackets(gameState.players.map((player) => preisWertFuer(gameState, player))).depth.targetMw;
-  return stammPreis > 0 ? Math.max(rosterMin + 1, Math.floor(Math.max(0, startKasse) / stammPreis)) : rosterMin + 1;
+  return stammPreis > 0 ? Math.max(boden, Math.floor(Math.max(0, startKasse) / stammPreis)) : boden;
 }
 
 /** Baut den Planrahmen (Eingabe der Greedy-Schleife) aus dem Spielstand, ohne zu planen. */
@@ -787,7 +794,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   }
 
   // STARTDRAFT MIT PLAN (K6, „bessere statt mehr Spieler“): das Ziel 16 gilt, „wenn das Geld es trägt“ (`ki-geld-ziel.ts`). Reicht die Startkasse nicht für so
-  // viele Plätze zum Preis eines Stammspielers des Marktes, plant der KI-Klub weniger Plätze und dafür stärkere Spieler. Nie nur bis zum Mindestkader.
+  // viele Plätze zum Preis eines Stammspielers des Marktes, plant der KI-Klub weniger Plätze und dafür stärkere Spieler. Nie unter `KI_DRAFT_KADER_UNTERGRENZE`.
   if (draftPlan && istKiGeldKlub(input.gameState, input.team.teamId)) {
     const startKasse = input.gameState.seasonState.ligaDraft?.teams?.[input.team.teamId]?.startKasse ?? ctx.cash;
     const tragbar = draftKaderTragbar(startKasse, input.gameState, rosterMinSaison);
