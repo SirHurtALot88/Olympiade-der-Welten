@@ -11,6 +11,9 @@ describe("Töpfe: Regeln von Chris (08.12.2026)", () => {
     // ab heute neu eingestellt: Display-Ware, auch wenn bis zum Stichtag schon etwas verkauft ist
     expect(stichtagTopf(2, false, "2026-12-12")).toEqual({ topf: "19", grund: "neu" });
     expect(stichtagTopf(2, false, "2026-12-11")).toEqual({ topf: "25a", grund: "nachkauf" });
+    // EK eingetragen = privat gekauft, auch nie verkaufter Altbestand (Chris 27.12.)
+    expect(stichtagTopf(0, false, null, 2.5)).toEqual({ topf: "25a", grund: "neu_ek" });
+    expect(stichtagTopf(0, false, null, 2.5, true)).toEqual({ topf: "19", grund: "ust" });
     // vorgemerkt „von privat gekauft“ geht vor
     expect(stichtagTopf(0, true, "2026-12-20")).toEqual({ topf: "25a", grund: "privat" });
   });
@@ -24,18 +27,20 @@ describe("Töpfe: Regeln von Chris (08.12.2026)", () => {
 
   it("Stichtag-Plan: nur Artikel mit Bestand, Summen je Topf", () => {
     const p = planStichtag([
-      { id: "a", name: "A", stock: 3, soldEver: 0, ek: 1.5 },
+      { id: "a", name: "A", stock: 3, soldEver: 0, ek: null },
+      { id: "d", name: "D", stock: 2, soldEver: 0, ek: 1.5 },
       { id: "b", name: "B", stock: 2, soldEver: 7, ek: 0.4 },
       { id: "c", name: "C", stock: 0, soldEver: 0, ek: 9 },
       { id: "e", name: "E", stock: 1, soldEver: 1, ek: null },
     ]);
     expect(p.rows.map((r) => [r.id, r.topf])).toEqual([
       ["a", "19"],
+      ["d", "25a"],
       ["b", "25a"],
       ["e", "25a"],
     ]);
-    expect(p.summe).toEqual({ "19": { artikel: 1, stueck: 3, ekWert: 4.5 }, "25a": { artikel: 2, stueck: 3, ekWert: 0.8 } });
-    expect(p.gruende).toEqual({ display: 1, neu: 0, neu_ek: 0, nachkauf: 2, privat: 0, ust: 0 });
+    expect(p.summe).toEqual({ "19": { artikel: 1, stueck: 3, ekWert: 0 }, "25a": { artikel: 3, stueck: 5, ekWert: 3.8 } });
+    expect(p.gruende).toEqual({ display: 1, neu: 0, neu_ek: 1, nachkauf: 2, privat: 0, ust: 0 });
     // ältere Edition zählt nicht mehr als Ausnahme (Chris 12.12.)
     const q = planStichtag([{ id: "s", name: "S", stock: 1, soldEver: 2, ek: 0, setDatum: "2010-01-01" }]);
     expect(q.rows[0]).toMatchObject({ topf: "25a", grund: "nachkauf" });
@@ -106,8 +111,9 @@ describe("EK-Regel und Haken von Hand (Chris 13.12.2026)", () => {
     expect(stichtagTopf(0, false, "2026-12-13", 4.5)).toEqual({ topf: "25a", grund: "neu_ek" });
     expect(stichtagTopf(0, false, "2026-12-13", null)).toEqual({ topf: "19", grund: "neu" });
     expect(stichtagTopf(0, false, "2026-12-13", 0)).toEqual({ topf: "19", grund: "neu" });
-    // Altbestand nie verkauft bleibt 19 %, auch mit EK
-    expect(stichtagTopf(0, false, "2025-05-01", 3)).toEqual({ topf: "19", grund: "display" });
+    // Altbestand nie verkauft mit EK = privat gekauft (Chris 27.12.); ohne EK Display
+    expect(stichtagTopf(0, false, "2025-05-01", 3)).toEqual({ topf: "25a", grund: "neu_ek" });
+    expect(stichtagTopf(0, false, "2025-05-01", null)).toEqual({ topf: "19", grund: "display" });
     // schon verkauft bleibt § 25a
     expect(stichtagTopf(5, false, "2025-05-01", 4.65)).toEqual({ topf: "25a", grund: "nachkauf" });
   });

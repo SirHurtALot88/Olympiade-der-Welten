@@ -35,7 +35,7 @@ export const STICHTAG_GRUND: Record<StichtagGrund, string> = {
   neu: "neu eingestellt ab 12.12.2026 (Display-Ware)",
   nachkauf: "schon verkauft: Nachkauf von privat",
   privat: "von privat gekauft (vorgemerkt)",
-  neu_ek: "neu eingestellt mit EK: privat gekauft",
+  neu_ek: "mit EK eingetragen: privat gekauft",
   ust: "mit USt-Rechnung (von Hand)",
 };
 
@@ -55,8 +55,9 @@ export function stichtagTopf(soldEver: number, privat = false, angelegt: string 
   if (ust) return { topf: "19", grund: "ust" };
   // Vorgemerkt „von privat gekauft“ (Chris 09.12.): auch ein neuer Artikel ohne Verkauf ist dann keine Display-Ware.
   if (privat) return { topf: "25a", grund: "privat" };
+  // EK-Regel (Chris 27.12.2026): ein eingetragener EK heißt privat gekauft = § 25a, auch bei nie verkauftem Altbestand.
   if (angelegt != null && angelegt >= DISPLAY_NEU_AB) return hatEk(ek) ? { topf: "25a", grund: "neu_ek" } : { topf: "19", grund: "neu" };
-  if (soldEver <= 0) return { topf: "19", grund: "display" };
+  if (soldEver <= 0) return hatEk(ek) ? { topf: "25a", grund: "neu_ek" } : { topf: "19", grund: "display" };
   return { topf: "25a", grund: "nachkauf" };
 }
 
