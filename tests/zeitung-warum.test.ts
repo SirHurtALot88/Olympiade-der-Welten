@@ -38,7 +38,7 @@ describe("Arenabote: Warum", () => {
 });
 
 /** Chris 28.12.: in der Zeitung steht nie „Formkarte“, „Karte gespielt“ oder ein Kartenspiel-Wortwitz. */
-const KARTENWORT = /(karten?(?!\w*haus)|trumpf|joker|ärmel|gestochen|\bsticht\b|ausgereizt|gemischt|\bpoker)/i;
+const KARTENWORT = /(karten?(?!\w*haus)|trumpf|joker|ärmel|gestochen|\bsticht\b|ausgereizt|misch|\bpoker|\bass\b|\bblatt\b|bessere hand|anpfiff)/i;
 const ohneSchiri = (s: string) => s.replace(/\b(rote|gelbe)[nr]?\s+karten?\b/gi, "");
 
 describe("Arenabote: keine Kartenwoerter", () => {
@@ -46,7 +46,7 @@ describe("Arenabote: keine Kartenwoerter", () => {
     const saetze = ["Blazing Beasts", "Well Done"].flatMap((name) =>
       alleWarumSaetze({ W: klubSatz("w", name), L: klubSatz("l", name), dz: disziplin("fechten", "Fechten"), P: ["Nytharos"] }).map((s) => klartext(s.text)),
     );
-    expect(saetze.length).toBeGreaterThan(300);
+    expect(saetze.length).toBeGreaterThan(400);
     expect(saetze.filter((s) => KARTENWORT.test(ohneSchiri(s)))).toEqual([]);
     expect(saetze.filter((s) => /undefined|\[object| {2}|\.\./.test(s))).toEqual([]);
   });
@@ -56,7 +56,7 @@ describe("Arenabote: keine Kartenwoerter", () => {
       // Ohne Kommentare: dort darf erklaert werden, was nicht gedruckt wird.
       const code = fs.readFileSync(`lib/zeitung/${datei}`, "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
       const texte = code.match(/`[^`]*`|"[^"\n]*"/g) ?? [];
-      return texte.filter((t) => /formkarte|karte[n]?\s+(gespielt|gelegt|gestochen)|haben gestochen|auf eine karte|\btrumpf|\bjoker\b/i.test(t)).map((t) => `${datei}: ${t}`);
+      return texte.filter((t) => /formkarte|karte[n]?\s+(gespielt|gelegt|gestochen)|haben gestochen|auf eine karte|bessere hand|\btrumpf|\bjoker\b/i.test(t)).map((t) => `${datei}: ${t}`);
     });
     expect(funde).toEqual([]);
   });
