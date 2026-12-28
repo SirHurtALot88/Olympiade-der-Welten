@@ -7,6 +7,11 @@ name: oly-app-Image
 on:
   push:
     branches: [main]
+    # Reine LEC-Aenderungen (28.12.2026, Chris: „LEC ist separat“) starten diesen Workflow nicht. auto-deploy.sh zieht fuer
+    # oly-app das Image des letzten Commits, der nicht nur LEC beruehrt (OLY_SOLL). Liste wie in ci.yml/lec-ci.yml.
+    paths-ignore:
+      - "apps/LEC/**"
+      - "docs/enterich-cards/**"
   workflow_dispatch:
 
 # Ein laufender Build wird nie abgebrochen (cancel-in-progress: false). Kommen mehrere Pushes, wartet nur der

@@ -55,4 +55,15 @@ describe("LEC-CI getrennt von der Olympiade", () => {
     expect(deploy).toContain('lec_app_aus_ghcr "$LEC_ZWISCHEN"');
     expect(deploy).toContain('local tag="sha-${1:-$LEC_SOLL}"');
   });
+
+  it("oly-app-Image und CI Nightly laufen bei reinen LEC-Merges nicht mit, der Deploy wartet dann nicht auf ein Oly-Image", () => {
+    for (const datei of ["oly-image.yml", "ci-nightly.yml"]) {
+      const text = readFileSync(`.github/workflows/${datei}`, "utf8");
+      expect(block(text, "paths-ignore"), datei).toEqual([LISTE]);
+    }
+    expect(deploy).toContain(`OLY_SOLL="$(git log -1 --format=%H "$REMOTE" -- . ':(exclude)apps/LEC' ':(exclude)docs/enterich-cards'`);
+    expect(deploy).toContain('local tag="sha-${1:-$OLY_SOLL}"');
+    // ein gescheiterter Oly-Stand haelt einen wartenden LEC-Deploy nicht auf
+    expect(deploy).toContain("if ! lec_offen; then exit 0; fi");
+  });
 });

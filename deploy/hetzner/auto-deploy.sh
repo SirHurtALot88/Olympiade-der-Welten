@@ -47,6 +47,10 @@ LEC_STAND_DATEI="${OLY_DEPLOY_LEC_STAND_DATEI:-/var/lib/oly-deploy/lec-app-gebau
 LEC_WARTE_DATEI="${OLY_DEPLOY_LEC_WARTE_DATEI:-/var/lib/oly-deploy/lec-app-warte}"
 LEC_FEHL_DATEI="${OLY_DEPLOY_LEC_FEHL_DATEI:-/var/lib/oly-deploy/lec-app-fehlversuch}"
 LEC_SOLL="$(git log -1 --format=%H "$REMOTE" -- apps/LEC 2>/dev/null || true)"
+# OLY-SOLL (28.12.2026, Chris: „LEC ist separat“): reine LEC-Commits loesen oly-image.yml nicht mehr aus und haben
+# deshalb kein oly-app-Image. oly-app zieht das Image des letzten Commits, der NICHT nur LEC beruehrt.
+OLY_SOLL="$(git log -1 --format=%H "$REMOTE" -- . ':(exclude)apps/LEC' ':(exclude)docs/enterich-cards' 2>/dev/null || true)"
+[ -n "$OLY_SOLL" ] || OLY_SOLL="$REMOTE"
 LEC_IST="$(cat "$LEC_STAND_DATEI" 2>/dev/null || true)"
 # Erster Lauf ohne Datei: der heutige Stand gilt als gebaut (kein erzwungener Neubau).
 if [ -z "$LEC_IST" ] && [ -n "$LEC_SOLL" ]; then LEC_IST="$LEC_SOLL"; echo "$LEC_IST" > "$LEC_STAND_DATEI" 2>/dev/null || true; fi
@@ -67,8 +71,10 @@ fi
 if [ "$GEBAUT" != "$REMOTE" ] && [ -f "$FEHL_DATEI" ]; then
   read -r FEHL_SHA FEHL_ZEIT < "$FEHL_DATEI" || true
   if [ "${FEHL_SHA:-}" = "$REMOTE" ] && [ $(( $(date +%s) - ${FEHL_ZEIT:-0} )) -lt 3600 ]; then
-    # Derselbe Stand ist vor weniger als einer Stunde gescheitert -- spaeter erneut versuchen.
-    exit 0
+    # Derselbe Stand ist vor weniger als einer Stunde gescheitert -- spaeter erneut versuchen. Ein wartender
+    # LEC-Deploy laeuft trotzdem weiter (28.12.2026: die Olympiade haelt LEC nicht auf), oly-app bleibt dann aussen vor.
+    if ! lec_offen; then exit 0; fi
+    OLY_GESPERRT=1
   fi
 fi
 
@@ -138,7 +144,7 @@ LOKAL_BAUEN="${OLY_DEPLOY_LOKAL_BAUEN:-$(grep -E '^OLY_DEPLOY_LOKAL_BAUEN=' "$EN
 # Rueckgabe: 0 = fertig, 2 = Image noch nicht in GHCR (spaeter erneut versuchen), 1 = Fehler.
 # Erstes Argument: der Commit, dessen Image gezogen wird (Standard: der neueste main-Stand).
 oly_app_aus_ghcr() {
-  local tag="sha-${1:-$REMOTE}"
+  local tag="sha-${1:-$OLY_SOLL}"
   # Hoechstens ~4 Minuten je Cron-Lauf (der Cron laeuft alle 5 Minuten, Laeufe sollen nicht ueberlappen).
   if ! OLY_IMAGE_TAG="$tag" timeout 240 docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" pull oly-app; then
     return 2
@@ -163,8 +169,8 @@ oly_app_aus_ghcr() {
 neuester_fertiger_zwischenstand() {
   git cat-file -e "${GEBAUT}^{commit}" 2>/dev/null || return 1
   local sha
-  for sha in $(git rev-list --first-parent --max-count=12 "${GEBAUT}..${REMOTE}" 2>/dev/null); do
-    [ "$sha" = "$REMOTE" ] && continue
+  for sha in $(git rev-list --first-parent --max-count=12 "${GEBAUT}..${OLY_SOLL}" -- . ':(exclude)apps/LEC' ':(exclude)docs/enterich-cards' 2>/dev/null); do
+    [ "$sha" = "$OLY_SOLL" ] && continue
     if timeout 20 docker manifest inspect "${IMAGE_REPO}:sha-${sha}" >/dev/null 2>&1; then
       echo "$sha"
       return 0
@@ -174,12 +180,14 @@ neuester_fertiger_zwischenstand() {
 }
 
 OLY_ERGEBNIS=1
-if [ "$OLY_BERUEHRT" = "1" ]; then
+if [ "${OLY_GESPERRT:-0}" = "1" ]; then
+  log "oly-app: Stand ${REMOTE:0:7} ist vor weniger als einer Stunde gescheitert -- nur lec-app wird ausgerollt."
+elif [ "$OLY_BERUEHRT" = "1" ]; then
   if [ "$LOKAL_BAUEN" = "1" ]; then
     log "Oly-relevante Aenderungen -- baue und starte oly-app lokal neu (OLY_DEPLOY_LOKAL_BAUEN=1) ..."
     if compose build --pull oly-app && compose up -d oly-app; then OLY_ERGEBNIS=0; else OLY_ERGEBNIS=1; fi
   else
-    log "Oly-relevante Aenderungen -- ziehe Image sha-${REMOTE:0:7} aus GHCR und starte oly-app neu ..."
+    log "Oly-relevante Aenderungen -- ziehe Image sha-${OLY_SOLL:0:7} aus GHCR und starte oly-app neu ..."
     if oly_app_aus_ghcr; then OLY_ERGEBNIS=0; else OLY_ERGEBNIS=$?; fi
   fi
   if [ "$OLY_ERGEBNIS" = "0" ]; then
@@ -191,9 +199,9 @@ if [ "$OLY_BERUEHRT" = "1" ]; then
     # Bis dahin den neuesten fertigen Zwischenstand ausrollen (Rueckgriff, s. neuester_fertiger_zwischenstand).
     ZWISCHEN="$(neuester_fertiger_zwischenstand || true)"
     if [ -n "$ZWISCHEN" ]; then
-      log "Image sha-${REMOTE:0:7} noch nicht in GHCR -- rolle den neuesten fertigen Zwischenstand sha-${ZWISCHEN:0:7} aus ..."
+      log "Image sha-${OLY_SOLL:0:7} noch nicht in GHCR -- rolle den neuesten fertigen Zwischenstand sha-${ZWISCHEN:0:7} aus ..."
       if oly_app_aus_ghcr "$ZWISCHEN"; then
-        log "oly-app: Zwischenstand ${ZWISCHEN:0:7} laeuft; ${REMOTE:0:7} folgt, sobald sein Image fertig ist."
+        log "oly-app: Zwischenstand ${ZWISCHEN:0:7} laeuft; ${OLY_SOLL:0:7} folgt, sobald sein Image fertig ist."
         echo "$ZWISCHEN" > "$STAND_DATEI" 2>/dev/null || log "WARNUNG: Stand-Datei $STAND_DATEI nicht schreibbar."
         GEBAUT="$ZWISCHEN"
       else
@@ -202,11 +210,11 @@ if [ "$OLY_BERUEHRT" = "1" ]; then
     fi
     WARTE_SHA=""; WARTE_SEIT=0
     if [ -f "$WARTE_DATEI" ]; then read -r WARTE_SHA WARTE_SEIT < "$WARTE_DATEI" || true; fi
-    if [ "${WARTE_SHA:-}" != "$REMOTE" ]; then WARTE_SEIT="$(date +%s)"; echo "$REMOTE $WARTE_SEIT" > "$WARTE_DATEI" 2>/dev/null || true; fi
+    if [ "${WARTE_SHA:-}" != "$OLY_SOLL" ]; then WARTE_SEIT="$(date +%s)"; echo "$OLY_SOLL $WARTE_SEIT" > "$WARTE_DATEI" 2>/dev/null || true; fi
     if [ $(( $(date +%s) - ${WARTE_SEIT:-0} )) -lt "$WARTE_MAX_SEKUNDEN" ]; then
-      log "Image sha-${REMOTE:0:7} noch nicht in GHCR (CI baut?) -- naechster Cron-Lauf versucht es erneut."
+      log "Image sha-${OLY_SOLL:0:7} noch nicht in GHCR (CI baut?) -- naechster Cron-Lauf versucht es erneut."
     else
-      log "FEHLER: Image sha-${REMOTE:0:7} nach 20 Minuten nicht in GHCR -- Workflow 'oly-app-Image' pruefen; naechster Versuch in einer Stunde."
+      log "FEHLER: Image sha-${OLY_SOLL:0:7} nach 20 Minuten nicht in GHCR -- Workflow 'oly-app-Image' pruefen; naechster Versuch in einer Stunde."
       echo "$REMOTE $(date +%s)" > "$FEHL_DATEI" 2>/dev/null || true
       rm -f "$WARTE_DATEI" 2>/dev/null || true
     fi
