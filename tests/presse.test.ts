@@ -228,6 +228,7 @@ describe("Der Kern des Vorwurfs: jede Angabe stimmt, ohne Kern keine Geschichte"
       for (const teil of ["titel", "zitat", "kern"] as const) expect(new Set(drei.map((t) => t[teil])).size).toBe(3);
       for (const t of drei) {
         expect(t.kern).toContain("Royal Court");
+        expect(`${t.titel} ${t.kern} ${t.folge}`).not.toMatch(/Royal Court Siren|Siren Royal Court/);
         expect(`${t.titel} ${t.kern} ${t.folge}`).not.toMatch(/packt aus|Bilanz|Insgesamt|\b([0-9]|1[0-2]) (Spiele?|Einsätze)\b/);
       }
     }

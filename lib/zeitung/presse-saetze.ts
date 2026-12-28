@@ -35,7 +35,9 @@ export function presseSaetze(f: PresseFakt, p: PresseNamen): PresseSaetze {
   const N = p.name;
   const V = p.vergleich ?? "ein anderer";
   const k = klubSatz(p.klub.id, p.klub.name);
-  const Kn = flach(k.Nom), kn = flach(k.nom), bei = flach(k.bei), Bei = flach(k.Bei);
+  const Kn = flach(k.Nom), bei = flach(k.bei), Bei = flach(k.Bei);
+  // Klub- und Spielername stehen nie direkt hintereinander, deshalb „N bekam von den X zugesagt“.
+  const von = `von ${flach(k.dat)}`;
   const rolle = "rolle" in f && f.rolle ? rollenNameFuer(rollenInfo(f.rolle).name, p.gender) : null;
   const platz = rolle ? ("rolle" in f && f.rolle === "stamm" ? "einen Stammplatz" : `die Rolle ${rolle}`) : null;
   const titel = (zitat: string, zahl: string) => w([`${N}: „${zitat}“`, `„${zitat}“, sagt ${N}.`, zahl]);
@@ -46,7 +48,7 @@ export function presseSaetze(f: PresseFakt, p: PresseNamen): PresseSaetze {
       const zitat = rolle
         ? w([`Man hat mir ${platz} versprochen. Davon sehe ich nichts`, `${rolle} sollte ich sein. Dass ich nicht lache`, `Von ${f.rolle === "stamm" ? "meinem Stammplatz" : "meiner Rolle"} redet hier keiner mehr`])
         : w([`${V} darf ständig ran, und ich schaue zu`, `Ich trainiere mich dumm und dämlich, und dann spielt ${V}`, `So langsam frage ich mich, wozu ich überhaupt antrete`]);
-      const davor = rolle ? `${Kn} ${k.v("hatte", "hatten")} ${N} ${platz} zugesagt. ` : "";
+      const davor = rolle ? `${N} hatte ${von} ${platz} zugesagt bekommen. ` : "";
       return {
         titel: titel(zitat, `${V} durfte ${mal(f.ve)} ran, ${N} ${f.e === 0 ? mal(0) : `nur ${mal(f.e)}`}.`),
         zitat,
@@ -84,7 +86,7 @@ export function presseSaetze(f: PresseFakt, p: PresseNamen): PresseSaetze {
       };
     }
     case "wort-einsaetze": {
-      if (f.gehalten) return gehalten(N, Kn, k.v("hatte", "hatten"), `${rolle ? `${platz} und ` : ""}${spiele(f.soll)}`, i);
+      if (f.gehalten) return gehalten(N, von, `${rolle ? `${platz} und ` : ""}${spiele(f.soll)}`, i);
       const gespielt = f.ist === 0 ? "keines" : f.ist === 1 ? "eines" : zahlwort(f.ist);
       if (f.soll === 1) {
         const zitat = w([`Nicht einmal das eine Spiel habe ich bekommen`, `Ein einziges Spiel war zugesagt. Nicht mal das`, `Um ein Spiel ging es, und selbst das war zu viel verlangt`]);
@@ -92,9 +94,9 @@ export function presseSaetze(f: PresseFakt, p: PresseNamen): PresseSaetze {
           titel: titel(zitat, `Nicht einmal das eine zugesagte Spiel für ${N}.`),
           zitat,
           kern: w([
-            `Ein einziges Spiel ${k.v("hatte", "hatten")} ${kn} ${N} bis Spieltag ${f.bis} zugesagt. Nicht einmal dazu kam es.`,
+            `Ein einziges Spiel bekam ${N} ${von} bis Spieltag ${f.bis} zugesagt. Nicht einmal dazu kam es.`,
             `Bis Spieltag ${f.bis} sollte ${N} ${bei} wenigstens einmal ran. Es blieb beim Versprechen.`,
-            `${Kn} ${k.v("versprach", "versprachen")} ${N} ab Spieltag ${f.seit} ein Spiel. Gekommen ist es nicht.`,
+            `Für ${N} war ab Spieltag ${f.seit} ein Spiel versprochen, und zwar ${von}. Gekommen ist es nicht.`,
           ]),
           folge,
         };
@@ -111,7 +113,7 @@ export function presseSaetze(f: PresseFakt, p: PresseNamen): PresseSaetze {
         titel: titel(zitat, `${gross(spiele(f.soll))} versprochen, ${gespielt} bekommen: ${N} ist sauer.`),
         zitat,
         kern: w([
-          `${gross(spiele(f.soll))}${dazu} ${k.v("versprach", "versprachen")} ${kn} ${N} ab Spieltag ${f.seit}. ${f.ist === 0 ? "Es wurde keines" : f.ist === 1 ? "Es wurde eines" : `Es wurden ${zahlwort(f.ist)}`}.`,
+          `${gross(spiele(f.soll))}${dazu} bekam ${N} ${von} ab Spieltag ${f.seit} zugesagt. ${f.ist === 0 ? "Es wurde keines" : f.ist === 1 ? "Es wurde eines" : `Es wurden ${zahlwort(f.ist)}`}.`,
           `Bis Spieltag ${f.bis} sollte ${N} ${bei} ${mal(f.soll)} ran${rolle ? `, als ${rolle}` : ""}. Geworden ist es ${mal(f.ist)}.`,
           `${Bei} stand ${N} seit Spieltag ${f.seit} ${f.ist === 0 ? mal(0) : `nur ${mal(f.ist)}`} auf dem Feld. Zugesagt waren ${spiele(f.soll)}${dazu}.`,
         ]),
@@ -119,13 +121,13 @@ export function presseSaetze(f: PresseFakt, p: PresseNamen): PresseSaetze {
       };
     }
     case "wort-vertrag": {
-      if (f.gehalten) return gehalten(N, Kn, k.v("hatte", "hatten"), "ein Vertragsangebot", i);
+      if (f.gehalten) return gehalten(N, von, "ein Vertragsangebot", i);
       const zitat = w([`Man hat mir einen Vertrag versprochen. Ich warte immer noch`, `Über meine Zukunft wollte man reden. Gemeldet hat sich keiner`, `Wer mich halten will, legt mir etwas hin. Gekommen ist nichts`]);
       return {
-        titel: titel(zitat, `${Kn} ${k.v("lässt", "lassen")} ${N} auf ein Angebot warten.`),
+        titel: titel(zitat, `${N} wartet ${bei} noch immer auf ein Angebot.`),
         zitat,
         kern: w([
-          `${Kn} ${k.v("hatte", "hatten")} ${N} bis Spieltag ${f.bis} ein Vertragsangebot zugesagt. Auf dem Tisch lag nie eines.`,
+          `${N} bekam ${von} ein Vertragsangebot bis Spieltag ${f.bis} zugesagt. Auf dem Tisch lag nie eines.`,
           `Bis Spieltag ${f.bis} sollte ${bei} über einen neuen Vertrag gesprochen werden. Die Frist verstrich ohne Angebot.`,
           `Seit Spieltag ${f.seit} stand ${N} ${bei} ein Angebot in Aussicht, spätestens an Spieltag ${f.bis}. Es kam nicht.`,
         ]),
@@ -133,13 +135,13 @@ export function presseSaetze(f: PresseFakt, p: PresseNamen): PresseSaetze {
       };
     }
     case "wort-bau": {
-      if (f.gehalten) return gehalten(N, Kn, k.v("hatte", "hatten"), `ein Trainingszentrum der Stufe ${zahlwort(f.stufe)}`, i);
+      if (f.gehalten) return gehalten(N, von, `ein Trainingszentrum der Stufe ${zahlwort(f.stufe)}`, i);
       const zitat = w([`Man hat mir ein besseres Trainingszentrum versprochen. Wo ist es?`, `Ich trainiere noch immer wie vorher. Vom Ausbau ist nichts zu sehen`, `Auf den Ausbau warte ich bis heute`]);
       return {
-        titel: titel(zitat, `${Kn} ${k.v("bleibt", "bleiben")} ${N} den Ausbau schuldig.`),
+        titel: titel(zitat, `${N} wartet ${bei} vergeblich auf den Ausbau.`),
         zitat,
         kern: w([
-          `${Kn} ${k.v("hatte", "hatten")} ${N} bis Spieltag ${f.bis} ein Trainingszentrum der Stufe ${zahlwort(f.stufe)} zugesagt. Fertig ist es nicht.`,
+          `${N} bekam ${von} ein Trainingszentrum der Stufe ${zahlwort(f.stufe)} bis Spieltag ${f.bis} zugesagt. Fertig ist es nicht.`,
           `Bis Spieltag ${f.bis} sollte ${bei} das Trainingszentrum auf Stufe ${zahlwort(f.stufe)} stehen. Der Termin ist geplatzt.`,
           `${Bei} war ${N} der Ausbau auf Stufe ${zahlwort(f.stufe)} versprochen worden, spätestens an Spieltag ${f.bis}. Daraus wurde nichts.`,
         ]),
@@ -158,12 +160,12 @@ function lage(f: PresseFakt, N: string, bei: string, Bei: string, w: <T>(liste: 
 }
 
 /** Das seltene Lob nach gehaltenem Wort. */
-function gehalten(N: string, Kn: string, hatte: string, zusage: string, i: number): PresseSaetze {
+function gehalten(N: string, von: string, zusage: string, i: number): PresseSaetze {
   const zitat = ["Man hat mir etwas versprochen, und genau so kam es", "Hier kann man sich auf ein Wort verlassen", "So muss das laufen. Gesagt, getan"][i]!;
   return {
     titel: [`${N}: „${zitat}“`, `„${zitat}“, sagt ${N}.`, `${N} lobt: Die Zusage wurde eingelöst.`][i]!,
     zitat,
-    kern: `${Kn} ${hatte} ${N} ${zusage} zugesagt, und so ist es gekommen.`,
+    kern: `${N} hatte ${von} ${zusage} zugesagt bekommen, und so ist es gekommen.`,
     folge: "",
   };
 }
