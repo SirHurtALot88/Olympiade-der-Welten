@@ -238,6 +238,19 @@ function rechenStandFuerKauf(gameState: GameState, teamId: string): GameState {
   return isTransferBuyPhaseOpen(gameState) ? gameState : standMitFestenVerkaeufen(gameState, teamId).gameState;
 }
 
+/** ZWEI JA vor einem Angebot: er wird wie beim Wechsel mit dem Mindestaufschlag gerechnet, verhandelt wird erst danach. */
+function zweiJaFuerAngebot(gameState: GameState, kaeuferTeamId: string, roster: GameState["rosters"][number], betrag: number | null, mensch: boolean) {
+  const gehaltJetzt = roster.salary ?? 0;
+  return zweiJaFuerKauf(gameState, {
+    playerId: roster.playerId,
+    teamId: kaeuferTeamId,
+    gehaltNeu: Math.max(mindestGehaltImWechsel(gameState, roster), gehaltJetzt * 1.15),
+    gehaltMarkt: gehaltJetzt,
+    abloese: betrag,
+    mensch,
+  });
+}
+
 /** Legt ein Angebot an. Rein. Der Betrag wird im Budget des Kaeufers reserviert (Kasse minus schon Reserviertes muss reichen). */
 export function legeAngebotAn(
   gameState: GameState,
@@ -256,15 +269,7 @@ export function legeAngebotAn(
   const frisch = frischVerlaengertGrund(gameState, input.playerId);
   if (frisch) return { ok: false, grund: frisch };
   // ZWEI JA (28.12.): wer nicht will, mit dem wird gar nicht verhandelt; ein KI-Klub sagt auch als Klub nein.
-  const gehaltJetzt = roster.salary ?? 0;
-  const zweiJa = zweiJaFuerKauf(gameState, {
-    playerId: input.playerId,
-    teamId: input.kaeuferTeamId,
-    gehaltNeu: Math.max(mindestGehaltImWechsel(gameState, roster), gehaltJetzt * 1.15),
-    gehaltMarkt: gehaltJetzt,
-    abloese: input.betrag,
-    mensch: input.anbieterart !== "ki",
-  });
+  const zweiJa = zweiJaFuerAngebot(gameState, input.kaeuferTeamId, roster, input.betrag, input.anbieterart !== "ki");
   if (zweiJa?.sperren.length) return { ok: false, grund: zweiJa.sperren[0] as typeof ZWEI_JA_SPIELER_NEIN | typeof ZWEI_JA_KLUB_NEIN };
   // TRANSFER_GELD_SOFORT: fuer ihn ist schon Geld geflossen, er ist vergeben.
   if (spielerSchonBezahlt(gameState, input.playerId)) return { ok: false, grund: SCHON_VERKAUFT_GRUND };
@@ -673,6 +678,9 @@ export function verhandlungsWunschFuer(
   if (nurNochAbloesefrei(gameState, roster)) return { ok: false, grund: "vertrag_endet" };
   const stand = verhandlungsStandFuer(gameState, kaeuferTeamId, roster.teamId);
   if (stand.sperreRest > 0) return { ok: false, grund: "verhandlung_gesperrt", sperreRest: stand.sperreRest };
+  // ZWEI JA: er will nicht, also gar nicht erst zum Angebot; der Satz sagt warum.
+  const zweiJa = zweiJaFuerAngebot(gameState, kaeuferTeamId, roster, null, true);
+  if (zweiJa?.sperren.length) return { ok: false, grund: zweiJa.sperren[0]!, satz: zweiJa.anzeige.spieler.satz };
   const preis = preisFuerKaeufer(gameState, kaeuferTeamId, roster.teamId, playerId, saveId);
   if (!preis.ok) return { ok: false, grund: preis.grund === "kein_preis" ? "nicht_zu_haben" : preis.grund };
   const kontext = kontextFuer(gameState, { kaeuferTeamId, verkaeuferTeamId: roster.teamId, playerId }, preis);

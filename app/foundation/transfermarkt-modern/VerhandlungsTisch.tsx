@@ -1,5 +1,7 @@
 "use client";
 
+import { ZweiJaKasten } from "@/app/foundation/transfermarkt-modern/ZweiJaKasten";
+import type { ZweiJaAnzeige } from "@/lib/wechsel/zwei-ja-spielstand";
 import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
 import { AbschlussKarteLaden, type AbschlussKontext } from "@/app/foundation/abschluss/AbschlussKarte";
 import type { ZusageVertrag } from "@/lib/market/kauf-zusage";
@@ -182,6 +184,8 @@ export type Stand = {
   anzeige: VertragswertAnzeige | null;
   /** Verhandlungsfenster (28.11.): Leistung, Entwicklung, Form/Moral, Verletzungen, Kaderrang — im Nebel vom Server vergroebert. */
   info: VerhandlungsInfo | null;
+  /** ZWEI JA (28.12.): was Spieler und Klub sagen. */
+  zweiJa?: ZweiJaAnzeige | null;
   /** Nur im Draft: der Steckbrief des Spielers (Server). */
   steckbrief?: DraftSteckbrief | null;
   /** Laufzeit-Forderung (28.11.): Fenster und Bewertung der angebotenen Laufzeit; `null` ohne Regel. */
@@ -276,6 +280,7 @@ export function normalisiere(modus: TischModus, antwort: any): Stand | null {
       gehaltK: s.gehaltMitKlausel ?? null,
       anzeige: s.vertragswertAnzeige ?? null,
       info: s.verhandlungsInfo ?? null,
+      zweiJa: s.zweiJa ?? null,
       steckbrief: s.draftSteckbrief ?? null,
       laufzeit: s.laufzeitForderung ?? null,
       abgang: null,
@@ -304,6 +309,7 @@ export function normalisiere(modus: TischModus, antwort: any): Stand | null {
     gehaltK: summary.klausel?.gehalt ?? null,
     anzeige: summary.vertragswertAnzeige ?? null,
     info: summary.verhandlungsInfo ?? null,
+    zweiJa: summary.zweiJa ?? null,
     laufzeit: neg.laufzeitForderung ?? null,
     abgang: summary.abgang ?? null,
     vwUrteil: summary.vertragswertUrteil ?? null,
@@ -1101,6 +1107,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ) : null}
                 </>
               )}
+              {stand?.zweiJa ? <ZweiJaKasten zweiJa={stand.zweiJa} klub={modus === "kauf" && !props.draftPick} /> : null}
               <h4>Verhandlungschancen</h4>
               <div className="chance" aria-label="Verhandlungschancen">
                 <i className="ja" style={{ flexBasis: `${(chancen[0] / summe) * 100}%` }} />

@@ -403,7 +403,7 @@ export function AngebotMachen({
           {data.teamName ?? "Das Team"} spricht gerade nicht mit dir{wunsch.sperreRest ? `, noch ${wunsch.sperreRest} ${wunsch.sperreRest === 1 ? "Spieltag" : "Spieltage"}` : ""}.
         </div>
       ) : null}
-      {nichtZuHaben && wunsch && !wunsch.ok ? <div className="is-minus" data-testid="spielerprofil-angebot-nicht-zu-haben">{angebotGrundText(wunsch.grund)}.</div> : null}
+      {nichtZuHaben && wunsch && !wunsch.ok ? <div className="is-minus" data-testid="spielerprofil-angebot-nicht-zu-haben">{wunsch.satz ? `Er will nicht zu euch. ${wunsch.satz.replace(/^Nein\. |^Knapp\. /, "")}` : `${angebotGrundText(wunsch.grund)}.`}</div> : null}
       {spruch ? (
         <blockquote className={`spr-angebot-spruch${laufend?.letztes ? " is-letztes" : ""}${letztes?.grund === "verhandlung_geplatzt" && !laufend ? " is-geplatzt" : ""}`} data-testid="spielerprofil-angebot-spruch">
           {spruch}
