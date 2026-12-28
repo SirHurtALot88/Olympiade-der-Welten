@@ -5,7 +5,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
 - Stempel `seasonState.dirtySport`, nur neue Spiele, **scharf seit 27.12.** (Rückweg `OLY_DIRTY_SPORT=alt`, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
-- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey** und **Wettessen**, **Football**, **Eiskunstlauf**, **Basketball**, **Takeshi's Castle**, **Speed-Schach**, **Climbing** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey**, **Wettessen**, **Football**, **Eiskunstlauf**, **Basketball**, **Takeshi's Castle**, **Speed-Schach** und **Climbing** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
 
@@ -201,10 +201,7 @@ Läuft nur mit `dirtySport` im Canyon-Format; ohne den Stempel bitgleich. Der Ke
 
 Chris, 27.12.: „wenn jemand gut spielt, aber der Rest vom Team nicht und man denkt, boah, ich könnte das hier gewinnen, aber wegen euch …“.
 Stempel `formatByDisciplineId.frust="neu"` (Menschen-Teil `frust`, nur neue Spiele, Rückweg `OLY_MENSCHEN_AUS=frust`). Ohne ihn ist alles bitgleich.
-Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Football.
-Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Eiskunstlauf.
-Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Basketball.
-Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Takeshi's Castle.
+Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Football, Eiskunstlauf, Basketball, Takeshi's Castle.
 
 - **Auslöser** (Frust wächst im Kern, Stufe und Reaktion wie oben):
   - **Allein gelassen:** einer liefert ≥125 % seiner Erwartung, Team und Rest liegen darunter, die Seite führt nicht. Gemessen **gegen die Erwartung** (Eignung), nicht gegen den Stand, sonst rasten schwache Teams ständig aus.
