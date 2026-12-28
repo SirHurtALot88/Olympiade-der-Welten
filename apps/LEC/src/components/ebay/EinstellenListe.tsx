@@ -407,6 +407,14 @@ export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offe
     const j = res && res.ok ? await res.json().catch(() => null) : null;
     if (j?.entwurf) setOffen((l) => l.map((x) => (x.id === id ? (j.entwurf as EntwurfAnsicht) : x)));
   };
+  const [korrBusy, setKorrBusy] = useState<string | null>(null);
+  const [korrInfo, setKorrInfo] = useState<Record<string, string>>({});
+  const korrigiere = async (id: string) => {
+    setKorrBusy(id);
+    const r = await api(id, "korrigieren");
+    setKorrInfo((k) => ({ ...k, [id]: r.meldung ?? (r.ok ? "Korrigiert." : "Nicht korrigiert.") }));
+    setKorrBusy(null);
+  };
   const sichtbar = offen.filter((e) => !weg.has(e.id));
   const gewaehlt = sichtbar.filter((e) => auswahl.has(e.id));
 
@@ -479,7 +487,11 @@ export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offe
                 {e.titel} · {eur(e.preis)} ·{" "}
                 <a href={`https://www.ebay.de/itm/${e.ebayItemId}`} target="_blank" rel="noreferrer">
                   {e.ebayItemId}
-                </a>
+                </a>{" "}
+                <button type="button" className="bst-btn" disabled={korrBusy === e.id} onClick={() => korrigiere(e.id)}>
+                  {korrBusy === e.id ? "Bitte warten …" : "Foto/Titel bei eBay korrigieren"}
+                </button>
+                {korrInfo[e.id] ? <div className="bst-note">{korrInfo[e.id]}</div> : null}
               </li>
             ))}
           </ul>
