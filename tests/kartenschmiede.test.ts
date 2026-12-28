@@ -22,6 +22,7 @@ import {
   listeAudio,
   loescheAudio,
   loescheKarte,
+  ladeVorschau,
   speichereEintrag,
   speichereFaehigkeiten,
   speichereKarte,
@@ -368,6 +369,11 @@ describe("Kartenschmiede – Seite und Kartenspeicher", () => {
     expect(kopf + rumpf).not.toContain("{{");
     expect(kopf).toContain("@font-face");
     expect(rumpf).toContain("window.KARTENSCHMIEDE_SERVER=true");
+    // Server: Beispielbilder als Adressen (zwischenspeicherbar), nicht als Base64 in der Seite; die eigenständige Datei bettet sie ein
+    expect(rumpf).toContain("/api/kartenschmiede/bild/werwolf?v=");
+    expect(rumpf).not.toContain("data:image/jpeg;base64");
+    const eigen = baueKartenschmiedeSeite("eigenstaendig");
+    expect(eigen.rumpf).toContain("data:image/jpeg;base64");
     expect(rumpf).toContain("Kartenschmiede");
     expect(rumpf).toContain("KartenschmiedeCharaktere");
     for (const id of ["tabRegeln", "charaktere", "formModus", "bauModus", "elemente", "rueckBox", "simCheck", "tabSzenarien", "szKampagne", "szMain", "tabSpielen", "spMain"]) expect(rumpf).toContain(`id="${id}"`);
@@ -380,6 +386,22 @@ describe("Kartenschmiede – Seite und Kartenspeicher", () => {
     expect(kopf + rumpf).toContain("aspect-ratio: 2 / 3;");
     // Es gibt nur Held und Gegner zur Auswahl; Gefährten entstehen in der Gruppe
     expect(rumpf).not.toContain('<option value="companion">');
+  });
+
+  it("Liste trägt nur die Adresse der Vorschau, liefert das Bild einzeln und merkt sich unveränderte Dateien", () => {
+    const id = "karte-5678abcd";
+    const bild = Buffer.from("JPEGDATEN").toString("base64");
+    speichereKarte("gemeinsam", id, { name: "Pilz", points: 10, tier: 1, role: "enemy" }, `data:image/jpeg;base64,${bild}`, "Chris");
+    const liste = listeKarten("gemeinsam");
+    expect(liste[0].vorschau).toMatch(new RegExp(`^/api/kartenschmiede/karten/${id}/vorschau\\?v=`));
+    expect(JSON.stringify(liste)).not.toContain(bild);
+    expect(ladeVorschau("gemeinsam", id)).toMatchObject({ typ: "image/jpeg" });
+    expect(ladeVorschau("gemeinsam", id)?.daten.toString()).toBe("JPEGDATEN");
+    expect(ladeVorschau("gemeinsam", "karte-00000000")).toBeNull();
+    // unverändert: dieselbe Zeile aus dem Speicher; nach dem Speichern neue Werte
+    expect(listeKarten("gemeinsam")[0]).toBe(liste[0]);
+    speichereKarte("gemeinsam", id, { name: "Pilz 2", points: 12, tier: 1, role: "enemy" }, null, "Chris");
+    expect(listeKarten("gemeinsam")).toMatchObject([{ id, name: "Pilz 2", points: 12, vorschau: null }]);
   });
 
   it("speichert, listet, lädt und löscht Karten", () => {
