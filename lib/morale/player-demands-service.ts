@@ -465,6 +465,8 @@ function buildAppearanceDemand(input: {
   const targetUnreachable = hasProgress ? current + remainingMatchdays! < target : false;
   const seasonOver = hasProgress ? matchdaysElapsed! >= totalMatchdays! : false;
 
+  const kulanz = gs && versprechen && wortZaehltAktivFuer(gs) ? WORT_ZAEHLT.kulanzEinsaetze : 0;
+
   // Status folgt derselben Saisonfortschritts-Logik wie `evaluateDemandDelta` (player-morale-
   // service.ts): "at_risk"/"failed" erst, wenn der Spieler wirklich hinter dem anteiligen Soll
   // liegt -- nicht schon deshalb, weil der SAISONEND-Wert noch nicht erreicht ist.
@@ -475,7 +477,7 @@ function buildAppearanceDemand(input: {
         ? current >= target - 1
           ? "at_risk"
           : "open"
-        : current >= expectedByNow!
+        : current > expectedByNow! - kulanz || current >= expectedByNow!
           ? "open"
           : "at_risk";
 
@@ -498,6 +500,7 @@ function buildAppearanceDemand(input: {
     // "1/8 Einsätze" wie ein Versagen, obwohl der Spieler bei Spieltag 1 von 10 planmäßig liegt.
     label: rolle ? `${current}/${target} Einsätze (${rolle.name}, ${versprechen?.vertrag ? "Vertrag" : "versprochen"})${progressLabel}` : `${current}/${target} Einsätze (Saisonziel)${progressLabel}`,
     ...(ausfall ? { ausfallTage: ausfall } : {}),
+    ...(kulanz ? { kulanz } : {}),
     detail: rolle && versprechen?.vertrag
       ? `${input.player.name} ist laut Vertrag ${rolle.name} und erwartet in dieser Saison etwa ${target} Einsätze (${current} bisher).`
       : rolle

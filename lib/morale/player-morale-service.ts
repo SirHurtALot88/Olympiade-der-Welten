@@ -492,7 +492,7 @@ function evaluateDemandDelta(input: {
 
     const ausfall = demand.ausfallTage ?? 0;
     const expectedByNow = (target * Math.max(0, matchdaysElapsed - ausfall)) / Math.max(1, totalMatchdays - ausfall);
-    if (input.seasonAppearances >= expectedByNow) {
+    if (input.seasonAppearances >= expectedByNow || input.seasonAppearances > expectedByNow - (demand.kulanz ?? 0)) {
       // Im Soll oder besser -- vor Saisonende ist das kein Verfehlen, auch wenn der
       // Saisonend-Zielwert selbst noch nicht erreicht ist.
       return { delta: 0, outcome: "open" as const };

@@ -16,6 +16,9 @@ import { stempleWortZaehlt, stempleWortZaehltNeuesSpiel } from "@/lib/resolve/wo
 const MD = Array.from({ length: 20 }, (_, i) => `md-${i + 1}`);
 const neu = { seasonId: "s1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
 
+const blatt = (w: number) =>
+  Object.fromEntries(["power", "health", "determination", "stamina", "speed", "dexterity", "awareness", "intelligence", "will", "charisma", "spirit", "torment"].map((a) => [a, w]));
+
 type Opt = { regel?: boolean; gewertet?: number; sperre?: boolean; verletzt?: boolean };
 
 function spielstand(opt: Opt = {}): GameState {
@@ -33,6 +36,7 @@ function spielstand(opt: Opt = {}): GameState {
       rating: 90 - i * 3,
       marketValue: 40 - i * 2,
       coreStats: { pow: 90 - i * 3, spe: 90 - i * 3, men: 90 - i * 3, soc: 90 - i * 3 },
+      attributeSheetStats: blatt(90 - i * 3),
       traitsPositive: [],
       traitsNegative: [],
       disciplineRatings: {},
@@ -60,7 +64,7 @@ function spielstand(opt: Opt = {}): GameState {
 const rolle = (gs: GameState, id = "p1") => gs.rosters.find((r) => r.playerId === id)!.rollenVersprechen!;
 const forderung = (gs: GameState, id = "p1") => buildPlayerDemands(gs, id, "M").find((d) => d.type === "appearances");
 /** Der Star von einst: alle Kernwerte auf 60. */
-const schwaecher = (gs: GameState): GameState => ({ ...gs, players: gs.players.map((p) => (p.id === "p1" ? { ...p, rating: 60, marketValue: 20, coreStats: { pow: 60, spe: 60, men: 60, soc: 60 } } : p)) });
+const schwaecher = (gs: GameState): GameState => ({ ...gs, players: gs.players.map((p) => (p.id === "p1" ? { ...p, rating: 60, marketValue: 20, coreStats: { pow: 60, spe: 60, men: 60, soc: 60 }, attributeSheetStats: blatt(60) } : p)) });
 const brief = (gs: GameState) => stelleBriefZu(gs, { gameState: gs, teamId: "M", saveId: "x", seasonId: "s1", spieltag: 7, halbserie: 1 }, "S90", "nachtrag", gs.teams[0]!);
 
 describe("Das Wort zaehlt", () => {
@@ -117,6 +121,11 @@ describe("Das Wort zaehlt", () => {
     const gs = stelleRollenSicher(spielstand({ gewertet: 6 }));
     expect(forderung(gs)!.moralePenalty).toBeLessThan(-10);
     expect(brief(gs)).toBeNull();
+  });
+
+  it("nach dem ersten Spieltag meckert noch niemand", () => {
+    const gs = stelleRollenSicher(spielstand({ gewertet: 1 }));
+    expect(gs.players.map((p) => forderung(gs, p.id)?.status).filter((s) => s === "at_risk")).toEqual([]);
   });
 
   it("merkt den wichtigsten Abgangsgrund", () => {

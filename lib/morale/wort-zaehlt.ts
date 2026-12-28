@@ -14,12 +14,15 @@ import { ligaDraftDieserSaison } from "@/lib/draft/liga-draft-modell";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { sperreFuer } from "@/lib/resolve/schiri-karten";
+import { mittelDerZwoelfAttribute } from "@/lib/resolve/staerke-anker";
 import { wortZaehltAktivFuer } from "@/lib/resolve/wort-zaehlt";
 
 export const WORT_ZAEHLT = {
-  /** „Wirklich gefallen“: Schnitt der Kernwerte um so viel Anteil UND so viele Punkte unter dem Stand der Zusage. */
+  /** „Wirklich gefallen“: Mittel der zwoelf Attribute um so viel Anteil UND so viele Punkte unter dem Stand der Zusage. */
   gefallenAnteil: 0.05,
   gefallenPunkte: 2,
+  /** Druck auf die Moral erst, wenn er so viele Einsaetze hinter dem anteiligen Soll liegt (sonst murrt nach Spieltag 1 die halbe Bank). */
+  kulanzEinsaetze: 2,
   /** Er fragt nach, wenn er so viele Einsaetze hinter seinem Soll liegt, fruehestens nach so vielen Spieltagen. */
   fragtAbRueckstand: 2,
   fragtAbSpieltag: 3,
@@ -29,16 +32,16 @@ export const WORT_ZAEHLT = {
   strafeOhneAntwort: -3,
 } as const;
 
-/** Schnitt der vier Kernwerte (ein Zehntel genau). */
-export function kernSchnitt(player: Pick<Player, "coreStats">): number {
-  const c = player.coreStats;
-  return c ? Math.round(((c.pow + c.spe + c.men + c.soc) / 4) * 10) / 10 : 0;
+/** Seine Staerke wie im Profil, vor der Weltskala: Mittel der zwoelf Attribute. 0, wenn der Bogen fehlt (dann gilt nichts als gefallen). */
+export function rohStaerke(player: Pick<Player, "attributeSheetStats">): number {
+  return Math.round((mittelDerZwoelfAttribute(player) ?? 0) * 10) / 10;
 }
 
 /** Ist er seit der Zusage wirklich schwaecher geworden UND traegt sein Kaderplatz die Rolle nicht mehr? */
 export function istAbgefallen(gameState: GameState, teamId: string, player: Player, zusage: RollenVersprechen): boolean {
   if (zusage.staerke == null) return false;
-  const jetzt = kernSchnitt(player);
+  const jetzt = rohStaerke(player);
+  if (jetzt <= 0) return false;
   const fall = zusage.staerke - jetzt;
   if (fall < WORT_ZAEHLT.gefallenPunkte || fall < zusage.staerke * WORT_ZAEHLT.gefallenAnteil) return false;
   return rollenIndex(erwarteteRolleImTeam(gameState, teamId, player)) > rollenIndex(zusage.rolle);
@@ -50,7 +53,7 @@ export function neueRollenZusage(gameState: GameState, eintrag: RosterEntry, pla
     quote: rollenInfo(rolle).quote,
     seasonId: gameState.season.id,
     gegebenAm: gameState.matchdayState?.matchdayId ?? null,
-    staerke: kernSchnitt(player),
+    staerke: rohStaerke(player),
     ...(eintrag.contractEndSeasonNumber != null ? { bis: eintrag.contractEndSeasonNumber } : {}),
   };
 }
@@ -97,7 +100,7 @@ export function stelleRollenSicher<T extends GameState>(gameState: T): T {
     } else {
       neu.set(eintrag, {
         ...eintrag,
-        rollenVersprechen: { ...v, staerke: v.staerke ?? kernSchnitt(player), ...(eintrag.contractEndSeasonNumber != null ? { bis: eintrag.contractEndSeasonNumber } : {}) },
+        rollenVersprechen: { ...v, staerke: v.staerke ?? rohStaerke(player), ...(eintrag.contractEndSeasonNumber != null ? { bis: eintrag.contractEndSeasonNumber } : {}) },
       });
     }
   }

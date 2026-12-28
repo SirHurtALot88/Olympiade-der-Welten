@@ -9,7 +9,8 @@ import type { EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog"
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
 import { altePromisedRole, nimmtTieferRolleGelassen, rollenInfo, rollenNameFuer, sollEinsaetze } from "@/lib/market/kaderrolle";
 import { erwarteteRolleImTeam } from "@/lib/contracts/tisch-vertragspunkte";
-import { ausfallTage, istAbgefallen, neueRollenZusage, rollenSoll, ruhtGerade, WORT_ZAEHLT } from "@/lib/morale/wort-zaehlt";
+import { ausfallTage, istAbgefallen, neueRollenZusage, rohStaerke, rollenSoll, ruhtGerade, WORT_ZAEHLT } from "@/lib/morale/wort-zaehlt";
+import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { wortZaehltAktivFuer } from "@/lib/resolve/wort-zaehlt";
 
 /** Bucht die neue Rolle an den Kadereintrag; die bisher verpassten Spieltage bleiben stehen. */
@@ -28,6 +29,11 @@ export function setzeRolle(gameState: GameState, teamId: string, playerId: strin
       };
     }),
   };
+}
+
+/** Dieselbe Skala wie „Stärke“ im Profil. */
+function staerkeWert(gameState: GameState, roh: number): string {
+  return String(Math.round(staerkeSkalaFuer(gameState)?.relativ(roh) ?? roh));
 }
 
 function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
@@ -55,12 +61,12 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
       spielerId: player.id,
       titel: `${player.name}: „Ich spiele kaum noch“`,
       text: [
-        `„Ich spiele nicht mehr so viel. Ist das richtig so?“, fragt ${player.name}. Zugesagt ist die Rolle ${altName}.`,
-        `Seit der Zusage sind die Werte deutlich gefallen. Heute passt die Rolle ${neuName}. Was sagst du?`,
+        `„Ich spiele nicht mehr so viel, ist das richtig so?“, fragt ${player.name}. Zugesagt ist die Rolle ${altName}.`,
+        `Seit deiner Zusage ist ${player.name} deutlich schwächer geworden. Heute passt eher die Rolle ${neuName}. Was sagst du?`,
       ],
       kacheln: [
-        { label: "Werte damals", wert: String(Math.round(zusage.staerke ?? 0)) },
-        { label: "Werte heute", wert: String(Math.round((player.coreStats.pow + player.coreStats.spe + player.coreStats.men + player.coreStats.soc) / 4)) },
+        { label: "Stärke damals", wert: staerkeWert(gameState, zusage.staerke ?? 0) },
+        { label: "Stärke heute", wert: staerkeWert(gameState, rohStaerke(player)) },
         { label: "Einsätze", wert: `${gespielt} von ${soll}` },
       ],
       optionen: [

@@ -580,6 +580,8 @@ export type PlayerDemandStatus = "open" | "fulfilled" | "at_risk" | "failed";
 export type PlayerDemandRecord = {
   /** WORT_ZAEHLT: Spieltage, an denen er verletzt oder gesperrt fehlte (zaehlen beim anteiligen Soll nicht mit). */
   ausfallTage?: number;
+  /** WORT_ZAEHLT: Druck auf die Moral erst ab so vielen Einsaetzen Rueckstand aufs anteilige Soll. */
+  kulanz?: number;
   demandId: string;
   seasonId: string;
   teamId: string;
@@ -3725,7 +3727,7 @@ export type RollenVersprechen = {
   gegebenAm: string | null;
   /** M8: aus der Ansprache zugesagt. In dieser Saison rechnet nur die Zusage im Ereignisbuch ab, keine eigene Einsatz-Forderung. */
   ausAnsprache?: boolean;
-  /** WORT_ZAEHLT: Schnitt seiner Kernwerte bei der Zusage; faellt er deutlich, ist er „schwaecher geworden“. */
+  /** WORT_ZAEHLT: seine Staerke (Mittel der zwoelf Attribute, ungestreckt) bei der Zusage; faellt er deutlich, ist er „schwaecher geworden“. */
   staerke?: number;
   /** WORT_ZAEHLT: Vertragsende (Saisonnummer) der Zusage; ein anderes Ende = neuer Vertrag, neue Rolle. */
   bis?: number;

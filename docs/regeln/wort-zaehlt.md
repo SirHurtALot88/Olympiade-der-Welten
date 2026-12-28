@@ -5,8 +5,9 @@ Chris, 28.12.: „wenn ein Spieler wirklich schlechter wird mit der Zeit, aber d
 Nur neu angelegte Spiele, Rückweg `OLY_WORT_ZAEHLT=alt`. Logik `lib/morale/wort-zaehlt.ts`, für Mensch und KI gleich.
 
 - **Jeder Vertrag trägt eine Rolle.** Ohne ausdrückliche Vereinbarung kommt sie aus dem Kaderrang (`vertrag: true`); ein neues Vertragsende setzt sie neu. Reine Vertragsrollen zählen nicht fürs Vorstandsziel „Zusagen gehalten“ und bekommen erst ab Stammspieler eine Marke in der Einsatzliste.
+- **Kein Gemecker am Anfang.** Die Moral leidet erst, wenn er 2 Einsätze hinter dem anteiligen Soll liegt.
 - **Sperre und Verletzung brechen kein Wort.** Solange er fehlt, gibt es keine Einsatz-Forderung; verpasste Spieltage senken das Soll.
-- **Schwächer geworden:** Schnitt der Kernwerte mindestens 2 Punkte und 5 % unter dem Stand der Zusage, und der Kaderrang trägt die Rolle nicht mehr. Ohne Antwort kostet eine verfehlte Forderung höchstens 3. Liegt er 2 Einsätze zurück, fragt er selbst (Brief S90): „ehrlich“ (Standard und KI) senkt die Rolle, Moral −1; „Du bleibst mein Star“ Moral +3 und volle Erwartung.
+- **Schwächer geworden:** Stärke (Mittel der zwölf Attribute, wie im Profil) mindestens 2 Punkte und 5 % unter dem Stand der Zusage, und der Kaderrang trägt die Rolle nicht mehr. Ohne Antwort kostet eine verfehlte Forderung höchstens 3. Liegt er 2 Einsätze zurück, fragt er selbst (Brief S90): „ehrlich“ (Standard und KI) senkt die Rolle, Moral −1; „Du bleibst mein Star“ Moral +3 und volle Erwartung.
 - **Abgang:** `transferHistory[].abgang` = wort, spielzeit, stimmung, vertragsende, geld, sportlich oder angebot.
 
 Alle Zahlen sind Vorschläge und ungemessen.
