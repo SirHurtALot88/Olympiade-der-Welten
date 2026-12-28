@@ -801,6 +801,22 @@ describe("Dirty Sport: Ausweichen und Davonlaufen", () => {
     expect(n.ausgewichen).toBe(0);
   });
 
+  it("ins Leere kostet den Angreifer mehr Puste als den, der wegkommt, und nur einmal", () => {
+    for (let saat = 1; saat <= 50; saat++) {
+      const abzug: Array<[string, number]> = [];
+      const { d, f } = platz(saat, [
+        { name: "A", seite: "gold", x: 0, p: roh([], [], 50, 50, 100) },
+        { name: "B", seite: "blau", x: 1, p: mit({ awareness: 90, dexterity: 90 }) },
+      ], { ausweichen: true, puste: (u: any, anteil: number) => abzug.push([u === f[0] ? "A" : "B", anteil]) });
+      K.dsAnstoss(d, f[0], f[1]);
+      if (d.ereignisse.find((x: any) => x.art === "tackling")?.ausgang !== "ausgewichen") continue;
+      for (let i = 0; i < 40; i++) K.dsTakt(d, 0.1);
+      expect(abzug).toEqual([["A", 0.15], ["B", 0.05]]);
+      return;
+    }
+    throw new Error("keine Saat mit Ausweichen");
+  });
+
   it("ohne Schalter weicht niemand aus", () => {
     const n = zaehle(mit({ awareness: 95, dexterity: 95, speed: 95 }), {});
     expect(n.ausgewichen + n.entwischt).toBe(0);

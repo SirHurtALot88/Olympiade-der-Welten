@@ -21,11 +21,16 @@
     abstandM:1.4, duellAbstandM:2.2, weichM:2.8, durchM:2.2, fluchtM:5.5,
     anlaufTempo:0.4, durchTempo:0.8, sprungTempo:1.9, fluchtTempo:1.3, beruehrM:0.65, anlaufMaxS:1.2,   // Ausweichen: erst heranfahren bis zur Beruehrung, dann springt der andere weg
     bankTempo:2.4, schutzM:1.1, tempo:1.1,
+    atemTempo:0.7, atemJeAnteilS:27,   // ins Leere (0,15) rund 4 s langsamer, wegkommen (0,05 bis 0,07) 1,4 bis 1,9 s
     wiederholung:Object.freeze([1,0.7,0.5]),
     frustFaktor:0.9, ausbruchChance:0.85,       // wie leicht hier der Kragen platzt (Haeufigkeit gemessen, docs/regeln/dirty-sport.md)
     patzerFensterS:5        // Frust: faellt das Gegentor so kurz nach seinem Puckverlust, war es sein Patzer
   });
   let hkDs=null, HK_DS_EXPLIZIT=null, HK_DS_PROBE=null;
+  const HK_DS_ATEMLOS=new WeakMap();        // Figur -> Spielzeit, bis zu der sie nach dem Ausweichen ausser Atem ist
+  // Die Puste-Leiste allein aendert im Hockey nichts am Spiel (30-04: tempoMin 1). Spuerbar wird der Abzug hier: kurz langsamer.
+  const hkDsAtemTempo=(u)=>fsT<(HK_DS_ATEMLOS.get(u)||0)?hkDs.W.atemTempo:1;
+  const HK_DS_PUSTE_VORHER=new WeakMap();   // Figur -> Puste vor dem letzten Ausweich-Abzug (nur Anzeige)
   const HK_DS_BONUS=new WeakMap();   // Figur -> Impact aus Verhindertem (nichts an den Spielerobjekten)
   const hkDsAn=()=>HK_DS_EXPLIZIT!=null?HK_DS_EXPLIZIT:dsAn();
   // AUSWEICHEN (28.12., lib/resolve/ausweichen.ts): Umschlag `formatByDisciplineId.ausweichen="neu"`; Messhebel wie oben.
@@ -51,6 +56,8 @@
     const feld=(u)=>!hkDsImKasten(u)&&!stehtImTor(u);
     const c={
       ausweichen:hkDsWeichtAn(),
+      // Puste-Kosten des Ausweichens: aus demselben Vorrat wie Laufen und Check. `pusteVorher` merkt sich den Stand nur fuers Bild.
+      puste:(u,anteil)=>{ if(!(u.pusteMax>0))return; HK_DS_PUSTE_VORHER.set(u,u.puste); HK_DS_ATEMLOS.set(u,fsT+anteil*S.W.atemJeAnteilS); u.puste=Math.max(0,u.puste-u.pusteMax*anteil); if(u.puste<u.pusteMin)u.pusteMin=u.puste; },
       saat:"hockey-ds|"+liste.map(u=>u.n).join(",")+"|"+seed,
       ort, frei:(u)=>feld(u)&&!u.down&&!u.hatBall,
       nutzen:(a,b)=>Math.max(-1,Math.min(1,0.15+((b.eig||0)-(a.eig||0))/60+(b.hatBall?0.2:0))),
@@ -248,7 +255,7 @@
       const d=hkDs.d, n=(art,f)=>hkDs.log.filter(e=>e.art===art&&(!f||f(e))).length;
       return {t:d.t, stoesse:n("tackling"), ausgewichen:n("tackling",e=>e.ausgang==="ausgewichen"), entwischt:n("tackling",e=>e.ausgang==="entwischt"), rangeleien:n("rangelei"), duelle:d.duelle, rettungen:n("rettung"), hilfen:n("hilfe")+n("aufhelfen"),
         karten:d.karten.map(k=>({...k})), ermahnungen:[...d.figuren.values()].reduce((s,f)=>s+f.z.ermahnt,0),
-        szenen:d.szenen.map(s=>({art:s.art, a:s.a.n, b:s.b.n, t:s.t, dauer:s.dauer, abstandM:s.abstandM, weicht:s.weicht||null, sprung:s.sprung??null, kontaktM:s.kontaktM??null, jetztM:Math.hypot((s.a.x-s.b.x)*hkDsMass().mx,(s.a.y-s.b.y)*hkDsMass().my), ort:[s.a,s.b].map(u=>[Math.round(u.x),Math.round(u.y)])})), wege:[...d.wuensche].map(([u,w])=>({wer:u.n, art:w.art, gegen:w.gegner.n})),
+        szenen:d.szenen.map(s=>({art:s.art, a:s.a.n, b:s.b.n, t:s.t, dauer:s.dauer, abstandM:s.abstandM, weicht:s.weicht||null, sprung:s.sprung??null, puste:[s.a,s.b].map(u=>u.pusteMax?Math.round(u.puste/u.pusteMax*100):null), kontaktM:s.kontaktM??null, jetztM:Math.hypot((s.a.x-s.b.x)*hkDsMass().mx,(s.a.y-s.b.y)*hkDsMass().my), ort:[s.a,s.b].map(u=>[Math.round(u.x),Math.round(u.y)])})), wege:[...d.wuensche].map(([u,w])=>({wer:u.n, art:w.art, gegen:w.gegner.n})),
         verhindert:Object.fromEntries(hkDs.liste.filter(u=>hkDsBonus(u)>0).map(u=>[u.n,Math.round(hkDsBonus(u)*100)/100])),
         ereignisse:hkDs.log.map(e=>({...e}))};
     }

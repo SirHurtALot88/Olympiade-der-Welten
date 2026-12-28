@@ -208,6 +208,8 @@ Chris, 28.12.: „wenn er es mitbekommt, dass jemand ankommt und chargt und ihn 
 - **Angeschlossen: Hockey** (`AUSWEICHEN_DISZIPLINEN`, Stecker `c.ausweichen`, Bewegung in `34-04`). Weitere Disziplinen brauchen beides: den Stecker und eine sichtbare Bewegung ins Leere. Zahlen (`DS.weich`) sind Startwerte.
 - **Bild (nach Sichtung 28.12.):** erst fährt der Angreifer bis auf Berührung heran (in Rechnung und Bild), dann springt bzw. spurtet der andere weg, der Angreifer rutscht gekippt vorbei. Das Wort kommt erst danach, über dem Entwischten, gut eine Sekunde. In Szenen ohne Treffer keine Angriffs-Bilder (Bogenschützen rempeln), Kamera nah, die Torwarte dürfen dabei aus dem Bild.
 - Messung 28.12. (rho in einem Spiel, n=8, vier Saatströme, mit/ohne): 6 gegen 6 0,79 / 0,78, 3 gegen 3 0,82 / 0,81; in 24 Spielen 136 Stöße, 28 ausgewichen, 4 entwischt. Pp nicht gemessen.
+- **Puste (Chris, 28.12.: „dass der Angreifer dann auch ein bisschen Puste verliert“):** kurz nach dem Sprung ruft der Kern `c.puste(u,anteil)`: ins Leere 0,15 vom Vorrat, ausgewichen 0,05, davongelaufen 0,07 (`DS.weich`). Die Puste-Leiste im Hockey wirkt allein nicht aufs Spiel (`30-04`, `tempoMin` 1), deshalb ist man dort zusätzlich außer Atem: Tempo 0,7 für 27 s je Anteil 1 (rund 4 s bzw. 1,4 bis 1,9 s). Eine neue Disziplin braucht Stecker `puste` und eine spürbare Folge. Gleicher Stempel wie das Ausweichen.
+- Messung mit Puste (n=8, vier Saatströme): 6 gegen 6 0,79, 3 gegen 3 0,81; in 24 Spielen 133 Stöße mit wie ohne Ausweichen.
 - Sonde `__arena.hockeyAusweichen(an)`.
 
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)

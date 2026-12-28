@@ -489,6 +489,20 @@
     dsKasten(ctx,(W-w)/2,y-px,w,px*2,px*0.35,DS_BILD.grund,u?css(u.side===0?"--home":"--away"):DS_BILD.gold,3);
     dsSchrift(ctx,text,W/2,y+1,px,"#fff"); ctx.restore();
   }
+  // Puste nach dem Ausweichen: der Balken laeuft sichtbar auf den neuen Stand, das verlorene Stueck bleibt rot stehen.
+  function hkDsPusteBalken(u,x,y,weg){
+    y=Math.max(H*0.26,y);
+    if(!(u.pusteMax>0))return;
+    const vor=HK_DS_PUSTE_VORHER.get(u); if(vor==null)return;
+    const w=76, h=9, neu=u.puste/u.pusteMax, alt=Math.max(neu,vor/u.pusteMax), jetzt=alt-(alt-neu)*weg;
+    ctx.save();
+    ctx.fillStyle="rgba(12,14,20,.88)"; ctx.fillRect(x-w/2-3,y-21,w+6,h+24);   // samt Beschriftung: auf dem Eis waere freie Schrift unlesbar
+    ctx.fillStyle="#e2533f"; ctx.fillRect(x-w/2,y,w*alt,h);
+    ctx.fillStyle="#5fd38a"; ctx.fillRect(x-w/2,y,w*neu,h);
+    ctx.fillStyle="#f4f1e8"; ctx.fillRect(x-w/2+w*neu,y,w*(jetzt-neu),h);
+    ctx.restore();
+    dsSchrift(ctx,"PUSTE",x,y-10,16,"#fff","center",true);
+  }
   function hkDsMarken(kr,punkte){
     const d=hkDsBild(); if(!d)return;
     if(!HK_DS_KARTEN)HK_DS_KARTEN={gelb:engineBild("../sprites/dirty-sport/karte-gelb.png"), rot:engineBild("../sprites/dirty-sport/karte-rot.png")};
@@ -505,7 +519,8 @@
         if(s.weicht){
           // Erst der Stossversuch, dann der Sprung, dann das Wort: ueber dem, der weg ist, und gut eine Sekunde.
           const seit=s.sprung==null?-1:s.t-s.sprung;
-          if(seit>=0.45&&seit<1.55)dsSchildchen(ctx,s.weicht==="flucht"?"ENTWISCHT!":"AUSGEWICHEN!",b.x,b.y-b.h*0.8,"#ffd34d",19);
+          if(seit>=0.45&&seit<1.55)dsSchildchen(ctx,s.weicht==="flucht"?"ENTWISCHT!":"AUSGEWICHEN!",b.x,Math.max(H*0.2,b.y-b.h*1.12),"#ffd34d",19);   // nie unter die Spielstandsleiste
+          if(s.pusteGebucht&&seit<1.9){ const weg=Math.min(1,(s.t-DS.weich.pusteAbS)/0.5); hkDsPusteBalken(s.a,a.x,a.y-a.h*0.78,weg); hkDsPusteBalken(s.b,b.x,b.y-b.h*0.78,weg); }
           continue;
         }
         const k=s.t/s.dauer; if(k<0.45)dsStrahlen(ctx,x,mitte,a.h*0.55,k/0.45);

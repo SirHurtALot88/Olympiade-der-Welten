@@ -50,7 +50,7 @@
     trickS:1.2,
     // AUSWEICHEN (28.12., Chris: "er muss nicht alles wegtanken"): erst bemerken (Awareness, von hinten viel schwerer), dann je nach Koennen zur Seite oder davon. STARTWERTE.
     weich:Object.freeze({merkGrund:0.6, merkJeAw:1/80, merkMin:0.15, merkMax:0.9, hinten:0.35, angeschlagen:0.6,
-      weichGrund:0.45, weichMin:0.1, weichMax:0.65, fluchtAb:18, fluchtGrund:0.5, fluchtMax:0.7, stolperS:1.2, szeneS:2.6}),
+      weichGrund:0.45, weichMin:0.1, weichMax:0.65, fluchtAb:18, fluchtGrund:0.5, fluchtMax:0.7, stolperS:1.2, szeneS:2.6, pusteAbS:0.6, pusteFehlgriff:0.15, pusteWeicht:0.05, pusteFlucht:0.07}),
     abschirmenS:2.4,
     schutzFrueh:0.7,         // wie oft ein Beschuetzer schon beim Anlauf des Gegners losgeht
     hilfeS:2.4,
@@ -832,6 +832,8 @@
       if(!d.szenen.includes(s))continue;
       if(dsVerloren(d,s)){ dsAbbrechen(d,s); continue; }
       s.t+=dt;
+      // PUSTE (nur Disziplinen mit `c.puste(u,anteil)`, Anteil vom Vorrat): kurz nach dem Sprung, ins Leere kostet mehr als wegkommen.
+      if(s.weicht&&!s.pusteGebucht&&s.t>=DS.weich.pusteAbS&&d.c.puste){ s.pusteGebucht=true; d.c.puste(s.a,DS.weich.pusteFehlgriff); d.c.puste(s.b,s.weicht==="flucht"?DS.weich.pusteFlucht:DS.weich.pusteWeicht); }
       if(s.art==="duell")while(s.schlaege.length<s.anzahl&&s.naechster<=s.t){ dsSchlag(d,s); s.naechster+=DS.duell.schlagS; }
       if(s.t>=s.dauer){ d.szenen=d.szenen.filter(x=>x!==s); dsEnde(d,s); }
     }
