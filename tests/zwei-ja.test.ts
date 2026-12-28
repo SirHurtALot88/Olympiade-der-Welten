@@ -1,4 +1,5 @@
 import { leereSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
+import { MENSCHEN_TEILE } from "@/lib/resolve/menschen-regel";
 import { verbucheNoGo, wortDesKlubs, ZWEI_JA_NOGO_REIBUNG } from "@/lib/wechsel/zwei-ja-spielstand";
 import { describe, expect, it } from "vitest";
 import {
@@ -166,5 +167,11 @@ describe("Wort des Managers", () => {
     expect(wortDesKlubs(stand(["gehalten", "gebrochen"]), "A")).toBe(-1);
     expect(wortDesKlubs(stand([], "wort"), "A")).toBe(-1);
     expect(wortDesKlubs(stand(["gebrochen"]), "B")).toBeNull();
+  });
+});
+
+describe("Neues Spiel", () => {
+  it("bekommt den Teil zwei-ja in den Stempel, sonst liefe die Regel nie", () => {
+    expect(MENSCHEN_TEILE).toContain("zwei-ja");
   });
 });
