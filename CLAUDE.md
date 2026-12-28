@@ -78,6 +78,7 @@ Neue Regeltexte: `docs/regeln/wirtschaft.md`, „Kurzregeln aus der Wurzel“.
 - **Transfer-Bilanz:** nur kleines Vertrauen, nie Strafe oder Sperre. **Gebäude haben Bauzeit** (Arena-Ausbauten nicht); `gebaeude-werte.md` (Geld).
 - **Kisten: nur für Ruhm oder als Belohnung, nie für Geld**.
 - **Vertragswert W** (`lib/contracts/vertragswert.ts`), Laufzeit 1–5, **keine Rollen-Etiketten**. Verlängern: `frueh-verlaengern.md`, `vertrags-mitte.md`.
+- **Forderung aus der Lage des Spielers, keine Pauschalen** (höchstens ±30 %; 28.12., neue Spiele; `forderung-aufschlag.md`).
 - **Gehaltsanzeige:** groß je Saison, klein je Spieltag. Einheit C. Kaderstärke: die besten 6. Messläufe: 32 KI-Teams von Anfang an.
 - **Rangregel:** Rang 1 ist immer der beste (bei Kosten das günstigste Team).
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren/Filtern verraten nichts; Marktwert Fremder = Spanne. Scouting: neue Spiele Punkte statt Gebühren (`scouting-kraft.md`, Stempel `scoutKraft`), alte Stände: erster Auftrag gratis, weitere kosten.

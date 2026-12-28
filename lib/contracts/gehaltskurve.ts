@@ -24,6 +24,7 @@
  * Alles hier ist rein; die Stempel (`gehaltskurveAktivFuer`, `lohnKlassenAktivFuer`) entscheiden nur in `gehaltskurveFaktorFuer`.
  */
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
+import { leistungsGehaltFaktorFuer } from "@/lib/contracts/leistungs-gehalt";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract, spielerWirtschaftGemerkt } from "@/lib/foundation/player-economy-contract";
 import { gehaltskurveAktivFuer } from "@/lib/resolve/gehaltskurve";
@@ -406,6 +407,16 @@ export function gehaltskurveNormFuer(
  * Gezeigt = gebucht: Vorschau, KI-Kauf, Draft und Verlaengerung rufen alle diese eine Funktion.
  */
 export function gehaltskurveFaktorFuer(
+  gameState: Pick<GameState, "players" | "seasonState" | "season"> & Partial<Pick<GameState, "rosters" | "teams">> | null | undefined,
+  player: Player | null | undefined,
+): number {
+  if (!gameState || !player) return 1;
+  // LEISTUNGS-GEHALT (28.12., Stempel `leistungsGehaltRegel`): Leistungstraeger verlangen mehr, die anderen weniger (ohne Regel 1).
+  return gehaltskurveFaktorOhneLeistungFuer(gameState, player) * leistungsGehaltFaktorFuer(gameState, player.id);
+}
+
+/** Die Kurve allein (ohne Leistungsaufschlag): Gewicht fuer den Ausgleich des Leistungs-Gehalts. */
+export function gehaltskurveFaktorOhneLeistungFuer(
   gameState: Pick<GameState, "players" | "seasonState" | "season"> & Partial<Pick<GameState, "rosters" | "teams">> | null | undefined,
   player: Player | null | undefined,
 ): number {

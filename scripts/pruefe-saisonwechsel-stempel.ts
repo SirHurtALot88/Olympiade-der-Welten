@@ -305,6 +305,8 @@ import { einsatzBoniFuer } from "@/lib/resolve/einsatz-boni";
 import { kiKaeuferFuer } from "@/lib/resolve/ki-kaeufer";
 import { verhandlungSpielerFuer } from "@/lib/resolve/verhandlung-spieler";
 import { gehaltsNachlassFuer } from "@/lib/resolve/gehalts-nachlass";
+import { leistungsGehaltFuer } from "@/lib/resolve/leistungs-gehalt";
+import { alterLaufzeitFuer } from "@/lib/resolve/alter-laufzeit";
 import { handgeldNurFreiFuer } from "@/lib/resolve/handgeld-nur-frei";
 import { handgeldMarktwertFuer } from "@/lib/resolve/handgeld-marktwert";
 import { auslandsMarktpreisFuer } from "@/lib/resolve/auslands-marktpreis";
@@ -634,6 +636,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("verhandlungInteressen", "verhandlungInteressen", verhandlungInteressenFuer(gs, md)),
     z("verhandlungSpieler", "verhandlungSpieler", verhandlungSpielerFuer(gs, md)),
     z("gehaltsNachlass", "gehaltsNachlass", gehaltsNachlassFuer(gs, md)),
+    z("leistungsGehaltRegel", "leistungsGehaltRegel", leistungsGehaltFuer(gs, md)),
+    z("alterLaufzeitRegel", "alterLaufzeitRegel", alterLaufzeitFuer(gs, md)),
     z("verhandlungKlauseln", "verhandlungKlauseln", verhandlungKlauselnFuer(gs, md)),
     z("angebotsTisch", "angebotsTisch", angebotsTischFuer(gs, md)),
     z("zuHaben", "zuHaben", zuHabenFuer(gs, md)),

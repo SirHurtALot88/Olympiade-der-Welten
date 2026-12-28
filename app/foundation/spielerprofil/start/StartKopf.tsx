@@ -22,6 +22,7 @@ import { aufEineStelle, baueMarktwertVerlauf, baueVertragsVerlauf, type Marktwer
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import type { StaerkePotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { CharakterSchild } from "../TabCharakter";
+import { begriffFuer } from "@/lib/persoenlichkeit/persoenlichkeit-anzeige";
 import { figurEinpassen, useFigurHuelle } from "../figur-huelle";
 import { geld, marktwertZahl, zahl, useKastenGroesse } from "../bausteine";
 import { gehaltSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
@@ -285,6 +286,12 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           </div>
           <div className="sps-zeile">
             {modell.charakter ? <CharakterSchild anzeige={modell.charakter} kompakt /> : null}
+            {modell.vertragsCharakter ? (
+              <span className="sps-vertragstyp" data-testid="spielerprofil-vertragstyp">
+                {/* Heisst der Charakterbegriff im Schild schon so, steht hier nur der Satz. */}
+                {modell.charakter?.begriff && begriffFuer(modell.charakter.begriff, modell.charakter.gender) === modell.vertragsCharakter.wort ? null : <b>{modell.vertragsCharakter.wort}</b>} {modell.vertragsCharakter.satz}
+              </span>
+            ) : null}
             <LeidenMarken gameState={modell.gameState} playerId={data.playerId} viewerTeamId={betrachterTeamId} groesse={18} mitName />
           </div>
         </div>

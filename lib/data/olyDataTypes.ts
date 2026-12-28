@@ -6399,6 +6399,11 @@ export type SeasonState = {
   sponsorVertragsform?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ARENA_SPREIZUNG (24.12., lib/resolve/arena-spreizung.ts): Wechselliste der laufenden Saison; `ursprung` nur bei neuen Spielen. */
   arenaSpreizung?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LEISTUNGS_GEHALT (28.12., lib/resolve/leistungs-gehalt.ts): Wechselliste der laufenden Saison. */
+  alterLaufzeitRegel?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  leistungsGehaltRegel?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** Persoenliche Lage der Spieler aus der abgelaufenen Saison (lib/contracts/leistungs-gehalt.ts); wird je Saison ersetzt. */
+  leistungsGehalt?: { saison: string; ausgleich: number; je: Record<string, [string, number, number, number, number, 0 | 1]> } | null;
   /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */

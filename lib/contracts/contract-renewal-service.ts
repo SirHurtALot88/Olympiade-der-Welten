@@ -63,7 +63,7 @@ import { istVorDerAlterungUnterschrieben } from "@/lib/contracts/vertragsende";
 import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import {
   FRUEH_VERLAENGERN,
-  fruehGehaltsBoden,
+  fruehGehaltsBodenFuer,
   fruehMindestLaufzeit,
   fruehSperrGrund,
   gewaehlteLaufzeit,
@@ -2603,7 +2603,7 @@ export function previewContractRenewalAction(input: {
           contractShape: input.contractShape ?? "balanced",
           salaryDemandFactor: hoffnungFaktor !== 1 || punkteFaktor !== 1 ? (moralFaktor ?? 1) * hoffnungFaktor * punkteFaktor : moralFaktor,
           // W6: der Aufschlag gilt auch auf den Boden (nicht unter dem heutigen Gehalt), sonst verschluckt der Boden ihn.
-          fruehBoden: frueh ? fruehGehaltsBoden(rosterEntry) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId)) : null,
+          fruehBoden: frueh ? fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId)) : null,
         })
       : null;
   let negotiationPreview = baueVerhandlung(null);
@@ -2702,7 +2702,7 @@ export function previewContractRenewalAction(input: {
     if (sperre) fruehBlockingReasons.push(sperre);
     if (contractLength < fruehMindestLaufzeit(rosterEntry) && sperre !== "early_renewal_max_length") fruehBlockingReasons.push("early_renewal_must_extend");
     if (morale?.contractIntent === "considering_exit" && !morale.nurWechselwunsch) fruehBlockingReasons.push("early_renewal_player_unhappy");
-    if (basisGehalt < fruehGehaltsBoden(rosterEntry) - 0.05) fruehBlockingReasons.push("early_renewal_salary_below_current");
+    if (basisGehalt < fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) - 0.05) fruehBlockingReasons.push("early_renewal_salary_below_current");
   }
   const vorvertragSperre =
     input.action === "renew" && rosterEntry

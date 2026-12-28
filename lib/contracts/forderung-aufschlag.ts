@@ -24,6 +24,7 @@ import { marktForderungsFaktorFuer } from "@/lib/contracts/gehalts-markt-spielst
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { forderungAufschlagAktivFuer } from "@/lib/resolve/forderung-aufschlag";
 import { verlaengerungLeistungAktivFuer } from "@/lib/resolve/verlaengerung-leistung";
+import { leistungsGehaltAktivFuer } from "@/lib/resolve/leistungs-gehalt";
 import { marketingGehaltsAufschlagFuer } from "@/lib/marketing/marketing-aktionen-buch";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
@@ -255,7 +256,8 @@ export function forderungAufschlagEingabeFuer(
 ): ForderungAufschlagEingabe | null {
   if (!gameState || !player) return null;
   const v4 = forderungAufschlagAktivFuer(gameState, optionen.matchdayId);
-  const l2 = optionen.verlaengerungLeistungsFaktor != null && verlaengerungLeistungAktivFuer(gameState, optionen.matchdayId);
+  // LEISTUNGS-GEHALT ersetzt den Leistungs-Aufschlag L2 (sonst zaehlte dieselbe Saison doppelt).
+  const l2 = optionen.verlaengerungLeistungsFaktor != null && verlaengerungLeistungAktivFuer(gameState, optionen.matchdayId) && !leistungsGehaltAktivFuer(gameState, optionen.matchdayId);
   const marketing = marketingGehaltsAufschlagFuer(gameState, optionen.marketingTeamId, player.id);
   if (!v4 && !l2 && !marketing) return null;
   let ego = 0;
