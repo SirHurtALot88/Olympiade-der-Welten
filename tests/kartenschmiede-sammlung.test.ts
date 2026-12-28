@@ -38,11 +38,11 @@ describe("Sammlung", () => {
   });
 
   it("merkt sich unveränderte Einträge und sieht Änderungen sofort", () => {
-    speichereEintrag("test", "sammlung", "wyvern-box", { name: "Wyvern", status: "grundiert" }, null);
-    const a = listeSammlung("test").find(m => m.id === "wyvern-box");
-    expect(listeSammlung("test").find(m => m.id === "wyvern-box")).toBe(a);
-    speichereEintrag("test", "sammlung", "wyvern-box", { name: "Wyvern", status: "bemalt" }, null);
-    expect(listeSammlung("test").find(m => m.id === "wyvern-box")?.status).toBe("bemalt");
+    speichereEintrag("test", "sammlung", "eigene-figur", { name: "Wyvern", status: "grundiert" }, null);
+    const a = listeSammlung("test").find(m => m.id === "eigene-figur");
+    expect(listeSammlung("test").find(m => m.id === "eigene-figur")).toBe(a);
+    speichereEintrag("test", "sammlung", "eigene-figur", { name: "Wyvern", status: "bemalt" }, null);
+    expect(listeSammlung("test").find(m => m.id === "eigene-figur")?.status).toBe("bemalt");
   });
 
   it("lehnt unsaubere Ids ab", () => { expect(sammlungFoto("test", "../etc/passwd")).toBeNull(); });
