@@ -1027,9 +1027,10 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     .reduce((summe, l) => summe + l.principalOutstanding, 0);
   // KLUB_PLAN (27.12., nur neue Spiele): in der Preseason gibt der Vorstand einem KI-Klub wie im Startdraft die Kasse über der kleinen Plan-Reserve frei.
   // Sonst steht der Topf bei den meisten auf 0, und in der Preseason kauft niemand.
+  // Mit `kiFensterPlan` (28.12.) endet diese Zusatzfreigabe am Sicherheitsboden; der normale Topf bleibt wie an den Spieltagen.
   const preseasonReserve =
     gedeckelt && saisonNr > 1 && klubPlanRegelAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai" && kalenderFuer(gameState)?.aktuell.art === "preseason"
-      ? klubPlanReserveFuer(gameState, teamId)
+      ? Math.max(klubPlanReserveFuer(gameState, teamId), kiFensterPlanAktivFuer(gameState) ? ruecklageZiel + gehaltspuffer : 0)
       : null;
   // KLUB_PLAN, Wintermarkt (Koordinator 27.12.): im Fenster zur Saisonmitte rechnet der Vorstand bei KI-Klubs nur mit der kleinen Plan-Reserve (je nach Manager verschieden).
   // Vorher abgezogen: was bis Saisonende laut den bisherigen Spieltagen noch abfließt, offene Raten und der Saison-Kredit. So bringt ein Winterkauf keinen Klub ins Minus.
@@ -1049,11 +1050,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     // KI_GELD_NUTZEN (Chris 22.12.: „für den Draft ist alles freigegeben, bis auf den Sicherheitsanteil“): kein Ablöse-Topf im Startdraft, nur die Kasse über dem Sicherheitsanteil.
     if (draftPuffer && gedeckelt) return Math.max(0, cash - (gmRuecklage ?? ruecklageErg.ruecklage) - saisonKreditReserve);
     let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
-    if (preseasonReserve != null) {
-      const offen = Math.max(frei, cash - preseasonReserve - saisonKreditReserve);
-      // Mit `kiFensterPlan` (28.12.) endet das am Sicherheitsboden des Vorstands. Wem Spieler zum Pflichtkader fehlen, dem gibt die Kaderpflicht-Freigabe weiter unten das Geld für die Notkäufe.
-      return kiFensterPlanAktivFuer(gameState) ? Math.min(offen, Math.max(0, cash - ruecklageZiel - gehaltspuffer - saisonKreditReserve)) : offen;
-    }
+    if (preseasonReserve != null) return Math.max(frei, cash - preseasonReserve - saisonKreditReserve);
     if (winterSpielraum != null) return Math.max(Math.min(frei, cash - saisonKreditReserve), winterAnteil);
     if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
     if (gedeckelt && (alle || q0 > 1 + 1e-9)) {

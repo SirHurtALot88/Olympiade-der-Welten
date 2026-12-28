@@ -238,9 +238,10 @@ describe("Klub-Plan", () => {
     const boden = berechneVorstandBudgetStand(mitRunden, "K-REICH").bau.sicherheitsboden;
     expect(boden).toBeGreaterThan(klubPlanReserveFuer(mitRunden, "K-REICH"));
     expect(frei(mitRunden)).toBeCloseTo(400 - boden, 1);
-    // Knapp über dem Boden hilft auch ein großer normaler Topf nicht darunter.
-    const knapp = { ...mitRunden, teams: mitRunden.teams.map((t) => (t.teamId === "K-REICH" ? { ...t, cash: boden + 1 } : t)) };
-    expect(frei(knapp)).toBeLessThanOrEqual(1.01);
+    // Knapp über dem Boden bleibt nur der normale Vorstandstopf, wie ohne die Preseason-Zusatzfreigabe.
+    const amBoden = { ...mitRunden, teams: mitRunden.teams.map((t) => (t.teamId === "K-REICH" ? { ...t, cash: boden + 1 } : t)) };
+    const ohnePlan = { ...amBoden, seasonState: { ...amBoden.seasonState, klubPlanRegel: null } } as GameState;
+    expect(frei(amBoden)).toBeCloseTo(Math.max(1, frei(ohnePlan)), 1);
   });
 
   it("Preseason mit Marktrunden: unter dem Pflichtkader gibt es trotz Sicherheitsboden Geld für Notkäufe", () => {
