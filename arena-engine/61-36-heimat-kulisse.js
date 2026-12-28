@@ -7,8 +7,9 @@
   // ?heimat=0 bzw. localStorage "olyHeimatArena"="0".
   const HEIMAT_ARENEN={"V-W":{ort:"nachtburg", bild:"/sprites/welten/heimat/nachtburg.png",
     himmel:["#1c1742","#40377a"], dunst:"128,112,196", schleier:"rgba(74,52,156,.22)", ton:"rgba(62,44,124,",
-    fenster:"#ffdf7a", boden:"#1d1832", wand:["#2a2350","#332a5e"], leiste:["#574a92","#483d7e"],
-    rang:["#4a4470","#423c66"], stufe:"#292447", bande:"#211d40"}};
+    fenster:"#ffdf7a", fern:"#8a7cc8", boden:"#1d1832", wand:["#2a2350","#332a5e"], leiste:["#574a92","#483d7e"],
+    rang:["#4a4470","#423c66"], stufe:"#292447", bande:"#211d40",
+    zeichen:"rgba(24,14,48,.78)"}};
   const HEIMAT_BRUESTUNG=2.55;   // Meter Wandhoehe unter dem Himmel
   let heimatBildRoh=null, heimatStadtFertig=null, heimatDunstBild=null;
   function heimatAbgeschaltet(){
@@ -55,7 +56,24 @@
       g.fillStyle=v; g.fillRect(0,A.h-70,A.w,70);
       return c;
     };
-    heimatStadtFertig={nah:fertig(0.32,1),fern:fertig(0.72,0.55)};
+    // Hintere Reihe: blasse Silhouette (eine Farbe) mit nur wenigen erleuchteten Fenstern, in drei Zuschnitten (ganz, linker
+    // Fluegel, Turm), damit sich die Haeuser nicht sichtbar wiederholen. Die Schnittkanten laufen weich aus.
+    const silhouette=(weichLinks,weichRechts,saat)=>{
+      const c=leinwand(), g=c.getContext("2d"); g.drawImage(roh,0,0);
+      g.globalCompositeOperation="source-in"; g.fillStyle=h.fern; g.fillRect(0,0,A.w,A.h);
+      g.globalCompositeOperation="source-atop";
+      for(let y=0,j=0;y<A.h;y+=22,j++)for(let x=0,i=0;x<A.w;x+=26,i++){
+        if(kernHash(i,j,saat)<0.82)continue;
+        g.save(); g.beginPath(); g.rect(x,y,26,22); g.clip(); g.drawImage(licht,0,0); g.restore();
+      }
+      g.globalCompositeOperation="destination-out";
+      if(weichLinks){ const v=g.createLinearGradient(weichLinks,0,weichLinks+34,0); v.addColorStop(0,"rgba(0,0,0,1)"); v.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=v; g.fillRect(0,0,weichLinks+34,A.h); }
+      if(weichRechts){ const v=g.createLinearGradient(weichRechts-34,0,weichRechts,0); v.addColorStop(0,"rgba(0,0,0,0)"); v.addColorStop(1,"rgba(0,0,0,1)"); g.fillStyle=v; g.fillRect(weichRechts-34,0,A.w-weichRechts+34,A.h); }
+      const u=g.createLinearGradient(0,A.h-70,0,A.h-4); u.addColorStop(0,"rgba(0,0,0,0)"); u.addColorStop(1,"rgba(0,0,0,1)");
+      g.fillStyle=u; g.fillRect(0,A.h-70,A.w,70);
+      return c;
+    };
+    heimatStadtFertig={nah:fertig(0.32,1),fern:[silhouette(0,0,331),silhouette(0,150,337),silhouette(60,190,347)]};
     return heimatStadtFertig;
   }
   function heimatDunstBacken(h){
@@ -73,13 +91,12 @@
     const ml=(l[1]-e[1])/(l[0]-e[0]), mr=(r[1]-e[1])/(r[0]-e[0]);
     return {e, ml, mr, y:(x)=>e[1]+(x-e[0])*(x<e[0]?ml:mr)};
   }
-  // Skyline: Versatz zur Hallenecke (Bildpunkte bei Zoom 1), Groesse, fern?, gespiegelt?, Versinken hinter der Bruestung.
-  // Hinten eine dichte Stadtsilhouette, davor wenige groessere Viertel mit der Burg. Die Reihe wiederholt sich, damit jeder
-  // Kameraausschnitt Stadt zeigt.
-  const HEIMAT_PERIODE=1500;
-  const HEIMAT_SKYLINE=[];
-  for(let i=0;i<13;i++)HEIMAT_SKYLINE.push([-750+i*115+(kernHash(i,3,311)-0.5)*44, 0.22+kernHash(i,5,313)*0.15, 1, i%2, 4+kernHash(i,9,317)*14]);
-  HEIMAT_SKYLINE.push([-600,0.36,0,1,14],[-370,0.70,0,0,12],[-260,0.34,0,1,18],[250,0.33,0,1,12],[540,0.58,0,1,14],[640,0.32,0,0,16]);
+  // Skyline: Versatz zur Hallenecke (Bildpunkte bei Zoom 1), Groesse, Zuschnitt der fernen Silhouette (-1 = nah, volle Stadt),
+  // gespiegelt?, Versinken hinter der Bruestung. Wenige, verschieden grosse Stuecke; die Reihe wiederholt sich erst weit ausserhalb.
+  const HEIMAT_PERIODE=1700;
+  const HEIMAT_SKYLINE=[
+    [-760,0.30,0,0,10],[-545,0.19,2,1,4],[-205,0.38,1,1,30],[-30,0.23,2,0,6],[210,0.44,1,0,40],[395,0.17,0,1,2],[730,0.34,2,0,22],
+    [-600,0.33,-1,1,26],[-370,0.70,-1,0,12],[540,0.54,-1,1,14]];
   // Himmel und Stadt, VOR den Waenden gemalt: nur die Flaeche oberhalb der Bruestungskante. In der nahen Kamera liegt die Kante oft
   // ganz ueber dem Bild: dann wird nichts davon gemalt (Bildrate).
   function heimatHimmel(kr,h){
@@ -97,8 +114,8 @@
     const stadt=heimatStadtBacken(h), dunst=heimatDunstBacken(h);
     if(stadt){
       const A=HEIMAT_AUS;
-      for(const [dx,g,fern,spiegel,tief] of HEIMAT_SKYLINE){
-        const par=fern?0.6:0.82;   // Anteil, mit dem die Schicht der Halle folgt
+      for(const [dx,g,teil,spiegel,tief] of HEIMAT_SKYLINE){
+        const fern=teil>=0, par=fern?0.6:0.82;   // Anteil, mit dem die Schicht der Halle folgt
         let x=(k.e[0]-W/2)*par+W/2+dx*z;
         const per=HEIMAT_PERIODE*z, w=A.w*g*z, ho=A.h*g*z;
         x-=Math.ceil((x+w)/per-1)*per;
@@ -106,7 +123,7 @@
           const fuss=k.y(x)+tief*z+8*z;   // ein Stueck hinter der Bruestung
           if(fuss-ho>H||fuss<0||x+w<0)continue;
           ctx.save(); ctx.translate(x,fuss); if(spiegel)ctx.scale(-1,1);
-          ctx.globalAlpha=fern?0.8:0.96; ctx.drawImage(fern?stadt.fern:stadt.nah,-w/2,-ho,w,ho); ctx.restore();
+          ctx.globalAlpha=fern?0.62:0.96; ctx.drawImage(fern?stadt.fern[teil]:stadt.nah,-w/2,-ho,w,ho); ctx.restore();
         }
       }
     }
@@ -118,6 +135,14 @@
       ctx.drawImage(dunst,x-150*z,y-46*z,300*z,92*z);
     }
     ctx.restore();
+  }
+  // Zeichen des Ortes auf einem Banner: gemalte Burgsilhouette mit Mondsichel, dunkel auf der Teamfarbe. punkt(u,v) legt
+  // u (0..36 quer ueber das Banner) und v (0 unten .. 1 oben) auf die Wand.
+  const HEIMAT_BURG=[[5,0.30],[5,0.56],[8,0.68],[11,0.56],[11,0.47],[14,0.47],[14,0.64],[18,0.80],[22,0.64],[22,0.47],[25,0.47],[25,0.53],[28,0.64],[31,0.53],[31,0.30]];
+  const HEIMAT_MOND=[[29,0.93],[26,0.905],[24.5,0.855],[25.5,0.80],[29,0.775],[27.5,0.81],[27,0.855],[27.5,0.895]];
+  function heimatZeichen(kr,h,punkt){
+    fbIsoFlaeche(kr,HEIMAT_BURG.map(([u,v])=>punkt(u,v)),h.zeichen);
+    fbIsoFlaeche(kr,HEIMAT_MOND.map(([u,v])=>punkt(u,v)),h.zeichen);
   }
   // Ortsfarbe auf den Zuschauern: je Bild einmal eingefaerbt (ein Schleier ueber die ganze Leinwand kostete je Frame zu viel).
   const heimatGetoent=new WeakMap();

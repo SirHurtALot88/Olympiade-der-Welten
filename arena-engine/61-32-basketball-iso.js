@@ -68,8 +68,16 @@
     fbIsoFlaeche(kr,[[x0,hinten,0],[x0,yEnde,0],[x0,yEnde,wh],[x0,hinten,wh]],heimat?heimat.wand[1]:"#2b2530");
     fbIsoFlaeche(kr,[[x0,hinten,2.3],[x0,yEnde,2.3],[x0,yEnde,2.55],[x0,hinten,2.55]],heimat?heimat.leiste[0]:"#4a3c4a");
     fbIsoFlaeche(kr,[[x0,hinten,2.3],[xEnde,hinten,2.3],[xEnde,hinten,2.55],[x0,hinten,2.55]],heimat?heimat.leiste[1]:"#3d3244");
-    for(let y=70,i=0;y<yEnde-60;y+=112,i++)fbIsoFlaeche(kr,[[x0,y,2.2],[x0,y+36,2.2],[x0,y+36,0.8],[x0,y+18,0.45],[x0,y,0.8]],bbIsoFarbe(i%2));
+    for(let y=70,i=0;y<yEnde-60;y+=112,i++){
+      fbIsoFlaeche(kr,[[x0,y,2.2],[x0,y+36,2.2],[x0,y+36,0.8],[x0,y+18,0.45],[x0,y,0.8]],bbIsoFarbe(i%2));
+      if(heimat)heimatZeichen(kr,heimat,(u,v)=>[x0,y+36-u,0.55+v*1.6]);
+    }
     if(!heimat)for(let x=x0+90,i=0;x<xEnde;x+=190,i++)fbIsoFlaeche(kr,[[x,hinten,4.4],[x+60,hinten,4.4],[x+60,hinten,2.9],[x+30,hinten,2.55],[x,hinten,2.9]],bbIsoFarbe(i%2));
+    // Beim Heimspiel haengen die Banner der Rueckwand tiefer (unter der Bruestung) und tragen das Zeichen des Ortes.
+    if(heimat)for(let x=x0+90,i=0;x<xEnde;x+=190,i++){
+      fbIsoFlaeche(kr,[[x,hinten,2.5],[x+60,hinten,2.5],[x+60,hinten,1.45],[x+30,hinten,1.2],[x,hinten,1.45]],bbIsoFarbe(i%2));
+      heimatZeichen(kr,heimat,(u,v)=>[x+u*60/36,hinten,1.35+v*1.1]);
+    }
     // Tribuene: von hinten nach vorn, lockere gemischte Gruppen, links Heim, rechts Gast
     for(let k=G.reihen-1;k>=0;k--){
       const ya=G.vorn-k*G.reihe, yb=ya-G.reihe, h0=k*G.stufe, h1=(k+1)*G.stufe;
