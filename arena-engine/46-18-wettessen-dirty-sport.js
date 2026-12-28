@@ -83,7 +83,9 @@
         if(v.karte!=="ermahnung"&&v.gegen!=null){ const k=v.wer.id+">"+v.gegen.id; S.gepfiffen.add(S.gi+":"+k); S.gepfiffen.add((S.gi+1)+":"+k); }
         return true;
       },
-      melde:(e)=>{ let l=S.meldungen.get(S.gi); if(!l)S.meldungen.set(S.gi,l=[]); l.push(e); },
+      // PUSTE (Chris 28.12.): wer vom Essen angeschlagen ist, ist beim Pruegeln nicht mehr top fit. Ohne Gerichte kein Haken.
+      fit:S.gerichte?(u)=>{ const r=u.runden[S.gi]; return r&&r.ger?Math.max(0,Math.min(1,r.ger.pusteVor/100)):1; }:null,
+      melde:(e)=>{ if(e.art==="duell"&&c.fit&&e.text){ const satt=[S.nachName.get(e.wer),S.nachName.get(e.gegen)].filter(u=>u&&c.fit(u)<0.5); if(satt.length)e={...e, text:e.text+" "+satt.map(u=>u.n).join(" und ")+(satt.length>1?" sind":" ist")+" vom Essen schon angeschlagen."}; } let l=S.meldungen.get(S.gi); if(!l)S.meldungen.set(S.gi,l=[]); l.push(e); },
       ereignis:(e)=>{
         const a=S.nachName.get(e.wer), b=S.nachName.get(e.gegen);
         if(e.art==="tackling"&&a&&b)S.taeter.set(b,a);

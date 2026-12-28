@@ -31,3 +31,12 @@ rho je Spiel 0,81 (Schranke 0,75), Pp-Abweichung 11 (Schranke 25). Ohne die Rege
 ## Bild (Nachbesserung 27.12.)
 
 Jeder Esser hat seinen eigenen Takt (`weGerTakt`, nur Anzeige-Zeiten, kein `rr()`), der Bissen wandert vom Teller zum Mund (`weGbHand`), die Nahaufnahme bleibt je Runde beim Hauptesser und seinem Nachbarn (`weGbGeschichte`), dort höchstens eine Blase und eine Zahl. Während der Duell-Tafel kein „On Fire“-Einblender (`cv.dataset.duellTafel`).
+
+## Puste beim Prügeln
+
+Chris 28.12.: „puste ist heir auch wichtig, wenn maan vom essen schon angeschlagen ist ist man beim prügeln natürlcih auch nicht mehr top fit!“ Haken `c.fit` = Puste zu Beginn der Runde: voll gegen leer sind 24 Punkte Vorteil bei Stoß, Rangelei und Duell, und ein Ausgelaugter startet den Duellbalken bei 65 
+## Puste beim Prügeln
+
+Chris 28.12.: „puste ist heir auch wichtig, wenn maan vom essen schon angeschlagen ist ist man beim prügeln natürlcih auch nicht mehr top fit!“
+
+Haken `c.fit` im Dirty-Sport-Kern, gesetzt nur mit Gerichten: Puste zu Beginn der Runde. Voll gegen leer sind 24 Punkte Vorteil bei Stoß, Rangelei und Duell, und ein Ausgelaugter startet den Duellbalken bei 65 %. Er sucht nicht seltener Streit: ein Lust-Abzug verzerrte die Attribute (Pp 24,5 statt 13).

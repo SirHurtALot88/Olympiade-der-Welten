@@ -12308,6 +12308,7 @@
     // Jeder Schlag ist ein Takt: ausholen, treffen (nach `treffS`), zurueckweichen, Pause. Abwechselnd, der Anfaenger beginnt, gerade Anzahl (jeder gleich oft).
     duell:Object.freeze({dauerS:Object.freeze([8,15]), vorlaufS:0.6, schlagS:1.7, animS:1.15, treffS:0.55, verlust:Object.freeze([0.1,0.2]), benommenS:4, knapp:0.15, treffGrund:0.45, treffKoennen:0.5,
       ausholM:0.22, ausfallM:0.55, zurueckM:0.4}),
+    fitGewicht:24, fitKraft:0.35,   // Haken `c.fit`: voll gegen leer = 24 Punkte Vorteil, ein Ausgelaugter startet das Duell bei 65 %
     buehneM:4.0,         // so viel Platz bleibt um ein Duell: dort beginnt nichts Neues, wer da steht, geht zur Seite und schaut zu
     // SCHIRI ALS FIGUR (nur Anzeige): so schnell laeuft er, so weit neben den Suender stellt er sich, so lange zeigt er, so lange schaut er weg.
     schiriFigur:Object.freeze({tempo:4.0, nebenM:1.2, anlaufS:6, zeigtS:1.6, wegS:2.2}),
@@ -12339,7 +12340,7 @@
   //   saat, ort(u) -> {x,y} in Metern (Rechnung), bild(u) -> {x,y} in Metern (gezeigt, Standard = ort), frei(u) -> darf er gerade handeln,
   //   nutzen(a,b) -> -1..1 (was es A bringt, B jetzt zu stoeren, abzueglich dessen, was A dabei verpasst), gegenwehr(b,a) -> -1..1 (optional), vorrang(a,b) -> bool (optional),
   //   kosten(u,{art,sek,verloren}), erlaubt(art,a,b) oder {tackling:false,...}, haeufigkeit, nahM, rufM, bonus(u,art) -> Lage-Vorteil auf eine Dreck-Eignung,
-  //   duellKarten "anfaenger"|"beide"|"keine", sehChance(u,sorte) -> 0..1 (Schiri), melde(ereignis), schiri(vorfall), muede(u) -> 0..1,
+  //   duellKarten "anfaenger"|"beide"|"keine", sehChance(u,sorte) -> 0..1 (Schiri), melde(ereignis), schiri(vorfall), muede(u) -> 0..1, fit(u) -> 0..1 (1 = frisch; wer weniger hat, trifft schlechter und geht mit weniger Kraft ins Duell; fehlt der Haken, aendert sich nichts),
   //   angeschlagen(u), abgelenkt(u) -> bool, sichtM, ereignis(e) (s. dsEreignis),
   //   schiriOrt {x,y} = Stammplatz der Schiri-Figur (ohne ihn gibt es nur die Schildchen), blutig(u) -> true: seine "tod"-Bilder haben eingebackenes Blut
   //   (data/generated/figuren-eingebackenes-blut.json), er bekommt statt Liegen eine andere Bewegung,
@@ -12454,6 +12455,7 @@
     if(art==="trick")diff=dsWert(d,a,"tricksen")-dsWert(d,b,"beschuetzen");
     else if(art==="tackling")diff=dsWert(d,a,"zuschlagen")-dsWert(d,b,"einstecken");
     else diff=(dsWert(d,a,"zuschlagen")+dsWert(d,a,"einstecken")-dsWert(d,b,"zuschlagen")-dsWert(d,b,"einstecken"))/2;
+    if(art!=="trick"&&d.c.fit)diff+=(d.c.fit(a)-d.c.fit(b))*DS.fitGewicht;
     return 1/(1+Math.exp(-diff/12));
   }
   // WILL ER? lage = "angriff" | "gegenwehr" | "schutz". Nutzen, Charakter, Beziehung, Anweisung, Risiko einer Karte; keine Verbote, nur Gewichte.
@@ -12710,7 +12712,7 @@
     const A=dsVon(d,a), B=dsVon(d,b);
     d.duelle++; A.z.duell++; B.z.duell++; A.letzte=B.letzte=d.t; A.benommenBis=B.benommenBis=d.t; A.liegt=B.liegt=false;
     const T=DS.duell, anzahl=Math.max(2,2*Math.round((dsDauer(d,"duell",T.dauerS)-T.vorlaufS)/(2*T.schlagS)));
-    const s=dsSzene(d,"duell",a,b,T.vorlaufS+anzahl*T.schlagS+0.4,{kraft:new Map([[a,1],[b,1]]), schlaege:[], anzahl, naechster:T.vorlaufS+T.treffS, schuetzt, anfaenger:anfaenger??a});
+    const s=dsSzene(d,"duell",a,b,T.vorlaufS+anzahl*T.schlagS+0.4,{kraft:new Map([[a,dsStartKraft(d,a)],[b,dsStartKraft(d,b)]]), schlaege:[], anzahl, naechster:T.vorlaufS+T.treffS, schuetzt, anfaenger:anfaenger??a});
     d.nachbild=null;
     // Was nebenan noch laeuft, ist damit vorbei (Ausgang wie gerechnet, aber kein Aufhelfen mitten im Bild).
     const m=dsDuellMitte(d,s), nah=(u)=>{ const o=d.c.ort(u); return Math.hypot(o.x-m.x,o.y-m.y)<dsBuehneM(d); };
@@ -12725,6 +12727,7 @@
     return s;
   }
   // Wer im Takt k schlaegt: abwechselnd, der Anfaenger zuerst. Ob der Schlag sitzt, entscheidet das Koennen; nur ein Treffer kostet Kraft.
+  const dsStartKraft=(d,u)=>d.c.fit?1-DS.fitKraft*(1-d.c.fit(u)):1;
   const dsSchlaeger=(s,k)=>k%2===0?s.anfaenger:(s.anfaenger===s.a?s.b:s.a);
   function dsSchlag(d,s){
     const von=dsSchlaeger(s,s.schlaege.length), an=von===s.a?s.b:s.a, trifft=d.rr()<DS.duell.treffGrund+DS.duell.treffKoennen*dsChance(d,von,an,"duell");
@@ -50753,7 +50756,9 @@
         if(v.karte!=="ermahnung"&&v.gegen!=null){ const k=v.wer.id+">"+v.gegen.id; S.gepfiffen.add(S.gi+":"+k); S.gepfiffen.add((S.gi+1)+":"+k); }
         return true;
       },
-      melde:(e)=>{ let l=S.meldungen.get(S.gi); if(!l)S.meldungen.set(S.gi,l=[]); l.push(e); },
+      // PUSTE (Chris 28.12.): wer vom Essen angeschlagen ist, ist beim Pruegeln nicht mehr top fit. Ohne Gerichte kein Haken.
+      fit:S.gerichte?(u)=>{ const r=u.runden[S.gi]; return r&&r.ger?Math.max(0,Math.min(1,r.ger.pusteVor/100)):1; }:null,
+      melde:(e)=>{ if(e.art==="duell"&&c.fit&&e.text){ const satt=[S.nachName.get(e.wer),S.nachName.get(e.gegen)].filter(u=>u&&c.fit(u)<0.5); if(satt.length)e={...e, text:e.text+" "+satt.map(u=>u.n).join(" und ")+(satt.length>1?" sind":" ist")+" vom Essen schon angeschlagen."}; } let l=S.meldungen.get(S.gi); if(!l)S.meldungen.set(S.gi,l=[]); l.push(e); },
       ereignis:(e)=>{
         const a=S.nachName.get(e.wer), b=S.nachName.get(e.gegen);
         if(e.art==="tackling"&&a&&b)S.taeter.set(b,a);
