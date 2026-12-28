@@ -50,14 +50,22 @@ jobs:
           if-no-files-found: ignore
 
       # Ein Secret reicht: GR_KEYSTORE_B64 (Keystore als Base64, legt Chris einmal unter Settings → Secrets → Actions an).
-      # Fehlt es, entsteht nur die unsignierte APK und kein Download, der Lauf bleibt grün.
+      # Fehlt es, signiert ein Wegwerf-Schlüssel die APK (Update nur nach Deinstallation); mit Secret bleibt die Signatur stabil.
       - name: Signaturschlüssel bereitstellen
         id: schluessel
         if: github.event_name != 'pull_request'
         env:
           GR_KEYSTORE_B64: ${{ secrets.GR_KEYSTORE_B64 }}
+          GR_KEYSTORE_PASSWORD: ${{ secrets.GR_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$GR_KEYSTORE_B64" ]; then echo "::warning::Secret GR_KEYSTORE_B64 fehlt, APK bleibt unsigniert"; echo "da=nein" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -z "$GR_KEYSTORE_B64" ]; then
+            # Notlösung (Chris 28.12.2026: „Link geht nicht“): ohne Secret einen Wegwerf-Schlüssel erzeugen, damit es überhaupt einen Download gibt.
+            # Jeder Build hat dann eine andere Signatur: Updates über die alte App gehen nicht, vorher deinstallieren. Mit Secret bleibt der Schlüssel stabil.
+            echo "::warning::Secret GR_KEYSTORE_B64 fehlt, APK wird mit Wegwerf-Schlüssel signiert (Update nur nach Deinstallation)"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/gr.jks" -storetype PKCS12 -alias gameranking -keyalg RSA -keysize 2048 -validity 9000 \
+              -dname "CN=Game Ranking" -storepass "${GR_KEYSTORE_PASSWORD:-gameranking}" -keypass "${GR_KEYSTORE_PASSWORD:-gameranking}"
+            echo "da=ja" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           echo "$GR_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/gr.jks"
           echo "da=ja" >> "$GITHUB_OUTPUT"
 

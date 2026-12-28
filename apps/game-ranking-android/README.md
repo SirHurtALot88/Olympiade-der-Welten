@@ -21,5 +21,5 @@ Daten: `GET /api/ranking/widget?t=<Widget-Schlüssel>`, Ausblenden: `POST /api/r
   `main`: signierte APK als Download im Release `game-ranking-app`
   (`https://github.com/SirHurtALot88/Olympiade-der-Welten/releases/download/game-ranking-app/GameRanking.apk`).
 - Signatur: Secret `GR_KEYSTORE_B64` (PKCS12-Keystore als Base64, Alias `gameranking`; Passwort über
-  `GR_KEYSTORE_PASSWORD`, sonst `gameranking`). Fehlt das Secret, bleibt die APK unsigniert und es gibt keinen Download.
+  `GR_KEYSTORE_PASSWORD`, sonst `gameranking`). Fehlt das Secret, signiert ein Wegwerf-Schlüssel (jeder Build anders, Update nur nach Deinstallation).
   Der Schlüssel liegt nie im Repo; geht er verloren, muss die App einmal deinstalliert und neu installiert werden.
