@@ -32,7 +32,7 @@ export function ZweiJaKasten({ zweiJa, klub = true }: { zweiJa: ZweiJaAnzeige; k
   return (
     <section className="zj" data-testid="tisch-zwei-ja">
       <Zeile titel="Was er denkt" seite={zweiJa.spieler} ja={zweiJa.spielerJa} />
-      {klub ? <Zeile titel="Was euer Klub denkt" seite={zweiJa.klub} ja={zweiJa.klubJa} /> : null}
+      {klub && zweiJa.klub.gruende.length > 0 ? <Zeile titel="Was euer Klub denkt" seite={zweiJa.klub} ja={zweiJa.klubJa} /> : null}
     </section>
   );
 }
