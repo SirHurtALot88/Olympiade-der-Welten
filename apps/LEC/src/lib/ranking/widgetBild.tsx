@@ -27,6 +27,7 @@ async function fonts() {
   return schriften;
 }
 
+/* Arbeitsspeicher (Chris 28.12.): ein Widget zeigt höchstens 12 Bilder; 24 reichen für beide Größen, 300 Base64-Kopfbilder hielten bis zu 20 MB. */
 const bilder = new Map<string, string | null>();
 async function bildDaten(url: string | null): Promise<string | null> {
   if (!url) return null;
@@ -35,7 +36,7 @@ async function bildDaten(url: string | null): Promise<string | null> {
     const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
     const b = r.ok ? `data:${r.headers.get("content-type") ?? "image/jpeg"};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}` : null;
     bilder.set(url, b);
-    if (bilder.size > 300) bilder.delete(bilder.keys().next().value as string);
+    if (bilder.size > 24) bilder.delete(bilder.keys().next().value as string);
     return b;
   } catch {
     return null;

@@ -1109,6 +1109,8 @@
     $("tabKarten").hidden = name !== "karten"; $("tabGruppe").hidden = name !== "gruppe"; $("tabDb").hidden = name !== "db"; $("tabRegeln").hidden = name !== "regeln";
     $("tabSzenarien").hidden = name !== "szenarien";
     $("tabSpielen").hidden = name !== "spielen";
+    $("tabSammlung").hidden = name !== "sammlung";
+    if (name === "sammlung" && window.KartenschmiedeSammlung) window.KartenschmiedeSammlung.zeigen();
     if (name === "regeln") { zeigeElemente(); passeAn($("ladder")); }
     if (name === "gruppe" && window.KartenschmiedeGruppe) window.KartenschmiedeGruppe.zeigen();
     if (name === "db" && window.KartenschmiedeDatenbank) window.KartenschmiedeDatenbank.zeigen();
@@ -1143,4 +1145,5 @@
   if (location.hash === "#regeln") reiter("regeln");
   if (location.hash === "#szenarien") reiter("szenarien");
   if (location.hash === "#spielen") reiter("spielen");
+  if (location.hash === "#sammlung") reiter("sammlung");
 })();

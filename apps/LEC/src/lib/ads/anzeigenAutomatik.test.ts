@@ -161,6 +161,29 @@ describe("Läufe", () => {
   });
 });
 
+describe("Neue Karten über LEC (Startsatz 7 %)", () => {
+  const entwurf = (itemId: string, gesendetAt: Date) =>
+    db.prisma.einstellEntwurf.create({ data: { status: "gesendet", code: "X-DE001", name: "Neu", titel: "Neue Karte", preis: 6.99, ebayItemId: itemId, gesendetAt } });
+  it("Ziele: neue Karte ohne Verlauf startet mit 7 %, andere mit 9 %", async () => {
+    await artikel(3);
+    await entwurf("902", new Date("2026-12-10T10:00:00Z"));
+    const z = await ladeAlleZiele(db.prisma);
+    expect(z.map((x) => [x.listingId, x.satz]).sort()).toEqual([["901", 9], ["902", 7]]);
+  });
+  it("nachts: Startsatz 7 % kommt in den Verlauf und bleibt bei eBay stehen, Karte ohne Artikel wird nachgetragen", async () => {
+    await artikel(3);
+    await entwurf("902", new Date("2026-12-14T10:00:00Z"));
+    await entwurf("777", new Date("2026-12-14T10:00:00Z"));
+    const f = fakeEbay([{ id: "L1", name: LEC_KAMPAGNE_NAME, ads: new Map([["901", 9], ["902", 7]]) }]);
+    await db.prisma.appSetting.create({ data: { key: "ebay.anzeigenSetzen.state", value: JSON.stringify(an) } });
+    await runAnzeigenAutomatikIfDue(db.prisma, { fetchFn: f.fetchFn, now: DI_NACHT, sleep: async () => undefined });
+    expect(f.kampagnen[0].ads.get("902")).toBe(7);
+    expect(f.kampagnen[0].ads.get("777")).toBe(7);
+    const a902 = await db.prisma.article.findFirstOrThrow({ where: { ebayItemId: "902" } });
+    expect(await db.prisma.adRate.findMany({ where: { articleId: a902.id } })).toMatchObject([{ rate: 7, source: "start" }]);
+  });
+});
+
 describe("Alte Kampagne übernehmen", () => {
   it("beendet nur die genannte regelbasierte Kampagne und setzt danach sofort alle Angebote", async () => {
     await artikel(3);

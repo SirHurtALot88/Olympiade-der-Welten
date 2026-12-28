@@ -29,6 +29,8 @@ type FetchFn = typeof fetch;
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export const REFERENZ_ITEM = "227680998166";
+/** Ab diesem Start gelten Angebote als „neu eingestellt“ (Einstellen über LEC) und bleiben unberührt. */
+export const NEU_AB = "2026-12-28";
 export const URSPRUNGSLAND = { name: "Ursprungsland", wert: "Belgien" } as const;
 
 export interface Merkmal {
@@ -243,6 +245,11 @@ export async function korrigiereMerkmale(
   const ergebnisse: KorrekturErgebnis[] = [];
   for (const l of teil) {
     try {
+      // Angebote, die LEC selbst ab dem 28.12.2026 neu eingestellt hat, haben die richtigen Merkmale und werden nicht angefasst.
+      if (l.startTime && l.startTime >= NEU_AB) {
+        ergebnisse.push({ itemId: l.itemId, title: l.title, status: "ausgelassen", art: "ausgelassen", grund: "neu eingestellt über LEC" });
+        continue;
+      }
       const vorXml = await call(token, "GetItem", buildGetItemMerkmale(l.itemId), fetchFn);
       checkAck(vorXml);
       const ist = parseMerkmale(vorXml);

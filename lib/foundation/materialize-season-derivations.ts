@@ -13,6 +13,7 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import {
   buildLeagueMarketValuePlayerSignature,
   computeLeagueMarketValueMapFromPlayers,
+  istGleicheMarktwertSignatur,
   serializeLeagueMarketValueMap,
 } from "@/lib/player-formulas/league-market-value-snapshot";
 
@@ -163,7 +164,7 @@ export function buildPersistedSeasonDerivationsRecord(gameState: GameState): Per
   const canReuseMarketValue =
     existing?.marketValueByPlayerId != null &&
     existing.seasonId === seasonId &&
-    existing.marketValuePlayerSignature === playerSignature;
+    istGleicheMarktwertSignatur(existing.marketValuePlayerSignature, gameState.players);
   const marketValueByPlayerId = canReuseMarketValue
     ? existing.marketValueByPlayerId
     : serializeLeagueMarketValueMap(computeLeagueMarketValueMapFromPlayers(gameState.players));
