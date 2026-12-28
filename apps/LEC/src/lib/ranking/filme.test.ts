@@ -77,6 +77,17 @@ describe("tippsHolen", () => {
     expect(t).toHaveLength(1);
     expect(t[0]).toMatchObject({ imdb: "tt222", t: "Ganz Neu", nf: true, prime: false, rt: 88, g: ["Science-Fiction", "Thriller"] });
   }, 60000);
+  it("lässt Bollywood (Originalsprache Hindi u. ä.) weg", async () => {
+    vi.stubGlobal("fetch", async (url: string) => {
+      const antwort = url.includes("/discover/movie") && url.includes("with_watch_providers=8")
+        ? { results: [{ id: 5, title: "Dilwale", release_date: "1995-10-20", vote_average: 8.0, vote_count: 99999, original_language: "hi", genre_ids: [10749] }, { id: 6, title: "Gut", release_date: "2024-05-05", vote_average: 8.1, vote_count: 5000, original_language: "en", genre_ids: [18] }] }
+        : url.includes("/discover/") ? { results: [] } : url.includes("external_ids") ? { imdb_id: "tt333" } : { Response: "True", Ratings: [] };
+      return { ok: true, json: async () => antwort };
+    });
+    const t = await tippsHolen([], { tmdb: "abc", omdb: "" });
+    expect(t.map((x) => x.t)).toEqual(["Gut"]);
+    expect(t[0].ol).toBe("en");
+  }, 60000);
 });
 
 describe("kuerzen", () => {

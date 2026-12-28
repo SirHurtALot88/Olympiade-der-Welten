@@ -109,8 +109,8 @@ export const GENRE_NAMEN: Record<number, string> = {
   53: "Thriller", 10752: "Krieg", 37: "Western", 10759: "Action", 10765: "Science-Fiction", 10768: "Krieg",
 };
 
-export type FilmTipp = { tmdb: number; typ: "f" | "s"; imdb: string; t: string; y: number | null; g: string[]; va: number; vc: number; nf: boolean; prime: boolean; rtl: boolean; rt: number | null; txt: string; kw?: number[]; p?: string };
-type Kandidat = { id: number; title?: string; name?: string; release_date?: string; first_air_date?: string; genre_ids?: number[]; vote_average?: number; vote_count?: number; overview?: string; poster_path?: string | null };
+export type FilmTipp = { tmdb: number; typ: "f" | "s"; imdb: string; t: string; y: number | null; g: string[]; va: number; vc: number; nf: boolean; prime: boolean; rtl: boolean; rt: number | null; txt: string; kw?: number[]; p?: string; ol?: string };
+type Kandidat = { id: number; title?: string; name?: string; release_date?: string; first_air_date?: string; genre_ids?: number[]; vote_average?: number; vote_count?: number; overview?: string; poster_path?: string | null; original_language?: string };
 
 /** Text höchstens `max` Zeichen lang, am Wortende mit „…“ abgeschnitten (nie mitten im Wort). */
 export function kuerzen(t: string, max: number): string {
@@ -120,6 +120,9 @@ export function kuerzen(t: string, max: number): string {
   const i = k.lastIndexOf(" ");
   return `${(i > max * 0.5 ? k.slice(0, i) : k).replace(/[\s,;:.\-–]+$/, "")}…`;
 }
+
+/** Originalsprachen, aus denen es keine Tipps gibt (Chris 28.12.: kein Bollywood, auch nicht aus den südindischen Filmindustrien). */
+export const NICHT_SPRACHEN = new Set(["hi", "ta", "te", "ml", "kn", "bn", "mr", "pa", "gu", "ur", "bho"]);
 
 const norm = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "");
 
@@ -141,6 +144,7 @@ export async function tippsHolen(gesehen: { id: string; t: string; y: number | n
             z.h
           )) as { results?: Kandidat[] };
           for (const c of j.results ?? []) {
+            if (c.original_language && NICHT_SPRACHEN.has(c.original_language)) continue;
             const key = `${typ}${c.id}`;
             const e = alle.get(key) ?? { c, typ, nf: false, prime: false, rtl: false };
             e[dienst] = true;
@@ -175,6 +179,7 @@ export async function tippsHolen(gesehen: { id: string; t: string; y: number | n
         nf: e.nf, prime: e.prime, rtl: e.rtl, rt: null, txt: kuerzen(e.c.overview ?? "", 280),
         kw: await kwHolen(e.c.id, e.typ, z).catch(() => []),
         p: e.c.poster_path || undefined,
+        ol: e.c.original_language ?? "?",
       });
     } catch {
       /* IMDb-Nummer fehlt: Titel bleibt draußen */
@@ -384,7 +389,8 @@ async function tippsAktualisieren(prisma: PrismaClient, jetzt: Date, k: { tmdb: 
   if (!k.tmdb) return 0;
   const cur = await getDoc(prisma, TIPPS_PFAD);
   const stand = typeof cur?.data.stand === "string" ? new Date(cur.data.stand).getTime() : 0;
-  if (jetzt.getTime() - stand < FILME_ALTER_MS) return 0;
+  const ohneSprache = ((cur?.data.tipps as FilmTipp[] | undefined) ?? []).some((t) => !t.ol);
+  if (jetzt.getTime() - stand < FILME_ALTER_MS && !ohneSprache) return 0;
   const tipps = await tippsHolen((await alleFilme(prisma)).filter(istGesehen), k, jetzt);
   if (!tipps.length) return 0;
   await setDoc(prisma, TIPPS_PFAD, { stand: jetzt.toISOString(), tipps } as unknown as JsonObject);
@@ -398,7 +404,7 @@ export async function filmeFuerSeite(prisma: PrismaClient): Promise<FilmeCache &
   const stt = ((await getDoc(prisma, STATUS_PFAD))?.data ?? {}) as { stand?: string; n?: number; fehler?: string[] };
   const bd = ((await getDoc(prisma, BILDER_PFAD))?.data ?? {}) as unknown as Partial<BilderCache>;
   const k = schluessel();
-  return { stand: d.stand ?? null, laeuft, filme: d.filme ?? {}, tipps: t?.tipps ?? [], tags: { tags: tg.tags ?? {}, namen: tg.namen ?? {} }, bilder: bd.bilder ?? {}, status: { stand: stt.stand ?? null, n: stt.n ?? 0, fehler: stt.fehler ?? [] }, schluessel: { tmdb: !!k.tmdb, omdb: !!k.omdb } };
+  return { stand: d.stand ?? null, laeuft, filme: d.filme ?? {}, tipps: (t?.tipps ?? []).filter((x) => !(x.ol && NICHT_SPRACHEN.has(x.ol))), tags: { tags: tg.tags ?? {}, namen: tg.namen ?? {} }, bilder: bd.bilder ?? {}, status: { stand: stt.stand ?? null, n: stt.n ?? 0, fehler: stt.fehler ?? [] }, schluessel: { tmdb: !!k.tmdb, omdb: !!k.omdb } };
 }
 
 /** Knopf „Jetzt neu holen“: höchstens alle 6 Stunden, und nur ein Lauf gleichzeitig. */
@@ -456,7 +462,7 @@ export async function bilderErstholung(prisma: PrismaClient, jetzt = new Date())
   if (laeuft || !schluessel().tmdb || jetzt.getTime() - letzterBilderVersuch < 10 * 60 * 1000) return;
   const bilder = (((await getDoc(prisma, BILDER_PFAD))?.data ?? {}) as Partial<BilderCache>).bilder ?? {};
   const tipps = ((await getDoc(prisma, TIPPS_PFAD))?.data as { tipps?: FilmTipp[] } | undefined)?.tipps ?? [];
-  const fehlt = [...tipps.map((t) => t.imdb), ...(await alleFilme(prisma)).map((f) => f.id)].some((id) => !(id in bilder));
+  const fehlt = [...tipps.map((t) => t.imdb), ...(await alleFilme(prisma)).map((f) => f.id)].some((id) => !(id in bilder)) || tipps.some((t) => !t.ol);
   if (!fehlt) return;
   letzterBilderVersuch = jetzt.getTime();
   filmeStarten(prisma, jetzt, false, 1000);

@@ -157,7 +157,7 @@ function badges(w){
   return b||(w.tmdb==null?'<span class="small" title="TMDB kennt den Titel nicht">unbekannt</span>':'<span class="small" title="Weder Netflix noch Prime noch RTL+ in Deutschland im Abo (Leihen und Kaufen zählt nicht)">nicht im Abo</span>');
 }
 const nsel=(f,wer,val,rm)=>`<select class="nsel"${rm?' style="font-style:italic;opacity:.75" title="Von Chris übernommen, wird durch eine eigene Note ersetzt"':''} data-act="filmnote" data-id="${esc(f.id)}" data-wer="${wer}"${f._w?` data-tmdb="${f._w.tmdb||''}" data-typ="${f.typ}"`:''} aria-label="Note ${wer==='chris'?'Chris':'Ramona'}"><option value="">–</option>${[10,9,8,7,6,5,4,3,2,1].map(n=>`<option value="${n}"${val===n?' selected':''}>${n}</option>`).join('')}</select>`;
-const aktion=f=>f._w?`<button class="btn sm" data-act="filmwl" data-id="${esc(f.id)}" data-tmdb="${f._w.tmdb||''}" data-typ="${f.typ}">+ Merkliste</button>`:f.w&&!gesehenIst(f)?`<select class="nsel" data-act="filmliste" data-id="${esc(f.id)}" aria-label="Liste" title="Auf welcher Liste">${[['chris','Chris'],['ramona','Ramona'],['beide','Gemeinsam']].map(([k,t])=>`<option value="${k}"${(f.wf||'chris')===k?' selected':''}>${t}</option>`).join('')}</select> <button class="btn sm" data-act="filmrunter" data-id="${esc(f.id)}" title="Von der Merkliste nehmen">✕</button>`:'';
+const aktion=f=>f._w?`<button class="btn sm" data-act="filmwl" data-id="${esc(f.id)}" data-tmdb="${f._w.tmdb||''}" data-typ="${f.typ}">+ Merkliste</button> <button class="btn sm" data-act="filmnein" data-id="${esc(f.id)}" title="Dauerhaft ausblenden">Nicht meins</button>`:f.w&&!gesehenIst(f)?`<select class="nsel" data-act="filmliste" data-id="${esc(f.id)}" aria-label="Liste" title="Auf welcher Liste">${[['chris','Chris'],['ramona','Ramona'],['beide','Gemeinsam']].map(([k,t])=>`<option value="${k}"${(f.wf||'chris')===k?' selected':''}>${t}</option>`).join('')}</select> <button class="btn sm" data-act="filmrunter" data-id="${esc(f.id)}" title="Von der Merkliste nehmen">✕</button>`:'';
 const rtCell=w=>w&&w.rt!=null?`<b style="color:${w.rt>=75?'var(--green)':w.rt>=60?'var(--gold)':'var(--red)'}">${w.rt} %</b>`:'<span class="small">–</span>';
 const noteFarbe=n=>n>=8?'var(--green)':n>=6?'var(--gold)':'var(--red)';
 
@@ -170,7 +170,7 @@ window.renderFilme=function(){
   const ans=F.ansicht;
   const gesehen=L.filter(gesehenIst),offen=L.filter(f=>!gesehenIst(f)&&f.w);
   const bekanntIds=new Set(L.map(f=>f.id));
-  const tipps=((S.tipps)||[]).filter(t=>!bekanntIds.has(t.imdb)).map(t=>({id:t.imdb,t:t.t,y:t.y,typ:t.typ,g:t.g,ri:t.va,v:t.vc,d:'',min:null,r:null,txt:kurzText(t.txt),p:t.p,_w:{nf:t.nf,prime:t.prime,rtl:t.rtl,rt:t.rt,tmdb:t.tmdb},_kw:t.kw||[]}));
+  const tipps=((S.tipps)||[])  .filter(t=>!bekanntIds.has(t.imdb)&&!(state.filmEigen[t.imdb]&&state.filmEigen[t.imdb].nm)).map(t=>({id:t.imdb,t:t.t,y:t.y,typ:t.typ,g:t.g,ri:t.va,v:t.vc,d:'',min:null,r:null,txt:kurzText(t.txt),p:t.p,_w:{nf:t.nf,prime:t.prime,rtl:t.rtl,rt:t.rt,tmdb:t.tmdb},_kw:t.kw||[]}));
   const hatStreaming=Object.values(S.filme||{}).some(e=>e&&e.tmdb!=null)||tipps.length>0;
   const woEff=F.wo==='auto'?(ans==='empf'&&hatStreaming?'abo':'egal'):F.wo;
   const lauf=ans!=='gesehen';
@@ -297,6 +297,7 @@ document.addEventListener('click',e=>{
   else if(a==='filmsuche'){filmSuchen();}
   else if(a==='filmtreffer'){const t=state.filmTreffer[Number(el.dataset.i)];if(t){state.filmTreffer=[];filmAnlegen(t.tmdb,t.typ,{w:1});}}
   else if(a==='filmwl'){const f=state.filmListe.filme.find(x=>x.id===el.dataset.id);if(!f)return;if(el.dataset.tmdb)filmAnlegen(el.dataset.tmdb,el.dataset.typ,{w:1});}
+  else if(a==='filmnein'){eigenSetzen(el.dataset.id,{nm:1});toast('Ausgeblendet');}
   else if(a==='filmrunter'){eigenSetzen(el.dataset.id,{w:0});}
 });
 })();
