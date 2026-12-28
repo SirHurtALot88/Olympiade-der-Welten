@@ -30,8 +30,9 @@ import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameState, Player, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import { aufloesungMitVerzicht, VERZICHT_ZAHLEN, verzichtAktiv } from "@/lib/market/aufloesung-verzicht";
+import { DISSOLUTION_MORALE_THRESHOLD, resolveDissolutionWaiverShare } from "@/lib/morale/aufloesung-verzicht-anteil";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
-import { derivePlayerNatureDemandSignals } from "@/lib/market/contract-negotiation-preview";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
@@ -41,8 +42,7 @@ import { aufloesungOhneMarktwertAktivFuer } from "@/lib/resolve/aufloesung-ohne-
 import { legeAbfindungsPlanAn, offeneSpieltageFuer, zahlungFuer, type AufloesungsZahlung } from "@/lib/finance/abfindungs-raten";
 import { vertragAufloesenAktivFuer } from "@/lib/resolve/vertrag-aufloesen";
 
-/** Moral-Schwelle, ab der ein Spieler ueber einen Wechsel nachdenkt (siehe getContractIntent). */
-export const DISSOLUTION_MORALE_THRESHOLD = 34;
+export * from "@/lib/morale/aufloesung-verzicht-anteil";
 
 /**
  * Moral-Abzug, wenn der Manager die Aufloesung ablehnt.
@@ -85,6 +85,12 @@ export type ContractDissolutionOffer = {
   inRaten?: boolean;
   /** Senkt eine Ablehnung wirklich die Moral? Nur mit gespeicherter Moral-Zeile (siehe `declineContractDissolution`). */
   moralSinkt?: boolean;
+  /** Teil `verzicht`: was nach dem Verzicht je Spielzeit faellig wird (Zahlweg und Raten). */
+  jahre?: number[];
+  /** Teil `verzicht`: seine Begruendung, warum er nachlaesst. */
+  verzichtSatz?: string;
+  /** Teil `verzicht`: Moral-Abzug einer Ablehnung, wenn er vom Standard abweicht. */
+  ablehnAbzug?: number;
   /** Die staerksten Gruende der Unzufriedenheit, fuer die Anzeige (vom Lese-Dienst ergaenzt). */
   gruende?: string[];
 };
@@ -159,7 +165,9 @@ export function buildContractDissolutionOffers(input: OfferInput): ContractDisso
     if (!player) continue;
 
     const morale = input.moraleByPlayerId[player.id];
-    if (morale == null || morale >= DISSOLUTION_MORALE_THRESHOLD) continue;
+    // Teil `verzicht`: es bietet nur an, wer auch wirklich nachlaesst (auch ueber der Schwelle). Wer nur sauer ist, schenkt nichts.
+    const mitVerzicht = verzichtAktiv(input.gameState);
+    if (morale == null || (!mitVerzicht && morale >= DISSOLUTION_MORALE_THRESHOLD)) continue;
 
     /**
      * GEMELDET VON CHRIS: „spieler bei denen der vertrag sowieso nun ausläuft sollten keine
@@ -192,6 +200,11 @@ export function buildContractDissolutionOffers(input: OfferInput): ContractDisso
     const zuvorAbgelehnt = log.some(
       (entry) => entry.playerId === player.id && entry.teamId === input.teamId && entry.decision === "declined",
     );
+    if (mitVerzicht) {
+      const offer = verzichtAngebot(input.gameState, player, rosterEntry, morale, zuvorAbgelehnt);
+      if (offer) offers.push(offer);
+      continue;
+    }
     const priced = priceDissolution(input.gameState, player, rosterEntry, {
       morale,
       previouslyDeclined: zuvorAbgelehnt,
@@ -226,79 +239,37 @@ export function buildContractDissolutionOffers(input: OfferInput): ContractDisso
   );
 }
 
-/**
- * WIE VIEL DER SPIELER AUFGIBT — der Anteil am offenen Rest-Buyout.
- *
- * GEMELDET: „buyout soll nicht zu 100% weg fallen sondern nur anteilig je nachdem was der
- * spieler noch für forderungen stellt. sonst wäre das ja OP. so bekommt man ggf. positiven MW +
- * kein Buyout! dann macht man sogar noch gewinn beim verkauf."
- *
- * Stimmt: mit vollem Verzicht war die Annahme IMMER besser als ein regulaerer Verkauf, also gar
- * keine Entscheidung. Zwei Groessen bestimmen den Anteil jetzt:
- *
- * 1. MORAL — der Ausloeser des Angebots und das, was der Spieler „noch fordert". An der Schwelle
- *    (34) gibt er 30 % auf, bei Moral 0 sind es 60 %. Wer unbedingt weg will, laesst mehr liegen.
- *
- * 2. CHARAKTER — dasselbe Verhandlungswesen, das auch die Nachverhandlungs-Forderung treibt
- *    (`derivePlayerNatureDemandSignals`: Traits, Subklasse, Gesinnung). Es wirkt hier GEGEN den
- *    Verzicht: ein Mercenary/Egomaniac will sein Geld und sitzt den Vertrag notfalls ab, ein
- *    loyaler/bescheidener Spieler geht sauber und guenstig. Genau der Fall aus der Rueckfrage —
- *    „müsste es bei manchen Spielern nicht sogar anders laufen?"
- *
- * Und die zweite Anfrage nach einer Ablehnung laeuft deshalb je nach Wesen in verschiedene
- * Richtungen (`DISSOLUTION_SECOND_ASK_SHIFT`): der Bescheidene fragt zerknirscht und gibt mehr
- * auf, der Harte nimmt es persoenlich und gibt weniger. Sonst waere Ablehnen ein sicherer Weg,
- * den Verzicht hochzufarmen — „so soll das ja nicht sein".
- */
-
-/** Verzicht an der Moral-Schwelle (34) — der guenstigste Fall fuer den Spieler. */
-export const DISSOLUTION_WAIVER_AT_THRESHOLD = 0.3;
-/** Zusaetzlicher Verzicht bei Moral 0 — zusammen also die Spanne 30…60 %. */
-export const DISSOLUTION_WAIVER_MORALE_SPAN = 0.3;
-/**
- * Wie stark das Verhandlungswesen den Verzicht dreht. Der Multiplikator aus
- * `derivePlayerNatureDemandSignals` liegt in [0,85; 1,18]; mal 2 ergibt das rund [0,64; 1,30] —
- * spuerbar, aber die Moral bleibt der Haupttreiber.
- */
-export const DISSOLUTION_NATURE_WEIGHT = 2;
-/** Verschiebung bei der zweiten Anfrage nach einer Ablehnung — Vorzeichen je nach Wesen. */
-export const DISSOLUTION_SECOND_ASK_SHIFT = 0.1;
-/** Ab hier gilt ein Spieler als harter Verhandler (Multiplikator ueber neutral). */
-export const DISSOLUTION_HARD_NEGOTIATOR_THRESHOLD = 1.02;
-/** Der Verzicht bleibt in diesen Grenzen — weder geschenkt noch wirkungslos. */
-export const DISSOLUTION_WAIVER_MIN = 0.15;
-export const DISSOLUTION_WAIVER_MAX = 0.75;
+/** Teil `verzicht`: das Angebot des Spielers aus DERSELBEN Rechnung wie der Knopf "Vertrag aufloesen"; `null`, wenn er nicht nachlaesst. */
+function verzichtAngebot(gameState: GameState, player: Player, rosterEntry: RosterEntry, morale: number, zuvorAbgelehnt: boolean): ContractDissolutionOffer | null {
+  const kosten = aufloesungMitVerzicht(gameState, rosterEntry, { moral: morale });
+  const verzicht = kosten?.verzicht;
+  if (!kosten || !verzicht || verzicht.betrag <= 0) return null;
+  const teamId = rosterEntry.teamId;
+  return {
+    playerId: player.id,
+    playerName: player.name,
+    teamId,
+    morale: Number(morale.toFixed(1)),
+    salePrice: 0,
+    openBuyout: verzicht.standard,
+    waivedBuyout: verzicht.betrag,
+    payableBuyout: kosten.abfindung,
+    waiverShare: Number((verzicht.betrag / verzicht.standard).toFixed(4)),
+    remainingContractLength: rosterEntry.contractLength ?? 0,
+    previouslyDeclined: zuvorAbgelehnt,
+    moralSinkt: (gameState.playerMoraleState ?? []).some((entry) => entry.playerId === player.id && entry.teamId === teamId && entry.morale !== 0),
+    ohneMarktwert: true,
+    kasseReicht: true,
+    inRaten: !aufloesungKasseReicht(gameState, teamId, kosten.abfindung),
+    jahre: kosten.zahlJahre,
+    verzichtSatz: verzicht.satz,
+    ...(verzicht.lage === "mag_klub" ? { ablehnAbzug: VERZICHT_ZAHLEN.ablehnAbzugMagKlub } : {}),
+  };
+}
 
 /** Marken der Aufloesungs-Buchung im Hauptbuch (`transferHistory`), siehe acceptContractDissolution. */
 export const CONTRACT_DISSOLUTION_TRANSFER_SOURCE = "contract_dissolution_accepted";
 export const CONTRACT_DISSOLUTION_TRANSFER_PHASE = "contract_dissolution";
-
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value));
-}
-
-/** Verzichtsanteil am offenen Rest-Buyout, 0…1. Getrennt gehalten, damit Tests ihn direkt messen. */
-export function resolveDissolutionWaiverShare(input: {
-  player: Player;
-  morale: number;
-  previouslyDeclined: boolean;
-}): number {
-  const morale = clamp(input.morale, 0, DISSOLUTION_MORALE_THRESHOLD);
-  const grundVerzicht =
-    DISSOLUTION_WAIVER_AT_THRESHOLD + DISSOLUTION_WAIVER_MORALE_SPAN * (1 - morale / DISSOLUTION_MORALE_THRESHOLD);
-
-  const naturMultiplikator = derivePlayerNatureDemandSignals(input.player).salaryMultiplier;
-  const charakterFaktor = 1 - (naturMultiplikator - 1) * DISSOLUTION_NATURE_WEIGHT;
-  const istHartnaeckig = naturMultiplikator > DISSOLUTION_HARD_NEGOTIATOR_THRESHOLD;
-
-  const zweiteAnfrage = input.previouslyDeclined
-    ? istHartnaeckig
-      ? -DISSOLUTION_SECOND_ASK_SHIFT
-      : DISSOLUTION_SECOND_ASK_SHIFT
-    : 0;
-
-  return clamp(grundVerzicht * charakterFaktor + zweiteAnfrage, DISSOLUTION_WAIVER_MIN, DISSOLUTION_WAIVER_MAX);
-}
 
 /** Traegt die Kasse den zahlbaren Rest? Ein Rest von 0 geht immer, auch bei Kasse im Minus (wie bei der Abgabe ohne Kaeufer). */
 export function aufloesungKasseReicht(gameState: GameState, teamId: string, payableBuyout: number): boolean {
@@ -407,7 +378,11 @@ export function acceptContractDissolution(input: DecisionInput): GameState {
   }
 
   const eintrag = gameState.rosters.find((entry) => entry.teamId === offer.teamId && entry.playerId === offer.playerId);
-  const zahlung = immer && offer.ohneMarktwert ? wunschZahlung(gameState, offer.teamId, eintrag, offer.payableBuyout ?? 0) : null;
+  const zahlung = !immer || !offer.ohneMarktwert
+    ? null
+    : offer.jahre
+      ? zahlungFuer(gameState, gameState.teams.find((team) => team.teamId === offer.teamId)?.cash ?? 0, offer.jahre)
+      : wunschZahlung(gameState, offer.teamId, eintrag, offer.payableBuyout ?? 0);
   const kassenwirkung = zahlung?.raten ? 0 : roundMoney(offer.salePrice - (offer.payableBuyout ?? 0));
   const teams = gameState.teams.map((team) =>
     team.teamId === offer.teamId ? { ...team, cash: roundMoney((team.cash ?? 0) + kassenwirkung) } : team,
@@ -500,7 +475,7 @@ export function declineContractDissolution(input: DecisionInput): GameState {
   // es beim Log-Eintrag, statt eine Moral-Zeile aus dem Nichts zu erfinden.
   const playerMoraleState = (gameState.playerMoraleState ?? []).map((entry) =>
     entry.playerId === offer.playerId && entry.teamId === offer.teamId
-      ? { ...entry, morale: applyDeclinePenalty(entry.morale) }
+      ? { ...entry, morale: applyDeclinePenalty(entry.morale, offer.ablehnAbzug) }
       : entry,
   );
 
@@ -531,6 +506,6 @@ export function declineContractDissolution(input: DecisionInput): GameState {
  * Getrennt gehalten, weil die Moral an vielen Stellen abgeleitet wird — der Abzug
  * gehoert dorthin, wo die Moral gebildet wird, nicht in eine zweite Rechnung.
  */
-export function applyDeclinePenalty(morale: number): number {
-  return Math.max(0, Number((morale - DISSOLUTION_DECLINE_MORALE_PENALTY).toFixed(1)));
+export function applyDeclinePenalty(morale: number, abzug: number = DISSOLUTION_DECLINE_MORALE_PENALTY): number {
+  return Math.max(0, Number((morale - abzug).toFixed(1)));
 }
