@@ -60,7 +60,8 @@ Eigener Brief-Platz **Kabine** je Halbserie (höchstens einer, ohne Warte-Spielt
   nur an den drei Spieltagen vor einem Fenster. Ohne Weg kein Brief. Je Saison einer, derselbe Freund nie zweimal. Nie Stärke oder Potenzial.
 - **Antworten:** Merkliste (Moral +2, ohne Angebot im Fenster −2), Zusagen (Moral +4; kommt der Freund: beide +4, Beziehung +10; kein Angebot:
   Moral −8 bis −11, M8 „mindestens doppelt“), Ablehnen (Standard, Moral −2 bis −5 nach Charakter, Vorstand +0,05). Wer geboten hat und leer
-  ausgeht, hat sein Wort nicht gebrochen (die Höhe des Angebots wird nicht geprüft).
+  ausgeht, hat sein Wort nicht gebrochen (die Höhe des Angebots wird nicht geprüft). **Die Merkliste ist kein Wort** (28.12., `istMerkliste`): sie
+  zählt nirgends als gehalten oder gebrochen (Zwei-Ja „Wort“, Vorstandsziel, Klub-Buch), nur die angekündigte Moral bleibt, für Mensch und KI.
 - **S37 Beschwerde:** Rivale (ab −30) kam neu dazu oder stand zweimal hintereinander mit in der Disziplin; oder Reibung (ab −10 bzw. Passung
   „reibt sich“) und zweimal zusammen, zuletzt ohne Sieg. Schüchterne und Feige beschweren sich nie, Diven, Selbstverliebte und Rauflustige schon
   nach einem Spiel. Je Paar einmal je Saison.

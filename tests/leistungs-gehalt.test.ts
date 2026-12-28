@@ -16,6 +16,14 @@ describe("Persoenliche Forderung", () => {
     expect(lageSatz(lageAus(["A", -5, -5, 0, 0, 0], 1, "A", 1), pronomen("f"))).toBe("Sie verlangt mehr, weil ihr Vertrag ausläuft. Allerdings gibt sie auch nach, weil sie weniger gezeigt hat als erwartet und hier gleichwertiger Ersatz bereitsteht.");
   });
 
+  it("sagt nicht „verlangt mehr“, wenn sich der angezeigte Betrag nicht aendert", () => {
+    const klein = lageAus(["A", 2, 0, 0, 0, 0], 0.99, "A", 3);
+    expect(klein.faktor).toBeCloseTo(1.01);
+    expect(lageSatz(klein, pronomen("m"), 3.0)).toBeNull();
+    expect(lageSatz(lageAus(["A", 10, 10, 4, 0, 0], 1, "A", 3), pronomen("m"), 3.0)).toContain("verlangt mehr");
+    expect(lageSatz(lageAus(["A", -5, -8, 0, -5, 1], 0.98, "A", 3), pronomen("m"), 3.0)).toBe("Als junges Talent geht er nicht unter den Marktpreis.");
+  });
+
   it("bleibt bei hoechstens 30 % und vergisst Bedeutung und Einsaetze beim Klubwechsel", () => {
     expect(lageAus(["A", 12, 12, 8, 0, 0], 1, "A", 1).faktor).toBeCloseTo(1.3);
     expect(lageAus(["A", 0, 10, 0, -5, 0], 1, "B", 3).faktor).toBe(1);
