@@ -26,6 +26,7 @@
 // des Restgehalts, und nur wenn die Kasse reicht. Einen Erloes bringt allein der Verkauf an einen Klub (Angebot). Die PREISRECHNUNG der alten Regel wird von dort uebernommen (`buildTransfermarktSaleFactorBreakdown`),
 // damit Angebot und regulaerer Verkauf nicht auseinanderlaufen.
 
+import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameState, Player, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
@@ -446,7 +447,7 @@ export function acceptContractDissolution(input: DecisionInput): GameState {
     happenedAt: input.decidedAt,
   };
   const history = gameState.transferHistory ?? [];
-  const transferHistory = history.some((entry) => entry.id === buchung.id) ? history : [buchung, ...history];
+  const transferHistory = history.some((entry) => entry.id === buchung.id) ? history : [mitAbgangsGrund(gameState, buchung), ...history];
 
   const nachher: GameState = {
     ...gameState,

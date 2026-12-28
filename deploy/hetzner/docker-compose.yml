@@ -682,6 +682,8 @@ services:
       OLY_TRAINING_HAERTE: ${OLY_TRAINING_HAERTE:-}
       # Wachstum = (Training + Leistung) x Alter x Potenzial, nur neue Spiele; Rueckweg alt (docs/regeln/wachstums-formel.md).
       OLY_WACHSTUMS_FORMEL: ${OLY_WACHSTUMS_FORMEL:-}
+      # Das Wort zaehlt (28.12., Rollen und Versprechen); "alt" = wie bisher.
+      OLY_WORT_ZAEHLT: ${OLY_WORT_ZAEHLT:-}
       # ki-ohne-tausch (lib/resolve/ki-ohne-tausch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_TAUSCH: ${OLY_KI_TAUSCH:-}
       # wechsel-gehalt (lib/resolve/wechsel-gehalt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

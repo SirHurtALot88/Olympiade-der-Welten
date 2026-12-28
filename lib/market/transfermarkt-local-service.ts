@@ -1,3 +1,4 @@
+import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { mindestGehaltFuerSpieler } from "@/lib/market/wechsel-gehalt";
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { klubName, wechselKlubs } from "@/lib/foundation/wechsel-wege";
@@ -4432,7 +4433,7 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
     ),
     rosters: save.gameState.rosters.filter((entry) => entry.id !== params.activePlayerId),
     transferHistory: [
-      {
+      mitAbgangsGrund(save.gameState, {
         id: transferHistoryId,
         playerId: preview.player.id,
         seasonId: save.gameState.season.id,
@@ -4457,7 +4458,7 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
         marketValue: preview.marketValueReference ?? salePrice,
         remainingContractLength: preview.activePlayer.contractLength,
         happenedAt: new Date().toISOString(),
-      } satisfies TransferHistoryEntry,
+      }),
       ...save.gameState.transferHistory,
     ],
   };

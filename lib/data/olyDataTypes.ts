@@ -578,6 +578,10 @@ export type PlayerRelationshipEventRecord = {
 export type PlayerDemandStatus = "open" | "fulfilled" | "at_risk" | "failed";
 
 export type PlayerDemandRecord = {
+  /** WORT_ZAEHLT: Spieltage, an denen er verletzt oder gesperrt fehlte (zaehlen beim anteiligen Soll nicht mit). */
+  ausfallTage?: number;
+  /** WORT_ZAEHLT: Druck auf die Moral erst ab so vielen Einsaetzen Rueckstand aufs anteilige Soll. */
+  kulanz?: number;
   demandId: string;
   seasonId: string;
   teamId: string;
@@ -3723,6 +3727,16 @@ export type RollenVersprechen = {
   gegebenAm: string | null;
   /** M8: aus der Ansprache zugesagt. In dieser Saison rechnet nur die Zusage im Ereignisbuch ab, keine eigene Einsatz-Forderung. */
   ausAnsprache?: boolean;
+  /** WORT_ZAEHLT: seine Staerke (Mittel der zwoelf Attribute, ungestreckt) bei der Zusage; faellt er deutlich, ist er „schwaecher geworden“. */
+  staerke?: number;
+  /** WORT_ZAEHLT: Vertragsende (Saisonnummer) der Zusage; ein anderes Ende = neuer Vertrag, neue Rolle. */
+  bis?: number;
+  /** WORT_ZAEHLT: Rolle steht nur im Vertrag, niemand hat sie ausdruecklich versprochen. */
+  vertrag?: true;
+  /** WORT_ZAEHLT: „Du bleibst mein Star“ trotz gefallener Werte: volle Erwartung. */
+  stern?: true;
+  /** WORT_ZAEHLT: Spieltage dieser Saison, an denen er verletzt oder gesperrt fehlte. */
+  ausfall?: { saison: string; tage: number };
 };
 
 /** LEIHE (KM6): die Bedingungen einer laufenden Leihe, am Kadereintrag gespeichert. */
@@ -4372,6 +4386,8 @@ export type KiNachfass = {
 };
 
 export type TransferHistoryEntry = {
+  /** WORT_ZAEHLT: wichtigster Grund des Abgangs (lib/morale/abgangs-grund.ts). */
+  abgang?: "wort" | "spielzeit" | "stimmung" | "geld" | "sportlich" | "vertragsende" | "angebot";
   id: string;
   playerId: string;
   playerName?: string | null;
@@ -6564,6 +6580,8 @@ export type SeasonState = {
   verletzungsQuote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** TRAININGS_HAERTE (22.12., lib/resolve/trainings-haerte.ts): Wechselliste der laufenden Saison. */
   /** Regel `wachstumsFormel` (22.12.): Quellen des Zuwachses im Kader (`lib/resolve/wachstums-formel.ts`). */
+  /** WORT_ZAEHLT (28.12., lib/resolve/wort-zaehlt.ts): Wechselliste der laufenden Saison. */
+  wortZaehlt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   wachstumsFormel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   trainingsHaerte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** WACHSTUMS_BREMSE (22.12., lib/resolve/wachstums-bremse.ts): Wechselliste der laufenden Saison. */
