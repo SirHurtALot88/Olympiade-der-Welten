@@ -575,6 +575,7 @@
         // Feldpositionswert. Ausserhalb von Football immer 0 und ungelesen.
         epa:0,
         x:0,y:0};
+      if(feldspielDisc==="hockey")kontaktSpielerMap.set(spielerNeu,p); // 34-04: Charakter, Attribute und Beziehungen fuer den Streit (WeakMap, kein Spielerfeld)
       // BASKETBALL-REGEL "DEFENSE" (28.11.): Antizipation der Help Defense -- zweites Rezept auf denselben Attributen
       // (inkl. Slot-/Form-Aufschlag), in der WeakMap statt am Spielerobjekt (Fingerabdruck).
       if(bbR)bbDef(spielerNeu).antiz=mische({a:attr},bbR.antiz);

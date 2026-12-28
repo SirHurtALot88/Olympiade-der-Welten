@@ -43,6 +43,7 @@ const SONDEN_JE_DISZIPLIN: Record<string, string> = {
   sondenTkIso: "takeshis-castle",
   sondenBreaking: "breaking",
   sondenHockey: "hockey",
+  sondenHockeyDs: "hockey",
   sondenShowcase: "showcase",
   sondenEiskunstlauf: "eiskunstlauf",
   sondenWettessen: "wettessen",

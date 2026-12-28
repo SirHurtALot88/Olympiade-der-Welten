@@ -1,7 +1,9 @@
 export const dynamic = "force-dynamic";
 
+import { holeMarktRundeNach, kiMarktRunde, type KiMarktSchritt } from "@/lib/ai/ki-markt-runde";
 import { NextResponse } from "next/server";
 
+import { aktualisiereKlubPlaene } from "@/lib/ai/klub-plan";
 import { fuehreAssistentAus } from "@/lib/assistent/assistent-lauf";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
@@ -11,6 +13,7 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
 import { kiKaufVorSpieltag } from "@/lib/season/ki-kauf-vor-spieltag";
 import { kalenderHaltStand, meldeKalenderFertig } from "@/lib/season/kalender-halt";
 import { beginneLauf, LAEUFT_SCHON, laeuftSchon, wochenLaufSchluessel } from "@/lib/season/laufende-laeufe";
+import { holeWinterDurchgangNach } from "@/lib/season/winterpause-wirkung";
 import { fuehreWochenWirkungAus } from "@/lib/season/wochen-wirkungen";
 
 type FertigBody = {
@@ -21,6 +24,8 @@ type FertigBody = {
   wocheNr?: number;
   /** `false` nimmt „Fertig“ zurück. */
   fertig?: boolean;
+  /** Marktrunden: die Runde, die die Seite zeigt. */
+  runde?: number | null;
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
   participantId?: string | null;
@@ -70,6 +75,8 @@ export async function POST(request: Request) {
     }
 
     const persistence = createPersistenceService();
+    // Blieb der Durchgang der vorigen Winterwoche liegen (Neustart), kommt er vor der nächsten Woche.
+    holeWinterDurchgangNach(saveId, persistence);
     const save = persistence.getSaveById(saveId);
     if (!save) return NextResponse.json({ ok: false, reason: "save_not_found", meldung: "Spielstand nicht gefunden." }, { status: 404 });
 
@@ -77,16 +84,39 @@ export async function POST(request: Request) {
     if (laeuftSchon(wochenLaufSchluessel(saveId))) {
       return NextResponse.json({ ok: false, reason: LAEUFT_SCHON, meldung: "Die letzte Woche wird noch abgeschlossen. Bitte kurz warten." }, { status: 409 });
     }
+    // MARKTRUNDEN: fehlt der Schritt der laufenden Runde, kommt er jetzt; die Seite lädt neu und zeigt ihn.
+    if (holeMarktRundeNach(saveId, persistence)) {
+      return NextResponse.json({ ok: false, reason: "woche_vorbei", meldung: "Die anderen Klubs waren noch dran." }, { status: 409 });
+    }
     const halt = kalenderHaltStand(save.gameState, writeAuth.room?.state ?? null);
     if (body.fertig !== false && halt && halt.woche.nr === wocheNr && halt.woche.art === "preseason" && halt.woche.imBlock === 3) {
       const kiKauft = kiKaufVorSpieltag(saveId, persistence);
       if (kiKauft) return NextResponse.json({ ok: false, reason: LAEUFT_SCHON, meldung: kiKauft }, { status: 409 });
     }
 
-    const ergebnis = meldeKalenderFertig(save.gameState, { teamId, wocheNr, fertig: body.fertig !== false }, writeAuth.room?.state ?? null);
+    const runde = typeof body.runde === "number" && Number.isInteger(body.runde) ? body.runde : null;
+    const ergebnis = meldeKalenderFertig(save.gameState, { teamId, wocheNr, fertig: body.fertig !== false, runde }, writeAuth.room?.state ?? null);
     if (!ergebnis.ok) return NextResponse.json({ ok: false, reason: ergebnis.grund, meldung: ergebnis.meldung }, { status: 409 });
 
-    persistence.saveSingleplayerState(saveId, ergebnis.gameState);
+    // Ist die Woche für alle vorbei, planen die KI-Klubs neu, falls sich ihre Lage geändert hat (K2, nur neue Spiele, synchron wie oben).
+    let gameState = ergebnis.gameState;
+    if (ergebnis.weiter) {
+      try {
+        gameState = aktualisiereKlubPlaene(gameState);
+      } catch (error) {
+        console.warn("[klub-plan] nach der Kalenderwoche uebersprungen:", error);
+      }
+    }
+    persistence.saveSingleplayerState(saveId, gameState);
+    // MARKTRUNDEN: alle sind durch die Runde, jetzt sind die KI-Klubs dran (ihre Geschäfte fallen erst nach dem Klick).
+    if (ergebnis.neueRunde) {
+      const frei = beginneLauf(wochenLaufSchluessel(saveId));
+      try {
+        kiMarktRunde({ saveId, persistence, schritt: `runde${ergebnis.neueRunde - 1}` as KiMarktSchritt });
+      } finally {
+        frei?.();
+      }
+    }
     // Was beim Ende der Woche passiert (Klubs antworten usw.). Ein Fehlschlag darf die beendete Woche nicht zuruecknehmen.
     if (ergebnis.weiter) {
       const frei = beginneLauf(wochenLaufSchluessel(saveId));

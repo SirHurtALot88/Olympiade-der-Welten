@@ -23,7 +23,7 @@
  * Rein, synchron, ohne node:-Importe (laeuft auch im Browser).
  */
 import { ispyRuheAktivFuer } from "@/lib/resolve/ispy-ruhe";
-import { ispyGemeinsamAktivFuer } from "@/lib/resolve/ispy-gemeinsam";
+import { ISPY_GEMEINSAM_AB_JE_SEITE, ispyGemeinsamAktivFuer } from "@/lib/resolve/ispy-gemeinsam";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -229,7 +229,8 @@ export function dauerWertFaktorFuer(
   // ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): die ruhige Schatzsuche bucht viel kleinere Roh-Summen, eigene Quantil-Abbildung.
   if (d === "i-spy" && ispyRuheAktivFuer(gameState as Parameters<typeof ispyRuheAktivFuer>[0], matchdayId)) {
     // Gemeinsame Raetsel verteilen anders viele Punkte (ein Raum statt zwei), deshalb eine eigene Abbildung.
-    const gemeinsam = ispyGemeinsamAktivFuer(gameState as Parameters<typeof ispyGemeinsamAktivFuer>[0], matchdayId);
+    const gemeinsam = ispyGemeinsamAktivFuer(gameState as Parameters<typeof ispyGemeinsamAktivFuer>[0], matchdayId)
+      && (k == null || k >= ISPY_GEMEINSAM_AB_JE_SEITE);
     return dauerWertFaktor(gemeinsam ? "i-spy-gemeinsam" : "i-spy-ruhe", k);
   }
   if (!d || !dauerWirksam(gameState, d, matchdayId)) return null;

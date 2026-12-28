@@ -24,6 +24,7 @@
  * BEWUSST EINE EIGENE DATEI und nicht in `team-season-objectives-service.ts`: dort wird parallel die
  * Ziel-Vergabe repariert (Paket 2), und die beiden Änderungen sollen sich nicht ins Gehege kommen.
  */
+import { gameStateAmSaisonende } from "@/lib/board/saisonende-prognose-stand";
 import { buildTeamSeasonObjectiveSettlement } from "@/lib/board/team-season-objectives-service";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
@@ -45,9 +46,9 @@ function roundCash(value: number) {
 /**
  * Die Cash-Wirkung der Vorstandsziele der AKTUELLEN Saison.
  *
- * Reihenfolge: Beleg zuerst, Projektion nur ohne Beleg.
+ * Reihenfolge: Beleg zuerst, Projektion nur ohne Beleg. `nurTeamIds` spart in der Projektion die Ziele der anderen Teams.
  */
-export function getObjectiveCashByTeam(gameState: GameState): ObjectiveSettlementCashSource {
+export function getObjectiveCashByTeam(gameState: GameState, nurTeamIds?: string[]): ObjectiveSettlementCashSource {
   const seasonId = gameState.season.id;
   const applyLog = (gameState.seasonState.objectiveRewardApplyLogs ?? []).find((log) => log.seasonId === seasonId) ?? null;
   const warnungen: string[] = [];
@@ -76,7 +77,8 @@ export function getObjectiveCashByTeam(gameState: GameState): ObjectiveSettlemen
 
   const byTeamId = new Map<string, number>();
   try {
-    const settlement = buildTeamSeasonObjectiveSettlement(gameState);
+    // Gerechnet wird wie die Abrechnung: auf dem Stand nach Sponsor, Apron, Gebäuden und Kreditraten.
+    const settlement = buildTeamSeasonObjectiveSettlement(gameState.nebelKasse ? gameState : gameStateAmSaisonende(gameState), nurTeamIds);
     for (const [teamId, summary] of Object.entries(settlement.byTeamId)) {
       if (!summary) continue;
       byTeamId.set(teamId, roundCash(summary.cashDelta));
@@ -86,6 +88,11 @@ export function getObjectiveCashByTeam(gameState: GameState): ObjectiveSettlemen
     // die Zeile auf 0 — wie bisher —, aber die Warnung sagt, dass das keine gemessene Null ist.
     warnungen.push("objective_cash_projektion_fehlgeschlagen");
     return { byTeamId: new Map(), gebucht: applyLog != null, quelle: "projektion", warnungen };
+  }
+
+  // Im Browser sind fremde Kassen nur Stufen: für die eigenen Teams gilt die auf dem Server gerechnete Zahl.
+  for (const [teamId, raenge] of Object.entries(gameState.nebelKasse?.raenge ?? {})) {
+    if (raenge?.zielCashPrognose != null) byTeamId.set(teamId, raenge.zielCashPrognose);
   }
 
   return { byTeamId, gebucht: applyLog != null, quelle: "projektion", warnungen };

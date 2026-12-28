@@ -48,6 +48,7 @@ import {
   sortiereAngebote,
   verwalteAngebote,
 } from "@/lib/market/angebot-vorgang";
+import { mitVollzugsTakt } from "@/lib/market/vollzugs-takt";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { kaufReserviert } from "@/lib/market/kauf-vormerkung";
 import { vormerkUebersicht } from "@/lib/market/vormerk-liste";
@@ -349,6 +350,16 @@ describe("Ausfuehrung im Fenster", () => {
     const ergebnisse = fuehreAngeboteAus({ saveId: "s", persistence: persistence as never, abschluss });
     return { ergebnisse, nachher: staat.gameState as unknown as { rosters: Array<{ teamId: string; playerId: string }>; logs: Array<{ message: string }> } };
   }
+
+  it("Vollzugs-Takt: ein weiteres reines KI-Geschäft wartet bis zum nächsten Schritt, ein Mensch wartet nie", () => {
+    const ki = (id: string, playerId: string) => angebot(id, "K1", 12, { anbieterart: "ki", status: "angenommen", playerId, activePlayerId: `r-${playerId}` });
+    const gs = spielstand({ aktuell: 11, angebote: [ki("a1", "p1"), ki("a2", "p2"), angebot("a3", "M1", 12, { status: "angenommen", playerId: "p3", activePlayerId: "r-p3" })] });
+    const { ergebnisse, nachher } = mitVollzugsTakt(2, () => lauf(gs));
+    expect(ergebnisse.filter((e) => e.angebotId !== "a3").map((e) => e.ergebnis)).toEqual(["ausgefuehrt"]);
+    expect(ergebnisse.some((e) => e.angebotId === "a3")).toBe(true);
+    expect(liste(nachher).filter((a) => a.status === "angenommen")).toHaveLength(1);
+    expect(mitVollzugsTakt(null, () => lauf(nachher)).ergebnisse.map((e) => e.ergebnis)).toEqual(["ausgefuehrt"]);
+  });
 
   it("ausserhalb des Fensters wird beantwortet, aber nichts gebucht", () => {
     const { ergebnisse, nachher } = lauf(spielstand({ aktuell: 4, angebote: [angebot("a1", "M1", 12)] }), true);

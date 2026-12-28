@@ -213,12 +213,12 @@ export default function LigaGeldAnsicht({ gameState, teamId }: { gameState: Game
                   </thead>
                   <tbody>
                     <tr>
-                      <td>1. Linie</td>
+                      <td>1st Apron</td>
                       <td className="z">{linienMein.spanne ? `${linienMein.spanne.line1Von}–${linienMein.spanne.line1Bis}` : f1(linienMein.line1)}</td>
                       {linienAndere ? <td className="z leise">{linienAndere.spanne ? `${linienAndere.spanne.line1Von}–${linienAndere.spanne.line1Bis}` : f1(linienAndere.line1)}</td> : null}
                     </tr>
                     <tr>
-                      <td>2. Linie</td>
+                      <td>2nd Apron</td>
                       <td className="z">{linienMein.spanne ? `${linienMein.spanne.line2Von}–${linienMein.spanne.line2Bis}` : f1(linienMein.line2)}</td>
                       {linienAndere ? <td className="z leise">{linienAndere.spanne ? `${linienAndere.spanne.line2Von}–${linienAndere.spanne.line2Bis}` : f1(linienAndere.line2)}</td> : null}
                     </tr>
@@ -226,7 +226,7 @@ export default function LigaGeldAnsicht({ gameState, teamId }: { gameState: Game
                 </table>
                 <p>
                   {daten.kosten.jeC1 > 0
-                    ? `Über der 1. Linie kostet jedes C Gehalt ${f2(daten.kosten.jeC1)} C extra, über der 2. Linie ${f2(daten.kosten.jeC2)} C. Die Abgabe ist höchstens die Hälfte deines Anteils am Wertungstopf.`
+                    ? `Über dem 1st Apron kostet jedes C Gehalt ${f2(daten.kosten.jeC1)} C extra, über dem 2nd Apron ${f2(daten.kosten.jeC2)} C. Die Abgabe ist höchstens die Hälfte deines Anteils am Wertungstopf.`
                     : "In dieser Saison ruht die Apron-Abgabe."}
                 </p>
               </div>

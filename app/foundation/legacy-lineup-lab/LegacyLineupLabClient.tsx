@@ -29,7 +29,7 @@ import FoundationPanelSkeleton from "@/components/foundation/FoundationPanelSkel
 
 import { isFoundationTeamManagementLocked } from "@/lib/foundation/foundation-admin-dev-flags";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
-import type { DisciplineCategory, FormCardPlanRecord, GameState, LineupDraftModifiers, Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
+import type { DisciplineCategory, FormCardPlanRecord, GameState, LineupDraft, LineupDraftModifiers, Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
 import {
   appendRoomContextToParams,
   readFoundationRoomContextFromLocation,
@@ -381,6 +381,8 @@ type LegacyLineupLabClientProps = {
     plans: FormCardPlanRecord[];
     saveVersion?: number | null;
   }) => void;
+  /** Springt die Oberfläche nach dieser Abgabe in die Arena? Dann schließt das Speichern die Ansage gleich mit. */
+  arenaFolgtNachAbgabe?: (abgabe: Pick<LineupDraft, "seasonId" | "matchdayId" | "teamId" | "entries">) => boolean;
   onOpenArena?: (payload: {
     saveId: string;
     seasonId: string;
@@ -4070,13 +4072,14 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       const query = new URLSearchParams(params);
       query.set("source", source);
       withRoomQuery(query);
+      const arenaDirekt = !options?.silent && Boolean(props.arenaFolgtNachAbgabe?.({ ...params, entries: entriesToSave as LineupDraft["entries"] }));
       const putLineup = (confirmLock: boolean) =>
         fetch(`/api/lineups/legacy?${query.toString()}`, {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ entries: entriesToSave, modifiers, confirmLock, nurNachfragen: !confirmLock }),
+          body: JSON.stringify({ entries: entriesToSave, modifiers, confirmLock, nurNachfragen: !confirmLock, arenaDirekt }),
         });
       let response = await putLineup(false);
       let payload = (await response.json()) as {
@@ -4101,10 +4104,10 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       if (payload.confirmationRequired || payload.error === "lineup_lock_confirmation_required") {
         const commitment = payload.commitment;
         const einsatz = commitment?.isEmptyCommitment
-          ? "Keine Formkarte, kein Kapitän"
+          ? "Keine Formkarte, kein Kapitän für diesen Spieltag"
           : [
               commitment?.hasFormCards ? "Formkarte(n) gesetzt" : "keine Formkarte",
-              commitment?.hasCaptain ? "Kapitän gesetzt" : "kein Kapitän",
+              commitment?.hasCaptain ? "Kapitän gesetzt" : "kein Kapitän für diesen Spieltag",
             ].join(" · ");
         setAbgabeWartetAufJa(true);
         const confirmed = await abgabeFrage.frage({
@@ -4311,10 +4314,10 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         const zeilen = commitments
           .map((eintrag) => {
             const einsatz = eintrag.commitment?.isEmptyCommitment
-              ? "keine Formkarte, kein Kapitän"
+              ? "keine Formkarte, kein Kapitän an diesem Spieltag"
               : [
                   eintrag.commitment?.hasFormCards ? "Formkarte(n)" : "keine Formkarte",
-                  eintrag.commitment?.hasCaptain ? "Kapitän" : "kein Kapitän",
+                  eintrag.commitment?.hasCaptain ? "Kapitän" : "kein Kapitän an diesem Spieltag",
                 ].join(" · ");
             // WOHER die Aufstellung kommt, gehoert in dieselbe Zeile: seit Paket 2 sind im selben
             // Stapel eigene Entwuerfe UND KI-Vorschlaege, und der Dialog nagelt beide fest. Ein

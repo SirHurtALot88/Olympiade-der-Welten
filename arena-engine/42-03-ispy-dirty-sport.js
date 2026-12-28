@@ -9,8 +9,11 @@
   //    wer abprallt, verliert einen Zug. Ein Zug, der schon in der Szene verstrichen ist, wird nicht noch einmal berechnet.
   //  - Verhindertes wird nur mitgeschrieben (Bilanz), noch nicht in die Leistung gebucht.
   const ISPY_DS=Object.freeze({
-    zugS:5, schritte:8, breiteM:20, tiefeM:8, gehMs:2.6, stehM:0.9, stossZuege:1, zeitstrafeZuege:2, aufpassenZuege:3, aufpassenBonus:10,
-    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.05, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3
+    zugS:5, schritte:8, breiteM:20, tiefeM:8, gehMs:2.6, stehM:0.9, stossZuege:1, zeitstrafeZuege:2, frustFaktor:0.9, ausbruchChance:0.5, aufpassenZuege:3, aufpassenBonus:10,
+    dauer:Object.freeze({rangelei:Object.freeze([4,8]), duell:Object.freeze([10,14])}), haeufigkeit:0.15, rangeleiAb:22, duellAb:30, schutzFrueh:0.08, duellLust:3,
+    // ERST RAETSEL, DANN STREIT: vor dem ersten geoeffneten Raetsel kein Stoss, danach nach jeder Szene so viele Zuege Ruhe (Zuschauer
+    // sollen den Szenen folgen und dazwischen raetseln sehen).
+    ruheZuege:2, ruheNachDuellZuege:3
   });
   // ZEICHEN ALS SIGNAL (Konzept Teil 1, Abschnitt 10): Fragezeichen lockt, Ausrufezeichen schreckt ab, ausser den Lauerer
   // kurz vor Schluss. `klauen`: ein sitzender Stoss gegen einen, der allein am Fragezeichen haengt, nimmt ihm den Platz.
@@ -32,6 +35,7 @@
   }
   // SZENEN FUERS BILD (46-16): je Zug an den Runden-Zeilen der Beteiligten (WeakMap, kein neues Feld, nur Anzeige).
   const ISPY_DS_SZENEN=new WeakMap();
+  const ISPY_DS_FRUST_BILD=Object.freeze(["zoff","eigenrempler","ruhig","aufbau","wut","alleingang","aufgeben","abwinken"]);
   function ispyDsSzenenAnheften(S){
     if(!S)return;
     const wer=(n)=>S.nachName.get(n)||null, offen=[];
@@ -64,17 +68,25 @@
         schlaege:s.schlaege.map(x=>({ich:x.von===s.a, trifft:x.trifft})), kraftA:s.kraft.get(s.a), kraftB:s.kraft.get(s.b),
         sieger:e&&e.sieger?wer(e.sieger):null, karte:g.karte});
     }
+    for(const g of S.frustBilder){
+      const solo=!g.b||g.b===g.a;
+      offen.push({art:solo?"solo":g.art, frust:g.art, d:g.zug, t:g.t, a:g.a, b:solo?g.a:g.b, h:null, spruch:g.spruch||(g.art==="wut"?DSF.solo:g.art==="alleingang"?"Ich mach das allein!":null), antwort:g.antwort});
+    }
     offen.sort((a,b)=>a.d-b.d||a.t-b.t);
     for(const sz of offen)if(sz.a&&sz.b&&(sz.art!=="rettung"||sz.h))haengen(sz);
   }
   // Welche Meldung des Kerns in die Zeile kommt (die erste in dieser Reihenfolge gewinnt).
-  const ISPY_DS_WICHTIG=Object.freeze(["klau","nachtreten","duell-ende","karte","gegenstoss","abschirmen","duell","tackling","rangelei-ende","rangelei","aufhelfen","hilfe","schutz"]);
+  const ISPY_DS_WICHTIG=Object.freeze(["klau","nachtreten","eigenrempler","zoff","aufgeben","alleingang","wut","duell-ende","karte","gegenstoss","abschirmen","duell","tackling","rangelei-ende","rangelei","aufhelfen","hilfe","schutz","ruhig","aufbau","abwinken","rueckzug"]);
 
   function ispyDsStart(o){
     const {mineT,gegnerT,seed:saat,zuegeGesamt}=o;
     const W=ispyDsWerte();
-    const S={w:W, tick:0, signale:[], d:null, zug:0, zuegeGesamt, lay:null, pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
-      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map(), ringen:[], duellBilder:[]};
+    const S={w:W, tick:0, signale:[], d:null, zug:0, zuegeGesamt, lay:null, rundenZahl:new Map(), pos:new Map(), arbeit:new Map(), ansatz:new Set(), schuld:new Map(), vorab:new Map(),
+      strafeBis:new Map(), aufpassenBis:new Map(), nachName:new Map(), taeter:new Map(), meldungen:[], zeilen:[], log:[], verloren:new Map(), unterwegs:new Map(), kamFrage:new Map(), ringen:[], duellBilder:[], frustBilder:[], geoeffnet:false, ruheBis:0};
+    const ruhig=()=>!S.geoeffnet||S.zug<S.ruheBis;
+    // In der Pause nach einer Szene bleibt nur der Stoss ans Fragezeichen (kurz, gehoert zum Raetseln).
+    const inRuhe=(art,a,b)=>ruhig()&&art==="tackling"&&!(S.geoeffnet&&(alleinFrage(b)||kamWegen(a,b)));
+    const ruheAb=(zuege)=>{ S.ruheBis=Math.max(S.ruheBis,S.zug+1+zuege); };
     const fv=(u)=>{ const a=S.arbeit.get(u); return a?Math.min(1,a.t.fortschritt/ispyAufwand(a.t.stufeAktuell)):0; };
     const klemm=(x)=>Math.max(-1,Math.min(1,x));
     const schulde=(u,zuege)=>{
@@ -121,10 +133,10 @@
       frei:(u)=>!S.ansatz.has(u)&&(S.schuld.get(u)||0)<1&&!((S.strafeBis.get(u)||0)>S.zug),
       // Stoeren lohnt, wenn der andere besser raetselt als man selbst und gerade weit an seinem Raetsel ist.
       nutzen:(a,b)=>klemm(0.6*klemm((ispyGSchluessel(b)-ispyGSchluessel(a))/25)+(S.arbeit.has(b)?0.3+0.4*fv(b):-0.3)+signal(a,b)),
-      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!(art==="rangelei"&&(alleinFrage(b)||kamWegen(a,b))),
+      erlaubt:(art,a,b)=>art!=="trick"&&art!=="eigener"&&!inRuhe(art,a,b)&&!(art==="rangelei"&&(alleinFrage(b)||kamWegen(a,b))),
       vorrang:(a,b)=>alleinFrage(b),
       anlass:(a,b)=>alleinFrage(b)?W.anlass:1,
-      haeufigkeit:W.haeufigkeit,
+      get haeufigkeit(){ return S.geoeffnet?W.haeufigkeit:0; },
       rangeleiAb:W.rangeleiAb,
       duellAb:W.duellAb,
       duellLust:W.duellLust,
@@ -136,11 +148,14 @@
       // Wer gerade geschubst wurde, passt ein paar Zuege lang besser auf: immer denselben zu mobben wird schwaecher.
       bonus:(u,art)=>(art==="einstecken"||art==="beschuetzen")&&(S.aufpassenBis.get(u)||0)>S.zug?ISPY_DS.aufpassenBonus:0,
       spielAnteil:()=>S.zug/Math.max(1,S.zuegeGesamt),
+      frustFaktor:W.frustFaktor, ausbruchChance:W.ausbruchChance,
       strafeS:(k)=>k==="platzverweis"?Math.max(0,S.zuegeGesamt-S.zug)*ISPY_DS.zugS:ISPY_DS.zeitstrafeZuege*ISPY_DS.zugS,
       schiri:(v)=>{ if(v.karte==="zeitstrafe")S.strafeBis.set(v.wer,S.zug+ISPY_DS.zeitstrafeZuege+1); return true; },
       kosten:(u,{art,sek,verloren})=>schulde(u,art==="tackling"&&verloren?ISPY_DS.stossZuege:sek/ISPY_DS.zugS),
       melde:(e)=>{
         if(e.art==="sucht"){ if(alleinFrage(e.ub))S.kamFrage.set(e.ua,e.ub); else S.kamFrage.delete(e.ua); }
+        if(e.art==="tackling"||e.art==="rangelei")ruheAb(W.ruheZuege);
+        if(e.art==="duell")ruheAb(W.ruheNachDuellZuege);
         if(e.art==="rangelei")S.ringen.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub});
         // Fuer das Bild: die Duell-Szene selbst festhalten (Schlaege und Kraft stehen am Ende darin; nur gelesen).
         if(e.art==="duell")S.duellBilder.push({zug:S.zug, t:e.t, a:e.ua, b:e.ub, sz:S.d.szenen.find(x=>x.art==="duell")||null, karte:""});
@@ -148,6 +163,11 @@
           // Nur Strafen der beiden Duellanten gehoeren aufs Duell-Schild, nicht die naechste Karte irgendeines anderen.
           const g=S.duellBilder[S.duellBilder.length-1];
           if(g&&(e.ua===g.a||e.ua===g.b)&&S.zug-g.zug<=3)g.karte=g.karte?g.karte+" "+e.text:e.text;
+        }
+        // Frust-Szenen (20-09) fuers Bild: mit Spruch, wie gerechnet.
+        if(ISPY_DS_FRUST_BILD.includes(e.art)){
+          const sz=S.d.szenen.find(x=>x.a===e.ua&&x.spruch)||null;
+          S.frustBilder.push({zug:S.zug, t:e.t, art:e.art, a:e.ua, b:e.ub||null, spruch:sz&&sz.spruch||null, antwort:sz&&sz.antwort||null});
         }
         S.meldungen.push(e);
       },
@@ -201,10 +221,11 @@
     return !!w&&(w.art==="hin"||w.art==="schutz")&&l>halt+0.01;
   }
   // VOR der Raetselwahl (42-02): wer raus ist, sitzt, in einem Duell/einer Rangelei haengt oder unterwegs ist, raetselt nicht.
+  const ispyDsAllein=(S,u)=>!!S&&dsAlleingang(S.d,u);
   function ispyDsWaehle(S,u){
     if(!S)return null;
     const d=S.d;
-    if(dsRaus(d,u))return {art:"raus"};
+    if(dsRaus(d,u)||dsAufgegeben(d,u))return {art:"raus"};
     const s=dsSzeneVon(d,u);
     // Dieser Zug geht in der Szene drauf: beim Abrechnen der Szene (am Ende) nicht noch einmal.
     if(s&&(s.art==="duell"||s.art==="rangelei")){ S.vorab.set(u,(S.vorab.get(u)||0)+1); S.verloren.set(u,(S.verloren.get(u)||0)+1); return {art:s.art}; }
@@ -222,6 +243,7 @@
     const belegt=new Set();
     for(const e of plan){
       if(!e.t)continue;
+      if(e.t.nr>0)S.geoeffnet=true;   // ein Raetsel an diesem Platz wurde schon geoeffnet und ersetzt
       S.arbeit.set(e.u,{t:e.t, dx:belegt.has(e.t)?0.6:-0.6});
       belegt.add(e.t);
       if(e.ansatz)S.ansatz.add(e.u);
@@ -252,8 +274,24 @@
   }
   // NACH dem Fortschritt: die Szenen dieses Zugs kommen in die Ticker-Zeilen der Beteiligten (je Figur eine, die
   // wichtigste; ausgegeben in der Reihenfolge, in der sie passiert sind).
+  // FRUST (20-09): wer liefert gegen die Erwartung, und wer hat spaet eine Oeffnung verpatzt. Nur gelesen, kein Zufall.
+  function ispyDsFrust(S){
+    const d=S.d;
+    if(!d.frustAn)return;
+    const alle=[...S.nachName.values()], stand=[0,0], anteil=(S.zug+1)/Math.max(1,S.zuegeGesamt);
+    const punkte=new Map(alle.map(u=>[u,u.runden.reduce((a,r)=>a+((r&&r.punkte)||0),0)]));
+    for(const u of alle)stand[u.side]+=punkte.get(u);
+    const spaet=anteil>=DSF.patzer.ab, eng=Math.abs(stand[0]-stand[1])<=0.15*(stand[0]+stand[1]);
+    for(const u of alle){
+      const r=u.runden[u.runden.length-1], n=S.rundenZahl.get(u)||0;
+      S.rundenZahl.set(u,u.runden.length);
+      if(spaet&&u.runden.length>n&&r&&r.versuch&&r.ereignis!==BUEHNE_ART["i-spy"].erfolgWort)dsPatzer(d,u,{eng,spaet});
+    }
+    dsLage(d,ISPY_DS.zugS,{anteil, stand, leistung:(u)=>u.runden.length?punkte.get(u):null});
+  }
   function ispyDsNach(S){
     if(!S)return;
+    ispyDsFrust(S);
     const rang=(e)=>{ const i=ISPY_DS_WICHTIG.indexOf(e.art); return i<0?99:i; };
     const belegt=new Set(), wahl=[];
     for(const e of S.meldungen.slice().sort((x,y)=>rang(x)-rang(y))){

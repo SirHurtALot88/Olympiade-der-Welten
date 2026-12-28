@@ -322,3 +322,26 @@
 .sps-lh__spiele { display: flex; flex-direction: column; }
 .sps-lh__spiele small { color: var(--bc-stumm); margin-left: 4px; }
 .sps-lh__tag > b { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Balken (27.12.): Stärke bis Potenzial im Kopf, dünn unter jedem Attribut. */
+.sps-vb { position: relative; display: block; height: 0.5em; border-radius: 0.25em; background: rgba(255, 255, 255, 0.08); }
+.sps-vb i { position: absolute; top: 0; bottom: 0; border-radius: 0.25em; box-sizing: border-box; }
+.sps-vb i.max { background: rgba(98, 211, 148, 0.2); border: 1px solid rgba(98, 211, 148, 0.6); }
+.sps-vb i.ist { background: var(--richtung-gut); }
+.sps-vb.is-spanne i.max, .sps-vb.is-spanne i.ist { background: none; border: 1px dashed var(--bc-leise); }
+.sps-vb.is-spanne i.max { border-color: rgba(98, 211, 148, 0.6); }
+.sps-az { position: relative; }
+.sps-az .sps-azb { position: absolute; left: 0; right: 0; bottom: -1px; height: 0.16em; }
+.sps-azb > i { border-radius: 0; }
+.sps-vs .sps-vor { display: block; width: 52%; max-width: 0.85em; border: 1px dashed rgba(244, 230, 196, 0.45); border-bottom: 0; border-radius: 0.14em 0.14em 0 0; box-sizing: border-box; cursor: help; }
+.sps-vor-note { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--bc-stumm); }
+/* Netz-Legende unter dem Netz statt darin: unten links steht „Führung“. */
+.sps-nz__netz:has(.sps-nz__legende) { height: calc(100% - 1.5em); }
+.sps-nz__netz .sps-nz__legende { top: 100%; bottom: auto; flex-direction: row; gap: 1em; white-space: nowrap; }
+/* Rolle im Kader: die letzte Zeile braucht Luft zum Rand. */
+.sps-rolle .spr-pb { gap: 0.3em; }
+.sps-rolle .sps-nx, .sps-rolle .sps-zl { height: 1.55em; }
+/* Erste Saison: die Karriere hat nur eine Zeile, der Platz geht an die Leistung. */
+.sps-raster.is-erste-saison { grid-template-columns: 41em minmax(0, 9em) minmax(0, 1fr); }
+.sps-raster.is-erste-saison > .sps-paar { grid-column: 2 / 4; }
+.sps-raster.is-erste-saison > .sps-leistung { grid-column: 1 / 3; }

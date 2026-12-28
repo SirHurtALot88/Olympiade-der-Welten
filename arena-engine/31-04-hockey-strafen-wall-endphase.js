@@ -35,7 +35,7 @@
   // Steht er auf dem Eis? Die eine Frage, die alle Zuteilungen stellen muessen — genau
   // wie `!u.torwart`. Ausserhalb von Hockey ist `strafeBis` immer 0 und die Antwort immer
   // ja, ohne einen zusaetzlichen Wuerfel oder Zweig.
-  function aufDemEis(u){ return !(u.strafeBis>fsT); }
+  function aufDemEis(u){ return !(u.strafeBis>fsT)&&!hkDsGebunden(u); } // hkDsGebunden (34-04): wer im Streit steckt, spielt gerade nicht mit
   // SICHERHEITSNETZ GEGEN DEN EINGEFRORENEN PUCK. Wer einen freien Puck holt, entscheidet
   // LAUF_ZUM_BALL_RADIUS (260 px): naeher dran, dann laeuft er hin. Liegt der Puck weiter
   // weg als das von JEDEM Spieler, laeuft niemand — und das Spiel steht, bis die Uhr
@@ -321,7 +321,7 @@
     // ziehen. Das ist bewusst dieselbe Code-Stelle wie der Torwart-Zweig, keine zweite,
     // separat gepflegte Klaer-Logik.
     const mitspieler=FSTEAM[u.side].filter(m=>m!==u);
-    const ziel=mitspieler.length?offensterMitspieler(mitspieler,u):null;
+    const ziel=mitspieler.length&&!hkDsAllein(u)?offensterMitspieler(mitspieler,u):null;   // 34-04: Alleingang aus Frust klaert an die Bande
     if(ziel){ passeAb(u,ziel); return; }
     // Klaeren: der Puck fliegt an die Bande in der eigenen Haelfte und ist wieder frei.
     const k=RINK();

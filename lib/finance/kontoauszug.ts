@@ -11,6 +11,7 @@
  * Sponsor-Basis und Gebaeude je Spieltag als Zeilen der Phase `saison` hinzu, ohne dass sich dieses Format aendert.
  */
 
+import { gemerkt } from "@/lib/foundation/rechen-merker";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
@@ -50,6 +51,11 @@ export type KontoauszugArt =
   /** Verhandlungstisch: der abgebende Klub traegt je Spieltag einen Teil des Gehalts (Zahler −, neuer Klub +). */
   | "gehalt_zuschuss"
   | "vertragsende_abloese"
+  /** Geld aus einem Klubgespräch bzw. rund um eine Leihe (Ledger `klubZahlungen`): Zahler −, Empfänger +. */
+  /** Eintrittsgeld eines Freundschaftsspiels (Stempel `klubAbmachungen`): neues Geld, steht in den Plan-Einnahmen der Geldregel. */
+  | "freundschaftsspiel"
+  | "klubgespraech_geld"
+  | "leihe_geld"
   | "sponsor"
   | "gehalt_und_sponsor_saisonende"
   | "gehalt_spieltag"
@@ -127,6 +133,11 @@ function r2(v: number): number {
 
 /** Zeilen aller Teams in einem Durchlauf (ein Pass ueber die Ledger, nicht einer je Team). */
 export function buildKontoauszuege(gameState: GameState, seasonId?: string | null): Map<string, TeamKontoauszug> {
+  // Im Rechen-Merker einmal je Stand: die Kassenprognose jedes Klubs baute sonst jedes Mal die Auszüge ALLER Klubs. Das Ergebnis nicht verändern.
+  return gemerkt(`kontoauszuege:${seasonId ?? ""}`, gameState, () => rechneKontoauszuege(gameState, seasonId));
+}
+
+function rechneKontoauszuege(gameState: GameState, seasonId?: string | null): Map<string, TeamKontoauszug> {
   const nurSaison = seasonId ?? null;
   const proTeam = new Map<string, KontoauszugZeile[]>();
   const add = (teamId: string | null | undefined, zeile: KontoauszugZeile) => {
@@ -207,6 +218,23 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     const nenner = v.art === "weiterverkauf" ? `Weiterverkaufsanteil für ${spieler}` : v.art === "einsatz_bonus" ? `Einsatz-Bonus für ${spieler}` : v.art === "spieltag_bonus" ? `Spieltags-Bonus für ${spieler}` : v.art === "gehalt_zuschuss" ? `Gehaltszuschuss für ${spieler}` : `Einsatzprämie für ${spieler}`;
     add(v.zahlerTeamId, { ...basis, text: v.art === "einsatz_praemie" ? `${nenner} (an den Spieler)` : `${nenner} an ${wohin}`, betrag: -g.betrag });
     if (v.empfaengerTeamId) add(v.empfaengerTeamId, { ...basis, text: `${nenner} von ${woher}`, betrag: g.betrag });
+  }
+
+  // 1d) KLUBZAHLUNGEN (Klubgespräch, Leihe). Beim Leih-Kauf steht der Käufer schon als Transfer oben.
+  for (const z of gameState.seasonState.klubZahlungen ?? []) {
+    const basis = { seasonId: z.seasonId, matchdayId: z.matchdayId, phase: (z.matchdayId ? "saison" : "kaufphase") as "saison" | "kaufphase", art: (z.art === "gespraech" ? "klubgespraech_geld" : "leihe_geld") as KontoauszugArt, quelle: "klubZahlungen", zeit: null };
+    const spieler = z.playerId ? (spielerNamen.get(z.playerId) ?? "Spieler") : "";
+    const was = z.art === "gespraech" ? "Klubgespräch" : z.art === "leihe_gebuehr" ? `Leihgebühr für ${spieler}` : z.art === "leihe_gehaltsausgleich" ? `Leihe: Gehaltsausgleich für ${spieler}` : z.art === "leihe_versprechen" ? `Leihe: Einsatz-Versprechen für ${spieler}` : `Kaufoption für ${spieler}`;
+    if (z.art !== "leihe_kaufoption") add(z.vonTeamId, { ...basis, text: `${was} an ${teamName(z.anTeamId) ?? "ein Team"}`, betrag: -z.betrag });
+    add(z.anTeamId, { ...basis, text: `${was} von ${teamName(z.vonTeamId) ?? "einem Team"}`, betrag: z.betrag });
+  }
+
+  // 1e) FREUNDSCHAFTSSPIEL: Eintrittsgeld je Klub.
+  for (const s of gameState.seasonState.klubHandel?.spiele ?? []) {
+    if (s.status !== "gespielt" || !s.einnahmeJeKlub) continue;
+    for (const [id, gegner] of [[s.a, s.b], [s.b, s.a]] as const) {
+      add(id, { seasonId: s.seasonId, matchdayId: null, phase: "kaufphase", art: "freundschaftsspiel", quelle: "klubHandel", zeit: null, text: `Freundschaftsspiel gegen ${teamName(gegner) ?? "ein Team"}`, betrag: s.einnahmeJeKlub });
+    }
   }
 
   // 2) Sponsor- und Gehaltszeilen (Auszahlungslog; die Saisonende-Zeilen enthalten auch den Gehaltsabzug).
@@ -356,7 +384,7 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   const kredite = new Map((gameState.seasonState.loans ?? []).map((l) => [l.loanId, l] as const));
   for (const l of gameState.seasonState.loanOriginationLogs ?? []) {
     const basis = { seasonId: l.seasonId, matchdayId: null, phase: "kaufphase" as const, quelle: "loanOriginationLogs", zeit: l.createdAt };
-    add(l.borrowerTeamId, { ...basis, art: "kredit_aufnahme", text: l.lenderType === "team" && l.lenderTeamId ? `Kredit von ${teamName(l.lenderTeamId) ?? "einem Team"}` : "Kredit (Bank)", betrag: l.borrowerCashDelta });
+    add(l.borrowerTeamId, { ...basis, art: "kredit_aufnahme", text: l.lenderType === "team" && l.lenderTeamId ? `Kredit von ${teamName(l.lenderTeamId) ?? KLUB_NAMEN.get(l.lenderTeamId) ?? "einem Team"}` : "Kredit (Bank)", betrag: l.borrowerCashDelta });
     if (l.lenderType === "team" && l.lenderTeamId) {
       add(l.lenderTeamId, { ...basis, art: "kredit_vergabe", text: `Kredit an ${teamName(l.borrowerTeamId) ?? "ein Team"}`, betrag: l.lenderCashDelta ?? -l.principal });
     }

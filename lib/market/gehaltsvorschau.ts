@@ -13,6 +13,7 @@ import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { buildTeamContractSeasonTable } from "@/lib/market/contract-negotiation-preview";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { naechstesVerkaufsFenster } from "@/lib/market/vormerk-regel";
+import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 
 /** So viele Saisons zeigt das Bild höchstens (laufende plus fünf Vertragsjahre). */
 export const VORSCHAU_SAISONS_MAX = 6;
@@ -50,7 +51,8 @@ export function wechselStart(gameState: GameState): { saison: number; fenster: "
   const gedeckt = ersteGedeckteSaisonNummer(gameState) ?? abloeseSaisonNr(gameState.season.id);
   // Im Saisonende-Fenster zählt die erste gedeckte Saison schon als die nächste.
   if (gedeckt > abloeseSaisonNr(gameState.season.id)) return { saison: gedeckt, fenster: "wechsel" };
-  if (istMittelFensterOffen(gameState)) return { saison: gedeckt, fenster: "jetzt" };
+  // In der Marktwoche kommt er am Ende der laufenden Runde, also noch vor dem ersten Spieltag.
+  if (istMittelFensterOffen(gameState) || marktRundeVon(gameState) != null) return { saison: gedeckt, fenster: "jetzt" };
   if (naechstesVerkaufsFenster(gameState) === "mitte") return { saison: gedeckt, fenster: "mitte" };
   return { saison: gedeckt + 1, fenster: "wechsel" };
 }

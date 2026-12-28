@@ -179,9 +179,11 @@
       if(ziel===s.d)continue;
       const haelt=ziel>s.d&&(isiHaelt(u,s,art)||isiDsHaelt(u,s));
       if(haelt){ s.gehalten=true; continue; }
-      s.d=ziel; s.start=s.gehalten?clk:clk-(u.vizIspyT||0); s.gehalten=false;
-      const r=ziel>=0?u.runden[ziel]:null;
-      const hierBlock=ziel>=0&&bnBlockVon(art,ziel)===ispyAnzeigeBlock;
+      // Wer aufgehalten war, ueberspringt keinen Zug, in dem er noch eine Szene hat (sonst waere sie gerechnet, aber nie zu sehen).
+      const nun=ziel>s.d+1?isiDsNaechste(u,s.d,ziel):ziel;
+      s.d=nun; s.start=s.gehalten||nun!==ziel?clk:clk-(u.vizIspyT||0); s.gehalten=false;
+      const r=nun>=0?u.runden[nun]:null;
+      const hierBlock=nun>=0&&bnBlockVon(art,nun)===ispyAnzeigeBlock;
       s.von=s.pos;
       if(r&&r.fundort!=null&&hierBlock&&orte.has(r.fundort)){
         s.idx=r.fundort;
@@ -362,7 +364,12 @@
     ctx.fillStyle=farben[0]; ctx.fillRect(x0,y,h,7);
     ctx.fillStyle=farben[1]; ctx.fillRect(x0+h,y,voll-h,7);
     ctx.lineWidth=t.fehl>0?2:1; ctx.strokeStyle=t.fehl>0?"#ff8a6a":t.laeuft?"rgba(255,255,255,.85)":"rgba(255,255,255,.28)"; ctx.strokeRect(x0-1.5,y-1.5,w+3,10);
-    isiText(Math.round(t.fortschritt*100)+" %",x0+w+17,y+3.5,t.fehl>0?"#ffb39c":"#f2efe6",11,"800");
+    // Am Deckel steht keine Zahl mehr, die wie festgefroren wirkt: der letzte Schritt ist das Oeffnen, und der pulsiert.
+    if(t.fehl<=0&&t.fortschritt>=ISI_VOLL-0.005){
+      const puls=0.5+0.5*Math.sin(isiUhr()*7);
+      ctx.save(); ctx.globalAlpha=0.35+0.65*puls; ctx.lineWidth=2.5; ctx.strokeStyle="#f2d75a"; ctx.strokeRect(x0-2.5,y-2.5,w+5,12); ctx.restore();
+      isiText(t.laeuft?"öffnet …":"fast offen",x0+w+29,y+3.5,"#f2d75a",11,"800");
+    } else isiText(Math.round(t.fortschritt*100)+" %",x0+w+17,y+3.5,t.fehl>0?"#ffb39c":"#f2efe6",11,"800");
     if(t.fehl>0)isiDaneben(x,y);
   }
   // Fehlversuch: rote Tafel, auch an abgedunkelten Orten.
@@ -469,10 +476,12 @@
     const c=cv.getBoundingClientRect(); if(!c||!c.width||!c.height)return out;
     const kx=(sicht.r-sicht.l)/c.width, ky=(sicht.b-sicht.t)/c.height;
     const kopf=document.querySelector?document.querySelector(".oly-hud-erlebnis .hud.sb"):null;   // Anzeige der App
-    for(const e of [document.getElementById("bbug"),document.getElementById("ispyZugUhr"),kopf]){
+    const spalten=document.querySelectorAll?Array.from(document.querySelectorAll(".oly-hud-erlebnis .hud.kol")):[];   // Spielerlisten links und rechts
+    for(const e of [document.getElementById("bbug"),document.getElementById("ispyZugUhr"),kopf,...spalten]){
       if(!e||e.hidden||!e.getBoundingClientRect)continue;
       const r=e.getBoundingClientRect(); if(!r.height||r.bottom<=c.top)continue;
-      out.push({l:sicht.l+(r.left-c.left)*kx,r:sicht.l+(r.right-c.left)*kx,t:sicht.t+(r.top-c.top)*ky,b:sicht.t+(r.bottom-c.top)*ky,schild:true});
+      const spalte=spalten.indexOf(e)>=0?(e.classList.contains("r")?"r":"l"):null;
+      out.push({l:sicht.l+(r.left-c.left)*kx,r:sicht.l+(r.right-c.left)*kx,t:sicht.t+(r.top-c.top)*ky,b:sicht.t+(r.bottom-c.top)*ky,schild:true,spalte});
     }
     return out;
   }
@@ -588,7 +597,7 @@
   function isiLicht(orte,fok,laeufer){
     if(!isiDunkel){ isiDunkel=document.createElement("canvas"); isiDunkel.width=W; isiDunkel.height=H; }
     const g=isiDunkel.getContext("2d");
-    g.globalCompositeOperation="source-over"; g.clearRect(0,0,W,H); g.fillStyle="rgba(3,5,10,"+(isiDsFokus()&&isiDsFokus().z.art==="duell"?0.66:0.36)+")"; g.fillRect(0,0,W,H);   // beim Duell tritt alles andere zurueck
+    g.globalCompositeOperation="source-over"; g.clearRect(0,0,W,H); g.fillStyle="rgba(3,5,10,"+(isiDsFokus()&&["duell","zoff","eigenrempler","solo"].includes(isiDsFokus().z.art)?0.66:0.36)+")"; g.fillRect(0,0,W,H);   // beim Duell tritt alles andere zurueck
     g.globalCompositeOperation="destination-out";
     for(const i of [fok.idx,...fok.neben]){
       const p=i!=null&&orte.get(i); if(!p)continue;
@@ -629,9 +638,11 @@
     setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT); let bw=ctx.measureText(a.kopf).width;
     if(a.unter){ setzeFont(ctx,"700 12px "+ISI_SCHRIFT); bw=Math.max(bw,ctx.measureText(a.unter).width); }
     bw+=16; const bh=px+9+(a.unter?14:0), m=56+bw/2;
+    // Nie unter die Spielerlisten: das Schild bleibt im freien Feld dazwischen.
+    const links=belegt.reduce((v,x)=>x.spalte==="l"?Math.max(v,x.r):v,sicht.l), rechts=belegt.reduce((v,x)=>x.spalte==="r"?Math.min(v,x.l):v,sicht.r);
     let wahl=null, beste=Infinity;
     for(const [dx,dy] of [[0,-72-bh],[0,38],[m,-30-bh],[-m,-30-bh],[m,0],[-m,0],[0,-100-bh],[0,62],[m+40,-60],[-m-40,-60],[0,-130-bh],[0,86],[-m,40],[m,40],[-m-60,0],[m+60,0],[0,-165-bh]]){
-      const l=Math.max(sicht.l+2,Math.min(sicht.r-bw-2,p.x+dx-bw/2)), t=Math.max(sicht.t+2,Math.min(sicht.b-bh-2,p.y+dy)), k={l,r:l+bw,t,b:t+bh};
+      const l=Math.max(links+4,Math.min(rechts-bw-4,p.x+dx-bw/2)), t=Math.max(sicht.t+2,Math.min(sicht.b-bh-2,p.y+dy)), k={l,r:l+bw,t,b:t+bh};
       const f=flaeche(k); if(f<beste){ beste=f; wahl=k; } if(!f)break;
     }
     belegt.push(wahl);

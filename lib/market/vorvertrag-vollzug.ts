@@ -140,6 +140,10 @@ export function vorvertraegeAbschliessen(gameState: GameState, vollzogen: readon
     seasonState: {
       ...gameState.seasonState,
       vorvertraege: (gameState.seasonState.vorvertraege ?? []).map((v) => (ids.has(v.id) ? { ...v, status: "vollzogen" as const } : v)),
+      // Wer gegangen ist, hat beim alten Klub keinen Wechselwunsch mehr (W12).
+      ...(gameState.seasonState.wechselWuensche
+        ? { wechselWuensche: gameState.seasonState.wechselWuensche.filter((w) => !vollzogen.some((v) => v.record.playerId === w.playerId && v.record.vonTeamId === w.teamId)) }
+        : {}),
     },
   };
 }

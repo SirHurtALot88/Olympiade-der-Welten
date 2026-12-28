@@ -1,11 +1,13 @@
 export const dynamic = "force-dynamic";
 
+import { rueckkaufKarten, zieheRueckkauf } from "@/lib/market/rueckkauf-vertrag";
 import { leseVertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import type { AngebotKlauseln } from "@/lib/data/olyDataTypes";
 import { angeboteAnVerkaeufer, angeboteVonKaeufer, angebotReserviert } from "@/lib/market/angebot-lesen";
+import { angebotFuerBrowser } from "@/lib/market/angebote-sicht";
 import {
   angebotVorgangAktiv,
   antworteAlsVerkaeufer,
@@ -48,10 +50,11 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
  *   vorvertrag_bieten Gehalt und Laufzeit direkt an den Spieler (playerId, gehalt, laufzeit), ohne Abloese; vorvertrag_zurueck nimmt das Angebot zurueck (angebotId)
  *   annehmen          Verkaeufer (Mensch): Angebot zum gebotenen Betrag annehmen; ablehnen; gegenfordern (betrag ueber dem Gebot)
  *   tisch_ansicht / tisch_zug   VERHANDLUNGSTISCH (Stempel `angebotsTisch`, angebotId oder playerId): Ansicht lesen bzw. einen Zug machen (`zug`); der Server rechnet Werte und Antworten neu
+ *   rueckkauf_lesen (nur lesen) / rueckkauf_ziehen (angebotId = Vertrags-Id)   RUECKKAUFRECHT (Stempel `klauselRueckkauf`) in Postseason Woche 2
  * Betrag und Konditionen kommen beim Antworten NIE vom Client, sondern aus dem Vorgang im Spielstand. Ist ein Kauffenster schon offen, laufen
  * Antwort der Verkaeufer-KI und der Wechsel gleich danach (`fuehreAngeboteAus`), sonst im naechsten Spieltagsabschluss bzw. Fenster.
  */
-type Aktion = "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck" | "lesen" | "wunsch" | "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard" | "nachbessern" | "anbieten" | "zuruecknehmen" | "gegen_annehmen" | "gegen_ablehnen" | "annehmen" | "ablehnen" | "gegenfordern" | "tisch_ansicht" | "tisch_zug";
+type Aktion = "vorvertrag_lesen" | "vorvertrag_bieten" | "vorvertrag_zurueck" | "lesen" | "wunsch" | "spieler_lesen" | "spieler_bieten" | "spieler_gegen_annehmen" | "spieler_standard" | "nachbessern" | "anbieten" | "zuruecknehmen" | "gegen_annehmen" | "gegen_ablehnen" | "annehmen" | "ablehnen" | "gegenfordern" | "tisch_ansicht" | "tisch_zug" | "rueckkauf_lesen" | "rueckkauf_ziehen";
 
 type Body = {
   saveId?: string;
@@ -95,7 +98,7 @@ function inEinemZug<T>(saveId: string, ablauf: () => T): T {
   return spielstandSchutzStufe() === "scharf" ? gesammeltSpeichern(saveId, ablauf) : ablauf();
 }
 
-const AKTIONEN = new Set<Aktion>(["vorvertrag_lesen", "vorvertrag_bieten", "vorvertrag_zurueck", "lesen", "wunsch", "spieler_lesen", "spieler_bieten", "spieler_gegen_annehmen", "spieler_standard", "nachbessern", "anbieten", "zuruecknehmen", "gegen_annehmen", "gegen_ablehnen", "annehmen", "ablehnen", "gegenfordern", "tisch_ansicht", "tisch_zug"]);
+const AKTIONEN = new Set<Aktion>(["rueckkauf_lesen", "rueckkauf_ziehen", "vorvertrag_lesen", "vorvertrag_bieten", "vorvertrag_zurueck", "lesen", "wunsch", "spieler_lesen", "spieler_bieten", "spieler_gegen_annehmen", "spieler_standard", "nachbessern", "anbieten", "zuruecknehmen", "gegen_annehmen", "gegen_ablehnen", "annehmen", "ablehnen", "gegenfordern", "tisch_ansicht", "tisch_zug"]);
 
 export async function POST(request: Request) {
   try {
@@ -116,8 +119,8 @@ export async function POST(request: Request) {
       const reserviert = angebotReserviert(stand, teamId);
       return {
         regelAktiv: angebotVorgangAktiv(stand),
-        meine: angeboteVonKaeufer(stand, teamId),
-        anMich: angeboteAnVerkaeufer(stand, teamId),
+        meine: angeboteVonKaeufer(stand, teamId).map(angebotFuerBrowser),
+        anMich: angeboteAnVerkaeufer(stand, teamId).map(angebotFuerBrowser),
         kasse,
         reserviert,
       };
@@ -127,7 +130,7 @@ export async function POST(request: Request) {
     const tischZiel = { angebotId: body.angebotId?.trim() || null, playerId: body.playerId?.trim() || null };
     const tischSitz = aktion === "tisch_ansicht" || aktion === "tisch_zug" ? tischLage(gameState, teamId, tischZiel) : null;
     const alsVerkaeufer = aktion === "annehmen" || aktion === "ablehnen" || aktion === "gegenfordern" || Boolean(tischSitz?.ok && tischSitz.lage.richtung === "verkauf");
-    const nurLesen = aktion === "lesen" || aktion === "wunsch" || aktion === "spieler_lesen" || aktion === "vorvertrag_lesen" || aktion === "tisch_ansicht";
+    const nurLesen = aktion === "lesen" || aktion === "wunsch" || aktion === "spieler_lesen" || aktion === "vorvertrag_lesen" || aktion === "tisch_ansicht" || aktion === "rueckkauf_lesen";
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
     const writeAuth = authorizeServerRoomWrite({
       roomCode: body.roomCode,
@@ -172,7 +175,7 @@ export async function POST(request: Request) {
 
     if (aktion === "spieler_lesen") {
       const gesprochen = spielerGespraechLesen(gameState, saveId, teamId, body.angebotId?.trim() ?? "");
-      return NextResponse.json(gesprochen.ok ? { success: true, gespraech: gesprochen.gespraech, angebot: gesprochen.angebot } : { success: false, error: gesprochen.grund });
+      return NextResponse.json(gesprochen.ok ? { success: true, gespraech: gesprochen.gespraech, angebot: angebotFuerBrowser(gesprochen.angebot) } : { success: false, error: gesprochen.grund });
     }
 
     if (aktion === "tisch_ansicht") {
@@ -200,6 +203,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, angebotId: gezogen.angebotId, ansicht: sicht.ok ? sicht.ansicht : null });
     }
 
+    if (aktion === "rueckkauf_lesen") return NextResponse.json({ success: true, rechte: rueckkaufKarten(gameState, saveId, teamId) });
     const angebotId = body.angebotId?.trim() ?? "";
     if (aktion === "vorvertrag_bieten" || aktion === "vorvertrag_zurueck") {
       let naechster: typeof gameState;
@@ -239,10 +243,12 @@ export async function POST(request: Request) {
       if (!runde.ok) return NextResponse.json({ success: false, error: runde.grund, ...antwortLesen(gameState) }, { status: 409 });
       const neu = persistence.getSaveById(saveId)?.gameState ?? runde.gameState;
       notifyRoomGameplayWrite(writeAuth, { saveId, teamId, action: "transfermarkt_buy", eventType: "transfer_completed", affectedViews: ["team", "market", "inbox"], dryRun: false, success: true });
-      return NextResponse.json({ success: true, gespraech: runde.gespraech, angebot: (neu.seasonState.angebote ?? []).find((eintrag) => eintrag.id === angebotId) ?? runde.angebot, ausfuehrungen, ...antwortLesen(neu) });
+      return NextResponse.json({ success: true, gespraech: runde.gespraech, angebot: angebotFuerBrowser((neu.seasonState.angebote ?? []).find((eintrag) => eintrag.id === angebotId) ?? runde.angebot), ausfuehrungen, ...antwortLesen(neu) });
     }
     let ergebnis: AngebotAenderungErgebnis | { ok: true; gameState: typeof gameState } | { ok: false; grund: string };
-    if (aktion === "anbieten") {
+    if (aktion === "rueckkauf_ziehen") {
+      ergebnis = zieheRueckkauf(gameState, saveId, teamId, angebotId);
+    } else if (aktion === "anbieten") {
       const playerId = body.playerId?.trim() ?? "";
       if (!playerId) return NextResponse.json({ success: false, error: "playerId ist noetig." }, { status: 400 });
       ergebnis = legeAngebotAn(gameState, { kaeuferTeamId: teamId, playerId, betrag: Number(body.betrag), anbieterart: "mensch", raten: body.raten ?? null, sofort: body.sofort ?? null, klauseln: body.klauseln ?? null });

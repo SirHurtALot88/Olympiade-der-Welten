@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import { parseRoomWriteContextFromRequestAndBody } from "@/lib/room/parse-room-write-context";
 import { abschliessbar } from "@/lib/season/abschluss-nebenlauf";
@@ -12,6 +13,15 @@ import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonfli
 
 function parseSource(request: Request) {
   return new URL(request.url).searchParams.get("source")?.trim() === "prisma" ? "prisma" : "sqlite";
+}
+
+/** Die Version sagt dem Browser, ob er den Stand überhaupt neu holen muss; `null` = unbekannt, dann holt er. */
+function standVersion(saveId: string) {
+  try {
+    return createPersistenceService().getSaveVersionMetadata(saveId)?.saveVersion ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(request: Request) {
@@ -89,7 +99,7 @@ export async function POST(request: Request) {
       });
     }
 
-    return NextResponse.json(result);
+    return NextResponse.json({ ...result, saveVersion: standVersion(saveId) });
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;

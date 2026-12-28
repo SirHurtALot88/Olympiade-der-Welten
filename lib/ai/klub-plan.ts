@@ -13,12 +13,14 @@
  *
  * Kredit: nur eine Lesestelle (`geliehen`, `zinslast`, Raten als eigener Topf). Ob und wie die KI leiht, entscheidet die Kredit-Regel.
  */
-import { gmReserveC } from "@/lib/ai/gm-reserve";
+import { klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 export { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { baueLigaLage, schwaechenFuer, type LigaLage } from "@/lib/ai/klub-plan-schwaechen";
 import { fehlkaufKandidaten } from "@/lib/ai/ki-fehlkauf";
-import { kiGeldKaderZiel, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
+import { kiGeldKaderZiel } from "@/lib/ai/ki-geld-ziel";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { aufgegebenVon } from "@/lib/market/ki-nachfassen-merken";
 import { baueKiSichtKontext, kiSichtAufSpieler } from "@/lib/ai/ki-nebel";
 import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
 import { managerPlanungFuer, type ManagerPlanung } from "@/lib/ai/manager-planung";
@@ -39,7 +41,6 @@ import { getTeamAnnualLoanInstallment, getTeamAnnualLoanInterest, getTeamOutstan
 import { istJeSpieltagSaison, ungebuchterAnteil, ungebuchtesGehalt } from "@/lib/finance/finanzen-je-spieltag";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { kassenPrognose } from "@/lib/finance/saison-kredit";
-import { computeFacilitySeasonCash } from "@/lib/finance/season-end-guv";
 import { berechneVorstandBudgetStand, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gespielteSpieltage, gesamtSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import { seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
@@ -100,7 +101,8 @@ export type KlubPlanAnlass =
   | "verkauft"
   | "wunsch_weg"
   | "kasse_knapp"
-  | "kasse_erholt";
+  | "kasse_erholt"
+  | "abgesagt";
 
 const rund = (wert: number) => Math.round(wert * 100) / 100;
 
@@ -127,21 +129,6 @@ export type KlubPlanToepfe = {
   geliehen: number;
   zinslast: number;
 };
-
-/**
- * Rücklage, erklärbar (Koordinator 27.12.): der Gebäude-Unterhalt bis Saisonende plus ein Puffer nach Manager (Draufgänger klein, Vorsichtiger groß).
- * Die Gehälter und Raten bis Saisonende haben eigene Töpfe. Ein Sparer-GM hält als Puffer weiter seine volle GM-Rücklage.
- */
-function reserveSollFuer(gameState: GameState, teamId: string, planung: ManagerPlanung): number {
-  const offen = istJeSpieltagSaison(gameState) ? ungebuchterAnteil(gameState, teamId) : 1;
-  const unterhalt = computeFacilitySeasonCash(gameState, teamId, null).paidUpkeep * offen;
-  const archetyp = getTeamGeneralManager(gameState, teamId)?.profile?.archetype ?? null;
-  if (archetyp === "bargain_hunter") {
-    return unterhalt + (kiGeldRuecklage(gameState, teamId) ?? gmReserveC(archetyp, gameState.teamIdentities?.find((i) => i.teamId === teamId)?.finances));
-  }
-  const jahresGehalt = gameState.rosters.filter((r) => r.teamId === teamId).reduce((s, r) => s + (r.salary ?? 0), 0);
-  return unterhalt + jahresGehalt * planung.pufferAnteil;
-}
 
 /**
  * Die Töpfe eines Klubs, LIVE aus dem Spielstand. Am Saisonende (Chris 27.12.) sind die Abschlusszahlungen schon in der Kasse, die neue Saison zählt mit dem
@@ -177,7 +164,7 @@ export function klubPlanToepfeFuer(
   };
   const gehalt = nimm(cent(gehaltBedarf));
   const kredit = nimm(cent(kreditBedarf));
-  const reserve = naechste ? 0 : nimm(cent(reserveSollFuer(gameState, teamId, planung)));
+  const reserve = naechste ? 0 : nimm(cent(klubPlanReserveFuer(gameState, teamId, planung)));
   let gesperrt = naechste ? nimm(cent((1 - resolveVorstandFreigabe(gameState, teamId).anteil) * einnahmen)) : 0;
   const frei = rest;
   const verlaengern = Math.floor(frei * anteile.verlaengern);
@@ -380,6 +367,8 @@ function wunschListe(input: {
     latte.set(d.disciplineId, werte[d.slots - 1] ?? 0);
   }
   const eigene = new Set(kader.map((k) => k.spieler.id));
+  // KI_BEOBACHTER (K3): wen er abgesagt hat, will er in dieser Saison nicht mehr (weder als Star noch als Verstärkung).
+  for (const playerId of aufgegebenVon(gameState, teamId)) eigene.add(playerId);
   const bewertet: Wunschkandidat[] = [];
   const fremde: Array<{ spieler: Player; besitzer: RosterEntry | null; werte: Readonly<Record<string, number>> }> = [];
   for (const { spieler, besitzer } of input.kandidaten) {
@@ -629,7 +618,7 @@ export function berechneKlubPlan(
       einnahmen: rund(festeEinnahmenFuer(gameState, teamId)),
       verletzt: verletzteKernspieler(gameState, teamId, urteile),
       manager: getTeamGeneralManager(gameState, teamId)?.assignment.gmId ?? null,
-      knapp: toepfe.fehlbetrag > 0 || toepfe.reserve + 0.01 < reserveSollFuer(gameState, teamId, planung),
+      knapp: toepfe.fehlbetrag > 0 || toepfe.reserve + 0.01 < klubPlanReserveFuer(gameState, teamId, planung),
     },
   };
 }
@@ -669,12 +658,15 @@ export function klubPlanAnlaesse(gameState: GameState, teamId: string, vorher: K
   const verletzt = verletzteKernspieler(gameState, teamId, vorher.kader);
   if (verletzt.some((id) => !vorher.merker.verletzt.includes(id))) anlaesse.push("ausfall");
   const toepfe = klubPlanToepfeFuer(gameState, teamId, vorher.anteile);
-  const knapp = toepfe.fehlbetrag > 0 || toepfe.reserve + 0.01 < reserveSollFuer(gameState, teamId, managerPlanungFuer(gameState, teamId));
+  const knapp = toepfe.fehlbetrag > 0 || toepfe.reserve + 0.01 < klubPlanReserveFuer(gameState, teamId, managerPlanungFuer(gameState, teamId));
   if (knapp && !vorher.merker.knapp) anlaesse.push("kasse_knapp");
   // Wer aus Geldnot verkaufen wollte und das Geld inzwischen hat, nimmt die Spieler wieder vom Zettel.
   if (toepfe.fehlbetrag <= 0 && vorher.kader.some((z) => z.grund === "geld")) anlaesse.push("kasse_erholt");
   // Ein neuer Manager plant selbst: anderer Charakter, andere Aufteilung.
   if ((getTeamGeneralManager(gameState, teamId)?.assignment.gmId ?? null) !== (vorher.merker.manager ?? null)) anlaesse.push("neuer_manager");
+  // KI_BEOBACHTER (K3): er hat jemanden abgeschrieben, der noch auf dem Zettel steht.
+  const abgeschrieben = aufgegebenVon(gameState, teamId);
+  if (vorher.wuensche.some((w) => abgeschrieben.has(w.playerId))) anlaesse.push("abgesagt");
   return anlaesse;
 }
 
@@ -684,6 +676,11 @@ export function klubPlanAnlaesse(gameState: GameState, teamId: string, vorher: K
  */
 export function aktualisiereKlubPlaene(gameState: GameState): GameState {
   if (!klubPlanRegelAktivFuer(gameState)) return gameState;
+  // Alle Klubs rechnen auf demselben Stand: Sponsor-Abrechnung und Kassen-Vorschau nur einmal (sonst rund 4-mal so lang).
+  return mitRechenMerker(() => rechneKlubPlaene(gameState));
+}
+
+function rechneKlubPlaene(gameState: GameState): GameState {
   const bisher = gameState.seasonState.klubPlan ?? {};
   let kontext: KlubPlanKontext | null = null;
   const neu: Record<string, KlubPlan> = {};

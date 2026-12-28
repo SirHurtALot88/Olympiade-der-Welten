@@ -192,6 +192,24 @@ describe("S36 Hol meinen Freund", () => {
     expect(brief(abrechnen(imKader(nach, "L", "p1"), 5)).zusage!.status).toBe("entfallen");
   });
 
+  it("ist der Freund wirklich nicht zu holen, kostet der Wortbruch nichts", () => {
+    const nach = antworten(zustellen(gs(), "S36"), "zusagen");
+    const moralVorher = moral(nach, "p1");
+    const nichtZuHolen: GameState[] = [
+      // Nicht mehr in der Welt (Karriere beendet).
+      { ...nach, players: nach.players.filter((p) => p.id !== "f1") },
+      // Ein anderer Klub hat ihn fest zugesagt.
+      { ...nach, seasonState: { ...nach.seasonState, kaufVormerkungen: [{ playerId: "f1", teamId: "L", zusage: {} }] as never } },
+    ];
+    for (const stand of nichtZuHolen) {
+      const fertig = abrechnen(stand, 11);
+      expect(brief(fertig).zusage!.status).toBe("entfallen");
+      expect(moral(fertig, "p1")).toBe(moralVorher);
+    }
+    // Steht er nur bei einem anderen Klub unter Vertrag, war er zu holen: das Wort ist gebrochen.
+    expect(brief(abrechnen(imKader(nach, "L", "f1"), 11)).zusage!.status).toBe("gebrochen");
+  });
+
   it("über den Saisonwechsel wird in der neuen Saison abgerechnet", () => {
     const nach = antworten(zustellen(gs(), "S36", 15), "zusagen");
     expect(brief(nach).zusage!.kabine).toMatchObject({ fenster: "wechsel" });
@@ -342,6 +360,20 @@ describe("T32 Aneinandergeraten", () => {
     for (const stand of [gs({ verloren: undefined, zusammen: [] }), gs({ teile: ["beziehungen", "kabine"] })]) {
       for (let i = 0; i < 100; i += 1) expect(EREIGNIS_VORLAGEN.T32.baue({ ...ctx(stand), saveId: `s${i}` })).toBeNull();
     }
+  });
+
+  it("ein Ausraster am letzten Spieltag ist der Anlass und kommt sicher", () => {
+    const basis = gs({ verloren: undefined, zusammen: [] });
+    const streit = { seasonId: "s1", matchdayId: "md-3", disciplineId: "sprint", teamId: "M", akteurId: "p3", zielId: "p2", art: "angebruellt" as const, moralAkteur: 0, moralZiel: -2 };
+    const laut = { ...basis, seasonState: { ...basis.seasonState, frustBuch: [streit] } };
+    const [p2, p3] = ["p2", "p3"].map((id) => kader(laut, "M").find((p) => p.id === id)!);
+    expect(heisserMoment(laut, "M", p2!, p3!, 4)).toEqual({ art: "ausraster", wer: "p3", disziplin: "sprint" });
+    const e = brief(stelleBriefZu(laut, ctx(laut), "T32", "kabine", team(laut, "M"))!);
+    expect(e.spielerId).toBe("p3");
+    expect(e.partnerId).toBe("p2");
+    // Aufgerichtet ist kein Krach.
+    const nett = { ...basis, seasonState: { ...basis.seasonState, frustBuch: [{ ...streit, art: "aufgerichtet" as const }] } };
+    expect(heisserMoment(nett, "M", p2!, p3!, 4)).toBeNull();
   });
 
   it("beim Zustellen ist schon etwas passiert, und jede Antwort wird gebucht", () => {

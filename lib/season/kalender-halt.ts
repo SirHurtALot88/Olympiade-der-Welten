@@ -11,12 +11,14 @@
  * gerade nicht im Raum sitzt, zählen als eigener (abwesender) Mensch und halten ohne Delegation auf.
  */
 import type { DelegationBereich, GameState } from "@/lib/data/olyDataTypes";
+import { MARKT_RUNDEN, marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { ligaDraftLaeuft } from "@/lib/draft/liga-draft-modell";
 import { startDraftOffen } from "@/lib/draft/draft-gehalt-anzeige";
 import { DELEGATION_BEREICHE, isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { buildTeamControlSettingsMap, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
 import { resolveRoomParticipantActiveOwnerId } from "@/lib/room/online-room-model";
 import { istHaltWoche, kalenderFuer, schliesseKalenderWocheAb, type KalenderWoche } from "@/lib/season/saison-kalender";
+import { merkeWinterDurchgang } from "@/lib/season/winter-durchgang";
 import type { OlyRoomState } from "@/types/game";
 
 export type KalenderHaltRaum = Pick<OlyRoomState, "roomParticipants" | "teamOwnership">;
@@ -40,6 +42,8 @@ export type KalenderHaltStand = {
   wartetAuf: string[];
   /** `draft`: solange der Startdraft offen ist, kann keine Woche enden. */
   gesperrt: "draft" | null;
+  /** MARKTRUNDEN: die laufende Runde der Marktwoche (1 bis 3), sonst `null`. */
+  marktRunde?: number | null;
 };
 
 /**
@@ -125,6 +129,7 @@ export function kalenderHaltStand(gameState: GameState, raum: KalenderHaltRaum |
     menschen: liste,
     wartetAuf: liste.filter((mensch) => mensch.status === "offen").map((mensch) => mensch.name),
     gesperrt: ligaDraftLaeuft(gameState) || startDraftOffen(gameState) ? "draft" : null,
+    marktRunde: marktRundeVon(gameState),
   };
 }
 
@@ -136,6 +141,8 @@ export type KalenderFertigErgebnis =
       weiter: boolean;
       woche: KalenderWoche;
       wartetAuf: string[];
+      /** MARKTRUNDEN: alle waren fertig, die Woche bleibt und die nächste Runde beginnt (2 oder 3). */
+      neueRunde?: number;
     }
   | { ok: false; grund: "kein_halt" | "woche_vorbei" | "draft_laeuft" | "kein_mensch" | "kader_zu_klein"; meldung: string };
 
@@ -145,7 +152,7 @@ export type KalenderFertigErgebnis =
  */
 export function meldeKalenderFertig(
   gameState: GameState,
-  input: { teamId: string; wocheNr: number; fertig?: boolean },
+  input: { teamId: string; wocheNr: number; fertig?: boolean; runde?: number | null },
   raum: KalenderHaltRaum | null = null,
 ): KalenderFertigErgebnis {
   const stand = kalenderHaltStand(gameState, raum);
@@ -157,6 +164,9 @@ export function meldeKalenderFertig(
   }
   // Die gemeinte Woche muss die laufende sein: ein alter Bildschirm darf nicht die nächste Woche abhaken.
   if (stand.woche.nr !== input.wocheNr) return { ok: false, grund: "woche_vorbei", meldung: "Diese Woche ist schon vorbei." };
+  const runde = marktRundeVon(gameState);
+  // Wie bei der Woche: ein alter Bildschirm (oder der zweite Mensch) darf nicht die nächste Runde abhaken.
+  if (runde != null && input.runde != null && input.runde !== runde) return { ok: false, grund: "woche_vorbei", meldung: "Diese Runde ist schon vorbei." };
   if (stand.gesperrt) return { ok: false, grund: "draft_laeuft", meldung: "Erst wenn der Draft fertig ist." };
   const mensch = stand.menschen.find((entry) => entry.teamIds.includes(input.teamId));
   if (!mensch) return { ok: false, grund: "kein_mensch", meldung: "Dieses Team führt kein Mensch." };
@@ -185,15 +195,32 @@ export function meldeKalenderFertig(
         seasonId: gameState.season.id,
         erledigtBis: bisher && bisher.seasonId === gameState.season.id ? bisher.erledigtBis : 0,
         fertig: { wocheNr: stand.woche.nr, teamIds: Array.from(teamIds).sort() },
+        ...(runde != null ? { marktRunde: { wocheNr: stand.woche.nr, runde } } : {}),
       },
     },
   };
 
   const danach = kalenderHaltStand(gemeldet, raum)!;
-  const weiter = setzen && danach.wartetAuf.length === 0;
+  const alleFertig = setzen && danach.wartetAuf.length === 0;
+  // MARKTRUNDEN (K4): die Marktwoche endet erst nach der letzten Runde; davor beginnt für alle die nächste.
+  if (alleFertig && runde != null && runde < MARKT_RUNDEN) {
+    const naechste = runde + 1;
+    return {
+      ok: true,
+      gameState: { ...gemeldet, seasonState: { ...gemeldet.seasonState, kalender: { ...gemeldet.seasonState.kalender!, fertig: { wocheNr: stand.woche.nr, teamIds: [] }, marktRunde: { wocheNr: stand.woche.nr, runde: naechste } } } },
+      weiter: false,
+      woche: stand.woche,
+      wartetAuf: kalenderHaltStand(gemeldet, raum)!.menschen.map((m) => m.name),
+      neueRunde: naechste,
+    };
+  }
+  const weiter = alleFertig;
+  let neu = weiter ? schliesseKalenderWocheAb(gemeldet, stand.woche.nr) : gemeldet;
+  // Im selben Schreibvorgang wie das Schließen: der Durchgang der Klubs ist noch offen (übersteht einen Neustart).
+  if (weiter && stand.woche.art === "winterpause") neu = merkeWinterDurchgang(neu, stand.woche.imBlock as 1 | 2 | 3);
   return {
     ok: true,
-    gameState: weiter ? schliesseKalenderWocheAb(gemeldet, stand.woche.nr) : gemeldet,
+    gameState: neu,
     weiter,
     woche: stand.woche,
     wartetAuf: danach.wartetAuf,

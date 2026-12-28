@@ -15,3 +15,8 @@ export function getClientSocket() {
 
   return clientSocket;
 }
+
+/** Nach einem Passwortwechsel: mit dem neuen Cookie neu verbinden (der Server trennt Verbindungen mit altem). */
+export function verbindeSocketNeu() {
+  clientSocket?.disconnect().connect();
+}

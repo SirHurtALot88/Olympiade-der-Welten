@@ -27,6 +27,9 @@ export type IspyGemeinsamStempel = RegelStempel<IspyGemeinsam> & { ursprung?: "n
 
 export const ISPY_GEMEINSAM_VORGABE: IspyGemeinsam = "neu";
 
+/** Ab so vielen Spielern je Seite laufen die gemeinsamen Raetsel (muss `ISPY_GEMEINSAM.abJeSeite` in arena-engine/40-17 entsprechen). */
+export const ISPY_GEMEINSAM_AB_JE_SEITE = 3;
+
 const kern = definiereRegelStempel<IspyGemeinsam>({
   feld: "ispyGemeinsam",
   envName: "OLY_ISPY_GEMEINSAM",

@@ -176,10 +176,12 @@ describe("Dirty Sport: Kern", () => {
     let karten: any[] = [];
     let anfaenger: any = null;
     let bild: any = null;
+    let anzahl: any = null;
     let kosten: any[] = [];
     laufe(p.d, 90, () => {
       K.dsGelegenheit(p.d, p.f[0], p.f[1]);
       anfaenger ??= p.d.szenen.find((s: any) => s.art === "duell")?.anfaenger;
+      anzahl ??= p.d.szenen.find((s: any) => s.art === "duell")?.anzahl;
       if (ende) return;
       ende = p.d.protokoll.find((e: any) => e.art === "duell-ende") ?? null;
       if (!ende) return;
@@ -187,7 +189,7 @@ describe("Dirty Sport: Kern", () => {
       karten = p.karten.filter((k) => k.art === "duell");
       kosten = p.kosten.filter((k) => k.art === "duell");
     });
-    return { ende, bild, karten, kosten, anfaenger };
+    return { ende, bild, karten, kosten, anfaenger, anzahl };
   }
 
   it("Duell: Kraftbalken entscheidet, Verlierer zahlt etwas mehr, Gelb nur für den, der anfängt", () => {
@@ -205,6 +207,17 @@ describe("Dirty Sport: Kern", () => {
       expect(karten.find((k) => k.wer !== anfaenger).karte).toBe("ermahnung");
     }
     expect(geprueft).toBeGreaterThan(3);
+  });
+
+  it("Duell vor dem Rundenwechsel: wird kürzer (mindestens zwei Schläge) und hat einen Sieger, statt abgeschnitten zu werden", () => {
+    let geprueft = 0;
+    for (let saat = 1; saat <= 80 && geprueft < 5; saat++) {
+      const h = duellLauf(saat, { duellRestS: () => 4.4 });
+      if (!h.ende) continue;
+      geprueft++;
+      expect(h.anzahl).toBe(2);
+    }
+    expect(geprueft).toBeGreaterThan(0);
   });
 
   it("Duell-Karten je Disziplin: Hockey zwei Mal Gelb, Kampf-Sport nichts", () => {

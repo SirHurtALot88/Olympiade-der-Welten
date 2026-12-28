@@ -9,15 +9,13 @@
  *  - RUECKWEG: `OLY_SAISONSTART_NEBENLAUF=aus`, außerhalb von `NODE_ENV=production` nur mit `=an`. Zu wenig Speicher
  *    (unter 1300 MB frei) oder aus: der bisherige Lauf im Server-Prozess.
  */
-import { spawn } from "node:child_process";
-import path from "node:path";
-
 import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import { pruefeKiSaisonstartKaufLauf, type KiPreseasonLaufScope } from "@/lib/ai/ai-preseason-background-service";
 import { entsperreSpielstand, sperreSpielstand } from "@/lib/persistence/schreibsperre";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistenceService } from "@/lib/persistence/types";
-import { gebauteSchalter } from "@/lib/season/abschluss-nebenlauf";
+import { starteRechenKind } from "@/lib/season/rechen-kind";
+import { rechenPlatzBesetzt } from "@/lib/season/rechen-reihe";
 
 export const SAISONSTART_KAUF_MELDUNG = "Die KI-Klubs stellen gerade ihre Kader auf. Bitte warte, bis sie fertig sind.";
 export const SAISONSTART_SCHRITT_KENNUNG = "SAISONSTART_SCHRITT ";
@@ -46,45 +44,29 @@ export function saisonstartNebenlaufAktiv(env: NodeJS.ProcessEnv = process.env):
   return schalter === "an" || env.NODE_ENV === "production";
 }
 
-function genugSpeicher(): boolean {
+function speicherHindernis(): string | null {
   const noetig = Number(process.env.OLY_SAISONSTART_NEBENLAUF_MIN_FREI_MB?.trim() || MIN_FREI_MB_STANDARD);
   const frei = freierSpeicherMb(noetig);
-  if (frei >= noetig) return true;
-  console.warn(`[saisonstart-kauflauf] zu wenig Speicher frei (${frei} von ${noetig} MB), bisheriger Weg`);
-  return false;
+  return frei >= noetig ? null : `zu wenig Speicher frei (${frei} von ${noetig} MB)`;
 }
 
-/** Der echte Starter: ein eigener Node-Prozess mit dem ganzen Quelltext (wie beim Fenster zum Saisonwechsel). */
+/** Rechnet gerade etwas anderes, stellt sich der Lauf an und prüft erst, wenn er dran ist (`rechen-reihe.ts`). */
+function kannStarten(): boolean {
+  const hindernis = rechenPlatzBesetzt() ? null : speicherHindernis();
+  if (hindernis) console.warn(`[saisonstart-kauflauf] ${hindernis}, bisheriger Weg`);
+  return !hindernis;
+}
+
+/** Der echte Starter: ein eigener Node-Prozess (`rechen-kind.ts`), der Schreibbereich geht über stdin. */
 const starteProzess: Starter = ({ saveId, scope, zeile }) =>
-  new Promise((resolve) => {
-    const wurzel = process.cwd();
-    const env: NodeJS.ProcessEnv = { ...process.env };
-    for (const [name, wert] of Object.entries(gebauteSchalter())) if (wert !== undefined) env[name] = wert;
-    const kind = spawn(
-      process.execPath,
-      [path.join(wurzel, "node_modules", "tsx", "dist", "cli.mjs"), "--max-old-space-size=2048", path.join(wurzel, "scripts", "saisonstart-kauflauf.ts"), saveId],
-      { cwd: wurzel, env, stdio: ["pipe", "pipe", "pipe"] },
-    );
-    let rest = "";
-    let ergebnis: Ergebnis | null = null;
-    let letzteFehlerzeile = "";
-    kind.stdout.on("data", (stueck: Buffer) => {
-      const zeilen = (rest + stueck.toString("utf8")).split("\n");
-      rest = zeilen.pop() ?? "";
-      for (const text of zeilen) {
-        if (text.startsWith(SAISONSTART_ERGEBNIS_KENNUNG)) ergebnis = JSON.parse(text.slice(SAISONSTART_ERGEBNIS_KENNUNG.length)) as Ergebnis;
-        else zeile(text);
-      }
-    });
-    kind.stderr.on("data", (stueck: Buffer) => {
-      const text = stueck.toString("utf8");
-      letzteFehlerzeile = text.trim().split("\n").pop() ?? letzteFehlerzeile;
-      process.stderr.write(text);
-    });
-    kind.stdin.on("error", () => undefined);
-    kind.stdin.end(JSON.stringify(scope));
-    kind.on("error", (error) => resolve({ ok: false, fehler: error.message }));
-    kind.on("close", (code) => resolve(ergebnis ?? { ok: false, fehler: `abgebrochen (Code ${code}) ${letzteFehlerzeile}`.trim() }));
+  starteRechenKind({
+    skript: "saisonstart-kauflauf",
+    argumente: [saveId],
+    heapMb: 2048,
+    eingabe: JSON.stringify(scope),
+    ergebnisKennung: SAISONSTART_ERGEBNIS_KENNUNG,
+    zeile,
+    hindernis: speicherHindernis,
   });
 
 /** Stand des Laufs dieses Spielstands in diesem Server-Prozess. */
@@ -106,7 +88,7 @@ export function starteSaisonstartKaufNebenlauf(input: {
   const { saveId } = input;
   const laeuft = laeufe.get(saveId);
   if (laeuft?.status === "laeuft") return { stand: laeuft, fertig: Promise.resolve() };
-  if (!input.starter && (!saisonstartNebenlaufAktiv() || !genugSpeicher())) return null;
+  if (!input.starter && (!saisonstartNebenlaufAktiv() || !kannStarten())) return null;
   const persistence = input.persistence ?? createPersistenceService();
   const pruefung = pruefeKiSaisonstartKaufLauf(saveId, persistence);
   if (!pruefung.ok) return null;

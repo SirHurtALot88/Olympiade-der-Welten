@@ -45,9 +45,11 @@ import { abgesetztText, bindeGrund } from "@/lib/morale/kapitaens-sprache";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { listenStimmungZeilen } from "@/lib/morale/listen-stimmung";
 import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
-import { ereignisMoralPunkte } from "@/lib/ereignisse/buch";
+import { ereignisMoralPunkte, wortbruchMoralPunkte } from "@/lib/ereignisse/buch";
 import { abschiedsZeile, freundschaftStandZeilen } from "@/lib/morale/freundschaft-moral";
-import { wechselwunschAktiv } from "@/lib/morale/moral-verhalten";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { frustMoralPunkte } from "@/lib/morale/frust";
+import { WECHSEL_AM_TISCH_TEIL, wechselAufschlag, wechselwunschAktiv, wunschBehoben } from "@/lib/morale/moral-verhalten";
 import { derbyMoralPunkte } from "@/lib/rivalries/derby";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
 import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
@@ -60,6 +62,8 @@ export type PlayerMoraleAssessment = PlayerMoraleState & {
   smiley: string;
   moodLabel: string;
   moraleSalaryModifier: number;
+  /** `considering_exit` allein wegen des Wechselwunschs (Teil `wechsel-am-tisch`): kostet Aufschlag, sperrt nicht. */
+  nurWechselwunsch?: boolean;
   moraleContractLengthLimit: number | null;
   moraleRenewalRisk: number;
   suggestedActions: string[];
@@ -750,11 +754,36 @@ export function getMoraleRankThresholds(rankSpace: number) {
 }
 
 /** Verblassende Punkte, die nach der Mischung oben drauf kommen (gemeinsam in `ereignisPunkte`), je mit eigenem Grund. */
-function nachhallGruende(briefe: number, derby: number): PlayerMoraleReason[] {
+function nachhallGruende(briefe: number, derby: number, frust: { punkte: number; allein: number }, wortbruch = 0, ansprache: PlayerMoraleReason | null = null): PlayerMoraleReason[] {
   const gruende: PlayerMoraleReason[] = [];
-  if (briefe) gruende.push({ reasonId: "ereignis", label: "Ereignis-Briefe", valueDelta: roundValue(briefe, 1), source: "ereignisse" });
+  // A7: Wortbruch und Ansprache werden beim Namen genannt. Die Summe (`ereignisPunkte`) bleibt, nur die Zeilen sind getrennt.
+  const rest = roundValue(briefe - wortbruch, 1);
+  if (wortbruch) gruende.push({ reasonId: "wortbruch", label: "Du hast dein Wort gebrochen", valueDelta: roundValue(wortbruch, 1), source: "ereignisse" });
+  if (rest) gruende.push({ reasonId: "ereignis", label: "Ereignis-Briefe", valueDelta: rest, source: "ereignisse" });
+  if (ansprache) gruende.push(ansprache);
   if (derby) gruende.push({ reasonId: "derby", label: "Derby", valueDelta: roundValue(derby, 1), source: "derby" });
+  if (frust.allein) gruende.push({ reasonId: "frust-allein", label: "Muss alles allein machen", valueDelta: roundValue(frust.allein, 1), source: "frust" });
+  if (frust.punkte) gruende.push({ reasonId: "frust-team", label: frust.punkte < 0 ? "Streit im eigenen Team" : "Vom Mitspieler aufgebaut", valueDelta: roundValue(frust.punkte, 1), source: "frust" });
   return gruende;
+}
+
+/** So viele Spieltage nach der Ansprache steht sie noch als Grund in der Akte. */
+const ANSPRACHE_GRUND_DAUER = 3;
+const ANSPRACHE_TON_NAME = { loben: "Lob", klartext: "Klartext", ruhe: "Ruhe" } as const;
+
+/** Nur Anzeige (die Punkte sind beim Gespraech schon in die Moral gebucht und gehen nicht noch einmal in die Summe). */
+function anspracheGrund(gameState: GameState, playerId: string, teamId: string): PlayerMoraleReason | null {
+  const eintraege = gameState.seasonState.ansprachen;
+  if (!eintraege?.length) return null;
+  const ids = gameState.season.matchdayIds ?? [];
+  const heute = ids.indexOf(gameState.matchdayState.matchdayId);
+  const letzte = [...eintraege]
+    .reverse()
+    .find((e) => e.playerId === playerId && e.teamId === teamId && e.seasonId === gameState.seasonState.seasonId && e.moral);
+  if (!letzte) return null;
+  const alter = heute - ids.indexOf(letzte.matchdayId);
+  if (alter < 0 || alter >= ANSPRACHE_GRUND_DAUER) return null;
+  return { reasonId: "ansprache", label: `Ansprache (${ANSPRACHE_TON_NAME[letzte.ton]})`, valueDelta: roundValue(letzte.moral, 1), source: "gespraech" };
 }
 
 /**
@@ -766,10 +795,11 @@ type MoralAufschlaege = { gruende: PlayerMoraleReason[]; ereignisPunkte: number;
 function moralAufschlaege(gameState: GameState, playerId: string, teamId: string): MoralAufschlaege {
   const briefPunkte = ereignisMoralPunkte(gameState, playerId);
   const derbyPunkte = derbyMoralPunkte(gameState, teamId);
+  const frust = frustMoralPunkte(gameState, playerId);
   const abschied = abschiedsZeile(gameState, playerId, teamId);
   return {
-    gruende: [...(abschied ? [abschied] : []), ...nachhallGruende(briefPunkte, derbyPunkte)],
-    ereignisPunkte: roundValue(briefPunkte + derbyPunkte, 1),
+    gruende: [...(abschied ? [abschied] : []), ...nachhallGruende(briefPunkte, derbyPunkte, frust, wortbruchMoralPunkte(gameState, playerId), anspracheGrund(gameState, playerId, teamId))],
+    ereignisPunkte: roundValue(briefPunkte + derbyPunkte + frust.punkte + frust.allein, 1),
     abschiedPunkte: abschied?.valueDelta ?? 0,
   };
 }
@@ -822,16 +852,24 @@ function normalizeCarryOverMorale(stored: PlayerMoraleState, seasonId: string, c
 
 export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssessment | null {
   const bewertung = assessPlayerMoraleOhneWunsch(input);
+  if (!bewertung) return bewertung;
+  // W6: wer weg will, verlangt mehr (alle Verlaengerungswege lesen `moraleSalaryModifier`).
+  const aufschlag = wechselAufschlag(input.gameState, bewertung.playerId, bewertung.teamId ?? "");
+  const mitAufschlag = aufschlag ? { ...bewertung, moraleSalaryModifier: roundValue(bewertung.moraleSalaryModifier + aufschlag, 3) } : bewertung;
   // WECHSELWUNSCH (26.12., lib/morale/moral-verhalten.ts): wer weg will, bleibt dabei, bis er ihn zuruecknimmt.
-  if (!bewertung || bewertung.contractIntent === "refuses_extension" || bewertung.contractIntent === "considering_exit") return bewertung;
-  if (!wechselwunschAktiv(input.gameState, bewertung.playerId, bewertung.teamId ?? "")) return bewertung;
+  if (mitAufschlag.contractIntent === "refuses_extension" || mitAufschlag.contractIntent === "considering_exit") return mitAufschlag;
+  if (!wechselwunschAktiv(input.gameState, mitAufschlag.playerId, mitAufschlag.teamId ?? "")) return mitAufschlag;
+  // Mit dem Teil am Tisch ist der Wunsch erledigt, sobald die Moral ihn nicht mehr traegt (Kuemmern lohnt sich sofort).
+  const amTisch = menschenTeilAktiv(input.gameState, WECHSEL_AM_TISCH_TEIL);
+  if (amTisch && wunschBehoben(input.gameState, mitAufschlag.playerId, mitAufschlag.teamId ?? "")) return mitAufschlag;
   const player = input.index?.playersById.get(input.playerId) ?? input.gameState.players.find((entry) => entry.id === input.playerId)!;
   const contractIntent = "considering_exit" as const;
   return {
-    ...bewertung,
+    ...mitAufschlag,
     contractIntent,
-    suggestedActions: getSuggestedActions({ morale: bewertung.morale, intent: contractIntent, player }),
-    warnings: [...bewertung.warnings, "morale_exit_risk"],
+    suggestedActions: getSuggestedActions({ morale: mitAufschlag.morale, intent: contractIntent, player }),
+    // Am Tisch steht dafuer der Aufschlag mit Satz: kein zweiter Grund („Moral im Keller“ bei Moral 74) und keine Sperre.
+    ...(amTisch ? { nurWechselwunsch: true } : { warnings: [...mitAufschlag.warnings, "morale_exit_risk"] }),
   };
 }
 

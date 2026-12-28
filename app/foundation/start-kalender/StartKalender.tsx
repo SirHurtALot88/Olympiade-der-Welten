@@ -9,6 +9,7 @@ import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AnsageListe, type AnsageAnzeige } from "@/app/foundation/start-kalender/Ansage";
+import GeldKacheln from "@/app/foundation/start-kalender/GeldKacheln";
 import { URTEIL_WORT, VorschauDisziplinBlock, VorschauFuss, VorschauStar } from "@/app/foundation/start-kalender/GegnerVorschau";
 import { KalenderWochen } from "@/app/foundation/start-kalender/KalenderWochen";
 import { Bild, punkteText } from "@/app/foundation/start-kalender/teile";
@@ -18,7 +19,7 @@ import type { AngestossenZeile } from "@/lib/foundation/start-kalender/angestoss
 import type { GegnerVorschau } from "@/lib/foundation/start-kalender/gegner-vorschau";
 import type { StartKalenderModell } from "@/lib/foundation/start-kalender/modell";
 import { zonenKlasse, ZONEN_WORT, type LigaZeile, type NaechsterSpieltag } from "@/lib/foundation/startseite-modern";
-import type { StartSpieler } from "@/lib/foundation/startseite-neu";
+import type { StartseiteNeu, StartSpieler } from "@/lib/foundation/startseite-neu";
 
 import "./start-kalender.css";
 
@@ -35,14 +36,20 @@ export type StartKalenderProps = {
   /** Kurzfassung für eine kommende Kalenderwoche (Wochennummer), `null` ohne Gegner. */
   kurzVorschau: (wochenNr: number) => GegnerVorschau | null;
   aufstellung: Record<string, StartSpieler[]>;
+  /** Kasse und Sponsorziel wie auf der Finanz- und Sponsorseite; `null`, solange die Startdaten fehlen. */
+  geld: Pick<StartseiteNeu, "kasse" | "sponsor" | "sponsorNachDraft"> | null;
+  onKasse: () => void;
+  onSponsor: () => void;
   ligaName: string;
   tabelle: LigaZeile[];
+  /** Offene Minuskarten ab der Rückrunde (`dringend`: heute muss eine liegen); `null` sonst. */
+  minusWarnung?: { satz: string; dringend: boolean } | null;
   karten: KartenInhalt[];
   /** Plätze, die diese Woche schon eine Karte hatten und jetzt leer sind. */
   erledigtePlaetze: number;
   angestossen: AngestossenZeile[];
   spielerBild: (playerId: string) => { src: string | null; kuerzel: string };
-  assistentin: { bild: string | null; satz: string; ruhen: string[] } | null;
+  assistentin: { bild: string | null; satz: string; ruhen: string[]; fragt?: boolean } | null;
   assistentinKarte: ReactNode;
   /** `null`: diese Woche gibt es keine Ansage (kein Spieltag, oder das Spiel kennt sie nicht). */
   ansage: AnsageAnzeige | null;
@@ -215,6 +222,11 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
           </div>
         </>
       )}
+      {props.minusWarnung ? (
+        <p className={props.minusWarnung.dringend ? "skal-minus is-dringend" : "skal-still skal-minus"} data-testid="start-minuskarten">
+          Minuskarten: {props.minusWarnung.satz}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -286,7 +298,7 @@ function Rechts({ props }: { props: StartKalenderProps }) {
           <span>
             <b>Deine Assistentin</b>
             <small>„{assistentin.satz}“</small>
-            <em>Grenzen einstellen ›</em>
+            <em>{assistentin.fragt ? "Antworten ›" : "Grenzen einstellen ›"}</em>
           </span>
         </button>
       ) : null}
@@ -382,7 +394,10 @@ export default function StartKalender(props: StartKalenderProps) {
           <Kalender modell={props.modell} offeneKarten={props.karten.length} kurzVorschau={props.kurzVorschau} tabelle={props.tabelle} />
           <div className={`skal-raster${props.vorschau ? " is-vorschau" : ""}`}>
             <NaechstesSpiel props={props} />
-            <Braucht props={props} />
+            <div className="skal-mitte-spalte">
+              <Braucht props={props} />
+              {props.geld ? <GeldKacheln {...props.geld} onKasse={props.onKasse} onSponsor={props.onSponsor} /> : null}
+            </div>
             <Rechts props={props} />
           </div>
         </>

@@ -1,0 +1,80 @@
+/* LEIHE (Mockup Klubbeziehungen `#leihe`): baut auf dem Rahmen `.atisch` auf, alles in --u. */
+.leihfenster .buehne { grid-template-columns: calc(var(--u) * 28) minmax(0, 1fr) calc(var(--u) * 27); }
+.leihfenster .richtung { margin-left: calc(var(--u) * 2); width: calc(var(--u) * 26); }
+
+.leihfenster .wahl { display: grid; gap: calc(var(--u) * 0.4); }
+.leihfenster .wahl button { border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; padding: calc(var(--u) * 0.55) calc(var(--u) * 0.6); font-weight: 700; font-size: calc(var(--u) * 1.15); }
+.leihfenster .wahl button[aria-pressed="true"] { border-color: var(--gold); background: #1a1710; color: var(--gold); }
+
+.leihfenster .spieler { gap: calc(var(--u) * 0.5); }
+.leihfenster .spieler .gross { align-self: center; width: 100%; height: calc(var(--u) * 24); object-fit: cover; object-position: top center; image-rendering: pixelated; flex: none; }
+.leihfenster dl { display: grid; gap: calc(var(--u) * 0.2); }
+.leihfenster dl > div { display: flex; justify-content: space-between; gap: var(--u); border-bottom: 1px solid var(--linie); padding-bottom: calc(var(--u) * 0.2); }
+.leihfenster dt { color: var(--leise); }
+.leihfenster dd { margin: 0; font-weight: 700; text-align: right; }
+.leihfenster .liste { list-style: none; flex: 1 1 0; min-height: calc(var(--u) * 6); overflow: auto; display: grid; align-content: start; gap: calc(var(--u) * 0.3); }
+.leihfenster .liste button { display: flex; align-items: center; gap: calc(var(--u) * 0.6); width: 100%; text-align: left; border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; padding: calc(var(--u) * 0.3) calc(var(--u) * 0.7); }
+.leihfenster .liste button[aria-pressed="true"] { border-color: var(--gold); background: #1a1710; }
+.leihfenster .liste button:disabled { opacity: 0.5; }
+.leihfenster .liste .klein { width: calc(var(--u) * 2.8); height: calc(var(--u) * 2.8); flex: none; object-fit: cover; object-position: top center; image-rendering: pixelated; border-radius: calc(var(--u) * 0.3); }
+.leihfenster .bringt { color: var(--gruen); font-weight: 700; font-size: calc(var(--u) * 1.2); }
+.leihfenster .liste b { display: block; font-size: calc(var(--u) * 1.15); }
+.leihfenster .liste small { display: block; color: var(--leise); font-size: calc(var(--u) * 0.92); }
+
+.leihfenster .mitte { justify-content: space-between; gap: calc(var(--u) * 0.4); overflow: auto; }
+.leihfenster .pk { display: grid; grid-template-columns: calc(var(--u) * 18) minmax(0, 1fr); gap: var(--u); align-items: center; border-bottom: 1px solid var(--linie); padding-bottom: calc(var(--u) * 0.6); }
+.leihfenster .pk b { display: block; font-size: calc(var(--u) * 1.3); }
+.leihfenster .pk small { display: block; color: var(--leise); }
+.leihfenster .reg { display: flex; align-items: center; gap: calc(var(--u) * 0.6); }
+.leihfenster .reg button { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; font-size: calc(var(--u) * 1.4); flex: none; }
+.leihfenster .sch { flex: 1; height: calc(var(--u) * 1); background: #1a212e; border-radius: calc(var(--u) * 0.5); overflow: hidden; }
+.leihfenster .sch i { display: block; height: 100%; background: var(--gold); }
+.leihfenster .reg output { min-width: calc(var(--u) * 10); text-align: right; font-weight: 700; font-size: calc(var(--u) * 1.15); }
+.leihfenster .kosten { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 1.2); background: #151c29; border-radius: calc(var(--u) * 0.5); padding: calc(var(--u) * 0.8) calc(var(--u) * 1.2); }
+.leihfenster .kosten small { display: block; color: var(--leise); }
+.leihfenster .kosten b { display: block; font-size: calc(var(--u) * 2); line-height: 1.1; }
+.leihfenster .kosten b.gold { color: var(--gold); font-size: calc(var(--u) * 2.4); }
+.leihfenster .kosten em { font-style: normal; color: var(--leise); font-size: calc(var(--u) * 1.8); }
+.leihfenster .kosten p { flex: 1 1 calc(var(--u) * 14); color: var(--leise); border-left: 1px solid var(--linie); padding-left: var(--u); }
+.leihfenster .plaetze { display: flex; flex-wrap: wrap; align-items: center; gap: var(--u); }
+.leihfenster .balken { display: flex; gap: calc(var(--u) * 0.25); margin-right: auto; }
+.leihfenster .balken i { width: calc(var(--u) * 0.8); height: calc(var(--u) * 2.2); transform: skewX(-18deg); background: #252e3d; }
+.leihfenster .balken i.eigen { background: var(--gruen); }
+.leihfenster .balken i.leih { background: var(--gold); }
+.leihfenster .plaetze small { color: var(--leise); }
+.leihfenster .zus { display: flex; align-items: center; gap: calc(var(--u) * 0.6); border: 1px solid var(--gold); background: rgba(240, 195, 90, 0.1); border-radius: calc(var(--u) * 0.45); padding: calc(var(--u) * 0.35) calc(var(--u) * 0.8); }
+.leihfenster .zus .ge { width: calc(var(--u) * 3); height: calc(var(--u) * 3); object-fit: cover; object-position: top center; image-rendering: pixelated; }
+.leihfenster .zus b, .leihfenster .zus small { display: block; }
+.leihfenster .leise { color: var(--leise); }
+.leihfenster .leer { margin: auto; color: var(--leise); font-size: calc(var(--u) * 1.6); }
+
+.leihfenster .rechts { gap: calc(var(--u) * 0.6); overflow: auto; }
+.leihfenster .folgen { list-style: none; display: grid; gap: calc(var(--u) * 0.5); }
+.leihfenster .folgen li { font-size: calc(var(--u) * 1.15); position: relative; padding-left: calc(var(--u) * 1.6); }
+.leihfenster .folgen li::before { content: ""; position: absolute; left: 0; top: 0.35em; width: calc(var(--u) * 0.8); height: calc(var(--u) * 0.8); border-radius: 50%; background: var(--gruen); }
+.leihfenster .folgen b { color: var(--creme); }
+.leihfenster .laufend { list-style: none; display: grid; gap: calc(var(--u) * 0.5); }
+.leihfenster .laufend li, .leihfenster .angebot { border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); padding: calc(var(--u) * 0.4) calc(var(--u) * 0.7); display: grid; gap: calc(var(--u) * 0.3); }
+.leihfenster .laufend small { color: var(--leise); }
+.leihfenster .kn { border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; padding: calc(var(--u) * 0.35) calc(var(--u) * 1); font-weight: 700; justify-self: start; }
+.leihfenster .kn:disabled { opacity: 0.45; }
+.leihfenster .fuss { margin-top: auto; display: grid; gap: calc(var(--u) * 0.5); }
+.leihfenster .gut { color: var(--gruen); font-size: calc(var(--u) * 1.15); }
+.leihfenster .nein { color: var(--orange); font-size: calc(var(--u) * 1.15); }
+.leihfenster .haupt { background: var(--gold); color: #1a1408; border-radius: calc(var(--u) * 0.4); padding: calc(var(--u) * 0.8); font-weight: 800; font-size: calc(var(--u) * 1.4); }
+.leihfenster .haupt:disabled { opacity: 0.4; }
+
+.leihfenster .reg output.betrag { flex: 1; text-align: center; font-size: calc(var(--u) * 1.5); }
+.leihfenster .manager { border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.5); padding: calc(var(--u) * 0.6); display: grid; gap: calc(var(--u) * 0.6); }
+.leihfenster .manager header { display: flex; align-items: center; gap: calc(var(--u) * 0.8); }
+.leihfenster .manager .gb { position: relative; width: calc(var(--u) * 6); height: calc(var(--u) * 6); flex: none; overflow: hidden; border-radius: calc(var(--u) * 0.4); }
+.leihfenster .manager .gb .gmbild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; image-rendering: pixelated; }
+.leihfenster .manager .sagt { margin: 0; min-height: calc(var(--u) * 4); font-size: calc(var(--u) * 1.2); }
+.leihfenster .manager.nein .sagt, .leihfenster .manager.gegen .sagt { box-shadow: inset 0 0 0 2px var(--orange); }
+.leihfenster .manager .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 0.5); }
+.leihfenster .manager .kn { justify-self: stretch; text-align: center; color: var(--creme); }
+.leihfenster .manager .kn:first-child { border-color: var(--gold) !important; color: var(--gold); }
+
+@media (max-aspect-ratio: 1/1) {
+  .leihfenster .buehne { grid-template-columns: 1fr; overflow: auto; }
+}

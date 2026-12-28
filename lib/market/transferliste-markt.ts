@@ -10,7 +10,10 @@ import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import { abloeseFuer, abloeseHoverText } from "@/lib/market/abloese-modell";
+import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
+import { listenAnnahmeAb, listenVerkaufFrei, marktRundenZeit } from "@/lib/market/ki-markt-annahme";
+import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 import { weltKlub } from "@/lib/schatten/schatten-anzeige";
 import { TRANSFERLISTE_GRUND_TEXT, alleTransferlisten, gueltigerWunschpreis, listenEintragFuer, transferlisteAktiv, type TransferlisteEintrag } from "@/lib/market/transferliste";
 
@@ -35,6 +38,12 @@ export type TransferlisteMarktInfo = {
   restSaisons: number;
   /** Letzte Saison des Vertrags (Nummer, „bis Ende Saison N“); `null`, wo sie nicht zu bestimmen ist. Nur Anzeige. */
   vertragBisSaison: number | null;
+  /** ZU_HABEN: ab diesem Betrag sagt der KI-Klub heute Ja (nie über dem ausgeschriebenen Preis); fehlt ohne Regel und bei Menschen. */
+  nimmtAb?: number;
+  /** ZU_HABEN: was er eine Marktrunde vorher wollte, wenn der Preis seitdem gefallen ist. */
+  nimmtAbVorher?: number;
+  /** „ZU_HABEN“: der Klub gibt ihn diesem Käufer heute zu keinem Preis her. */
+  nimmtNicht?: boolean;
   /** Fertiger Hover-Text mit Team, Datum, Grund und allen Faktoren. */
   hover: string;
 };
@@ -104,6 +113,7 @@ function baueInfo(gameState: GameState, eintrag: TransferlisteEintrag, player: P
 export function gelisteteMarktSpieler(gameState: GameState, teamId: string | null | undefined): GelisteterMarktSpieler[] {
   if (!transferlisteAktiv(gameState)) return [];
   const spielerNachId = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const zuHaben = zuHabenAktivFuer(gameState);
   const ergebnis: GelisteterMarktSpieler[] = [];
   for (const eintrag of alleTransferlisten(gameState)) {
     if (eintrag.teamId === teamId) continue;
@@ -111,7 +121,21 @@ export function gelisteteMarktSpieler(gameState: GameState, teamId: string | nul
     const platz = player ? platzVon(gameState, eintrag) : null;
     if (!player || !platz) continue;
     const info = baueInfo(platz.stand, eintrag, player, platz.rosterEntry);
-    if (info) ergebnis.push({ player, rosterEntry: platz.rosterEntry, info });
+    if (!info) continue;
+    if (zuHaben && eintrag.quelle === "ki" && info.schnaeppchen != null) {
+      // Dieselben Aufrufe wie beim Annehmen (`antwortDerVerkaeuferKi`): gezeigt = gebucht. Aufgerundet, damit ein Gebot in dieser Höhe sicher reicht.
+      const rechnet =
+        listenVerkaufFrei(platz.stand, eintrag.teamId, eintrag.playerId) &&
+        verkaeuferPreis(platz.stand, eintrag.teamId, eintrag.playerId).ok;
+
+      if (rechnet) {
+        const ab = (rundeFrueher: boolean) => Math.ceil(listenAnnahmeAb(platz.stand, eintrag.teamId, eintrag.playerId, info.richtpreis, { rundeFrueher }) * 10 - 1e-6) / 10;
+        info.nimmtAb = ab(false);
+        const vorher = marktRundenZeit(platz.stand) > 0 ? ab(true) : info.nimmtAb;
+        if (vorher > info.nimmtAb) info.nimmtAbVorher = vorher;
+      } else info.nimmtNicht = true;
+    }
+    ergebnis.push({ player, rosterEntry: platz.rosterEntry, info });
   }
   return ergebnis.sort((a, b) => b.info.marktwert - a.info.marktwert || a.player.id.localeCompare(b.player.id));
 }

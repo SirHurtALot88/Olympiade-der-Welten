@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { ISPY_GEMEINSAM_AB_JE_SEITE } from "@/lib/resolve/ispy-gemeinsam";
 import { oeffneNodeSeite } from "../scripts/lib/node-arena-seite.mjs";
 
 // I-SPY AN DEN DIRTY-SPORT-BAUSTEIN ANGESCHLOSSEN (arena-engine/42-03, 27.12.): Stoeren, Duell, Beschuetzen an den Raetselzuegen.
@@ -29,9 +30,9 @@ describe("I-Spy mit Dirty Sport (echter Node-Motor)", () => {
   }, 120_000);
   afterAll(() => seite?.schliessen?.());
 
-  const lauf = (dirty: boolean, gemeinsam = true, werte: Record<string, unknown> | null = null, n = 6) =>
+  const lauf = (dirty: boolean, gemeinsam = true, werte: Record<string, unknown> | null = null, n = 6, jeSeite = 6) =>
     seite.evaluate(
-      ([kader, an, gem, w, anzahl]) => {
+      ([kader, an, gem, w, anzahl, k]) => {
         const A = (window as unknown as { __arena: Record<string, (...a: unknown[]) => any> }).__arena;
         A.ispyRuhe(true);
         A.ispyGemeinsam(gem);
@@ -39,7 +40,7 @@ describe("I-Spy mit Dirty Sport (echter Node-Motor)", () => {
         const spiele: string[] = [];
         const bilanzen: unknown[] = [];
         for (let i = 0; i < (anzahl as number); i += 1) {
-          const x = A.disziplinProbe("i-spy", { n: 1, saat0: 1337 + i * 7919, kaderFamilie: [(kader as unknown[])[i % 2]], jeSeite: 6 });
+          const x = A.disziplinProbe("i-spy", { n: 1, saat0: 1337 + i * 7919, kaderFamilie: [(kader as unknown[])[i % 2]], jeSeite: k });
           spiele.push(JSON.stringify(x.varianten[0].spiele[0]));
           bilanzen.push(A.ispyDirtySportStand());
         }
@@ -48,7 +49,7 @@ describe("I-Spy mit Dirty Sport (echter Node-Motor)", () => {
         A.ispyRuhe(null);
         return { spiele, bilanzen };
       },
-      [familie, dirty, gemeinsam, werte, n],
+      [familie, dirty, gemeinsam, werte, n, jeSeite],
     ) as Promise<{ spiele: string[]; bilanzen: Array<Bilanz | null> }>;
 
   it("ohne die gemeinsamen Raetsel tut die Regel nichts", async () => {
@@ -56,6 +57,15 @@ describe("I-Spy mit Dirty Sport (echter Node-Motor)", () => {
     const ohne = await lauf(false, false);
     expect(mit.spiele).toEqual(ohne.spiele);
     expect(mit.bilanzen.every((b) => b === null)).toBe(true);
+  });
+
+  it("zwei gegen zwei bleibt beim bisherigen Ablauf (Rangfolge sonst unter der Schranke), ab drei gelten die neuen Regeln", async () => {
+    expect(readFileSync(path.resolve(process.cwd(), "arena-engine", "40-17-buehne-inhalt-dauer-strategie.js"), "utf8")).toContain(`abJeSeite:${ISPY_GEMEINSAM_AB_JE_SEITE}`);
+    const alt = await lauf(false, false, null, 6, 2);
+    const neu = await lauf(true, true, null, 6, 2);
+    expect(neu.spiele).toEqual(alt.spiele);
+    expect(neu.bilanzen.every((b) => b === null)).toBe(true);
+    expect((await lauf(true, true, null, 2, 3)).bilanzen.every((b) => b !== null)).toBe(true);
   });
 
   it("ist aus, ohne Regel keine Bilanz; an gibt es Szenen, wiederholbar und nur bei echter Naehe", async () => {

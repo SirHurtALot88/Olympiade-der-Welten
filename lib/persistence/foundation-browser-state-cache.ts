@@ -21,6 +21,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { spielstandFuerBrowser } from "@/lib/ausruestung/ausruestung-sicht";
+import { angeboteStandFuerBrowser } from "@/lib/market/angebote-sicht";
 import { nebelKasseFuerBrowser } from "@/lib/finance/nebel-kasse-filter";
 import { withNormalizedTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { withNormalizedTeamGeneralManagers } from "@/lib/foundation/team-general-managers";
@@ -97,7 +98,7 @@ function ablageFuer(input: FoundationBrowserStateInput): Ablage {
     gameState: marktwertFuerBrowser(
       input.quelle,
       nebelKasseFuerBrowser(
-        spielstandFuerBrowser(compactFoundationInitialGameState(withNormalizedLocalTeamSettings(input.quelle)), input.ownerId),
+        spielstandFuerBrowser(angeboteStandFuerBrowser(compactFoundationInitialGameState(withNormalizedLocalTeamSettings(input.quelle))), input.ownerId),
         input.ownerId,
         input.erstellerId,
       ),

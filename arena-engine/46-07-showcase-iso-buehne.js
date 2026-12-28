@@ -353,11 +353,13 @@
   }
   function scFigurZeichnen(kr,u,fx,fy,sx,sy,bewegt,fn){
     const r=blickAusWinkel(u,sx,sy);
-    const vx0=u.vx, vy0=u.vy, sp=bewegt?12:2.9;
+    const vx0=u.vx, vy0=u.vy, sp=bewegt?12:2.9, ani0=u.vizAniPhase;
+    const phase=laufPhaseAusWeg(u,fx,fy,buehneT,LAUF_SCHRITT*kr.fig);   // Schrittbild aus dem Weg (11-01)
+    u.vizAniPhase=bewegt?phase:null;
     u.vx=(r===1)?-sp:(r===3)?sp:0; u.vy=(r===0)?-sp:(r===2)?sp:0;
     ctx.save();
-    try{ ctx.translate(fx,fy); ctx.scale(kr.fig,kr.fig); fn(); }
-    finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; }
+    try{ ctx.translate(fx,fy+laufFussVersatz(u)*kr.fig); ctx.scale(kr.fig,kr.fig); fn(); }
+    finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; if(ani0===undefined)delete u.vizAniPhase; else u.vizAniPhase=ani0; }
   }
   // MINDESTABSTAND HALTEN (Nachbesserung S2): nach der Bewegung der Figuren schiebt diese Funktion jedes Paar unter dem Mindestabstand (scMinAbst, Fusspunkte in Metern) auseinander; der Act steht fest, alle
   // anderen weichen. Das Ensemble im Ring ist von vornherein weit genug auseinander (gleiche Winkelabstaende, Ringradius nach Koerperbreite), die Funktion faengt nur Wege (Einruecken aus der Gasse, Rundenwechsel)

@@ -54,6 +54,10 @@ Eine Halt-Woche endet, wenn jeder Mensch „Fertig“ gemeldet oder die Bereiche
 - Bereiche je Woche (`bereicheDerWoche`): Preseason 1 Vorstand + Sponsor, 2 Käufe/Verträge, 3 Training + Gebäude + Kapitän; Winterpause Käufe/Verträge; Postseason 1 Taktik, 2 alle Bereiche (nur Voll KI wird nicht abgewartet), 3 Käufe/Verträge.
 - Solange der Startdraft offen ist, endet keine Woche. Ein noch offenes Playoff sperrt Postseason Woche 1 nicht (Aufgabe P6).
 
+## Lange Wochen im Nebenlauf (27.12.)
+
+Winterpause 1–3 und Postseason 1–2 rechnet ein eigener Prozess (`lib/season/wochen-nebenlauf.ts`, `scripts/wochen-lauf.ts`), damit der Server erreichbar bleibt; der Spielstand ist solange gesperrt und wird einmal am Ende geschrieben. Rückweg `OLY_WOCHEN_NEBENLAUF=aus`; unter 1300 MB frei (`OLY_WOCHEN_NEBENLAUF_MIN_FREI_MB`) oder wenn das Kind scheitert, ohne zu schreiben, rechnet wie bisher der Server.
+
 ## Postseason-Wochen (P6, `lib/season/saisonende-wirkungen.ts`)
 
 - Ende Woche 1: offene Aufstiegsduelle werden zu Ende gerechnet (wie vor dem Saisonwechsel), danach die Saisonabrechnung.
@@ -75,6 +79,17 @@ Ausbau der Delegation, nur Spiele mit Kalender. Der Mensch setzt je Team Grenzen
 - Grenzfälle bleiben beim Menschen: Gehalt über der Grenze, fremde Angebote, Abschiedsgedanken, Ablehnung, Gehaltsbudget, Apron, „lohnt sich nicht“.
 - Sie läuft nach jedem gewerteten Spieltag und jeder Woche ohne Spiel, **nie beim Klick auf eine Vorgabe** (nur die Trainingsregel wirkt sofort, sie ist umkehrbar). Wer eine Stufe selbst setzt, behält recht, bis der Spieler wieder frisch ist.
 - Anzeige seit P8 auf der Startseite („Deine Woche“, `app/foundation/assistentin/`), nicht mehr in den Einstellungen. Texte aus `assistent-stand.ts` (`assistentinLage`). Schreibweg `POST /api/assistent`.
+
+### Sie denkt mit (27.12., `lib/assistent/vorausschau.ts`)
+
+Chris, 27.12., wörtlich: „Punkt 1 finde ich super. Punkt 2 finde ich auch super.“ (an Zusagen und Fristen erinnern, vor dem Spieltag warnen, auch wegen müder Topspieler vor Derby oder Paradedisziplin), „Punkt 3 finde ich auch gut“ (Anfragen sortieren). Kein Flüstern beim Verhandeln. Zum Übernehmen: nicht in der Aufstellung, markiert, „aber man trotzdem ja die Möglichkeit hat, es trotzdem zu tun“.
+
+- Höchstens ein großer Satz je Kalenderwoche, der wichtigste zuerst; „So machen“ und „Lass mal“ lassen sie bis zur nächsten Woche ruhen (außer es brennt: Verletzter aufgestellt, zu wenig Fitte). Ohne Anlass schweigt sie.
+- Sie liest drei Spieltag-Wochen voraus, nur Wissen des Menschen, und nennt dieselbe Erschöpfung wie die Taktik-Seite; nie etwas über ein Karriereende.
+- **„Soll pausieren“** (`seasonState.pausenMarken`, je Team und Spieltag): der Spieler verlässt die offene Aufstellung, der Platz bleibt frei. „Lücken füllen“, „Beste Aufstellung“ und die Aufstellungs-KI nehmen ihn nur, wenn sonst ein Platz leer bliebe. Selbst aufstellen löscht die Marke. Danach bestätigt sie („Erledigt, X pausiert heute. Y kann einspringen.“); „Doch nicht“ nimmt Marke und freien Platz zurück.
+- Anfragen: die zwei ernsten liegen oben; unter der Grenze des Menschen (`anfragenAbProzent`, Standard aus) sagt sie nach dem Spieltag ab, auch in der Winterpause statt der 85 %. Selbst ausgeschriebene und laufende Verhandlungen bleiben.
+
+**Einblendung auf den Seiten (27.12.).** Chris: „müsste die assistentin nicht als overlay quasi auf den seiten auftauchen und anbieten was sie tun kann und wenn man sie weg klickt wird sie nur noch so ien kleines icon am rand bis man sie wieder einblendet oder so?“ Nur neue Spiele („wenn sie im neuen ist passt“). Unten rechts, je Seite das Passende (`lib/assistent/einblendung.ts`); ohne Passendes nur das Symbol am Rand mit der Zahl neuer Anliegen. Weggeklickt bleibt weg (Browser-Merker je Spielstand und Team). Nicht in Arena, Draft, Wochenseiten und auf der Startseite mit Kalender (dort steht ihre Karte).
 
 ## Startseite mit Kalender (P8, `app/foundation/start-kalender/`)
 
@@ -102,7 +117,7 @@ Chris 27.12., wörtlich: „Und ich fände es gut, und zum Beispiel im Taktik-Sc
 
 - In „Nächstes Spiel“ (nur Startsicht): Liga-Platz und letzte Tagespunkte des Gegners, „Auf den musst du aufpassen“ (Star nur aus dem Kader des Tagesgegners: wer in seiner Disziplin im Liga-Vergleich am weitesten vorne steht, nur aus sichtbaren Werten, nicht wer die höchste Zahl hat), je Disziplin beide Ränge, Urteil ab 3 Plätzen Abstand, erwartete Namen, Verletzte. Vierergruppe und Staffel: die drei stärksten Gegner mit je einem Namen, der Rest wird gezählt.
 - Klick auf eine kommende Woche: Kurzfassung in der Auskunftszeile.
-- Keine zweite Rechnung: Namen und Spannen aus `schaetzeGegnerAufstellung`, Ränge aus `berechneDisziRang`. Im Spannen-Spiel gibt es Namen auch ohne Scouting (als Vermutung beschriftet), auf der Taktik-Seite genauso. Verletzte stehen nie in der Prognose des laufenden Spieltags.
+- Keine zweite Rechnung: Namen und Spannen aus `schaetzeGegnerAufstellung`, Ränge nach Kaderstärke (`buildTeamDisciplineRankRowsFromGameState`, wie die Disziplin-Leiste im Teamprofil; nicht die Saisonpunkte). Im Spannen-Spiel gibt es Namen auch ohne Scouting (als Vermutung beschriftet), auf der Taktik-Seite genauso. Verletzte stehen nie in der Prognose des laufenden Spieltags.
 - Zeile „Ihr Manager: …“ aus `managerCharakterFuer` (nichts Eigenes gerechnet), nur bei KI-Gegnern und in Spielen mit der Regel `kiDuell`, weil der Charakter nur dort wirkt.
 
 ## Einblendung „Die Saison läuft“ (`SaisonLauf.tsx`)
@@ -120,6 +135,11 @@ In einer Halt-Woche ersetzt die Wochenseite die Startseite. Rahmen und rechte Sp
 - Vorstandskarten nennen, was man dafür verspricht; „mehr“ kommt aus der Freigabe oder, wenn er die nicht gibt, aus der Rücklage.
 - „Nichts tun“ kauft, verkauft und unterschreibt nichts; erst „Die KI soll das machen“ übergibt die Woche.
 
+## Rivale und Neustart (27.12.)
+
+- **Rivale aus der eigenen Liga** (`getPrimaryTeamRivalry`; Vorstandsziel, Verhandlungstisch): nur Spiele mit Kalender und zwei Ligen. Zuerst zählt, wen das eigene Team am wenigsten mag; ohne echte Rivalität in der Liga die stärkste Abneigung, ohne Abneigung keiner. Laufende Spielstände ohne Kalender bleiben.
+- **Winterwoche und Neustart** (`lib/season/winter-durchgang.ts`): „Fertig“ schreibt mit dem Schließen der Woche den Merker `seasonState.winterDurchgangOffen`; der Durchgang löscht ihn im selben Schreibvorgang. Liegt er noch, holen Serverstart und das nächste „Fertig“ den Durchgang genau einmal nach.
+
 ## Winterpause (P5)
 
 Drei Wochen: anbieten, verhandeln, letztes Wort. Ein Bildschirm mit bis zu vier Zeilen (Verkauf, Kauf, Vertrag), gemerkt in `seasonState.winterpause` (nur Zeilenliste, Wochennotizen, „zurückgestellt“; der Rest kommt aus Angeboten und Kader).
@@ -133,3 +153,8 @@ Drei Wochen: anbieten, verhandeln, letztes Wort. Ein Bildschirm mit bis zu vier 
 - „Die KI soll das machen“ (`lib/season/winterpause-ki.ts`) führt die ganze Woche: Anfragen beantworten, Gegenforderungen bis 1,15-fachem Marktwert zahlen, Einigungen abschließen, in Woche 1 und 2 ein Gebot, auslaufende Verträge verlängern wie bei KI-Klubs. Zurückgestellte bleiben liegen. Wer seine Transfers ganz delegiert hat, bekommt das bei jedem Wochenende von selbst. Der Steuermodus im Spielstand ändert sich nie.
 - Während das Wochenende läuft, steht „Die Klubs verhandeln …“ über der Seite.
 - Offen: Verhandeln läuft über den bisherigen Weg (Preis nennen bzw. nachbessern); der neue Tisch hängt an `verhandelt` in `WinterpauseSeite`.
+
+## Kasse, Sponsorziel und „Heute gegen uns“ (27.12., nur Anzeige)
+
+- Unter „Das braucht dich“ stehen zwei Kacheln (`GeldKacheln.tsx`): Kasse bis Saisonende mit tiefstem offenen Stand und Sponsorziel. Beide lesen `startseite.neu`, also dieselbe Rechnung wie Finanz- und Sponsorseite; ein Klick öffnet die jeweilige Seite.
+- Auf dem Teamprofil des Tagesgegners steht links „Heute gegen uns“ (`lib/foundation/start-kalender/heute-gegen-uns.ts`): Ränge und erwartete Namen aus `baueGegnerVorschau`, keine eigene Rechnung. Der Verlauf bleibt über „Verlauf“ erreichbar. Die Ränge sind überall der Kader-Rang wie in der Disziplin-Leiste darunter (auch in „Nächstes Spiel“), nicht die Saisonpunkte, damit auf einer Seite nie zwei Ränge stehen.

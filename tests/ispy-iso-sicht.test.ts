@@ -198,7 +198,8 @@ describe("I-Spy Iso, Streit-Szenen: Blick zum Gegner", () => {
     A.dauerBloecke("neu2");
     A.ispyRuhe(true);
     A.ispyGemeinsam(true);
-    A.ispyDirtySport(true);
+    // Ein Bild-Test braucht alle Szenenarten in EINEM Spiel: Duelle sind seit der Ruhe-Regel seltener (rund 0,7 je Spiel), darum hier lustiger.
+    A.ispyDirtySport(true, { haeufigkeit: 0.4 });
     A.setDisc("i-spy");
     A.ispyIsoBild("iso");
     for (let i = 0; i < 2200; i += 1) {

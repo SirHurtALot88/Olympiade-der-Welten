@@ -127,6 +127,7 @@ Merkmale: Set Rarity Collection 3 · Nr. RA03-DE266 · Quarter Century Secret Ra
   Prüfen, Ändern und Einstellen gehen nur mit seiner Anmeldung, nie mit dem Agent-Token. Geändert nach dem Prüfen = neu prüfen.
 - Kategorie, Versand-/Rückgabe-/Zahlungsrichtlinie, Ort, Beschreibung und Zustand kommen aus einem bestehenden aktiven Angebot (Vorlage, `GET /api/einstellen/vorlage`).
   Shop-Kategorie nach Titel wie `lib/ebay/shopKategorien.ts`. Es wird nie ein bestehendes Angebot verändert und nichts gelöscht (Entwürfe bleiben mit Status).
+- Die Seite zeigt je Entwurf die Cardmarket-Werte mit Link und **alle anderen Versionen derselben Karte** (Seltenheit, V.1/V.2) mit Werten und Link; „Diese nehmen“ stellt Preis, Seltenheit und Titel um (`aktion: "version"`). Magic ist noch nicht dabei (erst Yu-Gi-Oh fertig testen).
 - Gibt es die Karte schon (`schonDa`), warnt die Seite; ein neues Angebot geht nur mit ausdrücklichem „trotzdem“.
 - Technik: `lib/einstellen/entwuerfe.ts`, `lib/ebay/einstellenEbay.ts`, Seite `app/sortiment/einstellen`.
 

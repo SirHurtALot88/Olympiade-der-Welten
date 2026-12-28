@@ -13,9 +13,9 @@
   //    (u.summe), nie in die Publikum-Gunst seines Teams.
   //  - Die Sandsack-Sabotage (46-08) bleibt der einzige heimliche Trick, der Kern trickst hier nicht.
   const SC_DS=Object.freeze({
-    schritte:8, gehMs:2.8, stehM:0.7, ringM:2.3, haeufigkeit:0.02, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
+    schritte:8, siegerS:1.2, gehMs:2.8, stehM:0.7, ringM:2.3, haeufigkeit:0.05, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
     dauer:Object.freeze({rangelei:Object.freeze([3,5]), duell:Object.freeze([7,9])}),
-    actAnteil:0.45, applausAbCharisma:65, applausZurueck:0.5, zeitstrafeDurchgaenge:3, wiederholung:Object.freeze([1,0.7,0.5]),
+    actAnteil:0.45, applausAbCharisma:65, applausZurueck:0.5, zeitstrafeDurchgaenge:3, frustFaktor:1.1, ausbruchChance:0.65, wiederholung:Object.freeze([1,0.7,0.5]),
     haerte:Object.freeze({dreckig:0.45, heimlich:0.5, krass:1}), feld:Object.freeze({x0:5.2, x1:20.8, y0:1.6, y1:8.8})
   });
   let SC_DS_EXPLIZIT=null, SC_DS_PROBE=null, SC_DS_BILANZ=null;
@@ -29,7 +29,7 @@
     if(!scDsAn())return null;
     const {N,dt,schiriCtx}=o, W=scDsWerte();
     const S={W,N,dt,sc:schiriCtx, pos:new Map(), heim:new Map(), akt:[null,null], strafeBis:new Map(), sabo:new Map(), nr:0, gi:0,
-      frames:[], meldungen:new Map(), bonus:new Map(), bonusListe:new Map(), verloren:new Map(), paarZahl:new Map(), taeter:new Map(), liste:TEILNEHMER.slice(), idx:new Map()};
+      restS:1e9, frames:[], auftritt:new Map(), meldungen:new Map(), bonus:new Map(), bonusListe:new Map(), verloren:new Map(), paarZahl:new Map(), taeter:new Map(), liste:TEILNEHMER.slice(), idx:new Map()};
     S.liste.forEach((u,i)=>S.idx.set(u,i));
     let p=0,n=0, eig=0; for(const u of S.liste){ eig+=u.eig||0; for(const r of u.runden||[])if(r){ p+=r.punkte; n++; } }
     S.punkteMittel=n?p/n:0; S.eigMittel=S.liste.length?eig/S.liste.length:1;
@@ -43,15 +43,19 @@
       nutzen:(a,b)=>istAct(b)&&a.side!==b.side?Math.max(-1,Math.min(1,0.45+((b.eig||0)-(a.eig||0))/60)):-0.5,
       erlaubt:(art,a,b)=>{
         if(art==="trick"||art==="eigener")return false;
+        if(art==="duell"&&S.restS<dsDuellMinS()+SC_DS.siegerS)return false;   // kein Duell, das der Rundenwechsel abschnitte
         if(art==="tackling"||art==="rangelei"||art==="duell")return !istAct(a)||!!(S.d&&S.d.figuren.get(a)&&S.taeter.get(a)===b);
         return !istAct(a);
       },
       vorrang:(a,b)=>istAct(b),
+      frustFaktor:W.frustFaktor, ausbruchChance:W.ausbruchChance,
+      alleingang:false, aufgeben:false,   // Frust (20-09): auf der Buehne gibt es nichts zurueckzuhalten, der Vulkan rempelt
       haeufigkeit:W.haeufigkeit*Math.max(1,Math.min(2,12/Math.max(2,S.liste.length))), rangeleiAb:W.rangeleiAb, duellAb:W.duellAb, duellLust:W.duellLust, schutzFrueh:W.schutzFrueh, dauer:W.dauer,
       bleibt:(u)=>istAct(u),
       abgelenkt:(u)=>istAct(u),
       // Auf der Buehne ist schon der offene Stoss verboten.
       foul:(art,a,b,{dreckig})=>art==="nachtreten"?"krass":art==="trick"?"heimlich":"dreckig",
+      duellRestS:()=>S.restS-SC_DS.siegerS,
       spielAnteil:()=>S.gi/Math.max(1,S.gesamt),
       strafeS:(k)=>k==="platzverweis"?Math.max(0,S.gesamt-S.gi)*S.dt:W.zeitstrafeDurchgaenge*S.dt,
       schiri:(v)=>{ if(v.karte==="zeitstrafe")S.strafeBis.set(v.wer,S.gi+W.zeitstrafeDurchgaenge); return true; },
@@ -73,12 +77,14 @@
       return res.entscheidung==="verwarnung"?"gelb":res.entscheidung==="zeitstrafe"?"zeit":res.entscheidung==="platzverweis"?"rot":"ermahnung";
     };
     S.d=dsNeu(c); S.log=[]; S.nachName=new Map();
-    for(const u of S.liste){ dsFigur(S.d,u,{name:u.n, seite:u.side, p:kontaktSpielerMap.get(u)}); S.nachName.set(u.n,u); }
+    // Charakter (cw), Traits, Attribute und Beziehungen stehen im Kader-Eintrag: auf der Buehne fuellt niemand kontaktSpielerMap.
+    for(const u of S.liste){ const p=kontaktSpielerMap.get(u)||(u.side===1?OPP:SQUAD).find(x=>x&&x.n===u.n); dsFigur(S.d,u,{name:u.n, seite:u.side, p}); S.nachName.set(u.n,u); }
     return S;
   }
   // Neue Runde: neue Acts, neue Plaetze. Offene Szenen enden mit dem alten Auftritt.
   function scDsRunde(S,r,akt,rollen,sab){
     S.akt=akt; S.runde=r;
+    for(const a of akt)if(a)S.auftritt.set(a,r);
     const d=S.d; d.szenen.length=0; d.helfer.length=0; d.wartend.length=0; d.wuensche.clear(); S.taeter.clear(); S.sabo.clear();
     for(const f of d.figuren.values()){ f.benommenBis=d.t; f.liegt=false; }
     for(const s of [0,1]){
@@ -94,7 +100,7 @@
   }
   function scDsLaufen(S,u,h){
     const d=S.d;
-    if(dsBenommen(d,u)>0)return;
+    if(dsBenommen(d,u)>0||dsErwartet(d,u))return;   // wer angeschrien wird, bleibt stehen
     const sz=dsSzeneVon(d,u);
     if(sz){   // im Stoss, Gerangel oder Duell stehen die beiden dicht voreinander (der Act bleibt, wo er ist)
       if(S.akt[u.side===1?1:0]===u)return;
@@ -132,12 +138,13 @@
     for(let k=0;k<K;k++){
       for(const u of S.liste)scDsLaufen(S,u,h);
       const vorSchutz=d.verhindert.length;
+      S.restS=(S.N-t)*S.dt-(k+1)*h;   // nach diesem Schritt bis zum Rundenwechsel
       dsTakt(d,h);
       // Stehen Gegner beim Act ohnehin nebeneinander, kann es auch so passieren.
       for(const s of [0,1]){ const b=S.akt[s]; if(!b)continue; for(const u of S.liste)if(u.side!==b.side&&dsNah(d,u,b)&&!S.sabo.get(u))dsGelegenheit(d,u,b); }
       for(const s of [0,1]){
         const b=S.akt[s]; if(!b)continue;
-        const sz=dsSzeneVon(d,b), ringt=sz&&(sz.art==="rangelei"||sz.art==="duell"), benommen=dsBenommen(d,b)>0;
+        const sz=dsSzeneVon(d,b), ringt=sz&&(sz.art==="rangelei"||sz.art==="duell"||sz.art==="zoff"||sz.art==="eigenrempler"), benommen=dsBenommen(d,b)>0;
         if(!ringt&&!benommen)continue;
         stoer[s]+=1/K;
         const a=ringt?(sz.a===b?sz.b:sz.a):S.taeter.get(b);
@@ -165,6 +172,28 @@
     S.bonus.set(u,(S.bonus.get(u)||0)+pkt);
   }
   // Der Act verliert, was er gestoert war (nur seine Durchgangspunkte), mit Charisma einen Teil davon nicht.
+  // FRUST (20-09): was schon gezeigt wurde, gegen die Erwartung. Auf der Buehne ist nur messbar, wer schon dran war.
+  function scDsFrust(S,t){
+    const d=S.d;
+    if(!d.frustAn)return;
+    const R=Math.max(1,(S.gesamt||S.N)/S.N), anteil=(S.gi+1)/Math.max(1,S.gesamt||S.N);
+    const punkte=new Map();
+    const stand=[0,0];
+    for(const u of S.liste){
+      const r=u.runden||[], dran=S.auftritt.get(u);
+      if(dran==null)continue;
+      let p=0; for(let k=0;k<(dran<S.runde?S.N:t+1);k++)p+=(r[k]&&r[k].punkte)||0;
+      punkte.set(u,p); stand[u.side===1?1:0]+=p;
+    }
+    // Ein sehr schwacher Auftritt, wenn es spaet oder eng ist: das ist der Patzer.
+    if(t===S.N-1)for(const a of S.akt){
+      if(!a||!punkte.has(a))continue;
+      const soll=S.N*S.punkteMittel*((a.eig||S.eigMittel)/(S.eigMittel||1));
+      const spaet=S.runde>=Math.floor(R*DSF.patzer.ab), eng=Math.abs(stand[0]-stand[1])<=0.12*(stand[0]+stand[1]);
+      if((spaet||eng)&&punkte.get(a)<0.9*soll)dsPatzer(d,a,{eng,spaet});
+    }
+    dsLage(d,S.dt,{anteil, stand, leistung:(u)=>punkte.has(u)?punkte.get(u):null});
+  }
   function scDsKosten(S,s,t,res){
     const u=S.akt[s], r=u&&u.runden[t]; if(!r||!res.stoer[s])return;
     let anteil=Math.min(1,res.stoer[s])*S.W.actAnteil;   // er fuehrt weiter auf, nur schlechter
@@ -183,10 +212,11 @@
     if(!S)return null;
     const zaehl=(art,f)=>S.log.filter(e=>e.art===art&&(!f||f(e))).length;
     const je=(m)=>Object.fromEntries([...m].map(([u,v])=>[u.n,Math.round(v*10)/10]));
-    return {stoesse:zaehl("tackling"), stoesseSitzen:zaehl("tackling",e=>e.ausgang==="sitzt"), rangeleien:zaehl("rangelei"), duelle:zaehl("duell"),
+    return {stoesse:zaehl("tackling"), stoesseSitzen:zaehl("tackling",e=>e.ausgang==="sitzt"), rangeleien:zaehl("rangelei"), duelle:zaehl("duell"), rundeS:S.N*S.dt, duelleBegonnen:S.d.duelle,
       rettungen:zaehl("rettung"), hilfen:zaehl("hilfe")+zaehl("aufhelfen"), karten:S.d.karten.map(k=>({...k})),
       ermahnungen:[...S.d.figuren.values()].reduce((s,f)=>s+f.z.ermahnt,0), verloren:je(S.verloren), verhindert:je(S.bonus), frames:S.frames.length,
-      ereignisse:S.log.map(e=>({...e}))};
+      ereignisse:S.log.map(e=>({...e})),
+      figuren:[...S.d.figuren.values()].map(f=>({name:f.name, seite:f.seite, lust:Math.round(f.lust*10)/10, reizbar:Math.round(f.reizbar*10)/10}))};
   }
   // Je enthuelltem Durchgang: Verhindertes in den eigenen Wert, die Szenen in den Ticker (nur aus showcaseDoppelTick).
   function scDsTick(DP,gi){
@@ -196,8 +226,9 @@
     for(const e of S.meldungen.get(gi)||[]){
       if(e.art==="sucht"||e.art==="ablassen"||e.art==="ausweichen")continue;
       const u=e.ua||e.ub; if(!e.text||!u)continue;
+      // kein grosses Band: es laege ueber der Duell-Tafel, die dasselbe sagt (wie Hockey 34-04)
       const pfiff=e.art==="karte"||e.art==="ermahnung"||e.art==="pfiff";
-      feed(u.side,e.text,e.art==="duell"||e.art==="karte"||e.art==="nachtreten",pfiff&&sch?"Schiedsrichter · "+sch.name:undefined,pfiff?"schiri":"sabotage");
+      feed(u.side,e.text,e.art==="aufgeben",pfiff&&sch?"Schiedsrichter · "+sch.name:undefined,pfiff?"schiri":"sabotage");
     }
   }
 
@@ -210,8 +241,8 @@
   }
   // ---- BILD-REGIE (nur Anzeige): stellt die Streitenden frei nebeneinander und spielt Schlag, Fallen, Schieben und Abblocken aus.
   // Zeiten sind die der Rechnung (frame.t), Abstaende bleiben unter 1,4 m: gezeigt wird, was gerechnet wurde, nur lesbar.
-  const SC_DS_BILD=Object.freeze({abstand:Object.freeze({duell:1.15, rangelei:1.15, tackling:1.15}), 
-    nachlauf:Object.freeze({duell:4, abschirmen:2.5, rangelei:0.2, tackling:0.9}), rang:Object.freeze({duell:4, rangelei:3, abschirmen:2.5, tackling:2})});
+  const SC_DS_BILD=Object.freeze({abstand:Object.freeze({duell:1.15, rangelei:1.15, tackling:1.15, zoff:1.15, eigenrempler:1.15, ruhig:0.9, aufbau:0.9}), 
+    nachlauf:Object.freeze({duell:4, abschirmen:2.5, rangelei:0.2, tackling:0.9, zoff:0.4, eigenrempler:0.9, ruhig:0.3, aufbau:0.3}), rang:Object.freeze({duell:4, zoff:3.5, eigenrempler:3.5, rangelei:3, abschirmen:2.5, tackling:2, ruhig:1.5, aufbau:1.5})});
   // Zwei Koerper nebeneinander: so weit wie ihre Breiten, nie ueber 1,4 m (echte Naehe).
   const scDsGap=(a,b,basis)=>Math.min(1.4,Math.max(basis,scRadius(a)+scRadius(b)+0.15));
   // Jede Szene einmal ueber alle Schritte eingesammelt: Beginn, Ende, Schlaege, Sieger.
@@ -254,7 +285,9 @@
     let ex=kr.ans.d, ey=-kr.ans.b; const el=Math.hypot(ex,ey)||1; ex/=el; ey/=el; if(kr.ans.a*ex+kr.ans.c*ey<0){ ex=-ex; ey=-ey; }
     const ort=(u)=>{ const i=S.idx.get(u), A=fr.a.figuren[i], B=fr.b.figuren[i]||A; return A?{x:A.x+(B.x-A.x)*fr.k, y:A.y+(B.y-A.y)*fr.k}:null; };
     const istAct=(u,p)=>{ const pl=SC_DS_PLATZ[u.side===1?1:0]; return Math.hypot(p.x-pl.x,p.y-pl.y)<0.15; };
-    const aktiv=scDsSzenen(S).filter(r=>T>=r.t0&&T<=r.ende+SC_DS_BILD.nachlauf[r.art]).sort((x,y)=>SC_DS_BILD.rang[y.art]-SC_DS_BILD.rang[x.art]||y.t0-x.t0);
+    // Ein laufender Streit im eigenen Team geht dem Nachlauf eines frueheren Duells vor: sonst bliebe der Angeschrieene an seinem Platz stehen.
+    const laeuft=(r)=>T<=r.ende&&DS_FRUST_SZENEN.includes(r.art)?1:0;
+    const aktiv=scDsSzenen(S).filter(r=>T>=r.t0&&T<=r.ende+SC_DS_BILD.nachlauf[r.art]).sort((x,y)=>laeuft(y)-laeuft(x)||SC_DS_BILD.rang[y.art]-SC_DS_BILD.rang[x.art]||y.t0-x.t0);
     const rg={T, orte:new Map(), gruppen:[], duell:null, ex, ey};
     if(!S.seiten)S.seiten=new Map();
     for(const r of aktiv){
@@ -360,7 +393,7 @@
     const r=rg&&rg.duell, k=r&&scDsKraft(r,rg.T), passt=(x)=>k&&x.a===r.a&&x.b===r.b;
     const szenen=A.szenen.map(x=>x.art==="duell"&&passt(x)?{...x,kraft:k}:x), nachbild=A.nachbild&&passt(A.nachbild)?{...A.nachbild,kraft:k}:A.nachbild;
     // Erst wenn der letzte Schlag sitzt, steht der Sieger auf der Tafel.
-    return {t:A.t, szenen, nachbild, zeichen:A.zeichen, wuensche:new Map(), helfer:[], schiriF:null, c:{ort, bild:ort},
+    return {t:A.t, frustAn:fr.S.d.frustAn, szenen, nachbild, zeichen:A.zeichen, wuensche:new Map(), helfer:[], schiriF:null, c:{ort, bild:ort},
       figuren:{get:(u)=>({u,name:u.n}), values:()=>[]}};
   }
   // Worauf die Kamera haelt: Duell vor Rangelei vor Abblocken vor Stoss.
@@ -387,8 +420,10 @@
     const d=scDsAnzeige(fr,rg); if(!d||typeof dsZeichne!=="function")return;
     if(!SC_DS_KARTEN)SC_DS_KARTEN={gelb:engineBild("../sprites/dirty-sport/karte-gelb.png"), rot:engineBild("../sprites/dirty-sport/karte-rot.png")};
     const K=SC_DS_KARTEN, ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
-    const schirm=(u)=>{ const q=scSt.pos.get(u)||d.c.ort(u), b=scP(kr,q.x,q.y,SC_W.ZB); return {x:b[0], y:b[1], h:kr.fig*88*showcaseZ(u)}; };
-    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,karten:{gelb:ok(K.gelb),rot:ok(K.rot)}});
+    // Beim Streit sitzt der Spruch knapp ueber dem Kopf (die Figur steht nah an der Kamera) und nie unter der Punktetafel.
+    const streit=new Set(); for(const x of d.szenen)if(DS_FRUST_SZENEN.includes(x.art)){ streit.add(x.a); streit.add(x.b); }
+    const schirm=(u)=>{ const q=scSt.pos.get(u)||d.c.ort(u), b=scP(kr,q.x,q.y,SC_W.ZB); return {x:b[0], y:b[1], h:kr.fig*(streit.has(u)?56:88)*showcaseZ(u)}; };
+    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,spruchOben:H*0.17,tafel:true,karten:{gelb:ok(K.gelb),rot:ok(K.rot)}});
     // Zusaetze des Showcase-Bilds: Treffer-Blitz, Sterne ueber dem Gefallenen, Schrift zum Schieben und Abblocken.
     const m=H/1080, text=(t,x,y,px,farbe)=>{ ctx.save(); ctx.font="700 "+px+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineWidth=px*0.22; ctx.lineJoin="round"; ctx.strokeStyle="rgba(10,8,14,.92)"; ctx.strokeText(t,x,y); ctx.fillStyle=farbe; ctx.fillText(t,x,y); ctx.restore(); };
     for(const [u,o] of rg?rg.orte:[]){

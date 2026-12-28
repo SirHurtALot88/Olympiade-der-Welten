@@ -28,6 +28,7 @@ const STADION = "/sprites/stadion/stadion-grund.png";
 export default function WochenSeite({
   kontext,
   aufgaben,
+  leerText,
   fertigHinweis,
   nichtsTun,
   kiKnopf,
@@ -44,6 +45,7 @@ export default function WochenSeite({
 }: {
   kontext: WochenSeitenProps;
   aufgaben: readonly WochenAufgabe[];
+  leerText?: string | null;
   /** Was nach „Fertig“ passiert (steht beim Darüberfahren über dem Knopf der Kopfzeile). */
   fertigHinweis: string;
   nichtsTun?: WochenNichtsTun | null;
@@ -77,10 +79,10 @@ export default function WochenSeite({
     else if (knopf.art === "fertig") {
       void (async () => {
         if (vorFertig && !(await vorFertig())) return;
-        await fertig.melde(halt.woche.nr, true);
+        await fertig.melde(halt.woche.nr, true, halt.marktRunde);
       })();
     }
-    else if (knopf.art === "warten") void fertig.melde(halt.woche.nr, false);
+    else if (knopf.art === "warten") void fertig.melde(halt.woche.nr, false, halt.marktRunde);
   };
 
   // Kopfzeile der App: derselbe Knopf, damit auch die Leertaste genau diesen Weg nimmt.
@@ -144,6 +146,7 @@ export default function WochenSeite({
         </div>
         <WochenSpalte
           aufgaben={aufgaben}
+          leerText={leerText}
           nichtsTun={nichtsTun}
           mitspieler={mitspieler}
           kiKnopf={kiKnopf}

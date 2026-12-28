@@ -11,12 +11,15 @@ import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { angeboteDerSaison } from "@/lib/market/angebot-lesen";
-import { kaderAmWechselAktiv, platzAmWechsel } from "@/lib/market/erwarteter-kader";
+import { kaderAmWechselAktiv } from "@/lib/market/erwarteter-kader";
+import { platzFuerNeuesGebot } from "@/lib/market/kauf-zusage";
 import { angebotVorgangAktiv, kiAntwortetFuer, kiKaeuferAktiv, kiKaeuferBudget, legeAngebotAn, verhandlungKlauselnAktiv, verhandlungsWunschFuer } from "@/lib/market/angebot-vorgang";
 import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
 import { kiKlubWissenAktivFuer } from "@/lib/resolve/ki-klub-wissen";
 import { sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
-import { KI_KAEUFER, kiEroeffnung, kiZahlweise, verkaeuferSicht } from "@/lib/market/ki-kaeufer";
+import { KI_KAEUFER, abRaster, kiEroeffnung, kiZahlweise, verkaeuferSicht } from "@/lib/market/ki-kaeufer";
+import { TISCH } from "@/lib/market/angebots-tisch";
+import { klauselRueckkaufAktivFuer } from "@/lib/resolve/klausel-rueckkauf";
 import { mitTauschAbgang } from "@/lib/ai/ki-tausch";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
@@ -25,8 +28,15 @@ import { ausstiegWirktOhneKlauselStempel } from "@/lib/resolve/vertrags-punkte";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 
-/** Legt die neuen Angebote der KI-Klubs an. Rein; ohne Regel oder ohne Gebote dieselbe Referenz. */
-export function legeKiAngebote(gameState: GameState): GameState {
+/** So viel von seinem Gebot verspricht ein knapper KI-Käufer erst nach Einsätzen (Startwert, ungemessen). */
+const KNAPP_BONUS_ANTEIL = 0.1;
+const r2 = (wert: number) => Math.round(wert * 100) / 100;
+
+/**
+ * Legt die neuen Angebote der KI-Klubs an. Rein; ohne Regel oder ohne Gebote dieselbe Referenz.
+ * `eroeffnungNaeher` (Marktrunden, Deadline Day): so weit von der üblichen Eröffnung Richtung Zahlungsbereitschaft (0 bis 1).
+ */
+export function legeKiAngebote(gameState: GameState, opt: { eroeffnungNaeher?: number } = {}): GameState {
   if (!kiKaeuferAktiv(gameState)) return gameState;
   const gebote = gameState.seasonState.kiGebote;
   if (!gebote || gebote.seasonId !== gameState.season.id || gebote.gebote.length === 0) return gameState;
@@ -43,7 +53,7 @@ export function legeKiAngebote(gameState: GameState): GameState {
     if (gebot.verfuegbarkeit === "nicht-zu-haben") continue;
     // KI-TAUSCH (lib/ai/ki-tausch.ts): mit gekoppeltem Abgang bleibt der Kader gleich gross, ein volles Team darf bieten.
     // KADER_AM_WECHSEL (22.12.): Platz gerechnet auf den Kader am Wechseltag (mit den Entwicklungsplaetzen).
-    const voll = kaderAmWechselAktiv(stand) ? !platzAmWechsel(stand, gebot.teamId, gebot.playerId) : stand.rosters.filter((eintrag) => eintrag.teamId === gebot.teamId).length >= grenze;
+    const voll = kaderAmWechselAktiv(stand) ? !platzFuerNeuesGebot(stand, gebot.teamId, gebot.playerId) : stand.rosters.filter((eintrag) => eintrag.teamId === gebot.teamId).length >= grenze;
     if (voll && !gebot.tauschAbgangPlayerId) continue;
     if ((neuJeTeam.get(gebot.teamId) ?? 0) >= jeTeam) continue;
     const roster = sichtFuerVerein(stand, gebot.besitzerTeamId).rosters.find((eintrag) => eintrag.teamId === gebot.besitzerTeamId && eintrag.playerId === gebot.playerId);
@@ -63,14 +73,21 @@ export function legeKiAngebote(gameState: GameState): GameState {
       // Mit KI_KLUB_WISSEN bleibt er bei seiner Schaetzung; die Forderung hoert er dann erst in der Verhandlung.
       const wunsch = verkaeuferWichtigkeitAktivFuer(stand) && !kiKlubWissenAktivFuer(stand) && !mensch ? verhandlungsWunschFuer(stand, gebot.teamId, gebot.playerId) : null;
       const eroeffnung = wunsch?.ok ? kiEroeffnung({ ...gebot, richtpreis: wunsch.richtpreis }) : kiEroeffnung(gebot);
-      zahlweise = kiZahlweise(stand, { wert: gebot.ueberWert ? gebot.betrag * (gebot.eroeffnungFaktor ?? 1) : eroeffnung, zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
+      const wert = gebot.ueberWert ? gebot.betrag * (gebot.eroeffnungFaktor ?? 1) : eroeffnung;
+      const naeher = opt.eroeffnungNaeher ? wert + Math.max(0, zb - wert) * opt.eroeffnungNaeher : wert;
+      zahlweise = kiZahlweise(stand, { wert: naeher, zb, ...budget, sicht: verkaeuferSicht(stand, gebot.besitzerTeamId) });
     }
     if (!zahlweise) continue;
+    // RUECKKAUF/KM7: ein knapper KI-Käufer legt statt eines Teils vom Bargeld einen Einsatz-Bonus hin (er kostet erst, wenn der Spieler wirklich spielt).
+    const knapp = klauselRueckkaufAktivFuer(stand) && budget.kasseFrei < zahlweise.betrag * KI_KAEUFER.ratenWennKasseUnter && !(klausel && zahlweise.betrag === klausel.betrag);
+    const bonusTeil = knapp ? abRaster(zahlweise.betrag * KNAPP_BONUS_ANTEIL) : 0;
+    const bar = r2(zahlweise.betrag - bonusTeil);
     const ergebnis = legeAngebotAn(stand, {
       kaeuferTeamId: gebot.teamId,
       playerId: gebot.playerId,
-      betrag: zahlweise.betrag,
-      sofort: zahlweise.raten > 0 ? zahlweise.sofort : null,
+      betrag: bar,
+      sofort: zahlweise.raten > 0 ? Math.min(zahlweise.sofort, bar) : null,
+      ...(bonusTeil > 0 ? { klauseln: { einsatzBonus: { einsaetze: TISCH.bonusEinsaetze, betrag: bonusTeil } } } : {}),
       raten: zahlweise.raten > 0 ? zahlweise.raten : null,
       anbieterart: "ki",
       kiZahlung: zb,

@@ -52,13 +52,9 @@ import { C, prozent, vz, zahl } from "./office-format";
 import BudgetHebelSpalten from "./BudgetHebelSpalten";
 import { Verhandlungstisch, type TischKachel, type TischWerk } from "./Verhandlungstisch";
 
-import "./budget-gespraech.css";
+import { VORSTAND_PORTRAET as PORTRAET } from "@/lib/finance/vorstand-portraet";
 
-const PORTRAET = {
-  antreiber: { datei: "antreiber-orc", rasse: "Orc" },
-  kaufmann: { datei: "kaufmann-dwarf", rasse: "Dwarf" },
-  kassenwart: { datei: "kassenwart-construct", rasse: "Construct" },
-} as const;
+import "./budget-gespraech.css";
 
 const TISCH_SATZ = { antreiber: "Er will Ergebnisse.", kaufmann: "Er rechnet.", kassenwart: "Er hütet die Kasse." } as const;
 
@@ -451,7 +447,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
               {wunsch ? (
                 <div className="summe" data-testid="bg-gehalt-empfohlen"><span>Wunsch des Vorstands je Saison<small>{wunsch.grund}</small></span><b className="t">{C(wunsch.wunsch, 1)}</b></div>
               ) : draftLage ? (
-                <div className="summe" data-testid="bg-gehalt-empfohlen"><span>Empfohlen je Saison<small>{draftLage.line1 < draftLage.einnahmen ? "bis zur geschätzten 1. Apron-Linie" : "so viel trägt sich ohne Startgeld"}</small></span><b className="t">{C(empfohlen(v0.stand.gehalt.gesamt)!, 1)}<small>höchstens möglich {C(v0.stand.gehalt.gesamt, 1)}</small></b></div>
+                <div className="summe" data-testid="bg-gehalt-empfohlen"><span>Empfohlen je Saison<small>{draftLage.line1 < draftLage.einnahmen ? "bis zum geschätzten 1st Apron" : "so viel trägt sich ohne Startgeld"}</small></span><b className="t">{C(empfohlen(v0.stand.gehalt.gesamt)!, 1)}<small>höchstens möglich {C(v0.stand.gehalt.gesamt, 1)}</small></b></div>
               ) : (
                 <div className="summe"><span>Gehaltstopf je Saison</span><b className="t">{C(v0.stand.gehalt.gesamt, 1)}<small>{C(v0.stand.gehalt.gesamt / SPIELTAGE)} je Spieltag</small></b></div>
               )}

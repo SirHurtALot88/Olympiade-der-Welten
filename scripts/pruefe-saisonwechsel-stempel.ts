@@ -164,12 +164,24 @@ import { auslandKaderFuer } from "@/lib/resolve/ausland-kader";
 import { kaderNachBedarfFuer } from "@/lib/resolve/kader-nach-bedarf";
 import { kiGeldNutzenFuer } from "@/lib/resolve/ki-geld-nutzen";
 import { kiDuellFuer } from "@/lib/resolve/ki-duell";
+import { kiTrainingLageFuer } from "@/lib/resolve/ki-training-lage";
 import { klubPlanRegelFuer } from "@/lib/resolve/klub-plan";
+import { kiBeobachterFuer } from "@/lib/resolve/ki-beobachter";
+import { kiFensterPlanFuer } from "@/lib/resolve/ki-fenster-plan";
+import { interesseStufenFuer } from "@/lib/resolve/interesse-stufen";
 import { kiDraftPlanFuer } from "@/lib/resolve/ki-draft-plan";
+import { klubGedaechtnisFuer } from "@/lib/resolve/klub-gedaechtnis";
+import { vermittlerBieterFuer } from "@/lib/resolve/vermittler-bieter";
+import { klubGespraechFuer } from "@/lib/resolve/klub-gespraech";
+import { kreditGespraechFuer } from "@/lib/resolve/kredit-gespraech";
+import { klubAbmachungenFuer } from "@/lib/resolve/klub-abmachungen";
+import { klauselRueckkaufFuer } from "@/lib/resolve/klausel-rueckkauf";
+import { leiheFuer } from "@/lib/resolve/leihe";
 import { kadergeldOhneBauFuer } from "@/lib/resolve/kadergeld-ohne-bau";
 import { spannenSaatFuer } from "@/lib/resolve/spannen-saat";
 import { draftGehaltSpanneFuer } from "@/lib/resolve/draft-gehalt-spanne";
 import { draftLaufzeitFuer } from "@/lib/resolve/draft-laufzeit";
+import { vorstandZielPoolFuer } from "@/lib/resolve/vorstand-ziel-pool";
 import { draftVerhandlungFuer } from "@/lib/resolve/draft-verhandlung";
 import { vertragsPunkteFuer } from "@/lib/resolve/vertrags-punkte";
 import { kiScoutZielFuer } from "@/lib/resolve/ki-scout-ziel";
@@ -269,11 +281,14 @@ import { scoutKraftFuer } from "@/lib/resolve/scout-kraft";
 import { verkaufsWegeFuer } from "@/lib/resolve/verkaufs-wege";
 import { abloeseRatenFuer } from "@/lib/resolve/abloese-raten";
 import { transferGeldSofortFuer } from "@/lib/resolve/transfer-geld-sofort";
+import { sommerGeldFuer } from "@/lib/resolve/sommer-geld";
 import { verhandlungGeduldFuer } from "@/lib/resolve/verhandlung-geduld";
 import { verhandlungSpielraumFuer } from "@/lib/resolve/verhandlung-spielraum";
 import { verhandlungInteressenFuer } from "@/lib/resolve/verhandlung-interessen";
 import { verhandlungKlauselnFuer } from "@/lib/resolve/verhandlung-klauseln";
 import { angebotsTischFuer } from "@/lib/resolve/angebots-tisch";
+import { zuHabenFuer } from "@/lib/resolve/zu-haben";
+import { vertragslosWeiterverkaufFuer } from "@/lib/resolve/vertragslos-weiterverkauf";
 import { einsatzBoniFuer } from "@/lib/resolve/einsatz-boni";
 import { kiKaeuferFuer } from "@/lib/resolve/ki-kaeufer";
 import { verhandlungSpielerFuer } from "@/lib/resolve/verhandlung-spieler";
@@ -549,8 +564,19 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kaderNachBedarf", "kaderNachBedarf", kaderNachBedarfFuer(gs, md)),
     z("kiGeldNutzen", "kiGeldNutzen", kiGeldNutzenFuer(gs, md)),
     z("kiDuell", "kiDuell", kiDuellFuer(gs, md)),
+    z("kiTrainingLage", "kiTrainingLage", kiTrainingLageFuer(gs, md)),
     z("klubPlanRegel", "klubPlanRegel", klubPlanRegelFuer(gs, md)),
+    z("kiBeobachter", "kiBeobachter", kiBeobachterFuer(gs, md)),
+    z("kiFensterPlan", "kiFensterPlan", kiFensterPlanFuer(gs, md)),
+    z("interesseStufen", "interesseStufen", interesseStufenFuer(gs, md)),
     z("kiDraftPlan", "kiDraftPlan", kiDraftPlanFuer(gs, md)),
+    z("klubGedaechtnis", "klubGedaechtnis", klubGedaechtnisFuer(gs, md)),
+    z("vermittlerBieter", "vermittlerBieter", vermittlerBieterFuer(gs, md)),
+    z("klubGespraech", "klubGespraech", klubGespraechFuer(gs, md)),
+    z("kreditGespraech", "kreditGespraech", kreditGespraechFuer(gs, md)),
+    z("klubAbmachungen", "klubAbmachungen", klubAbmachungenFuer(gs, md)),
+    z("klauselRueckkauf", "klauselRueckkauf", klauselRueckkaufFuer(gs, md)),
+    z("leihe", "leihe", leiheFuer(gs, md)),
     z("kadergeldOhneBau", "kadergeldOhneBau", kadergeldOhneBauFuer(gs, md)),
     z("spannenSaat", "spannenSaat", spannenSaatFuer(gs, md)),
     z("draftGehaltSpanne", "draftGehaltSpanne", draftGehaltSpanneFuer(gs, md)),
@@ -576,6 +602,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("scoutKraft", "scoutKraft", scoutKraftFuer(gs, md)),
     z("abloeseRaten", "abloeseRaten", abloeseRatenFuer(gs, md)),
     z("transferGeldSofort", "transferGeldSofort", transferGeldSofortFuer(gs, md)),
+    z("sommerGeld", "sommerGeld", sommerGeldFuer(gs, md)),
     z("verkaufsWege", "verkaufsWege", verkaufsWegeFuer(gs, md)),
     z("verhandlungGeduld", "verhandlungGeduld", verhandlungGeduldFuer(gs, md)),
     z("verhandlungSpielraum", "verhandlungSpielraum", verhandlungSpielraumFuer(gs, md)),
@@ -584,6 +611,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gehaltsNachlass", "gehaltsNachlass", gehaltsNachlassFuer(gs, md)),
     z("verhandlungKlauseln", "verhandlungKlauseln", verhandlungKlauselnFuer(gs, md)),
     z("angebotsTisch", "angebotsTisch", angebotsTischFuer(gs, md)),
+    z("zuHaben", "zuHaben", zuHabenFuer(gs, md)),
+    z("vertragslosWeiterverkauf", "vertragslosWeiterverkauf", vertragslosWeiterverkaufFuer(gs, md)),
     z("einsatzBoni", "einsatzBoni", einsatzBoniFuer(gs, md)),
     z("kiKaeufer", "kiKaeufer", kiKaeuferFuer(gs, md)),
     z("handgeldNurFrei", "handgeldNurFrei", handgeldNurFreiFuer(gs, md)),
@@ -644,6 +673,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("forderungAufschlag", "forderungAufschlag", forderungAufschlagFuer(gs, md)),
     z("entfaltungEinsatz", "entfaltungEinsatz", entfaltungEinsatzFuer(gs, md)),
     z("abbauBremse", "abbauBremse", abbauBremseFuer(gs, md)),
+    z("vorstandZielPool", "vorstandZielPool", vorstandZielPoolFuer(gs, md)),
     z("weltEntwicklung", "weltEntwicklung", weltEntwicklungFuer(gs, md)),
     z("entwicklungsplaetze", "entwicklungsplaetze", entwicklungsplaetzeFuer(gs, md)),
     z("verlaengerungLeistung", "verlaengerungLeistung", verlaengerungLeistungFuer(gs, md)),

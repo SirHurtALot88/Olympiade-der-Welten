@@ -2,6 +2,8 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { angebotPaketFuer } from "@/lib/market/angebot-vorgang";
 import { wunschGehaelterFuer } from "@/lib/market/transfermarkt-local-service";
 
 /** Hoechstens so viele Spieler je Aufruf (rund 3 ms je Spieler): die Marktliste holt den Pool in Portionen. */
@@ -17,6 +19,12 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "saveId, teamId und ids sind nötig.", gehaelter: {} }, { status: 400 });
   }
   try {
+    // „Zu haben“: was der Standardvertrag beim Kauf dieses einen Spielers bucht (Gehalt, Laufzeit, Handgeld).
+    if (searchParams.get("standard") === "1") {
+      const gameState = createPersistenceService().getSaveById(saveId)?.gameState;
+      const paket = gameState ? angebotPaketFuer(gameState, saveId, teamId, playerIds[0]!, Number(searchParams.get("preis")) || 0) : null;
+      return NextResponse.json({ standard: paket ? { gehalt: paket.gehalt, laufzeit: paket.laufzeit, handgeld: paket.handgeld } : null });
+    }
     return NextResponse.json({ gehaelter: wunschGehaelterFuer({ saveId, teamId, playerIds }) });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Gehälter konnten nicht berechnet werden.", gehaelter: {} }, { status: 400 });
