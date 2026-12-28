@@ -37,6 +37,7 @@ import {
   kappeVon,
   laufzeitFuerKlub,
   poolAbgabe,
+  merkeOhneGegenueber,
   runde,
   saatAus,
   summeBesteSechs,
@@ -211,6 +212,7 @@ export function bucheKauf(input: {
   bucheKonto(team.id, "abloese_gezahlt", -input.preis, input.konto);
   let spieler = team.spieler;
   let weitergegeben = false;
+  let abfindung = 0;
   if (input.ersetzt && input.ersetzenWeiter) {
     const vertrag = team.spieler.find((v) => v.p === input.ersetzt);
     if (vertrag) {
@@ -233,11 +235,14 @@ export function bucheKauf(input: {
     );
     bucheKonto(team.id, abgabe.art, abgabe.betrag);
     kasse += abgabe.betrag;
+    if (abgabe.art === "abfindung") abfindung = -abgabe.betrag;
     spieler = spieler.filter((v) => v.p !== input.ersetzt);
   }
   spieler = [...spieler, input.gehalt != null ? { p: input.spielerId, g: runde(input.gehalt), e: input.vertragsEnde, f: 1 } : { p: input.spielerId, g: runde(gehaltZiel(input.mw, team.k, input.spielerId)), e: input.vertragsEnde }];
   if (weitergegeben) spieler = spieler.filter((v) => v.p !== input.ersetzt);
-  return { team: { ...team, kasse: runde(kasse), spieler }, freigesetzt: weitergegeben ? null : input.ersetzt };
+  const ergebnis: SchattenTeam = { ...team, kasse: runde(kasse), spieler };
+  merkeOhneGegenueber(ergebnis, abfindung);
+  return { team: ergebnis, freigesetzt: weitergegeben ? null : input.ersetzt };
 }
 
 /** Zeile fuer die Handelsbilanz einer Saison (ersetzt oder erweitert die Zeile der Saison). */

@@ -132,6 +132,11 @@ export function poolAbgabe(
   return { art: "abfindung", betrag: -anteil * vertrag.g * Math.max(0.5, vertrag.e - saison) };
 }
 
+/** GELD_LUECKEN: `betrag` > 0 ging ohne Empfaenger aus der Welt (Handgeld, Abfindung), < 0 kam davon zurueck. */
+export function merkeOhneGegenueber(team: SchattenTeam, betrag: number): void {
+  if (betrag !== 0 && Number.isFinite(betrag)) team.ohneGegenueber = runde((team.ohneGegenueber ?? 0) + betrag);
+}
+
 /**
  * HANDSCHRIFT (20.12., Stempel `schattenHandschrift`): eine Zahl je Klub und Spieler (0 = egal, positiv = passt zur Identität des Klubs,
  * negativ = passt nicht; `lib/schatten/schatten-profil.ts`). Sie verschiebt nur Gewichte und Rangfolgen beim Einkauf, sie schließt nie aus.
@@ -1306,6 +1311,7 @@ export function schattenJahresabschluss(input: {
       const abgabe = poolAbgabe(modus, "pool_erloes_rueckfederung", mw(star.p), star, input.saison, input.abfindungAnteil);
       bucheKonto(team.id, abgabe.art, abgabe.betrag);
       team.kasse = runde(team.kasse + abgabe.betrag);
+      if (abgabe.art === "abfindung") merkeOhneGegenueber(team, -abgabe.betrag);
       poolLegen(star.p);
     }
     // Notverkauf: tief im Minus wird der teuerste Nicht-Kern-Spieler an den Pool abgegeben (90 % Marktwert).
@@ -1317,6 +1323,7 @@ export function schattenJahresabschluss(input: {
       const abgabe = poolAbgabe(modus, "pool_erloes_notverkauf", mw(teuerster.p), teuerster, input.saison, input.abfindungAnteil);
       bucheKonto(team.id, abgabe.art, abgabe.betrag);
       team.kasse = runde(team.kasse + abgabe.betrag);
+      if (abgabe.art === "abfindung") merkeOhneGegenueber(team, -abgabe.betrag);
       poolLegen(teuerster.p);
       // Neu bringt der Abgang kein Geld herein (nur die Gehaelter der Folgejahre fallen weg): eine Entlassung je Klub und Jahr, sonst
       // wuerde ein Klub im Minus seinen Kader bis zum Mindestkader leerraeumen.
@@ -1332,6 +1339,7 @@ export function schattenJahresabschluss(input: {
     team.spieler.push({ p: spieler.id, g: runde(gehaltZiel(spieler.mw, team.k, spieler.id)), e: naechsteSaison + laufzeitFuerKlub(rng, { spielerId: spieler.id, kader: team.spieler, saison: naechsteSaison, mw }) });
     bucheKonto(team.id, "handgeld", -handgeldVon(spieler.id, gehaltZiel(spieler.mw, team.k, spieler.id)));
     team.kasse = runde(team.kasse - handgeldVon(spieler.id, gehaltZiel(spieler.mw, team.k, spieler.id)));
+    merkeOhneGegenueber(team, handgeldVon(spieler.id, gehaltZiel(spieler.mw, team.k, spieler.id)));
     verpflichtet += 1;
     if (ersetzt) {
       team.spieler = team.spieler.filter((v) => v !== ersetzt);
@@ -1342,6 +1350,7 @@ export function schattenJahresabschluss(input: {
         const abgabe = poolAbgabe(modus, "pool_erloes_ersetzt", mw(ersetzt.p), ersetzt, input.saison, input.abfindungAnteil);
         bucheKonto(team.id, abgabe.art, abgabe.betrag);
         team.kasse = runde(team.kasse + abgabe.betrag);
+        if (abgabe.art === "abfindung") merkeOhneGegenueber(team, -abgabe.betrag);
         poolLegen(ersetzt.p);
       }
     }
@@ -1491,6 +1500,7 @@ export function verpflichteGuteFreie(input: {
     team.spieler.push({ p: spieler.id, g: runde(gehaltNeu), e: input.saison + laufzeitFuerKlub(input.rng, { spielerId: spieler.id, kader: team.spieler, saison: input.saison, mw }) });
     bucheKonto(team.id, "handgeld", -handgeldVon(spieler.id, gehaltNeu));
     team.kasse = runde(team.kasse - handgeldVon(spieler.id, gehaltNeu));
+    merkeOhneGegenueber(team, handgeldVon(spieler.id, gehaltNeu));
     anzahl += 1;
     if (ersetzt) {
       team.spieler = team.spieler.filter((v) => v !== ersetzt);
@@ -1502,6 +1512,7 @@ export function verpflichteGuteFreie(input: {
       const abgabe = poolAbgabe(input.modus, "pool_erloes_ersetzt", mw(ersetzt.p), ersetzt, input.saison, input.abfindungAnteil);
       bucheKonto(team.id, abgabe.art, abgabe.betrag);
       team.kasse = runde(team.kasse + abgabe.betrag);
+      if (abgabe.art === "abfindung") merkeOhneGegenueber(team, -abgabe.betrag);
       const wert = mw(ersetzt.p);
       const platz = pool.findIndex((eintrag) => eintrag.mw < wert);
       if (platz < 0) pool.push({ id: ersetzt.p, mw: wert });
@@ -1605,6 +1616,7 @@ export function schattenNachruecken(input: {
       t.spieler.push({ p: x.id, g: runde(gehalt), e: input.saison + (lohn.wunschLaufzeit(x.id) ?? laufzeitZiehen(rng)) });
       bucheKonto(t.id, "handgeld", -handgeldVon(x.id, gehalt));
       t.kasse = runde(t.kasse - handgeldVon(x.id, gehalt));
+      merkeOhneGegenueber(t, handgeldVon(x.id, gehalt));
       vergeben.add(x.id);
       geradeGeholt.set(t.id, [...(geradeGeholt.get(t.id) ?? []), x]);
       geholt += 1;
@@ -1643,6 +1655,7 @@ export function schattenNachruecken(input: {
       const zurueck = handgeldVon(alt.id, vertrag.g);
       bucheKonto(t.id, "handgeld", zurueck);
       t.kasse = runde(t.kasse + zurueck);
+      merkeOhneGegenueber(t, -zurueck);
       t.spieler = t.spieler.filter((v) => v !== vertrag);
       geradeGeholt.set(t.id, (geradeGeholt.get(t.id) ?? []).filter((s) => s.id !== alt.id));
       nachruecken.nimm(t, x);
