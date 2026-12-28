@@ -672,6 +672,25 @@
   overflow: auto;
   padding: 0;
 }
+.tsp-heimat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(0.6 * var(--tsu));
+  margin-top: calc(0.6 * var(--tsu));
+}
+.tsp-heimat button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--bc-gold);
+  cursor: pointer;
+}
+.tsp-heimat button:hover {
+  color: #fff;
+}
 .tsp-in {
   min-height: 100%;
   padding: calc(0.7 * var(--tsu)) calc(0.9 * var(--tsu));

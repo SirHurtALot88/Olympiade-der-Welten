@@ -1,4 +1,5 @@
 "use client";
+import { merkeKartenZiel } from "@/lib/welt/karten-sprung";
 import { spieltagNummer, spieltagText } from "@/lib/season/spieltag-kennung";
 import { istNurErstesEintragenDesTeams, type MarktStand } from "@/lib/foundation/tabs/markt-wechsel";
 import { ARENA_ZWEITE_DISZIPLIN_EREIGNIS } from "@/lib/foundation/battle-arena/arena-spielende";
@@ -13539,6 +13540,10 @@ export function useFoundationShellRouterBodyScope({
       else setFoundationView(bereich === "finanzen" ? "finances" : "marketing", setActiveView, { push: true });
     },
     onOpenMarkt: () => setFoundationView("marketV2", setActiveView),
+    onOpenWeltkarte: (ortId: string) => {
+      merkeKartenZiel(ortId);
+      setFoundationView("weltkarte", setActiveView, { push: true });
+    },
     // Forderungen sichtbar (O21): die Knoepfe der Team-Seite rufen die vorhandenen Wege auf (Trainingsmodus setzen, Wunsch im Postfach erledigen).
     onTrainingModus: (playerId: string, modus: "leicht" | "mittel" | "hart") => setPlayerTrainingMode(playerId, modus),
     onForderungAblehnen: (playerId: string) => forderungTrainingswunschAblehnen(playerId),

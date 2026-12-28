@@ -8,6 +8,7 @@
  * noch das aktive Team. Erklärungen stehen als Hover (`title`), nicht als Fließtext. Alle Zahlen kommen aus
  * `lib/foundation/team-ueberblick-modell.ts` (dort steht, aus welcher Rechenstelle welche Zahl stammt).
  */
+import { heimatVon } from "@/lib/welt/klub-heimat";
 import { useState, type CSSProperties } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -125,12 +126,14 @@ export type TeamUeberblickProps = {
   onClose: () => void;
   onOpenPlayer: (playerId: string, activePlayerId: string) => void;
   onOpenTeam?: (teamId: string) => void;
+  onOpenWeltkarte?: (ortId: string) => void;
   portraitVon: (playerId: string) => { src: string | null; initials: string } | null;
   logoVon: (teamId: string) => { src: string | null; initials: string };
 };
 
-export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, fin, saisonNr, team, heute, onClose, onOpenPlayer, onOpenTeam, portraitVon, logoVon }: TeamUeberblickProps) {
+export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, fin, saisonNr, team, heute, onClose, onOpenPlayer, onOpenTeam, onOpenWeltkarte, portraitVon, logoVon }: TeamUeberblickProps) {
   const logo = getTeamLogoModel(team, { variant: "thumb" });
+  const heimat = heimatVon(modell.teamId);
   const spalten = {
     name: { wert: (z: UeberblickKaderZeile) => z.name, standard: "auf" as const },
     ovr: { wert: (z: UeberblickKaderZeile) => z.ovrLiga ?? z.ovr },
@@ -176,6 +179,13 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
             <p>
               <span>Olympiade</span>
               {modell.ligaName ? <span>{modell.ligaName}</span> : null}
+              {heimat && onOpenWeltkarte ? (
+                <span>
+                  <button type="button" className="tue-heimat" onClick={() => onOpenWeltkarte(heimat.id)} data-testid="team-heimat" title="Auf der Weltkarte zeigen">
+                    Heimat: {heimat.name} ›
+                  </button>
+                </span>
+              ) : null}
               <span title="Fremdes Team: nur Lesemodus, verdeckte Werte bleiben im Scouting-Nebel">Lesemodus</span>
             </p>
           </div>
