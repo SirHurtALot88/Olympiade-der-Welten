@@ -15,7 +15,7 @@ import { folgenMarkenVon } from "@/lib/ereignisse/texte";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 
 import AufschubKnopf, { versprechenAusGespraech } from "./AufschubKnopf";
-import { folgeVorab, haeltUndZieht, soTicktEr, type Zug } from "./gespraech-modell";
+import { FOLGEN_VORAB_ZEIGEN, folgeVorab, haeltUndZieht, soTicktEr, steckbrief, type Zug } from "./gespraech-modell";
 import "@/components/foundation/broadcast/broadcast.css";
 import "./gespraech.css";
 
@@ -134,7 +134,7 @@ export default function GespraechFenster({
           ) : null}
           <div className="gz-name">
             <b>{spieler.name}</b>
-            <span>{spieler.className}</span>
+            <span>{steckbrief(gameState, eintrag, spieler)}</span>
           </div>
         </div>
         {art.kopf ? (
@@ -151,7 +151,7 @@ export default function GespraechFenster({
           <>
             <div className="gz-optionen" role="radiogroup" aria-label="Antworten">
               {optionen.map((o) => {
-                const folge = folgeVorab(spieler, eintrag, o);
+                const folge = FOLGEN_VORAB_ZEIGEN ? folgeVorab(spieler, eintrag, o) : null;
                 const bezahlbar = istBezahlbar(gameState, eintrag.teamId, o);
                 return (
                   <button
@@ -159,7 +159,7 @@ export default function GespraechFenster({
                     type="button"
                     role="radio"
                     aria-checked={wahl === o.id}
-                    className={`gz-option${wahl === o.id ? " gz-gewaehlt" : ""}`}
+                    className={`gz-option${folge ? "" : " gz-ohne-folge"}${wahl === o.id ? " gz-gewaehlt" : ""}`}
                     onClick={() => setWahl(o.id)}
                     disabled={schreibgeschuetzt || !bezahlbar || laeuft}
                     data-testid={`gespraech-option-${o.id}`}
@@ -168,10 +168,12 @@ export default function GespraechFenster({
                       <b>{o.label}</b>
                       <small>{o.id === "gebaeude" ? `Trainingszentrum auf ${o.detail}.` : o.detail}</small>
                     </span>
-                    <span className="gz-folge">
-                      <b className={`gz-${folge.ton}`}>{folge.kopf}</b>
-                      <small>{bezahlbar ? folge.satz : "Dafür reicht die Kasse nicht."}</small>
-                    </span>
+                    {folge || !bezahlbar ? (
+                      <span className="gz-folge">
+                        {folge ? <b className={`gz-${folge.ton}`}>{folge.kopf}</b> : null}
+                        <small>{bezahlbar ? folge?.satz : "Dafür reicht die Kasse nicht."}</small>
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -180,9 +182,11 @@ export default function GespraechFenster({
               <span>
                 {fehler
                   ? "Das hat nicht geklappt. Schließe das Gespräch und öffne es noch einmal."
-                  : bisSpieltag != null
+                  : bisSpieltag != null && FOLGEN_VORAB_ZEIGEN
                     ? `Er sagt es dir unter vier Augen. Sagst du bis Spieltag ${bisSpieltag} nichts, ist er etwas enttäuscht.`
-                    : "Er sagt es dir unter vier Augen."}
+                    : bisSpieltag != null
+                      ? `Er sagt es dir unter vier Augen und wartet bis Spieltag ${bisSpieltag}.`
+                      : "Er sagt es dir unter vier Augen."}
               </span>
               <button type="button" className="gz-ok" onClick={() => void sende()} disabled={!gewaehlt || laeuft || schreibgeschuetzt} data-testid="gespraech-antworten">
                 {gewaehlt ? gewaehlt.label : "Antwort wählen"}

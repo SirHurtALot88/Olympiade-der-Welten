@@ -2,13 +2,31 @@
  * DAS GESPRAECH, Anzeige (Lebendige Welt Schritt 5b): Texte und Gruende zum Brief S91. Rechnet keine Regel neu: die Gruende kommen aus
  * `spielerUrteil` (Zwei Ja, Modus "bleiben"), die Folgen aus den Antworten des Briefs. Keine Moral- oder Charakterzahlen.
  */
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag, EreignisOption } from "@/lib/ereignisse/typen";
+import { hatEgoAnspruch, rolleMitEgo, rolleNachRang, rollenInfo, rollenNameFuer } from "@/lib/market/kaderrolle";
 import { charakterVon } from "@/lib/morale/beschwerde-vergleich";
 import { spielerUrteil } from "@/lib/wechsel/zwei-ja";
 import { spielerFaktenAus } from "@/lib/wechsel/zwei-ja-spielstand";
 
 const c = (x: number) => `${x.toLocaleString("de-DE", { maximumFractionDigits: 2 })} C`;
+
+/**
+ * EINE STELLE: `false` zeigt im Gespraech keine Folgen vor der Wahl (dann wie jeder Brief nach Chris 23.12.). Chris hat noch nicht
+ * entschieden.
+ */
+export const FOLGEN_VORAB_ZEIGEN: boolean = true;
+
+/** „Rogue, 25 Jahre, Stammspieler“: die versprochene Rolle, sonst die nach seinem Platz im Kader. */
+export function steckbrief(gameState: GameState, eintrag: EreignisEintrag, player: Player): string {
+  const kader = gameState.rosters.filter((r) => r.teamId === eintrag.teamId);
+  const ich = kader.find((r) => r.playerId === player.id);
+  const platz = Number(eintrag.kacheln?.find((k) => k.label === "Platz im Kader")?.wert.split(" und ")[0]);
+  const rolle = ich?.rollenVersprechen?.rolle ?? (platz > 0 ? rolleMitEgo(rolleNachRang(platz, kader.length), hatEgoAnspruch(player)) : null);
+  const alter = alterVonSpieler(gameState, player.id);
+  return [player.className, alter != null ? `${alter} Jahre` : null, rolle ? rollenNameFuer(rollenInfo(rolle).name, player) : null].filter(Boolean).join(", ");
+}
 
 export type Zug = { id: string; satz: string; staerke: 1 | 2 | 3 };
 
