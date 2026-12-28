@@ -10,7 +10,7 @@
 
 ## Grundsatz: keine harten Deckel (Chris, 20.12.)
 
-- **Keine Hardcaps.** Alles dynamisch, über Bremsen und Boosts ausbalanciert; Ausreißer sind gewollt (Wunderkinder explodieren, andere werden nur ordentlich, nicht jeder erreicht sein Potenzial). Jedes neue Spiel entwickelt sich anders, auch der Draft (`docs/design/spiel-bibel.md`, Abschnitt „Grundsatz“).
+- **Keine Hardcaps.** Alles dynamisch, über Bremsen und Boosts ausbalanciert; Ausreißer sind gewollt (Wunderkinder explodieren, andere werden nur ordentlich, nicht jeder erreicht sein Potenzial). Jedes neue Spiel entwickelt sich anders, auch der Draft (`spiel-bibel.md`, „Grundsatz“).
 
 ## Server und Spielstände (Details: `docs/regeln/server-betrieb.md`)
 
@@ -18,9 +18,9 @@ Die Olympiade läuft **ausschließlich** auf dem Hetzner-Server `OlympiadeServer
 App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo dort `/root/Olympiade-der-Welten`, Spielstand `/app/data/persistence/oly-app.sqlite` (Volume `oly-data`), `deploy/hetzner/docker-compose.yml`, Dienst `oly-app`. Zugang und `deploy/hetzner/.env` hat Chris, nie im Repo.
 - **Per SSH kommen Agenten nicht an den Server, per HTTPS schon**. Vor „komme nicht ran“ neu messen. Die App steht hinter `/login`. **Kein Agent nutzt Mitspieler-Konten:** ansehen mit Prüfer-Token, schreibend testen nur mit Chris' Ja (`server-betrieb.md`, „Eigene Passwörter“).
 - **Befehle für Chris immer ohne nachgestellte `#`-Kommentare** (seine Shell ist zsh); Erklärungen in den Fließtext.
-- **Spielstände holen:** `git fetch origin live-save`, dann `git show origin/live-save:data/online-saves/hetzner-live.sqlite.gz > /tmp/abbild.gz`, `gunzip -c /tmp/abbild.gz > /tmp/abbild.sqlite`, Werkzeuge mit `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite` auf die **Kopie** richten. Macht der SessionStart-Hook.
+- **Spielstände holen:** `git fetch origin live-save`, dann `git show origin/live-save:data/online-saves/hetzner-live.sqlite.gz > /tmp/abbild.gz`, `gunzip -c /tmp/abbild.gz > /tmp/abbild.sqlite`, Werkzeuge mit `OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite` auf die **Kopie** richten. Macht der Start-Hook.
 - **Chris' In-Game-Meldungen** (Flagge im Spiel) liegen auf dem Branch `bug-reports`: `git fetch origin bug-reports`, `git ls-tree -r --name-only origin/bug-reports`, `git show origin/bug-reports:data/bug-reports/<datei>.json`. Vor jeder Runde einmal lesen (`docs/BUGFIXING_AGENT.md`).
-- **Zuerst prüfen:** `npx tsx scripts/pruefe-spiegel-frische.ts`. Reparatur nur durch Chris auf dem Server: `bash deploy/hetzner/spiegel-reparieren.sh`.
+- **Zuerst:** `npx tsx scripts/pruefe-spiegel-frische.ts`. Reparatur nur durch Chris auf dem Server: `bash deploy/hetzner/spiegel-reparieren.sh`.
 - **`npm run dev` lokal nur so:** `OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 npm run dev` (sonst pusht der Auto-Export Spielstände auf `main`).
 - **Sichtprüfung immer am aktuellen Spielstand** (Chris, 01.12.): Abbild aus `live-save` holen, Seiten als Chris' aktives Team ansehen, nicht an einem frischen Testspiel (Details `docs/regeln/ui-stil.md`).
 - **Zurückspielen auf den Server nur über `deploy/hetzner/pull-repaired-save.sh`** (WAL-Dateien!), Kader auffüllen nur über `deploy/hetzner/kader-auffuellen.sh` (ohne Schalter nur Bericht).
@@ -64,7 +64,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Training wirkt je Spieltag**, Ziel-Disziplin mit Primär-/Nebenweg, Matrix nur gelesen; Verletzte trainieren nicht. **Alter gibt es** (Chris, 18.12.; Stempel `alterRegel`). Vorlieben: je Saison 2 Lieblings-, 1 ungeliebte Disziplin (Stempel, `trainingsVorliebenAktivFuer`). **Leicht < Mittel < Hart immer** (Chris, 07.12.): der Intensitätswunsch ist nur ein kleiner Trainingsfaktor, wirkt über Moral (Stempel `trainingsWunsch`).
 - **Drei Punkte (Chris, 13.12.):** Ein Sieg in einer Disziplin mit 5 oder 6 Slots bringt 3 statt 2 Punkte (Remis 1, Niederlage 0); Bilanzspalte überall **3P-2P-U-N**, 5er/6er gold; Stempel `dreiPunkte` (`siegPunkteFuer`), Rückweg `OLY_DREI_PUNKTE=alt`.
 - **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 %, aus Ursachen, nicht Würfel. **Spiele zählen** (20.12.): Entfaltung 60 % fest, 40 % Einsatz (`entfaltungEinsatz`, Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`). **Korridor** (21.12.): Welt-Schnitt der Stärke (`welt-staerke.ts`), Spitze eng; Stempel `entwicklungsRegel` „neu8“ (nur neue Spiele, **weiche Bremse statt Deckel**; Rückweg `OLY_ENTWICKLUNG=neu7`).
-- **Entwicklung wird immer über alle 200 Teams abgestimmt** (Chris, 28.12.; Wächter `ausland-entwicklung-verteilung`).
+- **Entwicklung über alle 200 Teams abstimmen** (28.12.; `ausland-entwicklung-verteilung`).
 - **Wachstum** (Chris, 22.12.): (Training + Leistung nach MVS-Rang der Klasse) × Alter × Potenzial, kein eigener Talentposten; Stempel `wachstumsFormel`, nur neue Spiele (`docs/regeln/wachstums-formel.md`).
 
 ## Wirtschaft: harte Vorgaben (Wortlaut, Stempel und Rückwege in `docs/regeln/wirtschaft.md`)
@@ -78,7 +78,7 @@ Neue Regeltexte: `docs/regeln/wirtschaft.md`, „Kurzregeln aus der Wurzel“.
 - **Transfer-Bilanz:** nur kleines Vertrauen, nie Strafe oder Sperre. **Gebäude haben Bauzeit** (Arena-Ausbauten nicht); `gebaeude-werte.md` (Geld).
 - **Kisten: nur für Ruhm oder als Belohnung, nie für Geld**.
 - **Vertragswert W** (`lib/contracts/vertragswert.ts`), Laufzeit 1–5, **keine Rollen-Etiketten**. Verlängern: `frueh-verlaengern.md`, `vertrags-mitte.md`.
-- **Forderung aus der Lage des Spielers, keine Pauschalen** (höchstens ±30 %; 28.12., neue Spiele; `forderung-aufschlag.md`).
+- **Forderung nach Lage, nie pauschal** (±30 %; 28.12.; `forderung-aufschlag.md`).
 - **Gehaltsanzeige:** groß je Saison, klein je Spieltag. Einheit C. Kaderstärke: die besten 6. Messläufe: 32 KI-Teams von Anfang an.
 - **Rangregel:** Rang 1 ist immer der beste (bei Kosten das günstigste Team).
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren/Filtern verraten nichts; Marktwert Fremder = Spanne. Scouting: neue Spiele Punkte statt Gebühren (`scouting-kraft.md`, Stempel `scoutKraft`), alte Stände: erster Auftrag gratis, weitere kosten.
@@ -115,7 +115,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 
 - **Keine neuen PixelLab-Figuren oder -Animationen ohne ausdrückliche Chris-Freigabe für genau diesen Fall** (auch nicht „nur probeweise“); fehlende Pose vorschlagen mit Umfang- und Kostenschätzung. Requisiten, Kulissen, VFX bleiben frei bestellbar.
 - **Eigener Kader (menschliche Teams): alle Figuren mit Basis-Animationen immer vorhanden**, ohne Rückfrage. **Reparaturen an bestehenden Animationen** (falsche Richtung, Drehung zur Kamera, doppelte Waffen) sofort nachbestellen, nie nur beschreiben.
-- **Jedes neue sichtbare Asset aus PixelLab** (keine OpenGameArt-/Kenney-Pakete, keine Canvas-Primitive, keine alten Szenen-HTMLs); **REMAKE statt Übertragung**; ein einheitlicher PixelLab-Stil für alle zwanzig Disziplinen. Herkunft in `quellen.json`.
+- **Jedes neue sichtbare Asset aus PixelLab** (keine OpenGameArt-/Kenney-Pakete, Canvas-Primitive, alten Szenen-HTMLs); **REMAKE statt Übertragung**; ein einheitlicher PixelLab-Stil für alle zwanzig Disziplinen. Herkunft in `quellen.json`.
 - **Bestellregeln:** Kosten vorher schätzen, `/balance` lesen, `usage.generations` protokollieren, **ein POST nie wiederholen**, `flock /tmp/pixellab-bestell.lock`, Stilprobe zuerst, nichts zur Laufzeit von PixelLab nachladen, alles lokal unter `public/sprites/`. Rahmen und Reserve in `docs/regeln/pixellab.md`.
 - Tod-Animationen passend zum Charakter (auch blutig/brutal), kein 0815-Umkippen.
 
@@ -133,7 +133,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 - **Agenten mergen selbst** (Chris, 10.11.): PR grün (CI durchgelaufen, `mergeable_state: clean`, keine offenen Findings), aus dem Draft nehmen und mergen; `auto-deploy.sh` rollt `main` automatisch aus.
 - **CI-Weiche:** ein Push/PR nur mit Kartenschmiede-Dateien (`scripts/ci-nur-kartenschmiede.sh`) fährt nur den Job `kartenschmiede`; nur `apps/LEC`/`docs/enterich-cards` nur `lec`. **Jeder neue CI-Job braucht sie** (`needs: weiche`, `if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}`), sonst wird `tests/kartenschmiede.test.ts` rot.
 - **CI-Stufen** (22.12., `docs/regeln/arbeitsweise.md`): PRs schnell (Auswahl), Kern-/Infra-Dateien oder Label `volle-ci` voll (Entwürfe nur mit Label); `test-and-smoke` wartet auf alle Jobs; nach Merge ohne volle Prüfung die `main`-CI ansehen.
-- Speicher ist knapp, Vitest nur gezielt: `npx vitest run <datei> --pool=forks --maxWorkers=2`.
+- Speicher knapp, Vitest nur gezielt: `npx vitest run <datei> --pool=forks --maxWorkers=2`.
 
 ## Fachregeln (nur lesen, wenn das Thema dran ist)
 
