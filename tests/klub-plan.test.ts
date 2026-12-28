@@ -14,6 +14,7 @@ import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { nebelKasseFuerBrowser, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 import { TEAM_GENERAL_MANAGER_PROFILES } from "@/lib/foundation/team-general-managers";
+import { stempleKiFensterPlanNeuesSpiel } from "@/lib/resolve/ki-fenster-plan";
 import { klubPlanRegelFuer, stempleKlubPlanRegel, stempleKlubPlanRegelNeuesSpiel } from "@/lib/resolve/klub-plan";
 import { stempleSaisonKalenderNeuesSpiel } from "@/lib/resolve/saison-kalender";
 import { stempleTransferMitte } from "@/lib/resolve/transfer-mitte";
@@ -231,6 +232,33 @@ describe("Klub-Plan", () => {
     expect(frei(ohne)).toBeLessThan(200);
     expect(frei(preseason)).toBeGreaterThan(300);
     expect(frei(preseason)).toBeLessThanOrEqual(400);
+
+    // Mit den Marktrunden bleibt der Sicherheitsboden liegen (mit winzigen Gehältern, damit er über der Plan-Reserve liegt).
+    const mitRunden = stempleKiFensterPlanNeuesSpiel({ ...preseason, rosters: preseason.rosters.map((r) => (r.teamId === "K-REICH" ? { ...r, salary: 0.1 } : r)) });
+    const boden = berechneVorstandBudgetStand(mitRunden, "K-REICH").bau.sicherheitsboden;
+    expect(boden).toBeGreaterThan(klubPlanReserveFuer(mitRunden, "K-REICH"));
+    expect(frei(mitRunden)).toBeCloseTo(400 - boden, 1);
+    // Knapp über dem Boden hilft auch ein großer normaler Topf nicht darunter.
+    const knapp = { ...mitRunden, teams: mitRunden.teams.map((t) => (t.teamId === "K-REICH" ? { ...t, cash: boden + 1 } : t)) };
+    expect(frei(knapp)).toBeLessThanOrEqual(1.01);
+  });
+
+  it("Preseason mit Marktrunden: unter dem Pflichtkader gibt es trotz Sicherheitsboden Geld für Notkäufe", () => {
+    const knapp = stempleKiFensterPlanNeuesSpiel(
+      stempleSaisonKalenderNeuesSpiel(
+        mitRegel((s) => {
+          s.season = { ...s.season, id: "season-2", currentMatchday: 1, matchdayIds: Array.from({ length: 10 }, (_, i) => `season-2-matchday-${i + 1}`) };
+          s.seasonState = { ...s.seasonState, seasonId: "season-2", matchdayResults: [] };
+          s.matchdayState = { matchdayId: "season-2-matchday-1", status: "open", resolvedFixtureIds: [] } as never;
+          s.teams = s.teams.map((t) => (t.teamId === "K-REICH" ? { ...t, cash: 5 } : t));
+          for (const r of s.rosters) if (r.teamId === "K-REICH") r.salary = 10;
+          s.rosters = s.rosters.filter((r) => r.teamId !== "K-REICH").concat(s.rosters.filter((r) => r.teamId === "K-REICH").slice(0, 3));
+        }),
+      ),
+    );
+    const stand = berechneVorstandBudgetStand(knapp, "K-REICH");
+    expect(stand.bau.sicherheitsboden).toBeGreaterThan(5);
+    expect(stand.investition.frei).toBeGreaterThan(0);
   });
 
   const mitManager = (archetype: string, extra?: (s: GameState) => void) =>

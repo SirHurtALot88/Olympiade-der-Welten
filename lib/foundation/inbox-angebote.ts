@@ -17,6 +17,7 @@ import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib
 import { angebotsTischMoeglich } from "@/lib/foundation/angebots-tisch-ruf";
 import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
 import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
+import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { vermittlerWechselTermin } from "@/lib/market/vermittler-stand";
 import { vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
@@ -118,7 +119,7 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
   } else if (rolle === "verkaeufer") {
     titel = offen ? `${kaeufer} bietet ${gebot} für ${name}` : `Angebot von ${kaeufer} für ${name}: ${statusText}`;
     text = offen
-      ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er ${marktRundeVon(input.gameState) != null ? "am Ende dieser Runde der Marktwoche" : "im nächsten Transferfenster (Saisonmitte oder Saisonwechsel)"} zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.${warnSatz}`
+      ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er ${marktRundeVon(input.gameState) != null ? "am Ende dieser Runde der Marktwoche" : isTransferSellPhaseOpen(input.gameState) ? "sofort" : "im nächsten Transferfenster (Saisonmitte oder Saisonwechsel)"} zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.${warnSatz}`
       : `${name}, ${kaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${statusText}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
   } else if (konkurrenz) {
     titel = `Konkurrenz um ${name}`;

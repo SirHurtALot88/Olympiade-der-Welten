@@ -1049,7 +1049,11 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     // KI_GELD_NUTZEN (Chris 22.12.: „für den Draft ist alles freigegeben, bis auf den Sicherheitsanteil“): kein Ablöse-Topf im Startdraft, nur die Kasse über dem Sicherheitsanteil.
     if (draftPuffer && gedeckelt) return Math.max(0, cash - (gmRuecklage ?? ruecklageErg.ruecklage) - saisonKreditReserve);
     let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
-    if (preseasonReserve != null) return Math.max(frei, cash - preseasonReserve - saisonKreditReserve);
+    if (preseasonReserve != null) {
+      const offen = Math.max(frei, cash - preseasonReserve - saisonKreditReserve);
+      // Mit `kiFensterPlan` (28.12.) endet das am Sicherheitsboden des Vorstands. Wem Spieler zum Pflichtkader fehlen, dem gibt die Kaderpflicht-Freigabe weiter unten das Geld für die Notkäufe.
+      return kiFensterPlanAktivFuer(gameState) ? Math.min(offen, Math.max(0, cash - ruecklageZiel - gehaltspuffer - saisonKreditReserve)) : offen;
+    }
     if (winterSpielraum != null) return Math.max(Math.min(frei, cash - saisonKreditReserve), winterAnteil);
     if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
     if (gedeckelt && (alle || q0 > 1 + 1e-9)) {

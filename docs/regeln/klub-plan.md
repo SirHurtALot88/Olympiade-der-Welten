@@ -86,6 +86,9 @@ Nur neue Spiele mit diesem Stempel, Saisonkalender und Transfer-Wechsel; Rückwe
   (`kaufWartetAufPreseason`, `KB_PRESEASON_ANTEIL` 0,5; je Stand, Saison und Klub gewürfelt).
 - **Topf:** In der Preseason ab Saison 2 gibt der Vorstand einem KI-Klub die Kasse über der Plan-Reserve (`lib/ai/klub-plan-reserve.ts`) abzüglich
   Saison-Kredit frei, wie im Startdraft. Ein größerer normaler Topf bleibt. Menschen (auch delegiert) sind nicht betroffen.
+- **Sicherheitsboden bleibt (28.12., mit Stempel `kiFensterPlan`):** frei ist nie mehr als die Kasse über Rücklage und Gehaltspuffer des Vorstands,
+  auch nicht aus dem normalen Topf. Chris: „Ich hoffe, damit ist jetzt nicht auch der Sicherheitspuffer gemeint.“ Ausnahme ist die bestehende
+  Kaderpflicht-Freigabe: wem Spieler zum Pflichtkader fehlen, der bekommt deren Kosten auch aus dem Puffer.
 
 ## Wintermarkt (Koordinator 27.12.: „die kleinere Reserve nehmen, je Klubtyp verschieden, kein Klub ins Minus“)
 
