@@ -52,15 +52,31 @@ Die Schwellen (Ego ab 60, Talent ab 20 Punkten Abstand) sind an dieser Verteilun
 - Das Potenzial ist im API-Paket der Vorschau über `baseExpectedSalary` und `demandMultiplier` rückrechenbar; die Oberfläche zeigt nur das Wort.
 - Einschalten (`OLY_VERHANDLUNG=neu` plus die Unterschalter) braucht Chris' Ja und die Wirkung auf Apron und Sponsor-Topf (Aufschläge erhöhen die Gehaltssumme).
 
-## Leistungs-Gehalt und Vertrags-Charakter (28.12., Vertragspoker Schritt 1)
+## Persönliche Forderung und Vertrags-Charakter (28.12., Vertragspoker Schritt 1)
 
 Chris 28.12. wörtlich: „muss nicht unbedingt im laufenden Spiel ankommen. Ich mache ja eh ein neues.“
 
 - **Stempel** `leistungsGehaltRegel` (`OLY_LEISTUNGS_GEHALT`, Rückweg `alt`, Notbremse `alt-sofort`), **nur neu angelegte Spiele**. Unabhängig vom Oberschalter `OLY_VERHANDLUNG`.
-- **Aufschlag:** am Saisonende Rangliste nach Saisonpunkten (unsere beiden Ligen zusammen, jeder Kontinent für sich). Beste 3 %: +30 %, bis 25 % gerade auf null (`LEISTUNGS_GEHALT`).
-- **Ausgleich:** alle anderen verlangen `rest` mal so viel (rund 0,83 bis 0,85), sodass die Forderungen aller Spieler unter Vertrag in der Welt gleich bleiben.
-- **Fest je Saison:** gerechnet nur im Saisonabschluss (`aktualisiereLeistungsGehalt`), vor den neuen Auslandsverträgen. In Saison 1 gibt es noch keinen Aufschlag.
-- **Eine Rechenstelle:** `gehaltskurveFaktorFuer` (gilt damit für Mensch, KI-Klubs und Ausland). Gespeichert: `seasonState.leistungsGehalt` (nur die obere Rangliste, rund 18 KB, je Saison ersetzt).
+- Chris 28.12. 14:25 wörtlich: „und warum sollte es übheruapt paushcale aufschläge oder abschläge geben in der situation? hängt das nicht sehr stark vom spieler ab und der position in der er sich befindet sowohl im team als auch sportlich etc?“ Die erste Fassung (+30 % für die Besten nach Rang, Abschlag für alle anderen) ist damit entfallen.
+- **Persönliche Forderung** (`lib/contracts/leistungs-gehalt.ts`): Marktpreis als Basis, darauf nur die eigene Lage, je klein, zusammen höchstens ±30 %:
+  - Leistung: Punkte-Rang der Saison gegen Marktwert-Rang (−10 bis +12 %).
+  - Bedeutung: Abstand zum Ersatz in seinen stärksten Disziplinen im eigenen Kader (−8 bis +12 %); zählt nach einem Klubwechsel nicht mehr.
+  - Alternativen: Anteil der Klubs (Ligen und Ausland), die ihn brauchen und bezahlen könnten (−6 bis +8 %).
+  - Kaum gespielt: −5 % (nur unsere Ligen). Vertrag läuft mit der Saison aus: +5 %.
+- **Nicht doppelt:** Ego, Talent, Interessenten, Moral, Charakter und Teamfit stecken schon in der Verhandlung; Alter und Potenzial über die Laufzeit rechnet `alterLaufzeitRegel`.
+- **Aufstrebende Talente** (klares Potenzial, bis 27) bekommen nie weniger als den Marktpreis.
+- **Ausgleich:** eine Korrektur für alle gleich (nicht nach Rang), sodass die Forderungen der Welt in Summe gleich bleiben.
+- **Fest je Saison:** gerechnet nur im Saisonabschluss (`aktualisiereLeistungsGehalt`), vor den neuen Auslandsverträgen. In Saison 1 gibt es noch nichts.
+- **Eine Rechenstelle:** `gehaltskurveFaktorFuer` (Mensch, KI, Ausland). Gespeichert: `seasonState.leistungsGehalt`, je Saison ersetzt. Die 2 bis 3 stärksten Gründe stehen als Satz im Verhandlungsfenster (`lageSatz`).
 - **L2** (Leistung bei Verlängerung) entfällt, solange die Regel gilt.
+
 - **Vertrags-Charakter** (`lib/persoenlichkeit/vertrags-charakter.ts`): aus den Persönlichkeitswerten, nichts gespeichert. LOY ≥ 66 Treue Seele, LOY ≤ 36 Söldner, EHR ≥ 72 Titeljäger, LOY ≤ 56 mit Flexible/Fearless/Gambler/Renegade/Resourceful Weltenbummler, sonst Profi (ohne Etikett). Kopf der Spielerakte, fremde Spieler erst nach dem Scouting. Noch ohne Wirkung auf Entscheidungen (Schritt 4).
-- Tabelle an einem Saisonende-Stand: `npx tsx scripts/leistungs-gehalt-tabelle.ts --abbild <kopie.sqlite>`; Tests `tests/leistungs-gehalt.test.ts`.
+- Beispiele und Summen an einem Saisonende-Stand: `npx tsx scripts/leistungs-gehalt-tabelle.ts --abbild <kopie.sqlite>`; Tests `tests/leistungs-gehalt.test.ts`.
+
+## Alter und Laufzeit im Preis (28.12., Stempel `alterLaufzeitRegel`)
+
+- **Nur neu angelegte Spiele**, `OLY_ALTER_LAUFZEIT=alt` / `alt-sofort`. Rechnung `lib/contracts/alter-laufzeit.ts`.
+- Der Preis je Laufzeit ist der Schnitt der Vertragsjahre nach demselben Altersverlauf wie die Entwicklung; Junge mit Luft nach oben kosten auf lange Sicht mehr. Verbleibende Karrierejahre werden nie genannt.
+- Wer nachlässt: KI bietet höchstens 2 Saisons.
+- Ein Star, der unter seiner Forderung bleibt, bindet sich nur 1 bis 2 Saisons; 3 bis 5 sind ausgegraut.
+- Tests `tests/alter-laufzeit.test.ts`, Tabelle `scripts/alter-laufzeit-tabelle.ts`.

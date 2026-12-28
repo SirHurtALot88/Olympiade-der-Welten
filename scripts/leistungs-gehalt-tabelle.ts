@@ -1,8 +1,8 @@
 /**
- * TABELLE ZUM LEISTUNGS-GEHALT (28.12., `docs/regeln/forderung-aufschlag.md`): Forderungen vorher und nachher an einem Saisonende-Stand,
- * je Rang im Kader, Summe je Klub und Welt, wer seine besten sechs noch bezahlen kann. Kein Messlauf: nur Lesen und Rechnen an einer KOPIE.
+ * BEISPIELE ZUR PERSOENLICHEN FORDERUNG (28.12., `docs/regeln/forderung-aufschlag.md`): Forderungen vorher und nachher an einem Saisonende-Stand:
+ * Summe der Welt, Verteilung, sechs echte Beispiele mit Gruenden, Speicher und Rechenzeit. Kein Messlauf: nur Lesen und Rechnen an einer KOPIE.
  *
- *   npx tsx scripts/leistungs-gehalt-tabelle.ts --abbild /tmp/abbild.sqlite [--max 0.2]   (--max: anderen größten Aufschlag durchrechnen)
+ *   npx tsx scripts/leistungs-gehalt-tabelle.ts --abbild /tmp/abbild.sqlite 
  */
 import { copyFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,18 +24,15 @@ process.env.OLY_AUTO_EXPORT_PUSH = "0";
 const summe = (x: number[]) => x.reduce((a, b) => a + b, 0);
 const median = (x: number[]) => [...x].sort((a, b) => a - b)[Math.floor(x.length / 2)] ?? 0;
 const pct = (a: number, b: number) => `${b ? ((a / b - 1) * 100).toFixed(1) : "0"} %`;
-const z = (x: number) => x.toFixed(1);
+const z = (x: number) => x.toFixed(2);
 
 async function main() {
   const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
-  const { aktualisiereLeistungsGehalt, leistungsPunkte } = await import("@/lib/contracts/leistungs-gehalt-spielstand");
-  const { leistungsZuschlaege, LEISTUNGS_GEHALT } = await import("@/lib/contracts/leistungs-gehalt");
-  if (process.argv.includes("--max")) (LEISTUNGS_GEHALT as { max: number }).max = Number(process.argv[process.argv.indexOf("--max") + 1]);
+  const { aktualisiereLeistungsGehalt, istAufstrebendesTalent } = await import("@/lib/contracts/leistungs-gehalt-spielstand");
+  const { lageSatz, leistungsGehaltLageFuer } = await import("@/lib/contracts/leistungs-gehalt");
   const { normaleGehaltsForderung } = await import("@/lib/contracts/normale-forderung");
-  const { vertragsCharakterVon } = await import("@/lib/persoenlichkeit/vertrags-charakter");
-  const { estimateTeamAnnualRevenue } = await import("@/lib/finance/loan-service");
-  const { einnahmenVon } = await import("@/lib/schatten/schatten-kern");
-  const { SCHATTEN_STAMM } = await import("@/lib/schatten/schatten-spielstand");
+  const { resolvePlayerEconomyContract } = await import("@/lib/foundation/player-economy-contract");
+  const { alterVonSpieler } = await import("@/lib/alter/lebenslauf");
 
   const save = createPersistenceService().getActiveSave();
   if (!save) throw new Error("Kein aktiver Spielstand im Abbild.");
@@ -46,71 +43,59 @@ async function main() {
   const alt: GameState = { ...roh, seasonState };
   // Die Regel gilt nur in neuen Spielen; hier wird sie für die Rechnung ab Saisonbeginn eingetragen.
   const stempel = { seasonId: seasonState.seasonId ?? alt.season.id, ursprung: "neu" as const, wechsel: [{ ab: null, format: "neu" as const }] };
+  const start = performance.now();
   const neu = aktualisiereLeistungsGehalt({ ...alt, seasonState: { ...seasonState, leistungsGehaltRegel: stempel } });
+  const dauer = performance.now() - start;
   const buch = neu.seasonState.leistungsGehalt;
   if (!buch) throw new Error(`Keine Punkte in ${alt.season.id}: Stand nach dem Saisonwechsel?`);
-  const zu = leistungsZuschlaege(buch);
-  console.log(`\nStand ${alt.season.id}: Ausgleich ${buch.rest} (die übrigen), ${zu.size} Spieler mit Aufschlag, Wertungen ${buch.gruppen.map((g) => g.n).join("/")}, Speicher ${(JSON.stringify(buch).length / 1024).toFixed(1)} KB`);
+  console.log(`\nStand ${alt.season.id}: Ausgleich für alle ${buch.ausgleich}, ${Object.keys(buch.je).length} Spieler, Speicher ${(JSON.stringify(buch).length / 1024).toFixed(1)} KB, Rechnung ${dauer.toFixed(0)} ms`);
 
-  const punkte = new Map(leistungsPunkte(alt).flatMap((m) => [...m]));
   const spieler = new Map(alt.players.map((p) => [p.id, p] as const));
-  const stamm = new Map(SCHATTEN_STAMM.map((s) => [s.id, s] as const));
-  type Klub = { name: string; welt: "Liga" | "Ausland"; ids: string[]; gehalt: number; einnahmen: number };
-  const klubs: Klub[] = alt.teams.map((t) => {
-    const r = alt.rosters.filter((x) => x.teamId === t.teamId);
-    return { name: t.name, welt: "Liga", ids: r.map((x) => x.playerId), gehalt: summe(r.map((x) => x.salary ?? 0)), einnahmen: estimateTeamAnnualRevenue(alt, t.teamId) };
+  const liga = new Map(alt.rosters.map((r) => [r.playerId, r] as const));
+  const zeilen = Object.keys(buch.je).flatMap((id) => {
+    const p = spieler.get(id);
+    if (!p) return [];
+    const lage = leistungsGehaltLageFuer(neu, id)!;
+    return [{ id, p, lage, vor: normaleGehaltsForderung(alt, p), nach: normaleGehaltsForderung(neu, p), mw: resolvePlayerEconomyContract({ player: p }).marketValue ?? 0, alter: alterVonSpieler(alt, id) ?? 0, hier: liga.get(id) }];
   });
-  for (const t of alt.schattenWelt?.teams ?? []) {
-    const s = stamm.get(t.id);
-    if (s) klubs.push({ name: s.name, welt: "Ausland", ids: t.spieler.map((v) => v.p), gehalt: summe(t.spieler.map((v) => v.g)), einnahmen: einnahmenVon(s, 1) });
-  }
-  const fAlt = new Map<string, number>();
-  const fNeu = new Map<string, number>();
-  for (const k of klubs) {
-    for (const id of k.ids) {
-      fAlt.set(id, normaleGehaltsForderung(alt, spieler.get(id)));
-      fNeu.set(id, normaleGehaltsForderung(neu, spieler.get(id)));
-    }
-  }
+  const summeVor = summe(zeilen.map((x) => x.vor));
+  const summeNach = summe(zeilen.map((x) => x.nach));
+  console.log(`Forderungen aller Spieler unter Vertrag: ${z(summeVor)} → ${z(summeNach)} (${pct(summeNach, summeVor)})`);
+  const faktoren = zeilen.map((x) => x.lage.faktor).sort((a, b) => a - b);
+  const q = (a: number) => faktoren[Math.floor(a * (faktoren.length - 1))];
+  console.log(`Faktor: 5. Perzentil ${q(0.05)}, Median ${q(0.5)}, 95. Perzentil ${q(0.95)}, kleinster ${q(0)}, größter ${q(1)}`);
 
-  for (const welt of ["Liga", "Ausland"] as const) {
-    const eigene = klubs.filter((k) => k.welt === welt && k.ids.length > 0);
-    const ids = eigene.flatMap((k) => k.ids);
-    console.log(`\n${welt}: ${eigene.length} Klubs, Forderungen Summe ${z(summe(ids.map((i) => fAlt.get(i)!)))} → ${z(summe(ids.map((i) => fNeu.get(i)!)))} (${pct(summe(ids.map((i) => fNeu.get(i)!)), summe(ids.map((i) => fAlt.get(i)!)))})`);
-    console.log("| Rang im Kader (nach Punkten) | Spieler | Forderung vorher (Schnitt) | nachher | Änderung |\n|---|---|---|---|---|");
-    const raenge: Array<[string, number, number]> = [["1", 0, 1], ["2–3", 1, 3], ["4–6", 3, 6], ["7–9", 6, 9], ["ab 10", 9, 99]];
-    for (const [label, von, bis] of raenge) {
-      const g = eigene.flatMap((k) => [...k.ids].sort((a, b) => (punkte.get(b) ?? 0) - (punkte.get(a) ?? 0)).slice(von, bis));
-      const a = summe(g.map((i) => fAlt.get(i)!)) / g.length;
-      const b = summe(g.map((i) => fNeu.get(i)!)) / g.length;
-      console.log(`| ${label} | ${g.length} | ${z(a)} | ${z(b)} | ${pct(b, a)} |`);
-    }
-    const jeKlub = eigene.map((k) => summe(k.ids.map((i) => fNeu.get(i)!)) / Math.max(1e-9, summe(k.ids.map((i) => fAlt.get(i)!))) - 1);
-    console.log(`Klubsumme: Änderung von ${(Math.min(...jeKlub) * 100).toFixed(1)} % bis ${(Math.max(...jeKlub) * 100).toFixed(1)} %, Mitte ${(median(jeKlub) * 100).toFixed(1)} %`);
-    // Budget: Einnahmen, auf die heutige mittlere Gehaltslast der Welt geeicht (die Schätzung selbst hat eine eigene Skala).
-    const last = median(eigene.filter((k) => k.einnahmen > 0).map((k) => k.gehalt / k.einnahmen));
-    const beste = (k: Klub) => [...k.ids].sort((a, b) => (punkte.get(b) ?? 0) - (punkte.get(a) ?? 0)).slice(0, 6);
-    for (const anteil of [0.7, 0.85, 1]) {
-      const n = (f: Map<string, number>) => eigene.filter((k) => summe(beste(k).map((i) => f.get(i)!)) <= anteil * last * k.einnahmen).length;
-      console.log(`Beste sechs passen in ${Math.round(anteil * 100)} % des Gehaltsrahmens: ${n(fAlt)} → ${n(fNeu)} von ${eigene.length}`);
-    }
-    const sechs = eigene.map((k) => ({ k, d: summe(beste(k).map((i) => fNeu.get(i)!)) - summe(beste(k).map((i) => fAlt.get(i)!)), a: summe(beste(k).map((i) => fAlt.get(i)!)) })).sort((x, y) => y.d / y.a - x.d / x.a);
-    console.log(`Beste sechs teurer: Mitte ${(median(sechs.map((s) => s.d / s.a)) * 100).toFixed(1)} %, am stärksten ${sechs.slice(0, 3).map((s) => `${s.k.name} +${z(s.d)} C (${((s.d / s.a) * 100).toFixed(0)} %)`).join(", ")}`);
+  // Sechs Beispiele aus unseren Ligen.
+  const hier = zeilen.filter((x) => x.hier);
+  const rang = new Map<string, number>();
+  for (const t of alt.teams) {
+    alt.rosters.filter((r) => r.teamId === t.teamId).map((r) => hier.find((x) => x.id === r.playerId)).filter((x) => x != null).sort((a, b) => b!.mw - a!.mw).forEach((x, i) => rang.set(x!.id, i + 1));
   }
-
-  const alle = [...fAlt.keys()];
-  console.log(`\nWelt: ${z(summe(alle.map((i) => fAlt.get(i)!)))} → ${z(summe(alle.map((i) => fNeu.get(i)!)))} (${pct(summe(alle.map((i) => fNeu.get(i)!)), summe(alle.map((i) => fAlt.get(i)!)))})`);
-  const diff = alle.map((i) => ({ i, d: fNeu.get(i)! - fAlt.get(i)! })).sort((a, b) => b.d - a.d);
-  const zeile = (x: { i: string }) => `| ${spieler.get(x.i)!.name} | ${z(punkte.get(x.i) ?? 0)} | ${z(spieler.get(x.i)!.marketValue ?? 0)} | ${z(fAlt.get(x.i)!)} | ${z(fNeu.get(x.i)!)} |`;
-  console.log("\n| Extremfälle (größter Sprung oben, größter Abschlag unten) | PP | Marktwert | vorher | nachher |\n|---|---|---|---|---|");
-  for (const x of [...diff.slice(0, 5), ...diff.slice(-3)]) console.log(zeile(x));
-  console.log(`Spieler über 2 × Marktwert: ${alle.filter((i) => fAlt.get(i)! > 2 * (spieler.get(i)!.marketValue ?? 0)).length} → ${alle.filter((i) => fNeu.get(i)! > 2 * (spieler.get(i)!.marketValue ?? 0)).length}`);
-  const typen = new Map<string, number>();
-  for (const p of alt.players) typen.set(vertragsCharakterVon(p), (typen.get(vertragsCharakterVon(p)) ?? 0) + 1);
-  console.log(`Charaktere (${alt.players.length}): ${[...typen].map(([k, n]) => `${k} ${Math.round((n / alt.players.length) * 100)} %`).join(", ")}`);
+  const mwSort = hier.map((x) => x.mw).sort((a, b) => a - b);
+  const p90 = mwSort[Math.floor(mwSort.length * 0.9)]!;
+  const punkt = (x: (typeof hier)[number], key: string) => x.lage.punkte.find((p) => p.key === key)?.wert ?? 0;
+  const bank = (x: (typeof hier)[number]) => punkt(x, "einsaetze") < 0;
+  const moral = new Map((alt.playerMoraleState ?? []).map((m) => [m.playerId, m.morale] as const));
+  const stimmung = (id: string) => moral.get(id) ?? 50;
+  const faelle: Array<[string, (typeof hier)[number] | undefined]> = [
+    ["Star", hier.filter((x) => x.mw >= p90 && x.alter <= 30).sort((a, b) => b.mw - a.mw)[0]],
+    ["Alternder Star", hier.filter((x) => x.alter >= 33).sort((a, b) => b.mw - a.mw)[0]],
+    ["Talent auf Kaderplatz 7 bis 10", hier.filter((x) => (rang.get(x.id) ?? 0) >= 7 && (rang.get(x.id) ?? 0) <= 10 && istAufstrebendesTalent(alt, x.p)).sort((a, b) => b.mw - a.mw)[0]],
+    ["Unersetzlicher Spezialist", hier.filter((x) => x.mw < p90).sort((a, b) => punkt(b, "bedeutung") - punkt(a, "bedeutung") || punkt(b, "alternativen") - punkt(a, "alternativen"))[0]],
+    ["Unzufriedener Bankspieler", hier.filter((x) => bank(x) && !istAufstrebendesTalent(alt, x.p)).sort((a, b) => stimmung(a.id) - stimmung(b.id) || b.mw - a.mw)[0]],
+    ["Fertiger Ergänzungsspieler", hier.filter((x) => x.alter >= 29 && (rang.get(x.id) ?? 0) >= 9 && !istAufstrebendesTalent(alt, x.p)).sort((a, b) => a.lage.faktor - b.lage.faktor)[0]],
+  ];
+  console.log("\n| Fall | Spieler (Alter, Kaderplatz) | Forderung vorher | nachher | Änderung | Gründe |\n|---|---|---|---|---|---|");
+  for (const [fall, x] of faelle) {
+    if (!x) {
+      console.log(`| ${fall} | keiner gefunden | | | | |`);
+      continue;
+    }
+    console.log(`| ${fall} | ${x.p.name} (${x.alter}, ${rang.get(x.id)}., Moral ${moral.get(x.id)?.toFixed(0) ?? "?"}) | ${z(x.vor)} | ${z(x.nach)} | ${pct(x.nach, x.vor)} | ${lageSatz(x.lage) ?? "keine eigenen Gründe"} |`);
+  }
 }
 
-main().catch((e) => {
-  console.error(e);
+main().catch((error) => {
+  console.error(error);
   process.exit(1);
 });

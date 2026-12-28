@@ -1,5 +1,6 @@
 "use client";
 
+import { lageSatz, leistungsGehaltLageFuer } from "@/lib/contracts/leistungs-gehalt";
 import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
 import { AbschlussKarteLaden, type AbschlussKontext } from "@/app/foundation/abschluss/AbschlussKarte";
 import type { ZusageVertrag } from "@/lib/market/kauf-zusage";
@@ -341,6 +342,8 @@ export default function VerhandlungsTisch(props: TischProps) {
   // VK entfaellt (Chris 21.12.): kein Verkaufswert in der Oberflaeche; "ablösefrei" nur, wo der Stempel `vkWeg` die Rechnung stellt.
   const gameState = useFoundationStateOptional()?.gameState ?? null;
   const vkWeg = vkWegAktivFuer(gameState);
+  const lage = leistungsGehaltLageFuer(gameState, playerId);
+  const lageBegruendung = lage ? lageSatz(lage) : null;
   const [laenge, setLaenge] = useState<number | null>(null);
   const [form, setForm] = useState<ContractShape | null>(null);
   const [gehalt, setGehalt] = useState<number | null>(null);
@@ -455,6 +458,8 @@ export default function VerhandlungsTisch(props: TischProps) {
   const fitPunkte = (neg.negotiationScoreBreakdown ?? []).find((e) => e.key === "team_fit")?.points ?? null;
   const forderung = neg.expectedSalary ?? null;
   const angebot = angebotAmTisch({ manuell, gehalt, angeboten: neg.offeredSalary ?? null, forderung });
+  // Vorzeitig unterschreibt niemand unter dem heutigen Gehalt: steht die Forderung dort, gibt es keinen Laufzeit-Nachlass zu zeigen.
+  const amBoden = Boolean(stand?.frueh) && forderung != null && props.aktuellesGehalt != null && forderung <= props.aktuellesGehalt + 0.02;
   // Anzeige = Regel (29.11., Fall Akali): „sein Wunsch“ ist die Wunschlaufzeit des Laufzeit-Fensters, nach dem auch „braucht mindestens X“
   // entscheidet — nie die rohe Vorliebe, die unter seiner Mindestlaufzeit liegen kann.
   const wunschLaenge = stand?.laufzeit?.wunsch ?? neg.contractPreference?.idealLength ?? null;
@@ -1030,15 +1035,18 @@ export default function VerhandlungsTisch(props: TischProps) {
                       // Ueber dem Moral-Limit ist eine Laufzeit nicht unterschreibbar: gesperrt, und dort steht auch kein „sein Wunsch“.
                       const ueberMoral = stand?.moralLimit != null && n > stand.moralLimit;
                       const zuKurz = n < mindestLaengeJetzt;
-                      const marke = zuKurz ? "zu kurz" : ueberMoral ? "zu lang" : b?.abgelehnt ? "nein" : b && b.aufschlagPct > 0 ? `+${Math.round(b.aufschlagPct * 100)} %` : null;
+                      // Stempel `alterLaufzeitRegel`: am Knopf steht Aufschlag und Alters-Schnitt zusammen; ein Star unter seiner Forderung bleibt fuer 3 bis 5 Saisons ausgegraut.
+                      const prozent = b ? Math.round(((1 + b.aufschlagPct) * b.alterFaktor - 1) * 100) : 0;
+                      const nurVoll = Boolean(b?.star) && n > 2 && manuell && angebot != null && forderung != null && angebot < forderung - 0.02;
+                      const marke = zuKurz ? "zu kurz" : ueberMoral ? "zu lang" : b?.abgelehnt ? "nein" : nurVoll ? "nur voll" : prozent !== 0 && !(prozent < 0 && amBoden) ? `${prozent > 0 ? "+" : "−"}${Math.abs(prozent)} %` : null;
                       return (
                         <button
                           key={n}
                           type="button"
-                          className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n && !ueberMoral && !zuKurz ? "wunsch" : ""} ${ueberMoral || zuKurz ? "gesp" : b?.abgelehnt ? "lz-nein" : marke ? "lz-auf" : ""}`}
+                          className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n && !ueberMoral && !zuKurz ? "wunsch" : ""} ${ueberMoral || zuKurz || nurVoll ? "gesp" : b?.abgelehnt ? "lz-nein" : marke ? "lz-auf" : ""}`}
                           onClick={() => { setLaenge(n); setAntwort(null); }}
                           disabled={beschaeftigt || ueberMoral || zuKurz}
-                          title={zuKurz && stand?.frueh ? `${pr.Er} hat noch Vertrag: die neue Laufzeit muss länger sein (mindestens ${stand.frueh.mindestLaufzeit} Saisons).` : zuKurz ? `Mitten in der Saison zählt die laufende mit: eine Verlängerung braucht mindestens ${IN_SAISON_MINDEST_LAUFZEIT} Saisons.` : ueberMoral ? `Wegen ${pr.sein("er")} Moral will ${pr.er} höchstens ${laufzeitKlammerText(gameState, stand?.moralLimit ?? 1)} unterschreiben — ${laufzeitKlammerText(gameState, n)} ist nicht unterschreibbar.` : `${laufzeitAuswahlText(gameState, n)}${b ? ` · ${laufzeitForderungSatz(b, gameState)}` : ""}`}
+                          title={nurVoll ? `Billiger bindet ${pr.er} sich nur 1 bis 2 Saisons. Für ${n} Saisons will ${pr.er} im Schnitt den vollen Preis, gern mit steigendem Gehalt.` : zuKurz && stand?.frueh ? `${pr.Er} hat noch Vertrag: die neue Laufzeit muss länger sein (mindestens ${stand.frueh.mindestLaufzeit} Saisons).` : zuKurz ? `Mitten in der Saison zählt die laufende mit: eine Verlängerung braucht mindestens ${IN_SAISON_MINDEST_LAUFZEIT} Saisons.` : ueberMoral ? `Wegen ${pr.sein("er")} Moral will ${pr.er} höchstens ${laufzeitKlammerText(gameState, stand?.moralLimit ?? 1)} unterschreiben — ${laufzeitKlammerText(gameState, n)} ist nicht unterschreibbar.` : `${laufzeitAuswahlText(gameState, n)}${b ? ` · ${laufzeitForderungSatz(b, gameState)}` : ""}`}
                           data-testid={`tisch-laufzeit-${n}`}
                         >
                           {n}<small>{marke ?? (n === 1 ? "Saison" : "Saisons")}</small>
@@ -1058,6 +1066,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                       ) : mindestLaengeJetzt > 1 ? (
                         <> Mitten in der Saison gehen mindestens {mindestLaengeJetzt} Saisons.</>
                       ) : null}
+                      {amBoden && stand.laufzeit.alterFaktor < 1 ? <> Vorzeitig geht {pr.er} nicht unter {pr.sein("")} heutiges Gehalt.</> : null}
+                      {stand.laufzeit.star ? <> Unter {pr.sein("er")} Forderung nur 1 bis 2 Saisons.</> : null}
                       <small> {stand.laufzeit.haltung === "fest" ? `Besteht auf ${pr.sein("er")} Länge.` : stand.laufzeit.haltung === "flexibel" ? "Bei der Länge flexibel." : ""}</small>
                     </div>
                   ) : null}
@@ -1073,6 +1083,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                   </div>
                 </div>
               </div>
+              {/* Persoenliche Forderung (`leistungsGehaltRegel`): die staerksten Gruende als Satz, ohne Regel nichts. */}
+              {lageBegruendung ? <div className="lz-satz" data-testid="tisch-lage-satz">{lageBegruendung}</div> : null}
               {plan.length > 0 && (
                 <>
                   <h4>Gehalt je Saison der Laufzeit</h4>

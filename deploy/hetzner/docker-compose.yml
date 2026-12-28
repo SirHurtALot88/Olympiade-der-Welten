@@ -817,6 +817,7 @@ services:
       # gehalts-nachlass (lib/resolve/gehalts-nachlass.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_GEHALTS_NACHLASS: ${OLY_GEHALTS_NACHLASS:-}
       OLY_LEISTUNGS_GEHALT: ${OLY_LEISTUNGS_GEHALT:-}
+      OLY_ALTER_LAUFZEIT: ${OLY_ALTER_LAUFZEIT:-}
       # verhandlungstisch (lib/resolve/verhandlungstisch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERHANDLUNGSTISCH: ${OLY_VERHANDLUNGSTISCH:-}
       # geld-rest (lib/resolve/geld-rest.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

@@ -1,38 +1,33 @@
 import { describe, expect, it } from "vitest";
 
-import { LEISTUNGS_GEHALT, leistungsGehaltFaktorFuer, leistungsZuschlag, type LeistungsGehaltBuch } from "@/lib/contracts/leistungs-gehalt";
-import { leistungsGruppe } from "@/lib/contracts/leistungs-gehalt-spielstand";
+import { lageAus, lageSatz, leistungsGehaltFaktorFuer, type LeistungsGehaltBuch } from "@/lib/contracts/leistungs-gehalt";
 import { leistungsGehaltAktivFuer, stempleLeistungsGehalt, stempleLeistungsGehaltNeuesSpiel } from "@/lib/resolve/leistungs-gehalt";
 import { vertragsCharakterText, vertragsCharakterVon } from "@/lib/persoenlichkeit/vertrags-charakter";
 
-const stand = (extra: Record<string, unknown> = {}) => ({ season: { id: "season-2" }, seasonState: { seasonId: "season-2", ...extra } }) as never;
-const buch: LeistungsGehaltBuch = { saison: "season-1", rest: 0.85, gruppen: [{ n: 100, ids: ["a", "b"] }] };
+const stand = (extra: Record<string, unknown> = {}) => ({ season: { id: "season-2" }, seasonState: { seasonId: "season-2", ...extra }, rosters: [{ playerId: "a", teamId: "A", contractLength: 3 }] }) as never;
+const buch: LeistungsGehaltBuch = { saison: "season-1", ausgleich: 1, je: { a: ["A", 10, 10, 4, 0, 0] } };
 
-describe("Leistungs-Gehalt", () => {
-  it("gibt den besten 30 % mehr und laeuft bis zum Viertel auf null", () => {
-    expect(leistungsZuschlag(0, 100)).toBeCloseTo(LEISTUNGS_GEHALT.max);
-    expect(leistungsZuschlag(14, 100)).toBeCloseTo(0.15);
-    expect(leistungsZuschlag(25, 100)).toBe(0);
-    expect(leistungsZuschlag(99, 100)).toBe(0);
+describe("Persoenliche Forderung", () => {
+  it("zaehlt Leistung, Bedeutung und Alternativen und nennt die Gruende", () => {
+    const lage = lageAus(["A", 10, 10, 4, 0, 0], 1, "A", 3);
+    expect(lage.faktor).toBeCloseTo(1.24);
+    expect(lageSatz(lage)).toContain("schwer zu ersetzen");
   });
 
-  it("haelt nur das obere Viertel nach Punkten fest, ohne Punkte zaehlt niemand", () => {
-    const punkte = new Map(Array.from({ length: 8 }, (_, i) => [`s${i}`, i] as const));
-    expect(leistungsGruppe(punkte)).toEqual({ n: 7, ids: ["s7", "s6"] });
-    expect(leistungsGruppe(new Map([["x", 0]]))).toBeNull();
+  it("bleibt bei hoechstens 30 % und vergisst Bedeutung und Einsaetze beim Klubwechsel", () => {
+    expect(lageAus(["A", 12, 12, 8, 0, 0], 1, "A", 1).faktor).toBeCloseTo(1.3);
+    expect(lageAus(["A", 0, 10, 0, -5, 0], 1, "B", 3).faktor).toBe(1);
+  });
+
+  it("ein aufstrebendes Talent bekommt nie weniger als den Marktpreis, ein fertiger Ersatzmann schon", () => {
+    expect(lageAus(["A", -5, -8, 0, -5, 1], 0.98, "A", 3).faktor).toBe(1);
+    expect(lageAus(["A", -5, -8, 0, -5, 0], 1, "A", 3).faktor).toBeCloseTo(0.82);
   });
 
   it("gilt nur in neu angelegten Spielen", () => {
-    const neu = stempleLeistungsGehaltNeuesSpiel(stand());
-    expect(leistungsGehaltAktivFuer(neu)).toBe(true);
-    const laufend = stempleLeistungsGehalt(stand());
-    expect(leistungsGehaltAktivFuer(laufend)).toBe(false);
-  });
-
-  it("rechnet Aufschlag fuer die Liste, den Ausgleich fuer alle anderen, ohne Regel nichts", () => {
     const neu = stempleLeistungsGehaltNeuesSpiel(stand({ leistungsGehalt: buch }));
-    expect(leistungsGehaltFaktorFuer(neu, "a")).toBeCloseTo(1.3);
-    expect(leistungsGehaltFaktorFuer(neu, "unbekannt")).toBe(0.85);
+    expect(leistungsGehaltAktivFuer(neu)).toBe(true);
+    expect(leistungsGehaltFaktorFuer(neu, "a")).toBeCloseTo(1.24);
     expect(leistungsGehaltFaktorFuer(stempleLeistungsGehalt(stand({ leistungsGehalt: buch })), "a")).toBe(1);
   });
 });
@@ -47,3 +42,4 @@ describe("Vertrags-Charakter", () => {
     expect(["treu", "soeldner", "titeljaeger", "weltenbummler", "profi"]).toContain(vertragsCharakterVon({ traitsPositive: ["Loyal"], traitsNegative: [] } as never));
   });
 });
+
