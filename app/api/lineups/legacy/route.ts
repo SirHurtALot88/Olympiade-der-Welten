@@ -253,6 +253,8 @@ export async function PUT(request: Request) {
       }
       return gespeichert;
     };
+    // Ab hier bis zur Antwort läuft alles ohne `await`: kein anderer Schreibweg dieses Prozesses kommt dazwischen.
+    const versionVorher = createPersistenceService().getSaveVersionMetadata(params.saveId)?.saveVersion ?? null;
     let result;
     try {
       // Aufstellung, KI-Aufstellungen, Vorausrechnung und Vorlauf in EINEM Schreibvorgang statt vier (Tempo 24.12., `OLY_SPIELTAG_BUENDELN=aus`).
@@ -310,6 +312,8 @@ export async function PUT(request: Request) {
       draft: result.draft,
       saveVersion: versionMeta?.saveVersion ?? null,
       contentSignature: versionMeta?.contentSignature ?? null,
+      // Wertungen und Spielerverzeichnis lesen keine Aufstellungen: der Browser behält sie (`lib/foundation/nachlade-version.ts`).
+      versionVorher: process.env.OLY_NACHLADEN_BEREICHE === "aus" ? null : versionVorher,
       warnings: [...phaseGate.warnings, ...writeAuth.warnings, ...result.warnings],
       source: "sqlite",
       readOnly: false,
