@@ -74,6 +74,9 @@
   // wird angefasst). Kommen die Bilder vor dem Startaufruf an (nur moeglich im postMessage-Pfad
   // mit seinem await), uebernimmt der Startaufruf das selbst.
   let engineStartFertig=false;
+  // STARTLAUF AUSLASSEN (28.12., Tempo): `reset()` am Modulende baut sonst ein ganzes TDM-Gefecht, das der Node-Rechner nie ansieht
+  // (2 bis 4 s je Disziplin). Nur arena-node-motor.mjs setzt die Flagge; im Browser ist sie nie da. Gelesen in build() und zeitFaktor().
+  const startlaufAusgelassen=window.__olyOhneStartlauf===true;
   function engineBilderAngekommen(){
     if(instanzGestoppt)return;
     try{ hoehenKorrSpeicher.clear(); blattSpanneSpeicher.clear(); sandsackHandFarbeSpeicher.clear(); }catch{}
@@ -63855,6 +63858,7 @@
     // der Rollenauswahl hier) ist dieselbe Funktion, die auch `spieleTdmGefecht()` fuer die
     // Headless-Buchung ruft -- GARANTIERT dieselben zwei Seiten, "gezeigt = gebucht".
     if(d==="tdm"){
+      if(startlaufAusgelassen&&!engineStartFertig)return;
       const {mine:mineTdm,gegner:gegnerTdm}=tdmDuellRoster();
       if(mineTdm.length&&gegnerTdm.length){
         const alleTdm=[...mineTdm,...gegnerTdm];
@@ -103029,7 +103033,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
   // STAFFEL „GROSS“ (18.12.): der Motor 84-02 rechnet in echten Sekunden, keine Dehnung (kein Zeitlupen-Faktor, Abspieltempo natuerlich).
-  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="fechten"&&fechtPlankeTaktAktiv())||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&tdmReplay&&tdmReplay.respawn)?TDM_RESP.dehnung:((disc==="i-spy"&&ISPY_GEMEINSAM_SPIEL)?ISPY_GEMEINSAM.dehnung:(ZEIT_DEHNUNG[disc]||1))))));
+  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="fechten"&&fechtPlankeTaktAktiv())||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&(startlaufAusgelassen||(tdmReplay&&tdmReplay.respawn)))?TDM_RESP.dehnung:((disc==="i-spy"&&ISPY_GEMEINSAM_SPIEL)?ISPY_GEMEINSAM.dehnung:(ZEIT_DEHNUNG[disc]||1))))));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt

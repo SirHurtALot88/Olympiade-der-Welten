@@ -653,6 +653,7 @@ async function fuehreVorlaufAusOhneFortschritt(
             // Versuch genau daran wieder scheitern -- seriell ist der bewaehrte Pfad von vor dem
             // Latenz-Fix. Versuch 1 entscheidet `entscheideArenaTierParallel()` (ENV + RAM-Guard).
             tierParallel: lokalerVersuch === 1 ? undefined : false,
+            rechner: input.quickSim ? "node" : "chromium",
             // JEDER Versuch bekommt dasselbe volle Gesamt-Budget (Opus: "demselben Gesamt-Budget
             // je Versuch") -- keine Aufteilung eines gemeinsamen Budgets ueber beide Versuche.
             runArenaFixturesOptions: {

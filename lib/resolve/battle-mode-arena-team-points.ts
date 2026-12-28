@@ -575,6 +575,8 @@ export type RunBattleModeArenaMatchdayInput = {
    * `true` kann weder den Notschalter noch den RAM-Guard uebersteuern.
    */
   tierParallel?: boolean;
+  /** Womit `runArenaFixturesImpl` rechnet: "node" hat einen eigenen Schalter und eine eigene Speichergrenze. Ohne Angabe Chromium-Regeln. */
+  rechner?: "node" | "chromium";
 };
 
 /**
@@ -674,6 +676,23 @@ export function resolveArenaTierParallelMindestFreiMb(): number {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 2048;
 }
 
+/**
+ * DER NODE-RECHNER HAT EINEN EIGENEN SCHALTER (28.12.): `OLY_ARENA_TIER_PARALLEL=0` steht auf dem Server, weil zwei Chromium-Prozesse je
+ * ~800 MB kosten. Zwei Node-Rechen-Threads brauchen zusammen unter 400 MB (gemessen), deshalb rechnen sie ab Werk gleichzeitig, egal was
+ * der Chromium-Schalter sagt. Rueckweg: `OLY_ARENA_NODE_TIER_PARALLEL=aus`.
+ */
+export function resolveArenaNodeTierParallelEnabled(): boolean {
+  const raw = process.env.OLY_ARENA_NODE_TIER_PARALLEL?.trim().toLowerCase();
+  return raw !== "0" && raw !== "false" && raw !== "aus";
+}
+
+/** Standard 1000 MB frei beim Start: 500 MB sollen frei bleiben, bis zu ~400 MB brauchen die zwei Threads, der Rest ist Luft. `0` = ohne Pruefung. */
+export function resolveArenaNodeTierParallelMindestFreiMb(): number {
+  const raw = process.env.OLY_ARENA_NODE_TIER_PARALLEL_MIN_FREE_MB;
+  const parsed = raw != null && raw.trim() !== "" ? Number(raw) : NaN;
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 1000;
+}
+
 export type ArenaTierParallelEntscheidung = {
   parallel: boolean;
   grund: "parallel" | "nur_eine_stufe" | "aufrufer_seriell" | "notschalter" | "ram_guard";
@@ -688,11 +707,14 @@ export function entscheideArenaTierParallel(input: {
   anzahlStufen: number;
   tierParallel?: boolean;
   freiMbImpl?: () => number;
+  /** Womit gerechnet wird; ohne Angabe gelten die Regeln fuer Chromium. */
+  rechner?: "node" | "chromium";
 }): ArenaTierParallelEntscheidung {
   if (input.anzahlStufen < 2) return { parallel: false, grund: "nur_eine_stufe", freiMb: null };
   if (input.tierParallel === false) return { parallel: false, grund: "aufrufer_seriell", freiMb: null };
-  if (!resolveArenaTierParallelEnabled()) return { parallel: false, grund: "notschalter", freiMb: null };
-  const mindestFreiMb = resolveArenaTierParallelMindestFreiMb();
+  const node = input.rechner === "node";
+  if (!(node ? resolveArenaNodeTierParallelEnabled() : resolveArenaTierParallelEnabled())) return { parallel: false, grund: "notschalter", freiMb: null };
+  const mindestFreiMb = node ? resolveArenaNodeTierParallelMindestFreiMb() : resolveArenaTierParallelMindestFreiMb();
   if (mindestFreiMb <= 0) return { parallel: true, grund: "parallel", freiMb: null };
   const freiMb = Math.round((input.freiMbImpl ?? (() => freemem() / (1024 * 1024)))());
   if (freiMb < mindestFreiMb) return { parallel: false, grund: "ram_guard", freiMb };
@@ -772,10 +794,10 @@ export async function runBattleModeArenaMatchday(
     return { tier, fixtures, seedByFixtureKey, fixtureInputs };
   }).filter((lauf): lauf is NonNullable<typeof lauf> => lauf !== null);
 
-  const tierEntscheidung = entscheideArenaTierParallel({ anzahlStufen: tierLaeufe.length, tierParallel: input.tierParallel });
+  const tierEntscheidung = entscheideArenaTierParallel({ anzahlStufen: tierLaeufe.length, tierParallel: input.tierParallel, rechner: input.rechner });
   if (tierEntscheidung.grund === "ram_guard") {
     console.warn(
-      `[arena-matchday] ${disciplineId} an ${matchdayId}: nur ${tierEntscheidung.freiMb} MB frei (< ${resolveArenaTierParallelMindestFreiMb()} MB) -- Liga-Stufen laufen seriell statt parallel.`,
+      `[arena-matchday] ${disciplineId} an ${matchdayId}: nur ${tierEntscheidung.freiMb} MB frei (< ${input.rechner === "node" ? resolveArenaNodeTierParallelMindestFreiMb() : resolveArenaTierParallelMindestFreiMb()} MB) -- Liga-Stufen laufen seriell statt parallel.`,
     );
   }
   const tierParallel = tierEntscheidung.parallel;
