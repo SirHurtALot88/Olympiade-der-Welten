@@ -4,6 +4,7 @@ import type {
   Player,
   PlayerInjuryHistoryRecord,
 } from "@/lib/data/olyDataTypes";
+import { spieltagText } from "@/lib/foundation/spielerprofil-modell";
 import { INJURY_RECOVERY_PCT } from "@/lib/fatigue/fatigue-injury-service";
 
 export type PlayerInjurySummary = {
@@ -33,7 +34,8 @@ function resolveMatchdayLabel(gameState: GameState, matchdayId: string) {
   if (index >= 0) {
     return `Spieltag ${index + 1}`;
   }
-  return matchdayId;
+  // Frühere Saison: deren Kennungen stehen nicht mehr in `season.matchdayIds`.
+  return spieltagText(matchdayId, "Spieltag");
 }
 
 export function injuryEventToPlayerHistoryRecord(

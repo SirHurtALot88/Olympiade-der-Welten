@@ -11,6 +11,7 @@
  * Entscheidungen Chris 18.11. (siehe Auftrag): keine Kaderrolle als Wort; Verletzt = nicht einsetzbar;
  * Kaderstärke über die besten 6; ungescoutete Spieler zeigen nur grobe Bereiche (Scouting-Nebel).
  */
+import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { buildSharedRankMap } from "@/lib/foundation/player-discipline-rank-core";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -268,8 +269,18 @@ export type EinsatzHinweis = {
 };
 
 export function spieltagNummer(matchdayId: string | null | undefined): number | null {
+  // Ab Saison 2 heißen die Kennungen `season-2-matchday-5`: nur die Zahl am ENDE ist der Spieltag.
+  // Ein Playoff-Spieltag (`…-playoff-3-r1`) hat keine Spieltags-Nummer.
+  if (istPlayoffSpieltagId(matchdayId)) return null;
   const treffer = matchdayId?.match(/(\d+)$/);
   return treffer ? Number(treffer[1]) : null;
+}
+
+/** Anzeige eines Spieltags aus seiner Kennung, z. B. „ST 5“ oder „Spieltag 5“. Nie die rohe Kennung. */
+export function spieltagText(matchdayId: string, vorsatz = "ST"): string {
+  if (istPlayoffSpieltagId(matchdayId)) return "Playoff";
+  const nr = spieltagNummer(matchdayId);
+  return nr != null ? `${vorsatz} ${nr}` : matchdayId;
 }
 
 export function bestimmeEinsatzHinweis(input: {

@@ -12,7 +12,7 @@ import { buildSharedRankMap } from "@/lib/foundation/player-discipline-rank-core
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { PlayerSeasonAward } from "@/lib/foundation/player-season-awards";
 import { buildSeasonPointsLedger, type SeasonPlayerPointLedgerEntry } from "@/lib/foundation/season-points-ledger";
-import type { AchseId } from "@/lib/foundation/spielerprofil-modell";
+import { spieltagNummer, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import type { PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
 import { buildSeasonDisciplinePlayerCountMap, getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
@@ -22,10 +22,6 @@ import { klubName, saisonStationen, wechselZeit } from "@/lib/foundation/wechsel
 const AUF_ZEHNTEL = (x: number) => Math.round(x * 10) / 10;
 const nummerAusId = (id: string | null | undefined): number | null => {
   const treffer = id ? /(\d+)\s*$/.exec(id) : null;
-  return treffer ? Number(treffer[1]) : null;
-};
-const spieltagNummer = (matchdayId: string | null | undefined): number | null => {
-  const treffer = matchdayId ? /(\d+)/.exec(matchdayId) : null;
   return treffer ? Number(treffer[1]) : null;
 };
 
