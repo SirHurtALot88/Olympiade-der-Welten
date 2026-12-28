@@ -413,8 +413,9 @@ describe("arena-node-runner · ohne Chromium", () => {
         disziplin,
         chassis: waehleArenaChassis(disziplin),
         mutatoren,
-        fixtures: vorbereitet.map(({ heim, gast, aufstellung, seed, kulisseByDisciplineId }) => ({
-          heim, gast, aufstellung, seed, kulisseByDisciplineId, formatByDisciplineId: { climbing: format, climbingRoute: "lang", ...(modus ? { wertungsModus: modus } : {}) },
+        // Der uebrige Umschlag des Spieltags (u. a. `dirtySport`, seit Climbing angeschlossen ist) bleibt, wie ihn der Node-Runner reicht.
+        fixtures: vorbereitet.map(({ heim, gast, aufstellung, seed, kulisseByDisciplineId, formatByDisciplineId }) => ({
+          heim, gast, aufstellung, seed, kulisseByDisciplineId, formatByDisciplineId: { ...formatByDisciplineId, climbing: format, climbingRoute: "lang", ...(modus ? { wertungsModus: modus } : {}) },
         })),
       }) as Promise<Array<{ seiten: [number, number]; boxscore: Array<{ wert: number }> } | null>>;
     const kern = (r: { seiten: [number, number]; boxscore: Array<{ wert: number }> } | null) =>
