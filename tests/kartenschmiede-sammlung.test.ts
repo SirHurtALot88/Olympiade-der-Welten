@@ -37,6 +37,14 @@ describe("Sammlung", () => {
     expect(sammlungFoto("test", "wyvern-box")).toBeNull();
   });
 
+  it("merkt sich unveränderte Einträge und sieht Änderungen sofort", () => {
+    speichereEintrag("test", "sammlung", "eigene-figur", { name: "Wyvern", status: "grundiert" }, null);
+    const a = listeSammlung("test").find(m => m.id === "eigene-figur");
+    expect(listeSammlung("test").find(m => m.id === "eigene-figur")).toBe(a);
+    speichereEintrag("test", "sammlung", "eigene-figur", { name: "Wyvern", status: "bemalt" }, null);
+    expect(listeSammlung("test").find(m => m.id === "eigene-figur")?.status).toBe("bemalt");
+  });
+
   it("lehnt unsaubere Ids ab", () => { expect(sammlungFoto("test", "../etc/passwd")).toBeNull(); });
 
   it("zählt Figuren je Map", () => {
