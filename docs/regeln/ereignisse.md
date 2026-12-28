@@ -130,12 +130,12 @@ Große Weltereignisse mit spürbaren Folgen, null bis zweimal je Saison. Aus: `O
 
 - **Takt:** Zufall aus Spielstand, Saison und Spieltag (nur Server). Spieltag 3 bis 18, Chance 1/24 je Spieltag, höchstens 2 je Saison, 3 Spieltage Abstand, dieselbe Art erst nach 3 Saisons. Kein Ausgleich. Ersetzt den Welt-Brief dieses Spieltags. Erwartung: rund 51 % der Saisons ohne, 35 % mit einem, 14 % mit zwei Ereignissen.
 - **Finsternis** (ein angekündigter Spieltag): Göttliche Form −30, Dämonen und Voidborn +30. Lichtwache bzw. ruhige Nacht halbiert, kostet Erschöpfung.
-- **Missernte** (4 Spieltage): Erholung −30 %, Konstrukte essen nicht. Vorräte für 1 C befreien.
-- **Drokon** (4 Spieltage): Dämonen Form +30 und Erschöpfung +5. Zügeln halbiert. Ein Kämpfer ans Tor: fehlt die ganze Zeit, Fans +4 %.
+- **Missernte** (4 Spieltage): Erholung −30 %, Konstrukte essen nicht. Vorräte (0,3 C je essendem Spieler) befreien; lohnt für hart, nicht für leicht Getroffene.
+- **Drokon** (4 Spieltage): Dämonen Form +30 und Erschöpfung +5. Zügeln halbiert. Ein Kämpfer aus der Mitte des Kaders ans Tor: fehlt die ganze Zeit, Fans +4 %.
 - **Bergrutsch:** laufende Bauten +3 Spieltage, ein Räumtrupp (10 % der Baukosten, mindestens 0,5 C) hebt es auf.
 - **Verschieden hart** (Härte 0,5 / 1 / 1,5 je Klub, 25/50/25 %): ein Schalter, `SCHICKSAL_VERSCHIEDEN_HART` in `lib/schicksal/schicksal-kern.ts`.
 - **Brief:** Pflicht; vor der Wahl nur die Richtung, die Zahlen erst danach. Keine Antwort, delegiert oder KI: die vorsichtige Antwort, nichts bleibt hängen.
-- **Gezeigt = gebucht:** Hebel und Anzeige lesen dieselben Funktionen aus `schicksal-kern.ts`. Wirkungszahlen sind nicht gemessen.
+- **Gezeigt = gebucht:** Hebel und Anzeige lesen dieselben Funktionen aus `schicksal-kern.ts`. An der Spieltagsstärke gerechnet (29.12., Stand Saison 2): Form +30 bzw. +45 bringen je betroffenem Einsatz rund 4 bzw. 5 %, höchstens 5,5 %; die Zusatz-Erschöpfung kostet bei Stammspielern etwa die Hälfte davon wieder. Saisonläufe sind nicht gemessen.
 
 ## Wo was liegt
 

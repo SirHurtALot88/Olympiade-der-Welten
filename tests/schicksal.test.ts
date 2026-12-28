@@ -18,6 +18,7 @@ import {
   type SchicksalEreignis,
 } from "@/lib/schicksal/schicksal-kern";
 import { legeSchicksalAn, schicksalZiehung } from "@/lib/schicksal/schicksal-takt";
+import { kaderVon, schicksalBrief, vorratsKosten } from "@/lib/schicksal/schicksal-briefe";
 
 const TAGE = Array.from({ length: 20 }, (_, i) => `season-1-md-${i + 1}`);
 const HEIM = "A-A";
@@ -32,6 +33,7 @@ function spielstand(extra: { spieltag?: number; rassen?: string[]; teile?: strin
       id: `${t}-p${i}`,
       name: `${t} Spieler ${i}`,
       race,
+      gender: i % 2 ? "f" : "m",
       rating: 90 - i,
       fatigue: 10,
       traitsPositive: [],
@@ -180,7 +182,7 @@ describe("Briefe und Wirkung", () => {
     expect(calculatePlayerRecovery(stand, HEIM, "mittel").normalRecovery).toBeLessThan(normal);
     const gekauft = antworte(stand, brief, "zukaufen");
     expect(calculatePlayerRecovery(gekauft, HEIM, "mittel").normalRecovery).toBe(normal);
-    expect(gekauft.teams.find((t) => t.teamId === HEIM)!.cash).toBe(49);
+    expect(gekauft.teams.find((t) => t.teamId === HEIM)!.cash).toBeCloseTo(47.6, 5);
     expect(schicksalAnzeigen(stand, HEIM)[0]!.klein).toMatch(/Erholung −\d+ %/);
   });
 
@@ -215,5 +217,32 @@ describe("Briefe und Wirkung", () => {
   it("ein Klub ohne Betroffene bekommt nur „Gelesen“", () => {
     const { brief } = mit("finsternis", { rassen: ["Human", "Human", "Elf", "Orc", "Human", "Human", "Human", "Human"] });
     expect(brief.optionen!.map((o) => o.id)).toEqual(["kenntnis"]);
+  });
+});
+
+describe("Schicksalstage: Texte und Preise", () => {
+  const brief = (art: SchicksalArt, stand: GameState) => {
+    const an = legeSchicksalAn(stand, { saveId: "s", spieltag: 5, art });
+    const e = schicksalEintraege(an)[0]!;
+    return { an, e, brief: schicksalBrief(an, e, HEIM) };
+  };
+
+  it("nennt eine einzelne Goettliche 'sie' und mehrere 'sie werden'", () => {
+    const eine = brief("finsternis", spielstand({ rassen: ["Human", "Divine", "Human"] })).brief;
+    expect(eine.text!.join(" ")).toContain("sie wird an dem Tag");
+    const zwei = brief("finsternis", spielstand({ rassen: ["Divine", "Divine", "Human"] })).brief;
+    expect(zwei.text!.join(" ")).toContain("sie werden an dem Tag");
+  });
+
+  it("passt die Torwache zum Geschlecht an", () => {
+    const { an, e, brief: b } = brief("drokon", spielstand());
+    const wache = an.players.find((p) => p.id === e.torwache[HEIM])!;
+    const wahl = b.optionen.find((o) => o.id === "abstellen")!;
+    expect(wahl.detail.startsWith(wache.gender === "f" ? "Sie hält" : "Er hält")).toBe(true);
+  });
+
+  it("rechnet die Vorraete je essendem Spieler", () => {
+    const stand = spielstand();
+    expect(vorratsKosten(kaderVon(stand, HEIM))).toBeCloseTo(8 * 0.3, 5);
   });
 });

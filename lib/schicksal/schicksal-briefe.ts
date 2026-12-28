@@ -14,6 +14,7 @@ import {
   SCHICKSAL_ZAHLEN,
   type SchicksalEreignis,
 } from "@/lib/schicksal/schicksal-kern";
+import { pronomen } from "@/lib/text/pronomen";
 
 const Z = SCHICKSAL_ZAHLEN;
 
@@ -28,6 +29,11 @@ const namen = (liste: Player[]) => {
   return `${n.slice(0, 3).join(", ")} und ${n.length - 3} weitere`;
 };
 const ist = (liste: Player[], einer: string, viele: string) => (liste.length === 1 ? einer : viele);
+/** "er wird" / "sie wird" / "es wird" fuer einen, "sie werden" fuer mehrere. */
+const wird = (liste: Player[]) => (liste.length === 1 ? `${pronomen(liste[0]).er} wird` : "sie werden");
+
+/** Preis der Vorraete: je Spieler, der essen muss. */
+export const vorratsKosten = (kader: Player[]) => Math.round(kader.filter(isstMit).length * Z.missernteKostenJeEsser * 10) / 10;
 
 /** Ein Satz, wie hart es diesen Klub im Vergleich trifft; nur die Richtung. */
 function haerteSatz(staerke: number): string | null {
@@ -82,8 +88,8 @@ function finsternis(e: SchicksalEreignis, teamId: string, kader: Player[]): Omit
   const text = [
     `Die Sternwarten sind sich einig: Am Spieltag ${e.von} schiebt sich der Mond vor die Sonne, und zwar genau zur Arena-Zeit. Göttliche Wesen verlieren dann an Kraft, Dämonen und Voidborn blühen auf.`,
   ];
-  if (goettlich.length) text.push(`Bei euch trifft es ${namen(goettlich)}: ${ist(goettlich, "er wird", "sie werden")} an dem Tag schwächer sein.`);
-  if (nacht.length) text.push(`${namen(nacht)} ${ist(nacht, "freut sich", "freuen sich")} schon: ${ist(nacht, "er wird", "sie werden")} stärker sein.`);
+  if (goettlich.length) text.push(`Bei euch trifft es ${namen(goettlich)}: ${wird(goettlich)} an dem Tag schwächer sein.`);
+  if (nacht.length) text.push(`${namen(nacht)} ${ist(nacht, "freut sich", "freuen sich")} schon: ${wird(nacht)} stärker sein.`);
   if (!goettlich.length && !nacht.length) text.push("In eurem Kader steht weder ein Göttlicher noch ein Nachtwesen. Ihr könnt zusehen.");
   const haerte = goettlich.length || nacht.length ? haerteSatz(e.staerke[teamId] ?? 1) : null;
   if (haerte) text.push(haerte);
@@ -145,7 +151,7 @@ function missernte(e: SchicksalEreignis, teamId: string, kader: Player[]): Omit<
         label: "Vorräte zukaufen",
         detail: "Ihr kauft auf, solange es noch etwas gibt. Die Küche läuft wie immer.",
         folgen: [
-          { art: "kasse", betrag: Z.missernteKosten, an: "für Vorräte" },
+          { art: "kasse", betrag: vorratsKosten(kader), an: "für Vorräte" },
           zeile(e, "zukaufen", `Erholung bleibt normal bis Spieltag ${e.bis}`, "p"),
         ],
       },
@@ -165,9 +171,9 @@ function drokon(e: SchicksalEreignis, teamId: string, kader: Player[]): Omit<Ere
   const text = [
     `Das Höllentor von Drokon steht offen, und man riecht es bis in die Kabinen. Von Spieltag ${e.von} bis ${e.bis} sind Dämonen kaum zu halten.`,
   ];
-  if (daemonen.length) text.push(`${namen(daemonen)} ${ist(daemonen, "spürt", "spüren")} den Sog: ${ist(daemonen, "er wird", "sie werden")} stärker, aber auch schneller müde.`);
+  if (daemonen.length) text.push(`${namen(daemonen)} ${ist(daemonen, "spürt", "spüren")} den Sog: ${wird(daemonen)} stärker, aber auch schneller müde.`);
   else text.push("In eurem Kader steht kein Dämon. Betroffen seid ihr nur, wenn ihr am Tor helft.");
-  if (wache) text.push(`Die Torwächter bitten jeden Klub um einen Kämpfer. Bei euch wäre das ${wache.name}: Er fehlt euch die ganze Zeit, aber die Leute rechnen es euch hoch an.`);
+  if (wache) text.push(`Die Torwächter bitten jeden Klub um einen Kämpfer. Bei euch wäre das ${wache.name}: ${pronomen(wache).Er} fehlt euch die ganze Zeit, aber die Leute rechnen es euch hoch an.`);
   const haerte = daemonen.length ? haerteSatz(e.staerke[teamId] ?? 1) : null;
   if (haerte) text.push(haerte);
   const folgen = (wahl: string): EreignisFolge[] => {
@@ -191,7 +197,7 @@ function drokon(e: SchicksalEreignis, teamId: string, kader: Player[]): Omit<Ere
     optionen.push({
       id: "abstellen",
       label: `${wache.name} ans Tor schicken`,
-      detail: daemonen.length ? "Er hält Wache, die übrigen Dämonen laufen frei." : "Er hält Wache, und das Land sieht, dass ihr helft.",
+      detail: `${pronomen(wache).Er} hält Wache, ${daemonen.length ? "die übrigen Dämonen laufen frei." : "und das Land sieht, dass ihr helft."}`,
       folgen: [
         zeile(e, "abstellen", `${wache.name} fehlt von Spieltag ${e.von} bis ${e.bis}`, "m", `${wache.name} fehlt bis Spieltag ${e.bis}`),
         { art: "fans", prozent: Z.drokonFans, grund: "ihr helft am Tor" },

@@ -30,7 +30,8 @@ export const SCHICKSAL_ZAHLEN = {
   finsternisForm: 30,
   wachErschoepfung: 5,
   missernteErholung: 0.3,
-  missernteKosten: 1,
+  /** Vorraete kosten je essendem Spieler, damit sich Rationieren fuer leicht Getroffene lohnt. */
+  missernteKostenJeEsser: 0.3,
   drokonForm: 30,
   drokonErschoepfung: 5,
   drokonFans: 4,

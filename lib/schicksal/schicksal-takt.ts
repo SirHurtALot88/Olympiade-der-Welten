@@ -19,7 +19,7 @@ import {
   type SchicksalBau,
   type SchicksalEreignis,
 } from "@/lib/schicksal/schicksal-kern";
-import { kaderVon, vorsichtigeAntwort } from "@/lib/schicksal/schicksal-briefe";
+import { kaderVon, vorratsKosten, vorsichtigeAntwort } from "@/lib/schicksal/schicksal-briefe";
 
 const Z = SCHICKSAL_ZAHLEN;
 /** Attribute, nach denen der Kaempfer fuer das Tor ausgesucht wird. */
@@ -76,9 +76,9 @@ function torwachen(gameState: GameState, teams: Team[]): Record<string, string> 
     const kader = kaderVon(gameState, team.teamId);
     if (kader.length < 8) continue;
     const kraft = (p: (typeof kader)[number]) => KAMPF_ATTRIBUTE.reduce((s, a) => s + (p.attributeSheetStats?.[a] ?? 0), 0);
-    // Der zweitbeste Kaempfer: die Torwaechter nehmen einen guten, nicht den Star.
+    // Ein Kaempfer aus der Mitte: ein breiter Kader verschmerzt ihn, ein duenner nicht.
     const sortiert = [...kader].sort((a, b) => kraft(b) - kraft(a) || a.id.localeCompare(b.id));
-    aus[team.teamId] = sortiert[1]!.id;
+    aus[team.teamId] = sortiert[Math.floor(sortiert.length / 2)]!.id;
   }
   return aus;
 }
@@ -148,7 +148,12 @@ export function schicksalKiWahl(gameState: GameState, e: SchicksalEreignis, team
   const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
   let wahl = vorsichtig;
   if (e.art === "finsternis") wahl = wurf % 2 === 0 ? vorsichtig : (optionIds.find((o) => o !== vorsichtig) ?? vorsichtig);
-  else if (e.art === "missernte") wahl = kasse >= 15 && wurf % 2 === 0 ? "zukaufen" : vorsichtig;
+  else if (e.art === "missernte") {
+    // Hart Getroffene kaufen, wenn die Kasse es traegt; leicht Getroffene schnallen den Guertel enger.
+    const haerte = e.staerke[teamId] ?? 1;
+    const reicht = kasse >= 4 * vorratsKosten(kaderVon(gameState, teamId));
+    wahl = reicht && (haerte > 1 || (haerte > 0.7 && wurf % 2 === 0)) ? "zukaufen" : vorsichtig;
+  }
   else if (e.art === "drokon") wahl = optionIds[wurf % optionIds.length] ?? vorsichtig;
   else wahl = kasse >= 20 && wurf % 3 !== 0 ? "raeumen" : vorsichtig;
   return optionIds.includes(wahl) ? wahl : optionIds.includes(vorsichtig) ? vorsichtig : (optionIds[0] ?? vorsichtig);
