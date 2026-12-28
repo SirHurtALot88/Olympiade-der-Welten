@@ -12,6 +12,7 @@ import { klubBuchVon, klubWert } from "@/lib/klub/klub-buch";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { persoenlichkeitVon } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import {
   entscheideKnapp,
@@ -199,7 +200,16 @@ export function spielerFaktenAus(gameState: GameState, a: ZweiJaAngebot): Spiele
     }
   }
 
+  // Einsätze beim heutigen Klub (nur laufende Saison, ab 5 gebuchten Spieltagen).
+  const form = (gameState.playerFormState ?? []).find((z) => z.playerId === a.playerId);
+  const gebucht = gebuchteSpieltage(gameState);
+  const einsatzAnteil = heutig && form && form.lastSeasonId === gameState.season.id && gebucht >= 5 ? Math.min(1, form.appearances / gebucht) : null;
+  const imZiel = (index.kader.get(a.teamId) ?? []).filter((r) => r.playerId !== a.playerId).map((r) => index.staerke.get(r.playerId) ?? 0).sort((x, y) => y - x);
+  const sechster = imZiel[5];
+
   return {
+    einsatzAnteil,
+    bankVerdient: sechster != null && staerke < sechster * 0.9,
     modus: bleiben ? "bleiben" : "wechsel",
     wesen: persoenlichkeitVon(player).werte,
     alter,
@@ -243,9 +253,11 @@ export function klubFaktenAus(gameState: GameState, a: ZweiJaAngebot): KlubFakte
   const paar = klubBuchVon(gameState)?.paare[a.playerId]?.[a.teamId] ?? null;
   const konto = gameState.seasonState.kartenKonto?.spieler[a.playerId];
   const jetzt = Number(/\d+/.exec(gameState.season.id)?.[0] ?? 0);
+  const bleiben = Boolean(a.verlaengerung);
   return {
-    bedarf,
-    preisAnteil: preis > 0 ? (team.cash > 0 ? preis / team.cash : 1) : null,
+    // Beim eigenen Spieler hat der Klub Bedarf und Preis schon bei der Verlängerung gerechnet.
+    bedarf: bleiben ? null : bedarf,
+    preisAnteil: bleiben ? null : preis > 0 ? (team.cash > 0 ? preis / team.cash : 1) : null,
     alter: alterVonSpieler(gameState, a.playerId),
     laufzeit: a.laufzeit ?? null,
     harmonie: id?.harmony ?? null,
@@ -286,7 +298,8 @@ export function pruefeZweiJa(gameState: GameState, a: ZweiJaAngebot): ZweiJaPrue
     spieler,
     klub,
     spielerJa: notfall || entscheideKnapp(spieler, saat),
-    klubJa: kf.luecke || entscheideKnapp(klub, `klub|${saat}`),
+    // Die KI hat den Kandidaten schon gewählt: nur ein klares Nein hält sie auf.
+    klubJa: kf.luecke || klub.antwort !== "nein",
   };
 }
 

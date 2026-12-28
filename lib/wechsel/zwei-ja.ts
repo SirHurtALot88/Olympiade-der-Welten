@@ -17,6 +17,8 @@ export const ZWEI_JA_ZAHLEN = {
   /** Ein Balken zählt als Grund, ab diesem Betrag (mal Gewicht). */
   nennenAb: 0.9,
   /** Topstar (Niveau-Rang in der Liga) gegen Klub am unteren Ende: fast immer Nein. */
+  /** Bleiben ist der Normalfall: so viel Vorschuss hat der heutige Klub bei der Verlängerung. */
+  gewohnheit: 1.5,
   star: { niveauAb: 0.9, klubBis: 0.3, gewicht: 3 },
   /** So viele Spieltage ohne Klub machen ihn um 1 Waage-Punkt nachgiebiger (höchstens `maxNachlass`). */
   ohneKlub: { spieltageJePunkt: 2, maxNachlass: 6, grund: 1 },
@@ -65,6 +67,10 @@ export type SpielerFakten = {
   gehaltNeu: number | null;
   gehaltMarkt: number | null;
   gehaltJetzt?: number | null;
+  /** Anteil der Spieltage mit Einsatz beim heutigen Klub (0..1), null = unbekannt. */
+  einsatzAnteil?: number | null;
+  /** Klar schwächer als der Mann vor ihm: draußen sitzen ist dann kein Grund zum Ärger (Konzept „Wer selbst schuld ist“). */
+  bankVerdient?: boolean;
   /** Rang nach Stärke im Kader (1 = bester) und Kadergröße. */
   rangNeu?: number | null;
   rangJetzt?: number | null;
@@ -147,7 +153,10 @@ export function spielerGruende(f: SpielerFakten): Grund[] {
     add("geld", geldBalken(f.gehaltNeu!, f.gehaltMarkt, bleiben ? null : f.gehaltJetzt), schwer(100 - w.LOY) * 1.2, "Das Gehalt stimmt.", "Das Gehalt liegt unter seinem Marktpreis.");
   }
   if (!ohne(f.rangNeu)) {
-    const basis = einsatzScore(f.rangNeu!);
+    const roh = einsatzScore(f.rangNeu!);
+    // Verlängerung: die wirklichen Einsätze zählen mehr als die Rangliste.
+    const basis0 = bleiben && !ohne(f.einsatzAnteil) ? (f.einsatzAnteil! >= 0.5 ? 2 : f.einsatzAnteil! >= 0.2 ? 0 : -2) : roh;
+    const basis = f.bankVerdient ? Math.max(basis0, bleiben ? 0 : -1) : basis0;
     const jetzt = !bleiben && !ohne(f.rangJetzt) ? einsatzScore(f.rangJetzt!) : null;
     const b = jetzt == null ? basis : (basis - jetzt) / 2 + basis / 2;
     add(
@@ -219,11 +228,13 @@ export function klubGruende(f: KlubFakten): { gruende: Grund[]; noGo: boolean } 
   if (!ohne(f.bedarf)) add("bedarf", f.bedarf!, 1.3, f.bedarf! > 0 ? "Genau diese Stärke fehlt im Kader." : "Der Kader braucht ihn nicht.");
   if (!ohne(f.preisAnteil)) {
     const a = f.preisAnteil!;
-    add("preis", a <= 0.15 ? 2 : a <= 0.3 ? 1 : a <= 0.55 ? 0 : a <= 0.85 ? -1.5 : -3, 1.2, a <= 0.3 ? "Der Preis passt in die Kasse." : "Der Preis frisst die Kasse.");
+    // Ob die Kasse reicht, prüfen Kauf und Vorstand hart; hier ist der Preis nur ein Grund von vielen.
+    add("preis", a <= 0.15 ? 2 : a <= 0.3 ? 1 : a <= 0.55 ? 0 : -1.5, 1.2, a <= 0.3 ? "Der Preis passt in die Kasse." : "Der Preis frisst die Kasse.");
   }
   if (!ohne(f.alter)) {
-    const lang = (f.laufzeit ?? 1) >= 3;
-    const b = f.alter! <= 24 ? 1 : f.alter! <= 29 ? 0.5 : f.alter! <= 31 ? (lang ? -1 : 0) : lang ? -2.5 : -0.5;
+    const jahre = f.laufzeit ?? 1;
+    // Ein Nein aus dem Alter allein erst, wenn die Bindung wirklich lang ist (4 Saisons und mehr).
+    const b = f.alter! <= 24 ? 1 : f.alter! <= 29 ? 0.5 : f.alter! <= 31 ? (jahre >= 3 ? -1 : 0) : jahre >= 4 ? -2.5 : jahre === 3 ? -1.5 : -0.5;
     add("alter", b, 1, b > 0 ? "Er hat noch Zeit vor sich." : "In den Vertragsjahren lässt er nach.");
   }
   const harmonie = f.harmonie ?? 5;
@@ -269,7 +280,7 @@ export function urteil(gruende: Grund[], optionen: { nachlass?: number; nieNein?
 }
 
 export function spielerUrteil(f: SpielerFakten): ZweiJaUrteil {
-  return urteil(spielerGruende(f));
+  return urteil(spielerGruende(f), { nachlass: f.modus === "bleiben" ? ZWEI_JA_ZAHLEN.gewohnheit : 0 });
 }
 
 export function klubUrteil(f: KlubFakten): ZweiJaUrteil {
