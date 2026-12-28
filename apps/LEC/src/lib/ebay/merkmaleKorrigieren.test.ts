@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nameAusTitel, buildReviseMerkmale, diffMerkmale, gleicheMerkmale, mitUrsprungsland, parseMerkmale, sollMerkmale, type KatalogLeicht, type Merkmal } from "./merkmaleKorrigieren";
+import { mitZustand, sollZustandWert, parseDeskriptoren, nameAusTitel, buildReviseMerkmale, diffMerkmale, gleicheMerkmale, mitUrsprungsland, parseMerkmale, sollMerkmale, type KatalogLeicht, type Merkmal } from "./merkmaleKorrigieren";
 
 const referenz: Merkmal[] = [
   { name: "Spiel", werte: ["Yu-Gi-Oh! TCG"] },
@@ -79,5 +79,21 @@ describe("Hilfen", () => {
     expect(buildReviseMerkmale("123456789012", l)).toContain("<Value>A &amp; B</Value>");
     expect(gleicheMerkmale(l, [...l].reverse())).toBe(true);
     expect(diffMerkmale(l, [{ name: "Kartenname", werte: ["Z"] }])).toEqual({ Kartenname: [["A & B"], ["Z"]], Sprache: [["Deutsch", "X"], null] });
+  });
+});
+
+describe("Kartenzustand aus dem Titel", () => {
+  it("EX, GD, LP, PL im Titel geben nie Near Mint", () => {
+    expect(sollZustandWert("Yu-Gi-Oh! X-DE001 Foo Rare NM 1st")).toBe("400010");
+    expect(sollZustandWert("Yu-Gi-Oh! X-DE001 Foo Rare EX 1st")).toBe("400015");
+    expect(sollZustandWert("Yu-Gi-Oh! X-DE001 Foo Rare LP 1st")).toBe("400016");
+    expect(sollZustandWert("Yu-Gi-Oh! X-DE001 Foo Rare PL 1st")).toBe("400017");
+    expect(sollZustandWert("Yu-Gi-Oh! X-DE001 Foo Rare 1st")).toBeNull();
+  });
+  it("ändert nur bei Abweichung", () => {
+    const xml = "<ConditionDescriptors><ConditionDescriptor><Name>40001</Name><Value>400010</Value></ConditionDescriptor></ConditionDescriptors>";
+    const ist = parseDeskriptoren(xml);
+    expect(mitZustand(ist, "400010")).toBeNull();
+    expect(mitZustand(ist, "400015")).toEqual([{ name: "40001", wert: "400015" }]);
   });
 });
