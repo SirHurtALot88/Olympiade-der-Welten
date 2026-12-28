@@ -197,6 +197,7 @@
         if(a.side===b.side||!dsNah(d,a,b)||!dsBereit(d,a)||!dsBereit(d,b)||!dsErlaubt(d,"tackling",a,b))continue;
         if(d.rr()>=W.ellbogen*(dsVon(d,a).lust/50))continue;
         const s=dsAnstoss(d,a,b);
+        if(s)S.log.push({art:"ellbogen", zeit:fsT});
         if(s&&s.art==="tackling")feed(a.side,a.n+(s.sitzt?" fährt unterm Korb den Ellbogen aus — "+b.n+" geht zu Boden!":" arbeitet mit dem Ellbogen, "+b.n+" hält dagegen."),s.sitzt,undefined,"zweikampf");
         else feed(a.side,"Ellbogen unterm Korb — "+a.n+" und "+b.n+" zerren aneinander.",true,undefined,"zweikampf");
         return;

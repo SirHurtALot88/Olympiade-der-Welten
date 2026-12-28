@@ -26445,6 +26445,7 @@
         if(a.side===b.side||!dsNah(d,a,b)||!dsBereit(d,a)||!dsBereit(d,b)||!dsErlaubt(d,"tackling",a,b))continue;
         if(d.rr()>=W.ellbogen*(dsVon(d,a).lust/50))continue;
         const s=dsAnstoss(d,a,b);
+        if(s)S.log.push({art:"ellbogen", zeit:fsT});
         if(s&&s.art==="tackling")feed(a.side,a.n+(s.sitzt?" fährt unterm Korb den Ellbogen aus — "+b.n+" geht zu Boden!":" arbeitet mit dem Ellbogen, "+b.n+" hält dagegen."),s.sitzt,undefined,"zweikampf");
         else feed(a.side,"Ellbogen unterm Korb — "+a.n+" und "+b.n+" zerren aneinander.",true,undefined,"zweikampf");
         return;
@@ -78409,7 +78410,7 @@
     return P&&(P.zu||P.geste||P.pose==="tod")&&P.pose!=="walk"?P:null;
   }
   const bbDsDuellPaar=()=>{ const d=bbDsBild(); if(!d)return null; const s=dsGross(d); if(s)return [s.a,s.b]; const n=d.nachbild; return n&&d.t<n.bis?[n.a,n.b]:null; };
-  // KORB WAEHREND DES STREITS: die Rechnung laeuft weiter. Bei Duell und Gerangel gehoert das Bild gut eine Sekunde dem Korb, dann
+  // KORB WAEHREND DES STREITS: die Rechnung laeuft weiter. Bei Duell und Streit im eigenen Team gehoert das Bild gut eine Sekunde dem Korb, dann
   // wieder den Streitenden. Ein Foul dauert selbst nur 1,3 s: dort bleibt die Kamera auf dem Paar, der Korb kommt nur als Band.
   function bbDsKorbFrisch(){
     const d=bbDsBild(); if(!d||!(dsGross(d)||dsZoff(d)||d.szenen.length||d.helfer.length||(d.nachbild&&d.t<d.nachbild.bis)||dsGesteJetzt(d)))return null;
@@ -78461,7 +78462,7 @@
   }
   function bbDsKorbBand(e,d){
     const seite=e.links?1:0, z=[...fsZuege].reverse().find(x=>x.art==="treffer"&&x.seite===seite&&!x.freiwurf), px=Math.round(H*0.034), y=H*0.17;
-    const text="KORB während "+(dsGross(d)||d.nachbild&&d.t<d.nachbild.bis?"des Duells":dsZoff(d)?"des Gerangels":"des Zweikampfs")+(z&&z.spieler?"  ·  "+z.spieler.n:"")+"  ·  "+fsPunkte[0]+":"+fsPunkte[1];
+    const text="KORB während "+(dsGross(d)||d.nachbild&&d.t<d.nachbild.bis?"des Duells":dsZoff(d)?"des Streits":"des Zweikampfs")+(z&&z.spieler?"  ·  "+z.spieler.n:"")+"  ·  "+fsPunkte[0]+":"+fsPunkte[1];
     ctx.save(); ctx.font="700 "+px+"px 'Barlow Condensed',sans-serif";
     const w=ctx.measureText(text).width+px*1.6;
     dsKasten(ctx,(W-w)/2,y-px,w,px*2,px*0.35,DS_BILD.grund,css(seite?"--away":"--home"),3);
