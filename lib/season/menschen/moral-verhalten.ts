@@ -36,7 +36,7 @@ export function wechselRat(reasonId: string | null | undefined): string {
   return tut("Eine Ansprache kann helfen.");
 }
 
-function meldung(input: {
+export function meldung(input: {
   gameState: GameState;
   kontext: MenschenKontext;
   teamId: string;
@@ -44,11 +44,15 @@ function meldung(input: {
   will: boolean;
   grund: string | null;
   grundId: string | null;
+  /** Eigener Wortlaut (Wunsch aus dem Gespraech). */
+  eigenerText?: string[];
 }): EreignisEintrag {
-  const { gameState, kontext, teamId, player, will, grund, grundId } = input;
+  const { gameState, kontext, teamId, player, will, grund, grundId, eigenerText } = input;
   const seasonId = aktuelleSaisonId(gameState);
   const spieltag = kontext.naechster ?? kontext.gewertet;
-  const text = will
+  const text = eigenerText
+    ? eigenerText
+    : will
     ? [
         `${player.name} denkt an einen Wechsel. Die Stimmung ist seit Wochen am Boden.`,
         ...(grund ? [`Am meisten nagt: ${grund}.`] : []),
@@ -93,6 +97,11 @@ export const menschenMoralVerhalten: MenschenSchritt = (gameState, kontext) => {
     const stand = moral.get(playerId);
     const alt = bisher.get(`${teamId}|${playerId}`);
     const player = spieler.get(playerId);
+    // GESPRAECH_ZWEI: Wuensche aus dem Gespraech gehoeren lib/morale/beschwerde.ts, auch das Zuruecknehmen.
+    if (alt?.beschwerde) {
+      neu.push(alt);
+      continue;
+    }
     if (!player || !stand || stand.teamId !== teamId) {
       if (alt) neu.push(alt);
       continue;

@@ -134,3 +134,15 @@ describe("Englische Sonderauflage am Foto", () => {
     expect(m.Sprache).toEqual(["Englisch"]);
   });
 });
+
+describe("TITEL_KORREKTUREN", () => {
+  it("alle neuen Titel ≤ 80 Zeichen, verschieden vom alten, mit Präfix, eindeutige Nummern", async () => {
+    const { TITEL_KORREKTUREN } = await import("./merkmaleKorrigieren");
+    expect(new Set(TITEL_KORREKTUREN.map((z) => z.itemId)).size).toBe(TITEL_KORREKTUREN.length);
+    for (const z of TITEL_KORREKTUREN) {
+      expect(z.neu.length).toBeLessThanOrEqual(80);
+      expect(z.neu).not.toBe(z.alt);
+      expect(z.neu.startsWith("Yu-Gi-Oh! ")).toBe(true);
+    }
+  });
+});

@@ -3059,7 +3059,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 }}
                 onTrainingModus={(playerId: string, modus: "leicht" | "mittel" | "hart", marke?: { teamId: string; id: string }) => setPlayerTrainingMode(playerId, modus, marke)}
                 onStatus={antworteInboxStatus}
-                onEreignisAntwort={(eintragId: string, optionId: string) => void antworteEreignisBrief(eintragId, optionId)}
+                onEreignisAntwort={(eintragId: string, optionId: string) => antworteEreignisBrief(eintragId, optionId)}
                 onKreditAntwort={(anfrageId: string, antwort: "annehmen" | "ablehnen") => antworteKiKreditAnfrage(anfrageId, antwort)}
                 onAuslandsAntwort={(angebotId: string, antwort: "annehmen" | "ablehnen" | "fordern", betrag?: number) => antworteAuslandsAngebot(angebotId, antwort, betrag)}
                 onAngebotAntwort={(angebotId, antwort, betrag) => antworteAngebot(angebotId, antwort, betrag)}

@@ -65,6 +65,7 @@ import {
 } from "@/lib/foundation/matchday-resolve-snapshot";
 import type { LegacyMatchdayResolvePreviewPayload } from "@/lib/foundation/legacy-matchday-resolve-preview-service";
 import type { LegacyResolvePreviewOptions } from "@/lib/lineups/legacy-lineup-types";
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { mitChromiumSemaphor } from "@/lib/battle/arena-chromium-semaphor";
 import type { SupportWerte } from "@/lib/resolve/arena-support";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
@@ -701,14 +702,14 @@ async function fuehreVorlaufAusOhneFortschritt(
         if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(disziplinId, erfolg.begegnungen);
         if (erfolg.karten && erfolg.karten.length > 0) arenaKartenByDisciplineId.set(disziplinId, erfolg.karten);
         if (erfolg.verletzungen && erfolg.verletzungen.length > 0) arenaVerletzungenByDisciplineId.set(disziplinId, erfolg.verletzungen);
-        const eingabeHash = berechneArenaEingabeHash({
+        const eingabeHash = mitRechenMerker(() => berechneArenaEingabeHash({
           gameState: current.gameState,
           saveId: input.saveId,
           seasonId: input.seasonId,
           matchdayId: input.matchdayId,
           disciplineId: disziplinId,
           mutatoren: input.mutatorTraitsByDisciplineId.get(disziplinId) ?? [],
-        });
+        }));
         disziplinen[disziplinId] = { status: "arena", dauerMs: Date.now() - gesamtStart, eingabeHash, versucheIntern };
       } else {
         arenaAusfallByDisciplineId.set(disziplinId, letzterAusfall!);
@@ -911,7 +912,7 @@ async function fuehreVorlaufAusOhneFortschritt(
           arenaIndividualBoxscorePpsByDisciplineId.set(disziplinId, erfolg.playerPpsByPlayerId);
           if (erfolg.playerPpsVorAnkerByPlayerId) arenaIndividualBoxscorePpsVorAnkerByDisciplineId.set(disziplinId, erfolg.playerPpsVorAnkerByPlayerId);
         }
-        const eingabeHash = berechneBahnPodEingabeHash({
+        const eingabeHash = mitRechenMerker(() => berechneBahnPodEingabeHash({
           gameState: current.gameState,
           saveId: input.saveId,
           seasonId: input.seasonId,
@@ -919,7 +920,7 @@ async function fuehreVorlaufAusOhneFortschritt(
           disciplineId: disziplinId,
           playerCount: erfolg.playerCount,
           mutatoren: input.mutatorTraitsByDisciplineId.get(disziplinId) ?? [],
-        });
+        }));
         if (erfolg.warnings.length > 0) {
           console.error(
             `[arena-vorlauf] ${disziplinId}-pod an ${input.matchdayId} (${input.saveId}) Gesamterfolg mit ${erfolg.warnings.length} Teilwarnung(en): ${erfolg.warnings.join(", ")}`,

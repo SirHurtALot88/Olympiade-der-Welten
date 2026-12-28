@@ -26,6 +26,7 @@ import {
   verkaufswertAm,
   vertragsZeit,
 } from "@/lib/foundation/spielerprofil-vertrag-modell";
+import { verzichtAktiv } from "@/lib/market/aufloesung-verzicht";
 import { buildOfficeModell } from "@/lib/finance/office-modell";
 import { transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import { ANGEBOT_STATUS_TEXT, angebotLebt, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText } from "@/lib/market/angebot-lesen";
@@ -440,6 +441,8 @@ function MitVertrag({
         },
       }
     : null;
+  // Teil `verzicht`: hier steht der Standard, seine Antwort gibt das Verkaufsfenster (dort wird auf dem Server gerechnet).
+  const verzichtHinweis = verzichtAktiv(gameState) ? ` Ob ${pronomen(data.gender).er} auf einen Teil verzichtet, steht im Verkaufsfenster.` : "";
   /** Die Rechnung hinter der Abfindung, Zeile fuer Zeile (Kachel und Knopf zeigen denselben Hover). */
   const aufloesenZeilen: Array<[string, string]> = aufloesen
     ? [
@@ -459,7 +462,7 @@ function MitVertrag({
           tip: {
             titel: "Vertrag auflösen",
             zeilen: aufloesenZeilen,
-            hinweis: `Geht immer. Reicht die Kasse nicht, läuft die Summe in Raten je Spieltag. ${pr.Er} ist sofort frei.`,
+            hinweis: `Geht immer. Reicht die Kasse nicht, läuft die Summe in Raten je Spieltag. ${pr.Er} ist sofort frei.${verzichtHinweis}`,
           },
         }
       : null
@@ -607,7 +610,7 @@ function MitVertrag({
         gross: c(aufloesen.heute),
         grossText: "kostet es heute",
         fakten: [["Marktwert weg", <span key="m" className="is-minus">−{c(data.marketValue)}</span>], ["Danach", "sofort frei"], ["Kader", `${kaderNamen.length} auf ${kaderNamen.length - 1}`]],
-        tip: { titel: "Vertrag auflösen", zeilen: aufloesenZeilen, hinweis: "Der Knopf öffnet das Verkaufsfenster, dort steht „Vertrag auflösen“. Jeder andere Weg bringt mehr." },
+        tip: { titel: "Vertrag auflösen", zeilen: aufloesenZeilen, hinweis: `Der Knopf öffnet das Verkaufsfenster, dort steht „Vertrag auflösen“. Jeder andere Weg bringt mehr.${verzichtHinweis}` },
         onKlick: aktionen.onVerkaufen,
         testId: "spielerprofil-aufloesen",
       });

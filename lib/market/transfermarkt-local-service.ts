@@ -93,7 +93,8 @@ import {
 import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale-service";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
-import { aufloesungsKostenFuer, istMarktAbgabe, marktAbgabeFuer, vertragBisSaison } from "@/lib/market/abgabe-aufloesung";
+import { istMarktAbgabe, marktAbgabeFuer, vertragBisSaison } from "@/lib/market/abgabe-aufloesung";
+import { aufloesungMitVerzicht } from "@/lib/market/aufloesung-verzicht";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { ersteRateFuer, legeAbfindungsPlanAn, zahlungFuer } from "@/lib/finance/abfindungs-raten";
 import { vertragAufloesenAktivFuer } from "@/lib/resolve/vertrag-aufloesen";
@@ -4210,12 +4211,14 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   // ABGABE_AUFLOESUNG (21.12., Stempel `abgabeAufloesung`): eine Abgabe ohne Kaeufer bringt nichts, der Vertrag wird aufgeloest und die Haelfte des Restgehalts kostet Abfindung.
   // Vorschau und Buchung lesen diese eine Stelle (gezeigt = gebucht). Ein Verkauf mit zugesagtem Preis (Klub als Kaeufer) laeuft unveraendert.
   // Stempel `vertragAufloesen`: `params.aufloesen` ist der Knopf "Vertrag aufloesen" (jederzeit, kein Kaeufer, ein zugesagter Preis zaehlt dabei nicht).
+  // Teil `verzicht`: beide Wege zahlen denselben Betrag nach seinem Verzicht (ohne die Regel der Standard).
+  const mitVerzicht = activePlayer ? aufloesungMitVerzicht(gameState, activePlayer) : null;
   const aufloesung = !activePlayer
     ? null
     : params.aufloesen
-      ? aufloesungsKostenFuer(gameState, activePlayer)
-      : istMarktAbgabe(params)
-        ? marktAbgabeFuer(gameState, activePlayer)
+      ? mitVerzicht
+      : istMarktAbgabe(params) && marktAbgabeFuer(gameState, activePlayer)
+        ? mitVerzicht ?? marktAbgabeFuer(gameState, activePlayer)
         : null;
   const aufloesenImmer = vertragAufloesenAktivFuer(gameState);
   const salePrice = aufloesung ? 0 : salePriceMarkt;
@@ -4282,9 +4285,9 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     blockingReasons.push("aufloesung_kasse_reicht_nicht");
   }
   // Zahlweg und Anzeigedaten einer Aufloesung (sofort oder Raten); EINE Stelle fuer den Verkaufsweg und den Knopf "Vertrag aufloesen".
-  const mitZahlweg = (kosten: { abfindung: number; jahre?: number[]; anteil?: number }) => {
+  const mitZahlweg = ({ zahlJahre, ...kosten }: { abfindung: number; jahre?: number[]; anteil?: number; zahlJahre?: number[]; verzicht?: AufloesungVorschau["verzicht"] }) => {
     if (!aufloesenImmer || !kosten.jahre || !activePlayer) return kosten;
-    const zahlung = zahlungFuer(gameState, cashBefore ?? 0, kosten.jahre);
+    const zahlung = zahlungFuer(gameState, cashBefore ?? 0, zahlJahre ?? kosten.jahre);
     const rate = zahlung.raten ? ersteRateFuer(gameState, params.teamId, zahlung.raten) : null;
     return {
       ...kosten,
@@ -4300,7 +4303,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   };
   const aufloesungVorschau: AufloesungVorschau | null = aufloesung ? mitZahlweg(aufloesung) : null;
   // Der Knopf "Vertrag aufloesen" haengt nur an seinem eigenen Stempel, nicht daran, ob der Verkaufsweg daneben Geld braechte.
-  const kuendigung = activePlayer ? aufloesungsKostenFuer(gameState, activePlayer) : null;
+  const kuendigung = mitVerzicht;
 
   const canSell = blockingReasons.length === 0;
   const coaching =

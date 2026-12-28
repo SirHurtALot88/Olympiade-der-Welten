@@ -21,6 +21,7 @@
 import { exakteLigaRaenge } from "@/lib/board/exakte-raenge";
 import { transferBilanzNotbremse } from "@/lib/resolve/transfer-bilanz-regel";
 import { kuerzeFremdeTransferBilanz } from "@/lib/board/transfer-bilanz-ziel";
+import { karriereFuerBrowser } from "@/lib/alter/abschiedssaison-sicht";
 import type { GameState, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
 import { buildTeamControlSettingsMap, canOwnerManageTeam, DEFAULT_ACTIVE_OWNER_ID, ownsTeamAsSaveCreatorOnDefaultSlot } from "@/lib/foundation/team-control-settings";
 import { kasseStufenwert } from "@/lib/foundation/team-seiten-ansichten";
@@ -80,6 +81,8 @@ function snapshotZeilenGenebelt(zeilen: Zeile[] | undefined, fremd: Set<string>,
 /** Der Spielstand fuer den Browser eines Menschen: fremde Kassen der laufenden Saison als Stufe (siehe Kopf). */
 export function nebelKasseFuerBrowser<T extends GameState>(gameState: T, ownerId: string | null | undefined, erstellerId?: string | null): T {
   let ergebnis = nebelKasseFuerBrowserKern(gameState, ownerId, erstellerId);
+  // ABSCHIEDSSAISON (28.12.): unangekuendigte Karriereenden verlassen den Server nicht, unabhaengig vom Kassen-Nebel.
+  ergebnis = karriereFuerBrowser(ergebnis, new Set(fremdeTeamIds(ergebnis, ownerId, erstellerId)));
   // KLUB_PLAN (27.12.): der Plan eines KI-Klubs geht nie an einen Menschen, auch nicht bei ausgeschaltetem Nebel. Zurueck kommt er vom Server (unten).
   if (ergebnis.seasonState?.klubPlan) {
     const { klubPlan: _geheim, ...ohnePlan } = ergebnis.seasonState;
@@ -256,8 +259,10 @@ export function uebernehmeServerKassen<T extends GameState>(
 function mitServerKlubPlan<T extends GameState>(vomClient: T, vomServer: GameState): T {
   const server = vomServer.seasonState.klubPlan;
   const nachfassen = vomServer.seasonState.kiNachfassen;
-  if (vomClient.seasonState.klubPlan === server && vomClient.seasonState.kiNachfassen === nachfassen) return vomClient;
-  const { klubPlan: _client, kiNachfassen: _clientNachfassen, ...rest } = vomClient.seasonState;
+  // `verzichtStand` ist nur Anzeige fuer den Browser (lib/market/verzicht-stand.ts) und wird nie gespeichert.
+  const stand = "verzichtStand" in vomClient.seasonState;
+  if (vomClient.seasonState.klubPlan === server && vomClient.seasonState.kiNachfassen === nachfassen && !stand) return vomClient;
+  const { klubPlan: _client, kiNachfassen: _clientNachfassen, verzichtStand: _stand, ...rest } = vomClient.seasonState as typeof vomClient.seasonState & { verzichtStand?: unknown };
   return { ...vomClient, seasonState: { ...rest, ...(server !== undefined ? { klubPlan: server } : {}), ...(nachfassen !== undefined ? { kiNachfassen: nachfassen } : {}) } };
 }
 

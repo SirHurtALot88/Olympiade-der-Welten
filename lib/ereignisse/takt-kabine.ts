@@ -5,7 +5,7 @@
 import { meldeZusageEnde } from "@/lib/ereignisse/zusage-ende";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
-import { aktuelleSaisonId, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
+import { aktuelleSaisonId, ereignisEintraege, istMerkliste, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { verhindertZwischen } from "@/lib/ereignisse/helfer";
 import { KABINE_PAAR } from "@/lib/ereignisse/katalog-kabine-paare";
 import { freundUnholbar, KABINE, zusammenAufgestellt } from "@/lib/ereignisse/katalog-kabine";
@@ -154,7 +154,7 @@ export function rechneKabineAb(gameState: GameState, input: { saveId: string; ge
       titel: ausgang.titel,
       text: [ausgang.satz],
       kacheln: [],
-      optionen: [{ id: "nachtrag", label: ausgang.status === "gehalten" ? "Wort gehalten" : "Wort gebrochen", detail: "", folgen: ausgang.folgen }],
+      optionen: [{ id: "nachtrag", label: istMerkliste(z) ? (ausgang.status === "gehalten" ? "Der Freund ist da" : "Kein Angebot gekommen") : ausgang.status === "gehalten" ? "Wort gehalten" : "Wort gebrochen", detail: "", folgen: ausgang.folgen }],
       standardOptionId: "nachtrag",
       fristSpieltage: null,
     };

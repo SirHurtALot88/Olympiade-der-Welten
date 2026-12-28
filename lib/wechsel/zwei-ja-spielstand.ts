@@ -3,6 +3,7 @@
  * Teil `zwei-ja` der Spur Menschen (nur neue Spiele, Rückweg `OLY_MENSCHEN_AUS=zwei-ja`). Nichts wird gespeichert; die teuren Ranglisten
  * liegen in WeakMaps am Kader-Array.
  */
+import { einsaetzeDieserSaison } from "@/lib/morale/einsaetze-saison";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { auslandVertragVon } from "@/lib/market/ausland-direktkauf";
 import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
@@ -14,7 +15,7 @@ import { persoenlichkeitVon } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { vertragsCharakterVon } from "@/lib/persoenlichkeit/vertrags-charakter";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { bucheBeziehungPaar } from "@/lib/beziehungen/spieler-beziehungen";
-import { ereignisEintraege } from "@/lib/ereignisse/buch";
+import { ereignisEintraege, istMerkliste } from "@/lib/ereignisse/buch";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import {
@@ -190,7 +191,7 @@ export function wortDesKlubs(gameState: GameState, teamId: string): number | nul
   };
   let netto = 0;
   for (const e of ereignisEintraege(gameState)) {
-    if (e.teamId !== teamId) continue;
+    if (e.teamId !== teamId || istMerkliste(e.zusage)) continue;
     if (e.zusage?.status === "gebrochen") netto -= gewicht(e.seasonId);
     else if (e.zusage?.status === "gehalten") netto += gewicht(e.seasonId);
   }
@@ -231,7 +232,8 @@ export function spielerFaktenAus(gameState: GameState, a: ZweiJaAngebot): Spiele
   // Einsätze beim heutigen Klub (nur laufende Saison, ab 5 gebuchten Spieltagen).
   const form = (gameState.playerFormState ?? []).find((z) => z.playerId === a.playerId);
   const gebucht = gebuchteSpieltage(gameState);
-  const einsatzAnteil = heutig && form && form.lastSeasonId === gameState.season.id && gebucht >= 5 ? Math.min(1, form.appearances / gebucht) : null;
+  const einsaetze = einsaetzeDieserSaison(form, gameState.season.id);
+  const einsatzAnteil = heutig && einsaetze != null && gebucht >= 5 ? Math.min(1, einsaetze / gebucht) : null;
   const imZiel = (index.kader.get(a.teamId) ?? []).filter((r) => r.playerId !== a.playerId).map((r) => index.staerke.get(r.playerId) ?? 0).sort((x, y) => y - x);
   const sechster = imZiel[5];
 

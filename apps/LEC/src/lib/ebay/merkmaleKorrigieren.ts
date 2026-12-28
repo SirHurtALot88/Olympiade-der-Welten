@@ -368,3 +368,82 @@ export async function korrigiereMerkmale(
   const naechster = opt.itemId ? null : start + limit < alle.length ? start + limit : null;
   return { gesamt: alle.length, start, verarbeitet: teil.length, naechsterStart: naechster, referenz, zaehlung, ergebnisse };
 }
+
+/**
+ * Titel-Korrekturen (Chris 28.12.2026: „Ja falsche Titel anpassen“). Nur diese feste Liste, jede Zeile nur, wenn der aktuelle Titel noch genau `alt` ist
+ * (sonst „abweichend“, nichts passiert). Geändert wird nur der Titel; danach GetItem-Gegenprobe auf Titel, Preis und Menge.
+ */
+export const TITEL_KORREKTUREN: { itemId: string; alt: string; neu: string }[] = [
+  { itemId: "227310499806", alt: "Yu-Gi-Oh! MRD-25TH-000 Torwächter Secret Rare NM", neu: "Yu-Gi-Oh! MRD-DE000 Torwächter Secret Rare NM" },
+  { itemId: "227289574577", alt: "Yu-Gi-Oh! RA03-DE174 Kauz & Schlossvogel Ultimate Rare NM 1st", neu: "Yu-Gi-Oh! RA02-DE006 Kauz & Schlossvogel Ultimate Rare NM 1st" },
+  { itemId: "226616301302", alt: "Yu-Gi-Oh! RA03-DE054 Sechs Samurai Collectors Rare NM 1st", neu: "Yu-Gi-Oh! RA03-DE054 Sechs Samurai vereint Collectors Rare NM 1st" },
+  { itemId: "227289481256", alt: "Yu-Gi-Oh! EXVC-DE043 T.G.G Hellebardfenkanone Ultimate Rare NM 1st", neu: "Yu-Gi-Oh! EXVC-DE043 T.G. Hellebardenkanone Ultimate Rare NM 1st" },
+  { itemId: "227310659158", alt: "Yu-Gi-Oh! RA05-DE014 Endloskette Mahdrescher Platinum Secret Rare 1st NM", neu: "Yu-Gi-Oh! RA05-DE014 Endloskette Mähdrescher Platinum Secret Rare 1st NM" },
+  { itemId: "227444354423", alt: "Yu-Gi-Oh! REDU-ENSE2 Nummer 30: Säuregolem der Zerstörung Ultra Rare NM 1st", neu: "Yu-Gi-Oh! REDU-ENSE2 Number 30: Acid Golem of Destruction Ultra Rare NM 1st" },
+  { itemId: "226719880991", alt: "Yu-Gi-Oh! Gefahr!? Tsuchinoko? Plat SecR NM 1st", neu: "Yu-Gi-Oh! RA04-DE027 Gefahr!? Tsuchinoko? Platinum Secret Rare NM 1st" },
+  { itemId: "227208105000", alt: "Yu-Gi-Oh! D.D. Krähe Platinum Secret Rare NM 1st", neu: "Yu-Gi-Oh! RA02-DE002 D.D. Krähe Platinum Secret Rare NM 1st" },
+];
+
+export const buildReviseTitel = (itemId: string, titel: string) => `<?xml version="1.0" encoding="utf-8"?>
+<ReviseItemRequest xmlns="urn:ebay:apis:eBLBaseComponents">
+  <ErrorLanguage>de_DE</ErrorLanguage>
+  <Item>
+    <ItemID>${xmlEsc(itemId)}</ItemID>
+    <Title>${xmlEsc(titel)}</Title>
+  </Item>
+</ReviseItemRequest>`;
+
+const buildGetItemKurz = (itemId: string) => `<?xml version="1.0" encoding="utf-8"?>
+<GetItemRequest xmlns="urn:ebay:apis:eBLBaseComponents">
+  <ErrorLanguage>de_DE</ErrorLanguage>
+  <ItemID>${xmlEsc(itemId)}</ItemID>
+  <DetailLevel>ReturnAll</DetailLevel>
+</GetItemRequest>`;
+
+const xmlText = (xml: string, tag: string) => (new RegExp(`<${tag}>([^<]*)</${tag}>`).exec(xml)?.[1] ?? "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+
+export interface TitelErgebnis {
+  itemId: string;
+  status: "geaendert" | "bereits_neu" | "abweichend" | "fehler" | "vorschau";
+  alt?: string;
+  neu: string;
+  grund?: string;
+}
+
+export async function korrigiereTitel(
+  prisma: PrismaClient,
+  opt: { modus: "vorschau" | "aendern"; itemId?: string },
+  fetchFn: FetchFn = fetch,
+  now: Date = new Date(),
+): Promise<TitelErgebnis[]> {
+  const token = await getAccessToken(prisma, fetchFn, now);
+  const out: TitelErgebnis[] = [];
+  for (const z of TITEL_KORREKTUREN.filter((x) => !opt.itemId || x.itemId === opt.itemId)) {
+    try {
+      if (z.neu.length > 80) throw new EbayError(`Neuer Titel hat ${z.neu.length} Zeichen (erlaubt 80).`);
+      const vor = await call(token, "GetItem", buildGetItemKurz(z.itemId), fetchFn);
+      checkAck(vor);
+      const titel = xmlText(vor, "Title");
+      if (titel === z.neu) {
+        out.push({ itemId: z.itemId, status: "bereits_neu", alt: titel, neu: z.neu });
+        continue;
+      }
+      if (titel !== z.alt) {
+        out.push({ itemId: z.itemId, status: "abweichend", alt: titel, neu: z.neu, grund: "aktueller Titel ist nicht der erwartete alte" });
+        continue;
+      }
+      if (opt.modus === "vorschau") {
+        out.push({ itemId: z.itemId, status: "vorschau", alt: titel, neu: z.neu });
+        continue;
+      }
+      checkAck(await call(token, "ReviseItem", buildReviseTitel(z.itemId, z.neu), fetchFn));
+      const nach = await call(token, "GetItem", buildGetItemKurz(z.itemId), fetchFn);
+      checkAck(nach);
+      const ok = xmlText(nach, "Title") === z.neu && startPrice(nach) === startPrice(vor) && xmlText(nach, "Quantity") === xmlText(vor, "Quantity");
+      out.push(ok ? { itemId: z.itemId, status: "geaendert", alt: titel, neu: z.neu } : { itemId: z.itemId, status: "fehler", alt: titel, neu: z.neu, grund: "Gegenprobe: Titel, Preis oder Menge weichen ab" });
+    } catch (e) {
+      out.push({ itemId: z.itemId, status: "fehler", neu: z.neu, grund: msg(e) });
+    }
+  }
+  return out;
+}

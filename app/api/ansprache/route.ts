@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { kiWuerdeAngebotVorlegen } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { gibAnsprache, kiAnsprachen, reicheVersprechenNach } from "@/lib/morale/ansprache";
+import { bitteUmAufschub } from "@/lib/morale/beschwerde";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -18,6 +19,8 @@ type AnspracheBody = {
   ton?: string;
   /** M8, freiwillig: "einsaetze" | "rolle" | "vertrag" */
   versprechen?: string | null;
+  /** Teil "gespraech-zwei": Eintrag eines offenen Versprechens, fuer das um Aufschub gebeten wird. */
+  aufschub?: string | null;
   /** Der Spieltag, den die Seite zeigt; ist er vorbei, wird abgelehnt statt auf den naechsten gebucht. */
   matchdayId?: string;
   source?: "sqlite" | "prisma";
@@ -48,7 +51,8 @@ export async function POST(request: Request) {
     }
     const versprechen = body.versprechen?.trim() || null;
     // Ohne Ton: das Versprechen wird zur Ansprache dieses Spieltags nachgereicht.
-    if (!saveId || !teamId || !playerId || (!ton && !versprechen)) {
+    const aufschub = body.aufschub?.trim() || null;
+    if (!saveId || !teamId || !playerId || (!ton && !versprechen && !aufschub)) {
       return NextResponse.json({ ok: false, reason: "missing_fields", meldung: "Angaben fehlen." }, { status: 400 });
     }
 
@@ -77,6 +81,14 @@ export async function POST(request: Request) {
     const matchdayId = save.gameState.matchdayState.matchdayId;
     if (body.matchdayId && body.matchdayId !== matchdayId) {
       return NextResponse.json({ ok: false, reason: "stale_matchday", meldung: "Der Spieltag ist schon vorbei." }, { status: 409 });
+    }
+
+    if (aufschub) {
+      const bitte = bitteUmAufschub(save.gameState, { teamId, eintragId: aufschub });
+      if (!bitte.ok) return NextResponse.json({ ok: false, reason: "aufschub_nicht_moeglich", meldung: bitte.grund }, { status: 409 });
+      persistence.saveSingleplayerState(saveId, bitte.gameState);
+      notifyRoomGameplayWrite(writeAuth, { saveId, teamId, action: "ansprache", eventType: "save_updated", affectedViews: ["home", "team"], dryRun: false, success: true });
+      return NextResponse.json({ ok: true, reason: null, meldung: bitte.satz, angenommen: bitte.angenommen });
     }
 
     const ergebnis = ton

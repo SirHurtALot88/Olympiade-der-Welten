@@ -92,7 +92,7 @@ type PostfachModernProps = {
   onTrainingModus: (playerId: string, modus: PlayerTrainingMode, marke?: { teamId: string; id: string }) => void;
   onStatus: (item: GameInboxItem, status: GameInboxItem["status"], marke?: { teamId: string; id: string }) => void;
   /** Ereignis-Brief beantworten (22.12.); der Schreibweg läuft über `/api/ereignisse/antwort`. */
-  onEreignisAntwort?: (eintragId: string, optionId: string) => void;
+  onEreignisAntwort?: (eintragId: string, optionId: string) => unknown;
   /** Kreditanfrage eines KI-Teams beantworten (18.12.); der Schreibweg läuft über `/api/finance/ki-kredit-anfrage`. */
   onKreditAntwort?: (anfrageId: string, antwort: "annehmen" | "ablehnen") => Buchung;
   /** Angebot eines Auslandsklubs beantworten (19.12.); der Schreibweg läuft über `/api/market/auslands-angebot`. */
@@ -1281,7 +1281,7 @@ export default function PostfachModern({
             schreibgeschuetzt={schreibgeschuetzt}
             onAntwort={(eintragId, optionId) => {
               setGewaehlt(gewaehlterEintrag.item.itemId);
-              onEreignisAntwort?.(eintragId, optionId);
+              return onEreignisAntwort?.(eintragId, optionId);
             }}
             onOpenPlayer={oeffneProfil}
             onOpenTeam={onOpenTeam}

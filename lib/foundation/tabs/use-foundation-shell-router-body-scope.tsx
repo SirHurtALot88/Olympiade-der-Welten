@@ -387,6 +387,7 @@ import { buildSaisonstandHoverKader } from "@/lib/foundation/saisonstand-team-ho
 import { computeTeamBuildingUpkeepRows, computeTeamBuildingCost } from "@/lib/foundation/tabs/use-season-v2-panel-model";
 import { countTeamSeasonInjuries } from "@/lib/foundation/team-history-health-metrics";
 import { usePlayerDirectorySlice } from "@/lib/foundation/use-player-directory-slice";
+import { arenaBildKommt, arenaBildSteht, useBisArenaBild } from "@/lib/foundation/arena-bild-vorrang";
 import { useSeasonRatingsSlice } from "@/lib/foundation/use-season-ratings-slice";
 import {
   leistungsStand,
@@ -1482,12 +1483,12 @@ export function useFoundationShellRouterBodyScope({
   const shouldLoadSeasonRatings = shouldBuildPlayerRatings || shouldBuildTrainingView;
   const shouldFetchSeasonRatingsFromApi = shouldLoadSeasonRatings && !shouldLoadSeasonLedger;
   // Kennung der geladenen Listen: bleibt stehen, wenn ein eigener Klick an ihnen nichts ändert (`nachlade-version.ts`).
-  const seasonContentSignature = useMemo(
+  const seasonContentSignatureJetzt = useMemo(
     () => buildGameStateContentSignature({ ...gameState, saveVersion: nachladeVersion(activeSaveId, gameState.saveVersion ?? 0) }),
     [activeSaveId, gameState],
   );
   // Wertungen und Spielerverzeichnis bleiben zusätzlich nach dem Speichern der eigenen Aufstellung stehen.
-  const leistungsSignature = useMemo(() => {
+  const leistungsSignatureJetzt = useMemo(() => {
     const stand = leistungsStand(activeSaveId, gameState.saveVersion ?? 0, gameState.seasonState.lineupDrafts?.length ?? 0);
     return buildGameStateContentSignature({
       ...gameState,
@@ -1495,6 +1496,12 @@ export function useFoundationShellRouterBodyScope({
       seasonState: { ...gameState.seasonState, lineupDrafts: { length: stand.entwuerfe } as GameState["seasonState"]["lineupDrafts"] },
     });
   }, [activeSaveId, gameState]);
+  // Direkt nach der Abgabe holt die Seite erst das Arena-Bild, dann die Listen (`arena-bild-vorrang.ts`).
+  const seasonContentSignature = useBisArenaBild(seasonContentSignatureJetzt);
+  const leistungsSignature = useBisArenaBild(leistungsSignatureJetzt);
+  useEffect(() => {
+    if (activeView !== "matchdayArena") arenaBildSteht();
+  }, [activeView]);
   // Auch der Teams-Tab braucht den Directory-Slice: seine Kader-/Verträge-
   // Rostertabelle zeigt pro Spieler ausklappbare Disziplin-PPs, und die stehen
   // nur im SERVER-gerechneten Slice richtig drin (der Client hält den kompakten
@@ -10842,6 +10849,7 @@ export function useFoundationShellRouterBodyScope({
 
     // ABGEGEBEN HEISST: AB IN DIE ARENA (24.12., ein Klick weniger). Nur beim Abgeben von der Einsatzliste.
     if (!payload.silent && isTeamMatchdayLineupSubmitted(payload.draft as LineupDraft | null | undefined) && arenaFolgtNachAbgabe(payload.draft as LineupDraft)) {
+      arenaBildKommt();
       setFoundationView("matchdayArena", setActiveView, { push: true });
     }
 

@@ -11,6 +11,7 @@ import {
   buildMatchdayArenaBaseSessionKey,
   getMatchdayArenaBaseBundle,
   setMatchdayArenaBaseBundle,
+  merkeLaufendenArenaVorabruf,
 } from "@/lib/foundation/matchday-arena-session-cache";
 
 const panelPrefetchByView: Partial<Record<FoundationViewId, () => Promise<unknown>>> = {
@@ -296,22 +297,27 @@ export function prefetchMatchdayArenaBase(input: {
       source,
       includeDetails: includeDetails ? "1" : "0",
     });
-    return fetch(`/api/matchday/arena-base?${params.toString()}`, { cache: "no-store" })
+    const url = `/api/matchday/arena-base?${params.toString()}`;
+    const antwort = fetch(url, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) {
           // Fehlgeschlagenen Versuch nicht als "erledigt" stehen lassen, sonst blockiert der
           // Merker jeden weiteren Prefetch für diesen Schlüssel in dieser Session.
           prefetchedMatchdayArenaBaseKeys.delete(sessionKey);
-          return;
+          return null;
         }
         const payload = await response.json();
         if (payload?.context) {
           setMatchdayArenaBaseBundle(sessionKey, payload);
         }
+        return payload as unknown;
       })
       .catch(() => {
         prefetchedMatchdayArenaBaseKeys.delete(sessionKey);
+        return null;
       });
+    if (includeDetails) merkeLaufendenArenaVorabruf(url, antwort);
+    return antwort.then(() => undefined);
   };
 
   if (input.immediate) {

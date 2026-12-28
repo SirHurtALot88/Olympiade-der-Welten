@@ -6,10 +6,13 @@
  * Vor der Wahl steht nichts, was Plus oder Minus verraet (Chris 23.12., lib/ereignisse/vor-der-wahl.ts); danach zeigt der Brief,
  * was die Antwort wirklich bewirkt hat.
  */
-import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { NamenLink } from "@/components/foundation/broadcast";
+import AufschubKnopf, { versprechenAusGespraech } from "@/app/foundation/gespraech/AufschubKnopf";
+import GespraechFenster from "@/app/foundation/gespraech/GespraechFenster";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { istBezahlbar, wirkungFuer, zusageFenster } from "@/lib/ereignisse/anwenden";
 import { aktuellerSpieltag, ereignisEintraege, istOffen } from "@/lib/ereignisse/buch";
@@ -46,7 +49,7 @@ function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
 
 function merktText(eintrag: EreignisEintrag): string {
   if (istOffen(eintrag)) {
-    return eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt" || f.art === "wette"))
+    return eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "versprechen" || f.art === "bleibt" || f.art === "wette"))
       ? "Ein Versprechen wird nachgehalten."
       : "Deine Antwort kommt ins Ereignisbuch.";
   }
@@ -72,6 +75,11 @@ function merktText(eintrag: EreignisEintrag): string {
     if (z.status === "offen") return `Zusage für Spieltag ${z.bisSpieltag}: nicht aufstellen.`;
     if (z.status === "gehalten") return "Zusage gehalten.";
     if (z.status === "gebrochen") return "Zusage gebrochen, der Einsatz fand trotzdem statt.";
+  }
+  if (z?.gebaeude) {
+    if (z.status === "offen") return `Zugesagt: Trainingszentrum auf Stufe ${z.gebaeude.zielStufe}.`;
+    if (z.status === "gehalten") return "Zusage gehalten.";
+    return z.status === "gebrochen" ? "Zusage gebrochen, der Ausbau kam nicht." : "Die Zusage ist entfallen.";
   }
   if (z?.art === "vertrag") {
     if (z.status === "offen") return `Vertragsgespräch zugesagt bis Spieltag ${z.bisSpieltag}.`;
@@ -120,7 +128,7 @@ export default function EreignisBrief({
   symbol: ReactNode;
   zeit: string;
   schreibgeschuetzt: boolean;
-  onAntwort: (eintragId: string, optionId: string) => void;
+  onAntwort: (eintragId: string, optionId: string) => unknown;
   onOpenPlayer?: (playerId: string) => void;
   onOpenTeam?: (teamId: string) => void;
   /** Knopf einer Meldung (`eintrag.knopf`). */
@@ -138,6 +146,11 @@ export default function EreignisBrief({
   const rollenWahl = eintrag.katalogNr === "S90";
   const optionen = rollenWahl ? (eintrag.optionen ?? []) : gemischteOptionen(eintrag.id, eintrag.optionen ?? []);
   const zusage = eintrag.zusage?.status === "offen" ? eintrag.zusage : null;
+
+  // Das Gespraech unter vier Augen hat eine eigene Seite (Lebendige Welt Schritt 5b).
+  const gespraech = eintrag.katalogNr === "S91" && eintrag.art !== "bericht" && Boolean(spieler);
+  const [gespraechOffen, setGespraechOffen] = useState<string | null>(null);
+  const aufschubFuer = gespraech ? versprechenAusGespraech(gameState, eintrag) : eintrag.zusage?.status === "offen" ? eintrag.id : null;
 
   // Wurde der Brief gerade eben beantwortet, rueckt das Ergebnis in den Blick.
   const ergebnis = useRef<HTMLDivElement>(null);
@@ -240,7 +253,28 @@ export default function EreignisBrief({
           </div>
         ) : null}
 
-        {eintrag.art === "bericht" || !offen ? null : (
+        {gespraech && offen ? (
+          <div>
+            <button type="button" className="ibx-kn ibx-gold" onClick={() => setGespraechOffen(eintrag.id)} data-testid="gespraech-oeffnen">
+              Gespräch führen ›
+            </button>
+          </div>
+        ) : null}
+        {gespraechOffen === eintrag.id && spieler ? (
+          <GespraechFenster
+            eintrag={eintrag}
+            gameState={gameState}
+            spieler={spieler}
+            team={team}
+            wappen={team ? getTeamLogoBrowserUrl(team.teamId, team.logoPath ?? null) : null}
+            schreibgeschuetzt={schreibgeschuetzt}
+            onAntwort={onAntwort}
+            onClose={() => setGespraechOffen(null)}
+          />
+        ) : null}
+        {aufschubFuer ? <AufschubKnopf key={aufschubFuer} eintragId={aufschubFuer} /> : null}
+
+        {eintrag.art === "bericht" || !offen || gespraech ? null : (
           <>
             <div className="ibx-ab">
               <b>Deine Optionen</b>
