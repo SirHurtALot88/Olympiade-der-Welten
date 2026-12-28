@@ -170,7 +170,7 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
         steuersatz: ekBekannt ? "keine" : "19",
         merkmale: JSON.stringify({ artikelmerkmale: r.artikelmerkmale, steuer, preis, cardmarket: r.cardmarket, alternativen: r.alternativen }),
         hinweise: JSON.stringify(hinweise),
-        unsicher: JSON.stringify([...new Set([...(k.unsicher ?? []), ...steuerUnsicher, ...(r.seltenheitUnsicher ? ["seltenheit"] : [])])]),
+        unsicher: JSON.stringify([...new Set([...(k.unsicher ?? []), ...steuerUnsicher, ...(r.seltenheitUnsicher ? ["seltenheit"] : []), ...(r.nameFehlt ? ["name"] : [])])]),
         schonDa: JSON.stringify(r.schonDa ?? []),
         quelle: k.quelle ?? null,
         foto,
@@ -222,7 +222,13 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
     if (!Number.isInteger(a.pack) || a.pack < 1 || a.pack > 10) return { ok: false, meldung: "Pack-Größe muss 1 bis 10 sein." };
     data.pack = a.pack;
   }
-  if (typeof a.name === "string") data.name = a.name.trim();
+  if (typeof a.name === "string") {
+    data.name = a.name.trim();
+    if (data.name !== e.name) {
+      const u = json<string[]>(e.unsicher, []).filter((x) => x !== "name");
+      data.unsicher = JSON.stringify(u);
+    }
+  }
   if (a.seltenheit !== undefined) data.seltenheit = a.seltenheit ? a.seltenheit.trim() : null;
   if (typeof a.auflage === "string") data.auflage = auflageText(a.auflage);
   if (typeof a.zustand === "string") {
@@ -480,6 +486,7 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
   if (e.status === "gesendet") return { ok: true, itemId: e.ebayItemId ?? undefined, meldung: "Schon eingestellt." };
   if (e.status !== "geprueft") return { ok: false, meldung: "Erst prüfen: nur geprüfte Entwürfe lassen sich einstellen." };
   if (e.pruefStand !== pruefStandVon(e)) return { ok: false, meldung: "Der Entwurf wurde nach dem Prüfen geändert. Bitte noch einmal prüfen." };
+  if (json<string[]>(e.unsicher, []).includes("name")) return { ok: false, meldung: "Kein deutscher Name im Katalog: bitte erst den deutschen Namen eintragen." };
   const schon = json<{ ebayAktiv?: boolean }[]>(e.schonDa, []).filter((a) => a.ebayAktiv === true);
   if (schon.length > 0 && !trotzdemNeu) return { ok: false, meldung: "Diese Karte gibt es schon. Besser die Menge am bestehenden Artikel erhöhen; sonst ausdrücklich „trotzdem neues Angebot“ bestätigen." };
   const claim = await prisma.einstellEntwurf.updateMany({ where: { id, status: "geprueft", pruefStand: e.pruefStand }, data: { status: "sendet" } });
@@ -548,6 +555,8 @@ export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Pr
   const mk = json<Record<string, unknown>>(e.merkmale, {});
   const unsicher = new Set(json<string[]>(e.unsicher, []));
   if (r.seltenheitUnsicher) unsicher.add("seltenheit");
+  if (r.nameFehlt && !nameNeu && e.name === katalogName) unsicher.add("name");
+  else unsicher.delete("name");
   await prisma.einstellEntwurf.update({
     where: { id },
     data: { schonDa: JSON.stringify(r.schonDa ?? []), ...(nameNeu ? { name: nameNeu, titel: e.titel.includes(e.name) ? e.titel.replace(e.name, nameNeu) : e.titel } : {}), hinweise: JSON.stringify([...alt, ...neu]), unsicher: JSON.stringify([...unsicher]), merkmale: JSON.stringify({ ...mk, alternativen: r.alternativen, cardmarket: mk.cardmarket ?? r.cardmarket }) },

@@ -107,6 +107,7 @@ export async function berechneKarten(karten: KarteIn[]) {
     const norm = (x: string) => x.toLowerCase().replace(/[^a-zäöüß0-9]/g, "");
     if (fotoName && katalogName && norm(fotoName) !== norm(katalogName) && !norm(katalogName).includes(norm(fotoName)) && !norm(fotoName).includes(norm(katalogName)))
       hinweise.push(`Der Name auf dem Foto („${fotoName}“) ist ein ganz anderer als der Katalogname zum Code („${katalogName}“): Code vermutlich falsch gelesen, bitte prüfen. Übernommen ist der Katalogname.`);
+    if (!englisch && namen && !namen.de && namen.en) hinweise.push(`Kein deutscher Name im Katalog (nur „${namen.en}“): bitte den deutschen Namen vom Foto eintragen. Einstellen ist bis dahin gesperrt.`);
     const titel = baueTitel({ code, name: name || "<Name>", seltenheit: seltenheitName ?? "<Seltenheit>", zustand, auflage: auflageVon(k.auflage), pack });
 
     const erzwungen = Number(k.cmProdukt);
@@ -225,6 +226,7 @@ export async function berechneKarten(karten: KarteIn[]) {
       },
       preis,
       alternativen: alt,
+      nameFehlt: !englisch && !!namen && !namen.de && !!namen.en,
       seltenheitUnsicher: alt.length > 1 && seltenheiten.length > 1,
       schonDa,
       hinweise,

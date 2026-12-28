@@ -30,3 +30,11 @@ describe("deutscherNameAusLec", () => {
     expect(deutscherNameAusLec("Großflügliger Berfomet", "MP24-DE092", "Secret Rare", da)).toBeNull();
   });
 });
+
+describe("ReviseItem mit Merkmalen", () => {
+  it("sendet die Merkmalsliste nur, wenn sie übergeben wird", () => {
+    const x = buildReviseBildTitel("1", null, null, [{ name: "Kartenname", werte: ["Tessera der Urknappe"] }]);
+    expect(x).toContain("<Name>Kartenname</Name><Value>Tessera der Urknappe</Value>");
+    expect(buildReviseBildTitel("1", null, null)).not.toContain("ItemSpecifics");
+  });
+});
