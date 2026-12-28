@@ -909,7 +909,8 @@ function antworteIntern(gameState: GameState, angebotId: string, antwort: "anneh
   const gebucht = gebuchteSpieltage(gameState);
   if (antwort === "ablehnen") {
     // Sagt der Mensch ab, kommt derselbe Klub mit einem hoeheren Angebot wieder; fuer die Moral zaehlt dann erst die letzte Absage.
-    const hoeher = wer === "mensch" ? nachgelegtesGebot(gameState, angebot) : null;
+    // Nach einer Gegenforderung hat der Klub sein letztes Wort gesprochen: kein Nachlegen mehr (sonst liesse er sich hochtreiben).
+    const hoeher = wer === "mensch" && angebot.gefordert == null ? nachgelegtesGebot(gameState, angebot) : null;
     const fertig: AuslandsAngebotRecord = { ...angebot, status: "abgelehnt", entschiedenSpieltag: gebucht, entscheidung: wer, ...(hoeher ? { nachgelegt: true } : {}) };
     let neuerStand = ersetze(gameState, fertig);
     if (hoeher) {
@@ -961,6 +962,67 @@ export function beantworteAuslandsAngebot(gameState: GameState, angebotId: strin
   if (!angebot) return { ok: false, reason: "angebot_nicht_gefunden", gameState, angebot: null };
   if (angebot.teamId !== teamId) return { ok: false, reason: "nicht_dein_team", gameState, angebot };
   return antworteIntern(gameState, angebotId, antwort, "mensch");
+}
+
+/** Gegenforderung: so weit geht der Klub ueber sein Gebot hinaus (Anteil, je Angebot fest gewuerfelt). */
+const GEGEN_SPIELRAUM = { min: 0.08, max: 0.3 } as const;
+/** Bis zu diesem Vielfachen seiner Grenze nennt er noch sein letztes Wort; darueber steigt er aus. */
+const GEGEN_AUSSTIEG_AB = 1.2;
+
+export type AuslandsGegenAusgang = "zugesagt" | "letztes_wort" | "ausgestiegen";
+
+/** Was der Klub hoechstens zahlt: sein Gebot plus Spielraum, begrenzt wie jedes Gebot (Hoechstpreis, Schnaeppchen-Deckel, eigene Kasse und Kader). */
+function gegenGrenze(gameState: GameState, angebot: AuslandsAngebotRecord): number {
+  const eintrag = gameState.rosters.find((r) => r.id === angebot.activePlayerId);
+  const anteil = GEGEN_SPIELRAUM.min + (GEGEN_SPIELRAUM.max - GEGEN_SPIELRAUM.min) * zufall(saatAus(`${angebot.id}:gegen`))();
+  const wunsch = hoechstensKaufpreis(
+    gameState,
+    angebot.teamId,
+    angebot.playerId,
+    begrenztesGebot(gameState, runde(angebot.betrag * (1 + anteil)), { mw: angebot.mw, luecke: angebot.luecke, lage: eintrag ? vertragsLageFaktor(gameState, eintrag) : 1 }),
+  );
+  if (!(wunsch > angebot.betrag)) return angebot.betrag;
+  // Reicht die Kasse dafuer nicht, sucht er darunter, in Schritten.
+  for (const teil of [1, 0.66, 0.33]) {
+    const betrag = runde(angebot.betrag + (wunsch - angebot.betrag) * teil);
+    if (pruefeKaeuferJetzt(gameState, { ...angebot, betrag }).ok) return betrag;
+  }
+  return angebot.betrag;
+}
+
+/**
+ * GEGENFORDERUNG (Chris 28.12.: verhandeln statt nur Ja oder Nein), einmal je Angebot. Liegt sie in der Grenze des Klubs, ist der Wechsel
+ * abgemacht. Etwas darueber nennt er sein letztes Wort (annehmen oder absagen, kein Nachlegen mehr). Weit darueber steigt er aus; das zaehlt
+ * wie eine Absage des Verkaeufers.
+ */
+export function fordereAuslandsGegenangebot(
+  gameState: GameState,
+  angebotId: string,
+  teamId: string,
+  forderung: number,
+): AuslandsAntwortErgebnis & { ausgang?: AuslandsGegenAusgang } {
+  const angebot = auslandsAngebote(gameState).find((a) => a.id === angebotId) ?? null;
+  const nein = (reason: string) => ({ ok: false, reason, gameState, angebot });
+  if (!angebot) return nein("angebot_nicht_gefunden");
+  if (angebot.teamId !== teamId) return nein("nicht_dein_team");
+  if (angebot.status !== "offen") return nein("schon_beantwortet");
+  if (angebot.gefordert != null) return nein("schon_gefordert");
+  const betrag = runde(forderung);
+  if (!Number.isFinite(betrag) || !(betrag > angebot.betrag)) return nein("forderung_zu_niedrig");
+  const hindernis = auslandsAnnahmeHindernis(gameState, angebot);
+  if (hindernis) return antworteIntern(gameState, angebotId, "annehmen", "mensch");
+  const grenze = gegenGrenze(gameState, angebot);
+  if (betrag <= grenze) {
+    const einig = ersetze(gameState, { ...angebot, betrag, gefordert: betrag });
+    return { ...antworteIntern(einig, angebotId, "annehmen", "mensch"), ausgang: "zugesagt" };
+  }
+  const gebucht = gebuchteSpieltage(gameState);
+  if (betrag > grenze * GEGEN_AUSSTIEG_AB) {
+    const fertig: AuslandsAngebotRecord = { ...angebot, gefordert: betrag, status: "abgelehnt", entschiedenSpieltag: gebucht, entscheidung: "mensch", grund: "forderung_zu_hoch" };
+    return { ok: true, reason: null, gameState: ersetze(gameState, fertig), angebot: fertig, ausgang: "ausgestiegen" };
+  }
+  const letztes: AuslandsAngebotRecord = { ...angebot, betrag: grenze, gefordert: betrag };
+  return { ok: true, reason: null, gameState: ersetze(gameState, letztes), angebot: letztes, ausgang: "letztes_wort" };
 }
 
 /**

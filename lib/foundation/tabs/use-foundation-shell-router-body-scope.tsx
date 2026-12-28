@@ -6697,7 +6697,7 @@ export function useFoundationShellRouterBodyScope({
    * Antwort auf das Angebot eines Auslandsklubs (19.12., Postfach): POST, dann den Spielstand neu laden. Immer das aktive Team des
    * Managers; Betrag und Bedingungen liest der Server aus dem Angebot, nie vom Client.
    */
-  async function antworteAuslandsAngebot(angebotId: string, antwort: "annehmen" | "ablehnen"): Promise<{ ok: boolean; reason: string | null }> {
+  async function antworteAuslandsAngebot(angebotId: string, antwort: "annehmen" | "ablehnen" | "fordern", forderung?: number): Promise<{ ok: boolean; reason: string | null }> {
     if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
       showReadOnlyNotice();
       return { ok: false, reason: "not_available" };
@@ -6715,10 +6715,11 @@ export function useFoundationShellRouterBodyScope({
           teamId: activeManagerTeamId,
           angebotId,
           antwort,
+          forderung,
           source: readMeta.source,
         })),
       });
-      const payload = (await response.json()) as { ok?: boolean; reason?: string | null };
+      const payload = (await response.json()) as { ok?: boolean; reason?: string | null; ausgang?: string };
       await loadSave(activeSaveId);
       if (!response.ok || !payload.ok) {
         setFoundationActionFeedback({
@@ -6727,6 +6728,9 @@ export function useFoundationShellRouterBodyScope({
           detail: "Das Angebot ist inzwischen verfallen oder der Klub kann es nicht mehr erfüllen. Der Spieler bleibt.",
         });
         return { ok: false, reason: payload.reason ?? "auslands_angebot_failed" };
+      }
+      if (payload.ausgang === "ausgestiegen") {
+        setFoundationActionFeedback({ tone: "warning", title: "Der Klub ist raus", detail: "Die Forderung war ihm zu hoch. Der Spieler bleibt." });
       }
       return { ok: true, reason: null };
     } catch {

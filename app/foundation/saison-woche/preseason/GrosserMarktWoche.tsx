@@ -72,6 +72,8 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const zuHaben = zuHabenAktivFuer(gameState);
   const [laeuft, setLaeuft] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
+  // Gegenforderung an einen Auslandsklub: offenes Feld je Angebot.
+  const [forderung, setForderung] = useState<{ id: string; wert: string } | null>(null);
   const [neuLaden, setNeuLaden] = useState(0);
   // Ist der Klub einverstanden, wird hier mit dem Spieler geredet (wie in der Winterpause).
   const [spielerTisch, setSpielerTisch] = useState<string | null>(null);
@@ -85,7 +87,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const meinKader = useMemo(() => new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId)), [gameState.rosters, teamId]);
   const kasse = teamVon.get(teamId)?.cash ?? 0;
   const { frei, gehaltFrei, erloesFrei } = useMemo(() => freiFuerNeue(gameState, teamId), [gameState, teamId]);
-  // Angebote aus der Liga und aus dem Ausland in einer Reihe, das höchste zuerst (Auslandsklubs verhandeln nicht: annehmen oder absagen).
+  // Angebote aus der Liga und aus dem Ausland in einer Reihe, das höchste zuerst (bei Auslandsklubs ist "Verhandeln" eine Forderung mit Antwort).
   const auslandListe = auslandsAngeboteFuerTeam(gameState, teamId);
   const angebote = [
     ...angeboteAnVerkaeufer(gameState, teamId)
@@ -158,7 +160,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
     }));
   }, [gameState, teamId, spruenge, mitGehalt, gehaltOffen, frei, gehaltFrei, kasse, platz]);
 
-  const antworte = async (angebotId: string, aktion: "annehmen" | "ablehnen", ausland = false) => {
+  const antworte = async (angebotId: string, aktion: "annehmen" | "ablehnen" | "fordern", ausland = false, betrag?: number) => {
     setLaeuft(true);
     setMeldung(null);
     try {
@@ -166,13 +168,18 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
       const antwort = await fetch(ausland ? "/api/market/auslands-angebot" : "/api/transfermarkt/angebote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withRoomContextBody(ausland ? { ...auftrag, antwort: aktion } : { ...auftrag, aktion }, roomContext ?? readFoundationRoomContextFromLocation())),
+        body: JSON.stringify(withRoomContextBody(ausland ? { ...auftrag, antwort: aktion, forderung: betrag } : { ...auftrag, aktion }, roomContext ?? readFoundationRoomContextFromLocation())),
       });
-      const daten = (await antwort.json().catch(() => ({}))) as { success?: boolean; ok?: boolean; reason?: string | null; meldung?: string };
+      const daten = (await antwort.json().catch(() => ({}))) as { success?: boolean; ok?: boolean; reason?: string | null; meldung?: string; ausgang?: string };
+      setForderung(null);
       await laden();
       setNeuLaden((n) => n + 1);
       if (!antwort.ok || daten.success === false || daten.ok === false) {
         setMeldung(daten.meldung ?? (ausland && daten.reason ? auslandsHindernisSatz(daten.reason) : "Das hat nicht geklappt."));
+      } else if (daten.ausgang === "zugesagt") {
+        setMeldung("Abgemacht: sie zahlen, was du verlangst.");
+      } else if (daten.ausgang === "ausgestiegen") {
+        setMeldung("Das war ihnen zu viel. Sie sind raus.");
       }
     } catch {
       setMeldung("Keine Verbindung zum Server.");
@@ -311,11 +318,40 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
               </p>
             </div>
             <div className="dpre-unten">
+            {fremd?.gefordert != null ? (
+              <p className="dpre-hinweis" data-testid="preseason-angebot-letztes-wort">
+                Du wolltest {c(fremd.gefordert)}. Mehr als {c(angebot.betrag)} zahlen sie nicht, das ist ihr letztes Wort.
+              </p>
+            ) : null}
+            {fremd && forderung?.id === angebot.id ? (
+              <form
+                className="dpre-knoepfe"
+                data-testid="preseason-forderung"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void antworte(angebot.id, "fordern", true, Number(forderung.wert.replace(",", ".")));
+                }}
+              >
+                <input type="number" step="0.5" min={angebot.betrag} value={forderung.wert} aria-label="Deine Forderung in C" onChange={(e) => setForderung({ id: angebot.id, wert: e.target.value })} />
+                <button type="submit" className="dwo-haupt" disabled={laeuft || !(Number(forderung.wert.replace(",", ".")) > angebot.betrag)}>
+                  C fordern
+                </button>
+                <button type="button" className="dwo-kn" onClick={() => setForderung(null)}>
+                  Zurück
+                </button>
+              </form>
+            ) : (
             <div className="dpre-knoepfe">
               <button type="button" className="dwo-haupt" disabled={laeuft} onClick={() => void antworte(angebot.id, "annehmen", fremd != null)}>
                 {c(angebot.betrag)} annehmen
               </button>
-              {fremd ? null : (
+              {fremd ? (
+                fremd.gefordert == null ? (
+                  <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => setForderung({ id: angebot.id, wert: String(Math.round(angebot.betrag * 1.15 * 2) / 2) })}>
+                    Verhandeln
+                  </button>
+                ) : null
+              ) : (
                 <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => (angebotsTischMoeglich(gameState, { angebotId: angebot.id }) ? oeffneAngebotsTisch({ angebotId: angebot.id }) : oeffne.ansicht("inboxV2"))}>
                   Verhandeln
                 </button>
@@ -324,6 +360,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
                 Absagen
               </button>
             </div>
+            )}
             {runde != null ? <p className="dpre-hinweis">Sagst du zu, wechselt {pr.er} {fremd ? "sofort" : "am Ende dieser Runde"}.</p> : null}
             {angebote.length > 1 ? <p className="dpre-hinweis">{angebote.length === 2 ? "Danach wartet noch ein Angebot." : `Danach warten noch ${angebote.length - 1} Angebote.`}</p> : null}
             </div>
