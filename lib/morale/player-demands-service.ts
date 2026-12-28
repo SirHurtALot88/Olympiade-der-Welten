@@ -17,6 +17,8 @@ import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-
 import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
 import { ROLLEN_VERSPRECHEN_QUELLE, rollenInfo, sollEinsaetze } from "@/lib/market/kaderrolle";
 import { rollenZusageWirkt } from "@/lib/resolve/vertrags-punkte";
+import { ausfallTage, istAbgefallen, rollenSoll, ruhtGerade, WORT_ZAEHLT } from "@/lib/morale/wort-zaehlt";
+import { wortZaehltAktivFuer } from "@/lib/resolve/wort-zaehlt";
 
 /** Quelle der Einsaetze-Forderung aus dem Rollen-Versprechen beim Wechsel (VERHANDLUNG-SPIELER): sie kommt vor den anderen Forderungen. */
 export { ROLLEN_VERSPRECHEN_QUELLE };
@@ -434,13 +436,20 @@ function buildAppearanceDemand(input: {
   // Spieltage davor mitzaehlen und den Bruch doppelt buchen. Ab der naechsten Saison gilt die Rolle normal.
   if (versprechen?.ausAnsprache && versprechen.seasonId === input.context.seasonId) return null;
   const rolle = versprechen ? rollenInfo(versprechen.rolle) : null;
+  // WORT_ZAEHLT (28.12.): gesperrt oder verletzt ruht das Wort, und verpasste Spieltage zaehlen nicht mit.
+  const gs = input.context.gameState ?? null;
+  const elapsed = input.context.matchdaysElapsed ?? null;
+  if (gs && !(elapsed != null && elapsed >= (input.context.totalMatchdays ?? Infinity)) && ruhtGerade(gs, input.context.teamId, input.player.id)) return null;
+  const ausfall = gs && versprechen ? ausfallTage(gs, versprechen) : 0;
   if (!versprechen) {
     if (input.rosterRank > 6 && !hasAnyTrait(input.player, DEMAND_TRAITS)) return null;
     if (input.rosterRank > 3 && !hasAnyTrait(input.player, DEMAND_TRAITS)) return null;
   }
   const current = input.context.playerSeasonAppearances?.[input.player.id] ?? 0;
   const target = versprechen
-    ? sollEinsaetze(versprechen.quote, input.context.totalMatchdays ?? 10)
+    ? gs
+      ? rollenSoll(gs, versprechen, input.context.totalMatchdays ?? 10)
+      : sollEinsaetze(versprechen.quote, input.context.totalMatchdays ?? 10)
     : input.rosterRank <= 3 ? 8 : input.rosterRank <= 6 ? 5 : 3;
   if (current >= target || (!versprechen && hasAnyTrait(input.player, LOW_MAINTENANCE_TRAITS) && current >= 1)) return null;
 
@@ -450,7 +459,7 @@ function buildAppearanceDemand(input: {
   const totalMatchdays = input.context.totalMatchdays ?? null;
   const matchdaysElapsed = input.context.matchdaysElapsed ?? null;
   const hasProgress = totalMatchdays != null && totalMatchdays > 0 && matchdaysElapsed != null;
-  const expectedByNow = hasProgress ? (target * matchdaysElapsed!) / totalMatchdays! : null;
+  const expectedByNow = hasProgress ? (target * Math.max(0, matchdaysElapsed! - ausfall)) / Math.max(1, totalMatchdays! - ausfall) : null;
   const remainingMatchdays = hasProgress ? Math.max(0, totalMatchdays! - matchdaysElapsed!) : null;
   // Hoechstens ein Einsatz je Spieltag.
   const targetUnreachable = hasProgress ? current + remainingMatchdays! < target : false;
@@ -472,6 +481,11 @@ function buildAppearanceDemand(input: {
 
   // Vor dem ersten Spieltag gibt es noch kein anteiliges Soll ("bis Spieltag 0: 0" sah wie ein Fehler aus).
   const progressLabel = hasProgress && matchdaysElapsed! > 0 ? ` · Soll bis Spieltag ${matchdaysElapsed}: ${Math.round(expectedByNow!)}` : "";
+  // Schwaecher geworden und noch ohne Antwort: er sieht es selbst, der Aerger bleibt klein.
+  const vollePlayer = gs && versprechen && !versprechen.stern && wortZaehltAktivFuer(gs) ? gs.players.find((p) => p.id === input.player.id) ?? null : null;
+  const eingesehen = Boolean(vollePlayer && istAbgefallen(gs!, input.context.teamId, vollePlayer, versprechen!));
+  const strafe = rolle ? rolle.moralStrafe : input.rosterRank <= 3 ? -14 : -8;
+
   return {
     demandId: `${input.context.seasonId}:${input.context.teamId}:${input.player.id}:appearances`,
     seasonId: input.context.seasonId,
@@ -482,15 +496,18 @@ function buildAppearanceDemand(input: {
     // Fortschritt sichtbar — nicht die All-Time-`appearances`. `target` ist der SAISONEND-Wert,
     // deshalb der Zusatz "(Saisonziel)" plus das anteilige Soll bis heute -- sonst liest sich
     // "1/8 Einsätze" wie ein Versagen, obwohl der Spieler bei Spieltag 1 von 10 planmäßig liegt.
-    label: rolle ? `${current}/${target} Einsätze (${rolle.name}, versprochen)${progressLabel}` : `${current}/${target} Einsätze (Saisonziel)${progressLabel}`,
-    detail: rolle
+    label: rolle ? `${current}/${target} Einsätze (${rolle.name}, ${versprechen?.vertrag ? "Vertrag" : "versprochen"})${progressLabel}` : `${current}/${target} Einsätze (Saisonziel)${progressLabel}`,
+    ...(ausfall ? { ausfallTage: ausfall } : {}),
+    detail: rolle && versprechen?.vertrag
+      ? `${input.player.name} ist laut Vertrag ${rolle.name} und erwartet in dieser Saison etwa ${target} Einsätze (${current} bisher).`
+      : rolle
       ? `${input.player.name} wurde als ${rolle.name} geholt und erwartet in dieser Saison etwa ${target} Einsätze (${current} bisher).`
       : `${input.player.name} will diese Saison sichtbar eingebunden werden (${current}/${target} Einsätze, Saisonziel).`,
     targetValue: target,
     currentValue: current,
     status,
     moraleReward: rolle ? rolle.moralLohn : 6,
-    moralePenalty: rolle ? rolle.moralStrafe : input.rosterRank <= 3 ? -14 : -8,
+    moralePenalty: eingesehen ? Math.max(strafe, WORT_ZAEHLT.strafeOhneAntwort) : strafe,
     priority: rolle ? (rolle.quote >= 0.7 ? "high" : "medium") : input.rosterRank <= 3 ? "high" : "medium",
     source: rolle ? ROLLEN_VERSPRECHEN_QUELLE : "player_demands_v1_role_usage",
   };

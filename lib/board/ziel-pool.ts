@@ -6,6 +6,7 @@
  * Ziele, die es schon gab (Saisonziel, Staerke, Blamagen, Stimmung, Leistungstraeger, Staffeln), baut weiter der Service; hier nur ihre Auswahl.
  * Keine Geldstrafen. Kein Import aus `team-season-objectives-service.ts` (der Service importiert diese Datei).
  */
+import { rollenSoll } from "@/lib/morale/wort-zaehlt";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, TeamSeasonObjectiveRecord, TeamSeasonObjectiveStatus } from "@/lib/data/olyDataTypes";
 import type { ZielEntwurf } from "@/lib/board/vorstand-ziele-erweitert";
@@ -18,7 +19,6 @@ import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
 import { resolveSeasonGuvByTeam } from "@/lib/finance/season-guv-resolver";
 import { vorstandCharakterFuer, type VorstandCharakterArt } from "@/lib/finance/vorstand-charakter";
-import { sollEinsaetze } from "@/lib/market/kaderrolle";
 import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { derbyGegner } from "@/lib/rivalries/derby";
 import { getPrimaryTeamRivalry } from "@/lib/rivalries/team-rivalries";
@@ -251,8 +251,9 @@ function gebrocheneZusagen(gameState: GameState, teamId: string): number {
   // Kaderrollen-Versprechen ohne Brief: erst nach dem letzten Spieltag endgueltig.
   if (offeneSpieltage(gameState) === 0 && gespielt(gameState) > 0) {
     for (const r of gameState.rosters) {
-      if (r.teamId !== teamId || !r.rollenVersprechen) continue;
-      const ziel = sollEinsaetze(r.rollenVersprechen.quote, spieltageGesamt(gameState));
+      // WORT_ZAEHLT: fuers Vorstandsziel zaehlt nur, was ausdruecklich versprochen wurde, nicht jede Vertragsrolle.
+      if (r.teamId !== teamId || !r.rollenVersprechen || r.rollenVersprechen.vertrag) continue;
+      const ziel = rollenSoll(gameState, r.rollenVersprechen, spieltageGesamt(gameState));
       if ((buildPlayerSeasonPerformance(gameState, r.playerId)?.appearances ?? 0) < ziel) n += 1;
     }
   }

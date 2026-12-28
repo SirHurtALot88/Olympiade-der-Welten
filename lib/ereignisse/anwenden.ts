@@ -12,6 +12,7 @@ import { fanBilanzAddiere, wendeFanGruendeAn } from "@/lib/arena/fan-modell";
 import { bucheBeziehungPaar, narbeAbbauen, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { listbar, verhindertZwischen } from "@/lib/ereignisse/helfer";
+import { setzeRolle } from "@/lib/ereignisse/katalog-wort";
 import { setzeAufTransferliste, steuertKiTeam } from "@/lib/market/transferliste";
 import { listenStimmungAktiv } from "@/lib/morale/listen-stimmung";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
@@ -131,6 +132,8 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
     } else if (f.art === "kapitaen") {
       const imKader = stand.rosters.some((r) => r.teamId === eintrag.teamId && r.playerId === f.spielerId);
       if (imKader && (f.rolle === "vize" || kapitaensWechselStatus(stand, eintrag.teamId).moeglich)) stand = setTeamCaptain(stand, eintrag.teamId, f.spielerId, { rolle: f.rolle });
+    } else if (f.art === "rolle") {
+      stand = setzeRolle(stand, eintrag.teamId, f.spielerId, f.rolle, f.stern);
     } else if (f.art === "merken") {
       const ownerId = stand.seasonState.teamControlSettings?.[eintrag.teamId]?.ownerId ?? null;
       for (const id of f.spielerIds) stand = merke({ gameState: stand, ownerId, art: "spieler", id });

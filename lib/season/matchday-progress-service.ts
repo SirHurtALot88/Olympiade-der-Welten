@@ -6,6 +6,7 @@ import { fuehreKiNachwuchsAus } from "@/lib/ai/ai-nachwuchs-service";
 import { verfalleUnbestaetigte } from "@/lib/market/abschluss-bestaetigung";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { ereignisseNachSpieltag } from "@/lib/ereignisse/takt";
+import { stelleRollenSicher, zaehleAusfaelle } from "@/lib/morale/wort-zaehlt";
 import { bucheVersprechenTruhen } from "@/lib/ausruestung/ausruestung-helden";
 import { managerKarussellNachSpieltag } from "@/lib/season/manager-karussell";
 import { klubGedaechtnisFortschreiben } from "@/lib/klub/klub-beziehung";
@@ -527,7 +528,9 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   // STERNE (07.12.): der Stand des Sponsorziels nach diesem Spieltag (Verlauf auf der Seite, Postfach bei 50 %, Erfuellung, Gefahr).
   const spieltagNr = (nextGameStateGebucht.season.matchdayIds ?? []).indexOf(prepared.currentMatchdayId) + 1;
   // EREIGNISSE (22.12., lib/ereignisse/takt.ts, Stempel `ereignisse`): Zusagen abrechnen, Fristen schliessen, Briefe fuer den naechsten Spieltag. Ohne Stempel dieselbe Referenz.
-  const nextGameStateEreignisse: GameState = ereignisseNachSpieltag(nextGameStateGebucht, {
+  // WORT_ZAEHLT (28.12.): verpasste Spieltage merken und neuen Vertraegen ihre Rolle geben, vor den Briefen.
+  const nextGameStateWort: GameState = stelleRollenSicher(zaehleAusfaelle(nextGameStateGebucht, save.gameState, spieltagNr));
+  const nextGameStateEreignisse: GameState = ereignisseNachSpieltag(nextGameStateWort, {
     saveId: prepared.saveId,
     gewertet: spieltagNr,
     naechster: prepared.nextMatchdayId ? spieltagNr + 1 : null,

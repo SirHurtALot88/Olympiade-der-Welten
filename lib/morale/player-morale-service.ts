@@ -490,7 +490,8 @@ function evaluateDemandDelta(input: {
       return { delta: penalty * gapShare, outcome: "failed" as const };
     }
 
-    const expectedByNow = (target * matchdaysElapsed) / totalMatchdays;
+    const ausfall = demand.ausfallTage ?? 0;
+    const expectedByNow = (target * Math.max(0, matchdaysElapsed - ausfall)) / Math.max(1, totalMatchdays - ausfall);
     if (input.seasonAppearances >= expectedByNow) {
       // Im Soll oder besser -- vor Saisonende ist das kein Verfehlen, auch wenn der
       // Saisonend-Zielwert selbst noch nicht erreicht ist.

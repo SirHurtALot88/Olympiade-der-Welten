@@ -1,3 +1,4 @@
+import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { wechselAufschlag } from "@/lib/morale/moral-verhalten";
 import { punkteFaktorVon, verlaengerungsPunkte } from "@/lib/contracts/tisch-vertragspunkte";
 import { beendeLeihenZumSaisonende } from "@/lib/leihe/leihe";
@@ -1112,7 +1113,7 @@ function buildContractExitTransferHistory(input: {
   exit: ContractExitValue;
   source: ContractEventRecord["source"];
 }): TransferHistoryEntry {
-  return {
+  return mitAbgangsGrund(input.gameState, {
     id: `contract-exit:${input.gameState.season.id}:${input.entry.teamId}:${input.entry.playerId}:${randomUUID()}`,
     playerId: input.entry.playerId,
     playerName: input.player?.name,
@@ -1132,7 +1133,7 @@ function buildContractExitTransferHistory(input: {
     marketValue: input.exit.marketValueAtExit ?? input.exit.exitValue ?? 0,
     remainingContractLength: 0,
     happenedAt: new Date().toISOString(),
-  };
+  });
 }
 
 function buildNegotiationPreviewForRoster(input: {
