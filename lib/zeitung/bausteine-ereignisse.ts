@@ -435,6 +435,17 @@ function k05Revanche({ lage }: Umfeld): Kandidat[] {
   return [];
 }
 
+/** Wie ein Reporter es sagen würde: gebeugtes Verb und Rest, aus dem Platz im Feld. Gedruckt wird keine Platzziffer. */
+function tagesleistung(lage: Lage, a: Auftritt, er: string | null): { v: string; rest: Text } {
+  const im = lage.saison.disziplinName(a.disziplinId).im;
+  const anteil = a.platz / Math.max(1, feldGroesse(lage, a.disziplinId));
+  if (a.platz === 1) return er ? { v: "war", rest: satz`${im} ${er === "er" ? "der" : "die"} Beste des Tages` } : { v: "lieferte", rest: satz`${im} die beste Leistung des Tages` };
+  if (anteil <= 0.1) return { v: "gehörte", rest: satz`${im} zu den Besten` };
+  if (anteil <= 0.35) return { v: "zeigte", rest: satz`${im} eine starke Leistung` };
+  if (anteil <= 0.65) return { v: "kam", rest: satz`${im} nicht über das Mittelfeld hinaus` };
+  return { v: "erwischte", rest: satz`${im} einen schwachen Tag` };
+}
+
 /**
  * K06 mit Teil `wiedersehen` (`lib/klub/wiedersehen.ts`): höchstens eine Geschichte je Ausgabe, der größte Streit gewinnt; ohne
  * Streit die Geste dessen, der im Guten ging. Vom Grund steht nichts da (Moral und Zusagen bleiben privat).
@@ -459,14 +470,20 @@ function k06Wiedersehen({ lage, eigene }: Umfeld): Kandidat[] {
     if (!P) continue;
     const K = klub(lage, f.a.klubId);
     const G = klub(lage, f.gegnerId);
-    const platz = satz`${lage.saison.disziplinName(f.a.disziplinId).im} auf Platz ${f.a.platz} von ${feldGroesse(lage, f.a.disziplinId)}`;
     const streit = f.art === "streit";
+    const l = tagesleistung(lage, f.a, P.er);
+    const gut = f.a.platz / Math.max(1, feldGroesse(lage, f.a.disziplinId)) <= 0.35;
+    const stand = satz`${zahl(Math.max(f.eigenPunkte, f.gegenPunkte))}:${zahl(Math.min(f.eigenPunkte, f.gegenPunkte))}`;
     const duell =
       f.eigenPunkte > f.gegenPunkte
-        ? satz`Das Duell ging mit ${zahl(f.eigenPunkte)}:${zahl(f.gegenPunkte)} an ${K.akk}.`
+        ? gut
+          ? satz`Das Duell ging mit ${stand} an ${K.akk}.`
+          : satz`Das Duell ging trotzdem mit ${stand} an ${K.akk}.`
         : f.eigenPunkte < f.gegenPunkte
-          ? satz`Das Duell ging trotzdem mit ${zahl(f.gegenPunkte)}:${zahl(f.eigenPunkte)} an ${G.akk}.`
-          : satz`Das Duell endete ${zahl(f.eigenPunkte)}:${zahl(f.gegenPunkte)}.`;
+          ? gut
+            ? satz`Das Duell ging trotzdem mit ${stand} an ${G.akk}.`
+            : satz`Auch das Duell ging mit ${stand} an ${G.akk}.`
+          : satz`Am Ende trennte man sich ${stand}.`;
     return [
       {
         z: "K06",
@@ -495,8 +512,8 @@ function k06Wiedersehen({ lage, eigene }: Umfeld): Kandidat[] {
                   satz`Zwischen ${P.n} und ${G.dat} ist seit dem Abschied nichts vergessen.`,
                 ]),
                 lage.w("K06sb", [
-                  satz` Beim Wiedersehen landete ${P.erOderName} ${platz}. `,
-                  satz` Diesmal stand ${P.erOderName} auf der anderen Seite und wurde ${platz} gewertet. `,
+                  satz` Beim Wiedersehen ${l.v} ${P.erOderName} ${l.rest}. `,
+                  satz` Für ${K.akk} ${l.v} ${P.erOderName} nun ${l.rest}. `,
                 ]),
                 duell,
               ].flat()
@@ -506,8 +523,8 @@ function k06Wiedersehen({ lage, eigene }: Umfeld): Kandidat[] {
                   satz`An die Zeit ${G.bei} denkt ${P.n} gern zurück.`,
                 ]),
                 lage.w("K06gb", [
-                  satz` Vor dem Spiel gab es Handschläge und ein paar warme Worte, danach landete ${P.erOderName} ${platz}. `,
-                  satz` Man klopfte sich kurz auf die Schulter, dann landete ${P.erOderName} ${platz}. `,
+                  satz` Vor dem Spiel gab es Handschläge und ein paar warme Worte, danach ${l.v} ${P.erOderName} ${l.rest}. `,
+                  satz` Man klopfte sich kurz auf die Schulter, dann ${l.v} ${P.erOderName} ${l.rest}. `,
                 ]),
                 duell,
               ]).flat()],
