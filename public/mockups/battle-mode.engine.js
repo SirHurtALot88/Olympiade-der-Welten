@@ -89108,7 +89108,7 @@
   //    Raeuberleiter); wer einen Stoss landet, bekommt die Zeit gutgeschrieben, die der andere benommen war (Impact).
   const TK_DS=Object.freeze({
     maxSzenen:2, maxWut:1, budgetS:12, capS:9.5, dt:0.1, gehMs:3.2, stehM:0.75,
-    haeufigkeit:1.2, rangeleiAb:22, duellAb:30, duellLust:2.5, schutzFrueh:0.85,
+    haeufigkeit:0.7, rangeleiAb:22, duellAb:30, duellLust:2.5, schutzFrueh:0.85,
     dauer:Object.freeze({rangelei:Object.freeze([2,2.6]), duell:Object.freeze([4.4,5.2]), abschirmen:1.8}),
     frustFaktor:1.1, ausbruchChance:0.9, sturzFrust:85, zeitstrafeS:3,
     nebenS:2.2, vorS:0.9,           // so nah muessen sie an der naechsten Station ankommen; so weit davor stehen sie

@@ -139,7 +139,7 @@ Läuft mit `dirtySport`, nie im Shootout; ohne Umschlag bitgleich.
 
 Gilt nur mit `takeshiPool="pool"` und `dirtySport="neu"`. Auf dem Weg zwischen zwei Stationen kommen zwei etwa gleichzeitig an, halten an und tragen es aus: **Stören** (Rempler, Gerangel, Duell), **Beschützen** (ein Teamkollege stellt sich dazwischen oder geht selbst los, hilft auf) und **Wut nach dem Sturz** (Frust-Kern). Höchstens zwei Szenen je Rennen, eine je Welle, höchstens eine davon Wut, zusammen höchstens 12 Sekunden (mit Zeitstrafe etwas mehr, gemessen bis 14). Wer stört oder gestört wird, verliert die Zeit; wer dazwischengeht, bekommt sie gutgeschrieben. Gepfiffen wird nur der Stoß von hinten und das Nachtreten.
 
-Zahlen aus 40 Spielen der Kaderfamilie: rund 1,4 Szenen je Spiel (etwas mehr Stören als Wut), rund 6 Sekunden länger, höchstens 12. Rangtreue mit Regel 0,83/0,80 gegen 0,85/0,82 ohne (schlechtester Kader 0,70). Die Attribut-Abweichung liegt bei Takeshi schon ohne die Regel weit über 25 (43,9, mit Regel 44,4; 24 Läufe); das ist nicht Teil dieses Anschlusses.
+Zahlen aus 40 Spielen der Kaderfamilie (Häufigkeit 0,7, gesenkt 28.12., weil ein Kader sonst von 0,76 auf im Mittel 0,74 mit Ausreißer 0,70 fiel): rund 1,25 Szenen je Spiel, rund 4 Sekunden länger, höchstens 12. Der schwächste Kader liegt mit der Regel bei 0,74 bis 0,76 über vier Saatensätze (ohne Regel 0,76 bis 0,79). Die Attribut-Abweichung liegt bei Takeshi schon ohne die Regel weit über 25 (43,9, mit Regel 44,4; 24 Läufe); das ist nicht Teil dieses Anschlusses.
 
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)
 
