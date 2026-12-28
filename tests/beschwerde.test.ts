@@ -131,7 +131,7 @@ describe("Brief S91 und Antworten", () => {
     const tage = zusage.gebaeude!.fristPos - (20 + 0);
     expect(tage).toBeGreaterThan(0);
 
-    const gebaut = { ...gs, seasonState: { ...gs.seasonState, teamFacilities: { M: { facilities: { training_center: { level: 2 } } } } } } as GameState;
+    const gebaut = { ...gs, seasonState: { ...gs.seasonState, teamFacilities: { M: { facilities: { training_center: { level: 2 } } } } } } as unknown as GameState;
     const gehalten = ereignisseNachSpieltag(gebaut, { saveId: "s", gewertet: 7, naechster: null });
     expect(ereignisEintraege(gehalten).find((e) => e.zusage)!.zusage!.status).toBe("gehalten");
 
