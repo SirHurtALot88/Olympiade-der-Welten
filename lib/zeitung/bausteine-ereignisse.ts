@@ -15,6 +15,7 @@ import { ansageEintraege, ansageErgebnis } from "@/lib/ansage/ansage";
 import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
 import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
+import { PRESSE_ZITATE } from "@/lib/zeitung/presse-saetze";
 import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
 import { derbyGegnerAm } from "@/lib/rivalries/derby";
 import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensation";
@@ -763,6 +764,74 @@ function k13Zugang({ lage }: Umfeld): Kandidat[] {
 }
 
 /** Die Ereignis-Bausteine einer Lage. `mitAndererLiga`: die andere Liga hat keine eigene Lage, ihr Größtes kommt hier mit. */
+/**
+ * K14 „Ausgepackt“ (Presse P1): ein Spieler redet mit dem Boten, ein Klub hört es als Erster. Der Grund ist immer wahr.
+ * Nur aus den gemerkten Blatt-Einträgen dieses Spieltags, unabhängig davon, wer liest (Mensch und KI gleich).
+ */
+export function presseKandidaten(lage: Lage): Kandidat[] {
+  const gs = lage.saison.gameState;
+  const faelle = (gs.seasonState.presse ?? [])
+    .filter((s) => s.seasonId === gs.season.id && lage.saison.klubs.has(s.teamId))
+    .flatMap((s) => s.blatt.filter((b) => b.t === lage.nr).map((b) => ({ s, b })))
+    // Kommt an einem Tag mehr als ein Blatt zur selben Geschichte, zählt das neueste.
+    .filter((x, i, alle) => !alle.some((y, j) => j > i && y.s === x.s))
+    .sort((a, b) => b.b.h - a.b.h || a.s.teamId.localeCompare(b.s.teamId));
+  return faelle.slice(0, 2).flatMap(({ s, b }, i): Kandidat[] => {
+    const P = lage.saison.spieler(b.p);
+    if (!P) return [];
+    const K = klub(lage, s.teamId);
+    const lob = b.art === "lob";
+    return [
+      {
+        z: i ? "K14b" : "K14",
+        rubrik: lob ? "Lob aus der Kabine" : "Ausgepackt",
+        plaetze: b.h >= 3 ? ["A", "C"] : b.h === 2 ? ["C", "E"] : ["E", "G", "C"],
+        punkte: lob ? 40 : [0, 46, 62, 80][b.h]!,
+        ereignis: true,
+        pflicht: true,
+        klubs: [K.id],
+        spieler: [P.id],
+        baue: () => {
+          if (lob) {
+            return {
+              titel: lage.w(`K14lt`, [satz`${P.n} lobt den eigenen Klub.`, satz`Gute Worte von ${P.n}.`, satz`${P.n}: „Hier steht man zu seinem Wort.“`]),
+              text: [
+                satz`${lage.w(`K14ls`, [
+                  satz`${P.n} sagt, die Klubführung habe gehalten, was sie versprochen hat.`,
+                  satz`Was zugesagt war, ist passiert, sagt ${P.n}, und das soll ruhig jeder wissen.`,
+                ])} ${K.Bei} hört man so etwas gern.`,
+              ],
+              bild: P.bild,
+            };
+          }
+          const zitate = PRESSE_ZITATE[b.g];
+          const zitat = lage.w(`K14z${b.g}`, zitate);
+          const titel =
+            b.art === "lauter"
+              ? lage.w(`K14lx`, [satz`Jetzt wird es laut um ${P.n}.`, satz`${P.n} ist das Gespräch der Liga.`, satz`Der Ärger um ${P.n} wächst.`])
+              : b.art === "mehr"
+                ? lage.w(`K14mx`, [satz`Auch ${P.n} meldet sich zu Wort.`, satz`${K.Bei} packt noch jemand aus: ${P.n}.`])
+                : lage.w(`K14t`, [satz`${P.n} sagt: „${zitat}“`, satz`${P.n} packt aus.`, satz`Klartext von ${P.n}.`, satz`${P.n} redet, und zwar öffentlich.`]);
+          const worum = lage.w(`K14w${b.g}`, {
+            einsaetze: [satz`Es geht um die Einsätze.`, satz`Der Streit dreht sich um Spielzeit.`],
+            gehalt: [satz`Es geht ums Gehalt.`, satz`Am Geld hat sich der Ärger entzündet.`],
+            wort: [satz`Es geht um ein gebrochenes Wort.`, satz`Im Kern steht eine Zusage, die nicht gehalten wurde.`],
+          }[b.g]);
+          const folge =
+            b.art === "lauter"
+              ? lage.w(`K14lf`, [satz`Nach dem verlorenen Duell hört jeder hin, und ${K.nom} ${K.v("schweigt", "schweigen")}.`, satz`Geantwortet hat ${K.bei} bisher niemand, und die Niederlage hat die Sache nicht kleiner gemacht.`])
+              : lage.w(`K14f`, [
+                  satz`Vorher hatte es ein Gespräch gegeben, das ohne Ergebnis endete.`,
+                  satz`Intern war darüber schon geredet worden, offenbar ohne Ergebnis.`,
+                  satz`${K.Bei} wartet man nun, was die Führung dazu sagt.`,
+                ]);
+          return { titel, text: [satz`${P.n} sagt dem Arenaboten: „${zitat}“ ${worum}`, folge], bild: P.bild };
+        },
+      },
+    ];
+  });
+}
+
 export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandidat[] {
   const umfeld: Umfeld = {
     lage,

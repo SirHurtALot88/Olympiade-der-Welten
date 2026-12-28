@@ -10,7 +10,7 @@ import { loreKurzFuer } from "@/lib/lore/spieler-lore";
 import { baueAusblick, hatAusblick } from "@/lib/zeitung/ausblick";
 import { alsKlartext, fassungsWahl, type Kandidat, type Lage, type Vorgeschichte } from "@/lib/zeitung/baustein";
 import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
-import { ereignisKandidaten } from "@/lib/zeitung/bausteine-ereignisse";
+import { ereignisKandidaten, presseKandidaten } from "@/lib/zeitung/bausteine-ereignisse";
 import { sonderKandidaten } from "@/lib/zeitung/bausteine-sonder";
 import { sportKandidaten, tabellenZeilen, z01 } from "@/lib/zeitung/bausteine-sport";
 import { warumKandidaten } from "@/lib/zeitung/bausteine-warum";
@@ -86,7 +86,7 @@ function beideTabellen(haupt: Lage, neben: Lage): Kandidat[] {
 function kandidaten(lage: Lage, neben: Lage | null): Kandidat[] {
   const auswahlNeu = lage.saison.auswahlNeu;
   const aus = (l: Lage, andere: ReturnType<typeof tabelle>) => {
-    const alle = [...sportKandidaten(l, andere), ...warumKandidaten(l), ...buntKandidaten(l), ...sonderKandidaten(l)];
+    const alle = [...sportKandidaten(l, andere), ...warumKandidaten(l), ...buntKandidaten(l), ...sonderKandidaten(l), ...presseKandidaten(l)];
     if (!auswahlNeu) return alle;
     const ereignisse = ereignisKandidaten(l, !neben);
     // Wer schon als eigener Ausfall gemeldet wird (K12), steht nicht auch noch als „Ausfall des Spieltags“ da.
@@ -101,7 +101,10 @@ function kandidaten(lage: Lage, neben: Lage | null): Kandidat[] {
       .map((k) => (k.klubs.length || k.rubrik === "Rangliste" ? { ...k, rubrik: `${k.rubrik} · Liga ${l.saison.liga}` } : k))
       // Ereignisse beider Ligen stehen nebeneinander: die zweite Liga bekommt eigene Kennungen, sonst bliebe je Art nur eines.
       .map((k) => (k.ereignis && l === neben ? { ...k, z: `${k.z}n` } : k));
-  return [...beideTabellen(lage, neben), ...mitLiga(lage), ...mitLiga(neben)];
+  // Höchstens zwei Presse-Meldungen je Ausgabe, die heißesten über beide Ligen.
+  const beide = [...mitLiga(lage), ...mitLiga(neben)];
+  const presse = beide.filter((k) => k.z.startsWith("K14")).sort((a, b) => b.punkte - a.punkte).slice(2);
+  return [...beideTabellen(lage, neben), ...beide.filter((k) => !presse.includes(k))];
 }
 
 function fuelle(lage: Lage, neben: Lage | null, vorige: ReadonlyMap<string, Platz>): Wahl[] {

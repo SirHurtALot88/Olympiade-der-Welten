@@ -279,3 +279,14 @@ Code: `lib/morale/beschwerde-vergleich.ts` (wer), `lib/ereignisse/katalog-beschw
 - **Versprechen `gebaeude`:** nur aus der Beschwerde; Termin aus der Bauzeit plus 2 Spieltage, auch über den Saisonwechsel. Die KI gibt es nur, wenn der Bau schon läuft. Ein KI-Klub, der nicht Wort hält, verspricht nichts.
 - **Aufschub** einmal je Versprechen (`POST /api/ansprache` mit `aufschub: <eintragId>`); bei Ja −2 Moral, bei Nein −4, bei knapper Kasse „Kannst du überhaupt noch mein Gehalt zahlen?“.
 - **Gemessen** (Kopie des Live-Stands, 12 Spieltage, 8 davon nachgerechnet): +14 KB Spielstand (0,03 %), Speicherspitze gleich, erster Spieltag mit dem Teil rund +1,4 s (23 Gespräche auf einmal), danach höchstens +0,2 s. Antworten, die ein KI-Klub nie wählt, werden für ihn nicht gerechnet. Keine Saisonläufe.
+
+## Presse P1 „Er packt aus“ (28.12., Teil `presse`)
+
+Chris, wörtlich (28.12.): „ja ist erlaubt“. Code `lib/morale/presse-kern.ts` (Zustand, Zahlen), `lib/season/menschen/presse.ts` (Schritt), `lib/ereignisse/katalog-presse.ts` (Brief S92). Zustand `seasonState.presse` (nur laufende Saison). Alle Zahlen sind Vorschläge und ungemessen. In der Nachrüst-Liste, Rückweg `OLY_MENSCHEN_AUS=presse`; braucht `gespraech-zwei`.
+
+- **Auslöser** nur `presseAnstoesse`: geplatztes Gespräch mit starkem Grund bei einem lauten Spieler. Ein Bericht löst nie den nächsten aus. Höchstens 3 neue oder heißer werdende Geschichten je Spieltag über alle Klubs.
+- **Je Klub eine laufende Geschichte;** ein weiterer Anlass macht sie heißer (Hitze 1 bis 3). Start 1, nach gebrochenem Wort 2; +1, wenn der Klub in dieser Saison schon einmal öffentlich nachgegeben hat oder ein geklärtes Wort gebrochen wurde.
+- **Kosten:** Fans einmalig −0,5/−1/−2 % (nur der Schritt nach oben), Ansehen −1/−2/−4 Plätze von 40 (nur beim Lesen in `zwei-ja-spielstand.ts`), bei Hitze 3 einmal Kabine −1.
+- **Abkühlen:** 1 Stufe je Spieltag, nach Sieg 2; danach halbiert sich der Ansehen-Rest je Spieltag. Schweigen und verlieren im nächsten Spiel: Hitze 3.
+- **Antworten** (Frist 1 Spieltag, Standard Schweigen): klären (mit Versprechen beendet, halbe Fans zurück; ohne −1 Hitze), hinter ihn stellen (beendet, Fans +0,5 %), dagegenhalten (trägt nur nach Sieg, ohne Wortbruch und ohne Publikumsliebling, sonst +1 Hitze und −0,5 % Fans), schweigen. KI nach Harmonie/Manieren des Managers sofort, delegierte Menschen schweigen.
+- **Lob:** jedes dritte gehaltene schwere Versprechen eines lauten Spielers, Fans +0,5 %.

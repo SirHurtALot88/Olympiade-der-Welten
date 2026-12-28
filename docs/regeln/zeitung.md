@@ -53,3 +53,10 @@ Chris, wörtlich: „Worüber man auch schreiben könnte, sind ja sowas wie Prog
 - Reserven = offene Plus-Punkte wie im Saisonstand; in der Zeitung nie „Karte“, nur Pulver, Reserve, Tank, Hinterhand.
 - **Nur nach vorn:** frisch nur für die jüngste Ausgabe, beim Spieltagswechsel in `seasonState.zeitungsAusblicke` eingefroren (auch zur Halbzeit). Nie für eine alte Ausgabe aus dem heutigen Kader bauen.
 - **Erwartete Punkte (28.12., gilt auch für den Spielplan):** der Favorit gewinnt nicht sicher. Siegchance aus dem Rang-Abstand (`siegChance`), dazu die bisherige Ausbeute (`ausbeuteJeTag`). „Favorit/offen“ (`erwartungDuell`) bleibt unverändert, daran hängt die Ansage der KI.
+
+## Er packt aus (28.12., Presse P1)
+
+Chris, wörtlich (28.12.): „ja ist erlaubt“ (Gerüchte über Kaufangebote und Enten eingeschlossen; diese kommen erst mit P2). Baustein K14 (`presseKandidaten`), Sätze `lib/zeitung/presse-saetze.ts`, Regeln in `menschen.md`.
+
+- „sagt“ heißt wahr: der Grund (Einsätze, Gehalt, gebrochenes Wort) stimmt immer. Nie Moral, Potenzial, Summen, Verletzung oder Leiden.
+- Höchstens zwei Presse-Meldungen je Ausgabe (die heißesten). Hitze 1 kurze Notiz, 2 eigener Artikel, 3 Aufmacher.

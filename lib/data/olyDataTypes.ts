@@ -6346,6 +6346,8 @@ export type SeasonState = {
   formwochen?: FormwocheEintrag[];
   /** M9b: Wechselwuensche nach tiefer Moral (lib/season/menschen/moral-verhalten.ts). */
   wechselWuensche?: WechselwunschEintrag[];
+  /** PRESSE P1 (Menschen-Teil "presse", lib/morale/presse-kern.ts): Geschichten der laufenden Saison. */
+  presse?: import("@/lib/morale/presse-kern").PresseGeschichte[];
   /** M11: wer uebers Aufhoeren nachdenkt und was der Klub darauf antwortet. Verraet keine verdeckten Werte. */
   karriereVorzeichen?: KarriereVorzeichen[];
   /** M12: Bewaehrungen beim Vorstand. */
