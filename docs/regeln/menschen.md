@@ -273,9 +273,9 @@ Wechsel und Verlängerung brauchen Ja von Spieler und Klub. Regeltext in `docs/r
 Chris, 28.12.: „Reisen klein“. Schritt 3 von „Heimat, Reisen und die Pause“; Zahlen aus dem Konzept, ungemessen (`REISE` in
 `lib/reisen/reisen-kern.ts`). Fanfahrt und Trainingslager gehören nicht dazu.
 
-- **Kosten je Auswärtsspiel** (Liga 2): 0,06 C + 0,012 C je 100 Kartenpunkte, Liga 1 ×1,75; Entfernung aus `lib/welt/klub-heimat.ts`.
+- **Kosten je Auswärtsspiel** (Liga 2): 0,06 C + 0,012 C je 100 Meilen, Liga 1 ×1,75; Entfernung aus `lib/welt/klub-heimat.ts`.
   Spiele über Ligagrenzen (Playoff) fahren nicht mit.
-- **Wahl nur über 600 Punkte** (rund 4 bis 5 von 10 Auswärtsspielen): günstig ×0,6 und +3 Erschöpfung, normal +1, komfortabel ×1,6 und 0.
+- **Wahl nur über 600 Meilen** (rund 4 bis 5 von 10 Auswärtsspielen): günstig ×0,6 und +3 Erschöpfung, normal +1, komfortabel ×1,6 und 0.
   Ohne Wahl normal, nichts wird Pflicht; „immer so“ merkt die Wahl. Kurze Fahrten sind immer normal.
 - **Müdigkeit erst nach dem Spiel** und nur für Eingesetzte. Das Ergebnis des Tages bleibt gleich.
 - **Automatik** (KI und delegierte Einsatzliste, ohne eigene Wahl): Kasse unter 10 C günstig; ab 20 C und drei Eingesetzten mit

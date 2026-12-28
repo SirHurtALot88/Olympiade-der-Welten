@@ -15,11 +15,11 @@ import { getLeagueOf } from "@/lib/season/league-split";
 import { heimatEntfernung, heimatVon } from "@/lib/welt/klub-heimat";
 
 export const REISE = {
-  /** Grundpreis je Fahrt in Liga 2 (C) und Aufschlag je 100 Kartenpunkte. */
+  /** Grundpreis je Fahrt in Liga 2 (C) und Aufschlag je 100 Meilen. */
   grund: 0.06,
   je100: 0.012,
   liga1Faktor: 1.75,
-  /** Ab dieser Entfernung (Kartenpunkte, mehr als) gibt es die Wahl. */
+  /** Ab dieser Entfernung (Meilen = Karteneinheiten, mehr als) gibt es die Wahl. */
   weitAb: 600,
   /** So viele Spieltage sammelt der Topf, bevor er zurückfließt. */
   block: 4,

@@ -76,7 +76,7 @@ export function ReiseZeile({ gameState, saveId, teamId, matchdayId, gesperrt }: 
   return (
     <div className="reise-zeile" data-testid="reise-zeile">
       <span className="reise-zeile__ziel">
-        <small>Auswärts</small> <b>{fahrt.ort}</b> · {fahrt.entfernung.toLocaleString("de-DE")} Punkte
+        <small>Auswärts</small> <b>{fahrt.ort}</b> · {fahrt.entfernung.toLocaleString("de-DE")} Meilen
       </span>
       <span className="reise-zeile__wirkung" data-testid="reise-wirkung">
         {meldung ?? (automatik

@@ -474,7 +474,7 @@ function rechneKontoauszuege(gameState: GameState, seasonId?: string | null): Ma
   for (const f of gameState.seasonState.reisen?.fahrten ?? []) {
     add(f.t, {
       seasonId: f.s, matchdayId: f.m, phase: "saison", art: "reisekosten", quelle: "reisen", zeit: null,
-      text: `Auswärtsfahrt zu ${teamName(f.g) ?? "ein Team"} (${REISE_STUFEN[f.st].label.toLowerCase()}, ${f.km} Punkte)`, betrag: -f.c / 100,
+      text: `Auswärtsfahrt zu ${teamName(f.g) ?? "ein Team"} (${REISE_STUFEN[f.st].label.toLowerCase()}, ${f.km} Meilen)`, betrag: -f.c / 100,
     });
   }
   for (const t of gameState.seasonState.reisen?.topf ?? []) {
