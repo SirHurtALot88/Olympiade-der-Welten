@@ -1025,6 +1025,23 @@ export function fordereAuslandsGegenangebot(
   return { ok: true, reason: null, gameState: ersetze(gameState, letztes), angebot: letztes, ausgang: "letztes_wort" };
 }
 
+/** „Die KI soll das machen“: die offenen Auslandsangebote an ein Team beantwortet sie nach denselben Regeln wie ein KI-Klub. Rein. */
+export function kiBeantwortetAuslandsAngebote(gameState: GameState, teamId: string): { gameState: GameState; angenommen: number; abgelehnt: number } {
+  let stand = gameState;
+  let angenommen = 0;
+  let abgelehnt = 0;
+  const offene = auslandsAngebote(gameState).filter((a) => a.teamId === teamId && a.status === "offen").sort((a, b) => b.betrag - a.betrag);
+  for (const angebot of offene) {
+    const eintrag = stand.rosters.find((r) => r.id === angebot.activePlayerId);
+    if (!eintrag) continue;
+    const antwort = antworteIntern(stand, angebot.id, kiAntwortAufAngebot(stand, angebot, eintrag), "ki");
+    stand = antwort.gameState;
+    if (antwort.angebot?.status === "angenommen") angenommen += 1;
+    else abgelehnt += 1;
+  }
+  return { gameState: stand, angenommen, abgelehnt };
+}
+
 /**
  * FRIST: nach dem Fenster (mehr gebuchte Spieltage als die Saisonmitte) und beim Saisonwechsel faellt weg, was offen oder unvollzogen ist.
  * Unbeantwortet = verweigert (Moral). Ohne etwas Faelliges dieselbe Referenz.

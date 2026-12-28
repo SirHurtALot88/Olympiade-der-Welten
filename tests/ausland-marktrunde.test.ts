@@ -12,7 +12,7 @@ import { stempleAuslandsAngebote } from "@/lib/resolve/auslands-angebote";
 import { stempleKiDirektAuslandNeuesSpiel } from "@/lib/resolve/ki-direkt-ausland";
 import { stempleSchattenWelt } from "@/lib/resolve/schatten-welt";
 import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
-import { entscheidetMensch, erzeugeAuslandsAngebote, fordereAuslandsGegenangebot, beantworteAuslandsAngebot, type AuslandsRunde } from "@/lib/schatten/auslands-angebote";
+import { entscheidetMensch, erzeugeAuslandsAngebote, fordereAuslandsGegenangebot, beantworteAuslandsAngebot, kiBeantwortetAuslandsAngebote, type AuslandsRunde } from "@/lib/schatten/auslands-angebote";
 import { legeSchattenWeltBeiStart } from "@/lib/schatten/schatten-spielstand";
 
 /** Neues Spiel mit Welt im Ausland in der Preseason, das erste Team in Menschenhand. */
@@ -85,5 +85,14 @@ describe("Ausland in den Marktrunden", () => {
       const ab = beantworteAuslandsAngebot(hoch.gameState, a.id, "ablehnen", a.teamId);
       expect(ab.angebot!.nachgelegt).toBeUndefined();
     }
+  });
+
+  it("„Die KI soll das machen“ beantwortet auch die Angebote aus dem Ausland, ohne Nachlegen", () => {
+    const { gameState: gs, neu } = welle(stand(), "auftakt");
+    const teamId = neu[0]!.teamId;
+    const nachher = kiBeantwortetAuslandsAngebote(gs, teamId);
+    expect(nachher.angenommen + nachher.abgelehnt).toBe(neu.filter((a) => a.teamId === teamId).length);
+    const liste = nachher.gameState.seasonState.auslandsAngebotListe!.filter((a) => a.teamId === teamId);
+    expect(liste.filter((a) => a.status === "offen")).toHaveLength(0);
   });
 });
