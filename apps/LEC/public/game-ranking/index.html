@@ -1057,7 +1057,7 @@ function besitzWer(appid){const c=bibHat(appid),r=bibRok()&&state.bibR.map.has(N
 function besitzText(appid){const w=besitzWer(appid);if(!bibRok())return '';return w==='beide'?'ihr habt es beide':w==='chris'?CFG.meta.koopPartner+' fehlt es noch':w==='ramona'?'dir fehlt es noch':'keiner von euch hat es';}
 function bibVersteckt(){return state.bib&&state.fcObjs?state.fcObjs.filter(o=>state.bib.map.has(o.fc.appid)).length:0;}
 async function bibRLaden(){try{const r=await fetch('/api/ranking/bibliothek?wer=ramona',{credentials:'same-origin'});if(!r.ok)throw 0;const j=await r.json();state.bibR={stand:j.stand,status:j.status,fehler:j.fehler,anzahl:j.anzahl,map:new Map((j.s||[]).map(e=>[Number(e[0]),[e[1]||0,e[2]||0]]))};}catch(e){state.bibR=null;}}
-async function bibLaden(){if(state.bibLaedt)return;state.bibLaedt=true;await bibRLaden();try{const rs=await DB.doc('meta/ramona-steam').get();if(rs.exists&&rs.data()&&rs.data().steamId)state.ramSteamId=rs.data().steamId;}catch(e){}try{const r=await fetch('/api/ranking/bibliothek',{credentials:'same-origin'});if(!r.ok)throw 0;const j=await r.json();state.bib={stand:j.stand,status:j.status,fehler:j.fehler,anzahl:j.anzahl,map:new Map((j.s||[]).map(e=>[Number(e[0]),[e[1]||0,e[2]||0]]))};}catch(e){state.bib=null;}if(['forecast','koop','profil','empf','next','ranking'].includes(state.tab))render();}
+async function bibLaden(){if(state.bibLaedt)return;state.bibLaedt=true;await bibRLaden();try{const rs=await DB.doc('meta/ramona-steam').get();if(rs.exists&&rs.data()&&rs.data().steamId)state.ramSteamId=rs.data().steamId;}catch(e){}try{const r=await fetch('/api/ranking/bibliothek',{credentials:'same-origin'});if(!r.ok)throw 0;const j=await r.json();state.bib={stand:j.stand,status:j.status,fehler:j.fehler,anzahl:j.anzahl,map:new Map((j.s||[]).map(e=>[Number(e[0]),[e[1]||0,e[2]||0,e[3]||'']]))};}catch(e){state.bib=null;}if(['forecast','koop','profil','empf','next','ranking'].includes(state.tab))render();}
 async function bibNeu(){try{const r=await fetch('/api/ranking/bibliothek',{method:'POST',credentials:'same-origin'});const j=await r.json();toast(j.ergebnis==='frisch'?'Die Bibliothek ist erst vor kurzem geholt worden':'Steam-Bibliothek wird geholt, in einer Minute neu laden');setTimeout(()=>{state.bibLaedt=false;bibLaden();},j.ergebnis==='frisch'?0:20000);}catch(e){toast('Hat nicht geklappt, bitte nochmal versuchen');}}
 function bibKarte(){const B=state.bib;if(!B)return `<div class="card mt"><h2>Steam-Bibliothek</h2><p class="sub">${state.bibLaedt?'lädt …':'Noch nicht geladen.'}</p></div>`;
   const nie=[...B.map.values()].filter(e=>e[0]<6).length,spielt=B.anzahl-nie;
@@ -1105,6 +1105,24 @@ function chatWissenKarte(){const E=Array.isArray(state.chatWissen)?state.chatWis
   const ch=E.filter(e=>e.wer!=='ramona'),ra=E.filter(e=>e.wer==='ramona');
   return `<div class="card mt"><h2>Aus deinen Chats</h2><p class="sub">Was du Claude im Projektchat über Spiele und deinen Geschmack gesagt hast, mit Begründung. Das zählt sofort beim Öffnen mit: Einträge zu einem Spiel wirken stark, Tags aus „mag“ und „stört“ schwach (höchstens ±12) in „Passt zu Chris“ und im Koop-Wert, Ramonas nur in ihrem Koop-Wert. Unter jedem Eintrag steht, ob er bei deinen Spielen wirklich trifft. Dein Profil oben bleibt unverändert, der Nachtlauf liest die Einträge ebenfalls.</p>
     <div class="grid g2">${'<div>'+teil('Geschmack',ch.filter(e=>e.art==='geschmack'))+teil('Spiele ohne Eintrag in der Liste',ch.filter(e=>e.art==='spiel'))+'</div>'}<div>${teil('Ramona',ra)}</div></div></div>`;}
+/* Fragen nach dem Spielen (28.12.): Was Steam zuletzt als gespielt zeigt, fragt die Seite kurz ab: Wie war's, was hat genervt? Ein Tipp genügt, Antwort liegt in nachspiel/<appid> und geht per Claude-Link an den Nachtlauf. */
+function nachLaden(){if(!DB||state.nach||state.nachLaedt)return;state.nachLaedt=true;DB.collection('nachspiel').limit(600).get().then(e=>{state.nach=new Map(e.docs.map(d=>[Number(d.id),d.data()]));if(state.tab==='ranking')render();},()=>{state.nach=new Map();});}
+function nachListe(){const B=state.bib,N=state.nach;if(!B||!N||B.status!=='ok')return [];const jetzt=Date.now()/1000,out=[];
+  for(const [id,e] of B.map){const [min,zu,name]=e;if(!name||min<90||!zu||jetzt-zu>21*86400||N.has(id))continue;const g=D.spiele.find(x=>x.steam&&Number(x.steam.appid)===id&&!x.archiv);if(g&&!prov(g)&&g.chris.f!=null)continue;out.push({id,name,min,zu,g});}
+  return out.sort((a,b)=>b.zu-a.zu).slice(0,2);}
+const NACH_GRUENDE=['Starker Start','Zäher Einstieg','Kämpfe machen Spaß','Kämpfe nerven','Story trägt','Story egal','Zu viel Schleichen/Hüpfen/Rätsel','Zu lang gezogen','Technik/Bugs','Mit Ramona gut'];
+function nachKarte(){nachLaden();const L=nachListe();if(!L.length)return '';const W=state.nachWahl||(state.nachWahl={});
+  return `<div class="card nachspiel"><h2>Wie war's?</h2><p class="sub">Zuletzt gespielt laut Steam. Ein Tipp reicht, daraus lerne ich für deine Empfehlungen.</p>${L.map(x=>{const w=W[x.id]||{u:'',gr:[]};
+    return `<div style="border-top:1px solid var(--line,#333);padding:8px 0"><b>${esc(x.name)}</b> <span class="small">${x.min<60?x.min+' Min':Math.round(x.min/60)+' h'} gespielt${x.g?' · steht in deiner Liste, Fun fehlt noch':''}</span>
+    <div class="chips" style="margin:6px 0">${[['mag','Gut'],['gemischt','Geht so'],['stoert','Nicht meins']].map(([k,t])=>`<button class="chip" aria-pressed="${w.u===k}" data-act="nachu" data-id="${x.id}" data-v="${k}">${t}</button>`).join('')}</div>
+    <div class="chips wrap">${NACH_GRUENDE.map(t=>`<button class="chip klein" aria-pressed="${w.gr.includes(t)}" data-act="nachg" data-id="${x.id}" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="acts" style="margin-top:6px"><button class="btn sm pri" data-act="nachok" data-id="${x.id}"${w.u?'':' disabled'}>Speichern</button><button class="btn sm" data-act="nachskip" data-id="${x.id}">Nicht fragen</button></div></div>`;}).join('')}</div>`;}
+async function nachAktion(a,el){const id=Number(el.dataset.id),v=el.dataset.v,W=state.nachWahl||(state.nachWahl={}),w=W[id]=W[id]||{u:'',gr:[]};
+  if(a==='nachu'){w.u=v;render();return;}
+  if(a==='nachg'){w.gr=w.gr.includes(v)?w.gr.filter(x=>x!==v):w.gr.concat(v);render();return;}
+  const e=state.bib&&state.bib.map.get(id);const doc=a==='nachskip'?{urteil:'',gruende:[],uebersprungen:true,name:e?e[2]:'',datum:new Date().toISOString().slice(0,10)}:{urteil:w.u,gruende:w.gr,name:e?e[2]:'',minuten:e?e[0]:0,datum:new Date().toISOString().slice(0,10)};
+  state.nach.set(id,doc);if(!READONLY&&DB){try{await withRetry(()=>DB.doc('nachspiel/'+id).set(doc));}catch(err){toast('Speichern fehlgeschlagen');}}
+  if(a==='nachok')toast(`Danke, ${esc(doc.name)} ist notiert. Das fließt in deine nächsten Tipps ein.`);render();}
 function renderProfil(){compute();const P=D.profil,done=aktiv().filter(g=>!prov(g));const base=CFG.profilStart;
   const b0=k=>([...base.vorlieben,...base.dealbreaker].find(x=>x.k===k)||{gewicht:0}).gewicht;
   const item=(x,col)=>{const d=x.gewicht-b0(x.k);const n=aktiv().filter(g=>(g.merkmale||[]).includes(x.k));const fm=mean(n.filter(g=>!prov(g)).map(g=>g.chris.f));
@@ -1935,8 +1953,9 @@ function render(){renderTabs();if(SERVER&&!state.bibLaedt&&booted)bibLaden();if(
   try{({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,next:renderForecast,forecast:renderForecast,angebote:renderAngebote,filme:renderFilme,profil:renderProfil,koop:renderKoop,abend:renderAbend,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
   catch(e){renderFehler(e);}
   /* Vorspann je Reiter: Umschalter der Ansichten, im Forecast die Bibliotheks-Vorschläge (früher „Als Nächstes“), bei Koop „Heute Abend“ */
-  try{if(document.querySelector('#main .subnav, #main .nextblock, #main .heutekarte'))return;let pre=unterLeiste();
+  try{if(document.querySelector('#main .subnav, #main .nextblock, #main .heutekarte, #main .nachspiel'))return;let pre=unterLeiste();
     if(state.tab==='forecast'||state.tab==='next')pre+=nextBlock()+'<div style="height:14px"></div>';
+    else if(state.tab==='ranking'&&SERVER){const nk=nachKarte();if(nk)pre+=nk+'<div style="height:14px"></div>';}
     else if(state.tab==='koop'&&SERVER){if(!state.ab.liste&&!state.ab.laedt)abLaden();pre+='<div class="heutekarte">'+heuteKarte()+'</div><div style="height:14px"></div>';}
     if(pre)$('#main').insertAdjacentHTML('afterbegin',pre);}catch(e){console.error(e);}}
 function renderFehler(e){console.error(e);$('#main').innerHTML=`<div class="card"><h2>Dieser Reiter konnte nicht angezeigt werden</h2><p class="sub">${esc(e&&e.message||e)}</p><div class="acts"><button class="btn sm" onclick="location.reload()">Seite neu laden</button><button class="btn sm" onclick="state.tab='ranking';render()">Zum Ranking</button></div></div>`;}
@@ -1994,6 +2013,7 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
   else if(a==='bibrsave')bibRSpeichern();
   else if(a.slice(0,2)==='ab')abAktion(a,el);
   else if(a==='hwer'||a==='hnext'||a==='habend')heuteAktion(a,el);
+  else if(a==='nachu'||a==='nachg'||a==='nachok'||a==='nachskip')nachAktion(a,el);
   else if(a==='fcsteam'){const i=$('#fcSteam');D.profil.steamId=i?i.value.trim():'';persistProfil();state.fcDaten=null;state.fc.wunsch=!!D.profil.steamId;if(state.fc.wunsch)state.fc.zeit='alle';fcLaden(true);}
   else if(a==='fcablehnen'){state.fcAblehnen=Number(v);state.fcAblehnenText='';state.fcWahl=null;render();const i=$('#fcGrund');if(i)i.focus();}
   else if(a==='fcablehnweg'){state.fcAblehnen=null;render();}
