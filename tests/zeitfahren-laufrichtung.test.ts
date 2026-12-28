@@ -69,7 +69,8 @@ describe("Zeitfahren Iso · Laufrichtung der Figuren", () => {
     // Vierte Stelle: Spurt Iso (65-03, 22.12.), die Bahn laeuft im Bild nach Suedosten, also fest Sektor 1.
     // Fuenfte Stelle: Gewichtheben Iso (46-15, 23.12.), Felder nur fuer die Dauer eines Zeichenaufrufs gesetzt (hbiMitFeldern).
     // Sechste und siebte (65-03, 23.12.): Hatz (dieselbe Suedost-Bahn) und HYROX-Halle (Sektor aus der Laufrichtung auf dem Rundkurs).
-    expect(treffer.length).toBe(7);
+    // Achte Stelle: kleine Staffel Iso (65-06, 28.12.), eigener Iso-Weg mit Sektor aus der Laufrichtung.
+    expect(treffer.length).toBe(8);
     expect(MOTOR).toContain("vizBlick:blick,vizBlick8:blick===1?4:");
     expect(MOTOR).toContain("vizBlick:3,vizBlick8:1,");
     expect(MOTOR).toContain("vizAniPhase:null,vizBlick8:-1,vizArt:null,vizArtProg:0");
