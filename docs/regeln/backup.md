@@ -28,7 +28,7 @@ Unabhängig von der Dropbox. `live-save` hat immer nur die neueste Fassung; `dep
 - **Gut** heißt: SQLite-Schnellprüfung bestanden und mindestens ein Spielstand darin. Sonst entsteht keine Tagesfassung und nichts Altes wird gelöscht. Einen inhaltlich falschen, aber technisch heilen Stand erkennt die Prüfung nicht.
 - Tage ohne Änderung zählen nicht: es sind die letzten 7 Tage, an denen sich etwas getan hat.
 - Platz: höchstens 7 × rund 21 MB auf GitHub. Keine Geschichte, ein Klon lädt sie nicht mit (der Dropbox-Mirror und das Bundle schon).
-- Sie sind so öffentlich wie `live-save` und das Repo, nur eben 7 Tage lang.
+- Sie sind so öffentlich wie `live-save` und das Repo.
 
 Ansehen (auf irgendeinem Rechner mit dem Repo, ändert nichts am Server), Datum aus der Liste einsetzen:
 
