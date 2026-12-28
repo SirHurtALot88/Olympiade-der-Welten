@@ -6653,6 +6653,8 @@ export type SeasonState = {
   verlaengerungPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** Verlaengerungen, die ein Klub wollte und nicht zustande brachte (`spieltag` null = beim Saisonwechsel). */
   gescheiterteVerlaengerungen?: Array<{ seasonId: string; teamId: string; playerId: string; spieltag: number | null; grund: string }>;
+  /** AM TISCH MIT DEM SPIELER (Teil `spieler-tisch`): laufende Gespraeche dieser Saison je `teamId|playerId` (`lib/contracts/spieler-tisch.ts`). */
+  spielerTisch?: Record<string, import("@/lib/contracts/spieler-tisch-kern").SpielerTischStand> | null;
   /** GELD_GEBIET (21.12., lib/resolve/geld-gebiet.ts): Wechselliste der laufenden Saison. */
   geldGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SCOUT_DUELL (21.12., lib/resolve/scout-duell.ts): Wechselliste der laufenden Saison. */

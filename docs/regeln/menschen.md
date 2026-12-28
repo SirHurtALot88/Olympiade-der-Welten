@@ -271,3 +271,7 @@ Wechsel und Verlängerung brauchen Ja von Spieler und Klub. Regeltext in `docs/r
 ## Das Herz spricht mit (Teil `herz`)
 
 Heimkehr zum Herzensklub, Treue und Wanderlust. Regeltext in `docs/regeln/herz.md`.
+
+## Teil `spieler-tisch` (28.12.)
+
+Verlängern über mehrere Runden. Bisher nur der Rechenkern, Regeltext in `docs/regeln/spieler-tisch.md`.
