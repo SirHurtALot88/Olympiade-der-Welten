@@ -442,7 +442,7 @@ function MitVertrag({
       }
     : null;
   // Teil `verzicht`: hier steht der Standard, seine Antwort gibt das Verkaufsfenster (dort wird auf dem Server gerechnet).
-  const verzichtHinweis = verzichtAktiv(gameState) ? " Ob er auf einen Teil verzichtet, steht im Verkaufsfenster." : "";
+  const verzichtHinweis = verzichtAktiv(gameState) ? ` Ob ${pronomen(data.gender).er} auf einen Teil verzichtet, steht im Verkaufsfenster.` : "";
   /** Die Rechnung hinter der Abfindung, Zeile fuer Zeile (Kachel und Knopf zeigen denselben Hover). */
   const aufloesenZeilen: Array<[string, string]> = aufloesen
     ? [

@@ -72,11 +72,11 @@ export default function VertragAufloesenDialog(props: VertragAufloesenDialogProp
                 {jahre.map((betrag, i) => (
                   <div className="z" key={i}><span>{saisonName(i)} · {prozent} %</span><b className="t">{betragC(betrag)}</b></div>
                 ))}
-                {erlass > 0 ? <div className="z" data-testid="va-verzicht"><span>Er verzichtet auf</span><b className="t">−{betragC(erlass)}</b></div> : null}
+                {erlass > 0 ? <div className="z" data-testid="va-verzicht"><span>{a.verzicht?.er === "sie" ? "Sie" : a.verzicht?.er === "es" ? "Es" : "Er"} verzichtet auf</span><b className="t">−{betragC(erlass)}</b></div> : null}
                 <div className="z sum"><span>Abfindung gesamt</span><b className="t" data-testid="va-abfindung">{betragC(a.abfindung)}</b></div>
               </div>
-              <div className="va-hin">{prozent} % von {betragC(standard / anteil)} Restgehalt{erlass > 0 ? ", minus sein Verzicht" : ""}.</div>
-              {a.verzicht ? <div className="va-hin" data-testid="va-antwort"><b>Seine Antwort:</b> {a.verzicht.satz}</div> : null}
+              <div className="va-hin">{prozent} % von {betragC(standard / anteil)} Restgehalt{erlass > 0 ? `, minus ${a.verzicht?.er === "sie" ? "ihr" : "sein"} Verzicht` : ""}.</div>
+              {a.verzicht ? <div className="va-hin" data-testid="va-antwort"><b>{a.verzicht.er === "sie" ? "Ihre" : "Seine"} Antwort:</b> {a.verzicht.satz}</div> : null}
             </div>
             <div>
               <h4>{inRaten ? "Zahlung in Raten" : "Zahlung sofort"}</h4>
