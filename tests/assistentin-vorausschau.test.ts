@@ -5,8 +5,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { loeschePausenMarken, pausenMarkenFuer, sollPausieren } from "@/lib/assistent/pausen-marke";
-import { beantworteHinweis, grosserHinweis, quittung, unterDerGrenze } from "@/lib/assistent/vorausschau";
+import { beantworteHinweis, grosserHinweis, quittung, sortierteAnfragen, unterDerGrenze } from "@/lib/assistent/vorausschau";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
+import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { resetDatabaseForTests } from "@/lib/persistence/sqlite";
 import { stempleSaisonKalenderNeuesSpiel } from "@/lib/resolve/saison-kalender";
@@ -94,12 +95,21 @@ describe("Assistentin denkt mit", () => {
   });
 
   it("kennt die eigene Grenze für Anfragen und fasst gelistete Spieler nicht an", () => {
-    const mw = ruhig.players.find((p) => p.id === kader[0])!.marketValue ?? 0;
+    const mw = getPlayerDisplayMarketValue(ruhig.players.find((p) => p.id === kader[0]))!;
     const angebot = { id: "a1", seasonId: ruhig.season.id, verkaeuferTeamId: teamId, kaeuferTeamId: ruhig.teams[1]!.teamId, playerId: kader[0]!, betrag: mw * 0.5, status: "offen", runde: 1 } as never;
     const g = { ...ruhig, seasonState: { ...ruhig.seasonState, angebote: [angebot] } };
     expect(mw).toBeGreaterThan(0);
     expect(unterDerGrenze(g, teamId, "a1", 80)).toBe(true);
     expect(unterDerGrenze(g, teamId, "a1", 40)).toBe(false);
     expect(unterDerGrenze(g, teamId, "a1", 0)).toBe(false);
+  });
+
+  it("nennt denselben Marktwert wie die Seiten, nicht die Abschrift am Spieler", () => {
+    const players = ruhig.players.map((p) => (p.id === kader[0] ? { ...p, marketValue: 28.8, marktwertAnzeige: { von: 25.7, bis: 25.7 } } : p));
+    const angebot = { id: "a2", seasonId: ruhig.season.id, verkaeuferTeamId: teamId, kaeuferTeamId: ruhig.teams[1]!.teamId, playerId: kader[0]!, betrag: 21, status: "offen", runde: 1 } as never;
+    const g = { ...ruhig, players, seasonState: { ...ruhig.seasonState, angebote: [angebot] } };
+    expect(sortierteAnfragen(g, teamId).ernste[0]!.marktwert).toBe(25.7);
+    // 21 liegt über 80 % von 25,7, aber unter 80 % von 28,8: es zählt die gezeigte Zahl.
+    expect(unterDerGrenze(g, teamId, "a2", 80)).toBe(false);
   });
 });
