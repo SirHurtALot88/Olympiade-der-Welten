@@ -343,6 +343,6 @@
 .ww-neben-knoepfe{display:flex;gap:6px;flex:none}
 .oly-werkstatt .ww-neben-knoepfe button{flex:1 1 auto;font-size:14px;padding:5px 8px}
 .oly-werkstatt .ww-direkt{width:min(760px,100%)}
-.ww-direkt textarea{width:100%;height:min(46vh,460px);resize:vertical;font:14px/1.4 ui-monospace,monospace;color:inherit;background:var(--ww-p2);border:1px solid var(--ww-l);border-radius:8px;padding:10px}
+.ww-direkt textarea{width:100%;height:min(46vh,460px);resize:vertical;font:15px/1.4 var(--schrift-zahl);color:inherit;background:var(--ww-p2);border:1px solid var(--ww-l);border-radius:8px;padding:10px}
 .ww-schluessel{display:block;word-break:break-all;background:var(--ww-p2);border:1px solid var(--ww-l);border-radius:8px;padding:10px;font-size:15px}
 .ww-direktfuss{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
