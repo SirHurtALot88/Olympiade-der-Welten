@@ -7,6 +7,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { loreKurzFuer } from "@/lib/lore/spieler-lore";
+import { baueAusblick, hatAusblick } from "@/lib/zeitung/ausblick";
 import { alsKlartext, fassungsWahl, type Kandidat, type Lage, type Vorgeschichte } from "@/lib/zeitung/baustein";
 import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
 import { ereignisKandidaten } from "@/lib/zeitung/bausteine-ereignisse";
@@ -281,5 +282,10 @@ export function baueAusgabe(gameState: GameState, input: { saveId: string; nr?: 
     : (reihe[reihe.length - 1]?.meldungen ?? []);
   const art = draft ? "draft" : ausgabeArt(saison, nr);
   const knapp = saison.auswahlNeu ? { knapp: true } : {};
-  return { art, halbzeit: saison.halbzeit, nummer: nr + 1, saison: saison.nummer, spieltag: nr, liga: saison.liga, beide, verfuegbar, meldungen, ...knapp };
+  // Seite 2: eingefroren, sonst nur fuer die juengste Ausgabe frisch (nie aus dem heutigen Kader fuer eine alte).
+  const juengster = verfuegbar[verfuegbar.length - 1];
+  const ausblick =
+    gameState.seasonState.zeitungsAusblicke?.find((e) => e.seasonId === gameState.season.id && e.ausblick.nr === nr)?.ausblick ??
+    (nr === juengster && hatAusblick(gameState, nr) ? baueAusblick(gameState, input.saveId, nr) : null);
+  return { ...(ausblick ? { ausblick } : {}), art, halbzeit: saison.halbzeit, nummer: nr + 1, saison: saison.nummer, spieltag: nr, liga: saison.liga, beide, verfuegbar, meldungen, ...knapp };
 }

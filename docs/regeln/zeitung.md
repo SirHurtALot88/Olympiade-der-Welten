@@ -44,3 +44,11 @@ Chris, wörtlich (28.12.): „Die Karten haben gestochen. Das ist doch Kacke. [�
 - **Privat:** Moral steckt mit Rolle und Rest in „Kleinigkeiten“, Stärken nie als Zahl, Balken in 5-Prozent-Schritten.
 - **W01 „Warum eigentlich?“** (`bausteine-warum.ts`): das deutlichste Duell des Spieltags (Abstand ab 5 auf der Skala 0 bis 10, Außenseitersieg ab 2), steht mindestens in der Mitte. Gilt auch in laufenden Spielen für neue Ausgaben; eingefrorene bleiben.
 - Sätze: `lib/zeitung/warum-saetze.ts`, kurze natürliche Sätze, je Ursache mehrere Fassungen.
+
+## Seite 2, der Ausblick (28.12.)
+
+Chris, wörtlich: „Worüber man auch schreiben könnte, sind ja sowas wie Prognosen. […] welche Teams sind wo wie stark, wer ist wo Favorit, wo denkt man, kriegt welches Team wie viele Punkte. […] wer hat denn noch positive Formkarten, wo könnte es noch eine Überraschung geben“. Er wählte: nach Spieltag 5, 10, 15, 17 und 19.
+
+- Code `lib/zeitung/ausblick.ts` (`AUSBLICK_TAGE`). Gerechnet wie die Spalte „Ende“ im Spielplan (`erwartungDuell`/`erwartungPod`) mit den öffentlichen Rängen der Ansage. Gedruckt werden nur erwartete Punkte und „Favorit/offen“, nie ein Rang nach Werten.
+- Reserven = offene Plus-Punkte wie im Saisonstand; in der Zeitung nie „Karte“, nur Pulver, Reserve, Tank, Hinterhand.
+- **Nur nach vorn:** frisch nur für die jüngste Ausgabe, beim Spieltagswechsel in `seasonState.zeitungsAusblicke` eingefroren (auch zur Halbzeit). Nie für eine alte Ausgabe aus dem heutigen Kader bauen.
