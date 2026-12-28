@@ -8,6 +8,7 @@
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { applyContractRenewalAction, buildAiRenewalCashGate, previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
+import { sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
 import { fruehMindestLaufzeit, fruehSperrGrund, istFruehFall, FRUEH_VERLAENGERN } from "@/lib/contracts/frueh-verlaengern";
 import {
   gesamtSpieltage,
@@ -136,6 +137,11 @@ export function fuehreKiFruehVerlaengerungenAus(input: { saveId: string; persist
       // Wie bei den auslaufenden Vertraegen (`vertrags-mitte.md`): die KI verlaengert sich nicht weiter ueber ihr Gehaltsbudget.
       if (sprengtGehaltsbudget(save.gameState, teamId, entry.salary ?? 0, vorschau.inSaison?.neuesGehaltSaison ?? gehalt)) {
         grund = UEBER_GEHALTSBUDGET;
+        continue;
+      }
+      // KI_VERTRAGS_MASS: vorzeitig verlaengern ist freiwillig, ueber den festen Einnahmen wartet der Klub.
+      if (sprengtEinnahmen(save.gameState, { teamId, playerId, neuesGehalt: vorschau.inSaison?.neuesGehaltSaison ?? gehalt, wichtig: art === "star" })) {
+        grund = "ueber_einnahmen";
         continue;
       }
       const angewendet = applyContractRenewalAction({
