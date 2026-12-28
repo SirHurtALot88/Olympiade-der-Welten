@@ -1258,6 +1258,13 @@
       "inhalt": "Climbing-Canyon-Motor (CANYON_WELT, baueCanyon, stepClimbingCanyon), stepClimbing; aus stepSpurt: climbingBalanceDrain, climbingDuelldruck, climbingKreuzungsgriffe, climbingGriff; Sonden window.__arena (sondenClimbing)"
     },
     {
+      "datei": "64-10-climbing-dirty-sport.js",
+      "anker": "  // ==================== CLIMBING: STOEREN, SEIL HALT",
+      "davor": 0,
+      "disziplinen": ["climbing"],
+      "inhalt": "Climbing: Fingertritt oder lassen, Seil halten, Wut nach dem Abrutschen, Pause an der Wand (Dirty-Sport-Baustein 20-07); Stempel dirtySport"
+    },
+    {
       "datei": "64-02-bahn-schritt.js",
       "anker": "  function stepSpurt(dt){",
       "davor": 0,

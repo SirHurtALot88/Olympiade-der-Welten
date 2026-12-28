@@ -27,7 +27,7 @@ export type DirtySportStempel = RegelStempel<DirtySport> & { ursprung?: "neu" };
 export const DIRTY_SPORT_VORGABE: DirtySport = "neu";
 
 /** Disziplinen, deren Motor den Baustein angeschlossen hat (docs/regeln/dirty-sport.md). I-Spy rechnet es nur mit den gemeinsamen Rätseln. */
-export const DIRTY_SPORT_DISZIPLINEN: ReadonlySet<string> = new Set<string>(["i-spy", "showcase", "hockey", "wettessen", "football", "eiskunstlauf", "basketball", "takeshis-castle", "speed-schach"]);
+export const DIRTY_SPORT_DISZIPLINEN: ReadonlySet<string> = new Set<string>(["i-spy", "showcase", "hockey", "wettessen", "football", "eiskunstlauf", "basketball", "takeshis-castle", "speed-schach", "climbing"]);
 
 const kern = definiereRegelStempel<DirtySport>({
   feld: "dirtySport",

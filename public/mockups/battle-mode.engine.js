@@ -88298,6 +88298,7 @@
       K.pfad=canyonKopf(K,0,K.weg).concat(canyonSchwanz(K.weg,K)); canyonVermessen(K);
     });
     for(const u of LAEUFER){ u.pos=0; u.hoch=0; }
+    canyonDsBau();   // Stoeren und Streit (64-10): ohne Stempel dirtySport passiert hier nichts
   }
 
   function canyonAnteil(K){ if(K.ziel!=null)return 1; const s=K.pfad[Math.min(K.si,K.pfad.length-1)]; return Math.max(0,Math.min(1,(s.vor+K.d)/K.gesamt)); }
@@ -88319,6 +88320,7 @@
     const e={t:rennT, typ, id:K.u.id, seite:K.u.seite, x:K.x, y:K.y, text, gross:gross||"", m:m?m.u.id:-1};
     CANYON.ereignisse.push(e);
     if(stumm)return;
+    if(CANYON.ds&&CANYON.ds.sz)gross="";   // waehrend einer Szene (64-10) kein Einblender darueber
     // Verlauf (Ticker) fuer alles Spielrelevante, Einblender nur fuer die grossen Momente --
     // gedrosselt, damit nicht zwei Einblender uebereinander liegen.
     if(gross){
@@ -88363,6 +88365,7 @@
     rennT+=dt;
     const P=CANYON_P, Z=CANYON, dtw=dt*P.tempo;
     Z.t+=dtw;
+    canyonDsTakt(dt);
     const H=P.hilfe==="voll"?P.hilfeVoll:P.hilfeGedeckelt, hilfeAn=P.hilfe!=="aus";
     const alle=LAEUFER.map(u=>Z.K.get(u.id));
     let wj=0;
@@ -88375,7 +88378,8 @@
         K.pause-=dtw;
         if(K.zustand==="rast")K.res=Math.min(1,K.res+dtw*P.rastRate);
         if(K.pause<=0){
-          if(K.zustand==="sturz")K.d=Math.max(0,K.d-P.sturzRueck);
+          if(K.zustand==="sturz"&&!K.gehalten)K.d=Math.max(0,K.d-P.sturzRueck);
+          K.gehalten=false;
           if(K.nachRangel){ K.aussen=K.nachRangel; K.aussenFrei=true; K.vorstieg=false; K.nachRangel=null; }
           K.zustand="los";
         }
@@ -88480,12 +88484,12 @@
         K.cruxDurch=true;
         const pf=Math.max(.04,Math.min(.5,P.fehlgriffBasis-canyonSk(u,"TECHNIK")/210-K.res*.12));
         if(rr()<pf){ K.pause=P.fehlgriffPause; K.zustand="fehlgriff"; K.res=Math.max(.05,K.res-.05); Z.zaehler.fehlgriff++;
-          canyonMelde("fehlgriff",K,"Fehlgriff – "+u.n+" verliert Zeit"); canyonOrt(K); continue; }
+          canyonMelde("fehlgriff",K,"Fehlgriff – "+u.n+" verliert Zeit"); canyonDsNachSturz(K,"fehlgriff"); canyonOrt(K); continue; }
       }
       // ---- Dach: leer gepumpt = Sturz ins Seil (hoechstens einmal) ----
       if(s.typ==="dach"&&K.res<.12&&K.d>20&&!K.gestuerzt){
         K.gestuerzt=true; K.pause=P.sturzPause; K.zustand="sturz"; K.res+=.30; Z.zaehler.sturz++;
-        canyonMelde("sturz",K,u.n+" platzt am Dach – Sturz ins Seil","STURZ INS SEIL"); canyonOrt(K); continue;
+        canyonMelde("sturz",K,u.n+" platzt am Dach – Sturz ins Seil","STURZ INS SEIL"); canyonDsNachSturz(K,"sturz"); canyonOrt(K); continue;
       }
       const nd=K.d+v*dtw;
       if(nd>=s.len){
@@ -88537,7 +88541,7 @@
             if(rr()<pl){
               K.versuche++; K.pause=P.lippePause; K.zustand="rutsch"; K.res=Math.max(.08,K.res-.05)+.12; Z.zaehler.rutsch++;
               canyonMelde("rutsch",K,u.n+" rutscht an der Lippe ab – hängt im Seil","ABGERUTSCHT!");
-              K.d=s.len; canyonOrt(K); continue;
+              K.d=s.len; canyonOrt(K); canyonDsNachSturz(K,"rutsch"); continue;
             }
             K.p_lippe=true; canyonMelde("lippe",K,u.n+" zieht über die Lippe","ÜBER DIE LIPPE!");
           }
@@ -88593,7 +88597,7 @@
         seilGroesse:K.seil.m.length, zeit:u.fertig, warte:+K.warteSumme.toFixed(3), gegeben:K.gegeben, bekommen:K.bekommen, gezogen:K.gezogen, geschoben:K.geschoben, opferS:+K.opferS.toFixed(3), gespartS:+K.gespartS.toFixed(3),
         rangeln:K.rangelN, gewechselt:K.gewechselt, obenrum:K.obenrum, hochgerechnet:!!K.hochgerechnet,
         splits:{...K.splits}}; });
-    return {zeit:rennT, weltZeit:Z.t, warteMax:Z.warteMax, warteMaxT:Z.warteMaxT??null, warteMaxOrte:Z.warteMaxOrte||[], warteDreiSek:Z.warteDreiSek, warteVierSek:Z.warteVierSek, laengste:Z.laengste,
+    return {...(Z.ds?{ds:canyonDsStand()}:{}), zeit:rennT, weltZeit:Z.t, warteMax:Z.warteMax, warteMaxT:Z.warteMaxT??null, warteMaxOrte:Z.warteMaxOrte||[], warteDreiSek:Z.warteDreiSek, warteVierSek:Z.warteVierSek, laengste:Z.laengste,
       zaehler:{...Z.zaehler}, warteOrt:{...Z.warteOrt}, ereignisse:Z.ereignisse.length,
       erste:(()=>{ const o={dach:Z.ersterDach??null, ende:rennT}; for(const e of Z.ereignisse)if(o[e.typ]==null)o[e.typ]=e.t; return o; })(), seilschaften:Z.S.map(S=>({seite:S.seite,nr:S.nr,weg:S.weg,
       groesse:S.m.length,ziel:S.ziel,hilfen:S.hilfen,umgeplant:S.umgeplant})), laeufer};
@@ -88909,6 +88913,9 @@
       }
       return JSON.parse(JSON.stringify(CANYON_P));
     },
+    // STOEREN UND STREIT (64-10): fuer Messung und Pruefung ein-/ausschalten (null = Kader-Umschlag) und die Szenen des letzten Rennens lesen.
+    climbingDirtySport:(an)=>{ const vorher=CL_DS_EXPLIZIT; CL_DS_EXPLIZIT=an==null?null:!!an; return vorher; },
+    climbingDirtySportStand:()=>canyonDsStand(),
     climbingRoute:(r)=>{
       const vorher=CANYON_ROUTE_EXPLIZIT;
       CANYON_ROUTE_EXPLIZIT=(r==="kurz"||r==="lang")?r:null;
@@ -89039,6 +89046,201 @@
   }; }
 
 
+  // ==================== CLIMBING: STOEREN, SEIL HALTEN, WUT UND PAUSE AN DER WAND (28.12.) ====================
+  // Anschluss an den Dirty-Sport-Baustein (20-07). Chris 27.12.: „keine Maschinen, sondern ein echtes Erlebnis“ -- wer klettert, entscheidet, haelt aus oder nicht.
+  // Vier Szenen, immer nur EINE zur Zeit: Fingertritt (oder bewusst lassen), Seil fuer den Kollegen halten (oder weiterklettern), Wut nach dem Abrutschen,
+  // Pause an der Wand, wenn die Kraft fehlt. Entschieden wird mit den Funktionen des Kerns (Wollen: Charakter und Beziehung, Koennen: Dreck-Eignungen, Wandrichter:
+  // dsUrteil). Laeuft NUR mit `formatByDisciplineId.dirtySport="neu"`; ohne ruft niemand hinein und die Rechnung bleibt Zeichen fuer Zeichen.
+  // Kein Kontakt ohne Naehe: getreten wird nur auf DEMSELBEN Abschnitt, direkt darueber. Eigener Zufall des Kerns (nie rr()). Bild: 65-05 (liest nur CANYON.ds).
+  const CL_DS=Object.freeze({
+    abS:3,                  // davor (Simulationssekunden) passiert nichts: erst sortiert sich das Feld
+    ruheS:2.2,              // so lange nach dem Ende einer Szene beginnt keine neue
+    maxSzenen:6, je:Object.freeze({tritt:2, verschont:1, seil:2, wut:2, pause:1}),
+    pxM:36,                 // Motor-Punkte je Meter (Naehe im Kern)
+    trittPx:40,             // so weit unter den Fuessen darf der andere haengen
+    seilPx:190,             // so weit reicht das Seil zum Partner
+    // Dauer der Szene im Bild (Simulationssekunden; mal Zeitdehnung 1,6 = Zuschauersekunden) und was sie die Beteiligten kostet (Welt-Sekunden).
+    dauer:Object.freeze({tritt:1.8, verschont:1.3, seil:1.9, wut:1.4, pause:1.6}),
+    treffAb:0.55,           // nach diesem Teil der Szene faellt die Entscheidung im Bild
+    trittKostA:1.0, trittKostB:1.8, trittRes:0.07,
+    haltKost:1.6, haltRes:0.04, haltSpart:0.5,
+    wutKost:Object.freeze({schlaegt:1.4, haengt:1.0, flucht:0.5, faengt:0}), wutRes:0.05,
+    pauseAb:0.24, pauseKost:3.0, pauseRes:0.14,
+    kartenKost:3.0
+  });
+  const CL_DS_STEIL=Object.freeze({wand:1, kamin:1, leiter:1, dach:1, lippe:1});
+  let CL_DS_EXPLIZIT=null;
+  const clDsAn=()=>CL_DS_EXPLIZIT!=null?CL_DS_EXPLIZIT:dsAn();
+  function canyonDsBau(){
+    const Z=CANYON;
+    if(!clDsAn())return;
+    const c={
+      saat:"climbing-ds|"+seed,
+      ort:(u)=>{ const K=Z.K.get(u.id); return {x:K.x/CL_DS.pxM, y:K.y/CL_DS.pxM}; },
+      frei:(u)=>{ const K=Z.K.get(u.id); return K.ziel==null&&K.pause<=0; },
+      haeufigkeit:1, nahM:(CL_DS.seilPx+1)/CL_DS.pxM, rufM:(CL_DS.seilPx+1)/CL_DS.pxM, alleingang:false, aufgeben:false,
+      // Der Tritt auf die Finger ist der einzige offene Kontakt an der Wand: immer verboten, sieht der Wandrichter ihn, gibt es Gelb.
+      foul:()=>"heimlich", sehChance:()=>0.45,
+      strafeS:()=>CL_DS.kartenKost/CANYON_P.tempo,
+      schiri:(v)=>{ const K=Z.K.get(v.wer.id); if(!K||v.karte==="platzverweis")return false; if(v.karte==="zeitstrafe")K.dsStrafe=CL_DS.kartenKost; return true; }
+    };
+    const d=dsNeu(c);
+    for(const u of LAEUFER){
+      const p=kontaktSpielerMap.get(u)||{};
+      dsFigur(d,u,{name:u.n, seite:u.seite, p, eig:u.eig});
+    }
+    Z.ds={d, sz:null, frei:CL_DS.abS, n:0, je:{}, paare:new Set(), log:[]};
+  }
+  const clDsNoch=(D,art)=>D.n<CL_DS.maxSzenen&&(D.je[art]||0)<CL_DS.je[art];
+  const clDsBereit=(D,art)=>!D.sz&&rennT>=D.frei&&clDsNoch(D,art);
+  // Eine Szene beginnt: A handelt, B ist der andere (oder null). `wende` faellt nach `treffAb`, `ende` raeumt auf.
+  function clDsSzene(D,art,A,B,o){
+    D.n++; D.je[art]=(D.je[art]||0)+1;
+    const s={nr:D.n, art, a:A.u.id, b:B?B.u.id:-1, t:0, t0:rennT, dauer:CL_DS.dauer[art], getroffen:false, titel:o.titel, zeile:o.zeile, ergebnis:null, gut:true, karte:null, ausgang:null, wende:o.wende||null, ende:o.ende||null};
+    D.sz=s; D.log.push(s);
+    return s;
+  }
+  // Wartezeit an der Wand (Welt-Sekunden): verlaengert eine laufende Pause (Sturz, Abrutschen), statt sie zu ersetzen.
+  function clDsHalt(K,welt,zustand){
+    if(welt<=0||K.ziel!=null)return;
+    if(K.pause<=0&&zustand)K.zustand=zustand;
+    K.pause=Math.max(0,K.pause)+welt;
+  }
+  const clDsMelde=(typ,K,text,m)=>canyonMelde("ds_"+typ,K,text,"",m);
+  // -------- 1) FINGERTRITT ODER LASSEN --------
+  function clDsTritt(D,A,B){
+    const d=D.d, paar=A.u.id+">"+B.u.id;
+    if(D.paare.has(paar)||A.pause>0||B.pause>0)return false;
+    D.paare.add(paar);
+    const fa=dsVon(d,A.u), will=dsWille(d,A.u,B.u,"angriff");
+    if(clDsNoch(D,"tritt")&&d.rr()<will){
+      const sitzt=d.rr()<dsChance(d,A.u,B.u,"trick");
+      clDsSzene(D,"tritt",A,B,{titel:"FINGERTRITT", zeile:A.u.n+" setzt "+B.u.n+" den Schuh auf die Finger",
+        wende:(s)=>{
+          dsReiz(d,"foul",A.u,B.u);
+          if(sitzt){
+            s.ergebnis=B.u.n+" rutscht ab!"; s.gut=false;
+            clDsHalt(B,CL_DS.trittKostB); B.zustand="rutsch"; B.res=Math.max(.05,B.res-CL_DS.trittRes); B.gehalten=true;
+            dsVerhindert(d,"stoerung",A.u,B.u,CL_DS.trittKostB/CANYON_P.tempo,null,null);
+          } else { s.ergebnis=B.u.n+" krallt sich fest!"; }
+          dsFrustMelde(d,B.u,sitzt?30:18,"check",A.u);
+          const k=dsUrteil(d,A.u,"heimlich",B.u,{grund:"fingertritt",gewirkt:sitzt});
+          if(k&&k!=="ermahnung"){ s.karte=k==="zeitstrafe"?"ZEITSTRAFE":"GELB"; if(A.dsStrafe){ clDsHalt(A,A.dsStrafe,"haengt"); A.dsStrafe=0; } }
+          else if(k)s.karte="ERMAHNT";
+          dsEreignis(d,"tackling",A.u,B.u,{ausgang:sitzt?"getroffen":"gehalten", dreckig:true});
+          clDsMelde("tritt",A,A.u.n+" tritt "+B.u.n+" auf die Finger — "+s.ergebnis+(s.karte?" "+s.karte+" für "+A.u.n+".":""),B);
+        }});
+      clDsHalt(A,CL_DS.trittKostA,"tritt"); clDsHalt(B,0.6,"haelt_aus");
+      return true;
+    }
+    // Bewusst lassen: er haette gekonnt (Lust oder offene Rechnung), tut es aber nicht.
+    if(clDsNoch(D,"verschont")&&(fa.lust>=55||will>=0.15||dsSpannung(d,A.u,B.u)>=15)){
+      const fair=dsSkrupel(fa)>=50;
+      clDsSzene(D,"verschont",A,B,{titel:"FAIR GEBLIEBEN", zeile:A.u.n+" hat den Fuß schon über "+B.u.n+"s Fingern …",
+        wende:(s)=>{ s.ergebnis=fair?"… und zieht ihn zurück: fair bleibt fair.":"… und lässt es: zu viele Augen."; dsEreignis(d,"rettung",A.u,B.u,{ausgang:"verschont", fair:true, retter:A.u, gerettet:B.u}); clDsMelde("verschont",A,A.u.n+" verschont "+B.u.n,B); }});
+      clDsHalt(A,0.6,"tritt");
+      return true;
+    }
+    return false;
+  }
+  // -------- 2) und 3) NACH EINEM ABRUTSCHEN ODER STURZ: Seil halten, Wut --------
+  function canyonDsNachSturz(K,art){
+    const D=CANYON.ds; if(!D)return;
+    const d=D.d, f=dsVon(d,K.u);
+    // Wie sehr es ihn trifft: ein Sturz mehr als ein Fehlgriff, Reizbare mehr.
+    dsFrustMelde(d,K.u,art==="sturz"?45:art==="rutsch"?32:20,"selbst",null);
+    // Zuerst der Partner: haelt er das Seil?
+    if(art!=="fehlgriff"&&clDsBereit(D,"seil")){
+      const P=K.partner.map(pu=>CANYON.K.get(pu.id)).find(p=>p.ziel==null&&(p.pause<=0||p.zustand==="rast")&&Math.hypot(p.x-K.x,p.y-K.y)<=CL_DS.seilPx);
+      if(P){
+        // In der Seilschaft greift man zu; loslassen ist die Ausnahme (Charakter und Beziehung ueber dsWille).
+        const haelt=d.rr()<Math.min(.95,.45+dsWille(d,P.u,K.u,"schutz"));
+        clDsSzene(D,"seil",P,K,{titel:haelt?"AM SEIL!":"ALLEIN GELASSEN", zeile:K.u.n+(art==="sturz"?" stürzt":" rutscht ab")+" — "+(haelt?P.u.n+" greift ins Seil":P.u.n+" sieht es und klettert weiter"),
+          wende:(s)=>{
+            const abstand=Math.hypot(P.x-K.x,P.y-K.y)/CL_DS.pxM;
+            if(haelt){
+              s.ergebnis=P.u.n+" hält das Seil: "+K.u.n+" ist sicher!";
+              K.pause*=CL_DS.haltSpart; K.gehalten=true; K.res=Math.min(1,K.res+CL_DS.haltRes);
+              dsVerhindert(d,"schutz",null,K.u,null,P.u,null);
+              dsEreignis(d,"rettung",P.u,K.u,{ausgang:"gehalten", retter:P.u, gerettet:K.u, abstandM:abstand});
+              if(d.frustAn)dsFrustBegegnung(d,"aufgerichtet",P.u,K.u,abstand,"seil");
+              clDsMelde("seil",P,P.u.n+" hält "+K.u.n+" am Seil",K);
+            } else {
+              s.gut=false; s.ergebnis=K.u.n+": „Danke für nichts!“";
+              dsFrustMelde(d,K.u,30,"allein",P.u); dsReiz(d,"spott",K.u,P.u);
+              dsEreignis(d,"hilfe",P.u,K.u,{ausgang:"verweigert", abstandM:abstand});
+              clDsMelde("allein",K,P.u.n+" hilft "+K.u.n+" nicht",P);
+            }
+          }});
+        if(haelt){ clDsHalt(P,CL_DS.haltKost,"haelt"); P.res=Math.max(.05,P.res-CL_DS.haltRes); }
+        return;
+      }
+    }
+    // Sonst: was macht er mit dem Frust?
+    if(clDsBereit(D,"wut")&&d.rr()<Math.min(.9,Math.max(.1,(f.reizbar-30)/50+(art==="sturz"?.2:0)))){
+      const wie=f.reaktion==="antreiber"?"faengt":f.reaktion==="stiller"?"haengt":f.reaktion==="vulkan"||f.reizbar>=50?"schlaegt":"flucht";
+      const satz={schlaegt:["WUT IM BAUCH", K.u.n+" schlägt mit der Faust gegen den Fels", "Das kostet Kraft."], haengt:["DER KOPF HÄNGT", K.u.n+" hängt reglos im Seil und starrt nach unten", "Der Kopf muss erst wieder mit."],
+        flucht:["FLUCH AN DER WAND", K.u.n+": „Das gibt's doch nicht!“", "Abgeschüttelt, weiter."], faengt:["JETZT ERST RECHT", K.u.n+" klatscht in die Hände und packt wieder zu", "Die Wut wird zum Antrieb."]}[wie];
+      clDsSzene(D,"wut",K,null,{titel:satz[0], zeile:satz[1], wende:(s)=>{
+        s.ergebnis=satz[2]; s.gut=wie==="faengt";
+        if(wie==="schlaegt")K.res=Math.max(.05,K.res-CL_DS.wutRes);
+        if(wie==="faengt")K.res=Math.min(1,K.res+CL_DS.wutRes);
+        dsEreignis(d,"ausbruch",K.u,null,{ausgang:wie, grund:"sturz"});
+        clDsMelde("wut",K,satz[1]);
+      }}).ausgang=wie;
+      clDsHalt(K,CL_DS.wutKost[wie]);
+    }
+  }
+  // -------- 4) PAUSE AN DER WAND --------
+  // Willpower entscheidet, ob er sich noch durchbeisst; wer den Ueberblick hat (Awareness), uebernimmt sich nicht.
+  function clDsPause(D,K){
+    const d=D.d, paar="pause"+K.u.id;
+    if(D.paare.has(paar))return false;
+    D.paare.add(paar);
+    const a=dsVon(d,K.u).p.a||{}, wert=(k)=>typeof a[k]==="number"?a[k]:50;
+    if(d.rr()>=Math.min(.95,Math.max(.1,.55+(wert("awareness")-50)/100-(wert("will")-50)/110)))return false;   // er beisst sich durch
+    const stark=wert("stamina")>=50;
+    clDsSzene(D,"pause",K,null,{titel:"DIE ARME MACHEN ZU", zeile:K.u.n+" kann nicht mehr und hängt sich ins Seil",
+      wende:(s)=>{ s.ergebnis=stark?"Arme ausschütteln, die Kraft kommt zurück.":"Durchatmen, aber viel Kraft kommt nicht wieder."; s.gut=stark;
+        K.res=Math.min(1,K.res+CL_DS.pauseRes*(0.5+wert("stamina")/100)); clDsMelde("pause",K,K.u.n+" macht an der Wand Pause"); }});
+    clDsHalt(K,CL_DS.pauseKost,"haengt");
+    return true;
+  }
+  // Je Schritt: laufende Szene weiterfuehren, sonst eine neue Gelegenheit suchen.
+  function canyonDsTakt(dt){
+    const D=CANYON.ds; if(!D)return;
+    const d=D.d;
+    d.t+=dt;
+    for(const f of d.figuren.values())f.frust*=Math.pow(.5,dt/DS.frust.halbwertS);
+    const s=D.sz;
+    if(s){
+      s.t+=dt;
+      if(!s.getroffen&&s.t>=s.dauer*CL_DS.treffAb){ s.getroffen=true; if(s.wende)s.wende(s); }
+      if(s.t>=s.dauer){ D.sz=null; D.frei=rennT+CL_DS.ruheS; }
+      return;
+    }
+    if(rennT<D.frei||D.n>=CL_DS.maxSzenen)return;
+    const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(K=>K.ziel==null);
+    if(clDsNoch(D,"tritt")||clDsNoch(D,"verschont"))for(const A of alle){
+      const sa=A.pfad[A.si];
+      if(!CL_DS_STEIL[sa.typ]||A.pause>0||A.aussen)continue;
+      for(const B of alle){
+        if(B.u.seite===A.u.seite||B.pfad[B.si].id!==sa.id||B.pause>0||B.aussen)continue;
+        const g=canyonLage(A)-canyonLage(B);
+        if(g>2&&g<=CL_DS.trittPx&&A.y<B.y&&clDsTritt(D,A,B))return;
+      }
+    }
+    if(clDsNoch(D,"pause"))for(const K of alle){
+      const sk=K.pfad[K.si];
+      if(K.pause<=0&&CL_DS_STEIL[sk.typ]&&sk.typ!=="lippe"&&K.res<CL_DS.pauseAb&&K.d>12&&clDsPause(D,K))return;
+    }
+  }
+  // Mess- und Pruefzugriff: was im zuletzt gebauten Rennen passiert ist.
+  function canyonDsStand(){
+    const D=CANYON&&CANYON.ds; if(!D)return null;
+    return {szenen:D.log.map(s=>({art:s.art, t:+s.t0.toFixed(2), a:s.a, b:s.b, titel:s.titel, zeile:s.zeile, ergebnis:s.ergebnis, karte:s.karte, ausgang:s.ausgang})),
+      karten:D.d.karten.map(k=>({...k})), verhindert:D.d.verhindert.length};
+  }
   function stepSpurt(dt){
     // Kommentar-Abspieler (70-02, 20.12.): nach jedem Tick liest kommentarSpurtBeobachten() das Rennen (nur Ton; ausserhalb des Spurts und ohne Ton sofort zurueck).
     stepSpurtRumpf(dt); kommentarSpurtBeobachten();
@@ -97873,6 +98075,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function ciGebietVonBild(u){ return bahnCanyonLang?ciKlemm(Math.floor((u+50)/CANYON_LANG.IX),0,CANYON_LANG.N-1):0; }
   function ciKamZiel(){
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
+    const sz=ciDs();
+    if(sz&&canyonKam.modus!=="totale"&&canyonKam.modus!=="folgen"){
+      // Szene: ganz nah auf die Beteiligten. Der Rahmen wird nach dem Stellen gemessen (ciDsRahmen), oben bleibt Platz fuer die Tafel.
+      const FIG=CI.FIG, F=ciDsFrei(), R=ciSt.dsSz===sz&&ciSt.dsRahmen;
+      let r=R;
+      if(!r){ const K=CANYON.K.get(sz.a), M=sz.b>=0?CANYON.K.get(sz.b):null, p=ciOrtVon(sz.art==="seil"&&M?M:K); r={x0:p[0]-FIG,x1:p[0]+FIG,y0:p[1]-FIG*1.6,y1:p[1]+FIG*.6}; }
+      // Figuren links von der Mitte (rechts steht die Tafel), so gross wie die Hoehe erlaubt; beim Rutschen und Fallen schwenkt die Kamera halb mit
+      const breit=F.r-F.l, zone=breit*.62, z=ciKlemm(Math.min((zone-60)/(r.x1-r.x0),(F.b-F.t-34)/(r.y1-r.y0)),.5,CI.ZMAX*3.6);
+      return {x:(r.x0+r.x1)/2-(F.l+zone/2-(F.l+F.r)/2)/z, y:(r.y0+r.y1)/2+((ciSt.dsSz===sz&&ciSt.dsSchwenk)||0)*.55+10/z, z};
+    }
     if(canyonKam.modus==="totale")return ciTotaleZiel();
     if(canyonKam.modus==="folgen"){ const K=canyonKamFolgK(); if(K){ const p=ciOrtVon(K); return {x:p[0],y:p[1]-30,z:1.1}; } }
     const offen=alle.filter(K=>K.ziel==null).sort((a,b)=>canyonAnteil(b)-canyonAnteil(a));
@@ -98022,15 +98234,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const l=[...sichten.values()].filter(q=>q.K.ziel==null&&!q.sturz).sort((a,b)=>(a.x-b.x)||(a.K.u.id-b.K.u.id));
     const bei=(a,b)=>{ const A=a.K, B=b.K; return (A.gegner&&A.gegner===B&&A.zustand==="rangelt")||(B.gegner&&B.gegner===A&&B.zustand==="rangelt")
       ||((A.zustand==="zieht"||A.schiebt>0||B.zustand==="zieht"||B.schiebt>0)&&A.seil===B.seil); };
-    const x=l.map(q=>q.x), max=l.map(q=>q.seg==="band"||q.seg==="boden"?150:46);
+    const x=l.map(q=>q.x), max=l.map(q=>q.seg==="band"||q.seg==="boden"?230:46);
     for(let it=0;it<30;it++)for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){
       if(Math.abs(l[i].y-l[j].y)>CI.FIG*.75)continue;
-      const sep=CI.FIG*(bei(l[i],l[j])?.34:.66), u=sep-(x[j]-x[i]);
+      const sep=CI.FIG*(bei(l[i],l[j])?.34:.82), u=sep-(x[j]-x[i]);
       if(u<=0)continue;
       x[i]=Math.max(l[i].x-max[i],x[i]-u*.3); x[j]=Math.min(l[j].x+max[j],x[j]+u*.3);
     }
     const k=sprung?1:1-Math.exp(-dt*4);
     l.forEach((q,i)=>{ const id=q.K.u.id, alt=ciSt.versatz.has(id)?ciSt.versatz.get(id):x[i]-q.x, v=alt+(x[i]-q.x-alt)*k; ciSt.versatz.set(id,v); q.x+=v; });
+    let reihe=0; for(const q of l.slice().sort((a,b)=>a.x-b.x))if((q.seg==="band"||q.seg==="boden")&&!q.o.hang){ if(reihe++&1){ q.y+=CI.FIG*.17; q.hy+=CI.FIG*.17; } }
     for(const q of sichten.values())if(q.sturz){ const v=ciSt.versatz.get(q.K.u.id)||0; q.x+=v*(1-q.sturz.t); if(q.haken)q.haken[0]+=v*.5; }
   }
   function ciFigur(s){
@@ -98169,6 +98382,169 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
 
+  // ---------------- Stoeren und Streit (64-10): eine Szene, Kamera nah, Ausgang klar ----------------
+  const ciDs=()=>CANYON&&CANYON.ds&&CANYON.ds.sz||null;
+  const ciGlatt=(v)=>{ const k=ciKlemm(v,0,1); return k*k*(3-2*k); };
+  function ciDsTeil(sz,sichten){ const hol=(id)=>id>=0?sichten.get(CANYON.K.get(id))||null:null; return {A:hol(sz.a), B:hol(sz.b)}; }
+  // Stellt die Beteiligten so, dass man die Tat sieht, und gibt ihnen die passende Haltung. Nur Anzeige.
+  function ciDsStellen(sz,sichten){
+    const {A,B}=ciDsTeil(sz,sichten); if(!A)return [];
+    const FIG=CI.FIG, t=sz.t*CANYON_ZEIT_DEHNUNG, q=sz.t/sz.dauer, m=ciGlatt(t/.45), nach=Math.max(0,sz.t-sz.dauer*CL_DS.treffAb)*CANYON_ZEIT_DEHNUNG, tat=sz.getroffen;
+    const zu=(p,x,y)=>{ p.x+=(x-p.x)*m; p.y+=(y-p.y)*m; };
+    const pose=(p,bild,fr)=>{ p.o.bild=bild; p.o.fr=fr; p.o.rot=0; p.o.spiegel=false; p.o.hang=false; p.steil=true; p.marke=null; };
+    for(const p of [A,B])if(p)p.haken=null;
+    // Die Szene bleibt an ihrem Ort: gerechnet wird weiter, im Bild klettern die Beteiligten erst danach wieder los
+    { const basis=sz.art==="seil"&&B?B:A; if(ciSt.dsOrtSz!==sz){ ciSt.dsOrtSz=sz; ciSt.dsOrt={x:basis.x,y:basis.y}; } basis.x=ciSt.dsOrt.x; basis.y=ciSt.dsOrt.y; }
+    const tp=sz.dauer*CL_DS.treffAb*CANYON_ZEIT_DEHNUNG;   // Zeitpunkt der Tat in Bild-Sekunden
+    if(B&&(sz.art==="tritt"||sz.art==="verschont")){
+      // B haengt direkt unter A: A's Schuh ist ueber B's Haenden
+      zu(B,A.x+FIG*.16,A.y+FIG*.72);
+      const tritt=sz.art==="tritt";
+      // Fuss heben (Ausholen), dann auf die Hand senken; wer verschont, haelt ihn kurz ueber der Hand und zieht zurueck
+      const heben=ciGlatt(t/(tp*.55)), senken=ciGlatt((t-tp*.75)/(tp*.25));
+      if(tritt){ A.y+=-FIG*.28*heben*(1-senken)+FIG*.16*senken*(1-ciGlatt((nach-.5)/.4)); }
+      else { A.y+=-FIG*.28*heben+FIG*.2*ciGlatt((t-tp*.55)/(tp*.4))*(1-ciGlatt((nach-.15)/.45)); }
+      if(!tritt&&nach>.2||tritt&&nach>.7)pose(A,"north",0); else pose(A,"angriff-south",Math.floor(ciKlemm(t*5,0,5)));
+      if(tritt&&tat){
+        pose(B,"treffer-north",Math.min(8,Math.floor(nach*10)));
+        const ruck=Math.max(0,1-nach/.55);
+        B.x+=Math.sin(nach*34)*11*ruck; B.o.rot=Math.sin(nach*16)*.3*ruck+(sz.gut?0:.12*ciGlatt(nach));
+        B.dsRutsch=(sz.gut?FIG*.12:FIG*.62)*ciGlatt((nach-.12)/.8); B.y+=B.dsRutsch; ciSt.dsSchwenk=B.dsRutsch;
+      } else { pose(B,"north",0); if(!tat)B.x+=Math.sin(t*23)*1.4; }
+    } else if(B&&sz.art==="seil"){
+      const haelt=sz.titel==="AM SEIL!";
+      zu(A,B.x-FIG*.62,B.y-FIG*(haelt?.62:.95));
+      if(haelt){
+        // Fall von oben ins Seil, dann Ruck, Nachfedern, Haengen
+        const f=ciKlemm(t/tp,0,1), feder=nach>0?Math.sin(nach*13)*FIG*.14*Math.exp(-nach*3):0;
+        B.y+=-FIG*.75*(1-f*f)+feder; B.x+=Math.sin(t*5)*3*(nach>0?1:0);
+        pose(B,"treffer-north",nach>0?3:6); B.o.rot=nach>0?Math.sin(t*5)*.14:f*.5;
+        pose(A,"angriff-south",Math.floor(ciKlemm(t*4,0,2))); A.y+=FIG*.1*ciGlatt(nach/.12); A.x+=Math.sin(t*31)*(nach>0?1.8:0); A.dsSeil=B;
+        B.dsFaellt=nach<=0&&f>.2;
+      } else {
+        // Allein gelassen: er faellt wirklich, der andere klettert weiter
+        const f=Math.max(0,t-.45), weg=Math.min(FIG*1.15,f*f*FIG*1.1);
+        pose(B,"treffer-north",Math.min(8,3+Math.floor(f*6))); B.y+=weg; B.o.rot=Math.min(1.5,f*1.3)+Math.sin(t*11)*.08; B.x+=Math.sin(t*9)*4;
+        pose(A,"north",Math.floor(t*6)%4); A.o.bild="walk-north"; A.y-=ciGlatt((t-.4)/1.8)*FIG*.45;
+        B.dsFaellt=f>0&&weg<FIG*1.15;
+      }
+    } else if(sz.art==="wut"){
+      if(sz.ausgang==="schlaegt"){ pose(A,"angriff-north",Math.floor(t*9)%6); A.x+=Math.abs(Math.sin(t*4.55))*16; }
+      else if(sz.ausgang==="flucht"){ pose(A,"south",0); A.x+=Math.sin(t*26)*3.5; }
+      else if(sz.ausgang==="haengt"){ pose(A,"treffer-north",6); A.o.rot=Math.sin(t*2.4)*.2; A.x+=Math.sin(t*2.4)*9; A.y+=FIG*.12*ciGlatt(t/.5); }
+      else { pose(A,"angriff-north",Math.floor(ciKlemm(t*5,0,4))); A.y-=ciGlatt(nach/.6)*FIG*.3; }
+    } else if(sz.art==="pause"){
+      // Arme zu: er sackt ins Seil, zittert und pendelt
+      const sack=ciGlatt(t/.6), auf=tat?ciGlatt(nach/.8):0;
+      pose(A,"treffer-north",auf>.5?2:6); A.o.rot=Math.sin(t*2.6)*.16*(1-auf*.6); A.x+=Math.sin(t*2.6)*8+Math.sin(t*41)*2.6*(1-auf); A.y+=FIG*.2*sack*(1-auf*.6)+Math.sin(t*37)*1.6*(1-auf); A.dsZittert=auf<.6;
+    }
+    for(const p of [A,B])if(p){ p.hy=p.y-FIG*.55; p.dsSzene=true; }
+    return B?[B,A]:[A];
+  }
+  // Seil, Schweiss, Funken und Einschlag: erst nach den Figuren
+  function ciDsEffekte(sz,sichten){
+    const {A,B}=ciDsTeil(sz,sichten); if(!A)return;
+    const FIG=CI.FIG, t=sz.t*CANYON_ZEIT_DEHNUNG, nach=Math.max(0,sz.t-sz.dauer*CL_DS.treffAb)*CANYON_ZEIT_DEHNUNG, tat=sz.getroffen;
+    const stern=(x,y,k,farbe)=>{ ctx.fillStyle=farbe; ctx.globalAlpha=Math.max(0,1-k); ctx.beginPath(); for(let i=0;i<16;i++){ const w=i/16*6.283+k*2, r=(i&1?6:19)*(1+k*.8); i?ctx.lineTo(x+Math.cos(w)*r,y+Math.sin(w)*r):ctx.moveTo(x+Math.cos(w)*r,y+Math.sin(w)*r); } ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; };
+    const seil=(x0,y0,x1,y1,sag,hell,dick)=>{ const zug=()=>{ ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo((x0+x1)/2+sag,(y0+y1)/2+Math.abs(sag)*.5,x1,y1); ctx.stroke(); };
+      ctx.lineCap="round"; ctx.strokeStyle="rgba(14,8,10,.85)"; ctx.lineWidth=dick+2.4; zug(); ctx.strokeStyle=hell; ctx.lineWidth=dick; zug(); };
+    const haken=(x,y)=>{ ctx.fillStyle="rgba(14,8,10,.9)"; ctx.beginPath(); ctx.arc(x,y,4.6,0,7); ctx.fill(); ctx.strokeStyle="#f0c35a"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x,y,2.8,0,7); ctx.stroke(); };
+    const tempo=(p)=>{ ctx.strokeStyle="rgba(244,230,196,.8)"; ctx.lineWidth=2; for(let i=-2;i<=2;i++){ const x=p.x+i*FIG*.11, y=p.y-FIG*1.02-((t*90+i*13)%18); ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y-18-(i&1)*8); ctx.stroke(); } };
+    if(sz.art==="tritt"&&tat&&B){
+      const hx=(A.x+B.x)/2, hy=A.y-4;
+      if(nach<.45)stern(hx,hy,nach/.45,"#ffe08a");
+      const r=B.dsRutsch||0;
+      if(r>6){   // Kratzspur: so weit ist der Getretene abgerutscht
+        ctx.strokeStyle="rgba(230,196,150,.7)"; ctx.lineWidth=1.6; for(const dx of [-.19,-.11,.11,.19]){ ctx.beginPath(); const y0=B.y-r-FIG*.82, y1=B.y-FIG*.88; for(let j=0;j<=6;j++){ const x=B.x+FIG*dx+(j&1?2.5:-2.5)*(j%3?1:.4), y=y0+(y1-y0)*j/6; j?ctx.lineTo(x,y):ctx.moveTo(x,y); } ctx.stroke(); }
+        ctx.fillStyle="#c99a6a"; for(let i=0;i<7;i++){ const k=(nach*1.6+i*.17)%1; ctx.globalAlpha=1-k; ctx.fillRect(B.x+(i-3)*9+k*(i-3)*6,B.y-r*.4-FIG*.7+k*k*60,4,4); } ctx.globalAlpha=1; }
+    }
+    if(sz.art==="seil"&&B){
+      const haelt=sz.titel==="AM SEIL!", x0=A.x+FIG*.08, y0=A.y-FIG*.5, x1=B.x, y1=B.y-FIG*.55;
+      if(haelt){ const straff=ciGlatt(nach/.1), zittern=nach>0?Math.sin(nach*55)*9*Math.exp(-nach*4):0;
+        haken(A.x,A.y-FIG*1.25); seil(A.x,A.y-FIG*1.25,x0,y0,0,"#e9d7ae",2);
+        seil(x0,y0,x1,y1,(1-straff)*42+zittern,straff>.5?"#ffe08a":"#e9d7ae",2+3*straff);
+        if(nach>0&&nach<.4)stern(x1,y1,nach/.4,"#ffe08a");
+      } else { const wehen=Math.sin(t*7)*24; seil(x1,y1,x1-FIG*.35+wehen,y1-FIG*.9,wehen,"#b9ad90",2); }
+      if(B.dsFaellt)tempo(B);
+    }
+    if(sz.art==="pause"||(sz.art==="wut"&&sz.ausgang==="haengt")){
+      const hx=A.x-Math.sin(t*(sz.art==="pause"?2.6:2.4))*8, hy=A.y-FIG*1.5;
+      haken(hx,hy-6); seil(hx,hy-6,A.x,A.y-FIG*.55,0,"#ffe08a",3.2);
+      if(A.dsZittert){ ctx.strokeStyle="rgba(244,230,196,.85)"; ctx.lineWidth=1.6; for(const v of [-1,1])for(let i=0;i<3;i++){ const x=A.x+v*(FIG*.34+i*5+Math.sin(t*40+i)*1.5), y=A.y-FIG*(.78-i*.13); ctx.beginPath(); ctx.arc(x-v*6,y,7,v>0?-.6:2.5,v>0?.6:3.7); ctx.stroke(); } }
+    }
+    if(sz.art==="wut"&&sz.ausgang==="schlaegt"){ const k=(t*1.45)%1; if(k<.45){ stern(A.x+FIG*.3,A.y-FIG*.62,k/.45,"#f4e6c4");
+      ctx.fillStyle="#8a5434"; for(let i=0;i<6;i++){ const w=i*1.1; ctx.fillRect(A.x+FIG*.3+Math.cos(w)*k*46,A.y-FIG*.62+Math.sin(w)*k*24+k*k*70,4,4); } } }
+    if(sz.art==="pause"||(sz.art==="wut"&&sz.ausgang==="haengt")){ ctx.fillStyle="#bfe4ff"; for(let i=0;i<4;i++){ const k=(t*.9+i*.27)%1, x=A.x+(i<2?-1:1)*(FIG*.2+i*3+k*10), y=A.y-FIG*.88+k*k*40; ctx.globalAlpha=1-k; ctx.beginPath(); ctx.ellipse(x,y,2.4,3.6,0,0,7); ctx.fill(); } ctx.globalAlpha=1; }
+  }
+  // Freie Flaeche fuer die Szene: zwischen den Spielerspalten (die liegen fest ueber dem Bild, ciFrei sieht sie nicht)
+  function ciDsFrei(){
+    const F=ciFrei(), jetzt=wandMs();
+    if(ciSt.dsFrei&&jetzt-ciSt.dsFreiT<250)return ciSt.dsFrei;
+    let l=F.l, r=F.r;
+    try{
+      const cb=cv.getBoundingClientRect();
+      for(const [sel,links] of [[".oly-hud-erlebnis .kol.l",true],[".oly-hud-erlebnis .kol.r",false]]){
+        const k=document.querySelector(sel); if(!k)continue;
+        const kb=k.getBoundingClientRect(); if(!kb.width||!kb.height||!cb.width)continue;
+        if(links)l=Math.max(l,(kb.right-cb.left)*(W/cb.width)+4); else r=Math.min(r,(kb.left-cb.left)*(W/cb.width)-4);
+      }
+    }catch(e){}
+    if(r-l<360){ l=F.l; r=F.r; }
+    ciSt.dsFreiT=jetzt; ciSt.dsFrei={l,r,t:F.t,b:F.b};
+    return ciSt.dsFrei;
+  }
+  // Kamera-Rahmen aus den gestellten Figuren. Er steht nach gut einer halben Sekunde fest, damit Rutschen und Fallen als Bewegung zu sehen sind.
+  function ciDsRahmen(sz,sichten){
+    const {A,B}=ciDsTeil(sz,sichten); if(!A)return;
+    const FIG=CI.FIG, t=sz.t*CANYON_ZEIT_DEHNUNG;
+    if(ciSt.dsSz===sz&&ciSt.dsRahmen&&t>.6)return;
+    if(ciSt.dsSz!==sz){ ciSt.dsSchwenk=0; ciSt.dsPlatz=null; }
+    const x=ciSt.dsOrt.x, y=ciSt.dsOrt.y;
+    ciSt.dsSz=sz;
+    let x0=x-FIG*1.35, x1=x+FIG*.6, y0=y-FIG*1.12, y1=y+FIG*.1;
+    if(sz.art==="tritt"||sz.art==="verschont"){ x0=x-FIG*1.35; x1=x+FIG*.7; y0=y-FIG*1.26; y1=y+FIG*.82; }
+    else if(sz.art==="seil"){ const haelt=sz.titel==="AM SEIL!"; x0=x-FIG*1.8; x1=x+FIG*.55; y0=y-FIG*(haelt?1.95:2.0); y1=y+FIG*(haelt?.15:1.2); }
+    else if(sz.art==="pause"||(sz.art==="wut"&&sz.ausgang==="haengt")){ y0=y-FIG*1.5; y1=y+FIG*.28; }
+    ciSt.dsRahmen={x0,x1,y0,y1};
+  }
+  // Unbeteiligte im Bildausschnitt ruecken zur Seite, damit die Szene frei steht
+  function ciDsBeiseite(sz,sichten,vorn){
+    const R=ciSt.dsSz===sz&&ciSt.dsRahmen; if(!R)return;
+    const FIG=CI.FIG, m=ciGlatt(sz.t*CANYON_ZEIT_DEHNUNG/.5), cx=(R.x0+R.x1)/2;
+    const nah=[...sichten.values()].filter(q=>!vorn.includes(q)&&q.x>R.x0-FIG*.3&&q.x<R.x1+FIG*.3&&q.y>R.y0-FIG*.3&&q.y-FIG<R.y1+FIG*.3);
+    let l=0, r=0;
+    for(const q of nah.sort((a,b)=>Math.abs(a.x-cx)-Math.abs(b.x-cx))){
+      const ziel=q.x<cx?R.x0-FIG*(.45+.55*l++):R.x1+FIG*(.45+.55*r++), v=(ziel-q.x)*m;
+      q.x+=v; if(q.haken)q.haken=[q.haken[0]+v,q.haken[1]];
+    }
+  }
+  // Die Tafel zur Szene: rechts neben der Tat, oben oder unten dort, wo die wenigsten Koepfe darunter liegen.
+  function ciDsTafel(sz,pts,koepfe){
+    if(sz.t*CANYON_ZEIT_DEHNUNG<.45)return;   // erst wenn die Kamera steht
+    const F=ciDsFrei();
+    const k=ciKlemm(H/900,.8,1.5), zeileF="700 "+Math.round(16*k)+"px 'Barlow Condensed',sans-serif";
+    setzeFont(ctx,zeileF); let w=Math.max(ctx.measureText(sz.zeile).width, sz.ergebnis?ctx.measureText(sz.ergebnis).width+(sz.karte?110*k:0):0);
+    setzeFont(ctx,"800 "+Math.round(24*k)+"px 'Barlow Condensed',sans-serif"); w=Math.max(w,ctx.measureText(sz.titel).width)+32*k;
+    const h=76*k;
+    if(!ciSt.dsPlatz||ciSt.dsPlatz.sz!==sz){
+      const rechts=Math.max(...pts.map(p=>p.x+(p.fuss-p.kopf)*.45));
+      const xs=[ciKlemm(rechts+12,F.l,F.r-w),F.r-w-4], ys=[F.t+8,F.t+(F.b-F.t)*.4,F.b-h-30];
+      let best=null;
+      for(const x of xs)for(const y of ys){ const n=koepfe.filter(q=>q[0]>x-14&&q[0]<x+w+14&&q[1]>y-14&&q[1]<y+h+14).length; if(!best||n<best.n)best={sz,x,y,n}; }
+      ciSt.dsPlatz=best;
+    }
+    const x=ciKlemm(ciSt.dsPlatz.x,F.l,F.r-w), y=ciSt.dsPlatz.y;
+    const farbe=sz.ergebnis==null?"#f0c35a":sz.gut?"#62d394":"#ff6058";
+    ctx.fillStyle="rgba(9,11,18,.95)"; ctx.fillRect(x,y,w,h); ctx.strokeStyle=farbe; ctx.lineWidth=2.5; ctx.strokeRect(x,y,w,h);
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillStyle=farbe; setzeFont(ctx,"800 "+Math.round(24*k)+"px 'Barlow Condensed',sans-serif"); ctx.fillText(sz.titel,x+w/2,y+17*k);
+    ctx.fillStyle="#f4e6c4"; setzeFont(ctx,zeileF); ctx.fillText(sz.zeile,x+w/2,y+40*k);
+    if(sz.ergebnis){
+      const kw=sz.karte?110*k:0; ctx.fillStyle=farbe; setzeFont(ctx,zeileF); ctx.fillText(sz.ergebnis,x+(w-kw)/2,y+61*k);
+      if(sz.karte){ const gx=x+w-kw-4*k; ctx.fillStyle="#ffd21f"; ctx.fillRect(gx,y+52*k,12*k,18*k); ctx.textAlign="left"; ctx.fillStyle="#ffd21f"; ctx.fillText(sz.karte,gx+17*k,y+61*k); }
+    }
+  }
+
   // ---------------- Hauptzeichnung ----------------
   function zeichneClimbingIso(){
     ciBilderLaden();
@@ -98178,7 +98554,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const roh=ciSt.letzteUz==null?1e9:uz-ciSt.letzteUz; ciSt.letzteUz=uz;
     const jetzt=wandMs(), wandDt=ciSt.letzteWandMs==null?0:Math.max(0,Math.min(.2,(jetzt-ciSt.letzteWandMs)/1000)); ciSt.letzteWandMs=jetzt;
     const ziel=ciKamZiel();
-    const k=!ciSt.kam||roh>1.5||roh<0?1:(roh>0?1-Math.exp(-roh*2.4):(rennT<=0?1:1-Math.exp(-wandDt*3)));
+    const k=!ciSt.kam||roh>1.5||roh<0?1:(roh>0?1-Math.exp(-roh*(ciDs()?7:2.4)):(rennT<=0?1:1-Math.exp(-wandDt*3)));
     if(!ciSt.kam)ciSt.kam={x:ziel.x,y:ziel.y,z:ziel.z};
     const C=ciSt.kam; C.x+=(ziel.x-C.x)*k; C.y+=(ziel.y-C.y)*k; C.z+=(ziel.z-C.z)*k;
     const F=ciFrei(), mx=(F.l+F.r)/2, my=(F.t+F.b)/2, z=C.z;
@@ -98215,11 +98591,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const sichten=new Map(alle.map(K=>[K,ciSicht(K,uz)]));
     ciEntzerren(sichten,dt,roh>1.5||roh<0);
     for(const q of sichten.values())if(q.sturz&&(q.sturz.t<q.sturz.fang+.1)&&Math.random()<.8)ciSt.staub.push({x:q.x+(Math.random()-.5)*30,y:q.y-CI.FIG*.3,vx:(Math.random()-.5)*40,vy:-10-Math.random()*25,t:0,l:.7,r:5,f:"222,196,156"});
+    const dsSz=ciDs(), dsVorn=dsSz?ciDsStellen(dsSz,sichten):[];
+    if(dsSz){ ciDsRahmen(dsSz,sichten); ciDsBeiseite(dsSz,sichten,dsVorn); }
     ciSeile(alle,sichten);
     const reihe=[...sichten.values()].sort((a,b)=>a.y-b.y);
-    for(const s of reihe)if(!s.sturz)ciFigur(s);
+    for(const s of reihe)if(!s.sturz&&!s.dsSzene)ciFigur(s);
     ciSeile(alle,sichten,true);
-    for(const s of reihe)if(s.sturz){   // Schein hinter dem Fallenden, damit er im Gedraenge auffaellt
+    for(const s of reihe)if(s.sturz&&!s.dsSzene){   // Schein hinter dem Fallenden, damit er im Gedraenge auffaellt
       const my2=s.y-CI.FIG*.5, gl=ctx.createRadialGradient(s.x,my2,6,s.x,my2,CI.FIG*.85);
       gl.addColorStop(0,"rgba(255,96,88,.75)"); gl.addColorStop(1,"rgba(255,96,88,0)"); ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(s.x,my2,CI.FIG*.85,0,7); ctx.fill();
       ciFigur(s);
@@ -98235,6 +98613,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if((e.typ==="rutsch"||e.typ==="sturz"||e.typ==="fehlgriff")&&q<.55){ ctx.fillStyle="rgba(215,190,150,"+(.8*(1-q/.55)).toFixed(2)+")"; for(let i=0;i<9;i++){ const w=i/9*6.283; ctx.beginPath(); ctx.arc(a.x+Math.cos(w)*(10+q*50),a.y-CI.FIG*.7+Math.sin(w)*(7+q*26)+q*40,4+q*5,0,7); ctx.fill(); } }
     }
     ciPublikum(uz);
+    if(dsSz){
+      // Alle anderen treten zurueck (dunkler Schleier), die Beteiligten stehen deckend davor
+      const R=ciSt.bake.R, a=.32*ciGlatt(dsSz.t/.25); ctx.fillStyle="rgba(10,6,14,"+a.toFixed(2)+")"; ctx.fillRect(R.x0-400,R.y0-400,R.w+800,R.h+800);
+      for(const s of dsVorn)ciFigur(s);
+      ciDsEffekte(dsSz,sichten);
+    }
     ctx.restore();
     // Bildschirm-Ebene: Hoehenmarken, Schilder, Ausrufe, Stand
     const gKam=ciKlemm(Math.floor((C.x/(CI.SU*CANYON_LANG.IX))+.05),0,ciGebiete()-1);
@@ -98244,12 +98628,22 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const [K,s] of sichten){
       const fuss=zuSchirm([s.x,s.y]), kopf=zuSchirm([s.x,s.y-CI.FIG*(s.o.hang?1.15:1.02)]);
       ciSt.orte.set(K.u.id,[fuss[0],fuss[1]-CI.FIG*z*.5]);
-      if(fuss[0]<F.l-10||fuss[0]>F.r+10||kopf[1]>F.b||fuss[1]<F.t)continue;
+      if(dsSz||fuss[0]<F.l-10||fuss[0]>F.r+10||kopf[1]>F.b||fuss[1]<F.t)continue;
       teile.push({s,sx:kopf[0],sy:Math.max(F.t+14,kopf[1]),hoeh:fuss[1]-kopf[1],halb:CI.FIG*z*.28,wichtig:s.marke?1:0});
     }
     ciSchilder(teile,ciSt.tafeln.map(r=>{ const a=zuSchirm([r[0],r[1]]), b=zuSchirm([r[2],r[3]]); return {x:a[0],y:a[1],w:b[0]-a[0],h:b[1]-a[1]}; }));
+    if(dsSz&&dsVorn.length){
+      const pts=dsVorn.map(s=>{ const f=zuSchirm([s.x,s.y]), k=zuSchirm([s.x,s.y-CI.FIG*1.05]); return {x:f[0],kopf:k[1],fuss:f[1],s}; });
+      for(const p of pts){   // Namen seitlich neben der Figur, damit kein Kopf und keine Tat verdeckt ist
+        setzeFont(ctx,"800 17px 'Barlow Condensed',sans-serif"); const n=p.s.K.u.n, w=ctx.measureText(n).width+16;
+        const hf=p.fuss-p.kopf, nx=p.x-hf*.46-w, ny=p.fuss-hf*.42;
+        ctx.fillStyle="rgba(9,11,18,.92)"; ctx.fillRect(nx,ny,w,23); ctx.fillStyle=bahnSeitenFarbe(p.s.K.u.seite); ctx.fillRect(nx,ny,4,23);
+        ctx.fillStyle="#f4e6c4"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(n,nx+w/2+1,ny+12);
+      }
+      ciDsTafel(dsSz,pts,[...sichten.values()].filter(q=>!dsVorn.includes(q)).map(q=>zuSchirm([q.x,q.y-CI.FIG*.8])));
+    }
     ciStand(alle);
-    ciHoehenleiste(alle);
+    if(!dsSz)ciHoehenleiste(alle);
     const vg=ctx.createRadialGradient(W/2,H*.48,H*.55,W/2,H*.5,W*.62); vg.addColorStop(0,"rgba(20,8,12,0)"); vg.addColorStop(1,"rgba(16,6,10,.45)");
     ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
     ctx.restore();

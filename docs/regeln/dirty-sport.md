@@ -5,7 +5,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
 - Stempel `seasonState.dirtySport`, nur neue Spiele, **scharf seit 27.12.** (Rückweg `OLY_DIRTY_SPORT=alt`, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
-- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey** und **Wettessen**, **Football**, **Eiskunstlauf**, **Basketball**, **Takeshi's Castle**, **Speed-Schach** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey** und **Wettessen**, **Football**, **Eiskunstlauf**, **Basketball**, **Takeshi's Castle**, **Speed-Schach**, **Climbing** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
 
@@ -185,6 +185,17 @@ Zahlen aus 40 Spielen der Kaderfamilie (Häufigkeit 0,7, gesenkt 28.12., weil ei
 - **Spielzeit (höchstens 3 Minuten):** ruhige Züge laufen kürzer (`ruhigTakt`), rund 2:47 statt 3:42 samt Szenen. Nur Anzeigezeit, Rechnung unverändert.
 - **Kamera:** nah an das spannendere Brett (das andere als kleine Tafel), bis zu 6 Nahaufnahmen bei Fehlgriff, Zeitnot oder Zögern. Ein umgeworfenes Brett bleibt bis zur nächsten Partie liegen.
 - **Werte:** `SCH_DS` in `46-20`, unerprobte Startwerte.
+
+## Climbing (angeschlossen 28.12., `arena-engine/64-10`, Bild in `65-05`)
+
+Läuft nur mit `dirtySport` im Canyon-Format; ohne den Stempel bitgleich. Der Kern bleibt unverändert: benutzt werden seine Entscheidungen (`dsWille`, `dsChance`, `dsUrteil`, `dsFrustMelde`), die Szenen haben ihre eigene kleine Uhr (kein `dsTakt`).
+
+- **Fingertritt:** nur auf demselben Kletter-Abschnitt, wenn der Gegner direkt darunter hängt. Sitzt er (Tricksen gegen Beschützen), rutscht der andere ab. Wer könnte, es aber nicht tut, „lässt es“ sichtbar. Wandrichter: Ermahnung, Gelb oder Zeitstrafe (hängt 3 Welt-Sekunden).
+- **Seil halten:** rutscht oder stürzt einer, entscheidet der Seilschaftspartner in Reichweite, ob er ins Seil greift (kostet ihn Zeit, der Sturz wird halb so lang, kein Zurückfallen) oder weiterklettert.
+- **Wut:** Faust gegen den Fels, stumm hängen, fluchen oder „jetzt erst recht“, je nach Charakter.
+- **Pause an der Wand:** unter 24 % Kraft. Willpower entscheidet, ob er sich durchbeißt, Awareness, ob er sich nicht übernimmt.
+- **Immer nur eine Szene**, höchstens 6 je Rennen, Ruhe dazwischen. Kamera nah, alle anderen hinter einem dunklen Schleier, Tafel über den Köpfen mit Ausgang.
+- Keine Gutschrift für Helfer in der Zielzeit (die Rangfolge bleibt die Glockenzeit).
 
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)
 
