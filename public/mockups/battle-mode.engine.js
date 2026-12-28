@@ -97080,7 +97080,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     mx:43, my:31,               // Mitte des Ovals in Kurs-Metern (dazu SGZ.versatz)
     rMitte:210, halb:6.0,       // Mittelradius des Bahnbands (flache Einheiten) und halbe Bandbreite in Metern
     zMin:1.35, zMax:2.5, fig:1.1, unten:30,
-    gruppeM:11, patzerMs:2200
+    gruppeM:11, zNah:1.6, haltMs:1200, anlaufRest:0.2, patzerMs:2200,
+    fuehrungAlleMs:11000, fuehrungMs:2500, kartenRand:5, siegerMs:3500, raffer:4
   });
   let stiWunschGelesen=null, stiDefekt=false, stiWelt=null, stiWeltSchluessel="", stiT0=0;
   const stiKam={x:0,y:0,z:0,zeit:0,rennT:-1,grund:""};
@@ -97088,6 +97089,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const stiPatzer=new Map();    // id -> {ab, x, y, gemeldet}  (Wanduhr ms; Fallort in Kurs-Metern)
   const stiFuehrung={seite:null,neu:null,ab:0};
   let stiSiegAb=0;
+  let stiHalt=null;   // Nahaufnahme nach dem Wechsel kurz halten
+  let stiFolge=null, stiUeber=null;
+  const stiGezeigt=new Set();
   let stiBildMs=0;
 
   function stiWunsch(){
@@ -97177,49 +97181,90 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   const stiPatzerAktiv=(u)=>{ const p=stiPatzer.get(u.id); return p&&jetztMs()-p.ab<STI.patzerMs?p:null; };
 
-  // ---- Kamera-Regie: Patzer > Wechsel > Fuehrungskampf ----------------------------------------------------------------------------
+  // ---- Kamera-Regie: Patzer > Zieleinlauf > Wechsel > Ueberholen > engster Kampf > Verfolger (Fuehrender nur kurz) ----------------
+  const stiBeinRest=(u)=>Math.max(0,(u.beinBis-u.pos)/(u.beinBis-(u.beinVon!=null?u.beinVon:u.beinBis-1/BA().jeSeite)));
+  const stiLetztes=(u)=>u.beinBis>=0.999;
+  const stiSiegerDa=(reihe)=>reihe.some(u=>u.fertig!=null&&stiLetztes(u));
+  // Reihenfolge merken: tauschen zwei Laufende die Plaetze, zeigt die Kamera dieses Paar.
+  function stiUeberholen(offen,jetzt){
+    if(rennT<1.5){ stiFolge=null; stiUeber=null; return; }
+    const folge=offen.map(u=>u.seite);
+    if(stiFolge)for(let i=0;i+1<offen.length;i++){
+      const a=offen[i], b=offen[i+1], vorher=stiFolge.indexOf(a.seite), hinten=stiFolge.indexOf(b.seite);
+      if(vorher>=0&&hinten>=0&&vorher>hinten&&stiRueckM(a,b)>0.4){ stiUeber={a:a.seite,b:b.seite,bis:jetzt+3500}; stiFolge=folge; break; }
+    }
+    if(!stiFolge||!stiUeber||jetzt>=stiUeber.bis)stiFolge=folge;
+  }
+  function stiAuswahl(reihe,jetzt){
+    const offen=reihe.filter(u=>u.fertig==null), bei=(seite)=>offen.find(u=>u.seite===seite);
+    stiUeberholen(offen,jetzt);
+    const patzer=LAEUFER.find(u=>stiPatzerAktiv(u));
+    if(patzer){ const liste=[patzer], p=stiPatzer.get(patzer.id), g=stiGeberVon(patzer); if(g&&jetzt-p.ab<900)liste.push(g); return {grund:"patzer",liste,punkt:stiIso(p)}; }
+    if(rennT<0.05)return {grund:"start",liste:reihe};
+    if(!offen.length)return {grund:"ziel",liste:reihe};
+    const nahe=(u,m)=>offen.filter(o=>Math.abs((ovalAnteil(u)-ovalAnteil(o))*stiLaenge())<=m);
+    // Zieleinlauf: die Schlussfigur auf den letzten Metern, mit allen, die noch an ihr dran sind
+    const ein=offen.find(u=>stiLetztes(u)&&stiBeinRest(u)<0.09);
+    if(ein)return {grund:"einlauf",liste:nahe(ein,STI.gruppeM),wer:ein};
+    // Wechsel JEDER Mannschaft: ein begonnener wird zu Ende gezeigt
+    for(const u of offen)if(u.vizUebergabeT>0&&!stiGezeigt.has(u.id)){ stiHalt={u,bis:jetzt+STI.haltMs}; stiGezeigt.add(u.id); break; }
+    if(stiHalt&&(jetzt>=stiHalt.bis||!stiHalt.u.aktiv))stiHalt=null;
+    if(stiHalt){ const g=stiGeberVon(stiHalt.u), liste=[stiHalt.u]; if(g&&Math.abs(stiRueckM(stiHalt.u,g))<=STI.gruppeM)liste.push(g); return {grund:"wechsel",liste,wer:stiHalt.u}; }
+    const anlauf=offen.filter(u=>!stiLetztes(u)&&stiBeinRest(u)<STI.anlaufRest&&stiNaechster(u));
+    if(anlauf.length){ const u=anlauf.find(o=>o.id===stiKam.werId)||anlauf.sort((x,y)=>stiBeinRest(x)-stiBeinRest(y))[0]; return {grund:"anlauf",liste:[u,stiNaechster(u)],wer:u}; }
+    if(stiUeber&&jetzt<stiUeber.bis){ const a=bei(stiUeber.a), b=bei(stiUeber.b); if(a&&b&&Math.abs((ovalAnteil(a)-ovalAnteil(b))*stiLaenge())<STI.gruppeM*2)return {grund:"ueberholt",liste:[a,b],wer:a}; }
+    // engster Kampf zwischen Nachbarn in der Wertung
+    let paar=null, eng=STI.gruppeM;
+    for(let i=0;i+1<offen.length;i++){
+      const d=Math.abs((ovalAnteil(offen[i])-ovalAnteil(offen[i+1]))*stiLaenge())-(offen[i].id===stiKam.werId?2:0);
+      if(d<eng){ eng=d; paar=i; }
+    }
+    if(paar!=null){ const u=offen[paar]; return {grund:"kampf",liste:nahe(u,STI.gruppeM),wer:u}; }
+    // alles weit auseinander: die Verfolger zeigen, den Vordersten nur kurz
+    if(offen.length===1||(jetzt%STI.fuehrungAlleMs)<STI.fuehrungMs)return {grund:"spitze",liste:[offen[0]],wer:offen[0]};
+    const verfolger=offen.slice(1), w=Math.floor(jetzt/STI.fuehrungAlleMs)%verfolger.length;
+    return {grund:"verfolger",liste:[verfolger[w]],wer:verfolger[w]};
+  }
   function stiKameraZiel(frei,freiH){
     const reihe=stiTraeger(), U=Math.max(0.75,H/620); if(!reihe.length)return null;
-    // nach dem Sieger zaehlt nach kurzem Jubel der Kampf der noch Laufenden
-    const offen=reihe.filter(u=>u.fertig==null);
-    if(offen.length===reihe.length)stiSiegAb=0; else if(!stiSiegAb)stiSiegAb=jetztMs();
-    const vorn=(offen.length&&stiSiegAb&&jetztMs()-stiSiegAb>2500)?offen[0]:reihe[0], liste=new Set(); let grund="kampf";
-    const patzer=LAEUFER.find(u=>stiPatzerAktiv(u));
-    let punkt=null;
-    if(patzer){ grund="patzer"; liste.add(patzer); const p=stiPatzer.get(patzer.id); punkt=stiIso(p); const g=stiGeberVon(patzer); if(g&&jetztMs()-p.ab<700)liste.add(g); }
-    else if(rennT<0.05){ grund="start"; for(const u of reihe)liste.add(u); }
-    else if(!offen.length){ grund="ziel"; for(const u of reihe)liste.add(u); }
-    else {
-      const gruppe=reihe.filter(u=>u===vorn||(u.fertig==null&&Math.abs(stiRueckM(vorn,u))<=STI.gruppeM));
-      const wechsel=gruppe.find(u=>u.vizUebergabeT>0);
-      if(wechsel){ grund="wechsel"; liste.add(wechsel); const g=stiGeberVon(wechsel); if(g)liste.add(g); }
-      else for(const u of gruppe){ liste.add(u); if((ovalAnteil(u)%1)>0.84){ const n=stiNaechster(u); if(n){ liste.add(n); grund="anlauf"; } } }
-    }
+    const jetzt=jetztMs(), w=stiAuswahl(reihe,jetzt);
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-    for(const u of liste){ const l=stiLage(u); x0=Math.min(x0,l.ix); x1=Math.max(x1,l.ix); y0=Math.min(y0,l.iy-85); y1=Math.max(y1,l.iy+10); }
-    if(punkt){ x0=Math.min(x0,punkt[0]); x1=Math.max(x1,punkt[0]); y0=Math.min(y0,punkt[1]); y1=Math.max(y1,punkt[1]+20); }
-    const nah=grund==="patzer"||grund==="wechsel";   // bei Wechsel und Stabverlust knapper rahmen
-    let z=Math.min(frei/(x1-x0+(nah?110:170)), freiH/(y1-y0+(nah?30:100)));
-    z=Math.max(STI.zMin*U, Math.min((nah?STI.zMax*1.2:STI.zMax)*U, z));
-    let cx=(x0+x1)/2, cy=(y0+y1)/2;
-    // die fuehrende Figur bleibt immer im Bild (ausser bei der kurzen Nahaufnahme eines Patzers)
-    if(!nah){
-      const l=stiLage(vorn), mx=Math.max(40,frei/2/z-60), my=Math.max(30,freiH/2/z-55);
-      if(l.ix-cx>mx)cx=l.ix-mx; else if(cx-l.ix>mx)cx=l.ix+mx;
-      if(l.iy-30-cy>my)cy=l.iy-30-my; else if(cy-(l.iy-30)>my)cy=l.iy-30+my;
+    for(const u of w.liste){ const l=stiLage(u); x0=Math.min(x0,l.ix); x1=Math.max(x1,l.ix); y0=Math.min(y0,l.iy-85); y1=Math.max(y1,l.iy+10); }
+    if(w.punkt){ x0=Math.min(x0,w.punkt[0]); x1=Math.max(x1,w.punkt[0]); y0=Math.min(y0,w.punkt[1]); y1=Math.max(y1,w.punkt[1]+20); }
+    const nah=w.grund!=="start"&&w.grund!=="ziel";
+    const z=Math.max(STI.zMin*U, Math.min((nah?STI.zMax*STI.zNah:STI.zMax)*U, frei/(x1-x0+(nah?110:170)), freiH/(y1-y0+(nah?30:100))));
+    return {x:(x0+x1)/2,y:(y0+y1)/2,z,grund:w.grund,werId:w.wer?w.wer.id:null};
+  }
+  // Kein schwarzes Loch: das Bild bleibt auf der gebauten Karte (Raute), soweit der Ausschnitt hineinpasst.
+  function stiAufKarte(cx,cy,z){
+    const halb=SGZ.HALB, rand=STI.kartenRand, bw=W/2/z, bh=(H-STI.unten-stiOben())/2/z, mitteY=(stiOben()+H-STI.unten)/2;
+    const nurRand=(v,max)=>v<rand?rand-v:(v>max-rand?max-rand-v:0);
+    for(let n=0;n<6;n++)for(const [ex,ey] of [[-bw,-mitteY/z],[bw,-mitteY/z],[-bw,bh+STI.unten/z],[bw,bh+STI.unten/z]]){
+      const ix=cx+ex, iy=cy+ey, x=(2*iy+ix)/(2*halb), y=(2*iy-ix)/(2*halb);
+      const dx=nurRand(x,SGZ.NX), dy=nurRand(y,SGZ.NY);
+      cx+=(dx-dy)*halb*0.6; cy+=(dx+dy)*halb*0.3;
     }
-    return {x:cx,y:cy,z,grund};
+    return [cx,cy];
   }
   function stiKameraSchritt(frei,freiH){
     const z=stiKameraZiel(frei,freiH); if(!z)return;
     const jetzt=jetztMs(), dt=Math.min(0.1,Math.max(0,(jetzt-stiKam.zeit)/1000));
-    if(!stiKam.z||rennT<stiKam.rennT-0.5){ stiKam.x=z.x; stiKam.y=z.y; stiKam.z=z.z; }
+    [z.x,z.y]=stiAufKarte(z.x,z.y,z.z);
+    // Weit entfernte Schauplaetze: harter Schnitt statt Schwenk ueber das halbe Stadion
+    const weit=Math.hypot(z.x-stiKam.x,z.y-stiKam.y)*stiKam.z>W*0.8;
+    if(!stiKam.z||rennT<stiKam.rennT-0.5||weit){ stiKam.x=z.x; stiKam.y=z.y; stiKam.z=z.z; }
     else {
-      const schnell=z.grund==="patzer"||z.grund==="wechsel";
-      const ap=1-Math.exp(-dt/(schnell?0.22:0.45)), az=1-Math.exp(-dt/(z.z<stiKam.z?0.45:(schnell?0.35:1.0)));
+      const schnell=z.grund!=="spitze"&&z.grund!=="verfolger";
+      const ap=1-Math.exp(-dt/(schnell?0.2:0.4)), az=1-Math.exp(-dt/(z.z<stiKam.z?0.45:0.35));
       stiKam.x+=(z.x-stiKam.x)*ap; stiKam.y+=(z.y-stiKam.y)*ap; stiKam.z+=(z.z-stiKam.z)*az;
     }
-    stiKam.grund=z.grund; stiKam.zeit=jetzt; stiKam.rennT=rennT;
+    stiKam.grund=z.grund; stiKam.werId=z.werId; stiKam.zeit=jetzt; stiKam.rennT=rennT;
+  }
+  // ZEITRAFFER nach dem ersten Zieleinlauf (nur Wiedergabe: mehr feste Takte je Bild, dieselbe Rechnung, s. bahnRestRaffer 70-01):
+  // solange weder Wechsel, Stabverlust, Ueberholen noch ein Einlauf laeuft. Zeiten und Wertung bleiben gleich.
+  function stiRaffer(){
+    if(!stiAn()||done||rennT<=0||!stiSiegAb||jetztMs()-stiSiegAb<STI.siegerMs)return 1;
+    return (stiKam.grund==="kampf"||stiKam.grund==="verfolger"||stiKam.grund==="spitze")?STI.raffer:1;
   }
   // Bildschirm: Mitte des freien Felds zwischen Spielerkarten und HUD
   const stiOben=()=>hudBandUnten()+6;
@@ -97276,7 +97321,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       let s=hand(u);
       if(u.vizUebergabeT>0){ const geber=stiGeberVon(u); if(geber){ const a=hand(geber), t=Math.max(0,Math.min(1,1-u.vizUebergabeT/STAFFEL_UEBERGABE_DAUER)); s={x:a.x+(s.x-a.x)*t,y:a.y+(s.y-a.y)*t}; } }
-      sgzStab(ctx,s.x,s.y,-.6,farbe,Zm*1.15);
+      const wechselt=u.id===stiKam.werId&&stiKam.grund==="wechsel"||u.vizUebergabeT>0;
+      sgzStab(ctx,s.x,s.y,-.6,farbe,Zm*(wechselt?1.7:1.15));
     }
   }
   function stiPille(text,x,y,o){
@@ -97347,6 +97393,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const text="NACH BEIN "+sw.bein+(sw.fSeite==null?"":" \u00b7 "+VEREIN[sw.fSeite].name+" +"+fmtDauer(sw.fDelta));
     stiPille(text,(SEITEN_RAND_L+W-SEITEN_RAND_R)/2,stiOben()+stiPx(12),{px:stiPx(13),rand:"rgba(240,195,90,.8)"});
   }
+  // Was die Kamera gerade zeigt, in einem Wort; der Zeitraffer wird offen angesagt.
+  function stiHinweise(){
+    const u=LAEUFER.find(x=>x.id===stiKam.werId), px=stiPx(15), y=H-STI.unten-px*.6, mitte=(SEITEN_RAND_L+W-SEITEN_RAND_R)/2;
+    const wort={anlauf:"STABWECHSEL",wechsel:"STABWECHSEL",ueberholt:"\u00dcBERHOLT",einlauf:"ZIELEINLAUF"}[stiKam.grund];
+    if(wort&&u)stiPille(wort+" \u00b7 "+stiName(u.seite),mitte,y,{px,rand:bahnSeitenFarbe(u.seite)});
+    if(stiRaffer()>1)stiPille("ZEITRAFFER "+STI.raffer+"\u00d7",mitte,y-(wort?px*1.7:0),{px,bg:"#f0c35a",col:"#1a1206"});
+  }
   function stiZeichnen(){
     stiBereit();
     ctx.save(); ctx.imageSmoothingEnabled=false;
@@ -97355,11 +97408,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.fillText("Staffel \u00b7 die Bahn wird aufgebaut \u2026",W/2,H/2); ctx.restore(); return;
     }
     sgz.relief=null;
-    if(rennT<=0){ stiSiegAb=0; stiPatzer.clear(); stiFuehrung.seite=null; stiFuehrung.neu=null; }
+    if(rennT<=0){ stiSiegAb=0; stiPatzer.clear(); stiFuehrung.seite=null; stiFuehrung.neu=null; stiHalt=null; stiGezeigt.clear(); stiKam.werId=null; }
     const jetzt=jetztMs(), dt=Math.min(0.1,Math.max(0,(jetzt-stiBildMs)/1000)); stiBildMs=jetzt;
     teamFeierFarbenLesen();
     stiPatzerFortschreiben();
     const reihe=stiTraeger();
+    if(!stiSiegAb&&stiSiegerDa(reihe))stiSiegAb=jetzt;
     if(reihe.length&&rennT>1.5&&!rennFertig.length){
       const s=reihe[0].seite;
       // Wechsel der Fuehrung erst melden, wenn der neue Erste sich merklich geloest hat (kein Flackern bei Gleichstand)
@@ -97379,6 +97433,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     stiSchilder();
     stiTexte();
     stiWechselStand();
+    stiHinweise();
     stiUebersicht();
     ctx.restore(); ctx.globalAlpha=1;
   }
@@ -99454,6 +99509,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const BAHN_RESTRAFFER=3, BAHN_RESTRAFFER_NACH_SEK=4;
   let bahnRafferGemeldetFuer=null;
   function bahnRestRaffer(){
+    // <hash-aus>
+    if(typeof stiRaffer==="function"){ const f=stiRaffer(); if(f>1)return f; }   // Staffel-Iso (65-06): Rest nach dem ersten Zieleinlauf
+    // </hash-aus>
     if(true)return 1;   // 30.11. (Chris): kein Zeitraffer nach dem ersten Ziel, man sieht allen bis oben zu
     if(done||!istBahn(disc)||!BA().climbing)return 1;
     let erstes=null;
