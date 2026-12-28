@@ -5911,6 +5911,33 @@ export type DerbyEintrag = {
   moral: number;
 };
 
+/** LEBENDIGE DERBYS (28.12., Teil `derby-lebendig`, lib/rivalries/derby.ts): was eine Paarung angeheizt hat, je Paar `A|B`. */
+export type DerbyGrund = {
+  art: "eng" | "weggeschnappt" | "wortbruch";
+  seasonId: string;
+  /** Nur beim engen Spiel. */
+  spieltag?: number;
+  /** Wer es getan bzw. gewonnen hat; beim Remis einer von beiden. */
+  vonTeamId: string;
+  gegenTeamId: string;
+  punkte?: [number, number];
+  playerId?: string;
+};
+
+export type DerbyPokal = {
+  name: string;
+  halterTeamId: string | null;
+  /** Spieltag und Anlass der letzten Aenderung (fuer den Arenaboten). */
+  seasonId: string;
+  matchdayId: string;
+  ereignis: "neu" | "gewonnen" | "verteidigt" | "remis";
+  punkte?: [number, number];
+};
+
+export type DerbyPaarLage = { z: number; grund?: DerbyGrund; pokal?: DerbyPokal };
+
+export type DerbyLage = { seasonId: string; gebucht: string[]; paare: Record<string, DerbyPaarLage> };
+
 export type FreundAbschied = { seasonId: string; matchdayId: string; teamId: string; playerId: string; freundId: string; punkte: number };
 
 export type KabinenWunsch = {
@@ -6341,6 +6368,8 @@ export type SeasonState = {
   menschenGebucht?: string[];
   /** M4: Spiele gegen Rivalen und ihr Nachhall in der Moral. */
   derbyBuch?: DerbyEintrag[];
+  /** Lebendige Derbys: Zuendstoff und Wanderpokale (Teil `derby-lebendig`). */
+  derbyLage?: DerbyLage;
   /** Streit im eigenen Team aus der Arena (lib/morale/frust.ts, Menschen-Teil "frust"): nur die laufende Saison. */
   frustBuch?: FrustEintrag[];
   /** M5: Abschied eines Freundes, je Verkauf und Zurueckgebliebenem genau ein Eintrag. */

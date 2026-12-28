@@ -22,7 +22,8 @@ import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
 import { klubBuchVon } from "@/lib/klub/klub-buch";
-import { derbyGegnerAm } from "@/lib/rivalries/derby";
+import { derbyBezeichnung, derbyGewesen, derbyLebendig } from "@/lib/rivalries/derby";
+import { derbyGrundText, pokalWort } from "@/lib/rivalries/derby-texte";
 import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensation";
 import { klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import { zitatVon } from "@/lib/zeitung/bausteine-sport";
@@ -820,17 +821,23 @@ function k11Derby({ lage }: Umfeld): Kandidat[] {
   const gs = lage.saison.gameState;
   const gemeldet = new Set<string>();
   return menschKlubs(lage).flatMap((K): Kandidat[] => {
-    const rivale = derbyGegnerAm(gs, K.id, lage.tag.matchdayId);
+    // Gewertete Derbys, nicht die Staerke von heute (lebendige Derbys koennen seitdem gewachsen sein).
+    const paarung = (gs.seasonState.schedule ?? []).find((f) => f.matchdayId === lage.tag.matchdayId && (f.homeTeamId === K.id || f.awayTeamId === K.id));
+    const gegnerId = paarung ? (paarung.homeTeamId === K.id ? paarung.awayTeamId : paarung.homeTeamId) : null;
+    const rivale = gegnerId && derbyGewesen(gs, K.id, gegnerId, lage.tag.matchdayId) ? gegnerId : null;
     const G = rivale ? (lage.saison.klubs.get(rivale) ?? lage.saison.andere.get(rivale)) : null;
     const eigen = lage.tag.punkte.get(K.id);
     const fremd = rivale ? lage.tag.punkte.get(rivale) : undefined;
     if (!G || eigen == null || fremd == null || gemeldet.has(K.id) || gemeldet.has(G.id) || gemeldet.size) return [];
     gemeldet.add(K.id);
     gemeldet.add(G.id);
+    // Lebendige Derbys: „Derby“ heisst nur das Duell unter Nachbarn.
+    const wort = derbyBezeichnung(gs, K.id, G.id);
+    const fern = wort !== "Derby";
     return [
       {
         z: "K11",
-        rubrik: "Derby",
+        rubrik: wort,
         plaetze: ["A", "C", "E"],
         punkte: 68,
         pflicht: true,
@@ -838,18 +845,104 @@ function k11Derby({ lage }: Umfeld): Kandidat[] {
         klubs: [K.id, G.id],
         spieler: [],
         baue: () => ({
-          titel:
-            eigen > fremd
+          titel: fern
+            ? eigen > fremd
+              ? lage.w("K11rs", [satz`${K.Nom} ${K.v("schlägt", "schlagen")} den ${wort === "Erzrivale" ? "Erzrivalen" : "Rivalen"}.`, satz`Genugtuung für ${K.akk} gegen ${G.akk}.`])
+              : eigen < fremd
+                ? lage.w("K11rn", [satz`${G.Nom} ${G.v("triumphiert", "triumphieren")} über ${K.akk}.`, satz`Bittere Pleite für ${K.akk} gegen ${G.akk}.`])
+                : lage.w("K11ru", [satz`Keine Entscheidung zwischen ${K.dat} und ${G.dat}.`, satz`Alte Rechnung bleibt offen.`])
+            : eigen > fremd
               ? lage.w("K11s", [satz`Derbysieg für ${K.akk}.`, satz`${K.Nom} ${K.v("gewinnt", "gewinnen")} das Derby.`])
               : eigen < fremd
                 ? lage.w("K11n", [satz`${G.Nom} ${G.v("holt", "holen")} das Derby.`, satz`Derbypleite für ${K.akk}.`])
                 : lage.w("K11u", [satz`Derby ohne Sieger.`, satz`Remis im Derby.`]),
-          text: [satz`Im Derby zwischen ${K.dat} und ${G.dat} steht es am Ende ${zahl(eigen)}:${zahl(fremd)}.`],
+          text: [fern ? satz`Im Duell der Rivalen zwischen ${K.dat} und ${G.dat} steht es am Ende ${zahl(eigen)}:${zahl(fremd)}.` : satz`Im Derby zwischen ${K.dat} und ${G.dat} steht es am Ende ${zahl(eigen)}:${zahl(fremd)}.`],
           bild: (eigen >= fremd ? K : G).bild,
         }),
       },
     ];
   });
+}
+
+/** K16: ein Wanderpokal wurde an diesem Spieltag gestiftet oder neu ausgespielt (lebendige Derbys). */
+function k16Pokal({ lage }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  const lageDerby = derbyLebendig(gs) ? gs.seasonState.derbyLage : null;
+  if (!lageDerby) return [];
+  return Object.entries(lageDerby.paare)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([paar, eintrag]): Kandidat[] => {
+      const pokal = eintrag.pokal;
+      if (!pokal || pokal.seasonId !== gs.seasonState.seasonId || pokal.matchdayId !== lage.tag.matchdayId) return [];
+      const [a, b] = paar.split("|") as [string, string];
+      const A = klub(lage, a);
+      const B = klub(lage, b);
+      if (!A || !B) return [];
+      const H = pokal.halterTeamId === a ? A : pokal.halterTeamId === b ? B : null;
+      const G = H === A ? B : A;
+      const P = pokalWort(pokal.name);
+      const grund = eintrag.grund;
+      const grundText = derbyGrundText(gs, a, b);
+      const stand = pokal.punkte ? `${zahl(pokal.punkte[0])}:${zahl(pokal.punkte[1])}` : "";
+      const k = `K16${paar}`;
+      let titel: Text;
+      let text: Text[];
+      if (pokal.ereignis === "neu") {
+        const spieler = grund?.art === "weggeschnappt" ? (lage.saison.spieler(grund.playerId!)?.n ?? null) : null;
+        const ergebnis = grund?.punkte ? `${zahl(grund.punkte[0])}:${zahl(grund.punkte[1])}` : "";
+        titel =
+          grund?.art === "weggeschnappt" && spieler
+            ? lage.w(`${k}tw`, [satz`Der Streit um ${spieler} ist nicht vorbei.`, satz`${spieler} entzweit ${A.akk} und ${B.akk}.`, satz`Zoff um ${spieler}: jetzt geht es um mehr.`])
+            : grund?.art === "wortbruch"
+              ? lage.w(`${k}tb`, [satz`Gebrochenes Wort vergiftet die Stimmung.`, satz`Wortbruch mit Folgen zwischen ${A.dat} und ${B.dat}.`, satz`Vertrauen weg, Fehde da.`])
+              : lage.w(`${k}te`, [satz`Das ${ergebnis} lässt ${A.akk} und ${B.akk} nicht los.`, satz`Nach dem ${ergebnis} ist der Frieden dahin.`, satz`Ein ${ergebnis}, das noch lange nachhallt.`]);
+        const vergabe = H
+          ? lage.w(`${k}vh`, [satz` Vorerst ${H.v("hält", "halten")} ${H.nom} ${P.akk}.`, satz` Den ersten Zugriff ${H.v("hat", "haben")} ${H.nom}.`, satz` Fürs Erste steht ${P.nom} ${H.bei}.`])
+          : lage.w(`${k}vo`, [satz` Vergeben wird ${P.nom} erst mit dem ersten Sieg.`, satz` Wer das nächste Duell gewinnt, nimmt ${P.akk} mit.`, satz` Noch hat keiner ${P.akk} in den Händen.`]);
+        text = [
+          [
+            ...(grundText ?? []),
+            ...lage.w(`${k}x`, [
+              satz` Von nun an geht es zwischen beiden um ${P.akk}.`,
+              satz` Ab sofort steht zwischen beiden ${P.nom} auf dem Spiel.`,
+              satz` Die nächsten Duelle bringen einen Preis mit, ${P.akk}.`,
+            ]),
+            ...vergabe,
+          ],
+        ];
+      } else if (pokal.ereignis === "remis") {
+        titel = lage.w(`${k}tr`, [satz`Keiner bekommt ${P.akk} allein.`, satz`${A.Nom} und ${B.nom} finden keinen Sieger.`, satz`Der Streit geht in die nächste Runde.`]);
+        text = [
+          [
+            ...satz`${A.Nom} und ${B.nom} trennen sich ${stand}. `,
+            ...(H ? satz`Damit bleibt ${P.nom} ${H.bei}.` : satz`Auf den ersten Sieger wartet ${P.nom} weiter.`),
+          ],
+        ];
+      } else {
+        const gewonnen = pokal.ereignis === "gewonnen";
+        titel = gewonnen
+          ? lage.w(`${k}tg`, [satz`${H!.Nom} ${H!.v("entreißt", "entreißen")} ${G.dat} ${P.akk}.`, satz`${H!.Nom} ${H!.v("holt", "holen")} sich ${P.akk}.`, satz`Triumph für ${H!.akk} im Streit mit ${G.dat}.`])
+          : lage.w(`${k}tv`, [satz`${H!.Nom} ${H!.v("gibt", "geben")} ${P.akk} nicht her.`, satz`${G.Nom} ${G.v("beißt", "beißen")} sich an ${H!.dat} die Zähne aus.`, satz`Wieder nichts für ${G.akk}.`]);
+        text = [
+          [
+            ...satz`${H!.Nom} ${H!.v("gewinnt", "gewinnen")} ${stand} gegen ${G.akk} und `,
+            ...(gewonnen ? satz`${H!.v("nimmt", "nehmen")} ${P.akk} mit nach Hause.` : satz`${H!.v("behält", "behalten")} ${P.akk}.`),
+          ],
+        ];
+      }
+      return [
+        {
+          z: "K16",
+          rubrik: derbyBezeichnung(gs, a, b),
+          plaetze: ["C", "E", "G"],
+          punkte: A.mensch || B.mensch ? 64 : 48,
+          ereignis: true,
+          klubs: [a, b],
+          spieler: [],
+          baue: () => ({ titel, text, bild: (H ?? A).bild }),
+        },
+      ];
+    });
 }
 
 /** K12: Ausfaelle in den Klubs der Menschen. */
@@ -923,5 +1016,5 @@ export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandida
   // Wer „schon wieder“ überrascht, steht in der Fortsetzung und nicht noch einmal als neue Sensation da.
   const schonErzaehlt = new Set(fortsetzung.flatMap((k) => k.spieler));
   const neu = [k01Sensation, k02Absturz].flatMap((f) => f(umfeld)).filter((k) => !k.spieler.some((id) => schonErzaehlt.has(id)));
-  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage, k10Managerwechsel, k11Derby, k12Verletzt, k13Zugang, k14Heimkehr].flatMap((f) => f(umfeld))];
+  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage, k10Managerwechsel, k11Derby, k12Verletzt, k13Zugang, k14Heimkehr, k16Pokal].flatMap((f) => f(umfeld))];
 }
