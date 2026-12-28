@@ -620,6 +620,10 @@ async function fuehreVorlaufAusOhneFortschritt(
   // gleichzeitig waeren zusaetzlich zu den zwei parallelen Liga-Stufen bis zu VIER gleichzeitige
   // Chromium-Prozesse (~4 GB RSS, gemessen ~1 GB je Prozess lokal) -- auf dem CX23 (4 GB RAM) ein
   // reales OOM-Risiko, das die ZWEI-Browser-Parallelitaet (gemessen ~2 GB) nicht hat.
+  // STARTLAUF (28.12.): an Spieltagen mit Vierergruppe bleibt der Node-Rechner beim alten Weg. Ohne das TDM-Gefecht rechnet er frueher fertig,
+  // und genau dann stand das Arena-Bild dort 4 s spaeter (gemessen: die Abfrage traf schon den ganzen Spieltag und baute ihn erst auf).
+  const startlaufRechnen = input.miniDmPresent || input.battlefieldPresent || input.bahnPodDisciplineIds.length > 0;
+
   for (const disziplinId of input.arenaDisciplineIds) schritte.push({ disziplinId, rechne: async () => {
     const gesamtStart = Date.now();
     // OPUS-REVIEW (Nachtrag 18.10., Design-Fix): die automatische Wiederholung bei einem
@@ -658,6 +662,7 @@ async function fuehreVorlaufAusOhneFortschritt(
             // je Versuch") -- keine Aufteilung eines gemeinsamen Budgets ueber beide Versuche.
             runArenaFixturesOptions: {
               seitenTimeoutMs: resolveArenaSeitenTimeoutMs(),
+              startlaufRechnen,
               ...input.runArenaFixturesOptions,
             },
           });
@@ -752,6 +757,7 @@ async function fuehreVorlaufAusOhneFortschritt(
             runMiniDmFfaPodFixturesImpl: input.runMiniDmFfaPodFixturesImpl,
             runMiniDmFfaPodFixturesOptions: {
               seitenTimeoutMs: resolveArenaSeitenTimeoutMs(),
+              startlaufRechnen,
               ...input.runMiniDmFfaPodFixturesOptions,
             },
           });
@@ -867,6 +873,7 @@ async function fuehreVorlaufAusOhneFortschritt(
             runBahnPodFixturesImpl: input.runBahnPodFixturesImpl,
             runBahnPodFixturesOptions: {
               seitenTimeoutMs: resolveArenaSeitenTimeoutMs(),
+              startlaufRechnen,
               ...input.runBahnPodFixturesOptions,
             },
           });
@@ -975,6 +982,7 @@ async function fuehreVorlaufAusOhneFortschritt(
             runBattlefieldPodFixturesImpl: input.runBattlefieldPodFixturesImpl,
             runBattlefieldPodFixturesOptions: {
               seitenTimeoutMs: resolveArenaSeitenTimeoutMs(),
+              startlaufRechnen,
               ...input.runBattlefieldPodFixturesOptions,
             },
           });

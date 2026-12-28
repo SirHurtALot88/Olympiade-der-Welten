@@ -105,6 +105,7 @@ export type RunBattlefieldPodFixturesNodeOptions = RunBattlefieldPodFixturesOpti
 // ---------------------------------------------------------------------------------------------
 
 type DuellAuftrag = {
+  startlaufRechnen?: boolean;
   art: "duelle";
   disziplin: string;
   chassis: ReturnType<typeof waehleArenaChassis>;
@@ -125,6 +126,7 @@ type DuellAuftrag = {
 };
 
 type MiniDmAuftrag = {
+  startlaufRechnen?: boolean;
   art: "miniDm";
   mutatoren: string[];
   bootstrap: { heim: unknown[]; gast: unknown[] };
@@ -132,6 +134,7 @@ type MiniDmAuftrag = {
 };
 
 type BahnPodAuftrag = {
+  startlaufRechnen?: boolean;
   art: "bahnPod";
   disziplin: string;
   mutatoren: string[];
@@ -142,6 +145,7 @@ type BahnPodAuftrag = {
 };
 
 type BattlefieldPodAuftrag = {
+  startlaufRechnen?: boolean;
   art: "battlefieldPod";
   mutatoren: string[];
   bootstrap: { heim: unknown[]; gast: unknown[] };
@@ -346,6 +350,7 @@ export async function runArenaFixturesNode(
   const roh = await fuehreWorkerAus(
     {
       art: "duelle",
+      ...(options.startlaufRechnen ? { startlaufRechnen: true } : {}),
       disziplin,
       chassis,
       mutatoren,
@@ -385,6 +390,7 @@ export async function runMiniDmFfaPodFixturesNode(
   const roh = await fuehreWorkerAus(
     {
       art: "miniDm",
+      ...(options.startlaufRechnen ? { startlaufRechnen: true } : {}),
       mutatoren: options.mutatoren ?? [],
       bootstrap: { heim: bootstrapPod.kaderJeTeam[0], gast: bootstrapPod.kaderJeTeam[1] },
       pods: laufbarePods.map((pod) => ({
@@ -424,6 +430,7 @@ export async function runBahnPodFixturesNode(
   const roh = await fuehreWorkerAus(
     {
       art: "bahnPod",
+      ...(options.startlaufRechnen ? { startlaufRechnen: true } : {}),
       disziplin: disciplineId,
       mutatoren: options.mutatoren ?? [],
       ...(bahnPodFormatUmschlag(gameState, disciplineId, options.matchdayId) ? { formatByDisciplineId: bahnPodFormatUmschlag(gameState, disciplineId, options.matchdayId) } : {}),
@@ -462,6 +469,7 @@ export async function runBattlefieldPodFixturesNode(
   const roh = await fuehreWorkerAus(
     {
       art: "battlefieldPod",
+      ...(options.startlaufRechnen ? { startlaufRechnen: true } : {}),
       mutatoren: options.mutatoren ?? [],
       bootstrap: { heim: bootstrapPod.kaderJeTeam[0], gast: bootstrapPod.kaderJeTeam[1] },
       pods: laufbarePods.map((pod) => ({

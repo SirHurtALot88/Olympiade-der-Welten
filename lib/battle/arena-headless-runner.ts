@@ -494,6 +494,8 @@ export type RunArenaFixturesOptions = {
   chromiumExecutablePath?: string;
   /** Wie lange auf `window.__arena` je Fixture gewartet wird, bevor der Lauf abbricht. */
   seitenTimeoutMs?: number;
+  /** Nur Node-Rechner: das TDM-Gefecht beim Laden der Engine doch rechnen (s. `spieltagMitVierergruppe` im Vorlauf). */
+  startlaufRechnen?: boolean;
   /**
    * OPUS-REVIEW B2: GESAMT-Budget fuer den kompletten Lauf (Laden + ALLE Fixtures synchron
    * gerechnet) -- anders als `seitenTimeoutMs` deckt das auch eine haengende Simulation ab, nicht
@@ -1238,6 +1240,8 @@ export type RunMiniDmFfaPodFixturesOptions = {
   verletzungsstand?: ArenaVerletzungsstand | null;
   chromiumExecutablePath?: string;
   seitenTimeoutMs?: number;
+  /** Nur Node-Rechner: das TDM-Gefecht beim Laden der Engine doch rechnen (s. `spieltagMitVierergruppe` im Vorlauf). */
+  startlaufRechnen?: boolean;
   /** Der Spieltagswurf (20.10., PR A) — s. Kopfkommentar oben, `RunArenaFixturesOptions.mutatoren`
    *  fuer dieselbe Bauart bei den 2-Team-Disziplinen. Ohne Option: leerer Wurf, wie bisher. */
   mutatoren?: string[];
@@ -1611,6 +1615,8 @@ export type RunBahnPodFixturesOptions = {
   verletzungsstand?: ArenaVerletzungsstand | null;
   chromiumExecutablePath?: string;
   seitenTimeoutMs?: number;
+  /** Nur Node-Rechner: das TDM-Gefecht beim Laden der Engine doch rechnen (s. `spieltagMitVierergruppe` im Vorlauf). */
+  startlaufRechnen?: boolean;
   /** Der Spieltagswurf dieser Disziplin (wie `RunArenaFixturesOptions.mutatoren`). Ohne: kein Mutator. */
   mutatoren?: string[];
   /** Kopfzahl des Spielplan-Slots (2..6), nur fuer Teams ohne Aufstellung relevant. */
@@ -1897,6 +1903,8 @@ export type RunBattlefieldPodFixturesOptions = {
   verletzungsstand?: ArenaVerletzungsstand | null;
   chromiumExecutablePath?: string;
   seitenTimeoutMs?: number;
+  /** Nur Node-Rechner: das TDM-Gefecht beim Laden der Engine doch rechnen (s. `spieltagMitVierergruppe` im Vorlauf). */
+  startlaufRechnen?: boolean;
   /** Der Spieltagswurf fuer Battlefield (`resolveMatchdayMutatorTraitsForDiscipline`), fuer alle Pods gleich. */
   mutatoren?: string[];
   /** Kadergroesse 2..6 des Spielplan-Slots (`resolvePodPlayerCountForMatchday`). */
