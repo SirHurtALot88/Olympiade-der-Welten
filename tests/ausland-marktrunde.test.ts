@@ -44,6 +44,7 @@ describe("Ausland in den Marktrunden", () => {
     for (const a of auftakt.neu) {
       expect(entscheidetMensch(gs, a.teamId)).toBe(true);
       expect(a).toMatchObject({ marktRunde: "auftakt", fenster: "wechsel", status: "offen" });
+      expect(a.betrag).toBeGreaterThan(0);
     }
     expect(welle(auftakt.gameState, "auftakt").neu).toHaveLength(0);
 

@@ -41,7 +41,7 @@ Chris: „die Regeln gelten für alle, auch im Ausland.“ Vorher kam in den dre
 - Auf der Marktseite stehen Angebote aus dem Ausland neben denen der Liga (annehmen oder absagen).
 - **Weiter nicht im Ausland:** kein Gegenangebot bzw. Verhandlungstisch bei Angeboten der Auslandsklubs an uns, keine Leihe, kein Rückkaufrecht (so gewollt),
   nichts unter „Zu haben“, keine Spieler-Reaktion beim Nachlegen.
-- Probe 28.12. (Kopie des Live-Stands, eine Marktwoche): Liga → Ausland 29 Angebote, 7 Wechsel (157 C, höchstens 1 je Klub); Ausland → Liga 2 Wechsel (25 C);
+- Probe 28.12. (Kopie des Live-Stands, eine Marktwoche): Liga → Ausland 27 Angebote, 9 Wechsel (162 C, höchstens 2 je Klub); Ausland → Liga 2 Wechsel (25 C);
   Geschäfte unter unseren Klubs 20 statt 21; je Klick 8 bis 11 s statt 5 bis 7 s im Messprozess.
 
 ## Geschäfte unter KI-Klubs (27.12.)

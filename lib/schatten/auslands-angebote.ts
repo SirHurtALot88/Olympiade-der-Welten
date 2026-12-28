@@ -566,6 +566,7 @@ function bedarfsAngebote(gameState: GameState, welle: readonly AuslandsAngebotRe
       if (boden > betrag && passt(boden).ok) betrag = boden;
       const lage = vertragsLageFaktor(gameState, eintrag);
       betrag = begrenztesGebot(gameState, runde(betrag * lage), { mw, luecke, lage });
+      if (!(betrag > 0)) return false;
       const angebot = baueAngebot({ gameState, fenster, eintrag, mw, kaeuferId: team.id, betrag, vk, restgehalt: runde(vkEintrag?.buyoutCost ?? 0), luecke, gehalt, vertragsEnde: saison + laufzeitFuerKlub(rng, { spielerId, kader: team.spieler, saison, mw: (id) => mwVon(id) ?? 0 }), bedarf });
       neu.push(angebot);
       vormerken(angebot);
@@ -804,6 +805,8 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel", m
         const begrenzt = Math.max(begrenztesGebot(gameState, gebot, { mw: kandidat.mw, luecke: 0, lage: klub.lage }), Math.min(gebot, starBis));
         if (begrenzt !== betrag) [betrag, luecke] = [begrenzt, 0];
       }
+      // Ein auslaufender Vertrag ist ablösefrei: ein „Angebot über 0 C“ gibt es nicht.
+      if (!(betrag > 0)) continue;
       const wert = betrag * (0.9 + 0.2 * rng()) * (breite ? 0.85 : 1);
       if (!beste || wert > beste.wert) beste = { stammId: welt1.id, betrag, wert, luecke, gehalt };
     }
