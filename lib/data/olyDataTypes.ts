@@ -6201,6 +6201,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MINIDM_FALLEN (28.12., lib/resolve/minidm-fallen.ts): Wechselliste der laufenden Saison. */
+  minidmFallen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_FENSTER_PLAN (27.12., lib/resolve/ki-fenster-plan.ts): Wechselliste der laufenden Saison. */
   kiFensterPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): Wechselliste der laufenden Saison. */

@@ -31,6 +31,7 @@ import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstell
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
 import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
@@ -335,6 +336,7 @@ export function berechneMiniDmFfaEingabeHash(input: {
         // KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): nur unter dem Stempel (ohne bleibt der Hash wie vorher).
         ...sozialBausteinUmschlag(input.gameState, "mini-dm", input.matchdayId),
         ...kampfRollenUmschlag(input.gameState, input.matchdayId),
+        ...minidmFallenUmschlag(input.gameState, input.matchdayId),
       }),
     )
     .digest("hex");

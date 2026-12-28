@@ -1443,6 +1443,13 @@
       "inhalt": "Kampf-Rollen in Mini-DM und Battlefield: Stempel-Weiche (krAktiv), Rollen (wie TDM), Zielwahl, Laufwege und Plaetze (Hinterreihe, Assassinen, Abstand)"
     },
     {
+      "datei": "82-08-minidm-fallen.js",
+      "anker": "  // MINI-DM: FALLEN, SCHUBSEN, WARNEN, BEUTE",
+      "davor": 1,
+      "disziplinen": ["mini-dm"],
+      "inhalt": "Mini-DM: Stachelplatten und Schubsen, Warnen und Decken, Streit um die Beutekiste (Stempel minidmFallen)"
+    },
+    {
       "datei": "82-07-battlefield-bund.js",
       "anker": "  // BATTLEFIELD-BUND (23.12.) -- Einnahme dur",
       "davor": 1,
