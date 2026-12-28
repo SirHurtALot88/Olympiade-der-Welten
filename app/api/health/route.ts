@@ -13,6 +13,7 @@ import { getDatabase, getDatabasePath } from "@/lib/persistence/sqlite";
 import { speicherStandFuer } from "@/lib/persistence/speicher-stand";
 import { spielstandSchutzStand } from "@/lib/persistence/spielstand-schutz";
 import { letzterAbschluss } from "@/lib/season/abschluss-verlauf";
+import { marktVorratStand } from "@/lib/season/markt-vorrat-stand";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { leseSelftestStatusOhneZuWarten } from "@/lib/battle/arena-chromium-selftest";
 
@@ -75,6 +76,8 @@ export async function GET() {
       arbeitsspeicher: arbeitsspeicherStand(),
       // Vorrechnen im Draft (24.12.): nur Zähler seit dem Start des Prozesses.
       draftVorrechnung: { ...draftVorrechnungStand },
+      // Marktrunden im Vorrat (28.12.): nur Zähler und Speicherzahlen seit dem Start des Prozesses.
+      marktVorrat: { ...marktVorratStand },
       letzterAbschluss: letzterAbschluss(),
       // Spielstand-Schutz (24.12.): Stufe und Faelle aus dem Protokoll neben der Datenbank.
       spielstandSchutz: spielstandSchutzStand(),

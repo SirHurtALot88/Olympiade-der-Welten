@@ -182,6 +182,8 @@ describe("Marktrunden im Vorrat", () => {
     try {
       vorrat.beobachteMarkt(saveId);
       await vi.waitFor(() => expect(info.mock.calls.some((c) => String(c[0]).includes("kein Vorrechnen"))).toBe(true), { timeout: 8_000 });
+      // Von außen über `/api/health` sichtbar.
+      expect((await import("@/lib/season/markt-vorrat-stand")).marktVorratStand).toMatchObject({ ausgelassenSpeicher: 1, vorgerechnet: expect.any(Number) });
       expect(vorrat.nimmMarktVorrat(saveId, "runde1")).toBeNull();
     } finally {
       delete process.env.OLY_MARKT_VORRAT_MIN_FREI_MB;

@@ -25,6 +25,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { createSaveRepository } from "@/lib/persistence/save-repository";
 import { gebauteSchalter } from "@/lib/season/abschluss-nebenlauf";
 import { naechsterMarktSchritt, type VorratSchritt } from "@/lib/season/markt-vorrat-rechnung";
+import { marktVorratStand as zaehler } from "@/lib/season/markt-vorrat-stand";
 import { nimmRechenPlatzSofort } from "@/lib/season/rechen-reihe";
 
 export type VorratVomKind =
@@ -49,11 +50,15 @@ const TAKT_MS = 1_500;
 const WACHE_MS = 20 * 60_000;
 const ZEITGRENZE_MS = 120_000;
 /**
- * Vorrechnen ist entbehrlich: lieber gar nicht als knapp. Gemessen 28.12.: ein Lauf braucht Kind und Server zusammen rund 400 MB, mit
- * gewachsenem Stand eher 500; so bleiben über der Abbruchgrenze noch Reserven (`docs/regeln/ki-marktrunden.md`).
+ * Vorrechnen ist entbehrlich: lieber gar nicht als knapp. Gemessen 28.12.: ein Lauf drückt den freien Speicher um 280 bis 400 MB (Stand
+ * serialisiert 40 MB), bei künstlich auf 120 MB vergrößertem Stand um rund 630 MB. Deshalb wächst die Startschwelle mit dem Stand, damit
+ * über der Abbruchgrenze Reserve bleibt (`docs/regeln/ki-marktrunden.md`).
  */
 const MIN_FREI_MB = 1000;
+const STAND_REFERENZ_MB = 40;
+const FREI_JE_STAND_MB = 4;
 const ABBRUCH_FREI_MB = 400;
+const WACH_TAKT_MS = 100;
 const MAX_HEAP_MB = 448;
 /** Kleiner junger Speicher: etwas langsamer, dafür weniger in der Spitze (nebenher zählt der Speicher). */
 const JUNGE_HALDE = "--max-semi-space-size=4";
@@ -115,13 +120,24 @@ function starte(saveId: string, basis: string): void {
   let abbrechen = () => {};
   const platz = nimmRechenPlatzSofort(() => abbrechen());
   if (!platz) return;
-  const noetigMb = Number(process.env.OLY_MARKT_VORRAT_MIN_FREI_MB?.trim() || MIN_FREI_MB);
-  const freiMb = freierSpeicherMb(noetigMb);
-  if (freiMb < noetigMb) {
-    if (zustand.gescheitert.get(saveId) !== `knapp:${basis}`) console.info(`[markt-vorrat] ${saveId}: nur ${freiMb} von ${noetigMb} MB frei, kein Vorrechnen`);
+  const grundMb = Number(process.env.OLY_MARKT_VORRAT_MIN_FREI_MB?.trim() || MIN_FREI_MB);
+  // Die Schwelle hängt an der Standgröße; vor dem Serialisieren zählt die des letzten Laufs, danach wird genau geprüft.
+  const schwelle = (standMb: number | null) => grundMb + Math.max(0, (standMb ?? 0) - STAND_REFERENZ_MB) * FREI_JE_STAND_MB;
+  const knapp = (freiMb: number, noetigMb: number) => {
+    if (zustand.gescheitert.get(saveId) !== `knapp:${basis}`) {
+      zaehler.ausgelassenSpeicher += 1;
+      zaehler.letzteSchwelleMb = noetigMb;
+      console.info(`[markt-vorrat] ${saveId}: nur ${freiMb} von ${noetigMb} MB frei, kein Vorrechnen`);
+    }
     zustand.gescheitert.set(saveId, `knapp:${basis}`);
-    return platz();
-  }
+    platz();
+  };
+  const freiMb = freierSpeicherMb(schwelle(zaehler.letzterStandMb));
+  if (freiMb < schwelle(zaehler.letzterStandMb)) return knapp(freiMb, schwelle(zaehler.letzterStandMb));
+  const serialisiert = serialize(save);
+  zaehler.letzterStandMb = Math.round(serialisiert.length / 1024 ** 2);
+  zaehler.letzteSchwelleMb = schwelle(zaehler.letzterStandMb);
+  if (freiMb < zaehler.letzteSchwelleMb) return knapp(freiMb, zaehler.letzteSchwelleMb);
   verwirf(saveId);
   const beginn = Date.now();
   let meldeEnde = () => {};
@@ -131,10 +147,28 @@ function starte(saveId: string, basis: string): void {
   let erledigt = false;
   let ordner: string | null = null;
   let behalten = false;
-  const fertig = (grund?: string) => {
+  let spitzeMb = 0;
+  let tiefsteMb = Number.POSITIVE_INFINITY;
+  const miss = () => {
+    tiefsteMb = Math.min(tiefsteMb, Math.round(freemem() / 1024 ** 2));
+    try {
+      const kb = /VmHWM:\s+(\d+)/.exec(readFileSync(`/proc/${kind?.pid}/status`, "utf8"))?.[1];
+      if (kb) spitzeMb = Math.max(spitzeMb, Math.round(Number(kb) / 1024));
+    } catch {
+      // Kein Linux oder Kind schon weg: ohne Spitzenwert.
+    }
+  };
+  const fertig = (grund?: string, art: "gescheitert" | "abgebrochenSpeicher" | "abgebrochenSonst" = "gescheitert") => {
     if (erledigt) return;
     erledigt = true;
     uhren.forEach(clearTimeout);
+    if (behalten) zaehler.vorgerechnet += 1;
+    else zaehler[art] += 1;
+    if (spitzeMb > 0) {
+      zaehler.letzteSpitzeMb = spitzeMb;
+      zaehler.hoechsteSpitzeMb = Math.max(zaehler.hoechsteSpitzeMb ?? 0, spitzeMb);
+    }
+    if (Number.isFinite(tiefsteMb)) zaehler.letzterTiefststandFreiMb = tiefsteMb;
     if (grund) {
       zustand.gescheitert.set(saveId, basis);
       console.warn(`[markt-vorrat] ${saveId}: ${grund}`);
@@ -145,12 +179,12 @@ function starte(saveId: string, basis: string): void {
     platz();
     meldeEnde();
   };
-  abbrechen = () => fertig();
+  abbrechen = () => fertig(undefined, "abgebrochenSonst");
   zustand.lauf = { saveId, basis, beginn, ende, abbrechen };
   try {
     ordner = neuerOrdner();
     const stand = path.join(ordner, "stand.v8");
-    writeFileSync(stand, serialize(save));
+    writeFileSync(stand, serialisiert);
     const einstieg = kindEinstieg();
     // `MALLOC_ARENA_MAX`: weniger Vorratshaltung der C-Bibliothek, rund 30 MB.
     const env: NodeJS.ProcessEnv = { ...process.env, MALLOC_ARENA_MAX: "2", NODE_OPTIONS: `--max-old-space-size=${MAX_HEAP_MB} ${JUNGE_HALDE}` };
@@ -171,14 +205,16 @@ function starte(saveId: string, basis: string): void {
       // Kein Linux oder nicht erlaubt: ohne Vorrang.
     }
     const wache = setInterval(() => {
-      if (freemem() < ABBRUCH_FREI_MB * 1024 * 1024) fertig("Speicher knapp, Kindprozess beendet");
-    }, 250);
+      miss();
+      if (freemem() < ABBRUCH_FREI_MB * 1024 * 1024) fertig("Speicher knapp, Kindprozess beendet", "abgebrochenSpeicher");
+    }, WACH_TAKT_MS);
     const grenze = setTimeout(() => fertig("Zeitgrenze"), ZEITGRENZE_MS);
     wache.unref();
     grenze.unref();
     uhren = [wache, grenze];
     prozess.on("message", (nachricht: VorratVomKind) => {
       if (erledigt) return;
+      miss();
       if (nachricht.art === "bereit") return void prozess.send({ ordner, stand });
       if (nachricht.art === "fehler") return fertig(nachricht.fehler);
       if (nachricht.ergebnis) {
@@ -259,6 +295,7 @@ export function nimmMarktVorrat(saveId: string, schritt: string | null): GameSta
   // Mit `antwort` baut der Stand auf Antworten auf, die noch niemand gegeben hat.
   const passt = vorrat && !vorrat.antwort && marktVorratAktiv() && vorrat.schritt === schritt && vorrat.basis === standKennung(saveId);
   const stand = passt ? liesStand(vorrat.datei) : null;
+  if (stand) zaehler.uebernommen += 1;
   verwirf(saveId);
   return stand;
 }
@@ -277,6 +314,7 @@ export function nimmAntwortVorrat(saveId: string, teamId: string): { zahlen: KiA
     zahlen: antwort.zahlen,
     gameState,
     uebernommen: () => {
+      zaehler.uebernommen += 1;
       const basis = standKennung(saveId);
       if (basis) zustand.vorrat.set(saveId, { ...vorrat, basis, antwort: null });
     },
