@@ -61,25 +61,25 @@ type Ton = {
 
 const TOENE: Record<VertragsCharakter, Ton> = {
   treu: {
-    eroeffnung: (v) => `Ich bin gern hier. ${v} im Jahr, und wir müssen nicht lange reden.`,
+    eroeffnung: (v) => `Ich bin gern hier. ${v} je Saison, und wir müssen nicht lange reden.`,
     gegen: [(v) => `Komm mir noch ein Stück entgegen. Bei ${v} unterschreibe ich.`, (v) => `Fast. ${v}, dann bin ich dabei.`],
     zuWenig: [(v) => `Das hatte ich nicht von euch erwartet. ${v} sollten es schon sein.`, (v) => `So wenig bin ich euch wert? Unter ${v} geht das nicht.`],
-    zuKurz: () => "So kurz? Ich will wissen, wo ich in ein paar Jahren stehe. Gib mir mehr Saisons.",
+    zuKurz: () => "So kurz? Ich will wissen, wo ich in ein paar Saisons stehe. Gib mir mehr Saisons.",
     zusage: (v) => `${v}, abgemacht. Schön, dass ich bleibe.`,
     nein: "Es tut mir leid. Diesmal bleibe ich nicht.",
     geduld: "Lass gut sein. So möchte ich nicht weiterreden.",
   },
   soeldner: {
-    eroeffnung: (v) => `Ganz einfach: ${v} im Jahr. Alles darunter ist Gerede.`,
+    eroeffnung: (v) => `Ganz einfach: ${v} je Saison. Alles darunter ist Gerede.`,
     gegen: [(v) => `Netter Versuch. ${v} stehen im Raum.`, (v) => `Leg drauf. ${v}, sonst schaue ich mich um.`],
-    zuWenig: [(v) => `Hast du dich verzählt? ${v}, nicht weniger.`, (v) => `Damit kannst du einen Ersatzspieler bezahlen. Ich koste ${v}.`],
+    zuWenig: [(v) => `Hast du dich verzählt? ${v}, nicht weniger.`, (v) => `Für das Geld stehe ich nicht einmal auf. Ich koste ${v}.`],
     zuKurz: () => "So kurz mache ich das nicht. Mehr Saisons oder nichts.",
     zusage: (v) => `${v}. Jetzt reden wir dieselbe Sprache. Her mit dem Stift.`,
     nein: "Spar dir das Geld. Ich gehe.",
     geduld: "Genug gefeilscht. Heute nicht mehr.",
   },
   titeljaeger: {
-    eroeffnung: (v) => `Ich will oben stehen. Und ich will ${v} im Jahr, damit ich sehe, dass ihr das auch wollt.`,
+    eroeffnung: (v) => `Ich will oben stehen. Und ich will ${v} je Saison, damit ich sehe, dass ihr das auch wollt.`,
     gegen: [(v) => `Wer Titel will, zahlt dafür. ${v}.`, (v) => `Zeig mir, dass du es ernst meinst. ${v}.`],
     zuWenig: [(v) => `So baut man keine Meistermannschaft. ${v}.`, (v) => `Mit dem Angebot spielt ihr um nichts. Ich will ${v}.`],
     zuKurz: () => "Ein Titel braucht Zeit. Ich will länger unterschreiben als das.",
@@ -88,7 +88,7 @@ const TOENE: Record<VertragsCharakter, Ton> = {
     geduld: "Ich habe Training. Wir sind fertig für heute.",
   },
   weltenbummler: {
-    eroeffnung: (v) => `Draußen ist viel los. Wenn ich bleibe, dann für ${v} im Jahr.`,
+    eroeffnung: (v) => `Draußen ist viel los. Wenn ich bleibe, dann für ${v} je Saison.`,
     gegen: [(v) => `Mein Koffer steht halb gepackt. ${v} packen ihn wieder aus.`, (v) => `Für ${v} bleibe ich noch eine Runde.`],
     zuWenig: [(v) => `Dafür lasse ich keine neue Stadt sausen. ${v}.`, (v) => `Nein, nein. Unter ${v} buche ich lieber den Flug.`],
     zuKurz: () => "So eine kurze Sache lohnt das Auspacken nicht. Ein paar Saisons mehr.",
@@ -97,7 +97,7 @@ const TOENE: Record<VertragsCharakter, Ton> = {
     geduld: "Das wird mir zu eng hier. Wir reden später.",
   },
   profi: {
-    eroeffnung: (v) => `Ich habe mir das angeschaut. ${v} im Jahr halte ich für fair.`,
+    eroeffnung: (v) => `Ich habe mir das angeschaut. ${v} je Saison halte ich für fair.`,
     gegen: [(v) => `Das ist noch nicht ganz fair. ${v}.`, (v) => `Wir sind nah dran. Mit ${v} unterschreibe ich.`],
     zuWenig: [(v) => `Das liegt weit daneben. Mein Preis ist ${v}.`, (v) => `Darüber brauchen wir nicht zu reden. ${v}.`],
     zuKurz: () => "Die Laufzeit ist mir zu kurz. Ich brauche mehr Planungssicherheit.",
@@ -107,8 +107,14 @@ const TOENE: Record<VertragsCharakter, Ton> = {
   },
 };
 
+/** Der Grund spricht gegen den Klub; er wird angehaengt, ohne dem Satz davor zu widersprechen. */
+const eins = (grund: string | null) => (grund ? `Eins muss ich dazu sagen: ${grund}` : null);
+
 export function eroeffnungsSatz(charakter: VertragsCharakter, verlangt: number, grund: string | null): string {
-  return [TOENE[charakter].eroeffnung(tischGeld(verlangt)), grund].filter(Boolean).join(" ");
+  const v = tischGeld(verlangt);
+  // „Gern hier“ und ein Grund dagegen gehoeren mit „aber“ in einen Satz. Alle Gruende beginnen mit einem kleinschreibbaren Wort.
+  if (charakter === "treu" && grund) return `Ich bin gern hier, aber ${grund[0]!.toLowerCase()}${grund.slice(1)} Bei ${v} je Saison bleibe ich trotzdem.`;
+  return [TOENE[charakter].eroeffnung(v), eins(grund)].filter(Boolean).join(" ");
 }
 
 /** Seine Antwort auf eine Runde. `runde` waehlt nur zwischen zwei Formulierungen. */
@@ -119,5 +125,19 @@ export function antwortSatz(e: { charakter: VertragsCharakter; antwort: SpielerT
   if (e.antwort === "nein") return e.neinGrund === "geduld" ? t.geduld : [t.nein, e.grund].filter(Boolean).join(" ");
   if (e.antwort === "zu_kurz") return t.zuKurz(v);
   const liste = e.antwort === "zu_wenig" ? t.zuWenig : t.gegen;
-  return [liste[e.runde % liste.length]!(v), e.grund].filter(Boolean).join(" ");
+  return [liste[e.runde % liste.length]!(v), eins(e.grund)].filter(Boolean).join(" ");
+}
+
+/** Die Saetze am Tisch sind in „er“ geschrieben; fuer Spielerinnen und Wesen werden nur die Fuerwoerter getauscht (Chris, 07.12.). */
+export function inGeschlecht(satz: string, key: "m" | "f" | "n"): string {
+  if (key === "m") return satz;
+  const wort: Record<string, string> =
+    key === "f"
+      ? { er: "sie", ihn: "sie", ihm: "ihr", sein: "ihr", seine: "ihre", seinen: "ihren", seinem: "ihrem", seiner: "ihrer", seines: "ihres" }
+      : { er: "es", ihn: "es" };
+  return satz.replace(/(?<![\p{L}])(er|ihn|ihm|sein|seine|seinen|seinem|seiner|seines)(?![\p{L}])/giu, (treffer) => {
+    const neu = wort[treffer.toLowerCase()];
+    if (!neu) return treffer;
+    return treffer[0] === treffer[0]!.toUpperCase() ? neu[0]!.toUpperCase() + neu.slice(1) : neu;
+  });
 }

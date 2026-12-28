@@ -5,7 +5,7 @@
 import { spielerTischLesen, type SpielerTischAngebot, type SpielerTischGrund } from "@/lib/contracts/spieler-tisch";
 import { SPIELER_TISCH, FENSTER_NAME, type SpielerTischAntwort, type SpielerTischStand } from "@/lib/contracts/spieler-tisch-kern";
 import { spielerTischLage } from "@/lib/contracts/spieler-tisch-stand";
-import { AUFSCHLAG_IN_ICH_FORM, eroeffnungsSatz, grundInIchForm } from "@/lib/contracts/spieler-tisch-texte";
+import { AUFSCHLAG_IN_ICH_FORM, eroeffnungsSatz, grundInIchForm, inGeschlecht } from "@/lib/contracts/spieler-tisch-texte";
 import type { ContractActionPreview } from "@/lib/contracts/contract-renewal-service";
 import type { VertragsPunkteAnsicht, VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -13,6 +13,7 @@ import { klauselGehaltFaktor, type Werbeklausel } from "@/lib/marketing/marketin
 import { alleTraitsVon } from "@/lib/marketing/marketing-klausel";
 import { vertragsCharakterText, vertragsCharakterVon, type VertragsCharakter } from "@/lib/persoenlichkeit/vertrags-charakter";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
+import { pronomen, type PronomenKey } from "@/lib/text/pronomen";
 
 export type TischGrundZeile = { satz: string; dafuer: boolean };
 
@@ -29,6 +30,8 @@ export type TischAnsichtDaten = {
   hoechstesGebot: number | null;
   verlauf: Array<{ fenster: string; spieltag: number; gehalt: number; laufzeit: number; antwort: SpielerTischAntwort; verlangt: number }>;
   charakter: { wort: string; satz: string } | null;
+  /** Fuer „er/sie/es“ in den Texten am Tisch. */
+  geschlecht: PronomenKey;
   eroeffnung: string | null;
   gruende: TischGrundZeile[];
   heute: number;
@@ -87,7 +90,7 @@ export function charakterVon(gameState: GameState, playerId: string): { typ: Ver
   const spieler = gameState.players.find((p) => p.id === playerId);
   if (!spieler) return { typ: "profi", anzeige: null };
   const typ = vertragsCharakterVon(spieler);
-  return { typ, anzeige: vertragsCharakterText(typ, spieler.gender === "female") };
+  return { typ, anzeige: vertragsCharakterText(typ, pronomen(spieler).key === "f") };
 }
 
 export type TischWunsch = Partial<Omit<SpielerTischAngebot, "gehalt" | "laufzeit">> & { laufzeit?: number | null };
@@ -123,6 +126,7 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
   const eintrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId)!;
   const spieler = gameState.players.find((p) => p.id === playerId);
   const charakter = charakterVon(gameState, playerId);
+  const geschlecht = pronomen(spieler).key;
   const { zeilen, ichForm } = gruendeAus(vorschau);
   const info = vorschau.verhandlungsInfo;
   const klausel = vorschau.klausel;
@@ -141,8 +145,9 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
       hoechstesGebot: stand.hoechstesGebot,
       verlauf: stand.verlauf.map((r) => ({ fenster: FENSTER_NAME[r.fenster], spieltag: r.spieltag, gehalt: r.gehalt, laufzeit: r.laufzeit, antwort: r.antwort, verlangt: r.verlangt })),
       charakter: charakter.anzeige,
+      geschlecht,
       eroeffnung: verlangt != null ? eroeffnungsSatz(charakter.typ, verlangt, ichForm) : null,
-      gruende: zeilen,
+      gruende: zeilen.map((z) => ({ ...z, satz: inGeschlecht(z.satz, geschlecht) })),
       heute: eintrag.salary ?? 0,
       restSaisons: eintrag.contractLength ?? 1,
       marktwert: abgang?.marktwert ?? null,

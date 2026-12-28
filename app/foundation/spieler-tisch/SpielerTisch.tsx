@@ -5,11 +5,12 @@ import { createPortal } from "react-dom";
 
 import type { TischAnsichtDaten } from "@/lib/contracts/spieler-tisch-ansicht";
 import { SPIELER_TISCH } from "@/lib/contracts/spieler-tisch-kern";
-import { tischGeld } from "@/lib/contracts/spieler-tisch-texte";
+import { inGeschlecht, tischGeld } from "@/lib/contracts/spieler-tisch-texte";
 import type { VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { formatNegotiationSignalLabel } from "@/lib/foundation/tabs/foundation-format-render-helpers";
+import { rollenNameFuer } from "@/lib/market/kaderrolle";
 import { ausstiegBetragAus } from "@/lib/market/klauseln";
 import { postJson, schreibKontext } from "@/app/foundation/transfermarkt-modern/tm-daten";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
@@ -32,7 +33,7 @@ type Antwort = {
 
 const FORMEN: Array<{ wert: Form; name: string }> = [
   { wert: "front_loaded", name: "Am Anfang mehr" },
-  { wert: "balanced", name: "Jedes Jahr gleich" },
+  { wert: "balanced", name: "Jede Saison gleich" },
   { wert: "back_loaded", name: "Am Ende mehr" },
 ];
 const WERBUNG: Record<number, string> = { [-1]: "Er behält mehr", 0: "Wie üblich", 1: "Der Klub bekommt mehr" };
@@ -76,6 +77,8 @@ export default function SpielerTisch(props: SpielerTischProps) {
   const [gehalt, setGehalt] = useState<number | null>(null);
   const [satz, setSatz] = useState<string | null>(null);
   const [vertrag, setVertrag] = useState<Vertrag | null>(null);
+  /** Die Zahl, auf die man sich geeinigt hat: letzter Punkt im Verlauf. */
+  const [einigBei, setEinigBei] = useState<number | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const [gehenFrage, setGehenFrage] = useState(false);
@@ -147,7 +150,10 @@ export default function SpielerTisch(props: SpielerTischProps) {
         setFehler(daten.sperren?.length ? daten.sperren.map(formatNegotiationSignalLabel).join(" ") : fehlerText(daten.error));
       } else {
         setSatz(daten.satz ?? null);
-        if (daten.vertrag) setVertrag(daten.vertrag);
+        if (daten.vertrag) {
+          setVertrag(daten.vertrag);
+          setEinigBei(betrag ?? verlangt);
+        }
       }
     } catch {
       setFehler("Keine Verbindung zum Server.");
@@ -165,42 +171,48 @@ export default function SpielerTisch(props: SpielerTischProps) {
   const setzeGehalt = (x: number) => setGehalt(runde2(Math.min(max, Math.max(0.1, x))));
   const gesenkt = hoechstes != null && gebot < hoechstes - 0.005;
   const weitDrunter = verlangt != null && gebot < verlangt - 0.005;
+  /** Liegt das Angebot genau auf der Forderung, tun beide Knoepfe dasselbe: dann nur „Einschlagen“. */
+  const genau = verlangt != null && Math.abs(gebot - verlangt) < 0.005;
   const rolle = ansicht?.vertragsPunkte?.rolle ?? null;
   const ausstieg = ansicht?.vertragsPunkte?.ausstieg ?? null;
   const praemie = ansicht?.vertragsPunkte?.praemie ?? null;
-  const rolleName = rolle?.optionen.find((o) => o.key === paket?.wahl?.rolle)?.name ?? null;
+  const gewaehlteRolle = rolle?.optionen.find((o) => o.key === paket?.wahl?.rolle)?.name ?? null;
+  const rolleName = gewaehlteRolle ? rollenNameFuer(gewaehlteRolle, ansicht?.geschlecht) : null;
 
+  const ge = ansicht?.geschlecht ?? "m";
+  const t = (satz: string) => inGeschlecht(satz, ge);
   const rede = vertrag ? satz : (satz ?? (ansicht?.offen ? ansicht.eroeffnung : ansicht?.schlussSatz));
 
-  const wunschPunkt = <i className="st-wunsch" title="Sein Wunsch">★</i>;
+  const wunschPunkt = <i className="stt-wunsch" title={t("Sein Wunsch")}>★</i>;
   const knopfReihe = (titel: string, unter: ReactNode, kinder: ReactNode) => (
-    <div className="st-zeile">
-      <div className="st-zeilenkopf">
+    <div className="stt-zeile">
+      <div className="stt-zeilenkopf">
         <b>{titel}</b>
         {unter ? <small>{unter}</small> : null}
       </div>
-      <div className="st-knoepfe">{kinder}</div>
+      <div className="stt-knoepfe">{kinder}</div>
     </div>
   );
   const wahlKnopf = (key: string | number, an: boolean, inhalt: ReactNode, klick: () => void, aus = false, titel?: string) => (
-    <button key={key} type="button" className={`st-wahl${an ? " an" : ""}`} aria-pressed={an} disabled={!offen || laeuft || aus} title={titel} onClick={klick}>
+    <button key={key} type="button" className={`stt-wahl${an ? " an" : ""}`} aria-pressed={an} disabled={!offen || laeuft || aus} title={titel} onClick={klick}>
       {inhalt}
     </button>
   );
 
-  const punkte = ansicht ? [...ansicht.verlauf.map((r) => ({ name: r.fenster, verlangt: r.verlangt, gebot: r.gehalt }))].slice(-5) : [];
+  const punkte = ansicht ? ansicht.verlauf.map((r, i) => ({ name: `Runde ${i + 1}`, verlangt: r.verlangt, gebot: r.gehalt })).slice(-4) : [];
   if (ansicht && offen && verlangt != null) punkte.push({ name: "Jetzt", verlangt, gebot: runde2(gebot) });
+  if (vertrag && einigBei != null) punkte.push({ name: "Einig", verlangt: einigBei, gebot: einigBei });
 
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="st-tisch" role="dialog" aria-modal="true" aria-label={`Vertragsgespräch mit ${props.name}`} data-testid="spieler-tisch">
-      <header className="st-kopf">
+    <div className="stt-tisch" role="dialog" aria-modal="true" aria-label={`Vertragsgespräch mit ${props.name}`} data-testid="spieler-tisch">
+      <header className="stt-kopf">
         {props.logoUrl ? <img src={props.logoUrl} alt="" /> : null}
         <div>
           <small>{ansicht && ansicht.restSaisons > 1 ? "Vorzeitig verlängern" : "Verlängerung, letztes Vertragsjahr"}</small>
           <h1>{props.name}</h1>
         </div>
-        <div className="st-zurueck">
+        <div className="stt-zurueck">
           <button type="button" onClick={zu} data-testid="spieler-tisch-zu">
             {vertrag ? "Fertig" : "Zurück"}
           </button>
@@ -208,21 +220,21 @@ export default function SpielerTisch(props: SpielerTischProps) {
         </div>
       </header>
 
-      <section className="st-spieler">
-        <div className="st-bild">
+      <section className="stt-spieler">
+        <div className="stt-bild">
           {props.bildUrl ? <img src={props.bildUrl} alt={props.name} /> : <span aria-hidden="true">{props.name.slice(0, 1)}</span>}
-          <div className="st-bildfuss">
+          <div className="stt-bildfuss">
             <h2>{props.name}</h2>
             <small>{[props.klasse, props.rasse].filter(Boolean).join(", ")}</small>
           </div>
         </div>
         {ansicht?.charakter ? (
-          <p className="st-charakter">
+          <p className="stt-charakter">
             <b>{ansicht.charakter.wort}</b> {ansicht.charakter.satz}
           </p>
         ) : null}
         {ansicht ? (
-          <div className="st-geduld" data-testid="spieler-tisch-geduld">
+          <div className="stt-geduld" data-testid="spieler-tisch-geduld">
             <p>
               <span>Geduld</span>
               <b>{ansicht.geduld}</b>
@@ -234,9 +246,11 @@ export default function SpielerTisch(props: SpielerTischProps) {
               ))}
             </div>
             {offen && gesenkt ? (
-              <em>Du bietest weniger als schon einmal. Sagt er nein, kostet das {SPIELER_TISCH.kostenGesenkt} Geduldspunkte.</em>
+              <em>
+                {t("Du bietest weniger als schon einmal. Sagt er nein, kostet das")} {SPIELER_TISCH.kostenGesenkt} Geduldspunkte.
+              </em>
             ) : offen && ansicht.geduld === 1 ? (
-              <em>Noch ein Fehlgriff, und er steht auf.</em>
+              <em>{t("Noch ein Fehlgriff, und er steht auf.")}</em>
             ) : null}
           </div>
         ) : null}
@@ -247,11 +261,11 @@ export default function SpielerTisch(props: SpielerTischProps) {
         ) : null}
       </section>
 
-      <section className="st-angebot">
+      <section className="stt-angebot">
         {!ansicht || !paket ? (
-          <p className="st-leer">{fehler ?? "Er setzt sich gerade an den Tisch …"}</p>
+          <p className="stt-leer">{fehler ?? `${props.name} setzt sich gerade an den Tisch …`}</p>
         ) : vertrag ? (
-          <div className="st-fertig" data-testid="spieler-tisch-einig">
+          <div className="stt-fertig" data-testid="spieler-tisch-einig">
             <h3>Unterschrieben</h3>
             <p>
               <b>{tischGeld(vertrag.gehalt)}</b> je Saison, {saisons(vertrag.laufzeit)}
@@ -267,34 +281,34 @@ export default function SpielerTisch(props: SpielerTischProps) {
               </ul>
             ) : null}
             {ansicht.abSpieltag ? <small>Gilt ab Spieltag {ansicht.abSpieltag}.</small> : null}
-            <button type="button" className="st-haupt" onClick={zu}>
+            <button type="button" className="stt-haupt" onClick={zu}>
               Fertig
             </button>
           </div>
         ) : !ansicht.offen ? (
-          <div className="st-fertig" data-testid="spieler-tisch-absage">
-            <h3>{ansicht.grundZu === "schon_einig" ? "Ihr seid euch einig" : "Er ist aufgestanden"}</h3>
-            <p>{fehlerText(ansicht.grundZu ?? undefined)}</p>
-            {ansicht.gehenLassen ? <small>Der Vertrag läuft aus. Du kannst ihn zum Verkaufswert ziehen lassen.</small> : null}
-            <div className="st-reihe">
+          <div className="stt-fertig" data-testid="spieler-tisch-absage">
+            <h3>{ansicht.grundZu === "schon_einig" ? "Ihr seid euch einig" : t("Er ist aufgestanden")}</h3>
+            <p>{t(fehlerText(ansicht.grundZu ?? undefined))}</p>
+            {ansicht.gehenLassen ? <small>{t("Der Vertrag läuft aus. Du kannst ihn zum Verkaufswert ziehen lassen.")}</small> : null}
+            <div className="stt-reihe">
               {ansicht.gehenLassen ? (
-                <button type="button" className="st-still" disabled={laeuft} onClick={() => setGehenFrage(true)}>
+                <button type="button" className="stt-still" disabled={laeuft} onClick={() => setGehenFrage(true)}>
                   Gehen lassen
                 </button>
               ) : null}
-              <button type="button" className="st-haupt" onClick={zu}>
+              <button type="button" className="stt-haupt" onClick={zu}>
                 Zurück
               </button>
             </div>
           </div>
         ) : (
           <>
-            <div className="st-zeile">
-              <div className="st-zeilenkopf">
+            <div className="stt-zeile">
+              <div className="stt-zeilenkopf">
                 <b>Gehalt je Saison</b>
                 <small>heute {tischGeld(ansicht.heute)}</small>
               </div>
-              <div className="st-regler">
+              <div className="stt-regler">
                 <button type="button" aria-label="Weniger Gehalt" disabled={laeuft} onClick={() => setzeGehalt(gebot - 0.1)}>
                   −
                 </button>
@@ -340,7 +354,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
                         o.key,
                         paket.wahl?.rolle === o.key,
                         <>
-                          {o.name}
+                          {rollenNameFuer(o.name, ge)}
                           {o.key === rolle.erwartet && !rolle.offen ? wunschPunkt : null}
                         </>,
                         () => aendereWahl({ rolle: o.key }),
@@ -354,7 +368,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
             {ausstieg
               ? knopfReihe(
                   "Ausstiegsklausel",
-                  "für diese Summe darf er gehen",
+                  t("für diese Summe darf er gehen"),
                   <>
                     {wahlKnopf("ohne", paket.wahl?.ausstiegVielfaches == null, "keine", () => aendereWahl({ ausstiegVielfaches: null }))}
                     {[...new Set([ausstieg.wunsch, ausstieg.max])].map((v) =>
@@ -394,11 +408,11 @@ export default function SpielerTisch(props: SpielerTischProps) {
               ? knopfReihe(
                   "Werbung",
                   null,
-                  ansicht.werbeklauselWaehlbar.map((w) => wahlKnopf(w.wert, paket.werbeklausel === w.wert, WERBUNG[w.wert], () => aendere({ werbeklausel: w.wert }))),
+                  ansicht.werbeklauselWaehlbar.map((w) => wahlKnopf(w.wert, paket.werbeklausel === w.wert, t(WERBUNG[w.wert]), () => aendere({ werbeklausel: w.wert }))),
                 )
               : null}
 
-            <div className="st-summe">
+            <div className="stt-summe">
               <div>
                 <small>Dein Angebot</small>
                 <b>
@@ -408,44 +422,46 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 {faktor !== 1 ? <small>Mit der Werbung stehen {tischGeld(runde2(gebot * faktor))} im Vertrag.</small> : null}
                 {ansicht.abSpieltag ? <small>Gilt ab Spieltag {ansicht.abSpieltag}.</small> : null}
               </div>
-              <div className="st-verlangt">
-                <small>Er verlangt gerade</small>
+              <div className="stt-verlangt">
+                <small>{t("Er verlangt gerade")}</small>
                 <b data-testid="spieler-tisch-verlangt">{verlangt != null ? tischGeld(verlangt) : "…"}</b>
               </div>
             </div>
             {fehler || gesperrt.length ? (
-              <p className="st-fehler" role="alert">
-                {fehler ?? gesperrt.map(formatNegotiationSignalLabel).join(" ")}
+              <p className="stt-fehler" role="alert">
+                {fehler ? t(fehler) : gesperrt.map(formatNegotiationSignalLabel).join(" ")}
               </p>
             ) : null}
-            <div className="st-reihe">
+            <div className="stt-reihe">
               {ansicht.gehenLassen ? (
-                <button type="button" className="st-still" disabled={laeuft} onClick={() => setGehenFrage(true)}>
+                <button type="button" className="stt-still" disabled={laeuft} onClick={() => setGehenFrage(true)}>
                   Gehen lassen
                 </button>
               ) : null}
-              <button type="button" className="st-einschlagen" disabled={laeuft || verlangt == null || gesperrt.length > 0} onClick={() => void biete(null)} data-testid="spieler-tisch-einschlagen">
+              <button type="button" className={genau ? "stt-haupt" : "stt-einschlagen"} disabled={laeuft || verlangt == null || gesperrt.length > 0} onClick={() => void biete(null)} data-testid="spieler-tisch-einschlagen">
                 Einschlagen
                 <small>
                   {verlangt != null ? tischGeld(verlangt) : ""}, {saisons(paket.laufzeit)}
                 </small>
               </button>
-              <button type="button" className="st-haupt" disabled={laeuft || gesperrt.length > 0} onClick={() => void biete(runde2(gebot))} data-testid="spieler-tisch-bieten">
-                Angebot hinlegen
-                <small>{gesenkt ? `bei Nein −${SPIELER_TISCH.kostenGesenkt} Geduld` : weitDrunter ? "unter seiner Forderung kostet Geduld" : "er sagt Ja"}</small>
-              </button>
+              {genau ? null : (
+                <button type="button" className="stt-haupt" disabled={laeuft || gesperrt.length > 0} onClick={() => void biete(runde2(gebot))} data-testid="spieler-tisch-bieten">
+                  Angebot hinlegen
+                  <small>{gesenkt ? `bei Nein −${SPIELER_TISCH.kostenGesenkt} Geduld` : weitDrunter ? t("unter seiner Forderung kostet Geduld") : t("mehr, als er verlangt")}</small>
+                </button>
+              )}
             </div>
           </>
         )}
         {gehenFrage && ansicht?.gehenLassen ? (
-          <div className="st-frage" role="alertdialog" aria-label="Gehen lassen">
+          <div className="stt-frage" role="alertdialog" aria-label="Gehen lassen">
             <p>
               {props.name} gehen lassen?
               {ansicht.gehenLassen.verkaufswert != null ? ` Du bekommst ${tischGeld(ansicht.gehenLassen.verkaufswert)}.` : ""} Das lässt sich nicht zurücknehmen.
             </p>
             <button
               type="button"
-              className="st-haupt"
+              className="stt-haupt"
               disabled={laeuft}
               onClick={async () => {
                 setLaeuft(true);
@@ -457,19 +473,19 @@ export default function SpielerTisch(props: SpielerTischProps) {
             >
               Ja, gehen lassen
             </button>
-            <button type="button" className="st-still" onClick={() => setGehenFrage(false)}>
+            <button type="button" className="stt-still" onClick={() => setGehenFrage(false)}>
               Doch nicht
             </button>
           </div>
         ) : null}
       </section>
 
-      <aside className="st-neben">
+      <aside className="stt-neben">
         <h3>So lief das Gespräch</h3>
-        {punkte.length ? <Verlauf punkte={punkte} heute={ansicht?.heute ?? 0} /> : <p className="st-leer">Noch kein Angebot auf dem Tisch.</p>}
-        <h3>Was für ihn zählt</h3>
+        {punkte.length ? <Verlauf punkte={punkte} heute={ansicht?.heute ?? 0} erVerlangt={t("Er verlangt")} /> : <p className="stt-leer">Noch kein Angebot auf dem Tisch.</p>}
+        <h3>{t("Was für ihn zählt")}</h3>
         {ansicht?.gruende.length ? (
-          <ul className="st-gruende" data-testid="spieler-tisch-gruende">
+          <ul className="stt-gruende" data-testid="spieler-tisch-gruende">
             {ansicht.gruende.map((g) => (
               <li key={g.satz} className={g.dafuer ? "dafuer" : "dagegen"}>
                 {g.satz}
@@ -477,14 +493,14 @@ export default function SpielerTisch(props: SpielerTischProps) {
             ))}
           </ul>
         ) : (
-          <p className="st-leer">Nichts Besonderes. Es geht ums Geld.</p>
+          <p className="stt-leer">Nichts Besonderes. Es geht ums Geld.</p>
         )}
         <h3>Dein Klub</h3>
         <dl>
           {ansicht ? (
             <>
-              <dt>Gehalt heute</dt>
-              <dd>{tischGeld(ansicht.heute)}</dd>
+              <dt>{vertrag ? "Gehalt neu" : "Gehalt heute"}</dt>
+              <dd>{tischGeld(vertrag ? vertrag.gehalt : ansicht.heute)}</dd>
               {ansicht.marktwert != null ? (
                 <>
                   <dt>Marktwert</dt>
@@ -500,7 +516,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 </>
               ) : null}
               <dt>Vertrag noch</dt>
-              <dd>{ansicht.restSaisons <= 1 ? "diese Saison" : saisons(ansicht.restSaisons)}</dd>
+              <dd>{vertrag ? saisons(vertrag.laufzeit) : ansicht.restSaisons <= 1 ? "diese Saison" : saisons(ansicht.restSaisons)}</dd>
               <dt>Gespräch</dt>
               <dd>{ansicht.fenster}</dd>
             </>
@@ -513,7 +529,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
 }
 
 /** Zwei Linien: was er verlangte und was geboten wurde. Nur Zahlen, die auf dem Tisch lagen. */
-function Verlauf({ punkte, heute }: { punkte: Array<{ name: string; verlangt: number; gebot: number }>; heute: number }) {
+function Verlauf({ punkte, heute, erVerlangt }: { punkte: Array<{ name: string; verlangt: number; gebot: number }>; heute: number; erVerlangt: string }) {
   const werte = punkte.flatMap((p) => [p.verlangt, p.gebot]).concat(heute);
   const oben = Math.max(...werte);
   const unten = Math.min(...werte);
@@ -521,9 +537,9 @@ function Verlauf({ punkte, heute }: { punkte: Array<{ name: string; verlangt: nu
   const y = (v: number) => (oben === unten ? 80 : 30 + ((oben - v) / (oben - unten)) * 95);
   const linie = (feld: "verlangt" | "gebot") => punkte.map((p, i) => `${x(i)},${y(p[feld])}`).join(" ");
   return (
-    <div className="st-verlauf">
+    <div className="stt-verlauf">
       <p>
-        <span className="er">Er verlangt</span>
+        <span className="er">{erVerlangt}</span>
         <span className="du">Du bietest</span>
       </p>
       <svg viewBox="0 0 300 165" role="img" aria-label={punkte.map((p) => `${p.name}: verlangt ${tischGeld(p.verlangt)}, geboten ${tischGeld(p.gebot)}`).join("; ")}>

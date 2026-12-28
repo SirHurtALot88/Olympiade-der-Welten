@@ -6,20 +6,44 @@
 import type { GameState, KaderRolle, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { istOffenePraemie, rechneVertragsPunkte } from "@/lib/contracts/vertrags-punkte-rechnung";
 import type { VertragsPunkteAnsicht, VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
-import { hatEgoAnspruch, nimmtTieferRolleGelassen, rolleMitEgo, rolleNachRang } from "@/lib/market/kaderrolle";
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
+import { hatEgoAnspruch, nimmtTieferRolleGelassen, rolleMitEgo, rolleNachRang, rollenIndex } from "@/lib/market/kaderrolle";
 import { ausstiegVielfachesBegrenzen } from "@/lib/market/klauseln";
 import { ausstiegBasisFuer, ausstiegGilt, ausstiegWunschFuer, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
+import { einsaetzeDieserSaison } from "@/lib/morale/einsaetze-saison";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { vertragsPunkteAktivFuer } from "@/lib/resolve/vertrags-punkte";
 import { verhandlungKlauselnAktivFuer } from "@/lib/resolve/verhandlung-klauseln";
 import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
+import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 
 /** Unter diese Kadergroesse rechnet die erwartete Rolle nicht: im halbleeren Kader waere sonst jeder „Star“. */
 export const MINDEST_BEZUGSKADER = 12;
 
-/** Die Rolle, die er in diesem Kader erwartet: Rang nach Staerke, Egomanen und Ehrgeizige eine Stufe hoeher (wie beim Kauf). */
+/** Die Zahl, die man als Staerke sieht („Platz 2 von 12“ am Tisch und in der Akte). */
+const sichtbareStaerke = (p: Player) => p.ovr ?? p.rating ?? 0;
+
+/** Regelmaessig heisst wie beim Grund „spielt hier regelmaessig“ (Zwei Ja): ab 5 gewerteten Spieltagen mindestens jeder zweite. */
+function spieltRegelmaessig(gameState: GameState, playerId: string): boolean {
+  const gewertet = gebuchteSpieltage(gameState);
+  const einsaetze = einsaetzeDieserSaison((gameState.playerFormState ?? []).find((z) => z.playerId === playerId), gameState.season.id);
+  return einsaetze != null && gewertet >= 5 && einsaetze / gewertet >= 0.5;
+}
+
+/**
+ * Die Rolle, die er in diesem Kader erwartet: Rang nach Staerke, Egomanen und Ehrgeizige eine Stufe hoeher (wie beim Kauf).
+ * Mit dem Spieler-Tisch (nur Spiele mit dem Teil, 28.12.) gilt fuer Tisch, Brief und Akte: Staerke ist die Zahl, die man sieht,
+ * und wer regelmaessig spielt, erwartet mindestens Rotation.
+ */
 export function erwarteteRolleImTeam(gameState: GameState, teamId: string, player: Player): KaderRolle {
+  if (spielerTischAktiv(gameState)) {
+    const imKader = new Set(gameState.rosters.filter((e) => e.teamId === teamId && e.playerId !== player.id).map((e) => e.playerId));
+    const andere = gameState.players.filter((p) => imKader.has(p.id));
+    const rang = andere.filter((p) => sichtbareStaerke(p) > sichtbareStaerke(player)).length + 1;
+    const nachRang = rolleMitEgo(rolleNachRang(rang, Math.max(MINDEST_BEZUGSKADER, andere.length + 1)), hatEgoAnspruch(player));
+    return spieltRegelmaessig(gameState, player.id) && rollenIndex(nachRang) > rollenIndex("rotation") ? "rotation" : nachRang;
+  }
   const eigener = gameState.rosters.find((e) => e.teamId === teamId && e.playerId === player.id) ?? null;
   const staerke = getPlayerRosterStrength(player, eigener);
   let besser = 0;

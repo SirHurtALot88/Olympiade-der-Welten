@@ -6,6 +6,7 @@
  *
  * Eine Rechnung fuer Mensch und KI. Rein, ohne Zufall.
  */
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import { erwarteteRolleImTeam, MINDEST_BEZUGSKADER } from "@/lib/contracts/tisch-vertragspunkte";
 import type { GameState, KaderRolle, Player, RollenVersprechen, RosterEntry } from "@/lib/data/olyDataTypes";
 import { aufgestelltAm } from "@/lib/ereignisse/helfer";
@@ -88,6 +89,7 @@ export function stelleRollenSicher<T extends GameState>(gameState: T): T {
       });
       staerken.set(eintrag.teamId, kader);
     }
+    if (spielerTischAktiv(gameState)) return erwarteteRolleImTeam(gameState, eintrag.teamId, player);
     const eigene = getPlayerRosterStrength(player, eintrag);
     const besser = kader.filter((s) => s > eigene).length;
     return rolleMitEgo(rolleNachRang(besser + 1, Math.max(MINDEST_BEZUGSKADER, kader.length)), hatEgoAnspruch(player));

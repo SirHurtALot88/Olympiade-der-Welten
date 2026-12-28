@@ -288,7 +288,7 @@ Heimkehr zum Herzensklub, Treue und Wanderlust. Regeltext in `docs/regeln/herz.m
 
 ## Teil `spieler-tisch` (28.12.)
 
-Verlängern über mehrere Runden. Bisher nur der Rechenkern, Regeltext in `docs/regeln/spieler-tisch.md`.
+Verlängern über mehrere Runden am Tisch, Regeltext in `docs/regeln/spieler-tisch.md`.
 
 ## Teil `gespraech-zwei` (Lebendige Welt Schritt 5 „Das Gespräch“, 28.12., Rechnung)
 

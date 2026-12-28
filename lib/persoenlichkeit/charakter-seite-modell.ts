@@ -7,6 +7,8 @@
  *             Aus fremden Charakterwerten wird hier NICHTS gerechnet (ein Test prueft das), verglichen werden nur UNSERE Werte mit dem bekannten Begriff.
  * Gezeigt = gebucht: Werte, Begriffe, Passung, Rolle, Kapitaen, Wirkungen und Sichtbarkeit kommen aus denselben Funktionen, die das Spiel benutzt.
  */
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
+import { erwarteteRolleImTeam } from "@/lib/contracts/tisch-vertragspunkte";
 import type { GameState, KaderRolle, Player } from "@/lib/data/olyDataTypes";
 import {
   beziehungenVon,
@@ -289,7 +291,7 @@ function eigenSicht(
   const andere = kader.filter((s) => s.id !== player.id).map((s) => getPlayerRosterStrength(s, gameState.rosters.find((r) => r.playerId === s.id) ?? null));
   const rang = andere.filter((w) => w > staerke).length + 1;
   const ausStaerke = rolleNachRang(rang, andere.length + 1);
-  const rolleKey = rolleMitEgo(ausStaerke, hatEgoAnspruch(player));
+  const rolleKey = spielerTischAktiv(gameState) ? erwarteteRolleImTeam(gameState, teamId, player) : rolleMitEgo(ausStaerke, hatEgoAnspruch(player));
   const rolleName = (k: KaderRolle) => rollenNameFuer(rollenInfo(k).name, data.gender ?? null);
   const einsatz = einsaetzeVon(gameState, ppReihe);
   const zusageKey = eintrag?.promisedRole ? ZUSAGE[eintrag.promisedRole] ?? null : null;
