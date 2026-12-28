@@ -58,7 +58,7 @@ object WidgetBauer {
         val n = anzahl(art, hoeheDp)
         // Halbe Seite: Link-Zeile nur, wenn neben den Zeilen noch Platz ist; die Überschriften führen ohnehin zum Forecast.
         val links = ganz || (hoeheDp != null && hoeheDp >= 115 + 48 + n * 97)
-        v.setTextViewText(R.id.stand, if (daten == null) "lädt …" else (if (offline) "offline · " else "") + "Stand " + Text.uhrzeit(daten.stand))
+        v.setTextViewText(R.id.stand, if (daten == null) "lädt …" else (if (offline) "offline · " else "") + "Stand " + Text.uhrzeit(daten.stand) + " · v" + version(c))
         v.setOnClickPendingIntent(R.id.stand, aktualisieren(c, art, widgetId))
         v.setOnClickPendingIntent(R.id.kopf, ranking(c, zugang.rankingUrl, code(art, widgetId, 900)))
         v.setViewVisibility(R.id.knopf, if (ganz) View.VISIBLE else View.GONE)
@@ -119,6 +119,10 @@ object WidgetBauer {
             r.datum + (if (r.abstand.isNotBlank()) " · " + r.abstand else ""), "https://store.steampowered.com/app/${r.appid}/"))
         return z
     }
+
+    /** Letzte Stelle der Versionsnummer (= CI-Laufnummer), damit man alte und neue App am Widget unterscheidet. */
+    private fun version(c: Context): String =
+        runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName?.substringAfterLast('.') }.getOrNull() ?: "?"
 
     private fun leer(c: Context, text: String) = RemoteViews(c.packageName, R.layout.row_leer).apply { setTextViewText(R.id.text, text) }
 

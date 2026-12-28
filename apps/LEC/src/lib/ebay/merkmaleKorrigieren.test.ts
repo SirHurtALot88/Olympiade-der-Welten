@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildReviseMerkmale, diffMerkmale, gleicheMerkmale, mitUrsprungsland, parseMerkmale, sollMerkmale, type KatalogLeicht, type Merkmal } from "./merkmaleKorrigieren";
+import { nameAusTitel, buildReviseMerkmale, diffMerkmale, gleicheMerkmale, mitUrsprungsland, parseMerkmale, sollMerkmale, type KatalogLeicht, type Merkmal } from "./merkmaleKorrigieren";
 
 const referenz: Merkmal[] = [
   { name: "Spiel", werte: ["Yu-Gi-Oh! TCG"] },
@@ -39,13 +39,32 @@ describe("sollMerkmale", () => {
   it("lässt unklare Karten unberührt", () => {
     expect(sollMerkmale({ titel: "Yu-Gi-Oh! RA05-DE033 Sternenstaubdrache Ultra Rare NM 1st", ist, referenz, katalog }).status).toBe("unklar");
     expect(sollMerkmale({ titel: "Yu-Gi-Oh! ZZZZ-DE001 Foo Ultra Rare NM 1st", ist, referenz, katalog }).status).toBe("unklar");
-    expect(sollMerkmale({ titel: "Yu-Gi-Oh! RA05-DE033 Urerz Drache Ätherberyll NM 1st", ist, referenz, katalog }).status).toBe("unklar");
   });
   it("Pokémon: nur Ursprungsland, nichts sonst; Zubehör wird ausgelassen", () => {
     const p = sollMerkmale({ titel: "Pokemon 086/189 Guardevoir ex Holo NM DE", ist, referenz, katalog });
     expect(p.status).toBe("nur_ursprung");
     expect(p.soll).toEqual([...ist, { name: "Ursprungsland", werte: ["Belgien"] }]);
     expect(sollMerkmale({ titel: "Space Hulk Todesengel Kartenspiel", ist, referenz, katalog }).status).toBe("ausgelassen");
+  });
+});
+
+describe("Name ohne deutschen Katalogeintrag", () => {
+  it("nimmt den Namen aus dem Titel", () => {
+    expect(nameAusTitel("Yu-Gi-Oh! DUAD-DE035 Urerz Drache Nieder-Berzelius Ultra Rare NM 1st", "DUAD-DE035", "Ultra Rare")).toBe("Urerz Drache Nieder-Berzelius");
+    expect(nameAusTitel("3x Yu-Gi-Oh! RA03-DE266 Palladiumorakel Mahad 25th QCSCR NM 1st", "RA03-DE266", "Quarter Century Secret Rare")).toBe("Palladiumorakel Mahad");
+    const k: KatalogLeicht = { namen: new Map([["DUAD-EN035", { en: "Primite Dragon Nether Berzelius", de: null }]]), details: new Map([["DUAD-EN035", { set: "x", kartentyp: "Fusion Monster", attribut: "DARK", monstertyp: "Dragon", stufe: 8, atk: 1600, def: 0 }]]) };
+    const s = sollMerkmale({ titel: "Yu-Gi-Oh! DUAD-DE035 Urerz Drache Nieder-Berzelius Ultra Rare NM 1st", ist: [], referenz, katalog: k });
+    expect(s.soll!.find((m) => m.name === "Kartenname")!.werte).toEqual(["Urerz Drache Nieder-Berzelius"]);
+  });
+});
+
+describe("alte Titel ohne Seltenheit oder Auflage", () => {
+  it("behält die Seltenheit des Angebots und setzt unlimitiert ohne 1st", () => {
+    const s = sollMerkmale({ titel: "Yu-Gi-Oh! RA05-DE033 Urerz Drache Ätherberyll NM", ist: [{ name: "Seltenheit", werte: ["Ultra Rare"] }], referenz, katalog });
+    expect(s.status).toBe("korrigieren");
+    const m = Object.fromEntries(s.soll!.map((x) => [x.name, x.werte]));
+    expect(m.Seltenheit).toEqual(["Ultra Rare"]);
+    expect(m.Besonderheiten).toBeUndefined();
   });
 });
 
