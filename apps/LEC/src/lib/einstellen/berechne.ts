@@ -94,10 +94,14 @@ export async function berechneKarten(karten: KarteIn[]) {
 
     const namen = katalog.namen.get(toEnglishSetCode(code)) ?? null;
     const englisch = /-EN/i.test(code);
-    const name = text(k.name) || (englisch ? namen?.en : namen?.de ?? namen?.en) || "";
-    if (!text(k.name) && !name) hinweise.push("Kartenname unbekannt: bitte vom Foto übernehmen.");
-    if (text(k.name) && namen?.de && !englisch && text(k.name).toLowerCase() !== namen.de.toLowerCase())
-      hinweise.push(`Name auf dem Foto weicht von YGOPRODeck ab („${namen.de}“): Code und Name prüfen.`);
+    // Der Katalogname zum Code gilt (Chris 28.12.: „übernimm den Text wie vorgegeben, nicht wie auf dem Bild erkannt“). Der Fotoname bleibt nur, wenn der Katalog den Code nicht kennt.
+    const fotoName = text(k.name);
+    const katalogName = englisch ? namen?.en : namen?.de ?? namen?.en;
+    const name = katalogName || fotoName || "";
+    if (!name) hinweise.push("Kartenname unbekannt: bitte vom Foto übernehmen.");
+    const norm = (x: string) => x.toLowerCase().replace(/[^a-zäöüß0-9]/g, "");
+    if (fotoName && katalogName && norm(fotoName) !== norm(katalogName) && !norm(katalogName).includes(norm(fotoName)) && !norm(fotoName).includes(norm(katalogName)))
+      hinweise.push(`Der Name auf dem Foto („${fotoName}“) ist ein ganz anderer als der Katalogname zum Code („${katalogName}“): Code vermutlich falsch gelesen, bitte prüfen. Übernommen ist der Katalogname.`);
     const titel = baueTitel({ code, name: name || "<Name>", seltenheit: seltenheitName ?? "<Seltenheit>", zustand, auflage: auflageVon(k.auflage), pack });
 
     const erzwungen = Number(k.cmProdukt);

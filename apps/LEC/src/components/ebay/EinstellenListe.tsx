@@ -4,6 +4,7 @@ import { useState } from "react";
 
 export interface EntwurfAnsicht {
   id: string;
+  updatedAt?: string | Date;
   status: "entwurf" | "geprueft" | "sendet" | "gesendet" | "fehler" | "verworfen";
   code: string;
   name: string;
@@ -49,6 +50,7 @@ const zahl2 = (v: number | null | undefined) => (v == null ? "–" : v.toFixed(2
 
 const eur = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
 const STATUS: Record<string, string> = { entwurf: "Entwurf", geprueft: "Geprüft, bereit zur Freigabe", sendet: "Wird gesendet …", gesendet: "Eingestellt", fehler: "Fehler", verworfen: "Verworfen" };
+const SELTENHEITEN = ["Common", "Rare", "Super Rare", "Ultra Rare", "Ultimate Rare", "Secret Rare", "Platinum Secret Rare", "Quarter Century Secret Rare", "Collectors Rare", "Prismatic Collectors Rare", "Prismatic Secret Rare", "Starlight Rare", "Gold Rare", "Premium Gold Rare", "Ghost Rare", "Starfoil Rare", "Mosaic Rare", "Shatterfoil Rare", "Duel Terminal Rare"];
 const FELDNAMEN: Record<string, string> = { code: "Set-Code", seltenheit: "Seltenheit", name: "Name", auflage: "Auflage", zustand: "Zustand", menge: "Menge", pack: "Packgröße" };
 
 async function api(id: string, aktion: string, extra: object = {}) {
@@ -121,6 +123,14 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
       neuLaden();
     });
 
+  /** Seltenheit wählen: Feld und Titel ändern sich zusammen (Chris 28.12.), Titel und Seltenheit dürfen nie auseinanderlaufen. */
+  const seltenheitsListe = [...new Set(["", ...(e.merkmale?.alternativen ?? []).map((a) => a.seltenheit ?? "").filter(Boolean), ...SELTENHEITEN, seltenheit])];
+  const waehleSeltenheit = (neu: string) => {
+    const alt = seltenheit;
+    setSeltenheit(neu);
+    if (alt && neu && titel.includes(alt)) setTitel(titel.replace(alt, neu));
+  };
+
   /** Preis in Euro-Schritten, immer auf ,99 (Chris 28.12.). */
   const stufePreis = (d: number) => {
     const jetzt = Number(preis.replace(",", "."));
@@ -144,7 +154,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
           <p className="bst-sub">kein Foto</p>
         )}
       </div>
-      <div>
+      <div style={{ minWidth: 0 }}>
         <p className="bst-sub" style={{ margin: 0 }}>
           {STATUS[e.status]} · {e.code} · {e.merkmale?.steuer?.topf ?? ""}
         </p>
@@ -175,7 +185,14 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
             </select>
           </label>
           <label style={markiert("seltenheit") ? { outline: "2px solid #d29922" } : undefined}>
-            Seltenheit <input value={seltenheit} onChange={(ev) => setSeltenheit(ev.target.value)} size={16} />
+            Seltenheit{" "}
+            <select value={seltenheit} onChange={(ev) => waehleSeltenheit(ev.target.value)}>
+              {seltenheitsListe.map((x) => (
+                <option key={x} value={x}>
+                  {x || "– wählen –"}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             EK € (nie geschätzt) <input value={ek} onChange={(ev) => setEk(ev.target.value)} size={6} placeholder="leer" />
@@ -284,7 +301,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
           </details>
         )}
         {e.hinweise.map((h) => (
-          <p key={h} className="bst-sub" style={{ margin: "4px 0 0" }}>
+          <p key={h} className="bst-sub" style={{ margin: "4px 0 0", overflowWrap: "anywhere", whiteSpace: "normal" }}>
             {h}
           </p>
         ))}
@@ -400,7 +417,7 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
       {offen.length === 0 && <p className="bst-sub">Keine offenen Entwürfe. Fotos in den Dropbox-Ordner legen und Claude bitten, sie abzulesen.</p>}
       {offen.map((e) => (
         <Karte
-          key={e.id}
+          key={`${e.id}-${e.updatedAt ? new Date(e.updatedAt).getTime() : 0}`}
           e={e}
           gewaehlt={auswahl.has(e.id)}
           wahl={(v) => setAuswahl((s) => {
