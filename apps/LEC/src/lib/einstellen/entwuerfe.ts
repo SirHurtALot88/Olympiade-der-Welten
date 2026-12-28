@@ -453,7 +453,7 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
   if (e.status === "gesendet") return { ok: true, itemId: e.ebayItemId ?? undefined, meldung: "Schon eingestellt." };
   if (e.status !== "geprueft") return { ok: false, meldung: "Erst prüfen: nur geprüfte Entwürfe lassen sich einstellen." };
   if (e.pruefStand !== pruefStandVon(e)) return { ok: false, meldung: "Der Entwurf wurde nach dem Prüfen geändert. Bitte noch einmal prüfen." };
-  const schon = json<unknown[]>(e.schonDa, []);
+  const schon = json<{ ebayAktiv?: boolean }[]>(e.schonDa, []).filter((a) => a.ebayAktiv === true);
   if (schon.length > 0 && !trotzdemNeu) return { ok: false, meldung: "Diese Karte gibt es schon. Besser die Menge am bestehenden Artikel erhöhen; sonst ausdrücklich „trotzdem neues Angebot“ bestätigen." };
   const claim = await prisma.einstellEntwurf.updateMany({ where: { id, status: "geprueft", pruefStand: e.pruefStand }, data: { status: "sendet" } });
   if (claim.count !== 1) return { ok: false, meldung: "Wird gerade eingestellt oder wurde geändert." };
@@ -495,7 +495,7 @@ export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Pr
   if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: true };
   const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined }])).karten[0] as Record<string, unknown>;
   if (r.fehler) return { ok: false, meldung: String(r.fehler) };
-  const mine = (h: string) => h.startsWith("Den Namen „") || h.startsWith("Seltenheit nicht sicher") || h.startsWith("Der Name auf dem Foto") || h.startsWith("Name auf dem Foto weicht");
+  const mine = (h: string) => h.startsWith("Gibt es schon") || h.startsWith("Früher eingestellt") || h.startsWith("War schon einmal eingestellt") || h.startsWith("Bei eBay aktiv in anderer Packgröße") || h.startsWith("Den Namen „") || h.startsWith("Seltenheit nicht sicher") || h.startsWith("Der Name auf dem Foto") || h.startsWith("Name auf dem Foto weicht");
   const neu = (r.hinweise as string[]).filter(mine);
   const alt = json<string[]>(e.hinweise, []).filter((h) => !mine(h));
   // Katalogname zum Code gilt (Chris 28.12.): Name und Titel nachziehen.
@@ -506,7 +506,7 @@ export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Pr
   if (r.seltenheitUnsicher) unsicher.add("seltenheit");
   await prisma.einstellEntwurf.update({
     where: { id },
-    data: { ...(nameNeu ? { name: nameNeu, titel: e.titel.includes(e.name) ? e.titel.replace(e.name, nameNeu) : e.titel } : {}), hinweise: JSON.stringify([...alt, ...neu]), unsicher: JSON.stringify([...unsicher]), merkmale: JSON.stringify({ ...mk, alternativen: r.alternativen, cardmarket: mk.cardmarket ?? r.cardmarket }) },
+    data: { schonDa: JSON.stringify(r.schonDa ?? []), ...(nameNeu ? { name: nameNeu, titel: e.titel.includes(e.name) ? e.titel.replace(e.name, nameNeu) : e.titel } : {}), hinweise: JSON.stringify([...alt, ...neu]), unsicher: JSON.stringify([...unsicher]), merkmale: JSON.stringify({ ...mk, alternativen: r.alternativen, cardmarket: mk.cardmarket ?? r.cardmarket }) },
   });
   return { ok: true };
 }
