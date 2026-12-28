@@ -40,6 +40,7 @@ import { zuHabenWochenSatz } from "@/lib/market/zu-haben";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
+import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { pronomen } from "@/lib/text/pronomen";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 
@@ -176,6 +177,34 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const angeboteSpieler = angebot ? spielerVon.get(angebot.playerId) : null;
   const bieter = angebot?.kaeuferTeamId ? teamVon.get(angebot.kaeuferTeamId) : null;
   const zumFertig = () => void fertig.melde(halt.woche.nr, true, halt.marktRunde);
+  // „Die KI soll das machen“: mit `kiFensterPlan` erst die Angebote an mich beantworten, dann fertig. Ohne den Stempel wie bisher nur fertig.
+  const kiAntwortet = kiFensterPlanAktivFuer(gameState);
+  const kiUebernimmt = async () => {
+    if (kiAntwortet) {
+      setLaeuft(true);
+      setMeldung(null);
+      try {
+        const antwort = await fetch("/api/transfermarkt/ki-antwortet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(withRoomContextBody({ saveId, teamId, activeManagerTeamId: teamId }, roomContext ?? readFoundationRoomContextFromLocation())),
+        });
+        const daten = (await antwort.json().catch(() => ({}))) as { ok?: boolean; meldung?: string };
+        await laden();
+        setNeuLaden((n) => n + 1);
+        if (!antwort.ok || !daten.ok) {
+          setMeldung(daten.meldung ?? "Das hat nicht geklappt.");
+          return;
+        }
+      } catch {
+        setMeldung("Keine Verbindung zum Server.");
+        return;
+      } finally {
+        setLaeuft(false);
+      }
+    }
+    zumFertig();
+  };
   // MARKTRUNDEN (K4): die Woche läuft in drei Runden; rechts stehen die Runden, auf der Fläche die Bewegungen und meine Gebote.
   const runde = halt.marktRunde ?? null;
   const feedZeilen = useMemo(() => (runde == null ? [] : marktBewegungen(gameState, teamId, runde)), [gameState, teamId, runde]);
@@ -426,7 +455,14 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
         )
       }
       nichtsTun={{ bild: assistentinPortrait(gameState), satz: `${bleibt}Kaufen tue ich ohne dich nichts.` }}
-      kiKnopf={{ label: "Die KI soll das machen", onClick: zumFertig, gesperrt: laeuft || fertig.laeuft }}
+      kiKnopf={{
+        label: "Die KI soll das machen",
+        onClick: () => void kiUebernimmt(),
+        gesperrt: laeuft || fertig.laeuft,
+        satz: kiAntwortet
+          ? "Sie beantwortet die Angebote an dich wie ein anderer Klub (annehmen, mehr fordern oder absagen) und macht weiter. Kaufen, Gespräche und Bestätigungen bleiben bei dir."
+          : "Macht nur weiter. Offene Angebote bleiben liegen.",
+      }}
       spaltenRaster={zuHaben ? "minmax(0, 1fr) minmax(0, 2.2fr)" : "minmax(0, 1fr) minmax(0, 2.1fr)"}
       spalte={
         <section className="dpre-kader">

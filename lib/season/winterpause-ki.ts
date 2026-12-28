@@ -17,16 +17,11 @@ import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { kasseVorSpieltagsbuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import type { WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
 import { istKleineAnfrage } from "@/lib/foundation/saison-woche/winterpause-brett";
-import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { akzeptiereAbschluss } from "@/lib/market/abschluss-ausfuehrung";
 import { angebotBestaetigungFehlt, gespraechOffen } from "@/lib/market/abschluss-bestaetigung";
 import { angeboteDerSaison, angebotLebt } from "@/lib/market/angebot-lesen";
-import {
-  antworteAlsVerkaeufer,
-  antworteAufGegenforderung,
-  antwortDerVerkaeuferKi,
-  legeAngebotAn,
-} from "@/lib/market/angebot-vorgang";
+import { antworteAufGegenforderung, legeAngebotAn } from "@/lib/market/angebot-vorgang";
+import { kiBeantwortetAnfragen, sichtAlsKi } from "@/lib/market/ki-antwortet-angebote";
 import { kiEroeffnung } from "@/lib/market/ki-kaeufer";
 import { spielerGespraechRunde } from "@/lib/market/spieler-gespraech";
 import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
@@ -39,23 +34,6 @@ export const KI_KAUFT_BIS = 1.15;
 
 type Eingabe = { saveId: string; persistence: PersistenceService; teamId: string; woche: WinterWoche };
 
-/** Nur zum Rechnen: das Team erscheint als KI-Klub. */
-function sichtAlsKi(gameState: GameState, teamId: string): GameState {
-  const settings = getTeamControlSettings(gameState, teamId);
-  if (!settings) return gameState;
-  return {
-    ...gameState,
-    teams: gameState.teams.map((t) => (t.teamId === teamId ? { ...t, humanControlled: false } : t)),
-    seasonState: {
-      ...gameState.seasonState,
-      teamControlSettings: {
-        ...gameState.seasonState.teamControlSettings,
-        [teamId]: { ...settings, controlMode: "ai", aiTransferPreviewEnabled: true, aiSellPreviewEnabled: true },
-      },
-    },
-  };
-}
-
 function aendere(eingabe: Eingabe, wandle: (stand: GameState) => GameState): void {
   const save = eingabe.persistence.getSaveById(eingabe.saveId);
   if (!save) return;
@@ -65,29 +43,15 @@ function aendere(eingabe: Eingabe, wandle: (stand: GameState) => GameState): voi
 
 /** Anfragen für eigene Spieler und Gegenforderungen auf eigene Gebote. Kleine Anfragen überlässt sie der Assistentin. */
 function antworte(gameState: GameState, saveId: string, teamId: string): GameState {
-  let stand = gameState;
+  let stand = kiBeantwortetAnfragen(gameState, saveId, teamId, istKleineAnfrage).gameState;
   for (const angebot of angeboteDerSaison(gameState)) {
-    if (angebot.verkaeuferTeamId === teamId && angebot.status === "offen" && !istKleineAnfrage(stand, angebot)) {
-      const urteil = antwortDerVerkaeuferKi(stand, angebot, saveId);
-      const ergebnis = antworteAlsVerkaeufer(
-        stand,
-        teamId,
-        angebot.id,
-        urteil.status === "angenommen"
-          ? { art: "annehmen" }
-          : urteil.status === "gegenforderung" && urteil.gegenBetrag != null && urteil.gegenBetrag > angebot.betrag
-            ? { art: "gegenfordern", betrag: urteil.gegenBetrag }
-            : { art: "ablehnen" },
-      );
-      if (ergebnis.ok) stand = ergebnis.gameState;
-    } else if (angebot.kaeuferTeamId === teamId && angebot.status === "gegenforderung") {
-      const spieler = stand.players.find((p) => p.id === angebot.playerId);
-      const mw = spieler ? marktwertFuer(stand, spieler) : 0;
-      const zahlt = (angebot.gegenBetrag ?? Infinity) <= mw * KI_KAUFT_BIS;
-      let ergebnis = antworteAufGegenforderung(stand, teamId, angebot.id, zahlt ? "annehmen" : "ablehnen");
-      if (!ergebnis.ok && zahlt) ergebnis = antworteAufGegenforderung(stand, teamId, angebot.id, "ablehnen");
-      if (ergebnis.ok) stand = ergebnis.gameState;
-    }
+    if (angebot.kaeuferTeamId !== teamId || angebot.status !== "gegenforderung") continue;
+    const spieler = stand.players.find((p) => p.id === angebot.playerId);
+    const mw = spieler ? marktwertFuer(stand, spieler) : 0;
+    const zahlt = (angebot.gegenBetrag ?? Infinity) <= mw * KI_KAUFT_BIS;
+    let ergebnis = antworteAufGegenforderung(stand, teamId, angebot.id, zahlt ? "annehmen" : "ablehnen");
+    if (!ergebnis.ok && zahlt) ergebnis = antworteAufGegenforderung(stand, teamId, angebot.id, "ablehnen");
+    if (ergebnis.ok) stand = ergebnis.gameState;
   }
   return stand;
 }

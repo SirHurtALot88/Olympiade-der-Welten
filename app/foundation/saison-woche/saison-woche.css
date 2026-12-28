@@ -80,6 +80,8 @@
 .dwoche .dwo-haupt.is-leise { background: #151c29; color: var(--wo-creme); }
 .dwoche .dwo-haupt:disabled, .dwoche .dwo-kn:disabled { opacity: 0.4; }
 .dwo-fehler { color: #f0605a; font-weight: 700; }
+.dwo-kisatz { margin: -0.25em 0 0; font-size: 0.95em; line-height: 1.2; opacity: 0.75; }
+.dwo-kisatz { margin: -0.25em 0 0; font-size: 0.95em; line-height: 1.2; opacity: 0.75; }
 
 /* Wochenende läuft: sichtbarer Fortschritt statt stiller Wartezeit. */
 .dwoche { position: relative; }
