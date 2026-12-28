@@ -141,6 +141,8 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
   };
 
   const p = e.pruefung;
+  // Die normale Einstellgebühr wird nicht gezeigt (Chris 28.12.: mit dem Shop-Abo kostet Einstellen nichts; der Prüfaufruf kennt das Freikontingent nicht). Zusatzoptionen mit Gebühr fallen weiter auf.
+  const zusatz = (p?.gebuehren.posten ?? []).filter((x) => x.name !== "InsertionFee" && x.name !== "ListingFee");
   const bereit = e.status === "geprueft" && !geaendert;
   return (
     <section className="bst-card" style={{ display: "grid", gridTemplateColumns: "300px 1fr", gap: 14, marginBottom: 12 }}>
@@ -313,7 +315,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
         {geaendert && e.status !== "entwurf" ? <p className="bst-sub">Geändert: vor der Freigabe neu prüfen.</p> : null}
         {p && e.status === "geprueft" && (
           <div className="bst-note" style={{ background: "var(--panel2)", color: "var(--ink)" }}>
-            <b>eBay-Prüfung ok.</b> Gebühren beim Einstellen: {p.gebuehren.posten.length ? `${eur(p.gebuehren.summe)} (${p.gebuehren.posten.map((x) => `${x.name} ${eur(x.betrag)}`).join(", ")})` : "keine"} · Shop-Kategorie: {p.shopKategorie ?? "keine"}
+            <b>eBay-Prüfung ok.</b> {zusatz.length > 0 ? `Achtung, kostenpflichtige Zusatzgebühr: ${zusatz.map((x) => `${x.name} ${eur(x.betrag)}`).join(", ")} · ` : ""}Shop-Kategorie: {p.shopKategorie ?? "keine"}
             {p.warnungen.length > 0 && <div>Warnungen von eBay: {p.warnungen.join(" | ")}</div>}
             <div>
               Merkmale: {p.merkmale.map((m) => `${m.name}: ${Array.isArray(m.wert) ? m.wert.join(" / ") : m.wert}`).join(" · ")}
@@ -332,7 +334,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
         {e.status !== "gesendet" && e.status !== "sendet" && (
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
             <button type="button" className="bst-btn" disabled={busy} onClick={pruefen}>
-              {busy ? "Bitte warten …" : "Bei eBay prüfen (Gebühren)"}
+              {busy ? "Bitte warten …" : "Bei eBay prüfen"}
             </button>
             {bereit && !bestaetigen && (
               <button type="button" className="bst-btn pri" disabled={busy || (aktivDa.length > 0 && !trotzdem)} onClick={() => setBestaetigen(true)}>
@@ -391,7 +393,7 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
       <section className="bst-card" style={{ marginBottom: 12 }}>
         <h3>So läuft es</h3>
         <p className="bst-sub">
-          Claude liest die Karten von deinen Fotos ab und legt hier Entwürfe an. Du änderst, was nicht passt, lässt bei eBay prüfen (zeigt die Gebühren, legt nichts an) und gibst frei. Erst „Ja, einstellen“ schickt das Angebot zu eBay.
+          Claude liest die Karten von deinen Fotos ab und legt hier Entwürfe an. Du änderst, was nicht passt, lässt bei eBay prüfen (legt nichts an) und gibst frei. Erst „Ja, einstellen“ schickt das Angebot zu eBay.
           Kategorie, Versand, Rückgabe, Zahlung und Beschreibung kommen aus dem Vorlage-Angebot{" "}
           {vorlage ? (
             <a href={`https://www.ebay.de/itm/${vorlage}`} target="_blank" rel="noreferrer">
