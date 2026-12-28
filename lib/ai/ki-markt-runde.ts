@@ -10,7 +10,7 @@
  * Marktwoche entstehen nur Gebote an Menschen, nach dem Deadline Day nur noch Geschäfte unter KI-Klubs.
  */
 import { aktualisiereKaeuferGebote, kaeuferGebotAktiv } from "@/lib/ai/kaeufer-gebot";
-import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
+import { kiKauftImAusland } from "@/lib/market/ki-direkt-ausland";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
 import type { GameState, KiGebot } from "@/lib/data/olyDataTypes";
@@ -42,9 +42,9 @@ export const MARKT_SCHRITT: Record<
   abend: { anteil: 0.25, an: "alle", naeher: 0, nachfassen: false, vollzuege: 5 },
   abschiede: { anteil: 0.25, an: "alle", naeher: 0, nachfassen: false, vollzuege: 5 },
   auftakt: { anteil: 0.65, an: "menschen", naeher: 0, nachfassen: true, vollzuege: 4, ausland: { klubAnteil: 0.25, welleMax: 3, kaufAnteil: 0 } },
-  runde1: { anteil: 0.35, an: "alle", naeher: 0, nachfassen: true, vollzuege: 4, ausland: { klubAnteil: 0.25, welleMax: 8, kaufAnteil: 0.12 } },
-  runde2: { anteil: 0.35, an: "alle", naeher: 0.5, nachfassen: true, vollzuege: 6, ausland: { klubAnteil: 0.25, welleMax: 8, kaufAnteil: 0.12 } },
-  runde3: { anteil: 0.3, an: "ki", naeher: 0.5, nachfassen: false, vollzuege: null, ausland: { klubAnteil: 0.25, welleMax: 6, kaufAnteil: 0.12 } },
+  runde1: { anteil: 0.35, an: "alle", naeher: 0, nachfassen: true, vollzuege: 4, ausland: { klubAnteil: 0.25, welleMax: 8, kaufAnteil: 0.25 } },
+  runde2: { anteil: 0.35, an: "alle", naeher: 0.5, nachfassen: true, vollzuege: 6, ausland: { klubAnteil: 0.25, welleMax: 8, kaufAnteil: 0.25 } },
+  runde3: { anteil: 0.3, an: "ki", naeher: 0.5, nachfassen: false, vollzuege: null, ausland: { klubAnteil: 0.25, welleMax: 6, kaufAnteil: 0.25 } },
 };
 
 /** Ein Geschäft, das in diesem Schritt zustande kam (öffentlich wie die Transferhistorie). */
@@ -72,7 +72,9 @@ export function kiMarktGebote(gameState: GameState, saveId: string, schritt: KiM
   const regel = MARKT_SCHRITT[schritt];
   const teamIds = bietende(gameState, saveId, schritt);
   if (teamIds.length === 0) return gameState;
-  const gerechnet = aktualisiereKaeuferGebote(gameState, saveId, false, teamIds);
+  // AUSLAND: ein Teil der bietenden Klubs schaut in derselben Rechnung auch dorthin (Verkäufer ist dann der Auslandsklub).
+  const draussen = regel.ausland?.kaufAnteil && kiKauftImAusland(gameState) ? new Set(bietende(gameState, saveId, schritt, regel.ausland.kaufAnteil)) : undefined;
+  const gerechnet = aktualisiereKaeuferGebote(gameState, saveId, false, teamIds, draussen);
   if (gerechnet === gameState) return gameState;
   const passt = (gebot: KiGebot) => regel.an === "alle" || (regel.an === "menschen") === !kiAntwortetFuer(gameState, gebot.besitzerTeamId);
   const gebote = (gerechnet.seasonState.kiGebote?.gebote ?? []).filter(passt);
@@ -124,25 +126,13 @@ function geplatzte(vorher: GameState, nachher: GameState): string[] {
 }
 
 /**
- * Das Ausland in einem Schritt der Marktwoche (nicht in den Saisonende-Wochen: dort läuft die Welle zum Saisonwechsel schon). Erst kaufen
- * unsere KI-Klubs bei den Auslandsklubs (nicht beim Auftakt, der gehört den Menschen), dann bieten die Auslandsklubs bei uns.
+ * Die Auslandsklubs in einem Schritt der Marktwoche (nicht in den Saisonende-Wochen: dort läuft die Welle zum Saisonwechsel schon). Unsere
+ * Käufe dort stecken schon in `kiMarktGebote`.
  */
 function marktImAusland(input: { saveId: string; persistence: PersistenceService; schritt: KiMarktSchritt }): void {
   const { saveId, persistence, schritt } = input;
   const regel = MARKT_SCHRITT[schritt];
   if (!regel.ausland) return;
-  const save = persistence.getSaveById(saveId)!;
-  if (regel.ausland.kaufAnteil > 0) {
-    // Nur ein Teil der Klubs schaut je Runde ins Ausland (Rechenlast); den großen Einkauf dort gibt es wie bisher danach.
-    const teamIds = bietende(save.gameState, saveId, schritt, regel.ausland.kaufAnteil);
-    if (teamIds.length > 0) {
-      fuehreAuslandsKaufRunde({ saveId, persistence, teamIds });
-      // Die Gebote des Fensters (`kiGebote`) bleiben, wie sie waren.
-      const danach = persistence.getSaveById(saveId)!;
-      const seasonState = { ...danach.gameState.seasonState, kiGebote: save.gameState.seasonState.kiGebote };
-      persistence.saveSingleplayerState(saveId, { ...danach.gameState, seasonState }, { status: danach.status });
-    }
-  }
   const stand = persistence.getSaveById(saveId)!;
   if (!auslandsAngeboteWirken(stand.gameState)) return;
   const welle = erzeugeAuslandsAngebote(stand.gameState, "wechsel", { schritt, an: regel.an, ...regel.ausland });
@@ -168,7 +158,7 @@ export function kiMarktRunde(input: { saveId: string; persistence: PersistenceSe
       const mitGeboten = kiMarktGebote(save.gameState, saveId, schritt);
       if (mitGeboten !== save.gameState) persistence.saveSingleplayerState(saveId, mitGeboten, { status: save.status });
       fuehreAngeboteAus({ saveId, persistence, abschluss: false, kiAntworten: true });
-      // AUSLAND (Chris 28.12.: „die Regeln gelten für alle“): unsere KI-Klubs kaufen dort, die Auslandsklubs bieten hier.
+      // AUSLAND (Chris 28.12.: „die Regeln gelten für alle“): die Auslandsklubs bieten hier.
       marktImAusland({ saveId, persistence, schritt });
     };
     vertrauenErstAmEnde(() => mitVollzugsTakt(MARKT_SCHRITT[schritt].vollzuege, rechne));

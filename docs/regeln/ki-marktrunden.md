@@ -31,18 +31,24 @@ Chris: „die Regeln gelten für alle, auch im Ausland.“ Vorher kam in den dre
 | Schritt | Auslandsklubs bieten | unsere KI-Klubs kaufen im Ausland |
 |---|---|---|
 | `auftakt` | nur bei Menschen (höchstens 3) | nein |
-| `runde1`, `runde2` | bei allen (höchstens 8) | ein Teil (`kaufAnteil`) |
-| `runde3` | nur bei KI-Klubs (höchstens 6) | ein Teil |
+| `runde1`, `runde2` | bei allen (höchstens 8) | ja, in derselben Gebots-Rechnung |
+| `runde3` | nur bei KI-Klubs (höchstens 6) | ja, in derselben Gebots-Rechnung |
 
 - Dieselbe Welle wie zum Saisonwechsel (`erzeugeAuslandsAngebote` mit `AuslandsRunde`), dieselben Prüfungen: eigene Kasse, voller Kader, Gehalt, Spieler-Zustimmung,
   Nachlegen nach Absage, Handschlag (wer vergeben ist, wird nicht umworben; zugesagtes Geld und Plätze sind gebunden).
 - Die Deckel je Team (Verkäufe, Angebote) zählen über alle Runden zusammen; kein Kader fällt unter das Minimum.
-- Rechenlast: je Schritt rechnet ein Viertel der Auslandsklubs mit Geld. Nach den Runden läuft der große Einkauf im Ausland wie bisher (`nachhol-runden.ts`).
+- Rechenlast: je Schritt rechnet ein Viertel der Auslandsklubs mit Geld. Unsere Klubs vergleichen Liga und Ausland in EINER Vorbereitung je Klub
+  (`auslandTeams`): vom Ausland nur, was höchstens 70 % der Kasse an Marktwert hat, davon die 60 stärksten. Die Verkaufschance der Liste zählt in den
+  Runden nur für Menschen. Nach den Runden läuft der große Einkauf im Ausland wie bisher (`nachhol-runden.ts`).
 - Auf der Marktseite stehen Angebote aus dem Ausland neben denen der Liga (annehmen oder absagen).
 - **Weiter nicht im Ausland:** kein Gegenangebot bzw. Verhandlungstisch bei Angeboten der Auslandsklubs an uns, keine Leihe, kein Rückkaufrecht (so gewollt),
   nichts unter „Zu haben“, keine Spieler-Reaktion beim Nachlegen.
-- Probe 28.12. (Kopie des Live-Stands, eine Marktwoche): Liga → Ausland 27 Angebote, 9 Wechsel (162 C, höchstens 2 je Klub); Ausland → Liga 2 Wechsel (25 C);
-  Geschäfte unter unseren Klubs 20 statt 21; je Klick 8 bis 11 s statt 5 bis 7 s im Messprozess.
+- Probe 28.12. (Kopie des Live-Stands, eine Marktwoche samt großem Einkauf): Liga → Ausland 6 Wechsel (130 C, höchstens 2 je Klub), Ausland → Liga
+  10 Wechsel (98 C); Geschäfte unter unseren Klubs 21 wie vorher; je Klick 0 bis 1 s mehr im Messprozess.
+- **Schwächt das die Liga?** Gerechnet, kein Saisonlauf: Durchschnitt der Liga unverändert (Gesamtwert 54,7, Marktwert 21,3). Weg sind 6 Spieler
+  (Schnitt Marktwert 25,9), neu 15 (21,2). Der Verlust sind je Jahr rund 0,2 % des Liga-Marktwerts, ohne Entwicklung und Nachwuchs gerechnet.
+- Warum unsere Klubs in den Runden selten im Ausland kaufen: die Kasse (Mitte rund 23 C, Marktwert im Ausland Mitte 27 C) und in der Rangfolge
+  liegen Liga-Ziele meist vorn.
 
 ## Geschäfte unter KI-Klubs (27.12.)
 

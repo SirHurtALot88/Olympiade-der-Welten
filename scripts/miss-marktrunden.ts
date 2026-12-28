@@ -10,6 +10,8 @@ uebernimmServerSchalter(process.env, ladeServerSchalter());
 
 import { alsPreseason, bereiteSommerVor } from "./miss-markt-vorbereitung";
 import { kiMarktRunde, type KiMarktSchritt } from "@/lib/ai/ki-markt-runde";
+import { gesamtwertVonSpieler } from "@/lib/alter/welt-staerke";
+import { fuehreNachholRunden } from "@/lib/season/nachhol-runden";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import type { AngebotVorgangRecord } from "@/lib/data/olyDataTypes";
 
@@ -60,7 +62,13 @@ async function main() {
     console.log(`${schritt.padEnd(9)} neue Angebote KI→KI ${neu}, an Menschen ${anMensch} · Geschäfte KI→KI ${ki.length} (${r1(ki.reduce((s, w) => s + w.betrag, 0))} C) · Ausland bietet ${aus.length} (an Menschen ${ausAnMensch}) · ${dauer.toFixed(1)} s`);
   }
 
+  // Danach läuft wie im Spiel der große Einkauf der Preseason (auch im Ausland); er gehört zur Bilanz „raus und rein“.
+  const vorGross = persistence.getSaveById(saveId)!.gameState;
+  const tg = Date.now();
+  fuehreNachholRunden({ saveId, persistence });
   const ende = persistence.getSaveById(saveId)!.gameState;
+  const zurueckGross = (ende.seasonState.angebote ?? []).filter((a) => a.status === "ausgefuehrt" && !unsere.has(a.verkaeuferTeamId) && vorGross.seasonState.angebote?.find((b) => b.id === a.id)?.status !== "ausgefuehrt");
+  console.log(`Großer Einkauf danach: ${zurueckGross.length} Wechsel aus dem Ausland, ${r1(zurueckGross.reduce((s, a) => s + (a.preis ?? a.betrag), 0))} C · ${((Date.now() - tg) / 1000).toFixed(1)} s`);
   const versuche = [...alle.values()].filter(kiKi);
   const gruende = new Map<string, number>();
   for (const a of versuche) {
@@ -85,6 +93,17 @@ async function main() {
   console.log(`Liga → Ausland: ${hin.length} Angebote, ${verkauft.length} Wechsel, ${summe(verkauft.map((a) => a.betrag))} C (höchstens ${Math.max(0, ...jeTeam.values())} je Klub)`);
   console.log(`Ausland → Liga: ${zurueck.length} Wechsel, ${summe(zurueck.map((a) => a.preis ?? a.betrag))} C`);
   console.log(`Unsere Kader zusammen: ${start.rosters.length} → ${ende.rosters.length} · Kassen ${summe(start.teams.map((t) => t.cash))} → ${summe(ende.teams.map((t) => t.cash))} C`);
+  // Staerke der Liga: Gesamtwert (Summe der Attribute) und Marktwert aller Spieler in unseren Kadern, vorher und nachher.
+  const bild = (gs: typeof ende) => {
+    const nach = new Map(gs.players.map((p) => [p.id, p] as const));
+    return new Map(gs.rosters.filter((r) => unsere.has(r.teamId)).map((r) => [r.playerId, { gw: gesamtwertVonSpieler(nach.get(r.playerId)!) ?? 0, mw: nach.get(r.playerId)!.marketValue ?? 0 }] as const));
+  };
+  const a = bild(start);
+  const b = bild(ende);
+  const schnitt = (l: { gw: number; mw: number }[]) => `${l.length} Spieler, Gesamtwert ${r1(l.reduce((s, x) => s + x.gw, 0) / Math.max(1, l.length))}, Marktwert ${r1(l.reduce((s, x) => s + x.mw, 0) / Math.max(1, l.length))}`;
+  console.log(`Weg aus der Liga: ${schnitt([...a].filter(([id]) => !b.has(id)).map(([, x]) => x))}`);
+  console.log(`Neu in der Liga: ${schnitt([...b].filter(([id]) => !a.has(id)).map(([, x]) => x))}`);
+  console.log(`Liga gesamt: vorher ${schnitt([...a.values()])} · nachher ${schnitt([...b.values()])}`);
   console.log(`Kleinster Kader: ${kleinster.n} (${kleinster.id}) · tiefste Kasse ${r1(tiefste.kasse)} (${tiefste.id}) · Klubs im Minus: ${kader.filter((k) => k.kasse < 0).length}`);
 }
 

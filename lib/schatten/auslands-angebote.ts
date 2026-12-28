@@ -620,7 +620,10 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel", m
   if (!welt || !auslandsAngeboteWirken(gameState)) return keine;
   const markt = auslandMarktAktivFuer(gameState);
   const gebucht = gebuchteSpieltage(gameState);
-  const alleGelistet = gelisteteFuerAusland(gameState, (teamId) => entscheidetMensch(gameState, teamId));
+  const liste = gelisteteFuerAusland(gameState, (teamId) => entscheidetMensch(gameState, teamId));
+  // Marktrunden: die Liste zaehlt nur fuer Menschen (ihre Chance zu rechnen ist teuer); KI-Spieler stehen wie alle anderen am Markt.
+  const menschenSpieler = marktRunde ? new Set(gameState.rosters.filter((r) => entscheidetMensch(gameState, r.teamId)).map((r) => r.playerId)) : null;
+  const alleGelistet = menschenSpieler ? new Map([...liste].filter(([playerId]) => menschenSpieler.has(playerId))) : liste;
   // VERKAUFSWEGE: auf die Liste meldet sich nur, wessen Wurf unter der gezeigten Chance liegt; die uebrigen stehen wie alle anderen am Markt.
   const wege = verkaufsWegeAktivFuer(gameState);
   const chancen = wege && alleGelistet.size > 0 ? verkaufsChancen(gameState, [...alleGelistet.keys()]) : null;
