@@ -14,7 +14,7 @@ import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { gemischteOptionen, markenVorDerWahl, textVorDerWahl } from "@/lib/ereignisse/vor-der-wahl";
 import type { Karte, KartenBereich } from "@/lib/foundation/drei-karten";
 import { abschlussAktiv } from "@/lib/market/abschluss-bestaetigung";
-import { derbyGegnerAm, DERBY_ANSAGE } from "@/lib/rivalries/derby";
+import { derbyGegnerAm, derbyAnsage } from "@/lib/rivalries/derby";
 import { AUSLANDS_ANGEBOT_QUELLE } from "@/lib/schatten/auslands-lesen";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { pronomen } from "@/lib/text/pronomen";
@@ -140,7 +140,7 @@ export function baueKartenInhalt(input: {
       karte,
       kategorie,
       titel: `Nächste Woche: Derby gegen ${gegner.name}`,
-      satz: DERBY_ANSAGE,
+      satz: derbyAnsage(gameState, teamId, gegnerId, matchdayId),
       bild: teamBild(gameState, gegnerId) ?? zeichen("D"),
       aktionen: [{ id: "aufheben", label: "Verstanden", art: "aufheben" }],
     };

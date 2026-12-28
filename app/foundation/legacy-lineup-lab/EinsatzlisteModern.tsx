@@ -65,7 +65,7 @@ import { ANWEISUNGEN, ANWEISUNG_DISZIPLINEN } from "@/lib/lineups/anweisungen";
 import { halbiertAmSpieltag, verletztHinweis, verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
-import { DERBY_ANSAGE, derbyGegnerAm } from "@/lib/rivalries/derby";
+import { derbyAnsage, derbyGegnerAm } from "@/lib/rivalries/derby";
 import { klickAuswahl, NICHTS_GEWAEHLT, type Auswahl, type AuswahlKlick } from "@/lib/lineups/einsatzliste-auswahl";
 import { KAPITAEN_ANZEIGE_TEXT, kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
 import { ARENA_EINSATZ_PUNKTE, arenaWertKurztext, type ArenaEinsatzStufe, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
@@ -2465,6 +2465,7 @@ export default function EinsatzlisteModern(props: Props) {
 
   // DERBY (26.12., Spur Menschen M4): vor dem Spiel ankuendigen, mit derselben Erkennung wie die Buchung.
   const derbySchild = gs != null && menschenTeilAktiv(gs, "derby", context.matchday.id) && derbyGegnerAm(gs, context.team.id, context.matchday.id) != null;
+  const derbyHinweis = derbySchild ? derbyAnsage(gs, context.team.id, derbyGegnerAm(gs, context.team.id, context.matchday.id), context.matchday.id) : undefined;
 
   return (
     <div className={`bc elm${ruettel ? " bc-ruettel" : ""}`} data-testid="lineup-modern">
@@ -2476,7 +2477,7 @@ export default function EinsatzlisteModern(props: Props) {
           <span data-testid="elm-dach" data-bc-tip={pauseHinweis ?? undefined}>
             {spieltagName(context.matchday)}
             {gegner.status === "geschaetzt" ? <> gegen <b>{gegner.gegnerName}</b></> : null}
-            {derbySchild ? <span className="bc-marke is-gelb elm-dach__derby" data-testid="elm-derby-schild" title={DERBY_ANSAGE}>Derby</span> : null}
+            {derbySchild ? <span className="bc-marke is-gelb elm-dach__derby" data-testid="elm-derby-schild" title={derbyHinweis}>Derby</span> : null}
             {pauseHinweis ? <i className="elm-dach__p"> · Pause</i> : null}
           </span>
         }

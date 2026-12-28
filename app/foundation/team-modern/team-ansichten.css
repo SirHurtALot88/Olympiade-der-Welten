@@ -1085,6 +1085,28 @@
 .tsp-bez.is-eng .tsp-bn small {
   display: none;
 }
+.tsp-derbys {
+  list-style: none;
+  margin: calc(0.3 * var(--tsu)) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.25 * var(--tsu));
+  font-size: calc(0.78 * var(--tsu));
+  color: var(--bc-leise);
+}
+.tsp-derbys li {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid rgba(244, 230, 196, 0.07);
+  padding-top: calc(0.2 * var(--tsu));
+}
+.tsp-derbys b {
+  color: var(--bc-creme);
+}
+.tsp-derbys .tsp-pokal {
+  color: var(--bc-gold);
+}
 .tsp-fk {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));

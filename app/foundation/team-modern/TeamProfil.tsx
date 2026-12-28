@@ -29,7 +29,8 @@ import { auslastungFan, gesamtPlaetze } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
-import { DERBY_ANSAGE, derbyGegner } from "@/lib/rivalries/derby";
+import { derbyAnsage, derbyGegner, derbyLebendig, derbyPaar, derbyPokal } from "@/lib/rivalries/derby";
+import { derbyGrundSatz, pokalStandSatz } from "@/lib/rivalries/derby-texte";
 import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { buildOfficeModell } from "@/lib/finance/office-modell";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
@@ -145,7 +146,8 @@ export default function TeamProfil({
   const verbuendete = data?.relationships.allies ?? [];
   // DERBY (26.12., Spur Menschen M4): mit der Regel steht JEDER Gegner auf der Tafel, gegen den ein Derby zaehlt (auch unter der
   // Rivalen-Schwelle -4), sonst kaeme die Moral unangekuendigt. Ohne Regel bleibt die Tafel wie bisher.
-  const derbyRegel = menschenTeilAktiv(gameState, "derby");
+  const lebendig = derbyLebendig(gameState);
+  const derbyRegel = menschenTeilAktiv(gameState, "derby") || lebendig;
   const derbys = useMemo(() => (derbyRegel ? derbyGegner(gameState, teamId) : []), [derbyRegel, gameState, teamId]);
   const rivalenZeilen = derbys.length
     ? derbys.map((id) => {
@@ -166,6 +168,18 @@ export default function TeamProfil({
     .slice(0, 5 - Math.min(3, rivalenZeilen.length))
     .map((r) => ({ ...r, art: "verbuendet" as const }));
   const beziehungen = [...rivalenZeilen, ...freundZeilen];
+  // LEBENDIGE DERBYS: erst die Paarungen mit Wanderpokal, dann die uebrigen Derbys mit einer Geschichte.
+  const derbyGeschichten = lebendig
+    ? [
+        ...gameState.teams.map((t) => t.teamId).filter((id) => id !== teamId && derbyPokal(gameState, teamId, id)),
+        ...derbys.filter((id) => !derbyPokal(gameState, teamId, id) && gameState.seasonState.derbyLage?.paare[derbyPaar(teamId, id)]?.grund),
+      ].flatMap((id) => {
+        const grund = derbyGrundSatz(gameState, teamId, id);
+        const pokal = pokalStandSatz(gameState, teamId, id);
+        const gegner = gameState.teams.find((t) => t.teamId === id)?.name ?? id;
+        return grund || pokal ? [{ id, gegner, grund, pokal }] : [];
+      })
+    : [];
   const eng = beziehungen.length > 5;
   const historie = (data?.history ?? []).slice(0, 6);
   const live = data?.history.find((h) => h.isLive) ?? null;
@@ -453,7 +467,7 @@ export default function TeamProfil({
                     </span>
                     <span className="tsp-bt">
                       {derbys.includes(b.teamId) ? (
-                        <span className="tsm-tag a" data-testid="team-derby-schild" title={DERBY_ANSAGE}>Derby</span>
+                        <span className="tsm-tag a" data-testid="team-derby-schild" title={derbyAnsage(gameState, teamId, b.teamId)}>Derby</span>
                       ) : null}
                       {b.art === "derby" || (eng && b.art === "rivale") ? null : (
                         <span className={`tsm-tag ${b.art === "rivale" ? "w" : "g"}`}>
@@ -467,6 +481,17 @@ export default function TeamProfil({
               ))}
             </ul>
           )}
+          {derbyGeschichten.length ? (
+            <ul className="tsp-derbys" data-testid="team-derby-geschichten">
+              {derbyGeschichten.slice(0, 3).map((g) => (
+                <li key={g.id}>
+                  <b>{g.gegner}</b>
+                  {g.grund ? <span>{g.grund}</span> : null}
+                  {g.pokal ? <span className="tsp-pokal">{g.pokal}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {derbyRegel && derbys.length === 0 ? null : (
             <p className="tsv-satz" data-testid="team-derby-satz">
               Ein Derby füllt die Arena stärker.

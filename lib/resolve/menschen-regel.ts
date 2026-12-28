@@ -34,6 +34,7 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "karriere" = Karriere-Vorzeichen (M11b, lib/alter/karriere-vorzeichen.ts)
  *   "freundschaft-moral" = Freunde, Rivalen und Abschiede wirken auf die Moral (M5, lib/morale/freundschaft-moral.ts)
  *   "derby" = Derbys mit Wirkung auf Fan-Stimmung und Moral (M4, lib/rivalries/derby.ts)
+ *   "derby-lebendig" = Derbys wachsen aus Ereignissen, Nachbarn, Wanderpokal (lib/rivalries/derby.ts, derby-lage.ts)
  *   "moral-verhalten" = Moral wirkt auf Training, Hilfe fuer Junge und Wechselwunsch (M9b, lib/morale/moral-verhalten.ts)
  *   "versprechen" = Versprechen, die zaehlen (M8, lib/morale/versprechen.ts)
  *   "sponsortermin" = Sponsorentermin rechtzeitig, KI-Entscheidung im Postfach (M11a, lib/foundation/inbox-sponsor-termin.ts)
@@ -42,7 +43,7 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "staerke" = Moral und Form zaehlen in der Arena mehr (M10, lib/morale/form-moral-modifikator.ts)
  *   "frust" = Frustausraster und Streit mit den eigenen Leuten, nur zusammen mit Dirty Sport (arena-engine/20-09, lib/morale/frust.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "derby-lebendig"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).
@@ -59,6 +60,7 @@ export const MENSCHEN_NACHRUESTBAR: readonly string[] = [
   "abschiedssaison", // Schritt 10b
   "legenden", // Schritt 10c
   "mentor", // Schritt 11
+  "derby-lebendig", // Heimat, Schritt 2: Derbys wachsen aus Ereignissen
 ];
 
 export type MenschenRegel = "alt" | "neu";

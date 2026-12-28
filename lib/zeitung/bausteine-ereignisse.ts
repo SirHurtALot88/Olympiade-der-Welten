@@ -16,7 +16,8 @@ import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
 import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
-import { derbyGegnerAm } from "@/lib/rivalries/derby";
+import { derbyGewesen, derbyLebendig } from "@/lib/rivalries/derby";
+import { derbyGrundSatz } from "@/lib/rivalries/derby-texte";
 import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensation";
 import { klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import { zitatVon } from "@/lib/zeitung/bausteine-sport";
@@ -670,7 +671,10 @@ function k11Derby({ lage }: Umfeld): Kandidat[] {
   const gs = lage.saison.gameState;
   const gemeldet = new Set<string>();
   return menschKlubs(lage).flatMap((K): Kandidat[] => {
-    const rivale = derbyGegnerAm(gs, K.id, lage.tag.matchdayId);
+    // Gewertete Derbys, nicht die Staerke von heute (lebendige Derbys koennen seitdem gewachsen sein).
+    const paarung = (gs.seasonState.schedule ?? []).find((f) => f.matchdayId === lage.tag.matchdayId && (f.homeTeamId === K.id || f.awayTeamId === K.id));
+    const gegnerId = paarung ? (paarung.homeTeamId === K.id ? paarung.awayTeamId : paarung.homeTeamId) : null;
+    const rivale = gegnerId && derbyGewesen(gs, K.id, gegnerId, lage.tag.matchdayId) ? gegnerId : null;
     const G = rivale ? (lage.saison.klubs.get(rivale) ?? lage.saison.andere.get(rivale)) : null;
     const eigen = lage.tag.punkte.get(K.id);
     const fremd = rivale ? lage.tag.punkte.get(rivale) : undefined;
@@ -700,6 +704,53 @@ function k11Derby({ lage }: Umfeld): Kandidat[] {
       },
     ];
   });
+}
+
+/** K14: ein Wanderpokal wurde an diesem Spieltag gestiftet oder neu ausgespielt (lebendige Derbys). */
+function k14Pokal({ lage }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  const lageDerby = derbyLebendig(gs) ? gs.seasonState.derbyLage : null;
+  if (!lageDerby) return [];
+  return Object.entries(lageDerby.paare)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([paar, eintrag]): Kandidat[] => {
+      const pokal = eintrag.pokal;
+      if (!pokal || pokal.seasonId !== gs.seasonState.seasonId || pokal.matchdayId !== lage.tag.matchdayId) return [];
+      const [a, b] = paar.split("|") as [string, string];
+      const A = klub(lage, a);
+      const B = klub(lage, b);
+      if (!A || !B) return [];
+      const H = pokal.halterTeamId === a ? A : pokal.halterTeamId === b ? B : null;
+      const G = H === A ? B : A;
+      const grund = derbyGrundSatz(gs, a, b);
+      const stand = pokal.punkte ? ` ${zahl(pokal.punkte[0])}:${zahl(pokal.punkte[1])}` : "";
+      const titel =
+        pokal.ereignis === "neu"
+          ? satz`Neu in der Liga: der ${pokal.name}.`
+          : pokal.ereignis === "gewonnen"
+            ? satz`${H!.Nom} ${H!.v("holt", "holen")} den ${pokal.name}.`
+            : pokal.ereignis === "verteidigt"
+              ? satz`Der ${pokal.name} bleibt ${H!.bei}.`
+              : satz`Kein Sieger, der ${pokal.name} bleibt stehen.`;
+      const text =
+        pokal.ereignis === "neu"
+          ? [satz`Zwischen ${A.dat} und ${B.dat} geht es ab sofort um den ${pokal.name}. ${grund ?? ""}${H ? " Er steht zuerst " : ""}${H ? H.bei : ""}${H ? "." : ""}`]
+          : pokal.ereignis === "remis"
+            ? [satz`${A.Nom} und ${B.nom} trennen sich${stand}. ${H ? satz`Der ${pokal.name} bleibt ${H.bei}.` : satz`Der ${pokal.name} ist noch nicht vergeben.`}`]
+            : [satz`${H!.Nom} ${H!.v("gewinnt", "gewinnen")}${stand} gegen ${G.akk}. Der ${pokal.name} ${pokal.ereignis === "gewonnen" ? "wechselt den Besitzer" : "bleibt, wo er war"}.`];
+      return [
+        {
+          z: "K14",
+          rubrik: "Derby",
+          plaetze: ["C", "E", "G"],
+          punkte: A.mensch || B.mensch ? 64 : 48,
+          ereignis: true,
+          klubs: [a, b],
+          spieler: [],
+          baue: () => ({ titel, text, bild: (H ?? A).bild }),
+        },
+      ];
+    });
 }
 
 /** K12: Ausfaelle in den Klubs der Menschen. */
@@ -773,5 +824,5 @@ export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandida
   // Wer „schon wieder“ überrascht, steht in der Fortsetzung und nicht noch einmal als neue Sensation da.
   const schonErzaehlt = new Set(fortsetzung.flatMap((k) => k.spieler));
   const neu = [k01Sensation, k02Absturz].flatMap((f) => f(umfeld)).filter((k) => !k.spieler.some((id) => schonErzaehlt.has(id)));
-  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage, k10Managerwechsel, k11Derby, k12Verletzt, k13Zugang].flatMap((f) => f(umfeld))];
+  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage, k10Managerwechsel, k11Derby, k12Verletzt, k13Zugang, k14Pokal].flatMap((f) => f(umfeld))];
 }

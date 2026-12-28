@@ -161,6 +161,22 @@ Briefe laufen als Katalognummer `KV1` im Postfach.
 - `seasonState.derbyBuch` hält die Derbys der laufenden Saison (auch Remis).
 - Ankündigung: Teamprofil zeigt jeden Derby-Gegner mit Schild „Derby“, die Taktik zeigt das Schild beim nächsten Gegner.
 
+## Lebendige Derbys und Wanderpokal (Teil `derby-lebendig`, Chris 28.12.)
+
+Chris, 28.12.: Heimat und Derbys „passt“. Code: `lib/rivalries/derby.ts` (eine Rechenstelle für die Stärke), `derby-lage.ts`
+(Fortschreibung je Spieltag im Schritt „derby“), `derby-texte.ts`. Neu und nachrüstbar, alle Zahlen sind ungemessene Startwerte
+(`DERBY_LEBENDIG`).
+
+- **Stärke** = feste Tabelle (Startwert), bei Nachbarn (höchstens 200 Kartenpunkte) mindestens 1,2, plus Zündstoff. Ab 2 Derby.
+- **Zündstoff:** enges Spiel 0,8 (höchstens 1 Tagespunkt und 3 % Wertung Abstand), weggeschnappter Spieler (Gebot verloren) 1,2,
+  gebrochene Zusage 2,5; unter Nachbarn ×1,5; weiche Bremse statt Deckel. Je gewertetem Spieltag bleiben 95 %.
+- **Freunde** (Klub-Beziehung beidseitig ab +1) bekommen keinen Zündstoff; befreundete Nachbarn füllen die Arena ×1,2.
+- **Abnutzung:** das n-te weitere Derby eines Klubs in der Saison wirkt 1 / (1 + 0,2 × n) (Zuschauer, Moral, Stimmung).
+- **Wanderpokal:** wird durch einen Vorfall aus der Paarung ein Derby, bekommt sie einen Pokal. Er steht beim Sieger bis zum nächsten
+  direkten Duell, beim Remis bleibt er. Im Derby um den Pokal: Moral ±1 zusätzlich, Fan-Stimmung +0,25. Kein Geld.
+- **Anzeige:** Teamprofil „Rivalen & Verbündete“ (Grund in einem Satz, Pokal), Arenabote `K14`.
+- Gewertete Spieltage liest man über `derbyGewesen` (Buch), nicht über die Stärke von heute.
+
 ## Teil `moral-verhalten` (M9b, 26.12.)
 
 Code: `lib/morale/moral-verhalten.ts` (Zahlen, Trainingsfaktor), `lib/season/menschen/moral-verhalten.ts` (Wechselwunsch).
