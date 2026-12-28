@@ -32,7 +32,7 @@ const NICHT_DA = () => NextResponse.json({ error: "Link ungültig oder abgeschal
 
 export async function GET(req: NextRequest) {
   if (!(await pruefe(req))) return NICHT_DA();
-  const [spiele, profil, forecast, koop, chatWissen, bib, abende, bibR, filmeEigen, fcPr] = await Promise.all([
+  const [spiele, profil, forecast, koop, chatWissen, bib, abende, bibR, filmeEigen, fcPr, nachspiel] = await Promise.all([
     listCollection(prisma, "spiele", { limit: 5000 }),
     getDoc(prisma, "meta/profil"),
     listCollection(prisma, "forecast", { limit: 5000 }),
@@ -43,6 +43,7 @@ export async function GET(req: NextRequest) {
     getDoc(prisma, RAMONA_BIB_PFAD),
     filmeEigeneListe(prisma),
     listCollection(prisma, "fcpruefung", { limit: 600 }),
+    listCollection(prisma, "nachspiel", { limit: 600 }),
   ]);
   const p = profil?.data ?? {};
   return NextResponse.json({
@@ -62,6 +63,8 @@ export async function GET(req: NextRequest) {
     bibliothekRamona: bibR ? { stand: bibR.data.stand ?? null, status: bibR.data.status ?? null, anzahl: bibR.data.anzahl ?? 0, spiele: bibR.data.spiele ?? [] } : null,
     /** Forecast-Prüfung des Nachtlaufs je Spiel (appid, delta, punkte, datum), von der Seite in „Passt zu Chris“ eingerechnet. */
     fcPruefung: fcPr.map((d) => d.data),
+    /** Antworten auf „Wie war's?“ nach dem Spielen (appid, urteil mag|gemischt|stoert, gruende, name, datum); übersprungene tragen uebersprungen. */
+    nachspiel: nachspiel.map((d) => ({ appid: d.id, ...d.data })),
     /** Spieleabende (geplant, gespielt, verworfen) mit Vorbereitung und Urteil danach. */
     abende: abende.map((d) => ({ id: d.id, ...d.data })),
   });
