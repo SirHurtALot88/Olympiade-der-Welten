@@ -5,7 +5,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
 - Stempel `seasonState.dirtySport`, nur neue Spiele, **scharf seit 27.12.** (Rückweg `OLY_DIRTY_SPORT=alt`, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
-- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey** und **Wettessen**, **Football**, **Eiskunstlauf**, **Basketball**, **Takeshi's Castle** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey** und **Wettessen**, **Football**, **Eiskunstlauf**, **Basketball**, **Takeshi's Castle**, **Speed-Schach** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
 
@@ -176,6 +176,15 @@ Läuft mit `dirtySport`, nicht in Battle of the Disciplines; ohne Umschlag bitgl
 Gilt nur mit `takeshiPool="pool"` und `dirtySport="neu"`. Auf dem Weg zwischen zwei Stationen kommen zwei etwa gleichzeitig an, halten an und tragen es aus: **Stören** (Rempler, Gerangel, Duell), **Beschützen** (ein Teamkollege stellt sich dazwischen oder geht selbst los, hilft auf) und **Wut nach dem Sturz** (Frust-Kern). Höchstens zwei Szenen je Rennen, eine je Welle, höchstens eine davon Wut, zusammen höchstens 12 Sekunden (mit Zeitstrafe etwas mehr, gemessen bis 14). Wer stört oder gestört wird, verliert die Zeit; wer dazwischengeht, bekommt sie gutgeschrieben. Gepfiffen wird nur der Stoß von hinten und das Nachtreten.
 
 Zahlen aus 40 Spielen der Kaderfamilie (Häufigkeit 0,7, gesenkt 28.12., weil ein Kader sonst von 0,76 auf im Mittel 0,74 mit Ausreißer 0,70 fiel): rund 1,25 Szenen je Spiel, rund 4 Sekunden länger, höchstens 12. Der schwächste Kader liegt mit der Regel bei 0,74 bis 0,76 über vier Saatensätze (ohne Regel 0,76 bis 0,79). Die Attribut-Abweichung liegt bei Takeshi schon ohne die Regel weit über 25 (43,9, mit Regel 44,4; 24 Läufe); das ist nicht Teil dieses Anschlusses.
+
+## Speed-Schach (angeschlossen 28.12., `arena-engine/46-20`)
+
+- **Szenen:** Wartende lenken ein Brett ab, ein Spieler trickst an der Uhr des Gegners, ein Verlierer wirft das Brett um. Ein Kollege geht dazwischen oder stellt sich zum Duell. Am Brett sieht man Zögern, Fehlgriff und Zeitnot. Höchstens 3 Szenen je Spiel, höchstens 15 Sekunden zusammen.
+- **Wirkung:** Kosten (Zugqualität, Uhr) gehen vor der Brettauswertung in die Züge, das Verhinderte nur bei gezeigter Szene in den Impact. Kern (20-07, 20-08, 61-30) unverändert.
+- **Stempel:** `dirtySport` (nur neue Spiele); Umwerfen zusätzlich nur mit `frust`.
+- **Spielzeit (höchstens 3 Minuten):** ruhige Züge laufen kürzer (`ruhigTakt`), rund 2:47 statt 3:42 samt Szenen. Nur Anzeigezeit, Rechnung unverändert.
+- **Kamera:** nah an das spannendere Brett (das andere als kleine Tafel), bis zu 6 Nahaufnahmen bei Fehlgriff, Zeitnot oder Zögern. Ein umgeworfenes Brett bleibt bis zur nächsten Partie liegen.
+- **Werte:** `SCH_DS` in `46-20`, unerprobte Startwerte.
 
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)
 
