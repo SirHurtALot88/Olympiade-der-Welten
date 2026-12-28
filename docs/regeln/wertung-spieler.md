@@ -15,6 +15,8 @@ Vorlieben, Potenzial), nicht aus dem Würfel; Stempel `entwicklungsRegel` Versio
 22.11.) bzw. `alt`, Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 9. Trainingspunkte und Leistung (PP) stehen in
 einem gesunden Verhältnis (60/40).
 
+**Alle 200 Teams (Chris, 28.12.):** „Das muss auch ein geschlossenes System sein mit den Entwicklungen … es musste auf alle 200 Teams letztendlich in Summe funktionieren, aber auch auf einzelne Spieler, die sich dann dolle verbessern … und einzelne, die sich halt dolle verschlechtern.“ Entwicklung wird immer über alle 200 Teams abgestimmt: wer Training, Leistung, Alter, Potenzial oder Abbau ändert, zieht das Ausland nach (`schatten-welt.md`, Wächter `tests/ausland-entwicklung-verteilung.test.ts`).
+
 **Korridor (Chris, 13.12.): „ein Anstieg von 15 Attributpunkten ist schon gut, aber 30? Ist doch crazy“, der Liga-Schnitt der
 Netto-Entwicklung (Summe der zwölf Attribute je Saison) bleibt −1 bis +1.** Seit 13.12. gilt Version „neu4“ (Tempo wie „neu3“ 1,5, dazu eine weiche
 Bremse ab Netto +12 und der Saison-Deckel 20 als Sicherung; Messung eine Saison, 32 KI-Teams: Schnitt ≈ 0, p90 +13,6, p99 +19,7, nichts über +20). Der
