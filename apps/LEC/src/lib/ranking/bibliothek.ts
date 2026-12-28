@@ -4,7 +4,7 @@
  * Bisher galt als „besitzt Chris“ nur, was im Ranking steht. Jetzt holt der Server einmal am Tag (nachts) die Besitzliste
  * samt Spielzeit von seinem öffentlichen Steam-Profil und legt sie unter cache/bibliothek ab:
  *  - ohne Schlüssel: Spieleliste des Profils (steamcommunity.com/profiles/<id>/games?tab=all&xml=1, notfalls die Profilseite)
- *  - mit STEAM_API_KEY in der Umgebung: IPlayerService/GetOwnedGames (zuverlässiger, mit „zuletzt gespielt“)
+ *  - mit STEAM_WEB_API_KEY in der Umgebung (so heißt er in deploy/hetzner/.env): IPlayerService/GetOwnedGames (zuverlässiger, mit „zuletzt gespielt“)
  * Ein Abruf pro Tag, im Arbeitsspeicher bleibt nur die Menge der App-IDs (10 Minuten), nicht die ganze Liste.
  */
 import type { PrismaClient } from "@prisma/client";
@@ -101,8 +101,11 @@ async function text(url: string): Promise<string> {
   return r.text();
 }
 
+/** Der Schlüssel liegt als STEAM_WEB_API_KEY in deploy/hetzner/.env (compose reicht ihn an lec-app durch). */
+export const steamSchluessel = (): string => (process.env.STEAM_WEB_API_KEY ?? process.env.STEAM_API_KEY ?? "").trim();
+
 export async function bibliothekHolen(id64: string): Promise<BibEintrag[]> {
-  const key = process.env.STEAM_API_KEY?.trim();
+  const key = steamSchluessel();
   if (key) {
     const u = `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(key)}&steamid=${id64}&include_appinfo=1&include_played_free_games=1&format=json`;
     const l = eintraegeAusAntwort(await text(u));
@@ -136,7 +139,7 @@ export async function bibliothekAktualisieren(prisma: PrismaClient): Promise<Bib
     if (!id) return merke({ status: "fehler", fehler: "Steam-ID nicht gefunden" });
     const l = await bibliothekHolen(id);
     /* Ohne Schlüssel schickt Steam die Spieleliste inzwischen auf die Anmeldeseite (28.12.2026 geprüft) */
-    if (!l.length) return merke({ status: process.env.STEAM_API_KEY?.trim() ? "privat-oder-leer" : "schluessel-noetig", steam: id });
+    if (!l.length) return merke({ status: steamSchluessel() ? "privat-oder-leer" : "schluessel-noetig", steam: id });
     memCache = null;
     return merke({ status: "ok", steam: id, anzahl: l.length, spiele: l });
   } catch (e) {
