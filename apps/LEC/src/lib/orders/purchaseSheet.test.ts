@@ -125,3 +125,26 @@ describe("Jetzt prüfen lädt die Tabelle sofort neu (20.12.2026)", () => {
     expect(await refreshPurchaseSheetNow(leer, "2026-12")).toEqual({ linked: false, purchase: null });
   });
 });
+
+describe("Unveränderte Datei wird nicht erneut eingelesen (28.12.2026)", () => {
+  const prisma = {
+    appSetting: {
+      findUnique: async () => ({ key: "purchaseSheet", value: JSON.stringify({ url: "https://www.dropbox.com/scl/fi/abc/D.xlsx?dl=1" }) }),
+      upsert: async () => ({}),
+    },
+  } as never;
+  beforeEach(() => resetPurchaseSheetCache());
+
+  it("zweiter Abruf schickt If-None-Match, bei 304 bleibt der Stand", async () => {
+    const buf = await book();
+    const gesehen: (string | undefined)[] = [];
+    const f = (async (_u: unknown, init?: { headers?: Record<string, string> }) => {
+      gesehen.push(init?.headers?.["If-None-Match"]);
+      return init?.headers?.["If-None-Match"] ? new Response(null, { status: 304 }) : new Response(buf, { headers: { etag: '"v1"' } });
+    }) as unknown as typeof fetch;
+    expect(await sheetPurchaseForMonth(prisma, "2026-11", f)).toBeCloseTo(664.63);
+    const r = await refreshPurchaseSheetNow(prisma, "2026-12", f);
+    expect(r.purchase).toBeCloseTo(30.97);
+    expect(gesehen).toEqual([undefined, '"v1"']);
+  });
+});

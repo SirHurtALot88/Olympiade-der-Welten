@@ -50,15 +50,16 @@ async function getJson<T>(fetchFn: typeof fetch, url: string): Promise<T> {
  */
 export async function syncMarketPrices(prisma: PrismaClient, fetchFn: typeof fetch = fetch): Promise<MarketSyncReport> {
   const startedAt = new Date().toISOString();
-  const [guide, products, ygo, ygoDe] = await Promise.all([
-    getJson<{ createdAt?: string; priceGuides: CmPrice[] }>(fetchFn, CM_PRICE_GUIDE_URL),
-    getJson<{ products: CmProduct[] }>(fetchFn, CM_PRODUCTS_URL),
-    getJson<{ data?: { id?: number; name?: string; card_sets?: { set_code?: string }[] }[] }>(fetchFn, YGO_CARDINFO_URL),
-    // Deutsche Kartennamen nur zum Pruefen der Titel: faellt der Abruf aus, laeuft der Marktwert trotzdem.
-    getJson<{ data?: { id?: number; name?: string }[] }>(fetchFn, `${YGO_CARDINFO_URL}?language=de`).catch(() => null),
-  ]);
+  /* Arbeitsspeicher (Chris 28.12.2026): die vier Listen nacheinander laden statt gleichzeitig, und die deutsche YGOPRODeck-Liste
+     gleich nach den beiden Namensverzeichnissen wieder freigeben. So liegen höchstens drei Listen zugleich im Speicher statt vier. */
+  const ygo = await getJson<{ data?: { id?: number; name?: string; card_sets?: { set_code?: string }[] }[] }>(fetchFn, YGO_CARDINFO_URL);
+  // Deutsche Kartennamen nur zum Pruefen der Titel: faellt der Abruf aus, laeuft der Marktwert trotzdem.
+  let ygoDe: { data?: { id?: number; name?: string }[] } | null = await getJson<{ data?: { id?: number; name?: string }[] }>(fetchFn, `${YGO_CARDINFO_URL}?language=de`).catch(() => null);
   const codeNames = buildCodeNames(ygo.data ?? [], ygoDe?.data ?? null);
   const nameIndex = buildNameIndex(ygo.data ?? [], ygoDe?.data ?? null);
+  ygoDe = null;
+  const products = await getJson<{ products: CmProduct[] }>(fetchFn, CM_PRODUCTS_URL);
+  const guide = await getJson<{ createdAt?: string; priceGuides: CmPrice[] }>(fetchFn, CM_PRICE_GUIDE_URL);
   const index = buildCatalogIndex(ygo.data ?? [], products.products, guide.priceGuides);
   const fetchedAt = guide.createdAt ? new Date(guide.createdAt) : new Date();
 
