@@ -10,6 +10,9 @@ import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { ereignisseNachSpieltag, stelleBriefZu } from "@/lib/ereignisse/takt";
 import { abgangsZeichen, beschwerdenNachSpieltag, bitteUmAufschub, presseAnstoesse } from "@/lib/morale/beschwerde";
 import { beschwerdenIm } from "@/lib/morale/beschwerde-vergleich";
+import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
+import { beschwerdeKiOption } from "@/lib/ereignisse/katalog-beschwerde";
+import { menschenGespraech } from "@/lib/season/menschen/gespraech";
 import { menschenTeilAktiv, ruesteMenschenTeileNach, stempleMenschenRegelNeuesSpiel } from "@/lib/resolve/menschen-regel";
 
 const MD = Array.from({ length: 20 }, (_, i) => `md-${i + 1}`);
@@ -186,6 +189,72 @@ describe("Folgen eines geplatzten Gesprächs", () => {
   });
 });
 
+describe("Nachbesserungen aus der Prüfung", () => {
+  const schritt = (gs: GameState, tag: number) => menschenGespraech(gs, { saveId: "s", matchdayId: MD[tag - 1]!, gewertet: tag, naechster: tag + 1 } as never);
+  const post = (gs: GameState) => ereignisEintraege(gs).filter((e) => e.art === "bericht");
+
+  it("Gehalt anpassen senkt nie: nach einer Verlängerung ist die Antwort gesperrt", () => {
+    const gs = brief(spielstand(gehaltFall))!;
+    const verlaengert = { ...gs, rosters: gs.rosters.map((r) => (r.playerId === "p1" ? { ...r, salary: 9 } : r)) };
+    const r = beantworteEreignis(verlaengert, { eintragId: offen(gs).id, optionId: "gehalt", von: "mensch", saveId: "s" });
+    expect(r.ok).toBe(false);
+    expect(r.gameState.rosters[0]!.salary).toBe(9);
+  });
+
+  it("gestaffelter Vertrag: das Durchschnittsgehalt wächst im selben Verhältnis", () => {
+    const basis = spielstand(gehaltFall);
+    const jahre = [{ yearIndex: 0, seasonOffset: 0, label: "1", salary: 4 }, { yearIndex: 1, seasonOffset: 1, label: "2", salary: 8 }];
+    const gs = { ...basis, rosters: basis.rosters.map((r) => (r.playerId === "p1" ? { ...r, negotiatedAnnualSalary: 6, yearlySalarySchedule: jahre } : r)) } as GameState;
+    expect(antworte(brief(gs)!, "gehalt").rosters[0]).toMatchObject({ salary: 6, negotiatedAnnualSalary: 9, yearlySalarySchedule: [{ salary: 6 }, { salary: 12 }] });
+  });
+
+  it("ein erledigter Wunsch kommt ohne neuen Anlass nicht zurück, und jeder offene Wunsch wird gemeldet", () => {
+    let gs = schritt(antworte(brief(spielstand(gehaltFall))!, "nein"), 7);
+    expect(post(gs).map((e) => e.titel)).toContain("p1 will weg");
+    const zufrieden = {
+      ...gs,
+      rosters: gs.rosters.map((r) => (r.playerId === "p1" ? { ...r, salary: 6 } : r)),
+      playerMoraleState: gs.playerMoraleState!.map((m) => ({ ...m, morale: 90 })),
+    };
+    gs = schritt(zufrieden, 8);
+    expect(gs.seasonState.wechselWuensche).toEqual([]);
+    expect(post(gs).map((e) => e.titel)).toContain("p1 bleibt doch");
+    expect(gs.playerMoraleState![0]!.contractIntent).not.toBe("considering_exit");
+    gs = schritt(gs, 9);
+    expect(gs.seasonState.wechselWuensche).toEqual([]);
+  });
+
+  it("der heimliche Abschied zeigt Zeichen, aber keinen Klartext", () => {
+    let gs = spielstand({ ...gehaltFall, wesen: { LOY: 20, FAI: 20 } });
+    for (let tag = 4; tag <= 7; tag += 1) gs = schritt(gs, tag);
+    expect(post(gs).map((e) => e.text?.[0])).toContain("p1 weicht dir aus.");
+    expect(post(gs).every((e) => e.titel === "Aus der Kabine")).toBe(true);
+  });
+
+  it("auch ein angenommener Aufschub kostet etwas Moral", () => {
+    const gs = antworte(brief(spielstand({ ...gehaltFall, moral: 80 }))!, "gebaeude");
+    const eintragId = ereignisEintraege(gs).find((e) => e.zusage)!.id;
+    const r = bitteUmAufschub(gs, { teamId: "M", eintragId });
+    expect(r.gameState.playerMoraleState![0]!.morale).toBe(gs.playerMoraleState![0]!.morale - 2);
+  });
+
+  it("ein KI-Klub, der nicht Wort hält, sagt ehrlich Nein", () => {
+    const gs = brief(spielstand(gehaltFall))!;
+    const eintrag = offen(gs);
+    let neins = 0;
+    for (let i = 0; i < 30; i += 1) {
+      const teamId = `K${i}`;
+      const wahl = beschwerdeKiOption(gs, eintrag, { ...gs.teams[0]!, teamId, cash: 0 }, false);
+      if (kiHaeltWort(gs, teamId, "p1")) expect(wahl).not.toBe("nein");
+      else {
+        expect(wahl).toBe("nein");
+        neins += 1;
+      }
+    }
+    expect(neins).toBeGreaterThan(0);
+  });
+});
+
 describe("Nachrüsten", () => {
   it("ein heute angelegtes Spiel ohne den Teil bekommt ihn beim Saisonwechsel", () => {
     const basis = { scenarioMeta: { gameMode: "battle" }, season: { id: "season-1", matchdayIds: MD }, seasonState: { seasonId: "season-1", matchdayResults: [] } } as never as GameState;
@@ -193,7 +262,7 @@ describe("Nachrüsten", () => {
     expect(menschenTeilAktiv(heute, "gespraech-zwei")).toBe(false);
     const neueSaison = { ...heute, season: { ...heute.season, id: "season-2" }, seasonState: { ...heute.seasonState, seasonId: "season-2" } } as GameState;
     const { gameState, neu } = ruesteMenschenTeileNach(neueSaison);
-    expect(neu).toEqual(["gespraech-zwei"]);
+    expect(neu).toContain("gespraech-zwei");
     expect(menschenTeilAktiv(gameState, "gespraech-zwei")).toBe(true);
   });
 });

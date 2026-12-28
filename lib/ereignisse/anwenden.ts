@@ -177,11 +177,14 @@ function setzeGehalt(gameState: GameState, teamId: string, playerId: string, neu
     ...gameState,
     rosters: gameState.rosters.map((r) => {
       if (r.teamId !== teamId || r.playerId !== playerId) return r;
+      // Ein Gespraech senkt nie ein Gehalt.
+      if (neu <= r.salary) return r;
       const faktor = r.salary > 0 ? neu / r.salary : 1;
       return {
         ...r,
         salary: neu,
-        negotiatedAnnualSalary: neu,
+        // Gestaffelter Vertrag: das vereinbarte Durchschnittsgehalt waechst im selben Verhaeltnis, nicht auf die Rate dieses Jahres.
+        negotiatedAnnualSalary: r.negotiatedAnnualSalary != null ? rund(r.negotiatedAnnualSalary * faktor) : neu,
         ...(r.yearlySalarySchedule ? { yearlySalarySchedule: r.yearlySalarySchedule.map((j) => ({ ...j, salary: rund(j.salary * faktor) })) } : {}),
       };
     }),
@@ -191,6 +194,9 @@ function setzeGehalt(gameState: GameState, teamId: string, playerId: string, neu
 /** Geht das, was die Antwort verspricht oder zahlt, HEUTE noch? Sonst der Grund. */
 function nichtMehrMoeglich(gameState: GameState, eintrag: EreignisEintrag, folgen: EreignisFolge[]): string | null {
   for (const f of folgen) {
+    if (f.art === "gehalt" && gameState.rosters.find((r) => r.teamId === eintrag.teamId && r.playerId === f.spielerId)?.salary !== f.alt) {
+      return "Sein Gehalt hat sich inzwischen geändert.";
+    }
     if (f.art === "gehalt" && gehaltsAngebot(gameState, eintrag.teamId, f.alt, f.neu) == null) return "Dafür gibt es gerade kein Geld frei.";
     if (f.art === "versprechen") {
       const p = pruefeZusageAngebot(gameState, { teamId: eintrag.teamId, playerId: f.spielerId, art: f.versprechen, spieltag: eintrag.spieltag, ausBeschwerde: true });

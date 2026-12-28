@@ -160,6 +160,8 @@ export type EreignisEintrag = {
   /** Kabinen-Briefe: der zweite Spieler (Wunsch-Freund bzw. Streitgegner), bleibt auch im schlanken KI-Eintrag. */
   partnerId?: string;
   /** Gespraech (S91): worueber er sich beschwert. Bleibt auch im schlanken KI-Eintrag. */
+  /** Geplatztes Gespraech (S91) schon in einen Wechselwunsch oder in keinen uebersetzt: wird nicht noch einmal gelesen. */
+  beschwerdeErledigt?: true;
   beschwerde?: { grund: "einsaetze" | "gehalt"; vergleichId: string; stark: boolean };
   /** Welt-Brief mit mehreren Meldungen: die Katalognummern darin. */
   teile?: string[];

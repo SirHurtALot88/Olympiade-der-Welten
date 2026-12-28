@@ -14,6 +14,7 @@ import type { EreignisEintrag, EreignisZusage } from "@/lib/ereignisse/typen";
 import { bauPosition } from "@/lib/facilities/facility-bauzeit";
 import { beschwerdenIm, charakterVon, gespraechZweiAktiv } from "@/lib/morale/beschwerde-vergleich";
 import { wunschSchwelle } from "@/lib/morale/moral-verhalten";
+import { getContractIntent } from "@/lib/morale/player-morale-service";
 import { wortDesKlubs } from "@/lib/wechsel/zwei-ja-spielstand";
 
 export const AUFSCHUB = {
@@ -24,6 +25,8 @@ export const AUFSCHUB = {
   schwelle: 50,
   /** Moral, wenn er ablehnt. */
   moralNein: -4,
+  /** Auch ein angenommener Aufschub kostet etwas Vertrauen. */
+  moralJa: -2,
 } as const;
 
 /** So viele Spieltage mit Zeichen, bevor aus dem heimlichen Umsehen ein Wunsch wird. */
@@ -73,7 +76,7 @@ export function bitteUmAufschub(gameState: GameState, input: { teamId: string; e
       };
   let stand = mitEreignisBuch(gameState, ereignisEintraege(gameState).map((e) => (e.id === eintrag.id ? { ...e, zusage: neu } : e)));
   const name = gameState.players.find((p) => p.id === z.spielerId)?.name ?? "Der Spieler";
-  if (!angenommen) stand = bucheAerger(stand, eintrag, z.spielerId, name);
+  stand = bucheAufschub(stand, eintrag, z.spielerId, name, angenommen);
   const satz = angenommen
     ? `${name} wartet bis Spieltag ${neu.bisSpieltag}.`
     : knapp
@@ -82,8 +85,9 @@ export function bitteUmAufschub(gameState: GameState, input: { teamId: string; e
   return { ok: true, angenommen, satz, gameState: stand };
 }
 
-/** Der Aerger steht als eigener Bericht im Buch, damit die Moral ihn so lange sieht wie jede andere Antwort. */
-function bucheAerger(gameState: GameState, eintrag: EreignisEintrag, playerId: string, name: string): GameState {
+/** Der Abzug steht als eigener Bericht im Buch, damit die Moral ihn so lange sieht wie jede andere Antwort. */
+function bucheAufschub(gameState: GameState, eintrag: EreignisEintrag, playerId: string, name: string, angenommen: boolean): GameState {
+  const punkte = angenommen ? AUFSCHUB.moralJa : AUFSCHUB.moralNein;
   const spieltag = aktuellerSpieltag(gameState);
   const bericht: EreignisEintrag = {
     id: `${eintrag.id}:aufschub`,
@@ -101,23 +105,26 @@ function bucheAerger(gameState: GameState, eintrag: EreignisEintrag, playerId: s
     seasonId: eintrag.seasonId,
     spieltag,
     matchdayId: gameState.season.matchdayIds?.[spieltag - 1] ?? "",
-    titel: `Kein Aufschub: ${name}`,
-    antwort: { optionId: "aufschub", von: "ki", spieltag, wirkung: [{ art: "moral", spielerIds: [playerId], punkte: AUFSCHUB.moralNein, wer: name }] },
+    titel: angenommen ? `Aufschub: ${name}` : `Kein Aufschub: ${name}`,
+    antwort: { optionId: "aufschub", von: "ki", spieltag, wirkung: [{ art: "moral", spielerIds: [playerId], punkte, wer: name }] },
   };
-  return mitEreignisBuch(bucheMoral(gameState, [playerId], AUFSCHUB.moralNein), [...ereignisEintraege(gameState), bericht]);
+  return mitEreignisBuch(bucheMoral(gameState, [playerId], punkte), [...ereignisEintraege(gameState), bericht]);
 }
 
-export type Geplatzt = { teamId: string; playerId: string; seasonId: string; spieltag: number; stark: boolean; wortbruch: boolean };
+export type Geplatzt = { eintragId: string; teamId: string; playerId: string; seasonId: string; spieltag: number; stark: boolean; wortbruch: boolean; erledigt: boolean };
 
-/** Geplatzte Gespraeche dieser Saison: ein Nein, oder das daraus gegebene Wort wurde gebrochen. */
+/** Geplatzte Gespraeche dieser Saison: ein Nein (am Brief), oder das daraus gegebene Wort wurde gebrochen (an der Zusage). */
 export function geplatzteGespraeche(gameState: GameState): Geplatzt[] {
   const saison = aktuelleSaisonId(gameState);
   const alle = ereignisEintraege(gameState);
   return alle.flatMap((e) => {
-    if (e.katalogNr !== BESCHWERDE_NR || e.seasonId !== saison || !e.spielerId || !e.antwort) return [];
-    const wortbruch = alle.some((v) => v.teamId === e.teamId && v.zusage?.spielerId === e.spielerId && v.zusage?.beschwerde === true && v.zusage?.status === "gebrochen");
-    if (e.antwort.optionId !== "nein" && !wortbruch) return [];
-    return [{ teamId: e.teamId, playerId: e.spielerId, seasonId: saison, spieltag: e.spieltag, stark: Boolean(e.beschwerde?.stark), wortbruch }];
+    const wortbruch = e.zusage?.beschwerde === true && e.zusage.status === "gebrochen";
+    const nein = e.katalogNr === BESCHWERDE_NR && e.art !== "bericht" && e.antwort?.optionId === "nein";
+    const playerId = wortbruch ? e.zusage!.spielerId : e.spielerId;
+    if (e.seasonId !== saison || !playerId || (!wortbruch && !nein)) return [];
+    // Die Staerke des Grunds steht am Brief; nach einem Saisonwechsel kann er aus der Vorsaison sein.
+    const brief = nein ? e : alle.filter((b) => b.teamId === e.teamId && b.spielerId === playerId && b.beschwerde).at(-1);
+    return [{ eintragId: e.id, teamId: e.teamId, playerId, seasonId: saison, spieltag: e.spieltag, stark: Boolean(brief?.beschwerde?.stark), wortbruch, erledigt: e.beschwerdeErledigt === true }];
   });
 }
 
@@ -156,9 +163,14 @@ export function beschwerdenNachSpieltag(gameState: GameState, input: { matchdayI
   const bisher = stand.seasonState.wechselWuensche ?? [];
   const wuensche = new Map(bisher.map((w) => [`${w.teamId}|${w.playerId}`, w]));
   const absicht = new Set<string>();
+  const behoben = new Set<string>();
   const seit = `${seasonId}:${input.matchdayId}`;
 
+  const gelesen = new Set<string>();
   for (const g of geplatzteGespraeche(stand)) {
+    // Jedes geplatzte Gespraech zaehlt genau einmal: ein erledigter Wunsch kommt nicht ohne neuen Anlass zurueck.
+    if (g.erledigt) continue;
+    gelesen.add(g.eintragId);
     const player = stand.players.find((p) => p.id === g.playerId);
     const key = `${g.teamId}|${g.playerId}`;
     if (!player || wuensche.get(key)?.seit || !stand.rosters.some((r) => r.teamId === g.teamId && r.playerId === g.playerId)) continue;
@@ -166,6 +178,9 @@ export function beschwerdenNachSpieltag(gameState: GameState, input: { matchdayI
     if (!g.wortbruch && !(g.stark && charakterVon(player).werte.LOY < 50)) continue;
     wuensche.set(key, { playerId: g.playerId, teamId: g.teamId, tief: 0, seit, beschwerde: "offen" });
     absicht.add(g.playerId);
+  }
+  if (gelesen.size) {
+    stand = mitEreignisBuch(stand, ereignisEintraege(stand).map((e) => (gelesen.has(e.id) ? { ...e, beschwerdeErledigt: true as const } : e)));
   }
 
   for (const team of stand.teams) {
@@ -177,7 +192,10 @@ export function beschwerdenNachSpieltag(gameState: GameState, input: { matchdayI
       if (funde.some((f) => f.playerId === w.playerId)) continue;
       const player = stand.players.find((p) => p.id === w.playerId);
       const moral = stand.playerMoraleState?.find((m) => m.playerId === w.playerId && m.teamId === w.teamId)?.morale;
-      if (!w.seit || (player && moral != null && moral >= wunschSchwelle(player) + 4)) wuensche.delete(`${w.teamId}|${w.playerId}`);
+      if (!w.seit || (player && moral != null && moral >= wunschSchwelle(player) + 4)) {
+        wuensche.delete(`${w.teamId}|${w.playerId}`);
+        if (w.seit) behoben.add(w.playerId);
+      }
     }
     // Hoechstens einer je Klub sieht sich heimlich um.
     const laeuft = eigene.find((w) => w.beschwerde === "heimlich" && wuensche.has(`${w.teamId}|${w.playerId}`));
@@ -192,12 +210,17 @@ export function beschwerdenNachSpieltag(gameState: GameState, input: { matchdayI
   const neu: WechselwunschEintrag[] = [...wuensche.values()];
   if (JSON.stringify(neu) === JSON.stringify(bisher)) return stand;
   stand = { ...stand, seasonState: { ...stand.seasonState, wechselWuensche: neu } };
-  if (absicht.size) {
+  // "Denkt an Abschied" tragen nur Spieler, deren Wunsch wirklich noch offen ist.
+  const offen = new Set(neu.filter((w) => w.seit != null).map((w) => w.playerId));
+  if (absicht.size || behoben.size) {
     stand = {
       ...stand,
-      playerMoraleState: (stand.playerMoraleState ?? []).map((m) =>
-        absicht.has(m.playerId) && m.contractIntent !== "refuses_extension" ? { ...m, contractIntent: "considering_exit" as const } : m,
-      ),
+      playerMoraleState: (stand.playerMoraleState ?? []).map((m) => {
+        if (m.contractIntent === "refuses_extension") return m;
+        if (absicht.has(m.playerId) && offen.has(m.playerId)) return { ...m, contractIntent: "considering_exit" as const };
+        const player = behoben.has(m.playerId) && !offen.has(m.playerId) ? stand.players.find((p) => p.id === m.playerId) : undefined;
+        return player ? { ...m, contractIntent: getContractIntent(m.morale, player) } : m;
+      }),
     };
   }
   return stand;

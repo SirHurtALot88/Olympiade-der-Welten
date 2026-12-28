@@ -41,7 +41,7 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
   const { gameState, teamId, spieltag, seasonId } = ctx;
   if (!gespraechZweiAktiv(gameState)) return null;
   const laenge = gameState.season.matchdayIds?.length || 20;
-  const eigene = ereignisEintraege(gameState).filter((e) => e.katalogNr === BESCHWERDE_NR && e.teamId === teamId && e.seasonId === seasonId);
+  const eigene = ereignisEintraege(gameState).filter((e) => e.katalogNr === BESCHWERDE_NR && e.teamId === teamId && e.seasonId === seasonId && e.art !== "bericht");
   if (eigene.some(istOffen)) return null;
   const halb = new Set(eigene.filter((e) => halbserieVon(e.spieltag, laenge) === ctx.halbserie).map((e) => e.beschwerde?.grund));
   if (halb.size >= 2) return null;
@@ -74,10 +74,12 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
       });
     }
   }
-  // Ein Gebaeude verspricht ein KI-Klub nur, wenn der Bau schon laeuft: seine Bauplanung kennt keine Zusagen.
+  // Versprechen gibt ein KI-Klub nur, wenn sein Sportchef Wort haelt. Ein Gebaeude nur bei laufendem Bau: seine Bauplanung kennt
+  // keine Zusagen.
+  const ohneVersprechen = kiKlub && !kiHaeltWort(gameState, teamId, player.id);
   const ohneGebaeude = kiKlub && !gameState.seasonState.gebaeudeBauten?.[teamId]?.training_center;
   for (const art of VERSPRECHEN_JE_GRUND[b.grund]) {
-    if (optionen.length >= 3) break;
+    if (ohneVersprechen || optionen.length >= 3) break;
     if (art === "gebaeude" && ohneGebaeude) continue;
     const pruefung = pruefeZusageAngebot(gameState, { teamId, playerId: player.id, art, spieltag, ausBeschwerde: true });
     if (!pruefung.ok) continue;
@@ -120,8 +122,8 @@ function kiZahlt(gameState: GameState, team: Team, playerId: string, mehr: numbe
 }
 
 /**
- * Antwort der KI: ein reicher Klub passt das Gehalt an (jeder zweite), sonst verspricht er etwas, wenn sein Sportchef Wort haelt;
- * der Rest sagt Nein oder laesst es liegen. Delegierte Menschen geben weder Geld noch ein Versprechen.
+ * Antwort der KI: ein reicher Klub passt das Gehalt an (jeder zweite), sonst verspricht er etwas, wenn sein Sportchef Wort haelt.
+ * Haelt er nicht Wort, sagt er ehrlich Nein. Delegierte Menschen geben weder Geld noch ein Versprechen.
  */
 export function beschwerdeKiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team, delegierterMensch: boolean): string | null {
   if (eintrag.katalogNr !== BESCHWERDE_NR) return null;
@@ -134,6 +136,6 @@ export function beschwerdeKiOption(gameState: GameState, eintrag: EreignisEintra
   // Ein Gebaeude verspricht die KI nur, wenn der Bau schon laeuft: ihre Bauplanung kennt keine Zusagen.
   const laeuft = Boolean(gameState.seasonState.gebaeudeBauten?.[team.teamId]?.training_center);
   const versprechen = gibt.find((o) => o.id !== "gehalt" && o.folgen.some((f) => f.art === "versprechen") && (o.id !== "gebaeude" || laeuft));
-  if (versprechen) return versprechen.id;
+  if (versprechen && haelt) return versprechen.id;
   return haelt ? "lassen" : "nein";
 }
