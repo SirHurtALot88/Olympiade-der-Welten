@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mitZustand, sollZustandWert, parseDeskriptoren, nameAusTitel, buildReviseMerkmale, diffMerkmale, gleicheMerkmale, mitUrsprungsland, parseMerkmale, sollMerkmale, type KatalogLeicht, type Merkmal } from "./merkmaleKorrigieren";
+import { kartePerName, mitZustand, sollZustandWert, parseDeskriptoren, nameAusTitel, buildReviseMerkmale, diffMerkmale, gleicheMerkmale, mitUrsprungsland, parseMerkmale, sollMerkmale, type KatalogLeicht, type Merkmal } from "./merkmaleKorrigieren";
 
 const referenz: Merkmal[] = [
   { name: "Spiel", werte: ["Yu-Gi-Oh! TCG"] },
@@ -95,5 +95,24 @@ describe("Kartenzustand aus dem Titel", () => {
     const ist = parseDeskriptoren(xml);
     expect(mitZustand(ist, "400010")).toBeNull();
     expect(mitZustand(ist, "400015")).toEqual([{ name: "40001", wert: "400015" }]);
+  });
+});
+
+describe("Karte über den Namen finden (Code unbekannt)", () => {
+  const k: KatalogLeicht = {
+    namen: new Map([["SDP-EN001", { en: "Relinquished", de: "Aufgegeben" }], ["MRD-EN090", { en: "Shadow Ghoul", de: "Schatten-Leichenfledderer" }]]),
+    details: new Map([["SDP-EN001", { set: "x", kartentyp: "Ritual Effect Monster", attribut: "DARK", monstertyp: "Spellcaster", stufe: 1, atk: 0, def: 0 }]]),
+  };
+  it("findet die Karte bei passendem Set-Kürzel und lehnt fremde Kürzel ab", () => {
+    expect(kartePerName(k, "Aufgegeben", "SDP-G001")?.namen.en).toBe("Relinquished");
+    expect(kartePerName(k, "Aufgegeben", "XYZ-DE001")).toBeNull();
+    expect(kartePerName(k, "Aufgegeben", "XYZ-DESE1")?.namen.en).toBe("Relinquished");
+    expect(kartePerName(k, "Unbekannt", "SDP-G001")).toBeNull();
+  });
+  it("füllt das Soll für einen alten G-Code", () => {
+    const s = sollMerkmale({ titel: "Yu-Gi-Oh! SDP-G001 Aufgegeben Ultra Rare NM 1st Ed", ist: [], referenz, katalog: k });
+    expect(s.status).toBe("korrigieren");
+    expect(s.soll!.find((m) => m.name === "Kartenname")!.werte).toEqual(["Aufgegeben"]);
+    expect(s.soll!.find((m) => m.name === "Kartennummer")!.werte).toEqual(["SDP-G001"]);
   });
 });

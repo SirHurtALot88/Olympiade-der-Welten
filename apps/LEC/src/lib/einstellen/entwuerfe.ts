@@ -11,6 +11,7 @@ import { holeVorlage, ladeFotoHoch, pruefeAntwort, merkmaleFuerAngebot, pruefeAn
 import { buildGetStoreRequest, kategoriePfadFuerTitel, parseStoreKategorienBaum } from "../ebay/shopKategorien";
 import { fetchActiveListings, TRADING_URL, tradingHeaders } from "../ebay/trading";
 import { setzeSaetze } from "../ebay/anzeigenSetzen";
+import { NEU_ANZEIGENSATZ } from "../ads/neueKarten";
 import { doppeltMeldung, findeAktiveDoppelte } from "./doppelt";
 import { checkAck } from "../ebay/vatTest";
 import { BillbeeClient } from "../billbee/client";
@@ -473,7 +474,7 @@ export interface SendeErgebnis {
  * `trotzdemNeu`: nötig, wenn es die Karte schon gibt (sonst lieber Menge am bestehenden Artikel erhöhen).
  */
 /** Anzeigensatz neu eingestellter Karten (Chris 28.12.: erstmal 7 %). Best effort: schlägt es fehl, ist das Angebot trotzdem online. */
-export const NEU_ANZEIGENSATZ = 7;
+export { NEU_ANZEIGENSATZ };
 export async function setzeNeuSatz(prisma: PrismaClient, itemId: string, titel: string, fetchFn: FetchFn = fetch): Promise<string> {
   try {
     const erg = await setzeSaetze(prisma, [{ listingId: itemId, satz: NEU_ANZEIGENSATZ, name: titel }], { wer: "Karten einstellen", fetchFn });

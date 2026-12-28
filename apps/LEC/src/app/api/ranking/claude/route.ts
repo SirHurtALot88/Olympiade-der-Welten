@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { getDoc, listCollection, RankingStoreError, setDoc, updateDoc } from "@/lib/ranking/store";
 import { steamIdAus } from "@/lib/ranking/forecast";
+import { BIBLIOTHEK_PFAD } from "@/lib/ranking/bibliothek";
 import { CHAT_WISSEN_PFAD, chatWissenAnwenden, claudePatch, exportSpiel, MAX_UPDATES, tokenGleich, ZUGANG_PFAD } from "@/lib/ranking/zugang";
 
 export const runtime = "nodejs";
@@ -28,12 +29,13 @@ const NICHT_DA = () => NextResponse.json({ error: "Link ungültig oder abgeschal
 
 export async function GET(req: NextRequest) {
   if (!(await pruefe(req))) return NICHT_DA();
-  const [spiele, profil, forecast, koop, chatWissen] = await Promise.all([
+  const [spiele, profil, forecast, koop, chatWissen, bib] = await Promise.all([
     listCollection(prisma, "spiele", { limit: 5000 }),
     getDoc(prisma, "meta/profil"),
     listCollection(prisma, "forecast", { limit: 5000 }),
     listCollection(prisma, "koopentscheid", { limit: 5000 }),
     getDoc(prisma, CHAT_WISSEN_PFAD),
+    getDoc(prisma, BIBLIOTHEK_PFAD),
   ]);
   const p = profil?.data ?? {};
   return NextResponse.json({
@@ -45,6 +47,8 @@ export async function GET(req: NextRequest) {
     koop: koop.map((d) => ({ appid: d.id, ...d.data })),
     /** Aussagen aus dem Projektchat (Claude-eigen, schreibbar), getrennt nach wer = chris | ramona | beide. */
     chatWissen: chatWissen?.data.eintraege ?? [],
+    /** Chris' echte Steam-Bibliothek: spiele = [appid, Name, Minuten gespielt, zuletzt gespielt]. Vor jedem Tipp prüfen. */
+    bibliothek: bib ? { stand: bib.data.stand ?? null, status: bib.data.status ?? null, anzahl: bib.data.anzahl ?? 0, spiele: bib.data.spiele ?? [] } : null,
   });
 }
 
