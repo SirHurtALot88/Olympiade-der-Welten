@@ -8,6 +8,7 @@ import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { stempleNormalPreisNeuesSpiel } from "@/lib/resolve/normal-preis";
 import { stempleVerkaeuferWichtigkeitNeuesSpiel } from "@/lib/resolve/verkaeufer-wichtigkeit";
+import { auslandsHoechstgebot } from "@/lib/schatten/auslands-preis";
 import { kiAntwortAufAngebot } from "@/lib/schatten/auslands-angebote";
 import type { AuslandsAngebotRecord } from "@/lib/schatten/schatten-typen";
 
@@ -47,5 +48,14 @@ describe("Ausland zahlt fuer den besten Spieler den Liga-Preis", () => {
     expect(kiAntwortAufAngebot(neu.gs, neu.angebot(neu.ligaFaktor + 0.01), neu.eintrag)).toBe("annehmen");
     const letztes = stand("neu", 1);
     expect(kiAntwortAufAngebot(letztes.gs, letztes.angebot(0.7), letztes.eintrag)).toBe("annehmen");
+  });
+});
+
+describe("Hoechstgebot fuer Stammspieler", () => {
+  it("bis 1,6 x nur mit Kennzeichen, sonst wie bisher", () => {
+    expect(auslandsHoechstgebot(10, 0, 1, true)).toBeCloseTo(16);
+    expect(auslandsHoechstgebot(10, 0, 1)).toBeCloseTo(10);
+    expect(auslandsHoechstgebot(10, 1, 1)).toBeCloseTo(12);
+    expect(auslandsHoechstgebot(10, 1, 0.5, true)).toBeCloseTo(8);
   });
 });
