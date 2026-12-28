@@ -28,6 +28,7 @@
  * Fingerabdruck verschiebt sich nicht, solange der Schalter aus ist.
  */
 import type { GameState, PlayerFormHistoryEntry, PlayerFormState, PlayerFormVerlaufEintrag, PlayerMoraleState } from "@/lib/data/olyDataTypes";
+import { wiedersehenZugaben, type WiedersehenZugabe } from "@/lib/klub/wiedersehen";
 import { formRegelFuer } from "@/lib/resolve/form-regel";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 
@@ -180,6 +181,20 @@ export function calculateFormMoralSignal(input: {
   };
 }
 
+
+/**
+ * WIEDERSEHEN MIT DEM ALTEN KLUB (`lib/klub/wiedersehen.ts`): die Zugabe dieses Spieltags geht nur in die Prozente. Form, Moral
+ * und Stufe im Ergebnis bleiben die gespeicherten Werte, damit keine Liste andere Zahlen zeigt. Fehlende Werte zaehlen neutral.
+ */
+export function formMoralSignalMitWiedersehen(
+  input: Parameters<typeof calculateFormMoralSignal>[0],
+  zugabe: WiedersehenZugabe | null | undefined,
+): FormMoralSignal {
+  const basis = calculateFormMoralSignal(input);
+  if (!zugabe) return basis;
+  const mit = calculateFormMoralSignal({ ...input, form: basis.form + zugabe.form, morale: basis.morale + zugabe.moral });
+  return { ...basis, formPct: mit.formPct, moralePct: mit.moralePct, modifierPct: mit.modifierPct, multiplier: mit.multiplier };
+}
 
 // --- Fortschreibung --------------------------------------------------------------------------
 
@@ -539,12 +554,14 @@ export function buildFormMoralMultipliers(
   }
   const ergebnis = new Map<string, FormMoralSignal>();
   const staerke = formMoralStaerkeAktiv(gameState);
+  const wiedersehen = wiedersehenZugaben(gameState, teamId);
   for (const roster of gameState.rosters) {
     if (roster.teamId !== teamId) continue;
     const f = form.get(roster.playerId);
     const m = moral.get(roster.playerId);
-    if (f == null && m == null) continue;
-    ergebnis.set(roster.playerId, calculateFormMoralSignal({ form: f, morale: m, dosisPct, staerke }));
+    const zugabe = wiedersehen.get(roster.playerId);
+    if (f == null && m == null && !zugabe) continue;
+    ergebnis.set(roster.playerId, formMoralSignalMitWiedersehen({ form: f, morale: m, dosisPct, staerke }, zugabe));
   }
   return ergebnis;
 }
@@ -583,10 +600,16 @@ export function buildFormWirkungMap(
   const form = new Map((gameState.playerFormState ?? []).map((z) => [z.playerId, z.form]));
   const ergebnis: Record<string, { multiplier: number; modifierPct: number }> = {};
   const staerke = formMoralStaerkeAktiv(gameState);
+  const wiedersehen = new Map<string, WiedersehenZugabe>();
+  const gefragt = new Set(playerIds);
+  for (const teamId of new Set(gameState.rosters.filter((r) => gefragt.has(r.playerId)).map((r) => r.teamId))) {
+    for (const [id, zugabe] of wiedersehenZugaben(gameState, teamId)) wiedersehen.set(id, zugabe);
+  }
   for (const id of playerIds) {
+    const zugabe = wiedersehen.get(id);
     const f = form.get(id);
-    if (f == null) continue;
-    const signal = calculateFormMoralSignal({ form: f, morale: null, dosisPct, staerke });
+    if (f == null && !zugabe) continue;
+    const signal = formMoralSignalMitWiedersehen({ form: f, morale: null, dosisPct, staerke }, zugabe);
     // Moral fehlt -> neutral -> moralePct 0; nur die Form zaehlt.
     ergebnis[id] = { multiplier: round(1 + signal.formPct / 100, 5), modifierPct: signal.formPct };
   }

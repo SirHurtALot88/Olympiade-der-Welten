@@ -13,6 +13,7 @@ export type ZusageEnde = "gehalten" | "gebrochen" | "entfallen";
 
 /** Was versprochen war, mit dem Stand: „1 von 3 Einsätzen bis Spieltag 9“. */
 export function zusageKurz(z: EreignisZusage): string {
+  if (z.gebaeude) return `Trainingszentrum auf Stufe ${z.gebaeude.zielStufe}`;
   if (z.art === "vertrag") return `Vertragsgespräch bis Spieltag ${z.bisSpieltag}`;
   if (z.bedingung === "pause") return `Nicht aufstellen am Spieltag ${z.bisSpieltag}`;
   if (z.kabine) return `Zusage bis Spieltag ${z.bisSpieltag}`;

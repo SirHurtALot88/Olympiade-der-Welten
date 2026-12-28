@@ -43,6 +43,7 @@ import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { laufenderVertragswert, vertragsPlanAktiv } from "@/lib/contracts/vertragswert-spielstand";
 import { resolveContractExitRenewBias } from "@/lib/contracts/contract-exit-renew-bias";
+import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
   acceptContractDissolution,
   applyDeclinePenalty,
@@ -442,6 +443,8 @@ export function applyAiContractDissolutions(input: {
       const rosterEntries = gameState.rosters.filter((entry) => entry.teamId === team.teamId);
       const rosterEntry = rosterEntries.find((entry) => entry.playerId === offer.playerId);
       if (!rosterEntry) continue;
+      // Teil `verzicht`: es fragen jetzt auch zufriedenere Bankspieler. Die KI laesst dabei nie einen gehen, wenn der Kader unter den Pflichtkader faellt.
+      if (offer.verzichtSatz && rosterEntries.length <= pflichtKaderFuer(gameState)) continue;
 
       const marketValues = rosterEntries.map((entry) => resolveRosterMarketValue(playersById, entry));
       const marketValue = resolveRosterMarketValue(playersById, rosterEntry);

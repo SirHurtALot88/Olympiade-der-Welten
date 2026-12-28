@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { bucheBeziehungPaar, beziehungFuer, leereSpielerBeziehungen, paarEintrag } from "@/lib/beziehungen/spieler-beziehungen";
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
-import { ereignisEintraege } from "@/lib/ereignisse/buch";
+import { ereignisEintraege, wortbruchMoralPunkte } from "@/lib/ereignisse/buch";
 import { ausspracheErgebnis, wegZumFreund } from "@/lib/ereignisse/katalog-kabine";
 import { erzaehlePaare, heisserMoment, krachChance } from "@/lib/ereignisse/katalog-kabine-paare";
 import { kader } from "@/lib/ereignisse/helfer";
@@ -20,6 +20,7 @@ import { TEAM_GENERAL_MANAGER_PROFILES } from "@/lib/foundation/team-general-man
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
 import { pruefeZusageAngebot } from "@/lib/morale/versprechen";
 import { versprechenAufstellungsZug } from "@/lib/morale/versprechen-kern";
+import { wortDesKlubs } from "@/lib/wechsel/zwei-ja-spielstand";
 
 const MD = Array.from({ length: 20 }, (_, i) => `md-${i + 1}`);
 const stempel = { seasonId: "s1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
@@ -170,6 +171,24 @@ describe("S36 Hol meinen Freund", () => {
     const offenGeblieben = abrechnen(geboten, 11);
     expect(brief(offenGeblieben).zusage!.status).toBe("entfallen");
     expect(moral(offenGeblieben, "p1")).toBe(62);
+  });
+
+  it("Merkliste ist kein Wort: weder gebrochen noch gehalten zählt, die angekündigte Moral bleibt", () => {
+    const nach = antworten(zustellen(gs(), "S36"), "merken");
+    const ohne = abrechnen(nach, 11);
+    expect(moral(ohne, "p1")).toBe(60);
+    expect(wortDesKlubs(ohne, "M")).toBeNull();
+    expect(wortbruchMoralPunkte(ohne, "p1")).toBe(0);
+    expect(ereignisEintraege(ohne).find((e) => e.nachtrag)!.optionen![0]!.label).toBe("Kein Angebot gekommen");
+
+    const da = abrechnen(imKader(nach, "M", "f1"), 5);
+    expect(brief(da).zusage!.status).toBe("gehalten");
+    expect(wortDesKlubs(da, "M")).toBeNull();
+
+    // Die Zusage „Wir holen ihn“ bleibt ein Wort.
+    const zugesagt = antworten(zustellen(gs(), "S36"), "zusagen");
+    expect(wortDesKlubs(abrechnen(zugesagt, 11), "M")).toBe(-1);
+    expect(wortDesKlubs(abrechnen(imKader(zugesagt, "M", "f1"), 5), "M")).toBe(1);
   });
 
   it("Zusage: kommt der Freund, steigen Moral beider und Beziehung; sonst kostet der Bruch mindestens doppelt", () => {

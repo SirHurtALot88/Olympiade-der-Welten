@@ -9,6 +9,7 @@
  * Rein und ohne Stempel-Abfrage: der Aufrufer fragt seine Regel. Gemeint für alle drei Richtungen (bei uns, ins Ausland, vom Ausland zu uns).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { einsaetzeDieserSaison } from "@/lib/morale/einsaetze-saison";
 
 /** Mindest-Aufschlag auf das heutige Gehalt. Nach oben offen: was der Klub darüber zahlt, begrenzt nur sein Geld. */
 export const WECHSEL_AUFSCHLAG_MIN = 0.15;
@@ -44,8 +45,7 @@ export function wechselAusnahmeAusSpielstand(
 ): WechselAusnahme | null {
   const moral = (gameState.playerMoraleState ?? []).find((z) => z.playerId === input.playerId && z.teamId === input.teamId)?.morale;
   const form = (gameState.playerFormState ?? []).find((z) => z.playerId === input.playerId);
-  // Einsätze zählen nur, wenn sie aus der laufenden Saison stammen.
-  const einsaetze = form && form.lastSeasonId === gameState.season.id ? form.appearances : null;
+  const einsaetze = einsaetzeDieserSaison(form, gameState.season.id);
   return wechselAusnahme({ gehaltJetzt: input.gehaltJetzt, mw: input.mw, moral, einsaetze, gebuchteSpieltage: input.gebuchteSpieltage });
 }
 

@@ -19,7 +19,7 @@ import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { kaufReserviert, kaufVormerkungenFuer, naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { vermittlerAngebotStand } from "@/lib/market/vermittler-stand";
 import { vormerkungenFuer } from "@/lib/market/verkauf-vormerkung";
-import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
+import { marktAbgabeMitVerzicht } from "@/lib/market/aufloesung-verzicht";
 import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from "@/lib/market/vormerk-regel";
 import { laufzeitAuswahlText, naechsteSaisonNummer } from "@/lib/contracts/vertragsende";
 
@@ -170,7 +170,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
     // Ist er inzwischen an einen Klub verkauft (auch über den Vermittler), steht nur diese Zeile da.
     if (perAngebotVerkauft.has(v.playerId)) continue;
     const kader = v.vermittler ? undefined : gameState.rosters.find((eintrag) => eintrag.id === v.activePlayerId);
-    const aufloesung = kader ? marktAbgabeFuer(gameState, kader) : null;
+    const aufloesung = kader ? marktAbgabeMitVerzicht(gameState, kader) : null;
     const stand = v.vermittler ? vermittlerAngebotStand(gameState, teamId, v.playerId) : null;
     zeilen.push({
       id: v.id,

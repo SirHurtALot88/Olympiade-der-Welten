@@ -43,6 +43,8 @@ function markeVorDerWahl(f: EreignisFolge): string | null {
     case "bleibt":
       return `Versprechen: ${f.wer} bleibt nächste Saison`;
     case "rolle":
+    case "gehalt":
+    case "versprechen":
       return f.satz;
     case "wette":
       // `satz` nennt die Folgen mit, deshalb hier aus den Vorgaben gebaut.

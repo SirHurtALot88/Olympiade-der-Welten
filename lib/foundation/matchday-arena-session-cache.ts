@@ -90,6 +90,26 @@ function trimCacheMap<T>(map: Map<string, T>, maxEntries: number) {
   }
 }
 
+/**
+ * LAUFENDER VORABRUF: der Sprung aus der Einsatzliste holt das volle Bundle, die Bühne mountet, waehrend er noch laeuft, und fragte dasselbe ein
+ * zweites Mal (je Abruf eine volle Server-Rechnung). Die Bühne uebernimmt den laufenden Abruf EINMAL; jedes spaetere Nachladen fragt frisch.
+ * Eintraege leben nur, solange der Abruf laeuft.
+ */
+const laufendeVorabrufe = new Map<string, Promise<unknown>>();
+
+export function merkeLaufendenArenaVorabruf(url: string, antwort: Promise<unknown>) {
+  laufendeVorabrufe.set(url, antwort);
+  void antwort.finally(() => {
+    if (laufendeVorabrufe.get(url) === antwort) laufendeVorabrufe.delete(url);
+  });
+}
+
+export function uebernimmLaufendenArenaVorabruf<T = unknown>(url: string): Promise<T | null> | null {
+  const antwort = laufendeVorabrufe.get(url) as Promise<T | null> | undefined;
+  laufendeVorabrufe.delete(url);
+  return antwort ?? null;
+}
+
 export function getMatchdayArenaBaseBundle<T = unknown>(key: string): T | null {
   const entry = arenaBaseBundleByKey.get(key);
   return (entry?.payload as T | undefined) ?? null;

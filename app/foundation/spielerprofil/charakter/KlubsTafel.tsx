@@ -8,7 +8,7 @@ import { Hv, Kachel, vz, type HoverInhalt } from "./teile";
 
 /**
  * TAFEL UND KACHEL „KLUBS“ im Reiter Charakter (Konzept 23.12., Mockup abnahme/spieler-team-beziehung-23-12). Reine Anzeige; was der Betrachter sehen darf,
- * entscheidet `klubSichtFuer` (Zahl, nur Wort, nur Karriere). Das Verhältnis wirkt noch nicht in der Verhandlung.
+ * entscheidet `klubSichtFuer` (Zahl, nur Wort, nur Karriere).
  */
 
 const TON: Record<string, string> = {
@@ -92,7 +92,7 @@ export function KlubsTafel({ sicht, name, gender, logos }: { sicht: KlubSicht; n
       ) : null}
       <p className="chk-kl__satz">
         {sicht.art === "wort" ? "Gescoutet: nur die Stufe, keine Zahl. " : sicht.art === "karriere" ? `Wie ${p.er} zu den Klubs steht, zeigt erst ein Scout. ` : `Zu allen anderen Klubs ist ${p.er} neutral. `}
-        {sicht.art === "zahl" ? "Wirkt noch nicht in der Verhandlung." : ""}
+        {sicht.art === "zahl" && !sicht.wirkt ? "Wirkt noch nicht in der Verhandlung." : ""}
         {sicht.rueckblick ? " Aus der Vorgeschichte nachgetragen, alte Abschiede sind nur grob bekannt." : ""}
       </p>
       {sicht.tagebuch && sicht.tagebuch.spalten.length > 0 ? (

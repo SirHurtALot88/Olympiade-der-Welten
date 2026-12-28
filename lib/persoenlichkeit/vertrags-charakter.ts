@@ -1,6 +1,6 @@
 /**
  * VERTRAGS-CHARAKTER (28.12., Vertragspoker Schritt 1): was einem Spieler beim Vertrag wichtig ist. Aus den vorhandenen Persoenlichkeitswerten errechnet,
- * nichts gespeichert. Wirkt noch nicht auf Entscheidungen (kommt mit Schritt 4). „Profi“ (der Regelfall) bekommt kein Etikett.
+ * nichts gespeichert. Wirkt mit dem Teil `herz` (`lib/wechsel/herz.ts`). „Profi“ (der Regelfall) bekommt kein Etikett.
  */
 import { berechnePersoenlichkeitsWerte, type PersoenlichkeitsSpieler } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 

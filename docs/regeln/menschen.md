@@ -60,7 +60,8 @@ Eigener Brief-Platz **Kabine** je Halbserie (höchstens einer, ohne Warte-Spielt
   nur an den drei Spieltagen vor einem Fenster. Ohne Weg kein Brief. Je Saison einer, derselbe Freund nie zweimal. Nie Stärke oder Potenzial.
 - **Antworten:** Merkliste (Moral +2, ohne Angebot im Fenster −2), Zusagen (Moral +4; kommt der Freund: beide +4, Beziehung +10; kein Angebot:
   Moral −8 bis −11, M8 „mindestens doppelt“), Ablehnen (Standard, Moral −2 bis −5 nach Charakter, Vorstand +0,05). Wer geboten hat und leer
-  ausgeht, hat sein Wort nicht gebrochen (die Höhe des Angebots wird nicht geprüft).
+  ausgeht, hat sein Wort nicht gebrochen (die Höhe des Angebots wird nicht geprüft). **Die Merkliste ist kein Wort** (28.12., `istMerkliste`): sie
+  zählt nirgends als gehalten oder gebrochen (Zwei-Ja „Wort“, Vorstandsziel, Klub-Buch), nur die angekündigte Moral bleibt, für Mensch und KI.
 - **S37 Beschwerde:** Rivale (ab −30) kam neu dazu oder stand zweimal hintereinander mit in der Disziplin; oder Reibung (ab −10 bzw. Passung
   „reibt sich“) und zweimal zusammen, zuletzt ohne Sieg. Schüchterne und Feige beschweren sich nie, Diven, Selbstverliebte und Rauflustige schon
   nach einem Spiel. Je Paar einmal je Saison.
@@ -267,3 +268,36 @@ Nicht gebaut: „Er hat recht“-Antwort, Sündenbock-Verbindung, Wechselwunsch 
 ## Teil `zwei-ja` (28.12.)
 
 Wechsel und Verlängerung brauchen Ja von Spieler und Klub. Regeltext in `docs/regeln/zwei-ja.md`.
+
+## Teil `wiedersehen` (Schritt 10a, 28.12.)
+
+Chris, 28.12.: Wiedersehen mit dem alten Klub ja, im Streit gegangen = besonders heiß. Zahlen sind Vorschläge und ungemessen
+(`WIEDERSEHEN` in `lib/klub/wiedersehen.ts`). Nachrüstbar, Rückweg `OLY_MENSCHEN_AUS=wiedersehen`.
+
+- **Begegnung:** ein Spieler trifft laut Spielplan auf einen Klub, den er verlassen hat (Verkauf, Auflösung, Vertragsende).
+- **Im Streit:** Abgang wegen Wort, Spielzeit oder Stimmung (bis drei Saisons) oder `klubBuch` ab −12. Er bekommt für diesen
+  Spieltag Form +10 und Moral +6, die Kabine des alten Klubs Form +2 und Moral +1 (einmal je Begegnung).
+- **Im Guten** (`klubBuch` ab +12): nur eine Geste in der Zeitung. **Sonst:** nichts.
+- Keine Extrapunkte, nichts wird gespeichert. Die Zugabe steckt nur in den Prozenten (`formMoralSignalMitWiedersehen`);
+  gespeicherte Form und Moral ändern sich nicht. Arena, Quick-Sim, Einsatzliste und KI lesen dieselbe Funktion.
+- **Zeitung:** K06, höchstens eine Geschichte je Ausgabe, der größte Streit gewinnt; vom Grund steht nichts da.
+
+## Das Herz spricht mit (Teil `herz`)
+
+Heimkehr zum Herzensklub, Treue und Wanderlust. Regeltext in `docs/regeln/herz.md`.
+
+## Teil `gespraech-zwei` (Lebendige Welt Schritt 5 „Das Gespräch“, 28.12., Rechnung)
+
+Code: `lib/morale/beschwerde-vergleich.ts` (wer), `lib/ereignisse/katalog-beschwerde.ts` (Brief S91), `lib/morale/beschwerde.ts` (Folgen). Aus per `OLY_MENSCHEN_AUS=gespraech-zwei`. Steht in der Nachrüst-Liste, startet ohne Vorgeschichte. Alle Zahlen sind ungemessene Vorschläge.
+
+- **Vergleich** (ab 4 gewerteten Spieltagen): mindestens 3 Ränge und 10 % schwächer, dazu 4 Einsätze mehr (stark ab 6) oder Gehalt ×1,2 und 0,5 C mehr (stark ab ×1,4). Kein Grund bei Sperre, Verletzung, eigener Schwäche; Zugänge mitten in der Saison zählen bei Einsätzen nicht.
+- **Höchstens ein offenes Gespräch je Klub**, jeder Grund einmal je Halbserie und Klub.
+- **Stufen:** ruhige oder treue Spieler schlucken Kleinigkeiten; sonst Brief S91. LOY und FAI unter 37: kein Gespräch, sondern Zeichen (`abgangsZeichen`, etwa jeder zehnte Fall ohne) und nach 4 Spieltagen Wechselwunsch. Nein bei starkem Grund und LOY unter 50 oder ein gebrochenes Wort: Wechselwunsch; jedes geplatzte Gespräch zählt nur einmal. Jeden offenen Wunsch erfährt der Manager per Meldung, vom heimlichen nur Zeichen aus der Kabine. Presse: nur Signal `presseAnstoesse` (starker Grund, RAM oder AGG ab 63, geplatzt), keine Zeitung.
+- **Antworten:** Gehalt anpassen (nur mit Geld und Vorstandsfreigabe, gilt für die ganze Saison, senkt nie; gesperrt, wenn sich sein Gehalt inzwischen geändert hat), Versprechen (Einsätze, Rolle, Vertrag, Trainingszentrum), Nein, Später klären (Vorgabe, auch für delegierte Menschen).
+- **Versprechen `gebaeude`:** nur aus der Beschwerde; Termin aus der Bauzeit plus 2 Spieltage, auch über den Saisonwechsel. Die KI gibt es nur, wenn der Bau schon läuft. Ein KI-Klub, der nicht Wort hält, verspricht nichts.
+- **Aufschub** einmal je Versprechen (`POST /api/ansprache` mit `aufschub: <eintragId>`); bei Ja −2 Moral, bei Nein −4, bei knapper Kasse „Kannst du überhaupt noch mein Gehalt zahlen?“.
+- **Gemessen** (Kopie des Live-Stands, 12 Spieltage, 8 davon nachgerechnet): +14 KB Spielstand (0,03 %), Speicherspitze gleich, erster Spieltag mit dem Teil rund +1,4 s (23 Gespräche auf einmal), danach höchstens +0,2 s. Antworten, die ein KI-Klub nie wählt, werden für ihn nicht gerechnet. Keine Saisonläufe.
+
+Auflösen mit Verzicht (Teil `verzicht`): `aufloesung-verzicht.md`.
+
+- **Anzeige (Schritt 5b, 28.12.):** S91 öffnet im Postfach „Gespräch führen“ als eigene Seite (`app/foundation/gespraech/`). Folgen stehen vor der Wahl **in Worten** da (Ausnahme von „vor der Wahl nichts verraten“, nur dieses Gespräch); Gründe aus `spielerUrteil`, ohne Zahlen. „Später“ antwortet nicht. Aufschub-Knopf an jedem offenen Versprechen; Abgangs-Zeichen leise im Profil (Überblick), nur beim eigenen Spieler.

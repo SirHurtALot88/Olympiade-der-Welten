@@ -290,7 +290,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                   </div>
                   </>)}
                   {mitVermittler && (aufloesung || preview?.aufloesung) ? (
-                    <div className="z" data-testid="tm-verkauf-aufloesung-kosten" title="Ohne Käufer: Der Vertrag endet, du zahlst die Abfindung und bekommst kein Geld."><span>Auflösen ohne Käufer kostet{(aufloesung?.anteil ?? preview?.aufloesung?.anteil) != null ? ` (${Math.round((aufloesung?.anteil ?? preview?.aufloesung?.anteil ?? 0) * 100)} % vom Restgehalt)` : ""}</span><b className="t">{betragC(aufloesung?.abfindung ?? preview?.buyoutCost ?? 0)}</b></div>
+                    <div className="z" data-testid="tm-verkauf-aufloesung-kosten" title="Ohne Käufer: Der Vertrag endet, du zahlst die Abfindung und bekommst kein Geld."><span>Auflösen ohne Käufer kostet{(aufloesung ?? preview?.aufloesung)?.verzicht?.betrag ? ` (${(aufloesung ?? preview?.aufloesung)!.verzicht!.er} verzichtet auf ${betragC((aufloesung ?? preview?.aufloesung)!.verzicht!.betrag)})` : (aufloesung?.anteil ?? preview?.aufloesung?.anteil) != null ? ` (${Math.round((aufloesung?.anteil ?? preview?.aufloesung?.anteil ?? 0) * 100)} % vom Restgehalt)` : ""}</span><b className="t">{betragC(aufloesung?.abfindung ?? preview?.buyoutCost ?? 0)}</b></div>
                   ) : null}
                   {mitVermittler && freiAnteil < 1 ? <div className="z"><span>Vom Erlös frei zum Ausgeben</span><b className="t">{Math.round(freiAnteil * 100)} %</b></div> : null}
                   <div className="z"><span>Gehalt frei, zu 100 % in den Gehaltstopf</span><b className="t plus">+{betragC(gehalt).replace("−", "")}<small>je Saison</small></b></div>

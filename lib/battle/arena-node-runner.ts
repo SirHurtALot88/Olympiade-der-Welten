@@ -1,3 +1,4 @@
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
@@ -338,7 +339,7 @@ export async function runArenaFixturesNode(
   // (`kulisseByDisciplineId`), genau wie `runArenaFixtures()`. Ohne sie fiel der Motor auf seinen
   // eigenen Hash ohne Teams/Spieltag zurueck und spielte Tennis (bisher die einzige Disziplin mit
   // Kulissen-Profil) oft auf einer anderen Oberflaeche als Chromium (Task #169, 16.11.).
-  const vorbereitet = bereiteFixturesVor(gameState, fixtures, options.attributeSheetOverrides, disziplin, options.verletzungsstand, options.gebucht);
+  const vorbereitet = mitRechenMerker(() => bereiteFixturesVor(gameState, fixtures, options.attributeSheetOverrides, disziplin, options.verletzungsstand, options.gebucht));
   const chassis = waehleArenaChassis(disziplin);
   const mutatoren = [...(options.mutatoren ?? [])].map((trait) => String(trait).trim()).filter(Boolean);
   const roh = await fuehreWorkerAus(
@@ -414,7 +415,7 @@ export async function runBahnPodFixturesNode(
   options: RunBahnPodFixturesNodeOptions = {},
 ): Promise<Array<BahnPodFixtureResult | null>> {
   if (pods.length === 0) return [];
-  const { vorbereitet, einsatzfaehig } = bereiteBahnPodsVor(gameState, pods, options);
+  const { vorbereitet, einsatzfaehig } = mitRechenMerker(() => bereiteBahnPodsVor(gameState, pods, options));
   const laufbarePods = vorbereitet.filter((_, index) => einsatzfaehig[index]);
   if (laufbarePods.length === 0) return vorbereitet.map(() => null);
   const bootstrapPod = laufbarePods[0]!;

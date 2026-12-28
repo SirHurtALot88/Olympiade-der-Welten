@@ -1,0 +1,2 @@
+/* Zeichen vor einem heimlichen Abschied: leise Zeilen unten im Portraet, ohne Warnfarbe und ohne Ueberschrift. */
+.spr .sps-gross .sps-zeichen { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 0.15em; margin: 0; padding: 2.2em 0.9em 0.7em; font-style: italic; font-size: 1.02em; line-height: 1.25; color: #e9e4d6; background: linear-gradient(transparent, rgb(6 8 12 / 0.9) 45%); }
