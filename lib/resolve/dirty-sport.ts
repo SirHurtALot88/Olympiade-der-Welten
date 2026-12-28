@@ -14,6 +14,7 @@
  *   "alt-sofort" | "aus-sofort"       Notbremse: jeder Rechenweg sofort alt, auch für gestempelte Spiele
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { ausweichenAktivFuer } from "@/lib/resolve/ausweichen";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
@@ -97,8 +98,14 @@ export function dirtySportUmschlag(
   disziplin: string | null | undefined,
   matchdayId?: string | null,
   angeschlossen: ReadonlySet<string> = DIRTY_SPORT_DISZIPLINEN,
-): { dirtySport?: "neu"; frust?: "neu" } {
+): { dirtySport?: "neu"; frust?: "neu"; ausweichen?: "neu" } {
   const passt = disziplin === "alle" ? angeschlossen.size > 0 : Boolean(disziplin) && angeschlossen.has(disziplin as string);
   if (!passt || !dirtySportAktivFuer(gameState, matchdayId)) return {};
-  return frustAktivFuer(gameState, matchdayId) ? { dirtySport: "neu", frust: "neu" } : { dirtySport: "neu" };
+  // AUSWEICHEN (28.12., ausweichen.ts): eigener Stempel, nur zusammen mit dem Streit.
+  const weicht = ausweichenAktivFuer(gameState as Parameters<typeof ausweichenAktivFuer>[0], disziplin as string, matchdayId);
+  return {
+    dirtySport: "neu",
+    ...(frustAktivFuer(gameState, matchdayId) ? { frust: "neu" as const } : {}),
+    ...(weicht ? { ausweichen: "neu" as const } : {}),
+  };
 }

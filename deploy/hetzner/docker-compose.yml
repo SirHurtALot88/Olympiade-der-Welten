@@ -849,6 +849,7 @@ services:
       OLY_ISPY_RUHE: ${OLY_ISPY_RUHE:-}
       # dirty-sport (lib/resolve/dirty-sport.ts): leer = neue Spiele bekommen die Regel, "alt" = Rueckweg, "alt-sofort" = Notbremse.
       OLY_DIRTY_SPORT: ${OLY_DIRTY_SPORT:-}
+      OLY_AUSWEICHEN: ${OLY_AUSWEICHEN:-}
       # ispy-gemeinsam (lib/resolve/ispy-gemeinsam.ts): leer = an fuer neue Spiele, "alt" = Rueckweg.
       OLY_ISPY_GEMEINSAM: ${OLY_ISPY_GEMEINSAM:-}
       # INTERESSE_STUFEN (27.12.): vier Interesse-Stufen und ihr Preis, nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
