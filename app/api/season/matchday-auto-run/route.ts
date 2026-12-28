@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { stosseZfVorrechnenAn } from "@/lib/battle/zeitfahren-strecken-vorrechnen";
 import { NextResponse } from "next/server";
 
 import {
@@ -178,6 +179,7 @@ export async function POST(request: Request) {
       );
     }
 
+    if (result.executed === true && params.options?.advanceAfterCashApply !== false) stosseZfVorrechnenAn(saveId);
     // Die Arena hat die letzte Disziplin gebucht, der Spieltag steht noch: den Abschluss schon waehrend des Ergebnisbilds rechnen.
     if (result.executed === true && params.options?.advanceAfterCashApply === false && params.options.commitThroughSide === "d2") {
       planeAbschlussVorrechnen({ saveId, seasonId });
