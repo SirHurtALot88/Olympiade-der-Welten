@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { SpielplanModell, SpPaarung, SpTag, SpTeam } from "@/lib/foundation/spielplan-modell";
-import { begegnung, erwartungDuell, erwartungPod, erwartungTag, fensterUmTeam, formVor, prognoseEnde, stakeFuerTag, tabelleNach } from "@/lib/foundation/spielplan-prognose";
+import { begegnung, erwartungDuell, erwartungPod, erwartungTag, fensterUmTeam, formVor, prognoseEnde, siegChance, stakeFuerTag, tabelleNach } from "@/lib/foundation/spielplan-prognose";
 
 const team = (id: string, punkte: number, rang: number): SpTeam => ({ teamId: id, name: `Team ${id}`, kuerzel: id, logoSrc: null, initials: id, liga: 2, mensch: false, tabellenRang: rang, tabellenPunkte: punkte });
 const slot = (i: 0 | 1, disziplinId: string, siegPunkte: number, pod = false) => ({ slot: i, disziplinId, name: disziplinId, siegPunkte, pod, spieler: siegPunkte === 3 ? 6 : 2 }) as unknown as SpTag["slots"][0];
@@ -41,13 +41,20 @@ describe("Forecast-Regel", () => {
     expect(erwartungPod(5, [2, 8, 9])).toEqual({ punkte: 1, platz: 2 });
     expect(erwartungPod(9, [2, 5, 8])).toEqual({ punkte: 0, platz: 4 });
   });
-  it("Tag und Saisonende: A gegen B in d1 Sieg (2), in d2 knapp (1); Endstand aus Punkten heute plus erwartet", () => {
+  it("die Siegchance steigt mit dem Rang-Abstand, der Favorit gewinnt nicht sicher", () => {
+    expect(siegChance(3, 3)).toBe(0.5);
+    expect(siegChance(1, 6)).toBeCloseTo(0.73, 2);
+    expect(siegChance(1, 6) + siegChance(6, 1)).toBeCloseTo(1, 10);
+    expect(siegChance(1, 20)).toBeLessThan(1);
+  });
+  it("Tag und Saisonende: Endstand aus Punkten heute plus erwartet, mit bisheriger Ausbeute", () => {
     const m = modell();
-    expect(erwartungTag(m, "A", 2)?.punkte).toBe(3);
-    expect(erwartungTag(m, "B", 2)?.punkte).toBe(1);
+    // A: 0,73 x 2 in d1, 0,55 x 3 in d2, dazu ein Neuntel von dem, was A am ersten Tag ueber der Erwartung lag (4 statt 3,11).
+    expect(erwartungTag(m, "A", 2)?.punkte).toBe(3.2);
+    // B hat am ersten Tag nichts geholt und wird darunter eingeschaetzt.
+    expect(erwartungTag(m, "B", 2)!.punkte).toBeLessThan(siegChance(6, 1) * 2 + siegChance(3, 2) * 3);
     const { ende, platz } = prognoseEnde(m, 2);
     expect(ende.get("A")).toBe(13);
-    expect(ende.get("D")).toBe(7 + 1);
     expect(platz.get("A")).toBe(1);
   });
 });

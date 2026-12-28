@@ -6,12 +6,13 @@
  * vollen Spielstand; einziger Schreibweg ist „merken“ auf die Merkliste des aktiven Teams (ueber den Spielstand der Schale).
  * Mehrspieler: eine Zeitung fuer alle; `ownTeamId` (= `activeManagerTeamId`) zaehlt nur fuer „merken“.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
-import type { Ausgabe, Bild, Meldung, Platz, Text } from "@/lib/zeitung/typen";
+import { ZONEN_NAME } from "@/lib/season/saisonstand-liga-modell";
+import type { Ausgabe, AusblickLiga, Bild, Meldung, Platz, Text } from "@/lib/zeitung/typen";
 
 import "./arenabote.css";
 
@@ -309,11 +310,125 @@ function Block({ m, ziele, knopf }: BlockProps) {
   );
 }
 
+function KlubName({ id, name, ziele }: { id: string; name: string; ziele: Ziele }) {
+  return (
+    <button type="button" className="arb-name" onClick={() => ziele.onOpenTeam(id)}>
+      {name}
+    </button>
+  );
+}
+
+const punkte = (n: number) => n.toLocaleString("de-DE");
+
+/** Seite 2: Prognosetabelle, naechster Spieltag, die naechsten Spieltage und wer noch ueberraschen kann. */
+function AusblickSeite({ l, ziele }: { l: AusblickLiga; ziele: Ziele }) {
+  return (
+    <div className="arb-reihe arb-ausblick">
+      <div className="arb-spalte">
+        <div className="arb-rubrik">Die Prognosetabelle</div>
+        <h3>
+          <Schrift text={l.kopf.titel} ziele={ziele} />
+        </h3>
+        {l.kopf.text.map((t, i) => (
+          <p key={i}>
+            <Schrift text={t} ziele={ziele} />
+          </p>
+        ))}
+        <table className="arb-prognose">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Am Ende</th>
+              <th>Heute</th>
+              <th>Erwartet</th>
+              <th>Platz</th>
+            </tr>
+          </thead>
+          <tbody>
+            {l.zeilen.map((z) => (
+              <tr key={z.klubId} className={z.zone ? `zone-${z.zone}` : undefined}>
+                <td>{z.platz}</td>
+                <td>
+                  <KlubName id={z.klubId} name={z.name} ziele={ziele} />
+                  {z.zone ? <em>{ZONEN_NAME[z.zone]}</em> : null}
+                </td>
+                <td>{punkte(z.heute)}</td>
+                <td>{punkte(z.ende)}</td>
+                <td className={z.bewegung > 0 ? "hoch" : z.bewegung < 0 ? "runter" : undefined}>
+                  {z.bewegung > 0 ? `▲${z.bewegung}` : z.bewegung < 0 ? `▼${-z.bewegung}` : "="}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="arb-spalte">
+        <div className="arb-rubrik">Spieltag {l.naechster.spieltag} · Wer ist Favorit</div>
+        {l.naechster.disziplinen.map((d) => (
+          <section key={d.name} className="arb-duelle">
+            <h4>{d.name}</h4>
+            <ul>
+              {d.zeilen.map((z, i) => (
+                <li key={i} className={z.favorit ? "klar" : undefined}>
+                  <span>
+                    <Schrift text={z.paarung} ziele={ziele} />
+                  </span>
+                  {z.urteil ? <i>{z.urteil}</i> : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <p className="arb-klein">
+          {l.naechster.disziplinen.every((d) => d.gruppen) ? "In jeder Gruppe steht der Favorit zuerst." : "Bei „Favorit“ und in Gruppen steht der Favorit zuerst."}
+        </p>
+      </div>
+      <div className="arb-spalte">
+        <div className="arb-rubrik">{l.bald.spieltage === 1 ? "Der letzte Spieltag" : `Die nächsten ${l.bald.spieltage} Spieltage`}</div>
+        <h3>Wer jetzt die meisten Punkte holen sollte</h3>
+        <table className="arb-prognose kurz">
+          <tbody>
+            {l.bald.zeilen.map((z) => (
+              <tr key={z.klubId}>
+                <td>
+                  <KlubName id={z.klubId} name={z.name} ziele={ziele} />
+                </td>
+                <td>{punkte(z.punkte)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {l.ueberraschung.length ? (
+          <div className="arb-ueberraschung">
+            <div className="arb-rubrik">Wer kann noch überraschen</div>
+            {l.ueberraschung.map((m, i) => (
+              <article key={i} className="arb-meldung">
+                <h3>
+                  <Schrift text={m.titel} ziele={ziele} />
+                </h3>
+                {m.text.map((t, j) => (
+                  <p key={j}>
+                    <Schrift text={t} ziele={ziele} />
+                  </p>
+                ))}
+              </article>
+            ))}
+          </div>
+        ) : null}
+        <p className="arb-klein">Gerechnet nach Kaderstärke und bisheriger Ausbeute, wie im Spielplan. Papier ist geduldig, die Arena nicht.</p>
+      </div>
+    </div>
+  );
+}
+
 export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTeam, onOpenPlayer, onMerken, onScouting }: ArenaboteSeiteProps) {
   /** Gewaehlter Spieltag zum Zurueckblaettern; `null` = die neueste Ausgabe. */
   const [nr, setNr] = useState<number | null>(null);
   const [ausgabe, setAusgabe] = useState<Ausgabe | null>(null);
   const [fehler, setFehler] = useState(false);
+  /** Seite 2 (Ausblick) und welche Liga dort gezeigt wird; jede neue Ausgabe beginnt wieder vorn. */
+  const [seite, setSeite] = useState<1 | 2>(1);
+  const [ligaWahl, setLigaWahl] = useState(0);
   // Ein neuer Spieltag im Spielstand (oder das Ende des Drafts) laedt die neue Ausgabe nach.
   const stand = `${gameState.season.id}|${gameState.matchdayState?.matchdayId ?? ""}|${gameState.matchdayState?.status ?? ""}|${gameState.seasonState.ligaDraft?.status ?? ""}`;
 
@@ -327,7 +442,11 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
       .then((r) => r.json())
       .then((antwort: { ok?: boolean; ausgabe?: Ausgabe }) => {
         if (abgebrochen) return;
-        if (antwort.ok && antwort.ausgabe) setAusgabe(antwort.ausgabe);
+        if (antwort.ok && antwort.ausgabe) {
+          setAusgabe(antwort.ausgabe);
+          setSeite(1);
+          setLigaWahl(0);
+        }
         setFehler(!antwort.ok);
       })
       .catch(() => {
@@ -338,7 +457,8 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
     };
   }, [saveId, nr, stand]);
 
-  const blatt = useBlattFuellen(ausgabe);
+  const anlass = useMemo(() => ({ ausgabe, seite, ligaWahl }), [ausgabe, seite, ligaWahl]);
+  const blatt = useBlattFuellen(anlass);
   const ziele = { onOpenTeam, onOpenPlayer };
   const gemerkt = new Set(ownTeamId ? getScoutingWatchlistForTeam(gameState, ownTeamId).map((e) => e.playerId) : []);
 
@@ -376,6 +496,10 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
   const spalten = (anzahl: number, voll: number) => (ausgabe.knapp && anzahl > 0 && anzahl < voll ? { gridTemplateColumns: `repeat(${anzahl}, minmax(0, 1fr))` } : undefined);
   const unten = ([["D"], ["E"], ["F"], ["G"]] as const).filter((p) => !ausgabe.knapp || ausgabe.meldungen.some((m) => m.platz === p[0]));
 
+  const ausblick = ausgabe.ausblick?.ligen ?? [];
+  const aufSeiteZwei = seite === 2 && ausblick.length > 0;
+  const ausblickLiga = ausblick[Math.min(ligaWahl, ausblick.length - 1)];
+
   return (
     <div ref={blatt} className={`arb${sonder ? " sonder" : ""}${ausgabe.art === "draft" ? " draft" : ""}${ausgabe.meldungen.length ? "" : " ohne"}`} data-testid="arenabote">
       <header className="arb-titel">
@@ -395,6 +519,23 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
               ))}
             </div>
           ) : null}
+          {ausblick.length ? (
+            <div className="arb-wahl arb-seiten">
+              <button type="button" aria-pressed={!aufSeiteZwei} onClick={() => setSeite(1)}>
+                Seite 1 · Spieltag
+              </button>
+              <button type="button" aria-pressed={aufSeiteZwei} onClick={() => setSeite(2)}>
+                Seite 2 · Ausblick
+              </button>
+              {aufSeiteZwei && ausblick.length > 1
+                ? ausblick.map((l, i) => (
+                    <button key={l.liga} type="button" aria-pressed={l === ausblickLiga} onClick={() => setLigaWahl(i)}>
+                      Liga {l.liga}
+                    </button>
+                  ))
+                : null}
+            </div>
+          ) : null}
         </div>
         <h2>Der Arenabote</h2>
         <div>
@@ -402,7 +543,9 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
           <p>Unterstrichene Namen öffnen die Akte</p>
         </div>
       </header>
-      {ausgabe.meldungen.length === 0 ? (
+      {aufSeiteZwei && ausblickLiga ? (
+        <AusblickSeite l={ausblickLiga} ziele={ziele} />
+      ) : ausgabe.meldungen.length === 0 ? (
         <p className="arb-nichts">Die erste Ausgabe erscheint nach dem Draft.</p>
       ) : (
         <>

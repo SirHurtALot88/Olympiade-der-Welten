@@ -6079,6 +6079,8 @@ export type SeasonState = {
   facilityEvents?: FacilityEventRecord[];
   /** Arenabote (23.12., `lib/zeitung/archiv.ts`): eingefrorene Ausgaben der laufenden Saison. Reine Anzeige, faehrt nicht zum Browser. */
   zeitungsArchiv?: import("@/lib/zeitung/typen").ZeitungsArchivEintrag[];
+  /** Arenabote Seite 2 (28.12.): eingefrorene Ausblicke der laufenden Saison. Reine Anzeige, faehrt nicht zum Browser. */
+  zeitungsAusblicke?: import("@/lib/zeitung/typen").ZeitungsAusblickEintrag[];
   teamSeasonObjectives?: TeamSeasonObjectiveRecord[];
   boardConfidence?: Record<string, TeamBoardConfidenceRecord>;
   /** Finanzkonzept V2: Umschichten, Ruecklage anzapfen, "Alles auf eine Karte" je Team (siehe `VorstandBudgetZustand`). */
