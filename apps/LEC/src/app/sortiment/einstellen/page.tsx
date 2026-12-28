@@ -1,28 +1,6 @@
-import { AppShell } from "@/components/shell/AppShell";
-import "@/components/orders/bestellungen.css";
-import "@/components/tax/tax.css";
-import { prisma } from "@/lib/db/client";
-import { entwurfAnzeige, vorlageItemId } from "@/lib/einstellen/entwuerfe";
-import { EinstellenListe, type EntwurfAnsicht } from "@/components/ebay/EinstellenListe";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default async function Page() {
-  const [liste, vorlage] = await Promise.all([
-    prisma.einstellEntwurf.findMany({ where: { status: { in: ["entwurf", "geprueft", "sendet", "fehler", "gesendet"] } }, orderBy: { createdAt: "asc" }, take: 200 }),
-    vorlageItemId(prisma),
-  ]);
-  const offen = liste.filter((e) => e.status !== "gesendet");
-  const gesendet = liste.filter((e) => e.status === "gesendet").slice(-20).reverse();
-  return (
-    <AppShell title="Karten einstellen" subtitle="Entwürfe aus Kartenfotos prüfen, ändern und freigeben. Erst nach deiner Freigabe geht ein Angebot zu eBay.">
-      <div className="bst tax">
-        <EinstellenListe
-          offen={offen.map((e) => entwurfAnzeige(e) as unknown as EntwurfAnsicht)}
-          gesendet={gesendet.map((e) => entwurfAnzeige(e) as unknown as EntwurfAnsicht)}
-          vorlage={vorlage}
-        />
-      </div>
-    </AppShell>
-  );
+/** Alter Platz der Seite; „Einstellen“ ist seit 28.12.2026 ein eigener Bereich. */
+export default function Page() {
+  redirect("/einstellen");
 }
