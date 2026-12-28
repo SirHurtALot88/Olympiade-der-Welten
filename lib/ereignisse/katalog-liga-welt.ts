@@ -348,7 +348,7 @@ const W12: WeltMeldung = {
     // Nur echte Groessen: unter den besten 100 Spielern der Welt.
     const schwelle = gameState.players.map((p) => p.rating ?? 0).sort((a, b) => b - a)[Math.min(99, gameState.players.length - 1)] ?? 0;
     const legende = buch.entscheidungen
-      .filter((e) => e.ende && e.auslandKlubId && klubStamm(e.auslandKlubId) && ansageBekannt(gameState, e))
+      .filter((e) => e.ende && e.auslandKlubId && klubStamm(e.auslandKlubId) && ansageBekannt(gameState, e) && !gameState.rosters.some((r) => r.playerId === e.playerId))
       .map((e) => ({ e, p: spielerVon.get(e.playerId) }))
       .filter((x) => x.p && (x.p.rating ?? 0) >= schwelle)
       .sort((a, b) => (b.p!.rating ?? 0) - (a.p!.rating ?? 0) || a.p!.id.localeCompare(b.p!.id))[0];

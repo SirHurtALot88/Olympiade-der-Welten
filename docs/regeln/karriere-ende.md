@@ -31,7 +31,8 @@ Fehlt die Entscheidung (Spielstand erst nach der Mitte geladen), holt das Saison
 - **Regeln fragen `istLetzteSaison(gameState, playerId, teamId?)`**: ohne `teamId` die Öffentlichkeit. Unangekündigte behandelt das Spiel wie alle anderen (Verlängern, Vorvertrag, Gebote). Fällt so ein Wechsel aus, geht gezahltes Geld zurück (`transfer-geld-sofort.md`).
 - **Browser** (`lib/alter/abschiedssaison-sicht.ts`, läuft in `nebelKasseFuerBrowser`): das verdeckte Karriereende-Alter fährt nie mit (99), bis zum Saisonende nur bekannte Karriereenden, keine „weiter“-Ziehungen. Der Server gewinnt beim Speichern. Wächter `tests/abschiedssaison.test.ts`.
 - Zur Saisonmitte sagt die Klub-Meldung bei Vorzeichen-Spielern, die wortlos gehen, „will dazu nichts sagen“; dasselbe tun etwa 20 % derer, die bleiben.
-- Der Altersabbau stoppt mit diesem Teil nicht mehr am verdeckten Karriereende-Alter (wer drangehängt hat, baut weiter ab).
+- Der Altersabbau stoppt mit diesem Teil nicht mehr am verdeckten Karriereende-Alter (wer drangehängt hat, baut weiter ab). Damit das in Spielen mit der alten Abbau-Bremse nicht zu hart wird, gilt dort mit dem Teil für alle im Abbau die Bremse neuer Spiele (`abbauBremseFuer`).
+- **Wechsel nach der Ansage:** Es zählt der Klub von heute (`klubHeute`): „nur Klub“ weiß der neue, die Zeitung schreibt vom neuen, ein menschlicher neuer Klub bekommt nach dem Spieltag eine Meldung.
 - Zeitung: Ansage am Spieltag, Saisonende mit Applaus beim letzten Heimspiel; wortlos Gegangene erst am Saisonende.
 - Kommt per Nachrüsten beim nächsten Saisonwechsel in markierte Spiele. Aus: `OLY_MENSCHEN_AUS=abschiedssaison`.
 

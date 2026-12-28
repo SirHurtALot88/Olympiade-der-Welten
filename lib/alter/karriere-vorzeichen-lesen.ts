@@ -3,7 +3,7 @@
  * Karriereende nach" geantwortet hat, fuer die zwei Rechenwege, die es brauchen: die Karriereende-Entscheidung (Zusatzjahr) und die
  * KI-Kaufplanung (Nachfolger). Liest nur Gespeichertes und bewusst ohne schwere Abhaengigkeiten, damit `karriere-ende.ts` importieren kann.
  */
-import { ansageBekannt } from "@/lib/alter/abschiedssaison-kern";
+import { ABSCHIED_TEIL, ansageBekannt, klubHeute } from "@/lib/alter/abschiedssaison-kern";
 import type { GameState, KarriereVorzeichen } from "@/lib/data/olyDataTypes";
 import { aktuelleSaisonId, ereignisEintraege } from "@/lib/ereignisse/buch";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
@@ -53,6 +53,6 @@ export function nachfolgerGesuchtFuer(gameState: GameState, teamId: string): Rea
   if (!menschenTeilAktiv(gameState, KARRIERE_TEIL)) return ids;
   for (const v of vorzeichenDerSaison(gameState)) if (v.teamId === teamId && vorzeichenWahl(gameState, v) === "ersatz") ids.add(v.playerId);
   const buch = gameState.seasonState.karriereBuch;
-  if (buch?.seasonId === gameState.season?.id) for (const e of buch.entscheidungen) if (e.ende && e.teamId === teamId && ansageBekannt(gameState, e, teamId)) ids.add(e.playerId);
+  if (buch?.seasonId === gameState.season?.id) for (const e of buch.entscheidungen) if (e.ende && (menschenTeilAktiv(gameState, ABSCHIED_TEIL) ? klubHeute(gameState, e) : e.teamId) === teamId && ansageBekannt(gameState, e, teamId)) ids.add(e.playerId);
   return ids;
 }

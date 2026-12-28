@@ -3,7 +3,7 @@
  * docs/design/ereignis-katalog-21-12.md Abschnitt 9). Alles aus gebuchten Zahlen; nichts wird gespeichert oder gebucht
  * (die Moral aus L24 „Team der Halbserie“ bleibt deshalb weg). Keine Kassen, keine Scouting-Werte.
  */
-import { ABSCHIED_TEIL, ansageBekannt } from "@/lib/alter/abschiedssaison-kern";
+import { ABSCHIED_TEIL, ansageBekannt, klubHeute } from "@/lib/alter/abschiedssaison-kern";
 import { karriereBuchVon } from "@/lib/alter/karriere-ende";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { baueAchievements } from "@/lib/awards/awards-historie";
@@ -641,8 +641,11 @@ function z25(lage: Lage): Kandidat[] {
   const buch = karriereBuchVon(lage.saison.gameState);
   const pp = new Map(ppJeSpieler(lage, 1, lage.nr).map((e) => [e.spieler.id, e]));
   // ABSCHIEDSSAISON: vor der Ausfuehrung nur, wer sich selbst oeffentlich erklaert hat.
+  // Der Klub von heute: nach der Ansage kann gewechselt worden sein.
   const gehen = (buch?.entscheidungen ?? [])
-    .filter((e) => e.ende && e.teamId && lage.saison.klubs.has(e.teamId) && ansageBekannt(lage.saison.gameState, e))
+    .filter((e) => e.ende && ansageBekannt(lage.saison.gameState, e))
+    .map((e) => ({ ...e, teamId: klubHeute(lage.saison.gameState, e) }))
+    .filter((e) => e.teamId && lage.saison.klubs.has(e.teamId))
     .sort((a, b) => (pp.get(b.playerId)?.pp ?? 0) - (pp.get(a.playerId)?.pp ?? 0));
   const e = gehen[0];
   const P = e ? lage.saison.spieler(e.playerId) : null;
@@ -693,13 +696,19 @@ function z25Ansage(lage: Lage): Kandidat[] {
   const buch = karriereBuchVon(lage.saison.gameState);
   const pp = new Map(ppJeSpieler(lage, 1, lage.nr).map((e) => [e.spieler.id, e]));
   const neu = (buch?.entscheidungen ?? [])
-    .filter((e) => e.ende && e.ansage === "oeffentlich" && e.ansageAb === lage.nr && e.teamId && lage.saison.klubs.has(e.teamId))
+    .filter((e) => e.ende && e.ansage === "oeffentlich" && e.ansageAb === lage.nr)
+    .map((e) => ({ ...e, teamId: klubHeute(lage.saison.gameState, e) }))
+    .filter((e) => e.teamId && lage.saison.klubs.has(e.teamId))
     .sort((a, b) => (pp.get(b.playerId)?.pp ?? 0) - (pp.get(a.playerId)?.pp ?? 0) || a.playerId.localeCompare(b.playerId));
   const e = neu[0];
   const P = e ? lage.saison.spieler(e.playerId) : null;
   if (!e || !P) return [];
   const K = klub(lage, e.teamId!);
   const weitere = neu.slice(1).flatMap((x) => lage.saison.spieler(x.playerId) ?? []);
+  // Wer verletzt ist, verspricht keine letzten grossen Auftritte.
+  const verletzt = (lage.saison.gameState.seasonState.playerAvailabilityState ?? []).some(
+    (v) => v.playerId === e.playerId && v.injuryStatus === "injured",
+  );
   return [
     {
       z: "Z25",
@@ -717,10 +726,14 @@ function z25Ansage(lage: Lage): Kandidat[] {
         ]),
         text: [
           lage.w("Z25a", [
-            satz`Mit ${e.alter} Jahren zieht ${P.n} einen Schlussstrich: Nach dieser Saison endet die Karriere. Bis dahin will ${P.n} für ${K.akk} noch alles geben.`,
-            satz`Jetzt ist es offiziell: Am Saisonende beendet ${P.n} mit ${e.alter} Jahren die Karriere und will sich mit starken Auftritten verabschieden.`,
             satz`${P.n} hat sich erklärt: Diese Saison ist die letzte. Die Kurve ${K.bei} antwortete mit langem Applaus.`,
             satz`Die Nachricht des Tages kommt ${K.bei} aus der Kabine: ${P.n} macht mit ${e.alter} Jahren die letzte Runde.`,
+            ...(verletzt
+              ? []
+              : [
+                satz`Mit ${e.alter} Jahren zieht ${P.n} einen Schlussstrich: Nach dieser Saison endet die Karriere. Bis dahin will ${P.n} für ${K.akk} noch alles geben.`,
+                satz`Jetzt ist es offiziell: Am Saisonende beendet ${P.n} mit ${e.alter} Jahren die Karriere und will sich mit starken Auftritten verabschieden.`,
+              ]),
           ]),
           ...(weitere.length ? [satz`Auch ${reihe(weitere.map((s) => s.n))} ${weitere.length === 1 ? "hat" : "haben"} das Karriereende angekündigt.`] : []),
         ],

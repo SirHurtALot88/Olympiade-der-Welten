@@ -6,7 +6,8 @@
  * Nur Typ-Importe aus `katalog.ts`, damit kein Import-Ring entsteht.
  */
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
-import { ansageBekannt } from "@/lib/alter/abschiedssaison-kern";
+import { ABSCHIED_TEIL, ansageBekannt, klubHeute } from "@/lib/alter/abschiedssaison-kern";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { istLetzteSaison, karriereBuchVon } from "@/lib/alter/karriere-ende";
 import { kiInteresseAnSpieler } from "@/lib/ai/ki-merkliste-lesen";
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
@@ -328,7 +329,7 @@ const S07 = vorlage("S07", "kabine", (ctx) => {
 const S11 = vorlage("S11", "kabine", (ctx) => {
   const { gameState, teamId } = ctx;
   const buch = karriereBuchVon(gameState);
-  const gehen = new Map((buch?.entscheidungen ?? []).filter((e) => e.ende && e.teamId === teamId && ansageBekannt(gameState, e, teamId)).map((e) => [e.playerId, e] as const));
+  const gehen = new Map((buch?.entscheidungen ?? []).filter((e) => e.ende && (menschenTeilAktiv(gameState, ABSCHIED_TEIL) ? klubHeute(gameState, e) : e.teamId) === teamId && ansageBekannt(gameState, e, teamId)).map((e) => [e.playerId, e] as const));
   const p = wichtigste(ctx, kader(gameState, teamId).filter((x) => gehen.has(x.id) && !schonDa(ctx, "S11", x.id)));
   if (!p) return null;
   return {

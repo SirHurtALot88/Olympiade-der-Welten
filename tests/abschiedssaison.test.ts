@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { ABSCHIED_TEIL, KARRIERE_ALTER_VERDECKT, ansageBekannt, ansageChancen, zieheAnsage } from "@/lib/alter/abschiedssaison-kern";
 import { entscheideKarriereEnden, istLetzteSaison } from "@/lib/alter/karriere-ende";
-import { meldeKarriereEntscheidungen } from "@/lib/alter/karriere-vorzeichen";
+import { meldeAbschiedNachWechsel, meldeKarriereEntscheidungen } from "@/lib/alter/karriere-vorzeichen";
 import { nachfolgerGesuchtFuer } from "@/lib/alter/karriere-vorzeichen-lesen";
 import type { GameState, KarriereAnsage, PlayerLifecycleRecord } from "@/lib/data/olyDataTypes";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { nebelKasseFuerBrowser } from "@/lib/finance/nebel-kasse-filter";
 import { rehydrateGameStateAfterCompactPut } from "@/lib/persistence/foundation-initial-compact-state";
+import { abbauBremseFuer } from "@/lib/resolve/abbau-bremse";
+import { gebremstesSaisonMinusWelt } from "@/lib/training/saison-zuwachs-deckel";
+import { baueAusgabe } from "@/lib/zeitung/ausgabe";
 import { MENSCHEN_NACHRUESTBAR, MENSCHEN_TEILE, ruesteMenschenTeileNach } from "@/lib/resolve/menschen-regel";
 
 const TAGE = Array.from({ length: 20 }, (_, i) => `season-1-md-${i + 1}`);
@@ -179,5 +182,59 @@ describe("Abschiedssaison: vor der Ansage verraet nichts das Karriereende", () =
     const gs = entschieden(ALLE, ["karriere"]);
     expect(imBrowser(gs).playerLifecycle).toEqual(gs.playerLifecycle);
     expect(istLetzteSaison(gs, "mensch-faellig")).toBe(true);
+  });
+});
+
+/** Der Spieler wechselt nach der Ansage den Klub. */
+const wechselt = (gs: GameState, playerId: string, teamId: string): GameState => ({
+  ...gs,
+  rosters: gs.rosters.map((r) => (r.playerId === playerId ? { ...r, teamId } : r)),
+});
+
+describe("Abschiedssaison: nach einem Wechsel zaehlt der Klub von heute", () => {
+  it("nur dem Klub gesagt: der neue weiss es, der alte nicht mehr", () => {
+    const gs = wechselt(entschieden({ "ki-faellig": "klub" }), "ki-faellig", "mensch");
+    expect(istLetzteSaison(gs, "ki-faellig", "mensch")).toBe(true);
+    expect(istLetzteSaison(gs, "ki-faellig", "ki")).toBe(false);
+    expect([...nachfolgerGesuchtFuer(gs, "mensch")]).toEqual(["ki-faellig"]);
+    expect(bekannteImBrowser(gs)).toEqual(["ki-faellig"]);
+  });
+
+  it("der neue Klub bekommt genau eine Nachricht, wer wortlos geht keine", () => {
+    const gs = wechselt(entschieden({ "ki-faellig": "klub", "delegiert-faellig": "still" }), "ki-faellig", "mensch");
+    const nachher = meldeAbschiedNachWechsel(wechselt(gs, "delegiert-faellig", "mensch"));
+    const meldungen = ereignisEintraege(nachher).filter((e) => e.teamId === "mensch" && e.titel.startsWith("Karriereende:"));
+    expect(meldungen.map((e) => e.spielerId)).toEqual(["ki-faellig"]);
+    expect(meldeAbschiedNachWechsel(nachher)).toBe(nachher);
+    // Fremden Klubs zeigt der Browser die Nachricht nicht.
+    expect(ereignisEintraege(nebelKasseFuerBrowser(nachher, "ramona_local", "user_local")).some((e) => e.id === meldungen[0]!.id)).toBe(false);
+  });
+
+  it("Zeitung: die Ansage nennt den neuen Klub und verspricht bei Verletzten keine grossen Auftritte", () => {
+    for (let i = 0; i < 12; i += 1) {
+      const gs = wechselt(bisSpieltag(entschieden({ "ki-faellig": "oeffentlich" }), 12), "ki-faellig", "mensch");
+      const verletzt = {
+        ...gs,
+        seasonState: { ...gs.seasonState, playerAvailabilityState: [{ teamId: "mensch", playerId: "ki-faellig", injuryStatus: "injured" }] as never },
+      };
+      const mitPlan = { ...verletzt, seasonState: { ...verletzt.seasonState, schedule: [] } };
+      const meldung = baueAusgabe(mitPlan, { saveId: `z-${i}`, nr: 12 }).meldungen.find((m) => m.z === "Z25");
+      expect(meldung?.klubs).toEqual(["mensch"]);
+      expect(JSON.stringify(meldung)).not.toMatch(/noch alles geben|starken Auftritten/);
+    }
+  });
+});
+
+describe("Abschiedssaison: Abbau in Spielen mit der alten Bremse", () => {
+  const mitAlterBremse = (teile?: string[]) => {
+    const gs = spielstand(teile);
+    return { ...gs, seasonState: { ...gs.seasonState, abbauBremse: { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] } } } as GameState;
+  };
+
+  it("mit dem Teil gilt fuer alle die Bremse neuer Spiele, ohne ihn bleibt die alte", () => {
+    expect(abbauBremseFuer(mitAlterBremse(["karriere"]))).toBe("alt");
+    expect(abbauBremseFuer(mitAlterBremse())).toBe("neu");
+    expect(gebremstesSaisonMinusWelt(mitAlterBremse(["karriere"]), 110)).toBe(110);
+    expect(gebremstesSaisonMinusWelt(mitAlterBremse(), 110)).toBeLessThan(61);
   });
 });

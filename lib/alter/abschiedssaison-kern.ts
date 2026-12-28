@@ -50,7 +50,22 @@ export function zieheAnsage(input: { ram: number; loy: number; hatKlub: boolean;
   return { ansage: "klub" };
 }
 
-type Stand = Pick<GameState, "season" | "seasonState">;
+type Stand = Pick<GameState, "season" | "seasonState"> & { rosters?: GameState["rosters"] };
+
+/**
+ * Der Klub, bei dem der Spieler HEUTE steht (er kann nach der Ansage gewechselt sein); `null` = bei keinem Klub der Liga. Nach dem
+ * Saisonende ist der Kadereintrag weg, dann zaehlt das Vertragsende-Ereignis.
+ */
+export function klubHeute(gameState: Stand, e: KarriereEndeEntscheidung): string | null {
+  if (!gameState.rosters) return e.teamId;
+  const eintrag = gameState.rosters.find((r) => r.playerId === e.playerId);
+  if (eintrag) return eintrag.teamId;
+  if (!gameState.seasonState.karriereBuch?.ausgefuehrt) return null;
+  const ende = (gameState.seasonState.contractEvents ?? []).find(
+    (c) => c.decisionReason === "karriere_ende" && c.playerId === e.playerId && c.seasonId === gameState.season.id,
+  );
+  return ende?.teamId ?? null;
+}
 
 function gebuchteSpieltage(gameState: Stand): number {
   const ids = new Set((gameState.seasonState.matchdayResults ?? []).filter((r) => r.seasonId === gameState.season.id).map((r) => r.matchdayId));
@@ -58,13 +73,14 @@ function gebuchteSpieltage(gameState: Stand): number {
 }
 
 /**
- * Weiss man von diesem Karriereende? Ohne `teamId` fragt die Oeffentlichkeit, mit `teamId` dieser Klub. Nur fuer Eintraege mit
+ * Weiss man von diesem Karriereende? Ohne `teamId` fragt die Oeffentlichkeit, mit `teamId` dieser Klub (wer es nur
+ * seinem Klub sagt, sagt es dem, bei dem er heute steht). Nur fuer Eintraege mit
  * `ende` sinnvoll.
  */
 export function ansageBekannt(gameState: Stand, e: KarriereEndeEntscheidung, teamId?: string | null): boolean {
   if (!e.ansage || !menschenTeilAktiv(gameState, ABSCHIED_TEIL)) return true;
   if (gameState.seasonState.karriereBuch?.ausgefuehrt) return true;
   if (e.ansage === "still") return false;
-  if (teamId && teamId === e.teamId) return true;
+  if (teamId && teamId === klubHeute(gameState, e)) return true;
   return e.ansage === "oeffentlich" && gebuchteSpieltage(gameState) >= (e.ansageAb ?? 0);
 }
