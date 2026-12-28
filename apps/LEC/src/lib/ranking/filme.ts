@@ -9,7 +9,7 @@
  * cache/filme ist eine einzige kleine Tabelle (ein Eintrag je Titel, unter 20 KB).
  */
 import type { PrismaClient } from "@prisma/client";
-import { getDoc, setDoc, type JsonObject } from "./store";
+import { getDoc, listCollection, setDoc, type JsonObject } from "./store";
 
 export const FILME_PFAD = "cache/filme";
 export const FILME_ALTER_MS = 7 * 24 * 3600 * 1000;
@@ -186,12 +186,38 @@ export async function tippsHolen(gesehen: { id: string; t: string; y: number | n
 
 let laeuft = false;
 
-/** Die Titel, die der Seite wichtig sind: offene Watchlist (ohne eigene Note). Die Liste liegt als filme.json in public/. */
-export async function offeneTitel(): Promise<{ id: string; typ: "f" | "s" }[]> {
+export type FilmBasis = { id: string; t: string; y: number | null; typ: "f" | "s"; g: string[]; r: number | null; ra?: number | null; ri: number | null; v: number | null; d: string; min: number | null; w?: number };
+
+/**
+ * Export (filme.json) plus eigene Abweichungen und neue Titel aus filme-eigen/*. r = Chris' Note, ra = Ramonas Note.
+ * Gesehen heißt: mindestens einer hat eine Note. Dieselbe Regel steht in filme.js.
+ */
+export function filmeZusammen(basis: Omit<FilmBasis, "ra">[], eigen: { id: string; chris?: number | null; ramona?: number | null; w?: number; t?: string; y?: number | null; typ?: "f" | "s"; g?: string[]; ri?: number | null; v?: number | null; d?: string; min?: number | null }[]): FilmBasis[] {
+  const m = new Map<string, FilmBasis>(basis.map((f) => [f.id, { ...f, ra: null }]));
+  for (const e of eigen) {
+    const f = m.get(e.id) ?? (e.t ? { id: e.id, t: e.t, y: e.y ?? null, typ: e.typ ?? "f", g: e.g ?? [], r: null, ra: null, ri: e.ri ?? null, v: e.v ?? null, d: e.d ?? "", min: e.min ?? null } : null);
+    if (!f) continue;
+    if ("chris" in e) f.r = e.chris ?? null;
+    if ("ramona" in e) f.ra = e.ramona ?? null;
+    if (e.w !== undefined) f.w = e.w || undefined;
+    m.set(e.id, f);
+  }
+  return [...m.values()];
+}
+
+export const istGesehen = (f: Pick<FilmBasis, "r" | "ra">) => f.r != null || f.ra != null;
+
+export async function alleFilme(prisma: PrismaClient): Promise<FilmBasis[]> {
   const { readFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  const roh = JSON.parse(await readFile(join(process.cwd(), "public", "game-ranking", "filme.json"), "utf8")) as { filme: { id: string; typ: "f" | "s"; r: number | null; w?: number }[] };
-  return roh.filme.filter((f) => f.r == null && f.w).map((f) => ({ id: f.id, typ: f.typ }));
+  const roh = JSON.parse(await readFile(join(process.cwd(), "public", "game-ranking", "filme.json"), "utf8")) as { filme: Omit<FilmBasis, "ra">[] };
+  const eigen = (await listCollection(prisma, "filme-eigen", { limit: 5000 })).map((d) => d.data as unknown as Parameters<typeof filmeZusammen>[1][number]);
+  return filmeZusammen(roh.filme, eigen);
+}
+
+/** Die Titel, die der Seite wichtig sind: offene Watchlist (ohne Note von Chris oder Ramona), auch eigene neue Titel. */
+export async function offeneTitel(prisma: PrismaClient): Promise<{ id: string; typ: "f" | "s" }[]> {
+  return (await alleFilme(prisma)).filter((f) => !istGesehen(f) && f.w).map((f) => ({ id: f.id, typ: f.typ }));
 }
 
 /** Holt veraltete oder fehlende Einträge (höchstens PRO_LAUF), schreibt den Speicher; Rückgabe: Zahl neu geholter Titel. */
@@ -200,7 +226,7 @@ export async function filmeAktualisieren(prisma: PrismaClient, jetzt = new Date(
   if (!k.tmdb && !k.omdb) return 0;
   const cur = ((await getDoc(prisma, FILME_PFAD))?.data ?? {}) as unknown as Partial<FilmeCache>;
   const filme: Record<string, FilmStand> = { ...(cur.filme ?? {}) };
-  const faellig = (await offeneTitel()).filter((t) => {
+  const faellig = (await offeneTitel(prisma)).filter((t) => {
     const e = filme[t.id];
     return !e || jetzt.getTime() - new Date(e.s).getTime() > FILME_ALTER_MS;
   });
@@ -225,10 +251,7 @@ async function tippsAktualisieren(prisma: PrismaClient, jetzt: Date, k: { tmdb: 
   const cur = await getDoc(prisma, TIPPS_PFAD);
   const stand = typeof cur?.data.stand === "string" ? new Date(cur.data.stand).getTime() : 0;
   if (jetzt.getTime() - stand < FILME_ALTER_MS) return 0;
-  const { readFile } = await import("node:fs/promises");
-  const { join } = await import("node:path");
-  const roh = JSON.parse(await readFile(join(process.cwd(), "public", "game-ranking", "filme.json"), "utf8")) as { filme: { id: string; t: string; y: number | null; r: number | null }[] };
-  const tipps = await tippsHolen(roh.filme.filter((f) => f.r != null), k, jetzt);
+  const tipps = await tippsHolen((await alleFilme(prisma)).filter(istGesehen), k, jetzt);
   if (!tipps.length) return 0;
   await setDoc(prisma, TIPPS_PFAD, { stand: jetzt.toISOString(), tipps } as unknown as JsonObject);
   return tipps.length;
