@@ -75,6 +75,9 @@ import { kiErsatzLohnt } from "@/lib/contracts/handgeld-spielstand";
 import { abloeseFuer, vertragsLageFaktor } from "@/lib/market/abloese-modell";
 import { vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { bucheMoral } from "@/lib/ereignisse/anwenden";
+import { umworbenReaktion } from "@/lib/market/umworben-reaktion";
+import { kiBeobachterAktivFuer } from "@/lib/resolve/ki-beobachter";
 import { handschlagFuer } from "@/lib/market/handschlag";
 import { GEFRAGT_MW_ANTEIL, LISTE_VW_MAX, LISTE_VW_MAX_GEFRAGT, LISTE_VW_MIN, VERMITTLER_VW_MAX, VERMITTLER_VW_SCHAETZUNG, listeFindet, verkaufsChanceAus, vermittlerGebuehrAuf, type VerkaufsChance } from "@/lib/market/verkaufs-chance";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
@@ -902,6 +905,22 @@ function nachgelegtesGebot(gameState: GameState, angebot: AuslandsAngebotRecord)
 
 export type AuslandsAntwortErgebnis = { ok: boolean; reason: string | null; gameState: GameState; angebot: AuslandsAngebotRecord | null };
 
+/** Ab diesem Vielfachen seines Gehalts reizt ihn der Wechsel ins Ausland (ungemessener Startwert). */
+const AUSLAND_REIZT_AB = 1.2;
+
+/** Was der Spieler sagt, wenn ein Auslandsklub nachlegt (Stempel `kiBeobachter`); `null`, wenn er sich diese Saison schon geaeussert hat. */
+function umworbenBeimNachlegen(gameState: GameState, angebot: AuslandsAngebotRecord) {
+  if (!kiBeobachterAktivFuer(gameState)) return null;
+  const spieler = gameState.players.find((p) => p.id === angebot.playerId);
+  const saison = gameState.season.id;
+  const schon =
+    auslandsAngebote(gameState).some((a) => a.seasonId === saison && a.playerId === angebot.playerId && a.reaktion) ||
+    (gameState.seasonState.kiNachfassen ?? []).some((e) => e.seasonId === saison && e.playerId === angebot.playerId && e.reaktion);
+  if (!spieler || schon) return null;
+  const { punkte, satz } = umworbenReaktion({ spieler, klub: angebot.kaeuferName, willGehen: angebot.gehaltDort >= angebot.gehaltJetzt * AUSLAND_REIZT_AB });
+  return { punkte, satz };
+}
+
 function antworteIntern(gameState: GameState, angebotId: string, antwort: "annehmen" | "ablehnen", wer: "mensch" | "ki"): AuslandsAntwortErgebnis {
   const angebot = auslandsAngebote(gameState).find((a) => a.id === angebotId) ?? null;
   if (!angebot) return { ok: false, reason: "angebot_nicht_gefunden", gameState, angebot: null };
@@ -914,7 +933,14 @@ function antworteIntern(gameState: GameState, angebotId: string, antwort: "anneh
     const fertig: AuslandsAngebotRecord = { ...angebot, status: "abgelehnt", entschiedenSpieltag: gebucht, entscheidung: wer, ...(hoeher ? { nachgelegt: true } : {}) };
     let neuerStand = ersetze(gameState, fertig);
     if (hoeher) {
-      neuerStand = mitListe(neuerStand, [...(neuerStand.seasonState.auslandsAngebotListe ?? []), { ...hoeher, id: `${angebot.id.replace(/:n\d+$/, "")}:n${hoeher.nachgebote}`, erstelltSpieltag: gebucht }]);
+      // Wie in der Liga: sein Spieler wird umworben und zeigt, wie er das sieht (einmal je Spieler und Saison).
+      const reaktion = umworbenBeimNachlegen(neuerStand, hoeher);
+      const { reaktion: _alt, ...ohne } = hoeher;
+      neuerStand = mitListe(neuerStand, [
+        ...(neuerStand.seasonState.auslandsAngebotListe ?? []),
+        { ...ohne, id: `${angebot.id.replace(/:n\d+$/, "")}:n${hoeher.nachgebote}`, erstelltSpieltag: gebucht, ...(reaktion ? { reaktion } : {}) },
+      ]);
+      if (reaktion) neuerStand = bucheMoral(neuerStand, [hoeher.playerId], reaktion.punkte);
     }
     return { ok: true, reason: null, gameState: neuerStand, angebot: fertig };
   }
