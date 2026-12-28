@@ -6,6 +6,7 @@
  * Ziele, die es schon gab (Saisonziel, Staerke, Blamagen, Stimmung, Leistungstraeger, Staffeln), baut weiter der Service; hier nur ihre Auswahl.
  * Keine Geldstrafen. Kein Import aus `team-season-objectives-service.ts` (der Service importiert diese Datei).
  */
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, TeamSeasonObjectiveRecord, TeamSeasonObjectiveStatus } from "@/lib/data/olyDataTypes";
 import type { ZielEntwurf } from "@/lib/board/vorstand-ziele-erweitert";
@@ -16,7 +17,6 @@ import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-per
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
-import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { resolveSeasonGuvByTeam } from "@/lib/finance/season-guv-resolver";
 import { vorstandCharakterFuer, type VorstandCharakterArt } from "@/lib/finance/vorstand-charakter";
 import { sollEinsaetze } from "@/lib/market/kaderrolle";
