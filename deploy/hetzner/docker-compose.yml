@@ -690,6 +690,8 @@ services:
       OLY_SCOUT_KRAFT: ${OLY_SCOUT_KRAFT:-}
       # vertrauen-aktuell (lib/resolve/vertrauen-aktuell.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERTRAUEN_AKTUELL: ${OLY_VERTRAUEN_AKTUELL:-}
+      # vertrauen-merker (lib/board/vertrauen-merker.ts): nur Tempo. Leer = an, "aus" = bei jedem Speichern rechnen, "pruefen" = beides und Abweichung melden.
+      OLY_VERTRAUEN_MERKEN: ${OLY_VERTRAUEN_MERKEN:-}
       # kaeufer-einstieg: nur neue Spiele; "alt" = Rueckweg, "alt-sofort" = Notbremse.
       OLY_KAEUFER_EINSTIEG: ${OLY_KAEUFER_EINSTIEG:-}
       # normal-preis (lib/resolve/normal-preis.ts): nur neue Spiele; "alt" = Rueckweg, "alt-sofort" = Notbremse.

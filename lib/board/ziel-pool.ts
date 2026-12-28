@@ -6,6 +6,7 @@
  * Ziele, die es schon gab (Saisonziel, Staerke, Blamagen, Stimmung, Leistungstraeger, Staffeln), baut weiter der Service; hier nur ihre Auswahl.
  * Keine Geldstrafen. Kein Import aus `team-season-objectives-service.ts` (der Service importiert diese Datei).
  */
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, TeamSeasonObjectiveRecord, TeamSeasonObjectiveStatus } from "@/lib/data/olyDataTypes";
 import type { ZielEntwurf } from "@/lib/board/vorstand-ziele-erweitert";
@@ -176,6 +177,9 @@ export function einsaetzeJeSpieler(gameState: GameState): Map<string, number> {
 }
 
 function kader(gameState: GameState, teamId: string) {
+  return gemerktJe("zielpool-kader", gameState, teamId, () => kaderRoh(gameState, teamId));
+}
+function kaderRoh(gameState: GameState, teamId: string) {
   const ids = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
   return gameState.players.filter((p) => ids.has(p.id));
 }
