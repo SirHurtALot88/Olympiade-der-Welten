@@ -53,7 +53,31 @@ const alsDataUri = (typ: string, daten: Buffer) => `data:${typ};base64,${daten.t
 /** Inline-Skripte dürfen kein "</script" enthalten, sonst endet der Block vorzeitig. */
 const skript = (code: string) => `<script>${code.replace(/<\/script/gi, "<\\/script")}</script>`;
 
-export type KartenschmiedeModus = "server" | "eigenstaendig";
+export type KartenschmiedeModus = "server" | "eigenstaendig" | "spieler";
+
+/**
+ * Spielfassung eines Skripts: schneidet Blöcke zwischen `// @spoiler-anfang` und `// @spoiler-ende` sowie einzelne
+ * Zeilen mit `// @spoiler-zeile` heraus (Vorlagen und Fähigkeiten aus Chris' Gegner-Minis und der Kampagne).
+ */
+export function ohneSpoiler(code: string): string {
+  return code
+    .replace(/^[ \t]*\/\/ @spoiler-anfang[^\n]*\n[\s\S]*?^[ \t]*\/\/ @spoiler-ende[^\n]*\n/gm, "")
+    .replace(/^.*\/\/ @spoiler-zeile.*\n/gm, "");
+}
+
+/** Entfernt `<div id="…">…</div>` samt Inhalt (zählt verschachtelte divs mit). */
+function entferneDiv(html: string, id: string): string {
+  const start = html.indexOf(`<div id="${id}"`);
+  if (start < 0) return html;
+  const marke = /<(\/?)div\b/g;
+  marke.lastIndex = start;
+  let tiefe = 0;
+  for (let m = marke.exec(html); m; m = marke.exec(html)) {
+    tiefe += m[1] ? -1 : 1;
+    if (tiefe === 0) return html.slice(0, start) + html.slice(html.indexOf(">", m.index) + 1);
+  }
+  return html;
+}
 
 export function baueKartenschmiedeSeite(modus: KartenschmiedeModus): { kopf: string; rumpf: string } {
   const vorlage = lies("seite.html").toString("utf8");
@@ -64,70 +88,104 @@ export function baueKartenschmiedeSeite(modus: KartenschmiedeModus): { kopf: str
   ).join("\n");
   // Server: Beispielbilder als eigene, dauerhaft zwischengespeicherte Dateien (spart rund 1,5 MB in jeder Seite).
   // Eigenständige Datei: eingebettet, weil es dort keinen Server gibt.
-  const bilder = Object.fromEntries(
+  // Mitspielende bekommen keine Beispielbilder: sie gehören zu den Gegner-Vorlagen.
+  const bilder = modus === "spieler" ? {} : Object.fromEntries(
     Object.entries(BILDER).map(([schluessel, datei]) => {
       const daten = lies("assets", datei);
       const stand = createHash("sha1").update(daten).digest("hex").slice(0, 10);
       return [schluessel, modus === "server" ? `/api/kartenschmiede/bild/${schluessel}?v=${stand}` : alsDataUri("image/jpeg", daten)];
     }),
   );
+  const spielerfassung = (code: string) => (modus === "spieler" ? ohneSpoiler(code) : code);
   const skripte = [
     skript(lies("vendor", "html-to-image.js").toString("utf8")),
-    skript(`window.KARTENSCHMIEDE_BILDER=${JSON.stringify(bilder)};window.KARTENSCHMIEDE_SERVER=${modus === "server"};`),
+    skript(`window.KARTENSCHMIEDE_BILDER=${JSON.stringify(bilder)};window.KARTENSCHMIEDE_SERVER=${modus !== "eigenstaendig"};`),
     skript(lies("regeln.js").toString("utf8")),
-    skript(lies("katalog.js").toString("utf8")),
+    skript(spielerfassung(lies("katalog.js").toString("utf8"))),
     skript(lies("generator.js").toString("utf8")),
-    skript(lies("app.js").toString("utf8")),
-    skript(lies("gruppe.js").toString("utf8")),
-    skript(lies("szenarien.js").toString("utf8")),
-    skript(lies("vendor", "gelaende-symbole.js").toString("utf8")),
-    skript(lies("szenarien-ui.js").toString("utf8")),
-    skript(lies("spiel-motor.js").toString("utf8")),
+    skript(spielerfassung(lies("app.js").toString("utf8"))),
+    // Mitspielende bekommen weder Gruppen noch Szenarien noch Spielmodus: deren Skripte tragen den Kampagnentext im Quelltext.
+    ...(modus === "spieler" ? [] : [
+      skript(lies("gruppe.js").toString("utf8")),
+      skript(lies("szenarien.js").toString("utf8")),
+      skript(lies("vendor", "gelaende-symbole.js").toString("utf8")),
+      skript(lies("szenarien-ui.js").toString("utf8")),
+      skript(lies("spiel-motor.js").toString("utf8")),
     // Server: Maps kommen erst beim Öffnen des Reiters „Spielen“ über /api/kartenschmiede/maps (nicht in jeder Seite, nicht im Quelltext).
     // Eigenständige Datei: eingebettet, weil es dort keinen Server gibt.
-    skript(`window.SPIELMODUS_MAPS=${modus === "server" ? "[]" : JSON.stringify(ladeSpielmodusMaps())};window.SPIELMODUS_MAPS_API=${modus === "server"};`),
-    skript(lies("spiel.js").toString("utf8")),
+      skript(`window.SPIELMODUS_MAPS=${modus === "server" ? "[]" : JSON.stringify(ladeSpielmodusMaps())};window.SPIELMODUS_MAPS_API=${modus === "server"};`),
+      skript(lies("spiel.js").toString("utf8")),
+      skript(lies("sammlung.js").toString("utf8")),
+    ]),
     skript(lies("datenbank.js").toString("utf8")),
     skript(lies("charaktere.js").toString("utf8")),
-    skript(lies("sammlung.js").toString("utf8")),
   ].join("\n");
 
-  const seite = vorlage.replace("{{FONTS}}", () => schriften).replace("{{SKRIPTE}}", () => skripte);
+  let seite = vorlage.replace("{{FONTS}}", () => schriften).replace("{{SKRIPTE}}", () => skripte);
+  if (modus === "spieler") {
+    for (const tab of ["gruppe", "szenarien", "spielen", "sammlung"]) seite = seite.replace(new RegExp(`\\s*<button[^>]*data-tab="${tab}"[^>]*>[^<]*</button>`), "");
+    // Rolle Gegner, „+ Gegner“ und Elite-Version gibt es für Spieler nicht (der Server lehnt Gegnerkarten ohnehin ab)
+    seite = seite.replace(/id="(bNewEnemy|bElite)"/g, 'id="$1" hidden').replace(/<option value="enemy">Gegner<\/option>/g, "");
+    for (const panel of ["tabGruppe", "tabSzenarien", "tabSpielen", "tabSammlung"]) seite = entferneDiv(seite, panel);
+    seite = seite.replace('<nav class="tabs"', '<p style="margin:0 0 10px"><a href="/kartenschmiede/spieler" style="color:var(--brass);font:700 16px var(--ui);letter-spacing:.06em;text-transform:uppercase">← Meine Karte (Handy-Ansicht)</a></p>\n  <nav class="tabs"');
+  }
   const trenner = seite.indexOf("</style>") + "</style>".length;
   return { kopf: seite.slice(0, trenner), rumpf: seite.slice(trenner) };
 }
 
 type Dokument = { html: string; etag: string; gzip: Buffer; br: Buffer };
-let zwischenspeicher: Dokument | null = null;
+type Fassung = "server" | "spieler";
+const ausgabeCache: Partial<Record<Fassung, Dokument>> = {};
+const dokumentCache: Partial<Record<Fassung, string>> = {};
 
 /**
  * Seite samt ETag und vorab komprimierten Fassungen (einmal gebaut, danach nur noch ausgeliefert):
  * Sonst hasht und komprimiert der Server die rund 1 MB bei jedem Aufruf neu.
+ * Die Fassung für Mitspielende (ohne Szenarien, Gruppen, Spielmodus, Sammlung) hat einen eigenen Zwischenspeicher und
+ * eigenen ETag: Wer Spieler ist, bekommt nie die Fassung der Spielleitung aus dem Speicher.
  */
-export function kartenschmiedeAusgabe(): Dokument {
-  if (zwischenspeicher && process.env.NODE_ENV === "production") return zwischenspeicher;
-  const html = kartenschmiedeDokument();
+export function kartenschmiedeAusgabe(fassung: Fassung = "server"): Dokument {
+  const gemerkt = ausgabeCache[fassung];
+  if (gemerkt && process.env.NODE_ENV === "production") return gemerkt;
+  const html = kartenschmiedeDokument(fassung);
   const roh = Buffer.from(html, "utf8");
-  zwischenspeicher = {
+  const neu = {
     html,
-    etag: `"${createHash("sha1").update(roh).digest("hex").slice(0, 20)}"`,
+    etag: `"${fassung === "spieler" ? "s-" : ""}${createHash("sha1").update(roh).digest("hex").slice(0, 20)}"`,
     gzip: zlib.gzipSync(roh, { level: 9 }),
     br: zlib.brotliCompressSync(roh, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: roh.length } }),
   };
-  return zwischenspeicher;
+  ausgabeCache[fassung] = neu;
+  return neu;
 }
 
-let dokumentCache: string | null = null;
-
-/** Vollständiges HTML-Dokument für die Route /kartenschmiede. */
-export function kartenschmiedeDokument(): string {
-  if (dokumentCache && process.env.NODE_ENV === "production") return dokumentCache;
-  const { kopf, rumpf } = baueKartenschmiedeSeite("server");
+/** Vollständiges HTML-Dokument für die Route /kartenschmiede (für Mitspielende ohne Szenarien, Gruppen und Spielmodus). */
+export function kartenschmiedeDokument(fassung: Fassung = "server"): string {
+  const gemerkt = dokumentCache[fassung];
+  if (gemerkt && process.env.NODE_ENV === "production") return gemerkt;
+  const { kopf, rumpf } = baueKartenschmiedeSeite(fassung);
   const dokument =
     `<!doctype html><html lang="de"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` +
     `<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>${kopf}</head>` +
     `<body>${rumpf}</body></html>`;
-  dokumentCache = dokument;
+  dokumentCache[fassung] = dokument;
   return dokument;
+}
+
+let spielerZwischenspeicher: string | null = null;
+
+/**
+ * Schlanke Seite für Mitspielende (Handy, Tablet): nur Heldenkarte, LP, Aktionswürfel, Fähigkeiten.
+ * Enthält bewusst keinen Kampagnentext und keine Maps; Karten kommen über die gefilterte API.
+ */
+export function spielerDokument(): string {
+  if (spielerZwischenspeicher && process.env.NODE_ENV === "production") return spielerZwischenspeicher;
+  const schriften = SCHRIFTEN.filter(([familie, , gewicht]) => ["Grenze", "Barlow Condensed", "Alegreya"].includes(familie) && (familie !== "Barlow Condensed" || gewicht >= 600) && (familie !== "Grenze" || gewicht === 700))
+    .map(([familie, datei, gewicht, stil]) =>
+      `@font-face{font-family:"${familie}";font-style:${stil};font-weight:${gewicht};font-display:swap;src:url(${alsDataUri("font/woff2", lies("fonts", datei))}) format("woff2");}`)
+    .join("\n");
+  const html = lies("spieler.html").toString("utf8").replace("{{FONTS}}", () => schriften);
+  spielerZwischenspeicher = html;
+  return html;
 }
