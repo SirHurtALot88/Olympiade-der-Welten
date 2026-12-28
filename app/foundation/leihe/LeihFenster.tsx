@@ -247,7 +247,7 @@ export function LeiheFenster({ gegenTeamId, sende, onZu }: { gegenTeamId: string
           <ul className="folgen">
             <li><b>{leihen ? "Du" : a.partner.name}</b> {leihen ? "bekommst Verstärkung, ohne ihn zu kaufen." : "bekommen Verstärkung, ohne ihn zu kaufen."}</li>
             <li><b>{leihen ? a.partner.name : "Du"}</b> {leihen ? "bekommen ihn mit Spielpraxis zurück." : "bekommst ihn mit Spielpraxis zurück."}</li>
-            {a.wahl ? <li><b>{a.wahl.name}</b> spielt endlich. Punkte und Medaillen gehören ihm.</li> : null}
+            {a.wahl && !a.sperre ? <li><b>{a.wahl.name}</b> spielt endlich. Punkte und Medaillen gehören ihm.</li> : null}
           </ul>
           <h2>Geliehen heißt geliehen</h2>
           <p className="leise">Verkaufen und weiterverleihen geht nicht. Seine Entwicklung nimmt er mit nach Hause.</p>

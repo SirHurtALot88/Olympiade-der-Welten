@@ -408,7 +408,7 @@ export function AngebotsTischFenster({
         </div>
         {!verkauf && werte.zuschussWert > 0 ? (
           <div className="pkt">
-            <div className="pl"><b>Gehalt bis Saisonende</b><small>{a.zuschuss ? `mit Hälfte sparst du ${c(a.zuschuss.jeSpieltag * a.zuschuss.spieltage)}` : ""}</small></div>
+            <div className="pl"><b>Gehalt bis Saisonende</b><small>{a.zuschuss ? "wie viel das ist, hängt am Gehalt" : ""}</small></div>
             <div className="opt" style={{ ["--n" as string]: 2 }}>
               <button type="button" aria-pressed={!paket.zuschuss} onClick={() => setze({ zuschuss: false })}>zahlst du ganz</button>
               <button type="button" aria-pressed={paket.zuschuss} onClick={() => setze({ zuschuss: true })}>{a.gegen.name} zahlt die Hälfte</button>
@@ -426,7 +426,9 @@ export function AngebotsTischFenster({
         <div><small>Dein Angebot</small><b>{paketText(a, paket, name)}</b></div>
         <div>
           <small>{verkauf ? "Für dich wert, alles zusammen" : "Kostet dich, alles zusammen"}</small>
-          <b className="gold">{c(verkauf ? meinWert : Math.max(0, Math.round((paket.abloese + (paket.tausch?.wert ?? 0) + tischKlauselWert(paket, werte) - (paket.zuschuss ? werte.zuschussWert : 0)) * 100) / 100))}</b>
+          {/* Der Zuschuss wird nicht abgezogen: die Differenz nennte sein halbes Gehalt. */}
+          <b className="gold">{c(verkauf ? meinWert : Math.max(0, Math.round((paket.abloese + (paket.tausch?.wert ?? 0) + tischKlauselWert(paket, werte)) * 100) / 100))}</b>
+          {!verkauf && paket.zuschuss ? <small>davon ab: das halbe Gehalt bis Saisonende</small> : null}
         </div>
       </div>
       <div className="tun">

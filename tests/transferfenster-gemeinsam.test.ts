@@ -220,7 +220,7 @@ describe("Buchung — das Fenster vor Saison N gehoert zu Saison N", () => {
 
   it("Saisonrueckblick: S1 „Kaderaufbau … · Transferbilanz —“, S2 mit Zahl", () => {
     const s1 = zeugnisGeldzeile("season-1", { teamId: "A", cashEnd: 12.3, transferNet: null, kaderaufbauNet: -250 } as never);
-    expect(s1).toContain("Kaderaufbau -250 C");
+    expect(s1).toContain("Startkader gekauft für 250 C");
     expect(s1).toContain("Transferbilanz —");
     const s2 = zeugnisGeldzeile("season-2", { teamId: "A", cashEnd: 12.3, transferNet: 15 } as never);
     expect(s2).toContain("Transferbilanz +15 C");

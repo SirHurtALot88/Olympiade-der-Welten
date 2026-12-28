@@ -18,6 +18,9 @@ import { gmPortraetPfadNachName } from "@/lib/foundation/gm-aussehen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
+import { marktwertAnzeigeVon } from "@/lib/marktwert/marktwert-anzeige";
+import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
+import { scoutFundWissensStufe } from "@/lib/scouting/scout-auftraege";
 import {
   kasseFreiFuerKauf,
   vorstandAbloeseFrei,
@@ -71,9 +74,7 @@ import { kaufAntwortDesSpielers } from "@/lib/market/transfermarkt-local-service
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { angebotsTischAktivFuer } from "@/lib/resolve/angebots-tisch";
-import { listenAnnahmeAb } from "@/lib/market/ki-markt-annahme";
-import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
-import { ausgeschriebenerPreis } from "@/lib/market/transferliste-markt";
+import { kartenPreis } from "@/lib/market/karten-preis";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
@@ -209,9 +210,10 @@ function tauschWertAnzeige(gameState: GameState, lage: Lage, playerId: string, g
   const spieler = spielerVon(gameState, playerId);
   if (gefragt || lage.richtung === "kauf" || !spieler) return { wert, genau: true };
   const anzeige = marktwertAnzeigeFuerTeam(gameState, lage.meinTeamId, spieler);
-  const marktwert = marktwertFuer(gameState, spieler);
-  if (!anzeige || anzeige.exakt || !(marktwert > 0)) return { wert, genau: true };
-  return { wert: Math.max(0.5, halbe(((anzeige.von + anzeige.bis) / 2) * (wert / marktwert))), genau: false };
+  if (!anzeige || anzeige.exakt || !(wert > 0)) return { wert, genau: true };
+  // Eigene Saat: mit derselben wie beim Marktwert ließe sich aus „rund“ und dem genauen Wert nach dem Ja der wahre Marktwert zurückrechnen.
+  const rund = marktwertAnzeigeVon(wert, mitSpannenSaat(gameState, `${playerId}|tausch`), { exakt: false, stufe: scoutFundWissensStufe(gameState, lage.meinTeamId, playerId), alter: alterVonSpieler(gameState as never, playerId) });
+  return { wert: Math.max(0.5, halbe((rund.von + rund.bis) / 2)), genau: false };
 }
 
 /**
@@ -375,11 +377,8 @@ function ihrGebot(gameState: GameState, lage: Lage): { betrag: number; sofort: n
 function wunschWert(gameState: GameState, lage: Lage): number | null {
   const wunsch = verschleiereWunsch(gameState, lage.meinTeamId, lage.playerId, verhandlungsWunschFuer(gameState, lage.meinTeamId, lage.playerId, null));
   const wert = wunsch.ok ? wunsch.richtpreis : null;
-  const schild = ausgeschriebenerPreis(gameState, lage.verkaeuferTeamId, lage.playerId);
-  if (schild == null) return wert;
-  // Ausgeschrieben (Transferliste, „Zu haben“): der Tisch fordert nie mehr als den Preis, den die Karte nennt und zu dem der Server annimmt.
-  const ab = zuHabenAktivFuer(gameState) ? Math.ceil(listenAnnahmeAb(gameState, lage.verkaeuferTeamId, lage.playerId, schild) * 10 - 1e-6) / 10 : schild;
-  return wert == null ? ab : Math.min(wert, ab);
+  // Ausgeschrieben: `verschleiereWunsch` hat den Kartenpreis schon eingerechnet; ohne Wunsch (Absagegrund) gilt er allein.
+  return wert ?? kartenPreis(gameState, lage.verkaeuferTeamId, lage.playerId);
 }
 
 function startStand(gameState: GameState, lage: Lage): AngebotTischStand | null {
@@ -503,7 +502,7 @@ export function tischAnsicht(gameState: GameState, meinTeamId: string, ziel: Tis
       werte,
       bieter,
       kandidaten,
-      zuschuss: zuschussLage(gameState, lage),
+      zuschuss: zuschussLage(gameState, lage) != null,
       kasseFrei: kasseFreiFuerKauf(gameState, meinTeamId, lage.richtung === "kauf" && angebot && angebotLebt(angebot) ? angebot.reserviert : 0),
       /** So viel gibt der Vorstand in dieser Saison für die Ablöse frei; `null` ohne Deckel oder beim Verkauf. */
       vorstandFrei: lage.richtung === "kauf" ? vorstandAbloeseFrei(gameState, meinTeamId) : null,

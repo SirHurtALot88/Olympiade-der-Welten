@@ -6,6 +6,7 @@
  * verhandelt wird am Verhandlungstisch (ohne ihn im Postfach bzw. im Markt). Die KI-Klubs kaufen erst danach.
  * Mit Marktrunden kommen dazu, was seit der letzten Runde in der Liga los war, und die eigenen Gebote (`MarktBewegungen.tsx`).
  */
+import { merkeAbschlussWunsch } from "@/lib/foundation/postfach-wunsch";
 import { useMemo, useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -262,7 +263,11 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
         stand: abgegeben(props, "transfers") ? "frei" : "offen",
         kurz: bestaetigen ? "zur Bestätigung" : "zum Gespräch",
         knopf: bestaetigen ? "Zur Bestätigung" : "Zum Gespräch",
-        oeffnen: () => (bestaetigen ? oeffne.ansicht("inboxV2") : gespraech(g.playerId)),
+        oeffnen: () => {
+          if (!bestaetigen) return gespraech(g.playerId);
+          merkeAbschlussWunsch({ saveId, teamId, art: "angebot", id: g.angebotId });
+          oeffne.ansicht("inboxV2");
+        },
       };
     });
   const angebotsAufgaben: WochenAufgabe[] = angebot
