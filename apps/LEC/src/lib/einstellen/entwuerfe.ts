@@ -15,6 +15,9 @@ import { BillbeeClient } from "../billbee/client";
 import { loadBillbeeConfig } from "../billbee/credentials";
 import type { CardCondition } from "../market/condition";
 import { STANDARD_BESCHREIBUNG_HTML } from "./beschreibung";
+import { verknuepfbar } from "./verknuepfen";
+
+export { verknuepfbar };
 
 /**
  * Entwürfe für neue eBay-Angebote (Chris 27.12.2026). Ablauf: Claude legt Entwürfe an (Status „entwurf“) → Chris ändert und löst den
@@ -150,7 +153,8 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
     const steuerUnsicher: string[] = [];
     const schonDaListe = (r.schonDa as { id: string; ebayAktiv?: boolean }[] | undefined) ?? [];
     const schonAktiv = schonDaListe.filter((a) => a.ebayAktiv === true);
-    const verknuepf = k.verknuepfArtikelId && schonDaListe.some((a) => a.id === k.verknuepfArtikelId) ? k.verknuepfArtikelId : schonAktiv.length === 1 ? schonAktiv[0].id : null;
+    // Nur bei eBay aktive Artikel sind Verknüpfungsziel (Chris 28.12.: inaktive nie verknüpfen, neu anlegen).
+    const verknuepf = k.verknuepfArtikelId && schonAktiv.some((a) => a.id === k.verknuepfArtikelId) ? k.verknuepfArtikelId : schonAktiv.length === 1 ? schonAktiv[0].id : null;
     const e = await prisma.einstellEntwurf.create({
       data: {
         verknuepfArtikelId: verknuepf,
@@ -236,7 +240,8 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
       const art = await prisma.article.findUnique({ where: { id: a.verknuepfArtikelId }, select: { id: true } });
       if (!art) return { ok: false, meldung: "Artikel zum Verknüpfen nicht gefunden." };
     }
-    data.verknuepfArtikelId = a.verknuepfArtikelId;
+    // Ein bei eBay inaktiver alter Artikel ist kein Verknüpfungsziel (Chris 28.12.): still auf „neuer Artikel“ setzen, damit ältere Entwürfe speicherbar bleiben.
+    data.verknuepfArtikelId = verknuepfbar(e.schonDa, a.verknuepfArtikelId) ? a.verknuepfArtikelId : null;
   }
   if (a.ek !== undefined) {
     if (a.ek !== null && (!Number.isFinite(a.ek) || a.ek <= 0 || a.ek > 5000)) return { ok: false, meldung: "EK muss größer als 0 sein (oder leer)." };
@@ -382,7 +387,7 @@ async function bereite(prisma: PrismaClient, id: string, fetchFn: FetchFn, now: 
   if (!r.artikelmerkmale) throw new EbayError("Artikelmerkmale nicht berechenbar (Set-Code prüfen).");
   const { gesetzt, ohneWert } = merkmaleFuerAngebot(vorlage, r.artikelmerkmale);
   const shop = await shopKategorieId(token, e.titel, e.shopKategorie, fetchFn);
-  const sku = e.verknuepfArtikelId ? await billbeeSkuVon(prisma, e.verknuepfArtikelId) : null;
+  const sku = verknuepfbar(e.schonDa, e.verknuepfArtikelId) ? await billbeeSkuVon(prisma, e.verknuepfArtikelId!) : null;
   return {
     vorlage,
     token,
@@ -492,7 +497,7 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
     const r = await stelleEin(b.token, b.vorlage, b.daten, fetchFn);
     await prisma.einstellEntwurf.update({ where: { id }, data: { status: "gesendet", ebayItemId: r.itemId, gesendetAt: now, fehler: null } });
     let hinweis = r.schonAngelegt ? "Das Angebot war bei eBay schon angelegt." : undefined;
-    if (e.verknuepfArtikelId) {
+    if (e.verknuepfArtikelId && verknuepfbar(e.schonDa, e.verknuepfArtikelId)) {
       try {
         await verknuepfeArtikel(prisma, e.verknuepfArtikelId, r.itemId, e.preis, now);
         hinweis = `${hinweis ? `${hinweis} ` : ""}Neue eBay-Nummer am bestehenden Artikel hinterlegt.`;
