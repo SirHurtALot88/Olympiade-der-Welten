@@ -159,6 +159,7 @@ describe("Wort des Managers", () => {
   it("gebrochen zählt gegen den Klub, gehalten dafür, nichts bleibt leer", () => {
     const stand = (status: string[], abgang?: string) =>
       ({
+        season: { id: "season-3" },
         seasonState: { ereignisBuch: { eintraege: status.map((x, i) => ({ id: `e${i}`, teamId: "A", zusage: { status: x } })) } },
         transferHistory: abgang ? [{ fromTeamId: "A", abgang }] : [],
       }) as never;
@@ -168,6 +169,10 @@ describe("Wort des Managers", () => {
     expect(wortDesKlubs(stand(["gebrochen", "gebrochen", "gebrochen"]), "A")).toBe(-1.5);
     expect(wortDesKlubs(stand([], "wort"), "A")).toBe(-1);
     expect(wortDesKlubs(stand(["gebrochen"]), "B")).toBeNull();
+    // Verblasst: voriges Jahr halb, davor gar nicht mehr.
+    const alt = (seasonId: string) => ({ season: { id: "season-3" }, seasonState: {}, transferHistory: [{ fromTeamId: "A", abgang: "wort", seasonId }] }) as never;
+    expect(wortDesKlubs(alt("season-2"), "A")).toBe(-0.5);
+    expect(wortDesKlubs(alt("season-1"), "A")).toBeNull();
   });
 });
 
