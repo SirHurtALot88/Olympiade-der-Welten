@@ -1105,7 +1105,18 @@ function chatWissenKarte(){const E=Array.isArray(state.chatWissen)?state.chatWis
   const ch=E.filter(e=>e.wer!=='ramona'),ra=E.filter(e=>e.wer==='ramona');
   return `<div class="card mt"><h2>Aus deinen Chats</h2><p class="sub">Was du Claude im Projektchat über Spiele und deinen Geschmack gesagt hast, mit Begründung. Das zählt sofort beim Öffnen mit: Einträge zu einem Spiel wirken stark, Tags aus „mag“ und „stört“ schwach (höchstens ±12) in „Passt zu Chris“ und im Koop-Wert, Ramonas nur in ihrem Koop-Wert. Unter jedem Eintrag steht, ob er bei deinen Spielen wirklich trifft. Dein Profil oben bleibt unverändert, der Nachtlauf liest die Einträge ebenfalls.</p>
     <div class="grid g2">${'<div>'+teil('Geschmack',ch.filter(e=>e.art==='geschmack'))+teil('Spiele ohne Eintrag in der Liste',ch.filter(e=>e.art==='spiel'))+'</div>'}<div>${teil('Ramona',ra)}</div></div></div>`;}
-function renderProfil(){compute();const P=D.profil,done=aktiv().filter(g=>!prov(g));const base=CFG.profilStart;
+/* Trefferquote (28.12.): Die Prognose „Passt zu Chris“ wird beim Annehmen aus dem Forecast gemerkt und später mit deiner echten Gesamtnote verglichen. */
+function trefferListe(){const FE=state.fcEnt;if(!FE)return null;const out=[];
+  for(const g of aktiv()){if(prov(g)||!g.steam||!g.steam.appid)continue;const e=FE.get(Number(g.steam.appid));if(!e||typeof e.prognose!=='number')continue;const ist=total(g);if(!(ist>0))continue;out.push({g,prog:e.prognose,ist,d:e.prognose-ist});}
+  return out;}
+function trefferKarte(){const L=trefferListe();if(L===null)return '';
+  if(!L.length)return `<div class="card mt"><h2>Trefferquote der Prognose</h2><p class="sub">Sobald ein Spiel aus dem Forecast in deinem Ranking steht und bewertet ist, vergleiche ich meine Prognose mit deiner Note. Ab jetzt merke ich sie beim Annehmen.</p></div>`;
+  const n=L.length,mae=L.reduce((a,x)=>a+Math.abs(x.d),0)/n,bias=L.reduce((a,x)=>a+x.d,0)/n,tref=L.filter(x=>Math.abs(x.d)<=8).length;
+  const r=n>=5?pearson(L.map(x=>x.prog),L.map(x=>x.ist)):null;
+  const zeilen=[...L].sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,12).map(x=>`<tr><td>${esc(gname(x.g))}</td><td class="c">${f1(x.prog)}</td><td class="c">${f1(x.ist)}</td><td class="c" style="color:var(--${Math.abs(x.d)<=8?'green':'red'})">${x.d>0?'+':''}${f1(x.d)}</td></tr>`).join('');
+  return `<div class="card mt"><h2>Trefferquote der Prognose</h2><p class="sub">${n} Spiele: im Schnitt ${f1(mae)} Punkte daneben, ${tref} von ${n} innerhalb von 8 Punkten.${Math.abs(bias)>=2?` Ich liege meist zu ${bias>0?'hoch':'niedrig'} (Ø ${bias>0?'+':''}${f1(bias)}).`:' Keine Schlagseite nach oben oder unten.'}${r!=null?` Korrelation ${r.toFixed(2).replace('.',',')}.`:''}</p>
+  <table class="t"><thead><tr><th>Spiel</th><th class="c">Prognose</th><th class="c">Deine Note</th><th class="c">Abweichung</th></tr></thead><tbody>${zeilen}</tbody></table></div>`;}
+function renderProfil(){compute();if(DB&&!state.fcEnt&&!state.fcEntLaedt){state.fcEntLaedt=true;DB.collection('forecast').limit(5000).get().then(e=>{state.fcEnt=new Map(e.docs.map(d=>[Number(d.id),d.data()]));state.fcLern=null;if(state.tab==='profil')render();},()=>{state.fcEnt=new Map();});}const P=D.profil,done=aktiv().filter(g=>!prov(g));const base=CFG.profilStart;
   const b0=k=>([...base.vorlieben,...base.dealbreaker].find(x=>x.k===k)||{gewicht:0}).gewicht;
   const item=(x,col)=>{const d=x.gewicht-b0(x.k);const n=aktiv().filter(g=>(g.merkmale||[]).includes(x.k));const fm=mean(n.filter(g=>!prov(g)).map(g=>g.chris.f));
     return `<div class="pitem"><div>${esc(x.name)}<div class="small">${n.length?`${n.length} Spiele in deiner Liste${fm!=null?`, Ø Fun ${f1(fm)}`:''}`:'noch kein Spiel in deiner Liste'}</div></div><div class="pbar"><i style="width:${Math.min(100,x.gewicht/20*100)}%;background:${col}"></i></div><div class="n" style="text-align:right;font-weight:700">${x.gewicht}${d?`<span class="delta ${d>0?'pos':'neg'}">${sg(d,0)}</span>`:''}</div></div>`;};
@@ -1123,6 +1134,7 @@ function renderProfil(){compute();const P=D.profil,done=aktiv().filter(g=>!prov(
     <div class="card"><h2>So weichst du ab</h2><p class="sub">Live aus deinen Werten berechnet.</p>${einsichten().map(([n,t])=>`<div class="ins"><div class="num ${n<0?'neg':'pos'}">${sg(n)}</div><div>${t}</div></div>`).join('')||'<p class="note">Sobald Claude-Vorschläge da sind, steht hier mehr.</p>'}</div>
   </div>
   ${SERVER?zugangKarte():''}
+  ${trefferKarte()}
   ${SERVER?bibKarte():''}
   ${chatWissenKarte()}
   <div class="card mt"><h2>Was Claude über dich wissen soll</h2><p class="sub">Allgemeine Hinweise, die in jeden Vorschlag und jede Empfehlung einfließen, z. B. wie du Sportspiele spielst oder was dich grundsätzlich nervt.</p>
@@ -1472,6 +1484,7 @@ function fcLernStand(){if(state.fcLern)return state.fcLern;const r={},a={};
 function lernAbzug(o){const L=fcLernStand();if(!L.schlecht.size)return null;const t=(o.tags||[]).slice(0,6).filter(x=>L.schlecht.has(x));if(!t.length)return null;return {v:Math.min(12,t.length*3),tags:t};}
 async function fcEntscheiden(appid,status,grund,wahl){const o=(state.fcObjs||[]).find(x=>x.fc.appid===appid);if(!o)return;
   const e={status,grund:grund||'',name:o.fc.name,tags:o.fc.tags.slice(0,10),genre:o.genre,am:new Date().toISOString()};
+  if(status==='angenommen'){const f=fit(o);e.prognose=f.v;e.prognoseMit=f.pr?f.pr.delta:0;}/* 28.12.: Prognose merken, Trefferquote vergleicht sie später mit deiner Note */
   if(wahl){e.gruende=[...wahl.gruende];e.stoerTags=[...wahl.tags];}state.fcWahl=null;
   state.fcEnt=state.fcEnt||new Map();state.fcEnt.set(appid,e);state.fcLern=null;state.fcAblehnen=null;
   if(!READONLY&&DB){try{await withRetry(()=>DB.doc('forecast/'+appid).set(e));}catch(err){toast('Speichern fehlgeschlagen: '+esc(err&&err.message||err));}}
