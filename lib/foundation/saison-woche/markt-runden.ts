@@ -16,7 +16,8 @@ export type MarktGebotStufe = { id: string; betrag: number; offen: boolean };
 
 /** Was der Spieler zu diesem Gebot sagt (nur beim Nachlegen), sonst `null`. */
 export function umworbenSatz(gameState: GameState, angebotId: string): string | null {
-  return gameState.seasonState.kiNachfassen?.find((e) => e.neuesAngebotId === angebotId)?.reaktion?.satz ?? null;
+  const liga = gameState.seasonState.kiNachfassen?.find((e) => e.neuesAngebotId === angebotId)?.reaktion?.satz;
+  return liga ?? gameState.seasonState.auslandsAngebotListe?.find((a) => a.id === angebotId)?.reaktion?.satz ?? null;
 }
 
 /** Alle Gebote desselben Klubs für denselben Spieler in dieser Saison, ältestes zuerst. Leer, wenn es nur eines ist. */

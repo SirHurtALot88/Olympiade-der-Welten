@@ -36,7 +36,6 @@ import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { mitWerbeBonus } from "@/lib/ai/werbe-wahl";
 import { verleihPufferFuer } from "@/lib/finance/geldverleiher";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
-import { kiAntwortetFuer } from "@/lib/market/angebot-vorgang";
 import { kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
@@ -578,8 +577,8 @@ function rechneKaeuferGebote(
         if (ziel.nurUeberWert && !ueberWert) continue;
         // MARKTRUNDEN: bei einem KI-Klub fragt er vor dem ersten Gebot den Preis an (wie ein Mensch am Tisch die Forderung hoert); was ihm der Spieler
         // wert ist, schaetzt er weiter selbst. Ohne Anfrage lag sein Gebot fast immer weit darunter und die Verhandlung platzte sofort.
-        // Gefragt wird jeder, für den die KI antwortet, also auch ein Menschen-Team mit abgegebenen Transfers.
-        if (amTisch && ziel.nachlegen == null && kiAntwortetFuer(gameState, ziel.besitzerTeamId) && !istAuslandKlubId(ziel.besitzerTeamId)) {
+        // Gleiche Regel für alle Verkäufer der Liga: auch ein selbst geführtes Menschen-Team, dessen Preis der Tisch genauso rechnet.
+        if (amTisch && ziel.nachlegen == null && !istAuslandKlubId(ziel.besitzerTeamId)) {
           if (ziel.amTisch === undefined) {
             const preis = tischPreisFuer(gameState, { kaeuferTeamId: team.teamId, verkaeuferTeamId: ziel.besitzerTeamId, playerId: ziel.playerId, mitTausch: ziel.tausch, saveId, cache: tischCache });
             ziel.amTisch = preis;

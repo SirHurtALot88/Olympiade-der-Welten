@@ -12,6 +12,7 @@ import { angeboteAnVerkaeufer, angeboteDerSaison } from "@/lib/market/angebot-le
 import { istGelistet } from "@/lib/market/transferliste";
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
+import { auslandsAngeboteFuerTeam } from "@/lib/schatten/auslands-lesen";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { derbyGegnerAm } from "@/lib/rivalries/derby";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
@@ -39,7 +40,7 @@ export type Hinweis = {
   einspringer?: string;
 };
 
-export type AnfrageZeile = { angebotId: string; playerId: string; name: string; klub: string; betrag: number; marktwert: number };
+export type AnfrageZeile = { angebotId: string; playerId: string; name: string; klub: string; betrag: number; marktwert: number; ausland?: boolean };
 export type Anfragen = { gesamt: number; ernste: AnfrageZeile[]; abgesagt: AnfrageZeile[] };
 export type Erinnerung = { schluessel: string; text: string; playerId?: string };
 
@@ -335,7 +336,14 @@ export function sortierteAnfragen(gameState: GameState, teamId: string): Anfrage
     };
   };
   const alle = angeboteAnVerkaeufer(gameState, teamId);
-  const offen = alle.filter((a) => a.status === "offen" || a.status === "gegenforderung").map(zeile);
+  // Angebote aus dem Ausland zählen mit (28.12.): das Postfach zeigt sie neben denen der Klubs.
+  const ausland = auslandsAngeboteFuerTeam(gameState, teamId)
+    .filter((a) => a.status === "offen")
+    .map((a): AnfrageZeile => {
+      const player = gameState.players.find((p) => p.id === a.playerId);
+      return { angebotId: a.id, playerId: a.playerId, name: player?.name ?? a.playerId, klub: a.kaeuferName, betrag: a.betrag, marktwert: getPlayerDisplayMarketValue(player) ?? a.mw, ausland: true };
+    });
+  const offen = [...alle.filter((a) => a.status === "offen" || a.status === "gegenforderung").map(zeile), ...ausland];
   const anteil = (z: AnfrageZeile) => (z.marktwert > 0 ? z.betrag / z.marktwert : 0);
   const abgesagt = alle.filter((a) => a.status === "abgelehnt" && a.grund === "klein_abgesagt").map(zeile);
   return {

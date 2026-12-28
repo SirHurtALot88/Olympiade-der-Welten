@@ -1034,24 +1034,21 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
       : null;
   // KLUB_PLAN, Wintermarkt (Koordinator 27.12.): im Fenster zur Saisonmitte rechnet der Vorstand bei KI-Klubs nur mit der kleinen Plan-Reserve (je nach Manager verschieden).
   // Vorher abgezogen: was bis Saisonende laut den bisherigen Spieltagen noch abfließt, offene Raten und der Saison-Kredit. So bringt ein Winterkauf keinen Klub ins Minus.
-  const winterSpielraum =
-    gedeckelt && klubPlanRegelAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai" && istMittelFensterOffen(gameState)
-      ? Math.max(
-          0,
-          cash -
-            klubPlanReserveFuer(gameState, teamId, undefined, kiFensterPlanAktivFuer(gameState) && klubPlanBedarfDringend(gameState, teamId)) -
-            restAbflussBisSaisonende(gameState, teamId) -
-            ratenBel.offenDieseSaison -
-            saisonKreditReserve,
-        )
-      : null;
+  const winterKi = gedeckelt && klubPlanRegelAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai" && istMittelFensterOffen(gameState);
+  // Was nach Restgehältern (und allem, was sonst bis Saisonende abfließt), Raten und Saison-Kredit von der Kasse bleibt.
+  const winterDeckung = winterKi ? cash - restAbflussBisSaisonende(gameState, teamId) - ratenBel.offenDieseSaison - saisonKreditReserve : 0;
+  const winterSpielraum = winterKi
+    ? Math.max(0, winterDeckung - klubPlanReserveFuer(gameState, teamId, undefined, kiFensterPlanAktivFuer(gameState) && klubPlanBedarfDringend(gameState, teamId)))
+    : null;
   const winterAnteil = winterSpielraum != null ? Math.min(winterSpielraum, Math.min(1, q0) * (winterSpielraum + ausgegebenTransfer) - ausgegebenTransfer) : 0;
   const transferFreiFuer = (gesamt: number): number => {
     // KI_GELD_NUTZEN (Chris 22.12.: „für den Draft ist alles freigegeben, bis auf den Sicherheitsanteil“): kein Ablöse-Topf im Startdraft, nur die Kasse über dem Sicherheitsanteil.
     if (draftPuffer && gedeckelt) return Math.max(0, cash - (gmRuecklage ?? ruecklageErg.ruecklage) - saisonKreditReserve);
     let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
     if (preseasonReserve != null) return Math.max(frei, cash - preseasonReserve - saisonKreditReserve);
-    if (winterSpielraum != null) return Math.max(Math.min(frei, cash - saisonKreditReserve), winterAnteil);
+    // Winter (Koordinator 28.12.): wer die Restgehälter nicht decken kann, kauft nicht für mehr ein, als er einnimmt. Gilt auch für den normalen Topf;
+    // Käufe zum Pflichtkader laufen über die Kaderpflicht-Freigabe und bleiben erlaubt.
+    if (winterSpielraum != null) return Math.min(Math.max(Math.min(frei, cash - saisonKreditReserve), winterAnteil), Math.max(0, winterDeckung, verkaeufe - ausgegebenTransfer));
     if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
     if (gedeckelt && (alle || q0 > 1 + 1e-9)) {
       // Mit `erloesNachFreigabe` mindert dieser Boden die Verkaufserlöse nicht: bei 100 % und mehr sind sie voll frei.
