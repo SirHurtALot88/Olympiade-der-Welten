@@ -121,6 +121,14 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
       neuLaden();
     });
 
+  /** Preis in Euro-Schritten, immer auf ,99 (Chris 28.12.). */
+  const stufePreis = (d: number) => {
+    const jetzt = Number(preis.replace(",", "."));
+    const basis = Number.isFinite(jetzt) && jetzt > 0 ? Math.floor(jetzt) + 0.99 : e.preis;
+    const neu = Math.max(1.99, Math.round((basis + d) * 100) / 100);
+    setPreis(neu.toFixed(2).replace(".", ","));
+  };
+
   const p = e.pruefung;
   const bereit = e.status === "geprueft" && !geaendert;
   return (
@@ -146,7 +154,14 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
         </label>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8 }}>
           <label style={markiert("preis") ? { outline: "2px solid #d29922" } : undefined}>
-            Preis (,99) <input value={preis} onChange={(ev) => setPreis(ev.target.value)} size={7} />
+            Preis (,99){" "}
+            <button type="button" className="bst-btn" aria-label="1 € weniger" disabled={busy || e.status === "sendet"} onClick={() => stufePreis(-1)}>
+              −
+            </button>{" "}
+            <input value={preis} onChange={(ev) => setPreis(ev.target.value)} size={7} />{" "}
+            <button type="button" className="bst-btn" aria-label="1 € mehr" disabled={busy || e.status === "sendet"} onClick={() => stufePreis(1)}>
+              +
+            </button>
           </label>
           <label style={markiert("menge") ? { outline: "2px solid #d29922" } : undefined}>
             Menge <input value={menge} onChange={(ev) => setMenge(ev.target.value)} size={3} />
