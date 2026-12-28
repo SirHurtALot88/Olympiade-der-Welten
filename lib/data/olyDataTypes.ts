@@ -6449,6 +6449,8 @@ export type SeasonState = {
   klubPlan?: Record<string, KlubPlan> | null;
   /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */
   kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_DRAFT_ALTER (28.12.): Alter im Startdraft, nur neue Spiele. Siehe `lib/resolve/ki-draft-alter.ts`. */
+  kiDraftAlter?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** Paket K6 (27.12., `lib/resolve/ki-draft-plan.ts`): KI füllt im Startdraft gezielt hintere Disziplinen. */
   kiDraftPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** START_ZIELE (22.12., lib/resolve/start-ziele.ts): Wechselliste der laufenden Saison. */

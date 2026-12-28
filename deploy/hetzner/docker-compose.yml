@@ -742,6 +742,7 @@ services:
       # KLUB_PLAN (27.12.): ein Plan je KI-Klub, nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
       OLY_KLUB_PLAN: ${OLY_KLUB_PLAN:-}
       OLY_KI_DRAFT_PLAN: ${OLY_KI_DRAFT_PLAN:-}
+      OLY_KI_DRAFT_ALTER: ${OLY_KI_DRAFT_ALTER:-}
       # transfer-geld-sofort (lib/resolve/transfer-geld-sofort.ts, nur neue Spiele): leer = Geld fliesst mit der Bestaetigung, "alt" = Rueckweg (erst im Fenster), "alt-sofort" = Notbremse.
       OLY_TRANSFER_GELD_SOFORT: ${OLY_TRANSFER_GELD_SOFORT:-}
       # ausland-volle-kader (lib/resolve/ausland-volle-kader.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -966,6 +967,8 @@ services:
       BILLBEE_API_KEY: ${BILLBEE_API_KEY:-}
       BILLBEE_USER: ${BILLBEE_USER:-}
       BILLBEE_PASSWORD: ${BILLBEE_PASSWORD:-}
+      # Game Ranking (28.12.2026): Steam-Web-API-Schluessel fuer die Bibliothek (steht schon in .env). Ohne ihn verlangt Steam fuer die Spieleliste eine Anmeldung.
+      STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
     volumes:
       - lec-data:/app/data
     expose:

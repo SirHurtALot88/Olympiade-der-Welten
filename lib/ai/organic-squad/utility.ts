@@ -475,7 +475,9 @@ export function buyUtility(player: OrganicPlayerView, state: OrganicTeamState): 
   const deltaStrength =
     marginalStrength(player, state.disciplineNeeds, state.needAxisWeights, state.identityAxisWeights) *
     fullness *
-    identityAxisTilt(player, state);
+    identityAxisTilt(player, state) *
+    // DRAFT_ALTER: wer noch viele gute Jahre hat, zaehlt mehr. Ohne Stempel 1.
+    (player.alterFaktor ?? 1);
   // Budget-relative cost measured in remaining-OPT-slots of budget: transfer price + capitalized wage.
   const optSlotsRemaining = Math.max(1, w.optTarget - state.rosterSize);
   // ANPASSUNG PEAK (flag-gated): a qualifying single on-identity peak may draw on the team's discretionary
@@ -520,6 +522,7 @@ export function buyUtility(player: OrganicPlayerView, state: OrganicTeamState): 
   const fillQualityBonus = FILLQ_A_ENABLED
     ? belowOpt *
       FILL_QUALITY_VALUE *
+      (player.alterFaktor ?? 1) *
       clamp(Math.min(computePlayerQuality(player, state.needAxisWeights), SUPPORT_QUALITY_BASELINE) / SUPPORT_QUALITY_BASELINE, 0, 1) *
       clamp(state.cash / (optSlotsRemaining * DEPTH_REF_COST), 0, 1)
     : 0;
@@ -542,6 +545,7 @@ export function buyUtility(player: OrganicPlayerView, state: OrganicTeamState): 
     // GELDVERLEIHER: Vermarktbarkeit zaehlt fuer die Cash Creators beim Kauf mit (`lib/ai/werbe-wahl.ts`), sonst fehlt das Feld.
     (player.werbeBonus ?? 0) +
     (player.bekanntBonus ?? 0) +
+    (player.talentBonus ?? 0) +
     // TEAM_KERN: Zuschlag nach Kaderplatz; nur die drei teuersten fragen hart nach dem Kern (Signature-Spieler).
     kernWert(player, state) +
     planWert(player, state)

@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { createHash } from "node:crypto";
 import ExcelJS from "exceljs";
 
 /**
@@ -121,6 +122,8 @@ async function speichereStand(prisma: PrismaClient, c: { at: number; url: string
   }
 }
 /** Laufender Abruf (je Link nur einer gleichzeitig) und Zeitpunkt des letzten Fehlschlags (dann 5 Minuten Pause). */
+let letzteSumme: { url: string; summe: string } | null = null;
+let validator: { url: string; etag: string | null; lastModified: string | null } | null = null;
 let loading: { url: string; p: Promise<void> } | null = null;
 let failedAt: { url: string; at: number } | null = null;
 const FETCH_TIMEOUT_MS = 20_000;
@@ -130,9 +133,32 @@ function refresh(prisma: PrismaClient, url: string, fetchFn: typeof fetch): Prom
   if (loading && loading.url === url) return loading.p;
   const p = (async () => {
     try {
-      const res = await fetchFn(url, { redirect: "follow", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      cache = { at: Date.now(), url, data: await parsePurchaseSheet(await res.arrayBuffer()) };
+      /* Arbeitsspeicher (Chris 28.12.2026): das Einlesen der xlsx mit ExcelJS ist die Speicherspitze. Hat sich die Datei laut Dropbox
+         (ETag oder Last-Modified) nicht geändert, gilt der bekannte Stand weiter und es wird nichts eingelesen. */
+      const v = validator && validator.url === url && cache && cache.url === url ? validator : null;
+      const headers: Record<string, string> = {};
+      if (v?.etag) headers["If-None-Match"] = v.etag;
+      else if (v?.lastModified) headers["If-Modified-Since"] = v.lastModified;
+      const res = await fetchFn(url, { redirect: "follow", headers, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (res.status === 304 && cache && cache.url === url) {
+        cache = { ...cache, at: Date.now() };
+      } else {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const etag = res.headers?.get?.("etag") ?? null;
+        const lastModified = res.headers?.get?.("last-modified") ?? null;
+        const buf = await res.arrayBuffer();
+        /* Rückfall ohne ETag: Prüfsumme der geladenen Datei. Gleiche Datei wie beim letzten erfolgreichen Einlesen = nichts einlesen.
+           Die Prüfsumme wird erst nach erfolgreichem Einlesen gemerkt, ein gescheiterter Lauf gilt also nie als „unverändert“. */
+        const summe = createHash("sha256").update(Buffer.from(buf)).digest("hex");
+        if (cache && cache.url === url && letzteSumme && letzteSumme.url === url && letzteSumme.summe === summe) {
+          cache = { ...cache, at: Date.now() };
+        } else {
+          const data = await parsePurchaseSheet(buf);
+          cache = { at: Date.now(), url, data };
+          letzteSumme = { url, summe };
+        }
+        validator = etag || lastModified ? { url, etag, lastModified } : null;
+      }
       failedAt = null;
       await speichereStand(prisma, cache);
     } catch {
@@ -188,6 +214,8 @@ export async function warmPurchaseSheet(prisma: PrismaClient, fetchFn: typeof fe
 /** Nur für Tests: Zwischenspeicher leeren. */
 export function resetPurchaseSheetCache(): void {
   cache = null;
+  validator = null;
+  letzteSumme = null;
   standGeladen = false;
   loading = null;
   failedAt = null;

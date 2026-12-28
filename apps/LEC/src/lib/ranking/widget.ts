@@ -12,11 +12,12 @@
 import { tagesSicherung } from "./sicherung";
 import type { PrismaClient } from "@prisma/client";
 import { forecast, type ForecastSpiel } from "./forecast";
-import { abgelehnteIds, angeboteAktualisieren, DEALS_PFAD, preisZahl, rankingAppids, type Angebot } from "./angebote";
+import { abgelehnteIds, angeboteAktualisieren, DEALS_PFAD, preisZahl, type Angebot } from "./angebote";
 import { getDoc, isPlainObject, setDoc, updateDoc, type JsonObject } from "./store";
 import { sendPushToAll, type PushMessage } from "../push/send";
 import { berlinDayAndHour } from "../dailyRun";
 import { steamListeFaellig } from "./steamLauf";
+import { besitzAppids, bibliothekFaellig } from "./bibliothek";
 
 export const WIDGET_PFAD = "meta/widget";
 export { DEALS_PFAD, preisZahl };
@@ -165,7 +166,7 @@ export function angeboteAus(cache: unknown, ausg: unknown, besitz: Set<number>, 
 }
 
 export async function angeboteFuerSeite(prisma: PrismaClient, jetzt = new Date()) {
-  const [cache, w, besitz, abg] = await Promise.all([getDoc(prisma, DEALS_PFAD), getDoc(prisma, WIDGET_PFAD), rankingAppids(prisma), abgelehnteIds(prisma)]);
+  const [cache, w, besitz, abg] = await Promise.all([getDoc(prisma, DEALS_PFAD), getDoc(prisma, WIDGET_PFAD), besitzAppids(prisma), abgelehnteIds(prisma)]);
   return {
     deals: angeboteAus(cache?.data, w?.data.ausgeblendet, besitz, abg, jetzt),
     stand: typeof cache?.data.stand === "string" ? cache.data.stand : null,
@@ -270,6 +271,8 @@ export async function rankingJobs(prisma: PrismaClient, jetzt = new Date()): Pro
   /* Steam-Daten der Rankingspiele einmal am Tag, nachts, damit tagsüber nichts gegen Steam drängelt */
   if (hour >= 2 && hour <= 6) await steamListeFaellig(prisma, jetzt).catch(() => false);
   /* Tagessicherung aller Dokumente (18.12.2026), nachts, die letzten 14 bleiben */
+  /* Steam-Bibliothek einmal am Tag, nachts (bibliothek.ts) */
+  if (hour >= 2 && hour <= 6) await bibliothekFaellig(prisma, jetzt).catch(() => false);
   if (hour >= 3 && hour <= 5) await tagesSicherung(prisma, jetzt).catch(() => null);
   if (hour >= 8 && hour <= 23 && jetzt.getTime() - letzterReleaseCheck > RELEASE_TAKT_MS) {
     letzterReleaseCheck = jetzt.getTime();
