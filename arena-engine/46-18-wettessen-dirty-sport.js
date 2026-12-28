@@ -71,7 +71,8 @@
       ort:(u)=>S.pos.get(u)||{x:0,y:0},
       frei:(u)=>!S.gesperrt(u),
       // Stoeren lohnt umso mehr, je staerker der andere isst als man selbst.
-      nutzen:(a,b)=>a.side!==b.side?Math.max(-1,Math.min(1,0.45+((b.eig||0)-(a.eig||0))/60)):-0.5,
+      // Mit `wettessenKoennen` sind die starken Esser nicht mehr das bevorzugte Ziel.
+      nutzen:(a,b)=>a.side!==b.side?(S.gerichte&&weKoennenAn()?0.45:Math.max(-1,Math.min(1,0.45+((b.eig||0)-(a.eig||0))/60))):-0.5,
       // Vor der Pause zwischen zwei Gaengen beginnt nichts Grosses mehr, sonst bliebe das Duell mitten drin stehen.
       erlaubt:(a)=>{ if(a==="eigener")return false; const rest=(bnBloecke(art)>1?art.blockN:art.rundenN)-bnLokal(art,S.gi), g=S.gerichte; return !(a==="duell"&&rest<(g?2:4))&&!(a==="rangelei"&&rest<(g?1:2)); },
       haeufigkeit:S.W.haeufigkeit*Math.max(1,Math.min(2,12/Math.max(2,S.liste.length))), rangeleiAb:S.W.rangeleiAb, duellAb:S.W.duellAb,
@@ -108,10 +109,11 @@
       S.bonus.set(u,(S.bonus.get(u)||0)+pkt);
     };
     const fehlt=new Map();   // je Gang: was schon nicht im Magen gelandet ist
+    const schuld=new Map();  // je Gang: verlorene Zeit, die noch keinen Teller gekostet hat (streitZeit)
     for(let t=0;t<art.rundenN;t++){
       S.gi=t;
       if(t>0&&bnLokal(art,t)===0){   // neuer Gang: alle sitzen wieder, offene Szenen sind vorbei
-        d.szenen.length=0; d.helfer.length=0; d.wartend.length=0; d.wuensche.clear(); S.taeter.clear(); fehlt.clear();
+        d.szenen.length=0; d.helfer.length=0; d.wartend.length=0; d.wuensche.clear(); S.taeter.clear(); fehlt.clear(); schuld.clear();
         for(const f of d.figuren.values()){ f.benommenBis=d.t; f.liegt=false; }
         for(const u of S.liste)S.pos.set(u,{...S.heim.get(u)});
       }
@@ -151,9 +153,15 @@
         if(r.ger){
           // Mit Gerichten gibt es keine halben Punkte: Streit kostet Zeit. Reicht sie nicht mehr, bleibt der Teller stehen.
           weg=0;
-          if(r.punkte&&anteil>0){
-            if(r.ger.need>1-anteil){ weg=r.punkte; r.ereignis=art.failWort; r.ger.gestoert=true; r.ger.fertig=null; r.ger.rest=Math.max(0.1,1-(1-anteil)/r.ger.need); }
-            else r.ger.fertig=r.ger.ende=Math.min(0.92,r.ger.fertig+anteil*WE_GER.spanne);
+          // STREIT KOSTET ZEIT (Chris 28.12., streitZeit): was in einer Minute nicht reicht, um den Teller zu kippen, verfaellt
+          // nicht mehr, sondern sammelt sich bis zum Ende des Gangs (in der Gang-Pause ist Ruhe, dann beginnt es neu).
+          // ZUSAMMENREISSEN (`wettessenKoennen`): wie viel der Streit-Zeit am Teller fehlt, haengt an NERVEN.
+          const W2=WE_GER_KOENNEN, fehltZeit=weKoennenAn()?anteil*Math.max(W2.fassMin,Math.min(W2.fassMax,W2.fassBasis-u.NERVEN*W2.fassNerven)):anteil;
+          let weniger=Math.min(1,fehltZeit);
+          if(stzAn()){ weniger=Math.min(1,(schuld.get(u)||0)+fehltZeit); schuld.set(u,weniger); }
+          if(r.punkte&&weniger>0){
+            if(r.ger.need>1-weniger){ weg=r.punkte; r.ereignis=art.failWort; r.ger.gestoert=true; r.ger.fertig=null; r.ger.rest=Math.max(0.1,1-(1-weniger)/r.ger.need); schuld.delete(u); }
+            else if(fehltZeit>0)r.ger.fertig=r.ger.ende=Math.min(0.92,r.ger.fertig+fehltZeit*WE_GER.spanne);
           }
           r.punkte-=weg;
         } else {
@@ -189,13 +197,15 @@
       if(e.art==="sucht"||e.art==="ablassen"||e.art==="ausweichen"||e.art==="weicht"||e.art==="hinter"||e.art==="abstand")continue;
       const u=e.ua||e.ub; if(!e.text||!u)continue;
       const pfiff=e.art==="karte"||e.art==="ermahnung"||e.art==="pfiff";
-      feed(u.side,e.text,e.art==="duell"||e.art==="karte"||e.art==="nachtreten",pfiff?"Schiedsrichter":undefined,pfiff?"schiri":"sabotage");
+      const melde=()=>feed(u.side,e.text,!e.nachDuell&&((e.art==="duell"&&!dsTafelSteht())||e.art==="karte"),pfiff?"Schiedsrichter":undefined,pfiff?"schiri":"sabotage");
+      if(e.nachDuell)dsNachDuell(melde,true); else melde();   // Sieger und Karte: die Tafel zeigt sie nach dem Fall, der Ticker erst danach, ohne eigenes Banner
     }
   }
   function sondenWettessenDs(){ return {
     // Messhebel: an/aus unabhaengig vom Stempel (null = Stempel), Stellschrauben ueberschreiben.
     wettessenDirtySport:(an,werte)=>{ WE_DS_EXPLIZIT=an==null?null:!!an; WE_DS_PROBE=werte||null; },
     wettessenDirtySportStand:()=>wettessenDsBilanz(),
+    streitZeit:(an)=>{ STZ_EXPLIZIT=an==null?null:!!an; },
   }; }
 
   // <hash-aus> ---------------- Bild (nur Anzeige, liest die festgehaltenen Schritte) ----------------
@@ -203,7 +213,7 @@
   const WE_DS_ANS=Object.freeze({ans:Object.freeze({a:0.5,b:0.25,c:-0.5,d:0.25})});
   const WE_DS_KLAU_S=2.8;
   const WE_DS_ZOOM=Object.freeze({duell:2.0, rangelei:1.95, abschirmen:1.95, tackling:1.9, klau:2.2, unterwegs:1.9});
-  const weDsSt={ort:new WeakMap(), t:null, kam:{mix:0,x:0,y:0,z:1.4}, schiri:null};
+  const weDsSt={ort:new WeakMap(), t:null, kam:{mix:0,x:0,y:0,z:1.4,tief:0}, schiri:null};
   function weDsBild(k,art){
     const S=WE_DS_STAND; if(!S||done||!S.frames.length||!TEILNEHMER.length)return null;
     const gi=TEILNEHMER[0].aktuell; if(gi<0)return null;
@@ -267,9 +277,11 @@
     if(blick){ if(kam.mix<0.05||neu){ kam.x=blick.x; kam.y=blick.y; kam.z=blick.z; } const a=1-Math.exp(-dt*5); kam.x+=(blick.x-kam.x)*a; kam.y+=(blick.y-kam.y)*a; kam.z+=(blick.z-kam.z)*a; }
     kam.mix=Math.max(0,Math.min(1,kam.mix+(blick?dt*2.4:-dt*1.6))); if(neu)kam.mix=blick?1:0;
     const m=kam.mix*kam.mix*(3-2*kam.mix), zoom=1+(kam.z-1)*m;
+    // Beim Duell ruecken die Streitenden tiefer ins Bild: ueber ihnen stehen Tafel und Schiri, dessen Kopf frei bleiben soll.
+    kam.tief+=((rg.duell?1:0)-kam.tief)*(1-Math.exp(-dt*4)); if(neu)kam.tief=rg.duell?1:0;
     const f=wiP(k,kam.x,kam.y,0.55);
     const rand=W*0.13*m/zoom;   // die Seitentafeln der App decken den Rand: die Streitenden duerfen nicht darunter liegen
-    const fx=Math.max(W/(2*zoom)-rand,Math.min(W-W/(2*zoom)+rand,W/2+(f[0]-W/2)*m)), fy=Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(f[1]-H/2)*m));
+    const fx=Math.max(W/(2*zoom)-rand,Math.min(W-W/(2*zoom)+rand,W/2+(f[0]-W/2)*m)), fy=Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(f[1]-H/2)*m-H*0.1*kam.tief*m/zoom));
     const tr=(p)=>[W/2+(p[0]-fx)*zoom, H/2+(p[1]-fy)*zoom];
     // Laeuft eine Szene, werden alle Unbeteiligten blass.
     const blass=new Set();
@@ -279,7 +291,7 @@
   }
   const weDsKameraAn=(B)=>{ if(!B||B.zoom<=1.001)return; ctx.translate(W/2,H/2); ctx.scale(B.zoom,B.zoom); ctx.translate(-B.fx,-B.fy); };
   // Blick: acht Richtungen aus dem Vektor am Boden (Schirm: x rechts, y unten).
-  function weDsBlick(dx,dy){ const sx=(dx-dy)*0.5, sy=(dx+dy)*0.25; return {k8:(Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8, vorn:sy<0}; }
+  function weDsBlick(dx,dy){ const sx=(dx-dy)*0.5, sy=(dx+dy)*0.25; return {k8:(Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8}; }
   // Die Stehenden mit y in [von, bis): von hinten nach vorn.
   function weDsStehende(k,B,von,bis,farben){
     if(!B)return;
@@ -293,7 +305,7 @@
       let vx=o.ux, vy=o.uy;
       if(vx==null&&zu){ vx=zu.x-o.x; vy=zu.y-o.y; }
       if(vx==null&&o.geht){ const j=B.S.idx.get(u), a=B.fr.a.figuren[j], b=B.fr.b.figuren[j]||a; vx=b.x-a.x; vy=b.y-a.y; }
-      if(vx!=null&&Math.hypot(vx,vy)>0.001){ const r=weDsBlick(vx,vy); sicht.vizBlick8=r.k8; sicht.vizBlick=r.vorn?3:1; }
+      if(vx!=null&&Math.hypot(vx,vy)>0.001){ const r=weDsBlick(vx,vy); sicht.vizBlick8=r.k8; sicht.vizBlick=BLICK_8_AUF_4[r.k8]; }
       const p=wiP(k,o.x,o.y,0);
       // PUSTE (Chris 28.12.): wer vom Essen angeschlagen ist, sieht man ihm beim Pruegeln an: gruenlich, gebeugt, traeger.
       const rg=weGbAktiv()&&u.runden[u.aktuell]&&u.runden[u.aktuell].ger, satt=!!rg&&rg.pusteVor<45;
@@ -355,7 +367,7 @@
     const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
     // Die App setzt die Szene oben unscharf fort; die Duell-Tafel darf darin nicht ein zweites Mal erscheinen.
     if(du&&cv.dataset){ cv.dataset.fortsetzungOhneKopf=String(0.3); cv.dataset.duellTafel="1"; }   // duellTafel: die App haelt "On Fire" zurueck
-    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,karten:{gelb:ok(bild.gelb),rot:ok(bild.rot)}});
+    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,tafelMass:0.78,karten:{gelb:ok(bild.gelb),rot:ok(bild.rot)}});
     for(const [u,o] of B.rg.orte){
       const a=schirm(u);
       if(o.blitz){ ctx.save(); ctx.globalCompositeOperation="lighter"; const R=a.h*0.55, g=ctx.createRadialGradient(a.x,a.y-a.h*0.55,0,a.x,a.y-a.h*0.55,R); g.addColorStop(0,"rgba(255,245,200,.95)"); g.addColorStop(1,"rgba(255,170,60,0)"); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(a.x,a.y-a.h*0.55,R,0,6.2832); ctx.fill(); ctx.restore(); }

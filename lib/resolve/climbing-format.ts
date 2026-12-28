@@ -32,6 +32,8 @@
  * Battle-Spielstaende (der Manager-Modus kennt die Arena nicht).
  */
 import { dirtySportFuer, dirtySportUmschlag } from "@/lib/resolve/dirty-sport";
+import { streitZeitFuer, streitZeitUmschlag } from "@/lib/resolve/streit-zeit";
+import { wettessenKoennenFuer, wettessenKoennenUmschlag } from "@/lib/resolve/wettessen-koennen";
 import { wettessenGerichteFuer, wettessenGerichteUmschlag } from "@/lib/resolve/wettessen-gerichte";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
@@ -292,6 +294,9 @@ export type ArenaFormatByDisciplineId = {
   spurtTackleNaehe?: "nah";
   /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): nur fuer angeschlossene Disziplinen neuer Spiele; fehlt sonst. */
   dirtySport?: "neu";
+  streitZeit?: "neu";
+  /** WETTESSEN_KOENNEN (28.12.): bessere Esser gewinnen öfter; fehlt sonst. */
+  wettessenKoennen?: "neu";
   frust?: "neu";
   wettessenGerichte?: "an";
   /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */
@@ -304,6 +309,8 @@ export function arenaFormatByDisciplineId(
   gameState: FormatQuelle &
     Parameters<typeof hockeyTorwartFuer>[0] &
     Parameters<typeof dirtySportFuer>[0] &
+    Parameters<typeof streitZeitFuer>[0] &
+    Parameters<typeof wettessenKoennenFuer>[0] &
     Parameters<typeof wettessenGerichteFuer>[0] &
     Parameters<typeof basketballPusteFuer>[0] &
     Parameters<typeof breakingFormatFuer>[0] &
@@ -400,8 +407,13 @@ export function arenaFormatByDisciplineId(
   // DIRTY_SPORT (27.12.): nur angeschlossene Disziplinen; ohne Feld bleibt der Umschlag wie vorher.
   const dirty = dirtySportUmschlag(gameState, disziplin, matchdayId);
   const mitDirty = dirty.dirtySport ? { ...(mitCharakter ?? {}), ...dirty } : mitCharakter;
+  // STREIT_ZEIT (28.12.): nur Wettessen; ohne Feld bleibt der Umschlag wie vorher.
+  const streit = streitZeitUmschlag(gameState, disziplin, matchdayId);
+  const mitStreit = streit.streitZeit ? { ...(mitDirty ?? {}), ...streit } : mitDirty;
   const gerichte = wettessenGerichteUmschlag(gameState, disziplin, matchdayId);
-  return gerichte.wettessenGerichte ? { ...(mitDirty ?? {}), ...gerichte } : mitDirty;
+  const mitGerichten = gerichte.wettessenGerichte ? { ...(mitStreit ?? {}), ...gerichte } : mitStreit;
+  const koennen = wettessenKoennenUmschlag(gameState, disziplin, matchdayId);
+  return koennen.wettessenKoennen ? { ...(mitGerichten ?? {}), ...koennen } : mitGerichten;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);

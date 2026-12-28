@@ -894,6 +894,10 @@ services:
       OLY_WETTESSEN_GERICHTE: ${OLY_WETTESSEN_GERICHTE:-}
       # minidm-fallen (lib/resolve/minidm-fallen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_MINIDM_FALLEN: ${OLY_MINIDM_FALLEN:-}
+      # streit-zeit (lib/resolve/streit-zeit.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_STREIT_ZEIT: ${OLY_STREIT_ZEIT:-}
+      # wettessen-koennen (lib/resolve/wettessen-koennen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_WETTESSEN_KOENNEN: ${OLY_WETTESSEN_KOENNEN:-}
       # forderungs-grenze (lib/resolve/forderungs-grenze.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_FORDERUNGS_GRENZE: ${OLY_FORDERUNGS_GRENZE:-}
       # geld-luecken (lib/resolve/geld-luecken.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten Saisonwechsel.

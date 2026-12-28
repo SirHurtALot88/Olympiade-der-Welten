@@ -231,6 +231,8 @@ import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
 import { ispyRuheFuer } from "@/lib/resolve/ispy-ruhe";
 import { dirtySportFuer } from "@/lib/resolve/dirty-sport";
+import { streitZeitFuer } from "@/lib/resolve/streit-zeit";
+import { wettessenKoennenFuer } from "@/lib/resolve/wettessen-koennen";
 import { wettessenGerichteFuer } from "@/lib/resolve/wettessen-gerichte";
 import { ispyGemeinsamFuer } from "@/lib/resolve/ispy-gemeinsam";
 import { mvsSkalaFuer } from "@/lib/resolve/mvs-skala";
@@ -526,6 +528,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("platzLeistung", "platzLeistung", platzLeistungFuer(gs, md)),
     z("ispyRuhe", "ispyRuhe", ispyRuheFuer(gs, md)),
     z("dirtySport", "dirtySport", dirtySportFuer(gs, md)),
+    z("streitZeit", "streitZeit", streitZeitFuer(gs, md)),
+    z("wettessenKoennen", "wettessenKoennen", wettessenKoennenFuer(gs, md)),
     z("wettessenGerichte", "wettessenGerichte", wettessenGerichteFuer(gs, md)),
     z("ispyGemeinsam", "ispyGemeinsam", ispyGemeinsamFuer(gs, md)),
     z("mvsSkala", "mvsSkala", mvsSkalaFuer(gs, md)),

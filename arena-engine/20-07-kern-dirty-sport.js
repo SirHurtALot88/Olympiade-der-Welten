@@ -59,6 +59,9 @@
   });
   // Wie oft die Disziplin Streit zulaesst: ein Wort aus DS.haeufigkeit oder eine eigene Zahl (1 = normal).
   const dsHaeufig=(c)=>typeof c.haeufigkeit==="number"?c.haeufigkeit:(DS.haeufigkeit[c.haeufigkeit]??1);
+  // STREIT KOSTET ZEIT (28.12., lib/resolve/streit-zeit.ts): neue Regel fuers Wettessen; ohne Feld bleibt alles wie vorher.
+  let STZ_EXPLIZIT=null;   // Messhebel window.__arena.streitZeit(true|false|null)
+  function stzAn(){ if(STZ_EXPLIZIT!=null)return STZ_EXPLIZIT; const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.streitZeit==="neu"; }
   function dsAn(){ const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.dirtySport==="neu"; }
   // NEUES SPIEL. `c` ist der Stecker der Disziplin:
   //   saat, ort(u) -> {x,y} in Metern (Rechnung), bild(u) -> {x,y} in Metern (gezeigt, Standard = ort), frei(u) -> darf er gerade handeln,
@@ -321,7 +324,7 @@
       return null;
     }
     const k=dsKarte(d,u,karte,grund||sorte,gegen,sorte==="krass"?{sperre:true}:null,!!d.c.urteil);
-    if(k)dsMelde(d,"karte",u,gegen,(k==="ermahnung"?"Der Schiri ermahnt "+f.name:DS_KARTE_WORT[k]+" für "+f.name)+".",{karte:k});
+    if(k)dsMelde(d,"karte",u,gegen,(k==="ermahnung"?"Der Schiri ermahnt "+f.name:DS_KARTE_WORT[k]+" für "+f.name)+".",{karte:k,nachDuell:grund==="nachtreten"});
     return k;
   }
   // FRUST MELDEN (jede Disziplin, `menge` rund 10..40): `grund` z. B. "allein", "nicht-gepfiffen", "patzer", "selbst", "knapp"; `wegen` = wer ihn ausgeloest hat (darf ein Mitspieler sein).
@@ -717,7 +720,7 @@
     W.z.duellSieg++; dsLeerlauf(d,verlierer);
     V.benommenBis=d.t+DS.duell.benommenS; V.liegt=true;
     dsKosten(d,sieger,"duell",s.dauer,false); dsKosten(d,verlierer,"duell",s.dauer,true);
-    dsMelde(d,"duell-ende",sieger,verlierer,W.name+" gewinnt das Duell gegen "+V.name+".",{gross:true});
+    dsMelde(d,"duell-ende",sieger,verlierer,W.name+" gewinnt das Duell gegen "+V.name+".",{gross:true,nachDuell:true});
     // KARTEN (`c.duellKarten`): "anfaenger" (Standard) = Gelb fuer den, der angefangen hat, der andere wird ermahnt; "beide" (Hockey) = Gelb fuer beide; "keine" (Kampf-Sport) = nichts.
     const regel=d.c.duellKarten||"anfaenger";
     let zeile="";
@@ -737,12 +740,12 @@
     // NACHTRETEN (krass): nur ohne Skrupel, ohne Beherrschung und mit Haerte.
     const tritt=!W.raus&&dsErlaubt(d,"dreckig",sieger,verlierer)&&d.rr()<dsDreckLust(W)*Math.max(0,(55-dsBeherrschung(W))/100)*(W.profil.ha/60);
     if(tritt){
-      dsMelde(d,"nachtreten",sieger,verlierer,W.name+" tritt nach.",{gross:true});
+      dsMelde(d,"nachtreten",sieger,verlierer,W.name+" tritt nach.",{gross:true,nachDuell:true});
       const sorte=d.c.foul?d.c.foul("nachtreten",sieger,verlierer,{dreckig:true}):"krass";
       const k=sorte?dsUrteil(d,sieger,sorte,verlierer,{grund:"nachtreten"}):null;
       zeile=W.name+" tritt nach"+(k?": "+DS_KARTE_WORT[k]:", der Schiri sieht nichts");
     }
-    if(zeile&&!tritt)dsMelde(d,"karte",s.a,s.b,zeile+".");
+    if(zeile&&!tritt)dsMelde(d,"karte",s.a,s.b,zeile+".",{nachDuell:true});
     // Knapp und sauber ausgetragen = fair (Respekt statt Groll); das Ereignis traegt es nach aussen.
     const fair=!tritt&&Math.abs(ka-kb)<=DS.duell.knapp&&(A.profil.di+B.profil.di)/2>=50;
     const beschuetzt=s.schuetzt!=null;
