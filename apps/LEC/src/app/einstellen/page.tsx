@@ -8,6 +8,8 @@ import { EinstellenListe, type EntwurfAnsicht } from "@/components/ebay/Einstell
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
+  // Hängengebliebene Sendungen (Neustart mitten im Einstellen): nach 10 Minuten als Fehler zeigen; ein zweiter Versuch ist durch die UUID gegen Doppelanlage geschützt.
+  await prisma.einstellEntwurf.updateMany({ where: { status: "sendet", updatedAt: { lt: new Date(Date.now() - 10 * 60_000) } }, data: { status: "fehler", fehler: "Unterbrochen: bitte bei eBay nachsehen, ob das Angebot online ist, dann erneut prüfen." } });
   const [liste, vorlage] = await Promise.all([
     prisma.einstellEntwurf.findMany({ where: { status: { in: ["entwurf", "geprueft", "sendet", "fehler", "gesendet"] } }, orderBy: { createdAt: "asc" }, take: 200 }),
     vorlageItemId(prisma),
