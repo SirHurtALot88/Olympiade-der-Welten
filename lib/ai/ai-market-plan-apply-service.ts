@@ -308,13 +308,12 @@ function matchesHardNoGo(profile: TeamStrategyProfile | null, player: Player) {
 }
 
 function resolveLocalSave(persistence: PersistenceService, saveId: string) {
-  const bootstrapped = persistence.bootstrapSingleplayerSave();
   const requestedSave = persistence.getSaveById(saveId);
   if (!requestedSave) {
     throw new Error(`Requested save ${saveId} could not be resolved for AI market apply.`);
   }
 
-  const save = requestedSave ?? persistence.getActiveSave() ?? bootstrapped.save;
+  const save = requestedSave ?? persistence.getActiveSave() ?? persistence.bootstrapSingleplayerSave().save;
 
   if (!save) {
     throw new Error("No local save available for AI market apply.");

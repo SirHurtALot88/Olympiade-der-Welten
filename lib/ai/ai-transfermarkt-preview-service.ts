@@ -1142,15 +1142,15 @@ async function resolvePreviewContext(params: AiTransferPreviewParams): Promise<R
   }
 
   const persistence = createPersistenceService();
-  const bootstrapped = persistence.bootstrapSingleplayerSave();
   const requestedSave = params.saveId ? persistence.getSaveById(params.saveId) : null;
   if (params.saveId && !requestedSave) {
     throw new Error(`Requested save ${params.saveId} could not be resolved for AI transfer preview.`);
   }
+  // Den aktiven Stand nur laden, wenn keiner verlangt ist: sonst liegt ein zweiter ganzer Spielstand im Speicher.
   const save =
     requestedSave ??
     persistence.getActiveSave() ??
-    bootstrapped.save;
+    persistence.bootstrapSingleplayerSave().save;
 
   if (!save) {
     throw new Error("SQLite save could not be loaded.");

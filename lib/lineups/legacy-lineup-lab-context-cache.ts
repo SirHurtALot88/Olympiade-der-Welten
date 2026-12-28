@@ -1,3 +1,5 @@
+import { merkeBegrenzt } from "@/lib/foundation/begrenzt-merken";
+
 type LegacyLineupLabContextCacheEntry = {
   signature: string;
   payload: unknown;
@@ -25,7 +27,7 @@ export function readLegacyLineupLabContextCache<T>(cacheKey: string, signature: 
 }
 
 export function writeLegacyLineupLabContextCache<T>(cacheKey: string, signature: string, payload: T) {
-  legacyLineupLabContextCache.set(cacheKey, {
+  merkeBegrenzt(legacyLineupLabContextCache, cacheKey, {
     signature,
     payload,
     cachedAt: Date.now(),

@@ -5,16 +5,22 @@ import { baueTitel, margeBeiPreis, TITEL_MAX, type Auflage } from "./einstellen"
 import { loadArticleAggregatesCached } from "@/lib/dashboard/sortimentCache";
 import { shopVolumeFromAggregates } from "@/lib/dashboard/viewModel";
 import { getAccessToken, EbayError } from "../ebay/oauth";
+import { nameAusTitel } from "../ebay/merkmaleKorrigieren";
+import { rarityFromTitle } from "../market/rarity";
 import { holeVorlage, ladeFotoHoch, pruefeAntwort, merkmaleFuerAngebot, pruefeAngebot, stelleEin, type AngebotsDaten, type Vorlage } from "../ebay/einstellenEbay";
 import { buildGetStoreRequest, kategoriePfadFuerTitel, parseStoreKategorienBaum } from "../ebay/shopKategorien";
 import { fetchActiveListings, TRADING_URL, tradingHeaders } from "../ebay/trading";
 import { setzeSaetze } from "../ebay/anzeigenSetzen";
+import { NEU_ANZEIGENSATZ } from "../ads/neueKarten";
 import { doppeltMeldung, findeAktiveDoppelte } from "./doppelt";
 import { checkAck } from "../ebay/vatTest";
 import { BillbeeClient } from "../billbee/client";
 import { loadBillbeeConfig } from "../billbee/credentials";
 import type { CardCondition } from "../market/condition";
 import { STANDARD_BESCHREIBUNG_HTML } from "./beschreibung";
+import { verknuepfbar } from "./verknuepfen";
+
+export { verknuepfbar };
 
 /**
  * Entwürfe für neue eBay-Angebote (Chris 27.12.2026). Ablauf: Claude legt Entwürfe an (Status „entwurf“) → Chris ändert und löst den
@@ -150,7 +156,8 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
     const steuerUnsicher: string[] = [];
     const schonDaListe = (r.schonDa as { id: string; ebayAktiv?: boolean }[] | undefined) ?? [];
     const schonAktiv = schonDaListe.filter((a) => a.ebayAktiv === true);
-    const verknuepf = k.verknuepfArtikelId && schonDaListe.some((a) => a.id === k.verknuepfArtikelId) ? k.verknuepfArtikelId : schonAktiv.length === 1 ? schonAktiv[0].id : null;
+    // Nur bei eBay aktive Artikel sind Verknüpfungsziel (Chris 28.12.: inaktive nie verknüpfen, neu anlegen).
+    const verknuepf = k.verknuepfArtikelId && schonAktiv.some((a) => a.id === k.verknuepfArtikelId) ? k.verknuepfArtikelId : schonAktiv.length === 1 ? schonAktiv[0].id : null;
     const e = await prisma.einstellEntwurf.create({
       data: {
         verknuepfArtikelId: verknuepf,
@@ -168,7 +175,7 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
         steuersatz: ekBekannt ? "keine" : "19",
         merkmale: JSON.stringify({ artikelmerkmale: r.artikelmerkmale, steuer, preis, cardmarket: r.cardmarket, alternativen: r.alternativen }),
         hinweise: JSON.stringify(hinweise),
-        unsicher: JSON.stringify([...new Set([...(k.unsicher ?? []), ...steuerUnsicher, ...(r.seltenheitUnsicher ? ["seltenheit"] : [])])]),
+        unsicher: JSON.stringify([...new Set([...(k.unsicher ?? []), ...steuerUnsicher, ...(r.seltenheitUnsicher ? ["seltenheit"] : []), ...(r.nameFehlt ? ["name"] : [])])]),
         schonDa: JSON.stringify(r.schonDa ?? []),
         quelle: k.quelle ?? null,
         foto,
@@ -220,7 +227,13 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
     if (!Number.isInteger(a.pack) || a.pack < 1 || a.pack > 10) return { ok: false, meldung: "Pack-Größe muss 1 bis 10 sein." };
     data.pack = a.pack;
   }
-  if (typeof a.name === "string") data.name = a.name.trim();
+  if (typeof a.name === "string") {
+    data.name = a.name.trim();
+    if (data.name !== e.name) {
+      const u = json<string[]>(e.unsicher, []).filter((x) => x !== "name");
+      data.unsicher = JSON.stringify(u);
+    }
+  }
   if (a.seltenheit !== undefined) data.seltenheit = a.seltenheit ? a.seltenheit.trim() : null;
   if (typeof a.auflage === "string") data.auflage = auflageText(a.auflage);
   if (typeof a.zustand === "string") {
@@ -236,7 +249,8 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
       const art = await prisma.article.findUnique({ where: { id: a.verknuepfArtikelId }, select: { id: true } });
       if (!art) return { ok: false, meldung: "Artikel zum Verknüpfen nicht gefunden." };
     }
-    data.verknuepfArtikelId = a.verknuepfArtikelId;
+    // Ein bei eBay inaktiver alter Artikel ist kein Verknüpfungsziel (Chris 28.12.): still auf „neuer Artikel“ setzen, damit ältere Entwürfe speicherbar bleiben.
+    data.verknuepfArtikelId = verknuepfbar(e.schonDa, a.verknuepfArtikelId) ? a.verknuepfArtikelId : null;
   }
   if (a.ek !== undefined) {
     if (a.ek !== null && (!Number.isFinite(a.ek) || a.ek <= 0 || a.ek > 5000)) return { ok: false, meldung: "EK muss größer als 0 sein (oder leer)." };
@@ -382,7 +396,7 @@ async function bereite(prisma: PrismaClient, id: string, fetchFn: FetchFn, now: 
   if (!r.artikelmerkmale) throw new EbayError("Artikelmerkmale nicht berechenbar (Set-Code prüfen).");
   const { gesetzt, ohneWert } = merkmaleFuerAngebot(vorlage, r.artikelmerkmale);
   const shop = await shopKategorieId(token, e.titel, e.shopKategorie, fetchFn);
-  const sku = e.verknuepfArtikelId ? await billbeeSkuVon(prisma, e.verknuepfArtikelId) : null;
+  const sku = verknuepfbar(e.schonDa, e.verknuepfArtikelId) ? await billbeeSkuVon(prisma, e.verknuepfArtikelId!) : null;
   return {
     vorlage,
     token,
@@ -460,7 +474,7 @@ export interface SendeErgebnis {
  * `trotzdemNeu`: nötig, wenn es die Karte schon gibt (sonst lieber Menge am bestehenden Artikel erhöhen).
  */
 /** Anzeigensatz neu eingestellter Karten (Chris 28.12.: erstmal 7 %). Best effort: schlägt es fehl, ist das Angebot trotzdem online. */
-export const NEU_ANZEIGENSATZ = 7;
+export { NEU_ANZEIGENSATZ };
 export async function setzeNeuSatz(prisma: PrismaClient, itemId: string, titel: string, fetchFn: FetchFn = fetch): Promise<string> {
   try {
     const erg = await setzeSaetze(prisma, [{ listingId: itemId, satz: NEU_ANZEIGENSATZ, name: titel }], { wer: "Karten einstellen", fetchFn });
@@ -478,6 +492,7 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
   if (e.status === "gesendet") return { ok: true, itemId: e.ebayItemId ?? undefined, meldung: "Schon eingestellt." };
   if (e.status !== "geprueft") return { ok: false, meldung: "Erst prüfen: nur geprüfte Entwürfe lassen sich einstellen." };
   if (e.pruefStand !== pruefStandVon(e)) return { ok: false, meldung: "Der Entwurf wurde nach dem Prüfen geändert. Bitte noch einmal prüfen." };
+  if (json<string[]>(e.unsicher, []).includes("name")) return { ok: false, meldung: "Kein deutscher Name im Katalog: bitte erst den deutschen Namen eintragen." };
   const schon = json<{ ebayAktiv?: boolean }[]>(e.schonDa, []).filter((a) => a.ebayAktiv === true);
   if (schon.length > 0 && !trotzdemNeu) return { ok: false, meldung: "Diese Karte gibt es schon. Besser die Menge am bestehenden Artikel erhöhen; sonst ausdrücklich „trotzdem neues Angebot“ bestätigen." };
   const claim = await prisma.einstellEntwurf.updateMany({ where: { id, status: "geprueft", pruefStand: e.pruefStand }, data: { status: "sendet" } });
@@ -492,7 +507,7 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
     const r = await stelleEin(b.token, b.vorlage, b.daten, fetchFn);
     await prisma.einstellEntwurf.update({ where: { id }, data: { status: "gesendet", ebayItemId: r.itemId, gesendetAt: now, fehler: null } });
     let hinweis = r.schonAngelegt ? "Das Angebot war bei eBay schon angelegt." : undefined;
-    if (e.verknuepfArtikelId) {
+    if (e.verknuepfArtikelId && verknuepfbar(e.schonDa, e.verknuepfArtikelId)) {
       try {
         await verknuepfeArtikel(prisma, e.verknuepfArtikelId, r.itemId, e.preis, now);
         hinweis = `${hinweis ? `${hinweis} ` : ""}Neue eBay-Nummer am bestehenden Artikel hinterlegt.`;
@@ -514,21 +529,40 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
  * Frische Namensprüfung und Version-Hinweise für einen offenen Entwurf (die Entwürfe vom 27.12. kamen vor dieser Prüfung).
  * Ändert weder Preis, Titel noch Menge; ersetzt nur die Hinweiszeilen zum Namen und zur Seltenheit und füllt die Cardmarket-Versionen nach.
  */
+/**
+ * Fehlt dem Katalog der deutsche Name (er liefert dann den englischen), gilt der Name aus bestehenden LEC-Artikeln mit demselben Code
+ * (Chris 28.12.: immer der deutsche Name). Bevorzugt der Name mit einem Verkauf, sonst der häufigste.
+ */
+export function deutscherNameAusLec(name: string, code: string, seltenheit: string | null, schonDa: { titel: string; letzterVerkauf?: unknown }[]): string | null {
+  if (!/^[\x00-\x7F]+$/.test(name)) return null;
+  const zaehler = new Map<string, number>();
+  for (const a of schonDa) {
+    const n = nameAusTitel(a.titel, code, seltenheit ?? rarityFromTitle(a.titel) ?? "");
+    if (!n || n === name || /^[\x00-\x7F]+$/.test(n) && n.toLowerCase() === name.toLowerCase()) continue;
+    zaehler.set(n, (zaehler.get(n) ?? 0) + (a.letzterVerkauf ? 2 : 1));
+  }
+  return [...zaehler.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
+}
+
 export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Promise<{ ok: boolean; meldung?: string }> {
   const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
   if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: true };
   const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined }])).karten[0] as Record<string, unknown>;
   if (r.fehler) return { ok: false, meldung: String(r.fehler) };
-  const mine = (h: string) => h.startsWith("Gibt es schon") || h.startsWith("Früher eingestellt") || h.startsWith("War schon einmal eingestellt") || h.startsWith("Bei eBay aktiv in anderer Packgröße") || h.startsWith("Den Namen „") || h.startsWith("EK fehlt") || h.startsWith("Seltenheit nicht sicher") || h.startsWith("Der Name auf dem Foto") || h.startsWith("Name auf dem Foto weicht");
+  const mine = (h: string) => h.startsWith("Gibt es schon") || h.startsWith("Früher eingestellt") || h.startsWith("War schon einmal eingestellt") || h.startsWith("Bei eBay aktiv in anderer Packgröße") || h.startsWith("Bei eBay aktiv in anderer Seltenheit") || h.startsWith("Den Namen „") || h.startsWith("EK fehlt") || h.startsWith("Seltenheit nicht sicher") || h.startsWith("Der Name auf dem Foto") || h.startsWith("Name auf dem Foto weicht");
   const neu = (r.hinweise as string[]).filter(mine);
   const alt = json<string[]>(e.hinweise, []).filter((h) => !mine(h));
   // Katalogname zum Code gilt (Chris 28.12.): Name und Titel nachziehen.
   const katalogName = String(r.name ?? "");
-  const nameNeu = katalogName && katalogName !== e.name ? katalogName : null;
+  const lecName = deutscherNameAusLec(katalogName || e.name, e.code, e.seltenheit, (r.schonDa as { titel: string; letzterVerkauf?: unknown }[] | undefined) ?? []);
+  const nameWahl = lecName ?? katalogName;
+  const nameNeu = nameWahl && nameWahl !== e.name ? nameWahl : null;
   const mk = json<Record<string, unknown>>(e.merkmale, {});
   const unsicher = new Set(json<string[]>(e.unsicher, []));
   if (r.seltenheitUnsicher) unsicher.add("seltenheit");
+  if (r.nameFehlt && !nameNeu && e.name === katalogName) unsicher.add("name");
+  else unsicher.delete("name");
   await prisma.einstellEntwurf.update({
     where: { id },
     data: { schonDa: JSON.stringify(r.schonDa ?? []), ...(nameNeu ? { name: nameNeu, titel: e.titel.includes(e.name) ? e.titel.replace(e.name, nameNeu) : e.titel } : {}), hinweise: JSON.stringify([...alt, ...neu]), unsicher: JSON.stringify([...unsicher]), merkmale: JSON.stringify({ ...mk, alternativen: r.alternativen, cardmarket: mk.cardmarket ?? r.cardmarket }) },

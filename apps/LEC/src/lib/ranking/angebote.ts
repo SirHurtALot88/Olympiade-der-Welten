@@ -13,6 +13,7 @@ import type { PrismaClient } from "@prisma/client";
 import { forecast, topseller, type ForecastSpiel } from "./forecast";
 import { keyPreis, type KeyPreis } from "./keypreis";
 import { getDoc, listCollection, setDoc, type JsonObject } from "./store";
+import { besitzAppids } from "./bibliothek";
 
 export const DEALS_PFAD = "cache/deals";
 export const HYPE_MIN = 55;
@@ -173,7 +174,7 @@ export async function angeboteAktualisieren(prisma: PrismaClient, maxWunsch = 60
   const [fc, top, besitz, abg] = await Promise.all([
     forecast(steamId),
     topseller().catch(() => [] as ForecastSpiel[]),
-    rankingAppids(prisma),
+    besitzAppids(prisma),
     abgelehnteIds(prisma),
   ]);
   const deals: Angebot[] = [];

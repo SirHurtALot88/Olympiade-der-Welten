@@ -347,3 +347,12 @@ Stellschrauben in `deploy/hetzner/.env`, leer = Standard:
 - `OLY_SPIELSTAND_CACHE_STAENDE` (2, früher 8): ganze Spielstände im Speicher.
 - `OLY_WECHSEL_HEAP_MB` (1800, früher 3072): Speichergrenze des Laufs „Transferfenster zum Saisonwechsel“.
 - `OLY_WECHSEL_MIN_FREI_MB` (1300): so viel muss vor dem Start frei sein, sonst Meldung „bitte noch einmal klicken“. Wer nach einer Minute wieder klickt, startet den Lauf auch bei knappem Speicher (sonst hinge der Saisonwechsel fest); `0` prüft nicht.
+
+## Spielstand schlank halten (28.12.)
+
+`lib/persistence/spielstand-schlank.ts`, beim Schreiben, keine Spielregel (Wertung und Anzeigen bleiben gleich). Rückweg `OLY_SPIELSTAND_SCHLANK=aus` (nur Server); schon Festgeschriebenes bleibt so.
+
+- **Belastung vergangener Saisonen** ist eine feste Zahl je Spieler am Saison-Schnappschuss (`belastungSchnitt`); die gesunden Verletzungs-Würfe der Saison fallen weg, verletzte bleiben. Nur ab `seasonState.spielstandSchlankAb`: was beim Einschalten schon vergangen war, bleibt liegen. **Wer Würfe vergangener Saisonen neu lesen will, findet nur noch die Verletzten** (auch `export-fatigue-injury-audit`).
+- Spieltags-Vorschau und Ausrüstungs-Momentaufnahmen der Vorsaison fallen beim Saisonwechsel weg.
+- Die Marktwert-Signatur ist ein Streuwert statt der rund 1 MB langen Werteliste.
+- Baseline-Prüfmeldungen: höchstens 50 (ältere Stände mit mehr behalten ihren Bestand).
