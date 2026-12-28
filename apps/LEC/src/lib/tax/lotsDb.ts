@@ -1,5 +1,6 @@
 import { berlinTag } from "../zeit";
 import type { PrismaClient } from "@prisma/client";
+import { loadEntwurfTopf, mitEntwurfTopf } from "./entwurfTopf";
 import { planStichtag, STICHTAG_GRUND, stichtagTopf, type StichtagPlan } from "./lots";
 import { REGELBESTEUERUNG_AB } from "./regime";
 import { loadSetDates, setPrefix } from "./setDates";
@@ -19,13 +20,15 @@ export async function stichtagPrognose(
   prisma: PrismaClient,
   articleId: string
 ): Promise<{ topf: "19" | "25a"; grund: string; privat: boolean; vonHand: boolean; regelTopf: "19" | "25a" } | null> {
-  const [art, sold, privat, ust] = await Promise.all([
+  const [art, sold, privatHand, ustHand, entwurf] = await Promise.all([
     prisma.article.findUnique({ where: { id: articleId }, select: { createdAt: true, currentEk: true } }),
     prisma.sale.aggregate({ where: { articleId }, _sum: { qty: true } }),
     loadPrivatGekauft(prisma),
     loadUstGekauft(prisma),
+    loadEntwurfTopf(prisma),
   ]);
   if (!art) return null;
+  const { privat, ust } = mitEntwurfTopf(privatHand, ustHand, entwurf);
   const soldEver = sold._sum.qty ?? 0;
   const angelegt = berlinTag(art.createdAt);
   const p = privat.has(articleId);
@@ -103,13 +106,16 @@ async function soldEverByArticle(prisma: PrismaClient): Promise<Map<string, numb
 
 /** Einteilung des heutigen Bestands nach der Stichtag-Regel (0 Verkäufe = 19 %, sonst § 25a); nur lesen. */
 export async function loadStichtagPlan(prisma: PrismaClient): Promise<StichtagPlan> {
-  const [articles, sold, dates, privat, ust] = await Promise.all([
+  const [articles, sold, dates, privatHand, ustHand, entwurf] = await Promise.all([
     prisma.article.findMany({ where: { stock: { gt: 0 } }, select: { id: true, nameRaw: true, stock: true, currentEk: true, setCode: true, createdAt: true }, orderBy: { nameRaw: "asc" } }),
     soldEverByArticle(prisma),
     loadSetDates(prisma),
     loadPrivatGekauft(prisma),
     loadUstGekauft(prisma),
+    loadEntwurfTopf(prisma),
   ]);
+  // Topf aus „Karten einstellen“ wie eine Vormerkung (Chris 27.12.: Sammlung 19 %), auch wenn der Artikel auf einem alten Eintrag landet.
+  const { privat, ust } = mitEntwurfTopf(privatHand, ustHand, entwurf);
   // Ohne geladene Set-Daten (YGOPRODeck nicht erreichbar) wäre jeder Artikel „Set unbekannt“: dann gilt die Regel ohne Editionen nicht als geprüft.
   const haveDates = Object.keys(dates).length > 0;
   return planStichtag(

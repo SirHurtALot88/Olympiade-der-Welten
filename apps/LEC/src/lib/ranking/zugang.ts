@@ -137,3 +137,43 @@ export function chatWissenAnwenden(aktuell: unknown, eingabe: unknown): { eintra
   if (!geaendert || map.size > CHAT_WISSEN_MAX) return null;
   return { eintraege: [...map.values()] };
 }
+
+/**
+ * Spieleabende (Chris 28.12.2026, Reiter „Spieleabend“): geplante und gespielte Abende mit Ramona, Franky oder allein, samt
+ * Vorbereitung (Figur, Dauer, was auf Ramonas Konto passieren muss) und dem Ergebnis danach. Chris pflegt sie auf der Seite
+ * (abende/<id>), Claude legt über den Link Abende an und trägt Ergebnisse aus dem Chat ein.
+ */
+export const ABEND_MAX = 200;
+const ABEND_FUER = ["ramona", "franky", "allein"] as const;
+const ABEND_STATUS = ["geplant", "gespielt", "verworfen"] as const;
+const ABEND_URTEIL = ["top", "ok", "raus", "offen"] as const;
+
+/** Prüft einen Abend; ungültige werden verworfen (null). */
+export function abendEintrag(e: unknown): JsonObject | null {
+  if (!isPlainObject(e)) return null;
+  const id = text(e.id, 80).replace(/[^a-z0-9._-]/gi, "-").toLowerCase();
+  const spiel = text(e.spiel, 120);
+  if (!id || !spiel) return null;
+  const fuer = ABEND_FUER.find((x) => x === e.fuer) ?? "ramona";
+  const status = ABEND_STATUS.find((x) => x === e.status) ?? "geplant";
+  const urteil = ABEND_URTEIL.find((x) => x === e.urteil) ?? "offen";
+  const datum = /^\d{4}-\d{2}-\d{2}$/.test(text(e.datum, 10)) ? text(e.datum, 10) : "";
+  const appid = typeof e.appid === "number" && Number.isFinite(e.appid) ? Math.trunc(e.appid) : null;
+  const dauerMin = typeof e.dauerMin === "number" && e.dauerMin >= 0 && e.dauerMin <= 600 ? Math.round(e.dauerMin) : null;
+  const vorbereitung = Array.isArray(e.vorbereitung)
+    ? e.vorbereitung
+        .filter(isPlainObject)
+        .map((v) => ({ text: text(v.text, 160), erledigt: v.erledigt === true }))
+        .filter((v) => v.text)
+        .slice(0, 12)
+    : [];
+  return { id, spiel, appid, fuer, status, urteil, datum, figur: text(e.figur, 120), dauerMin, vorbereitung, notiz: text(e.notiz, 600) };
+}
+
+/** { upsert: [...], entfernen: [id] } → Liste gültiger Abende und zu löschender IDs. */
+export function abendeAnwenden(eingabe: unknown): { upsert: JsonObject[]; entfernen: string[] } | null {
+  if (!isPlainObject(eingabe)) return null;
+  const upsert = (Array.isArray(eingabe.upsert) ? eingabe.upsert : []).map(abendEintrag).filter((x): x is JsonObject => !!x).slice(0, ABEND_MAX);
+  const entfernen = (Array.isArray(eingabe.entfernen) ? eingabe.entfernen : []).filter((x): x is string => typeof x === "string" && /^[a-z0-9._-]{1,80}$/i.test(x));
+  return upsert.length || entfernen.length ? { upsert, entfernen } : null;
+}

@@ -1,18 +1,20 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
-import { BIBLIOTHEK_PFAD, bibliothekAnstossen } from "@/lib/ranking/bibliothek";
+import { bibliothekAnstossen, bibPfad, type BibWer } from "@/lib/ranking/bibliothek";
 import { getDoc } from "@/lib/ranking/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const werVon = (req: NextRequest): BibWer => (req.nextUrl.searchParams.get("wer") === "ramona" ? "ramona" : "chris");
+
 /**
- * Game Ranking: Chris' Steam-Bibliothek (cache/bibliothek, nachts vom Server geholt).
- * GET  → { stand, status, anzahl, s: [[appid, Minuten, zuletzt]] } ohne Namen, damit die Antwort klein bleibt.
- * POST → Hintergrundlauf anstoßen (höchstens alle 30 Minuten), antwortet sofort.
+ * Game Ranking: Steam-Bibliotheken (cache/bibliothek für Chris, cache/bibliothek-ramona für Ramona, nachts vom Server geholt).
+ * GET  ?wer=chris|ramona → { stand, status, anzahl, s: [[appid, Minuten, zuletzt]] } ohne Namen, damit die Antwort klein bleibt.
+ * POST ?wer=chris|ramona → Hintergrundlauf anstoßen (höchstens alle 30 Minuten), antwortet sofort.
  */
-export async function GET() {
-  const d = await getDoc(prisma, BIBLIOTHEK_PFAD);
+export async function GET(req: NextRequest) {
+  const d = await getDoc(prisma, bibPfad(werVon(req)));
   if (!d) return NextResponse.json({ stand: null, status: "noch-nie", anzahl: 0, s: [] });
   const l = Array.isArray(d.data.spiele) ? (d.data.spiele as unknown[]) : [];
   return NextResponse.json({
@@ -24,6 +26,6 @@ export async function GET() {
   });
 }
 
-export async function POST() {
-  return NextResponse.json({ ergebnis: await bibliothekAnstossen(prisma) });
+export async function POST(req: NextRequest) {
+  return NextResponse.json({ ergebnis: await bibliothekAnstossen(prisma, new Date(), werVon(req)) });
 }

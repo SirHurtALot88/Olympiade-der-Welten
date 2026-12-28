@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatWissenAnwenden, chatWissenEintrag, claudePatch, exportSpiel, neuerToken, tokenGleich } from "./zugang";
+import { abendEintrag, abendeAnwenden, chatWissenAnwenden, chatWissenEintrag, claudePatch, exportSpiel, neuerToken, tokenGleich } from "./zugang";
 
 describe("Game-Ranking: Claude-Link", () => {
   it("lässt über den Link nur Claude-Felder durch", () => {
@@ -77,5 +77,18 @@ describe("Game-Ranking: Chat-Wissen", () => {
   it("begrenzt den Bestand", () => {
     const viele = Array.from({ length: 501 }, (_, i) => ({ ...e, id: `e${i}` }));
     expect(chatWissenAnwenden(null, { upsert: viele })).toBeNull();
+  });
+});
+
+describe("Spieleabende", () => {
+  it("prüft Einträge und setzt Standardwerte", () => {
+    expect(abendEintrag({ id: "Toxic 1", spiel: "Toxic Commando" })).toMatchObject({ id: "toxic-1", fuer: "ramona", status: "geplant", urteil: "offen", vorbereitung: [] });
+    expect(abendEintrag({ id: "x" })).toBeNull();
+    const e = abendEintrag({ id: "a", spiel: "S", fuer: "franky", status: "gespielt", urteil: "top", datum: "2026-12-25", dauerMin: 30, vorbereitung: [{ text: "Figur wählen", erledigt: true }, { text: "" }] });
+    expect(e).toMatchObject({ fuer: "franky", urteil: "top", datum: "2026-12-25", dauerMin: 30, vorbereitung: [{ text: "Figur wählen", erledigt: true }] });
+  });
+  it("wendet upsert und entfernen an", () => {
+    expect(abendeAnwenden({ upsert: [{ id: "a", spiel: "S" }, { nope: 1 }], entfernen: ["b", 5] })).toMatchObject({ upsert: [{ id: "a" }], entfernen: ["b"] });
+    expect(abendeAnwenden({})).toBeNull();
   });
 });

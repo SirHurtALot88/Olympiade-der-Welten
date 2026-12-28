@@ -12,6 +12,15 @@ import { id64Fuer } from "./forecast";
 import { getDoc, isPlainObject, listCollection, setDoc, type JsonObject } from "./store";
 
 export const BIBLIOTHEK_PFAD = "cache/bibliothek";
+/** Ramonas Bibliothek (28.12.2026): eigene Liste, getrennt von Chris' und nie im Ranking; ihre Profil-ID steht in meta/ramona-steam. */
+export const RAMONA_BIB_PFAD = "cache/bibliothek-ramona";
+export const RAMONA_PROFIL_PFAD = "meta/ramona-steam";
+export type BibWer = "chris" | "ramona";
+export const bibPfad = (w: BibWer): string => (w === "ramona" ? RAMONA_BIB_PFAD : BIBLIOTHEK_PFAD);
+async function profilEingabe(prisma: PrismaClient, w: BibWer): Promise<string> {
+  const p = await getDoc(prisma, w === "ramona" ? RAMONA_PROFIL_PFAD : "meta/profil");
+  return typeof p?.data.steamId === "string" ? p.data.steamId : "";
+}
 const TAKT_MS = 24 * 60 * 60 * 1000;
 const NEU_HOLEN_MIN_MS = 30 * 60 * 1000;
 const UA = { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Accept-Language": "de,en;q=0.8" };
@@ -119,18 +128,17 @@ export async function bibliothekHolen(id64: string): Promise<BibEintrag[]> {
 
 export type BibliothekDoc = { stand: string; steam: string; status: BibStatus; anzahl: number; spiele: BibEintrag[]; fehler?: string };
 
-let laeuft = false;
+const laeuft: Record<BibWer, boolean> = { chris: false, ramona: false };
 
 /** Holt die Bibliothek und speichert sie. Bei Fehlern bleibt die alte Liste stehen, nur Status und Fehler ändern sich. */
-export async function bibliothekAktualisieren(prisma: PrismaClient): Promise<BibliothekDoc | null> {
-  const p = await getDoc(prisma, "meta/profil");
-  const eingabe = typeof p?.data.steamId === "string" ? p.data.steamId : "";
-  const alt = await getDoc(prisma, BIBLIOTHEK_PFAD);
+export async function bibliothekAktualisieren(prisma: PrismaClient, wer: BibWer = "chris"): Promise<BibliothekDoc | null> {
+  const eingabe = await profilEingabe(prisma, wer);
+  const alt = await getDoc(prisma, bibPfad(wer));
   const jetzt = new Date().toISOString();
   const alteListe = Array.isArray(alt?.data.spiele) ? (alt!.data.spiele as unknown as BibEintrag[]) : [];
   const merke = async (d: Partial<BibliothekDoc> & { status: BibStatus }): Promise<BibliothekDoc> => {
     const doc: BibliothekDoc = { stand: jetzt, steam: "", anzahl: alteListe.length, spiele: alteListe, ...d };
-    await setDoc(prisma, BIBLIOTHEK_PFAD, doc as unknown as JsonObject);
+    await setDoc(prisma, bibPfad(wer), doc as unknown as JsonObject);
     return doc;
   };
   if (!eingabe) return merke({ status: "keine-id" });
@@ -140,7 +148,7 @@ export async function bibliothekAktualisieren(prisma: PrismaClient): Promise<Bib
     const l = await bibliothekHolen(id);
     /* Ohne Schlüssel schickt Steam die Spieleliste inzwischen auf die Anmeldeseite (28.12.2026 geprüft) */
     if (!l.length) return merke({ status: steamSchluessel() ? "privat-oder-leer" : "schluessel-noetig", steam: id });
-    memCache = null;
+    memCache[wer] = null;
     return merke({ status: "ok", steam: id, anzahl: l.length, spiele: l });
   } catch (e) {
     return merke({ status: "fehler", fehler: e instanceof Error ? e.message : "Steam nicht erreichbar" });
@@ -148,48 +156,50 @@ export async function bibliothekAktualisieren(prisma: PrismaClient): Promise<Bib
 }
 
 /** Nachts einmal am Tag im Hintergrund (rankingJobs). */
-export async function bibliothekFaellig(prisma: PrismaClient, jetzt = new Date()): Promise<boolean> {
-  if (laeuft) return false;
-  const d = await getDoc(prisma, BIBLIOTHEK_PFAD);
+export async function bibliothekFaellig(prisma: PrismaClient, jetzt = new Date(), wer: BibWer = "chris"): Promise<boolean> {
+  if (laeuft[wer]) return false;
+  if (wer === "ramona" && !(await profilEingabe(prisma, wer))) return false;
+  const d = await getDoc(prisma, bibPfad(wer));
   const ok = d?.data.status === "ok";
   const stand = typeof d?.data.stand === "string" ? new Date(d.data.stand).getTime() : 0;
   /* nach einem Fehler schon nach 2 Stunden wieder, sonst nach 24 */
   if (jetzt.getTime() - stand < (ok ? TAKT_MS : 2 * 60 * 60 * 1000)) return false;
-  laeuft = true;
-  void bibliothekAktualisieren(prisma)
+  laeuft[wer] = true;
+  void bibliothekAktualisieren(prisma, wer)
     .catch(() => undefined)
     .finally(() => {
-      laeuft = false;
+      laeuft[wer] = false;
     });
   return true;
 }
 
 /** Knopf auf der Seite: höchstens alle 30 Minuten. */
-export async function bibliothekAnstossen(prisma: PrismaClient, jetzt = new Date()): Promise<"gestartet" | "laeuft" | "frisch"> {
-  if (laeuft) return "laeuft";
-  const d = await getDoc(prisma, BIBLIOTHEK_PFAD);
+export async function bibliothekAnstossen(prisma: PrismaClient, jetzt = new Date(), wer: BibWer = "chris"): Promise<"gestartet" | "laeuft" | "frisch"> {
+  if (laeuft[wer]) return "laeuft";
+  const d = await getDoc(prisma, bibPfad(wer));
   const stand = typeof d?.data.stand === "string" ? new Date(d.data.stand).getTime() : 0;
   if (jetzt.getTime() - stand < NEU_HOLEN_MIN_MS) return "frisch";
-  laeuft = true;
-  void bibliothekAktualisieren(prisma)
+  laeuft[wer] = true;
+  void bibliothekAktualisieren(prisma, wer)
     .catch(() => undefined)
     .finally(() => {
-      laeuft = false;
+      laeuft[wer] = false;
     });
   return "gestartet";
 }
 
-let memCache: { am: number; ids: Set<number> } | null = null;
+const memCache: Record<BibWer, { am: number; ids: Set<number> } | null> = { chris: null, ramona: null };
 const MEM_MS = 10 * 60 * 1000;
 
 /** App-IDs der Bibliothek (nur die Menge, 10 Minuten im Speicher). */
-export async function bibliothekIds(prisma: PrismaClient): Promise<Set<number>> {
-  if (memCache && Date.now() - memCache.am < MEM_MS) return memCache.ids;
-  const d = await getDoc(prisma, BIBLIOTHEK_PFAD);
+export async function bibliothekIds(prisma: PrismaClient, wer: BibWer = "chris"): Promise<Set<number>> {
+  const c = memCache[wer];
+  if (c && Date.now() - c.am < MEM_MS) return c.ids;
+  const d = await getDoc(prisma, bibPfad(wer));
   const l = Array.isArray(d?.data.spiele) ? (d!.data.spiele as unknown[]) : [];
   const ids = new Set<number>();
   for (const e of l) if (Array.isArray(e) && Number.isInteger(e[0])) ids.add(e[0] as number);
-  memCache = { am: Date.now(), ids };
+  memCache[wer] = { am: Date.now(), ids };
   return ids;
 }
 
