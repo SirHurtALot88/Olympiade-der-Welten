@@ -3743,6 +3743,8 @@ export type LeiheVertrag = {
   rueckruf: boolean;
   /** So viele Spieltage der Saison waren beim Beginn schon gewertet. */
   abSpieltag: number;
+  /** Aus dem Ausland geliehen: sein Vertrag dort, zu dem er zurueckkehrt. */
+  ausland?: import("@/lib/schatten/schatten-typen").SchattenVertrag;
 };
 
 /** LEIHE (KM6): Angebote zwischen zwei Menschen, Verlauf und die Laeufe der KI. */
@@ -6201,6 +6203,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_LEIHE (28.12., lib/resolve/ausland-leihe.ts): Wechselliste der laufenden Saison. */
+  auslandLeihe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_FENSTER_PLAN (27.12., lib/resolve/ki-fenster-plan.ts): Wechselliste der laufenden Saison. */
   kiFensterPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): Wechselliste der laufenden Saison. */

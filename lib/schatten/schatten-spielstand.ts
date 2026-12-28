@@ -54,6 +54,7 @@ import { auslandsGmAktivFuer } from "@/lib/resolve/auslands-gm";
 import { resolveGmAssignmentSeedSalt } from "@/lib/foundation/team-general-managers";
 import { geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { auslandAusbauJahr } from "./auslands-ausbau";
+import { holeAlleAusDemAusland } from "@/lib/leihe/leihe-ausland";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
 import { zugesagteSpieler } from "@/lib/market/kauf-zusage";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
@@ -365,7 +366,8 @@ export function schattenSaisonende(gameState: GameState): GameState {
 
 function schattenSaisonendeRoh(gameState: GameState): GameState {
   if (!schattenSaisonwechselAktiv(gameState)) {
-    return gameState.schattenWelt ? { ...gameState, schattenWelt: undefined } : gameState;
+    // Verliehene kommen vorher heim, sonst verschwaenden sie mit der Welt.
+    return gameState.schattenWelt ? { ...holeAlleAusDemAusland(gameState), schattenWelt: undefined } : gameState;
   }
   const saison = parseSeasonNumber(gameState.season.id);
   // LIGAGELD: die Welt folgt dem Stempel (Marke je Saison neu gesetzt, damit der Rueckweg auch im Ausland wirkt).

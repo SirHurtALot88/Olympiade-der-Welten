@@ -78,3 +78,9 @@
 @media (max-aspect-ratio: 1/1) {
   .leihfenster .buehne { grid-template-columns: 1fr; overflow: auto; }
 }
+
+.leihfenster .klubwahl { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 0.3); }
+.leihfenster .klubwahl button { width: 100%; height: 100%; text-align: left; border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; padding: calc(var(--u) * 0.3) calc(var(--u) * 0.6); }
+.leihfenster .klubwahl button[aria-pressed="true"] { border-color: var(--gold); background: #1a1710; }
+.leihfenster .klubwahl b { display: block; font-size: calc(var(--u) * 1.1); }
+.leihfenster .klubwahl small { display: block; color: var(--leise); font-size: calc(var(--u) * 0.92); }

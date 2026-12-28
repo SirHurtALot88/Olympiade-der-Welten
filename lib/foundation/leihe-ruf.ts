@@ -4,7 +4,10 @@
  */
 export const LEIHE_EREIGNIS = "oly:leihe";
 
-export function oeffneLeihe(gegenTeamId: string): void {
+export type LeiheRufDaten = { gegenTeamId: string; playerId?: string; richtung?: "leihen" | "verleihen" };
+
+/** `gegenTeamId` = "ausland": der Server sucht einen Auslandsklub, bei dem der genannte eigene Spieler spielen würde. */
+export function oeffneLeihe(gegenTeamId: string, wunsch: Omit<LeiheRufDaten, "gegenTeamId"> = {}): void {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent<{ gegenTeamId: string }>(LEIHE_EREIGNIS, { detail: { gegenTeamId } }));
+  window.dispatchEvent(new CustomEvent<LeiheRufDaten>(LEIHE_EREIGNIS, { detail: { gegenTeamId, ...wunsch } }));
 }

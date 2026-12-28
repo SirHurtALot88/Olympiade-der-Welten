@@ -32,6 +32,9 @@ import { ANGEBOT_STATUS_TEXT, angebotLebt, angeboteAnVerkaeufer, angeboteVonKaeu
 import type { VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
+import { oeffneLeihe } from "@/lib/foundation/leihe-ruf";
+import { LEIHE_ZAHLEN, leihbarSperre, leiheFenster, leiheWegSperre } from "@/lib/leihe/leihe";
+import { auslandKlubsMitPlatz, auslandLeiheMoeglich, KEIN_AUSLANDSZIEL } from "@/lib/leihe/leihe-ausland";
 import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { konkurrenzAngebot } from "@/lib/market/konkurrenz";
 import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
@@ -609,6 +612,22 @@ function MitVertrag({
         testId: "spielerprofil-aufloesen",
       });
     }
+    // LEIHE INS AUSLAND (28.12.): das Fenster sucht den Klub, bei dem er spielen würde.
+    if (auslandLeiheMoeglich(gameState) && leiheFenster(gameState)) {
+      const sperre = leihbarSperre(gameState, teamId, data.playerId) ?? (auslandKlubsMitPlatz(gameState, teamId, data.playerId, LEIHE_ZAHLEN.brauchtIhn).length === 0 ? KEIN_AUSLANDSZIEL : null);
+      wege.push({
+        id: "leihe",
+        knopf: "Ins Ausland verleihen",
+        gesperrt: !aktionen.darfHandeln || Boolean(sperre),
+        marke: sperre ? { art: "zu", text: "nicht möglich" } : { art: "gut", text: "geht jetzt" },
+        gross: "Leihe",
+        grossText: "bis Saisonende, er bleibt deiner",
+        fakten: [["Danach", "kommt er zurück"], ["Kaufoption", "nur wenn du willst"]],
+        tip: { titel: "Ins Ausland verleihen", hinweis: sperre ?? "Du wählst im Leihfenster den Klub. Er spielt dort, entwickelt sich dort und kommt zum Saisonende zurück." },
+        onKlick: () => oeffneLeihe("ausland", { playerId: data.playerId, richtung: "verleihen" }),
+        testId: "spielerprofil-leihe-ausland",
+      });
+    }
   } else {
     const weg = aktionen.angebotWeg;
     const handelt = Boolean(weg && weg.meinTeamId && weg.meinTeamId !== teamId && !aktionen.steuerbar);
@@ -662,6 +681,22 @@ function MitVertrag({
         tip: { titel: "Vorvertrag", hinweis: offen ? `Du sprichst direkt mit ${pr.ihm}, ohne Ablöse und ohne ${pr.sein("en")} Klub.` : ab != null ? `Ab Spieltag ${ab} kannst du direkt mit ${pr.ihm} sprechen, ohne Ablöse.` : "Gerade nicht möglich." },
         onKlick: () => setVorvertragOffen(true),
         testId: "spielerprofil-vorvertrag-oeffnen",
+      });
+    }
+    // LEIHE AUS DEM AUSLAND (28.12.).
+    if (ausland && handelt && meinTeamId && auslandLeiheMoeglich(gameState) && leiheFenster(gameState)) {
+      const sperre = eintrag.leihe ? "Er ist selbst nur geliehen." : (leiheWegSperre(gameState, teamId, meinTeamId) ?? leihbarSperre(gameState, teamId, data.playerId));
+      wege.push({
+        id: "leihe",
+        knopf: "Leihen",
+        gesperrt: Boolean(sperre),
+        marke: sperre ? { art: "zu", text: "nicht möglich" } : { art: "gut", text: "geht jetzt" },
+        gross: "Leihe",
+        grossText: "bis Saisonende",
+        fakten: [["Gebühr und Gehalt", "im Leihfenster"], ["Kaufoption", "möglich"]],
+        tip: { titel: "Spieler leihen", hinweis: sperre ?? "Er spielt bis Saisonende bei dir und geht dann zurück." },
+        onKlick: () => oeffneLeihe(teamId, { playerId: data.playerId, richtung: "leihen" }),
+        testId: "spielerprofil-leihe",
       });
     }
     if (merken?.verfuegbar) {

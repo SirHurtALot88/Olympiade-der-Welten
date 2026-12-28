@@ -13,6 +13,7 @@ import { geldText, spielerName, teamName } from "@/lib/klub/klub-handel-lesen";
 import {
   einsatzBild,
   fuehreLeiheAus,
+  leiheEinsaetze,
   geliehene,
   kaufOptionMindestens,
   kaufOptionSperre,
@@ -32,7 +33,18 @@ import {
   type LeiheBedingungen,
   type LeiheKosten,
 } from "@/lib/leihe/leihe";
+import {
+  AUSLAND_LEIHE_KADER_MAX,
+  auslandKlubsMitPlatz,
+  auslandKlub,
+  auslandLeiheMoeglich,
+  insAuslandVerliehen,
+  leiheSicht,
+  spielStufe,
+} from "@/lib/leihe/leihe-ausland";
 import { kiLeihHartesNein, kiLeihUrteil, LEIHE_KI } from "@/lib/leihe/leihe-ki";
+import { auslandKlubName, istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { auslandsGm } from "@/lib/schatten/auslands-gm";
 import { marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
 import { marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
@@ -66,6 +78,10 @@ export type LeiheAnsicht = {
   richtung: LeiheRichtung;
   spieler: Spieler[];
   wahl: (Spieler & { bringt: string | null }) | null;
+  /** Partner im Ausland: bis Saisonende, ohne Rückruf. */
+  ausland: boolean;
+  /** Ins Ausland verleihen: die Klubs, bei denen der gewählte Spieler spielen würde. */
+  klubWahl: Array<{ teamId: string; name: string; satz: string }>;
   /** Das letzte Wort des KI-Managers; `null` bei Mitspielern. */
   antwort: { art: "offen" | "ja" | "gegen" | "nein"; spruch: string } | null;
   bedingungen: { gebuehr: number; dauer: "winter" | "saisonende"; gehaltsAnteil: number; einsatzVersprechen: boolean; kaufOption: number | null; rueckruf: boolean; winterMoeglich: boolean; optionPreis: number | null };
@@ -129,11 +145,12 @@ function spielerKarte(gameState: GameState, ich: string, verleiher: string, play
 function bedingungenAus(gameState: GameState, w: LeiheWunsch, ich: string, gegen: string, playerId: string): LeiheBedingungen {
   const richtung = w.richtung ?? "leihen";
   const fenster = leiheFenster(gameState);
-  const dauer = w.dauer === "winter" && fenster === "sommer" ? "winter" : "saisonende";
+  const ausland = istAuslandKlubId(gegen);
+  const dauer = w.dauer === "winter" && fenster === "sommer" && !ausland ? "winter" : "saisonende";
   const [verleiher, ausleiher] = richtung === "leihen" ? [gegen, ich] : [ich, gegen];
   const anteil = Math.round(Math.max(LEIHE_ZAHLEN.anteilMin, Math.min(1, w.gehaltsAnteil ?? LEIHE_KI.anteil)) * 10) / 10;
   const optionPreis = dauer === "winter" ? null : Math.ceil(Math.max(marktwertFuerId(gameState, playerId) * LEIHE_KI.optionAufschlag, kaufOptionMindestens(gameState, playerId)));
-  return { verleiherTeamId: verleiher, ausleiherTeamId: ausleiher, playerId, dauer, gehaltsAnteil: anteil, einsatzVersprechen: w.einsatzVersprechen ?? false, kaufOption: w.kaufOption ? (w.kaufOptionPreis ?? optionPreis) : null, rueckruf: w.rueckruf ?? false, ...(w.gebuehr != null ? { gebuehr: w.gebuehr } : {}) };
+  return { verleiherTeamId: verleiher, ausleiherTeamId: ausleiher, playerId, dauer, gehaltsAnteil: anteil, einsatzVersprechen: w.einsatzVersprechen ?? false, kaufOption: w.kaufOption ? (w.kaufOptionPreis ?? optionPreis) : null, rueckruf: !ausland && (w.rueckruf ?? false), ...(w.gebuehr != null ? { gebuehr: w.gebuehr } : {}) };
 }
 
 export function sperreFuer(gameState: GameState, ich: string, gegen: string, b: LeiheBedingungen): string | null {
@@ -147,17 +164,20 @@ export function sperreFuer(gameState: GameState, ich: string, gegen: string, b: 
 }
 
 function laufende(gameState: GameState, ich: string): LeiheAnsicht["laufend"] {
-  return [...geliehene(gameState, ich), ...verliehene(gameState, ich)].map((r) => {
+  const imAusland = insAuslandVerliehen(gameState).filter((r) => r.leihe!.verleiherTeamId === ich);
+  return [...geliehene(gameState, ich), ...verliehene(gameState, ich), ...imAusland].map((r) => {
     const l = r.leihe!;
     const meinLeihspieler = r.teamId === ich;
     const e = einsatzBild(gameState, r.playerId);
+    // Verliehen heisst nicht bei euch: seine Einsaetze im Ausland kommen aus dessen Wertung, auch wenn noch keine drei Spieltage gewertet sind.
+    const dort = istAuslandKlubId(r.teamId) ? leiheEinsaetze(gameState, r.playerId, r.leihe!.abSpieltag) : null;
     return {
       playerId: r.playerId,
       name: spielerName(gameState, r.playerId),
       richtung: meinLeihspieler ? ("leihen" as const) : ("verleihen" as const),
       klub: teamName(gameState, meinLeihspieler ? l.verleiherTeamId : r.teamId),
       bis: l.dauer === "winter" ? "bis zum Winter" : "bis Saisonende",
-      einsaetze: e && e.wann === "diese Saison" ? `${e.einsaetze} von ${e.von} Einsätzen` : "noch keine Wertung",
+      einsaetze: dort && dort.spieltage > 0 ? `${dort.einsaetze} von ${dort.spieltage} Einsätzen` : e && e.wann === "diese Saison" ? `${e.einsaetze} von ${e.von} Einsätzen` : "noch keine Wertung",
       rueckruf: !meinLeihspieler && l.rueckruf && leiheFenster(gameState) === "winter",
       kaufOption: meinLeihspieler ? l.kaufOption : null,
       optionGezogen: Boolean(l.optionGezogen),
@@ -166,15 +186,38 @@ function laufende(gameState: GameState, ich: string): LeiheAnsicht["laufend"] {
   });
 }
 
-export function leiheAnsicht(gameState: GameState, ich: string, gegen: string, w: LeiheWunsch = {}, meldung: string | null = null, verhandeln = false): LeiheAnsicht | null {
-  if (!leiheAktivFuer(gameState) && geliehene(gameState, ich).length + verliehene(gameState, ich).length === 0) return null;
+/** `gegen` = "ausland": der erste Klub, bei dem der gewünschte eigene Spieler spielen würde. */
+export const AUSLAND_WAHL = "ausland";
+const KLUB_WAHL_ANZAHL = 6;
+
+/** Auslandsklubs, die diesen eigenen Spieler nehmen könnten und bei denen er unter die besten 10 käme; die mit dem besten Platz zuerst. */
+function auslandsZieleFuer(gameState: GameState, ich: string, playerId: string | null): LeiheAnsicht["klubWahl"] {
+  if (!auslandLeiheMoeglich(gameState) || !playerId) return [];
+  const alle = auslandKlubsMitPlatz(gameState, ich, playerId, LEIHE_ZAHLEN.brauchtIhn);
+  const passende = alle.filter((z) => {
+    const sicht = leiheSicht(gameState, z.k.id);
+    return !sperreFuer(sicht, ich, z.k.id, bedingungenAus(sicht, { richtung: "verleihen" }, ich, z.k.id, playerId));
+  });
+  // Sagt keiner zu, bleiben die besten stehen: das Fenster nennt dann den Grund.
+  return (passende.length ? passende : alle)
+    .slice(0, KLUB_WAHL_ANZAHL)
+    .map((z) => ({ teamId: z.k.id, name: auslandKlubName(z.k.id) ?? z.k.id, satz: `Liga ${z.k.liga}, dort Nummer ${z.rang} im Kader` }));
+}
+
+export function leiheAnsicht(echterStand: GameState, ich: string, gegenWunsch: string, w: LeiheWunsch = {}, meldung: string | null = null, verhandeln = false): LeiheAnsicht | null {
+  if (!leiheAktivFuer(echterStand) && geliehene(echterStand, ich).length + verliehene(echterStand, ich).length === 0) return null;
+  const gegen = gegenWunsch === AUSLAND_WAHL ? (auslandsZieleFuer(echterStand, ich, w.playerId ?? null)[0]?.teamId ?? "") : gegenWunsch;
+  const ausland = istAuslandKlubId(gegen);
+  if (ausland && !auslandLeiheMoeglich(echterStand)) return null;
+  const gameState = leiheSicht(echterStand, gegen);
   const meinTeam = gameState.teams.find((t) => t.teamId === ich);
   const team = gameState.teams.find((t) => t.teamId === gegen);
   if (!meinTeam || !team || ich === gegen) return null;
   const richtung = w.richtung ?? (leiheWegSperre(gameState, gegen, ich) && !leiheWegSperre(gameState, ich, gegen) ? "verleihen" : "leihen");
   const [verleiher, ausleiher] = richtung === "leihen" ? [gegen, ich] : [ich, gegen];
   const mensch = !istKiTeam(gameState, gegen);
-  const gm = mensch ? null : getTeamGeneralManager(gameState, gegen);
+  const gm = mensch || ausland ? null : getTeamGeneralManager(gameState, gegen);
+  const klubGm = ausland ? auslandsGm(auslandKlub(echterStand, gegen)?.gm) : undefined;
   const weg = leiheWegSperre(gameState, verleiher, ausleiher);
   const kader = gameState.rosters.filter((r) => r.teamId === verleiher && !r.leihe);
   const spieler = weg
@@ -199,14 +242,16 @@ export function leiheAnsicht(gameState: GameState, ich: string, gegen: string, w
   }
   const k = b ? leiheKosten(gameState, b) : null;
   const borrowerTeam = gameState.teams.find((t) => t.teamId === ausleiher);
-  const max = getTeamPlayerMax(borrowerTeam, gameState.teamIdentities?.find((i) => i.teamId === ausleiher));
+  const max = istAuslandKlubId(ausleiher) ? AUSLAND_LEIHE_KADER_MAX - LEIHE_ZAHLEN.plaetze : getTeamPlayerMax(borrowerTeam, gameState.teamIdentities?.find((i) => i.teamId === ausleiher));
   const bild = (id: string, gelehnt: boolean) => {
     const p = gameState.players.find((x) => x.id === id);
     return { name: p?.name ?? id, bild: p ? (getPlayerPortraitBrowserUrl(id, p.portraitUrl, p.portraitPath, { variant: "preview" }) ?? null) : null, geliehen: gelehnt };
   };
   const karte = spieler.find((s) => s.id === playerId) ?? null;
   return {
-    partner: { teamId: gegen, name: team.name, manager: gm?.profile.name ?? team.name, bild: gm ? gmPortraetPfad(gm.assignment.gmId) : null, logo: getTeamLogoBrowserUrl(gegen, team.logoPath) ?? null, stufe: mensch ? "Mitspieler" : klubStufe(klubWert(gameState, gegen, ich)), mensch },
+    partner: { teamId: gegen, name: team.name, manager: klubGm?.name ?? gm?.profile.name ?? team.name, bild: klubGm ? gmPortraetPfad(klubGm.id) : gm ? gmPortraetPfad(gm.assignment.gmId) : null, logo: ausland ? (team.logoPath ?? null) : (getTeamLogoBrowserUrl(gegen, team.logoPath) ?? null), stufe: mensch ? "Mitspieler" : klubStufe(klubWert(gameState, gegen, ich)), mensch },
+    ausland,
+    klubWahl: ausland && richtung === "verleihen" ? auslandsZieleFuer(echterStand, ich, playerId) : [],
     ich: { teamId: ich, name: meinTeam.name },
     fenster: leiheFenster(gameState),
     richtung,
@@ -220,7 +265,7 @@ export function leiheAnsicht(gameState: GameState, ich: string, gegen: string, w
       einsatzVersprechen: b?.einsatzVersprechen ?? false,
       kaufOption: b?.kaufOption ?? null,
       rueckruf: b?.rueckruf ?? false,
-      winterMoeglich: leiheFenster(gameState) === "sommer",
+      winterMoeglich: leiheFenster(gameState) === "sommer" && !ausland,
       optionPreis: b && b.dauer === "saisonende" ? bedingungenAus(gameState, { ...w, richtung, kaufOption: true }, ich, gegen, b.playerId).kaufOption : null,
     },
     kosten: k ? { ...k, haelfte: Math.round(k.gebuehr * 50) / 100, apron: "Sein Gehalt zählt beim Ausleiher nicht für 1st Apron und 2nd Apron." } : null,
@@ -235,7 +280,7 @@ export function leiheAnsicht(gameState: GameState, ich: string, gegen: string, w
       ].slice(0, LEIHE_ZAHLEN.plaetze),
     },
     sperre: weg ?? (b ? sperreFuer(gameState, ich, gegen, b) : "Hier ist gerade niemand zu verleihen."),
-    laufend: laufende(gameState, ich),
+    laufend: laufende(echterStand, ich),
     angebote: leihBuchVon(gameState)
       .angebote.filter((a) => a.status === "offen" && a.seasonId === gameState.season.id && (a.vonTeamId === ich || a.anTeamId === ich))
       .map((a) => ({
@@ -269,16 +314,17 @@ export function leiheZug(gameState: GameState, ich: string, aktion: LeiheAktion,
   }
   const gegen = input.gegenTeamId ?? "";
   const w = input.wunsch ?? {};
-  if (!w.playerId || !gameState.teams.some((t) => t.teamId === gegen) || gegen === ich) return { ok: false, grund: "Erst einen Spieler wählen." };
-  const b = bedingungenAus(gameState, w, ich, gegen, w.playerId);
-  const grund = sperreFuer(gameState, ich, gegen, b);
+  const sicht = leiheSicht(gameState, gegen);
+  if (!w.playerId || !sicht.teams.some((t) => t.teamId === gegen) || gegen === ich) return { ok: false, grund: "Erst einen Spieler wählen." };
+  const b = bedingungenAus(sicht, w, ich, gegen, w.playerId);
+  const grund = sperreFuer(sicht, ich, gegen, b);
   if (grund) return { ok: false, grund };
-  if (!istKiTeam(gameState, gegen)) {
+  if (!istKiTeam(sicht, gegen)) {
     if (buch.angebote.some((a) => a.status === "offen" && a.vonTeamId === ich && a.playerId === b.playerId)) return { ok: false, grund: "Dein Vorschlag liegt schon dort." };
     const id = `leihangebot-${gameState.season.id}-${buch.angebote.length + 1}-${ich}`;
     return { ok: true, gameState: mitAngebot(gameState, [...buch.angebote, { id, vonTeamId: ich, anTeamId: gegen, ...b, seasonId: gameState.season.id, status: "offen" }]), meldung: "Dein Vorschlag liegt jetzt bei deinem Mitspieler." };
   }
-  const urteil = kiLeihUrteil(gameState, ich, b);
+  const urteil = kiLeihUrteil(sicht, ich, b);
   if (urteil.art !== "ja") return { ok: false, grund: urteil.spruch };
   return { ok: true, gameState: fuehreLeiheAus(gameState, b), meldung: `Abgemacht. ${spielerName(gameState, b.playerId)} ${ich === b.ausleiherTeamId ? "spielt jetzt bei dir" : `spielt jetzt für ${teamName(gameState, gegen)}`}.` };
 }
