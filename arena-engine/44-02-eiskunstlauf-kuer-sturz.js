@@ -738,6 +738,7 @@
     // am Eis" (knapp); Pirouette/Schritte/Choreo heissen im Fehlschlag NIE "stürzt" (Review
     // 2.3: ein Fehlschlag bei einer Pirouette ist kein Sturz).
     const bb=BB(), element=KUER_ELEMENTE[u.aktuell]||KUER_ELEMENTE[KUER_ELEMENTE.length-1];
+    if(typeof eisDsEnthuellt==="function")eisDsEnthuellt();   // Stoeren/Retten dieses Elements (46-19)
     let ereignisText=r.ereignis;
     if(r.ereignis===bb.failWort){
       ereignisText=element.typ==="sprung"
@@ -906,18 +907,20 @@
     // DAUER NACH KADERGROESSE (30.11.): mehrere Programme. Jeder Block ist ein volles Programm (Kurzprogramm, dann Kuer) mit `NBk`
     // Elementen; bei einem Block (Regel "alt") ist NBk=rundenN und alles bit-gleich zu vorher.
     const NBk=bnBlockN(art), BLK=bnBloecke(art);
+    // Stoeren, Dazwischengehen, Krach im Kiss & Cry (46-19); null ohne Dirty-Sport-Regel. `dran` = gezeigte Elemente je Laeufer.
+    const ds=typeof eisDsStart==="function"?eisDsStart(art):null, dran=new Map();
     const kurzN=Math.min(EISKUNSTLAUF_KURZPROGRAMM_N,NBk-1);
     if(kurzN<1){
       const gruppenJeSeite=baueGruppenJeSeite();
       buehneQueue=[];
       const maxGrp=Math.max(gruppenJeSeite[0].length,gruppenJeSeite[1].length);
-      for(let blk=0;blk<BLK;blk++)for(let gi=0;gi<maxGrp;gi++){
-        for(const seite of [0,1]){
-          const grp=gruppenJeSeite[seite][gi];
-          if(!grp)continue;
-          for(let r=0;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
-        }
+      const folge=[];
+      for(let blk=0;blk<BLK;blk++)for(let gi=0;gi<maxGrp;gi++)for(const seite of [0,1]){
+        const grp=gruppenJeSeite[seite][gi];
+        if(grp)folge.push({grp,von:blk*NBk,bis:(blk+1)*NBk});
       }
+      if(ds)ds.gesamt=folge.length;
+      kuerAuftritte(ds,folge,[],dran);
       buehneBlockGrenzenBauen(art);
       return;
     }
@@ -929,31 +932,50 @@
     // vorberechnete `runden[]`, hier nur GELESEN -- kein rr().
     const gruppenKurz=baueGruppenJeSeite();
     buehneQueue=[];
+    if(ds)ds.gesamt=2*BLK*(gruppenKurz[0].length+gruppenKurz[1].length);
+    let letzte=[];
     for(let blk=0;blk<BLK;blk++){
       const o=blk*NBk;
       const maxGrpKurz=Math.max(gruppenKurz[0].length,gruppenKurz[1].length);
+      const folgeKurz=[];
       for(let gi=0;gi<maxGrpKurz;gi++){
         for(const seite of [0,1]){
           const grp=gruppenKurz[seite][gi];
-          if(!grp)continue;
-          for(let r=0;r<kurzN;r++)for(const u of grp)buehneQueue.push(u);
+          if(grp)folgeKurz.push({grp,von:o,bis:o+kurzN});
         }
       }
+      letzte=kuerAuftritte(ds,folgeKurz,letzte,dran);
       const zwischenSumme=(grp)=>grp.reduce((s,u)=>
         s+u.runden.slice(o,o+kurzN).reduce((s2,r)=>s2+(r?r.punkte:0),0),0);
       const gruppenKuer=[0,1].map(seite=>
         gruppenKurz[seite].slice().sort((a,b)=>zwischenSumme(a)-zwischenSumme(b)));
       const maxGrpKuer=Math.max(gruppenKuer[0].length,gruppenKuer[1].length);
+      const folgeKuer=[];
       for(let gi=0;gi<maxGrpKuer;gi++){
         for(const seite of [0,1]){
           const grp=gruppenKuer[seite][gi];
-          if(!grp)continue;
-          for(let r=kurzN;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
+          if(grp)folgeKuer.push({grp,von:o+kurzN,bis:o+NBk});
         }
       }
+      letzte=kuerAuftritte(ds,folgeKuer,letzte,dran);
     }
+    if(ds)eisDsFertig(ds);
     buehneBlockGrenzenBauen(art);
     return;
+  }
+
+  // Die Auftritte der Reihe nach in die Warteschlange. Mit Dirty Sport (46-19) wird jeder Auftritt dabei durchgerechnet: erst
+  // der Stoss aufs Eis (vor den Punkten, die er kostet), dann der Kiss & Cry danach. Rueckgabe: das zuletzt gelaufene Paar.
+  function kuerAuftritte(ds,folge,vorher,dran){
+    folge.forEach((a,i)=>{
+      const danach=folge.slice(i+1).map(x=>x.grp), qStart=buehneQueue.length;
+      if(ds)eisDsAuftritt(ds,{paar:a.grp, vorher, danach, von:a.von, bis:a.bis, qStart});
+      for(let r=a.von;r<a.bis;r++)for(const u of a.grp)buehneQueue.push(u);
+      for(const u of a.grp)dran.set(u,a.bis);
+      if(ds)eisDsNachWertung(ds,{paar:a.grp, danach, dran, bisEl:a.bis, qEnde:buehneQueue.length});
+      vorher=a.grp;
+    });
+    return vorher;
   }
 
   // ===================================================================================
@@ -974,6 +996,9 @@
       const u={n:p.n,id:0,side:0,c:p.c,r:p.r,sub:p.sub,tp:p.tp,tn:p.tn,a:p.a,duettN:null};
       return eiskunstlaufProgramm(u);
     },
+    // Stoeren/Streit (46-19): an/aus erzwingen samt Probewerten; Stand des zuletzt gebauten Spiels.
+    eiskunstlaufDirtySport:(a,werte)=>{ const vor=EIS_DS_EXPLIZIT; EIS_DS_EXPLIZIT=(a===true||a===false)?a:null; EIS_DS_PROBE=werte||null; return vor; },
+    eiskunstlaufDirtySportStand:()=>eisDsBilanz,
     // <hash-aus> Sichtpruefung der Iso-Eishalle (46-14), nur Anzeige
     eisIsoQa:(v)=>{ eisIsoQaWunsch=v===undefined||v===null?null:!!v; if(!running)draw(); return eisIsoAktiv(); },
     eisIsoStand:()=>TEILNEHMER.map(u=>{ const s=eisIsoSt.weg.get(u); if(!s)return null; const t=eisTat({u,rolle:s.rolle},s);

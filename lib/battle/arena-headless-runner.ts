@@ -22,10 +22,12 @@ import { waehleKulisseFuerFixture } from "@/lib/battle/arena-kulisse";
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
+import { dirtySportUmschlag } from "@/lib/resolve/dirty-sport";
 import { takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
 import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { leseSupport, type SupportWerte } from "@/lib/resolve/arena-support";
@@ -549,7 +551,7 @@ export type VorbereitetesFixture = {
    * fuer die eigene Disziplin gesetzt -- derselbe Umschlag-Teil, den der Host fuer die Anzeige setzt (gezeigt = gebucht).
    * Fehlt fuer jede andere Disziplin, deren Umschlag damit Zeichen fuer Zeichen der alte bleibt.
    */
-  formatByDisciplineId?: { climbing?: "standard" | "canyon"; climbingRoute?: "kurz" | "lang"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; footballFormat?: "goalline"; basketballFormat?: "dreier"; gewichthebenFormat?: "schicht"; basketball?: "alt" | "neu" | "defense" | "rang"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang" | "dicht"; bahnKontakt?: "neu"; schiri?: "an" | "neu"; zeitfahrenTyp?: "flach" | "bergig" | "kopfstein" | "dirt"; zeitfahrenRundfahrt?: Array<{ art: "zeitfahren" | "feld"; typ: "klassisch" | "flach" | "bergig" | "kopfstein" | "dirt"; gebiet: string }>; streckenAbschnitte?: "abschnitte"; zeitfahrenEtappenProfil?: "neu"; zeitfahrenEtappenLaenge?: "neu"; zeitfahrenKontaktNaehe?: "neu"; zeitfahrenKarte?: "echt"; staffelStrecke?: "gelaende"; takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu"; spielzeit?: "alt" | "kurz"; spurtFormat?: "klassisch" | "hatz" | "hyrox"; gastRueckfall?: "alt"; arenaKern?: "alt"; ispyRuhe?: "ruhig"; dirtySport?: "neu"; frust?: "neu"; ispyGemeinsam?: "an" };
+  formatByDisciplineId?: { wettessenGerichte?: "an"; climbing?: "standard" | "canyon"; climbingRoute?: "kurz" | "lang"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; footballFormat?: "goalline"; basketballFormat?: "dreier"; gewichthebenFormat?: "schicht"; basketball?: "alt" | "neu" | "defense" | "rang"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang" | "dicht"; bahnKontakt?: "neu"; schiri?: "an" | "neu"; zeitfahrenTyp?: "flach" | "bergig" | "kopfstein" | "dirt"; zeitfahrenRundfahrt?: Array<{ art: "zeitfahren" | "feld"; typ: "klassisch" | "flach" | "bergig" | "kopfstein" | "dirt"; gebiet: string }>; streckenAbschnitte?: "abschnitte"; zeitfahrenEtappenProfil?: "neu"; zeitfahrenEtappenLaenge?: "neu"; zeitfahrenKontaktNaehe?: "neu"; zeitfahrenKarte?: "echt"; staffelStrecke?: "gelaende"; takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu"; spielzeit?: "alt" | "kurz"; spurtFormat?: "klassisch" | "hatz" | "hyrox"; gastRueckfall?: "alt"; arenaKern?: "alt"; ispyRuhe?: "ruhig"; dirtySport?: "neu"; frust?: "neu"; ispyGemeinsam?: "an" };
 };
 
 /**
@@ -765,7 +767,7 @@ async function simuliereFixturesImBrowser(payload: {
     aufstellung: ArenaAufstellung;
     kulisseByDisciplineId: Record<string, string>;
     strategieByDisciplineId?: ArenaStrategieByDisciplineId;
-    formatByDisciplineId?: { climbing?: "standard" | "canyon"; climbingRoute?: "kurz" | "lang"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; footballFormat?: "goalline"; basketballFormat?: "dreier"; gewichthebenFormat?: "schicht"; basketball?: "alt" | "neu" | "defense" | "rang"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang" | "dicht"; bahnKontakt?: "neu"; schiri?: "an" | "neu"; zeitfahrenTyp?: "flach" | "bergig" | "kopfstein" | "dirt"; zeitfahrenRundfahrt?: Array<{ art: "zeitfahren" | "feld"; typ: "klassisch" | "flach" | "bergig" | "kopfstein" | "dirt"; gebiet: string }>; streckenAbschnitte?: "abschnitte"; zeitfahrenEtappenProfil?: "neu"; zeitfahrenEtappenLaenge?: "neu"; zeitfahrenKontaktNaehe?: "neu"; zeitfahrenKarte?: "echt"; staffelStrecke?: "gelaende"; takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu"; spielzeit?: "alt" | "kurz"; spurtFormat?: "klassisch" | "hatz" | "hyrox"; gastRueckfall?: "alt"; arenaKern?: "alt"; ispyRuhe?: "ruhig"; dirtySport?: "neu"; frust?: "neu"; ispyGemeinsam?: "an" };
+    formatByDisciplineId?: { wettessenGerichte?: "an"; climbing?: "standard" | "canyon"; climbingRoute?: "kurz" | "lang"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; footballFormat?: "goalline"; basketballFormat?: "dreier"; gewichthebenFormat?: "schicht"; basketball?: "alt" | "neu" | "defense" | "rang"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang" | "dicht"; bahnKontakt?: "neu"; schiri?: "an" | "neu"; zeitfahrenTyp?: "flach" | "bergig" | "kopfstein" | "dirt"; zeitfahrenRundfahrt?: Array<{ art: "zeitfahren" | "feld"; typ: "klassisch" | "flach" | "bergig" | "kopfstein" | "dirt"; gebiet: string }>; streckenAbschnitte?: "abschnitte"; zeitfahrenEtappenProfil?: "neu"; zeitfahrenEtappenLaenge?: "neu"; zeitfahrenKontaktNaehe?: "neu"; zeitfahrenKarte?: "echt"; staffelStrecke?: "gelaende"; takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu"; spielzeit?: "alt" | "kurz"; spurtFormat?: "klassisch" | "hatz" | "hyrox"; gastRueckfall?: "alt"; arenaKern?: "alt"; ispyRuhe?: "ruhig"; dirtySport?: "neu"; frust?: "neu"; ispyGemeinsam?: "an" };
   }[];
   disziplin: string;
   /** Der Spieltagswurf, s. `RunArenaFixturesOptions.mutatoren` — fuer jedes Fixture derselbe. */
@@ -808,7 +810,7 @@ async function simuliereFixturesImBrowser(payload: {
     aufstellung: ArenaAufstellung;
     kulisseByDisciplineId: Record<string, string>;
     strategieByDisciplineId?: ArenaStrategieByDisciplineId;
-    formatByDisciplineId?: { climbing?: "standard" | "canyon"; climbingRoute?: "kurz" | "lang"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; footballFormat?: "goalline"; basketballFormat?: "dreier"; gewichthebenFormat?: "schicht"; basketball?: "alt" | "neu" | "defense" | "rang"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang" | "dicht"; bahnKontakt?: "neu"; schiri?: "an" | "neu"; zeitfahrenTyp?: "flach" | "bergig" | "kopfstein" | "dirt"; zeitfahrenRundfahrt?: Array<{ art: "zeitfahren" | "feld"; typ: "klassisch" | "flach" | "bergig" | "kopfstein" | "dirt"; gebiet: string }>; streckenAbschnitte?: "abschnitte"; zeitfahrenEtappenProfil?: "neu"; zeitfahrenEtappenLaenge?: "neu"; zeitfahrenKontaktNaehe?: "neu"; zeitfahrenKarte?: "echt"; staffelStrecke?: "gelaende"; takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu"; spielzeit?: "alt" | "kurz"; spurtFormat?: "klassisch" | "hatz" | "hyrox"; gastRueckfall?: "alt"; arenaKern?: "alt"; ispyRuhe?: "ruhig"; dirtySport?: "neu"; frust?: "neu"; ispyGemeinsam?: "an" };
+    formatByDisciplineId?: { wettessenGerichte?: "an"; climbing?: "standard" | "canyon"; climbingRoute?: "kurz" | "lang"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; footballFormat?: "goalline"; basketballFormat?: "dreier"; gewichthebenFormat?: "schicht"; basketball?: "alt" | "neu" | "defense" | "rang"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang" | "dicht"; bahnKontakt?: "neu"; schiri?: "an" | "neu"; zeitfahrenTyp?: "flach" | "bergig" | "kopfstein" | "dirt"; zeitfahrenRundfahrt?: Array<{ art: "zeitfahren" | "feld"; typ: "klassisch" | "flach" | "bergig" | "kopfstein" | "dirt"; gebiet: string }>; streckenAbschnitte?: "abschnitte"; zeitfahrenEtappenProfil?: "neu"; zeitfahrenEtappenLaenge?: "neu"; zeitfahrenKontaktNaehe?: "neu"; zeitfahrenKarte?: "echt"; staffelStrecke?: "gelaende"; takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu"; spielzeit?: "alt" | "kurz"; spurtFormat?: "klassisch" | "hatz" | "hyrox"; gastRueckfall?: "alt"; arenaKern?: "alt"; ispyRuhe?: "ruhig"; dirtySport?: "neu"; frust?: "neu"; ispyGemeinsam?: "an" };
   }) => {
     fenster.__olyArenaKader = {
       heim: kader.heim,
@@ -1299,7 +1301,7 @@ function baueEindeutigeNamenZuordnungFuerTeam(kader: ArenaSpieler[]): Map<string
  * Einschraenkungen: nur Argumente + Browser-Globale, keine Node-Closures).
  */
 async function simuliereMiniDmFfaPodsImBrowser(payload: {
-  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an"; sozialBaustein?: "neu" } }>;
+  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an"; minidmFallen?: "an"; sozialBaustein?: "neu" } }>;
   timeoutMs: number;
 }): Promise<Array<RoherMiniDmFfaEventErgebnis | null>> {
   const fenster = window as unknown as {
@@ -1308,7 +1310,7 @@ async function simuliereMiniDmFfaPodsImBrowser(payload: {
         vierTeams: ArenaSpieler[][],
         saat: number,
         platzJeTeam?: ArenaAufstellung[],
-        optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an"; sozialBaustein?: "neu" },
+        optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an"; minidmFallen?: "an"; sozialBaustein?: "neu" },
       ) => RoherMiniDmFfaEventErgebnis | null;
     };
   };
@@ -1346,7 +1348,7 @@ export function bereiteMiniDmPodsVor(
   // DAUER-REGEL (01.12., lib/resolve/dauer-nach-kadergroesse.ts): "neu2" = lange Rollenrunden und Finale; reist wie `kampf` als Event-Option.
   const dauer = dauerRegelFuer(gameState, matchdayId);
   // KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): nur unter dem Stempel eine Event-Option.
-  const rollen = kampfRollenUmschlag(gameState, matchdayId);
+  const rollen = { ...kampfRollenUmschlag(gameState, matchdayId), ...minidmFallenUmschlag(gameState, matchdayId) };
   const sozial = sozialBausteinUmschlag(gameState, "mini-dm", matchdayId);
   const vorbereitet = pods.map((pod) => {
     const ausAblage = podAblage(options.gebucht, MINI_DM_REPLAY_ID, pod.teamIds);
@@ -1531,7 +1533,7 @@ export async function runMiniDmFfaPodFixtures(
         teams: pod.kaderJeTeam,
         seed: pod.seed,
         platzJeTeam: pod.platzJeTeam,
-        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf, dauer: pod.dauer, ...(pod.kampfRollen ? { kampfRollen: pod.kampfRollen } : {}), ...(pod.sozialBaustein ? { sozialBaustein: pod.sozialBaustein } : {}) },
+        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf, dauer: pod.dauer, ...(pod.kampfRollen ? { kampfRollen: pod.kampfRollen } : {}), ...(pod.minidmFallen ? { minidmFallen: pod.minidmFallen } : {}), ...(pod.sozialBaustein ? { sozialBaustein: pod.sozialBaustein } : {}) },
       })),
       timeoutMs,
     });
@@ -1706,7 +1708,8 @@ export function bahnPodFormatUmschlag(
   if (disciplineId !== "takeshis-castle") return undefined;
   // TAKESHI-POOL (18.12., Scheibe 3b): nur "pool" reist mit; unter "alt" bleibt der Umschlag Zeichen fuer Zeichen der alte.
   // SOZIAL-BAUSTEIN (23.12.): dieselbe Regel wie in der Anzeige (`arenaFormatByDisciplineId`).
-  return { takeshiKurs: takeshiKursFuer(gameState, md), ...takeshiPoolUmschlag(gameState, md), ...sozialBausteinUmschlag(gameState, disciplineId, md) };
+  // STOEREN UND STREIT (28.12.): wie in der Anzeige nur mit dem Stempel dirtySport.
+  return { takeshiKurs: takeshiKursFuer(gameState, md), ...takeshiPoolUmschlag(gameState, md), ...sozialBausteinUmschlag(gameState, disciplineId, md), ...dirtySportUmschlag(gameState, disciplineId, md) };
 }
 
 /**

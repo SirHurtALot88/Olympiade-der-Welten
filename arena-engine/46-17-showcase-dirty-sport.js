@@ -284,7 +284,7 @@
     // Waagerecht auf dem Schirm, in Metern am Boden (positiv = nach rechts)
     let ex=kr.ans.d, ey=-kr.ans.b; const el=Math.hypot(ex,ey)||1; ex/=el; ey/=el; if(kr.ans.a*ex+kr.ans.c*ey<0){ ex=-ex; ey=-ey; }
     const ort=(u)=>{ const i=S.idx.get(u), A=fr.a.figuren[i], B=fr.b.figuren[i]||A; return A?{x:A.x+(B.x-A.x)*fr.k, y:A.y+(B.y-A.y)*fr.k}:null; };
-    const istAct=(u,p)=>{ const pl=SC_DS_PLATZ[u.side===1?1:0]; return Math.hypot(p.x-pl.x,p.y-pl.y)<0.15; };
+    const istAct=S.istAct||((u,p)=>{ const pl=SC_DS_PLATZ[u.side===1?1:0]; return Math.hypot(p.x-pl.x,p.y-pl.y)<0.15; });
     // Ein laufender Streit im eigenen Team geht dem Nachlauf eines frueheren Duells vor: sonst bliebe der Angeschrieene an seinem Platz stehen.
     const laeuft=(r)=>T<=r.ende&&DS_FRUST_SZENEN.includes(r.art)?1:0;
     const aktiv=scDsSzenen(S).filter(r=>T>=r.t0&&T<=r.ende+SC_DS_BILD.nachlauf[r.art]).sort((x,y)=>laeuft(y)-laeuft(x)||SC_DS_BILD.rang[y.art]-SC_DS_BILD.rang[x.art]||y.t0-x.t0);

@@ -55,3 +55,19 @@ Am Saisonende steht jede noch offene Kaufoption einmal im Postfach (`lib/foundat
 ## Offen
 
 Zahlen messen. Anruf-Karte und Zeile im Klubgespräch: `klub-abmachungen.md`.
+
+## Ausland (28.12.)
+
+Chris 28.12.: „Wir hatten doch gesagt, die Regeln gelten für alle, auch im Ausland.“ Stempel `auslandLeihe` (nur neue Spiele, braucht `leihe`, die
+Schatten-Welt und Gehalt je Spieltag), Rückweg `OLY_AUSLAND_LEIHE=alt`, Notbremse `alt-sofort`. Code `lib/leihe/leihe-ausland.ts`.
+
+- Dieselben Regeln wie in der Liga: Gebühr, Gehaltsanteil, Einsatz-Versprechen, Kaufoption, Manager-Antwort, Grenzen. Richtung: nie nach oben,
+  gleiche Ligastufe ist erlaubt (ein Auslandsklub ist nie „in unserer Liga“). Keine Leihen zwischen zwei Auslandsklubs.
+- **Immer bis Saisonende** (auch ab Winter), kein Rückruf.
+- **Einsätze** im Ausland kommen aus der Schnell-Wertung der Welt; sie zählen für Versprechen und Kaufoption.
+- **Entwicklung:** wir trainieren ihn dort nicht. Er entwickelt sich zum Saisonende wie jeder Auslandsspieler mit seinen Einsätzen dort, ab Winter
+  nur anteilig (Restanteil der Saison). Geliehene aus dem Ausland entwickeln sich bei uns wie jeder andere.
+- **Geld:** Gebühr Kasse an Kasse. Der Auslandsklub rechnet Gehalt nur bei Leihbeginn ab (er bucht nicht je Spieltag). Kommt er zu uns, zahlen
+  wir unseren Anteil je Spieltag; geht er hinaus, zahlen wir unseren Rest-Anteil als Ausgleich an den Klub, der den vollen Rest trägt.
+- Auslandskader höchstens 16. Bei Auflösung der Welt kommen zuerst alle zurück.
+- KI: je Fenster bis zu 4 Leihen ins Ausland und 4 herein, zusätzlich zu den Inlandsleihen.

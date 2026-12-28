@@ -5,7 +5,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
 - Stempel `seasonState.dirtySport`, nur neue Spiele, **scharf seit 27.12.** (Rückweg `OLY_DIRTY_SPORT=alt`, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
-- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase** und **Hockey** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey**, **Wettessen**, **Football**, **Eiskunstlauf**, **Basketball**, **Takeshi's Castle**, **Speed-Schach** und **Climbing** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
 
@@ -135,11 +135,73 @@ Läuft mit `dirtySport`, nie im Shootout; ohne Umschlag bitgleich.
 - **Bild** (`61-32`): Gegenüberstehen quer zum Bild, Unbeteiligte blass, Schläger weg bei Rangelei und Duell, Duell-Tafel mit Kamera nah, der Balken des Verlierers ist erst beim letzten Schlag leer, dann fällt er. Kamera nah an den Beteiligten, Texte in dunklen Kästen, Bestrafte laufen zügig zur Bank. Kurz vor der Pause beginnt keine neue Szene.
 - Sonden `__arena.hockeyDirtySport(an, werte)` und `hockeyDirtySportStand()`.
 
+## Football (angeschlossen 28.12., `arena-engine/33-04`, Bild in `61-31`)
+
+Nur neue Spiele (Stempel `dirtySport`); Rückweg `OLY_DIRTY_SPORT`. Das Goal-Line-Format ist ausgenommen.
+
+- **Nach dem Pfiff, die Uhr steht.** Am Ende eines Spielzugs läuft die Szene, die Spieluhr wartet. Zeitbudget je Spiel: im Schnitt rund 10, höchstens rund 15 Sekunden (`budgetS`, `duellBisS`). Erst sieht man den Tackle, dann die Szene.
+- **Drei Szenen:** Gerangel nach dem harten Tackle, Blocker stellt sich vor den Quarterback (nach Sack), Frust nach Fumble, Interception oder unvollständigem Pass. Ein Duell höchstens eins je Spiel und nicht in jedem.
+- **Tackle ist Sport, Streit ist etwas anderes:** nur der Stoß nach dem Pfiff kostet eine Flagge mit 15 Yards (Offense vom Ort, Defense mit neuem ersten Versuch); gleichen sich beide Seiten aus, verfällt es.
+- **Impact:** Verhindertes geht in den Wert des Störers bzw. Retters (`feldspielWertFootball`), nie auf den Spielstand.
+- **Bild:** Kamera nah ran, immer nur eine Szene, die anderen treten im Halbkreis zurück, kein großes Band. Der Schiri hält den Ball, beim Gelb eine Karte. Geschubst wird mit dem Körper (keine Angriffs-Bilder mit Schwert oder Bogen).
+- **Zahlen** (`FB_DS`) sind Startwerte; Rangtreue-Probe 28.12.: 0,85 mit und ohne Regel.
+
+## Eiskunstlauf (angeschlossen 28.12., `arena-engine/46-19`)
+
+Läuft mit `dirtySport`; ohne Umschlag bitgleich. Die Kür wird vorab gerechnet, die Szenen auch; die Anzeige spielt sie nur ab.
+
+- **Drei Szenen:** Stoß aufs Eis (vor dem Element eines Läufers, der Gestörte verliert Punkte dieses Elements), Dazwischengehen eines Teamkollegen, Krach in der Kiss-and-Cry-Ecke nach der Wertung (Frust, `20-09`). Daraus wachsen Rangelei und selten ein Duell. Nichts davon läuft über einen Rundenwechsel: die Regie hält die nächste Enthüllung an, bis die Szene gezeigt ist.
+- **Nicht gebaut:** Sachen aufs Eis werfen, Anrempeln beim Einlaufen.
+- **Punkte:** Verlust beim Gestörten, Verhindertes im Impact von Störer bzw. Retter (ganze Punkte), nie auf den Stand. Karten: Jury statt Schiri.
+- **Häufigkeit** (`EIS_DS`, 30 Spiele): 3 gegen 3 je Spiel rund 0,7 Stöße, 0,7 Rangeleien, 0,6 Duelle; 6 gegen 6 rund 1,4 / 0,4 / 0,3. Die Szenen verlängern das Zuschauen um rund 15 bis 45 Sekunden.
+- **Zuschauen höchstens 3 Minuten** (28.12., nur Anzeige, `eisKurzGruppe` in `46-14`, gilt für alle Spielstände): je Auftritt die letzten zwei Elemente je Läufer und jeder Sturz, die ruhigen davor werden im selben Schritt enthüllt. Ganzes Spiel 6 gegen 6: 2:20 bis 2:50 (vorher 5:30).
+- **Krach im Kiss & Cry:** die zwei Streitenden treten im Bild vor die Bande (`eisDsAusDerReihe`).
+- **Messung 28.12.** (rho in einem Spiel, Node-Motor, n=12, Ströme 1337 / 5000000), mit (ohne) Regel: 6 gegen 6 0,88 / 0,89 (0,89 / 0,89), 3 gegen 3 0,85 / 0,77 (0,85 / 0,79), 2 gegen 2 0,56 / 0,47 (0,58 / 0,54, auch ohne Regel unter 0,75). Pp 11,2 (ohne 11,2).
+- Sonden `__arena.eiskunstlaufDirtySport(an, werte)` und `eiskunstlaufDirtySportStand()`.
+
+## Basketball (angeschlossen 28.12., `arena-engine/34-05`, Bild in `61-32`)
+
+Läuft mit `dirtySport`, nicht in Battle of the Disciplines; ohne Umschlag bitgleich.
+
+- **Drei Anlässe:** hartes Foul am Korb (Antwort nach dem Pfiff, ein Mitspieler geht dazwischen), Ellbogen beim Rebound, Frust nach Ballverlusten, die Körbe kosten.
+- **Freiwürfe** warten, solange nach dem Pfiff gerangelt wird (höchstens 18 s). Die Spieluhr steht ohnehin.
+- **Schiri:** Gelb = technisches Foul (ein Freiwurf, Ball bleibt), Rot = unsportliches Foul (zwei Freiwürfe, Ball an den Gefoulten), beim nächsten ruhigen Ball. Körbe bleiben.
+- **Impact:** das erwartbar Verhinderte kommt in den Wert des Störers bzw. Retters (`feldspielWertBasketball`), nie auf den Spielstand.
+- **Bild:** Kamera nah an den beiden, im Bild auf Schlagweite (nur Anzeige, gerechnet bis 2 m), Treffer mit Funke, Verlierer geht zu Boden, Unbeteiligte blass. Fällt währenddessen ein Korb, kommt nur ein Band; kein Kameraschnitt.
+- **Häufigkeit** (`BB_DS`, 40 Spiele, Messfamilie, 6 gegen 6): je Spiel rund 2,5 Fouls mit Antwort, 2,5 Rettungen, 0,8 Rangeleien, 0,5 Duelle, 0,7 Ermahnungen, Frust-Anschreien rund jedes vierte Spiel. `frustFaktor` 2,2, weil Basketball weniger Frust-Anlässe hat als Hockey.
+- Sonden `__arena.basketballDirtySport(an, werte)` und `basketballDirtySportStand()`.
+
+## Takeshi's Castle (angeschlossen 28.12., `arena-engine/63-13`, Bild `61-24`)
+
+Gilt nur mit `takeshiPool="pool"` und `dirtySport="neu"`. Auf dem Weg zwischen zwei Stationen kommen zwei etwa gleichzeitig an, halten an und tragen es aus: **Stören** (Rempler, Gerangel, Duell), **Beschützen** (ein Teamkollege stellt sich dazwischen oder geht selbst los, hilft auf) und **Wut nach dem Sturz** (Frust-Kern). Höchstens zwei Szenen je Rennen, eine je Welle, höchstens eine davon Wut, zusammen höchstens 12 Sekunden (mit Zeitstrafe etwas mehr, gemessen bis 14). Wer stört oder gestört wird, verliert die Zeit; wer dazwischengeht, bekommt sie gutgeschrieben. Gepfiffen wird nur der Stoß von hinten und das Nachtreten.
+
+Zahlen aus 40 Spielen der Kaderfamilie (Häufigkeit 0,7, gesenkt 28.12., weil ein Kader sonst von 0,76 auf im Mittel 0,74 mit Ausreißer 0,70 fiel): rund 1,25 Szenen je Spiel, rund 4 Sekunden länger, höchstens 12. Der schwächste Kader liegt mit der Regel bei 0,74 bis 0,76 über vier Saatensätze (ohne Regel 0,76 bis 0,79). Die Attribut-Abweichung liegt bei Takeshi schon ohne die Regel weit über 25 (43,9, mit Regel 44,4; 24 Läufe); das ist nicht Teil dieses Anschlusses.
+
+## Speed-Schach (angeschlossen 28.12., `arena-engine/46-20`)
+
+- **Szenen:** Wartende lenken ein Brett ab, ein Spieler trickst an der Uhr des Gegners, ein Verlierer wirft das Brett um. Ein Kollege geht dazwischen oder stellt sich zum Duell. Am Brett sieht man Zögern, Fehlgriff und Zeitnot. Höchstens 3 Szenen je Spiel, höchstens 15 Sekunden zusammen.
+- **Wirkung:** Kosten (Zugqualität, Uhr) gehen vor der Brettauswertung in die Züge, das Verhinderte nur bei gezeigter Szene in den Impact. Kern (20-07, 20-08, 61-30) unverändert.
+- **Stempel:** `dirtySport` (nur neue Spiele); Umwerfen zusätzlich nur mit `frust`.
+- **Spielzeit (höchstens 3 Minuten):** ruhige Züge laufen kürzer (`ruhigTakt`), rund 2:47 statt 3:42 samt Szenen. Nur Anzeigezeit, Rechnung unverändert.
+- **Kamera:** nah an das spannendere Brett (das andere als kleine Tafel), bis zu 6 Nahaufnahmen bei Fehlgriff, Zeitnot oder Zögern. Ein umgeworfenes Brett bleibt bis zur nächsten Partie liegen.
+- **Werte:** `SCH_DS` in `46-20`, unerprobte Startwerte.
+
+## Climbing (angeschlossen 28.12., `arena-engine/64-10`, Bild in `65-05`)
+
+Läuft nur mit `dirtySport` im Canyon-Format; ohne den Stempel bitgleich. Der Kern bleibt unverändert: benutzt werden seine Entscheidungen (`dsWille`, `dsChance`, `dsUrteil`, `dsFrustMelde`), die Szenen haben ihre eigene kleine Uhr (kein `dsTakt`).
+
+- **Fingertritt:** nur auf demselben Kletter-Abschnitt, wenn der Gegner direkt darunter hängt. Sitzt er (Tricksen gegen Beschützen), rutscht der andere ab. Wer könnte, es aber nicht tut, „lässt es“ sichtbar. Wandrichter: Ermahnung, Gelb oder Zeitstrafe (hängt 3 Welt-Sekunden).
+- **Seil halten:** rutscht oder stürzt einer, entscheidet der Seilschaftspartner in Reichweite, ob er ins Seil greift (kostet ihn Zeit, der Sturz wird halb so lang, kein Zurückfallen) oder weiterklettert.
+- **Wut:** Faust gegen den Fels, stumm hängen, fluchen oder „jetzt erst recht“, je nach Charakter.
+- **Pause an der Wand:** unter 24 % Kraft. Willpower entscheidet, ob er sich durchbeißt, Awareness, ob er sich nicht übernimmt.
+- **Immer nur eine Szene**, höchstens 6 je Rennen, Ruhe dazwischen. Kamera nah, alle anderen hinter einem dunklen Schleier, Tafel über den Köpfen mit Ausgang.
+- Keine Gutschrift für Helfer in der Zielzeit (die Rangfolge bleibt die Glockenzeit).
+
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)
 
 Chris, 27.12.: „wenn jemand gut spielt, aber der Rest vom Team nicht und man denkt, boah, ich könnte das hier gewinnen, aber wegen euch …“.
 Stempel `formatByDisciplineId.frust="neu"` (Menschen-Teil `frust`, nur neue Spiele, Rückweg `OLY_MENSCHEN_AUS=frust`). Ohne ihn ist alles bitgleich.
-Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey.
+Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Football, Eiskunstlauf, Basketball, Takeshi's Castle.
 
 - **Auslöser** (Frust wächst im Kern, Stufe und Reaktion wie oben):
   - **Allein gelassen:** einer liefert ≥125 % seiner Erwartung, Team und Rest liegen darunter, die Seite führt nicht. Gemessen **gegen die Erwartung** (Eignung), nicht gegen den Stand, sonst rasten schwache Teams ständig aus.
@@ -159,6 +221,20 @@ Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy,
 3. Ziel eines kommenden Streits hält an (`dsErwartet(d,u)`), aufgegebene Spieler gelten als raus (`dsAufgegeben`), der Alleingänger passt nicht mehr (`dsAlleingang`).
 4. Im Bild die Szenen `DS_FRUST_SZENEN` mitzeichnen und die Kamera wie beim Duell auf das Paar (`dsImMittelpunkt(d)`).
 5. Nach dem Spiel liefert `dsNachlese()` die `begegnungen` (Einbau `90-03`, `dsNachleseNeu()` vor dem Bau).
+
+## Wettessen (angeschlossen 27.12., `arena-engine/46-18`)
+
+Läuft nur mit `dirtySport`; ohne den Umschlag ist die Rechnung bitgleich.
+
+- **Wer:** alle essen gleichzeitig. Wer Streit sucht oder einen Mitspieler schützt, isst in der Zeit nicht. Gegenüber liegt die Tafel dazwischen (2,4 m, zu weit für einen Stoß), also läuft der Angreifer um das Tafelende. Wer ausweicht, bleibt sitzen.
+- **Klauen:** über die Tafel nach dem Teller gegenüber greifen (`dsTrick` am Ziel, je Minute höchstens eine Gelegenheit). Gelingt es, fehlen dem Opfer 0,75 Minuten; der Dieb gewinnt nichts.
+- **Kosten:** geholte Würstchen bleiben. Verloren geht nur, was während Szene, Weg, Benommenheit oder Strafe nicht gegessen wird. Zeitstrafe = eine Minute, Rot = kein Essen mehr.
+- **Impact:** das erwartbar Verhinderte (nach der Eignung des Gestörten) kommt in den Leistungswert des Störers bzw. Retters (`MOTOREN.wettessen.wert()`), nie in die Würstchen des Teams. Nichts für gepfiffene Fouls; derselbe gegen denselben 100, 70, 50 %.
+- **Bild:** Szenen laufen auf dem freien Streifen vor der Tafel (hinten würden die Tellerstapel sie verdecken), Unbeteiligte davor werden blass, Kamera-Zoom (Duell vor Rangelei vor Abblocken vor Stoß, sonst Klau-Griff), Schiri am Tafelende mit Karte. Schlag, Fallen und Abblocken kommen aus `scDsRegie` (46-17). Beim Klauen stehen Dieb und Opfer, der Teller wandert. Im Duell kostet jeder Treffer sichtbar Kraft.
+- **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=24, zwei Saatströme, erfundene Charakterwerte 20 bis 90): 6 gegen 6 0,89 / 0,91 (ohne 0,90 / 0,91), 5 gegen 5 0,89 / 0,90 (ohne 0,87 / 0,88), 4 gegen 4 0,87 / 0,82 (ohne 0,82 / 0,84), 3 gegen 3 0,84 / 0,85 (ohne 0,79 / 0,77), 2 gegen 2 0,83 / 0,85 (ohne 0,74 / 0,81). Pp-Abweichung (n=12, Stand vor der Film-Nachbesserung) 8,4 / 10,6.
+- **Szenen je Spiel** (30 Spiele): 6 gegen 6 rund 1,7 Stöße, 0,8 Rangeleien, 0,8 Duelle, 0,3 Klaus, 3,7 Rettungen, 1,4 Karten; 3 gegen 3 rund 3,8 / 1,0 / 0,6 / 0,07 / 2,3 / 1,3.
+- **Kader-Eintrag:** die Bühne legt keine Rohdaten in `kontaktSpielerMap` ab. Der Anschluss sucht den Spieler deshalb im Kader (`SQUAD`/`OPP`), sonst gelten Charakter und Attribute nicht.
+- Sonden `__arena.wettessenDirtySport(an, werte)` und `wettessenDirtySportStand()`.
 
 ## Noch nicht gebaut
 

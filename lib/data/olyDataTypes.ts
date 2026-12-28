@@ -3743,6 +3743,8 @@ export type LeiheVertrag = {
   rueckruf: boolean;
   /** So viele Spieltage der Saison waren beim Beginn schon gewertet. */
   abSpieltag: number;
+  /** Aus dem Ausland geliehen: sein Vertrag dort, zu dem er zurueckkehrt. */
+  ausland?: import("@/lib/schatten/schatten-typen").SchattenVertrag;
 };
 
 /** LEIHE (KM6): Angebote zwischen zwei Menschen, Verlauf und die Laeufe der KI. */
@@ -6201,8 +6203,14 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_LEIHE (28.12., lib/resolve/ausland-leihe.ts): Wechselliste der laufenden Saison. */
+  auslandLeihe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** MINIDM_FALLEN (28.12., lib/resolve/minidm-fallen.ts): Wechselliste der laufenden Saison. */
+  minidmFallen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_FENSTER_PLAN (27.12., lib/resolve/ki-fenster-plan.ts): Wechselliste der laufenden Saison. */
   kiFensterPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** WETTESSEN_GERICHTE (27.12., lib/resolve/wettessen-gerichte.ts): Wechselliste der laufenden Saison. */
+  wettessenGerichte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): Wechselliste der laufenden Saison. */
   dirtySport?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): Wechselliste der laufenden Saison. */

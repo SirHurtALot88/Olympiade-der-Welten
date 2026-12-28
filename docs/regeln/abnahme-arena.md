@@ -287,6 +287,14 @@ Chris, 23.12.: „Dann beim Team Deathmatch sowieso nebeneinander stehen, aber n
 - Rollen wie im TDM (`tdmKoerperRolleVon`), Baustein `arena-engine/82-06-kampf-rollen.js`. Keine Heilung in Mini-DM und Battlefield (nicht gebaut).
 - Stempel `seasonState.kampfRollen` (`lib/resolve/kampf-rollen.ts`), **nur neue Spiele**, Rückweg `OLY_KAMPF_ROLLEN=alt`, Messhebel `window.__arena.kampfRollen("an"|"alt"|null)` bzw. `--rollen=an|alt` in `scripts/miss-{battlefield-pod,mini-dm}-ffa-abnahme.mjs`.
 
+## Mini-DM: Fallen, Schubsen, Warnen, Beute (28.12.)
+
+Chris, 27.12.: „Es ist nicht einfach nur Stopp und die Zahlen gehen hoch, sondern wir simulieren hier ein echtes Wettessen. Das muss dir für alle Disziplinen klar sein.“
+
+- Zwei Stachelplatten: ein Nahkämpfer stößt ein Ziel hinein, das Ziel kann sich fangen oder dagegenhalten, ein Müder tritt selbst hinein. Partner oder Freund warnt bzw. deckt vor dem Finisher. Zweimal je Runde fällt eine Beutekiste, zwei Holer zerren darum.
+- Nur neue Spiele, Stempel `minidmFallen` (`minidmFallenFuer`), Rückweg `OLY_MINIDM_FALLEN=alt`, Umschlag `minidmFallen`, Baustein `arena-engine/82-08-minidm-fallen.js`; braucht die Kampf-Rollen (Orte). TDM unverändert.
+- Messhebel `window.__arena.miniDmFallen("an"|"alt")`, Abnahme `node scripts/miss-mini-dm-ffa-abnahme.mjs 4 --node --rollen=an --fallen=an --pp=2`. Stand 28.12. (vier Events je Gruppe, zwei Ströme): rho je Runde 0,80 (ohne Fallen 0,80), Pp 6,8 und 6,1.
+
 ## Battlefield-Bund: Einnahme unter Gegenwehr, Bündnisse, Verrat (23.12.)
 
 Gilt für den Pod mit fünf Orten (`domination5frei`) ab drei Teams. Baustein `arena-engine/82-07-battlefield-bund.js`, Stellwerte in `BFB_GRUND`.
