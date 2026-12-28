@@ -106,7 +106,10 @@ function startPaket(a: TischAnsicht): TischPaket {
       tausch: basis.tausch ? { playerId: basis.tausch, wert: a.stand.tauschWert ?? 0 } : null,
     };
   }
-  return { abloese: Math.max(0.5, halbe(a.stand.ihr * faktor)), raten: 0, weiterverkauf: 0, bonus: 0, zuschuss: false, tausch: null };
+  // Beim Kauf nie mehr vorschlagen, als ich zahlen darf (Kasse, Vorstand); sonst endet schon der erste Klick in einer Absage.
+  const darf = a.richtung === "kauf" ? Math.min(a.kasseFrei, a.vorstandFrei ?? Infinity) : Infinity;
+  const vorschlag = Math.min(halbe(a.stand.ihr * faktor), Math.floor(darf * 2) / 2);
+  return { abloese: Math.max(0.5, vorschlag), raten: 0, weiterverkauf: 0, bonus: 0, zuschuss: false, tausch: null };
 }
 
 function paketText(a: TischAnsicht, paket: TischPaket, name: (id: string) => string): string {
@@ -131,7 +134,9 @@ function abschlussZeilen(a: TischAnsicht, paket: TischPaket, name: (id: string) 
   const tausch = verkauf ? (a.ihrTausch?.name ?? null) : mein?.tausch ? name(mein.tausch) : null;
   const gesamt = verkauf ? (a.ihrBetrag ?? 0) : (mein?.betrag ?? 0);
   const tauschWert = verkauf ? (a.ihrTausch?.wert ?? 0) : mein?.tausch ? (paket.tausch?.wert ?? 0) : 0;
-  const zeilen: Array<[string, string]> = [["Ablöse", c(Math.max(0, gesamt - tauschWert))], ["Zahlung", ZAHLWEISEN[(verkauf ? a.ihrRaten : mein?.raten) ?? 0] ?? ZAHLWEISEN[0]]];
+  // Beim Verkauf mit Tausch kann ihr Spieler mehr zählen als mein Preis: dann zahle ich drauf, und das muss auf der Karte stehen.
+  const geld: [string, string] = verkauf && gesamt < tauschWert ? ["Du zahlst drauf", c(tauschWert - gesamt)] : ["Ablöse", c(Math.max(0, gesamt - tauschWert))];
+  const zeilen: Array<[string, string]> = [geld, ["Zahlung", ZAHLWEISEN[(verkauf ? a.ihrRaten : mein?.raten) ?? 0] ?? ZAHLWEISEN[0]]];
   if (klauseln?.weiterverkaufProzent) zeilen.push(["Anteil am Weiterverkauf", `${klauseln.weiterverkaufProzent} %`]);
   if (klauseln?.einsatzBonus) zeilen.push([`Bonus nach ${TISCH.bonusEinsaetze} Einsätzen`, c(klauseln.einsatzBonus.betrag)]);
   if (klauseln?.rueckkauf) zeilen.push([verkauf ? "Rückkaufrecht für dich" : `Rückkaufrecht für ${a.gegen.name}`, `zurück für ${c(rueckkaufPreis(rueckkaufBasis(gesamt, klauseln), klauseln.rueckkauf))}, ${klauseln.rueckkauf.sommer === 1 ? "1 Sommer" : "2 Sommer"}`]);
@@ -245,8 +250,11 @@ export function AngebotsTischFenster({
   // Beim Kauf zahlt nie der andere Klub drauf (wie auf dem Server).
   const untergrenze = paket.tausch ? (verkauf ? -paket.tausch.wert + 0.5 : 0) : 0.5;
   const obergrenze = halbe(Math.max(s.ihr * (verkauf ? 2 : 1.5), a.spieler.mwBis * 1.5, paket.abloese, 5));
-  // Schon der sofortige Teil passt nicht in die Kasse: dann lehnt der Server ab, also vorher sagen.
-  const zuTeuer = (verkauf ? -paket.abloese : tischBetrag(paket).sofort - (paket.tausch?.wert ?? 0)) > Math.max(0, a.kasseFrei) + 1e-9;
+  // Schon der sofortige Teil passt nicht in die Kasse oder ins freie Vorstandsbudget: dann lehnt der Server ab, also vorher sagen.
+  const sofortFaellig = verkauf ? -paket.abloese : tischBetrag(paket).sofort - (paket.tausch?.wert ?? 0);
+  const ueberKasse = sofortFaellig > Math.max(0, a.kasseFrei) + 1e-9;
+  const ueberVorstand = !ueberKasse && a.vorstandFrei != null && sofortFaellig > a.vorstandFrei + 1e-9;
+  const zuTeuer = ueberKasse || ueberVorstand;
   const setze = (teil: Partial<TischPaket>) => setPaket((alt) => ({ ...(alt ?? paket), ...teil }));
   // Wie im Mockup: kommt ein Tauschspieler dazu oder geht, gleicht das Bargeld den Wert aus, der Gesamtwert bleibt.
   const setzeTausch = (neu: TischPaket["tausch"]) => {
@@ -342,7 +350,7 @@ export function AngebotsTischFenster({
   ) : (
     <>
       <div className="punkte">
-        {schieber(paket.abloese < 0 ? "Du zahlst drauf" : "Ablöse", paket.abloese, untergrenze, obergrenze, 0.5, " C", (v) => setze({ abloese: halbe(v) }), s.ihr)}
+        {schieber("Ablöse", paket.abloese, untergrenze, obergrenze, 0.5, " C", (v) => setze({ abloese: halbe(v) }), s.ihr, paket.abloese < 0 ? `du zahlst ${c(-paket.abloese)} drauf` : undefined)}
         {werte.ratenErlaubt ? (
           <div className="pkt">
             <div className="pl"><b>Zahlung</b></div>
@@ -412,7 +420,8 @@ export function AngebotsTischFenster({
         <p className="zuteuer" role="status">{tauschKandidat?.name ?? "Dein Spieler"} allein ist ihnen mehr wert, als sie verlangen.</p>
       ) : null}
       {a.warnung && !beendet ? <p className="zuteuer" role="status">{a.warnung}</p> : null}
-      {zuTeuer ? <p className="zuteuer" role="status">Deine freie Kasse ({c(Math.max(0, a.kasseFrei))}) reicht dafür nicht.</p> : null}
+      {ueberKasse ? <p className="zuteuer" role="status">Deine freie Kasse ({c(Math.max(0, a.kasseFrei))}) reicht dafür nicht.</p> : null}
+      {ueberVorstand ? <p className="zuteuer" role="status">Der Vorstand gibt für die Ablöse höchstens {c(Math.max(0, a.vorstandFrei ?? 0))} frei.</p> : null}
       <div className="paket">
         <div><small>Dein Angebot</small><b>{paketText(a, paket, name)}</b></div>
         <div>

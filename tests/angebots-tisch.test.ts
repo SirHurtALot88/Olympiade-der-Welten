@@ -4,7 +4,11 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-const dienst = vi.hoisted(() => ({ preis: { ok: true, richtpreis: 20, marktwert: 18, richtpreisNormal: 20, sicht: null } as Record<string, unknown> }));
+const dienst = vi.hoisted(() => ({ preis: { ok: true, richtpreis: 20, marktwert: 18, richtpreisNormal: 20, sicht: null } as Record<string, unknown>, schild: null as number | null }));
+vi.mock("@/lib/market/transferliste-markt", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ausgeschriebenerPreis: () => dienst.schild,
+}));
 vi.mock("@/lib/market/angebot-preis", () => ({ verkaeuferPreis: () => dienst.preis }));
 vi.mock("@/lib/finance/vorstand-budgetfreigabe", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -215,6 +219,32 @@ describe("Verhandlungstisch: Verkauf an eine KI", () => {
   });
 });
 
+describe("Verhandlungstisch: Scouting-Nebel", () => {
+  it("nennt das Gehalt nur für eigene Spieler", () => {
+    const stand = spielstand({ angebote: [kiAngebot()] });
+    const verkauf = tischAnsicht(stand, "M1", ziel);
+    if (!verkauf.ok) throw new Error(verkauf.grund);
+    expect(verkauf.ansicht.spieler.gehalt).toBe(4);
+    const kauf = tischAnsicht(spielstand(), "M1", { playerId: "p1" });
+    if (!kauf.ok) throw new Error(kauf.grund);
+    expect(kauf.ansicht.spieler.gehalt).toBeNull();
+  });
+});
+
+describe("Verhandlungstisch: Tauschspieler im KI-Angebot", () => {
+  it("nennt ihn nicht, wenn der Käufer ihn nur abgibt und er nicht zu mir kommt", () => {
+    const stand = spielstand({ angebote: [kiAngebot({ tauschAbgangPlayerId: "k4" })] }) as unknown as { seasonState: Record<string, unknown> };
+    const tausch = () => {
+      const r = tischAnsicht(stand as never, "M1", ziel);
+      if (!r.ok) throw new Error(r.grund);
+      return r.ansicht.ihrTausch;
+    };
+    expect(tausch()?.name).toBe("K4");
+    stand.seasonState.kiOhneTausch = stempel();
+    expect(tausch()).toBeNull();
+  });
+});
+
 describe("Verhandlungstisch: Tauschspieler", () => {
   /** Ein Ja zu k4 steht schon fest. */
   const mitJa = (opt: Parameters<typeof spielstand>[0] = {}) =>
@@ -283,6 +313,18 @@ describe("Verhandlungstisch: Kauf von einer KI", () => {
     if (angebot.status === "gegenforderung") {
       expect(angebot.tisch.punkte).toBe(TISCH.punkte - preis.preis);
       expect(angebot.gegenBetrag).toBeGreaterThanOrEqual(17);
+    }
+  });
+
+  it("steht er zum Preis in der Liste, fordert der Tisch nicht mehr als diesen Preis und nimmt ihn an", () => {
+    dienst.schild = 15;
+    try {
+      const a = tischAnsicht(spielstand(), "M1", kauf);
+      expect(a.ok && a.ansicht.stand.ihr).toBe(15);
+      const r = tischZug(spielstand(), "M1", kauf, { art: "legen", paket: paket(15) });
+      expect(r.ok && angebote(r.gameState)[0]!.status).toBe("angenommen");
+    } finally {
+      dienst.schild = null;
     }
   });
 

@@ -20,6 +20,7 @@ import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
 import {
   kasseFreiFuerKauf,
+  vorstandAbloeseFrei,
   ANGEBOT_FRIST_ABSCHLUESSE,
   ANGEBOT_MAX_VIELFACHES_MW,
   angebotVorgangAktiv,
@@ -70,6 +71,12 @@ import { kaufAntwortDesSpielers } from "@/lib/market/transfermarkt-local-service
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { angebotsTischAktivFuer } from "@/lib/resolve/angebots-tisch";
+import { listenAnnahmeAb } from "@/lib/market/ki-markt-annahme";
+import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
+import { ausgeschriebenerPreis } from "@/lib/market/transferliste-markt";
+import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
+import { kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 const halbe = (wert: number) => Math.round(wert * 2) / 2;
@@ -205,6 +212,15 @@ function tauschWertAnzeige(gameState: GameState, lage: Lage, playerId: string, g
   const marktwert = marktwertFuer(gameState, spieler);
   if (!anzeige || anzeige.exakt || !(marktwert > 0)) return { wert, genau: true };
   return { wert: Math.max(0.5, halbe(((anzeige.von + anzeige.bis) / 2) * (wert / marktwert))), genau: false };
+}
+
+/**
+ * Kommt der Tauschspieler eines Angebots wirklich zu mir? Am Tisch ausgehandelt ja. Ein KI-Angebot traegt den Namen auch, wenn der
+ * Kaeufer den Spieler nur abgibt, um Platz zu schaffen (`ki-tausch-ausfuehrung.ts`: bei OHNE TAUSCH nie, bei MEHR_WECHSEL nie an einen Menschen).
+ */
+function tauschKommtZuMir(gameState: GameState, meinTeamId: string, angebot: AngebotVorgangRecord): boolean {
+  if (angebot.tisch?.tauschWert != null) return true;
+  return !kiOhneTauschAktivFuer(gameState) && (!mehrWechselAktivFuer(gameState) || istKiTeam(gameState, meinTeamId));
 }
 
 /** Warum der Spieler nicht zu diesem Klub will, sonst `null`. */
@@ -358,7 +374,12 @@ function ihrGebot(gameState: GameState, lage: Lage): { betrag: number; sofort: n
 /** Die Forderung der Gegenseite vor dem ersten Gebot beim Kauf: ihr Wunschpreis, wie ich ihn sehe (Nebel). */
 function wunschWert(gameState: GameState, lage: Lage): number | null {
   const wunsch = verschleiereWunsch(gameState, lage.meinTeamId, lage.playerId, verhandlungsWunschFuer(gameState, lage.meinTeamId, lage.playerId, null));
-  return wunsch.ok ? wunsch.richtpreis : null;
+  const wert = wunsch.ok ? wunsch.richtpreis : null;
+  const schild = ausgeschriebenerPreis(gameState, lage.verkaeuferTeamId, lage.playerId);
+  if (schild == null) return wert;
+  // Ausgeschrieben (Transferliste, „Zu haben“): der Tisch fordert nie mehr als den Preis, den die Karte nennt und zu dem der Server annimmt.
+  const ab = zuHabenAktivFuer(gameState) ? Math.ceil(listenAnnahmeAb(gameState, lage.verkaeuferTeamId, lage.playerId, schild) * 10 - 1e-6) / 10 : schild;
+  return wert == null ? ab : Math.min(wert, ab);
 }
 
 function startStand(gameState: GameState, lage: Lage): AngebotTischStand | null {
@@ -428,7 +449,8 @@ export function tischAnsicht(gameState: GameState, meinTeamId: string, ziel: Tis
       mwVon: mw.von,
       mwBis: mw.bis,
       vertrag: r?.contractLength ?? null,
-      gehalt: r?.salary ?? null,
+      // Scouting-Nebel: das Gehalt fremder Spieler bleibt verdeckt, wie im Profil.
+      gehalt: r?.teamId === meinTeamId ? (r.salary ?? null) : null,
     };
   };
   const team = (id: string) => {
@@ -476,13 +498,15 @@ export function tischAnsicht(gameState: GameState, meinTeamId: string, ziel: Tis
       ihrRaten: gebot?.raten ?? 0,
       ihrKlauseln: lage.richtung === "verkauf" ? (angebot?.klauseln ?? null) : null,
       ihrRueckkauf: lage.richtung === "kauf" ? (angebot?.gegenRueckkauf ?? null) : null,
-      ihrTausch: lage.richtung === "verkauf" && angebot?.tauschAbgangPlayerId ? { ...person(angebot.tauschAbgangPlayerId), wert: stand.tauschWert ?? 0 } : null,
+      ihrTausch: lage.richtung === "verkauf" && angebot?.tauschAbgangPlayerId && tauschKommtZuMir(gameState, meinTeamId, angebot) ? { ...person(angebot.tauschAbgangPlayerId), wert: stand.tauschWert ?? 0 } : null,
       meinPaket: angebot && lage.richtung === "kauf" ? { betrag: angebot.betrag, raten: angebot.raten ?? 0, klauseln: angebot.klauseln ?? null, tausch: angebot.tauschAbgangPlayerId ?? null } : null,
       werte,
       bieter,
       kandidaten,
       zuschuss: zuschussLage(gameState, lage),
       kasseFrei: kasseFreiFuerKauf(gameState, meinTeamId, lage.richtung === "kauf" && angebot && angebotLebt(angebot) ? angebot.reserviert : 0),
+      /** So viel gibt der Vorstand in dieser Saison für die Ablöse frei; `null` ohne Deckel oder beim Verkauf. */
+      vorstandFrei: lage.richtung === "kauf" ? vorstandAbloeseFrei(gameState, meinTeamId) : null,
       gefragt: stand.gefragtRunde === stand.runde,
       fragePreis: tischFragePreis(stand.fragen),
       warnung: wortbruchWarnung(gameState, meinTeamId, lage.gegenueberTeamId, lage.playerId, lage.richtung),

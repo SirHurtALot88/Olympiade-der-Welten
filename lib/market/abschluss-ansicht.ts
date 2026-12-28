@@ -2,6 +2,7 @@
  * ABSCHLUSS-BESTÄTIGUNG: was die Karte „X hat zugestimmt“ zeigt. Spieler mit den erlaubten Spannen (fremde nie genau), Geld, Gehalt, Vertragsende,
  * Kasse und Kader danach, Zeitpunkt des Wechsels. Nur Lesen und Rechnen (Server, die Karte fragt `/api/transfermarkt/abschluss`).
  */
+import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { laufzeitAuswahlText, naechsteSaisonNummer } from "@/lib/contracts/vertragsende";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
@@ -48,6 +49,8 @@ export type AbschlussAnsicht = AbschlussProfil & {
 function fensterWann(gameState: GameState): { text: string; naechsteSaison: boolean } {
   if (istMittelFensterOffen(gameState)) return { text: "sofort", naechsteSaison: false };
   if (istWechselFensterOffen(gameState)) return { text: "sofort", naechsteSaison: false };
+  // Marktwoche: der Wechsel läuft am Ende der Runde (dieselbe Antwort wie auf der Angebotskarte).
+  if (marktRundeVon(gameState) != null) return { text: "am Ende dieser Runde", naechsteSaison: false };
   const fenster = naechstesKaufFenster(gameState);
   return { text: fenster ? VORMERK_FENSTER_ZU[fenster] : "im nächsten Fenster", naechsteSaison: fenster === "wechsel" };
 }
