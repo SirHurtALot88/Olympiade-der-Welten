@@ -152,6 +152,7 @@ export function wunschBehoben(gameState: GameState, playerId: string, teamId: st
   const stand = gameState.playerMoraleState?.find((z) => z.playerId === playerId && z.teamId === teamId);
   const player = gameState.players?.find((p) => p.id === playerId);
   if (!stand || !player) return false;
+  if (gameState.seasonState.wechselWuensche?.some((w) => w.beschwerde && w.seit != null && w.playerId === playerId && w.teamId === teamId)) return false;
   // Wie `wunschErholung` (wechsel-pflege), hier inline, damit kein Import-Kreis entsteht.
   const erholung = menschenTeilAktiv(gameState, "wechsel-pflege") ? 4 : MORAL_VERHALTEN_ZAHLEN.wunsch.erholung;
   return stand.morale >= wunschSchwelle(player) + erholung;

@@ -155,14 +155,16 @@ export function baueKartenInhalt(input: {
     if (!eintrag) return null;
     // Eine Rollenwahl hat bis zu sechs Antworten: die gehoert ins Postfach, nicht auf vier Knoepfe einer Karte.
     const rollenWahl = eintrag.katalogNr === "S90";
-    const optionen = rollenWahl ? [] : gemischteOptionen(eintrag.id, eintrag.optionen ?? []);
+    // GESPRAECH_ZWEI: fuenf Antworten sind moeglich, auch die gehoeren ins Postfach.
+    const insPostfach = rollenWahl || eintrag.katalogNr === "S91";
+    const optionen = insPostfach ? [] : gemischteOptionen(eintrag.id, eintrag.optionen ?? []);
     return {
       karte,
       kategorie,
       titel: eintrag.titel,
       satz: textVorDerWahl((eintrag.text ?? []).join(" ")),
       bild: frei(spielerBild(gameState, karte.playerId)) ?? frei(teamBild(gameState, teamId)) ?? zeichen(karte.bereich === "mannschaft" ? "K" : "V"),
-      aktionen: rollenWahl ? [{ id: "ansehen", label: "Rolle wählen", art: "postfach" as const, item }] : optionen.slice(0, 4).map((option) => {
+      aktionen: insPostfach ? [{ id: "ansehen", label: rollenWahl ? "Rolle wählen" : "Antworten", art: "postfach" as const, item }] : optionen.slice(0, 4).map((option) => {
         const marken = markenVorDerWahl(wirkungFuer(gameState, eintrag, option)).map((m) => m.text);
         const bezahlbar = istBezahlbar(gameState, teamId, option);
         return {

@@ -5925,7 +5925,7 @@ export type AnspracheEintrag = {
   moral: number;
   formziel?: number;
   /** M8: was mit dieser Ansprache zugesagt wurde (die Zusage selbst steht im Ereignisbuch). */
-  versprechen?: "einsaetze" | "rolle" | "vertrag";
+  versprechen?: "einsaetze" | "rolle" | "vertrag" | "gebaeude";
 };
 
 export type AnsageMut = "sicher" | "offen" | "mutig";
@@ -5949,7 +5949,8 @@ export type AnsageEintrag = {
 export type FormwocheEintrag = { seasonId: string; matchdayId: string; teamId: string; playerId: string };
 
 /** M9b: `tief` = Spieltage in Folge unter der Schwelle; `seit` ("seasonId:matchdayId") = der Wechselwunsch ist offen. */
-export type WechselwunschEintrag = { playerId: string; teamId: string; tief: number; seit: string | null };
+/** `beschwerde` (Teil "gespraech-zwei"): aus einem geplatzten Gespraech ("offen") oder still umgesehen ("heimlich"); gehoert `lib/morale/beschwerde.ts`. */
+export type WechselwunschEintrag = { playerId: string; teamId: string; tief: number; seit: string | null; beschwerde?: "offen" | "heimlich" };
 
 export type KarriereVorzeichen = {
   seasonId: string;

@@ -45,6 +45,8 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
       return f.sperren ? { text: `${f.wer}: abgesperrt, ohne Wirkung`, ton: "m" } : { text: `${f.wer}: Zustand ${vz(f.punkte)}`, ton: f.punkte > 0 ? "p" : "m" };
     case "wette":
     case "rolle":
+    case "gehalt":
+    case "versprechen":
       return { text: f.satz, ton: "n" };
     case "zusage":
       if (f.kabine?.art === "getrennt") return { text: `Zusage: ${f.spieltage} Spieltage nicht mit ${f.kabine.partner} in derselben Disziplin (gebrochen Moral ${vz(f.gebrochen)})`, ton: "n" };
