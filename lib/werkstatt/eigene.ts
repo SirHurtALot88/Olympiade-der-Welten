@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { ladeWerkstatt, leseVorschlagsDateien, schnittDer, schreibeJsonSicher, standDatei } from "@/lib/werkstatt/ablage";
 import { freigabeBildPfad, leseFreigaben, zuruecknehmen } from "@/lib/werkstatt/freigabe-ablage";
 import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
-import { pruefeName } from "@/lib/werkstatt/namen";
+import { pruefeName, vergleicheNamen } from "@/lib/werkstatt/namen";
 import { fehlendeAngaben, pruefeWerte } from "@/lib/werkstatt/pruefung";
 import {
   WERKSTATT_ATTRIBUTE,
@@ -40,7 +40,7 @@ type Figur = {
   bild: { stempel: number; ausschnitt: WerkstattAusschnitt } | null;
   geloeschtAm?: string;
   /** Nur bei direkt abgelegten Figuren (`direkt.ts`): was zuletzt über die Schnittstelle kam. Weicht `werte` davon ab, hat Chris verstellt. */
-  direkt?: { name: string; werte: WerkstattWerte };
+  direkt?: { name: string; werte: WerkstattWerte; bild?: { quelle: string; stempel: number } };
   /** Begleittexte zur Figur (Bild-Prompt, Ort, Beziehungen …), nur über die Schnittstelle. */
   mappe?: Mappe;
 };
@@ -205,7 +205,9 @@ export const DIREKT_OFFEN_HOECHSTENS = 100;
 export function legeDirektAb(eingabe: { id?: string; name?: string; werte: Partial<WerkstattWerte>; mappe: Mappe }): DirektErgebnis {
   const ablage = lese();
   const { name } = eingabe;
-  let id = eingabe.id;
+  // Gleicher Name einer eigenen Figur heißt: dieselbe Figur ergänzen, nie doppeln.
+  let id = eingabe.id ?? (name ? Object.entries(ablage.figuren).find(([, f]) => !f.geloeschtAm && f.name && vergleicheNamen(name, f.name) === "gleich")?.[0] : undefined);
+  const neu = id === undefined;
   let figur: Figur;
   if (id !== undefined) {
     const vorhanden = lebend(ablage, id);
@@ -241,7 +243,7 @@ export function legeDirektAb(eingabe: { id?: string; name?: string; werte: Parti
     if (figur.name === basis.name) neuerName = basisName = name;
     else if (figur.name !== name) behalten.unshift("name");
   }
-  const fehler = pruefeWerte(gemischt.werte, werkstattListen(), { entwurf: eingabe.id !== undefined });
+  const fehler = pruefeWerte(gemischt.werte, werkstattListen(), { entwurf: !neu });
   const namen = namensTreffer(ablage, id, neuerName);
   if (namen.vergeben.length) {
     const eigene = Object.entries(ablage.figuren).find(([k, f]) => k !== id && !f.geloeschtAm && f.name && namen.vergeben.includes(f.name));
@@ -251,14 +253,14 @@ export function legeDirektAb(eingabe: { id?: string; name?: string; werte: Parti
 
   const mappe: Mappe = { ...figur.mappe };
   for (const [k, wert] of Object.entries(eingabe.mappe)) Object.assign(mappe, { [k]: wert });
-  Object.assign(figur, { name: neuerName, werte: gemischt.werte, direkt: { name: basisName, werte: gemischt.basis }, mappe, am: new Date().toISOString() });
+  Object.assign(figur, { name: neuerName, werte: gemischt.werte, direkt: { ...figur.direkt, name: basisName, werte: gemischt.basis }, mappe, am: new Date().toISOString() });
   ablage.figuren[id] = figur;
   schreibe(ablage);
   return {
     ok: true,
     id,
     name: neuerName,
-    neu: eingabe.id === undefined,
+    neu,
     behalten,
     hinweise: namen.verwandt.length ? [`Gemeinsames Wort im Namen mit ${namen.verwandt.slice(0, 4).join(", ")}`] : [],
   };
@@ -358,26 +360,53 @@ async function schneideGesicht(id: string, a: WerkstattAusschnitt) {
   await sharp(gross).extract({ left, top, width: kante, height: kante }).resize(160, 160).jpeg({ quality: 88 }).toFile(bildPfad(id, "-klein"));
 }
 
+/** Nur echtes JPG, PNG oder WebP (am Inhalt erkannt), neu kodiert ins Quadrat; sonst null. */
+export async function liesBild(daten: Buffer): Promise<{ format: "jpeg" | "png" | "webp"; quadrat: Buffer } | null> {
+  if (daten.length === 0 || daten.length > BILD_HOECHSTENS_BYTES) return null;
+  try {
+    const bild = sharp(daten, { limitInputPixels: 60_000_000 });
+    const meta = await bild.metadata();
+    const format = meta.format as "jpeg" | "png" | "webp";
+    if (!["jpeg", "png", "webp"].includes(format) || !meta.width || !meta.height) return null;
+    const seite = Math.min(1200, Math.max(meta.width, meta.height));
+    const quadrat = await bild.rotate().resize(seite, seite, { fit: "contain", background: HINTERGRUND }).flatten({ background: HINTERGRUND }).jpeg({ quality: 90 }).toBuffer();
+    return { format, quadrat };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Bild aus der Schnittstelle. Hat Chris selbst hochgeladen oder das Gesicht neu gewählt (anderer Stempel), bleibt seins.
+ * Dasselbe Bild noch einmal ändert nichts.
+ */
+export async function speichereDirektBild(id: string, daten: Buffer, ausschnitt: WerkstattAusschnitt | null): Promise<"gespeichert" | "unveraendert" | "behalten"> {
+  const quelle = createHash("sha256").update(daten).update(JSON.stringify(ausschnitt)).digest("hex");
+  const figur = lebend(lese(), id);
+  if (!figur) return "behalten";
+  if (figur.bild && figur.bild.stempel !== figur.direkt?.bild?.stempel) return "behalten";
+  if (figur.bild && figur.direkt?.bild?.quelle === quelle) return "unveraendert";
+  if (!(await speichereBild(id, daten)).ok) return "behalten";
+  if (ausschnitt) await setzeAusschnitt(id, ausschnitt);
+  const ablage = lese();
+  const neu = lebend(ablage, id);
+  if (neu?.bild && neu.direkt) {
+    neu.direkt.bild = { quelle, stempel: neu.bild.stempel };
+    schreibe(ablage);
+  }
+  return "gespeichert";
+}
+
 /**
  * Nimmt JPG, PNG oder WebP an. Gespeichert werden das Original unverändert, das ganze Bild im Quadrat
  * (höchstens 1200, nichts wird abgeschnitten), die Spielgröße 400 und der Gesichtsausschnitt 160.
  */
 export async function speichereBild(id: string, daten: Buffer): Promise<EigenErgebnis> {
   if (!lebend(lese(), id)) return { ok: false, status: 404, fehler: ["Figur nicht gefunden"] };
-  const keinBild: EigenErgebnis = { ok: false, status: 400, fehler: ["Das ist kein lesbares Bild (JPG, PNG oder WebP)"] };
   if (daten.length === 0 || daten.length > BILD_HOECHSTENS_BYTES) return { ok: false, status: 400, fehler: ["Bild: höchstens 20 MB"] };
-  let format: string;
-  let quadrat: Buffer;
-  try {
-    const bild = sharp(daten, { limitInputPixels: 60_000_000 });
-    const meta = await bild.metadata();
-    format = meta.format ?? "";
-    if (!["jpeg", "png", "webp"].includes(format) || !meta.width || !meta.height) return keinBild;
-    const seite = Math.min(1200, Math.max(meta.width, meta.height));
-    quadrat = await bild.rotate().resize(seite, seite, { fit: "contain", background: HINTERGRUND }).flatten({ background: HINTERGRUND }).jpeg({ quality: 90 }).toBuffer();
-  } catch {
-    return keinBild;
-  }
+  const gelesen = await liesBild(daten);
+  if (!gelesen) return { ok: false, status: 400, fehler: ["Das ist kein lesbares Bild (JPG, PNG oder WebP)"] };
+  const { format, quadrat } = gelesen;
   const stempel = Date.now();
   fs.mkdirSync(bilderOrdner(), { recursive: true });
   fs.writeFileSync(path.join(bilderOrdner(), `${id}-original-${stempel}.${format === "jpeg" ? "jpg" : format}`), daten);

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { apiBrauchtAnmeldung } from "@/proxy";
@@ -11,7 +12,7 @@ process.env.OLY_APP_SQLITE_PATH = path.join(ordner, "oly.sqlite");
 
 const { POST } = await import("@/app/api/werkstatt/direkt/route");
 const { erzeugeSchluessel } = await import("@/lib/werkstatt/direkt-schluessel");
-const { aendereEigene, ladeAlles, loescheEigene } = await import("@/lib/werkstatt/eigene");
+const { aendereEigene, ladeAlles, loescheEigene, speichereBild } = await import("@/lib/werkstatt/eigene");
 
 const figur = {
   format: 1,
@@ -33,7 +34,7 @@ const figur = {
 let schluessel = "";
 const ruf = async (daten: unknown, kopf: string | null = schluessel) => {
   const res = await POST(new Request("http://x/api/werkstatt/direkt", { method: "POST", headers: kopf ? { "x-werkstatt-schluessel": kopf } : {}, body: typeof daten === "string" ? daten : JSON.stringify(daten) }));
-  return { status: res.status, json: (await res.json()) as { ok: boolean; id: string; neu: boolean; behalten: string[]; fehler: string[] } };
+  return { status: res.status, json: (await res.json()) as { ok: boolean; id: string; neu: boolean; behalten: string[]; fehler: string[]; bild?: string } };
 };
 const eintrag = (id: string) => ladeAlles().eintraege.find((e) => e.id === id)!;
 
@@ -70,9 +71,9 @@ describe("Werkstatt direkt", () => {
       expect((await ruf({ ...figur, name: "Anders Niemand", bildPrompt: undefined })).json.fehler.join()).toContain("bildPrompt");
       expect((await ruf({ ...figur, status: "geprueft" })).status).toBe(400);
       expect((await ruf({ ...figur, freigabe: true })).json.fehler.join()).toContain("freigabe");
-      expect((await ruf(figur)).json.fehler.join()).toContain(id);
+      expect((await ruf({ ...figur, name: "Zwirbel Quastenhutt" })).json.fehler.join()).toContain(id);
       expect((await ruf("kein json")).status).toBe(400);
-      expect((await ruf("x".repeat(40_000))).status).toBe(413);
+      expect((await ruf({ ...figur, originalText: "x".repeat(40_000) })).status).toBe(413);
     });
 
     it("ergänzt, ohne Chris' verstellte Werte zu überschreiben", async () => {
@@ -85,6 +86,19 @@ describe("Werkstatt direkt", () => {
       // Auch beim zweiten Mal bleibt Chris' Wert stehen.
       await ruf({ id, attributes: { speed: 10 } });
       expect(eintrag(id).werte.attributes.speed).toBe(77);
+    });
+
+    it("nimmt das Bild mit, ergänzt beim gleichen Namen und lässt Chris' Bild stehen", async () => {
+      const malen = async (r: number) => (await sharp({ create: { width: 64, height: 64, channels: 3, background: { r, g: 0, b: 0 } } }).png().toBuffer());
+      const mit = async (r: number) => ({ ...figur, bildBase64: (await malen(r)).toString("base64"), bildAusschnitt: { x: 0.1, y: 0.1, kante: 0.5 } });
+      expect((await ruf({ ...figur, bildBase64: Buffer.from("<svg/>").toString("base64") })).status).toBe(400);
+      expect((await ruf(await mit(10))).json).toMatchObject({ id, neu: false, bild: "gespeichert" });
+      expect(eintrag(id).eigen!.ausschnitt).toEqual({ x: 0.1, y: 0.1, kante: 0.5 });
+      expect((await ruf(await mit(10))).json.bild).toBe("unveraendert");
+      expect((await ruf(await mit(200))).json.bild).toBe("gespeichert");
+      await speichereBild(id, await malen(99));
+      expect((await ruf(await mit(10))).json.bild).toBe("behalten");
+      expect(ladeAlles().eintraege.filter((e) => e.name === figur.name)).toHaveLength(1);
     });
 
     it("rührt geprüfte, gelöschte und fremde Figuren nicht an", async () => {

@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { DIREKT_HOECHSTENS_BYTES, legeAusDatenAb } from "@/lib/werkstatt/direkt";
+import { DIREKT_HOECHSTENS_BYTES, DIREKT_MIT_BILD_HOECHSTENS_BYTES, legeAusDatenAb } from "@/lib/werkstatt/direkt";
 import { DIREKT_KOPFZEILE, schluesselGueltig, schluesselStand } from "@/lib/werkstatt/direkt-schluessel";
 
 /** Je 10 Minuten; falsche Schlüssel zählen getrennt, damit sie den richtigen nicht aussperren. */
@@ -28,18 +28,20 @@ export async function POST(request: Request) {
     return zuViele("falsch") ? antwort(429, "Zu viele Versuche, in 10 Minuten noch einmal.") : antwort(401, "Schlüssel fehlt oder stimmt nicht.");
   }
   if (zuViele("richtig")) return antwort(429, "Zu viele Anfragen, in 10 Minuten noch einmal.");
-  const zuGross = antwort(413, `Höchstens ${DIREKT_HOECHSTENS_BYTES / 1024} KB je Figur.`);
-  if (Number(request.headers.get("content-length") ?? 0) > DIREKT_HOECHSTENS_BYTES) return zuGross;
+  const zuGross = antwort(413, `Zu groß: ${DIREKT_HOECHSTENS_BYTES / 1024} KB Daten je Figur, dazu ein Bild bis 20 MB.`);
+  if (Number(request.headers.get("content-length") ?? 0) > DIREKT_MIT_BILD_HOECHSTENS_BYTES) return zuGross;
   const roh = Buffer.from(await request.arrayBuffer());
-  if (roh.length > DIREKT_HOECHSTENS_BYTES) return zuGross;
+  if (roh.length > DIREKT_MIT_BILD_HOECHSTENS_BYTES) return zuGross;
   let daten: unknown;
   try {
     daten = JSON.parse(roh.toString("utf8"));
   } catch {
     return antwort(400, "Das ist kein gültiges JSON.");
   }
+  const ohneBild = daten && typeof daten === "object" ? { ...daten, bildBase64: undefined } : daten;
+  if (Buffer.byteLength(JSON.stringify(ohneBild)) > DIREKT_HOECHSTENS_BYTES) return zuGross;
   try {
-    const ergebnis = legeAusDatenAb(daten);
+    const ergebnis = await legeAusDatenAb(daten);
     return NextResponse.json(ergebnis, { status: ergebnis.ok ? 200 : ergebnis.status });
   } catch (grund) {
     console.error("werkstatt_direkt_fehlgeschlagen", grund);

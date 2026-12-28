@@ -69,6 +69,7 @@ Chris, 29.12.: „dass er mir dann das in der Werkstatt ablegt, mir ein Bildprom
 - Kann nur: eigene Figur „zur Prüfung“ anlegen (Ablage `eigene.json`), oder mit `id` eine solche ergänzen. Von Chris verstellte Felder bleiben (Antwort `behalten`). Geprüfte, zurückgestellte, freigeschaltete, gelöschte Figuren, vorhandene Spieler und Spielstände erreicht sie nicht.
 - Der Server prüft selbst: Pflichtfelder (Name, Rasse, Geschlecht, Unterklasse, Eigenschaft, 12 Werte, Bild-Prompt), Werte 1 bis 99, nur unsere Listen, Name nicht doppelt (`lib/werkstatt/direkt.ts`). Keine Textbelege.
 - Reserve für Chris: „Aus Text einfügen“ in der Warteschlange, dieselbe Prüfung.
+- Bild im selben Aufruf: `bildBase64` (JPG, PNG, WebP bis 20 MB) und `bildAusschnitt`. Gleicher Name wie eine eigene Figur ergänzt sie. Selbst hochgeladene Bilder und neu gewählte Gesichter bleiben.
 
 ## Freischalten
 

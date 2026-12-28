@@ -3,18 +3,20 @@
  * prüft die Form und gibt an `legeDirektAb` weiter (Listen, Grenzen, Name). Ersetzt für neue Figuren PR und CI.
  * Benutzt von der Schnittstelle `/api/werkstatt/direkt` (Schlüssel) und vom Feld „Aus Text einfügen“ (Chris).
  */
-import { legeDirektAb, type DirektErgebnis, type Mappe } from "@/lib/werkstatt/eigene";
+import { BILD_HOECHSTENS_BYTES, legeDirektAb, liesBild, speichereDirektBild, type DirektErgebnis, type Mappe } from "@/lib/werkstatt/eigene";
 import { startAusWunsch } from "@/lib/werkstatt/ablage";
 import { werkstattBestand } from "@/lib/werkstatt/listen";
 import { PERSOENLICHKEITS_WERTE } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
-import { WERKSTATT_ATTRIBUTE, type WerkstattVorschlagDatei, type WerkstattWerte } from "@/lib/werkstatt/typen";
+import { WERKSTATT_ATTRIBUTE, type WerkstattAusschnitt, type WerkstattVorschlagDatei, type WerkstattWerte } from "@/lib/werkstatt/typen";
 
+/** Die Daten ohne Bild; das Bild (base64 in `bildBase64`) darf so groß sein wie beim Hochladen von Hand. */
 export const DIREKT_HOECHSTENS_BYTES = 32 * 1024;
+export const DIREKT_MIT_BILD_HOECHSTENS_BYTES = Math.ceil(BILD_HOECHSTENS_BYTES / 3) * 4 + DIREKT_HOECHSTENS_BYTES;
 
 const WERTE_FELDER = ["race", "alignment", "gender", "height", "subclasses", "traitsPositive", "traitsNegative", "attributes", "kurztext", "kurzzeile", "persoenlichkeit", "start"] as const;
 const MAPPEN_FELDER = ["von", "wunsch", "bildPrompt", "originalText", "ort", "beziehungen", "persoenlichkeitGrund", "vergleich", "unsicher"] as const;
 /** Felder aus dem Rezept, die hier niemand braucht. Alles andere ist ein Tippfehler und wird gemeldet. */
-const EGAL = new Set(["format", "bild", "original", "belege", "stufen", "stufenVon", "uebersetzt", "abgeleitet", "berechnet", "bildDatei", "bildSpiel", "bildKlein", "bildAusschnitt", "className", "nameRamona", "nameGrund", "status", "id", "name", "alter"]);
+const EGAL = new Set(["format", "bild", "original", "belege", "stufen", "stufenVon", "uebersetzt", "abgeleitet", "berechnet", "bildDatei", "bildSpiel", "bildKlein", "bildBase64", "bildAusschnitt", "className", "nameRamona", "nameGrund", "status", "id", "name", "alter"]);
 const STUFEN = new Set(["bund", "freund", "bekannter", "reibung", "rivale", "erzfeind"]);
 const PROMPT_MINDESTENS = 80;
 
@@ -35,7 +37,7 @@ const MAPPEN_PRUEFUNG: Record<(typeof MAPPEN_FELDER)[number], (x: unknown) => bo
   unsicher: (x) => Array.isArray(x) && x.length <= 3 && x.every((s) => text(s, 400)),
 };
 
-export function legeAusDatenAb(daten: unknown): DirektErgebnis {
+export async function legeAusDatenAb(daten: unknown): Promise<DirektErgebnis & { bild?: "gespeichert" | "unveraendert" | "behalten" }> {
   const nein = (...fehler: string[]): DirektErgebnis => ({ ok: false, status: 400, fehler });
   if (!objekt(daten)) return nein("Erwartet wird ein JSON-Objekt mit den Feldern aus dem Werkstatt-Rezept.");
   const unbekannt = Object.keys(daten).filter((k) => !EGAL.has(k) && !(WERTE_FELDER as readonly string[]).includes(k) && !(MAPPEN_FELDER as readonly string[]).includes(k));
@@ -75,7 +77,24 @@ export function legeAusDatenAb(daten: unknown): DirektErgebnis {
   const start = werte.start ?? startAusWunsch((daten.wunsch ?? (daten.alter === undefined ? undefined : { alter: daten.alter })) as WerkstattVorschlagDatei["wunsch"]);
   if (start) werte.start = start;
 
-  return legeDirektAb({ id: daten.id as string | undefined, name, werte: werte as Partial<WerkstattWerte>, mappe: mappe as Mappe });
+  // Das Bild wird geprüft, bevor irgendetwas gespeichert wird.
+  let bild: Buffer | null = null;
+  let ausschnitt: WerkstattAusschnitt | null = null;
+  if (daten.bildBase64 !== undefined) {
+    if (typeof daten.bildBase64 !== "string") return nein("bildBase64 muss Text sein");
+    bild = Buffer.from(daten.bildBase64, "base64");
+    if (!(await liesBild(bild))) return nein("Das Bild ist kein lesbares JPG, PNG oder WebP bis 20 MB");
+    if (daten.bildAusschnitt !== undefined) {
+      const a = daten.bildAusschnitt as Partial<WerkstattAusschnitt>;
+      const anteil = (n: unknown): n is number => typeof n === "number" && n >= 0 && n <= 1;
+      if (!objekt(daten.bildAusschnitt) || !anteil(a.x) || !anteil(a.y) || !anteil(a.kante) || a.kante < 0.05) return nein("bildAusschnitt: x, y, kante als Anteile von 0 bis 1");
+      ausschnitt = { x: a.x, y: a.y, kante: a.kante };
+    }
+  }
+
+  const ergebnis = legeDirektAb({ id: daten.id as string | undefined, name, werte: werte as Partial<WerkstattWerte>, mappe: mappe as Mappe });
+  if (!ergebnis.ok || !bild) return ergebnis;
+  return { ...ergebnis, bild: await speichereDirektBild(ergebnis.id, bild, ausschnitt) };
 }
 
 /** Für das Textfeld: JSON, auch mit den ```-Zeilen drumherum, die beim Kopieren aus dem Chat mitkommen. */

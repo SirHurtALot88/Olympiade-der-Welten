@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, fehler: ["Das lässt sich nicht lesen. Bitte den ganzen Block von { bis } kopieren."] }, { status: 400 });
   }
   try {
-    const ergebnis = legeAusDatenAb(daten);
+    const ergebnis = await legeAusDatenAb(daten);
     return NextResponse.json(ergebnis, { status: ergebnis.ok ? 200 : ergebnis.status });
   } catch (grund) {
     console.error("werkstatt_einfuegen_fehlgeschlagen", grund);
