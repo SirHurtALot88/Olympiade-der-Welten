@@ -1567,7 +1567,7 @@ export default function EinsatzlisteModern(props: Props) {
                         ? ` ${vz(z.alle)} für alle, ${vz(z.traeger)} Farbbonus, ${vz(z.form)} Form${z.gegen ? `, ${vz(z.gegen)} Gegenfarbe` : ""}.`
                         : "";
                   return (
-                    <span key={b.id} className={`elm-bau__k ${ton}`} data-kachel={b.id} data-bc-tip={`${b.wort}: ${basis ? f1(b.wert) : b.anzeige ?? vz(b.wert)}. ${b.satz}${b.anzeige ? ` Hier ${vz(b.wert)} Punkte.` : ""}${zusatz}`}>
+                    <span key={b.id} className={`elm-bau__k ${ton}`} data-kachel={b.id} data-bc-tip={b.anzeige ? `${b.wort}: ${b.satz}. Hier ${vz(b.wert)} Punkte.` : `${b.wort}: ${basis ? f1(b.wert) : vz(b.wert)}. ${b.satz}${zusatz}`}>
                       <small>{b.wort}</small>
                       <b className="bc-t">{basis ? f0(b.wert) : b.anzeige ?? vz(b.wert)}</b>
                     </span>
