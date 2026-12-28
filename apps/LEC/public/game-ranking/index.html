@@ -675,13 +675,17 @@ const heat=(v,rgb='246,185,59')=>v==null?'transparent':`rgba(${rgb},${(0.05+Math
 const CATCOL={f:'#f6b93b',g:'#3ddc97',p:'#4da3ff',w:'#b58cff',x:'#8a96ad'};
 let toastT;function toast(h){const t=$('#toast');t.innerHTML=h;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',4600);}
 const shown=new Set();function toastOnce(h){if(shown.has(h))return;shown.add(h);toast(h);}
-const coverKlein=id=>`https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${Number(id)}/capsule_184x69.jpg`;
+const coverKlein=id=>`https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${Number(id)}/capsule_231x87.jpg`;
 const coverGross=id=>`https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${Number(id)}/header.jpg`;
 const coverAlt=(id,f)=>`https://cdn.cloudflare.steamstatic.com/steam/apps/${Number(id)}/${f}`;
 function coverHtml(g,gross){const id=g.steam&&g.steam.appid;const kl=gross?'cover big':'cover';
   if(!id)return `<span class="${kl} leer">${esc((g.name||'?').replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase())}</span>`;
-  const b=g.steam.bild&&String(g.steam.bild).startsWith('https://')?String(g.steam.bild):coverGross(id);
-  return `<img class="${kl}" loading="lazy" alt="" src="${esc(b)}" data-alt="${b===coverGross(id)?coverAlt(id,'header.jpg'):coverGross(id)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.replaceWith(Object.assign(document.createElement('span'),{className:'${kl} leer',textContent:''}));}">`;}
+  /* Arbeitsspeicher (Chris 28.12.): ein Bild kostet entschlüsselt Breite x Höhe x 4 Byte. Die kleinen Cover (92x35 bzw. 96x45 px) laden darum
+     die Kapsel 231x87 (rund 80 KB statt 395 KB beim 460x215-Kopfbild, bei doppelter Pixeldichte noch scharf); das Kopfbild bleibt für große Cover und als Rückfall. */
+  const gr=g.steam.bild&&String(g.steam.bild).startsWith('https://')?String(g.steam.bild):coverGross(id);
+  const b=gross?gr:coverKlein(id);
+  const alt=gross?(gr===coverGross(id)?coverAlt(id,'header.jpg'):coverGross(id)):gr;
+  return `<img class="${kl}" loading="lazy" decoding="async" alt="" src="${esc(b)}" data-alt="${esc(alt)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.replaceWith(Object.assign(document.createElement('span'),{className:'${kl} leer',textContent:''}));}">`;}
 const steamUrl=g=>g.steam&&g.steam.appid?`https://store.steampowered.com/app/${Number(g.steam.appid)}/`:null;
 const q=s=>encodeURIComponent(s);
 function nameLink(g){const u=steamUrl(g);return u?`<a class="gname" href="${u}" target="_blank" rel="noopener" title="Steam-Seite öffnen">${esc(gname(g))}<span class="ext">↗</span></a>`:`<span class="title">${esc(gname(g))}</span>`;}
@@ -1942,7 +1946,7 @@ async function boot(){
   const slow=setTimeout(()=>{setSave('Server antwortet langsam …');},8000);
   try{
     const S=await datenP;clearTimeout(slow);
-    const have=new Map(S.gs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()))]));
+    const have=new Map(S.gs.map(d=>[d.id,d.data()]));
     D.profil=JSON.parse(JSON.stringify(CFG.profilStart));if(S.prof.exists)profilAus(S.prof.data());
     D.log=S.lg.map(d=>d.data());
     if(S.fe){state.fcEnt=new Map(S.fe.map(d=>[Number(d.id),d.data()]));state.fcLern=null;}
