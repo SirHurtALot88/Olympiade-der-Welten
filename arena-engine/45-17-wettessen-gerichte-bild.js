@@ -5,7 +5,7 @@
   const WE_GB=Object.freeze({
     breite:Object.freeze({klein:0.25, mittel:0.29, gross:0.35, riesig:0.42}),   // Meter auf dem Tisch
     // drei Plaetze nebeneinander (auf dem Schirm waagerecht) auf dem Tischset vor jedem Esser
-    reihe:0.23, mitte:0.38, essY:0.50, bissen:12, zoom:2.6, happen:3,
+    reihe:0.23, mitte:0.38, essY:0.50, bissen:12, zoom:2.6, happen:3, nahAb:0.15, nahBis:0.98,
     farbe:Object.freeze({normal:"#f4ead0", scharf:"#ff6b4a", eklig:"#9ee05a", zaeh:"#d8a25a"})
   });
   const weGbSt={bild:Object.create(null), form:new WeakMap(), biss:new Map()};
@@ -156,24 +156,52 @@
     const gegen=(e)=>Math.abs((e.g?weGbGross[e.g.s]:0)-(a.g?weGbGross[a.g.s]:0));
     const nah=esser.filter(e=>e!==a&&e.vorn===a.vorn&&Math.abs(e.i-a.i)===1&&!e.G.pause);
     const b=nah.length?nah.reduce((m,e)=>gegen(e)>gegen(m)?e:m):null;
-    return {a,b};
+    // Der zweite Schauplatz: wer nach dem Hauptesser noch am laengsten isst.
+    const spaeter=esser.filter(e=>e!==a&&!e.G.pause&&e.g&&weGbEnde(e)>weGbEnde(a)+0.08);
+    const c=spaeter.length?spaeter.reduce((m,e)=>weGbEnde(e)>weGbEnde(m)?e:m):null;
+    return {a,b,c};
   }
-  // Liefert {zoom,fx,fy} oder null (ganze Tafel).
+  // Wann die Kamera einen Esser verfolgt: vom Zugreifen bis kurz nach dem Ausgang.
+  const weGbEnde=(e)=>e.G.pause?0.55:(e.G.ende||e.G.start+0.25);
+  // Liefert {zoom,fx,fy,verdeckt} oder null (ganze Tafel). Die ganze Tafel gibt es nur noch am Rundenanfang (die Karte mit dem
+  // Angebot): danach folgt die Kamera dem Hauptesser und, ist der fertig, dem, der noch am laengsten isst.
   function weGbKamera(k){
     weGbKamera.ziel=null;
     if(done||!TEILNEHMER[0])return null;
     const ri=TEILNEHMER[0].aktuell; if(ri<0)return null;
     const ph=weGerPhase(), S=weGbGeschichte(k,ri); if(!S)return null;
-    const A=S.a, ende=A.G.pause?0.7:(A.G.ende||A.G.start+0.25);
-    const von=Math.max(0.13,(A.G.pause?0.2:A.G.start)-0.08), bis=Math.min(0.97,ende+0.09);
+    const A=S.a, von=WE_GB.nahAb, bis=WE_GB.nahBis;
     if(ph<von||ph>bis)return null;
-    let m=Math.max(0,Math.min(1,(ph-von)/0.06,(bis-ph)/0.05)); m=m*m*(3-2*m);
-    weGbKamera.ziel=A.u;
+    let m=Math.max(0,Math.min(1,(ph-von)/0.06,(bis-ph)/0.04)); m=m*m*(3-2*m);
     // Mitte: die Figuren (nicht der Tisch), bei zweien dazwischen.
     const punkt=(e)=>{ const q=wiP(k,wiSitzX(k,e.i),(e.vorn?1:-1)*WI.SITZ,WI.HOCKER); return [q[0],q[1]-k.T*0.35]; };
-    const p1=punkt(A), p2=S.b?punkt(S.b):p1, f=[p1[0]*0.65+p2[0]*0.35, p1[1]*0.65+p2[1]*0.35];
+    const mitte=(a,b)=>{ const p=punkt(a), q=b?punkt(b):p; return [p[0]*0.65+q[0]*0.35, p[1]*0.65+q[1]*0.35]; };
+    let f=mitte(A,S.b), ziel=A, gegenbild=S.b;
+    const zwei=S.c, wechsel=Math.min(bis-0.14,weGbEnde(A)+0.06);
+    if(zwei&&ph>wechsel){
+      let t=Math.min(1,(ph-wechsel)/0.06); t=t*t*(3-2*t);
+      const g=mitte(zwei,null); f=[f[0]+(g[0]-f[0])*t, f[1]+(g[1]-f[1])*t];
+      if(t>0.5){ ziel=zwei; gegenbild=null; }
+    }
+    weGbKamera.ziel=ziel.u;
     const zoom=1+(WE_GB.zoom-1)*m, zx=f[0], zy=f[1]+H*0.07/WE_GB.zoom;   // oben liegt das HUD: Figur etwas unter die Mitte
-    return {zoom, fx:Math.max(W/(2*zoom),Math.min(W-W/(2*zoom),W/2+(zx-W/2)*m)), fy:Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(zy-H/2)*m))};
+    return {zoom, verdeckt:weGbVerdeckt(k,[ziel,gegenbild].filter(Boolean)),
+      fx:Math.max(W/(2*zoom),Math.min(W-W/(2*zoom),W/2+(zx-W/2)*m)), fy:Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(zy-H/2)*m))};
+  }
+  // Wer aus der vorderen Reihe vor einem Esser der Geschichte oder dessen Teller sitzt, wird halb durchsichtig.
+  function weGbVerdeckt(k,esser){
+    const punkte=[], selbst=new Set(esser.map(e=>e.u));
+    for(const e of esser){
+      const seite=e.vorn?1:-1, x=wiSitzX(k,e.i), kopf=wiP(k,x,seite*WI.SITZ,WI.HOCKER);
+      punkte.push([kopf[0],kopf[1]-k.T*0.3],[kopf[0],kopf[1]-k.T*0.7],wiP(k,x,seite*WE_GB.essY,WI.HOCH));
+    }
+    const aus=new Set();
+    k.paare.forEach((p,i)=>{
+      const u=p.gast; if(!u||selbst.has(u))return;
+      const q=wiP(k,wiSitzX(k,i),WI.SITZ,WI.HOCKER);
+      if(punkte.some(c=>Math.abs(c[0]-q[0])<k.T*0.6&&c[1]>q[1]-k.T*1.25&&c[1]<q[1]+k.T*0.2))aus.add(u);
+    });
+    return aus;
   }
   // Die Karte der Runde in gross: was gerade vor jedem Platz steht, mit Punkten und Art.
   const WE_GB_ART_NAME=Object.freeze({normal:"", scharf:"SCHARF", eklig:"EKLIG", zaeh:"ZÄH"});

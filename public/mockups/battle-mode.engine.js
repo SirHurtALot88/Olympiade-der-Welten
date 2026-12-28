@@ -30883,7 +30883,10 @@
       const vorher=TEILNEHMER.slice().sort((a,b)=>(b.summe-(b.runden[ri].punkte))-(a.summe-(a.runden[ri].punkte)))[0];
       const wechsel=ri>0&&vorher.id!==f.id&&f.summe>vorher.summe;
       const letzte=ri>=art.rundenN-1;
-      const big=(wechsel||letzte)&&buehneBahnGrossDrosseln(true,letzte);
+      // Das grosse Banner "Fuehrungswechsel" hoechstens zweimal je Spiel (Sichtung 28.12.), der Ticker meldet jeden.
+      const banner=[...WE_GER_GEBUCHT].filter(x=>x.startsWith("banner:")).length;
+      const big=(letzte||(wechsel&&banner<2))&&buehneBahnGrossDrosseln(true,letzte);
+      if(big&&!letzte)WE_GER_GEBUCHT.add("banner:"+ri);
       feed(f.side,letzte?f.n+" ist Tagesbester mit "+f.summe+" Punkten."
         :wechsel?f.n+" zieht an "+vorher.n+" vorbei: "+f.summe+" zu "+vorher.summe+" Punkten."
         :weGerFinale(art,ri+1)?"Jetzt kommt das große Finale! "+f.n+" führt mit "+f.summe+" Punkten."
@@ -48967,6 +48970,7 @@
     const schluessel=[k.n,farben.join(),wiSt.fertig,f.toFixed(3)].join("|");
     if(!wiSt.bake||wiSt.schluessel!==schluessel){ wiSt.bake=wiBacken(k,farben); wiSt.schluessel=schluessel; }
     const B=weDsBild(k,art);   // Stoeren, Klauen, Duell (46-18); null ohne Dirty-Sport-Regel
+    if(cv.dataset&&weGbAktiv())cv.dataset.einblenderMax="2";   // die App zeigt "On Fire" hoechstens zweimal
     ctx.save(); weDsKameraAn(B);
     const nah=(weGbAktiv()&&(!B||(!B.steht.size&&B.zoom<=1.001)))?weGbKamera(k):null;
     if(nah){ ctx.translate(W/2,H/2); ctx.scale(nah.zoom,nah.zoom); ctx.translate(-nah.fx,-nah.fy); }
@@ -48978,7 +48982,7 @@
     const akte=k.paare.map((p,i)=>({heim:p.heim?aktion(p.heim,i):null,gast:p.gast?aktion(p.gast,i):null}));
     const esser=(p,i,vorn)=>{ const u=vorn?p.gast:p.heim; if(!u)return; const x=wiSitzX(k,i), akt=vorn?akte[i].gast:akte[i].heim;
       if(B&&B.steht.has(u)){ wiHocker(k,x,(vorn?1:-1)*WI.SITZ); return; }   // er steht gerade: nur der leere Hocker
-      ctx.save(); if(B&&B.blass.has(u))ctx.globalAlpha=0.35;
+      ctx.save(); if(B&&B.blass.has(u))ctx.globalAlpha=0.35; else if(nah&&vorn&&nah.verdeckt.has(u))ctx.globalAlpha=0.42;
       const q=wiEsser(k,u,x,vorn,farben[vorn?1:0],u===vorn1,akt);
       ctx.restore();
       schilder.push({u,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
@@ -49045,7 +49049,7 @@
   const WE_GB=Object.freeze({
     breite:Object.freeze({klein:0.25, mittel:0.29, gross:0.35, riesig:0.42}),   // Meter auf dem Tisch
     // drei Plaetze nebeneinander (auf dem Schirm waagerecht) auf dem Tischset vor jedem Esser
-    reihe:0.23, mitte:0.38, essY:0.50, bissen:12, zoom:2.6, happen:3,
+    reihe:0.23, mitte:0.38, essY:0.50, bissen:12, zoom:2.6, happen:3, nahAb:0.15, nahBis:0.98,
     farbe:Object.freeze({normal:"#f4ead0", scharf:"#ff6b4a", eklig:"#9ee05a", zaeh:"#d8a25a"})
   });
   const weGbSt={bild:Object.create(null), form:new WeakMap(), biss:new Map()};
@@ -49196,24 +49200,52 @@
     const gegen=(e)=>Math.abs((e.g?weGbGross[e.g.s]:0)-(a.g?weGbGross[a.g.s]:0));
     const nah=esser.filter(e=>e!==a&&e.vorn===a.vorn&&Math.abs(e.i-a.i)===1&&!e.G.pause);
     const b=nah.length?nah.reduce((m,e)=>gegen(e)>gegen(m)?e:m):null;
-    return {a,b};
+    // Der zweite Schauplatz: wer nach dem Hauptesser noch am laengsten isst.
+    const spaeter=esser.filter(e=>e!==a&&!e.G.pause&&e.g&&weGbEnde(e)>weGbEnde(a)+0.08);
+    const c=spaeter.length?spaeter.reduce((m,e)=>weGbEnde(e)>weGbEnde(m)?e:m):null;
+    return {a,b,c};
   }
-  // Liefert {zoom,fx,fy} oder null (ganze Tafel).
+  // Wann die Kamera einen Esser verfolgt: vom Zugreifen bis kurz nach dem Ausgang.
+  const weGbEnde=(e)=>e.G.pause?0.55:(e.G.ende||e.G.start+0.25);
+  // Liefert {zoom,fx,fy,verdeckt} oder null (ganze Tafel). Die ganze Tafel gibt es nur noch am Rundenanfang (die Karte mit dem
+  // Angebot): danach folgt die Kamera dem Hauptesser und, ist der fertig, dem, der noch am laengsten isst.
   function weGbKamera(k){
     weGbKamera.ziel=null;
     if(done||!TEILNEHMER[0])return null;
     const ri=TEILNEHMER[0].aktuell; if(ri<0)return null;
     const ph=weGerPhase(), S=weGbGeschichte(k,ri); if(!S)return null;
-    const A=S.a, ende=A.G.pause?0.7:(A.G.ende||A.G.start+0.25);
-    const von=Math.max(0.13,(A.G.pause?0.2:A.G.start)-0.08), bis=Math.min(0.97,ende+0.09);
+    const A=S.a, von=WE_GB.nahAb, bis=WE_GB.nahBis;
     if(ph<von||ph>bis)return null;
-    let m=Math.max(0,Math.min(1,(ph-von)/0.06,(bis-ph)/0.05)); m=m*m*(3-2*m);
-    weGbKamera.ziel=A.u;
+    let m=Math.max(0,Math.min(1,(ph-von)/0.06,(bis-ph)/0.04)); m=m*m*(3-2*m);
     // Mitte: die Figuren (nicht der Tisch), bei zweien dazwischen.
     const punkt=(e)=>{ const q=wiP(k,wiSitzX(k,e.i),(e.vorn?1:-1)*WI.SITZ,WI.HOCKER); return [q[0],q[1]-k.T*0.35]; };
-    const p1=punkt(A), p2=S.b?punkt(S.b):p1, f=[p1[0]*0.65+p2[0]*0.35, p1[1]*0.65+p2[1]*0.35];
+    const mitte=(a,b)=>{ const p=punkt(a), q=b?punkt(b):p; return [p[0]*0.65+q[0]*0.35, p[1]*0.65+q[1]*0.35]; };
+    let f=mitte(A,S.b), ziel=A, gegenbild=S.b;
+    const zwei=S.c, wechsel=Math.min(bis-0.14,weGbEnde(A)+0.06);
+    if(zwei&&ph>wechsel){
+      let t=Math.min(1,(ph-wechsel)/0.06); t=t*t*(3-2*t);
+      const g=mitte(zwei,null); f=[f[0]+(g[0]-f[0])*t, f[1]+(g[1]-f[1])*t];
+      if(t>0.5){ ziel=zwei; gegenbild=null; }
+    }
+    weGbKamera.ziel=ziel.u;
     const zoom=1+(WE_GB.zoom-1)*m, zx=f[0], zy=f[1]+H*0.07/WE_GB.zoom;   // oben liegt das HUD: Figur etwas unter die Mitte
-    return {zoom, fx:Math.max(W/(2*zoom),Math.min(W-W/(2*zoom),W/2+(zx-W/2)*m)), fy:Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(zy-H/2)*m))};
+    return {zoom, verdeckt:weGbVerdeckt(k,[ziel,gegenbild].filter(Boolean)),
+      fx:Math.max(W/(2*zoom),Math.min(W-W/(2*zoom),W/2+(zx-W/2)*m)), fy:Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(zy-H/2)*m))};
+  }
+  // Wer aus der vorderen Reihe vor einem Esser der Geschichte oder dessen Teller sitzt, wird halb durchsichtig.
+  function weGbVerdeckt(k,esser){
+    const punkte=[], selbst=new Set(esser.map(e=>e.u));
+    for(const e of esser){
+      const seite=e.vorn?1:-1, x=wiSitzX(k,e.i), kopf=wiP(k,x,seite*WI.SITZ,WI.HOCKER);
+      punkte.push([kopf[0],kopf[1]-k.T*0.3],[kopf[0],kopf[1]-k.T*0.7],wiP(k,x,seite*WE_GB.essY,WI.HOCH));
+    }
+    const aus=new Set();
+    k.paare.forEach((p,i)=>{
+      const u=p.gast; if(!u||selbst.has(u))return;
+      const q=wiP(k,wiSitzX(k,i),WI.SITZ,WI.HOCKER);
+      if(punkte.some(c=>Math.abs(c[0]-q[0])<k.T*0.6&&c[1]>q[1]-k.T*1.25&&c[1]<q[1]+k.T*0.2))aus.add(u);
+    });
+    return aus;
   }
   // Die Karte der Runde in gross: was gerade vor jedem Platz steht, mit Punkten und Art.
   const WE_GB_ART_NAME=Object.freeze({normal:"", scharf:"SCHARF", eklig:"EKLIG", zaeh:"ZÄH"});
@@ -51539,7 +51571,7 @@
   // Die Regie ist die des Showcase-Bilds (scDsRegie, 46-17): Schlag, Fallen, Schieben, Abblocken. Hier nur: Ort an der Tafel, Kamera, Zeichnen.
   const WE_DS_ANS=Object.freeze({ans:Object.freeze({a:0.5,b:0.25,c:-0.5,d:0.25})});
   const WE_DS_KLAU_S=2.8;
-  const WE_DS_ZOOM=Object.freeze({duell:1.8, rangelei:1.6, abschirmen:1.55, tackling:1.4, klau:1.9});
+  const WE_DS_ZOOM=Object.freeze({duell:2.0, rangelei:1.95, abschirmen:1.95, tackling:1.9, klau:2.2, unterwegs:1.9});
   const weDsSt={ort:new WeakMap(), t:null, kam:{mix:0,x:0,y:0,z:1.4}, schiri:null};
   function weDsBild(k,art){
     const S=WE_DS_STAND; if(!S||done||!S.frames.length||!TEILNEHMER.length)return null;
@@ -51595,12 +51627,18 @@
     const g=rg.gruppen[0];
     if(g){ const P=rg.orte.get(g.teil[0]), Q=rg.orte.get(g.teil[1]); blick={x:(P.x+Q.x)/2, y:(P.y+Q.y)/2, z:WE_DS_ZOOM[g.art]||1.4}; }
     if(!blick&&klau){ blick={x:(S.heim.get(klau.a).x+S.heim.get(klau.b).x)/2, y:0, z:WE_DS_ZOOM.klau}; }
+    // Ist nur jemand aufgestanden (er sucht Streit oder laeuft zu Hilfe), geht die Kamera mit ihm statt die ganze Tafel zu zeigen.
+    if(!blick&&steht.size){
+      const alle=[...steht.values()], erster=alle.find(o=>o.streit||o.geht)||alle[0], nah=alle.filter(o=>Math.hypot(o.x-erster.x,o.y-erster.y)<2.5);
+      blick={x:nah.reduce((a,o)=>a+o.x,0)/nah.length, y:nah.reduce((a,o)=>a+o.y,0)/nah.length, z:WE_DS_ZOOM.unterwegs};
+    }
     const kam=weDsSt.kam;
     if(blick){ if(kam.mix<0.05||neu){ kam.x=blick.x; kam.y=blick.y; kam.z=blick.z; } const a=1-Math.exp(-dt*5); kam.x+=(blick.x-kam.x)*a; kam.y+=(blick.y-kam.y)*a; kam.z+=(blick.z-kam.z)*a; }
     kam.mix=Math.max(0,Math.min(1,kam.mix+(blick?dt*2.4:-dt*1.6))); if(neu)kam.mix=blick?1:0;
     const m=kam.mix*kam.mix*(3-2*kam.mix), zoom=1+(kam.z-1)*m;
     const f=wiP(k,kam.x,kam.y,0.55);
-    const fx=Math.max(W/(2*zoom),Math.min(W-W/(2*zoom),W/2+(f[0]-W/2)*m)), fy=Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(f[1]-H/2)*m));
+    const rand=W*0.13*m/zoom;   // die Seitentafeln der App decken den Rand: die Streitenden duerfen nicht darunter liegen
+    const fx=Math.max(W/(2*zoom)-rand,Math.min(W-W/(2*zoom)+rand,W/2+(f[0]-W/2)*m)), fy=Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(f[1]-H/2)*m));
     const tr=(p)=>[W/2+(p[0]-fx)*zoom, H/2+(p[1]-fy)*zoom];
     // Laeuft eine Szene, werden alle Unbeteiligten blass.
     const blass=new Set();
@@ -51626,18 +51664,26 @@
       if(vx==null&&o.geht){ const j=B.S.idx.get(u), a=B.fr.a.figuren[j], b=B.fr.b.figuren[j]||a; vx=b.x-a.x; vy=b.y-a.y; }
       if(vx!=null&&Math.hypot(vx,vy)>0.001){ const r=weDsBlick(vx,vy); sicht.vizBlick8=r.k8; sicht.vizBlick=r.vorn?3:1; }
       const p=wiP(k,o.x,o.y,0);
+      // PUSTE (Chris 28.12.): wer vom Essen angeschlagen ist, sieht man ihm beim Pruegeln an: gruenlich, gebeugt, traeger.
+      const rg=weGbAktiv()&&u.runden[u.aktuell]&&u.runden[u.aktuell].ger, satt=!!rg&&rg.pusteVor<45;
       ctx.save(); if(B.blass.has(u))ctx.globalAlpha=0.35;
       ctx.fillStyle="rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],k.T*0.28,k.T*0.14,0,0,6.2832); ctx.fill();
       ctx.strokeStyle=farben[u.side===1?1:0]; ctx.lineWidth=2; ctx.stroke();
       ctx.translate(p[0],p[1]); if(o.kipp){ ctx.translate(0,-k.T*0.1); ctx.rotate(o.kipp*(o.unten?1:0.8)); ctx.translate(0,k.T*0.1); }
+      if(satt){ ctx.translate(0,-k.T*0.1); ctx.rotate(Math.sin(buehneT*2.1+B.S.idx.get(u))*0.07+0.1); ctx.translate(0,k.T*0.1); }
       ctx.translate(0,-m.unten*s); ctx.scale(s,s);
+      if(satt)ctx.filter="sepia(.75) hue-rotate(55deg) saturate(1.8)";
       const P=o.geht?{pose:"walk"}:o.pose;
       let zurueck=()=>{};
-      if(P&&P.pose==="walk"){ sicht.vizArt="walk"; sicht.vizArtProg=(buehneT*1.8)%1; zurueck=()=>{ sicht.vizArt=null; sicht.vizArtProg=null; }; }
+      if(P&&P.pose==="walk"){ sicht.vizArt="walk"; sicht.vizArtProg=(buehneT*(satt?0.9:1.8))%1; zurueck=()=>{ sicht.vizArt=null; sicht.vizArtProg=null; }; }
       else zurueck=scDsPoseSetzen(sicht,{pose:P});
       try{ zeichneSprite(ctx,sicht,0,-19,true); }finally{ zurueck(); sicht.vizArt=null; sicht.vizArtProg=null; }
       ctx.restore();
       B.hoch.set(u,(m.unten-m.oben)*s);
+      if(rg&&!B.blass.has(u)){
+        const h=(m.unten-m.oben)*s; weGbPuste(p[0]+k.T*0.3,p[1]-h*0.8,u);
+        if(satt)weDsText("pappsatt",p[0],p[1]-h-k.T*0.08,Math.round(k.T*0.13),"#b6e86a");
+      }
   }
   const weDsText=(t,x,y,px,farbe)=>{ ctx.save(); ctx.font="700 "+px+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineWidth=px*0.22; ctx.lineJoin="round"; ctx.strokeStyle="rgba(10,8,14,.92)"; ctx.strokeText(t,x,y); ctx.fillStyle=farbe; ctx.fillText(t,x,y); ctx.restore(); };
   // Am Tafelende steht der Schiri; zeigt er eine Karte, haelt er sie hoch. Der Griff zum fremden Teller.
@@ -98592,6 +98638,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // <hash-aus> Marke der Kopfleiste (61-35) gilt nur fuer das Bild, das sie gezeichnet hat.
     if(cv.dataset&&cv.dataset.fortsetzungOhneKopf)delete cv.dataset.fortsetzungOhneKopf;
     if(cv.dataset&&cv.dataset.duellTafel)delete cv.dataset.duellTafel;
+    if(cv.dataset&&cv.dataset.einblenderMax)delete cv.dataset.einblenderMax;
     // </hash-aus>
     // <hash-aus> BATTLEFIELD ISO (22.12., 61-22): eigene Raute fuer den Fuenf-Punkte-Pod, nur mit Schalter; alles darunter bleibt die alte Ansicht.
     if(bfIsoAktiv()){ bfIsoZeichnen(); return; }

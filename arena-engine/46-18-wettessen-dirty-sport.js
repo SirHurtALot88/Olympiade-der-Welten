@@ -202,7 +202,7 @@
   // Die Regie ist die des Showcase-Bilds (scDsRegie, 46-17): Schlag, Fallen, Schieben, Abblocken. Hier nur: Ort an der Tafel, Kamera, Zeichnen.
   const WE_DS_ANS=Object.freeze({ans:Object.freeze({a:0.5,b:0.25,c:-0.5,d:0.25})});
   const WE_DS_KLAU_S=2.8;
-  const WE_DS_ZOOM=Object.freeze({duell:1.8, rangelei:1.6, abschirmen:1.55, tackling:1.4, klau:1.9});
+  const WE_DS_ZOOM=Object.freeze({duell:2.0, rangelei:1.95, abschirmen:1.95, tackling:1.9, klau:2.2, unterwegs:1.9});
   const weDsSt={ort:new WeakMap(), t:null, kam:{mix:0,x:0,y:0,z:1.4}, schiri:null};
   function weDsBild(k,art){
     const S=WE_DS_STAND; if(!S||done||!S.frames.length||!TEILNEHMER.length)return null;
@@ -258,12 +258,18 @@
     const g=rg.gruppen[0];
     if(g){ const P=rg.orte.get(g.teil[0]), Q=rg.orte.get(g.teil[1]); blick={x:(P.x+Q.x)/2, y:(P.y+Q.y)/2, z:WE_DS_ZOOM[g.art]||1.4}; }
     if(!blick&&klau){ blick={x:(S.heim.get(klau.a).x+S.heim.get(klau.b).x)/2, y:0, z:WE_DS_ZOOM.klau}; }
+    // Ist nur jemand aufgestanden (er sucht Streit oder laeuft zu Hilfe), geht die Kamera mit ihm statt die ganze Tafel zu zeigen.
+    if(!blick&&steht.size){
+      const alle=[...steht.values()], erster=alle.find(o=>o.streit||o.geht)||alle[0], nah=alle.filter(o=>Math.hypot(o.x-erster.x,o.y-erster.y)<2.5);
+      blick={x:nah.reduce((a,o)=>a+o.x,0)/nah.length, y:nah.reduce((a,o)=>a+o.y,0)/nah.length, z:WE_DS_ZOOM.unterwegs};
+    }
     const kam=weDsSt.kam;
     if(blick){ if(kam.mix<0.05||neu){ kam.x=blick.x; kam.y=blick.y; kam.z=blick.z; } const a=1-Math.exp(-dt*5); kam.x+=(blick.x-kam.x)*a; kam.y+=(blick.y-kam.y)*a; kam.z+=(blick.z-kam.z)*a; }
     kam.mix=Math.max(0,Math.min(1,kam.mix+(blick?dt*2.4:-dt*1.6))); if(neu)kam.mix=blick?1:0;
     const m=kam.mix*kam.mix*(3-2*kam.mix), zoom=1+(kam.z-1)*m;
     const f=wiP(k,kam.x,kam.y,0.55);
-    const fx=Math.max(W/(2*zoom),Math.min(W-W/(2*zoom),W/2+(f[0]-W/2)*m)), fy=Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(f[1]-H/2)*m));
+    const rand=W*0.13*m/zoom;   // die Seitentafeln der App decken den Rand: die Streitenden duerfen nicht darunter liegen
+    const fx=Math.max(W/(2*zoom)-rand,Math.min(W-W/(2*zoom)+rand,W/2+(f[0]-W/2)*m)), fy=Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(f[1]-H/2)*m));
     const tr=(p)=>[W/2+(p[0]-fx)*zoom, H/2+(p[1]-fy)*zoom];
     // Laeuft eine Szene, werden alle Unbeteiligten blass.
     const blass=new Set();
@@ -289,18 +295,26 @@
       if(vx==null&&o.geht){ const j=B.S.idx.get(u), a=B.fr.a.figuren[j], b=B.fr.b.figuren[j]||a; vx=b.x-a.x; vy=b.y-a.y; }
       if(vx!=null&&Math.hypot(vx,vy)>0.001){ const r=weDsBlick(vx,vy); sicht.vizBlick8=r.k8; sicht.vizBlick=r.vorn?3:1; }
       const p=wiP(k,o.x,o.y,0);
+      // PUSTE (Chris 28.12.): wer vom Essen angeschlagen ist, sieht man ihm beim Pruegeln an: gruenlich, gebeugt, traeger.
+      const rg=weGbAktiv()&&u.runden[u.aktuell]&&u.runden[u.aktuell].ger, satt=!!rg&&rg.pusteVor<45;
       ctx.save(); if(B.blass.has(u))ctx.globalAlpha=0.35;
       ctx.fillStyle="rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],k.T*0.28,k.T*0.14,0,0,6.2832); ctx.fill();
       ctx.strokeStyle=farben[u.side===1?1:0]; ctx.lineWidth=2; ctx.stroke();
       ctx.translate(p[0],p[1]); if(o.kipp){ ctx.translate(0,-k.T*0.1); ctx.rotate(o.kipp*(o.unten?1:0.8)); ctx.translate(0,k.T*0.1); }
+      if(satt){ ctx.translate(0,-k.T*0.1); ctx.rotate(Math.sin(buehneT*2.1+B.S.idx.get(u))*0.07+0.1); ctx.translate(0,k.T*0.1); }
       ctx.translate(0,-m.unten*s); ctx.scale(s,s);
+      if(satt)ctx.filter="sepia(.75) hue-rotate(55deg) saturate(1.8)";
       const P=o.geht?{pose:"walk"}:o.pose;
       let zurueck=()=>{};
-      if(P&&P.pose==="walk"){ sicht.vizArt="walk"; sicht.vizArtProg=(buehneT*1.8)%1; zurueck=()=>{ sicht.vizArt=null; sicht.vizArtProg=null; }; }
+      if(P&&P.pose==="walk"){ sicht.vizArt="walk"; sicht.vizArtProg=(buehneT*(satt?0.9:1.8))%1; zurueck=()=>{ sicht.vizArt=null; sicht.vizArtProg=null; }; }
       else zurueck=scDsPoseSetzen(sicht,{pose:P});
       try{ zeichneSprite(ctx,sicht,0,-19,true); }finally{ zurueck(); sicht.vizArt=null; sicht.vizArtProg=null; }
       ctx.restore();
       B.hoch.set(u,(m.unten-m.oben)*s);
+      if(rg&&!B.blass.has(u)){
+        const h=(m.unten-m.oben)*s; weGbPuste(p[0]+k.T*0.3,p[1]-h*0.8,u);
+        if(satt)weDsText("pappsatt",p[0],p[1]-h-k.T*0.08,Math.round(k.T*0.13),"#b6e86a");
+      }
   }
   const weDsText=(t,x,y,px,farbe)=>{ ctx.save(); ctx.font="700 "+px+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineWidth=px*0.22; ctx.lineJoin="round"; ctx.strokeStyle="rgba(10,8,14,.92)"; ctx.strokeText(t,x,y); ctx.fillStyle=farbe; ctx.fillText(t,x,y); ctx.restore(); };
   // Am Tafelende steht der Schiri; zeigt er eine Karte, haelt er sie hoch. Der Griff zum fremden Teller.

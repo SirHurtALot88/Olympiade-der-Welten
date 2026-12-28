@@ -271,7 +271,10 @@
       const vorher=TEILNEHMER.slice().sort((a,b)=>(b.summe-(b.runden[ri].punkte))-(a.summe-(a.runden[ri].punkte)))[0];
       const wechsel=ri>0&&vorher.id!==f.id&&f.summe>vorher.summe;
       const letzte=ri>=art.rundenN-1;
-      const big=(wechsel||letzte)&&buehneBahnGrossDrosseln(true,letzte);
+      // Das grosse Banner "Fuehrungswechsel" hoechstens zweimal je Spiel (Sichtung 28.12.), der Ticker meldet jeden.
+      const banner=[...WE_GER_GEBUCHT].filter(x=>x.startsWith("banner:")).length;
+      const big=(letzte||(wechsel&&banner<2))&&buehneBahnGrossDrosseln(true,letzte);
+      if(big&&!letzte)WE_GER_GEBUCHT.add("banner:"+ri);
       feed(f.side,letzte?f.n+" ist Tagesbester mit "+f.summe+" Punkten."
         :wechsel?f.n+" zieht an "+vorher.n+" vorbei: "+f.summe+" zu "+vorher.summe+" Punkten."
         :weGerFinale(art,ri+1)?"Jetzt kommt das große Finale! "+f.n+" führt mit "+f.summe+" Punkten."

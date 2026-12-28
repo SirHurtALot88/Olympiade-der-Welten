@@ -40,3 +40,7 @@ Chris 28.12.: „puste ist heir auch wichtig, wenn maan vom essen schon angeschl
 Chris 28.12.: „puste ist heir auch wichtig, wenn maan vom essen schon angeschlagen ist ist man beim prügeln natürlcih auch nicht mehr top fit!“
 
 Haken `c.fit` im Dirty-Sport-Kern, gesetzt nur mit Gerichten: Puste zu Beginn der Runde. Voll gegen leer sind 24 Punkte Vorteil bei Stoß, Rangelei und Duell, und ein Ausgelaugter startet den Duellbalken bei 65 %. Er sucht nicht seltener Streit: ein Lust-Abzug verzerrte die Attribute (Pp 24,5 statt 13).
+
+## Bild, zweite Sichtung (28.12.)
+
+Ganze Tafel nur am Rundenanfang (Karte mit dem Angebot), sonst Nahaufnahme; bei Streit geht die Kamera zu den Beteiligten. Vordere Figuren, die Teller oder den Hauptesser verdecken, werden halb durchsichtig. „On Fire“ und das Banner „Führungswechsel“ je höchstens zweimal. Wer unter 45 Puste prügelt, steht grünlich und gebeugt da, mit Puste-Balken.
