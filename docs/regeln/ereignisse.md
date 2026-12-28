@@ -46,7 +46,7 @@ Briefe vor den Spieltagen 15 bis 19, nur mit echtem Anlass, höchstens einer je 
 |---|---|---|
 | E01 | Liga 1, Rang 1 bis 3, Spitze aufholbar | Titel ansagen (Versprechen), Prämie (1 C) oder leise bleiben |
 | E02 | Liga 2, Aufstieg oder Playoff in Reichweite | Ziel ausrufen (Versprechen), Sonderzug (0,5 C) oder flach halten |
-| E03 | Liga 1, Abstiegsbereich oder knapp davor | Klassenerhalt versprechen, Trainingslager (1 C), Klartext oder Ruhe |
+| E03 | Liga 1, Abstiegsbereich oder knapp davor | Klassenerhalt versprechen, Mannschaftsabend (0,4 C), Klartext oder Ruhe |
 | E04 | Spieltag 19, noch offen | Kurve einladen (0,5 C), abschirmen oder nichts ändern |
 | E05 | ab Spieltag 17: Vertrag eines Stars läuft aus, Gespräch erlaubt | Gespräch zusagen, warten oder Transferliste |
 | S11 | angekündigtes Karriereende, noch ohne Brief | wie bisher |

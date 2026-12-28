@@ -37,7 +37,7 @@ export function buildEreignisMeldungen(input: { saveId: string; gameState: GameS
         itemId: ende ? `ereignis:${ende.id}` : `ereignis:${e.id}`,
         saveId: input.saveId,
         seasonId: saison,
-        matchday: e.matchdayId,
+        matchday: ende?.matchdayId ?? e.matchdayId,
         teamId: e.teamId,
         playerId: e.spielerId ?? null,
         category: e.pflicht ? ("warning" as const) : ("task" as const),

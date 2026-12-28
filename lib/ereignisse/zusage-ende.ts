@@ -56,6 +56,7 @@ export function meldeZusageEnde(
     matchdayId: gameState.season.matchdayIds?.[spieltag - 1] ?? gameState.season.matchdayIds?.at(-1) ?? "",
     titel,
     text: [satz],
+    ...(punkte ? { ausgangMoral: punkte } : {}),
   };
   return mitEreignisBuch(gameState, [...ereignisEintraege(gameState), bericht]);
 }

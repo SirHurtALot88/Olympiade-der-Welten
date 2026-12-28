@@ -179,6 +179,8 @@ export type EreignisEintrag = {
   zurueck?: number;
   antwort?: EreignisAntwort | null;
   zusage?: EreignisZusage | null;
+  /** Quittung eines Versprechens (ZE1): die Moral zum Ausgang, nur Anzeige (gebucht wird an der Zusage). */
+  ausgangMoral?: number;
   wette?: EreignisWette | null;
 };
 

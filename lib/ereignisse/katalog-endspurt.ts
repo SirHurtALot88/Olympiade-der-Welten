@@ -178,7 +178,7 @@ function tabelle(nr: "E01" | "E02" | "E03", art: Lage["art"]): EreignisVorlage {
         ];
         optionen = [
           zusageRang(ctx, l, "Den Klassenerhalt versprechen", 0.3, -0.5),
-          { id: "lager", label: "Kurzes Trainingslager", detail: "Ein paar Tage raus aus dem Alltag.", folgen: [{ art: "kasse", betrag: 1, an: STADT }, kaderMoral(ctx, 4)] },
+          { id: "abend", label: "Mannschaftsabend", detail: "Ein gemeinsamer Abend ohne Fans und Presse.", folgen: [{ art: "kasse", betrag: 0.4, an: STADT }, kaderMoral(ctx, 2)] },
           { id: "klartext", label: "Klartext in der Kabine", detail: "Du sagst, was auf dem Spiel steht.", folgen: [{ art: "vertrauen", punkte: 0.15 }, kaderMoral(ctx, -2)] },
           { id: "ruhe", label: "Ruhe bewahren", detail: "Ihr macht weiter wie bisher.", folgen: [{ art: "vertrauen", punkte: -0.1 }, kaderMoral(ctx, -1)] },
         ];

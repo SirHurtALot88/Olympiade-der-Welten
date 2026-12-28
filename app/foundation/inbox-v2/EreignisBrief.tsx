@@ -50,7 +50,8 @@ function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
 function merktText(eintrag: EreignisEintrag, quittung?: string): string {
   if (quittung) return quittung;
   if (istOffen(eintrag)) {
-    return eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "versprechen" || f.art === "bleibt" || f.art === "wette"))
+    // Vor der Wahl nur, wenn jede Antwort ein Versprechen ist; sonst steht es an der Antwort selbst.
+    return eintrag.optionen?.every((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "versprechen" || f.art === "bleibt" || f.art === "wette"))
       ? "Ein Versprechen wird nachgehalten."
       : "Deine Antwort kommt ins Ereignisbuch.";
   }
@@ -140,6 +141,10 @@ export default function EreignisBrief({
   const gewaehlt = eintrag.antwort?.optionId ?? null;
   // Was aus einem Versprechen wurde, steht am urspruenglichen Brief (29.12.).
   const quittung = ereignisEintraege(gameState).find((e) => e.id === `${eintrag.id}:ende`);
+  const ausgang: EreignisFolge | null =
+    quittung?.ausgangMoral && eintrag.zusage
+      ? ({ art: "moral", spielerIds: [eintrag.zusage.spielerId], punkte: quittung.ausgangMoral, wer: spieler?.name ?? "Spieler" })
+      : null;
   const restFrist = eintrag.fristSpieltage == null ? null : Math.max(0, eintrag.spieltag + eintrag.fristSpieltage - aktuellerSpieltag(gameState));
   const standard = eintrag.optionen?.find((o) => o.id === eintrag.standardOptionId);
   const liga = eintrag.ebene === "liga" || eintrag.ebene === "welt";
@@ -182,7 +187,7 @@ export default function EreignisBrief({
             {liga ? <span className="ibx-mk">Geht an alle Klubs</span> : null}
           </div>
           <h3 data-testid="postfach-brief-titel">
-            <SpielerNamenText text={eintrag.titel} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
+            <SpielerNamenText text={quittung?.titel ?? eintrag.titel} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
           </h3>
           <div className="ibx-von">
             <span>
@@ -221,10 +226,11 @@ export default function EreignisBrief({
       <div className="ibx-pb ibx-sc" style={{ gap: 0 }} data-testid="ereignis-brief" data-ereignis={eintrag.katalogNr} data-offen={offen ? "1" : "0"}>
         {quittung ? (
           <p className="ibx-txt ibx-ev-txt" data-testid="postfach-brief-quittung">
-            <b>{quittung.titel}.</b> {quittung.text?.[0]}
+            {quittung.text?.[0]}
           </p>
         ) : null}
-        {(eintrag.text ?? []).map((absatz) => (
+        {/* Ist ein Versprechen abgerechnet, faellt die Aufforderung aus seinem Bericht weg. */}
+        {(quittung && eintrag.art === "bericht" ? [] : (eintrag.text ?? [])).map((absatz) => (
           <p key={absatz} className="ibx-txt ibx-ev-txt" data-testid="postfach-brief-text">
             <SpielerNamenText text={offen ? textVorDerWahl(absatz) : absatz} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
           </p>
@@ -379,16 +385,31 @@ export default function EreignisBrief({
           </div>
         )}
 
-        {eintrag.art === "bericht" && eintrag.antwort?.wirkung.length ? (
-          <div className="ibx-wahl ibx-ev-gewaehlt" data-testid="ereignis-bericht-wirkung">
-            <b>Schon gebucht</b>
-            <span className="ibx-fo">
-              {folgenMarkenVon(eintrag.antwort.wirkung).map((m) => (
-                <i key={m.text} className={`ibx-${m.ton}`}>
-                  {m.text}
-                </i>
-              ))}
-            </span>
+        {eintrag.art === "bericht" && (eintrag.antwort?.wirkung.length || ausgang) ? (
+          <div className="ibx-wahl ibx-ev-gewaehlt" style={ausgang && ausgang.art === "moral" && ausgang.punkte < 0 ? { borderColor: "#ff5a4d" } : undefined} data-testid="ereignis-bericht-wirkung">
+            <b>{ausgang ? "Gebucht" : "Schon gebucht"}</b>
+            {ausgang ? (
+              <span className="ibx-fo">
+                {folgenMarkenVon([ausgang]).map((m) => (
+                  <i key={m.text} className={`ibx-${m.ton}`}>
+                    {m.text}
+                  </i>
+                ))}
+              </span>
+            ) : null}
+            {eintrag.antwort?.wirkung.length ? (
+              ausgang ? (
+                <small>Früher, beim Versprechen: {folgenMarkenVon(eintrag.antwort.wirkung).map((m) => m.text).join(", ")}</small>
+              ) : (
+                <span className="ibx-fo">
+                  {folgenMarkenVon(eintrag.antwort.wirkung).map((m) => (
+                    <i key={m.text} className={`ibx-${m.ton}`}>
+                      {m.text}
+                    </i>
+                  ))}
+                </span>
+              )
+            ) : null}
           </div>
         ) : null}
 
