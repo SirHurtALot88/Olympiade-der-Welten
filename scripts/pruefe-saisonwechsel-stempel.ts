@@ -21,6 +21,7 @@
  *   OLY_APP_SQLITE_PATH=/tmp/e2e/lauf.sqlite OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 \
  *     npx tsx scripts/pruefe-saisonwechsel-stempel.ts stempel <saveId>
  */
+import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 
@@ -466,6 +467,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
         .join(", ") || "–",
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
+    z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
     z("moralLeistung", "moralLeistung", moralLeistungFuer(gs, md)),
     z("kiVerkaufLeistung", "kiVerkaufLeistung", kiVerkaufLeistungFuer(gs, md)),
     z("weltBoerse", "weltBoerse", weltBoerseFuer(gs, md)),

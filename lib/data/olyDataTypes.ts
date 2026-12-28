@@ -6203,6 +6203,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEMEINSAMER_MARKT (28.12., lib/resolve/gemeinsamer-markt.ts): Wechselliste der laufenden Saison. */
+  gemeinsamerMarkt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_LEIHE (28.12., lib/resolve/ausland-leihe.ts): Wechselliste der laufenden Saison. */
   auslandLeihe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MINIDM_FALLEN (28.12., lib/resolve/minidm-fallen.ts): Wechselliste der laufenden Saison. */

@@ -84,6 +84,7 @@ import { kvSichtFuer, neuerKvCache, type KvCache, type KvSicht } from "@/lib/ai/
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
+import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
 import { kaeuferVerfuegbarkeitFuer } from "@/lib/resolve/kaeufer-verfuegbarkeit";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
 
@@ -538,6 +539,16 @@ function rechneKaeuferGebote(
   const runden = mehr ? MW_PARAMETER.nachrueckRunden : 1;
   const amTisch = kiFensterPlanAktivFuer(gameState);
   const tischCache = kv?.cache ?? neuerKvCache(gameState);
+  const auslandAmTisch = gemeinsamerMarktFuer(gameState) === "neu";
+  const auslandSichten = new Map<string, { stand: GameState; cache: KvCache }>();
+  const auslandSicht = (klubId: string) => {
+    let sicht = auslandSichten.get(klubId);
+    if (!sicht) {
+      const stand = sichtFuerVerein(gameState, klubId);
+      auslandSichten.set(klubId, (sicht = { stand, cache: neuerKvCache(stand) }));
+    }
+    return sicht;
+  };
   // OHNE TAUSCH: ein Angebot mit Rückspieler nur, wenn ihn jemand nimmt und bezahlen kann (Prüfung VOR dem Angebot).
   const abnehmer = kiOhneTauschAktivFuer(gameState) ? abnehmerVorschau(gameState, saveId) : null;
   for (let runde = 0; runde < runden; runde += 1) {
@@ -578,9 +589,11 @@ function rechneKaeuferGebote(
         // MARKTRUNDEN: bei einem KI-Klub fragt er vor dem ersten Gebot den Preis an (wie ein Mensch am Tisch die Forderung hoert); was ihm der Spieler
         // wert ist, schaetzt er weiter selbst. Ohne Anfrage lag sein Gebot fast immer weit darunter und die Verhandlung platzte sofort.
         // Gleiche Regel für alle Verkäufer der Liga: auch ein selbst geführtes Menschen-Team, dessen Preis der Tisch genauso rechnet.
-        if (amTisch && ziel.nachlegen == null && !istAuslandKlubId(ziel.besitzerTeamId)) {
+        // GEMEINSAMER_MARKT: auch der Auslandsklub wird zuerst nach seinem Preis gefragt (vorher platzte das Gebot auf die eigene Schaetzung).
+        if (amTisch && ziel.nachlegen == null && (auslandAmTisch || !istAuslandKlubId(ziel.besitzerTeamId))) {
           if (ziel.amTisch === undefined) {
-            const preis = tischPreisFuer(gameState, { kaeuferTeamId: team.teamId, verkaeuferTeamId: ziel.besitzerTeamId, playerId: ziel.playerId, mitTausch: ziel.tausch, saveId, cache: tischCache });
+            const draussenSicht = istAuslandKlubId(ziel.besitzerTeamId) ? auslandSicht(ziel.besitzerTeamId) : null;
+            const preis = tischPreisFuer(draussenSicht?.stand ?? gameState, { kaeuferTeamId: team.teamId, verkaeuferTeamId: ziel.besitzerTeamId, playerId: ziel.playerId, mitTausch: ziel.tausch, saveId, cache: draussenSicht?.cache ?? tischCache });
             ziel.amTisch = preis;
             if (preis != null) {
               ziel.richtpreis = preis;
