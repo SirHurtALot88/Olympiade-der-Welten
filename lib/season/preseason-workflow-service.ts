@@ -1,4 +1,6 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
+import { ensureNulaOnProjectSuicide } from "@/lib/foundation/ensure-nula-on-project-suicide";
+import { rechneSpielerWirtschaftNeu } from "@/lib/player-formulas/market-value-apply";
 import { geldNebenkostenDerSaison } from "@/lib/sponsors/geld-plan-nebenkosten";
 import { stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
 import { stempleGeldPlanKosten } from "@/lib/resolve/geld-plan-kosten";
@@ -1053,7 +1055,9 @@ function buildNextSeasonGameState(
   return {
     auditLog,
     // SOMMER_GELD (27.12.): der Vorstand fällt sein Urteil für Woche 4 auf dem Stand der neuen Saison. Ohne Regel dieselbe Referenz.
-    gameState: stelleSommerUrteile(nextGameState),
+    // Leistungswert und Gehaltsforderung der neuen Saison stehen HIER fest (auch auf Wegen ohne Spielerentwicklung); das Laden rechnet sie nicht nach.
+    // Nulas Gehalt (halbe Forderung) zieht sofort mit, nicht erst beim naechsten Laden.
+    gameState: stelleSommerUrteile(ensureNulaOnProjectSuicide(rechneSpielerWirtschaftNeu(nextGameState))),
   };
 }
 
