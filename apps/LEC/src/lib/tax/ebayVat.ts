@@ -40,7 +40,11 @@ export async function setEbayVatAuto(prisma: PrismaClient, on: boolean): Promise
 /** Soll-Steuer je eBay-Angebot aus den Losen: Topf-19-Rest > 0 → 19, sonst 0. Nur gelistete Artikel mit eBay-Nummer. */
 export async function sollEbayVat(prisma: PrismaClient): Promise<Map<string, number>> {
   const arts = await prisma.article.findMany({ where: { ebayItemId: { not: null }, ebayEndedAt: null }, select: { ebayItemId: true, stockLots: { where: { topf: "19", rest: { gt: 0 } }, select: { id: true }, take: 1 } } });
-  return new Map(arts.map((a) => [a.ebayItemId as string, a.stockLots.length > 0 ? 19 : 0]));
+  const soll = new Map(arts.map((a) => [a.ebayItemId as string, a.stockLots.length > 0 ? 19 : 0]));
+  // Über „Karten einstellen“ eingestellte Angebote, die LEC noch nicht als Artikel kennt (Billbee-Import fehlt noch): der vorgemerkte Topf des Entwurfs gilt.
+  const entw = await prisma.einstellEntwurf.findMany({ where: { status: "gesendet", ebayItemId: { not: null } }, select: { ebayItemId: true, steuersatz: true } });
+  for (const e of entw) if (!soll.has(e.ebayItemId as string)) soll.set(e.ebayItemId as string, e.steuersatz === "keine" ? 0 : 19);
+  return soll;
 }
 
 export interface EbayVatRun {
