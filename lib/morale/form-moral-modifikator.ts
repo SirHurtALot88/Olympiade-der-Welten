@@ -31,6 +31,7 @@ import type { GameState, PlayerFormHistoryEntry, PlayerFormState, PlayerFormVerl
 import { wiedersehenZugaben, type WiedersehenZugabe } from "@/lib/klub/wiedersehen";
 import { formRegelFuer } from "@/lib/resolve/form-regel";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { schicksalFormZugaben } from "@/lib/schicksal/schicksal-kern";
 
 /** Neutralpunkt beider Skalen (0..100): Form und Moral liegen im Mittel bei 50. */
 export const FORM_MORAL_NEUTRAL = 50;
@@ -194,6 +195,11 @@ export function formMoralSignalMitWiedersehen(
   if (!zugabe) return basis;
   const mit = calculateFormMoralSignal({ ...input, form: basis.form + zugabe.form, morale: basis.morale + zugabe.moral });
   return { ...basis, formPct: mit.formPct, moralePct: mit.moralePct, modifierPct: mit.modifierPct, multiplier: mit.multiplier };
+}
+
+/** Die Formpunkte eines Schicksalstags zaehlen wie die Zugabe des Wiedersehens: nur in die Prozente dieses Spieltags. */
+export function mitSchicksalZugabe(zugabe: WiedersehenZugabe | null | undefined, form: number | undefined): WiedersehenZugabe | null | undefined {
+  return form ? { form: (zugabe?.form ?? 0) + form, moral: zugabe?.moral ?? 0 } : zugabe;
 }
 
 // --- Fortschreibung --------------------------------------------------------------------------
@@ -555,11 +561,12 @@ export function buildFormMoralMultipliers(
   const ergebnis = new Map<string, FormMoralSignal>();
   const staerke = formMoralStaerkeAktiv(gameState);
   const wiedersehen = wiedersehenZugaben(gameState, teamId);
+  const schicksal = schicksalFormZugaben(gameState, teamId);
   for (const roster of gameState.rosters) {
     if (roster.teamId !== teamId) continue;
     const f = form.get(roster.playerId);
     const m = moral.get(roster.playerId);
-    const zugabe = wiedersehen.get(roster.playerId);
+    const zugabe = mitSchicksalZugabe(wiedersehen.get(roster.playerId), schicksal.get(roster.playerId));
     if (f == null && m == null && !zugabe) continue;
     ergebnis.set(roster.playerId, formMoralSignalMitWiedersehen({ form: f, morale: m, dosisPct, staerke }, zugabe));
   }

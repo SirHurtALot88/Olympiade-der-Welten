@@ -7,11 +7,13 @@
  * fehlt ein Wert (Spielstand ohne Form-Verlauf, Schalter aus), kommt `null` bzw. eine leere Liste
  * zurueck und die Oberflaeche blendet den Teil aus.
  */
+import { schicksalFormZugaben } from "@/lib/schicksal/schicksal-kern";
 import { wiedersehenZugaben } from "@/lib/klub/wiedersehen";
 import type { GameState, PlayerFormHistoryEntry } from "@/lib/data/olyDataTypes";
 import {
   FORM_ERSCHOEPFUNG_SCHWELLE,
   formMoralSignalMitWiedersehen,
+  mitSchicksalZugabe,
   formMoralStaerkeAktiv,
   entpackeFormVerlauf,
   formToStufe,
@@ -89,7 +91,7 @@ export function baueFormMoralAnzeige(
   const teamId = gameState.rosters.find((r) => r.playerId === playerId)?.teamId;
   const signal = formMoralSignalMitWiedersehen(
     { form: formZeile?.form, morale: moralZeile?.morale, dosisPct: dosis, staerke: mehrGewicht },
-    teamId ? wiedersehenZugaben(gameState, teamId).get(playerId) : null,
+    teamId ? mitSchicksalZugabe(wiedersehenZugaben(gameState, teamId).get(playerId), schicksalFormZugaben(gameState, teamId).get(playerId)) : null,
   );
   const erschoepfung = spieler ? spieler.fatigue : null;
   const bremsePunkte =

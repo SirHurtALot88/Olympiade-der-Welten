@@ -12,6 +12,8 @@ const einsaetzeText = (n: number) => (n === 1 ? "1 Einsatz" : `${n} Einsätze`);
 
 function markeVorDerWahl(f: EreignisFolge): string | null {
   switch (f.art) {
+    case "schicksal":
+      return f.tat ?? null;
     case "kasse":
       return f.betrag > 0 ? `kostet ${betrag(f.betrag)} C ${f.an}` : null;
     case "rate":

@@ -8,6 +8,8 @@ const vz = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : "±"}${zahl(x)}`;
 
 export function folgeMarke(f: EreignisFolge): FolgeMarke {
   switch (f.art) {
+    case "schicksal":
+      return { text: f.text, ton: f.ton };
     case "kasse":
       return { text: `${f.betrag > 0 ? "−" : "+"}${Math.abs(f.betrag).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} C ${f.an}`, ton: f.betrag > 0 ? "m" : "p" };
     case "moral":
