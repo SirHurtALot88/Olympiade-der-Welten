@@ -1,5 +1,6 @@
 "use client";
 
+import { hoereZuschauen, leseZuschauen, schautZu, setzeZuschauen } from "@/lib/room/zuschauen";
 import { useEffect, useRef, useState } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
@@ -120,6 +121,8 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
     hasLoadedPersistentState,
   } = input;
 
+  const nachholenRef = useRef(false);
+
   async function reloadLiveSeasonState(
     reason: LiveSeasonReloadReason = "local_save_version",
     options: {
@@ -130,6 +133,11 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
       geladeneSaisonId?: string;
     } = {},
   ): Promise<boolean> {
+    // Mein Spiel laeuft noch (28.12.): es bleibt beim Stand davor, nachgeladen wird danach (Effekt unten).
+    if (schautZu((roomContext as { roomCode?: string } | null)?.roomCode)) {
+      nachholenRef.current = true;
+      return false;
+    }
     if (
       reason === "local_save_version" &&
       isFoundationNavigationQuiet(input.foundationViewTransitionUntilRef)
@@ -249,6 +257,13 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
         detail: mitspielerBereicheText(affectedViews),
       });
 
+      if (schautZu((roomContext as { roomCode?: string } | null)?.roomCode)) {
+        nachholenRef.current = true;
+        const laufend = leseZuschauen();
+        if (event.type === "season_advanced" && laufend) setzeZuschauen({ ...laufend, spieltagWeiter: true });
+        return;
+      }
+
       void (async () => {
         const marketReloaders = marketFeedReloadersRef.current;
         // EIN Nachladen je Ereignis (Umbauplan Schritt 3): der Saison-Zweig unten laedt nicht noch einmal.
@@ -338,7 +353,7 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
       lastRoomFlowStepRef.current = null;
       return;
     }
-    if (!onRoomFlowStepChanged || !roomFlowStep) {
+    if (!onRoomFlowStepChanged || !roomFlowStep || schautZu((roomContext as { roomCode?: string }).roomCode)) {
       return;
     }
     const previousStep = lastRoomFlowStepRef.current;
@@ -352,6 +367,21 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
     }
     onRoomFlowStepChanged(targetView);
   }, [roomContext, onRoomFlowStepChanged, roomFlowStep, activeView]);
+
+  // Spiel zu Ende oder „Trotzdem anzeigen“: das Zurueckgehaltene jetzt holen.
+  const nachladenRef = useRef(reloadLiveSeasonState);
+  nachladenRef.current = reloadLiveSeasonState;
+  useEffect(
+    () =>
+      hoereZuschauen(() => {
+        if (leseZuschauen() || !nachholenRef.current) return;
+        nachholenRef.current = false;
+        void seasonFeedReloadersRef.current.reloadResolvePreview();
+        void nachladenRef.current("room_event", { compactReload: true });
+        setMarketReloadToken((current) => current + 1);
+      }),
+    [seasonFeedReloadersRef, setMarketReloadToken],
+  );
 
   useEffect(() => {
     if (readMeta.source !== "sqlite" || !activeSaveId || !hasLoadedPersistentState.current) {

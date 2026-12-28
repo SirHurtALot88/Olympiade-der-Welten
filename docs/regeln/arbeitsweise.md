@@ -171,3 +171,4 @@ Wörtlich: „wenn du zb assets erstellst etc bitte erst sichtprüfung machen be
 - Quick-Sim gilt nur für die eigene Ansicht.
 - Ein Gast wird nicht aus seinem laufenden Spiel gezogen; er folgt über den Knopf im Spielende (`darfRaumDisziplinFolgen`).
 - Der Spieltag geht erst weiter, wenn alle Anwesenden „Bereit“ sind; nach 30 s darf der Host ohne sie weiter (`namenDieDenAbschlussAufhalten`, auch serverseitig in `/api/season/advance-matchday`).
+- Wer noch zuschaut, sieht nichts vorab: Sein Browser lädt den neuen Stand erst nach Spielende, andere Seiten zeigen „Ergebnisse folgen nach deinem Spiel“ mit „Trotzdem anzeigen“, nach Neuladen steht die Tabelle auf dem Stand vor dem Spieltag (`lib/room/zuschauen.ts`, nur Anzeige). Wer nicht zuschaut, sieht alles sofort.
