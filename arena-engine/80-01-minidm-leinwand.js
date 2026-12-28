@@ -250,6 +250,10 @@
             effekt({art:"stachel", falle:e.falle, t:t1+0.25/tempo()});
             effekt({art:"text", side:e.ausgang==="drin"?e.ziel:e.wer, t:t1+0.35/tempo(), gross:true, farbe:"#ff5a52",
               text:(e.ausgang==="drin"?"IN DIE STACHELN −":"SELBST REINGETRETEN −")+Math.round(e.wucht||0)});
+            // Wer hineinfaellt, stuerzt, zuckt und kaempft sich heraus (61-23); die Kamera geht dabei nah an ihn heran.
+            O.stachelAb=t1+0.28/tempo(); O.stachelD=1.5/tempo();
+            effekt({art:"fokus", a:O.side, b:O.side, nah:true, t:O.stachelAb, dauer:1.2/tempo()});
+            halteMf+=0.7/tempo();
             blutMelden({typ:"treffer", wer:e.ausgang==="drin"?e.wer:e.ziel, ziel:e.ausgang==="drin"?e.ziel:e.wer, wucht:e.wucht},t1+0.3,false);
           }else effekt({art:"text", side:e.ziel, t:t1, farbe:"#b6f0a0", gross:true, text:e.ausgang==="rand"?nB+" fängt sich!":e.ausgang==="gewarnt"?"ausgewichen!":nB+" hält dagegen!"});
         }else if(e.typ==="deckt"){
@@ -260,14 +264,16 @@
         else if(e.typ==="beute-lauf"){ effekt({art:"text", side:e.wer, t:t0, text:"will die Kiste", farbe:"#ffd36b"}); }
         else if(e.typ==="zerren"){
           const ta=t0+dauer*0.5+halteMf; halteMf+=1.2/tempo();
-          k[e.wer].lunge={ziel:e.ziel, t:ta, d:0.55/tempo()}; k[e.ziel].lunge={ziel:e.wer, t:ta+0.1, d:0.55/tempo()}; k[e.ziel].treffer=ta+0.6/tempo();
+          // Beide gehen AN die Kiste und ziehen (61-23); der Griff des Siegers beendet das Gezerre.
+          if(z.beute)z.beute.zerr={a:e.wer, b:e.ziel, t:ta, bis:ta+1.2/tempo()};
           effekt({art:"fokus", a:e.wer, b:e.ziel, t:ta-0.2, dauer:1.5/tempo()});
           effekt({art:"text", side:e.ziel, t:ta, text:"Gezerre um die Kiste!", farbe:"#ffd36b", gross:true});
         }else if(e.typ==="beute-greift"){
           const ta=t0+dauer+halteMf;
-          if(z.beute){ z.beute.offen=ta; z.beute.sieger=e.wer; }
+          if(z.beute){ z.beute.greift={wer:e.wer, t:ta, d:1.5/tempo()}; if(z.beute.zerr)z.beute.zerr.bis=ta; }
+          effekt({art:"fokus", a:e.wer, b:e.wer, t:ta-0.1, dauer:1.3/tempo()});
           effekt({art:"text", side:e.wer, t:ta, gross:true, farbe:"#ffd36b", text:"BEUTE!"+(e.heil?" +"+e.heil:"")});
-          halteMf+=0.6/tempo();
+          halteMf+=1.5/tempo();
         }else if(e.typ==="verletzung"){
           // VERLETZUNG ALS MOMENT (23.12.): die Figur geht zu Boden, Schild an der Figur, Kamera haelt kurz drauf (61-23); die Schau wartet so lange.
           const kv=k[e.wer], ta=e.von!=null&&schlagT.has(e.von)?schlagT.get(e.von):t0+dauer*0.5;

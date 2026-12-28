@@ -67563,6 +67563,7 @@
       e.x=e.bx+(zx-e.bx)*w; e.y=e.by+(zy-e.by)*w;
       if(w<1){ const dir=now<l.t?1:-1; e.vx=(zx-e.bx)*dir*3; e.vy=(zy-e.by)*dir*3; e.laeuft=true; } else { e.vx=0; e.vy=0; e.laeuft=false; }
     }
+    mdiKistenPlaetze(z,je,now);
     // Unbeteiligte machen Platz, damit Angreifer und Ziel frei stehen
     for(let lauf=0;lauf<3;lauf++)for(const A of liste)for(const B of liste){
       if(A===B||A.unten||A.partner||liste.some(e=>e.partner===A))continue;
@@ -67580,6 +67581,54 @@
     }
     for(const e of liste){ const a=now-e.k.treffer; if(!e.unten&&a>=0&&a<0.25)e.x+=Math.sin(a*70)*3; }
     return {liste,je};
+  }
+
+  // FALLEN (82-08): beide stehen AN der Kiste und ziehen; wer sie bekommt, traegt sie davon.
+  function mdiKistenPlaetze(z,je,now){
+    const B=z.mf&&z.beute; if(!B)return;
+    const P=mdiPunkt(B), Z=B.zerr, G=B.greift;
+    B.bild={x:P.x,y:P.y};
+    const stelle=(e,x,y,w)=>{ e.x=e.bx+(x-e.bx)*w; e.y=e.by+(y-e.by)*w; e.partner=e.partner||e; e.vx=w<1?(x-e.bx)*3:0; e.vy=w<1?(y-e.by)*3:0; e.laeuft=w<1; };
+    const merke=(e)=>{ const st=mdiStand.get(e.k); if(st){ st.x=e.x; st.y=e.y; } };   // danach gleitet er von hier zurueck, kein Sprung
+    let seite=0;
+    if(Z){
+      const A=je.get(Z.a), C=je.get(Z.b);
+      if(A&&C&&!A.unten&&!C.unten){
+        const s=A.bx<=C.bx?-1:1; seite=G&&G.wer===Z.b?-s:s;
+        const w=mdiGlatt((now-(Z.t-0.4))/0.4);
+        if(w>0&&now<Z.bis){
+          const ruck=now<Z.t?0:Math.sin((now-Z.t)*11)*13;
+          stelle(A,P.x+s*46+ruck,P.y+6,w); stelle(C,P.x-s*46+ruck,P.y+6,w);
+          if(w>=1){ A.zieht=s; C.zieht=-s; merke(A); merke(C); }
+          B.bild.x=P.x+ruck;
+        }
+      }
+    }
+    if(!G)return;
+    const W=je.get(G.wer); if(!W||W.unten)return;
+    const s=seite||(W.bx<=P.x?-1:1), w=mdiGlatt((now-(G.t-0.4))/0.4);
+    if(now<G.t){ if(w>0&&!(Z&&now<Z.bis))stelle(W,P.x+s*30,P.y+6,w); return; }
+    if(now>G.t+G.d)return;
+    const geh=mdiGlatt((now-G.t-0.15)/(G.d*0.7)), x=P.x+s*(34+geh*105);
+    W.x=x; W.y=P.y+6; W.partner=W.partner||W; W.laeuft=geh>0&&geh<1; W.vx=W.laeuft?s*80:0; W.vy=0; W.traegt=true; merke(W);
+    if(Z){ const V=je.get(Z.a===G.wer?Z.b:Z.a); if(V&&!V.unten){ const zur=mdiGlatt((now-G.t)/0.3); V.x=P.x-s*(46+zur*34); V.y=P.y+6; V.partner=V.partner||V; V.laeuft=false; V.vx=0; V.vy=0; merke(V); } }
+  }
+  function mdiBeute(g,z,je,now){
+    const B=z.beute; if(!B||now<B.t)return;
+    const G=B.greift, im=bfiBild("truhe");
+    if(G&&now>G.t+G.d){ z.beute=null; return; }
+    const W=G&&now>=G.t?je.get(G.wer):null;
+    const p=W?{x:W.x,y:W.y-HOEHEN_BEZUG*MDI_FIG-6-Math.min(1,(now-G.t)/0.25)*4}:(B.bild||mdiPunkt(B));
+    const fall=Math.min(1,(now-B.t)/0.35), r=W?64:54;
+    const gl=g.createRadialGradient(p.x,p.y-10,4,p.x,p.y-10,r); gl.addColorStop(0,"rgba(255,214,90,"+(0.55+0.2*Math.sin(now*5))+")"); gl.addColorStop(1,"rgba(255,214,90,0)");
+    g.save(); g.imageSmoothingEnabled=false; g.fillStyle=gl; g.fillRect(p.x-r,p.y-10-r,r*2,r*2);
+    if(im){ const h=40, b=im.naturalWidth*h/im.naturalHeight; g.drawImage(im,p.x-b/2,p.y-h+10-(1-fall)*90,b,h); }
+    // Das Seil-Bild des Gezerres: je ein Griff von jeder Seite an die Kiste
+    const Z=B.zerr;
+    if(Z&&!W&&now>=Z.t&&now<Z.bis)for(const side of [Z.a,Z.b]){ const e=je.get(side); if(!e||!e.zieht)continue;
+      g.strokeStyle="#2a1c10"; g.lineWidth=7; g.lineCap="round"; g.beginPath(); g.moveTo(p.x+e.zieht*14,p.y-12); g.lineTo(e.x-e.zieht*10,e.y-30); g.stroke();
+      g.strokeStyle="#c9a15a"; g.lineWidth=3.5; g.stroke(); }
+    g.restore();
   }
 
   // ---- Figur -----------------------------------------------------------------------------------------------------------
@@ -67601,6 +67650,7 @@
       const zi=schlaegt?l.ziel:k.ziel, Z=zi!=null?je.get(zi):null;
       if(Z&&Z!==e&&(schlaegt||!Z.unten)){ dx=Z.x-e.x; dy=Z.y-e.y; } else { dx=MDI_CX-e.x; dy=MDI_CY-e.y; }
     }
+    if(e.zieht){ dx=-e.zieht*100; dy=6; }
     const r=blickAusWinkel(u,dx,dy*1.6), tempo=laeuft?12:2.9;
     u.vx=(r===1)?-tempo:(r===3)?tempo:0;
     u.vy=(r===0)?-tempo:(r===2)?tempo:0;
@@ -67609,6 +67659,9 @@
     else if(laeuft)u.vizAniPhase=(now*1.5+k.side*0.25)%1;
     else{ u.vx=(r===1)?-2.9:(r===3)?2.9:0; }
     const fall=e.unten?mdiGlatt(Math.min(1,(now-k.rausT)/0.45)):0;
+    // STACHELN: hineinstuerzen (0 bis 15 %), zuckend liegen (bis 60 %), in zwei Ruecken wieder hoch.
+    const stich=!e.unten&&k.stachelAb!=null&&now>=k.stachelAb&&now<k.stachelAb+k.stachelD?(now-k.stachelAb)/k.stachelD:-1;
+    if(stich>=0){ u.vizArt="treffer"; u.vizArtProg=stich<0.6?(stich*5)%1:0.9; }
     g.save();
     try{
       g.translate(e.x,e.y); g.imageSmoothingEnabled=false;
@@ -67616,6 +67669,13 @@
         // GEFALLEN: die Figur kippt um und liegt, entfaerbt
         g.translate(0,-9*fall); g.rotate((k.side%2?1:-1)*fall*Math.PI/2); g.translate(0,3*fall);
         try{ g.filter="grayscale("+(0.55*fall).toFixed(2)+") brightness("+(1-0.3*fall).toFixed(2)+")"; }catch(err){}
+      }
+      if(e.zieht){ g.rotate(e.zieht*(0.24+Math.sin(now*11)*0.07)); g.scale(1,0.93); }
+      if(stich>=0){
+        const lage=stich<0.15?mdiGlatt(stich/0.15):stich<0.6?1:1-mdiGlatt((stich-0.6)/0.4)+Math.abs(Math.sin((stich-0.6)/0.4*6.2832))*0.22;
+        const zuck=stich>0.12&&stich<0.62?Math.sin(now*47):0;
+        g.translate(zuck*3.5,10*lage-Math.abs(zuck)*3); g.translate(0,-14*lage); g.rotate((k.side%2?1:-1)*(1.25*lage+zuck*0.1)); g.translate(0,14*lage*0.4);
+        if(stich<0.6&&Math.floor(now*14)%2===0){ try{ g.filter="sepia(1) saturate(5) hue-rotate(-45deg)"; }catch(err){} }
       }
       const vmLage=!e.unten&&k.vmAb!=null?vmPoseAlter(now-k.vmAb):null;
       if(vmLage){ g.translate(0,3); g.rotate((k.side%2?1:-1)*vmLage.winkel); g.scale(1,vmLage.hoehe); g.translate(0,-3); }
@@ -67673,28 +67733,52 @@
     }
   }
   const MDI_TEXT=Object.freeze({"FINISHER":"Finisher!","K.O.":"K.o."});
+  // FALLEN-BILD: je Figur steht immer nur EIN Text; der wichtigste gewinnt, bei Gleichstand der juengste.
+  function mdiTextRang(f){
+    if(f.art==="ruf")return 2;
+    if(/STACHELN|REINGETRETEN|BEUTE|K\.O\.|bleibt/.test(f.text))return 5;
+    if(/fängt|dagegen|ausgewichen/.test(f.text))return 4;
+    if(/STOSS|Gezerre|FINISHER/.test(f.text))return 3;
+    return f.text[0]==="−"?1:0;
+  }
+  function mdiTextWahl(z,now){
+    const je=new Map();
+    for(const f of z.effekte){
+      if((f.art!=="text"&&f.art!=="ruf")||now<f.t||now-f.t>(f.art==="ruf"?2.2:0.9))continue;
+      const alt=je.get(f.side);
+      if(!alt||mdiTextRang(f)>mdiTextRang(alt)||(mdiTextRang(f)===mdiTextRang(alt)&&f.t>=alt.t))je.set(f.side,f);
+    }
+    return new Set(je.values());
+  }
   function mdiSchrift(g,je,z,now,S,belegt){
     g.save(); g.textAlign="center"; g.textBaseline="middle"; g.lineJoin="round";
     belegt=belegt.slice();
+    const nur=z.mf?mdiTextWahl(z,now):null;
+    if(z.mf&&z.effekte.some(e=>e.art==="banner"&&now>=e.t))belegt.push({x0:370,x1:870,y0:44,y1:74});
     for(const f of z.effekte){
-      if(f.art!=="text"||now<f.t||mdiVmSzene)continue;
+      if(f.art!=="text"||now<f.t||mdiVmSzene||(nur&&!nur.has(f)))continue;
       const a=now-f.t, Z=je.get(f.side); if(!Z||a>0.9)continue;
       const q=a/0.9, p=S(Z.x,Z.y);
       g.globalAlpha=1-q*q*q;
       g.font="700 "+(f.gross?27:18)+"px 'Barlow Condensed',sans-serif"; g.lineWidth=4.5; g.strokeStyle="rgba(6,9,14,.92)";
       const txt=MDI_TEXT[f.text]||f.text, b=g.measureText(txt).width+6, h=f.gross?26:19, grund=p[1]-(Z.unten?40:94);
-      const wahl=mdiFrei([0,1,2,3,4].map(n=>[p[0],Math.max(16,grund-n*(h+2))]).concat([[p[0]+70,grund],[p[0]-70,grund]]),b,h,belegt);
+      let orte=[0,1,2,3,4].map(n=>[p[0],Math.max(16,grund-n*(h+2))]).concat([[p[0]+70,grund],[p[0]-70,grund]]);
+      if(z.mf){ const hoch=mdiKopfOben(Z,p,mdiCam.z)-h/2-18, seit=30*mdiCam.z+b/2+6;
+        orte=[0,1,2,3].map(n=>[p[0],Math.max(16,hoch-n*(h+4))]).concat([[p[0]+seit,p[1]-30],[p[0]-seit,p[1]-30],[p[0],p[1]+52],[p[0]+seit,p[1]+24],[p[0]-seit,p[1]+24]]); }
+      const wahl=mdiFrei(orte,b,h+(z.mf?14:0),belegt);
       belegt.push(wahl.r);
-      const y=Math.max(16,wahl.y-q*14);
+      const y=Math.max(16,wahl.y-(z.mf?0:q*14));
       g.strokeText(txt,wahl.x,y); g.fillStyle=f.farbe; g.fillText(txt,wahl.x,y);
     }
     g.restore();
-    mdiSchildSzene(g,je,z,now,S,belegt);
+    mdiSchildSzene(g,je,z,now,S,belegt,nur);
   }
   // Schild an der Figur: "VERLETZT" mit Diagnose bzw. der Ruf unter Freunden und Rivalen (ein Schild je Ereignis, nie ueber dem Liegenden).
-  function mdiSchildSzene(g,je,z,now,S,belegt){
+  // Oberkante von Kopf bzw. Portraetmarke einer stehenden Figur auf dem Bildschirm
+  function mdiKopfOben(Z,p,zoom){ return p[1]-(ohneEigeneFigur(Z.k.n)?(19+GESICHTSMARKE_HOEHE)*MDI_FIG+13*MDI_FIG:HOEHEN_BEZUG*MDI_FIG)*zoom; }
+  function mdiSchildSzene(g,je,z,now,S,belegt,nur){
     for(const f of z.effekte){
-      if((f.art!=="verletzt"&&f.art!=="ruf")||now<f.t)continue;
+      if((f.art!=="verletzt"&&f.art!=="ruf")||now<f.t||(nur&&f.art==="ruf"&&!nur.has(f)))continue;
       if(f.art==="ruf"&&mdiVmSzene)continue;
       const Z=je.get(f.side); if(!Z)continue;
       const p=S(Z.x,Z.y), verletzt=f.art==="verletzt";
@@ -67706,7 +67790,7 @@
       // VERLETZT steht fest ueber den Gesichtsmarken des Liegenden: ein Ausweichen zur Seite legte das Schild auf ihn.
       const ueber=Math.max(h/2+34,p[1]-70*zoom);
       const wahl=verletzt?{x:p[0],y:ueber,r:{x0:p[0]-b/2,x1:p[0]+b/2,y0:ueber-h/2,y1:ueber+h/2}}
-        :mdiFrei([[p[0],Math.max(h/2+34,oben)],[p[0]+b/2+40,p[1]-40],[p[0]-b/2-40,p[1]-40],[p[0],p[1]+52]],b,h,belegt);
+        :mdiFrei([[p[0],Math.max(h/2+34,z.mf?mdiKopfOben(Z,p,zoom)-h/2-4:oben)],[p[0]+b/2+40,p[1]-40],[p[0]-b/2-40,p[1]-40],[p[0],p[1]+52]],b,h,belegt);
       belegt.push(wahl.r);
       g.globalAlpha=Math.max(0,Math.min(1,(now-f.t)/0.12));
       g.fillStyle=verletzt?"rgba(150,20,24,.94)":"rgba(8,11,17,.92)"; g.fillRect(wahl.x-b/2,wahl.y-h/2,b,h);
@@ -67734,8 +67818,8 @@
       }
     }else if(z.mf&&z.effekte.some(e=>e.art==="fokus"&&now>=e.t&&now<e.t+e.dauer&&je.get(e.a)&&je.get(e.b))){
       // REGIE (82-08): nah auf Angreifer und Ziel.
-      const f=z.effekte.find(e=>e.art==="fokus"&&now>=e.t&&now<e.t+e.dauer&&je.get(e.a)&&je.get(e.b)), P=[je.get(f.a),je.get(f.b)];
-      const weit=Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y), zm=Math.max(1.35,Math.min(1.85,460/Math.max(1,weit+150)*1.0));
+      const f=z.effekte.filter(e=>e.art==="fokus"&&now>=e.t&&now<e.t+e.dauer&&je.get(e.a)&&je.get(e.b)).pop(), P=[je.get(f.a),je.get(f.b)];
+      const weit=Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y), zm=f.nah?2.05:Math.max(1.35,Math.min(1.85,460/Math.max(1,weit+150)*1.0));
       const cx=(P[0].x+P[1].x)/2, cy=(P[0].y+P[1].y)/2-40;
       ziel={z:zm,cx:Math.max(620/zm,Math.min(1240-620/zm,cx)),cy:Math.max(235/zm,Math.min(470-235/zm,cy))}; schnell=true;
     }else if(pts.length){
@@ -67855,17 +67939,16 @@
       const st=mdiFalleBild("stachel");
       if(st&&auf){ const u=al<0.15?al/0.15:al<1.2?1:Math.max(0,1-(al-1.2)/0.5); g.save(); g.translate(p.x,p.y+8); g.scale(1,u); g.drawImage(st,-80*0.85,-84*0.85,st.naturalWidth*0.85,st.naturalHeight*0.85); g.restore(); }
     });
-    const B=z.beute;
-    if(B&&now>=B.t){
-      if(B.offen!=null&&now>B.offen+1.1)z.beute=null;
-      else{
-        const p=mdiPunkt(B), offen=B.offen!=null&&now>=B.offen, fall=Math.min(1,(now-B.t)/0.35), im=bfiBild("truhe");
-        const gl=g.createRadialGradient(p.x,p.y-10,4,p.x,p.y-10,54); gl.addColorStop(0,"rgba(255,214,90,"+(0.55+0.2*Math.sin(now*5))+")"); gl.addColorStop(1,"rgba(255,214,90,0)");
-        g.fillStyle=gl; g.fillRect(p.x-54,p.y-64,108,108);
-        if(im&&!offen){ const h=40, b=im.naturalWidth*h/im.naturalHeight; g.drawImage(im,p.x-b/2,p.y-h+10-(1-fall)*90,b,h); }
-      }
-    }
     g.restore();
+  }
+  // Die vordere Haelfte des Stachelfelds liegt UEBER der Figur: sie steckt drin, statt darauf zu stehen.
+  function mdiStachelVorn(g,z,now){
+    const st=mdiFalleBild("stachel"); if(!st)return;
+    for(const e of z.effekte){
+      if(e.art!=="stachel"||now<e.t||now>=e.t+1.7)continue;
+      const p=mdiPunkt(MDF.fallen[e.falle]), al=now-e.t, u=al<0.15?al/0.15:al<1.2?1:Math.max(0,1-(al-1.2)/0.5);
+      g.save(); g.imageSmoothingEnabled=false; g.beginPath(); g.rect(p.x-90,p.y-4,180,70); g.clip(); g.translate(p.x,p.y+8); g.scale(1,u); g.drawImage(st,-80*0.85,-84*0.85,st.naturalWidth*0.85,st.naturalHeight*0.85); g.restore();
+    }
   }
 
   // ---- Das Bild --------------------------------------------------------------------------------------------------------
@@ -67912,6 +67995,7 @@
     // Wer gerade verletzt am Boden liegt, wird zuletzt gezeichnet: nichts verdeckt ihn.
     const liegtJetzt=(e)=>!e.unten&&e.k.vmAb!=null&&vmPoseAlter(now-e.k.vmAb)?1:0;
     for(const e of liste.slice().sort((a,b)=>liegtJetzt(a)-liegtJetzt(b)||(a.unten?0:1)-(b.unten?0:1)||a.y-b.y))mdiFigur(g,e,je,now,farben[e.k.side]);
+    if(z.mf){ mdiStachelVorn(g,z,now); mdiBeute(g,z,je,now); }
     // Neu in der Grube: Licht beim Betreten (jede Runde kommen vier neue Kaempfer)
     if(z.rundeAb!=null&&now-z.rundeAb<0.9)for(const e of liste)bfiFx("respawn",e.x,e.y,1.05,0,Math.min(1,(0.9-(now-z.rundeAb))*3),g);
     H.blut.oben(g,now);
@@ -67922,6 +68006,8 @@
     g.restore();
     mdiTeamKarten(g,z,H);
     const belegt=z.kaempfer?mdiNamen(g,liste,z,now,S,zoom,H):[];
+    // Die getragene Kiste bleibt frei: kein Text darueber.
+    if(z.mf&&z.beute&&z.beute.greift&&now>=z.beute.greift.t){ const W=je.get(z.beute.greift.wer); if(W){ const q=S(W.x,W.y-HOEHEN_BEZUG*MDI_FIG-6); belegt.push({x0:q[0]-30*zoom,x1:q[0]+30*zoom,y0:q[1]-40*zoom,y1:q[1]+8*zoom}); } }
     mdiSchrift(g,je,z,now,S,belegt);
     H.kopf(true);                                    // nur Rundentitel: die Punkte stehen im gemeinsamen HUD (Streifen "Vierergruppe", Teamkarten)
     // Banner (Buendnis, Rundensieg): unter der oberen Teamkarte, nie ueber der Grubenmitte
@@ -104735,6 +104821,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
             effekt({art:"stachel", falle:e.falle, t:t1+0.25/tempo()});
             effekt({art:"text", side:e.ausgang==="drin"?e.ziel:e.wer, t:t1+0.35/tempo(), gross:true, farbe:"#ff5a52",
               text:(e.ausgang==="drin"?"IN DIE STACHELN −":"SELBST REINGETRETEN −")+Math.round(e.wucht||0)});
+            // Wer hineinfaellt, stuerzt, zuckt und kaempft sich heraus (61-23); die Kamera geht dabei nah an ihn heran.
+            O.stachelAb=t1+0.28/tempo(); O.stachelD=1.5/tempo();
+            effekt({art:"fokus", a:O.side, b:O.side, nah:true, t:O.stachelAb, dauer:1.2/tempo()});
+            halteMf+=0.7/tempo();
             blutMelden({typ:"treffer", wer:e.ausgang==="drin"?e.wer:e.ziel, ziel:e.ausgang==="drin"?e.ziel:e.wer, wucht:e.wucht},t1+0.3,false);
           }else effekt({art:"text", side:e.ziel, t:t1, farbe:"#b6f0a0", gross:true, text:e.ausgang==="rand"?nB+" fängt sich!":e.ausgang==="gewarnt"?"ausgewichen!":nB+" hält dagegen!"});
         }else if(e.typ==="deckt"){
@@ -104745,14 +104835,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         else if(e.typ==="beute-lauf"){ effekt({art:"text", side:e.wer, t:t0, text:"will die Kiste", farbe:"#ffd36b"}); }
         else if(e.typ==="zerren"){
           const ta=t0+dauer*0.5+halteMf; halteMf+=1.2/tempo();
-          k[e.wer].lunge={ziel:e.ziel, t:ta, d:0.55/tempo()}; k[e.ziel].lunge={ziel:e.wer, t:ta+0.1, d:0.55/tempo()}; k[e.ziel].treffer=ta+0.6/tempo();
+          // Beide gehen AN die Kiste und ziehen (61-23); der Griff des Siegers beendet das Gezerre.
+          if(z.beute)z.beute.zerr={a:e.wer, b:e.ziel, t:ta, bis:ta+1.2/tempo()};
           effekt({art:"fokus", a:e.wer, b:e.ziel, t:ta-0.2, dauer:1.5/tempo()});
           effekt({art:"text", side:e.ziel, t:ta, text:"Gezerre um die Kiste!", farbe:"#ffd36b", gross:true});
         }else if(e.typ==="beute-greift"){
           const ta=t0+dauer+halteMf;
-          if(z.beute){ z.beute.offen=ta; z.beute.sieger=e.wer; }
+          if(z.beute){ z.beute.greift={wer:e.wer, t:ta, d:1.5/tempo()}; if(z.beute.zerr)z.beute.zerr.bis=ta; }
+          effekt({art:"fokus", a:e.wer, b:e.wer, t:ta-0.1, dauer:1.3/tempo()});
           effekt({art:"text", side:e.wer, t:ta, gross:true, farbe:"#ffd36b", text:"BEUTE!"+(e.heil?" +"+e.heil:"")});
-          halteMf+=0.6/tempo();
+          halteMf+=1.5/tempo();
         }else if(e.typ==="verletzung"){
           // VERLETZUNG ALS MOMENT (23.12.): die Figur geht zu Boden, Schild an der Figur, Kamera haelt kurz drauf (61-23); die Schau wartet so lange.
           const kv=k[e.wer], ta=e.von!=null&&schlagT.has(e.von)?schlagT.get(e.von):t0+dauer*0.5;
