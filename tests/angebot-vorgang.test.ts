@@ -47,6 +47,7 @@ import {
   nimmAngebotZurueck,
   sortiereAngebote,
   verwalteAngebote,
+  vorstandAbloeseFrei,
 } from "@/lib/market/angebot-vorgang";
 import { mitVollzugsTakt } from "@/lib/market/vollzugs-takt";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
@@ -441,5 +442,18 @@ describe("VERKAEUFER_WICHTIGKEIT: der KI-Verkaeufer haelt wichtige Spieler feste
     dienst.preis = teuer;
     const gs = mitStempeln(spielstand({ angebote: [angebot("a1", "K1", 40, { anbieterart: "ki" })] }), true);
     expect(liste(verwalteAngebote(gs, { abschluss: false }))[0]!.status).toBe("angenommen");
+  });
+});
+
+describe("Angebote: was der Vorstand für die Ablöse freigibt (Anzeige am Tisch)", () => {
+  afterEach(() => {
+    dienst.vorstandFrei = Infinity;
+  });
+
+  it("ohne Deckel nichts anzuzeigen, mit Deckel die Grenze der Anlege-Prüfung", () => {
+    expect(vorstandAbloeseFrei(spielstand() as never, "M1")).toBeNull();
+    dienst.vorstandFrei = 7.8;
+    expect(vorstandAbloeseFrei(spielstand() as never, "M1")).toBe(7.8);
+    expect(legeAngebotAn(spielstand() as never, { kaeuferTeamId: "M1", playerId: "p1", betrag: 8 })).toMatchObject({ ok: false, grund: "vorstand_budget" });
   });
 });

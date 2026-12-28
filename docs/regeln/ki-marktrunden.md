@@ -72,6 +72,23 @@ Chris: „die Regeln gelten für alle, auch im Ausland.“ Vorher kam in den dre
   Probe 27.12. (Kopie des Live-Stands): vorher 41 Versuche, 5 Wechsel im Fenster, 30-mal „Verhandlung geplatzt“; nachher 19 Versuche,
   22 Wechsel (316 C, 11 Käufer), kleinster Kader 12, je Klick 1 bis 10 s im Messprozess (vorher 1 bis 9 s).
 
+## Vorrechnen: „Weiter“ ohne Wartezeit (28.12.)
+
+Die KI-Runde rechnete beim Klick mehrere Sekunden. Jetzt rechnet ein Kindprozess sie schon, während die Seite offen ist; der Klick übernimmt nur
+noch (`lib/season/markt-vorrat.ts`, Rechnung `markt-vorrat-rechnung.ts`). Gilt für „Zum Angebot“ (Woche 1) und die drei Runden.
+
+- **Gleiches Ergebnis:** übernommen wird nur, wenn die Stand-Kennung noch die ist, auf der gerechnet wurde; Prüfen und Schreiben ohne `await`
+  dazwischen. Jedes Gebot, jede Antwort und das „Fertig“ eines Mitspielers ändern sie, dann wird neu gerechnet (bzw. beim Klick wie bisher).
+- **Wann gerechnet wird:** beim Öffnen einer Wochen-Seite (`POST /api/kalender/vorrechnen`) und nach jedem „Fertig“; ein Wächter sieht 20 Minuten
+  lang alle 1,5 s nach und rechnet nach einer ruhigen Spanne neu. Klickt man, während genau dieser Stand gerechnet wird, wartet der Klick darauf.
+- **„Die KI soll das machen“:** solange Angebote an den Menschen offen sind, werden ihre Antworten mit vorgerechnet; die Route übernimmt erst die
+  Antworten, das „Fertig“ danach die Runde. Antwortet er selbst, ändert sich der Stand und es wird neu gerechnet.
+- **Speicher:** höchstens ein Kindprozess (gemeinsamer Rechenplatz, weicht jeder anderen großen Rechnung, niedrige Priorität). Lieber gar nicht als
+  knapp: Start nur ab 1500 MB frei (`OLY_MARKT_VORRAT_MIN_FREI_MB`), Abbruch unter 400 MB (der Kern beendet bei Speichernot zuerst den Kindprozess); dann rechnet der Klick wie bisher. Gemessen 28.12.
+  (Cloud, Stand 93 MB): Kindprozess in der Spitze 680 MB, Server rund 300 MB mehr.
+- Fehlen noch zwei Menschen, wird nicht vorgerechnet.
+- Rückweg `OLY_MARKT_VORRAT=aus` (compose und `.env`). Nachsehen: `[markt-vorrat]` im Server-Log. Test: `tests/markt-vorrat.test.ts`.
+
 ## Was der Browser bekommt
 
 Angebote, Gebote und Vermittler-Anfragen gehen ohne die Rechengrößen der KI-Klubs an den Browser (`lib/market/angebote-sicht.ts`); beim

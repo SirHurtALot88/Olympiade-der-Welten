@@ -1,5 +1,6 @@
 "use client";
 
+import { postfachWunsch, vergissPostfachWunsch } from "@/lib/foundation/postfach-wunsch";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
 import { LeidenIcon } from "@/components/foundation/leiden";
@@ -744,7 +745,16 @@ export default function PostfachModern({
   const [absender, setAbsender] = useSeitenStand<PostfachAbsenderId | "alle">("postfach:absender", "alle");
   const [sortierung, setSortierung] = useSeitenStand<PostfachSortierung>("postfach:sortierung", "dring");
   const [nurUngelesen, setNurUngelesen] = useSeitenStand("postfach:nurUngelesen", false);
-  const [gewaehlt, setGewaehlt] = useSeitenStand<string | null>("postfach:gewaehlt", null);
+  const [gewaehlt, setGewaehlt] = useSeitenStand<string | null>("postfach:gewaehlt", postfachWunsch);
+  // Kam man über „Im Postfach bestätigen“, muss die Meldung auch sichtbar sein, egal welcher Ordner zuletzt offen war.
+  useEffect(() => {
+    if (!postfachWunsch()) return;
+    setGewaehlt(postfachWunsch());
+    setOrdner("post");
+    setAbsender("alle");
+    setNurUngelesen(false);
+    vergissPostfachWunsch();
+  }, [setGewaehlt, setOrdner, setAbsender, setNurUngelesen]);
   const [beantwortet, setBeantwortet] = useState<{ eintrag: PostfachEintrag; antwort: Antwort; ansicht: string; wartet: boolean } | null>(null);
   // Was der Manager selbst auf „ungelesen“ gestellt hat, liest das Öffnen nicht gleich wieder weg.
   const [absichtlichUngelesen, setAbsichtlichUngelesen] = useState<ReadonlySet<string>>(() => new Set());

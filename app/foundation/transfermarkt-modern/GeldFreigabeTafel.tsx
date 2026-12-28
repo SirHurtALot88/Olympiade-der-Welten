@@ -46,6 +46,14 @@ function prozent(q: number): string {
   return `${Math.round(q * 100)} %`;
 }
 
+/** Freie Plätze nach den Zusagen: derselbe Kader, nach dem die Kaufsperre fragt („Kader voll“ und „1 Platz frei“ standen nebeneinander). */
+export function kaderPlatzText(freiePlaetze: number | null, kader: number | null, erwartet: number | undefined): string {
+  if (freiePlaetze == null) return "";
+  const zugesagt = kader != null && erwartet != null ? Math.max(0, erwartet - kader) : 0;
+  const frei = Math.max(0, freiePlaetze - zugesagt);
+  return ` · ${zugesagt > 0 ? `mit Zusagen ${erwartet}, ` : ""}${frei} ${frei === 1 ? "Platz" : "Plätze"} frei`;
+}
+
 export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kaderMin, kaderWunsch, freiePlaetze, entwicklungsHinweis, ziel, darfVerwalten, onAktion }: Props) {
   const [bitte, setBitte] = useState(false);
   const [meldung, setMeldung] = useState<{ ton: "gut" | "acht"; text: string } | null>(null);
@@ -90,7 +98,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
         </div>
         <div>
           <div className="gz"><span>Gehalt je Saison</span><b className="t">{betragC(teamGehalt)}<small>{betragC(jeSpieltag(teamGehalt), 2)} je Spieltag</small></b></div>
-          <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{freiePlaetze != null ? ` · ${freiePlaetze} Plätze frei` : ""}{entwicklungsHinweis ? ` · ${entwicklungsHinweis}` : ""}</small></b></div>
+          <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{kaderPlatzText(freiePlaetze, kader, undefined)}{entwicklungsHinweis ? ` · ${entwicklungsHinweis}` : ""}</small></b></div>
         </div>
       </div>
     );
@@ -251,7 +259,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
 
       <div>
         <div className="gz"><span>Gehalt des Teams je Saison</span><b className="t">{betragC(teamGehalt)}<small>{betragC(jeSpieltag(teamGehalt), 2)} je Spieltag</small></b></div>
-        <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{freiePlaetze != null ? ` · ${freiePlaetze} Plätze frei` : ""}{entwicklungsHinweis ? ` · ${entwicklungsHinweis}` : ""}</small></b></div>
+        <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{kaderPlatzText(freiePlaetze, kader, d?.kaderErwartet)}{entwicklungsHinweis ? ` · ${entwicklungsHinweis}` : ""}</small></b></div>
       </div>
     </div>
   );

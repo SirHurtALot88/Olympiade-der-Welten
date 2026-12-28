@@ -3894,7 +3894,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           if (daten.aktion === "tisch_zug") await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
           return ergebnis;
         }}
-        onSpieler={(playerId) => void props.openPlayerProfileById?.(playerId, null, { tab: "overview", push: true })}
+        onSpieler={(playerId) => void props.openPlayerProfileById?.(playerId, null, { tab: "contract", push: true })}
       />
       {/* KLUBGESPRÄCH: geöffnet über `oeffneKlubGespraech` (`lib/foundation/klub-gespraech-ruf.ts`). */}
       <LeiheHost sende={sendeLeihe} />

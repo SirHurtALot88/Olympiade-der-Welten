@@ -11,6 +11,12 @@ export type ApiWriteRoutePolicyEntry = {
 
 export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
   {
+    routePath: "kalender/vorrechnen",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Marktrunden im Vorrat: stößt nur eine Rechnung im Speicher an, speichert nichts (der Kindprozess hat query_only).",
+  },
+  {
     routePath: "werkstatt/rechne",
     methods: ["POST"],
     policy: "allowlisted",

@@ -4,6 +4,7 @@
  * „Seit der letzten Runde“ und „Deine eigenen Gebote“ auf dem großen Markt (Mockup Markt und Klubbeziehungen). Die Rechnung steht rein in
  * `lib/foundation/saison-woche/markt-feed.ts`; beantwortet wird über `/api/transfermarkt/angebote`, verhandelt am Verhandlungstisch.
  */
+import { merkeAbschlussWunsch } from "@/lib/foundation/postfach-wunsch";
 import { useState } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -159,7 +160,7 @@ export function EigeneGebote({
                   Gespräch führen
                 </button>
               ) : g.stand === "bestaetigen" ? (
-                <button type="button" className="dwo-kn is-gold" onClick={() => oeffne.ansicht("inboxV2")}>
+                <button type="button" className="dwo-kn is-gold" onClick={() => { merkeAbschlussWunsch({ saveId, teamId, art: "angebot", id: g.angebotId }); oeffne.ansicht("inboxV2"); }}>
                   Im Postfach bestätigen
                 </button>
               ) : (

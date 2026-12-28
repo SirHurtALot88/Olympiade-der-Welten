@@ -1815,9 +1815,9 @@ export default function TrainingModern(props: TrainingModernProps) {
           kacheln={[
             {
               id: "netto",
-              label: "Kader gesamt",
+              label: "Attribute im Kader",
               gross: <span className={ton(nettoSaisonSumme)}>{vz(nettoSaisonSumme, 1)}</span>,
-              klein: "ganze Saison",
+              klein: "Punkte, Alter abgezogen",
               titel: "Training plus Spiel plus Alter im ganzen Kader, ganze Saison (bisher gebucht plus Prognose)",
               tipp: "Training + Spiel + Alter im ganzen Kader: die Summe der Spalte „Gesamt“.",
               testId: "training-kennzahl-netto",
