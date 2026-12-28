@@ -10,7 +10,7 @@ import { istLetzteSaison } from "@/lib/alter/karriere-ende";
 import { pruefeInSaisonVerlaengerung } from "@/lib/contracts/verlaengerung-in-saison";
 import type { AngebotVorgangRecord, GameState, Player, RosterEntry, WinterpauseBahnArt, WinterpauseZeile } from "@/lib/data/olyDataTypes";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
-import { angebotBestaetigungFehlt, gespraechOffen, menschEntscheidet } from "@/lib/market/abschluss-bestaetigung";
+import { angebotBestaetigungFehlt, gespraechOffen, menschEntscheidet, offeneBestaetigungenFuer } from "@/lib/market/abschluss-bestaetigung";
 import { angeboteDerSaison, angebotGrundText, angebotLebt } from "@/lib/market/angebot-lesen";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
@@ -325,7 +325,7 @@ function satzFuer(gameState: GameState, art: WinterArt, stand: WinterStand, klub
   }
   if (stand.typ === "gebot") return `Steht auf deiner Merkliste, spielt bei ${klubs[0]}`;
   if (stand.typ === "wartet") return art === "verkauf" ? `${klubs.join(" und ")} überlegt` : `${klubs[0]} überlegt`;
-  if (stand.typ === "bestaetigen") return `Einig mit ${klubs[0]}: ${c(stand.angebot.betrag)}`;
+  if (stand.typ === "bestaetigen") return `Einig mit ${klubs[0]}: ${c(stand.angebot.betrag)}. Fehlt nur dein Ja.`;
   if (stand.typ === "gespraech") return `${klubs[0]} ist einig. Jetzt ${pr.er} selbst.`;
   if (stand.typ === "vertrag") {
     if (stand.rivalen.length > 0) return `${klubs.join(" und ")} ${stand.rivalen.length > 1 ? "werben" : "wirbt"} um ${pr.ihn}`;
@@ -385,6 +385,19 @@ export function winterpauseBrett(gameState: GameState, teamId: string, woche: Wi
     abgesagt: kleine(gameState, teamId).map((a) => ({ angebotId: a.id, playerId: a.playerId, klubId: a.kaeuferTeamId, betrag: a.betrag })),
     vertragsEnden: auslaufende(gameState, teamId).map((r) => r.playerId),
   };
+}
+
+/** Was ohne einen eigenen Klick nicht zustande kommt: erst mit dem Spieler reden, oder ein letztes Ja. Auch, was auf keiner Bahn steht. */
+export type WinterSchritt = { playerId: string; art: "gespraech" | "bestaetigen"; seite: "kauf" | "verkauf" };
+
+export function winterNaechsteSchritte(gameState: GameState, teamId: string): WinterSchritt[] {
+  const gespraeche = saisonAngebote(gameState, "kaeuferTeamId", teamId)
+    .filter((a) => a.status === "angenommen" && gespraechOffen(gameState, a))
+    .map((a): WinterSchritt => ({ playerId: a.playerId, art: "gespraech", seite: "kauf" }));
+  const bestaetigungen = offeneBestaetigungenFuer(gameState, teamId).map(
+    (e): WinterSchritt => ({ playerId: e.playerId, art: "bestaetigen", seite: e.rolle === "verkaeufer" ? "verkauf" : "kauf" }),
+  );
+  return [...gespraeche, ...bestaetigungen];
 }
 
 /* ------------------------------------------------------------------ Merken */
