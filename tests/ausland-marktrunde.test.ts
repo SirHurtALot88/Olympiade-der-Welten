@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { MARKT_SCHRITT } from "@/lib/ai/ki-markt-runde";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { umworbenSatz } from "@/lib/foundation/saison-woche/markt-runden";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
 import { imNachholFenster } from "@/lib/market/transfer-wechsel-fenster";
 import { stempleAuslandMarktNeuesSpiel } from "@/lib/resolve/ausland-markt";
@@ -94,5 +95,23 @@ describe("Ausland in den Marktrunden", () => {
     expect(nachher.angenommen + nachher.abgelehnt).toBe(neu.filter((a) => a.teamId === teamId).length);
     const liste = nachher.gameState.seasonState.auslandsAngebotListe!.filter((a) => a.teamId === teamId);
     expect(liste.filter((a) => a.status === "offen")).toHaveLength(0);
+  });
+
+  it("legt ein Auslandsklub nach, sagt der Spieler seine Meinung: einmal je Saison, mit Moral", () => {
+    const basis = welle(stand(), "auftakt");
+    const gs = { ...basis.gameState, seasonState: { ...basis.gameState.seasonState, kiBeobachter: { seasonId: basis.gameState.season.id, wechsel: [{ ab: null, format: "neu" }] } } } as GameState;
+    let gefunden = 0;
+    for (const a of basis.neu) {
+      const nach = beantworteAuslandsAngebot(gs, a.id, "ablehnen", a.teamId);
+      if (!nach.angebot?.nachgelegt) continue;
+      gefunden += 1;
+      const neu = nach.gameState.seasonState.auslandsAngebotListe!.find((x) => x.playerId === a.playerId && x.status === "offen")!;
+      expect(neu.reaktion?.satz).toBeTruthy();
+      expect(umworbenSatz(nach.gameState, neu.id)).toBe(neu.reaktion!.satz);
+      const zweite = beantworteAuslandsAngebot(nach.gameState, neu.id, "ablehnen", a.teamId);
+      const dritter = zweite.gameState.seasonState.auslandsAngebotListe!.find((x) => x.playerId === a.playerId && x.status === "offen");
+      expect(dritter?.reaktion).toBeUndefined();
+    }
+    expect(gefunden).toBeGreaterThan(0);
   });
 });

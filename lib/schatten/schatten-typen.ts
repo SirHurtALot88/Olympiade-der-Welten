@@ -196,6 +196,8 @@ export type AuslandsAngebotRecord = {
   bedarfKern?: "pow" | "spe" | "men" | "soc";
   /** Stempel `auslandMarkt`: Angebot aus dem Fenster zum Saisonwechsel (eigene Zählung je Fenster). */
   fenster?: "wechsel";
+  /** Beim Nachlegen: was der umworbene Spieler sagt und die Moral, die daraus gebucht wurde. */
+  reaktion?: { punkte: number; satz: string };
   /** Gegenforderung des Verkaeufers (einmal je Angebot); `betrag` ist danach die Zusage bzw. das letzte Wort des Klubs. */
   gefordert?: number;
   /** Aus welchem Schritt der Marktwoche (`lib/ai/ki-markt-runde.ts`) das Angebot kommt. */
