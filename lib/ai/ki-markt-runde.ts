@@ -51,7 +51,7 @@ export const MARKT_SCHRITT: Record<
 export type KiMarktWechsel = { playerId: string; vonTeamId: string; zuTeamId: string; betrag: number };
 
 /** Laufen die Runden hier auch serverseitig (Angebots-Vorgang, KI als Käufer)? */
-function rundenRechnen(gameState: GameState): boolean {
+export function rundenRechnen(gameState: GameState): boolean {
   return marktRundenAktiv(gameState) && angebotVorgangAktiv(gameState) && kiKaeuferAktiv(gameState) && kaeuferGebotAktiv(gameState);
 }
 

@@ -1,16 +1,12 @@
 export const dynamic = "force-dynamic";
 
+import { kiAntwortetFuerTeam } from "@/lib/market/ki-antwortet-lauf";
+import { nimmAntwortVorrat, warteAufMarktVorrat } from "@/lib/season/markt-vorrat";
 import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
-import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
-import { kiBeantwortetAnfragen } from "@/lib/market/ki-antwortet-angebote";
-import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
-import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
-import { kiBeantwortetAuslandsAngebote, vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
-import { spielstandSchutzStufe } from "@/lib/persistence/spielstand-schutz";
 import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
@@ -58,6 +54,7 @@ export async function POST(request: Request) {
     }
 
     const persistence = createPersistenceService();
+    await warteAufMarktVorrat(saveId);
     const save = persistence.getSaveById(saveId);
     if (!save) return NextResponse.json({ ok: false, reason: "save_not_found", meldung: "Spielstand nicht gefunden." }, { status: 404 });
     const woche = kalenderFuer(save.gameState)?.aktuell;
@@ -65,24 +62,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, reason: "keine_marktwoche", meldung: "Gerade ist keine Marktwoche." }, { status: 409 });
     }
 
-    const liga = kiBeantwortetAnfragen(save.gameState, saveId, teamId);
-    // Auch die Angebote aus dem Ausland (Chris 28.12.: die Regeln gelten für alle).
-    const ausland = kiBeantwortetAuslandsAngebote(liga.gameState, teamId);
-    const antwort = { ...liga, gameState: ausland.gameState, angenommen: liga.angenommen + ausland.angenommen, abgelehnt: liga.abgelehnt + ausland.abgelehnt };
-    if (antwort.gameState !== save.gameState) {
-      const schreibe = () => {
-        persistence.saveSingleplayerState(saveId, antwort.gameState, { status: save.status });
-        // Wie nach einem Klick auf „Annehmen“ bzw. „Verhandeln“: was zugesagt ist, läuft im offenen Fenster gleich.
-        try {
-          fuehreAngeboteAus({ saveId, persistence, abschluss: false });
-          vollziehAngenommene({ saveId, persistence });
-        } catch {
-          // Die Antwort steht; die Ausführung holt der nächste Schritt nach.
-        }
-        gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
-      };
-      if (spielstandSchutzStufe() === "scharf") gesammeltSpeichern(saveId, schreibe);
-      else schreibe();
+    // MARKT_VORRAT: steht die Antwort schon fertig vorgerechnet auf genau diesem Stand, ersetzt sie die Rechnung (kein `await` seit dem Lesen).
+    const vorrat = nimmAntwortVorrat(saveId, teamId);
+    const antwort = vorrat ? vorrat.zahlen : kiAntwortetFuerTeam({ saveId, persistence, teamId });
+    if (vorrat) {
+      persistence.saveSingleplayerState(saveId, { ...vorrat.gameState, saveVersion: save.gameState.saveVersion }, { status: save.status });
+      vorrat.uebernommen();
+    }
+    if (antwort.geaendert) {
       notifyRoomGameplayWrite(writeAuth, {
         saveId,
         teamId,
