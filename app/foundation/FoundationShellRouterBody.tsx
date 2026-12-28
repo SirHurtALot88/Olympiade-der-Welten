@@ -1114,7 +1114,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       onTrainingModus: (playerId, modus, marke) => setPlayerTrainingMode(playerId, modus, marke),
       onStatus: (item, status, marke) => antworteInboxStatus(item, status, marke),
       onKreditAntwort: (anfrageId, antwort) => antworteKiKreditAnfrage(anfrageId, antwort),
-      onAuslandsAntwort: (angebotId, antwort) => antworteAuslandsAngebot(angebotId, antwort),
+      onAuslandsAntwort: (angebotId, antwort, betrag) => antworteAuslandsAngebot(angebotId, antwort, betrag),
       onAngebotAntwort: (angebotId, antwort, betrag) => antworteAngebot(angebotId, antwort, betrag),
       onEreignisAntwort: (eintragId, optionId) => antworteEreignisBrief(eintragId, optionId),
       onGelesen: (teamId, itemIds) => void markiereInboxGelesen(teamId, itemIds, true),
@@ -3059,7 +3059,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onStatus={antworteInboxStatus}
                 onEreignisAntwort={(eintragId: string, optionId: string) => void antworteEreignisBrief(eintragId, optionId)}
                 onKreditAntwort={(anfrageId: string, antwort: "annehmen" | "ablehnen") => antworteKiKreditAnfrage(anfrageId, antwort)}
-                onAuslandsAntwort={(angebotId: string, antwort: "annehmen" | "ablehnen") => antworteAuslandsAngebot(angebotId, antwort)}
+                onAuslandsAntwort={(angebotId: string, antwort: "annehmen" | "ablehnen" | "fordern", betrag?: number) => antworteAuslandsAngebot(angebotId, antwort, betrag)}
                 onAngebotAntwort={(angebotId, antwort, betrag) => antworteAngebot(angebotId, antwort, betrag)}
                 abschluss={{
                   kontext: {

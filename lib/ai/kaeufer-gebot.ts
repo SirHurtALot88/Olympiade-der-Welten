@@ -461,6 +461,9 @@ export function berechneKaeuferGebote(...args: Parameters<typeof rechneKaeuferGe
   return mitRechenMerker(() => rechneKaeuferGebote(...args));
 }
 
+/** Marktrunden: so viele Auslandsspieler sieht ein Klub je Runde hoechstens (nach der Runde sucht der grosse Einkauf wie bisher breit). */
+const MARKTRUNDE_AUSLAND_ZIELE = 60;
+
 function rechneKaeuferGebote(
   gameState: GameState,
   optionen?: {
@@ -471,6 +474,8 @@ function rechneKaeuferGebote(
     verfuegbarkeit?: boolean;
     /** KI_DIREKT_AUSLAND: nur die Spieler der Auslandsklubs sind Ziele (sonst nur unsere Teams). */
     ausland?: boolean;
+    /** Marktrunden: diese Klubs schauen in DERSELBEN Rechnung zusaetzlich ins Ausland (eine Vorbereitung je Klub statt zweier Laeufe). */
+    auslandTeams?: ReadonlySet<string>;
     /** KI_KLUB_WISSEN: andere Schaetz-Zahlen (nur Messung). */
     wissenParameter?: KlubWissenParameter;
   },
@@ -486,6 +491,9 @@ function rechneKaeuferGebote(
       if (spieler && !istUnverkaeuflich(gameState, spieler.id) && !istFrischVerlaengert(gameState, spieler.id) && !nurNochAbloesefrei(gameState, eintrag)) fremde.push({ spieler, eintrag });
     }
   }
+  const auslandTeams = optionen?.ausland ? undefined : optionen?.auslandTeams;
+  // Einmal je Rechnung, teuerste zuerst (Grundlage der Vorauswahl je Klub).
+  const draussen = auslandTeams?.size ? auslandsZiele(gameState, spielerJeId).sort((a, b) => (b.spieler.marketValue ?? 0) - (a.spieler.marketValue ?? 0) || (a.spieler.id < b.spieler.id ? -1 : 1)) : [];
   const kiTeamIds = gameState.teams
     .map((team) => team.teamId)
     .filter((id) => istKiTeam(gameState, id) && (!optionen?.teamIds || optionen.teamIds.includes(id)) && !kaufWartetAufPreseason(gameState, id, optionen?.saveId ?? null))
@@ -514,7 +522,13 @@ function rechneKaeuferGebote(
     }
   }
   for (const teamId of kiTeamIds) {
-    const team = bereiteTeamVor(gameState, teamId, fremde, saveId, kv, wunschpreise, optionen?.wissenParameter);
+    // Ins Ausland nur, was zur Kasse passt, und davon die staerksten: so bleibt die Vorbereitung je Klub klein.
+    let ziele = fremde;
+    if (draussen.length > 0 && auslandTeams!.has(teamId)) {
+      const kasse = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.cash ?? 0;
+      ziele = [...fremde, ...draussen.filter((zeile) => (zeile.spieler.marketValue ?? 0) <= kasse * 0.7).slice(0, MARKTRUNDE_AUSLAND_ZIELE)];
+    }
+    const team = bereiteTeamVor(gameState, teamId, ziele, saveId, kv, wunschpreise, optionen?.wissenParameter);
     if (team) staende.push({ team, gewonnen: 0, versucht: new Set(), gelegenheit: false, ueberWert: 0, n: new Map() });
   }
 
@@ -720,9 +734,15 @@ function rechneKaeuferGebote(
  * Schreibt die Gebote in `seasonState.kiGebote` (Abschluss-Hook). Ohne aktive Regel bleibt der Spielstand dieselbe Referenz; ein früher
  * Stand wird dann nicht angefasst. Eine Störung hält den Abschluss nie auf (der Aufrufer fängt sie).
  */
-export function aktualisiereKaeuferGebote(gameState: GameState, saveId: string | null = null, ausland = false, teamIds?: readonly string[]): GameState {
+export function aktualisiereKaeuferGebote(
+  gameState: GameState,
+  saveId: string | null = null,
+  ausland = false,
+  teamIds?: readonly string[],
+  auslandTeams?: ReadonlySet<string>,
+): GameState {
   if (!kaeuferGebotAktiv(gameState)) return gameState;
-  const ergebnis = berechneKaeuferGebote(gameState, { saveId, ausland, ...(teamIds ? { teamIds } : {}) });
+  const ergebnis = berechneKaeuferGebote(gameState, { saveId, ausland, ...(teamIds ? { teamIds } : {}), ...(auslandTeams ? { auslandTeams } : {}) });
   return {
     ...gameState,
     seasonState: {

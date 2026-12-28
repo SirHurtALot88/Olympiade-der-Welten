@@ -25,6 +25,8 @@ import { useZuHaben } from "@/app/foundation/saison-woche/zu-haben/use-zu-haben"
 import { ZuHabenKarte, ZuHabenListe } from "@/app/foundation/saison-woche/zu-haben/ZuHaben";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
+import { auslandsAngeboteFuerTeam, auslandsHindernisSatz } from "@/lib/schatten/auslands-lesen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ENTWICKLUNGS_ALTER_MAX, entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -71,6 +73,8 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const zuHaben = zuHabenAktivFuer(gameState);
   const [laeuft, setLaeuft] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
+  // Gegenforderung an einen Auslandsklub: offenes Feld je Angebot.
+  const [forderung, setForderung] = useState<{ id: string; wert: string } | null>(null);
   const [neuLaden, setNeuLaden] = useState(0);
   // Ist der Klub einverstanden, wird hier mit dem Spieler geredet (wie in der Winterpause).
   const [spielerTisch, setSpielerTisch] = useState<string | null>(null);
@@ -84,10 +88,16 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const meinKader = useMemo(() => new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId)), [gameState.rosters, teamId]);
   const kasse = teamVon.get(teamId)?.cash ?? 0;
   const { frei, gehaltFrei, erloesFrei } = useMemo(() => freiFuerNeue(gameState, teamId), [gameState, teamId]);
-  const angebote = angeboteAnVerkaeufer(gameState, teamId)
-    .filter((a) => a.status === "offen")
-    .sort((a, b) => b.betrag - a.betrag);
+  // Angebote aus der Liga und aus dem Ausland in einer Reihe, das höchste zuerst (bei Auslandsklubs ist "Verhandeln" eine Forderung mit Antwort).
+  const auslandListe = auslandsAngeboteFuerTeam(gameState, teamId);
+  const angebote = [
+    ...angeboteAnVerkaeufer(gameState, teamId)
+      .filter((a) => a.status === "offen")
+      .map((a) => ({ id: a.id, playerId: a.playerId, betrag: a.betrag, kaeuferTeamId: a.kaeuferTeamId, ausland: null })),
+    ...auslandListe.filter((a) => a.status === "offen").map((a) => ({ id: a.id, playerId: a.playerId, betrag: a.betrag, kaeuferTeamId: a.kaeuferId, ausland: a })),
+  ].sort((a, b) => b.betrag - a.betrag);
   const angebot = angebote[0] ?? null;
+  const fremd = angebot?.ausland ?? null;
   // Normale Plätze und Entwicklungsplätze aus derselben Rechnung wie Kader-Ausblick und Kaufsperre.
   const kader = entwicklungsKaderVon(gameState, teamId);
   const normalFrei = Math.max(0, kader.normalMax - kader.groesse);
@@ -151,21 +161,29 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
     }));
   }, [gameState, teamId, spruenge, mitGehalt, gehaltOffen, frei, gehaltFrei, kasse, platz]);
 
-  const antworte = async (angebotId: string, aktion: "annehmen" | "ablehnen") => {
+  const antworte = async (angebotId: string, aktion: "annehmen" | "ablehnen" | "fordern", ausland = false, betrag?: number) => {
     setLaeuft(true);
     setMeldung(null);
+    // Der Name jetzt: nach dem Neuladen steht schon das nächste Angebot da.
+    const klub = auslandListe.find((a) => a.id === angebotId)?.kaeuferName;
     try {
-      const antwort = await fetch("/api/transfermarkt/angebote", {
+      const auftrag = { saveId, teamId, activeManagerTeamId: teamId, angebotId };
+      const antwort = await fetch(ausland ? "/api/market/auslands-angebot" : "/api/transfermarkt/angebote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          withRoomContextBody({ saveId, teamId, activeManagerTeamId: teamId, angebotId, aktion }, roomContext ?? readFoundationRoomContextFromLocation()),
-        ),
+        body: JSON.stringify(withRoomContextBody(ausland ? { ...auftrag, antwort: aktion, forderung: betrag } : { ...auftrag, aktion }, roomContext ?? readFoundationRoomContextFromLocation())),
       });
-      const daten = (await antwort.json().catch(() => ({}))) as { success?: boolean; error?: string; meldung?: string };
+      const daten = (await antwort.json().catch(() => ({}))) as { success?: boolean; ok?: boolean; reason?: string | null; meldung?: string; ausgang?: string };
+      setForderung(null);
       await laden();
       setNeuLaden((n) => n + 1);
-      if (!antwort.ok || daten.success === false) setMeldung(daten.meldung ?? "Das hat nicht geklappt.");
+      if (!antwort.ok || daten.success === false || daten.ok === false) {
+        setMeldung(daten.meldung ?? (ausland && daten.reason ? auslandsHindernisSatz(daten.reason) : "Das hat nicht geklappt."));
+      } else if (daten.ausgang === "zugesagt") {
+        setMeldung(`Abgemacht: ${klub ?? "der Klub"} zahlt, was du verlangst.`);
+      } else if (daten.ausgang === "ausgestiegen") {
+        setMeldung(`${klub ?? "Der Klub"}: Das war ihnen zu viel, sie sind raus.`);
+      }
     } catch {
       setMeldung("Keine Verbindung zum Server.");
     } finally {
@@ -213,7 +231,12 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
     await laden();
     setNeuLaden((n) => n + 1);
   };
-  const leiter = angebot?.kaeuferTeamId ? gebotsLeiter(gameState, angebot.kaeuferTeamId, angebot.playerId) : [];
+  // Legt ein Auslandsklub nach, stehen seine früheren Gebote davor (wie bei den Klubs der Liga).
+  const auslandLeiter = fremd?.nachgebote
+    ? auslandListe.filter((a) => a.kaeuferId === fremd.kaeuferId && a.playerId === fremd.playerId).map((a) => ({ id: a.id, betrag: a.betrag, offen: a.status === "offen" }))
+    : [];
+  const leiter = fremd ? auslandLeiter : angebot?.kaeuferTeamId ? gebotsLeiter(gameState, angebot.kaeuferTeamId, angebot.playerId) : [];
+  const bieterName = fremd?.kaeuferName ?? bieter?.name;
   const pr = pronomen(angeboteSpieler?.gender ?? "m");
   // Was sein Abgang kostet: die Disziplin, in der mein Kader am weitesten zurückfällt (dieselbe Rechnung wie im Verkaufsfenster).
   const angebotSpielerId = angebot?.playerId ?? null;
@@ -269,7 +292,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const angebotKasten = (
     <section className={`dwo-t dpre-angebot${zuHaben && !niemandFragt ? " is-breit" : ""}${niemandFragt ? " is-klein" : ""}`} id="dpre-angebot" data-testid="preseason-angebot">
       <header>
-        <h2>{angebot ? (leiter.length ? `${bieter?.name ?? "Ein Klub"} legt nach` : `Sie wollen ${angeboteSpieler?.name ?? "einen Spieler"}`) : "Keine Anfrage offen"}</h2>
+        <h2>{angebot ? (leiter.length ? `${bieterName ?? "Ein Klub"} legt nach` : `Sie wollen ${angeboteSpieler?.name ?? "einen Spieler"}`) : "Keine Anfrage offen"}</h2>
       </header>
       {angebot && angeboteSpieler ? (
         <>
@@ -284,9 +307,13 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
           </button>
           <div className="dpre-antwort">
             <div className="dpre-bieter">
-              {bieter ? <OptimizedMediaImage className="dpre-logo" src={getTeamLogoBrowserUrl(bieter.teamId, bieter.logoPath)} alt="" fallbackLabel="" /> : null}
+              {fremd ? (
+                <OptimizedMediaImage className="dpre-logo" src={auslandLogoUrl(fremd.kaeuferId)} alt="" fallbackLabel="" />
+              ) : bieter ? (
+                <OptimizedMediaImage className="dpre-logo" src={getTeamLogoBrowserUrl(bieter.teamId, bieter.logoPath)} alt="" fallbackLabel="" />
+              ) : null}
               <p>
-                <b>{bieter?.name ?? "Ein Klub von außen"}</b> bietet <strong>{c(angebot.betrag)}</strong>
+                <b>{bieterName ?? "Ein Klub von außen"}</b> bietet <strong>{c(angebot.betrag)}</strong>
               </p>
             </div>
             {leiter.length ? (
@@ -304,10 +331,15 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
                 {umworbenSatz(gameState, angebot.id)}
               </p>
             ) : null}
+            {fremd ? (
+              <p className="dpre-hinweis" data-testid="preseason-angebot-ausland">
+                Aus {fremd.kontinentName}. Dort verdient {pr.er} {c(fremd.gehaltDort)} je Saison, bei dir {c(fremd.gehaltJetzt)}.
+              </p>
+            ) : null}
             <div className="dpre-abwaegen">
               <p className="is-gut">
                 <small>Gehst du mit</small>
-                <b>{c(frei + angebot.betrag * erloesFrei)} zum Einkaufen</b>
+                <b>{c(frei + (angebot.betrag - (fremd?.restgehalt ?? 0)) * erloesFrei)} zum Einkaufen</b>
                 <span>statt {c(frei)}</span>
               </p>
               <p className="is-haken">
@@ -317,18 +349,51 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
               </p>
             </div>
             <div className="dpre-unten">
+            {fremd?.gefordert != null ? (
+              <p className="dpre-hinweis" data-testid="preseason-angebot-letztes-wort">
+                Du wolltest {c(fremd.gefordert)}. Mehr als {c(angebot.betrag)} zahlen sie nicht, das ist ihr letztes Wort.
+              </p>
+            ) : null}
+            {fremd && forderung?.id === angebot.id ? (
+              <form
+                className="dpre-knoepfe"
+                data-testid="preseason-forderung"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void antworte(angebot.id, "fordern", true, Number(forderung.wert.replace(",", ".")));
+                }}
+              >
+                <p className="dpre-hinweis">Wie viel C verlangst du? Du kannst nur einmal fordern.</p>
+                <input type="number" step="any" min={angebot.betrag} value={forderung.wert} aria-label="Deine Forderung in C" onChange={(e) => setForderung({ id: angebot.id, wert: e.target.value })} />
+                <button type="submit" className="dwo-haupt" disabled={laeuft || !(Number(forderung.wert.replace(",", ".")) > angebot.betrag)}>
+                  Fordern
+                </button>
+                <button type="button" className="dwo-kn" onClick={() => setForderung(null)}>
+                  Zurück
+                </button>
+              </form>
+            ) : (
             <div className="dpre-knoepfe">
-              <button type="button" className="dwo-haupt" disabled={laeuft} onClick={() => void antworte(angebot.id, "annehmen")}>
+              <button type="button" className="dwo-haupt" disabled={laeuft} onClick={() => void antworte(angebot.id, "annehmen", fremd != null)}>
                 {c(angebot.betrag)} annehmen
               </button>
-              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => (angebotsTischMoeglich(gameState, { angebotId: angebot.id }) ? oeffneAngebotsTisch({ angebotId: angebot.id }) : oeffne.ansicht("inboxV2"))}>
-                Verhandeln
-              </button>
-              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => void antworte(angebot.id, "ablehnen")}>
+              {fremd ? (
+                fremd.gefordert == null ? (
+                  <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => setForderung({ id: angebot.id, wert: String(Math.round(angebot.betrag * 1.15 * 2) / 2) })}>
+                    Verhandeln
+                  </button>
+                ) : null
+              ) : (
+                <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => (angebotsTischMoeglich(gameState, { angebotId: angebot.id }) ? oeffneAngebotsTisch({ angebotId: angebot.id }) : oeffne.ansicht("inboxV2"))}>
+                  Verhandeln
+                </button>
+              )}
+              <button type="button" className="dwo-kn" disabled={laeuft} onClick={() => void antworte(angebot.id, "ablehnen", fremd != null)}>
                 Absagen
               </button>
             </div>
-            {runde != null ? <p className="dpre-hinweis">Sagst du zu, wechselt {pr.er} am Ende dieser Runde.</p> : null}
+            )}
+            {runde != null ? <p className="dpre-hinweis">Sagst du zu, wechselt {pr.er} {fremd ? "sofort" : "am Ende dieser Runde"}.</p> : null}
             {angebote.length > 1 ? <p className="dpre-hinweis">{angebote.length === 2 ? "Danach wartet noch ein Angebot." : `Danach warten noch ${angebote.length - 1} Angebote.`}</p> : null}
             </div>
           </div>

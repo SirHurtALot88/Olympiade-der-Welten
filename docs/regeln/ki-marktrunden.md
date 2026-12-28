@@ -24,6 +24,37 @@ Dynamik zeigt, dass sie ihn wirklich haben wollen.“
 - Rechnung `lib/ai/ki-markt-runde.ts`, Stand `lib/season/markt-runden-stand.ts`, Anzeige `lib/foundation/saison-woche/markt-runden.ts`
   (Runden, Gebots-Leiter) und `markt-feed.ts` (Feed, eigene Gebote).
 
+## Das Ausland bietet mit (28.12.)
+
+Chris: „die Regeln gelten für alle, auch im Ausland.“ Vorher kam in den drei Runden kein einziges Angebot von einem Auslandsklub.
+
+| Schritt | Auslandsklubs bieten | unsere KI-Klubs kaufen im Ausland |
+|---|---|---|
+| `auftakt` | nur bei Menschen (höchstens 3) | nein |
+| `runde1`, `runde2` | bei allen (höchstens 8) | ja, in derselben Gebots-Rechnung |
+| `runde3` | nur bei KI-Klubs (höchstens 6) | ja, in derselben Gebots-Rechnung |
+
+- Dieselbe Welle wie zum Saisonwechsel (`erzeugeAuslandsAngebote` mit `AuslandsRunde`), dieselben Prüfungen: eigene Kasse, voller Kader, Gehalt, Spieler-Zustimmung,
+  Nachlegen nach Absage, Handschlag (wer vergeben ist, wird nicht umworben; zugesagtes Geld und Plätze sind gebunden).
+- Die Deckel je Team (Verkäufe, Angebote) zählen über alle Runden zusammen; kein Kader fällt unter das Minimum.
+- Rechenlast: je Schritt rechnet ein Viertel der Auslandsklubs mit Geld. Unsere Klubs vergleichen Liga und Ausland in EINER Vorbereitung je Klub
+  (`auslandTeams`): vom Ausland nur, was höchstens 70 % der Kasse an Marktwert hat, davon die 60 stärksten. Die Verkaufschance der Liste zählt in den
+  Runden nur für Menschen. Nach den Runden läuft der große Einkauf im Ausland wie bisher (`nachhol-runden.ts`).
+- Auf der Marktseite stehen Angebote aus dem Ausland neben denen der Liga (annehmen, verhandeln, absagen).
+- „Zu haben“ zeigt auch Spieler von Auslandsklubs (Probe 28.12.: 25 von 31 Karten aus dem Ausland).
+- „Die KI soll das machen“ beantwortet auch die Angebote aus dem Ausland (ohne Nachlegen).
+- **Gegenforderung** (`fordereAuslandsGegenangebot`, einmal je Angebot, Marktseite und Postfach): Der Klub geht bis zu 8 bis 30 % über sein Gebot
+  (je Angebot fest gewürfelt, begrenzt durch Höchstpreis, Kasse und Kader). Darin ist der Wechsel abgemacht; etwas darüber nennt er sein letztes
+  Wort; über 120 % seiner Grenze steigt er aus (zählt wie eine Absage). Nach einer Forderung gibt es kein Nachlegen.
+- **Weiter nicht im Ausland:** kein Verhandlungstisch mit mehreren Runden, Klauseln oder Tausch (nur die eine Gegenforderung), keine Leihe, kein Rückkaufrecht (so gewollt),
+  keine Spieler-Reaktion beim Nachlegen.
+- Probe 28.12. (Kopie des Live-Stands, eine Marktwoche samt großem Einkauf): Liga → Ausland 6 Wechsel (130 C, höchstens 2 je Klub), Ausland → Liga
+  10 Wechsel (98 C); Geschäfte unter unseren Klubs 21 wie vorher; je Klick 0 bis 1 s mehr im Messprozess.
+- **Schwächt das die Liga?** Gerechnet, kein Saisonlauf: Durchschnitt der Liga unverändert (Gesamtwert 54,7, Marktwert 21,3). Weg sind 6 Spieler
+  (Schnitt Marktwert 25,9), neu 15 (21,2). Der Verlust sind je Jahr rund 0,2 % des Liga-Marktwerts, ohne Entwicklung und Nachwuchs gerechnet.
+- Warum unsere Klubs in den Runden selten im Ausland kaufen: die Kasse (Mitte rund 23 C, Marktwert im Ausland Mitte 27 C) und in der Rangfolge
+  liegen Liga-Ziele meist vorn.
+
 ## Geschäfte unter KI-Klubs (27.12.)
 
 - **Vor dem ersten Gebot fragt der Klub den Preis** (`lib/ai/kaeufer-tischpreis.ts`, dieselbe Rechnung wie die Antwort des Verkäufers) und
