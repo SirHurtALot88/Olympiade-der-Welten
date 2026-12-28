@@ -177,3 +177,33 @@ export function abendeAnwenden(eingabe: unknown): { upsert: JsonObject[]; entfer
   const entfernen = (Array.isArray(eingabe.entfernen) ? eingabe.entfernen : []).filter((x): x is string => typeof x === "string" && /^[a-z0-9._-]{1,80}$/i.test(x));
   return upsert.length || entfernen.length ? { upsert, entfernen } : null;
 }
+
+/**
+ * Forecast-Prüfung durch den Nachtlauf (Chris 28.12.2026: „soll er“): Zu Spielen im Forecast liest Claude Tests und Spielermeinungen
+ * und prüft Punkte wie „startet zäh“, „trägt die Story“, „Kampf früh vielfältig“, No-Gos wie Schleichen. Das Ergebnis steht je Spiel in
+ * fcpruefung/<appid> (Claude-eigen, schreibbar über den Link) und fließt mit kurzer Begründung als Abzug oder Bonus in „Passt zu Chris“ ein.
+ * Die Seite zählt nur Prüfungen bis FC_PRUEFUNG_TAGE Tage alt (Spiele ändern sich per Patch).
+ */
+export const FC_PRUEFUNG_MAX = 40;
+export const FC_DELTA_MIN = -20;
+export const FC_DELTA_MAX = 10;
+const FC_URTEILE = ["plus", "minus", "nogo", "neutral"] as const;
+
+export function fcPruefungEintrag(e: unknown): JsonObject | null {
+  if (!isPlainObject(e)) return null;
+  const appid = typeof e.appid === "number" && Number.isInteger(e.appid) && e.appid > 0 ? e.appid : null;
+  const delta = typeof e.delta === "number" && Number.isFinite(e.delta) ? Math.max(FC_DELTA_MIN, Math.min(FC_DELTA_MAX, Math.round(e.delta))) : null;
+  if (!appid || delta === null) return null;
+  const punkte = (Array.isArray(e.punkte) ? e.punkte : [])
+    .filter(isPlainObject)
+    .map((p) => ({ k: text(p.k, 40), urteil: FC_URTEILE.find((u) => u === p.urteil) ?? "neutral", warum: text(p.warum, 200) }))
+    .filter((p) => p.k)
+    .slice(0, 6);
+  return { appid, name: text(e.name, 120), delta, punkte, kurz: text(e.kurz, 240), datum: text(e.datum, 10), quelle: text(e.quelle, 160) };
+}
+
+export function fcPruefungAnwenden(eingabe: unknown): { upsert: JsonObject[] } | null {
+  if (!isPlainObject(eingabe)) return null;
+  const upsert = (Array.isArray(eingabe.upsert) ? eingabe.upsert : []).map(fcPruefungEintrag).filter((x): x is JsonObject => !!x).slice(0, FC_PRUEFUNG_MAX);
+  return upsert.length ? { upsert } : null;
+}
