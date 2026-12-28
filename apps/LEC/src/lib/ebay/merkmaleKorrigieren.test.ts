@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { buildReviseMerkmale, diffMerkmale, gleicheMerkmale, mitUrsprungsland, parseMerkmale, sollMerkmale, type KatalogLeicht, type Merkmal } from "./merkmaleKorrigieren";
+
+const referenz: Merkmal[] = [
+  { name: "Spiel", werte: ["Yu-Gi-Oh! TCG"] },
+  { name: "Kartenname", werte: ["x"] },
+  { name: "Kartennummer", werte: ["x"] },
+  { name: "Kartentyp", werte: ["x"] },
+  { name: "Attribut", werte: ["x"] },
+  { name: "Kreaturen-/Monstertyp", werte: ["x"] },
+  { name: "Stufe", werte: ["x"] },
+  { name: "Angriffsschaden/Stärke", werte: ["x"] },
+  { name: "Verteidigungs-Wert/Widerstandskraft", werte: ["x"] },
+  { name: "Seltenheit", werte: ["x"] },
+  { name: "Sprache", werte: ["x"] },
+  { name: "Besonderheiten", werte: ["x"] },
+  { name: "Kartenzustand", werte: ["x"] },
+  { name: "Ursprungsland", werte: ["Belgien"] },
+];
+const katalog: KatalogLeicht = {
+  namen: new Map([["RA05-EN033", { en: "Ancient Gear Dragon", de: "Urerz Drache Ätherberyll" }]]),
+  details: new Map([["RA05-EN033", { set: "Rarity Collection 5", kartentyp: "Effect Monster", attribut: "DARK", monstertyp: "Dragon", stufe: 8, atk: 3000, def: 2200 }]]),
+};
+const ist: Merkmal[] = [{ name: "Kartenname", werte: ["Sternenstaubdrache"] }, { name: "Kartentyp", werte: ["Effekt"] }];
+
+describe("sollMerkmale", () => {
+  it("korrigiert eine Yu-Gi-Oh!-Karte nach Code, Titel und Kartendaten", () => {
+    const s = sollMerkmale({ titel: "Yu-Gi-Oh! RA05-DE033 Urerz Drache Ätherberyll Ultra Rare NM 1st", ist, referenz, katalog });
+    expect(s.status).toBe("korrigieren");
+    const m = Object.fromEntries(s.soll!.map((x) => [x.name, x.werte]));
+    expect(m.Kartenname).toEqual(["Urerz Drache Ätherberyll"]);
+    expect(m.Kartennummer).toEqual(["RA05-DE033"]);
+    expect(m["Kreaturen-/Monstertyp"]).toEqual(["Drache"]);
+    expect(m["Angriffsschaden/Stärke"]).toEqual(["3000"]);
+    expect(m["Verteidigungs-Wert/Widerstandskraft"]).toEqual(["2200"]);
+    expect(m.Seltenheit).toEqual(["Ultra Rare"]);
+    expect(m.Ursprungsland).toEqual(["Belgien"]);
+  });
+  it("lässt unklare Karten unberührt", () => {
+    expect(sollMerkmale({ titel: "Yu-Gi-Oh! RA05-DE033 Sternenstaubdrache Ultra Rare NM 1st", ist, referenz, katalog }).status).toBe("unklar");
+    expect(sollMerkmale({ titel: "Yu-Gi-Oh! ZZZZ-DE001 Foo Ultra Rare NM 1st", ist, referenz, katalog }).status).toBe("unklar");
+    expect(sollMerkmale({ titel: "Yu-Gi-Oh! RA05-DE033 Urerz Drache Ätherberyll NM 1st", ist, referenz, katalog }).status).toBe("unklar");
+  });
+  it("Pokémon: nur Ursprungsland, nichts sonst; Zubehör wird ausgelassen", () => {
+    const p = sollMerkmale({ titel: "Pokemon 086/189 Guardevoir ex Holo NM DE", ist, referenz, katalog });
+    expect(p.status).toBe("nur_ursprung");
+    expect(p.soll).toEqual([...ist, { name: "Ursprungsland", werte: ["Belgien"] }]);
+    expect(sollMerkmale({ titel: "Space Hulk Todesengel Kartenspiel", ist, referenz, katalog }).status).toBe("ausgelassen");
+  });
+});
+
+describe("Hilfen", () => {
+  it("mitUrsprungsland ersetzt einen vorhandenen Wert", () => {
+    expect(mitUrsprungsland([{ name: "Ursprungsland", werte: ["Deutschland"] }])).toEqual([{ name: "Ursprungsland", werte: ["Belgien"] }]);
+  });
+  it("parst und baut Merkmale, Diff und Gleichheit", () => {
+    const xml = `<Item><ItemSpecifics><NameValueList><Name>Kartenname</Name><Value>A &amp; B</Value></NameValueList><NameValueList><Name>Sprache</Name><Value>Deutsch</Value><Value>X</Value></NameValueList></ItemSpecifics></Item>`;
+    const l = parseMerkmale(xml);
+    expect(l).toEqual([{ name: "Kartenname", werte: ["A & B"] }, { name: "Sprache", werte: ["Deutsch", "X"] }]);
+    expect(buildReviseMerkmale("123456789012", l)).toContain("<Value>A &amp; B</Value>");
+    expect(gleicheMerkmale(l, [...l].reverse())).toBe(true);
+    expect(diffMerkmale(l, [{ name: "Kartenname", werte: ["Z"] }])).toEqual({ Kartenname: [["A & B"], ["Z"]], Sprache: [["Deutsch", "X"], null] });
+  });
+});
