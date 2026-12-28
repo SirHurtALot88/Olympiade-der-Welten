@@ -62,8 +62,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 /** Wie lange ein einzelner Worker-Lauf (eine Liga-Stufe einer Disziplin) hoechstens dauern darf. */
 export function resolveArenaNodeTimeoutMs(): number {
   const parsed = Number(process.env.OLY_ARENA_NODE_TIMEOUT_MS);
-  // 180 s statt 60 s (28.12.): das ist nur die Notbremse gegen Haenger. Die grosse Zeitfahr-Karte braucht je Liga schon rund 60 s, und der
-  // Rechen-Thread tritt jetzt hinter die Seiten zurueck (arena-node-worker.mjs).
+  // 180 s statt 60 s (28.12.): das ist nur die Notbremse gegen Haenger. Die grosse Zeitfahr-Karte braucht je Liga schon rund 60 s.
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 180_000;
 }
 

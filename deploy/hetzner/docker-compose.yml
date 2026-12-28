@@ -135,11 +135,7 @@ services:
       # parallel zu fahren (z.B. nach einem RAM-Upgrade). Siehe deploy/hetzner/.env.example.
       OLY_ARENA_TIER_PARALLEL: ${OLY_ARENA_TIER_PARALLEL:-0}
       OLY_ARENA_TIER_PARALLEL_MIN_FREE_MB: ${OLY_ARENA_TIER_PARALLEL_MIN_FREE_MB:-}
-      # Node-Rechner (28.12.): beide Ligen gleichzeitig nur mit NODE_TIER_PARALLEL=an (ab Werk aus, auf 2 Kernen nicht schneller).
-      # NODE_NICE=0: dann ohne Nachrang hinter den Seiten. STARTLAUF=alt: TDM-Gefecht beim Laden wieder rechnen.
-      OLY_ARENA_NODE_TIER_PARALLEL: ${OLY_ARENA_NODE_TIER_PARALLEL:-}
-      OLY_ARENA_NODE_TIER_PARALLEL_MIN_FREE_MB: ${OLY_ARENA_NODE_TIER_PARALLEL_MIN_FREE_MB:-}
-      OLY_ARENA_NODE_NICE: ${OLY_ARENA_NODE_NICE:-}
+      # Node-Rechner (28.12.): STARTLAUF=alt rechnet wieder das ungenutzte TDM-Gefecht beim Laden der Engine.
       OLY_ARENA_STARTLAUF: ${OLY_ARENA_STARTLAUF:-}
       # Mini-DM-FFA-Rollback (Opus-Review, PR 5 des 6-PR-Opus-Plans 21.10., "Vorlauf-Verdrahtung"):
       # DIESELBE Falle wie bei OLY_ARENA_TIER_PARALLEL zwei Zeilen drueber -- ohne diese Durchreichung
