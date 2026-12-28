@@ -1,0 +1,207 @@
+/**
+ * MARKTRUNDEN IM VORRAT (28.12., `docs/regeln/ki-marktrunden.md`): der Klick auf „Weiter“ in der Marktwoche rechnete mehrere Sekunden.
+ * Deshalb rechnet ein Kindprozess die KI-Runde schon, während der Mensch die Seite liest; der Klick übernimmt nur noch.
+ *
+ * GLEICH WIE OHNE VORRAT: Übernommen wird nur, wenn die Stand-Kennung in der Datenbank noch die ist, auf der gerechnet wurde. Jedes
+ * Speichern (ein Gebot, eine Antwort, „fertig“ des Mitspielers) ändert sie; dann wird der Vorrat verworfen und neu bzw. erst beim Klick
+ * gerechnet. Prüfen und Schreiben liegen ohne `await` beieinander, es kann also kein Gebot verloren gehen. Der Kindprozess schreibt nie.
+ *
+ * WÄCHTER: `beobachteMarkt` (beim Öffnen einer Wochen-Seite und nach jedem „Fertig“) sieht alle paar Sekunden nach, ob sich der Stand
+ * geändert hat, und rechnet nach einer ruhigen Spanne neu.
+ *
+ * SPEICHER: höchstens EIN Kindprozess im ganzen Server, auf dem gemeinsamen Rechenplatz (`rechen-reihe.ts`), er weicht jeder anderen
+ * großen Rechnung. Rückweg `OLY_MARKT_VORRAT=aus`; aktiv bei `NODE_ENV=production` (oder `=an`).
+ */
+import { fork, type ChildProcess } from "node:child_process";
+import { existsSync, writeFileSync } from "node:fs";
+import { freemem } from "node:os";
+import path from "node:path";
+import { deserialize, serialize } from "node:v8";
+
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { createSaveRepository } from "@/lib/persistence/save-repository";
+import { gebauteSchalter } from "@/lib/season/abschluss-nebenlauf";
+import { naechsterMarktSchritt, type VorratSchritt } from "@/lib/season/markt-vorrat-rechnung";
+import { nimmRechenPlatzSofort } from "@/lib/season/rechen-reihe";
+
+export type VorratVomKind =
+  | { art: "bereit" }
+  | { art: "fertig"; ergebnis: { schritt: VorratSchritt; daten: Uint8Array } | null }
+  | { art: "fehler"; fehler: string };
+
+type Vorrat = { basis: string; schritt: VorratSchritt; daten: Uint8Array };
+type Lauf = { saveId: string; basis: string; beginn: number; ende: Promise<void>; abbrechen: () => void };
+type Wache = { bis: number; gesehen: string | null; uhr: NodeJS.Timeout };
+/** `gescheitert`: auf diesem Stand kam nichts heraus, nicht alle paar Sekunden neu versuchen. */
+type Zustand = { vorrat: Map<string, Vorrat>; lauf: Lauf | null; wachen: Map<string, Wache>; gescheitert: Map<string, string> };
+
+// An `globalThis`, weil `server.ts` und die Next-Routen Module getrennt laden.
+const geteilt = globalThis as typeof globalThis & { __olyMarktVorrat?: Zustand };
+const zustand = (geteilt.__olyMarktVorrat ??= { vorrat: new Map(), lauf: null, wachen: new Map(), gescheitert: new Map() });
+
+const TAKT_MS = 1_500;
+const WACHE_MS = 20 * 60_000;
+const ZEITGRENZE_MS = 120_000;
+const MIN_FREI_MB = 1000;
+const ABBRUCH_FREI_MB = 150;
+const MAX_HEAP_MB = 1024;
+/** Läuft die Rechnung erst kürzer, ist der Klick selbst schneller als das Warten (der Kindprozess braucht zum Start ein paar Sekunden). */
+const WARTEN_AB_MS = 5_000;
+
+export function marktVorratAktiv(env: NodeJS.ProcessEnv = process.env): boolean {
+  const schalter = env.OLY_MARKT_VORRAT?.trim().toLowerCase();
+  if (schalter === "aus") return false;
+  return schalter === "an" || env.NODE_ENV === "production";
+}
+
+function standKennung(saveId: string): string | null {
+  const meta = createSaveRepository().getSaveVersionMetadata(saveId);
+  return meta ? `${meta.saveVersion}|${meta.updatedAt}|${meta.contentSignature}` : null;
+}
+
+function kindEinstieg(): { datei: string; execArgv: string[] } {
+  const buendel = path.resolve(process.cwd(), ".next", "markt-vorrat-kind.cjs");
+  const aus = process.env.OLY_ABSCHLUSS_KIND_BUENDEL?.trim().toLowerCase() === "aus";
+  if (!aus && process.env.NODE_ENV === "production" && existsSync(buendel)) return { datei: buendel, execArgv: [] };
+  return { datei: path.resolve(process.cwd(), "lib", "season", "markt-vorrat-lauf.ts"), execArgv: ["--import", "tsx"] };
+}
+
+/** Startet den Kindprozess für den heutigen Stand. Ohne `await` vom Lesen der Kennung bis zum Verschicken des Stands. */
+function starte(saveId: string, basis: string): void {
+  if (zustand.lauf) return;
+  const save = createPersistenceService().getSaveById(saveId);
+  if (!save || !naechsterMarktSchritt(save.gameState)) return;
+  let abbrechen = () => {};
+  const platz = nimmRechenPlatzSofort(() => abbrechen());
+  if (!platz) return;
+  if (freierSpeicherMb(MIN_FREI_MB) < MIN_FREI_MB) return platz();
+  zustand.vorrat.delete(saveId);
+  const beginn = Date.now();
+  let meldeEnde = () => {};
+  const ende = new Promise<void>((resolve) => (meldeEnde = resolve));
+  let kind: ChildProcess | null = null;
+  let uhren: NodeJS.Timeout[] = [];
+  let erledigt = false;
+  const fertig = (grund?: string) => {
+    if (erledigt) return;
+    erledigt = true;
+    uhren.forEach(clearTimeout);
+    if (grund) {
+      zustand.gescheitert.set(saveId, basis);
+      console.warn(`[markt-vorrat] ${saveId}: ${grund}`);
+    }
+    zustand.lauf = null;
+    kind?.kill("SIGKILL");
+    platz();
+    meldeEnde();
+  };
+  abbrechen = () => fertig();
+  zustand.lauf = { saveId, basis, beginn, ende, abbrechen };
+  try {
+    const stand: Uint8Array = serialize(save);
+    const einstieg = kindEinstieg();
+    const env: NodeJS.ProcessEnv = { ...process.env, NODE_OPTIONS: `--max-old-space-size=${MAX_HEAP_MB}` };
+    for (const [name, wert] of Object.entries(gebauteSchalter())) if (wert !== undefined) env[name] = wert;
+    const prozess = fork(einstieg.datei, [], {
+      env,
+      execArgv: [`--max-old-space-size=${MAX_HEAP_MB}`, ...einstieg.execArgv],
+      serialization: "advanced",
+      stdio: ["ignore", "ignore", "inherit", "ipc"],
+    });
+    kind = prozess;
+    try {
+      // Wird der Speicher knapp, soll der Kern zuerst den Kindprozess beenden, nicht den Server (nur Linux).
+      writeFileSync(`/proc/${prozess.pid}/oom_score_adj`, "700");
+    } catch {
+      // Kein Linux oder nicht erlaubt: ohne Vorrang.
+    }
+    const wache = setInterval(() => {
+      if (freemem() < ABBRUCH_FREI_MB * 1024 * 1024) fertig("Speicher knapp, Kindprozess beendet");
+    }, 250);
+    const grenze = setTimeout(() => fertig("Zeitgrenze"), ZEITGRENZE_MS);
+    wache.unref();
+    grenze.unref();
+    uhren = [wache, grenze];
+    prozess.on("message", (nachricht: VorratVomKind) => {
+      if (erledigt) return;
+      if (nachricht.art === "bereit") return void prozess.send({ stand });
+      if (nachricht.art === "fehler") return fertig(nachricht.fehler);
+      if (nachricht.ergebnis) {
+        zustand.vorrat.set(saveId, { basis, ...nachricht.ergebnis });
+        console.info(`[markt-vorrat] ${saveId}: ${nachricht.ergebnis.schritt} liegt bereit (${Math.round((Date.now() - beginn) / 100) / 10} s)`);
+        return fertig();
+      }
+      fertig("kein Ergebnis");
+    });
+    prozess.on("error", (error) => fertig(error.message));
+    prozess.on("exit", (code, signal) => fertig(`Kindprozess vorzeitig beendet (${signal ?? code})`));
+  } catch (error) {
+    fertig(error instanceof Error ? error.message : String(error));
+  }
+}
+
+function beende(saveId: string): void {
+  clearInterval(zustand.wachen.get(saveId)?.uhr);
+  zustand.wachen.delete(saveId);
+  zustand.vorrat.delete(saveId);
+}
+
+function takt(saveId: string): void {
+  const wache = zustand.wachen.get(saveId);
+  if (!wache) return;
+  try {
+    const basis = standKennung(saveId);
+    if (!basis || Date.now() > wache.bis) return beende(saveId);
+    const ruhig = wache.gesehen === basis;
+    wache.gesehen = basis;
+    const lauf = zustand.lauf?.saveId === saveId ? zustand.lauf : null;
+    if (lauf && lauf.basis !== basis) return lauf.abbrechen();
+    // Erst wenn der Stand einen Takt lang stillsteht: während jemand bietet, lohnt sich kein Start.
+    if (!ruhig || lauf || zustand.vorrat.get(saveId)?.basis === basis) return;
+    if (zustand.gescheitert.get(saveId) === basis) return;
+    starte(saveId, basis);
+  } catch (error) {
+    console.warn(`[markt-vorrat] ${saveId}: ${error instanceof Error ? error.message : String(error)}`);
+    beende(saveId);
+  }
+}
+
+/** Ab jetzt für diesen Spielstand vorrechnen (kehrt sofort zurück; außerhalb der betroffenen Wochen ein No-Op). Ein Vorrat zur Zeit. */
+export function beobachteMarkt(saveId: string): void {
+  if (!marktVorratAktiv()) return;
+  const save = createPersistenceService().getSaveById(saveId);
+  if (!save || !naechsterMarktSchritt(save.gameState)) return beende(saveId);
+  const wache = zustand.wachen.get(saveId);
+  if (wache) {
+    wache.bis = Date.now() + WACHE_MS;
+    return;
+  }
+  const uhr = setInterval(() => takt(saveId), TAKT_MS);
+  uhr.unref();
+  // `gesehen` gleich gesetzt: der erste Takt darf schon rechnen.
+  zustand.wachen.set(saveId, { bis: Date.now() + WACHE_MS, gesehen: standKennung(saveId), uhr });
+}
+
+/**
+ * Rechnet gerade ein Lauf für genau den heutigen Stand und ist er schon eine Weile dabei, dann auf ihn warten. Ein eben erst gestarteter
+ * wird beendet (z. B. bei „Die KI soll das machen“: antworten und gleich weiter).
+ */
+export async function warteAufMarktVorrat(saveId: string): Promise<void> {
+  const lauf = zustand.lauf;
+  if (lauf?.saveId !== saveId) return;
+  if (lauf.basis !== standKennung(saveId) || Date.now() - lauf.beginn < WARTEN_AB_MS) return lauf.abbrechen();
+  await lauf.ende;
+}
+
+/**
+ * Der Vorrat, wenn er zum heutigen Stand und zum Schritt dieses Klicks passt, sonst `null`. Aufrufen, BEVOR der Klick etwas schreibt,
+ * und ohne `await` zwischen diesem Aufruf, dem Lesen des Stands und dem Schreiben.
+ */
+export function nimmMarktVorrat(saveId: string, schritt: string | null): GameState | null {
+  const vorrat = zustand.vorrat.get(saveId);
+  zustand.vorrat.delete(saveId);
+  if (!vorrat || !marktVorratAktiv() || vorrat.schritt !== schritt || vorrat.basis !== standKennung(saveId)) return null;
+  return deserialize(vorrat.daten) as GameState;
+}

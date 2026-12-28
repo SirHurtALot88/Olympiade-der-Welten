@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 
@@ -8,6 +8,12 @@ import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/li
 export function useWochenFertig(input: { saveId: string; teamId: string; source: string; laden: () => Promise<unknown> }) {
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
+
+  // Die Seite ist offen: der Server darf die nächste Marktrunde schon rechnen (`lib/season/markt-vorrat.ts`). Fehler sind egal.
+  useEffect(() => {
+    if (input.source !== "sqlite" || !input.saveId) return;
+    void fetch("/api/kalender/vorrechnen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ saveId: input.saveId }) })?.catch(() => undefined);
+  }, [input.saveId, input.source]);
 
   async function melde(wocheNr: number, fertig: boolean, runde?: number | null) {
     if (laeuft) return;

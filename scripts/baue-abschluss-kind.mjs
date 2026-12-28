@@ -33,9 +33,11 @@ const ABSCHLUSS = "lib/season/abschluss-nebenlauf-lauf.ts";
 const LAEUFE = ["saisonstart-kauflauf", "saisonwechsel-lauf", "wochen-lauf"];
 /** Training: Rang am Saisonende (`lib/training/rang-saisonende-kind.ts`). */
 const RANG = ["lib/training/rang-saisonende-lauf.ts", ".next/rang-saisonende-kind.cjs"];
+/** Marktrunden im Vorrat (`lib/season/markt-vorrat.ts`). */
+const VORRAT = ["lib/season/markt-vorrat-lauf.ts", ".next/markt-vorrat-kind.cjs"];
 const bauten = process.argv[2]
   ? [[process.argv[3] ?? ABSCHLUSS, process.argv[2]]]
-  : [[ABSCHLUSS, ".next/abschluss-kind.cjs"], ...LAEUFE.map((name) => [`scripts/${name}.ts`, `.next/${name}-kind.cjs`]), RANG];
+  : [[ABSCHLUSS, ".next/abschluss-kind.cjs"], ...LAEUFE.map((name) => [`scripts/${name}.ts`, `.next/${name}-kind.cjs`]), RANG, VORRAT];
 
 for (const [einstieg, datei] of bauten) {
   const ziel = path.resolve(wurzel, datei);
