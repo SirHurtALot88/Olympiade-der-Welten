@@ -202,7 +202,35 @@ export const GRUND: Record<Ursache, Bau[]> = {
   ],
 };
 
-/** Der Verlierer war in einem Posten vorn und hat trotzdem verloren. */
+/** Zweitstärkster Grund im Aufmacher: ein weiterer Posten, in dem der Sieger vorn lag. */
+export const ZWEITER: Partial<Record<Posten, Bau[]>> = {
+  besetzung: [
+    ({ W }) => satz`Dazu ${W.v("war", "waren")} ${W.nom} besser besetzt.`,
+    ({ W }) => satz`Auch beim Kader ${W.v("lag", "lagen")} ${W.nom} vorn.`,
+  ],
+  vorbereitung: [
+    ({ W }) => satz`Dazu ${W.v("war", "waren")} ${W.nom} besser vorbereitet.`,
+    ({ W }) => satz`Auch die Vorbereitung sprach für ${W.akk}.`,
+  ],
+  form: [
+    ({ W }) => satz`Auch die Form sprach für ${W.akk}.`,
+    ({ W }) => satz`Dazu kam die bessere Form ${gen(W)}.`,
+  ],
+  kapitaen: [
+    ({ W }) => satz`Auch der Kapitän half ${W.dat} mehr.`,
+    ({ W }) => satz`Dazu kam ein Vorteil beim Kapitän für ${W.akk}.`,
+  ],
+  verletzung: [
+    ({ L }) => satz`Dazu kamen die Verletzungssorgen ${gen(L)}.`,
+    ({ L }) => satz`Auch die Verletzungen bremsten ${L.akk}.`,
+  ],
+  frische: [
+    ({ W }) => satz`Dazu ${W.v("war", "waren")} ${W.nom} frischer.`,
+    ({ W }) => satz`Auch die frischeren Beine ${W.v("hatte", "hatten")} ${W.nom}.`,
+  ],
+};
+
+/** Der Verlierer war in einem Posten vorn und hat trotzdem verloren. Die erste Fassung gilt auch für kleine Unterschiede. */
 export const DAGEGEN: Partial<Record<Posten, Bau[]>> = {
   besetzung: [
     ({ L }) => satz`Dabei ${L.v("war", "waren")} ${L.nom} besser besetzt.`,
@@ -329,6 +357,7 @@ export function alleWarumSaetze(k: WarumKontext): Array<{ gruppe: string; text: 
   for (const [u, l] of Object.entries(TITEL)) dazu(`Schlagzeile ${u}`, l.map((f) => f(k)));
   dazu("Unterzeile", UNTER.map((f) => f(k)));
   for (const [u, l] of Object.entries(GRUND)) dazu(`Grund ${u}`, l.map((f) => f(k)));
+  for (const [p, l] of Object.entries(ZWEITER)) dazu(`Zweiter Grund ${p}`, l!.map((f) => f(k)));
   for (const [p, l] of Object.entries(DAGEGEN)) dazu(`Dagegen ${p}`, l!.map((f) => f(k)));
   dazu("Hilfen (Klettern, TDM)", HILFEN.map((f) => f(k)));
   dazu("Bester Spieler", BESTER.map((f) => f(k)));

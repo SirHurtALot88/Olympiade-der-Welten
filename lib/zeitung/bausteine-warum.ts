@@ -6,14 +6,21 @@ import { klub, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import type { DuellZeile, Paarung, Spieler } from "@/lib/zeitung/lage";
 import { satz } from "@/lib/zeitung/sprache";
 import type { Text, WarumKasten } from "@/lib/zeitung/typen";
-import { bestimmeUrsache, kastenZeilen, type Befund } from "@/lib/zeitung/warum";
+import { bestimmeUrsache, kastenZeilen, type Befund, type Posten, type Ursache } from "@/lib/zeitung/warum";
 import {
-  BESTER, BITTER, BOX_TITEL, DAGEGEN, GRUND, HILFEN, TITEL, UNTER, ZEILE, ZEILEN_NAME, ZITAT, type WarumKontext,
+  BESTER, BITTER, BOX_TITEL, DAGEGEN, GRUND, HILFEN, TITEL, UNTER, ZEILE, ZEILEN_NAME, ZITAT, ZWEITER, type WarumKontext,
 } from "@/lib/zeitung/warum-saetze";
 
 /** Ab diesem Abstand (Skala 0–10) ist ein Duell eine Geschichte; ein Außenseitersieg schon ab dem halben. */
 const KLAR_AB = 5;
 const GEDREHT_AB = 2;
+
+/** Der Posten, den der Grundsatz schon nennt (bei „gedreht“ und „Augenhöhe“ keiner). */
+const HAUPT_POSTEN: Partial<Record<Ursache, Posten>> = {
+  vorbereitungPlus: "vorbereitung", vorbereitungMinus: "vorbereitung", vorbereitungBeide: "vorbereitung",
+  form: "form", formSchwach: "form", besetzung: "besetzung", star: "besetzung",
+  kapitaen: "kapitaen", verletzung: "verletzung", frische: "frische",
+};
 
 type Fall = { p: Paarung; d: DuellZeile; siegerId: string; verliererId: string; abstand: number; befund: Befund };
 
@@ -111,10 +118,18 @@ export function warumKandidaten(lage: Lage): Kandidat[] {
         if (platz !== "A") return { titel, text: [satz`${unter} ${grund}`], bild, warum: box };
 
         const text: Text[] = [grund];
-        const haupt = f.befund.anteile.filter((a) => a.diff > 0).reduce((m, a) => Math.max(m, a.diff), 0);
-        const gegen = f.befund.anteile.filter((a) => a.diff < 0 && DAGEGEN[a.posten]).sort((a, b) => a.diff - b.diff)[0];
-        if (gegen && u !== "augenhoehe" && Math.abs(gegen.diff) >= Math.max(1, 0.3 * haupt)) {
-          text.push(lage.w(`W01d-${gegen.posten}`, DAGEGEN[gegen.posten]!.map((fn) => fn(k))));
+        // Nur Posten, die auch im Kasten stehen: zweiter Grund, dann was dagegen sprach.
+        const zeilen = kastenZeilen(f.befund);
+        const hauptPosten = HAUPT_POSTEN[u];
+        const zweiter = zeilen.find((z) => z.seite === "sieger" && z.posten !== hauptPosten && ZWEITER[z.posten]);
+        if (zweiter && u !== "kleinigkeiten") text.push(lage.w(`W01s-${zweiter.posten}`, ZWEITER[zweiter.posten]!.map((fn) => fn(k))));
+        const gegen = zeilen.find((z) => z.seite === "verlierer" && DAGEGEN[z.posten]);
+        if (gegen && u !== "augenhoehe") {
+          const haupt = Math.max(0, ...zeilen.filter((z) => z.seite === "sieger").map((z) => z.diff));
+          const fassungen = DAGEGEN[gegen.posten]!;
+          // „Hätte gewinnen müssen“ nur bei deutlichem Vorteil, sonst die schlichte erste Fassung.
+          const passend = Math.abs(gegen.diff) >= 0.3 * haupt ? fassungen : fassungen.slice(0, 1);
+          text.push(lage.w(`W01d-${gegen.posten}`, passend.map((fn) => fn(k))));
         }
         if (f.d.disziplinId === "climbing" || f.d.disziplinId === "tdm") {
           const hilfen = (id: string) => auftritteVon(lage, id, f.d.disziplinId).reduce((s, a) => s + a.support, 0);

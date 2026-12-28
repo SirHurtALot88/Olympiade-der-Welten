@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import type { ErgebnisTeile } from "@/lib/resolve/ergebnis-teile";
+import { marke } from "@/lib/zeitung/bausteine-sonder";
 import { klartext, klubSatz, disziplin } from "@/lib/zeitung/sprache";
 import { bestimmeUrsache, kastenZeilen } from "@/lib/zeitung/warum";
 import { alleWarumSaetze } from "@/lib/zeitung/warum-saetze";
@@ -27,6 +28,12 @@ describe("Arenabote: Warum", () => {
     expect(u({ staerke: 302 })).toBe("augenhoehe");
     expect(u({ staerke: 270 })).toBe("gedreht");
     expect(u({ staerke: 310, karte: 10, form: 10, kapitaen: 10, rolle: 10 })).toBe("kleinigkeiten");
+  });
+
+  it("druckt nie zweimal dieselbe Rekordzahl", () => {
+    expect(marke(4.82, 4.78)).toContain("4,82 PP an einem Spieltag, die alte Marke lag bei 4,78.");
+    expect(marke(4.801, 4.8)).not.toContain("alte Marke");
+    expect(marke(5.2, 4.8)).toContain("5,2 PP");
   });
 
   it("zeigt Besetzung und Vorbereitung immer und keine genauen Werte", () => {
