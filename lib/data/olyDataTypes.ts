@@ -6203,6 +6203,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** WETTESSEN_KOENNEN (28.12., lib/resolve/wettessen-koennen.ts): Wechselliste der laufenden Saison. */
+  wettessenKoennen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STREIT_ZEIT (28.12., lib/resolve/streit-zeit.ts): Wechselliste der laufenden Saison. */
   streitZeit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_LEIHE (28.12., lib/resolve/ausland-leihe.ts): Wechselliste der laufenden Saison. */

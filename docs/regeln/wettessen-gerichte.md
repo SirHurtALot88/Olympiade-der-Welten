@@ -44,3 +44,35 @@ Haken `c.fit` im Dirty-Sport-Kern, gesetzt nur mit Gerichten: Puste zu Beginn de
 ## Bild, zweite Sichtung (28.12.)
 
 Ganze Tafel nur am Rundenanfang (Karte mit dem Angebot), sonst Nahaufnahme; bei Streit geht die Kamera zu den Beteiligten. Vordere Figuren, die Teller oder den Hauptesser verdecken, werden halb durchsichtig. „On Fire“ und das Banner „Führungswechsel“ je höchstens zweimal. Wer unter 45 Puste prügelt, steht grünlich und gebeugt da, mit Puste-Balken.
+
+## Bessere Esser gewinnen öfter (28.12.)
+
+Stempel `seasonState.wettessenKoennen`, Umschlag `formatByDisciplineId.wettessenKoennen="neu"`. Neue Spiele ab Saison 1.
+Schalter `OLY_WETTESSEN_KOENNEN`: leer nur neue Spiele, `laufend` zusätzlich laufende Spiele ab der nächsten Saison,
+`alt`/`aus` Rückweg ab dem nächsten Spieltag, `alt-sofort`/`aus-sofort` Notbremse. Konstanten `WE_GER_KOENNEN` in `40-22`.
+
+Was sich ändert (Matrix unverändert):
+
+- Der zufällige Geschmack zählt bei der Wahl weniger (1,1 auf 0,4).
+- Die Puste hängt stärker an NERVEN und zehrt härter, gutes Essen zählt beim Tempo mehr.
+- NERVEN kommt aus Willenskraft, Gesundheit, Determination, Ausdauer und Torment; die Wahl (TECHNIK) aus Intelligenz 80 und Determination 20.
+- Nach einem Streit hängt die fehlende Zeit am Teller an NERVEN (Faktor 0,3 bis 1,6).
+- Die starken Esser sind nicht mehr das bevorzugte Ziel beim Stören.
+
+### Warum es früher 0,81 waren
+
+Keine spätere Änderung: Alle Stände seit der ersten Fassung messen auf demselben Weg gleich. 0,81 bis 0,85 kommt von
+synthetischen Kadern, die Abnahme misst an den echten Team-Paarungen (`kaderfamilie-live-save.json`), dort 0,70.
+
+### Messung (Node-Motor, Gast sym, 24 Spiele je Paarung, 6 Saatströme, Dirty Sport und streitZeit an)
+
+| | vorher | mit `wettessenKoennen` |
+|---|---|---|
+| rho je Spiel (Median, Mittel der Ströme) | 0,69 | 0,77 (kleinster Strom 0,753) |
+| Pp-Abweichung (zwei Stämme) | 27,8 / 19,5 | 21,6 / 9,2 |
+| Punkte je Spiel durch Streit verloren | 558 | 435 |
+| Übergeben je Spiel | 2,1 | 4,7 |
+| Teller nicht geschafft je Spiel | 6,6 | 8,7 |
+
+Die schwächste Paarung der Familie bleibt unter 0,75 (etwa 0,68), die Schranke gilt für den Median.
+

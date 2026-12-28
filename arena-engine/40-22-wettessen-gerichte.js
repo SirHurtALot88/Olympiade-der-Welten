@@ -84,6 +84,25 @@
     AUSDAUER:     {stamina:50,health:50},
     WAGNIS:       {torment:50,stamina:30,intelligence:20}
   });
+  // BESSERE ESSER GEWINNEN OEFTER (28.12., Stempel `wettessenKoennen`, Umschlag `formatByDisciplineId.wettessenKoennen="neu"`; ohne Feld
+  // rechnet alles wie vorher): weniger Zufall beim Geschmack, die Puste haengt staerker an NERVEN und zehrt haerter, gutes Essen
+  // zaehlt beim Tempo mehr. Damit NERVEN dann nicht alles entscheidet, verteilt sich der Wert breiter (auch Ausdauer und Torment),
+  // und die Wahl haengt noch klarer an der Intelligenz. Die zwei Haken im Streit stehen in 46-18. Matrix unveraendert.
+  const WE_GER_KOENNEN=Object.freeze({
+    geschmack:0.4, widerstandBasis:0.08, widerstandNerven:0.0185, stufeZehrung:Object.freeze([1.25,1.5,1.75]),
+    tempoBasis:0.35, grundTempo:0.012,
+    rezept:Object.freeze({...WE_GER_REZEPT,
+      TECHNIK:{intelligence:80,determination:20},
+      NERVEN:{will:40,health:15,determination:15,stamina:15,torment:15}}),
+    // Nach einem Streit: Anteil verlorener Zeit je nach NERVEN (wer sich zusammenreisst, ist schneller wieder am Teller).
+    fassBasis:2.1, fassNerven:0.02, fassMin:0.3, fassMax:1.6
+  });
+  let WE_KOENNEN_EXPLIZIT=null;
+  function weKoennenAn(){
+    if(WE_KOENNEN_EXPLIZIT!=null)return WE_KOENNEN_EXPLIZIT;
+    const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId;
+    return !!f&&f.wettessenKoennen==="neu";
+  }
   let WE_GER_EXPLIZIT=null, WE_GER_PROBE=null;
   function weGerAn(){
     if(WE_GER_EXPLIZIT!=null)return WE_GER_EXPLIZIT;
@@ -97,9 +116,9 @@
     art.rundenDauer=art.rundenDauerBasis;
     if(art.rezeptBasis==null)art.rezeptBasis=art.rezept;
     art.rezept=art.rezeptBasis;
-    if(buehneDisc==="wettessen"&&weGerAn()){ art.bloecke=WE_GER.gaenge; art.blockN=WE_GER.runden; art.rundenN=WE_GER.runden*WE_GER.gaenge; art.rundenDauer=WE_GER.dauer; art.rezept=(WE_GER_PROBE&&WE_GER_PROBE.rezept)||WE_GER_REZEPT; }
+    if(buehneDisc==="wettessen"&&weGerAn()){ art.bloecke=WE_GER.gaenge; art.blockN=WE_GER.runden; art.rundenN=WE_GER.runden*WE_GER.gaenge; art.rundenDauer=WE_GER.dauer; art.rezept=(WE_GER_PROBE&&WE_GER_PROBE.rezept)||(weKoennenAn()?WE_GER_KOENNEN.rezept:WE_GER_REZEPT); }
   }
-  const weGerW=()=>WE_GER_PROBE?{...WE_GER,...WE_GER_PROBE}:WE_GER;
+  const weGerW=()=>{ const w=weKoennenAn()?{...WE_GER,...WE_GER_KOENNEN}:WE_GER; return WE_GER_PROBE?{...w,...WE_GER_PROBE}:w; };
   // Die Wuerfe je Esser (vier je Runde aus rr()) und je Runde das Angebot, beides beim Bauen des Spiels.
   const weGerWurf=new WeakMap();
   let WE_GER_ANGEBOT=[], WE_GER_GEBUCHT=new Set(), WE_GER_BILANZ=null;
@@ -284,6 +303,7 @@
   }
   function sondenWettessenGerichte(){ return {
     // Messhebel: an/aus unabhaengig vom Stempel (null = Stempel), Stellschrauben ueberschreiben.
+    wettessenKoennen:(an)=>{ WE_KOENNEN_EXPLIZIT=an==null?null:!!an; },
     wettessenGerichte:(an,werte)=>{ WE_GER_EXPLIZIT=an==null?null:!!an; WE_GER_PROBE=werte||null; },
     wettessenGerichteStand:()=>({bilanz:WE_GER_BILANZ, angebot:WE_GER_ANGEBOT.map(a=>a.map(g=>g.id)),
       esser:TEILNEHMER.map(u=>({n:u.n, seite:u.side, summe:u.summe, runden:u.runden.map(r=>r&&r.ger?{wahl:r.ger.wahl,punkte:r.punkte,need:Math.round(r.ger.need*100)/100}:null)}))}),

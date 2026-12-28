@@ -71,7 +71,8 @@
       ort:(u)=>S.pos.get(u)||{x:0,y:0},
       frei:(u)=>!S.gesperrt(u),
       // Stoeren lohnt umso mehr, je staerker der andere isst als man selbst.
-      nutzen:(a,b)=>a.side!==b.side?Math.max(-1,Math.min(1,0.45+((b.eig||0)-(a.eig||0))/60)):-0.5,
+      // Mit `wettessenKoennen` sind die starken Esser nicht mehr das bevorzugte Ziel.
+      nutzen:(a,b)=>a.side!==b.side?(S.gerichte&&weKoennenAn()?0.45:Math.max(-1,Math.min(1,0.45+((b.eig||0)-(a.eig||0))/60))):-0.5,
       // Vor der Pause zwischen zwei Gaengen beginnt nichts Grosses mehr, sonst bliebe das Duell mitten drin stehen.
       erlaubt:(a)=>{ if(a==="eigener")return false; const rest=(bnBloecke(art)>1?art.blockN:art.rundenN)-bnLokal(art,S.gi), g=S.gerichte; return !(a==="duell"&&rest<(g?2:4))&&!(a==="rangelei"&&rest<(g?1:2)); },
       haeufigkeit:S.W.haeufigkeit*Math.max(1,Math.min(2,12/Math.max(2,S.liste.length))), rangeleiAb:S.W.rangeleiAb, duellAb:S.W.duellAb,
@@ -154,11 +155,13 @@
           weg=0;
           // STREIT KOSTET ZEIT (Chris 28.12., streitZeit): was in einer Minute nicht reicht, um den Teller zu kippen, verfaellt
           // nicht mehr, sondern sammelt sich bis zum Ende des Gangs (in der Gang-Pause ist Ruhe, dann beginnt es neu).
-          let weniger=anteil;
-          if(stzAn()){ weniger=Math.min(1,(schuld.get(u)||0)+anteil); schuld.set(u,weniger); }
+          // ZUSAMMENREISSEN (`wettessenKoennen`): wie viel der Streit-Zeit am Teller fehlt, haengt an NERVEN.
+          const W2=WE_GER_KOENNEN, fehltZeit=weKoennenAn()?anteil*Math.max(W2.fassMin,Math.min(W2.fassMax,W2.fassBasis-u.NERVEN*W2.fassNerven)):anteil;
+          let weniger=Math.min(1,fehltZeit);
+          if(stzAn()){ weniger=Math.min(1,(schuld.get(u)||0)+fehltZeit); schuld.set(u,weniger); }
           if(r.punkte&&weniger>0){
             if(r.ger.need>1-weniger){ weg=r.punkte; r.ereignis=art.failWort; r.ger.gestoert=true; r.ger.fertig=null; r.ger.rest=Math.max(0.1,1-(1-weniger)/r.ger.need); schuld.delete(u); }
-            else if(anteil>0)r.ger.fertig=r.ger.ende=Math.min(0.92,r.ger.fertig+anteil*WE_GER.spanne);
+            else if(fehltZeit>0)r.ger.fertig=r.ger.ende=Math.min(0.92,r.ger.fertig+fehltZeit*WE_GER.spanne);
           }
           r.punkte-=weg;
         } else {
