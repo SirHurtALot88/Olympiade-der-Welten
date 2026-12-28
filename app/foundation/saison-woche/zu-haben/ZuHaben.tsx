@@ -23,11 +23,16 @@ import type { ZuHabenEintrag } from "@/lib/market/zu-haben-eintraege";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 
+import { merkeAbschlussWunsch } from "@/lib/foundation/postfach-wunsch";
+
 import "./zu-haben.css";
 
 type Stand = ReturnType<typeof useZuHaben>;
 
 const c = (wert: number) => formatTransfermarktCurrency(wert);
+
+/** Was die Karte nennt: nach der Einigung der vereinbarte Betrag. */
+const zuHabenPreis = (e: ZuHabenEintrag) => (e.angebot?.status === "angenommen" && !e.wahl.weg ? e.angebot.betrag : e.preis);
 
 /** Mit dem Klub einig, aber der Spieler hat noch nicht Ja gesagt. */
 function wartetAufGespraech(gameState: GameState, angebotId: string | undefined) {
@@ -64,7 +69,7 @@ export function ZuHabenListe({ props, stand }: { props: WochenSeitenProps; stand
                   <small>{e.klub}</small>
                   <em>{e.angebot ? (e.angebot.status === "angenommen" ? (wartetAufGespraech(props.gameState, e.angebot.id) ? "Gespräch ist offen" : wartetAufBestaetigung(props.gameState, e.angebot.id, props.teamId) ? "bitte bestätigen" : "ihr seid euch einig") : "du bietest") : e.grundKurz}</em>
                 </span>
-                <strong className={e.wahl.bezahlbar ? "is-geht" : undefined}>{c(e.preis)}</strong>
+                <strong className={e.wahl.bezahlbar ? "is-geht" : undefined}>{c(zuHabenPreis(e))}</strong>
               </button>
             </li>
           ))}
@@ -92,6 +97,7 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck, onGespraech }: { 
   const redenOffen = wartetAufGespraech(gameState, angebot?.id);
   const bestaetigenOffen = wartetAufBestaetigung(gameState, angebot?.id, teamId);
   const weg = eintrag.wahl.weg;
+  const einig = angebot?.status === "angenommen" && !weg;
   // Was der Standardvertrag bucht (Wechselgehalt eingerechnet): dieselbe Rechnung wie beim Kauf.
   const [standard, setStandard] = useState<{ gehalt: number; laufzeit: number } | null>(null);
   useEffect(() => {
@@ -167,11 +173,11 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck, onGespraech }: { 
         </button>
         <div className="zh-rechts">
           <p className="zh-preis">
-            <small>Sie wollen</small>
-            <b>{c(eintrag.preis)}</b>
-            {eintrag.preisVorher != null && !weg ? <span>Preis gefallen, vorher {c(eintrag.preisVorher)}</span> : null}
+            <small>{einig ? "Vereinbart" : "Sie wollen"}</small>
+            <b>{c(zuHabenPreis(eintrag))}</b>
+            {eintrag.preisVorher != null && !weg && !einig ? <span>Preis gefallen, vorher {c(eintrag.preisVorher)}</span> : null}
             {eintrag.handgeld > 0 ? <span>plus {c(eintrag.handgeld)} Handgeld</span> : null}
-            <span>{weg ? "nicht mehr zu haben" : angebot ? `dein Gebot: ${c(angebot.betrag)}` : eintrag.fehlt > 0 ? `dir fehlen ${c(eintrag.fehlt)}` : eintrag.wahl.bezahlbar ? "das kannst du zahlen" : "das geht gerade nicht"}</span>
+            <span>{weg ? "nicht mehr zu haben" : einig ? "dein Angebot ist angenommen" : angebot ? `dein Gebot: ${c(angebot.betrag)}` : eintrag.fehlt > 0 ? `dir fehlen ${c(eintrag.fehlt)}` : eintrag.wahl.bezahlbar ? "das kannst du zahlen" : "das geht gerade nicht"}</span>
           </p>
           <div className="zh-warum">
             {klub || istAuslandKlubId(eintrag.klubId) ? (
@@ -221,14 +227,14 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck, onGespraech }: { 
           {meldung ? <p className="dwo-fehler">{meldung}</p> : null}
           <div className="zh-knoepfe">
             <button type="button" className="dwo-kn" disabled={laeuft || weg || angebot != null || eintrag.fehlt > 0 || !eintrag.wahl.bezahlbar} onClick={() => void zahlen()}>
-              {c(eintrag.preis)} zahlen
+              {c(zuHabenPreis(eintrag))} {einig ? "vereinbart" : "zahlen"}
             </button>
             {redenOffen ? (
               <button type="button" className="dwo-kn is-gold" onClick={() => (onGespraech ?? oeffne.spieler)(item.playerId)}>
                 Gespräch führen
               </button>
             ) : bestaetigenOffen ? (
-              <button type="button" className="dwo-kn is-gold" onClick={() => oeffne.ansicht("inboxV2")}>
+              <button type="button" className="dwo-kn is-gold" onClick={() => { merkeAbschlussWunsch({ saveId, teamId, art: "angebot", id: angebot!.id }); oeffne.ansicht("inboxV2"); }}>
                 Im Postfach bestätigen
               </button>
             ) : (
