@@ -102,6 +102,7 @@ import {
   buildMatchdayLineupRevision,
   getMatchdayArenaBaseBundle,
   setMatchdayArenaBaseBundle,
+  uebernimmLaufendenArenaVorabruf,
 } from "@/lib/foundation/matchday-arena-session-cache";
 import DisciplineStageHoverPreview, { type DisciplineStageHoverTarget } from "@/app/foundation/discipline-stage/DisciplineStageHoverPreview";
 import { baueGewertetenEinsatz } from "@/app/foundation/discipline-stage/hover-gewerteter-einsatz";
@@ -958,8 +959,11 @@ export default function DisciplineStageArena({
         setPreviewReloadNonce((nonce) => nonce + 1);
       }, pause);
     };
-    fetch(`/api/matchday/arena-base?${query.toString()}`, { cache: "no-store", signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
+    const url = `/api/matchday/arena-base?${query.toString()}`;
+    const frisch = () => fetch(url, { cache: "no-store", signal: controller.signal }).then((res) => (res.ok ? res.json() : null));
+    // Holt der Sprung aus der Einsatzliste gerade genau diese Antwort, wird sie uebernommen statt ein zweites Mal gerechnet.
+    const vorab = uebernimmLaufendenArenaVorabruf<Awaited<ReturnType<Response["json"]>>>(url);
+    (vorab ? vorab.then((antwort) => antwort ?? frisch()) : frisch())
       .then((payloadJson) => {
         // Genau wie im catch-Zweig: eine Antwort, die schon eingereiht war, als der Effekt
         // aufgeräumt wurde (Spieltags-/Team-Wechsel), darf den State nicht mehr beschreiben —
