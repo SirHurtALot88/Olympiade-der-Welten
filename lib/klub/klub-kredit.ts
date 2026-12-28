@@ -111,13 +111,13 @@ export function kiNimmtNicht(gameState: GameState, ki: string, betrag: number, l
 export function charakterNein(gameState: GameState, geber: string, nehmer: string, betrag: number, laufzeit: number, zugaben: GespraechPosten[]): { stufe: "fehlt" | "keine_chance"; grund: string } | null {
   const charakter = managerCharakterFuer(gameState, geber);
   const max = kreditMax(gameState, geber, nehmer);
-  if (charakter === "hitzkopf" && stimmungGegen(gameState, geber, nehmer) <= K.hitzkopfNeinAb) return { stufe: "keine_chance", grund: "Von ihm gibt es bei dieser Stimmung kein Geld." };
+  if (charakter === "hitzkopf" && stimmungGegen(gameState, geber, nehmer) <= K.hitzkopfNeinAb) return { stufe: "keine_chance", grund: "Von mir gibt es bei dieser Stimmung kein Geld." };
   if (charakter === "ruhig") {
     const grenze = Math.max(1, Math.floor(max * K.ruhig.anteilMax));
-    if (betrag > grenze) return { stufe: "fehlt", grund: `So viel verleiht er nicht auf einmal, höchstens ${geldText(grenze)}.` };
-    if (laufzeit > K.ruhig.laufzeitMax) return { stufe: "fehlt", grund: `Länger als ${K.ruhig.laufzeitMax} Saisons verleiht er nichts.` };
+    if (betrag > grenze) return { stufe: "fehlt", grund: `So viel verleihe ich nicht auf einmal, höchstens ${geldText(grenze)}.` };
+    if (laufzeit > K.ruhig.laufzeitMax) return { stufe: "fehlt", grund: `Länger als ${K.ruhig.laufzeitMax} Saisons verleihe ich nichts.` };
   }
-  if (charakter === "taktiker" && betrag > max * K.taktikerZugabeAbAnteil && !zugaben.some(istZugabe)) return { stufe: "fehlt", grund: "Bei dieser Summe will er ein Vorkaufsrecht oder einen Gefallen." };
+  if (charakter === "taktiker" && betrag > max * K.taktikerZugabeAbAnteil && !zugaben.some(istZugabe)) return { stufe: "fehlt", grund: "Bei dieser Summe will ich ein Vorkaufsrecht oder einen Gefallen." };
   return null;
 }
 

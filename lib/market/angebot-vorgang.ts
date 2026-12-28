@@ -254,6 +254,15 @@ export function kasseFreiFuerKauf(gameState: GameState, teamId: string, eigeneRe
   return runde(cash - kaufReserviertGesamt(gameState, teamId) + eigeneReservierung);
 }
 
+/** Obergrenze der Ablöse laut Vorstand (dieselbe Prüfung wie beim Anlegen), `null` ohne Deckel. Nur Anzeige. */
+export function vorstandAbloeseFrei(gameState: GameState, teamId: string): number | null {
+  const rechen = rechenStandFuerKauf(gameState, teamId);
+  const rahmen = kaufRahmen(rechen, teamId);
+  const kader = rechen.rosters.filter((eintrag) => eintrag.teamId === teamId).length;
+  if (!rahmen.gedeckelt || kader < rahmen.pflichtKader) return null;
+  return runde(abloeseGrenze(rahmen, kader, true));
+}
+
 /** Legt ein Angebot an. Rein. Der Betrag wird im Budget des Kaeufers reserviert (Kasse minus schon Reserviertes muss reichen). */
 export function legeAngebotAn(
   gameState: GameState,
