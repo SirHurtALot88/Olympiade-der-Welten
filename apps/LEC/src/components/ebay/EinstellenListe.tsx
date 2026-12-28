@@ -4,6 +4,7 @@ import { useState } from "react";
 
 export interface EntwurfAnsicht {
   id: string;
+  updatedAt?: string | Date;
   status: "entwurf" | "geprueft" | "sendet" | "gesendet" | "fehler" | "verworfen";
   code: string;
   name: string;
@@ -20,7 +21,7 @@ export interface EntwurfAnsicht {
   verknuepfArtikelId: string | null;
   hinweise: string[];
   unsicher: string[];
-  schonDa: { id: string; titel: string; bestand: number; aktiv: boolean; grund?: string }[];
+  schonDa: { id: string; titel: string; bestand: number; aktiv: boolean; ebayAktiv?: boolean; grund?: string }[];
   pruefung: { at: string; gebuehren: { posten: { name: string; betrag: number }[]; summe: number }; warnungen: string[]; shopKategorie: string | null; merkmale: { name: string; wert: string | string[] }[]; merkmaleOhneWert: string[] } | null;
   fehler: string | null;
   ebayItemId: string | null;
@@ -49,6 +50,7 @@ const zahl2 = (v: number | null | undefined) => (v == null ? "–" : v.toFixed(2
 
 const eur = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
 const STATUS: Record<string, string> = { entwurf: "Entwurf", geprueft: "Geprüft, bereit zur Freigabe", sendet: "Wird gesendet …", gesendet: "Eingestellt", fehler: "Fehler", verworfen: "Verworfen" };
+const SELTENHEITEN = ["Common", "Rare", "Super Rare", "Ultra Rare", "Ultimate Rare", "Secret Rare", "Platinum Secret Rare", "Quarter Century Secret Rare", "Collectors Rare", "Prismatic Collectors Rare", "Prismatic Secret Rare", "Starlight Rare", "Gold Rare", "Premium Gold Rare", "Ghost Rare", "Starfoil Rare", "Mosaic Rare", "Shatterfoil Rare", "Duel Terminal Rare"];
 const FELDNAMEN: Record<string, string> = { code: "Set-Code", seltenheit: "Seltenheit", name: "Name", auflage: "Auflage", zustand: "Zustand", menge: "Menge", pack: "Packgröße" };
 
 async function api(id: string, aktion: string, extra: object = {}) {
@@ -70,6 +72,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
   const [meldung, setMeldung] = useState<string | null>(e.fehler);
   const [busy, setBusy] = useState(false);
   const geaendert = titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || (verknuepf || null) !== e.verknuepfArtikelId || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
+  const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true);
   const markiert = (f: string) => e.unsicher.includes(f);
   const unsichere = e.unsicher.map((f) => FELDNAMEN[f] ?? f);
 
@@ -121,6 +124,14 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
       neuLaden();
     });
 
+  /** Seltenheit wählen: Feld und Titel ändern sich zusammen (Chris 28.12.), Titel und Seltenheit dürfen nie auseinanderlaufen. */
+  const seltenheitsListe = [...new Set(["", ...(e.merkmale?.alternativen ?? []).map((a) => a.seltenheit ?? "").filter(Boolean), ...SELTENHEITEN, seltenheit])];
+  const waehleSeltenheit = (neu: string) => {
+    const alt = seltenheit;
+    setSeltenheit(neu);
+    if (alt && neu && titel.includes(alt)) setTitel(titel.replace(alt, neu));
+  };
+
   /** Preis in Euro-Schritten, immer auf ,99 (Chris 28.12.). */
   const stufePreis = (d: number) => {
     const jetzt = Number(preis.replace(",", "."));
@@ -144,7 +155,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
           <p className="bst-sub">kein Foto</p>
         )}
       </div>
-      <div>
+      <div style={{ minWidth: 0 }}>
         <p className="bst-sub" style={{ margin: 0 }}>
           {STATUS[e.status]} · {e.code} · {e.merkmale?.steuer?.topf ?? ""}
         </p>
@@ -175,7 +186,14 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
             </select>
           </label>
           <label style={markiert("seltenheit") ? { outline: "2px solid #d29922" } : undefined}>
-            Seltenheit <input value={seltenheit} onChange={(ev) => setSeltenheit(ev.target.value)} size={16} />
+            Seltenheit{" "}
+            <select value={seltenheit} onChange={(ev) => waehleSeltenheit(ev.target.value)}>
+              {seltenheitsListe.map((x) => (
+                <option key={x} value={x}>
+                  {x || "– wählen –"}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             EK € (nie geschätzt) <input value={ek} onChange={(ev) => setEk(ev.target.value)} size={6} placeholder="leer" />
@@ -200,7 +218,9 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
         {unsichere.length > 0 && <div className="bst-note">Unsicher erkannt, bitte prüfen: {unsichere.join(", ")}</div>}
         {e.schonDa.length > 0 && (
           <div className="bst-note">
-            Gibt es schon: {e.schonDa.map((a) => `${a.titel} (Bestand ${a.bestand}${a.aktiv ? "" : ", nicht aktiv"})`).join("; ")}. Besser die Menge am bestehenden Artikel erhöhen.
+            {aktivDa.length > 0
+              ? `Gibt es schon, bei eBay aktiv: ${aktivDa.map((a) => `${a.titel} (Bestand ${a.bestand})`).join("; ")}. Besser die Menge am bestehenden Artikel erhöhen.`
+              : `Früher eingestellt, bei eBay aktuell nicht aktiv: ${e.schonDa.map((a) => `${a.titel} (${a.grund ?? "nicht aktiv"}, Bestand ${a.bestand})`).join("; ")}. Neu einstellen ist richtig.`}
             <div>
               Verkäufe weiterführen am alten Artikel (gleiche SKU, neue eBay-Nummer wird dort hinterlegt):
               {e.schonDa.map((a) => (
@@ -212,9 +232,11 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
                 <input type="radio" name={`v-${e.id}`} checked={verknuepf === ""} onChange={() => setVerknuepf("")} /> Neuer, eigener Artikel (keine Verknüpfung)
               </label>
             </div>
+            {aktivDa.length > 0 && (
             <label style={{ display: "block" }}>
               <input type="checkbox" checked={trotzdem} onChange={(ev) => setTrotzdem(ev.target.checked)} /> Trotzdem neues Angebot einstellen
             </label>
+            )}
           </div>
         )}
         {e.merkmale?.preis?.cm && (
@@ -284,7 +306,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
           </details>
         )}
         {e.hinweise.map((h) => (
-          <p key={h} className="bst-sub" style={{ margin: "4px 0 0" }}>
+          <p key={h} className="bst-sub" style={{ margin: "4px 0 0", overflowWrap: "anywhere", whiteSpace: "normal" }}>
             {h}
           </p>
         ))}
@@ -313,7 +335,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
               {busy ? "Bitte warten …" : "Bei eBay prüfen (Gebühren)"}
             </button>
             {bereit && !bestaetigen && (
-              <button type="button" className="bst-btn pri" disabled={busy || (e.schonDa.length > 0 && !trotzdem)} onClick={() => setBestaetigen(true)}>
+              <button type="button" className="bst-btn pri" disabled={busy || (aktivDa.length > 0 && !trotzdem)} onClick={() => setBestaetigen(true)}>
                 Freigeben und einstellen …
               </button>
             )}
@@ -352,7 +374,7 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
     setBusy(true);
     const erg: string[] = [];
     for (const e of gewaehlt) {
-      if (aktion === "senden" && (e.status !== "geprueft" || e.schonDa.length > 0)) {
+      if (aktion === "senden" && (e.status !== "geprueft" || e.schonDa.some((a) => a.ebayAktiv === true))) {
         erg.push(`${e.code}: übersprungen (nicht geprüft oder schon vorhanden)`);
         continue;
       }
@@ -400,7 +422,7 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
       {offen.length === 0 && <p className="bst-sub">Keine offenen Entwürfe. Fotos in den Dropbox-Ordner legen und Claude bitten, sie abzulesen.</p>}
       {offen.map((e) => (
         <Karte
-          key={e.id}
+          key={`${e.id}-${e.updatedAt ? new Date(e.updatedAt).getTime() : 0}`}
           e={e}
           gewaehlt={auswahl.has(e.id)}
           wahl={(v) => setAuswahl((s) => {

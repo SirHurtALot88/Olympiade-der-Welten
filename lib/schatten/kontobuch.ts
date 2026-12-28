@@ -34,6 +34,7 @@ export type KontoArt =
   | "klubkredit_zins"
   | "klubkredit_tilgung"
   | "abfindung"
+  | "rueckfluss"
   | "gebaeude_bau"
   | "gebaeude_unterhalt"
   | "abloese_gezahlt"
@@ -58,6 +59,7 @@ export const KONTO_ARTEN: Record<KontoArt, { klasse: KontoKlasse; loch: boolean;
   klubkredit_zins: { klasse: "umlauf", loch: false, text: "Kreditzins an einen unserer Klubs" },
   klubkredit_tilgung: { klasse: "umlauf", loch: false, text: "Kredittilgung an einen unserer Klubs" },
   abfindung: { klasse: "senke", loch: false, text: "Abfindung an einen Spieler mit laufendem Vertrag, den der Klub loswird (Stempel geldKreislauf)" },
+  rueckfluss: { klasse: "quelle", loch: false, text: "Handgeld und Abfindungen der Vorsaison fliessen zurueck (Stempel geldLuecken)" },
   gebaeude_bau: { klasse: "senke", loch: false, text: "Ausbaustufe gebaut (Stempel geldVerteilung)" },
   gebaeude_unterhalt: { klasse: "senke", loch: false, text: "Unterhalt und Pflege des Ausbaus" },
   apron_gezahlt: { klasse: "umlauf", loch: false, text: "Apron-Abgabe gezahlt (Stempel apronRegel, Topf bleibt in der Liga)" },

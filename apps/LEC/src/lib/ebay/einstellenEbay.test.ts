@@ -85,6 +85,13 @@ describe("pruefeAntwort", () => {
   });
 });
 
+describe("parseGebuehren ListingFee", () => {
+  it("zählt ListingFee (Gesamtsumme) nicht zusätzlich zu InsertionFee", () => {
+    const xml = '<Fees><Fee><Name>InsertionFee</Name><Fee currencyID="EUR">0.06</Fee></Fee><Fee><Name>ListingFee</Name><Fee currencyID="EUR">0.06</Fee></Fee></Fees>';
+    expect(parseGebuehren(xml)).toEqual({ posten: [{ name: "InsertionFee", betrag: 0.06 }], summe: 0.06 });
+  });
+});
+
 describe("buildAddItem", () => {
   const v = parseVorlage(ITEM);
   it("baut den Prüfaufruf mit Escaping, Richtlinien, Zustand, UUID", () => {

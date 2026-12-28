@@ -1,4 +1,8 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
+import { stempleGeldLuecken } from "@/lib/resolve/geld-luecken";
+import { stempleKaufMitAbfindung } from "@/lib/resolve/kauf-mit-abfindung";
+import { zahleAuslandRueckfluss } from "@/lib/schatten/schatten-spielstand";
+import { vorstandAusgleichDerSaison } from "@/lib/sponsors/geld-luecken-vorstand";
 import { ensureNulaOnProjectSuicide } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { mitAktuellerPotenzialObergrenze } from "@/lib/training/matchday-training-accumulator";
 import { rechneSpielerWirtschaftNeu } from "@/lib/player-formulas/market-value-apply";
@@ -589,6 +593,8 @@ function buildNextSeasonGameState(
   const kaderVorher = kaderGroessen(inputSaveVorKarriereEnde.gameState);
   // GELD_PLAN_KOSTEN (26.12.): Zinsen, Wartung, Ereignisse, Behandlung der abgeschlossenen Saison, gerechnet bevor der Wechsel Buecher kuerzt.
   const nebenkostenVorher = geldNebenkostenDerSaison(inputSaveVorKarriereEnde.gameState, inputSaveVorKarriereEnde.gameState.season.id);
+  // GELD_LUECKEN (28.12.): Vorstandsziele der abgeschlossenen Saison gegen den Plan.
+  const vorstandAusgleichVorher = vorstandAusgleichDerSaison(inputSaveVorKarriereEnde.gameState);
   for (const snap of inputSaveVorKarriereEnde.gameState.seasonState.seasonSnapshots ?? []) {
     if (snap.seasonId !== inputSaveVorKarriereEnde.gameState.season.id) continue;
     for (const t of snap.teamSnapshots ?? []) kaderVorher[t.teamId] = Math.max(kaderVorher[t.teamId] ?? 0, t.rosterCountEnd ?? 0);
@@ -1040,7 +1046,7 @@ function buildNextSeasonGameState(
     save.saveId,
     ergaenzeLebenslaeufe(
       save.saveId,
-      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(stempleGeldPlanKosten(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab))), { kaderVorher, nebenkostenVorher })))),
+      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(zahleAuslandRueckfluss(stempleKaufMitAbfindung(stempleGeldLuecken(stempleGeldPlanKosten(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab)))))), { kaderVorher, nebenkostenVorher, vorstandAusgleichVorher })))),
     ),
   );
 
