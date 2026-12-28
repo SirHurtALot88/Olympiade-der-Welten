@@ -236,6 +236,14 @@ Läuft nur mit `dirtySport`; ohne den Umschlag ist die Rechnung bitgleich.
 - **Kader-Eintrag:** die Bühne legt keine Rohdaten in `kontaktSpielerMap` ab. Der Anschluss sucht den Spieler deshalb im Kader (`SQUAD`/`OPP`), sonst gelten Charakter und Attribute nicht.
 - Sonden `__arena.wettessenDirtySport(an, werte)` und `wettessenDirtySportStand()`.
 
+## Streit kostet Zeit (28.12., Stempel `streitZeit`)
+
+Chris, 28.12.: „Wenn sich leute bei diszis prügeln verlieren sie auf jeden fall etwas zeit“, „Außer es ist grad pause“. Zu den Rennen: „Sprint mit Remplern oder von der Strecke stoßen, sowas ist ja in Ordnung … aber nicht diese Duellprügeleien, … weil die würden ja beide sehr viel Zeit kosten.“
+
+- **Wettessen:** vorher machte verlorene Zeit den Teller oft nur später leer. Jetzt sammelt sie sich je Gang an, bis sie einen Teller kostet; in der Gang-Pause verfällt der Rest. Nur neue Spiele, Rückweg `OLY_STREIT_ZEIT=alt`, Notbremse `alt-sofort`.
+- **Pausen kosten nichts** (Football nach dem Pfiff, Basketball bei stehender Uhr, Wartende bei Showcase, Eiskunstlauf, Schach).
+- **Rennen:** Rempler und Von-der-Strecke-Stoßen bleiben. Duellprügeleien (beide bleiben stehen) gibt es in Zeitfahren, Sprint und Staffel nicht und sollen dort nicht angeschlossen werden.
+
 ## Noch nicht gebaut
 
 Buchung der Beziehungen aus den Dirty-Sport-Ereignissen (die Frust-Begegnungen werden gebucht), Hass-Prügelei statt Disziplin, Gangart, Bewertung der verhinderten Leistung im `wert` einer Disziplin, Bestechung, Sperre im Spielstand, Folgen bei Fans und Vorstand.

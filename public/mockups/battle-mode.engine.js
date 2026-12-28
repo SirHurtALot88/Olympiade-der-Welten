@@ -12367,6 +12367,9 @@
   });
   // Wie oft die Disziplin Streit zulaesst: ein Wort aus DS.haeufigkeit oder eine eigene Zahl (1 = normal).
   const dsHaeufig=(c)=>typeof c.haeufigkeit==="number"?c.haeufigkeit:(DS.haeufigkeit[c.haeufigkeit]??1);
+  // STREIT KOSTET ZEIT (28.12., lib/resolve/streit-zeit.ts): neue Regel fuers Wettessen; ohne Feld bleibt alles wie vorher.
+  let STZ_EXPLIZIT=null;   // Messhebel window.__arena.streitZeit(true|false|null)
+  function stzAn(){ if(STZ_EXPLIZIT!=null)return STZ_EXPLIZIT; const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.streitZeit==="neu"; }
   function dsAn(){ const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.dirtySport==="neu"; }
   // NEUES SPIEL. `c` ist der Stecker der Disziplin:
   //   saat, ort(u) -> {x,y} in Metern (Rechnung), bild(u) -> {x,y} in Metern (gezeigt, Standard = ort), frei(u) -> darf er gerade handeln,
@@ -52006,10 +52009,11 @@
       S.bonus.set(u,(S.bonus.get(u)||0)+pkt);
     };
     const fehlt=new Map();   // je Gang: was schon nicht im Magen gelandet ist
+    const schuld=new Map();  // je Gang: verlorene Zeit, die noch keinen Teller gekostet hat (streitZeit)
     for(let t=0;t<art.rundenN;t++){
       S.gi=t;
       if(t>0&&bnLokal(art,t)===0){   // neuer Gang: alle sitzen wieder, offene Szenen sind vorbei
-        d.szenen.length=0; d.helfer.length=0; d.wartend.length=0; d.wuensche.clear(); S.taeter.clear(); fehlt.clear();
+        d.szenen.length=0; d.helfer.length=0; d.wartend.length=0; d.wuensche.clear(); S.taeter.clear(); fehlt.clear(); schuld.clear();
         for(const f of d.figuren.values()){ f.benommenBis=d.t; f.liegt=false; }
         for(const u of S.liste)S.pos.set(u,{...S.heim.get(u)});
       }
@@ -52049,9 +52053,13 @@
         if(r.ger){
           // Mit Gerichten gibt es keine halben Punkte: Streit kostet Zeit. Reicht sie nicht mehr, bleibt der Teller stehen.
           weg=0;
-          if(r.punkte&&anteil>0){
-            if(r.ger.need>1-anteil){ weg=r.punkte; r.ereignis=art.failWort; r.ger.gestoert=true; r.ger.fertig=null; r.ger.rest=Math.max(0.1,1-(1-anteil)/r.ger.need); }
-            else r.ger.fertig=r.ger.ende=Math.min(0.92,r.ger.fertig+anteil*WE_GER.spanne);
+          // STREIT KOSTET ZEIT (Chris 28.12., streitZeit): was in einer Minute nicht reicht, um den Teller zu kippen, verfaellt
+          // nicht mehr, sondern sammelt sich bis zum Ende des Gangs (in der Gang-Pause ist Ruhe, dann beginnt es neu).
+          let weniger=anteil;
+          if(stzAn()){ weniger=Math.min(1,(schuld.get(u)||0)+anteil); schuld.set(u,weniger); }
+          if(r.punkte&&weniger>0){
+            if(r.ger.need>1-weniger){ weg=r.punkte; r.ereignis=art.failWort; r.ger.gestoert=true; r.ger.fertig=null; r.ger.rest=Math.max(0.1,1-(1-weniger)/r.ger.need); schuld.delete(u); }
+            else if(anteil>0)r.ger.fertig=r.ger.ende=Math.min(0.92,r.ger.fertig+anteil*WE_GER.spanne);
           }
           r.punkte-=weg;
         } else {
@@ -52094,6 +52102,7 @@
     // Messhebel: an/aus unabhaengig vom Stempel (null = Stempel), Stellschrauben ueberschreiben.
     wettessenDirtySport:(an,werte)=>{ WE_DS_EXPLIZIT=an==null?null:!!an; WE_DS_PROBE=werte||null; },
     wettessenDirtySportStand:()=>wettessenDsBilanz(),
+    streitZeit:(an)=>{ STZ_EXPLIZIT=an==null?null:!!an; },
   }; }
 
   // <hash-aus> ---------------- Bild (nur Anzeige, liest die festgehaltenen Schritte) ----------------

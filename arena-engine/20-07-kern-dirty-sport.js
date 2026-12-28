@@ -59,6 +59,9 @@
   });
   // Wie oft die Disziplin Streit zulaesst: ein Wort aus DS.haeufigkeit oder eine eigene Zahl (1 = normal).
   const dsHaeufig=(c)=>typeof c.haeufigkeit==="number"?c.haeufigkeit:(DS.haeufigkeit[c.haeufigkeit]??1);
+  // STREIT KOSTET ZEIT (28.12., lib/resolve/streit-zeit.ts): neue Regel fuers Wettessen; ohne Feld bleibt alles wie vorher.
+  let STZ_EXPLIZIT=null;   // Messhebel window.__arena.streitZeit(true|false|null)
+  function stzAn(){ if(STZ_EXPLIZIT!=null)return STZ_EXPLIZIT; const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.streitZeit==="neu"; }
   function dsAn(){ const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.dirtySport==="neu"; }
   // NEUES SPIEL. `c` ist der Stecker der Disziplin:
   //   saat, ort(u) -> {x,y} in Metern (Rechnung), bild(u) -> {x,y} in Metern (gezeigt, Standard = ort), frei(u) -> darf er gerade handeln,
