@@ -1027,9 +1027,10 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     .reduce((summe, l) => summe + l.principalOutstanding, 0);
   // KLUB_PLAN (27.12., nur neue Spiele): in der Preseason gibt der Vorstand einem KI-Klub wie im Startdraft die Kasse über der kleinen Plan-Reserve frei.
   // Sonst steht der Topf bei den meisten auf 0, und in der Preseason kauft niemand.
+  // Mit `kiFensterPlan` (28.12.) endet diese Zusatzfreigabe am Sicherheitsboden; der normale Topf bleibt wie an den Spieltagen.
   const preseasonReserve =
     gedeckelt && saisonNr > 1 && klubPlanRegelAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai" && kalenderFuer(gameState)?.aktuell.art === "preseason"
-      ? klubPlanReserveFuer(gameState, teamId)
+      ? Math.max(klubPlanReserveFuer(gameState, teamId), kiFensterPlanAktivFuer(gameState) ? ruecklageZiel + gehaltspuffer : 0)
       : null;
   // KLUB_PLAN, Wintermarkt (Koordinator 27.12.): im Fenster zur Saisonmitte rechnet der Vorstand bei KI-Klubs nur mit der kleinen Plan-Reserve (je nach Manager verschieden).
   // Vorher abgezogen: was bis Saisonende laut den bisherigen Spieltagen noch abfließt, offene Raten und der Saison-Kredit. So bringt ein Winterkauf keinen Klub ins Minus.

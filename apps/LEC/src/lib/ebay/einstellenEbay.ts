@@ -328,8 +328,53 @@ export function buildUploadXml(name: string): string {
 </UploadSiteHostedPicturesRequest>`;
 }
 
-/** Foto zu eBay hochladen (eBay-Bildserver, 90 Tage frei, danach hängt es am Angebot). Gibt die https-Adresse zurück. */
+/**
+ * Foto zu eBay hochladen. Erst die Trading-API (`UploadSiteHostedPictures`); antwortet sie mit Fehler (am 28.12. kam HTTP 404 „Resource not found“),
+ * folgt die Media API (`create_image_from_file`, Scope sell.inventory). Gibt die https-Adresse zurück; beide Fehlertexte stehen in der Meldung.
+ */
 export async function ladeFotoHoch(token: string, name: string, bytes: Uint8Array, mime: string, fetchFn: FetchFn = fetch): Promise<string> {
+  try {
+    return await ladeFotoTrading(token, name, bytes, mime, fetchFn);
+  } catch (e1) {
+    const m1 = e1 instanceof Error ? e1.message : String(e1);
+    try {
+      return await ladeFotoMedia(token, bytes, mime, fetchFn);
+    } catch (e2) {
+      throw new EbayError(`${m1} | Ersatzweg Media API: ${e2 instanceof Error ? e2.message : String(e2)}`);
+    }
+  }
+}
+
+const MEDIA_URL = "https://apim.ebay.com/commerce/media/v1_beta/image";
+
+async function ladeFotoMedia(token: string, bytes: Uint8Array, mime: string, fetchFn: FetchFn): Promise<string> {
+  const fd = new FormData();
+  fd.append("image", new Blob([bytes as BlobPart], { type: mime }), "foto.jpg");
+  const res = await fetchFn(`${MEDIA_URL}/create_image_from_file`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd });
+  const text = await res.text();
+  if (res.status !== 201 && !res.ok) throw new EbayError(`Media API create_image_from_file HTTP ${res.status}: ${antwortAuszug(text)}`);
+  let imageUrl: string | null = null;
+  try {
+    imageUrl = (JSON.parse(text) as { imageUrl?: string }).imageUrl ?? null;
+  } catch {
+    imageUrl = null;
+  }
+  if (!imageUrl) {
+    const loc = res.headers.get("location");
+    if (!loc) throw new EbayError(`Media API HTTP ${res.status} ohne Bildadresse: ${antwortAuszug(text)}`);
+    const g = await fetchFn(loc, { headers: { Authorization: `Bearer ${token}` } });
+    const gt = await g.text();
+    try {
+      imageUrl = (JSON.parse(gt) as { imageUrl?: string }).imageUrl ?? null;
+    } catch {
+      imageUrl = null;
+    }
+    if (!imageUrl) throw new EbayError(`Media API: Bild angelegt, aber keine Adresse (HTTP ${g.status}): ${antwortAuszug(gt)}`);
+  }
+  return imageUrl.replace(/^http:/, "https:");
+}
+
+async function ladeFotoTrading(token: string, name: string, bytes: Uint8Array, mime: string, fetchFn: FetchFn): Promise<string> {
   const fd = new FormData();
   fd.append("XML Payload", new Blob([buildUploadXml(name)], { type: "text/xml; charset=utf-8" }));
   fd.append("image", new Blob([bytes as BlobPart], { type: mime }), "foto.jpg");

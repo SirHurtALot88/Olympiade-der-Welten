@@ -134,6 +134,7 @@ In einer Halt-Woche ersetzt die Wochenseite die Startseite. Rahmen und rechte Sp
 - Die drei Marktvorschläge in Woche 2 passen **zusammen** in Ablöse, Gehalt, Kasse und Kaderplatz, heben verschiedene Disziplinen, und keiner will allein mehr als das halbe freie Gehalt (`preseason/markt-vorschlaege.ts`, nur Vorschlag, kein Deckel). Gibt es weniger, stehen weniger da.
 - Vorstandskarten nennen, was man dafür verspricht; „mehr“ kommt aus der Freigabe oder, wenn er die nicht gibt, aus der Rücklage.
 - „Nichts tun“ kauft, verkauft und unterschreibt nichts; erst „Die KI soll das machen“ übergibt die Woche.
+- **„Die KI soll das machen“ in Woche 2** (nur Stempel `kiFensterPlan`, `POST /api/transfermarkt/ki-antwortet`): beantwortet die offenen Angebote an das eigene Team wie ein KI-Klub (`lib/market/ki-antwortet-angebote.ts`: annehmen, mehr fordern, absagen; Handschlag- und Mindestkader-Schutz) und beendet die Woche bzw. Runde. Gekauft wird nichts, eigene Gespräche und Bestätigungen bleiben liegen. Der Satz unter dem Knopf sagt das.
 
 ## Rivale und Neustart (27.12.)
 
@@ -150,7 +151,8 @@ Drei Wochen: anbieten, verhandeln, letztes Wort. Ein Bildschirm mit bis zu vier 
 - Verlängern über denselben Verhandlungstisch wie überall (`VerlaengerungsTischHost`). „X C zusagen“ gibt es nur, wenn der Spieler zu genau dieser Forderung der Vorschau sofort Ja sagt; das ist die Zahl aus dem Verlängerungsfenster. Die Marktformel-Zahl im Profil heißt „marktüblich“, nicht „Forderung“.
 - **Genannter Preis** (`winterKaeuferAntwortet`): Liegt er über dem, was der KI-Klub zahlen will, bietet er einmal dagegen. Er steigt nur aus, wenn der Preis über dem 1,5-fachen Marktwert liegt (`WINTER_PREIS_UEBERZOGEN`).
 - **Kleine Anfragen** (erste Anfrage unter 85 % Marktwert, `WINTER_KLEIN_ANTEIL`, Spieler nicht selbst ausgeschrieben) sagt die Assistentin beim Wochenende ab. Bis dahin stehen sie oben rechts und lassen sich zurückholen (`winterpause.geholt`).
-- „Die KI soll das machen“ (`lib/season/winterpause-ki.ts`) führt die ganze Woche: Anfragen beantworten, Gegenforderungen bis 1,15-fachem Marktwert zahlen, Einigungen abschließen, in Woche 1 und 2 ein Gebot, auslaufende Verträge verlängern wie bei KI-Klubs. Zurückgestellte bleiben liegen. Wer seine Transfers ganz delegiert hat, bekommt das bei jedem Wochenende von selbst. Der Steuermodus im Spielstand ändert sich nie.
+- „Die KI soll das machen“ (`lib/season/winterpause-ki.ts`) führt die ganze Woche: Anfragen beantworten, Gegenforderungen bis 1,15-fachem Marktwert zahlen, Einigungen abschließen, in Woche 1 und 2 ein Gebot, auslaufende Verträge verlängern wie bei KI-Klubs. Zurückgestellte bleiben liegen, kleine Anfragen überlässt sie der Assistentin. Anfragen beantwortet dieselbe Rechnung wie in der Marktwoche (`ki-antwortet-angebote.ts`). Der Satz unter dem Knopf sagt das. Wer seine Transfers ganz delegiert hat, bekommt das bei jedem Wochenende von selbst. Der Steuermodus im Spielstand ändert sich nie.
+- **Nach einem Ja** (Gespräch mit dem Spieler, letzte Bestätigung) steht der Schritt einzeln unter „Diese Woche“ (`winterNaechsteSchritte`): „Vertrag anbieten“ öffnet das Verhandlungsfenster, bestätigt wird auf der Zeile bzw. im Postfach.
 - Während das Wochenende läuft, steht „Die Klubs verhandeln …“ über der Seite.
 - Offen: Verhandeln läuft über den bisherigen Weg (Preis nennen bzw. nachbessern); der neue Tisch hängt an `verhandelt` in `WinterpauseSeite`.
 
