@@ -102,6 +102,10 @@ services:
       # festen +1/+2-Verschiebung) wechselt automatisch zwischen MEZ/MESZ, so
       # dass Server-Timestamps und Save-Namen in deutscher Ortszeit landen.
       TZ: Europe/Berlin
+      # JSON-Export aller Spielstaende im Server: aus (28.12.). Er lief alle 3 Minuten, lud jeden Spielstand, packte ihn (Server stand
+      # dabei still) und schrieb in den Container-Ordner, den niemand liest; der Push aus dem Container kann nicht gelingen. Gesichert wird
+      # ueber push-live-save.sh (und backup-dropbox.sh, sobald eingerichtet). Wieder an: OLY_AUTO_EXPORT_SAVES=1 in deploy/hetzner/.env.
+      OLY_AUTO_EXPORT_SAVES: ${OLY_AUTO_EXPORT_SAVES:-0}
       OLY_APP_SQLITE_PATH: /app/data/persistence/oly-app.sqlite
       # Player/team images (macOS Dropbox paths) are served from a host folder
       # mounted read-only below. Upload the Dropbox subtree to /opt/oly-media on

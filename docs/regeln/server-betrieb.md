@@ -90,6 +90,11 @@ OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/e2e-saisonende-am-save-ab
 Der SessionStart-Hook (`.claude/hooks/session-start.sh`) macht genau das automatisch, wenn der
 lokale Store leer ist. Ein Store, in dem schon Spielstände liegen, wird **nie** überschrieben.
 
+**Sicherung nur bei Änderung (28.12.):** `push-live-save.sh` läuft weiter alle 10 Minuten, packt und pusht aber nur, wenn sich die
+Datenbank seit dem letzten erfolgreichen Push geändert hat (Merker `/var/lib/oly-deploy/live-save-stand`), sonst höchstens stündlich
+ein Lebenszeichen. Von Hand im Terminal gestartet pusht es immer. Der JSON-Export im Server ist aus (`OLY_AUTO_EXPORT_SAVES=0` in der
+compose-Datei); er war keine Sicherung aus einer dieser Anleitungen und lag im Container, also bis zum nächsten Deploy.
+
 `data/online-saves/manifest.json` (JSON-Exporte auf `main`) ist der ältere, zweite Weg und nur noch
 Rückfall. Er trug über die gesamte Historie nur Smoke- und Audit-Saves, nie einen echten Stand.
 
