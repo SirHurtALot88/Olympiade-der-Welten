@@ -168,7 +168,7 @@ describe("Ein hängender Spieltag holt die Tabelle selbst nach", () => {
   it("der Wechsel wird höchstens einmal wiederholt", () => {
     const start = ARENA_SRC.indexOf("async function finishMatchdayAndAdvance");
     const body = ARENA_SRC.slice(start, ARENA_SRC.indexOf("\n  }\n", start));
-    const advanceCalls = body.match(/runCockpitMatchdayAdvance\(true\)/g) ?? [];
+    const advanceCalls = body.match(/runCockpitMatchdayAdvance\(true, optionen\)/g) ?? [];
     expect(advanceCalls.length, "mehr als zwei Anläufe wären ein Kreisel").toBe(2);
   });
 

@@ -3504,8 +3504,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // "schaltet weiter…", und ein fehlender Handler soll knallen statt still nichts zu tun.
             onAdvanceMatchday={
               canAdvanceMatchdayFromStep(matchdayAdvanceStep)
-                ? async () => {
-                    await finishMatchdayAndAdvance();
+                ? async (optionen?: { ohneWarten?: boolean }) => {
+                    await finishMatchdayAndAdvance(optionen);
                   }
                 : null
             }

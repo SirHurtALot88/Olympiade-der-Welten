@@ -235,6 +235,8 @@ export default function FoundationBattleArenaHost({
     onEnde?: ((info: { disziplin: string; sieger: 0 | 1 | null; quickSim?: boolean }) => void) | null;
     /** Der Quick-Sim beginnt: die Arena-Seite rechnet die Buchung schon jetzt vor. */
     onQuickSimStart?: (() => void) | null;
+    /** Das Spiel dieser Disziplin laeuft jetzt auf dem Schirm (Vorstellung weg): ein Gast wird bis zum Ende nicht herausgezogen. */
+    onSchaut?: ((disziplinId: string) => void) | null;
     /** ARENA-HUD „Spielerlebnis“ (28.11.): Spieltag, Tabelle und gebuchte PP fuer das HUD ueber dem Motor. */
     hud?: ArenaHudKontext | null;
     /**
@@ -1035,7 +1037,10 @@ export default function FoundationBattleArenaHost({
   const vorstellungsSchluessel = spieltagDisziplinId != null ? `${matchdayId ?? ""}::${spieltagDisziplinId}` : null;
   const [vorstellungFuerDisziplin, setVorstellungFuerDisziplin] = useState<string | null>(null);
   const vorstellungErledigt = vorstellungFuerDisziplin != null && vorstellungFuerDisziplin === vorstellungsSchluessel;
-  const setVorstellungErledigt = (_erledigt: boolean) => setVorstellungFuerDisziplin(vorstellungsSchluessel);
+  const setVorstellungErledigt = (_erledigt: boolean) => {
+    setVorstellungFuerDisziplin(vorstellungsSchluessel);
+    if (spieltagDisziplinId) spieltag?.onSchaut?.(spieltagDisziplinId);
+  };
   // Fuer den Mount-Effekt (s. `entscheideMotorNeuaufbau`): was steht gerade auf der Buehne? Refs statt
   // Abhaengigkeiten, damit ein Spielende allein keinen Effektlauf ausloest. Nachgezogen in Effekten,
   // die VOR dem Mount-Effekt stehen (Effekte laufen in Deklarationsreihenfolge).
