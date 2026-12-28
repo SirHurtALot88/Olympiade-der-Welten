@@ -8,12 +8,18 @@
  * nie mitten in einem Spiel ein. Laden, Saisonwechsel und Spieltag führen den Stempel fort und legen nie einen an; ein Spiel
  * ohne Stempel bleibt unverändert.
  *
+ * NACHRÜSTEN (28.12., Chris' Konzept „Lebendige Welt“): ein Spiel, das beim Anlegen `nachruesten: true` bekommen hat, erhält
+ * beim SAISONWECHSEL (nie mitten in der Saison) die inzwischen gebauten Teile aus `MENSCHEN_NACHRUESTBAR`
+ * (`ruesteMenschenTeileNach`), vermerkt in `nachgeruestet` und im Spielprotokoll. Ältere Spiele ohne Markierung bleiben gleich.
+ * Ein per `OLY_MENSCHEN_AUS` abgeschalteter Teil wird nicht nachgerüstet; `OLY_MENSCHEN_NACHRUESTEN=aus` stoppt das Nachrüsten.
+ *
  * EINZIGE ABFRAGE für die Pakete: `menschenTeilAktiv(gameState, "<teil>")`.
  *
  * SCHALTER (nur Server; der Stand steht im Stempel, damit Browser und Server dasselbe sehen):
  *   `OLY_MENSCHEN=alt`               alles aus ab dem nächsten gewerteten Spieltag
  *   `OLY_MENSCHEN=aus-sofort`        Notbremse, wirkt sofort
  *   `OLY_MENSCHEN_AUS=derby,kabine`  einzelne Teile aus (wirkt ab dem nächsten Laden; Variable leeren schaltet sie wieder ein)
+ *   `OLY_MENSCHEN_NACHRUESTEN=aus`   beim Saisonwechsel kommt kein neuer Teil dazu
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
@@ -38,12 +44,36 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  */
 export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust"];
 
+/**
+ * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).
+ * Ein Name wirkt erst, wenn er auch in `MENSCHEN_TEILE` steht (Teil fertig gebaut). Ein Teil kommt nur hierher, wenn er
+ * mitten in einer Laufbahn ohne Vorgeschichte starten kann (fehlende Daten = leer, keine Einrichtung beim Anlegen).
+ */
+export const MENSCHEN_NACHRUESTBAR: readonly string[] = [
+  "gespraech-zwei", // Schritt 5: Das Gespräch
+  "spieler-tisch", // Schritt 6: Am Tisch mit dem Spieler
+  "markt-antwortet", // Schritt 7: Der Markt antwortet
+  "herz", // Schritt 8: Das Herz spricht mit
+  "verzicht", // Schritt 9: Auflösen mit Verzicht
+  "wiedersehen", // Schritt 10a
+  "abschiedssaison", // Schritt 10b
+  "legenden", // Schritt 10c
+  "mentor", // Schritt 11
+];
+
 export type MenschenRegel = "alt" | "neu";
 
 export type MenschenRegelWechsel = RegelWechsel<MenschenRegel>;
 
-/** `ursprung: "neu"` = mit der Regel angelegt; `teile` = beim Anlegen gebaut; `aus` = derzeit per `OLY_MENSCHEN_AUS` abgeschaltet. */
-export type MenschenRegelStempel = RegelStempel<MenschenRegel> & { ursprung?: "neu"; teile?: string[]; aus?: string[] };
+/** `ursprung: "neu"` = mit der Regel angelegt; `teile` = beim Anlegen gebaut; `aus` = derzeit per `OLY_MENSCHEN_AUS` abgeschaltet;
+ *  `nachruesten` = beim Anlegen für spätere Teile markiert; `nachgeruestet` = was bei welchem Saisonwechsel dazukam. */
+export type MenschenRegelStempel = RegelStempel<MenschenRegel> & {
+  ursprung?: "neu";
+  teile?: string[];
+  aus?: string[];
+  nachruesten?: boolean;
+  nachgeruestet?: Array<{ seasonId: string; teile: string[] }>;
+};
 
 export const MENSCHEN_REGEL_VORGABE: MenschenRegel = "neu";
 
@@ -81,6 +111,7 @@ function schreibe<T extends Pick<GameState, "seasonState" | "season">>(
   gameState: T,
   stempel: RegelStempel<MenschenRegel> | null,
   teile: readonly string[],
+  nachruestung: Pick<MenschenRegelStempel, "nachruesten" | "nachgeruestet"> = {},
 ): T {
   if (!gameState?.seasonState || !stempel) return gameState;
   const aus = menschenTeileAusSchalter();
@@ -90,6 +121,8 @@ function schreibe<T extends Pick<GameState, "seasonState" | "season">>(
     ursprung: "neu",
     teile: [...teile],
     ...(aus.length ? { aus } : {}),
+    ...(nachruestung.nachruesten ? { nachruesten: true } : {}),
+    ...(nachruestung.nachgeruestet?.length ? { nachgeruestet: nachruestung.nachgeruestet } : {}),
   };
   if (JSON.stringify(gameState.seasonState.menschenRegel) === JSON.stringify(neu)) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, menschenRegel: neu } };
@@ -99,7 +132,7 @@ function schreibe<T extends Pick<GameState, "seasonState" | "season">>(
 export function stempleMenschenRegel<T extends Pick<GameState, "seasonState" | "season">>(gameState: T): T {
   const vorhanden = stempelVon(gameState as Quelle);
   if (!vorhanden) return gameState;
-  return schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, kern.schalter()), vorhanden.teile ?? []);
+  return schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, kern.schalter()), vorhanden.teile ?? [], vorhanden);
 }
 
 /** NEUES SPIEL (einziger Weg nach `neu`): stempelt ab Saison 1 mit den heute gebauten Teilen. Rein und idempotent. */
@@ -110,7 +143,39 @@ export function stempleMenschenRegelNeuesSpiel<T extends Pick<GameState, "season
   if (!gameState?.seasonState) return gameState;
   if (stempelVon(gameState as Quelle)) return stempleMenschenRegel(gameState);
   if (kern.schalter() === "alt") return gameState;
-  return schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, "neu"), teile);
+  return schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, "neu"), teile, { nachruesten: true });
+}
+
+function nachruestenAbgeschaltet(): boolean {
+  const roh = (process.env["OLY_MENSCHEN_NACHRUESTEN"] ?? "").trim().toLowerCase();
+  return ["alt", "aus", "0", "false", "nein", "off"].includes(roh);
+}
+
+/**
+ * NUR VOM SAISONWECHSEL GERUFEN, auf dem Stand der NEUEN Saison: ergänzt fertige, nachrüstbare Teile, die diesem Spiel
+ * fehlen, und führt den Stempel auf die neue Saison. Trägt der Stempel die Saison schon, passiert nichts (ein zweiter
+ * Aufruf oder ein späteres Update kann so nie mitten in der Saison etwas ändern).
+ */
+export function ruesteMenschenTeileNach<T extends Pick<GameState, "seasonState" | "season">>(
+  gameState: T,
+  gebaut: readonly string[] = MENSCHEN_TEILE,
+  nachruestbar: readonly string[] = MENSCHEN_NACHRUESTBAR,
+): { gameState: T; neu: string[] } {
+  const vorhanden = stempelVon(gameState as Quelle);
+  const saisonId = gameState?.seasonState?.seasonId ?? gameState?.season?.id ?? null;
+  if (!vorhanden?.nachruesten || !saisonId || vorhanden.seasonId === saisonId) return { gameState, neu: [] };
+  if (notbremse() || kern.schalter() === "alt" || nachruestenAbgeschaltet()) return { gameState, neu: [] };
+  const teile = vorhanden.teile ?? [];
+  const aus = menschenTeileAusSchalter();
+  const neu = gebaut.filter((t) => nachruestbar.includes(t) && !teile.includes(t) && !aus.includes(t));
+  const nachgeruestet = [...(vorhanden.nachgeruestet ?? []), ...(neu.length ? [{ seasonId: saisonId, teile: neu }] : [])];
+  return {
+    gameState: schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, "neu"), [...teile, ...neu], {
+      nachruesten: true,
+      nachgeruestet,
+    }),
+    neu,
+  };
 }
 
 /** Gilt die Spur Menschen an diesem Spieltag? Ohne Stempel immer `alt`. */

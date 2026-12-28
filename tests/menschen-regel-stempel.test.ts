@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   MENSCHEN_TEILE,
+  MENSCHEN_NACHRUESTBAR,
   menschenRegelFuer,
   menschenTeilAktiv,
+  ruesteMenschenTeileNach,
   stempleMenschenRegel,
   stempleMenschenRegelNeuesSpiel,
 } from "@/lib/resolve/menschen-regel";
 
-const ENV = ["OLY_MENSCHEN", "NEXT_PUBLIC_OLY_MENSCHEN", "OLY_MENSCHEN_AUS", "NEXT_PUBLIC_OLY_MENSCHEN_AUS"] as const;
+const ENV = ["OLY_MENSCHEN", "NEXT_PUBLIC_OLY_MENSCHEN", "OLY_MENSCHEN_AUS", "NEXT_PUBLIC_OLY_MENSCHEN_AUS", "OLY_MENSCHEN_NACHRUESTEN"] as const;
 const gemerkt: Record<string, string | undefined> = {};
 
 function spielstand(gewertet: string[] = []) {
@@ -46,7 +48,7 @@ describe("menschen-regel: Stempel, Teile und Rueckweg", () => {
   it("ein neues Spiel bekommt genau die gebauten Teile", () => {
     expect([...MENSCHEN_TEILE].sort()).toEqual(["ansage", "beziehungen", "chronik", "derby", "form", "freundschaft-moral", "frust", "gespraech", "kabine", "kabine-paare", "karriere", "moral-verhalten", "sponsortermin", "staerke", "versprechen", "wechsel-am-tisch", "wechsel-pflege"]);
     const gs = stempleMenschenRegelNeuesSpiel(spielstand());
-    expect(gs.seasonState.menschenRegel).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", teile: [...MENSCHEN_TEILE] });
+    expect(gs.seasonState.menschenRegel).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", teile: [...MENSCHEN_TEILE], nachruesten: true });
     expect(menschenTeilAktiv(gs, "gibt-es-nicht")).toBe(false);
   });
 
@@ -108,6 +110,80 @@ describe("menschen-regel: Stempel, Teile und Rueckweg", () => {
     } as never;
     expect(menschenTeilAktiv(naechste, "derby", "md-1")).toBe(true);
     const gestempelt = stempleMenschenRegel(naechste) as unknown as { seasonState: { menschenRegel: unknown } };
-    expect(gestempelt.seasonState.menschenRegel).toEqual({ seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", teile: ["derby"] });
+    expect(gestempelt.seasonState.menschenRegel).toEqual({ seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", teile: ["derby"], nachruesten: true });
+  });
+
+  describe("Nachrüsten beim Saisonwechsel", () => {
+    const GEBAUT = ["derby", "herz", "mentor", "nur-neue-spiele"];
+    type Stand = { seasonState: { menschenRegel?: { teile?: string[]; nachruesten?: boolean; nachgeruestet?: unknown[] } } };
+    const teileVon = (gs: unknown) => (gs as Stand).seasonState.menschenRegel?.teile;
+
+    function neueSaison(gs: unknown, seasonId = "season-2") {
+      const stand = gs as { seasonState: object };
+      return {
+        scenarioMeta: { gameMode: "battle" },
+        season: { id: seasonId, matchdayIds: ["md-1", "md-2"] },
+        seasonState: { ...stand.seasonState, seasonId, matchdayResults: [] },
+      } as never;
+    }
+
+    it("neues Spiel: fehlende fertige Teile kommen beim Wechsel dazu und sind vermerkt", () => {
+      const gs = stempleMenschenRegelNeuesSpiel(spielstand(), ["derby"]);
+      const { gameState, neu } = ruesteMenschenTeileNach(neueSaison(gs), GEBAUT);
+      expect(neu).toEqual(["herz", "mentor"]); // "nur-neue-spiele" steht nicht in der Liste
+      expect(teileVon(gameState)).toEqual(["derby", "herz", "mentor"]);
+      expect((gameState as unknown as Stand).seasonState.menschenRegel?.nachgeruestet).toEqual([{ seasonId: "season-2", teile: ["herz", "mentor"] }]);
+      expect(menschenTeilAktiv(gameState, "herz", "md-1")).toBe(true);
+      // Laden und Spieltag behalten Markierung und Vermerk.
+      expect(stempleMenschenRegel(gameState)).toBe(gameState);
+    });
+
+    it("altes Spiel ohne Markierung bleibt unveraendert, ebenso ein Spiel ohne Stempel", () => {
+      const gs = stempleMenschenRegelNeuesSpiel(spielstand(), ["derby"]) as unknown as Stand;
+      delete gs.seasonState.menschenRegel!.nachruesten;
+      const alt = neueSaison(gs);
+      expect(ruesteMenschenTeileNach(alt, GEBAUT).gameState).toBe(alt);
+      const ohne = neueSaison(spielstand());
+      expect(ruesteMenschenTeileNach(ohne, GEBAUT).gameState).toBe(ohne);
+    });
+
+    it("zweimal ausgefuehrt und mitten in der Saison aendert sich nichts", () => {
+      const gs = stempleMenschenRegelNeuesSpiel(spielstand(), ["derby"]);
+      const imSelbenJahr = ruesteMenschenTeileNach(gs, GEBAUT);
+      expect(imSelbenJahr.gameState).toBe(gs);
+      const erst = ruesteMenschenTeileNach(neueSaison(gs), ["derby", "herz"]).gameState;
+      const zweit = ruesteMenschenTeileNach(erst, GEBAUT);
+      expect(zweit.gameState).toBe(erst);
+      expect(zweit.neu).toEqual([]);
+    });
+
+    it("auch ohne neuen Teil gilt der Wechsel als erledigt", () => {
+      const gs = stempleMenschenRegelNeuesSpiel(spielstand(), ["derby"]);
+      const erst = ruesteMenschenTeileNach(neueSaison(gs), ["derby"]).gameState;
+      expect(ruesteMenschenTeileNach(erst, GEBAUT).gameState).toBe(erst);
+    });
+
+    it("ein abgeschalteter Teil kommt nicht dazu", () => {
+      const gs = stempleMenschenRegelNeuesSpiel(spielstand(), ["derby"]);
+      process.env.OLY_MENSCHEN_AUS = "herz";
+      const { gameState } = ruesteMenschenTeileNach(neueSaison(gs), GEBAUT);
+      delete process.env.OLY_MENSCHEN_AUS;
+      expect(teileVon(gameState)).toEqual(["derby", "mentor"]);
+      expect(menschenTeilAktiv(stempleMenschenRegel(gameState), "herz", "md-1")).toBe(false);
+    });
+
+    it.each([
+      ["OLY_MENSCHEN", "alt"],
+      ["OLY_MENSCHEN", "aus-sofort"],
+      ["OLY_MENSCHEN_NACHRUESTEN", "aus"],
+    ])("%s=%s: nichts wird nachgeruestet", (name, wert) => {
+      const gs = neueSaison(stempleMenschenRegelNeuesSpiel(spielstand(), ["derby"]));
+      process.env[name] = wert;
+      expect(ruesteMenschenTeileNach(gs, GEBAUT).gameState).toBe(gs);
+    });
+
+    it("die Liste nennt keinen Teil doppelt", () => {
+      expect(new Set(MENSCHEN_NACHRUESTBAR).size).toBe(MENSCHEN_NACHRUESTBAR.length);
+    });
   });
 });
