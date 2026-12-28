@@ -66,7 +66,7 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
       optionen: [
         {
           id: "ehrlich",
-          label: "„Du bist schwächer geworden.“",
+          label: "Du bist schwächer geworden",
           detail: `Neue Rolle ${neuName}, etwa ${neuSoll} Einsätze je Saison. Die alte Zusage gilt nicht als gebrochen.`,
           folgen: [
             { art: "rolle", spielerId: player.id, wer: player.name, rolle: neu, stern: false, satz: `Neue Rolle: ${neuName}` },
@@ -75,7 +75,7 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
         },
         {
           id: "stern",
-          label: `„Du bleibst mein ${altName}.“`,
+          label: `Du bleibst mein ${altName}`,
           detail: `Die Rolle bleibt, erwartet werden etwa ${soll} Einsätze. Ohne die wird es Ärger geben.`,
           folgen: [
             { art: "rolle", spielerId: player.id, wer: player.name, rolle: zusage.rolle, stern: true, satz: `Rolle bleibt: ${altName}` },
