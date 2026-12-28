@@ -43,7 +43,8 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "wiedersehen" = Wiedersehen mit dem alten Klub (Schritt 10a, lib/klub/wiedersehen.ts)
  *   "frust" = Frustausraster und Streit mit den eigenen Leuten, nur zusammen mit Dirty Sport (arena-engine/20-09, lib/morale/frust.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen"];
+ *   "herz" = Das Herz spricht mit: Heimkehr zum Herzensklub, Treue und Wanderlust (lib/wechsel/herz.ts)
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).

@@ -11,6 +11,7 @@ import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facilit
 import { klubBuchVon, klubWert } from "@/lib/klub/klub-buch";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { persoenlichkeitVon } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
+import { vertragsCharakterVon } from "@/lib/persoenlichkeit/vertrags-charakter";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { bucheBeziehungPaar } from "@/lib/beziehungen/spieler-beziehungen";
 import { ereignisEintraege, istMerkliste } from "@/lib/ereignisse/buch";
@@ -25,6 +26,7 @@ import {
   type SpielerFakten,
   type ZweiJaUrteil,
 } from "@/lib/wechsel/zwei-ja";
+import { herzAktiv, herzZiehtZu } from "@/lib/wechsel/herz";
 
 export const ZWEI_JA_TEIL = "zwei-ja";
 export const ZWEI_JA_SPIELER_NEIN = "zwei_ja_spieler_nein";
@@ -251,6 +253,8 @@ export function spielerFaktenAus(gameState: GameState, a: ZweiJaAngebot): Spiele
     ligaNeu: (liga?.(a.teamId) ?? null) as "liga1" | "liga2" | null,
     heimatklub: paarNeu != null && klubWert(paarNeu) >= 40,
     karriereende: alter != null && alter >= 32,
+    herz: herzZiehtZu(gameState, a.playerId, a.teamId, bleiben),
+    weltenbummler: herzAktiv(gameState) && vertragsCharakterVon(player) === "weltenbummler",
     ohneKlubSeit: !eintrag && !ausland ? ohneKlubSeit(gameState, a.playerId) : null,
     trainingNeu: training(gameState, a.teamId),
     trainingJetzt: heutig && !bleiben ? training(gameState, heutig) : null,

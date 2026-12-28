@@ -281,3 +281,7 @@ Chris, 28.12.: Wiedersehen mit dem alten Klub ja, im Streit gegangen = besonders
 - Keine Extrapunkte, nichts wird gespeichert. Die Zugabe steckt nur in den Prozenten (`formMoralSignalMitWiedersehen`);
   gespeicherte Form und Moral ändern sich nicht. Arena, Quick-Sim, Einsatzliste und KI lesen dieselbe Funktion.
 - **Zeitung:** K06, höchstens eine Geschichte je Ausgabe, der größte Streit gewinnt; vom Grund steht nichts da.
+
+## Das Herz spricht mit (Teil `herz`)
+
+Heimkehr zum Herzensklub, Treue und Wanderlust. Regeltext in `docs/regeln/herz.md`.

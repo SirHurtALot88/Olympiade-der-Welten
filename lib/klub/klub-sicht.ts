@@ -22,6 +22,7 @@ import {
 } from "@/lib/klub/klub-buch";
 import { KLUB_ANLASS, KLUB_LORE, KLUB_VERBLASSEN, klubStufe, type KlubAnlass, type KlubStufeId } from "@/lib/klub/klub-regeln";
 import { klubVerhaeltnisAktivFuer, klubVerhaeltnisAusgeblendet } from "@/lib/resolve/klub-verhaeltnis";
+import { herzAktiv } from "@/lib/wechsel/herz";
 
 /** Rückblick aus der Vorgeschichte für EINEN Spieler (laufende Spielstände ohne gebuchtes Klub-Buch). */
 export function klubRueckblickFuer(gameState: GameState, playerId: string): Record<string, KlubPaar> {
@@ -107,6 +108,8 @@ export type KlubSicht = {
   art: "zahl" | "wort" | "karriere";
   /** Aus der Vorgeschichte nachgetragen (laufendes Spiel ohne Regel). */
   rueckblick: boolean;
+  /** Teil `herz`: das Verhältnis zählt beim Wechsel und beim Gehalt. */
+  wirkt: boolean;
   zeilen: KlubZeile[];
   tagebuch: { teamId: string; name: string; spalten: KlubTagebuchSpalte[] } | null;
 };
@@ -197,5 +200,5 @@ export function klubSichtFuer(eingabe: {
     }
     tagebuch = { teamId: buchKlub, name: teamName.get(buchKlub) ?? buchKlub, spalten: spalten.slice(-3) };
   }
-  return { art, rueckblick: !aktiv, zeilen, tagebuch };
+  return { art, rueckblick: !aktiv, wirkt: herzAktiv(gameState), zeilen, tagebuch };
 }

@@ -83,6 +83,10 @@ export type SpielerFakten = {
   ligaNeu?: "liga1" | "liga2" | null;
   heimatklub?: boolean;
   karriereende?: boolean;
+  /** Teil `herz`: zieht ihn das Herz hierher (Heimkehr bzw. Bleiben beim Herzensklub)? `null`/fehlt = Regel aus. */
+  herz?: boolean | null;
+  /** Teil `herz`: will nach mehreren Saisons weiter. */
+  weltenbummler?: boolean;
   /** Gebuchte Spieltage ohne Klub; `null` = hat einen Klub. */
   ohneKlubSeit?: number | null;
   trainingNeu?: number | null;
@@ -144,13 +148,17 @@ export function spielerGruende(f: SpielerFakten): Grund[] {
   const w = f.wesen;
   const jung = f.alter != null && f.alter <= 23;
   const bleiben = f.modus === "bleiben";
+  const heim = f.herz ?? Boolean(f.heimatklub && f.karriereende);
   const add = (id: GrundId, balken: number, gewicht: number, plus: string, minus: string) => {
     const b = klemme(Math.round(balken * 2) / 2, -3, 3);
     if (b !== 0) g.push({ id, balken: b, gewicht: runde(gewicht), satz: b > 0 ? plus : minus });
   };
 
   if (!ohne(f.gehaltNeu) && !ohne(f.gehaltMarkt) && f.gehaltMarkt > 0) {
-    add("geld", geldBalken(f.gehaltNeu!, f.gehaltMarkt, bleiben ? null : f.gehaltJetzt), schwer(100 - w.LOY) * 1.2, "Das Gehalt stimmt.", "Das Gehalt liegt unter seinem Marktpreis.");
+    const geld = geldBalken(f.gehaltNeu!, f.gehaltMarkt, bleiben ? null : f.gehaltJetzt);
+    // Wer heimkommt, verzichtet: bis zum vollen Verzicht (25 %) ist das Gehalt kein Gegengrund.
+    const verzichtet = f.herz === true && f.gehaltNeu! >= f.gehaltMarkt * 0.74;
+    add("geld", verzichtet ? Math.max(0, geld) : geld, schwer(100 - w.LOY) * 1.2, "Das Gehalt stimmt.", "Das Gehalt liegt unter seinem Marktpreis.");
   }
   if (!ohne(f.rangNeu)) {
     const roh = einsatzScore(f.rangNeu!);
@@ -172,7 +180,7 @@ export function spielerGruende(f: SpielerFakten): Grund[] {
   }
   if (!ohne(f.ansehenNeu) && !ohne(f.niveau)) {
     // Ganz aufgehoben nur bei Heimkehr zum Karriereende oder langer Vereinslosigkeit; eines der beiden allein mildert nur.
-    const ausnahme = Boolean(f.heimatklub && f.karriereende) || (f.ohneKlubSeit ?? 0) >= 2 * ZWEI_JA_ZAHLEN.ohneKlub.spieltageJePunkt;
+    const ausnahme = heim || (f.ohneKlubSeit ?? 0) >= 2 * ZWEI_JA_ZAHLEN.ohneKlub.spieltageJePunkt;
     const abstand = f.ansehenNeu! - f.niveau!;
     const liga = f.ligaNeu === "liga2" ? " in der 2. Liga" : "";
     const milde = !ausnahme && (f.heimatklub || f.karriereende) ? ZWEI_JA_ZAHLEN.star.milde : 1;
@@ -200,8 +208,9 @@ export function spielerGruende(f: SpielerFakten): Grund[] {
     const b = bleiben ? f.freundeNeu! : f.freundeNeu! - (f.freundeJetzt ?? 0);
     add("freunde", b, schwer(w.TEA, 0.5), bleiben ? "In der Kabine sitzen seine Freunde." : "Dort spielen Freunde von ihm.", bleiben ? "Mit Leuten in der Kabine kommt er nicht aus." : "Dort wartet Ärger in der Kabine.");
   }
-  if ((w.LOY ?? 50) <= 44 && (f.saisonsAmOrt ?? 0) >= 3) {
-    add("neues", bleiben ? -1.5 : 1.5, schwer(100 - w.LOY), "Er will etwas Neues sehen.", "Er ist schon lange hier und will weiter.");
+  if (((w.LOY ?? 50) <= 44 || f.weltenbummler) && (f.saisonsAmOrt ?? 0) >= 3) {
+    const drang = f.weltenbummler ? 2.5 : 1.5;
+    add("neues", bleiben ? -drang : drang, f.weltenbummler ? Math.max(1.2, schwer(100 - w.LOY)) : schwer(100 - w.LOY), "Er will etwas Neues sehen.", "Er ist schon lange hier und will weiter.");
   }
   if (!ohne(f.moral)) {
     const b = f.moral! < 35 ? 2.5 : f.moral! < 45 ? 1.5 : f.moral! >= 70 ? -1 : 0;
@@ -211,7 +220,8 @@ export function spielerGruende(f: SpielerFakten): Grund[] {
   if (!ohne(f.wort)) {
     add("wort", f.wort!, schwer(w.EHR, 0.4), "Der Manager hält Wort.", "Der Manager hat Versprechen gebrochen.");
   }
-  if (f.heimatklub && f.karriereende) add("heimat", 3, 1.2, "Er will dort seine Karriere beenden.", "");
+  // Kein Wort zu Karrierejahren: der Satz verrät nichts über das Ende.
+  if (heim) add("heimat", 3, 1.2, "Er will noch einmal für seinen Klub auflaufen.", "");
   if (f.ohneKlubSeit != null) {
     const n = klemme(1 + f.ohneKlubSeit / ZWEI_JA_ZAHLEN.ohneKlub.spieltageJePunkt, ZWEI_JA_ZAHLEN.ohneKlub.grund, ZWEI_JA_ZAHLEN.ohneKlub.maxNachlass);
     g.push({ id: "ohne_klub", balken: klemme(n, 0, 3), gewicht: n / klemme(n, 0, 3), satz: "Er hat keinen Klub und will spielen." });

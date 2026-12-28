@@ -46,6 +46,7 @@ import { restlaufzeitInSaisons, vertragLaeuftAus } from "@/lib/contracts/vertrag
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { laufzeitNachlassFaktor, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
 import type { KiLaufzeitPlan } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { LOYAL_HARMONIE_ABZUG, loyalHarmonieGilt, TEAM_HARMONIE_ABZUG, teamHarmonieGilt } from "@/lib/contracts/loyal-harmonie-abzug";
 import { GEHALTS_NACHLASS, gehaltsNachlassTitel, type GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
 import { gehaltsNachlassVon, type GehaltsNachlassKontext } from "@/lib/contracts/gehalts-nachlass-spielstand";
 
@@ -1365,15 +1366,15 @@ function deriveTraitCultureSignals(player: Player, identity: TeamIdentity | null
     });
   }
 
-  if (hasTrait(player, "loyal") && harmony >= 7) {
-    salaryMultiplier -= 0.05;
+  if (hasTrait(player, "loyal") && loyalHarmonieGilt(identity)) {
+    salaryMultiplier -= LOYAL_HARMONIE_ABZUG;
     score += 7;
     reasons.push("Loyalität und stabile Kultur senken die Forderung.");
     pushDemandBreakdown(demandEntries, {
       key: "loyal_harmony_discount",
       label: "Loyal + Harmony",
       category: "culture",
-      multiplier: 0.95,
+      multiplier: 1 - LOYAL_HARMONIE_ABZUG,
       reason: "Loyaler Spieler akzeptiert stabile Teamharmonie günstiger.",
     });
   }
@@ -1850,12 +1851,12 @@ function deriveTeamDemandSignals(input: NegotiationPreviewInput, player: Player,
   const boardConfidence = identity?.boardConfidence ?? 5;
   const finances = identity?.finances ?? 5;
 
-  if (harmony >= 8 && cooperation >= 7) {
+  if (teamHarmonieGilt(identity)) {
     pushDemandBreakdown(entries, {
       key: "team_harmony_discount",
       label: "Harmony",
       category: "team",
-      multiplier: 0.97,
+      multiplier: 1 - TEAM_HARMONIE_ABZUG,
       reason: "Gute Harmony/Cooperation senkt Wechselrisiko.",
     });
   } else if (harmony <= 3 || cooperation <= 3) {

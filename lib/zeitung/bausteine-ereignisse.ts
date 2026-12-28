@@ -11,6 +11,9 @@
  * Privat bleibt privat: aus dem Ereignisbuch nur die Antworten, die der Brief selbst als öffentlich beschreibt; Freunde nur
  * aus der bekannten Vorgeschichte; bei Sensation und Absturz nie der Rang nach Werten, nur eine grobe Stufe (Nebel).
  */
+import type { TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { saisonNummer, spieltagNummer } from "@/lib/foundation/transfer-window-zuordnung";
 import { ansageEintraege, ansageErgebnis } from "@/lib/ansage/ansage";
 import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
 import { WIEDERSEHEN_TEIL, wiedersehenLage } from "@/lib/klub/wiedersehen";
@@ -18,6 +21,7 @@ import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
+import { klubBuchVon } from "@/lib/klub/klub-buch";
 import { derbyGegnerAm } from "@/lib/rivalries/derby";
 import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensation";
 import { klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
@@ -580,6 +584,46 @@ function k06AlterKlub(umfeld: Umfeld): Kandidat[] {
   return [];
 }
 
+/**
+ * Gehört die Buchung in die Ausgabe `nr`? Wer am Saisonende heimkehrt (Vorvertrag, Sommerfenster), ist noch mit alter Saison und letztem
+ * Spieltag gebucht: das steht in der ersten Ausgabe der neuen Saison.
+ */
+export function heimkehrIstNeu(gs: GameState, t: TransferHistoryEntry, nr: number): boolean {
+  if (t.seasonId === gs.season.id) return gs.season.matchdayIds.indexOf(t.matchdayId ?? "") + 1 === nr;
+  const vorsaison = (saisonNummer(gs.season.id) ?? 0) - 1;
+  return nr === 1 && saisonNummer(t.seasonId) === vorsaison && (spieltagNummer(t.matchdayId) ?? 0) >= gs.season.matchdayIds.length;
+}
+
+/** K14: Heimkehr zum Herzensklub (Teil `herz`, Marke an der Buchung). Nur Öffentliches: Klub und frühere Jahre. */
+function k14Heimkehr({ lage, eigene }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  return (gs.transferHistory ?? []).flatMap((t): Kandidat[] => {
+    if (!t.heimkehr || !t.toTeamId || !eigene(t.toTeamId) || !lage.saison.klubs.has(t.toTeamId)) return [];
+    if (!heimkehrIstNeu(gs, t, lage.nr)) return [];
+    const P = lage.saison.spieler(t.playerId);
+    if (!P) return [];
+    const K = klub(lage, t.toTeamId);
+    const jahre = klubBuchVon(gs)?.paare[t.playerId]?.[t.toTeamId]?.s ?? 0;
+    return [
+      {
+        z: "K14",
+        rubrik: "Heimkehr",
+        plaetze: ["A", "C", "E"],
+        punkte: 140,
+        ereignis: true,
+        pflicht: true,
+        klubs: [K.id],
+        spieler: [P.id],
+        baue: () => ({
+          titel: lage.w("K14t", [satz`${P.n} ist wieder da.`, satz`Heimkehr: ${P.n} unterschreibt bei ${K.dat}.`]),
+          text: [jahre > 1 ? satz`${P.n} kehrt zu ${K.dat} zurück. Dort hat ${P.erOderName} schon ${zahlwort(jahre)} Jahre gespielt.` : satz`${P.n} kehrt zu ${K.dat} zurück.`],
+          bild: P.bild,
+        }),
+      },
+    ];
+  });
+}
+
 /** K07: Freunde aus der Vorgeschichte, deren Klubs heute gegeneinander standen. */
 function k07Freunde({ lage, eigene }: Umfeld): Kandidat[] {
   for (const paar of startBeziehungPaare()) {
@@ -879,5 +923,5 @@ export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandida
   // Wer „schon wieder“ überrascht, steht in der Fortsetzung und nicht noch einmal als neue Sensation da.
   const schonErzaehlt = new Set(fortsetzung.flatMap((k) => k.spieler));
   const neu = [k01Sensation, k02Absturz].flatMap((f) => f(umfeld)).filter((k) => !k.spieler.some((id) => schonErzaehlt.has(id)));
-  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage, k10Managerwechsel, k11Derby, k12Verletzt, k13Zugang].flatMap((f) => f(umfeld))];
+  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage, k10Managerwechsel, k11Derby, k12Verletzt, k13Zugang, k14Heimkehr].flatMap((f) => f(umfeld))];
 }
