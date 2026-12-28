@@ -289,6 +289,13 @@
       "inhalt": "Football: Downs, Formationen, Snap, Rollenlotterie, NFL-Motor, Kickoff, WERTUNG_FOOTBALL (Live-Tabelle); feldspielWertFootball, footballLiveSchritt, zeichneFootballBall, footballFeldZeichnen"
     },
     {
+      "datei": "33-04-football-dirty-sport.js",
+      "anker": "  // ================== FOOTBALL: NACH DEM PFIFF, QUARTERBACK-SCHUTZ",
+      "davor": 0,
+      "disziplinen": ["football"],
+      "inhalt": "Dirty-Sport-Anschluss Football: Streit nach dem Pfiff, Quarterback-Schutz, Frust nach Fehlpass, Flagge, Impact; Sonden footballDirtySport"
+    },
+    {
       "datei": "34-01-feldspiel-live-ballaktion-wurf.js",
       "anker": "  function initFeldspielLive(art){",
       "davor": 0,

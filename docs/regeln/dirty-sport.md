@@ -5,7 +5,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
 - Stempel `seasonState.dirtySport`, nur neue Spiele, **scharf seit 27.12.** (Rückweg `OLY_DIRTY_SPORT=alt`, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
-- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey** und **Wettessen** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey** und **Wettessen**, **Football** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
 
@@ -135,11 +135,22 @@ Läuft mit `dirtySport`, nie im Shootout; ohne Umschlag bitgleich.
 - **Bild** (`61-32`): Gegenüberstehen quer zum Bild, Unbeteiligte blass, Schläger weg bei Rangelei und Duell, Duell-Tafel mit Kamera nah, der Balken des Verlierers ist erst beim letzten Schlag leer, dann fällt er. Kamera nah an den Beteiligten, Texte in dunklen Kästen, Bestrafte laufen zügig zur Bank. Kurz vor der Pause beginnt keine neue Szene.
 - Sonden `__arena.hockeyDirtySport(an, werte)` und `hockeyDirtySportStand()`.
 
+## Football (angeschlossen 28.12., `arena-engine/33-04`, Bild in `61-31`)
+
+Nur neue Spiele (Stempel `dirtySport`); Rückweg `OLY_DIRTY_SPORT`. Das Goal-Line-Format ist ausgenommen.
+
+- **Nach dem Pfiff, die Uhr steht.** Am Ende eines Spielzugs läuft die Szene, die Spieluhr wartet. Zeitbudget je Spiel: im Schnitt rund 10, höchstens rund 15 Sekunden (`budgetS`, `duellBisS`). Erst sieht man den Tackle, dann die Szene.
+- **Drei Szenen:** Gerangel nach dem harten Tackle, Blocker stellt sich vor den Quarterback (nach Sack), Frust nach Fumble, Interception oder unvollständigem Pass. Ein Duell höchstens eins je Spiel und nicht in jedem.
+- **Tackle ist Sport, Streit ist etwas anderes:** nur der Stoß nach dem Pfiff kostet eine Flagge mit 15 Yards (Offense vom Ort, Defense mit neuem ersten Versuch); gleichen sich beide Seiten aus, verfällt es.
+- **Impact:** Verhindertes geht in den Wert des Störers bzw. Retters (`feldspielWertFootball`), nie auf den Spielstand.
+- **Bild:** Kamera nah ran, immer nur eine Szene, die anderen treten im Halbkreis zurück, kein großes Band. Der Schiri hält den Ball, beim Gelb eine Karte. Geschubst wird mit dem Körper (keine Angriffs-Bilder mit Schwert oder Bogen).
+- **Zahlen** (`FB_DS`) sind Startwerte; Rangtreue-Probe 28.12.: 0,85 mit und ohne Regel.
+
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)
 
 Chris, 27.12.: „wenn jemand gut spielt, aber der Rest vom Team nicht und man denkt, boah, ich könnte das hier gewinnen, aber wegen euch …“.
 Stempel `formatByDisciplineId.frust="neu"` (Menschen-Teil `frust`, nur neue Spiele, Rückweg `OLY_MENSCHEN_AUS=frust`). Ohne ihn ist alles bitgleich.
-Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey.
+Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Football.
 
 - **Auslöser** (Frust wächst im Kern, Stufe und Reaktion wie oben):
   - **Allein gelassen:** einer liefert ≥125 % seiner Erwartung, Team und Rest liegen darunter, die Seite führt nicht. Gemessen **gegen die Erwartung** (Eignung), nicht gegen den Stand, sonst rasten schwache Teams ständig aus.
