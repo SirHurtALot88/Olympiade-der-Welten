@@ -80,7 +80,7 @@ h3{font:700 16px/1.1 var(--disp);letter-spacing:.5px;text-transform:uppercase;ma
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#0a0d13;font-weight:650}
 .dd{position:relative}.dd>summary{list-style:none;cursor:pointer;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:5px 12px;font-size:13px;color:var(--mut);display:inline-flex;gap:8px;align-items:center}.dd>summary::-webkit-details-marker{display:none}.dd>summary::after{content:'▾';font-size:11px}.dd[open]>summary{color:var(--ink);border-color:var(--ink)}.dd>summary b{color:var(--gold);font-weight:650}.dd .ddbody{margin-top:6px;padding:10px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);max-height:260px;overflow:auto}.ddzeile{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
 .filter{display:grid;gap:8px}.filter .chips .small{opacity:.65;margin-left:2px}.chip[aria-pressed="true"] .small{color:#0a0d13}
-select,input[type=search],textarea{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
+select,input[type=search],input[type=text],input[type=date],input[type=number],textarea{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
 textarea{width:100%;min-height:70px;resize:vertical}
 .controls{display:flex;gap:10px 20px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 /* KPI */
@@ -729,9 +729,9 @@ const tipAttr=t=>` data-tip="${esc(t)}"`;
 /* ============================ TABS ============================ */
 /* Reihenfolge (Chris 06.12.): Kalibrierung weiter rechts; der Spiel-Report ist kein Reiter mehr, er geht nur über ein Spiel auf.
    Während ein Spiel offen ist, bleibt der Reiter markiert, aus dem es geöffnet wurde. */
-const TABS=[['ranking','Ranking'],['empf','Empfehlungen'],['forecast','Game Forecast'],['next','Als Nächstes'],['angebote','Angebote'],['profil','Dein Profil'],['koop','Koop'],['steam','Steam & Community'],['kalib','Kalibrierung & Vorschläge'],['widget','Handy & Widget'],['neu','+ Spiel']];
+const TABS=[['ranking','Ranking'],['empf','Empfehlungen'],['forecast','Game Forecast'],['next','Als Nächstes'],['angebote','Angebote'],['profil','Dein Profil'],['koop','Koop'],['abend','Spieleabend'],['steam','Steam & Community'],['kalib','Kalibrierung & Vorschläge'],['widget','Handy & Widget'],['neu','+ Spiel']];
 const TAB_NAMEN=Object.fromEntries(TABS);
-const sichtbareTabs=()=>TABS.filter(([k])=>(k!=='widget'&&k!=='angebote')||SERVER);
+const sichtbareTabs=()=>TABS.filter(([k])=>(k!=='widget'&&k!=='angebote'&&k!=='abend')||SERVER);
 const tabMarke=()=>state.tab==='detail'?(state.tabVon||'ranking'):state.tab;
 const BNAV_HAUPT=['ranking','empf','forecast','koop'];
 function renderBnav(mk,n){const el=$('#bnav');if(!el)return;const tabs=sichtbareTabs(),kurz={ranking:'Ranking',empf:'Tipps',forecast:'Forecast',koop:'Koop'};
@@ -1261,6 +1261,58 @@ function renderEmpf(){compute();const F=state.empf;if(DB&&!state.fcEnt&&!state.f
     <td>${fitCell(g)}</td><td class="n">${p!=null?f0(p)+' %':'–'}<div class="small">${g.steam?fi(nrev(g.steam)):''}</div></td>${F.mk.length+F.tags.length?`<td class="c">${treffer(g,F)}</td>`:''}${SERVER?`<td class="n">${keyZelle(g)}</td>`:''}<td><div class="tags">${warumHtml(g,F)}</div></td></tr>`;}).join('')||'<tr><td colspan="6" class="small">Kein Spiel passt zu dieser Auswahl.</td></tr>'}
   </tbody></table></div>`}${mehrKnopf('empf',F.n,list.length)}`;state.sichtbar=list.slice(0,F.n);}
 
+/* ---------- Spieleabend (Chris 28.12.2026) ----------
+   Geplante und gespielte Abende mit Ramona, Franky oder allein (abende/<id>): Vorbereitung als Checkliste (Figur, Dauer, was auf Ramonas Konto
+   passieren muss) und das Ergebnis danach (Top, Ok, Raus). Das Urteil geht als Chat-Wissen ins Ranking (Passt zu Chris, Koop-Wert, Nachtlauf),
+   Claude kann Abende über den Link anlegen und Ergebnisse aus dem Chat eintragen. */
+const AB_FUER={ramona:'Ramona',franky:'Franky',allein:'Allein'},AB_URTEIL={top:['Top','green','mag'],ok:['Ganz okay','gold','gemischt'],raus:['Raus','red','stoert']};
+state.ab={liste:null,laedt:false,neu:{spiel:'',fuer:'ramona',datum:'',figur:'',dauer:'',vorb:''}};
+const abHeute=()=>new Date().toISOString().slice(0,10);
+async function abLaden(){if(state.ab.laedt||!DB)return;state.ab.laedt=true;try{const e=await DB.collection('abende').limit(300).get();state.ab.liste=e.docs.map(d=>d.data());}catch(x){state.ab.liste=[];}state.ab.laedt=false;if(state.tab==='abend')render();}
+const abSpeichern=e=>{const i=state.ab.liste.findIndex(x=>x.id===e.id);if(i<0)state.ab.liste.push(e);else state.ab.liste[i]=e;return DB.doc('abende/'+e.id).set(e).catch(()=>toast('Speichern hat nicht geklappt'));};
+async function abChatWissen(e){/* Urteil als Chat-Wissen, damit Passt-Wert und Nachtlauf es kennen */
+  const u=AB_URTEIL[e.urteil];if(!u)return;try{const alt=await DB.doc('meta/chatwissen').get();const L=alt.exists&&alt.data()&&Array.isArray(alt.data().eintraege)?alt.data().eintraege.slice():[];
+    const eintrag={id:'abend-'+e.id,art:'spiel',wer:e.fuer==='ramona'||e.fuer==='franky'?'beide':'chris',urteil:u[2],text:('Spieleabend '+(e.datum||'')+': '+u[0]+(e.notiz?'. '+e.notiz:'')).slice(0,600),tags:[],name:e.spiel,appid:e.appid||null,datum:e.datum||abHeute(),quelle:'Spieleabend'};
+    const i=L.findIndex(x=>x.id===eintrag.id);if(i<0)L.push(eintrag);else L[i]=eintrag;await DB.doc('meta/chatwissen').set({eintraege:L.slice(-500)});state.chatWissen=L;}catch(x){}}
+function abAktion(a,el){const L=state.ab.liste||[],e=L.find(x=>x.id===el.dataset.id);
+  if(a==='abneu'){const N=state.ab.neu,v=id=>($('#'+id)||{}).value||'';N.spiel=v('abSpiel').trim();N.fuer=v('abFuer')||'ramona';N.datum=v('abDatum')||abHeute();N.figur=v('abFigur').trim();N.dauer=v('abDauer');N.vorb=v('abVorb');
+    if(!N.spiel){toast('Welches Spiel?');return;}
+    const o=(state.fcObjs||[]).find(x=>cwNorm(x.name)===cwNorm(N.spiel))||D.spiele.find(g=>cwNorm(g.name)===cwNorm(N.spiel));const appid=o?(o.steam&&o.steam.appid)||(o.fc&&o.fc.appid)||null:null;
+    abSpeichern({id:'a'+Date.now().toString(36),spiel:N.spiel,appid:appid?Number(appid):null,fuer:N.fuer,status:'geplant',urteil:'offen',datum:N.datum,figur:N.figur,dauerMin:N.dauer?Number(N.dauer):null,vorbereitung:N.vorb.split('\n').map(t=>t.trim()).filter(Boolean).slice(0,12).map(t=>({text:t,erledigt:false})),notiz:''});
+    state.ab.neu={spiel:'',fuer:N.fuer,datum:'',figur:'',dauer:'',vorb:''};toast('Abend geplant');render();return;}
+  if(!e)return;
+  if(a==='abvorb'){const i=Number(el.dataset.i);e.vorbereitung[i].erledigt=!e.vorbereitung[i].erledigt;abSpeichern(e);render();}
+  else if(a==='abgespielt'){e.status='gespielt';abSpeichern(e);render();}
+  else if(a==='aburteil'){e.status='gespielt';e.urteil=el.dataset.v;abSpeichern(e);abChatWissen(e);toast(`<b>${esc(e.spiel)}</b> · ${esc(AB_URTEIL[e.urteil][0])}, fließt ins Ranking ein`);render();}
+  else if(a==='abverwerfen'){e.status='verworfen';abSpeichern(e);render();}
+  else if(a==='abzurueck'){e.status='geplant';abSpeichern(e);render();}
+  else if(a==='abloeschen'){state.ab.liste=L.filter(x=>x!==e);DB.doc('abende/'+e.id).delete().catch(()=>{});render();}}
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.chg!=='abnotiz')return;const e=(state.ab.liste||[]).find(x=>x.id===t.dataset.id);if(!e)return;e.notiz=t.value.slice(0,600);abSpeichern(e);if(e.urteil!=='offen')abChatWissen(e);});
+function abKarte(e){const u=AB_URTEIL[e.urteil],gespielt=e.status==='gespielt',offen=e.status==='geplant',done=e.vorbereitung.filter(v=>v.erledigt).length;
+  const hat=e.appid&&bibHat(e.appid)?` · <span${tipAttr('In deiner Steam-Bibliothek')}>besitzt du</span>`:'';
+  return `<div class="card mt"><h2 style="margin:0">${esc(e.spiel)} <span class="small" style="font-weight:400">· mit ${esc(AB_FUER[e.fuer]||'')}${e.datum?' · '+esc(new Date(e.datum+'T12:00:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})):''}${e.dauerMin?` · Vorbereitung ca. ${e.dauerMin} Min`:''}${hat}</span>${u?` <span class="tag" style="border-color:var(--${u[1]});color:var(--${u[1]})">${u[0]}</span>`:''}</h2>
+  ${e.figur?`<p class="small" style="margin:6px 0 0">Figur: ${esc(e.figur)}</p>`:''}
+  ${e.vorbereitung.length?`<div style="margin-top:8px"><div class="small">Vorbereitung ${done} von ${e.vorbereitung.length}</div>${e.vorbereitung.map((v,i)=>`<label class="small" style="display:block;cursor:pointer"><input type="checkbox" data-act="abvorb" data-id="${esc(e.id)}" data-i="${i}" ${v.erledigt?'checked':''}> ${esc(v.text)}</label>`).join('')}</div>`:''}
+  ${gespielt||offen?`<textarea data-chg="abnotiz" data-id="${esc(e.id)}" placeholder="Wie war's? Was hat gefallen, was genervt?" aria-label="Notiz zum Abend" style="margin-top:8px">${esc(e.notiz||'')}</textarea>`:''}
+  <div class="acts">${offen?`<button class="btn sm" data-act="abgespielt" data-id="${esc(e.id)}">Gespielt</button>`:''}${gespielt||offen?Object.entries(AB_URTEIL).map(([k,x])=>`<button class="btn sm${e.urteil===k?' pri':''}" data-act="aburteil" data-id="${esc(e.id)}" data-v="${k}">${x[0]}</button>`).join(''):''}
+  ${offen?`<button class="btn sm" data-act="abverwerfen" data-id="${esc(e.id)}">Verwerfen</button>`:`<button class="btn sm" data-act="abzurueck" data-id="${esc(e.id)}">Wieder planen</button>`}<button class="btn sm" data-act="abloeschen" data-id="${esc(e.id)}">Löschen</button></div></div>`;}
+function renderAbend(){const A=state.ab;if(!A.liste){if(!A.laedt)abLaden();$('#main').innerHTML='<div class="loading">Lade Spieleabende …</div>';return;}
+  const N=A.neu,srt=(l,d)=>l.slice().sort((a,b)=>d*String(a.datum||'').localeCompare(String(b.datum||''))),
+    geplant=srt(A.liste.filter(e=>e.status==='geplant'),1),offenUrteil=srt(A.liste.filter(e=>e.status==='gespielt'&&e.urteil==='offen'),-1),
+    hist=srt(A.liste.filter(e=>e.status==='gespielt'&&e.urteil!=='offen'),-1),weg=A.liste.filter(e=>e.status==='verworfen');
+  const nTop=hist.filter(e=>e.urteil==='top').length;
+  $('#main').innerHTML=`<div class="card"><h2>Spieleabend planen</h2><p class="sub">Plane einen Abend mit Vorbereitung. Nach dem Spielen gibst du „Top“, „Ganz okay“ oder „Raus“, und das Ranking lernt es: gleiche Tags und das Spiel selbst zählen künftig bei „Passt zu Chris“ und im Koop-Wert mit.</p>
+    <div class="grid g2"><div><label class="small" style="display:block;margin-top:4px">Spiel</label><input id="abSpiel" style="width:100%" type="text" value="${esc(N.spiel)}" placeholder="z. B. Toxic Commando" aria-label="Spiel"></div>
+    <div><label class="small" style="display:block;margin-top:4px">Mit wem</label><select id="abFuer" aria-label="Mit wem">${Object.entries(AB_FUER).map(([k,t])=>`<option value="${k}" ${N.fuer===k?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div><label class="small" style="display:block;margin-top:4px">Datum</label><input id="abDatum" type="date" value="${esc(N.datum||abHeute())}" aria-label="Datum"></div>
+    <div><label class="small" style="display:block;margin-top:4px">Vorbereitung dauert ca. (Minuten)</label><input id="abDauer" type="number" min="0" max="600" value="${esc(N.dauer)}" aria-label="Dauer der Vorbereitung"></div>
+    <div><label class="small" style="display:block;margin-top:4px">Figur für ${esc(CFG.meta.koopPartner)}</label><input id="abFigur" style="width:100%" type="text" value="${esc(N.figur)}" placeholder="z. B. Warrior mit Langschwert" aria-label="Figur"></div>
+    <div><label class="small" style="display:block;margin-top:4px">Vorbereitung, eine Zeile je Punkt</label><textarea id="abVorb" aria-label="Vorbereitung" placeholder="Controller prüfen&#10;Tutorial auf ihrem Konto überspringen">${esc(N.vorb)}</textarea></div></div>
+    <div class="acts"><button class="btn sm pri" data-act="abneu">Abend anlegen</button><span class="small">${A.liste.length} Abende insgesamt${hist.length?`, ${nTop} davon Top`:''}</span></div></div>
+  ${offenUrteil.length?`<h2 class="mt" style="margin-bottom:0">Wie war's? <span class="small" style="font-weight:400">Noch kein Urteil</span></h2>${offenUrteil.map(abKarte).join('')}`:''}
+  ${geplant.length?`<h2 class="mt" style="margin-bottom:0">Geplant</h2>${geplant.map(abKarte).join('')}`:`<div class="card mt"><p class="sub">Kein Abend geplant.</p></div>`}
+  ${hist.length?`<h2 class="mt" style="margin-bottom:0">Gespielt</h2>${hist.map(abKarte).join('')}`:''}
+  ${weg.length?`<details class="mt"><summary class="small">${weg.length} verworfen</summary>${weg.map(abKarte).join('')}</details>`:''}`;}
 /* ---------- Game Forecast ---------- */
 function fcObj(s){const o={id:'fc-'+s.appid,name:s.name,tags:s.tags,steam:{appid:s.appid,positiv:s.positiv,negativ:s.negativ,bild:s.bild,steamTags:s.tags},fc:s};o.merkmale=merkmaleAusTags(s.tags);o.genre=genreAusTags(s.tags);return o;}
 function relText(s){if(s.eigenes)return s.quellen.includes('ranking')?'steht in deinem Ranking':'von dir hinzugefügt';if(!s.release||/^text_/.test(s.genauigkeit))return s.genauigkeit==='text_tba'?'wird angekündigt':'bald, ohne Datum';const d=new Date(s.release*1000);
@@ -1774,7 +1826,7 @@ function renderNext(){compute();const N=state.next=state.next||{zweck:'solo',run
 /* ============================ RAHMEN ============================ */
 function render(){renderTabs();if(SERVER&&!state.bibLaedt&&booted)bibLaden();if(!D.spiele.length&&!READONLY&&!booted){return;}
   /* Chris 12.12. („stabiler“): ein Fehler in einem Reiter macht nicht mehr die ganze Seite leer */
-  try{({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,next:renderNext,forecast:renderForecast,angebote:renderAngebote,profil:renderProfil,koop:renderKoop,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
+  try{({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,next:renderNext,forecast:renderForecast,angebote:renderAngebote,profil:renderProfil,koop:renderKoop,abend:renderAbend,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
   catch(e){console.error(e);$('#main').innerHTML=`<div class="card"><h2>Dieser Reiter konnte nicht angezeigt werden</h2><p class="sub">${esc(e&&e.message||e)}</p><div class="acts"><button class="btn sm" onclick="location.reload()">Seite neu laden</button><button class="btn sm" onclick="state.tab='ranking';render()">Zum Ranking</button></div></div>`;}}
 function info(){const d=$('#dlg');d.innerHTML=`<h2>So funktioniert's</h2><ul>
   <li><b>Speichern:</b> Jede Änderung (Werte, Fun, Bonus, Kommentar, Entscheidungen) wird sofort dauerhaft gespeichert${SERVER?', in der LEC-Datenbank auf deinem Server':''}, und ist auf jedem Gerät gleich.</li>
@@ -1827,6 +1879,7 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
   else if(a==='fmehr'){state[el.dataset.ns].n+=40;render();}
   else if(a==='fcneu')fcLaden(true);
   else if(a==='bibneu')bibNeu();
+  else if(a.slice(0,2)==='ab'&&a!=='abc')abAktion(a,el);
   else if(a==='fcsteam'){const i=$('#fcSteam');D.profil.steamId=i?i.value.trim():'';persistProfil();state.fcDaten=null;state.fc.wunsch=!!D.profil.steamId;if(state.fc.wunsch)state.fc.zeit='alle';fcLaden(true);}
   else if(a==='fcablehnen'){state.fcAblehnen=Number(v);state.fcAblehnenText='';state.fcWahl=null;render();const i=$('#fcGrund');if(i)i.focus();}
   else if(a==='fcablehnweg'){state.fcAblehnen=null;render();}
