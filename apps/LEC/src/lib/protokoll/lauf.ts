@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { laufBeginnt, laufEndet } from "../speicher/verlauf";
 import { LAUF_NAMEN } from "./lauf-namen";
 import { sendPushToAll, type PushMessage } from "../push/send";
 
@@ -83,8 +84,10 @@ export async function laufEintragen(
 export async function protokolliere<T>(prisma: PrismaClient, name: string, fn: () => Promise<T>, opt: LaufOptionen<T> = {}): Promise<T | undefined> {
   const jetzt = opt.jetzt ?? (() => new Date());
   const startedAt = jetzt();
+  // Speicher je Lauf mitschreiben (src/lib/speicher/verlauf.ts), unabhängig davon, ob der Lauf ins Protokoll kommt.
+  laufBeginnt(name);
   try {
-    const r = await fn();
+    const r = await fn().finally(() => laufEndet(name));
     const weich = opt.fehlerAus?.(r);
     if (weich) {
       console.error(`[${name}] Lauf meldet Fehler:`, weich);

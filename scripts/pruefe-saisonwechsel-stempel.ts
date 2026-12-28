@@ -153,6 +153,8 @@ import { schattenWeltFuer } from "@/lib/resolve/schatten-welt";
 import { apronRegelFuer } from "@/lib/resolve/apron-regel";
 import { apronScharfFuer } from "@/lib/resolve/apron-scharf";
 import { ligageldFuer } from "@/lib/resolve/ligageld";
+import { geldLueckenFuer } from "@/lib/resolve/geld-luecken";
+import { kaufMitAbfindungFuer } from "@/lib/resolve/kauf-mit-abfindung";
 import { geldPlanKostenFuer } from "@/lib/resolve/geld-plan-kosten";
 import { menschenRegelFuer } from "@/lib/resolve/menschen-regel";
 import { saisonKalenderFuer } from "@/lib/resolve/saison-kalender";
@@ -479,6 +481,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("ligageld", "ligageld", ligageldFuer(gs, md)),
     z("geldRest", "geldRest", geldRestFuer(gs, md)),
     z("geldPlanKosten", "geldPlanKosten", geldPlanKostenFuer(gs, md)),
+    z("geldLuecken", "geldLuecken", geldLueckenFuer(gs, md)),
+    z("kaufMitAbfindung", "kaufMitAbfindung", kaufMitAbfindungFuer(gs, md)),
     z("menschenRegel", "menschenRegel", menschenRegelFuer(gs, md)),
     z("managerKarussell", "managerKarussell", managerKarussellFuer(gs, md)),
     z("saisonKalender", "saisonKalender", saisonKalenderFuer(gs, md)),

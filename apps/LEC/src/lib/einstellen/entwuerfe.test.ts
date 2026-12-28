@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { preisPruefen, pruefStandVon, uuidFuer } from "./entwuerfe";
+import { preisPruefen, pruefStandVon, uuidFuer, verknuepfbar } from "./entwuerfe";
 
 const e = { titel: "T", preis: 4.99, menge: 1, zustand: "NM", steuersatz: "19", shopKategorie: null, beschreibung: null, code: "RA03-DE052", name: "N", seltenheit: "Secret Rare", auflage: "1st", ebayBildUrl: null };
 
@@ -22,5 +22,18 @@ describe("Entwürfe", () => {
     expect(uuidFuer("a")).toMatch(/^[0-9a-f]{32}$/);
     expect(uuidFuer("a")).toBe(uuidFuer("a"));
     expect(uuidFuer("a")).not.toBe(uuidFuer("b"));
+  });
+  it("verknüpft nur mit Artikeln, die bei eBay aktiv sind (Chris 28.12.: inaktive nie verknüpfen)", () => {
+    const schonDa = JSON.stringify([
+      { id: "aktiv", ebayAktiv: true },
+      { id: "inaktiv", ebayAktiv: false },
+      { id: "alt" },
+    ]);
+    expect(verknuepfbar(schonDa, "aktiv")).toBe(true);
+    expect(verknuepfbar(schonDa, "inaktiv")).toBe(false);
+    expect(verknuepfbar(schonDa, "alt")).toBe(false);
+    expect(verknuepfbar(schonDa, "fremd")).toBe(false);
+    expect(verknuepfbar(schonDa, null)).toBe(false);
+    expect(verknuepfbar(null, "aktiv")).toBe(false);
   });
 });

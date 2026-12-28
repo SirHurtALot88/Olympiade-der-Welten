@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
+import { korrigiereGesendeten } from "@/lib/einstellen/korrigiereGesendet";
 import { aktualisiereHinweise, setzeNeuSatz, pruefeEntwurf, sendeEntwurf, verwirfEntwurf, waehleVersion } from "@/lib/einstellen/entwuerfe";
 
 export const runtime = "nodejs";
@@ -33,6 +34,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const e = await prisma.einstellEntwurf.findUnique({ where: { id: params.id }, select: { status: true, ebayItemId: true, titel: true } });
     if (!e || e.status !== "gesendet" || !e.ebayItemId) return NextResponse.json({ ok: false, meldung: "Nur für eingestellte Entwürfe." }, { status: 422 });
     return NextResponse.json({ ok: true, meldung: await setzeNeuSatz(prisma, e.ebayItemId, e.titel) });
+  }
+  if (b?.aktion === "korrigieren") {
+    try {
+      const r = await korrigiereGesendeten(prisma, params.id);
+      return NextResponse.json(r, { status: r.ok ? 200 : 422 });
+    } catch (err) {
+      return NextResponse.json({ ok: false, meldung: err instanceof Error ? err.message : String(err) }, { status: 502 });
+    }
   }
   if (b?.aktion === "verwerfen") {
     const ok = await verwirfEntwurf(prisma, params.id);
