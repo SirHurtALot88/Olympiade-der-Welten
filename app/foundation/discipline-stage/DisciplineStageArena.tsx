@@ -1027,10 +1027,10 @@ export default function DisciplineStageArena({
     const ARENA_VORLAUF_STAGE_POLL_MAX_VERSUCHE = 225; // ~15 Minuten Reserve, s. Kommentar oben.
     // SCHNELL ZUERST (18.11., Wartezeit-Befund): ein Spieltags-Vorlauf ist meist nach wenigen Sekunden
     // fertig; mit festen 4 s wartete die Buehne danach im Mittel noch ~2 s, bis sie es merkte. Die ersten
-    // 40 Abfragen (~20 s) gehen deshalb im Halbsekundentakt -- die Status-Abfrage ohne Details ist billig
+    // 20 Abfragen (~20 s) gehen deshalb im Sekundentakt -- die Status-Abfrage ohne Details ist billig
     // (s. Kommentar oben) --, danach wie bisher alle 4 s. Die Gesamtreserve (Versuche) bleibt.
-    const ARENA_VORLAUF_STAGE_POLL_SCHNELL_MS = 500;
-    const ARENA_VORLAUF_STAGE_POLL_SCHNELL_VERSUCHE = 40;
+    const ARENA_VORLAUF_STAGE_POLL_SCHNELL_MS = 1_000;
+    const ARENA_VORLAUF_STAGE_POLL_SCHNELL_VERSUCHE = 20;
 
     const sessionKey = buildMatchdayArenaBaseSessionKey({
       saveId,
