@@ -23,6 +23,7 @@
  * TRANSFERLISTE (22.12., `auslands-transferliste.ts`): wer als Mensch einen Spieler listet, bekommt dafuer Angebote, ohne diese Deckel,
  * an jedem Spieltagsabschluss bis zum Fenster zur Saisonmitte (hoechstens eines je Spieler und Saison).
  */
+import { klubHaeltVorerstFest } from "@/lib/contracts/erst-verlaengern";
 import { hoechstensKaufpreis, vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import { frischVerlaengertGrund, istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
@@ -225,7 +226,8 @@ function kiUrteil(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag:
   const gleich = auslandPreisGleichFuer(gameState) === "neu" ? ligaForderung(gameState, angebot.teamId, eintrag, rang) : null;
   if (gleich === "gesperrt") return "ablehnen";
   // Wer sonst abloesefrei ginge oder wen die Kasse braucht, wird immer abgegeben; alle anderen nur, wenn sich der Ersatz lohnt.
-  if (eintrag.contractLength <= 1 && angebot.fenster !== "wechsel") return "annehmen";
+  // ERST_VERLAENGERN: einen auslaufenden Leistungstraeger gibt der Klub vor seiner eigenen Entscheidung nicht unter Marktwert her.
+  if (eintrag.contractLength <= 1 && angebot.fenster !== "wechsel") return angebot.betrag < angebot.mw && klubHaeltVorerstFest(gameState, angebot.teamId, eintrag, rang) ? "ablehnen" : "annehmen";
   if ((team?.cash ?? 0) < 0) return "annehmen";
   if (!kiErsatzLohnt(gameState, angebot.teamId, angebot.playerId, angebot.betrag)) return "ablehnen";
   if (rang > 6 && gleich == null) return "annehmen";
