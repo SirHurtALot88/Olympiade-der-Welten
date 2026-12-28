@@ -216,6 +216,28 @@ describe("Klub-Plan", () => {
     expect(frei(winter)).toBeLessThanOrEqual(400 - klubPlanReserveFuer(winter, "K-REICH"));
   });
 
+  it("Wintermarkt: wer die Restgehälter nicht decken kann, kauft nicht für mehr ein, als er einnimmt", () => {
+    const winter = stempleTransferMitte(
+      mitRegel((s) => {
+        s.season = { ...s.season, id: "season-2", currentMatchday: 6, matchdayIds: Array.from({ length: 10 }, (_, i) => `season-2-matchday-${i + 1}`) };
+        s.seasonState = { ...s.seasonState, seasonId: "season-2", matchdayResults: s.season.matchdayIds!.slice(0, 5).map((matchdayId) => ({ seasonId: "season-2", matchdayId })) as never };
+        s.matchdayState = { matchdayId: s.season.matchdayIds![5]!, status: "open", resolvedFixtureIds: [] } as never;
+        // Kasse 400, aber Gehälter weit darüber: bis Saisonende fehlt Geld.
+        for (const r of s.rosters) if (r.teamId === "K-REICH") r.salary = 40;
+      }),
+    );
+    const frei = (state: GameState) => berechneVorstandBudgetStand(state, "K-REICH").investition.frei;
+    // Ohne die Regel gäbe der normale Topf Geld frei.
+    expect(frei({ ...winter, seasonState: { ...winter.seasonState, klubPlanRegel: null } } as GameState)).toBeGreaterThan(0);
+    expect(frei(winter)).toBe(0);
+    const mitVerkauf = {
+      ...winter,
+      transferHistory: [{ id: "v1", seasonId: "season-2", matchdayId: "season-2-matchday-6", transferType: "sell", fromTeamId: "K-REICH", playerId: "weg", fee: 30, netCashImpact: 30 }],
+    } as unknown as GameState;
+    expect(frei(mitVerkauf)).toBeGreaterThan(0);
+    expect(frei(mitVerkauf)).toBeLessThanOrEqual(30);
+  });
+
   it("Preseason ab Saison 2: ein KI-Klub bekommt die Kasse über der Plan-Reserve als Ablöse-Topf, ohne Regel nicht", () => {
     const preseason = stempleSaisonKalenderNeuesSpiel(
       mitRegel((s) => {
@@ -252,7 +274,7 @@ describe("Klub-Plan", () => {
           s.seasonState = { ...s.seasonState, seasonId: "season-2", matchdayResults: [] };
           s.matchdayState = { matchdayId: "season-2-matchday-1", status: "open", resolvedFixtureIds: [] } as never;
           s.teams = s.teams.map((t) => (t.teamId === "K-REICH" ? { ...t, cash: 5 } : t));
-          for (const r of s.rosters) if (r.teamId === "K-REICH") r.salary = 10;
+          for (const r of s.rosters) if (r.teamId === "K-REICH") r.salary = 40;
           s.rosters = s.rosters.filter((r) => r.teamId !== "K-REICH").concat(s.rosters.filter((r) => r.teamId === "K-REICH").slice(0, 3));
         }),
       ),

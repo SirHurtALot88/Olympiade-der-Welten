@@ -60,8 +60,8 @@ Chris: „die Regeln gelten für alle, auch im Ausland.“ Vorher kam in den dre
 - **Vor dem ersten Gebot fragt der Klub den Preis** (`lib/ai/kaeufer-tischpreis.ts`, dieselbe Rechnung wie die Antwort des Verkäufers) und
   bietet ihn nur, wenn er ihn zahlen kann und will. Vorher bot er auf seine eigene, zu niedrige Schätzung, und die Verhandlung platzte sofort.
   Geprüft werden alle Wunschziele; unbezahlbare zählen nicht mit.
-- **Delegierte Menschen-Teams zählen mit:** antwortet die KI für den Verkäufer (Transfers abgegeben), fragt der Käufer genauso den Preis.
-  Vorher bot er dort blind, und jede Verhandlung platzte.
+- **Gleiche Regel für Mensch und KI** (28.12., Chris' Meldung: Gebote an ihn weit unter Wert): der Käufer fragt bei jedem Verkäufer der Liga
+  denselben Preis, egal ob die KI antwortet oder ein Mensch selbst entscheidet. Kann oder will er ihn nicht zahlen, bietet er nicht.
 - **Kein Angebot ohne Abnehmer für den Rückspieler** (28.12., `lib/ai/ki-tausch-abnehmer.ts`): muss der Käufer vorher einen Spieler verkaufen,
   braucht es jetzt einen Klub, der ihn nimmt, bezahlen kann und noch einen Platz frei hat; ein Platz trägt nur ein Geschäft. Ein Klub über dem
   Höchstkader bietet so gar nicht. Angebot und Wechsel rechnen dieselbe Funktion.
