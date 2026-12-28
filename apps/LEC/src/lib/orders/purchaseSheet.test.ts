@@ -147,4 +147,18 @@ describe("Unveränderte Datei wird nicht erneut eingelesen (28.12.2026)", () => 
     expect(r.purchase).toBeCloseTo(30.97);
     expect(gesehen).toEqual([undefined, '"v1"']);
   });
+
+  it("ohne ETag: gleiche Datei wird nicht noch einmal eingelesen, geänderte schon", async () => {
+    const a = await book();
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(a);
+    wb.getWorksheet("eBay Verkäufe")!.getRow(5).getCell(17).value = 700;
+    const b = (await wb.xlsx.writeBuffer()) as ArrayBuffer;
+    let welche = a;
+    const f = (async () => new Response(welche)) as unknown as typeof fetch;
+    expect(await sheetPurchaseForMonth(prisma, "2026-11", f)).toBeCloseTo(664.63);
+    welche = b;
+    expect((await refreshPurchaseSheetNow(prisma, "2026-11", f)).purchase).toBe(700);
+    expect((await refreshPurchaseSheetNow(prisma, "2026-11", f)).purchase).toBe(700);
+  });
 });

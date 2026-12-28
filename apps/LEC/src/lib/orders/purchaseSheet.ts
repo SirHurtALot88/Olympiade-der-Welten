@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { createHash } from "node:crypto";
 import ExcelJS from "exceljs";
 
 /**
@@ -121,6 +122,7 @@ async function speichereStand(prisma: PrismaClient, c: { at: number; url: string
   }
 }
 /** Laufender Abruf (je Link nur einer gleichzeitig) und Zeitpunkt des letzten Fehlschlags (dann 5 Minuten Pause). */
+let letzteSumme: { url: string; summe: string } | null = null;
 let validator: { url: string; etag: string | null; lastModified: string | null } | null = null;
 let loading: { url: string; p: Promise<void> } | null = null;
 let failedAt: { url: string; at: number } | null = null;
@@ -144,7 +146,17 @@ function refresh(prisma: PrismaClient, url: string, fetchFn: typeof fetch): Prom
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const etag = res.headers?.get?.("etag") ?? null;
         const lastModified = res.headers?.get?.("last-modified") ?? null;
-        cache = { at: Date.now(), url, data: await parsePurchaseSheet(await res.arrayBuffer()) };
+        const buf = await res.arrayBuffer();
+        /* Rückfall ohne ETag: Prüfsumme der geladenen Datei. Gleiche Datei wie beim letzten erfolgreichen Einlesen = nichts einlesen.
+           Die Prüfsumme wird erst nach erfolgreichem Einlesen gemerkt, ein gescheiterter Lauf gilt also nie als „unverändert“. */
+        const summe = createHash("sha256").update(Buffer.from(buf)).digest("hex");
+        if (cache && cache.url === url && letzteSumme && letzteSumme.url === url && letzteSumme.summe === summe) {
+          cache = { ...cache, at: Date.now() };
+        } else {
+          const data = await parsePurchaseSheet(buf);
+          cache = { at: Date.now(), url, data };
+          letzteSumme = { url, summe };
+        }
         validator = etag || lastModified ? { url, etag, lastModified } : null;
       }
       failedAt = null;
@@ -203,6 +215,7 @@ export async function warmPurchaseSheet(prisma: PrismaClient, fetchFn: typeof fe
 export function resetPurchaseSheetCache(): void {
   cache = null;
   validator = null;
+  letzteSumme = null;
   standGeladen = false;
   loading = null;
   failedAt = null;
