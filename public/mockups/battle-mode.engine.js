@@ -17782,7 +17782,8 @@
 
   // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Basketball-Zweig aus feldspielWert() (33-01), Aufruf dort als
   // `if((dId||feldspielDisc)==="basketball")return feldspielWertBasketball(u);`. Rumpf unveraendert, kein rr().
-  function feldspielWertBasketball(u){
+  function feldspielWertBasketball(u){ return feldspielWertBasketballOhneStreit(u)+bbDsBonus(u); }   // Verhindertes durch Stoeren und Beschuetzen (34-05), ohne Umschlag 0
+  function feldspielWertBasketballOhneStreit(u){
     // FELDKORB-PUNKTE HALB ALS xP GEBUCHT (K3-Analog zu Hockeys `punkte*1.5+xg*1.5`
     // oben, docs/design/basketball-k3.md): Basketball hat exakt dasselbe Vor-K3-Muster
     // wie Hockey — Saisonzahl hoch (0,923), Einzelspiel niedrig (0,757), also eine
@@ -22690,7 +22691,7 @@
     // mit eigenem Down/Distance/Feldstand (beginneFootballSerie ruft ballUebernehmen()
     // selbst mit auf und startet direkt den ersten Snap der neuen Serie).
     if(istFootball()){ beginneFootballSerie(seite); return; }
-    ballUebernehmen(spielmacherLos(FSTEAM[seite]));
+    ballUebernehmen(spielmacherLos(bbDsFreie(FSTEAM[seite])));
   }
 
   // BETRETEN DER VIERTELPAUSE. `naechsteSeite` ist die Seite, die den naechsten Angriff
@@ -22955,6 +22956,7 @@
       // nur der Torwart, ist er tatsaechlich die letzte Anspielstation.
       if(feld.length)mitspieler=feld;
     }
+    mitspieler=bbDsFreie(mitspieler);   // 34-05: wer im Streit steckt, bekommt keinen Ball
     // Ein Spieler im Roll-Fenster (gerade geblockt und zum Korb geschnitten) ist die
     // Belohnung fuers Screenen — sein Passgewicht verdreifacht sich fuer das Fenster
     // (Fables Vorschlag), unabhaengig von seiner sonstigen Offenheit.
@@ -23294,7 +23296,7 @@
     // durch diesen Zweig nicht. Dieselbe Vorsicht wie beim Fokus-Doppeln, s. dort.
     const imAusbruch=fsT<(u.ausbruchBis||0);
     const suchtPass=!erzwingen&&team.length>1&&rr()<(Math.min(0.35,Math.max(0,(u.AUFBAU-55)*0.0080))
-      +(hkRolleU?(hkRolleU.fokus==="aufbau"?hkR.pPass:hkRolleU.fokus==="abwehr"&&!hkOffen?hkDPass:0):0))*(imAusbruch?AUSBRUCH_SUCHT_PASS_MUL:1)&&!hkDsAllein(u);   // 34-04: Alleingang aus Frust
+      +(hkRolleU?(hkRolleU.fokus==="aufbau"?hkR.pPass:hkRolleU.fokus==="abwehr"&&!hkOffen?hkDPass:0):0))*(imAusbruch?AUSBRUCH_SUCHT_PASS_MUL:1)&&!fsDsAllein(u);   // 34-04: Alleingang aus Frust
 
     // BASKETBALL-REGEL "DEFENSE" (B3 Wurfprofil): wer laut Rolle kein Schuetze ist, nimmt den Dreier nur offen
     // (Decker weiter als `dreierOffenPx`) oder gegen die Uhr; sonst faellt er in die Pass-/Spielzug-Logik durch.
@@ -23381,7 +23383,7 @@
       // selbst) — 0,90 statt 0,94, damit die Schussuhr in seltenen Faellen noch greifen
       // kann, bevor `erzwingen` uebernimmt.
       const kickOutChance=gedoppelt?0.90:Math.min(0.85,bedraengnisGate*2.0); // PLATZHALTER, s. Bericht
-      if(kickOutChance>0&&team.length>1&&rr()<kickOutChance&&!hkDsAllein(u)){
+      if(kickOutChance>0&&team.length>1&&rr()<kickOutChance&&!fsDsAllein(u)){
         const mitspieler=team.filter(x=>x!==u);
         // DRUCK-ZUSCHLAG (Chris' Fund, 26.08.: "muss ja auch schwieriger sein in so einer
         // Situation"): ein Kick-Out aus Bedraengnis/Doppelung ist bisher genauso sicher wie
@@ -23469,7 +23471,7 @@
       // der rr()-Reihenfolge: der Wurf steht unveraendert da, nur sein Schwellwert sinkt.
       const passChance=Math.min(0.75,Math.max(0.20,0.35+(u.AUFBAU-50)*0.0040))
         *(imAusbruch?AUSBRUCH_PASS_ABSCHLAG:1);
-      if(rr()<passChance&&!hkDsAllein(u)){
+      if(rr()<passChance&&!fsDsAllein(u)){
         // SPIELZUEGE: Veredelung DIESES Passes (nicht mehr — wie zwischenzeitlich —
         // eine von der Pass-Entscheidung unabhaengige Alternative bei jeder einzelnen
         // Ballaktion, was 7-10 Wuerfe pro Angriff auf `neigung` bedeutete und
@@ -23821,6 +23823,7 @@
     }
     fsAktuell={spieler:schuetze,verteidiger:verteidiger||null,passgeber:null,rebounder:null};
     schiriPfeift(schuetze,verteidiger);
+    if(bbDs)bbDsFoul(schuetze,verteidiger);   // 34-05: hartes Foul, der Gefoulte bzw. die eigenen Leute gehen los
   }
 
   // Ein Schritt der Standphase. Vier Stufen je Sequenz: einmal `formation` (alle laufen
@@ -23891,7 +23894,7 @@
     else feedEreignis(schuetze.side,schuetze.n+" verwandelt "+fw.gemacht+" von "+fw.anzahl+" Freiwürfen.");
     fsLive.phase="laufend"; fsLive.freiwurf=null;
     fsBall={sichtbar:false,x:0,y:0};
-    naechsterAngriff(1-schuetze.side);
+    naechsterAngriff(fw.danach!=null?fw.danach:1-schuetze.side);   // 34-05: nach technischem/unsportlichem Foul bleibt bzw. kommt der Ball zum Gefoulten
   }
 
   // ---------------------------------------------------------------------------------
@@ -25596,6 +25599,7 @@
       if(u.pusteMax>0)tempoMul*=pusteFaktor(u,FB().puste.tempoMin);
       // HOCKEY DIRTY SPORT (34-04): wer im Streit steckt oder hinfaehrt, hat genau dieses eine Ziel.
       if(hkDs&&istHockey()){ const z=hkDsZiel(u); if(z){ zx=z.x; zy=z.y; tempoMul=z.tempo; } }
+      if(bbDs){ const z=bbDsZiel(u); if(z){ zx=z.x; zy=z.y; tempoMul=z.tempo; } }   // 34-05
       const tempoPx=(230+(u.LAUFTEMPO-50)*0.70)*tempoMul*(u.hatBall?dribbelFaktor:1)
         *(FELD_SKALA?feldTempoSkala():1); // Feldmassstab (SPACING-MODUL), sonst exakt 1 -> unveraendert
       const dx=zx-u.x, dy=zy-u.y, distZiel=Math.hypot(dx,dy);
@@ -25671,7 +25675,8 @@
     // halb abgelaufene Frist ein. Der Schiedsrichter zaehlt aus genau diesem Grund in dt
     // statt in fsT (s. fsSchiri).
     if(fsLive.phase==="freiwurf"){
-      stepFreiwurfPhase(dt);
+      if(bbDsAn())bbDsTakt(dt);   // 34-05: Gerangel nach dem Pfiff
+      if(!bbDsHalt(dt))stepFreiwurfPhase(dt);
       bewegeSchiri(dt);
       bewegeSpielerLive(dt);
       return;
@@ -25684,6 +25689,7 @@
     // nach Spielende (`done`-Zweig oben) — hier zeitlich begrenzt statt endgueltig.
     if(fsLive.phase==="viertelpause"){
       if(hkDs)hkDsPause(); // 34-04
+      if(bbDs)bbDsPause(); // 34-05
       fsLive.viertelpause.t+=dt;
       bewegeSpielerLive(dt);
       if(fsLive.viertelpause.t>=fsLive.viertelpause.dauer){
@@ -25701,6 +25707,7 @@
     if(fbDsHaelt()){ fbDsHaltSchritt(dt); return; }   // 33-04: Streit nach dem Pfiff, die Uhr steht
     fsT+=dt;
     if(hkDsAn()&&istHockey()&&!HS)hkDsTakt(dt); // HOCKEY DIRTY SPORT (34-04)
+    if(bbDsAn()&&!done&&fsT<(spieldauerVon(feldspielDisc)||SPIELDAUER_BASKETBALL)){ bbDsTakt(dt); if(fsLive.phase!=="laufend"){ bewegeSpielerLive(dt); return; } } // BASKETBALL DIRTY SPORT (34-05)
     if(fsT>=(spieldauerVon(feldspielDisc)||SPIELDAUER_BASKETBALL)){ done=true; fsAktuell=null; fsBall={sichtbar:false,x:0,y:0};
       // Opus-Review-Fund (30.08.): toter Code entfernt — dieser Zweig ist nur erreichbar,
       // wenn fsLive.phase bereits "laufend" ist (der "freiwurf"-Zweig direkt darueber
@@ -25842,6 +25849,7 @@
         const beideSeiten=nah.some(u=>u.side===0)&&nah.some(u=>u.side===1);
         const duell=anBande&&beideSeiten;
         fsLive.reboundKampf={t:0,dauer:duell?HK_BANDENDUELL_DAUER:(nah.length>1?0.55:0.40),duell}; // PLATZHALTER
+        if(bbDs&&beideSeiten)bbDsRebound(nah);   // 34-05: Ellbogen unterm Korb
         if(duell)feedRoutine(f.vonSeite,"Zweikampf an der Bande — sie kämpfen um den Puck!");
         else if(nah.length>1)feedRoutine(f.vonSeite,"Kampf um den "+art.wortRebound+"!");
       }
@@ -25849,7 +25857,7 @@
         fsLive.reboundKampf.t+=dt;
         if(!nah.length){ fsLive.reboundKampf=null; } // Ball wieder ausser jeder Reichweite gerollt
         else if(fsLive.reboundKampf.t>=fsLive.reboundKampf.dauer){
-          const jetzt=[...FSTEAM[0],...FSTEAM[1]].filter(u=>dist(u,f)<GREIF_REICHWEITE&&!hkDsGebunden(u));
+          const jetzt=[...FSTEAM[0],...FSTEAM[1]].filter(u=>dist(u,f)<GREIF_REICHWEITE&&!fsDsGebunden(u));
           let kandidaten=jetzt.length?jetzt:nah;
           // WETTLAUF UM DEN LOSEN PUCK (Hockey), Begruendung bei PUCK_LAUF_FENSTER.
           // `ankunft` bleibt ausserhalb von Hockey null, dann ist das Gewicht unten
@@ -26000,13 +26008,13 @@
         const stealReichweite=feldspielDisc==="basketball"?BK_STEAL_REICHWEITE:STEAL_REICHWEITE;
         for(const v of deckerAlle){
           if(fsLive.ball.traeger!==traeger)break;
-          if(v.stealCd<=0&&dist(v,traeger)<stealReichweite&&!hkDsGebunden(v))versucheSteal(v,traeger,art);
+          if(v.stealCd<=0&&dist(v,traeger)<stealReichweite&&!fsDsGebunden(v))versucheSteal(v,traeger,art);
         }
         // BASKETBALL-REGEL "DEFENSE" (B3): wer gerade hilft (Hilfe-Fenster, v. a. die Help Defense), greift am Ball mit zu.
         if(bbR&&bbR.hilfeSteal)for(const v of FSTEAM[1-traeger.side]){
           if(fsLive.ball.traeger!==traeger)break;
           if(v.deckt===traeger||!(v.hilfeBis>fsT))continue;
-          if(v.stealCd<=0&&dist(v,traeger)<stealReichweite)versucheSteal(v,traeger,art);
+          if(v.stealCd<=0&&dist(v,traeger)<stealReichweite&&!bbDsGebunden(v))versucheSteal(v,traeger,art);
         }
       }
     }
@@ -26480,6 +26488,257 @@
         szenen:d.szenen.map(s=>({art:s.art, a:s.a.n, b:s.b.n, t:s.t, dauer:s.dauer, abstandM:s.abstandM})), wege:[...d.wuensche].map(([u,w])=>({wer:u.n, art:w.art, gegen:w.gegner.n})),
         verhindert:Object.fromEntries(hkDs.liste.filter(u=>hkDsBonus(u)>0).map(u=>[u.n,Math.round(hkDsBonus(u)*100)/100])),
         ereignisse:hkDs.log.map(e=>({...e}))};
+    }
+  }; }
+  // ================== BASKETBALL: FOUL, ELLBOGEN, GERANGEL, FRUST (28.12.) ==================
+  // Anschluss des Dirty-Sport-Bausteins (20-07) an das Feldspiel-Basketball, Bauform wie Hockey (34-04). Doku: docs/regeln/dirty-sport.md,
+  // Abschnitt "Basketball". Laeuft NUR mit Umschlag `formatByDisciplineId.dirtySport="neu"` (nie im Dreier-Shootout); ohne ihn ist `bbDs` null und die
+  // Rechnung bitgleich. Zufall nur aus der Kette des Kerns (nur die Freiwuerfe nach einem technischen Foul ziehen wie jeder Freiwurf aus rr()).
+  // DREI SZENEN:
+  //  1. Hartes Foul am Korb (starteFreiwuerfe): der Gefoulte oder ein Mitspieler geht auf den Foulenden los, dessen Leute gehen dazwischen.
+  //     Die Freiwuerfe warten so lange ("Gerangel nach dem Pfiff"), die Spieluhr steht ohnehin.
+  //  2. Ellbogen im Kampf um den Rebound. Der Schiri sieht gut die Haelfte.
+  //  3. Frust nach Ballverlusten (20-09): Abwinken, Anschreien, Alleingang; ein Mitspieler beruhigt.
+  //  - Wer in einer Szene steckt, unterwegs oder benommen ist, spielt so lange nicht mit: kein Zuspiel, kein Ballklau, kein Rebound.
+  //  - Gelb = technisches Foul (1 Freiwurf, Ball bleibt), Zeitstrafe/Rot = unsportliches Foul (2 Freiwuerfe und Ball fuer den Gefoulten).
+  //  - IMPACT: wer stoert oder einen Stoss abwehrt, bekommt das erwartbar Verhinderte (nach der Eignung des Gegners) in seinen Wert.
+  const BB_DS=Object.freeze({
+    zuschauer:0.93,          // Zuschauersekunden je Spielsekunde (ZEIT_DEHNUNG.basketball)
+    haeufigkeit:0.04,        // wie oft einer von sich aus Streit sucht (Foul und Rebound sind die Hauptanlaesse)
+    rangeleiAb:18, duellAb:36, duellLust:3, schutzFrueh:0.8,
+    dauer:Object.freeze({rangelei:Object.freeze([2.5,4]), abschirmen:3, duell:Object.freeze([6,8])}),
+    ruheS:25, duelleJeSpiel:1,
+    foulAntwort:0.5, foulAntwortHart:0.75, hartM:2.6, sternAufschlag:0.2,
+    ellbogen:0.09,           // je Rebound mit Gegnern Koerper an Koerper, mal Streitlust/50
+    abstandM:1.3, duellAbstandM:2.0, schutzM:1.0, tempo:1.1,
+    wertJeSpiel:10,          // Spielerwert eines mittleren Spielers je Spiel (Masstab fuer das Verhinderte)
+    wiederholung:Object.freeze([1,0.7,0.5]),
+    frustFaktor:2.2, ausbruchChance:0.8,
+    patzerFensterS:6,        // faellt der Korb so kurz nach seinem Ballverlust, war es sein Patzer
+    haltMaxS:18              // so lange warten die Freiwuerfe hoechstens auf das Ende des Gerangels
+  });
+  let bbDs=null, BB_DS_EXPLIZIT=null, BB_DS_PROBE=null;
+  const BB_DS_BONUS=new WeakMap();
+  const bbDsAn=()=>feldspielDisc==="basketball"&&!BD&&(BB_DS_EXPLIZIT!=null?BB_DS_EXPLIZIT:dsAn());
+  const bbDsWerte=()=>BB_DS_PROBE?{...BB_DS,...BB_DS_PROBE}:BB_DS;
+  const bbDsBonus=(u)=>BB_DS_BONUS.get(u)||0;
+  const bbDsLaeuft=()=>!!(bbDs&&bbDs.live===fsLive&&feldspielDisc==="basketball");
+  function bbDsGebunden(u){
+    if(!bbDsLaeuft())return false;
+    const d=bbDs.d;
+    return !!(dsSzeneVon(d,u)||dsHelferVon(d,u)||dsBenommen(d,u)>0||dsRaus(d,u));
+  }
+  // Fuer die gemeinsamen Feldspiel-Stellen (Zuspiel, Ballklau, Rebound): spielt gerade nicht mit bzw. gibt nicht mehr ab.
+  const fsDsGebunden=(u)=>hkDsGebunden(u)||bbDsGebunden(u);
+  const fsDsAllein=(u)=>hkDsAllein(u)||(bbDsLaeuft()&&dsAlleingang(bbDs.d,u));
+  // Wer im Streit steckt, bekommt keinen Ball; bleibt keiner uebrig, bleibt die Liste wie sie ist.
+  const bbDsFreie=(liste)=>{ if(!bbDsLaeuft())return liste; const f=liste.filter(u=>!bbDsGebunden(u)); return f.length?f:liste; };
+
+  function bbDsStart(){
+    const W=bbDsWerte(), liste=FSTEAM[0].concat(FSTEAM[1]);
+    const S={live:fsLive, W, liste, name:new Map(), verbucht:0, verl:new Map(), letzterVerlust:[null,null], tore:[fsPunkte[0],fsPunkte[1]], lageUhr:0, paar:new Map(), letzteSzene:-1e9, haltS:0, haltFw:null, stand:0, offen:[], technisch:false, log:[], eigMittel:liste.reduce((a,u)=>a+(u.eig||0),0)/Math.max(1,liste.length)};
+    const ort=(u)=>({x:u.x/BK_FIBA.mx, y:u.y/BK_FIBA.my});
+    const periode=()=>{ const L=LIVE()||{}; return (L.periodenDauer||90)-(fsT%(L.periodenDauer||90)); };
+    const freiwurf=()=>fsLive.phase==="freiwurf";
+    const c={
+      saat:"basketball-ds|"+liste.map(u=>u.n).join(",")+"|"+seed,
+      ort, frei:(u)=>!u.hatBall,
+      nutzen:(a,b)=>Math.max(-1,Math.min(1,0.15+((b.eig||0)-(a.eig||0))/60)),
+      erlaubt:(art,a,b)=>{
+        if(art==="trick"||art==="eigener")return false;
+        // Kurz vor der Viertelsirene faengt nichts mehr an; an der Linie nur, solange noch nicht geworfen wird.
+        if(!freiwurf()&&(art==="tackling"||art==="rangelei"||art==="duell")&&periode()<(art==="duell"?9:6))return false;
+        if(freiwurf()&&fsLive.freiwurf.stufe!=="formation")return false;
+        if(art==="duell")return S.d.duelle<S.W.duelleJeSpiel;
+        if(art==="tackling")return S.d.t-S.letzteSzene>=S.W.ruheS;
+        return true;
+      },
+      // Ein Schubser nach dem Pfiff ist immer ein Foul, im laufenden Spiel nur der Stoss von hinten; Nachtreten ist krass.
+      foul:(art,a,b,{dreckig})=>art==="nachtreten"?"krass":art==="tackling"&&(dreckig||freiwurf())?"dreckig":null,
+      frustFaktor:W.frustFaktor, ausbruchChance:W.ausbruchChance,
+      haeufigkeit:W.haeufigkeit, rangeleiAb:W.rangeleiAb, duellAb:W.duellAb, duellLust:W.duellLust, schutzFrueh:W.schutzFrueh, dauer:W.dauer, buehneM:3,
+      bleibt:(u)=>u.hatBall,
+      streitOk:()=>freiwurf()||periode()>=5,
+      spielAnteil:()=>fsT/(spieldauerVon("basketball")||SPIELDAUER_BASKETBALL),
+      strafeS:(k)=>k==="platzverweis"?30:12,
+      schiri:(v)=>{
+        if(v.karte==="ermahnung")return true;
+        const u=v.wer, gegner=v.gegen||FSTEAM[1-u.side][0];
+        S.offen.push({u, seite:gegner.side===u.side?1-u.side:gegner.side, anzahl:v.karte==="gelb"?1:2, ball:v.karte!=="gelb"});
+        return true;
+      },
+      melde:(e)=>{
+        const u=e.ua||e.ub;
+        if(!u||!e.text||e.art==="sucht"||e.art==="ablassen"||e.art==="weicht"||e.art==="hinter"||e.art==="tackling")return;
+        feed(u.side,e.text,false,undefined,"zweikampf");
+      },
+      ereignis:(e)=>S.log.push({...e, zeit:fsT})
+    };
+    S.d=dsNeu(c);
+    for(const u of liste){ dsFigur(S.d,u,{name:u.n, seite:u.side, p:kontaktSpielerMap.get(u)}); S.name.set(u.n,u); }
+    return S;
+  }
+
+  // ERWARTBAR, nicht gewuerfelt: was der Gestoerte nach seiner Eignung in dieser Zeit beigetragen haette.
+  function bbDsGutschrift(u,opfer,sek){
+    if(!u||!opfer||!sek)return;
+    const S=bbDs, key=u.n+">"+opfer.n, n=S.paar.get(key)||0;
+    S.paar.set(key,n+1);
+    const F=S.W.wiederholung, rate=S.W.wertJeSpiel/(spieldauerVon("basketball")||SPIELDAUER_BASKETBALL);
+    BB_DS_BONUS.set(u,bbDsBonus(u)+sek/S.W.zuschauer*rate*((opfer.eig||S.eigMittel)/(S.eigMittel||1))*F[Math.min(F.length-1,n)]);
+  }
+
+  // FRUST (20-09): wer liefert gegen die Erwartung, und wessen Ballverlust hat den Korb gekostet. Nur gelesen.
+  function bbDsFrust(S,dt){
+    const d=S.d, dauer=spieldauerVon("basketball")||SPIELDAUER_BASKETBALL;
+    if(!d.frustAn)return;
+    for(const u of S.liste){
+      const v=u.verluste||0, alt=S.verl.get(u)||0;
+      if(v>alt){
+        S.letzterVerlust[u.side]={u, t:fsT};
+        if(v>=3)dsFrustMelde(d,u,14,"selbst",null);   // der dritte Ballverlust: er ist mit sich selbst fertig
+      }
+      S.verl.set(u,v);
+    }
+    for(const s of [0,1]){
+      const gegen=1-s;
+      if(fsPunkte[gegen]<=S.tore[gegen])continue;
+      const x=S.letzterVerlust[s];
+      if(x&&fsT-x.t<=S.W.patzerFensterS)dsPatzer(d,x.u,{eng:Math.abs(fsPunkte[0]-fsPunkte[1])<=4, spaet:fsT/dauer>=DSF.patzer.ab});
+      S.letzterVerlust[s]=null;
+    }
+    S.tore=[fsPunkte[0],fsPunkte[1]];
+    S.lageUhr+=dt;
+    if(S.lageUhr<1)return;
+    dsLage(d,S.lageUhr,{anteil:fsT/dauer, stand:[fsPunkte[0],fsPunkte[1]], leistung:(u)=>feldspielWertBasketballOhneStreit(u)});
+    S.lageUhr=0;
+  }
+  // EIN TAKT (aus stepFeldspielLive, auch waehrend der Freiwuerfe): die Uhr des Kerns, dann die Folgen.
+  function bbDsTakt(dt){
+    if(!bbDsLaeuft())bbDs=bbDsStart();
+    const S=bbDs, d=S.d;
+    if(fsLive.phase==="freiwurf")S.stand+=dt;   // nur Anzeige: die Uhr fuer Kamera und Laufbild (cfg.uhr, 61-30)
+    bbDsFrust(S,dt*S.W.zuschauer);
+    dsTakt(d,dt*S.W.zuschauer);
+    if(d.szenen.length)S.letzteSzene=d.t;
+    for(;S.verbucht<d.verhindert.length;S.verbucht++){
+      const v=d.verhindert[S.verbucht];
+      if(v.art==="stoerung")bbDsGutschrift(S.name.get(v.taeter),S.name.get(v.opfer),v.sek);
+      else if(v.art==="schutz")bbDsGutschrift(S.name.get(v.abgewehrtVon),S.name.get(v.opfer),v.sek);
+    }
+    // TECHNISCHES BZW. UNSPORTLICHES FOUL: beim naechsten ruhigen Ball, nicht mitten in einen Wurf.
+    const t=fsLive.ball.traeger;
+    if(S.offen.length&&fsLive.phase==="laufend"&&t&&!fsLive.ball.flug&&!fsLive.reboundKampf){
+      const x=S.offen.shift();
+      const schuetze=bbDsFreie(FSTEAM[x.seite]).slice().sort((a,b)=>(b.ftWert||b.ABSCHLUSS)-(a.ftWert||a.ABSCHLUSS))[0];
+      const name=x.anzahl===1?"Technisches Foul":"Unsportliches Foul";
+      x.u.fouls++; tfZaehle(x.u.side);
+      feed(x.u.side,name+" gegen "+x.u.n+" — "+schuetze.n+" bekommt "+(x.anzahl===1?"einen Freiwurf.":"zwei Freiwürfe."),true,undefined,"bonus");
+      S.technisch=true;
+      const ballSeite=x.ball?x.seite:t.side;
+      starteFreiwuerfe(schuetze,x.anzahl,x.u,false);
+      S.technisch=false;
+      fsLive.freiwurf.danach=ballSeite;
+      if(!stumm)schwebe({x:0,y:0,txt:name.toUpperCase()+"!",life:1.4,crit:true,_def:true,_spieler:x.u.id});
+    }
+  }
+  // Warten die Freiwuerfe noch? Solange geschubst, gerannt oder dazwischengegangen wird (nur vor dem ersten Wurf).
+  function bbDsHalt(dt){
+    if(!bbDsLaeuft())return false;
+    const S=bbDs, d=S.d, fw=fsLive.freiwurf;
+    if(!fw||fw.stufe!=="formation"||fw.idx>0)return false;
+    if(S.haltFw!==fw){ S.haltFw=fw; S.haltS=0; }
+    const laeuft=d.szenen.some(s=>s.art!=="hilfe")||d.helfer.length>0||[...d.wuensche.values()].some(w=>w.art==="hin")||!!(d.nachbild&&d.t<d.nachbild.bis);
+    if(!laeuft||S.haltS>=S.W.haltMaxS)return false;
+    S.haltS+=dt; fw.t=0;   // danach stellen sich alle neu auf
+    return true;
+  }
+  // Viertelpause: offene Szenen enden ohne Ausgang.
+  function bbDsPause(){
+    if(!bbDsLaeuft())return;
+    const d=bbDs.d; d.szenen.length=0; d.helfer.length=0; d.wartend.length=0; d.wuensche.clear();
+    for(const f of d.figuren.values()){ f.benommenBis=d.t; f.liegt=false; }
+  }
+  // SZENE 1: DAS HARTE FOUL (aus starteFreiwuerfe). Der Gefoulte oder einer seiner Leute geht auf den Foulenden los.
+  function bbDsFoul(opfer,taeter){
+    if(!bbDsLaeuft()||bbDs.technisch||!taeter)return;
+    const S=bbDs, d=S.d, W=S.W;
+    const hart=Math.hypot((opfer.x-korbXVon(opfer.side))/BK_FIBA.mx,(opfer.y-H/2)/BK_FIBA.my)<=W.hartM;
+    dsReiz(d,"foul",opfer,taeter);
+    dsFrustMelde(d,opfer,hart?26:12,"check",taeter);
+    if(d.t-S.letzteSzene<W.ruheS||d.szenen.length)return;
+    const stern=FSTEAM[opfer.side].every(v=>(v.eig||0)<=(opfer.eig||0));
+    if(d.rr()>=(hart?W.foulAntwortHart:W.foulAntwort)+(stern?W.sternAufschlag:0))return;
+    const reihe=dsKandidaten(d,opfer,taeter).map(k=>k.f.u).concat(opfer);
+    for(const v of reihe){
+      if(!dsBereit(d,v)||!dsErlaubt(d,"tackling",v,taeter))continue;
+      if(d.rr()>=dsWille(d,v,taeter,"schutz"))continue;
+      dsReiz(d,"freund",v,taeter);
+      dsWunschSetzen(d,v,"hin",taeter);
+      feed(v.side,(hart?"Harte Aktion am Korb! ":"Foul — und ")+v.n+" hat das nicht gefallen: er geht auf "+taeter.n+" los.",hart,undefined,"zweikampf");
+      return;
+    }
+  }
+  // SZENE 2: DER ELLBOGEN IM KAMPF UM DEN REBOUND (aus dem Rebound-Kampf, 34-03).
+  function bbDsRebound(nah){
+    if(!bbDsLaeuft())return;
+    const S=bbDs, d=S.d, W=S.W;
+    if(d.t-S.letzteSzene<W.ruheS||d.szenen.length)return;
+    for(const a of nah){
+      for(const b of nah){
+        if(a.side===b.side||!dsNah(d,a,b)||!dsBereit(d,a)||!dsBereit(d,b)||!dsErlaubt(d,"tackling",a,b))continue;
+        if(d.rr()>=W.ellbogen*(dsVon(d,a).lust/50))continue;
+        const s=dsAnstoss(d,a,b);
+        if(s)S.log.push({art:"ellbogen", zeit:fsT});
+        if(s&&s.art==="tackling")feed(a.side,a.n+(s.sitzt?" fährt unterm Korb den Ellbogen aus — "+b.n+" geht zu Boden!":" arbeitet mit dem Ellbogen, "+b.n+" hält dagegen."),s.sitzt,undefined,"zweikampf");
+        else feed(a.side,"Ellbogen unterm Korb — "+a.n+" und "+b.n+" zerren aneinander.",true,undefined,"zweikampf");
+        return;
+      }
+    }
+  }
+  // WOHIN ER LAEUFT, wenn er im Streit steckt (Leinwandpunkte) - null: er spielt Basketball. Gegenueberstehen quer zum Bild wie in 34-04.
+  const BB_DS_QUER=Object.freeze({x:0.707, y:-0.707});
+  function bbDsZiel(u){
+    if(!bbDsLaeuft())return null;
+    const S=bbDs, d=S.d, W=S.W, ort=d.c.ort;
+    const n=d.nachbild;
+    if(n&&d.t<n.bis&&(u===n.a||u===n.b))return {x:u.x, y:u.y, tempo:0};
+    const px=(p)=>({x:p.x*BK_FIBA.mx, y:p.y*BK_FIBA.my, tempo:W.tempo});
+    const s=dsSzeneVon(d,u);
+    if(s){
+      if(s.art==="hilfe")return {x:u.x, y:u.y, tempo:0};
+      const o=ort(u), v=s.a===u?s.b:s.a, g=ort(v);
+      if(s.art==="abschirmen"&&s.schuetzt){
+        const h=ort(s.schuetzt), an=ort(s.b), dx=an.x-h.x, dy=an.y-h.y, l=Math.hypot(dx,dy)||1;
+        const m={x:h.x+dx/l*W.schutzM, y:h.y+dy/l*W.schutzM};
+        return px(u===s.a?m:{x:m.x+dx/l*W.abstandM, y:m.y+dy/l*W.abstandM});
+      }
+      if(!s.mitte){ const a=ort(s.a), b=ort(s.b); s.mitte={x:(a.x+b.x)/2, y:(a.y+b.y)/2}; s.vz=Math.sign((a.x-b.x)*BB_DS_QUER.x+(a.y-b.y)*BB_DS_QUER.y)||-1; }
+      const vz=(u===s.a?s.vz:-s.vz)*(s.art==="duell"?W.duellAbstandM:W.abstandM)/2;
+      return px({x:s.mitte.x+BB_DS_QUER.x*vz, y:s.mitte.y+BB_DS_QUER.y*vz});
+    }
+    if(dsBenommen(d,u)>0)return {x:u.x, y:u.y, tempo:0};
+    if(u.hatBall)return null;
+    if(dsErwartet(d,u))return {x:u.x, y:u.y, tempo:0};
+    const w=dsWunsch(d,u);
+    if(!w)return null;
+    if(w.art==="schutz"){
+      const g=ort(w.gegner), h=ort(w.hinter), dx=h.x-g.x, dy=h.y-g.y, l=Math.hypot(dx,dy)||1, m=Math.min(W.schutzM,l);
+      return px({x:g.x+dx/l*m, y:g.y+dy/l*m});
+    }
+    return px(w.punkt);
+  }
+  // Lesesonden und Messhebel.
+  function sondenBasketballDs(){ return {
+    basketballDirtySport:(an,werte)=>{ BB_DS_EXPLIZIT=an==null?null:!!an; BB_DS_PROBE=werte||null; bbDs=null; },
+    basketballDirtySportStand:()=>{
+      if(!bbDs)return null;
+      const d=bbDs.d, n=(art)=>bbDs.log.filter(e=>e.art===art).length;
+      return {t:d.t, stoesse:n("tackling"), rangeleien:n("rangelei"), duelle:d.duelle, rettungen:n("rettung"), hilfen:n("hilfe")+n("aufhelfen"),
+        karten:d.karten.map(k=>({...k})), ermahnungen:[...d.figuren.values()].reduce((s,f)=>s+f.z.ermahnt,0),
+        szenen:d.szenen.map(s=>({art:s.art, a:s.a.n, b:s.b.n, t:s.t, dauer:s.dauer, abstandM:s.abstandM})),
+        verhindert:Object.fromEntries(bbDs.liste.filter(u=>bbDsBonus(u)>0).map(u=>[u.n,Math.round(bbDsBonus(u)*100)/100])),
+        ereignisse:bbDs.log.map(e=>({...e}))};
     }
   }; }
   // ZUSATZ JE DISZIPLIN, rechts an die Restzeit angehaengt (Bauplan-Tabelle Abschnitt 3).
@@ -79776,6 +80035,8 @@
     return null;
   }
   function bbIsoPose(u){
+    const P=bbDsPose(u);
+    if(P)return P.pose==="tod"||P.sturz?{sturz:true,kipp:P.kipp!=null?P.kipp:Math.min(1,(P.seit||0)/0.35),seite:P.seite,ds:P}:P.pose==="angriff"&&P.zu?{angriff:P.zu,ds:P}:{ds:P};
     const l=bbIsoLage();
     if(!l||!l.b)return null;
     if(u===l.a)return {angriff:l.b};
@@ -79803,7 +80064,7 @@
   }
   function bbIsoStellung(u){
     const d=bbIsoDunkStand();
-    return d&&d.u===u?{x:d.x,y:d.y}:null;
+    return d&&d.u===u?{x:d.x,y:d.y}:bbDsStellung(u);
   }
   const bbIsoReb=new WeakMap();   // Figur -> {n,t0}: Sprung beim Rebound (Zaehler gestiegen)
   function bbIsoSprungMeter(u){
@@ -79880,6 +80141,137 @@
     }};
   }
 
+  // ---- Streit im Bild (34-05, nur Anzeige): Posen, Tafel, Kamera, Korb waehrend eines Duells. Bauform wie Hockey (61-32-hockey). --------
+  const BB_DS_NACH=new WeakMap();   // Nachbild des Duells -> Uhr beim ersten Bild (fuer den letzten Schlag)
+  let BB_DS_KARTEN=null;
+  const bbDsBild=()=>bbDsLaeuft()&&!done&&!BD?bbDs.d:null;
+  function bbDsSeit(n,d){ let t=BB_DS_NACH.get(n); if(t==null){ t=d.t; BB_DS_NACH.set(n,t); } return d.t-t; }
+  const bbDsFallSeite=(u,gegner)=>{ const a=feldIsoBildPunkte.find(o=>o.u===gegner), b=feldIsoBildPunkte.find(o=>o.u===u); return a&&b&&a.px>b.px?-1:1; };
+  function bbDsPose(u){
+    const d=bbDsBild(); if(!d)return null;
+    const n=d.nachbild;
+    if(n&&d.t<n.bis&&(u===n.a||u===n.b)){
+      const t=bbDsSeit(n,d), gegner=u===n.a?n.b:n.a;
+      if(u===n.sieger)return {pose:t<0.55?"angriff":"steh", prog:Math.min(0.999,t/0.55), seit:t, zu:gegner, vor:t<0.55?0.3*Math.sin(Math.PI*t/0.55):0};
+      if(t<0.3)return {pose:"treffer", prog:t/0.8, seit:t, zu:gegner, vor:0};
+      return {pose:"tod", seit:t-0.3, zu:gegner, vor:0, sturz:true, kipp:Math.min(1,(t-0.3)/0.35), seite:bbDsFallSeite(u,gegner)};
+    }
+    const P=dsPose(d,u), s=dsSzeneVon(d,u);
+    if(P&&s&&s.art==="rangelei"){ const x=(s.t%0.55)/0.55, w=Math.sin(Math.PI*x); return {...P, vor:P.pose==="angriff"?0.28*w:-0.22*w, zittern:P.pose==="treffer"?1.8:0}; }
+    if(P&&s&&s.art==="tackling"&&s.sitzt&&s.b===u)return {...P, sturz:true, kipp:Math.min(1,Math.max(0,(s.t-0.25)/0.3)), seite:bbDsFallSeite(u,s.a)};
+    return P&&(P.zu||P.geste||P.pose==="tod")&&P.pose!=="walk"?P:null;
+  }
+  const bbDsDuellPaar=()=>{ const d=bbDsBild(); if(!d)return null; const s=dsGross(d); if(s)return [s.a,s.b]; const n=d.nachbild; return n&&d.t<n.bis?[n.a,n.b]:null; };
+  // KORB WAEHREND DES STREITS: die Rechnung laeuft weiter, die Kamera bleibt auf den beiden. Der Korb kommt nur als Band.
+  function bbDsKorbFrisch(){
+    const d=bbDsBild(); if(!d||!(dsGross(d)||dsZoff(d)||d.szenen.length||d.helfer.length||(d.nachbild&&d.t<d.nachbild.bis)||dsGesteJetzt(d)))return null;
+    const e=bkFx.length?bkFx[bkFx.length-1]:null;
+    return e&&e.art==="treffer"&&bkAnzeigeUhr>=e.t0&&bkAnzeigeUhr-e.t0<2?e:null;
+  }
+  // NAH BEIEINANDER (nur Anzeige): gerechnet stehen die beiden bis zu 2 m auseinander; im Bild stehen sie auf Schlagweite, sonst gingen Schlaege ins Leere.
+  const BB_DS_NAH=new WeakMap();   // Figur -> {w, x, y}: wie weit sie schon herangerueckt ist
+  let BB_DS_KR=null;
+  function bbDsNahPaar(){
+    const f=bbDsFokus(); if(!f||f.geste)return null;
+    if(f.duell||f.streit)return f.teil;
+    const d=bbDsBild(), s=d.szenen.find(x=>x.art==="rangelei"||x.art==="tackling"); return s?[s.a,s.b]:null;
+  }
+  function bbDsStellung(u){
+    let n=BB_DS_NAH.get(u);
+    const paar=bbDsBild()&&BB_DS_KR?bbDsNahPaar():null, drin=!!paar&&paar.includes(u);
+    if(!n&&!drin)return null;
+    if(!n){ n={w:0,x:u.x,y:u.y}; BB_DS_NAH.set(u,n); }
+    if(drin){
+      const v=paar[0]===u?paar[1]:paar[0], m=BB_DS_KR.m, q=BB_DS_QUER;
+      const mx=(u.x+v.x)/2, my=(u.y+v.y)/2, vz=Math.sign((u.x-v.x)*q.x+(u.y-v.y)*q.y)||(paar[0]===u?-1:1);
+      const jePx=Math.abs(m[0]*q.x+m[2]*q.y)||1, halb=BB_DS_NAH_PX*BB_DS_KR.fig/2/jePx;
+      n.x=mx+q.x*vz*halb; n.y=my+q.y*vz*halb; n.w=Math.min(1,n.w+0.16);
+    } else { n.w-=0.12; if(n.w<=0){ BB_DS_NAH.delete(u); return null; } }
+    return {x:u.x+(n.x-u.x)*n.w, y:u.y+(n.y-u.y)*n.w};
+  }
+  const BB_DS_NAH_PX=44, BB_DS_GROSS=1.25;   // Abstand Mitte zu Mitte je Figurenmass; Zuschlag auf die Figur, solange die Kamera bei den beiden ist
+  function bbDsFokus(){
+    const d=bbDsBild(); if(!d)return null;
+    const paar=bbDsDuellPaar(); if(paar)return {duell:true, teil:paar};
+    const z=dsZoff(d); if(z)return {duell:false, streit:true, teil:[z.a,z.b]};
+    const s=d.szenen.find(x=>x.art!=="hilfe");
+    if(s)return {duell:false, teil:s.schuetzt?[s.a,s.b,s.schuetzt]:[s.a,s.b]};
+    const h=d.helfer[0]; if(h)return {duell:false, teil:[h.u,h.opfer,h.gegen]};
+    const g=dsGesteJetzt(d); return g?{duell:false, geste:true, teil:[g.u]}:null;
+  }
+  const bbDsBlass=(u)=>{ const f=bbDsFokus(); return !!f&&!f.teil.includes(u)&&(f.streit?0.2:true); };
+  const bbDsBleibtStehen=(u)=>{ const f=bbDsFokus(); return !!f&&f.teil.includes(u); };
+  const bbDsZoom=()=>{ const f=bbDsFokus(); return !f?1:f.duell?2.7:f.streit?2.7:f.geste?1.5:2; };
+  const bbDsPlatz=()=>bbDsFokus()?1.6:1;
+  const bbDsPaarAbstand=()=>{ const f=bbDsFokus(); return !f?46:f.duell||f.streit?54:50; };
+  const bbDsTempo=()=>bbDsFokus()?7:0;
+  const bbDsBlickFest=(u)=>{ const P=bbDsPose(u); return P&&P.zu?P.zu:null; };
+  // Die Figur selbst: Schlag- oder Treffer-Bilder. Wer mit Bogen oder Zauber kaempft, rempelt (seine Angriffs-Bilder schiessen).
+  function bbDsFigur(kr,u,px,py,zeichnen){
+    BB_DS_KR=kr;
+    const P=bbDsPose(u), n=BB_DS_NAH.get(u);
+    if(n){ ctx.save(); ctx.translate(px,py); const g=1+(BB_DS_GROSS-1)*n.w; ctx.scale(g,g); ctx.translate(-px,-py); }
+    try{ bbDsFigurPose(kr,u,P,zeichnen); } finally{ if(n)ctx.restore(); }
+  }
+  function bbDsFigurPose(kr,u,P,zeichnen){
+    if(!P){ zeichnen(); return; }
+    const alt={art:u.vizArt, prog:u.vizArtProg, down:u.down};
+    let art=P.pose==="angriff"||P.pose==="treffer"?P.pose:null, prog=P.prog!=null?P.prog:Math.min(0.999,(P.seit||0)/0.6), hub=0, vor=P.vor||0;
+    if(art==="angriff"&&isiDsRempler(u)){ art=null; hub=5*Math.sin(Math.PI*Math.min(1,prog)); vor+=0.2*Math.sin(Math.PI*Math.min(1,prog)); }
+    ctx.save();
+    if(P.zu&&(vor||P.zittern)){
+      const q=feldIsoBildPunkte.find(o=>o.u===u), z=feldIsoBildPunkte.find(o=>o.u===P.zu);
+      if(q&&z){ const l=Math.hypot(z.px-q.px,z.py-q.py)||1, weit=vor*kr.T*kr.mx; ctx.translate((z.px-q.px)/l*weit+Math.sin(bbDs.d.t*46)*(P.zittern||0),(z.py-q.py)/l*weit); }
+    }
+    if(hub)ctx.translate(0,-hub);
+    if(art){ u.vizArt=art; u.vizArtProg=Math.max(0,Math.min(0.999,prog)); }
+    u.down=false;
+    try{ zeichnen(); }
+    finally{ ctx.restore(); u.down=alt.down; if(alt.art===undefined)delete u.vizArt; else u.vizArt=alt.art; if(alt.prog===undefined)delete u.vizArtProg; else u.vizArtProg=alt.prog; }
+  }
+  function bbDsAnzeige(d){
+    const n=d.nachbild, rest=(k,a,b,p,leer)=>new Map([a,b].map(u=>[u,u===leer?0:Math.max(0.1,1-(1-k.get(u))*(1+1.6*p))]));
+    return {...d,
+      szenen:d.szenen.filter(s=>s.art==="duell"||DS_FRUST_SZENEN.includes(s.art)).map(s=>s.art!=="duell"?s:{...s,kraft:rest(s.kraft,s.a,s.b,Math.min(1,s.schlaege.length/s.anzahl),null)}),
+      nachbild:n&&{...n, kraft:rest(n.kraft,n.a,n.b,1,bbDsSeit(n,d)>=0.3?(n.sieger===n.a?n.b:n.a):null)}};
+  }
+  function bbDsKorbBand(e,d){
+    const seite=e.links?1:0, z=[...fsZuege].reverse().find(x=>x.art==="treffer"&&x.seite===seite&&!x.freiwurf), px=Math.round(H*0.034), y=dsGross(d)||dsZoff(d)||d.nachbild&&d.t<d.nachbild.bis?H*0.86:H*0.17;
+    const text="KORB während "+(dsGross(d)||d.nachbild&&d.t<d.nachbild.bis?"des Duells":dsZoff(d)?"des Streits":"des Zweikampfs")+(z&&z.spieler?"  ·  "+z.spieler.n:"")+"  ·  "+fsPunkte[0]+":"+fsPunkte[1];
+    ctx.save(); ctx.font="700 "+px+"px 'Barlow Condensed',sans-serif";
+    const w=ctx.measureText(text).width+px*1.6;
+    dsKasten(ctx,(W-w)/2,y-px,w,px*2,px*0.35,DS_BILD.grund,css(seite?"--away":"--home"),3);
+    dsSchrift(ctx,text,W/2,y+1,px,"#fff"); ctx.restore();
+  }
+  function bbDsMarken(kr,punkte){
+    const d=bbDsBild(); if(!d)return;
+    if(!BB_DS_KARTEN)BB_DS_KARTEN={gelb:engineBild("../sprites/dirty-sport/karte-gelb.png"), rot:engineBild("../sprites/dirty-sport/karte-rot.png")};
+    const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
+    const schirm=(u)=>{ const p=punkte.find(q=>q.u===u), b=p?[p.px,p.py]:kernPunkt(kr,u.x,u.y); return {x:b[0], y:b[1], h:kr.fig*74}; };
+    const korb=bbDsKorbFrisch();
+    if(korb)bbDsKorbBand(korb,d);
+    const bild=bbDsAnzeige(d);
+    dsZeichne(ctx,bild,{w:W,h:H*1.45,schirm,farbe:(u)=>bbIsoFarbe(u.side),oben:H*0.11/1.45,spruchOben:H*0.11,tafel:true,karten:{gelb:ok(BB_DS_KARTEN.gelb),rot:ok(BB_DS_KARTEN.rot)}});
+    for(const s of d.szenen){
+      if(s.art==="duell"){
+        const l=s.schlaege[s.schlaege.length-1];
+        if(l&&l.trifft&&s.t-l.t>=0&&s.t-l.t<0.3){ const z=schirm(l.an), v=schirm(l.von); dsStrahlen(ctx,z.x+(v.x-z.x)*0.35,z.y-z.h*0.6,z.h*0.55,(s.t-l.t)/0.3); }
+      }
+      const a=schirm(s.a), b=schirm(s.b), x=(a.x+b.x)/2, mitte=(a.y+b.y)/2-a.h*0.55, oben=Math.min(a.y-a.h,b.y-b.h)-18;
+      if(s.art==="tackling"){
+        const k=s.t/s.dauer; if(k<0.45)dsStrahlen(ctx,x,mitte,a.h*0.55,k/0.45);
+        dsSchildchen(ctx,s.sitzt?(s.dreckig?"ELLBOGEN!":"SCHUBS!"):"HÄLT STAND",x,oben,"#ffd34d",19);
+      } else if(s.art==="rangelei"){
+        dsStrahlen(ctx,x,mitte,a.h*0.45,(s.t%0.55)/0.55);
+        dsSchildchen(ctx,"GERANGEL",x,oben,"#ffd34d",19);
+      } else if(s.art==="abschirmen"&&s.schuetzt){
+        const h=schirm(s.schuetzt);
+        if(s.t<0.5)dsStrahlen(ctx,x,mitte,a.h*0.6,s.t/0.5);
+        dsSchildchen(ctx,s.a.n+(s.t<0.9?" geht dazwischen":" blockt ab!"),x,Math.max(a.y,b.y,h.y)+48,"#ffd34d",19);
+      }
+    }
+  }
+
   // ---- Zuoberst: vordere Ringe, Passweg, Ausrufe, Puste, Fokus, Teamfouls ------------------------------------------------------
   function bbIsoWort(x,y,text,farbe,gross){
     ctx.font="800 "+(gross||17)+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
@@ -79950,12 +80342,17 @@
         ctx.fillStyle=bonus?"#ff6a5a":bbIsoFarbe(seite); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(txt,p[0],p[1]+0.5);
       }
     }
+    bbDsMarken(kr,punkte);
     ctx.restore();
   }
 
   // ---- Kamera: folgt dem Ball, zeigt meist die Haelfte mit dem angegriffenen Korb --------------------------------------------
   const BB_ISO_NAEHE=6.5;   // Meter um den Ball, die immer im Bild sind
   function bbIsoPassen(){
+    // Streit: die Kamera gehoert den Beteiligten.
+    const f0=bbDsFokus();
+    if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell||f0.streit?22:45;
+      return f0.teil.map(u=>[u.x,u.y]).concat([[x-r,y],[x+r,y],[x-r*0.7,y-r*0.7],[x+r*0.7,y+r*0.7]]); }
     // Vor dem Anpfiff: die ganze Halle mit beiden Koerben
     if(fsT<0.6&&!done)return bbIsoAlle().map(u=>[u.x,u.y]).concat([[W*0.06,60],[W*0.94,60],[W*0.06,H-60],[W*0.94,H-60]]);
     const fl=fsLive&&fsLive.ball.flug, seite=fsLive&&fsLive.amBall!=null?fsLive.amBall:0, kx=korbXVon(seite);
@@ -79975,7 +80372,9 @@
     mass:()=>({mx:1/BK_FIBA.mx, my:1/BK_FIBA.my}),
     passen:bbIsoPassen,
     hintergrund:bbIsoHintergrund, boden:bbIsoBoden, dinge:bbIsoDinge, ball:bbIsoBall, pose:bbIsoPose, stellung:bbIsoStellung,
-    sprung:bbIsoSprung, blick:bbIsoBlick, schild:bbIsoSchild, marken:bbIsoMarken
+    sprung:bbIsoSprung, blick:bbIsoBlick, schild:bbIsoSchild, marken:bbIsoMarken,
+    zoom:bbDsZoom, blass:bbDsBlass, platz:bbDsPlatz, bleibt:bbDsBleibtStehen, paarAbstand:bbDsPaarAbstand, tempo:bbDsTempo, blickFest:bbDsBlickFest, figur:bbDsFigur,
+    uhr:()=>fsT+(bbDsLaeuft()?bbDs.stand:0)
   });
   // </hash-aus>
   // <hash-aus> BASKETBALL-DREIER ISO (23.12.): der Dreier-Shootout auf der Feld-Iso-Buehne (61-30); reine Anzeige aus BD (32-02), kein rr(), zaehlt nicht zum Motor-Hash.
@@ -120657,6 +121056,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ...sondenHockey(),
     ...sondenHockeyDs(),
     ...sondenFootballDs(),
+    ...sondenBasketballDs(),
     // FRUST IM EIGENEN TEAM (20-09): Messhebel (null = wie der Stempel) und was im zuletzt gebauten Spiel ausgebrochen ist.
     frustErzwingen:(an)=>{ DSF_EXPLIZIT=an==null?null:!!an; },
     frustStand:()=>dsFrustStand(),

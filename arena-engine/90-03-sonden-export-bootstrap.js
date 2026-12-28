@@ -862,6 +862,7 @@
     ...sondenHockey(),
     ...sondenHockeyDs(),
     ...sondenFootballDs(),
+    ...sondenBasketballDs(),
     // FRUST IM EIGENEN TEAM (20-09): Messhebel (null = wie der Stempel) und was im zuletzt gebauten Spiel ausgebrochen ist.
     frustErzwingen:(an)=>{ DSF_EXPLIZIT=an==null?null:!!an; },
     frustStand:()=>dsFrustStand(),

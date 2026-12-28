@@ -707,6 +707,7 @@
       if(u.pusteMax>0)tempoMul*=pusteFaktor(u,FB().puste.tempoMin);
       // HOCKEY DIRTY SPORT (34-04): wer im Streit steckt oder hinfaehrt, hat genau dieses eine Ziel.
       if(hkDs&&istHockey()){ const z=hkDsZiel(u); if(z){ zx=z.x; zy=z.y; tempoMul=z.tempo; } }
+      if(bbDs){ const z=bbDsZiel(u); if(z){ zx=z.x; zy=z.y; tempoMul=z.tempo; } }   // 34-05
       const tempoPx=(230+(u.LAUFTEMPO-50)*0.70)*tempoMul*(u.hatBall?dribbelFaktor:1)
         *(FELD_SKALA?feldTempoSkala():1); // Feldmassstab (SPACING-MODUL), sonst exakt 1 -> unveraendert
       const dx=zx-u.x, dy=zy-u.y, distZiel=Math.hypot(dx,dy);
@@ -782,7 +783,8 @@
     // halb abgelaufene Frist ein. Der Schiedsrichter zaehlt aus genau diesem Grund in dt
     // statt in fsT (s. fsSchiri).
     if(fsLive.phase==="freiwurf"){
-      stepFreiwurfPhase(dt);
+      if(bbDsAn())bbDsTakt(dt);   // 34-05: Gerangel nach dem Pfiff
+      if(!bbDsHalt(dt))stepFreiwurfPhase(dt);
       bewegeSchiri(dt);
       bewegeSpielerLive(dt);
       return;
@@ -795,6 +797,7 @@
     // nach Spielende (`done`-Zweig oben) — hier zeitlich begrenzt statt endgueltig.
     if(fsLive.phase==="viertelpause"){
       if(hkDs)hkDsPause(); // 34-04
+      if(bbDs)bbDsPause(); // 34-05
       fsLive.viertelpause.t+=dt;
       bewegeSpielerLive(dt);
       if(fsLive.viertelpause.t>=fsLive.viertelpause.dauer){
@@ -812,6 +815,7 @@
     if(fbDsHaelt()){ fbDsHaltSchritt(dt); return; }   // 33-04: Streit nach dem Pfiff, die Uhr steht
     fsT+=dt;
     if(hkDsAn()&&istHockey()&&!HS)hkDsTakt(dt); // HOCKEY DIRTY SPORT (34-04)
+    if(bbDsAn()&&!done&&fsT<(spieldauerVon(feldspielDisc)||SPIELDAUER_BASKETBALL)){ bbDsTakt(dt); if(fsLive.phase!=="laufend"){ bewegeSpielerLive(dt); return; } } // BASKETBALL DIRTY SPORT (34-05)
     if(fsT>=(spieldauerVon(feldspielDisc)||SPIELDAUER_BASKETBALL)){ done=true; fsAktuell=null; fsBall={sichtbar:false,x:0,y:0};
       // Opus-Review-Fund (30.08.): toter Code entfernt — dieser Zweig ist nur erreichbar,
       // wenn fsLive.phase bereits "laufend" ist (der "freiwurf"-Zweig direkt darueber
@@ -953,6 +957,7 @@
         const beideSeiten=nah.some(u=>u.side===0)&&nah.some(u=>u.side===1);
         const duell=anBande&&beideSeiten;
         fsLive.reboundKampf={t:0,dauer:duell?HK_BANDENDUELL_DAUER:(nah.length>1?0.55:0.40),duell}; // PLATZHALTER
+        if(bbDs&&beideSeiten)bbDsRebound(nah);   // 34-05: Ellbogen unterm Korb
         if(duell)feedRoutine(f.vonSeite,"Zweikampf an der Bande — sie kämpfen um den Puck!");
         else if(nah.length>1)feedRoutine(f.vonSeite,"Kampf um den "+art.wortRebound+"!");
       }
@@ -960,7 +965,7 @@
         fsLive.reboundKampf.t+=dt;
         if(!nah.length){ fsLive.reboundKampf=null; } // Ball wieder ausser jeder Reichweite gerollt
         else if(fsLive.reboundKampf.t>=fsLive.reboundKampf.dauer){
-          const jetzt=[...FSTEAM[0],...FSTEAM[1]].filter(u=>dist(u,f)<GREIF_REICHWEITE&&!hkDsGebunden(u));
+          const jetzt=[...FSTEAM[0],...FSTEAM[1]].filter(u=>dist(u,f)<GREIF_REICHWEITE&&!fsDsGebunden(u));
           let kandidaten=jetzt.length?jetzt:nah;
           // WETTLAUF UM DEN LOSEN PUCK (Hockey), Begruendung bei PUCK_LAUF_FENSTER.
           // `ankunft` bleibt ausserhalb von Hockey null, dann ist das Gewicht unten
@@ -1111,13 +1116,13 @@
         const stealReichweite=feldspielDisc==="basketball"?BK_STEAL_REICHWEITE:STEAL_REICHWEITE;
         for(const v of deckerAlle){
           if(fsLive.ball.traeger!==traeger)break;
-          if(v.stealCd<=0&&dist(v,traeger)<stealReichweite&&!hkDsGebunden(v))versucheSteal(v,traeger,art);
+          if(v.stealCd<=0&&dist(v,traeger)<stealReichweite&&!fsDsGebunden(v))versucheSteal(v,traeger,art);
         }
         // BASKETBALL-REGEL "DEFENSE" (B3): wer gerade hilft (Hilfe-Fenster, v. a. die Help Defense), greift am Ball mit zu.
         if(bbR&&bbR.hilfeSteal)for(const v of FSTEAM[1-traeger.side]){
           if(fsLive.ball.traeger!==traeger)break;
           if(v.deckt===traeger||!(v.hilfeBis>fsT))continue;
-          if(v.stealCd<=0&&dist(v,traeger)<stealReichweite)versucheSteal(v,traeger,art);
+          if(v.stealCd<=0&&dist(v,traeger)<stealReichweite&&!bbDsGebunden(v))versucheSteal(v,traeger,art);
         }
       }
     }

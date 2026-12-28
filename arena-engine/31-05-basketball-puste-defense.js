@@ -331,7 +331,8 @@
 
   // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Basketball-Zweig aus feldspielWert() (33-01), Aufruf dort als
   // `if((dId||feldspielDisc)==="basketball")return feldspielWertBasketball(u);`. Rumpf unveraendert, kein rr().
-  function feldspielWertBasketball(u){
+  function feldspielWertBasketball(u){ return feldspielWertBasketballOhneStreit(u)+bbDsBonus(u); }   // Verhindertes durch Stoeren und Beschuetzen (34-05), ohne Umschlag 0
+  function feldspielWertBasketballOhneStreit(u){
     // FELDKORB-PUNKTE HALB ALS xP GEBUCHT (K3-Analog zu Hockeys `punkte*1.5+xg*1.5`
     // oben, docs/design/basketball-k3.md): Basketball hat exakt dasselbe Vor-K3-Muster
     // wie Hockey — Saisonzahl hoch (0,923), Einzelspiel niedrig (0,757), also eine
