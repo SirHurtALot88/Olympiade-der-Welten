@@ -22,6 +22,7 @@
  *     npx tsx scripts/pruefe-saisonwechsel-stempel.ts stempel <saveId>
  */
 import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
+import { auslandPreisGleichFuer } from "@/lib/resolve/ausland-preis-gleich";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 
@@ -468,6 +469,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
     z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
+    z("auslandPreisGleich", "auslandPreisGleich", auslandPreisGleichFuer(gs, md)),
     z("moralLeistung", "moralLeistung", moralLeistungFuer(gs, md)),
     z("kiVerkaufLeistung", "kiVerkaufLeistung", kiVerkaufLeistungFuer(gs, md)),
     z("weltBoerse", "weltBoerse", weltBoerseFuer(gs, md)),

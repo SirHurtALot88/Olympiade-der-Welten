@@ -50,6 +50,9 @@ import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from 
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
+import { auslandPreisGleichFuer } from "@/lib/resolve/ausland-preis-gleich";
+import { verkaeuferPreis } from "@/lib/market/angebot-preis";
+import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
 import { auslandsPreisFuer } from "@/lib/resolve/auslands-preis";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
@@ -211,11 +214,14 @@ export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngeb
   const kader = gameState.rosters.filter((r) => r.teamId === angebot.teamId).map((r) => mw(r.playerId) ?? 0).sort((a, b) => b - a);
   const rang = kader.filter((wert) => wert > angebot.mw).length + 1;
   const team = gameState.teams.find((t) => t.teamId === angebot.teamId);
+  // AUSLAND_PREIS_GLEICH: der Verkaeufer rechnet wie gegenueber einem Liga-Klub (Mindestkader, Aufschlag fuer Leistungstraeger).
+  const gleich = auslandPreisGleichFuer(gameState) === "neu" ? ligaForderung(gameState, angebot.teamId, eintrag, rang) : null;
+  if (gleich === "gesperrt") return "ablehnen";
   // Wer sonst abloesefrei ginge oder wen die Kasse braucht, wird immer abgegeben; alle anderen nur, wenn sich der Ersatz lohnt.
   if (eintrag.contractLength <= 1 && angebot.fenster !== "wechsel") return "annehmen";
   if ((team?.cash ?? 0) < 0) return "annehmen";
   if (!kiErsatzLohnt(gameState, angebot.teamId, angebot.playerId, angebot.betrag)) return "ablehnen";
-  if (rang > 6) return "annehmen";
+  if (rang > 6 && gleich == null) return "annehmen";
   const basis = (angebot.preisRegel === "neu" ? auslandsKiAnnahmeSchwelle(angebot.mw, vkWegAktivFuer(gameState)) : 1.4 * angebot.mw) * vertragsLageFaktor(gameState, eintrag);
   // VERKAEUFER_WICHTIGKEIT: auch gegen das Ausland haelt der Klub wichtige Spieler fester, gedeckelt, damit ein hohes (nachgelegtes) Gebot sie noch bekommt.
   const faktor = verkaeuferWichtigkeitAktivFuer(gameState) && !istGelistet(gameState, angebot.teamId, eintrag.id) ? (wichtigkeitFuer(gameState, { verkaeuferTeamId: angebot.teamId, playerId: eintrag.playerId, willAbgeben: istFreigegeben(gameState, eintrag) })?.faktor ?? 1) : 1;
@@ -223,7 +229,22 @@ export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngeb
   // KI_MARKT_LISTE: wer selbst anbietet, verlangt auch vom Ausland hoechstens seinen Preis (abzueglich der Abwaegung).
   const preisschild = ausgeschriebenerPreis(gameState, angebot.teamId, eintrag.playerId);
   if (preisschild != null && kiMarktListeAktivFuer(gameState)) schwelle = Math.min(schwelle, listenAnnahmeAb(gameState, angebot.teamId, eintrag.playerId, preisschild));
+  // Nie leichter zu haben als bisher, mit der Regel aber auch nie billiger als in der Liga; ueber die Obergrenze verlangt keiner.
+  if (gleich != null) schwelle = begrenzeForderung(gameState, Math.max(schwelle, gleich), angebot.mw);
   return angebot.betrag >= schwelle ? "annehmen" : "ablehnen";
+}
+
+/**
+ * AUSLAND_PREIS_GLEICH: was derselbe Klub fuer diesen Spieler von einem Liga-Klub verlangt (`verkaeuferPreis`, eine Preisrechnung).
+ * `"gesperrt"` = in der Liga gaebe er ihn auch nicht her (Mindestkader, Sperre). `null` = kein Aufschlag: ueberzaehlig, gelistet,
+ * zur Abgabe freigegeben oder weder Stammkraft noch unter den besten sechs.
+ */
+function ligaForderung(gameState: GameState, teamId: string, eintrag: RosterEntry, rang: number): number | "gesperrt" | null {
+  const preis = verkaeuferPreis(gameState, teamId, eintrag.playerId, null, null, null, false, verkaeuferWichtigkeitAktivFuer(gameState));
+  if (!preis.ok) return preis.grund === "vertrag_endet" || preis.grund === "kein_preis" ? null : "gesperrt";
+  if (istGelistet(gameState, teamId, eintrag.id) || istFreigegeben(gameState, eintrag)) return null;
+  const stufe = preis.wichtigkeit?.stufe;
+  return rang <= 6 || stufe === "leistungstraeger" || stufe === "stamm" ? preis.richtpreis : null;
 }
 
 type KlubKontext = {

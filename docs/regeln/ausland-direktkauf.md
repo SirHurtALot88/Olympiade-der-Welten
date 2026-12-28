@@ -42,6 +42,18 @@
 - **Preis vorher fragen** gilt auch beim Auslandsklub (wie bei uns, `ki-marktrunden.md`), auch in den Kaufrunden im Sommer.
 - Kein Kaufzwang, keine Quote, kein Deckel. Laufende Spiele schalten erst beim Saisonwechsel um; Rückweg `OLY_GEMEINSAMER_MARKT=alt`.
 
+## Gleicher Preis für Ausland und Liga (Stempel `auslandPreisGleich`, 28.12.)
+
+**Chris, 28.12.:** „Wir hatten doch gesagt, die Regeln gelten für alle, auch im Ausland.“
+
+- **Befund:** ein Liga-Klub zahlt für Stammkräfte den Aufschlag der Wichtigkeit (bis zur Obergrenze, `verhandlung.md`). Gegenüber dem Ausland zählte dieser Aufschlag höchstens
+  1,15-fach, und ab Platz 7 nach Marktwert nahm die KI jedes Angebot.
+- **Neu:** für Stammkräfte, Leistungsträger und die besten sechs nach Marktwert verlangt die KI (und ein delegiertes Team) vom Ausland mindestens denselben Preis wie von
+  einem Liga-Klub (`verkaeuferPreis`), nie über die Obergrenze. Der Mindestkader gilt für alle Spieler wie in der Liga.
+- **Unverändert:** auslaufender Vertrag und Kasse im Minus (dann geht er wie bisher), gelistete, freigegebene und überzählige Spieler. Was das Ausland höchstens bietet
+  (Regel „Ausland zahlt höchstens den Marktwert“, `schatten-welt.md`), bleibt. Kein Verkaufsverbot, keine Quote.
+- Laufende Spiele schalten erst beim Saisonwechsel um; Rückweg `OLY_AUSLAND_PREIS_GLEICH=alt`.
+
 ## Noch nicht gebaut
 
 - Einigung mit dem Spieler vor Vertragsende ohne Ablöse (eigener Bau).
