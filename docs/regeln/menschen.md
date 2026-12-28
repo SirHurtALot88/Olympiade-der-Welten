@@ -268,3 +268,16 @@ Nicht gebaut: „Er hat recht“-Antwort, Sündenbock-Verbindung, Wechselwunsch 
 ## Teil `zwei-ja` (28.12.)
 
 Wechsel und Verlängerung brauchen Ja von Spieler und Klub. Regeltext in `docs/regeln/zwei-ja.md`.
+
+## Teil `wiedersehen` (Schritt 10a, 28.12.)
+
+Chris, 28.12.: Wiedersehen mit dem alten Klub ja, im Streit gegangen = besonders heiß. Zahlen sind Vorschläge und ungemessen
+(`WIEDERSEHEN` in `lib/klub/wiedersehen.ts`). Nachrüstbar, Rückweg `OLY_MENSCHEN_AUS=wiedersehen`.
+
+- **Begegnung:** ein Spieler trifft laut Spielplan auf einen Klub, den er verlassen hat (Verkauf, Auflösung, Vertragsende).
+- **Im Streit:** Abgang wegen Wort, Spielzeit oder Stimmung (bis drei Saisons) oder `klubBuch` ab −12. Er bekommt für diesen
+  Spieltag Form +10 und Moral +6, die Kabine des alten Klubs Form +2 und Moral +1 (einmal je Begegnung).
+- **Im Guten** (`klubBuch` ab +12): nur eine Geste in der Zeitung. **Sonst:** nichts.
+- Keine Extrapunkte, nichts wird gespeichert. Die Zugabe steckt nur in den Prozenten (`formMoralSignalMitWiedersehen`);
+  gespeicherte Form und Moral ändern sich nicht. Arena, Quick-Sim, Einsatzliste und KI lesen dieselbe Funktion.
+- **Zeitung:** K06, höchstens eine Geschichte je Ausgabe, der größte Streit gewinnt; vom Grund steht nichts da.

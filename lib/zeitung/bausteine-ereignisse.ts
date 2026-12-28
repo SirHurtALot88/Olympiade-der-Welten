@@ -13,6 +13,8 @@
  */
 import { ansageEintraege, ansageErgebnis } from "@/lib/ansage/ansage";
 import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
+import { WIEDERSEHEN_TEIL, wiedersehenLage } from "@/lib/klub/wiedersehen";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
@@ -433,8 +435,112 @@ function k05Revanche({ lage }: Umfeld): Kandidat[] {
   return [];
 }
 
+/** Wie ein Reporter es sagen würde: gebeugtes Verb und Rest, aus dem Platz im Feld. Gedruckt wird keine Platzziffer. */
+function tagesleistung(lage: Lage, a: Auftritt, er: string | null): { v: string; rest: Text } {
+  const im = lage.saison.disziplinName(a.disziplinId).im;
+  const anteil = a.platz / Math.max(1, feldGroesse(lage, a.disziplinId));
+  if (a.platz === 1) return er ? { v: "war", rest: satz`${im} ${er === "er" ? "der" : "die"} Beste des Tages` } : { v: "lieferte", rest: satz`${im} die beste Leistung des Tages` };
+  if (anteil <= 0.1) return { v: "gehörte", rest: satz`${im} zu den Besten` };
+  if (anteil <= 0.35) return { v: "zeigte", rest: satz`${im} eine starke Leistung` };
+  if (anteil <= 0.65) return { v: "kam", rest: satz`${im} nicht über das Mittelfeld hinaus` };
+  return { v: "erwischte", rest: satz`${im} einen schwachen Tag` };
+}
+
+/**
+ * K06 mit Teil `wiedersehen` (`lib/klub/wiedersehen.ts`): höchstens eine Geschichte je Ausgabe, der größte Streit gewinnt; ohne
+ * Streit die Geste dessen, der im Guten ging. Vom Grund steht nichts da (Moral und Zusagen bleiben privat).
+ */
+function k06Wiedersehen({ lage, eigene }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  if (!menschenTeilAktiv(gs, WIEDERSEHEN_TEIL, lage.tag.matchdayId)) return [];
+  const faelle = lage.tag.paarungen
+    .flatMap((paarung) =>
+      lage.tag.alleAuftritte
+        .filter((a) => a.platz >= 1 && (a.klubId === paarung.a || a.klubId === paarung.b) && eigene(a.klubId) && lage.saison.klubs.has(a.klubId))
+        .flatMap((a) => {
+          const daheim = a.klubId === paarung.a;
+          const gegnerId = daheim ? paarung.b : paarung.a;
+          const alt = wiedersehenLage(gs, a.spielerId, gegnerId, lage.nr);
+          return alt ? [{ a, gegnerId, ...alt, eigenPunkte: daheim ? paarung.punkteA : paarung.punkteB, gegenPunkte: daheim ? paarung.punkteB : paarung.punkteA }] : [];
+        }),
+    )
+    .sort((x, y) => Number(y.art === "streit") - Number(x.art === "streit") || y.staerke - x.staerke || x.a.platz - y.a.platz || x.a.spielerId.localeCompare(y.a.spielerId));
+  for (const f of faelle) {
+    const P = lage.saison.spieler(f.a.spielerId);
+    if (!P) continue;
+    const K = klub(lage, f.a.klubId);
+    const G = klub(lage, f.gegnerId);
+    const streit = f.art === "streit";
+    const l = tagesleistung(lage, f.a, P.er);
+    const gut = f.a.platz / Math.max(1, feldGroesse(lage, f.a.disziplinId)) <= 0.35;
+    const stand = satz`${zahl(Math.max(f.eigenPunkte, f.gegenPunkte))}:${zahl(Math.min(f.eigenPunkte, f.gegenPunkte))}`;
+    const duell =
+      f.eigenPunkte > f.gegenPunkte
+        ? gut
+          ? satz`Das Duell ging mit ${stand} an ${K.akk}.`
+          : satz`Das Duell ging trotzdem mit ${stand} an ${K.akk}.`
+        : f.eigenPunkte < f.gegenPunkte
+          ? gut
+            ? satz`Das Duell ging trotzdem mit ${stand} an ${G.akk}.`
+            : satz`Auch das Duell ging mit ${stand} an ${G.akk}.`
+          : satz`Am Ende trennte man sich ${stand}.`;
+    return [
+      {
+        z: "K06",
+        rubrik: streit ? "Alte Rechnung" : "Alte Bekannte",
+        plaetze: ["C", "E", "G"],
+        punkte: streit ? 66 : 46,
+        ereignis: true,
+        klubs: [K.id, G.id],
+        spieler: [P.id],
+        baue: () => ({
+          titel: streit
+            ? lage.w("K06s", [
+                satz`Dicke Luft beim Wiedersehen.`,
+                satz`${P.n} hatte noch eine Rechnung offen.`,
+                satz`Kein Händedruck für die alten Kollegen.`,
+                satz`Wiedersehen mit Funkenflug.`,
+                satz`${P.n} wollte es allen zeigen.`,
+              ])
+            : lage.w("K06g", [satz`Handschlag unter alten Kollegen.`, satz`Ein Wiedersehen mit Respekt.`, satz`${P.n} trifft alte Freunde.`]),
+          // Ein Absatz aus drei Sätzen.
+          text: [(streit
+            ? [
+                lage.w("K06sa", [
+                  satz`${P.n} hatte ${G.akk} im Unfrieden verlassen.`,
+                  satz`Als ${P.n} ${G.akk} verließ, blieb kein gutes Wort zurück.`,
+                  satz`Zwischen ${P.n} und ${G.dat} ist seit dem Abschied nichts vergessen.`,
+                ]),
+                lage.w("K06sb", [
+                  satz` Beim Wiedersehen ${l.v} ${P.erOderName} ${l.rest}. `,
+                  satz` Für ${K.akk} ${l.v} ${P.erOderName} nun ${l.rest}. `,
+                ]),
+                duell,
+              ].flat()
+            : [
+                lage.w("K06ga", [
+                  satz`${P.n} hatte ${G.akk} damals im Guten verlassen.`,
+                  satz`An die Zeit ${G.bei} denkt ${P.n} gern zurück.`,
+                ]),
+                lage.w("K06gb", [
+                  satz` Vor dem Spiel gab es Handschläge und ein paar warme Worte, danach ${l.v} ${P.erOderName} ${l.rest}. `,
+                  satz` Man klopfte sich kurz auf die Schulter, dann ${l.v} ${P.erOderName} ${l.rest}. `,
+                ]),
+                duell,
+              ]).flat()],
+          bild: P.bild,
+        }),
+      },
+    ];
+  }
+  return [];
+}
+
 /** K06: vorne gelandet, und der Gegner des Klubs ist der alte Arbeitgeber. */
-function k06AlterKlub({ lage, eigene }: Umfeld): Kandidat[] {
+function k06AlterKlub(umfeld: Umfeld): Kandidat[] {
+  const wiedersehen = k06Wiedersehen(umfeld);
+  if (wiedersehen.length) return wiedersehen;
+  const { lage, eigene } = umfeld;
   const gs = lage.saison.gameState;
   const spieltagNr = (matchdayId: string) => gs.season.matchdayIds.indexOf(matchdayId) + 1;
   const frueherBei = (spielerId: string, klubId: string) =>
