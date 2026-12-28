@@ -196,7 +196,7 @@ export function AssistentinKarte(props: {
                     {a.klub} bietet {preis(a.betrag)}, Marktwert {preis(a.marktwert)}
                   </small>
                 </span>
-                {tisch ? (
+                {tisch && !a.ausland ? (
                   <button type="button" onClick={() => oeffneAngebotsTisch({ angebotId: a.angebotId })}>
                     Ansehen
                   </button>
