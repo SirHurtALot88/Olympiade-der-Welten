@@ -13,7 +13,7 @@ import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { persoenlichkeitVon } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { bucheBeziehungPaar } from "@/lib/beziehungen/spieler-beziehungen";
-import { ereignisEintraege } from "@/lib/ereignisse/buch";
+import { ereignisEintraege, istMerkliste } from "@/lib/ereignisse/buch";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import {
@@ -188,7 +188,7 @@ export function wortDesKlubs(gameState: GameState, teamId: string): number | nul
   };
   let netto = 0;
   for (const e of ereignisEintraege(gameState)) {
-    if (e.teamId !== teamId) continue;
+    if (e.teamId !== teamId || istMerkliste(e.zusage)) continue;
     if (e.zusage?.status === "gebrochen") netto -= gewicht(e.seasonId);
     else if (e.zusage?.status === "gehalten") netto += gewicht(e.seasonId);
   }

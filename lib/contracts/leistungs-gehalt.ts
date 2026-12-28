@@ -86,8 +86,15 @@ const GRUENDE: Record<LagePunkt["key"], [(pr: Pr) => string, (pr: Pr) => string]
   laeuftAus: [(pr) => `${pr.sein("")} Vertrag ausläuft`, (pr) => `${pr.sein("")} Vertrag ausläuft`],
 };
 
-/** Die zwei bis drei staerksten Gruende in ganzen Saetzen, `null` ohne nennenswerte Gruende. */
-export function lageSatz(lage: Lage, pr: Pr): string | null {
+const gezeigt = (betrag: number) => Math.round(betrag * 10);
+
+/**
+ * Die zwei bis drei staerksten Gruende in ganzen Saetzen, `null` ohne nennenswerte Gruende. Mit `forderung` (das angezeigte Gehalt samt
+ * Faktor) auch `null`, wenn sich der Betrag durch die Lage auf eine Nachkommastelle nicht aendert: sonst hiesse es „verlangt mehr“ bei 3,0 auf 3,0.
+ */
+export function lageSatz(lage: Lage, pr: Pr, forderung?: number | null): string | null {
+  const talentSatz = `Als junges Talent geht ${pr.er} nicht unter den Marktpreis.`;
+  if (forderung != null && gezeigt(forderung) === gezeigt(forderung / lage.faktor)) return lage.boden ? talentSatz : null;
   let teile = lage.punkte.filter((p) => Math.abs(p.wert) >= LEISTUNGS_GEHALT.grundAb).slice(0, 3);
   if (lage.faktor < LEISTUNGS_GEHALT.deutlichWeniger && !lage.boden && !teile.some((p) => p.wert < 0)) teile = [...teile.slice(0, 2), ...lage.punkte.filter((p) => p.wert < 0).slice(0, 1)];
   if (teile.length === 0) return null;
@@ -96,7 +103,7 @@ export function lageSatz(lage: Lage, pr: Pr): string | null {
   const runter = teile.filter((p) => p.wert < 0).map((p) => GRUENDE[p.key][1](pr));
   const mehr = hoch.length ? `${pr.Er} verlangt mehr, weil ${reihe(hoch)}.` : "";
   const nach = lage.boden
-    ? `Als junges Talent geht ${pr.er} nicht unter den Marktpreis.`
+    ? talentSatz
     : runter.length
       ? `${mehr ? `Allerdings gibt ${pr.er} auch nach` : `${pr.Er} gibt nach`}, weil ${reihe(runter)}.`
       : "";

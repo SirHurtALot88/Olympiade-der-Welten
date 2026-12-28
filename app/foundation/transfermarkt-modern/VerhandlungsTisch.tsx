@@ -351,7 +351,6 @@ export default function VerhandlungsTisch(props: TischProps) {
   const gameState = useFoundationStateOptional()?.gameState ?? null;
   const vkWeg = vkWegAktivFuer(gameState);
   const lage = leistungsGehaltLageFuer(gameState, playerId);
-  const lageBegruendung = lage ? lageSatz(lage, pr) : null;
   const [laenge, setLaenge] = useState<number | null>(null);
   const [form, setForm] = useState<ContractShape | null>(null);
   const [gehalt, setGehalt] = useState<number | null>(null);
@@ -465,6 +464,7 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Der Fit wirkt wirklich auf die Verhandlung (Wechselwille, Forderung): die Punkte stehen im Vorschau-Aufschlüssel `team_fit`.
   const fitPunkte = (neg.negotiationScoreBreakdown ?? []).find((e) => e.key === "team_fit")?.points ?? null;
   const forderung = neg.expectedSalary ?? null;
+  const lageBegruendung = lage ? lageSatz(lage, pr, forderung) : null;
   const angebot = angebotAmTisch({ manuell, gehalt, angeboten: neg.offeredSalary ?? null, forderung });
   // Vorzeitig unterschreibt niemand unter dem heutigen Gehalt: steht die Forderung dort, gibt es keinen Laufzeit-Nachlass zu zeigen.
   const amBoden = Boolean(stand?.frueh) && forderung != null && props.aktuellesGehalt != null && Math.abs(forderung - props.aktuellesGehalt) <= 0.02;
