@@ -8,6 +8,9 @@ describe("Artikelmerkmale für eBay", () => {
     expect(spracheVonCode("RA03-EN052")).toBe("Englisch");
     expect(spracheVonCode("MP24-FR001")).toBe("Französisch");
     expect(spracheVonCode("Quatsch")).toBeNull();
+    expect(spracheVonCode("LEDD-DEA21")).toBe("Deutsch");
+    expect(spracheVonCode("SHVI-DESE3")).toBe("Deutsch");
+    expect(spracheVonCode("IOC-SE1")).toBeNull();
   });
 
   it("Set-Name und Monsterdaten aus YGOPRODeck, Zauber ohne ATK/DEF", () => {

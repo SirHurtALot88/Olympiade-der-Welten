@@ -18,6 +18,7 @@ const nichtEingeloggt = () => NextResponse.json({ ok: false, error: "nicht_einge
 export async function GET(request: Request, kontext: Kontext) {
   const zugriff = await kartenZugriff();
   if (!zugriff) return nichtEingeloggt();
+  if (zugriff.rolle === "spieler") return NextResponse.json({ ok: false, error: "nur_spielleitung" }, { status: 403 });
   const { id } = await kontext.params;
   const datei = audioDatei(zugriff.sammlung, id);
   if (!datei) return NextResponse.json({ ok: false, error: "nicht_gefunden" }, { status: 404 });
@@ -43,6 +44,7 @@ export async function GET(request: Request, kontext: Kontext) {
 export async function PUT(request: Request, kontext: Kontext) {
   const zugriff = await kartenZugriff();
   if (!zugriff) return nichtEingeloggt();
+  if (zugriff.rolle === "spieler") return NextResponse.json({ ok: false, error: "nur_spielleitung" }, { status: 403 });
   const { id } = await kontext.params;
   if (!istGueltigeAudioId(id)) return NextResponse.json({ ok: false, error: "ungueltige_id" }, { status: 400 });
   try {
@@ -60,6 +62,7 @@ export async function PUT(request: Request, kontext: Kontext) {
 export async function DELETE(_request: Request, kontext: Kontext) {
   const zugriff = await kartenZugriff();
   if (!zugriff) return nichtEingeloggt();
+  if (zugriff.rolle === "spieler") return NextResponse.json({ ok: false, error: "nur_spielleitung" }, { status: 403 });
   const { id } = await kontext.params;
   return NextResponse.json({ ok: true, geloescht: loescheAudio(zugriff.sammlung, id) });
 }

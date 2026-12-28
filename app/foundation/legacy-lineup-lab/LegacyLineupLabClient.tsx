@@ -372,6 +372,7 @@ type LegacyLineupLabClientProps = {
     draft?: LegacyLineupDraft | null;
     saveVersion?: number | null;
     contentSignature?: string | null;
+    versionVorher?: number | null;
   }) => void;
   onFormCardPlanSaved?: (payload: {
     saveId: string;
@@ -4085,6 +4086,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         errors?: string[];
         error?: string;
         confirmationRequired?: boolean;
+        versionVorher?: number | null;
         commitment?: { hasFormCards: boolean; hasCaptain: boolean; isEmptyCommitment: boolean };
       };
 
@@ -4160,6 +4162,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         draft: payload.draft ?? null,
         saveVersion: payload.saveVersion ?? null,
         contentSignature: payload.contentSignature ?? null,
+        versionVorher: payload.versionVorher ?? null,
       });
       return true;
     } catch {

@@ -197,6 +197,21 @@ Läuft nur mit `dirtySport` im Canyon-Format; ohne den Stempel bitgleich. Der Ke
 - **Immer nur eine Szene**, höchstens 6 je Rennen, Ruhe dazwischen. Kamera nah, alle anderen hinter einem dunklen Schleier, Tafel über den Köpfen mit Ausgang.
 - Keine Gutschrift für Helfer in der Zielzeit (die Rangfolge bleibt die Glockenzeit).
 
+## Ausweichen und Davonlaufen (28.12., `arena-engine/20-07`, `dsAusweichArt`)
+
+Chris, 28.12.: „wenn er es mitbekommt, dass jemand ankommt und chargt und ihn tackeln will, gibt es natürlich auch eine Chance auszuweichen. Also es ist nicht einfach so, dass er tanky sein muss […] er kann vielleicht auch dodgen oder ist generell schnell genug wegzurennen“.
+
+- **Bemerken:** vor allem Awareness. Von hinten (dreckiger Stoß) viel schwerer, angeschlagen schwerer.
+- **Antwort:** Davonlaufen (deutlich schneller und gerade ohne Streitlust: Speed) oder zur Seite ausweichen (Dexterity und Speed gegen die des Angreifers). Sonst wie bisher: Stoß sitzt oder er hält stand.
+- **Folge:** der Angreifer läuft ins Leere und fängt sich erst wieder (`stolperS`), der andere verliert nichts. Keine Impact-Gutschrift. Karten für den Versuch wie bisher.
+- **Stempel** `seasonState.ausweichen` (`lib/resolve/ausweichen.ts`, Rückweg `OLY_AUSWEICHEN=alt`): neue Spiele ab Saison 1, laufende mit Streit-Regel ab dem nächsten Saisonwechsel. Der Stempel merkt sich die Disziplinen; eine neu angeschlossene kommt dort mit der nächsten Saison.
+- **Angeschlossen: Hockey** (`AUSWEICHEN_DISZIPLINEN`, Stecker `c.ausweichen`, Bewegung in `34-04`). Weitere Disziplinen brauchen beides: den Stecker und eine sichtbare Bewegung ins Leere. Zahlen (`DS.weich`) sind Startwerte.
+- **Bild (nach Sichtung 28.12.):** erst fährt der Angreifer bis auf Berührung heran (in Rechnung und Bild), dann springt bzw. spurtet der andere weg, der Angreifer rutscht gekippt vorbei. Das Wort kommt erst danach, über dem Entwischten, gut eine Sekunde. In Szenen ohne Treffer keine Angriffs-Bilder (Bogenschützen rempeln), Kamera nah, die Torwarte dürfen dabei aus dem Bild.
+- Messung 28.12. (rho in einem Spiel, n=8, vier Saatströme, mit/ohne): 6 gegen 6 0,79 / 0,78, 3 gegen 3 0,82 / 0,81; in 24 Spielen 136 Stöße, 28 ausgewichen, 4 entwischt. Pp nicht gemessen.
+- **Puste (Chris, 28.12.: „dass der Angreifer dann auch ein bisschen Puste verliert“):** kurz nach dem Sprung ruft der Kern `c.puste(u,anteil)`: ins Leere 0,15 vom Vorrat, ausgewichen 0,05, davongelaufen 0,07 (`DS.weich`). Die Puste-Leiste im Hockey wirkt allein nicht aufs Spiel (`30-04`, `tempoMin` 1), deshalb ist man dort zusätzlich außer Atem: Tempo 0,7 für 27 s je Anteil 1 (rund 4 s bzw. 1,4 bis 1,9 s). Eine neue Disziplin braucht Stecker `puste` und eine spürbare Folge. Gleicher Stempel wie das Ausweichen.
+- Messung mit Puste (n=8, vier Saatströme): 6 gegen 6 0,79, 3 gegen 3 0,81; in 24 Spielen 133 Stöße mit wie ohne Ausweichen.
+- Sonde `__arena.hockeyAusweichen(an)`.
+
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)
 
 Chris, 27.12.: „wenn jemand gut spielt, aber der Rest vom Team nicht und man denkt, boah, ich könnte das hier gewinnen, aber wegen euch …“.
@@ -235,6 +250,14 @@ Läuft nur mit `dirtySport`; ohne den Umschlag ist die Rechnung bitgleich.
 - **Szenen je Spiel** (30 Spiele): 6 gegen 6 rund 1,7 Stöße, 0,8 Rangeleien, 0,8 Duelle, 0,3 Klaus, 3,7 Rettungen, 1,4 Karten; 3 gegen 3 rund 3,8 / 1,0 / 0,6 / 0,07 / 2,3 / 1,3.
 - **Kader-Eintrag:** die Bühne legt keine Rohdaten in `kontaktSpielerMap` ab. Der Anschluss sucht den Spieler deshalb im Kader (`SQUAD`/`OPP`), sonst gelten Charakter und Attribute nicht.
 - Sonden `__arena.wettessenDirtySport(an, werte)` und `wettessenDirtySportStand()`.
+
+## Streit kostet Zeit (28.12., Stempel `streitZeit`)
+
+Chris, 28.12.: „Wenn sich leute bei diszis prügeln verlieren sie auf jeden fall etwas zeit“, „Außer es ist grad pause“. Zu den Rennen: „Sprint mit Remplern oder von der Strecke stoßen, sowas ist ja in Ordnung … aber nicht diese Duellprügeleien, … weil die würden ja beide sehr viel Zeit kosten.“
+
+- **Wettessen:** vorher machte verlorene Zeit den Teller oft nur später leer. Jetzt sammelt sie sich je Gang an, bis sie einen Teller kostet; in der Gang-Pause verfällt der Rest. Neue Spiele ab Saison 1, laufende ab dem nächsten Saisonwechsel; Rückweg `OLY_STREIT_ZEIT=alt`, Notbremse `alt-sofort`.
+- **Pausen kosten nichts** (Football nach dem Pfiff, Basketball bei stehender Uhr, Wartende bei Showcase, Eiskunstlauf, Schach).
+- **Rennen:** Rempler und Von-der-Strecke-Stoßen bleiben. Duellprügeleien (beide bleiben stehen) gibt es in Zeitfahren, Sprint und Staffel nicht und sollen dort nicht angeschlossen werden.
 
 ## Noch nicht gebaut
 

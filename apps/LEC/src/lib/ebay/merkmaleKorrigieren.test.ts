@@ -116,3 +116,21 @@ describe("Karte über den Namen finden (Code unbekannt)", () => {
     expect(s.soll!.find((m) => m.name === "Kartennummer")!.werte).toEqual(["SDP-G001"]);
   });
 });
+
+describe("Fragezeichen-Werte", () => {
+  it("setzt keinen Angriff -1", () => {
+    const k: KatalogLeicht = { namen: new Map([["RA05-EN033", { en: "Slifer", de: "Slifer der Himmelsdrache" }]]), details: new Map([["RA05-EN033", { set: "x", kartentyp: "Effect Monster", attribut: "DIVINE", monstertyp: "Divine-Beast", stufe: 10, atk: -1, def: -1 }]]) };
+    const s = sollMerkmale({ titel: "Yu-Gi-Oh! RA05-DE033 Slifer der Himmelsdrache Ultra Rare NM 1st", ist: [], referenz, katalog: k });
+    expect(s.soll!.find((m) => m.name === "Angriffsschaden/Stärke")).toBeUndefined();
+  });
+});
+
+describe("Englische Sonderauflage am Foto", () => {
+  it("nimmt den englischen Namen und Sprache Englisch", () => {
+    const k: KatalogLeicht = { namen: new Map([["IOC-EN001", { en: "Gemini Elf", de: "Elfenzwillinge" }]]), details: new Map([["IOC-EN001", { set: "x", kartentyp: "Effect Monster", attribut: "EARTH", monstertyp: "Spellcaster", stufe: 4, atk: 1900, def: 900 }]]) };
+    const s = sollMerkmale({ titel: "Yu-Gi-Oh! IOC-SE1 Gemini Elf Ultra Rare NM", ist: [], referenz, katalog: k, foto: { name: "Gemini Elf", englisch: true } });
+    const m = Object.fromEntries(s.soll!.map((q) => [q.name, q.werte]));
+    expect(m.Kartenname).toEqual(["Gemini Elf"]);
+    expect(m.Sprache).toEqual(["Englisch"]);
+  });
+});

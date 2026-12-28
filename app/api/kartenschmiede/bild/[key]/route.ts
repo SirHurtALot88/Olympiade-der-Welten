@@ -8,7 +8,10 @@ import { beispielBild } from "@/lib/kartenschmiede/seite";
 
 /** Beispielbilder der Kartenschmiede, einzeln und dauerhaft zwischenspeicherbar (statt als Base64 in jeder Seite). */
 export async function GET(_request: Request, kontext: { params: Promise<{ key: string }> }) {
-  if ((await kartenZugriff()) === null) return new NextResponse(null, { status: 401 });
+  const zugriff = await kartenZugriff();
+  if (zugriff === null) return new NextResponse(null, { status: 401 });
+  // Die Beispielbilder gehören zu den Gegner-Vorlagen: nur Spielleitung
+  if (zugriff.rolle === "spieler") return new NextResponse(null, { status: 403 });
   const { key } = await kontext.params;
   const bild = beispielBild(key);
   if (!bild) return new NextResponse(null, { status: 404 });

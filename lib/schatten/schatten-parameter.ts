@@ -184,6 +184,8 @@ export const AUSLAND_LUECKE_VON = 0.8;
 export const AUSLAND_LUECKE_BIS = 1.0;
 /** Stempel `auslandsMarktpreis` (Chris 24.12.): so viel ueber dem Marktwert zahlt das Ausland hoechstens, und nur bei echter Kaderluecke. */
 export const AUSLAND_LUECKE_AUFSCHLAG_MAX = 0.2;
+/** Stempel `auslandPreisGleich` (Chris 28.12.): fuer Stammkraefte und die besten sechs bietet ein Klub, der sie braucht, bis zu diesem Vielfachen des Marktwerts. */
+export const AUSLAND_STAMM_HOECHSTGEBOT = 1.6;
 /** KI-Teams nehmen an, wenn der Preis um diesen Anteil der Spanne ueber dem MW liegt (alt: fest 1,4 × MW). */
 export const AUSLAND_KI_ANNAHME_ANTEIL = 0.6;
 

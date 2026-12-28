@@ -233,15 +233,39 @@ lec_app_lokal_bauen() {
 }
 
 # Rueckgabe: 0 = fertig, 2 = Image noch nicht in GHCR (spaeter erneut), 3 = kein Zugriff auf das Paket, 1 = Fehler.
+lec_app_gesund() {
+  # Bis zu 90 s auf /api/health im Container warten (curl steckt im Image, s. apps/LEC/Dockerfile).
+  local i
+  for i in $(seq 1 30); do
+    if compose exec -T lec-app curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1; then return 0; fi
+    sleep 3
+  done
+  return 1
+}
+
 lec_app_aus_ghcr() {
   local tag="sha-${LEC_SOLL}" ausgabe
   if ! ausgabe="$(timeout 240 docker pull "${LEC_IMAGE_REPO}:${tag}" 2>&1)"; then
     if grep -q -i -E 'denied|unauthorized' <<<"$ausgabe"; then return 3; fi
     return 2
   fi
+  # WAECHTER (28.12.2026, Chris: schneller pruefen, aber Stabilitaet halten): das bisher laufende Image merken. Startet
+  # das neue nicht sauber (/api/health nach 90 s nicht ok), geht lec-app sofort auf das alte zurueck; der Stand gilt als
+  # gescheitert (naechster Versuch in einer Stunde) und die alten sha-Tags bleiben liegen.
+  local vorher
+  vorher="$(docker image inspect -f '{{.Id}}' "${LEC_IMAGE_REPO}:main" 2>/dev/null || true)"
   # Compose kennt nur das Tag `main`: darauf zeigen lassen und den Container mit genau diesem Image neu erzeugen.
   docker tag "${LEC_IMAGE_REPO}:${tag}" "${LEC_IMAGE_REPO}:main" || return 1
   compose up -d --no-build --force-recreate lec-app || return 1
+  if ! lec_app_gesund; then
+    if [ -n "$vorher" ]; then
+      log "WAECHTER: lec-app ${tag} meldet sich nach 90 s nicht gesund -- zurueck auf das vorige Image."
+      docker tag "$vorher" "${LEC_IMAGE_REPO}:main" && compose up -d --no-build --force-recreate lec-app || true
+    else
+      log "WAECHTER: lec-app ${tag} meldet sich nach 90 s nicht gesund, kein voriges Image zum Zurueckgehen."
+    fi
+    return 1
+  fi
   docker images --format '{{.Repository}}:{{.Tag}}' "$LEC_IMAGE_REPO" | grep ':sha-' | grep -v ":${tag}\$" \
     | xargs -r docker rmi >/dev/null 2>&1 || true
   return 0

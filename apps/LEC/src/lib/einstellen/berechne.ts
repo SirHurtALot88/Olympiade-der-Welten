@@ -102,7 +102,9 @@ export async function berechneKarten(karten: KarteIn[]) {
     // Der Katalogname zum Code gilt (Chris 28.12.: „übernimm den Text wie vorgegeben, nicht wie auf dem Bild erkannt“). Der Fotoname bleibt nur, wenn der Katalog den Code nicht kennt.
     const fotoName = text(k.name);
     const katalogName = englisch ? namen?.en : namen?.de ?? namen?.en;
-    const name = katalogName || fotoName || "";
+    // Kennt der Katalog nur den englischen Namen, gilt der eingetragene (deutsche) Name, nicht der englische.
+    const nurEnglisch = !englisch && !!namen && !namen.de && !!namen.en;
+    const name = (nurEnglisch && fotoName && fotoName !== namen?.en ? fotoName : katalogName) || fotoName || "";
     if (!name) hinweise.push("Kartenname unbekannt: bitte vom Foto übernehmen.");
     const norm = (x: string) => x.toLowerCase().replace(/[^a-zäöüß0-9]/g, "");
     if (fotoName && katalogName && norm(fotoName) !== norm(katalogName) && !norm(katalogName).includes(norm(fotoName)) && !norm(fotoName).includes(norm(katalogName)))
@@ -226,7 +228,7 @@ export async function berechneKarten(karten: KarteIn[]) {
       },
       preis,
       alternativen: alt,
-      nameFehlt: !englisch && !!namen && !namen.de && !!namen.en,
+      nameFehlt: nurEnglisch && (!fotoName || fotoName === namen?.en),
       seltenheitUnsicher: alt.length > 1 && seltenheiten.length > 1,
       schonDa,
       hinweise,

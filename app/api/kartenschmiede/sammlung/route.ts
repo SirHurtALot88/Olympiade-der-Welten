@@ -12,6 +12,8 @@ import { bedarfJeMap, listeSammlung } from "@/lib/kartenschmiede/sammlung";
 export async function GET(request: Request) {
   const zugriff = await kartenZugriff();
   if (!zugriff) return NextResponse.json({ ok: false, error: "nicht_eingeloggt" }, { status: 401 });
+  // Die Sammlung zeigt, welche Gegner-Minis es gibt und wo sie vorkommen: nur Spielleitung
+  if (zugriff.rolle === "spieler") return NextResponse.json({ ok: false, error: "nur_spielleitung" }, { status: 403 });
   const minis = listeSammlung(zugriff.sammlung);
   const koerper = JSON.stringify({ ok: true, minis, bedarf: bedarfJeMap(minis) });
   const etag = `"${createHash("sha1").update(koerper).digest("hex").slice(0, 20)}"`;

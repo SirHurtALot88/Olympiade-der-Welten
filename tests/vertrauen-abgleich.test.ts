@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { GameState, TeamBoardConfidenceRecord } from "@/lib/data/olyDataTypes";
 
-const berechnet = vi.hoisted(() => ({ stand: {} as Record<string, unknown> }));
+// Die Rechnung ist hier ein Platzhalter, der sich ohne Änderung am Stand bewegt: ohne Merker (`vertrauen-merker.test.ts`).
+const berechnet = vi.hoisted(() => {
+  process.env.OLY_VERTRAUEN_MERKEN = "aus";
+  return { stand: {} as Record<string, unknown> };
+});
 vi.mock("@/lib/board/team-season-objectives-service", () => ({
   buildTeamObjectiveOverview: () => ({ boardConfidence: berechnet.stand }),
 }));

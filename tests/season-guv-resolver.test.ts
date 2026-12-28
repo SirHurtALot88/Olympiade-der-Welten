@@ -93,3 +93,16 @@ describe("season-guv-resolver: Transfer-Saldo zählt nicht in die GuV", () => {
     expect(transfersAOhne?.counted).toBe(false);
   });
 });
+
+describe("season-guv-resolver: Einschränkung auf einzelne Teams (Tempo, 28.12.)", () => {
+  it("liefert nur die gefragten Teams, mit genau derselben Zeile wie im Ligalauf", () => {
+    const gameState = buildTwoTeamGameState({});
+
+    const alle = resolveSeasonGuvByTeam(gameState, { ohneBoardziele: true });
+    for (const teamId of ["team-a", "team-b"]) {
+      const eins = resolveSeasonGuvByTeam(gameState, { ohneBoardziele: true, nurTeamIds: new Set([teamId]) });
+      expect([...eins.keys()]).toEqual([teamId]);
+      expect(eins.get(teamId)).toEqual(alle.get(teamId));
+    }
+  });
+});

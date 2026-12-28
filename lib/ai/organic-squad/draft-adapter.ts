@@ -25,6 +25,9 @@ import { projectCashFlow } from "@/lib/ai/organic-squad/cash-flow-forecast";
 import { classifyCompositionLane, deriveCompositionCounts } from "@/lib/ai/organic-squad/composition-plan";
 import { computeDisciplineNeeds, deriveNeedAxisWeights, ligaMittelfeld, type LageDisziplin } from "@/lib/ai/organic-squad/discipline-need";
 import { kiDraftPlanAktivFuer } from "@/lib/resolve/ki-draft-plan";
+import { draftAlterGewicht, draftAlterWerte } from "@/lib/ai/organic-squad/draft-alter";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { kiDraftAlterAktivFuer } from "@/lib/resolve/ki-draft-alter";
 import { getLeagueOf } from "@/lib/season/league-split";
 import {
   deriveLeagueSuperstarLicenses,
@@ -655,6 +658,11 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   // Stufe 3 (hart): der Vorstand gibt nur `nochFrei` zum Ausgeben (Ablosen + Jahresgehaelter) frei; das Geld bleibt auf dem Konto.
   const vorstand = berechneVorstandBudgetStand(input.gameState, input.team.teamId);
   const feeCap = vorstand.gedeckelt ? vorstand.investition.freiAbloese ?? vorstand.investition.frei : undefined;
+  // DRAFT_ALTER (28.12., Stempel `kiDraftAlter`): im Startdraft zaehlt, wie viele gute Jahre ein Spieler noch hat; gewichtet nach Klub-Charakter.
+  const alterGewicht =
+    imStartdraft && kiDraftAlterAktivFuer(input.gameState)
+      ? draftAlterGewicht({ ambition: input.identity?.ambition, ...resolveGmBias(input.gameState, input.team.teamId) })
+      : null;
   const bezahlbarBis = input.nurBezahlbareBewerten ? Math.min(ctx.cash, feeCap ?? Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY;
   const candidates = input.candidates
     .map((player) => {
@@ -675,9 +683,12 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
       const mitBekannt = mitKern && !teuer
         ? { ...bekannt, kernPlus: kernPlus(input.team.teamId, player, view.themeFit, kernBild), signaturWert: signaturWert(input.team.teamId, player, kernBild) }
         : bekannt;
-      if (!handgeldHinweis) return mitBekannt;
+      const alter = alterGewicht == null || teuer ? null : alterVonSpieler(input.gameState, player.id);
+      const mitAlter =
+        alter == null || alterGewicht == null ? mitBekannt : { ...mitBekannt, ...draftAlterWerte(alter, mitBekannt.potential, computePlayerQuality(mitBekannt, ctx.identityAxisWeights), alterGewicht) };
+      if (!handgeldHinweis) return mitAlter;
       const handgeld = handgeldFuerKauf(input.gameState, player, { jahresgehalt: mitAbschlag.salary, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG })?.betrag ?? 0;
-      return handgeld > 0 ? { ...mitBekannt, handgeld } : mitBekannt;
+      return handgeld > 0 ? { ...mitAlter, handgeld } : mitAlter;
     })
     .filter((view) => view.marketValue > 0);
   const salaryTotal = startingSquad.reduce((sum, view) => sum + view.salary, 0);

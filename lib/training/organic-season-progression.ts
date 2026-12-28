@@ -580,6 +580,22 @@ export function resolveTeamTrainingFocusBonusPct(gameState: GameState, playerId:
   return getSpecialistWingFocusBonusPct(getTeamFacilityState(gameState, rosterEntry.teamId));
 }
 
+/**
+ * GRUNDABBAU EINER GANZEN SAISON je Attribut (>= 0), derselbe Baustein wie die Buchung je Spieltag im Kader (`abbauJeSpieltag`: Grundabbau plus Marktwert-Druck, nach Luft zur
+ * Obergrenze gedaempft), ohne Alters-Fenster. Fuer Spieler, die nur einmal am Saisonende gerechnet werden (Auslandsklubs, Stempel `auslandEntwicklung`).
+ */
+export function grundAbbauSaison(gameState: GameState, player: Player): Partial<Record<PlayerGeneratorAttributeName, number>> {
+  const p = entwicklungsParameterFuer(gameState);
+  const druck = roundValue(softKneeMarketValueForRegression(getMarktwertForRegression(player)) * ORGANIC_MARKET_VALUE_PRESSURE_RATE, 3);
+  const basis = (p.abbauBasis + druck * p.abbauMarktwertSkala) * p.abbauSkala;
+  const record = resolvePlayerPotentialRecordForProgression({ gameState, player });
+  const abbau: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
+  for (const attribute of PROGRESSION_ATTRIBUTE_ORDER) {
+    abbau[attribute] = basis * (ORGANIC_REGRESSION_HEADROOM_MULTIPLIER[getAttributeHeadroom({ player, attribute, record }).state] ?? 1);
+  }
+  return abbau;
+}
+
 /** Marktwert für organische Regression — bewusst ohne MVS/displayMarketValue. */
 export function getMarktwertForRegression(player: Player) {
   const value = player.marketValue;

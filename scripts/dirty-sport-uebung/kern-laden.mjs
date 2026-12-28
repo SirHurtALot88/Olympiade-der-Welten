@@ -18,7 +18,7 @@ export const NAMEN = [
   "DS", "DS_BILD", "SOZ", "dsNeu", "dsFigur", "dsVon", "dsTakt", "dsGelegenheit", "dsNah", "dsSpannung", "dsReiz", "dsWille", "dsWunsch", "dsPose", "dsTyp",
   "dsStreitlust", "dsLust", "dsSzeneVon", "dsGebunden", "dsBenommen", "dsRaus", "dsBilanz", "dsZielWahl", "dsAngeschlagen", "dsChance",
   "DSF", "dsZoff", "dsErwartet", "dsAufgegeben", "dsAlleingang", "dsFrustFaktor", "dsLage", "dsPatzer", "dsFrustTakt",
-  "dsSchiri", "dsNaheBuehne", "dsKamera", "dsBuehnenbild", "dsZeichne", "dsAn", "chaSetzen", "kontaktProfil", "dsKarte", "dsZiel", "dsFrustMelde", "dsEignung", "dsTrick", "dsUrteil",
+  "dsSchiri", "dsAnstoss", "dsNaheBuehne", "dsKamera", "dsBuehnenbild", "dsZeichne", "dsAn", "chaSetzen", "kontaktProfil", "dsKarte", "dsZiel", "dsFrustMelde", "dsEignung", "dsTrick", "dsUrteil",
 ];
 
 export function kernQuelle() {
