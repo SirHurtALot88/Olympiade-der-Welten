@@ -15,25 +15,29 @@ const mittel=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
    mit vielen schwachen Filmen (Horror) wird also nicht bestraft, solange die Noten zur IMDb-Wertung passen. Dazu Schlagwörter (TMDB),
    Regie, Art. Häufigkeit zählt als Vorliebe („Lust“, 15 von 100 Punkten): wer viel Horror schaut, mag Horror.
    Ramona: bis 15 eigene Noten gilt Chris' Modell, mit breitem Unsicherheitsband (±25, schrumpft mit jeder Note). */
-const MIN_EIGEN=15;
-function personModell(bew,tags,feld){
-  const n=bew.length;
+const MIN_EIGEN=15,GEMEINSAM_GEWICHT=0.4;
+/* bew: Einträge { …Film, _v: Note, _w: Gewicht }. Chris: alle seine Noten mit Gewicht 1. Ramona: ihre eigenen mit 1, dazu Chris' Noten für Titel, die sie
+   nicht selbst bewertet hat, mit 0,4 (Chris 28.12.: die alten Noten sind meist gemeinsame, etwa 60 zu 40 für ihn). Ihre eigenen verschieben den Wert nach und nach. */
+const wm=(a,w)=>{let s=0,t=0;a.forEach((x,i)=>{s+=x*w[i];t+=w[i];});return t?s/t:null;};
+function personModell(bew,tags){
+  const n=bew.length,nw=bew.reduce((t,f)=>t+f._w,0);
   const xs=bew.filter(f=>f.ri!=null);
-  let a=n?mittel(bew.map(f=>f[feld])):6,b=0;
-  if(xs.length>=10){const mx=mittel(xs.map(f=>f.ri)),my=mittel(xs.map(f=>f[feld]));let sxx=0,sxy=0;xs.forEach(f=>{sxx+=(f.ri-mx)**2;sxy+=(f.ri-mx)*(f[feld]-my);});
+  const mv=wm(bew.map(f=>f._v),bew.map(f=>f._w))||6;
+  let a=mv,b=0;
+  if(xs.length>=10){const w=xs.map(f=>f._w),mx=wm(xs.map(f=>f.ri),w),my=wm(xs.map(f=>f._v),w);let sxx=0,sxy=0;xs.forEach(f=>{sxx+=f._w*(f.ri-mx)**2;sxy+=f._w*(f.ri-mx)*(f._v-my);});
     b=sxx?Math.max(0,Math.min(1.6,sxy/sxx)):0;a=my-b*mx;}
-  const lin=f=>f.ri!=null?a+b*f.ri:mittel(bew.map(x=>x[feld]))||6;
-  const res=f=>f[feld]-lin(f);
-  const gruppe=(schl,minN,k)=>{const m={};bew.forEach(f=>schl(f).forEach(x=>{(m[x]=m[x]||[]).push(res(f));}));
-    const out={};Object.entries(m).forEach(([x,r])=>{if(r.length>=minN)out[x]={e:mittel(r)*r.length/(r.length+k),n:r.length};});return out;};
+  const lin=f=>f.ri!=null?a+b*f.ri:mv;
+  const res=f=>f._v-lin(f);
+  const gruppe=(schl,minN,k)=>{const m={};bew.forEach(f=>schl(f).forEach(x=>{(m[x]=m[x]||[]).push([res(f),f._w]);}));
+    const out={};Object.entries(m).forEach(([x,r])=>{const t=r.reduce((u,y)=>u+y[1],0);if(t>=minN)out[x]={e:wm(r.map(y=>y[0]),r.map(y=>y[1]))*t/(t+k),n:t};});return out;};
   const genre=gruppe(f=>f.g,4,8),regie=gruppe(f=>f.d?f.d.split(',').map(x=>x.trim()):[],2,3),art=gruppe(f=>[f.typ],10,6);
   const kw=gruppe(f=>(tags[f.id]||[]).map(String),4,6);
-  const anteil={};bew.forEach(f=>f.g.forEach(g=>{anteil[g]=(anteil[g]||0)+1;}));
-  const lust=f=>f.g.length&&n?mittel(f.g.map(g=>Math.min(1,(anteil[g]||0)/n/0.3))):0.3;
+  const anteil={};bew.forEach(f=>f.g.forEach(g=>{anteil[g]=(anteil[g]||0)+f._w;}));
+  const lust=f=>f.g.length&&nw?mittel(f.g.map(g=>Math.min(1,(anteil[g]||0)/nw/0.3))):0.3;
   return {n,
     vorher(f,tk){
       /* Genres, die viel geschaut werden (ab 12 % der Titel, bei Chris z. B. Horror, Thriller, Drama), sind Vorliebe und keine Abwertung: ihr Noten-Schnitt fließt nicht in die Note ein */
-      const gs=f.g.filter(g=>(anteil[g]||0)/Math.max(1,n)<0.12).map(g=>genre[g]).filter(Boolean),rs=(f.d?f.d.split(',').map(x=>x.trim()):[]).map(d=>regie[d]).filter(Boolean);
+      const gs=f.g.filter(g=>(anteil[g]||0)/Math.max(1,nw)<0.12).map(g=>genre[g]).filter(Boolean),rs=(f.d?f.d.split(',').map(x=>x.trim()):[]).map(d=>regie[d]).filter(Boolean);
       const ks=(tk||[]).map(i=>({i,k:kw[String(i)]})).filter(x=>x.k).sort((p,q)=>Math.abs(q.k.e)-Math.abs(p.k.e)).slice(0,3);
       const eg=gs.length?mittel(gs.map(x=>x.e)):0,er=rs.length?mittel(rs.map(x=>x.e)):0,ek=Math.max(-1.5,Math.min(1.5,ks.reduce((t,x)=>t+x.k.e,0)));
       const ea=art[f.typ]?art[f.typ].e:0;
@@ -43,18 +47,18 @@ function personModell(bew,tags,feld){
 }
 function modell(liste,tags,namen){
   const bewC=liste.filter(f=>f.r!=null),bewR=liste.filter(f=>f.ra!=null);
-  const C=personModell(bewC.map(f=>Object.assign({},f)),tags,'r');
-  const R=bewR.length>=MIN_EIGEN?personModell(bewR,tags,'ra'):null;
+  const C=personModell(bewC.map(f=>Object.assign({},f,{_v:f.r,_w:1})),tags);
+  const R=personModell(liste.filter(f=>f.ra!=null||f.r!=null).map(f=>f.ra!=null?Object.assign({},f,{_v:f.ra,_w:1}):Object.assign({},f,{_v:f.r,_w:GEMEINSAM_GEWICHT})),tags);
   const kwName=i=>namen&&namen[String(i)]||null;
   const aus=(P,f,tk,eigen,nEig)=>{
     const v=P.vorher(f,tk),fit=Math.max(0,Math.min(100,Math.round((v.pred-3)/6*85+v.lust*15)));
-    const band=Math.round(25*Math.sqrt(MIN_EIGEN/(Math.max(0,nEig)+MIN_EIGEN)));
-    return {fit,pred:v.pred,band:eigen?Math.max(4,Math.round(band*0.5)):band,sicher:eigen,
+    const band=eigen?Math.max(4,Math.round(12.5*Math.sqrt(MIN_EIGEN/(nEig+MIN_EIGEN)))):Math.round(10+15*Math.sqrt(MIN_EIGEN/(nEig+MIN_EIGEN)));
+    return {fit,pred:v.pred,band,sicher:eigen,
       gruende:v.ks.map(x=>`${kwName(x.i)||'Schlagwort'} ${x.k.e>=0?'+':'−'}${Math.abs(x.k.e).toFixed(1).replace('.',',')}`)};};
   const hype=f=>{const v=f.v||0,sicht=Math.min(1,Math.log10(Math.max(10,v))/6.2);const alter=f.y?Math.max(0,1-(new Date().getFullYear()-f.y)/8):0.3;return Math.round(60*sicht+40*alter);};
   return {gesamt:mittel(bewC.map(f=>f.r))||6,nC:bewC.length,nR:bewR.length,
     chris:(f,tk)=>aus(C,f,tk,true,bewC.length),
-    ramona:(f,tk)=>R?aus(R,f,tk,true,bewR.length):aus(C,f,tk,false,bewR.length),
+    ramona:(f,tk)=>aus(R,f,tk,bewR.length>=MIN_EIGEN,bewR.length),
     hype};
 }
 const fitFarbe=v=>v>=70?'var(--green)':v>=50?'var(--gold)':'var(--red)';
