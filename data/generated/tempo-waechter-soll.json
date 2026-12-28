@@ -1,8 +1,9 @@
 {
   "hinweis": "Sollwerte des Tempo-Wächters. Nur bewusst ändern: node scripts/tempo/waechter/waechter.mjs --soll-schreiben --grund \"…\" (docs/regeln/tempo-waechter.md).",
   "geschrieben": "2026-12-28",
-  "grund": "Messung schickt wie der Browser die zuletzt erhaltene Stand-Kennung mit, dadurch auf jeder Maschine gleiche Antwortgrößen.",
+  "grund": "Sammelpaket 27, gewollt durch #3597: die Abgabe bestätigt sofort und rechnet den Spieltag danach voraus, deshalb beim Abgeben 4 statt 3 Speichervorgänge (nur diese drei Zählwerte geändert).",
   "fruehereGruende": [
+    "2026-12-28: Messung schickt wie der Browser die zuletzt erhaltene Stand-Kennung mit, dadurch auf jeder Maschine gleiche Antwortgrößen.",
     "2026-12-28: Erste Sollwerte, main a0719096, Spielstand vom 27.12. (Spieltag 13 und Saisonende).",
     "2026-12-28: Erste Sollwerte, main a0719096, Spielstand vom 27.12. (Spieltag 13 und Saisonende)."
   ],
@@ -60,9 +61,9 @@
         {
           "name": "Abgeben und festlegen",
           "gelesen": 0,
-          "geschrieben": 3,
-          "zeilen": 30,
-          "schreibBytes": 21514746,
+          "geschrieben": 4,
+          "zeilen": 40,
+          "schreibBytes": 28720288,
           "antwortBytes": 9833939
         },
         {
