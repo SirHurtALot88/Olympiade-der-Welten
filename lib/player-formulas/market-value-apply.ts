@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { materializeCalculatedEconomyForPlayers } from "@/lib/player-formulas/imported-player-economy";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 
 import {
@@ -20,6 +21,14 @@ export function buildRankTableMarketValueMap(gameState: GameState): Map<string, 
 
 export function applyRankTableMarketValuesToGameState(gameState: GameState): GameState {
   return applyMarketValueMapToGameState(gameState, buildRankTableMarketValueMap(gameState));
+}
+
+/**
+ * DER SAISONWECHSEL-SCHRITT (28.12.): Leistungswert UND Gehaltsforderung aller Spieler aus den jetzigen Werten. Danach stehen beide
+ * bis zum naechsten Saisonwechsel fest; das Laden rechnet sie nicht mehr nach.
+ */
+export function rechneSpielerWirtschaftNeu(gameState: GameState): GameState {
+  return syncRosterMarketValuesWithPlayerEconomy({ ...gameState, players: materializeCalculatedEconomyForPlayers(gameState.players) });
 }
 
 export function applyMarketValueMapToGameState(

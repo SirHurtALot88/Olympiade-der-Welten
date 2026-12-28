@@ -65,6 +65,8 @@
 .dwoche .dpre-bieter strong { font-size: 1.35em; color: var(--wo-gold); white-space: nowrap; }
 .dwoche .dpre-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; margin-top: 0.7em; }
 .dwoche .dpre-knoepfe .dwo-haupt { grid-column: 1 / -1; }
+.dwoche form.dpre-knoepfe .dwo-kn, .dwoche form.dpre-knoepfe .dpre-hinweis { grid-column: 1 / -1; margin: 0; }
+.dwoche .dpre-knoepfe input { grid-column: 1 / -1; width: 100%; padding: 0.55em 0.7em; font: inherit; font-size: 1.15em; text-align: right; color: inherit; background: rgba(0, 0, 0, 0.25); border: 1px solid currentColor; border-radius: 0.4em; }
 .dwoche .dpre-knoepfe.is-reihe { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dwoche .dpre-knoepfe.is-reihe .dwo-kn { font-size: 1em; padding: 0.55em 0.3em; }
 

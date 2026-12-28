@@ -1,4 +1,4 @@
-/** Die Spieltag-Buchung des Marktwerts rechnet mit dem Leistungswert aus den JETZIGEN Disziplinwerten, nicht mit dem vom letzten Laden (28.12.). */
+/** Die Spieltag-Buchung des Marktwerts rechnet mit dem Leistungswert aus den JETZIGEN Disziplinwerten, nicht mit dem gespeicherten (28.12.). */
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -27,7 +27,7 @@ function spielstand(neu: boolean): GameState {
 const zeile = (gs: GameState, id: string) => (gs.seasonState as unknown as { marktwertBuch: { werte: Record<string, number[]> } }).marktwertBuch.werte[id]!;
 
 describe("bucheMarktwertSpieltag", () => {
-  it("bucht wie ein frisch geladener Stand und laesst die Spieler unberuehrt", () => {
+  it("bucht mit den Werten von jetzt und laesst die Spieler unberuehrt", () => {
     const veraltet = spielstand(true);
     const werte = computeLeagueMarketValueMapFromPlayers(veraltet.players);
     const frisch = { ...veraltet, players: veraltet.players.map((p) => ({ ...p, marketValue: werte.get(p.id)! })) };

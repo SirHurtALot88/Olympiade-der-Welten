@@ -10,6 +10,7 @@ import { gespraechOffen, angebotBestaetigungFehlt } from "@/lib/market/abschluss
 import { auslandKlubName } from "@/lib/market/ausland-direktkauf";
 import { angebotGrundText, angebotLebt, angeboteDerSaison, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
 import { derbyGegner } from "@/lib/rivalries/derby";
+import { auslandsAngeboteFuerTeam } from "@/lib/schatten/auslands-lesen";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { pronomen } from "@/lib/text/pronomen";
 
@@ -215,7 +216,10 @@ export function marktBewegungen(gameState: GameState, teamId: string, runde: num
   }
 
   // 3. Gebote an mich. Das höchste steht schon groß daneben und zählt hier nur nachrangig.
-  const anMich = angebote.filter((a) => a.verkaeuferTeamId === teamId && a.status === "offen").sort((a, b) => b.betrag - a.betrag);
+  const vomAusland = auslandsAngeboteFuerTeam(gameState, teamId)
+    .filter((a) => a.status === "offen")
+    .map((a) => ({ id: a.id, playerId: a.playerId, kaeuferTeamId: a.kaeuferId, betrag: a.betrag }));
+  const anMich = [...angebote.filter((a) => a.verkaeuferTeamId === teamId && a.status === "offen"), ...vomAusland].sort((a, b) => b.betrag - a.betrag);
   const offenNachId = new Map(angebote.filter((a) => a.status === "offen" || a.status === "gegenforderung").map((a) => [a.id, a]));
   const nachgelegt = new Set<string>();
   const nachfassen = (gameState.seasonState.kiNachfassen ?? []).filter(
