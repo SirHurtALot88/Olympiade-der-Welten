@@ -30,7 +30,7 @@ Mit Saisonkalender (`saison-kalender.md`, Winterpause) läuft dieser letzte Ausw
 
 Befund an zwei Testsaisons: von 14 Auslandsverkäufen auslaufender Top-6 gingen 12 am Spieltag 3 weg (0,67 × Marktwert), bevor die KI ab Spieltag 4 zum ersten Mal gefragt hatte.
 
-Ein KI-Klub lehnt ein Auslandsgebot **unter Marktwert** für einen der sechs Wertvollsten mit auslaufendem Vertrag ab, solange er ihm nicht abgesagt hat. Als Absage zählt: Abgabe-Merker, gescheiterte Verlängerung dieser Saison, Freigabe, Klub-Plan „abgeben“. Ohne den Schutz bleibt: Kasse im Minus, ab Kaderplatz 7, Saisonwechsel-Fenster. Ein Gebot ab Marktwert nimmt er wie bisher an. Nur Ausland; in der Liga gilt die Preisrechnung.
+Ein KI-Klub lehnt ein Auslandsgebot **unter Marktwert** für einen der sechs Wertvollsten mit auslaufendem Vertrag ab, solange er ihm nicht abgesagt hat. Als Absage zählt: Abgabe-Merker, gescheiterte Verlängerung dieser Saison, Freigabe, Klub-Plan „abgeben“. Geschützt ist er nur, solange eine Verlängerung realistisch ist: reicht die Kasse (KI-Kassen-Tor) oder das Gehaltsbudget nicht für seine Forderung, geht er an das Gebot, auch unter Marktwert. Ohne den Schutz bleibt: Kasse im Minus, ab Kaderplatz 7, Saisonwechsel-Fenster. Ein Gebot ab Marktwert nimmt er wie bisher an. Nur Ausland; in der Liga gilt die Preisrechnung.
 
 Rückweg `OLY_ERST_VERLAENGERN=alt`; laufende Spiele ab dem Saisonwechsel. Code: `lib/contracts/erst-verlaengern.ts`.
 

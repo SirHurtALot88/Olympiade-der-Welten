@@ -44,6 +44,8 @@ describe("erst fragen, dann verkaufen", () => {
 
   it("nach einer Absage, bei Kasse im Minus und mit Rueckweg wie bisher", () => {
     expect(antwort(stand({ abgesagt: true }), 0.7)).toBe("annehmen");
+    // Verlaengerung nicht bezahlbar (Kasse reicht nicht): auch unter Marktwert.
+    expect(antwort(stand({ cash: 1 }), 0.7)).toBe("annehmen");
     expect(antwort(stand({ cash: -1 }), 0.7)).toBe("annehmen");
     expect(antwort(stand({ regel: "alt" }), 0.7)).toBe("annehmen");
   });
