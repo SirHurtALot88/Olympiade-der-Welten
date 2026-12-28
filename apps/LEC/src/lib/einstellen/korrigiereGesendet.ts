@@ -1,0 +1,89 @@
+import type { PrismaClient } from "@prisma/client";
+import { getAccessToken, EbayError } from "../ebay/oauth";
+import { TRADING_URL, tradingHeaders } from "../ebay/trading";
+import { buildGetItemVorlage, ladeFotoHoch, pruefeAntwort, xmlEsc } from "../ebay/einstellenEbay";
+import { checkAck } from "../ebay/vatTest";
+import { berechneKarten } from "./berechne";
+
+type FetchFn = typeof fetch;
+
+const tag = (xml: string, name: string): string | null => {
+  const m = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`).exec(xml);
+  return m ? m[1].trim() : null;
+};
+
+export interface BildTitelStand {
+  titel: string | null;
+  preis: string | null;
+  menge: string | null;
+  bilder: number;
+  merkmale: number;
+}
+
+export function leseStand(xml: string): BildTitelStand {
+  return {
+    titel: tag(xml, "Title"),
+    preis: tag(xml, "StartPrice"),
+    menge: tag(xml, "Quantity"),
+    bilder: [...xml.matchAll(/<PictureURL>/g)].length,
+    merkmale: [...xml.matchAll(/<NameValueList>/g)].length,
+  };
+}
+
+/** ReviseItem NUR mit Titel und Bild: Preis, Menge, Merkmale, Profile bleiben unberührt. */
+export const buildReviseBildTitel = (itemId: string, titel: string | null, bildUrl: string | null) => `<?xml version="1.0" encoding="utf-8"?>
+<ReviseItemRequest xmlns="urn:ebay:apis:eBLBaseComponents">
+  <ErrorLanguage>de_DE</ErrorLanguage>
+  <Item>
+    <ItemID>${xmlEsc(itemId)}</ItemID>
+    ${titel ? `<Title>${xmlEsc(titel)}</Title>` : ""}
+    ${bildUrl ? `<PictureDetails><PictureURL>${xmlEsc(bildUrl)}</PictureURL></PictureDetails>` : ""}
+  </Item>
+</ReviseItemRequest>`;
+
+/** Neuer Titel: der deutsche Katalogname ersetzt den englischen Namen im Titel (nur wenn er drinsteht, höchstens 80 Zeichen). */
+export function titelMitName(titel: string, alterName: string, neuerName: string): string {
+  if (!alterName || !neuerName || alterName === neuerName || !titel.includes(alterName)) return titel;
+  const neu = titel.replace(alterName, neuerName);
+  return neu.length <= 80 ? neu : titel;
+}
+
+async function trading(token: string, name: string, body: string, fetchFn: FetchFn): Promise<string> {
+  const res = await fetchFn(TRADING_URL, { method: "POST", headers: tradingHeaders(token, name), body });
+  const xml = await res.text();
+  const fehler = pruefeAntwort(name, res.status, xml);
+  if (fehler.length && !/<Ack>(Success|Warning)<\/Ack>/.test(xml)) throw new EbayError(fehler.join(" | "));
+  return xml;
+}
+
+export interface KorrekturGesendet {
+  ok: boolean;
+  meldung: string;
+  titel?: string;
+}
+
+/**
+ * Bei einem schon eingestellten Entwurf Foto (aus der Datenbank, aufrecht) und Titel (deutscher Katalogname) bei eBay korrigieren.
+ * Schutz: davor und danach GetItem; Preis, Menge und Zahl der Merkmale müssen unverändert sein, sonst Fehlermeldung.
+ */
+export async function korrigiereGesendeten(prisma: PrismaClient, id: string, fetchFn: FetchFn = fetch, now: Date = new Date()): Promise<KorrekturGesendet> {
+  const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
+  if (!e || e.status !== "gesendet" || !e.ebayItemId) return { ok: false, meldung: "Nur für schon eingestellte Entwürfe." };
+  if (!e.foto) return { ok: false, meldung: "Kein Foto im Entwurf." };
+  const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack }])).karten[0] as { name?: string; fehler?: string };
+  const katalogName = r.fehler ? "" : String(r.name ?? "");
+  const titelNeu = katalogName ? titelMitName(e.titel, e.name, katalogName) : e.titel;
+  const token = await getAccessToken(prisma, fetchFn, now);
+  const vorher = leseStand(await trading(token, "GetItem", buildGetItemVorlage(e.ebayItemId), fetchFn));
+  const bildUrl = await ladeFotoHoch(token, titelNeu.slice(0, 60), e.foto, e.fotoMime ?? "image/jpeg", fetchFn);
+  const hinweise = checkAck(await trading(token, "ReviseItem", buildReviseBildTitel(e.ebayItemId, titelNeu !== vorher.titel ? titelNeu : null, bildUrl), fetchFn));
+  const nachher = leseStand(await trading(token, "GetItem", buildGetItemVorlage(e.ebayItemId), fetchFn));
+  const abweichungen: string[] = [];
+  if (nachher.preis !== vorher.preis) abweichungen.push(`Preis ${vorher.preis} → ${nachher.preis}`);
+  if (nachher.menge !== vorher.menge) abweichungen.push(`Menge ${vorher.menge} → ${nachher.menge}`);
+  if (nachher.merkmale !== vorher.merkmale) abweichungen.push(`Merkmale ${vorher.merkmale} → ${nachher.merkmale}`);
+  if (nachher.titel !== titelNeu) abweichungen.push(`Titel bei eBay: ${nachher.titel}`);
+  await prisma.einstellEntwurf.update({ where: { id }, data: { titel: titelNeu, name: katalogName || e.name, ebayBildUrl: bildUrl } });
+  if (abweichungen.length) return { ok: false, meldung: `Korrigiert, aber bitte prüfen: ${abweichungen.join("; ")}`, titel: titelNeu };
+  return { ok: true, meldung: `Foto${titelNeu !== vorher.titel ? " und Titel" : ""} bei eBay ersetzt; Preis ${nachher.preis}, Menge ${nachher.menge}, ${nachher.merkmale} Merkmale unverändert.${hinweise.length ? ` Hinweise: ${hinweise.join(" | ")}` : ""}`, titel: titelNeu };
+}

@@ -2,6 +2,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import type { PersistedSeasonDerivationsRecord } from "@/lib/foundation/materialize-season-derivations";
 import { withPersistedSeasonDerivations } from "@/lib/foundation/materialize-season-derivations";
 
+import { spielstandSchlankAktiv } from "@/lib/persistence/spielstand-schlank-schalter";
 import { loadPlayerFormulaSources } from "@/lib/player-formulas/formula-source-loader";
 import { calculateMarketValueFromRankTable, calculateMarketValuesForPlayers } from "@/lib/player-formulas/market-value-engine";
 import type { MarketValueDisciplineInput } from "@/lib/player-formulas/player-formula-types";
@@ -15,8 +16,21 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-/** Stable for draft/transfers — only discipline scores + MW fix flags affect league ranks. */
-export function buildLeagueMarketValuePlayerSignature(players: Player[]): string {
+/** Zwei 32-Bit-Streuwerte über den Text (cyrb53-Verfahren); läuft auch im Browser. */
+function streuwert(text: string) {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i += 1) {
+    const zeichen = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ zeichen, 2654435761);
+    h2 = Math.imul(h2 ^ zeichen, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `${(h2 >>> 0).toString(16)}${(h1 >>> 0).toString(16)}`;
+}
+
+function langeSignatur(players: Player[]): string {
   const parts = players
     .map((player) => {
       const ratings = Object.entries(player.disciplineRatings ?? {})
@@ -29,6 +43,19 @@ export function buildLeagueMarketValuePlayerSignature(players: Player[]): string
     })
     .sort((left, right) => left.localeCompare(right));
   return `${players.length}:${parts.join(";")}`;
+}
+
+/** Was im Spielstand steht: der Streuwert statt der rund 1 MB langen Liste aller Disziplinwerte. */
+export function buildLeagueMarketValuePlayerSignature(players: Player[]): string {
+  const lang = langeSignatur(players);
+  return spielstandSchlankAktiv() ? `${players.length}:h:${streuwert(lang)}` : lang;
+}
+
+/** Passt die gespeicherte Signatur noch? Versteht auch die lange Form älterer Stände. */
+export function istGleicheMarktwertSignatur(gespeichert: string | null | undefined, players: Player[]): boolean {
+  if (!gespeichert) return false;
+  const lang = langeSignatur(players);
+  return gespeichert === lang || gespeichert === `${players.length}:h:${streuwert(lang)}`;
 }
 
 /** MW league ranks use stored discipline display stats (pick / economy path). */
@@ -83,8 +110,7 @@ export function readCachedLeagueMarketValueMap(gameState: GameState): Map<string
   if (persisted.seasonId !== gameState.season.id) {
     return null;
   }
-  const playerSignature = buildLeagueMarketValuePlayerSignature(gameState.players);
-  if (persisted.marketValuePlayerSignature !== playerSignature) {
+  if (!istGleicheMarktwertSignatur(persisted.marketValuePlayerSignature, gameState.players)) {
     return null;
   }
   return new Map(Object.entries(persisted.marketValueByPlayerId));

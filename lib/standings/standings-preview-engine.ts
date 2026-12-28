@@ -418,11 +418,10 @@ function resolveLocalScope(
   persistence: PersistenceService,
   input: StandingsPreviewInput,
 ): LocalResolvedScope {
-  const bootstrapped = persistence.bootstrapSingleplayerSave();
   const save =
     (input.saveId ? persistence.getSaveById(input.saveId) : null) ??
     persistence.getActiveSave() ??
-    bootstrapped.save;
+    persistence.bootstrapSingleplayerSave().save;
 
   if (!save) {
     throw new Error("No local save available for standings preview.");
