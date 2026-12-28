@@ -309,7 +309,8 @@ import { db } from "@/src/server/db";
 import { bucheLeidenNachSpieltag } from "@/lib/leiden/leiden-spieltag";
 import { applyFatigueAndInjuryAfterMatchday, attachMatchdayInjuryPerformanceToContexts, buildMatchdayInjuryRollMap } from "@/lib/fatigue/fatigue-injury-service";
 import { accumulateMatchdayTrainingProgress } from "@/lib/training/matchday-training-accumulator";
-import { ereignisseDesSpieltags, schreibeMarktwertBuchFort } from "@/lib/marktwert/marktwert-spielstand";
+import { bucheMarktwertSpieltag } from "@/lib/marktwert/marktwert-buchung";
+import { ereignisseDesSpieltags } from "@/lib/marktwert/marktwert-spielstand";
 import { bestimmeAusfallSpielerFuerSpieltag } from "@/lib/training/spieltag-training";
 import { trainingJeSpieltagFuer } from "@/lib/training/training-je-spieltag-schalter";
 import { refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
@@ -1369,7 +1370,7 @@ export class LegacyMatchdayResultApplyService {
       ? accumulatedGameState
       : bucheLeidenNachSpieltag(accumulatedGameState, { saveId: params.saveId, seasonId: params.seasonId, matchdayId: params.matchdayId });
 
-    const marktwertGameState = spieltagOffen ? leidenGameState : schreibeMarktwertBuchFort(leidenGameState, params.matchdayId, ereignisseDesSpieltags(leidenGameState, params.matchdayId));
+    const marktwertGameState = spieltagOffen ? leidenGameState : bucheMarktwertSpieltag(leidenGameState, params.matchdayId, ereignisseDesSpieltags(leidenGameState, params.matchdayId));
 
     // KAPITAENS-SCHNAPPSCHUSS NACH DEM TRAINING: `bucheKapitaensSpieltag` oben rechnet ihn vor dem Zuwachs dieses Spieltags. Bliebe er so
     // stehen, frischte ihn erst die D1-Buchung des NAECHSTEN Spieltags auf (oder ein Neuladen) und Disziplin 2 bekaeme andere Formwerte als

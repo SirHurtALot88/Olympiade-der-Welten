@@ -439,7 +439,9 @@
   function dsDuell(d,a,b,schuetzt,anfaenger){
     const A=dsVon(d,a), B=dsVon(d,b);
     d.duelle++; A.z.duell++; B.z.duell++; A.letzte=B.letzte=d.t; A.benommenBis=B.benommenBis=d.t; A.liegt=B.liegt=false;
-    const T=DS.duell, anzahl=Math.max(2,2*Math.round((dsDauer(d,"duell",T.dauerS)-T.vorlaufS)/(2*T.schlagS)));
+    const T=DS.duell; let anzahl=Math.max(2,2*Math.round((dsDauer(d,"duell",T.dauerS)-T.vorlaufS)/(2*T.schlagS)));
+    // `c.duellRestS` (Disziplinen mit Runden): so viel Zeit bleibt bis zum Rundenwechsel. Das Duell wird kuerzer, statt ohne Sieger zu verschwinden.
+    if(d.c.duellRestS)anzahl=Math.min(anzahl,Math.max(2,2*Math.floor((d.c.duellRestS()-T.vorlaufS-0.4)/(2*T.schlagS))));
     const s=dsSzene(d,"duell",a,b,T.vorlaufS+anzahl*T.schlagS+0.4,{kraft:new Map([[a,1],[b,1]]), schlaege:[], anzahl, naechster:T.vorlaufS+T.treffS, schuetzt, anfaenger:anfaenger??a});
     d.nachbild=null;
     // Was nebenan noch laeuft, ist damit vorbei (Ausgang wie gerechnet, aber kein Aufhelfen mitten im Bild).
@@ -454,6 +456,7 @@
     dsMelde(d,"duell",a,b,"Duell! "+A.name+" gegen "+B.name+(schuetzt!=null?", "+A.name+" beschützt "+dsVon(d,schuetzt).name:"")+".",{gross:true});
     return s;
   }
+  const dsDuellMinS=()=>DS.duell.vorlaufS+2*DS.duell.schlagS+0.4;   // zwei Schlaege: das kuerzeste Duell
   // Wer im Takt k schlaegt: abwechselnd, der Anfaenger zuerst. Ob der Schlag sitzt, entscheidet das Koennen; nur ein Treffer kostet Kraft.
   const dsSchlaeger=(s,k)=>k%2===0?s.anfaenger:(s.anfaenger===s.a?s.b:s.a);
   function dsSchlag(d,s){
@@ -808,6 +811,7 @@
     if(!dsGross(d)&&!dsZoff(d))for(const w of d.wartend.slice()){
       if(d.t>w.bis){ d.wartend=d.wartend.filter(x=>x!==w); continue; }
       if(!dsBereit(d,w.a)||!dsBereit(d,w.b)||!dsNah(d,w.a,w.b))continue;
+      if(d.c.duellRestS&&d.c.duellRestS()<dsDuellMinS())continue;   // passt nicht mehr in die Runde
       d.wartend=d.wartend.filter(x=>x!==w);
       dsDuell(d,w.a,w.b,null); break;
     }

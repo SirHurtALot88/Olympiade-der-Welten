@@ -11,6 +11,7 @@ import type { GameState, LineupDraft, Player } from "@/lib/data/olyDataTypes";
 import { angeboteAnVerkaeufer, angeboteDerSaison } from "@/lib/market/angebot-lesen";
 import { istGelistet } from "@/lib/market/transferliste";
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
+import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { derbyGegnerAm } from "@/lib/rivalries/derby";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
@@ -329,7 +330,8 @@ export function sortierteAnfragen(gameState: GameState, teamId: string): Anfrage
       name: player?.name ?? a.playerId,
       klub: gameState.teams.find((t) => t.teamId === a.kaeuferTeamId)?.name ?? "",
       betrag: a.betrag,
-      marktwert: player?.marketValue ?? 0,
+      // Dieselbe Quelle wie die Seiten (`marketValue` am Spieler ist nur die Abschrift).
+      marktwert: getPlayerDisplayMarketValue(player) ?? 0,
     };
   };
   const alle = angeboteAnVerkaeufer(gameState, teamId);
@@ -349,7 +351,7 @@ export function unterDerGrenze(gameState: GameState, teamId: string, angebotId: 
   if (!a || prozent <= 0 || a.verkaeuferTeamId !== teamId || a.status !== "offen" || (a.runde ?? 1) > 1) return false;
   const eintrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === a.playerId);
   if (!eintrag || istGelistet(gameState, teamId, eintrag.id)) return false;
-  const mw = gameState.players.find((p) => p.id === a.playerId)?.marketValue ?? 0;
+  const mw = getPlayerDisplayMarketValue(gameState.players.find((p) => p.id === a.playerId)) ?? 0;
   return mw > 0 && a.betrag < (mw * prozent) / 100;
 }
 
@@ -394,7 +396,7 @@ export function erinnerungen(gameState: GameState, teamId: string): Erinnerung[]
   }
 
   for (const r of gameState.rosters.filter((x) => x.teamId === teamId && x.ausstiegsKlausel)) {
-    const mw = gameState.players.find((p) => p.id === r.playerId)?.marketValue ?? 0;
+    const mw = getPlayerDisplayMarketValue(gameState.players.find((p) => p.id === r.playerId)) ?? 0;
     if (r.ausstiegsKlausel!.betrag < mw) {
       aus.push({ schluessel: `klausel:${r.playerId}`, playerId: r.playerId, text: `${name(r.playerId)}: Ausstiegsklausel ${komma(r.ausstiegsKlausel!.betrag)} C liegt unter dem Marktwert` });
     }
