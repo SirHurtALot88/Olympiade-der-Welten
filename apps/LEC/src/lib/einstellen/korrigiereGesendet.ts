@@ -67,13 +67,13 @@ export interface KorrekturGesendet {
  * Bei einem schon eingestellten Entwurf Foto (aus der Datenbank, aufrecht) und Titel (deutscher Katalogname) bei eBay korrigieren.
  * Schutz: davor und danach GetItem; Preis, Menge und Zahl der Merkmale müssen unverändert sein, sonst Fehlermeldung.
  */
-export async function korrigiereGesendeten(prisma: PrismaClient, id: string, fetchFn: FetchFn = fetch, now: Date = new Date()): Promise<KorrekturGesendet> {
+export async function korrigiereGesendeten(prisma: PrismaClient, id: string, fetchFn: FetchFn = fetch, now: Date = new Date(), nameVorgabe?: string): Promise<KorrekturGesendet> {
   const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
   if (!e || e.status !== "gesendet" || !e.ebayItemId) return { ok: false, meldung: "Nur für schon eingestellte Entwürfe." };
   if (!e.foto) return { ok: false, meldung: "Kein Foto im Entwurf." };
   const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack }])).karten[0] as { name?: string; fehler?: string; schonDa?: { titel: string; letzterVerkauf?: unknown }[] };
   const kat = r.fehler ? "" : String(r.name ?? "");
-  const katalogName = kat ? (deutscherNameAusLec(kat, e.code, e.seltenheit, r.schonDa ?? []) ?? kat) : "";
+  const katalogName = nameVorgabe?.trim() ? nameVorgabe.trim() : kat ? (deutscherNameAusLec(kat, e.code, e.seltenheit, r.schonDa ?? []) ?? kat) : "";
   const titelNeu = katalogName ? titelMitName(e.titel, e.name, katalogName) : e.titel;
   const token = await getAccessToken(prisma, fetchFn, now);
   const vorher = leseStand(await trading(token, "GetItem", buildGetItemVorlage(e.ebayItemId), fetchFn));
