@@ -5,7 +5,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
 - Stempel `seasonState.dirtySport`, nur neue Spiele, **scharf seit 27.12.** (Rückweg `OLY_DIRTY_SPORT=alt`, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
-- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey** und **Wettessen**, **Football** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey** und **Wettessen**, **Football**, **Eiskunstlauf** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
 
@@ -146,11 +146,25 @@ Nur neue Spiele (Stempel `dirtySport`); Rückweg `OLY_DIRTY_SPORT`. Das Goal-Lin
 - **Bild:** Kamera nah ran, immer nur eine Szene, die anderen treten im Halbkreis zurück, kein großes Band. Der Schiri hält den Ball, beim Gelb eine Karte. Geschubst wird mit dem Körper (keine Angriffs-Bilder mit Schwert oder Bogen).
 - **Zahlen** (`FB_DS`) sind Startwerte; Rangtreue-Probe 28.12.: 0,85 mit und ohne Regel.
 
+## Eiskunstlauf (angeschlossen 28.12., `arena-engine/46-19`)
+
+Läuft mit `dirtySport`; ohne Umschlag bitgleich. Die Kür wird vorab gerechnet, die Szenen auch; die Anzeige spielt sie nur ab.
+
+- **Drei Szenen:** Stoß aufs Eis (vor dem Element eines Läufers, der Gestörte verliert Punkte dieses Elements), Dazwischengehen eines Teamkollegen, Krach in der Kiss-and-Cry-Ecke nach der Wertung (Frust, `20-09`). Daraus wachsen Rangelei und selten ein Duell. Nichts davon läuft über einen Rundenwechsel: die Regie hält die nächste Enthüllung an, bis die Szene gezeigt ist.
+- **Nicht gebaut:** Sachen aufs Eis werfen, Anrempeln beim Einlaufen.
+- **Punkte:** Verlust beim Gestörten, Verhindertes im Impact von Störer bzw. Retter (ganze Punkte), nie auf den Stand. Karten: Jury statt Schiri.
+- **Häufigkeit** (`EIS_DS`, 30 Spiele): 3 gegen 3 je Spiel rund 0,7 Stöße, 0,7 Rangeleien, 0,6 Duelle; 6 gegen 6 rund 1,4 / 0,4 / 0,3. Die Szenen verlängern das Zuschauen um rund 15 bis 45 Sekunden.
+- **Zuschauen höchstens 3 Minuten** (28.12., nur Anzeige, `eisKurzGruppe` in `46-14`, gilt für alle Spielstände): je Auftritt die letzten zwei Elemente je Läufer und jeder Sturz, die ruhigen davor werden im selben Schritt enthüllt. Ganzes Spiel 6 gegen 6: 2:20 bis 2:50 (vorher 5:30).
+- **Krach im Kiss & Cry:** die zwei Streitenden treten im Bild vor die Bande (`eisDsAusDerReihe`).
+- **Messung 28.12.** (rho in einem Spiel, Node-Motor, n=12, Ströme 1337 / 5000000), mit (ohne) Regel: 6 gegen 6 0,88 / 0,89 (0,89 / 0,89), 3 gegen 3 0,85 / 0,77 (0,85 / 0,79), 2 gegen 2 0,56 / 0,47 (0,58 / 0,54, auch ohne Regel unter 0,75). Pp 11,2 (ohne 11,2).
+- Sonden `__arena.eiskunstlaufDirtySport(an, werte)` und `eiskunstlaufDirtySportStand()`.
+
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)
 
 Chris, 27.12.: „wenn jemand gut spielt, aber der Rest vom Team nicht und man denkt, boah, ich könnte das hier gewinnen, aber wegen euch …“.
 Stempel `formatByDisciplineId.frust="neu"` (Menschen-Teil `frust`, nur neue Spiele, Rückweg `OLY_MENSCHEN_AUS=frust`). Ohne ihn ist alles bitgleich.
 Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Football.
+Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Eiskunstlauf.
 
 - **Auslöser** (Frust wächst im Kern, Stufe und Reaktion wie oben):
   - **Allein gelassen:** einer liefert ≥125 % seiner Erwartung, Team und Rest liegen darunter, die Seite führt nicht. Gemessen **gegen die Erwartung** (Eignung), nicht gegen den Stand, sonst rasten schwache Teams ständig aus.

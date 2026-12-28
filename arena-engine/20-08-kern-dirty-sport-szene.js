@@ -131,7 +131,13 @@
       } else if(s.art==="zoff"||s.art==="eigenrempler"){
         if(s.art==="eigenrempler"&&s.t<0.6)dsStrahlen(g,mx,my,a.h*0.55,s.t/0.6);
         dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,farbe(s.a),32*m,O);
-        if(s.antwort&&s.t>1.4)dsSpruch(g,s.antwort,b.x,b.y-b.h-(Math.abs(a.x-b.x)<320*m?92:30)*m,farbe(s.b),26*m,O);
+        if(s.antwort&&s.t>1.4){
+          // Oben angestossen, wuerden beide auf dieselbe Hoehe geklemmt und sich verdecken: dann kommt die Antwort darunter.
+          const oben=O.spruchOben||0, nah=Math.abs(a.x-b.x)<320*m, frage=Math.max(oben,a.y-a.h-30*m);
+          let y=b.y-b.h-(nah?92:30)*m;
+          if(nah&&Math.abs(Math.max(oben,y)-frage)<48*m)y=frage+52*m;
+          dsSpruch(g,s.antwort,b.x,y,farbe(s.b),26*m,O);
+        }
         if(s.art==="zoff"&&dsFrustLaut(s.t))dsRufBoegen(g,a,b,s.t,"#ffb14d");
       } else if(s.art==="ruhig"||s.art==="aufbau"){
         dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,"#7be08a",24*m,O);
