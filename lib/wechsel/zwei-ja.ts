@@ -176,7 +176,7 @@ export function spielerGruende(f: SpielerFakten): Grund[] {
     const liga = f.ligaNeu === "liga2" ? " in der 2. Liga" : "";
     const stern = f.niveau! >= ZWEI_JA_ZAHLEN.star.niveauAb && f.ansehenNeu! <= ZWEI_JA_ZAHLEN.star.klubBis;
     if (stern && !ausnahme) {
-      g.push({ id: "ansehen", balken: -3, gewicht: ZWEI_JA_ZAHLEN.star.gewicht, satz: `Ein Klub ganz unten${liga} ist weit unter seinem Niveau.` });
+      g.push({ id: "ansehen", balken: -3, gewicht: ZWEI_JA_ZAHLEN.star.gewicht, satz: `So ein kleiner Klub${liga} ist weit unter seinem Niveau.` });
     } else {
       // Normale Spieler stört ein kleiner Klub nicht; nur Überragende messen sich am Ansehen.
       const roh = abstand >= 0.15 ? 2 : abstand >= -0.15 ? 0 : f.niveau! < 0.6 ? 0 : abstand >= -0.35 ? -1.5 : -3;
