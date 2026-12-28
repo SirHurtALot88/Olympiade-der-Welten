@@ -3,6 +3,12 @@ name: CI
 on:
   push:
     branches: [main, master]
+    # LEC GETRENNT (28.12.2026, Chris: „LEC ist separat“): ein Push/PR, der NUR LEC-Dateien aendert, startet diese CI gar
+    # nicht; dafuer laeuft .github/workflows/lec-ci.yml mit einem eigenen Job `test-and-smoke` (eine Warteschlange statt drei).
+    # Die Liste muss zu `paths` in lec-ci.yml passen (tests/lec-ci-weiche.test.ts). Gemischte PRs laufen hier weiter voll.
+    paths-ignore:
+      - "apps/LEC/**"
+      - "docs/enterich-cards/**"
   # `labeled`: das Label `volle-ci` am PR erzwingt die volle Suite (s. scripts/ci-umfang.sh).
   pull_request:
     # `closed` (19.12., CI-Wartezeit): ein geschlossener oder gemergter PR raeumt seine noch wartenden oder
@@ -13,6 +19,10 @@ on:
     # `ready_for_review` (22.12.): ein Entwurf faehrt nur die schnelle Stufe und meldet dann kein `test-and-smoke`
     # (s. Sammel-Job unten). Erst der Lauf beim Wechsel auf "bereit" liefert ihn.
     types: [opened, synchronize, reopened, labeled, ready_for_review, closed]
+    # Dieselbe LEC-Liste wie bei `push` oben.
+    paths-ignore:
+      - "apps/LEC/**"
+      - "docs/enterich-cards/**"
   # Manuell startbar: wenn ein Lauf ohne eigenes Zutun stirbt (kein Runner
   # zugeteilt, Kontingent leer, Abbruch von außen), gab es bisher keinen Weg,
   # die Checks eines Branches neu anzufordern — ein Re-run hängt am alten
