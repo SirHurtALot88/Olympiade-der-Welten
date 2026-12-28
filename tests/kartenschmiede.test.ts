@@ -1291,3 +1291,37 @@ describe("CI-Weiche für die Kartenschmiede", () => {
     expect(ohne).toEqual([]);
   });
 });
+
+describe("Kartenschmiede – Was bisher geschah (Moosgrab)", () => {
+  const KARTEN = [1, 2, 3, 4, 5].map(n => JSON.parse(fs.readFileSync(path.join(__dirname, `../apps/kartenschmiede/kampagnen/moosgrab/map${n}.json`), "utf8")));
+  const mk = (n: number) => SM.erstelle(KARTEN[n - 1], { werte: () => ({ tough: "1", size: "1" }), stufe: () => 2, zufall: () => 0.5 }) as unknown as Motor & {
+    bisherVon(s: Spielstand): Array<{ map: number; titel: string; saetze: string[] }>; bisherText(a: unknown): string };
+
+  it("hat in allen fünf Maps einen gültigen Rückblick", () => {
+    for (const k of KARTEN) { expect(SM.pruefe(k)).toEqual([]); expect(k.rueckblick.saetze.length).toBeGreaterThan(4); }
+  });
+
+  it("erzählt nur, was passiert ist, setzt Heldennamen ein und reicht es an die nächste Map weiter", () => {
+    const m1 = mk(1), s1 = m1.neu();
+    s1.flags.frau_name = "Lene"; s1.flags.name_verraten = "Brann"; s1.flags.aufbluehen_wahl = "angriff";
+    const bis1 = m1.bisherVon(s1);
+    const text1 = bis1[0].saetze.join(" ");
+    expect(text1).toContain("Brann hat ihr den eigenen Namen gesagt.");
+    expect(text1).toContain("noch mitten in der Verwandlung angegriffen");
+    expect(text1).not.toContain("Quelle");
+    expect(text1).not.toContain("{");
+    const u = m1.uebernahme(s1) as unknown as { bisher: unknown[] };
+    expect(u.bisher).toHaveLength(1);
+    const m2 = mk(2), s2 = m2.neu({ uebernahme: u });
+    expect(s2.bisher).toHaveLength(1);
+    s2.flags.hedda_getroffen = true;
+    const bis2 = m2.bisherVon(s2);
+    expect(bis2.map(b => b.map)).toEqual([1, 2]);
+    expect(m2.bisherText(bis2)).toMatch(/^Was bisher geschah\n\nDer kranke Waldrand\n/);
+  });
+
+  it("verrät in keinem Satz Spielleiter-Wissen", () => {
+    const verboten = ["befallener_im_keller", "Spielleiter", "Zone ", "Atemzug", "Sporenuhr", "EP"];
+    for (const k of KARTEN) for (const x of k.rueckblick.saetze) for (const w of verboten) expect(x.text, x.text).not.toContain(w);
+  });
+});
