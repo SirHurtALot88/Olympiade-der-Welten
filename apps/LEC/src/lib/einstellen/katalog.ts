@@ -50,25 +50,81 @@ export function katalogFreigeben(): void {
   delete g[TIMER];
 }
 
-async function json<T>(fetchFn: typeof fetch, url: string): Promise<T> {
+async function holeBytes(fetchFn: typeof fetch, url: string): Promise<ArrayBuffer> {
   const res = await fetchFn(url);
   if (!res.ok) throw new Error(`Abruf fehlgeschlagen (${res.status}): ${url}`);
-  return (await res.json()) as T;
+  return res.arrayBuffer();
 }
 
-async function lade(fetchFn: typeof fetch): Promise<EinstellKatalog> {
-  const [guide, products, ygo, ygoDe] = await Promise.all([
-    json<{ createdAt?: string; priceGuides: CmPrice[] }>(fetchFn, CM_PRICE_GUIDE_URL),
-    json<{ products: CmProduct[] }>(fetchFn, CM_PRODUCTS_URL),
-    json<{ data?: (YgoKarteVoll & { id?: number })[] }>(fetchFn, YGO_CARDINFO_URL),
-    json<{ data?: { id?: number; name?: string }[] }>(fetchFn, `${YGO_CARDINFO_URL}?language=de`).catch(() => null),
-  ]);
+/** JSON aus den geladenen Bytes; der Puffer wird danach nicht mehr gebraucht. */
+function lies<T>(bytes: ArrayBuffer): T {
+  return JSON.parse(new TextDecoder().decode(bytes)) as T;
+}
+
+type YgoRoh = Omit<YgoKarteVoll, "card_sets"> & { id?: number; card_sets?: { set_code?: string; set_name?: string; set_rarity?: string }[] };
+
+/** Nur die Felder, die Katalog, Namen und Merkmale lesen (Kartentext, Bilder, Preise von YGOPRODeck fallen weg). */
+function schlankeKarte(c: YgoRoh): YgoRoh {
   return {
-    index: buildCatalogIndex(ygo.data ?? [], products.products, guide.priceGuides),
-    namen: buildCodeNames(ygo.data ?? [], ygoDe?.data ?? null),
-    details: baueKartenDetails(ygo.data ?? []),
+    id: c.id,
+    name: c.name,
+    type: c.type,
+    attribute: c.attribute,
+    race: c.race,
+    level: c.level,
+    linkval: c.linkval,
+    atk: c.atk,
+    def: c.def,
+    card_sets: c.card_sets?.map((s) => ({ set_code: s.set_code, set_name: s.set_name, set_rarity: s.set_rarity })),
+  };
+}
+
+/**
+ * Speicher beim Laden (Chris 28.12.2026, gemessen: der Katalog hob den Server um gut 300 MB): die vier Dateien werden gleichzeitig geladen,
+ * aber nacheinander gelesen, und jede wird sofort auf die gebrauchten Felder verkleinert. So liegen nie alle Rohdaten gleichzeitig als
+ * Objekte im Speicher, und der fertige Katalog hält nur schlanke Einträge (Preisführer ohne Foil-Werte, Produkte ohne Kategorie).
+ */
+async function lade(fetchFn: typeof fetch): Promise<EinstellKatalog> {
+  const [guideBytes, productBytes, ygoBytes, ygoDeBytes] = await Promise.all([
+    holeBytes(fetchFn, CM_PRICE_GUIDE_URL),
+    holeBytes(fetchFn, CM_PRODUCTS_URL),
+    holeBytes(fetchFn, YGO_CARDINFO_URL),
+    holeBytes(fetchFn, `${YGO_CARDINFO_URL}?language=de`).catch(() => null),
+  ]);
+  const bytes: (ArrayBuffer | null)[] = [guideBytes, productBytes, ygoBytes, ygoDeBytes];
+
+  const guide = lies<{ createdAt?: string; priceGuides: CmPrice[] }>(bytes[0]!);
+  bytes[0] = null;
+  const preisStand = guide.createdAt ?? null;
+  const preise: CmPrice[] = guide.priceGuides.map((p) => ({ idProduct: p.idProduct, avg: p.avg, low: p.low, trend: p.trend, avg1: p.avg1, avg7: p.avg7, avg30: p.avg30 }));
+  guide.priceGuides = [];
+
+  const produkteRoh = lies<{ products: CmProduct[] }>(bytes[1]!).products;
+  bytes[1] = null;
+  const produkte: CmProduct[] = produkteRoh.map((p) => ({ idProduct: p.idProduct, name: p.name, idExpansion: p.idExpansion, dateAdded: p.dateAdded }));
+  produkteRoh.length = 0;
+
+  const ygoRoh = lies<{ data?: YgoRoh[] }>(bytes[2]!).data ?? [];
+  bytes[2] = null;
+  const ygo = ygoRoh.map(schlankeKarte);
+  ygoRoh.length = 0;
+
+  let ygoDe: { id?: number; name?: string }[] | null = null;
+  if (bytes[3]) {
+    try {
+      ygoDe = (lies<{ data?: { id?: number; name?: string }[] }>(bytes[3]).data ?? []).map((c) => ({ id: c.id, name: c.name }));
+    } catch {
+      ygoDe = null;
+    }
+    bytes[3] = null;
+  }
+
+  return {
+    index: buildCatalogIndex(ygo, produkte, preise),
+    namen: buildCodeNames(ygo, ygoDe),
+    details: baueKartenDetails(ygo),
     rarityMap: rarityMapData as RarityMap,
-    preisStand: guide.createdAt ?? null,
+    preisStand,
     geladen: Date.now(),
   };
 }
