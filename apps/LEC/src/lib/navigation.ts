@@ -4,7 +4,7 @@
  * Reine Daten und Funktionen, damit Seitenleiste, Handy-Leiste und Unter-Tabs dieselbe Zuordnung lesen.
  */
 
-export type BereichKey = "heute" | "sortiment" | "bestellungen" | "einkauf" | "anzeigen" | "finanzen" | "einstellungen";
+export type BereichKey = "heute" | "sortiment" | "einstellen" | "bestellungen" | "einkauf" | "anzeigen" | "finanzen" | "einstellungen";
 
 export interface UnterTab {
   label: string;
@@ -37,11 +37,20 @@ export const BEREICHE: Bereich[] = [
       { label: "Preisrunde", href: "/sortiment/preisrunde", gruppe: "Aufgaben" },
       { label: "eBay-Abgleich", href: "/sortiment/ebay-abgleich", gruppe: "Aufgaben" },
       { label: "Abverkauf", href: "/sortiment/abverkauf", gruppe: "Aufgaben" },
-      { label: "Karten einstellen", href: "/sortiment/einstellen", gruppe: "Aufgaben" },
       { label: "Verkaufsquote", href: "/sortiment/verkaufsquote", gruppe: "Auswertung" },
       { label: "Sonstige Artikel", href: "/sortiment/sonstiges", gruppe: "Auswertung" },
       { label: "Marktwert-Spannen", href: "/sortiment/spannen", gruppe: "Auswertung" },
       { label: "Ladenhüter nach Tagen", href: "/sortiment/ladenhueter", gruppe: "Auswertung" },
+    ],
+  },
+  {
+    key: "einstellen",
+    label: "Einstellen",
+    href: "/einstellen",
+    pfade: ["/einstellen"],
+    tabs: [
+      { label: "Yu-Gi-Oh!", href: "/einstellen" },
+      { label: "Magic", href: "/einstellen/magic" },
     ],
   },
   { key: "bestellungen", label: "Bestellungen", href: "/bestellungen", pfade: ["/bestellungen"] },
