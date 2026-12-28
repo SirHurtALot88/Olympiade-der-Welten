@@ -121,7 +121,8 @@ Merkmale: Set Rarity Collection 3 · Nr. RA03-DE266 · Quarter Century Secret Ra
 
 - Chris legt die Fotos in seinen Dropbox-Ordner. Der Agent liest sie ab und legt je Karte einen **Entwurf** an: `POST /api/einstellen/entwuerfe`
   (der einzige Schreibweg des Agent-Zugangs) mit `{ entwuerfe: [{ code, seltenheit, name, auflage, zustand, pack, menge, ek?, unsicher: ["seltenheit"], quelle, fotoBase64, fotoMime }] }`,
-  höchstens 20 je Aufruf, Foto vorher auf etwa 1600 Pixel verkleinern (höchstens 4 MB). Titel, Preis, Merkmale und Steuertopf rechnet LEC selbst.
+  höchstens 20 je Aufruf, Foto vorher auf etwa 1600 Pixel verkleinern (höchstens 4 MB).
+  **Foto immer aufrecht (Chris 28.12.):** Vor dem Hochladen jedes Foto ansehen; steht die Schrift seitlich oder auf dem Kopf, vorher drehen (Pillow `rotate`, nach `exif_transpose`), sodass der Kartenname waagerecht oben steht. Die Originale in Dropbox bleiben unverändert. Bei 3er-Pack-Fotos mit drei Karten untereinander liegen die Karten meist 90° gedreht (nach links drehen). Ein Foto in einem schon offenen Entwurf ersetzt man mit `fotoErsetzen: true` (nur das Foto, Titel, Preis und Seltenheit bleiben); Antwort `foto_ersetzt`. Namen immer deutsch mitschicken (`name`), sonst nimmt LEC den englischen. Titel, Preis, Merkmale und Steuertopf rechnet LEC selbst.
   **Unsicher erkannte Felder immer in `unsicher` nennen** (Version, Seltenheit, Zustand); sie werden auf der Seite markiert.
 - Chris prüft auf **Sortiment > Karten einstellen**, ändert, lässt bei eBay prüfen (Gebührenanzeige, legt nichts an) und gibt frei. Erst „Ja, einstellen“ legt das Angebot an.
   Prüfen, Ändern und Einstellen gehen nur mit seiner Anmeldung, nie mit dem Agent-Token. Geändert nach dem Prüfen = neu prüfen.

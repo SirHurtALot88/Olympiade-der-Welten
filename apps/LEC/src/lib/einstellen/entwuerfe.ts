@@ -48,6 +48,8 @@ export interface NeuerEntwurf {
   quelle?: string;
   fotoBase64?: string;
   fotoMime?: string;
+  /** Nur das Foto eines schon offenen Entwurfs ersetzen (z. B. gedreht); Titel, Preis, Seltenheit und Merkmale bleiben, Chris' Änderungen gehen nicht verloren. */
+  fotoErsetzen?: boolean;
   cm?: KarteIn["cm"];
   /** Bestehenden LEC-Artikel fortführen (neue eBay-Nummer dort hinterlegen). Fehlt die Angabe und gibt es genau einen passenden alten Artikel, wird er vorbelegt. */
   verknuepfArtikelId?: string;
@@ -91,7 +93,7 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
   const res = await berechneKarten(
     eingaben.map((k) => ({ code: k.code, seltenheit: k.seltenheit, name: k.name, auflage: k.auflage, zustand: k.zustand, pack: k.pack, ek: k.ek ?? undefined, cm: k.cm })),
   );
-  const out: { id?: string; code: string; status: "angelegt" | "schon_offen" | "fehler"; meldung?: string }[] = [];
+  const out: { id?: string; code: string; status: "angelegt" | "schon_offen" | "foto_ersetzt" | "fehler"; meldung?: string }[] = [];
   for (let i = 0; i < eingaben.length; i++) {
     const k = eingaben[i];
     const r = res.karten[i] as Record<string, unknown>;
@@ -103,6 +105,29 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
     const titel = String(r.titel);
     const auflage = auflageText(String(k.auflage ?? "1st"));
     const zustand = String(r.zustand);
+    if (k.fotoErsetzen) {
+      // Nur das Foto eines vorhandenen Entwurfs tauschen, nie einen neuen anlegen. Auch bei eingestellten (gesendet): dort ändert sich das Angebot bei eBay erst, wenn Chris die Korrektur auslöst.
+      const vorhanden = await prisma.einstellEntwurf.findFirst({
+        where: { status: { in: ["entwurf", "geprueft", "fehler", "gesendet"] }, code: String(r.code), seltenheit: (r.seltenheit as string | null) ?? null, auflage, zustand, pack: Number(r.pack) },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, status: true, ebayBildUrl: true },
+      });
+      if (!vorhanden || !k.fotoBase64) {
+        out.push({ code: k.code, status: "fehler", meldung: !vorhanden ? "Kein Entwurf mit diesen Angaben (Code, Seltenheit, Auflage, Zustand, Pack) gefunden; es wird nichts angelegt." : "fotoBase64 fehlt." });
+        continue;
+      }
+      const neu = new Uint8Array(Buffer.from(k.fotoBase64, "base64"));
+      if (neu.length > MAX_FOTO_BYTES) {
+        out.push({ id: vorhanden.id, code: k.code, status: "fehler", meldung: "Foto zu groß (höchstens 4 MB, bitte auf etwa 1600 Pixel verkleinern)." });
+        continue;
+      }
+      const data: { foto: Uint8Array<ArrayBuffer>; fotoMime: string; ebayBildUrl?: null; pruefStand?: null; status?: "entwurf" } = { foto: neu, fotoMime: k.fotoMime ?? "image/jpeg" };
+      // Geprüft mit schon hochgeladenem eBay-Bild: Bild verwerfen und neu prüfen lassen (das Prüfen lädt das neue Foto hoch).
+      if (vorhanden.status === "geprueft" && vorhanden.ebayBildUrl) Object.assign(data, { ebayBildUrl: null, pruefStand: null, status: "entwurf" });
+      await prisma.einstellEntwurf.update({ where: { id: vorhanden.id }, data });
+      out.push({ id: vorhanden.id, code: k.code, status: "foto_ersetzt", meldung: vorhanden.status === "gesendet" ? "Foto in LEC ersetzt; bei eBay noch nicht geändert." : data.status ? "Foto ersetzt, bitte neu prüfen." : "Nur das Foto wurde ersetzt." });
+      continue;
+    }
     const offen = await prisma.einstellEntwurf.findFirst({
       where: { status: { in: ["entwurf", "geprueft", "fehler"] }, code: String(r.code), seltenheit: (r.seltenheit as string | null) ?? null, auflage, zustand, pack: Number(r.pack) },
       select: { id: true },
@@ -126,10 +151,10 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
     const ekBekannt = !!(k.ek && k.ek > 0);
     // Aus der alten privaten Sammlung (kein Display-Set): § 25a, ohne EK (Chris 27.12.: kein Wert je Karte; „sicherheitshalber alle auf 19 %“). 19 % ist der Standard, § 25a nur mit bekanntem EK (z. B. Dreireich-Riss). Kein Fehler, nur Hinweis; EK wird nie geschätzt.
     const steuerUnsicher: string[] = [];
-    if (!display && !ekBekannt) hinweise.push("EK fehlt, aus privater Sammlung (kein Einkaufspreis je Karte). Vorerst 19 %; später evtl. gesammelt auf § 25a umstellen, falls der Steuerberater zustimmt.");
-    // Nur bei eBay aktive Artikel sind Verknüpfungsziel (Chris 28.12.); inaktive alte Artikel: neuer, eigener Artikel.
-    const schonDaListe = ((r.schonDa as { id: string; ebayAktiv?: boolean }[] | undefined) ?? []).filter((a) => a.ebayAktiv === true);
-    const verknuepf = k.verknuepfArtikelId && schonDaListe.some((a) => a.id === k.verknuepfArtikelId) ? k.verknuepfArtikelId : schonDaListe.length === 1 ? schonDaListe[0].id : null;
+    const schonDaListe = (r.schonDa as { id: string; ebayAktiv?: boolean }[] | undefined) ?? [];
+    const schonAktiv = schonDaListe.filter((a) => a.ebayAktiv === true);
+    // Nur bei eBay aktive Artikel sind Verknüpfungsziel (Chris 28.12.: inaktive nie verknüpfen, neu anlegen).
+    const verknuepf = k.verknuepfArtikelId && schonAktiv.some((a) => a.id === k.verknuepfArtikelId) ? k.verknuepfArtikelId : schonAktiv.length === 1 ? schonAktiv[0].id : null;
     const e = await prisma.einstellEntwurf.create({
       data: {
         verknuepfArtikelId: verknuepf,
@@ -500,7 +525,7 @@ export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Pr
   if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: true };
   const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined }])).karten[0] as Record<string, unknown>;
   if (r.fehler) return { ok: false, meldung: String(r.fehler) };
-  const mine = (h: string) => h.startsWith("Gibt es schon") || h.startsWith("Früher eingestellt") || h.startsWith("War schon einmal eingestellt") || h.startsWith("Bei eBay aktiv in anderer Packgröße") || h.startsWith("Den Namen „") || h.startsWith("Seltenheit nicht sicher") || h.startsWith("Der Name auf dem Foto") || h.startsWith("Name auf dem Foto weicht");
+  const mine = (h: string) => h.startsWith("Gibt es schon") || h.startsWith("Früher eingestellt") || h.startsWith("War schon einmal eingestellt") || h.startsWith("Bei eBay aktiv in anderer Packgröße") || h.startsWith("Den Namen „") || h.startsWith("EK fehlt") || h.startsWith("Seltenheit nicht sicher") || h.startsWith("Der Name auf dem Foto") || h.startsWith("Name auf dem Foto weicht");
   const neu = (r.hinweise as string[]).filter(mine);
   const alt = json<string[]>(e.hinweise, []).filter((h) => !mine(h));
   // Katalogname zum Code gilt (Chris 28.12.): Name und Titel nachziehen.
