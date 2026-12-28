@@ -170,7 +170,8 @@ export function getActiveTeamRivalTeamIds(
 ): Set<string> {
   const rivalTeamIds = new Set<string>();
   if (!activeTeamId) return rivalTeamIds;
-  for (const entry of buildTeamRivalryLedger(gameState)) {
+  // Je Team und Seite gefragt: im Rechen-Merker-Block einmal je Spielstand.
+  for (const entry of gemerkt("rivalen-ledger", gameState, () => buildTeamRivalryLedger(gameState))) {
     if (entry.teamAId === activeTeamId) {
       rivalTeamIds.add(entry.teamBId);
     } else if (entry.teamBId === activeTeamId) {

@@ -102,6 +102,7 @@ import {
   buildMatchdayLineupRevision,
   getMatchdayArenaBaseBundle,
   setMatchdayArenaBaseBundle,
+  uebernimmLaufendenArenaVorabruf,
 } from "@/lib/foundation/matchday-arena-session-cache";
 import DisciplineStageHoverPreview, { type DisciplineStageHoverTarget } from "@/app/foundation/discipline-stage/DisciplineStageHoverPreview";
 import { baueGewertetenEinsatz } from "@/app/foundation/discipline-stage/hover-gewerteter-einsatz";
@@ -958,8 +959,11 @@ export default function DisciplineStageArena({
         setPreviewReloadNonce((nonce) => nonce + 1);
       }, pause);
     };
-    fetch(`/api/matchday/arena-base?${query.toString()}`, { cache: "no-store", signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
+    const url = `/api/matchday/arena-base?${query.toString()}`;
+    const frisch = () => fetch(url, { cache: "no-store", signal: controller.signal }).then((res) => (res.ok ? res.json() : null));
+    // Holt der Sprung aus der Einsatzliste gerade genau diese Antwort, wird sie uebernommen statt ein zweites Mal gerechnet.
+    const vorab = uebernimmLaufendenArenaVorabruf<Awaited<ReturnType<Response["json"]>>>(url);
+    (vorab ? vorab.then((antwort) => antwort ?? frisch()) : frisch())
       .then((payloadJson) => {
         // Genau wie im catch-Zweig: eine Antwort, die schon eingereiht war, als der Effekt
         // aufgeräumt wurde (Spieltags-/Team-Wechsel), darf den State nicht mehr beschreiben —
@@ -1023,10 +1027,10 @@ export default function DisciplineStageArena({
     const ARENA_VORLAUF_STAGE_POLL_MAX_VERSUCHE = 225; // ~15 Minuten Reserve, s. Kommentar oben.
     // SCHNELL ZUERST (18.11., Wartezeit-Befund): ein Spieltags-Vorlauf ist meist nach wenigen Sekunden
     // fertig; mit festen 4 s wartete die Buehne danach im Mittel noch ~2 s, bis sie es merkte. Die ersten
-    // 20 Abfragen (~20 s) gehen deshalb im Sekundentakt -- die Status-Abfrage ohne Details ist billig
+    // 40 Abfragen (~20 s) gehen deshalb im Halbsekundentakt -- die Status-Abfrage ohne Details ist billig
     // (s. Kommentar oben) --, danach wie bisher alle 4 s. Die Gesamtreserve (Versuche) bleibt.
-    const ARENA_VORLAUF_STAGE_POLL_SCHNELL_MS = 1_000;
-    const ARENA_VORLAUF_STAGE_POLL_SCHNELL_VERSUCHE = 20;
+    const ARENA_VORLAUF_STAGE_POLL_SCHNELL_MS = 500;
+    const ARENA_VORLAUF_STAGE_POLL_SCHNELL_VERSUCHE = 40;
 
     const sessionKey = buildMatchdayArenaBaseSessionKey({
       saveId,
