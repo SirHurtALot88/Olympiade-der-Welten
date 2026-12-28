@@ -152,6 +152,7 @@ import { mitGescheiterterVerlaengerung, scheiterGrundDerZeile } from "@/lib/cont
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
 import { baueVerhandlungsInfo, type VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { annehmbareLaufzeiten, naechsteAnnehmbareLaufzeit } from "@/lib/contracts/laufzeit-forderung";
+import { spielerTischGeschlossen } from "@/lib/contracts/spieler-tisch-stand";
 
 // Weiterexport: die Abwaegung „Verlust realisieren oder ueberbruecken" ist in eine eigene Datei
 // gewandert (siehe dort), damit die KI-Aufloesung sie nutzen kann, ohne einen Import-Zyklus mit
@@ -2889,6 +2890,11 @@ export function applyContractRenewalAction(input: {
       ...preview,
       applied: false,
     };
+  }
+
+  // SPIELER-TISCH: hat er am Tisch abgewinkt, unterschreibt er auf keinem anderen Weg (Assistentin, Vormerkung, Winterpause, KI-Uebernahme).
+  if (input.action === "renew" && spielerTischGeschlossen(input.save.gameState, input.teamId, input.playerId)) {
+    return { ...preview, applied: false, blockingReasons: [...preview.blockingReasons, "spieler_tisch_beendet"] };
   }
 
   const rosterEntry = input.save.gameState.rosters.find((entry) => entry.teamId === input.teamId && entry.playerId === input.playerId);

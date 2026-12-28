@@ -71,8 +71,8 @@ export type SpielerTischStand = {
   verlauf: SpielerTischRunde[];
 };
 
-export function paketSchluessel(p: { laufzeit: number; form?: string | null; rolle?: string | null; ausstieg?: number | null; praemie?: boolean | null }): string {
-  return [p.laufzeit, p.form ?? "balanced", p.rolle ?? "-", p.ausstieg ?? "-", p.praemie ? 1 : 0].join("|");
+export function paketSchluessel(p: { laufzeit: number; form?: string | null; rolle?: string | null; ausstieg?: number | null; praemie?: boolean | null; werbeklausel?: number | null }): string {
+  return [p.laufzeit, p.form ?? "balanced", p.rolle ?? "-", p.ausstieg ?? "-", p.praemie ? 1 : 0, p.werbeklausel || 0].join("|");
 }
 
 export type SpielerTischLage =

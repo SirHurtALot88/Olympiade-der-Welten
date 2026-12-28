@@ -5,6 +5,7 @@
  * in der Mitte die auslaufenden Verträge. „Zusagen“ und „Ziehen lassen“ gehen über den vorhandenen Vertragsweg, „Verhandeln“
  * öffnet denselben Verhandlungstisch wie überall.
  */
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 
@@ -221,6 +222,7 @@ export default function AbschiedsWoche(kontext: WochenSeitenProps) {
                         </em>
                         <small>Heute {geld(v.gehalt)} je Saison. Geht {pronomen(gameState.players.find((p) => p.id === v.playerId)).er}, gibt es keine Ablöse.</small>
                         <div className="dpo-wahl">
+                          {spielerTischAktiv(gameState) ? null : (
                           <button
                             type="button"
                             className="dwo-kn"
@@ -229,8 +231,9 @@ export default function AbschiedsWoche(kontext: WochenSeitenProps) {
                           >
                             {laeuft === v.playerId ? "Bucht …" : f?.gehalt != null && f.moeglich ? `${geld(f.gehalt)} zusagen` : "Zusagen"}
                           </button>
+                          )}
                           <button type="button" className="dwo-kn dpo-handeln" disabled={laeuft != null} onClick={() => setTisch(v)}>
-                            Verhandeln
+                            {spielerTischAktiv(gameState) ? "An den Tisch" : "Verhandeln"}
                           </button>
                           <button type="button" className="dwo-kn" disabled={laeuft != null} onClick={() => void ziehenLassen(v)}>
                             Ziehen lassen

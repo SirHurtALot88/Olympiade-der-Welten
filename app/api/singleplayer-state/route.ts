@@ -60,6 +60,7 @@ import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonfli
 import { SCHREIBSPERRE_CODE, schreibsperreGrund } from "@/lib/persistence/schreibsperre";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
 import { mitVerzichtStand } from "@/lib/market/verzicht-stand";
+import { uebernehmeServerSpielerTisch } from "@/lib/contracts/spieler-tisch-stand";
 import { angeboteStandFuerBrowser, uebernehmeServerAngebotsWerte } from "@/lib/market/angebote-sicht";
 import { nebelKasseFuerBrowser, nebelKasseSaisonKonflikt, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 import { foundationBrowserGameStateJson, foundationBrowserStandAntwort } from "@/lib/persistence/foundation-browser-state-cache";
@@ -516,7 +517,7 @@ export async function PUT(request: Request) {
     schreibBesitzer,
     erstellerId,
   );
-  const rehydratedGameState = uebernehmeServerAngebotsWerte(clientStand, existing.gameState);
+  const rehydratedGameState = uebernehmeServerSpielerTisch(uebernehmeServerAngebotsWerte(clientStand, existing.gameState), existing.gameState);
   // Die Marke der KI-Einkaufsrunde zur Saisonmitte schreibt nur der Server: ein veralteter Stand im Browser darf sie nicht wieder auf „offen“ setzen.
   const normalisiert = withNormalizedLocalTeamSettings(
     hinterKiRunde ? mischeEigeneEingabenAufServerstand(rehydratedGameState, existing.gameState, sitzungsBesitzer, erstellerId) : rehydratedGameState,

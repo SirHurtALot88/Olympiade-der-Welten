@@ -9,6 +9,7 @@ import {
 } from "@/lib/contracts/contract-renewal-service";
 import { leseVertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { merkeVertragsGespraech } from "@/lib/morale/versprechen";
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import type { ContractShape } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { darfVertragsentscheidungTrotzPhase } from "@/lib/contracts/vertragsentscheidung";
@@ -18,6 +19,21 @@ import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
+
+/** Am Tisch-Spielstand verlaesst keine Schwelle und keine „Zusage ab“-Zahl den Server (Chris 19.11.). */
+function ohneSchwellen<T extends object>(n: T): T {
+  return {
+    ...n,
+    rejectThresholdSalary: null,
+    moneyThresholdSalary: null,
+    acceptThresholdSalary: null,
+    prideCapSalary: null,
+    acceptanceScore: null,
+    acceptChance: null,
+    counterChance: null,
+    rejectChance: null,
+  };
+}
 
 type ContractRenewalBody = {
   saveId?: string;
@@ -115,6 +131,15 @@ export async function POST(request: Request) {
       marketingKlausel,
       vertragsPunkte,
     });
+    // SPIELER-TISCH: gilt der Teil, wird nur noch am Tisch verlaengert (`/api/contracts/spieler-tisch`). Gebot, Vorlegen und Unterschrift
+    // gehen hier nicht mehr; die reine Forderungs-Vorschau bleibt, aber ohne die Schwellen dahinter.
+    const nurAmTisch = action === "renew" && spielerTischAktiv(save.gameState);
+    if (nurAmTisch && (!dryRun || body.offeredSalary != null || body.angebotVorgelegt === true)) {
+      return NextResponse.json(
+        { success: false, error: "spieler_tisch_pflicht", summary: null, warnings: [], blockingReasons: ["spieler_tisch_pflicht"] },
+        { status: 409 },
+      );
+    }
     // Stufe 0.3 (Befund B2): Identitaet AUSSERHALB eines Raums kommt serverseitig aus der Sitzung,
     // nie aus `body.activeOwnerId` — siehe Kommentar an `resolveAuthoritativeWriteOwnerId`.
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
@@ -184,13 +209,14 @@ export async function POST(request: Request) {
     });
 
     const phaseBlockers = !phaseGate.allowed && phaseGate.reason ? [phaseGate.reason] : [];
+    const ausgabe = nurAmTisch && "negotiationPreview" in summary && summary.negotiationPreview ? { ...summary, negotiationPreview: ohneSchwellen(summary.negotiationPreview) } : summary;
     return NextResponse.json(
       {
         success,
         summary:
           phaseBlockers.length > 0
-            ? { ...summary, ok: false, blockingReasons: Array.from(new Set([...summary.blockingReasons, ...phaseBlockers])) }
-            : summary,
+            ? { ...ausgabe, ok: false, blockingReasons: Array.from(new Set([...summary.blockingReasons, ...phaseBlockers])) }
+            : ausgabe,
         warnings: [...phaseGate.warnings, ...writeAuth.warnings, ...summary.warnings],
         blockingReasons: Array.from(new Set([...summary.blockingReasons, ...phaseBlockers])),
       },

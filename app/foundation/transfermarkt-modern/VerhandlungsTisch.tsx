@@ -1380,3 +1380,17 @@ export async function sageVerlaengerungZu(ziel: DirektZusageZiel, confirmToken: 
   const { ok, daten } = await direkt(ziel, { dryRun: false, confirmToken });
   return ok && daten.success !== false;
 }
+
+/**
+ * „ZIEHEN LASSEN“ vom Spieler-Tisch aus: derselbe Freigabe-Weg wie im Fenster (`action: "release"`, Verkauf zum Verkaufswert). Verlaengert
+ * wird darueber nichts.
+ */
+export async function gebeFrei(ziel: Omit<DirektZusageZiel, "contractLength" | "kontext"> & { controlMode: string | null; roomContext: FoundationRoomContext | null | undefined }): Promise<boolean> {
+  const basis = { saveId: ziel.saveId, teamId: ziel.teamId, playerId: ziel.playerId, source: ziel.source, action: "release" };
+  const kontext = { teamId: ziel.teamId, controlMode: ziel.controlMode, roomContext: ziel.roomContext };
+  const vorschau = await postJson<DirektAntwort>("/api/contracts/renewal", schreibKontext({ ...basis, dryRun: true }, kontext));
+  const token = vorschau.daten.summary?.confirmToken ?? null;
+  if (!vorschau.ok || !token || vorschau.daten.summary?.ok === false) return false;
+  const { ok, daten } = await postJson<DirektAntwort>("/api/contracts/renewal", schreibKontext({ ...basis, dryRun: false, confirmToken: token }, kontext));
+  return ok && Boolean(daten.success);
+}
