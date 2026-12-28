@@ -177,6 +177,7 @@ import { kreditGespraechFuer } from "@/lib/resolve/kredit-gespraech";
 import { klubAbmachungenFuer } from "@/lib/resolve/klub-abmachungen";
 import { klauselRueckkaufFuer } from "@/lib/resolve/klausel-rueckkauf";
 import { leiheFuer } from "@/lib/resolve/leihe";
+import { auslandLeiheFuer } from "@/lib/resolve/ausland-leihe";
 import { kadergeldOhneBauFuer } from "@/lib/resolve/kadergeld-ohne-bau";
 import { spannenSaatFuer } from "@/lib/resolve/spannen-saat";
 import { draftGehaltSpanneFuer } from "@/lib/resolve/draft-gehalt-spanne";
@@ -575,6 +576,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("klubAbmachungen", "klubAbmachungen", klubAbmachungenFuer(gs, md)),
     z("klauselRueckkauf", "klauselRueckkauf", klauselRueckkaufFuer(gs, md)),
     z("leihe", "leihe", leiheFuer(gs, md)),
+    z("auslandLeihe", "auslandLeihe", auslandLeiheFuer(gs, md)),
     z("kadergeldOhneBau", "kadergeldOhneBau", kadergeldOhneBauFuer(gs, md)),
     z("spannenSaat", "spannenSaat", spannenSaatFuer(gs, md)),
     z("draftGehaltSpanne", "draftGehaltSpanne", draftGehaltSpanneFuer(gs, md)),

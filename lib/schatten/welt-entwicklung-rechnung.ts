@@ -86,6 +86,9 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
   const stufe = entwicklungAlterStufeFuer(gameState) ?? "neu6";
   const skala = attributSkalaFaktorFuer(gameState);
   const neueAttribute = new Map<string, Record<string, number>>();
+  // LEIHE INS AUSLAND: wer erst im Winter ging, hat die Hinrunde bei uns trainiert; hier zaehlt nur der Rest der Saison.
+  const spieltage = gameState.season.matchdayIds?.length || 1;
+  const leihTeil = new Map((gameState.schattenWelt?.teams ?? []).flatMap((t) => t.spieler.flatMap((v) => (v.lh?.leihe ? [[v.p, Math.max(0, 1 - v.lh.leihe.abSpieltag / spieltage)] as const] : []))));
   let summe = 0;
   for (const player of gameState.players) {
     if (ros.has(player.id)) continue;
@@ -130,11 +133,12 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
       const d = zahl((decke as Record<string, unknown> | null)?.[a]);
       deckel[a] = Math.max(d != null ? Math.min(99, d) : 99, wert[a]!);
     }
-    const zuwachs = verteileEntfaltung(entfaltung, wert as never, deckel as never) as Attribute;
+    const teil = leihTeil.get(player.id) ?? 1;
+    const zuwachs = verteileEntfaltung(entfaltung * teil, wert as never, deckel as never) as Attribute;
     // Abbau-Grenze (26.12., Stempel `abbauBremse`): dieselbe Grenze wie im Kader, ein Weg fuer alle Spieler.
     let abbauSumme = s.abbau + grundMinus;
     if (gemeinsamerWeg && s.imAbbau && abbauSumme > entfaltung) abbauSumme = entfaltung + gebremstesSaisonMinusWelt(gameState, abbauSumme - entfaltung);
-    const abbau = verteileAltersAbbau(abbauSumme, wert as never, stufe) as Attribute;
+    const abbau = verteileAltersAbbau(abbauSumme * teil, wert as never, stufe) as Attribute;
     if (gemeinsamerWeg && s.imAbbau) {
       // Abbau-Grenze je Attribut (26.12.): was darueber liegt, entfaellt und wird nicht umverteilt.
       for (const a of PROGRESSION_ATTRIBUTE_ORDER) {

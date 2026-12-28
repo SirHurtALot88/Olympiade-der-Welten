@@ -4,6 +4,7 @@
  * einzige Stelle, die sagt, wen ein Klub abgeben und was er suchen will; der Plan ersetzt ihren Inhalt (Eintrag „verleihen“).
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { AUSLAND_LEIHE_KADER_MAX, auslandLeiheMoeglich, leiheSicht, spielStufe } from "@/lib/leihe/leihe-ausland";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { istKiTeam, klubStufe, klubWert } from "@/lib/klub/klub-beziehung";
 import { spielerName } from "@/lib/klub/klub-handel-lesen";
@@ -41,6 +42,8 @@ export const LEIHE_KI = {
   unverkaeuflich: 8,
   /** Aufschlag auf den Marktwert fuer die Kaufoption. */
   optionAufschlag: 1.15,
+  /** Mit dem Ausland je Fenster: höchstens so viele Leihen dorthin und so viele von dort. */
+  auslandJeRichtung: 4,
 } as const;
 const K = LEIHE_KI;
 
@@ -174,6 +177,77 @@ export function kiLeihRunde(gameState: GameState): GameState {
         break;
       }
       if (erledigt) break;
+    }
+  }
+  return kiAuslandLeihRunde(stand, ki);
+}
+
+/**
+ * Derselbe Durchgang mit dem Ausland: unsere KI-Klubs verleihen junge Spieler hinaus und holen sich junge von dort. Gleiche Prüfungen und
+ * gleiches Urteil wie in der Liga; der Ausleiher zahlt `anteil` vom Gehalt, Listenpreis, bis Saisonende.
+ */
+function kiAuslandLeihRunde(gameState: GameState, ki: string[]): GameState {
+  if (!auslandLeiheMoeglich(gameState)) return gameState;
+  let stand = gameState;
+  const angebot = (verleiher: string, ausleiher: string, playerId: string): LeiheBedingungen => ({ verleiherTeamId: verleiher, ausleiherTeamId: ausleiher, playerId, dauer: "saisonende", gehaltsAnteil: K.anteil, einsatzVersprechen: false, kaufOption: null, rueckruf: false });
+  const mw = new Map(stand.players.map((p) => [p.id, marktwertFuerId(stand, p.id)] as const));
+  const nachWert = (ids: string[]) => ids.map((id) => mw.get(id) ?? 0).sort((a, b) => b - a);
+
+  // Hinaus: zu dem Auslandsklub, bei dem er am weitesten vorn stünde.
+  const genommen = new Set<string>();
+  let hinaus = 0;
+  const klubs = stand.schattenWelt!.teams.map((t) => ({ id: t.id, liga: t.liga, anzahl: t.spieler.length, werte: nachWert(t.spieler.map((v) => v.p)) }));
+  for (const verleiher of ki) {
+    if (hinaus >= K.auslandJeRichtung) break;
+    const playerId = kiLeihPlan(stand, verleiher).verleiht[0];
+    if (!playerId) continue;
+    const wert = mw.get(playerId) ?? 0;
+    const ziele = klubs
+      .filter((k) => !genommen.has(k.id) && k.anzahl < AUSLAND_LEIHE_KADER_MAX && k.liga >= spielStufe(stand, verleiher))
+      .map((k) => ({ id: k.id, rang: 1 + k.werte.filter((w) => w > wert).length }))
+      .filter((z) => z.rang <= 8)
+      .sort((a, b) => a.rang - b.rang || (a.id < b.id ? -1 : 1))
+      .slice(0, 3);
+    for (const { id } of ziele) {
+      const sicht = leiheSicht(stand, id);
+      const b = angebot(verleiher, id, playerId);
+      if (pruefeLeihe(sicht, b) || !kiNimmt(sicht, b)) continue;
+      stand = fuehreLeiheAus(stand, b);
+      genommen.add(id);
+      hinaus += 1;
+      break;
+    }
+  }
+
+  // Herein: junge Spieler, die bei ihrem Auslandsklub hinten stehen und bei uns unter die besten 8 kämen.
+  const kandidaten = stand.schattenWelt!.teams
+    .flatMap((klub) => {
+      const werte = nachWert(klub.spieler.map((v) => v.p));
+      return klub.spieler
+        .filter((v) => !v.lh && (alterVonSpieler(stand, v.p) ?? 99) <= K.verleihAlter && 1 + werte.filter((w) => w > (mw.get(v.p) ?? 0)).length > K.unverkaeuflich)
+        .map((v) => ({ klubId: klub.id, playerId: v.p, wert: mw.get(v.p) ?? 0 }));
+    })
+    .sort((a, b) => b.wert - a.wert || (a.playerId < b.playerId ? -1 : 1));
+  let herein = 0;
+  const geber = new Set<string>();
+  for (const ausleiher of ki) {
+    if (herein >= K.auslandJeRichtung) break;
+    if (geliehene(stand, ausleiher).length > 0) continue;
+    const eigene = nachWert(stand.rosters.filter((r) => r.teamId === ausleiher).map((r) => r.playerId));
+    const schwelle = eigene[7] ?? 0;
+    let versuche = 0;
+    for (const k of kandidaten) {
+      if (geber.has(k.klubId) || k.wert <= schwelle || spielStufe(stand, k.klubId) > spielStufe(stand, ausleiher)) continue;
+      const sicht = leiheSicht(stand, k.klubId);
+      const b = angebot(k.klubId, ausleiher, k.playerId);
+      versuche += 1;
+      if (!pruefeLeihe(sicht, b) && kiNimmt(sicht, b)) {
+        stand = fuehreLeiheAus(stand, b);
+        geber.add(k.klubId);
+        herein += 1;
+        break;
+      }
+      if (versuche >= 12) break;
     }
   }
   return stand;
