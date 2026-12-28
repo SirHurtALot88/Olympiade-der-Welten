@@ -23,7 +23,7 @@ const ramonaNicht=f=>!!f.d&&RAMONA_NICHT.regie.some(r=>f.d.includes(r));
 /* bew: Einträge { …Film, _v: Note, _w: Gewicht }. Chris: alle seine Noten mit Gewicht 1. Ramona: ihre eigenen mit 1, dazu Chris' Noten für Titel, die sie
    nicht selbst bewertet hat, mit 0,4 (Chris 28.12.: die alten Noten sind meist gemeinsame, etwa 60 zu 40 für ihn). Ihre eigenen verschieben den Wert nach und nach. */
 const wm=(a,w)=>{let s=0,t=0;a.forEach((x,i)=>{s+=x*w[i];t+=w[i];});return t?s/t:null;};
-function personModell(bew,tags){
+function personModell(bew,tags,neg){
   const n=bew.length,nw=bew.reduce((t,f)=>t+f._w,0);
   const xs=bew.filter(f=>f.ri!=null);
   const mv=wm(bew.map(f=>f._v),bew.map(f=>f._w))||6;
@@ -32,9 +32,11 @@ function personModell(bew,tags){
     b=sxx?Math.max(0,Math.min(1.6,sxy/sxx)):0;a=my-b*mx;}
   const lin=f=>f.ri!=null?a+b*f.ri:mv;
   const res=f=>f._v-lin(f);
-  const gruppe=(schl,minN,k)=>{const m={};bew.forEach(f=>schl(f).forEach(x=>{(m[x]=m[x]||[]).push([res(f),f._w]);}));
+  /* „Nicht meins“ (Chris 28.12.): jeder Klick zählt wie eine halbe schwache Note (−1,5 unter der Erwartung) für Genre und Regie; einzelne Klicks bewegen kaum etwas, mehrere schon */
+  const gruppe=(schl,minN,k,mitNeg)=>{const m={};bew.forEach(f=>schl(f).forEach(x=>{(m[x]=m[x]||[]).push([res(f),f._w]);}));
+    if(mitNeg)(neg||[]).forEach(f=>schl(f).forEach(x=>{(m[x]=m[x]||[]).push([-1.5,0.5]);}));
     const out={};Object.entries(m).forEach(([x,r])=>{const t=r.reduce((u,y)=>u+y[1],0);if(t>=minN)out[x]={e:wm(r.map(y=>y[0]),r.map(y=>y[1]))*t/(t+k),n:t};});return out;};
-  const genre=gruppe(f=>f.g,4,8),regie=gruppe(f=>f.d?f.d.split(',').map(x=>x.trim()):[],2,3),art=gruppe(f=>[f.typ],10,6);
+  const genre=gruppe(f=>f.g,4,8,true),regie=gruppe(f=>f.d?f.d.split(',').map(x=>x.trim()):[],2,3,true),art=gruppe(f=>[f.typ],10,6);
   const kw=gruppe(f=>(tags[f.id]||[]).map(String),4,6);
   const anteil={};bew.forEach(f=>f.g.forEach(g=>{anteil[g]=(anteil[g]||0)+f._w;}));
   const lust=f=>f.g.length&&nw?mittel(f.g.map(g=>Math.min(1,(anteil[g]||0)/nw/0.3))):0.3;
@@ -49,9 +51,9 @@ function personModell(bew,tags){
       return {pred,lust:lust(f),ks};
     }};
 }
-function modell(liste,tags,namen){
+function modell(liste,tags,namen,neg){
   const eigR=f=>f.ra!=null&&!f.rm;const bewC=liste.filter(f=>f.r!=null),bewR=liste.filter(eigR);
-  const C=personModell(bewC.map(f=>Object.assign({},f,{_v:f.r,_w:1})),tags);
+  const C=personModell(bewC.map(f=>Object.assign({},f,{_v:f.r,_w:1})),tags,neg);
   const R=personModell(liste.filter(f=>eigR(f)||(f.r!=null&&!ramonaNicht(f))).map(f=>eigR(f)?Object.assign({},f,{_v:f.ra,_w:1}):Object.assign({},f,{_v:f.r,_w:GEMEINSAM_GEWICHT})),tags);
   const kwName=i=>namen&&namen[String(i)]||null;
   const aus=(P,f,tk,eigen,nEig)=>{
@@ -114,7 +116,7 @@ function zusammen(basis,eigen){
   return [...m.values()];
 }
 const gesehenIst=f=>f.r!=null||f.ra!=null;
-function neuBerechnen(){state.filmListe.filme=zusammen(state.filmBasis,state.filmEigen);const T=(state.filmServer&&state.filmServer.tags)||{};state.filmTags=T.tags||{};state.filmModell=modell(state.filmListe.filme,state.filmTags,T.namen||{});state.filmCache=new Map();}
+function neuBerechnen(){state.filmListe.filme=zusammen(state.filmBasis,state.filmEigen);const T=(state.filmServer&&state.filmServer.tags)||{};state.filmTags=T.tags||{};const neg=((state.filmServer&&state.filmServer.tipps)||[]).filter(t=>state.filmEigen[t.imdb]&&state.filmEigen[t.imdb].nm).map(t=>({g:t.g||[],d:'',typ:t.typ,ri:t.va}));state.filmModell=modell(state.filmListe.filme,state.filmTags,T.namen||{},neg);state.filmCache=new Map();}
 async function filmLaden(){
   state.filmLaedt=true;
   try{
