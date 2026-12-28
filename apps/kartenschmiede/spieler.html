@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Meine Karte · Age of Fantasy Quest</title>
+<style>
+{{FONTS}}
+:root { --bg:#15171b; --bg2:#1d2026; --line:#2e333b; --ink:#ece4d3; --dim:#a39c8e; --brass:#cfa75e; --brass-ink:#1b1509; --bad:#ff4a36; --ok:#7fd06a;
+  --ui:"Barlow Condensed","Arial Narrow",sans-serif; --disp:"Grenze",Georgia,serif; --prose:"Alegreya",Georgia,serif; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--prose); font-size: 18px; line-height: 1.45; }
+body { padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+main { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+h1, h2 { font-family: var(--disp); margin: 0; line-height: 1.05; }
+h1 { font-size: 30px; }
+h2 { font-size: 22px; }
+.eyebrow, .lbl { font-family: var(--ui); text-transform: uppercase; letter-spacing: .14em; font-size: 14px; color: var(--brass); font-weight: 700; }
+button { font: 700 18px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; min-height: 52px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+button:disabled { opacity: .4; cursor: default; }
+button.primaer { background: var(--brass); color: var(--brass-ink); border-color: var(--brass); }
+.kopf { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+.wahl { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.wahl button { flex: none; }
+.wahl button[aria-pressed="true"] { background: var(--brass); color: var(--brass-ink); border-color: var(--brass); }
+.raster { display: grid; gap: 16px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 820px) { .raster { grid-template-columns: minmax(280px, 420px) 1fr; } }
+.karte { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 8px; }
+.karte img { width: 100%; height: auto; display: block; border-radius: 8px; }
+.karte .keinbild { padding: 40px 16px; text-align: center; color: var(--dim); }
+.platte { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; }
+.zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lp { display: flex; align-items: center; gap: 12px; }
+.lp output { font: 800 54px/1 var(--ui); min-width: 2.2ch; text-align: center; }
+.lp output small { font-size: 22px; color: var(--dim); font-weight: 600; }
+.lp button { width: 64px; min-height: 64px; font-size: 30px; padding: 0; }
+.wuerfel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.wuerfel button { min-height: 72px; font-size: 26px; border-radius: 14px; }
+.wuerfel button[aria-pressed="false"] { background: var(--brass); color: var(--brass-ink); border-color: var(--brass); }
+.wuerfel button[aria-pressed="true"] { background: transparent; color: var(--dim); text-decoration: line-through; }
+.werte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+.werte div { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 4px; }
+.werte b { display: block; font: 800 28px/1 var(--ui); }
+.werte span { font: 600 13px/1 var(--ui); letter-spacing: .1em; color: var(--dim); text-transform: uppercase; }
+.fk { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; }
+.fk:first-of-type { border-top: 0; padding-top: 0; }
+.fk .zeile b { font: 700 21px/1.1 var(--disp); }
+.fk p { margin: 0; color: var(--ink); }
+.badge { font: 700 14px/1 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--brass); border: 1px solid var(--brass); border-radius: 99px; padding: 4px 9px; white-space: nowrap; }
+.fk button { min-height: 44px; font-size: 15px; justify-self: start; }
+.hinweis { color: var(--dim); font-family: var(--ui); font-size: 15px; letter-spacing: .03em; margin: 0; }
+.leer { text-align: center; padding: 48px 12px; color: var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <div class="kopf">
+    <div><div class="eyebrow">Age of Fantasy Quest</div><h1>Meine Karte</h1></div>
+    <button id="neu" type="button">Karten neu laden</button>
+  </div>
+  <div id="wahl" class="wahl" role="group" aria-label="Held wählen"></div>
+  <div id="inhalt"></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var SCHLUESSEL = "kartenschmiede-spieler-v1";
+  var karten = [], speicher = {};
+  try { speicher = JSON.parse(localStorage.getItem(SCHLUESSEL) || "{}") || {}; } catch (e) { speicher = {}; }
+  function sichern() { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(speicher)); } catch (e) {} }
+  function zustand(k) {
+    var z = speicher.helden && speicher.helden[k.id];
+    var lp = parseInt(k.werte.tough, 10) || 1;
+    if (!z) { z = { lp: lp, benutzt: 0 }; (speicher.helden = speicher.helden || {})[k.id] = z; }
+    z.max = lp;
+    if (z.lp > lp) z.lp = lp;
+    return z;
+  }
+  // Symbole wie {P2} (Würfelkosten steht schon im Abzeichen) aus dem Fähigkeitstext nehmen
+  function lesbar(t) { return esc(String(t || "").replace(/\{[A-Za-z0-9]+\}/g, "").replace(/\s+/g, " ").trim()); }
+  function aktiv() { return karten.filter(function (k) { return k.id === speicher.aktiv; })[0] || karten[0]; }
+
+  function zeichne() {
+    var wahl = $("wahl"), inhalt = $("inhalt");
+    if (!karten.length) { wahl.innerHTML = ""; inhalt.innerHTML = '<p class="leer">Noch keine Heldenkarte da. Sobald Chris eine speichert, erscheint sie hier.</p>'; return; }
+    var k = aktiv(), z = zustand(k);
+    wahl.innerHTML = karten.map(function (h) { return '<button type="button" data-h="' + esc(h.id) + '" aria-pressed="' + (h.id === k.id) + '">' + esc(h.name) + "</button>"; }).join("");
+    wahl.hidden = karten.length < 2;
+    var w = k.werte, skills = w.skills || [];
+    var wuerfel = [0, 1, 2, 3].map(function (i) { return '<button type="button" data-w="' + i + '" aria-pressed="' + (i < z.benutzt) + '" aria-label="Aktionswürfel ' + (i + 1) + '">' + (i + 1) + "</button>"; }).join("");
+    var frei = 4 - z.benutzt;
+    inhalt.innerHTML =
+      '<div class="raster"><div class="karte">' + (k.vorschau ? '<img src="' + esc(k.vorschau) + '" alt="Karte ' + esc(k.name) + '">' : '<div class="keinbild">Kein Kartenbild gespeichert.</div>') + "</div><div style=\"display:grid;gap:16px\">" +
+      '<section class="platte"><div class="zeile"><span class="lbl">Lebenspunkte</span></div><div class="lp"><button type="button" data-lp="-1" aria-label="Ein Lebenspunkt weniger">−</button><output aria-live="polite">' + z.lp + "<small> / " + z.max + '</small></output><button type="button" data-lp="1" aria-label="Ein Lebenspunkt mehr">+</button></div></section>' +
+      '<section class="platte"><div class="zeile"><span class="lbl">Aktionswürfel</span><span class="hinweis">' + frei + " von 4 frei</span></div><div class=\"wuerfel\">" + wuerfel + '</div><button type="button" id="runde" class="primaer">Neue Runde</button></section>' +
+      '<section class="platte"><div class="werte"><div><b>' + esc(w.quality) + "+</b><span>Qualität</span></div><div><b>" + esc(w.defense) + "+</b><span>Verteid.</span></div><div><b>" + esc(w.tough) + "</b><span>LP</span></div><div><b>" + esc(w.size) + "</b><span>Größe</span></div></div>" +
+      (w.weapons ? '<p class="hinweis">Waffen: ' + esc(w.weapons) + "</p>" : "") + (w.passives ? '<p class="hinweis">Passiv: ' + esc(w.passives) + "</p>" : "") + "</section>" +
+      '<section class="platte"><h2>Fähigkeiten</h2>' + (skills.length ? skills.map(function (s, i) {
+        var e = Math.max(0, Math.min(3, Number(s.energie) || 0));
+        return '<div class="fk"><div class="zeile"><b>' + esc(s.name) + '</b><span class="badge">' + (e ? e + (e === 1 ? " Würfel" : " Würfel") : "frei") + "</span></div><p>" + lesbar(s.text) + "</p>" +
+          (e ? '<button type="button" data-f="' + i + '"' + (frei < e ? " disabled" : "") + ">Einsetzen (" + e + ")</button>" : "") + "</div>";
+      }).join("") : '<p class="hinweis">Diese Karte hat keine Fähigkeiten.</p>') + "</section></div></div>";
+  }
+
+  document.addEventListener("click", function (ev) {
+    var t = ev.target.closest("button"); if (!t || !karten.length) return;
+    var k = aktiv(), z = zustand(k);
+    if (t.dataset.h) speicher.aktiv = t.dataset.h;
+    else if (t.dataset.lp) z.lp = Math.max(0, Math.min(z.max, z.lp + Number(t.dataset.lp)));
+    else if (t.dataset.w !== undefined) { var i = Number(t.dataset.w); z.benutzt = i < z.benutzt ? i : i + 1; }
+    else if (t.dataset.f !== undefined) { var e = Math.max(0, Math.min(3, Number(k.werte.skills[Number(t.dataset.f)].energie) || 0)); z.benutzt = Math.min(4, z.benutzt + e); }
+    else if (t.id === "runde") z.benutzt = 0;
+    else return;
+    sichern(); zeichne();
+  });
+  $("neu").addEventListener("click", laden);
+
+  function laden() {
+    fetch("/api/kartenschmiede/karten", { credentials: "same-origin", cache: "no-store" }).then(function (r) {
+      if (r.status === 401) { location.href = "/login"; throw new Error("login"); }
+      return r.json();
+    }).then(function (d) {
+      karten = (d.karten || []).filter(function (k) { return k.role === "hero" || k.role === "companion"; }).sort(function (a, b) { return (a.role === b.role ? 0 : a.role === "hero" ? -1 : 1) || a.name.localeCompare(b.name, "de"); });
+      zeichne();
+    }).catch(function (e) { if (e.message !== "login") $("inhalt").innerHTML = '<p class="leer">Karten konnten nicht geladen werden. Verbindung prüfen und „Karten neu laden“ drücken.</p>'; });
+  }
+  laden();
+})();
+</script>
+</body>
+</html>

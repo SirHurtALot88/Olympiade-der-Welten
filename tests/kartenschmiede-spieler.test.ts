@@ -1,0 +1,77 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { rolleVon, type KartenZugriff } from "@/lib/kartenschmiede/besitzer";
+import { eintragRouten, faehigkeitenRouten, listenRoute } from "@/lib/kartenschmiede/routen";
+import { speichereEintrag } from "@/lib/kartenschmiede/karten-store";
+import { spielerDokument } from "@/lib/kartenschmiede/seite";
+
+let zugriff: KartenZugriff | null = null;
+vi.mock("@/lib/kartenschmiede/besitzer", async orig => ({
+  ...(await orig<typeof import("@/lib/kartenschmiede/besitzer")>()),
+  kartenZugriff: async () => zugriff,
+}));
+
+const als = (wer: string): KartenZugriff => ({ sammlung: "gemeinsam", wer, rolle: rolleVon(wer) });
+const kontext = (id: string) => ({ params: Promise.resolve({ id }) });
+
+describe("Kartenschmiede – Spoilerschutz für Mitspielende", () => {
+  let ordner: string;
+  beforeEach(() => {
+    ordner = fs.mkdtempSync(path.join(os.tmpdir(), "kartenschmiede-"));
+    process.env.KARTENSCHMIEDE_DIR = ordner;
+    speichereEintrag("gemeinsam", "karten", "held-1234abcd", { name: "Ritterin", role: "hero", tier: 3 }, null, "Chris");
+    speichereEintrag("gemeinsam", "karten", "boss-1234abcd", { name: "Die Erblühte", role: "enemy", tier: 5 }, null, "Chris");
+    speichereEintrag("gemeinsam", "szenarien", "szen-1234abcd", { titel: "Geheim" }, null, "Chris");
+  });
+  afterEach(() => {
+    delete process.env.KARTENSCHMIEDE_DIR;
+    fs.rmSync(ordner, { recursive: true, force: true });
+  });
+
+  it("ordnet Franky und Ramona den Spielern zu, alle anderen der Spielleitung", () => {
+    expect(rolleVon("franky")).toBe("spieler");
+    expect(rolleVon("Ramona")).toBe("spieler");
+    expect(rolleVon("chris")).toBe("spielleiter");
+    expect(rolleVon(undefined)).toBe("spielleiter");
+  });
+
+  it("zeigt Spielern nur Helden, der Spielleitung alles", async () => {
+    zugriff = als("franky");
+    const spieler = await (await listenRoute("karten")()).json();
+    expect(spieler.karten.map((k: { name: string }) => k.name)).toEqual(["Ritterin"]);
+    zugriff = als("chris");
+    const leitung = await (await listenRoute("karten")()).json();
+    expect(leitung.karten).toHaveLength(2);
+  });
+
+  it("sperrt Spielern Szenarien, Gruppen, Spielstände, Fähigkeiten und Gegnerkarten", async () => {
+    zugriff = als("ramona");
+    for (const art of ["szenarien", "gruppen", "spielstaende"] as const) expect((await listenRoute(art)()).status).toBe(403);
+    expect((await eintragRouten("szenarien").GET(new Request("http://x"), kontext("szen-1234abcd"))).status).toBe(403);
+    expect((await eintragRouten("karten").GET(new Request("http://x"), kontext("boss-1234abcd"))).status).toBe(404);
+    expect((await eintragRouten("karten").GET(new Request("http://x"), kontext("held-1234abcd"))).status).toBe(200);
+    expect((await faehigkeitenRouten.GET()).status).toBe(403);
+  });
+
+  it("lässt Spieler nichts speichern oder löschen", async () => {
+    zugriff = als("franky");
+    const put = new Request("http://x", { method: "PUT", body: JSON.stringify({ inhalt: { name: "X" } }) });
+    expect((await eintragRouten("karten").PUT(put, kontext("held-1234abcd"))).status).toBe(403);
+    expect((await eintragRouten("karten").DELETE(new Request("http://x"), kontext("held-1234abcd"))).status).toBe(403);
+    expect((await eintragRouten("karten").GET(new Request("http://x"), kontext("held-1234abcd"))).status).toBe(200);
+  });
+
+  it("baut die Spielerseite ohne Kampagnentext", () => {
+    const html = spielerDokument();
+    expect(html).not.toContain("{{");
+    expect(html).toContain("Meine Karte");
+    expect(html).toContain("Aktionswürfel");
+    expect(html).not.toContain("SPIELMODUS_MAPS");
+    expect(html).not.toContain("Moosgrab");
+    expect(html).not.toContain("Sporenuhr");
+  });
+});

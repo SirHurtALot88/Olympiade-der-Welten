@@ -98,3 +98,20 @@ export function kartenschmiedeDokument(): string {
   zwischenspeicher = dokument;
   return dokument;
 }
+
+let spielerZwischenspeicher: string | null = null;
+
+/**
+ * Schlanke Seite für Mitspielende (Handy, Tablet): nur Heldenkarte, LP, Aktionswürfel, Fähigkeiten.
+ * Enthält bewusst keinen Kampagnentext und keine Maps; Karten kommen über die gefilterte API.
+ */
+export function spielerDokument(): string {
+  if (spielerZwischenspeicher && process.env.NODE_ENV === "production") return spielerZwischenspeicher;
+  const schriften = SCHRIFTEN.filter(([familie, , gewicht]) => ["Grenze", "Barlow Condensed", "Alegreya"].includes(familie) && (familie !== "Barlow Condensed" || gewicht >= 600) && (familie !== "Grenze" || gewicht === 700))
+    .map(([familie, datei, gewicht, stil]) =>
+      `@font-face{font-family:"${familie}";font-style:${stil};font-weight:${gewicht};font-display:swap;src:url(${alsDataUri("font/woff2", lies("fonts", datei))}) format("woff2");}`)
+    .join("\n");
+  const html = lies("spieler.html").toString("utf8").replace("{{FONTS}}", () => schriften);
+  spielerZwischenspeicher = html;
+  return html;
+}

@@ -17,6 +17,7 @@ Läuft in der App unter **`/kartenschmiede`** (hinter demselben Login wie das Sp
 | `spiel-motor.js` | Motor des Reiters „Spielen“: spielt eine Map als Schrittgraph ab (Bedingungen, Flags, Leisten, Runden, Ereignisse, Antwortwahl, Gegner mit verdeckten Zustandsstufen, Rückgängig). Ohne DOM, getestet |
 | `spiel.js` | Reiter „Spielen“: Spielleiter-Schirm mit Schrittkarte, Vorlesetexten, NPC-Fenster, Audio-Cues (Upload unter `kartenschmiede/audio/`), Gegnerspalte mit +1/+2 und Spielstand unter `kartenschmiede/spielstaende/`. Tasten: Leertaste weiter, Backspace zurück, 1–4 Antwort, R Runde, A Cue, Tab/+/− Gegner |
 | `kampagnen/<kampagne>/mapN.json` | Spieldaten je Map für den Reiter „Spielen“ (Moosgrab Map 1 und 2). Felder neben Schritten und Ereignissen: `probe` (Stufen ab 3/5 nach dem Wurf), Leisten-`schwellen`, Gegner-`tod`/`zusatz`/`info`, `lage` (Ziele, Flucht, Sonderregeln), `rundenwurf`, `tischplan`; Entfernungen in Kartenbreiten und Kartenlängen statt Zoll. Neue Maps in `lib/kartenschmiede/seite.ts` unter `SPIELMODUS_MAPS` eintragen. Konzept: `docs/design/moosgrab-spielmodus-konzept.md` |
+| `spieler.html` | Spieleransicht für Handy und Tablet unter `/kartenschmiede/spieler`: Heldenkarte, LP-Zähler, vier Aktionswürfel (Einsetzen zieht die Würfelkosten der Fähigkeit ab), Fähigkeiten. Zustand nur lokal im Gerät. Ohne Kampagnentext |
 | `charaktere.js` | Tabelle „Fertige Charaktere“ unter dem Erstellen: Vorlagen und gespeicherte Karten, sortier- und filterbar |
 | `assets/`, `fonts/` | Beispielbilder aus Chris' Einheiten-Tabelle, Schriften (SIL OFL, über Fontsource) |
 | `vendor/html-to-image.js` | PNG-Export (MIT, Version 1.11.11) |
@@ -33,3 +34,7 @@ Eigenständige Datei ohne Server: `npx tsx scripts/kartenschmiede-eigenstaendig.
 - **Seite und Maps** antworten mit ETag, ohne Änderung kommt 304.
 - **Überschreibschutz:** `PUT` auf Karten, Gruppen, Szenarien und Spielstände nimmt optional `basis` (den Zeitstempel vom Laden). Weicht er ab, antwortet der Server 409 mit `von` und `um`, nichts wird überschrieben. Karten und Gruppen zeigen dazu eine Wahl im Browser.
 - **Papierkorb:** Löschen verschiebt nach `<art>/_papierkorb/<id>.<zeit>.json`; Wiederherstellen = Datei zurückkopieren.
+
+## Spoilerschutz (Spielleitung und Mitspielende)
+
+- **Franky und Ramona sind Spieler** (`rolleVon` in `lib/kartenschmiede/besitzer.ts`), alle anderen Spielleitung. Der Server sperrt Spielern Maps, Szenarien, Gruppen, Spielstände, Audio und Fähigkeiten-Datenbank (403), liefert nur Karten mit Rolle Held oder Gefährte (Gegnerkarten: 404) und lässt sie nichts speichern oder löschen. `/kartenschmiede` leitet Spieler auf `/kartenschmiede/spieler` um, weil die Spielleiter-Seite Szenarien im Quelltext trägt. Test: `tests/kartenschmiede-spieler.test.ts`.
