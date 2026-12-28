@@ -32,9 +32,16 @@
   color: #e8e2d2;
   font-family: var(--schrift-zahl);
 }
-.spr-kurzakte img {
+.spr-kurzakte__bild {
   width: min(32rem, 40%);
   border-radius: 0.6rem;
+}
+.spr-kurzakte__bild--leer {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 4rem;
 }
 .spr-kurzakte h2 {
   margin: 0 0 0.4rem;

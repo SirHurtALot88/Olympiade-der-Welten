@@ -1,5 +1,6 @@
 "use client";
 
+import GrossesPortraet from "@/app/foundation/spielerprofil/GrossesPortraet";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
 
@@ -8,7 +9,7 @@ export function KurzAkte({ data }: { data: PlayerDetailDrawerData }) {
   const ende = data.nachfolge?.karriereEnde;
   return (
     <section className="spr-kurzakte" data-testid="spielerprofil-kurzakte">
-      {data.portraitUrl ? <img src={data.portraitUrl} alt="" /> : null}
+      <GrossesPortraet url={data.portraitUrl} name={data.name} className="spr-kurzakte__bild" ersatzKlasse="spr-kurzakte__bild spr-kurzakte__bild--leer" />
       <div>
         <h2>{data.name}</h2>
         <p>
