@@ -100,6 +100,90 @@ export async function filmHolen(imdbId: string, typ: "f" | "s", k: { tmdb: strin
   return stand;
 }
 
+export const TIPPS_PFAD = "cache/filme-tipps";
+const ANBIETER_IDS = { nf: 8, prime: 9, rtl: 298 } as const;
+/** TMDB-Genre-Nummern auf die Namen der IMDb-Exporte (damit „Passt“ dieselben Genres wie deine Noten sieht). */
+export const GENRE_NAMEN: Record<number, string> = {
+  28: "Action", 12: "Abenteuer", 16: "Animation", 35: "Komödie", 80: "Krimi", 99: "Dokumentarfilm", 18: "Drama", 10751: "Familienfilm",
+  14: "Fantasy", 36: "Geschichte", 27: "Horror", 10402: "Musik", 9648: "Mystery", 10749: "Liebesfilm", 878: "Science-Fiction",
+  53: "Thriller", 10752: "Krieg", 37: "Western", 10759: "Action", 10765: "Science-Fiction", 10768: "Krieg",
+};
+
+export type FilmTipp = { tmdb: number; typ: "f" | "s"; imdb: string; t: string; y: number | null; g: string[]; va: number; vc: number; nf: boolean; prime: boolean; rtl: boolean; rt: number | null; txt: string };
+type Kandidat = { id: number; title?: string; name?: string; release_date?: string; first_air_date?: string; genre_ids?: number[]; vote_average?: number; vote_count?: number; overview?: string };
+
+const norm = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "");
+
+/**
+ * Titel, die gerade in Deutschland bei Netflix, Prime oder RTL+ im Abo laufen, gut bewertet sind und Chris noch nicht kennt
+ * (Bewertungsliste oder Watchlist mit Note). Je Anbieter, Art und Seite ein Abruf (12), dann IMDb-Nummer nur für die, die nicht
+ * schon am Titel und Jahr als gesehen erkannt werden (höchstens 60), RT von OMDb für die besten 30.
+ */
+export async function tippsHolen(gesehen: { id: string; t: string; y: number | null }[], k: { tmdb: string; omdb: string }, jetzt = new Date()): Promise<FilmTipp[]> {
+  if (!k.tmdb) return [];
+  const z = tmdbZugang(k.tmdb);
+  const alle = new Map<string, { c: Kandidat; typ: "f" | "s"; nf: boolean; prime: boolean; rtl: boolean }>();
+  for (const [dienst, pid] of Object.entries(ANBIETER_IDS) as [keyof typeof ANBIETER_IDS, number][]) {
+    for (const typ of ["f", "s"] as const) {
+      for (const seite of [1, 2]) {
+        try {
+          const j = (await json(
+            `https://api.themoviedb.org/3/discover/${typ === "f" ? "movie" : "tv"}?language=de-DE&watch_region=DE&with_watch_providers=${pid}&with_watch_monetization_types=flatrate&sort_by=vote_average.desc&vote_count.gte=1500&page=${seite}${z.q}`,
+            z.h
+          )) as { results?: Kandidat[] };
+          for (const c of j.results ?? []) {
+            const key = `${typ}${c.id}`;
+            const e = alle.get(key) ?? { c, typ, nf: false, prime: false, rtl: false };
+            e[dienst] = true;
+            alle.set(key, e);
+          }
+        } catch {
+          /* Seite fehlt: nächster Lauf */
+        }
+        await warte(PAUSE_MS);
+      }
+    }
+  }
+  const bekannt = new Set(gesehen.map((g) => `${norm(g.t)}${g.y ?? ""}`));
+  const bekanntOhneJahr = new Set(gesehen.map((g) => norm(g.t)));
+  const ids = new Set(gesehen.map((g) => g.id));
+  const rest = [...alle.values()]
+    .filter((e) => {
+      const t = norm(e.c.title ?? e.c.name ?? "");
+      const y = Number((e.c.release_date ?? e.c.first_air_date ?? "").slice(0, 4)) || "";
+      return t && !bekannt.has(`${t}${y}`) && !bekanntOhneJahr.has(t);
+    })
+    .sort((a, b) => (b.c.vote_average ?? 0) - (a.c.vote_average ?? 0))
+    .slice(0, 60);
+  const tipps: FilmTipp[] = [];
+  for (const e of rest) {
+    try {
+      const ext = (await json(`https://api.themoviedb.org/3/${e.typ === "f" ? "movie" : "tv"}/${e.c.id}/external_ids?${z.q.slice(1)}`, z.h)) as { imdb_id?: string };
+      if (!ext.imdb_id || ids.has(ext.imdb_id)) continue;
+      tipps.push({
+        tmdb: e.c.id, typ: e.typ, imdb: ext.imdb_id, t: e.c.title ?? e.c.name ?? "", y: Number((e.c.release_date ?? e.c.first_air_date ?? "").slice(0, 4)) || null,
+        g: [...new Set((e.c.genre_ids ?? []).map((i) => GENRE_NAMEN[i]).filter(Boolean))], va: e.c.vote_average ?? 0, vc: e.c.vote_count ?? 0,
+        nf: e.nf, prime: e.prime, rtl: e.rtl, rt: null, txt: (e.c.overview ?? "").slice(0, 280),
+      });
+    } catch {
+      /* IMDb-Nummer fehlt: Titel bleibt draußen */
+    }
+    await warte(PAUSE_MS);
+  }
+  if (k.omdb) {
+    for (const t of tipps.slice(0, 30)) {
+      try {
+        t.rt = wertungenAus(await json(`https://www.omdbapi.com/?i=${t.imdb}&apikey=${encodeURIComponent(k.omdb)}`)).rt;
+      } catch {
+        break;
+      }
+      await warte(PAUSE_MS);
+    }
+  }
+  void jetzt;
+  return tipps;
+}
+
 let laeuft = false;
 
 /** Die Titel, die der Seite wichtig sind: offene Watchlist (ohne eigene Note). Die Liste liegt als filme.json in public/. */
@@ -131,13 +215,30 @@ export async function filmeAktualisieren(prisma: PrismaClient, jetzt = new Date(
     await warte(PAUSE_MS);
   }
   if (n > 0 || !cur.stand) await setDoc(prisma, FILME_PFAD, { stand: jetzt.toISOString(), filme } as unknown as JsonObject);
+  n += await tippsAktualisieren(prisma, jetzt, k);
   return n;
 }
 
-export async function filmeFuerSeite(prisma: PrismaClient): Promise<FilmeCache & { schluessel: { tmdb: boolean; omdb: boolean } }> {
+/** Tipps-Liste höchstens alle 7 Tage neu (nur mit TMDB-Schlüssel); Chris' Listen kommen aus filme.json. */
+async function tippsAktualisieren(prisma: PrismaClient, jetzt: Date, k: { tmdb: string; omdb: string }): Promise<number> {
+  if (!k.tmdb) return 0;
+  const cur = await getDoc(prisma, TIPPS_PFAD);
+  const stand = typeof cur?.data.stand === "string" ? new Date(cur.data.stand).getTime() : 0;
+  if (jetzt.getTime() - stand < FILME_ALTER_MS) return 0;
+  const { readFile } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const roh = JSON.parse(await readFile(join(process.cwd(), "public", "game-ranking", "filme.json"), "utf8")) as { filme: { id: string; t: string; y: number | null; r: number | null }[] };
+  const tipps = await tippsHolen(roh.filme.filter((f) => f.r != null), k, jetzt);
+  if (!tipps.length) return 0;
+  await setDoc(prisma, TIPPS_PFAD, { stand: jetzt.toISOString(), tipps } as unknown as JsonObject);
+  return tipps.length;
+}
+
+export async function filmeFuerSeite(prisma: PrismaClient): Promise<FilmeCache & { tipps: FilmTipp[]; schluessel: { tmdb: boolean; omdb: boolean } }> {
   const d = ((await getDoc(prisma, FILME_PFAD))?.data ?? {}) as unknown as Partial<FilmeCache>;
+  const t = (await getDoc(prisma, TIPPS_PFAD))?.data as { tipps?: FilmTipp[] } | undefined;
   const k = schluessel();
-  return { stand: d.stand ?? null, laeuft, filme: d.filme ?? {}, schluessel: { tmdb: !!k.tmdb, omdb: !!k.omdb } };
+  return { stand: d.stand ?? null, laeuft, filme: d.filme ?? {}, tipps: t?.tipps ?? [], schluessel: { tmdb: !!k.tmdb, omdb: !!k.omdb } };
 }
 
 /** Knopf „Jetzt neu holen“: höchstens alle 6 Stunden, und nur ein Lauf gleichzeitig. */

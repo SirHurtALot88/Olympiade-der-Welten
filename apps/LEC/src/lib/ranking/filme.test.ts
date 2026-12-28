@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { anbieterAus, filmHolen, wertungenAus, schluessel } from "./filme";
+import { anbieterAus, filmHolen, tippsHolen, wertungenAus, schluessel } from "./filme";
 import { baue, parseCsv } from "../../../scripts/filme-csv.mjs";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -63,4 +63,18 @@ describe("IMDb-Import", () => {
     expect(l.find((x: { id: string }) => x.id === "tt1")).toMatchObject({ t: "Der Film", r: 8, w: 1, g: ["Drama", "Krimi"] });
     expect(l.find((x: { id: string }) => x.id === "tt3")).toMatchObject({ typ: "s", r: null, w: 1 });
   });
+});
+
+describe("tippsHolen", () => {
+  it("nimmt Neues, wirft Gesehenes raus und merkt sich den Anbieter", async () => {
+    vi.stubGlobal("fetch", async (url: string) => {
+      const antwort = url.includes("/discover/movie") && url.includes("with_watch_providers=8")
+        ? { results: [{ id: 1, title: "Alt Bekannt", release_date: "2020-01-01", vote_average: 8.5, genre_ids: [18] }, { id: 2, title: "Ganz Neu", release_date: "2024-05-05", vote_average: 8.1, vote_count: 3000, genre_ids: [878, 53], overview: "Text" }] }
+        : url.includes("/discover/") ? { results: [] } : url.includes("external_ids") ? { imdb_id: "tt222" } : { Response: "True", Ratings: [{ Source: "Rotten Tomatoes", Value: "88%" }] };
+      return { ok: true, json: async () => antwort };
+    });
+    const t = await tippsHolen([{ id: "tt111", t: "Alt bekannt", y: 2020 }], { tmdb: "abc", omdb: "k" });
+    expect(t).toHaveLength(1);
+    expect(t[0]).toMatchObject({ imdb: "tt222", t: "Ganz Neu", nf: true, prime: false, rt: 88, g: ["Science-Fiction", "Thriller"] });
+  }, 60000);
 });
