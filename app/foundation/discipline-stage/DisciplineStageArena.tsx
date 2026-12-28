@@ -1,6 +1,7 @@
 "use client";
 
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
+import { standVorSpieltag } from "@/lib/standings/stand-vor-spieltag";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildPlayerSeasonAwards } from "@/lib/foundation/player-season-awards";
 import { istZustandUnbekannt } from "@/lib/foundation/antwort-als-json";
@@ -9,6 +10,8 @@ import dynamic from "next/dynamic";
 import type { ArenaVorlaufStatus, GameState } from "@/lib/data/olyDataTypes";
 import { haengeBuehnenStilEin, vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
+import { useZuschauen } from "@/lib/room/use-zuschauen";
+import { leseZuschauen, setzeZuschauen } from "@/lib/room/zuschauen";
 import { useArenaRoomSync } from "@/lib/room/use-arena-room-sync";
 import { ARENA_OHNE_WARTEN_NACH_MS, arenaSteuerungGesperrt, darfRaumDisziplinFolgen, weiterKnopfGesperrt } from "@/lib/room/arena-sync-state";
 import type { RoomArenaState } from "@/types/game";
@@ -1757,7 +1760,8 @@ export default function DisciplineStageArena({
   const activeDisciplineSide: "d1" | "d2" | "overall" =
     matchdaySides.d1?.disciplineId === disciplineId ? "d1" : matchdaySides.d2?.disciplineId === disciplineId ? "d2" : "overall";
   // Das Spiel, das dieser Browser gerade zeigt und das noch nicht zu Ende ist (nur Battle Arena).
-  const [schautDisziplinId, setSchautDisziplinId] = useState<string | null>(null);
+  const zuschauen = useZuschauen(roomContext?.roomCode);
+  const schautDisziplinId = zuschauen && zuschauen.matchdayId === (matchdayId ?? "") ? zuschauen.disciplineId : null;
   const roomArenaSync = useArenaRoomSync({
     roomContext,
     saveId,
@@ -3335,6 +3339,19 @@ export default function DisciplineStageArena({
     return { label: `Weiter zu ${name}`, gesperrt: false, wartet: false, mitspieler: null, onBereit: null, onWeiter: () => setDisciplineId(raumDisziplinId) };
   }, [roomContext, istRaumHost, raumDisziplinId, disciplineId, matchdayDisciplineOptions, schautDisziplinId]);
 
+  // Neu geladen mitten im Spiel: zurueck auf genau dieses Spiel. Ein Eintrag von einem frueheren Spieltag verfaellt.
+  useEffect(() => {
+    if (!zuschauen) return;
+    if (matchdayId && zuschauen.matchdayId !== matchdayId) setzeZuschauen(null);
+    else if (zuschauen.disciplineId !== disciplineId) setDisciplineId(zuschauen.disciplineId);
+  }, [zuschauen, matchdayId]);
+  // Nur nach einem Neuladen steht das Ergebnis schon im Spielstand, waehrend das Spiel noch laeuft: dann ohne Tabelle und Wertung.
+  const ergebnisVerdeckt = schautDisziplinId === disciplineId && activeSideScoredInSave;
+  const arenaAnzeigeStand = useMemo(
+    () => (ergebnisVerdeckt && matchdayId ? standVorSpieltag(gameState, matchdayId) : gameState),
+    [ergebnisVerdeckt, gameState, matchdayId],
+  );
+
   const nochmalBuchen = useMemo(
     () =>
       nochmalBuchenEingabe({
@@ -3345,17 +3362,26 @@ export default function DisciplineStageArena({
       }),
     [activeSideScoredInSave, commitStateByDiscipline, disciplineId, roomContext, istRaumHost, commitFinishedDiscipline],
   );
+  const weiterNachAbschluss = useMemo(
+    () =>
+      zuschauen?.spieltagWeiter && endedDisciplineIds.has(disciplineId)
+        ? { label: "Weiter zum nächsten Spieltag", gesperrt: false, wartet: false, mitspieler: null, onBereit: null, onWeiter: () => setzeZuschauen(null) }
+        : null,
+    [zuschauen, endedDisciplineIds, disciplineId],
+  );
   const weiterKnopfEingabe = useMemo(
     () =>
+      weiterNachAbschluss ??
       nochmalBuchen ??
       nachholen ??
       (weiterZuZweiter && hostWartetAufMitspieler && ohneWartenErlaubt ? { ...weiterZuZweiter, onOhneWarten: weiterZuZweiter.onWeiter } : weiterZuZweiter),
-    [nochmalBuchen, nachholen, weiterZuZweiter, hostWartetAufMitspieler, ohneWartenErlaubt],
+    [weiterNachAbschluss, nochmalBuchen, nachholen, weiterZuZweiter, hostWartetAufMitspieler, ohneWartenErlaubt],
   );
   const beimBattleArenaEnde = useCallback(
     (info: { disziplin: string; sieger: 0 | 1 | null; quickSim?: boolean }) => {
       if (info.disziplin !== disciplineId) return;
-      setSchautDisziplinId(null);
+      // Hat der Host inzwischen abgeschlossen, bleibt das Spielende stehen, bis der Gast selbst weiter drueckt.
+      if (!leseZuschauen()?.spieltagWeiter) setzeZuschauen(null);
       setBattleArenaSieger(info);
       // Dasselbe wie `onEnded` der klassischen Buehne unten -- ein Ende, ein Buchungsweg.
       setArenaEnded(true);
@@ -3386,6 +3412,7 @@ export default function DisciplineStageArena({
   const nurAngeschaut = beimOeffnen.fertig && endedDisciplineIds.size === 0;
   const wertungOffen =
     wertungVerfuegbar &&
+    !ergebnisVerdeckt &&
     (wertungWahl && wertungWahl.matchdayId === (matchdayId ?? null) ? wertungWahl.offen : battleModusArena && !devMode && nurAngeschaut);
   const [ergebnisWunsch, setErgebnisWunsch] = useState<{ disziplin: string; nummer: number } | null>(null);
   // Die Arena-Vollflaeche liegt UEBER der Spieltagswertung: beim blossen Anschauen wird sie deshalb gar nicht erst aufgebaut
@@ -3848,6 +3875,7 @@ export default function DisciplineStageArena({
         <div data-testid="arena-battle-spieltag" data-art={battleArenaSpieltag.art} style={{ marginBottom: 14 }}>
           <BattleArenaHost
             gameState={gameState}
+            anzeigeStand={arenaAnzeigeStand}
             activeManagerTeamId={ownTeamId}
             saveId={saveId}
             spieltag={{
@@ -3871,11 +3899,16 @@ export default function DisciplineStageArena({
                     }
                   : null,
               onEnde: beimBattleArenaEnde,
-              hud: battleArenaHudKontext,
+              hud: ergebnisVerdeckt ? null : battleArenaHudKontext,
               gebucht: battleArenaGebucht,
               weiter: weiterKnopfEingabe,
               onQuickSimStart: beimQuickSimStart,
-              onSchaut: setSchautDisziplinId,
+              onSchaut: (id: string) => {
+                // Nur ein Gast, der nicht allein ist: der Host bucht selbst erst am Ende seines Spiels.
+                if (roomContext && !roomArenaSync.isRoomHost && roomArenaSync.isRoomArenaCoop) {
+                  setzeZuschauen({ roomCode: roomContext.roomCode, matchdayId: matchdayId ?? "", disciplineId: id });
+                }
+              },
               direktZumErgebnis: ergebnisWunsch?.disziplin === disciplineId ? ergebnisWunsch.nummer : null,
               zurWertung: () => setWertungWahl({ matchdayId: matchdayId ?? null, offen: true }),
             }}
@@ -4673,7 +4706,7 @@ export default function DisciplineStageArena({
             const finishLocked = abschlussGesperrt;
             // Mit Spieltagswertung sitzt der EINE Weiter-Knopf oben auf ihr; hier fuehrt nur der Weg dorthin zurueck.
             if (wertungVerfuegbar) {
-              return wertungOffen ? null : (
+              return wertungOffen || ergebnisVerdeckt ? null : (
                 <div style={{ display: "flex", justifyContent: "flex-end" }}>
                   <button
                     type="button"

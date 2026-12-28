@@ -205,11 +205,14 @@ function aufstellungNochOffen(pod: {
 
 export default function FoundationBattleArenaHost({
   gameState,
+  anzeigeStand = gameState,
   activeManagerTeamId,
   saveId,
   spieltag = null,
 }: {
   gameState: GameState;
+  /** Nur fuer die Anzeige (Vorraum, HUD): Tabelle ohne das noch nicht gesehene Ergebnis. Gerechnet wird immer mit `gameState`. */
+  anzeigeStand?: GameState;
   activeManagerTeamId?: string | null;
   saveId?: string | null;
   /**
@@ -1635,7 +1638,7 @@ export default function FoundationBattleArenaHost({
             />
           ) : vorraumPhase === "vorstellung" ? (
             <ArenaVorstellungAusSpielstand
-              gameState={gameState}
+              gameState={anzeigeStand}
               teamIds={vorraumTeamIds}
               ownTeamId={spieltag.zuschauer ? "" : eigenesTeamId}
               disciplineId={disziplin}
@@ -1673,7 +1676,7 @@ export default function FoundationBattleArenaHost({
           {gerenderterKader && motorBereit && !vorraumPhase ? (
             <ArenaHudErlebnis
               container={containerRef.current}
-              gameState={gameState}
+              gameState={anzeigeStand}
               disciplineId={disziplin}
               matchdayId={gameState.matchdayState?.matchdayId ?? null}
               heimTeamId={gerenderterKader.heimTeamId}
