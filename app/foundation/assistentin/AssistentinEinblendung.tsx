@@ -5,9 +5,10 @@
  * am Rand mit der Zahl neuer Anliegen; das merkt sich der Browser je Spielstand und Team. Sie klappt nie von selbst wieder auf.
  * Regeln und Sätze: `lib/assistent/einblendung.ts`.
  */
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { ErzaehlMir } from "@/app/foundation/assistentin/ErzaehlMir";
+import { bedienbares, freierAbstand } from "@/app/foundation/assistentin/freier-platz";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { EINBLENDUNG_LEER, anliegenFuer, einblendungGibtEs, ergaenze, leseEinblendungMerker, mitEinsatzliste, type Anliegen, type EinblendungMerker, type EinblendungZiel } from "@/lib/assistent/einblendung";
@@ -21,35 +22,48 @@ import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
 import "./einblendung.css";
 
-/** So weit unten zählt ein Knopf als Fußleiste; höher als `HOECHSTENS` rückt sie nie. */
-const FUSSZONE = 110;
-const HOECHSTENS = 220;
+/** Höher als so weit vom unteren Rand rückt die Karte nicht; das Symbol darf weiter nach oben. */
+const KARTE_HOECHSTENS = 220;
+const SYMBOL_BIS_ANTEIL = 0.7;
 
-/** Abstand zum unteren Rand in px, damit sie keine Knöpfe der Seite unten rechts verdeckt; `null`: der Abstand aus dem CSS reicht. */
-function useUeberDenKnoepfen(ansicht: string, breite: number): number | null {
-  const [abstand, setAbstand] = useState<number | null>(null);
+type Platz = { ansicht: string; karte: number | null; symbol: number | null };
+
+/**
+ * Misst, solange die Seite offen ist, wo Karte und Symbol nichts verdecken. `karte: null` in einem gemessenen Platz: kein Platz,
+ * sie bleibt beim Symbol. Vor der ersten Messung ist alles `null`.
+ */
+function useFreierPlatz(ansicht: string) {
+  const [platz, setPlatz] = useState<Platz | null>(null);
+  const karteRef = useRef<HTMLElement | null>(null);
+  // Die letzte bekannte Größe: ist kein Platz, steht die Karte nicht im Baum und wird trotzdem weiter gesucht.
+  const groesse = useRef<{ breite: number; hoehe: number } | null>(null);
   useEffect(() => {
     const miss = () => {
-      const links = window.innerWidth - breite;
-      let oben = window.innerHeight;
-      for (const knopf of document.querySelectorAll<HTMLElement>("main button, main a[href], main select")) {
-        if (knopf.closest(".asse, .asse-symbol")) continue;
-        const r = knopf.getBoundingClientRect();
-        if (r.height > 0 && r.right > links && r.top < window.innerHeight && r.bottom > window.innerHeight - FUSSZONE) oben = Math.min(oben, r.top);
-      }
-      setAbstand(oben < window.innerHeight ? Math.min(HOECHSTENS, window.innerHeight - oben + 12) : null);
+      const karte = karteRef.current;
+      if (karte) groesse.current = { breite: karte.offsetWidth, hoehe: karte.offsetHeight };
+      const schrift = Math.min(20, Math.max(14, window.innerWidth * 0.0042 + 7));
+      const fenster = { breite: window.innerWidth, hoehe: window.innerHeight };
+      const belegt = bedienbares(document);
+      const neu: Platz = {
+        ansicht,
+        karte: groesse.current
+          ? freierAbstand({ ...groesse.current, rechts: 0.9 * schrift, ab: Math.round(0.9 * schrift), bis: KARTE_HOECHSTENS, fenster, belegt })
+          : null,
+        symbol: freierAbstand({ breite: 3.2 * schrift, hoehe: 3.6 * schrift, rechts: 0, ab: Math.round(4.5 * schrift), bis: fenster.hoehe * SYMBOL_BIS_ANTEIL, fenster, belegt }),
+      };
+      setPlatz((alt) => (alt && alt.ansicht === neu.ansicht && alt.karte === neu.karte && alt.symbol === neu.symbol ? alt : neu));
     };
     // Die Seiten laden nach; deshalb wird nachgemessen, solange sie offen ist.
-    const erst = window.setTimeout(miss, 150);
-    const dann = window.setInterval(miss, 1000);
+    const erst = window.setTimeout(miss, 60);
+    const dann = window.setInterval(miss, 700);
     window.addEventListener("resize", miss);
     return () => {
       window.clearTimeout(erst);
       window.clearInterval(dann);
       window.removeEventListener("resize", miss);
     };
-  }, [ansicht, breite]);
-  return abstand;
+  }, [ansicht]);
+  return { karteRef, platz: platz?.ansicht === ansicht ? platz : null };
 }
 
 const MERKER_EREIGNIS = "oly:assistentin-merker";
@@ -102,15 +116,16 @@ export function AssistentinEinblendung(props: {
   const hier = offen.filter((a) => a.seiten.includes(ansicht));
   const geholt = geholtAuf === ansicht;
   const sortiert = [...hier, ...offen.filter((a) => !a.seiten.includes(ansicht))];
-  const sichtbar = !merker.zu && (hier.length > 0 || geholt);
+  const gewuenscht = !merker.zu && (hier.length > 0 || geholt);
+  const { karteRef, platz } = useFreierPlatz(ansicht);
+  // Selbst geholt zeigt sie sich immer; von sich aus nur, wo sie nichts verdeckt.
+  const sichtbar = gewuenscht && (geholt || platz == null || platz.karte != null);
+  const gemessen = geholt || platz?.karte != null;
   const [wahl, setWahl] = useState<{ ansicht: string; nr: number }>({ ansicht: "", nr: 0 });
   const reihe = geholt || hier.length === 0 ? sortiert : hier;
   const nr = wahl.ansicht === ansicht && reihe.length > 0 ? wahl.nr % reihe.length : 0;
   const jetzt: Anliegen | null = reihe[nr] ?? null;
   const neu = offen.filter((a) => !merker.gesehen.includes(a.schluessel)).length;
-  // Breite der Karte bzw. des Symbols, großzügig.
-  const abstand = useUeberDenKnoepfen(ansicht, sichtbar ? 480 : 80);
-  const lage = abstand == null ? undefined : { bottom: abstand };
 
   function merke(teil: Partial<EinblendungMerker>) {
     const naechster = { ...merker, ...teil };
@@ -124,7 +139,7 @@ export function AssistentinEinblendung(props: {
   }
 
   // Was gerade auf dem Schirm steht, ist nicht mehr neu.
-  const gezeigt = sichtbar && jetzt && roh != null && !merker.gesehen.includes(jetzt.schluessel) ? jetzt.schluessel : null;
+  const gezeigt = sichtbar && gemessen && jetzt && roh != null && !merker.gesehen.includes(jetzt.schluessel) ? jetzt.schluessel : null;
   useEffect(() => {
     if (!gezeigt) return;
     try {
@@ -146,7 +161,7 @@ export function AssistentinEinblendung(props: {
       <button
         type="button"
         className="asse-symbol"
-        style={lage}
+        style={platz?.symbol == null ? undefined : { bottom: platz.symbol }}
         data-testid="assistentin-symbol"
         aria-label={neu > 0 ? `Assistentin einblenden, ${neu} neu` : "Assistentin einblenden"}
         title="Deine Assistentin"
@@ -206,7 +221,7 @@ export function AssistentinEinblendung(props: {
   const schreibKnopf = knopf?.art === "so_machen" || knopf?.art === "doch_nicht";
 
   return (
-    <aside className="asse" style={abstand == null ? undefined : { bottom: abstand, maxHeight: `calc(100vh - ${abstand + 16}px)` }} aria-label="Deine Assistentin" data-testid="assistentin-einblendung">
+    <aside ref={karteRef} className="asse" style={{ ...(platz?.karte == null ? null : { bottom: platz.karte }), ...(gemessen ? null : { visibility: "hidden" }) }} aria-label="Deine Assistentin" data-testid="assistentin-einblendung">
       <header>
         <b>Deine Assistentin</b>
         {reihe.length > 1 ? (

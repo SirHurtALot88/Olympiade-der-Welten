@@ -112,4 +112,13 @@ describe("Assistentin denkt mit", () => {
     // 21 liegt über 80 % von 25,7, aber unter 80 % von 28,8: es zählt die gezeigte Zahl.
     expect(unterDerGrenze(g, teamId, "a2", 80)).toBe(false);
   });
+
+  it("zählt Angebote aus dem Ausland mit", () => {
+    const klub = { id: "a3", seasonId: ruhig.season.id, verkaeuferTeamId: teamId, kaeuferTeamId: ruhig.teams[1]!.teamId, playerId: kader[0]!, betrag: 3, status: "offen", runde: 1 } as never;
+    const fern = (id: string, status: string) => ({ id, seasonId: ruhig.season.id, teamId, playerId: kader[1]!, kaeuferName: "Pensive Poets", betrag: 17.9, mw: 9, status }) as never;
+    const g = { ...ruhig, seasonState: { ...ruhig.seasonState, angebote: [klub], auslandsAngebotListe: [fern("x1", "offen"), fern("x2", "offen"), fern("x3", "abgelehnt")] } };
+    const anfragen = sortierteAnfragen(g, teamId);
+    expect(anfragen.gesamt).toBe(3);
+    expect(anfragen.ernste.some((z) => z.ausland && z.klub === "Pensive Poets")).toBe(true);
+  });
 });

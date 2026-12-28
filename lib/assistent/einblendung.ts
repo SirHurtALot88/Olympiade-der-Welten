@@ -171,7 +171,8 @@ export function anliegenFuer(gameState: GameState, teamId: string): Anliegen[] {
       satz: `${erste.klub} will ${erste.name} haben und bietet ${preis(erste.betrag)}.`,
       grund: `Marktwert ${preis(erste.marktwert)}.${anfragen.gesamt > 1 ? ` Insgesamt ${anfragen.gesamt} Anfragen.` : ""}`,
       playerId: erste.playerId,
-      knopf: { art: "tisch", angebotId: erste.angebotId, label: "Ansehen" },
+      // Auslandsangebote beantwortet man im Postfach, sie haben keinen Verhandlungstisch.
+      knopf: erste.ausland ? { art: "ansicht", ansicht: "inboxV2", label: "Ansehen" } : { art: "tisch", angebotId: erste.angebotId, label: "Ansehen" },
       seiten: SEITEN.anfragen,
     });
   }
