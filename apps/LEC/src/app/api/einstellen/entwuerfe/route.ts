@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { KatalogFehler } from "@/lib/einstellen/berechne";
-import { entwurfAnzeige, legeEntwuerfeAn, type NeuerEntwurf } from "@/lib/einstellen/entwuerfe";
+import { entwurfAnzeige, legeEntwuerfeAn, pruefeImHintergrund, type NeuerEntwurf } from "@/lib/einstellen/entwuerfe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,7 +29,9 @@ export async function POST(req: NextRequest) {
   if (liste.length > MAX_JE_AUFRUF) return NextResponse.json({ error: "bad_request", message: `höchstens ${MAX_JE_AUFRUF} je Aufruf` }, { status: 400 });
   if (liste.some((k) => typeof k?.code !== "string" || typeof k?.seltenheit !== "string")) return NextResponse.json({ error: "bad_request", message: "code und seltenheit sind Pflicht." }, { status: 400 });
   try {
-    return NextResponse.json({ ok: true, ergebnisse: await legeEntwuerfeAn(prisma, liste) });
+    const ergebnisse = await legeEntwuerfeAn(prisma, liste);
+    pruefeImHintergrund(prisma, ergebnisse.filter((x) => x.id && (x.status === "angelegt" || x.status === "foto_ersetzt")).map((x) => x.id as string));
+    return NextResponse.json({ ok: true, ergebnisse });
   } catch (e) {
     if (e instanceof KatalogFehler) return NextResponse.json({ error: "katalog", message: e.message }, { status: 502 });
     throw e;

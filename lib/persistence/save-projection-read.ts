@@ -129,6 +129,14 @@ export type SaveSliceHeadProjection = {
   contentSignature: string | null;
 };
 
+/** Gelesen-Marken, die das kleine Speichern neben dem Hauptspielstand ablegt (`kleines-speichern.ts`). */
+function mitNachtrag(seasonState: SeasonState, saveId: string): SeasonState {
+  const zeile = getDatabase()
+    .prepare("SELECT json_extract(payload_json, '$.postfachNachtrag') AS marken FROM game_metadata WHERE save_id = ?")
+    .get(saveId) as { marken: string | null } | undefined;
+  return zeile?.marken ? { ...seasonState, inboxGelesen: JSON.parse(zeile.marken) } : seasonState;
+}
+
 /** Minimal season + seasonState read for slice APIs (no players/teams materialize). */
 export function readSaveSliceHeadProjection(saveId: string): SaveSliceHeadProjection | null {
   const database = getDatabase();
@@ -150,7 +158,7 @@ export function readSaveSliceHeadProjection(saveId: string): SaveSliceHeadProjec
     saveId,
     season,
     // AR1: dieser Kopf-Lesepfad braucht die Saison-Schnappschuesse nicht und laedt sie deshalb nie (`season_archiv` bleibt unberuehrt).
-    seasonState: seasonStateOhneArchiv(seasonState),
+    seasonState: seasonStateOhneArchiv(mitNachtrag(seasonState, saveId)),
     contentSignature: saveRow.content_signature ?? null,
   };
 }

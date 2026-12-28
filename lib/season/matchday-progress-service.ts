@@ -21,7 +21,7 @@ import { fuehreVorvertraegeAus } from "@/lib/market/vorvertrag";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
 import { gesammeltSpeichern, istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
-import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
+import { fuehreAuslandsKaufRunde, fuehreWinterMarktRunde, winterMarktGemeinsam } from "@/lib/ai/ki-ausland-runde";
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { fuehreStreuRunde } from "@/lib/ai/angebots-streuung";
 import { fuehreKiNachfassenAus } from "@/lib/market/ki-nachfassen";
@@ -812,7 +812,9 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   }
   // KI_DIREKT_AUSLAND: erst NACH dem Handel in der Liga schauen die KI-Klubs ins Ausland, mit dem, was an Geld und Kaderplatz uebrig ist.
   try {
-    gesammeltSpeichern(save.saveId, () => fuehreAuslandsKaufRunde({ saveId: save.saveId, persistence }));
+    // GEMEINSAMER_MARKT: zur Saisonmitte wartet sie, bis die Verkaeufe ans Ausland durch sind (unten).
+    const stand = persistence.getSaveById(save.saveId);
+    if (stand && !winterMarktGemeinsam(stand.gameState)) gesammeltSpeichern(save.saveId, () => fuehreAuslandsKaufRunde({ saveId: save.saveId, persistence }));
   } catch {
     // Wie oben.
   }
@@ -840,6 +842,13 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
     // Wie oben.
   }
   meldeAbschlussSchritt("Verträge und Transferliste");
+  // GEMEINSAMER_MARKT (28.12., lib/ai/ki-ausland-runde.ts, Stempel `gemeinsamerMarkt`): zur Saisonmitte kaufen die KI-Klubs erst jetzt, mit dem Geld und den
+  // Plaetzen aus den Verkaeufen ans Ausland, Liga und Ausland in einer Rechnung. Ohne Regel oder Fenster ein No-Op.
+  try {
+    gesammeltSpeichern(save.saveId, () => fuehreWinterMarktRunde({ saveId: save.saveId, persistence }));
+  } catch (error) {
+    console.warn("[gemeinsamer-markt] Winterrunde beim Abschluss uebersprungen:", error);
+  }
   // VERTRAGS_MITTE (Stempel `vertragsMitte`): letzter Ausweg Spielervermittler fuer Nicht-Verlaengerte, erst NACH allen Angeboten aus Liga und Ausland.
   // Ohne Regel oder ausserhalb der Saisonmitte ein No-Op; ein Fehler kippt den bereits persistierten Spieltagswechsel nicht.
   // Steht fuer einen Menschen die Winterpause an, kommt der letzte Ausweg erst an ihrem Ende (lib/season/winterpause-wirkung.ts).

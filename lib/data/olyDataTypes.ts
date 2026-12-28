@@ -6223,10 +6223,22 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_ENTWICKLUNG (28.12., lib/resolve/ausland-entwicklung.ts): Wechselliste der laufenden Saison. */
+  auslandEntwicklung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ERST_VERLAENGERN (28.12., lib/resolve/erst-verlaengern.ts): Wechselliste der laufenden Saison. */
+  erstVerlaengern?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAUF_MIT_ABFINDUNG (28.12., lib/resolve/kauf-mit-abfindung.ts): Wechselliste der laufenden Saison. */
   kaufMitAbfindung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GELD_LUECKEN (28.12., lib/resolve/geld-luecken.ts): Wechselliste der laufenden Saison. */
   geldLuecken?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** WETTESSEN_KOENNEN (28.12., lib/resolve/wettessen-koennen.ts): Wechselliste der laufenden Saison. */
+  wettessenKoennen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STREIT_ZEIT (28.12., lib/resolve/streit-zeit.ts): Wechselliste der laufenden Saison. */
+  streitZeit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_PREIS_GLEICH (28.12., lib/resolve/ausland-preis-gleich.ts): Wechselliste der laufenden Saison. */
+  auslandPreisGleich?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEMEINSAMER_MARKT (28.12., lib/resolve/gemeinsamer-markt.ts): Wechselliste der laufenden Saison. */
+  gemeinsamerMarkt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_LEIHE (28.12., lib/resolve/ausland-leihe.ts): Wechselliste der laufenden Saison. */
   auslandLeihe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MINIDM_FALLEN (28.12., lib/resolve/minidm-fallen.ts): Wechselliste der laufenden Saison. */
@@ -6237,6 +6249,8 @@ export type SeasonState = {
   kiFensterPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** WETTESSEN_GERICHTE (27.12., lib/resolve/wettessen-gerichte.ts): Wechselliste der laufenden Saison. */
   wettessenGerichte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSWEICHEN (28.12., lib/resolve/ausweichen.ts): Wechselliste der laufenden Saison. */
+  ausweichen?: { seasonId: string; disziplinen: string[]; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): Wechselliste der laufenden Saison. */
   dirtySport?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): Wechselliste der laufenden Saison. */
@@ -6455,6 +6469,8 @@ export type SeasonState = {
   klubPlan?: Record<string, KlubPlan> | null;
   /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */
   kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_DRAFT_ALTER (28.12.): Alter im Startdraft, nur neue Spiele. Siehe `lib/resolve/ki-draft-alter.ts`. */
+  kiDraftAlter?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** Paket K6 (27.12., `lib/resolve/ki-draft-plan.ts`): KI füllt im Startdraft gezielt hintere Disziplinen. */
   kiDraftPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** START_ZIELE (22.12., lib/resolve/start-ziele.ts): Wechselliste der laufenden Saison. */

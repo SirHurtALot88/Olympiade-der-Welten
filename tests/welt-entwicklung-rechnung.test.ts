@@ -69,4 +69,18 @@ describe("welt-entwicklung: Spieler ohne Kader", () => {
     expect(auslandsEinsatzQuoten(welt(1)).has("x")).toBe(true);
     expect(auslandsEinsatzQuoten(welt(2)).size).toBe(0);
   });
+
+  it("auslandEntwicklung: nur die Auslandsklubs werden an die Kader angeglichen, Pool und Kader bleiben gleich", () => {
+    const rechne = (format: "alt" | "neu") => {
+      const gs = spielstand();
+      const st = { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
+      Object.assign(gs.seasonState, { entwicklungsRegel: { seasonId: "season-1", regel: "neu8" }, wachstumsBremse: st, wachstumsFormel: st, auslandEntwicklung: { seasonId: "season-1", wechsel: [{ ab: null, format }] } });
+      return { vorher: gs, nachher: entwickleNichtGefuehrteSpieler(gs).gameState };
+    };
+    const alt = rechne("alt");
+    const neu = rechne("neu");
+    for (const id of ["a-jung", "a-alt"]) expect(summe(neu.nachher, id)).toBeLessThan(summe(alt.nachher, id));
+    expect(summe(neu.nachher, "a-jung")).toBeGreaterThan(summe(neu.vorher, "a-jung"));
+    for (const id of ["p-jung", "k"]) expect(summe(neu.nachher, id)).toBe(summe(alt.nachher, id));
+  });
 });

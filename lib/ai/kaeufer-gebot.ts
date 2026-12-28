@@ -21,7 +21,7 @@ import { tischPreisFuer } from "@/lib/ai/kaeufer-tischpreis";
 import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
-import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
+import { gemerktJe, mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { erwarteteKaderIds, kaderAmWechselAktiv, kiAbgabeErlaubt, kiEntscheidetAbgabe } from "@/lib/market/erwarteter-kader";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
@@ -84,6 +84,7 @@ import { kvSichtFuer, neuerKvCache, type KvCache, type KvSicht } from "@/lib/ai/
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { kaeuferGebotFuer } from "@/lib/resolve/kaeufer-gebot";
+import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
 import { kaeuferVerfuegbarkeitFuer } from "@/lib/resolve/kaeufer-verfuegbarkeit";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
 
@@ -226,6 +227,13 @@ function besteDisziplin(zustand: TeamRechnung["zustand"], view: OrganicPlayerVie
   return beste;
 }
 
+/** Der Richtpreis eines Ziels hängt nicht am Käufer: in einem Gebotslauf je Verkäuferstand und Kadereintrag einmal. */
+function richtpreisGemerkt(stand: GameState, spieler: Player, eintrag: RosterEntry, saveId: string | null, abgabedruck?: number) {
+  return gemerktJe(`richtpreis|${saveId ?? ""}|${abgabedruck ?? ""}`, stand, eintrag, () =>
+    abloeseFuerMitStufe(stand, spieler, eintrag, { ohneStempel: true, saveId, ...(abgabedruck == null ? {} : { abgabedruck }) }),
+  );
+}
+
 /** Bereitet ein KI-Team vor: Nutzen-Zustand, Kaufbudget, geordnete Ziele (nach Vorsprung). Rein, schreibt nichts. */
 function bereiteTeamVor(
   gameState: GameState,
@@ -335,7 +343,7 @@ function bereiteTeamVor(
     if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > (geplant ? Math.min(stoppGelegenheit, stoppWunsch) : stoppGelegenheit))) continue;
     // Beim Auslandsklub rechnen Preis und Verfuegbarkeit auf seiner Sicht (dieselbe wie bei seiner Antwort); bei unseren Teams ist sie der Spielstand selbst.
     const verkaeuferStand = sichtFuerVerein(gameState, zeile.eintrag.teamId);
-    const richtpreisErgebnis = abloeseFuerMitStufe(verkaeuferStand, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
+    const richtpreisErgebnis = richtpreisGemerkt(verkaeuferStand, zeile.spieler, zeile.eintrag, saveId);
     if (!richtpreisErgebnis || richtpreisErgebnis.ergebnis.abloesefrei) continue;
     // KI_KLUB_WISSEN: Marktwert und Wunschpreis, wie der Klub sie einschaetzt (genau erst voll gescoutet oder mit der Gegenforderung).
     const gewusst = klubWissen?.spieler(zeile.spieler) ?? null;
@@ -355,7 +363,7 @@ function bereiteTeamVor(
       if (nurUeberWert && !(mehr && ueber > 0 && budget.frei >= MW_PARAMETER.reichAbVielfachem * ueber && istKiTeam(verkaeuferStand, zeile.eintrag.teamId))) continue;
       // Nicht gelistet: Richtpreis ohne den Abgabedruck der Ablöse (der gilt nur für gelistete), dazu der Aufpreis.
       const ohneDruck = !sicht.zuHaben && sicht.abgabedruck > 0
-        ? eingeschaetzt(abloeseFuerMitStufe(verkaeuferStand, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId, abgabedruck: 0 })?.ergebnis.richtpreis ?? richtpreisErgebnis.ergebnis.richtpreis)
+        ? eingeschaetzt(richtpreisGemerkt(verkaeuferStand, zeile.spieler, zeile.eintrag, saveId, 0)?.ergebnis.richtpreis ?? richtpreisErgebnis.ergebnis.richtpreis)
         : richtpreisNormal;
       richtpreis = nurUeberWert
         ? Math.round(MW_PARAMETER.ueberWert * marktwert * 100) / 100
@@ -538,6 +546,16 @@ function rechneKaeuferGebote(
   const runden = mehr ? MW_PARAMETER.nachrueckRunden : 1;
   const amTisch = kiFensterPlanAktivFuer(gameState);
   const tischCache = kv?.cache ?? neuerKvCache(gameState);
+  const auslandAmTisch = gemeinsamerMarktFuer(gameState) === "neu";
+  const auslandSichten = new Map<string, { stand: GameState; cache: KvCache }>();
+  const auslandSicht = (klubId: string) => {
+    let sicht = auslandSichten.get(klubId);
+    if (!sicht) {
+      const stand = sichtFuerVerein(gameState, klubId);
+      auslandSichten.set(klubId, (sicht = { stand, cache: neuerKvCache(stand) }));
+    }
+    return sicht;
+  };
   // OHNE TAUSCH: ein Angebot mit Rückspieler nur, wenn ihn jemand nimmt und bezahlen kann (Prüfung VOR dem Angebot).
   const abnehmer = kiOhneTauschAktivFuer(gameState) ? abnehmerVorschau(gameState, saveId) : null;
   for (let runde = 0; runde < runden; runde += 1) {
@@ -578,9 +596,11 @@ function rechneKaeuferGebote(
         // MARKTRUNDEN: bei einem KI-Klub fragt er vor dem ersten Gebot den Preis an (wie ein Mensch am Tisch die Forderung hoert); was ihm der Spieler
         // wert ist, schaetzt er weiter selbst. Ohne Anfrage lag sein Gebot fast immer weit darunter und die Verhandlung platzte sofort.
         // Gleiche Regel für alle Verkäufer der Liga: auch ein selbst geführtes Menschen-Team, dessen Preis der Tisch genauso rechnet.
-        if (amTisch && ziel.nachlegen == null && !istAuslandKlubId(ziel.besitzerTeamId)) {
+        // GEMEINSAMER_MARKT: auch der Auslandsklub wird zuerst nach seinem Preis gefragt (vorher platzte das Gebot auf die eigene Schaetzung).
+        if (amTisch && ziel.nachlegen == null && (auslandAmTisch || !istAuslandKlubId(ziel.besitzerTeamId))) {
           if (ziel.amTisch === undefined) {
-            const preis = tischPreisFuer(gameState, { kaeuferTeamId: team.teamId, verkaeuferTeamId: ziel.besitzerTeamId, playerId: ziel.playerId, mitTausch: ziel.tausch, saveId, cache: tischCache });
+            const draussenSicht = istAuslandKlubId(ziel.besitzerTeamId) ? auslandSicht(ziel.besitzerTeamId) : null;
+            const preis = tischPreisFuer(draussenSicht?.stand ?? gameState, { kaeuferTeamId: team.teamId, verkaeuferTeamId: ziel.besitzerTeamId, playerId: ziel.playerId, mitTausch: ziel.tausch, saveId, cache: draussenSicht?.cache ?? tischCache });
             ziel.amTisch = preis;
             if (preis != null) {
               ziel.richtpreis = preis;

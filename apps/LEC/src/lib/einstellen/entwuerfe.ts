@@ -424,6 +424,33 @@ export interface PruefErgebnis {
 }
 
 /** Prüfaufruf bei eBay (legt nichts an): Foto hochladen (einmal), Gebühren und Warnungen holen, Entwurf auf „geprueft“ setzen. */
+/**
+ * Hängengebliebene „sendet“-Einträge (Serverneustart mitten im Einstellen, älter als 3 Minuten): erst bei eBay nachsehen, ob das Angebot schon
+ * online ist (dann als eingestellt übernehmen), sonst als Fehler zurück auf „erneut prüfen“. Doppelt anlegen geht nicht (UUID je Entwurf).
+ */
+export async function repariereHaengende(prisma: PrismaClient, fetchFn: FetchFn = fetch, jetzt: Date = new Date()): Promise<number> {
+  const alt = await prisma.einstellEntwurf.findMany({ where: { status: "sendet", updatedAt: { lt: new Date(jetzt.getTime() - 3 * 60_000) } } });
+  if (alt.length === 0) return 0;
+  let aktive: Awaited<ReturnType<typeof fetchActiveListings>> | null = null;
+  try {
+    aktive = await fetchActiveListings(await getAccessToken(prisma, fetchFn, jetzt), fetchFn);
+  } catch {
+    aktive = null;
+  }
+  for (const e of alt) {
+    const treffer = aktive ? findeAktiveDoppelte(aktive, e) : [];
+    if (treffer.length > 0) await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "gesendet", ebayItemId: treffer[0].itemId, gesendetAt: jetzt, fehler: null } });
+    else await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "fehler", pruefStand: null, fehler: aktive ? "Unterbrochen (Neustart?) und bei eBay nicht gefunden: bitte erneut prüfen und einstellen." : "Unterbrochen: eBay war nicht erreichbar, bitte bei eBay nachsehen, ob das Angebot online ist." } });
+  }
+  return alt.length;
+}
+
+let pruefKette: Promise<unknown> = Promise.resolve();
+/** Neue Entwürfe im Hintergrund nacheinander bei eBay prüfen (Chris muss nicht auf die Prüfung warten). */
+export function pruefeImHintergrund(prisma: PrismaClient, ids: string[]): void {
+  for (const id of ids) pruefKette = pruefKette.then(() => pruefeEntwurf(prisma, id).catch(() => undefined));
+}
+
 export async function pruefeEntwurf(prisma: PrismaClient, id: string, fetchFn: FetchFn = fetch, now: Date = new Date()): Promise<PruefErgebnis> {
   const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
@@ -486,7 +513,7 @@ export async function setzeNeuSatz(prisma: PrismaClient, itemId: string, titel: 
   }
 }
 
-export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu: boolean, fetchFn: FetchFn = fetch, now: Date = new Date()): Promise<SendeErgebnis> {
+export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu: boolean, fetchFn: FetchFn = fetch, now: Date = new Date(), hintergrund = false): Promise<SendeErgebnis> {
   const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
   if (e.status === "gesendet") return { ok: true, itemId: e.ebayItemId ?? undefined, meldung: "Schon eingestellt." };
@@ -497,14 +524,24 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
   if (schon.length > 0 && !trotzdemNeu) return { ok: false, meldung: "Diese Karte gibt es schon. Besser die Menge am bestehenden Artikel erhöhen; sonst ausdrücklich „trotzdem neues Angebot“ bestätigen." };
   const claim = await prisma.einstellEntwurf.updateMany({ where: { id, status: "geprueft", pruefStand: e.pruefStand }, data: { status: "sendet" } });
   if (claim.count !== 1) return { ok: false, meldung: "Wird gerade eingestellt oder wurde geändert." };
+  const ausfuehren = async (): Promise<SendeErgebnis> => {
+  const t0 = Date.now();
+  const phasen: string[] = [];
+  const lap = (n: string, von: number) => phasen.push(`${n} ${Date.now() - von} ms`);
   try {
-    const b = await bereite(prisma, id, fetchFn, now, false);
+    const tok = getAccessToken(prisma, fetchFn, now);
+    const tB = Date.now();
+    // Vorbereitung und frische Dubletten-Prüfung laufen gleichzeitig (die Prüfung bleibt vor dem Einstellen Pflicht).
+    const [b, aktive] = await Promise.all([bereite(prisma, id, fetchFn, now, false), tok.then((t) => fetchActiveListings(t, fetchFn))]);
+    lap("Vorbereitung und Dublettenprüfung", tB);
     if (!b.daten.bildUrl) throw new EbayError("Foto fehlt: bitte erst prüfen.");
     // Frische Prüfung direkt vor dem Einstellen: ist die Karte inzwischen bei eBay aktiv (auch von Hand eingestellt), wird gesperrt.
-    const doppelt = findeAktiveDoppelte(await fetchActiveListings(b.token, fetchFn), e);
+    const doppelt = findeAktiveDoppelte(aktive, e);
     if (doppelt.length) throw new EbayError(doppeltMeldung(doppelt));
     if (!b.daten.shopKategorieId && b.pfad) throw new EbayError(`Shop-Kategorie „${b.pfad}“ nicht gefunden.`);
+    const tE = Date.now();
     const r = await stelleEin(b.token, b.vorlage, b.daten, fetchFn);
+    lap("AddFixedPriceItem", tE);
     await prisma.einstellEntwurf.update({ where: { id }, data: { status: "gesendet", ebayItemId: r.itemId, gesendetAt: now, fehler: null } });
     let hinweis = r.schonAngelegt ? "Das Angebot war bei eBay schon angelegt." : undefined;
     if (e.verknuepfArtikelId && verknuepfbar(e.schonDa, e.verknuepfArtikelId)) {
@@ -515,13 +552,27 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
         hinweis = `Eingestellt, aber die Verknüpfung mit dem alten Artikel ist fehlgeschlagen (${msg(err)}). Bitte melden.`;
       }
     }
+    const tS = Date.now();
     const satz = await setzeNeuSatz(prisma, r.itemId, e.titel, fetchFn);
+    lap("Anzeigensatz", tS);
     hinweis = `${hinweis ? `${hinweis} ` : ""}${satz}`;
+    console.log(`[einstellen] ${e.code} gesamt ${Date.now() - t0} ms: ${phasen.join(", ")}`);
+    if (hintergrund) {
+      const frisch = await prisma.einstellEntwurf.findUnique({ where: { id }, select: { hinweise: true } });
+      await prisma.einstellEntwurf.update({ where: { id }, data: { hinweise: JSON.stringify([...json<string[]>(frisch?.hinweise ?? null, []), hinweis]) } }).catch(() => undefined);
+    }
     return { ok: true, itemId: r.itemId, meldung: hinweis };
   } catch (err) {
     await prisma.einstellEntwurf.update({ where: { id }, data: { status: "fehler", fehler: msg(err), pruefStand: null } });
     return { ok: false, meldung: msg(err) };
   }
+  };
+  if (hintergrund) {
+    // Sofort zurück: das Einstellen läuft im Hintergrund weiter, die Seite sieht den Status „sendet“ und dann „gesendet“ oder „fehler“.
+    void ausfuehren().catch((err) => console.error("[einstellen] Hintergrundlauf", msg(err)));
+    return { ok: true, meldung: "Angenommen, wird eingestellt." };
+  }
+  return ausfuehren();
 }
 
 

@@ -119,7 +119,7 @@ export function readSaveSessionCache(
   return entry.save;
 }
 
-export function writeSaveSessionCache(save: PersistedSaveGame, contentSignature?: string | null) {
+export function writeSaveSessionCache(save: PersistedSaveGame, contentSignature?: string | null, optionen?: { ohneNeuMessung?: boolean }) {
   const existing = saveSessionCache.get(save.saveId);
   if (existing) {
     ablage.bytes -= existing.approxBytes;
@@ -128,7 +128,7 @@ export function writeSaveSessionCache(save: PersistedSaveGame, contentSignature?
   // war bei einem KI-Aufstellungslauf ein Zehntel der Zeit. Der Wert dient nur der Verdraengung: ein bereits
   // vermessener Save behaelt seine Schaetzung und wird nur alle SAVE_BYTES_NEU_MESSEN Schreibvorgaenge neu vermessen.
   let approxBytes: number;
-  if (existing && existing.schreibenSeitMessung < SAVE_BYTES_NEU_MESSEN) {
+  if (existing && (optionen?.ohneNeuMessung || existing.schreibenSeitMessung < SAVE_BYTES_NEU_MESSEN)) {
     approxBytes = existing.approxBytes;
   } else {
     approxBytes = estimateApproxBytes(save);
