@@ -21,4 +21,10 @@ describe("Game-Ranking-Seite", () => {
       expect(rahmen).toContain(`${k}:`);
     }
   });
+  it("Film-Reiter: Skript gültig und im Rahmen eingehängt", () => {
+    const filme = readFileSync(join(__dirname, "../../../public/game-ranking/filme.js"), "utf8");
+    expect(() => new Function(filme)).not.toThrow();
+    expect(html).toContain("filme:renderFilme");
+    expect(html).toContain("/game-ranking/filme.js");
+  });
 });
