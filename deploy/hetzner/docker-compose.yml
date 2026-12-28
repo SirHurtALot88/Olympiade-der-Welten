@@ -911,6 +911,8 @@ services:
       OLY_GEMEINSAMER_MARKT: ${OLY_GEMEINSAMER_MARKT:-}
       # ausland-preis-gleich (lib/resolve/ausland-preis-gleich.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLAND_PREIS_GLEICH: ${OLY_AUSLAND_PREIS_GLEICH:-}
+      # ausland-entwicklung (lib/resolve/ausland-entwicklung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLAND_ENTWICKLUNG: ${OLY_AUSLAND_ENTWICKLUNG:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

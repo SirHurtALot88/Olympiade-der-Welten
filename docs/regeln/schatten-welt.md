@@ -304,3 +304,13 @@ TV-Vielfache Aurelien 3,3, Solmara 2,0, Brumeval 0,55, Vesperia 0,3 (`AUSLAND_TV
 ## Auslandskader je Gebiet und Liga (21.12.2026, Stempel `auslandKader`)
 
 Zielkader inklusive Entwicklungsplätze Aurelien/Solmara 16,5 / 14,5, Brumeval 12,5 / 12,5, Vesperia 12,5 / 13, Höchstkader 18 (`KADER_ZIEL_GEBIET`, `KADER_MAX_GEBIET`); dazu Draft-Geld für unsere Ligen (Stempel `draftGeld`) und `REICHTUM.liga2` 0,55. Nur neue Spiele, Rückweg `OLY_AUSLAND_KADER=alt`. Zahlen, Eichung und Messbefund: `docs/regeln/draft-geld.md`.
+
+## Ausland entwickelt wie unsere Kader (28.12.2026, Stempel `auslandEntwicklung`)
+
+**Chris, 28.12.2026:** „Wir hatten doch gesagt, die Regeln gelten für alle, auch im Ausland.“
+**Befund** (5-Saisons-Lauf, `abnahme/topspieler-28-12`): gleich alte Spieler gewannen im Ausland rund 5 Attributpunkte je Saison mehr. Bei gleichem Alter **und** gleichem Potenzial waren es noch etwa +2 (Rest: die Auslandsspieler sind begabter).
+- **Nur Auslandsklubs**, unsere Kader und der freie Pool bleiben unverändert. Weiter pauschal und einmal je Saisonende, ohne neuen Dauerspeicher.
+- **Training** 6 statt 7,5 Punkte (`WACHSTUMS_FORMEL.trainingAuslandGleich`), geeicht am Kader.
+- **Grundabbau wie im Kader** (`grundAbbauSaison`: Grundabbau plus Marktwert-Druck, nach Luft zur Obergrenze; mit Stempel `kaderSymmetrie` im selben Alters-Fenster).
+- Nachrechnung am Lauf (nicht neu simuliert), gleiches Alter und Potenzial, bis 32 Jahre je Saison: wir 11,8, Ausland alt 13,9, neu 11,4. Top 300 nach fünf Saisons: unsere 15 → geschätzt 27; Schnitt Top 300 73,1 → 71,8 (Start 70,4).
+- Stempel `seasonState.auslandEntwicklung` (`lib/resolve/ausland-entwicklung.ts`), nur Battle; laufende Spiele ab dem nächsten Saisonwechsel (gerechnet wird nur dort). Rückweg `OLY_AUSLAND_ENTWICKLUNG=alt`.
