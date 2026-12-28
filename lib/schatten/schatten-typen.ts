@@ -25,6 +25,8 @@ export type SchattenTeam = {
   spieler: SchattenVertrag[];
   /** GM des Klubs (Stempel `auslandsGm`, `lib/schatten/auslands-gm.ts`); fehlt = ohne GM. */
   gm?: string;
+  /** GELD_LUECKEN: Handgeld und Abfindungen seit dem letzten Saisonwechsel (Geld, das niemand bekam); beim Wechsel fliesst es ins Ausland zurueck. */
+  ohneGegenueber?: number;
   /** Nach einer Entlassung: ab welcher Saison der heutige GM da ist und wer vorher da war. */
   gmSeit?: number;
   gmVorher?: string;

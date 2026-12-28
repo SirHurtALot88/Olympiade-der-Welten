@@ -107,7 +107,8 @@ export function buildPlayerAverageMatchdayFatigueBySeason(gameState: GameState, 
   }
 
   for (const snapshot of gameState.seasonState.seasonSnapshots ?? []) {
-    const average = computePlayerSeasonAverageMatchdayFatigue({
+    // Festgeschrieben (`lib/persistence/spielstand-schlank.ts`): dann nicht neu rechnen.
+    const average = snapshot.belastungSchnitt ? (snapshot.belastungSchnitt[playerId] ?? null) : computePlayerSeasonAverageMatchdayFatigue({
       playerId,
       seasonId: snapshot.seasonId,
       performances: snapshot.playerDisciplinePerformances ?? [],
