@@ -30,17 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Weiche wie in ci.yml: aendert ein Push NUR Kartenschmiede/LEC, wird nichts gebaut. Damit der
-      # Server trotzdem ein sha-Tag fuer diesen Commit findet, bekommt das aktuelle `main`-Image
-      # einfach ein zweites Tag (Sekunden statt Minuten).
-      - id: weiche
-        env:
-          BASIS: ${{ github.event_name == 'push' && github.event.before || '' }}
-        run: echo "nur_nebenprojekt=$(bash scripts/ci-nur-kartenschmiede.sh "$BASIS")" | tee -a "$GITHUB_OUTPUT"
-
-      - id: stempel
-        run: echo "datum=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-
       - uses: docker/setup-buildx-action@v4
 
       - uses: docker/login-action@v4
@@ -48,6 +37,22 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Weiche wie in ci.yml: betrifft alles seit dem zuletzt WIRKLICH GEBAUTEN Image nur Kartenschmiede/LEC,
+      # wird nichts gebaut. Damit der Server trotzdem ein sha-Tag fuer diesen Commit findet, bekommt das aktuelle
+      # `main`-Image ein zweites Tag (Sekunden statt Minuten).
+      #
+      # Vergleichsbasis ist der Commit im Image-Label, NICHT der Vor-Commit des Pushs (28.12.): Ein wartender
+      # Oly-Lauf wird von einem spaeteren LEC-Push ersetzt (concurrency). Mit dem Vor-Commit bekam dann das alte
+      # Image das neue sha-Tag, und der Server hielt den alten Stand fuer den neuen. Ohne Label wird gebaut.
+      - id: weiche
+        run: |
+          basis="$(docker buildx imagetools inspect "$IMAGE:main" --format '{{json .Image}}' | jq -r '[.. | objects | .["org.opencontainers.image.revision"]? // empty][0] // empty' || true)"
+          echo "Zuletzt gebaut: ${basis:-unbekannt}"
+          echo "nur_nebenprojekt=$(bash scripts/ci-nur-kartenschmiede.sh "$basis")" | tee -a "$GITHUB_OUTPUT"
+
+      - id: stempel
+        run: echo "datum=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
       - name: Nur Nebenprojekt -- bestehendes Image zusaetzlich mit sha-Tag versehen
         id: retag
@@ -65,6 +70,9 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:main
             ${{ env.IMAGE }}:sha-${{ github.sha }}
+          # Liest die Weiche oben beim naechsten Lauf; das Umetikettieren behaelt das Label.
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           # Gleiche Build-Args wie deploy/hetzner/docker-compose.yml. Werte aus Repository-Variablen

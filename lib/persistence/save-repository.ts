@@ -1740,7 +1740,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
     transferHistory: loadedTransferHistory,
     logs: loadedLogs,
     mappingReport,
-  });
+  }, { wirtschaft: "gespeichert" });
   mark("hydrateGameStateMedia done");
   // MIGRATION M1 (docs/SPONSOR_PREISGELD_SOCKEL_ENTWURF.md, Abschnitt 5): einmalige, versionierte
   // Neuberechnung der noch NICHT abgerechneten Sponsorleitern auf die V3-Basisleiter. Sie laeuft
@@ -1901,7 +1901,7 @@ export function readSliceGameStateForSave(saveId: string): GameState | null {
     transferHistory: loadCollection<TransferHistoryEntry>("transfer_history", "history_id", saveId),
     logs: [],
     mappingReport,
-  });
+  }, { wirtschaft: "gespeichert" });
 
   return normalizeLegacyRosterTargets(
     normalizeLegacyFinanceScale(

@@ -24,6 +24,7 @@ export type AntwortArt =
   | "kredit-ablehnen"
   | "auslands-annehmen"
   | "auslands-ablehnen"
+  | "auslands-fordern"
   | "angebot-annehmen"
   | "angebot-ablehnen"
   | "angebot-gegenfordern"

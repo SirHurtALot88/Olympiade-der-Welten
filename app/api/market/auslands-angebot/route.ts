@@ -8,7 +8,15 @@ import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-so
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
-import { auslandsAnnahmeHindernis, auslandsAngebote, beantworteAuslandsAngebot, vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
+import {
+  auslandsAnnahmeHindernis,
+  auslandsAngebote,
+  beantworteAuslandsAngebot,
+  fordereAuslandsGegenangebot,
+  vollziehAngenommene,
+  type AuslandsAntwortErgebnis,
+  type AuslandsGegenAusgang,
+} from "@/lib/schatten/auslands-angebote";
 import { auslandsHindernisSatz } from "@/lib/schatten/auslands-lesen";
 
 type Body = {
@@ -16,7 +24,9 @@ type Body = {
   /** Das Team, dem der Spieler gehört (das aktive Team des Antwortenden). */
   teamId?: string;
   angebotId?: string;
-  antwort?: "annehmen" | "ablehnen";
+  antwort?: "annehmen" | "ablehnen" | "fordern";
+  /** Nur bei "fordern": die Gegenforderung in C (der Klub entscheidet, was davon gilt). */
+  forderung?: number;
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
   participantId?: string | null;
@@ -48,7 +58,7 @@ export async function POST(request: Request) {
     const saveId = body.saveId?.trim() ?? "";
     const teamId = body.teamId?.trim() ?? "";
     const angebotId = body.angebotId?.trim() ?? "";
-    if (!saveId || !teamId || !angebotId || (body.antwort !== "annehmen" && body.antwort !== "ablehnen")) {
+    if (!saveId || !teamId || !angebotId || (body.antwort !== "annehmen" && body.antwort !== "ablehnen" && !(body.antwort === "fordern" && Number.isFinite(body.forderung)))) {
       return NextResponse.json({ ok: false, reason: "missing_fields" }, { status: 400 });
     }
     if (body.source === "prisma") return NextResponse.json({ ok: false, reason: "prisma_read_only" }, { status: 409 });
@@ -74,11 +84,14 @@ export async function POST(request: Request) {
     });
     if (!writeAuth.allowed) return NextResponse.json({ ok: false, reason: writeAuth.reason }, { status: writeAuth.status });
 
-    const ergebnis = beantworteAuslandsAngebot(save.gameState, angebotId, body.antwort, teamId);
+    const ergebnis: AuslandsAntwortErgebnis & { ausgang?: AuslandsGegenAusgang } =
+      body.antwort === "fordern"
+        ? fordereAuslandsGegenangebot(save.gameState, angebotId, teamId, Number(body.forderung))
+        : beantworteAuslandsAngebot(save.gameState, angebotId, body.antwort, teamId);
     if (ergebnis.gameState !== save.gameState) {
       persistence.saveSingleplayerState(saveId, ergebnis.gameState);
       // Angenommen und das Fenster ist offen: der Wechsel läuft gleich (sonst tut `vollziehAngenommene` nichts).
-      const vollzug = body.antwort === "annehmen" ? vollziehAngenommene({ saveId, persistence }) : [];
+      const vollzug = ergebnis.angebot?.status === "angenommen" ? vollziehAngenommene({ saveId, persistence }) : [];
       // Geschlossenes Fenster: das Geld fliesst trotzdem jetzt (TRANSFER_GELD_SOFORT).
       gleicheTransferGeldAbUndSpeichere({ saveId, persistence });
       notifyRoomGameplayWrite(writeAuth, {
@@ -90,7 +103,7 @@ export async function POST(request: Request) {
         dryRun: false,
         success: ergebnis.ok,
       });
-      return NextResponse.json({ ok: ergebnis.ok, reason: ergebnis.reason, angebot: ergebnis.angebot, vollzug });
+      return NextResponse.json({ ok: ergebnis.ok, reason: ergebnis.reason, ausgang: ergebnis.ausgang, angebot: ergebnis.angebot, vollzug });
     }
     return NextResponse.json({ ok: ergebnis.ok, reason: ergebnis.reason, angebot: ergebnis.angebot }, { status: ergebnis.ok ? 200 : 409 });
   } catch (error) {

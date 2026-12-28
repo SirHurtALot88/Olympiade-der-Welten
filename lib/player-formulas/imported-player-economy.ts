@@ -108,7 +108,7 @@ export function applyImportedPlayerEconomy(player: Player, economy: ImportedPlay
   };
 }
 
-/** Recompute rank-table MW and salary engine values for imported catalog players. */
+/** Recompute rank-table MW and salary engine values for imported catalog players (neuer Spielstand, Saisonwechsel). */
 export function materializeCalculatedEconomyForPlayers(players: Player[]): Player[] {
   const marketValueByPlayerId = computeLeagueMarketValueMapFromPlayers(players);
 
@@ -118,6 +118,32 @@ export function materializeCalculatedEconomyForPlayers(players: Player[]): Playe
 
   return players.map((player) => {
     const economy = calculateImportedPlayerEconomy(player, players, marketValueByPlayerId);
+    return economy ? applyImportedPlayerEconomy(player, economy) : player;
+  });
+}
+
+function hasStoredEconomy(player: Player) {
+  return isFiniteNumber(player.marketValue) && player.marketValue > 0 && isFiniteNumber(player.salaryDemand) && player.salaryDemand > 0;
+}
+
+/**
+ * LADEWEG eines Spielstands (28.12.): Leistungswert und Gehaltsforderung stehen bis zum Saisonwechsel fest (`docs/regeln/marktwert.md`).
+ * Gespeicherte Werte bleiben, sonst haengt die Forderung davon ab, wann der Server zuletzt neu geladen hat. Nur wer noch keine hat,
+ * wird gerechnet (gegen dieselbe ligaweite Rangliste).
+ */
+export function fillMissingEconomyForPlayers(players: Player[]): Player[] {
+  const marketValueByPlayerId = players.every(hasStoredEconomy) ? null : computeLeagueMarketValueMapFromPlayers(players);
+
+  return players.map((player) => {
+    if (hasStoredEconomy(player)) {
+      return applyImportedPlayerEconomy(player, {
+        marketValue: player.marketValue,
+        displayMarketValue: player.marketValue,
+        salaryDemand: player.salaryDemand,
+        displaySalary: player.salaryDemand,
+      });
+    }
+    const economy = marketValueByPlayerId?.size ? calculateImportedPlayerEconomy(player, players, marketValueByPlayerId) : null;
     return economy ? applyImportedPlayerEconomy(player, economy) : player;
   });
 }

@@ -1,9 +1,9 @@
 /**
  * MARKTWERT-BUCHUNG AM SPIELTAG mit FRISCHEM Leistungswert (28.12., Doku `docs/regeln/marktwert.md`).
  *
- * Der Leistungswert (`player.marketValue`) wird beim Laden des Spielstands aus den aktuellen Disziplinwerten neu gerechnet (`repairImportedPlayerData`), im
- * laufenden Server aber nicht nach dem Training eines Spieltags. Das Marktwert-Buch bekam deshalb einen Leistungswert vom letzten Neuladen und hinkte dem Training
- * hinterher (Grimbolt Ironscar: gebuchtes Ziel 31,3 statt 35,4). Darum rechnet die Buchung den Leistungswert selbst nach Rang, genau wie das Laden.
+ * Der Leistungswert (`player.marketValue`) steht bis zum Saisonwechsel fest (Gehalt, `docs/regeln/marktwert.md`). Der Marktwert folgt dagegen dem
+ * Training jedes Spieltags (Grimbolt Ironscar: gebuchtes Ziel 31,3 statt 35,4). Darum rechnet die Buchung den Leistungswert selbst nach Rang aus den
+ * jetzigen Disziplinwerten.
  * Nur das Buch wird geschrieben; `player.marketValue`, Gehalt und Kaderwerte bleiben unberuehrt. Ohne Stempel `marktwertModell` passiert nichts.
  *
  * Nur Server (liest die Formeltabellen).

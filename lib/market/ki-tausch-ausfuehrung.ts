@@ -10,7 +10,7 @@
  * Wirft, wenn nichts geht oder der Verkaeufer unter den Mindestkader fiele; der Aufrufer (`fuehreEinsAus`) nimmt dann alles auf den Stand davor zurueck.
  */
 import { handschlagFuer } from "@/lib/market/handschlag";
-import { vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
+import { abnehmerInteresse, abnehmerKandidat, mitFreiemPlatz } from "@/lib/ai/ki-tausch-abnehmer";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { tauschKandidaten } from "@/lib/ai/ki-tausch";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
@@ -124,30 +124,20 @@ export function fuehreTauschAbgangAus(
 
   // ZWEITE WAHL (MEHR_WECHSEL; OHNE TAUSCH die einzige): ein dritter KI-Klub kauft den Abgang direkt.
   if ((mehr || ohneTausch) && preis > 0) {
-    const kaderVon = (teamId: string) => g.rosters.filter((eintrag) => eintrag.teamId === teamId).length;
     // OHNE TAUSCH: will keiner den gewaehlten Spieler, sind weitere Ergaenzungsspieler dran, die mindestens so viel Gehalt freimachen.
     const weitere = ohneTausch
       ? tauschKandidaten(g, angebot.kaeuferTeamId)
           .map((zeile) => zeile.eintrag)
           .filter((eintrag) => eintrag.playerId !== abgang && eintrag.playerId !== angebot.playerId && (eintrag.salary ?? 0) >= (roster!.salary ?? 0) - 1e-9)
       : [];
-    const angeboten = [roster, ...weitere].slice(0, OHNE_TAUSCH_MAX_ANGEBOTEN).map((eintrag) => ({
-      eintrag,
-      wert: Math.round(marktwertFuer(g, g.players.find((p) => p.id === eintrag.playerId)) * 100) / 100,
-    }));
-    const interesse = vermittlerKaeufer(
-      g,
-      angeboten.map((a) => ({ playerId: a.eintrag.playerId, preisMin: Math.round(a.wert * MW_PARAMETER.drittPreisMin * 100) / 100 })),
-      input.saveId,
-    );
+    const angeboten = [roster, ...weitere].slice(0, OHNE_TAUSCH_MAX_ANGEBOTEN).map((eintrag) => abnehmerKandidat(g, eintrag));
+    const interesse = abnehmerInteresse(g, angeboten, input.saveId);
     for (const kandidat of angeboten) {
       roster = kandidat.eintrag;
       preis = kandidat.wert;
       gehaltAbgang = roster.salary ?? 0;
-      const preisMin = Math.round(preis * MW_PARAMETER.drittPreisMin * 100) / 100;
-      const interessenten = (interesse.get(roster.playerId) ?? [])
-        .filter((i) => i.teamId !== angebot.kaeuferTeamId && i.teamId !== angebot.verkaeuferTeamId && kaderVon(i.teamId) < rosterMaxFuer(kaderPlusFuer(g)))
-        .slice(0, 4);
+      const preisMin = kandidat.preisMin;
+      const interessenten = mitFreiemPlatz(g, interesse.get(roster.playerId) ?? [], [angebot.kaeuferTeamId, angebot.verkaeuferTeamId]).slice(0, 4);
       for (const interessent of interessenten) {
         const drittPreis = Math.round(Math.min(preis, Math.max(preisMin, interessent.zb)) * 100) / 100;
         try {
