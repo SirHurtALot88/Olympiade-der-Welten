@@ -13269,8 +13269,9 @@
     dsSchrift(g,text,mx,my+1,px,"#fff");
   }
   // DIE DUELL-TAFEL, fuer jede Disziplin dieselbe: mitte/oben in Pixeln, m = Massstab, t={links,rechts:{name,kraft,farbe,gelb}, unter, karte, bild}.
+  const dsTafelHoehe=(karte,flach)=>karte?(flach?146:176):132;   // flach: die Kartenzeile rueckt hoch, damit darunter der Kopf des Schiris frei bleibt
   function dsTafel(g,mitte,oben,m,t){
-    const bw=880*m, bh=(t.karte?176:132)*m, x=mitte-bw/2, y=oben, K=t.bild;
+    const hoch=t.karte?(t.flach?30:0):0, bw=880*m, bh=(dsTafelHoehe(t.karte,t.flach))*m, x=mitte-bw/2, y=oben, K=t.bild;
     dsKasten(g,x,y,bw,bh,14*m,DS_BILD.grund,DS_BILD.gold,3*m);
     dsSchrift(g,"DUELL",mitte,y+40*m,50*m,DS_BILD.gold,"center",true);
     dsSchrift(g,t.unter,mitte,y+86*m,23*m,"#e9dfc8","center",false,330*m);
@@ -13280,9 +13281,9 @@
     // Die kleine Karte haengt nur auf der Seite dessen, der sie bekommen hat.
     for(const [wer,kx] of [[t.links,x+30*m],[t.rechts,x+bw-52*m]]){
       if(!wer.gelb)continue;
-      if(K)g.drawImage(K,kx,y+128*m,22*m,31*m); else { g.fillStyle="#ffd21f"; g.fillRect(kx,y+128*m,22*m,31*m); }
+      if(K)g.drawImage(K,kx,y+(128-hoch)*m,22*m,31*m); else { g.fillStyle="#ffd21f"; g.fillRect(kx,y+(128-hoch)*m,22*m,31*m); }
     }
-    dsSchrift(g,t.karte,mitte,y+144*m,30*m,"#fff","center",false,bw-130*m);
+    dsSchrift(g,t.karte,mitte,y+(144-hoch)*m,30*m,"#fff","center",false,bw-130*m);
   }
   // EINE MELDUNG ZUR ZEIT (28.12.): solange die Duell-Tafel steht, warten Banner und Einblender (70-01 callout), und was aus dem Duell FOLGT
   // (Sieger, Karte: `e.nachDuell` aus 20-07) kommt erst nach dem Fall. Reine Anzeige.
@@ -13406,10 +13407,10 @@
       const A=dsVon(d,z.a), B=dsVon(d,z.b), tausch=o.schirm(z.a).x>o.schirm(z.b).x, seite=(u,n)=>({name:n.name,kraft:z.kraft.get(u),farbe:farbe(u),gelb:(z.gelb||[]).includes(u)});
       g.globalAlpha=z.mix;
       const a=seite(z.a,A), b=seite(z.b,B), oben=(o.oben??34)*m;   // wer im Bild links steht, steht auch links auf der Tafel
-      dsTafel(g,o.w/2,oben,mt,{links:tausch?b:a,rechts:tausch?a:b,karte:z.text,bild:o.karten&&o.karten.gelb,
+      dsTafel(g,o.w/2,oben,mt,{links:tausch?b:a,rechts:tausch?a:b,karte:z.text,flach:!!o.tafelMass,bild:o.karten&&o.karten.gelb,
         unter:!z.s?dsVon(d,z.sieger).name+" gewinnt":z.schuetzt!=null?A.name+" beschützt "+dsVon(d,z.schuetzt).name:"beide wollen es wissen"});   // nach dem letzten Schlag steht immer der Sieger da
       // Die Szene-Fortsetzung der App spiegelt den oberen Bildrand nach oben: die Tafel nicht verschwommen mitnehmen.
-      if(cv.dataset)cv.dataset.fortsetzungOhneKopf=String((oben+(z.text?176:132)*mt+12)/H);
+      if(cv.dataset)cv.dataset.fortsetzungOhneKopf=String((oben+dsTafelHoehe(z.text,!!o.tafelMass)*mt+12)/H);
     }
     g.restore();
   }
