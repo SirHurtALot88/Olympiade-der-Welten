@@ -419,6 +419,7 @@
     ...sondenTennisIso(),
     // <hash-aus>
     ...sondenSchachIso(),
+    ...sondenSchachDs(),
     ...sondenHebenIso(),
     ...sondenIspyIso(),
     // </hash-aus>

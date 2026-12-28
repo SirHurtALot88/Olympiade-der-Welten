@@ -122,7 +122,7 @@
     spielzeitHebenAnwenden(buehneDisc);
     buehneBlockGrenzen=null; buehneBlockPauseBis=-Infinity; buehneBlockPauseGedient=null; buehneZwischenstand=null;
     wettessenMauerBannerSeite={0:false,1:false};
-    schachMattGehoert=false;
+    schachMattGehoert=false; schachDsNeu();
     buehneEndeGemeldet=false;
     // BUEHNE/BAHN-DROSSEL NEU AUFSETZEN (s. buehneBahnGrossDrosseln oben) -- derselbe Grund
     // wie beim Kampf-Cooldown: ohne Reset wuerde die letzte Marke eines fruehen Spiels dieser
@@ -443,6 +443,8 @@
       // Brett i paart jetzt denselben Slot-Rang auf beiden Seiten (`mineGeordnet`/
       // `gegnerGeordnet`, s. Kommentar bei ihrer Definition oben) statt der i-ten Position
       // in der Kaderliste.
+      // SCHACH (28.12.): Nerven und Stoerer VOR der Brettauswertung, ihre Kosten stehen dann in den Durchgaengen (46-20).
+      if(art.schach)schachDsRechnen(art,Array.from({length:duellBretter},(_,i)=>[TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[i].n),TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[i].n)]).filter(p=>p[0]&&p[1]));
       for(let i=0;i<duellBretter;i++){
         const a=TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[i].n);
         const b=TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[i].n);

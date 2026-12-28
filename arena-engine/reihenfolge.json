@@ -764,6 +764,13 @@
       "inhalt": "Tennis: isometrischer Hartplatz (Netz, Stuhl, Ball mit Flugbogen, Schlaeger in der Hand, Baenke, Duelltafeln, Enthuellungstakt); nur Anzeige, hash-aus"
     },
     {
+      "datei": "46-20-schach-dirty-sport.js",
+      "anker": "  // ================== SPEED-SCHACH: NERVEN UND STOERER",
+      "davor": 0,
+      "disziplinen": ["speed-schach"],
+      "inhalt": "Speed-Schach: Nerven und Stoerer (Dirty-Sport-Anschluss): Ablenken, Uhr-Trick, Brett umwerfen, Dazwischengehen; Stempel dirtySport"
+    },
+    {
       "datei": "46-13-schach-iso-saal.js",
       "anker": "  // <hash-aus> SCHACH ISO-SAAL",
       "davor": 0,

@@ -124,6 +124,7 @@
         if(r.mauerNeu)wettessenMauerMelden(u);
         wettBuendel.push({u,r});
       }
+      if(BB().schach)schachDsTick(u);   // Nerven und Stoerer (46-20): ggf. steht die Partie fuer eine Szene
       } // Ende der Gruppen-Schleife (S3, Wettessen) -- s. Kommentar oben.
       // W-B5/PR 3: EINE Bewertung fuer alle in diesem Tick gesammelten Esser (eine ganze
       // Minute, s. buehneGruppenGroesse-Kommentar oben) -- reine Ablesung bereits geschriebener

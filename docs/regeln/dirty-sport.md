@@ -5,7 +5,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
 - Stempel `seasonState.dirtySport`, nur neue Spiele, **scharf seit 27.12.** (Rückweg `OLY_DIRTY_SPORT=alt`, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
-- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase** und **Hockey** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase** und **Hockey** und **Speed-Schach** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
 
@@ -134,6 +134,13 @@ Läuft mit `dirtySport`, nie im Shootout; ohne Umschlag bitgleich.
 - **Messung 27.12.** (rho in einem Spiel, reine Eignung, Node-Motor, n=8, vier Saatströme), Mittel mit / ohne Regel: 6 gegen 6 0,78 / 0,79, 5 0,78 / 0,78, 4 0,81 / 0,79, 3 0,81 / 0,83, 2 0,76 / 0,76. Kleinster Einzelstrom 0,70 (2 gegen 2, ohne Regel ebenso).
 - **Bild** (`61-32`): Gegenüberstehen quer zum Bild, Unbeteiligte blass, Schläger weg bei Rangelei und Duell, Duell-Tafel mit Kamera nah, der Balken des Verlierers ist erst beim letzten Schlag leer, dann fällt er. Kamera nah an den Beteiligten, Texte in dunklen Kästen, Bestrafte laufen zügig zur Bank. Kurz vor der Pause beginnt keine neue Szene.
 - Sonden `__arena.hockeyDirtySport(an, werte)` und `hockeyDirtySportStand()`.
+
+## Speed-Schach (angeschlossen 28.12., `arena-engine/46-20`)
+
+- **Szenen:** Wartende lenken ein Brett ab, ein Spieler trickst an der Uhr des Gegners, ein Verlierer wirft das Brett um. Ein Kollege geht dazwischen oder stellt sich zum Duell. Am Brett sieht man Zögern, Fehlgriff und Zeitnot. Höchstens 3 Szenen je Spiel, höchstens 15 Sekunden zusammen.
+- **Wirkung:** Kosten (Zugqualität, Uhr) gehen vor der Brettauswertung in die Züge, das Verhinderte nur bei gezeigter Szene in den Impact. Kern (20-07, 20-08, 61-30) unverändert.
+- **Stempel:** `dirtySport` (nur neue Spiele); Umwerfen zusätzlich nur mit `frust`.
+- **Werte:** `SCH_DS` in `46-20`, unerprobte Startwerte.
 
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)
 
