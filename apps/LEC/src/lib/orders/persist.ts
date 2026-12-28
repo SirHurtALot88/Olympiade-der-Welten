@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { matchSaleBySetCode, type OrderMeta, type SaleRow } from "../billbee/map";
+import { matchSaleBySetCode, packCountOf, type OrderMeta, type SaleRow } from "../billbee/map";
 import { rarityFromTitle } from "../market/rarity";
 import { laterOf, recordPurchases } from "../billbee/purchases";
 
@@ -22,6 +22,7 @@ export async function resolveSalesToArticles(prisma: PrismaClient, sales: SaleRo
   const idByName = new Map(articleRows.map((a) => [a.nameNormalized, a.id]));
   const activeById = new Map(articleRows.map((a) => [a.id, a.active]));
   const activeRows = articleRows.filter((a) => a.active);
+  const nameById = new Map(articleRows.map((a) => [a.id, a.nameRaw]));
   let matchedBySetCode = 0;
   const rows = sales.map((r): ResolvedSale => {
     let articleId = idByName.get(r.nameNormalized) ?? null;
@@ -29,7 +30,9 @@ export async function resolveSalesToArticles(prisma: PrismaClient, sales: SaleRo
     // der Verkauf gehoert zum aktiven Artikel.
     if (!articleId || activeById.get(articleId) === false) {
       const viaCode = matchSaleBySetCode(r.nameRaw, activeRows, rarityFromTitle);
-      if (viaCode && viaCode !== articleId) {
+      // Nie ein 3er-Pack auf eine Einzelkarte buchen (oder umgekehrt): sonst trüge der Verkauf Lose und Topf des falschen Artikels.
+      const passtPack = viaCode ? packCountOf(nameById.get(viaCode) ?? "") === packCountOf(r.nameRaw) : false;
+      if (viaCode && viaCode !== articleId && passtPack) {
         articleId = viaCode;
         matchedBySetCode++;
       }

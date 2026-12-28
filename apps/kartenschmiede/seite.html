@@ -531,6 +531,36 @@ section[aria-labelledby] { scroll-margin-top: 60px; }
 .tabs button { font: 700 18px var(--ui); letter-spacing: .08em; text-transform: uppercase; padding: 10px 18px; background: none; border: 0;
   color: var(--dim); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brass); }
+
+/* Reiter „Sammlung“ */
+.sm-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+@media (max-width: 1000px) { .sm-layout { grid-template-columns: minmax(0, 1fr); } }
+.sm-kopf { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+.sm-kopf input[type=search] { width: 240px; flex: none; }
+.sm-chips { display: flex; flex-wrap: wrap; gap: 14px; flex: 1; }
+.sm-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.sm-karte { background: color-mix(in srgb, var(--bg) 70%, #fff 6%); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; content-visibility: auto; contain-intrinsic-size: 330px; }
+.sm-foto { height: 150px; overflow: hidden; display: grid; place-items: center; background: repeating-linear-gradient(45deg, #22262c, #22262c 10px, #1e2227 10px, #1e2227 20px); color: var(--dim); font: 500 14px var(--ui); }
+.sm-foto img { display: block; width: 100%; height: 150px; object-fit: cover; }
+.sm-text { padding: 10px 12px 12px; display: grid; gap: 4px; }
+.sm-text h4 { margin: 0; font: 700 20px var(--ui); } .sm-text h4 small { color: var(--dim); }
+.sm-meta, .sm-notiz { color: var(--dim); font: 500 15px var(--ui); margin: 0; }
+.sm-st { justify-self: start; padding: 0 8px; border-radius: 3px; font: 700 13px var(--ui); letter-spacing: .06em; text-transform: uppercase; color: #111; }
+.sm-bemalt { background: #7fb069; } .sm-grundiert { background: #d9a441; } .sm-unbemalt { background: #c4584a; }
+.sm-fuss { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.sm-keine { color: var(--dim); font: 500 14px var(--ui); }
+.sm-seite { border: 1px solid var(--line); border-radius: 8px; padding: 14px; position: sticky; top: 64px; }
+.sm-seite h3 { margin: 0 0 6px; color: var(--brass); font: 700 20px var(--ui); }
+.sm-zeile { display: flex; justify-content: space-between; padding-top: 6px; font: 500 16px var(--ui); }
+.sm-balken { height: 6px; background: #2a2e35; border-radius: 3px; margin: 3px 0 6px; } .sm-balken i { display: block; height: 100%; background: #7fb069; border-radius: 3px; }
+.sm-tipp { margin-top: 10px; padding: 8px 10px; border-left: 3px solid #7fb069; background: #232a20; font: 500 15px var(--ui); }
+.sm-regel { border-color: var(--brass); background: #2a2412; }
+.sm-dialog { background: var(--bg); color: var(--ink); border: 1px solid var(--brass); border-radius: 10px; padding: 20px; width: min(560px, 94vw); }
+.sm-dialog::backdrop { background: rgba(0,0,0,.6); }
+#smForm { display: grid; gap: 10px; } #smForm h3 { margin: 0; font: 700 22px var(--ui); }
+.sm-zwei { display: grid; grid-template-columns: 1fr 1fr 90px; gap: 10px; }
+.sm-maps { display: flex; gap: 12px; flex-wrap: wrap; } .sm-ck { display: inline-flex; gap: 4px; align-items: center; }
+.sm-vor img { max-height: 160px; border-radius: 6px; }
 .tabpanel { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr); }
 .tabpanel[hidden] { display: none; }
 .tabpanel > section, .tabpanel > section > * { min-width: 0; }
@@ -761,6 +791,7 @@ fieldset.checks legend { margin-bottom: 6px; }
 .sp-karte > footer { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
 .sp-msg { font-size: 15px; color: var(--ink); }
 .sp-lies { margin: 0; padding: 14px 18px; border-left: 5px solid var(--brass); background: rgba(207,167,94,.09); border-radius: 0 8px 8px 0; font-size: 24px; line-height: 1.45; font-style: italic; max-width: 62ch; }
+.sp-bisher { display: grid; gap: 8px; margin: 14px 0; } .sp-bisher h4 small { font: 500 13px var(--ui); color: var(--muted, #9a9484); margin-left: 8px; letter-spacing: 0; text-transform: none; } .sp-bisher .btn { justify-self: start; }
 .sp-lies small { display: block; font: 700 13px var(--ui); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--brass); margin-bottom: 4px; }
 .sp-gm { font-family: var(--ui); font-size: 17px; color: var(--dim); max-width: 75ch; }
 .sp-gm::before { content: "Nur für dich: "; font-weight: 700; color: #6fb0ff; }
@@ -1076,6 +1107,28 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
 .sp-schwellen { list-style: none; padding: 0 !important; margin: 4px 0 0; font: 500 14px var(--ui); color: var(--dim); }
 .sp-schwellen li.ja { color: #ff8a1f; }
 body.sp-laeuft:has(#tabSpielen:not([hidden])) { overflow: hidden; }
+
+/* ===== Einheitliche Knöpfe (28.12.): ein Radius, eine Höhe, ein Hover, überall gleich ===== */
+:root { --knopf-r: 8px; --knopf-h: 42px; --knopf-h-sm: 34px; --knopf-zeit: .14s; }
+.btn, .tiers button, .seg button, .stp button, .tgl, .sp-stufenkacheln button {
+  border-radius: var(--knopf-r); transition: background var(--knopf-zeit), border-color var(--knopf-zeit), color var(--knopf-zeit), transform var(--knopf-zeit), box-shadow var(--knopf-zeit);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btn { min-height: var(--knopf-h); display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 1px 0 #ffffff22 inset, 0 2px 6px #0006; }
+.btn.sm { min-height: var(--knopf-h-sm); }
+.btn.ghost { box-shadow: none; }
+.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--brass) 86%, #fff); border-color: color-mix(in srgb, var(--brass) 86%, #fff); }
+.btn.ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--brass) 14%, transparent); color: var(--ink); border-color: var(--brass); }
+.btn:active:not(:disabled), .tiers button:active, .seg button:active, .stp button:active:not(:disabled), .tgl:active:not(:disabled) { transform: translateY(1px) scale(.985); }
+.tiers button:hover:not([aria-pressed="true"]), .sp-stufenkacheln button:hover:not([aria-pressed="true"]) { border-color: var(--brass); color: var(--ink); }
+.seg { border-radius: var(--knopf-r); }
+.seg button:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--brass) 14%, var(--bg2)); color: var(--ink); }
+.seg button, .tiers button { min-height: var(--knopf-h-sm); }
+.stp button, .tgl { min-height: var(--knopf-h-sm); }
+.tabs button { transition: color var(--knopf-zeit), border-color var(--knopf-zeit), background var(--knopf-zeit); border-radius: var(--knopf-r) var(--knopf-r) 0 0; }
+.tabs button:hover:not([aria-selected="true"]) { color: var(--ink); background: color-mix(in srgb, var(--brass) 8%, transparent); }
+input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: var(--brass); cursor: pointer; }
+@media (pointer: coarse) { .btn, .seg button, .tiers button, .stp button, .tgl { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .btn, .tiers button, .seg button, .stp button, .tgl, .tabs button { transition: none; } }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1135,6 +1188,7 @@ body.sp-laeuft:has(#tabSpielen:not([hidden])) { overflow: hidden; }
     <button type="button" role="tab" id="tab-gruppe" data-tab="gruppe" aria-selected="false" aria-controls="tabGruppe">Gruppe</button>
     <button type="button" role="tab" id="tab-szenarien" data-tab="szenarien" aria-selected="false" aria-controls="tabSzenarien">Szenarien</button>
     <button type="button" role="tab" id="tab-spielen" data-tab="spielen" aria-selected="false" aria-controls="tabSpielen">Spielen</button>
+    <button type="button" role="tab" id="tab-sammlung" data-tab="sammlung" aria-selected="false" aria-controls="tabSammlung">Sammlung</button>
     <button type="button" role="tab" id="tab-db" data-tab="db" aria-selected="false" aria-controls="tabDb">Datenbank</button>
     <button type="button" role="tab" id="tab-regeln" data-tab="regeln" aria-selected="false" aria-controls="tabRegeln">Regeln</button>
   </nav>
@@ -1453,6 +1507,24 @@ body.sp-laeuft:has(#tabSpielen:not([hidden])) { overflow: hidden; }
         <p class="lede">Der Laptop als Spielleiter-Schirm: Map Schritt für Schritt, Vorlesetexte, Audio-Cues, NPCs und Gegner mit verdeckten Lebenspunkten. Die Figuren bewegt ihr am Tisch.</p>
       </div>
       <div id="spMain"></div>
+    </section>
+  </div>
+
+  <div id="tabSammlung" role="tabpanel" aria-labelledby="tab-sammlung" class="tabpanel" hidden>
+    <section aria-labelledby="h-sammlung">
+      <div class="sec-head">
+        <h2 id="h-sammlung">Sammlung</h2>
+        <p class="lede">Jede Mini mit Foto, Malstatus und Karte. Rechts siehst du, wie weit die Maps der Kampagne mit bemalten Figuren besetzt sind.</p>
+      </div>
+      <div class="sm-layout">
+        <div>
+          <div class="sm-kopf"><input type="search" id="smSuche" placeholder="Suchen"><div id="smChips" class="sm-chips"></div><button type="button" class="btn sm" id="smNeu">+ Mini hinzufügen</button></div>
+          <p id="smMeldung" class="sm-notiz"></p>
+          <div id="smRaster" class="sm-raster"></div>
+        </div>
+        <aside id="smSeite" class="sm-seite"></aside>
+      </div>
+      <dialog id="smDialog" class="sm-dialog"><form method="dialog" id="smForm" onsubmit="return false"></form></dialog>
     </section>
   </div>
 

@@ -64,7 +64,7 @@ export function kompakteHinweise(hinweise: string[], schonDa: EntwurfAnsicht["sc
   const sonst: string[] = [];
   for (const h of hinweise) {
     if (/^(Gibt es schon|Früher eingestellt|War schon einmal eingestellt|Seltenheit nicht sicher|EK fehlt)/.test(h)) continue;
-    const kopf = h.match(/^(?:Den Namen „[^“]*“ gibt es in LEC schon als anderen Druck oder andere Seltenheit|Bei eBay aktiv in anderer Packgröße \([^)]*\)): (.*)$/);
+    const kopf = h.match(/^(?:Den Namen „[^“]*“ gibt es in LEC schon als anderen Druck oder andere Seltenheit|Bei eBay aktiv in anderer (?:Packgröße|Seltenheit) \([^)]*\)): (.*)$/);
     if (kopf) {
       for (const t of kopf[1].replace(/\s*Prüfen, dass es nicht dieselbe Karte ist\.?$/, "").replace(/\.$/, "").split("; ")) {
         if (/\(nicht aktiv/.test(t)) continue;
@@ -85,6 +85,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
   const [seltenheit, setSeltenheit] = useState(e.seltenheit ?? "");
   const [steuersatz, setSteuersatz] = useState(e.steuersatz);
   const [ek, setEk] = useState(e.ek != null ? String(e.ek).replace(".", ",") : "");
+  const [nameEin, setNameEin] = useState(e.name);
   const [trotzdem, setTrotzdem] = useState(false);
   // Nur bei eBay aktive Artikel sind Verknüpfungsziel (Chris 28.12.); ein älterer Entwurf mit inaktivem Ziel zeigt „neuer Artikel“.
   const verknuepfStart = e.verknuepfArtikelId && e.schonDa.some((a) => a.id === e.verknuepfArtikelId && a.ebayAktiv === true) ? e.verknuepfArtikelId : "";
@@ -92,7 +93,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
   const [bestaetigen, setBestaetigen] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(e.fehler);
   const [busy, setBusy] = useState(false);
-  const geaendert = titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || verknuepf !== verknuepfStart || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
+  const geaendert = nameEin !== e.name || titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || verknuepf !== verknuepfStart || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
   const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true);
   const markiert = (f: string) => e.unsicher.includes(f);
   const unsichere = e.unsicher.filter((f) => f !== "seltenheit" && f !== "ek" && f !== "steuersatz").map((f) => FELDNAMEN[f] ?? f);
@@ -100,7 +101,10 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
   async function speichern(): Promise<boolean> {
     const body: Record<string, unknown> = { titel, preis: Number(preis.replace(",", ".")), menge: Number(menge), zustand, steuersatz, seltenheit: seltenheit || null, verknuepfArtikelId: verknuepf || null, ek: ek.trim() === "" ? null : Number(ek.replace(",", ".")) };
     if (zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "")) delete body.titel;
-    if (titel !== e.titel) body.titel = titel;
+    if (nameEin !== e.name) {
+      body.name = nameEin.trim();
+      delete body.titel;
+    } else if (titel !== e.titel) body.titel = titel;
     const res = await fetch(`/api/einstellen/entwuerfe/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -284,6 +288,12 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
           {e.name} · {e.auflage === "1st" ? "1. Auflage" : e.auflage} · Pack {e.pack}
           {e.merkmale?.preis?.marktwert ? ` · Marktwert ${eur(e.merkmale.preis.marktwert)}` : ""}
         </p>
+        {e.unsicher.includes("name") && (
+          <div className="bst-note" style={{ outline: "2px solid #d1242f" }}>
+            <b>Kein deutscher Name im Katalog.</b> Bitte den deutschen Namen von der Karte eintragen (Einstellen ist gesperrt, bis er geändert und gespeichert ist):{" "}
+            <input value={nameEin} onChange={(ev) => setNameEin(ev.target.value)} style={{ width: 280 }} />
+          </div>
+        )}
         {unsichere.length > 0 && <div className="bst-note">Unsicher erkannt, bitte prüfen: {unsichere.join(", ")}</div>}
         {kh.aktiv.length > 0 && (
           <div className="bst-note">
