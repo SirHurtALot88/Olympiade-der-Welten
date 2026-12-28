@@ -2,6 +2,7 @@ import type { Artikelmerkmale } from "../einstellen/artikelmerkmale";
 import { EbayError } from "./oauth";
 import { TRADING_URL, tradingHeaders } from "./trading";
 import { checkAck } from "./vatTest";
+import { umsatzsteuerAm } from "../tax/regime";
 
 /**
  * Neues Angebot bei eBay anlegen (Chris 27.12.2026: „Karten nach Freigabe einstellen“). Trading-API:
@@ -185,7 +186,16 @@ export function preisText(p: number): string {
   return p.toFixed(2);
 }
 
-export function buildAddItem(v: Vorlage, d: AngebotsDaten, verify: boolean): string {
+/**
+ * Umsatzsteuer-Angabe am Angebot: Bis 31.12.2026 ist Chris Kleinunternehmer, dann geht NIE ein VATDetails an eBay (auch nicht beim Prüfaufruf).
+ * Der Topf 19 % bleibt am Entwurf vorgemerkt, die Umstellung der Angebote zum 1.1. macht `lib/tax/ebayVat.ts` (Soll aus den Losen).
+ */
+export function vatAngabeAm(steuersatz: "19" | "keine", jetzt: Date): string {
+  if (steuersatz !== "19" || !umsatzsteuerAm(jetzt)) return "";
+  return `<VATDetails><BusinessSeller>true</BusinessSeller><VATPercent>19</VATPercent><RestrictedToBusiness>false</RestrictedToBusiness></VATDetails>`;
+}
+
+export function buildAddItem(v: Vorlage, d: AngebotsDaten, verify: boolean, jetzt: Date = new Date()): string {
   const call = verify ? "VerifyAddFixedPriceItem" : "AddFixedPriceItem";
   const zustandWert = ZUSTAND_WERT[d.kartenzustand];
   const deskr = v.conditionDescriptors.length
@@ -194,7 +204,7 @@ export function buildAddItem(v: Vorlage, d: AngebotsDaten, verify: boolean): str
       ? [{ name: "40001", wert: zustandWert }]
       : [];
   const shop = d.shopKategorieId ? `<Storefront><StoreCategoryID>${xmlEsc(d.shopKategorieId)}</StoreCategoryID></Storefront>` : "";
-  const vat = d.steuersatz === "19" ? `<VATDetails><BusinessSeller>true</BusinessSeller><VATPercent>19</VATPercent><RestrictedToBusiness>false</RestrictedToBusiness></VATDetails>` : "";
+  const vat = vatAngabeAm(d.steuersatz, jetzt);
   return `<?xml version="1.0" encoding="utf-8"?>
 <${call}Request xmlns="urn:ebay:apis:eBLBaseComponents">
   <ErrorLanguage>de_DE</ErrorLanguage>
@@ -264,23 +274,36 @@ async function post(token: string, name: string, body: string, fetchFn: FetchFn)
     throw new EbayError(`Verbindung zu eBay fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
   }
   const text = await res.text();
-  if (!res.ok && !text.includes("<Ack>")) throw new EbayError(`eBay antwortet mit Fehler ${res.status}.`, res.status);
+  if (!res.ok && !text.includes("<Ack>")) throw new EbayError(`eBay antwortet bei ${name} mit Fehler ${res.status}: ${antwortAuszug(text)}`, res.status);
+  if (name !== "AddFixedPriceItem") pruefeAntwort(name === "VerifyAddFixedPriceItem" ? "VerifyAddFixedPriceItem (Prüfaufruf)" : name, res.status, text);
   return text;
 }
 
+/** Kurzer Auszug einer Antwort für Fehlermeldungen (ohne Token, auf eine Zeile gekürzt). */
+export function antwortAuszug(text: string): string {
+  const t = text.replace(/<\?xml[^>]*\?>/g, "").replace(/\s+/g, " ").replace(/IAF[^\s<"]{20,}/g, "…").trim();
+  return t ? t.slice(0, 400) : "leere Antwort";
+}
+
+/** checkAck mit Schritt, HTTP-Status und echtem eBay-Text. Ohne lesbare Fehlerliste kommt ein Auszug der Antwort. */
+export function pruefeAntwort(schritt: string, status: number, xml: string): string[] {
+  try {
+    return checkAck(xml);
+  } catch (e) {
+    const alle = parseFehler(xml);
+    const text = alle.length ? alle.join(" | ") : e instanceof Error && e.message !== "unbekannte Antwort" && !/unbekannte Antwort/.test(e.message) ? e.message : `keine lesbare Fehlermeldung, Antwort: ${antwortAuszug(xml)}`;
+    throw new EbayError(`eBay meldet bei ${schritt} (HTTP ${status}) einen Fehler: ${text}`);
+  }
+}
+
 export async function holeVorlage(token: string, itemId: string, fetchFn: FetchFn = fetch): Promise<Vorlage> {
-  return parseVorlage(await post(token, "GetItem", buildGetItemVorlage(itemId), fetchFn));
+  const xml = await post(token, "GetItem", buildGetItemVorlage(itemId), fetchFn);
+  return parseVorlage(xml);
 }
 
 /** Prüfaufruf: legt nichts an, liefert Gebühren und Warnungen. Wirft mit allen Fehlertexten von eBay. */
 export async function pruefeAngebot(token: string, v: Vorlage, d: AngebotsDaten, fetchFn: FetchFn = fetch): Promise<{ gebuehren: { posten: Gebuehr[]; summe: number }; warnungen: string[] }> {
   const xml = await post(token, "VerifyAddFixedPriceItem", buildAddItem(v, d, true), fetchFn);
-  try {
-    checkAck(xml);
-  } catch (e) {
-    const alle = parseFehler(xml);
-    throw new EbayError(alle.length ? `eBay lehnt den Entwurf ab: ${alle.join(" | ")}` : e instanceof Error ? e.message : String(e));
-  }
   return { gebuehren: parseGebuehren(xml), warnungen: parseWarnungen(xml) };
 }
 
@@ -308,7 +331,7 @@ export function buildUploadXml(name: string): string {
 /** Foto zu eBay hochladen (eBay-Bildserver, 90 Tage frei, danach hängt es am Angebot). Gibt die https-Adresse zurück. */
 export async function ladeFotoHoch(token: string, name: string, bytes: Uint8Array, mime: string, fetchFn: FetchFn = fetch): Promise<string> {
   const fd = new FormData();
-  fd.append("XML Payload", buildUploadXml(name));
+  fd.append("XML Payload", new Blob([buildUploadXml(name)], { type: "text/xml; charset=utf-8" }));
   fd.append("image", new Blob([bytes as BlobPart], { type: mime }), "foto.jpg");
   const h = { ...tradingHeaders(token, "UploadSiteHostedPictures") } as Record<string, string>;
   delete h["Content-Type"];
@@ -319,7 +342,7 @@ export async function ladeFotoHoch(token: string, name: string, bytes: Uint8Arra
     throw new EbayError(`Foto-Upload zu eBay fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
   }
   const xml = await res.text();
-  checkAck(xml);
+  pruefeAntwort("UploadSiteHostedPictures (Foto-Upload)", res.status, xml);
   const url = tag(xml, "FullURL");
   if (!url) throw new EbayError("eBay hat keine Foto-Adresse geliefert.");
   return url.replace(/^http:/, "https:");

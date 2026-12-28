@@ -123,3 +123,17 @@ export function preisVorschlag(
     gewinn: r2(gewinn),
   };
 }
+
+
+/** Marge und Gewinn bei einem anderen Preis als dem Vorschlag (Chris ändert den Preis auf der Seite): gleiche Rechnung wie `preisVorschlag`. */
+export function margeBeiPreis(
+  verkaufspreis: number,
+  o: { pack: number; ekRechnung: number },
+  settings: CostSettingsValues,
+  shop: ShopVolume | null,
+): { marge: number; gewinn: number } {
+  const kind = o.pack > 1 ? "pack" : "single";
+  const marge = contributionMarginForPrice(verkaufspreis, { ek: o.ekRechnung, kind, packSize: o.pack, shop }, settings.adFeeRate, settings);
+  const u = settings.umsatzsteuer;
+  return { marge: Math.round(marge * 1000) / 1000, gewinn: r2(marge * verkaufspreis * (u ? 1 / (1 + u.satz) : 1)) };
+}
