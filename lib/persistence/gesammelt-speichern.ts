@@ -17,7 +17,7 @@ import { angleichenWieBeimSchreiben, createSaveRepository } from "@/lib/persiste
 import { meldeSpielstandSchutz, spielstandSchutzStufe } from "@/lib/persistence/spielstand-schutz";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
 
-type Puffer = { saveId: string; save: PersistedSaveGame; geaendert: boolean; geschlossen?: boolean };
+type Puffer = { saveId: string; save: PersistedSaveGame; geaendert: boolean; geschlossen?: boolean; buendel?: { basis: string; seit: number } };
 
 let puffer: Puffer | null = null;
 const kontextPuffer = new AsyncLocalStorage<Puffer>();
@@ -26,7 +26,13 @@ const aktuellerPuffer = () => kontextPuffer.getStore() ?? puffer;
 
 /** Laeuft dieser Aufruf gerade nur im Speicher (Vorrechnen)? Dann darf nichts Eigenes im Hintergrund angestossen werden. */
 export function istNurImSpeicher(): boolean {
-  return kontextPuffer.getStore() != null;
+  const puffer = kontextPuffer.getStore();
+  return puffer != null && !puffer.buendel;
+}
+
+/** Sammelt dieser Ablauf gerade seine Schreibvorgaenge bis zur naechsten Atempause (`gebuendeltSpeichern`)? */
+export function istGebuendelt(): boolean {
+  return kontextPuffer.getStore()?.buendel != null;
 }
 
 /** Der gesammelte Stand dieser Kennung, oder null: dann gilt die Datenbank. */
@@ -38,11 +44,11 @@ export function gesammelterStand(saveId: string): PersistedSaveGame | null {
 /** Ein Schreibvorgang waehrend des Sammelns: nur merken. */
 export function sammleStand(saveId: string, gameState: GameState, status?: PersistedSaveGame["status"]): PersistedSaveGame | null {
   const aktiv = aktuellerPuffer();
-  if (kontextPuffer.getStore() && (aktiv?.saveId !== saveId || aktiv.geschlossen)) {
+  if (kontextPuffer.getStore() && !aktiv?.buendel && (aktiv?.saveId !== saveId || aktiv.geschlossen)) {
     // Aus einem Vorrechnen darf nie etwas in die Datenbank durchrutschen (anderer Spielstand oder ein Nachzuegler nach dem Ende).
     throw new Error(`vorrechnen_darf_nicht_schreiben:${saveId}`);
   }
-  if (aktiv?.saveId !== saveId) return null;
+  if (aktiv?.saveId !== saveId || aktiv.geschlossen) return null;
   // Dieselben Angleichungen wie beim echten Schreiben: sonst rechnet die naechste Buchung mit anderen Werten (z. B. Vorstandsvertrauen) als ohne Sammeln.
   aktiv.save = { ...aktiv.save, status: status ?? aktiv.save.status, updatedAt: new Date().toISOString(), gameState: angleichenWieBeimSchreiben(gameState, saveId) };
   aktiv.geaendert = true;
@@ -96,6 +102,70 @@ export async function nurImSpeicher<T>(
   } finally {
     eigener.geschlossen = true;
   }
+}
+
+/** So lange rechnet ein gebuendelter Ablauf hoechstens, bevor er schreibt und andere drankommen laesst (dazu der Schritt, der gerade laeuft). */
+export const BUENDEL_MS = 700;
+
+/** Was sich bei jedem Schreiben aendert (ohne `updatedAt`: das bewegt auch ein blosses Aktivsetzen). */
+function kennung(saveId: string): string {
+  const meta = createSaveRepository().getSaveVersionMetadata(saveId);
+  return `${meta?.saveVersion}|${meta?.contentSignature}`;
+}
+
+/** Schreibt das Gesammelte. Hat inzwischen ein anderer Weg gespeichert, wird NICHT ueberschrieben, sondern abgebrochen. */
+function schreibeBuendel(puffer: Puffer) {
+  if (!puffer.geaendert) return;
+  const [version] = puffer.buendel!.basis.split("|");
+  const jetzt = kennung(puffer.saveId);
+  if (jetzt !== puffer.buendel!.basis) {
+    throw new KoopSchreibkonfliktError({ saveId: puffer.saveId, geleseneVersion: Number(version), gespeicherteVersion: Number(jetzt.split("|")[0]) });
+  }
+  createSaveRepository().saveGameState({ saveId: puffer.saveId, status: puffer.save.status, gameState: puffer.save.gameState, erwarteteVersion: Number(version) });
+  puffer.geaendert = false;
+  puffer.buendel!.basis = kennung(puffer.saveId);
+}
+
+/**
+ * GEBUENDELT SPEICHERN (28.12., KI-Einkaufsrunde zur Saisonmitte): Schreibvorgaenge von `ablauf` bleiben im Speicher und gehen erst an seiner
+ * naechsten Atempause (`gebuendelteAtempause`) in EINEM Zug in die Datenbank, fruehestens nach `BUENDEL_MS`. Alle anderen Anfragen lesen und
+ * schreiben wie immer. Zwischen zwei Atempausen darf `ablauf` die Kontrolle nicht abgeben (keine echte Ein-/Ausgabe); taete er es doch und
+ * jemand speichert dazwischen, bricht das naechste Schreiben ab, statt dessen Stand zu ueberschreiben. Ein Neustart verliert nur das Ungeschriebene.
+ */
+export async function gebuendeltSpeichern<T>(saveId: string, ablauf: () => Promise<T>): Promise<T> {
+  if (aktuellerPuffer()) return ablauf();
+  const basis = kennung(saveId);
+  const save = createSaveRepository().getSaveById(saveId);
+  if (!save) return ablauf();
+  const eigener: Puffer = { saveId, save, geaendert: false, buendel: { basis, seit: Date.now() } };
+  try {
+    const ergebnis = await kontextPuffer.run(eigener, ablauf);
+    schreibeBuendel(eigener);
+    return ergebnis;
+  } finally {
+    eigener.geschlossen = true;
+  }
+}
+
+/**
+ * Atempause eines Ablaufs, an einer Stelle, an der sein Stand in sich stimmig ist. Gebuendelt: nur nach `BUENDEL_MS`, dann schreiben, `pause`,
+ * und auf dem weiterrechnen, was inzwischen in der Datenbank steht. Ohne Buendel: immer nur `pause`.
+ */
+export async function gebuendelteAtempause(pause: () => Promise<unknown>): Promise<void> {
+  const puffer = kontextPuffer.getStore();
+  if (!puffer?.buendel) {
+    await pause();
+    return;
+  }
+  if (Date.now() - puffer.buendel.seit < BUENDEL_MS) return;
+  schreibeBuendel(puffer);
+  await pause();
+  const jetzt = kennung(puffer.saveId);
+  if (jetzt !== puffer.buendel.basis) {
+    puffer.save = createSaveRepository().getSaveById(puffer.saveId) ?? puffer.save;
+    puffer.buendel.basis = jetzt;
+  }
+  puffer.buendel.seit = Date.now();
 }
 
 // Auf `globalThis` wie die Schreibsperre: `server.ts` und die Next-Routen laden Module getrennt.
