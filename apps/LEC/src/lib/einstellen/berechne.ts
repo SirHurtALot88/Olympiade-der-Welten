@@ -11,6 +11,8 @@ import { buildCardmarketSearchUrl, buildCardmarketUrl } from "@/lib/pricing/mark
 import { toEnglishSetCode } from "@/lib/images/ygoprodeck";
 import { baueTitel, preisVorschlag, type Auflage } from "@/lib/einstellen/einstellen";
 import { einstellKatalog } from "@/lib/einstellen/katalog";
+import { aktiveEbayAngebote } from "@/lib/einstellen/aktivEbay";
+import { packCountOf } from "@/lib/billbee/map";
 import { alternativenFuer } from "@/lib/einstellen/alternativen";
 import { artikelmerkmale, steuertopfHinweis } from "@/lib/einstellen/artikelmerkmale";
 
@@ -46,17 +48,17 @@ export function auflageVon(v: unknown): Auflage {
 
 
 /** Artikel mit gleichem Kartennamen in LEC, die nicht genau diese Karte (Code + Seltenheit) sind: andere Drucke und Seltenheiten. */
-export async function gleicherNameHinweise(name: string, code: string, seltenheit: string | null): Promise<string[]> {
+export async function gleicherNameHinweise(name: string, code: string, seltenheit: string | null, aktivIds: Set<string> | null = null): Promise<string[]> {
   const n = name.trim();
   if (n.length < 4) return [];
   const treffer = await prisma.article.findMany({
     where: { nameRaw: { contains: n } },
-    select: { nameRaw: true, setCode: true, stock: true, active: true, hidden: true, ebayEndedAt: true },
+    select: { nameRaw: true, setCode: true, stock: true, active: true, hidden: true, ebayEndedAt: true, ebayItemId: true },
     take: 40,
   });
   const andere = treffer.filter((a) => !((a.setCode ?? "").toUpperCase() === code && (!seltenheit || rarityFromTitle(a.nameRaw) === seltenheit)));
   if (andere.length === 0) return [];
-  const status = (a: (typeof andere)[number]) => (a.active && !a.hidden && !a.ebayEndedAt && a.stock > 0 ? `aktiv, Bestand ${a.stock}` : "nicht aktiv");
+  const status = (a: (typeof andere)[number]) => ((aktivIds ? !!a.ebayItemId && aktivIds.has(a.ebayItemId) : a.active && !a.hidden && !a.ebayEndedAt && a.stock > 0) ? `bei eBay aktiv, Bestand ${a.stock}` : "bei eBay nicht aktiv");
   const zeilen = andere.slice(0, 8).map((a) => `${a.nameRaw} (${status(a)})`);
   return [`Den Namen „${n}“ gibt es in LEC schon als anderen Druck oder andere Seltenheit: ${zeilen.join("; ")}${andere.length > 8 ? ` … und ${andere.length - 8} weitere` : ""}. Prüfen, dass es nicht dieselbe Karte ist.`];
 }
@@ -70,6 +72,9 @@ export async function berechneKarten(karten: KarteIn[]) {
   }
   const { allAggregates, costSettings } = await loadArticleAggregatesCached(prisma);
   const shop = shopVolumeFromAggregates(allAggregates, costSettings);
+
+  const aktivListe = await aktiveEbayAngebote();
+  const aktivIds = aktivListe ? new Set(aktivListe.map((l) => l.itemId)) : null;
 
   const codes = [...new Set(karten.map((k) => text(k.code).toUpperCase()).filter(Boolean))];
   const vorhanden = codes.length
@@ -144,15 +149,19 @@ export async function berechneKarten(karten: KarteIn[]) {
       const v = await prisma.sale.findFirst({ where: { articleId: a.id }, orderBy: { soldAt: "desc" }, select: { soldAt: true, unitPrice: true } });
       if (v) letzterVerkauf.set(a.id, v);
     }
+    const lecAktiv = (a: (typeof gleicheSeltenheit)[number]) => a.active && !a.hidden && !a.ebayEndedAt && a.stock > 0;
+    // Maßstab ist eBay selbst: ein Artikel gilt nur als vorhanden, wenn seine eBay-Nummer in der Liste der aktiven Angebote steht.
+    const ebayAktiv = (a: (typeof gleicheSeltenheit)[number]) => (aktivIds ? !!a.ebayItemId && aktivIds.has(a.ebayItemId) : lecAktiv(a));
     const grund = (a: (typeof gleicheSeltenheit)[number]) =>
-      a.delistMarkedAt ? "zum Auslisten markiert" : a.hidden ? "ausgeblendet" : a.ebayEndedAt ? "bei eBay beendet" : a.stock <= 0 ? "ausverkauft" : !a.active ? "nicht aktiv" : "aktiv";
+      ebayAktiv(a) ? (aktivIds ? "bei eBay aktiv" : "in LEC aktiv (eBay-Liste nicht abrufbar)") : a.delistMarkedAt ? "bei eBay nicht aktiv, zum Auslisten markiert" : a.hidden ? "bei eBay nicht aktiv, ausgeblendet" : a.ebayEndedAt ? "bei eBay beendet" : "bei eBay nicht aktiv";
     const schonDa = gleicheSeltenheit.map((a) => {
       const v = letzterVerkauf.get(a.id);
       return {
         id: a.id,
         titel: a.nameRaw,
         bestand: a.stock,
-        aktiv: a.active && !a.hidden,
+        aktiv: ebayAktiv(a),
+        ebayAktiv: ebayAktiv(a),
         vk: a.currentVk,
         ebayItemId: a.ebayItemId,
         billbeeId: a.billbeeId,
@@ -160,17 +169,25 @@ export async function berechneKarten(karten: KarteIn[]) {
         letzterVerkauf: v ? { am: v.soldAt.toISOString().slice(0, 10), preis: v.unitPrice } : null,
       };
     });
-    if (schonDa.length > 0) {
-      hinweise.push("Gibt es schon: bei gleicher Auflage und gleichem Zustand nur den Bestand am bestehenden Artikel erhöhen, kein neues Angebot.");
-      for (const a of schonDa)
-        hinweise.push(
-          `War schon einmal eingestellt: ${a.titel} (${a.grund}, Bestand ${a.bestand}${a.vk != null ? `, letzter Preis ${a.vk.toFixed(2).replace(".", ",")} €` : ""}${a.letzterVerkauf ? `, letzter Verkauf ${a.letzterVerkauf.am} für ${a.letzterVerkauf.preis.toFixed(2).replace(".", ",")} €` : ", nie verkauft"})${a.billbeeId ? `. Billbee-Artikel ${a.billbeeId} vorhanden: dessen SKU weiterverwenden, sonst entsteht ein doppelter Artikel.` : "."}`,
-        );
+    const aktivSchon = schonDa.filter((a) => a.ebayAktiv);
+    if (aktivSchon.length > 0) {
+      hinweise.push("Gibt es schon (bei eBay aktiv): bei gleicher Auflage und gleichem Zustand nur den Bestand am bestehenden Artikel erhöhen, kein neues Angebot.");
+    } else if (schonDa.length > 0) {
+      hinweise.push("Früher eingestellt, bei eBay aktuell nicht aktiv: ein neues Angebot ist richtig. Es wird mit dem alten Artikel verknüpft, damit die Umsätze dort weiterlaufen.");
+    }
+    for (const a of schonDa)
+      hinweise.push(
+        `War schon einmal eingestellt: ${a.titel} (${a.grund}, Bestand ${a.bestand}${a.vk != null ? `, letzter Preis ${a.vk.toFixed(2).replace(".", ",")} €` : ""}${a.letzterVerkauf ? `, letzter Verkauf ${a.letzterVerkauf.am} für ${a.letzterVerkauf.preis.toFixed(2).replace(".", ",")} €` : ", nie verkauft"})${a.billbeeId ? `. Billbee-Artikel ${a.billbeeId} vorhanden: dessen SKU weiterverwenden, sonst entsteht ein doppelter Artikel.` : "."}`,
+      );
+    // Einzelkarte gegen 3er-Pack (und umgekehrt): nur gegen aktive eBay-Angebote.
+    if (aktivListe) {
+      const andereGroesse = aktivListe.filter((l) => l.title.toUpperCase().includes(code) && packCountOf(l.title) !== Math.max(1, pack)).slice(0, 3);
+      if (andereGroesse.length > 0)
+        hinweise.push(`Bei eBay aktiv in anderer Packgröße (${pack > 1 ? `du stellst ein ${pack}er-Pack ein` : "du stellst eine Einzelkarte ein"}): ${andereGroesse.map((l) => `${l.itemId} „${l.title}“`).join("; ")}.`);
     }
 
     // Namensprüfung (Chris 28.12.): gibt es die Karte unter dem Namen schon, auch als anderer Druck oder in anderer Seltenheit?
-    const gleicherName = await gleicherNameHinweise(name, code, seltenheitName);
-    hinweise.push(...gleicherName);
+    hinweise.push(...(await gleicherNameHinweise(name, code, seltenheitName, aktivIds)));
 
     const alt = alternativenFuer(katalog.index, katalog.rarityMap, code, res.quality === "eindeutig" ? res.idProduct : null, res.quality === "eindeutig" ? res.edition : undefined, pack, englisch);
     const seltenheiten = [...new Set(alt.map((a) => a.seltenheit ?? "unbekannt"))];
