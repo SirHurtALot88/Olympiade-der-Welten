@@ -89,7 +89,7 @@ function kommtInFrage(gameState: GameState, entry: RosterEntry, plan: boolean): 
 }
 
 /** Welche Vertraege prueft die KI NACH dem gerade gebuchten Spieltag? Reine Funktion, schreibt nichts. */
-export function ermittleKiKandidatenInSaison(save: PersistedSaveGame): RosterEntry[] {
+export function ermittleKiKandidatenInSaison(save: PersistedSaveGame, nur?: ReadonlySet<string>): RosterEntry[] {
   const gameState = save.gameState;
   if (!verlaengerungInSaisonAktiv() || !istInSaisonModus(gameState) || istSaisonDurchgespielt(gameState)) return [];
   const gespielt = gespielteSpieltage(gameState);
@@ -98,6 +98,8 @@ export function ermittleKiKandidatenInSaison(save: PersistedSaveGame): RosterEnt
   const mitte = vertragsMitteFristenGelten(gameState);
   // Nach der Nachlese (ein Spieltag nach der Mitte) ist alles entschieden.
   if (mitte && gespielt > nachleseSpieltag(gesamt)) return [];
+  // VERLAENGERN_VOR_VERKAUF: ein Auslandsangebot wartet, diese Spieler (Rostereintraege) werden jetzt gefragt, nicht erst an ihrem Spieltag.
+  if (nur) return gameState.rosters.filter((entry) => nur.has(entry.id) && kommtInFrage(gameState, entry, plan));
   const rang = plan || mitte ? rangImKader(gameState) : null;
   // VERSPRECHEN (M8): wem ein Vertragsgespraech zugesagt ist, den prueft der Klub sofort.
   const zugesagt = faelligeGespraeche(gameState);
@@ -162,12 +164,14 @@ export function kiWuerdeAngebotVorlegen(stand: Pick<PersistedSaveGame, "saveId" 
 export function fuehreKiVerlaengerungenInSaisonAus(input: {
   saveId: string;
   persistence?: PersistenceService;
+  /** Nur diese Rostereintraege, sofort statt an ihrem Pruef-Spieltag; dieselben Pruefungen wie sonst. */
+  nur?: ReadonlySet<string>;
 }): KiVerlaengerungInSaisonErgebnis {
   const ergebnis: KiVerlaengerungInSaisonErgebnis = { geprueft: 0, verlaengert: [], abgelehnt: [], gescheitert: [], freigegeben: [], zurListe: [] };
   const basis = input.persistence ?? createPersistenceService();
   const seed = basis.getSaveById(input.saveId);
   if (!seed) return ergebnis;
-  const kandidaten = ermittleKiKandidatenInSaison(seed);
+  const kandidaten = ermittleKiKandidatenInSaison(seed, input.nur);
   if (kandidaten.length === 0) return ergebnis;
 
   const deferred = createCaptureBatchPersistence({ delegate: basis, saveId: input.saveId, seed });

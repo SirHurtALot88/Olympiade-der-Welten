@@ -24,6 +24,7 @@
 import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
 import { auslandPreisGleichFuer } from "@/lib/resolve/ausland-preis-gleich";
 import { erstVerlaengernFuer } from "@/lib/resolve/erst-verlaengern";
+import { verlaengernVorVerkaufFuer } from "@/lib/resolve/verlaengern-vor-verkauf";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 
@@ -480,6 +481,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
     z("auslandPreisGleich", "auslandPreisGleich", auslandPreisGleichFuer(gs, md)),
     z("erstVerlaengern", "erstVerlaengern", erstVerlaengernFuer(gs, md)),
+    z("verlaengernVorVerkauf", "verlaengernVorVerkauf", verlaengernVorVerkaufFuer(gs, md)),
     z("moralLeistung", "moralLeistung", moralLeistungFuer(gs, md)),
     z("kiVerkaufLeistung", "kiVerkaufLeistung", kiVerkaufLeistungFuer(gs, md)),
     z("weltBoerse", "weltBoerse", weltBoerseFuer(gs, md)),
