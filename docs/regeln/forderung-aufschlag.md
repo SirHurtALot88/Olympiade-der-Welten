@@ -51,3 +51,16 @@ Die Schwellen (Ego ab 60, Talent ab 20 Punkten Abstand) sind an dieser Verteilun
 - Interessenten sind heute fast nie vorhanden (1,4 % der Spieler); mit V1 (offene Angebote) und mehr Funden je Auftrag wird der Effekt größer.
 - Das Potenzial ist im API-Paket der Vorschau über `baseExpectedSalary` und `demandMultiplier` rückrechenbar; die Oberfläche zeigt nur das Wort.
 - Einschalten (`OLY_VERHANDLUNG=neu` plus die Unterschalter) braucht Chris' Ja und die Wirkung auf Apron und Sponsor-Topf (Aufschläge erhöhen die Gehaltssumme).
+
+## Leistungs-Gehalt und Vertrags-Charakter (28.12., Vertragspoker Schritt 1)
+
+Chris 28.12. wörtlich: „muss nicht unbedingt im laufenden Spiel ankommen. Ich mache ja eh ein neues.“
+
+- **Stempel** `leistungsGehaltRegel` (`OLY_LEISTUNGS_GEHALT`, Rückweg `alt`, Notbremse `alt-sofort`), **nur neu angelegte Spiele**. Unabhängig vom Oberschalter `OLY_VERHANDLUNG`.
+- **Aufschlag:** am Saisonende Rangliste nach Saisonpunkten (unsere beiden Ligen zusammen, jeder Kontinent für sich). Beste 3 %: +30 %, bis 25 % gerade auf null (`LEISTUNGS_GEHALT`).
+- **Ausgleich:** alle anderen verlangen `rest` mal so viel (rund 0,83 bis 0,85), sodass die Forderungen aller Spieler unter Vertrag in der Welt gleich bleiben.
+- **Fest je Saison:** gerechnet nur im Saisonabschluss (`aktualisiereLeistungsGehalt`), vor den neuen Auslandsverträgen. In Saison 1 gibt es noch keinen Aufschlag.
+- **Eine Rechenstelle:** `gehaltskurveFaktorFuer` (gilt damit für Mensch, KI-Klubs und Ausland). Gespeichert: `seasonState.leistungsGehalt` (nur die obere Rangliste, rund 18 KB, je Saison ersetzt).
+- **L2** (Leistung bei Verlängerung) entfällt, solange die Regel gilt.
+- **Vertrags-Charakter** (`lib/persoenlichkeit/vertrags-charakter.ts`): aus den Persönlichkeitswerten, nichts gespeichert. LOY ≥ 66 Treue Seele, LOY ≤ 36 Söldner, EHR ≥ 72 Titeljäger, LOY ≤ 56 mit Flexible/Fearless/Gambler/Renegade/Resourceful Weltenbummler, sonst Profi (ohne Etikett). Kopf der Spielerakte, fremde Spieler erst nach dem Scouting. Noch ohne Wirkung auf Entscheidungen (Schritt 4).
+- Tabelle an einem Saisonende-Stand: `npx tsx scripts/leistungs-gehalt-tabelle.ts --abbild <kopie.sqlite>`; Tests `tests/leistungs-gehalt.test.ts`.
