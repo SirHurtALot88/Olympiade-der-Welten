@@ -14,7 +14,12 @@ zusammenhängen was auch scouting und effektive performance etc angeht“
   Saisons“ rechnet die bestehende Verlängerung. Unterschrieben wird mit `applyContractRenewalAction` (gezeigt = gebucht).
 - **Geduld 5.** Zu wenig geboten kostet 1, weit darunter 2, weniger als schon einmal in dieser Saison 2. Bei 0 ist Schluss, er redet erst im Sommer wieder.
 - **Ein Gespräch je Fenster:** Herbst (bis Spieltag 9), Winter (10, 11), Frühjahr (ab 12), Sommer. Neues Fenster, neue Geduld; höchstes Gebot und Verlauf bleiben.
-- **Genannt ist genannt:** seine Gegenzahl gilt für dieses Paket (Laufzeit, Form, Rolle, Klauseln) im Fenster; er verlangt nie mehr und sagt dazu ja.
+- **Genannt ist genannt:** seine Gegenzahl gilt für dieses Paket (Laufzeit, Form, Rolle, Klauseln) im Fenster, auch wenn die Forderung steigt; er sagt
+  dazu ja, und die Zahl geht als `genannteForderungGehalt` durch Vorschau und Unterschrift. Er nennt nie eine Zahl unter seinem Gehaltsboden (`gehaltsBoden`).
+- **Volle Forderung ist immer eine Zusage**, für Mensch und KI. Ein Wunsch nach anderen Konditionen steht in `wunsch` und ist keine Bedingung.
+- **Mehr Geld dreht ein Nein nie:** ab voller Forderung prüft sein Ja oder Nein das echte Gebot.
+- **Star-Preis:** auch der KI-Klub bekommt über 2 Saisons keinen Nachlass auf die Forderung (`contract-negotiation-preview.ts`). Das gilt ohne diesen
+  Teil, überall wo `alterLaufzeitRegel` gilt (neue Spiele), bei Verlängerung und Kauf.
 - **Nein immer mit Grund** (Zwei-Ja-Satz, Stimmung, Geduld). Er darf trotz fairem Angebot nein sagen.
 - **Klub-Hindernisse** (Kasse, Vorstand, Mindestlaufzeit) kosten keine Geduld und schreiben nichts.
 - **Nicht ausnutzbar:** Lesen schreibt nie; Neuladen und Abbrechen ändern nichts; jede Antwort wird gemerkt, bevor sie zurückgeht.

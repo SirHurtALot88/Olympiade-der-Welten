@@ -66,7 +66,7 @@ export type SpielerTischAngebot = {
 
 type Eingabe = { save: PersistedSaveGame; teamId: string; playerId: string };
 
-function vorschauFuer(e: Eingabe, a: SpielerTischAngebot, gehalt: number | null): ContractActionPreview {
+function vorschauFuer(e: Eingabe, a: SpielerTischAngebot, gehalt: number | null, genannt: number | null = null): ContractActionPreview {
   return previewContractRenewalAction({
     save: e.save,
     teamId: e.teamId,
@@ -76,6 +76,7 @@ function vorschauFuer(e: Eingabe, a: SpielerTischAngebot, gehalt: number | null)
     offeredSalary: gehalt,
     contractShape: a.form ?? "balanced",
     vertragsPunkte: a.wahl,
+    genannteForderungGehalt: genannt,
   });
 }
 
@@ -133,7 +134,7 @@ export function spielerTischLesen(e: Eingabe & { angebot: SpielerTischAngebot; m
   const verlangtBei = (laufzeit: number, vorschau: ContractActionPreview) => {
     const forderung = vorschau.negotiationPreview?.expectedSalary;
     if (forderung == null) return null;
-    return verlangtFuer(lage.stand, paketVon(e.angebot, laufzeit), forderung, boden);
+    return verlangtFuer(lage.stand, paketVon(e.angebot, laufzeit), forderung, Math.max(boden, vorschau.gehaltsBoden ?? 0));
   };
   const vorschau = vorschauFuer(e, e.angebot, null);
   const optionen = e.mitOptionen === false
@@ -161,7 +162,7 @@ function mitStand(gameState: GameState, teamId: string, playerId: string, stand:
 }
 
 export type SpielerTischErgebnis =
-  | { ok: true; antwort: SpielerTischAntwort; verlangt: number; stand: SpielerTischStand; unterschrieben: boolean; gameState: GameState; vorschau: ContractActionPreview }
+  | { ok: true; antwort: SpielerTischAntwort; /** Haette er lieber andere Konditionen: ein Wunsch, keine Bedingung. */ wunsch: NonNullable<ContractActionPreview["negotiationPreview"]>["counterConditions"] | null; verlangt: number; stand: SpielerTischStand; unterschrieben: boolean; gameState: GameState; vorschau: ContractActionPreview }
   | { ok: false; grund: SpielerTischGrund; sperren?: string[]; stand?: SpielerTischStand };
 
 /**
@@ -186,16 +187,28 @@ export function spielerTischBieten(
   const interessenten = e.interessenten ?? interessentenFuer(save.gameState, e.playerId);
   const boden = interessentenBoden(interessenten);
   if (forderung == null) return { ok: false, grund: "nicht_moeglich", sperren: voll.blockingReasons };
-  const gehalt = Math.round((e.angebot.gehalt ?? verlangtFuer(lage.stand, paket, forderung, boden)) * 100) / 100;
-  const vorschau = vorschauFuer(eingabe, e.angebot, gehalt);
+  const verlangt = verlangtFuer(lage.stand, paket, forderung, Math.max(boden, voll.gehaltsBoden ?? 0));
+  const gehalt = Math.round((e.angebot.gehalt ?? verlangt) * 100) / 100;
+  // Ab voller Forderung zaehlt das echte Gebot: mehr Geld dreht ein Nein nie.
+  const volleForderung = gehalt >= forderung - 0.005;
+  const neinVoll = neinSatzAus(voll);
+  let vorschau = vorschauFuer(eingabe, e.angebot, gehalt);
+  const neinSatz = volleForderung ? neinSatzAus(vorschau) : neinVoll;
+  // Volle Forderung und genannte Zahl gelten: wuerde die Rechnung sie trotzdem abweisen, geht sie als genannt durch Vorschau und Unterschrift.
+  const gilt = volleForderung ? forderung : lage.stand.genannt[paket] != null && gehalt >= verlangt - 0.005 ? verlangt : null;
+  let genannt: number | null = null;
+  if (gilt != null && !neinSatz && !vorschau.ok && vorschau.negotiationPreview?.verdict !== "reject_not_about_money") {
+    genannt = gilt;
+    vorschau = vorschauFuer(eingabe, e.angebot, gehalt, genannt);
+  }
 
   const klubSperren = vorschau.blockingReasons.filter((g) => !ANGEBOTS_SPERREN.includes(g));
   if (klubSperren.length) return { ok: false, grund: "nicht_moeglich", sperren: klubSperren };
 
   const np = vorschau.negotiationPreview;
-  const neinSatz = neinSatzAus(voll);
   const urteil: SpielerTischUrteil = {
     forderung,
+    gehaltsBoden: voll.gehaltsBoden ?? null,
     verdikt: np?.verdict ?? null,
     gegenGehalt: np?.counterSalary ?? null,
     neinSatz,
@@ -219,6 +232,7 @@ export function spielerTischBieten(
       offeredSalary: gehalt,
       contractShape: e.angebot.form ?? "balanced",
       vertragsPunkte: e.angebot.wahl,
+      genannteForderungGehalt: genannt,
       source: e.quelle ?? "manual_contract_renewal",
     });
     if (!gebucht.applied) return { ok: false, grund: "nicht_moeglich", sperren: gebucht.blockingReasons };
@@ -226,7 +240,7 @@ export function spielerTischBieten(
     e.persistence.saveSingleplayerState(save.saveId, mitGespraech.gameState, { status: save.status });
   }
   const gameState = e.persistence.getSaveById(save.saveId)?.gameState ?? mitGespraech.gameState;
-  return { ok: true, antwort: runde.antwort, verlangt: runde.verlangt, stand: runde.stand, unterschrieben, gameState, vorschau };
+  return { ok: true, antwort: runde.antwort, wunsch: np?.counterConditions ?? null, verlangt: runde.verlangt, stand: runde.stand, unterschrieben, gameState, vorschau };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 process.env.OLY_GELD_KREISLAUF = "alt";
 
@@ -18,6 +18,8 @@ import {
   spielerTischEinZug,
   spielerTischLesen,
 } from "@/lib/contracts/spieler-tisch";
+import * as renewal from "@/lib/contracts/contract-renewal-service";
+import { previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { MENSCHEN_NACHRUESTBAR, MENSCHEN_TEILE, ruesteMenschenTeileNach, stempleMenschenRegelNeuesSpiel } from "@/lib/resolve/menschen-regel";
 
@@ -220,10 +222,26 @@ describe("Spieler-Tisch: Rechnung", () => {
     expect(gespraechImFenster(nein, "season-2", "winter").offen).toBe(true);
   });
 
-  it("andere Konditionen verlangt: dasselbe Angebot wird beim zweiten Mal nicht zur Zusage", () => {
-    const eins = runde(frisch(), 10, { verdikt: "counter_conditions", gegenGehalt: null });
-    expect(eins.antwort).toBe("gegen");
-    expect(runde(eins.stand, 10, { verdikt: "counter_conditions", gegenGehalt: null }).antwort).toBe("gegen");
+  it("volle Forderung ist immer eine Zusage, auch wenn er andere Konditionen will", () => {
+    expect(runde(frisch(), 10, { verdikt: "counter_conditions", gegenGehalt: null }).antwort).toBe("zusage");
+    expect(runde(frisch(), 10, { verdikt: "counter_money", gegenGehalt: 10 }).antwort).toBe("zusage");
+  });
+
+  it("darunter: andere Konditionen sind noch keine Zusage, aber seine genannte Zahl gilt, auch wenn die Forderung steigt", () => {
+    const eins = runde(frisch(), 9, { verdikt: "counter_conditions", gegenGehalt: null });
+    expect([eins.antwort, eins.verlangt]).toEqual(["gegen", 10]);
+    expect(runde(eins.stand, 9, { verdikt: "counter_conditions", gegenGehalt: null }).antwort).toBe("gegen");
+    expect(runde(eins.stand, 10, { forderung: 12, verdikt: "counter_conditions", gegenGehalt: null }).antwort).toBe("zusage");
+  });
+
+  it("er nennt nie eine Zahl unter seinem Gehaltsboden, und die genannte schliesst ab", () => {
+    const eins = runde(frisch(), 8, { gegenGehalt: 9, gehaltsBoden: 9.5 });
+    expect([eins.antwort, eins.verlangt]).toEqual(["gegen", 9.5]);
+    expect(runde(eins.stand, 9.5, { gegenGehalt: 9, gehaltsBoden: 9.5 }).antwort).toBe("zusage");
+  });
+
+  it("ein Boden mit drei Nachkommastellen sperrt die volle Forderung nicht", () => {
+    expect(runde(frisch(), 6.63, { forderung: 6.63148, gegenGehalt: 6.63148, gehaltsBoden: 6.63148 }).antwort).toBe("zusage");
   });
 
   it("unter ein echtes Angebot geht er nicht", () => {
@@ -294,6 +312,32 @@ describe("Spieler-Tisch am Spielstand", () => {
     expect(s.stand().gameState.seasonState.spielerTisch?.["A-A|p1"]?.phase).toBe("einig");
     expect(eintrag.negotiatedAnnualSalary).toBeCloseTo(eins.verlangt, 2);
     expect(spielerTischBieten({ save: s.stand(), persistence: s.persistence, ...s.ref, angebot: { laufzeit: 3 } })).toMatchObject({ ok: false, grund: "schon_einig" });
+  });
+
+  it("die genannte Zahl geht durch Vorschau und Unterschrift", () => {
+    const s = spiel();
+    const basis = { save: s.stand(), ...s.ref, action: "renew" as const, contractLength: 2 };
+    const forderung = previewContractRenewalAction(basis).negotiationPreview!.expectedSalary!;
+    const gebot = Math.round(forderung * 80) / 100;
+    expect(previewContractRenewalAction({ ...basis, offeredSalary: gebot }).negotiationPreview!.verdict).not.toBe("accept");
+    const mit = previewContractRenewalAction({ ...basis, offeredSalary: gebot, genannteForderungGehalt: gebot });
+    expect(mit.negotiationPreview!.verdict).toBe("accept");
+  });
+
+  it("mehr Geld dreht ein Nein nie: ab voller Forderung zaehlt das echte Gebot", () => {
+    const s = spiel();
+    const echt = renewal.previewContractRenewalAction;
+    const spion = vi.spyOn(renewal, "previewContractRenewalAction").mockImplementation((e) => {
+      const v = echt(e);
+      return e.offeredSalary == null ? { ...v, blockingReasons: [...v.blockingReasons, "morale_refuses_extension"] } : v;
+    });
+    try {
+      const forderung = echt({ save: s.stand(), ...s.ref, action: "renew", contractLength: 2 }).negotiationPreview!.expectedSalary!;
+      const r = spielerTischBieten({ save: s.stand(), persistence: s.persistence, ...s.ref, angebot: { laufzeit: 2, gehalt: Math.round(forderung * 130) / 100 } });
+      expect(r).toMatchObject({ ok: true, antwort: "zusage" });
+    } finally {
+      spion.mockRestore();
+    }
   });
 
   it("die KI in einem Zug bekommt dasselbe wie der Mensch, der seine Forderung bietet", () => {

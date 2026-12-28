@@ -116,6 +116,8 @@ export type SpielerTischUrteil = {
   zuWenig: boolean;
   /** Die Laufzeit lehnt er ab. */
   mindestLaufzeit: number | null;
+  /** Darunter unterschreibt er nicht (heutiges Gehalt, Schmerzgrenze): er nennt nie eine kleinere Zahl. */
+  gehaltsBoden?: number | null;
 };
 
 /** Was er jetzt fuer dieses Paket verlangt: die Forderung, hoechstens das schon Genannte, nie unter dem besten echten Angebot. */
@@ -134,7 +136,7 @@ export function spielerTischRunde(input: {
   spieltag: number;
 }): SpielerTischErgebnisRunde {
   const { stand, angebot, urteil } = input;
-  const boden = interessentenBoden(input.interessenten);
+  const boden = Math.max(interessentenBoden(input.interessenten), Math.round((urteil.gehaltsBoden ?? 0) * 100) / 100);
   const verlangt = verlangtFuer(stand, angebot.paket, urteil.forderung, boden);
   const gesenkt = stand.hoechstesGebot != null && angebot.gehalt < stand.hoechstesGebot - 0.005;
   const genanntErreicht = stand.genannt[angebot.paket] != null && angebot.gehalt >= verlangt - 0.005;
@@ -167,14 +169,15 @@ export function spielerTischRunde(input: {
   if (urteil.neinSatz) return fertig("nein", verlangt, 0);
   if (urteil.mindestLaufzeit != null) return fertig("zu_kurz", verlangt, kostet(SPIELER_TISCH.kostenGegen));
   const lowball = urteil.verdikt === "reject_lowball" || urteil.verdikt === "reject_affront" || urteil.verdikt === "reject_not_about_money" || urteil.zuWenig;
-  const reichtInteressent = angebot.gehalt >= boden - 0.005;
-  if (!lowball && reichtInteressent && ((genanntErreicht && urteil.verdikt !== "counter_conditions") || urteil.verdikt === "accept" || urteil.verdikt == null)) return fertig("zusage", angebot.gehalt, 0);
+  const reichtBoden = angebot.gehalt >= boden - 0.005;
+  // Die volle Forderung und die einmal genannte Zahl sind immer eine Zusage.
+  const volleForderung = angebot.gehalt >= urteil.forderung - 0.005;
+  if (!lowball && reichtBoden && (volleForderung || genanntErreicht || urteil.verdikt === "accept" || urteil.verdikt == null)) return fertig("zusage", angebot.gehalt, 0);
 
   const gegenRoh = urteil.verdikt === "counter_money" && urteil.gegenGehalt != null ? Math.min(urteil.gegenGehalt, verlangt) : verlangt;
   const gegen = Math.round(Math.max(boden, gegenRoh) * 100) / 100;
   if (!lowball && angebot.gehalt >= gegen - 0.005 && urteil.verdikt !== "counter_conditions") return fertig("zusage", angebot.gehalt, 0);
-  // Will er andere Konditionen, ist kein Geldbetrag genannt: dasselbe Paket ein zweites Mal wird davon nicht zur Zusage.
   return fertig(lowball ? "zu_wenig" : "gegen", gegen, kostet(lowball ? SPIELER_TISCH.kostenLowball : SPIELER_TISCH.kostenGegen), {
-    ...(urteil.verdikt === "counter_conditions" ? {} : { genannt: { ...stand.genannt, [angebot.paket]: gegen } }),
+    genannt: { ...stand.genannt, [angebot.paket]: gegen },
   });
 }
