@@ -49,6 +49,8 @@ const ANLEGEN_GRUND: Record<string, string> = {
   unverkaeuflich: UNVERKAEUFLICH_TEXT,
   player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang noch gesperrt, bis zum Fenster der nächsten Saison.",
   nicht_dein_angebot: "Das ist nicht dein Angebot.",
+  zwei_ja_spieler_nein: "Er will nicht zu euch: Er sieht bei euch keinen Grund zu wechseln.",
+  zwei_ja_klub_nein: "Der Klub will ihn nicht.",
   verhandlung_gesperrt: "Das Team spricht gerade nicht mit dir. Warte ein paar Spieltage.",
   letztes_angebot: "Das war das letzte Angebot: annehmen oder ablehnen.",
   nicht_mehr_offen: "Das Angebot ist inzwischen verfallen oder zurückgenommen.",

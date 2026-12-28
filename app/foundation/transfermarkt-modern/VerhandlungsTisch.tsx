@@ -237,6 +237,8 @@ function sichtbareHinweise(codes: readonly string[] | null | undefined, max: num
 
 const BLOCK_TEXT: Record<string, string> = {
   insufficient_cash: "Die Kasse reicht nicht für diese Ablöse.",
+  zwei_ja_spieler_nein: "Er will nicht zu euch.",
+  zwei_ja_nogo: "Kartensammler: kostet Zusammenhalt in der Kabine.",
   insufficient_cash_handgeld: "Die Kasse reicht nicht für Ablöse und Handgeld zusammen.",
   roster_full: "Der Kader ist voll.",
   roster_limit_reached: "Der Kader ist voll.",

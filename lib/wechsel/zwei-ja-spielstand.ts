@@ -4,6 +4,7 @@
  * liegen in WeakMaps am Kader-Array.
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { auslandVertragVon } from "@/lib/market/ausland-direktkauf";
 import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import type { GameState, Player, RosterEntry, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { getFacilityLevel, getTeamFacilityState } from "@/lib/facilities/facility-effects";
@@ -177,6 +178,8 @@ export function spielerFaktenAus(gameState: GameState, a: ZweiJaAngebot): Spiele
   // Ohne Kader bei uns: vereinslos oder (Auslandsklub) kein Datensatz. Im Ausland zählen nur Gründe mit Daten.
   const heutig = eintrag && eintrag.teamId !== a.teamId ? eintrag.teamId : bleiben ? a.teamId : null;
   const staerke = index.staerke.get(a.playerId) ?? staerkeVon(player);
+  // Bei einem Auslandsklub: nur sein Gehalt ist bekannt; er ist nicht vereinslos.
+  const ausland = !eintrag ? auslandVertragVon(gameState, a.playerId) : null;
   const klubPaare = klubBuchVon(gameState)?.paare[a.playerId] ?? null;
   const paarNeu = klubPaare?.[a.teamId] ?? null;
   const paarJetzt = heutig ? (klubPaare?.[heutig] ?? null) : null;
@@ -202,7 +205,7 @@ export function spielerFaktenAus(gameState: GameState, a: ZweiJaAngebot): Spiele
     alter,
     gehaltNeu: a.gehaltNeu,
     gehaltMarkt: a.gehaltMarkt,
-    gehaltJetzt: !bleiben && heutig ? (eintrag?.salary ?? null) : null,
+    gehaltJetzt: !bleiben && heutig ? (eintrag?.salary ?? null) : (ausland?.vertrag.g ?? null),
     rangNeu: index.kader.has(a.teamId) ? rangIn(index, a.teamId, a.playerId, staerke) : null,
     rangJetzt: heutig && !bleiben ? rangIn(index, heutig, a.playerId, staerke) : null,
     ueberholtVon,
@@ -212,7 +215,7 @@ export function spielerFaktenAus(gameState: GameState, a: ZweiJaAngebot): Spiele
     ligaNeu: (liga?.(a.teamId) ?? null) as "liga1" | "liga2" | null,
     heimatklub: paarNeu != null && klubWert(paarNeu) >= 40,
     karriereende: alter != null && alter >= 32,
-    ohneKlubSeit: !eintrag ? ohneKlubSeit(gameState, a.playerId) : null,
+    ohneKlubSeit: !eintrag && !ausland ? ohneKlubSeit(gameState, a.playerId) : null,
     trainingNeu: training(gameState, a.teamId),
     trainingJetzt: heutig && !bleiben ? training(gameState, heutig) : null,
     bindungNeu: paarNeu ? klubWert(paarNeu) : null,
@@ -285,4 +288,48 @@ export function pruefeZweiJa(gameState: GameState, a: ZweiJaAngebot): ZweiJaPrue
     spielerJa: notfall || entscheideKnapp(spieler, saat),
     klubJa: kf.luecke || entscheideKnapp(klub, `klub|${saat}`),
   };
+}
+
+/** Kurzfassung für Vorschauen und Anzeige: nur Antwort und die stärksten Gründe (nichts davon wird gespeichert). */
+export type ZweiJaAnzeige = {
+  spieler: Pick<ZweiJaUrteil, "antwort" | "satz"> & { gruende: Array<{ satz: string; dafuer: boolean; staerke: number }> };
+  klub: Pick<ZweiJaUrteil, "antwort" | "satz" | "noGo"> & { gruende: Array<{ satz: string; dafuer: boolean; staerke: number }> };
+  spielerJa: boolean;
+  klubJa: boolean;
+};
+
+const kurz = (u: ZweiJaUrteil) => u.staerkste.map((g) => ({ satz: g.satz, dafuer: g.balken > 0, staerke: Math.max(1, Math.min(3, Math.round(Math.abs(g.balken)))) }));
+
+export function zweiJaAnzeige(p: ZweiJaPruefung): ZweiJaAnzeige {
+  return {
+    spieler: { antwort: p.spieler.antwort, satz: p.spieler.satz, gruende: kurz(p.spieler) },
+    klub: { antwort: p.klub.antwort, satz: p.klub.satz, noGo: p.klub.noGo, gruende: kurz(p.klub) },
+    spielerJa: p.spielerJa,
+    klubJa: p.klubJa,
+  };
+}
+
+/**
+ * Für einen Kauf: Sperrgründe und Hinweise. Ein Mensch hat die Klubseite selbst in der Hand: er wird gewarnt (No-Go), nicht gesperrt.
+ * KI-Klubs sagen auch als Klub nein. `null`, wenn die Regel nicht gilt.
+ */
+export function zweiJaFuerKauf(
+  gameState: GameState,
+  a: ZweiJaAngebot & { mensch: boolean },
+): { sperren: string[]; hinweise: string[]; anzeige: ZweiJaAnzeige } | null {
+  const p = pruefeZweiJa(gameState, a);
+  if (!p) return null;
+  const sperren: string[] = [];
+  const hinweise: string[] = [];
+  if (!p.spielerJa) sperren.push(ZWEI_JA_SPIELER_NEIN);
+  if (!p.klubJa && !a.mensch) sperren.push(ZWEI_JA_KLUB_NEIN);
+  if (p.klub.noGo && a.mensch) hinweise.push("zwei_ja_nogo");
+  return { sperren, hinweise, anzeige: zweiJaAnzeige(p) };
+}
+
+/** Nur die Spielerseite, für Klubs ohne Datensatz bei uns (Ausland): was fehlt, zählt nicht. */
+export function spielerSagtJa(gameState: GameState, a: ZweiJaAngebot): boolean {
+  if (!zweiJaAktiv(gameState)) return true;
+  const fakten = spielerFaktenAus(gameState, a);
+  return !fakten || entscheideKnapp(spielerUrteil(fakten), `${a.playerId}|${a.teamId}|${gameState.season.id}`);
 }

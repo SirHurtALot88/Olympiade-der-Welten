@@ -59,6 +59,7 @@ import { VERHANDLUNG, schreibeVerhandlungsStand, verhandlungsKontext, verhandlun
 import { vorliebeHinweis } from "@/lib/market/angebot-verhandlung-text";
 import { zaehleVerhandlung, type VerhandlungsEreignis } from "@/lib/market/verhandlung-zaehler";
 import { kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
+import { ZWEI_JA_KLUB_NEIN, ZWEI_JA_SPIELER_NEIN, zweiJaFuerKauf } from "@/lib/wechsel/zwei-ja-spielstand";
 import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import { fuehreTauschAbgangAus } from "@/lib/market/ki-tausch-ausfuehrung";
 import { OHNE_TAUSCH_MINDESTKADER } from "@/lib/resolve/ki-ohne-tausch";
@@ -222,6 +223,8 @@ export type AngebotAnlegenGrund =
   | "budget_reicht_nicht"
   | "vorstand_budget"
   | "verhandlung_gesperrt"
+  | typeof ZWEI_JA_SPIELER_NEIN
+  | typeof ZWEI_JA_KLUB_NEIN
   | "unverkaeuflich"
   | "schon_verkauft"
   | FrischVerlaengertGrund;
@@ -252,6 +255,17 @@ export function legeAngebotAn(
   if (istUnverkaeuflich(gameState, input.playerId)) return { ok: false, grund: UNVERKAEUFLICH_GRUND };
   const frisch = frischVerlaengertGrund(gameState, input.playerId);
   if (frisch) return { ok: false, grund: frisch };
+  // ZWEI JA (28.12.): wer nicht will, mit dem wird gar nicht verhandelt; ein KI-Klub sagt auch als Klub nein.
+  const gehaltJetzt = roster.salary ?? 0;
+  const zweiJa = zweiJaFuerKauf(gameState, {
+    playerId: input.playerId,
+    teamId: input.kaeuferTeamId,
+    gehaltNeu: Math.max(mindestGehaltImWechsel(gameState, roster), gehaltJetzt * 1.15),
+    gehaltMarkt: gehaltJetzt,
+    abloese: input.betrag,
+    mensch: input.anbieterart !== "ki",
+  });
+  if (zweiJa?.sperren.length) return { ok: false, grund: zweiJa.sperren[0] as typeof ZWEI_JA_SPIELER_NEIN | typeof ZWEI_JA_KLUB_NEIN };
   // TRANSFER_GELD_SOFORT: fuer ihn ist schon Geld geflossen, er ist vergeben.
   if (spielerSchonBezahlt(gameState, input.playerId)) return { ok: false, grund: SCHON_VERKAUFT_GRUND };
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };

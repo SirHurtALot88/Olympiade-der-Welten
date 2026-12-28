@@ -1,4 +1,6 @@
 import { punkteFaktorVon, verlaengerungsPunkte } from "@/lib/contracts/tisch-vertragspunkte";
+import { kiAntwortetFuer } from "@/lib/market/angebot-vorgang";
+import { pruefeZweiJa, zweiJaFuerKauf, type ZweiJaAnzeige } from "@/lib/wechsel/zwei-ja-spielstand";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { vertragsKennung, type VertragsPunkteAnsicht, type VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { wendeVertragsPunkteAn } from "@/lib/contracts/vertrags-punkte-rechnung";
@@ -243,6 +245,8 @@ export type ContractActionPreview = {
   exitValue?: number | null;
   morale: ContractRenewalPreviewRow["morale"];
   moraleAdjustedExpectedSalary: number | null;
+  /** ZWEI JA (28.12.): was Spieler und Klub sagen; `null`, wenn die Regel nicht gilt. */
+  zweiJa?: ZweiJaAnzeige | null;
   /** Vertragswert-Anzeige (Stempel `vertragsPlan`): Erwartung besser/gleich/schlechter und Formkarten-Beitrag (eigener Spieler: gescoutet). */
   vertragswertAnzeige?: VertragswertAnzeige | null;
   /** Nur bei einer Verlaengerung mitten in der Saison: ab wann, bis wann, alt gegen neu. */
@@ -1475,7 +1479,14 @@ function buildPreviewRow(input: {
   const laufzeitAbgelehnt = negotiationPreview.laufzeitForderung?.abgelehnt === true;
   // FREIGEGEBEN: der Klub hat gesagt, er verlaengert nicht (auch der Mensch muss nicht mehr entscheiden).
   const freigegeben = istFreigegeben(save.gameState, entry);
-  const wouldRenew = !freigegeben && !laufzeitAbgelehnt && (vertragswertUrteil ?? wouldRenewHeuristic);
+  const wouldRenewVorZweiJa = !freigegeben && !laufzeitAbgelehnt && (vertragswertUrteil ?? wouldRenewHeuristic);
+  // ZWEI JA (28.12.): nur fuer echte Kandidaten gerechnet. Sagt Spieler oder Klub nein, wird nicht verlaengert.
+  const zweiJa =
+    wouldRenewVorZweiJa && canRenewEffective && tick.nextStatus === "out_of_contract" && controlMode === "ai"
+      ? pruefeZweiJa(save.gameState, { playerId: entry.playerId, teamId: entry.teamId, gehaltNeu: moraleAdjustedRenewalSalary, gehaltMarkt: negotiationPreview.expectedSalary, laufzeit: recommendedLength, verlaengerung: true })
+      : null;
+  const zweiJaNein = zweiJa != null && (!zweiJa.spielerJa || !zweiJa.klubJa);
+  const wouldRenew = wouldRenewVorZweiJa && !zweiJaNein;
   const recommendedAction =
     tick.nextStatus !== "out_of_contract"
       ? "no_action"
@@ -1498,6 +1509,8 @@ function buildPreviewRow(input: {
           ? "none"
           : laufzeitAbgelehnt
             ? "laufzeit"
+          : zweiJaNein
+            ? "morale"
           : !canRenewEffective
             ? "cash_gate"
             : badValueContract
@@ -1511,6 +1524,8 @@ function buildPreviewRow(input: {
       ? null
       : laufzeitAbgelehnt
         ? "laufzeit_forderung_release"
+      : zweiJaNein
+        ? "morale_release"
       : vertragswertUrteil != null
         ? recommendedAction === "renew"
           ? "vertragswert_renew"
@@ -2592,6 +2607,20 @@ export function previewContractRenewalAction(input: {
       : null,
     morale?.contractIntent === "refuses_extension" ? "morale_refuses_extension" : null,
   ].filter((blocker): blocker is string => Boolean(blocker));
+  // ZWEI JA (28.12.): die Spielerseite sperrt fuer alle; die Klubseite nur fuer KI-Klubs, Menschen entscheiden selbst (No-Go nur Hinweis).
+  const zweiJa =
+    input.action === "renew" && player && rosterEntry
+      ? zweiJaFuerKauf(input.save.gameState, {
+          playerId: player.id,
+          teamId: input.teamId,
+          gehaltNeu: negotiationPreview?.offeredSalary ?? moraleAdjustedExpectedSalary,
+          gehaltMarkt: moraleAdjustedExpectedSalary,
+          laufzeit: contractLength,
+          verlaengerung: true,
+          mensch: !kiAntwortetFuer(input.save.gameState, input.teamId),
+        })
+      : null;
+  moraleBlockingReasons.push(...(zweiJa?.sperren ?? []));
   const warnings = [
     ...(negotiationPreview?.warnings.filter((warning) => warning !== "preview_only_contract_negotiation") ?? []),
     morale?.contractIntent === "refuses_extension" ? "morale_refuses_extension_risk" : null,
@@ -2700,6 +2729,7 @@ export function previewContractRenewalAction(input: {
         }
       : null,
     moraleAdjustedExpectedSalary,
+    zweiJa: zweiJa?.anzeige ?? null,
     vertragswertAnzeige:
       player && rosterEntry && vertragsPlanAktiv(input.save.gameState)
         ? vertragswertAnzeige(input.save.gameState, input.teamId, player, rosterEntry)
