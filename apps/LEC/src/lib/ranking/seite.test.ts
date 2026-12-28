@@ -16,10 +16,16 @@ describe("Game-Ranking-Seite", () => {
   it("jeder Reiter hat eine Render-Funktion", () => {
     const tabs = [...html.matchAll(/\['([a-z]+)','[^']+'\]/g)].map((m) => m[1]);
     const rahmen = html.match(/\(\{ranking:renderRanking[^}]*\}\)/)?.[0] ?? "";
-    for (const k of ["ranking", "empf", "forecast", "next", "profil", "koop", "steam", "kalib", "neu"]) {
+    for (const k of ["ranking", "empf", "forecast", "profil", "koop", "steam", "kalib", "neu"]) {
       expect(tabs).toContain(k);
       expect(rahmen).toContain(`${k}:`);
     }
+  });
+  it("Ansichten unter einem Reiter (Koop & Abend, Einstellungen, Als Nächstes im Forecast) haben eine Render-Funktion", () => {
+    const rahmen = html.match(/\(\{ranking:renderRanking[^}]*\}\)/)?.[0] ?? "";
+    for (const k of ["abend", "widget", "next"]) expect(rahmen).toContain(`${k}:`);
+    expect(html).toContain("const GRUPPE={abend:'koop',widget:'kalib',next:'forecast'}");
+    expect(html).toContain("function nextBlock()");
   });
   it("Film-Reiter: Skript gültig und im Rahmen eingehängt", () => {
     const filme = readFileSync(join(__dirname, "../../../public/game-ranking/filme.js"), "utf8");
