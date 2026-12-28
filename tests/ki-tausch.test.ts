@@ -32,6 +32,10 @@ describe("KI-Tausch", () => {
     // Ziel 1,5: nur p6 deckt (2). Kann der Verkaeufer nur 1,5 nehmen, bleibt p6 als Rueckfall (freier Markt).
     expect(waehleTauschAbgang(g, "T", 1.5, 0, new Set(), 1.5)).toEqual({ playerId: "p6", salary: 2 });
   });
+  it("ueberspringt Abgaenge, fuer die es keinen Abnehmer gibt, und bietet ohne Abnehmer nichts", () => {
+    expect(waehleTauschAbgang(g, "T", 1, 0, new Set(), null, null, (id) => id === "p6")).toEqual({ playerId: "p6", salary: 2 });
+    expect(waehleTauschAbgang(g, "T", 1, 0, new Set(), null, null, () => false)).toBeNull();
+  });
   it("rechnet die Kapazitaet des Verkaeufers aus Rahmen plus Gehalt des Ziels, nie unter 0", () => {
     expect(verkaeuferKapazitaetFuer(g, "V", 3)).toBe(2);
     expect(verkaeuferKapazitaetFuer(g, "V", 0.5)).toBe(0);
