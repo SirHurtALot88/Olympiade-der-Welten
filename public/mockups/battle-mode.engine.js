@@ -77950,8 +77950,8 @@
     if(ref){
       const p=kernPunkt(kr,ref.x,ref.y);
       if(n&&d.t<n.bis&&n.gelb&&ok(FB_DS_KARTEN.gelb)){
-        const im=FB_DS_KARTEN.gelb, hoch=13*kr.fig, breit=hoch*im.width/im.height, glatt=ctx.imageSmoothingEnabled;
-        ctx.imageSmoothingEnabled=false; ctx.drawImage(im,p[0]+15*kr.fig-breit/2,p[1]-48*kr.fig,breit,hoch); ctx.imageSmoothingEnabled=glatt;
+        const im=FB_DS_KARTEN.gelb, hoch=11*kr.fig, breit=hoch*im.width/im.height, glatt=ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled=false; ctx.drawImage(im,p[0]+13*kr.fig-breit/2,p[1]-28*kr.fig,breit,hoch); ctx.imageSmoothingEnabled=glatt;
       }
     }
     // Ein Wort je Szene, mehr nicht: die Figuren zeigen den Rest.
@@ -78110,7 +78110,7 @@
     figur:fbDsFigur, zoom:fbDsZoom, blass:fbDsBlass, platz:fbDsPlatz, bleibt:fbDsBleibtStehen, paarAbstand:fbDsPaarAbstand, tempo:fbDsTempo,
     uhr:()=>fsT+fbDsHaltSekunden(),
     // Beim Streit rueckt das Paar ins untere Drittel, damit oben Tafel und Sprueche Platz haben.
-    get rand(){ const f=fbDsFokus(); return f&&!f.weg?{seite:70, oben:Math.round(H*(f.duell?0.48:0.3)), unten:44}:null; }
+    get rand(){ const f=fbDsFokus(); return f&&!f.weg?{seite:70, oben:Math.round(H*(f.duell?0.58:0.3)), unten:44}:null; }
   });
   // </hash-aus>
   // <hash-aus> BASKETBALL ISO (22.12.): Basketball auf der Feld-Iso-Buehne (61-30) nach Mockup basketball-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.
