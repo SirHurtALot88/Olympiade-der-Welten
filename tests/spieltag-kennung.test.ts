@@ -26,7 +26,6 @@ const ORDNER = ["app", "components", "lib", "server.ts"];
 const DIE_EINE_STELLE = "lib/season/spieltag-kennung.ts";
 /** Ausnahmen mit Grund: nur Stellen, die die FORM einer Kennung prüfen oder etwas anderes als die Spieltags-Nummer lesen. */
 const AUSNAHMEN: Record<string, string> = {
-  "lib/marktwert/marktwert-spielstand.ts": "sucht `-md-N` und bewegt Marktwerte; eigener PR mit Stempel",
   "lib/ausruestung/ausruestung-verlauf.ts": "fischt die ganze Kennung aus alten Verlaufstexten, die Nummer liest dann `spieltagNummer`",
   "lib/season/season-discipline-schedule.ts": "erkennt die alte Saison-1-Form, liest keine Nummer",
   "lib/season/playoff-spielstand.ts": "liest die Duell-Nummer eines Playoffs, nicht den Spieltag",
