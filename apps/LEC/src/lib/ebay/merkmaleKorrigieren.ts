@@ -185,6 +185,8 @@ export const istPokemon = (titel: string) => /^\s*(\d+x\s+)?Pok[eé]mon/i.test(t
 /** Von Hand am Foto geprüfte Angabe zu EINEM Angebot (Kartenname laut Karte). Der Katalog muss sie bestätigen: sonst bleibt die Karte unklar. */
 export interface FotoAngabe {
   name: string;
+  /** Die Karte auf dem Foto ist englisch (Sonderauflagen wie IOC-SE1 tragen keine Sprachkennung im Code). */
+  englisch?: boolean;
 }
 
 export function sollMerkmale(p: { titel: string; ist: Merkmal[]; referenz: Merkmal[]; katalog: KatalogLeicht; foto?: FotoAngabe }): Soll {
@@ -220,14 +222,23 @@ export function sollMerkmale(p: { titel: string; ist: Merkmal[]; referenz: Merkm
   const titelSelt = rarityFromTitle(titel);
   const seltenheit = titelSelt ?? ist.find((x) => /^seltenheit$/i.test(x.name))?.werte[0] ?? null;
   const auflage = auflageAusTitel(titel) ?? "Unlimited";
-  const englisch = /-EN|-E\d/.test(code);
+  const englisch = !!foto?.englisch || /-EN|-E\d/.test(code);
   const name = englisch ? namen.en : namen.de ?? foto?.name ?? (titelSelt ? nameAusTitel(titel, code, titelSelt) : null);
   if (!name) return { status: "unklar", grund: "Deutscher Kartenname weder im Katalog noch im Titel erkennbar" };
   // YGOPRODeck führt „?“-Werte (Ra, Slifer, Obelisk) als -1: das ist kein Angriffswert und bleibt leer.
   const d2 = { ...details, atk: details.atk != null && details.atk >= 0 ? details.atk : null, def: details.def != null && details.def >= 0 ? details.def : null };
   const m = artikelmerkmale({ code, name, seltenheit, zustand: conditionOf(titel), auflage, details: d2 });
   const { gesetzt } = merkmaleFuerAngebot({ merkmale: referenz }, m);
-  const soll = mitUrsprungsland(gesetzt.map((g) => ({ name: g.name, werte: Array.isArray(g.wert) ? g.wert : [g.wert] })));
+  const liste = gesetzt.map((g) => ({ name: g.name, werte: Array.isArray(g.wert) ? g.wert : [g.wert] }));
+  if (foto?.englisch) {
+    const i = liste.findIndex((x) => /sprache/i.test(x.name));
+    if (i >= 0) liste[i] = { ...liste[i], werte: ["Englisch"] };
+    else {
+      const r = referenz.find((x) => /sprache/i.test(x.name));
+      if (r) liste.push({ name: r.name, werte: ["Englisch"] });
+    }
+  }
+  const soll = mitUrsprungsland(liste);
   return { status: "korrigieren", soll };
 }
 
