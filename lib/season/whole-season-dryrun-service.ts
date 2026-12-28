@@ -162,8 +162,7 @@ function normalizeSource(source?: string): "sqlite" | "prisma" {
 }
 
 function resolveLocalSave(persistence: PersistenceService, saveId: string) {
-  const bootstrapped = persistence.bootstrapSingleplayerSave();
-  const save = persistence.getSaveById(saveId) ?? persistence.getActiveSave() ?? bootstrapped.save;
+  const save = persistence.getSaveById(saveId) ?? persistence.getActiveSave() ?? persistence.bootstrapSingleplayerSave().save;
 
   if (!save) {
     throw new Error(`Local save ${saveId} could not be loaded for whole season dryrun.`);

@@ -1,3 +1,5 @@
+import { merkeBegrenzt } from "@/lib/foundation/begrenzt-merken";
+
 type StandingsPreviewCacheEntry<T> = {
   signature: string;
   payload: T;
@@ -15,7 +17,7 @@ export function readStandingsPreviewCache<T>(cacheKey: string, signature: string
 }
 
 export function writeStandingsPreviewCache<T>(cacheKey: string, signature: string, payload: T) {
-  standingsPreviewCache.set(cacheKey, {
+  merkeBegrenzt(standingsPreviewCache, cacheKey, {
     signature,
     payload,
     cachedAt: Date.now(),

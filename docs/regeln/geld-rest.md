@@ -29,6 +29,15 @@ Chris 24.12. (Ja zu Paket A8): „Vorstandsprämien auf den gemessenen Wert (run
 
 **Sponsorangebote beim Saisonwechsel (Fehler, 26.12. behoben):** Die Angebote entstanden vor dem Geldregel-Stempel der neuen Saison und hatten darum keine Vertragsform; die Regel zog die geplanten Boni ab, zählte sie beim Sponsor aber nicht mit, und das TV-Geld fiel zu hoch aus (5-Saisons-Lauf: 208 C in Saison 4). Jetzt wird zuerst gestempelt (`tests/sponsor-vertragsform-saisonwechsel.test.ts`). Spielstände, die schon gewechselt haben, repariert das nicht.
 
+## Zwei Geldlücken (Stempel `geldLuecken`, 28.12.)
+
+Anlass: Wirtschaftstest 28.12. (eine Saison). Leitregel von Chris: bei Faktor 1,00 bleibt das Cash insgesamt gleich, bei 1,01 wächst es um rund 1 %, bei 0,92 sinkt es um rund 8 %, je für unsere Ligen und fürs Ausland. Zwei Abflüsse liefen daran vorbei. Beide Ausgleiche passieren beim Saisonwechsel:
+
+- **Ausland:** Handgeld und Abfindungen gingen an niemanden (S1: 1.824 C). Jeder Klub zählt sie mit (`ohneGegenueber`); beim Wechsel fließt die Summe den 160 Klubs zurück, verteilt nach ihren Plan-Einnahmen (`zahleAuslandRueckfluss`).
+- **Unsere Ligen:** die Regel plant feste Vorstandsprämien, gezahlt wird je nach Zielen (S1: 211 statt 390 C). Die Differenz zum Plan kommt in der Folgesaison zum Soll (mehr gezahlt: geht ab) und damit über TV-Geld und Sponsor in den gemeinsamen Topf, nicht je Klub (`geldRestStand.vorstandAusgleich`).
+
+Entschieden wird nach dem Stempel der neuen Saison: neue Spiele und laufende Spiele ab dem nächsten Saisonwechsel, nie mitten in der Saison. Rückweg `OLY_GELD_LUECKEN=alt`.
+
 ## Wann gerechnet wird
 
 - **Angebote vor dem Draft und währenddessen:** Richtwerte je Klub für volle Kader: Kosten, Kasse NACH dem Draft und Marketing-Geld (`GELD_REST.richtwert…`); Kader zählen dabei nicht, auch nicht ein fest vergebener Einzelspieler (Nula). Mit der vollen Startkasse gerechnet fiele unter Faktor 1 der Rest auf 0. Nachgemessen im neuen 40er-Spiel: höchstens 7 % vom Wert nach dem Draft. Als „noch nicht gedraftet“ gilt ein laufender Draft oder weniger als 4 Spieler je Klub im Schnitt. Gehaltsrahmen („höchstens möglich“), Startkasse, KI-Budget und Buchung rechnen in dieser Zeit mit dem TV-Geld wie bisher. **Gezeigt** wird die Schätzung (`lib/sponsors/geld-rest-anzeige.ts`): „Geld in der Liga“, TV-Seite, Sponsorseite und „Gehalt, das sich trägt“.
@@ -44,7 +53,7 @@ Wer unterschreibt, dem wird der gezeigte Betrag am Vertrag festgehalten (`sponso
 
 `seasonState.geldRest` ist der Stempel, `seasonState.geldRestStand` die gerechnete und eingefrorene Saison. Abfrage nur `geldRestFuer(gameState)` bzw. `geldRestStandVon(gameState)`. Neue Spiele ab Saison 1, laufende Spiele erst ab dem nächsten Saisonwechsel (Chris, Entscheidungskarte 24.12.: „Ab Saison 2“). Rückweg `OLY_GELD_REST=alt`, Notbremse `alt-sofort`.
 
-Rückwirkend wird nichts verrechnet. Das Ausland ist unberührt (`LIGAGELD.summeJeKlub` bleibt).
+Rückwirkend wird nichts verrechnet. Die Geldregel selbst rechnet nur unsere Ligen; das Ausland liest weiter `LIGAGELD.summeJeKlub`.
 
 ## Vorstandsbudget
 

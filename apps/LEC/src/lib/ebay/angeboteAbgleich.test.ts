@@ -54,6 +54,30 @@ describe("planeAbgleich", () => {
     expect(p.zuordnungen.map((z) => z.listing.itemId)).toEqual(["111"]);
     expect(p.ohneArtikel.map((x) => x.itemId)).toEqual(["112"]);
   });
+
+  it("hängt ein Angebot aus „Karten einstellen“ nie an einen gesperrten alten Artikel (Chris 28.12.)", () => {
+    const a = [
+      art({ id: "alt", nameRaw: "Yu-Gi-Oh! CRMS-DE008 Schwarzflügel - Gale der Wirbelwind Rare NM", setCode: "CRMS-DE008", ebayItemId: "555" }),
+      art({ id: "alt2", nameRaw: "Yu-Gi-Oh! DUNE-DE060 Sündhafte Beute Secret Rare NM 1st", setCode: "DUNE-DE060", ebayItemId: null }),
+      art({ id: "neu", nameRaw: "Yu-Gi-Oh! RA04-DE209 Bujin Yamato QCSR NM 1st", setCode: "RA04-DE209", ebayItemId: "777" }),
+    ];
+    const sperren = new Map([
+      ["555", new Set(["alt"])],
+      ["666", new Set(["alt2"])],
+      ["777", new Set(["anderer"])],
+    ]);
+    const p = planeAbgleich(
+      [l("555", "Yu-Gi-Oh! CRMS-DE008 Schwarzflügel - Gale der Wirbelwind Rare NM 1st", 4.99), l("666", "Yu-Gi-Oh! DUNE-DE060 Sündhafte Beute Secret Rare NM 1st", 5.99), l("777", "Yu-Gi-Oh! RA04-DE209 Bujin Yamato QCSR NM 1st", 9.99)],
+      a,
+      new Map(),
+      sperren,
+    );
+    // Nummer am gesperrten alten Artikel: nicht zuordnen, der alte Eintrag gilt als nicht aktiv. Name/Set-Code: nie. Nummer an einem anderen Artikel: ja.
+    expect(p.zuordnungen.map((z) => [z.articleId, z.listing.itemId])).toEqual([["neu", "777"]]);
+    expect(p.ohneArtikel.map((x) => x.itemId).sort()).toEqual(["555", "666"]);
+    expect(p.nichtAktiv).toEqual(["alt"]);
+    expect(p.entknuepfen).toEqual([{ articleId: "alt", itemId: "555" }]);
+  });
 });
 
 describe("preiseVon", () => {

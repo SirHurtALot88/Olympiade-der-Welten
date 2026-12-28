@@ -114,6 +114,7 @@ services:
       OLY_API_GZIP: ${OLY_API_GZIP:-}
       OLY_BLOB_ABLAGE: ${OLY_BLOB_ABLAGE:-}
       OLY_RUECKBLICK_KOMPAKT: ${OLY_RUECKBLICK_KOMPAKT:-}
+      OLY_SPIELSTAND_SCHLANK: ${OLY_SPIELSTAND_SCHLANK:-}
       OLY_AUTH_SECRET: ${OLY_AUTH_SECRET:-}
       OLY_USER_CHRIS_PASSWORD: ${OLY_USER_CHRIS_PASSWORD:-}
       OLY_USER_FRANKY_PASSWORD: ${OLY_USER_FRANKY_PASSWORD:-}
@@ -889,8 +890,12 @@ services:
       OLY_MINIDM_FALLEN: ${OLY_MINIDM_FALLEN:-}
       # forderungs-grenze (lib/resolve/forderungs-grenze.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_FORDERUNGS_GRENZE: ${OLY_FORDERUNGS_GRENZE:-}
-      # gemeinsamer-markt (lib/resolve/gemeinsamer-markt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # gemeinsamer-markt (lib/resolve/gemeinsamer-markt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten Saisonwechsel.
       OLY_GEMEINSAMER_MARKT: ${OLY_GEMEINSAMER_MARKT:-}
+      # geld-luecken (lib/resolve/geld-luecken.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten Saisonwechsel.
+      OLY_GELD_LUECKEN: ${OLY_GELD_LUECKEN:-}
+      # kauf-mit-abfindung (lib/resolve/kauf-mit-abfindung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten Saisonwechsel.
+      OLY_KAUF_MIT_ABFINDUNG: ${OLY_KAUF_MIT_ABFINDUNG:-}
       # ausland-preis-gleich (lib/resolve/ausland-preis-gleich.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLAND_PREIS_GLEICH: ${OLY_AUSLAND_PREIS_GLEICH:-}
       # erst-verlaengern (lib/resolve/erst-verlaengern.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

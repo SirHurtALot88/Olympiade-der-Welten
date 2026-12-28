@@ -24,6 +24,7 @@ import { steuerTakt } from "./lib/tax/steuerTakt";
 import { abschlussLauf } from "./lib/cache/nachtlauf";
 import { beendeteAuslisten } from "./lib/ebay/beendeteAuslisten";
 import { protokolliere } from "./lib/protokoll/lauf";
+import { starteSpeicherTakt } from "./lib/speicher/verlauf";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -35,6 +36,8 @@ function runShop() {
 }
 
 if (process.env.NODE_ENV === "production") {
+  // Arbeitsspeicher je Hintergrundlauf messen (Chris 28.12.2026), sichtbar unter GET /api/speicher.
+  starteSpeicherTakt();
   void aktiviereWal()
     .then((m) => console.log(`[db] Journal-Modus: ${m}`))
     .catch((e: unknown) => console.error("[db] WAL nicht aktiviert:", e));

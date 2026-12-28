@@ -107,12 +107,13 @@ export function teamErfolgAusSnapshot(
   return { punkte: -3, grund: "Saisonziel verfehlt", stufe: "verfehlt" };
 }
 
-type PercentilCache = { quelle: readonly Player[]; perz: Map<string, number> };
-let percentilCache: PercentilCache | null = null;
+// WeakMap statt Einzelplatz: ein festgehaltener Verweis hielt sonst die Spielerliste eines alten Stands im Speicher.
+const percentilCache = new WeakMap<readonly Player[], Map<string, number>>();
 
 /** Leistungsperzentil 0..100 je Spieler: Rating im Pool; mit Saison-PP zur Haelfte das PP-Perzentil (Konzept 2.1). Gecacht je Spielerliste. */
 export function leistungsPerzentile(gameState: Pick<GameState, "players">): Map<string, number> {
-  if (percentilCache && percentilCache.quelle === gameState.players) return percentilCache.perz;
+  const gemerkt = percentilCache.get(gameState.players);
+  if (gemerkt) return gemerkt;
   const spieler = gameState.players;
   const rangiere = (wert: (p: Player) => number | null) => {
     const liste = spieler.map((p) => ({ id: p.id, w: wert(p) })).filter((x): x is { id: string; w: number } => x.w != null);
@@ -130,7 +131,7 @@ export function leistungsPerzentile(gameState: Pick<GameState, "players">): Map<
     const b = pp.get(p.id);
     perz.set(p.id, b == null ? a : 0.5 * a + 0.5 * b);
   }
-  percentilCache = { quelle: gameState.players, perz };
+  percentilCache.set(gameState.players, perz);
   return perz;
 }
 
@@ -160,15 +161,17 @@ function jahresgehalt(player: Player | null, entry: RosterEntry): number {
   return resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? entry.salary ?? 0;
 }
 
-type RosterIndexCache = { quelle: readonly RosterEntry[]; jeTeam: Map<string, RosterEntry[]>; spieler: Map<string, Player> ; spielerQuelle: readonly Player[] };
-let rosterCache: RosterIndexCache | null = null;
+type RosterIndexCache = { jeTeam: Map<string, RosterEntry[]>; spieler: Map<string, Player>; spielerQuelle: readonly Player[] };
+const rosterCache = new WeakMap<readonly RosterEntry[], RosterIndexCache>();
 function indizes(gameState: Pick<GameState, "rosters" | "players">) {
-  if (rosterCache && rosterCache.quelle === gameState.rosters && rosterCache.spielerQuelle === gameState.players) return rosterCache;
+  const gemerkt = rosterCache.get(gameState.rosters);
+  if (gemerkt && gemerkt.spielerQuelle === gameState.players) return gemerkt;
   const jeTeam = new Map<string, RosterEntry[]>();
   for (const e of gameState.rosters) (jeTeam.get(e.teamId) ?? jeTeam.set(e.teamId, []).get(e.teamId)!).push(e);
   const spieler = new Map(gameState.players.map((p) => [p.id, p] as const));
-  rosterCache = { quelle: gameState.rosters, jeTeam, spieler, spielerQuelle: gameState.players };
-  return rosterCache;
+  const index = { jeTeam, spieler, spielerQuelle: gameState.players };
+  rosterCache.set(gameState.rosters, index);
+  return index;
 }
 
 export function kaderEinesTeams(gameState: Pick<GameState, "rosters" | "players">, teamId: string): Array<{ entry: RosterEntry; player: Player }> {

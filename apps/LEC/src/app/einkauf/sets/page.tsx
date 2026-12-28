@@ -2,11 +2,13 @@ import { AppShell } from "@/components/shell/AppShell";
 import { SetAuswertungPage } from "@/components/einkauf/SetAuswertungPage";
 import { prisma } from "@/lib/db/client";
 import { loadSetAuswertung } from "@/lib/sets/setAuswertungLoad";
+import { loadDisplayErgebnis } from "@/lib/sets/displayErgebnisLoad";
 
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const { zeilen, kosten } = await loadSetAuswertung(prisma);
+  const { ergebnis } = await loadDisplayErgebnis(prisma);
   const annahmen = [
     "Umsatz ist brutto aus den Verkäufen der Sammelkarten, gruppiert nach dem Set-Kürzel im Code. Einzeln nachgekaufte Karten sind nicht von Karten aus Displays zu trennen und zählen mit.",
     "Das Einstelldatum ist das eBay-Einstelldatum, sonst aus der Angebotsnummer geschätzt, sonst der erste Verkauf. Ein Set gilt als eingestellt, wenn die Hälfte seiner Karten online war (Median).",
@@ -16,7 +18,7 @@ export default async function Page() {
   ];
   return (
     <AppShell title="Set-Auswertung" subtitle="Wie laufen die Karten je Set: Erscheinen, Einstellen, Umsatz pro Tag, erste Wochen, Rückfluss der Displays">
-      <SetAuswertungPage zeilen={zeilen} annahmen={annahmen} />
+      <SetAuswertungPage zeilen={zeilen} annahmen={annahmen} display={ergebnis} />
     </AppShell>
   );
 }
