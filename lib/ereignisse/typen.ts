@@ -156,7 +156,7 @@ export type EreignisEintrag = {
   spieltag: number;
   matchdayId: string;
   /** Welcher Takt-Platz verbraucht wurde (Welt-Briefe: "welt", Kabinen-Briefe: "kabine"). */
-  platz: EreignisEbene | "kabine" | "nachtrag";
+  platz: EreignisEbene | "kabine" | "endspurt" | "nachtrag";
   /** Kabinen-Briefe: der zweite Spieler (Wunsch-Freund bzw. Streitgegner), bleibt auch im schlanken KI-Eintrag. */
   partnerId?: string;
   /** Gespraech (S91): worueber er sich beschwert. Bleibt auch im schlanken KI-Eintrag. */

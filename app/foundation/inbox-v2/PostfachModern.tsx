@@ -1140,7 +1140,7 @@ export default function PostfachModern({
                     <b className="ibx-t">{z.zahl} von 1</b>
                   </Fragment>
                 ))}
-                <small>Höchstens ein neuer Brief je Spieltag und zwei offene. Jedes Team bekommt gleich viele{halbserie.length > 3 ? ", Kabinen-Briefe nur mit Anlass" : ""}.</small>
+                <small>Höchstens ein neuer Brief je Spieltag und zwei offene. Jedes Team bekommt gleich viele{halbserie.length > 3 ? ", Kabinen-Briefe nur mit Anlass" : ""}.{menschenTeilAktiv(gameState, "endspurt") ? " In den letzten Spieltagen kommen Briefe nur mit Anlass dazu." : ""}</small>
               </div>
             </>
           ) : null}

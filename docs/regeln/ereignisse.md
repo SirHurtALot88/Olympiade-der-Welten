@@ -37,6 +37,26 @@ Katalog und Mockup: `docs/design/ereignis-katalog-21-12.md`, `public/mockups/ere
 - **Nachträge** (zweite Rate, Rückfluss aus dem Liga-Topf, Ausgang eines Duells) sind eigene Berichte und zählen nicht als Brief (`nachtrag`).
 - **Gewöhnung statt Deckel:** dieselbe Geste wirkt beim zweiten Mal halb, ab dem dritten Mal ein Viertel.
 
+## Endspurt (29.12., Teil `endspurt` in `menschen.md`)
+
+Briefe vor den Spieltagen 15 bis 19, nur mit echtem Anlass, höchstens einer je Spieltag und Klub, jede Art einmal je Saison
+(`lib/ereignisse/katalog-endspurt.ts`, Zahlen in `ENDSPURT`, ungemessen). Sie kommen zusätzlich zu den Halbserien-Plätzen.
+
+| Nr. | Anlass | Entscheidung |
+|---|---|---|
+| E01 | Liga 1, Rang 1 bis 3, Spitze aufholbar | Titel ansagen (Versprechen), Prämie (1 C) oder leise bleiben |
+| E02 | Liga 2, Aufstieg oder Playoff in Reichweite | Ziel ausrufen (Versprechen), Sonderzug (0,5 C) oder flach halten |
+| E03 | Liga 1, Abstiegsbereich oder knapp davor | Klassenerhalt versprechen, Trainingslager (1 C), Klartext oder Ruhe |
+| E04 | Spieltag 19, noch offen | Kurve einladen (0,5 C), abschirmen oder nichts ändern |
+| E05 | ab Spieltag 17: Vertrag eines Stars läuft aus, Gespräch erlaubt | Gespräch zusagen, warten oder Transferliste |
+| S11 | angekündigtes Karriereende, noch ohne Brief | wie bisher |
+
+Keine Folge gibt Punkte oder ändert Spielerwerte. Rückweg `OLY_MENSCHEN_AUS=endspurt`.
+
+**Weniger Rauschen (29.12.):** „Ausgleich Werbetopf“ steht nur im Kontoauszug. Die Quittung eines Versprechens (`ZE1`) ist keine eigene
+Meldung: der ursprüngliche Brief kommt ungelesen wieder hoch und zeigt den Ausgang. Mit Teil `ansprache-takt` spricht ein KI-Klub ohne
+Druck nur an einem Teil der Spieltage (`KI_ANSPRACHE_ANTEIL` je Sportchef, `OLY_MENSCHEN_AUS=ansprache-takt`).
+
 ## Charakter und Wichtigkeit
 
 Trifft ein Brief einen bestimmten Spieler, hängen die Folgen an ihm (`lib/ereignisse/charakter.ts`).

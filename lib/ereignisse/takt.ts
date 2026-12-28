@@ -15,6 +15,7 @@ import { beantworteEreignis, bucheFolgen, bucheMoral, istBezahlbar, kostenVon, w
 import { aktuelleSaisonId, ereignisEintraege, halbserieVon, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, aufgestelltAm, kader, saat, type EreignisBrief, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
 import { disziplinGewonnen, einsatzGezaehlt, pauseStatus, pruefeVersprechen, zahleVorschussZurueck, spielerKandidaten, spielerKiOption, zusageUnmoeglich } from "@/lib/ereignisse/takt-spieler";
+import { endspurtKandidaten, endspurtKiOption } from "@/lib/ereignisse/katalog-endspurt";
 import { beschwerdeKiOption } from "@/lib/ereignisse/katalog-beschwerde";
 import { bauPosition } from "@/lib/facilities/facility-bauzeit";
 import { kabineKandidaten, kabineKiOption } from "@/lib/ereignisse/katalog-kabine";
@@ -79,8 +80,10 @@ export function kiWert(folgen: EreignisFolge[]): number {
   }, 0);
 }
 
-function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
+function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Team, saveId: string): string {
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
+  const endspurtWahl = endspurtKiOption(gameState, eintrag, team, saveId, delegierterMensch);
+  if (endspurtWahl) return endspurtWahl;
   const spielerWahl = beschwerdeKiOption(gameState, eintrag, team, delegierterMensch) ?? spielerKiOption(gameState, eintrag, team, delegierterMensch) ?? kabineKiOption(gameState, eintrag, team, delegierterMensch) ?? kabinePaarKiOption(gameState, eintrag, team, delegierterMensch);
   if (spielerWahl) return spielerWahl;
   const ligaWelt = kiWahlLigaWelt(eintrag, team, antwortRechtVon(gameState, team));
@@ -113,8 +116,8 @@ function moralFuer(folgen: EreignisFolge[], playerId: string): number {
  * nicht, deshalb verspricht er nie welche (ein gebrochenes Versprechen machte sie ungluecklicher). Delegierte Menschen auch hier nie mit Geld.
  * Trifft keine Antwort Nula, oder gehoert die uebliche Wahl schon zu den besten fuer sie, bleibt es bei der ueblichen Wahl.
  */
-function kiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
-  const ueblich = kiGrundOption(gameState, eintrag, team);
+function kiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team, saveId: string): string {
+  const ueblich = kiGrundOption(gameState, eintrag, team, saveId);
   if (team.teamId !== NULA_TEAM_ID || !gameState.rosters.some((r) => r.teamId === NULA_TEAM_ID && r.playerId === NULA_PLAYER_ID)) return ueblich;
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
   const wahl = (eintrag.optionen ?? [])
@@ -196,7 +199,7 @@ function legeBriefEin(
   }
   const recht = antwortRechtVon(gameState, team);
   if (vorlage.art === "bericht" || recht !== "mensch") {
-    const antwort = beantworteEreignis(stand, { eintragId: eintrag.id, optionId: kiOption(stand, eintrag, team), von: "ki", saveId: ctx.saveId, spieltag: ctx.spieltag });
+    const antwort = beantworteEreignis(stand, { eintragId: eintrag.id, optionId: kiOption(stand, eintrag, team, ctx.saveId), von: "ki", saveId: ctx.saveId, spieltag: ctx.spieltag });
     stand = antwort.gameState;
     if (recht === "ki") stand = verschlanke(stand, eintrag.id);
   }
@@ -218,6 +221,13 @@ function zieheFuerTeam(gameState: GameState, ctx: EreignisKontext, team: Team): 
   if (offen < EREIGNIS_MAX_OFFEN && !eigene.some((e) => e.platz === "kabine" && halbserieVon(e.spieltag, laenge) === ctx.halbserie)) {
     for (const nr of kabineKandidaten(ctx)) {
       const neu = stelleBriefZu(gameState, ctx, nr, "kabine", team);
+      if (neu) return neu;
+    }
+  }
+  // ENDSPURT (Spieltag 15 bis 19): nur mit echtem Anlass, er geht vor die gewoehnlichen Plaetze.
+  if (offen < EREIGNIS_MAX_OFFEN) {
+    for (const nr of endspurtKandidaten(ctx)) {
+      const neu = stelleBriefZu(gameState, ctx, nr, "endspurt", team);
       if (neu) return neu;
     }
   }

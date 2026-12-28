@@ -47,7 +47,8 @@ function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
   return { summe: gleiche.length, jeOption };
 }
 
-function merktText(eintrag: EreignisEintrag): string {
+function merktText(eintrag: EreignisEintrag, quittung?: string): string {
+  if (quittung) return quittung;
   if (istOffen(eintrag)) {
     return eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "versprechen" || f.art === "bleibt" || f.art === "wette"))
       ? "Ein Versprechen wird nachgehalten."
@@ -137,6 +138,8 @@ export default function EreignisBrief({
 }) {
   const offen = istOffen(eintrag);
   const gewaehlt = eintrag.antwort?.optionId ?? null;
+  // Was aus einem Versprechen wurde, steht am urspruenglichen Brief (29.12.).
+  const quittung = ereignisEintraege(gameState).find((e) => e.id === `${eintrag.id}:ende`);
   const restFrist = eintrag.fristSpieltage == null ? null : Math.max(0, eintrag.spieltag + eintrag.fristSpieltage - aktuellerSpieltag(gameState));
   const standard = eintrag.optionen?.find((o) => o.id === eintrag.standardOptionId);
   const liga = eintrag.ebene === "liga" || eintrag.ebene === "welt";
@@ -216,6 +219,11 @@ export default function EreignisBrief({
         </div>
       </header>
       <div className="ibx-pb ibx-sc" style={{ gap: 0 }} data-testid="ereignis-brief" data-ereignis={eintrag.katalogNr} data-offen={offen ? "1" : "0"}>
+        {quittung ? (
+          <p className="ibx-txt ibx-ev-txt" data-testid="postfach-brief-quittung">
+            <b>{quittung.titel}.</b> {quittung.text?.[0]}
+          </p>
+        ) : null}
         {(eintrag.text ?? []).map((absatz) => (
           <p key={absatz} className="ibx-txt ibx-ev-txt" data-testid="postfach-brief-text">
             <SpielerNamenText text={offen ? textVorDerWahl(absatz) : absatz} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
@@ -421,7 +429,7 @@ export default function EreignisBrief({
             </div>
             <div className="ibx-fk">
               <span>Das merkt sich</span>
-              <small>{merktText(eintrag)}</small>
+              <small>{merktText(eintrag, quittung?.text?.[0])}</small>
             </div>
             <div className="ibx-fk">
               <span>Wer es sieht</span>
