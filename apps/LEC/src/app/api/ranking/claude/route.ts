@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { deleteDoc, getDoc, listCollection, RankingStoreError, setDoc, updateDoc } from "@/lib/ranking/store";
 import { steamIdAus } from "@/lib/ranking/forecast";
-import { BIBLIOTHEK_PFAD } from "@/lib/ranking/bibliothek";
+import { BIBLIOTHEK_PFAD, RAMONA_BIB_PFAD } from "@/lib/ranking/bibliothek";
 import { abendeAnwenden, CHAT_WISSEN_PFAD, chatWissenAnwenden, claudePatch, exportSpiel, MAX_UPDATES, tokenGleich, ZUGANG_PFAD } from "@/lib/ranking/zugang";
 
 export const runtime = "nodejs";
@@ -29,7 +29,7 @@ const NICHT_DA = () => NextResponse.json({ error: "Link ungültig oder abgeschal
 
 export async function GET(req: NextRequest) {
   if (!(await pruefe(req))) return NICHT_DA();
-  const [spiele, profil, forecast, koop, chatWissen, bib, abende] = await Promise.all([
+  const [spiele, profil, forecast, koop, chatWissen, bib, abende, bibR] = await Promise.all([
     listCollection(prisma, "spiele", { limit: 5000 }),
     getDoc(prisma, "meta/profil"),
     listCollection(prisma, "forecast", { limit: 5000 }),
@@ -37,6 +37,7 @@ export async function GET(req: NextRequest) {
     getDoc(prisma, CHAT_WISSEN_PFAD),
     getDoc(prisma, BIBLIOTHEK_PFAD),
     listCollection(prisma, "abende", { limit: 300 }),
+    getDoc(prisma, RAMONA_BIB_PFAD),
   ]);
   const p = profil?.data ?? {};
   return NextResponse.json({
@@ -50,6 +51,8 @@ export async function GET(req: NextRequest) {
     chatWissen: chatWissen?.data.eintraege ?? [],
     /** Chris' echte Steam-Bibliothek: spiele = [appid, Name, Minuten gespielt, zuletzt gespielt]. Vor jedem Tipp prüfen. */
     bibliothek: bib ? { stand: bib.data.stand ?? null, status: bib.data.status ?? null, anzahl: bib.data.anzahl ?? 0, spiele: bib.data.spiele ?? [] } : null,
+    /** Ramonas Steam-Bibliothek, gleiches Format; null, solange ihr Profil nicht hinterlegt ist. Nur für Koop-Tipps, nie ins Ranking. */
+    bibliothekRamona: bibR ? { stand: bibR.data.stand ?? null, status: bibR.data.status ?? null, anzahl: bibR.data.anzahl ?? 0, spiele: bibR.data.spiele ?? [] } : null,
     /** Spieleabende (geplant, gespielt, verworfen) mit Vorbereitung und Urteil danach. */
     abende: abende.map((d) => ({ id: d.id, ...d.data })),
   });
