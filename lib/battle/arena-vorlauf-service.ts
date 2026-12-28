@@ -1284,7 +1284,7 @@ export type ArenaVorlaufOptions = {
 
 /**
  * Rechnet ein Vorlauf zuerst im Node-Runner (Chromium nur als Rueckfall)? Gilt fuer den
- * Hintergrund-Vorlauf UND den wartenden Vorlauf (Messlaeufe, Admin-Simulation). Wer Runner injiziert
+ * Hintergrund-Vorlauf und, mit `OLY_ARENA_WARTEND_NODE=1`, den wartenden Vorlauf (Messlaeufe). Wer Runner injiziert
  * (Tests, Messskripte), behaelt genau seinen Weg. Rueckweg: `OLY_ARENA_VORLAUF_RUNNER=chromium`.
  */
 function darfNodeZuerst(options: ArenaVorlaufOptions): boolean {
@@ -1447,7 +1447,8 @@ export async function stelleArenaVorlaufSicher(
     bahnPodDisciplineIds: anwendbarkeit.bahnPodDisciplineIds,
     runBahnPodFixturesImpl: options.runBahnPodFixturesImpl,
     runBahnPodFixturesOptions: options.runBahnPodFixturesOptions,
-    nodeZuerst: darfNodeZuerst(options),
+    // Nur auf Wunsch (Messlaeufe): ohne den Schalter bleibt der wartende Vorlauf beim Chromium-Runner.
+    nodeZuerst: process.env.OLY_ARENA_WARTEND_NODE === "1" && darfNodeZuerst(options),
   });
   return { applicable: true, status: record?.status ?? null, record };
 }

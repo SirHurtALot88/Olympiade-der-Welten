@@ -29,8 +29,9 @@ import { loadEnvConfig } from "@next/env";
 import { ladeServerSchalter, uebernimmServerSchalter } from "./server-schalter";
 
 loadEnvConfig(process.cwd());
-// TEMPO (28.12.): beide Ligen eines Spieltags gleichzeitig rechnen. Nur im Messlauf; der Server laesst den Schalter aus (Speicher).
-// Seriell: `OLY_ARENA_TIER_PARALLEL=0` voranstellen. Die Ergebnisse sind dieselben, jede Partie hat ihre eigene Saat.
+// TEMPO (28.12.): den Arena-Vorlauf in Node statt Chromium rechnen und beide Ligen eines Spieltags gleichzeitig. Nur im Messlauf;
+// der Server laesst beides, wie es ist. Alter Weg: `OLY_ARENA_WARTEND_NODE=0 OLY_ARENA_TIER_PARALLEL=0` voranstellen.
+process.env.OLY_ARENA_WARTEND_NODE ??= "1";
 process.env.OLY_ARENA_TIER_PARALLEL ??= "1";
 for (const a of uebernimmServerSchalter(process.env, ladeServerSchalter())) {
   console.warn(`ACHTUNG, anders als auf dem Server: ${a.name}=${a.lauf} (Server: ${a.server})`);
