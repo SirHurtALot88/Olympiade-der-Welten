@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abendEintrag, abendeAnwenden, chatWissenAnwenden, chatWissenEintrag, claudePatch, exportSpiel, neuerToken, tokenGleich } from "./zugang";
+import { koopStartAnwenden, koopStartEintrag, fcPruefungAnwenden, fcPruefungEintrag, abendEintrag, abendeAnwenden, chatWissenAnwenden, chatWissenEintrag, claudePatch, exportSpiel, neuerToken, tokenGleich } from "./zugang";
 
 describe("Game-Ranking: Claude-Link", () => {
   it("lässt über den Link nur Claude-Felder durch", () => {
@@ -90,5 +90,24 @@ describe("Spieleabende", () => {
   it("wendet upsert und entfernen an", () => {
     expect(abendeAnwenden({ upsert: [{ id: "a", spiel: "S" }, { nope: 1 }], entfernen: ["b", 5] })).toMatchObject({ upsert: [{ id: "a" }], entfernen: ["b"] });
     expect(abendeAnwenden({})).toBeNull();
+  });
+});
+
+describe("Forecast-Prüfung", () => {
+  it("klemmt den Wert und verwirft ohne appid", () => {
+    expect(fcPruefungEintrag({ appid: 5, delta: -99, punkte: [{ k: "zaeh", urteil: "minus", warum: "x" }, { urteil: "plus" }] })).toMatchObject({ appid: 5, delta: -20, punkte: [{ k: "zaeh", urteil: "minus" }] });
+    expect(fcPruefungEintrag({ appid: 5, delta: 50 })).toMatchObject({ delta: 10 });
+    expect(fcPruefungEintrag({ delta: 1 })).toBeNull();
+    expect(fcPruefungAnwenden({ upsert: [{ appid: 1, delta: 2 }, { nope: 1 }] })?.upsert).toHaveLength(1);
+    expect(fcPruefungAnwenden({})).toBeNull();
+  });
+});
+
+describe("Koop-Startpaket", () => {
+  it("braucht appid und Figur oder Vorbereitung und klemmt Minuten", () => {
+    expect(koopStartEintrag({ appid: 9, figur: "Slasher", minuten: 999 })).toMatchObject({ appid: 9, figur: "Slasher", minuten: 240 });
+    expect(koopStartEintrag({ appid: 9 })).toBeNull();
+    expect(koopStartEintrag({ figur: "x" })).toBeNull();
+    expect(koopStartAnwenden({ upsert: [{ appid: 1, vorbereitung: "Tutorial" }, {}] })?.upsert).toHaveLength(1);
   });
 });
