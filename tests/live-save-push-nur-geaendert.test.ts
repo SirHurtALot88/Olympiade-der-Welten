@@ -3,7 +3,7 @@
  * scheitert der Push, muss der nächste Lauf es erneut versuchen. Geprüft mit echtem git und einem Docker-Ersatz.
  */
 import { execFileSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -89,5 +89,67 @@ describe("Live-Save-Push nur bei Änderung", () => {
     const ausgabe = lauf({ OLY_LIVE_SAVE_LEBENSZEICHEN_SEK: "0" });
     expect(ausgabe).toContain("nur Lebenszeichen");
     expect(fernInhalt()).toBe("tag 1");
+  });
+});
+
+describe("Tagesfassungen", () => {
+  // Echte SQLite-Datei mit `saves`-Tabelle; `inhalt` unterscheidet die Fassungen.
+  const datenbank = (inhalt: string) => {
+    rmSync(join(ordner, "live.sqlite"), { force: true });
+    execFileSync("python3", [
+      "-I",
+      "-c",
+      "import sqlite3,sys\ndb=sqlite3.connect(sys.argv[1]);db.execute('create table saves(x)');db.execute('insert into saves values (?)',(sys.argv[2],));db.commit()",
+      join(ordner, "live.sqlite"),
+      inhalt,
+    ]);
+  };
+  const tage = () => git(fern, "for-each-ref", "--format=%(refname)", "refs/save-tage").split("\n").filter(Boolean);
+  const inhalt = (ref: string) => git(fern, "rev-parse", `${ref}:data/online-saves/hetzner-live.sqlite.gz`);
+  const heute = () => execFileSync("date", ["+%F"], { encoding: "utf8", env: { ...process.env, TZ: "Europe/Berlin" } }).trim();
+  // Eine vorhandene Fassung eines frueheren Tages vortaeuschen.
+  const alteFassung = (tag: string) => git(fern, "update-ref", `refs/save-tage/${tag}`, "refs/heads/live-save");
+
+  it("legt die erste Fassung des Tages ab und überschreibt sie am selben Tag nicht", () => {
+    datenbank("morgens");
+    lauf();
+    expect(tage()).toEqual([`refs/save-tage/${heute()}`]);
+    const erste = inhalt(tage()[0]!);
+    datenbank("abends");
+    rmSync(join(ordner, "stand-tage")); // auch ohne Merkdatei bleibt die vorhandene Fassung
+    lauf();
+    expect(inhalt(tage()[0]!)).toBe(erste);
+    expect(inhalt("refs/heads/live-save")).not.toBe(erste);
+  });
+
+  it("behält die letzten 7 Tage und löscht nur Älteres, nie live-save", () => {
+    spielstand("vorher");
+    lauf();
+    for (let t = 1; t <= 8; t++) alteFassung(`2000-01-0${t}`);
+    datenbank("neu");
+    lauf();
+    expect(tage()).toEqual([...[3, 4, 5, 6, 7, 8].map((t) => `refs/save-tage/2000-01-0${t}`), `refs/save-tage/${heute()}`]);
+    expect(fernCommit()).toBeTruthy();
+  });
+
+  it("ein beschädigter oder leerer Stand erzeugt keine Fassung und verdrängt keine gute", () => {
+    spielstand("vorher");
+    lauf();
+    for (let t = 1; t <= 7; t++) alteFassung(`2000-01-0${t}`);
+    spielstand("kaputt");
+    lauf();
+    expect(fernInhalt()).toBe("kaputt");
+    expect(tage()).toHaveLength(7);
+    expect(tage()).toContain("refs/save-tage/2000-01-01");
+  });
+
+  it("ohne Änderung seit der letzten Fassung entsteht an neuen Tagen keine weitere", () => {
+    datenbank("ruhig");
+    lauf();
+    const [, baum] = readFileSync(join(ordner, "stand-tage"), "utf8").trim().split(" ");
+    writeFileSync(join(ordner, "stand-tage"), `2000-01-01 ${baum}\n`);
+    git(fern, "update-ref", "-d", `refs/save-tage/${heute()}`);
+    lauf({ OLY_LIVE_SAVE_LEBENSZEICHEN_SEK: "0" });
+    expect(tage()).toEqual([]);
   });
 });
