@@ -1,5 +1,6 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
 import { stempleGeldLuecken } from "@/lib/resolve/geld-luecken";
+import { stempleKaufMitAbfindung } from "@/lib/resolve/kauf-mit-abfindung";
 import { zahleAuslandRueckfluss } from "@/lib/schatten/schatten-spielstand";
 import { vorstandAusgleichDerSaison } from "@/lib/sponsors/geld-luecken-vorstand";
 import { ensureNulaOnProjectSuicide } from "@/lib/foundation/ensure-nula-on-project-suicide";
@@ -1045,7 +1046,7 @@ function buildNextSeasonGameState(
     save.saveId,
     ergaenzeLebenslaeufe(
       save.saveId,
-      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(zahleAuslandRueckfluss(stempleGeldLuecken(stempleGeldPlanKosten(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab))))), { kaderVorher, nebenkostenVorher, vorstandAusgleichVorher })))),
+      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(zahleAuslandRueckfluss(stempleKaufMitAbfindung(stempleGeldLuecken(stempleGeldPlanKosten(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab)))))), { kaderVorher, nebenkostenVorher, vorstandAusgleichVorher })))),
     ),
   );
 

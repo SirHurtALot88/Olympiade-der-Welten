@@ -38,6 +38,10 @@ import {
   laufzeitFuerKlub,
   poolAbgabe,
   merkeOhneGegenueber,
+  kaufAbfindungWirkt,
+  abgabeKosten,
+  abgabeLohnt,
+  findeKaeuferFuerErsetzten,
   runde,
   saatAus,
   summeBesteSechs,
@@ -84,12 +88,14 @@ function istStark(k: SchattenTeam["k"]): boolean {
 
 /** Die Sicht eines Klubs auf seinen eigenen Kader, einmal gerechnet und fuer viele Kaufpruefungen benutzt (der Handel prueft Tausende). */
 export type KaeuferSicht = {
+  /** KAUF_MIT_ABFINDUNG: findet sich fuer diesen eigenen Spieler ein Kaeufer (dann keine Abfindung)? Ohne Angabe wird mit Aufloesung gerechnet. */
+  verkaeuflich?: (playerId: string) => boolean;
   team: SchattenTeam;
   kappe: number;
   einnahmen: number;
   gehaltAlle: number;
   /** Kader nach Marktwert aufsteigend, mit dem Vertragsgehalt. */
-  aufsteigend: Array<{ p: string; mw: number; g: number; fest?: 1 }>;
+  aufsteigend: Array<{ p: string; mw: number; g: number; e: number; fest?: 1 }>;
   voll: boolean;
   stark: boolean;
   /** Durchschnitt je Top-6-Platz ohne Abgang. */
@@ -100,7 +106,7 @@ export type KaeuferSicht = {
 
 export function bereiteKaeufer(input: { team: SchattenTeam; stamm: TeamStammKurz; mwVon: (id: string) => number | undefined; unserBestes6: number; bremse?: SchattenBremseModus; /** Stempel `auslandBuchung`: Plan-Einnahmen aus dem Sponsor-Topf statt der freien Formel. */ einnahmenPlan?: number; /** Stempel `auslandMarkt`. */ markt?: boolean }): KaeuferSicht {
   const { team, stamm } = input;
-  const aufsteigend = team.spieler.map((v) => ({ p: v.p, mw: input.mwVon(v.p) ?? 0, g: v.g, ...(v.fest ? { fest: v.fest } : {}) })).sort((a, b) => a.mw - b.mw);
+  const aufsteigend = team.spieler.map((v) => ({ p: v.p, mw: input.mwVon(v.p) ?? 0, g: v.g, e: v.e, ...(v.fest ? { fest: v.fest } : {}) })).sort((a, b) => a.mw - b.mw);
   const kappe = kappeVon(stamm, input.unserBestes6, input.bremse);
   const mws = aufsteigend.map((v) => v.mw);
   return {
@@ -153,10 +159,18 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
       letzterGrund = "passung";
       continue;
     }
+    // KAUF_MIT_ABFINDUNG: wird der Abgegebene aufgeloest (kein Kaeufer), zaehlt die Abfindung zum Preis und der Neue muss sie wert sein.
+    const abgang = index == null ? null : aufsteigend[index]!;
+    const abfindung = abgang && !sicht.verkaeuflich?.(abgang.p) ? abgabeKosten(abgang) : 0;
+    if (abgang && !abgabeLohnt(mwNeu, abgang.mw, abfindung)) {
+      letzterGrund = "kasse";
+      continue;
+    }
+    const gesamtPreis = preis + abfindung;
     const gehaltSumme = sicht.gehaltAlle - (index == null ? 0 : aufsteigend[index]!.g) + gehaltNeu;
     // GEHALT_PUFFER: ein Kauf mit Abloese wird nur noch daran gemessen, ob Abloese und Mehrgehalt dieses Jahres aus dem Geld ueber der Ruecklage kommen.
     if (gehaltPufferWirkt()) {
-      if (!pufferTraegtKauf(kaufKasse(team, sicht.einnahmen), gehaltSumme, preis, sicht.einnahmen, gmReserve(team))) {
+      if (!pufferTraegtKauf(kaufKasse(team, sicht.einnahmen), gehaltSumme, gesamtPreis, sicht.einnahmen, gmReserve(team))) {
         letzterGrund = gehaltSumme > GEHALT_ANTEIL_MAX * sicht.einnahmen ? "gehalt" : "kasse";
         continue;
       }
@@ -169,7 +183,7 @@ export function pruefeKaufMitSicht(sicht: KaeuferSicht, mwNeu: number, preis: nu
     const ruecklage = RUECKLAGE_ANTEIL * gmReserve(team) * gehaltSumme;
     const kasse = kaufKasse(team, sicht.einnahmen);
     const frei = Math.max(0, kasse - ruecklage);
-    if (kasse - preis < ruecklage || preis > AUSLAND_KASSE_ANTEIL_MAX * (1 + GM_MUT.kasseJeKauf * gmMut(team)) * frei) {
+    if (kasse - gesamtPreis < ruecklage || gesamtPreis > AUSLAND_KASSE_ANTEIL_MAX * (1 + GM_MUT.kasseJeKauf * gmMut(team)) * frei) {
       letzterGrund = "kasse";
       continue;
     }
@@ -325,6 +339,21 @@ export function schattenHandelsrunde(input: {
   let kaeufe = 0;
   let volumen = 0;
 
+  /** KAUF_MIT_ABFINDUNG: findet sich fuer den Abgegebenen ein Kaeufer? Je Pruefung eines Kaeufers einmal gerechnet (dieselbe Suche wie beim Vollzug). */
+  const verkaeuflichFuer = (team: SchattenTeam): ((playerId: string) => boolean) | undefined => {
+    if (input.buchung !== "neu" || !kaufAbfindungWirkt()) return undefined;
+    const gemerkt = new Map<string, boolean>();
+    return (playerId) => {
+      let ja = gemerkt.get(playerId);
+      if (ja === undefined) {
+        const vertrag = team.spieler.find((v) => v.p === playerId);
+        ja = vertrag !== undefined && findeKaeuferFuerErsetzten({ teams, stammVon, verkaeufer: team, vertrag, mw, einPlan: (id) => planBuch.get(id), saison: input.saison, rng, bremse: input.bremse }) !== null;
+        gemerkt.set(playerId, ja);
+      }
+      return ja;
+    };
+  };
+
   type Kauf = { verkaeufer: SchattenTeam; vertragIndex: number; mw: number; preis: number; ersetzt: string | null; gehalt?: number };
   const vollziehe = (kaeufer: SchattenTeam, b: Kauf): void => {
     const spielerId = b.verkaeufer.spieler[b.vertragIndex]!.p;
@@ -380,6 +409,7 @@ export function schattenHandelsrunde(input: {
       const schwaechster = mehr && kaeufer.spieler.length >= MW_PARAMETER.auslandNurBesserAb ? Math.min(...kaeufer.spieler.map((v) => mw(v.p))) : 0;
       const faktor = HANDEL_PREIS_FAKTOR[kaeufer.k];
       const sicht = bereiteKaeufer({ team: kaeufer, stamm, mwVon: input.mwVon, unserBestes6: input.unserBestes6, bremse: input.bremse, einnahmenPlan: planBuch.get(kaeufer.id), markt: input.markt });
+      sicht.verkaeuflich = verkaeuflichFuer(kaeufer);
       let beste: { verkaeufer: SchattenTeam; vertragIndex: number; mw: number; preis: number; ersetzt: string | null; gehalt?: number } | null = null;
       for (const verkaeufer of teams) {
         if (verkaeufer.id === kaeufer.id || (verkauft.get(verkaeufer.id) ?? 0) >= verkaeufeJeKlub || verkaeufer.spieler.length - 1 < Math.max(mehr ? MW_PARAMETER.mindestKader : KADER_MIN_UEBERSTAERKE, input.abgabeMindestKader ?? 0)) continue;
@@ -434,6 +464,7 @@ export function schattenHandelsrunde(input: {
         if (wert <= 0 || preis < (wert >= top6Grenze && vertrag.e > input.saison ? HANDEL_VERKAUF_MIN_TOP6 : HANDEL_VERKAUF_MIN_REST) * wert) return false;
         const gehalt = input.markt ? angebotsGehaltBeimWechsel({ ueblich: landLohnWirkt() ? gehaltZiel(wert, team.k, spielerId) : (input.forderungVon?.(spielerId) ?? gehaltZiel(wert, team.k)), gehaltJetzt: vertrag.g, ausnahme: wechselAusnahme({ gehaltJetzt: vertrag.g, mw: wert }) }) : undefined;
         const sicht = bereiteKaeufer({ team, stamm, mwVon: input.mwVon, unserBestes6: input.unserBestes6, bremse: input.bremse, einnahmenPlan: planBuch.get(team.id), markt: input.markt });
+        sicht.verkaeuflich = verkaeuflichFuer(team);
         const pruefung = pruefeKaufMitSicht(sicht, wert, preis, gehalt, spielerId, true);
         if (!pruefung.ok || (pruefung.ersetzt && gekauft.has(pruefung.ersetzt))) return false;
         vollziehe(team, { verkaeufer, vertragIndex: index, mw: wert, preis, ersetzt: pruefung.ersetzt, gehalt });
