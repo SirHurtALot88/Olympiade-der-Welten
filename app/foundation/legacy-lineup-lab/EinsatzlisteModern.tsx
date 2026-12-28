@@ -65,6 +65,7 @@ import { ANWEISUNGEN, ANWEISUNG_DISZIPLINEN } from "@/lib/lineups/anweisungen";
 import { halbiertAmSpieltag, verletztHinweis, verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { ReiseZeile } from "@/app/foundation/legacy-lineup-lab/ReiseZeile";
 import { DERBY_ANSAGE, derbyGegnerAm } from "@/lib/rivalries/derby";
 import { klickAuswahl, NICHTS_GEWAEHLT, type Auswahl, type AuswahlKlick } from "@/lib/lineups/einsatzliste-auswahl";
 import { KAPITAEN_ANZEIGE_TEXT, kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
@@ -2550,6 +2551,10 @@ export default function EinsatzlisteModern(props: Props) {
           </>
         }
       />
+
+      {gs != null && context.saveId ? (
+        <ReiseZeile gameState={gs} saveId={context.saveId} teamId={context.team.id} matchdayId={context.matchday.id} gesperrt={!kannBedienen} />
+      ) : null}
 
       <div className="elm-work">
         {/* ------------ Kader ------------ */}

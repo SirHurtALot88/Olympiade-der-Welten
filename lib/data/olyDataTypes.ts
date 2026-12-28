@@ -7062,6 +7062,8 @@ export type SeasonState = {
    */
   /** LORE_BEZIEHUNGEN (23.12., lib/resolve/lore-beziehungen-regel.ts): einmalige Marke, dass die Startbeziehungen aus der Lore gebucht sind. */
   loreBeziehungen?: { seasonId: string | null; nachgetragen: boolean; quellen: string[] } | null;
+  /** AUSWÄRTSREISEN (28.12., lib/reisen/, Teil `reisen`): eigene Wahlen, gebuchte Fahrten und Rückzahlungen aus dem Reisetopf. */
+  reisen?: ReisenStand | null;
   spielerBeziehungen?: { version: 1; von: Record<string, Record<string, { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number }>>; gebucht?: string[] } | null;
   /** SCHIRI_REGEL (15.12., lib/resolve/schiri-regel.ts): Wechselliste der laufenden Saison. */
   schiriRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
@@ -7982,4 +7984,11 @@ export type AssistentTeamStand = {
   woche?: AssistentWoche | null;
   /** Hinweise, die in der Kalenderwoche `wocheNr` beantwortet sind („So machen“ bzw. „Lass mal“). */
   ruht?: { seasonId: string; wocheNr: number; schluessel: string[] } | null;
+};
+
+/** Auswärtsreisen, kompakt: s Saison, m Spieltag, t Klub, g Gegner, km Entfernung, c Cent, st Stufe, l Liga. */
+export type ReisenStand = {
+  wahl?: Record<string, { immer?: "guenstig" | "normal" | "komfort"; spieltag?: Record<string, "guenstig" | "normal" | "komfort"> }>;
+  fahrten?: Array<{ s: string; m: string; t: string; g: string; km: number; c: number; st: "guenstig" | "normal" | "komfort"; l: string }>;
+  topf?: Array<{ s: string; m: string; t: string; c: number; spieltage: string[] }>;
 };

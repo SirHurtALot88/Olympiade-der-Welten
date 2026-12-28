@@ -102,6 +102,8 @@ const GRUPPE_VON_ART: Record<KontoauszugArt, GuvGruppeId> = {
   gebaeude_einnahme_spieltag: "arena",
   gebaeude_unterhalt_spieltag: "gebaeude",
   marketing_spieltag: "arena",
+  reisekosten: "sonstiges",
+  reisetopf: "sonstiges",
   scouting_auftrag_spieltag: "scouting",
   tickets_spieltag: "arena",
   dauerkarten: "arena",

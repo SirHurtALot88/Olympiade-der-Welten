@@ -41,8 +41,9 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "wechsel-am-tisch" = Wer weg will, verlangt bei der Verlaengerung mehr und der Tisch sagt es (W6, lib/morale/moral-verhalten.ts)
  *   "staerke" = Moral und Form zaehlen in der Arena mehr (M10, lib/morale/form-moral-modifikator.ts)
  *   "frust" = Frustausraster und Streit mit den eigenen Leuten, nur zusammen mit Dirty Sport (arena-engine/20-09, lib/morale/frust.ts)
+ *   "reisen" = Auswaertsfahrten kosten nach Entfernung, Reisetopf je Liga (lib/reisen/)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "reisen"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).
@@ -59,6 +60,7 @@ export const MENSCHEN_NACHRUESTBAR: readonly string[] = [
   "abschiedssaison", // Schritt 10b
   "legenden", // Schritt 10c
   "mentor", // Schritt 11
+  "reisen", // Heimat und Reisen, Schritt 3
 ];
 
 export type MenschenRegel = "alt" | "neu";

@@ -267,3 +267,20 @@ Nicht gebaut: „Er hat recht“-Antwort, Sündenbock-Verbindung, Wechselwunsch 
 ## Teil `zwei-ja` (28.12.)
 
 Wechsel und Verlängerung brauchen Ja von Spieler und Klub. Regeltext in `docs/regeln/zwei-ja.md`.
+
+## Teil `reisen` (Auswärtsreisen, 28.12.)
+
+Chris, 28.12.: „Reisen klein“. Schritt 3 von „Heimat, Reisen und die Pause“; Zahlen aus dem Konzept, ungemessen (`REISE` in
+`lib/reisen/reisen-kern.ts`). Fanfahrt und Trainingslager gehören nicht dazu.
+
+- **Kosten je Auswärtsspiel** (Liga 2): 0,06 C + 0,012 C je 100 Kartenpunkte, Liga 1 ×1,75; Entfernung aus `lib/welt/klub-heimat.ts`.
+  Spiele über Ligagrenzen (Playoff) fahren nicht mit.
+- **Wahl nur über 600 Punkte** (rund 4 bis 5 von 10 Auswärtsspielen): günstig ×0,6 und +3 Erschöpfung, normal +1, komfortabel ×1,6 und 0.
+  Ohne Wahl normal, nichts wird Pflicht; „immer so“ merkt die Wahl. Kurze Fahrten sind immer normal.
+- **Müdigkeit erst nach dem Spiel** und nur für Eingesetzte. Das Ergebnis des Tages bleibt gleich.
+- **Automatik** (KI und delegierte Einsatzliste, ohne eigene Wahl): Kasse unter 10 C günstig; ab 20 C und drei Eingesetzten mit
+  Erschöpfung ab 40 komfortabel; sonst normal.
+- **Reisetopf je Liga:** nach Spieltag 4, 8, 12, 16, 20 (und am letzten) fließt alles zurück, drei Viertel nach gefahrenem Weg, ein Viertel
+  zu gleichen Teilen. Je Liga auf den Cent null. Ist der Teil abgeschaltet, wird Bezahltes trotzdem beim nächsten Spieltag zurückgegeben.
+- **Anzeige:** eine Zeile in der Einsatzliste (nur auswärts), Zeilen „Auswärtsfahrten“ und „Reisetopf der Liga“ im Kontoauszug. Schreibweg
+  `POST /api/reisen`, Buchung `lib/season/menschen/reisen.ts`, Speicher `seasonState.reisen` (laufende und vorige Saison).

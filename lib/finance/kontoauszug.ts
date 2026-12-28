@@ -21,6 +21,7 @@ import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transfer
 import {
   apronText, baueSpielerNamen, baueTeamNamen, gebaeudeName, notfallKasseText, sponsorAuszahlungText, transferZeilenText,
 } from "@/lib/finance/kontoauszug-texte";
+import { REISE_STUFEN } from "@/lib/reisen/reisen-kern";
 
 const KLUB_NAMEN = new Map((schattenTeamsJson as { teams: Array<{ id: string; name: string }> }).teams.map((t) => [t.id, t.name]));
 const klubName = (id: string): string => KLUB_NAMEN.get(id) ?? "einen Auslandsklub";
@@ -68,6 +69,9 @@ export type KontoauszugArt =
   | "gebaeude_einnahme_spieltag"
   | "gebaeude_unterhalt_spieltag"
   | "marketing_spieltag"
+  /** Auswärtsfahrt (28.12., Teil `reisen`) und Rückzahlung aus dem Reisetopf der Liga; je Liga zusammen null. */
+  | "reisekosten"
+  | "reisetopf"
   /** Scouting-Aufträge (13.12.): Gebühr je Spieltag für jeden bezahlten Auftrag (der erste ist gratis). */
   | "scouting_auftrag_spieltag"
   | "tickets_spieltag"
@@ -464,6 +468,17 @@ function rechneKontoauszuege(gameState: GameState, seasonId?: string | null): Ma
         text: `${e.titel}: ${f.an}`, betrag: -f.betrag, zeit: null,
       });
     }
+  }
+
+  // 8c) AUSWAERTSREISEN: jede Fahrt und jede Rueckzahlung aus dem Reisetopf (einmal gebucht, hier aus `seasonState.reisen` gelesen).
+  for (const f of gameState.seasonState.reisen?.fahrten ?? []) {
+    add(f.t, {
+      seasonId: f.s, matchdayId: f.m, phase: "saison", art: "reisekosten", quelle: "reisen", zeit: null,
+      text: `Auswärtsfahrt zu ${teamName(f.g) ?? "ein Team"} (${REISE_STUFEN[f.st].label.toLowerCase()}, ${f.km} Punkte)`, betrag: -f.c / 100,
+    });
+  }
+  for (const t of gameState.seasonState.reisen?.topf ?? []) {
+    add(t.t, { seasonId: t.s, matchdayId: t.m, phase: "saison", art: "reisetopf", quelle: "reisen", zeit: null, text: "Rückzahlung aus dem Reisetopf der Liga", betrag: t.c / 100 });
   }
 
   const out = new Map<string, TeamKontoauszug>();
