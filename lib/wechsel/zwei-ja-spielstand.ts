@@ -33,6 +33,8 @@ export const ZWEI_JA_KLUB_NEIN = "zwei_ja_klub_nein";
 /** Startdraft: hier gilt das doppelte Ja nicht (Festlegung 28.12.). */
 export function imStartdraft(gameState: GameState): boolean {
   const draft = gameState.seasonState.ligaDraft;
+  // Der Rückweg-Blocklauf (`OLY_LIGA_DRAFT_MODUS=block`) hat keinen `ligaDraft`, er ist nur an `leagueSetupStatus` erkennbar.
+  if (gameState.seasonState.leagueSetupStatus === "in_progress") return true;
   return draft != null && draft.status !== "fertig";
 }
 
@@ -146,17 +148,18 @@ function rangIn(index: Index, teamId: string, playerId: string, staerke: number)
   return rang;
 }
 
-/** Gebuchte Spieltage seit dem letzten Abgang (10 je Saison als Maß); nie bei einem Klub = lange. */
+/** Gebuchte Spieltage seit dem letzten Abgang (Saisonlänge aus dem Spielplan); nie bei einem Klub = eine Saison. */
 function ohneKlubSeit(gameState: GameState, playerId: string): number {
   const eintraege = gameState.transferHistory ?? [];
+  const jeSaison = gameState.season.matchdayIds?.length || 20;
   for (let i = eintraege.length - 1; i >= 0; i--) {
     const e = eintraege[i]!;
     if (e.playerId !== playerId || e.toTeamId) continue;
     const saison = (id: string) => Number(/\d+/.exec(id)?.[0] ?? 0);
     const tag = (id: string | null | undefined) => Number(/\d+$/.exec(id ?? "")?.[0] ?? 0);
-    return Math.max(0, (saison(gameState.season.id) - saison(e.seasonId)) * 10 + tag(gameState.matchdayState?.matchdayId) - tag(e.matchdayId));
+    return Math.max(0, (saison(gameState.season.id) - saison(e.seasonId)) * jeSaison + tag(gameState.matchdayState?.matchdayId) - tag(e.matchdayId));
   }
-  return 10;
+  return jeSaison;
 }
 
 export type ZweiJaAngebot = {
@@ -172,18 +175,25 @@ export type ZweiJaAngebot = {
   verlaengerung?: boolean;
 };
 
-/** DAS WORT DES MANAGERS: gebrochene Zusagen und Abgänge deswegen kosten, eine gehaltene Zusage ohne Bruch bringt etwas. */
+/**
+ * DAS WORT DES MANAGERS: gehaltene gegen gebrochene Zusagen (samt Abgängen wegen Wortbruch) verrechnet, zwischen −1,5 und +1.
+ * Alles verblasst: diese Saison zählt voll, die vorige halb, ältere nicht mehr. „Neue werden teurer“, nicht „keiner kommt“.
+ */
 export function wortDesKlubs(gameState: GameState, teamId: string): number | null {
-  let gebrochen = 0;
-  let gehalten = 0;
+  const nummer = (id: string) => Number(/\d+/.exec(id)?.[0] ?? 0);
+  const jetzt = nummer(gameState.season.id);
+  const gewicht = (seasonId: string | null | undefined) => {
+    const her = seasonId ? jetzt - nummer(seasonId) : 0;
+    return her <= 0 ? 1 : her === 1 ? 0.5 : 0;
+  };
+  let netto = 0;
   for (const e of ereignisEintraege(gameState)) {
     if (e.teamId !== teamId) continue;
-    if (e.zusage?.status === "gebrochen") gebrochen += 1;
-    else if (e.zusage?.status === "gehalten") gehalten += 1;
+    if (e.zusage?.status === "gebrochen") netto -= gewicht(e.seasonId);
+    else if (e.zusage?.status === "gehalten") netto += gewicht(e.seasonId);
   }
-  gebrochen += (gameState.transferHistory ?? []).filter((h) => h.fromTeamId === teamId && h.abgang === "wort").length;
-  if (gebrochen > 0) return -Math.min(3, gebrochen);
-  return gehalten > 0 ? 1 : null;
+  for (const h of gameState.transferHistory ?? []) if (h.fromTeamId === teamId && h.abgang === "wort") netto -= gewicht(h.seasonId);
+  return netto === 0 ? null : Math.max(-1.5, Math.min(1, netto));
 }
 
 export function spielerFaktenAus(gameState: GameState, a: ZweiJaAngebot): SpielerFakten | null {

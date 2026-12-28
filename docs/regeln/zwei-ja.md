@@ -5,10 +5,10 @@ Teil `zwei-ja` im Stempel `seasonState.menschenRegel`, nur neue Spiele; Rückweg
 
 - Je Grund 0 bis 3 Balken dafür oder dagegen, mit Charakter gewichtet. Ergebnis Ja, Nein oder knapp; die 2 bis 3 stärksten Gründe als Satz.
   Balken und Sätze werden bei Bedarf gerechnet, nichts davon steht im Spielstand.
-- **Knapp** wird fest gezogen (Spieler, Klub, Saison, Gehalt): kein Neuwürfeln durch neu Klicken.
-- **Kein Ja nötig** im Startdraft, bei Festkonditionen, bei einer schon getroffenen Einigung (Zusage, vereinbartes Angebot).
-- **Spieler:** Geld, Einsätze, Rang im Kader, Ansehen (Top-Spieler gehen nicht zu schwachen Zweitligisten; Ausnahmen Heimatklub,
-  Karriereende, lange ohne Klub), Entwicklung, Bindung, Freunde, Neues, Stimmung, Heimat, ohne Klub.
+- **Knapp** wird fest gezogen (Spieler, Klub, Saison): kein Neuwürfeln durch neu Klicken.
+- **Kein Ja nötig** im Startdraft (auch im Rückweg `OLY_LIGA_DRAFT_MODUS=block`), bei Festkonditionen, bei einer schon getroffenen Einigung (Zusage, vereinbartes Angebot).
+- **Spieler:** Geld, Einsätze, Rang im Kader, Ansehen (Top-Spieler gehen nicht zu schwachen Zweitligisten; ganz aufgehoben nur bei Heimkehr zum
+  Karriereende (Heimatklub UND ab 32) oder langer Vereinslosigkeit; Heimatklub oder Karriereende allein mildern nur), Entwicklung, Bindung, Freunde, Neues, Stimmung, Heimat, ohne Klub.
 - **Klub:** Bedarf, Preis, Alter mal Laufzeit, Charakter, Umfeld (Freunde, Rivalen, früher da), Kartenakte, Lücke im Kader.
   Beim eigenen Spieler (Verlängerung) zählen Bedarf und Preis nicht, die rechnet die Verlängerung selbst.
 - **Menschen** sperrt die Klubseite nie. Spielerseite sperrt auch Menschen und sagt warum.
@@ -16,5 +16,6 @@ Teil `zwei-ja` im Stempel `seasonState.menschenRegel`, nur neue Spiele; Rückweg
   (-12 Beziehung mit jedem Mitspieler, verblasst).
 - **Markt darf nicht einfrieren:** Vertragslose werden mit der Zeit nachgiebiger, Klubs mit Kaderlücke sagen nie nein.
 - **Noch offen:** Wechsel zwischen zwei Auslandsklubs, der abgegebene Spieler beim KI-Tausch, Forderungen und Gespräche.
-- **Wort des Managers:** gebrochene Zusagen und Abgänge wegen Wortbruchs zählen gegen den Klub, eine gehaltene ohne Bruch dafür.
+- **Wort des Managers:** gehaltene gegen gebrochene Zusagen (samt Abgängen wegen Wortbruchs)
+  verrechnet, zwischen −1,5 und +1; diese Saison zählt voll, die vorige halb, ältere nicht mehr.
 - Probe am Spielstand: `OLY_APP_SQLITE_PATH=<Kopie> npx tsx scripts/probe-zwei-ja.ts`.

@@ -19,7 +19,7 @@ export const ZWEI_JA_ZAHLEN = {
   /** Topstar (Niveau-Rang in der Liga) gegen Klub am unteren Ende: fast immer Nein. */
   /** Bleiben ist der Normalfall: so viel Vorschuss hat der heutige Klub bei der Verlängerung. */
   gewohnheit: 1.5,
-  star: { niveauAb: 0.9, klubBis: 0.3, gewicht: 3 },
+  star: { niveauAb: 0.9, klubBis: 0.3, gewicht: 3, milde: 2 / 3 },
   /** So viele Spieltage ohne Klub machen ihn um 1 Waage-Punkt nachgiebiger (höchstens `maxNachlass`). */
   ohneKlub: { spieltageJePunkt: 2, maxNachlass: 6, grund: 1 },
   /** Klub unter seinem Mindestkader: so viel nachsichtiger (und nie „nein“). */
@@ -171,19 +171,21 @@ export function spielerGruende(f: SpielerFakten): Grund[] {
     add("rang", bleiben ? -2 : 1.5, schwer(w.RAM, 0.5), `Hier zieht ${f.ueberholtVon} an ihm vorbei, das will er ändern.`, `${f.ueberholtVon} bekommt mehr als er, obwohl er stärker ist.`);
   }
   if (!ohne(f.ansehenNeu) && !ohne(f.niveau)) {
-    const ausnahme = Boolean(f.heimatklub || f.karriereende) || (f.ohneKlubSeit ?? 0) >= 2 * ZWEI_JA_ZAHLEN.ohneKlub.spieltageJePunkt;
+    // Ganz aufgehoben nur bei Heimkehr zum Karriereende oder langer Vereinslosigkeit; eines der beiden allein mildert nur.
+    const ausnahme = Boolean(f.heimatklub && f.karriereende) || (f.ohneKlubSeit ?? 0) >= 2 * ZWEI_JA_ZAHLEN.ohneKlub.spieltageJePunkt;
     const abstand = f.ansehenNeu! - f.niveau!;
     const liga = f.ligaNeu === "liga2" ? " in der 2. Liga" : "";
+    const milde = !ausnahme && (f.heimatklub || f.karriereende) ? ZWEI_JA_ZAHLEN.star.milde : 1;
     const stern = f.niveau! >= ZWEI_JA_ZAHLEN.star.niveauAb && f.ansehenNeu! <= ZWEI_JA_ZAHLEN.star.klubBis;
     if (stern && !ausnahme) {
-      g.push({ id: "ansehen", balken: -3, gewicht: ZWEI_JA_ZAHLEN.star.gewicht, satz: `So ein kleiner Klub${liga} ist weit unter seinem Niveau.` });
+      g.push({ id: "ansehen", balken: -3 * milde, gewicht: ZWEI_JA_ZAHLEN.star.gewicht, satz: `So ein kleiner Klub${liga} ist weit unter seinem Niveau.` });
     } else {
       // Normale Spieler stört ein kleiner Klub nicht; nur Überragende messen sich am Ansehen.
       const roh = abstand >= 0.15 ? 2 : abstand >= -0.15 ? 0 : f.niveau! < 0.6 ? 0 : abstand >= -0.35 ? -1.5 : -3;
-      const balken = ausnahme ? Math.max(0, roh) : roh;
+      const balken = ausnahme ? Math.max(0, roh) : roh < 0 ? roh * milde : roh;
       // Beim Wechsel zählt auch der Schritt nach oben oder unten.
       const schritt = !bleiben && !ohne(f.ansehenJetzt) ? klemme((f.ansehenNeu! - f.ansehenJetzt!) * 4, -2, 2) : 0;
-      add("ansehen", balken + (ausnahme ? Math.max(0, schritt) : schritt), schwer(w.EHR), "Der Klub hat Ansehen und spielt oben mit.", `Der Klub${liga} ist kleiner als sein Anspruch.`);
+      add("ansehen", balken + (ausnahme ? Math.max(0, schritt) : schritt < 0 ? schritt * milde : schritt), schwer(w.EHR), "Der Klub hat Ansehen und spielt oben mit.", `Der Klub${liga} ist kleiner als sein Anspruch.`);
     }
   }
   if (jung && !ohne(f.trainingNeu)) {

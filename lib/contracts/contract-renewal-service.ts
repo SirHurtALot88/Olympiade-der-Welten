@@ -198,6 +198,8 @@ export type ContractRenewalPreviewRow = {
   canRenewEffective: boolean;
   /** Wuerde die KI ihn verlaengern, wenn nur die Kasse nicht im Weg stuende? (`kader_sicherung`) */
   willVerlaengern?: boolean;
+  /** ZWEI JA: der Spieler sagt nein. Gilt auch dann, wenn ihn nur die Kadersicherung halten wollte. */
+  spielerSagtNein?: boolean;
   decisionReason: string | null;
   marketValue: number | null;
   ovr: number | null;
@@ -1485,12 +1487,13 @@ function buildPreviewRow(input: {
   // FREIGEGEBEN: der Klub hat gesagt, er verlaengert nicht (auch der Mensch muss nicht mehr entscheiden).
   const freigegeben = istFreigegeben(save.gameState, entry);
   const wouldRenewVorZweiJa = !freigegeben && !laufzeitAbgelehnt && (vertragswertUrteil ?? wouldRenewHeuristic);
-  // ZWEI JA (28.12.): nur fuer echte Kandidaten gerechnet. Sagt Spieler oder Klub nein, wird nicht verlaengert.
+  // ZWEI JA (28.12.): nur fuer auslaufende KI-Vertraege gerechnet, auch ohne Kassendeckung (die Kadersicherung bucht sonst gegen ein Nein).
   const zweiJa =
-    wouldRenewVorZweiJa && canRenewEffective && tick.nextStatus === "out_of_contract" && controlMode === "ai"
+    !freigegeben && !laufzeitAbgelehnt && tick.nextStatus === "out_of_contract" && controlMode === "ai"
       ? pruefeZweiJa(save.gameState, { playerId: entry.playerId, teamId: entry.teamId, gehaltNeu: moraleAdjustedRenewalSalary, gehaltMarkt: negotiationPreview.expectedSalary, laufzeit: recommendedLength, verlaengerung: true })
       : null;
-  const zweiJaNein = zweiJa != null && (!zweiJa.spielerJa || !zweiJa.klubJa);
+  const spielerSagtNein = zweiJa != null && !zweiJa.spielerJa;
+  const zweiJaNein = wouldRenewVorZweiJa && zweiJa != null && (spielerSagtNein || !zweiJa.klubJa);
   const wouldRenew = wouldRenewVorZweiJa && !zweiJaNein;
   const recommendedAction =
     tick.nextStatus !== "out_of_contract"
@@ -1600,6 +1603,7 @@ function buildPreviewRow(input: {
     renewalBlockReason,
     canRenewEffective,
     willVerlaengern: wouldRenew,
+    spielerSagtNein,
     decisionReason,
     marketValue: roundMoney(marketValue),
     ovr: rating?.ovrNormalized ?? null,
@@ -1988,7 +1992,7 @@ export function computeSeasonEndContractTick(
       const verlaengertOhnehin =
         row?.controlMode === "ai" && row.recommendedAction === "renew" && (row.canRenewEffective ?? false) && !geplant && !nichtHaltbar.has(entry.id);
       const will = row?.morale?.contractIntent;
-      const verweigert = row?.renewalBlockReason === "freigegeben" || row?.renewalBlockReason === "laufzeit" || will === "refuses_extension" || will === "considering_exit";
+      const verweigert = row?.renewalBlockReason === "freigegeben" || row?.renewalBlockReason === "laufzeit" || row?.spielerSagtNein === true || will === "refuses_extension" || will === "considering_exit";
       const bleibt = !laeuftAus || row?.controlMode === "manual" || Boolean(verlaengertOhnehin);
       const angebot = laeuftAus && row?.controlMode === "ai" && !geplant && !verweigert ? row.renewalSalaryPreview ?? entry.salary : null;
       return {
@@ -2132,6 +2136,7 @@ export function computeSeasonEndContractTick(
         !verkaufGeplant &&
         releaseCount >= MAX_RELEASES_PER_TEAM_PER_TICK &&
         !badValue &&
+        !row.spielerSagtNein &&
         row.recommendedAction === "release"
       ) {
         const bridgeSalary = roundMoney(row.renewalSalaryPreview ?? entry.salary) ?? entry.salary;

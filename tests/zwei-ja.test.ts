@@ -164,7 +164,8 @@ describe("Wort des Managers", () => {
       }) as never;
     expect(wortDesKlubs(stand([]), "A")).toBeNull();
     expect(wortDesKlubs(stand(["gehalten"]), "A")).toBe(1);
-    expect(wortDesKlubs(stand(["gehalten", "gebrochen"]), "A")).toBe(-1);
+    expect(wortDesKlubs(stand(["gehalten", "gebrochen"]), "A")).toBeNull();
+    expect(wortDesKlubs(stand(["gebrochen", "gebrochen", "gebrochen"]), "A")).toBe(-1.5);
     expect(wortDesKlubs(stand([], "wort"), "A")).toBe(-1);
     expect(wortDesKlubs(stand(["gebrochen"]), "B")).toBeNull();
   });
