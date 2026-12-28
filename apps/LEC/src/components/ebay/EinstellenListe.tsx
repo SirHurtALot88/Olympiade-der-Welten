@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export interface EntwurfAnsicht {
   id: string;
@@ -205,7 +205,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
       </div>
       <div style={{ minWidth: 0 }}>
         <p className="bst-sub" style={{ margin: 0 }}>
-          {STATUS[e.status]} · {e.code} · {e.merkmale?.steuer?.topf ?? ""}
+          {e.status === "sendet" ? <b>Wird jetzt bei eBay eingestellt … (läuft im Hintergrund, du kannst weiterarbeiten)</b> : STATUS[e.status]} · {e.code} · {e.merkmale?.steuer?.topf ?? ""}
         </p>
         <label style={{ display: "block", marginTop: 6 }}>
           Titel ({titel.length}/80){" "}
@@ -427,6 +427,14 @@ export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offe
     setKorrInfo((k) => ({ ...k, [id]: r.meldung ?? (r.ok ? "Korrigiert." : "Nicht korrigiert.") }));
     setKorrBusy(null);
   };
+  // Eingestellt wird im Hintergrund: Karten mit Status „sendet“ werden alle 3 Sekunden einzeln nachgeladen (auch nach Seitenwechsel, weil der Status am Server steht).
+  const sendend = offen.filter((x) => x.status === "sendet").map((x) => x.id).join(",");
+  useEffect(() => {
+    if (!sendend) return;
+    const t = setInterval(() => sendend.split(",").forEach((id) => void neuLadenEin(id)), 3000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sendend]);
   const sichtbar = offen.filter((e) => !weg.has(e.id));
   const gewaehlt = sichtbar.filter((e) => auswahl.has(e.id));
 

@@ -23,7 +23,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return NextResponse.json(r, { status: r.ok ? 200 : 422 });
   }
   if (b?.aktion === "senden") {
-    const r = await sendeEntwurf(prisma, params.id, b.trotzdemNeu === true);
+    const r = await sendeEntwurf(prisma, params.id, b.trotzdemNeu === true, fetch, new Date(), true);
     return NextResponse.json(r, { status: r.ok ? 200 : 422 });
   }
   if (b?.aktion === "hinweise") {
