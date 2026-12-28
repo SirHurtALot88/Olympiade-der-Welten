@@ -102,25 +102,33 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
     const titel = String(r.titel);
     const auflage = auflageText(String(k.auflage ?? "1st"));
     const zustand = String(r.zustand);
-    const offen = await prisma.einstellEntwurf.findFirst({
-      where: { status: { in: ["entwurf", "geprueft", "fehler"] }, code: String(r.code), seltenheit: (r.seltenheit as string | null) ?? null, auflage, zustand, pack: Number(r.pack) },
-      select: { id: true, ebayBildUrl: true },
-    });
-    if (offen && k.fotoErsetzen && k.fotoBase64) {
-      if (offen.ebayBildUrl) {
-        out.push({ id: offen.id, code: k.code, status: "fehler", meldung: "Das Foto liegt schon bei eBay (Entwurf geprüft); nur Chris kann es noch ändern." });
+    if (k.fotoErsetzen) {
+      // Nur das Foto eines vorhandenen Entwurfs tauschen, nie einen neuen anlegen. Auch bei eingestellten (gesendet): dort ändert sich das Angebot bei eBay erst, wenn Chris die Korrektur auslöst.
+      const vorhanden = await prisma.einstellEntwurf.findFirst({
+        where: { status: { in: ["entwurf", "geprueft", "fehler", "gesendet"] }, code: String(r.code), seltenheit: (r.seltenheit as string | null) ?? null, auflage, zustand, pack: Number(r.pack) },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, status: true, ebayBildUrl: true },
+      });
+      if (!vorhanden || !k.fotoBase64) {
+        out.push({ code: k.code, status: "fehler", meldung: !vorhanden ? "Kein Entwurf mit diesen Angaben (Code, Seltenheit, Auflage, Zustand, Pack) gefunden; es wird nichts angelegt." : "fotoBase64 fehlt." });
         continue;
       }
       const neu = new Uint8Array(Buffer.from(k.fotoBase64, "base64"));
       if (neu.length > MAX_FOTO_BYTES) {
-        out.push({ id: offen.id, code: k.code, status: "fehler", meldung: "Foto zu groß (höchstens 4 MB, bitte auf etwa 1600 Pixel verkleinern)." });
+        out.push({ id: vorhanden.id, code: k.code, status: "fehler", meldung: "Foto zu groß (höchstens 4 MB, bitte auf etwa 1600 Pixel verkleinern)." });
         continue;
       }
-      // Nur solange noch kein eBay-Bild am Entwurf hängt.
-      await prisma.einstellEntwurf.updateMany({ where: { id: offen.id, ebayBildUrl: null }, data: { foto: neu, fotoMime: k.fotoMime ?? "image/jpeg" } });
-      out.push({ id: offen.id, code: k.code, status: "foto_ersetzt", meldung: "Nur das Foto wurde ersetzt." });
+      const data: { foto: Uint8Array<ArrayBuffer>; fotoMime: string; ebayBildUrl?: null; pruefStand?: null; status?: "entwurf" } = { foto: neu, fotoMime: k.fotoMime ?? "image/jpeg" };
+      // Geprüft mit schon hochgeladenem eBay-Bild: Bild verwerfen und neu prüfen lassen (das Prüfen lädt das neue Foto hoch).
+      if (vorhanden.status === "geprueft" && vorhanden.ebayBildUrl) Object.assign(data, { ebayBildUrl: null, pruefStand: null, status: "entwurf" });
+      await prisma.einstellEntwurf.update({ where: { id: vorhanden.id }, data });
+      out.push({ id: vorhanden.id, code: k.code, status: "foto_ersetzt", meldung: vorhanden.status === "gesendet" ? "Foto in LEC ersetzt; bei eBay noch nicht geändert." : data.status ? "Foto ersetzt, bitte neu prüfen." : "Nur das Foto wurde ersetzt." });
       continue;
     }
+    const offen = await prisma.einstellEntwurf.findFirst({
+      where: { status: { in: ["entwurf", "geprueft", "fehler"] }, code: String(r.code), seltenheit: (r.seltenheit as string | null) ?? null, auflage, zustand, pack: Number(r.pack) },
+      select: { id: true },
+    });
     if (offen) {
       out.push({ id: offen.id, code: k.code, status: "schon_offen", meldung: "Für diese Karte liegt schon ein offener Entwurf vor." });
       continue;
