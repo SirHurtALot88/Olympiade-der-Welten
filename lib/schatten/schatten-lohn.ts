@@ -4,6 +4,10 @@
  *
  * LOHN JE LAND (22.12., Stempel `auslandLohn`): reicht zusaetzlich unsere normale Gehaltsforderung und die Wunschlaufzeit jedes Spielers herein.
  */
+import { kaufMitAbfindungFuer } from "@/lib/resolve/kauf-mit-abfindung";
+import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
+import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
+import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { hatKlaresPotenzial } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { geldGebietWirktFuer, lohnGebietWirktFuer, lohnKlassenRelativFuer } from "@/lib/contracts/gehaltskurve";
@@ -90,6 +94,12 @@ function landLohnAus(gameState: GameState): LandLohn {
   };
 }
 
+/** KAUF_MIT_ABFINDUNG: was eine Aufloesung in diesem Spielstand kostet; `null` = die Kaufpruefung rechnet sie nicht mit (alt). */
+function kaufAbfindungFuer(gameState: GameState): { anteil: number; saison: number } | null {
+  if (kaufMitAbfindungFuer(gameState) !== "neu" || geldKreislaufFuer(gameState) !== "neu") return null;
+  return { anteil: abfindungAnteilFuer(gameState), saison: parseSeasonNumber(gameState.season.id) };
+}
+
 export function mitLohnKlassen<T>(gameState: GameState, arbeit: () => T): T {
   // LAUFZEIT-PLAN (Stempel `laufzeitPlan`): das Ausland waehlt Laufzeiten nach denselben Regeln wie unsere KI-Klubs.
   let spieler: Map<string, GameState["players"][number]> | null = null;
@@ -101,6 +111,6 @@ export function mitLohnKlassen<T>(gameState: GameState, arbeit: () => T): T {
       }
     : null;
   return mitSchattenLaufzeitPlan(info, () =>
-    mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null, kaderNachBedarfAktivFuer(gameState), auslandVolleKaderAktivFuer(gameState), auslandBesteFreieAktivFuer(gameState), lohnWachstumStufenFuer(gameState)),
+    mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null, kaderNachBedarfAktivFuer(gameState), auslandVolleKaderAktivFuer(gameState), auslandBesteFreieAktivFuer(gameState), lohnWachstumStufenFuer(gameState), kaufAbfindungFuer(gameState)),
   );
 }
