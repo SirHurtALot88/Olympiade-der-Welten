@@ -7682,12 +7682,11 @@ async function resolveCompareContext(params: AiNeedsPicksCompareParams): Promise
   }
 
   const persistence = createPersistenceService();
-  const bootstrapped = persistence.bootstrapSingleplayerSave();
   const requestedSave = params.saveId ? persistence.getSaveById(params.saveId) : null;
   if (params.saveId && !requestedSave) {
     throw new Error(`Requested save ${params.saveId} could not be resolved for AI needs/picks compare.`);
   }
-  const save = requestedSave ?? persistence.getActiveSave() ?? bootstrapped.save;
+  const save = requestedSave ?? persistence.getActiveSave() ?? persistence.bootstrapSingleplayerSave().save;
 
   if (!save) {
     throw new Error("SQLite save could not be loaded.");
