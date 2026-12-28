@@ -17,12 +17,14 @@
  * Spieler und Saison fest gewuerfelt (`altersZufall`). Der Pool waechst nicht mehr nur zu 2/3 (`POOL_ENTFALTUNG_ANTEIL` gilt nur bis "neu7"). Zuwachs = Entfaltung + Grundentwicklung, danach die
  * weiche Bremse; ein Minus der Grundentwicklung geht in den Abbau. Der Abbau der Kopfwerte und der weiche Boden stecken schon in `alterSaisonFuer` (Stufe "neu8").
  * Stempel `auslandEntwicklung` = "neu" (28.12., Chris: "die Regeln gelten fuer alle, auch im Ausland"): gleich alte, gleich begabte Spieler sollen sich im Ausland wie im Kader entwickeln.
- * Befund (5-Saisons-Lauf): das Ausland gewann in jedem Alter rund 5 Attributpunkte je Saison mehr. Zwei Angleichungen, nur fuer Auslandsklubs, unsere Kader unveraendert:
- *  - Training `trainingAuslandGleich` statt `welt.training` (geeicht am Kader);
+ * Befund (5-Saisons-Lauf): das Ausland gewann in jedem Alter rund 5 Attributpunkte je Saison mehr. Drei Angleichungen, nur fuer Auslandsklubs, unsere Kader unveraendert:
+ *  - Sockel und Training aus der Verteilung des Kaders (`auslandTraining`, je Spieler und Saison fest gezogen) statt `welt.training` plus Zufall, mal Wesenszuege wie im Kader;
+ *  - die Leistung mit derselben Guete wie im Kader (`gueteFaktor`), Rang nach den PPs der Auslandswertung in der Marktwert-Klasse (`auslandsGueten`);
  *  - der GRUNDABBAU der Kader (`grundAbbauSaison`: Grundabbau plus Marktwert-Druck, mit dem Alters-Fenster der Regel `kaderSymmetrie`) gilt auch dort.
  * Kein Nachregeln des Schnitts: die Welt darf wachsen und schrumpfen wie die Alterskurve es ergibt. Wer keinen Lebenslauf hat, bleibt unveraendert.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { getMarketValueBracketId } from "@/lib/foundation/player-rating-contract";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import { auslandEntwicklungFuer } from "@/lib/resolve/ausland-entwicklung";
 import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
@@ -30,7 +32,8 @@ import { kaderSymmetrieAktivFuer } from "@/lib/resolve/kader-symmetrie";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { wachstumsZielFuer } from "@/lib/resolve/wachstums-bremse";
 import { kurvenWeich } from "@/lib/training/wachstums-kurve";
-import { WACHSTUMS_FORMEL } from "@/lib/training/wachstums-formel";
+import { auslandTraining, gueteFaktor, WACHSTUMS_FORMEL } from "@/lib/training/wachstums-formel";
+import { buildTrainingTraitSignal } from "@/lib/training/trait-training-signal";
 import { wachstumsFaktorenFuer } from "@/lib/training/wachstums-formel-tag";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
@@ -83,6 +86,30 @@ export function auslandsEinsatzQuoten(gameState: Pick<GameState, "schattenWelt" 
   return aus;
 }
 
+/**
+ * Guete je Auslandsspieler wie im Kader (`gueteFaktor`): Rang in der eigenen Marktwert-Klasse, hier nach den PPs der Auslandswertung (dann Kennung). Leer ohne Wertung dieser Saison.
+ */
+export function auslandsGueten(gameState: Pick<GameState, "schattenWelt" | "season" | "players">, ausland: ReadonlySet<string>): ReadonlyMap<string, number> {
+  const w = gameState.schattenWelt?.wertung;
+  const aus = new Map<string, number>();
+  if (!w || w.saison !== parseSeasonNumber(gameState.season.id) || w.bisSpieltag < 1) return aus;
+  const pps = new Map(w.spieler.map((z) => [z[0], z[1]] as const));
+  const jeKlasse = new Map<number, Array<{ id: string; pp: number }>>();
+  for (const p of gameState.players) {
+    const pp = pps.get(p.id);
+    if (pp == null || !ausland.has(p.id)) continue;
+    const klasse = getMarketValueBracketId(p.marketValue);
+    const liste = jeKlasse.get(klasse);
+    if (liste) liste.push({ id: p.id, pp });
+    else jeKlasse.set(klasse, [{ id: p.id, pp }]);
+  }
+  for (const liste of jeKlasse.values()) {
+    liste.sort((a, b) => b.pp - a.pp || a.id.localeCompare(b.id));
+    for (const [i, z] of liste.entries()) aus.set(z.id, gueteFaktor(i + 1, liste.length));
+  }
+  return aus;
+}
+
 function zahl(wert: unknown): number | null {
   return typeof wert === "number" && Number.isFinite(wert) ? wert : null;
 }
@@ -95,6 +122,8 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
   // AUSLAND WIE BEI UNS (28.12.): Stempel `auslandEntwicklung`; ohne Wachstumsformel rechnet der alte Weg weiter.
   const gleichWieKader = auslandEntwicklungFuer(gameState) === "neu";
   const alterFenster = gleichWieKader && kaderSymmetrieAktivFuer(gameState);
+  const gueten = gleichWieKader ? auslandsGueten(gameState, ausland) : null;
+  const adminConfig = gameState.seasonState.adminBalancingConfig;
   const neueAttribute = new Map<string, Record<string, number>>();
   // LEIHE INS AUSLAND: wer erst im Winter ging, hat die Hinrunde bei uns trainiert; hier zaehlt nur der Rest der Saison.
   const spieltage = gameState.season.matchdayIds?.length || 1;
@@ -132,8 +161,15 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
       const faktoren = wachstumsFaktorenFuer(gameState, player, wert);
       const gleich = imAusland && gleichWieKader && faktoren != null;
       if (gleich) grundAbbau = grundAbbauSaison(gameState, player);
-      const klub = imAusland ? (gleich ? WACHSTUMS_FORMEL.trainingAuslandGleich : WACHSTUMS_FORMEL.welt.training) + WACHSTUMS_FORMEL.leistungVoll * Math.min(1, ((quoten.get(player.id) ?? EINSATZ_QUOTE_MITTEL) * 20) / WACHSTUMS_FORMEL.einsaetzeVoll) : 0;
-      const brutto = faktoren ? (WACHSTUMS_FORMEL.sockel + klub) * faktoren.gesamt + WACHSTUMS_FORMEL.welt.streuung * weltGrundZ(player.id, gameState.season.id) : entfaltung / skala + weltGrundNetto(player.id, gameState.season.id, luecke);
+      const einsatzAnteil = Math.min(1, ((quoten.get(player.id) ?? EINSATZ_QUOTE_MITTEL) * 20) / WACHSTUMS_FORMEL.einsaetzeVoll);
+      let klub = 0;
+      if (imAusland && gleich) {
+        const wesen = buildTrainingTraitSignal({ traitsPositive: player.traitsPositive, traitsNegative: player.traitsNegative, adminConfig }).trainingTraitMultiplier;
+        // Sockel steckt in der Verteilung.
+        klub = auslandTraining(altersZufall(player.id, gameState.season.id, "welt-training")) * wesen - WACHSTUMS_FORMEL.sockel + WACHSTUMS_FORMEL.leistungVoll * einsatzAnteil * (gueten?.get(player.id) ?? 1);
+      } else if (imAusland) klub = WACHSTUMS_FORMEL.welt.training + WACHSTUMS_FORMEL.leistungVoll * einsatzAnteil;
+      const zufall = gleich ? 0 : WACHSTUMS_FORMEL.welt.streuung * weltGrundZ(player.id, gameState.season.id);
+      const brutto = faktoren ? (WACHSTUMS_FORMEL.sockel + klub) * faktoren.gesamt + zufall : entfaltung / skala + weltGrundNetto(player.id, gameState.season.id, luecke);
       // Wachstumsbremse: ohne Team zaehlt der Spieler wie im Kader ohne Einsatz (nie schneller als dort), Ausland mit Wertung nach seiner Quote.
       const quote = imAusland ? (quoten.get(player.id) ?? EINSATZ_QUOTE_MITTEL) : WACHSTUMS_KURVE.foerderung.ohneTeam;
       const ziel = wachstumsZielFuer(gameState, { playerId: player.id, alter: s.alter, saisonStart: wert, quote });
