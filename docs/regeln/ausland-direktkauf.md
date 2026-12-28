@@ -50,8 +50,8 @@
   1,15-fach, und ab Platz 7 nach Marktwert nahm die KI jedes Angebot.
 - **Neu:** für Stammkräfte, Leistungsträger und die besten sechs nach Marktwert verlangt die KI (und ein delegiertes Team) vom Ausland mindestens denselben Preis wie von
   einem Liga-Klub (`verkaeuferPreis`), nie über die Obergrenze. Der Mindestkader gilt für alle Spieler wie in der Liga.
-- **Unverändert:** auslaufender Vertrag und Kasse im Minus (dann geht er wie bisher), gelistete, freigegebene und überzählige Spieler. Was das Ausland höchstens bietet
-  (Regel „Ausland zahlt höchstens den Marktwert“, `schatten-welt.md`), bleibt. Kein Verkaufsverbot, keine Quote.
+- **Unverändert:** auslaufender Vertrag und Kasse im Minus (dann geht er wie bisher), gelistete, freigegebene und überzählige Spieler. Für Stammspieler darf das Ausland seit
+  der Entscheidung vom 28.12. bis zum 1,6-Fachen bieten (`schatten-welt.md`), sonst bleibt sein Höchstgebot. Kein Verkaufsverbot, keine Quote.
 - Laufende Spiele schalten erst beim Saisonwechsel um; Rückweg `OLY_AUSLAND_PREIS_GLEICH=alt`.
 
 ## Noch nicht gebaut
