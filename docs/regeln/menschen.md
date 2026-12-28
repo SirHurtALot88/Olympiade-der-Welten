@@ -267,3 +267,7 @@ Nicht gebaut: „Er hat recht“-Antwort, Sündenbock-Verbindung, Wechselwunsch 
 ## Teil `zwei-ja` (28.12.)
 
 Wechsel und Verlängerung brauchen Ja von Spieler und Klub. Regeltext in `docs/regeln/zwei-ja.md`.
+
+## Das Herz spricht mit (Teil `herz`)
+
+Heimkehr zum Herzensklub, Treue und Wanderlust. Regeltext in `docs/regeln/herz.md`.

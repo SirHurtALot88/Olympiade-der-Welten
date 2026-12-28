@@ -1,6 +1,6 @@
 /**
  * MESSLAUF ZWEI JA (28.12.): Marktrunde (Verlängerungen und Verkäufe, dann Käufe) auf einer WEGWERF-KOPIE, mit oder ohne Teil "zwei-ja".
- * Nutzung: OLY_APP_SQLITE_PATH=<kopie> npx tsx scripts/probe-zwei-ja-markt.ts <mit|ohne>
+ * Nutzung: OLY_APP_SQLITE_PATH=<kopie> npx tsx scripts/probe-zwei-ja-markt.ts <mit|ohne> [herz]
  */
 import fs from "node:fs";
 
@@ -17,6 +17,7 @@ async function main() {
   const save = persistence.getActiveSave();
   if (!save) process.exit(2);
   const teile = mit ? ["beziehungen", "versprechen", "zwei-ja"] : ["beziehungen", "versprechen"];
+  if (process.argv[3] === "herz") teile.push("herz");
   // Lücken und auslaufende Verträge herstellen, damit es etwas zu kaufen und zu verlängern gibt: je Klub 3 weg, jeder dritte Vertrag läuft aus.
   const raus = new Set(save.gameState.teams.flatMap((t) => save.gameState.rosters.filter((r) => r.teamId === t.teamId).sort((a, b) => (a.salary ?? 0) - (b.salary ?? 0)).slice(0, 3).map((r) => r.id)));
   const rosters = save.gameState.rosters.filter((r) => !raus.has(r.id)).map((r, i) => (i % 3 === 0 ? { ...r, contractLength: 0 } : r));

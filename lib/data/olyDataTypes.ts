@@ -4386,6 +4386,8 @@ export type KiNachfass = {
 };
 
 export type TransferHistoryEntry = {
+  /** HERZ (lib/wechsel/herz.ts): Heimkehr zum Herzensklub, einmal je Karriere. */
+  heimkehr?: boolean;
   /** WORT_ZAEHLT: wichtigster Grund des Abgangs (lib/morale/abgangs-grund.ts). */
   abgang?: "wort" | "spielzeit" | "stimmung" | "geld" | "sportlich" | "vertragsende" | "angebot";
   id: string;

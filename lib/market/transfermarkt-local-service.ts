@@ -143,6 +143,7 @@ import {
 import { getTransfermarktTierFromPoints, type TransfermarktRatingTier } from "@/lib/market/transfermarkt-sheet-stats";
 import { ANGEBOT_QUELLE as ANGEBOT_TRANSFER_QUELLE } from "@/lib/market/angebot-lesen";
 import { verbucheNoGo, zweiJaFuerKauf } from "@/lib/wechsel/zwei-ja-spielstand";
+import { heimkehrMarke } from "@/lib/wechsel/herz";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
 import { computeTeamDisciplineRanks } from "@/lib/lineups/team-discipline-ranks";
 import { buildLegacyMatchdayReadiness, type LegacyMatchdayReadinessStatus } from "@/lib/lineups/legacy-matchday-readiness";
@@ -1394,6 +1395,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
     forderungAufschlagCacheSchluessel(forderungAufschlagKauf),
     draftForderung ? `df${draftForderung.grundGehalt}x${draftForderung.laufzeitFaktor}x${draftForderung.punkteFaktor}` : "-",
     nachlassKontext ? `gn${nachlassKontext.ruf ?? "x"}${nachlassKontext.alsForderung ? "k" : "m"}${nachlassKontext.erwarteterKader?.join(",") ?? ""}` : "-",
+    player && nachlassKontext?.herz ? `hz${nachlassKontext.herz(player)?.anteil ?? 0}` : "-",
     params.saveId ?? marketContext.save.saveId,
   ].join(":");
   let negotiationPreview = localNegotiationPreviewCache.get(negotiationCacheKey)?.value;
@@ -3662,6 +3664,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         transferType: "buy",
         fromTeamId: null,
         toTeamId: params.teamId,
+        ...heimkehrMarke(gameState, params.playerId, params.teamId),
         fee: purchasePrice,
         salary,
         ...(handgeldBetragFast > 0 ? { handgeld: handgeldBetragFast } : {}),
@@ -3814,6 +3817,7 @@ export function executeLocalTransfermarktBuy(eingabe: TransfermarktBuyParams): T
         transferType: "buy",
         fromTeamId: params.auslandKlubId ?? null,
         toTeamId: params.teamId,
+        ...heimkehrMarke(save.gameState, params.playerId, params.teamId),
         fee: preview.purchasePrice,
         salary: preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary,
         ...(handgeldBetragSlow > 0 ? { handgeld: handgeldBetragSlow } : {}),

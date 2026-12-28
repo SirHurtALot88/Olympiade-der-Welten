@@ -16,6 +16,7 @@ import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
 import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
+import { klubBuchVon } from "@/lib/klub/klub-buch";
 import { derbyGegnerAm } from "@/lib/rivalries/derby";
 import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensation";
 import { klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
@@ -474,6 +475,36 @@ function k06AlterKlub({ lage, eigene }: Umfeld): Kandidat[] {
   return [];
 }
 
+/** K14: Heimkehr zum Herzensklub (Teil `herz`, Marke an der Buchung). Nur Öffentliches: Klub und frühere Jahre. */
+function k14Heimkehr({ lage, eigene }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  return (gs.transferHistory ?? []).flatMap((t): Kandidat[] => {
+    if (!t.heimkehr || !t.toTeamId || t.seasonId !== gs.season.id || !eigene(t.toTeamId) || !lage.saison.klubs.has(t.toTeamId)) return [];
+    if (gs.season.matchdayIds.indexOf(t.matchdayId ?? "") + 1 !== lage.nr) return [];
+    const P = lage.saison.spieler(t.playerId);
+    if (!P) return [];
+    const K = klub(lage, t.toTeamId);
+    const jahre = klubBuchVon(gs)?.paare[t.playerId]?.[t.toTeamId]?.s ?? 0;
+    return [
+      {
+        z: "K14",
+        rubrik: "Heimkehr",
+        plaetze: ["A", "C", "E"],
+        punkte: 140,
+        ereignis: true,
+        pflicht: true,
+        klubs: [K.id],
+        spieler: [P.id],
+        baue: () => ({
+          titel: lage.w("K14t", [satz`${P.n} ist wieder da.`, satz`Heimkehr: ${P.n} unterschreibt bei ${K.dat}.`]),
+          text: [jahre > 1 ? satz`${P.n} kehrt zu ${K.dat} zurück. Dort hat ${P.erOderName} schon ${zahlwort(jahre)} Jahre gespielt.` : satz`${P.n} kehrt zu ${K.dat} zurück.`],
+          bild: P.bild,
+        }),
+      },
+    ];
+  });
+}
+
 /** K07: Freunde aus der Vorgeschichte, deren Klubs heute gegeneinander standen. */
 function k07Freunde({ lage, eigene }: Umfeld): Kandidat[] {
   for (const paar of startBeziehungPaare()) {
@@ -773,5 +804,5 @@ export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandida
   // Wer „schon wieder“ überrascht, steht in der Fortsetzung und nicht noch einmal als neue Sensation da.
   const schonErzaehlt = new Set(fortsetzung.flatMap((k) => k.spieler));
   const neu = [k01Sensation, k02Absturz].flatMap((f) => f(umfeld)).filter((k) => !k.spieler.some((id) => schonErzaehlt.has(id)));
-  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage, k10Managerwechsel, k11Derby, k12Verletzt, k13Zugang].flatMap((f) => f(umfeld))];
+  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage, k10Managerwechsel, k11Derby, k12Verletzt, k13Zugang, k14Heimkehr].flatMap((f) => f(umfeld))];
 }
