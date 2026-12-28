@@ -67,11 +67,13 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
   const [steuersatz, setSteuersatz] = useState(e.steuersatz);
   const [ek, setEk] = useState(e.ek != null ? String(e.ek).replace(".", ",") : "");
   const [trotzdem, setTrotzdem] = useState(false);
-  const [verknuepf, setVerknuepf] = useState<string>(e.verknuepfArtikelId ?? "");
+  // Nur bei eBay aktive Artikel sind Verknüpfungsziel (Chris 28.12.); ein älterer Entwurf mit inaktivem Ziel zeigt „neuer Artikel“.
+  const verknuepfStart = e.verknuepfArtikelId && e.schonDa.some((a) => a.id === e.verknuepfArtikelId && a.ebayAktiv === true) ? e.verknuepfArtikelId : "";
+  const [verknuepf, setVerknuepf] = useState<string>(verknuepfStart);
   const [bestaetigen, setBestaetigen] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(e.fehler);
   const [busy, setBusy] = useState(false);
-  const geaendert = titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || (verknuepf || null) !== e.verknuepfArtikelId || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
+  const geaendert = titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || verknuepf !== verknuepfStart || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
   const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true);
   const markiert = (f: string) => e.unsicher.includes(f);
   const unsichere = e.unsicher.map((f) => FELDNAMEN[f] ?? f);
@@ -220,10 +222,11 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
           <div className="bst-note">
             {aktivDa.length > 0
               ? `Gibt es schon, bei eBay aktiv: ${aktivDa.map((a) => `${a.titel} (Bestand ${a.bestand})`).join("; ")}. Besser die Menge am bestehenden Artikel erhöhen.`
-              : `Früher eingestellt, bei eBay aktuell nicht aktiv: ${e.schonDa.map((a) => `${a.titel} (${a.grund ?? "nicht aktiv"}, Bestand ${a.bestand})`).join("; ")}. Neu einstellen ist richtig.`}
+              : `Früher eingestellt, bei eBay aktuell nicht aktiv: ${e.schonDa.map((a) => `${a.titel} (${a.grund ?? "nicht aktiv"}, Bestand ${a.bestand})`).join("; ")}. Neu einstellen ist richtig, als neuer, eigener Artikel.`}
+            {aktivDa.length > 0 && (
             <div>
-              Verkäufe weiterführen am alten Artikel (gleiche SKU, neue eBay-Nummer wird dort hinterlegt):
-              {e.schonDa.map((a) => (
+              Verkäufe weiterführen am bestehenden Artikel (gleiche SKU, neue eBay-Nummer wird dort hinterlegt):
+              {aktivDa.map((a) => (
                 <label key={a.id} style={{ display: "block" }}>
                   <input type="radio" name={`v-${e.id}`} checked={verknuepf === a.id} onChange={() => setVerknuepf(a.id)} /> {a.titel} ({a.grund ?? "vorhanden"}, Bestand {a.bestand})
                 </label>
@@ -232,6 +235,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
                 <input type="radio" name={`v-${e.id}`} checked={verknuepf === ""} onChange={() => setVerknuepf("")} /> Neuer, eigener Artikel (keine Verknüpfung)
               </label>
             </div>
+            )}
             {aktivDa.length > 0 && (
             <label style={{ display: "block" }}>
               <input type="checkbox" checked={trotzdem} onChange={(ev) => setTrotzdem(ev.target.checked)} /> Trotzdem neues Angebot einstellen
