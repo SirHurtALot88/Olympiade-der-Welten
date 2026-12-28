@@ -11,7 +11,13 @@ import type {
 } from "@/lib/data/olyDataTypes";
 import { setzeFeierGesehen } from "@/lib/feier/feier-gesehen";
 import { setzeInboxGelesen } from "@/lib/foundation/inbox-gelesen";
-import { merkeListenUnveraendert, nachladeVersion, vergissNachladeVersionen } from "@/lib/foundation/nachlade-version";
+import {
+  leistungsStand,
+  merkeLeistungslistenUnveraendert,
+  merkeListenUnveraendert,
+  nachladeVersion,
+  vergissNachladeVersionen,
+} from "@/lib/foundation/nachlade-version";
 import { buildPlayerDirectorySlice } from "@/lib/foundation/player-directory-slice";
 import { buildSeasonRatingsSlice } from "@/lib/foundation/season-ratings-slice";
 import { setzeKartenMerker } from "@/lib/foundation/start-kalender/merker";
@@ -265,5 +271,56 @@ describe("nachladeVersion", () => {
     // Fremde Änderung nach eigenem Klick: ihre Version ist nie zugeordnet.
     merkeListenUnveraendert("s", 9, 10);
     expect(nachladeVersion("s", 11)).toBe(11);
+  });
+});
+
+describe("Aufstellung speichern: Wertungen und Spielerverzeichnis bleiben stehen", () => {
+  const stand = createGameState();
+  stand.seasonState.formCards = [
+    { id: "karte-plus", seasonId: SEASON_ID, teamId: "A-A", playerId: "p1", value: 8 },
+    { id: "karte-minus", seasonId: SEASON_ID, teamId: "A-A", playerId: "p1", value: -8 },
+  ] as never;
+  const mitAufstellung = structuredClone(stand);
+  mitAufstellung.seasonState.lineupDrafts = [
+    {
+      seasonId: SEASON_ID,
+      matchdayId: "matchday-2",
+      teamId: "A-A",
+      status: "submitted",
+      entries: [{ disciplineId: "d1", disciplineSide: "d1", slotIndex: 0, activePlayerId: "roster-p1", playerId: "p1" }],
+      modifiers: { d1: { formCardId: "karte-plus" }, d2: { formCardId: "karte-minus" } },
+    },
+  ] as never;
+
+  it("die beiden Listen lesen die Aufstellung nicht", () => {
+    const vorher = listen(structuredClone(stand));
+    const nachher = listen(structuredClone(mitAufstellung));
+    expect(nachher.wertungen).toEqual(vorher.wertungen);
+    expect(nachher.verzeichnis).toEqual(vorher.verzeichnis);
+  });
+
+  it("die Kennung bleibt nur für diesen Bereich stehen, auch über folgende Merk-Klicks", () => {
+    vergissNachladeVersionen();
+    // Ein Speichern zählt intern mehrere Schritte (im echten Spielstand 717 auf 720).
+    merkeLeistungslistenUnveraendert("s", 7, { versionVorher: 7, neu: 10 }, 0);
+    expect(leistungsStand("s", 10, 1)).toEqual({ version: 7, entwuerfe: 0 });
+    // Saisonstand und Team-Übersicht laden neu.
+    expect(nachladeVersion("s", 10)).toBe(10);
+    merkeListenUnveraendert("s", 10, 11);
+    expect(leistungsStand("s", 11, 1)).toEqual({ version: 7, entwuerfe: 0 });
+    expect(nachladeVersion("s", 11)).toBe(10);
+  });
+
+  it("zwei Menschen im Raum: hat der andere dazwischen geschrieben, lädt alles neu", () => {
+    vergissNachladeVersionen();
+    // Ich stehe auf 7, die Mitspielerin schreibt (8), dann speichere ich.
+    merkeLeistungslistenUnveraendert("s", 7, { versionVorher: 8, neu: 11 }, 0);
+    expect(leistungsStand("s", 11, 1)).toEqual({ version: 11, entwuerfe: 1 });
+    // Schalter aus (keine Version vor dem Schreiben gemeldet).
+    merkeLeistungslistenUnveraendert("s", 11, { versionVorher: null, neu: 14 }, 1);
+    expect(leistungsStand("s", 14, 1)).toEqual({ version: 14, entwuerfe: 1 });
+    // Ihre Änderung nach meinem Speichern hat eine eigene, nie zugeordnete Version.
+    merkeLeistungslistenUnveraendert("s", 14, { versionVorher: 14, neu: 17 }, 1);
+    expect(leistungsStand("s", 18, 1)).toEqual({ version: 18, entwuerfe: 1 });
   });
 });
