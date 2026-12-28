@@ -90,6 +90,7 @@ const ANGEBOTS_WORT: Partial<Record<string, string>> = {
   "angebot-gegenfordern": "Verhandeln",
   "angebot-ablehnen": "Absagen",
   "auslands-ablehnen": "Absagen",
+  "auslands-fordern": "Mehr fordern",
   "angebot-gegen-ablehnen": "Absagen",
   "kredit-ablehnen": "Absagen",
 };

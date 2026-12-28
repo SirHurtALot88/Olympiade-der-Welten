@@ -95,7 +95,7 @@ type PostfachModernProps = {
   /** Kreditanfrage eines KI-Teams beantworten (18.12.); der Schreibweg läuft über `/api/finance/ki-kredit-anfrage`. */
   onKreditAntwort?: (anfrageId: string, antwort: "annehmen" | "ablehnen") => Buchung;
   /** Angebot eines Auslandsklubs beantworten (19.12.); der Schreibweg läuft über `/api/market/auslands-angebot`. */
-  onAuslandsAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen") => Buchung;
+  onAuslandsAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen" | "fordern", betrag?: number) => Buchung;
   /** Angebot eines anderen Teams beantworten (20.12.); der Schreibweg läuft über `/api/transfermarkt/angebote`. */
   onAngebotAntwort?: (angebotId: string, antwort: AngebotAntwortArt, betrag?: number) => Buchung;
   /** Stempel `abschlussBestaetigung`: „X hat zugestimmt“ bestätigen oder abbrechen (`/api/transfermarkt/abschluss`). */
@@ -310,7 +310,7 @@ function cZahl(wert: number): string {
   return wert.toFixed(1).replace(".", ",");
 }
 
-function auslandsDaten(item: GameInboxItem): (AuslandsAngebotHoverDaten & { angebotId: string; kontinent: string }) | null {
+function auslandsDaten(item: GameInboxItem): (AuslandsAngebotHoverDaten & { angebotId: string; kontinent: string; gegenVorschlag?: number; gefordert?: number }) | null {
   if (item.source !== AUSLANDS_ANGEBOT_QUELLE) return null;
   const p = item.targetParams;
   const zahl = (wert: unknown) => (typeof wert === "number" && Number.isFinite(wert) ? wert : null);
@@ -326,6 +326,8 @@ function auslandsDaten(item: GameInboxItem): (AuslandsAngebotHoverDaten & { ange
   return {
     angebotId: p.angebotId,
     kontinent: typeof p.kontinent === "string" ? p.kontinent : "",
+    ...(zahl(p.gegenVorschlag) != null ? { gegenVorschlag: zahl(p.gegenVorschlag)! } : {}),
+    ...(zahl(p.gefordert) != null ? { gefordert: zahl(p.gefordert)! } : {}),
     spieler: p.spieler,
     klub: p.klub,
     betrag,
@@ -409,7 +411,7 @@ export type AntwortWege = {
   onTrainingModus: (playerId: string, modus: PlayerTrainingMode, marke?: { teamId: string; id: string }) => void;
   onStatus: (item: GameInboxItem, status: GameInboxItem["status"], marke?: { teamId: string; id: string }) => void;
   onKreditAntwort?: (anfrageId: string, antwort: "annehmen" | "ablehnen") => Buchung;
-  onAuslandsAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen") => Buchung;
+  onAuslandsAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen" | "fordern", betrag?: number) => Buchung;
   onAngebotAntwort?: (angebotId: string, antwort: "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen", betrag?: number) => Buchung;
 };
 
@@ -426,6 +428,7 @@ export function bucheAntwort(item: GameInboxItem, art: AntwortArt, teamId: strin
   else if (art === "wunsch-ablehnen") wege.onStatus(item, "done", marke);
   else if ((art === "kredit-annehmen" || art === "kredit-ablehnen") && kredit) buchung = wege.onKreditAntwort?.(kredit.anfrageId, art === "kredit-annehmen" ? "annehmen" : "ablehnen");
   else if ((art === "auslands-annehmen" || art === "auslands-ablehnen") && ausland) buchung = wege.onAuslandsAntwort?.(ausland.angebotId, art === "auslands-annehmen" ? "annehmen" : "ablehnen");
+  else if (art === "auslands-fordern" && ausland?.gegenVorschlag) buchung = wege.onAuslandsAntwort?.(ausland.angebotId, "fordern", ausland.gegenVorschlag);
   else if (art === "angebot-annehmen" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "annehmen");
   else if (art === "angebot-ablehnen" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "ablehnen");
   else if (art === "angebot-gegenfordern" && angebot) buchung = wege.onAngebotAntwort?.(angebot.angebotId, "gegenfordern", angebot.gegenVorschlag);
@@ -490,7 +493,7 @@ export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
     aktionen.push({
       id: "auslands-annehmen",
       label: `An ${ausland.klub} verkaufen`,
-      detail: `${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach ${ausland.vermittlerGebuehr ? "Vermittler-Gebühr" : "Restgehalt"}. Der Wechsel läuft im Fenster zur Saisonmitte.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
+      detail: `${ausland.gefordert != null ? `Letztes Wort nach deiner Forderung von ${auslandsZahl(ausland.gefordert)} C: ` : ""}${auslandsZahl(ausland.betrag)} C geboten, ${auslandsZahl(erloes)} C bleiben nach ${ausland.vermittlerGebuehr ? "Vermittler-Gebühr" : "Restgehalt"}. Der Wechsel läuft im Fenster zur Saisonmitte.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
         { text: `Kasse +${auslandsZahl(erloes)} C`, ton: "n" },
         { text: `${ausland.spieler} verlässt das Team`, ton: "n" },
@@ -499,6 +502,16 @@ export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
       hover: hover.annehmen,
       art: "auslands-annehmen",
     });
+    if (ausland.gegenVorschlag) {
+      aktionen.push({
+        id: "auslands-fordern",
+        label: `${auslandsZahl(ausland.gegenVorschlag)} C fordern`,
+        detail: "Liegt das in ihrem Rahmen, ist der Wechsel abgemacht. Etwas darüber nennen sie ihr letztes Wort, weit darüber steigen sie aus. Du darfst nur einmal fordern.",
+        gilt: "Antwort sofort",
+        hover: "Eine Gegenforderung je Angebot. Danach legt der Klub nicht mehr nach.",
+        art: "auslands-fordern",
+      });
+    }
     aktionen.push({
       id: "auslands-ablehnen",
       label: "Ablehnen",

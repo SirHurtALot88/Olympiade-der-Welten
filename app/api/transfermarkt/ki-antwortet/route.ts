@@ -9,6 +9,7 @@ import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-so
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { kiBeantwortetAuslandsAngebote, vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
 import { spielstandSchutzStufe } from "@/lib/persistence/spielstand-schutz";
 import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -64,13 +65,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, reason: "keine_marktwoche", meldung: "Gerade ist keine Marktwoche." }, { status: 409 });
     }
 
-    const antwort = kiBeantwortetAnfragen(save.gameState, saveId, teamId);
+    const liga = kiBeantwortetAnfragen(save.gameState, saveId, teamId);
+    // Auch die Angebote aus dem Ausland (Chris 28.12.: die Regeln gelten für alle).
+    const ausland = kiBeantwortetAuslandsAngebote(liga.gameState, teamId);
+    const antwort = { ...liga, gameState: ausland.gameState, angenommen: liga.angenommen + ausland.angenommen, abgelehnt: liga.abgelehnt + ausland.abgelehnt };
     if (antwort.gameState !== save.gameState) {
       const schreibe = () => {
         persistence.saveSingleplayerState(saveId, antwort.gameState, { status: save.status });
         // Wie nach einem Klick auf „Annehmen“ bzw. „Verhandeln“: was zugesagt ist, läuft im offenen Fenster gleich.
         try {
           fuehreAngeboteAus({ saveId, persistence, abschluss: false });
+          vollziehAngenommene({ saveId, persistence });
         } catch {
           // Die Antwort steht; die Ausführung holt der nächste Schritt nach.
         }

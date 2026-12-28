@@ -357,6 +357,8 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
         angebotStatus: angebot.status,
         ...daten,
         kaderWarnung: warnung,
+        // GEGENFORDERUNG (einmal je Angebot): das Postfach schlaegt 15 % mehr vor; danach steht hier, was verlangt wurde.
+        ...(angebot.gefordert != null ? { gefordert: angebot.gefordert } : { gegenVorschlag: Math.round(angebot.betrag * 1.15 * 2) / 2 }),
         kontinent: angebot.kontinentName,
         vertragsEnde: angebot.vertragsEnde,
       },
