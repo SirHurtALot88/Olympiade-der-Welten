@@ -313,7 +313,7 @@ Code: `lib/morale/beschwerde-vergleich.ts` (wer), `lib/ereignisse/katalog-beschw
 
 - **Vergleich** (ab 4 gewerteten Spieltagen): mindestens 3 Ränge und 10 % schwächer, dazu 4 Einsätze mehr (stark ab 6) oder Gehalt ×1,2 und 0,5 C mehr (stark ab ×1,4). Kein Grund bei Sperre, Verletzung, eigener Schwäche; Zugänge mitten in der Saison zählen bei Einsätzen nicht.
 - **Höchstens ein offenes Gespräch je Klub**, jeder Grund einmal je Halbserie und Klub.
-- **Stufen:** ruhige oder treue Spieler schlucken Kleinigkeiten; sonst Brief S91. LOY und FAI unter 37: kein Gespräch, sondern Zeichen (`abgangsZeichen`, etwa jeder zehnte Fall ohne) und nach 4 Spieltagen Wechselwunsch. Nein bei starkem Grund und LOY unter 50 oder ein gebrochenes Wort: Wechselwunsch; jedes geplatzte Gespräch zählt nur einmal. Jeden offenen Wunsch erfährt der Manager per Meldung, vom heimlichen nur Zeichen aus der Kabine. Presse: nur Signal `presseAnstoesse` (starker Grund, RAM oder AGG ab 63, geplatzt), keine Zeitung.
+- **Stufen:** ruhige oder treue Spieler schlucken Kleinigkeiten; sonst Brief S91. LOY und FAI unter 37: kein Gespräch, sondern Zeichen (`abgangsZeichen`, etwa jeder zehnte Fall ohne) und nach 4 Spieltagen Wechselwunsch. Nein bei starkem Grund und LOY unter 50 oder ein gebrochenes Wort: Wechselwunsch; jedes geplatzte Gespräch zählt nur einmal. Jeden offenen Wunsch erfährt der Manager per Meldung, vom heimlichen nur Zeichen aus der Kabine. Presse: `presseAnstoesse`, siehe „Presse P1“.
 - **Antworten:** Gehalt anpassen (nur mit Geld und Vorstandsfreigabe, gilt für die ganze Saison, senkt nie; gesperrt, wenn sich sein Gehalt inzwischen geändert hat), Versprechen (Einsätze, Rolle, Vertrag, Trainingszentrum), Nein, Später klären (Vorgabe, auch für delegierte Menschen).
 - **Versprechen `gebaeude`:** nur aus der Beschwerde; Termin aus der Bauzeit plus 2 Spieltage, auch über den Saisonwechsel. Die KI gibt es nur, wenn der Bau schon läuft. Ein KI-Klub, der nicht Wort hält, verspricht nichts.
 - **Aufschub** einmal je Versprechen (`POST /api/ansprache` mit `aufschub: <eintragId>`); bei Ja −2 Moral, bei Nein −4, bei knapper Kasse „Kannst du überhaupt noch mein Gehalt zahlen?“.
@@ -339,3 +339,14 @@ Chris, 28.12.: „Reisen klein“. Schritt 3 von „Heimat, Reisen und die Pause
   zu gleichen Teilen. Je Liga auf den Cent null. Ist der Teil abgeschaltet, wird Bezahltes trotzdem beim nächsten Spieltag zurückgegeben.
 - **Anzeige:** eine Zeile in der Einsatzliste (nur auswärts), Zeilen „Auswärtsfahrten“ und „Reisetopf der Liga“ im Kontoauszug. Schreibweg
   `POST /api/reisen`, Buchung `lib/season/menschen/reisen.ts`, Speicher `seasonState.reisen` (laufende und vorige Saison).
+
+## Presse P1 „Er packt aus“ (28.12., Teil `presse`)
+
+Chris, wörtlich (28.12.): „ja ist erlaubt“. Code `lib/morale/presse-kern.ts` (Zustand, Zahlen), `lib/season/menschen/presse.ts` (Schritt), `lib/ereignisse/katalog-presse.ts` (Brief S92). Zustand `seasonState.presse` (nur laufende Saison). Alle Zahlen sind Vorschläge und ungemessen. In der Nachrüst-Liste, Rückweg `OLY_MENSCHEN_AUS=presse`; braucht `gespraech-zwei`.
+
+- **Auslöser** nur `presseAnstoesse`: geplatztes Gespräch eines Spielers, der nicht still (ruhig oder treu) ist. Lautstärke (höherer Wert aus Rampenlicht und Aggressivität): nach gebrochenem Wort ab 50, bei starkem Grund ab 55, bei mittlerem ab 70. Höchstens eine Geschichte je Klub und Halbserie (Ziel: über beide Ligen grob eine alle zwei bis drei Spieltage). Ein Bericht löst nie den nächsten aus. Höchstens 3 neue oder heißer werdende Geschichten je Spieltag über alle Klubs.
+- **Je Klub eine laufende Geschichte;** ein weiterer Anlass macht sie heißer (Hitze 1 bis 3). Start 1, nach gebrochenem Wort 2; +1, wenn der Klub in dieser Saison schon einmal öffentlich nachgegeben hat oder ein geklärtes Wort gebrochen wurde.
+- **Kosten:** Fans einmalig −0,5/−1/−2 % (nur der Schritt nach oben), Ansehen −1/−2/−4 Plätze von 40 (nur beim Lesen in `zwei-ja-spielstand.ts`), bei Hitze 3 einmal Kabine −1.
+- **Abkühlen:** 1 Stufe je Spieltag, nach Sieg 2; danach halbiert sich der Ansehen-Rest je Spieltag. Schweigen und verlieren im nächsten Spiel: Hitze 3.
+- **Antworten** (Frist 1 Spieltag, Standard Schweigen): klären (mit Versprechen beendet, halbe Fans zurück; ohne −1 Hitze), den Rücken stärken (beendet, Fans +0,5 %), dagegenhalten (trägt nur nach Sieg, ohne Wortbruch und ohne Publikumsliebling, sonst +1 Hitze und −0,5 % Fans), schweigen. KI nach Harmonie/Manieren des Managers sofort, delegierte Menschen schweigen.
+- **Lob:** jedes dritte gehaltene schwere Versprechen eines lauten Spielers, Fans +0,5 %.

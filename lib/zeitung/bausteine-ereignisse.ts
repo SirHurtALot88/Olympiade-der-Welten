@@ -20,6 +20,7 @@ import { WIEDERSEHEN_TEIL, wiedersehenLage } from "@/lib/klub/wiedersehen";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
+import { presseSaetze } from "@/lib/zeitung/presse-saetze";
 import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
 import { klubBuchVon } from "@/lib/klub/klub-buch";
 import { derbyBezeichnung, derbyGewesen, derbyLebendig } from "@/lib/rivalries/derby";
@@ -1006,6 +1007,76 @@ function k13Zugang({ lage }: Umfeld): Kandidat[] {
 }
 
 /** Die Ereignis-Bausteine einer Lage. `mitAndererLiga`: die andere Liga hat keine eigene Lage, ihr Größtes kommt hier mit. */
+/**
+ * K15 „Ausgepackt“ (Presse P1): ein Spieler redet mit dem Boten, ein Klub hört es als Erster. Der Grund ist immer wahr.
+ * Nur aus den gemerkten Blatt-Einträgen dieses Spieltags, unabhängig davon, wer liest (Mensch und KI gleich).
+ */
+export function presseKandidaten(lage: Lage): Kandidat[] {
+  const gs = lage.saison.gameState;
+  const faelle = (gs.seasonState.presse ?? [])
+    .filter((s) => s.seasonId === gs.season.id)
+    .flatMap((s) => s.blatt.filter((b) => b.t === lage.nr).map((b) => ({ s, b })))
+    // Kommt an einem Tag mehr als ein Blatt zur selben Geschichte, zählt das neueste.
+    .filter((x, i, alle) => !alle.some((y, j) => j > i && y.s === x.s))
+    .filter((x) => x.b.f != null)
+    .sort((a, b) => b.b.h - a.b.h || a.s.teamId.localeCompare(b.s.teamId))
+    // Der Rang zählt über BEIDE Ligen: er wählt die Fassung, damit nie zwei Meldungen einer Ausgabe gleich klingen.
+    .map((x, rang) => ({ ...x, rang }));
+  return faelle
+    .filter((x) => lage.saison.klubs.has(x.s.teamId))
+    .slice(0, 2)
+    .flatMap(({ s, b, rang }, i): Kandidat[] => {
+      const P = lage.saison.spieler(b.p);
+      if (!P) return [];
+      const K = klub(lage, s.teamId);
+      const lob = b.art === "lob";
+      /** Feste Fassung je Spieltag, um den Rang versetzt. */
+      const w = <T,>(liste: readonly T[]) => liste[(lage.nr + rang) % liste.length]!;
+      return [
+        {
+          z: i ? "K15b" : "K15",
+          rubrik: lob ? "Lob aus der Kabine" : w(["Ausgepackt", "Klartext", "Nachgefragt"]),
+          plaetze: b.h >= 3 ? ["A", "C"] : b.h === 2 ? ["C", "E"] : ["E", "G", "C"],
+          punkte: lob ? 40 : [0, 46, 62, 80][b.h]!,
+          ereignis: true,
+          pflicht: true,
+          klubs: [K.id],
+          spieler: [P.id],
+          baue: () => {
+            const f = b.f!;
+            const V = "v" in f ? lage.saison.spieler(f.v) : null;
+            const t = presseSaetze(f, { name: P.name, gender: P.roh.gender, vergleich: V?.name, klub: { id: K.id, name: K.name } });
+            /** Die Sätze sind reine Strings; die Namen darin werden wieder zu Verweisen. */
+            const verlinkt = (s: string) => {
+              const teile = [{ name: P.name, n: P.n }, { name: K.name, n: K.n }, ...(V ? [{ name: V.name, n: V.n }] : [])];
+              const muster = new RegExp(`(${teile.map((x) => x.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`);
+              return s.split(muster).reduce((bisher, st) => satz`${bisher}${teile.find((x) => x.name === st)?.n ?? st}`, satz``);
+            };
+            const anfang =
+              b.art === "lauter"
+                ? w([satz`Um ${P.n} wird es lauter.`, satz`Die Sache um ${P.n} kocht weiter.`, satz`${P.n} ist das Gespräch der Liga.`])
+                : b.art === "mehr"
+                  ? w([satz`Auch ${P.n} meldet sich zu Wort.`, satz`${K.Bei} redet jetzt auch ${P.n}.`, satz`Der Nächste am Mikrofon ist ${P.n}.`])
+                  : null;
+            const q = satz`„${verlinkt(t.zitat)}${/[?!]$/.test(t.zitat) ? "" : "."}“`;
+            const zitat = w([satz`Dem Arenaboten sagt ${P.n}: ${q}`, satz`${P.n} sagt: ${q}`, satz`Im Arenaboten erklärt ${P.n}: ${q}`]);
+            const folge =
+              b.art === "lauter"
+                ? w([
+                    satz`Nach dem verlorenen Duell hört jeder hin, und eine Antwort gibt es nicht.`,
+                    satz`Geantwortet hat ${K.bei} bisher niemand, und die Niederlage hat die Sache nicht kleiner gemacht.`,
+                    satz`Mit der Niederlage im Rücken klingt das gleich noch schärfer.`,
+                  ])
+                : verlinkt(t.folge);
+            // Steht der Satz schon in der Überschrift, wird er im Text nicht wiederholt.
+            const absatz = t.titel.includes(t.zitat) ? verlinkt(t.kern) : satz`${zitat} ${verlinkt(t.kern)}`;
+            return { titel: verlinkt(t.titel), text: [anfang ? satz`${anfang} ${absatz}` : absatz, ...(folge.length ? [folge] : [])], bild: P.bild };
+          },
+        },
+      ];
+    });
+}
+
 export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandidat[] {
   const umfeld: Umfeld = {
     lage,
