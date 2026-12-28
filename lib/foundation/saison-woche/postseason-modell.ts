@@ -358,6 +358,8 @@ const ABSCHIEDSSATZ: Record<string, string> = {
 };
 const ABSCHIEDSSATZ_OHNE = "„Danke für die Zeit hier. Sie war gut.“";
 
+const WORTLOS_SATZ = "Kein Wort vorher. Der Spind war einfach leer.";
+
 function abschiedsSatz(gameState: GameState, playerId: string): string {
   const spieler = gameState.players.find((p) => p.id === playerId);
   const zug = [...(spieler?.traitsPositive ?? []), ...(spieler?.traitsNegative ?? [])].find((t) => ABSCHIEDSSATZ[t]);
@@ -374,7 +376,7 @@ export function eigeneAbschiede(gameState: GameState, teamId: string): Abschied[
     .filter((z) => z.ende && z.eigen)
     .map((z) => ({
       ...spielerKopf(gameState, z.playerId),
-      satz: abschiedsSatz(gameState, z.playerId),
+      satz: buch.entscheidungen.some((e) => e.playerId === z.playerId && e.ansage === "still") ? WORTLOS_SATZ : abschiedsSatz(gameState, z.playerId),
       alter: z.alter,
       saisons: z.saisons,
       medaillen: z.medaillen.gold + z.medaillen.silber + z.medaillen.bronze,

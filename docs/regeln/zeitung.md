@@ -53,3 +53,7 @@ Chris, wörtlich: „Worüber man auch schreiben könnte, sind ja sowas wie Prog
 - Reserven = offene Plus-Punkte wie im Saisonstand; in der Zeitung nie „Karte“, nur Pulver, Reserve, Tank, Hinterhand.
 - **Nur nach vorn:** frisch nur für die jüngste Ausgabe, beim Spieltagswechsel in `seasonState.zeitungsAusblicke` eingefroren (auch zur Halbzeit). Nie für eine alte Ausgabe aus dem heutigen Kader bauen.
 - **Erwartete Punkte (28.12., gilt auch für den Spielplan):** der Favorit gewinnt nicht sicher. Siegchance aus dem Rang-Abstand (`siegChance`), dazu die bisherige Ausbeute (`ausbeuteJeTag`). „Favorit/offen“ (`erwartungDuell`) bleibt unverändert, daran hängt die Ansage der KI.
+
+## Abschiede (28.12.)
+
+Ein Karriereende steht erst in der Zeitung, wenn der Spieler es selbst öffentlich gesagt hat (Ausgabe dieses Spieltags), wortlos Gegangene erst am Saisonende (`docs/regeln/karriere-ende.md`, Abschiedssaison). Wortlaut „Karriereende“, nie „hört auf“ als Überschrift.

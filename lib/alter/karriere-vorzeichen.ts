@@ -11,6 +11,7 @@
  *
  * Brief und Meldung laufen ueber das Ereignisbuch (vorhandenes Postfach). `nachtrag`: sie belegen keinen Platz im Brief-Takt.
  */
+import { ABSCHIED_TEIL, ABSCHIED_ZAHLEN, ansageBekannt, klubHeute } from "@/lib/alter/abschiedssaison-kern";
 import { lebenslaufFuerSpieler, lebenslaufAlter } from "@/lib/alter/lebenslauf";
 import { KARRIERE_TEIL, VORZEICHEN_NR, istVorzeichenWahl, vorzeichenDerSaison, type VorzeichenWahl } from "@/lib/alter/karriere-vorzeichen-lesen";
 import type { GameState, KarriereVorzeichen, Player, Team } from "@/lib/data/olyDataTypes";
@@ -289,7 +290,11 @@ export function meldeKarriereEntscheidungen(gameState: GameState): GameState {
   if (!regelnAktiv(gameState) || !buch || buch.seasonId !== gameState.season.id) return gameState;
   const seasonId = aktuelleSaisonId(gameState);
   const spieltag = Math.min(buch.spieltag + 1, gameState.season.matchdayIds?.length || buch.spieltag + 1);
-  const enden = new Set(buch.entscheidungen.filter((e) => e.ende).map((e) => e.playerId));
+  // ABSCHIEDSSAISON: nur wer es seinem Klub sagt. Wer mit Vorzeichen wortlos geht, schweigt, und so tun auch ein paar, die bleiben.
+  const abschied = menschenTeilAktiv(gameState, ABSCHIED_TEIL);
+  const enden = new Set(buch.entscheidungen.filter((e) => e.ende && ansageBekannt(gameState, e, klubHeute(gameState, e))).map((e) => e.playerId));
+  const wortlos = new Set(buch.entscheidungen.filter((e) => e.ende && e.ansage === "still").map((e) => e.playerId));
+  const schweigt = (id: string) => abschied && (wortlos.has(id) || saat(`${seasonId}|${id}|schweigt`) % 100 < ABSCHIED_ZAHLEN.schweigtTrotzdem * 100);
   let stand = gameState;
   for (const team of gameState.teams) {
     if (antwortRechtVon(gameState, team) === "ki") continue;
@@ -298,17 +303,21 @@ export function meldeKarriereEntscheidungen(gameState: GameState): GameState {
     const spieler = kader(stand, team.teamId).sort((a, b) => a.name.localeCompare(b.name));
     const gemeldet = new Set(vorzeichenDerSaison(stand).map((v) => v.playerId));
     const gehen = spieler.filter((p) => enden.has(p.id));
-    const bleiben = spieler.filter((p) => !enden.has(p.id) && gemeldet.has(p.id));
-    if (gehen.length === 0 && bleiben.length === 0) continue;
+    const offen = spieler.filter((p) => !enden.has(p.id) && gemeldet.has(p.id));
+    const stumm = offen.filter((p) => schweigt(p.id));
+    const bleiben = offen.filter((p) => !schweigt(p.id));
+    if (gehen.length === 0 && bleiben.length === 0 && stumm.length === 0) continue;
     const namenGehen = aufzaehlung(gehen.map((p) => p.name));
     const namenBleiben = aufzaehlung(bleiben.map((p) => p.name));
     // Das Gesicht der Meldung: wer am meisten zaehlt, bei Karriereenden unter denen, die gehen.
     const art = gehen.length ? "ende" : "weiter";
-    const gesicht = nachWichtigkeit(stand, team.teamId, gehen.length ? gehen : bleiben)[0]!;
+    const sprecher = gehen.length ? gehen : bleiben;
+    const gesicht = nachWichtigkeit(stand, team.teamId, sprecher.length ? sprecher : stumm)[0]!;
     const text: string[] = [];
     if (gehen.length) text.push(`Am Ende dieser Saison ${gehen.length === 1 ? "steht" : "stehen"} ${namenGehen} vor dem Karriereende. Bis dahin ${gehen.length === 1 ? "bleibt" : "bleiben"} ${namenGehen} im Kader. Zeit, an die Nachfolge zu denken.`);
     if (bleiben.length) text.push(`${gehen.length ? "" : "Rückmeldung zur Saisonmitte: "}${namenBleiben} ${bleiben.length === 1 ? "macht" : "machen"} weiter.`);
-    text.push(`${gesicht.name}: ${zitat(gesicht.player, art, `${seasonId}|${gesicht.id}|zitat`)}`);
+    if (stumm.length) text.push(`${aufzaehlung(stumm.map((p) => p.name))} ${stumm.length === 1 ? "will" : "wollen"} dazu nichts sagen.`);
+    if (sprecher.length) text.push(`${gesicht.name}: ${zitat(gesicht.player, art, `${seasonId}|${gesicht.id}|zitat`)}`);
     stand = mitEreignisBuch(stand, [
       ...ereignisEintraege(stand),
       bericht({
@@ -321,9 +330,53 @@ export function meldeKarriereEntscheidungen(gameState: GameState): GameState {
         // Ab drei Namen stehen sie nur im Text, sonst wird die Ueberschrift zur Liste.
         titel: gehen.length
           ? `Karriereende: ${gehen.length > 2 ? `${gehen.length} Spieler` : namenGehen}`
-          : `${bleiben.length > 2 ? `${bleiben.length} Spieler` : namenBleiben} ${bleiben.length === 1 ? "macht" : "machen"} weiter`,
+          : bleiben.length
+            ? `${bleiben.length > 2 ? `${bleiben.length} Spieler` : namenBleiben} ${bleiben.length === 1 ? "macht" : "machen"} weiter`
+            : "Zur Saisonmitte: keine Antwort",
         text,
         ...(gehen.length ? { knopf: { label: "Nachfolger suchen", ansicht: "scoutingCenterV2" as const } } : {}),
+      }),
+    ]);
+  }
+  return stand;
+}
+
+/**
+ * ABSCHIEDSSAISON: wer sein Karriereende (nur intern oder oeffentlich) erklaert hat und danach den Klub wechselt, sagt es auch dem
+ * neuen. Eine Meldung je Spieler und Klub, nur an Menschen. Rein und idempotent; die Kennung endet auf ":mitte" (Browser-Filter).
+ */
+export function meldeAbschiedNachWechsel(gameState: GameState): GameState {
+  const buch = gameState.seasonState.karriereBuch;
+  if (!buch || buch.ausgefuehrt || buch.seasonId !== gameState.season.id) return gameState;
+  if (!menschenTeilAktiv(gameState, ABSCHIED_TEIL) || !ereignisseAktivFuer(gameState)) return gameState;
+  const seasonId = aktuelleSaisonId(gameState);
+  const gebucht = new Set((gameState.seasonState.matchdayResults ?? []).filter((r) => r.seasonId === gameState.season.id).map((r) => r.matchdayId)).size;
+  const spieltag = Math.min(gebucht + 1, gameState.season.matchdayIds?.length || gebucht + 1);
+  let stand = gameState;
+  for (const e of buch.entscheidungen) {
+    if (!e.ende || !e.ansage || e.ansage === "still") continue;
+    const teamId = klubHeute(gameState, e);
+    if (!teamId || teamId === e.teamId) continue;
+    const team = gameState.teams.find((t) => t.teamId === teamId);
+    if (!team || antwortRechtVon(gameState, team) === "ki") continue;
+    const id = `${seasonId}:${teamId}:${VORZEICHEN_NR}:neu:${e.playerId}:mitte`;
+    const name = gameState.players.find((p) => p.id === e.playerId)?.name;
+    if (!name || ereignisEintraege(stand).some((x) => x.id === id)) continue;
+    stand = mitEreignisBuch(stand, [
+      ...ereignisEintraege(stand),
+      bericht({
+        id,
+        teamId,
+        spielerId: e.playerId,
+        seasonId,
+        spieltag,
+        matchdayId: stand.season.matchdayIds?.[spieltag - 1] ?? "",
+        titel: `Karriereende: ${name}`,
+        text: [
+          `${name} hat euch gleich nach dem Wechsel reinen Wein eingeschenkt: Nach dieser Saison ist Karriereende.`,
+          ...(e.ansage === "klub" ? ["Nach außen soll es still bleiben."] : []),
+        ],
+        knopf: { label: "Nachfolger suchen", ansicht: "scoutingCenterV2" },
       }),
     ]);
   }
