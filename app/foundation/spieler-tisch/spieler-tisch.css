@@ -8,7 +8,7 @@
 .stt-kopf{grid-column:1/-1;display:flex;align-items:center;gap:calc(20 * var(--s));height:calc(73 * var(--s));margin:0 calc(-14 * var(--s));padding:0 calc(26 * var(--s));border-bottom:1px solid #222936;background:#0b0e14}
 .stt-kopf img{width:calc(52 * var(--s));height:calc(52 * var(--s));object-fit:contain}
 .stt-kopf small{color:#f0c35a;font-size:calc(14 * var(--s))}
-.stt-kopf h1{font:400 calc(34 * var(--s))/1 var(--schrift-haus);color:#fff}
+.stt-kopf h2{font:400 calc(34 * var(--s))/1 var(--schrift-haus);color:#fff}
 .stt-zurueck{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:calc(3 * var(--s))}
 .stt-zurueck button{width:calc(248 * var(--s));padding:calc(8 * var(--s));border:1px solid #3a4457;border-radius:calc(5 * var(--s));background:#161c28;color:#fff;font-size:calc(19 * var(--s))}
 .stt-zurueck small{color:#9aa3b4;font-size:calc(13 * var(--s))}

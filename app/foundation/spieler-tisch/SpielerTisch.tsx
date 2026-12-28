@@ -15,6 +15,7 @@ import { ausstiegBetragAus } from "@/lib/market/klauseln";
 import { postJson, schreibKontext } from "@/app/foundation/transfermarkt-modern/tm-daten";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import "./spieler-tisch.css";
 
 type Form = "balanced" | "front_loaded" | "back_loaded";
@@ -207,10 +208,10 @@ export default function SpielerTisch(props: SpielerTischProps) {
   return createPortal(
     <div className="stt-tisch" role="dialog" aria-modal="true" aria-label={`Vertragsgespräch mit ${props.name}`} data-testid="spieler-tisch">
       <header className="stt-kopf">
-        {props.logoUrl ? <img src={props.logoUrl} alt="" /> : null}
+        {props.logoUrl ? <OptimizedMediaImage src={props.logoUrl} alt="" className="stt-logo" loading="eager" fallback={<></>} /> : null}
         <div>
           <small>{ansicht && ansicht.restSaisons > 1 ? "Vorzeitig verlängern" : "Verlängerung, letztes Vertragsjahr"}</small>
-          <h1>{props.name}</h1>
+          <h2>{props.name}</h2>
         </div>
         <div className="stt-zurueck">
           <button type="button" onClick={zu} data-testid="spieler-tisch-zu">
@@ -222,7 +223,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
 
       <section className="stt-spieler">
         <div className="stt-bild">
-          {props.bildUrl ? <img src={props.bildUrl} alt={props.name} /> : <span aria-hidden="true">{props.name.slice(0, 1)}</span>}
+          <OptimizedMediaImage src={props.bildUrl} alt={props.name} className="stt-portraet" loading="eager" fallback={<span aria-hidden="true">{props.name.slice(0, 1)}</span>} />
           <div className="stt-bildfuss">
             <h2>{props.name}</h2>
             <small>{[props.klasse, props.rasse].filter(Boolean).join(", ")}</small>
