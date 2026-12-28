@@ -5364,6 +5364,8 @@ export type SaisonErwartungZeile = {
 
 export type SeasonSnapshotRecord = {
   snapshotId?: string;
+  /** Festgeschriebener Schnitt „Belastung vor dem Spieltag“ je Spieler; danach fehlen die gesunden Würfe (`lib/persistence/spielstand-schlank.ts`). */
+  belastungSchnitt?: Record<string, number>;
   seasonId: string;
   seasonName: string;
   createdAt?: string;
@@ -6080,6 +6082,8 @@ export type SeasonState = {
   contractEvents?: ContractEventRecord[];
   playerAvailabilityState?: PlayerAvailabilityStateRecord[];
   injuryEvents?: InjuryEventRecord[];
+  /** Erste Saison, deren gesunde Würfe nach dem Wechsel festgeschrieben werden (`lib/persistence/spielstand-schlank.ts`). */
+  spielstandSchlankAb?: number;
   /** LANGZEIT-LEIDEN: welche Spieltage schon verrechnet sind und wie viele neue Fälle die Saison bisher hat. */
   leidenStand?: {
     seasonId: string;
@@ -6203,6 +6207,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAUF_MIT_ABFINDUNG (28.12., lib/resolve/kauf-mit-abfindung.ts): Wechselliste der laufenden Saison. */
+  kaufMitAbfindung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GELD_LUECKEN (28.12., lib/resolve/geld-luecken.ts): Wechselliste der laufenden Saison. */
+  geldLuecken?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_LEIHE (28.12., lib/resolve/ausland-leihe.ts): Wechselliste der laufenden Saison. */
   auslandLeihe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MINIDM_FALLEN (28.12., lib/resolve/minidm-fallen.ts): Wechselliste der laufenden Saison. */

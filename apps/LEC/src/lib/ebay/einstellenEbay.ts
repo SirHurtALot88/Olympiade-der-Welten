@@ -127,7 +127,7 @@ const MONSTERTYP: Record<string, string> = {
 };
 const KARTENTYP: [RegExp, string][] = [
   [/spell/i, "Zauber"], [/trap/i, "Falle"], [/pendulum/i, "Pendel"], [/fusion/i, "Fusion"], [/synchro/i, "Synchro"], [/xyz/i, "Xyz"], [/link/i, "Link"],
-  [/ritual/i, "Ritual"], [/effect/i, "Effekt"], [/normal/i, "Normal"],
+  [/ritual/i, "Ritual"], [/effect/i, "Effekt"], [/normal/i, "Normal"], [/monster/i, "Effekt"],
 ];
 const KARTENZUSTAND_LABEL: Record<string, string> = { "Near Mint oder besser": "Nahezu neuwertig oder besser (Near Mint or Better)" };
 

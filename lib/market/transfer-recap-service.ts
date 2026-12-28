@@ -124,10 +124,8 @@ function isFiniteNumber(value: number | null | undefined): value is number {
 
 function resolveLocalSave(saveId?: string | null) {
   const persistence = createPersistenceService();
-  const bootstrapped = persistence.bootstrapSingleplayerSave();
   const requestedSave = saveId ? persistence.getSaveById(saveId) : null;
-  const activeSave = persistence.getActiveSave() ?? bootstrapped.save;
-  const save = requestedSave ?? activeSave;
+  const save = requestedSave ?? persistence.getActiveSave() ?? persistence.bootstrapSingleplayerSave().save;
 
   if (!save) {
     throw new Error("SQLite save could not be loaded.");
@@ -136,7 +134,6 @@ function resolveLocalSave(saveId?: string | null) {
   return {
     save,
     requestedSave,
-    activeSave,
     requestedSaveId: saveId ?? null,
     scopeWarning:
       saveId && !requestedSave

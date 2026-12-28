@@ -10,6 +10,8 @@
  * Liga 1 und Liga 2 sind die unseren; das Ausland liest weiter `LIGAGELD.summeJeKlub` und bleibt unberuehrt.
  */
 import { geldPlanKostenFuer } from "@/lib/resolve/geld-plan-kosten";
+import { geldLueckenFuer } from "@/lib/resolve/geld-luecken";
+import { geplanteVorstandPraemie } from "@/lib/sponsors/geld-luecken-vorstand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { erwarteteKiGeldBauten } from "@/lib/ai/ki-geld-bau-aussicht";
 import { geldGebaeudeImBau } from "@/lib/facilities/gebaeude-ertrag";
@@ -149,7 +151,7 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
     const boni = (vertragsformen ? SPONSOR_VERTRAGSFORM.planQuote : GELD_REST.bonusQuote[liga]) * zielMaxPlan;
     const boniVorstand = vertragsformen && sp?.form ? SPONSOR_VERTRAGSFORM.planQuote * sp.zielMax : boni;
     // Vorstandspraemien: fester Erwartungswert je Liga. Die Ziele selbst taugen am Stichtag nicht: sie sind oft noch nicht angelegt, und eine Belohnung steht erst bei Erfuellung im Ziel.
-    const premien = (planKostenGilt(gameState) ? GELD_REST.vorstandPraemieFolgeJeTeam : GELD_REST.vorstandPraemieJeTeam)[liga];
+    const premien = geplanteVorstandPraemie(gameState)[liga];
     const farb = (4 * runde1(SPONSOR_TOPF.farbTopf[liga] * faktorSponsor)) / Math.max(1, klubsJeLiga[liga] ?? 1);
     const zusage = vertrag?.sponsorTopf?.zugesagt?.seasonId === saison ? vertrag.sponsorTopf : null;
     const tickets = (plan.tickets ?? 0) * faktorArena;
@@ -211,6 +213,8 @@ type StandOptionen = {
   kaderVorher?: Record<string, number>;
   /** Zinsen, Wartung, Ereignisse und Behandlung der abgeschlossenen Saison (Saisonwechsel); zaehlt nur unter Stempel `geldPlanKosten`. */
   nebenkostenVorher?: number;
+  /** Vorstandsziele-Ausgleich aus der abgeschlossenen Saison (Saisonwechsel); zaehlt nur unter Stempel `geldLuecken`. */
+  vorstandAusgleichVorher?: number;
   /** Vor dem Startdraft: Kosten, Kasse und Marketing je Klub aus den Richtwerten statt aus den (noch leeren) Kadern und der vollen Startkasse. */
   richtwert?: boolean;
 };
@@ -275,8 +279,10 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
     da?.grundlinie ?? (wachstum && opts.stichtag ? { saison: saisonNr, kosten: runde1(ligen[1].kosten + ligen[2].kosten) } : null);
   // NEBENKOSTEN (Stempel `geldPlanKosten`): beim Saisonwechsel aus der alten Saison gerechnet, danach traegt sie der Stand weiter.
   const nebenkosten = planKostenGilt(gameState) ? ((dieseSaison ? da!.nebenkosten : opts.nebenkostenVorher) ?? 0) : 0;
+  const vorstandAusgleich = geldLueckenFuer(gameState) === "neu" ? ((dieseSaison ? da!.vorstandAusgleich : opts.vorstandAusgleichVorher) ?? 0) : 0;
   const ergebnis = berechneGeldRest({
     nebenkosten,
+    vorstandAusgleich,
     faktor,
     liga: ligen,
     kostenVorher,
@@ -383,7 +389,7 @@ function schreibe(gameState: GameState, stand: GeldRestStand): GameState {
  * VORAB-SCHAETZUNG (Saisonwechsel, Ende des Startdrafts, Laden): nur wenn die Regel rechenbar ist. Bis zum Stichtag wird bei jeder Kaderaenderung (und Unterschrift) neu
  * geschaetzt. Ohne Aenderung dieselbe Referenz.
  */
-export function stempleGeldRestStandVorab(gameState: GameState, opts: { kaderVorher?: Record<string, number>; nebenkostenVorher?: number } = {}): GameState {
+export function stempleGeldRestStandVorab(gameState: GameState, opts: { kaderVorher?: Record<string, number>; nebenkostenVorher?: number; vorstandAusgleichVorher?: number } = {}): GameState {
   if (!gameState?.seasonState || !gameState.teams?.length) return gameState;
   const da = gameState.seasonState.geldRestStand;
   if (da?.seasonId === gameState.seasonState.seasonId && (da.stichtag || da.signatur === signaturVon(gameState))) return gameState;
