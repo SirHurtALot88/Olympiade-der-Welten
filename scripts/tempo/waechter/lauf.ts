@@ -76,6 +76,12 @@ async function main() {
 
   const { loadFoundationInitialPersistenceStateJson } = await import("@/lib/persistence/foundation-state-read");
   const seiteLaden = () => loadFoundationInitialPersistenceStateJson({ ownerId: null }) ?? "";
+  // Wie der Browser: die Kennung des zuletzt erhaltenen Spielstands mitschicken (`?stand=`), nicht die aufgezeichnete. Die
+  // aufgezeichnete passt auf einer anderen Maschine nicht, dann käme statt der Änderung der ganze Stand (GitHub: 60 statt 35 MB).
+  let kennung = "";
+  const merkeKennung = (text: string) => {
+    kennung = /"stand":\{"kennung":"([^"]+)"/.exec(text.slice(-200))?.[1] ?? kennung;
+  };
 
   const probe = setInterval(kinder, 100);
   for (const [i, schritt] of folge.schritte.entries()) {
@@ -85,11 +91,14 @@ async function main() {
     let ms = 0;
     const start = performance.now();
     if (i === 0) {
-      bytes += Buffer.byteLength(seiteLaden());
+      const seite = seiteLaden();
+      bytes += Buffer.byteLength(seite);
+      merkeKennung(seite);
       ms += performance.now() - start;
     }
     for (const a of schritt.anfragen) {
       const url = new URL(a.u, "http://localhost");
+      if (url.searchParams.has("stand")) url.searchParams.set("stand", kennung);
       // Die Route erst laden (einmalige Übersetzung zählt nicht zur Klickzeit).
       const route = (await import(`@/app${url.pathname}/route`)) as Record<string, (r: Request) => Promise<Response>>;
       const t0 = performance.now();
@@ -97,6 +106,7 @@ async function main() {
       const inhalt = await antwort.arrayBuffer();
       ms += performance.now() - t0;
       bytes += inhalt.byteLength;
+      if (url.pathname === "/api/singleplayer-state") merkeKennung(Buffer.from(inhalt.slice(-200)).toString("utf8"));
       if (antwort.status >= 400) fehler.push(`${antwort.status} ${a.m} ${url.pathname}: ${Buffer.from(inhalt).toString("utf8").slice(0, 200)}`);
     }
     const ruhig = await ruhe();

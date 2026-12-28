@@ -86,8 +86,8 @@ export function bewerte({ soll, hier, basis }) {
   if (namen.join() !== soll.schritte.map((s) => s.name).join()) rot.push("Die Klickfolge passt nicht mehr zu den Sollwerten.");
   const pruefe = (wo, art, ist, sollWert) => {
     if (sollWert === undefined) return;
-    if (ist > grenze(art, sollWert)) rot.push(`${wo}: ${NAME[art]} ${schoen(art, sollWert)} → ${schoen(art, ist)}`);
-    else if (ist < sollWert - Math.max(sollWert * GRENZEN[art].rel, GRENZEN[art].abs)) besser.push(`${wo}: ${NAME[art]} ${schoen(art, sollWert)} → ${schoen(art, ist)}`);
+    if (ist > grenze(art, sollWert)) rot.push(`${wo}: ${NAME[art]} Sollwert ${schoen(art, sollWert)} → jetzt ${schoen(art, ist)}`);
+    else if (ist < sollWert - Math.max(sollWert * GRENZEN[art].rel, GRENZEN[art].abs)) besser.push(`${wo}: ${NAME[art]} Sollwert ${schoen(art, sollWert)} → jetzt ${schoen(art, ist)}`);
   };
   namen.forEach((name, i) => {
     for (const f of new Set(hier.flatMap((l) => l.schritte[i].fehler))) rot.push(`${name}: Klick schlägt fehl (${f})`);
