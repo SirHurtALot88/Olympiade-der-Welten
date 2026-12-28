@@ -7,6 +7,9 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import GrossesPortraet from "@/app/foundation/spielerprofil/GrossesPortraet";
+
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { istBezahlbar } from "@/lib/ereignisse/anwenden";
@@ -108,12 +111,7 @@ export default function GespraechFenster({
   return createPortal(
     <div className="bc gz" role="dialog" aria-modal="true" aria-label={eintrag.titel} data-testid="gespraech">
       <header className="gz-kopf">
-        {wappen ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={wappen} alt={team?.name ?? ""} className="gz-wappen" />
-        ) : (
-          <span />
-        )}
+        <OptimizedMediaImage src={wappen} alt={team?.name ?? ""} className="gz-wappen" fallback={<span />} />
         <div>
           <small>Vor Spieltag {spieltag}</small>
           <h2>{eintrag.titel}</h2>
@@ -128,10 +126,7 @@ export default function GespraechFenster({
 
       <aside className="gz-wer">
         <div className="gz-portraet">
-          {bild ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={bild} alt="" />
-          ) : null}
+          <GrossesPortraet className="gz-gross" ersatzKlasse="gz-gross gz-ersatz" url={bild} name={spieler.name} testId="gespraech-portraet" />
           <div className="gz-name">
             <b>{spieler.name}</b>
             <span>{steckbrief(gameState, eintrag, spieler)}</span>
@@ -224,12 +219,7 @@ export default function GespraechFenster({
           {zeilen.map(({ p, i }) =>
             p ? (
               <div key={p.id} className="gz-vergleich">
-                {bildVon(p) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={bildVon(p)!} alt="" />
-                ) : (
-                  <span />
-                )}
+                <OptimizedMediaImage src={bildVon(p)} alt={p.name} className="gz-klein" />
                 <span>
                   <b>{p.name}</b>
                   <small>
