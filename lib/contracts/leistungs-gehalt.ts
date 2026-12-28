@@ -9,13 +9,18 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { leistungsGehaltAktivFuer } from "@/lib/resolve/leistungs-gehalt";
+import type { Pronomen } from "@/lib/text/pronomen";
 
 export const LEISTUNGS_GEHALT = {
-  /** Alle persoenlichen Punkte zusammen hoechstens so viel nach oben oder unten. */
+  /** Die Forderung weicht samt Ausgleich hoechstens so weit vom Marktpreis ab. */
   max: 0.3,
-  leistung: { je: 0.2, min: -0.1, max: 0.12 },
-  bedeutung: { je: 0.2, min: -0.08, max: 0.12 },
-  alternativen: { je: 0.16, min: -0.06, max: 0.08 },
+  /** Summe der Punkte nach oben vor dem Ausgleich (der zieht alle etwas herunter). */
+  summeOben: 0.42,
+  /** Punkte-Rang gegen Marktwert-Rang; dazu kommt ein Zuschlag fuer die Spitzenleistung (oberstes Zehntel der Punkte). */
+  leistung: { je: 0.3, spitzeAb: 0.9, spitzeJe: 1, min: -0.12, max: 0.18 },
+  bedeutung: { je: 0.36, min: -0.08, max: 0.18 },
+  /** Ein paar zahlungsfaehige Klubs mit Bedarf reichen als Druckmittel; erst ohne jeden sinkt die Forderung. */
+  alternativen: { genug: 3, grund: 0, jeRang: 0.06, jeKlub: 0, keiner: -0.06, min: -0.06, max: 0.06 },
   /** Kaum gespielt (unter diesem Anteil der Einsaetze eines Stammspielers): schwacher Hebel. */
   kaumGespielt: { quote: 0.25, abschlag: -0.05 },
   /** Der Vertrag laeuft mit dieser Saison aus: er kann gehen. */
@@ -60,28 +65,36 @@ export function lageAus(eintrag: LeistungsGehaltEintrag, ausgleich: number, klub
   )
     .filter((p) => p.wert !== 0)
     .sort((a, b) => Math.abs(b.wert) - Math.abs(a.wert));
-  const summe = klemme(punkte.reduce((s, p) => s + p.wert, 0), -LEISTUNGS_GEHALT.max, LEISTUNGS_GEHALT.max);
-  const roh = (1 + summe) * ausgleich;
+  const summe = klemme(punkte.reduce((s, p) => s + p.wert, 0), -LEISTUNGS_GEHALT.max, LEISTUNGS_GEHALT.summeOben);
+  const roh = klemme((1 + summe) * ausgleich, 1 - LEISTUNGS_GEHALT.max, 1 + LEISTUNGS_GEHALT.max);
   return { faktor: Math.round((talent ? Math.max(1, roh) : roh) * 1000) / 1000, punkte, boden: Boolean(talent) && roh < 1 };
 }
 
-const SAETZE: Record<LagePunkt["key"], [string, string]> = {
-  leistung: ["hat besser gespielt als erwartet", "hat weniger gezeigt als erwartet"],
-  bedeutung: ["ist hier schwer zu ersetzen", "hier steht gleichwertiger Ersatz bereit"],
-  alternativen: ["viele Klubs könnten ihn brauchen und bezahlen", "kaum ein anderer Klub kann ihn brauchen oder bezahlen"],
-  einsaetze: ["hat viel gespielt", "hat kaum gespielt"],
-  laeuftAus: ["der Vertrag läuft aus", "der Vertrag läuft aus"],
+type Pr = Pick<Pronomen, "er" | "Er" | "ihn" | "sein">;
+
+/** Nebensatz je Grund (Verb am Ende), erst der Fall "verlangt mehr", dann "gibt nach". */
+const GRUENDE: Record<LagePunkt["key"], [(pr: Pr) => string, (pr: Pr) => string]> = {
+  leistung: [(pr) => `${pr.er} besser gespielt hat als erwartet`, (pr) => `${pr.er} weniger gezeigt hat als erwartet`],
+  bedeutung: [(pr) => `${pr.er} hier schwer zu ersetzen ist`, () => "hier gleichwertiger Ersatz bereitsteht"],
+  alternativen: [() => "mehrere Klubs Interesse haben", (pr) => `kaum ein anderer Klub ${pr.ihn} bezahlen kann`],
+  einsaetze: [(pr) => `${pr.er} viel gespielt hat`, (pr) => `${pr.er} kaum gespielt hat`],
+  laeuftAus: [(pr) => `${pr.sein("")} Vertrag ausläuft`, (pr) => `${pr.sein("")} Vertrag ausläuft`],
 };
 
-/** Die zwei bis drei staerksten Gruende als Satz, `null` ohne nennenswerte Gruende. */
-export function lageSatz(lage: Lage): string | null {
+/** Die zwei bis drei staerksten Gruende in ganzen Saetzen, `null` ohne nennenswerte Gruende. */
+export function lageSatz(lage: Lage, pr: Pr): string | null {
   const teile = lage.punkte.filter((p) => Math.abs(p.wert) >= LEISTUNGS_GEHALT.grundAb).slice(0, 3);
   if (teile.length === 0) return null;
-  const hoch = teile.filter((p) => p.wert > 0).map((p) => SAETZE[p.key][0]);
-  const runter = teile.filter((p) => p.wert < 0).map((p) => SAETZE[p.key][1]);
   const reihe = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} und ${l.at(-1)}` : l[0]!);
-  const nach = lage.boden ? "Als junger Spieler mit Luft nach oben geht er nicht unter den Marktpreis." : runter.length ? `Er gibt nach: ${reihe(runter)}.` : "";
-  return [hoch.length ? `Er verlangt mehr: ${reihe(hoch)}.` : "", nach].filter(Boolean).join(" ");
+  const hoch = teile.filter((p) => p.wert > 0).map((p) => GRUENDE[p.key][0](pr));
+  const runter = teile.filter((p) => p.wert < 0).map((p) => GRUENDE[p.key][1](pr));
+  const mehr = hoch.length ? `${pr.Er} verlangt mehr, weil ${reihe(hoch)}.` : "";
+  const nach = lage.boden
+    ? `Als junges Talent geht ${pr.er} nicht unter den Marktpreis.`
+    : runter.length
+      ? `${mehr ? `Allerdings gibt ${pr.er} auch nach` : `${pr.Er} gibt nach`}, weil ${reihe(runter)}.`
+      : "";
+  return [mehr, nach].filter(Boolean).join(" ");
 }
 
 type Stand = Pick<GameState, "seasonState" | "season"> & Partial<Pick<GameState, "rosters" | "schattenWelt">>;

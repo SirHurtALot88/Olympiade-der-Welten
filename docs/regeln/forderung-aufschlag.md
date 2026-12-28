@@ -58,10 +58,10 @@ Chris 28.12. wörtlich: „muss nicht unbedingt im laufenden Spiel ankommen. Ich
 
 - **Stempel** `leistungsGehaltRegel` (`OLY_LEISTUNGS_GEHALT`, Rückweg `alt`, Notbremse `alt-sofort`), **nur neu angelegte Spiele**. Unabhängig vom Oberschalter `OLY_VERHANDLUNG`.
 - Chris 28.12. 14:25 wörtlich: „und warum sollte es übheruapt paushcale aufschläge oder abschläge geben in der situation? hängt das nicht sehr stark vom spieler ab und der position in der er sich befindet sowohl im team als auch sportlich etc?“ Die erste Fassung (+30 % für die Besten nach Rang, Abschlag für alle anderen) ist damit entfallen.
-- **Persönliche Forderung** (`lib/contracts/leistungs-gehalt.ts`): Marktpreis als Basis, darauf nur die eigene Lage, je klein, zusammen höchstens ±30 %:
-  - Leistung: Punkte-Rang der Saison gegen Marktwert-Rang (−10 bis +12 %).
-  - Bedeutung: Abstand zum Ersatz in seinen stärksten Disziplinen im eigenen Kader (−8 bis +12 %); zählt nach einem Klubwechsel nicht mehr.
-  - Alternativen: Anteil der Klubs (Ligen und Ausland), die ihn brauchen und bezahlen könnten (−6 bis +8 %).
+- **Persönliche Forderung** (`lib/contracts/leistungs-gehalt.ts`): Marktpreis als Basis, darauf nur die eigene Lage; samt Ausgleich höchstens ±30 %:
+  - Leistung: Punkte-Rang gegen Marktwert-Rang, dazu ein Zuschlag für das oberste Zehntel (−12 bis +18 %).
+  - Bedeutung: Abstand zum Ersatz in seinen stärksten Disziplinen (−8 bis +18 %); zählt nach einem Klubwechsel nicht mehr.
+  - Alternativen: zahlungsfähige Klubs mit Bedarf, verglichen innerhalb der Preisklasse (0 bis +6 %; −6 % erst, wenn keiner da ist).
   - Kaum gespielt: −5 % (nur unsere Ligen). Vertrag läuft mit der Saison aus: +5 %.
 - **Nicht doppelt:** Ego, Talent, Interessenten, Moral, Charakter und Teamfit stecken schon in der Verhandlung; Alter und Potenzial über die Laufzeit rechnet `alterLaufzeitRegel`.
 - **Aufstrebende Talente** (klares Potenzial, bis 27) bekommen nie weniger als den Marktpreis.
@@ -79,4 +79,6 @@ Chris 28.12. wörtlich: „muss nicht unbedingt im laufenden Spiel ankommen. Ich
 - Der Preis je Laufzeit ist der Schnitt der Vertragsjahre nach demselben Altersverlauf wie die Entwicklung; Junge mit Luft nach oben kosten auf lange Sicht mehr. Verbleibende Karrierejahre werden nie genannt.
 - Wer nachlässt: KI bietet höchstens 2 Saisons.
 - Ein Star, der unter seiner Forderung bleibt, bindet sich nur 1 bis 2 Saisons; 3 bis 5 sind ausgegraut.
+- Vorzeitig verlängern: wer im Abstieg ist, darf für eine lange Laufzeit unter sein heutiges Gehalt (`fruehGehaltsBodenFuer`), alle anderen nicht.
+- Startdraft: KI-Gehälter werden im Nachlauf nie teurer als beim Pick.
 - Tests `tests/alter-laufzeit.test.ts`, Tabelle `scripts/alter-laufzeit-tabelle.ts`.

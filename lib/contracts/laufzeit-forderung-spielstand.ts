@@ -176,7 +176,7 @@ export function laufzeitFensterFuer(
 
 /** Stars: die teuersten 10 % oder wer aus seiner Lage heraus deutlich mehr verlangt. */
 const STAR_AB_PERZENTIL = 0.9;
-const STAR_AB_LAGE = 1.15;
+const STAR_AB_LAGE = 1.1;
 
 const verlaufCache = new WeakMap<object, Map<string, { preis: number[]; laesstNach: boolean } | null>>();
 

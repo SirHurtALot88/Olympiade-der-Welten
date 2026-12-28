@@ -18,6 +18,8 @@ import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 export const TALENT_BIS_ALTER = 27;
 /** So viele Spieler eines Kaders treten in einer Disziplin an (fuer den Abstand zum Ersatz). */
 const PLAETZE = 4;
+/** So weit ueber sein bisher hoechstes Gehalt geht ein Klub fuer einen Spieler, der ihn verbessert. */
+const ZAHLT_BIS = 1.25;
 /** So viele seiner staerksten Luecken zaehlen. */
 const LUECKEN = 5;
 
@@ -98,14 +100,18 @@ export function lageEintraege(gameState: GameState): Record<string, LeistungsGeh
   for (const wertung of punkte) {
     const pp = [...wertung.values()].sort((a, b) => a - b);
     const werte = [...wertung.keys()].map((id) => mw.get(id) ?? 0).sort((a, b) => a - b);
-    for (const [id, p] of wertung) leistung.set(id, (perzentil(pp, p) - perzentil(werte, mw.get(id) ?? 0)) * LEISTUNGS_GEHALT.leistung.je);
+    const l = LEISTUNGS_GEHALT.leistung;
+    for (const [id, p] of wertung) {
+      const rangPunkte = perzentil(pp, p);
+      leistung.set(id, (rangPunkte - perzentil(werte, mw.get(id) ?? 0)) * l.je + Math.max(0, rangPunkte - l.spitzeAb) * l.spitzeJe);
+    }
   }
 
   // BEDEUTUNG: wie weit er in seinen staerksten Disziplinen vor dem ersten Ersatzmann seines Klubs liegt.
   const disziplinen = gameState.disciplines.map((d) => d.id);
   const luecke = new Map<string, number>();
   // ALTERNATIVEN: je Disziplin die Werte, die ein Klub ueberbieten muesste (sein schwaechster Stammplatz), mit seinem hoechsten Gehalt.
-  const schwellen = disziplinen.map(() => [] as Array<{ wert: number; gehalt: number }>);
+  const schwellen = disziplinen.map(() => [] as Array<{ wert: number; gehalt: number; klub: string }>);
   for (const klub of klubs) {
     const kader = klub.ids.map((id) => spieler.get(id)).filter((p): p is Player => Boolean(p));
     const gaps = new Map<string, number[]>();
@@ -117,7 +123,7 @@ export function lageEintraege(gameState: GameState): Record<string, LeistungsGeh
         l.push(Math.max(0, wert - ersatz));
         gaps.set(id, l);
       }
-      schwellen[i]!.push({ wert: reihe[Math.min(PLAETZE, reihe.length) - 1]?.[1] ?? 0, gehalt: klub.hoechstGehalt });
+      schwellen[i]!.push({ wert: reihe[Math.min(PLAETZE, reihe.length) - 1]?.[1] ?? 0, gehalt: klub.hoechstGehalt, klub: klub.id });
     });
     for (const p of kader) {
       const l = (gaps.get(p.id) ?? []).sort((a, b) => b - a).slice(0, LUECKEN);
@@ -126,9 +132,10 @@ export function lageEintraege(gameState: GameState): Record<string, LeistungsGeh
   }
   const luecken = [...luecke.values()].sort((a, b) => a - b);
 
-  // Anteil der Klubs, die ihn in seiner staerksten Disziplin brauchen UND bezahlen koennten.
+  // Klubs, die ihn in seiner staerksten Disziplin brauchen UND bezahlen koennten (ein Klub streckt sich fuer einen Besseren).
   const reichweite = new Map<string, number>();
   const sortiert = schwellen.map((s) => s.sort((a, b) => a.wert - b.wert));
+  const klubVon = new Map(klubs.flatMap((k) => k.ids.map((id) => [id, k] as const)));
   for (const id of luecke.keys()) {
     const p = spieler.get(id)!;
     let beste = 0;
@@ -138,14 +145,26 @@ export function lageEintraege(gameState: GameState): Record<string, LeistungsGeh
       if (w > wert) [wert, beste] = [w, i];
     });
     const gehalt = resolvePlayerEconomyContract({ player: p }).expectedSalary ?? 0;
+    const eigener = klubVon.get(id);
     let n = 0;
     for (const s of sortiert[beste] ?? []) {
       if (s.wert >= wert) break;
-      if (s.gehalt >= gehalt) n += 1;
+      if (s.gehalt * ZAHLT_BIS >= gehalt && s.klub !== eigener?.id) n += 1;
     }
-    reichweite.set(id, n / Math.max(1, klubs.length));
+    reichweite.set(id, n);
   }
-  const reichweiten = [...reichweite.values()].sort((a, b) => a - b);
+  // Verglichen wird nur innerhalb der Preisklasse (Fuenftel nach Marktwert): bei teuren Spielern sind es naturgemaess wenige.
+  const mwAlle = [...luecke.keys()].map((id) => mw.get(id) ?? 0).sort((a, b) => a - b);
+  const klasseVon = (id: string) => Math.min(4, Math.floor(perzentil(mwAlle, mw.get(id) ?? 0) * 5));
+  const jeKlasse = [0, 1, 2, 3, 4].map(() => [] as number[]);
+  for (const [id, n] of reichweite) jeKlasse[klasseVon(id)]!.push(n);
+  for (const l of jeKlasse) l.sort((a, b) => a - b);
+  const alternativenVon = (id: string) => {
+    const a = LEISTUNGS_GEHALT.alternativen;
+    const n = reichweite.get(id) ?? 0;
+    if (n === 0) return a.keiner;
+    return n < a.genug ? n * a.jeKlub : a.grund + a.jeRang * perzentil(jeKlasse[klasseVon(id)]!, n);
+  };
 
   // EINSAETZE (nur unsere Ligen, dort sind sie gebucht): gemessen am ueblichen Stammspieler.
   const gespielt = [...einsaetze.values()].sort((a, b) => a - b);
@@ -161,7 +180,7 @@ export function lageEintraege(gameState: GameState): Record<string, LeistungsGeh
         klub.id,
         teil(leistung.get(id) ?? 0, LEISTUNGS_GEHALT.leistung),
         teil((perzentil(luecken, luecke.get(id) ?? 0) - 0.5) * LEISTUNGS_GEHALT.bedeutung.je, LEISTUNGS_GEHALT.bedeutung),
-        teil((perzentil(reichweiten, reichweite.get(id) ?? 0) - 0.5) * LEISTUNGS_GEHALT.alternativen.je, LEISTUNGS_GEHALT.alternativen),
+        teil(alternativenVon(id), LEISTUNGS_GEHALT.alternativen),
         kaum ? Math.round(LEISTUNGS_GEHALT.kaumGespielt.abschlag * 100) : 0,
         istAufstrebendesTalent(gameState, p) ? 1 : 0,
       ];

@@ -4,6 +4,7 @@
  * „man kann alle spieler vorverlängern“. Ein Vertrag, der noch laenger als diese eine Saison laeuft, ist der FRUEHE Fall; die letzte Saison
  * bleibt, wie sie war. Hier stehen die Regeln des fruehen Falls, fuer Mensch und KI, Server und Knopf (browser-tauglich, nur Lesen und Rechnen).
  */
+import { alterVerlaufFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
@@ -75,6 +76,21 @@ export function fruehStatus(gameState: GameState, entry: Eintrag | null | undefi
 export function fruehGehaltsBoden(entry: Eintrag): number {
   return entry.negotiatedAnnualSalary ?? entry.salary ?? 0;
 }
+
+/**
+ * Unter welches Gehalt er fuer DIESE Laenge nicht geht: wer im Abstieg ist, verzichtet fuer die Sicherheit einer langen Laufzeit
+ * (Preis der Vertragsjahre, `alterLaufzeitRegel`), alle anderen nicht unter das heutige Gehalt.
+ */
+export function fruehGehaltsBodenFuer(gameState: GameState, player: Player | null | undefined, entry: Eintrag, laufzeit: number): number {
+  const boden = fruehGehaltsBoden(entry);
+  const verlauf = player ? alterVerlaufFuer(gameState, player) : null;
+  if (!verlauf) return boden;
+  const preis = verlauf.preis[Math.max(0, Math.min(verlauf.preis.length, Math.round(laufzeit)) - 1)] ?? 1;
+  return preis < ABSTIEG_AB_PREIS || verlauf.laesstNach ? boden * Math.min(1, preis) : boden;
+}
+
+/** Ab diesem Preis der Laufzeit (mehr als 5 % unter heute) gilt ein Spieler als im Abstieg. */
+const ABSTIEG_AB_PREIS = 0.95;
 
 /** Hofft er auf mehr? Junges Talent oder ehrgeizig. */
 export function hofftAufMehr(gameState: GameState, player: Player): boolean {

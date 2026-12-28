@@ -1,3 +1,4 @@
+import { pronomen } from "@/lib/text/pronomen";
 import { describe, expect, it } from "vitest";
 
 import { lageAus, lageSatz, leistungsGehaltFaktorFuer, type LeistungsGehaltBuch } from "@/lib/contracts/leistungs-gehalt";
@@ -11,7 +12,8 @@ describe("Persoenliche Forderung", () => {
   it("zaehlt Leistung, Bedeutung und Alternativen und nennt die Gruende", () => {
     const lage = lageAus(["A", 10, 10, 4, 0, 0], 1, "A", 3);
     expect(lage.faktor).toBeCloseTo(1.24);
-    expect(lageSatz(lage)).toContain("schwer zu ersetzen");
+    expect(lageSatz(lage, pronomen("m"))).toBe("Er verlangt mehr, weil er besser gespielt hat als erwartet, er hier schwer zu ersetzen ist und mehrere Klubs Interesse haben.");
+    expect(lageSatz(lageAus(["A", -5, -5, 0, 0, 0], 1, "A", 1), pronomen("f"))).toBe("Sie verlangt mehr, weil ihr Vertrag ausläuft. Allerdings gibt sie auch nach, weil sie weniger gezeigt hat als erwartet und hier gleichwertiger Ersatz bereitsteht.");
   });
 
   it("bleibt bei hoechstens 30 % und vergisst Bedeutung und Einsaetze beim Klubwechsel", () => {

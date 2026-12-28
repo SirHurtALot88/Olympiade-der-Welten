@@ -33,6 +33,7 @@ async function main() {
   const { normaleGehaltsForderung } = await import("@/lib/contracts/normale-forderung");
   const { resolvePlayerEconomyContract } = await import("@/lib/foundation/player-economy-contract");
   const { alterVonSpieler } = await import("@/lib/alter/lebenslauf");
+  const { pronomen } = await import("@/lib/text/pronomen");
 
   const save = createPersistenceService().getActiveSave();
   if (!save) throw new Error("Kein aktiver Spielstand im Abbild.");
@@ -65,6 +66,30 @@ async function main() {
   const q = (a: number) => faktoren[Math.floor(a * (faktoren.length - 1))];
   console.log(`Faktor: 5. Perzentil ${q(0.05)}, Median ${q(0.5)}, 95. Perzentil ${q(0.95)}, kleinster ${q(0)}, größter ${q(1)}`);
 
+  const anteil = (f: (x: number) => boolean) => `${faktoren.filter(f).length} (${((faktoren.filter(f).length / faktoren.length) * 100).toFixed(1)} %)`;
+  console.log(`Verteilung: über +15 % ${anteil((f) => f > 1.15)}, +5 bis +15 ${anteil((f) => f > 1.05 && f <= 1.15)}, −5 bis +5 ${anteil((f) => f >= 0.95 && f <= 1.05)}, −10 bis −5 ${anteil((f) => f >= 0.9 && f < 0.95)}, unter −10 % ${anteil((f) => f < 0.9)}`);
+  // Wer kann seine besten sechs (nach Marktwert) noch bezahlen? Ihre Forderungen gegen 60 % der Gehaltssumme von heute plus 25 %.
+  const { SCHATTEN_STAMM } = await import("@/lib/schatten/schatten-spielstand");
+  const { einnahmenVon } = await import("@/lib/schatten/schatten-kern");
+  const { estimateTeamAnnualRevenue } = await import("@/lib/finance/loan-service");
+  const stamm = new Map(SCHATTEN_STAMM.map((s) => [s.id, s] as const));
+  const klubs = [
+    ...alt.teams.map((t) => ({ welt: "Liga", ids: alt.rosters.filter((r) => r.teamId === t.teamId).map((r) => r.playerId), einnahmen: estimateTeamAnnualRevenue(alt, t.teamId) })),
+    ...(alt.schattenWelt?.teams ?? []).flatMap((t) => (stamm.get(t.id) ? [{ welt: "Ausland", ids: t.spieler.map((v) => v.p), einnahmen: einnahmenVon(stamm.get(t.id)!, 1) }] : [])),
+  ];
+  const jeId = new Map(zeilen.map((x) => [x.id, x] as const));
+  const gehalt = new Map<string, number>([...alt.rosters.map((r) => [r.playerId, r.salary ?? 0] as const), ...(alt.schattenWelt?.teams ?? []).flatMap((t) => t.spieler.map((v) => [v.p, v.g] as const))]);
+  for (const welt of ["Liga", "Ausland"] as const) {
+    const eigene = klubs.filter((k) => k.welt === welt && k.ids.length > 0);
+    // Rahmen: die Einnahmen, auf die heutige mittlere Gehaltslast der Welt geeicht.
+    const last = eigene.map((k) => summe(k.ids.map((i) => gehalt.get(i) ?? 0)) / Math.max(0.01, k.einnahmen)).sort((a, b) => a - b)[Math.floor(eigene.length / 2)]!;
+    const kann = (feld: "vor" | "nach") => eigene.filter((k) => summe(k.ids.map((i) => jeId.get(i)).filter((x) => x != null).sort((a, b) => b!.mw - a!.mw).slice(0, 6).map((x) => x![feld])) <= 0.85 * last * k.einnahmen).length;
+    console.log(`${welt}: beste sechs passen in 85 % des Gehaltsrahmens bei ${kann("vor")} → ${kann("nach")} von ${eigene.length} Klubs`);
+  }
+
+  const teuer = zeilen.filter((x) => x.hier).sort((a, b) => b.mw - a.mw).slice(0, 40);
+  console.log(`Die 40 teuersten unserer Ligen: Mittel ${pct(summe(teuer.map((x) => x.nach)), summe(teuer.map((x) => x.vor)))}, ${teuer.filter((x) => x.lage.faktor >= 1.15).length} über +15 %, ${teuer.filter((x) => x.lage.faktor < 1).length} unter null`);
+
   // Sechs Beispiele aus unseren Ligen.
   const hier = zeilen.filter((x) => x.hier);
   const rang = new Map<string, number>();
@@ -79,6 +104,7 @@ async function main() {
   const stimmung = (id: string) => moral.get(id) ?? 50;
   const faelle: Array<[string, (typeof hier)[number] | undefined]> = [
     ["Star", hier.filter((x) => x.mw >= p90 && x.alter <= 30).sort((a, b) => b.mw - a.mw)[0]],
+    ["Unersetzlicher starker Star", hier.filter((x) => x.mw >= p90).sort((a, b) => b.lage.faktor - a.lage.faktor)[0]],
     ["Alternder Star", hier.filter((x) => x.alter >= 33).sort((a, b) => b.mw - a.mw)[0]],
     ["Talent auf Kaderplatz 7 bis 10", hier.filter((x) => (rang.get(x.id) ?? 0) >= 7 && (rang.get(x.id) ?? 0) <= 10 && istAufstrebendesTalent(alt, x.p)).sort((a, b) => b.mw - a.mw)[0]],
     ["Unersetzlicher Spezialist", hier.filter((x) => x.mw < p90).sort((a, b) => punkt(b, "bedeutung") - punkt(a, "bedeutung") || punkt(b, "alternativen") - punkt(a, "alternativen"))[0]],
@@ -91,7 +117,7 @@ async function main() {
       console.log(`| ${fall} | keiner gefunden | | | | |`);
       continue;
     }
-    console.log(`| ${fall} | ${x.p.name} (${x.alter}, ${rang.get(x.id)}., Moral ${moral.get(x.id)?.toFixed(0) ?? "?"}) | ${z(x.vor)} | ${z(x.nach)} | ${pct(x.nach, x.vor)} | ${lageSatz(x.lage) ?? "keine eigenen Gründe"} |`);
+    console.log(`| ${fall} | ${x.p.name} (${x.alter}, ${rang.get(x.id)}., Moral ${moral.get(x.id)?.toFixed(0) ?? "?"}) | ${z(x.vor)} | ${z(x.nach)} | ${pct(x.nach, x.vor)} | ${lageSatz(x.lage, pronomen(x.p)) ?? "keine eigenen Gründe"} |`);
   }
 }
 

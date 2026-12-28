@@ -343,7 +343,7 @@ export default function VerhandlungsTisch(props: TischProps) {
   const gameState = useFoundationStateOptional()?.gameState ?? null;
   const vkWeg = vkWegAktivFuer(gameState);
   const lage = leistungsGehaltLageFuer(gameState, playerId);
-  const lageBegruendung = lage ? lageSatz(lage) : null;
+  const lageBegruendung = lage ? lageSatz(lage, pr) : null;
   const [laenge, setLaenge] = useState<number | null>(null);
   const [form, setForm] = useState<ContractShape | null>(null);
   const [gehalt, setGehalt] = useState<number | null>(null);
@@ -459,7 +459,9 @@ export default function VerhandlungsTisch(props: TischProps) {
   const forderung = neg.expectedSalary ?? null;
   const angebot = angebotAmTisch({ manuell, gehalt, angeboten: neg.offeredSalary ?? null, forderung });
   // Vorzeitig unterschreibt niemand unter dem heutigen Gehalt: steht die Forderung dort, gibt es keinen Laufzeit-Nachlass zu zeigen.
-  const amBoden = Boolean(stand?.frueh) && forderung != null && props.aktuellesGehalt != null && forderung <= props.aktuellesGehalt + 0.02;
+  const amBoden = Boolean(stand?.frueh) && forderung != null && props.aktuellesGehalt != null && Math.abs(forderung - props.aktuellesGehalt) <= 0.02;
+  // Im Abstieg verzichtet er vorzeitig fuer die Sicherheit auf Gehalt.
+  const verzicht = Boolean(stand?.frueh) && forderung != null && props.aktuellesGehalt != null && forderung < props.aktuellesGehalt - 0.02;
   // Anzeige = Regel (29.11., Fall Akali): „sein Wunsch“ ist die Wunschlaufzeit des Laufzeit-Fensters, nach dem auch „braucht mindestens X“
   // entscheidet — nie die rohe Vorliebe, die unter seiner Mindestlaufzeit liegen kann.
   const wunschLaenge = stand?.laufzeit?.wunsch ?? neg.contractPreference?.idealLength ?? null;
@@ -1038,7 +1040,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                       // Stempel `alterLaufzeitRegel`: am Knopf steht Aufschlag und Alters-Schnitt zusammen; ein Star unter seiner Forderung bleibt fuer 3 bis 5 Saisons ausgegraut.
                       const prozent = b ? Math.round(((1 + b.aufschlagPct) * b.alterFaktor - 1) * 100) : 0;
                       const nurVoll = Boolean(b?.star) && n > 2 && manuell && angebot != null && forderung != null && angebot < forderung - 0.02;
-                      const marke = zuKurz ? "zu kurz" : ueberMoral ? "zu lang" : b?.abgelehnt ? "nein" : nurVoll ? "nur voll" : prozent !== 0 && !(prozent < 0 && amBoden) ? `${prozent > 0 ? "+" : "−"}${Math.abs(prozent)} %` : null;
+                      const marke = zuKurz ? "zu kurz" : ueberMoral ? "zu lang" : b?.abgelehnt ? "nein" : nurVoll ? "gesperrt" : prozent !== 0 && !(prozent < 0 && amBoden) ? `${prozent > 0 ? "+" : "−"}${Math.abs(prozent)} %` : null;
                       return (
                         <button
                           key={n}
@@ -1067,7 +1069,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                         <> Mitten in der Saison gehen mindestens {mindestLaengeJetzt} Saisons.</>
                       ) : null}
                       {amBoden && stand.laufzeit.alterFaktor < 1 ? <> Vorzeitig geht {pr.er} nicht unter {pr.sein("")} heutiges Gehalt.</> : null}
-                      {stand.laufzeit.star ? <> Unter {pr.sein("er")} Forderung nur 1 bis 2 Saisons.</> : null}
+                      {verzicht && stand.laufzeit.alterFaktor < 1 ? <> Für die Sicherheit einer langen Laufzeit verzichtet {pr.er} auf Gehalt.</> : null}
+                      {stand.laufzeit.star ? <> Länger als 2 Saisons nur bei voller Forderung.</> : null}
                       <small> {stand.laufzeit.haltung === "fest" ? `Besteht auf ${pr.sein("er")} Länge.` : stand.laufzeit.haltung === "flexibel" ? "Bei der Länge flexibel." : ""}</small>
                     </div>
                   ) : null}
