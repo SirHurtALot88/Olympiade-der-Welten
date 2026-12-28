@@ -22218,13 +22218,13 @@
   //  - Folgen: eine Flagge kostet 15 Yards beim naechsten Snap, wer benommen ist, blockt und tackelt den naechsten Zug schwaecher.
   //  - IMPACT: wer stoert oder einen Stoss abwehrt, bekommt das erwartbar Verhinderte (nach der Eignung des Gegners) in seinen Wert.
   const FB_DS=Object.freeze({
-    haeufigkeit:0.05, rangeleiAb:35, duellAb:55, duellLust:3, schutzFrueh:0.8,
-    dauer:Object.freeze({rangelei:Object.freeze([2.6,3.6]), abschirmen:2.6, duell:Object.freeze([6,7.5])}),
+    haeufigkeit:0.05, rangeleiAb:35, duellAb:45, duellLust:5, schutzFrueh:0.8,
+    dauer:Object.freeze({rangelei:Object.freeze([2.0,2.6]), abschirmen:2.0, duell:Object.freeze([4.6,5.4])}),
     nachTackle:0.07, fuerQb:0.5,   // wie oft einer losgeht
-    ruheZuege:9,                  // so viele Spielzuege Ruhe nach einer Szene
-    duelleJeSpiel:1, duellSpiele:0.45,
-    vorlaufS:1.1,                 // erst faellt der Getackelte sichtbar, dann beginnt der Streit
-    maxHaltS:12, zugS:3,          // Obergrenze einer Szene; so viel Uhr des Kerns je Spielzug
+    ruheZuege:12,                  // so viele Spielzuege Ruhe nach einer Szene
+    duelleJeSpiel:1, duellSpiele:0.8,
+    vorlaufS:0.7,                 // erst faellt der Getackelte sichtbar, dann beginnt der Streit
+    maxHaltS:10, budgetS:9, duellBisS:5, zugS:3,          // Obergrenze einer Szene; so viel Uhr des Kerns je Spielzug
     strafeYards:15, abzug:8,      // Flagge; Malus im naechsten Zug fuer Benommene
     tempoMs:4.2, abstandM:1.4, duellAbstandM:2.0, schutzM:1.1,
     impJeSek:0.03,                // Impact je verhinderter Sekunde bei durchschnittlicher Eignung
@@ -22254,7 +22254,7 @@
       erlaubt:(art,a,b)=>{
         if(art==="trick"||art==="eigener")return false;
         if(S.rot.has(a))return false;
-        if(art==="duell")return S.duellTag&&S.d.duelle<S.W.duelleJeSpiel;
+        if(art==="duell")return S.duellTag&&S.haltSumme<=S.W.duellBisS&&S.d.duelle<S.W.duelleJeSpiel;
         return true;
       },
       // Der Tackle ist der Sport und wird nie gepfiffen; wer nach dem Pfiff noch stoesst, sieht die Flagge.
@@ -22326,6 +22326,8 @@
     const kuehl=Math.pow(0.5,W.zugS/DS.frust.halbwertS);
     for(const f of d.figuren.values())f.frust*=kuehl;
     d.szenen.length=0; d.helfer.length=0; d.wartend.length=0; d.wuensche.clear(); d.nachbild=null;
+    // Zeitbudget: je Spiel hoechstens rund 15 Sekunden stehende Uhr (Koordinator-Sichtung 28.12.).
+    if(S.haltSumme>=W.budgetS)return false;
     const eng=Math.abs(fsPunkte[0]-fsPunkte[1])<=8, spaet=fsT/dauer>=DSF.patzer.ab;
     if(erg.typ==="fumble"||erg.typ==="interception"){ dsPatzer(d,erg.spieler,{eng,spaet}); S.anlaesse.patzer++; }
     else if(erg.typ==="incomplete"&&erg.receiver){
@@ -22335,7 +22337,8 @@
     }
     dsLage(d,W.zugS,{anteil:fsT/dauer, stand:[fsPunkte[0],fsPunkte[1]], leistung:(u)=>feldspielWertFootballOhneStreit(u)});
     dsFrustTakt(d,0.001);   // Stufe erreicht? (sonst liefe er erst, wenn schon eine Szene die Uhr anhaelt)
-    if(S.zug-S.letzteSzene>W.ruheZuege){
+    // IMMER NUR EINE SZENE: braut sich schon ein Streit im eigenen Team zusammen, kommt kein Gerangel obendrauf.
+    if(S.zug-S.letzteSzene>W.ruheZuege&&!d.wuensche.size&&!d.szenen.length){
       const opfer=erg.typ==="komplett"?erg.receiver:erg.spieler, gegen=erg.verteidiger;
       if(erg.typ==="sack"&&opfer&&gegen){
         dsReiz(d,"stoss",opfer,gegen); dsFrustMelde(d,opfer,16,"check",gegen);
@@ -22351,7 +22354,8 @@
         }
       }
     }
-    if(!fbDsOffen())return false;
+    // Ein blosses Abwinken haelt die Uhr nicht an.
+    if(!(d.szenen.length||d.helfer.length||d.wuensche.size||d.wartend.length))return false;
     S.letzteSzene=S.zug;
     S.halt={t:0, stufe:s.stufe};
     return true;
@@ -22366,9 +22370,11 @@
     if(s){
       if(s.art==="hilfe")return null;
       if(s.art==="abschirmen"&&s.schuetzt){
-        const h=ort(s.schuetzt), an=ort(s.b), dx=an.x-h.x, dy=an.y-h.y, l=Math.hypot(dx,dy)||1;
-        const m={x:h.x+dx/l*W.schutzM, y:h.y+dy/l*W.schutzM};
-        return u===s.a?m:{x:m.x+dx/l*W.abstandM, y:m.y+dy/l*W.abstandM};
+        // Alle drei nebeneinander im Bild: der Beschuetzte, davor sein Mann, gegenueber der Angreifer.
+        const h=ort(s.schuetzt), an=ort(s.b);
+        if(!s.vz)s.vz=Math.sign((an.x-h.x)*FB_DS_QUER.x+(an.y-h.y)*FB_DS_QUER.y)||1;
+        const k=(u===s.a?W.schutzM+0.4:W.schutzM+0.4+W.abstandM)*s.vz;
+        return {x:h.x+FB_DS_QUER.x*k, y:h.y+FB_DS_QUER.y*k};
       }
       if(!s.mitte){ const a=ort(s.a), b=ort(s.b); s.mitte={x:(a.x+b.x)/2, y:(a.y+b.y)/2}; s.vz=Math.sign((a.x-b.x)*FB_DS_QUER.x+(a.y-b.y)*FB_DS_QUER.y)||-1; }
       const vz=(u===s.a?s.vz:-s.vz)*(s.art==="duell"?W.duellAbstandM:W.abstandM)/2;
@@ -77841,7 +77847,10 @@
   function fbIsoDinge(kr){
     const F=FIELD(), liste=[];
     for(const x of [F.l,F.r])liste.push({t:kernPunkt(kr,x,H/2)[1],zeichne:()=>fbIsoPfosten(kr,x)});
+    const ref=fbDsBild()?fbDsRefOrt():null, alt=ref&&fsSchiri?{x:fsSchiri.x,y:fsSchiri.y}:null;
+    if(alt){ fsSchiri.x=ref.x; fsSchiri.y=ref.y; }
     const schiri=feldIsoSchiriDing(kr); if(schiri)liste.push(schiri);
+    if(alt){ fsSchiri.x=alt.x; fsSchiri.y=alt.y; }
     return liste;
   }
 
@@ -77851,6 +77860,7 @@
   // Die Pose einer Figur im Streit, sonst null (dann zeigt sie ihr Football).
   function fbDsPose(u){
     const d=fbDsBild(); if(!d)return null;
+    const fok=fbDsFokus(); if(!fok||!fok.teil.includes(u))return null;   // immer nur eine Szene: die anderen schauen zu
     const n=d.nachbild;
     if(n&&d.t<n.bis&&(u===n.a||u===n.b)){
       const gegner=u===n.a?n.b:n.a, t=d.t-(n.bis-1.6);
@@ -77873,19 +77883,47 @@
     if(w)return {teil:[w[0],w[1].gegner], weg:true};
     const g=dsGesteJetzt(d); return g?{streit:true, teil:[g.u]}:null;
   }
-  const fbDsBlass=(u)=>{ const f=fbDsFokus(); return !!f&&!f.teil.includes(u)&&(f.streit?0.25:true); };
+  const fbDsBlass=(u)=>{ const f=fbDsFokus(); return !!f&&!f.teil.includes(u)&&0.55; };   // Schaulustige treten auch im Licht zurueck
   const fbDsBleibtStehen=(u)=>{ const f=fbDsFokus(); return !!f&&f.teil.includes(u); };
-  const fbDsZoom=()=>{ const f=fbDsFokus(); return !f?1:f.duell?2.1:f.streit?(f.teil.length>1?2.2:1.4):f.weg?1.3:1.8; };
+  const fbDsZoom=()=>{ const f=fbDsFokus(); return !f?1:f.weg?2.2:f.teil.length>1?3.6:3; };
   const fbDsPlatz=()=>fbDsFokus()?1.6:1;
-  const fbDsPaarAbstand=()=>{ const f=fbDsFokus(); return !f?46:f.duell||f.streit?74:58; };
+  const fbDsPaarAbstand=()=>{ const f=fbDsFokus(); return !f?46:f.duell||f.streit?62:54; };
   const fbDsTempo=()=>fbDsFokus()?5:0;
+  // SCHAULUSTIGE UND SCHIRI (nur Anzeige): wer nicht beteiligt ist, tritt zurueck in einen Halbkreis hinter und neben den Streitenden.
+  const FB_DS_RING=new WeakMap(), FB_DS_REF={};
+  const fbDsMitte=()=>{ const f=fbDsFokus(); if(!f)return null; const M=fbDsMass(); let x=0,y=0; for(const u of f.teil){ x+=u.x*M.mx; y+=u.y*M.my; } return {x:x/f.teil.length, y:y/f.teil.length, teil:f.teil}; };
+  function fbDsGleit(ziel,key){   // weicher Uebergang auf den Zielort (Meter)
+    const t=fsT+fbDsHaltSekunden(), a=FB_DS_RING.get(key);
+    if(!a||t<a.t||t-a.t>1){ FB_DS_RING.set(key,{x:ziel.x,y:ziel.y,t}); return ziel; }
+    const k=1-Math.exp(-7*(t-a.t)); a.x+=(ziel.x-a.x)*k; a.y+=(ziel.y-a.y)*k; a.t=t; return a;
+  }
+  function fbDsRingOrt(u){
+    const M=fbDsMass(), c=fbDsBild()?fbDsMitte():null; let dx=0, dy=0;
+    if(c&&!c.teil.includes(u)){
+      // Winkel im Bild, ab "vorn" (beim Betrachter): Plaetze gleichmaessig von 70 bis 290 Grad, vorn bleibt frei.
+      const winkel=(o)=>{ const ex=o.x*M.mx-c.x, ey=o.y*M.my-c.y; return (Math.atan2(-(ex-ey),ex+ey)+Math.PI*2)%(Math.PI*2); };
+      const nah=fbDs.liste.filter(o=>!c.teil.includes(o)&&Math.hypot(o.x*M.mx-c.x,o.y*M.my-c.y)<11).sort((a,b)=>winkel(a)-winkel(b));
+      const i=nah.indexOf(u);
+      if(i>=0){
+        const w=(70+220*(i+0.5)/nah.length)*Math.PI/180, R=5+(i%2)*1.4, h=-Math.sin(w), v=Math.cos(w);
+        dx=c.x+R*(h+v)/Math.SQRT2-u.x*M.mx; dy=c.y+R*(v-h)/Math.SQRT2-u.y*M.my;
+      }
+    }
+    const o=fbDsGleit({x:dx,y:dy},u);
+    return Math.hypot(o.x,o.y)<0.05?null:{x:u.x+o.x/M.mx, y:u.y+o.y/M.my};
+  }
+  function fbDsRefOrt(){   // der Schiri steht hinter den beiden, gut zu sehen
+    const c=fbDsMitte(); if(!c)return null; const M=fbDsMass(), o=fbDsGleit({x:c.x-2.3,y:c.y-2.3},FB_DS_REF);
+    return {x:o.x/M.mx, y:o.y/M.my};
+  }
   // Die Figur selbst: Schlag- oder Treffer-Bilder. Wer mit Bogen oder Zauber kaempft, rempelt (seine Angriffs-Bilder schiessen).
   function fbDsFigur(kr,u,px,py,zeichnen){
     const P=fbDsPose(u);
     if(!P){ zeichnen(); return; }
     const alt={art:u.vizArt, prog:u.vizArtProg, down:u.down, vs:u.vizSturz};
     let art=P.pose==="angriff"||P.pose==="treffer"?P.pose:null, prog=P.prog!=null?P.prog:Math.min(0.999,(P.seit||0)/0.6), hub=0, vor=P.vor||0;
-    if(art==="angriff"&&typeof isiDsRempler==="function"&&isiDsRempler(u)){ art=null; hub=5*Math.sin(Math.PI*Math.min(1,prog)); vor+=0.2*Math.sin(Math.PI*Math.min(1,prog)); }
+    // Geschubst wird mit dem Koerper: die Angriffs-Bilder zeigen Schwert oder Bogen, das passt nicht auf den Rasen.
+    if(art==="angriff"){ art=null; const k=Math.sin(Math.PI*Math.min(1,prog)); hub=6*kr.fig*k; vor+=0.35*k; }
     ctx.save();
     if(P.zu&&(vor||P.zittern)){
       const q=feldIsoBildPunkte.find(o=>o.u===u), z=feldIsoBildPunkte.find(o=>o.u===P.zu);
@@ -77898,11 +77936,24 @@
     finally{ ctx.restore(); for(const [k,v] of [["vizArt",alt.art],["vizArtProg",alt.prog],["down",alt.down],["vizSturz",alt.vs]]){ if(v===undefined)delete u[k]; else u[k]=v; } }
   }
   function fbDsMarken(kr,punkte){
-    const d=fbDsBild(); if(!d)return;
+    const voll=fbDsBild(); if(!voll)return;
+    const fok=fbDsFokus();
+    // Zeichen nur fuer die eine Szene im Fokus.
+    const d=Object.assign({},voll,{szenen:fok?voll.szenen.filter(x=>fok.teil.includes(x.a)&&fok.teil.includes(x.b)):[], gesten:(voll.gesten||[]).filter(x=>fok&&fok.teil.includes(x.u))});
     if(!FB_DS_KARTEN)FB_DS_KARTEN={gelb:engineBild("../sprites/dirty-sport/karte-gelb.png"), rot:engineBild("../sprites/dirty-sport/karte-rot.png")};
     const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
     const schirm=(u)=>{ const p=punkte.find(q=>q.u===u), b=p?[p.px,p.py]:kernPunkt(kr,u.x,u.y); return {x:b[0], y:b[1], h:kr.fig*74}; };
+    { const r=fbDsRefOrt(); if(r){ const p=kernPunkt(kr,r.x,r.y); fbIsoBallMalen(kr,p[0]-13*kr.fig,p[1]-32*kr.fig,0.75*kr.fig,-0.4); } }
     dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>css(u.side===0?"--home":"--away"),oben:H*0.04/1.45,spruchOben:H*0.1,tafel:true,karten:{gelb:ok(FB_DS_KARTEN.gelb),rot:ok(FB_DS_KARTEN.rot)}});
+    // Der Schiri hat den Ball im Arm, beim Gelb dazu eine kleine Karte in der Hand.
+    const n=d.nachbild, ref=fbDsRefOrt();
+    if(ref){
+      const p=kernPunkt(kr,ref.x,ref.y);
+      if(n&&d.t<n.bis&&n.gelb&&ok(FB_DS_KARTEN.gelb)){
+        const im=FB_DS_KARTEN.gelb, hoch=13*kr.fig, breit=hoch*im.width/im.height, glatt=ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled=false; ctx.drawImage(im,p[0]+15*kr.fig-breit/2,p[1]-48*kr.fig,breit,hoch); ctx.imageSmoothingEnabled=glatt;
+      }
+    }
     // Ein Wort je Szene, mehr nicht: die Figuren zeigen den Rest.
     for(const s of d.szenen){
       if(s.art!=="abschirmen"||!s.schuetzt)continue;
@@ -77940,6 +77991,7 @@
   }
   // Vor dem Snap steht jede Reihe sichtbar auf ihrer Seite: wer naeher als 2 Yards an der Anspiellinie steht, wird so weit abgesetzt.
   function fbIsoStellung(u){
+    if(fbDsLaeuft()){ const r=fbDsRingOrt(u); if(r)return r; }
     const s=fsLive&&fsLive.phase==="snap"?fsLive.snap:null;
     if(!s||s.stufe!=="formation")return null;
     const d=u.x-s.losX, min=2*fbIsoYardPx();
@@ -77950,6 +78002,8 @@
   // Ball: Bodenpunkt, Hoehe und Traeger aus demselben Zug, den die alte Ansicht zeichnet
   function fbIsoBallLage(){
     if(!fsBall.sichtbar)return null;
+    // Steht die Uhr fuer einen Streit, hat der Schiri den Ball (gezeichnet in seiner Hand, s. fbDsMarken): keiner rauft mit Ball.
+    if(fbDsBild())return null;
     const l=fbIsoLage(), s=l.s, k=fsLive&&fsLive.phase==="kickoff"?fsLive.kickoff:null;
     let traeger=fbIsoMann(fsBall.traegerId);
     // Fang: der Ball geht nur in die Hand, wenn die Figur dort ist; Abfangen: in die Hand des Abfaengers
@@ -78054,7 +78108,9 @@
     passen:fbIsoPassen,
     hintergrund:fbIsoHintergrund, boden:fbIsoBoden, dinge:fbIsoDinge, ball:fbIsoBall, pose:fbIsoPose, stellung:fbIsoStellung, marken:fbIsoMarken,
     figur:fbDsFigur, zoom:fbDsZoom, blass:fbDsBlass, platz:fbDsPlatz, bleibt:fbDsBleibtStehen, paarAbstand:fbDsPaarAbstand, tempo:fbDsTempo,
-    uhr:()=>fsT+fbDsHaltSekunden()
+    uhr:()=>fsT+fbDsHaltSekunden(),
+    // Beim Streit rueckt das Paar ins untere Drittel, damit oben Tafel und Sprueche Platz haben.
+    get rand(){ const f=fbDsFokus(); return f&&!f.weg?{seite:70, oben:Math.round(H*(f.duell?0.48:0.3)), unten:44}:null; }
   });
   // </hash-aus>
   // <hash-aus> BASKETBALL ISO (22.12.): Basketball auf der Feld-Iso-Buehne (61-30) nach Mockup basketball-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.

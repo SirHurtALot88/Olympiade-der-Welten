@@ -139,12 +139,12 @@ Läuft mit `dirtySport`, nie im Shootout; ohne Umschlag bitgleich.
 
 Nur neue Spiele (Stempel `dirtySport`); Rückweg `OLY_DIRTY_SPORT`. Das Goal-Line-Format ist ausgenommen.
 
-- **Nach dem Pfiff, die Uhr steht.** Am Ende eines Spielzugs läuft die Szene, die Spieluhr wartet (rund 20 bis 30 Sekunden je Spiel). Erst sieht man den Tackle, dann die Szene.
+- **Nach dem Pfiff, die Uhr steht.** Am Ende eines Spielzugs läuft die Szene, die Spieluhr wartet. Zeitbudget je Spiel: im Schnitt rund 10, höchstens rund 15 Sekunden (`budgetS`, `duellBisS`). Erst sieht man den Tackle, dann die Szene.
 - **Drei Szenen:** Gerangel nach dem harten Tackle, Blocker stellt sich vor den Quarterback (nach Sack), Frust nach Fumble, Interception oder unvollständigem Pass. Ein Duell höchstens eins je Spiel und nicht in jedem.
 - **Tackle ist Sport, Streit ist etwas anderes:** nur der Stoß nach dem Pfiff kostet eine Flagge mit 15 Yards (Offense vom Ort, Defense mit neuem ersten Versuch); gleichen sich beide Seiten aus, verfällt es.
 - **Impact:** Verhindertes geht in den Wert des Störers bzw. Retters (`feldspielWertFootball`), nie auf den Spielstand.
-- **Bild:** beide stehen nah und zugewandt, Kamera hält drauf, der Rest blass, je Szene höchstens ein Schild, kein großes Band.
-- **Zahlen** (`FB_DS`) sind Startwerte; Rangtreue-Probe 28.12.: 0,87 mit Regel, 0,85 ohne.
+- **Bild:** Kamera nah ran, immer nur eine Szene, die anderen treten im Halbkreis zurück, kein großes Band. Der Schiri hält den Ball, beim Gelb eine Karte. Geschubst wird mit dem Körper (keine Angriffs-Bilder mit Schwert oder Bogen).
+- **Zahlen** (`FB_DS`) sind Startwerte; Rangtreue-Probe 28.12.: 0,85 mit und ohne Regel.
 
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)
 

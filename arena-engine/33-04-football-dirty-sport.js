@@ -9,13 +9,13 @@
   //  - Folgen: eine Flagge kostet 15 Yards beim naechsten Snap, wer benommen ist, blockt und tackelt den naechsten Zug schwaecher.
   //  - IMPACT: wer stoert oder einen Stoss abwehrt, bekommt das erwartbar Verhinderte (nach der Eignung des Gegners) in seinen Wert.
   const FB_DS=Object.freeze({
-    haeufigkeit:0.05, rangeleiAb:35, duellAb:55, duellLust:3, schutzFrueh:0.8,
-    dauer:Object.freeze({rangelei:Object.freeze([2.6,3.6]), abschirmen:2.6, duell:Object.freeze([6,7.5])}),
+    haeufigkeit:0.05, rangeleiAb:35, duellAb:45, duellLust:5, schutzFrueh:0.8,
+    dauer:Object.freeze({rangelei:Object.freeze([2.0,2.6]), abschirmen:2.0, duell:Object.freeze([4.6,5.4])}),
     nachTackle:0.07, fuerQb:0.5,   // wie oft einer losgeht
-    ruheZuege:9,                  // so viele Spielzuege Ruhe nach einer Szene
-    duelleJeSpiel:1, duellSpiele:0.45,
-    vorlaufS:1.1,                 // erst faellt der Getackelte sichtbar, dann beginnt der Streit
-    maxHaltS:12, zugS:3,          // Obergrenze einer Szene; so viel Uhr des Kerns je Spielzug
+    ruheZuege:12,                  // so viele Spielzuege Ruhe nach einer Szene
+    duelleJeSpiel:1, duellSpiele:0.8,
+    vorlaufS:0.7,                 // erst faellt der Getackelte sichtbar, dann beginnt der Streit
+    maxHaltS:10, budgetS:9, duellBisS:5, zugS:3,          // Obergrenze einer Szene; so viel Uhr des Kerns je Spielzug
     strafeYards:15, abzug:8,      // Flagge; Malus im naechsten Zug fuer Benommene
     tempoMs:4.2, abstandM:1.4, duellAbstandM:2.0, schutzM:1.1,
     impJeSek:0.03,                // Impact je verhinderter Sekunde bei durchschnittlicher Eignung
@@ -45,7 +45,7 @@
       erlaubt:(art,a,b)=>{
         if(art==="trick"||art==="eigener")return false;
         if(S.rot.has(a))return false;
-        if(art==="duell")return S.duellTag&&S.d.duelle<S.W.duelleJeSpiel;
+        if(art==="duell")return S.duellTag&&S.haltSumme<=S.W.duellBisS&&S.d.duelle<S.W.duelleJeSpiel;
         return true;
       },
       // Der Tackle ist der Sport und wird nie gepfiffen; wer nach dem Pfiff noch stoesst, sieht die Flagge.
@@ -117,6 +117,8 @@
     const kuehl=Math.pow(0.5,W.zugS/DS.frust.halbwertS);
     for(const f of d.figuren.values())f.frust*=kuehl;
     d.szenen.length=0; d.helfer.length=0; d.wartend.length=0; d.wuensche.clear(); d.nachbild=null;
+    // Zeitbudget: je Spiel hoechstens rund 15 Sekunden stehende Uhr (Koordinator-Sichtung 28.12.).
+    if(S.haltSumme>=W.budgetS)return false;
     const eng=Math.abs(fsPunkte[0]-fsPunkte[1])<=8, spaet=fsT/dauer>=DSF.patzer.ab;
     if(erg.typ==="fumble"||erg.typ==="interception"){ dsPatzer(d,erg.spieler,{eng,spaet}); S.anlaesse.patzer++; }
     else if(erg.typ==="incomplete"&&erg.receiver){
@@ -126,7 +128,8 @@
     }
     dsLage(d,W.zugS,{anteil:fsT/dauer, stand:[fsPunkte[0],fsPunkte[1]], leistung:(u)=>feldspielWertFootballOhneStreit(u)});
     dsFrustTakt(d,0.001);   // Stufe erreicht? (sonst liefe er erst, wenn schon eine Szene die Uhr anhaelt)
-    if(S.zug-S.letzteSzene>W.ruheZuege){
+    // IMMER NUR EINE SZENE: braut sich schon ein Streit im eigenen Team zusammen, kommt kein Gerangel obendrauf.
+    if(S.zug-S.letzteSzene>W.ruheZuege&&!d.wuensche.size&&!d.szenen.length){
       const opfer=erg.typ==="komplett"?erg.receiver:erg.spieler, gegen=erg.verteidiger;
       if(erg.typ==="sack"&&opfer&&gegen){
         dsReiz(d,"stoss",opfer,gegen); dsFrustMelde(d,opfer,16,"check",gegen);
@@ -142,7 +145,8 @@
         }
       }
     }
-    if(!fbDsOffen())return false;
+    // Ein blosses Abwinken haelt die Uhr nicht an.
+    if(!(d.szenen.length||d.helfer.length||d.wuensche.size||d.wartend.length))return false;
     S.letzteSzene=S.zug;
     S.halt={t:0, stufe:s.stufe};
     return true;
@@ -157,9 +161,11 @@
     if(s){
       if(s.art==="hilfe")return null;
       if(s.art==="abschirmen"&&s.schuetzt){
-        const h=ort(s.schuetzt), an=ort(s.b), dx=an.x-h.x, dy=an.y-h.y, l=Math.hypot(dx,dy)||1;
-        const m={x:h.x+dx/l*W.schutzM, y:h.y+dy/l*W.schutzM};
-        return u===s.a?m:{x:m.x+dx/l*W.abstandM, y:m.y+dy/l*W.abstandM};
+        // Alle drei nebeneinander im Bild: der Beschuetzte, davor sein Mann, gegenueber der Angreifer.
+        const h=ort(s.schuetzt), an=ort(s.b);
+        if(!s.vz)s.vz=Math.sign((an.x-h.x)*FB_DS_QUER.x+(an.y-h.y)*FB_DS_QUER.y)||1;
+        const k=(u===s.a?W.schutzM+0.4:W.schutzM+0.4+W.abstandM)*s.vz;
+        return {x:h.x+FB_DS_QUER.x*k, y:h.y+FB_DS_QUER.y*k};
       }
       if(!s.mitte){ const a=ort(s.a), b=ort(s.b); s.mitte={x:(a.x+b.x)/2, y:(a.y+b.y)/2}; s.vz=Math.sign((a.x-b.x)*FB_DS_QUER.x+(a.y-b.y)*FB_DS_QUER.y)||-1; }
       const vz=(u===s.a?s.vz:-s.vz)*(s.art==="duell"?W.duellAbstandM:W.abstandM)/2;
