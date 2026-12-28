@@ -422,13 +422,15 @@ type FreeAgentStandCache = {
 
 const MARKT_CACHE_STAENDE_STANDARD = 2;
 const freeAgentStandCaches = new Map<string, FreeAgentStandCache>();
+/** Fuer wie viele Spielstaende die Markt-Zwischenspeicher etwas behalten (Freienliste und Markt-Kontext). */
+const marktCacheStaende = () => Math.max(1, Math.round(Number(process.env.OLY_MARKT_CACHE_STAENDE) || MARKT_CACHE_STAENDE_STANDARD));
 
 function freeAgentCacheFuer(standKey: string): FreeAgentStandCache {
   const eintrag = freeAgentStandCaches.get(standKey) ?? { base: new Map(), browse: new Map() };
   // Ans Ende hängen: verdrängt wird der am längsten nicht benutzte Stand.
   freeAgentStandCaches.delete(standKey);
   freeAgentStandCaches.set(standKey, eintrag);
-  const grenze = Math.max(1, Math.round(Number(process.env.OLY_MARKT_CACHE_STAENDE) || MARKT_CACHE_STAENDE_STANDARD));
+  const grenze = marktCacheStaende();
   for (const alt of freeAgentStandCaches.keys()) {
     if (freeAgentStandCaches.size <= grenze) break;
     freeAgentStandCaches.delete(alt);
@@ -585,6 +587,18 @@ function evictLocalMarketContextCacheToLimit() {
       localMarketContextCacheApproxBytes -= oldestEntry.approxBytes;
     }
     localMarketContextCache.delete(oldestKey);
+  }
+  // Die Byte-Schaetzung oben zaehlt den ganzen Spielstand NICHT mit, den jeder Kontext ueber `save`/`gameState` festhaelt (am Live-Abbild
+  // 28.12.: rund 50 MB je altem Stand, bei 8 Eintraegen knapp 400 MB). Darum zusaetzlich: Eintraege nur fuer die juengsten Staende.
+  const behalten = new Set<GameState>();
+  const grenze = marktCacheStaende();
+  // Vom juengsten Eintrag rueckwaerts: die ersten `grenze` Staende bleiben, Eintraege aelterer Staende gehen.
+  for (const [key, entry] of [...localMarketContextCache.entries()].reverse()) {
+    if (behalten.size < grenze) behalten.add(entry.context.gameState);
+    if (!behalten.has(entry.context.gameState)) {
+      localMarketContextCacheApproxBytes -= entry.approxBytes;
+      localMarketContextCache.delete(key);
+    }
   }
   if (localMarketContextCache.size === 0) {
     localMarketContextCacheApproxBytes = 0;

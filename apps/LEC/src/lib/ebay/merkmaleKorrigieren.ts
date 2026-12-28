@@ -29,6 +29,8 @@ type FetchFn = typeof fetch;
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export const REFERENZ_ITEM = "227680998166";
+/** Ab diesem Start gelten Angebote als „neu eingestellt“ (Einstellen über LEC) und bleiben unberührt. */
+export const NEU_AB = "2026-12-28";
 export const URSPRUNGSLAND = { name: "Ursprungsland", wert: "Belgien" } as const;
 
 export interface Merkmal {
@@ -87,13 +89,13 @@ export function mitZustand(ist: Deskriptor[], wert: string | null): Deskriptor[]
 }
 
 /** ReviseItem NUR mit Merkmalsliste (eBay ersetzt sie als Ganzes) und, falls nötig, dem Kartenzustand. */
-export const buildReviseMerkmale = (itemId: string, merkmale: Merkmal[], deskriptoren: Deskriptor[] | null = null) => `<?xml version="1.0" encoding="utf-8"?>
+export const buildReviseMerkmale = (itemId: string, merkmale: Merkmal[] | null, deskriptoren: Deskriptor[] | null = null) => `<?xml version="1.0" encoding="utf-8"?>
 <ReviseItemRequest xmlns="urn:ebay:apis:eBLBaseComponents">
   <ErrorLanguage>de_DE</ErrorLanguage>
   <Item>
     <ItemID>${xmlEsc(itemId)}</ItemID>
     ${deskriptoren ? `<ConditionDescriptors>${deskriptoren.map((d) => `<ConditionDescriptor><Name>${xmlEsc(d.name)}</Name><Value>${xmlEsc(d.wert)}</Value></ConditionDescriptor>`).join("")}</ConditionDescriptors>` : ""}
-    <ItemSpecifics>${merkmale.map((x) => `<NameValueList><Name>${xmlEsc(x.name)}</Name>${x.werte.map((w) => `<Value>${xmlEsc(w)}</Value>`).join("")}</NameValueList>`).join("")}</ItemSpecifics>
+    ${merkmale ? `<ItemSpecifics>${merkmale.map((x) => `<NameValueList><Name>${xmlEsc(x.name)}</Name>${x.werte.map((w) => `<Value>${xmlEsc(w)}</Value>`).join("")}</NameValueList>`).join("")}</ItemSpecifics>` : ""}
   </Item>
 </ReviseItemRequest>`;
 
@@ -243,6 +245,11 @@ export async function korrigiereMerkmale(
   const ergebnisse: KorrekturErgebnis[] = [];
   for (const l of teil) {
     try {
+      // Angebote, die LEC selbst ab dem 28.12.2026 neu eingestellt hat, haben die richtigen Merkmale und werden nicht angefasst.
+      if (l.startTime && l.startTime >= NEU_AB) {
+        ergebnisse.push({ itemId: l.itemId, title: l.title, status: "ausgelassen", art: "ausgelassen", grund: "neu eingestellt über LEC" });
+        continue;
+      }
       const vorXml = await call(token, "GetItem", buildGetItemMerkmale(l.itemId), fetchFn);
       checkAck(vorXml);
       const ist = parseMerkmale(vorXml);
@@ -251,23 +258,22 @@ export async function korrigiereMerkmale(
         ergebnisse.push({ itemId: l.itemId, title: l.title, status: "ausgelassen", art: s.status, grund: s.grund });
         continue;
       }
-      if (s.status === "unklar" || !s.soll) {
-        ergebnisse.push({ itemId: l.itemId, title: l.title, status: "unklar", art: s.status, grund: s.grund });
-        continue;
-      }
       const deskIst = parseDeskriptoren(vorXml);
-      const deskSoll = s.status === "korrigieren" ? mitZustand(deskIst, sollZustandWert(l.title)) : null;
-      if (gleicheMerkmale(ist, s.soll) && !deskSoll) {
-        ergebnisse.push({ itemId: l.itemId, title: l.title, status: "unveraendert", art: s.status });
+      // Der Kartenzustand passt auch bei „unklaren“ Karten zum Titel; die Merkmalsliste bleibt dort unangetastet (soll = null).
+      const nurKarte = kategoriePfadFuerTitel(l.title) !== null && !istPokemon(l.title);
+      const deskSoll = nurKarte ? mitZustand(deskIst, sollZustandWert(l.title)) : null;
+      const soll = s.soll ?? null;
+      if ((!soll || gleicheMerkmale(ist, soll)) && !deskSoll) {
+        ergebnisse.push(s.status === "unklar" ? { itemId: l.itemId, title: l.title, status: "unklar", art: s.status, grund: s.grund } : { itemId: l.itemId, title: l.title, status: "unveraendert", art: s.status });
         continue;
       }
-      const diff = diffMerkmale(ist, s.soll);
+      const diff = soll ? diffMerkmale(ist, soll) : {};
       if (deskSoll) diff["Zustand (40001)"] = [[deskIst.find((d) => d.name === "40001")?.wert ?? ""], [deskSoll.find((d) => d.name === "40001")!.wert]];
       if (opt.modus === "vorschau") {
         ergebnisse.push({ itemId: l.itemId, title: l.title, status: "vorschau", art: s.status, diff });
         continue;
       }
-      checkAck(await call(token, "ReviseItem", buildReviseMerkmale(l.itemId, s.soll, deskSoll), fetchFn));
+      checkAck(await call(token, "ReviseItem", buildReviseMerkmale(l.itemId, soll, deskSoll), fetchFn));
       const nachXml = await call(token, "GetItem", buildGetItemMerkmale(l.itemId), fetchFn);
       checkAck(nachXml);
       const vor = parseItemVat(vorXml);
@@ -276,7 +282,7 @@ export async function korrigiereMerkmale(
       if (vor.title !== nac.title) probleme.push("Titel hat sich geändert");
       if (startPrice(vorXml) !== startPrice(nachXml)) probleme.push("Preis hat sich geändert");
       if (vor.quantity !== nac.quantity) probleme.push("Menge hat sich geändert");
-      if (!gleicheMerkmale(parseMerkmale(nachXml), s.soll)) probleme.push("Merkmale bei eBay weichen vom Soll ab");
+      if (soll && !gleicheMerkmale(parseMerkmale(nachXml), soll)) probleme.push("Merkmale bei eBay weichen vom Soll ab");
       if (deskSoll && parseDeskriptoren(nachXml).find((d) => d.name === "40001")?.wert !== deskSoll.find((d) => d.name === "40001")!.wert) probleme.push("Kartenzustand bei eBay weicht vom Soll ab");
       ergebnisse.push(probleme.length ? { itemId: l.itemId, title: l.title, status: "fehler", art: s.status, grund: probleme.join("; "), diff } : { itemId: l.itemId, title: l.title, status: "geaendert", art: s.status, diff });
     } catch (e) {

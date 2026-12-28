@@ -23,7 +23,7 @@ import {
   AUSLAND_TOPF_SATZ,
   AUSLAND_TOPF_UEBERSCHUSS,
   AUSLAND_UEBERSCHUSS_ELASTIZITAET,
-  HANDEL_PREIS_FAKTOR,
+  HANDEL_PREIS_FAKTOR, HANDEL_VERKAUF_MIN_REST,
   PASSUNG_SCHWACH_MAX,
   PASSUNG_STARK_MIN,
   FUELL_MW,
@@ -130,6 +130,25 @@ export function poolAbgabe(
   if (modus !== "neu") return { art: alt, betrag: VERKAUF_ANTEIL * mwWert };
   if (!vertrag) return { art: "abfindung", betrag: 0 };
   return { art: "abfindung", betrag: -anteil * vertrag.g * Math.max(0.5, vertrag.e - saison) };
+}
+
+/** KAUF_MIT_ABFINDUNG (Stempel `kaufMitAbfindung`): wie die anderen Schalter fuer die Dauer EINES Kern-Aufrufs hereingereicht (`mitLohnKurve`). */
+let aktiveKaufAbfindung: { anteil: number; saison: number } | null = null;
+export function kaufAbfindungWirkt(): boolean {
+  return aktiveKaufAbfindung !== null;
+}
+/** Abfindung, die die Aufloesung dieses Vertrags kostet; 0 ohne die Regel. */
+export function abgabeKosten(vertrag: { g: number; e: number }): number {
+  return aktiveKaufAbfindung ? aktiveKaufAbfindung.anteil * vertrag.g * Math.max(0.5, vertrag.e - aktiveKaufAbfindung.saison) : 0;
+}
+/** Ist der Neue die Zusatzkosten wert? Ohne Abfindung immer, sonst muss der Zugewinn an Marktwert sie (samt `handgeld`) decken. */
+export function abgabeLohnt(mwNeu: number, mwAlt: number, abfindung: number, handgeld = 0): boolean {
+  return abfindung <= 0 || mwNeu - mwAlt >= abfindung + handgeld;
+}
+
+/** GELD_LUECKEN: `betrag` > 0 ging ohne Empfaenger aus der Welt (Handgeld, Abfindung), < 0 kam davon zurueck. */
+export function merkeOhneGegenueber(team: SchattenTeam, betrag: number): void {
+  if (betrag !== 0 && Number.isFinite(betrag)) team.ohneGegenueber = runde((team.ohneGegenueber ?? 0) + betrag);
 }
 
 /**
@@ -263,13 +282,7 @@ export function auslandsEinnahmen(input: {
   return { ist, plan, topf };
 }
 
-/**
- * ERSETZTEN WEITERGEBEN (Stempel `auslandBuchung`, 20.12.): ein Auslandsklub, der aufruestet, wirft den Ersetzten nicht in den Pool (Abfindung, Geld weg), sondern verkauft
- * ihn wie unsere Teams: der kassenstaerkste Klub, der ihn bezahlen kann (Platz im Kader, Gehalt unter dem Rahmen, Ablöse aus freier Kasse nach Rücklage, Passung), zahlt
- * `HANDEL_PREIS_FAKTOR` x Marktwert und uebernimmt den Vertrag zum Ziel-Gehalt. Gibt `false` zurueck, wenn niemand kauft (dann bleibt der Pool mit Abfindung der letzte Weg).
- * Nur mit `bremse` "neu" (ohne Top-6-Kappe). Aendert `teams` an Ort und Stelle (Kasse, Kader) und bucht beide Seiten im Kontobuch.
- */
-export function vermittleErsetzten(input: {
+type ErsetztenEingabe = {
   teams: readonly SchattenTeam[];
   stammVon: ReadonlyMap<string, TeamStammKurz>;
   verkaeufer: SchattenTeam;
@@ -279,15 +292,18 @@ export function vermittleErsetzten(input: {
   saison: number;
   rng: () => number;
   bremse?: SchattenBremseModus;
-}): boolean {
-  if (input.bremse !== "neu") return false;
+};
+
+/** Wer wuerde den Ersetzten zu diesem Preis nehmen? Rein (keine Buchung). `preisFaktor` ohne Angabe: der Handelspreis des Kaeufer-Kontinents. */
+function sucheKaeuferFuerErsetzten(input: ErsetztenEingabe & { preisFaktor?: number }): { kaeufer: SchattenTeam; preis: number; gehaltNeu: number } | null {
+  if (input.bremse !== "neu") return null;
   const wert = input.mw(input.vertrag.p);
-  if (!(wert > 0)) return false;
+  if (!(wert > 0)) return null;
   const reihe = [...input.teams].filter((t) => t.id !== input.verkaeufer.id).sort((a, b) => b.kasse - a.kasse || (a.id < b.id ? -1 : 1));
   for (const kaeufer of reihe) {
     const stamm = input.stammVon.get(kaeufer.id);
     if (!stamm || !nimmtDazu(kaeufer, wert, input.mw, input.bremse)) continue;
-    const preis = runde(HANDEL_PREIS_FAKTOR[kaeufer.k] * wert);
+    const preis = runde((input.preisFaktor ?? HANDEL_PREIS_FAKTOR[kaeufer.k]) * wert);
     const gehaltNeu = aktiverAuslandMarkt ? Math.max(gehaltZiel(wert, kaeufer.k, input.vertrag.p), input.vertrag.g) : gehaltZiel(wert, kaeufer.k, input.vertrag.p);
     const gehaltAlle = kaeufer.spieler.reduce((a, v) => a + v.g, 0);
     const plan = input.einPlan(kaeufer.id) ?? einnahmenVon(stamm, 1);
@@ -303,15 +319,34 @@ export function vermittleErsetzten(input: {
       const stark = kaeufer.k === "AUR" || kaeufer.k === "SOL";
       if (stark ? wert < PASSUNG_STARK_MIN * slot : wert > PASSUNG_SCHWACH_MAX * slot) continue;
     }
-    const konto = { gegenpartei: input.verkaeufer.id, gruppe: `${input.saison}:ersetzt:${input.vertrag.p}` };
-    bucheKonto(kaeufer.id, "abloese_gezahlt", -preis, konto);
-    bucheKonto(input.verkaeufer.id, "abloese_erhalten", preis, { gegenpartei: kaeufer.id, gruppe: konto.gruppe });
-    kaeufer.kasse = runde(kaeufer.kasse - preis);
-    kaeufer.spieler.push({ p: input.vertrag.p, g: runde(gehaltNeu), e: input.saison + laufzeitFuerKlub(input.rng, { spielerId: input.vertrag.p, kader: kaeufer.spieler, saison: input.saison, mw: input.mw }), ...(aktiverAuslandMarkt ? { f: 1 as const } : {}) });
-    input.verkaeufer.kasse = runde(input.verkaeufer.kasse + preis);
-    return true;
+    return { kaeufer, preis, gehaltNeu };
   }
-  return false;
+  return null;
+}
+
+/** KAUF_MIT_ABFINDUNG: erst zum Handelspreis, sonst zum Reservisten-Preis (billiger verkaufen ist besser als aufloesen). */
+export function findeKaeuferFuerErsetzten(input: ErsetztenEingabe): { kaeufer: SchattenTeam; preis: number; gehaltNeu: number } | null {
+  return sucheKaeuferFuerErsetzten(input) ?? (aktiveKaufAbfindung ? sucheKaeuferFuerErsetzten({ ...input, preisFaktor: HANDEL_VERKAUF_MIN_REST }) : null);
+}
+
+/**
+ * ERSETZTEN WEITERGEBEN (Stempel `auslandBuchung`, 20.12.): ein Auslandsklub, der aufruestet, wirft den Ersetzten nicht in den Pool (Abfindung, Geld weg), sondern verkauft
+ * ihn wie unsere Teams: der kassenstaerkste Klub, der ihn bezahlen kann (Platz im Kader, Gehalt unter dem Rahmen, Ablöse aus freier Kasse nach Rücklage, Passung), zahlt
+ * `HANDEL_PREIS_FAKTOR` x Marktwert und uebernimmt den Vertrag zum Ziel-Gehalt. Gibt `false` zurueck, wenn niemand kauft (dann bleibt der Pool mit Abfindung der letzte Weg).
+ * Nur mit `bremse` "neu" (ohne Top-6-Kappe). Aendert `teams` an Ort und Stelle (Kasse, Kader) und bucht beide Seiten im Kontobuch.
+ */
+export function vermittleErsetzten(input: ErsetztenEingabe): boolean {
+  const fund = findeKaeuferFuerErsetzten(input);
+  if (!fund) return false;
+  const { kaeufer, preis, gehaltNeu } = fund;
+  const wert = input.mw(input.vertrag.p);
+  const konto = { gegenpartei: input.verkaeufer.id, gruppe: `${input.saison}:ersetzt:${input.vertrag.p}` };
+  bucheKonto(kaeufer.id, "abloese_gezahlt", -preis, konto);
+  bucheKonto(input.verkaeufer.id, "abloese_erhalten", preis, { gegenpartei: kaeufer.id, gruppe: konto.gruppe });
+  kaeufer.kasse = runde(kaeufer.kasse - preis);
+  kaeufer.spieler.push({ p: input.vertrag.p, g: runde(gehaltNeu), e: input.saison + laufzeitFuerKlub(input.rng, { spielerId: input.vertrag.p, kader: kaeufer.spieler, saison: input.saison, mw: input.mw }), ...(aktiverAuslandMarkt ? { f: 1 as const } : {}) });
+  input.verkaeufer.kasse = runde(input.verkaeufer.kasse + preis);
+  return true;
 }
 
 /**
@@ -481,7 +516,9 @@ function anderswoDeutlichMehr(kontinent: KontinentId): boolean {
   return Math.max(1, ...Object.values(LOHN_FAKTOR_LAND)) >= lohnFaktorLand(kontinent, true) * (1 + WECHSEL_AUFSCHLAG_MIN) - 1e-9;
 }
 
-export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false, kaderSicherung = false, geldVerteilung = false, auslandMarkt = false, landLohn: LandLohn | null = null, nachBedarf = false, volleKader = false, besteFreie = false, lohnWachstumStufen = 0): T {
+export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false, kaderSicherung = false, geldVerteilung = false, auslandMarkt = false, landLohn: LandLohn | null = null, nachBedarf = false, volleKader = false, besteFreie = false, lohnWachstumStufen = 0, kaufAbfindung: { anteil: number; saison: number } | null = null): T {
+  const altKaufAbfindung = aktiveKaufAbfindung;
+  aktiveKaufAbfindung = kaufAbfindung;
   const altStufen = aktiveLohnStufen;
   aktiveLohnStufen = lohnWachstumStufen;
   const altBedarf = aktiverNachBedarf;
@@ -516,6 +553,7 @@ export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: Kontinen
     return arbeit();
   } finally {
     aktiveLohnStufen = altStufen;
+    aktiveKaufAbfindung = altKaufAbfindung;
     aktiveLohnKurve = alt;
     aktiveGehaltWelt = altWelt;
     aktiveAuslandGeld = altGeld;
@@ -1306,6 +1344,7 @@ export function schattenJahresabschluss(input: {
       const abgabe = poolAbgabe(modus, "pool_erloes_rueckfederung", mw(star.p), star, input.saison, input.abfindungAnteil);
       bucheKonto(team.id, abgabe.art, abgabe.betrag);
       team.kasse = runde(team.kasse + abgabe.betrag);
+      if (abgabe.art === "abfindung") merkeOhneGegenueber(team, -abgabe.betrag);
       poolLegen(star.p);
     }
     // Notverkauf: tief im Minus wird der teuerste Nicht-Kern-Spieler an den Pool abgegeben (90 % Marktwert).
@@ -1317,6 +1356,7 @@ export function schattenJahresabschluss(input: {
       const abgabe = poolAbgabe(modus, "pool_erloes_notverkauf", mw(teuerster.p), teuerster, input.saison, input.abfindungAnteil);
       bucheKonto(team.id, abgabe.art, abgabe.betrag);
       team.kasse = runde(team.kasse + abgabe.betrag);
+      if (abgabe.art === "abfindung") merkeOhneGegenueber(team, -abgabe.betrag);
       poolLegen(teuerster.p);
       // Neu bringt der Abgang kein Geld herein (nur die Gehaelter der Folgejahre fallen weg): eine Entlassung je Klub und Jahr, sonst
       // wuerde ein Klub im Minus seinen Kader bis zum Mindestkader leerraeumen.
@@ -1332,6 +1372,7 @@ export function schattenJahresabschluss(input: {
     team.spieler.push({ p: spieler.id, g: runde(gehaltZiel(spieler.mw, team.k, spieler.id)), e: naechsteSaison + laufzeitFuerKlub(rng, { spielerId: spieler.id, kader: team.spieler, saison: naechsteSaison, mw }) });
     bucheKonto(team.id, "handgeld", -handgeldVon(spieler.id, gehaltZiel(spieler.mw, team.k, spieler.id)));
     team.kasse = runde(team.kasse - handgeldVon(spieler.id, gehaltZiel(spieler.mw, team.k, spieler.id)));
+    merkeOhneGegenueber(team, handgeldVon(spieler.id, gehaltZiel(spieler.mw, team.k, spieler.id)));
     verpflichtet += 1;
     if (ersetzt) {
       team.spieler = team.spieler.filter((v) => v !== ersetzt);
@@ -1342,6 +1383,7 @@ export function schattenJahresabschluss(input: {
         const abgabe = poolAbgabe(modus, "pool_erloes_ersetzt", mw(ersetzt.p), ersetzt, input.saison, input.abfindungAnteil);
         bucheKonto(team.id, abgabe.art, abgabe.betrag);
         team.kasse = runde(team.kasse + abgabe.betrag);
+        if (abgabe.art === "abfindung") merkeOhneGegenueber(team, -abgabe.betrag);
         poolLegen(ersetzt.p);
       }
     }
@@ -1400,10 +1442,13 @@ export function schattenJahresabschluss(input: {
       const schwach = team.spieler.reduce((a, b) => (eigeneStaerke(b) < eigeneStaerke(a) ? b : a));
       // Neu kostet der Tausch zusaetzlich die Abfindung des Schwaechsten (alt: er brachte noch Geld herein).
       const abfindungKosten = modus === "neu" ? -poolAbgabe(modus, "pool_erloes_ersetzt", mw(schwach.p), schwach, input.saison, input.abfindungAnteil).betrag : 0;
+      const kaufAbfindung = abgabeKosten(schwach);
+      const verkaeuflich = kaufAbfindung > 0 && buchungModus === "neu" && findeKaeuferFuerErsetzten({ teams, stammVon, verkaeufer: team, vertrag: schwach, mw, einPlan: (id) => einPlan.get(id), saison: input.saison, rng, bremse: input.bremse }) !== null;
       const kandidaten = pool.filter(
         (s) =>
           absagen.get(s.id) !== team.id &&
           handgeldVon(s.id, gehaltZiel(s.mw, team.k, s.id)) + abfindungKosten <= budget &&
+          (verkaeuflich || abgabeLohnt(s.mw, mw(schwach.p), kaufAbfindung, handgeldVon(s.id, gehaltZiel(s.mw, team.k, s.id)))) &&
           (input.niveau ? s.mw * passt(s) : s.mw) > schwelle * (input.niveau ? mw(schwach.p) * passt({ id: schwach.p, mw: mw(schwach.p) }) : mw(schwach.p)) &&
           gehaltSumme() - schwach.g + gehaltZiel(s.mw, team.k, s.id) <= gehaltGrenze * plan + pufferRaum(team.kasse, gehaltSumme(), handgeldVon(s.id, gehaltZiel(s.mw, team.k, s.id)) + abfindungKosten, reserve) &&
           top6Mit(s.mw, schwach.p) <= kappe,
@@ -1491,6 +1536,7 @@ export function verpflichteGuteFreie(input: {
     team.spieler.push({ p: spieler.id, g: runde(gehaltNeu), e: input.saison + laufzeitFuerKlub(input.rng, { spielerId: spieler.id, kader: team.spieler, saison: input.saison, mw }) });
     bucheKonto(team.id, "handgeld", -handgeldVon(spieler.id, gehaltNeu));
     team.kasse = runde(team.kasse - handgeldVon(spieler.id, gehaltNeu));
+    merkeOhneGegenueber(team, handgeldVon(spieler.id, gehaltNeu));
     anzahl += 1;
     if (ersetzt) {
       team.spieler = team.spieler.filter((v) => v !== ersetzt);
@@ -1502,6 +1548,7 @@ export function verpflichteGuteFreie(input: {
       const abgabe = poolAbgabe(input.modus, "pool_erloes_ersetzt", mw(ersetzt.p), ersetzt, input.saison, input.abfindungAnteil);
       bucheKonto(team.id, abgabe.art, abgabe.betrag);
       team.kasse = runde(team.kasse + abgabe.betrag);
+      if (abgabe.art === "abfindung") merkeOhneGegenueber(team, -abgabe.betrag);
       const wert = mw(ersetzt.p);
       const platz = pool.findIndex((eintrag) => eintrag.mw < wert);
       if (platz < 0) pool.push({ id: ersetzt.p, mw: wert });
@@ -1551,6 +1598,12 @@ export function verpflichteGuteFreie(input: {
       const laufend = team.spieler.reduce((a, v) => a + v.g, 0);
       if (laufend - schwach.g + gehalt > GEHALT_ANTEIL_FUELLEN * plan + pufferRaum(team.kasse, laufend, handgeldVon(gut.id, gehalt) + abfindungKosten, gmReserve(team))) continue;
       if (handgeldVon(gut.id, gehalt) + abfindungKosten > team.kasse + 0.3 * plan) continue;
+      const kaufAbfindung = abgabeKosten(schwach);
+      if (
+        !abgabeLohnt(gut.mw, mw(schwach.p), kaufAbfindung, handgeldVon(gut.id, gehalt)) &&
+        !(input.buchung === "neu" && findeKaeuferFuerErsetzten({ teams: input.teams, stammVon: input.stammVon, verkaeufer: team, vertrag: schwach, mw, einPlan: input.einPlan, saison: input.saison, rng: input.rng, bremse: input.bremse }))
+      )
+        continue;
       if (!niveauNimmt(stamm, gut.mw)) continue;
       nimm(team, gut, schwach);
       break;
@@ -1605,6 +1658,7 @@ export function schattenNachruecken(input: {
       t.spieler.push({ p: x.id, g: runde(gehalt), e: input.saison + (lohn.wunschLaufzeit(x.id) ?? laufzeitZiehen(rng)) });
       bucheKonto(t.id, "handgeld", -handgeldVon(x.id, gehalt));
       t.kasse = runde(t.kasse - handgeldVon(x.id, gehalt));
+      merkeOhneGegenueber(t, handgeldVon(x.id, gehalt));
       vergeben.add(x.id);
       geradeGeholt.set(t.id, [...(geradeGeholt.get(t.id) ?? []), x]);
       geholt += 1;
@@ -1643,6 +1697,7 @@ export function schattenNachruecken(input: {
       const zurueck = handgeldVon(alt.id, vertrag.g);
       bucheKonto(t.id, "handgeld", zurueck);
       t.kasse = runde(t.kasse + zurueck);
+      merkeOhneGegenueber(t, -zurueck);
       t.spieler = t.spieler.filter((v) => v !== vertrag);
       geradeGeholt.set(t.id, (geradeGeholt.get(t.id) ?? []).filter((s) => s.id !== alt.id));
       nachruecken.nimm(t, x);

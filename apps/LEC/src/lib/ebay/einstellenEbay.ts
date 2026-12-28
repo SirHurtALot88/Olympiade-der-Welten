@@ -127,7 +127,7 @@ const MONSTERTYP: Record<string, string> = {
 };
 const KARTENTYP: [RegExp, string][] = [
   [/spell/i, "Zauber"], [/trap/i, "Falle"], [/pendulum/i, "Pendel"], [/fusion/i, "Fusion"], [/synchro/i, "Synchro"], [/xyz/i, "Xyz"], [/link/i, "Link"],
-  [/ritual/i, "Ritual"], [/effect/i, "Effekt"], [/normal/i, "Normal"],
+  [/ritual/i, "Ritual"], [/effect/i, "Effekt"], [/normal/i, "Normal"], [/monster/i, "Effekt"],
 ];
 const KARTENZUSTAND_LABEL: Record<string, string> = { "Near Mint oder besser": "Nahezu neuwertig oder besser (Near Mint or Better)" };
 
@@ -248,8 +248,13 @@ export interface Gebuehr {
 /** Gebühren aus der Antwort des Prüfaufrufs (nur Posten über 0). */
 export function parseGebuehren(xml: string): { posten: Gebuehr[]; summe: number } {
   const fees = block(xml, "Fees");
-  const posten = [...fees.matchAll(/<Name>([^<]+)<\/Name>\s*<Fee currencyID="[A-Z]+">([\d.]+)<\/Fee>/g)].map((m) => ({ name: unesc(m[1]), betrag: Number(m[2]) })).filter((p) => p.betrag > 0);
-  return { posten, summe: Math.round(posten.reduce((s, p) => s + p.betrag, 0) * 100) / 100 };
+  const alle = [...fees.matchAll(/<Name>([^<]+)<\/Name>\s*<Fee currencyID="[A-Z]+">([\d.]+)<\/Fee>/g)].map((m) => ({ name: unesc(m[1]), betrag: Number(m[2]) }));
+  // „ListingFee“ ist bei eBay die Gesamtsumme der Einstellgebühren und enthält InsertionFee und Optionen (Trading-API AddItem, Beispiel in KB 958):
+  // beides zu addieren zählt doppelt. Gilt ListingFee, ist sie die Summe, die übrigen Zeilen sind nur die Aufschlüsselung.
+  const gesamt = alle.find((p) => p.name === "ListingFee");
+  const posten = alle.filter((p) => p.betrag > 0);
+  const summe = gesamt ? gesamt.betrag : posten.reduce((s, p) => s + p.betrag, 0);
+  return { posten: gesamt ? posten.filter((p) => p.name !== "ListingFee") : posten, summe: Math.round(summe * 100) / 100 };
 }
 
 /** Warnungen (Ack Warning) einer Antwort als lesbare Texte. */

@@ -1,4 +1,5 @@
 import type { GameState, InjuryEventRecord, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
+import { macheSpielstandSchlank } from "@/lib/persistence/spielstand-schlank";
 import { rueckblickKompaktAktiv, verdichteSchnappschuss } from "@/lib/season/rueckblick-kompakt";
 
 /**
@@ -122,7 +123,8 @@ export function slimSeasonSnapshot(snapshot: SeasonSnapshotRecord): SeasonSnapsh
  * gibt den EINGANGSZUSTAND unveraendert zurueck, wenn es nichts zu tun gibt — so entsteht kein
  * neues Objekt, das die Signatur-Bildung unnoetig beschaeftigt.
  */
-export function slimGameStateForWrite(gameState: GameState): GameState {
+export function slimGameStateForWrite(eingang: GameState): GameState {
+  const gameState = macheSpielstandSchlank(eingang);
   const seasonState = gameState.seasonState;
   const injuryEvents = seasonState.injuryEvents;
   const seasonSnapshots = seasonState.seasonSnapshots;
