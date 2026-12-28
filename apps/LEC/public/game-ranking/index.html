@@ -506,7 +506,8 @@ function fit(o){const P=D.profil;let v=P.fit.basis;const plus=[],minus=[];const 
   const lern=(o.fc||(o.chris&&prov(o)))?lernAbzug(o):null;if(lern)v-=lern.v;
   /* Gelernt aus deinen Fun-Werten (18.12.): nur für Spiele der eigenen Liste, nicht für den Forecast (der bleibt wie er ist) */
   const gel=o.fc?null:gelerntVon(o);if(gel)v+=gel.v;
-  return {v:Math.max(0,Math.min(100,Math.round(v))),plus,minus,steamWarn,lern,gel};}
+  const chat=chatFit(o,'chris');v+=chat.d;
+  return {v:Math.max(0,Math.min(100,Math.round(v))),plus,minus,steamWarn,lern,gel,chat};}
 /* Lernen aus Tags: je Tag die mittlere Abweichung deines Fun-Werts vom Schnitt, zum Mittelwert hin gedämpft (k=4, mindestens 3 Spiele).
    Leave-one-out gemessen auf 180 Spielen: r ≈ 0,20 (das feste Profil allein: 0,07). Auf ±8 Punkte begrenzt. */
 const gelTags=o=>{const s=new Set();(o.tags||[]).forEach(t=>s.add('t:'+t));((o.steam&&o.steam.steamTags)||[]).forEach(t=>s.add('s:'+t));if(o.genre)s.add('g:'+o.genre);return s;};
@@ -1010,6 +1011,25 @@ function bibKarte(){const B=state.bib;if(!B)return `<div class="card mt"><h2>Ste
   const nie=[...B.map.values()].filter(e=>e[0]<6).length,spielt=B.anzahl-nie;
   const text=B.status==='ok'?`${B.anzahl} Spiele, davon ${spielt} gespielt und ${nie} nie gestartet. Stand ${B.stand?new Date(B.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'–'}. Diese Spiele bekommst du nicht mehr empfohlen.`:B.status==='privat-oder-leer'?'Steam liefert keine Liste. Prüfe in den Steam-Datenschutzeinstellungen, ob „Spieldetails“ öffentlich sind.':B.status==='schluessel-noetig'?'Steam gibt die Liste ohne Schlüssel nicht mehr heraus. Es fehlt der kostenlose Steam-Web-API-Schlüssel auf dem Server (STEAM_WEB_API_KEY).':B.status==='keine-id'?'Noch kein Steam-Profil hinterlegt (unten im Forecast).':B.status==='noch-nie'?'Der Server holt die Liste nachts, oder du tippst auf „Jetzt holen“.':'Steam war nicht erreichbar'+(B.fehler?' ('+esc(B.fehler)+')':'')+'. Der Server versucht es später wieder.';
   return `<div class="card mt"><h2>Steam-Bibliothek</h2><p class="sub">${text}</p><div class="acts"><button class="btn sm" data-act="bibneu">Jetzt holen</button></div></div>`;}
+/* Chat-Wissen im Score (Chris 28.12.2026): Was im Projektchat mit Begründung gesagt wurde, zählt jetzt mit. Einträge zu einem Spiel (appid oder Name)
+   wirken stark (stört −30, mag +8), Geschmacks-Tags schwach (mag +4, stört −5 je Treffer, zusammen höchstens ±12). Chris' Aussagen zählen in „Passt zu Chris“,
+   Ramonas im Koop-Wert für Ramona; „beide“ zählt für beide. Tags werden gegen Steam-Tags, Genre und Merkmale verglichen (deutsche Wörter über kleine Übersetzungsliste). */
+const CW_SYN={schleichen:['stealth'],horror:['horror'],rundenkampf:['turn-based','turn based'],rundenbasiert:['turn-based','turn based'],pixel:['pixel graphics','pixel'],retro:['retro'],pvp:['pvp'],
+  hüpfen:['platformer','precision platformer'],klettern:['platformer','climbing'],rätsel:['puzzle'],fahren:['driving','racing'],autofahren:['driving','racing'],basisbau:['base building'],survival:['survival'],
+  nahkampf:['melee','hack and slash'],fernkampf:['shooter','third-person shooter'],koop:['co-op','online co-op'],story:['story rich'],entscheidungen:['choices matter'],looter:['looter shooter','loot'],
+  zombies:['zombies'],roguelike:['roguelike','roguelite'],auto:['auto battler'],autobattler:['auto battler'],metroidvania:['metroidvania'],rhythmus:['rhythm'],sandbox:['sandbox','open world']};
+const cwNorm=t=>String(t||'').toLowerCase().trim();
+const cwHay=o=>(tagsVon(o).join(' | ')+' | '+(o.genre&&CFG.genres[o.genre]?CFG.genres[o.genre].name:'')+' | '+((o.merkmale||[]).join(' | '))).toLowerCase();
+function cwTreffer(hay,e){
+  return (e.tags||[]).map(cwNorm).filter(t=>t&&(hay.includes(t)||(CW_SYN[t]||[]).some(x=>hay.includes(x))));}
+function chatFit(o,wer){const E=Array.isArray(state.chatWissen)?state.chatWissen:[];const plus=[],minus=[];let d=0,tags=0;if(!E.length)return {d:0,plus,minus};
+  const appid=o.steam&&o.steam.appid?Number(o.steam.appid):(o.fc?o.fc.appid:null),name=cwNorm(o.name);let hay=null;
+  for(const e of E){if(e.wer!==wer&&e.wer!=='beide')continue;
+    const eigen=(e.appid&&appid&&Number(e.appid)===appid)||(e.art==='spiel'&&e.name&&name&&cwNorm(e.name)===name);
+    if(eigen){if(e.urteil==='stoert'){d-=30;minus.push('Chat: '+(e.text||'').slice(0,60));}else if(e.urteil==='mag'){d+=8;plus.push('Chat: mag es');}continue;}
+    if(e.art!=='geschmack'||(e.urteil!=='mag'&&e.urteil!=='stoert'))continue;
+    if(hay==null)hay=cwHay(o);const t=cwTreffer(hay,e);if(!t.length)continue;const w=e.urteil==='mag'?4:-5;tags+=w;(w>0?plus:minus).push('Chat: '+t[0]);}
+  d+=Math.max(-12,Math.min(12,tags));return {d,plus,minus};}
 /* Chat-Wissen (Chris 27.12.2026): Aussagen aus dem Projektchat mit Begründung, von Claude über den Link geschrieben. Chris und Ramona getrennt. */
 const CW_URTEIL={mag:['Mag','var(--green)'],stoert:['Stört','var(--red)'],gemischt:['Gemischt','var(--gold)'],offen:['Offen','var(--muted)']};
 const CW_WER={chris:'Chris',ramona:'Ramona',beide:'Chris und Ramona'};
@@ -1222,7 +1242,7 @@ function filterLeiste(ns,basis){const F=state[ns],P=D.profil;
   </div>`;}
 
 function warumHtml(o,F){const f=fit(o),P=D.profil;
-  return `${f.plus.map(x=>`<span class="tag" style="border-color:var(--green);color:var(--green)">+${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.minus.map(x=>`<span class="tag" style="border-color:var(--red);color:var(--red)">−${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.steamWarn?`<span class="tag" style="border-color:var(--red);color:var(--red)">Steam unter ${P.fit.steamSchwelle} %</span>`:''}${f.gel&&f.gel.v?`<span class="tag" style="border-color:var(--${f.gel.v>0?'green':'red'});color:var(--${f.gel.v>0?'green':'red'})"${tipAttr('Gelernt aus deinen Fun-Werten: Spiele mit diesen Tags hast du im Schnitt '+(f.gel.v>0?'höher':'niedriger')+' bewertet.')}>${f.gel.v>0?'+':'−'}${Math.abs(f.gel.v)} gelernt${(f.gel.v>0?f.gel.plus:f.gel.minus).length?': '+esc((f.gel.v>0?f.gel.plus:f.gel.minus).slice(0,2).join(', ')):''}</span>`:''}${f.gel&&f.gel.aehnlich.length?`<span class="tag"${tipAttr('Die ähnlichsten Spiele aus deiner Liste, die du mit Fun 15 oder mehr bewertet hast (gleiche Tags und Genre).')}>ähnlich wie ${esc(f.gel.aehnlich.join(' und '))}</span>`:''}${f.lern?`<span class="tag" style="border-color:var(--red);color:var(--red)"${tipAttr('Gelernt aus deinen Ablehnungen im Forecast: Spiele mit diesen Tags lehnst du oft ab, bei Spielen, die du magst, kommen sie selten vor.')}>−${f.lern.v} ähnlich wie Abgelehntes: ${esc(f.lern.tags.join(', '))}</span>`:''}`;}
+  return `${f.plus.map(x=>`<span class="tag" style="border-color:var(--green);color:var(--green)">+${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.minus.map(x=>`<span class="tag" style="border-color:var(--red);color:var(--red)">−${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.steamWarn?`<span class="tag" style="border-color:var(--red);color:var(--red)">Steam unter ${P.fit.steamSchwelle} %</span>`:''}${(f.chat?f.chat.plus.map(x=>[x,'green']).concat(f.chat.minus.map(x=>[x,'red'])):[]).map(([x,c])=>`<span class="tag" style="border-color:var(--${c});color:var(--${c})"${tipAttr('Aus deinen Chats mit Claude (Profil, „Aus deinen Chats“)')}>${esc(x)}</span>`).join('')}${f.gel&&f.gel.v?`<span class="tag" style="border-color:var(--${f.gel.v>0?'green':'red'});color:var(--${f.gel.v>0?'green':'red'})"${tipAttr('Gelernt aus deinen Fun-Werten: Spiele mit diesen Tags hast du im Schnitt '+(f.gel.v>0?'höher':'niedriger')+' bewertet.')}>${f.gel.v>0?'+':'−'}${Math.abs(f.gel.v)} gelernt${(f.gel.v>0?f.gel.plus:f.gel.minus).length?': '+esc((f.gel.v>0?f.gel.plus:f.gel.minus).slice(0,2).join(', ')):''}</span>`:''}${f.gel&&f.gel.aehnlich.length?`<span class="tag"${tipAttr('Die ähnlichsten Spiele aus deiner Liste, die du mit Fun 15 oder mehr bewertet hast (gleiche Tags und Genre).')}>ähnlich wie ${esc(f.gel.aehnlich.join(' und '))}</span>`:''}${f.lern?`<span class="tag" style="border-color:var(--red);color:var(--red)"${tipAttr('Gelernt aus deinen Ablehnungen im Forecast: Spiele mit diesen Tags lehnst du oft ab, bei Spielen, die du magst, kommen sie selten vor.')}>−${f.lern.v} ähnlich wie Abgelehntes: ${esc(f.lern.tags.join(', '))}</span>`:''}`;}
 function tagZeile(o,F){const t=tagsVon(o);const sel=t.filter(x=>F.tags.includes(x)),rest=t.filter(x=>!F.tags.includes(x)).slice(0,Math.max(0,5-sel.length));
   return `<div class="tags">${sel.map(x=>`<span class="tag" style="border-color:var(--gold);color:var(--gold)">${esc(x)}</span>`).join('')}${rest.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`;}
 const mehrKnopf=(ns,n,gesamt)=>gesamt>n?`<div class="pager"><button class="btn sm" data-act="fmehr" data-ns="${ns}">${Math.min(40,gesamt-n)} weitere zeigen</button><span class="small">${n} von ${gesamt}</span></div>`:'';
@@ -1520,6 +1540,7 @@ function ramonaFit(o){let v=60;const plus=[],minus=[],s=tagsVon(o).join(' | ').t
   else if(state.koopCtrlBekannt&&!(o.fc&&o.fc.eigenes)){v-=8;minus.push('Kein Controller laut Steam');}
   const p=pct(o.steam);if(p!=null&&nrev(o.steam)>=20&&p<70){v-=10;minus.push('Steam unter 70 %');}
   const l=koopLernTreffer(o,'ramona');if(l.length){v-=Math.min(15,l.length*4);minus.push('ähnlich wie Abgelehntes ('+l.join(', ')+')');}
+  const ch=chatFit(o,'ramona');v+=ch.d;plus.push(...ch.plus);minus.push(...ch.minus);
   return {v:Math.max(0,Math.min(100,Math.round(v))),plus,minus};}
 function chrisKoopFit(o){const f=fit(o),l=koopLernTreffer(o,'chris');return {v:Math.max(0,f.v-Math.min(12,l.length*3)),f,l};}
 const koopTipp=o=>Math.round(.45*ramonaFit(o).v+.30*chrisKoopFit(o).v+.25*hypeVon(o));
