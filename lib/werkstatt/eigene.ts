@@ -4,8 +4,8 @@ import path from "node:path";
 
 import sharp from "sharp";
 
-import { ladeWerkstatt, leseVorschlagsDateien, schreibeJsonSicher, standDatei } from "@/lib/werkstatt/ablage";
-import { freigabeBildPfad, zuruecknehmen } from "@/lib/werkstatt/freigabe-ablage";
+import { ladeWerkstatt, leseVorschlagsDateien, schnittDer, schreibeJsonSicher, standDatei } from "@/lib/werkstatt/ablage";
+import { freigabeBildPfad, leseFreigaben, zuruecknehmen } from "@/lib/werkstatt/freigabe-ablage";
 import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
 import { pruefeName } from "@/lib/werkstatt/namen";
 import { fehlendeAngaben, pruefeWerte } from "@/lib/werkstatt/pruefung";
@@ -39,7 +39,14 @@ type Figur = {
   von: string;
   bild: { stempel: number; ausschnitt: WerkstattAusschnitt } | null;
   geloeschtAm?: string;
+  /** Nur bei direkt abgelegten Figuren (`direkt.ts`): was zuletzt über die Schnittstelle kam. Weicht `werte` davon ab, hat Chris verstellt. */
+  direkt?: { name: string; werte: WerkstattWerte };
+  /** Begleittexte zur Figur (Bild-Prompt, Ort, Beziehungen …), nur über die Schnittstelle. */
+  mappe?: Mappe;
 };
+export type Mappe = Partial<
+  Pick<WerkstattEintrag, "von" | "wunsch" | "bildPrompt" | "originalText" | "ort" | "beziehungen" | "persoenlichkeitGrund" | "vergleich" | "unsicher">
+>;
 type Ablage = { version: 1; figuren: Record<string, Figur> };
 
 export type EigenErgebnis =
@@ -65,7 +72,7 @@ const lebend = (ablage: Ablage, id: string): Figur | null => {
   return f && !f.geloeschtAm ? f : null;
 };
 
-function leereWerte(): WerkstattWerte {
+export function leereWerte(): WerkstattWerte {
   return {
     race: "",
     alignment: "N",
@@ -106,26 +113,27 @@ function hindernisse(figur: Figur, namen: { vergeben: string[] }): string[] {
 function eintragAus(ablage: Ablage, id: string, figur: Figur): WerkstattEintrag {
   const namen = namensTreffer(ablage, id, figur.name);
   const url = (anhang: string) => (figur.bild ? `/api/werkstatt/bild/${id}${anhang}.jpg?v=${figur.bild.stempel}` : null);
+  const mappe = figur.mappe ?? {};
   return {
     id,
-    eigen: { namen: { vergeben: namen.vergeben.slice(0, 4), verwandt: namen.verwandt.slice(0, 4) }, bildGrossUrl: url("-gross"), ausschnitt: figur.bild?.ausschnitt ?? null },
+    eigen: { namen: { vergeben: namen.vergeben.slice(0, 4), verwandt: namen.verwandt.slice(0, 4) }, bildGrossUrl: url("-gross"), ausschnitt: figur.bild?.ausschnitt ?? null, direkt: Boolean(figur.direkt) },
     name: figur.name,
-    von: "Chris",
-    wunsch: null,
+    von: mappe.von ?? "Chris",
+    wunsch: mappe.wunsch ?? null,
     vorschlagWerte: {},
     nameRamona: null,
     nameGrund: null,
     bildUrl: url(""),
     bildKleinUrl: url("-klein"),
-    originalText: "",
-    bildPrompt: "",
-    ort: null,
-    beziehungen: [],
-    persoenlichkeitGrund: [],
-    vergleich: [],
-    vergleichSchnitt: {},
+    originalText: mappe.originalText ?? "",
+    bildPrompt: mappe.bildPrompt ?? "",
+    ort: mappe.ort ?? null,
+    beziehungen: mappe.beziehungen ?? [],
+    persoenlichkeitGrund: mappe.persoenlichkeitGrund ?? [],
+    vergleich: mappe.vergleich ?? [],
+    vergleichSchnitt: schnittDer(mappe.vergleich),
     uebersetzt: [],
-    unsicher: [],
+    unsicher: mappe.unsicher ?? [],
     abgeleitet: [],
     belege: [],
     vorschlag: figur.werte,
@@ -147,6 +155,113 @@ export function ladeAlles(): ReturnType<typeof ladeWerkstatt> {
     .map(([id, f]) => eintragAus(ablage, id, f));
   const vorschlaege = ladeWerkstatt();
   return { eintraege: [...eigene, ...vorschlaege.eintraege], abgelehnt: vorschlaege.abgelehnt };
+}
+
+/* ---------- Direkt ablegen (Schnittstelle für den Charakter-Thread) ---------- */
+
+export type DirektErgebnis =
+  | { ok: true; id: string; name: string; neu: boolean; behalten: string[]; hinweise: string[] }
+  | { ok: false; status: 400 | 404 | 409; fehler: string[] };
+
+const gleich = (a: unknown, b: unknown) => stabil(a) === stabil(b);
+/** JSON mit sortierten Schlüsseln, damit die Reihenfolge der Felder nicht als Änderung zählt. */
+const stabil = (x: unknown): string =>
+  JSON.stringify(x, (_, w) => (w && typeof w === "object" && !Array.isArray(w) ? Object.fromEntries(Object.entries(w).sort(([a], [b]) => a.localeCompare(b))) : w));
+
+/**
+ * Feld für Feld: hat Chris etwas verstellt (Stand weicht vom zuletzt Gelieferten ab), bleibt es. Sonst gilt das Neue.
+ * `basis` ist das neue „zuletzt Geliefert“; bei verstellten Feldern bleibt die alte Basis, damit sie geschützt bleiben.
+ */
+function mische(stand: WerkstattWerte, basis: WerkstattWerte, neu: Partial<WerkstattWerte>) {
+  const werte = structuredClone(stand) as Record<string, unknown>;
+  const naechste = structuredClone(basis) as Record<string, unknown>;
+  const behalten: string[] = [];
+  const setze = (ziel: Record<string, unknown>, neueBasis: Record<string, unknown>, alteBasis: Record<string, unknown>, k: string, wert: unknown, name: string) => {
+    if (gleich(ziel[k], alteBasis[k])) {
+      ziel[k] = wert;
+      neueBasis[k] = wert;
+    } else if (!gleich(ziel[k], wert)) behalten.push(name);
+  };
+  for (const [feld, wert] of Object.entries(neu)) {
+    if (feld === "attributes" || feld === "persoenlichkeit" || feld === "start") {
+      const ziel = { ...((werte[feld] as object | undefined) ?? {}) } as Record<string, unknown>;
+      const neueBasis = { ...((naechste[feld] as object | undefined) ?? {}) } as Record<string, unknown>;
+      const alteBasis = ((basis as Record<string, unknown>)[feld] ?? {}) as Record<string, unknown>;
+      for (const [k, w] of Object.entries(wert as object)) setze(ziel, neueBasis, alteBasis, k, w, `${feld}.${k}`);
+      werte[feld] = ziel;
+      naechste[feld] = neueBasis;
+    } else setze(werte, naechste, basis as Record<string, unknown>, feld, wert, feld);
+  }
+  return { werte: werte as WerkstattWerte, basis: naechste as WerkstattWerte, behalten };
+}
+
+/** Höchstens so viele offene, direkt abgelegte Figuren; danach muss Chris erst sichten. */
+export const DIREKT_OFFEN_HOECHSTENS = 100;
+
+/**
+ * Legt eine Figur „zur Prüfung“ an oder ergänzt eine eigene, die noch zur Prüfung ist. Mehr kann dieser Weg nicht:
+ * nie freischalten, nie löschen, nie geprüfte oder vorhandene Spieler, nie ein Spielstand.
+ */
+export function legeDirektAb(eingabe: { id?: string; name?: string; werte: Partial<WerkstattWerte>; mappe: Mappe }): DirektErgebnis {
+  const ablage = lese();
+  const { name } = eingabe;
+  let id = eingabe.id;
+  let figur: Figur;
+  if (id !== undefined) {
+    const vorhanden = lebend(ablage, id);
+    if (!vorhanden) return { ok: false, status: 404, fehler: ["Diese eigene Figur gibt es nicht. Ohne „id“ wird eine neue angelegt."] };
+    if (vorhanden.status !== "zur_pruefung" || leseFreigaben().figuren[id]) {
+      return { ok: false, status: 409, fehler: ["Die Figur ist schon geprüft, zurückgestellt oder freigeschaltet. Ändern kann sie nur Chris in der Werkstatt."] };
+    }
+    figur = vorhanden;
+  } else {
+    const fehlt = [
+      ...(name ? [] : ["name"]),
+      ...(["race", "gender", "subclasses", "attributes"] as const).filter((k) => !eingabe.werte[k]),
+      ...(eingabe.werte.traitsPositive?.length || eingabe.werte.traitsNegative?.length ? [] : ["traitsPositive oder traitsNegative"]),
+      ...(eingabe.mappe.bildPrompt ? [] : ["bildPrompt"]),
+    ];
+    if (fehlt.length) return { ok: false, status: 400, fehler: [`Pflichtfelder fehlen: ${fehlt.join(", ")}`] };
+    const fehlendeWerte = WERKSTATT_ATTRIBUTE.filter((a) => eingabe.werte.attributes![a] === undefined);
+    if (fehlendeWerte.length) return { ok: false, status: 400, fehler: [`Werte fehlen: ${fehlendeWerte.join(", ")}`] };
+    const offen = Object.values(ablage.figuren).filter((f) => f.direkt && !f.geloeschtAm && f.status === "zur_pruefung").length;
+    if (offen >= DIREKT_OFFEN_HOECHSTENS) return { ok: false, status: 409, fehler: [`Schon ${offen} direkt abgelegte Figuren warten auf Chris.`] };
+    id = `eigen-${randomBytes(4).toString("hex")}`;
+    const jetzt = new Date().toISOString();
+    figur = { name: "", werte: leereWerte(), status: "zur_pruefung", angelegtAm: jetzt, am: jetzt, von: "schnittstelle", bild: null };
+  }
+
+  // Von Hand angelegte Figuren: alles, was nicht mehr leer ist, stammt von Chris und bleibt.
+  const basis = figur.direkt ?? { name: "", werte: leereWerte() };
+  const gemischt = mische(figur.werte, basis.werte, eingabe.werte);
+  const behalten = gemischt.behalten;
+  let neuerName = figur.name;
+  let basisName = basis.name;
+  if (name !== undefined) {
+    if (figur.name === basis.name) neuerName = basisName = name;
+    else if (figur.name !== name) behalten.unshift("name");
+  }
+  const fehler = pruefeWerte(gemischt.werte, werkstattListen(), { entwurf: eingabe.id !== undefined });
+  const namen = namensTreffer(ablage, id, neuerName);
+  if (namen.vergeben.length) {
+    const eigene = Object.entries(ablage.figuren).find(([k, f]) => k !== id && !f.geloeschtAm && f.name && namen.vergeben.includes(f.name));
+    fehler.push(`Name „${neuerName}“ ist vergeben oder zu ähnlich: ${namen.vergeben.slice(0, 4).join(", ")}${eigene ? `. Zum Ergänzen „id“: „${eigene[0]}“ mitschicken` : ""}`);
+  }
+  if (fehler.length) return { ok: false, status: 400, fehler };
+
+  const mappe: Mappe = { ...figur.mappe };
+  for (const [k, wert] of Object.entries(eingabe.mappe)) Object.assign(mappe, { [k]: wert });
+  Object.assign(figur, { name: neuerName, werte: gemischt.werte, direkt: { name: basisName, werte: gemischt.basis }, mappe, am: new Date().toISOString() });
+  ablage.figuren[id] = figur;
+  schreibe(ablage);
+  return {
+    ok: true,
+    id,
+    name: neuerName,
+    neu: eingabe.id === undefined,
+    behalten,
+    hinweise: namen.verwandt.length ? [`Gemeinsames Wort im Namen mit ${namen.verwandt.slice(0, 4).join(", ")}`] : [],
+  };
 }
 
 /** Legt eine leere Figur an. Eine noch unberührte wird wiederverwendet, damit Doppelklicks nichts anhäufen. */
