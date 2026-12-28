@@ -1,3 +1,4 @@
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 /**
  * GEMELDET: „was hier noch falsch verknüpft ist bei den verkäufen ist der benchmark verkäufe aus
  * S1 am ende! daher müssten alle teams auch schon verkäufe haben" — auf dem Transferboard stand
@@ -42,17 +43,8 @@ export type TransferFensterEintrag = {
 
 const TRANSFERFENSTER_PHASEN = new Set(["manual_transfer_window", "contract_renewal"]);
 
-/**
- * Die Nummer aus einer Spieltags-ID — `matchday-10` und `season-2-matchday-10` ergeben beide 10.
- * Gibt `null` zurueck, wenn keine Zahl drinsteht; solche Eintraege zaehlen nie als Saisonende.
- */
-export function spieltagNummer(matchdayId: string | null | undefined): number | null {
-  if (!matchdayId) return null;
-  const treffer = /matchday-(\d+)/.exec(matchdayId);
-  if (!treffer) return null;
-  const nummer = Number(treffer[1]);
-  return Number.isFinite(nummer) ? nummer : null;
-}
+/** Eine Quelle für die Spieltags-Nummer; Einträge ohne Zahl zählen nie als Saisonende. */
+export { spieltagNummer };
 
 /** Die Saisonnummer aus einer Saison-ID (`season-2` → 2). */
 export function saisonNummer(seasonId: string | null | undefined): number | null {

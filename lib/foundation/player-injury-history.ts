@@ -4,7 +4,7 @@ import type {
   Player,
   PlayerInjuryHistoryRecord,
 } from "@/lib/data/olyDataTypes";
-import { spieltagText } from "@/lib/foundation/spielerprofil-modell";
+import { spieltagText } from "@/lib/season/spieltag-kennung";
 import { INJURY_RECOVERY_PCT } from "@/lib/fatigue/fatigue-injury-service";
 
 export type PlayerInjurySummary = {

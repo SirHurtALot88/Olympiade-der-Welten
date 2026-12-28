@@ -1,5 +1,6 @@
 "use client";
 
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { useMemo } from "react";
 
 import ClassIcon from "@/app/foundation/ClassIcon";
@@ -252,7 +253,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
   const kaderEintrag = modell.gameState?.rosters.find((r) => r.playerId === data.playerId && r.teamId === data.teamId) ?? null;
   const mwVerlauf = useMemo(() => {
     const kauf = (modell.gameState?.transferHistory ?? []).filter((t) => t.playerId === data.playerId && t.transferType === "buy" && t.toTeamId === data.teamId && t.seasonId === modell.gameState?.season.id).at(-1);
-    const kaufTag = Number(/(\d+)$/.exec(kauf?.matchdayId ?? "")?.[1]) || null;
+    const kaufTag = spieltagNummer(kauf?.matchdayId);
     return baueMarktwertVerlauf(data, kaderEintrag?.joinedSeasonId, modell.gameState?.season.id, kaufTag);
   }, [data, kaderEintrag?.joinedSeasonId, modell.gameState]);
   // Forderung und Vertragsverlauf nur für eigene Spieler (dieselbe Zahl wie im Reiter Vertrag).

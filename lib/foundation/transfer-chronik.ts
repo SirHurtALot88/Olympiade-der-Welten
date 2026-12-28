@@ -13,6 +13,7 @@
  * zeigen nur oeffentliche Zahlen (Ablösen), nie Kasse oder Betriebsergebnis (Nebel). Schatten-Klubs und Kontinent-Filter kommen spaeter;
  * `Herkunft` ist dafuer die Stelle (heute `oly` = Team unserer Olympiade, `ohne` = freier Markt oder Draft).
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { fensterWort } from "@/lib/foundation/wechsel-wege";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildKontoauszuege, type KontoauszugArt } from "@/lib/finance/kontoauszug";
@@ -289,7 +290,7 @@ function kaderaufbauIds(gameState: GameState): Set<string> {
   const ids = new Set<string>();
   for (const e of historie) {
     // Die Pause zur Saisonmitte ist auch in Saison 1 ein echtes Transferfenster: Kaderaufbau ist in der Chronik nur, was vor dem ersten Spieltag lag.
-    const vorDemStart = (Number(/(\d+)$/.exec(e.matchdayId ?? "")?.[1]) || 1) <= 1;
+    const vorDemStart = (spieltagNummer(e.matchdayId) || 1) <= 1;
     if (vorDemStart && (e.transferType === "buy" || e.transferType === "sell") && bucheTransferEintrag(e, kontext).art === "kaderaufbau") ids.add(e.id);
   }
   return ids;

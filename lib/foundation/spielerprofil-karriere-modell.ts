@@ -6,6 +6,7 @@
  * dieselbe Rechnung mit weniger Zeilen. Nur Anzeige: nichts hier schreibt oder rechnet eine Wertung neu.
  * GRUNDSATZ: Unbekanntes ist `null` (auf der Seite „–“), nie 0. Eine 0 steht nur, wo die Quelle die Saison wirklich erfasst hat.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { awardDef } from "@/lib/awards/awards-katalog";
@@ -54,10 +55,7 @@ export const EIGENE_WELT = "Olympiade";
 
 const zehntel = (x: number) => Math.round(x * 10) / 10;
 const zahl = (x: number | null | undefined): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
-const spieltagAus = (matchdayId: string | null | undefined): number | null => {
-  const treffer = matchdayId ? /(\d+)\s*$/.exec(matchdayId) : null;
-  return treffer ? Number(treffer[1]) : null;
-};
+const spieltagAus = spieltagNummer;
 /** Summe, die Unbekanntes nicht als 0 zählt: ein einziges `null` macht die Summe unbekannt. */
 const summeVoll = (werte: Array<number | null>): number | null =>
   werte.some((w) => w == null) ? null : (werte as number[]).reduce((s, w) => s + w, 0);

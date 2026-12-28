@@ -1,3 +1,4 @@
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { bucheKlubAbschiede } from "@/lib/klub/klub-buch";
 import { stempleGeldLuecken } from "@/lib/resolve/geld-luecken";
 import { stempleKaufMitAbfindung } from "@/lib/resolve/kauf-mit-abfindung";
@@ -1126,7 +1127,7 @@ function loadScenarioMetaForSummary(saveId: string, createdAt: string) {
   const activeMatchday =
     Number.isFinite(season.currentMatchday)
       ? season.currentMatchday
-      : Number.parseInt(matchdayState.matchdayId.replace(/\D+/g, ""), 10) || undefined;
+      : spieltagNummer(matchdayState.matchdayId) ?? undefined;
 
   return {
     scenarioType: "fresh_start" as const,

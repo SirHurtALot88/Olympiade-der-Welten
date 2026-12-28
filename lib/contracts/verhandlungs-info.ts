@@ -14,6 +14,7 @@
  * sind oeffentlich (Bestenliste, Spielbericht); der OVR steht in festen Stufen (unbekannt 10er, beobachtet 5er, gescoutet exakt), Form und
  * Moral erst gescoutet. Der eigene Kader ist immer gescoutet.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
@@ -79,7 +80,7 @@ export type VerhandlungsInfo = {
   verletzungsListe?: Array<{ eventId: string; saison: string; spieltag: string; verpasst: number }>;
 };
 
-const spieltagNummer = (id: string) => Number(/(\d+)\s*$/.exec(id)?.[1] ?? 0);
+const spieltagSortierung = (id: string) => spieltagNummer(id) ?? 0;
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
 function saisonLabel(seasonId: string, name?: string | null): string {
@@ -289,7 +290,7 @@ export function baueVerhandlungsInfo(input: {
     marktwert: typeof mw === "number" && Number.isFinite(mw) ? Math.round(mw * 100) / 100 : null,
     ppVerlauf: [...jeSpieltag.entries()]
       .map(([matchdayId, pp]) => ({ matchdayId, label: spieltagText(matchdayId), pp: r1(pp) }))
-      .sort((a, b) => spieltagNummer(a.matchdayId) - spieltagNummer(b.matchdayId)),
+      .sort((a, b) => spieltagSortierung(a.matchdayId) - spieltagSortierung(b.matchdayId)),
     verletzungsListe: [...historie]
       .reverse()
       .map((h) => ({

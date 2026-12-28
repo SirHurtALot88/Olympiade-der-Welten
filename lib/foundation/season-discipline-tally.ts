@@ -9,6 +9,7 @@
  * Bewusst NUR Rohmasse (Siege, laengste Serie, Anzahl Bereiche), keine Schwellen. Ob „drei
  * Spieltage in Folge" reicht, entscheidet weiterhin allein der Meilenstein-Katalog.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 export type SeasonDisciplineTallyEntry = {
@@ -31,8 +32,7 @@ export type SeasonDisciplineTallyByTeamId = Map<string, SeasonDisciplineTallyEnt
 
 /** Spieltags-Nummer aus `md-7` — fuer Serien braucht es die REIHENFOLGE, nicht nur die Menge. */
 export function spieltagNummerAusId(matchdayId: string): number {
-  const treffer = matchdayId.match(/(\d+)$/);
-  return treffer ? Number(treffer[1]) : 0;
+  return spieltagNummer(matchdayId) ?? 0;
 }
 
 /** Laengste Folge aufeinanderfolgender Spieltage in einer Menge von Spieltags-Nummern. */

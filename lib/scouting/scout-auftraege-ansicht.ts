@@ -7,6 +7,7 @@
  * Klasse, Rasse, Marktwert und Gehalt sind für jeden sichtbar. Sortiert wird nach dem GEZEIGTEN Wert (Untergrenze des Bereichs).
  * MEHRSPIELER: alles für genau das übergebene Team (aktives Team des Aufrufers), nie ein festes.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { marktwertSichtText, marktwertSichtVon } from "@/lib/marktwert/marktwert-sicht";
 import { scoutPotenzialAnzeige } from "@/lib/foundation/potenzial-anzeige";
@@ -300,8 +301,8 @@ function zielZeile(gameState: GameState, ziel: ScoutZielAnzeige): ScoutZielZeile
 
 /** „ST 7“ aus dem Schlüssel „saison:matchday-7“ (oder „…:md7“); unbekannte Form bleibt leer. */
 function seitAnzeige(schluessel: string): string {
-  const treffer = /(?:matchday|md)-?(\d+)$/.exec(schluessel);
-  return treffer ? `ST ${treffer[1]}` : "";
+  const nr = spieltagNummer(schluessel.slice(schluessel.indexOf(":") + 1));
+  return nr != null ? `ST ${nr}` : "";
 }
 
 

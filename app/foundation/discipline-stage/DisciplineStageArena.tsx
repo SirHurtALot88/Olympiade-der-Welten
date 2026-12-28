@@ -1,5 +1,6 @@
 "use client";
 
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildPlayerSeasonAwards } from "@/lib/foundation/player-season-awards";
 import { istZustandUnbekannt } from "@/lib/foundation/antwort-als-json";
@@ -2442,8 +2443,8 @@ export default function DisciplineStageArena({
   const matchdayNumberLabel = useMemo(() => {
     const current = (gameState.season as { currentMatchday?: number | null } | undefined)?.currentMatchday;
     if (typeof current === "number" && Number.isFinite(current)) return `Spieltag ${current}`;
-    const slug = String(matchdayId ?? gameState.matchdayState?.matchdayId ?? "").match(/(\d+)\s*$/);
-    return slug ? `Spieltag ${slug[1]}` : "Spieltag";
+    const nr = spieltagNummer(String(matchdayId ?? gameState.matchdayState?.matchdayId ?? ""));
+    return nr != null ? `Spieltag ${nr}` : "Spieltag";
   }, [gameState.season, gameState.matchdayState?.matchdayId, matchdayId]);
 
   const payload = useMemo(() => {
