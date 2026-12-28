@@ -606,6 +606,7 @@
     for(const r of recs){ r.startVerzug=ctx.strom(r,"start")()*TK_ABLAUF.startReaktionS; r.t=r.startVerzug; r.wegGesamt=tkPoolWegGesamt(r.werte,K.wegFaktor); }
     for(let s=0;s<=K.folge.length;s++){
       for(const r of recs){ const dt=r.wegGesamt*K.wegAnteile[s]; r.wege.push({von:r.t,bis:r.t+dt}); r.t+=dt; }
+      if(opt.begegnung)opt.begegnung(ctx,recs,s,ereignisse);   // Stoeren und Streit (63-13), nur unter dem Stempel
       if(s===K.folge.length)break;
       const regel=TK_STATION_REGELN[K.folge[s].id];
       const reihe=recs.slice().sort((a,b)=>(a.t-b.t)||(a.idx-b.idx));
@@ -651,7 +652,7 @@
       for(const r of e.recs){
         const st=r.stationen.map(s=>({...s,von:tkPoolRunde(s.von),bis:tkPoolRunde(s.bis),basis:tkPoolRunde(s.basis),strafe:tkPoolRunde(s.strafe),wartet:tkPoolRunde(s.wartet),hilfe:tkPoolRunde(s.hilfe)}));
         ausL[r.l.id]={id:r.l.id,name:r.l.name,team:r.l.team,slot:r.l.slot,welle:w.id,zielzeit:r.t,platz:r.platz,fotofinish:!!r.foto,startVerzug:r.startVerzug,
-          stationen:r.stationen,wege:r.wege.map(x=>({von:x.von,bis:x.bis})),nerven:r.nerven,helferPunkte:r.helfer,gefegt:r.gefegt||0,
+          stationen:r.stationen,wege:r.wege.map(x=>x.szene?{von:x.von,bis:x.bis,szene:x.szene}:{von:x.von,bis:x.bis}),...(r.dsGut?{dsGut:r.dsGut}:{}),nerven:r.nerven,helferPunkte:r.helfer,gefegt:r.gefegt||0,
           geschubst:e.ereignisse.filter(x=>x.art==="schubs"&&x.ziel===r.l.id).length,getroffen:r.getroffen,gelb:r.gelb};
       }
       ausW.push({id:w.id,gruppe:w.gruppe,nr:w.nr,teams:w.teams,laeufer:w.laeufer.map(l=>l.id),start:tkPoolRunde(start),dauer:tkPoolRunde(dauer),ende:tkPoolRunde(start+dauer),

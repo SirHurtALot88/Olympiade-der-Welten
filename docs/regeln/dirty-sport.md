@@ -5,7 +5,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 
 - Rechnung: `arena-engine/20-07-kern-dirty-sport.js`. Bild: `20-08-kern-dirty-sport-szene.js`. Zahlen und Wörter stehen nur dort (`DS`), alle noch **unerprobte Startwerte**.
 - Stempel `seasonState.dirtySport`, nur neue Spiele, **scharf seit 27.12.** (Rückweg `OLY_DIRTY_SPORT=alt`, `alt-sofort` = Notbremse). Modul `lib/resolve/dirty-sport.ts`.
-- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey** und **Wettessen**, **Football**, **Eiskunstlauf**, **Basketball** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
+- **Angeschlossen: I-Spy** (nur Rechnung und Ticker, noch ohne Bild) und **Showcase**, **Hockey** und **Wettessen**, **Football**, **Eiskunstlauf**, **Basketball**, **Takeshi's Castle** (Rechnung und Bild; s. unten). Übungsszene: `scripts/dirty-sport-uebung/` (Film: `node scripts/dirty-sport-uebung/film.mjs <ordner> [saat] [sekunden]`). Tests: `tests/dirty-sport-kern.test.ts`, `tests/dirty-sport-stempel.test.ts`.
 
 ## Regeln des Kerns
 
@@ -171,6 +171,12 @@ Läuft mit `dirtySport`, nicht in Battle of the Disciplines; ohne Umschlag bitgl
 - **Häufigkeit** (`BB_DS`, 40 Spiele, Messfamilie, 6 gegen 6): je Spiel rund 2,5 Fouls mit Antwort, 2,5 Rettungen, 0,8 Rangeleien, 0,5 Duelle, 0,7 Ermahnungen, Frust-Anschreien rund jedes vierte Spiel. `frustFaktor` 2,2, weil Basketball weniger Frust-Anlässe hat als Hockey.
 - Sonden `__arena.basketballDirtySport(an, werte)` und `basketballDirtySportStand()`.
 
+## Takeshi's Castle (angeschlossen 28.12., `arena-engine/63-13`, Bild `61-24`)
+
+Gilt nur mit `takeshiPool="pool"` und `dirtySport="neu"`. Auf dem Weg zwischen zwei Stationen kommen zwei etwa gleichzeitig an, halten an und tragen es aus: **Stören** (Rempler, Gerangel, Duell), **Beschützen** (ein Teamkollege stellt sich dazwischen oder geht selbst los, hilft auf) und **Wut nach dem Sturz** (Frust-Kern). Höchstens zwei Szenen je Rennen, eine je Welle, höchstens eine davon Wut, zusammen höchstens 12 Sekunden (mit Zeitstrafe etwas mehr, gemessen bis 14). Wer stört oder gestört wird, verliert die Zeit; wer dazwischengeht, bekommt sie gutgeschrieben. Gepfiffen wird nur der Stoß von hinten und das Nachtreten.
+
+Zahlen aus 40 Spielen der Kaderfamilie (Häufigkeit 0,7, gesenkt 28.12., weil ein Kader sonst von 0,76 auf im Mittel 0,74 mit Ausreißer 0,70 fiel): rund 1,25 Szenen je Spiel, rund 4 Sekunden länger, höchstens 12. Der schwächste Kader liegt mit der Regel bei 0,74 bis 0,76 über vier Saatensätze (ohne Regel 0,76 bis 0,79). Die Attribut-Abweichung liegt bei Takeshi schon ohne die Regel weit über 25 (43,9, mit Regel 44,4; 24 Läufe); das ist nicht Teil dieses Anschlusses.
+
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)
 
 Chris, 27.12.: „wenn jemand gut spielt, aber der Rest vom Team nicht und man denkt, boah, ich könnte das hier gewinnen, aber wegen euch …“.
@@ -178,6 +184,7 @@ Stempel `formatByDisciplineId.frust="neu"` (Menschen-Teil `frust`, nur neue Spie
 Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Football.
 Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Eiskunstlauf.
 Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Basketball.
+Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey, Takeshi's Castle.
 
 - **Auslöser** (Frust wächst im Kern, Stufe und Reaktion wie oben):
   - **Allein gelassen:** einer liefert ≥125 % seiner Erwartung, Team und Rest liegen darunter, die Seite führt nicht. Gemessen **gegen die Erwartung** (Eignung), nicht gegen den Stand, sonst rasten schwache Teams ständig aus.

@@ -69766,6 +69766,130 @@
     }
   }
   // </hash-aus>
+  // <hash-aus> TAKESHI STREIT-BILD (28.12.): spielt die in 63-13 festgehaltenen Schritte ab; reine Anzeige, kein rr(), nichts an Spieler- oder Laeuferobjekten, nichts beim Laden; zaehlt nicht zum Motor-Hash.
+  // ==================== TAKESHI: DAS BILD ZUR STREIT-SZENE (Gezeigt = gerechnet) ====================
+  // Kamera nah heran, die Beteiligten stehen quer zum Bild (Bild-x der Szene = Bild-x am Schirm), Unbeteiligte blass, Sprueche und Duell-Tafel aus 20-08.
+  const TKI_DS=Object.freeze({rein:0.7, raus:0.6, fig:0.4, tMin:90, tMax:270, blass:0.35, blassM:6.5, abstandM:1.15, abstand3M:1.45, stossM:1.5, nachS:8});
+  const tkiDsWelt=(M,p)=>[M[0]+0.707*(p.x+p.y), M[1]+0.707*(p.y-p.x)];
+  // Die Szene, die zur Zeit t laeuft (mit Uebergang davor und danach): {sz, q (Sekunden seit Beginn), mix 0..1}
+  function tkiDsAktiv(plan,t){
+    for(const sz of plan.streit||[]){
+      const q=t-sz.tS;
+      if(q<-TKI_DS.rein||q>sz.D+TKI_DS.raus)continue;
+      return {sz,q,mix:tkiGl(-TKI_DS.rein,0,q)*tkiGl(sz.D+TKI_DS.raus,sz.D,q)};
+    }
+    return null;
+  }
+  const tkiDsNr=(a)=>Math.max(0,Math.min(a.sz.frames.length-1,Math.floor(a.q/TK_DS.dt)));
+  function tkiDsRoh(a,id){
+    const F=a.sz.frames, i=tkiDsNr(a), k=Math.max(0,Math.min(1,a.q/TK_DS.dt-i)), A=F[i].figuren[id], B=(F[i+1]||F[i]).figuren[id];
+    return {x:A.x+(B.x-A.x)*k, y:A.y+(B.y-A.y)*k, pose:A.pose, liegt:A.liegt, geht:Math.hypot(B.x-A.x,B.y-A.y)>0.04};
+  }
+  // RUECKSTOSS (nur Bild): prallt ein Rempler ab, taumelt der Angreifer zurueck; sitzt er, stolpert der Gerempelte weg. Beide bleiben danach auf Abstand.
+  function tkiDsStoss(a,id,o){
+    let dx=0, taumel=0;
+    for(const z of a.sz.zeilen){
+      if(z.art!=="tackling"||z.sitzt===undefined||z.a==null||z.b==null)continue;
+      const wer=z.sitzt?z.b:z.a, gegen=z.sitzt?z.a:z.b, seit=a.q-z.t-0.25;
+      if(wer!==id||seit<=0)continue;
+      const g=tkiDsRoh(a,gegen), k=tkiGl(0,0.4,seit);
+      dx+=(o.x>=g.x?1:-1)*TKI_DS.stossM*k; if(seit<0.8)taumel=seit;
+    }
+    return {dx,taumel};
+  }
+  // Im Bild nie uebereinander (auch beim Dazwischenstellen): Nebeneinander stehende ruecken quer zum Bild auf Schulterbreite.
+  function tkiDsOrt(a,id){
+    const alle=a.sz.teil.map(u=>{ const o=tkiDsRoh(a,u), st=tkiDsStoss(a,u,o); return {u,...o,x:o.x+st.dx,taumel:st.taumel}; }).sort((p,q)=>p.x-q.x||(p.u<q.u?-1:1));
+    const min=alle.length>2?TKI_DS.abstand3M:TKI_DS.abstandM;
+    for(let n=0;n<3;n++)for(let i=1;i<alle.length;i++){
+      const p=alle[i-1], q=alle[i], fehlt=min-(q.x-p.x);
+      if(fehlt>0){ p.x-=fehlt/2; q.x+=fehlt/2; }
+    }
+    return alle.find(p=>p.u===id);
+  }
+  // NACH DER SZENE (nur Bild): die Beteiligten laufen versetzt weiter und finden erst nach einigen Sekunden auf ihre Spur zurueck.
+  function tkiDsNach(plan,i,t){
+    for(const sz of plan.streit||[]){
+      const q=t-sz.tS-sz.D, j=sz.idx.indexOf(i); if(j<0||q<=0||q>=TKI_DS.nachS)continue;
+      const a={sz,q:sz.D}, id=sz.teil[j], roh=tkiDsRoh(a,id), k=1-tkiGl(5.5,TKI_DS.nachS,q);
+      const reihe=sz.teil.map(u=>({u,x:tkiDsOrt(a,u).x})).sort((p,r)=>p.x-r.x), n=reihe.findIndex(p=>p.u===id);
+      const seite=n-(sz.teil.length-1)/2, auf=tkiGl(0,0.2,q);
+      const dx=(tkiDsOrt(a,id).x-roh.x+seite*1.3*auf)*k;
+      const w=tkiDsWelt([0,0],{x:dx,y:seite*1.6*auf*k});
+      return {gx:w[0], gy:w[1]};
+    }
+    return null;
+  }
+  // Zustand eines Beteiligten im Bild: Ort, Blick und Pose aus dem festgehaltenen Schritt. null = er ist nicht dabei.
+  function tkiDsZustand(plan,a,i,z){
+    if(!a||a.q<0||a.q>a.sz.D)return null;
+    const j=a.sz.idx.indexOf(i); if(j<0)return null;
+    const id=a.sz.teil[j], o=tkiDsOrt(a,id), P=o.pose;
+    let zu=P&&P.zu;
+    if(!zu){   // ohne Ziel schaut er zum naechsten Beteiligten
+      let bd=1e9; for(const x of a.sz.teil)if(x!==id){ const p=tkiDsOrt(a,x), d=Math.hypot(p.x-o.x,p.y-o.y); if(d<bd){ bd=d; zu=x; } }
+    }
+    let x=o.x, y=o.y, fx=0.707, fy=0.707;
+    if(zu){
+      const p=tkiDsOrt(a,zu), l=Math.hypot(p.x-x,p.y-y)||1, ex=(p.x-x)/l, ey=(p.y-y)/l, s=P&&P.weg?-1:1;
+      const vor=(P&&P.vor)||0; x+=ex*vor; y+=ey*vor;
+      fx=s*0.707*(ex+ey); fy=s*0.707*(ey-ex);
+    }
+    if(P&&P.zittern)x+=Math.sin(a.q*47+j*2)*0.02*P.zittern;
+    if(o.taumel){ x+=Math.sin(o.taumel*26)*0.07*(1-o.taumel); }
+    const pose=o.taumel&&!o.liegt&&(!P||P.pose==="steh"||P.pose==="walk"||P.pose==="treffer")?{pose:"treffer",prog:Math.min(0.9,o.taumel/0.8),taumel:o.taumel}:P;
+    const w=tkiDsWelt(a.sz.M,{x,y}), geht=o.geht||(P&&P.pose==="walk");
+    return {gx:w[0], gy:w[1], z:z.z, m:geht?"l":"s", dx:fx, dy:fy, s:z.s+a.q*(geht?2.4:0), pose, liegt:o.liegt};
+  }
+  // Pose an der Figur: Schuetzen und Zauberer rempeln (ihre Angriffs-Bilder schiessen), umfallen nur mit unblutigen Bildern.
+  function tkiDsPose(u,ds){
+    const P=ds&&ds.pose; if(!P||P.pose==="walk"||P.pose==="steh")return ()=>{};
+    const alt={art:u.vizArt, prog:u.vizArtProg};
+    let art=P.pose, prog=P.prog!=null?P.prog:Math.min(0.999,(P.seit||0)/0.6), kipp=0, sprung=0;
+    if(art==="angriff"&&typeof isiDsRempler==="function"&&isiDsRempler(u)){ art=null; sprung=Math.sin(Math.PI*Math.min(1,prog))*tkiF.T*0.09; }
+    if(P.taumel)kipp=0.55*Math.sin(Math.PI*Math.min(1,P.taumel/0.8));
+    if(art==="tod"&&!(typeof isiDsKannFallen==="function"&&isiDsKannFallen(u))){ art="treffer"; prog=0.45; kipp=0.9; }
+    if(art){ u.vizArt=art; u.vizArtProg=Math.max(0,Math.min(0.999,prog)); }
+    return Object.assign(()=>{ if(alt.art===undefined)delete u.vizArt; else u.vizArt=alt.art; if(alt.prog===undefined)delete u.vizArtProg; else u.vizArtProg=alt.prog; },{kipp,sprung});
+  }
+  // Kamera: weich von der Regie auf die Streitenden. Massstab so, dass eine Figur rund ein Drittel des Bildes hoch ist (wie bei I-Spy und Wettessen).
+  function tkiDsKamera(a,kam){
+    const sz=a.sz, q={...a,q:Math.max(0,Math.min(sz.D,a.q))};
+    let gx=0, gy=0, xMin=1e9, xMax=-1e9;
+    for(const id of sz.teil){ const o=tkiDsOrt(q,id), w=tkiDsWelt(sz.M,o); gx+=w[0]/sz.teil.length; gy+=w[1]/sz.teil.length; xMin=Math.min(xMin,o.x); xMax=Math.max(xMax,o.x); }
+    const duell=sz.zeilen.some(z=>z.art==="duell");
+    const T=Math.max(TKI_DS.tMin,Math.min(TKI_DS.tMax,H*(duell?0.34:TKI_DS.fig)/1.62,W*0.75/Math.max(1,(xMax-xMin)*0.71+1))), m=a.mix;
+    return {name:"streit", gx:kam.gx+(gx-kam.gx)*m, gy:kam.gy+(gy-kam.gy)*m, T:kam.T+(T-kam.T)*m, h:(kam.h||0)+((duell?2.1:1.2)-(kam.h||0))*m};
+  }
+  // Duell-Tafel, Sprueche, Schildchen: der Kern (20-08) zeichnet aus dem festgehaltenen Schritt.
+  let TKI_DS_KARTEN=null;
+  function tkiDsOverlay(a,plan,laeufer){
+    if(!a||a.q<0||a.q>a.sz.D||typeof dsZeichne!=="function")return;
+    const sz=a.sz, F=sz.frames[tkiDsNr(a)];
+    const lf=(id)=>laeufer[sz.idx[sz.teil.indexOf(id)]];
+    const ort=(id)=>{ const o=F.figuren[id]; return o?{x:o.x,y:o.y}:{x:0,y:0}; };
+    const karte=(x)=>({...x, kraft:x.kraft?new Map(x.kraft):undefined});
+    const d={t:sz.tS+a.q, frustAn:true, szenen:F.szenen.map(karte), nachbild:F.nachbild?{...karte(F.nachbild), bis:sz.tS+a.q+F.nachbild.bis}:null,
+      zeichen:F.zeichen.map(x=>({...x,bis:1e9})), wuensche:new Map(), helfer:[], gesten:[], schiriF:null, c:{ort,bild:ort},
+      figuren:{get:(id)=>({u:id,name:lf(id).n}), values:()=>sz.teil.map(id=>({u:id,liegt:false,trickBis:-1e9}))}};
+    if(!TKI_DS_KARTEN)TKI_DS_KARTEN={gelb:engineBild("../sprites/dirty-sport/karte-gelb.png"), rot:engineBild("../sprites/dirty-sport/karte-rot.png")};
+    const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
+    const schirm=(id)=>{ const i=sz.idx[sz.teil.indexOf(id)], z=tkiDsZustand(plan,a,i,{z:0,s:0}), q=tkiBildPunkt(z.gx,z.gy,0); return {x:q[0], y:q[1], h:tkiF.T*1.62}; };
+    const M=Math.max(H,820);
+    dsZeichne(ctx,d,{w:W,h:M,schirm,farbe:(id)=>bahnSeitenFarbe(lf(id).seite),oben:H*0.02*1080/M,spruchOben:H*0.14,tafel:true,karten:{gelb:ok(TKI_DS_KARTEN.gelb),rot:ok(TKI_DS_KARTEN.rot)}});
+  }
+  // Der Einblender zur Szene: die letzte Meldung des Kerns (wer was tut und wie es ausging).
+  function tkiDsEinblender(a){
+    if(!a||a.q<-0.3)return null;
+    const sz=a.sz, F=sz.frames[tkiDsNr(a)];
+    if(F.szenen.some(x=>x.art==="duell")||F.nachbild)return false;   // die Duell-Tafel sagt es selbst, kein zweites Schild darueber
+    const titel=sz.typ==="stoss"?"Stören am Weg":"Nach dem Sturz";
+    let zeile=null;
+    for(const z of sz.zeilen)if(z.t<=Math.max(0,a.q)+0.05&&z.art!=="duell-ende"||z.t<=a.q)zeile=z.text;
+    if(!zeile)zeile=sz.typ==="stoss"?"Zwei geraten aneinander":sz.typ==="rache"?"Das lässt er nicht auf sich sitzen":"Der Sturz sitzt noch in den Knochen";
+    return {id:"streit"+sz.nr, titel, zeile, farbe:"#ff9a3d", etikett:""};
+  }
+  // </hash-aus>
   // ===================================================================================
   // DER BODEN, auf dem gekaempft wird.
   //
@@ -90853,6 +90977,7 @@
     for(const r of recs){ r.startVerzug=ctx.strom(r,"start")()*TK_ABLAUF.startReaktionS; r.t=r.startVerzug; r.wegGesamt=tkPoolWegGesamt(r.werte,K.wegFaktor); }
     for(let s=0;s<=K.folge.length;s++){
       for(const r of recs){ const dt=r.wegGesamt*K.wegAnteile[s]; r.wege.push({von:r.t,bis:r.t+dt}); r.t+=dt; }
+      if(opt.begegnung)opt.begegnung(ctx,recs,s,ereignisse);   // Stoeren und Streit (63-13), nur unter dem Stempel
       if(s===K.folge.length)break;
       const regel=TK_STATION_REGELN[K.folge[s].id];
       const reihe=recs.slice().sort((a,b)=>(a.t-b.t)||(a.idx-b.idx));
@@ -90898,7 +91023,7 @@
       for(const r of e.recs){
         const st=r.stationen.map(s=>({...s,von:tkPoolRunde(s.von),bis:tkPoolRunde(s.bis),basis:tkPoolRunde(s.basis),strafe:tkPoolRunde(s.strafe),wartet:tkPoolRunde(s.wartet),hilfe:tkPoolRunde(s.hilfe)}));
         ausL[r.l.id]={id:r.l.id,name:r.l.name,team:r.l.team,slot:r.l.slot,welle:w.id,zielzeit:r.t,platz:r.platz,fotofinish:!!r.foto,startVerzug:r.startVerzug,
-          stationen:r.stationen,wege:r.wege.map(x=>({von:x.von,bis:x.bis})),nerven:r.nerven,helferPunkte:r.helfer,gefegt:r.gefegt||0,
+          stationen:r.stationen,wege:r.wege.map(x=>x.szene?{von:x.von,bis:x.bis,szene:x.szene}:{von:x.von,bis:x.bis}),...(r.dsGut?{dsGut:r.dsGut}:{}),nerven:r.nerven,helferPunkte:r.helfer,gefegt:r.gefegt||0,
           geschubst:e.ereignisse.filter(x=>x.art==="schubs"&&x.ziel===r.l.id).length,getroffen:r.getroffen,gelb:r.gelb};
       }
       ausW.push({id:w.id,gruppe:w.gruppe,nr:w.nr,teams:w.teams,laeufer:w.laeufer.map(l=>l.id),start:tkPoolRunde(start),dauer:tkPoolRunde(dauer),ende:tkPoolRunde(start+dauer),
@@ -90998,12 +91123,14 @@
       const a=tkLiveAttr.get(u)||l.werte, mittel=TK_POOL_WERTE.reduce((s,k)=>s+(+a[k]||0),0)/TK_POOL_WERTE.length, W0=TK_LIVE_WERTE;
       const p=kontaktSpielerMap.get(u), basis=p.d[bahnDisc]!=null?p.d[bahnDisc]:gewichtet(p.a,BASIS_JE_DISC[bahnDisc]||{});
       for(const k of TK_POOL_WERTE)l.werte[k]=W0.anker+(basis-W0.anker)*W0.spreizung+(u.eig-basis)+((+a[k]||0)-mittel)*W0.form;
+      l.eig=u.eig; l.roh=p;
       eingabe.push(l);
     }
-    const erg=tkPoolRennen({laeufer:eingabe,teams,k:Math.max(...teams.map(t=>zahl[t])),saat,sozial:sozAn()});
+    const rechnen=(begegnung)=>tkPoolRennen({laeufer:eingabe,teams,k:Math.max(...teams.map(t=>zahl[t])),saat,sozial:sozAn(),begegnung});
+    const erg=dsAn()?tkDsRennen(saat,rechnen):rechnen();   // Stoeren und Streit (63-13)
     if(!erg.ok){ console.warn("Takeshi-Rechnung: "+(erg.probleme||[]).join("; ")); return; }
     const ids=Object.keys(erg.laeufer), reihe=ids.slice().sort((a,b)=>erg.laeufer[a].zielzeit-erg.laeufer[b].zielzeit);
-    const eigen={}; for(const id of ids){ const l=erg.laeufer[id]; eigen[id]=l.zielzeit-l.stationen.reduce((s,x)=>s+x.wartet+x.hilfe,0); }
+    const eigen={}; for(const id of ids){ const l=erg.laeufer[id]; eigen[id]=l.zielzeit-l.stationen.reduce((s,x)=>s+x.wartet+x.hilfe,0)-(l.dsGut||0); }
     const nachEigen=ids.slice().sort((a,b)=>eigen[a]-eigen[b]), med=eigen[nachEigen[Math.floor((nachEigen.length-1)/2)]], punkte={}, P=TK_LIVE_PUNKTE;
     reihe.forEach((id,i)=>{ punkte[id]={tempo:P.basis*Math.pow(med/eigen[id],P.potenz),bonus:(reihe.length-i)*P.bonus,platz:i+1}; });
     const welle={}; erg.wellen.forEach((w,i)=>{ welle[w.id]={start:w.start,nr:i}; });
@@ -91012,10 +91139,11 @@
   }
   // Sozial-Baustein: Helfen, Schubsen, Seil kappen des eben gerechneten Rennens fuer die Beziehungen (Namen, Abstand in Metern); leer ohne Stempel sozialBaustein.
   function tkLiveBegegnungen(){
-    if(!tkLive||!sozAn())return [];
+    const frust=dsNachlese();   // Frust im eigenen Team (20-09): ohne die Regel leer
+    if(!tkLive||!sozAn())return frust;
     const L=tkLive.erg.laeufer, aus=[];
     for(const e of tkLive.erg.ereignisse){ const t=TK_SOZIAL_ART[e.art], a=L[e.akteur], b=L[e.ziel]; if(t&&a&&b)aus.push({art:t.art,a:a.name,b:b.name,abstandM:e.abstand_m}); }
-    return sozNachlese(aus);
+    return sozNachlese(aus).concat(frust);
   }
   // Strecke eines Laeufers 0..1 zu seiner Wellenzeit: die Stationen liegen an ihren Kursmarken (TK_KURS_STANDARD), dazwischen linear.
   function tkLivePos(l,t){
@@ -91120,8 +91248,192 @@
       pruefung:opt&&opt.pruefen?erg.wellen.map((w,i)=>{ tkiKursWaehlen("kurz"); return tkrPlanAuszug(tkLivePlan(i).plan); }):undefined,
       wellen:erg.wellen.map(w=>({start:w.start,dauer:w.dauer,laeufer:w.laeufer.map(nm)})),
       ereignisse:[].concat(...erg.wellen.map(w=>w.ereignisse.map(e=>({t:+(w.start+e.t).toFixed(2),art:e.art,akteur:nm(e.akteur),ziel:e.ziel?nm(e.ziel):null})))).sort((a,b)=>a.t-b.t),
+      szenen:[].concat(...erg.wellen.map(w=>(w.szenen||[]).map(z=>({typ:z.typ,welle:w.id,t:+(w.start+z.tS).toFixed(2),D:z.D,zeilen:z.zeilen.map(q=>q.text)})))),
       stand:LAEUFER.map(u=>({n:u.n,seite:u.seite,pos:+u.pos.toFixed(3),fertig:u.fertig,punkte:+tkLivePunkte(u).toFixed(2)}))};
   } }; }
+  // ==================== TAKESHI: STOEREN, DAZWISCHENGEHEN, WUT NACH DEM STURZ (28.12.) ====================
+  // Anschluss des Dirty-Sport-Bausteins (20-07/20-09) ans Takeshi-Rennen. Doku: docs/regeln/dirty-sport.md, Abschnitt "Takeshi".
+  // Laeuft NUR mit `takeshiPool="pool"` UND `dirtySport="neu"`; ohne beides ruft niemand hinein und die Rechnung bleibt Zeichen fuer Zeichen.
+  // Das Rennen wird vorab gerechnet (63-11): zwischen zwei Stationen laufen zwei nebeneinander an, halten an und tragen es aus. Eine kleine
+  // eigene Uhr (0,1 s) laesst den Kern entscheiden und haelt jeden Schritt fest; die Zeit der Szene kostet die Beteiligten echte Laufzeit,
+  // alles danach (Stationen, Zielzeit, Platz) rechnet mit ihr weiter. Gezeigt = gerechnet: das Bild (61-24) spielt nur diese Schritte ab.
+  //  - HOECHSTENS `maxSzenen` je Rennen und eine je Welle, zusammen hoechstens `budgetS` Sekunden: nie zwei Szenen zugleich.
+  //  - WERTUNG: wer stoert oder gestoert wird, verliert die Zeit. Wer dazwischengeht, bekommt sie gutgeschrieben (wie der Dienst an der
+  //    Raeuberleiter); wer einen Stoss landet, bekommt die Zeit gutgeschrieben, die der andere benommen war (Impact).
+  const TK_DS=Object.freeze({
+    maxSzenen:2, maxWut:1, budgetS:12, capS:9.5, dt:0.1, gehMs:3.2, stehM:0.75,
+    haeufigkeit:0.7, rangeleiAb:22, duellAb:30, duellLust:2.5, schutzFrueh:0.85,
+    dauer:Object.freeze({rangelei:Object.freeze([2,2.6]), duell:Object.freeze([4.4,5.2]), abschirmen:1.8}),
+    frustFaktor:1.1, ausbruchChance:0.9, sturzFrust:85, zeitstrafeS:3,
+    nebenS:2.2, vorS:0.9,           // so nah muessen sie an der naechsten Station ankommen; so weit davor stehen sie
+    start:Object.freeze({a:Object.freeze([-1.5,0.15]), b:Object.freeze([0.9,-0.1]), h:Object.freeze([-0.3,1.7])})
+  });
+  // Ein Rennen: `bann` = Kandidaten, die in einem frueheren Versuch mit einem gerechneten Ereignis der anderen zusammenfielen.
+  function tkDsNeu(saat,bann){
+    const S={saat, bann:bann||new Set(), d:null, pos:new Map(), aktiv:new Set(), szenen:[], budget:TK_DS.budgetS, welleVoll:new Set(), cap:TK_DS.capS, t:0, nah:new Set(), weitN:0};
+    const c={
+      saat:"takeshi-ds|"+saat,
+      ort:(r)=>S.pos.get(r)||{x:0,y:0},
+      frei:(r)=>S.aktiv.has(r),
+      nutzen:(a,b)=>Math.max(-1,Math.min(1,0.4+((tkDsEig(b))-(tkDsEig(a)))/60)),
+      erlaubt:(art)=>art!=="trick"&&art!=="eigener",
+      haeufigkeit:TK_DS.haeufigkeit, rangeleiAb:TK_DS.rangeleiAb, duellAb:TK_DS.duellAb, duellLust:TK_DS.duellLust, schutzFrueh:TK_DS.schutzFrueh,
+      dauer:TK_DS.dauer, duellRestS:()=>S.cap-S.t-0.8,
+      frustFaktor:TK_DS.frustFaktor, ausbruchChance:TK_DS.ausbruchChance, alleingang:false, aufgeben:false,
+      // Am Hindernis ist der offene Stoss erlaubt: gepfiffen wird nur der Stoss von hinten und das Nachtreten.
+      foul:(art,a,b,{dreckig})=>art==="nachtreten"?"krass":dreckig?"dreckig":null,
+      strafeS:()=>TK_DS.zeitstrafeS,
+      schiri:(v)=>{ if(v.karte==="platzverweis")return false; if(v.karte==="zeitstrafe"){ v.wer.dsStrafe=(v.wer.dsStrafe||0)+TK_DS.zeitstrafeS; } if(v.karte!=="ermahnung")v.wer.gelb++; return true; }
+    };
+    S.d=dsNeu(c);
+    return S;
+  }
+  const tkDsEig=(r)=>r.l.eig!=null?r.l.eig:50;
+  function tkDsFigur(S,r){
+    if(S.d.figuren.has(r))return;
+    dsFigur(S.d,r,{name:r.l.name, seite:r.l.team, p:r.l.roh, eig:tkDsEig(r)});
+    S.pos.set(r,{x:100+40*(++S.weitN),y:100});
+  }
+  // Ein Schnappschuss: Orte, Posen und Szenen als Kopien (Figuren als Lauf-ID).
+  function tkDsBild(S,teil){
+    const d=S.d, id=(r)=>r==null?null:r.l.id;
+    const figuren={};
+    for(const r of teil){
+      const p=S.pos.get(r), P=dsPose(d,r);
+      figuren[r.l.id]={x:+p.x.toFixed(2), y:+p.y.toFixed(2), pose:P?{pose:P.pose,prog:P.prog!=null?P.prog:null,seit:P.seit||0,vor:P.vor||0,zittern:P.zittern||0,zu:P.zu!=null?id(P.zu):null,weg:!!P.weg}:null, liegt:dsBenommen(d,r)>0};
+    }
+    const kopie=(s)=>({...s, a:id(s.a), b:id(s.b), schuetzt:s.schuetzt!=null?id(s.schuetzt):null, anfaenger:s.anfaenger!=null?id(s.anfaenger):null,
+      schlaege:s.schlaege?s.schlaege.map(h=>({...h,von:id(h.von),an:id(h.an)})):undefined, kraft:s.kraft?[...s.kraft].map(([u,v])=>[id(u),v]):undefined});
+    const n=d.nachbild;
+    return {figuren, szenen:d.szenen.map(kopie),
+      nachbild:n&&d.t<n.bis?{...n,a:id(n.a),b:id(n.b),sieger:id(n.sieger),schuetzt:n.schuetzt!=null?id(n.schuetzt):null,gelb:(n.gelb||[]).map(id),kraft:[...n.kraft].map(([u,v])=>[id(u),v]),bis:n.bis-d.t}:null,
+      zeichen:d.zeichen.filter(z=>d.t<z.bis).map(z=>({u:id(z.u),text:z.text,farbe:z.farbe}))};
+  }
+  // DIE KLEINE UHR: `plaetze` = [[rec,[x,y]]], `anstoss(d)` setzt den Anlass. Rueckgabe: Szene oder null (keiner will, nichts passiert).
+  function tkDsSpielen(S,plaetze,anstoss){
+    const d=S.d, teil=plaetze.map(p=>p[0]);
+    for(const r of teil)tkDsFigur(S,r);
+    S.aktiv=new Set(teil); S.t=0; S.cap=Math.min(TK_DS.capS,S.budget);
+    for(const [r,o] of plaetze)S.pos.set(r,{x:o[0],y:o[1]});
+    const vorE=d.ereignisse.length, vorP=d.protokoll.length, vorV=d.verhindert.length;
+    const frames=[tkDsBild(S,teil)], zeilen=[];
+    let ruhig=0, gelesen=vorP;
+    if(anstoss(d)!==false)while(S.t<S.cap-1e-6){
+      for(const r of teil){
+        if(dsBenommen(d,r)>0||dsErwartet(d,r))continue;
+        const o=S.pos.get(r), sz=dsSzeneVon(d,r), w=sz?null:dsWunsch(d,r);
+        const z=sz?S.pos.get(sz.a===r?sz.b:sz.a):w&&w.punkt; if(!z)continue;
+        const halt=sz||w.art==="hin"?TK_DS.stehM:0, dx=z.x-o.x, dy=z.y-o.y, l=Math.hypot(dx,dy);
+        if(l<=halt+0.01)continue;
+        const k=Math.min(1,TK_DS.gehMs*TK_DS.dt/l,(l-halt)/l); o.x+=dx*k; o.y+=dy*k;
+      }
+      dsTakt(d,TK_DS.dt); S.t+=TK_DS.dt;
+      frames.push(tkDsBild(S,teil));
+      for(;gelesen<d.protokoll.length;gelesen++){
+        const e=d.protokoll[gelesen];
+        if(e.text&&!["sucht","ablassen","weicht","hinter"].includes(e.art))zeilen.push({t:+S.t.toFixed(2),art:e.art,text:e.text,seite:(e.ua||e.ub).l.team,a:e.ua&&e.ua.l.id,b:e.ub&&e.ub.l.id,sitzt:e.sitzt});   // a/b/sitzt nur fuers Bild (Abprall, Stolpern)
+      }
+      const offen=d.szenen.length||d.helfer.length||teil.some(r=>dsWunsch(d,r)||dsBenommen(d,r)>0)||(d.nachbild&&d.t<d.nachbild.bis-1.4)||d.gesten.some(g=>d.t<g.bis);
+      ruhig=offen?0:ruhig+TK_DS.dt;
+      if(ruhig>=0.7&&S.t>1.4)break;
+    }
+    // Aufraeumen: nichts traegt in die naechste Szene ausser Charakter, Karten und Spannung.
+    d.szenen.length=0; d.helfer.length=0; d.wartend.length=0; d.wuensche.clear(); d.zeichen.length=0; d.gesten.length=0; d.nachbild=null;
+    for(const f of d.figuren.values()){ f.benommenBis=d.t; f.liegt=false; }
+    S.aktiv=new Set();
+    const ereignisse=d.ereignisse.slice(vorE);
+    const passiert=ereignisse.some(e=>["tackling","rangelei","duell","zoff","eigenrempler","ruhig","aufbau","abschirmen","rettung","hilfe"].includes(e.art))||zeilen.some(z=>z.art==="wut");
+    if(!passiert)return null;
+    return {D:+S.t.toFixed(2), frames, zeilen, ereignisse, verhindert:d.verhindert.slice(vorV)};
+  }
+  // Nach der Gabelung laufen nur die zusammen, die denselben Weg genommen haben.
+  const tkDsWeg=(r)=>{ const x=r.stationen.find(q=>q.id==="O03"); return x&&x.info?x.info.weg:""; };
+  // WEN KOENNTE ES TREFFEN? Zwischen Station s-1 und s: wer etwa gleichzeitig an der naechsten Station ankommt, laeuft nebeneinander.
+  function tkDsKandidaten(S,welle,recs,s,sturz){
+    const aus=[], da=(r,tS)=>{ const w=r.wege[s]; return !!w&&!w.szene&&tS>=w.von+0.4&&tS<=w.bis-0.4; };
+    const nahe=(r,tS,x)=>x!==r&&da(x,tS)&&(s!==2||tkDsWeg(x)===tkDsWeg(r))&&Math.abs(x.wege[s].bis-r.wege[s].bis)<=TK_DS.nebenS;
+    for(const a of recs){
+      const w=a.wege[s]; if(!w)continue;
+      const tS=w.bis-TK_DS.vorS; if(!da(a,tS))continue;
+      const fall=sturz.get(a);
+      if(fall&&S.d.frustAn&&!a.dsFall&&S.szenen.filter(z=>z.typ!=="stoss").length<TK_DS.maxWut){
+        const taeter=fall.von&&nahe(a,tS,fall.von)?fall.von:null;
+        const mit=recs.filter(x=>x.l.team===a.l.team&&nahe(a,tS,x))[0]||null;
+        aus.push({key:welle+"|"+s+"|wut|"+a.l.id, typ:taeter?"rache":"wut", rang:taeter?4:3, tS, a, b:taeter||mit});
+      }
+      for(const b of recs){
+        if(b.l.team===a.l.team||!nahe(a,tS,b)||b.wege[s].bis<a.wege[s].bis)continue;
+        const h=recs.filter(x=>x.l.team===b.l.team&&x!==b&&nahe(a,tS,x))[0]||null;
+        aus.push({key:welle+"|"+s+"|stoss|"+a.l.id+"|"+b.l.id, typ:"stoss", rang:1+(h?0.5:0)+Math.max(0,-sozWertVon(a.l.roh,b.l.name))/100, tS, a, b, h});
+      }
+    }
+    return aus.sort((x,y)=>y.rang-x.rang||x.tS-y.tS||(x.key<y.key?-1:1));
+  }
+  // Der Haken in 63-11: nach jedem Wegstueck, vor der Station.
+  function tkDsBegegnen(S,ctx,recs,s,ereignisse){
+    if(s<1||S.welleVoll.has(ctx.welle)||S.szenen.length>=TK_DS.maxSzenen||S.budget<3)return;
+    const sturz=new Map(), von=(id)=>recs.find(r=>r.l.id===id)||null;
+    if(s>=2)for(const e of ereignisse){
+      if(e.art!=="bruecke_sturz"&&e.art!=="seil_gekappt")continue;
+      const r=von(e.ziel); if(r&&(!sturz.has(r)||e.art==="seil_gekappt"))sturz.set(r,{art:e.art,von:e.art==="seil_gekappt"?von(e.akteur):null});
+    }
+    for(const k of tkDsKandidaten(S,ctx.welle,recs,s,sturz)){
+      if(S.bann.has(k.key)||(k.typ!=="stoss"&&S.szenen.filter(z=>z.typ!=="stoss").length>=TK_DS.maxWut))continue;
+      const P=TK_DS.start; let plaetze, anstoss;
+      if(k.typ==="stoss"){
+        plaetze=[[k.a,P.a],[k.b,P.b]]; if(k.h)plaetze.push([k.h,P.h]);
+        // Ob er ueberhaupt will, entscheidet sein Charakter (Streitlust, Beherrschung, Beziehung).
+        anstoss=(d)=>{ if(d.rr()>=dsWille(d,k.a,k.b,"angriff"))return false; dsReiz(d,"spott",k.a,k.b); dsWunschSetzen(d,k.a,"hin",k.b); return true; };
+      } else if(k.typ==="rache"){
+        plaetze=[[k.a,P.a],[k.b,P.b]];
+        anstoss=(d)=>{ dsReiz(d,"foul",k.a,k.b); dsReiz(d,"klau",k.a,k.b); dsWunschSetzen(d,k.a,"hin",k.b); return true; };
+      } else {
+        plaetze=[[k.a,P.a]]; if(k.b)plaetze.push([k.b,P.b]);
+        anstoss=(d)=>{ dsFrustMelde(d,k.a,TK_DS.sturzFrust,"selbst",k.b); return true; };
+      }
+      for(const [r] of plaetze)tkDsFigur(S,r);
+      // Je Frust-Szene gibt es nur einen Ausbruch je Team (Kern); ein neuer Sturz darf wieder einen ausloesen.
+      S.d.ausbruchSeiten.clear(); if(k.typ!=="stoss"){ const f=dsVon(S.d,k.a); f.frust=0; f.stufe=0; }
+      const sz=tkDsSpielen(S,plaetze,anstoss);
+      if(k.typ!=="stoss")k.a.dsFall=true;
+      if(!sz)continue;
+      const nr=S.szenen.length, teil=plaetze.map(p=>p[0]);
+      S.szenen.push({nr, key:k.key, welle:ctx.welle, seg:s, typ:k.typ, tS:+k.tS.toFixed(3), D:sz.D, teil:teil.map(r=>r.l.id), helfer:k.typ==="stoss"&&k.h?k.h.l.id:null, frames:sz.frames, zeilen:sz.zeilen, ereignisse:sz.ereignisse});
+      S.budget-=sz.D; S.welleVoll.add(ctx.welle);
+      for(const r of teil){
+        const w=r.wege[s]; w.szene={nr,tS:+k.tS.toFixed(3),D:sz.D}; w.bis+=sz.D; r.t+=sz.D;
+        // Gutschrift: der Dazwischengehende ganz, der Stoerer die Zeit, die sein Opfer durch ihn stand.
+        if(k.typ==="stoss"&&r===k.h)r.dsGut=(r.dsGut||0)+sz.D;
+        else { const g=sz.verhindert.filter(v=>v.art==="stoerung"&&v.taeter===r.l.name).reduce((m,v)=>m+(v.sek||0),0); if(g>0)r.dsGut=(r.dsGut||0)+Math.min(sz.D,g); }
+        // Zeitstrafe: er bleibt danach noch stehen.
+        if(r.dsStrafe){ S.budget-=r.dsStrafe; w.szene.D+=r.dsStrafe; w.bis+=r.dsStrafe; r.t+=r.dsStrafe; r.dsStrafe=0; }
+      }
+      return;
+    }
+  }
+  // Faellt in eine Szene ein gerechnetes Ereignis, an dem keiner der Beteiligten haengt? Dann saehe man es nicht: diese Szene wird verworfen.
+  function tkDsStoert(S,erg){
+    for(const sz of S.szenen){
+      const w=erg.wellen.find(x=>x.id===sz.welle); if(!w)continue;
+      if(w.ereignisse.some(e=>e.t>sz.tS-0.6&&e.t<sz.tS+sz.D+0.6&&!sz.teil.includes(e.akteur)&&!sz.teil.includes(e.ziel)))return sz.key;
+    }
+    return null;
+  }
+  // Das Rennen mit Szenen rechnen. `rechnen(haken)` = tkPoolRennen mit diesem Haken. Der letzte Lauf ist der gueltige (auch fuer die Nachlese).
+  function tkDsRennen(saat,rechnen){
+    const bann=new Set();
+    let S, erg;
+    for(let versuch=0;;versuch++){
+      S=tkDsNeu(saat,bann);
+      erg=rechnen((ctx,recs,s,ereignisse)=>tkDsBegegnen(S,ctx,recs,s,ereignisse));
+      const k=erg.ok&&versuch<14?tkDsStoert(S,erg):null;
+      if(!k)break;
+      bann.add(k);
+    }
+    for(const w of erg.wellen)w.szenen=S.szenen.filter(z=>z.welle===w.id);
+    erg.dirty={szenen:S.szenen.length, sekunden:+S.szenen.reduce((s,z)=>s+z.D,0).toFixed(2), karten:S.d.karten.map(k=>({...k}))};
+    return erg;
+  }
   // <hash-aus> TAKESHI ISO-WELT (Iso-Bau Scheibe 1 und 2, 18.12.): reine Anzeige, kein rr(), kein Schreibzugriff auf Spieler- oder Laeuferobjekte, nichts beim Laden; zaehlt nicht zum Motor-Hash.
   // ==================== TAKESHI: DIE ISO-WELT DES KURSES (Start, Fegearm, Gabelung, Kanone, Mauer, Ziel) ====================
   // Plan: docs/design/takeshi-iso-bau-18-12.md, Pool: docs/design/takeshi-hindernis-pool-15-12.md (Abschnitt 6.1 Arena), Daten: 63-10 (TK_HINDERNISSE).
@@ -91592,9 +91904,10 @@
     const bewegt=(z.m==="l"||z.m==="k"), gebueckt=z.m==="b", sturz=z.m==="f", imSchl=z.z<-0.03&&tkiImSchlamm(z.gx,z.gy), wasser=z.z<-0.05&&!imSchl;
     const farbe=bahnSeitenFarbe(lf.seite);
     // Boden: Schatten und Ring bleiben unten, auch wenn die Figur auf der Mauer steht
+    const deck=ctx.globalAlpha;
     ctx.save();
-    if(!wasser){ ctx.fillStyle="#000"; ctx.globalAlpha=0.28; ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1],T*0.2,T*0.075,0,0,6.283); ctx.fill(); }
-    ctx.globalAlpha=z.z>0.4?0.5:(wasser?0.55:0.9); ctx.strokeStyle=farbe; ctx.lineWidth=1.6; ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1],T*0.3,T*0.15,0,0,6.283); ctx.stroke();
+    if(!wasser){ ctx.fillStyle="#000"; ctx.globalAlpha=0.28*deck; ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1],T*0.2,T*0.075,0,0,6.283); ctx.fill(); }
+    ctx.globalAlpha=deck*(z.z>0.4?0.5:(wasser?0.55:0.9)); ctx.strokeStyle=farbe; ctx.lineWidth=1.6; ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1],T*0.3,T*0.15,0,0,6.283); ctx.stroke();
     ctx.restore();
     const u=lf.arg;
     u.vx=bewegt?sx*8:0; u.vy=bewegt?sy*8:0;
@@ -91604,6 +91917,7 @@
     u.lunge=(z.m==="a"&&z.lunge>0)?z.lunge:0; u.down=false; u.vizSturz=sturz;
     // Treffer-Bild: die Figur spielt den Streifen ab dem Beginn des Sturzes (aus unserer Zeit), nicht aus der Motor-Uhr
     if(sturz){ try{ pixelAnzeige.set(u,{hp:u.hp,trefferT:-1e9,downT:tkiMotorUhr()-tkiK(z.sturzP,0,1.2)*0.9}); }catch(e){} }
+    const posZurueck=tkiDsPose(u,z.pose?z:null);
     ctx.save();
     ctx.imageSmoothingEnabled=false;
     // im Wasser: bis zur Huefte versunken (Figur tiefer gezeichnet, unten abgeschnitten)
@@ -91615,9 +91929,12 @@
       const q=tkiK((z.sturzP||0)/0.3,0,1)*(z.sturzRest!=null?tkiK(z.sturzRest/0.25,0,1):1);
       ctx.translate(pos[0],pos[1]-T*0.12*q); ctx.rotate((sx>=0?-1:1)*1.45*q); ctx.translate(-pos[0],-pos[1]);
     }
+    if(posZurueck.kipp){ ctx.translate(pos[0],pos[1]); ctx.rotate((sx>=0?-1:1)*posZurueck.kipp); ctx.translate(-pos[0],-pos[1]); }
+    if(posZurueck.sprung)ctx.translate((sx>=0?1:-1)*posZurueck.sprung*2,-posZurueck.sprung);
     ctx.translate(x,y+16); ctx.scale(sk,sk*(gebueckt?0.78:1)); if(gebueckt)ctx.rotate(0.14*(sx>=0?1:-1)); ctx.translate(-x,-(y+16));
     zeichneSprite(ctx,u,x,y);
     ctx.restore();
+    posZurueck();
     if(imSchl){
       // Schlammkante um die Beine: dunkler Wulst mit hellem Rand oben, ein Klumpen daneben
       const wr=T*(0.27+Math.min(0.12,-z.z*0.3)); ctx.save();
@@ -91693,8 +92010,10 @@
     const plan=opt.plan||tkiAnzeigePlan(opt); const TL=plan.L;
     let t=Number.isFinite(opt.t)?opt.t:0; t=opt.plan?Math.max(0,Math.min(TL,t)):((t%TL)+TL)%TL;
     try{ cvScharf.pruefe(); }catch(e){}
-    const kam=tkiKameraWaehlen(opt,t,plan), laeufer=opt.liste||tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
-    const T=tkiK(kam.T,20,120);
+    const streit=tkiDsAktiv(plan,t);   // Stoeren und Streit (61-24)
+    let kam=tkiKameraWaehlen(opt,t,plan); if(streit&&!opt.kamera)kam=tkiDsKamera(streit,kam);
+    const laeufer=opt.liste||tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
+    const T=tkiK(kam.T,20,streit?TKI_DS.tMax:120);
     tkiF={cx:tkiIsoU(kam.gx,kam.gy),cy:tkiIsoV(kam.gx,kam.gy)-(kam.h||0)*TKI_HM,T,ox:W*0.5,oy:H*(opt.oy||0.58)};
     ctx.clearRect(0,0,W,H);
     ctx.save(); tkiGeraeteFaktorLesen();
@@ -91715,7 +92034,8 @@
     const items=[];
     for(const p of stat)items.push({k:p.key,p});
     laeufer.forEach((lf,i)=>{
-      const z=tkiLaeuferBei(plan.spuren[i],t);
+      let z=tkiLaeuferBei(plan.spuren[i],t);
+      const ds=tkiDsZustand(plan,streit,i,z); if(ds)z=ds; else { const n=tkiDsNach(plan,i,t); if(n)z={...z,gx:z.gx+n.gx,gy:z.gy+n.gy}; }
       let key=z.gx+z.gy;
       // an der Mauer: wer vor der Mauer steht (gy > Front) wird nach ihr gemalt, wer dahinter steht vor ihr; auf der Krone nach ihr
       if(Math.abs(z.gx-M.gx)<M.halb+0.4&&z.gy>M.gy-3&&z.gy<M.gy+5){
@@ -91724,21 +92044,26 @@
         if(z.z>0.9&&z.gy<M.gy+0.35)key=band+0.3;
       }
       key=tkiStationTiefe(key,z,i,plan);
-      items.push({k:key+i*1e-4,lf,z,i});
+      // Die Streitenden stehen vorn: Unbeteiligte in ihrer Naehe werden blass und liegen dahinter
+      let blass=false;
+      if(streit&&streit.sz.idx&&streit.sz.idx.includes(i))key+=8; else if(streit&&streit.mix>0.3&&streit.sz.M){ if(Math.hypot(z.gx-streit.sz.M[0],z.gy-streit.sz.M[1])<TKI_DS.blassM)blass=true; }
+      items.push({k:key+i*1e-4,lf,z,i,blass});
     });
     items.sort((a,b)=>a.k-b.k);
     const marken=[];
     for(const it of items){
       if(it.p){ tkiPropZeichnen(it.p,t,plan); continue; }
+      if(it.blass){ ctx.save(); ctx.globalAlpha=TKI_DS.blass; }
       tkiFigurZeichnen(it.lf,it.z,null);
-      marken.push([it.lf,it.z,it.i]);
+      if(it.blass)ctx.restore(); else marken.push([it.lf,it.z,it.i]);
     }
     tkiKuerzelZeichnen(marken,t,plan,kam);
     // Vordergrund der Stationen: Raeuberleiter-Haende, Helferpunkt, Spritzer, Funken, Einschlag, Schriftzuege
     tkiVordergrund(t,plan,laeufer);
+    tkiDsOverlay(streit,plan,laeufer);
     ctx.restore();
     // Einblender aus dem Ereignis des Augenblicks
-    const eb=(opt.einblender!==false)?tkiEinblenderWahl(t,plan,laeufer):null;
+    const dsE=tkiDsEinblender(streit), eb=(opt.einblender!==false&&dsE!==false)?(dsE||tkiEinblenderWahl(t,plan,laeufer)):null;
     if(eb)tkiEinblender(eb.titel,eb.zeile,eb.farbe,eb.etikett);
     const bereit=laeufer.every(lf=>pixelFigurGeladen(lf.n))&&Object.keys(TKI_BILDER).every(n=>tkiBildDa(tkiBild(n)))&&tkiAnimGeladen();
     return {ok:true,bereit,t,quelle:plan.quelle||"gestellt",saat:plan.quelle==="rechnung"?plan.saat:null,ergebnis:plan.quelle==="rechnung"?{zielzeiten:plan.rechnung.zielzeiten.map(v=>+v.toFixed(2)),plaetze:plan.rechnung.plaetze}:null,kamera:{name:kam.name,gx:+kam.gx.toFixed(2),gy:+kam.gy.toFixed(2),T:+T.toFixed(1),h:+(kam.h||0).toFixed(2)},schleife:TL,tReiss:plan.tReiss,ereignis:eb?eb.id:null,
@@ -92989,12 +93314,32 @@
       if(Math.abs(a.gx-TKR.bruecke.spalten[0])<0.2&&Math.abs(a.gy-TKR.bruecke.yAus)<0.3)pts.unshift([a.gx,a.gy-1.3]); }
     else if(s===3){ pts=[[93.5+o*0.4,E[1]<30?36.5:35],[E[0],Math.max(E[1]+5,33)],E]; }
     else{ const rz=K.zielTor.gy+(rang-mitte)*0.85; pts=[[Math.min(106,a.gx+2.5),19+o*0.3],[K.zielLinie-6,rz],[K.zielLinie,rz]]; }
-    (X.wegBer=X.wegBer||[]).push([B.l().t,bis]);
+    X.wegBer=X.wegBer||[];
+    if(w.szene){ tkrSzeneWeg(ctx,X,w.szene,pts,bis); return; }
+    X.wegBer.push([B.l().t,bis]);
     tkrWeg(B,pts,bis);
   }
+  // Stoeren und Streit (63-13): bis zum Treffpunkt gehen, dort stehen (das Bild spielt die gerechneten Schritte, 61-24), dann weiter. Der Treffpunkt liegt da, wo der
+  // Erste bei gleichem Tempo zur Zeit der Szene waere; die anderen kommen an denselben Ort.
+  function tkrSzeneWeg(ctx,X,sz,pts,bis){
+    const B=X.B, a=B.l(), Z=ctx.w.szenen.find(q=>q.nr===sz.nr), voll=[[a.gx,a.gy]].concat(pts), P=tkiPfad(voll), s=P.L*Math.max(0,Math.min(1,(sz.tS-a.t)/Math.max(0.1,bis-a.t-sz.D)));
+    if(!Z.M)Z.M=P.pos(s);
+    const erst=Z.frames[0].figuren[X.id], letzt=Z.frames[Z.frames.length-1].figuren[X.id], p0=tkiDsWelt(Z.M,erst), p1=tkiDsWelt(Z.M,letzt);
+    const davor=[], danach=[]; let acc=0;
+    for(let i=1;i<voll.length;i++){ acc+=tkrL(voll[i-1],voll[i]); if(acc<s-1.2)davor.push(voll[i]); else if(acc>s+1.2)danach.push(voll[i]); }
+    X.wegBer.push([a.t,sz.tS-0.05]);
+    tkrWeg(B,davor.concat([p0]),sz.tS);
+    B.l().m="s"; B.K.push({t:sz.tS+sz.D,gx:p1[0],gy:p1[1],z:B.l().z,m:"s"});
+    X.wegBer.push([sz.tS+sz.D+0.05,bis]);
+    tkrWeg(B,danach.length?danach:[pts[pts.length-1]],bis);
+    X.szene={nr:sz.nr,t0:sz.tS,t1:sz.tS+sz.D};
+  }
+
   // ---- Abstand halten auf den Wegen: wo zwei Laeufer einander naeher als 0,7 m kommen (ausser echte Hilfe), weicht EINER auf seinem Wegstueck seitlich aus (glatter Bogen um die Zeit des Zusammentreffens).
   // Es wird gesucht: Seite, Breite und Bogenform werden gegen die Spuren ALLER anderen geprueft (Abstand mindestens 0,85 m, Tempo hoechstens 6,6 m/s); gewaehlt wird die erste Moeglichkeit, die passt.
   function tkrTrennen(X,erlaubt){
+    // Um eine Streit-Szene bleibt Platz: Unbeteiligte halten 1,8 m Abstand.
+    const inSz=(i,t)=>!!X[i].szene&&t>=X[i].szene.t0-0.3&&t<=X[i].szene.t1+0.3, rad=(i,j,k)=>inSz(i,k*0.05)!==inSz(j,k*0.05)?1.8:0.7;
     const n=X.length, DT=0.05, bericht={behoben:0,offen:[]}, spuren=X.map(x=>({K:x.B.K})), Tmax=Math.max(...X.map(x=>x.B.l().t)), NT=Math.ceil(Tmax/DT)+2;
     const reihe=(i)=>{ const a=new Array(NT), sp=spuren[i]; for(let k=0;k<NT;k++){ const z=tkiLaeuferBei(sp,k*DT); a[k]=[z.gx,z.gy,z.wartet?1:0]; } return a; };
     const pos=spuren.map((s,i)=>reihe(i));
@@ -93003,7 +93348,7 @@
     const aufgegeben=new Set();
     const erstes=()=>{ let best=null;
       for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
-        let k=0; while(k<NT){ if(abst(i,j,k)<0.7&&!egal(i,j,k)){ let k1=k, dm=abst(i,j,k); while(k1+1<NT&&(abst(i,j,k1+1)<0.7&&!egal(i,j,k1+1)||(k1+1<NT-1&&k1+7<NT&&Array.from({length:6},(_,q)=>abst(i,j,k1+2+q)<0.7&&!egal(i,j,k1+2+q)).some(Boolean))))k1++, dm=Math.min(dm,abst(i,j,k1));
+        let k=0; while(k<NT){ if(abst(i,j,k)<rad(i,j,k)&&!egal(i,j,k)){ let k1=k, dm=abst(i,j,k); while(k1+1<NT&&(abst(i,j,k1+1)<rad(i,j,k1+1)&&!egal(i,j,k1+1)||(k1+1<NT-1&&k1+7<NT&&Array.from({length:6},(_,q)=>abst(i,j,k1+2+q)<rad(i,j,k1+2+q)&&!egal(i,j,k1+2+q)).some(Boolean))))k1++, dm=Math.min(dm,abst(i,j,k1));
           const key=i+"-"+j+"@"+Math.round(k*DT*2); if(!aufgegeben.has(key)&&(!best||k<best.k0))best={i,j,k0:k,k1,dm,key}; k=k1+1; } else k++; }
       }
       return best; };
@@ -93158,6 +93503,7 @@
     const L=Math.ceil(Math.max(...zeiten)+TKR.ziel.auslaufS+1.5);
     const plan={quelle:"rechnung",kurs:TKI_KURS.name,saat,erg,welle:ctx.w,ids:X.map(x=>x.id),spuren,extra:{erlaubt:[]},tReiss,reisser,L,roll:null,who:null,ereignisse:[],szene:null,kamera:null};
     plan.ereignisse=tkrEreignisse(plan,X);
+    plan.streit=(ctx.w.szenen||[]).filter(z=>z.M).map(z=>({...z,idx:z.teil.map(id=>X.findIndex(x=>x.id===id))}));
     plan.szene=tkrSzene(plan,X);
     plan.extra.erlaubt=erlaubtVon; plan.trennung=trennung;
     plan.kamera=tkrKameraBauen(plan);
@@ -93168,7 +93514,9 @@
   }
   // echte Hilfe (Raeuberleiter): Helfer und Kletterer duerfen einander nahe sein, von der Bereitschaft bis zur Landung
   function tkrErlaubt(X){
-    const out=[]; for(const x of X){ const S=x.st.O04, I=S.info; if(I.art==="leiter"&&I.rolle==="kletterer"){ const h=X.findIndex(y=>y.id===I.partner); out.push([h,x.i,I.bereit-0.8,S.bis+1.0]); } }
+    const out=[];
+    for(let i=0;i<X.length;i++)for(let j=i+1;j<X.length;j++){ const a=X[i].szene, b=X[j].szene; if(a&&b&&a.nr===b.nr)out.push([i,j,a.t0-1.2,a.t1+1.2]); }
+    for(const x of X){ const S=x.st.O04, I=S.info; if(I.art==="leiter"&&I.rolle==="kletterer"){ const h=X.findIndex(y=>y.id===I.partner); out.push([h,x.i,I.bereit-0.8,S.bis+1.0]); } }
     return out;
   }
   // Ereignisse der Rechnung als Zeilen fuer Regie, Einblender und Waechter: wer = Akteur (Laeufer-Index oder null), ziel = Betroffener; Rahmenpunkte [gx,gy,h], die mit ins Bild muessen

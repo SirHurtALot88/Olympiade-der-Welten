@@ -20,6 +20,7 @@ import { waehleKulisseFuerFixture } from "@/lib/battle/arena-kulisse";
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
+import { dirtySportUmschlag } from "@/lib/resolve/dirty-sport";
 import { takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
@@ -1702,7 +1703,8 @@ export function bahnPodFormatUmschlag(
   if (disciplineId !== "takeshis-castle") return undefined;
   // TAKESHI-POOL (18.12., Scheibe 3b): nur "pool" reist mit; unter "alt" bleibt der Umschlag Zeichen fuer Zeichen der alte.
   // SOZIAL-BAUSTEIN (23.12.): dieselbe Regel wie in der Anzeige (`arenaFormatByDisciplineId`).
-  return { takeshiKurs: takeshiKursFuer(gameState, md), ...takeshiPoolUmschlag(gameState, md), ...sozialBausteinUmschlag(gameState, disciplineId, md) };
+  // STOEREN UND STREIT (28.12.): wie in der Anzeige nur mit dem Stempel dirtySport.
+  return { takeshiKurs: takeshiKursFuer(gameState, md), ...takeshiPoolUmschlag(gameState, md), ...sozialBausteinUmschlag(gameState, disciplineId, md), ...dirtySportUmschlag(gameState, disciplineId, md) };
 }
 
 /**

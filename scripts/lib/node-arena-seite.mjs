@@ -31,7 +31,7 @@ export async function oeffneNodeSeite(mockupVerzeichnis, opt = {}) {
   // KADER (30.11., Spurt-Mischung ohne Browser): `opt.kader = { heim, gast }` haengt den echten Kader VOR dem Laden ein (wie `haengeEchtenKaderEin`);
   // erst damit waehlt der Motor das Spurt-Format per Saat-Hash.
   if (opt.kader) {
-    kontext.fenster.__olyNodeUebergabe = JSON.stringify({ heim: opt.kader.heim, gast: opt.kader.gast });
+    kontext.fenster.__olyNodeUebergabe = JSON.stringify({ heim: opt.kader.heim, gast: opt.kader.gast, formatByDisciplineId: opt.kader.formatByDisciplineId });
     vm.runInContext("window.__olyArenaKader = JSON.parse(window.__olyNodeUebergabe); delete window.__olyNodeUebergabe;", kontext.fenster);
   }
   new vm.Script(readFileSync(path.join(mockupVerzeichnis, "battle-mode.rezepte.js"), "utf8")).runInContext(kontext.fenster);
