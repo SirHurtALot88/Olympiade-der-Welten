@@ -197,7 +197,8 @@
       if(e.art==="sucht"||e.art==="ablassen"||e.art==="ausweichen"||e.art==="weicht"||e.art==="hinter"||e.art==="abstand")continue;
       const u=e.ua||e.ub; if(!e.text||!u)continue;
       const pfiff=e.art==="karte"||e.art==="ermahnung"||e.art==="pfiff";
-      feed(u.side,e.text,e.art==="duell"||e.art==="karte"||e.art==="nachtreten",pfiff?"Schiedsrichter":undefined,pfiff?"schiri":"sabotage");
+      const melde=()=>feed(u.side,e.text,!e.nachDuell&&((e.art==="duell"&&!dsTafelSteht())||e.art==="karte"),pfiff?"Schiedsrichter":undefined,pfiff?"schiri":"sabotage");
+      if(e.nachDuell)dsNachDuell(melde,true); else melde();   // Sieger und Karte: die Tafel zeigt sie nach dem Fall, der Ticker erst danach, ohne eigenes Banner
     }
   }
   function sondenWettessenDs(){ return {
@@ -212,7 +213,7 @@
   const WE_DS_ANS=Object.freeze({ans:Object.freeze({a:0.5,b:0.25,c:-0.5,d:0.25})});
   const WE_DS_KLAU_S=2.8;
   const WE_DS_ZOOM=Object.freeze({duell:2.0, rangelei:1.95, abschirmen:1.95, tackling:1.9, klau:2.2, unterwegs:1.9});
-  const weDsSt={ort:new WeakMap(), t:null, kam:{mix:0,x:0,y:0,z:1.4}, schiri:null};
+  const weDsSt={ort:new WeakMap(), t:null, kam:{mix:0,x:0,y:0,z:1.4,tief:0}, schiri:null};
   function weDsBild(k,art){
     const S=WE_DS_STAND; if(!S||done||!S.frames.length||!TEILNEHMER.length)return null;
     const gi=TEILNEHMER[0].aktuell; if(gi<0)return null;
@@ -276,9 +277,11 @@
     if(blick){ if(kam.mix<0.05||neu){ kam.x=blick.x; kam.y=blick.y; kam.z=blick.z; } const a=1-Math.exp(-dt*5); kam.x+=(blick.x-kam.x)*a; kam.y+=(blick.y-kam.y)*a; kam.z+=(blick.z-kam.z)*a; }
     kam.mix=Math.max(0,Math.min(1,kam.mix+(blick?dt*2.4:-dt*1.6))); if(neu)kam.mix=blick?1:0;
     const m=kam.mix*kam.mix*(3-2*kam.mix), zoom=1+(kam.z-1)*m;
+    // Beim Duell ruecken die Streitenden tiefer ins Bild: ueber ihnen stehen Tafel und Schiri, dessen Kopf frei bleiben soll.
+    kam.tief+=((rg.duell?1:0)-kam.tief)*(1-Math.exp(-dt*4)); if(neu)kam.tief=rg.duell?1:0;
     const f=wiP(k,kam.x,kam.y,0.55);
     const rand=W*0.13*m/zoom;   // die Seitentafeln der App decken den Rand: die Streitenden duerfen nicht darunter liegen
-    const fx=Math.max(W/(2*zoom)-rand,Math.min(W-W/(2*zoom)+rand,W/2+(f[0]-W/2)*m)), fy=Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(f[1]-H/2)*m));
+    const fx=Math.max(W/(2*zoom)-rand,Math.min(W-W/(2*zoom)+rand,W/2+(f[0]-W/2)*m)), fy=Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(f[1]-H/2)*m-H*0.1*kam.tief*m/zoom));
     const tr=(p)=>[W/2+(p[0]-fx)*zoom, H/2+(p[1]-fy)*zoom];
     // Laeuft eine Szene, werden alle Unbeteiligten blass.
     const blass=new Set();
@@ -288,7 +291,7 @@
   }
   const weDsKameraAn=(B)=>{ if(!B||B.zoom<=1.001)return; ctx.translate(W/2,H/2); ctx.scale(B.zoom,B.zoom); ctx.translate(-B.fx,-B.fy); };
   // Blick: acht Richtungen aus dem Vektor am Boden (Schirm: x rechts, y unten).
-  function weDsBlick(dx,dy){ const sx=(dx-dy)*0.5, sy=(dx+dy)*0.25; return {k8:(Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8, vorn:sy<0}; }
+  function weDsBlick(dx,dy){ const sx=(dx-dy)*0.5, sy=(dx+dy)*0.25; return {k8:(Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8}; }
   // Die Stehenden mit y in [von, bis): von hinten nach vorn.
   function weDsStehende(k,B,von,bis,farben){
     if(!B)return;
@@ -302,7 +305,7 @@
       let vx=o.ux, vy=o.uy;
       if(vx==null&&zu){ vx=zu.x-o.x; vy=zu.y-o.y; }
       if(vx==null&&o.geht){ const j=B.S.idx.get(u), a=B.fr.a.figuren[j], b=B.fr.b.figuren[j]||a; vx=b.x-a.x; vy=b.y-a.y; }
-      if(vx!=null&&Math.hypot(vx,vy)>0.001){ const r=weDsBlick(vx,vy); sicht.vizBlick8=r.k8; sicht.vizBlick=r.vorn?3:1; }
+      if(vx!=null&&Math.hypot(vx,vy)>0.001){ const r=weDsBlick(vx,vy); sicht.vizBlick8=r.k8; sicht.vizBlick=BLICK_8_AUF_4[r.k8]; }
       const p=wiP(k,o.x,o.y,0);
       // PUSTE (Chris 28.12.): wer vom Essen angeschlagen ist, sieht man ihm beim Pruegeln an: gruenlich, gebeugt, traeger.
       const rg=weGbAktiv()&&u.runden[u.aktuell]&&u.runden[u.aktuell].ger, satt=!!rg&&rg.pusteVor<45;
@@ -364,7 +367,7 @@
     const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
     // Die App setzt die Szene oben unscharf fort; die Duell-Tafel darf darin nicht ein zweites Mal erscheinen.
     if(du&&cv.dataset){ cv.dataset.fortsetzungOhneKopf=String(0.3); cv.dataset.duellTafel="1"; }   // duellTafel: die App haelt "On Fire" zurueck
-    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,karten:{gelb:ok(bild.gelb),rot:ok(bild.rot)}});
+    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,tafelMass:0.78,karten:{gelb:ok(bild.gelb),rot:ok(bild.rot)}});
     for(const [u,o] of B.rg.orte){
       const a=schirm(u);
       if(o.blitz){ ctx.save(); ctx.globalCompositeOperation="lighter"; const R=a.h*0.55, g=ctx.createRadialGradient(a.x,a.y-a.h*0.55,0,a.x,a.y-a.h*0.55,R); g.addColorStop(0,"rgba(255,245,200,.95)"); g.addColorStop(1,"rgba(255,170,60,0)"); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(a.x,a.y-a.h*0.55,R,0,6.2832); ctx.fill(); ctx.restore(); }

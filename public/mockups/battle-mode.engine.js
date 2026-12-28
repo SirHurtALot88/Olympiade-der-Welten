@@ -12632,7 +12632,7 @@
       return null;
     }
     const k=dsKarte(d,u,karte,grund||sorte,gegen,sorte==="krass"?{sperre:true}:null,!!d.c.urteil);
-    if(k)dsMelde(d,"karte",u,gegen,(k==="ermahnung"?"Der Schiri ermahnt "+f.name:DS_KARTE_WORT[k]+" für "+f.name)+".",{karte:k});
+    if(k)dsMelde(d,"karte",u,gegen,(k==="ermahnung"?"Der Schiri ermahnt "+f.name:DS_KARTE_WORT[k]+" für "+f.name)+".",{karte:k,nachDuell:grund==="nachtreten"});
     return k;
   }
   // FRUST MELDEN (jede Disziplin, `menge` rund 10..40): `grund` z. B. "allein", "nicht-gepfiffen", "patzer", "selbst", "knapp"; `wegen` = wer ihn ausgeloest hat (darf ein Mitspieler sein).
@@ -13028,7 +13028,7 @@
     W.z.duellSieg++; dsLeerlauf(d,verlierer);
     V.benommenBis=d.t+DS.duell.benommenS; V.liegt=true;
     dsKosten(d,sieger,"duell",s.dauer,false); dsKosten(d,verlierer,"duell",s.dauer,true);
-    dsMelde(d,"duell-ende",sieger,verlierer,W.name+" gewinnt das Duell gegen "+V.name+".",{gross:true});
+    dsMelde(d,"duell-ende",sieger,verlierer,W.name+" gewinnt das Duell gegen "+V.name+".",{gross:true,nachDuell:true});
     // KARTEN (`c.duellKarten`): "anfaenger" (Standard) = Gelb fuer den, der angefangen hat, der andere wird ermahnt; "beide" (Hockey) = Gelb fuer beide; "keine" (Kampf-Sport) = nichts.
     const regel=d.c.duellKarten||"anfaenger";
     let zeile="";
@@ -13048,12 +13048,12 @@
     // NACHTRETEN (krass): nur ohne Skrupel, ohne Beherrschung und mit Haerte.
     const tritt=!W.raus&&dsErlaubt(d,"dreckig",sieger,verlierer)&&d.rr()<dsDreckLust(W)*Math.max(0,(55-dsBeherrschung(W))/100)*(W.profil.ha/60);
     if(tritt){
-      dsMelde(d,"nachtreten",sieger,verlierer,W.name+" tritt nach.",{gross:true});
+      dsMelde(d,"nachtreten",sieger,verlierer,W.name+" tritt nach.",{gross:true,nachDuell:true});
       const sorte=d.c.foul?d.c.foul("nachtreten",sieger,verlierer,{dreckig:true}):"krass";
       const k=sorte?dsUrteil(d,sieger,sorte,verlierer,{grund:"nachtreten"}):null;
       zeile=W.name+" tritt nach"+(k?": "+DS_KARTE_WORT[k]:", der Schiri sieht nichts");
     }
-    if(zeile&&!tritt)dsMelde(d,"karte",s.a,s.b,zeile+".");
+    if(zeile&&!tritt)dsMelde(d,"karte",s.a,s.b,zeile+".",{nachDuell:true});
     // Knapp und sauber ausgetragen = fair (Respekt statt Groll); das Ereignis traegt es nach aussen.
     const fair=!tritt&&Math.abs(ka-kb)<=DS.duell.knapp&&(A.profil.di+B.profil.di)/2>=50;
     const beschuetzt=s.schuetzt!=null;
@@ -13284,6 +13284,21 @@
     }
     dsSchrift(g,t.karte,mitte,y+144*m,30*m,"#fff","center",false,bw-130*m);
   }
+  // EINE MELDUNG ZUR ZEIT (28.12.): solange die Duell-Tafel steht, warten Banner und Einblender (70-01 callout), und was aus dem Duell FOLGT
+  // (Sieger, Karte: `e.nachDuell` aus 20-07) kommt erst nach dem Fall. Reine Anzeige.
+  let dsTafelBis=0;
+  const dsTafelSteht=()=>jetztMs()<dsTafelBis;
+  // `aufDuell`: erst wenn die Tafel da war und wieder weg ist (hoechstens 30 s Warten, falls keine kommt); sonst nur, falls danach noch aktuell (20 s).
+  function dsNachDuell(fn,aufDuell){
+    const seit=jetztMs(); let gesehen=seit<dsTafelBis+3000;
+    const pruefe=()=>{
+      const alt=jetztMs()-seit;
+      if(dsTafelSteht()){ gesehen=true; ptSet(pruefe,250); }
+      else if(aufDuell&&!gesehen&&alt<30000)ptSet(pruefe,250);
+      else if(aufDuell||alt<20000)fn();
+    };
+    ptSet(pruefe,250);
+  }
   function dsZeichne(g,d,o){
     const m=o.h/1080, farbe=o.farbe||(()=>"#f0a030"), z=dsBuehnenbild(d), y=z?null:dsZoffBild(d), licht=z||y;
     g.save();
@@ -13384,13 +13399,17 @@
     }
     // 3) Die Tafel des Duells.
     if(z&&z.mix>0){
+      // Die Tafel kommt: was gerade noch als Einblender steht (z. B. "Duell! ..."), weicht ihr.
+      if(!dsTafelSteht()){ hudEinblenderWeg(); calloutAus(); }
+      dsTafelBis=jetztMs()+300;
+      const mt=m*(o.tafelMass||1);
       const A=dsVon(d,z.a), B=dsVon(d,z.b), tausch=o.schirm(z.a).x>o.schirm(z.b).x, seite=(u,n)=>({name:n.name,kraft:z.kraft.get(u),farbe:farbe(u),gelb:(z.gelb||[]).includes(u)});
       g.globalAlpha=z.mix;
       const a=seite(z.a,A), b=seite(z.b,B), oben=(o.oben??34)*m;   // wer im Bild links steht, steht auch links auf der Tafel
-      dsTafel(g,o.w/2,oben,m,{links:tausch?b:a,rechts:tausch?a:b,karte:z.text,bild:o.karten&&o.karten.gelb,
+      dsTafel(g,o.w/2,oben,mt,{links:tausch?b:a,rechts:tausch?a:b,karte:z.text,bild:o.karten&&o.karten.gelb,
         unter:!z.s?dsVon(d,z.sieger).name+" gewinnt":z.schuetzt!=null?A.name+" beschützt "+dsVon(d,z.schuetzt).name:"beide wollen es wissen"});   // nach dem letzten Schlag steht immer der Sieger da
       // Die Szene-Fortsetzung der App spiegelt den oberen Bildrand nach oben: die Tafel nicht verschwommen mitnehmen.
-      if(cv.dataset)cv.dataset.fortsetzungOhneKopf=String((oben+(z.text?176:132)*m+12)/H);
+      if(cv.dataset)cv.dataset.fortsetzungOhneKopf=String((oben+(z.text?176:132)*mt+12)/H);
     }
     g.restore();
   }
@@ -51709,7 +51728,8 @@
       const u=e.ua||e.ub; if(!e.text||!u)continue;
       // kein grosses Band: es laege ueber der Duell-Tafel, die dasselbe sagt (wie Hockey 34-04)
       const pfiff=e.art==="karte"||e.art==="ermahnung"||e.art==="pfiff";
-      feed(u.side,e.text,e.art==="aufgeben",pfiff&&sch?"Schiedsrichter · "+sch.name:undefined,pfiff?"schiri":"sabotage");
+      const melde=()=>feed(u.side,e.text,e.art==="aufgeben",pfiff&&sch?"Schiedsrichter · "+sch.name:undefined,pfiff?"schiri":"sabotage");
+      if(e.nachDuell)dsNachDuell(melde,true); else melde();
     }
   }
 
@@ -52119,7 +52139,8 @@
       if(e.art==="sucht"||e.art==="ablassen"||e.art==="ausweichen"||e.art==="weicht"||e.art==="hinter"||e.art==="abstand")continue;
       const u=e.ua||e.ub; if(!e.text||!u)continue;
       const pfiff=e.art==="karte"||e.art==="ermahnung"||e.art==="pfiff";
-      feed(u.side,e.text,e.art==="duell"||e.art==="karte"||e.art==="nachtreten",pfiff?"Schiedsrichter":undefined,pfiff?"schiri":"sabotage");
+      const melde=()=>feed(u.side,e.text,!e.nachDuell&&((e.art==="duell"&&!dsTafelSteht())||e.art==="karte"),pfiff?"Schiedsrichter":undefined,pfiff?"schiri":"sabotage");
+      if(e.nachDuell)dsNachDuell(melde,true); else melde();   // Sieger und Karte: die Tafel zeigt sie nach dem Fall, der Ticker erst danach, ohne eigenes Banner
     }
   }
   function sondenWettessenDs(){ return {
@@ -52134,7 +52155,7 @@
   const WE_DS_ANS=Object.freeze({ans:Object.freeze({a:0.5,b:0.25,c:-0.5,d:0.25})});
   const WE_DS_KLAU_S=2.8;
   const WE_DS_ZOOM=Object.freeze({duell:2.0, rangelei:1.95, abschirmen:1.95, tackling:1.9, klau:2.2, unterwegs:1.9});
-  const weDsSt={ort:new WeakMap(), t:null, kam:{mix:0,x:0,y:0,z:1.4}, schiri:null};
+  const weDsSt={ort:new WeakMap(), t:null, kam:{mix:0,x:0,y:0,z:1.4,tief:0}, schiri:null};
   function weDsBild(k,art){
     const S=WE_DS_STAND; if(!S||done||!S.frames.length||!TEILNEHMER.length)return null;
     const gi=TEILNEHMER[0].aktuell; if(gi<0)return null;
@@ -52198,9 +52219,11 @@
     if(blick){ if(kam.mix<0.05||neu){ kam.x=blick.x; kam.y=blick.y; kam.z=blick.z; } const a=1-Math.exp(-dt*5); kam.x+=(blick.x-kam.x)*a; kam.y+=(blick.y-kam.y)*a; kam.z+=(blick.z-kam.z)*a; }
     kam.mix=Math.max(0,Math.min(1,kam.mix+(blick?dt*2.4:-dt*1.6))); if(neu)kam.mix=blick?1:0;
     const m=kam.mix*kam.mix*(3-2*kam.mix), zoom=1+(kam.z-1)*m;
+    // Beim Duell ruecken die Streitenden tiefer ins Bild: ueber ihnen stehen Tafel und Schiri, dessen Kopf frei bleiben soll.
+    kam.tief+=((rg.duell?1:0)-kam.tief)*(1-Math.exp(-dt*4)); if(neu)kam.tief=rg.duell?1:0;
     const f=wiP(k,kam.x,kam.y,0.55);
     const rand=W*0.13*m/zoom;   // die Seitentafeln der App decken den Rand: die Streitenden duerfen nicht darunter liegen
-    const fx=Math.max(W/(2*zoom)-rand,Math.min(W-W/(2*zoom)+rand,W/2+(f[0]-W/2)*m)), fy=Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(f[1]-H/2)*m));
+    const fx=Math.max(W/(2*zoom)-rand,Math.min(W-W/(2*zoom)+rand,W/2+(f[0]-W/2)*m)), fy=Math.max(H/(2*zoom),Math.min(H-H/(2*zoom),H/2+(f[1]-H/2)*m-H*0.1*kam.tief*m/zoom));
     const tr=(p)=>[W/2+(p[0]-fx)*zoom, H/2+(p[1]-fy)*zoom];
     // Laeuft eine Szene, werden alle Unbeteiligten blass.
     const blass=new Set();
@@ -52210,7 +52233,7 @@
   }
   const weDsKameraAn=(B)=>{ if(!B||B.zoom<=1.001)return; ctx.translate(W/2,H/2); ctx.scale(B.zoom,B.zoom); ctx.translate(-B.fx,-B.fy); };
   // Blick: acht Richtungen aus dem Vektor am Boden (Schirm: x rechts, y unten).
-  function weDsBlick(dx,dy){ const sx=(dx-dy)*0.5, sy=(dx+dy)*0.25; return {k8:(Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8, vorn:sy<0}; }
+  function weDsBlick(dx,dy){ const sx=(dx-dy)*0.5, sy=(dx+dy)*0.25; return {k8:(Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8}; }
   // Die Stehenden mit y in [von, bis): von hinten nach vorn.
   function weDsStehende(k,B,von,bis,farben){
     if(!B)return;
@@ -52224,7 +52247,7 @@
       let vx=o.ux, vy=o.uy;
       if(vx==null&&zu){ vx=zu.x-o.x; vy=zu.y-o.y; }
       if(vx==null&&o.geht){ const j=B.S.idx.get(u), a=B.fr.a.figuren[j], b=B.fr.b.figuren[j]||a; vx=b.x-a.x; vy=b.y-a.y; }
-      if(vx!=null&&Math.hypot(vx,vy)>0.001){ const r=weDsBlick(vx,vy); sicht.vizBlick8=r.k8; sicht.vizBlick=r.vorn?3:1; }
+      if(vx!=null&&Math.hypot(vx,vy)>0.001){ const r=weDsBlick(vx,vy); sicht.vizBlick8=r.k8; sicht.vizBlick=BLICK_8_AUF_4[r.k8]; }
       const p=wiP(k,o.x,o.y,0);
       // PUSTE (Chris 28.12.): wer vom Essen angeschlagen ist, sieht man ihm beim Pruegeln an: gruenlich, gebeugt, traeger.
       const rg=weGbAktiv()&&u.runden[u.aktuell]&&u.runden[u.aktuell].ger, satt=!!rg&&rg.pusteVor<45;
@@ -52286,7 +52309,7 @@
     const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
     // Die App setzt die Szene oben unscharf fort; die Duell-Tafel darf darin nicht ein zweites Mal erscheinen.
     if(du&&cv.dataset){ cv.dataset.fortsetzungOhneKopf=String(0.3); cv.dataset.duellTafel="1"; }   // duellTafel: die App haelt "On Fire" zurueck
-    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,karten:{gelb:ok(bild.gelb),rot:ok(bild.rot)}});
+    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.02/1.45,tafelMass:0.78,karten:{gelb:ok(bild.gelb),rot:ok(bild.rot)}});
     for(const [u,o] of B.rg.orte){
       const a=schirm(u);
       if(o.blitz){ ctx.save(); ctx.globalCompositeOperation="lighter"; const R=a.h*0.55, g=ctx.createRadialGradient(a.x,a.y-a.h*0.55,0,a.x,a.y-a.h*0.55,R); g.addColorStop(0,"rgba(255,245,200,.95)"); g.addColorStop(1,"rgba(255,170,60,0)"); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(a.x,a.y-a.h*0.55,R,0,6.2832); ctx.fill(); ctx.restore(); }
@@ -52533,7 +52556,8 @@
     const u=e.ua||e.ub;
     if(!e.text||!u||["sucht","ablassen","ausweichen","weicht","hinter","uebersehen"].includes(e.art))return;
     const jury=e.art==="karte"||e.art==="ermahnung"||e.art==="pfiff";
-    feed(u.side,e.text.replace(/Der Schiri|der Schiri/,"Die Jury"),e.art==="duell",jury?"Jury":undefined,jury?"schiri":"sabotage");
+    const melde=()=>feed(u.side,e.text.replace(/Der Schiri|der Schiri/,"Die Jury"),e.art==="duell"&&!dsTafelSteht(),jury?"Jury":undefined,jury?"schiri":"sabotage");
+    if(e.nachDuell)dsNachDuell(melde,true); else melde();
   }
   // Ein Element ist enthuellt (aus kuerEnthuellungMelden): Verhindertes gutschreiben, ungezeigte Zeilen nachholen.
   function eisDsEnthuellt(){
@@ -102212,6 +102236,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // </hash-aus>
     // ANZEIGE (05.12.): waehrend einer Buehnen-Zwischentafel startet kein neues Zentrums-Banner (es wuerde unter der Tafel durchscheinen).
     if(istBuehne(disc)&&buehneZwischenstand&&buehneT<buehneZwischenstand.bis)return;
+    // DUELL-TAFEL (28.12., 20-08): kein Banner ueber der Tafel; danach, falls noch aktuell.
+    if(!done&&kind!=="endstand"&&kind!=="verletzt"&&typeof dsTafelSteht==="function"&&dsTafelSteht()){ dsNachDuell(()=>callout(txt,caption,titel,seite,kind),false); return; }
     if(hudCallout(txt,caption,titel,seite,kind))return; // HUD-SYSTEM: Einblender statt Banner
     const banner=document.getElementById("bbugcallout");
     if(!banner)return;

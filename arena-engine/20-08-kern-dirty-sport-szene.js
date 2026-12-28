@@ -97,6 +97,21 @@
     }
     dsSchrift(g,t.karte,mitte,y+144*m,30*m,"#fff","center",false,bw-130*m);
   }
+  // EINE MELDUNG ZUR ZEIT (28.12.): solange die Duell-Tafel steht, warten Banner und Einblender (70-01 callout), und was aus dem Duell FOLGT
+  // (Sieger, Karte: `e.nachDuell` aus 20-07) kommt erst nach dem Fall. Reine Anzeige.
+  let dsTafelBis=0;
+  const dsTafelSteht=()=>jetztMs()<dsTafelBis;
+  // `aufDuell`: erst wenn die Tafel da war und wieder weg ist (hoechstens 30 s Warten, falls keine kommt); sonst nur, falls danach noch aktuell (20 s).
+  function dsNachDuell(fn,aufDuell){
+    const seit=jetztMs(); let gesehen=seit<dsTafelBis+3000;
+    const pruefe=()=>{
+      const alt=jetztMs()-seit;
+      if(dsTafelSteht()){ gesehen=true; ptSet(pruefe,250); }
+      else if(aufDuell&&!gesehen&&alt<30000)ptSet(pruefe,250);
+      else if(aufDuell||alt<20000)fn();
+    };
+    ptSet(pruefe,250);
+  }
   function dsZeichne(g,d,o){
     const m=o.h/1080, farbe=o.farbe||(()=>"#f0a030"), z=dsBuehnenbild(d), y=z?null:dsZoffBild(d), licht=z||y;
     g.save();
@@ -197,13 +212,17 @@
     }
     // 3) Die Tafel des Duells.
     if(z&&z.mix>0){
+      // Die Tafel kommt: was gerade noch als Einblender steht (z. B. "Duell! ..."), weicht ihr.
+      if(!dsTafelSteht()){ hudEinblenderWeg(); calloutAus(); }
+      dsTafelBis=jetztMs()+300;
+      const mt=m*(o.tafelMass||1);
       const A=dsVon(d,z.a), B=dsVon(d,z.b), tausch=o.schirm(z.a).x>o.schirm(z.b).x, seite=(u,n)=>({name:n.name,kraft:z.kraft.get(u),farbe:farbe(u),gelb:(z.gelb||[]).includes(u)});
       g.globalAlpha=z.mix;
       const a=seite(z.a,A), b=seite(z.b,B), oben=(o.oben??34)*m;   // wer im Bild links steht, steht auch links auf der Tafel
-      dsTafel(g,o.w/2,oben,m,{links:tausch?b:a,rechts:tausch?a:b,karte:z.text,bild:o.karten&&o.karten.gelb,
+      dsTafel(g,o.w/2,oben,mt,{links:tausch?b:a,rechts:tausch?a:b,karte:z.text,bild:o.karten&&o.karten.gelb,
         unter:!z.s?dsVon(d,z.sieger).name+" gewinnt":z.schuetzt!=null?A.name+" beschützt "+dsVon(d,z.schuetzt).name:"beide wollen es wissen"});   // nach dem letzten Schlag steht immer der Sieger da
       // Die Szene-Fortsetzung der App spiegelt den oberen Bildrand nach oben: die Tafel nicht verschwommen mitnehmen.
-      if(cv.dataset)cv.dataset.fortsetzungOhneKopf=String((oben+(z.text?176:132)*m+12)/H);
+      if(cv.dataset)cv.dataset.fortsetzungOhneKopf=String((oben+(z.text?176:132)*mt+12)/H);
     }
     g.restore();
   }
