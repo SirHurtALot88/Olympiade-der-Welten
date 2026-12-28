@@ -11,7 +11,7 @@ import { duellAusgang, laufende, presseAktiv, type PresseGrund } from "@/lib/mor
 import { pruefeZusageAngebot, versprechenAngebotText } from "@/lib/morale/versprechen";
 import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
 import { saat } from "@/lib/ereignisse/helfer";
-import { PRESSE_ZITATE } from "@/lib/zeitung/presse-saetze";
+import { presseSaetze } from "@/lib/zeitung/presse-saetze";
 
 export const PRESSE_NR = "S92";
 
@@ -26,7 +26,7 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
   const s = laufende(gameState, teamId);
   const blatt = s?.blatt.findLast((b) => b.t === spieltag - 1 && (b.art === "neu" || b.art === "mehr"));
   const player = blatt ? gameState.players.find((p) => p.id === blatt.p) : null;
-  if (!s || !blatt || !player || !gameState.rosters.some((r) => r.teamId === teamId && r.playerId === player.id)) return null;
+  if (!s || !blatt?.f || !player || !gameState.rosters.some((r) => r.teamId === teamId && r.playerId === player.id)) return null;
   const moral = (punkte: number): EreignisFolge => ({ art: "moral", spielerIds: [player.id], punkte, wer: player.name });
   const team = gameState.teams.find((t) => t.teamId === teamId);
   const modus = gameState.seasonState.teamControlSettings?.[teamId]?.controlMode ?? (team?.humanControlled ? "manual" : "ai");
@@ -51,14 +51,14 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
     {
       id: "klaeren",
       label: "Unter vier Augen klären",
-      detail: versprechen ? "Ihr redet, und du gibst ihm dein Wort." : "Ihr redet, ohne dass du etwas versprichst.",
+      detail: versprechen ? "Ihr redet, und du gibst dein Wort." : "Ihr redet, ohne dass du etwas versprichst.",
       folgen: versprechen
         ? [versprechen, moral(PRESSE_MORAL.klaeren), { art: "presse", wirkung: "geklaert", satz: "Die Sache ist geklärt, die Zeitung lässt davon ab." }]
         : [moral(PRESSE_MORAL.reden), { art: "presse", wirkung: "ruhiger", satz: "Es wird etwas ruhiger." }],
     },
     {
       id: "ruecken",
-      label: "Öffentlich hinter ihn stellen",
+      label: "Öffentlich den Rücken stärken",
       detail: `Du sagst öffentlich, dass ${player.name} recht hat, sich zu melden.`,
       folgen: [moral(PRESSE_MORAL.ruecken), { art: "presse", wirkung: "rueckhalt", satz: "Die Fans mögen das. Die Kabine merkt sich, wer laut wird." }],
     },
@@ -76,11 +76,13 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
     { id: "schweigen", label: "Schweigen", detail: "Du äußerst dich nicht.", folgen: [{ art: "presse", wirkung: "schweigen", satz: "Du sagst nichts dazu." }] },
   ];
 
-  const zitate = PRESSE_ZITATE[blatt.g];
+  const f = blatt.f;
+  const vergleich = "v" in f ? (gameState.players.find((p) => p.id === f.v)?.name ?? null) : null;
+  const worte = presseSaetze(f, { name: player.name, gender: player.gender, vergleich }, saat(`${aktuelleSaisonId(gameState)}|${player.id}|${blatt.t}`));
   return {
     spielerId: player.id,
     titel: `${player.name} war beim Arenaboten`,
-    text: [`${player.name} sagt dort: „${zitate[saat(`${aktuelleSaisonId(gameState)}|${player.id}|${blatt.t}`) % zitate.length]}“`, "Vor dem nächsten Spieltag kannst du antworten."],
+    text: [`${player.name} sagt dort: „${worte.zitat}“`, worte.kern, "Vor dem nächsten Spieltag kannst du antworten."],
     kacheln: [{ label: "Hitze", wert: `${s.hitze} von 3` }],
     optionen,
     standardOptionId: "schweigen",

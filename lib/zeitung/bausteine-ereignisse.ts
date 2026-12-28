@@ -15,7 +15,7 @@ import { ansageEintraege, ansageErgebnis } from "@/lib/ansage/ansage";
 import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
 import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
-import { PRESSE_ZITATE } from "@/lib/zeitung/presse-saetze";
+import { presseSaetze } from "@/lib/zeitung/presse-saetze";
 import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
 import { derbyGegnerAm } from "@/lib/rivalries/derby";
 import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensation";
@@ -775,6 +775,7 @@ export function presseKandidaten(lage: Lage): Kandidat[] {
     .flatMap((s) => s.blatt.filter((b) => b.t === lage.nr).map((b) => ({ s, b })))
     // Kommt an einem Tag mehr als ein Blatt zur selben Geschichte, zählt das neueste.
     .filter((x, i, alle) => !alle.some((y, j) => j > i && y.s === x.s))
+    .filter((x) => x.b.f != null)
     .sort((a, b) => b.b.h - a.b.h || a.s.teamId.localeCompare(b.s.teamId))
     // Der Rang zählt über BEIDE Ligen: er wählt die Fassung, damit nie zwei Meldungen einer Ausgabe gleich klingen.
     .map((x, rang) => ({ ...x, rang }));
@@ -799,53 +800,34 @@ export function presseKandidaten(lage: Lage): Kandidat[] {
           klubs: [K.id],
           spieler: [P.id],
           baue: () => {
-            if (lob) {
-              return {
-                titel: w([satz`${P.n} lobt den eigenen Klub.`, satz`Gute Worte von ${P.n}.`, satz`${P.n}: „Hier steht man zu seinem Wort.“`]),
-                text: [
-                  satz`${w([
-                    satz`${P.n} sagt, die Klubführung habe gehalten, was sie versprochen hat.`,
-                    satz`Was zugesagt war, ist passiert, sagt ${P.n}, und das soll ruhig jeder wissen.`,
-                  ])} ${w([satz`${K.Bei} hört man so etwas gern.`, satz`Solche Sätze liest man selten.`, satz`Das geht runter wie Öl.`])}`,
-                ],
-                bild: P.bild,
-              };
-            }
-            const zitat = w(PRESSE_ZITATE[b.g]);
-            const titel =
+            const f = b.f!;
+            const V = "v" in f ? lage.saison.spieler(f.v) : null;
+            // Der Rang wählt die Fassung: zwei Meldungen einer Ausgabe folgen nie demselben Muster.
+            const t = presseSaetze(f, { name: P.name, gender: P.roh.gender, vergleich: V?.name }, lage.nr + rang);
+            /** Die Sätze sind reine Strings; die Namen darin werden wieder zu Verweisen. */
+            const verlinkt = (s: string) => {
+              const teile = [{ name: P.name, n: P.n }, ...(V ? [{ name: V.name, n: V.n }] : [])];
+              const muster = new RegExp(`(${teile.map((x) => x.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`);
+              return s.split(muster).reduce((bisher, st) => satz`${bisher}${teile.find((x) => x.name === st)?.n ?? st}`, satz``);
+            };
+            const anfang =
               b.art === "lauter"
-                ? w([satz`Jetzt wird es laut um ${P.n}.`, satz`${P.n} ist das Gespräch der Liga.`, satz`Der Ärger um ${P.n} wächst.`])
+                ? w([satz`Um ${P.n} wird es lauter.`, satz`Die Sache um ${P.n} kocht weiter.`, satz`${P.n} ist das Gespräch der Liga.`])
                 : b.art === "mehr"
-                  ? w([satz`Auch ${P.n} meldet sich zu Wort.`, satz`${K.Bei} geht es weiter: Jetzt redet ${P.n}.`, satz`Der Nächste am Mikrofon: ${P.n}.`])
-                  : w([
-                      satz`${P.n} sagt: „${zitat}“`,
-                      satz`${P.n} packt aus.`,
-                      satz`Klartext von ${P.n}.`,
-                      satz`${P.n} redet, und zwar öffentlich.`,
-                      satz`${P.n} macht seinem Ärger Luft.`,
-                      satz`${P.n} hat genug geschwiegen.`,
-                    ]);
-            const worum = w(
-              {
-                einsaetze: [satz`Es geht um die Einsätze.`, satz`Der Streit dreht sich um Spielzeit.`, satz`Auslöser ist die Aufstellung.`],
-                gehalt: [satz`Es geht ums Gehalt.`, satz`Am Geld hat sich der Ärger entzündet.`, satz`Der Zank dreht sich um die Bezahlung.`],
-                wort: [satz`Es geht um ein gebrochenes Wort.`, satz`Im Kern steht eine Zusage, die nicht gehalten wurde.`, satz`Auslöser ist ein Versprechen, das platzte.`],
-              }[b.g],
-            );
+                  ? w([satz`Auch ${P.n} meldet sich zu Wort.`, satz`${K.Bei} redet jetzt auch ${P.n}.`, satz`Der Nächste am Mikrofon ist ${P.n}.`])
+                  : null;
+            const zitat = w([satz`Dem Arenaboten sagt ${P.n}: „${verlinkt(t.zitat)}.“`, satz`${P.n} sagt: „${verlinkt(t.zitat)}.“`, satz`Im Arenaboten erklärt ${P.n}: „${verlinkt(t.zitat)}.“`]);
             const folge =
               b.art === "lauter"
                 ? w([
-                    satz`Nach dem verlorenen Duell hört jeder hin, und ${K.nom} ${K.v("schweigt", "schweigen")}.`,
+                    satz`Nach dem verlorenen Duell hört jeder hin, und eine Antwort gibt es nicht.`,
                     satz`Geantwortet hat ${K.bei} bisher niemand, und die Niederlage hat die Sache nicht kleiner gemacht.`,
-                    satz`Mit der Niederlage im Rücken klingt das gleich noch schärfer, und eine Antwort gibt es nicht.`,
+                    satz`Mit der Niederlage im Rücken klingt das gleich noch schärfer.`,
                   ])
-                : w([
-                    satz`Vorher hatte es ein Gespräch gegeben, das ohne Ergebnis endete.`,
-                    satz`${K.Bei} wartet man nun, was die Führung dazu sagt.`,
-                    satz`Intern war darüber schon geredet worden, offenbar umsonst.`,
-                    satz`Eine Antwort ${K.bei} steht noch aus.`,
-                  ]);
-            return { titel, text: [satz`${w([satz`${P.n} sagt dem Arenaboten`, satz`Dem Arenaboten sagt ${P.n}`, satz`Im Arenaboten erklärt ${P.n}`])}: „${zitat}“ ${worum}`, folge], bild: P.bild };
+                : verlinkt(t.folge);
+            // Steht der Satz schon in der Überschrift, wird er im Text nicht wiederholt.
+            const absatz = t.titel.includes(t.zitat) ? verlinkt(t.kern) : satz`${zitat} ${verlinkt(t.kern)}`;
+            return { titel: verlinkt(t.titel), text: [anfang ? satz`${anfang} ${absatz}` : absatz, folge], bild: P.bild };
           },
         },
       ];

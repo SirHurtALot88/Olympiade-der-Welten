@@ -11,6 +11,8 @@ import { markenVorDerWahl } from "@/lib/ereignisse/vor-der-wahl";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { antworteAufPresse, duellAusgang, kuehleAlle, presseAnsehenPlaetze, presseGeschichten, type PresseGeschichte } from "@/lib/morale/presse-kern";
 import { menschenPresse } from "@/lib/season/menschen/presse";
+import { presseFakt } from "@/lib/morale/presse-fakt";
+import { presseSaetze } from "@/lib/zeitung/presse-saetze";
 import { MENSCHEN_NACHRUESTBAR, MENSCHEN_TEILE, ruesteMenschenTeileNach, stempleMenschenRegelNeuesSpiel } from "@/lib/resolve/menschen-regel";
 
 const MD = Array.from({ length: 20 }, (_, i) => `md-${i + 1}`);
@@ -162,5 +164,76 @@ describe("Häufigkeit und Sätze", () => {
     const nochmal = mitEreignisBuch(gs, ereignisEintraege(gs).map((e) => (e.id === "e-M" ? { ...e, presseGelesen: undefined } : e)));
     expect(presseGeschichten(lauf(nochmal, 9))).toHaveLength(1);
     expect(presseGeschichten(lauf(nochmal, 12))).toHaveLength(2);
+  });
+});
+
+describe("Der Kern des Vorwurfs: jede Angabe stimmt, ohne Kern keine Geschichte", () => {
+  const auftritte = (gs: GameState, zahl: Record<string, number>): GameState =>
+    ({
+      ...gs,
+      seasonState: {
+        ...gs.seasonState,
+        playerDisciplinePerformances: Object.entries(zahl).flatMap(([playerId, n]) =>
+          Array.from({ length: n }, (_, i) => ({ id: `${playerId}-${i}`, playerId, seasonId: "season-1", matchdayResultId: "r-md-6", matchdayId: "md-6", teamId: "M", disciplineId: "sprint", scoreContribution: 1, finalScore: 1 })),
+        ),
+      },
+    }) as unknown as GameState;
+  const nein = (gs: GameState, grund: "einsaetze" | "gehalt"): GameState => {
+    const g = geplatzt(gs, "M");
+    return mitEreignisBuch(g, ereignisEintraege(g).map((e) => ({ ...e, beschwerde: { grund, vergleichId: "M-p4", stark: true } })));
+  };
+  const zusage = (z: Partial<NonNullable<EreignisEintrag["zusage"]>>): GameState => {
+    const g = geplatzt(spielstand(), "M");
+    return mitEreignisBuch(
+      g,
+      ereignisEintraege(g).map((e) => ({
+        ...e,
+        beschwerde: undefined,
+        zusage: { spielerId: "M-p1", einsaetze: 4, spieltage: 4, gehalten: 0, gebrochen: -5, abSpieltag: 3, bisSpieltag: 6, status: "gebrochen" as const, stand: 1, beschwerde: true as const, ...z },
+      })),
+    );
+  };
+  const saetze = (gs: GameState) => {
+    const f = presseFakt(gs, "e-M", 6)!;
+    return [0, 1, 2].map((i) => presseSaetze(f, { name: "Siren", gender: "female", vergleich: "Harbinger" }, i));
+  };
+
+  it("Einsätze: beide Zahlen und wer stattdessen spielt; wird er nicht öfter eingesetzt, gibt es nichts", () => {
+    const gs = nein(auftritte(spielstand(), { "M-p1": 2, "M-p4": 7 }), "einsaetze");
+    expect(presseFakt(gs, "e-M", 6)).toMatchObject({ k: "einsaetze", e: 2, ve: 7, v: "M-p4", nach: 6 });
+    for (const t of saetze(gs)) expect(t.kern).toMatch(/Harbinger.*7|7.*Harbinger/);
+    const gleich = nein(auftritte(spielstand(), { "M-p1": 3, "M-p4": 3 }), "einsaetze");
+    expect(presseFakt(gleich, "e-M", 6)).toBeNull();
+    expect(presseGeschichten(lauf(gleich, 6))).toHaveLength(0);
+  });
+
+  it("Gehalt: wie viele mehr verdienen, nie eine Summe", () => {
+    const gs = nein(spielstand(), "gehalt");
+    expect(presseFakt(gs, "e-M", 6)).toMatchObject({ k: "gehalt", mehr: 1, rang: 1, vergleichRang: 4 });
+    for (const t of saetze(gs)) expect(`${t.titel} ${t.kern} ${t.folge}`).not.toMatch(/\d+(,\d+)? ?C\b/);
+  });
+
+  it("gebrochenes Wort: Fenster, Zusage und Ergebnis", () => {
+    const rolle = zusage({ art: "rolle", rolle: "stamm", einsaetze: 4, stand: 1 });
+    expect(presseFakt(rolle, "e-M", 6)).toEqual({ k: "wort-einsaetze", seit: 3, bis: 6, soll: 4, ist: 1, rolle: "stamm" });
+    const [a] = saetze(rolle);
+    expect(a!.titel).toBe("Siren: „Mir wurde ein Stammplatz versprochen“");
+    expect(a!.kern).toContain("Stammspielerin");
+    expect(presseFakt(zusage({ art: "vertrag" }), "e-M", 6)).toMatchObject({ k: "wort-vertrag", bis: 6 });
+    expect(presseFakt(zusage({ art: "vertrag", gespraech: true }), "e-M", 6)).toBeNull();
+    expect(presseFakt(zusage({ art: "gebaeude", gebaeude: { zielStufe: 3, fristPos: 1 } }), "e-M", 6)).toMatchObject({ k: "wort-bau", stufe: 3 });
+    expect(presseFakt(zusage({ art: "einsaetze", stand: 4 }), "e-M", 6)).toBeNull();
+    for (const art of ["einsaetze", "vertrag"] as const) {
+      const titel = saetze(zusage({ art, einsaetze: 1, stand: 0 })).map((t) => t.titel);
+      expect(new Set(titel).size).toBe(3);
+      for (const t of titel) expect(t).not.toMatch(/packt aus|^Siren\.?$/);
+    }
+  });
+
+  it("Zeitung und Brief nennen denselben Kern", () => {
+    const gs = lauf(nein(spielstand(), "gehalt"), 6);
+    const f = presseGeschichten(gs)[0]!.blatt[0]!.f!;
+    expect(f.k).toBe("gehalt");
+    expect(brief(gs).text![1]).toMatch(/M-p4/);
   });
 });

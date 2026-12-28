@@ -7,7 +7,7 @@
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { fanBilanzAddiere, wendeFanGruendeAn } from "@/lib/arena/fan-modell";
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { GameState, KaderRolle } from "@/lib/data/olyDataTypes";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 
 export const PRESSE_TEIL = "presse";
@@ -29,7 +29,15 @@ export const PRESSE = {
 export type PresseGrund = "einsaetze" | "gehalt" | "wort";
 
 /** Was der Bote zu einer Geschichte drucken kann: an welchem Spieltag, wie heiß, um wen und warum. */
-export type PresseBlatt = { t: number; art: "neu" | "mehr" | "lauter" | "lob"; h: number; p: string; g: PresseGrund };
+/** Der belegte Kern eines Vorwurfs (`presse-fakt.ts`). Ohne ihn gibt es keine Geschichte. */
+export type PresseFakt =
+  | { k: "einsaetze"; nach: number; e: number; v: string; ve: number; rang: number; rolle?: KaderRolle; vertragEnde?: true }
+  | { k: "gehalt"; nach: number; v: string; mehr: number; rang: number; vergleichRang: number; punkteRang?: number; vertragEnde?: true }
+  | { k: "wort-einsaetze"; seit: number; bis: number; soll: number; ist: number; rolle?: KaderRolle; gehalten?: true }
+  | { k: "wort-vertrag"; seit: number; bis: number; gehalten?: true }
+  | { k: "wort-bau"; seit: number; bis: number; stufe: number; gehalten?: true };
+
+export type PresseBlatt = { t: number; art: "neu" | "mehr" | "lauter" | "lob"; h: number; p: string; g: PresseGrund; f?: PresseFakt };
 
 export type PresseGeschichte = {
   teamId: string;
@@ -184,7 +192,7 @@ export function kuehleAlle(gameState: GameState, input: { matchdayId: string; ge
     if (still && ausgang === "niederlage" && input.gewertet === s.spieltag + 1) {
       const h = erhitze(stand, s, 3);
       stand = h.gameState;
-      neu.push({ ...h.geschichte, blatt: [...s.blatt, { t: input.gewertet, art: "lauter", h: 3, p: s.playerId, g: s.grund }] });
+      neu.push({ ...h.geschichte, blatt: [...s.blatt, { t: input.gewertet, art: "lauter", h: 3, p: s.playerId, g: s.grund, f: s.blatt.findLast((b) => b.p === s.playerId && b.f)?.f }] });
     } else neu.push(kuehle(s, s.hitze - (ausgang === "sieg" ? 2 : 1)));
   }
   return mitGeschichten(stand, neu);

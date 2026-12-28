@@ -58,6 +58,11 @@ Chris, wörtlich: „Worüber man auch schreiben könnte, sind ja sowas wie Prog
 
 Chris, wörtlich (28.12.): „ja ist erlaubt“ (Gerüchte über Kaufangebote und Enten eingeschlossen; diese kommen erst mit P2). Baustein K14 (`presseKandidaten`), Sätze `lib/zeitung/presse-saetze.ts`, Regeln in `menschen.md`.
 
+Chris, wörtlich (28.12.): „Bei siren packt aus ist die Frage was packt sie aus??? Das ist nichtssagend“. Deshalb:
+- Die Überschrift trägt den Vorwurf selbst, nie nur „X packt aus“. Der Text nennt den belegten Kern (`lib/morale/presse-fakt.ts`): Zusage mit Fenster und Ergebnis, beide Einsatzzahlen samt Namen, beim Geld woran gemessen wird und wie viele mehr verdienen. Dazu eine Folge, die zum Fall passt.
+- Ohne belegten Kern gibt es keine Geschichte. Brief und Zeitung lesen denselben gespeicherten Kern (`PresseBlatt.f`).
+- Kein Fürwort, keine Summen, keine Moral, kein Potenzial, keine Verletzung.
+
 - „sagt“ heißt wahr: der Grund (Einsätze, Gehalt, gebrochenes Wort) stimmt immer. Nie Moral, Potenzial, Summen, Verletzung oder Leiden.
 - Höchstens zwei Presse-Meldungen je Ausgabe (die heißesten). Hitze 1 kurze Notiz, 2 eigener Artikel, 3 Aufmacher.
 - Zwei Meldungen am selben Spieltag (auch in verschiedenen Ligen) bekommen nie dieselbe Überschrift oder denselben Schlusssatz (die Fassung zählt über den Rang beider Ligen).

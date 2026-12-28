@@ -11,6 +11,7 @@ import { stelleBriefZu } from "@/lib/ereignisse/takt";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { presseAnstoesse, type Geplatzt } from "@/lib/morale/beschwerde";
 import { charakterVon } from "@/lib/morale/beschwerde-vergleich";
+import { presseFakt } from "@/lib/morale/presse-fakt";
 import {
   PRESSE,
   bucheFans,
@@ -47,13 +48,16 @@ function nimmAuf(gameState: GameState, gewertet: number): { gameState: GameState
   for (const g of folge) {
     if (!frei || !stand.rosters.some((r) => r.teamId === g.teamId && r.playerId === g.playerId)) continue;
     const grund = grundVon(eintraege.get(g.eintragId), g);
+    // Ohne belegten Kern lieber keine Geschichte als eine leere.
+    const fakt = presseFakt(stand, g.eintragId, gewertet);
+    if (!fakt) continue;
     const alle = presseGeschichten(stand);
     const laeuft = laufende(stand, g.teamId);
     if (laeuft) {
       // Ein zweiter Anlass hängt sich an und macht sie heißer. Schon auf 3 bleibt sie, wie sie ist.
       if (laeuft.hitze >= 3) continue;
       const h = erhitze(stand, laeuft, laeuft.hitze + 1);
-      const neu: PresseGeschichte = { ...h.geschichte, blatt: [...laeuft.blatt, { t: gewertet, art: "mehr", h: h.geschichte.hitze, p: g.playerId, g: grund }] };
+      const neu: PresseGeschichte = { ...h.geschichte, blatt: [...laeuft.blatt, { t: gewertet, art: "mehr", h: h.geschichte.hitze, p: g.playerId, g: grund, f: fakt }] };
       stand = mitGeschichten(h.gameState, presseGeschichten(h.gameState).map((s) => (s === laeuft ? neu : s)));
     } else {
       // Höchstens eine Geschichte je Klub und Halbserie.
@@ -64,7 +68,7 @@ function nimmAuf(gameState: GameState, gewertet: number): { gameState: GameState
       const schwerer = alle.some((s) => s.teamId === g.teamId && (s.antwort === "ruecken" || (grund === "wort" && s.antwort === "klaeren" && s.playerId === g.playerId)));
       const leer: PresseGeschichte = { teamId: g.teamId, seasonId: saison, playerId: g.playerId, spieltag: gewertet, hitze: 0, max: 0, rest: 0, grund, blatt: [] };
       const h = erhitze(stand, leer, (g.wortbruch ? 2 : 1) + (schwerer ? 1 : 0));
-      const neu: PresseGeschichte = { ...h.geschichte, blatt: [{ t: gewertet, art: "neu", h: h.geschichte.hitze, p: g.playerId, g: grund }] };
+      const neu: PresseGeschichte = { ...h.geschichte, blatt: [{ t: gewertet, art: "neu", h: h.geschichte.hitze, p: g.playerId, g: grund, f: fakt }] };
       stand = mitGeschichten(h.gameState, [...presseGeschichten(h.gameState), neu]);
     }
     frei -= 1;
@@ -82,9 +86,11 @@ function lobe(gameState: GameState, gewertet: number, frei: number): GameState {
   for (const e of gehalten) {
     const player = stand.players.find((p) => p.id === e.zusage!.spielerId);
     if (frei < 1 || !player || !charakterVon(player).laut || saat(`lob|${e.id}`) % PRESSE.lobJedes !== 0 || laufende(stand, e.teamId)) continue;
+    const fakt = presseFakt(stand, e.id, gewertet);
+    if (!fakt) continue;
     const geschichte: PresseGeschichte = {
       teamId: e.teamId, seasonId: aktuelleSaisonId(stand), playerId: player.id, spieltag: gewertet, hitze: 0, max: 0, rest: 0, grund: "wort",
-      blatt: [{ t: gewertet, art: "lob", h: 0, p: player.id, g: "wort" }],
+      blatt: [{ t: gewertet, art: "lob", h: 0, p: player.id, g: "wort", f: fakt }],
     };
     stand = bucheFans(mitGeschichten(stand, [...presseGeschichten(stand), geschichte]), e.teamId, PRESSE.lobFans);
     frei -= 1;
