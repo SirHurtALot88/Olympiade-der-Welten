@@ -35,6 +35,8 @@ import { istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktk
 import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { konkurrenzAngebot } from "@/lib/market/konkurrenz";
 import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
+import { isTransferBuyPhaseOpen, isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
+import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { vermittlerAktiv, VERMITTLER_VERKAUFSWERT_MAX, VERMITTLER_VERKAUFSWERT_MIN } from "@/lib/market/spielervermittler";
 import { istUnverkaeuflich, UNVERKAEUFLICH_TEXT } from "@/lib/market/unverkaeuflich";
 import { vorvertraegeDerSaison, vorvertragAbSpieltag, vorvertragBestes, vorvertragEntscheidetNach, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
@@ -503,7 +505,11 @@ function MitVertrag({
   /** Laufende Spielstaende bekommen die Angebote aus dem Profil erst ab einem spaeteren Spieltag (Stempel `angebotVorgang`). */
   const angebotAb = gameState.seasonState.angebotVorgang?.wechsel.find((w) => w.format === "neu" && w.ab != null)?.ab ?? null;
   const angebotAbSpieltag = angebotAb != null ? (gameState.season.matchdayIds?.indexOf(angebotAb) ?? -1) + 1 || null : null;
-  const naechstesFenster = zeit.mitte != null && zeit.gespielt < zeit.mitte ? `Wechsel nach Spieltag ${zeit.mitte}` : "Wechsel zum Saisonwechsel";
+  const spaeter = zeit.mitte != null && zeit.gespielt < zeit.mitte ? `Wechsel nach Spieltag ${zeit.mitte}` : "Wechsel zum Saisonwechsel";
+  // Ist das Fenster offen (z. B. Winterpause), kommt der Wechsel gleich, nicht erst zum naechsten Termin.
+  const gleich = marktRundeVon(gameState) != null ? "Wechsel am Ende dieser Runde" : "Wechsel sofort";
+  const kaufWann = isTransferBuyPhaseOpen(gameState) ? gleich : spaeter;
+  const verkaufWann = isTransferSellPhaseOpen(gameState) ? gleich : spaeter;
 
   const wege: Aktion[] = [];
   if (eigen) {
@@ -537,7 +543,7 @@ function MitVertrag({
       id: "verkaufen",
       knopf: "Verkaufen",
       gesperrt: !aktionen.darfHandeln,
-      marke: frisch ? { art: "zu", text: "gerade verlängert" } : { art: "gold", text: naechstesFenster },
+      marke: frisch ? { art: "zu", text: "gerade verlängert" } : { art: "gold", text: verkaufWann },
       gross: vkRund ?? "–",
       grossText: "bringt ein Verkauf heute",
       fakten: [
@@ -615,7 +621,7 @@ function MitVertrag({
         knopf: "Angebot machen",
         art: "haupt",
         gesperrt,
-        marke: frisch ? { art: "zu", text: "gerade verlängert" } : gebot ? { art: "gold", text: ANGEBOT_STATUS_TEXT[gebot.status] } : { art: "gold", text: naechstesFenster },
+        marke: frisch ? { art: "zu", text: "gerade verlängert" } : gebot ? { art: "gold", text: ANGEBOT_STATUS_TEXT[gebot.status] } : { art: "gold", text: kaufWann },
         gross: gebot ? gebotText(gebot, (w) => zahl1(w)) : vkRund ?? "–",
         grossText: gebot ? "dein Gebot" : "Ablöse an den Klub",
         fakten: [

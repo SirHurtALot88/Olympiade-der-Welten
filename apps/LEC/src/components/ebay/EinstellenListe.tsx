@@ -166,11 +166,16 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
           <label style={markiert("steuersatz") ? { outline: "2px solid #d29922" } : undefined}>
             Steuer{" "}
             <select value={steuersatz} onChange={(ev) => setSteuersatz(ev.target.value)}>
-              <option value="19">19 % (Display-Ware)</option>
+              <option value="19">19 % ab 1.1.2027 (Display-Ware)</option>
               <option value="keine">keine (§ 25a, privat gekauft)</option>
             </select>
           </label>
         </div>
+        {steuersatz === "19" && (
+          <p className="bst-sub" style={{ margin: "6px 0 0" }}>
+            19 % ab 1.1.2027, bis dahin ohne USt: bei eBay geht vor dem Jahreswechsel keine Steuerangabe mit, der Topf bleibt hier vorgemerkt.
+          </p>
+        )}
         <p className="bst-sub" style={{ margin: "6px 0 0" }}>
           {e.name} · {e.auflage === "1st" ? "1. Auflage" : e.auflage} · Pack {e.pack}
           {e.merkmale?.preis?.marktwert ? ` · Marktwert ${eur(e.merkmale.preis.marktwert)}` : ""}
