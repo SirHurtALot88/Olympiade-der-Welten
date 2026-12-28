@@ -224,6 +224,7 @@ import { listenStimmungFuer } from "@/lib/resolve/listen-stimmung";
 import { kiFehlkaufFuer } from "@/lib/resolve/ki-fehlkauf";
 import { kaeuferEinstiegFuer } from "@/lib/resolve/kaeufer-einstieg";
 import { kapitaenVerletztFuer } from "@/lib/resolve/kapitaen-verletzt";
+import { marktwertVerletzungFuer } from "@/lib/resolve/marktwert-verletzung";
 import { sozialBausteinFuer } from "@/lib/resolve/sozial-baustein";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
@@ -519,6 +520,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("listenStimmung", "listenStimmung", listenStimmungFuer(gs, md)),
     z("vermittlerAngebot", "vermittlerAngebot", vermittlerAngebotRegelFuer(gs, md)),
     z("kapitaenVerletzt", "kapitaenVerletzt", kapitaenVerletztFuer(gs, md)),
+    z("marktwertVerletzung", "marktwertVerletzung", marktwertVerletzungFuer(gs, md)),
     z("sozialBaustein", "sozialBaustein", sozialBausteinFuer(gs, md)),
     z("charakterAnweisungen", "charakterAnweisungen", charakterAnweisungenFuer(gs, md)),
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
