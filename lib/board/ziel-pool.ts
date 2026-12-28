@@ -12,7 +12,7 @@ import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, TeamSeasonObjectiveRecord, TeamSeasonObjectiveStatus } from "@/lib/data/olyDataTypes";
 import type { ZielEntwurf } from "@/lib/board/vorstand-ziele-erweitert";
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
-import { ereignisEintraege } from "@/lib/ereignisse/buch";
+import { ereignisEintraege, istMerkliste } from "@/lib/ereignisse/buch";
 import { istEntwicklungsAlter } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
@@ -251,7 +251,7 @@ export function rivalenDuelle(gameState: GameState, teamId: string): { rivaleId:
 }
 
 function gebrocheneZusagen(gameState: GameState, teamId: string): number {
-  let n = ereignisEintraege(gameState).filter((e) => e.teamId === teamId && e.seasonId === gameState.season.id && e.zusage?.status === "gebrochen").length;
+  let n = ereignisEintraege(gameState).filter((e) => e.teamId === teamId && e.seasonId === gameState.season.id && e.zusage?.status === "gebrochen" && !istMerkliste(e.zusage)).length;
   // Kaderrollen-Versprechen ohne Brief: erst nach dem letzten Spieltag endgueltig.
   if (offeneSpieltage(gameState) === 0 && gespielt(gameState) > 0) {
     for (const r of gameState.rosters) {

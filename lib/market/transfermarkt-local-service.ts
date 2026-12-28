@@ -93,7 +93,8 @@ import {
 import { assessFreeAgentDispositionTowardTeam } from "@/lib/morale/player-morale-service";
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { abloeseAnzeige, abloeseFuer } from "@/lib/market/abloese-modell";
-import { aufloesungsKostenFuer, istMarktAbgabe, marktAbgabeFuer, vertragBisSaison } from "@/lib/market/abgabe-aufloesung";
+import { istMarktAbgabe, marktAbgabeFuer, vertragBisSaison } from "@/lib/market/abgabe-aufloesung";
+import { aufloesungMitVerzicht } from "@/lib/market/aufloesung-verzicht";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
 import { ersteRateFuer, legeAbfindungsPlanAn, zahlungFuer } from "@/lib/finance/abfindungs-raten";
 import { vertragAufloesenAktivFuer } from "@/lib/resolve/vertrag-aufloesen";
@@ -143,6 +144,7 @@ import {
 import { getTransfermarktTierFromPoints, type TransfermarktRatingTier } from "@/lib/market/transfermarkt-sheet-stats";
 import { ANGEBOT_QUELLE as ANGEBOT_TRANSFER_QUELLE } from "@/lib/market/angebot-lesen";
 import { verbucheNoGo, zweiJaFuerKauf } from "@/lib/wechsel/zwei-ja-spielstand";
+import { heimkehrMarke } from "@/lib/wechsel/herz";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
 import { computeTeamDisciplineRanks } from "@/lib/lineups/team-discipline-ranks";
 import { buildLegacyMatchdayReadiness, type LegacyMatchdayReadinessStatus } from "@/lib/lineups/legacy-matchday-readiness";
@@ -1394,6 +1396,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
     forderungAufschlagCacheSchluessel(forderungAufschlagKauf),
     draftForderung ? `df${draftForderung.grundGehalt}x${draftForderung.laufzeitFaktor}x${draftForderung.punkteFaktor}` : "-",
     nachlassKontext ? `gn${nachlassKontext.ruf ?? "x"}${nachlassKontext.alsForderung ? "k" : "m"}${nachlassKontext.erwarteterKader?.join(",") ?? ""}` : "-",
+    player && nachlassKontext?.herz ? `hz${nachlassKontext.herz(player)?.anteil ?? 0}` : "-",
     params.saveId ?? marketContext.save.saveId,
   ].join(":");
   let negotiationPreview = localNegotiationPreviewCache.get(negotiationCacheKey)?.value;
@@ -3662,6 +3665,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         transferType: "buy",
         fromTeamId: null,
         toTeamId: params.teamId,
+        ...heimkehrMarke(gameState, params.playerId, params.teamId),
         fee: purchasePrice,
         salary,
         ...(handgeldBetragFast > 0 ? { handgeld: handgeldBetragFast } : {}),
@@ -3814,6 +3818,7 @@ export function executeLocalTransfermarktBuy(eingabe: TransfermarktBuyParams): T
         transferType: "buy",
         fromTeamId: params.auslandKlubId ?? null,
         toTeamId: params.teamId,
+        ...heimkehrMarke(save.gameState, params.playerId, params.teamId),
         fee: preview.purchasePrice,
         salary: preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary,
         ...(handgeldBetragSlow > 0 ? { handgeld: handgeldBetragSlow } : {}),
@@ -4206,12 +4211,14 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   // ABGABE_AUFLOESUNG (21.12., Stempel `abgabeAufloesung`): eine Abgabe ohne Kaeufer bringt nichts, der Vertrag wird aufgeloest und die Haelfte des Restgehalts kostet Abfindung.
   // Vorschau und Buchung lesen diese eine Stelle (gezeigt = gebucht). Ein Verkauf mit zugesagtem Preis (Klub als Kaeufer) laeuft unveraendert.
   // Stempel `vertragAufloesen`: `params.aufloesen` ist der Knopf "Vertrag aufloesen" (jederzeit, kein Kaeufer, ein zugesagter Preis zaehlt dabei nicht).
+  // Teil `verzicht`: beide Wege zahlen denselben Betrag nach seinem Verzicht (ohne die Regel der Standard).
+  const mitVerzicht = activePlayer ? aufloesungMitVerzicht(gameState, activePlayer) : null;
   const aufloesung = !activePlayer
     ? null
     : params.aufloesen
-      ? aufloesungsKostenFuer(gameState, activePlayer)
-      : istMarktAbgabe(params)
-        ? marktAbgabeFuer(gameState, activePlayer)
+      ? mitVerzicht
+      : istMarktAbgabe(params) && marktAbgabeFuer(gameState, activePlayer)
+        ? mitVerzicht ?? marktAbgabeFuer(gameState, activePlayer)
         : null;
   const aufloesenImmer = vertragAufloesenAktivFuer(gameState);
   const salePrice = aufloesung ? 0 : salePriceMarkt;
@@ -4278,9 +4285,9 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
     blockingReasons.push("aufloesung_kasse_reicht_nicht");
   }
   // Zahlweg und Anzeigedaten einer Aufloesung (sofort oder Raten); EINE Stelle fuer den Verkaufsweg und den Knopf "Vertrag aufloesen".
-  const mitZahlweg = (kosten: { abfindung: number; jahre?: number[]; anteil?: number }) => {
+  const mitZahlweg = ({ zahlJahre, ...kosten }: { abfindung: number; jahre?: number[]; anteil?: number; zahlJahre?: number[]; verzicht?: AufloesungVorschau["verzicht"] }) => {
     if (!aufloesenImmer || !kosten.jahre || !activePlayer) return kosten;
-    const zahlung = zahlungFuer(gameState, cashBefore ?? 0, kosten.jahre);
+    const zahlung = zahlungFuer(gameState, cashBefore ?? 0, zahlJahre ?? kosten.jahre);
     const rate = zahlung.raten ? ersteRateFuer(gameState, params.teamId, zahlung.raten) : null;
     return {
       ...kosten,
@@ -4296,7 +4303,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   };
   const aufloesungVorschau: AufloesungVorschau | null = aufloesung ? mitZahlweg(aufloesung) : null;
   // Der Knopf "Vertrag aufloesen" haengt nur an seinem eigenen Stempel, nicht daran, ob der Verkaufsweg daneben Geld braechte.
-  const kuendigung = activePlayer ? aufloesungsKostenFuer(gameState, activePlayer) : null;
+  const kuendigung = mitVerzicht;
 
   const canSell = blockingReasons.length === 0;
   const coaching =

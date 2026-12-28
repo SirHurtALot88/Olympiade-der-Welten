@@ -12,10 +12,10 @@ Jeder Spieler hat je Klub einen Wert von −100 bis +100. Er merkt sich, wie es 
 | K1 | Wert, Tagebuch, Buchung am Saisonende | gebaut |
 | K2 | Anzeige im Reiter Charakter (Kachel und Tafel „Klubs“) | gebaut |
 | K3 | Abschiede buchen | gebaut |
-| K4 | Wirkung in der Verhandlung (Nachlass, Aufschlag, Wechselwille) | **nicht gebaut**, erst nach Wirtschafts-Benchmark und Chris' Ja |
+| K4 | Wirkung in der Verhandlung | gebaut als Teil `herz` (`herz.md`) und in Zwei Ja |
 | K5 bis K8 | KI, Lore-Text, Zeitung, Extras | nicht gebaut |
 
-Bis K4 ändert der Wert **kein Geld, keine Moral und keine Wertung**. Die Tafel sagt das auch: „Wirkt noch nicht in der Verhandlung.“
+Ohne die Teile `zwei-ja` und `herz` ändert der Wert kein Geld, keine Moral und keine Wertung.
 
 ## Zahlen
 

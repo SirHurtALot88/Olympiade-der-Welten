@@ -42,6 +42,10 @@ export function baue(bewertungen, watchlist) {
     if (!/^tt\d+$/.test(id)) return;
     const alt = out.get(id);
     const note = num(r["Your Rating"]);
+    /* 30./31.12.2023 ist ein Sammel-Nachtrag aus einer früheren privaten Datenbank (Chris 28.12.): dort gilt das Erscheinungsjahr als Schaujahr, nur das Jahr */
+    const roh = /^\d{4}-\d{2}-\d{2}$/.test(r["Date Rated"]) ? r["Date Rated"] : null;
+    const jahr = num(r.Year);
+    const dg = note != null && roh ? (roh === "2023-12-30" || roh === "2023-12-31" ? (jahr ? String(jahr) : null) : roh) : alt?.dg;
     out.set(id, {
       id,
       t: r.Title,
@@ -53,6 +57,7 @@ export function baue(bewertungen, watchlist) {
       v: num(r["Num Votes"]),
       d: r.Directors || "",
       min: num(r["Runtime (mins)"]),
+      ...(dg ? { dg } : {}),
       ...(watch || alt?.w ? { w: 1 } : {}),
     });
   };

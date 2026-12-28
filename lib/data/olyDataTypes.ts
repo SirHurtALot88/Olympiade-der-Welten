@@ -1679,7 +1679,14 @@ export type KarriereEndeEntscheidung = {
   zusatzJahre: number;
   chance: number;
   ende: boolean;
+  /** Nur bei `ende` und mit dem Teil `abschiedssaison`; fehlt = bekannt wie frueher. */
+  ansage?: KarriereAnsage;
+  /** Nur "oeffentlich": ab diesem gebuchten Spieltag weiss es jeder. */
+  ansageAb?: number;
 };
+
+/** Abschiedssaison (28.12., `lib/alter/abschiedssaison-kern.ts`): wem der Spieler sein Karriereende sagt. */
+export type KarriereAnsage = "oeffentlich" | "klub" | "still";
 
 /** Das Karriereende-Buch EINER Saison (`seasonState.karriereBuch`): Entscheidungen am Spieltag 10, Ausfuehrung am Saisonende, Wiedergeburt zum Saisonwechsel. */
 export type KarriereBuch = {
@@ -4386,6 +4393,8 @@ export type KiNachfass = {
 };
 
 export type TransferHistoryEntry = {
+  /** HERZ (lib/wechsel/herz.ts): Heimkehr zum Herzensklub, einmal je Karriere. */
+  heimkehr?: boolean;
   /** WORT_ZAEHLT: wichtigster Grund des Abgangs (lib/morale/abgangs-grund.ts). */
   abgang?: "wort" | "spielzeit" | "stimmung" | "geld" | "sportlich" | "vertragsende" | "angebot";
   id: string;
@@ -5923,7 +5932,7 @@ export type AnspracheEintrag = {
   moral: number;
   formziel?: number;
   /** M8: was mit dieser Ansprache zugesagt wurde (die Zusage selbst steht im Ereignisbuch). */
-  versprechen?: "einsaetze" | "rolle" | "vertrag";
+  versprechen?: "einsaetze" | "rolle" | "vertrag" | "gebaeude";
 };
 
 export type AnsageMut = "sicher" | "offen" | "mutig";
@@ -5947,7 +5956,8 @@ export type AnsageEintrag = {
 export type FormwocheEintrag = { seasonId: string; matchdayId: string; teamId: string; playerId: string };
 
 /** M9b: `tief` = Spieltage in Folge unter der Schwelle; `seit` ("seasonId:matchdayId") = der Wechselwunsch ist offen. */
-export type WechselwunschEintrag = { playerId: string; teamId: string; tief: number; seit: string | null };
+/** `beschwerde` (Teil "gespraech-zwei"): aus einem geplatzten Gespraech ("offen") oder still umgesehen ("heimlich"); gehoert `lib/morale/beschwerde.ts`. */
+export type WechselwunschEintrag = { playerId: string; teamId: string; tief: number; seit: string | null; beschwerde?: "offen" | "heimlich" };
 
 export type KarriereVorzeichen = {
   seasonId: string;

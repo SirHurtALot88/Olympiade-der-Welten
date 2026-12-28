@@ -253,6 +253,20 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
     expect(nachher.seasonState.karriereBuch!.wiedergeboren).toBe(true);
   });
 
+  it("Teil herz: die Klub-Bindung des alten Lebens endet mit ihm", () => {
+    const gs = naechsteSaison();
+    const paar = { f: 40, b: 40, s: 5, von: 1, weg: null, log: [] };
+    const mit = {
+      ...gs,
+      seasonState: {
+        ...gs.seasonState,
+        menschenRegel: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", teile: ["herz"] },
+        klubBuch: { version: 1, paare: { alt1: { T1: paar }, jung: { T2: paar } }, saisons: [], abschiede: [], moral: {} },
+      },
+    } as unknown as GameState;
+    expect(Object.keys(gebeWiedergeburten("save-a", mit).gameState.seasonState.klubBuch!.paare)).toEqual(["jung"]);
+  });
+
   it("idempotent, deterministisch und nur nach der Ausfuehrung", () => {
     const erst = gebeWiedergeburten("save-a", naechsteSaison());
     expect(gebeWiedergeburten("save-a", erst.gameState).ids).toEqual([]);

@@ -78,7 +78,9 @@ export default function TeamAufloesung({ gameState, angebote, beschaeftigt, port
                   </span>
                 ) : (
                   <span>
-                    {angebot.ohneMarktwert
+                    {angebot.verzichtSatz
+                      ? `${angebot.verzichtSatz} ${Er} erlässt ${de(angebot.waivedBuyout)} von ${de(angebot.openBuyout)} C Abfindung.`
+                      : angebot.ohneMarktwert
                       ? `Kein Erlös. ${Er} erlässt ${de(angebot.waivedBuyout)} von ${de(angebot.openBuyout)} C Restgehalt.`
                       : `Preis ${de(angebot.salePrice)} C minus ${de(angebot.payableBuyout)} C Restgehalt.`}
                   </span>

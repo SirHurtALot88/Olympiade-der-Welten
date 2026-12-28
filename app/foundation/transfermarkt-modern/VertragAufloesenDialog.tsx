@@ -41,6 +41,9 @@ export default function VertragAufloesenDialog(props: VertragAufloesenDialogProp
   const inRaten = Boolean(a.raten?.length);
   const anteil = a.anteil ?? 0.8;
   const prozent = Math.round(anteil * 100);
+  // Teil `verzicht`: die Jahre zeigen den Standard, darunter steht, was er erlaesst.
+  const erlass = a.verzicht?.betrag ?? 0;
+  const standard = a.verzicht?.standard ?? a.abfindung;
   const letzte = a.vertragBisSaison ?? null;
   const saisonName = (i: number) => {
     if (letzte == null) return i === 0 ? "Erste Spielzeit" : `Spielzeit ${i + 1}`;
@@ -69,9 +72,11 @@ export default function VertragAufloesenDialog(props: VertragAufloesenDialogProp
                 {jahre.map((betrag, i) => (
                   <div className="z" key={i}><span>{saisonName(i)} · {prozent} %</span><b className="t">{betragC(betrag)}</b></div>
                 ))}
+                {erlass > 0 ? <div className="z" data-testid="va-verzicht"><span>{a.verzicht?.er === "sie" ? "Sie" : a.verzicht?.er === "es" ? "Es" : "Er"} verzichtet auf</span><b className="t">−{betragC(erlass)}</b></div> : null}
                 <div className="z sum"><span>Abfindung gesamt</span><b className="t" data-testid="va-abfindung">{betragC(a.abfindung)}</b></div>
               </div>
-              <div className="va-hin">{prozent} % von {betragC(a.abfindung / anteil)} Restgehalt.</div>
+              <div className="va-hin">{prozent} % von {betragC(standard / anteil)} Restgehalt{erlass > 0 ? `, minus ${a.verzicht?.er === "sie" ? "ihr" : "sein"} Verzicht` : ""}.</div>
+              {a.verzicht ? <div className="va-hin" data-testid="va-antwort"><b>{a.verzicht.er === "sie" ? "Ihre" : "Seine"} Antwort:</b> {a.verzicht.satz}</div> : null}
             </div>
             <div>
               <h4>{inRaten ? "Zahlung in Raten" : "Zahlung sofort"}</h4>

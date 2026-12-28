@@ -12,7 +12,9 @@ import { fanBilanzAddiere, wendeFanGruendeAn } from "@/lib/arena/fan-modell";
 import { bucheBeziehungPaar, narbeAbbauen, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { listbar, verhindertZwischen } from "@/lib/ereignisse/helfer";
+import { gehaltsAngebot } from "@/lib/ereignisse/katalog-beschwerde";
 import { setzeRolle } from "@/lib/ereignisse/katalog-wort";
+import { bucheVersprechen, pruefeZusageAngebot } from "@/lib/morale/versprechen";
 import { setzeAufTransferliste, steuertKiTeam } from "@/lib/market/transferliste";
 import { listenStimmungAktiv } from "@/lib/morale/listen-stimmung";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
@@ -134,6 +136,14 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
       if (imKader && (f.rolle === "vize" || kapitaensWechselStatus(stand, eintrag.teamId).moeglich)) stand = setTeamCaptain(stand, eintrag.teamId, f.spielerId, { rolle: f.rolle });
     } else if (f.art === "rolle") {
       stand = setzeRolle(stand, eintrag.teamId, f.spielerId, f.rolle, f.stern);
+    } else if (f.art === "gehalt") {
+      stand = setzeGehalt(stand, eintrag.teamId, f.spielerId, f.neu);
+    } else if (f.art === "versprechen") {
+      const von = fuehrtMensch(stand, eintrag.teamId) ? ("mensch" as const) : ("ki" as const);
+      const pruefung = pruefeZusageAngebot(stand, { teamId: eintrag.teamId, playerId: f.spielerId, art: f.versprechen, spieltag: eintrag.spieltag, ausBeschwerde: true });
+      if (pruefung.ok) {
+        stand = bucheVersprechen(stand, { teamId: eintrag.teamId, plan: pruefung.plan, von, beschwerde: true, ...(von === "ki" ? { haelt: kiHaeltWort(stand, eintrag.teamId, f.spielerId) } : {}) });
+      }
     } else if (f.art === "merken") {
       const ownerId = stand.seasonState.teamControlSettings?.[eintrag.teamId]?.ownerId ?? null;
       for (const id of f.spielerIds) stand = merke({ gameState: stand, ownerId, art: "spieler", id });
@@ -159,6 +169,41 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
     }
   }
   return stand;
+}
+
+/** Neues Saisongehalt bei gleicher Laufzeit (Gespraech): alle Gehaltsfelder im selben Verhaeltnis. */
+function setzeGehalt(gameState: GameState, teamId: string, playerId: string, neu: number): GameState {
+  return {
+    ...gameState,
+    rosters: gameState.rosters.map((r) => {
+      if (r.teamId !== teamId || r.playerId !== playerId) return r;
+      // Ein Gespraech senkt nie ein Gehalt.
+      if (neu <= r.salary) return r;
+      const faktor = r.salary > 0 ? neu / r.salary : 1;
+      return {
+        ...r,
+        salary: neu,
+        // Gestaffelter Vertrag: das vereinbarte Durchschnittsgehalt waechst im selben Verhaeltnis, nicht auf die Rate dieses Jahres.
+        negotiatedAnnualSalary: r.negotiatedAnnualSalary != null ? rund(r.negotiatedAnnualSalary * faktor) : neu,
+        ...(r.yearlySalarySchedule ? { yearlySalarySchedule: r.yearlySalarySchedule.map((j) => ({ ...j, salary: rund(j.salary * faktor) })) } : {}),
+      };
+    }),
+  };
+}
+
+/** Geht das, was die Antwort verspricht oder zahlt, HEUTE noch? Sonst der Grund. */
+function nichtMehrMoeglich(gameState: GameState, eintrag: EreignisEintrag, folgen: EreignisFolge[]): string | null {
+  for (const f of folgen) {
+    if (f.art === "gehalt" && gameState.rosters.find((r) => r.teamId === eintrag.teamId && r.playerId === f.spielerId)?.salary !== f.alt) {
+      return "Sein Gehalt hat sich inzwischen geändert.";
+    }
+    if (f.art === "gehalt" && gehaltsAngebot(gameState, eintrag.teamId, f.alt, f.neu) == null) return "Dafür gibt es gerade kein Geld frei.";
+    if (f.art === "versprechen") {
+      const p = pruefeZusageAngebot(gameState, { teamId: eintrag.teamId, playerId: f.spielerId, art: f.versprechen, spieltag: eintrag.spieltag, ausBeschwerde: true });
+      if (!p.ok) return p.grund;
+    }
+  }
+  return null;
 }
 
 /** Schreibt Punkte auf den gespeicherten Moralwert; Spieler ohne Zeile bekommen sie beim naechsten Spieltag aus dem Buch. */
@@ -226,6 +271,8 @@ export function beantworteEreignis(
     return { ok: false, fehler: "Das Spiel ist schon gelaufen.", gameState };
   }
   const wirkung = wirkungFuer(gameState, eintrag, option);
+  const gesperrt = nichtMehrMoeglich(gameState, eintrag, wirkung);
+  if (gesperrt) return { ok: false, fehler: gesperrt, gameState };
   const zusageFolge = wirkung.find((f) => f.art === "zusage");
   // Die Merkliste ("holen" mit Ziel Angebot) ist kein Wort: ihr Abzug wird nicht verdoppelt (M6).
   const nurWunsch = zusageFolge?.art === "zusage" && zusageFolge.kabine?.art === "holen" && zusageFolge.kabine.ziel === "angebot";
@@ -257,5 +304,6 @@ export function beantworteEreignis(
       : {}),
   };
   const gebucht = bucheFolgen(gameState, eintrag, wirkung);
-  return { ok: true, gameState: mitEreignisBuch(gebucht, eintraege.map((e) => (e.id === eintrag.id ? beantwortet : e))) };
+  // Aus dem GEBUCHTEN Buch: ein Versprechen aus dem Gespraech hat dort schon seinen eigenen Eintrag.
+  return { ok: true, gameState: mitEreignisBuch(gebucht, ereignisEintraege(gebucht).map((e) => (e.id === eintrag.id ? beantwortet : e))) };
 }

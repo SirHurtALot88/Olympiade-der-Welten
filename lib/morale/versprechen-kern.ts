@@ -103,7 +103,7 @@ export function versprechenAufstellungsZug(gameState: GameState, teamId: string,
   for (const eintrag of ereignisEintraege(gameState)) {
     const z: EreignisZusage | null | undefined = eintrag.zusage;
     if (!z || z.status !== "offen" || z.spielerId !== playerId || eintrag.teamId !== teamId || eintrag.seasonId !== saison) continue;
-    if (z.haelt === false || z.kabine || z.art === "vertrag" || spieltag < z.abSpieltag || spieltag > z.bisSpieltag) continue;
+    if (z.haelt === false || z.kabine || z.art === "vertrag" || z.art === "gebaeude" || spieltag < z.abSpieltag || spieltag > z.bisSpieltag) continue;
     if (z.bedingung === "pause") {
       zug = Math.min(zug, AUFSTELLUNG_ZUG.schonen);
       continue;

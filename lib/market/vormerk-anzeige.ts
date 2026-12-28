@@ -14,7 +14,7 @@ import { zusageWartet } from "@/lib/market/abschluss-bestaetigung";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { vermittlerGebuehrVon } from "@/lib/market/vermittler-gebuehr";
-import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
+import { marktAbgabeMitVerzicht } from "@/lib/market/aufloesung-verzicht";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
 import { vermittlerAngebotStand } from "@/lib/market/vermittler-stand";
 import { transferImmerAktiv, VORMERK_FENSTER_ZU, mitteFensterVoraus, type VormerkFenster } from "@/lib/market/vormerk-regel";
@@ -144,7 +144,7 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
     const eintrag: RosterEntry | undefined = gameState.rosters.find((r) => r.id === v.activePlayerId);
     const spieler = nameVon(v.playerId);
     let erloes: number | null = null;
-    const aufloesung = !v.vermittler && eintrag ? marktAbgabeFuer(gameState, eintrag) : null;
+    const aufloesung = !v.vermittler && eintrag ? marktAbgabeMitVerzicht(gameState, eintrag) : null;
     const stand = v.vermittler ? vermittlerAngebotStand(gameState, teamId, v.playerId) : null;
     const lage: VormerkVerkauf["lage"] = !v.vermittler ? null : !stand ? "sucht" : stand.status === "offen" ? "angebot" : "zugesagt";
     if (lage === "zugesagt") {
