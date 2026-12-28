@@ -1699,6 +1699,8 @@ export type KarriereEndeEntscheidung = {
   ansage?: KarriereAnsage;
   /** Nur "oeffentlich": ab diesem gebuchten Spieltag weiss es jeder. */
   ansageAb?: number;
+  /** KARRIEREENDE DURCH VERLETZUNG (29.12., `lib/alter/karriere-aus.ts`): an welchem Spieltag und womit; fehlt beim Karriereende aus Altersgruenden. */
+  verletzung?: { matchdayId: string; spieltag: number; diagnose: string | null; disziplinId: string | null };
 };
 
 /** Abschiedssaison (28.12., `lib/alter/abschiedssaison-kern.ts`): wem der Spieler sein Karriereende sagt. */
@@ -1728,6 +1730,8 @@ export type KarriereBuch = {
   ausgefuehrt: boolean;
   /** Saisonwechsel: die Wiedergeburten mit 18 sind gebucht. */
   wiedergeboren: boolean;
+  /** Buch nur durch Verletzungen angelegt: die Entscheidungen der Saisonmitte stehen noch aus. */
+  vorDerMitte?: true;
 };
 
 export type Team = {
@@ -3675,6 +3679,8 @@ export type InjuryEventRecord = {
   verursacherId?: string;
   verursacherName?: string;
   ueberhangSpieltage?: number;
+  /** Diese Verletzung hat die Karriere beendet (`lib/alter/karriere-aus.ts`). */
+  karriereAus?: true;
   unavailableUntil?: string | null;
   normalRecovery?: number | null;
   injuryRecovery?: number | null;

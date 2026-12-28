@@ -42,7 +42,7 @@ import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
 import { isTransferBuyPhaseOpen, isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { vermittlerAktiv, VERMITTLER_VERKAUFSWERT_MAX, VERMITTLER_VERKAUFSWERT_MIN } from "@/lib/market/spielervermittler";
-import { istUnverkaeuflich, UNVERKAEUFLICH_TEXT } from "@/lib/market/unverkaeuflich";
+import { istUnverkaeuflich, unverkaeuflichText } from "@/lib/market/unverkaeuflich";
 import { vorvertraegeDerSaison, vorvertragAbSpieltag, vorvertragBestes, vorvertragEntscheidetNach, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
 import { istOffeneForderung, offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
@@ -651,7 +651,7 @@ function MitVertrag({
           ["Gehalt frei", gehaltFrei != null ? c(gehaltFrei) : "–"],
           ["Kader", `${kaderNamen.length} auf ${kaderNamen.length + 1}`],
         ],
-        tip: { titel: "Angebot an den Klub", hinweis: frisch ? `${frischVerlaengertText(frisch)}.` : gesperrt ? UNVERKAEUFLICH_TEXT : "Ablöse, Zahlweise und Paket in einem Fenster." },
+        tip: { titel: "Angebot an den Klub", hinweis: frisch ? `${frischVerlaengertText(frisch)}.` : gesperrt ? unverkaeuflichText(gameState, data.playerId) : "Ablöse, Zahlweise und Paket in einem Fenster." },
         onKlick: () => setVerhandlungOffen(true),
         testId: "spielerprofil-verhandlung-oeffnen",
         rahmenTestId: "spielerprofil-verhandlung-start",

@@ -96,9 +96,9 @@ export function verletzungsAngabeFuer(gameState: GameState | null | undefined, p
   const naechster = gameState.matchdayState?.status === "resolved" ? aktuell + 1 : aktuell;
   // Ausfall abgelaufen: der Status steht nur noch als Eintrag da.
   if (bis >= 0 && aktuell >= 0 && naechster > bis) return null;
-  const bisSaisonende = bis < 0 || (event.ueberhangSpieltage ?? 0) > 0;
+  const bisSaisonende = event.karriereAus || bis < 0 || (event.ueberhangSpieltage ?? 0) > 0;
   const rest = bisSaisonende || von < 0 ? null : Math.max(1, bis - Math.max(naechster, von + 1) + 1);
-  const restText = rest == null ? "bis Saisonende" : `noch ${spieltageText(rest)}`;
+  const restText = event.karriereAus ? "Karriereende" : rest == null ? "bis Saisonende" : `noch ${spieltageText(rest)}`;
   return {
     ...kopf,
     restSpieltage: rest,

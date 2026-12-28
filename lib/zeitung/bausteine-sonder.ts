@@ -663,10 +663,41 @@ function z25(lage: Lage): Kandidat[] {
       baue: () => ({
         titel: lage.w("Z25t", [satz`Karriereende für ${P.n}.`, satz`Abschied: ${P.n} beendet die Karriere.`, satz`${K.Nom} ${K.v("verabschiedet", "verabschieden")} ${P.n}.`, satz`Für ${P.n} ist Schluss.`]),
         text: [
-          laufbahnSaetze(lage, P.id, K.name).reduce<Text>((t, x) => satz`${t} ${x}`, satz`Mit ${e.alter} Jahren ist für ${P.n} Schluss.`),
+          laufbahnSaetze(lage, P.id, K.name).reduce<Text>((t, x) => satz`${t} ${x}`, e.verletzung ? satz`Eine schwere Verletzung beendet die Laufbahn: Mit ${e.alter} Jahren ist für ${P.n} Schluss.` : satz`Mit ${e.alter} Jahren ist für ${P.n} Schluss.`),
           ...(e.ansage === "still" ? [satz`Angekündigt hatte das niemand, ${P.n} geht ohne ein Wort.`] : []),
           ...(e.ansage === "oeffentlich" ? letzterHeimAbend(lage, P, K) : []),
           satz`${lage.w("Z25s", ["Die Liga sagt Danke.", "In der Kabine bleibt ein Platz frei.", "Die Kurve wird den Namen noch lange singen.", "So eine Laufbahn endet nicht leise."])}${andere > 0 ? ` In der Liga ${andere === 1 ? "verabschiedet sich außerdem eine weitere Person" : `verabschieden sich außerdem ${zahlwort(andere)} weitere`}.` : ""}`,
+        ],
+        bild: P.bild,
+      }),
+    },
+  ];
+}
+
+/** Karriereende durch Verletzung: in der Ausgabe des Spieltags, an dem es passiert ist. Ernst und knapp. */
+function z25Verletzung(lage: Lage): Kandidat[] {
+  if (lage.art === "saisonende") return [];
+  const e = (karriereBuchVon(lage.saison.gameState)?.entscheidungen ?? [])
+    .filter((x) => x.verletzung?.spieltag === lage.nr)
+    .map((x) => ({ ...x, teamId: klubHeute(lage.saison.gameState, x) }))
+    .find((x) => x.teamId && lage.saison.klubs.has(x.teamId));
+  const P = e ? lage.saison.spieler(e.playerId) : null;
+  if (!e || !P) return [];
+  const K = klub(lage, e.teamId!);
+  const diagnose = e.verletzung!.diagnose;
+  return [
+    {
+      z: "Z25",
+      rubrik: "Abschied",
+      plaetze: ["C", "G"],
+      punkte: 190,
+      klubs: [K.id],
+      spieler: [P.id],
+      baue: () => ({
+        titel: satz`Karriere vorbei: ${P.n} kommt nicht zurück.`,
+        text: [
+          diagnose ? satz`${diagnose}: Für ${P.n} ist es mit ${e.alter} Jahren das Ende der Laufbahn.` : satz`Eine schwere Verletzung beendet mit ${e.alter} Jahren die Laufbahn von ${P.n}.`,
+          satz`${K.Nom} ${K.v("behält", "behalten")} ${P.n} bis zum Saisonende im Kader.`,
         ],
         bild: P.bild,
       }),
@@ -995,6 +1026,6 @@ export function endstandSaetze(lage: Lage): { titel: Text; text: Text } | null {
 }
 
 export function sonderKandidaten(lage: Lage): Kandidat[] {
-  return [z05, z10, z15, z16, z17, z22, z25, z25Ansage, z25Erbe, z30, z33, z34, z36, z40, z49, z54, z58, z60].flatMap((f) => f(lage));
+  return [z05, z10, z15, z16, z17, z22, z25, z25Verletzung, z25Ansage, z25Erbe, z30, z33, z34, z36, z40, z49, z54, z58, z60].flatMap((f) => f(lage));
 }
 

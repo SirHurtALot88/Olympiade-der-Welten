@@ -305,3 +305,7 @@ Code: `lib/morale/beschwerde-vergleich.ts` (wer), `lib/ereignisse/katalog-beschw
 Auflösen mit Verzicht (Teil `verzicht`): `aufloesung-verzicht.md`.
 
 - **Anzeige (Schritt 5b, 28.12.):** S91 öffnet im Postfach „Gespräch führen“ als eigene Seite (`app/foundation/gespraech/`). Folgen stehen vor der Wahl **in Worten** da (Ausnahme von „vor der Wahl nichts verraten“, nur dieses Gespräch); Gründe aus `spielerUrteil`, ohne Zahlen. „Später“ antwortet nicht. Aufschub-Knopf an jedem offenen Versprechen; Abgangs-Zeichen leise im Profil (Überblick), nur beim eigenen Spieler.
+
+## Teil `karriere-verletzung` (29.12.)
+
+Eine schwere Verletzung kann die Karriere beenden. Regel: `docs/regeln/karriere-ende.md`, Abschnitt „Karriereende durch schwere Verletzung“.

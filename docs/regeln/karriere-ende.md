@@ -49,6 +49,17 @@ Mit dem Teil kommt beim Saisonwechsel statt „Leben 2“ ein neuer Spieler (`li
 - **Gesprochene Namen:** ohne eigene Aufnahme ruft der Kommentar den Stammnamen (`komStamm`, `arena-engine/70-02`).
 - Akte: „Nachfolger von …“ und „Nachfolger: …“; Zeitung Z25 „Neues Gesicht“ in der ersten Ausgabe der Saison.
 
+## Karriereende durch schwere Verletzung (Teil `karriere-verletzung` von `menschenRegel`, 29.12.)
+
+**Chris (28.12.):** „es kann ja auch sein, dass es wirklich Career-Ending Injuries gibt. Die sollen natürlich nur super selten auftreten. Aber das kann passieren.“ Bis zum Saisonende wird bezahlt, der Restvertrag wird ohne Kosten aufgelöst, zur nächsten Saison kommt der Nachfolger, der Klub bekommt klar Bescheid.
+
+- **Wann:** in der Liga nur als Folge einer echten Einsatzverletzung (`schwer` 1,7 %, `sehr_schwer` 6 %), ab 28 je Jahr +6 %. Ausland: je Spieler und Saison 0,082 % an einem festen Spieltag. Kein Deckel (`KARRIERE_AUS_ZAHLEN`, `lib/alter/karriere-aus.ts`).
+- **Rechnung (29.12., kein Saisonlauf):** mit der Eichung 240 Einsatzverletzungen je Saison und den Kadern des Live-Stands rund 0,5 Fälle in unseren 40 Klubs (einer alle zwei Saisons) und 1,8 im Ausland.
+- **Ein Weg:** Eintrag mit `verletzung` im `karriereBuch` (ohne `ansage`, also öffentlich). Saisonende, Nachfolger, Akte und KI-Nachfolgesuche laufen wie bei jedem Karriereende. Ein Buch, das nur Verletzungen trägt, hat `vorDerMitte`; die Entscheidungen der Saisonmitte kommen trotzdem.
+- **Bis Saisonende:** nicht einsetzbar, nicht zu verkaufen, kaufen, verleihen oder verlängern (`istUnverkaeuflich`, `istSportinvalide`). Laufende Angebote, Vorverträge und Vormerkungen enden, gezahltes Geld geht zurück, offene Versprechen entfallen ohne Bruch. Ablöseraten laufen weiter. Das Kapitänsamt übernimmt wie bei jeder Verletzung der Vize.
+- **Bescheid:** Brief ins Postfach, rote Pflicht-Meldung, „Karriereende“ an jeder Verletzungs-Anzeige, Zeile in der Zeitung; Freunde im Kader verlieren sofort Moral (3 bzw. 6, ungemessen).
+- Neue Spiele sofort, markierte Spiele ab Saisonwechsel; braucht `karriereEnde`. Aus: `OLY_MENSCHEN_AUS=karriere-verletzung`. Wächter `tests/karriere-verletzung.test.ts`.
+
 ## Assistent-Schritt „Karriereenden“ (Scheibe 2, 21.12.)
 
 - Neue Phase und neuer Schritt `karriereenden` in `lib/season/season-transition-steps.ts` und `-chain.ts`: nach `player_development`, vor `season_end_management` (Verträge). Die Ausführung (`fuehreKarriereEndenAus`) läuft weiter im Hop `player_development`; der Schritt zeigt nur an und bestätigt.

@@ -4,7 +4,7 @@ import { frischVerlaengertGrund, frischVerlaengertText } from "@/lib/market/verl
 import { AbschlussKarteLaden } from "@/app/foundation/abschluss/AbschlussKarte";
 import { angebotBestaetigungFehlt } from "@/lib/market/abschluss-bestaetigung";
 import { jahresplan } from "@/lib/contracts/vertragswert";
-import { istUnverkaeuflich, UNVERKAEUFLICH_TEXT } from "@/lib/market/unverkaeuflich";
+import { istUnverkaeuflich, unverkaeuflichText } from "@/lib/market/unverkaeuflich";
 import { pronomen } from "@/lib/text/pronomen";
 import { useEffect, useMemo, useState } from "react";
 
@@ -46,7 +46,7 @@ const ANLEGEN_GRUND: Record<string, string> = {
   zu_viele_offene: "Höchstens drei Angebote gleichzeitig.",
   budget_reicht_nicht: "Das Budget reicht nicht (abzüglich Zusagen, Pläne und anderer Angebote).",
   vorstand_budget: "Der Vorstand gibt dafür nicht genug Transferbudget frei.",
-  unverkaeuflich: UNVERKAEUFLICH_TEXT,
+  unverkaeuflich: "Der Spieler ist unverkäuflich.",
   player_sold_this_season_unavailable: "Der Spieler ist nach dem Abgang noch gesperrt, bis zum Fenster der nächsten Saison.",
   nicht_dein_angebot: "Das ist nicht dein Angebot.",
   zwei_ja_spieler_nein: "Er will nicht zu euch: Er sieht bei euch keinen Grund zu wechseln.",
@@ -249,7 +249,7 @@ export function AngebotMachen({
     return (
       <div className="spr-vor spr-angebot" data-testid="spielerprofil-angebot">
         <h4>Angebot an {data.teamName ?? "das Team"}</h4>
-        <div className="is-minus" data-testid="spielerprofil-angebot-unverkaeuflich">{UNVERKAEUFLICH_TEXT}</div>
+        <div className="is-minus" data-testid="spielerprofil-angebot-unverkaeuflich">{unverkaeuflichText(gameState, data.playerId)}</div>
       </div>
     );
   }
