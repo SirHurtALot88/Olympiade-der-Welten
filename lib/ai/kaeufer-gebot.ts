@@ -21,7 +21,7 @@ import { tischPreisFuer } from "@/lib/ai/kaeufer-tischpreis";
 import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
-import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
+import { gemerktJe, mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { erwarteteKaderIds, kaderAmWechselAktiv, kiAbgabeErlaubt, kiEntscheidetAbgabe } from "@/lib/market/erwarteter-kader";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
@@ -226,6 +226,13 @@ function besteDisziplin(zustand: TeamRechnung["zustand"], view: OrganicPlayerVie
   return beste;
 }
 
+/** Der Richtpreis eines Ziels hängt nicht am Käufer: in einem Gebotslauf je Verkäuferstand und Kadereintrag einmal. */
+function richtpreisGemerkt(stand: GameState, spieler: Player, eintrag: RosterEntry, saveId: string | null, abgabedruck?: number) {
+  return gemerktJe(`richtpreis|${saveId ?? ""}|${abgabedruck ?? ""}`, stand, eintrag, () =>
+    abloeseFuerMitStufe(stand, spieler, eintrag, { ohneStempel: true, saveId, ...(abgabedruck == null ? {} : { abgabedruck }) }),
+  );
+}
+
 /** Bereitet ein KI-Team vor: Nutzen-Zustand, Kaufbudget, geordnete Ziele (nach Vorsprung). Rein, schreibt nichts. */
 function bereiteTeamVor(
   gameState: GameState,
@@ -335,7 +342,7 @@ function bereiteTeamVor(
     if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > (geplant ? Math.min(stoppGelegenheit, stoppWunsch) : stoppGelegenheit))) continue;
     // Beim Auslandsklub rechnen Preis und Verfuegbarkeit auf seiner Sicht (dieselbe wie bei seiner Antwort); bei unseren Teams ist sie der Spielstand selbst.
     const verkaeuferStand = sichtFuerVerein(gameState, zeile.eintrag.teamId);
-    const richtpreisErgebnis = abloeseFuerMitStufe(verkaeuferStand, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
+    const richtpreisErgebnis = richtpreisGemerkt(verkaeuferStand, zeile.spieler, zeile.eintrag, saveId);
     if (!richtpreisErgebnis || richtpreisErgebnis.ergebnis.abloesefrei) continue;
     // KI_KLUB_WISSEN: Marktwert und Wunschpreis, wie der Klub sie einschaetzt (genau erst voll gescoutet oder mit der Gegenforderung).
     const gewusst = klubWissen?.spieler(zeile.spieler) ?? null;
@@ -355,7 +362,7 @@ function bereiteTeamVor(
       if (nurUeberWert && !(mehr && ueber > 0 && budget.frei >= MW_PARAMETER.reichAbVielfachem * ueber && istKiTeam(verkaeuferStand, zeile.eintrag.teamId))) continue;
       // Nicht gelistet: Richtpreis ohne den Abgabedruck der Ablöse (der gilt nur für gelistete), dazu der Aufpreis.
       const ohneDruck = !sicht.zuHaben && sicht.abgabedruck > 0
-        ? eingeschaetzt(abloeseFuerMitStufe(verkaeuferStand, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId, abgabedruck: 0 })?.ergebnis.richtpreis ?? richtpreisErgebnis.ergebnis.richtpreis)
+        ? eingeschaetzt(richtpreisGemerkt(verkaeuferStand, zeile.spieler, zeile.eintrag, saveId, 0)?.ergebnis.richtpreis ?? richtpreisErgebnis.ergebnis.richtpreis)
         : richtpreisNormal;
       richtpreis = nurUeberWert
         ? Math.round(MW_PARAMETER.ueberWert * marktwert * 100) / 100

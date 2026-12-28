@@ -46,6 +46,8 @@ export type SeasonGuvResolveOptions = {
   salaryTotalByTeamId?: Map<string, number> | null;
   /** Der Posten „Vorstandsziele“ bleibt 0: für Aufrufer, die ihn ohnehin weglassen (er rechnet sonst alle Ziele der Liga durch). */
   ohneBoardziele?: boolean;
+  /** Nur diese Teams ausrechnen (Sponsor und Apron bleiben ligaweit). Jede Zeile ist dieselbe wie ohne die Einschränkung. */
+  nurTeamIds?: ReadonlySet<string>;
 };
 
 /**
@@ -58,8 +60,8 @@ export type SeasonGuvResolveOptions = {
  * 27 von 32 Teams ab, bis zu 8,6 C je Team (Mayhem Mavericks 107,7 gebucht gegen 99,1 angezeigt).
  * Die Liga-Tabelle wies damit andere Kosten aus, als am Saisonende wirklich abgingen.
  */
-function buildSalaryTotalByTeam(gameState: GameState): Map<string, number> {
-  return new Map(gameState.teams.map((team) => [team.teamId, getTeamActualSalaryTotal(gameState, team.teamId)] as const));
+function buildSalaryTotalByTeam(gameState: GameState, teams: GameState["teams"]): Map<string, number> {
+  return new Map(teams.map((team) => [team.teamId, getTeamActualSalaryTotal(gameState, team.teamId)] as const));
 }
 
 /** Die Rohgrößen aller Teams — eine Beschaffung, danach nur noch Nachschlagen. */
@@ -68,7 +70,9 @@ export function resolveSeasonGuvPartsByTeam(
   options?: SeasonGuvResolveOptions,
 ): Map<string, SeasonGuvParts> {
   const sponsorCash = options?.sponsorCashByTeamId ?? getSeasonSponsorCashByTeam(gameState);
-  const salaryTotals = options?.salaryTotalByTeamId ?? buildSalaryTotalByTeam(gameState);
+  const nur = options?.nurTeamIds;
+  const teams = nur ? gameState.teams.filter((team) => nur.has(team.teamId)) : gameState.teams;
+  const salaryTotals = options?.salaryTotalByTeamId ?? buildSalaryTotalByTeam(gameState, teams);
   // Vorstandsziele: BELEG vor Nachrechnung. Sobald die Ziele gebucht sind, trägt
   // `objectiveRewardApplyLogs[].payload.cashDeltaByTeamId` genau die Aufteilung, mit der `team.cash`
   // fortgeschrieben wurde. Vorher rechnete diese Stelle bei jedem Aufruf neu — und weil mehrere
@@ -105,7 +109,7 @@ export function resolveSeasonGuvPartsByTeam(
 
   const byTeam = new Map<string, SeasonGuvParts>();
   const moralIndex = marketingAktiv(gameState) ? buildMoraleLookupIndex(gameState) : undefined;
-  for (const team of gameState.teams) {
+  for (const team of teams) {
     const facilities = computeFacilitySeasonCash(gameState, team.teamId, team.cash);
     const bau = bauFolgenDerSaison(gameState, team.teamId);
     const tickets = ticketsSaisonTeile(gameState, team.teamId);

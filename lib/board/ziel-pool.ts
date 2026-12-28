@@ -16,6 +16,7 @@ import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-per
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { resolveSeasonGuvByTeam } from "@/lib/finance/season-guv-resolver";
 import { vorstandCharakterFuer, type VorstandCharakterArt } from "@/lib/finance/vorstand-charakter";
 import { sollEinsaetze } from "@/lib/market/kaderrolle";
@@ -175,9 +176,12 @@ export function einsaetzeJeSpieler(gameState: GameState): Map<string, number> {
   return aus;
 }
 
-function kader(gameState: GameState, teamId: string) {
-  const ids = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
-  return gameState.players.filter((p) => ids.has(p.id));
+function kader(gameState: GameState, teamId: string): readonly GameState["players"][number][] {
+  // TEMPO (28.12.): jedes Ziel eines Klubs fragt danach und sucht dabei in rund 3000 Spielern. Im Merker-Block je Stand und Klub einmal; nicht verändern.
+  return gemerktJe("ziel-pool-kader", gameState, teamId, () => {
+    const ids = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
+    return gameState.players.filter((p) => ids.has(p.id));
+  });
 }
 const gehaltsSumme = (gameState: GameState, teamId: string) =>
   gameState.rosters.filter((r) => r.teamId === teamId).reduce((s, r) => s + (r.salary ?? 0), 0);
@@ -265,11 +269,19 @@ let guvLaeuft = false;
 function laufendesErgebnis(gameState: GameState, teamId: string): number | null {
   if (guvLaeuft) return null;
   let memo = GUV_MEMO.get(gameState);
-  if (!memo) {
+  if (!memo?.has(teamId)) {
+    // TEMPO (28.12.): gefragt wird fast nur für die Teams, die „Schwarze Zahl“ als Ziel haben. Dann nur deren GuV rechnen (je Stand
+    // rund 8 statt 40 Teams); wer sonst fragt (voller Pool, Vergabe, Zusage aus dem Gespräch), bekommt wie bisher die ganze Liga.
+    const mitZiel = new Set(
+      (gameState.seasonState.teamSeasonObjectives ?? [])
+        .filter((o) => o.seasonId === gameState.season.id && o.objectiveId === "pool-schwarz")
+        .map((o) => o.teamId),
+    );
+    const nurTeamIds = !memo && mitZiel.has(teamId) ? mitZiel : undefined;
     guvLaeuft = true;
     try {
       memo = new Map(
-        [...resolveSeasonGuvByTeam(gameState, { ohneBoardziele: true })].map(([id, guv]) => [
+        [...resolveSeasonGuvByTeam(gameState, { ohneBoardziele: true, nurTeamIds })].map(([id, guv]) => [
           id,
           Math.round(guv.posten.filter((p) => p.counted && p.key !== "transfers" && p.key !== "boardziele").reduce((s, p) => s + p.amount, 0) * 10) / 10,
         ]),
