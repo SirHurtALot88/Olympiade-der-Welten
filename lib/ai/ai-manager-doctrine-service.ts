@@ -161,11 +161,12 @@ function identity(gameState: GameState, teamId: string) {
 }
 
 function rosterPlayers(gameState: GameState, teamId: string) {
-  const playerById = new Map(gameState.players.map((player) => [player.id, player]));
-  return gameState.rosters
-    .filter((entry) => entry.teamId === teamId)
-    .map((entry) => playerById.get(entry.playerId))
-    .filter((player): player is Player => Boolean(player));
+  const kader = gameState.rosters.filter((entry) => entry.teamId === teamId);
+  // Nur die Spieler dieses Kaders nachschlagen: die KI fragt je Team sehr oft, eine Tabelle aller ~3000 Spieler je Frage war teuer.
+  const gesucht = new Set(kader.map((entry) => entry.playerId));
+  const playerById = new Map<string, Player>();
+  for (const player of gameState.players) if (gesucht.has(player.id)) playerById.set(player.id, player);
+  return kader.map((entry) => playerById.get(entry.playerId)).filter((player): player is Player => Boolean(player));
 }
 
 function rosterCount(gameState: GameState, teamId: string) {

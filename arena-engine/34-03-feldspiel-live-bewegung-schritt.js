@@ -706,7 +706,7 @@
       // Zeile ist rechnerisch nicht vorhanden.
       if(u.pusteMax>0)tempoMul*=pusteFaktor(u,FB().puste.tempoMin);
       // HOCKEY DIRTY SPORT (34-04): wer im Streit steckt oder hinfaehrt, hat genau dieses eine Ziel.
-      if(hkDs&&istHockey()){ const z=hkDsZiel(u); if(z){ zx=z.x; zy=z.y; tempoMul=z.tempo; } }
+      if(hkDs&&istHockey()){ const z=hkDsZiel(u); if(z){ zx=z.x; zy=z.y; tempoMul=z.tempo; } else tempoMul*=hkDsAtemTempo(u); }
       if(bbDs){ const z=bbDsZiel(u); if(z){ zx=z.x; zy=z.y; tempoMul=z.tempo; } }   // 34-05
       const tempoPx=(230+(u.LAUFTEMPO-50)*0.70)*tempoMul*(u.hatBall?dribbelFaktor:1)
         *(FELD_SKALA?feldTempoSkala():1); // Feldmassstab (SPACING-MODUL), sonst exakt 1 -> unveraendert

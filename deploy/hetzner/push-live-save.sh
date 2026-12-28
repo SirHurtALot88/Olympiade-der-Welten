@@ -59,10 +59,20 @@ cd "$REPO_DIR"
 
 COMPOSE="deploy/hetzner/docker-compose.yml"
 BRANCH="live-save"
-TMP_DB="/tmp/oly-live.sqlite"
-TMP_GZ="/tmp/oly-live.sqlite.gz"
+TMP_DIR="${OLY_LIVE_SAVE_TMP:-/tmp}"
+TMP_DB="$TMP_DIR/oly-live.sqlite"
+TMP_GZ="$TMP_DIR/oly-live.sqlite.gz"
+
+# NUR PACKEN, WENN SICH ETWAS GEAENDERT HAT (28.12.). Hier steht, was zuletzt ERFOLGREICH auf GitHub ankam: Pruefsumme der
+# Datenbank, Git-Baum, Zeitpunkt. Geschrieben wird erst NACH dem Push -- scheitert er, versucht es der naechste Lauf erneut.
+# Ohne Aenderung geht hoechstens einmal je Stunde ein Lebenszeichen raus (derselbe Baum, nur ein neuer Commit), sonst hielten
+# live-save-waechter.yml (Grenze 12 h) und pruefe-spiegel-frische.ts die Sicherung fuer tot. Von Hand im Terminal gestartet
+# wird immer gepackt und gepusht.
+STAND_DATEI="${OLY_LIVE_SAVE_STAND_DATEI:-/var/lib/oly-deploy/live-save-stand}"
+LEBENSZEICHEN_SEK="${OLY_LIVE_SAVE_LEBENSZEICHEN_SEK:-3600}"
 
 DB_IM_CONTAINER="/app/data/persistence/oly-app.sqlite"
+trap 'rm -f "$TMP_DB" "$TMP_DB-wal" "$TMP_DB-shm"' EXIT
 
 # WARUM DIESER SCHRITT: die App laeuft mit `journal_mode = WAL` (lib/persistence/sqlite.ts).
 # Dabei landen frische Schreibvorgaenge NICHT sofort in `oly-app.sqlite`, sondern in der
@@ -89,24 +99,85 @@ if ! docker compose -f "$COMPOSE" exec -T oly-app node -e "
   exit 1
 fi
 
+# TAGESFASSUNGEN (28.12.). "live-save" hat immer nur die neueste Fassung: ein unbemerkt beschaedigter Stand ueberschreibt
+# nach 10 Minuten die letzte gute. Deshalb bleibt je Tag die erste gute Fassung unter refs/save-tage/JJJJ-MM-TT liegen, die
+# letzten 7. Kein Branch: ein Klon laedt sie nicht mit, sie haben keine Geschichte, und es wird derselbe Git-Baum wie fuer
+# "live-save" verwendet (nichts neu zu packen oder hochzuladen). Ansehen: docs/regeln/backup.md.
+TAGE_STAND_DATEI="$STAND_DATEI-tage"
+TAGE_BEHALTEN=7
+
+# Gut ist nur, was sich oeffnen und pruefen laesst und mindestens einen Spielstand enthaelt (ein leeres Volume waere sonst "gut").
+spielstand_ist_gut() {
+  python3 -I - "$1" <<'PY' 2>/dev/null
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+ok = db.execute("PRAGMA quick_check").fetchone()[0] == "ok" and db.execute("SELECT count(*) FROM saves").fetchone()[0] > 0
+sys.exit(0 if ok else 1)
+PY
+}
+
+# $1 = Git-Baum, der gerade auf "live-save" liegt; $TMP_DB ist die Datei dazu. Nie hart abbrechen: die Hauptsicherung geht vor.
+tagesfassung() {
+  local baum="$1" tag ref letzter_tag="" letzter_baum="" refs commit alt
+  tag="$(TZ=Europe/Berlin date +%F)"
+  ref="refs/save-tage/$tag"
+  if [ -f "$TAGE_STAND_DATEI" ]; then read -r letzter_tag letzter_baum < "$TAGE_STAND_DATEI" || true; fi
+  # Unveraenderte Tage zaehlen nicht, sonst verdraengten sieben ruhige Tage alle aelteren Fassungen.
+  if [ "$tag" = "$letzter_tag" ] || [ "$baum" = "$letzter_baum" ]; then return 0; fi
+  if ! spielstand_ist_gut "$TMP_DB"; then
+    echo "WARNUNG: Spielstand besteht die Pruefung nicht (oder python3 fehlt) -- keine Tagesfassung, aeltere bleiben liegen." >&2
+    return 0
+  fi
+  refs="$(git ls-remote origin 'refs/save-tage/*')" || return 1
+  if ! grep -q "[[:space:]]$ref\$" <<<"$refs"; then
+    commit="$(git commit-tree "$baum" -m "chore(saves): Tagesfassung $tag")" || return 1
+    # Ohne -f: eine schon vorhandene Fassung dieses Tages wird nie ueberschrieben.
+    git push -q origin "$commit:$ref" || return 1
+    echo "      Tagesfassung $tag abgelegt ($ref)."
+    # Erst nach dem gelungenen Push aufraeumen: die neuesten $TAGE_BEHALTEN bleiben, die eben abgelegte immer.
+    for alt in $({ awk '{print $2}' <<<"$refs"; echo "$ref"; } | grep -E '^refs/save-tage/[0-9]{4}-[0-9]{2}-[0-9]{2}$' | sort -r | tail -n +$((TAGE_BEHALTEN + 1))); do
+      [ "$alt" = "$ref" ] || git push -q origin ":$alt" || return 1
+    done
+  fi
+  echo "$tag $baum" > "$TAGE_STAND_DATEI"
+}
+
 echo "[2/4] Live-Save aus dem Container kopieren ..."
 docker compose -f "$COMPOSE" cp "oly-app:$DB_IM_CONTAINER" "$TMP_DB"
-gzip -cf "$TMP_DB" > "$TMP_GZ"
-rm -f "$TMP_DB"
-echo "      Groesse: $(du -h "$TMP_GZ" | cut -f1)"
+SUMME="$(sha256sum "$TMP_DB" | cut -d' ' -f1)"
+ALT_SUMME="" ALT_BAUM="" ALT_ZEIT=0
+if [ -f "$STAND_DATEI" ]; then read -r ALT_SUMME ALT_BAUM ALT_ZEIT < "$STAND_DATEI" || true; fi
+JETZT="$(date +%s)"
+UNVERAENDERT=0
+if [ ! -t 1 ] && [ "$SUMME" = "$ALT_SUMME" ] && git cat-file -e "${ALT_BAUM}^{tree}" 2>/dev/null; then
+  UNVERAENDERT=1
+  if [ $((JETZT - ${ALT_ZEIT:-0})) -lt "$LEBENSZEICHEN_SEK" ]; then
+    rm -f "$TMP_DB"
+    echo "[3/4] Spielstand unveraendert seit der letzten Sicherung -- nichts zu tun."
+    exit 0
+  fi
+fi
 
-echo "[3/4] Commit bauen (main + Arbeitsbaum bleiben unberuehrt) ..."
+if [ "$UNVERAENDERT" = "1" ]; then
+  echo "[3/4] Spielstand unveraendert -- nur Lebenszeichen (ohne neu zu packen)."
+  TREE="$ALT_BAUM"
+else
+  gzip -cf "$TMP_DB" > "$TMP_GZ"
+  echo "      Groesse: $(du -h "$TMP_GZ" | cut -f1)"
+
+  echo "[3/4] Commit bauen (main + Arbeitsbaum bleiben unberuehrt) ..."
+  export GIT_INDEX_FILE="$TMP_DIR/oly-live-index"
+  rm -f "$GIT_INDEX_FILE"
+  git read-tree --empty
+  BLOB="$(git hash-object -w "$TMP_GZ")"
+  git update-index --add --cacheinfo 100644 "$BLOB" "data/online-saves/hetzner-live.sqlite.gz"
+  TREE="$(git write-tree)"
+  unset GIT_INDEX_FILE
+  rm -f "$TMP_GZ"
+fi
 # Bewusst ein ELTERNLOSER Einzel-Commit + Force-Push: der Branch "live-save" bleibt so
 # immer genau EIN Commit (~wenige MB) statt bei jedem Cron-Lauf zu wachsen → kein Repo-Muell.
-export GIT_INDEX_FILE=/tmp/oly-live-index
-rm -f "$GIT_INDEX_FILE"
-git read-tree --empty
-BLOB="$(git hash-object -w "$TMP_GZ")"
-git update-index --add --cacheinfo 100644 "$BLOB" "data/online-saves/hetzner-live.sqlite.gz"
-TREE="$(git write-tree)"
 COMMIT="$(printf 'chore(saves): live Hetzner save snapshot' | git commit-tree "$TREE")"
-unset GIT_INDEX_FILE
-rm -f "$TMP_GZ"
 
 echo "[4/4] Push nach GitHub (Branch $BRANCH) ..."
 if ! PUSH_AUSGABE="$(git push -f origin "$COMMIT:refs/heads/$BRANCH" 2>&1)"; then
@@ -115,6 +186,11 @@ if ! PUSH_AUSGABE="$(git push -f origin "$COMMIT:refs/heads/$BRANCH" 2>&1)"; the
   exit 1
 fi
 printf '%s\n' "$PUSH_AUSGABE"
+
+# Erst jetzt merken. Laesst sich die Datei nicht schreiben, wird beim naechsten Lauf eben wieder gepackt.
+{ mkdir -p "$(dirname "$STAND_DATEI")" && echo "$SUMME $TREE $JETZT" > "$STAND_DATEI"; } || echo "WARNUNG: $STAND_DATEI nicht schreibbar." >&2
+
+tagesfassung "$TREE" || echo "WARNUNG: Tagesfassung nicht abgelegt -- der naechste Lauf mit Push versucht es erneut." >&2
 
 echo ""
 echo "FERTIG — dein Live-Save liegt jetzt auf GitHub (Branch '$BRANCH')."

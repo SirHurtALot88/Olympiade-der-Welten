@@ -28,6 +28,10 @@ export const WORT_ZAEHLT = {
   fragtAbSpieltag: 3,
   /** Moral der Antworten und der groesste Abzug, solange ein schwaecher gewordener Spieler noch keine Antwort hat. */
   moralEhrlich: -1,
+  /** Je Stufe unter der passenden Rolle kraenkt es (Bescheidene nur halb). */
+  moralJeStufeTiefer: -4,
+  /** Je Stufe darueber freut es zunaechst, hoechstens `moralStern`. */
+  moralJeStufeHoeher: 2,
   moralStern: 3,
   strafeOhneAntwort: -3,
 } as const;

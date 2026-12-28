@@ -7,7 +7,7 @@ import type { GameState, KaderRolle } from "@/lib/data/olyDataTypes";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import type { EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog";
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
-import { altePromisedRole, nimmtTieferRolleGelassen, rollenInfo, rollenNameFuer, sollEinsaetze } from "@/lib/market/kaderrolle";
+import { altePromisedRole, KADERROLLEN, nimmtTieferRolleGelassen, rollenIndex, rollenInfo, rollenNameFuer, sollEinsaetze } from "@/lib/market/kaderrolle";
 import { erwarteteRolleImTeam } from "@/lib/contracts/tisch-vertragspunkte";
 import { ausfallTage, istAbgefallen, neueRollenZusage, rohStaerke, rollenSoll, ruhtGerade, WORT_ZAEHLT } from "@/lib/morale/wort-zaehlt";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
@@ -36,6 +36,13 @@ function staerkeWert(gameState: GameState, roh: number): string {
   return String(Math.round(staerkeSkalaFuer(gameState)?.relativ(roh) ?? roh));
 }
 
+/** Moral je nach Abstand zur passenden Rolle (Stufen tiefer; negativ = hoeher als seine Staerke hergibt). */
+export function rollenMoral(stufenTiefer: number, gelassen: boolean): number {
+  if (stufenTiefer < 0) return Math.min(WORT_ZAEHLT.moralStern, -stufenTiefer * WORT_ZAEHLT.moralJeStufeHoeher);
+  const punkte = (gelassen ? 0 : WORT_ZAEHLT.moralEhrlich) + stufenTiefer * WORT_ZAEHLT.moralJeStufeTiefer * (gelassen ? 0.5 : 1);
+  return Math.round(punkte);
+}
+
 function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
   const { gameState, teamId, spieltag, seasonId } = ctx;
   const gewertet = spieltag - 1;
@@ -57,39 +64,37 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
     const neuName = rollenNameFuer(rollenInfo(neu).name, player.gender);
     const neuSoll = sollEinsaetze(rollenInfo(neu).quote, frei);
     const gelassen = nimmtTieferRolleGelassen(player);
+    // Frei waehlbar: jede Rolle von der zugesagten abwaerts. Ohne Antwort und fuer die KI gilt die passende.
+    const optionen = KADERROLLEN.slice(rollenIndex(zusage.rolle)).map((info) => {
+      const name = rollenNameFuer(info.name, player.gender);
+      const tiefer = rollenIndex(info.key) - rollenIndex(neu);
+      const punkte = rollenMoral(tiefer, gelassen);
+      const passung = tiefer === 0 ? "passt zur heutigen Stärke" : tiefer < 0 ? "mehr als die heutige Stärke hergibt" : "weniger als die heutige Stärke hergibt";
+      return {
+        id: `rolle:${info.key}`,
+        label: name,
+        detail: `etwa ${sollEinsaetze(info.quote, frei)} Einsätze · ${passung}`,
+        folgen: [
+          { art: "rolle" as const, spielerId: player.id, wer: player.name, rolle: info.key, stern: tiefer < 0, satz: `Neue Rolle: ${name}` },
+          ...(punkte ? [{ art: "moral" as const, spielerIds: [player.id], punkte, wer: player.name }] : []),
+        ],
+      };
+    });
     return {
       spielerId: player.id,
       titel: `${player.name}: „Ich spiele kaum noch“`,
       text: [
         `„Ich spiele nicht mehr so viel, ist das richtig so?“, fragt ${player.name}. Zugesagt ist die Rolle ${altName}.`,
-        `Seit deiner Zusage ist ${player.name} deutlich schwächer geworden. Heute passt eher die Rolle ${neuName}. Was sagst du?`,
+        `Seit deiner Zusage ist ${player.name} deutlich schwächer geworden. Heute passt eher die Rolle ${neuName}. Welche Rolle gilt jetzt?`,
+        "Passt die Rolle, bleibt die Stimmung fast gleich. Zu niedrig kränkt. Zu hoch freut, muss aber mit Einsätzen gehalten werden.",
       ],
       kacheln: [
         { label: "Stärke damals", wert: staerkeWert(gameState, zusage.staerke ?? 0) },
         { label: "Stärke heute", wert: staerkeWert(gameState, rohStaerke(player)) },
         { label: "Einsätze", wert: `${gespielt} von ${soll}` },
       ],
-      optionen: [
-        {
-          id: "ehrlich",
-          label: "Du bist schwächer geworden",
-          detail: `Neue Rolle ${neuName}, etwa ${neuSoll} Einsätze je Saison. Die alte Zusage gilt nicht als gebrochen.`,
-          folgen: [
-            { art: "rolle", spielerId: player.id, wer: player.name, rolle: neu, stern: false, satz: `Neue Rolle: ${neuName}` },
-            ...(gelassen ? [] : [{ art: "moral" as const, spielerIds: [player.id], punkte: WORT_ZAEHLT.moralEhrlich, wer: player.name }]),
-          ],
-        },
-        {
-          id: "stern",
-          label: `Du bleibst mein ${altName}`,
-          detail: `Die Rolle bleibt, erwartet werden etwa ${soll} Einsätze. Ohne die wird es Ärger geben.`,
-          folgen: [
-            { art: "rolle", spielerId: player.id, wer: player.name, rolle: zusage.rolle, stern: true, satz: `Rolle bleibt: ${altName}` },
-            { art: "moral", spielerIds: [player.id], punkte: WORT_ZAEHLT.moralStern, wer: player.name },
-          ],
-        },
-      ],
-      standardOptionId: "ehrlich",
+      optionen,
+      standardOptionId: `rolle:${neu}`,
     };
   }
   return null;

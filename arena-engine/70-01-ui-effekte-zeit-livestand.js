@@ -1292,6 +1292,8 @@
     // </hash-aus>
     // ANZEIGE (05.12.): waehrend einer Buehnen-Zwischentafel startet kein neues Zentrums-Banner (es wuerde unter der Tafel durchscheinen).
     if(istBuehne(disc)&&buehneZwischenstand&&buehneT<buehneZwischenstand.bis)return;
+    // DUELL-TAFEL (28.12., 20-08): kein Banner ueber der Tafel; danach, falls noch aktuell.
+    if(!done&&kind!=="endstand"&&kind!=="verletzt"&&typeof dsTafelSteht==="function"&&dsTafelSteht()){ dsNachDuell(()=>callout(txt,caption,titel,seite,kind),false); return; }
     if(hudCallout(txt,caption,titel,seite,kind))return; // HUD-SYSTEM: Einblender statt Banner
     const banner=document.getElementById("bbugcallout");
     if(!banner)return;

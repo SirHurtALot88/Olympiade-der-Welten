@@ -124,3 +124,13 @@ describe("Fragezeichen-Werte", () => {
     expect(s.soll!.find((m) => m.name === "Angriffsschaden/Stärke")).toBeUndefined();
   });
 });
+
+describe("Englische Sonderauflage am Foto", () => {
+  it("nimmt den englischen Namen und Sprache Englisch", () => {
+    const k: KatalogLeicht = { namen: new Map([["IOC-EN001", { en: "Gemini Elf", de: "Elfenzwillinge" }]]), details: new Map([["IOC-EN001", { set: "x", kartentyp: "Effect Monster", attribut: "EARTH", monstertyp: "Spellcaster", stufe: 4, atk: 1900, def: 900 }]]) };
+    const s = sollMerkmale({ titel: "Yu-Gi-Oh! IOC-SE1 Gemini Elf Ultra Rare NM", ist: [], referenz, katalog: k, foto: { name: "Gemini Elf", englisch: true } });
+    const m = Object.fromEntries(s.soll!.map((q) => [q.name, q.werte]));
+    expect(m.Kartenname).toEqual(["Gemini Elf"]);
+    expect(m.Sprache).toEqual(["Englisch"]);
+  });
+});

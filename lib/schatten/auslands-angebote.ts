@@ -23,6 +23,7 @@
  * TRANSFERLISTE (22.12., `auslands-transferliste.ts`): wer als Mensch einen Spieler listet, bekommt dafuer Angebote, ohne diese Deckel,
  * an jedem Spieltagsabschluss bis zum Fenster zur Saisonmitte (hoechstens eines je Spieler und Saison).
  */
+import { klubHaeltVorerstFest } from "@/lib/contracts/erst-verlaengern";
 import { hoechstensKaufpreis, vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import { frischVerlaengertGrund, istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
@@ -50,6 +51,9 @@ import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from 
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
+import { auslandPreisGleichFuer } from "@/lib/resolve/ausland-preis-gleich";
+import { verkaeuferPreis } from "@/lib/market/angebot-preis";
+import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
 import { auslandsPreisFuer } from "@/lib/resolve/auslands-preis";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { schattenBremseFuer } from "@/lib/resolve/schatten-bremse";
@@ -197,13 +201,20 @@ function mwFunktion(gameState: GameState): (id: string) => number | undefined {
 }
 
 /** Stempel `auslandsMarktpreis`: `betrag` auf das Hoechstgebot begrenzt (echter Marktwert, Kaderluecke, Vertragslage); ohne die Regel unveraendert. */
-function begrenztesGebot(gameState: GameState, betrag: number, a: { mw: number; luecke?: number; lage: number }): number {
+function begrenztesGebot(gameState: GameState, betrag: number, a: { mw: number; luecke?: number; lage: number; stamm?: boolean }): number {
   if (!auslandsMarktpreisAktivFuer(gameState)) return betrag;
-  return Math.min(betrag, runde(auslandsHoechstgebot(a.mw, a.luecke ?? 0, a.lage)));
+  return Math.min(betrag, runde(auslandsHoechstgebot(a.mw, a.luecke ?? 0, a.lage, a.stamm)));
 }
 
 /** KI-Regel: ein Starter (Top 6 nach Marktwert) wird nur abgegeben, wenn sein Vertrag ausl\u00e4uft, die Kasse im Minus ist oder der Preis weit ueber dem Marktwert liegt. */
 export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag: RosterEntry): "annehmen" | "ablehnen" {
+  const urteil = kiUrteil(gameState, angebot, eintrag);
+  if (typeof urteil !== "number") return urteil;
+  return angebot.betrag >= urteil ? "annehmen" : "ablehnen";
+}
+
+/** Die KI-Regel hinter `kiAntwortAufAngebot`: sofort entschieden, oder der Betrag, ab dem sie annimmt. */
+function kiUrteil(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag: RosterEntry): "annehmen" | "ablehnen" | number {
   // KI_MARKT_LISTE: Obergrenze fuer Verkaeufe aus der Liste.
   if (!listenVerkaufFrei(gameState, angebot.teamId, eintrag.playerId)) return "ablehnen";
   // Eine KI verkauft für ein Menschen-Team keinen frisch Vertragslosen zum gedeckelten Preis.
@@ -212,11 +223,15 @@ export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngeb
   const kader = gameState.rosters.filter((r) => r.teamId === angebot.teamId).map((r) => mw(r.playerId) ?? 0).sort((a, b) => b - a);
   const rang = kader.filter((wert) => wert > angebot.mw).length + 1;
   const team = gameState.teams.find((t) => t.teamId === angebot.teamId);
+  // AUSLAND_PREIS_GLEICH: der Verkaeufer rechnet wie gegenueber einem Liga-Klub (Mindestkader, Aufschlag fuer Leistungstraeger).
+  const gleich = auslandPreisGleichFuer(gameState) === "neu" ? ligaForderung(gameState, angebot.teamId, eintrag, rang) : null;
+  if (gleich === "gesperrt") return "ablehnen";
   // Wer sonst abloesefrei ginge oder wen die Kasse braucht, wird immer abgegeben; alle anderen nur, wenn sich der Ersatz lohnt.
-  if (eintrag.contractLength <= 1 && angebot.fenster !== "wechsel") return "annehmen";
+  // ERST_VERLAENGERN: einen auslaufenden Leistungstraeger gibt der Klub vor seiner eigenen Entscheidung nicht unter Marktwert her.
+  if (eintrag.contractLength <= 1 && angebot.fenster !== "wechsel") return angebot.betrag < angebot.mw && klubHaeltVorerstFest(gameState, angebot.teamId, eintrag, rang) ? "ablehnen" : "annehmen";
   if ((team?.cash ?? 0) < 0) return "annehmen";
   if (!kiErsatzLohnt(gameState, angebot.teamId, angebot.playerId, angebot.betrag)) return "ablehnen";
-  if (rang > 6) return "annehmen";
+  if (rang > 6 && gleich == null) return "annehmen";
   const basis = (angebot.preisRegel === "neu" ? auslandsKiAnnahmeSchwelle(angebot.mw, vkWegAktivFuer(gameState)) : 1.4 * angebot.mw) * vertragsLageFaktor(gameState, eintrag);
   // VERKAEUFER_WICHTIGKEIT: auch gegen das Ausland haelt der Klub wichtige Spieler fester, gedeckelt, damit ein hohes (nachgelegtes) Gebot sie noch bekommt.
   const faktor = verkaeuferWichtigkeitAktivFuer(gameState) && !istGelistet(gameState, angebot.teamId, eintrag.id) ? (wichtigkeitFuer(gameState, { verkaeuferTeamId: angebot.teamId, playerId: eintrag.playerId, willAbgeben: istFreigegeben(gameState, eintrag) })?.faktor ?? 1) : 1;
@@ -224,7 +239,53 @@ export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngeb
   // KI_MARKT_LISTE: wer selbst anbietet, verlangt auch vom Ausland hoechstens seinen Preis (abzueglich der Abwaegung).
   const preisschild = ausgeschriebenerPreis(gameState, angebot.teamId, eintrag.playerId);
   if (preisschild != null && kiMarktListeAktivFuer(gameState)) schwelle = Math.min(schwelle, listenAnnahmeAb(gameState, angebot.teamId, eintrag.playerId, preisschild));
-  return angebot.betrag >= schwelle ? "annehmen" : "ablehnen";
+  // Nie leichter zu haben als bisher, mit der Regel aber auch nie billiger als in der Liga; ueber die Obergrenze verlangt keiner.
+  if (gleich != null) schwelle = begrenzeForderung(gameState, Math.max(schwelle, gleich), angebot.mw);
+  return schwelle;
+}
+
+/**
+ * AUSLAND_PREIS_GLEICH: was derselbe Klub fuer diesen Spieler von einem Liga-Klub verlangt (`verkaeuferPreis`, eine Preisrechnung).
+ * `"gesperrt"` = in der Liga gaebe er ihn auch nicht her (Mindestkader, Sperre). `null` = kein Aufschlag: ueberzaehlig, gelistet,
+ * zur Abgabe freigegeben oder weder Stammkraft noch unter den besten sechs.
+ */
+function ligaForderung(gameState: GameState, teamId: string, eintrag: RosterEntry, rang: number): number | "gesperrt" | null {
+  const preis = verkaeuferPreis(gameState, teamId, eintrag.playerId, null, null, null, false, verkaeuferWichtigkeitAktivFuer(gameState));
+  if (!preis.ok) return preis.grund === "vertrag_endet" || preis.grund === "kein_preis" ? null : "gesperrt";
+  if (istGelistet(gameState, teamId, eintrag.id) || istFreigegeben(gameState, eintrag)) return null;
+  return istStammStufe(rang, preis.wichtigkeit?.stufe) ? preis.richtpreis : null;
+}
+
+function istStammStufe(rang: number, stufe: string | undefined): boolean {
+  return rang <= 6 || stufe === "leistungstraeger" || stufe === "stamm";
+}
+
+const stammSicht = new WeakMap<GameState, Map<string, boolean>>();
+
+/** Stammspieler bei uns (Stempel `auslandPreisGleich`): Stammkraft, Leistungstraeger oder unter den besten sechs; nicht gelistet, nicht freigegeben. */
+function istStammBeiUns(gameState: GameState, playerId: string): boolean {
+  if (auslandPreisGleichFuer(gameState) !== "neu") return false;
+  let sicht = stammSicht.get(gameState);
+  if (!sicht) stammSicht.set(gameState, (sicht = new Map()));
+  let stamm = sicht.get(playerId);
+  if (stamm === undefined) {
+    const eintrag = gameState.rosters.find((r) => r.playerId === playerId);
+    if (!eintrag || istGelistet(gameState, eintrag.teamId, eintrag.id) || istFreigegeben(gameState, eintrag)) stamm = false;
+    else {
+      const mw = mwFunktion(gameState);
+      const eigen = mw(playerId) ?? 0;
+      const rang = gameState.rosters.filter((r) => r.teamId === eintrag.teamId && (mw(r.playerId) ?? 0) > eigen).length + 1;
+      stamm = istStammStufe(rang, verkaeuferWichtigkeitAktivFuer(gameState) ? wichtigkeitFuer(gameState, { verkaeuferTeamId: eintrag.teamId, playerId })?.stufe : undefined);
+    }
+    sicht.set(playerId, stamm);
+  }
+  return stamm;
+}
+
+/** Braucht dieser Klub den Stammspieler (er kaeme in seine besten sechs)? Nur dann gilt das hoehere Hoechstgebot. Die Kasse prueft `pruefeKauf`. */
+function stammGebot(gameState: GameState, klub: SchattenTeam | undefined, playerId: string, mw: number, mwVon: (id: string) => number | undefined = mwFunktion(gameState)): boolean {
+  if (!klub || !istStammBeiUns(gameState, playerId)) return false;
+  return lueckenNutzen(klub.spieler.map((v) => mwVon(v.p) ?? 0), mw) > 0;
 }
 
 type KlubKontext = {
@@ -323,7 +384,7 @@ function klubSchaetzung(e: KlubKontext): { betrag: number; luecke?: number; brei
   }
   // NORMALPREIS: laeuft der Vertrag aus, zahlt auch das Ausland nur, was die Vertragslage hergibt.
   if (e.lage < 1) betrag = runde(betrag * e.lage);
-  return { betrag: begrenztesGebot(e.gameState, betrag, { mw: e.echtMw, luecke, lage: e.lage }), luecke, breite };
+  return { betrag: begrenztesGebot(e.gameState, betrag, { mw: e.echtMw, luecke, lage: e.lage, stamm: stammGebot(e.gameState, e.team, e.spielerId, e.echtMw, e.mwVon) }), luecke, breite };
 }
 
 /**
@@ -569,7 +630,7 @@ function bedarfsAngebote(gameState: GameState, welle: readonly AuslandsAngebotRe
       const boden = runde(gesehen * regeln.preisBodenMw);
       if (boden > betrag && passt(boden).ok) betrag = boden;
       const lage = vertragsLageFaktor(gameState, eintrag);
-      betrag = begrenztesGebot(gameState, runde(betrag * lage), { mw, luecke, lage });
+      betrag = begrenztesGebot(gameState, runde(betrag * lage), { mw, luecke, lage, stamm: stammGebot(gameState, team, spielerId, mw, mwVon) });
       if (!(betrag > 0)) return false;
       const angebot = baueAngebot({ gameState, fenster, eintrag, mw, kaeuferId: team.id, betrag, vk, restgehalt: runde(vkEintrag?.buyoutCost ?? 0), luecke, gehalt, vertragsEnde: saison + laufzeitFuerKlub(rng, { spielerId, kader: team.spieler, saison, mw: (id) => mwVon(id) ?? 0 }), bedarf });
       neu.push(angebot);
@@ -898,8 +959,15 @@ function nachgelegtesGebot(gameState: GameState, angebot: AuslandsAngebotRecord)
   const runden = angebot.nachgebote ?? 0;
   if (runden >= regeln.nachlegenMax) return null;
   const eintrag = gameState.rosters.find((r) => r.id === angebot.activePlayerId);
+  const stamm = stammGebot(gameState, gameState.schattenWelt?.teams.find((t) => t.id === angebot.kaeuferId), angebot.playerId, angebot.mw);
+  let wunsch = runde(angebot.betrag * (1 + regeln.nachlegenSchritt));
+  // STAMMSPIELER: wer ihn braucht und den Preis hoert, legt gleich auf die Forderung der KI (nie mehr als noetig; ueber dem Hoechstgebot bleibt es beim Schritt).
+  if (stamm && eintrag && !entscheidetMensch(gameState, angebot.teamId)) {
+    const forderung = kiUrteil(gameState, angebot, eintrag);
+    if (typeof forderung === "number") wunsch = Math.max(wunsch, Math.ceil(forderung * 100) / 100);
+  }
   // Auch nachgelegt wird nie über den Deckel fürs frische Schnäppchen (sonst holt zweimal Ablehnen den Gewinn doch).
-  const betrag = hoechstensKaufpreis(gameState, angebot.teamId, angebot.playerId, begrenztesGebot(gameState, runde(angebot.betrag * (1 + regeln.nachlegenSchritt)), { mw: angebot.mw, luecke: angebot.luecke, lage: eintrag ? vertragsLageFaktor(gameState, eintrag) : 1 }));
+  const betrag = hoechstensKaufpreis(gameState, angebot.teamId, angebot.playerId, begrenztesGebot(gameState, wunsch, { mw: angebot.mw, luecke: angebot.luecke, lage: eintrag ? vertragsLageFaktor(gameState, eintrag) : 1, stamm }));
   // Am Hoechstgebot angekommen: es gibt nichts nachzulegen.
   if (!(betrag > angebot.betrag)) return null;
   const hoeher: AuslandsAngebotRecord = { ...angebot, betrag, nachgebote: runden + 1 };
@@ -1008,7 +1076,7 @@ function gegenGrenze(gameState: GameState, angebot: AuslandsAngebotRecord): numb
     gameState,
     angebot.teamId,
     angebot.playerId,
-    begrenztesGebot(gameState, runde(angebot.betrag * (1 + anteil)), { mw: angebot.mw, luecke: angebot.luecke, lage: eintrag ? vertragsLageFaktor(gameState, eintrag) : 1 }),
+    begrenztesGebot(gameState, runde(angebot.betrag * (1 + anteil)), { mw: angebot.mw, luecke: angebot.luecke, lage: eintrag ? vertragsLageFaktor(gameState, eintrag) : 1, stamm: stammGebot(gameState, gameState.schattenWelt?.teams.find((t) => t.id === angebot.kaeuferId), angebot.playerId, angebot.mw) }),
   );
   if (!(wunsch > angebot.betrag)) return angebot.betrag;
   // Reicht die Kasse dafuer nicht, sucht er darunter, in Schritten.

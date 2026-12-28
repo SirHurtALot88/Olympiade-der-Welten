@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { speichereKleineAenderung } from "@/lib/persistence/kleines-speichern";
 import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
@@ -109,7 +110,8 @@ export async function POST(request: Request) {
     if (sperrgrund) {
       return NextResponse.json({ success: false, code: SCHREIBSPERRE_CODE, error: sperrgrund, message: sperrgrund }, { status: 409 });
     }
-    const gespeichert = persistence.saveSingleplayerState(saveId, next);
+    // Nur Merkliste: kleines Speichern; alles andere wie bisher der ganze Stand.
+    const gespeichert = speichereKleineAenderung(persistence, saveId, next);
     return NextResponse.json({ success: true, saveVersion: gespeichert.gameState.saveVersion, vorherigeVersion });
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);

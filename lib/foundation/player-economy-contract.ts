@@ -1,4 +1,5 @@
 import type { ContractYearSalary, Player, PlayerGeneratorAttributes } from "@/lib/data/olyDataTypes";
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { loadPlayerFormulaSources } from "@/lib/player-formulas/formula-source-loader";
 import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
 import {
@@ -281,13 +282,24 @@ export function spielerWirtschaftGemerkt(player: EconomyPlayer): Readonly<Player
   return vertrag;
 }
 
-export function resolvePlayerEconomyContract(input: {
+type VertragsEingabe = {
   playerId?: string | null;
   player?: EconomyPlayer | null;
   rosterEntry?: EconomyRosterEntry | null;
   baseMarketValueOverride?: number | null;
   salaryMarketValueOverride?: number | null;
-}): PlayerEconomyContract {
+};
+
+export function resolvePlayerEconomyContract(input: VertragsEingabe): PlayerEconomyContract {
+  // TEMPO (28.12.): in einem Merker-Block (Buchung) je Spieler- und Vertragsobjekt nur einmal rechnen; außerhalb wie bisher.
+  const { player, playerId, baseMarketValueOverride, salaryMarketValueOverride } = input;
+  if (!player || (playerId != null && playerId !== player.id) || baseMarketValueOverride != null || salaryMarketValueOverride != null) {
+    return rechnePlayerEconomyContract(input);
+  }
+  return { ...gemerktJe("spieler-vertrag", player, input.rosterEntry ?? null, () => rechnePlayerEconomyContract(input)) };
+}
+
+function rechnePlayerEconomyContract(input: VertragsEingabe): PlayerEconomyContract {
   const player = input.player ?? null;
   const rosterEntry = input.rosterEntry ?? null;
   const playerId = input.playerId ?? player?.id ?? null;

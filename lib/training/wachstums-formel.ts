@@ -42,6 +42,11 @@ export const WACHSTUMS_FORMEL = {
   tempoStaerke: 5,
   /** Ausserhalb unserer Kader: Training eines Auslandsklubs (Punkte je Saison) und Zufall (Standardabweichung). */
   welt: { training: 7.5, streuung: 2 },
+  /**
+   * Stempel `auslandEntwicklung` (28.12.): Training eines Auslandsklubs, geeicht am Kader (5-Saisons-Lauf: Kader bekommen je Einheit Alter x Potenzial rund 13 bis 16 Punkte
+   * aus Sockel, Training und Leistung; mit dem Grundabbau des Kaders bringt 6 gleich alte, gleich begabte Spieler auf denselben Schnitt). Ersetzt `welt.training`, wenn die Regel `neu` ist.
+   */
+  trainingAuslandGleich: 6,
 };
 
 /** Altersfaktor, stueckweise linear, mal Lerntempo. */

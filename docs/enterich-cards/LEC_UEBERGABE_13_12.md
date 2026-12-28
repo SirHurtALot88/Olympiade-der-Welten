@@ -8,10 +8,10 @@ Olympiade-Themen gehören nicht in die LEC-Sitzung.
 - App `https://leccards.duckdns.org` (Login mit Passwort, das hat Chris; nie speichern, Cookie-Datei nach Gebrauch löschen).
   Health: `/api/health` (Feld `version` = kurzer Commit). Deploy: Merge auf `main` → GitHub-Workflow `lec-image.yml` baut das Image →
   Server zieht es (zusammen etwa 10 bis 15 Minuten).
-- PR-Ablauf: Branch, Push, `gh api …/pulls` als Entwurf, warten bis CI-Jobs `lec` und `weiche` grün, `…/pulls/N/ccr/ready_for_review`,
-  warten bis keine Prüfung mehr läuft, Squash-Merge mit `sha`, Branch auf `origin/main` zurücksetzen.
-- **Die CI (`lec`) baut nicht.** Vor jedem PR selbst `cd apps/LEC && npm run build` laufen lassen (Client-Komponenten dürfen keine
-  Server-Module wie `oauth.ts`/`node:crypto` importieren; das brach einmal den Image-Bau).
+- PR-Ablauf (seit 28.12.2026, `docs/enterich-cards/CI_SCHNELL.md`): vor dem Push `bash apps/LEC/scripts/schnell-pruefen.sh`
+  (Typen + betroffene Tests, ca. 25 s). PR nur mit Dateien unter `apps/LEC/` bzw. `docs/enterich-cards/` (gemischt = rot),
+  als Entwurf anlegen, sofort `…/pulls/N/ccr/ready_for_review` und `…/pulls/N/ccr/auto_merge` (`-X PUT -f merge_method=squash`)
+  setzen, nicht pollen. Geprüft wird in EINEM Job `test-and-smoke` (`lec-ci.yml`: Typen, alle Tests, Build, Rauchtest).
 - Tests: `cd apps/LEC && npx vitest run --pool=forks --maxWorkers=2` (Stand: 1411 grün), `npx tsc --noEmit -p .`.
 - In Agenten-Aufträgen die Wörter „Konzept“ und „Mockup“ meiden (Hook „Vision-Wächter“).
 

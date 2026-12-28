@@ -153,14 +153,16 @@ export function baueKartenInhalt(input: {
   if (karte.art === "brief") {
     const eintrag = ereignisEintraege(gameState).find((e) => e.id === item.targetParams.eintragId);
     if (!eintrag) return null;
-    const optionen = gemischteOptionen(eintrag.id, eintrag.optionen ?? []);
+    // Eine Rollenwahl hat bis zu sechs Antworten: die gehoert ins Postfach, nicht auf vier Knoepfe einer Karte.
+    const rollenWahl = eintrag.katalogNr === "S90";
+    const optionen = rollenWahl ? [] : gemischteOptionen(eintrag.id, eintrag.optionen ?? []);
     return {
       karte,
       kategorie,
       titel: eintrag.titel,
       satz: textVorDerWahl((eintrag.text ?? []).join(" ")),
       bild: frei(spielerBild(gameState, karte.playerId)) ?? frei(teamBild(gameState, teamId)) ?? zeichen(karte.bereich === "mannschaft" ? "K" : "V"),
-      aktionen: optionen.slice(0, 4).map((option) => {
+      aktionen: rollenWahl ? [{ id: "ansehen", label: "Rolle wählen", art: "postfach" as const, item }] : optionen.slice(0, 4).map((option) => {
         const marken = markenVorDerWahl(wirkungFuer(gameState, eintrag, option)).map((m) => m.text);
         const bezahlbar = istBezahlbar(gameState, teamId, option);
         return {
