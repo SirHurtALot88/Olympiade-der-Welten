@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
+import { mitVerzichtStand } from "@/lib/market/verzicht-stand";
 import { aufloesungMitVerzicht, verzichtFuer } from "@/lib/market/aufloesung-verzicht";
 import { acceptContractDissolution, buildContractDissolutionOffers, declineContractDissolution } from "@/lib/morale/contract-dissolution-service";
 import { stempleAufloesungOhneMarktwertNeuesSpiel } from "@/lib/resolve/aufloesung-ohne-marktwert";
@@ -26,7 +28,8 @@ function spielstand({ moral, einsaetze = 10, bindung = 0, kasse = 100, angebot, 
       ...(abgelehnt ? { contractDissolutions: [{ seasonId: "season-1", teamId: "T1", playerId: "p1", decision: "declined" }] } : {}),
     },
     matchdayState: { matchdayId: "md-10" },
-    playerFormState: [{ playerId: "p1", lastSeasonId: "season-1", appearances: einsaetze }],
+    // `appearances` zaehlt die ganze Laufbahn und darf keine Rolle spielen; die Saison steht im Verlauf.
+    playerFormState: [{ playerId: "p1", lastSeasonId: "season-1", appearances: 200, verlauf: MD.map((m, i) => (i < einsaetze ? { m, f: 50, e: 1 } : { m, f: 50 })) }],
     playerMoraleState: [{ playerId: "p1", teamId: "T1", morale: moral, reasons: [] }],
     teams: [{ teamId: "T1", shortCode: "T1", name: "T1", cash: kasse }],
     teamIdentities: [],
@@ -64,8 +67,8 @@ describe("Aufloesen mit Verzicht", () => {
     expect(kosten(spielstand({ moral: 75, bindung: 50 })).verzicht).toMatchObject({ lage: "zufrieden", betrag: 0 });
   });
 
-  it("mag den Klub und ist unzufrieden oder spielt kaum: er kommt entgegen", () => {
-    for (const lage of [{ moral: 30, bindung: 50 }, { moral: 55, einsaetze: 1, bindung: 50 }]) {
+  it("mag den Klub und ist unzufrieden: er kommt entgegen", () => {
+    for (const lage of [{ moral: 30, bindung: 50 }, { moral: 40, einsaetze: 1, bindung: 50 }]) {
       const k = kosten(spielstand(lage));
       expect(k.verzicht?.lage).toBe("mag_klub");
       expect(k.verzicht!.betrag).toBeGreaterThan(0);
@@ -120,5 +123,36 @@ describe("Aufloesen mit Verzicht", () => {
     const gs = spielstand({ moral: 30, bindung: 50 });
     const nein = declineContractDissolution({ gameState: gs, offer: angebote(30, 50)[0]!, seasonId: "season-1", saveId: "s", decidedAt: "2026-12-28T00:00:00.000Z" });
     expect(nein.playerMoraleState![0]!.morale).toBe(25);
+  });
+
+  it("zufrieden auf der Bank verzichtet nicht, und 'kaum' zaehlt erst ab der halben Saison", () => {
+    for (const moral of [50, 75]) expect(kosten(spielstand({ moral, einsaetze: 0, angebot: 20 })).verzicht!.betrag).toBe(0);
+    const frueh = spielstand({ moral: 20, einsaetze: 0, angebot: 20 });
+    const vierSpieltage = { ...frueh, seasonState: { ...frueh.seasonState, matchdayResults: frueh.seasonState.matchdayResults!.slice(0, 4) } } as GameState;
+    expect(kosten(vierSpieltage).verzicht!.betrag).toBe(0);
+  });
+
+  it("Ablehnen kostet 5 statt 20, wenn er den Klub mag, auch wenn ein anderer Klub wartet", () => {
+    const gs = spielstand({ moral: 20, einsaetze: 0, bindung: 50, angebot: 20 });
+    const [angebot] = buildContractDissolutionOffers({ gameState: gs, teamId: "T1", seasonId: "season-1", saveId: "s", moraleByPlayerId: { p1: 20 } });
+    expect(angebot).toMatchObject({ ablehnAbzug: 5 });
+  });
+
+  it("im Browser gilt die Antwort des Servers, der Server rechnet selbst", () => {
+    const voll = spielstand({ moral: 20, einsaetze: 0, angebot: 20 });
+    const manuell = { ...voll, seasonState: { ...voll.seasonState, teamControlSettings: { T1: { controlMode: "manual", ownerId: "u" } } } } as unknown as GameState;
+    const ausgeliefert = mitVerzichtStand({ ...manuell, seasonState: { ...manuell.seasonState, auslandsAngebotListe: [] } } as GameState, manuell, "u");
+    expect(kosten(ausgeliefert).verzicht!.betrag).toBe(0); // Server: ohne Angebot kein Verzicht
+    const buchung = aufloesungMitVerzicht(manuell, manuell.rosters[0]!)!;
+    vi.stubGlobal("window", {});
+    try {
+      // Ohne mitgegebene Moral, wie Vorschau und Vormerkung: Browser und Buchung nennen denselben Betrag.
+      expect(aufloesungMitVerzicht(ausgeliefert, ausgeliefert.rosters[0]!)!.abfindung).toBe(buchung.abfindung);
+      expect(buchung.verzicht!.betrag).toBeGreaterThan(0);
+      expect(buildContractDissolutionOffers({ gameState: ausgeliefert, teamId: "T1", seasonId: "season-1", saveId: "s", moraleByPlayerId: { p1: 20 } })).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect("verzichtStand" in uebernehmeServerKassen(ausgeliefert, manuell, "u").seasonState).toBe(false);
   });
 });

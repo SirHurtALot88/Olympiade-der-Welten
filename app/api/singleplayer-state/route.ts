@@ -59,6 +59,7 @@ import { istKoopSchreibkonflikt } from "@/lib/persistence/koop-schreibkonflikt";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { SCHREIBSPERRE_CODE, schreibsperreGrund } from "@/lib/persistence/schreibsperre";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
+import { mitVerzichtStand } from "@/lib/market/verzicht-stand";
 import { angeboteStandFuerBrowser, uebernehmeServerAngebotsWerte } from "@/lib/market/angebote-sicht";
 import { nebelKasseFuerBrowser, nebelKasseSaisonKonflikt, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 import { foundationBrowserGameStateJson, foundationBrowserStandAntwort } from "@/lib/persistence/foundation-browser-state-cache";
@@ -376,9 +377,14 @@ function loadSqliteResponse(
       // Ausruestung: fremde Lager, Ruhm und die Saat verlassen den Server nicht (lib/ausruestung/ausruestung-sicht.ts).
       // Nebel-Kasse (07.12.): fremde Kassen der laufenden Saison verlassen den Server nur als Stufe (lib/finance/nebel-kasse-filter.ts).
       // Marktwert: nur die Anzeige dieses Betrachters, nie das verdeckte Buch (lib/marktwert/marktwert-sicht.ts).
-      gameState: marktwertFuerBrowser(
+      gameState: mitVerzichtStand(
+        marktwertFuerBrowser(
+          gameState,
+          nebelKasseFuerBrowser(spielstandFuerBrowser(angeboteStandFuerBrowser(gameState), ownerId), ownerId, ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null),
+          ownerId,
+          ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
+        ),
         gameState,
-        nebelKasseFuerBrowser(spielstandFuerBrowser(angeboteStandFuerBrowser(gameState), ownerId), ownerId, ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null),
         ownerId,
         ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
       ),

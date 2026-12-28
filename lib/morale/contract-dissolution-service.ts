@@ -30,7 +30,7 @@ import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameState, Player, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
-import { aufloesungMitVerzicht, VERZICHT_ZAHLEN, verzichtAktiv } from "@/lib/market/aufloesung-verzicht";
+import { aufloesungMitVerzicht, VERZICHT_ZAHLEN, verzichtAktiv, verzichtFuer } from "@/lib/market/aufloesung-verzicht";
 import { DISSOLUTION_MORALE_THRESHOLD, resolveDissolutionWaiverShare } from "@/lib/morale/aufloesung-verzicht-anteil";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
@@ -263,7 +263,7 @@ function verzichtAngebot(gameState: GameState, player: Player, rosterEntry: Rost
     inRaten: !aufloesungKasseReicht(gameState, teamId, kosten.abfindung),
     jahre: kosten.zahlJahre,
     verzichtSatz: verzicht.satz,
-    ...(verzicht.lage === "mag_klub" ? { ablehnAbzug: VERZICHT_ZAHLEN.ablehnAbzugMagKlub } : {}),
+    ...(verzichtFuer(gameState, teamId, player.id, { moral: morale }).magKlub ? { ablehnAbzug: VERZICHT_ZAHLEN.ablehnAbzugMagKlub } : {}),
   };
 }
 

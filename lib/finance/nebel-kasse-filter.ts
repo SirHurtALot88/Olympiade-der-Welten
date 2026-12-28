@@ -256,8 +256,10 @@ export function uebernehmeServerKassen<T extends GameState>(
 function mitServerKlubPlan<T extends GameState>(vomClient: T, vomServer: GameState): T {
   const server = vomServer.seasonState.klubPlan;
   const nachfassen = vomServer.seasonState.kiNachfassen;
-  if (vomClient.seasonState.klubPlan === server && vomClient.seasonState.kiNachfassen === nachfassen) return vomClient;
-  const { klubPlan: _client, kiNachfassen: _clientNachfassen, ...rest } = vomClient.seasonState;
+  // `verzichtStand` ist nur Anzeige fuer den Browser (lib/market/verzicht-stand.ts) und wird nie gespeichert.
+  const stand = "verzichtStand" in vomClient.seasonState;
+  if (vomClient.seasonState.klubPlan === server && vomClient.seasonState.kiNachfassen === nachfassen && !stand) return vomClient;
+  const { klubPlan: _client, kiNachfassen: _clientNachfassen, verzichtStand: _stand, ...rest } = vomClient.seasonState as typeof vomClient.seasonState & { verzichtStand?: unknown };
   return { ...vomClient, seasonState: { ...rest, ...(server !== undefined ? { klubPlan: server } : {}), ...(nachfassen !== undefined ? { kiNachfassen: nachfassen } : {}) } };
 }
 

@@ -84,7 +84,7 @@ export type AufloesungVorschau = {
   /** Pflichtkader des Spielstands (Warnung im Dialog, keine Sperre). */
   kaderMin?: number;
   /** Teil `verzicht`: was er erlaesst (`jahre` zeigt den Standard, `abfindung` ist danach) und seine Antwort, auch wenn er nichts erlaesst. */
-  verzicht?: { betrag: number; standard: number; satz: string; lage: import("@/lib/market/aufloesung-verzicht").VerzichtLage };
+  verzicht?: { betrag: number; standard: number; satz: string; lage: import("@/lib/market/aufloesung-verzicht").VerzichtLage; er: string };
 };
 
 export type TransfermarktSellPreview = {

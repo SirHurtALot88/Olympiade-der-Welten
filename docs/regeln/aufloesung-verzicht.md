@@ -7,14 +7,16 @@ Eine Funktion: `aufloesungMitVerzicht` (`lib/market/aufloesung-verzicht.ts`). Vo
 
 | Lage | Bedingung | Verzicht |
 |---|---|---|
-| mag den Klub | Klub-Verhältnis ab 12, oder LOY ab 63 nach einer Saison ohne Groll; dazu Moral unter 45 oder Einsätze unter 25 % | Anteil nach Moral und Charakter (15 bis 75 %, `resolveDissolutionWaiverShare`) |
-| will spielen, neuer Klub wartet | spielt kaum und (EHR ab 55, höchstens 23 Jahre oder Moral unter 45); ein Klub will ihn und er würde Ja sagen | derselbe Anteil, je Spielzeit höchstens das Gehalt beim neuen Klub |
-| sauer | Moral unter 45, mag den Klub nicht | nichts |
-| zufrieden | Moral ab 60 und spielt | nichts, er will nicht weg |
+| zufrieden | Moral ab 60, auch auf der Bank | nichts, er will nicht weg |
+| will spielen, neuer Klub wartet | Moral unter 45 **und** unter 25 % Einsätze, erst ab der halben Saison (mindestens 5 Spieltage); ein Klub will ihn und er würde Ja sagen | Anteil nach Moral und Charakter (15 bis 75 %, `resolveDissolutionWaiverShare`), je Spielzeit höchstens das Gehalt beim neuen Klub |
+| mag den Klub | Moral unter 45; Klub-Verhältnis ab 12, oder LOY ab 63 nach einer Saison ohne Groll | derselbe Anteil |
+| sauer | Moral unter 45, mag den Klub nicht, kein Klub wartet | nichts |
 
-Ein verletzter Spieler zählt nicht als „spielt kaum“. Wessen Angebot abgelehnt wurde, der verzichtet in derselben Saison auf nichts.
+Einsätze zählen nur aus dieser Saison (`einsaetzeDieserSaison`, Formverlauf), nie der Laufbahn-Zähler `appearances`. Ein verletzter Spieler zählt nicht als „spielt kaum“. Wessen Angebot abgelehnt wurde, der verzichtet in derselben Saison auf nichts.
 
-Ein neuer Klub wird nie erfunden: offenes Auslandsangebot, Vorvertrag, lebendes Angebot, KI-Gebot oder ein Wunsch im Klub-Plan, den der Klub jetzt zahlen kann.
+Ein neuer Klub wird nie erfunden: offenes Auslandsangebot, Vorvertrag, lebendes Angebot, KI-Gebot oder ein Wunsch im Klub-Plan, den der Klub jetzt zahlen kann. Klubs aus Klub-Plan und KI-Geboten werden nicht beim Namen genannt.
+
+Der Browser kennt den Klub-Plan nicht: der Server legt die Antworten für die geführten Teams in den ausgelieferten Stand (`lib/market/verzicht-stand.ts`), gespeichert wird das nie.
 
 ## Spielerwunsch
 Mit der Regel bietet nur an, wer auch nachlässt (auch über Moral 34). Wer nur sauer ist, macht kein Angebot. Ablehnen kostet 5 Moral, wenn er den Klub mag, sonst 20 wie bisher.
