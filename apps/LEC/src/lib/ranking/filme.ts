@@ -109,7 +109,7 @@ export const GENRE_NAMEN: Record<number, string> = {
   53: "Thriller", 10752: "Krieg", 37: "Western", 10759: "Action", 10765: "Science-Fiction", 10768: "Krieg",
 };
 
-export type FilmTipp = { tmdb: number; typ: "f" | "s"; imdb: string; t: string; y: number | null; g: string[]; va: number; vc: number; nf: boolean; prime: boolean; rtl: boolean; rt: number | null; txt: string };
+export type FilmTipp = { tmdb: number; typ: "f" | "s"; imdb: string; t: string; y: number | null; g: string[]; va: number; vc: number; nf: boolean; prime: boolean; rtl: boolean; rt: number | null; txt: string; kw?: number[] };
 type Kandidat = { id: number; title?: string; name?: string; release_date?: string; first_air_date?: string; genre_ids?: number[]; vote_average?: number; vote_count?: number; overview?: string };
 
 const norm = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "");
@@ -164,6 +164,7 @@ export async function tippsHolen(gesehen: { id: string; t: string; y: number | n
         tmdb: e.c.id, typ: e.typ, imdb: ext.imdb_id, t: e.c.title ?? e.c.name ?? "", y: Number((e.c.release_date ?? e.c.first_air_date ?? "").slice(0, 4)) || null,
         g: [...new Set((e.c.genre_ids ?? []).map((i) => GENRE_NAMEN[i]).filter(Boolean))], va: e.c.vote_average ?? 0, vc: e.c.vote_count ?? 0,
         nf: e.nf, prime: e.prime, rtl: e.rtl, rt: null, txt: (e.c.overview ?? "").slice(0, 280),
+        kw: await kwHolen(e.c.id, e.typ, z).catch(() => []),
       });
     } catch {
       /* IMDb-Nummer fehlt: Titel bleibt draußen */
@@ -184,15 +185,57 @@ export async function tippsHolen(gesehen: { id: string; t: string; y: number | n
   return tipps;
 }
 
+export const TAGS_PFAD = "cache/filme-tags";
+export type TagsCache = { stand: string | null; tags: Record<string, number[]>; namen: Record<string, string> };
+
+/** TMDB-Schlagwörter (englisch, z. B. „slasher“, „remake“, „found footage“) eines Titels: Nummern. */
+async function kwHolen(tmdbId: number, typ: "f" | "s", z: { q: string; h: Record<string, string> }, namen?: Map<number, string>): Promise<number[]> {
+  const j = (await json(`https://api.themoviedb.org/3/${typ === "s" ? "tv" : "movie"}/${tmdbId}/keywords?${z.q.slice(1)}`, z.h)) as { keywords?: { id: number; name: string }[]; results?: { id: number; name: string }[] };
+  const l = j.keywords ?? j.results ?? [];
+  for (const x of l) namen?.set(x.id, x.name);
+  return l.map((x) => x.id);
+}
+
+/** Schlagwörter für alle Titel mit Noten (zuerst) und die offene Watchlist, höchstens 100 pro Lauf (zwei Abrufe je Titel). Namen nur für Nummern, die mindestens 3-mal vorkommen. */
+async function tagsAktualisieren(prisma: PrismaClient, jetzt: Date, k: { tmdb: string }): Promise<number> {
+  if (!k.tmdb) return 0;
+  const z = tmdbZugang(k.tmdb);
+  const cur = ((await getDoc(prisma, TAGS_PFAD))?.data ?? {}) as unknown as Partial<TagsCache>;
+  const tags: Record<string, number[]> = { ...(cur.tags ?? {}) };
+  const alle = await alleFilme(prisma);
+  const offen = alle.filter((f) => !(f.id in tags)).sort((a, b) => Number(istGesehen(b)) - Number(istGesehen(a)));
+  const namen = new Map<number, string>(Object.entries(cur.namen ?? {}).map(([i, n]) => [Number(i), n]));
+  let n = 0;
+  for (const f of offen.slice(0, 100)) {
+    try {
+      const fd = (await json(`https://api.themoviedb.org/3/find/${f.id}?external_source=imdb_id${z.q}`, z.h)) as { movie_results?: { id: number }[]; tv_results?: { id: number }[] };
+      const t = f.typ === "s" ? (fd.tv_results?.[0] ? { id: fd.tv_results[0].id, typ: "s" as const } : fd.movie_results?.[0] ? { id: fd.movie_results[0].id, typ: "f" as const } : null) : fd.movie_results?.[0] ? { id: fd.movie_results[0].id, typ: "f" as const } : fd.tv_results?.[0] ? { id: fd.tv_results[0].id, typ: "s" as const } : null;
+      tags[f.id] = t ? await kwHolen(t.id, t.typ, z, namen) : [];
+      n++;
+    } catch {
+      /* nächster Lauf */
+    }
+    await warte(PAUSE_MS);
+  }
+  if (n === 0) return 0;
+  const zaehl = new Map<number, number>();
+  for (const l of Object.values(tags)) for (const i of l) zaehl.set(i, (zaehl.get(i) ?? 0) + 1);
+  const nameOut: Record<string, string> = {};
+  for (const [i, c] of zaehl) if (c >= 3 && namen.has(i)) nameOut[i] = namen.get(i)!;
+  await setDoc(prisma, TAGS_PFAD, { stand: jetzt.toISOString(), tags, namen: nameOut } as unknown as JsonObject);
+  return n;
+}
+
 let laeuft = false;
 
-export type FilmBasis = { id: string; t: string; y: number | null; typ: "f" | "s"; g: string[]; r: number | null; ra?: number | null; ri: number | null; v: number | null; d: string; min: number | null; w?: number };
+export type FilmBasis = { id: string; t: string; y: number | null; typ: "f" | "s"; g: string[]; r: number | null; ra?: number | null; ri: number | null; v: number | null; d: string; min: number | null; w?: number; wf?: Liste };
+export type Liste = "chris" | "ramona" | "beide";
 
 /**
  * Export (filme.json) plus eigene Abweichungen und neue Titel aus filme-eigen/*. r = Chris' Note, ra = Ramonas Note.
  * Gesehen heißt: mindestens einer hat eine Note. Dieselbe Regel steht in filme.js.
  */
-export function filmeZusammen(basis: Omit<FilmBasis, "ra">[], eigen: { id: string; chris?: number | null; ramona?: number | null; w?: number; t?: string; y?: number | null; typ?: "f" | "s"; g?: string[]; ri?: number | null; v?: number | null; d?: string; min?: number | null }[]): FilmBasis[] {
+export function filmeZusammen(basis: Omit<FilmBasis, "ra">[], eigen: { id: string; chris?: number | null; ramona?: number | null; w?: number; wf?: Liste; t?: string; y?: number | null; typ?: "f" | "s"; g?: string[]; ri?: number | null; v?: number | null; d?: string; min?: number | null }[]): FilmBasis[] {
   const m = new Map<string, FilmBasis>(basis.map((f) => [f.id, { ...f, ra: null }]));
   for (const e of eigen) {
     const f = m.get(e.id) ?? (e.t ? { id: e.id, t: e.t, y: e.y ?? null, typ: e.typ ?? "f", g: e.g ?? [], r: null, ra: null, ri: e.ri ?? null, v: e.v ?? null, d: e.d ?? "", min: e.min ?? null } : null);
@@ -200,6 +243,7 @@ export function filmeZusammen(basis: Omit<FilmBasis, "ra">[], eigen: { id: strin
     if ("chris" in e) f.r = e.chris ?? null;
     if ("ramona" in e) f.ra = e.ramona ?? null;
     if (e.w !== undefined) f.w = e.w || undefined;
+    if (e.wf) f.wf = e.wf;
     m.set(e.id, f);
   }
   return [...m.values()];
@@ -241,6 +285,7 @@ export async function filmeAktualisieren(prisma: PrismaClient, jetzt = new Date(
     await warte(PAUSE_MS);
   }
   if (n > 0 || !cur.stand) await setDoc(prisma, FILME_PFAD, { stand: jetzt.toISOString(), filme } as unknown as JsonObject);
+  n += await tagsAktualisieren(prisma, jetzt, k);
   n += await tippsAktualisieren(prisma, jetzt, k);
   return n;
 }
@@ -257,11 +302,12 @@ async function tippsAktualisieren(prisma: PrismaClient, jetzt: Date, k: { tmdb: 
   return tipps.length;
 }
 
-export async function filmeFuerSeite(prisma: PrismaClient): Promise<FilmeCache & { tipps: FilmTipp[]; schluessel: { tmdb: boolean; omdb: boolean } }> {
+export async function filmeFuerSeite(prisma: PrismaClient): Promise<FilmeCache & { tipps: FilmTipp[]; tags: Partial<TagsCache>; schluessel: { tmdb: boolean; omdb: boolean } }> {
   const d = ((await getDoc(prisma, FILME_PFAD))?.data ?? {}) as unknown as Partial<FilmeCache>;
   const t = (await getDoc(prisma, TIPPS_PFAD))?.data as { tipps?: FilmTipp[] } | undefined;
+  const tg = ((await getDoc(prisma, TAGS_PFAD))?.data ?? {}) as unknown as Partial<TagsCache>;
   const k = schluessel();
-  return { stand: d.stand ?? null, laeuft, filme: d.filme ?? {}, tipps: t?.tipps ?? [], schluessel: { tmdb: !!k.tmdb, omdb: !!k.omdb } };
+  return { stand: d.stand ?? null, laeuft, filme: d.filme ?? {}, tipps: t?.tipps ?? [], tags: { tags: tg.tags ?? {}, namen: tg.namen ?? {} }, schluessel: { tmdb: !!k.tmdb, omdb: !!k.omdb } };
 }
 
 /** Knopf „Jetzt neu holen“: höchstens alle 6 Stunden, und nur ein Lauf gleichzeitig. */

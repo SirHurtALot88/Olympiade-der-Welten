@@ -7,14 +7,16 @@
  * Noten sind immer ganze Zahlen 1 bis 10 oder null (Note löschen).
  */
 import type { PrismaClient } from "@prisma/client";
-import { GENRE_NAMEN, schluessel, wertungenAus } from "./filme";
+import { GENRE_NAMEN, schluessel, wertungenAus, type Liste } from "./filme";
 import { getDoc, listCollection, setDoc, type JsonObject } from "./store";
 
 export const EIGEN = "filme-eigen";
 const UA = { "User-Agent": "game-ranking/1.0" };
 
-export type FilmEigen = { id: string; chris?: number | null; ramona?: number | null; w?: 0 | 1; t?: string; y?: number | null; typ?: "f" | "s"; g?: string[]; ri?: number | null; v?: number | null; d?: string; min?: number | null; am?: string };
+export type FilmEigen = { id: string; chris?: number | null; ramona?: number | null; w?: 0 | 1; wf?: Liste; t?: string; y?: number | null; typ?: "f" | "s"; g?: string[]; ri?: number | null; v?: number | null; d?: string; min?: number | null; am?: string };
 export type Treffer = { tmdb: number; typ: "f" | "s"; t: string; y: number | null; txt: string };
+
+export const liste = (x: unknown): Liste | 0 | undefined => (x === false || x === 0 ? 0 : x === true || x === "beide" ? "beide" : x === "chris" || x === "ramona" ? x : undefined);
 
 export const note = (x: unknown): number | null | undefined => {
   if (x === null) return null;
@@ -72,12 +74,13 @@ export async function filmDetails(tmdbId: number, typ: "f" | "s", k = schluessel
 }
 
 /** Schreibt Noten und Watchlist-Flag; neue Titel (nicht im Export, noch nicht eigen) brauchen die Stammdaten aus `neu`. */
-export async function eigenSchreiben(prisma: PrismaClient, id: string, aenderung: { chris?: number | null; ramona?: number | null; w?: 0 | 1 }, neu?: Partial<FilmEigen>): Promise<FilmEigen> {
+export async function eigenSchreiben(prisma: PrismaClient, id: string, aenderung: { chris?: number | null; ramona?: number | null; w?: 0 | 1; wf?: Liste }, neu?: Partial<FilmEigen>): Promise<FilmEigen> {
   if (!/^tt\d+$/.test(id)) throw new Error("ungültige IMDb-Nummer");
   const cur = ((await getDoc(prisma, `${EIGEN}/${id}`))?.data ?? {}) as unknown as Partial<FilmEigen>;
   const doc: FilmEigen = { ...neu, ...cur, id, am: new Date().toISOString() };
   for (const k of ["chris", "ramona"] as const) if (k in aenderung && aenderung[k] !== undefined) doc[k] = aenderung[k];
   if (aenderung.w !== undefined) doc.w = aenderung.w;
+  if (aenderung.wf) doc.wf = aenderung.wf;
   await setDoc(prisma, `${EIGEN}/${id}`, JSON.parse(JSON.stringify(doc)) as JsonObject);
   return doc;
 }
@@ -87,14 +90,19 @@ export const filmeEigeneListe = async (prisma: PrismaClient) => (await listColle
 /** Ein Eintrag aus dem Claude-Link: { id | titel(+jahr, typ), chris?, ramona?, watchlist? }. Titel ohne Nummer werden bei TMDB gesucht. */
 export async function filmAusClaude(prisma: PrismaClient, e: unknown, bekannt: Set<string>): Promise<{ ok: true; id: string; t: string } | { ok: false; grund: string }> {
   const o = (e ?? {}) as { id?: unknown; titel?: unknown; jahr?: unknown; typ?: unknown; chris?: unknown; ramona?: unknown; watchlist?: unknown };
-  const aend: { chris?: number | null; ramona?: number | null; w?: 0 | 1 } = {};
+  const aend: { chris?: number | null; ramona?: number | null; w?: 0 | 1; wf?: Liste } = {};
   for (const k of ["chris", "ramona"] as const) {
     if (!(k in o)) continue;
     const n = note(o[k]);
     if (n === undefined) return { ok: false, grund: `${k}: Note ganze Zahl 1 bis 10 oder null` };
     aend[k] = n;
   }
-  if (o.watchlist !== undefined) aend.w = o.watchlist ? 1 : 0;
+  if (o.watchlist !== undefined) {
+    const l = liste(o.watchlist);
+    if (l === undefined) return { ok: false, grund: "watchlist: true, false, chris, ramona oder beide" };
+    aend.w = l ? 1 : 0;
+    if (l) aend.wf = l;
+  }
   if (!Object.keys(aend).length) return { ok: false, grund: "weder Note noch watchlist" };
   let id = typeof o.id === "string" && /^tt\d+$/.test(o.id) ? o.id : "";
   let neu: Partial<FilmEigen> | undefined;
