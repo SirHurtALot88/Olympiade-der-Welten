@@ -372,6 +372,7 @@ import {
   getSeasonEconomyFactorWindow,
   parseSeasonNumber,
 } from "@/lib/season/season-economy-factors";
+import { spielstandSchlankAktiv } from "@/lib/persistence/spielstand-schlank-schalter";
 import { slimGameStateForWrite } from "@/lib/persistence/save-payload-slimming";
 import { migrateLegacyPreseasonManagementPhase } from "@/lib/season/season-transition-chain";
 import { raeumeAbgeschalteteTeamPowers } from "@/lib/lineups/team-powers";
@@ -2155,7 +2156,8 @@ function createPersistedSaveRecord(input: {
     ...(existingMetadata?.baselineWriteGuardEvents ?? []),
     ...(normalizedGameState.baselineWriteGuardEvents ?? []),
     ...guardedBaselineWrite.events,
-  ]);
+  // Prüfmeldungen liest nur das Audit-Skript. Schlank: höchstens 50, was ein Stand schon mehr trägt, bleibt liegen.
+  ], spielstandSchlankAktiv() ? Math.max(50, existingMetadata?.baselineWriteGuardEvents?.length ?? 0) : 1000);
   // Zuletzt vor dem Schreiben: Felder ohne Auskunft fallen weg (leere Verletzungs-Nachwehen auf
   // gesunden Wuerfen, der byte-identische Zwilling der Saison-Spielerwerte). Beim SCHREIBEN und
   // nicht beim Lesen — so kostet es einmal ein paar Millisekunden statt bei jedem Laden, und

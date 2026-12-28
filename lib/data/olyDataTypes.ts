@@ -5364,6 +5364,8 @@ export type SaisonErwartungZeile = {
 
 export type SeasonSnapshotRecord = {
   snapshotId?: string;
+  /** Festgeschriebener Schnitt „Belastung vor dem Spieltag“ je Spieler; danach fehlen die gesunden Würfe (`lib/persistence/spielstand-schlank.ts`). */
+  belastungSchnitt?: Record<string, number>;
   seasonId: string;
   seasonName: string;
   createdAt?: string;
@@ -6080,6 +6082,8 @@ export type SeasonState = {
   contractEvents?: ContractEventRecord[];
   playerAvailabilityState?: PlayerAvailabilityStateRecord[];
   injuryEvents?: InjuryEventRecord[];
+  /** Erste Saison, deren gesunde Würfe nach dem Wechsel festgeschrieben werden (`lib/persistence/spielstand-schlank.ts`). */
+  spielstandSchlankAb?: number;
   /** LANGZEIT-LEIDEN: welche Spieltage schon verrechnet sind und wie viele neue Fälle die Saison bisher hat. */
   leidenStand?: {
     seasonId: string;
