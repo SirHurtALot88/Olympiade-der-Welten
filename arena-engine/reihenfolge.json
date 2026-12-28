@@ -1337,6 +1337,7 @@
       "disziplinen": ["spurt"],
       "inhalt": "Spurt: Huerdenlauf auf der isometrischen Bahn (spiIsoAn/spiZeichnen), reine Anzeige hinter dem Schalter spurtAnsicht"
     },
+    {"datei": "65-06-staffel-oval-iso.js", "anker": "  // <hash-aus> STAFFEL-OVAL ISO", "davor": 0, "disziplinen": ["staffel"], "inhalt": "Staffel mit zwei bzw. vier Mannschaften in der Iso-Welt der Grossen Staffel: Regie-Kamera, Stab, Schilder, Uebersicht (reine Anzeige, hash-aus; alte Ansicht ?staffelAnsicht=alt)"},
     {
       "datei": "70-01-ui-effekte-zeit-livestand.js",
       "anker": "  // SICHTBARE SKILL-EFFEKTE.",
