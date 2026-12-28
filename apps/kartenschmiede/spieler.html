@@ -39,6 +39,7 @@ button.primaer { background: var(--brass); color: var(--brass-ink); border-color
 .lp button { width: 64px; min-height: 64px; font-size: 30px; padding: 0; }
 .wuerfel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .wuerfel button { min-height: 72px; font-size: 26px; border-radius: 14px; }
+#stell button { min-height: 44px; font-size: 18px; }
 .wuerfel button[aria-pressed="false"] { background: var(--brass); color: var(--brass-ink); border-color: var(--brass); }
 .wuerfel button[aria-pressed="true"] { background: transparent; color: var(--dim); text-decoration: line-through; }
 .werte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
@@ -69,6 +70,8 @@ button.primaer { background: var(--brass); color: var(--brass-ink); border-color
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  // Fähigkeitsstufe 0 bis 3: 0 wirkt von selbst, 1 braucht einen Würfel mit 3+, 2 mit 5+, 3 eine 6 (regeln.js, MINDESTWURF)
+  var MINDEST = [0, 3, 5, 6];
   var SCHLUESSEL = "kartenschmiede-spieler-v1";
   var karten = [], speicher = {};
   try { speicher = JSON.parse(localStorage.getItem(SCHLUESSEL) || "{}") || {}; } catch (e) { speicher = {}; }
@@ -76,13 +79,14 @@ button.primaer { background: var(--brass); color: var(--brass-ink); border-color
   function zustand(k) {
     var z = speicher.helden && speicher.helden[k.id];
     var lp = parseInt(k.werte.tough, 10) || 1;
-    if (!z) { z = { lp: lp, benutzt: 0 }; (speicher.helden = speicher.helden || {})[k.id] = z; }
+    if (!z || !Array.isArray(z.w)) { z = { lp: z ? z.lp : lp, w: [0, 0, 0, 0], u: [false, false, false, false] }; (speicher.helden = speicher.helden || {})[k.id] = z; }
     z.max = lp;
     if (z.lp > lp) z.lp = lp;
     return z;
   }
   // Symbole wie {P2} (Würfelkosten steht schon im Abzeichen) aus dem Fähigkeitstext nehmen
   function lesbar(t) { return esc(String(t || "").replace(/\{[A-Za-z0-9]+\}/g, "").replace(/\s+/g, " ").trim()); }
+  function plus(v) { v = String(v == null ? "" : v).trim(); return v && !/\+$/.test(v) ? v + "+" : v; }
   function aktiv() { return karten.filter(function (k) { return k.id === speicher.aktiv; })[0] || karten[0]; }
 
   function zeichne() {
@@ -92,18 +96,19 @@ button.primaer { background: var(--brass); color: var(--brass-ink); border-color
     wahl.innerHTML = karten.map(function (h) { return '<button type="button" data-h="' + esc(h.id) + '" aria-pressed="' + (h.id === k.id) + '">' + esc(h.name) + "</button>"; }).join("");
     wahl.hidden = karten.length < 2;
     var w = k.werte, skills = w.skills || [];
-    var wuerfel = [0, 1, 2, 3].map(function (i) { return '<button type="button" data-w="' + i + '" aria-pressed="' + (i < z.benutzt) + '" aria-label="Aktionswürfel ' + (i + 1) + '">' + (i + 1) + "</button>"; }).join("");
-    var frei = 4 - z.benutzt;
+    var wuerfel = [0, 1, 2, 3].map(function (i) { return '<button type="button" data-w="' + i + '" aria-pressed="' + z.u[i] + '" aria-label="Aktionswürfel ' + (i + 1) + (z.w[i] ? ", Wurf " + z.w[i] : ", noch nicht gewürfelt") + '">' + (z.w[i] || "–") + "</button>"; }).join("");
+    var frei = z.u.filter(function (x, i) { return !x && z.w[i]; }).length;
     inhalt.innerHTML =
       '<div class="raster"><div class="karte">' + (k.vorschau ? '<img src="' + esc(k.vorschau) + '" alt="Karte ' + esc(k.name) + '">' : '<div class="keinbild">Kein Kartenbild gespeichert.</div>') + "</div><div style=\"display:grid;gap:16px\">" +
       '<section class="platte"><div class="zeile"><span class="lbl">Lebenspunkte</span></div><div class="lp"><button type="button" data-lp="-1" aria-label="Ein Lebenspunkt weniger">−</button><output aria-live="polite">' + z.lp + "<small> / " + z.max + '</small></output><button type="button" data-lp="1" aria-label="Ein Lebenspunkt mehr">+</button></div></section>' +
-      '<section class="platte"><div class="zeile"><span class="lbl">Aktionswürfel</span><span class="hinweis">' + frei + " von 4 frei</span></div><div class=\"wuerfel\">" + wuerfel + '</div><button type="button" id="runde" class="primaer">Neue Runde</button></section>' +
-      '<section class="platte"><div class="werte"><div><b>' + esc(w.quality) + "+</b><span>Qualität</span></div><div><b>" + esc(w.defense) + "+</b><span>Verteid.</span></div><div><b>" + esc(w.tough) + "</b><span>LP</span></div><div><b>" + esc(w.size) + "</b><span>Größe</span></div></div>" +
+      '<section class="platte"><div class="zeile"><span class="lbl">Aktionswürfel</span><span class="hinweis">' + frei + " von 4 frei · Tippen = benutzt</span></div><div class=\"wuerfel\">" + wuerfel + '</div><button type="button" id="runde" class="primaer">Würfeln (neue Runde)</button><p class="hinweis">Mit eigenen Würfeln: unten den Wurf je Würfel durchschalten.</p><div class="wuerfel" id="stell">' + [0,1,2,3].map(function (i) { return '<button type="button" data-s="' + i + '" aria-label="Wurf von Würfel ' + (i + 1) + ' ändern">' + (z.w[i] || "?") + "▸</button>"; }).join("") + "</div></section>" +
+      '<section class="platte"><div class="werte"><div><b>' + esc(plus(w.quality)) + "</b><span>Qualität</span></div><div><b>" + esc(plus(w.defense)) + "</b><span>Verteid.</span></div><div><b>" + esc(w.tough) + "</b><span>LP</span></div><div><b>" + esc(w.size) + "</b><span>Größe</span></div></div>" +
       (w.weapons ? '<p class="hinweis">Waffen: ' + esc(w.weapons) + "</p>" : "") + (w.passives ? '<p class="hinweis">Passiv: ' + esc(w.passives) + "</p>" : "") + "</section>" +
       '<section class="platte"><h2>Fähigkeiten</h2>' + (skills.length ? skills.map(function (s, i) {
-        var e = Math.max(0, Math.min(3, Number(s.energie) || 0));
-        return '<div class="fk"><div class="zeile"><b>' + esc(s.name) + '</b><span class="badge">' + (e ? e + (e === 1 ? " Würfel" : " Würfel") : "frei") + "</span></div><p>" + lesbar(s.text) + "</p>" +
-          (e ? '<button type="button" data-f="' + i + '"' + (frei < e ? " disabled" : "") + ">Einsetzen (" + e + ")</button>" : "") + "</div>";
+        var e = Math.max(0, Math.min(3, Number(s.energie) || 0)), mind = MINDEST[e];
+        var geht = e ? z.w.some(function (v, j) { return !z.u[j] && v >= mind; }) : true;
+        return '<div class="fk"><div class="zeile"><b>' + esc(s.name) + '</b><span class="badge">' + (e ? "Würfel " + mind + (mind === 6 ? "" : "+") : "wirkt von selbst") + "</span></div><p>" + lesbar(s.text) + "</p>" +
+          (e ? '<button type="button" data-f="' + i + '"' + (geht ? "" : " disabled") + ">Würfel einsetzen (" + mind + (mind === 6 ? "" : "+") + ")</button>" : "") + "</div>";
       }).join("") : '<p class="hinweis">Diese Karte hat keine Fähigkeiten.</p>') + "</section></div></div>";
   }
 
@@ -112,9 +117,15 @@ button.primaer { background: var(--brass); color: var(--brass-ink); border-color
     var k = aktiv(), z = zustand(k);
     if (t.dataset.h) speicher.aktiv = t.dataset.h;
     else if (t.dataset.lp) z.lp = Math.max(0, Math.min(z.max, z.lp + Number(t.dataset.lp)));
-    else if (t.dataset.w !== undefined) { var i = Number(t.dataset.w); z.benutzt = i < z.benutzt ? i : i + 1; }
-    else if (t.dataset.f !== undefined) { var e = Math.max(0, Math.min(3, Number(k.werte.skills[Number(t.dataset.f)].energie) || 0)); z.benutzt = Math.min(4, z.benutzt + e); }
-    else if (t.id === "runde") z.benutzt = 0;
+    else if (t.dataset.w !== undefined) { var i = Number(t.dataset.w); if (z.w[i]) z.u[i] = !z.u[i]; }
+    else if (t.dataset.s !== undefined) { var n = Number(t.dataset.s); z.w[n] = (z.w[n] % 6) + 1; z.u[n] = false; }
+    else if (t.dataset.f !== undefined) {
+      // den schwächsten noch freien Würfel nehmen, der reicht
+      var mind = MINDEST[Math.max(0, Math.min(3, Number(k.werte.skills[Number(t.dataset.f)].energie) || 0))], best = -1;
+      z.w.forEach(function (v, j) { if (!z.u[j] && v >= mind && (best < 0 || v < z.w[best])) best = j; });
+      if (best >= 0) z.u[best] = true;
+    }
+    else if (t.id === "runde") { z.w = z.w.map(function () { return 1 + Math.floor(Math.random() * 6); }); z.u = [false, false, false, false]; }
     else return;
     sichern(); zeichne();
   });
@@ -125,7 +136,7 @@ button.primaer { background: var(--brass); color: var(--brass-ink); border-color
       if (r.status === 401) { location.href = "/login"; throw new Error("login"); }
       return r.json();
     }).then(function (d) {
-      karten = (d.karten || []).filter(function (k) { return k.role === "hero" || k.role === "companion"; }).sort(function (a, b) { return (a.role === b.role ? 0 : a.role === "hero" ? -1 : 1) || a.name.localeCompare(b.name, "de"); });
+      karten = (d.karten || []).filter(function (k) { return k.role === "hero"; }).sort(function (a, b) { return a.name.localeCompare(b.name, "de"); });
       zeichne();
     }).catch(function (e) { if (e.message !== "login") $("inhalt").innerHTML = '<p class="leer">Karten konnten nicht geladen werden. Verbindung prüfen und „Karten neu laden“ drücken.</p>'; });
   }

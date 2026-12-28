@@ -37,4 +37,4 @@ Eigenständige Datei ohne Server: `npx tsx scripts/kartenschmiede-eigenstaendig.
 
 ## Spoilerschutz (Spielleitung und Mitspielende)
 
-- **Franky und Ramona sind Spieler** (`rolleVon` in `lib/kartenschmiede/besitzer.ts`), alle anderen Spielleitung. Der Server sperrt Spielern Maps, Szenarien, Gruppen, Spielstände, Audio und Fähigkeiten-Datenbank (403), liefert nur Karten mit Rolle Held oder Gefährte (Gegnerkarten: 404) und lässt sie nichts speichern oder löschen. `/kartenschmiede` leitet Spieler auf `/kartenschmiede/spieler` um, weil die Spielleiter-Seite Szenarien im Quelltext trägt. Test: `tests/kartenschmiede-spieler.test.ts`.
+- **Franky und Ramona sind Spieler** (`rolleVon` in `lib/kartenschmiede/besitzer.ts`), alle anderen Spielleitung. Der Server sperrt Spielern Maps, Szenarien, Gruppen, Spielstände, Audio und Fähigkeiten-Datenbank (403), liefert nur Karten mit Rolle Held (Gegner- und Gefährtenkarten: 404) und lässt sie nichts speichern oder löschen. `/kartenschmiede` leitet Spieler auf `/kartenschmiede/spieler` um, weil die Spielleiter-Seite Szenarien im Quelltext trägt. Test: `tests/kartenschmiede-spieler.test.ts`.

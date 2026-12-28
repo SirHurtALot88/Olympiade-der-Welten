@@ -16,9 +16,8 @@ export async function GET(request: Request) {
     // eine absolute URL daraus schickte den Browser ins Leere.
     return new NextResponse(null, { status: 307, headers: { Location: "/login" } });
   }
-  // Mitspielende bekommen die Spielleiter-Seite nie: sie enthält Szenarien und Kampagnentexte
-  if (zugriff.rolle === "spieler") return new NextResponse(null, { status: 307, headers: { Location: "/kartenschmiede/spieler" } });
-  const html = kartenschmiedeDokument();
+  // Mitspielende bekommen eine Fassung ohne Szenarien, Gruppen und Spielmodus (deren Skripte tragen den Kampagnentext)
+  const html = kartenschmiedeDokument(zugriff.rolle === "spieler" ? "spieler" : "server");
   // ETag: ohne Änderung antwortet der Server mit 304 statt die ganze Seite (Schriften, Bilder) neu zu senden
   const etag = `"${createHash("sha1").update(html).digest("hex").slice(0, 20)}"`;
   const kopf = { ETag: etag, "Cache-Control": "private, no-cache" };

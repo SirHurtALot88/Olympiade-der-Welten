@@ -21,8 +21,8 @@ import {
 type Kontext = { params: Promise<{ id: string }> };
 const nichtEingeloggt = () => NextResponse.json({ ok: false, error: "nicht_eingeloggt" }, { status: 401 });
 const nurSpielleitung = () => NextResponse.json({ ok: false, error: "nur_spielleitung" }, { status: 403 });
-/** Was Mitspielende sehen dürfen: nur Helden und Gefährten, nie Gegner. */
-const fuerSpieler = (rolle: unknown) => rolle === "hero" || rolle === "companion";
+/** Was Mitspielende sehen dürfen: nur Helden. Gefährten sind Gegnerkarten, die die Spielleitung freischaltet (Chris, 13.12.). */
+const fuerSpieler = (rolle: unknown) => rolle === "hero";
 
 export function listenRoute(art: Art) {
   return async function GET() {
@@ -62,9 +62,15 @@ export function eintragRouten(art: Art) {
     async PUT(request: Request, kontext: Kontext) {
       const v = await vorpruefen(kontext);
       if ("fehler" in v) return v.fehler;
-      if (v.rolle === "spieler") return nurSpielleitung();
+      if (v.rolle === "spieler" && art !== "karten") return nurSpielleitung();
       try {
         const body = (await request.json()) as { inhalt?: unknown; karte?: unknown; vorschau?: unknown; basis?: unknown };
+        if (v.rolle === "spieler") {
+          // Mitspielende dürfen nur Helden anlegen oder ändern, nie eine vorhandene Gegnerkarte überschreiben
+          const neu = (body.inhalt ?? body.karte) as { role?: unknown } | null;
+          const alt = ladeEintrag(v.sammlung, art, v.id);
+          if (!fuerSpieler(neu?.role) || (alt && !fuerSpieler(alt.role))) return nurSpielleitung();
+        }
         const basis = typeof body.basis === "string" && body.basis ? body.basis : null;
         const updatedAt = speichereEintrag(v.sammlung, art, v.id, body.inhalt ?? body.karte, body.vorschau, v.wer, basis);
         return NextResponse.json({ ok: true, updatedAt });
@@ -78,7 +84,11 @@ export function eintragRouten(art: Art) {
     async DELETE(_request: Request, kontext: Kontext) {
       const v = await vorpruefen(kontext);
       if ("fehler" in v) return v.fehler;
-      if (v.rolle === "spieler") return nurSpielleitung();
+      if (v.rolle === "spieler") {
+        if (art !== "karten") return nurSpielleitung();
+        const alt = ladeEintrag(v.sammlung, art, v.id);
+        if (alt && !fuerSpieler(alt.role)) return nurSpielleitung();
+      }
       return NextResponse.json({ ok: true, geloescht: loescheEintrag(v.sammlung, art, v.id) });
     },
   };
@@ -88,13 +98,11 @@ export const faehigkeitenRouten = {
   async GET() {
     const zugriff = await kartenZugriff();
     if (!zugriff) return nichtEingeloggt();
-    if (zugriff.rolle === "spieler") return nurSpielleitung();
     return NextResponse.json({ ok: true, faehigkeiten: ladeFaehigkeiten(zugriff.sammlung) });
   },
   async PUT(request: Request) {
     const zugriff = await kartenZugriff();
     if (!zugriff) return nichtEingeloggt();
-    if (zugriff.rolle === "spieler") return nurSpielleitung();
     try {
       const body = (await request.json()) as { faehigkeiten?: unknown };
       return NextResponse.json({ ok: true, faehigkeiten: speichereFaehigkeiten(zugriff.sammlung, body.faehigkeiten) });

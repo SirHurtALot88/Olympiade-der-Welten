@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rolleVon, type KartenZugriff } from "@/lib/kartenschmiede/besitzer";
 import { eintragRouten, faehigkeitenRouten, listenRoute } from "@/lib/kartenschmiede/routen";
 import { speichereEintrag } from "@/lib/kartenschmiede/karten-store";
-import { spielerDokument } from "@/lib/kartenschmiede/seite";
+import { baueKartenschmiedeSeite, spielerDokument } from "@/lib/kartenschmiede/seite";
 
 let zugriff: KartenZugriff | null = null;
 vi.mock("@/lib/kartenschmiede/besitzer", async orig => ({
@@ -48,21 +48,40 @@ describe("Kartenschmiede – Spoilerschutz für Mitspielende", () => {
     expect(leitung.karten).toHaveLength(2);
   });
 
-  it("sperrt Spielern Szenarien, Gruppen, Spielstände, Fähigkeiten und Gegnerkarten", async () => {
+  it("sperrt Spielern Szenarien, Gruppen, Spielstände und Gegnerkarten", async () => {
     zugriff = als("ramona");
     for (const art of ["szenarien", "gruppen", "spielstaende"] as const) expect((await listenRoute(art)()).status).toBe(403);
     expect((await eintragRouten("szenarien").GET(new Request("http://x"), kontext("szen-1234abcd"))).status).toBe(403);
     expect((await eintragRouten("karten").GET(new Request("http://x"), kontext("boss-1234abcd"))).status).toBe(404);
     expect((await eintragRouten("karten").GET(new Request("http://x"), kontext("held-1234abcd"))).status).toBe(200);
-    expect((await faehigkeitenRouten.GET()).status).toBe(403);
   });
 
-  it("lässt Spieler nichts speichern oder löschen", async () => {
+  it("lässt Spieler nur Heldenkarten speichern und löschen", async () => {
     zugriff = als("franky");
-    const put = new Request("http://x", { method: "PUT", body: JSON.stringify({ inhalt: { name: "X" } }) });
-    expect((await eintragRouten("karten").PUT(put, kontext("held-1234abcd"))).status).toBe(403);
-    expect((await eintragRouten("karten").DELETE(new Request("http://x"), kontext("held-1234abcd"))).status).toBe(403);
-    expect((await eintragRouten("karten").GET(new Request("http://x"), kontext("held-1234abcd"))).status).toBe(200);
+    const put = (inhalt: unknown) => new Request("http://x", { method: "PUT", body: JSON.stringify({ inhalt }) });
+    const karten = eintragRouten("karten");
+    expect((await karten.PUT(put({ name: "Neuer Held", role: "hero" }), kontext("held-neu12345"))).status).toBe(200);
+    expect((await karten.PUT(put({ name: "Gegner", role: "enemy" }), kontext("held-neu12345"))).status).toBe(403);
+    // vorhandene Gegnerkarte weder überschreiben (auch nicht als „Held“ getarnt) noch löschen
+    expect((await karten.PUT(put({ name: "Gekapert", role: "hero" }), kontext("boss-1234abcd"))).status).toBe(403);
+    expect((await karten.DELETE(new Request("http://x"), kontext("boss-1234abcd"))).status).toBe(403);
+    expect((await karten.DELETE(new Request("http://x"), kontext("held-neu12345"))).status).toBe(200);
+    expect((await eintragRouten("gruppen").PUT(put({ name: "G" }), kontext("gruppe-1234abcd"))).status).toBe(403);
+    expect((await faehigkeitenRouten.GET()).status).toBe(200);
+  });
+
+  it("baut die Karten-Seite für Spieler ohne Kampagnenskripte und ohne Szenarien-Reiter", () => {
+    const { kopf, rumpf } = baueKartenschmiedeSeite("spieler");
+    const alles = kopf + rumpf;
+    expect(alles).not.toContain("{{");
+    expect(alles).toContain("window.KARTENSCHMIEDE_SERVER=true");
+    // app.js prüft nur, ob die Reiter-Skripte da sind; ihre Definitionen und der Kampagnentext dürfen fehlen
+    for (const spoiler of ["window.KartenschmiedeSzenarien =", "window.KartenschmiedeSpiel =", "Sporenuhr", "SPIELMODUS_MAPS", "h-szenarien", "Die Kampagne Moosgrab"]) expect(alles).not.toContain(spoiler);
+    for (const tab of ["szenarien", "spielen", "gruppe"]) expect(alles).not.toContain(`data-tab="${tab}"`);
+    expect(alles).toContain('data-tab="karten"');
+    expect(alles).toContain("/kartenschmiede/spieler");
+    // Spielleitung bekommt weiter alles
+    expect(baueKartenschmiedeSeite("server").rumpf).toContain("h-szenarien");
   });
 
   it("baut die Spielerseite ohne Kampagnentext", () => {
@@ -71,7 +90,7 @@ describe("Kartenschmiede – Spoilerschutz für Mitspielende", () => {
     expect(html).toContain("Meine Karte");
     expect(html).toContain("Aktionswürfel");
     expect(html).not.toContain("SPIELMODUS_MAPS");
-    expect(html).not.toContain("Moosgrab");
+    expect(html).not.toContain("h-szenarien");
     expect(html).not.toContain("Sporenuhr");
   });
 });

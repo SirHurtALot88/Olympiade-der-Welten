@@ -47,7 +47,21 @@ const alsDataUri = (typ: string, daten: Buffer) => `data:${typ};base64,${daten.t
 /** Inline-Skripte dürfen kein "</script" enthalten, sonst endet der Block vorzeitig. */
 const skript = (code: string) => `<script>${code.replace(/<\/script/gi, "<\\/script")}</script>`;
 
-export type KartenschmiedeModus = "server" | "eigenstaendig";
+export type KartenschmiedeModus = "server" | "eigenstaendig" | "spieler";
+
+/** Entfernt `<div id="…">…</div>` samt Inhalt (zählt verschachtelte divs mit). */
+function entferneDiv(html: string, id: string): string {
+  const start = html.indexOf(`<div id="${id}"`);
+  if (start < 0) return html;
+  const marke = /<(\/?)div\b/g;
+  marke.lastIndex = start;
+  let tiefe = 0;
+  for (let m = marke.exec(html); m; m = marke.exec(html)) {
+    tiefe += m[1] ? -1 : 1;
+    if (tiefe === 0) return html.slice(0, start) + html.slice(html.indexOf(">", m.index) + 1);
+  }
+  return html;
+}
 
 export function baueKartenschmiedeSeite(modus: KartenschmiedeModus): { kopf: string; rumpf: string } {
   const vorlage = lies("seite.html").toString("utf8");
@@ -61,41 +75,50 @@ export function baueKartenschmiedeSeite(modus: KartenschmiedeModus): { kopf: str
   );
   const skripte = [
     skript(lies("vendor", "html-to-image.js").toString("utf8")),
-    skript(`window.KARTENSCHMIEDE_BILDER=${JSON.stringify(bilder)};window.KARTENSCHMIEDE_SERVER=${modus === "server"};`),
+    skript(`window.KARTENSCHMIEDE_BILDER=${JSON.stringify(bilder)};window.KARTENSCHMIEDE_SERVER=${modus !== "eigenstaendig"};`),
     skript(lies("regeln.js").toString("utf8")),
     skript(lies("katalog.js").toString("utf8")),
     skript(lies("generator.js").toString("utf8")),
     skript(lies("app.js").toString("utf8")),
-    skript(lies("gruppe.js").toString("utf8")),
-    skript(lies("szenarien.js").toString("utf8")),
-    skript(lies("vendor", "gelaende-symbole.js").toString("utf8")),
-    skript(lies("szenarien-ui.js").toString("utf8")),
-    skript(lies("spiel-motor.js").toString("utf8")),
+    // Mitspielende bekommen weder Gruppen noch Szenarien noch Spielmodus: deren Skripte tragen den Kampagnentext im Quelltext.
+    ...(modus === "spieler" ? [] : [
+      skript(lies("gruppe.js").toString("utf8")),
+      skript(lies("szenarien.js").toString("utf8")),
+      skript(lies("vendor", "gelaende-symbole.js").toString("utf8")),
+      skript(lies("szenarien-ui.js").toString("utf8")),
+      skript(lies("spiel-motor.js").toString("utf8")),
     // Server: Maps kommen erst beim Öffnen des Reiters „Spielen“ über /api/kartenschmiede/maps (nicht in jeder Seite, nicht im Quelltext).
     // Eigenständige Datei: eingebettet, weil es dort keinen Server gibt.
-    skript(`window.SPIELMODUS_MAPS=${modus === "server" ? "[]" : JSON.stringify(ladeSpielmodusMaps())};window.SPIELMODUS_MAPS_API=${modus === "server"};`),
-    skript(lies("spiel.js").toString("utf8")),
+      skript(`window.SPIELMODUS_MAPS=${modus === "server" ? "[]" : JSON.stringify(ladeSpielmodusMaps())};window.SPIELMODUS_MAPS_API=${modus === "server"};`),
+      skript(lies("spiel.js").toString("utf8")),
+    ]),
     skript(lies("datenbank.js").toString("utf8")),
     skript(lies("charaktere.js").toString("utf8")),
   ].join("\n");
 
-  const seite = vorlage.replace("{{FONTS}}", () => schriften).replace("{{SKRIPTE}}", () => skripte);
+  let seite = vorlage.replace("{{FONTS}}", () => schriften).replace("{{SKRIPTE}}", () => skripte);
+  if (modus === "spieler") {
+    for (const tab of ["gruppe", "szenarien", "spielen"]) seite = seite.replace(new RegExp(`\\s*<button[^>]*data-tab="${tab}"[^>]*>[^<]*</button>`), "");
+    for (const panel of ["tabGruppe", "tabSzenarien", "tabSpielen"]) seite = entferneDiv(seite, panel);
+    seite = seite.replace('<nav class="tabs"', '<p style="margin:0 0 10px"><a href="/kartenschmiede/spieler" style="color:var(--brass);font:700 16px var(--ui);letter-spacing:.06em;text-transform:uppercase">← Meine Karte (Handy-Ansicht)</a></p>\n  <nav class="tabs"');
+  }
   const trenner = seite.indexOf("</style>") + "</style>".length;
   return { kopf: seite.slice(0, trenner), rumpf: seite.slice(trenner) };
 }
 
-let zwischenspeicher: string | null = null;
+const zwischenspeicher: Partial<Record<"server" | "spieler", string>> = {};
 
-/** Vollständiges HTML-Dokument für die Route /kartenschmiede. */
-export function kartenschmiedeDokument(): string {
-  if (zwischenspeicher && process.env.NODE_ENV === "production") return zwischenspeicher;
-  const { kopf, rumpf } = baueKartenschmiedeSeite("server");
+/** Vollständiges HTML-Dokument für die Route /kartenschmiede (für Mitspielende ohne Szenarien, Gruppen und Spielmodus). */
+export function kartenschmiedeDokument(modus: "server" | "spieler" = "server"): string {
+  const gemerkt = zwischenspeicher[modus];
+  if (gemerkt && process.env.NODE_ENV === "production") return gemerkt;
+  const { kopf, rumpf } = baueKartenschmiedeSeite(modus);
   const dokument =
     `<!doctype html><html lang="de"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` +
     `<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>${kopf}</head>` +
     `<body>${rumpf}</body></html>`;
-  zwischenspeicher = dokument;
+  zwischenspeicher[modus] = dokument;
   return dokument;
 }
 
