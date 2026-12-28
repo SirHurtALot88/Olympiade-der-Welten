@@ -100,7 +100,9 @@ Nur KI, nur im Fenster zur Saisonmitte, nur neue Spiele mit diesem Stempel.
 - Der Vorstand rechnet statt mit der großen Rücklage mit der Plan-Reserve. Sie hängt am Manager (Draufgänger 5 %, Hitzkopf 8 %, Taktiker 12 %,
   ruhig 20 % eines Jahresgehalts, Sparer die volle GM-Rücklage).
 - Vorher abgezogen: was bis Saisonende laut den bisherigen Spieltagen noch netto abfließt, offene Ablöse-Raten und der Saison-Kredit. Preisgelder zählen nicht mit.
-- Die Vertrauens-Quote gilt weiter. Ein größerer normaler Topf bleibt.
+- Die Vertrauens-Quote gilt weiter. Ein größerer normaler Topf bleibt, aber nur so weit er gedeckt ist (Koordinator 28.12.): über das hinaus, was
+  nach Restgehältern, Raten und Saison-Kredit von der Kasse bleibt, gibt ein Klub im Fenster nicht mehr aus, als er dort einnimmt. Käufe zum
+  Pflichtkader bleiben erlaubt.
 - Mit den Marktrunden (`ki-marktrunden.md`): kein zweiter Abzug der Gehälter, bei dringendem Bedarf kleinere Reserve.
 
 ## Offen

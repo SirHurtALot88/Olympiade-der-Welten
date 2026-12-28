@@ -71,7 +71,7 @@ export function legeKiAngebote(gameState: GameState, opt: { eroeffnungNaeher?: n
     } else {
       // VERKAEUFER_WICHTIGKEIT: der KI-Kaeufer hoert wie ein Mensch den Preiswunsch und eroeffnet daran (hoechstens mit seiner Zahlungsbereitschaft), statt an seiner eigenen Schaetzung.
       // Mit KI_KLUB_WISSEN bleibt er bei seiner Schaetzung; die Forderung hoert er dann erst in der Verhandlung.
-      const wunsch = verkaeuferWichtigkeitAktivFuer(stand) && !kiKlubWissenAktivFuer(stand) && !mensch ? verhandlungsWunschFuer(stand, gebot.teamId, gebot.playerId) : null;
+      const wunsch = verkaeuferWichtigkeitAktivFuer(stand) && !kiKlubWissenAktivFuer(stand) ? verhandlungsWunschFuer(stand, gebot.teamId, gebot.playerId) : null;
       const eroeffnung = wunsch?.ok ? kiEroeffnung({ ...gebot, richtpreis: wunsch.richtpreis }) : kiEroeffnung(gebot);
       const wert = gebot.ueberWert ? gebot.betrag * (gebot.eroeffnungFaktor ?? 1) : eroeffnung;
       const naeher = opt.eroeffnungNaeher ? wert + Math.max(0, zb - wert) * opt.eroeffnungNaeher : wert;
