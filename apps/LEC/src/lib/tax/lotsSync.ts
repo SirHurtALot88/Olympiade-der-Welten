@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { topfFuerZugang, type Topf } from "./lots";
+import { loadEntwurfTopf, mitEntwurfTopf } from "./entwurfTopf";
 import { loadPrivatGekauft, loadStichtagStand, loadUstGekauft, STICHTAG_AM } from "./lotsDb";
 
 /**
@@ -16,7 +17,9 @@ export async function abgleichLose(prisma: PrismaClient): Promise<{ neu: number;
 
   // Vorgemerkt „von privat gekauft“: neue Artikel kommen dann in § 25a statt 19 (Chris 09.12.).
   // Von Hand „mit USt-Rechnung“: neue Artikel bleiben 19 %, auch mit EK (EK-Regel 13.12.).
-  const [privat, ust] = await Promise.all([loadPrivatGekauft(prisma), loadUstGekauft(prisma)]);
+  const [privatHand, ustHand, entwurf] = await Promise.all([loadPrivatGekauft(prisma), loadUstGekauft(prisma), loadEntwurfTopf(prisma)]);
+  // Über „Karten einstellen“ eingestellte Karten: Topf des Entwurfs (19 % aus der Sammlung), auch bei Billbee-Import nach dem 01.01.
+  const { privat, ust } = mitEntwurfTopf(privatHand, ustHand, entwurf);
   // 1. Einkäufe seit dem Stichtag, die noch kein Los haben.
   const purchases = await prisma.purchase.findMany({ where: { date: { gte: STICHTAG_AM } }, orderBy: { date: "asc" }, select: { id: true, articleId: true, qty: true, unitEk: true, date: true, article: { select: { createdAt: true } } } });
   if (purchases.length > 0) {
