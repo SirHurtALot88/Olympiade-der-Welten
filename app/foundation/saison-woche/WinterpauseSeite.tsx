@@ -24,7 +24,7 @@ import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import { wuenscheMarktReiter } from "@/lib/foundation/markt-ansicht-wunsch";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
-import { winterpauseBrett, type WinterBahn, type WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
+import { winterNaechsteSchritte, winterpauseBrett, type WinterBahn, type WinterWoche } from "@/lib/foundation/saison-woche/winterpause-brett";
 import { gebotVorschlag, gegenVorschlag, halbzeitStand, preisSchritt, preisVorschlag, winterNachrichten } from "@/lib/foundation/saison-woche/winterpause-spalte";
 import { wochenStreifen, type WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
 import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
@@ -119,23 +119,52 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
   const spieler = (id: string) => gameState.players.find((p) => p.id === id) ?? null;
   const braucht = (b: WinterBahn) => ["anfrage", "gegenforderung", "gebot", "bestaetigen", "gespraech", "vertrag"].includes(b.stand.typ);
   const offen = brett.bahnen.filter((b) => braucht(b) && !liegen.has(b.playerId));
-  const entscheidungen = brett.bahnen.filter(braucht).length;
+  // Ohne diese Klicks kommt nichts zustande: sie stehen einzeln unter „Diese Woche“, nicht nur als „Entscheidung“.
+  const schritte = useMemo(() => winterNaechsteSchritte(gameState, teamId), [gameState, teamId]);
+  const schrittIds = new Set(schritte.map((x) => x.playerId));
+  const sonstige = brett.bahnen.filter((b) => braucht(b) && !schrittIds.has(b.playerId));
+  const sonstigeOffen = sonstige.filter((b) => !liegen.has(b.playerId));
+  const entscheidungen = sonstige.length;
 
   const fokussiere = (playerId: string) => {
     document.querySelector<HTMLButtonElement>(`[data-bahn="${playerId}"] .wp-knopf:not(:disabled)`)?.focus();
   };
-  const aufgaben: WochenAufgabe[] = entscheidungen
-    ? [
-        {
-          id: "markt",
-          titel: entscheidungen === 1 ? "Eine Entscheidung" : `${ZAHLEN[entscheidungen]} Entscheidungen`,
-          hinweis: offen.length ? "eine nach der anderen" : "alle erledigt oder liegen gelassen",
-          stand: offen.length ? "offen" : "erledigt",
-          kurz: offen[0] ? (spieler(offen[0].playerId)?.name ?? "Markt") : undefined,
-          oeffnen: offen[0] ? () => fokussiere(offen[0]!.playerId) : undefined,
-        },
-      ]
-    : [];
+  // Das Gespräch führt direkt zum Vertragsangebot; bestätigt wird auf der Bahn, ohne Bahn im Postfach.
+  const gehe = (playerId: string, art: "gespraech" | "bestaetigen") => {
+    if (art === "gespraech") return kontext.verhandlung ? setSpielerTisch(playerId) : oeffne.spieler(playerId);
+    if (!brett.bahnen.some((b) => b.playerId === playerId && b.stand.typ === "bestaetigen")) return oeffne.ansicht("inboxV2");
+    zh.oeffnen(null);
+    requestAnimationFrame(() => fokussiere(playerId));
+  };
+  const schrittAufgaben: WochenAufgabe[] = schritte.map((x) => {
+    const name = spieler(x.playerId)?.name ?? "dem Spieler";
+    const gespraech = x.art === "gespraech";
+    return {
+      id: `${x.seite}-${x.art}-${x.playerId}`,
+      titel: gespraech ? `Gespräch mit ${name}` : `${x.seite === "kauf" ? "Kauf" : "Verkauf"} bestätigen: ${name}`,
+      hinweis: liegen.has(x.playerId) ? "liegen gelassen" : x.seite === "kauf" ? "sonst kommt der Kauf nicht" : "sonst läuft der Verkauf nicht",
+      stand: liegen.has(x.playerId) ? "erledigt" : "offen",
+      kurz: gespraech ? "zum Gespräch" : "zur Bestätigung",
+      knopf: gespraech ? "Zum Gespräch" : "Zur Bestätigung",
+      oeffnen: () => gehe(x.playerId, x.art),
+    };
+  });
+  const offeneSchritte = schritte.filter((x) => !liegen.has(x.playerId));
+  const aufgaben: WochenAufgabe[] = [
+    ...schrittAufgaben,
+    ...(entscheidungen
+      ? [
+          {
+            id: "markt",
+            titel: entscheidungen === 1 ? "Eine Entscheidung" : `${ZAHLEN[entscheidungen]} Entscheidungen`,
+            hinweis: sonstigeOffen.length ? "eine nach der anderen" : "alle erledigt oder liegen gelassen",
+            stand: sonstigeOffen.length ? ("offen" as const) : ("erledigt" as const),
+            kurz: sonstigeOffen[0] ? (spieler(sonstigeOffen[0].playerId)?.name ?? "Markt") : undefined,
+            oeffnen: sonstigeOffen[0] ? () => fokussiere(sonstigeOffen[0]!.playerId) : undefined,
+          },
+        ]
+      : []),
+  ];
 
   /** Jede Handlung: erst die Bahnen merken (damit die Zeile stehen bleibt), dann schreiben, dann neu laden. */
   async function handle(playerId: string, schritte: () => Promise<WinterAntwort | null>) {
@@ -312,8 +341,9 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
     if (stand.typ === "gespraech") {
       return (
         <>
+          {feld("Noch nicht fest", `Ohne Vertrag mit ${pronomen(p).ihm} kommt ${pronomen(p).er} nicht.`)}
+          {knopf("Vertrag anbieten", () => gehe(playerId, "gespraech"), "gold")}
           {knopf("Standardvertrag", () => void handle(playerId, () => angebot("spieler_standard", { angebotId: stand.angebot.id })))}
-          {knopf(`Mit ${pronomen(p).ihm} verhandeln`, () => setSpielerTisch(playerId), "gold")}
         </>
       );
     }
@@ -374,7 +404,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
   const ohnePlatz = brett.anfragen - bahnen.filter((b) => b.art === "verkauf" && (b.stand.typ === "anfrage" || b.stand.typ === "wartet")).length;
   const nachrichten = woche > 1 ? winterNachrichten(gameState, teamId, 3) : [];
   const halbzeit = halbzeitStand(gameState, teamId);
-  const alleLiegen = () => setLiegen(new Set([...liegen, ...offen.map((b) => b.playerId)]));
+  const alleLiegen = () => setLiegen(new Set([...liegen, ...offen.map((b) => b.playerId), ...offeneSchritte.map((x) => x.playerId)]));
 
   const karte = (bahn: WinterBahn, nr: WinterWoche) => {
     if (nr !== woche) {
@@ -427,7 +457,11 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
         beschaeftigt={kiLaeuft}
         fertigHinweis={woche < 3 ? "dann antworten die Klubs" : "dann schließt das Fenster"}
         nichtsTun={{ bild: assistentinPortrait(gameState), satz: NIX[woche] }}
-        kiKnopf={{ onClick: () => void kiUebernimmt(), gesperrt: laeuft != null }}
+        kiKnopf={{
+          onClick: () => void kiUebernimmt(),
+          gesperrt: laeuft != null,
+          satz: `Sie antwortet auf Anfragen, schließt Einigungen ab${woche < 3 ? ", bietet" : ""} und verlängert, dann endet die Woche. Kleine Anfragen sagt die Assistentin ab, Zurückgestelltes bleibt liegen.`,
+        }}
         spalteOben={
           <section className="wp-halbzeit">
             <OptimizedMediaImage className="wp-halbzeit__bild" src={BERGE} alt="" fallbackLabel="" loading="eager" />
@@ -567,7 +601,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
               Alle Verträge ansehen
             </button>
             <small>nur wenn du mehr willst</small>
-            {offen.length ? (
+            {offen.length || offeneSchritte.length ? (
               <button type="button" className="wp-knopf is-klein is-leise is-rechts" onClick={alleLiegen}>
                 Offenes erst mal liegen lassen
               </button>
