@@ -104,17 +104,20 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
     const zustand = String(r.zustand);
     const offen = await prisma.einstellEntwurf.findFirst({
       where: { status: { in: ["entwurf", "geprueft", "fehler"] }, code: String(r.code), seltenheit: (r.seltenheit as string | null) ?? null, auflage, zustand, pack: Number(r.pack) },
-      select: { id: true },
+      select: { id: true, ebayBildUrl: true },
     });
     if (offen && k.fotoErsetzen && k.fotoBase64) {
+      if (offen.ebayBildUrl) {
+        out.push({ id: offen.id, code: k.code, status: "fehler", meldung: "Das Foto liegt schon bei eBay (Entwurf geprüft); nur Chris kann es noch ändern." });
+        continue;
+      }
       const neu = new Uint8Array(Buffer.from(k.fotoBase64, "base64"));
       if (neu.length > MAX_FOTO_BYTES) {
         out.push({ id: offen.id, code: k.code, status: "fehler", meldung: "Foto zu groß (höchstens 4 MB, bitte auf etwa 1600 Pixel verkleinern)." });
         continue;
       }
-      // Anderes Foto nach dem Prüfen: eBay-Bild verwerfen und neu prüfen lassen.
-      await prisma.einstellEntwurf.updateMany({ where: { id: offen.id }, data: { foto: neu, fotoMime: k.fotoMime ?? "image/jpeg", ebayBildUrl: null, pruefStand: null } });
-      await prisma.einstellEntwurf.updateMany({ where: { id: offen.id, status: "geprueft" }, data: { status: "entwurf" } });
+      // Nur solange noch kein eBay-Bild am Entwurf hängt.
+      await prisma.einstellEntwurf.updateMany({ where: { id: offen.id, ebayBildUrl: null }, data: { foto: neu, fotoMime: k.fotoMime ?? "image/jpeg" } });
       out.push({ id: offen.id, code: k.code, status: "foto_ersetzt", meldung: "Nur das Foto wurde ersetzt." });
       continue;
     }
