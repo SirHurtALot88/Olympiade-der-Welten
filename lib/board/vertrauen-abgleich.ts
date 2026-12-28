@@ -9,6 +9,7 @@
  * `pressureMomentum` bleibt der gespeicherte Wert, sonst wuerde er mit jedem Speichern weiterlaufen.
  */
 import { buildTeamObjectiveOverview } from "@/lib/board/team-season-objectives-service";
+import { gemerktesVertrauen } from "@/lib/board/vertrauen-merker";
 import type { GameState, TeamBoardConfidenceRecord } from "@/lib/data/olyDataTypes";
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
 
@@ -33,7 +34,7 @@ export function gleicheVorstandsVertrauenAb(gameState: GameState): GameState {
   const gespeichert = gameState.seasonState.boardConfidence ?? {};
   if (Object.keys(gespeichert).length === 0) return gameState;
 
-  const berechnet = buildTeamObjectiveOverview(gameState).boardConfidence;
+  const berechnet = gemerktesVertrauen(gameState, () => buildTeamObjectiveOverview(gameState).boardConfidence);
   const naechste: Record<string, TeamBoardConfidenceRecord> = { ...gespeichert };
   let geaendert = false;
   for (const [teamId, alt] of Object.entries(gespeichert)) {

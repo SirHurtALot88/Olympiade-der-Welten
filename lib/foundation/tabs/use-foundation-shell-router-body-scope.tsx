@@ -387,7 +387,12 @@ import { computeTeamBuildingUpkeepRows, computeTeamBuildingCost } from "@/lib/fo
 import { countTeamSeasonInjuries } from "@/lib/foundation/team-history-health-metrics";
 import { usePlayerDirectorySlice } from "@/lib/foundation/use-player-directory-slice";
 import { useSeasonRatingsSlice } from "@/lib/foundation/use-season-ratings-slice";
-import { merkeListenUnveraendert, nachladeVersion } from "@/lib/foundation/nachlade-version";
+import {
+  leistungsStand,
+  merkeLeistungslistenUnveraendert,
+  merkeListenUnveraendert,
+  nachladeVersion,
+} from "@/lib/foundation/nachlade-version";
 import { usePlayerDirectorySortWorker } from "@/lib/foundation/use-player-directory-sort-worker";
 import { useSeasonDerivations } from "@/lib/foundation/use-season-derivations";
 import { useTeamOverviewSlice } from "@/lib/foundation/use-team-overview-slice";
@@ -1480,6 +1485,15 @@ export function useFoundationShellRouterBodyScope({
     () => buildGameStateContentSignature({ ...gameState, saveVersion: nachladeVersion(activeSaveId, gameState.saveVersion ?? 0) }),
     [activeSaveId, gameState],
   );
+  // Wertungen und Spielerverzeichnis bleiben zusätzlich nach dem Speichern der eigenen Aufstellung stehen.
+  const leistungsSignature = useMemo(() => {
+    const stand = leistungsStand(activeSaveId, gameState.saveVersion ?? 0, gameState.seasonState.lineupDrafts?.length ?? 0);
+    return buildGameStateContentSignature({
+      ...gameState,
+      saveVersion: stand.version,
+      seasonState: { ...gameState.seasonState, lineupDrafts: { length: stand.entwuerfe } as GameState["seasonState"]["lineupDrafts"] },
+    });
+  }, [activeSaveId, gameState]);
   // Auch der Teams-Tab braucht den Directory-Slice: seine Kader-/Verträge-
   // Rostertabelle zeigt pro Spieler ausklappbare Disziplin-PPs, und die stehen
   // nur im SERVER-gerechneten Slice richtig drin (der Client hält den kompakten
@@ -1490,13 +1504,13 @@ export function useFoundationShellRouterBodyScope({
     enabled: shouldBuildPlayerDirectory || shouldBuildTeamsView || activeView === "seasonV2",
     saveId: activeSaveId,
     seasonId: gameState.season.id,
-    contentSignature: seasonContentSignature,
+    contentSignature: leistungsSignature,
   });
   const seasonRatingsSlice = useSeasonRatingsSlice({
     enabled: shouldFetchSeasonRatingsFromApi,
     saveId: activeSaveId,
     seasonId: gameState.season.id,
-    contentSignature: seasonContentSignature,
+    contentSignature: leistungsSignature,
     source: readMeta.source,
   });
   const teamOverviewSlice = useTeamOverviewSlice({
@@ -5845,6 +5859,7 @@ export function useFoundationShellRouterBodyScope({
           saveId: activeSaveId,
           seasonId: seasonOverviewSeasonId || gameState.season.id,
           contentSignature: seasonContentSignature,
+          ratingsSignature: leistungsSignature,
           source: readMeta.source,
         });
       }
@@ -5856,6 +5871,7 @@ export function useFoundationShellRouterBodyScope({
     gameState.season.id,
     seasonOverviewSeasonId,
     seasonContentSignature,
+    leistungsSignature,
     readMeta.source,
   ]);
 
@@ -9745,7 +9761,7 @@ export function useFoundationShellRouterBodyScope({
     enabled: activeView !== "matchdayArena" && Boolean(activeSaveId) && activeSaveId !== "loading-save",
     saveId: activeSaveId,
     seasonId: gameState.season.id,
-    contentSignature: seasonContentSignature,
+    contentSignature: leistungsSignature,
     source: readMeta.source,
   });
   const kopfRatingsById = kopfRatingsSlice.ratingsById.size > 0 ? kopfRatingsSlice.ratingsById : playerRatingsById;
@@ -10811,6 +10827,7 @@ export function useFoundationShellRouterBodyScope({
     } | null;
     saveVersion?: number | null;
     contentSignature?: string | null;
+    versionVorher?: number | null;
   }) => {
     const lineupSyncAllowed =
       payload.saveId === activeSaveId &&
@@ -10842,6 +10859,12 @@ export function useFoundationShellRouterBodyScope({
         } else {
           lineupDrafts.push(payload.draft as (typeof lineupDrafts)[number]);
         }
+        merkeLeistungslistenUnveraendert(
+          activeSaveId,
+          current.saveVersion,
+          { versionVorher: payload.versionVorher, neu: payload.saveVersion },
+          current.seasonState.lineupDrafts?.length ?? 0,
+        );
         return {
           ...current,
           saveVersion: payload.saveVersion ?? current.saveVersion,

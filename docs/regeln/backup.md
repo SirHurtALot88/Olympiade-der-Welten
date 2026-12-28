@@ -21,6 +21,27 @@ Aufbewahrung nach dem Datum im Namen. Sie läuft nur nach einem fehlerfreien Lau
 
 **Platz in der Dropbox (Schätzung):** Mirror etwa 3 bis 4 GB, vier Bundles etwa 12 bis 14 GB, Spielstand-Snapshots (14 + 12) etwa 1 bis 2 GB, zusammen **etwa 17 bis 20 GB**. Wird es zu eng: `OLY_BACKUP_WOCHEN_BEHALTEN=2` in `/root/.oly-backup.env`. Jedes Bundle ist so groß wie das ganze Repo, deshalb Standard 4 statt 8 Wochen (der Mirror ist ohnehin jeden Tag vollständig).
 
+## Tagesfassungen des Spielstands auf GitHub (28.12.)
+
+Unabhängig von der Dropbox. `live-save` hat immer nur die neueste Fassung; `deploy/hetzner/push-live-save.sh` legt zusätzlich je Tag (deutsche Zeit) die erste gute Fassung unter `refs/save-tage/JJJJ-MM-TT` ab und behält die letzten 7. Läuft über den vorhandenen Cron, nichts einzurichten.
+
+- **Gut** heißt: SQLite-Schnellprüfung bestanden und mindestens ein Spielstand darin. Sonst entsteht keine Tagesfassung und nichts Altes wird gelöscht. Einen inhaltlich falschen, aber technisch heilen Stand erkennt die Prüfung nicht.
+- Tage ohne Änderung zählen nicht: es sind die letzten 7 Tage, an denen sich etwas getan hat.
+- Platz: höchstens 7 × rund 21 MB auf GitHub. Keine Geschichte, ein Klon lädt sie nicht mit (der Dropbox-Mirror und das Bundle schon).
+- Sie sind so öffentlich wie `live-save` und das Repo.
+
+Ansehen (auf irgendeinem Rechner mit dem Repo, ändert nichts am Server), Datum aus der Liste einsetzen:
+
+```sh
+git ls-remote origin 'refs/save-tage/*'
+git fetch origin refs/save-tage/2026-12-28
+git show FETCH_HEAD:data/online-saves/hetzner-live.sqlite.gz > /tmp/tag.sqlite.gz
+gunzip -c /tmp/tag.sqlite.gz > /tmp/tag.sqlite
+OLY_APP_SQLITE_PATH=/tmp/tag.sqlite OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 npm run dev
+```
+
+Der letzte Befehl startet das Spiel lokal auf dieser Kopie. **Zurückgespielt wird nie von Hand und nie ohne Chris** (nur über `pull-repaired-save.sh`, siehe „Wiederherstellen“).
+
 ## Einrichtung durch Chris (einmalig)
 
 Auf dem Mac (rclone ist dort nur für den Browser-Login nötig):

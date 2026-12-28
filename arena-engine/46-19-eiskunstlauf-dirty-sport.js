@@ -222,7 +222,8 @@
     const u=e.ua||e.ub;
     if(!e.text||!u||["sucht","ablassen","ausweichen","weicht","hinter","uebersehen"].includes(e.art))return;
     const jury=e.art==="karte"||e.art==="ermahnung"||e.art==="pfiff";
-    feed(u.side,e.text.replace(/Der Schiri|der Schiri/,"Die Jury"),e.art==="duell",jury?"Jury":undefined,jury?"schiri":"sabotage");
+    const melde=()=>feed(u.side,e.text.replace(/Der Schiri|der Schiri/,"Die Jury"),e.art==="duell"&&!dsTafelSteht(),jury?"Jury":undefined,jury?"schiri":"sabotage");
+    if(e.nachDuell)dsNachDuell(melde,true); else melde();
   }
   // Ein Element ist enthuellt (aus kuerEnthuellungMelden): Verhindertes gutschreiben, ungezeigte Zeilen nachholen.
   function eisDsEnthuellt(){

@@ -148,7 +148,10 @@ import { stempleAngebotsStreuung } from "@/lib/resolve/angebots-streuung";
 import { stempleKiFehlkauf } from "@/lib/resolve/ki-fehlkauf";
 import { stemplePlatzLeistung } from "@/lib/resolve/platz-leistung";
 import { stempleIspyRuhe } from "@/lib/resolve/ispy-ruhe";
+import { stempleAusweichen } from "@/lib/resolve/ausweichen";
 import { stempleDirtySport } from "@/lib/resolve/dirty-sport";
+import { stempleStreitZeit } from "@/lib/resolve/streit-zeit";
+import { stempleWettessenKoennen } from "@/lib/resolve/wettessen-koennen";
 import { stempleWettessenGerichte } from "@/lib/resolve/wettessen-gerichte";
 import { stempleIspyGemeinsam } from "@/lib/resolve/ispy-gemeinsam";
 import { stempleGeldVerteilung } from "@/lib/resolve/geld-verteilung";
@@ -181,6 +184,7 @@ import { stempleKiBeobachter } from "@/lib/resolve/ki-beobachter";
 import { stempleKiFensterPlan } from "@/lib/resolve/ki-fenster-plan";
 import { stempleInteresseStufen } from "@/lib/resolve/interesse-stufen";
 import { stempleKiDraftPlan } from "@/lib/resolve/ki-draft-plan";
+import { stempleKiDraftAlter } from "@/lib/resolve/ki-draft-alter";
 import { stempleKlubGedaechtnis } from "@/lib/resolve/klub-gedaechtnis";
 import { stempleVermittlerBieter } from "@/lib/resolve/vermittler-bieter";
 import { stempleKlubGespraech } from "@/lib/resolve/klub-gespraech";
@@ -202,6 +206,9 @@ import { stempleKiVerkaufLeistung } from "@/lib/resolve/ki-verkauf-leistung";
 import { stempleKiNachwuchs } from "@/lib/resolve/ki-nachwuchs";
 import { stempleKiAngebote } from "@/lib/resolve/ki-angebote";
 import { stempleAuslandDirektkauf } from "@/lib/resolve/ausland-direktkauf";
+import { stempleGemeinsamerMarkt } from "@/lib/resolve/gemeinsamer-markt";
+import { stempleAuslandPreisGleich } from "@/lib/resolve/ausland-preis-gleich";
+import { stempleErstVerlaengern } from "@/lib/resolve/erst-verlaengern";
 import { stempleKiDirektAusland } from "@/lib/resolve/ki-direkt-ausland";
 import { stempleKiMarktListe } from "@/lib/resolve/ki-markt-liste";
 import { stempleAuslandMarkt } from "@/lib/resolve/ausland-markt";
@@ -297,6 +304,7 @@ import { stempleForderungAufschlag } from "@/lib/resolve/forderung-aufschlag";
 import { stempleEntfaltungEinsatz } from "@/lib/resolve/entfaltung-einsatz";
 import { stempleAbbauBremse } from "@/lib/resolve/abbau-bremse";
 import { stempleWeltEntwicklung } from "@/lib/resolve/welt-entwicklung";
+import { stempleAuslandEntwicklung } from "@/lib/resolve/ausland-entwicklung";
 import { stempleEntwicklungsplaetze } from "@/lib/resolve/entwicklungsplaetze";
 import { stempleVerlaengerungLeistung } from "@/lib/resolve/verlaengerung-leistung";
 import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
@@ -489,7 +497,15 @@ type GameMetadata = {
   ausruestung?: GameState["ausruestung"];
   // SCHATTEN-WELT (T1, 19.12., lib/schatten/*): Klubs, Kader und Verlauf des Auslands; oberste Ebene wie `ausruestung`.
   schattenWelt?: GameState["schattenWelt"];
+  // KLEINES SPEICHERN (`kleines-speichern.ts`): Gelesen-Marken, die neuer sind als die in `season_states`. Jeder volle Schreibvorgang
+  // baut diese Zeile neu auf und laesst das Feld weg (auch ein aelteres Programm).
+  postfachNachtrag?: SeasonState["inboxGelesen"];
 };
+
+/** Legt die nachgetragenen Gelesen-Marken ueber den Hauptspielstand. */
+function mitPostfachNachtrag(seasonState: SeasonState, metadata: GameMetadata | null): SeasonState {
+  return metadata?.postfachNachtrag ? { ...seasonState, inboxGelesen: metadata.postfachNachtrag } : seasonState;
+}
 
 type PlayerSavePayload =
   | {
@@ -1666,7 +1682,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   if (PERF_DEBUG) console.time("materializePersistedSave");
   const saveId = row.save_id;
   const season = loadSingleton<Season>("seasons", saveId);
-  const seasonState = loadSeasonStateMitArchiv(saveId);
+  let seasonState = loadSeasonStateMitArchiv(saveId);
   const matchdayState = loadSingleton<MatchdayState>("matchday_states", saveId);
   const gameMetadata = loadSingleton<GameMetadata>("game_metadata", saveId);
   const mappingReport = loadSingleton<MappingReport>("mapping_reports", saveId);
@@ -1686,6 +1702,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   );
   mark("playerBaselines loaded");
   const gamePhase = inferCompletedGamePhase({ metadata: gameMetadata, season, seasonState, matchdayState });
+  seasonState = mitPostfachNachtrag(seasonState, gameMetadata);
   const loadedTeams = loadCollection<Team>("teams", "team_id", saveId);
   const loadedRosters = loadCollection<RosterEntry>("rosters", "roster_id", saveId);
   const loadedContracts = loadCollection<Contract>("contracts", "contract_id", saveId);
@@ -1815,12 +1832,12 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
   // KLUB-VERHAELTNIS (23.12.): Stempel fuehren und offene Abschiede / Listen-Eintraege buchen (idempotent, ohne Stempel dieselbe Referenz).
-  const baselineResult = ensurePlayerBaselines(stempleGeldRestVorabMitZusage(stempleErloesNachFreigabe(stempleGehaltsNachlass(bucheKlubAbschiede(stempleKlubVerhaeltnis(stempleKiMarktListe(stempleKaderAmWechsel(stempleAuslandsVerletzungen(stempleKaderNachBedarf(stempleKaufBedarf(stempleVertrauenAktuell(stempleWachstumsBremse(stempleTrainingsHaerte(stempleKiKraefte(stempleVerletzungsQuote(stempleVerletzungsMoment(stempleRehaVerletzung(stempleVerletzungsKatalog(stempleMinidmFallen(stempleKampfRollen(stempleLeidenBehandlung(stempleVorstandEinZiel(stempleDraftRuecklageFest(stempleSpielerLeiden(stempleVerletzungsFolgen(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleVermittlerAngebot(stempleListenStimmung(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaSpreizung(stempleArenaStart(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleAufstiegPlayoff(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleWeltEntwicklung(stempleKiLoreMarkt(stempleNotReserve(stempleWeltBoerse(stempleAuslandBuchung(stempleApronScharf(stempleVertragsloseAngebot(stempleVereinslosAbloese(stempleApronRegel(stempleVorstandGehaltBasisMitQuote(stempleAuslandGehaltWelt(stempleEigeneSponsoren(stempleGebaeudeArten(stempleGebaeudeUeberschuss(stempleLohnUnten(stempleLohnKlassen(stempleLigageld(stempleAuslandKader(stempleDraftGeld(stempleDraftGehaltBoden(stempleDraftGehaltRahmen(stempleKarriereEnde(stempleMarktwertNebel(stempleMarktwertAufschlag(stempleMarktwertModell(stempleAuslandReichtum(stempleAbloeseRaten(stempleVerhandlungGeduld(stempleHandgeldMarktwert(stempleAuslandsMarktpreis(stempleHandgeldNurFrei(stempleVerhandlungSpieler(stempleEinsatzBoni(stempleZuHaben(stempleAngebotsTisch(stempleVerhandlungKlauseln(stempleKiKaeufer(stempleVerhandlungInteressen(stempleVerhandlungSpielraum(stempleGeldGebiet(stempleLohnGebiet(stempleKaufHaltbar(stempleVertragAufloesen(stempleAbgabeAufloesung(stempleAttributSkala(stempleWechselGehalt(stempleKiOhneTausch(stempleAuslandDirektkauf(stempleMehrWechsel(stempleGeldVerteilung(stempleGehaltPuffer(stempleSaisonKredit(stempleKiAngebote(stempleScoutDuell(stempleVkWeg(stempleAuslandGeld(stempleKiNotkader(stempleVereinslosSofort(stempleKaderSicherung(stempleErsatzDeckel(stempleMindestkaderAusnahme(stempleKaderSymmetrie(stempleStartZiele(stempleSponsorScheinZiel(stempleSponsorTreue(stempleSponsorOhneRang(stempleKaderTraining(stempleVorstandRegler(stempleAufloesungOhneMarktwert(stempleAuslandLohn(stempleAuslandsGm(stempleAuslandMarkt(stempleKiDirektAusland(stempleVorvertrag(stempleAbgangsRegeln(stempleTvGeldSpieltag(stempleVertragsendeOhneGeld(stempleHandgeldAufschlag(stempleVerlaengerungPlan(stempleLaufzeitPlan(stempleAngebotsStreuung(stempleVerkaeuferWichtigkeit(stempleKiKlubWissen(stempleScoutKraft(stempleScoutSpannen(stempleNormalPreis(stempleKaeuferEinstieg(stempleKiFehlkauf(stempleEreignisse(stempleAbschlussBestaetigung(stempleVerkaufsWege(stempleSommerGeld(stempleTransferGeldSofort(stempleIspyGemeinsam(stempleIspyRuhe(stemplePlatzLeistung(stempleKapitaenVerletzt(stempleKaufZusage(stempleAuslandBesteFreie(stempleAuslandVolleKader(stempleGeldverleiher(stempleWachstumsFormel(stempleMvsSkala(stempleKiNachwuchs(stempleAuslandLeihe(stempleLeihe(stempleKlubAbmachungen(stempleKreditGespraech(stempleKlubGespraech(stempleKlauselRueckkauf(stempleKlubGedaechtnis(stempleKiTrainingLage(stempleKiDuell(stempleKlubPlanRegel(stempleKiFensterPlan(stempleKiBeobachter(stempleVermittlerBieter(stempleInteresseStufen(stempleKiDraftPlan(stempleKiGeldNutzen(stempleKiVerkaufLeistung(stempleMoralLeistung(stempleStartplatzLiga(stempleKadergeldOhneBau(stempleDraftGehaltSpanne(stempleSpannenSaat(stempleKiScoutZiel(stempleSponsorLos(stempleVerlaengertSperre(stempleTeamKern(stempleVertragsPunkte(stempleDraftVerhandlung(stempleDraftLaufzeit(stempleGehaltAusKasse(stempleFruehVerlaengern(stempleVertragsMitte(stempleCharakterAnweisungen(stempleSozialBaustein(stempleBattlefieldBund(stempleLieblingZiel(stempleLohnWachstum(stempleSponsorVertragsform(stempleMenschenRegel(stempleSaisonKalender(stempleGeldPlanKosten(stempleGeldRest(stempleGebaeudeWerte(trageLoreBeziehungenNach(stempleMarketingAktionen(stempleSponsorNachDraft(stempleVorstandZielPool(stempleAbbauBremse(stempleZinsen(stempleManagerKarussell(stempleVertragslosWeiterverkauf(stempleForderungsGrenze(stempleKaufMitAbfindung(stempleGeldLuecken(gameStateWithoutBaseline)))))))))))))))))))))))))))))), saveId))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), {
+  const baselineResult = ensurePlayerBaselines(stempleGeldRestVorabMitZusage(stempleErloesNachFreigabe(stempleGehaltsNachlass(bucheKlubAbschiede(stempleKlubVerhaeltnis(stempleKiMarktListe(stempleKaderAmWechsel(stempleAuslandsVerletzungen(stempleKaderNachBedarf(stempleKaufBedarf(stempleVertrauenAktuell(stempleWachstumsBremse(stempleTrainingsHaerte(stempleKiKraefte(stempleVerletzungsQuote(stempleVerletzungsMoment(stempleRehaVerletzung(stempleVerletzungsKatalog(stempleMinidmFallen(stempleKampfRollen(stempleLeidenBehandlung(stempleVorstandEinZiel(stempleDraftRuecklageFest(stempleSpielerLeiden(stempleVerletzungsFolgen(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(aktualisiereKapitaensDatensaetze(korrigiereTraitTippfehler(stempleScoutAuftragRegel(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleVermittlerAngebot(stempleListenStimmung(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleSaisonZuwachsDeckel(stempleScoutTrupp(stempleScoutTempo(stempleArenaSpreizung(stempleArenaStart(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleAufstiegPlayoff(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleWeltEntwicklung(stempleKiLoreMarkt(stempleNotReserve(stempleWeltBoerse(stempleAuslandBuchung(stempleApronScharf(stempleVertragsloseAngebot(stempleVereinslosAbloese(stempleApronRegel(stempleVorstandGehaltBasisMitQuote(stempleAuslandGehaltWelt(stempleEigeneSponsoren(stempleGebaeudeArten(stempleGebaeudeUeberschuss(stempleLohnUnten(stempleLohnKlassen(stempleLigageld(stempleAuslandKader(stempleDraftGeld(stempleDraftGehaltBoden(stempleDraftGehaltRahmen(stempleKarriereEnde(stempleMarktwertNebel(stempleMarktwertAufschlag(stempleMarktwertModell(stempleAuslandReichtum(stempleAbloeseRaten(stempleVerhandlungGeduld(stempleHandgeldMarktwert(stempleAuslandsMarktpreis(stempleHandgeldNurFrei(stempleVerhandlungSpieler(stempleEinsatzBoni(stempleZuHaben(stempleAngebotsTisch(stempleVerhandlungKlauseln(stempleKiKaeufer(stempleVerhandlungInteressen(stempleVerhandlungSpielraum(stempleGeldGebiet(stempleLohnGebiet(stempleKaufHaltbar(stempleVertragAufloesen(stempleAbgabeAufloesung(stempleAttributSkala(stempleWechselGehalt(stempleKiOhneTausch(stempleAuslandDirektkauf(stempleMehrWechsel(stempleGeldVerteilung(stempleGehaltPuffer(stempleSaisonKredit(stempleKiAngebote(stempleScoutDuell(stempleVkWeg(stempleAuslandGeld(stempleKiNotkader(stempleVereinslosSofort(stempleKaderSicherung(stempleErsatzDeckel(stempleMindestkaderAusnahme(stempleKaderSymmetrie(stempleStartZiele(stempleSponsorScheinZiel(stempleSponsorTreue(stempleSponsorOhneRang(stempleKaderTraining(stempleVorstandRegler(stempleAufloesungOhneMarktwert(stempleAuslandLohn(stempleAuslandsGm(stempleAuslandMarkt(stempleKiDirektAusland(stempleVorvertrag(stempleAbgangsRegeln(stempleTvGeldSpieltag(stempleVertragsendeOhneGeld(stempleHandgeldAufschlag(stempleVerlaengerungPlan(stempleLaufzeitPlan(stempleAngebotsStreuung(stempleVerkaeuferWichtigkeit(stempleKiKlubWissen(stempleScoutKraft(stempleScoutSpannen(stempleNormalPreis(stempleKaeuferEinstieg(stempleKiFehlkauf(stempleEreignisse(stempleAbschlussBestaetigung(stempleVerkaufsWege(stempleSommerGeld(stempleTransferGeldSofort(stempleIspyGemeinsam(stempleIspyRuhe(stemplePlatzLeistung(stempleKapitaenVerletzt(stempleKaufZusage(stempleAuslandBesteFreie(stempleAuslandVolleKader(stempleGeldverleiher(stempleWachstumsFormel(stempleMvsSkala(stempleKiNachwuchs(stempleAuslandLeihe(stempleLeihe(stempleKlubAbmachungen(stempleKreditGespraech(stempleKlubGespraech(stempleKlauselRueckkauf(stempleKlubGedaechtnis(stempleKiTrainingLage(stempleKiDuell(stempleKlubPlanRegel(stempleKiFensterPlan(stempleKiBeobachter(stempleVermittlerBieter(stempleInteresseStufen(stempleKiDraftAlter(stempleKiDraftPlan(stempleKiGeldNutzen(stempleKiVerkaufLeistung(stempleMoralLeistung(stempleStartplatzLiga(stempleKadergeldOhneBau(stempleDraftGehaltSpanne(stempleSpannenSaat(stempleKiScoutZiel(stempleSponsorLos(stempleVerlaengertSperre(stempleTeamKern(stempleVertragsPunkte(stempleDraftVerhandlung(stempleDraftLaufzeit(stempleGehaltAusKasse(stempleFruehVerlaengern(stempleVertragsMitte(stempleCharakterAnweisungen(stempleSozialBaustein(stempleBattlefieldBund(stempleLieblingZiel(stempleLohnWachstum(stempleSponsorVertragsform(stempleMenschenRegel(stempleSaisonKalender(stempleGeldPlanKosten(stempleGeldRest(stempleGebaeudeWerte(trageLoreBeziehungenNach(stempleMarketingAktionen(stempleSponsorNachDraft(stempleVorstandZielPool(stempleAbbauBremse(stempleZinsen(stempleManagerKarussell(stempleVertragslosWeiterverkauf(stempleGemeinsamerMarkt(stempleErstVerlaengern(stempleAuslandPreisGleich(stempleForderungsGrenze(stempleKaufMitAbfindung(stempleAuslandEntwicklung(stempleGeldLuecken(gameStateWithoutBaseline)))))))))))))))))))))))))))))))))), saveId)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), {
     sourcePlayers: eigeneListe ? [] : loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });
   mark("ensurePlayerBaselines done");
-  const withInjuryHistory = ensurePlayerInjuryHistoryForGameState(stempleWettessenGerichte(stempleDirtySport(baselineResult.gameState)));
+  const withInjuryHistory = ensurePlayerInjuryHistoryForGameState(stempleWettessenKoennen(stempleWettessenGerichte(stempleStreitZeit(stempleAusweichen(stempleDirtySport(baselineResult.gameState))))));
   mark("ensurePlayerInjuryHistoryForGameState done");
   const gameStateWithPotential = ensurePlayerPotentialForGameState(saveId, withInjuryHistory);
   mark("ensurePlayerPotentialForGameState done");
@@ -1881,7 +1898,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
 /** Load teams/players/rosters + season head without baselines, potential, or session cache. */
 export function readSliceGameStateForSave(saveId: string): GameState | null {
   const season = loadSingleton<Season>("seasons", saveId);
-  const seasonState = loadSeasonStateMitArchiv(saveId);
+  let seasonState = loadSeasonStateMitArchiv(saveId);
   const matchdayState = loadSingleton<MatchdayState>("matchday_states", saveId);
   const mappingReport = loadSingleton<MappingReport>("mapping_reports", saveId);
   const gameMetadata = loadSingleton<GameMetadata>("game_metadata", saveId);
@@ -1891,6 +1908,7 @@ export function readSliceGameStateForSave(saveId: string): GameState | null {
   }
 
   const gamePhase = inferCompletedGamePhase({ metadata: gameMetadata, season, seasonState, matchdayState });
+  seasonState = mitPostfachNachtrag(seasonState, gameMetadata);
   const hydrated = hydrateGameStateMedia({
     ...(gamePhase ? { gamePhase } : {}),
     ...(gameMetadata?.scenarioMeta ? { scenarioMeta: gameMetadata.scenarioMeta } : {}),
@@ -2342,6 +2360,62 @@ function createPersistedSaveRecord(input: {
   }
 
   return persistedSave;
+}
+
+/**
+ * KLEINES SPEICHERN (`kleines-speichern.ts`, dort steht auch, wann das erlaubt ist): ersetzt nur Gelesen-Marken und Merkliste in der
+ * `game_metadata`-Zeile und zaehlt die Speicher-Nummer hoch, in EINER Transaktion: nach einem Absturz steht alles oder nichts.
+ * `null`: nicht moeglich (inzwischen hat jemand anderes gespeichert, sehr alte Zeile), dann der volle Weg.
+ */
+export function schreibeKleineAenderung(vorhanden: PersistedSaveGame, naechster: GameState): PersistedSaveGame | null {
+  const { saveId } = vorhanden;
+  pruefeSchreibsperre(saveId);
+  const database = getDatabase();
+  pruefePcSperre(database, saveId);
+  const version = vorhanden.gameState.saveVersion ?? 0;
+  const gameState: GameState = { ...naechster, saveVersion: version + 1 };
+  const updatedAt = new Date().toISOString();
+  const metadata = buildVersionMetadataFromGameState({ saveId, updatedAt, gameState, transferHistoryCount: gameState.transferHistory.length });
+
+  let felder = "'$.saveVersion', ?";
+  const werte: unknown[] = [gameState.saveVersion];
+  if (gameState.seasonState.inboxGelesen !== vorhanden.gameState.seasonState.inboxGelesen) {
+    if (!gameState.seasonState.inboxGelesen) return null;
+    felder += ", '$.postfachNachtrag', json(?)";
+    werte.push(JSON.stringify(gameState.seasonState.inboxGelesen));
+  }
+  if (gameState.merkliste !== vorhanden.gameState.merkliste) {
+    if (!gameState.merkliste) return null;
+    felder += ", '$.merkliste', json(?)";
+    werte.push(JSON.stringify(gameState.merkliste));
+  }
+
+  const geschrieben = database
+    .transaction(() => {
+      pruefePcSperre(database, saveId);
+      const zeile = database.prepare("SELECT updated_at, save_version, content_signature FROM saves WHERE save_id = ?").get(saveId) as
+        | { updated_at: string; save_version?: number; content_signature?: string }
+        | undefined;
+      // Liegt noch genau der Stand in der Datenbank, auf dem die Aenderung beruht?
+      if (!zeile?.content_signature || zeile.updated_at !== vorhanden.updatedAt || (zeile.save_version ?? 0) !== version) return false;
+      const meta = database.prepare(`UPDATE game_metadata SET payload_json = json_set(payload_json, ${felder}) WHERE save_id = ?`).run(...werte, saveId);
+      if (meta.changes !== 1) return false;
+      database
+        .prepare("UPDATE saves SET updated_at = ?, content_signature = ?, save_version = ? WHERE save_id = ?")
+        .run(updatedAt, metadata.contentSignature, metadata.saveVersion ?? 0, saveId);
+      return true;
+    })
+    .immediate();
+  if (!geschrieben) return null;
+
+  invalidateStandingsOverviewCache(saveId);
+  invalidateSeasonDerivationsCache(saveId);
+  invalidateLegacyLineupLabContextCache(saveId);
+  invalidateStandingsPreviewCache(saveId);
+  invalidateArenaPreviewCache(saveId);
+  const persisted = { ...vorhanden, updatedAt, gameState };
+  writeSaveSessionCache(persisted, metadata.contentSignature, { ohneNeuMessung: true });
+  return persisted;
 }
 
 /** Alles Zwischengespeicherte zu einem Spielstand verwerfen, wenn seine Zeilen an `saveGameState` vorbei geaendert wurden (PC-Abgleich). */
