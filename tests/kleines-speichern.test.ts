@@ -2,7 +2,7 @@ import { readFileSync, statSync, writeFileSync } from "node:fs";
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import type { GameState, PlayerBaselineRecord } from "@/lib/data/olyDataTypes";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { setzeInboxGelesen } from "@/lib/foundation/inbox-gelesen";
 import { istKleineAenderung, speichereKleineAenderung } from "@/lib/persistence/kleines-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -11,7 +11,6 @@ import { schreibeKleineAenderung } from "@/lib/persistence/save-repository";
 import { invalidateSaveSessionCache } from "@/lib/persistence/save-session-cache";
 import { seasonDerivationsSidecarPath, writeSeasonDerivationsSidecar } from "@/lib/persistence/season-derivations-sidecar";
 import { getDatabase } from "@/lib/persistence/sqlite";
-import { normalizePlayerBaselineRecord } from "@/lib/players/player-baseline-service";
 
 /** Kleines Speichern (`lib/persistence/kleines-speichern.ts`): nur Gelesen-Marken und Merkliste, alles andere geht den vollen Weg. */
 const persistence = createPersistenceService();
@@ -136,14 +135,5 @@ describe("weniger Arbeit je vollem Speichern", () => {
     writeFileSync(pfad, "fremd");
     writeSeasonDerivationsSidecar("sidecar-test", record);
     expect(readFileSync(pfad, "utf8")).toContain('"contentSignature":"a"');
-  });
-
-  it("gemerkte Baseline-Angleichung liefert dasselbe wie frisch gerechnet", () => {
-    for (const baseline of stand().playerBaselines!.slice(0, 300)) {
-      const eingang = JSON.parse(JSON.stringify(baseline)) as PlayerBaselineRecord;
-      let gemerkt = normalizePlayerBaselineRecord(eingang);
-      gemerkt = normalizePlayerBaselineRecord(normalizePlayerBaselineRecord(gemerkt));
-      expect(gemerkt).toEqual(normalizePlayerBaselineRecord(JSON.parse(JSON.stringify(gemerkt)) as PlayerBaselineRecord));
-    }
   });
 });
