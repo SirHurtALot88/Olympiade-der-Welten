@@ -1,5 +1,7 @@
 "use client";
 
+import { ZweiJaKasten } from "@/app/foundation/transfermarkt-modern/ZweiJaKasten";
+import type { ZweiJaAnzeige } from "@/lib/wechsel/zwei-ja-spielstand";
 import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
 import { AbschlussKarteLaden, type AbschlussKontext } from "@/app/foundation/abschluss/AbschlussKarte";
 import type { ZusageVertrag } from "@/lib/market/kauf-zusage";
@@ -182,6 +184,8 @@ export type Stand = {
   anzeige: VertragswertAnzeige | null;
   /** Verhandlungsfenster (28.11.): Leistung, Entwicklung, Form/Moral, Verletzungen, Kaderrang — im Nebel vom Server vergroebert. */
   info: VerhandlungsInfo | null;
+  /** ZWEI JA (28.12.): was Spieler und Klub sagen. */
+  zweiJa?: ZweiJaAnzeige | null;
   /** Nur im Draft: der Steckbrief des Spielers (Server). */
   steckbrief?: DraftSteckbrief | null;
   /** Laufzeit-Forderung (28.11.): Fenster und Bewertung der angebotenen Laufzeit; `null` ohne Regel. */
@@ -238,6 +242,8 @@ function sichtbareHinweise(codes: readonly string[] | null | undefined, max: num
 
 const BLOCK_TEXT: Record<string, string> = {
   insufficient_cash: "Die Kasse reicht nicht für diese Ablöse.",
+  zwei_ja_spieler_nein: "Er will nicht zu euch.",
+  zwei_ja_nogo: "Kartensammler: kostet Zusammenhalt in der Kabine.",
   insufficient_cash_handgeld: "Die Kasse reicht nicht für Ablöse und Handgeld zusammen.",
   roster_full: "Der Kader ist voll.",
   roster_limit_reached: "Der Kader ist voll.",
@@ -275,6 +281,7 @@ export function normalisiere(modus: TischModus, antwort: any): Stand | null {
       gehaltK: s.gehaltMitKlausel ?? null,
       anzeige: s.vertragswertAnzeige ?? null,
       info: s.verhandlungsInfo ?? null,
+      zweiJa: s.zweiJa ?? null,
       steckbrief: s.draftSteckbrief ?? null,
       laufzeit: s.laufzeitForderung ?? null,
       abgang: null,
@@ -304,6 +311,7 @@ export function normalisiere(modus: TischModus, antwort: any): Stand | null {
     gehaltK: summary.klausel?.gehalt ?? null,
     anzeige: summary.vertragswertAnzeige ?? null,
     info: summary.verhandlungsInfo ?? null,
+    zweiJa: summary.zweiJa ?? null,
     laufzeit: neg.laufzeitForderung ?? null,
     abgang: summary.abgang ?? null,
     vwUrteil: summary.vertragswertUrteil ?? null,
@@ -1102,6 +1110,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   ) : null}
                 </>
               )}
+              {stand?.zweiJa ? <ZweiJaKasten zweiJa={stand.zweiJa} klub={modus === "kauf" && !props.draftPick} /> : null}
               {stand?.blocking.includes("early_renewal_player_unhappy") ? (
                 // Keine Chancen zeigen, wenn er ohnehin nicht unterschreibt: „69 % Zusage“ neben „will nicht“ widerspricht sich.
                 <div className="hin w" data-testid="tisch-keine-chancen">Zurzeit unterschreibt {pr.er} nicht vorzeitig.</div>

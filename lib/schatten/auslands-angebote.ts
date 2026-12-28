@@ -87,6 +87,7 @@ import { GEFRAGT_MW_ANTEIL, LISTE_VW_MAX, LISTE_VW_MAX_GEFRAGT, LISTE_VW_MIN, VE
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { kiDirektAuslandAktivFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
+import { spielerSagtJa } from "@/lib/wechsel/zwei-ja-spielstand";
 import { angebotsGehaltBeimWechsel, wechselAusnahmeAusSpielstand } from "@/lib/market/spieler-zustimmung";
 import { normaleForderungNachKennung, normaleGehaltsForderung } from "@/lib/contracts/normale-forderung";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
@@ -879,6 +880,8 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel", m
     }
     if (!beste) continue;
     const kaeufer = welt.teams.find((t) => t.id === beste!.stammId)!;
+    // ZWEI JA: will der Spieler dorthin nicht, gibt es kein Angebot.
+    if (!spielerSagtJa(gameState, { playerId: spieler.id, teamId: kaeufer.id, gehaltNeu: beste.gehalt ?? kandidat.eintrag.salary * 1.15, gehaltMarkt: kandidat.eintrag.salary })) continue;
     benutzteKlubs.add(kaeufer.id);
     // VORVERTRAG (22.12.): laeuft der Vertrag aus, spricht der Auslandsklub ab Saisonmitte den Spieler direkt an (keine Abloese, kein Klub-Gespraech).
     if (!listen && kandidat.eintrag.contractLength === 1 && vorvertragFensterOffen(gameState)) {

@@ -196,7 +196,7 @@ export type VerhandlungsWunsch =
       /** VERHANDLUNG-KLAUSELN (S8): der Spieler hat eine gueltige Ausstiegsklausel; wer mindestens `betrag` sofort bietet, holt ihn ohne Verhandlung (bis Saison `bisSaisonNr`). */
       ausstieg?: { betrag: number; bisSaisonNr: number };
     }
-  | { ok: false; grund: string; sperreRest?: number };
+  | { ok: false; grund: string; sperreRest?: number; satz?: string };
 
 /** S1: der Spieler im Angebotskasten. Alles in C je Saison (Gehalt), Handgeld einmalig; `rahmen` = was der Vorstand des Kaeufers fuer diese Saison freigibt (`null` = kein Deckel). */
 export type AngebotPaket = {

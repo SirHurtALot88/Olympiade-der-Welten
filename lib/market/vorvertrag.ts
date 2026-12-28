@@ -6,6 +6,7 @@
  * Die Antwort des Spielers kommt aus der BESTEHENDEN Verhandlung (`kaufAntwortDesSpielers` aus der Kaufvorschau: Wechselwille und Verdikt); angeboten werden kann nur, was
  * er annehmen wuerde. Mehrere Angebote und der eigene Klub werden ueber Punkte verglichen (`vorvertragPunkte`), der eigene Klub gewinnt bei Gleichstand.
  */
+import { spielerSagtJa } from "@/lib/wechsel/zwei-ja-spielstand";
 import { spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
 import { abschlussAktiv, menschEntscheidet } from "@/lib/market/abschluss-bestaetigung";
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
@@ -200,6 +201,8 @@ export function legeVorvertragAn(
       v.verdict === "reject_not_about_money" ? "lehnt_ab" : v.verdict === "counter_conditions" ? "laufzeit_passt_nicht" : "gehalt_zu_niedrig";
     return { ok: false, grund, erwartet: v.expectedSalary ?? null };
   }
+  // ZWEI JA: will er zu diesem Klub nicht, hilft auch das Gehalt nicht.
+  if (!spielerSagtJa(basis, { playerId: input.playerId, teamId: input.zielTeamId, gehaltNeu: gehalt, gehaltMarkt: v.expectedSalary })) return { ok: false, grund: "lehnt_ab" };
   // KI-Klubs (Stempel `klubPlanRegel`, nur neue Spiele): das Handgeld wird erst beim Wechsel gebucht, nach Saisonabrechnung und Apron.
   // Es muss auch dann noch da sein (27.12.: ein Klub rutschte so ins Minus). Zuletzt geprüft, weil die Vorschau rechnet.
   if (

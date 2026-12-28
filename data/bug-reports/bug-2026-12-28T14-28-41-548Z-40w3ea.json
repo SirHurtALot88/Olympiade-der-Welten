@@ -1,0 +1,48 @@
+{
+  "note": "[auto-server] database disk image is malformed",
+  "view": null,
+  "path": null,
+  "tab": null,
+  "pageTitle": null,
+  "url": null,
+  "userAgent": null,
+  "viewport": null,
+  "clientTime": null,
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-server",
+  "fehler": {
+    "art": "api-route",
+    "name": "SqliteError",
+    "message": "database disk image is malformed",
+    "stack": "SqliteError: database disk image is malformed\n    at h (/home/user/Olympiade-der-Welten/.next/server/app/api/season/warmup-derivations/route.js:1:9580)\n    at i (/home/user/Olympiade-der-Welten/.next/server/app/api/season/warmup-derivations/route.js:1:9781)\n    at g (/home/user/Olympiade-der-Welten/.next/server/app/api/season/team-overview-slice/route.js:1:14581)\n    at l (/home/user/Olympiade-der-Welten/.next/server/app/api/season/ratings-slice/route.js:1:10870)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async r5.renderToResponse (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:17069)\n    at async r5.executeRequest (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:20226)",
+    "schluessel": "database disk image is malformed|at h (/home/user/olympiade-der-welten/.next/server/app/api/season/warmup-derivations/route.js:#:#)",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-28T14-28-41-548Z-40w3ea",
+  "createdAt": "2026-12-28T14:28:41.548Z",
+  "page": {
+    "path": null,
+    "view": null,
+    "tab": null,
+    "label": null
+  },
+  "game": {
+    "saveId": "new-game-1798148950001-9ipc4q",
+    "saveName": "Vigilante Wranglers",
+    "saveSource": "active",
+    "seasonId": "season-1",
+    "seasonYear": 1,
+    "currentMatchday": 13,
+    "matchdayId": "matchday-13",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "V-W"
+    ]
+  }
+}

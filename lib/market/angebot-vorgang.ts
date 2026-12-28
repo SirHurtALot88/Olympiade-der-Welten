@@ -66,6 +66,7 @@ import { VERHANDLUNG, schreibeVerhandlungsStand, verhandlungsKontext, verhandlun
 import { vorliebeHinweis } from "@/lib/market/angebot-verhandlung-text";
 import { zaehleVerhandlung, type VerhandlungsEreignis } from "@/lib/market/verhandlung-zaehler";
 import { kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
+import { ZWEI_JA_KLUB_NEIN, ZWEI_JA_SPIELER_NEIN, zweiJaFuerKauf } from "@/lib/wechsel/zwei-ja-spielstand";
 import { gehaltAusJahresplan } from "@/lib/foundation/player-economy-contract";
 import { mindestGehaltFuerSpieler, mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import { fuehreTauschAbgangAus } from "@/lib/market/ki-tausch-ausfuehrung";
@@ -236,6 +237,8 @@ export type AngebotAnlegenGrund =
   | "vorstand_budget"
   | "verhandlung_gesperrt"
   | "kader_voll"
+  | typeof ZWEI_JA_SPIELER_NEIN
+  | typeof ZWEI_JA_KLUB_NEIN
   | "unverkaeuflich"
   | "schon_verkauft"
   | "abmachung"
@@ -248,6 +251,19 @@ export type AngebotAnlegenErgebnis =
 /** FESTE VERKÄUFE (22.12.): bei geschlossenem Fenster zählt beim Bieten mit, was sicher verkauft wird. Nur zum Prüfen, nie speichern. */
 function rechenStandFuerKauf(gameState: GameState, teamId: string): GameState {
   return isTransferBuyPhaseOpen(gameState) ? gameState : standMitFestenVerkaeufen(gameState, teamId).gameState;
+}
+
+/** ZWEI JA vor einem Angebot: er wird wie beim Wechsel mit dem Mindestaufschlag gerechnet, verhandelt wird erst danach. */
+function zweiJaFuerAngebot(gameState: GameState, kaeuferTeamId: string, roster: GameState["rosters"][number], betrag: number | null, mensch: boolean) {
+  const gehaltJetzt = roster.salary ?? 0;
+  return zweiJaFuerKauf(gameState, {
+    playerId: roster.playerId,
+    teamId: kaeuferTeamId,
+    gehaltNeu: Math.max(mindestGehaltImWechsel(gameState, roster), gehaltJetzt * 1.15),
+    gehaltMarkt: gehaltJetzt,
+    abloese: betrag,
+    mensch,
+  });
 }
 
 /** So viel darf dieses Team für ein Gebot noch aus der Kasse nehmen (dieselbe Rechnung wie beim Anlegen; das eigene laufende Gebot zählt zurück). */
@@ -282,6 +298,9 @@ export function legeAngebotAn(
   if (!roster || !spieler) return { ok: false, grund: "spieler_nicht_im_kader" };
   // KLUB_GESPRAECH (KM5): ein KI-Klub hält seine Zusage; ein Mensch darf sie brechen (mit Warnung und Folge).
   if (input.anbieterart === "ki" && kiGebotGesperrt(gameState, input.kaeuferTeamId, roster.teamId, input.playerId)) return { ok: false, grund: "abmachung" };
+  // ZWEI JA (28.12.): wer nicht will, mit dem wird gar nicht verhandelt; ein KI-Klub sagt auch als Klub nein.
+  const zweiJa = zweiJaFuerAngebot(gameState, input.kaeuferTeamId, roster, input.betrag, input.anbieterart !== "ki");
+  if (zweiJa?.sperren.length) return { ok: false, grund: zweiJa.sperren[0] as typeof ZWEI_JA_SPIELER_NEIN | typeof ZWEI_JA_KLUB_NEIN };
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
   // ZU_HABEN: für ein frisches Schnäppchen zahlt ein KI-Klub höchstens den Kaufpreis (keine Geldmaschine).
   const vonKi = input.anbieterart === "ki";
@@ -695,6 +714,9 @@ export function verhandlungsWunschFuer(
   if (nurNochAbloesefrei(gameState, roster)) return { ok: false, grund: "vertrag_endet" };
   const stand = verhandlungsStandFuer(gameState, kaeuferTeamId, roster.teamId);
   if (stand.sperreRest > 0) return { ok: false, grund: "verhandlung_gesperrt", sperreRest: stand.sperreRest };
+  // ZWEI JA: er will nicht, also gar nicht erst zum Angebot; der Satz sagt warum.
+  const zweiJa = zweiJaFuerAngebot(gameState, kaeuferTeamId, roster, null, true);
+  if (zweiJa?.sperren.length) return { ok: false, grund: zweiJa.sperren[0]!, satz: zweiJa.anzeige.spieler.satz };
   const preis = preisFuerKaeufer(gameState, kaeuferTeamId, roster.teamId, playerId, saveId);
   if (!preis.ok) return { ok: false, grund: preis.grund === "kein_preis" ? "nicht_zu_haben" : preis.grund };
   const kontext = kontextFuer(gameState, { kaeuferTeamId, verkaeuferTeamId: roster.teamId, playerId }, preis);
