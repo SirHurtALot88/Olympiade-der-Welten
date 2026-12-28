@@ -309,8 +309,11 @@ Zielkader inklusive Entwicklungsplätze Aurelien/Solmara 16,5 / 14,5, Brumeval 1
 
 **Chris, 28.12.2026:** „Wir hatten doch gesagt, die Regeln gelten für alle, auch im Ausland.“
 **Befund** (5-Saisons-Lauf, `abnahme/topspieler-28-12`): gleich alte Spieler gewannen im Ausland rund 5 Attributpunkte je Saison mehr. Bei gleichem Alter **und** gleichem Potenzial waren es noch etwa +2 (Rest: die Auslandsspieler sind begabter).
-- **Nur Auslandsklubs**, unsere Kader und der freie Pool bleiben unverändert. Weiter pauschal und einmal je Saisonende, ohne neuen Dauerspeicher.
-- **Training** 6 statt 7,5 Punkte (`WACHSTUMS_FORMEL.trainingAuslandGleich`), geeicht am Kader.
-- **Grundabbau wie im Kader** (`grundAbbauSaison`: Grundabbau plus Marktwert-Druck, nach Luft zur Obergrenze; mit Stempel `kaderSymmetrie` im selben Alters-Fenster).
-- Nachrechnung am Lauf (nicht neu simuliert), gleiches Alter und Potenzial, bis 32 Jahre je Saison: wir 11,8, Ausland alt 13,9, neu 11,4. Top 300 nach fünf Saisons: unsere 15 → geschätzt 27; Schnitt Top 300 73,1 → 71,8 (Start 70,4).
+- **Nur Auslandsklubs**, unsere Kader und der freie Pool bleiben unverändert. Gerechnet einmal je Saisonende, mit denselben Bausteinen wie im Kader, ohne neuen Speicher.
+- **Sockel und Training** aus der Verteilung des Kaders (`WACHSTUMS_FORMEL.trainingAuslandVerteilung`, gemessen am 5-Saisons-Lauf: leicht, mittel, hart, Gebäude, Vorlieben), je Spieler und Saison fest gezogen, mal Wesenszüge. Ersetzt die Pauschale 7,5 plus Zufall.
+- **Leistung** mit derselben Güte wie im Kader (`gueteFaktor`), Rang nach den PPs der Auslandswertung in der Marktwert-Klasse.
+- **Alter, Potenzial, Entwicklungstyp, Bremse, Altersabbau**: dieselben Funktionen. **Grundabbau wie im Kader** (`grundAbbauSaison`, mit Stempel `kaderSymmetrie` im selben Alters-Fenster).
+- Probe mit **denselben Kaderspielern** durch beide Rechnungen (Stände des 5-Saisons-Laufs, 2.901 Spieler-Saisons; Attributpunkte je Saison): Schnitt Kader 5,7 / Ausland 5,8, unteres Zehntel -14,0 / -15,0, oberes 26,2 / 27,3, über +36: 2,8 % / 3,3 %, unter -24: 7,1 % / 7,3 %.
+- Noch vereinfacht: Verletzungen wirken im Ausland nur über die Einsätze, nicht auf das Training.
+- **Wächter** `tests/ausland-entwicklung-verteilung.test.ts`: dieselben Spieler durch Kader-Buchung und Auslandsrechnung; wird rot, wenn nur eine Seite geändert wird.
 - Stempel `seasonState.auslandEntwicklung` (`lib/resolve/ausland-entwicklung.ts`), nur Battle; laufende Spiele ab dem nächsten Saisonwechsel (gerechnet wird nur dort). Rückweg `OLY_AUSLAND_ENTWICKLUNG=alt`.

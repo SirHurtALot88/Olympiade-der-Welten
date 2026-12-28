@@ -34,6 +34,16 @@ Ein KI-Klub lehnt ein Auslandsgebot **unter Marktwert** für einen der sechs Wer
 
 Rückweg `OLY_ERST_VERLAENGERN=alt`; laufende Spiele ab dem Saisonwechsel. Code: `lib/contracts/erst-verlaengern.ts`.
 
+### Neue Spiele: erst fragen, dann verkaufen für jeden auslaufenden Vertrag (28.12., Stempel `verlaengernVorVerkauf`)
+
+Bietet das Ausland im laufenden Spiel für einen Spieler eines KI-Klubs (oder eines delegierten Teams) mit auslaufendem Vertrag, legt der Klub ihm **im selben Abschluss zuerst** sein Verlängerungsangebot vor (derselbe Weg wie die Verlängerung im laufenden Spiel, nur sofort statt am Prüf-Spieltag; Spieler sagt nach „Zwei Ja“). Erst danach antwortet er auf das Gebot:
+
+- verlängert: Gebot abgelehnt;
+- der Klub will ihn (beste sechs) und kann ihn bezahlen, ohne Nein: abgelehnt, auch über Marktwert;
+- Nein (von Spieler oder Klub) oder Geld fehlt: verkauft, aber **nicht unter Marktwert mal Vertragslage** (`normal-preis.md`; letztes Jahr 75 bis 50 %, mit Verkaufswegen mindestens 65 % bis zum Winterfenster). Ein billigerer eigener Listenpreis gilt weiter.
+
+Menschen-Teams entscheiden selbst, das Fenster zum Saisonwechsel bleibt wie bisher. Nur neue Spiele, Rückweg `OLY_VERLAENGERN_VOR_VERKAUF=alt`.
+
 ## Stempel
 
 `seasonState.vertragsMitte`, Abfrage `vertragsMitteAktivFuer`. Der Code-Standard gilt nur für neue Spiele; **in der compose-Datei steht `laufend`** (23.12., Chris startet sein neues Spiel vor dem Merge): laufende Spiele sind ab dem nächsten Spieltag dabei. Kommt die Regel erst nach der Saisonmitte, verlängert die KI in dieser Saison wie bisher und die Fristen gelten ab der nächsten (`vertragsMitteFristenGelten`). Rückweg `alt`, Notbremse `alt-sofort`. Merker `seasonState.vertragsMitteAbgabe` (je Saison).

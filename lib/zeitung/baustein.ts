@@ -20,6 +20,8 @@ export type Kandidat = {
   beiwerk?: boolean;
   /** Muss gedruckt werden, wenn auf seinen Plaetzen etwas frei ist: ein Brief hat es versprochen. */
   pflicht?: boolean;
+  /** Steht mindestens in der Mitte, auch wenn andere dort mehr Punkte haben (das Warum eines klaren Duells). */
+  sicher?: boolean;
 };
 
 export type Lage = {

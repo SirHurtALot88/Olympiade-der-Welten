@@ -1,5 +1,7 @@
 # Tempo messen
 
+Der automatische Wächter gegen Verlangsamung steht in `docs/regeln/tempo-waechter.md`.
+
 ## Wann
 - Jeder Probelauf durch mehrere Spieltage (Browser klickt sich durch).
 - Jede neue Seite im Saisonablauf.

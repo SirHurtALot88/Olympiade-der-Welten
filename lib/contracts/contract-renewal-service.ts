@@ -1,5 +1,8 @@
+import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { wechselAufschlag } from "@/lib/morale/moral-verhalten";
 import { punkteFaktorVon, verlaengerungsPunkte } from "@/lib/contracts/tisch-vertragspunkte";
+import { kiAntwortetFuer } from "@/lib/market/angebot-vorgang";
+import { pruefeZweiJa, zweiJaFuerKauf, type ZweiJaAnzeige } from "@/lib/wechsel/zwei-ja-spielstand";
 import { beendeLeihenZumSaisonende } from "@/lib/leihe/leihe";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { vertragsKennung, type VertragsPunkteAnsicht, type VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
@@ -60,7 +63,7 @@ import { istVorDerAlterungUnterschrieben } from "@/lib/contracts/vertragsende";
 import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import {
   FRUEH_VERLAENGERN,
-  fruehGehaltsBoden,
+  fruehGehaltsBodenFuer,
   fruehMindestLaufzeit,
   fruehSperrGrund,
   gewaehlteLaufzeit,
@@ -195,6 +198,8 @@ export type ContractRenewalPreviewRow = {
   canRenewEffective: boolean;
   /** Wuerde die KI ihn verlaengern, wenn nur die Kasse nicht im Weg stuende? (`kader_sicherung`) */
   willVerlaengern?: boolean;
+  /** ZWEI JA: der Spieler sagt nein. Gilt auch dann, wenn ihn nur die Kadersicherung halten wollte. */
+  spielerSagtNein?: boolean;
   decisionReason: string | null;
   marketValue: number | null;
   ovr: number | null;
@@ -245,6 +250,8 @@ export type ContractActionPreview = {
   exitValue?: number | null;
   morale: ContractRenewalPreviewRow["morale"];
   moraleAdjustedExpectedSalary: number | null;
+  /** ZWEI JA (28.12.): was Spieler und Klub sagen; `null`, wenn die Regel nicht gilt. */
+  zweiJa?: ZweiJaAnzeige | null;
   /** Vertragswert-Anzeige (Stempel `vertragsPlan`): Erwartung besser/gleich/schlechter und Formkarten-Beitrag (eigener Spieler: gescoutet). */
   vertragswertAnzeige?: VertragswertAnzeige | null;
   /** Nur bei einer Verlaengerung mitten in der Saison: ab wann, bis wann, alt gegen neu. */
@@ -1112,7 +1119,7 @@ function buildContractExitTransferHistory(input: {
   exit: ContractExitValue;
   source: ContractEventRecord["source"];
 }): TransferHistoryEntry {
-  return {
+  return mitAbgangsGrund(input.gameState, {
     id: `contract-exit:${input.gameState.season.id}:${input.entry.teamId}:${input.entry.playerId}:${randomUUID()}`,
     playerId: input.entry.playerId,
     playerName: input.player?.name,
@@ -1132,7 +1139,7 @@ function buildContractExitTransferHistory(input: {
     marketValue: input.exit.marketValueAtExit ?? input.exit.exitValue ?? 0,
     remainingContractLength: 0,
     happenedAt: new Date().toISOString(),
-  };
+  });
 }
 
 function buildNegotiationPreviewForRoster(input: {
@@ -1479,7 +1486,15 @@ function buildPreviewRow(input: {
   const laufzeitAbgelehnt = negotiationPreview.laufzeitForderung?.abgelehnt === true;
   // FREIGEGEBEN: der Klub hat gesagt, er verlaengert nicht (auch der Mensch muss nicht mehr entscheiden).
   const freigegeben = istFreigegeben(save.gameState, entry);
-  const wouldRenew = !freigegeben && !laufzeitAbgelehnt && (vertragswertUrteil ?? wouldRenewHeuristic);
+  const wouldRenewVorZweiJa = !freigegeben && !laufzeitAbgelehnt && (vertragswertUrteil ?? wouldRenewHeuristic);
+  // ZWEI JA (28.12.): nur fuer auslaufende KI-Vertraege gerechnet, auch ohne Kassendeckung (die Kadersicherung bucht sonst gegen ein Nein).
+  const zweiJa =
+    !freigegeben && !laufzeitAbgelehnt && tick.nextStatus === "out_of_contract" && controlMode === "ai"
+      ? pruefeZweiJa(save.gameState, { playerId: entry.playerId, teamId: entry.teamId, gehaltNeu: moraleAdjustedRenewalSalary, gehaltMarkt: negotiationPreview.expectedSalary, laufzeit: recommendedLength, verlaengerung: true })
+      : null;
+  const spielerSagtNein = zweiJa != null && !zweiJa.spielerJa;
+  const zweiJaNein = wouldRenewVorZweiJa && zweiJa != null && (spielerSagtNein || !zweiJa.klubJa);
+  const wouldRenew = wouldRenewVorZweiJa && !zweiJaNein;
   const recommendedAction =
     tick.nextStatus !== "out_of_contract"
       ? "no_action"
@@ -1502,6 +1517,8 @@ function buildPreviewRow(input: {
           ? "none"
           : laufzeitAbgelehnt
             ? "laufzeit"
+          : zweiJaNein
+            ? "morale"
           : !canRenewEffective
             ? "cash_gate"
             : badValueContract
@@ -1515,6 +1532,8 @@ function buildPreviewRow(input: {
       ? null
       : laufzeitAbgelehnt
         ? "laufzeit_forderung_release"
+      : zweiJaNein
+        ? "morale_release"
       : vertragswertUrteil != null
         ? recommendedAction === "renew"
           ? "vertragswert_renew"
@@ -1584,6 +1603,7 @@ function buildPreviewRow(input: {
     renewalBlockReason,
     canRenewEffective,
     willVerlaengern: wouldRenew,
+    spielerSagtNein,
     decisionReason,
     marketValue: roundMoney(marketValue),
     ovr: rating?.ovrNormalized ?? null,
@@ -1972,7 +1992,7 @@ export function computeSeasonEndContractTick(
       const verlaengertOhnehin =
         row?.controlMode === "ai" && row.recommendedAction === "renew" && (row.canRenewEffective ?? false) && !geplant && !nichtHaltbar.has(entry.id);
       const will = row?.morale?.contractIntent;
-      const verweigert = row?.renewalBlockReason === "freigegeben" || row?.renewalBlockReason === "laufzeit" || will === "refuses_extension" || will === "considering_exit";
+      const verweigert = row?.renewalBlockReason === "freigegeben" || row?.renewalBlockReason === "laufzeit" || row?.spielerSagtNein === true || will === "refuses_extension" || will === "considering_exit";
       const bleibt = !laeuftAus || row?.controlMode === "manual" || Boolean(verlaengertOhnehin);
       const angebot = laeuftAus && row?.controlMode === "ai" && !geplant && !verweigert ? row.renewalSalaryPreview ?? entry.salary : null;
       return {
@@ -2116,6 +2136,7 @@ export function computeSeasonEndContractTick(
         !verkaufGeplant &&
         releaseCount >= MAX_RELEASES_PER_TEAM_PER_TICK &&
         !badValue &&
+        !row.spielerSagtNein &&
         row.recommendedAction === "release"
       ) {
         const bridgeSalary = roundMoney(row.renewalSalaryPreview ?? entry.salary) ?? entry.salary;
@@ -2582,7 +2603,7 @@ export function previewContractRenewalAction(input: {
           contractShape: input.contractShape ?? "balanced",
           salaryDemandFactor: hoffnungFaktor !== 1 || punkteFaktor !== 1 ? (moralFaktor ?? 1) * hoffnungFaktor * punkteFaktor : moralFaktor,
           // W6: der Aufschlag gilt auch auf den Boden (nicht unter dem heutigen Gehalt), sonst verschluckt der Boden ihn.
-          fruehBoden: frueh ? fruehGehaltsBoden(rosterEntry) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId)) : null,
+          fruehBoden: frueh ? fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId)) : null,
         })
       : null;
   let negotiationPreview = baueVerhandlung(null);
@@ -2611,6 +2632,20 @@ export function previewContractRenewalAction(input: {
       : null,
     morale?.contractIntent === "refuses_extension" ? "morale_refuses_extension" : null,
   ].filter((blocker): blocker is string => Boolean(blocker));
+  // ZWEI JA (28.12.): die Spielerseite sperrt fuer alle; die Klubseite nur fuer KI-Klubs, Menschen entscheiden selbst (No-Go nur Hinweis).
+  const zweiJa =
+    input.action === "renew" && player && rosterEntry
+      ? zweiJaFuerKauf(input.save.gameState, {
+          playerId: player.id,
+          teamId: input.teamId,
+          gehaltNeu: negotiationPreview?.offeredSalary ?? moraleAdjustedExpectedSalary,
+          gehaltMarkt: moraleAdjustedExpectedSalary,
+          laufzeit: contractLength,
+          verlaengerung: true,
+          mensch: !kiAntwortetFuer(input.save.gameState, input.teamId),
+        })
+      : null;
+  moraleBlockingReasons.push(...(zweiJa?.sperren ?? []));
   const warnings = [
     ...(negotiationPreview?.warnings.filter((warning) => warning !== "preview_only_contract_negotiation") ?? []),
     morale?.contractIntent === "refuses_extension" ? "morale_refuses_extension_risk" : null,
@@ -2667,7 +2702,7 @@ export function previewContractRenewalAction(input: {
     if (sperre) fruehBlockingReasons.push(sperre);
     if (contractLength < fruehMindestLaufzeit(rosterEntry) && sperre !== "early_renewal_max_length") fruehBlockingReasons.push("early_renewal_must_extend");
     if (morale?.contractIntent === "considering_exit" && !morale.nurWechselwunsch) fruehBlockingReasons.push("early_renewal_player_unhappy");
-    if (basisGehalt < fruehGehaltsBoden(rosterEntry) - 0.05) fruehBlockingReasons.push("early_renewal_salary_below_current");
+    if (basisGehalt < fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) - 0.05) fruehBlockingReasons.push("early_renewal_salary_below_current");
   }
   const vorvertragSperre =
     input.action === "renew" && rosterEntry
@@ -2719,6 +2754,7 @@ export function previewContractRenewalAction(input: {
         }
       : null,
     moraleAdjustedExpectedSalary,
+    zweiJa: zweiJa?.anzeige ?? null,
     vertragswertAnzeige:
       player && rosterEntry && vertragsPlanAktiv(input.save.gameState)
         ? vertragswertAnzeige(input.save.gameState, input.teamId, player, rosterEntry)

@@ -28,6 +28,7 @@
  * ist entfernt. Wer die Beschneidung erneut einführt, macht diese Karte wieder falsch —
  * `tests/foundation-initial-compact-state.test.ts` hält das fest.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildSeasonPointsLedger, type SeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
@@ -94,11 +95,6 @@ function formatZahl(value: number, stellen = 1) {
   });
 }
 
-function spieltagNummer(matchdayId: string): number {
-  const treffer = matchdayId.match(/(\d+)$/);
-  return treffer ? Number(treffer[1]) : 0;
-}
-
 /** Längste Folge aufeinanderfolgender Spieltage — und ob sie bis zum letzten reicht. */
 function serieAus(nummern: number[], letzterSpieltag: number): { laenge: number; von: number; bis: number } | null {
   const sortiert = [...new Set(nummern)].sort((links, rechts) => links - rechts);
@@ -136,10 +132,10 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
   const disziplinNamen = new Map((gameState.disciplines ?? []).map((d) => [d.id, d.name] as const));
 
   const spieltagNamen = new Map(
-    [...spieltagVonResult.values()].map((matchdayId) => [matchdayId, `Spieltag ${spieltagNummer(matchdayId)}`] as const),
+    [...spieltagVonResult.values()].map((matchdayId) => [matchdayId, `Spieltag ${spieltagNummer(matchdayId) ?? 0}`] as const),
   );
   const matchdaysPlayed = new Set(spieltagVonResult.values()).size;
-  const letzterSpieltag = Math.max(0, ...[...spieltagVonResult.values()].map(spieltagNummer));
+  const letzterSpieltag = Math.max(0, ...[...spieltagVonResult.values()].map((id) => spieltagNummer(id) ?? 0));
 
   const spieltagsSuperlative: RecordBookEntry[] = [];
   const serien: RecordBookEntry[] = [];
@@ -372,7 +368,7 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     if (result.rank !== 1) continue;
     const matchdayId = spieltagVonResult.get(result.matchdayResultId) ?? "";
     const bisher = siegSpieltageJeTeam.get(result.teamId) ?? [];
-    bisher.push(spieltagNummer(matchdayId));
+    bisher.push(spieltagNummer(matchdayId) ?? 0);
     siegSpieltageJeTeam.set(result.teamId, bisher);
   }
   const serienEintraege = <K,>(
@@ -407,7 +403,7 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     if (!entry.isTop10) continue;
     const matchdayId = entry.matchdayId ?? spieltagVonResult.get(entry.matchdayResultId) ?? "";
     const bisher = top10SpieltageJeSpieler.get(entry.playerId) ?? [];
-    bisher.push(spieltagNummer(matchdayId));
+    bisher.push(spieltagNummer(matchdayId) ?? 0);
     top10SpieltageJeSpieler.set(entry.playerId, bisher);
   }
   uebernimm(

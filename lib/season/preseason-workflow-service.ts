@@ -18,6 +18,7 @@ import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { bucheKaderRegelZumSaisonwechsel, kaderRegelFuerNeueSaison } from "@/lib/resolve/kader-regel";
 import { arenaStaendeFuerSaisonwechsel } from "@/lib/arena/arena-stand";
 import { kapitaenRegelFuerNeueSaison } from "@/lib/resolve/kapitaen-regel";
+import { kapitaenFaktorenSchalter } from "@/lib/resolve/kapitaen-faktoren";
 import { kapitaensProfilFuerNeueSaison } from "@/lib/resolve/kapitaens-profil";
 import { feierRegelFuerNeueSaison } from "@/lib/feier/feier-regel";
 import { medaillenRegelFuerNeueSaison } from "@/lib/medaillen/medaillen-regel";
@@ -37,7 +38,7 @@ import { formkartenRegelFuerSpielmodus } from "@/lib/resolve/formkarten-regel";
 import { entwicklungsRegelFuerSpielmodus } from "@/lib/resolve/entwicklung-regel";
 import { verblasseSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
 import { imSelbenKader } from "@/lib/beziehungen/zusammenwachsen";
-import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { menschenTeilAktiv, ruesteMenschenTeileNach } from "@/lib/resolve/menschen-regel";
 import { trainingsVorliebenFuerSpielmodus } from "@/lib/resolve/trainings-vorlieben";
 import { formRegelFuerNeueSaison } from "@/lib/resolve/form-regel";
 import { ausruestungRegelFuerNeueSaison } from "@/lib/ausruestung/ausruestung-regel";
@@ -802,6 +803,7 @@ function buildNextSeasonGameState(
     awardsVergabe: null,
     // KAPITAEN-REGEL (28.11., lib/resolve/kapitaen-regel.ts): der Captain wirkt in der Arena ab der FOLGENDEN Saison. Rueckweg OLY_KAPITAEN_ARENA=aus.
     kapitaenRegel: kapitaenRegelFuerNeueSaison(nextSeasonId),
+    kapitaenFaktoren: { seasonId: nextSeasonId, wechsel: [{ ab: null, format: kapitaenFaktorenSchalter() }] },
     // KAPITAENS-PROFIL (07.12., lib/resolve/kapitaens-profil.ts): der Saison-Kapitaen rechnet sein Profil aus acht Wirkungen ab der FOLGENDEN
     // Saison. Rueckweg OLY_KAPITAENS_PROFIL=alt, Notbremse alt-sofort.
     kapitaensProfil: kapitaensProfilFuerNeueSaison(nextSeasonId, save.gameState.scenarioMeta?.gameMode),
@@ -1059,12 +1061,29 @@ function buildNextSeasonGameState(
   // real 63,9 → 29/32 Teams ueber der Linie, 3 Empfaenger teilen 428,7). Das Einfrieren sitzt jetzt
   // beim Fensterschluss: `freezeApronLinesAtBuyWindowClose` (apron-settlement-service.ts), aufgerufen
   // aus dem Spieltags-Result-Apply (legacy-matchday-result-apply-service.ts).
+  // NACHRÜSTEN (28.12., Stempel `menschenRegel.nachruesten`): fertige Teile, die dem Spiel fehlen, kommen nur hier dazu.
+  const nachgeruestet = ruesteMenschenTeileNach(nextGameState);
+  const mitNachruestung: GameState = nachgeruestet.neu.length
+    ? {
+        ...nachgeruestet.gameState,
+        logs: [
+          {
+            id: `${auditLog.logId}:nachruesten`,
+            type: "season",
+            message: `Neu in ${nextSeasonLabel}: ${nachgeruestet.neu.join(", ")} (Spur Menschen nachgerüstet).`,
+            createdAt: auditLog.timestamp,
+          },
+          ...nachgeruestet.gameState.logs,
+        ],
+      }
+    : nachgeruestet.gameState;
+
   return {
     auditLog,
     // SOMMER_GELD (27.12.): der Vorstand fällt sein Urteil für Woche 4 auf dem Stand der neuen Saison. Ohne Regel dieselbe Referenz.
     // Leistungswert und Gehaltsforderung der neuen Saison stehen HIER fest (auch auf Wegen ohne Spielerentwicklung); das Laden rechnet sie nicht nach.
     // Nulas Gehalt (halbe Forderung) zieht sofort mit, nicht erst beim naechsten Laden.
-    gameState: stelleSommerUrteile(ensureNulaOnProjectSuicide(mitAktuellerPotenzialObergrenze(rechneSpielerWirtschaftNeu(nextGameState)))),
+    gameState: stelleSommerUrteile(ensureNulaOnProjectSuicide(mitAktuellerPotenzialObergrenze(rechneSpielerWirtschaftNeu(mitNachruestung)))),
   };
 }
 

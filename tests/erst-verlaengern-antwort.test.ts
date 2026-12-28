@@ -9,7 +9,7 @@ import { stempleVertragsMitteNeuesSpiel } from "@/lib/resolve/vertrags-mitte";
 import { kiAntwortAufAngebot } from "@/lib/schatten/auslands-angebote";
 import type { AuslandsAngebotRecord } from "@/lib/schatten/schatten-typen";
 
-function stand(opts: { regel?: "alt" | "neu"; cash?: number; abgesagt?: boolean } = {}) {
+function stand(opts: { regel?: "alt" | "neu"; cash?: number; abgesagt?: boolean; fragen?: boolean } = {}) {
   let gs = structuredClone(createSingleplayerGameState()) as GameState;
   gs = { ...gs, scenarioMeta: { ...gs.scenarioMeta, gameMode: "battle" } as GameState["scenarioMeta"], gamePhase: "season_active" };
   gs = stempleVertragsMitteNeuesSpiel(gs);
@@ -23,6 +23,7 @@ function stand(opts: { regel?: "alt" | "neu"; cash?: number; abgesagt?: boolean 
     rosters: gs.rosters.map((r) => (r.id === eintrag.id ? eintrag : r)),
     seasonState: {
       ...gs.seasonState,
+      ...(opts.fragen ? { verlaengernVorVerkauf: { seasonId: gs.season.id, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } : {}),
       erstVerlaengern: { seasonId: gs.season.id, wechsel: [{ ab: null, format: opts.regel ?? "neu" }] },
       ...(opts.abgesagt
         ? { vertragsMitteAbgabe: { seasonId: gs.season.id, liste: [{ teamId, playerId: eintrag.playerId, rang: 1, grund: "heuristic", willVerlaengern: false, neuesGehalt: null }] } }
@@ -48,5 +49,19 @@ describe("erst fragen, dann verkaufen", () => {
     expect(antwort(stand({ cash: 1 }), 0.7)).toBe("annehmen");
     expect(antwort(stand({ cash: -1 }), 0.7)).toBe("annehmen");
     expect(antwort(stand({ regel: "alt" }), 0.7)).toBe("annehmen");
+  });
+});
+
+describe("verlaengern vor verkauf (neue Spiele)", () => {
+  it("haelt er ihn, lehnt er auch ueber Marktwert ab; die alte Regel nimmt an", () => {
+    expect(antwort(stand({ fragen: true }), 1.2)).toBe("ablehnen");
+    expect(antwort(stand(), 1.2)).toBe("annehmen");
+  });
+
+  it("nach Nein oder ohne Geld wird verkauft, aber nicht unter der Untergrenze", () => {
+    for (const s of [stand({ fragen: true, abgesagt: true }), stand({ fragen: true, cash: 1 }), stand({ fragen: true, cash: -1 })]) {
+      expect(antwort(s, 1.01)).toBe("annehmen");
+      expect(antwort(s, 0.3)).toBe("ablehnen");
+    }
   });
 });

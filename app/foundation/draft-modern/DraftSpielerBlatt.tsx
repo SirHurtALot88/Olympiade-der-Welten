@@ -120,7 +120,7 @@ function AngebotKasten({ k, z, angebot, onDetails }: { k: DraftKontext; z: Draft
   const summe = Math.max(1, chancen[0]! + chancen[1]! + chancen[2]!);
   const wunsch = stand?.laufzeit?.wunsch ?? neg?.contractPreference?.idealLength ?? null;
   const mindest = stand?.laufzeit?.mindest ?? null;
-  const aufschlag = stand?.laufzeit?.aufschlagPct ?? 0;
+  const aufschlag = stand?.laufzeit ? (1 + stand.laufzeit.aufschlagPct) * stand.laufzeit.alterFaktor - 1 : 0;
   const er = pronomen(z.item.gender);
   return (
     <div className={`dsb-angebot${antwort ? ` ${antwort.art}` : angebot.sperre ? " nein" : ""}`} data-testid="draft-angebot" aria-busy={angebot.laedt || angebot.beschaeftigt}>
@@ -138,7 +138,7 @@ function AngebotKasten({ k, z, angebot, onDetails }: { k: DraftKontext; z: Draft
         {[1, 2, 3, 4, 5].map((j) => (
           <button key={j} type="button" className={angebot.laenge === j ? "an" : ""} aria-pressed={angebot.laenge === j} onClick={() => angebot.setzeLaenge(j)} title={`${saisonsText(j)} (Taste ${j})`} data-testid={`draft-angebot-laenge-${j}`}>
             <b>{j}</b>
-            <small>{j === wunsch ? "Wunsch" : mindest != null && j < mindest ? "zu kurz" : angebot.laenge === j && aufschlag > 0.004 ? `+${Math.round(aufschlag * 100)} %` : j === 1 ? "Saison" : "Saisons"}</small>
+            <small>{j === wunsch ? "Wunsch" : mindest != null && j < mindest ? "zu kurz" : angebot.laenge === j && Math.abs(aufschlag) > 0.004 ? `${aufschlag > 0 ? "+" : "−"}${Math.round(Math.abs(aufschlag) * 100)} %` : j === 1 ? "Saison" : "Saisons"}</small>
           </button>
         ))}
       </div>

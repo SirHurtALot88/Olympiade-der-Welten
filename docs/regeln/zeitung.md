@@ -34,3 +34,22 @@ Gilt nur in Spielen mit Saisonkalender (`kalenderFuer(gameState)`). Alte Spielst
 - **Freunde** nur aus der öffentlichen Vorgeschichte; Interesse an einem Spieler nur von KI-Klubs.
 - **Nichts doppelt** (`lib/zeitung/doppelt.ts`): kein Witz und keine Satzwendung zweimal in einer Ausgabe; dafür braucht ein Baustein, der zweimal vorkommen kann, mehrere Fassungen. Jede Korrektur nur einmal in der Saison.
 - **„Wer ist das?“** (`loreKurzFuer`) steht nur im Aufmacher über einen Spieler.
+
+## Das Warum (28.12., Konzept „Lebendige Welt“)
+
+Chris, wörtlich (28.12.): „Die Karten haben gestochen. Das ist doch Kacke. […] als Spieler muss man wissen, dass die Formkarte dahinter steckt, aber im Text soll nicht Formkarte stehen.“
+
+- **Formkarten heißen in der Zeitung „Vorbereitung“:** Plus = besonders gut vorbereitet und in Topform, Minus = schlecht vorbereitet, neben der Spur. Nie „Karte“ als Spielkarte, kein Kartenspiel-Wortwitz; rote und gelbe Karten vom Schiri dürfen so heißen. Wächter `tests/zeitung-warum.test.ts`.
+- **Gründe nie erfinden:** nur aus `disciplineResults[].teile` (`lib/zeitung/warum.ts`); Form und Vorbereitung sind getrennte Posten. Ohne gespeicherte Anteile keine Meldung. Teamplay nur bei Climbing und TDM, Taktik gar nicht.
+- **Privat:** Moral steckt mit Rolle und Rest in „Kleinigkeiten“, Stärken nie als Zahl, Balken in 5-Prozent-Schritten.
+- **W01 „Warum eigentlich?“** (`bausteine-warum.ts`): das deutlichste Duell des Spieltags (Abstand ab 5 auf der Skala 0 bis 10, Außenseitersieg ab 2), steht mindestens in der Mitte. Gilt auch in laufenden Spielen für neue Ausgaben; eingefrorene bleiben.
+- Sätze: `lib/zeitung/warum-saetze.ts`, kurze natürliche Sätze, je Ursache mehrere Fassungen.
+
+## Seite 2, der Ausblick (28.12.)
+
+Chris, wörtlich: „Worüber man auch schreiben könnte, sind ja sowas wie Prognosen. […] welche Teams sind wo wie stark, wer ist wo Favorit, wo denkt man, kriegt welches Team wie viele Punkte. […] wer hat denn noch positive Formkarten, wo könnte es noch eine Überraschung geben“. Er wählte: nach Spieltag 5, 10, 15, 17 und 19.
+
+- Code `lib/zeitung/ausblick.ts` (`AUSBLICK_TAGE`). Gerechnet wie die Spalte „Ende“ im Spielplan (`erwartungDuell`/`erwartungPod`) mit den öffentlichen Rängen der Ansage. Gedruckt werden nur erwartete Punkte und „Favorit/offen“, nie ein Rang nach Werten.
+- Reserven = offene Plus-Punkte wie im Saisonstand; in der Zeitung nie „Karte“, nur Pulver, Reserve, Tank, Hinterhand.
+- **Nur nach vorn:** frisch nur für die jüngste Ausgabe, beim Spieltagswechsel in `seasonState.zeitungsAusblicke` eingefroren (auch zur Halbzeit). Nie für eine alte Ausgabe aus dem heutigen Kader bauen.
+- **Erwartete Punkte (28.12., gilt auch für den Spielplan):** der Favorit gewinnt nicht sicher. Siegchance aus dem Rang-Abstand (`siegChance`), dazu die bisherige Ausbeute (`ausbeuteJeTag`). „Favorit/offen“ (`erwartungDuell`) bleibt unverändert, daran hängt die Ansage der KI.

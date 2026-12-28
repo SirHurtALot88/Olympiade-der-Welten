@@ -1,3 +1,4 @@
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { useMemo } from "react";
 
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
@@ -309,7 +310,7 @@ export function useHomeV2OverviewDerivations(input: UseHomeV2OverviewDerivations
       // F5: nie den rohen Slug ("season-2-matchday-1") anzeigen — Position in
       // der kanonischen Liste ist die Nummer, Rückfall auf die Slug-Endziffer.
       const absoluteIndex = allMatchdayIds.indexOf(matchdayId);
-      const slugNumber = matchdayId.match(/(\d+)\s*$/)?.[1];
+      const slugNumber = spieltagNummer(matchdayId);
       return {
         matchdayId,
         label: absoluteIndex >= 0 ? `Spieltag ${absoluteIndex + 1}` : slugNumber ? `Spieltag ${slugNumber}` : "Spieltag",

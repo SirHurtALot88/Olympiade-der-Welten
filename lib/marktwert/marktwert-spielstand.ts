@@ -10,6 +10,8 @@
  * Eingaben je Spieler: Staerke = Gesamtwert aus den zwoelf Attributen (jetzt), Alter (Lebenslauf, gleitend ueber die Saison), Potenzial (`playerPotential`, Luecke zur Staerke),
  * Schwung (Zuwachs der letzten Saison aus dem Buch), gezeigte Leistung (Einheiten `y` der letzten Spieltage im Trainingsverlauf), Ruf (bis M7 neutral).
  */
+import { marktwertVerletzungFuer } from "@/lib/resolve/marktwert-verletzung";
+import { spieltagNummer as spieltagNummer_ } from "@/lib/season/spieltag-kennung";
 import { gemerktJe, preisMerkerAktiv } from "@/lib/foundation/rechen-merker";
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -272,26 +274,21 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 /** Eine Verletzung ab so vielen Spieltagen Ausfall zaehlt als schwer (Ereignis im Marktwert). */
 export const SCHWERE_VERLETZUNG_TAGE = 2;
 
-function spieltagNummer(matchdayId: string | null | undefined): number | null {
-  const m = /-md-(\d+)$/.exec(matchdayId ?? "");
-  return m ? Number(m[1]) : null;
-}
-
 /**
  * EREIGNISSE EINES SPIELTAGS (Papier Abschnitt 6 „Wann der Marktwert sich bewegt“): wer in diesem Spieltag den Verein gewechselt hat (Kauf, Verkauf, Vertragsende in der
  * Transfer-Historie dieses Spieltags) oder sich schwer verletzt hat (Ausfall ab `SCHWERE_VERLETZUNG_TAGE` Spieltagen), geht mit dem Sprung (halbe Luecke) statt der Daempfung.
  * Talentsprung und Einbruch erkennt das Buch selbst (`sprungSchwelle`); Medaille, Rekord und Titel kommen mit dem Ruf (M7).
  */
-export function ereignisseDesSpieltags(gameState: Pick<GameState, "seasonState" | "transferHistory">, matchdayId: string): Set<string> {
+export function ereignisseDesSpieltags(gameState: Pick<GameState, "season" | "seasonState" | "transferHistory">, matchdayId: string): Set<string> {
   const ids = new Set<string>();
   for (const t of gameState.transferHistory ?? []) {
     if (t.matchdayId === matchdayId && (t.transferType === "buy" || t.transferType === "sell")) ids.add(t.playerId);
   }
-  const jetzt = spieltagNummer(matchdayId);
-  for (const e of gameState.seasonState?.playerAvailabilityState ?? []) {
-    if (e.injuryStatus !== "injured" || e.injuredAtMatchdayId !== matchdayId) continue;
-    const bis = spieltagNummer(e.injuryUntilMatchday);
-    if (jetzt != null && bis != null && bis - jetzt + 1 >= SCHWERE_VERLETZUNG_TAGE) ids.add(e.playerId);
+  // Verletzung nur mit Stempel `marktwertVerletzung` neu. Die Dauer steht im Verletzungs-Ereignis selbst, nicht in der Kennung.
+  if (marktwertVerletzungFuer(gameState as never, matchdayId) !== "neu") return ids;
+  for (const e of gameState.seasonState?.injuryEvents ?? []) {
+    if (e.result !== "injured" || e.matchdayId !== matchdayId || e.seasonId !== gameState.season.id) continue;
+    if ((e.unavailableForMatchdays ?? 1) >= SCHWERE_VERLETZUNG_TAGE) ids.add(e.playerId);
   }
   return ids;
 }
@@ -309,8 +306,8 @@ export function schreibeMarktwertBuchFort<T extends Quelle>(gameState: T, matchd
   const anteil = saisonAnteil(gameState);
   const werte: Record<string, MwBuchZeile> = {};
   // Verlauf je Spieltag nur für Kaderspieler; frühere Saisons behalten nur ihren Endwert im Archiv, deshalb beginnt er je Saison neu.
-  const nr = Number(/(\d+)$/.exec(matchdayId)?.[1]);
-  const imKader = new Set(Number.isFinite(nr) ? (gameState.rosters ?? []).map((r) => r.playerId) : []);
+  const nr = spieltagNummer_(matchdayId);
+  const imKader = new Set(nr != null ? (gameState.rosters ?? []).map((r) => r.playerId) : []);
   const altTage = neueSaison ? [] : (buch?.tage ?? []);
   const verlauf: Record<string, number[]> = {};
   for (const p of gameState.players) {
@@ -326,7 +323,7 @@ export function schreibeMarktwertBuchFort<T extends Quelle>(gameState: T, matchd
     werte[p.id] = [r2(gezeigt), r2(ziel), r2(g0), g1 == null ? null : r2(g1)];
     if (imKader.has(p.id)) verlauf[p.id] = [...(neueSaison ? [] : (buch?.verlauf?.[p.id] ?? [])), Math.round(gezeigt * 10) / 10];
   }
-  const neu: MarktwertBuch = { saison: gameState.season.id, tag: (neueSaison ? 0 : buch!.tag) + 1, letzter: matchdayId, werte, tage: Number.isFinite(nr) ? [...altTage, nr] : altTage, verlauf };
+  const neu: MarktwertBuch = { saison: gameState.season.id, tag: (neueSaison ? 0 : buch!.tag) + 1, letzter: matchdayId, werte, tage: nr != null ? [...altTage, nr] : altTage, verlauf };
   return { ...gameState, seasonState: { ...gameState.seasonState, marktwertBuch: neu } } as T;
 }
 

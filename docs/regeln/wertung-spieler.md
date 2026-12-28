@@ -15,6 +15,8 @@ Vorlieben, Potenzial), nicht aus dem Würfel; Stempel `entwicklungsRegel` Versio
 22.11.) bzw. `alt`, Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 9. Trainingspunkte und Leistung (PP) stehen in
 einem gesunden Verhältnis (60/40).
 
+**Alle 200 Teams (Chris, 28.12.):** „Das muss auch ein geschlossenes System sein mit den Entwicklungen … es musste auf alle 200 Teams letztendlich in Summe funktionieren, aber auch auf einzelne Spieler, die sich dann dolle verbessern … und einzelne, die sich halt dolle verschlechtern.“ Entwicklung wird immer über alle 200 Teams abgestimmt: wer Training, Leistung, Alter, Potenzial oder Abbau ändert, zieht das Ausland nach (`schatten-welt.md`, Wächter `tests/ausland-entwicklung-verteilung.test.ts`).
+
 **Korridor (Chris, 13.12.): „ein Anstieg von 15 Attributpunkten ist schon gut, aber 30? Ist doch crazy“, der Liga-Schnitt der
 Netto-Entwicklung (Summe der zwölf Attribute je Saison) bleibt −1 bis +1.** Seit 13.12. gilt Version „neu4“ (Tempo wie „neu3“ 1,5, dazu eine weiche
 Bremse ab Netto +12 und der Saison-Deckel 20 als Sicherung; Messung eine Saison, 32 KI-Teams: Schnitt ≈ 0, p90 +13,6, p99 +19,7, nichts über +20). Der
@@ -316,3 +318,11 @@ folgen der echten Leistung im Spiel.
   Beliebtheit, Werbeform, KI-Verkaufsvorschau, Transfer-Bilanz, Postfach und „Nach dem Spieltag“ (MVP).
 - PP, Teampunkte und Geld je Saisonplatz ändern sich nicht. Ziele je Team („ein Spieler unter den besten 20“) können bei anderen
   Teams erfüllt sein als vorher.
+
+## Kapitän: angezeigt und auf dem Feld 30 % (Chris, 28.12.)
+
+Chris wörtlich: „du sollst hinter den kulissen den captain so regeln dass er auch in der DISZI netto 30% mehr bringt also TT etwas stärker machen und i spy zb was schwächer machen aber in der anzeige stehen 30% und auf dem Feld kommen 30% an.“
+
+- Anzeige: überall „+30 %“, der Rechenwert je Disziplin erscheint nirgends.
+- Rechnung: Stempel `seasonState.kapitaenFaktoren` (`lib/resolve/kapitaen-faktoren.ts`), auch im laufenden Spiel ab dem nächsten Spieltag (Chris, 28.12.); Werte in `data/generated/kapitaen-arena-faktoren-gleich.json` (`jeDisziplinFein`), Rückweg `OLY_KAPITAEN_FAKTOREN=alt`.
+- Ziel 27 bis 33 % je Disziplin für den eignungsbesten Kapitän (`scripts/miss-kapitaen-arena.mjs`; Spurt, Climbing, Staffel am mittleren Platz gemessen). Zeitfahren am zweitbesten Kapitän (`kapitaenRang: 1`), weil der beste schon fast immer gewinnt.

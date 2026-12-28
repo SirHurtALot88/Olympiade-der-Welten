@@ -578,6 +578,10 @@ export type PlayerRelationshipEventRecord = {
 export type PlayerDemandStatus = "open" | "fulfilled" | "at_risk" | "failed";
 
 export type PlayerDemandRecord = {
+  /** WORT_ZAEHLT: Spieltage, an denen er verletzt oder gesperrt fehlte (zaehlen beim anteiligen Soll nicht mit). */
+  ausfallTage?: number;
+  /** WORT_ZAEHLT: Druck auf die Moral erst ab so vielen Einsaetzen Rueckstand aufs anteilige Soll. */
+  kulanz?: number;
   demandId: string;
   seasonId: string;
   teamId: string;
@@ -3723,6 +3727,16 @@ export type RollenVersprechen = {
   gegebenAm: string | null;
   /** M8: aus der Ansprache zugesagt. In dieser Saison rechnet nur die Zusage im Ereignisbuch ab, keine eigene Einsatz-Forderung. */
   ausAnsprache?: boolean;
+  /** WORT_ZAEHLT: seine Staerke (Mittel der zwoelf Attribute, ungestreckt) bei der Zusage; faellt er deutlich, ist er „schwaecher geworden“. */
+  staerke?: number;
+  /** WORT_ZAEHLT: Vertragsende (Saisonnummer) der Zusage; ein anderes Ende = neuer Vertrag, neue Rolle. */
+  bis?: number;
+  /** WORT_ZAEHLT: Rolle steht nur im Vertrag, niemand hat sie ausdruecklich versprochen. */
+  vertrag?: true;
+  /** WORT_ZAEHLT: „Du bleibst mein Star“ trotz gefallener Werte: volle Erwartung. */
+  stern?: true;
+  /** WORT_ZAEHLT: Spieltage dieser Saison, an denen er verletzt oder gesperrt fehlte. */
+  ausfall?: { saison: string; tage: number };
 };
 
 /** LEIHE (KM6): die Bedingungen einer laufenden Leihe, am Kadereintrag gespeichert. */
@@ -4372,6 +4386,8 @@ export type KiNachfass = {
 };
 
 export type TransferHistoryEntry = {
+  /** WORT_ZAEHLT: wichtigster Grund des Abgangs (lib/morale/abgangs-grund.ts). */
+  abgang?: "wort" | "spielzeit" | "stimmung" | "geld" | "sportlich" | "vertragsende" | "angebot";
   id: string;
   playerId: string;
   playerName?: string | null;
@@ -6063,6 +6079,8 @@ export type SeasonState = {
   facilityEvents?: FacilityEventRecord[];
   /** Arenabote (23.12., `lib/zeitung/archiv.ts`): eingefrorene Ausgaben der laufenden Saison. Reine Anzeige, faehrt nicht zum Browser. */
   zeitungsArchiv?: import("@/lib/zeitung/typen").ZeitungsArchivEintrag[];
+  /** Arenabote Seite 2 (28.12.): eingefrorene Ausblicke der laufenden Saison. Reine Anzeige, faehrt nicht zum Browser. */
+  zeitungsAusblicke?: import("@/lib/zeitung/typen").ZeitungsAusblickEintrag[];
   teamSeasonObjectives?: TeamSeasonObjectiveRecord[];
   boardConfidence?: Record<string, TeamBoardConfidenceRecord>;
   /** Finanzkonzept V2: Umschichten, Ruecklage anzapfen, "Alles auf eine Karte" je Team (siehe `VorstandBudgetZustand`). */
@@ -6207,10 +6225,14 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERLAENGERN_VOR_VERKAUF (28.12., lib/resolve/verlaengern-vor-verkauf.ts): Wechselliste der laufenden Saison. */
+  verlaengernVorVerkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** AUSLAND_ENTWICKLUNG (28.12., lib/resolve/ausland-entwicklung.ts): Wechselliste der laufenden Saison. */
   auslandEntwicklung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ERST_VERLAENGERN (28.12., lib/resolve/erst-verlaengern.ts): Wechselliste der laufenden Saison. */
   erstVerlaengern?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MARKTWERT_VERLETZUNG (28.12., lib/resolve/marktwert-verletzung.ts): Wechselliste der laufenden Saison. */
+  marktwertVerletzung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAUF_MIT_ABFINDUNG (28.12., lib/resolve/kauf-mit-abfindung.ts): Wechselliste der laufenden Saison. */
   kaufMitAbfindung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GELD_LUECKEN (28.12., lib/resolve/geld-luecken.ts): Wechselliste der laufenden Saison. */
@@ -6304,7 +6326,7 @@ export type SeasonState = {
    * `aus` = per Schalter abgeschaltet), Abfrage nur `menschenTeilAktiv` (lib/resolve/menschen-regel.ts). Alle Felder darunter
    * sind optional und werden erst vom jeweiligen Paket geschrieben; sie ueberleben den Saisonwechsel (das Paket raeumt selbst auf).
    */
-  menschenRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; teile?: string[]; aus?: string[] } | null;
+  menschenRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; teile?: string[]; aus?: string[]; nachruesten?: boolean; nachgeruestet?: Array<{ seasonId: string; teile: string[] }> } | null;
   /** M1: schon abgearbeitete Spieltage der laufenden Saison ("seasonId:matchdayId"). */
   menschenGebucht?: string[];
   /** M4: Spiele gegen Rivalen und ihr Nachhall in der Moral. */
@@ -6383,6 +6405,11 @@ export type SeasonState = {
   sponsorVertragsform?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ARENA_SPREIZUNG (24.12., lib/resolve/arena-spreizung.ts): Wechselliste der laufenden Saison; `ursprung` nur bei neuen Spielen. */
   arenaSpreizung?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LEISTUNGS_GEHALT (28.12., lib/resolve/leistungs-gehalt.ts): Wechselliste der laufenden Saison. */
+  alterLaufzeitRegel?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  leistungsGehaltRegel?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** Persoenliche Lage der Spieler aus der abgelaufenen Saison (lib/contracts/leistungs-gehalt.ts); wird je Saison ersetzt. */
+  leistungsGehalt?: { saison: string; ausgleich: number; je: Record<string, [string, number, number, number, number, 0 | 1]> } | null;
   /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */
@@ -6564,6 +6591,8 @@ export type SeasonState = {
   verletzungsQuote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** TRAININGS_HAERTE (22.12., lib/resolve/trainings-haerte.ts): Wechselliste der laufenden Saison. */
   /** Regel `wachstumsFormel` (22.12.): Quellen des Zuwachses im Kader (`lib/resolve/wachstums-formel.ts`). */
+  /** WORT_ZAEHLT (28.12., lib/resolve/wort-zaehlt.ts): Wechselliste der laufenden Saison. */
+  wortZaehlt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   wachstumsFormel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   trainingsHaerte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** WACHSTUMS_BREMSE (22.12., lib/resolve/wachstums-bremse.ts): Wechselliste der laufenden Saison. */
@@ -7239,6 +7268,8 @@ export type SeasonState = {
   medaillenRegel?: MedaillenRegelStempel | null;
   /** KAPITAEN-REGEL DER ARENA (28.11., lib/resolve/kapitaen-regel.ts): "an" = der Captain wirkt in arena-gebuchten Disziplinen. Gesetzt beim Anlegen und beim Saisonwechsel. */
   kapitaenRegel?: { seasonId: string; regel: "an" | "aus"; verletzung?: "halb" } | null;
+  /** Nachgemessene Kapitäns-Faktoren je Spieltag (28.12., lib/resolve/kapitaen-faktoren.ts). */
+  kapitaenFaktoren?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "fein" }> } | null;
   /**
    * FEIER-REGEL DER SAISON (29.11., lib/feier/feier-regel.ts): "an" = am Saisonende entstehen die Erinnerungsfotos und die Feier oeffnet
    * sich einmal je Manager von selbst. Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel.

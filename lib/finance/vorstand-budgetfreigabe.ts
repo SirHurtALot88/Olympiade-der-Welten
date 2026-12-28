@@ -38,6 +38,7 @@
  *    `seasonState.vorstandBudget`, geschrieben ueber `lib/finance/vorstand-budget-aktionen.ts`.
  */
 
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import { klubPlanBedarfDringend, klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
 import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
@@ -806,8 +807,7 @@ function restAbflussBisSaisonende(gameState: GameState, teamId: string): number 
 /** Die Zahlen fuer Finanzseite, Transfermarkt und Spielerprofil. Fuer KI und Mensch dieselbe Funktion. */
 /** Spieltagsnummer aus einer Spieltag-Id („season-1-matchday-10“, „matchday-10“); 0 ohne Zahl (zaehlt dann als vor dem Fenster). */
 function spieltagNummerAusId(matchdayId: string | null | undefined): number {
-  const m = /matchday-(\d+)\s*$/.exec(matchdayId ?? "");
-  return m ? Number(m[1]) : 0;
+  return spieltagNummer(matchdayId) ?? 0;
 }
 
 /**

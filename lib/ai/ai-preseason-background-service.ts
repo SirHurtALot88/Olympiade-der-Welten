@@ -17,7 +17,8 @@ import { meldeSaisonstartSchritt } from "@/lib/ai/ki-saisonstart-fortschritt";
 import { fuehreNachholRunden } from "@/lib/season/nachhol-runden";
 import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import { invalidateSaveSessionCache } from "@/lib/persistence/save-session-cache";
-import { gesammeltSpeichern, istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
+import { vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
+import { gebuendeltSpeichern, gesammeltSpeichern, istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
@@ -219,7 +220,8 @@ function aendereMittelRunde(persistence: PersistenceService, saveId: string, aen
   const latest = persistence.getSaveById(saveId);
   if (!latest) return;
   const next = aendern(latest.gameState);
-  if (next !== latest.gameState) persistence.saveSingleplayerState(saveId, next, { status: latest.status });
+  // Nur die Marke: was das Vorstandsvertrauen liest, aendert sich nicht. Ohne das rechnete jede Marke die Ziele aller Klubs neu (rund 0,2 s je Mal).
+  if (next !== latest.gameState) vertrauenErstAmEnde(() => persistence.saveSingleplayerState(saveId, next, { status: latest.status }));
 }
 
 async function executeAiPreseasonBackgroundWork(input: {
@@ -1207,13 +1209,17 @@ export function starteKiMittelFensterLaufImHintergrund(input: {
   if (!offeneRunde && (vorhanden?.status === "completed" || (vorhanden?.status === "running" && !isStaleRunningRun(vorhanden)))) {
     return { gestartet: false, grund: `lauf_${vorhanden.status}`, promise: null };
   }
-  const promise = fuehreKiPreseasonLaufAus({
-    saveId: input.saveId,
-    seasonId,
-    scope: { room: null, participant: null, activeOwnerId: null },
-    persistence,
-    fenster: "mitte",
-  })
+  const lauf = () =>
+    fuehreKiPreseasonLaufAus({
+      saveId: input.saveId,
+      seasonId,
+      scope: { room: null, participant: null, activeOwnerId: null },
+      persistence,
+      fenster: "mitte",
+    });
+  // Die Runde schreibt nur an ihren Atempausen statt nach jeder Buchung (`gesammelt-speichern.ts`); Rueckweg `OLY_MITTELRUNDE_BUENDELN=aus`.
+  const gebuendelt = process.env.OLY_MITTELRUNDE_BUENDELN?.trim().toLowerCase() !== "aus";
+  const promise = (gebuendelt ? gebuendeltSpeichern(input.saveId, lauf) : lauf())
     .then((ergebnis) => {
       console.info(
         `${input.logPrefix} KI-Mittelfenster-Lauf ${input.saveId}/${seasonId}: ${ergebnis.body.skipped ? `uebersprungen (${ergebnis.body.reason})` : ergebnis.body.run?.status} · Kaeufe ${ergebnis.body.run?.transferBuysApplied ?? 0} · Verkaeufe ${ergebnis.body.run?.transferSellsApplied ?? 0}`,

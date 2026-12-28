@@ -24,6 +24,7 @@
 import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
 import { auslandPreisGleichFuer } from "@/lib/resolve/ausland-preis-gleich";
 import { erstVerlaengernFuer } from "@/lib/resolve/erst-verlaengern";
+import { verlaengernVorVerkaufFuer } from "@/lib/resolve/verlaengern-vor-verkauf";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 
@@ -228,6 +229,7 @@ import { listenStimmungFuer } from "@/lib/resolve/listen-stimmung";
 import { kiFehlkaufFuer } from "@/lib/resolve/ki-fehlkauf";
 import { kaeuferEinstiegFuer } from "@/lib/resolve/kaeufer-einstieg";
 import { kapitaenVerletztFuer } from "@/lib/resolve/kapitaen-verletzt";
+import { marktwertVerletzungFuer } from "@/lib/resolve/marktwert-verletzung";
 import { sozialBausteinFuer } from "@/lib/resolve/sozial-baustein";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
@@ -259,6 +261,7 @@ import { kiKraefteFuer } from "@/lib/resolve/ki-kraefte";
 import { wachstumsBremseFuer } from "@/lib/resolve/wachstums-bremse";
 import { trainingsHaerteFuer } from "@/lib/resolve/trainings-haerte";
 import { wachstumsFormelFuer } from "@/lib/resolve/wachstums-formel";
+import { wortZaehltFuer } from "@/lib/resolve/wort-zaehlt";
 import { kampfRollenFuer } from "@/lib/resolve/kampf-rollen";
 import { battlefieldBundFuer } from "@/lib/resolve/battlefield-bund";
 import { draftRuecklageFestFuer } from "@/lib/resolve/draft-ruecklage-fest";
@@ -304,6 +307,8 @@ import { einsatzBoniFuer } from "@/lib/resolve/einsatz-boni";
 import { kiKaeuferFuer } from "@/lib/resolve/ki-kaeufer";
 import { verhandlungSpielerFuer } from "@/lib/resolve/verhandlung-spieler";
 import { gehaltsNachlassFuer } from "@/lib/resolve/gehalts-nachlass";
+import { leistungsGehaltFuer } from "@/lib/resolve/leistungs-gehalt";
+import { alterLaufzeitFuer } from "@/lib/resolve/alter-laufzeit";
 import { handgeldNurFreiFuer } from "@/lib/resolve/handgeld-nur-frei";
 import { handgeldMarktwertFuer } from "@/lib/resolve/handgeld-marktwert";
 import { auslandsMarktpreisFuer } from "@/lib/resolve/auslands-marktpreis";
@@ -479,6 +484,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
     z("auslandPreisGleich", "auslandPreisGleich", auslandPreisGleichFuer(gs, md)),
     z("erstVerlaengern", "erstVerlaengern", erstVerlaengernFuer(gs, md)),
+    z("verlaengernVorVerkauf", "verlaengernVorVerkauf", verlaengernVorVerkaufFuer(gs, md)),
     z("moralLeistung", "moralLeistung", moralLeistungFuer(gs, md)),
     z("kiVerkaufLeistung", "kiVerkaufLeistung", kiVerkaufLeistungFuer(gs, md)),
     z("weltBoerse", "weltBoerse", weltBoerseFuer(gs, md)),
@@ -530,6 +536,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("listenStimmung", "listenStimmung", listenStimmungFuer(gs, md)),
     z("vermittlerAngebot", "vermittlerAngebot", vermittlerAngebotRegelFuer(gs, md)),
     z("kapitaenVerletzt", "kapitaenVerletzt", kapitaenVerletztFuer(gs, md)),
+    z("marktwertVerletzung", "marktwertVerletzung", marktwertVerletzungFuer(gs, md)),
     z("sozialBaustein", "sozialBaustein", sozialBausteinFuer(gs, md)),
     z("charakterAnweisungen", "charakterAnweisungen", charakterAnweisungenFuer(gs, md)),
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
@@ -562,6 +569,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("wachstumsBremse", "wachstumsBremse", wachstumsBremseFuer(gs, md)),
     z("trainingsHaerte", "trainingsHaerte", trainingsHaerteFuer(gs, md)),
     z("wachstumsFormel", "wachstumsFormel", wachstumsFormelFuer(gs, md)),
+    z("wortZaehlt", "wortZaehlt", wortZaehltFuer(gs, md)),
     z("kampfRollen", "kampfRollen", kampfRollenFuer(gs, md)),
     z("battlefieldBund", "battlefieldBund", battlefieldBundFuer(gs, md)),
     z("draftRuecklageFest", "draftRuecklageFest", draftRuecklageFestFuer(gs, md)),
@@ -632,6 +640,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("verhandlungInteressen", "verhandlungInteressen", verhandlungInteressenFuer(gs, md)),
     z("verhandlungSpieler", "verhandlungSpieler", verhandlungSpielerFuer(gs, md)),
     z("gehaltsNachlass", "gehaltsNachlass", gehaltsNachlassFuer(gs, md)),
+    z("leistungsGehaltRegel", "leistungsGehaltRegel", leistungsGehaltFuer(gs, md)),
+    z("alterLaufzeitRegel", "alterLaufzeitRegel", alterLaufzeitFuer(gs, md)),
     z("verhandlungKlauseln", "verhandlungKlauseln", verhandlungKlauselnFuer(gs, md)),
     z("angebotsTisch", "angebotsTisch", angebotsTischFuer(gs, md)),
     z("zuHaben", "zuHaben", zuHabenFuer(gs, md)),

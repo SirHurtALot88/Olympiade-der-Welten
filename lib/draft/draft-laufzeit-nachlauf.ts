@@ -2,8 +2,8 @@
  * NACHLAUF AM DRAFT-ENDE (Stempel `draftLaufzeit`): KI und Auto-Pick picken mit 1 Saison; hier bekommt jeder dieser Verträge seine Länge nach dem
  * fertigen Kader (`DRAFT_LAUFZEIT_PLAN`). Vom Menschen selbst gewählte Längen bleiben und zählen nur beim Staffeln mit.
  *
- * Gehalt je Länge: nur innerhalb des Fensters des Spielers, also nie mit Aufschlag. Ein Gehalt wird dabei höchstens kleiner (Nachlass), nie größer:
- * kein Budget und keine Kasse werden angefasst. Warum erst am Ende: die KI pickt nicht nach Marktwert, der Rang stimmt erst beim fertigen Kader.
+ * Gehalt je Länge: höchstens der Preis, mit dem die KI beim Pick gerechnet hat. Ein Gehalt wird dabei nur kleiner (Nachlass, Alter), nie größer:
+ * so bleibt jedes Team im Budget, auch wenn ein junger Spieler für lange Sicht mehr wert wäre. Warum erst am Ende: die KI pickt nicht nach Marktwert, der Rang stimmt erst beim fertigen Kader.
  */
 import { gehaltAusJahresplan } from "@/lib/foundation/player-economy-contract";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -76,7 +76,7 @@ export function vergibDraftLaufzeiten(gameState: GameState): GameState {
       merke(laufzeit);
 
       const bisher = eintrag.negotiatedAnnualSalary ?? eintrag.salary;
-      const gehalt = Math.round(bisher * draftLaufzeitFaktor(gameState, team.teamId, player, laufzeit) * 100) / 100;
+      const gehalt = Math.round(bisher * Math.min(1, draftLaufzeitFaktor(gameState, team.teamId, player, laufzeit)) * 100) / 100;
       const jahresplan = buildFastLocalYearlySalarySchedule({ salary: gehalt, contractLength: laufzeit, contractShape: "balanced", seasonId: saisonLabel });
       const ohneEnde: RosterEntry = { ...eintrag, contractLength: laufzeit, contractShape: "balanced", yearlySalarySchedule: jahresplan };
       delete ohneEnde.contractEndSeasonNumber;

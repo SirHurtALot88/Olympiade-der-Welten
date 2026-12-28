@@ -10,6 +10,7 @@
  * Transfer-Buchungen, die Prognose bis zum Saisonende und die Saisonabrechnung als eigenen Balken — ohne Spieltags-Posten zu erfinden.
  */
 
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { offeneVorschussRaten } from "@/lib/ereignisse/buch";
 import { gehaltJeSpieltag as jeSpieltagAnzeige } from "@/lib/foundation/spielerprofil-modell";
 import { offeneRatenBisSaisonende } from "@/lib/finance/abloese-raten";
@@ -134,8 +135,7 @@ function spieltagVon(gameState: GameState, matchdayId: string | null): number | 
   if (!matchdayId) return null;
   const idx = gameState.season.matchdayIds?.indexOf(matchdayId) ?? -1;
   if (idx >= 0) return idx + 1;
-  const m = /(\d+)\s*$/.exec(matchdayId);
-  return m ? Number(m[1]) : null;
+  return spieltagNummer(matchdayId);
 }
 
 export function buildFinanzSeiteModell(gameState: GameState, teamId: string, finanzen: FinancesViewModel): FinanzSeiteModell {

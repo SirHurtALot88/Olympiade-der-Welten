@@ -1,4 +1,5 @@
 "use client";
+import { spieltagNummer, spieltagText } from "@/lib/season/spieltag-kennung";
 import { istNurErstesEintragenDesTeams, type MarktStand } from "@/lib/foundation/tabs/markt-wechsel";
 import { ARENA_ZWEITE_DISZIPLIN_EREIGNIS } from "@/lib/foundation/battle-arena/arena-spielende";
 import { findePlayoffRunde } from "@/lib/season/playoff-spielstand";
@@ -5291,7 +5292,7 @@ export function useFoundationShellRouterBodyScope({
     setFoundationView("nachDemSpieltag", setActiveView, { push: true });
   }
 
-  async function finishMatchdayAndAdvance() {
+  async function finishMatchdayAndAdvance(optionen?: { ohneWarten?: boolean }) {
     if (readMeta.readOnly) {
       showReadOnlyNotice();
       return null;
@@ -5320,7 +5321,7 @@ export function useFoundationShellRouterBodyScope({
     // in der normalen Ablehnungs-Meldung — hier geht es nur um den Fall, dass die ANTWORT gar
     // nicht erst lesbar ankam.
     try {
-      let result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true);
+      let result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true, optionen);
       let recoveryNote = "";
 
       // Fehlt NUR die Tabelle, wird sie hier nachgeholt und der Wechsel genau einmal wiederholt.
@@ -5338,7 +5339,7 @@ export function useFoundationShellRouterBodyScope({
         });
         const recovery = await recoverMissingStandingsApply();
         if (recovery.recovered) {
-          result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true);
+          result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true, optionen);
           // Was dabei ueberfahren wurde, gehoert benannt — sonst bucht das Spiel still ueber eine
           // unvollstaendige Ergebniszeile hinweg, und niemand erfaehrt es. Der Hinweis geht in die
           // ERFOLGSMELDUNG; als eigene Meldung wuerde sie eine Zeile spaeter ueberschrieben.
@@ -7748,8 +7749,7 @@ export function useFoundationShellRouterBodyScope({
     // Fallback: never surface the raw slug (e.g. "matchday-1") as a user-facing
     // label — extract the trailing number so it still reads "Spieltag N".
     const matchdayId = gameState.matchdayState.matchdayId;
-    const slugNumber = matchdayId.match(/(\d+)\s*$/);
-    return slugNumber ? `Spieltag ${slugNumber[1]}` : matchdayId;
+    return spieltagText(matchdayId, "Spieltag");
   }, [gameState.matchdayState.matchdayId, gameState.season.currentMatchday]);
   const {
     gameFlowState,
@@ -11869,7 +11869,7 @@ export function useFoundationShellRouterBodyScope({
       // in der kanonischen Spieltagsliste ist die Nummer; Rückfall auf die
       // Slug-Endziffer, falls die ID nicht in der Liste steht.
       const absoluteIndex = allMatchdayIds.indexOf(matchdayId);
-      const slugNumber = matchdayId.match(/(\d+)\s*$/)?.[1];
+      const slugNumber = spieltagNummer(matchdayId);
       return {
         matchdayId,
         label: absoluteIndex >= 0 ? `Spieltag ${absoluteIndex + 1}` : slugNumber ? `Spieltag ${slugNumber}` : "Spieltag",

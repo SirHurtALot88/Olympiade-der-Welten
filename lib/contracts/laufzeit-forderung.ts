@@ -72,6 +72,10 @@ export type LaufzeitFenster = {
   haltung: LaufzeitHaltung;
   /** Gesetzt, wenn der Stempel `laufzeitTendenz` gilt: keine harte Ablehnung, Fit und Teamruf wirken (siehe `laufzeit-tendenz.ts`). */
   tendenz?: LaufzeitTendenzInfo;
+  /** Stempel `alterLaufzeitRegel`: Faktor auf die Forderung je Laufzeit 1..5 (Schnitt der Vertragsjahre nach dem Altersverlauf). */
+  alterPreis?: readonly number[];
+  /** Stempel `alterLaufzeitRegel`: ein Star. Unter seiner Forderung unterschreibt er nur 1 bis 2 Saisons. */
+  star?: boolean;
 };
 
 export type LaufzeitBewertung = LaufzeitFenster & {
@@ -84,6 +88,8 @@ export type LaufzeitBewertung = LaufzeitFenster & {
   aufschlagPct: number;
   /** Mehr als eine Saison unter der Mindestlaufzeit: er lehnt ab. */
   abgelehnt: boolean;
+  /** Alters-Faktor dieser Laufzeit (1 ohne Regel). */
+  alterFaktor: number;
 };
 
 function begrenze(x: number, lo: number, hi: number): number {
@@ -148,13 +154,14 @@ export function bewerteLaufzeit(fenster: LaufzeitFenster, laufzeit: number): Lau
   const abgelehnt = tendenz ? false : unter >= LAUFZEIT_FORDERUNG.ABLEHNUNG_AB;
   const faktor = tendenz ? tendenz.aufschlagFaktor : 1;
   const aufschlagPct = (tendenz ? (unter > 0 ? unter * proUnter : ueber * proUeber) * faktor : unter > 0 ? proUnter : ueber * proUeber);
-  return { ...fenster, laufzeit: l, unter, ueber, aufschlagPct: Math.round(aufschlagPct * 10000) / 10000, abgelehnt };
+  return { ...fenster, laufzeit: l, unter, ueber, aufschlagPct: Math.round(aufschlagPct * 10000) / 10000, abgelehnt, alterFaktor: fenster.alterPreis?.[l - 1] ?? 1 };
 }
 
-/** Gehaltsfaktor der Forderung (1 + Aufschlag). Bei Ablehnung ebenfalls der Faktor einer Saison darunter (die Zahl steht nur zur Anzeige). */
+/** Gehaltsfaktor der Forderung ((1 + Aufschlag) x Alters-Faktor). Bei Ablehnung ebenfalls der Faktor einer Saison darunter (die Zahl steht nur zur Anzeige). */
 export function laufzeitForderungsFaktor(fenster: LaufzeitFenster | null | undefined, laufzeit: number): number {
   if (!fenster) return 1;
-  return 1 + bewerteLaufzeit(fenster, laufzeit).aufschlagPct;
+  const b = bewerteLaufzeit(fenster, laufzeit);
+  return (1 + b.aufschlagPct) * b.alterFaktor;
 }
 
 /**
@@ -196,14 +203,17 @@ export function naechsteAnnehmbareLaufzeit(
 
 /** Satz fuer die Anzeige („will mindestens 3 Saisons oder geht“). */
 export function laufzeitForderungSatz(
-  b: Pick<LaufzeitBewertung, "mindest" | "wunsch" | "hoechst" | "abgelehnt" | "unter" | "ueber" | "aufschlagPct" | "tendenz">,
+  b: Pick<LaufzeitBewertung, "mindest" | "wunsch" | "hoechst" | "abgelehnt" | "unter" | "ueber" | "aufschlagPct" | "tendenz"> & { alterFaktor?: number },
   /** Mit Spielstand steht hinter jeder Länge das Vertragsende. */
   gameState?: Pick<GameState, "season" | "gamePhase"> | null,
 ): string {
   const s = (n: number) => laufzeitKlammerText(gameState, n);
   // TENDENZ: kein „oder geht“, nur ein Preis; der Grund (Fit, Teamruf) steht dahinter.
   const grund = laufzeitTendenzGrund(b.tendenz);
-  const mit = (satz: string) => (grund ? `${satz} ${grund}` : satz);
+  const alter = b.alterFaktor ?? 1;
+  const alterSatz =
+    Math.abs(alter - 1) < 0.02 ? "" : alter < 1 ? ` Im Schnitt der Jahre ist er weniger wert: ${Math.round((alter - 1) * 100)} %.` : ` Er legt in diesen Jahren noch zu: +${Math.round((alter - 1) * 100)} %.`;
+  const mit = (satz: string) => `${grund ? `${satz} ${grund}` : satz}${alterSatz}`;
   if (b.abgelehnt) return `Will mindestens ${s(b.mindest)} oder geht.`;
   if (b.unter > 0) {
     return mit(

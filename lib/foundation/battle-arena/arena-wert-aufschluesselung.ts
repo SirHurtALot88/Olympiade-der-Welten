@@ -10,7 +10,6 @@ import {
   type ArenaFormMoralEingang,
   type ArenaWertAufschluesselung,
 } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
-import { disziplinAnzeigeName } from "@/lib/lineups/einsatzliste-platzkarte";
 import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import { kapitaenGleichFuer, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { ausruestungWirkung } from "@/lib/ausruestung/ausruestung-wirkung";
@@ -90,7 +89,6 @@ export function baueArenaWertJeSpieler(input: {
   const stand = zeigen ? input.verletzungsstand ?? null : null;
   const aufstellung = buildArenaAufstellung(gameState, teamId, matchdayId, stand);
   const formMoral = input.formMoral !== undefined ? input.formMoral : isFormMoralEnabled() ? buildFormMoralMultipliers(gameState, teamId) : null;
-  const disziplinName = disziplinAnzeigeName(disciplineId, (gameState.disciplines ?? []).find((d) => d.id === disciplineId)?.name ?? disciplineId);
   const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
   const kaderzeile = new Map(gameState.rosters.map((z) => [z.id, z.playerId] as const));
   for (const eintrag of entwurf.entries) {
@@ -135,7 +133,6 @@ export function baueArenaWertJeSpieler(input: {
         kapitaenGleich: kapitaenGleichFuer(gameState, matchdayId),
         mutatorTreffer: arenaMutatorTreffer(spieler, input.mutatoren),
         einsatz: platz.intensitaet ?? null,
-        disziplinName,
         rolle: input.rolleFuer?.(spielerId) ?? null,
       }),
     );

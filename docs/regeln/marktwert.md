@@ -77,3 +77,5 @@ Rund 270 Dateien in `lib`, `app`, `components` nennen `marketValue`/`marktwert`.
 - **Bekannte Grenzen:** Filter nach Preisklasse (Bracket) rechnen mit dem unteren Rand, bei Stufe 0 also mit grob 25 bis 90 % des Werts. Ausland-Spieler ohne Formstand haben 0 Einsätze, ihre Aufschläge bleiben bis zum Wechsel klein. Ein Spieler, der nie eingesetzt wird, bleibt auch mit Potenzial 99 billig (gewollt: der Markt kennt ihn nicht). Draft: der Pick bucht den wahren Preis; ob er in die Kasse passt, zeigt weiter „zu teuer / leistbar“.
 - **Prüfen:** `tests/marktwert-nebel.test.ts` (Kern, Spanne, Spielstand, Sicht), `tests/marktwert-nebel-stempel.test.ts` (Stempel). Keine Messläufe.
 - **Scouting-Rest und Duell (Chris, 21.12.):** Potenzial bleibt bei Fremden immer eine Spanne (7 Punkte), und wer gegen ein Team antritt, lernt dessen eingesetzte Spieler eine Wissensstufe kennen (engere Marktwert-Spanne): `docs/regeln/scouting-rest-duell.md`.
+
+**Schwere Verletzung (28.12.):** Ausfall ab 2 Spieltagen laut Verletzungs-Ereignis. Stempel `marktwertVerletzung`, nur neue Spiele; davor wirkte sie nie. Rückweg `OLY_MARKTWERT_VERLETZUNG=alt`.

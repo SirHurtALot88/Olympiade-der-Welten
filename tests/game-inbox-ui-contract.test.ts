@@ -89,7 +89,7 @@ describe("game inbox UI contract", () => {
     expect(source).toContain('item.itemId.startsWith("lineup_missing:")');
     expect(source).toContain("activeViewHandlesOwnSpace");
     expect(source).toContain('gameFlowActionStep.stepId === "advance_to_next_matchday"');
-    expect(source).toContain("runCockpitMatchdayAdvance(true)");
+    expect(source).toContain("runCockpitMatchdayAdvance(true, optionen)");
     expect(
       readFileSync(join(root, "components/foundation/FoundationTableUi.tsx"), "utf8"),
     ).toContain("Alle anzeigen");

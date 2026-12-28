@@ -6,6 +6,7 @@
  * jeder mit einem Gewicht aus Bedeutung, Überraschung und Nähe zum Klub; hinein kommen die besten aus verschiedenen
  * Bereichen, mindestens ein kritischer. Die Sätze stehen in `formen.ts`, keine KI-Abfrage.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import type { GameState, SaisonErwartungZeile, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { derbyIntensitaetZwischen } from "@/lib/arena/arena-stand";
 import { duellErgebnisAnzeige } from "@/lib/foundation/ergebnis-anzeige";
@@ -718,7 +719,7 @@ function letzte(gameState: GameState, teamId: string): Teile {
   if (bilanz.length) {
     k.push(...personenPunkte(n, erzaehle, bilanz, handel((gameState.transferHistory ?? []).filter((t) => t.seasonId === vorige.seasonId), teamId).kaeufe, [], 5, transfersZuerst, () => null));
   }
-  const nrVon = new Map((vorige.matchdayResults ?? []).filter((r) => r.status === "preview_applied").map((r) => [r.id, Number(/(\d+)$/.exec(r.matchdayId)?.[1] ?? 0)]));
+  const nrVon = new Map((vorige.matchdayResults ?? []).filter((r) => r.status === "preview_applied").map((r) => [r.id, spieltagNummer(r.matchdayId) ?? 0]));
   const spiele = duelle(vorige.disciplineResults ?? [], teamId, (z) => nrVon.get(z.matchdayResultId) ?? null);
   const sieg = spiele.filter((d) => d.ausgang === "sieg").sort((a, b) => b.abstand - a.abstand)[0];
   if (sieg) punkt({ bereich: "schluessel", marke: "Deutlichster Sieg", teamId: sieg.zeile.opponentTeamId!, gewicht: 45, quelle: "Spieltagsergebnis der Vorsaison",

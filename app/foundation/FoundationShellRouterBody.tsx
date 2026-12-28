@@ -2,6 +2,7 @@
 /* eslint-disable */
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
+import ZuschauVorhang from "@/app/foundation/ZuschauVorhang";
 import { AngebotsTischHost } from "@/app/foundation/verhandlung/AngebotsTisch";
 import { KlubGespraechHost } from "@/app/foundation/verhandlung/KlubGespraech";
 import { LeiheHost } from "@/app/foundation/leihe/LeihFenster";
@@ -2297,6 +2298,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       </section>
 
       {/* In der Arena haengt nichts ueber dem Bild (23.12.): dort zeigt die Arena selbst, wer bereit ist. */}
+      <ZuschauVorhang roomCode={roomContext?.roomCode ?? null} inArena={activeView === "matchdayArena"} onZurueck={() => setFoundationView("matchdayArena", setActiveView, { push: true })} />
       {roomContext && roomLiveState && activeView !== "matchdayArena" && activeView !== "battleArena" ? (
         <FoundationRoomFlowBar roomContext={roomContext} roomLiveState={roomLiveState} />
       ) : null}
@@ -3504,8 +3506,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // "schaltet weiter…", und ein fehlender Handler soll knallen statt still nichts zu tun.
             onAdvanceMatchday={
               canAdvanceMatchdayFromStep(matchdayAdvanceStep)
-                ? async () => {
-                    await finishMatchdayAndAdvance();
+                ? async (optionen?: { ohneWarten?: boolean }) => {
+                    await finishMatchdayAndAdvance(optionen);
                   }
                 : null
             }

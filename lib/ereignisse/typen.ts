@@ -74,7 +74,9 @@ export type EreignisFolge =
   | { art: "zustand"; facilityId: string; punkte: number; sperren?: boolean; wer: string }
   | ({ art: "zusage"; spielerId: string; wer: string } & EreignisZusageVorgabe)
   /** Versprechen, das nicht an Einsaetzen haengt. `satz` = fertige Zeile am Brief, beim Zustellen geschrieben. */
-  | { art: "wette"; wette: EreignisWetteVorgabe; satz: string };
+  | { art: "wette"; wette: EreignisWetteVorgabe; satz: string }
+  /** WORT_ZAEHLT: seine Kaderrolle neu festlegen; `stern` = trotz gefallener Werte bekraeftigt. `satz` = fertige Anzeigezeile. */
+  | { art: "rolle"; spielerId: string; wer: string; rolle: KaderRolle; stern: boolean; satz: string };
 
 /**
  * `rang`: bis Spieltag `bisSpieltag` mindestens Rang `zielRang` (gehalten/gebrochen in Vertrauens-Punkten).

@@ -2,8 +2,11 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
+import { namenDieDenAbschlussAufhalten } from "@/lib/room/arena-sync-state";
+import { getRoom } from "@/lib/room/room-store";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 import { abschlussFortschritt, fuehreAbschlussAus } from "@/lib/season/abschluss-nebenlauf";
 import { previewMatchdayAdvance } from "@/lib/season/matchday-progress-service";
@@ -20,6 +23,8 @@ type MatchdayAdvanceRequestBody = {
   participantId?: string | null;
   seatToken?: string | null;
   userId?: string | null;
+  /** Zu zweit/dritt: der Host geht ausdruecklich ohne die weiter, die noch schauen. */
+  ohneWarten?: boolean;
 };
 
 /** Läuft der Abschluss gerade im Nebenlauf, und woran? Nur lesend, ohne den Spielstand zu öffnen. */
@@ -58,6 +63,17 @@ export async function POST(request: Request) {
         { success: false, error: writeAuth.reason, warnings: writeAuth.warnings, blockingReasons: [writeAuth.reason] },
         { status: writeAuth.status },
       );
+    }
+
+    // Zu zweit/dritt: niemand wird aus seinem Spiel gerissen. Weiter erst, wenn alle Anwesenden „Bereit“ sind oder der Host sie uebergeht.
+    const raum = execute && body.ohneWarten !== true && body.roomCode ? getRoom(body.roomCode) : null;
+    if (raum) {
+      const spieltagId = createPersistenceService().getSaveById(saveId)?.gameState.matchdayState?.matchdayId ?? null;
+      const offen = namenDieDenAbschlussAufhalten(raum.state, spieltagId, body.participantId ?? null);
+      if (offen.length > 0) {
+        const grund = `${offen.join(" und ")} ${offen.length > 1 ? "sind" : "ist"} noch nicht bereit. Schalte aus der Spieltagswertung weiter.`;
+        return NextResponse.json({ success: false, error: grund, blockingReasons: [grund] }, { status: 409 });
+      }
     }
 
     const params = { saveId, seasonId, source, dryRun, execute, confirm: body.confirm };

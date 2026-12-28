@@ -14,6 +14,7 @@ import { KABINE_VORLAGEN } from "@/lib/ereignisse/katalog-kabine";
 import { KABINE_PAAR_VORLAGEN } from "@/lib/ereignisse/katalog-kabine-paare";
 import type { PaarStufe } from "@/lib/beziehungen/spieler-beziehungen";
 import { SPIELER_VORLAGEN_B } from "@/lib/ereignisse/katalog-spieler-b";
+import { S90 } from "@/lib/ereignisse/katalog-wort";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { LIGA_WELT_VORLAGEN } from "@/lib/ereignisse/katalog-liga-welt";
@@ -451,5 +452,5 @@ const W04: EreignisVorlage = {
   },
 };
 
-export const EREIGNIS_VORLAGEN = { ...SPIELER_VORLAGEN, ...SPIELER_VORLAGEN_B, S03, S16, T05, T06, T07, L12, L18, W01, W02, W04, ...LIGA_WELT_VORLAGEN, ...TEAM_VORLAGEN, ...TEAM_VORLAGEN_2, ...KABINE_VORLAGEN, ...KABINE_PAAR_VORLAGEN } as const;
+export const EREIGNIS_VORLAGEN = { ...SPIELER_VORLAGEN, ...SPIELER_VORLAGEN_B, S03, S16, T05, T06, T07, L12, L18, W01, W02, W04, ...LIGA_WELT_VORLAGEN, ...TEAM_VORLAGEN, ...TEAM_VORLAGEN_2, ...KABINE_VORLAGEN, ...KABINE_PAAR_VORLAGEN, S90 } as const;
 export type EreignisNr = keyof typeof EREIGNIS_VORLAGEN;

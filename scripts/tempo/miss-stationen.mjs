@@ -79,6 +79,8 @@ void (async () => {
 // In der Cloud liegt ein Chromium unter /opt/pw-browsers, auch wenn die Projektversion von Playwright eine andere erwartet.
 const browser = await chromium.launch(existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {});
 const messungen = [];
+const roh = [];
+const mitschnitt = [];
 const fehler = [];
 let kontext, seite, uhr, station = "";
 
@@ -86,6 +88,12 @@ async function neuerBrowser() {
   await kontext?.close();
   kontext = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   uhr = await beobachte(kontext);
+  // `--anfragen <datei>`: die API-Aufrufe je Schritt mit Abfrage und Inhalt, als Vorlage für die Klickfolge des Tempo-Wächters.
+  if (args.anfragen)
+    kontext.on("request", (r) => {
+      const u = new URL(r.url());
+      if (u.pathname.startsWith("/api/") && u.pathname !== "/api/health") roh.push({ m: r.method(), u: u.pathname + u.search, b: r.postData() });
+    });
   seite = await kontext.newPage();
   seite.on("pageerror", (e) => fehler.push({ station, art: "pageerror", text: e.message.slice(0, 300) }));
   seite.on("console", (m) => m.type() === "error" && fehler.push({ station, art: "console", text: m.text().slice(0, 200) }));
@@ -104,6 +112,7 @@ const woche = (w) => () => sichtbar(`[data-woche="${w}"]`);
 async function schritt(name, tun, bereit) {
   uhr.fertig.length = 0;
   rechnet.length = 0;
+  roh.length = 0;
   stille = 0;
   await seite.evaluate(() => (window.__olyLang = { summe: 0, max: 0 })).catch(() => {});
   const start = Date.now();
@@ -156,6 +165,10 @@ async function schritt(name, tun, bereit) {
     alle: uhr.fertig.map((a) => ({ m: a.methode, p: a.pfad, ab: Math.round(a.von - start), ms: Math.round(a.bis - a.von), b: a.bytes, s: a.status })).filter((a) => a.p.startsWith("/api/") || a.ms > 500),
   };
   messungen.push(m);
+  if (args.anfragen) {
+    mitschnitt.push({ station, name, anfragen: [...roh] });
+    writeFileSync(args.anfragen, JSON.stringify(mitschnitt, null, 1));
+  }
   const kurz = langsam.map((l) => `${l.methode} ${l.pfad.split("?")[0]} ${sek(l.ms)} s/${(l.bytes / 1e6).toFixed(1)} MB`).join("; ");
   appendFileSync(MD, `| ${station} | ${name} | ${sek(m.bedienbar)} | ${sek(m.gesamt)} | ${sek(m.server)} | ${sek(m.uebertragung)} | ${sek(m.anzeige)} | ${sek(m.hintergrundFertig)} | ${m.anfragen} | ${(m.bytes / 1e6).toFixed(1)} | ${kurz} |\n`);
   console.log(`${station} · ${name}: ${sek(m.gesamt)} s (S ${sek(m.server)} Ü ${sek(m.uebertragung)} A ${sek(m.anzeige)}), Hintergrund ${sek(m.hintergrundFertig)} s, Browser blockiert ${sek(lang?.summe ?? 0)} s (längstens ${sek(lang?.max ?? 0)})`);

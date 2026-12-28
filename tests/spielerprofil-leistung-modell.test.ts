@@ -31,6 +31,7 @@ vi.mock("@/lib/season/league-split", async (importOriginal) => ({
   getLeagueOf: () => "liga1",
 }));
 
+import { spieltagText } from "@/lib/foundation/spielerprofil-modell";
 import { baueKarriereStart, baueLeistungStart, baueRolleStart, medailleFuerPlatz, summeMedaillen } from "@/lib/foundation/spielerprofil-leistung-modell";
 
 const gameState = {
@@ -67,6 +68,17 @@ describe("Profil-Startseite P2: Leistung", () => {
   it("ohne Einsatz kein Leistungsblock", () => {
     mocks.ledger = [eintrag("b", "zeitfahren", "matchday-1", 2, 3.5)];
     expect(baueLeistungStart(gameState, "a", () => "spe")).toBeNull();
+  });
+});
+
+describe("Spieltag aus der Kennung", () => {
+  it("ab Saison 2 zählt die Zahl am Ende, nicht die Saison", () => {
+    mocks.ledger = [eintrag("a", "zeitfahren", "season-3-matchday-12", 1, 4.8), eintrag("a", "schach", "season-3-matchday-4", 9, 1.1)];
+    const leistung = baueLeistungStart(gameState, "a", () => "spe")!;
+    expect(leistung.einsatzListe.map((e) => e.spieltag)).toEqual([4, 12]);
+    expect(spieltagText("season-3-matchday-12")).toBe("ST 12");
+    expect(spieltagText("matchday-5", "Spieltag")).toBe("Spieltag 5");
+    expect(spieltagText("season-3-playoff-2-r1")).toBe("Playoff");
   });
 });
 

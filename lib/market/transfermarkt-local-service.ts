@@ -1,3 +1,4 @@
+import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { mindestGehaltFuerSpieler } from "@/lib/market/wechsel-gehalt";
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { klubName, wechselKlubs } from "@/lib/foundation/wechsel-wege";
@@ -140,6 +141,8 @@ import {
   buildSeasonDisciplinePlayerCountMap,
 } from "@/lib/season/season-discipline-schedule";
 import { getTransfermarktTierFromPoints, type TransfermarktRatingTier } from "@/lib/market/transfermarkt-sheet-stats";
+import { ANGEBOT_QUELLE as ANGEBOT_TRANSFER_QUELLE } from "@/lib/market/angebot-lesen";
+import { verbucheNoGo, zweiJaFuerKauf } from "@/lib/wechsel/zwei-ja-spielstand";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
 import { computeTeamDisciplineRanks } from "@/lib/lineups/team-discipline-ranks";
 import { buildLegacyMatchdayReadiness, type LegacyMatchdayReadinessStatus } from "@/lib/lineups/legacy-matchday-readiness";
@@ -1577,6 +1580,23 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   }
   // Die Handgeld-Blocker kommen in die Liste, bevor sie mit dem Verdikt zusammengefuehrt wird (die Zeile darunter ist durch `tests/verdikt-riegel.test.ts` festgeschrieben).
   for (const blocker of handgeldBlocker) if (!blockingReasons.includes(blocker)) blockingReasons.push(blocker);
+  // ZWEI JA (28.12.): Spieler und Klub. Nicht im Startdraft, nicht nach einer Einigung, und nicht beim Vollzug eines Angebots (dort schon gefragt).
+  const zweiJa =
+    player && !festkonditionen && !zusage && !params.vereinbart && params.purchasePriceOverrideReason !== ANGEBOT_TRANSFER_QUELLE
+      ? zweiJaFuerKauf(gameState, {
+          playerId: params.playerId,
+          teamId: params.teamId,
+          gehaltNeu: negotiationPreview.offeredSalary ?? salary,
+          gehaltMarkt: negotiationPreview.expectedSalary,
+          abloese: purchasePrice,
+          laufzeit: contractLength,
+          mensch: isHumanInitiatedTransferSource(params.transferSource),
+        })
+      : null;
+  if (zweiJa) {
+    for (const grund of zweiJa.sperren) if (!blockingReasons.includes(grund)) blockingReasons.push(grund);
+    warnings.push(...zweiJa.hinweise);
+  }
   const blockingReasonsMitVerdikt = festkonditionen || zusage ? [...blockingReasons] : [...blockingReasons, ...verdiktBlocker(negotiationPreview.verdict), ...klauselBlocker];
   // TRANSFER_GELD_SOFORT: fuer diesen Wechsel ist schon Geld geflossen, Geld, Vorstand, Kaderplatz und Gespraech wurden bei der Einigung geklaert.
   if (params.vereinbart) blockingReasonsMitVerdikt.splice(0, blockingReasonsMitVerdikt.length, ...blockingReasonsMitVerdikt.filter((grund) => VEREINBART_HARTE_GRUENDE.has(grund)));
@@ -1602,6 +1622,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   }
 
   const vorschau: TransfermarktBuyPreview = {
+    zweiJa: zweiJa?.anzeige ?? null,
     festeVerkaeufe,
     canBuy,
     blockingReasons: blockingReasonsMitVerdikt,
@@ -3505,6 +3526,11 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   if (seasonOneMarketBlocker) {
     blockingReasons.push(seasonOneMarketBlocker);
   }
+  // ZWEI JA: auch der KI-Schnellkauf fragt beide (Draft ausgenommen).
+  if (player && params.draftFestkonditionen !== true && !params.zusage && params.purchasePriceOverrideReason !== ANGEBOT_TRANSFER_QUELLE) {
+    const zweiJa = zweiJaFuerKauf(gameState, { playerId: params.playerId, teamId: params.teamId, gehaltNeu: salary, gehaltMarkt: salary, abloese: purchasePrice, laufzeit: contractLength, mensch: false });
+    if (zweiJa) blockingReasons.push(...zweiJa.sperren);
+  }
 
   const canBuy = blockingReasons.length === 0;
   const offeredSalary = salary;
@@ -3838,7 +3864,7 @@ export function executeLocalTransfermarktBuy(eingabe: TransfermarktBuyParams): T
         })
       : nextStateMitKlub;
   // TRANSFER-BILANZ (07.12.): die Erwartung des Vorstands wird mit der Unterschrift eingefroren (OVR-Rang im Kader, Marktwert, Moral).
-  const nextState = friereKaufErwartungEin(
+  const nachKauf = friereKaufErwartungEin(
     applyDefaultTrainingFieldsToRosteredPlayers(
       entferneEntwurfNachUnterschrift(
         applyTransferBudgetSpend(mitPunkten, params.teamId, abloeseBarSlow + handgeldBetragSlow),
@@ -3848,6 +3874,11 @@ export function executeLocalTransfermarktBuy(eingabe: TransfermarktBuyParams): T
     params.teamId,
     params.playerId,
   );
+  // ZWEI JA: ein Mensch darf trotz No-Go kaufen, es kostet aber Zusammenhalt (vorher angesagt).
+  const nextState =
+    preview.zweiJa?.klub.noGo && isHumanInitiatedTransferSource(params.transferSource)
+      ? verbucheNoGo(nachKauf, params.playerId, params.teamId)
+      : nachKauf;
 
   // Nur der direkte (nicht-Batch) Pfad liefert `gameStateAfter` zurück: der Fast-Batch-Pfad
   // (AI-Massenkäufe, `runContext` gesetzt) deferriert das Persistieren über mehrere Käufe hinweg,
@@ -4432,7 +4463,7 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
     ),
     rosters: save.gameState.rosters.filter((entry) => entry.id !== params.activePlayerId),
     transferHistory: [
-      {
+      mitAbgangsGrund(save.gameState, {
         id: transferHistoryId,
         playerId: preview.player.id,
         seasonId: save.gameState.season.id,
@@ -4457,7 +4488,7 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
         marketValue: preview.marketValueReference ?? salePrice,
         remainingContractLength: preview.activePlayer.contractLength,
         happenedAt: new Date().toISOString(),
-      } satisfies TransferHistoryEntry,
+      }),
       ...save.gameState.transferHistory,
     ],
   };

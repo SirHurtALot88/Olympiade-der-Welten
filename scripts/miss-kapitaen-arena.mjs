@@ -16,7 +16,9 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const SPIELE = Number(args[0] || 12);
 // Zweites Argument: Liste "0,0.15,0.3" oder "tabelle" = je Disziplin der Produktionsfaktor aus data/generated/kapitaen-arena-faktoren.json (plus 0 als Vergleich).
-const TABELLE = args[1] === "tabelle" ? JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../data/generated/kapitaen-arena-faktoren.json"), "utf8")) : null;
+// "gleich" = dieselbe Probe mit den Faktoren des Stempels formkartenStaerke "neu" (kapitaen-arena-faktoren-gleich.json), so wie neue Spiele buchen.
+const DATEI = { tabelle: "kapitaen-arena-faktoren.json", gleich: "kapitaen-arena-faktoren-gleich.json" }[args[1]];
+const TABELLE = DATEI ? JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../data/generated", DATEI), "utf8")) : null;
 const FAKTOREN_ROH = TABELLE ? [] : (args[1] || "0,0.1,0.2,0.3,0.5").split(",").map(Number);
 const DISZ = args.slice(2).length ? args.slice(2) : ["basketball", "football", "spurt", "time-trial", "speed-schach", "tdm"];
 

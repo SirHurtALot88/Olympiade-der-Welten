@@ -18,6 +18,7 @@
  *
  * Reine Funktionen; nichts hier fragt `process.env` (die Regel liefert `abloeseRatenAktivFuer`).
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { mitAuslandKasse } from "@/lib/market/ausland-direktkauf";
 import type { AbloeseRate, AbloeseRatenPlan, GameState } from "@/lib/data/olyDataTypes";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
@@ -56,8 +57,7 @@ export function abloeseSaisonNr(seasonId: string | null | undefined): number {
 
 /** Spieltagsnummer aus der Spieltag-Id („season-1-matchday-10“); 0 ohne Zahl. */
 function spieltagNr(matchdayId: string | null | undefined): number {
-  const m = /matchday-(\d+)\s*$/.exec(String(matchdayId ?? ""));
-  return m ? Number.parseInt(m[1]!, 10) : 0;
+  return spieltagNummer(matchdayId) ?? 0;
 }
 
 export type AbloeseRatenEingabe = {

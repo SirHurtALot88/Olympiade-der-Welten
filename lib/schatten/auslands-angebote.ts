@@ -24,6 +24,9 @@
  * an jedem Spieltagsabschluss bis zum Fenster zur Saisonmitte (hoechstens eines je Spieler und Saison).
  */
 import { klubHaeltVorerstFest } from "@/lib/contracts/erst-verlaengern";
+import { fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
+import { abgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
+import { verlaengernVorVerkaufFuer } from "@/lib/resolve/verlaengern-vor-verkauf";
 import { hoechstensKaufpreis, vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import { frischVerlaengertGrund, istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
@@ -87,6 +90,7 @@ import { GEFRAGT_MW_ANTEIL, LISTE_VW_MAX, LISTE_VW_MAX_GEFRAGT, LISTE_VW_MIN, VE
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { kiDirektAuslandAktivFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
+import { spielerSagtJa } from "@/lib/wechsel/zwei-ja-spielstand";
 import { angebotsGehaltBeimWechsel, wechselAusnahmeAusSpielstand } from "@/lib/market/spieler-zustimmung";
 import { normaleForderungNachKennung, normaleGehaltsForderung } from "@/lib/contracts/normale-forderung";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
@@ -227,7 +231,12 @@ function kiUrteil(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag:
   if (gleich === "gesperrt") return "ablehnen";
   // Wer sonst abloesefrei ginge oder wen die Kasse braucht, wird immer abgegeben; alle anderen nur, wenn sich der Ersatz lohnt.
   // ERST_VERLAENGERN: einen auslaufenden Leistungstraeger gibt der Klub vor seiner eigenen Entscheidung nicht unter Marktwert her.
-  if (eintrag.contractLength <= 1 && angebot.fenster !== "wechsel") return angebot.betrag < angebot.mw && klubHaeltVorerstFest(gameState, angebot.teamId, eintrag, rang) ? "ablehnen" : "annehmen";
+  // VERLAENGERN_VOR_VERKAUF: erst die Frage nach dem Vertrag (`frageVorDemVerkauf`), verkauft wird nur bei Nein oder fehlendem Geld und nie unter der Untergrenze.
+  if (eintrag.contractLength <= 1 && angebot.fenster !== "wechsel") {
+    const erstFragen = verlaengernVorVerkaufFuer(gameState) === "neu";
+    if ((erstFragen || angebot.betrag < angebot.mw) && klubHaeltVorerstFest(gameState, angebot.teamId, eintrag, rang)) return "ablehnen";
+    return erstFragen ? preisUntergrenze(gameState, angebot, eintrag) : "annehmen";
+  }
   if ((team?.cash ?? 0) < 0) return "annehmen";
   if (!kiErsatzLohnt(gameState, angebot.teamId, angebot.playerId, angebot.betrag)) return "ablehnen";
   if (rang > 6 && gleich == null) return "annehmen";
@@ -241,6 +250,17 @@ function kiUrteil(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag:
   // Nie leichter zu haben als bisher, mit der Regel aber auch nie billiger als in der Liga; ueber die Obergrenze verlangt keiner.
   if (gleich != null) schwelle = begrenzeForderung(gameState, Math.max(schwelle, gleich), angebot.mw);
   return schwelle;
+}
+
+/**
+ * VERLAENGERN_VOR_VERKAUF: weniger als den Verkaufswert seiner Vertragslage (Marktwert mal Vertragslage, `docs/regeln/normal-preis.md`) nimmt die KI
+ * fuer einen auslaufenden Spieler nicht. Wer ihn selbst billiger auf die Liste gesetzt hat, bleibt bei seinem Preis.
+ */
+function preisUntergrenze(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag: RosterEntry): number {
+  const wert = runde((mwFunktion(gameState)(eintrag.playerId) ?? angebot.mw) * vertragsLageFaktor(gameState, eintrag));
+  const preisschild = ausgeschriebenerPreis(gameState, angebot.teamId, eintrag.playerId);
+  if (preisschild == null || !kiMarktListeAktivFuer(gameState)) return wert;
+  return Math.min(wert, listenAnnahmeAb(gameState, angebot.teamId, eintrag.playerId, preisschild));
 }
 
 /**
@@ -879,6 +899,8 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel", m
     }
     if (!beste) continue;
     const kaeufer = welt.teams.find((t) => t.id === beste!.stammId)!;
+    // ZWEI JA: will der Spieler dorthin nicht, gibt es kein Angebot.
+    if (!spielerSagtJa(gameState, { playerId: spieler.id, teamId: kaeufer.id, gehaltNeu: beste.gehalt ?? kandidat.eintrag.salary * 1.15, gehaltMarkt: kandidat.eintrag.salary })) continue;
     benutzteKlubs.add(kaeufer.id);
     // VORVERTRAG (22.12.): laeuft der Vertrag aus, spricht der Auslandsklub ab Saisonmitte den Spieler direkt an (keine Abloese, kein Klub-Gespraech).
     if (!listen && kandidat.eintrag.contractLength === 1 && vorvertragFensterOffen(gameState)) {
@@ -933,21 +955,61 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel", m
 
   // KI-Teams (und delegierte) antworten sofort.
   for (const angebot of neu) {
-    if (entscheidetMensch(aktuell, angebot.teamId)) continue;
-    const eintrag = aktuell.rosters.find((r) => r.id === angebot.activePlayerId);
-    if (!eintrag) continue;
-    let stand = angebot;
-    let antwort = kiAntwortAufAngebot(aktuell, stand, eintrag);
-    while (antwort === "ablehnen") {
-      const hoeher = nachgelegtesGebot(aktuell, stand);
-      if (!hoeher) break;
-      stand = hoeher;
-      aktuell = ersetze(aktuell, stand);
-      antwort = kiAntwortAufAngebot(aktuell, stand, eintrag);
-    }
-    aktuell = antworteIntern(aktuell, angebot.id, antwort, "ki").gameState;
+    if (entscheidetMensch(aktuell, angebot.teamId) || wartetAufVertragsfrage(aktuell, angebot)) continue;
+    aktuell = kiAntwortetMitNachlegen(aktuell, angebot);
   }
   return { gameState: aktuell, neu: neu.map((a) => aktuell.seasonState.auslandsAngebotListe?.find((x) => x.id === a.id) ?? a) };
+}
+
+/** Der KI-Verkaeufer antwortet; bei Absage legt der Kaeufer nach, solange er darf. */
+function kiAntwortetMitNachlegen(gameState: GameState, angebot: AuslandsAngebotRecord): GameState {
+  const eintrag = gameState.rosters.find((r) => r.id === angebot.activePlayerId);
+  if (!eintrag) return gameState;
+  let aktuell = gameState;
+  let stand = angebot;
+  let antwort = kiAntwortAufAngebot(aktuell, stand, eintrag);
+  while (antwort === "ablehnen") {
+    const hoeher = nachgelegtesGebot(aktuell, stand);
+    if (!hoeher) break;
+    stand = hoeher;
+    aktuell = ersetze(aktuell, stand);
+    antwort = kiAntwortAufAngebot(aktuell, stand, eintrag);
+  }
+  return antworteIntern(aktuell, angebot.id, antwort, "ki").gameState;
+}
+
+/** VERLAENGERN_VOR_VERKAUF: ein KI-Klub antwortet auf ein Gebot fuer einen auslaufenden Vertrag erst, wenn er den Spieler gefragt hat. */
+function wartetAufVertragsfrage(gameState: GameState, angebot: AuslandsAngebotRecord): boolean {
+  if (angebot.fenster === "wechsel" || verlaengernVorVerkaufFuer(gameState) !== "neu" || entscheidetMensch(gameState, angebot.teamId)) return false;
+  return (gameState.rosters.find((r) => r.id === angebot.activePlayerId)?.contractLength ?? 2) <= 1;
+}
+
+/**
+ * ERST FRAGEN (Stempel `verlaengernVorVerkauf`): die wartenden KI-Klubs legen jetzt ihr Verlaengerungsangebot vor (derselbe Weg wie im laufenden
+ * Spiel, `fuehreKiVerlaengerungenInSaisonAus`), danach antworten sie auf das Gebot. Wer diese Saison schon ein Nein hat, wird nicht neu gefragt.
+ */
+function frageVorDemVerkauf(input: { saveId: string; persistence: PersistenceService }): void {
+  const stand = input.persistence.getSaveById(input.saveId);
+  if (!stand) return;
+  const gs = stand.gameState;
+  const wartende = auslandsAngebote(gs).filter((a) => a.status === "offen" && wartetAufVertragsfrage(gs, a));
+  if (wartende.length === 0) return;
+  const nein = new Set([
+    ...abgabeMerker(gs).map((f) => `${f.teamId}:${f.playerId}`),
+    ...(gs.seasonState.gescheiterteVerlaengerungen ?? []).filter((f) => f.seasonId === gs.season.id).map((f) => `${f.teamId}:${f.playerId}`),
+  ]);
+  const fragen = new Set(wartende.filter((a) => !nein.has(`${a.teamId}:${a.playerId}`)).map((a) => a.activePlayerId));
+  try {
+    if (fragen.size > 0) fuehreKiVerlaengerungenInSaisonAus({ ...input, nur: fragen });
+  } catch {
+    // Die Angebote werden trotzdem beantwortet; ohne Antwort des Spielers gilt, was der Spielstand sagt.
+  }
+  const danach = input.persistence.getSaveById(input.saveId)!.gameState;
+  // Wer gerade verlaengert hat, dessen Gebot ist schon entfallen (`frisch_verlaengert`); beantwortet wird nur, was noch offen ist.
+  const offen = auslandsAngebote(danach).filter((a) => a.status === "offen" && wartende.some((w) => w.id === a.id));
+  if (offen.length === 0) return;
+  const beantwortet = offen.reduce((zustand, a) => kiAntwortetMitNachlegen(zustand, a), danach);
+  input.persistence.saveSingleplayerState(input.saveId, beantwortet);
 }
 
 /** Derselbe Klub legt nach einer Absage nach, solange die Regel es erlaubt und er es bezahlen kann; sonst `null`. */
@@ -1339,6 +1401,7 @@ export function fuehreAuslandsAngeboteAus(input: { saveId: string; persistence: 
   const nachFrist = verfalleAuslandsAngebote(save.gameState);
   const welle = erzeugeAuslandsAngebote(nachFrist);
   if (welle.gameState !== save.gameState) input.persistence.saveSingleplayerState(input.saveId, welle.gameState);
+  frageVorDemVerkauf(input);
   // ERST die angenommenen Angebote (der Kaeufer ist auf dem Stand, auf dem er zugesagt hat), DANN der Handel unter den Klubs.
   const vollzug = vollziehAngenommene(input);
   const nachher = input.persistence.getSaveById(input.saveId);

@@ -333,7 +333,12 @@ function ermittleAnwendbarkeit(persistence: PersistenceService, scope: MatchdayR
   if (!isBattleModeSave(save.gameState)) {
     return { applicable: false as const, gameState: save.gameState };
   }
-  const contextResults = loadAllLocalLegacyLineupContexts(scope, persistence);
+  // Welche Disziplinen dran sind, haengt nur am Spieltag: EIN Team reicht, alle zu laden kostete bei jeder Abgabe messbar Zeit (28.12.).
+  let contextResults: ReturnType<typeof loadAllLocalLegacyLineupContexts> = [];
+  for (const team of save.gameState.teams) {
+    contextResults = loadAllLocalLegacyLineupContexts({ ...scope, teamIds: [team.teamId] }, persistence);
+    if (contextResults.some((result) => result.ok)) break;
+  }
   const ermittelt = determineArenaDisciplineContexts(contextResults);
   const { mutatorTraitsByDisciplineId, miniDmPresent, battlefieldPresent } = ermittelt;
   const { arenaDisciplineIds, bahnPodDisciplineIds } = teileBahnPodDisziplinenAb(save.gameState, scope, ermittelt.arenaDisciplineIds);

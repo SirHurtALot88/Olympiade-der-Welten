@@ -16,7 +16,7 @@ import { verhandlungSpielerAktivFuer } from "@/lib/resolve/verhandlung-spieler";
 import { verhandlungSpielraumAktivFuer } from "@/lib/resolve/verhandlung-spielraum";
 
 /** Unter diese Kadergroesse rechnet die erwartete Rolle nicht: im halbleeren Kader waere sonst jeder „Star“. */
-const MINDEST_BEZUGSKADER = 12;
+export const MINDEST_BEZUGSKADER = 12;
 
 /** Die Rolle, die er in diesem Kader erwartet: Rang nach Staerke, Egomanen und Ehrgeizige eine Stufe hoeher (wie beim Kauf). */
 export function erwarteteRolleImTeam(gameState: GameState, teamId: string, player: Player): KaderRolle {

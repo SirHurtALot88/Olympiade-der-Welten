@@ -132,22 +132,25 @@ describe("marktwertFuer / Fortschreibung", () => {
   });
 
   it("Ereignisse des Spieltags: Wechsel und schwere Verletzung ja, leichte Verletzung und fremder Spieltag nein", () => {
-    const md = "season-1-md-3";
-    const gs = {
+    const md = "season-2-matchday-3";
+    const verletzung = (playerId: string, matchdayId: string, dauer: number) => ({ playerId, seasonId: "season-2", matchdayId, result: "injured", unavailableForMatchdays: dauer });
+    const stand = (format: "alt" | "neu") => ({
+      season: { id: "season-2" },
       transferHistory: [
         { playerId: "wechsler", matchdayId: md, transferType: "buy" },
-        { playerId: "anderer-tag", matchdayId: "season-1-md-2", transferType: "buy" },
+        { playerId: "anderer-tag", matchdayId: "season-2-matchday-2", transferType: "buy" },
         { playerId: "ende", matchdayId: md, transferType: "contract_exit" },
       ],
       seasonState: {
-        playerAvailabilityState: [
-          { playerId: "schwer", teamId: "t", fatigue: 0, injuryStatus: "injured", injuredAtMatchdayId: md, injuryUntilMatchday: "season-1-md-6" },
-          { playerId: "leicht", teamId: "t", fatigue: 0, injuryStatus: "injured", injuredAtMatchdayId: md, injuryUntilMatchday: "season-1-md-3" },
-          { playerId: "alt-verletzt", teamId: "t", fatigue: 0, injuryStatus: "injured", injuredAtMatchdayId: "season-1-md-1", injuryUntilMatchday: "season-1-md-6" },
-        ],
+        seasonId: "season-2",
+        marktwertVerletzung: { seasonId: "season-2", wechsel: [{ ab: null, format }], ursprung: "neu" },
+        injuryEvents: [verletzung("schwer", md, 3), verletzung("leicht", md, 1), verletzung("alt-verletzt", "season-2-matchday-1", 4)],
       },
-    };
-    expect([...ereignisseDesSpieltags(gs as never, md)].sort()).toEqual(["schwer", "wechsler"]);
+    });
+    process.env.OLY_MARKTWERT_VERLETZUNG = "neu";
+    expect([...ereignisseDesSpieltags(stand("neu") as never, md)].sort()).toEqual(["schwer", "wechsler"]);
+    expect([...ereignisseDesSpieltags(stand("alt") as never, md)]).toEqual(["wechsler"]);
+    delete process.env.OLY_MARKTWERT_VERLETZUNG;
   });
 
   it("Notbremse alt-sofort: Leistungswert, das Buch bleibt stehen", () => {

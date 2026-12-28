@@ -23,8 +23,10 @@ import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { findePlayoffRunde } from "@/lib/season/playoff-spielstand";
-import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { allesOderNichtsLaeuft, gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { spieltagBuendeln } from "@/lib/persistence/spieltag-buendeln";
+import { gleicheVorstandsVertrauenAb, vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
+import { nachDerAntwort } from "@/lib/lineups/nach-der-antwort";
 
 function parseKeyParams(request: Request): LegacyLineupKeyParams | null {
   const { searchParams } = new URL(request.url);
@@ -68,7 +70,7 @@ function parseRoomWriteContext(request: Request) {
  * Ein Fehlschlag darf das Speichern der eigenen Aufstellung nicht kippen — die
  * fehlenden KI-Aufstellungen holt der Ergebnis-Commit dann wie bisher nach.
  */
-function rechneNachAbgabe(params: LegacyLineupKeyParams, standVorAbgabe: GameState) {
+function stelleKiAufstellungen(params: LegacyLineupKeyParams, standVorAbgabe: GameState) {
   try {
     // `overwriteExisting: false` laesst bereits vorhandene Aufstellungen unangetastet; der Aufruf ist damit idempotent und bei
     // vollstaendigem Feld praktisch kostenlos. Waehrend die KI zur Saisonmitte noch handelt, keine KI-Aufstellungen aus halbem Kader
@@ -86,32 +88,40 @@ function rechneNachAbgabe(params: LegacyLineupKeyParams, standVorAbgabe: GameSta
   } catch {
     // bewusst geschluckt, siehe oben
   }
+}
 
-  // Steht das Feld, wird der Spieltag hier EINMAL gerechnet und abgelegt. Ab da
-  // lesen die Arena-Buehne und beide Disziplin-Buchungen aus demselben Ergebnis,
-  // statt jeweils neu zu rechnen — nur so zeigt die Buehne exakt das, was gebucht
-  // wird. Der Weg zur Arena fuehrt ohnehin ueber diesen Aufruf, die Rechnung laeuft
-  // also dann, wenn der Spieler ohnehin gerade den Reiter wechselt.
-  // Auch hier gilt: ein Fehlschlag kippt das Speichern nicht, es wird nur spaeter
-  // live gerechnet wie vorher.
-  try {
-    ensureMatchdayResolveSnapshot({
-      saveId: params.saveId,
-      seasonId: params.seasonId,
-      matchdayId: params.matchdayId,
-    });
-  } catch {
-    // bewusst geschluckt, siehe oben
-  }
+/** Läuft nach der Antwort (`nachDerAntwort`): liest den dann gespeicherten Stand, mit allem, was inzwischen dazukam. */
+function rechneVoraus(params: LegacyLineupKeyParams) {
+  // Wird gerade alles-oder-nichts weitergerechnet (Saisonwechsel), braeche ein Schreiben dazwischen diesen Lauf ab.
+  if (allesOderNichtsLaeuft(params.saveId)) return;
 
-  // ARENA-VORLAUF (PR 3, K1 — Plan Abschnitt 2.3): genau der Moment, in dem die "eine Rechnung"
-  // oben steht, ist auch der richtige Moment, den Arena-Vorlauf anzustossen (detached, kein
-  // Chromium in diesem Request). Battle Mode ohne arena-aufgeloeste Disziplin an D1/D2 liefert
-  // `applicable: false` und tut nichts — unveraendertes Verhalten dort.
+  const scope = { saveId: params.saveId, seasonId: params.seasonId, matchdayId: params.matchdayId };
+  const rechne = () => {
+    // Steht das Feld, wird der Spieltag hier EINMAL gerechnet und abgelegt. Ab da
+    // lesen die Arena-Buehne und beide Disziplin-Buchungen aus demselben Ergebnis,
+    // statt jeweils neu zu rechnen — nur so zeigt die Buehne exakt das, was gebucht
+    // wird. Ein Fehlschlag kippt nichts, es wird nur spaeter live gerechnet.
+    try {
+      ensureMatchdayResolveSnapshot(scope);
+    } catch {
+      // bewusst geschluckt, siehe oben
+    }
+
+    // ARENA-VORLAUF (PR 3, K1 — Plan Abschnitt 2.3): genau der Moment, in dem die "eine Rechnung"
+    // oben steht, ist auch der richtige Moment, den Arena-Vorlauf anzustossen (detached, kein
+    // Chromium in diesem Request). Battle Mode ohne arena-aufgeloeste Disziplin an D1/D2 liefert
+    // `applicable: false` und tut nichts — unveraendertes Verhalten dort.
+    try {
+      kickoffArenaVorlauf(scope);
+    } catch {
+      // bewusst geschluckt, siehe oben
+    }
+  };
   try {
-    kickoffArenaVorlauf({ saveId: params.saveId, seasonId: params.seasonId, matchdayId: params.matchdayId });
-  } catch {
-    // bewusst geschluckt, siehe oben
+    // Die Vorausrechnung aendert keine Vorstandsziele: das Vertrauen ist mit der Abgabe schon nachgezogen.
+    vertrauenErstAmEnde(() => (spieltagBuendeln() ? gesammeltSpeichern(params.saveId, rechne) : rechne()));
+  } catch (error) {
+    console.warn("[lineups] Vorausrechnung nach der Abgabe nicht gespeichert, die Arena holt sie nach", params.saveId, error);
   }
 }
 
@@ -236,6 +246,7 @@ export async function PUT(request: Request) {
     }
 
     const playoff = findePlayoffRunde(save.gameState, params.matchdayId) != null;
+    let rechnetVoraus = false;
     const abgeben = () => {
       // Delegierte „Taktik und Formkarten“: fehlende Karten VOR dem Sperren nachlegen. Ein Fehlschlag kippt das Speichern nicht.
       let modifiers = body.modifiers;
@@ -247,18 +258,28 @@ export async function PUT(request: Request) {
       const gespeichert = saveLocalLegacyLineupDraft(params, body.entries!, modifiers, undefined, { lockMatchday: true });
       // Auf-/Abstiegs-Playoff: kein Liga-Spieltag, also weder KI-Aufstellungen für alle noch Vorausrechnung.
       if (gespeichert.ok && !playoff) {
-        rechneNachAbgabe(params, save.gameState);
+        stelleKiAufstellungen(params, save.gameState);
         // Sonst schrieb `POST /api/ansage` beim Öffnen der Arena den Stand ein zweites Mal, und der Browser holte alles neu.
         if (body.arenaDirekt === true) schliesseAnsageNachAbgabe(params);
+        rechnetVoraus = true;
       }
       return gespeichert;
     };
     // Ab hier bis zur Antwort läuft alles ohne `await`: kein anderer Schreibweg dieses Prozesses kommt dazwischen.
     const versionVorher = createPersistenceService().getSaveVersionMetadata(params.saveId)?.saveVersion ?? null;
+    // Aufstellung, KI-Aufstellungen und Ansage rechnen das Vorstandsvertrauen EINMAL nach (am Ende) statt je Zwischenschritt.
+    const abgebenGesammelt = () => {
+      const gespeichert = vertrauenErstAmEnde(abgeben);
+      const persistence = createPersistenceService();
+      const stand = gespeichert.ok ? persistence.getSaveById(params.saveId)?.gameState : null;
+      const nachgezogen = stand ? gleicheVorstandsVertrauenAb(stand) : stand;
+      if (nachgezogen && nachgezogen !== stand) vertrauenErstAmEnde(() => persistence.saveSingleplayerState(params.saveId, nachgezogen));
+      return gespeichert;
+    };
     let result;
     try {
-      // Aufstellung, KI-Aufstellungen, Vorausrechnung und Vorlauf in EINEM Schreibvorgang statt vier (Tempo 24.12., `OLY_SPIELTAG_BUENDELN=aus`).
-      result = spieltagBuendeln() ? gesammeltSpeichern(params.saveId, abgeben) : abgeben();
+      // Aufstellung und KI-Aufstellungen in EINEM Schreibvorgang (Tempo 24.12., `OLY_SPIELTAG_BUENDELN=aus`).
+      result = spieltagBuendeln() ? gesammeltSpeichern(params.saveId, abgebenGesammelt) : abgeben();
     } catch (error) {
       const mapped = mapSaveResolutionErrorToResponse(error);
       if (mapped) return mapped;
@@ -307,6 +328,9 @@ export async function PUT(request: Request) {
     });
 
     const versionMeta = createPersistenceService().getSaveVersionMetadata(params.saveId);
+
+    // Erst jetzt, die Aufstellung ist gespeichert: Spieltag vorausrechnen und Arena vorbereiten.
+    if (rechnetVoraus) nachDerAntwort(() => rechneVoraus(params));
 
     return NextResponse.json({
       draft: result.draft,

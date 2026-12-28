@@ -2120,7 +2120,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       label: "Gehaltskurve",
       category: "base",
       multiplier: gehaltskurveFaktor,
-      reason: gehaltskurveFaktor > 1 ? "Je besser der Spieler im Vergleich zur Liga, desto mehr verlangt der Spieler." : "Weniger gefragte Spieler verlangen etwas weniger.",
+      reason: gehaltskurveFaktor > 1 ? "Marktstellung und persönliche Lage heben die Forderung." : "Marktstellung und persönliche Lage senken die Forderung.",
     });
     pushDemandBreakdown(demandBreakdown, {
       key: "negative_fit_pressure",
@@ -2180,6 +2180,21 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
         reason: laufzeitForderungSatz(laufzeitBewertung),
       });
       demandMultiplier = demandMultiplier * (1 + laufzeitBewertung.aufschlagPct);
+      expectedSalary = roundMoney(baseExpectedSalary * demandMultiplier, 2);
+    }
+    // ALTER UND LAUFZEIT (Stempel `alterLaufzeitRegel`): der Schnitt der Vertragsjahre statt des Werts von heute.
+    if (laufzeitBewertung && laufzeitBewertung.alterFaktor !== 1 && expectedSalary != null) {
+      pushDemandBreakdown(demandBreakdown, {
+        key: "alter_laufzeit",
+        label: "Schnitt der Vertragsjahre",
+        category: "contract",
+        multiplier: laufzeitBewertung.alterFaktor,
+        reason:
+          laufzeitBewertung.alterFaktor < 1
+            ? "Beide rechnen damit, dass er in diesen Jahren nachlässt."
+            : "Beide rechnen damit, dass er in diesen Jahren noch zulegt.",
+      });
+      demandMultiplier = demandMultiplier * laufzeitBewertung.alterFaktor;
       expectedSalary = roundMoney(baseExpectedSalary * demandMultiplier, 2);
     }
     // FORDERUNGS-AUFSCHLAEGE (V4/L2): Ego, Potenzial, Interessenten (zusammen hoechstens +40 % ohne Gegenangebot) und bei Verlaengerung
@@ -2833,6 +2848,16 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
           );
         }
       }
+    }
+
+    // STAR GIBT NACH (Stempel `alterLaufzeitRegel`): unter seiner vollen Forderung bindet er sich nur 1 bis 2 Saisons. Fuer laenger will er in Summe den vollen Preis.
+    if (laufzeitBewertung?.star && contractLength > 2 && offeredSalary * hgFaktor < D - 0.02 && (verdict === "accept" || verdict === "counter_conditions" || verdict === "counter_money")) {
+      verdict = "counter_money";
+      counterSalary = roundMoney(D / hgFaktor, 2);
+      counterConditions = null;
+      concededFromLastCounter = false;
+      warnings.push("star_nachlass_nur_kurz");
+      reasons.push(`Billiger unterschreibt ${pr.er} nur 1 bis 2 Saisons. Für ${contractLength} Saisons will ${pr.er} im Schnitt ${counterSalary}, gern mit steigendem Gehalt.`);
     }
 
     // GENANNTE FORDERUNG (27.12.): wozu er schon Ja gesagt hat, gilt. Nur Rückzieher, zu kurze Laufzeit und Schmerzgrenze gehen vor.
