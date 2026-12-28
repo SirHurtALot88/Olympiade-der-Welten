@@ -5,7 +5,8 @@ import { rarityFromTitle } from "../market/rarity";
 import { titleNameMismatch, type CodeName } from "../market/names";
 import { toEnglishSetCode } from "../images/ygoprodeck";
 import type { Auflage } from "../einstellen/einstellen";
-import { merkmaleFuerAngebot, xmlEsc } from "./einstellenEbay";
+import { merkmaleFuerAngebot, xmlEsc, ZUSTAND_WERT } from "./einstellenEbay";
+import { EBAY_KARTENZUSTAND } from "../einstellen/artikelmerkmale";
 import { EbayError, getAccessToken } from "./oauth";
 import { fetchActiveListings, TRADING_URL, tradingHeaders } from "./trading";
 import { checkAck, parseItemVat } from "./vatTest";
@@ -55,12 +56,43 @@ export const buildGetItemMerkmale = (itemId: string) => `<?xml version="1.0" enc
   <IncludeItemSpecifics>true</IncludeItemSpecifics>
 </GetItemRequest>`;
 
-/** ReviseItem NUR mit der Merkmalsliste; eBay ersetzt die Liste als Ganzes. */
-export const buildReviseMerkmale = (itemId: string, merkmale: Merkmal[]) => `<?xml version="1.0" encoding="utf-8"?>
+export interface Deskriptor {
+  name: string;
+  wert: string;
+}
+
+/** Zustandsangaben (ConditionDescriptors, Name 40001 = Kartenzustand) aus einer GetItem-Antwort. */
+export function parseDeskriptoren(xml: string): Deskriptor[] {
+  const block = /<ConditionDescriptors(?:\s[^>]*)?>([\s\S]*?)<\/ConditionDescriptors>/.exec(xml)?.[1] ?? "";
+  return [...block.matchAll(/<ConditionDescriptor(?:\s[^>]*)?>([\s\S]*?)<\/ConditionDescriptor>/g)]
+    .map((m) => ({ name: /<Name>([\s\S]*?)<\/Name>/.exec(m[1])?.[1]?.trim() ?? "", wert: /<Value>([\s\S]*?)<\/Value>/.exec(m[1])?.[1]?.trim() ?? "" }))
+    .filter((d) => d.name && d.wert);
+}
+
+/**
+ * Soll des Kartenzustands (Chris 28.12.: EX = Excellent, GD = Good, LP = Light Played, PL = Played im Titel; der Zustand darf dann nicht auf Near Mint
+ * stehen). Nur wenn der Titel einen Zustand NENNT; sonst null = nicht anfassen. Wert nach `ZUSTAND_WERT` (eBay kennt vier Stufen).
+ */
+export function sollZustandWert(titel: string): string | null {
+  const z = conditionOf(titel);
+  const genannt = z !== "NM" || /\b(NM|near\s*mint|mint)\b/i.test(titel);
+  return genannt ? (ZUSTAND_WERT[EBAY_KARTENZUSTAND[z]] ?? null) : null;
+}
+
+export function mitZustand(ist: Deskriptor[], wert: string | null): Deskriptor[] | null {
+  if (!wert) return null;
+  const aktuell = ist.find((d) => d.name === "40001");
+  if (aktuell?.wert === wert) return null;
+  return [...ist.filter((d) => d.name !== "40001"), { name: "40001", wert }];
+}
+
+/** ReviseItem NUR mit Merkmalsliste (eBay ersetzt sie als Ganzes) und, falls nötig, dem Kartenzustand. */
+export const buildReviseMerkmale = (itemId: string, merkmale: Merkmal[], deskriptoren: Deskriptor[] | null = null) => `<?xml version="1.0" encoding="utf-8"?>
 <ReviseItemRequest xmlns="urn:ebay:apis:eBLBaseComponents">
   <ErrorLanguage>de_DE</ErrorLanguage>
   <Item>
     <ItemID>${xmlEsc(itemId)}</ItemID>
+    ${deskriptoren ? `<ConditionDescriptors>${deskriptoren.map((d) => `<ConditionDescriptor><Name>${xmlEsc(d.name)}</Name><Value>${xmlEsc(d.wert)}</Value></ConditionDescriptor>`).join("")}</ConditionDescriptors>` : ""}
     <ItemSpecifics>${merkmale.map((x) => `<NameValueList><Name>${xmlEsc(x.name)}</Name>${x.werte.map((w) => `<Value>${xmlEsc(w)}</Value>`).join("")}</NameValueList>`).join("")}</ItemSpecifics>
   </Item>
 </ReviseItemRequest>`;
@@ -223,16 +255,19 @@ export async function korrigiereMerkmale(
         ergebnisse.push({ itemId: l.itemId, title: l.title, status: "unklar", art: s.status, grund: s.grund });
         continue;
       }
-      if (gleicheMerkmale(ist, s.soll)) {
+      const deskIst = parseDeskriptoren(vorXml);
+      const deskSoll = s.status === "korrigieren" ? mitZustand(deskIst, sollZustandWert(l.title)) : null;
+      if (gleicheMerkmale(ist, s.soll) && !deskSoll) {
         ergebnisse.push({ itemId: l.itemId, title: l.title, status: "unveraendert", art: s.status });
         continue;
       }
       const diff = diffMerkmale(ist, s.soll);
+      if (deskSoll) diff["Zustand (40001)"] = [[deskIst.find((d) => d.name === "40001")?.wert ?? ""], [deskSoll.find((d) => d.name === "40001")!.wert]];
       if (opt.modus === "vorschau") {
         ergebnisse.push({ itemId: l.itemId, title: l.title, status: "vorschau", art: s.status, diff });
         continue;
       }
-      checkAck(await call(token, "ReviseItem", buildReviseMerkmale(l.itemId, s.soll), fetchFn));
+      checkAck(await call(token, "ReviseItem", buildReviseMerkmale(l.itemId, s.soll, deskSoll), fetchFn));
       const nachXml = await call(token, "GetItem", buildGetItemMerkmale(l.itemId), fetchFn);
       checkAck(nachXml);
       const vor = parseItemVat(vorXml);
@@ -242,6 +277,7 @@ export async function korrigiereMerkmale(
       if (startPrice(vorXml) !== startPrice(nachXml)) probleme.push("Preis hat sich geändert");
       if (vor.quantity !== nac.quantity) probleme.push("Menge hat sich geändert");
       if (!gleicheMerkmale(parseMerkmale(nachXml), s.soll)) probleme.push("Merkmale bei eBay weichen vom Soll ab");
+      if (deskSoll && parseDeskriptoren(nachXml).find((d) => d.name === "40001")?.wert !== deskSoll.find((d) => d.name === "40001")!.wert) probleme.push("Kartenzustand bei eBay weicht vom Soll ab");
       ergebnisse.push(probleme.length ? { itemId: l.itemId, title: l.title, status: "fehler", art: s.status, grund: probleme.join("; "), diff } : { itemId: l.itemId, title: l.title, status: "geaendert", art: s.status, diff });
     } catch (e) {
       ergebnisse.push({ itemId: l.itemId, title: l.title, status: "fehler", grund: msg(e) });
