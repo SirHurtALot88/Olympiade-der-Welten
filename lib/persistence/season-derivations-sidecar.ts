@@ -29,10 +29,22 @@ export function readSeasonDerivationsSidecar(saveId: string): PersistedSeasonDer
   }
 }
 
+/** Was zuletzt in welche Datei ging. Schwache Referenz: haelt keinen alten Stand im Speicher. */
+const zuletztGeschrieben = new Map<string, { record: WeakRef<PersistedSeasonDerivationsRecord>; stempel: string }>();
+
+function dateiStempel(filePath: string): string | null {
+  const info = fs.statSync(filePath, { throwIfNoEntry: false });
+  return info ? `${info.size}|${info.mtimeMs}|${info.ino}` : null;
+}
+
+/** Derselbe Datensatz (dasselbe Objekt) und die Datei seither unberuehrt: nicht noch einmal mehrere MB schreiben (rund 30 ms je Speichern). */
 export function writeSeasonDerivationsSidecar(saveId: string, record: PersistedSeasonDerivationsRecord) {
-  const directory = sidecarDirectory();
-  fs.mkdirSync(directory, { recursive: true });
-  fs.writeFileSync(seasonDerivationsSidecarPath(saveId), `${JSON.stringify(record)}\n`, "utf8");
+  const filePath = seasonDerivationsSidecarPath(saveId);
+  const zuletzt = zuletztGeschrieben.get(filePath);
+  if (zuletzt && zuletzt.record.deref() === record && dateiStempel(filePath) === zuletzt.stempel) return;
+  fs.mkdirSync(sidecarDirectory(), { recursive: true });
+  fs.writeFileSync(filePath, `${JSON.stringify(record)}\n`, "utf8");
+  zuletztGeschrieben.set(filePath, { record: new WeakRef(record), stempel: dateiStempel(filePath)! });
 }
 
 export function deleteSeasonDerivationsSidecar(saveId: string) {

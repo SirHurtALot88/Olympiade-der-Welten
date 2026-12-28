@@ -394,10 +394,18 @@ export function normalizePlayerBaselineRecord(
 ): PlayerBaselineRecord {
   const schluessel = `${options?.createdAt ?? ""}|${options?.importedAt ?? ""}|${options?.sourceFile ?? ""}`;
   const gemerkt = normalisierteBaselines.get(baseline);
-  if (gemerkt && gemerkt.schluessel === schluessel) return { ...gemerkt.ergebnis };
+  if (gemerkt && gemerkt.schluessel === schluessel) {
+    const kopie = { ...gemerkt.ergebnis };
+    if (gemerkt.ergebnis.checksum === baseline.checksum) normalisierteBaselines.set(kopie, gemerkt);
+    return kopie;
+  }
   const ergebnis = normalizePlayerBaselineRecordUngemerkt(baseline, options);
   normalisierteBaselines.set(baseline, { schluessel, ergebnis });
-  return { ...ergebnis };
+  const kopie = { ...ergebnis };
+  // War der Eingang schon fertig angeglichen (gleiche Pruefsumme), gilt das Ergebnis auch fuer die Kopie: sie ist beim naechsten
+  // Speichern wieder der Eingang, ohne das rechnet jeder Schreibvorgang rund 3000 Pruefsummen neu.
+  if (ergebnis.checksum === baseline.checksum) normalisierteBaselines.set(kopie, { schluessel, ergebnis });
+  return kopie;
 }
 
 function normalizePlayerBaselineRecordUngemerkt(
