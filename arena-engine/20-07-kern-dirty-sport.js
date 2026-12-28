@@ -50,7 +50,7 @@
     trickS:1.2,
     // AUSWEICHEN (28.12., Chris: "er muss nicht alles wegtanken"): erst bemerken (Awareness, von hinten viel schwerer), dann je nach Koennen zur Seite oder davon. STARTWERTE.
     weich:Object.freeze({merkGrund:0.6, merkJeAw:1/80, merkMin:0.15, merkMax:0.9, hinten:0.35, angeschlagen:0.6,
-      weichGrund:0.45, weichMin:0.1, weichMax:0.65, fluchtAb:18, fluchtGrund:0.5, fluchtMax:0.7, stolperS:1.2}),
+      weichGrund:0.45, weichMin:0.1, weichMax:0.65, fluchtAb:18, fluchtGrund:0.5, fluchtMax:0.7, stolperS:1.2, szeneS:2.6}),
     abschirmenS:2.4,
     schutzFrueh:0.7,         // wie oft ein Beschuetzer schon beim Anlauf des Gegners losgeht
     hilfeS:2.4,
@@ -425,7 +425,7 @@
     A.z.tackling++; if(dreckig)A.z.dreckig++;
     // Wer zu B unterwegs ist, kommt jetzt zu spaet fuer eine Rettung.
     for(const h of d.helfer)if(h.opfer===b&&h.gegen===a)h.getroffen=true;
-    const s=dsSzene(d,"tackling",a,b,dsDauer(d,"tackling",T.dauerS),art?{sitzt,dreckig,weicht:art}:{sitzt,dreckig});
+    const s=dsSzene(d,"tackling",a,b,art?Math.max(DS.weich.szeneS,dsDauer(d,"tackling",T.dauerS)):dsDauer(d,"tackling",T.dauerS),art?{sitzt,dreckig,weicht:art}:{sitzt,dreckig});
     if(sitzt){
       B.z.getackelt++; B.benommenBis=d.t+T.benommenS; B.liegt=true;
       dsKosten(d,a,"tackling",s.dauer,false); dsKosten(d,b,"tackling",T.benommenS,true);
@@ -711,7 +711,7 @@
   const dsWillWeiter=(d,a,b)=>d.rr()<1-Math.pow(1-dsWille(d,a,b,"gegenwehr"),d.c.duellLust??1);
   function dsEnde(d,s){
     const A=dsVon(d,s.a), B=dsVon(d,s.b), paar=()=>{ dsPaar(d,s.a,s.b).wert*=DS.spannung.nachSzene; A.letzte=B.letzte=d.t; };
-    if(s.art==="tackling"){ if(s.weicht==="flucht"&&!s.abgebrochen&&!dsRaus(d,s.b))d.wuensche.set(s.b,{art:"weg",gegner:s.a,hinter:null,t:0}); if(!s.abgebrochen&&s.sitzt&&!dsSzeneVon(d,s.b)&&(s.dreckig||!dsRaubeinHilft(d,s.a,s.b)))dsHilfeSuchen(d,s.b); return; }
+    if(s.art==="tackling"){ if(s.weicht==="flucht"&&!s.abgebrochen&&!dsRaus(d,s.b))d.wuensche.set(s.b,{art:"weg",gegner:s.a,hinter:null,t:0,still:true}); if(!s.abgebrochen&&s.sitzt&&!dsSzeneVon(d,s.b)&&(s.dreckig||!dsRaubeinHilft(d,s.a,s.b)))dsHilfeSuchen(d,s.b); return; }
     if(s.art==="rangelei"){
       // WOLLEN BEIDE WEITER, wird daraus ein Duell (ist die Buehne besetzt, schwelt es). Kein Duell im eigenen Team.
       // Das Zerren selbst heizt auf: die Spannung des Stosses kommt noch einmal dazu, ehe gefragt wird.

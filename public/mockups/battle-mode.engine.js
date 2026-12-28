@@ -12358,7 +12358,7 @@
     trickS:1.2,
     // AUSWEICHEN (28.12., Chris: "er muss nicht alles wegtanken"): erst bemerken (Awareness, von hinten viel schwerer), dann je nach Koennen zur Seite oder davon. STARTWERTE.
     weich:Object.freeze({merkGrund:0.6, merkJeAw:1/80, merkMin:0.15, merkMax:0.9, hinten:0.35, angeschlagen:0.6,
-      weichGrund:0.45, weichMin:0.1, weichMax:0.65, fluchtAb:18, fluchtGrund:0.5, fluchtMax:0.7, stolperS:1.2}),
+      weichGrund:0.45, weichMin:0.1, weichMax:0.65, fluchtAb:18, fluchtGrund:0.5, fluchtMax:0.7, stolperS:1.2, szeneS:2.6}),
     abschirmenS:2.4,
     schutzFrueh:0.7,         // wie oft ein Beschuetzer schon beim Anlauf des Gegners losgeht
     hilfeS:2.4,
@@ -12733,7 +12733,7 @@
     A.z.tackling++; if(dreckig)A.z.dreckig++;
     // Wer zu B unterwegs ist, kommt jetzt zu spaet fuer eine Rettung.
     for(const h of d.helfer)if(h.opfer===b&&h.gegen===a)h.getroffen=true;
-    const s=dsSzene(d,"tackling",a,b,dsDauer(d,"tackling",T.dauerS),art?{sitzt,dreckig,weicht:art}:{sitzt,dreckig});
+    const s=dsSzene(d,"tackling",a,b,art?Math.max(DS.weich.szeneS,dsDauer(d,"tackling",T.dauerS)):dsDauer(d,"tackling",T.dauerS),art?{sitzt,dreckig,weicht:art}:{sitzt,dreckig});
     if(sitzt){
       B.z.getackelt++; B.benommenBis=d.t+T.benommenS; B.liegt=true;
       dsKosten(d,a,"tackling",s.dauer,false); dsKosten(d,b,"tackling",T.benommenS,true);
@@ -13019,7 +13019,7 @@
   const dsWillWeiter=(d,a,b)=>d.rr()<1-Math.pow(1-dsWille(d,a,b,"gegenwehr"),d.c.duellLust??1);
   function dsEnde(d,s){
     const A=dsVon(d,s.a), B=dsVon(d,s.b), paar=()=>{ dsPaar(d,s.a,s.b).wert*=DS.spannung.nachSzene; A.letzte=B.letzte=d.t; };
-    if(s.art==="tackling"){ if(s.weicht==="flucht"&&!s.abgebrochen&&!dsRaus(d,s.b))d.wuensche.set(s.b,{art:"weg",gegner:s.a,hinter:null,t:0}); if(!s.abgebrochen&&s.sitzt&&!dsSzeneVon(d,s.b)&&(s.dreckig||!dsRaubeinHilft(d,s.a,s.b)))dsHilfeSuchen(d,s.b); return; }
+    if(s.art==="tackling"){ if(s.weicht==="flucht"&&!s.abgebrochen&&!dsRaus(d,s.b))d.wuensche.set(s.b,{art:"weg",gegner:s.a,hinter:null,t:0,still:true}); if(!s.abgebrochen&&s.sitzt&&!dsSzeneVon(d,s.b)&&(s.dreckig||!dsRaubeinHilft(d,s.a,s.b)))dsHilfeSuchen(d,s.b); return; }
     if(s.art==="rangelei"){
       // WOLLEN BEIDE WEITER, wird daraus ein Duell (ist die Buehne besetzt, schwelt es). Kein Duell im eigenen Team.
       // Das Zerren selbst heizt auf: die Spannung des Stosses kommt noch einmal dazu, ehe gefragt wird.
@@ -13381,7 +13381,7 @@
         g.save(); g.setLineDash([9*m,7*m]); g.lineWidth=2.5*m; g.strokeStyle=farbe(f.u); g.globalAlpha=z?0.25:0.75;
         g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); g.restore();
         dsSchrift(g,"!",a.x,a.y-a.h-22*m,42*m,w.art==="schutz"?DS_BILD.gold:farbe(f.u),"center",true);
-      } else if(w.art!=="abstand")dsSchildchen(g,w.art==="weg"?"weicht aus":"in Deckung",a.x,a.y-a.h-14*m,"rgba(255,255,255,.45)",18*m);
+      } else if(w.art!=="abstand"&&!w.still&&!(w.art==="weg"&&w.t>1))dsSchildchen(g,w.art==="weg"?"weicht aus":"in Deckung",a.x,a.y-a.h-14*m,"rgba(255,255,255,.45)",18*m);
     }
     // Was der Schiri zeigt, und der Griff des Schlitzohrs.
     for(const f of d.figuren.values()){
@@ -26318,7 +26318,9 @@
     ruheS:22,               // so viele Zuschauersekunden Ruhe nach einer Szene, bis die naechste beginnen darf
     duelleJeSpiel:1,
     checkAntwort:0.55, checkAntwortFoul:0.8, sternAufschlag:0.25,   // Anlass nach einem Check: wie oft einer losgeht
-    abstandM:1.4, duellAbstandM:2.2, weichM:2.8, durchM:2.2, fluchtM:5.5, weichTempo:1.5, bankTempo:2.4, schutzM:1.1, tempo:1.1,
+    abstandM:1.4, duellAbstandM:2.2, weichM:2.8, durchM:2.2, fluchtM:5.5,
+    anlaufTempo:0.4, durchTempo:0.8, sprungTempo:1.9, fluchtTempo:1.3, beruehrM:0.65, anlaufMaxS:1.2,   // Ausweichen: erst heranfahren bis zur Beruehrung, dann springt der andere weg
+    bankTempo:2.4, schutzM:1.1, tempo:1.1,
     wiederholung:Object.freeze([1,0.7,0.5]),
     frustFaktor:0.9, ausbruchChance:0.85,       // wie leicht hier der Kragen platzt (Haeufigkeit gemessen, docs/regeln/dirty-sport.md)
     patzerFensterS:5        // Frust: faellt das Gegentor so kurz nach seinem Puckverlust, war es sein Patzer
@@ -26491,21 +26493,33 @@
         return px(u===s.a?m:{x:m.x+dx/l*W.abstandM, y:m.y+dy/l*W.abstandM});
       }
       if(s.art==="tackling"&&s.weicht){
-        // INS LEERE: der Angreifer rauscht durch den alten Platz, der andere faehrt quer weg (zur Eismitte hin, nie in die Bande).
+        // 1. ANLAUF: der andere steht, der Angreifer faehrt bis auf Beruehrung heran. 2. SPRUNG: der andere weg, der Angreifer rutscht durch.
+        const a=ort(s.a), b=ort(s.b), ab=Math.hypot(b.x-a.x,b.y-a.y), l=ab||1, dx=(b.x-a.x)/l, dy=(b.y-a.y)/l;
+        if(s.sprung==null&&!(s.t>=0.25&&ab<=W.beruehrM)&&s.t<W.anlaufMaxS){
+          if(!s.anlauf)s.anlauf={x:dx,y:dy};
+          return u===s.a?{...px({x:b.x-dx*0.35, y:b.y-dy*0.35}), tempo:W.anlaufTempo}:{x:u.x, y:u.y, tempo:0};
+        }
         if(!s.spur){
-          const a=ort(s.a), b=ort(s.b), dx=b.x-a.x, dy=b.y-a.y, l=Math.hypot(dx,dy)||1, mitte={x:(RINK().l+RINK().r)/2*M.mx, y:H/2*M.my};
-          const vz=(-dy*(mitte.x-b.x)+dx*(mitte.y-b.y))<0?-1:1;
-          // Davonlaufen: weg vom Angreifer und zur Eismitte, viel weiter als beim Ausweichen zur Seite.
-          let q={x:-dy/l*vz, y:dx/l*vz}, weit=W.weichM;
-          if(s.weicht==="flucht"){
-            const mx=mitte.x-b.x, my=mitte.y-b.y, ml=Math.hypot(mx,my)||1, fx=dx/l*0.6+mx/ml, fy=dy/l*0.6+my/ml, fl=Math.hypot(fx,fy)||1;
-            q={x:fx/fl, y:fy/fl}; weit=W.fluchtM;
-          }
+          s.sprung=s.t; s.kontaktM=ab;
+          const r=s.anlauf||{x:dx,y:dy}, mitte={x:(RINK().l+RINK().r)/2*M.mx, y:H/2*M.my};
+          const vz=(-r.y*(mitte.x-b.x)+r.x*(mitte.y-b.y))<0?-1:1;
           // Nie ueber die Bande: beide Ziele bleiben ein Stueck vom Rand auf dem Eis (die Ecken sind rund, deshalb der groessere Abstand).
           const R=RINK(), rand=(p)=>({x:Math.max((R.l+70)*M.mx,Math.min((R.r-70)*M.mx,p.x)), y:Math.max((R.o+45)*M.my,Math.min((R.u-45)*M.my,p.y))});
-          s.spur={a:rand({x:b.x+dx/l*W.durchM, y:b.y+dy/l*W.durchM}), b:rand({x:b.x+q.x*weit, y:b.y+q.y*weit})};
+          // Davonlaufen: weg vom Angreifer und zur Eismitte, viel weiter als beim Ausweichen zur Seite.
+          const spur=(seite)=>{
+            let q={x:-r.y*seite, y:r.x*seite}, weit=W.weichM;
+            if(s.weicht==="flucht"){
+              const mx=mitte.x-b.x, my=mitte.y-b.y, ml=Math.hypot(mx,my)||1, fx=q.x+mx/ml*0.7, fy=q.y+my/ml*0.7, fl=Math.hypot(fx,fy)||1;
+              q={x:fx/fl, y:fy/fl}; weit=W.fluchtM;
+            }
+            const p={a:rand({x:b.x+r.x*W.durchM, y:b.y+r.y*W.durchM}), b:rand({x:b.x+q.x*weit, y:b.y+q.y*weit})};
+            p.frei=Math.hypot(p.a.x-p.b.x,p.a.y-p.b.y); return p;
+          };
+          // Zur Eismitte hin; schneidet dort die Bande den Weg ab, auf die Seite mit mehr Platz.
+          const erst=spur(vz), andere=spur(-vz);
+          s.richtung=r; s.spur=andere.frei>erst.frei+0.5?andere:erst;
         }
-        return {...px(u===s.a?s.spur.a:s.spur.b), tempo:W.weichTempo};
+        return {...px(u===s.a?s.spur.a:s.spur.b), tempo:u===s.a?W.durchTempo:s.weicht==="flucht"?W.fluchtTempo:W.sprungTempo};
       }
       if(!s.mitte){ const a=ort(s.a), b=ort(s.b); s.mitte={x:(a.x+b.x)/2, y:(a.y+b.y)/2}; s.vz=Math.sign((a.x-b.x)*HK_DS_QUER.x+(a.y-b.y)*HK_DS_QUER.y)||-1; }
       const vz=(u===s.a?s.vz:-s.vz)*(s.art==="duell"?W.duellAbstandM:W.abstandM)/2;
@@ -26534,7 +26548,7 @@
       const d=hkDs.d, n=(art,f)=>hkDs.log.filter(e=>e.art===art&&(!f||f(e))).length;
       return {t:d.t, stoesse:n("tackling"), ausgewichen:n("tackling",e=>e.ausgang==="ausgewichen"), entwischt:n("tackling",e=>e.ausgang==="entwischt"), rangeleien:n("rangelei"), duelle:d.duelle, rettungen:n("rettung"), hilfen:n("hilfe")+n("aufhelfen"),
         karten:d.karten.map(k=>({...k})), ermahnungen:[...d.figuren.values()].reduce((s,f)=>s+f.z.ermahnt,0),
-        szenen:d.szenen.map(s=>({art:s.art, a:s.a.n, b:s.b.n, t:s.t, dauer:s.dauer, abstandM:s.abstandM, weicht:s.weicht||null, ort:[s.a,s.b].map(u=>[Math.round(u.x),Math.round(u.y)])})), wege:[...d.wuensche].map(([u,w])=>({wer:u.n, art:w.art, gegen:w.gegner.n})),
+        szenen:d.szenen.map(s=>({art:s.art, a:s.a.n, b:s.b.n, t:s.t, dauer:s.dauer, abstandM:s.abstandM, weicht:s.weicht||null, sprung:s.sprung??null, kontaktM:s.kontaktM??null, jetztM:Math.hypot((s.a.x-s.b.x)*hkDsMass().mx,(s.a.y-s.b.y)*hkDsMass().my), ort:[s.a,s.b].map(u=>[Math.round(u.x),Math.round(u.y)])})), wege:[...d.wuensche].map(([u,w])=>({wer:u.n, art:w.art, gegen:w.gegner.n})),
         verhindert:Object.fromEntries(hkDs.liste.filter(u=>hkDsBonus(u)>0).map(u=>[u.n,Math.round(hkDsBonus(u)*100)/100])),
         ereignisse:hkDs.log.map(e=>({...e}))};
     }
@@ -79886,7 +79900,7 @@
     u.vx=s.dx; u.vy=s.dy;
     if(blick&&!u.vx&&!u.vy)u.tgt=blick;
     if(pose&&pose.sturz){ u.vx=0; u.vy=0; }
-    if(pose&&pose.angriff){ u.vx=0; u.vy=0; u.lunge=0.1; u.tgt=pose.angriff; }
+    if(pose&&pose.angriff){ u.vx=0; u.vy=0; if(!pose.rempelt)u.lunge=0.1; u.tgt=pose.angriff; }   // rempelt: nur hinschauen (Fernkaempfer-Angriffsbilder schiessen)
     if(fest){ u.vx=0; u.vy=0; u.tgt=fest; }
     const c=feldIsoMass(u)*(pose&&pose.sturz?1.15:1), k2=c!==1?Object.assign({},kr,{fig:kr.fig*c}):kr;
     // Schrittbild aus dem Weg (11-01): nur wer sich gerade bewegt; im Stehen bleibt die Standpose.
@@ -81945,7 +81959,7 @@
   // Die Angriffs-Bilder der Figuren (Hieb samt Funken) nur beim Bodycheck: Schuss, Parade und Stockcheck zeigt der Schlaeger selbst.
   function hkIsoPose(u){
     const P=hkDsPose(u);
-    if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35),ds:P}:{angriff:P.weg&&P.zu?{x:2*u.x-P.zu.x, y:2*u.y-P.zu.y}:P.zu,ds:P};
+    if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35),ds:P}:P.pose==="ausweich"?(P.steht?{angriff:P.zu,rempelt:true,ds:P}:{ds:P}):{angriff:P.weg&&P.zu?{x:2*u.x-P.zu.x, y:2*u.y-P.zu.y}:P.zu,rempelt:isiDsRempler(u),ds:P};
     for(const k of hkIsoKontakte()){
       if(k.art!=="check")continue;
       if(u===k.von)return {angriff:k.zu};
@@ -82086,8 +82100,19 @@
       if(t<0.3)return {pose:"treffer", prog:t/0.8, seit:t, zu:gegner, vor:0};
       return {pose:"tod", seit:t-0.3, zu:gegner, vor:-0.25};
     }
+    const s=dsSzeneVon(d,u);
+    if(s&&s.art==="tackling"&&s.weicht)return hkDsAusweichPose(s,u);
     const P=dsPose(d,u);
     return P&&(P.zu||P.geste)&&P.pose!=="walk"?P:null;
+  }
+  // AUSWEICHEN (nur Anzeige): beide fahren in ihren Laufbildern. Vor dem Sprung steht der andere und schaut hin; danach huepft er
+  // weg, und der Angreifer kippt nach vorn ins Leere.
+  function hkDsAusweichPose(s,u){
+    const zu=s.a===u?s.b:s.a, seit=s.sprung==null?-1:s.t-s.sprung;
+    if(s.a!==u)return {pose:"ausweich", zu, steht:seit<0, hub:seit>=0&&seit<0.35?22*Math.sin(Math.PI*seit/0.35):0};
+    // Bildrichtung: in der Raute laeuft (x-y) waagerecht, dahin kippt er.
+    const r=s.richtung, kipp=r&&seit>0.1?0.55*Math.min(1,(seit-0.1)/0.2)*Math.max(0,Math.min(1,(1.5-seit)/0.3))*(r.x-r.y>=0?1:-1):0;
+    return {pose:"ausweich", zu, kipp};
   }
   // Wer gerade in einem Kampf steckt, hat den Schlaeger fallen lassen.
   function hkDsOhneStock(u){
@@ -82111,15 +82136,15 @@
     const z=dsZoff(d); if(z)return {duell:false, streit:true, teil:[z.a,z.b]};   // Streit im eigenen Team: beide frei, der Rest blass
     const g=dsGesteJetzt(d); if(g)return {duell:false, streit:true, geste:true, teil:[g.u]};   // Abwinken: kurz hin, damit man es sieht
     const s=d.szenen.find(x=>x.art!=="hilfe");
-    if(s)return {duell:false, teil:s.schuetzt?[s.a,s.b,s.schuetzt]:[s.a,s.b]};
+    if(s)return {duell:false, weicht:!!s.weicht, teil:s.schuetzt?[s.a,s.b,s.schuetzt]:[s.a,s.b]};
     const h=d.helfer[0]; return h?{duell:false, teil:[h.u,h.opfer,h.gegen]}:null;
   }
   // Beim Streit im eigenen Team laeuft das Spiel weiter, tritt aber stark zurueck (Deckung 0,2 statt 0,38).
   const hkDsBlass=(u)=>{ const f=hkDsFokus(); return !!f&&!f.teil.includes(u)&&(f.streit?0.2:true); };
   const hkDsBleibtStehen=(u)=>{ const f=hkDsFokus(); return !!f&&f.teil.includes(u); };
-  const hkDsZoom=()=>{ const f=hkDsFokus(); return !f?1:f.duell?2.5:f.streit?3.2:1.8; };
+  const hkDsZoom=()=>{ const f=hkDsFokus(); return !f?1:f.duell?2.5:f.streit?3.2:f.weicht?4.2:1.8; };
   const hkDsPlatz=()=>hkDsFokus()?1.8:1;
-  const hkDsPaarAbstand=()=>{ const f=hkDsFokus(); return !f?46:f.duell||f.streit?78:60; };
+  const hkDsPaarAbstand=()=>{ const f=hkDsFokus(); return !f?46:f.duell||f.streit?78:f.weicht?34:60; };
   const hkDsTempo=()=>hkDsFokus()||hkDsTorSchnitt()?7:0;
   // Die Figur selbst: Schlag- oder Treffer-Bilder statt Lauf. Wer mit Bogen oder Zauber kaempft, rempelt (seine Angriffs-Bilder schiessen).
   function hkDsFigurMalen(kr,u,px,py,P,zeichnen){
@@ -82131,7 +82156,9 @@
       const q=feldIsoBildPunkte.find(o=>o.u===u), z=feldIsoBildPunkte.find(o=>o.u===P.zu);
       if(q&&z){ const l=Math.hypot(z.px-q.px,z.py-q.py)||1, weit=vor*kr.T*kr.mx; ctx.translate((z.px-q.px)/l*weit+Math.sin(d0Zeit()*46)*(P.zittern||0),(z.py-q.py)/l*weit); }
     }
+    if(P.hub)hub+=P.hub;
     if(hub)ctx.translate(0,-hub);
+    if(P.kipp){ ctx.translate(px,py); ctx.rotate(P.kipp); ctx.translate(-px,-py); }
     if(art){ u.vizArt=art; u.vizArtProg=Math.max(0,Math.min(0.999,prog)); }
     try{ zeichnen(); }
     finally{ ctx.restore(); if(alt.art===undefined)delete u.vizArt; else u.vizArt=alt.art; if(alt.prog===undefined)delete u.vizArtProg; else u.vizArtProg=alt.prog; }
@@ -82166,8 +82193,14 @@
     for(const s of d.szenen){
       const a=schirm(s.a), b=schirm(s.b), x=(a.x+b.x)/2, mitte=(a.y+b.y)/2-a.h*0.55, oben=Math.min(a.y-a.h,b.y-b.h)-18;
       if(s.art==="tackling"){
+        if(s.weicht){
+          // Erst der Stossversuch, dann der Sprung, dann das Wort: ueber dem, der weg ist, und gut eine Sekunde.
+          const seit=s.sprung==null?-1:s.t-s.sprung;
+          if(seit>=0.45&&seit<1.55)dsSchildchen(ctx,s.weicht==="flucht"?"ENTWISCHT!":"AUSGEWICHEN!",b.x,b.y-b.h*0.8,"#ffd34d",19);
+          continue;
+        }
         const k=s.t/s.dauer; if(k<0.45)dsStrahlen(ctx,x,mitte,a.h*0.55,k/0.45);
-        dsSchildchen(ctx,s.sitzt?(s.dreckig?"VON HINTEN!":"SCHUBS!"):s.weicht==="flucht"?"ENTWISCHT!":s.weicht?"AUSGEWICHEN!":"HÄLT STAND",x,oben,"#ffd34d",19);
+        dsSchildchen(ctx,s.sitzt?(s.dreckig?"VON HINTEN!":"SCHUBS!"):"HÄLT STAND",x,oben,"#ffd34d",19);
       } else if(s.art==="rangelei"){
         dsStrahlen(ctx,x,mitte,a.h*0.45,(s.t%0.55)/0.55);
         dsSchildchen(ctx,"GERANGEL",x,oben,"#ffd34d",19);
@@ -82258,7 +82291,7 @@
     const alle=FSTEAM[0].concat(FSTEAM[1]);
     // Streit: die Kamera gehoert den Beteiligten (samt Platz fuer Koepfe und Schrift).
     const f0=hkDsFokus();
-    if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell?45:f0.streit?34:60;
+    if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell?45:f0.streit?34:f0.weicht?35:60;
       return f0.teil.map(u=>[u.x,u.y]).concat([[x-r,y],[x+r,y],[x-r*0.7,y-r*0.7],[x+r*0.7,y+r*0.7]]); }
     const tor=hkIsoTorFloat();
     if(tor&&(tor.life>1.1||hkDsTorSchnitt())){ const u=hkIsoMann(tor._spieler); if(u)return [[u.x,u.y],[korbXVon(u.side),H/2],[korbXVon(u.side),H/2-60]]; }
@@ -82272,7 +82305,7 @@
     for(const seite of [0,1])if(Math.abs(b.x-korbXVon(seite))<300)punkte.push([korbXVon(seite),H/2]);
     return punkte;
   }
-  const hkIsoGanz=()=>FSTEAM[0].concat(FSTEAM[1]).filter(stehtImTor).map(u=>{ const o=hkIsoOrt(u); return [u,o.x,o.y]; });
+  const hkIsoGanz=()=>(hkDsFokus()||{}).weicht?[]:FSTEAM[0].concat(FSTEAM[1]).filter(stehtImTor).map(u=>{ const o=hkIsoOrt(u); return [u,o.x,o.y]; });
   // Ausrufe auf Deutsch (die Rechnung nennt den Save "SAVE!")
   const hkIsoWortFuer=(t)=>t==="SAVE!"?"PARIERT!":t==="BLOCK!"?"GEBLOCKT!":t;
   // Das Tor-Wort traegt den Namen des Schuetzen und steht unter ihm, mit Goldring um seine Fuesse.

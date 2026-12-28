@@ -206,6 +206,8 @@ Chris, 28.12.: „wenn er es mitbekommt, dass jemand ankommt und chargt und ihn 
 - **Folge:** der Angreifer läuft ins Leere und fängt sich erst wieder (`stolperS`), der andere verliert nichts. Keine Impact-Gutschrift. Karten für den Versuch wie bisher.
 - **Stempel** `seasonState.ausweichen` (`lib/resolve/ausweichen.ts`, Rückweg `OLY_AUSWEICHEN=alt`): neue Spiele ab Saison 1, laufende mit Streit-Regel ab dem nächsten Saisonwechsel. Der Stempel merkt sich die Disziplinen; eine neu angeschlossene kommt dort mit der nächsten Saison.
 - **Angeschlossen: Hockey** (`AUSWEICHEN_DISZIPLINEN`, Stecker `c.ausweichen`, Bewegung in `34-04`). Weitere Disziplinen brauchen beides: den Stecker und eine sichtbare Bewegung ins Leere. Zahlen (`DS.weich`) sind Startwerte.
+- **Bild (nach Sichtung 28.12.):** erst fährt der Angreifer bis auf Berührung heran (in Rechnung und Bild), dann springt bzw. spurtet der andere weg, der Angreifer rutscht gekippt vorbei. Das Wort kommt erst danach, über dem Entwischten, gut eine Sekunde. In Szenen ohne Treffer keine Angriffs-Bilder (Bogenschützen rempeln), Kamera nah, die Torwarte dürfen dabei aus dem Bild.
+- Messung 28.12. (rho in einem Spiel, n=8, vier Saatströme, mit/ohne): 6 gegen 6 0,79 / 0,78, 3 gegen 3 0,82 / 0,81; in 24 Spielen 136 Stöße, 28 ausgewichen, 4 entwischt. Pp nicht gemessen.
 - Sonde `__arena.hockeyAusweichen(an)`.
 
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)

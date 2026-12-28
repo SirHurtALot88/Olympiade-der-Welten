@@ -18,7 +18,9 @@
     ruheS:22,               // so viele Zuschauersekunden Ruhe nach einer Szene, bis die naechste beginnen darf
     duelleJeSpiel:1,
     checkAntwort:0.55, checkAntwortFoul:0.8, sternAufschlag:0.25,   // Anlass nach einem Check: wie oft einer losgeht
-    abstandM:1.4, duellAbstandM:2.2, weichM:2.8, durchM:2.2, fluchtM:5.5, weichTempo:1.5, bankTempo:2.4, schutzM:1.1, tempo:1.1,
+    abstandM:1.4, duellAbstandM:2.2, weichM:2.8, durchM:2.2, fluchtM:5.5,
+    anlaufTempo:0.4, durchTempo:0.8, sprungTempo:1.9, fluchtTempo:1.3, beruehrM:0.65, anlaufMaxS:1.2,   // Ausweichen: erst heranfahren bis zur Beruehrung, dann springt der andere weg
+    bankTempo:2.4, schutzM:1.1, tempo:1.1,
     wiederholung:Object.freeze([1,0.7,0.5]),
     frustFaktor:0.9, ausbruchChance:0.85,       // wie leicht hier der Kragen platzt (Haeufigkeit gemessen, docs/regeln/dirty-sport.md)
     patzerFensterS:5        // Frust: faellt das Gegentor so kurz nach seinem Puckverlust, war es sein Patzer
@@ -191,21 +193,33 @@
         return px(u===s.a?m:{x:m.x+dx/l*W.abstandM, y:m.y+dy/l*W.abstandM});
       }
       if(s.art==="tackling"&&s.weicht){
-        // INS LEERE: der Angreifer rauscht durch den alten Platz, der andere faehrt quer weg (zur Eismitte hin, nie in die Bande).
+        // 1. ANLAUF: der andere steht, der Angreifer faehrt bis auf Beruehrung heran. 2. SPRUNG: der andere weg, der Angreifer rutscht durch.
+        const a=ort(s.a), b=ort(s.b), ab=Math.hypot(b.x-a.x,b.y-a.y), l=ab||1, dx=(b.x-a.x)/l, dy=(b.y-a.y)/l;
+        if(s.sprung==null&&!(s.t>=0.25&&ab<=W.beruehrM)&&s.t<W.anlaufMaxS){
+          if(!s.anlauf)s.anlauf={x:dx,y:dy};
+          return u===s.a?{...px({x:b.x-dx*0.35, y:b.y-dy*0.35}), tempo:W.anlaufTempo}:{x:u.x, y:u.y, tempo:0};
+        }
         if(!s.spur){
-          const a=ort(s.a), b=ort(s.b), dx=b.x-a.x, dy=b.y-a.y, l=Math.hypot(dx,dy)||1, mitte={x:(RINK().l+RINK().r)/2*M.mx, y:H/2*M.my};
-          const vz=(-dy*(mitte.x-b.x)+dx*(mitte.y-b.y))<0?-1:1;
-          // Davonlaufen: weg vom Angreifer und zur Eismitte, viel weiter als beim Ausweichen zur Seite.
-          let q={x:-dy/l*vz, y:dx/l*vz}, weit=W.weichM;
-          if(s.weicht==="flucht"){
-            const mx=mitte.x-b.x, my=mitte.y-b.y, ml=Math.hypot(mx,my)||1, fx=dx/l*0.6+mx/ml, fy=dy/l*0.6+my/ml, fl=Math.hypot(fx,fy)||1;
-            q={x:fx/fl, y:fy/fl}; weit=W.fluchtM;
-          }
+          s.sprung=s.t; s.kontaktM=ab;
+          const r=s.anlauf||{x:dx,y:dy}, mitte={x:(RINK().l+RINK().r)/2*M.mx, y:H/2*M.my};
+          const vz=(-r.y*(mitte.x-b.x)+r.x*(mitte.y-b.y))<0?-1:1;
           // Nie ueber die Bande: beide Ziele bleiben ein Stueck vom Rand auf dem Eis (die Ecken sind rund, deshalb der groessere Abstand).
           const R=RINK(), rand=(p)=>({x:Math.max((R.l+70)*M.mx,Math.min((R.r-70)*M.mx,p.x)), y:Math.max((R.o+45)*M.my,Math.min((R.u-45)*M.my,p.y))});
-          s.spur={a:rand({x:b.x+dx/l*W.durchM, y:b.y+dy/l*W.durchM}), b:rand({x:b.x+q.x*weit, y:b.y+q.y*weit})};
+          // Davonlaufen: weg vom Angreifer und zur Eismitte, viel weiter als beim Ausweichen zur Seite.
+          const spur=(seite)=>{
+            let q={x:-r.y*seite, y:r.x*seite}, weit=W.weichM;
+            if(s.weicht==="flucht"){
+              const mx=mitte.x-b.x, my=mitte.y-b.y, ml=Math.hypot(mx,my)||1, fx=q.x+mx/ml*0.7, fy=q.y+my/ml*0.7, fl=Math.hypot(fx,fy)||1;
+              q={x:fx/fl, y:fy/fl}; weit=W.fluchtM;
+            }
+            const p={a:rand({x:b.x+r.x*W.durchM, y:b.y+r.y*W.durchM}), b:rand({x:b.x+q.x*weit, y:b.y+q.y*weit})};
+            p.frei=Math.hypot(p.a.x-p.b.x,p.a.y-p.b.y); return p;
+          };
+          // Zur Eismitte hin; schneidet dort die Bande den Weg ab, auf die Seite mit mehr Platz.
+          const erst=spur(vz), andere=spur(-vz);
+          s.richtung=r; s.spur=andere.frei>erst.frei+0.5?andere:erst;
         }
-        return {...px(u===s.a?s.spur.a:s.spur.b), tempo:W.weichTempo};
+        return {...px(u===s.a?s.spur.a:s.spur.b), tempo:u===s.a?W.durchTempo:s.weicht==="flucht"?W.fluchtTempo:W.sprungTempo};
       }
       if(!s.mitte){ const a=ort(s.a), b=ort(s.b); s.mitte={x:(a.x+b.x)/2, y:(a.y+b.y)/2}; s.vz=Math.sign((a.x-b.x)*HK_DS_QUER.x+(a.y-b.y)*HK_DS_QUER.y)||-1; }
       const vz=(u===s.a?s.vz:-s.vz)*(s.art==="duell"?W.duellAbstandM:W.abstandM)/2;
@@ -234,7 +248,7 @@
       const d=hkDs.d, n=(art,f)=>hkDs.log.filter(e=>e.art===art&&(!f||f(e))).length;
       return {t:d.t, stoesse:n("tackling"), ausgewichen:n("tackling",e=>e.ausgang==="ausgewichen"), entwischt:n("tackling",e=>e.ausgang==="entwischt"), rangeleien:n("rangelei"), duelle:d.duelle, rettungen:n("rettung"), hilfen:n("hilfe")+n("aufhelfen"),
         karten:d.karten.map(k=>({...k})), ermahnungen:[...d.figuren.values()].reduce((s,f)=>s+f.z.ermahnt,0),
-        szenen:d.szenen.map(s=>({art:s.art, a:s.a.n, b:s.b.n, t:s.t, dauer:s.dauer, abstandM:s.abstandM, weicht:s.weicht||null, ort:[s.a,s.b].map(u=>[Math.round(u.x),Math.round(u.y)])})), wege:[...d.wuensche].map(([u,w])=>({wer:u.n, art:w.art, gegen:w.gegner.n})),
+        szenen:d.szenen.map(s=>({art:s.art, a:s.a.n, b:s.b.n, t:s.t, dauer:s.dauer, abstandM:s.abstandM, weicht:s.weicht||null, sprung:s.sprung??null, kontaktM:s.kontaktM??null, jetztM:Math.hypot((s.a.x-s.b.x)*hkDsMass().mx,(s.a.y-s.b.y)*hkDsMass().my), ort:[s.a,s.b].map(u=>[Math.round(u.x),Math.round(u.y)])})), wege:[...d.wuensche].map(([u,w])=>({wer:u.n, art:w.art, gegen:w.gegner.n})),
         verhindert:Object.fromEntries(hkDs.liste.filter(u=>hkDsBonus(u)>0).map(u=>[u.n,Math.round(hkDsBonus(u)*100)/100])),
         ereignisse:hkDs.log.map(e=>({...e}))};
     }
