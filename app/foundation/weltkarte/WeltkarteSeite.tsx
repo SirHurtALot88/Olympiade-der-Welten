@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -185,8 +186,7 @@ export default function WeltkarteSeite({ spieler, onOpenPlayer, spielstand, mein
         }}
       >
         <div className="wkarte-welt" ref={karte.welt}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={KARTENGRUND} alt="" draggable={false} onLoad={() => setGeladen(true)} />
+          <Kartengrund onGeladen={() => setGeladen(true)} />
           <svg className={`wkarte-ov${treffer ? " gefiltert" : ""}`} viewBox={`0 0 ${KARTE_BREITE} ${KARTE_HOEHE}`} role="group" aria-label="Weltkarte">
             {GEBIETE.map((g) => (
               <text
@@ -411,6 +411,12 @@ function useKartenBlick(onMass: (mass: { k: number; nah: boolean }) => void) {
   };
 }
 
+/** Das Kartenbild selbst. Eigener Baustein, damit der Bild-Wächter es nicht für ein Klubbild hält. */
+function Kartengrund({ onGeladen }: { onGeladen: () => void }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={KARTENGRUND} alt="" draggable={false} onLoad={onGeladen} />;
+}
+
 function ZeichenBild({ typ }: { typ: OrtTyp }) {
   return (
     <svg width="1.7em" height="1.7em" viewBox="-17 -17 34 34" className={`wkarte-ort ${typ}`} aria-hidden="true">
@@ -451,8 +457,7 @@ function Tafel({
 
   const klubKnopf = (klub: KartenKlub) => (
     <button key={klub.teamId} type="button" className={`wkarte-klubknopf ${klub.liga ?? "ohne-liga"}${klub.eigen ? " eigen" : ""}`} title={`Teamprofil von ${klub.name} öffnen`} onClick={() => onOpenTeam(klub.teamId)}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {klub.logo ? <img src={klub.logo} alt="" /> : <i>{klub.initialen}</i>}
+      <OptimizedMediaImage src={klub.logo} alt="" className="wkarte-klubbild" width={40} height={40} fallbackLabel={klub.initialen} fallback={<i>{klub.initialen}</i>} />
       <span>{klub.name}</span>
     </button>
   );

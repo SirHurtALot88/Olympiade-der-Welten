@@ -161,6 +161,7 @@
 .wkarte .wkarte-klubknopf { display: inline-flex; align-items: center; gap: 0.45em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-2); border-radius: 999px; padding: 0.2em 0.8em 0.2em 0.25em; font-weight: 600; }
 .wkarte .wkarte-klubknopf:hover { border-color: var(--bc-gold); }
 .wkarte-klubknopf img,
+.wkarte-klubknopf .optimized-media-image-fallback,
 .wkarte-klubknopf i { width: 1.9em; height: 1.9em; flex: none; border-radius: 50%; object-fit: cover; border: 2px solid #8b8272; font-style: normal; display: flex; align-items: center; justify-content: center; font-size: 1em; }
 .wkarte-klubknopf.liga1 img, .wkarte-klubknopf.liga1 i { border-color: var(--wkarte-liga1); }
 .wkarte-klubknopf.liga2 img, .wkarte-klubknopf.liga2 i { border-color: var(--wkarte-liga2); }
