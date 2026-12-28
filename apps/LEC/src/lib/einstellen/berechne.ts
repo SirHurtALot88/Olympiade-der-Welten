@@ -186,6 +186,14 @@ export async function berechneKarten(karten: KarteIn[]) {
         hinweise.push(`Bei eBay aktiv in anderer Packgröße (${pack > 1 ? `du stellst ein ${pack}er-Pack ein` : "du stellst eine Einzelkarte ein"}): ${andereGroesse.map((l) => `${l.itemId} „${l.title}“`).join("; ")}.`);
     }
 
+    // Gleicher Code in anderer Seltenheit aktiv: nur Hinweis (eigene Karte, keine Sperre).
+    if (aktivListe) {
+      const wunsch = seltenheitName ? rarityFromTitle(`x ${seltenheitName}`) ?? seltenheitName : null;
+      const andere = aktivListe.filter((l) => l.title.toUpperCase().includes(code) && packCountOf(l.title) === Math.max(1, pack) && wunsch && rarityFromTitle(l.title) && rarityFromTitle(l.title) !== wunsch).slice(0, 3);
+      if (andere.length > 0)
+        hinweise.push(`Bei eBay aktiv in anderer Seltenheit (du: ${seltenheitName}): ${andere.map((l) => `${l.itemId} „${l.title}“ (als ${rarityFromTitle(l.title)})`).join("; ")}.`);
+    }
+
     // Namensprüfung (Chris 28.12.): gibt es die Karte unter dem Namen schon, auch als anderer Druck oder in anderer Seltenheit?
     hinweise.push(...(await gleicherNameHinweise(name, code, seltenheitName, aktivIds)));
 

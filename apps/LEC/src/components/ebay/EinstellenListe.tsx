@@ -64,7 +64,7 @@ export function kompakteHinweise(hinweise: string[], schonDa: EntwurfAnsicht["sc
   const sonst: string[] = [];
   for (const h of hinweise) {
     if (/^(Gibt es schon|Früher eingestellt|War schon einmal eingestellt|Seltenheit nicht sicher|EK fehlt)/.test(h)) continue;
-    const kopf = h.match(/^(?:Den Namen „[^“]*“ gibt es in LEC schon als anderen Druck oder andere Seltenheit|Bei eBay aktiv in anderer Packgröße \([^)]*\)): (.*)$/);
+    const kopf = h.match(/^(?:Den Namen „[^“]*“ gibt es in LEC schon als anderen Druck oder andere Seltenheit|Bei eBay aktiv in anderer (?:Packgröße|Seltenheit) \([^)]*\)): (.*)$/);
     if (kopf) {
       for (const t of kopf[1].replace(/\s*Prüfen, dass es nicht dieselbe Karte ist\.?$/, "").replace(/\.$/, "").split("; ")) {
         if (/\(nicht aktiv/.test(t)) continue;

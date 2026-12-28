@@ -537,7 +537,7 @@ export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Pr
   if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: true };
   const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined }])).karten[0] as Record<string, unknown>;
   if (r.fehler) return { ok: false, meldung: String(r.fehler) };
-  const mine = (h: string) => h.startsWith("Gibt es schon") || h.startsWith("Früher eingestellt") || h.startsWith("War schon einmal eingestellt") || h.startsWith("Bei eBay aktiv in anderer Packgröße") || h.startsWith("Den Namen „") || h.startsWith("EK fehlt") || h.startsWith("Seltenheit nicht sicher") || h.startsWith("Der Name auf dem Foto") || h.startsWith("Name auf dem Foto weicht");
+  const mine = (h: string) => h.startsWith("Gibt es schon") || h.startsWith("Früher eingestellt") || h.startsWith("War schon einmal eingestellt") || h.startsWith("Bei eBay aktiv in anderer Packgröße") || h.startsWith("Bei eBay aktiv in anderer Seltenheit") || h.startsWith("Den Namen „") || h.startsWith("EK fehlt") || h.startsWith("Seltenheit nicht sicher") || h.startsWith("Der Name auf dem Foto") || h.startsWith("Name auf dem Foto weicht");
   const neu = (r.hinweise as string[]).filter(mine);
   const alt = json<string[]>(e.hinweise, []).filter((h) => !mine(h));
   // Katalogname zum Code gilt (Chris 28.12.): Name und Titel nachziehen.
