@@ -4148,7 +4148,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       if (!options?.silent) {
         setMessage(buildLineupSaveFeedback(entriesToSave, successMessage));
       }
-      if (!options?.skipContextReload) {
+      // Geht es gleich in die Arena, wird die Einsatzliste verlassen: ihr Neuladen wuerde den Wechsel nur aufhalten.
+      if (!options?.skipContextReload && !arenaDirekt) {
         await loadContext(params, source, {
           resetTransient: options?.resetTransientAfterReload ?? true,
         });

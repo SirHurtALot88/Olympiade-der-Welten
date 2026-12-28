@@ -175,6 +175,7 @@ services:
       # Spieltag bündeln (24.12.): Aufstellung abgeben und Quick-Sim speichern nur noch einmal; "aus" = jeder Schritt einzeln wie vorher.
       OLY_SPIELTAG_BUENDELN: ${OLY_SPIELTAG_BUENDELN:-}
       OLY_NACHLADEN_BEREICHE: ${OLY_NACHLADEN_BEREICHE:-}
+      OLY_ABGABE_NACHLAUF: ${OLY_ABGABE_NACHLAUF:-}
       # KI-Kauffenster nach "Neue Saison starten" im Nebenlauf (23.12.): leer = an; "aus" = alter Weg im Server-Prozess. Unter MIN_FREI_MB (Standard 1300) gilt er von selbst.
       OLY_SAISONSTART_NEBENLAUF: ${OLY_SAISONSTART_NEBENLAUF:-}
       # KI-Einkaufsrunde zur Saisonmitte schreibt nur an ihren Atempausen (28.12., lib/persistence/gesammelt-speichern.ts): leer = an; "aus" = nach jeder Buchung.
