@@ -29,6 +29,11 @@ Dynamik zeigt, dass sie ihn wirklich haben wollen.“
 - **Vor dem ersten Gebot fragt der Klub den Preis** (`lib/ai/kaeufer-tischpreis.ts`, dieselbe Rechnung wie die Antwort des Verkäufers) und
   bietet ihn nur, wenn er ihn zahlen kann und will. Vorher bot er auf seine eigene, zu niedrige Schätzung, und die Verhandlung platzte sofort.
   Geprüft werden alle Wunschziele; unbezahlbare zählen nicht mit.
+- **Delegierte Menschen-Teams zählen mit:** antwortet die KI für den Verkäufer (Transfers abgegeben), fragt der Käufer genauso den Preis.
+  Vorher bot er dort blind, und jede Verhandlung platzte.
+- **Kein Angebot ohne Abnehmer für den Rückspieler** (28.12., `lib/ai/ki-tausch-abnehmer.ts`): muss der Käufer vorher einen Spieler verkaufen,
+  braucht es jetzt einen Klub, der ihn nimmt, bezahlen kann und noch einen Platz frei hat; ein Platz trägt nur ein Geschäft. Ein Klub über dem
+  Höchstkader bietet so gar nicht. Angebot und Wechsel rechnen dieselbe Funktion.
 - Wer in welcher Runde rechnet, steht in `MARKT_SCHRITT` (`anteil`).
 - **Vollzugs-Takt** (`vollzuege`, `lib/market/vollzugs-takt.ts`): nur wegen der Rechenzeit bucht ein Klick eine begrenzte Zahl Wechsel; weitere
   reine KI-Geschäfte bleiben „angenommen“ und gehen im nächsten Schritt durch (der letzte Schritt bucht alle). Menschen und bezahlte Wechsel warten nie.
