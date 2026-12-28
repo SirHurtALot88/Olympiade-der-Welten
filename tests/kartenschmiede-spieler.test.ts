@@ -9,7 +9,9 @@ import { eintragRouten, faehigkeitenRouten, listenRoute } from "@/lib/kartenschm
 import { speichereEintrag } from "@/lib/kartenschmiede/karten-store";
 import * as sammlungListe from "@/app/api/kartenschmiede/sammlung/route";
 import * as sammlungFoto from "@/app/api/kartenschmiede/sammlung/foto/[id]/route";
-import { baueKartenschmiedeSeite, spielerDokument } from "@/lib/kartenschmiede/seite";
+import * as bildRoute from "@/app/api/kartenschmiede/bild/[key]/route";
+import * as vorschauRoute from "@/app/api/kartenschmiede/karten/[id]/vorschau/route";
+import { baueKartenschmiedeSeite, kartenschmiedeAusgabe, spielerDokument } from "@/lib/kartenschmiede/seite";
 
 let zugriff: KartenZugriff | null = null;
 vi.mock("@/lib/kartenschmiede/besitzer", async orig => ({
@@ -93,6 +95,18 @@ describe("Kartenschmiede – Spoilerschutz für Mitspielende", () => {
     expect(alles).toContain("/kartenschmiede/spieler");
     // Spielleitung bekommt weiter alles
     expect(baueKartenschmiedeSeite("server").rumpf).toContain("h-szenarien");
+  });
+
+  it("sperrt Spielern Beispielbilder und Vorschaubilder von Gegnerkarten und trennt den Seiten-Zwischenspeicher", async () => {
+    zugriff = als("franky");
+    expect((await bildRoute.GET(new Request("http://x"), { params: Promise.resolve({ key: "werwolf" }) })).status).toBe(403);
+    expect((await vorschauRoute.GET(new Request("http://x"), kontext("boss-1234abcd"))).status).toBe(404);
+    zugriff = als("chris");
+    expect((await bildRoute.GET(new Request("http://x"), { params: Promise.resolve({ key: "werwolf" }) })).status).toBe(200);
+    const leitung = kartenschmiedeAusgabe("server"), spieler = kartenschmiedeAusgabe("spieler");
+    expect(spieler.etag).not.toBe(leitung.etag);
+    expect(spieler.html).not.toContain("h-szenarien");
+    expect(leitung.html).toContain("h-szenarien");
   });
 
   it("baut die Spielerseite ohne Kampagnentext", () => {

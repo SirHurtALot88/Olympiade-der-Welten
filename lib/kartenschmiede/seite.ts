@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 
 /**
  * Baut die Kartenschmiede als EINE HTML-Seite zusammen: Schriften und Beispielbilder als data-URIs,
@@ -42,6 +44,10 @@ export const SPIELMODUS_MAPS = ["moosgrab/map1.json", "moosgrab/map2.json", "moo
 export const ladeSpielmodusMaps = (): unknown[] =>
   SPIELMODUS_MAPS.map(datei => JSON.parse(fs.readFileSync(path.join(QUELLE, "kampagnen", ...datei.split("/")), "utf8")));
 
+/** Ein Beispielbild als Binärdaten (nur Schlüssel aus BILDER, nie ein frei gewählter Pfad). */
+export const beispielBild = (schluessel: string): Buffer | null =>
+  Object.prototype.hasOwnProperty.call(BILDER, schluessel) ? fs.readFileSync(path.join(QUELLE, "assets", BILDER[schluessel])) : null;
+
 const lies = (...teile: string[]) => fs.readFileSync(path.join(QUELLE, ...teile));
 const alsDataUri = (typ: string, daten: Buffer) => `data:${typ};base64,${daten.toString("base64")}`;
 /** Inline-Skripte dürfen kein "</script" enthalten, sonst endet der Block vorzeitig. */
@@ -80,14 +86,20 @@ export function baueKartenschmiedeSeite(modus: KartenschmiedeModus): { kopf: str
       `@font-face{font-family:"${familie}";font-style:${stil};font-weight:${gewicht};font-display:swap;` +
       `src:url(${alsDataUri("font/woff2", lies("fonts", datei))}) format("woff2");}`,
   ).join("\n");
-  // Die Beispielbilder gehören zu den Gegner-Vorlagen: Mitspielende bekommen sie nicht (und den Rest der Seite damit leichter)
-  const bilder = Object.fromEntries(
-    Object.entries(BILDER).map(([schluessel, datei]) => [schluessel, alsDataUri("image/jpeg", lies("assets", datei))]),
+  // Server: Beispielbilder als eigene, dauerhaft zwischengespeicherte Dateien (spart rund 1,5 MB in jeder Seite).
+  // Eigenständige Datei: eingebettet, weil es dort keinen Server gibt.
+  // Mitspielende bekommen keine Beispielbilder: sie gehören zu den Gegner-Vorlagen.
+  const bilder = modus === "spieler" ? {} : Object.fromEntries(
+    Object.entries(BILDER).map(([schluessel, datei]) => {
+      const daten = lies("assets", datei);
+      const stand = createHash("sha1").update(daten).digest("hex").slice(0, 10);
+      return [schluessel, modus === "server" ? `/api/kartenschmiede/bild/${schluessel}?v=${stand}` : alsDataUri("image/jpeg", daten)];
+    }),
   );
   const spielerfassung = (code: string) => (modus === "spieler" ? ohneSpoiler(code) : code);
   const skripte = [
     skript(lies("vendor", "html-to-image.js").toString("utf8")),
-    skript(`window.KARTENSCHMIEDE_BILDER=${JSON.stringify(modus === "spieler" ? {} : bilder)};window.KARTENSCHMIEDE_SERVER=${modus !== "eigenstaendig"};`),
+    skript(`window.KARTENSCHMIEDE_BILDER=${JSON.stringify(bilder)};window.KARTENSCHMIEDE_SERVER=${modus !== "eigenstaendig"};`),
     skript(lies("regeln.js").toString("utf8")),
     skript(spielerfassung(lies("katalog.js").toString("utf8"))),
     skript(lies("generator.js").toString("utf8")),
@@ -121,19 +133,43 @@ export function baueKartenschmiedeSeite(modus: KartenschmiedeModus): { kopf: str
   return { kopf: seite.slice(0, trenner), rumpf: seite.slice(trenner) };
 }
 
-const zwischenspeicher: Partial<Record<"server" | "spieler", string>> = {};
+type Dokument = { html: string; etag: string; gzip: Buffer; br: Buffer };
+type Fassung = "server" | "spieler";
+const ausgabeCache: Partial<Record<Fassung, Dokument>> = {};
+const dokumentCache: Partial<Record<Fassung, string>> = {};
+
+/**
+ * Seite samt ETag und vorab komprimierten Fassungen (einmal gebaut, danach nur noch ausgeliefert):
+ * Sonst hasht und komprimiert der Server die rund 1 MB bei jedem Aufruf neu.
+ * Die Fassung für Mitspielende (ohne Szenarien, Gruppen, Spielmodus, Sammlung) hat einen eigenen Zwischenspeicher und
+ * eigenen ETag: Wer Spieler ist, bekommt nie die Fassung der Spielleitung aus dem Speicher.
+ */
+export function kartenschmiedeAusgabe(fassung: Fassung = "server"): Dokument {
+  const gemerkt = ausgabeCache[fassung];
+  if (gemerkt && process.env.NODE_ENV === "production") return gemerkt;
+  const html = kartenschmiedeDokument(fassung);
+  const roh = Buffer.from(html, "utf8");
+  const neu = {
+    html,
+    etag: `"${fassung === "spieler" ? "s-" : ""}${createHash("sha1").update(roh).digest("hex").slice(0, 20)}"`,
+    gzip: zlib.gzipSync(roh, { level: 9 }),
+    br: zlib.brotliCompressSync(roh, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: roh.length } }),
+  };
+  ausgabeCache[fassung] = neu;
+  return neu;
+}
 
 /** Vollständiges HTML-Dokument für die Route /kartenschmiede (für Mitspielende ohne Szenarien, Gruppen und Spielmodus). */
-export function kartenschmiedeDokument(modus: "server" | "spieler" = "server"): string {
-  const gemerkt = zwischenspeicher[modus];
+export function kartenschmiedeDokument(fassung: Fassung = "server"): string {
+  const gemerkt = dokumentCache[fassung];
   if (gemerkt && process.env.NODE_ENV === "production") return gemerkt;
-  const { kopf, rumpf } = baueKartenschmiedeSeite(modus);
+  const { kopf, rumpf } = baueKartenschmiedeSeite(fassung);
   const dokument =
     `<!doctype html><html lang="de"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` +
     `<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>${kopf}</head>` +
     `<body>${rumpf}</body></html>`;
-  zwischenspeicher[modus] = dokument;
+  dokumentCache[fassung] = dokument;
   return dokument;
 }
 

@@ -561,7 +561,7 @@ export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Pr
   const mk = json<Record<string, unknown>>(e.merkmale, {});
   const unsicher = new Set(json<string[]>(e.unsicher, []));
   if (r.seltenheitUnsicher) unsicher.add("seltenheit");
-  if (r.nameFehlt && !nameNeu && e.name === katalogName) unsicher.add("name");
+  if (r.nameFehlt && !nameNeu) unsicher.add("name");
   else unsicher.delete("name");
   await prisma.einstellEntwurf.update({
     where: { id },

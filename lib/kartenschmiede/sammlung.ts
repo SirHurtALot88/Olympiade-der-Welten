@@ -76,18 +76,30 @@ function ladeBestand(): Array<{ mini: Mini; datei: string | null }> {
 type Gespeichert = { inhalt?: Record<string, unknown>; vorschau?: string | null; updatedAt?: string };
 const serverOrdner = (sammlung: string) => path.join(kartenVerzeichnis(), sammlung.replace(/[^a-z0-9_-]/gi, "_") || "lokal", "sammlung" satisfies Art);
 
+/** Je Datei gemerkt (Änderungszeit + Größe): Die Liste liest nur geänderte Einträge neu, nie die Fotos jedes Mal mit. */
+const serverZwischenspeicher = new Map<string, Map<string, { stand: string; mini: Mini | null }>>();
+
 function ladeServer(sammlung: string): Mini[] {
   const ordner = serverOrdner(sammlung);
-  if (!fs.existsSync(ordner)) return [];
-  return fs.readdirSync(ordner).filter(n => n.endsWith(".json") && !n.startsWith("_")).flatMap(name => {
+  if (!fs.existsSync(ordner)) { serverZwischenspeicher.delete(ordner); return []; }
+  const gemerkt = serverZwischenspeicher.get(ordner) ?? new Map();
+  const neu = new Map<string, { stand: string; mini: Mini | null }>();
+  for (const name of fs.readdirSync(ordner)) {
+    if (!name.endsWith(".json") || name.startsWith("_")) continue;
     const id = name.slice(0, -5);
-    if (!istSammlungsId(id)) return [];
+    if (!istSammlungsId(id)) continue;
     try {
-      const d = JSON.parse(fs.readFileSync(path.join(ordner, name), "utf8")) as Gespeichert;
-      if (!d.inhalt) return [];
-      return [bereinigeMini(d.inhalt, id, { hatFoto: !!d.vorschau, stand: d.updatedAt ?? "", quelle: "server" })];
-    } catch { return []; }
-  });
+      const pfad = path.join(ordner, name);
+      const st = fs.statSync(pfad);
+      const stand = `${st.mtimeMs}:${st.size}`;
+      const alt = gemerkt.get(name);
+      if (alt && alt.stand === stand) { neu.set(name, alt); continue; }
+      const d = JSON.parse(fs.readFileSync(pfad, "utf8")) as Gespeichert;
+      neu.set(name, { stand, mini: d.inhalt ? bereinigeMini(d.inhalt, id, { hatFoto: !!d.vorschau, stand: d.updatedAt ?? "", quelle: "server" }) : null });
+    } catch { /* kaputte oder gerade ersetzte Datei überspringen */ }
+  }
+  serverZwischenspeicher.set(ordner, neu);
+  return [...neu.values()].flatMap(e => (e.mini ? [e.mini] : []));
 }
 
 /** Repo-Bestand plus Server-Einträge. Ein Server-Eintrag ohne eigenes Foto behält das Repo-Foto. */
