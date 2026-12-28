@@ -30,18 +30,6 @@ export function istAufstrebendesTalent(gameState: GameState, player: Player): bo
 
 type Klub = { id: string; gruppe: number; ids: string[]; hoechstGehalt: number };
 
-/** Anteil der Werte unter `x` (0..1) in einer sortierten Liste. */
-function perzentil(sortiert: readonly number[], x: number): number {
-  let lo = 0;
-  let hi = sortiert.length;
-  while (lo < hi) {
-    const m = (lo + hi) >> 1;
-    if (sortiert[m]! < x) lo = m + 1;
-    else hi = m;
-  }
-  return sortiert.length ? lo / sortiert.length : 0.5;
-}
-
 const teil = (x: number, g: { min: number; max: number }) => Math.round(Math.min(g.max, Math.max(g.min, x)) * 100);
 
 /** Unsere Klubs (Gruppe 0) und die Auslandsklubs (je Kontinent eine Gruppe). */
@@ -88,6 +76,32 @@ function saisonLeistung(gameState: GameState): { punkte: Array<Map<string, numbe
   return { punkte: [unsere, ...[...jeKontinent.keys()].sort().map((k) => jeKontinent.get(k)!)], einsaetze };
 }
 
+/** Rang unter Vergleichbaren (0..1, Gleiche in der Mitte): der mittlere Spieler liegt bei 0,5. */
+function rangUnter(sortiert: readonly number[], x: number): number {
+  if (sortiert.length < 2) return 0.5;
+  let gleich = 0;
+  let unter = 0;
+  for (const w of sortiert) {
+    if (w < x) unter += 1;
+    else if (w === x) gleich += 1;
+  }
+  return (unter + Math.max(0, gleich - 1) / 2) / (sortiert.length - 1);
+}
+
+const PREISKLASSEN = 10;
+
+/** Je Spieler: sein Wert gegen den Rang der Spieler derselben Preisklasse, minus 0,5 (also -0,5 bis +0,5). */
+function gegenPreisklasse(werte: ReadonlyMap<string, number>, mw: ReadonlyMap<string, number>): Map<string, number> {
+  const ids = [...werte.keys()].sort((a, b) => (mw.get(a) ?? 0) - (mw.get(b) ?? 0) || (a < b ? -1 : 1));
+  const aus = new Map<string, number>();
+  for (let k = 0; k < PREISKLASSEN; k++) {
+    const klasse = ids.slice(Math.floor((k * ids.length) / PREISKLASSEN), Math.floor(((k + 1) * ids.length) / PREISKLASSEN));
+    const sortiert = klasse.map((id) => werte.get(id)!).sort((a, b) => a - b);
+    for (const id of klasse) aus.set(id, rangUnter(sortiert, werte.get(id)!) - 0.5);
+  }
+  return aus;
+}
+
 /** Die persoenlichen Punkte aller Spieler unter Vertrag, noch ohne Ausgleich. */
 export function lageEintraege(gameState: GameState): Record<string, LeistungsGehaltEintrag> {
   const spieler = new Map(gameState.players.map((p) => [p.id, p] as const));
@@ -95,17 +109,9 @@ export function lageEintraege(gameState: GameState): Record<string, LeistungsGeh
   const { punkte, einsaetze } = saisonLeistung(gameState);
   const mw = new Map(gameState.players.map((p) => [p.id, resolvePlayerEconomyContract({ player: p }).marketValue ?? 0] as const));
 
-  // LEISTUNG: Rang nach Punkten gegen Rang nach Marktwert, je Wertung.
+  // LEISTUNG: Saisonpunkte gegen die Spieler derselben Preisklasse, je Wertung.
   const leistung = new Map<string, number>();
-  for (const wertung of punkte) {
-    const pp = [...wertung.values()].sort((a, b) => a - b);
-    const werte = [...wertung.keys()].map((id) => mw.get(id) ?? 0).sort((a, b) => a - b);
-    const l = LEISTUNGS_GEHALT.leistung;
-    for (const [id, p] of wertung) {
-      const rangPunkte = perzentil(pp, p);
-      leistung.set(id, (rangPunkte - perzentil(werte, mw.get(id) ?? 0)) * l.je + Math.max(0, rangPunkte - l.spitzeAb) * l.spitzeJe);
-    }
-  }
+  for (const wertung of punkte) for (const [id, r] of gegenPreisklasse(wertung, mw)) leistung.set(id, r * LEISTUNGS_GEHALT.leistung.je);
 
   // BEDEUTUNG: wie weit er in seinen staerksten Disziplinen vor dem ersten Ersatzmann seines Klubs liegt.
   const disziplinen = gameState.disciplines.map((d) => d.id);
@@ -130,7 +136,7 @@ export function lageEintraege(gameState: GameState): Record<string, LeistungsGeh
       luecke.set(p.id, l.reduce((s, x) => s + x, 0) / LUECKEN);
     }
   }
-  const luecken = [...luecke.values()].sort((a, b) => a - b);
+  const bedeutung = gegenPreisklasse(luecke, mw);
 
   // Klubs, die ihn in seiner staerksten Disziplin brauchen UND bezahlen koennten (ein Klub streckt sich fuer einen Besseren).
   const reichweite = new Map<string, number>();
@@ -153,18 +159,9 @@ export function lageEintraege(gameState: GameState): Record<string, LeistungsGeh
     }
     reichweite.set(id, n);
   }
-  // Verglichen wird nur innerhalb der Preisklasse (Fuenftel nach Marktwert): bei teuren Spielern sind es naturgemaess wenige.
-  const mwAlle = [...luecke.keys()].map((id) => mw.get(id) ?? 0).sort((a, b) => a - b);
-  const klasseVon = (id: string) => Math.min(4, Math.floor(perzentil(mwAlle, mw.get(id) ?? 0) * 5));
-  const jeKlasse = [0, 1, 2, 3, 4].map(() => [] as number[]);
-  for (const [id, n] of reichweite) jeKlasse[klasseVon(id)]!.push(n);
-  for (const l of jeKlasse) l.sort((a, b) => a - b);
-  const alternativenVon = (id: string) => {
-    const a = LEISTUNGS_GEHALT.alternativen;
-    const n = reichweite.get(id) ?? 0;
-    if (n === 0) return a.keiner;
-    return n < a.genug ? n * a.jeKlub : a.grund + a.jeRang * perzentil(jeKlasse[klasseVon(id)]!, n);
-  };
+  const interesse = gegenPreisklasse(reichweite, mw);
+  const alternativenVon = (id: string) =>
+    (reichweite.get(id) ?? 0) === 0 ? LEISTUNGS_GEHALT.alternativen.keiner : Math.max(0, interesse.get(id) ?? 0) * LEISTUNGS_GEHALT.alternativen.je;
 
   // EINSAETZE (nur unsere Ligen, dort sind sie gebucht): gemessen am ueblichen Stammspieler.
   const gespielt = [...einsaetze.values()].sort((a, b) => a - b);
@@ -179,7 +176,7 @@ export function lageEintraege(gameState: GameState): Record<string, LeistungsGeh
       je[id] = [
         klub.id,
         teil(leistung.get(id) ?? 0, LEISTUNGS_GEHALT.leistung),
-        teil((perzentil(luecken, luecke.get(id) ?? 0) - 0.5) * LEISTUNGS_GEHALT.bedeutung.je, LEISTUNGS_GEHALT.bedeutung),
+        teil((bedeutung.get(id) ?? 0) * LEISTUNGS_GEHALT.bedeutung.je, LEISTUNGS_GEHALT.bedeutung),
         teil(alternativenVon(id), LEISTUNGS_GEHALT.alternativen),
         kaum ? Math.round(LEISTUNGS_GEHALT.kaumGespielt.abschlag * 100) : 0,
         istAufstrebendesTalent(gameState, p) ? 1 : 0,
@@ -202,7 +199,8 @@ export function lageAusgleich(gameState: GameState, je: Record<string, Leistungs
     // Die Restlaufzeit zaehlt hier wie "laeuft noch": der Zuschlag am Vertragsende ist ein echter Aufschlag.
     nachher += forderung * lageAus(eintrag, 1, eintrag[0], 2).faktor;
   }
-  return nachher > 0 ? Math.round((vorher / nachher) * 10000) / 10000 : 1;
+  const max = LEISTUNGS_GEHALT.ausgleichMax;
+  return nachher > 0 ? Math.round(Math.min(1 + max, Math.max(1 - max, vorher / nachher)) * 10000) / 10000 : 1;
 }
 
 /** SAISONENDE: neues Buch fuer die Forderungen ab jetzt. Ohne Regel oder ohne Punkte dieselbe Referenz. Eine Stoerung haelt den Abschluss nie auf. */

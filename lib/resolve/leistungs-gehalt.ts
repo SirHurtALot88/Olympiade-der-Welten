@@ -1,8 +1,8 @@
 /**
  * REGEL LEISTUNGS-GEHALT (28.12., Vertragspoker Schritt 1; Doku `docs/regeln/forderung-aufschlag.md`, Rechnung `lib/contracts/leistungs-gehalt.ts`).
  *
- * `neu`: Leistungstraeger (Punkte und Saisonrang der abgelaufenen Saison) verlangen bis +30 %, alle anderen entsprechend weniger (Gehaltssumme der Welt gleich);
- * die Spielerakte nennt den Charakter. Gilt fuer Menschen, KI-Klubs und Ausland.
+ * `neu`: persoenliche Forderung aus der Lage des Spielers (Leistung, Bedeutung, Alternativen, Einsaetze, Vertragsende), hoechstens +-30 %, keine
+ * Pauschale; die Spielerakte nennt den Charakter. Gilt fuer Menschen, KI-Klubs und Ausland.
  *
  * NUR NEUE SPIELE: nur der Weg "neues Spiel" (`stempleLeistungsGehaltNeuesSpiel`) stempelt `neu`; Laden, Saisonwechsel und Spieltag fuehren den Wert fort
  * und schalten NIE von `alt` auf `neu`. Rueckweg `OLY_LEISTUNGS_GEHALT=alt` ab dem naechsten gewerteten Spieltag, Notbremse `alt-sofort`.

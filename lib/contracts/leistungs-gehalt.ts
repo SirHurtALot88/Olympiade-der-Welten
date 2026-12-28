@@ -5,28 +5,33 @@
  * Der Marktpreis (Gehaltskurve) bleibt der Ausgangspunkt. Darauf wirken nur seine eigene Lage und sein Hebel, nie sein Platz im Kader:
  * Leistung gegen Erwartung, Bedeutung fuer den Klub (Abstand zum Ersatz), Alternativen am Markt, Einsaetze, auslaufender Vertrag. Alter und Potenzial stehen in
  * `alter-laufzeit.ts`, Ego, Talent, Interessenten und Moral schon in der Verhandlung (nichts doppelt). Berechnet am Saisonende, die Saison ueber fest.
- * `ausgleich` ist EINE kleine Korrektur fuer alle, damit die Gehaltssumme der Welt gleich bleibt.
+ * `ausgleich` ist EINE kleine Korrektur fuer alle (hoechstens 2 %), damit die Gehaltssumme der Welt etwa gleich bleibt.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { leistungsGehaltAktivFuer } from "@/lib/resolve/leistungs-gehalt";
 import type { Pronomen } from "@/lib/text/pronomen";
 
 export const LEISTUNGS_GEHALT = {
-  /** Die Forderung weicht samt Ausgleich hoechstens so weit vom Marktpreis ab. */
+  /** Die Forderung weicht wegen der Lage hoechstens so weit vom Marktpreis ab (nach oben auch zusammen mit Alter und Laufzeit). */
   max: 0.3,
-  /** Summe der Punkte nach oben vor dem Ausgleich (der zieht alle etwas herunter). */
-  summeOben: 0.42,
-  /** Punkte-Rang gegen Marktwert-Rang; dazu kommt ein Zuschlag fuer die Spitzenleistung (oberstes Zehntel der Punkte). */
-  leistung: { je: 0.3, spitzeAb: 0.9, spitzeJe: 1, min: -0.12, max: 0.18 },
-  bedeutung: { je: 0.36, min: -0.08, max: 0.18 },
-  /** Ein paar zahlungsfaehige Klubs mit Bedarf reichen als Druckmittel; erst ohne jeden sinkt die Forderung. */
-  alternativen: { genug: 3, grund: 0, jeRang: 0.06, jeKlub: 0, keiner: -0.06, min: -0.06, max: 0.06 },
+  /**
+   * Leistung, Bedeutung und Alternativen messen gegen Spieler DERSELBEN PREISKLASSE (Zehntel nach Marktwert): der Mittlere liegt bei null,
+   * niemand bekommt ohne eigenen Grund weniger. `je` = Spanne vom Schlechtesten zum Besten der Klasse.
+   */
+  leistung: { je: 0.3, min: -0.15, max: 0.15 },
+  bedeutung: { je: 0.3, min: -0.15, max: 0.15 },
+  /** Ueberdurchschnittlich viele zahlungsfaehige Klubs heben, erst ganz ohne einen sinkt die Forderung. */
+  alternativen: { je: 0.1, keiner: -0.06, min: -0.06, max: 0.05 },
+  /** Die eine Korrektur fuer alle, damit die Weltsumme etwa gleich bleibt, hoechstens so weit von 1. */
+  ausgleichMax: 0.02,
   /** Kaum gespielt (unter diesem Anteil der Einsaetze eines Stammspielers): schwacher Hebel. */
   kaumGespielt: { quote: 0.25, abschlag: -0.05 },
   /** Der Vertrag laeuft mit dieser Saison aus: er kann gehen. */
   laeuftAus: 0.05,
   /** Ab diesem Betrag wird ein Grund genannt. */
   grundAb: 0.02,
+  /** Wer so viel weniger verlangt, bekommt in jedem Fall seinen staerksten Grund genannt. */
+  deutlichWeniger: 0.96,
 } as const;
 
 /** Je Spieler: [Klub beim Rechnen, Leistung, Bedeutung, Alternativen, Einsaetze (je in Prozent), 1 = aufstrebendes Talent]. */
@@ -65,7 +70,7 @@ export function lageAus(eintrag: LeistungsGehaltEintrag, ausgleich: number, klub
   )
     .filter((p) => p.wert !== 0)
     .sort((a, b) => Math.abs(b.wert) - Math.abs(a.wert));
-  const summe = klemme(punkte.reduce((s, p) => s + p.wert, 0), -LEISTUNGS_GEHALT.max, LEISTUNGS_GEHALT.summeOben);
+  const summe = klemme(punkte.reduce((s, p) => s + p.wert, 0), -LEISTUNGS_GEHALT.max, LEISTUNGS_GEHALT.max);
   const roh = klemme((1 + summe) * ausgleich, 1 - LEISTUNGS_GEHALT.max, 1 + LEISTUNGS_GEHALT.max);
   return { faktor: Math.round((talent ? Math.max(1, roh) : roh) * 1000) / 1000, punkte, boden: Boolean(talent) && roh < 1 };
 }
@@ -83,7 +88,8 @@ const GRUENDE: Record<LagePunkt["key"], [(pr: Pr) => string, (pr: Pr) => string]
 
 /** Die zwei bis drei staerksten Gruende in ganzen Saetzen, `null` ohne nennenswerte Gruende. */
 export function lageSatz(lage: Lage, pr: Pr): string | null {
-  const teile = lage.punkte.filter((p) => Math.abs(p.wert) >= LEISTUNGS_GEHALT.grundAb).slice(0, 3);
+  let teile = lage.punkte.filter((p) => Math.abs(p.wert) >= LEISTUNGS_GEHALT.grundAb).slice(0, 3);
+  if (lage.faktor < LEISTUNGS_GEHALT.deutlichWeniger && !lage.boden && !teile.some((p) => p.wert < 0)) teile = [...teile.slice(0, 2), ...lage.punkte.filter((p) => p.wert < 0).slice(0, 1)];
   if (teile.length === 0) return null;
   const reihe = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} und ${l.at(-1)}` : l[0]!);
   const hoch = teile.filter((p) => p.wert > 0).map((p) => GRUENDE[p.key][0](pr));
@@ -128,7 +134,7 @@ export function leistungsGehaltLageFuer(gameState: Stand | null | undefined, pla
   const buch = gameState?.seasonState?.leistungsGehalt;
   if (!gameState || !buch?.je || !leistungsGehaltAktivFuer(gameState)) return null;
   const eintrag = buch.je[playerId];
-  if (!eintrag) return { faktor: buch.ausgleich, punkte: [], boden: false };
+  if (!eintrag) return null;
   const { klub, rest } = standVon(gameState, playerId);
   return lageAus(eintrag, buch.ausgleich, klub, rest);
 }

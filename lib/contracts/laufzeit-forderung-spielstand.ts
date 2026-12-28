@@ -20,7 +20,7 @@ import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { wunschlaufzeitNachStaerke } from "@/lib/contracts/handgeld";
 import { marktwertPerzentilListe } from "@/lib/contracts/handgeld-spielstand";
 import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
-import { alterPreisJeLaufzeit, erwarteteStaerken, laesstNach } from "@/lib/contracts/alter-laufzeit";
+import { alterPreisJeLaufzeit, deckleAlterPreis, erwarteteStaerken, laesstNach } from "@/lib/contracts/alter-laufzeit";
 import { leistungsGehaltFaktorFuer } from "@/lib/contracts/leistungs-gehalt";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { alterLaufzeitAktivFuer } from "@/lib/resolve/alter-laufzeit";
@@ -168,8 +168,8 @@ export function laufzeitFensterFuer(
     ...(kurzErstmal ? { mindest: 1, wunsch: Math.min(fenster.wunsch, 2), hoechst: Math.min(fenster.hoechst, 3) } : {}),
     // Wer nachlaesst, muss auch kurz unterschreiben koennen, ohne Aufschlag.
     ...(verlauf.laesstNach ? { mindest: 1, wunsch: Math.min(fenster.wunsch, 3) } : {}),
-    // Leistungs-Aufschlag und Zuwachs eines Jungen verstaerken sich nicht: es zaehlt der groessere der beiden. Der Altersabschlag wirkt voll.
-    alterPreis: leistung > 1 ? verlauf.preis.map((a) => (a > 1 ? Math.max(1, Math.round((a / leistung) * 1000) / 1000) : a)) : verlauf.preis,
+    // Lage und Alter zusammen hoechstens +30 %; der Altersabschlag wirkt voll.
+    alterPreis: deckleAlterPreis(verlauf.preis, leistung),
     ...(star ? { star: true } : {}),
   };
 }

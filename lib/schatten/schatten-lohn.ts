@@ -14,6 +14,8 @@ import { geldGebietWirktFuer, lohnGebietWirktFuer, lohnKlassenRelativFuer } from
 import { handgeldKlasseFuer, HANDGELD_ANTEIL as HANDGELD_ANTEIL_KLASSE } from "@/lib/contracts/handgeld";
 import { marktwertPerzentilListe } from "@/lib/contracts/handgeld-spielstand";
 import { alterVerlaufFuer, laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
+import { deckleAlterPreis } from "@/lib/contracts/alter-laufzeit";
+import { leistungsGehaltFaktorFuer } from "@/lib/contracts/leistungs-gehalt";
 import { normaleForderungNachKennung } from "@/lib/contracts/normale-forderung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildPlayerContractPreference } from "@/lib/market/contract-negotiation-preview";
@@ -65,7 +67,8 @@ function landLohnAus(gameState: GameState): LandLohn {
     return wert;
   };
   const forderung = (id: string) => {
-    const preis = alterVerlaufFuer(gameState, spielerVon.get(id))?.preis;
+    const verlauf = alterVerlaufFuer(gameState, spielerVon.get(id));
+    const preis = verlauf ? deckleAlterPreis(verlauf.preis, leistungsGehaltFaktorFuer(gameState, id)) : undefined;
     return preis ? Math.round(normale(id) * preis[(wunschVon(id) ?? 1) - 1]! * 100) / 100 : normale(id);
   };
   return {

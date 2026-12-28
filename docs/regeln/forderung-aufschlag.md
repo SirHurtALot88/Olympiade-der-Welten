@@ -58,14 +58,15 @@ Chris 28.12. wörtlich: „muss nicht unbedingt im laufenden Spiel ankommen. Ich
 
 - **Stempel** `leistungsGehaltRegel` (`OLY_LEISTUNGS_GEHALT`, Rückweg `alt`, Notbremse `alt-sofort`), **nur neu angelegte Spiele**. Unabhängig vom Oberschalter `OLY_VERHANDLUNG`.
 - Chris 28.12. 14:25 wörtlich: „und warum sollte es übheruapt paushcale aufschläge oder abschläge geben in der situation? hängt das nicht sehr stark vom spieler ab und der position in der er sich befindet sowohl im team als auch sportlich etc?“ Die erste Fassung (+30 % für die Besten nach Rang, Abschlag für alle anderen) ist damit entfallen.
-- **Persönliche Forderung** (`lib/contracts/leistungs-gehalt.ts`): Marktpreis als Basis, darauf nur die eigene Lage; samt Ausgleich höchstens ±30 %:
-  - Leistung: Punkte-Rang gegen Marktwert-Rang, dazu ein Zuschlag für das oberste Zehntel (−12 bis +18 %).
-  - Bedeutung: Abstand zum Ersatz in seinen stärksten Disziplinen (−8 bis +18 %); zählt nach einem Klubwechsel nicht mehr.
-  - Alternativen: zahlungsfähige Klubs mit Bedarf, verglichen innerhalb der Preisklasse (0 bis +6 %; −6 % erst, wenn keiner da ist).
+- **Persönliche Forderung** (`lib/contracts/leistungs-gehalt.ts`): Marktpreis als Basis, darauf nur die eigene Lage, höchstens ±30 %. Die ersten drei messen gegen Spieler derselben Preisklasse (Zehntel nach Marktwert), der Mittlere liegt bei null:
+  - Leistung: Saisonpunkte (−15 bis +15 %).
+  - Bedeutung: Abstand zum Ersatz in seinen stärksten Disziplinen (−15 bis +15 %); zählt nach einem Klubwechsel nicht mehr.
+  - Alternativen: überdurchschnittlich viele zahlungsfähige Klubs mit Bedarf (bis +5 %), keiner (−6 %).
   - Kaum gespielt: −5 % (nur unsere Ligen). Vertrag läuft mit der Saison aus: +5 %.
 - **Nicht doppelt:** Ego, Talent, Interessenten, Moral, Charakter und Teamfit stecken schon in der Verhandlung; Alter und Potenzial über die Laufzeit rechnet `alterLaufzeitRegel`.
 - **Aufstrebende Talente** (klares Potenzial, bis 27) bekommen nie weniger als den Marktpreis.
-- **Ausgleich:** eine Korrektur für alle gleich (nicht nach Rang), sodass die Forderungen der Welt in Summe gleich bleiben.
+- **Ausgleich:** eine Korrektur für alle gleich, höchstens ±2 %. Spieler ohne Bucheintrag: Faktor 1.
+- **Mit Alter und Laufzeit zusammen** höchstens +30 % über dem Marktpreis (`deckleAlterPreis`); der Abschlag bei langer Laufzeit bleibt voll.
 - **Fest je Saison:** gerechnet nur im Saisonabschluss (`aktualisiereLeistungsGehalt`), vor den neuen Auslandsverträgen. In Saison 1 gibt es noch nichts.
 - **Eine Rechenstelle:** `gehaltskurveFaktorFuer` (Mensch, KI, Ausland). Gespeichert: `seasonState.leistungsGehalt`, je Saison ersetzt. Die 2 bis 3 stärksten Gründe stehen als Satz im Verhandlungsfenster (`lageSatz`).
 - **L2** (Leistung bei Verlängerung) entfällt, solange die Regel gilt.

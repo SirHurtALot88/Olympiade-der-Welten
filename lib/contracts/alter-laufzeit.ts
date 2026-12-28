@@ -55,3 +55,12 @@ export function alterPreisJeLaufzeit(staerken: readonly number[]): number[] {
 export function laesstNach(staerken: readonly number[]): boolean {
   return staerken[0]! - (staerken[2] ?? staerken.at(-1)!) >= ALTER_LAUFZEIT.nachlaesstAb;
 }
+
+/** Lage (persoenliche Forderung) und Alter zusammen heben ein Saisongehalt hoechstens so weit ueber den Marktpreis; nach unten wirkt das Alter voll. */
+export const DECKEL_LAGE_UND_ALTER = 1.3;
+
+/** Der Preis je Laufzeit, nach oben so begrenzt, dass er mit dem Lage-Faktor den gemeinsamen Deckel nicht ueberschreitet. */
+export function deckleAlterPreis(preis: readonly number[], lageFaktor: number): number[] {
+  const hoechstens = Math.max(1, Math.floor((DECKEL_LAGE_UND_ALTER / Math.max(0.01, lageFaktor)) * 1000) / 1000);
+  return preis.map((a) => Math.min(a, hoechstens));
+}
