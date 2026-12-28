@@ -224,7 +224,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
           </div>
         )}
         {(e.merkmale?.alternativen?.length ?? 0) > 1 && (
-          <details open={e.unsicher.includes("seltenheit") || e.merkmale?.cardmarket?.qualitaet !== "eindeutig"}>
+          <details open>
             <summary>Andere Versionen dieser Karte bei Cardmarket ({e.merkmale!.alternativen!.length})</summary>
             <table className="tax-table">
               <thead>
