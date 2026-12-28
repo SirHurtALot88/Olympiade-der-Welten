@@ -1,5 +1,6 @@
 "use client";
 
+import { nachArenaBild } from "@/lib/foundation/arena-bild-vorrang";
 import { hoereZuschauen, leseZuschauen, schautZu, setzeZuschauen } from "@/lib/room/zuschauen";
 import { useEffect, useRef, useState } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
@@ -168,6 +169,8 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
       setSeasonOverviewSeasonId(nextSeasonId);
     }
 
+    // Die Listen zum neuen Stand holt die Seite erst, wenn das Arena-Bild steht.
+    await nachArenaBild();
     const seasonReloaders = seasonFeedReloadersRef.current;
     const marketReloaders = marketFeedReloadersRef.current;
     const refreshes: Array<Promise<unknown>> = [];

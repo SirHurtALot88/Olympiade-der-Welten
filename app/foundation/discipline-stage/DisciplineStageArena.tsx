@@ -157,6 +157,7 @@ import ArenaVollflaecheBuehne from "@/app/foundation/battle-arena/ArenaVollflaec
 import { ArenaLadebild } from "@/app/foundation/battle-arena/ArenaVorraum";
 import ArenaRegieleiste from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import ArenaBrueckeAnsicht from "@/app/foundation/battle-arena/ArenaBrueckeAnsicht";
+import { arenaBildSteht } from "@/lib/foundation/arena-bild-vorrang";
 import { ArenaVorlaufVorstellung } from "@/app/foundation/battle-arena/ArenaVorlaufVorstellung";
 import { SpielendeWeiterKnopf } from "@/app/foundation/battle-arena/ArenaSpielende";
 import { isBattleModeSave } from "@/lib/season/game-mode";
@@ -2974,6 +2975,10 @@ export default function DisciplineStageArena({
         : null,
     [battleSaveEcht, gameState, matchdayId, disciplineId, ownTeamId, preview],
   );
+  // Kein Motor-Spiel zu erwarten (nur Wertung bzw. alte Bühne): nicht auf ein Arena-Bild warten.
+  useEffect(() => {
+    if (previewState === "unavailable" || (previewState === "ready" && arenaVorlaufStatus !== "in_progress" && !battleArenaSpieltag)) arenaBildSteht();
+  }, [previewState, arenaVorlaufStatus, battleArenaSpieltag]);
   // ARENA-HUD „SPIELERLEBNIS“ (28.11.): Spieltag, Tabelle und gebuchte PP fuer das HUD ueber dem Motor.
   const battleArenaHudKontext = useMemo(() => {
     if (!battleArenaSpieltag) return null;
