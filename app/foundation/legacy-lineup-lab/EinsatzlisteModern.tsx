@@ -67,6 +67,7 @@ import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { DERBY_ANSAGE, derbyGegnerAm } from "@/lib/rivalries/derby";
 import { klickAuswahl, NICHTS_GEWAEHLT, type Auswahl, type AuswahlKlick } from "@/lib/lineups/einsatzliste-auswahl";
+import { KAPITAEN_ANZEIGE_TEXT, kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
 import { ARENA_EINSATZ_PUNKTE, arenaWertKurztext, type ArenaEinsatzStufe, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { baueEchteStaerke, type EchteStaerke } from "@/lib/lineups/echte-staerke";
 import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
@@ -1390,6 +1391,7 @@ export default function EinsatzlisteModern(props: Props) {
     const rollenAufschlag = arenaWert?.rolle?.aufschlag ?? vorschau?.projected.roleModifier ?? null;
     const glyphe = rollenAufschlag != null && id ? passungsGlyphe(rollenAufschlag) : null;
     const captainArena = arenaWert ? arenaWert.schritte.find((schritt) => schritt.art === "kapitaen")?.delta || null : null;
+    const captainText = kapitaenBonusText(context?.gameState ?? null, context?.matchday?.id ?? context?.matchdayId);
     const heuteVerletzt = Boolean(arenaWert?.verletzt);
     // Unter v2 hängt das Risiko am Platz (gezeigt = gebucht), sonst die platzunabhängige Projektion.
     const risiko =
@@ -1473,7 +1475,7 @@ export default function EinsatzlisteModern(props: Props) {
         >
           <span className="elm-slot__rolle">{rollenZeile(slot.key)}</span>
           {id && captains[slot.disciplineSide] === id ? (
-            <span className="elm-slot__cap" data-bc-tip={captainArena != null ? `Kapitän: +${f1(captainArena)} Stärke in der Arena${heuteVerletzt ? " (verletzt: aus der halben Stärke)" : ""}` : "Kapitän"}>
+            <span className="elm-slot__cap" data-bc-tip={captainArena != null ? `Kapitän: ${captainText ? `${captainText} Stärke` : "Bonus auf die Stärke"} in der Arena${heuteVerletzt ? " (verletzt: aus der halben Stärke)" : ""}` : "Kapitän"}>
               C
             </span>
           ) : null}
@@ -1565,9 +1567,9 @@ export default function EinsatzlisteModern(props: Props) {
                         ? ` ${vz(z.alle)} für alle, ${vz(z.traeger)} Farbbonus, ${vz(z.form)} Form${z.gegen ? `, ${vz(z.gegen)} Gegenfarbe` : ""}.`
                         : "";
                   return (
-                    <span key={b.id} className={`elm-bau__k ${ton}`} data-kachel={b.id} data-bc-tip={`${b.wort}: ${basis ? f1(b.wert) : vz(b.wert)}. ${b.satz}${zusatz}`}>
+                    <span key={b.id} className={`elm-bau__k ${ton}`} data-kachel={b.id} data-bc-tip={`${b.wort}: ${basis ? f1(b.wert) : b.anzeige ?? vz(b.wert)}. ${b.satz}${b.anzeige ? ` Hier ${vz(b.wert)} Punkte.` : ""}${zusatz}`}>
                       <small>{b.wort}</small>
-                      <b className="bc-t">{basis ? f0(b.wert) : vz(b.wert)}</b>
+                      <b className="bc-t">{basis ? f0(b.wert) : b.anzeige ?? vz(b.wert)}</b>
                     </span>
                   );
                 })}
@@ -2671,7 +2673,7 @@ export default function EinsatzlisteModern(props: Props) {
             </div>
             {captainEintraege.length > 0 ? (
               <div>
-                <span className="bc-gk" data-bc-tip={`Noch ${captainDraftRemaining} von ${captainSeasonLimit} Kapitänen in dieser Saison`}>Kapitän · {captainDraftRemaining} von {captainSeasonLimit} frei</span>
+                <span className="bc-gk" data-bc-tip={`Noch ${captainDraftRemaining} von ${captainSeasonLimit} Kapitänen in dieser Saison`}>Kapitän{captainEintraege.some((e) => captainInfo.get(e.activePlayerId)?.captainBonusText) ? ` ${KAPITAEN_ANZEIGE_TEXT}` : ""} · {captainDraftRemaining} von {captainSeasonLimit} frei</span>
                 <select
                   id={`elm-capwahl-${seite}`}
                   className="elm-capwahl"
@@ -2686,7 +2688,6 @@ export default function EinsatzlisteModern(props: Props) {
                     return (
                       <option key={entry.activePlayerId} value={entry.activePlayerId}>
                         {entry.name}
-                        {info?.estimatedCaptainBonus != null ? ` · +${f1(info.estimatedCaptainBonus)}` : ""}
                         {info?.moraleReward != null ? ` · ♥+${f1(info.moraleReward)}` : ""}
                       </option>
                     );

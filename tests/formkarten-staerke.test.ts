@@ -95,14 +95,15 @@ describe("Formkarten Staerke: Kapitaen je Disziplin gleich stark", () => {
       const sichtbar = kapitaenArenaAnzeigeFuer({ gameState: g, isCaptain: true, eignung: 50, disciplineId: d, matchdayId: "md-1" });
       expect(sichtbar).toBe(15);
     }
-    // Hockey bucht mehr als 30 %; die Zeile zeigt den gebuchten Wert (Chris 22.12.: ueberall dieselbe Zahl) und nennt die Teilung im Text.
+    // Hockey bucht mehr als 30 %; gezeigt wird trotzdem 30 %, ohne Ausgleichs-Posten (Chris 28.12.).
     const gebucht = zuschlag("neu", "hockey");
-    const wert = rechneArenaWert({ disciplineId: "hockey", basis: 50, kapitaen: gebucht, kapitaenAnzeige: 15, kapitaenGleich: true, disziplinName: "Hockey" });
+    const wert = rechneArenaWert({ disciplineId: "hockey", basis: 50, kapitaen: gebucht, kapitaenAnzeige: 15, kapitaenGleich: true });
     const zeile = wert.schritte.find((s) => s.art === "kapitaen")!;
-    expect(zeile.delta).toBe(gebucht);
-    const zahl = (n: number) => n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    expect(zeile.text).toBe(`15,0 Kapitän + ${zahl(gebucht - 15)} Ausgleich im Hockey`);
-    expect(wert.arenaWert).toBe(50 + gebucht);
+    expect(gebucht).toBeGreaterThan(15);
+    expect(zeile.delta).toBe(15);
+    expect(zeile.text).not.toContain("Ausgleich");
+    expect(wert.arenaWert).toBe(65);
+    expect(wert.formkanal).toBe(gebucht);
     // Alter Stempel: Anzeige = Buchung wie bisher.
     expect(kapitaenArenaAnzeigeFuer({ gameState: mitKapitaen("alt"), isCaptain: true, eignung: 50, disciplineId: "hockey", matchdayId: "md-1" })).toBe(zuschlag("alt", "hockey"));
   });

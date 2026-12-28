@@ -3,6 +3,7 @@
  * Reine Anzeige: hier wird nichts gerechnet, was nicht schon gerechnet ist. Die Bausteine einer Platzkarte sind die Schritte
  * aus `rechneArenaWert` (derselbe Wert, den die Karte vorher als „A …“ zeigte).
  */
+import { KAPITAEN_ANZEIGE_TEXT } from "@/lib/resolve/kapitaen-regel";
 import type { ArenaWertAufschluesselung, ArenaWertSchrittArt } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 
 export type BausteinId = "staerke" | "rolle" | "sonst" | ArenaWertSchrittArt;
@@ -15,11 +16,13 @@ export type PlatzBaustein = {
   wert: number;
   /** Ein Satz für den Hover. */
   satz: string;
+  /** Steht statt `wert` auf der Kachel (Kapitän: „+30 %“, in jeder Disziplin gleich). */
+  anzeige?: string;
 };
 
 /** Diese fünf stehen immer auf der Karte (auch mit 0); alle anderen Schritte nur, wenn sie etwas ändern. */
 const IMMER: ReadonlySet<BausteinId> = new Set<BausteinId>(["staerke", "rolle", "form", "moral", "formkarte"]);
-const WORT: Partial<Record<BausteinId, string>> = { formkarte: "Karten", verletzung: "Verletzt" };
+const WORT: Partial<Record<BausteinId, string>> = { formkarte: "Karten", verletzung: "Verletzt", kapitaen: "Kapitän" };
 /** Kleiner als das sieht man in einer Nachkommastelle nicht. */
 const SICHTBAR_AB = 0.05;
 /** Mehr Kacheln passen nicht in eine Reihe (Koordinator 22.12.). */
@@ -76,7 +79,13 @@ export function platzBausteine(a: ArenaWertAufschluesselung): PlatzBaustein[] {
   const alle: PlatzBaustein[] = [
     { id: "staerke", wort: "Stärke", wert: a.basis, satz: "Wie gut der Spieler die Disziplin grundsätzlich kann." },
     { id: "rolle", wort: "Rolle", wert: a.rolle?.aufschlag ?? 0, satz: a.rolle?.text ?? "Keine Rollenpassung für diesen Platz." },
-    ...a.schritte.map((s) => ({ id: s.art as BausteinId, wort: WORT[s.art] ?? s.label, wert: s.delta, satz: s.text })),
+    ...a.schritte.map((s) => ({
+      id: s.art as BausteinId,
+      wort: WORT[s.art] ?? s.label,
+      wert: s.delta,
+      satz: s.text,
+      ...(s.art === "kapitaen" && s.label.includes(KAPITAEN_ANZEIGE_TEXT) ? { anzeige: KAPITAEN_ANZEIGE_TEXT } : {}),
+    })),
   ];
   return hoechstensSechs(alle.filter((b) => IMMER.has(b.id) || Math.abs(b.wert) >= SICHTBAR_AB));
 }

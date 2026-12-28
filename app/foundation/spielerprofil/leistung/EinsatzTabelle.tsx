@@ -385,7 +385,7 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
       zeichen: (
         <span className="spl-zeichen">
           {z.kapitaen ? (
-            <Tipp inhalt={<HoverListe titel="Kapitän an diesem Spieltag" zeilen={z.zerlegung ? [{ name: "Im Wettkampfwert", wert: vz(z.zerlegung.kapitaen) }] : []} />}>
+            <Tipp inhalt={<HoverListe titel="Kapitän an diesem Spieltag" zeilen={[]} />}>
               <i className="spl-binde" aria-label="Kapitän">C</i>
             </Tipp>
           ) : null}

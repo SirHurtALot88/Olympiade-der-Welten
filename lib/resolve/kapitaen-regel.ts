@@ -110,12 +110,18 @@ export function kapitaenZuschlag(eignung: number | null | undefined, disciplineI
 }
 
 /**
- * SICHTBARER Captain-Bonus (Chris 18.12.: „sichtbar sollen immer die 30 % sein, was du im Hintergrund machst, damit es als 30 % wirkt, ist egal“).
- * Mit dem Stempel `formkartenStaerke` "neu" zeigen Dropdown, C-Abzeichen, Vorstellungs-Tafel und Wert-Aufschluesselung IMMER 30 % der Eignung.
- * Der Ausgleich je Disziplin (`kapitaen-arena-faktoren-gleich.json`) bleibt nur im Motor (`kapitaenZuschlag`); die Aufschluesselung
- * zeigt ihn als eigenen kleinen Posten, damit die Summe stimmt.
+ * SICHTBARER Captain-Bonus (Chris 18.12.: „sichtbar sollen immer die 30 % sein, was du im Hintergrund machst, damit es als 30 % wirkt, ist egal“;
+ * wiederholt 28.12.). Mit dem Stempel `formkartenStaerke` "neu" steht in JEDER Disziplin und an JEDER Stelle dasselbe: +30 % Stärke.
+ * Der Rechenwert je Disziplin (`kapitaen-arena-faktoren-gleich.json`, `kapitaenZuschlag`) bleibt allein im Motor und erscheint nirgends
+ * in der Oberfläche (Wächter `tests/einsatz-kapitaen-anzeige.test.ts`).
  */
 export const KAPITAEN_ANZEIGE_FAKTOR = 0.3;
+export const KAPITAEN_ANZEIGE_TEXT = `+${Math.round(KAPITAEN_ANZEIGE_FAKTOR * 100)} %`;
+
+/** Der eine Text zum Kapitäns-Bonus; `null`, wenn er in diesem Spielstand nicht als fester Anteil wirkt (Regel aus oder alte Kalibrierung). */
+export function kapitaenBonusText(gameState: KapitaenQuelle, matchdayId?: string | null): string | null {
+  return kapitaenArenaAktiv(gameState) && kapitaenGleichFuer(gameState, matchdayId) ? KAPITAEN_ANZEIGE_TEXT : null;
+}
 
 export function kapitaenAnzeigeZuschlag(eignung: number | null | undefined, disciplineId?: string | null, gleich = false): number {
   if (!gleich) return kapitaenZuschlag(eignung, disciplineId, gleich);

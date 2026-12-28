@@ -1,47 +1,71 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { kapitaenAnzeigeBonus, kapitaenArenaZuschlagFuer, rechneArenaWert } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
-import { kapitaenZuschlag } from "@/lib/resolve/kapitaen-regel";
+import faktorenGleich from "@/data/generated/kapitaen-arena-faktoren-gleich.json";
+import { kapitaenArenaAnzeigeFuer, kapitaenArenaZuschlagFuer, rechneArenaWert } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { platzBausteine } from "@/lib/lineups/einsatzliste-platzkarte";
+import { KAPITAEN_ANZEIGE_TEXT, kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
 
 /**
- * Chris 07.12.: Das Dropdown der Einsatzliste zeigte +32, nach der Wahl +47,4 (50 % von einem Wert, der den Captain schon enthielt), das C-Abzeichen
- * der Karte +16,7. Gezeigt = gebucht: Dropdown vor der Wahl, Dropdown nach der Wahl und Karten-Abzeichen lesen denselben Zuschlag aus der Eignung
- * OHNE den eigenen Captain-Zuschlag.
+ * Chris 16.12., 18.12. und 28.12.: Der Kapitäns-Bonus steht in JEDER Disziplin und an jeder Stelle gleich da („+30 %“). Der Rechenwert je
+ * Disziplin (`kapitaen-arena-faktoren-gleich.json`, 0,10 bis 0,50) bleibt im Motor. Zuletzt schlug er am 22.12. wieder durch, weil die
+ * Anzeige den gebuchten Wert las; diese Wächter halten beides fest.
  */
 const gs = (regel: "an" | "aus") =>
   ({
-    players: [{ id: "p1", disciplineRatings: { basketball: 94.8 } }],
-    seasonState: { seasonId: "s1", kapitaenRegel: { seasonId: "s1", regel, verletzung: "halb" }, injuryEvents: [] },
+    players: [{ id: "p1", disciplineRatings: { basketball: 80 } }],
+    seasonState: {
+      seasonId: "s1",
+      kapitaenRegel: { seasonId: "s1", regel, verletzung: "halb" },
+      formkartenStaerke: { seasonId: "s1", wechsel: [{ ab: null, format: "neu" }] },
+      injuryEvents: [],
+    },
   }) as unknown as GameState;
 
-const eingabe = (g: GameState) => ({ gameState: g, playerId: "p1", disciplineId: "basketball", teamId: "t1", matchdayId: "md1" });
+const disziplinen = Object.keys(faktorenGleich.jeDisziplin);
 
-describe("Einsatzliste: Captain-Anzeige = Buchung", () => {
-  it("Dropdown-Wert = Zuschlag der Buchung, egal ob gewaehlt", () => {
-    const g = gs("an");
-    const gebucht = kapitaenZuschlag(94.8, "basketball");
-    expect(gebucht).toBeGreaterThan(0);
-    expect(kapitaenAnzeigeBonus(eingabe(g))).toBe(gebucht);
-    // wiederholte Abfrage (Spieler jetzt gewaehlt) aendert nichts: keine Abhaengigkeit vom Captain-Zustand
-    expect(kapitaenAnzeigeBonus(eingabe(g))).toBe(gebucht);
+describe("Kapitän: die Anzeige ist in jeder Disziplin dieselbe", () => {
+  it("die Buchung unterscheidet sich je Disziplin, die Anzeige nicht", () => {
+    expect(disziplinen).toHaveLength(20);
+    const gebucht = new Set<number>();
+    for (const disciplineId of disziplinen) {
+      const eingabe = { gameState: gs("an"), isCaptain: true, eignung: 80, disciplineId, matchdayId: "md-1" };
+      const kapitaen = kapitaenArenaZuschlagFuer(eingabe);
+      const kapitaenAnzeige = kapitaenArenaAnzeigeFuer(eingabe);
+      gebucht.add(kapitaen);
+      const wert = rechneArenaWert({ disciplineId, basis: 80, kapitaen, kapitaenAnzeige, kapitaenGleich: true });
+      const schritt = wert.schritte.find((s) => s.art === "kapitaen")!;
+      expect(schritt.delta).toBe(24);
+      expect(schritt.label).toBe("Kapitän (+30 %)");
+      expect(schritt.text).toBe("+30 % auf die Stärke, in jeder Disziplin gleich");
+      expect(wert.arenaWert).toBe(104);
+      expect(wert.formkanal).toBe(kapitaen);
+      expect(platzBausteine(wert).find((b) => b.id === "kapitaen")?.anzeige).toBe("+30 %");
+    }
+    expect(gebucht.size).toBeGreaterThan(5);
   });
 
-  it("Karten-Abzeichen (Schritt kapitaen der Arena-Rechnung) = Dropdown", () => {
-    const g = gs("an");
-    const kapitaen = kapitaenArenaZuschlagFuer({ gameState: g, isCaptain: true, eignung: 94.8, disciplineId: "basketball" });
-    const wert = rechneArenaWert({ disciplineId: "basketball", basis: 94.8, kapitaen });
-    expect(wert.schritte.find((s) => s.art === "kapitaen")?.delta).toBe(kapitaenAnzeigeBonus(eingabe(g)));
+  it("Text für Auswahl, Abzeichen und Vorraum; ohne Regel keiner", () => {
+    expect(kapitaenBonusText(gs("an"), "md-1")).toBe(KAPITAEN_ANZEIGE_TEXT);
+    expect(kapitaenBonusText(gs("aus"), "md-1")).toBeNull();
   });
 
-  it("verletzter Captain: halbe Eignung wie in der Buchung", () => {
-    const g = gs("an");
-    (g.seasonState as any).injuryEvents = [{ matchdayId: "md1", teamId: "t1", playerId: "p1", result: "injured" }];
-    expect(kapitaenAnzeigeBonus(eingabe(g))).toBe(kapitaenArenaZuschlagFuer({ gameState: g, isCaptain: true, eignung: 94.8, disciplineId: "basketball", heuteVerletzt: true }));
-  });
-
-  it("Regel aus: keine Zahl", () => {
-    expect(kapitaenAnzeigeBonus(eingabe(gs("aus")))).toBeNull();
+  it("die Oberfläche liest nie den Rechenwert je Disziplin", () => {
+    const verboten = /kapitaenArenaZuschlagFuer|kapitaenZuschlag|kapitaenArenaFaktor|KAPITAEN_ARENA_FAKTOR|kapitaen-arena-faktoren/;
+    const dateien: string[] = [];
+    const lauf = (ordner: string) => {
+      for (const e of readdirSync(ordner, { withFileTypes: true })) {
+        const p = join(ordner, e.name);
+        if (e.isDirectory()) lauf(p);
+        else if (/\.tsx?$/.test(e.name)) dateien.push(p);
+      }
+    };
+    lauf(join(process.cwd(), "app"));
+    lauf(join(process.cwd(), "components"));
+    expect(dateien.length).toBeGreaterThan(100);
+    expect(dateien.filter((p) => verboten.test(readFileSync(p, "utf8")))).toEqual([]);
   });
 });
 
