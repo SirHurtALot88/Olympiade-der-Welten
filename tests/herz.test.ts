@@ -3,12 +3,16 @@ import { describe, expect, it, vi } from "vitest";
 import { meldeHeimkehrWuensche } from "@/lib/ereignisse/heimkehr-bericht";
 import { gehaltsNachlassVon } from "@/lib/contracts/gehalts-nachlass-spielstand";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { heimkehrIstNeu } from "@/lib/zeitung/bausteine-ereignisse";
 import { MENSCHEN_NACHRUESTBAR, MENSCHEN_TEILE } from "@/lib/resolve/menschen-regel";
 import { HERZ, heimkehrFuer, heimkehrMarke, herzVerzicht, herzZiehtZu, herzensklubVon } from "@/lib/wechsel/herz";
 import { spielerUrteil, type SpielerFakten } from "@/lib/wechsel/zwei-ja";
 
 // Das Alter kommt aus dem Lebenslauf; hier zählt nur die Zahl am Testspieler.
-vi.mock("@/lib/alter/lebenslauf", () => ({ alterVonSpieler: (gs: GameState, id: string) => (gs.players.find((p) => p.id === id) as { age?: number } | undefined)?.age ?? null }));
+vi.mock("@/lib/alter/lebenslauf", () => ({
+  alterVonSpieler: (gs: GameState, id: string) => (gs.players.find((p) => p.id === id) as { age?: number } | undefined)?.age ?? null,
+  lebenslaufFuerSpieler: (gs: GameState, id: string) => (gs.players.find((p) => p.id === id) as { lauf?: unknown } | undefined)?.lauf ?? null,
+}));
 
 const paar = (b: number, s: number) => ({ f: b / 2, b: b / 2, s, von: 1, weg: 5, log: [] });
 
@@ -27,6 +31,9 @@ function stand(o: { alter?: number; paare?: Record<string, ReturnType<typeof paa
   } as unknown as GameState;
 }
 const spieler = (gs: GameState) => gs.players[0] as Player;
+
+// Der Vertrags-Charakter wird aus vielen Werten gerechnet; hier setzt ihn der Testspieler direkt.
+vi.mock("@/lib/persoenlichkeit/vertrags-charakter", () => ({ vertragsCharakterVon: (p: { typ?: string }) => p.typ ?? "profi" }));
 
 describe("Herz: Teil und Heimkehr", () => {
   it("der Teilname steht bei den gebauten und in der Nachrüst-Liste", () => {
@@ -112,5 +119,47 @@ describe("Heimkehr im Postfach", () => {
   it("KI-Klubs bekommen nichts", () => {
     const gs = stand();
     expect(meldeHeimkehrWuensche(gs, 2, () => false)).toBe(gs);
+  });
+});
+
+describe("Nachbesserungen aus der Prüfung", () => {
+  const imAusland = (bisSaison: number) => ({ ...stand(), schattenWelt: { teams: [{ id: "FC Fern", spieler: [{ p: "p1", g: 1, e: bisSaison }] }] } }) as unknown as GameState;
+
+  it("wer im Ausland unter Vertrag steht, ist nicht ohne Klub", () => {
+    const lang = imAusland(9);
+    expect(meldeHeimkehrWuensche(lang, 2, () => true)).toBe(lang);
+    const text = meldeHeimkehrWuensche(imAusland(7), 2, () => true).seasonState.ereignisBuch!.eintraege[0]!.text!.join(" ");
+    expect(text).toContain("Vertrag bei FC Fern läuft aus");
+    expect(text).not.toContain("ohne Klub");
+  });
+
+  it("die Treue Seele gibt nur mit Bindung und ohne Wechselwunsch nach, Loyal und Harmonie zählen mit", () => {
+    const treu = (extra: Record<string, unknown> = {}, traits: string[] = []) => {
+      const gs = { ...stand({ rosters: [{ playerId: "p1", teamId: "A" }] }), ...extra } as unknown as GameState;
+      const p = { ...spieler(gs), traitsPositive: traits, typ: "treu" } as unknown as Player;
+      return herzVerzicht(gs, p, "A", true)?.anteil ?? null;
+    };
+    expect(treu()).toBe(HERZ.treueBleiben);
+    expect(treu({ playerMoraleState: [{ playerId: "p1", teamId: "A", contractIntent: "considering_exit" }] })).toBeNull();
+    const kalt = stand({ paare: { A: { ...paar(0, 5), b: -60 } } });
+    expect(herzVerzicht(kalt, { ...spieler(kalt), typ: "treu" } as unknown as Player, "A", true)).toBeNull();
+    expect(treu({ teamIdentities: [{ teamId: "A", harmony: 7, cooperation: 5 }] }, ["loyal"])).toBe(0.03);
+    expect(treu({ teamIdentities: [{ teamId: "A", harmony: 9, cooperation: 9 }] }, ["loyal"])).toBeNull();
+  });
+
+  it("nach der Wiedergeburt zählen weder alte Bindung noch alte Heimkehr", () => {
+    const leben2 = (gs: GameState) => ({ ...gs, players: [{ ...gs.players[0], lauf: { leben: 2, basisSaison: 3 } }] }) as unknown as GameState;
+    expect(herzensklubVon(leben2(stand()), "p1")).toBeNull();
+    const neu = leben2(stand({ paare: { A: { ...paar(80, 5), von: 3 } }, history: [{ playerId: "p1", heimkehr: true, seasonId: "season-2" }] }));
+    expect(heimkehrFuer(neu, "p1", "A")).toBeTruthy();
+  });
+
+  it("Heimkehr am Saisonende steht in der ersten Ausgabe der neuen Saison", () => {
+    const gs = stand();
+    const ende = { seasonId: "season-6", matchdayId: "md-2" } as never;
+    expect(heimkehrIstNeu(gs, ende, 1)).toBe(true);
+    expect(heimkehrIstNeu(gs, ende, 2)).toBe(false);
+    expect(heimkehrIstNeu(gs, { seasonId: "season-5", matchdayId: "md-2" } as never, 1)).toBe(false);
+    expect(heimkehrIstNeu(gs, { seasonId: "season-7", matchdayId: "md-2" } as never, 2)).toBe(true);
   });
 });

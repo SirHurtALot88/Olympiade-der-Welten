@@ -7,10 +7,13 @@
  * Gehaltsnachlasses (`gehalts-nachlass-spielstand.ts`, der größere der beiden zählt, nie die Summe). Gespeichert wird nur die Marke
  * `heimkehr` an der Buchung (einmal je Karriere). Teil `herz` der Spur Menschen, Rückweg `OLY_MENSCHEN_AUS=herz`.
  */
-import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
+import { loyalHarmonieAbzug } from "@/lib/contracts/loyal-harmonie-abzug";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { saisonNummer } from "@/lib/foundation/transfer-window-zuordnung";
 import { klubBuchVon, klubWert } from "@/lib/klub/klub-buch";
 import { vertragsCharakterVon } from "@/lib/persoenlichkeit/vertrags-charakter";
+import { wechselwunschAktiv } from "@/lib/morale/moral-verhalten";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 
 export const HERZ_TEIL = "herz";
@@ -27,7 +30,7 @@ export const HERZ = {
   bleibenAb: 70,
   /** Verzicht beim Gehalt: an der Schwelle `min`, bei Bindung 100 `max`. Ein Söldner gibt nur den Anteil `soeldner` davon. */
   verzicht: { min: 0.15, max: 0.25, soeldner: 0.4 },
-  /** Die Treue Seele bleibt billiger: so viel mindestens bei der Verlängerung. */
+  /** Die Treue Seele bleibt billiger: so viel mindestens bei der Verlängerung, Loyal- und Harmonie-Abzüge der Vorschau zählen mit. */
   treueBleiben: 0.08,
 } as const;
 
@@ -35,11 +38,18 @@ export function herzAktiv(gameState: GameState): boolean {
   return menschenTeilAktiv(gameState, HERZ_TEIL);
 }
 
+/** Erste Saison des laufenden Lebens: nach einer Wiedergeburt zählt nur, was seitdem war (sonst 0). */
+function lebensBeginn(gameState: GameState, playerId: string): number {
+  const lauf = lebenslaufFuerSpieler(gameState, playerId);
+  return lauf && lauf.leben > 1 ? lauf.basisSaison : 0;
+}
+
 /** Der Klub mit der höchsten Bindung unter denen mit genug Saisons; `null`, wenn keiner die Schwelle erreicht. */
 export function herzensklubVon(gameState: GameState, playerId: string): { teamId: string; bindung: number; saisons: number } | null {
   let beste: { teamId: string; bindung: number; saisons: number } | null = null;
+  const beginn = lebensBeginn(gameState, playerId);
   for (const [teamId, paar] of Object.entries(klubBuchVon(gameState)?.paare[playerId] ?? {})) {
-    if (paar.s < HERZ.saisonsAb) continue;
+    if (paar.s < HERZ.saisonsAb || (beginn > 0 && (paar.von ?? 0) < beginn)) continue;
     const bindung = klubWert(paar);
     if (bindung >= HERZ.bindungAb && (!beste || bindung > beste.bindung)) beste = { teamId, bindung, saisons: paar.s };
   }
@@ -47,7 +57,8 @@ export function herzensklubVon(gameState: GameState, playerId: string): { teamId
 }
 
 export function hatteHeimkehr(gameState: GameState, playerId: string): boolean {
-  return (gameState.transferHistory ?? []).some((e) => e.playerId === playerId && e.heimkehr === true);
+  const beginn = lebensBeginn(gameState, playerId);
+  return (gameState.transferHistory ?? []).some((e) => e.playerId === playerId && e.heimkehr === true && (saisonNummer(e.seasonId) ?? beginn) >= beginn);
 }
 
 /** Alt genug und `teamId` ist sein Herzensklub (gilt fürs Bleiben wie fürs Kommen). */
@@ -83,7 +94,17 @@ export function herzVerzicht(gameState: GameState, player: Player, teamId: strin
     const anteil = (v.min + ((heim.bindung - HERZ.bindungAb) / (100 - HERZ.bindungAb)) * (v.max - v.min)) * (typ === "soeldner" ? v.soeldner : 1);
     return { anteil: Math.round(anteil * 1000) / 1000, grund: "will noch einmal für seinen Klub auflaufen" };
   }
-  return verlaengerung && typ === "treu" ? { anteil: HERZ.treueBleiben, grund: "ist eine treue Seele" } : null;
+  return verlaengerung && typ === "treu" ? treueVerzicht(gameState, player, teamId) : null;
+}
+
+/** Die Treue Seele: nur bei positiver Bindung und ohne Wechselwunsch, und nur was die Vorschau nicht schon gibt. */
+function treueVerzicht(gameState: GameState, player: Player, teamId: string): HerzVerzicht | null {
+  if (klubWert(klubBuchVon(gameState)?.paare[player.id]?.[teamId]) <= 0) return null;
+  const absicht = (gameState.playerMoraleState ?? []).find((m) => m.playerId === player.id && m.teamId === teamId)?.contractIntent;
+  if (absicht === "considering_exit" || absicht === "refuses_extension" || wechselwunschAktiv(gameState, player.id, teamId)) return null;
+  const loyal = [...(player.traitsPositive ?? []), ...(player.traitsNegative ?? [])].some((t) => t.trim().toLowerCase() === "loyal");
+  const anteil = HERZ.treueBleiben - loyalHarmonieAbzug(loyal, gameState.teamIdentities?.find((i) => i.teamId === teamId));
+  return anteil > 0.0005 ? { anteil: Math.round(anteil * 1000) / 1000, grund: "ist eine treue Seele" } : null;
 }
 
 /** An jede Buchung eines Zugangs: die Marke „Heimkehr“, sonst nichts. `vorher` = Spielstand VOR dem Wechsel. */

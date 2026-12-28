@@ -33,6 +33,7 @@ import { mittelAttribute, streckeProfil } from "@/lib/alter/attribut-streckung";
 import { attributSkalaAktivFuer, attributSkalaFaktorFuer, gesamtwertAufAlteSkala, gesamtwertAufNeueSkala, schnittAufSpielSkala } from "@/lib/resolve/attribut-skala";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { getPotentialBand } from "@/lib/progression/player-potential-service";
+import { herzAktiv } from "@/lib/wechsel/herz";
 
 /** Alle Regler des Karriereendes an einer Stelle (Chris' Grundsatz: keine harten Deckel, nur Bremsen und Boosts). */
 export const KARRIERE_ZAHLEN = {
@@ -433,6 +434,8 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
   const buchNeu = { ...buch, wiedergeboren: true };
   const marktwertBuch = gameState.seasonState.marktwertBuch;
   const werte = marktwertBuch && ids.some((id) => id in marktwertBuch.werte) ? Object.fromEntries(Object.entries(marktwertBuch.werte).filter(([id]) => !idSet.has(id))) : null;
+  // HERZ: die Bindung des alten Lebens endet mit ihm, das neue sammelt eigene.
+  const klubBuch = herzAktiv(gameState) ? gameState.seasonState.klubBuch : null;
   const naechster = {
     ...gameState,
     players: gameState.players.map((p) => neuePlayers.get(p.id) ?? p),
@@ -441,6 +444,7 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
     seasonState: {
       ...gameState.seasonState,
       karriereBuch: buchNeu,
+      ...(klubBuch ? { klubBuch: { ...klubBuch, paare: Object.fromEntries(Object.entries(klubBuch.paare).filter(([id]) => !idSet.has(id))) } } : {}),
       // Verletzungen und Sperren des alten Lebens enden mit ihm.
       playerAvailabilityState: gameState.seasonState.playerAvailabilityState?.filter((v) => !idSet.has(v.playerId)),
       ...(werte && marktwertBuch ? { marktwertBuch: { ...marktwertBuch, werte } } : {}),

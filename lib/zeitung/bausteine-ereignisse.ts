@@ -11,6 +11,9 @@
  * Privat bleibt privat: aus dem Ereignisbuch nur die Antworten, die der Brief selbst als öffentlich beschreibt; Freunde nur
  * aus der bekannten Vorgeschichte; bei Sensation und Absturz nie der Rang nach Werten, nur eine grobe Stufe (Nebel).
  */
+import type { TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { saisonNummer, spieltagNummer } from "@/lib/foundation/transfer-window-zuordnung";
 import { ansageEintraege, ansageErgebnis } from "@/lib/ansage/ansage";
 import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
 import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
@@ -475,12 +478,22 @@ function k06AlterKlub({ lage, eigene }: Umfeld): Kandidat[] {
   return [];
 }
 
+/**
+ * Gehört die Buchung in die Ausgabe `nr`? Wer am Saisonende heimkehrt (Vorvertrag, Sommerfenster), ist noch mit alter Saison und letztem
+ * Spieltag gebucht: das steht in der ersten Ausgabe der neuen Saison.
+ */
+export function heimkehrIstNeu(gs: GameState, t: TransferHistoryEntry, nr: number): boolean {
+  if (t.seasonId === gs.season.id) return gs.season.matchdayIds.indexOf(t.matchdayId ?? "") + 1 === nr;
+  const vorsaison = (saisonNummer(gs.season.id) ?? 0) - 1;
+  return nr === 1 && saisonNummer(t.seasonId) === vorsaison && (spieltagNummer(t.matchdayId) ?? 0) >= gs.season.matchdayIds.length;
+}
+
 /** K14: Heimkehr zum Herzensklub (Teil `herz`, Marke an der Buchung). Nur Öffentliches: Klub und frühere Jahre. */
 function k14Heimkehr({ lage, eigene }: Umfeld): Kandidat[] {
   const gs = lage.saison.gameState;
   return (gs.transferHistory ?? []).flatMap((t): Kandidat[] => {
-    if (!t.heimkehr || !t.toTeamId || t.seasonId !== gs.season.id || !eigene(t.toTeamId) || !lage.saison.klubs.has(t.toTeamId)) return [];
-    if (gs.season.matchdayIds.indexOf(t.matchdayId ?? "") + 1 !== lage.nr) return [];
+    if (!t.heimkehr || !t.toTeamId || !eigene(t.toTeamId) || !lage.saison.klubs.has(t.toTeamId)) return [];
+    if (!heimkehrIstNeu(gs, t, lage.nr)) return [];
     const P = lage.saison.spieler(t.playerId);
     if (!P) return [];
     const K = klub(lage, t.toTeamId);

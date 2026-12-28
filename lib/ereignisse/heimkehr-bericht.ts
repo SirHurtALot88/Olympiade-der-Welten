@@ -6,6 +6,7 @@ import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { aktuelleSaisonId, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { klubBuchVon } from "@/lib/klub/klub-buch";
+import { auslandVertragVon, vereinsName } from "@/lib/market/ausland-direktkauf";
 import { pronomen } from "@/lib/text/pronomen";
 import { heimkehrFuer, herzAktiv, herzensklubVon } from "@/lib/wechsel/herz";
 
@@ -22,6 +23,9 @@ export function meldeHeimkehrWuensche(gameState: GameState, spieltag: number, is
     if (!klub || vorhanden.has(id)) continue;
     const eintrag = kader.get(playerId);
     if (eintrag && eintrag.contractLength > 1) continue;
+    // Im Ausland unter Vertrag ist nicht „ohne Klub“: erst im letzten Jahr meldet er sich, mit dem Klubnamen.
+    const ausland = eintrag ? null : auslandVertragVon(gameState, playerId);
+    if (ausland && ausland.restSaisons > 1) continue;
     const team = gameState.teams.find((t) => t.teamId === klub.teamId);
     if (!team || !istMensch(team) || !heimkehrFuer(gameState, playerId, klub.teamId)) continue;
     const player = gameState.players.find((p) => p.id === playerId);
@@ -47,7 +51,9 @@ export function meldeHeimkehrWuensche(gameState: GameState, spieltag: number, is
       text: [
         eintrag
           ? `${pr.sein("")} Vertrag läuft aus, und ${pr.er} hat eure Jahre nicht vergessen. ${pr.Er} käme gern zurück und würde dafür beim Gehalt nachgeben.`
-          : `${pr.Er} ist ohne Klub und hat eure Jahre nicht vergessen. ${pr.Er} käme gern zurück und würde dafür beim Gehalt nachgeben.`,
+          : ausland
+            ? `${pr.sein("")} Vertrag bei ${vereinsName(gameState, ausland.klub.id)} läuft aus, und ${pr.er} hat eure Jahre nicht vergessen. ${pr.Er} käme gern zurück und würde dafür beim Gehalt nachgeben.`
+            : `${pr.Er} ist ohne Klub und hat eure Jahre nicht vergessen. ${pr.Er} käme gern zurück und würde dafür beim Gehalt nachgeben.`,
       ],
     });
   }
