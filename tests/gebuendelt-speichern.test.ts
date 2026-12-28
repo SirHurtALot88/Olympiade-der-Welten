@@ -8,7 +8,7 @@ import { BUENDEL_MS, gebuendelteAtempause, gebuendeltSpeichern, istGebuendelt, i
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
 import { resetDatabaseForTests } from "@/lib/persistence/sqlite";
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { GameState, LineupDraft } from "@/lib/data/olyDataTypes";
 
 let saveId: string;
 const ausDerDb = () => createSaveRepository().getSaveById(saveId)!.gameState;
@@ -61,6 +61,37 @@ describe("gebündelt speichern", () => {
     uhr.mockRestore();
     expect(ausDerDb().appliedEventIds).toEqual(expect.arrayContaining(["ki-1", "mensch-1", "ki-2"]));
     expect(istGebuendelt()).toBe(false);
+  });
+
+  it("behält Aufstellung und Training, die ein Mensch mitten in der Runde speichert", async () => {
+    const uhr = vi.spyOn(Date, "now");
+    let jetzt = 2_000_000;
+    uhr.mockImplementation(() => jetzt);
+    const aufstellung = { lineupId: "mensch-aufstellung", teamId: "M-M", entries: [] } as unknown as LineupDraft;
+    const spielerId = ausDerDb().players[0]!.id;
+    await gebuendeltSpeichern(saveId, async () => {
+      schreibe("ki-vorher");
+      jetzt += BUENDEL_MS;
+      fremdeAnfrage = () => {
+        const save = createSaveRepository().getSaveById(saveId)!;
+        createSaveRepository().saveGameState({
+          saveId,
+          gameState: {
+            ...save.gameState,
+            saveVersion: (save.gameState.saveVersion ?? 0) + 1,
+            players: save.gameState.players.map((p) => (p.id === spielerId ? { ...p, trainingMode: "hart" as const } : p)),
+            seasonState: { ...save.gameState.seasonState, lineupDrafts: [...(save.gameState.seasonState.lineupDrafts ?? []), aufstellung] },
+          },
+        });
+      };
+      await gebuendelteAtempause(andereKommenDran);
+      schreibe("ki-nachher");
+    });
+    uhr.mockRestore();
+    const danach = ausDerDb();
+    expect(danach.appliedEventIds).toEqual(expect.arrayContaining(["ki-vorher", "ki-nachher"]));
+    expect(danach.seasonState.lineupDrafts?.map((d) => d.lineupId)).toContain("mensch-aufstellung");
+    expect(danach.players.find((p) => p.id === spielerId)?.trainingMode).toBe("hart");
   });
 
   it("überschreibt nichts, wenn jemand außerhalb einer Atempause gespeichert hat", async () => {
