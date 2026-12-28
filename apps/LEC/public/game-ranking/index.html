@@ -1261,6 +1261,34 @@ function renderEmpf(){compute();const F=state.empf;if(DB&&!state.fcEnt&&!state.f
     <td>${fitCell(g)}</td><td class="n">${p!=null?f0(p)+' %':'–'}<div class="small">${g.steam?fi(nrev(g.steam)):''}</div></td>${F.mk.length+F.tags.length?`<td class="c">${treffer(g,F)}</td>`:''}${SERVER?`<td class="n">${keyZelle(g)}</td>`:''}<td><div class="tags">${warumHtml(g,F)}</div></td></tr>`;}).join('')||'<tr><td colspan="6" class="small">Kein Spiel passt zu dieser Auswahl.</td></tr>'}
   </tbody></table></div>`}${mehrKnopf('empf',F.n,list.length)}`;state.sichtbar=list.slice(0,F.n);}
 
+/* ---------- Heute Abend (Chris 28.12.2026): ein klarer Vorschlag mit Begründung statt langer Listen ----------
+   Aus den eigenen Spielen, die du noch nicht gewertet hast. Solo zählt „Passt zu Chris“, mit Ramona oder Franky der Koop-Wert (Online-Koop).
+   Dazu: nie gestartet +5, vor kurzem ein „Top“-Abend damit +8 (weiterspielen), „Raus“ oder verworfen fliegt raus, in den letzten 14 Tagen gespielt −10. */
+state.heute={wer:'ramona',runde:0};
+function heuteListe(wer){const A=state.ab.liste||[],heute=Date.now(),tage=d=>d?(heute-new Date(d+'T12:00:00').getTime())/864e5:999;
+  let pool=aktiv().filter(g=>prov(g)&&!g.doppelt);if(wer!=='allein')pool=pool.filter(g=>g.koop&&g.koop.modus==='online');
+  const out=[];for(const g of pool){const ab=A.filter(e=>cwNorm(e.spiel)===cwNorm(g.name));if(ab.some(e=>e.urteil==='raus'||e.status==='verworfen'))continue;
+    const f=fit(g);if(f.chat&&f.chat.d<=-25)continue;const p=pct(g.steam);if(p!=null&&nrev(g.steam)>=20&&p<D.profil.fit.steamSchwelle&&wer==='allein')continue;
+    let v=wer==='allein'?f.v:koopTipp(g);const gruende=[];
+    if(wer==='allein')gruende.push(`Passt zu Chris ${f.v}`);else gruende.push(`Koop-Wert ${koopTipp(g)} (${CFG.meta.koopPartner} ${ramonaFit(g).v}, du ${chrisKoopFit(g).v})`);
+    const m=bibMin(g.steam&&g.steam.appid);if(m!=null&&m<6){v+=5;gruende.push('noch nie gestartet');}else if(m!=null&&m>=6)gruende.push(`${bibZeit(g)}`);
+    const top=ab.find(e=>e.urteil==='top'&&tage(e.datum)<=21);if(top){v+=8;gruende.push('der letzte Abend damit war Top');}
+    if(ab.some(e=>e.status==='gespielt'&&tage(e.datum)<=14&&!top)){v-=10;}
+    if(wer!=='allein'&&g.steam&&g.steam.appid){const o=(state.fcObjs||[]).find(x=>x.fc.appid===Number(g.steam.appid));if(o&&o.fc.controller==='voll')gruende.push('volle Controller-Unterstützung');}
+    for(const x of f.plus.slice(0,2))gruende.push(x.name);for(const x of (f.chat?f.chat.plus:[]).slice(0,1))gruende.push(x);
+    out.push({g,v,gruende,warn:[...(f.chat?f.chat.minus:[]),...f.minus.slice(0,2).map(x=>x.name)]});}
+  return out.sort((a,b)=>b.v-a.v);}
+function heuteKarte(){const H=state.heute,l=heuteListe(H.wer),n=Math.min(l.length,5),x=n?l[H.runde%n]:null;
+  const wahl=[['ramona',CFG.meta.koopPartner],['franky','Franky'],['allein','Allein']];
+  return `<div class="card"><h2>Heute Abend</h2><div class="chips" style="margin:6px 0"><span class="l">Mit wem</span>${wahl.map(([k,t])=>`<button class="chip" aria-pressed="${H.wer===k}" data-act="hwer" data-v="${k}">${esc(t)}</button>`).join('')}</div>
+    ${x?`<div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap"><div class="mcv" style="width:230px">${coverHtml(x.g,false)}</div><div style="flex:1;min-width:260px"><div class="small" style="letter-spacing:1px;text-transform:uppercase">Mein Vorschlag</div>
+      <h2 style="margin:2px 0">${esc(gname(x.g))}</h2><p class="sub" style="margin:4px 0">Weil: ${esc(x.gruende.join(' · '))}.</p>${x.warn.length?`<p class="small" style="color:var(--red);margin:4px 0">Dagegen: ${esc(x.warn.join(' · '))}</p>`:''}
+      <div class="acts"><button class="btn sm pri" data-act="habend" data-id="${esc(x.g.id)}">Abend planen</button><button class="btn sm" data-act="hnext">Anderer Vorschlag</button><button class="btn sm" data-act="open" data-id="${esc(x.g.id)}">Spiel ansehen</button><span class="small">${H.runde%n+1} von ${n}</span></div></div></div>`
+    :`<p class="sub">Für diese Auswahl finde ich nichts Passendes${H.wer!=='allein'?' (es zählen eigene Spiele mit Online-Koop, die du noch nicht gewertet hast)':''}. Schau unter „Koop“ nach neuen Kandidaten.</p>`}</div>`;}
+function heuteAktion(a,el){const H=state.heute;
+  if(a==='hwer'){H.wer=el.dataset.v;H.runde=0;render();}
+  else if(a==='hnext'){H.runde++;render();}
+  else if(a==='habend'){const g=game(el.dataset.id);if(!g)return;state.ab.neu=Object.assign(state.ab.neu,{spiel:g.name,fuer:H.wer,datum:'',figur:'',dauer:'',vorb:''});state.tab='abend';render();window.scrollTo(0,0);}}
 /* ---------- Spieleabend (Chris 28.12.2026) ----------
    Geplante und gespielte Abende mit Ramona, Franky oder allein (abende/<id>): Vorbereitung als Checkliste (Figur, Dauer, was auf Ramonas Konto
    passieren muss) und das Ergebnis danach (Top, Ok, Raus). Das Urteil geht als Chat-Wissen ins Ranking (Passt zu Chris, Koop-Wert, Nachtlauf),
@@ -1804,7 +1832,7 @@ async function sugPick(appid,name){$('#nName').value=name;$('#nSteam').value='ht
 /* ============================ ALS NÄCHSTES ============================ */
 /* Chris 18.12.: „Was spiele ich jetzt?“ Drei Karten aus der eigenen, noch nicht gespielten Liste, nach Zweck gefiltert.
    „Andere zeigen“ geht durch die besten acht. Rein lesend, keine Wertung berührt. */
-function renderNext(){compute();const N=state.next=state.next||{zweck:'solo',runde:0};
+function renderNext(){compute();if(SERVER&&!state.ab.liste&&!state.ab.laedt)abLaden();const N=state.next=state.next||{zweck:'solo',runde:0};
   let pool=aktiv().filter(g=>prov(g)&&!g.doppelt);
   if(N.zweck==='koop')pool=pool.filter(g=>g.koop&&g.koop.modus==='online');
   pool=pool.map(g=>({g,f:fit(g),p:pct(g.steam)})).filter(x=>x.p==null||x.p>=D.profil.fit.steamSchwelle||N.zweck==='koop')
@@ -1817,7 +1845,7 @@ function renderNext(){compute();const N=state.next=state.next||{zweck:'solo',run
     <div class="small">${esc((SUBS[subOf(g)]||{}).name||"")}${x.p!=null?` · Steam ${f0(x.p)} %`:''}${bibZeit(g)?' · '+esc(bibZeit(g)):''}</div>
     <div style="margin:8px 0">${fitCell(g)}</div>
     <div class="tags">${warumHtml(g,{})}</div></div>`;};
-  $('#main').innerHTML=`<div class="card"><h2>Was spiele ich als Nächstes?</h2>
+  $('#main').innerHTML=`${SERVER?heuteKarte()+'<div class="mt"></div>':''}<div class="card"><h2>Was spiele ich als Nächstes?</h2>
     <p class="sub">Drei Vorschläge aus deinen Spielen, die du noch nicht gewertet hast, sortiert nach „Passt zu Chris“. Steam unter ${D.profil.fit.steamSchwelle} % fällt raus (außer im Koop).</p>
     ${chips('nZweck','Zweck',[['solo','Solo'],['koop','Online-Koop (mit Ramona oder Franky)']],N.zweck,'nzweck')}
     <div class="acts"><button class="btn sm" data-act="nandere">Andere zeigen</button><span class="small">${n} Kandidaten in der engeren Wahl</span></div></div>
@@ -1879,7 +1907,8 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
   else if(a==='fmehr'){state[el.dataset.ns].n+=40;render();}
   else if(a==='fcneu')fcLaden(true);
   else if(a==='bibneu')bibNeu();
-  else if(a.slice(0,2)==='ab'&&a!=='abc')abAktion(a,el);
+  else if(a.slice(0,2)==='ab')abAktion(a,el);
+  else if(a==='hwer'||a==='hnext'||a==='habend')heuteAktion(a,el);
   else if(a==='fcsteam'){const i=$('#fcSteam');D.profil.steamId=i?i.value.trim():'';persistProfil();state.fcDaten=null;state.fc.wunsch=!!D.profil.steamId;if(state.fc.wunsch)state.fc.zeit='alle';fcLaden(true);}
   else if(a==='fcablehnen'){state.fcAblehnen=Number(v);state.fcAblehnenText='';state.fcWahl=null;render();const i=$('#fcGrund');if(i)i.focus();}
   else if(a==='fcablehnweg'){state.fcAblehnen=null;render();}
