@@ -37,3 +37,12 @@ Auf `neu` stehen jetzt (Code-Vorgabe **und** compose-Standard, Rückweg je Schal
 - **Noch nicht an (nicht auf main):** `transferWechsel` (#2562), `transferImmer` (#2600), `kiVormerken` (#2604), `kaeuferVerfuegbarkeit` (#2573), `gehaltsModell` (#2598, Draft), Spielervermittler (#2601), Markt-Monitor (#2608), Ruf (#2566). Sie bekommen den Standard `neu`, wenn sie gemergt sind.
 - Eine nicht leere Zeile in `deploy/hetzner/.env` auf dem Server überstimmt den compose-Standard.
 - **KB1b Verfügbarkeit, Ersatz-Deckel, Gelegenheitskauf, Abgabedruck** (19.12.): `docs/regeln/kaeufer-gebot.md` (Teil KB1b), Unterstempel `kaeuferVerfuegbarkeit` (Standard neu seit 19.12.), Rückweg `OLY_KAEUFER_VERFUEGBARKEIT=alt`.
+
+## Obergrenze der Forderung (28.12., Stempel `forderungsGrenze`, Rückweg `OLY_FORDERUNGS_GRENZE=alt`)
+
+Chris 28.12. wörtlich: „Und ja, die KI soll nicht über das Zweifache verlangen. Bei teuren Spielern ist ja das 1,6-fache schon super viel. Und guck mal, wenn jemand 50 Millionen kostet und ich soll 80 zahlen, das ist sehr unwahrscheinlich, aber kann schon passieren. Aber wenn jemand 50 kostet und ich soll, nicht 120 zahlen, will ich das eher nicht machen.“
+
+- Eine KI (Ligaklub, Auslandsklub, delegiertes Team) verlangt und gegenfordert mit allen Zuschlägen zusammen nie mehr als 2 × Marktwert; ab 25 C gleitet die Grenze herunter, ab 50 C sind es 1,6 × (`lib/market/forderungs-obergrenze.ts`). Das ist ausdrücklich eine harte Grenze.
+- Leistungsträger: der Aufschlag folgt jetzt auch dem Vertrag (letztes Jahr rund 1,9 ×, Winter rund 1,6 ×).
+- Ausnahmen: Wunschpreis und Gegenforderung eines Menschen; Ausstiegsklausel und Rückkaufrecht (vertraglich vereinbarte Beträge, keine Forderung).
+- Wann es greift: neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten gewerteten Spieltag.

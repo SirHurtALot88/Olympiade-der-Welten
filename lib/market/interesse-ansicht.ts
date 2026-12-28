@@ -3,6 +3,8 @@
  * Zurück kommen Klubs, Stufen, Sätze und die eigenen Beträge, nie Höchstpreise oder Kassen anderer.
  * Forderung = Verkaufswert heute × (1 + Aufschlag), dieselbe Rechnung, mit der eine KI verkauft (`interessePreisFuer`).
  */
+import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
+import { kiEntscheidetAbgabe } from "@/lib/market/erwarteter-kader";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { interessePreisFuer, interesseZahlen, verkaufswertHeute, type InteresseKlub, type InteresseLage } from "@/lib/market/interesse";
@@ -69,7 +71,8 @@ export function interesseAnsichtFuer(gameState: GameState, teamId: string, playe
     name: spieler.name,
     ihn: pronomen(spieler).ihn,
     marktwert,
-    forderung: verkaufswert == null ? null : (wunschpreis ?? r2(verkaufswert * (1 + aufschlag.gesamt))),
+    // FORDERUNGS_GRENZE (Chris 28.12.): gezeigt = gebucht, eine KI verlangt nie mehr als die Obergrenze.
+    forderung: verkaufswert == null ? null : (wunschpreis ?? (kiEntscheidetAbgabe(gameState, teamId) ? begrenzeForderung(gameState, r2(verkaufswert * (1 + aufschlag.gesamt)), marktwert) : r2(verkaufswert * (1 + aufschlag.gesamt)))),
     zeilen,
     wunschpreis,
     klubs: lage.klubs,
