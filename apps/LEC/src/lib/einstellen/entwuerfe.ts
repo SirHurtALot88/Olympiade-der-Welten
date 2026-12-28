@@ -15,6 +15,9 @@ import { BillbeeClient } from "../billbee/client";
 import { loadBillbeeConfig } from "../billbee/credentials";
 import type { CardCondition } from "../market/condition";
 import { STANDARD_BESCHREIBUNG_HTML } from "./beschreibung";
+import { verknuepfbar } from "./verknuepfen";
+
+export { verknuepfbar };
 
 /**
  * Entwürfe für neue eBay-Angebote (Chris 27.12.2026). Ablauf: Claude legt Entwürfe an (Status „entwurf“) → Chris ändert und löst den
@@ -175,16 +178,6 @@ export interface Aenderung {
   verknuepfArtikelId?: string | null;
   /** Titel aus den Feldern neu bauen. */
   titelNeu?: boolean;
-}
-
-/**
- * Verknüpfen mit einem alten Artikel nur, wenn er bei eBay AKTIV ist (Chris 28.12.2026: „Nie verknüpfen, neu anlegen“).
- * Inaktive Billbee-Artikel lassen sich per API nicht wieder aktiv setzen (PATCH erlaubt IsDeactivated nicht); eine
- * Verknüpfung über deren SKU hinge an einem deaktivierten Artikel. Solche Karten werden ein neuer, eigener Artikel.
- */
-export function verknuepfbar(schonDaJson: string | null | undefined, articleId: string | null | undefined): boolean {
-  if (!articleId) return false;
-  return json<{ id?: string; ebayAktiv?: boolean }[]>(schonDaJson ?? null, []).some((a) => a.id === articleId && a.ebayAktiv === true);
 }
 
 /** Entwurf ändern (nur offene). Setzt den Prüfstand zurück: nach jeder Änderung muss neu geprüft werden. */
