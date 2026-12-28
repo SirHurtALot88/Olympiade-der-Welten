@@ -116,3 +116,11 @@ describe("Karte über den Namen finden (Code unbekannt)", () => {
     expect(s.soll!.find((m) => m.name === "Kartennummer")!.werte).toEqual(["SDP-G001"]);
   });
 });
+
+describe("Fragezeichen-Werte", () => {
+  it("setzt keinen Angriff -1", () => {
+    const k: KatalogLeicht = { namen: new Map([["RA05-EN033", { en: "Slifer", de: "Slifer der Himmelsdrache" }]]), details: new Map([["RA05-EN033", { set: "x", kartentyp: "Effect Monster", attribut: "DIVINE", monstertyp: "Divine-Beast", stufe: 10, atk: -1, def: -1 }]]) };
+    const s = sollMerkmale({ titel: "Yu-Gi-Oh! RA05-DE033 Slifer der Himmelsdrache Ultra Rare NM 1st", ist: [], referenz, katalog: k });
+    expect(s.soll!.find((m) => m.name === "Angriffsschaden/Stärke")).toBeUndefined();
+  });
+});

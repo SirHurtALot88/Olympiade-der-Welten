@@ -159,13 +159,13 @@ function namensIndex(namen: Map<string, CodeName>): Map<string, string[]> {
  * Ersatzweg für Codes, die YGOPRODeck nicht kennt (Sonderauflagen wie DESE1, alte G-Codes, neue Sets): die Karte über den NAMEN im Titel finden.
  * Nur wenn der Name genau EINE Karte trifft und der Set-Kürzel des Titel-Codes zu einem Set dieser Karte passt oder der Code eine Sonderauflage ist.
  */
-export function kartePerName(katalog: KatalogLeicht, name: string, code: string): { namen: CodeName; details: KartenDetails } | null {
+export function kartePerName(katalog: KatalogLeicht, name: string, code: string, ohnePrefix = false): { namen: CodeName; details: KartenDetails } | null {
   const codes = namensIndex(katalog.namen).get(nameKey(name));
   if (!codes?.length) return null;
   const karten = new Set(codes.map((c) => katalog.namen.get(c)!.en));
   if (karten.size !== 1) return null;
   const prefix = code.split("-")[0];
-  const passt = codes.some((c) => c.split("-")[0] === prefix) || /-(?:DE|EN)?(?:SE|SP|PP)\d+$/.test(code);
+  const passt = ohnePrefix || codes.some((c) => c.split("-")[0] === prefix) || /-(?:DE|EN)?(?:SE|SP|PP)\d+$/.test(code);
   if (!passt) return null;
   const c0 = codes.find((c) => katalog.details.has(c));
   if (!c0) return null;
@@ -182,8 +182,13 @@ export interface Soll {
 export const istPokemon = (titel: string) => /^\s*(\d+x\s+)?Pok[eé]mon/i.test(titel);
 
 /** Soll-Merkmale eines vorhandenen Angebots. `referenz` = Merkmale des Referenz-Angebots (Namen und konstante Werte). */
-export function sollMerkmale(p: { titel: string; ist: Merkmal[]; referenz: Merkmal[]; katalog: KatalogLeicht }): Soll {
-  const { titel, ist, referenz, katalog } = p;
+/** Von Hand am Foto geprüfte Angabe zu EINEM Angebot (Kartenname laut Karte). Der Katalog muss sie bestätigen: sonst bleibt die Karte unklar. */
+export interface FotoAngabe {
+  name: string;
+}
+
+export function sollMerkmale(p: { titel: string; ist: Merkmal[]; referenz: Merkmal[]; katalog: KatalogLeicht; foto?: FotoAngabe }): Soll {
+  const { titel, ist, referenz, katalog, foto } = p;
   if (istPokemon(titel)) return { status: "nur_ursprung", soll: mitUrsprungsland(ist) };
   if (!kategoriePfadFuerTitel(titel)) return { status: "ausgelassen", grund: "keine Karte" };
   const code = CODE.exec(titel)?.[1]?.toUpperCase();
@@ -192,15 +197,23 @@ export function sollMerkmale(p: { titel: string; ist: Merkmal[]; referenz: Merkm
   let namen = katalog.namen.get(en);
   let details = katalog.details.get(en) ?? null;
   let perName = false;
-  const nameImTitel = titel.replace(/^\s*\d+x\s+/i, "").replace(/Yu-?Gi-?Oh!?/i, "").replace(code, "").replace(/^\s*z\.B\.\s*/i, "").trim();
+  const nameImTitel = foto?.name ?? titel.replace(/^\s*\d+x\s+/i, "").replace(/Yu-?Gi-?Oh!?/i, "").replace(code, "").replace(/^\s*z\.B\.\s*/i, "").trim();
   if (!namen || !details) {
     const selt0 = rarityFromTitle(titel);
-    const n0 = selt0 ? nameAusTitel(titel, code, selt0) : null;
-    const k = n0 ? kartePerName(katalog, n0, code) : null;
+    const n0 = foto?.name ?? (selt0 ? nameAusTitel(titel, code, selt0) : null);
+    const k = n0 ? kartePerName(katalog, n0, code, !!foto) : null;
     if (!k) return { status: "unklar", grund: !namen ? `Code ${code} nicht in YGOPRODeck` : `Keine Kartendaten zu ${code}` };
     namen = k.namen;
     details = k.details;
     perName = true;
+  }
+  if (!perName && titleNameMismatch(nameImTitel, namen)) {
+    const k = foto ? kartePerName(katalog, foto.name, code, true) : null;
+    if (k) {
+      namen = k.namen;
+      details = k.details;
+      perName = true;
+    }
   }
   if (!perName && titleNameMismatch(nameImTitel, namen)) return { status: "unklar", grund: `Name im Titel passt nicht zum Code (Katalog: ${namen.de ?? namen.en})` };
   // Fehlt die Seltenheit im Titel, bleibt die vorhandene des Angebots; fehlt auch die, bleibt das Merkmal leer. Ohne „1st“ im Titel gilt unlimitiert.
@@ -208,9 +221,11 @@ export function sollMerkmale(p: { titel: string; ist: Merkmal[]; referenz: Merkm
   const seltenheit = titelSelt ?? ist.find((x) => /^seltenheit$/i.test(x.name))?.werte[0] ?? null;
   const auflage = auflageAusTitel(titel) ?? "Unlimited";
   const englisch = /-EN|-E\d/.test(code);
-  const name = englisch ? namen.en : namen.de ?? (titelSelt ? nameAusTitel(titel, code, titelSelt) : null);
+  const name = englisch ? namen.en : namen.de ?? foto?.name ?? (titelSelt ? nameAusTitel(titel, code, titelSelt) : null);
   if (!name) return { status: "unklar", grund: "Deutscher Kartenname weder im Katalog noch im Titel erkennbar" };
-  const m = artikelmerkmale({ code, name, seltenheit, zustand: conditionOf(titel), auflage, details });
+  // YGOPRODeck führt „?“-Werte (Ra, Slifer, Obelisk) als -1: das ist kein Angriffswert und bleibt leer.
+  const d2 = { ...details, atk: details.atk != null && details.atk >= 0 ? details.atk : null, def: details.def != null && details.def >= 0 ? details.def : null };
+  const m = artikelmerkmale({ code, name, seltenheit, zustand: conditionOf(titel), auflage, details: d2 });
   const { gesetzt } = merkmaleFuerAngebot({ merkmale: referenz }, m);
   const soll = mitUrsprungsland(gesetzt.map((g) => ({ name: g.name, werte: Array.isArray(g.wert) ? g.wert : [g.wert] })));
   return { status: "korrigieren", soll };
@@ -235,6 +250,8 @@ export interface KorrekturOptionen {
   itemId?: string;
   start?: number;
   limit?: number;
+  /** Am Foto geprüfter Kartenname, nur zusammen mit `itemId`. */
+  foto?: FotoAngabe;
   /** Referenz-Angebot für Namen/konstante Werte (Standard: das neu eingestellte DUAD-DE035). */
   referenz?: string;
 }
@@ -299,7 +316,7 @@ export async function korrigiereMerkmale(
       const vorXml = await call(token, "GetItem", buildGetItemMerkmale(l.itemId), fetchFn);
       checkAck(vorXml);
       const ist = parseMerkmale(vorXml);
-      const s = sollMerkmale({ titel: l.title, ist, referenz, katalog });
+      const s = sollMerkmale({ titel: l.title, ist, referenz, katalog, foto: opt.itemId ? opt.foto : undefined });
       if (s.status === "ausgelassen") {
         ergebnisse.push({ itemId: l.itemId, title: l.title, status: "ausgelassen", art: s.status, grund: s.grund });
         continue;

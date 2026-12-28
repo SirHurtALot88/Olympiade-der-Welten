@@ -275,7 +275,10 @@ export async function rankingJobs(prisma: PrismaClient, jetzt = new Date()): Pro
   if (hour >= 2 && hour <= 6) await filmeJob(prisma, jetzt).catch(() => undefined);
   /* Tagessicherung aller Dokumente (18.12.2026), nachts, die letzten 14 bleiben */
   /* Steam-Bibliothek einmal am Tag, nachts (bibliothek.ts) */
-  if (hour >= 2 && hour <= 6) await bibliothekFaellig(prisma, jetzt).catch(() => false);
+  if (hour >= 2 && hour <= 6) {
+    await bibliothekFaellig(prisma, jetzt).catch(() => false);
+    await bibliothekFaellig(prisma, jetzt, "ramona").catch(() => false);
+  }
   if (hour >= 3 && hour <= 5) await tagesSicherung(prisma, jetzt).catch(() => null);
   if (hour >= 8 && hour <= 23 && jetzt.getTime() - letzterReleaseCheck > RELEASE_TAKT_MS) {
     letzterReleaseCheck = jetzt.getTime();

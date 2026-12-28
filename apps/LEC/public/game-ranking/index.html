@@ -80,7 +80,7 @@ h3{font:700 16px/1.1 var(--disp);letter-spacing:.5px;text-transform:uppercase;ma
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#0a0d13;font-weight:650}
 .dd{position:relative}.dd>summary{list-style:none;cursor:pointer;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:5px 12px;font-size:13px;color:var(--mut);display:inline-flex;gap:8px;align-items:center}.dd>summary::-webkit-details-marker{display:none}.dd>summary::after{content:'▾';font-size:11px}.dd[open]>summary{color:var(--ink);border-color:var(--ink)}.dd>summary b{color:var(--gold);font-weight:650}.dd .ddbody{margin-top:6px;padding:10px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);max-height:260px;overflow:auto}.ddzeile{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
 .filter{display:grid;gap:8px}.filter .chips .small{opacity:.65;margin-left:2px}.chip[aria-pressed="true"] .small{color:#0a0d13}
-select,input[type=search],textarea{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
+select,input[type=search],input[type=text],input[type=date],input[type=number],textarea{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
 textarea{width:100%;min-height:70px;resize:vertical}
 .controls{display:flex;gap:10px 20px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 /* KPI */
@@ -506,7 +506,8 @@ function fit(o){const P=D.profil;let v=P.fit.basis;const plus=[],minus=[];const 
   const lern=(o.fc||(o.chris&&prov(o)))?lernAbzug(o):null;if(lern)v-=lern.v;
   /* Gelernt aus deinen Fun-Werten (18.12.): nur für Spiele der eigenen Liste, nicht für den Forecast (der bleibt wie er ist) */
   const gel=o.fc?null:gelerntVon(o);if(gel)v+=gel.v;
-  return {v:Math.max(0,Math.min(100,Math.round(v))),plus,minus,steamWarn,lern,gel};}
+  const chat=chatFit(o,'chris');v+=chat.d;
+  return {v:Math.max(0,Math.min(100,Math.round(v))),plus,minus,steamWarn,lern,gel,chat};}
 /* Lernen aus Tags: je Tag die mittlere Abweichung deines Fun-Werts vom Schnitt, zum Mittelwert hin gedämpft (k=4, mindestens 3 Spiele).
    Leave-one-out gemessen auf 180 Spielen: r ≈ 0,20 (das feste Profil allein: 0,07). Auf ±8 Punkte begrenzt. */
 const gelTags=o=>{const s=new Set();(o.tags||[]).forEach(t=>s.add('t:'+t));((o.steam&&o.steam.steamTags)||[]).forEach(t=>s.add('s:'+t));if(o.genre)s.add('g:'+o.genre);return s;};
@@ -735,9 +736,9 @@ const tipAttr=t=>` data-tip="${esc(t)}"`;
 /* ============================ TABS ============================ */
 /* Reihenfolge (Chris 06.12.): Kalibrierung weiter rechts; der Spiel-Report ist kein Reiter mehr, er geht nur über ein Spiel auf.
    Während ein Spiel offen ist, bleibt der Reiter markiert, aus dem es geöffnet wurde. */
-const TABS=[['ranking','Ranking'],['empf','Empfehlungen'],['forecast','Game Forecast'],['next','Als Nächstes'],['angebote','Angebote'],['filme','Filme'],['profil','Dein Profil'],['koop','Koop'],['steam','Steam & Community'],['kalib','Kalibrierung & Vorschläge'],['widget','Handy & Widget'],['neu','+ Spiel']];
+const TABS=[['ranking','Ranking'],['empf','Empfehlungen'],['forecast','Game Forecast'],['next','Als Nächstes'],['angebote','Angebote'],['filme','Filme'],['profil','Dein Profil'],['koop','Koop'],['abend','Spieleabend'],['steam','Steam & Community'],['kalib','Kalibrierung & Vorschläge'],['widget','Handy & Widget'],['neu','+ Spiel']];
 const TAB_NAMEN=Object.fromEntries(TABS);
-const sichtbareTabs=()=>TABS.filter(([k])=>(k!=='widget'&&k!=='angebote'&&k!=='filme')||SERVER);
+const sichtbareTabs=()=>TABS.filter(([k])=>(k!=='widget'&&k!=='angebote'&&k!=='filme'&&k!=='abend')||SERVER);
 const tabMarke=()=>state.tab==='detail'?(state.tabVon||'ranking'):state.tab;
 const BNAV_HAUPT=['ranking','empf','forecast','koop'];
 function renderBnav(mk,n){const el=$('#bnav');if(!el)return;const tabs=sichtbareTabs(),kurz={ranking:'Ranking',empf:'Tipps',forecast:'Forecast',koop:'Koop'};
@@ -1010,22 +1011,59 @@ function einsichten(){const done=aktiv().filter(g=>!prov(g)),out=[];const wc=akt
 function bibHat(appid){return !!(state.bib&&state.bib.map.has(Number(appid)));}
 function bibMin(appid){const e=state.bib&&state.bib.map.get(Number(appid));return e?e[0]:null;}
 function bibZeit(g){const m=g&&g.steam&&g.steam.appid?bibMin(g.steam.appid):null;if(m==null)return '';return m<6?'nie gestartet':m<60?`${m} Min gespielt`:`${Math.round(m/60)} h gespielt`;}
+/* Wer besitzt es? Nur mit geladener Liste von Ramona (Status ok) wird zwischen beide, nur Chris und nur Ramona unterschieden. */
+const bibRok=()=>!!(state.bibR&&state.bibR.status==='ok');
+function besitzWer(appid){const c=bibHat(appid),r=bibRok()&&state.bibR.map.has(Number(appid));return c&&r?'beide':c?'chris':r?'ramona':null;}
+function besitzText(appid){const w=besitzWer(appid);if(!bibRok())return '';return w==='beide'?'ihr habt es beide':w==='chris'?CFG.meta.koopPartner+' fehlt es noch':w==='ramona'?'dir fehlt es noch':'keiner von euch hat es';}
 function bibVersteckt(){return state.bib&&state.fcObjs?state.fcObjs.filter(o=>state.bib.map.has(o.fc.appid)).length:0;}
-async function bibLaden(){if(state.bibLaedt)return;state.bibLaedt=true;try{const r=await fetch('/api/ranking/bibliothek',{credentials:'same-origin'});if(!r.ok)throw 0;const j=await r.json();state.bib={stand:j.stand,status:j.status,fehler:j.fehler,anzahl:j.anzahl,map:new Map((j.s||[]).map(e=>[Number(e[0]),[e[1]||0,e[2]||0]]))};}catch(e){state.bib=null;}if(['forecast','koop','profil','empf','next','ranking'].includes(state.tab))render();}
+async function bibRLaden(){try{const r=await fetch('/api/ranking/bibliothek?wer=ramona',{credentials:'same-origin'});if(!r.ok)throw 0;const j=await r.json();state.bibR={stand:j.stand,status:j.status,fehler:j.fehler,anzahl:j.anzahl,map:new Map((j.s||[]).map(e=>[Number(e[0]),[e[1]||0,e[2]||0]]))};}catch(e){state.bibR=null;}}
+async function bibLaden(){if(state.bibLaedt)return;state.bibLaedt=true;await bibRLaden();try{const rs=await DB.doc('meta/ramona-steam').get();if(rs.exists&&rs.data()&&rs.data().steamId)state.ramSteamId=rs.data().steamId;}catch(e){}try{const r=await fetch('/api/ranking/bibliothek',{credentials:'same-origin'});if(!r.ok)throw 0;const j=await r.json();state.bib={stand:j.stand,status:j.status,fehler:j.fehler,anzahl:j.anzahl,map:new Map((j.s||[]).map(e=>[Number(e[0]),[e[1]||0,e[2]||0]]))};}catch(e){state.bib=null;}if(['forecast','koop','profil','empf','next','ranking'].includes(state.tab))render();}
 async function bibNeu(){try{const r=await fetch('/api/ranking/bibliothek',{method:'POST',credentials:'same-origin'});const j=await r.json();toast(j.ergebnis==='frisch'?'Die Bibliothek ist erst vor kurzem geholt worden':'Steam-Bibliothek wird geholt, in einer Minute neu laden');setTimeout(()=>{state.bibLaedt=false;bibLaden();},j.ergebnis==='frisch'?0:20000);}catch(e){toast('Hat nicht geklappt, bitte nochmal versuchen');}}
 function bibKarte(){const B=state.bib;if(!B)return `<div class="card mt"><h2>Steam-Bibliothek</h2><p class="sub">${state.bibLaedt?'lädt …':'Noch nicht geladen.'}</p></div>`;
   const nie=[...B.map.values()].filter(e=>e[0]<6).length,spielt=B.anzahl-nie;
   const text=B.status==='ok'?`${B.anzahl} Spiele, davon ${spielt} gespielt und ${nie} nie gestartet. Stand ${B.stand?new Date(B.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'–'}. Diese Spiele bekommst du nicht mehr empfohlen.`:B.status==='privat-oder-leer'?'Steam liefert keine Liste. Prüfe in den Steam-Datenschutzeinstellungen, ob „Spieldetails“ öffentlich sind.':B.status==='schluessel-noetig'?'Steam gibt die Liste ohne Schlüssel nicht mehr heraus. Es fehlt der kostenlose Steam-Web-API-Schlüssel auf dem Server (STEAM_WEB_API_KEY).':B.status==='keine-id'?'Noch kein Steam-Profil hinterlegt (unten im Forecast).':B.status==='noch-nie'?'Der Server holt die Liste nachts, oder du tippst auf „Jetzt holen“.':'Steam war nicht erreichbar'+(B.fehler?' ('+esc(B.fehler)+')':'')+'. Der Server versucht es später wieder.';
-  return `<div class="card mt"><h2>Steam-Bibliothek</h2><p class="sub">${text}</p><div class="acts"><button class="btn sm" data-act="bibneu">Jetzt holen</button></div></div>`;}
+  const R=state.bibR,rt=!R||R.status==='noch-nie'?'Noch nicht geholt (der Server holt sie nachts, oder „Jetzt holen“).':R.status==='ok'?`${R.anzahl} Spiele. Stand ${R.stand?new Date(R.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'–'}.`:R.status==='keine-id'?'Noch kein Profil hinterlegt.':R.status==='privat-oder-leer'||R.status==='schluessel-noetig'?'Steam liefert keine Liste. Ramona muss in den Steam-Datenschutzeinstellungen „Spieldetails“ auf öffentlich stellen.':'Steam war nicht erreichbar, der Server versucht es später wieder.';
+  return `<div class="card mt"><h2>Steam-Bibliothek</h2><p class="sub">${text}</p><div class="acts"><button class="btn sm" data-act="bibneu">Jetzt holen</button></div>
+    <h3 style="margin:14px 0 4px">Ramonas Bibliothek</h3><p class="sub">${rt} Sie bleibt getrennt von deiner und wird nur für Koop-Tipps und Spieleabende genutzt: Dort steht dann, wer ein Spiel schon hat.</p>
+    <div class="acts"><input id="ramSteam" type="text" style="min-width:320px" placeholder="Ramonas Steam-Profil-Link oder ID" value="${esc(state.ramSteamId||'')}" aria-label="Ramonas Steam-Profil"><button class="btn sm" data-act="bibrsave">Speichern und holen</button></div></div>`;}
+async function bibRSpeichern(){const v=(($('#ramSteam')||{}).value||'').trim();if(!v||!/7656119\d{10}|steamcommunity\.com\/id\/[A-Za-z0-9_-]{2,}|^[A-Za-z0-9_-]{2,}$/.test(v)){toast('Das sieht nicht nach einem Steam-Profil aus.');return;}
+  try{await DB.doc('meta/ramona-steam').set({steamId:v});state.ramSteamId=v;await fetch('/api/ranking/bibliothek?wer=ramona',{method:'POST',credentials:'same-origin'});toast('Gespeichert, Ramonas Liste wird geholt');setTimeout(async()=>{await bibRLaden();render();},20000);}catch(e){toast('Hat nicht geklappt, bitte nochmal versuchen');}render();}
+/* Chat-Wissen im Score (Chris 28.12.2026): Was im Projektchat mit Begründung gesagt wurde, zählt jetzt mit. Einträge zu einem Spiel (appid oder Name)
+   wirken stark (stört −30, mag +8), Geschmacks-Tags schwach (mag +4, stört −5 je Treffer, zusammen höchstens ±12). Chris' Aussagen zählen in „Passt zu Chris“,
+   Ramonas im Koop-Wert für Ramona; „beide“ zählt für beide. Tags werden gegen Steam-Tags, Genre und Merkmale verglichen (deutsche Wörter über kleine Übersetzungsliste). */
+const CW_SYN={schleichen:['stealth'],horror:['horror'],rundenkampf:['turn-based','turn based'],rundenbasiert:['turn-based','turn based'],pixel:['pixel graphics','pixel'],retro:['retro'],pvp:['pvp'],
+  hüpfen:['platformer','precision platformer'],klettern:['platformer','climbing'],rätsel:['puzzle'],fahren:['driving','racing'],autofahren:['driving','racing'],basisbau:['base building'],survival:['survival'],
+  nahkampf:['melee','hack and slash'],fernkampf:['shooter','third-person shooter'],koop:['co-op','online co-op'],story:['story rich'],entscheidungen:['choices matter'],looter:['looter shooter','loot'],
+  zombies:['zombies'],roguelike:['roguelike','roguelite'],auto:['auto battler'],autobattler:['auto battler'],metroidvania:['metroidvania'],rhythmus:['rhythm'],sandbox:['sandbox','open world'],skills:['rpg','action rpg'],klassen:['class-based','character customization'],loot:['loot','looter shooter'],bosse:['boss'],bosskämpfe:['boss'],controller:['controller'],crafting:['crafting'],stealth:['stealth'],parkour:['platformer'],tower:['tower defense'],multiplayer:['multiplayer'],koop:['co-op','online co-op'],grind:['grinding'],grinden:['grinding'],text:['text-based','visual novel'],zombie:['zombies']};
+const cwNorm=t=>String(t||'').toLowerCase().trim();
+const cwHay=o=>(tagsVon(o).join(' | ')+' | '+(o.genre&&CFG.genres[o.genre]?CFG.genres[o.genre].name:'')+' | '+((o.merkmale||[]).join(' | '))+' | '+(o.fc&&o.fc.kurz||'')).toLowerCase();
+function cwTreffer(hay,e){
+  return (e.tags||[]).map(cwNorm).filter(t=>t.length>=4&&(hay.includes(t)||(CW_SYN[t]||[]).some(x=>hay.includes(x))));}
+function chatFit(o,wer){const E=Array.isArray(state.chatWissen)?state.chatWissen:[];const plus=[],minus=[];let d=0,tags=0;if(!E.length)return {d:0,plus,minus};
+  const appid=o.steam&&o.steam.appid?Number(o.steam.appid):(o.fc?o.fc.appid:null),name=cwNorm(o.name);let hay=null;
+  for(const e of E){if(e.wer!==wer&&e.wer!=='beide')continue;
+    const eigen=(e.appid&&appid&&Number(e.appid)===appid)||(e.art==='spiel'&&e.name&&name&&cwNorm(e.name)===name);
+    if(eigen){if(e.urteil==='stoert'){d-=30;minus.push('Chat: '+(e.text||'').slice(0,60));}else if(e.urteil==='mag'){d+=8;plus.push('Chat: mag es');}continue;}
+    if(e.art!=='geschmack'||(e.urteil!=='mag'&&e.urteil!=='stoert'))continue;
+    if(hay==null)hay=cwHay(o);const t=cwTreffer(hay,e);if(!t.length)continue;const w=e.urteil==='mag'?4:-5;tags+=w;(w>0?plus:minus).push('Chat: '+t[0]);}
+  d+=Math.max(-12,Math.min(12,tags));return {d,plus,minus};}
 /* Chat-Wissen (Chris 27.12.2026): Aussagen aus dem Projektchat mit Begründung, von Claude über den Link geschrieben. Chris und Ramona getrennt. */
 const CW_URTEIL={mag:['Mag','var(--green)'],stoert:['Stört','var(--red)'],gemischt:['Gemischt','var(--gold)'],offen:['Offen','var(--muted)']};
 const CW_WER={chris:'Chris',ramona:'Ramona',beide:'Chris und Ramona'};
+function cwWirkung(e){/* Wirkt der Eintrag im Score? Zählt live, bei wie vielen Spielen aus Forecast und Liste seine Tags treffen. */
+  const pool=cwPool();const eigen=e.appid||e.art==='spiel'&&e.name;
+  if(eigen){const n=cwNorm(e.name),a=Number(e.appid)||null;const hit=pool.some(x=>(a&&x.appid===a)||(n&&x.name===n));return hit?['green','wirkt direkt auf dieses Spiel']:['muted','das Spiel ist gerade nicht in Forecast oder Liste, wirkt sobald es auftaucht'];}
+  const tags=(e.tags||[]).map(cwNorm).filter(t=>t.length>=4);if(!tags.length)return ['muted','nur Notiz für Claude und den Nachtlauf, kein Tag, wirkt nicht im Score'];
+  const teile=tags.map(t=>{const syn=CW_SYN[t]||[];const n=pool.filter(x=>x.hay.includes(t)||syn.some(y=>x.hay.includes(y))).length;return `${t}: ${n}`;});const alle=teile.every(x=>/: 0$/.test(x));
+  return [alle?'red':'green',(alle?'läuft ins Leere, kein Spiel mit diesem Tag ('+teile.join(', ')+')':'wirkt bei Spielen: '+teile.join(', '))];}
+let cwPoolCache=null;function cwPool(){const k=(state.fcObjs||[]).length+':'+D.spiele.length;if(cwPoolCache&&cwPoolCache.k===k)return cwPoolCache.l;
+  const l=[...(state.fcObjs||[]),...aktiv()].map(o=>({appid:Number((o.fc&&o.fc.appid)||(o.steam&&o.steam.appid))||null,name:cwNorm(o.name),hay:cwHay(o)}));cwPoolCache={k,l};return l;}
 function chatWissenKarte(){const E=Array.isArray(state.chatWissen)?state.chatWissen:[];if(!E.length)return '';
-  const zeile=e=>{const u=CW_URTEIL[e.urteil]||CW_URTEIL.offen;
-    return `<div class="ins"><div><span class="tag" style="border-color:${u[1]};color:${u[1]}">${u[0]}</span></div><div>${e.name?`<b>${esc(e.name)}</b>: `:''}${esc(e.text)}<div class="small">${esc([CW_WER[e.wer]||'',(e.tags||[]).join(', '),e.datum].filter(Boolean).join(' · '))}</div></div></div>`;};
+  const zeile=e=>{const u=CW_URTEIL[e.urteil]||CW_URTEIL.offen;const w=(e.urteil==='mag'||e.urteil==='stoert')?cwWirkung(e):['muted','Urteil offen oder gemischt, zählt nicht im Score'];
+    return `<div class="ins"><div><span class="tag" style="border-color:${u[1]};color:${u[1]}">${u[0]}</span></div><div>${e.name?`<b>${esc(e.name)}</b>: `:''}${esc(e.text)}<div class="small">${esc([CW_WER[e.wer]||'',(e.tags||[]).join(', '),e.datum].filter(Boolean).join(' · '))}</div><div class="small" style="color:${w[0]==='muted'?'var(--muted)':'var('+'--'+w[0]+')'}">${esc(w[1])}</div></div></div>`;};
   const teil=(t,arr)=>arr.length?`<h3 class="mt">${t} (${arr.length})</h3>${arr.map(zeile).join('')}`:'';
   const ch=E.filter(e=>e.wer!=='ramona'),ra=E.filter(e=>e.wer==='ramona');
-  return `<div class="card mt"><h2>Aus deinen Chats</h2><p class="sub">Was du Claude im Projektchat über Spiele und deinen Geschmack gesagt hast, mit Begründung. Claude liest das für Empfehlungen, dein Profil oben ändert sich dadurch nicht.</p>
+  return `<div class="card mt"><h2>Aus deinen Chats</h2><p class="sub">Was du Claude im Projektchat über Spiele und deinen Geschmack gesagt hast, mit Begründung. Das zählt sofort beim Öffnen mit: Einträge zu einem Spiel wirken stark, Tags aus „mag“ und „stört“ schwach (höchstens ±12) in „Passt zu Chris“ und im Koop-Wert, Ramonas nur in ihrem Koop-Wert. Unter jedem Eintrag steht, ob er bei deinen Spielen wirklich trifft. Dein Profil oben bleibt unverändert, der Nachtlauf liest die Einträge ebenfalls.</p>
     <div class="grid g2">${'<div>'+teil('Geschmack',ch.filter(e=>e.art==='geschmack'))+teil('Spiele ohne Eintrag in der Liste',ch.filter(e=>e.art==='spiel'))+'</div>'}<div>${teil('Ramona',ra)}</div></div></div>`;}
 function renderProfil(){compute();const P=D.profil,done=aktiv().filter(g=>!prov(g));const base=CFG.profilStart;
   const b0=k=>([...base.vorlieben,...base.dealbreaker].find(x=>x.k===k)||{gewicht:0}).gewicht;
@@ -1229,7 +1267,7 @@ function filterLeiste(ns,basis){const F=state[ns],P=D.profil;
   </div>`;}
 
 function warumHtml(o,F){const f=fit(o),P=D.profil;
-  return `${f.plus.map(x=>`<span class="tag" style="border-color:var(--green);color:var(--green)">+${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.minus.map(x=>`<span class="tag" style="border-color:var(--red);color:var(--red)">−${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.steamWarn?`<span class="tag" style="border-color:var(--red);color:var(--red)">Steam unter ${P.fit.steamSchwelle} %</span>`:''}${f.gel&&f.gel.v?`<span class="tag" style="border-color:var(--${f.gel.v>0?'green':'red'});color:var(--${f.gel.v>0?'green':'red'})"${tipAttr('Gelernt aus deinen Fun-Werten: Spiele mit diesen Tags hast du im Schnitt '+(f.gel.v>0?'höher':'niedriger')+' bewertet.')}>${f.gel.v>0?'+':'−'}${Math.abs(f.gel.v)} gelernt${(f.gel.v>0?f.gel.plus:f.gel.minus).length?': '+esc((f.gel.v>0?f.gel.plus:f.gel.minus).slice(0,2).join(', ')):''}</span>`:''}${f.gel&&f.gel.aehnlich.length?`<span class="tag"${tipAttr('Die ähnlichsten Spiele aus deiner Liste, die du mit Fun 15 oder mehr bewertet hast (gleiche Tags und Genre).')}>ähnlich wie ${esc(f.gel.aehnlich.join(' und '))}</span>`:''}${f.lern?`<span class="tag" style="border-color:var(--red);color:var(--red)"${tipAttr('Gelernt aus deinen Ablehnungen im Forecast: Spiele mit diesen Tags lehnst du oft ab, bei Spielen, die du magst, kommen sie selten vor.')}>−${f.lern.v} ähnlich wie Abgelehntes: ${esc(f.lern.tags.join(', '))}</span>`:''}`;}
+  return `${f.plus.map(x=>`<span class="tag" style="border-color:var(--green);color:var(--green)">+${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.minus.map(x=>`<span class="tag" style="border-color:var(--red);color:var(--red)">−${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.steamWarn?`<span class="tag" style="border-color:var(--red);color:var(--red)">Steam unter ${P.fit.steamSchwelle} %</span>`:''}${(f.chat?f.chat.plus.map(x=>[x,'green']).concat(f.chat.minus.map(x=>[x,'red'])):[]).map(([x,c])=>`<span class="tag" style="border-color:var(--${c});color:var(--${c})"${tipAttr('Aus deinen Chats mit Claude (Profil, „Aus deinen Chats“)')}>${esc(x)}</span>`).join('')}${f.gel&&f.gel.v?`<span class="tag" style="border-color:var(--${f.gel.v>0?'green':'red'});color:var(--${f.gel.v>0?'green':'red'})"${tipAttr('Gelernt aus deinen Fun-Werten: Spiele mit diesen Tags hast du im Schnitt '+(f.gel.v>0?'höher':'niedriger')+' bewertet.')}>${f.gel.v>0?'+':'−'}${Math.abs(f.gel.v)} gelernt${(f.gel.v>0?f.gel.plus:f.gel.minus).length?': '+esc((f.gel.v>0?f.gel.plus:f.gel.minus).slice(0,2).join(', ')):''}</span>`:''}${f.gel&&f.gel.aehnlich.length?`<span class="tag"${tipAttr('Die ähnlichsten Spiele aus deiner Liste, die du mit Fun 15 oder mehr bewertet hast (gleiche Tags und Genre).')}>ähnlich wie ${esc(f.gel.aehnlich.join(' und '))}</span>`:''}${f.lern?`<span class="tag" style="border-color:var(--red);color:var(--red)"${tipAttr('Gelernt aus deinen Ablehnungen im Forecast: Spiele mit diesen Tags lehnst du oft ab, bei Spielen, die du magst, kommen sie selten vor.')}>−${f.lern.v} ähnlich wie Abgelehntes: ${esc(f.lern.tags.join(', '))}</span>`:''}`;}
 function tagZeile(o,F){const t=tagsVon(o);const sel=t.filter(x=>F.tags.includes(x)),rest=t.filter(x=>!F.tags.includes(x)).slice(0,Math.max(0,5-sel.length));
   return `<div class="tags">${sel.map(x=>`<span class="tag" style="border-color:var(--gold);color:var(--gold)">${esc(x)}</span>`).join('')}${rest.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`;}
 const mehrKnopf=(ns,n,gesamt)=>gesamt>n?`<div class="pager"><button class="btn sm" data-act="fmehr" data-ns="${ns}">${Math.min(40,gesamt-n)} weitere zeigen</button><span class="small">${n} von ${gesamt}</span></div>`:'';
@@ -1248,6 +1286,87 @@ function renderEmpf(){compute();const F=state.empf;if(DB&&!state.fcEnt&&!state.f
     <td>${fitCell(g)}</td><td class="n">${p!=null?f0(p)+' %':'–'}<div class="small">${g.steam?fi(nrev(g.steam)):''}</div></td>${F.mk.length+F.tags.length?`<td class="c">${treffer(g,F)}</td>`:''}${SERVER?`<td class="n">${keyZelle(g)}</td>`:''}<td><div class="tags">${warumHtml(g,F)}</div></td></tr>`;}).join('')||'<tr><td colspan="6" class="small">Kein Spiel passt zu dieser Auswahl.</td></tr>'}
   </tbody></table></div>`}${mehrKnopf('empf',F.n,list.length)}`;state.sichtbar=list.slice(0,F.n);}
 
+/* ---------- Heute Abend (Chris 28.12.2026): ein klarer Vorschlag mit Begründung statt langer Listen ----------
+   Aus den eigenen Spielen, die du noch nicht gewertet hast. Solo zählt „Passt zu Chris“, mit Ramona oder Franky der Koop-Wert (Online-Koop).
+   Dazu: nie gestartet +5, vor kurzem ein „Top“-Abend damit +8 (weiterspielen), „Raus“ oder verworfen fliegt raus, in den letzten 14 Tagen gespielt −10. */
+state.heute={wer:'ramona',runde:0};
+function heuteListe(wer){const A=state.ab.liste||[],heute=Date.now(),tage=d=>d?(heute-new Date(d+'T12:00:00').getTime())/864e5:999;
+  let pool=aktiv().filter(g=>prov(g)&&!g.doppelt);if(wer!=='allein')pool=pool.filter(g=>g.koop&&g.koop.modus==='online');
+  const out=[];for(const g of pool){const ab=A.filter(e=>cwNorm(e.spiel)===cwNorm(g.name));if(ab.some(e=>e.urteil==='raus'||e.status==='verworfen'))continue;
+    const f=fit(g);if(f.chat&&f.chat.d<=-25)continue;const p=pct(g.steam);if(p!=null&&nrev(g.steam)>=20&&p<D.profil.fit.steamSchwelle&&wer==='allein')continue;
+    let v=wer==='allein'?f.v:koopTipp(g);const gruende=[];
+    if(wer==='allein')gruende.push(`Passt zu Chris ${f.v}`);else gruende.push(`Koop-Wert ${koopTipp(g)} (${CFG.meta.koopPartner} ${ramonaFit(g).v}, du ${chrisKoopFit(g).v})`);
+    const m=bibMin(g.steam&&g.steam.appid);if(m!=null&&m<6){v+=5;gruende.push('noch nie gestartet');}else if(m!=null&&m>=6)gruende.push(`${bibZeit(g)}`);
+    const top=ab.find(e=>e.urteil==='top'&&tage(e.datum)<=21);if(top){v+=8;gruende.push('der letzte Abend damit war Top');}
+    if(ab.some(e=>e.status==='gespielt'&&tage(e.datum)<=14&&!top)){v-=10;}
+    if(wer!=='allein'&&g.steam&&g.steam.appid){const o=(state.fcObjs||[]).find(x=>x.fc.appid===Number(g.steam.appid));if(o&&o.fc.controller==='voll')gruende.push('volle Controller-Unterstützung');}
+    if(wer!=='allein'&&bibRok()&&g.steam&&g.steam.appid){const bt=besitzText(g.steam.appid);if(bt)gruende.push(bt);}
+    for(const x of f.plus.slice(0,2))gruende.push(x.name);for(const x of (f.chat?f.chat.plus:[]).slice(0,1))gruende.push(x);
+    out.push({g,v,gruende,warn:[...(f.chat?f.chat.minus:[]),...f.minus.slice(0,2).map(x=>x.name)]});}
+  return out.sort((a,b)=>b.v-a.v);}
+function heuteKarte(){const H=state.heute,l=heuteListe(H.wer),n=Math.min(l.length,5),x=n?l[H.runde%n]:null;
+  const wahl=[['ramona',CFG.meta.koopPartner],['franky','Franky'],['allein','Allein']];
+  return `<div class="card"><h2>Heute Abend</h2><div class="chips" style="margin:6px 0"><span class="l">Mit wem</span>${wahl.map(([k,t])=>`<button class="chip" aria-pressed="${H.wer===k}" data-act="hwer" data-v="${k}">${esc(t)}</button>`).join('')}</div>
+    ${x?`<div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap"><div class="mcv" style="width:230px">${coverHtml(x.g,false)}</div><div style="flex:1;min-width:260px"><div class="small" style="letter-spacing:1px;text-transform:uppercase">Mein Vorschlag</div>
+      <h2 style="margin:2px 0">${esc(gname(x.g))}</h2><p class="sub" style="margin:4px 0">Weil: ${esc(x.gruende.join(' · '))}.</p>${x.warn.length?`<p class="small" style="color:var(--red);margin:4px 0">Dagegen: ${esc(x.warn.join(' · '))}</p>`:''}
+      <div class="acts"><button class="btn sm pri" data-act="habend" data-id="${esc(x.g.id)}">Abend planen</button><button class="btn sm" data-act="hnext">Anderer Vorschlag</button><button class="btn sm" data-act="open" data-id="${esc(x.g.id)}">Spiel ansehen</button><span class="small">${H.runde%n+1} von ${n}</span></div></div></div>`
+    :`<p class="sub">Für diese Auswahl finde ich nichts Passendes${H.wer!=='allein'?' (es zählen eigene Spiele mit Online-Koop, die du noch nicht gewertet hast)':''}. Schau unter „Koop“ nach neuen Kandidaten.</p>`}</div>`;}
+function heuteAktion(a,el){const H=state.heute;
+  if(a==='hwer'){H.wer=el.dataset.v;H.runde=0;render();}
+  else if(a==='hnext'){H.runde++;render();}
+  else if(a==='habend'){const g=game(el.dataset.id);if(!g)return;state.ab.neu=Object.assign(state.ab.neu,{spiel:g.name,fuer:H.wer,datum:'',figur:'',dauer:'',vorb:''});state.tab='abend';render();window.scrollTo(0,0);}}
+/* ---------- Spieleabend (Chris 28.12.2026) ----------
+   Geplante und gespielte Abende mit Ramona, Franky oder allein (abende/<id>): Vorbereitung als Checkliste (Figur, Dauer, was auf Ramonas Konto
+   passieren muss) und das Ergebnis danach (Top, Ok, Raus). Das Urteil geht als Chat-Wissen ins Ranking (Passt zu Chris, Koop-Wert, Nachtlauf),
+   Claude kann Abende über den Link anlegen und Ergebnisse aus dem Chat eintragen. */
+const AB_FUER={ramona:'Ramona',franky:'Franky',allein:'Allein'},AB_URTEIL={top:['Top','green','mag'],ok:['Ganz okay','gold','gemischt'],raus:['Raus','red','stoert']};
+state.ab={liste:null,laedt:false,neu:{spiel:'',fuer:'ramona',datum:'',figur:'',dauer:'',vorb:''}};
+const abHeute=()=>new Date().toISOString().slice(0,10);
+async function abLaden(){if(state.ab.laedt||!DB)return;state.ab.laedt=true;try{const e=await DB.collection('abende').limit(300).get();state.ab.liste=e.docs.map(d=>d.data());}catch(x){state.ab.liste=[];}state.ab.laedt=false;if(state.tab==='abend')render();}
+const abSpeichern=e=>{const i=state.ab.liste.findIndex(x=>x.id===e.id);if(i<0)state.ab.liste.push(e);else state.ab.liste[i]=e;return DB.doc('abende/'+e.id).set(e).catch(()=>toast('Speichern hat nicht geklappt'));};
+async function abChatWissen(e){/* Urteil als Chat-Wissen, damit Passt-Wert und Nachtlauf es kennen */
+  const u=AB_URTEIL[e.urteil];if(!u)return;try{const alt=await DB.doc('meta/chatwissen').get();const L=alt.exists&&alt.data()&&Array.isArray(alt.data().eintraege)?alt.data().eintraege.slice():[];
+    const eintrag={id:'abend-'+e.id,art:'spiel',wer:e.fuer==='ramona'||e.fuer==='franky'?'beide':'chris',urteil:u[2],text:('Spieleabend '+(e.datum||'')+': '+u[0]+(e.notiz?'. '+e.notiz:'')).slice(0,600),tags:[],name:e.spiel,appid:e.appid||null,datum:e.datum||abHeute(),quelle:'Spieleabend'};
+    const i=L.findIndex(x=>x.id===eintrag.id);if(i<0)L.push(eintrag);else L[i]=eintrag;await DB.doc('meta/chatwissen').set({eintraege:L.slice(-500)});state.chatWissen=L;}catch(x){}}
+function abAktion(a,el){const L=state.ab.liste||[],e=L.find(x=>x.id===el.dataset.id);
+  if(a==='abneu'){const N=state.ab.neu,v=id=>($('#'+id)||{}).value||'';N.spiel=v('abSpiel').trim();N.fuer=v('abFuer')||'ramona';N.datum=v('abDatum')||abHeute();N.figur=v('abFigur').trim();N.dauer=v('abDauer');N.vorb=v('abVorb');
+    if(!N.spiel){toast('Welches Spiel?');return;}
+    const o=(state.fcObjs||[]).find(x=>cwNorm(x.name)===cwNorm(N.spiel))||D.spiele.find(g=>cwNorm(g.name)===cwNorm(N.spiel));const appid=o?(o.steam&&o.steam.appid)||(o.fc&&o.fc.appid)||null:null;
+    abSpeichern({id:'a'+Date.now().toString(36),spiel:N.spiel,appid:appid?Number(appid):null,fuer:N.fuer,status:'geplant',urteil:'offen',datum:N.datum,figur:N.figur,dauerMin:N.dauer?Number(N.dauer):null,vorbereitung:N.vorb.split('\n').map(t=>t.trim()).filter(Boolean).slice(0,12).map(t=>({text:t,erledigt:false})),notiz:''});
+    state.ab.neu={spiel:'',fuer:N.fuer,datum:'',figur:'',dauer:'',vorb:''};toast('Abend geplant');render();return;}
+  if(!e)return;
+  if(a==='abvorb'){const i=Number(el.dataset.i);e.vorbereitung[i].erledigt=!e.vorbereitung[i].erledigt;abSpeichern(e);render();}
+  else if(a==='abgespielt'){e.status='gespielt';abSpeichern(e);render();}
+  else if(a==='aburteil'){e.status='gespielt';e.urteil=el.dataset.v;abSpeichern(e);abChatWissen(e);toast(`<b>${esc(e.spiel)}</b> · ${esc(AB_URTEIL[e.urteil][0])}, fließt ins Ranking ein`);render();}
+  else if(a==='abverwerfen'){e.status='verworfen';abSpeichern(e);render();}
+  else if(a==='abzurueck'){e.status='geplant';abSpeichern(e);render();}
+  else if(a==='abloeschen'){state.ab.liste=L.filter(x=>x!==e);DB.doc('abende/'+e.id).delete().catch(()=>{});render();}}
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.chg!=='abnotiz')return;const e=(state.ab.liste||[]).find(x=>x.id===t.dataset.id);if(!e)return;e.notiz=t.value.slice(0,600);abSpeichern(e);if(e.urteil!=='offen')abChatWissen(e);});
+function abKarte(e){const u=AB_URTEIL[e.urteil],gespielt=e.status==='gespielt',offen=e.status==='geplant',done=e.vorbereitung.filter(v=>v.erledigt).length;
+  const hat=e.appid&&(bibHat(e.appid)||bibRok())?` · <span${tipAttr('Nach den Steam-Bibliotheken von dir und Ramona')}>${bibRok()?esc(besitzText(e.appid)):'besitzt du'}</span>`:'';
+  return `<div class="card mt"><h2 style="margin:0">${esc(e.spiel)} <span class="small" style="font-weight:400">· mit ${esc(AB_FUER[e.fuer]||'')}${e.datum?' · '+esc(new Date(e.datum+'T12:00:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})):''}${e.dauerMin?` · Vorbereitung ca. ${e.dauerMin} Min`:''}${hat}</span>${u?` <span class="tag" style="border-color:var(--${u[1]});color:var(--${u[1]})">${u[0]}</span>`:''}</h2>
+  ${e.figur?`<p class="small" style="margin:6px 0 0">Figur: ${esc(e.figur)}</p>`:''}
+  ${e.vorbereitung.length?`<div style="margin-top:8px"><div class="small">Vorbereitung ${done} von ${e.vorbereitung.length}</div>${e.vorbereitung.map((v,i)=>`<label class="small" style="display:block;cursor:pointer"><input type="checkbox" data-act="abvorb" data-id="${esc(e.id)}" data-i="${i}" ${v.erledigt?'checked':''}> ${esc(v.text)}</label>`).join('')}</div>`:''}
+  ${gespielt||offen?`<textarea data-chg="abnotiz" data-id="${esc(e.id)}" placeholder="Wie war's? Was hat gefallen, was genervt?" aria-label="Notiz zum Abend" style="margin-top:8px">${esc(e.notiz||'')}</textarea>`:''}
+  <div class="acts">${offen?`<button class="btn sm" data-act="abgespielt" data-id="${esc(e.id)}">Gespielt</button>`:''}${gespielt||offen?Object.entries(AB_URTEIL).map(([k,x])=>`<button class="btn sm${e.urteil===k?' pri':''}" data-act="aburteil" data-id="${esc(e.id)}" data-v="${k}">${x[0]}</button>`).join(''):''}
+  ${offen?`<button class="btn sm" data-act="abverwerfen" data-id="${esc(e.id)}">Verwerfen</button>`:`<button class="btn sm" data-act="abzurueck" data-id="${esc(e.id)}">Wieder planen</button>`}<button class="btn sm" data-act="abloeschen" data-id="${esc(e.id)}">Löschen</button></div></div>`;}
+function renderAbend(){const A=state.ab;if(!A.liste){if(!A.laedt)abLaden();$('#main').innerHTML='<div class="loading">Lade Spieleabende …</div>';return;}
+  const N=A.neu,srt=(l,d)=>l.slice().sort((a,b)=>d*String(a.datum||'').localeCompare(String(b.datum||''))),
+    geplant=srt(A.liste.filter(e=>e.status==='geplant'),1),offenUrteil=srt(A.liste.filter(e=>e.status==='gespielt'&&e.urteil==='offen'),-1),
+    hist=srt(A.liste.filter(e=>e.status==='gespielt'&&e.urteil!=='offen'),-1),weg=A.liste.filter(e=>e.status==='verworfen');
+  const nTop=hist.filter(e=>e.urteil==='top').length;
+  $('#main').innerHTML=`<div class="card"><h2>Spieleabend planen</h2><p class="sub">Plane einen Abend mit Vorbereitung. Nach dem Spielen gibst du „Top“, „Ganz okay“ oder „Raus“, und das Ranking lernt es: gleiche Tags und das Spiel selbst zählen künftig bei „Passt zu Chris“ und im Koop-Wert mit.</p>
+    <div class="grid g2"><div><label class="small" style="display:block;margin-top:4px">Spiel</label><input id="abSpiel" style="width:100%" type="text" value="${esc(N.spiel)}" placeholder="z. B. Toxic Commando" aria-label="Spiel"></div>
+    <div><label class="small" style="display:block;margin-top:4px">Mit wem</label><select id="abFuer" aria-label="Mit wem">${Object.entries(AB_FUER).map(([k,t])=>`<option value="${k}" ${N.fuer===k?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div><label class="small" style="display:block;margin-top:4px">Datum</label><input id="abDatum" type="date" value="${esc(N.datum||abHeute())}" aria-label="Datum"></div>
+    <div><label class="small" style="display:block;margin-top:4px">Vorbereitung dauert ca. (Minuten)</label><input id="abDauer" type="number" min="0" max="600" value="${esc(N.dauer)}" aria-label="Dauer der Vorbereitung"></div>
+    <div><label class="small" style="display:block;margin-top:4px">Figur für ${esc(CFG.meta.koopPartner)}</label><input id="abFigur" style="width:100%" type="text" value="${esc(N.figur)}" placeholder="z. B. Warrior mit Langschwert" aria-label="Figur"></div>
+    <div><label class="small" style="display:block;margin-top:4px">Vorbereitung, eine Zeile je Punkt</label><textarea id="abVorb" aria-label="Vorbereitung" placeholder="Controller prüfen&#10;Tutorial auf ihrem Konto überspringen">${esc(N.vorb)}</textarea></div></div>
+    <div class="acts"><button class="btn sm pri" data-act="abneu">Abend anlegen</button><span class="small">${A.liste.length} Abende insgesamt${hist.length?`, ${nTop} davon Top`:''}</span></div></div>
+  ${offenUrteil.length?`<h2 class="mt" style="margin-bottom:0">Wie war's? <span class="small" style="font-weight:400">Noch kein Urteil</span></h2>${offenUrteil.map(abKarte).join('')}`:''}
+  ${geplant.length?`<h2 class="mt" style="margin-bottom:0">Geplant</h2>${geplant.map(abKarte).join('')}`:`<div class="card mt"><p class="sub">Kein Abend geplant.</p></div>`}
+  ${hist.length?`<h2 class="mt" style="margin-bottom:0">Gespielt</h2>${hist.map(abKarte).join('')}`:''}
+  ${weg.length?`<details class="mt"><summary class="small">${weg.length} verworfen</summary>${weg.map(abKarte).join('')}</details>`:''}`;}
 /* ---------- Game Forecast ---------- */
 function fcObj(s){const o={id:'fc-'+s.appid,name:s.name,tags:s.tags,steam:{appid:s.appid,positiv:s.positiv,negativ:s.negativ,bild:s.bild,steamTags:s.tags},fc:s};o.merkmale=merkmaleAusTags(s.tags);o.genre=genreAusTags(s.tags);return o;}
 function relText(s){if(s.eigenes)return s.quellen.includes('ranking')?'steht in deinem Ranking':'von dir hinzugefügt';if(!s.release||/^text_/.test(s.genauigkeit))return s.genauigkeit==='text_tba'?'wird angekündigt':'bald, ohne Datum';const d=new Date(s.release*1000);
@@ -1527,6 +1646,7 @@ function ramonaFit(o){let v=60;const plus=[],minus=[],s=tagsVon(o).join(' | ').t
   else if(state.koopCtrlBekannt&&!(o.fc&&o.fc.eigenes)){v-=8;minus.push('Kein Controller laut Steam');}
   const p=pct(o.steam);if(p!=null&&nrev(o.steam)>=20&&p<70){v-=10;minus.push('Steam unter 70 %');}
   const l=koopLernTreffer(o,'ramona');if(l.length){v-=Math.min(15,l.length*4);minus.push('ähnlich wie Abgelehntes ('+l.join(', ')+')');}
+  const ch=chatFit(o,'ramona');v+=ch.d;plus.push(...ch.plus);minus.push(...ch.minus);
   return {v:Math.max(0,Math.min(100,Math.round(v))),plus,minus};}
 function chrisKoopFit(o){const f=fit(o),l=koopLernTreffer(o,'chris');return {v:Math.max(0,f.v-Math.min(12,l.length*3)),f,l};}
 const koopTipp=o=>Math.round(.45*ramonaFit(o).v+.30*chrisKoopFit(o).v+.25*hypeVon(o));
@@ -1578,7 +1698,7 @@ function koopKnoepfe(o,bereich){const s=o.fc,e=koopStatus(o)||{};
     return `<span class="small">${info}</span>${bereich==='vorgemerkt'?`<button class="btn sm" data-act="koopabhaken" data-v="${s.appid}"${tipAttr('Gespielt oder erledigt')}>✓ Abhaken</button>`:''}<button class="btn sm" data-act="koopzurueck" data-v="${s.appid}" data-k="${e.vorwissen?'vorwissen':''}">Zurückholen</button>`;}
   return `<button class="btn sm gold" data-act="koopvormerken" data-v="${s.appid}"${tipAttr('Kandidat für den nächsten Koop-Abend: landet unter „Vorgemerkt“ und zählt beim Lernen als „passt“')}>★ Vormerken</button><button class="btn sm" data-act="koopabhaken" data-v="${s.appid}"${tipAttr('Gesehen, erledigt: verschwindet aus der Liste')}>✓ Abhaken</button><button class="btn sm" data-act="koopablehnen" data-v="${s.appid}"${tipAttr('Passt nicht für euch: mit Gründen, für wen, damit das Lernen weiß, was stört')}>Ablehnen</button>`;}
 function koopTags(o){const s=o.fc,c=s.controller;return `${s.quellen.includes('wunsch')?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':''}${s.kommend?'<span class="tag" style="border-color:var(--blue);color:var(--blue)">kommt '+esc(relText(s))+'</span>':''}${s.earlyAccess?'<span class="tag warn">Early Access</span>':''}${c==='voll'?'<span class="tag" style="border-color:var(--green);color:var(--green)">🎮 Controller</span>':c==='teil'?'<span class="tag">🎮 teilweise</span>':''}`;}
-function ramonaCell(o){const r=ramonaFit(o),c=chrisKoopFit(o),t=koopTipp(o);return `<div style="white-space:nowrap"${tipAttr(koopTipTxt(o)+(r.plus.length?' · Plus: '+r.plus.join(', '):'')+(r.minus.length?' · Minus: '+r.minus.join(', '):''))}><b style="font:700 24px/1 var(--disp);color:${passFarbe(t)}">${t}</b><div class="small">${esc(CFG.meta.koopPartner)} ${r.v} · Du ${c.v} · Hype ${hypeVon(o)}</div></div>`;}
+function ramonaCell(o){const r=ramonaFit(o),c=chrisKoopFit(o),t=koopTipp(o);return `<div style="white-space:nowrap"${tipAttr(koopTipTxt(o)+(r.plus.length?' · Plus: '+r.plus.join(', '):'')+(r.minus.length?' · Minus: '+r.minus.join(', '):''))}><b style="font:700 24px/1 var(--disp);color:${passFarbe(t)}">${t}</b><div class="small">${esc(CFG.meta.koopPartner)} ${r.v} · Du ${c.v} · Hype ${hypeVon(o)}</div>${bibRok()?`<div class="small" style="color:var(--gold)">${esc(besitzText(o.fc.appid))}</div>`:''}</div>`;}
 function koopGerankt(){const w=CFG.modell.koop.gewichte;const on=aktiv().filter(g=>g.koop&&g.koop.modus==='online').map(g=>({g,s:koopScore(g)}));
   const done=on.filter(o=>!o.s.prov).sort((a,b)=>b.s.v-a.s.v),pv=on.filter(o=>o.s.prov).sort((a,b)=>b.s.v-a.s.v),lokal=aktiv().filter(g=>g.koop&&g.koop.modus==='lokal');
   const sel=(id,act,v,lab)=>`<select data-chg="${act}" data-id="${esc(id)}" aria-label="${lab}">${['',...Array.from({length:21},(_,i)=>20-i)].map(x=>`<option value="${x}" ${String(v??'')===String(x)?'selected':''}>${x===''?'offen':x}</option>`).join('')}</select>`;
@@ -1596,7 +1716,7 @@ function koopLernKarte(){const L=koopLernStand(),z=(S)=>Object.entries(S.r).filt
     <div class="card"><h2>So wird gerechnet</h2><p class="sub" style="margin:0">Koop-Tipp = 45 % „Für ${esc(CFG.meta.koopPartner)}“ + 30 % „Für dich“ + 25 % Hype. „Für ${esc(CFG.meta.koopPartner)}“ startet bei 60 und folgt euren Koop-Kriterien: Plus für Runs mit Builds, Action mit Beute, Ballern, Zombie-Action, Verteidigen, volle Controller-Unterstützung; Minus für Horror, PvP, Survival, Basisbau als Selbstzweck, Party und Kochen, Pixel-Optik, 2D-Plattformer, Puzzle, schwere Souls-likes, Steam unter 70 % und Gelerntes aus Absagen. „Für dich“ ist dein Passt-Wert plus Gelerntes aus Absagen mit „Mir“. Nur Online-Koop laut Steam, nur Spiele, die noch nicht in deinem Ranking stehen.</p></div></div>`;}
 function renderKoop(){compute();const F=state.koopF;if(!state.koopEnt)koopEntLaden();
   const kandidaten=()=>{const inListe=new Set(D.spiele.filter(g=>g.steam&&g.steam.appid).map(g=>Number(g.steam.appid)));const FE=state.fcEnt||new Map();
-    const basis=(state.fcObjs||[]).filter(o=>o.fc.koop==='online'&&!inListe.has(o.fc.appid)&&!bibHat(o.fc.appid)&&!(FE.get(o.fc.appid)&&FE.get(o.fc.appid).status==='abgelehnt'&&!o.fc.quellen.includes('wunsch')));
+    const basis=(state.fcObjs||[]).filter(o=>o.fc.koop==='online'&&!inListe.has(o.fc.appid)&&(bibRok()?besitzWer(o.fc.appid)!=='beide':!bibHat(o.fc.appid))&&!(FE.get(o.fc.appid)&&FE.get(o.fc.appid).status==='abgelehnt'&&!o.fc.quellen.includes('wunsch')));
     /* Einträge ohne Forecast-Karte (aus dem Ranking, per Suche hinzugefügt oder im Forecast ausgeblendet) trotzdem zeigen */
     const da=new Set(basis.map(o=>o.fc.appid)),extra=[];
     for(const [appid,e] of (state.koopEnt||new Map())){if(da.has(appid)||!['vorgemerkt','abgehakt','abgelehnt'].includes(e.status)||e.vorwissen)continue;
@@ -1738,7 +1858,7 @@ async function sugPick(appid,name){$('#nName').value=name;$('#nSteam').value='ht
 /* ============================ ALS NÄCHSTES ============================ */
 /* Chris 18.12.: „Was spiele ich jetzt?“ Drei Karten aus der eigenen, noch nicht gespielten Liste, nach Zweck gefiltert.
    „Andere zeigen“ geht durch die besten acht. Rein lesend, keine Wertung berührt. */
-function renderNext(){compute();const N=state.next=state.next||{zweck:'solo',runde:0};
+function renderNext(){compute();if(SERVER&&!state.ab.liste&&!state.ab.laedt)abLaden();const N=state.next=state.next||{zweck:'solo',runde:0};
   let pool=aktiv().filter(g=>prov(g)&&!g.doppelt);
   if(N.zweck==='koop')pool=pool.filter(g=>g.koop&&g.koop.modus==='online');
   pool=pool.map(g=>({g,f:fit(g),p:pct(g.steam)})).filter(x=>x.p==null||x.p>=D.profil.fit.steamSchwelle||N.zweck==='koop')
@@ -1751,7 +1871,7 @@ function renderNext(){compute();const N=state.next=state.next||{zweck:'solo',run
     <div class="small">${esc((SUBS[subOf(g)]||{}).name||"")}${x.p!=null?` · Steam ${f0(x.p)} %`:''}${bibZeit(g)?' · '+esc(bibZeit(g)):''}</div>
     <div style="margin:8px 0">${fitCell(g)}</div>
     <div class="tags">${warumHtml(g,{})}</div></div>`;};
-  $('#main').innerHTML=`<div class="card"><h2>Was spiele ich als Nächstes?</h2>
+  $('#main').innerHTML=`${SERVER?heuteKarte()+'<div class="mt"></div>':''}<div class="card"><h2>Was spiele ich als Nächstes?</h2>
     <p class="sub">Drei Vorschläge aus deinen Spielen, die du noch nicht gewertet hast, sortiert nach „Passt zu Chris“. Steam unter ${D.profil.fit.steamSchwelle} % fällt raus (außer im Koop).</p>
     ${chips('nZweck','Zweck',[['solo','Solo'],['koop','Online-Koop (mit Ramona oder Franky)']],N.zweck,'nzweck')}
     <div class="acts"><button class="btn sm" data-act="nandere">Andere zeigen</button><span class="small">${n} Kandidaten in der engeren Wahl</span></div></div>
@@ -1760,7 +1880,7 @@ function renderNext(){compute();const N=state.next=state.next||{zweck:'solo',run
 /* ============================ RAHMEN ============================ */
 function render(){renderTabs();if(SERVER&&!state.bibLaedt&&booted)bibLaden();if(!D.spiele.length&&!READONLY&&!booted){return;}
   /* Chris 12.12. („stabiler“): ein Fehler in einem Reiter macht nicht mehr die ganze Seite leer */
-  try{({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,next:renderNext,forecast:renderForecast,angebote:renderAngebote,filme:renderFilme,profil:renderProfil,koop:renderKoop,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
+  try{({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,next:renderNext,forecast:renderForecast,angebote:renderAngebote,filme:renderFilme,profil:renderProfil,koop:renderKoop,abend:renderAbend,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
   catch(e){console.error(e);$('#main').innerHTML=`<div class="card"><h2>Dieser Reiter konnte nicht angezeigt werden</h2><p class="sub">${esc(e&&e.message||e)}</p><div class="acts"><button class="btn sm" onclick="location.reload()">Seite neu laden</button><button class="btn sm" onclick="state.tab='ranking';render()">Zum Ranking</button></div></div>`;}}
 function info(){const d=$('#dlg');d.innerHTML=`<h2>So funktioniert's</h2><ul>
   <li><b>Speichern:</b> Jede Änderung (Werte, Fun, Bonus, Kommentar, Entscheidungen) wird sofort dauerhaft gespeichert${SERVER?', in der LEC-Datenbank auf deinem Server':''}, und ist auf jedem Gerät gleich.</li>
@@ -1813,6 +1933,9 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
   else if(a==='fmehr'){state[el.dataset.ns].n+=40;render();}
   else if(a==='fcneu')fcLaden(true);
   else if(a==='bibneu')bibNeu();
+  else if(a==='bibrsave')bibRSpeichern();
+  else if(a.slice(0,2)==='ab')abAktion(a,el);
+  else if(a==='hwer'||a==='hnext'||a==='habend')heuteAktion(a,el);
   else if(a==='fcsteam'){const i=$('#fcSteam');D.profil.steamId=i?i.value.trim():'';persistProfil();state.fcDaten=null;state.fc.wunsch=!!D.profil.steamId;if(state.fc.wunsch)state.fc.zeit='alle';fcLaden(true);}
   else if(a==='fcablehnen'){state.fcAblehnen=Number(v);state.fcAblehnenText='';state.fcWahl=null;render();const i=$('#fcGrund');if(i)i.focus();}
   else if(a==='fcablehnweg'){state.fcAblehnen=null;render();}

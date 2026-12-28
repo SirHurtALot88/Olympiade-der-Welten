@@ -3,10 +3,26 @@
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { andereVersionText, reichweiteText, type AusgelaufenZeile, type GelegenheitZeile, type Radar, type RadarZeile, type RennerListeZeile } from "@/lib/reorder/radar";
+import type { HoechstEk } from "@/lib/pricing/hoechstEk";
 import { useSortierung, type Col } from "./sortierung";
 import "./einkauf.css";
 
 const eur = (n: number | null) => (n === null ? "–" : `${n.toFixed(2).replace(".", ",")} €`);
+/** „Höchstens zahlen“: der höchste Einkaufspreis, bei dem nach dem Verkauf netto noch etwas übrig bleibt (Inland, ohne Käuferversand), je Steuertopf. */
+function HoechstZelle({ h }: { h: HoechstEk | null }) {
+  if (!h) return <td className="n" title="Kein Marktwert bekannt">–</td>;
+  const f = (n: number | null) => (n === null ? "nichts" : eur(n));
+  const tip = `Bei Verkauf zu ${eur(h.vk)} (was der Markt hergibt, ohne Käuferversand im Inland). Netto übrig nach Einkaufs-Porto, Versand, Verpackung, Gebühren, Anzeigen und USt, vor Fixkosten. 19 % (Einkauf mit USt-Rechnung, brutto): ${f(h.topf19)}; § 25a (von privat): ${f(h.topf25a)}. Für 25 % Marge: 19 % ${f(h.marge19)}, § 25a ${f(h.marge25a)}.`;
+  const gleich = h.topf19 === h.topf25a || (h.topf19 !== null && h.topf25a !== null && Math.abs(h.topf19 - h.topf25a) < 0.05);
+  return (
+    <td className="n" title={tip}>
+      <b>{h.topf19 === null ? "lohnt nicht" : `bis ${eur(h.topf19)}`}</b>
+      {!gleich && <small> · § 25a {f(h.topf25a)}</small>}
+      {h.marge19 !== null && <small style={{ display: "block", opacity: 0.7 }}>25 % Marge: {eur(h.marge19)}</small>}
+    </td>
+  );
+}
+
 const eur0 = (n: number) => `${Math.round(n)} €`;
 
 function Spark({ verlauf }: { verlauf: number[] }) {
@@ -85,6 +101,7 @@ export function EinkaufPage({ radar, regeln, gefragt }: { radar: Radar; regeln: 
     { key: "verlauf", label: "12 Monate" },
     { key: "verk", label: "Verk. 90 T / Jahr", num: true, value: (r) => r.stueck365 },
     { key: "gewinn", label: "Gewinn je St.", num: true, value: (r) => r.unitProfit ?? -1 },
+    { key: "hoechst", label: "höchstens zahlen", num: true, value: (r) => r.hoechst?.topf19 ?? -1 },
     { key: "entgeht", label: "entgeht je Woche", num: true, value: (r) => r.entgehtSortWert },
     { key: "status", label: "Status", value: (r) => r.leerSeitTage ?? -1, first: "desc" },
     { key: "menge", label: "Menge", num: true, value: (r) => r.menge },
@@ -97,6 +114,7 @@ export function EinkaufPage({ radar, regeln, gefragt }: { radar: Radar; regeln: 
     { key: "verlauf", label: "12 Monate" },
     { key: "verk", label: "Verk. 90 T / Jahr", num: true, value: (r) => r.stueck365 },
     { key: "gewinn", label: "Gewinn je St.", num: true, value: (r) => r.unitProfit ?? -1 },
+    { key: "hoechst", label: "höchstens zahlen", num: true, value: (r) => r.hoechst?.topf19 ?? -1 },
     { key: "bestand", label: "Bestand", num: true, value: (r) => r.stock },
     { key: "reicht", label: "reicht noch", num: true, value: (r) => r.reichweiteTage ?? Infinity, first: "asc" },
     { key: "menge", label: "Menge", num: true, value: (r) => r.menge },
@@ -120,6 +138,7 @@ export function EinkaufPage({ radar, regeln, gefragt }: { radar: Radar; regeln: 
     { key: "verlauf", label: "12 Monate" },
     { key: "verk", label: "Verk. Jahr", num: true, value: (r) => r.stueck365 },
     { key: "gewinn", label: "Gewinn je St.", num: true, value: (r) => r.unitProfit ?? -1 },
+    { key: "hoechst", label: "höchstens zahlen", num: true, value: (r) => r.hoechst?.topf19 ?? -1 },
     { key: "bestand", label: "Bestand", num: true, value: (r) => r.stock },
     { key: "aktion", label: "" },
   ];
@@ -201,6 +220,7 @@ export function EinkaufPage({ radar, regeln, gefragt }: { radar: Radar; regeln: 
                           {z.stueck90} / {z.stueck365}
                         </td>
                         <td className="n">{eur(z.unitProfit)}</td>
+                        <HoechstZelle h={z.hoechst} />
                         <td className="n" title={z.andereVersionen.length ? "Ehrlicher Wert; für die Reihenfolge zählt er wegen der anderen Version nur zur Hälfte." : undefined}>
                           {eur(z.entgehtWoche)}
                         </td>
@@ -241,6 +261,7 @@ export function EinkaufPage({ radar, regeln, gefragt }: { radar: Radar; regeln: 
                           {z.stueck90} / {z.stueck365}
                         </td>
                         <td className="n">{eur(z.unitProfit)}</td>
+                        <HoechstZelle h={z.hoechst} />
                         <td className="n">{Math.round(z.stock)}</td>
                         <td className="n">
                           <span className={`eik-pill ${z.reichweiteTage !== null && z.reichweiteTage < 14 ? "crit" : "warn"}`}>{z.reichweiteTage !== null ? reichweiteText(z.reichweiteTage) : "–"}</span>
@@ -316,6 +337,7 @@ export function EinkaufPage({ radar, regeln, gefragt }: { radar: Radar; regeln: 
                         </td>
                         <td className="n">{z.stueck365}</td>
                         <td className="n">{eur(z.unitProfit)}</td>
+                        <HoechstZelle h={z.hoechst} />
                         <td className="n">{Math.round(z.stock)}</td>
                         <td>
                           <div className="eik-btns">

@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
-import { getDoc, listCollection, RankingStoreError, setDoc, updateDoc } from "@/lib/ranking/store";
+import { deleteDoc, getDoc, listCollection, RankingStoreError, setDoc, updateDoc } from "@/lib/ranking/store";
 import { alleFilme } from "@/lib/ranking/filme";
 import { filmAusClaude, filmeEigeneListe } from "@/lib/ranking/filmeEigen";
 import { steamIdAus } from "@/lib/ranking/forecast";
-import { BIBLIOTHEK_PFAD } from "@/lib/ranking/bibliothek";
-import { CHAT_WISSEN_PFAD, chatWissenAnwenden, claudePatch, exportSpiel, MAX_UPDATES, tokenGleich, ZUGANG_PFAD } from "@/lib/ranking/zugang";
+import { BIBLIOTHEK_PFAD, RAMONA_BIB_PFAD } from "@/lib/ranking/bibliothek";
+import { abendeAnwenden, CHAT_WISSEN_PFAD, chatWissenAnwenden, claudePatch, exportSpiel, MAX_UPDATES, tokenGleich, ZUGANG_PFAD } from "@/lib/ranking/zugang";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,14 +32,16 @@ const NICHT_DA = () => NextResponse.json({ error: "Link ungültig oder abgeschal
 
 export async function GET(req: NextRequest) {
   if (!(await pruefe(req))) return NICHT_DA();
-  const [spiele, profil, forecast, koop, chatWissen, filmeEigen, bib] = await Promise.all([
+  const [spiele, profil, forecast, koop, chatWissen, bib, abende, bibR, filmeEigen] = await Promise.all([
     listCollection(prisma, "spiele", { limit: 5000 }),
     getDoc(prisma, "meta/profil"),
     listCollection(prisma, "forecast", { limit: 5000 }),
     listCollection(prisma, "koopentscheid", { limit: 5000 }),
     getDoc(prisma, CHAT_WISSEN_PFAD),
-    filmeEigeneListe(prisma),
     getDoc(prisma, BIBLIOTHEK_PFAD),
+    listCollection(prisma, "abende", { limit: 300 }),
+    getDoc(prisma, RAMONA_BIB_PFAD),
+    filmeEigeneListe(prisma),
   ]);
   const p = profil?.data ?? {};
   return NextResponse.json({
@@ -55,12 +57,16 @@ export async function GET(req: NextRequest) {
     filme: filmeEigen,
     /** Chris' echte Steam-Bibliothek: spiele = [appid, Name, Minuten gespielt, zuletzt gespielt]. Vor jedem Tipp prüfen. */
     bibliothek: bib ? { stand: bib.data.stand ?? null, status: bib.data.status ?? null, anzahl: bib.data.anzahl ?? 0, spiele: bib.data.spiele ?? [] } : null,
+    /** Ramonas Steam-Bibliothek, gleiches Format; null, solange ihr Profil nicht hinterlegt ist. Nur für Koop-Tipps, nie ins Ranking. */
+    bibliothekRamona: bibR ? { stand: bibR.data.stand ?? null, status: bibR.data.status ?? null, anzahl: bibR.data.anzahl ?? 0, spiele: bibR.data.spiele ?? [] } : null,
+    /** Spieleabende (geplant, gespielt, verworfen) mit Vorbereitung und Urteil danach. */
+    abende: abende.map((d) => ({ id: d.id, ...d.data })),
   });
 }
 
 export async function POST(req: NextRequest) {
   if (!(await pruefe(req))) return NICHT_DA();
-  const body = (await req.json().catch(() => null)) as { updates?: unknown; steamId?: unknown; chatWissen?: unknown; filme?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { updates?: unknown; steamId?: unknown; chatWissen?: unknown; filme?: unknown; abende?: unknown } | null;
   if (body && "filme" in body) {
     const liste = Array.isArray(body.filme) ? body.filme : null;
     if (!liste || liste.length === 0 || liste.length > 50) return NextResponse.json({ error: "filme: 1 bis 50 Einträge" }, { status: 400 });
@@ -76,6 +82,17 @@ export async function POST(req: NextRequest) {
     if (aktuell) await updateDoc(prisma, CHAT_WISSEN_PFAD, neu);
     else await setDoc(prisma, CHAT_WISSEN_PFAD, neu);
     return NextResponse.json({ ok: neu.eintraege.length, fehler: [] });
+  }
+  if (body && "abende" in body) {
+    const a = abendeAnwenden(body.abende);
+    if (!a) return NextResponse.json({ error: "abende: nichts Gültiges (id und spiel nötig)" }, { status: 400 });
+    for (const e of a.upsert) {
+      const alt = await getDoc(prisma, `abende/${e.id}`);
+      if (alt) await updateDoc(prisma, `abende/${e.id}`, e);
+      else await setDoc(prisma, `abende/${e.id}`, e);
+    }
+    for (const id of a.entfernen) await deleteDoc(prisma, `abende/${id}`).catch(() => undefined);
+    return NextResponse.json({ ok: a.upsert.length, entfernt: a.entfernen.length });
   }
   if (body && "steamId" in body) {
     const eingabe = typeof body.steamId === "string" ? body.steamId.trim().slice(0, 300) : "";
