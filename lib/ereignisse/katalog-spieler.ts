@@ -6,6 +6,7 @@
  * Nur Typ-Importe aus `katalog.ts`, damit kein Import-Ring entsteht.
  */
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
+import { ansageBekannt } from "@/lib/alter/abschiedssaison-kern";
 import { istLetzteSaison, karriereBuchVon } from "@/lib/alter/karriere-ende";
 import { kiInteresseAnSpieler } from "@/lib/ai/ki-merkliste-lesen";
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
@@ -296,7 +297,7 @@ const S07 = vorlage("S07", "kabine", (ctx) => {
   const vertrag = new Map(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => [r.playerId, r]));
   const treue = spielbereit(ctx).filter((p) => {
     const r = vertrag.get(p.id);
-    return r && hatZug(p.player, ["loyal"]) && moralVon(gameState, p.id) > 60 && laeuftMitDieserSaisonAus(r, gameState) && !schonDa(ctx, "S07", p.id) && !istLetzteSaison(gameState, p.id);
+    return r && hatZug(p.player, ["loyal"]) && moralVon(gameState, p.id) > 60 && laeuftMitDieserSaisonAus(r, gameState) && !schonDa(ctx, "S07", p.id) && !istLetzteSaison(gameState, p.id, teamId);
   });
   const p = wichtigste(ctx, treue);
   if (!p) return null;
@@ -327,14 +328,15 @@ const S07 = vorlage("S07", "kabine", (ctx) => {
 const S11 = vorlage("S11", "kabine", (ctx) => {
   const { gameState, teamId } = ctx;
   const buch = karriereBuchVon(gameState);
-  const gehen = new Set((buch?.entscheidungen ?? []).filter((e) => e.ende && e.teamId === teamId).map((e) => e.playerId));
+  const gehen = new Map((buch?.entscheidungen ?? []).filter((e) => e.ende && e.teamId === teamId && ansageBekannt(gameState, e, teamId)).map((e) => [e.playerId, e] as const));
   const p = wichtigste(ctx, kader(gameState, teamId).filter((x) => gehen.has(x.id) && !schonDa(ctx, "S11", x.id)));
   if (!p) return null;
   return {
     spielerId: p.id,
-    titel: `${p.name} hört auf`,
+    titel: `Karriereende: ${p.name}`,
     text: [
       `Am Ende dieser Saison ist Schluss. ${p.name} hat sich entschieden, und daran ist nichts mehr zu rütteln.`,
+      ...(gehen.get(p.id)?.ansage === "klub" ? [`${p.name} sagt es nur euch. Nach außen soll es still bleiben.`] : []),
       `In der Kabine fragen einige, ob ihr ${p.name} gebührend verabschiedet.`,
     ],
     kacheln: [kassenKachel(gameState, teamId), { label: "Wichtigkeit", wert: WICHTIGKEIT_WORT[wichtigkeitVon(gameState, teamId, p.id)] }],

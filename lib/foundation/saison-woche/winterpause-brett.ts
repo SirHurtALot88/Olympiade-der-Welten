@@ -127,7 +127,7 @@ export function sageKleineAnfragenAb(gameState: GameState): GameState {
 /** Auslaufende eigene Verträge, über die in dieser Pause etwas zu sagen ist: die mit Werbern zuerst, dann nach Marktwert. */
 function auslaufende(gameState: GameState, teamId: string): RosterEntry[] {
   return gameState.rosters
-    .filter((r) => r.teamId === teamId && r.contractLength === 1 && !istLetzteSaison(gameState, r.playerId))
+    .filter((r) => r.teamId === teamId && r.contractLength === 1 && !istLetzteSaison(gameState, r.playerId, teamId))
     .map((r) => ({ r, rivalen: vorvertragOffeneAngebote(gameState, r.playerId).length, mw: marktwertVon(gameState, r.playerId) }))
     .sort((a, b) => Number(b.rivalen > 0) - Number(a.rivalen > 0) || b.mw - a.mw)
     .map((x) => x.r);

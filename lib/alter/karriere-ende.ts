@@ -17,6 +17,8 @@
  * Nicht in dieser Scheibe: Moral und Einsaetze als Einfluss (die Chance kennt Ehrgeiz, Professionalitaet, Verlaufstyp, Verletzung, Teamerfolg), Mentor, Abschiedsspiel.
  */
 import type { GameState, KarriereBuch, KarriereEndeEntscheidung, Player, PlayerGeneratorAttributeName, PlayerLifecycleRecord, PlayerPotentialRecord } from "@/lib/data/olyDataTypes";
+import { ABSCHIED_TEIL, ansageBekannt, zieheAnsage } from "@/lib/alter/abschiedssaison-kern";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { grosseSaisonZugesagt } from "@/lib/alter/karriere-vorzeichen-lesen";
 import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTENS } from "@/lib/alter/lebenslauf";
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
@@ -110,9 +112,13 @@ export function karriereEntscheidungVon(gameState: Pick<GameState, "season" | "s
   return karriereBuchVon(gameState)?.entscheidungen.find((e) => e.playerId === playerId) ?? null;
 }
 
-/** Hat der Spieler in der laufenden Saison sein Karriereende entschieden (= „Letzte Saison“)? */
-export function istLetzteSaison(gameState: Pick<GameState, "season" | "seasonState">, playerId: string): boolean {
-  return karriereEntscheidungVon(gameState, playerId)?.ende === true;
+/**
+ * Hat der Spieler in der laufenden Saison sein Karriereende entschieden UND weiss man davon (= „Letzte Saison“)?
+ * Ohne `teamId` die Oeffentlichkeit, mit `teamId` dieser Klub (Abschiedssaison, `abschiedssaison-kern.ts`).
+ */
+export function istLetzteSaison(gameState: Pick<GameState, "season" | "seasonState">, playerId: string, teamId?: string | null): boolean {
+  const e = karriereEntscheidungVon(gameState, playerId);
+  return e?.ende === true && ansageBekannt(gameState, e, teamId);
 }
 
 function gebuchteSpieltage(gameState: GameState): number {
@@ -178,6 +184,8 @@ export function entscheideKarriereEnden<T extends GameState>(saveId: string, gam
   const entscheidungen: KarriereEndeEntscheidung[] = [];
   const auslandKlubVon = new Map<string, string>();
   for (const klub of gameState.schattenWelt?.teams ?? []) for (const vertrag of klub.spieler) auslandKlubVon.set(vertrag.p, klub.id);
+  const abschied = menschenTeilAktiv(gameState, ABSCHIED_TEIL);
+  const spieltage = gameState.season.matchdayIds?.length || 20;
   const lebenslaeufe = [...(gameState.playerLifecycle ?? [])].sort((a, b) => (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0));
   for (const lauf of lebenslaeufe) {
     const spieler = spielerVon.get(lauf.playerId);
@@ -197,7 +205,14 @@ export function entscheideKarriereEnden<T extends GameState>(saveId: string, gam
       grosseSaison: grosseSaisonZugesagt(gameState, teamId, lauf.playerId),
     });
     const zug = strom(hash(`${saveId}:karriere-ende:${saison}:${lauf.playerId}`))();
-    entscheidungen.push({ playerId: lauf.playerId, teamId, auslandKlubId: teamId ? null : auslandKlubVon.get(lauf.playerId) ?? null, alter, zusatzJahre, chance, ende: zug >= chance });
+    const auslandKlubId = teamId ? null : auslandKlubVon.get(lauf.playerId) ?? null;
+    const ende = zug >= chance;
+    // Eigener Zufallsstrom: die Entscheidung selbst bleibt dieselbe wie ohne den Teil.
+    const ansageZug = ende && abschied ? strom(hash(`${saveId}:abschied:${saison}:${lauf.playerId}`)) : null;
+    const ansage = ansageZug
+      ? zieheAnsage({ ram: werte.RAM, loy: werte.LOY, hatKlub: Boolean(teamId ?? auslandKlubId), zug: ansageZug(), zugTag: ansageZug(), spieltag: gebucht, spieltage })
+      : null;
+    entscheidungen.push({ playerId: lauf.playerId, teamId, auslandKlubId, alter, zusatzJahre, chance, ende, ...ansage });
   }
   const buch: KarriereBuch = { seasonId: gameState.season.id, saison, spieltag: gebucht, entscheidungen, ausgefuehrt: false, wiedergeboren: false };
   return { ...gameState, seasonState: { ...gameState.seasonState, karriereBuch: buch } };

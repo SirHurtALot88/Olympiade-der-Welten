@@ -1679,7 +1679,14 @@ export type KarriereEndeEntscheidung = {
   zusatzJahre: number;
   chance: number;
   ende: boolean;
+  /** Nur bei `ende` und mit dem Teil `abschiedssaison`; fehlt = bekannt wie frueher. */
+  ansage?: KarriereAnsage;
+  /** Nur "oeffentlich": ab diesem gebuchten Spieltag weiss es jeder. */
+  ansageAb?: number;
 };
+
+/** Abschiedssaison (28.12., `lib/alter/abschiedssaison-kern.ts`): wem der Spieler sein Karriereende sagt. */
+export type KarriereAnsage = "oeffentlich" | "klub" | "still";
 
 /** Das Karriereende-Buch EINER Saison (`seasonState.karriereBuch`): Entscheidungen am Spieltag 10, Ausfuehrung am Saisonende, Wiedergeburt zum Saisonwechsel. */
 export type KarriereBuch = {
