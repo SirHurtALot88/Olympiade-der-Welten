@@ -140,6 +140,8 @@ Läuft mit `dirtySport`, nie im Shootout; ohne Umschlag bitgleich.
 - **Szenen:** Wartende lenken ein Brett ab, ein Spieler trickst an der Uhr des Gegners, ein Verlierer wirft das Brett um. Ein Kollege geht dazwischen oder stellt sich zum Duell. Am Brett sieht man Zögern, Fehlgriff und Zeitnot. Höchstens 3 Szenen je Spiel, höchstens 15 Sekunden zusammen.
 - **Wirkung:** Kosten (Zugqualität, Uhr) gehen vor der Brettauswertung in die Züge, das Verhinderte nur bei gezeigter Szene in den Impact. Kern (20-07, 20-08, 61-30) unverändert.
 - **Stempel:** `dirtySport` (nur neue Spiele); Umwerfen zusätzlich nur mit `frust`.
+- **Spielzeit (höchstens 3 Minuten):** ruhige Züge laufen kürzer (`ruhigTakt`), rund 2:47 statt 3:42 samt Szenen. Nur Anzeigezeit, Rechnung unverändert.
+- **Kamera:** nah an das spannendere Brett (das andere als kleine Tafel), bis zu 6 Nahaufnahmen bei Fehlgriff, Zeitnot oder Zögern. Ein umgeworfenes Brett bleibt bis zur nächsten Partie liegen.
 - **Werte:** `SCH_DS` in `46-20`, unerprobte Startwerte.
 
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)

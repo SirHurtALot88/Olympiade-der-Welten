@@ -13,7 +13,7 @@
     ablenken:Object.freeze({zuege:2, anteil:0.35, dauerS:5.2}),
     uhr:Object.freeze({sekunden:25, dauerS:4.2}),
     umwerfen:Object.freeze({zuege:2, anteil:0.25, dauerS:5}),
-    hoechstensS:15, impact:0.6, dazwischen:0.3, duell:0.4, uhrGrund:0.12, uhrLust:0.6, wutAb:52
+    hoechstensS:15, ruhigTakt:0.55, nah:Object.freeze({max:6, abstandS:9, dauerS:1.6}), impact:0.6, dazwischen:0.3, duell:0.4, uhrGrund:0.12, uhrLust:0.6, wutAb:52
   });
   let SCH_DS_EXPLIZIT=null, SCH_DS_PROBE=null, SCH_DS_PLAN=null, SCH_DS_AKTIV=null;
   const schDsAn=()=>SCH_DS_EXPLIZIT!=null?SCH_DS_EXPLIZIT:dsAn();
@@ -142,7 +142,7 @@
         }
       }
     }
-    SCH_DS_PLAN={events, karten:d.karten.map(k=>({...k})), ereignisse:d.ereignisse, gesamtS, gezeigt:new Set()};
+    SCH_DS_PLAN={events, karten:d.karten.map(k=>({...k})), ereignisse:d.ereignisse, gesamtS, gezeigt:new Set(), umgeworfen:new Map(), nah:null, nahZahl:0, nahSchon:new Set()};
   }
   // Nach jeder Enthuellung: ist vor dem naechsten betroffenen Zug eine Szene faellig, stehen die Partien fuer ihre Dauer.
   function schachDsTick(u){
@@ -153,25 +153,54 @@
       const a=e.wer.brett===e.brett?e.wer:e.ziel, g=TEILNEHMER.find(x=>x.brett===a.brett&&x.side!==a.side);
       if(!g||Math.min(a.aktuell,g.aktuell)<e.ri-1)continue;
       S.gezeigt.add(i);
-      SCH_DS_AKTIV={e, t0:buehneT};
+      SCH_DS_AKTIV={e, t0:buehneT}; S.nah=null;
+      if(e.art==="umwerfen")S.umgeworfen.set(e.brett,bnBlockVon(BB(),e.ri-1));
       buehneBlockPauseBis=Math.max(buehneBlockPauseBis,buehneT+e.dauer);
       for(const b of e.bonus)b.u.summe=Math.round(((b.u.summe||0)+b.pkt)*10)/10;
       feed(e.wer.side,e.zeile,false,undefined,"sabotage");
       feed(e.wer.side,e.ausgang+(e.urteil?" · Schiri: "+e.urteil:"")+".",false,undefined,e.urteil?"schiri":"sabotage");
       return;
     }
+    schDsNahPruefen(S,u);
+  }
+  // Was der letzte Zug von `u` zeigt (nur aus Enthuelltem): Fehlgriff (die Fuehrung kippt), Zeitnot, Zoegern; sonst null = ruhig.
+  function schDsLage(u){
+    const art=BB(), r=u.runden[u.aktuell]; if(!r)return null;
+    const lokal=bnLokal(art,u.aktuell), v=u.verlauf?u.verlauf[u.aktuell]:0, vor=u.aktuell>0&&u.verlauf?u.verlauf[u.aktuell-1]:0;
+    if(lokal>=4&&r.ereignis===art.failWort&&Math.sign(v)!==Math.sign(vor)&&Math.abs(v)>=40)return "fehlgriff";
+    if(r.uhr!=null&&r.uhr>0&&r.uhr<SCHACH_ZEITNOT_S)return "zeitnot";
+    if(r.knapp&&lokal>=5)return "zoegern";
+    return null;
+  }
+  // Ein paar Mal je Spiel haelt die Buehne kurz an, damit die Kamera auf Gesicht und Hand gehen kann.
+  function schDsNahPruefen(S,u){
+    const W=schDsWerte().nah, art=schDsLage(u); if(!art||S.nahZahl>=W.max)return;
+    if(S.nah&&buehneT-S.nah.t0<W.abstandS)return;
+    const key=u.id+"|"+art; if(S.nahSchon.has(key))return;
+    if([...S.nahSchon].filter(k=>k.endsWith("|"+art)).length>=(art==="zoegern"?2:3))return;
+    S.nahSchon.add(key); S.nahZahl++;
+    S.nah={u, art, t0:buehneT, dauer:W.dauerS, uhr:u.runden[u.aktuell].uhr};
+    buehneBlockPauseBis=Math.max(buehneBlockPauseBis,buehneT+W.dauerS);
+  }
+  // SPIELZEIT (hoechstens 3 Minuten): ruhige Zuege laufen im Schnelldurchlauf, die letzten Zuege und alles Spannende in normalem Takt.
+  function schDsTakt(){
+    if(!SCH_DS_PLAN||buehneZeiger<1)return 1;
+    const u=buehneQueue[buehneZeiger-1]; if(!u||u.aktuell<0)return 1;
+    return schDsLage(u)||bnLokal(BB(),u.aktuell)>=bnBlockN(BB())-1?1:schDsWerte().ruhigTakt;
   }
   function schachDsBilanz(){
     const S=SCH_DS_PLAN; if(!S)return null;
-    return {gesamtS:S.gesamtS, karten:S.karten, events:S.events.map(e=>({art:e.art, brett:e.brett, ri:e.ri, wer:e.wer.n, ziel:e.ziel.n, helfer:e.helfer?e.helfer.n:null, wirkt:e.wirkt, duell:!!e.duell, urteil:e.urteil, weg:e.weg||0, dauer:e.dauer}))};
+    return {gesamtS:S.gesamtS, nah:S.nahZahl, karten:S.karten, events:S.events.map(e=>({art:e.art, brett:e.brett, ri:e.ri, wer:e.wer.n, ziel:e.ziel.n, helfer:e.helfer?e.helfer.n:null, wirkt:e.wirkt, duell:!!e.duell, urteil:e.urteil, weg:e.weg||0, dauer:e.dauer}))};
   }
   function sondenSchachDs(){ return {
     schachDirtySport:(an,werte)=>{ const vorher=SCH_DS_EXPLIZIT; SCH_DS_EXPLIZIT=an==null?null:!!an; SCH_DS_PROBE=werte||null; return vorher; },
     schachDirtySportStand:()=>schachDsBilanz(),
     schachDsBau:(saat)=>{ build(saat); draw(); return schachDsBilanz(); },
+    schachDirtySportNah:()=>{ const n=schDsNah(); return n?{art:n.art, brett:n.u.brett}:null; },
     schachDirtySportSzene:()=>SCH_DS_AKTIV&&buehneT-SCH_DS_AKTIV.t0<SCH_DS_AKTIV.e.dauer?{art:SCH_DS_AKTIV.e.art, q:buehneT-SCH_DS_AKTIV.t0, brett:SCH_DS_AKTIV.e.brett}:null
   }; }
 
+  const schDsNah=()=>{ const n=SCH_DS_PLAN&&SCH_DS_PLAN.nah; return n&&!done&&buehneT>=n.t0&&buehneT-n.t0<n.dauer?n:null; };
   // <hash-aus> ---------------- Bild (nur Anzeige): die Szenen und die Nerven am Brett, gezeichnet von 46-13 ----------------
   const schDsRampe=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
   // Die laufende Szene mit Zeit `q` und Kamera-Naehe `k` (0..1), sonst null.
@@ -184,6 +213,18 @@
   // Steht diese Figur gerade nicht an ihrem gewohnten Platz (sie laeuft als Stoerer oder Helfer herum)?
   const schDsUnterwegs=(sz,u)=>!!sz&&((sz.e.art==="ablenken"&&sz.e.wer===u)||sz.e.helfer===u);
   const schDsZwischen=(a,b,t)=>[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+  // Umgeworfene Bretter bleiben liegen, bis die naechste Partie beginnt.
+  const schDsLiegt=(brett,partie)=>!!SCH_DS_PLAN&&SCH_DS_PLAN.umgeworfen.get(brett)===partie;
+  // Alle Sprechblasen einer Szene: was sich ueberdecken wuerde, rueckt nach oben.
+  function schDsBlasen(liste){
+    const belegt=[];
+    ctx.font="800 15px 'Barlow Condensed',sans-serif";
+    for(const [x,y0,text,rand] of liste.slice().sort((a,b)=>b[1]-a[1])){
+      const w=ctx.measureText(text).width+16; let y=y0;
+      for(let n=0;n<6&&belegt.some(b=>Math.abs(b.x-x)<(b.w+w)/2+4&&Math.abs(b.y-y)<34);n++)y-=34;
+      belegt.push({x,y,w}); schDsBlase(x,y,text,rand);
+    }
+  }
   // Sprechblase ueber einem Kopf (Weltmass, waechst mit der Kamera).
   function schDsBlase(x,y,text,rand){
     ctx.font="800 15px 'Barlow Condensed',sans-serif";
@@ -217,13 +258,13 @@
       const v=heim.get(e.wer)||[stand[0]+vz*200,stand[1]-120];
       const weg=e.abgewehrt?schDsRampe(q,3.1,3.45):0, k8=weiss?0:4;
       let pose=null, prog=0, blase=null;
-      if(q>1.3&&q<3.1){ pose="angriff"; prog=((q-1.3)*0.9)%1; blase=q<2.3?"Psst! Schau mal da!":"Das war's gleich!"; }
+      if(q>1.3&&q<3.1){ pose="angriff"; prog=((q-1.3)*0.9)%1; blase=q<2.3?"Psst! Schau mal da!":q<3?"Das war's gleich!":null; }
       if(e.abgewehrt&&q>=3.1&&q<4.1){ pose="treffer"; prog=(q-3.1); }
       figur(e.wer,v,stand,0,1.3,4.3,{k8,pose,prog,blase,dx:vz*34*weg,rand:"#c0392b"});
       if(e.helfer){
         const hv=heim.get(e.helfer)||[hStand[0]+vz*200,hStand[1]-120];
         const stoss=q>2.9&&q<3.6;
-        figur(e.helfer,hv,hStand,1.8,2.9,4.4,{k8,pose:stoss?"angriff":null,prog:stoss?(q-2.9)/0.7:0,blase:q>2.9&&q<4.3?(e.abgewehrt?"Lass ihn spielen!":"Hey! Hör auf!"):null,dx:stoss&&e.abgewehrt?-vz*30*schDsRampe(q,2.9,3.2):0,rand:"#1e7d46"});
+        figur(e.helfer,hv,hStand,1.8,2.9,4.4,{k8,pose:stoss?"angriff":null,prog:stoss?(q-2.9)/0.7:0,blase:q>3&&q<4.3?(e.abgewehrt?"Lass ihn spielen!":"Hey! Hör auf!"):null,dx:stoss&&e.abgewehrt?-vz*30*schDsRampe(q,2.9,3.2):0,rand:"#1e7d46"});
       }
     } else if(e.art==="umwerfen"&&e.helfer){
       const hv=heim.get(e.helfer)||[hStand[0]+vz*200,hStand[1]-120];

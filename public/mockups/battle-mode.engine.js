@@ -39189,7 +39189,7 @@
       // Minute, s. buehneGruppenGroesse-Kommentar oben) -- reine Ablesung bereits geschriebener
       // u.summe/runden[]-Werte, kein rr(), keine Wirkung auf die Wertung.
       if(wettBuendel.length)wettessenMinuteBewerten(wettBuendel);
-      buehneAkt=BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():BB().schach?schachWellenTakt():1);
+      buehneAkt=BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():BB().schach?schachWellenTakt()*schDsTakt():1);
     }
     buehnenBewegung(dt);
     // WEG C PARALLEL (Stufe 3, Flag 10): die Warteschlange ist leer (keine Hantel-Enthuellung),
@@ -53800,7 +53800,7 @@
     ablenken:Object.freeze({zuege:2, anteil:0.35, dauerS:5.2}),
     uhr:Object.freeze({sekunden:25, dauerS:4.2}),
     umwerfen:Object.freeze({zuege:2, anteil:0.25, dauerS:5}),
-    hoechstensS:15, impact:0.6, dazwischen:0.3, duell:0.4, uhrGrund:0.12, uhrLust:0.6, wutAb:52
+    hoechstensS:15, ruhigTakt:0.55, nah:Object.freeze({max:6, abstandS:9, dauerS:1.6}), impact:0.6, dazwischen:0.3, duell:0.4, uhrGrund:0.12, uhrLust:0.6, wutAb:52
   });
   let SCH_DS_EXPLIZIT=null, SCH_DS_PROBE=null, SCH_DS_PLAN=null, SCH_DS_AKTIV=null;
   const schDsAn=()=>SCH_DS_EXPLIZIT!=null?SCH_DS_EXPLIZIT:dsAn();
@@ -53929,7 +53929,7 @@
         }
       }
     }
-    SCH_DS_PLAN={events, karten:d.karten.map(k=>({...k})), ereignisse:d.ereignisse, gesamtS, gezeigt:new Set()};
+    SCH_DS_PLAN={events, karten:d.karten.map(k=>({...k})), ereignisse:d.ereignisse, gesamtS, gezeigt:new Set(), umgeworfen:new Map(), nah:null, nahZahl:0, nahSchon:new Set()};
   }
   // Nach jeder Enthuellung: ist vor dem naechsten betroffenen Zug eine Szene faellig, stehen die Partien fuer ihre Dauer.
   function schachDsTick(u){
@@ -53940,25 +53940,54 @@
       const a=e.wer.brett===e.brett?e.wer:e.ziel, g=TEILNEHMER.find(x=>x.brett===a.brett&&x.side!==a.side);
       if(!g||Math.min(a.aktuell,g.aktuell)<e.ri-1)continue;
       S.gezeigt.add(i);
-      SCH_DS_AKTIV={e, t0:buehneT};
+      SCH_DS_AKTIV={e, t0:buehneT}; S.nah=null;
+      if(e.art==="umwerfen")S.umgeworfen.set(e.brett,bnBlockVon(BB(),e.ri-1));
       buehneBlockPauseBis=Math.max(buehneBlockPauseBis,buehneT+e.dauer);
       for(const b of e.bonus)b.u.summe=Math.round(((b.u.summe||0)+b.pkt)*10)/10;
       feed(e.wer.side,e.zeile,false,undefined,"sabotage");
       feed(e.wer.side,e.ausgang+(e.urteil?" · Schiri: "+e.urteil:"")+".",false,undefined,e.urteil?"schiri":"sabotage");
       return;
     }
+    schDsNahPruefen(S,u);
+  }
+  // Was der letzte Zug von `u` zeigt (nur aus Enthuelltem): Fehlgriff (die Fuehrung kippt), Zeitnot, Zoegern; sonst null = ruhig.
+  function schDsLage(u){
+    const art=BB(), r=u.runden[u.aktuell]; if(!r)return null;
+    const lokal=bnLokal(art,u.aktuell), v=u.verlauf?u.verlauf[u.aktuell]:0, vor=u.aktuell>0&&u.verlauf?u.verlauf[u.aktuell-1]:0;
+    if(lokal>=4&&r.ereignis===art.failWort&&Math.sign(v)!==Math.sign(vor)&&Math.abs(v)>=40)return "fehlgriff";
+    if(r.uhr!=null&&r.uhr>0&&r.uhr<SCHACH_ZEITNOT_S)return "zeitnot";
+    if(r.knapp&&lokal>=5)return "zoegern";
+    return null;
+  }
+  // Ein paar Mal je Spiel haelt die Buehne kurz an, damit die Kamera auf Gesicht und Hand gehen kann.
+  function schDsNahPruefen(S,u){
+    const W=schDsWerte().nah, art=schDsLage(u); if(!art||S.nahZahl>=W.max)return;
+    if(S.nah&&buehneT-S.nah.t0<W.abstandS)return;
+    const key=u.id+"|"+art; if(S.nahSchon.has(key))return;
+    if([...S.nahSchon].filter(k=>k.endsWith("|"+art)).length>=(art==="zoegern"?2:3))return;
+    S.nahSchon.add(key); S.nahZahl++;
+    S.nah={u, art, t0:buehneT, dauer:W.dauerS, uhr:u.runden[u.aktuell].uhr};
+    buehneBlockPauseBis=Math.max(buehneBlockPauseBis,buehneT+W.dauerS);
+  }
+  // SPIELZEIT (hoechstens 3 Minuten): ruhige Zuege laufen im Schnelldurchlauf, die letzten Zuege und alles Spannende in normalem Takt.
+  function schDsTakt(){
+    if(!SCH_DS_PLAN||buehneZeiger<1)return 1;
+    const u=buehneQueue[buehneZeiger-1]; if(!u||u.aktuell<0)return 1;
+    return schDsLage(u)||bnLokal(BB(),u.aktuell)>=bnBlockN(BB())-1?1:schDsWerte().ruhigTakt;
   }
   function schachDsBilanz(){
     const S=SCH_DS_PLAN; if(!S)return null;
-    return {gesamtS:S.gesamtS, karten:S.karten, events:S.events.map(e=>({art:e.art, brett:e.brett, ri:e.ri, wer:e.wer.n, ziel:e.ziel.n, helfer:e.helfer?e.helfer.n:null, wirkt:e.wirkt, duell:!!e.duell, urteil:e.urteil, weg:e.weg||0, dauer:e.dauer}))};
+    return {gesamtS:S.gesamtS, nah:S.nahZahl, karten:S.karten, events:S.events.map(e=>({art:e.art, brett:e.brett, ri:e.ri, wer:e.wer.n, ziel:e.ziel.n, helfer:e.helfer?e.helfer.n:null, wirkt:e.wirkt, duell:!!e.duell, urteil:e.urteil, weg:e.weg||0, dauer:e.dauer}))};
   }
   function sondenSchachDs(){ return {
     schachDirtySport:(an,werte)=>{ const vorher=SCH_DS_EXPLIZIT; SCH_DS_EXPLIZIT=an==null?null:!!an; SCH_DS_PROBE=werte||null; return vorher; },
     schachDirtySportStand:()=>schachDsBilanz(),
     schachDsBau:(saat)=>{ build(saat); draw(); return schachDsBilanz(); },
+    schachDirtySportNah:()=>{ const n=schDsNah(); return n?{art:n.art, brett:n.u.brett}:null; },
     schachDirtySportSzene:()=>SCH_DS_AKTIV&&buehneT-SCH_DS_AKTIV.t0<SCH_DS_AKTIV.e.dauer?{art:SCH_DS_AKTIV.e.art, q:buehneT-SCH_DS_AKTIV.t0, brett:SCH_DS_AKTIV.e.brett}:null
   }; }
 
+  const schDsNah=()=>{ const n=SCH_DS_PLAN&&SCH_DS_PLAN.nah; return n&&!done&&buehneT>=n.t0&&buehneT-n.t0<n.dauer?n:null; };
   // <hash-aus> ---------------- Bild (nur Anzeige): die Szenen und die Nerven am Brett, gezeichnet von 46-13 ----------------
   const schDsRampe=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
   // Die laufende Szene mit Zeit `q` und Kamera-Naehe `k` (0..1), sonst null.
@@ -53971,6 +54000,18 @@
   // Steht diese Figur gerade nicht an ihrem gewohnten Platz (sie laeuft als Stoerer oder Helfer herum)?
   const schDsUnterwegs=(sz,u)=>!!sz&&((sz.e.art==="ablenken"&&sz.e.wer===u)||sz.e.helfer===u);
   const schDsZwischen=(a,b,t)=>[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+  // Umgeworfene Bretter bleiben liegen, bis die naechste Partie beginnt.
+  const schDsLiegt=(brett,partie)=>!!SCH_DS_PLAN&&SCH_DS_PLAN.umgeworfen.get(brett)===partie;
+  // Alle Sprechblasen einer Szene: was sich ueberdecken wuerde, rueckt nach oben.
+  function schDsBlasen(liste){
+    const belegt=[];
+    ctx.font="800 15px 'Barlow Condensed',sans-serif";
+    for(const [x,y0,text,rand] of liste.slice().sort((a,b)=>b[1]-a[1])){
+      const w=ctx.measureText(text).width+16; let y=y0;
+      for(let n=0;n<6&&belegt.some(b=>Math.abs(b.x-x)<(b.w+w)/2+4&&Math.abs(b.y-y)<34);n++)y-=34;
+      belegt.push({x,y,w}); schDsBlase(x,y,text,rand);
+    }
+  }
   // Sprechblase ueber einem Kopf (Weltmass, waechst mit der Kamera).
   function schDsBlase(x,y,text,rand){
     ctx.font="800 15px 'Barlow Condensed',sans-serif";
@@ -54004,13 +54045,13 @@
       const v=heim.get(e.wer)||[stand[0]+vz*200,stand[1]-120];
       const weg=e.abgewehrt?schDsRampe(q,3.1,3.45):0, k8=weiss?0:4;
       let pose=null, prog=0, blase=null;
-      if(q>1.3&&q<3.1){ pose="angriff"; prog=((q-1.3)*0.9)%1; blase=q<2.3?"Psst! Schau mal da!":"Das war's gleich!"; }
+      if(q>1.3&&q<3.1){ pose="angriff"; prog=((q-1.3)*0.9)%1; blase=q<2.3?"Psst! Schau mal da!":q<3?"Das war's gleich!":null; }
       if(e.abgewehrt&&q>=3.1&&q<4.1){ pose="treffer"; prog=(q-3.1); }
       figur(e.wer,v,stand,0,1.3,4.3,{k8,pose,prog,blase,dx:vz*34*weg,rand:"#c0392b"});
       if(e.helfer){
         const hv=heim.get(e.helfer)||[hStand[0]+vz*200,hStand[1]-120];
         const stoss=q>2.9&&q<3.6;
-        figur(e.helfer,hv,hStand,1.8,2.9,4.4,{k8,pose:stoss?"angriff":null,prog:stoss?(q-2.9)/0.7:0,blase:q>2.9&&q<4.3?(e.abgewehrt?"Lass ihn spielen!":"Hey! Hör auf!"):null,dx:stoss&&e.abgewehrt?-vz*30*schDsRampe(q,2.9,3.2):0,rand:"#1e7d46"});
+        figur(e.helfer,hv,hStand,1.8,2.9,4.4,{k8,pose:stoss?"angriff":null,prog:stoss?(q-2.9)/0.7:0,blase:q>3&&q<4.3?(e.abgewehrt?"Lass ihn spielen!":"Hey! Hör auf!"):null,dx:stoss&&e.abgewehrt?-vz*30*schDsRampe(q,2.9,3.2):0,rand:"#1e7d46"});
       }
     } else if(e.art==="umwerfen"&&e.helfer){
       const hv=heim.get(e.helfer)||[hStand[0]+vz*200,hStand[1]-120];
@@ -54089,7 +54130,7 @@
     WX:-0.35,WY:2.45,BX:0.35,BY:-2.45});   // Weiss- und Schwarz-Spieler relativ zur Tischmitte
   let sciWunsch=null;                        // Sonde/QA: "iso" | "alt" | null (= Schalter aus Adresse bzw. localStorage)
   const sciSt={bilder:Object.create(null),gestartet:false,bake:null,bakeS:"",kam:null,letzteT:null,
-    zug:new Map(),blatt:new Map(),ende:new Map(),moment:null,welle:null};   // nur Anzeige: wann welche Aktion zuerst gesehen wurde (buehneT)
+    zug:new Map(),blatt:new Map(),ende:new Map(),moment:null,welle:null,fokus:null,nah:null};   // nur Anzeige: wann welche Aktion zuerst gesehen wurde (buehneT)
   const SCI_BILDER=Object.freeze({
     boden:"../sprites/arena/boden_pflaster.png", stein:"../sprites/arena/boden_stein.png", uhr:"../sprites/arena/schach/schachuhr.png",
     pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png"});
@@ -54488,7 +54529,7 @@
     const bake=sciSaalBacken(plan,farben,kurz);
     const plaetze=sciTischPlatz(bretter.length);
     const dt=sciSt.letzteT==null?1:buehneT-sciSt.letzteT;
-    if(dt<0){ sciSt.zug.clear(); sciSt.blatt.clear(); sciSt.ende.clear(); sciSt.kam=null; sciSt.moment=null; sciSt.welle=null; }
+    if(dt<0){ sciSt.zug.clear(); sciSt.blatt.clear(); sciSt.ende.clear(); sciSt.kam=null; sciSt.moment=null; sciSt.welle=null; sciSt.fokus=null; sciSt.nah=null; }
     // Kamera: beide Tische samt Figuren ganz in der freien Flaeche, darunter die Tafeln
     const halbW=(bretter.length>1?SCI.T*SCI.PAAR/2:0)+SCI_EINHEIT.x, hoehe=SCI_EINHEIT.oben+SCI_EINHEIT.unten;
     const F=sciFlaeche(halbW,hoehe), platzH=F.u-SCI.TAFEL_H-4-F.o, zMax=F.z;
@@ -54508,6 +54549,30 @@
     // Bildmitte der Tische: Flaeche zwischen oberem Rand und Tafeln; der Saal selbst wird um diesen Punkt skaliert.
     let mx=(F.l+F.r)/2-sciSt.kam.x, my=F.o+(platzH-hoehe*z)/2+SCI_EINHEIT.oben*z;
     // Szene (46-20): die Kamera geht nah an Gesicht und Brett
+    // Zwischen den Szenen (46-20): nah an das spannendere Brett (knappe Uhr, enger Stand); bei Zeitnot oder Fehlgriff kurz auf Gesicht und Hand.
+    const gross=szene?null:schDsNah(), dsBild=!!SCH_DS_PLAN&&!alleFertig;
+    let fokusI=-1;
+    if(dsBild){
+      const eng=(i)=>{ const [a,b]=paare[i], st=sciStand(art,a,b); return Math.min(schachUhrWert(a,art),schachUhrWert(b,art))+Math.abs(st.v)/4+(st.fertig?1000:0); };
+      const alt=sciSt.fokus&&bretter.includes(sciSt.fokus.i)?sciSt.fokus:null;
+      let best=bretter.reduce((x,i)=>eng(i)<eng(x)?i:x,bretter[0]);
+      if(alt&&dt>=0&&(buehneT-alt.t0<6||eng(alt.i)-eng(best)<20))best=alt.i;
+      if(!alt||alt.i!==best||dt<0)sciSt.fokus={i:best,t0:buehneT};
+      fokusI=gross&&bretter.includes(gross.u.brett)?gross.u.brett:best;
+    }
+    if(fokusI>=0&&!szene){
+      const t=plaetze[bretter.indexOf(fokusI)];
+      let X=sciBx(t.x,t.y), Y=sciBy(t.x,t.y,SCI.TISCH)-40, zN=Math.min(zMax*1.5,(F.r-F.l)/500), unten=SCI.TAFEL_H/2;
+      if(gross){
+        const s=gross.u.side, q=[sciBx(t.x+(s?SCI.BX:SCI.WX),t.y+(s?SCI.BY:SCI.WY)),sciBy(t.x+(s?SCI.BX:SCI.WX),t.y+(s?SCI.BY:SCI.WY),0)];
+        X=(q[0]*2+sciBx(t.x,t.y))/3; Y=q[1]-58; zN=Math.min(zMax*2.5,(F.r-F.l)/300);
+      }
+      const ziel={z:zN, mx:(F.l+F.r)/2-X*zN, my:(F.o+F.u)/2-unten-Y*zN};
+      const n=sciSt.nah&&dt>=0&&dt<1&&running?sciSt.nah:ziel, f=!running||dt<0||dt>1?1:1-Math.exp(-(gross?9:4)*dt);
+      sciSt.nah={z:n.z+(ziel.z-n.z)*f, mx:n.mx+(ziel.mx-n.mx)*f, my:n.my+(ziel.my-n.my)*f};
+      z=sciSt.nah.z; mx=sciSt.nah.mx; my=sciSt.nah.my;
+    }
+    else if(szene&&dsBild&&sciSt.nah){ z=sciSt.nah.z; mx=sciSt.nah.mx; my=sciSt.nah.my; }   // die Szene faehrt aus der nahen Einstellung los, nicht erst in die Totale
     const nahI=szene?bretter.indexOf(szene.e.brett):-1;
     if(nahI>=0){
       const t=plaetze[nahI], seite=szene.e.art==="ablenken"?(szene.e.ziel.side===0?-1:1):szene.e.wer.side===0?-1:1;
@@ -54533,10 +54598,10 @@
         if(schDsUnterwegs(szene,u))continue;
         // Wartende schauen nicht wie Saeulen zu: sie wippen, beugen sich vor und drehen sich zum Brett
         const takt=buehneT*0.9+i*1.7+u.side*2.3, vor=Math.max(0,Math.sin(takt*0.53))**6;
-        if(szene)ctx.globalAlpha=1-0.68*szene.k;   // in der Szene treten die Unbeteiligten zurueck
+        if(szene||gross)ctx.globalAlpha=szene?1-0.68*szene.k:0.3;   // in Szene und Nahaufnahme treten die Unbeteiligten zurueck
         sciFigur(u,px+Math.sin(takt)*3,py+vor*16,vor>0.4?(u.side===0?0:4):u.side===0?1:3,farben[u.side]);
         ctx.globalAlpha=1;
-        if(!szene)schilder.push({x:px,y:py+14,text:kernKuerzel(u),farbe:farben[u.side]});
+        if(!szene&&!gross)schilder.push({x:px,y:py+14,text:kernKuerzel(u),farbe:farben[u.side]});
       }
     }
     schachMiniRects=[]; schachFokusRect=null;
@@ -54580,7 +54645,7 @@
         const x=q[0]+(o?o.dx||0:zittern), y=q[1]+(o?o.dy||0:0);
         if(o&&o.pose)schDsFigur(u,x,y,k8,farben[seite],o.pose,o.prog); else sciFigur(u,x,y,k8,farben[seite],jubel(seite));
         if(o&&o.blase)blasen.push([x,y-118,o.blase,farben[seite]]);
-        else if(!sz&&!ende)nervListe.push([u,n,x,y,dran]);
+        else if(!sz&&!ende&&!gross)nervListe.push([u,n,x,y,dran]);
       };
       spieler(b,sq,3,1);
       sciTisch(t,P,st);
@@ -54588,7 +54653,7 @@
       sciUhr(t,P,st.fertig||ende?-1:st.amZug,zug&&zug.druck!=null?{seite:zug.seite,p:zug.druck}:null,blatt);
       const zieherNerv=zug?nerv[zug.seite]:null;
       sciSteine(t,P,st,zug?{p:zug.zieh,x0:st.letzter.x0,y0:st.letzter.y0,x1:st.letzter.x1,y1:st.letzter.y1,opfer:zug.opfer,wackel:!!(zieherNerv&&(zieherNerv.fehlgriff||zieherNerv.zeitnot))}:null,
-        ende&&ende.sieger>=0?{farbe:ende.sieger===0?"b":"w",p:endeP*4}:null,schDsChaos(szene,t.i));
+        ende&&ende.sieger>=0?{farbe:ende.sieger===0?"b":"w",p:endeP*4}:null,szene&&szene.e.brett===t.i&&szene.e.art==="umwerfen"?schDsChaos(szene,t.i):schDsLiegt(t.i,st.partieNr)?1:0);
       spieler(a,wq,0,0);
       if(sz)for(const L of schDsLaeufer(sz,heim,{w:wp,s:sp})){
         schDsFigur(L.u,L.x,L.y,L.k8,farben[L.u.side],L.pose,L.prog);
@@ -54603,9 +54668,19 @@
     }
     feldIsoSchilder(schilder);
     for(const n of nervListe)schDsNervenZeichnen(...n);
-    for(const b of blasen)schDsBlase(...b);
+    schDsBlasen(blasen);
+    // Nahaufnahme: das Wort steht gross ueber dem Kopf
+    if(gross){
+      const G=gezeigt.find(x=>x.t.i===gross.u.brett);
+      if(G){
+        const s=gross.u.side, q=P(G.t.x+(s?SCI.BX:SCI.WX),G.t.y+(s?SCI.BY:SCI.WY),0), y=q[1]-132;
+        const txt=gross.art==="fehlgriff"?"FEHLGRIFF!":gross.art==="zeitnot"?"ZEITNOT! "+sciZeit(gross.uhr):"zögert …";
+        sciText(txt,q[0],y,gross.art==="fehlgriff"?"#ffb36b":gross.art==="zeitnot"?"#ff8a7c":"#dfe6ef",26);
+        if(gross.art!=="fehlgriff")for(let i=0;i<3;i++){ const p=(buehneT*1.6+i*0.33)%1; ctx.fillStyle="rgba(150,205,255,"+(1-p)+")"; ctx.beginPath(); ctx.ellipse(q[0]-20+i*20+(i-1)*p*7,q[1]-100+p*24,2.6,4,0,0,6.2832); ctx.fill(); }
+      }
+    }
     // entscheidender Moment: ein Ruf ueber dem betroffenen Brett
-    for(const G of szene?[]:gezeigt){
+    for(const G of szene||gross?[]:gezeigt){
       const licht=sciMomentStaerke(G.t.i); if(licht<=0)continue;
       const q=P(G.t.x,G.t.y,0); ctx.globalAlpha=licht; sciText(sciSt.moment.text,q[0],q[1]-118,"#ffd66b",26,"center","'RaniraSeason',Georgia,serif"); ctx.globalAlpha=1;
     }
@@ -54620,7 +54695,15 @@
     let p0=0,p1=0; for(const [a,b] of paare)if(a&&b){ p0+=duellBrettPunkte(art,a); p1+=duellBrettPunkte(art,b); }
     const gesamt=p0>p1?0:p1>p0?1:-1;
     if(alleFertig&&gesamt>=0&&!schachMattGehoert){ schachMattGehoert=true; sfx("speed-schach","matt"); }
-    if(!szene)gezeigt.forEach((G,n)=>{
+    if(!szene&&fokusI>=0){
+      // unten gross die Tafel des gezeigten Bretts, das andere bleibt als kleine Tafel oben rechts
+      for(const G of gezeigt){
+        if(gross&&G.t.i!==fokusI)continue;   // die kleine Tafel wuerde das grosse Wort verdecken
+        const gr=G.t.i===fokusI, k=gr?1:0.72, x=gr?(F.l+F.r)/2-pw/2:F.r-pw*k-4, y=gr?ty:F.o+6;
+        ctx.save(); ctx.translate(x,y); ctx.scale(k,k); sciBrettTafel(art,0,0,pw,G.t.i,G.a,G.b,G.st,G.ende,farben,sciMomentStaerke(G.t.i)>0); ctx.restore();
+      }
+    }
+    if(!szene&&fokusI<0)gezeigt.forEach((G,n)=>{
       const q=bild(P(G.t.x,G.t.y,0));
       let x=q[0]-pw/2;
       if(gezeigt.length>1){ const links=sciBx(G.t.x,G.t.y)<0, mitteX=(F.l+F.r)/2; x=links?Math.min(x,mitteX-pw-4):Math.max(x,mitteX+4); }
