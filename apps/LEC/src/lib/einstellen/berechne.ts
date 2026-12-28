@@ -11,6 +11,7 @@ import { buildCardmarketSearchUrl, buildCardmarketUrl } from "@/lib/pricing/mark
 import { toEnglishSetCode } from "@/lib/images/ygoprodeck";
 import { baueTitel, preisVorschlag, type Auflage } from "@/lib/einstellen/einstellen";
 import { einstellKatalog } from "@/lib/einstellen/katalog";
+import { alternativenFuer } from "@/lib/einstellen/alternativen";
 import { artikelmerkmale, steuertopfHinweis } from "@/lib/einstellen/artikelmerkmale";
 
 /** Rechnung für „Karten einstellen“ (Titel, Merkmale, Preis, Steuertopf, schonDa), von der Abfrage-Route und den Entwürfen gemeinsam genutzt. Nur lesen. */
@@ -27,6 +28,8 @@ export interface KarteIn {
   ek?: unknown;
   /** Werte der richtigen Cardmarket-Version, von Chris abgelesen (bei mehrdeutiger Version): { trend, avg1, avg7, avg30, ab? }. */
   cm?: unknown;
+  /** Cardmarket-Produkt (idProduct) erzwingen, z. B. wenn Chris auf der Seite eine andere Version wählt. */
+  cmProdukt?: unknown;
 }
 
 export const ZUSTAENDE = Object.keys(CONDITION_FACTOR) as CardCondition[];
@@ -56,11 +59,11 @@ export async function berechneKarten(karten: KarteIn[]) {
   const vorhanden = codes.length
     ? await prisma.article.findMany({
         where: { setCode: { in: codes } },
-        select: { id: true, nameRaw: true, setCode: true, stock: true, active: true, hidden: true, currentVk: true, ebayItemId: true },
+        select: { id: true, nameRaw: true, setCode: true, stock: true, active: true, hidden: true, currentVk: true, ebayItemId: true, billbeeId: true, ebayEndedAt: true, delistMarkedAt: true },
       })
     : [];
 
-  const ergebnis = karten.map((k) => {
+  const ergebnis = await Promise.all(karten.map(async (k) => {
     const code = text(k.code).toUpperCase();
     const seltenheit = text(k.seltenheit);
     const zustandRoh = text(k.zustand).toUpperCase();
@@ -81,7 +84,11 @@ export async function berechneKarten(karten: KarteIn[]) {
       hinweise.push(`Name auf dem Foto weicht von YGOPRODeck ab („${namen.de}“): Code und Name prüfen.`);
     const titel = baueTitel({ code, name: name || "<Name>", seltenheit: seltenheitName ?? "<Seltenheit>", zustand, auflage: auflageVon(k.auflage), pack });
 
-    const res = resolveMarket(katalog.index, code, `${titel}`, katalog.rarityMap);
+    const erzwungen = Number(k.cmProdukt);
+    const erzwungenPreis = Number.isInteger(erzwungen) ? katalog.index.prices.get(erzwungen) : undefined;
+    const res: ReturnType<typeof resolveMarket> = erzwungenPreis
+      ? { quality: "eindeutig", idProduct: erzwungen, price: erzwungenPreis, how: "seltenheit" }
+      : resolveMarket(katalog.index, code, `${titel}`, katalog.rarityMap);
     const pre = parseSetCode(code)?.prefix;
     const pfad =
       cardmarketDirektPfad(code, seltenheitName) ??
@@ -112,8 +119,34 @@ export async function berechneKarten(karten: KarteIn[]) {
 
     const gleich = vorhanden.filter((a) => (a.setCode ?? "").toUpperCase() === code);
     const gleicheSeltenheit = seltenheitName ? gleich.filter((a) => rarityFromTitle(a.nameRaw) === seltenheitName) : gleich;
-    const schonDa = gleicheSeltenheit.map((a) => ({ id: a.id, titel: a.nameRaw, bestand: a.stock, aktiv: a.active && !a.hidden, vk: a.currentVk, ebayItemId: a.ebayItemId }));
-    if (schonDa.length > 0) hinweise.push("Gibt es schon: bei gleicher Auflage und gleichem Zustand nur den Bestand am bestehenden Artikel erhöhen, kein neues Angebot.");
+    const letzterVerkauf = new Map<string, { soldAt: Date; unitPrice: number }>();
+    for (const a of gleicheSeltenheit) {
+      const v = await prisma.sale.findFirst({ where: { articleId: a.id }, orderBy: { soldAt: "desc" }, select: { soldAt: true, unitPrice: true } });
+      if (v) letzterVerkauf.set(a.id, v);
+    }
+    const grund = (a: (typeof gleicheSeltenheit)[number]) =>
+      a.delistMarkedAt ? "zum Auslisten markiert" : a.hidden ? "ausgeblendet" : a.ebayEndedAt ? "bei eBay beendet" : a.stock <= 0 ? "ausverkauft" : !a.active ? "nicht aktiv" : "aktiv";
+    const schonDa = gleicheSeltenheit.map((a) => {
+      const v = letzterVerkauf.get(a.id);
+      return {
+        id: a.id,
+        titel: a.nameRaw,
+        bestand: a.stock,
+        aktiv: a.active && !a.hidden,
+        vk: a.currentVk,
+        ebayItemId: a.ebayItemId,
+        billbeeId: a.billbeeId,
+        grund: grund(a),
+        letzterVerkauf: v ? { am: v.soldAt.toISOString().slice(0, 10), preis: v.unitPrice } : null,
+      };
+    });
+    if (schonDa.length > 0) {
+      hinweise.push("Gibt es schon: bei gleicher Auflage und gleichem Zustand nur den Bestand am bestehenden Artikel erhöhen, kein neues Angebot.");
+      for (const a of schonDa)
+        hinweise.push(
+          `War schon einmal eingestellt: ${a.titel} (${a.grund}, Bestand ${a.bestand}${a.vk != null ? `, letzter Preis ${a.vk.toFixed(2).replace(".", ",")} €` : ""}${a.letzterVerkauf ? `, letzter Verkauf ${a.letzterVerkauf.am} für ${a.letzterVerkauf.preis.toFixed(2).replace(".", ",")} €` : ", nie verkauft"})${a.billbeeId ? `. Billbee-Artikel ${a.billbeeId} vorhanden: dessen SKU weiterverwenden, sonst entsteht ein doppelter Artikel.` : "."}`,
+        );
+    }
 
     return {
       code,
@@ -139,10 +172,11 @@ export async function berechneKarten(karten: KarteIn[]) {
         direktlink: !!pfad,
       },
       preis,
+      alternativen: alternativenFuer(katalog.index, katalog.rarityMap, code, res.quality === "eindeutig" ? res.idProduct : null, res.quality === "eindeutig" ? res.edition : undefined, pack, englisch),
       schonDa,
       hinweise,
     };
-  });
+  }));
 
   return { preisfuehrerStand: katalog.preisStand, karten: ergebnis };
 }

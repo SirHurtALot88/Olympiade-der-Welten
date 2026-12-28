@@ -774,6 +774,8 @@ model EinstellEntwurf {
   ebayItemId    String?
   gesendetAt    DateTime?
   fehler        String?
+  /// Bestehender LEC-Artikel, der mit der neuen eBay-Nummer fortgeführt wird (gleiche SKU, Verkäufe laufen dort weiter)
+  verknuepfArtikelId String?
 
   @@index([status, createdAt])
 }
