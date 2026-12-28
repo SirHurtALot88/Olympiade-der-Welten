@@ -11,6 +11,7 @@ import { vorabGebuehr, vorabOffen } from "@/lib/finance/transfer-geld-vorab";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { festeVerkaeufeFuer, gespraechOffen } from "@/lib/market/feste-verkaeufe";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
+import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { verlaengerungVormerkungenFuer } from "@/lib/contracts/verlaengerung-vormerkung";
 import type { AngebotStatus, GameState } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
@@ -211,6 +212,10 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       vorgemerktAm: l.vorgemerktAm,
     });
   }
+  // Ist das Kauffenster offen (z. B. Winterpause), laeuft eine Zusage gleich, nicht erst zum naechsten Termin.
+  const zugesagtWann = isTransferBuyPhaseOpen(gameState)
+    ? marktRundeVon(gameState) != null ? "am Ende dieser Runde" : "sofort"
+    : kaufFenster ? VORMERK_FENSTER_ZU[kaufFenster] : "im nächsten Fenster";
   // ANGEBOTE AN ANDERE TEAMS (Stempel `angebotVorgang`): lebendige Vorgaenge des Teams als Kaeufer, in derselben Liste, stornierbar.
   for (const a of angeboteVonKaeufer(gameState, teamId).filter(angebotLebt)) {
     const verkaeufer = vereinsName(gameState, a.verkaeuferTeamId);
@@ -228,7 +233,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       activePlayerId: a.activePlayerId,
       spielerName: spielerName(gameState, a.playerId),
       portraitUrl: portraitUrl(gameState, a.playerId),
-      fensterText: a.status === "angenommen" ? (kaufFenster ? VORMERK_FENSTER_ZU[kaufFenster] : "im offenen Fenster") : "nach der Antwort",
+      fensterText: a.status === "angenommen" ? zugesagtWann : "nach der Antwort",
       reserviert: a.reserviert,
       detail:
         a.status === "gegenforderung" && a.gegenBetrag != null

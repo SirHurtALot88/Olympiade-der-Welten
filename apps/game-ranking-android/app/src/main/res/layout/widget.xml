@@ -62,14 +62,14 @@
         android:visibility="gone" />
 
     <TextView
-        android:id="@+id/titel_rel"
+        android:id="@+id/titel_neu"
         style="@style/WAbschnitt"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="NÄCHSTE RELEASES · WISHLIST  ›" />
+        android:text="ZULETZT ERSCHIENEN · WISHLIST" />
     <LinearLayout
-        android:id="@+id/liste_rel"
+        android:id="@+id/liste_neu"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical" />
@@ -79,34 +79,17 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="12dp"
-        android:background="@color/linie"
-        android:visibility="gone" />
+        android:background="@color/linie" />
 
-    <LinearLayout
-        android:id="@+id/titel_deals_zeile"
+    <TextView
+        android:id="@+id/titel_rel"
+        style="@style/WAbschnitt"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:gravity="bottom"
-        android:orientation="horizontal">
-        <TextView
-            style="@style/WAbschnitt"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="KEY-DEALS · WISHLIST  ›" />
-        <TextView
-            android:id="@+id/quelle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif"
-            android:text="KeyForSteam"
-            android:textColor="@color/leise"
-            android:textSize="11sp"
-            android:visibility="gone" />
-    </LinearLayout>
+        android:text="NÄCHSTE RELEASES · WISHLIST  ›" />
     <LinearLayout
-        android:id="@+id/liste_deals"
+        android:id="@+id/liste_rel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical" />

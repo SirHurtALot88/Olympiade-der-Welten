@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { berechneKarten, ZUSTAENDE, type KarteIn } from "./berechne";
-import { baueTitel, TITEL_MAX, type Auflage } from "./einstellen";
+import { baueTitel, margeBeiPreis, TITEL_MAX, type Auflage } from "./einstellen";
+import { loadArticleAggregatesCached } from "@/lib/dashboard/sortimentCache";
+import { shopVolumeFromAggregates } from "@/lib/dashboard/viewModel";
 import { getAccessToken, EbayError } from "../ebay/oauth";
-import { holeVorlage, ladeFotoHoch, merkmaleFuerAngebot, pruefeAngebot, stelleEin, type AngebotsDaten, type Vorlage } from "../ebay/einstellenEbay";
+import { holeVorlage, ladeFotoHoch, pruefeAntwort, merkmaleFuerAngebot, pruefeAngebot, stelleEin, type AngebotsDaten, type Vorlage } from "../ebay/einstellenEbay";
 import { buildGetStoreRequest, kategoriePfadFuerTitel, parseStoreKategorienBaum } from "../ebay/shopKategorien";
 import { fetchActiveListings, TRADING_URL, tradingHeaders } from "../ebay/trading";
 import { doppeltMeldung, findeAktiveDoppelte } from "./doppelt";
@@ -225,6 +227,23 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
     const v = { ...e, ...data } as typeof e;
     data.titel = baueTitel({ code: v.code, name: v.name, seltenheit: v.seltenheit ?? "<Seltenheit>", zustand: v.zustand as CardCondition, auflage: auflageText(v.auflage), pack: v.pack });
   }
+  // Preis oder EK geändert: Marge und Gewinn neu rechnen (sonst blieben die Zahlen des Vorschlags stehen).
+  if ("preis" in data || "ek" in data) {
+    const alt = json<{ preis?: { ekRechnung?: number; marge?: number; gewinn?: number; marktwert?: number } | null }>(e.merkmale, {});
+    if (alt.preis && typeof alt.preis.ekRechnung === "number") {
+      try {
+        const { allAggregates, costSettings } = await loadArticleAggregatesCached(prisma);
+        const shop = shopVolumeFromAggregates(allAggregates, costSettings);
+        const ekNeu = "ek" in data ? (data.ek as number | null) : e.ek;
+        const ekRechnung = ekNeu != null && ekNeu > 0 ? ekNeu : alt.preis.ekRechnung;
+        const preisNeu = (data.preis as number | undefined) ?? e.preis;
+        const m = margeBeiPreis(preisNeu, { pack: (data.pack as number | undefined) ?? e.pack, ekRechnung }, costSettings, shop);
+        data.merkmale = JSON.stringify({ ...alt, preis: { ...alt.preis, ekRechnung, marge: m.marge, gewinn: m.gewinn } });
+      } catch {
+        // Marge ist nur Anzeige: schlägt die Rechnung fehl, bleibt der Entwurf trotzdem änderbar.
+      }
+    }
+  }
   await prisma.einstellEntwurf.update({ where: { id }, data: { ...data, status: "entwurf", pruefung: null, pruefStand: null, fehler: null } });
   return { ok: true };
 }
@@ -280,7 +299,7 @@ async function shopKategorieId(token: string, titel: string, vorgabe: string | n
   if (!pfad) return { id: null, pfad: null };
   const res = await fetchFn(TRADING_URL, { method: "POST", headers: tradingHeaders(token, "GetStore"), body: buildGetStoreRequest() });
   const xml = await res.text();
-  checkAck(xml);
+  pruefeAntwort("GetStore (Shop-Kategorien)", res.status, xml);
   return { id: parseStoreKategorienBaum(xml).get(pfad) ?? null, pfad };
 }
 

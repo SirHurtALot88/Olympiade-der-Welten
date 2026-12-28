@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { artikelmerkmale } from "../einstellen/artikelmerkmale";
-import { buildAddItem, merkmaleFuerAngebot, parseGebuehren, parseVorlage, stelleEin, type AngebotsDaten } from "./einstellenEbay";
+import { buildAddItem, merkmaleFuerAngebot, parseGebuehren, parseVorlage, pruefeAntwort, stelleEin, type AngebotsDaten } from "./einstellenEbay";
 
 const ITEM = `<GetItemResponse><Ack>Success</Ack><Item>
 <ItemID>123456789012</ItemID><Title>Yu-Gi-Oh! RA03-DE052 Wiedergeburt Secret Rare NM 1st</Title>
@@ -75,10 +75,20 @@ describe("merkmaleFuerAngebot", () => {
   });
 });
 
+describe("pruefeAntwort", () => {
+  it("nennt Schritt, Status und den echten eBay-Text", () => {
+    const xml = "<Ack>Failure</Ack><Errors><SeverityCode>Error</SeverityCode><ErrorCode>37</ErrorCode><LongMessage>Bild zu klein</LongMessage></Errors>";
+    expect(() => pruefeAntwort("UploadSiteHostedPictures", 200, xml)).toThrow(/UploadSiteHostedPictures \(HTTP 200\).*37: Bild zu klein/);
+  });
+  it("zeigt bei fehlender Fehlerliste einen Auszug der Antwort", () => {
+    expect(() => pruefeAntwort("GetItem", 502, "<html>Bad Gateway</html>")).toThrow(/Bad Gateway/);
+  });
+});
+
 describe("buildAddItem", () => {
   const v = parseVorlage(ITEM);
   it("baut den Prüfaufruf mit Escaping, Richtlinien, Zustand, UUID", () => {
-    const x = buildAddItem(v, daten(), true);
+    const x = buildAddItem(v, daten(), true, new Date("2027-01-02T10:00:00Z"));
     expect(x).toContain("<VerifyAddFixedPriceItemRequest");
     expect(x).toContain("&lt;Secret&gt; &amp; Co");
     expect(x).toContain("<ShippingProfileID>11</ShippingProfileID>");
@@ -89,6 +99,13 @@ describe("buildAddItem", () => {
     expect(x).toContain("<VATPercent>19</VATPercent>");
     expect(x).toContain("<StoreCategoryID>555</StoreCategoryID>");
     expect(x).toContain("<BestOfferEnabled>false</BestOfferEnabled>");
+  });
+  it("sendet vor dem 1.1.2027 (deutsche Zeit) nie eine USt-Angabe, weder beim Prüfen noch beim Einstellen", () => {
+    for (const verify of [true, false]) {
+      expect(buildAddItem(v, daten(), verify, new Date("2026-12-28T10:00:00Z"))).not.toContain("VAT");
+      expect(buildAddItem(v, daten(), verify, new Date("2026-12-31T22:59:59Z"))).not.toContain("VAT");
+    }
+    expect(buildAddItem(v, daten(), false, new Date("2026-12-31T23:00:00Z"))).toContain("<VATPercent>19</VATPercent>");
   });
   it("lässt ohne Steuer und Shop-Kategorie die Blöcke weg und nutzt AddFixedPriceItem", () => {
     const x = buildAddItem(v, daten({ steuersatz: "keine", shopKategorieId: null }), false);
