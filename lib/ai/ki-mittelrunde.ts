@@ -56,14 +56,7 @@ export type KiMittelRundenFortschritt = { schritt: "planen" | "verkaufen" | "kau
 
 const prozess = globalThis as typeof globalThis & { __olyKiFortschritt?: Map<string, KiMittelRundenFortschritt> };
 
-/** Im Nebenprozess (`scripts/mittelrunde-lauf.ts`): reicht den Fortschritt an den Server weiter. */
-let melder: ((fortschritt: KiMittelRundenFortschritt) => void) | null = null;
-export function setzeFortschrittsMelder(neu: typeof melder) {
-  melder = neu;
-}
-
 export function merkeFortschritt(saveId: string, fortschritt: KiMittelRundenFortschritt | null) {
-  if (fortschritt) melder?.(fortschritt);
   const karte = (prozess.__olyKiFortschritt ??= new Map());
   if (fortschritt) karte.set(saveId, fortschritt);
   else karte.delete(saveId);

@@ -177,12 +177,11 @@ services:
       OLY_NACHLADEN_BEREICHE: ${OLY_NACHLADEN_BEREICHE:-}
       # KI-Kauffenster nach "Neue Saison starten" im Nebenlauf (23.12.): leer = an; "aus" = alter Weg im Server-Prozess. Unter MIN_FREI_MB (Standard 1300) gilt er von selbst.
       OLY_SAISONSTART_NEBENLAUF: ${OLY_SAISONSTART_NEBENLAUF:-}
+      # KI-Einkaufsrunde zur Saisonmitte schreibt nur an ihren Atempausen (28.12., lib/persistence/gesammelt-speichern.ts): leer = an; "aus" = nach jeder Buchung.
+      OLY_MITTELRUNDE_BUENDELN: ${OLY_MITTELRUNDE_BUENDELN:-}
       # Ende einer Kalenderwoche (Winterpause, Postseason 1-2) im Nebenlauf (27.12.): leer = an; "aus" = im Server-Prozess. Unter MIN_FREI_MB (Standard 1300) gilt das von selbst.
       OLY_WOCHEN_NEBENLAUF: ${OLY_WOCHEN_NEBENLAUF:-}
       OLY_WOCHEN_NEBENLAUF_MIN_FREI_MB: ${OLY_WOCHEN_NEBENLAUF_MIN_FREI_MB:-}
-      # KI-Einkaufsrunde zur Saisonmitte im eigenen Prozess (28.12., lib/season/mittelrunde-nebenlauf.ts). Rueckweg: aus.
-      OLY_MITTELRUNDE_NEBENLAUF: ${OLY_MITTELRUNDE_NEBENLAUF:-}
-      OLY_MITTELRUNDE_NEBENLAUF_MIN_FREI_MB: ${OLY_MITTELRUNDE_NEBENLAUF_MIN_FREI_MB:-}
       # Teil-Speichern (24.12., lib/foundation/teil-speichern.ts): leer = Merken und kleine Klicks schicken nur ihre Aenderung; "aus" = ganzer Spielstand wie frueher.
       OLY_TEIL_SPEICHERN: ${OLY_TEIL_SPEICHERN:-}
       # Spielstand-Schutz (24.12., lib/persistence/spielstand-schutz.ts): leer = "beobachten" (nur protokollieren); "scharf" = veraltete Staende abweisen; "aus" = wie vorher.

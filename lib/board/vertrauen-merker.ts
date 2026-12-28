@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 
 import type { GameState, TeamBoardConfidenceRecord } from "@/lib/data/olyDataTypes";
 import { merkerAktiv } from "@/lib/foundation/rechen-merker";
+import { istGebuendelt } from "@/lib/persistence/gesammelt-speichern";
 
 export const NICHT_GELESEN = {
   spielstand: ["saveVersion", "appliedEventIds", "lastAppliedEventId", "playerBaselines", "baselineWriteGuardEvents", "ausruestung", "gameInboxItems", "merkliste", "logs", "mappingReport", "playerFormState", "playerRelationshipEvents", "transferListings"],
@@ -92,7 +93,8 @@ export function vertrauenKennung(gameState: GameState): string {
 export function gemerktesVertrauen(gameState: GameState, rechne: () => Record<string, TeamBoardConfidenceRecord>): Record<string, TeamBoardConfidenceRecord> {
   const stufe = schalter();
   // Im Buchungsblock eines Spieltags (`mitRechenMerker`) ändert fast jedes Speichern Gelesenes (gemessen 3 Treffer von 47): dort spart die Kennung nichts.
-  if (stufe === "aus" || (merkerAktiv() && stufe !== "pruefen")) return rechne();
+  // Ebenso in der KI-Einkaufsrunde zur Saisonmitte (`gebuendeltSpeichern`): gemessen 0 Treffer von 95, die Kennung kostete nur Zeit.
+  if (stufe === "aus" || ((merkerAktiv() || istGebuendelt()) && stufe !== "pruefen")) return rechne();
   const kennung = vertrauenKennung(gameState);
   const bekannt = gemerkt.get(kennung);
   if (bekannt) {

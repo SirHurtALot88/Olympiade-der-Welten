@@ -18,8 +18,7 @@ import { fuehreNachholRunden } from "@/lib/season/nachhol-runden";
 import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import { invalidateSaveSessionCache } from "@/lib/persistence/save-session-cache";
 import { vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
-import { allesOderNichts, gesammeltSpeichern, istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
-import { rechneMittelRundeImNebenlauf } from "@/lib/season/mittelrunde-nebenlauf";
+import { gebuendeltSpeichern, gesammeltSpeichern, istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
@@ -1182,40 +1181,6 @@ function stelleKiNachDemFensterAuf(persistence: PersistenceService, saveId: stri
   }
 }
 
-const mittelAuftrag = (saveId: string, seasonId: string, persistence: PersistenceService) => ({
-  saveId,
-  seasonId,
-  scope: { room: null, participant: null, activeOwnerId: null },
-  persistence,
-  fenster: "mitte" as const,
-});
-
-/** Was der Nebenprozess geschrieben hat, als Antwort fuer die Wartenden. */
-function mittelAntwortAusStand(persistence: PersistenceService, saveId: string, seasonId: string): KiPreseasonLaufAntwort {
-  const run = persistence.getSaveById(saveId)?.gameState.seasonState.aiPreseasonAutomationRuns?.[`${seasonId}@mitte`] ?? null;
-  const ok = run?.status === "completed";
-  return { httpStatus: ok ? 200 : 500, succeeded: ok, body: { ok, skipped: false, run, saveVersion: currentSaveVersion(persistence, saveId) } };
-}
-
-/**
- * Die ganze Runde samt KI-Aufstellungen als EIN Schreibvorgang (Nebenprozess, `scripts/mittelrunde-lauf.ts`). Wirft, wenn sie danach noch
- * offen ist: dann ist nichts geschrieben.
- */
-export async function fuehreMittelRundeGanzAus(saveId: string): Promise<void> {
-  const persistence = createPersistenceService();
-  const seasonId = persistence.getSaveById(saveId)?.gameState.season.id;
-  if (!seasonId) throw new Error(`Spielstand nicht gefunden: ${saveId}`);
-  await allesOderNichts(saveId, async () => {
-    const innen = createPersistenceService();
-    const antwort = await fuehreKiPreseasonLaufAus(mittelAuftrag(saveId, seasonId, innen));
-    const stand = innen.getSaveById(saveId);
-    if (!stand || mittelRundeOffen(stand.gameState)) {
-      throw new Error(antwort.body.run?.blockingReasons.join(", ") || antwort.body.reason || "mittelrunde_nicht_fertig");
-    }
-    stelleKiNachDemFensterAuf(innen, saveId, "[mittelrunde-lauf]");
-  });
-}
-
 /**
  * DER AUSLOESER FUER DAS FENSTER ZUR SAISONMITTE (Chris 18.12., Stempel `transferMitte`).
  *
@@ -1244,25 +1209,17 @@ export function starteKiMittelFensterLaufImHintergrund(input: {
   if (!offeneRunde && (vorhanden?.status === "completed" || (vorhanden?.status === "running" && !isStaleRunningRun(vorhanden)))) {
     return { gestartet: false, grund: `lauf_${vorhanden.status}`, promise: null };
   }
-  // Solange der Nebenprozess rechnet, haelt dieser Prozess den Lauf-Schluessel: ein zweiter Anstoss haengt sich an.
-  inFlightRunKeys.add(runKey);
-  const imNebenlauf = async () => {
-    let geschrieben = false;
-    try {
-      geschrieben = await rechneMittelRundeImNebenlauf({ saveId: input.saveId, fortschritt: (stand) => merkeFortschritt(input.saveId, stand) });
-    } finally {
-      merkeFortschritt(input.saveId, null);
-      inFlightRunKeys.delete(runKey);
-    }
-    return geschrieben;
-  };
-  const imProzess = () => fuehreKiPreseasonLaufAus(mittelAuftrag(input.saveId, seasonId, persistence));
-  let nebenbei = false;
-  const promise = imNebenlauf()
-    .then((geschrieben) => {
-      nebenbei = geschrieben;
-      return geschrieben ? mittelAntwortAusStand(persistence, input.saveId, seasonId) : imProzess();
-    })
+  const lauf = () =>
+    fuehreKiPreseasonLaufAus({
+      saveId: input.saveId,
+      seasonId,
+      scope: { room: null, participant: null, activeOwnerId: null },
+      persistence,
+      fenster: "mitte",
+    });
+  // Die Runde schreibt nur an ihren Atempausen statt nach jeder Buchung (`gesammelt-speichern.ts`); Rueckweg `OLY_MITTELRUNDE_BUENDELN=aus`.
+  const gebuendelt = process.env.OLY_MITTELRUNDE_BUENDELN?.trim().toLowerCase() !== "aus";
+  const promise = (gebuendelt ? gebuendeltSpeichern(input.saveId, lauf) : lauf())
     .then((ergebnis) => {
       console.info(
         `${input.logPrefix} KI-Mittelfenster-Lauf ${input.saveId}/${seasonId}: ${ergebnis.body.skipped ? `uebersprungen (${ergebnis.body.reason})` : ergebnis.body.run?.status} · Kaeufe ${ergebnis.body.run?.transferBuysApplied ?? 0} · Verkaeufe ${ergebnis.body.run?.transferSellsApplied ?? 0}`,
@@ -1274,8 +1231,7 @@ export function starteKiMittelFensterLaufImHintergrund(input: {
       return null;
     })
     .then((ergebnis) => {
-      // Der Nebenprozess hat die Aufstellungen schon im selben Schreibvorgang gesetzt.
-      if (!nebenbei) stelleKiNachDemFensterAuf(persistence, input.saveId, input.logPrefix);
+      stelleKiNachDemFensterAuf(persistence, input.saveId, input.logPrefix);
       return ergebnis;
     })
     .finally(() => {
