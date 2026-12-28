@@ -26,6 +26,14 @@ Mit Saisonkalender (`saison-kalender.md`, Winterpause) läuft dieser letzte Ausw
 - **Laufzeit:** Ergänzungsspieler und Unsichere bekommen 2 Jahre (eine weitere Saison, höchstens 3), damit der Klub sie austauschen kann. Liegt die Wunschlänge über dem, was der Klub unterschreiben kann (Kasse eng: höchstens 3), verteilt er auf die höchste erlaubte Länge und eine Saison weniger; die Wertvollsten sind zuerst dran (`bandInReichweite`).
 - Diese Regel betrifft nur das letzte Vertragsjahr. Vorzeitiges Verlängern bei längerer Restlaufzeit (Chris 23.12.: „man kann alle spieler vorverlängern“) ist ein eigener Bau.
 
+## Erst fragen, dann verkaufen (28.12., Stempel `erstVerlaengern`)
+
+Befund an zwei Testsaisons: von 14 Auslandsverkäufen auslaufender Top-6 gingen 12 am Spieltag 3 weg (0,67 × Marktwert), bevor die KI ab Spieltag 4 zum ersten Mal gefragt hatte.
+
+Ein KI-Klub lehnt ein Auslandsgebot **unter Marktwert** für einen der sechs Wertvollsten mit auslaufendem Vertrag ab, solange er ihm nicht abgesagt hat. Als Absage zählt: Abgabe-Merker, gescheiterte Verlängerung dieser Saison, Freigabe, Klub-Plan „abgeben“. Ohne den Schutz bleibt: Kasse im Minus, ab Kaderplatz 7, Saisonwechsel-Fenster. Ein Gebot ab Marktwert nimmt er wie bisher an. Nur Ausland; in der Liga gilt die Preisrechnung.
+
+Rückweg `OLY_ERST_VERLAENGERN=alt`; laufende Spiele ab dem Saisonwechsel. Code: `lib/contracts/erst-verlaengern.ts`.
+
 ## Stempel
 
 `seasonState.vertragsMitte`, Abfrage `vertragsMitteAktivFuer`. Der Code-Standard gilt nur für neue Spiele; **in der compose-Datei steht `laufend`** (23.12., Chris startet sein neues Spiel vor dem Merge): laufende Spiele sind ab dem nächsten Spieltag dabei. Kommt die Regel erst nach der Saisonmitte, verlängert die KI in dieser Saison wie bisher und die Fristen gelten ab der nächsten (`vertragsMitteFristenGelten`). Rückweg `alt`, Notbremse `alt-sofort`. Merker `seasonState.vertragsMitteAbgabe` (je Saison).
