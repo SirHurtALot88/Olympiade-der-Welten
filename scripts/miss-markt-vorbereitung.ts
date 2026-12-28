@@ -8,6 +8,7 @@ import { stempleAngebotsTischNeuesSpiel } from "@/lib/resolve/angebots-tisch";
 import { stempleInteresseStufenNeuesSpiel } from "@/lib/resolve/interesse-stufen";
 import { stempleKiBeobachterNeuesSpiel } from "@/lib/resolve/ki-beobachter";
 import { stempleKiDraftPlanNeuesSpiel } from "@/lib/resolve/ki-draft-plan";
+import { stempleKiDraftAlterNeuesSpiel } from "@/lib/resolve/ki-draft-alter";
 import { stempleKiDuellNeuesSpiel } from "@/lib/resolve/ki-duell";
 import { stempleKiFensterPlanNeuesSpiel } from "@/lib/resolve/ki-fenster-plan";
 import { stempleKlauselRueckkaufNeuesSpiel } from "@/lib/resolve/klausel-rueckkauf";
@@ -26,6 +27,7 @@ const STEMPEL: Array<[string, (g: GameState) => GameState]> = [
   ["saisonKalender", stempleSaisonKalenderNeuesSpiel],
   ["sommerGeld", stempleSommerGeldNeuesSpiel],
   ["kiDraftPlan", stempleKiDraftPlanNeuesSpiel],
+  ["kiDraftAlter", stempleKiDraftAlterNeuesSpiel],
   ["interesseStufen", stempleInteresseStufenNeuesSpiel],
   ["vermittlerBieter", stempleVermittlerBieterNeuesSpiel],
   ["kiBeobachter", stempleKiBeobachterNeuesSpiel],
