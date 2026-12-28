@@ -13,7 +13,8 @@
 .gz-wer, .gz-mitte, .gz-worum { min-height: 0; border: 1px solid var(--bc-linie); border-radius: var(--bc-r); background: var(--bc-flaeche-1); }
 .gz-wer { display: flex; flex-direction: column; overflow: hidden; }
 .gz-portraet { position: relative; flex: 1; min-height: 0; }
-.gz-portraet img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.gz-portraet .gz-gross { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.gz-ersatz { display: grid; place-items: center; font-size: 4em; color: var(--bc-leise); }
 .gz-name { position: absolute; left: 0; right: 0; bottom: 0; display: grid; padding: 2.5em 1.2em 0.5em; background: linear-gradient(transparent, var(--bc-flaeche-1)); }
 .gz-name b { font-size: 2.1em; line-height: 1.1; }
 .gz .gz-art { padding: 0.5em 1.3em 0; font-size: 1.02em; }
@@ -53,8 +54,8 @@
 .gz-block:last-child { border-bottom: 0; }
 .gz-block p { font-size: 1.12em; line-height: 1.3; }
 .gz-vergleich { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) auto; align-items: center; gap: 1em; }
-.gz-vergleich img { width: 4.6em; height: 4.6em; object-fit: cover; border-radius: 0.35em; }
-.gz-vergleich span { display: grid; min-width: 0; }
+.gz-vergleich .gz-klein { width: 4.6em; height: 4.6em; object-fit: cover; border-radius: 0.35em; }
+.gz-vergleich > span { display: grid; min-width: 0; }
 .gz-vergleich b { font-size: 1.35em; overflow-wrap: anywhere; }
 .gz-vergleich small { color: var(--bc-leise); }
 .gz-vergleich strong { font-size: 1.8em; white-space: nowrap; }
