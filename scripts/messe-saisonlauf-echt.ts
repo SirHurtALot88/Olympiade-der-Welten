@@ -20,7 +20,7 @@
  *   `--nur-draft` legt an, drafted, schreibt Punkt 01 und endet. `--mess-modus manager` statt battle.
  *   `--save <Id> --ab-saison 2 --saisons 3`: an einem Stand nach Saison 1 weiterspielen (Saisons 2 und 3). `--sichern <Ordner>`: Spielstand laufend gepackt dorthin.
  *   Claude: `--claude --claude-je-liga 6 --claude-je-auslandsliga 4 --claude-kassenbuch <Datei> --claude-deckel-usd 15`, harte Grenze je Kassenbuch `OLY_CLAUDE_DECKEL_USD`.
- * Der Spieltag braucht den Arena-Vorlauf mit Chromium: in der Cloud `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` setzen (der Playwright des Projekts sucht sonst ein anderes Build).
+ * Der Spieltag rechnet den Arena-Vorlauf in Node, Chromium ist nur der Rueckfall: in der Cloud `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` setzen (der Playwright des Projekts sucht sonst ein anderes Build).
  * Alle `OLY_…`-Schalter ohne eigenen Wert kommen aus der Server-Konfiguration (`scripts/server-schalter.ts`), Abweichungen stehen am Anfang des Logs; `OLY_AUTO_EXPORT_SAVES/PUSH` stehen auf 0. Teure Mehrsaison-Läufe nur nach Chris' Ja.
  * Regel: `docs/regeln/messweg-saisonlauf.md`.
  */
@@ -29,6 +29,9 @@ import { loadEnvConfig } from "@next/env";
 import { ladeServerSchalter, uebernimmServerSchalter } from "./server-schalter";
 
 loadEnvConfig(process.cwd());
+// TEMPO (28.12.): beide Ligen eines Spieltags gleichzeitig rechnen. Nur im Messlauf; der Server laesst den Schalter aus (Speicher).
+// Seriell: `OLY_ARENA_TIER_PARALLEL=0` voranstellen. Die Ergebnisse sind dieselben, jede Partie hat ihre eigene Saat.
+process.env.OLY_ARENA_TIER_PARALLEL ??= "1";
 for (const a of uebernimmServerSchalter(process.env, ladeServerSchalter())) {
   console.warn(`ACHTUNG, anders als auf dem Server: ${a.name}=${a.lauf} (Server: ${a.server})`);
 }
