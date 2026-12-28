@@ -108,13 +108,20 @@ const TOENE: Record<VertragsCharakter, Ton> = {
 };
 
 /** Der Grund spricht gegen den Klub; er wird angehaengt, ohne dem Satz davor zu widersprechen. */
-const eins = (grund: string | null) => (grund ? `Eins muss ich dazu sagen: ${grund}` : null);
+const WENDUNGEN = ["Eins muss ich dazu sagen:", "Und ehrlich gesagt:", "Dazu kommt:", "Damit du es weißt:"];
+
+/**
+ * `nr` zaehlt die Saetze EINES Gespraechs (0 = Eroeffnung, dann die Runden): keine Wendung faellt darin zweimal, sind alle
+ * gesagt, schweigt er zum Grund. Der Charakter verschiebt nur den Anfang, damit nicht jeder gleich klingt.
+ */
+const eins = (charakter: VertragsCharakter, grund: string | null, nr: number) =>
+  grund && nr < WENDUNGEN.length ? `${WENDUNGEN[(Object.keys(TOENE).indexOf(charakter) + nr) % WENDUNGEN.length]} ${grund}` : null;
 
 export function eroeffnungsSatz(charakter: VertragsCharakter, verlangt: number, grund: string | null): string {
   const v = tischGeld(verlangt);
   // „Gern hier“ und ein Grund dagegen gehoeren mit „aber“ in einen Satz. Alle Gruende beginnen mit einem kleinschreibbaren Wort.
   if (charakter === "treu" && grund) return `Ich bin gern hier, aber ${grund[0]!.toLowerCase()}${grund.slice(1)} Bei ${v} je Saison bleibe ich trotzdem.`;
-  return [TOENE[charakter].eroeffnung(v), eins(grund)].filter(Boolean).join(" ");
+  return [TOENE[charakter].eroeffnung(v), eins(charakter, grund, 0)].filter(Boolean).join(" ");
 }
 
 /** Seine Antwort auf eine Runde. `runde` waehlt nur zwischen zwei Formulierungen. */
@@ -125,7 +132,7 @@ export function antwortSatz(e: { charakter: VertragsCharakter; antwort: SpielerT
   if (e.antwort === "nein") return e.neinGrund === "geduld" ? t.geduld : [t.nein, e.grund].filter(Boolean).join(" ");
   if (e.antwort === "zu_kurz") return t.zuKurz(v);
   const liste = e.antwort === "zu_wenig" ? t.zuWenig : t.gegen;
-  return [liste[e.runde % liste.length]!(v), eins(e.grund)].filter(Boolean).join(" ");
+  return [liste[e.runde % liste.length]!(v), eins(e.charakter, e.grund, e.runde)].filter(Boolean).join(" ");
 }
 
 /** Die Saetze am Tisch sind in „er“ geschrieben; fuer Spielerinnen und Wesen werden nur die Fuerwoerter getauscht (Chris, 07.12.). */

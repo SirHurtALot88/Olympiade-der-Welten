@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { GRUND_IN_ICH_FORM, grundInIchForm, inGeschlecht } from "@/lib/contracts/spieler-tisch-texte";
+import { antwortSatz, eroeffnungsSatz, GRUND_IN_ICH_FORM, grundInIchForm, inGeschlecht } from "@/lib/contracts/spieler-tisch-texte";
 
 describe("Spieler-Tisch: was er sagt", () => {
   it("jeder übersetzte Grund steht noch so in Zwei Ja (sonst verstummt er still)", () => {
@@ -21,5 +21,17 @@ describe("Spieler-Tisch: was er sagt", () => {
     expect(inGeschlecht("Hier zieht Lyra an ihm vorbei.", "f")).toBe("Hier zieht Lyra an ihr vorbei.");
     expect(inGeschlecht("Er ist unzufrieden.", "n")).toBe("Es ist unzufrieden.");
     expect(inGeschlecht("Er steht über den Dingen.", "m")).toBe("Er steht über den Dingen.");
+  });
+});
+
+describe("Saetze am Tisch", () => {
+  it("wiederholen in einem Gespraech keine Einleitung", () => {
+    for (const charakter of ["treu", "soeldner", "titeljaeger", "weltenbummler", "profi"] as const) {
+      const saetze = [eroeffnungsSatz(charakter, 3, "Woanders bekomme ich mehr.")];
+      for (let runde = 1; runde <= 6; runde += 1) saetze.push(antwortSatz({ charakter, antwort: "zu_wenig", verlangt: 3, grund: "Woanders bekomme ich mehr.", runde }));
+      const einleitungen = saetze.flatMap((s) => s.match(/(Eins muss ich dazu sagen|Und ehrlich gesagt|Dazu kommt|Damit du es weißt):/g) ?? []);
+      expect(new Set(einleitungen).size).toBe(einleitungen.length);
+      expect(einleitungen.length).toBeGreaterThanOrEqual(3);
+    }
   });
 });
