@@ -6215,6 +6215,8 @@ export type SeasonState = {
   wettessenKoennen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STREIT_ZEIT (28.12., lib/resolve/streit-zeit.ts): Wechselliste der laufenden Saison. */
   streitZeit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_PREIS_GLEICH (28.12., lib/resolve/ausland-preis-gleich.ts): Wechselliste der laufenden Saison. */
+  auslandPreisGleich?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEMEINSAMER_MARKT (28.12., lib/resolve/gemeinsamer-markt.ts): Wechselliste der laufenden Saison. */
   gemeinsamerMarkt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_LEIHE (28.12., lib/resolve/ausland-leihe.ts): Wechselliste der laufenden Saison. */
