@@ -29,7 +29,7 @@ import { auslastungFan, gesamtPlaetze } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
-import { derbyAnsage, derbyGegner, derbyLebendig, derbyPaar, derbyPokal } from "@/lib/rivalries/derby";
+import { derbyAnsage, derbyBezeichnung, derbyGegner, derbyHitze, derbyLebendig, derbyPokal } from "@/lib/rivalries/derby";
 import { derbyGrundSatz, pokalStandSatz } from "@/lib/rivalries/derby-texte";
 import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { buildOfficeModell } from "@/lib/finance/office-modell";
@@ -168,18 +168,19 @@ export default function TeamProfil({
     .slice(0, 5 - Math.min(3, rivalenZeilen.length))
     .map((r) => ({ ...r, art: "verbuendet" as const }));
   const beziehungen = [...rivalenZeilen, ...freundZeilen];
-  // LEBENDIGE DERBYS: erst die Paarungen mit Wanderpokal, dann die uebrigen Derbys mit einer Geschichte.
-  const derbyGeschichten = lebendig
-    ? [
-        ...gameState.teams.map((t) => t.teamId).filter((id) => id !== teamId && derbyPokal(gameState, teamId, id)),
-        ...derbys.filter((id) => !derbyPokal(gameState, teamId, id) && gameState.seasonState.derbyLage?.paare[derbyPaar(teamId, id)]?.grund),
-      ].flatMap((id) => {
-        const grund = derbyGrundSatz(gameState, teamId, id);
-        const pokal = pokalStandSatz(gameState, teamId, id);
-        const gegner = gameState.teams.find((t) => t.teamId === id)?.name ?? id;
-        return grund || pokal ? [{ id, gegner, grund, pokal }] : [];
-      })
+  // LEBENDIGE DERBYS: die drei heissesten Paarungen (mit Wanderpokal zuerst) stehen gross mit Grund und Pokal, der Rest klein.
+  const paarungen = lebendig
+    ? [...new Set([...derbys, ...gameState.teams.map((t) => t.teamId).filter((id) => id !== teamId && derbyPokal(gameState, teamId, id))])]
+        .map((id) => ({
+          id,
+          gegner: gameState.teams.find((t) => t.teamId === id)?.name ?? id,
+          wort: derbyBezeichnung(gameState, teamId, id),
+          rang: (derbyPokal(gameState, teamId, id) ? 100 : 0) + derbyHitze(gameState, teamId, id),
+        }))
+        .sort((x, y) => y.rang - x.rang || x.gegner.localeCompare(y.gegner, "de"))
     : [];
+  const heiss = paarungen.slice(0, 3).map((p) => ({ ...p, grund: derbyGrundSatz(gameState, teamId, p.id), pokal: pokalStandSatz(gameState, teamId, p.id) }));
+  const weitere = paarungen.slice(3);
   const eng = beziehungen.length > 5;
   const historie = (data?.history ?? []).slice(0, 6);
   const live = data?.history.find((h) => h.isLive) ?? null;
@@ -454,7 +455,40 @@ export default function TeamProfil({
       {/* ---- Rivalen & Verbuendete ---- */}
       <BcPanel className="tsp-ri" titel="Rivalen & Verbündete" aktionen={<span className="tsm-u">Skala −10 bis +10</span>}>
         <div className="tsp-in">
-          {beziehungen.length === 0 ? (
+          {heiss.length ? (
+            <>
+              <ul className="tsp-derbys" data-testid="team-derby-geschichten">
+                {heiss.map((g) => (
+                  <li key={g.id}>
+                    <button type="button" onClick={() => onOpenTeam(g.id)} title={derbyAnsage(gameState, teamId, g.id)}>
+                      <b>{g.gegner}</b>
+                      <span className="tsm-tag a" data-testid="team-derby-schild">{g.wort}</span>
+                    </button>
+                    {g.grund ? <span>{g.grund}</span> : null}
+                    {g.pokal ? <span className="tsp-pokal">{g.pokal}</span> : null}
+                  </li>
+                ))}
+              </ul>
+              <ul className="tsp-weitere" data-testid="team-beziehungen">
+                {weitere.map((g) => (
+                  <li key={g.id}>
+                    <button type="button" onClick={() => onOpenTeam(g.id)} title={derbyAnsage(gameState, teamId, g.id)}>
+                      <span>{g.gegner}</span>
+                      <small>{g.wort}</small>
+                    </button>
+                  </li>
+                ))}
+                {freundZeilen.map((b) => (
+                  <li key={b.teamId} className="is-freund">
+                    <button type="button" onClick={() => onOpenTeam(b.teamId)}>
+                      <span>{b.teamName}</span>
+                      <small>Verbündet +{de(Math.abs(b.value), 0)}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : beziehungen.length === 0 ? (
             <p className="tsv-satz">{data ? "Noch keine Beziehungen zu anderen Teams." : "Beziehungen werden geladen …"}</p>
           ) : (
             <ul className={eng ? "tsp-bez is-eng" : "tsp-bez"} data-testid="team-beziehungen">
@@ -481,21 +515,11 @@ export default function TeamProfil({
               ))}
             </ul>
           )}
-          {derbyGeschichten.length ? (
-            <ul className="tsp-derbys" data-testid="team-derby-geschichten">
-              {derbyGeschichten.slice(0, 3).map((g) => (
-                <li key={g.id}>
-                  <b>{g.gegner}</b>
-                  {g.grund ? <span>{g.grund}</span> : null}
-                  {g.pokal ? <span className="tsp-pokal">{g.pokal}</span> : null}
-                </li>
-              ))}
-            </ul>
-          ) : null}
           {derbyRegel && derbys.length === 0 ? null : (
             <p className="tsv-satz" data-testid="team-derby-satz">
-              Ein Derby füllt die Arena stärker.
-              {derbyRegel ? " Ein Sieg im Derby hebt Moral und Fan-Stimmung stärker, eine Niederlage drückt sie stärker." : null}
+              {lebendig ? "Derby heißt das Duell unter Nachbarn. " : null}
+              {lebendig ? "Solche Duelle füllen die Arena stärker." : "Ein Derby füllt die Arena stärker."}
+              {derbyRegel ? (lebendig ? " Ein Sieg hebt Moral und Fan-Stimmung, eine Niederlage drückt sie." : " Ein Sieg im Derby hebt Moral und Fan-Stimmung stärker, eine Niederlage drückt sie stärker.") : null}
             </p>
           )}
         </div>

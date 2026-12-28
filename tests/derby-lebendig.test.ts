@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { derbyAbnutzung, derbyIntensitaetZwischen, derbyPokal, derbyStimmungFaktor, nachbarschaftsFreunde } from "@/lib/rivalries/derby";
+import { derbyAbnutzung, derbyBezeichnung, derbyIntensitaetZwischen, derbyPokal, derbyStimmungFaktor, nachbarschaftsFreunde } from "@/lib/rivalries/derby";
 import { derbyLageNachSpieltag, zuendstoffDazu } from "@/lib/rivalries/derby-lage";
-import { derbyGrundSatz, pokalName, pokalStandSatz } from "@/lib/rivalries/derby-texte";
+import { derbyGrundSatz, pokalName, pokalStandSatz, pokalWort } from "@/lib/rivalries/derby-texte";
+import { POKAL_FEST, POKAL_VORRAT } from "@/lib/rivalries/pokal-namen";
+import { buildTeamRivalryLedger } from "@/lib/rivalries/team-rivalries";
+import { KLUB_HEIMAT, sindNachbarn } from "@/lib/welt/klub-heimat";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 const TAGE = ["md-1", "md-2", "md-3"];
 
 /** R-C und T-T wohnen beide in Greifenhorst und moegen sich weder besonders noch hassen sie sich. */
 function stand(punkte: Array<[string, string, number, number]>, teile = ["derby", "derby-lebendig"]): GameState {
-  const ids = [...new Set(["R-C", "T-T", "M-M", "W-D", ...punkte.flatMap(([, , a, b]) => [a, b].map(String))].filter((id) => id.includes("-")))];
+  const ids = [...new Set(["R-C", "T-T", "M-M", "W-D", ...punkte.flatMap(([, paar]) => paar.split(">"))])];
   return {
     season: { id: "season-1", matchdayIds: TAGE, currentMatchday: 1 },
     teams: ids.map((teamId) => ({ teamId, name: teamId })),
@@ -38,9 +41,9 @@ describe("lebendige Derbys", () => {
     expect(derbyIntensitaetZwischen(vorher, "R-C", "T-T")).toBe(1.2);
     const nachher = derbyLageNachSpieltag(vorher, "md-1");
     expect(derbyIntensitaetZwischen(nachher, "R-C", "T-T")).toBe(2);
-    expect(derbyPokal(nachher, "T-T", "R-C")).toMatchObject({ name: "Greifenhorst-Stadtpokal", halterTeamId: "R-C", ereignis: "neu" });
-    expect(derbyGrundSatz(nachher, "R-C", "T-T")).toBe("Beide aus Greifenhorst: Am 1. Spieltag ging es knapp aus: R-C gegen T-T 14:13.");
-    expect(pokalStandSatz(nachher, "R-C", "T-T")).toBe("Greifenhorst-Stadtpokal: steht bei R-C.");
+    expect(derbyPokal(nachher, "T-T", "R-C")).toMatchObject({ name: "Die Königsglocke", halterTeamId: "R-C", ereignis: "neu" });
+    expect(derbyGrundSatz(nachher, "R-C", "T-T")).toContain("14:13");
+    expect(pokalStandSatz(nachher, "R-C", "T-T")).toMatch(/R-C/);
   });
 
   it("ohne neuen Zuendstoff kuehlt es ab, der Pokal bleibt", () => {
@@ -77,7 +80,31 @@ describe("lebendige Derbys", () => {
     gs.seasonState.klubGedaechtnis = { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } as never;
     expect(derbyIntensitaetZwischen(gs, "R-C", "T-T")).toBe(0);
     expect(nachbarschaftsFreunde(gs, "R-C", "T-T")).toBe(true);
-    expect(pokalName(gs, "T-T", "R-C")).toBe("Greifenhorst-Stadtpokal");
+    expect(pokalName(gs, "T-T", "R-C")).toBe("Die Königsglocke");
+  });
+
+  it("nach einem Remis ist der Pokal noch nicht vergeben", () => {
+    const gs = derbyLageNachSpieltag(stand([["md-1", "R-C>T-T", 3, 3]]), "md-1");
+    expect(derbyPokal(gs, "R-C", "T-T")).toMatchObject({ halterTeamId: null });
+  });
+
+  it("Derby heisst nur das Duell unter Nachbarn", () => {
+    const gs = stand([["md-1", "D-L>H-T", 14, 13]]);
+    expect(derbyBezeichnung(gs, "R-C", "T-T")).toBe("Derby");
+    expect(derbyBezeichnung(gs, "D-L", "H-T")).toBe("Erzrivale");
+  });
+
+  it("jeder Pokalname kommt einmal vor und jedes Nachbarpaar und jede alte Feindschaft hat einen", () => {
+    const namen = [...Object.values(POKAL_FEST), ...Object.values(POKAL_VORRAT).flat()];
+    expect(new Set(namen).size).toBe(namen.length);
+    const ids = Object.keys(KLUB_HEIMAT).sort();
+    for (const a of ids) for (const b of ids) if (a < b && sindNachbarn(a, b)) expect(POKAL_FEST[`${a}|${b}`], `${a}|${b}`).toBeTruthy();
+    const gs = { teams: ids.map((teamId) => ({ teamId, name: teamId })), teamIdentities: [] } as unknown as GameState;
+    for (const e of buildTeamRivalryLedger(gs)) {
+      if (e.intensity >= 4) expect(POKAL_FEST[[e.teamAId, e.teamBId].sort().join("|")], e.label).toBeTruthy();
+    }
+    expect(pokalWort("Der Blutige Kochlöffel").akk).toBe("den Blutigen Kochlöffel");
+    expect(pokalWort("Die Königsglocke").dat).toBe("der Königsglocke");
   });
 
   it("weiche Bremse statt Deckel", () => {

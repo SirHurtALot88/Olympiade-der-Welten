@@ -148,6 +148,7 @@ export function derbyLageNachSpieltag(gameState: GameState, matchdayId: string):
 
   // 4. Wer durch einen Vorfall zum Derby geworden ist, bekommt seinen Pokal.
   let neu: typeof paare | null = null;
+  const vergeben = new Set(Object.values(paare).flatMap((l) => (l.pokal ? [l.pokal.name] : [])));
   for (const paar of angeheizt) {
     const lage = paare[paar];
     const [a, b] = paar.split("|") as [string, string];
@@ -155,7 +156,9 @@ export function derbyLageNachSpieltag(gameState: GameState, matchdayId: string):
     // Kam der Funke aus einem gewonnenen engen Spiel, steht er gleich beim Sieger.
     const sieger = lage.grund.art === "eng" && lage.grund.punkte && lage.grund.punkte[0] > lage.grund.punkte[1] ? lage.grund.vonTeamId : null;
     neu ??= { ...paare };
-    neu[paar] = { ...lage, pokal: { name: pokalName(stand, a, b), halterTeamId: sieger, seasonId: saison, matchdayId, ereignis: "neu" } };
+    const name = pokalName(stand, a, b, vergeben);
+    vergeben.add(name);
+    neu[paar] = { ...lage, pokal: { name, halterTeamId: sieger, seasonId: saison, matchdayId, ereignis: "neu" } };
   }
   if (!neu) return stand;
   return { ...stand, seasonState: { ...stand.seasonState, derbyLage: { ...stand.seasonState.derbyLage!, paare: neu } } };

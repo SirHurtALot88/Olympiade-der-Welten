@@ -174,7 +174,12 @@ Chris, 28.12.: Heimat und Derbys „passt“. Code: `lib/rivalries/derby.ts` (ei
 - **Abnutzung:** das n-te weitere Derby eines Klubs in der Saison wirkt 1 / (1 + 0,2 × n) (Zuschauer, Moral, Stimmung).
 - **Wanderpokal:** wird durch einen Vorfall aus der Paarung ein Derby, bekommt sie einen Pokal. Er steht beim Sieger bis zum nächsten
   direkten Duell, beim Remis bleibt er. Im Derby um den Pokal: Moral ±1 zusätzlich, Fan-Stimmung +0,25. Kein Geld.
-- **Anzeige:** Teamprofil „Rivalen & Verbündete“ (Grund in einem Satz, Pokal), Arenabote `K14`.
+- **Bezeichnung** (28.12., nur Name und Reihenfolge, Wirkung gleich): „Derby“ heißt nur das Duell unter Nachbarn, sonst
+  „Erzrivale“ (ab Stärke 4) oder „Rivale“ (`derbyBezeichnung`), auch in Taktik-Kopfzeile, Kalender und Arenabote.
+- **Pokalnamen:** `lib/rivalries/pokal-namen.ts`, fest für alle Nachbarpaare und die alten Feindschaften, sonst Vorrat je
+  Gebiet; kein Name doppelt. Vergeben erst nach dem ersten Sieg.
+- **Anzeige:** Teamprofil „Rivalen & Verbündete“ (drei oben mit Grund und Pokal, erst Pokale, dann Stärke; Rest klein),
+  Arenabote `K14`. Sätze wie ein Sportreporter, mindestens drei Fassungen je Anlass (`derby-texte.ts`).
 - Gewertete Spieltage liest man über `derbyGewesen` (Buch), nicht über die Stärke von heute.
 
 ## Teil `moral-verhalten` (M9b, 26.12.)

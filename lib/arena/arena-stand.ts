@@ -6,7 +6,7 @@
  * die Dauerkarten-Wahl (`/api/arena`, KI-Lauf). Der Stand wirkt nur auf Geld und Fans, nie auf die Wertung.
  */
 import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
-import { DERBY_AB_INTENSITAET, DERBY_LEBENDIG, derbyAbnutzung, derbyMatrix, derbyStimmungFaktor, nachbarschaftsFreunde } from "@/lib/rivalries/derby";
+import { DERBY_AB_INTENSITAET, DERBY_LEBENDIG, derbyAbnutzung, derbyBezeichnung, derbyMatrix, derbyStimmungFaktor, nachbarschaftsFreunde } from "@/lib/rivalries/derby";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
 import { fanSchwundFaktor, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { sponsorBasisJahr } from "@/lib/sponsor/sponsor-settlement-service";
@@ -395,6 +395,7 @@ export type EreignisKontext = {
   /** Lebendige Derbys: Wirkung des naechsten Derbys dieser Saison (1 = voll) und Treffen befreundeter Nachbarn. */
   derbyAbnutzung?: number;
   nachbarschaft?: boolean;
+  derbyWort?: string;
   eigenRang: number;
   gegnerRang: number | null;
   ligaGroesse: number;
@@ -447,7 +448,7 @@ export function ereignisseFuerHeimspiel(k: EreignisKontext): ArenaEreignisZeile[
   const aus: ArenaEreignisZeile[] = [];
   const pos = k.heimTage.indexOf(k.index);
   const vorigHeim = pos > 0 ? k.heimTage[pos - 1]! : 0;
-  if (k.derbyIntensitaet >= DERBY_AB_INTENSITAET) aus.push({ id: "derby", label: `Derby (Intensität ${k.derbyIntensitaet})`, faktor: gleich(derbyZuschauer(k.derbyIntensitaet, k.derbyAbnutzung)) });
+  if (k.derbyIntensitaet >= DERBY_AB_INTENSITAET) aus.push({ id: "derby", label: `${k.derbyWort ?? "Derby"} (Intensität ${k.derbyIntensitaet})`, faktor: gleich(derbyZuschauer(k.derbyIntensitaet, k.derbyAbnutzung)) });
   else if (k.nachbarschaft) aus.push({ id: "derby", label: "Nachbarschaftstreffen", faktor: gleich(DERBY_LEBENDIG.freundFaktor) });
   aus.push(...gegnerRangEreignisse(k));
   if (pos === 0) aus.push({ id: "eroeffnung", label: "Saisoneröffnung", faktor: gleich(1.3) });
@@ -501,7 +502,7 @@ export function heimEreignisAussichten(gameState: GameState, teamId: string, ind
   const gegnerId = (gameState.seasonState?.schedule ?? []).find((f) => f.matchdayId === matchdayId && f.homeTeamId === teamId)?.awayTeamId ?? null;
   const derby = gegnerId ? (derbyMatrix(gameState).get(`${teamId}|${gegnerId}`) ?? 0) : 0;
   const fest: ArenaEreignisZeile[] = [];
-  if (derby >= DERBY_AB_INTENSITAET) fest.push({ id: "derby", label: "Derby", faktor: gleich(derbyZuschauer(derby, derbyAbnutzung(gameState, teamId, matchdayId))) });
+  if (derby >= DERBY_AB_INTENSITAET) fest.push({ id: "derby", label: derbyBezeichnung(gameState, teamId, gegnerId!), faktor: gleich(derbyZuschauer(derby, derbyAbnutzung(gameState, teamId, matchdayId))) });
   else if (gegnerId && nachbarschaftsFreunde(gameState, teamId, gegnerId)) fest.push({ id: "derby", label: "Nachbarschaftstreffen", faktor: gleich(DERBY_LEBENDIG.freundFaktor) });
   if (pos === 0) fest.push({ id: "eroeffnung", label: "Saisoneröffnung", faktor: gleich(1.3) });
   fest.push(...ligaEreignisse(stempel.saat, seasonIdVon(gameState), pos > 0 ? heimTage[pos - 1]! : 0, index, spieltage));
@@ -634,6 +635,7 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
         derbyIntensitaet: gegnerId ? (derby.get(`${teamId}|${gegnerId}`) ?? 0) : 0,
         derbyAbnutzung: derbyAbnutzung(gameState, teamId, matchdayId),
         nachbarschaft: gegnerId != null && nachbarschaftsFreunde(gameState, teamId, gegnerId),
+        derbyWort: gegnerId ? derbyBezeichnung(gameState, teamId, gegnerId) : undefined,
         eigenRang: rang.rang,
         gegnerRang,
         ligaGroesse: rang.n,
@@ -745,6 +747,7 @@ export function rechnePlayoffHeimspiel(gameState: GameState, teamId: string, geg
     derbyIntensitaet: derbyMatrix(gameState).get(`${teamId}|${gegnerId}`) ?? 0,
     derbyAbnutzung: derbyAbnutzung(gameState, teamId, matchdayId),
     nachbarschaft: nachbarschaftsFreunde(gameState, teamId, gegnerId),
+    derbyWort: derbyBezeichnung(gameState, teamId, gegnerId),
     eigenRang: rang.rang,
     gegnerRang: raenge.get(gegnerId)?.rang ?? null,
     ligaGroesse: rang.n,

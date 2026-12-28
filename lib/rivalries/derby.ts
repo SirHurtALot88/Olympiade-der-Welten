@@ -139,6 +139,25 @@ export function derbyPokal(gameState: GameState, teamA: string, teamB: string): 
   return gameState.seasonState.derbyLage?.paare[derbyPaar(teamA, teamB)]?.pokal ?? null;
 }
 
+/** Ungerundete Staerke einer Paarung (nur zum Sortieren der Anzeige). */
+export function derbyHitze(gameState: GameState, teamId: string, gegnerId: string): number {
+  const stufe = derbyIntensitaetZwischen(gameState, teamId, gegnerId);
+  const z = derbyLebendig(gameState) ? (gameState.seasonState.derbyLage?.paare[derbyPaar(teamId, gegnerId)]?.z ?? 0) : 0;
+  return stufe + z / 100;
+}
+
+/** Ab dieser Stufe heisst ein Rivale aus der Ferne „Erzrivale“. */
+export const ERZRIVALE_AB = 4;
+
+/**
+ * Wie die Paarung heisst. Mit lebendigen Derbys ist „Derby“ nur das Duell unter Nachbarn, weiter entfernte Klubs sind
+ * „Erzrivale“ bzw. „Rivale“ nach Staerke. Nur die Bezeichnung: die Wirkung ist fuer alle gleich.
+ */
+export function derbyBezeichnung(gameState: GameState, teamId: string, gegnerId: string): "Derby" | "Erzrivale" | "Rivale" {
+  if (!derbyLebendig(gameState) || sindNachbarn(teamId, gegnerId)) return "Derby";
+  return derbyIntensitaetZwischen(gameState, teamId, gegnerId) >= ERZRIVALE_AB ? "Erzrivale" : "Rivale";
+}
+
 /** Alle Teams, gegen die ein Derby zaehlt, die schaerfsten zuerst. */
 export function derbyGegner(gameState: GameState, teamId: string): string[] {
   return gameState.teams
@@ -167,7 +186,7 @@ export function derbyAnsage(gameState: GameState, teamId: string, gegnerId: stri
     : Math.round(DERBY_MORAL_PUNKTE * derbyAbnutzung(gameState, teamId, matchdayId) * 10) / 10;
   const zahl = (wert: number) => wert.toLocaleString("de-DE");
   const moral = punkte ? ` Sieg: Kader +${zahl(punkte)} Moral, Niederlage: −${zahl(punkte)}.` : "";
-  return `Derby.${moral}${pokal ? ` Es geht um: ${pokal.name}.` : ""}`;
+  return `${gegnerId ? derbyBezeichnung(gameState, teamId, gegnerId) : "Derby"}.${moral}${pokal ? ` Es geht um: ${pokal.name}.` : ""}`;
 }
 
 export type DerbyErgebnis = { rivaleTeamId: string; ausgang: DerbyEintrag["ausgang"] };

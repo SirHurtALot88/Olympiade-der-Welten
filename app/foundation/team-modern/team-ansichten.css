@@ -1085,13 +1085,15 @@
 .tsp-bez.is-eng .tsp-bn small {
   display: none;
 }
-.tsp-derbys {
+.tsp-derbys,
+.tsp-weitere {
   list-style: none;
-  margin: calc(0.3 * var(--tsu)) 0 0;
+  margin: 0;
   padding: 0;
+}
+.tsp-derbys {
   display: flex;
   flex-direction: column;
-  gap: calc(0.25 * var(--tsu));
   font-size: calc(0.78 * var(--tsu));
   color: var(--bc-leise);
 }
@@ -1099,13 +1101,50 @@
   display: flex;
   flex-direction: column;
   border-top: 1px solid rgba(244, 230, 196, 0.07);
-  padding-top: calc(0.2 * var(--tsu));
+  padding: calc(0.3 * var(--tsu)) 0;
+}
+.tsp-derbys button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
 }
 .tsp-derbys b {
+  font: 400 calc(1.2 * var(--tsu)) var(--bc-haus);
   color: var(--bc-creme);
 }
 .tsp-derbys .tsp-pokal {
   color: var(--bc-gold);
+}
+.tsp-weitere {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: calc(0.9 * var(--tsu));
+  border-top: 1px solid rgba(244, 230, 196, 0.07);
+  padding-top: calc(0.25 * var(--tsu));
+}
+.tsp-weitere button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: calc(0.4 * var(--tsu));
+  width: 100%;
+  text-align: left;
+  font-size: calc(0.8 * var(--tsu));
+  color: var(--bc-creme);
+}
+.tsp-weitere span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tsp-weitere small {
+  flex: none;
+  font-size: calc(0.66 * var(--tsu));
+  color: var(--bc-leise);
+}
+.tsp-weitere .is-freund small {
+  color: #6fd39a;
 }
 .tsp-fk {
   display: grid;
