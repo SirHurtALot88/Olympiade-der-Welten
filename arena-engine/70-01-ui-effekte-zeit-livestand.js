@@ -2069,9 +2069,6 @@
   const BAHN_RESTRAFFER=3, BAHN_RESTRAFFER_NACH_SEK=4;
   let bahnRafferGemeldetFuer=null;
   function bahnRestRaffer(){
-    // <hash-aus>
-    if(typeof stiRaffer==="function"){ const f=stiRaffer(); if(f>1)return f; }   // Staffel-Iso (65-06): Rest nach dem ersten Zieleinlauf
-    // </hash-aus>
     if(true)return 1;   // 30.11. (Chris): kein Zeitraffer nach dem ersten Ziel, man sieht allen bis oben zu
     if(done||!istBahn(disc)||!BA().climbing)return 1;
     let erstes=null;

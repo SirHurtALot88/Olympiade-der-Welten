@@ -14,7 +14,7 @@
     rMitte:210, halb:6.0,       // Mittelradius des Bahnbands (flache Einheiten) und halbe Bandbreite in Metern
     zMin:1.35, zMax:2.5, fig:1.1, unten:30,
     gruppeM:11, zNah:1.6, haltMs:1200, anlaufRest:0.2, patzerMs:2200,
-    fuehrungAlleMs:11000, fuehrungMs:2500, kartenRand:5, siegerMs:3500, raffer:4
+    fuehrungAlleMs:11000, fuehrungMs:2500, kartenRand:5
   });
   let stiWunschGelesen=null, stiDefekt=false, stiWelt=null, stiWeltSchluessel="", stiT0=0;
   const stiKam={x:0,y:0,z:0,zeit:0,rennT:-1,grund:""};
@@ -193,12 +193,6 @@
     }
     stiKam.grund=z.grund; stiKam.werId=z.werId; stiKam.zeit=jetzt; stiKam.rennT=rennT;
   }
-  // ZEITRAFFER nach dem ersten Zieleinlauf (nur Wiedergabe: mehr feste Takte je Bild, dieselbe Rechnung, s. bahnRestRaffer 70-01):
-  // solange weder Wechsel, Stabverlust, Ueberholen noch ein Einlauf laeuft. Zeiten und Wertung bleiben gleich.
-  function stiRaffer(){
-    if(!stiAn()||done||rennT<=0||!stiSiegAb||jetztMs()-stiSiegAb<STI.siegerMs)return 1;
-    return (stiKam.grund==="kampf"||stiKam.grund==="verfolger"||stiKam.grund==="spitze")?STI.raffer:1;
-  }
   // Bildschirm: Mitte des freien Felds zwischen Spielerkarten und HUD
   const stiOben=()=>hudBandUnten()+6;
   const stiSX=(ix)=>(ix-stiKam.x)*stiKam.z+(SEITEN_RAND_L+W-SEITEN_RAND_R)/2;
@@ -326,12 +320,11 @@
     const text="NACH BEIN "+sw.bein+(sw.fSeite==null?"":" \u00b7 "+VEREIN[sw.fSeite].name+" +"+fmtDauer(sw.fDelta));
     stiPille(text,(SEITEN_RAND_L+W-SEITEN_RAND_R)/2,stiOben()+stiPx(12),{px:stiPx(13),rand:"rgba(240,195,90,.8)"});
   }
-  // Was die Kamera gerade zeigt, in einem Wort; der Zeitraffer wird offen angesagt.
+  // Was die Kamera gerade zeigt, in einem Wort.
   function stiHinweise(){
     const u=LAEUFER.find(x=>x.id===stiKam.werId), px=stiPx(15), y=H-STI.unten-px*.6, mitte=(SEITEN_RAND_L+W-SEITEN_RAND_R)/2;
     const wort={anlauf:"STABWECHSEL",wechsel:"STABWECHSEL",ueberholt:"\u00dcBERHOLT",einlauf:"ZIELEINLAUF"}[stiKam.grund];
     if(wort&&u)stiPille(wort+" \u00b7 "+stiName(u.seite),mitte,y,{px,rand:bahnSeitenFarbe(u.seite)});
-    if(stiRaffer()>1)stiPille("ZEITRAFFER "+STI.raffer+"\u00d7",mitte,y-(wort?px*1.7:0),{px,bg:"#f0c35a",col:"#1a1206"});
   }
   function stiZeichnen(){
     stiBereit();
