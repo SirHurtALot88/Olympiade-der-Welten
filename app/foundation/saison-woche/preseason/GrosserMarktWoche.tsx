@@ -163,6 +163,8 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const antworte = async (angebotId: string, aktion: "annehmen" | "ablehnen" | "fordern", ausland = false, betrag?: number) => {
     setLaeuft(true);
     setMeldung(null);
+    // Der Name jetzt: nach dem Neuladen steht schon das nächste Angebot da.
+    const klub = auslandListe.find((a) => a.id === angebotId)?.kaeuferName;
     try {
       const auftrag = { saveId, teamId, activeManagerTeamId: teamId, angebotId };
       const antwort = await fetch(ausland ? "/api/market/auslands-angebot" : "/api/transfermarkt/angebote", {
@@ -177,9 +179,9 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
       if (!antwort.ok || daten.success === false || daten.ok === false) {
         setMeldung(daten.meldung ?? (ausland && daten.reason ? auslandsHindernisSatz(daten.reason) : "Das hat nicht geklappt."));
       } else if (daten.ausgang === "zugesagt") {
-        setMeldung("Abgemacht: sie zahlen, was du verlangst.");
+        setMeldung(`Abgemacht: ${klub ?? "der Klub"} zahlt, was du verlangst.`);
       } else if (daten.ausgang === "ausgestiegen") {
-        setMeldung("Das war ihnen zu viel. Sie sind raus.");
+        setMeldung(`${klub ?? "Der Klub"}: Das war ihnen zu viel, sie sind raus.`);
       }
     } catch {
       setMeldung("Keine Verbindung zum Server.");
@@ -332,9 +334,10 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
                   void antworte(angebot.id, "fordern", true, Number(forderung.wert.replace(",", ".")));
                 }}
               >
-                <input type="number" step="0.5" min={angebot.betrag} value={forderung.wert} aria-label="Deine Forderung in C" onChange={(e) => setForderung({ id: angebot.id, wert: e.target.value })} />
+                <p className="dpre-hinweis">Wie viel C verlangst du? Du kannst nur einmal fordern.</p>
+                <input type="number" step="any" min={angebot.betrag} value={forderung.wert} aria-label="Deine Forderung in C" onChange={(e) => setForderung({ id: angebot.id, wert: e.target.value })} />
                 <button type="submit" className="dwo-haupt" disabled={laeuft || !(Number(forderung.wert.replace(",", ".")) > angebot.betrag)}>
-                  C fordern
+                  Fordern
                 </button>
                 <button type="button" className="dwo-kn" onClick={() => setForderung(null)}>
                   Zurück
