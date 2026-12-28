@@ -3,6 +3,6 @@
     <string name="app_name">Game Ranking</string>
     <string name="widget_halb">Game Ranking · halbe Seite</string>
     <string name="widget_ganz">Game Ranking · ganze Seite</string>
-    <string name="widget_halb_info">Nächste Wishlist-Releases und Key-Deals, kompakt</string>
-    <string name="widget_ganz_info">Nächste Wishlist-Releases und Key-Deals mit Covern</string>
+    <string name="widget_halb_info">Zuletzt erschienene und nächste Wishlist-Releases, kompakt</string>
+    <string name="widget_ganz_info">Zuletzt erschienene und nächste Wishlist-Releases mit Covern</string>
 </resources>

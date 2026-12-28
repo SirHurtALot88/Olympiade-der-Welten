@@ -75,7 +75,7 @@ class HauptActivity : Activity() {
             Konfig.zugang(this) == null -> "Noch kein Widget-Link gespeichert."
             d == null -> "Gespeichert, Daten werden geholt …"
             else -> (if (letzterFehler) "Zuletzt nicht erreichbar. " else "Verbunden. ") +
-                "Stand ${Text.uhrzeit(d.stand)} · ${d.releases.size} Releases, ${d.deals.size} Key-Deals" + leerGrund(d)
+                "Stand ${Text.uhrzeit(d.stand)} · ${d.erschienen.size} erschienen, ${d.releases.size} kommende Releases" + leerGrund(d)
         }
     }
 
@@ -97,7 +97,7 @@ class HauptActivity : Activity() {
                 Aktualisierung.planen(this)
                 Aktualisierung.jetzt(this)
                 Zeichner.alle(this)
-                "Verbunden. ${d.releases.size} Releases und ${d.deals.size} Key-Deals." + leerGrund(d)
+                "Verbunden. ${d.erschienen.size} erschienene und ${d.releases.size} kommende Releases." + leerGrund(d)
             } catch (e: ZugangFehler) {
                 "Der Link ist ungültig oder wurde abgeschaltet. Im Game Ranking einen neuen erzeugen."
             } catch (e: Exception) {
@@ -111,7 +111,6 @@ class HauptActivity : Activity() {
     private fun leerGrund(d: WidgetDaten): String = when {
         d.wunsch == "keine-id" -> "\n\nEs fehlt noch dein Steam-Profil: im Game Ranking unter „Game Forecast“ eintragen, dann füllt sich alles."
         d.wunsch == "privat-oder-leer" -> "\n\nDeine Steam-Wishlist ist privat oder leer."
-        d.deals.isEmpty() && d.dealsStand == null -> "\n\nDie Key-Preise holt der Server im Hintergrund, das dauert bis zu 30 Minuten."
         else -> ""
     }
 
