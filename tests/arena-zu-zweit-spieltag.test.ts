@@ -127,7 +127,8 @@ describe("Zu zweit durch den Spieltag (Battle Arena)", () => {
 
   it("Neuladen: die Seite folgt dem Raum und meldet ihm nur einen eigenen Wechsel", () => {
     const seite = readFileSync(join(process.cwd(), "app/foundation/discipline-stage/DisciplineStageArena.tsx"), "utf8");
-    expect(seite).toContain("if (raumDisziplinId) setDisciplineId(raumDisziplinId);");
+    expect(seite).toContain("if (raumDisziplinId && darfRaumDisziplinFolgen(") // Gast wird nicht aus seinem Spiel gezogen (28.12.)
+    expect(seite).toContain("setDisciplineId(raumDisziplinId);");
     expect(seite).toContain("if (!gewechselt) return;");
   });
 

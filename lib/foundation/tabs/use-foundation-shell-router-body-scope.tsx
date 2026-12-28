@@ -5292,7 +5292,7 @@ export function useFoundationShellRouterBodyScope({
     setFoundationView("nachDemSpieltag", setActiveView, { push: true });
   }
 
-  async function finishMatchdayAndAdvance() {
+  async function finishMatchdayAndAdvance(optionen?: { ohneWarten?: boolean }) {
     if (readMeta.readOnly) {
       showReadOnlyNotice();
       return null;
@@ -5321,7 +5321,7 @@ export function useFoundationShellRouterBodyScope({
     // in der normalen Ablehnungs-Meldung — hier geht es nur um den Fall, dass die ANTWORT gar
     // nicht erst lesbar ankam.
     try {
-      let result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true);
+      let result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true, optionen);
       let recoveryNote = "";
 
       // Fehlt NUR die Tabelle, wird sie hier nachgeholt und der Wechsel genau einmal wiederholt.
@@ -5339,7 +5339,7 @@ export function useFoundationShellRouterBodyScope({
         });
         const recovery = await recoverMissingStandingsApply();
         if (recovery.recovered) {
-          result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true);
+          result = await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true, optionen);
           // Was dabei ueberfahren wurde, gehoert benannt — sonst bucht das Spiel still ueber eine
           // unvollstaendige Ergebniszeile hinweg, und niemand erfaehrt es. Der Hinweis geht in die
           // ERFOLGSMELDUNG; als eigene Meldung wuerde sie eine Zeile spaeter ueberschrieben.

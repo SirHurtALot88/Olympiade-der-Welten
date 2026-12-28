@@ -10,7 +10,7 @@ import type { ArenaVorlaufStatus, GameState } from "@/lib/data/olyDataTypes";
 import { haengeBuehnenStilEin, vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { useArenaRoomSync } from "@/lib/room/use-arena-room-sync";
-import { ARENA_OHNE_WARTEN_NACH_MS, arenaSteuerungGesperrt, weiterKnopfGesperrt } from "@/lib/room/arena-sync-state";
+import { ARENA_OHNE_WARTEN_NACH_MS, arenaSteuerungGesperrt, darfRaumDisziplinFolgen, weiterKnopfGesperrt } from "@/lib/room/arena-sync-state";
 import type { RoomArenaState } from "@/types/game";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import {
@@ -201,7 +201,7 @@ export type DisciplineStageArenaProps = {
   saveId?: string | null;
   seasonId?: string | null;
   matchdayId?: string | null;
-  onAdvanceMatchday?: (() => void | Promise<void>) | null;
+  onAdvanceMatchday?: ((optionen?: { ohneWarten?: boolean }) => void | Promise<void>) | null;
   /**
    * Bucht die gerade zu Ende gespielte Disziplin. Wird direkt beim Zieleinlauf gerufen —
    * die Platzierungspunkte stehen damit im Saisonstand, sobald der Endscreen erscheint.
@@ -1756,6 +1756,8 @@ export default function DisciplineStageArena({
   // Welche Spieltags-Seite die aktuell gewählte Disziplin ist (für den Room-State).
   const activeDisciplineSide: "d1" | "d2" | "overall" =
     matchdaySides.d1?.disciplineId === disciplineId ? "d1" : matchdaySides.d2?.disciplineId === disciplineId ? "d2" : "overall";
+  // Das Spiel, das dieser Browser gerade zeigt und das noch nicht zu Ende ist (nur Battle Arena).
+  const [schautDisziplinId, setSchautDisziplinId] = useState<string | null>(null);
   const roomArenaSync = useArenaRoomSync({
     roomContext,
     saveId,
@@ -1766,7 +1768,7 @@ export default function DisciplineStageArena({
       const phase = normalized.activeDisciplinePhase;
       const targetDiscId =
         phase === "d1" ? matchdayPanel?.d1?.disciplineId ?? null : phase === "d2" ? matchdayPanel?.d2?.disciplineId ?? null : null;
-      if (targetDiscId && targetDiscId !== disciplineId) {
+      if (targetDiscId && targetDiscId !== disciplineId && darfRaumDisziplinFolgen({ istHost: roomArenaSync.isRoomHost, schautDisziplinId, eigeneDisziplinId: disciplineId })) {
         setDisciplineId(targetDiscId);
       }
       // Reveal-Schritt: Host-slotRevealIndex → lokaler Zielround (Guest zieht nach).
@@ -1857,7 +1859,9 @@ export default function DisciplineStageArena({
   // Zu zweit richtet jeder Raum-Schritt (auch der erste nach dem Neuladen) die Anzeige auf die Disziplin des Raums aus. Aus dem Spielplan,
   // nicht erst aus der Vorschau: sonst blieb ein neu geladener Gast auf Disziplin 2 stehen, waehrend der Host in 1 auf ihn wartete.
   useEffect(() => {
-    if (raumDisziplinId) setDisciplineId(raumDisziplinId);
+    if (raumDisziplinId && darfRaumDisziplinFolgen({ istHost: roomArenaSync.isRoomHost, schautDisziplinId, eigeneDisziplinId: disciplineId })) {
+      setDisciplineId(raumDisziplinId);
+    }
   }, [raumDisziplinId, roomArenaSync.roomArenaStepIndex]);
   const vorherigeSeiteRef = useRef(activeDisciplineSide);
   useEffect(() => {
@@ -3324,6 +3328,13 @@ export default function DisciplineStageArena({
     const timer = window.setTimeout(() => setOhneWartenErlaubt(true), ARENA_OHNE_WARTEN_NACH_MS);
     return () => window.clearTimeout(timer);
   }, [hostWartetAufMitspieler, disciplineId]);
+  // Der Host ist schon in der anderen Disziplin, der Gast hat sein Spiel erst jetzt zu Ende gesehen: dann fuehrt der Knopf direkt dorthin.
+  const nachholen = useMemo(() => {
+    if (!roomContext || istRaumHost || !raumDisziplinId || raumDisziplinId === disciplineId || schautDisziplinId === disciplineId) return null;
+    const name = matchdayDisciplineOptions.find((option) => option.id === raumDisziplinId)?.name ?? "Disziplin";
+    return { label: `Weiter zu ${name}`, gesperrt: false, wartet: false, mitspieler: null, onBereit: null, onWeiter: () => setDisciplineId(raumDisziplinId) };
+  }, [roomContext, istRaumHost, raumDisziplinId, disciplineId, matchdayDisciplineOptions, schautDisziplinId]);
+
   const nochmalBuchen = useMemo(
     () =>
       nochmalBuchenEingabe({
@@ -3337,12 +3348,14 @@ export default function DisciplineStageArena({
   const weiterKnopfEingabe = useMemo(
     () =>
       nochmalBuchen ??
+      nachholen ??
       (weiterZuZweiter && hostWartetAufMitspieler && ohneWartenErlaubt ? { ...weiterZuZweiter, onOhneWarten: weiterZuZweiter.onWeiter } : weiterZuZweiter),
-    [nochmalBuchen, weiterZuZweiter, hostWartetAufMitspieler, ohneWartenErlaubt],
+    [nochmalBuchen, nachholen, weiterZuZweiter, hostWartetAufMitspieler, ohneWartenErlaubt],
   );
   const beimBattleArenaEnde = useCallback(
     (info: { disziplin: string; sieger: 0 | 1 | null; quickSim?: boolean }) => {
       if (info.disziplin !== disciplineId) return;
+      setSchautDisziplinId(null);
       setBattleArenaSieger(info);
       // Dasselbe wie `onEnded` der klassischen Buehne unten -- ein Ende, ein Buchungsweg.
       setArenaEnded(true);
@@ -3378,17 +3391,57 @@ export default function DisciplineStageArena({
   // Die Arena-Vollflaeche liegt UEBER der Spieltagswertung: beim blossen Anschauen wird sie deshalb gar nicht erst aufgebaut
   // (sonst stand der Vorraum von Disziplin 1 davor).
   const nurWertung = wertungOffen && nurAngeschaut;
-  const spieltagWeiter = useCallback(async () => {
+  const spieltagWeiter = useCallback(async (optionen?: { ohneWarten?: boolean }) => {
     if (arenaGuestLocked || advancingRef.current || !onAdvanceMatchday) return;
     advancingRef.current = true;
     setAdvancing(true);
     try {
-      await onAdvanceMatchday();
+      await onAdvanceMatchday(optionen);
     } finally {
       advancingRef.current = false;
       setAdvancing(false);
     }
   }, [arenaGuestLocked, onAdvanceMatchday]);
+
+  // SPIELTAG ABSCHLIESSEN ZU ZWEIT/DRITT (28.12.): erst wenn alle Anwesenden „Bereit“ sind, wie beim Wechsel zu Disziplin 2.
+  // Der Host drueckt, ist damit selbst bereit und wartet; nach 30 s darf er ohne die anderen weiter.
+  const abschlussZuMehreren = weiterMitspieler != null;
+  const fehlende = (weiterMitspieler ?? []).filter((eintrag) => !eintrag.selbst && !eintrag.bereit).map((eintrag) => eintrag.name);
+  const hostWartetBeimAbschluss = abschlussZuMehreren && istRaumHost && selbstWeiterBereit && fehlende.length > 0;
+  const [abschlussOhneErlaubt, setAbschlussOhneErlaubt] = useState(false);
+  useEffect(() => {
+    setAbschlussOhneErlaubt(false);
+    if (!hostWartetBeimAbschluss) return undefined;
+    const timer = window.setTimeout(() => setAbschlussOhneErlaubt(true), ARENA_OHNE_WARTEN_NACH_MS);
+    return () => window.clearTimeout(timer);
+  }, [hostWartetBeimAbschluss, matchdayId]);
+  const abschlussLabel = !abschlussZuMehreren
+    ? null
+    : istRaumHost
+      ? hostWartetBeimAbschluss
+        ? abschlussOhneErlaubt
+          ? `Ohne ${fehlende.join(" und ")} weiter`
+          : `Bereit ✓ · wartet auf ${fehlende.join(" und ")}`
+        : null
+      : selbstWeiterBereit
+        ? "Bereit ✓ · der Host schaltet weiter"
+        : "Bereit";
+  const abschlussGesperrt = abschlussZuMehreren ? istRaumHost && hostWartetBeimAbschluss && !abschlussOhneErlaubt : arenaGuestLocked;
+  // Hat der Host gedrueckt und sind danach alle bereit, schaltet es von selbst weiter (wie bei Disziplin 2).
+  const abschlussGedruecktRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!istRaumHost || !abschlussZuMehreren || fehlende.length > 0 || abschlussGedruecktRef.current !== (matchdayId ?? "")) return;
+    abschlussGedruecktRef.current = null;
+    void spieltagWeiter();
+  }, [istRaumHost, abschlussZuMehreren, fehlende.length, matchdayId, spieltagWeiter]);
+  const abschlussKlick = () => {
+    if (!abschlussZuMehreren) return void spieltagWeiter();
+    if (!istRaumHost) return emitWeiterBereit();
+    if (fehlende.length === 0) return void spieltagWeiter();
+    if (abschlussOhneErlaubt) return void spieltagWeiter({ ohneWarten: true });
+    abschlussGedruecktRef.current = matchdayId ?? "";
+    if (!selbstWeiterBereit) emitWeiterBereit();
+  };
 
   const ownTeam = model.teams.find((t) => t.isOwn);
   const ownRank = ownTeam ? model.teams.indexOf(ownTeam) + 1 : null;
@@ -3822,6 +3875,7 @@ export default function DisciplineStageArena({
               gebucht: battleArenaGebucht,
               weiter: weiterKnopfEingabe,
               onQuickSimStart: beimQuickSimStart,
+              onSchaut: setSchautDisziplinId,
               direktZumErgebnis: ergebnisWunsch?.disziplin === disciplineId ? ergebnisWunsch.nummer : null,
               zurWertung: () => setWertungWahl({ matchdayId: matchdayId ?? null, offen: true }),
             }}
@@ -4347,7 +4401,7 @@ export default function DisciplineStageArena({
             leagueByTeam: wertungsTeamInfo.leagueByTeam,
             humanLabelByTeam: wertungsTeamInfo.humanLabelByTeam,
           }}
-          weiter={onAdvanceMatchday ? { onWeiter: () => void spieltagWeiter(), gesperrt: arenaGuestLocked, laeuft: advancing } : null}
+          weiter={onAdvanceMatchday ? { onWeiter: abschlussKlick, gesperrt: abschlussGesperrt, laeuft: advancing, label: abschlussLabel } : null}
           onErgebnis={(id) => {
             setWertungWahl({ matchdayId: matchdayId ?? null, offen: false });
             setDisciplineId(id);
@@ -4616,7 +4670,7 @@ export default function DisciplineStageArena({
               );
             }
             // Audit-Punkt 4: gleiche Sperre fuer den Spieltags-Abschluss.
-            const finishLocked = arenaGuestLocked;
+            const finishLocked = abschlussGesperrt;
             // Mit Spieltagswertung sitzt der EINE Weiter-Knopf oben auf ihr; hier fuehrt nur der Weg dorthin zurueck.
             if (wertungVerfuegbar) {
               return wertungOffen ? null : (
@@ -4651,7 +4705,7 @@ export default function DisciplineStageArena({
                   title={finishLocked ? "Der Host steuert die gemeinsame Anzeige" : undefined}
                   onClick={() => {
                     if (finishLocked) return;
-                    void spieltagWeiter();
+                    abschlussKlick();
                   }}
                   style={{
                     padding: "11px 22px",
@@ -4665,7 +4719,7 @@ export default function DisciplineStageArena({
                     opacity: advancing ? 0.6 : finishLocked ? 0.45 : 1,
                   }}
                 >
-                  {advancing ? "schaltet weiter…" : "Spieltag abschließen"}
+                  {advancing ? "schaltet weiter…" : abschlussLabel ?? "Spieltag abschließen"}
                 </button>
               </div>
             ) : null;

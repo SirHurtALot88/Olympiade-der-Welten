@@ -192,8 +192,11 @@ describe("Arena-Optik im Mehrspieler — Punkt 4: Disziplin-Auswahl und Spieltag
     expect(block).toContain("if (locked) return;");
   });
 
-  it("'Spieltag abschließen' ist fuer den Gast deaktiviert", () => {
-    const block = ARENA.slice(ARENA.indexOf("const finishLocked = arenaGuestLocked;"), ARENA.indexOf("{advancing ? \"schaltet weiter…\" : \"Spieltag abschließen\"}"));
+  it("'Spieltag abschließen' schaltet nie beim Gast: er meldet nur „Bereit“, ohne Mitspieler ist der Knopf gesperrt", () => {
+    expect(ARENA).toContain("if (!istRaumHost) return emitWeiterBereit();");
+    expect(ARENA).toContain(": arenaGuestLocked;");
+    expect(ARENA).toContain("if (arenaGuestLocked || advancingRef.current || !onAdvanceMatchday) return;");
+    const block = ARENA.slice(ARENA.indexOf("const finishLocked = abschlussGesperrt;"), ARENA.indexOf("{advancing ? \"schaltet weiter…\" : abschlussLabel"));
     expect(block).toContain("disabled={advancing || finishLocked}");
     expect(block).toContain("if (finishLocked) return;");
   });
