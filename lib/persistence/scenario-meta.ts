@@ -1,3 +1,4 @@
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import type { GamePhase, GameState, ScenarioMeta, ScenarioType } from "@/lib/data/olyDataTypes";
 
 const scenarioLabels: Record<ScenarioType, string> = {
@@ -88,7 +89,7 @@ export function buildScenarioMeta(input: {
     scenarioType === "sandbox_multiseason_test" || scenarioType === "sandbox_snapshot";
   const activeMatchday = Number.isFinite(input.gameState.season.currentMatchday)
     ? input.gameState.season.currentMatchday
-    : Number.parseInt(input.gameState.matchdayState.matchdayId.replace(/\D+/g, ""), 10) || undefined;
+    : spieltagNummer(input.gameState.matchdayState.matchdayId) ?? undefined;
 
   return {
     scenarioType,

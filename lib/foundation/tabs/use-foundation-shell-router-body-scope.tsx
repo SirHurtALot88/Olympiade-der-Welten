@@ -1,4 +1,5 @@
 "use client";
+import { spieltagNummer, spieltagText } from "@/lib/season/spieltag-kennung";
 import { istNurErstesEintragenDesTeams, type MarktStand } from "@/lib/foundation/tabs/markt-wechsel";
 import { ARENA_ZWEITE_DISZIPLIN_EREIGNIS } from "@/lib/foundation/battle-arena/arena-spielende";
 import { findePlayoffRunde } from "@/lib/season/playoff-spielstand";
@@ -7748,8 +7749,7 @@ export function useFoundationShellRouterBodyScope({
     // Fallback: never surface the raw slug (e.g. "matchday-1") as a user-facing
     // label — extract the trailing number so it still reads "Spieltag N".
     const matchdayId = gameState.matchdayState.matchdayId;
-    const slugNumber = matchdayId.match(/(\d+)\s*$/);
-    return slugNumber ? `Spieltag ${slugNumber[1]}` : matchdayId;
+    return spieltagText(matchdayId, "Spieltag");
   }, [gameState.matchdayState.matchdayId, gameState.season.currentMatchday]);
   const {
     gameFlowState,
@@ -11869,7 +11869,7 @@ export function useFoundationShellRouterBodyScope({
       // in der kanonischen Spieltagsliste ist die Nummer; Rückfall auf die
       // Slug-Endziffer, falls die ID nicht in der Liste steht.
       const absoluteIndex = allMatchdayIds.indexOf(matchdayId);
-      const slugNumber = matchdayId.match(/(\d+)\s*$/)?.[1];
+      const slugNumber = spieltagNummer(matchdayId);
       return {
         matchdayId,
         label: absoluteIndex >= 0 ? `Spieltag ${absoluteIndex + 1}` : slugNumber ? `Spieltag ${slugNumber}` : "Spieltag",

@@ -1,3 +1,4 @@
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import type { DisciplineCategory, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { roundValue } from "@/lib/foundation/foundation-number-utils";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
@@ -375,7 +376,7 @@ export function buildDisciplineValuesFromPlayer(
     if (currentSeasonId && (result?.seasonId ?? currentSeasonId) !== currentSeasonId) continue;
     const detail = currentDetailsByDisciplineId.get(entry.disciplineId) ?? { mutatorPps: 0, slotLabels: [] };
     detail.mutatorPps += entry.mutatorPpsBonus ?? 0;
-    const matchdayLabel = result?.matchdayId?.match(/matchday-(\d+)/i)?.[1] ?? result?.matchdayId ?? "MD";
+    const matchdayLabel = spieltagNummer(result?.matchdayId) ?? result?.matchdayId ?? "MD";
     const slotLabel = `MD ${matchdayLabel} ${entry.disciplineSide.toUpperCase()}-${entry.slotIndex + 1}`;
     if (!detail.slotLabels.includes(slotLabel)) {
       detail.slotLabels.push(slotLabel);

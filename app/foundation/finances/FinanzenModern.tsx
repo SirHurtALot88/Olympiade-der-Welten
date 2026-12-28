@@ -8,6 +8,7 @@
  * die Seite rechnet nichts ein zweites Mal. Einheit C; Gehaelter gross je Saison, klein je Spieltag.
  */
 
+import { spieltagText } from "@/lib/season/spieltag-kennung";
 import { KONTOAUSZUG_ART_TEXT as ART_TEXT } from "@/lib/finance/kontoauszug-art-text";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
@@ -519,7 +520,7 @@ function Kontoauszug({ m, gew, onZeile }: { m: FinanzSeiteModell; gew: string | 
               data-bc-tip={zinsHinweis(z.art, m.zinsSaetze)}
             >
               <span className="fin-qu">
-                {z.phase === "kaufphase" ? "Kaufphase" : z.phase === "saisonende" ? "Saisonende" : z.matchdayId ? `Spieltag ${/(\d+)$/.exec(z.matchdayId)?.[1] ?? ""}` : "Saison"}
+                {z.phase === "kaufphase" ? "Kaufphase" : z.phase === "saisonende" ? "Saisonende" : z.matchdayId ? spieltagText(z.matchdayId, "Spieltag") : "Saison"}
               </span>
               <span className="fin-qu">{artName(z)}</span>
               <span className="fin-nm">{z.text}</span>
