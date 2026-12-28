@@ -73,6 +73,7 @@ export function DisplayErgebnisPanel({ daten }: { daten: DisplayErgebnis }) {
             <h3 style={{ margin: "0 0 4px" }}>
               {s.set} <small>({s.displays} {s.displays === 1 ? "Display" : "Displays"}, {s.zaehlendeArtikel} Karten zählen, {s.stueck} verkauft)</small>
             </h3>
+            {s.zaehlendeArtikel === 0 && <p className="eik-hint" style={{ margin: "4px 0" }}>Noch keine passenden Karten dieses Sets in LEC (ohne EK, nach dem Kauftag angelegt). Sobald sie da sind, erscheint hier das Ergebnis.</p>}
             <div className="eik-tw">
               <table>
                 <thead>

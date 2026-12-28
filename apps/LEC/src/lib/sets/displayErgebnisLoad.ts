@@ -36,17 +36,21 @@ export async function speichereZuordnung(prisma: PrismaClient, articleId: string
 }
 
 export async function loadDisplayErgebnis(prisma: PrismaClient): Promise<{ ergebnis: DisplayErgebnis; kaeufe: DisplayKauf[] }> {
-  const [kaeufe, zuordnung, cs, arts, sales] = await Promise.all([
+  const [kaeufe, zuordnung, cs, arts, sales, entwuerfe] = await Promise.all([
     ladeKaeufe(prisma),
     ladeZuordnung(prisma),
     prisma.costSettings.findFirst({ where: { active: true }, orderBy: { createdAt: "desc" } }),
-    prisma.article.findMany({ where: { isCard: true, setCode: { not: null } }, select: { id: true, setCode: true, nameRaw: true, createdAt: true, currentEk: true, stock: true, ebayPrice: true, currentVk: true } }),
+    prisma.article.findMany({ where: { isCard: true, setCode: { not: null } }, select: { id: true, setCode: true, ebayItemId: true, nameRaw: true, createdAt: true, currentEk: true, stock: true, ebayPrice: true, currentVk: true } }),
     prisma.sale.findMany({ select: { articleId: true, soldAt: true, qty: true, unitPrice: true } }),
+    prisma.einstellEntwurf.findMany({ where: { status: { not: "verworfen" }, hinweise: { contains: "privater Sammlung" } }, select: { code: true, ebayItemId: true, verknuepfArtikelId: true } }),
   ]);
+  const privItem = new Set(entwuerfe.map((e) => e.ebayItemId).filter((x): x is string => !!x));
+  const privArt = new Set(entwuerfe.map((e) => e.verknuepfArtikelId).filter((x): x is string => !!x));
+  const privCode = new Set(entwuerfe.map((e) => e.code.toUpperCase()));
   const kosten: Kosten = cs
     ? { provision: cs.ebayCommissionRate * (1 + cs.ebayCommissionVat), fix: cs.ebayCommissionFixed * (1 + cs.ebayCommissionVat), anzeigen: cs.adFeeRateSingle, porto: cs.shippingDomesticLow, ust: 0.19 }
     : KOSTEN_STANDARD;
-  const artikel: DisplayArtikel[] = arts.map((a) => ({ id: a.id, set: kuerzel(a.setCode), name: a.nameRaw, angelegtMs: a.createdAt.getTime(), ek: a.currentEk, stock: a.stock, preis: a.ebayPrice ?? a.currentVk ?? null }));
+  const artikel: DisplayArtikel[] = arts.map((a) => ({ id: a.id, set: kuerzel(a.setCode), name: a.nameRaw, angelegtMs: a.createdAt.getTime(), ek: a.currentEk, privatVermerk: privArt.has(a.id) || (a.ebayItemId && privItem.has(a.ebayItemId)) ? ("fest" as const) : a.setCode && privCode.has(a.setCode.toUpperCase()) ? ("code" as const) : undefined, stock: a.stock, preis: a.ebayPrice ?? a.currentVk ?? null }));
   const verk = sales.map((s) => ({ articleId: s.articleId, soldAt: s.soldAt.getTime(), qty: s.qty, unitPrice: s.unitPrice }));
   return { ergebnis: berechneDisplayErgebnis(kaeufe, artikel, verk, zuordnung, kosten), kaeufe };
 }

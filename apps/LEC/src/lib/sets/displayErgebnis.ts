@@ -5,7 +5,7 @@
  * Welche Karten zählen (Display-Ware, 19 %):
  * - Artikel des Sets, in LEC angelegt am oder nach dem Kauftag des ersten Displays dieses Sets, und ohne EK (ein EK heißt privat gekauft, § 25a);
  * - Karten aus Chris' alter privater Sammlung gehören zu keinem Display: was vor dem Kauf schon in LEC lag, bleibt draußen, ebenso alles mit
- *   Vermerk „privat“. Von Hand je Artikel umstellbar („gehört zum Display“ / „aus privater Sammlung“), z. B. beim zweiten Kauf desselben Sets.
+ *   Vermerk „privat“ (auch der Vermerk „aus privater Sammlung“ am Einstell-Entwurf der Karte). Von Hand je Artikel umstellbar („gehört zum Display“ / „aus privater Sammlung“), z. B. beim zweiten Kauf desselben Sets.
  * - Verkäufe zählen erst ab dem Kauftag. Nichts wird geschätzt: fehlt ein Kauf, steht das Set unter „Einkauf fehlt“.
  */
 import { nettoVonVerkauf, TAG_MS, type Kosten } from "./setAuswertung";
@@ -35,6 +35,8 @@ export interface DisplayArtikel {
   /** Wann der Artikel in LEC angelegt wurde. */
   angelegtMs: number;
   ek: number | null;
+  /** Einstell-Entwurf trägt den Vermerk „aus privater Sammlung“ (fest über eBay-Nummer oder Verknüpfung, sonst nur über den Kartencode). */
+  privatVermerk?: "fest" | "code";
   stock: number;
   /** Angebotspreis (brutto) für den Wert des Bestands; null = unbekannt. */
   preis: number | null;
@@ -111,7 +113,8 @@ export function berechneDisplayErgebnis(
       let grund: string | null = null;
       if (z === "privat") grund = "von Hand: aus privater Sammlung";
       else if (z !== "display") {
-        if (a.ek != null && a.ek > 0) grund = "mit EK (privat gekauft, § 25a)";
+        if (a.privatVermerk) grund = a.privatVermerk === "fest" ? "Einstell-Entwurf: aus privater Sammlung" : "gleicher Kartencode wie ein Entwurf „aus privater Sammlung“ (bitte prüfen)";
+        else if (a.ek != null && a.ek > 0) grund = "mit EK (privat gekauft, § 25a)";
         else if (a.angelegtMs < ersterMs) grund = "schon vor dem Display-Kauf in LEC (alte Sammlung)";
       }
       if (grund === null) { zaehlend.push(a); continue; }

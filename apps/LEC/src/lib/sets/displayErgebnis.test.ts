@@ -25,6 +25,13 @@ describe("berechneDisplayErgebnis", () => {
     expect(s.draussen.map((d) => d.id).sort()).toEqual(["alt", "ek"]);
     expect(s.draussenUmsatz).toBe(30);
   });
+  it("schließt Karten mit Vermerk „aus privater Sammlung“ aus, auch wenn sie nach dem Kauf angelegt wurden", () => {
+    const arts = [art("p", { privatVermerk: "fest" }), art("c", { privatVermerk: "code" }), art("d")];
+    const verk = ["p", "c", "d"].map((id) => ({ articleId: id, soldAt: T("2027-01-12"), qty: 1, unitPrice: 10 }));
+    const a = berechneDisplayErgebnis([kauf()], arts, verk, { c: "display" }, KOSTEN_STANDARD).sets[0];
+    expect(a.umsatzBrutto).toBe(20);
+    expect(a.draussen.map((d) => d.id)).toEqual(["p"]);
+  });
   it("Handzuordnung geht vor", () => {
     const arts = [art("alt", { angelegtMs: T("2026-11-01") }), art("neu")];
     const verk = [{ articleId: "alt", soldAt: T("2027-01-12"), qty: 1, unitPrice: 20 }, { articleId: "neu", soldAt: T("2027-01-12"), qty: 1, unitPrice: 20 }];
