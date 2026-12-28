@@ -243,8 +243,25 @@ lec_app_gesund() {
   return 1
 }
 
+# RUECKGRIFF FUER LEC (28.12.2026): kommen LEC-Merges schneller als ein Image-Bau (3 bis 6 Minuten), ist das Image des
+# neuesten LEC-Commits beim Cron-Lauf oft noch nicht fertig, und der Server wartete Merge um Merge auf altem Stand
+# (gemessen 28.12.: drei Merges in 10 Minuten, LEC blieb 15+ Minuten alt). Wie bei oly-app: fehlt das neueste Image,
+# wird das neueste FERTIGE eines LEC-Commits zwischen laufendem Stand und Soll gezogen (nur vorwaerts).
+lec_neuester_fertiger_zwischenstand() {
+  [ -n "$LEC_IST" ] && git cat-file -e "${LEC_IST}^{commit}" 2>/dev/null || return 1
+  local sha
+  for sha in $(git rev-list --max-count=12 "${LEC_IST}..${LEC_SOLL}" -- apps/LEC 2>/dev/null); do
+    [ "$sha" = "$LEC_SOLL" ] && continue
+    if timeout 20 docker manifest inspect "${LEC_IMAGE_REPO}:sha-${sha}" >/dev/null 2>&1; then
+      echo "$sha"
+      return 0
+    fi
+  done
+  return 1
+}
+
 lec_app_aus_ghcr() {
-  local tag="sha-${LEC_SOLL}" ausgabe
+  local tag="sha-${1:-$LEC_SOLL}" ausgabe
   if ! ausgabe="$(timeout 240 docker pull "${LEC_IMAGE_REPO}:${tag}" 2>&1)"; then
     if grep -q -i -E 'denied|unauthorized' <<<"$ausgabe"; then return 3; fi
     return 2
@@ -290,6 +307,16 @@ else
       LEC_WARTE_SHA=""; LEC_WARTE_SEIT=0
       if [ -f "$LEC_WARTE_DATEI" ]; then read -r LEC_WARTE_SHA LEC_WARTE_SEIT < "$LEC_WARTE_DATEI" || true; fi
       if [ "${LEC_WARTE_SHA:-}" != "$LEC_SOLL" ]; then LEC_WARTE_SEIT="$(date +%s)"; echo "$LEC_SOLL $LEC_WARTE_SEIT" > "$LEC_WARTE_DATEI" 2>/dev/null || true; fi
+      LEC_ZWISCHEN="$(lec_neuester_fertiger_zwischenstand || true)"
+      if [ -n "$LEC_ZWISCHEN" ]; then
+        log "lec-app: Image sha-${LEC_SOLL:0:7} noch nicht in GHCR -- rolle den neuesten fertigen Zwischenstand sha-${LEC_ZWISCHEN:0:7} aus ..."
+        if lec_app_aus_ghcr "$LEC_ZWISCHEN"; then
+          log "lec-app: Zwischenstand ${LEC_ZWISCHEN:0:7} laeuft; ${LEC_SOLL:0:7} folgt, sobald sein Image fertig ist."
+          echo "$LEC_ZWISCHEN" > "$LEC_STAND_DATEI" 2>/dev/null || true
+        else
+          log "WARNUNG: lec-app-Zwischenstand ${LEC_ZWISCHEN:0:7} liess sich nicht ausrollen -- es bleibt beim laufenden Stand."
+        fi
+      fi
       if [ $(( $(date +%s) - ${LEC_WARTE_SEIT:-0} )) -lt "$WARTE_MAX_SEKUNDEN" ]; then
         log "lec-app: Image sha-${LEC_SOLL:0:7} noch nicht in GHCR (Workflow 'lec-app-Image' baut?) -- naechster Cron-Lauf versucht es erneut."
       else

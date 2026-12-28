@@ -48,4 +48,11 @@ describe("LEC-CI getrennt von der Olympiade", () => {
     // alte sha-Tags werden erst NACH bestandener Gesundheitsprüfung weggeräumt
     expect(deploy.indexOf("if ! lec_app_gesund; then")).toBeLessThan(deploy.lastIndexOf("xargs -r docker rmi"));
   });
+
+  it("fehlt das neueste LEC-Image, rollt der Deploy den neuesten fertigen Zwischenstand aus", () => {
+    expect(deploy).toContain("lec_neuester_fertiger_zwischenstand() {");
+    expect(deploy).toContain('git rev-list --max-count=12 "${LEC_IST}..${LEC_SOLL}" -- apps/LEC');
+    expect(deploy).toContain('lec_app_aus_ghcr "$LEC_ZWISCHEN"');
+    expect(deploy).toContain('local tag="sha-${1:-$LEC_SOLL}"');
+  });
 });
