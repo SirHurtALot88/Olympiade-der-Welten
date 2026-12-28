@@ -1106,6 +1106,28 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
 .sp-schwellen { list-style: none; padding: 0 !important; margin: 4px 0 0; font: 500 14px var(--ui); color: var(--dim); }
 .sp-schwellen li.ja { color: #ff8a1f; }
 body.sp-laeuft:has(#tabSpielen:not([hidden])) { overflow: hidden; }
+
+/* ===== Einheitliche Knöpfe (28.12.): ein Radius, eine Höhe, ein Hover, überall gleich ===== */
+:root { --knopf-r: 8px; --knopf-h: 42px; --knopf-h-sm: 34px; --knopf-zeit: .14s; }
+.btn, .tiers button, .seg button, .stp button, .tgl, .sp-stufenkacheln button {
+  border-radius: var(--knopf-r); transition: background var(--knopf-zeit), border-color var(--knopf-zeit), color var(--knopf-zeit), transform var(--knopf-zeit), box-shadow var(--knopf-zeit);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btn { min-height: var(--knopf-h); display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 1px 0 #ffffff22 inset, 0 2px 6px #0006; }
+.btn.sm { min-height: var(--knopf-h-sm); }
+.btn.ghost { box-shadow: none; }
+.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--brass) 86%, #fff); border-color: color-mix(in srgb, var(--brass) 86%, #fff); }
+.btn.ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--brass) 14%, transparent); color: var(--ink); border-color: var(--brass); }
+.btn:active:not(:disabled), .tiers button:active, .seg button:active, .stp button:active:not(:disabled), .tgl:active:not(:disabled) { transform: translateY(1px) scale(.985); }
+.tiers button:hover:not([aria-pressed="true"]), .sp-stufenkacheln button:hover:not([aria-pressed="true"]) { border-color: var(--brass); color: var(--ink); }
+.seg { border-radius: var(--knopf-r); }
+.seg button:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--brass) 14%, var(--bg2)); color: var(--ink); }
+.seg button, .tiers button { min-height: var(--knopf-h-sm); }
+.stp button, .tgl { min-height: var(--knopf-h-sm); }
+.tabs button { transition: color var(--knopf-zeit), border-color var(--knopf-zeit), background var(--knopf-zeit); border-radius: var(--knopf-r) var(--knopf-r) 0 0; }
+.tabs button:hover:not([aria-selected="true"]) { color: var(--ink); background: color-mix(in srgb, var(--brass) 8%, transparent); }
+input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: var(--brass); cursor: pointer; }
+@media (pointer: coarse) { .btn, .seg button, .tiers button, .stp button, .tgl { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .btn, .tiers button, .seg button, .stp button, .tgl, .tabs button { transition: none; } }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
