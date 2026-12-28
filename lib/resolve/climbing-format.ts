@@ -292,6 +292,8 @@ export type ArenaFormatByDisciplineId = {
   spurtTackleNaehe?: "nah";
   /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): nur fuer angeschlossene Disziplinen neuer Spiele; fehlt sonst. */
   dirtySport?: "neu";
+  /** AUSWEICHEN (28.12., lib/resolve/ausweichen.ts): reist mit dem Streit-Umschlag. */
+  ausweichen?: "neu";
   frust?: "neu";
   wettessenGerichte?: "an";
   /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */

@@ -197,6 +197,17 @@ Läuft nur mit `dirtySport` im Canyon-Format; ohne den Stempel bitgleich. Der Ke
 - **Immer nur eine Szene**, höchstens 6 je Rennen, Ruhe dazwischen. Kamera nah, alle anderen hinter einem dunklen Schleier, Tafel über den Köpfen mit Ausgang.
 - Keine Gutschrift für Helfer in der Zielzeit (die Rangfolge bleibt die Glockenzeit).
 
+## Ausweichen und Davonlaufen (28.12., `arena-engine/20-07`, `dsAusweichArt`)
+
+Chris, 28.12.: „wenn er es mitbekommt, dass jemand ankommt und chargt und ihn tackeln will, gibt es natürlich auch eine Chance auszuweichen. Also es ist nicht einfach so, dass er tanky sein muss […] er kann vielleicht auch dodgen oder ist generell schnell genug wegzurennen“.
+
+- **Bemerken:** vor allem Awareness. Von hinten (dreckiger Stoß) viel schwerer, angeschlagen schwerer.
+- **Antwort:** Davonlaufen (deutlich schneller und gerade ohne Streitlust: Speed) oder zur Seite ausweichen (Dexterity und Speed gegen die des Angreifers). Sonst wie bisher: Stoß sitzt oder er hält stand.
+- **Folge:** der Angreifer läuft ins Leere und fängt sich erst wieder (`stolperS`), der andere verliert nichts. Keine Impact-Gutschrift. Karten für den Versuch wie bisher.
+- **Stempel** `seasonState.ausweichen` (`lib/resolve/ausweichen.ts`, Rückweg `OLY_AUSWEICHEN=alt`): neue Spiele ab Saison 1, laufende mit Streit-Regel ab dem nächsten Saisonwechsel. Der Stempel merkt sich die Disziplinen; eine neu angeschlossene kommt dort mit der nächsten Saison.
+- **Angeschlossen: Hockey** (`AUSWEICHEN_DISZIPLINEN`, Stecker `c.ausweichen`, Bewegung in `34-04`). Weitere Disziplinen brauchen beides: den Stecker und eine sichtbare Bewegung ins Leere. Zahlen (`DS.weich`) sind Startwerte.
+- Sonde `__arena.hockeyAusweichen(an)`.
+
 ## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)
 
 Chris, 27.12.: „wenn jemand gut spielt, aber der Rest vom Team nicht und man denkt, boah, ich könnte das hier gewinnen, aber wegen euch …“.

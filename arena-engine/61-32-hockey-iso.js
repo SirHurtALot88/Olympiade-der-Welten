@@ -490,7 +490,7 @@
       const a=schirm(s.a), b=schirm(s.b), x=(a.x+b.x)/2, mitte=(a.y+b.y)/2-a.h*0.55, oben=Math.min(a.y-a.h,b.y-b.h)-18;
       if(s.art==="tackling"){
         const k=s.t/s.dauer; if(k<0.45)dsStrahlen(ctx,x,mitte,a.h*0.55,k/0.45);
-        dsSchildchen(ctx,s.sitzt?(s.dreckig?"VON HINTEN!":"SCHUBS!"):"HÄLT STAND",x,oben,"#ffd34d",19);
+        dsSchildchen(ctx,s.sitzt?(s.dreckig?"VON HINTEN!":"SCHUBS!"):s.weicht==="flucht"?"ENTWISCHT!":s.weicht?"AUSGEWICHEN!":"HÄLT STAND",x,oben,"#ffd34d",19);
       } else if(s.art==="rangelei"){
         dsStrahlen(ctx,x,mitte,a.h*0.45,(s.t%0.55)/0.55);
         dsSchildchen(ctx,"GERANGEL",x,oben,"#ffd34d",19);

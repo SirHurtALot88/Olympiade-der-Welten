@@ -18,7 +18,7 @@
     ruheS:22,               // so viele Zuschauersekunden Ruhe nach einer Szene, bis die naechste beginnen darf
     duelleJeSpiel:1,
     checkAntwort:0.55, checkAntwortFoul:0.8, sternAufschlag:0.25,   // Anlass nach einem Check: wie oft einer losgeht
-    abstandM:1.4, duellAbstandM:2.2, bankTempo:2.4, schutzM:1.1, tempo:1.1,
+    abstandM:1.4, duellAbstandM:2.2, weichM:2.8, durchM:2.2, fluchtM:5.5, weichTempo:1.5, bankTempo:2.4, schutzM:1.1, tempo:1.1,
     wiederholung:Object.freeze([1,0.7,0.5]),
     frustFaktor:0.9, ausbruchChance:0.85,       // wie leicht hier der Kragen platzt (Haeufigkeit gemessen, docs/regeln/dirty-sport.md)
     patzerFensterS:5        // Frust: faellt das Gegentor so kurz nach seinem Puckverlust, war es sein Patzer
@@ -26,6 +26,9 @@
   let hkDs=null, HK_DS_EXPLIZIT=null, HK_DS_PROBE=null;
   const HK_DS_BONUS=new WeakMap();   // Figur -> Impact aus Verhindertem (nichts an den Spielerobjekten)
   const hkDsAn=()=>HK_DS_EXPLIZIT!=null?HK_DS_EXPLIZIT:dsAn();
+  // AUSWEICHEN (28.12., lib/resolve/ausweichen.ts): Umschlag `formatByDisciplineId.ausweichen="neu"`; Messhebel wie oben.
+  let HK_DS_WEICH=null;
+  const hkDsWeichtAn=()=>{ if(HK_DS_WEICH!=null)return HK_DS_WEICH; const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.ausweichen==="neu"; };
   const hkDsWerte=()=>HK_DS_PROBE?{...HK_DS,...HK_DS_PROBE}:HK_DS;
   const hkDsBonus=(u)=>HK_DS_BONUS.get(u)||0;
   const hkDsLaeuft=()=>!!(hkDs&&hkDs.live===fsLive);
@@ -45,6 +48,7 @@
     const ort=(u)=>({x:u.x*M.mx, y:u.y*M.my});
     const feld=(u)=>!hkDsImKasten(u)&&!stehtImTor(u);
     const c={
+      ausweichen:hkDsWeichtAn(),
       saat:"hockey-ds|"+liste.map(u=>u.n).join(",")+"|"+seed,
       ort, frei:(u)=>feld(u)&&!u.down&&!u.hatBall,
       nutzen:(a,b)=>Math.max(-1,Math.min(1,0.15+((b.eig||0)-(a.eig||0))/60+(b.hatBall?0.2:0))),
@@ -186,6 +190,23 @@
         const m={x:h.x+dx/l*W.schutzM, y:h.y+dy/l*W.schutzM};
         return px(u===s.a?m:{x:m.x+dx/l*W.abstandM, y:m.y+dy/l*W.abstandM});
       }
+      if(s.art==="tackling"&&s.weicht){
+        // INS LEERE: der Angreifer rauscht durch den alten Platz, der andere faehrt quer weg (zur Eismitte hin, nie in die Bande).
+        if(!s.spur){
+          const a=ort(s.a), b=ort(s.b), dx=b.x-a.x, dy=b.y-a.y, l=Math.hypot(dx,dy)||1, mitte={x:(RINK().l+RINK().r)/2*M.mx, y:H/2*M.my};
+          const vz=(-dy*(mitte.x-b.x)+dx*(mitte.y-b.y))<0?-1:1;
+          // Davonlaufen: weg vom Angreifer und zur Eismitte, viel weiter als beim Ausweichen zur Seite.
+          let q={x:-dy/l*vz, y:dx/l*vz}, weit=W.weichM;
+          if(s.weicht==="flucht"){
+            const mx=mitte.x-b.x, my=mitte.y-b.y, ml=Math.hypot(mx,my)||1, fx=dx/l*0.6+mx/ml, fy=dy/l*0.6+my/ml, fl=Math.hypot(fx,fy)||1;
+            q={x:fx/fl, y:fy/fl}; weit=W.fluchtM;
+          }
+          // Nie ueber die Bande: beide Ziele bleiben ein Stueck vom Rand auf dem Eis (die Ecken sind rund, deshalb der groessere Abstand).
+          const R=RINK(), rand=(p)=>({x:Math.max((R.l+70)*M.mx,Math.min((R.r-70)*M.mx,p.x)), y:Math.max((R.o+45)*M.my,Math.min((R.u-45)*M.my,p.y))});
+          s.spur={a:rand({x:b.x+dx/l*W.durchM, y:b.y+dy/l*W.durchM}), b:rand({x:b.x+q.x*weit, y:b.y+q.y*weit})};
+        }
+        return {...px(u===s.a?s.spur.a:s.spur.b), tempo:W.weichTempo};
+      }
       if(!s.mitte){ const a=ort(s.a), b=ort(s.b); s.mitte={x:(a.x+b.x)/2, y:(a.y+b.y)/2}; s.vz=Math.sign((a.x-b.x)*HK_DS_QUER.x+(a.y-b.y)*HK_DS_QUER.y)||-1; }
       const vz=(u===s.a?s.vz:-s.vz)*(s.art==="duell"?W.duellAbstandM:W.abstandM)/2;
       return px({x:s.mitte.x+HK_DS_QUER.x*vz, y:s.mitte.y+HK_DS_QUER.y*vz});
@@ -201,17 +222,19 @@
       const g=ort(w.gegner), h=ort(w.hinter), dx=h.x-g.x, dy=h.y-g.y, l=Math.hypot(dx,dy)||1, m=Math.min(W.schutzM,l);
       return px({x:g.x+dx/l*m, y:g.y+dy/l*m});
     }
+    if(w.art==="weg"){ const R=RINK(), z=px(w.punkt); return {...z, x:Math.max(R.l+70,Math.min(R.r-70,z.x)), y:Math.max(R.o+45,Math.min(R.u-45,z.y))}; }
     return px(w.punkt);
   }
   // Lesesonden und Messhebel.
   function sondenHockeyDs(){ return {
+    hockeyAusweichen:(an)=>{ HK_DS_WEICH=an==null?null:!!an; hkDs=null; },
     hockeyDirtySport:(an,werte)=>{ HK_DS_EXPLIZIT=an==null?null:!!an; HK_DS_PROBE=werte||null; hkDs=null; },
     hockeyDirtySportStand:()=>{
       if(!hkDs)return null;
       const d=hkDs.d, n=(art,f)=>hkDs.log.filter(e=>e.art===art&&(!f||f(e))).length;
-      return {t:d.t, stoesse:n("tackling"), rangeleien:n("rangelei"), duelle:d.duelle, rettungen:n("rettung"), hilfen:n("hilfe")+n("aufhelfen"),
+      return {t:d.t, stoesse:n("tackling"), ausgewichen:n("tackling",e=>e.ausgang==="ausgewichen"), entwischt:n("tackling",e=>e.ausgang==="entwischt"), rangeleien:n("rangelei"), duelle:d.duelle, rettungen:n("rettung"), hilfen:n("hilfe")+n("aufhelfen"),
         karten:d.karten.map(k=>({...k})), ermahnungen:[...d.figuren.values()].reduce((s,f)=>s+f.z.ermahnt,0),
-        szenen:d.szenen.map(s=>({art:s.art, a:s.a.n, b:s.b.n, t:s.t, dauer:s.dauer, abstandM:s.abstandM})), wege:[...d.wuensche].map(([u,w])=>({wer:u.n, art:w.art, gegen:w.gegner.n})),
+        szenen:d.szenen.map(s=>({art:s.art, a:s.a.n, b:s.b.n, t:s.t, dauer:s.dauer, abstandM:s.abstandM, weicht:s.weicht||null, ort:[s.a,s.b].map(u=>[Math.round(u.x),Math.round(u.y)])})), wege:[...d.wuensche].map(([u,w])=>({wer:u.n, art:w.art, gegen:w.gegner.n})),
         verhindert:Object.fromEntries(hkDs.liste.filter(u=>hkDsBonus(u)>0).map(u=>[u.n,Math.round(hkDsBonus(u)*100)/100])),
         ereignisse:hkDs.log.map(e=>({...e}))};
     }

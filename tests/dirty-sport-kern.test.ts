@@ -771,3 +771,38 @@ describe("Dirty Sport: Kern", () => {
     expect(spaet.rettung).toBeLessThan(frueh.rettung);
   });
 });
+
+describe("Dirty Sport: Ausweichen und Davonlaufen", () => {
+  const mit = (a: Record<string, number>, p = roh()) => ({ ...p, a: { ...p.a, ...a } });
+  const zaehle = (ziel: any, extra: any = { ausweichen: true }) => {
+    const n: Record<string, number> = { sitzt: 0, abgeprallt: 0, ausgewichen: 0, entwischt: 0 };
+    for (let saat = 1; saat <= 400; saat++) {
+      const { d, f } = platz(saat, [
+        { name: "A", seite: "gold", x: 0, p: roh([], [], 50, 50, 100) },
+        { name: "B", seite: "blau", x: 1, p: ziel },
+      ], extra);
+      K.dsAnstoss(d, f[0], f[1]);
+      const e = d.ereignisse.find((x: any) => x.art === "tackling");
+      if (e) n[e.ausgang]++;
+    }
+    return n;
+  };
+
+  it("wer mehr mitbekommt und flinker ist, weicht öfter aus; Standhalten bleibt möglich", () => {
+    const wach = zaehle(mit({ awareness: 90, dexterity: 90, speed: 55 }));
+    const blind = zaehle(mit({ awareness: 5, dexterity: 15, speed: 45 }));
+    expect(wach.ausgewichen).toBeGreaterThan(blind.ausgewichen * 3);
+    expect(wach.sitzt).toBeGreaterThan(40);
+  });
+
+  it("die Schnellen, die keinen Streit wollen, laufen davon", () => {
+    const n = zaehle(mit({ awareness: 80, speed: 90 }, SCHEU()));
+    expect(n.entwischt).toBeGreaterThan(100);
+    expect(n.ausgewichen).toBe(0);
+  });
+
+  it("ohne Schalter weicht niemand aus", () => {
+    const n = zaehle(mit({ awareness: 95, dexterity: 95, speed: 95 }), {});
+    expect(n.ausgewichen + n.entwischt).toBe(0);
+  });
+});

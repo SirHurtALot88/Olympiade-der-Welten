@@ -48,6 +48,9 @@
     // SCHIRI: er sieht gut die Haelfte; wen er schon ermahnt oder verwarnt hat, hat er im Blick.
     schiri:Object.freeze({sieht:0.55, imBlick:0.2}),
     trickS:1.2,
+    // AUSWEICHEN (28.12., Chris: "er muss nicht alles wegtanken"): erst bemerken (Awareness, von hinten viel schwerer), dann je nach Koennen zur Seite oder davon. STARTWERTE.
+    weich:Object.freeze({merkGrund:0.6, merkJeAw:1/80, merkMin:0.15, merkMax:0.9, hinten:0.35, angeschlagen:0.6,
+      weichGrund:0.45, weichMin:0.1, weichMax:0.65, fluchtAb:18, fluchtGrund:0.5, fluchtMax:0.7, stolperS:1.2}),
     abschirmenS:2.4,
     schutzFrueh:0.7,         // wie oft ein Beschuetzer schon beim Anlauf des Gegners losgeht
     hilfeS:2.4,
@@ -398,27 +401,47 @@
     dsSchutzSuchen(d,s);
     return s;
   }
+  // AUSWEICHEN UND DAVONLAUFEN (nur mit `c.ausweichen`): null = er bekommt es nicht mit oder schafft es nicht, sonst "weicht" | "flucht".
+  // Davonlaufen ist der Weg der Schnellen, die gerade keinen Streit wollen; alle anderen koennen nur zur Seite.
+  function dsAusweichArt(d,a,b,vonHinten){
+    const A=dsVon(d,a), B=dsVon(d,b), W=DS.weich, wert=(f,k)=>{ const v=f.p&&f.p.a?f.p.a[k]:null; return typeof v==="number"&&isFinite(v)?v:50; };
+    const kl=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+    let merkt=kl(W.merkGrund+(wert(B,"awareness")-40)*W.merkJeAw,W.merkMin,W.merkMax);
+    if(vonHinten)merkt*=W.hinten;
+    if(dsAngeschlagen(d,b))merkt*=W.angeschlagen;
+    if(d.rr()>=merkt)return null;
+    const tempo=wert(B,"speed")-wert(A,"speed");
+    if(B.lust<DS.lust.suchen&&tempo>=W.fluchtAb)return d.rr()<kl(W.fluchtGrund+tempo/80,0,W.fluchtMax)?"flucht":null;
+    const flink=0.55*wert(B,"dexterity")+0.45*wert(B,"speed"), dran=0.5*wert(A,"dexterity")+0.5*wert(A,"speed");
+    return d.rr()<kl(W.weichGrund+(flink-dran)/100,W.weichMin,W.weichMax)?"weicht":null;
+  }
   // TACKLING: ein Stoss im Vorbeigehen. Sitzt er, ist B kurz benommen; sonst kommt A aus dem Tritt.
   function dsTackling(d,a,b){
     const A=dsVon(d,a), B=dsVon(d,b), T=DS.tackling, eigen=A.seite===B.seite;
     // Ohne Skrupel kommt der Stoss auch mal in den Ruecken: er sitzt besser, ist aber nicht mehr "nur hart". Gegen den eigenen Mann nie.
     const dreckig=!eigen&&dsErlaubt(d,"dreckig",a,b)&&d.rr()<DS.skrupel.max*dsDreckLust(A);
-    const bonus=dreckig?DS.skrupel.bonus/12:0, p=dsChance(d,a,b,"tackling"), q=p/(p+(1-p)*Math.exp(-bonus)), sitzt=d.rr()<q;
+    const art=d.c.ausweichen&&d.c.frei(b)!==false?dsAusweichArt(d,a,b,dreckig):null;
+    const bonus=dreckig?DS.skrupel.bonus/12:0, p=dsChance(d,a,b,"tackling"), q=p/(p+(1-p)*Math.exp(-bonus)), sitzt=!art&&d.rr()<q;
     A.z.tackling++; if(dreckig)A.z.dreckig++;
     // Wer zu B unterwegs ist, kommt jetzt zu spaet fuer eine Rettung.
     for(const h of d.helfer)if(h.opfer===b&&h.gegen===a)h.getroffen=true;
-    const s=dsSzene(d,"tackling",a,b,dsDauer(d,"tackling",T.dauerS),{sitzt,dreckig});
+    const s=dsSzene(d,"tackling",a,b,dsDauer(d,"tackling",T.dauerS),art?{sitzt,dreckig,weicht:art}:{sitzt,dreckig});
     if(sitzt){
       B.z.getackelt++; B.benommenBis=d.t+T.benommenS; B.liegt=true;
       dsKosten(d,a,"tackling",s.dauer,false); dsKosten(d,b,"tackling",T.benommenS,true);
       dsVerhindert(d,"stoerung",a,b,T.benommenS,null,"benommen");
       dsMelde(d,"tackling",a,b,dreckig?A.name+" rammt "+B.name+" von hinten um.":A.name+" rammt "+B.name+" weg.",{sitzt,dreckig});
+    } else if(art){
+      // INS LEERE: der Angreifer faengt sich erst wieder, der andere hat nichts verloren.
+      dsLeerlauf(d,a); A.benommenBis=d.t+s.dauer+DS.weich.stolperS; A.liegt=false; B.z.entwischt=(B.z.entwischt||0)+1;
+      dsKosten(d,a,"tackling",DS.weich.stolperS,true);
+      dsMelde(d,"tackling",a,b,art==="flucht"?B.name+" sieht "+A.name+" kommen und ist schon weg.":B.name+" weicht aus, "+A.name+" läuft ins Leere.",{sitzt,dreckig,weicht:art});
     } else {
       dsLeerlauf(d,a);
       dsKosten(d,a,"tackling",T.stolperS,true);
       dsMelde(d,"tackling",a,b,B.name+" steht wie eine Wand, "+A.name+" prallt ab.",{sitzt,dreckig});
     }
-    dsEreignis(d,"tackling",a,b,{ausgang:sitzt?"sitzt":"abgeprallt",sieger:sitzt?a:b,dreckig,abstandM:s.abstandM});
+    dsEreignis(d,"tackling",a,b,{ausgang:sitzt?"sitzt":art==="flucht"?"entwischt":art?"ausgewichen":"abgeprallt",sieger:sitzt?a:b,dreckig,abstandM:s.abstandM});
     dsFoul(d,"tackling",a,b,{dreckig,grund:dreckig?"stoss-von-hinten":"stoss",gewirkt:sitzt});
     return s;
   }
@@ -688,7 +711,7 @@
   const dsWillWeiter=(d,a,b)=>d.rr()<1-Math.pow(1-dsWille(d,a,b,"gegenwehr"),d.c.duellLust??1);
   function dsEnde(d,s){
     const A=dsVon(d,s.a), B=dsVon(d,s.b), paar=()=>{ dsPaar(d,s.a,s.b).wert*=DS.spannung.nachSzene; A.letzte=B.letzte=d.t; };
-    if(s.art==="tackling"){ if(!s.abgebrochen&&s.sitzt&&!dsSzeneVon(d,s.b)&&(s.dreckig||!dsRaubeinHilft(d,s.a,s.b)))dsHilfeSuchen(d,s.b); return; }
+    if(s.art==="tackling"){ if(s.weicht==="flucht"&&!s.abgebrochen&&!dsRaus(d,s.b))d.wuensche.set(s.b,{art:"weg",gegner:s.a,hinter:null,t:0}); if(!s.abgebrochen&&s.sitzt&&!dsSzeneVon(d,s.b)&&(s.dreckig||!dsRaubeinHilft(d,s.a,s.b)))dsHilfeSuchen(d,s.b); return; }
     if(s.art==="rangelei"){
       // WOLLEN BEIDE WEITER, wird daraus ein Duell (ist die Buehne besetzt, schwelt es). Kein Duell im eigenen Team.
       // Das Zerren selbst heizt auf: die Spannung des Stosses kommt noch einmal dazu, ehe gefragt wird.
@@ -779,6 +802,7 @@
   }
   // SZENE OHNE NAEHE: sind die beiden auseinander (weiter als nahM mal abbruchFaktor) oder ist einer vom Platz, endet sie ohne Sieger und ohne Karte aus dem Ausgang.
   function dsVerloren(d,s){
+    if(s.weicht)return false;   // ausgewichen: dass die beiden auseinandergeraten, ist der Sinn der Sache
     const weg=(u)=>!!(d.c.vomPlatz&&d.c.vomPlatz(u));
     return weg(s.a)||weg(s.b)||dsAbstandM(d,s.a,s.b)>(d.c.nahM??DS.nahM)*DS.abbruchFaktor;
   }
@@ -854,6 +878,8 @@
       if(s.art==="duell")return dsDuellPose(d,s,u,zu);
       if(s.art==="rangelei"){ const k=Math.floor(s.t/0.55); return {pose:(k%2===0)===(s.a===u)?"angriff":"treffer", seit:s.t-k*0.55, zu, zittern:1}; }
       if(s.art==="tackling"){
+        // Ausgewichen: der Angreifer schlaegt ins Leere und stolpert, der andere laeuft.
+        if(s.weicht)return s.a===u?{pose:s.t<0.6?"angriff":"treffer", seit:s.t<0.6?s.t:s.t-0.6, zu, zittern:0}:{pose:"walk", seit:d.t, zu:null, zittern:0};
         if(s.a===u)return {pose:s.sitzt?"angriff":"treffer", seit:s.t, zu, zittern:0};
         return {pose:s.sitzt?"tod":"angriff", seit:s.t, zu, zittern:0};
       }
