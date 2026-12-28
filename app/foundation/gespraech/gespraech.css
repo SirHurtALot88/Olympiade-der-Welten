@@ -1,0 +1,70 @@
+/* DAS GESPRAECH: ganze Seite ueber dem Spiel. Alles in `em`; die Grundschrift waechst mit dem Bildschirm (16px bei 1920×1080). */
+.bc.gz { position: fixed; inset: 0; z-index: var(--z-dialog); display: grid; grid-template-columns: 29em minmax(0, 1fr) 29em; grid-template-rows: auto minmax(0, 1fr); gap: 0.8em; padding: 0 0.9em 0.8em; overflow: hidden; background: var(--bc-grund); color: var(--bc-tinte); font-family: var(--schrift-zahl); font-size: min(0.8333vw, 1.4815vh); }
+.gz h2, .gz h3, .gz h4, .gz p, .gz blockquote { margin: 0; }
+.gz h2, .gz h3, .gz .gz-name b, .gz .gz-art b, .gz .gz-vergleich b { font-family: var(--bc-haus); font-style: italic; font-weight: 700; }
+.gz h3 { font-size: 1.55em; line-height: 1.1; color: var(--bc-creme); }
+.gz-kopf { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1.1em; padding: 0.45em 0.7em; margin: 0 -0.9em; border-bottom: 1px solid var(--bc-linie); }
+.gz-wappen { width: 3.5em; height: 3.5em; object-fit: contain; }
+.gz-kopf small { display: block; font-size: 0.85em; font-weight: 700; color: var(--bc-gold); }
+.gz-kopf h2 { font-size: 2.2em; line-height: 1.05; }
+.gz-spaeter { display: grid; justify-items: center; gap: 0.25em; }
+.gz-spaeter button { justify-content: center; text-align: center; min-width: 12em; padding: 0.5em 1em; border: 1px solid var(--bc-linie-2); border-radius: 0.3em; background: var(--bc-flaeche-2); color: var(--bc-tinte); font: inherit; font-size: 1.05em; font-weight: 700; cursor: pointer; }
+.gz-spaeter small { font-weight: 500; color: var(--bc-leise); }
+.gz-wer, .gz-mitte, .gz-worum { min-height: 0; border: 1px solid var(--bc-linie); border-radius: var(--bc-r); background: var(--bc-flaeche-1); }
+.gz-wer { display: flex; flex-direction: column; overflow: hidden; }
+.gz-portraet { position: relative; flex: 1; min-height: 0; }
+.gz-portraet img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.gz-name { position: absolute; left: 0; right: 0; bottom: 0; display: grid; padding: 2.5em 1.2em 0.5em; background: linear-gradient(transparent, var(--bc-flaeche-1)); }
+.gz-name b { font-size: 2.1em; line-height: 1.1; }
+.gz .gz-art { padding: 0.5em 1.3em 0; font-size: 1.02em; }
+.gz-art b { margin-right: 0.3em; font-size: 1.4em; color: var(--bc-gold); }
+.gz blockquote { position: relative; margin: 0.9em 1.1em 1.1em; padding: 0.9em 1.1em; border-radius: 0.6em; background: var(--bc-creme); color: #15120a; font-size: 1.35em; font-weight: 700; line-height: 1.3; }
+.gz blockquote::before { content: ""; position: absolute; left: 2.2em; bottom: 100%; border: 0.45em solid transparent; border-bottom-color: var(--bc-creme); }
+.gz-mitte { display: flex; flex-direction: column; gap: 0.8em; padding: 0.9em 1.6em 1em; }
+.gz-optionen { flex: 1; display: grid; grid-auto-rows: minmax(0, 12em); align-content: start; gap: 0.8em; min-height: 0; }
+.gz-option { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 1.2em; min-height: 0; padding: 0.7em 1.4em; text-align: left; border: 1px solid var(--bc-linie-2); border-radius: 0.45em; background: var(--bc-flaeche-2); color: var(--bc-tinte); font: inherit; cursor: pointer; }
+.gz-option.gz-ohne-folge { grid-template-columns: minmax(0, 1fr); }
+.gz-option > span { display: grid; gap: 0.25em; min-width: 0; }
+.gz-option b { font-size: 1.7em; line-height: 1.15; }
+.gz-option small { font-size: 1.3em; line-height: 1.25; color: var(--bc-leise); }
+.gz-option .gz-folge { align-self: center; padding-left: 1.2em; border-left: 1px solid var(--bc-linie-2); }
+.gz-option .gz-folge b { font-size: 1.4em; }
+.gz-option .gz-folge small { font-size: 1.25em; color: var(--bc-tinte); }
+.gz-option:hover:not(:disabled), .gz-option:focus-visible { border-color: var(--bc-gold); }
+.gz-option.gz-gewaehlt { border-color: var(--bc-gold); box-shadow: inset 0 0 0 1px var(--bc-gold); background: rgb(240 196 88 / 0.13); }
+.gz-option:disabled { opacity: 0.5; cursor: default; }
+.gz .gz-gut { color: #5fd394; }
+.gz .gz-warte { color: #f2a93d; }
+.gz .gz-schlecht { color: #ff8b86; }
+.gz-mitte footer { display: flex; align-items: center; justify-content: space-between; gap: 1.5em; }
+.gz-mitte footer span { font-size: 1.02em; line-height: 1.3; color: var(--bc-leise); }
+.gz-ok { justify-content: center; text-align: center; flex: none; max-width: 24em; min-width: 18em; padding: 0.8em 1.6em; border: 0; border-radius: 0.2em; background: #f0c458; color: #15120a; font: inherit; font-size: 1.2em; font-weight: 700; cursor: pointer; }
+.gz-ok:disabled { background: var(--bc-flaeche-2); color: var(--bc-leise); cursor: default; }
+.gz-ergebnis { display: grid; align-content: start; gap: 1em; }
+.gz-ergebnis .gz-option { padding: 1.1em 1.4em; cursor: default; }
+.gz-ergebnis h4 { font-size: 1.2em; color: var(--bc-leise); }
+.gz-marken { display: flex; flex-wrap: wrap; gap: 0.6em; font-size: 1.2em; }
+.gz-marken i { padding: 0.35em 0.8em; border: 1px solid var(--bc-linie-2); border-radius: 0.35em; font-style: normal; font-weight: 700; }
+.gz-marken i.gz-marke-p { color: #5fd394; }
+.gz-marken i.gz-marke-m { color: #ff8b86; }
+.gz-ergebnis .auf-box { font-size: 1.15em; }
+.gz-worum { display: flex; flex-direction: column; gap: 0.9em; padding: 0.9em 1.3em; overflow-y: auto; }
+.gz-block { display: grid; gap: 0.7em; padding-bottom: 0.9em; border-bottom: 1px solid var(--bc-linie); }
+.gz-block:last-child { border-bottom: 0; }
+.gz-block p { font-size: 1.12em; line-height: 1.3; }
+.gz-vergleich { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) auto; align-items: center; gap: 1em; }
+.gz-vergleich img { width: 4.6em; height: 4.6em; object-fit: cover; border-radius: 0.35em; }
+.gz-vergleich span { display: grid; min-width: 0; }
+.gz-vergleich b { font-size: 1.35em; overflow-wrap: anywhere; }
+.gz-vergleich small { color: var(--bc-leise); }
+.gz-vergleich strong { font-size: 1.8em; white-space: nowrap; }
+.gz-zug { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1em; font-size: 1.12em; line-height: 1.2; }
+.gz-balken { display: flex; gap: 0.15em; padding-right: 0.2em; }
+.gz-balken i { width: 1.8em; height: 1em; transform: skewX(-15deg); background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie-2); }
+.gz-balken.gz-gut i.gz-an { background: #5fd394; border-color: #5fd394; }
+.gz-balken.gz-schlecht i.gz-an { background: #ff6b66; border-color: #ff6b66; }
+/* Hochkant oder schmal: untereinander mit Rollen statt gequetscht. */
+@media (max-width: 1100px) {
+  .bc.gz { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; overflow-y: auto; font-size: 14px; }
+  .gz-portraet { flex: none; height: 24em; }
+}

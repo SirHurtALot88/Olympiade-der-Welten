@@ -299,3 +299,5 @@ Code: `lib/morale/beschwerde-vergleich.ts` (wer), `lib/ereignisse/katalog-beschw
 - **Gemessen** (Kopie des Live-Stands, 12 Spieltage, 8 davon nachgerechnet): +14 KB Spielstand (0,03 %), Speicherspitze gleich, erster Spieltag mit dem Teil rund +1,4 s (23 Gespräche auf einmal), danach höchstens +0,2 s. Antworten, die ein KI-Klub nie wählt, werden für ihn nicht gerechnet. Keine Saisonläufe.
 
 Auflösen mit Verzicht (Teil `verzicht`): `aufloesung-verzicht.md`.
+
+- **Anzeige (Schritt 5b, 28.12.):** S91 öffnet im Postfach „Gespräch führen“ als eigene Seite (`app/foundation/gespraech/`). Folgen stehen vor der Wahl **in Worten** da (Ausnahme von „vor der Wahl nichts verraten“, nur dieses Gespräch); Gründe aus `spielerUrteil`, ohne Zahlen. „Später“ antwortet nicht. Aufschub-Knopf an jedem offenen Versprechen; Abgangs-Zeichen leise im Profil (Überblick), nur beim eigenen Spieler.
