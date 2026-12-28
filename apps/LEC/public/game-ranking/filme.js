@@ -5,7 +5,7 @@
 (function(){
 {const st=document.createElement('style');st.textContent='.nsel{background:var(--panel,#121a2b);color:inherit;border:1px solid var(--line,#2a3550);border-radius:6px;padding:3px 4px;font:inherit;min-width:48px}';document.head.appendChild(st);}
 const FS={nf:'Netflix',prime:'Prime',rtl:'RTL+'};
-state.filmF=Object.assign({ansicht:'offen',wo:'abo',art:'alle',genre:'alle',sort:'zus',liste:'alle',n:40},state.filmF||{});
+state.filmF=Object.assign({ansicht:'heute',stimmung:'egal',dauer:'egal',versatz:0,wo:'abo',art:'alle',genre:'alle',sort:'zus',liste:'alle',n:40},state.filmF||{});
 const num=x=>x==null?null:Number(x);
 const f1=x=>x==null?'–':x.toFixed(1).replace('.',',');
 const mittel=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
@@ -61,6 +61,11 @@ function modell(liste,tags,namen){
     ramona:(f,tk)=>aus(R,f,tk,bewR.length>=MIN_EIGEN,bewR.length),
     hype};
 }
+/* „Was gucken wir heute?“ (Chris 28.12.): Stimmung + Zeit wählen, drei Titel aus Watchlist und Tipps, die jetzt bei Netflix, Prime oder RTL+ im Abo laufen
+   und beiden passen. Gemeinsamer Wert = halb Mittel, halb der schwächere von beiden (damit keiner überstimmt wird), dazu etwas Hype.
+   Horror nur, wenn er gut ist (IMDb ab 6,3 und Fit ab 55): schlechter Horror ist genau das, was euch enttäuscht. */
+const STIMMUNGEN=[['egal','Egal',null],['gruselig','Gruselig',['Horror','Mystery','Thriller']],['lustig','Lustig',['Komödie']],['herzlich','Herzlich',['Animation','Familienfilm','Liebesfilm']],['action','Action & Abenteuer',['Action','Abenteuer','Fantasy','Science-Fiction']],['kopf','Kopfkino',['Mystery','Thriller','Science-Fiction','Krimi']]];
+const DAUERN=[['egal','Egal'],['100','bis 100 Min.'],['130','bis 130 Min.'],['serie','Serie']];
 const fitFarbe=v=>v>=70?'var(--green)':v>=50?'var(--gold)':'var(--red)';
 
 /* Export plus eigene Abweichungen/neue Titel (Sammlung filme-eigen), dieselbe Regel wie filmeZusammen() in src/lib/ranking/filme.ts */
@@ -117,6 +122,32 @@ const aktion=(f,ansicht)=>ansicht==='tipps'?`<button class="btn sm" data-act="fi
 const rtCell=w=>w&&w.rt!=null?`<b style="color:${w.rt>=75?'var(--green)':w.rt>=60?'var(--gold)':'var(--red)'}">${w.rt} %</b>`:'<span class="small">–</span>';
 const noteFarbe=n=>n>=8?'var(--green)':n>=6?'var(--gold)':'var(--red)';
 
+function heuteAnsicht(kopf,tipps,offen,fit,tk,M,wo){
+  const F=state.filmF,st=STIMMUNGEN.find(x=>x[0]===F.stimmung)||STIMMUNGEN[0];
+  const kopfKarte=kopf.split('<div class="card mt"><div class="chips"><span class="l">Ansicht')[0];
+  const ansicht=kopf.match(/<div class="card mt"><div class="chips"><span class="l">Ansicht<\/span>.*?<\/div>/s)[0];
+  const pool=[...offen,...tipps].filter(f=>abo(wo(f)));
+  const gut=f=>{const c=fit(f,'chris'),r=fit(f,'ramona');
+    if(st[2]&&!f.g.some(g=>st[2].includes(g)))return null;
+    if(F.dauer==='serie'?f.typ!=='s':F.dauer!=='egal'&&(f.typ==='s'||(f.min&&f.min>Number(F.dauer))))return null;
+    if(f.g.includes('Horror')&&((f.ri||0)<6.3||Math.min(c.fit,r.fit)<55))return null;
+    const wert=0.5*(c.fit+r.fit)/2+0.5*Math.min(c.fit,r.fit)+0.1*M.hype(f);
+    return {f,c,r,wert};};
+  const treffer=pool.map(gut).filter(Boolean).sort((a,b)=>b.wert-a.wert);
+  const start=(F.versatz*3)%Math.max(3,treffer.length),wahl=treffer.slice(start,start+3).concat(start+3>treffer.length?treffer.slice(0,start+3-treffer.length):[]).slice(0,3);
+  const karte=(t,i)=>{const w=wo(t.f);const wo_=Object.entries(FS).filter(([k])=>w&&w[k]).map(([,n])=>n).join(' · ');
+    const warum=[...new Set([...t.c.gruende,...t.r.gruende])].slice(0,3);
+    return `<div class="card" style="flex:1;min-width:260px"><div class="small">Vorschlag ${i+1}</div><h3 style="margin:4px 0"><a href="https://www.imdb.com/title/${esc(t.f.id)}/" target="_blank" rel="noopener">${esc(t.f.t)}</a> <span class="small">${t.f.y||''}${t.f.typ==='s'?' · Serie':''}</span></h3>
+      <div class="small">${esc(t.f.g.join(', '))}${t.f.min?' · '+t.f.min+' min':''}</div>
+      <div class="tags" style="margin:8px 0"><span class="tag" style="border-color:var(--green);color:var(--green)">${esc(wo_)}</span></div>
+      <div class="small">Fit Chris <b style="color:${fitFarbe(t.c.fit)}">${t.c.fit}</b> · Fit Ramona <b style="color:${t.r.sicher?fitFarbe(t.r.fit):'var(--muted,#8a96ad)'}">${t.r.fit}</b>${t.r.sicher?'':' (unsicher)'} · IMDb ${f1(t.f.ri)}${w&&w.rt!=null?' · Rotten Tomatoes '+w.rt+' %':''}</div>
+      ${t.f.txt?`<p class="small" style="margin:8px 0 0">${esc(t.f.txt)}</p>`:''}${warum.length?`<p class="small" style="margin:6px 0 0">Passt wegen: ${esc(warum.join(', '))}</p>`:''}</div>`;};
+  return kopfKarte.replace(/>\d+<small>TITEL<\/small>/,`>${treffer.length}<small>PASSEN HEUTE</small>`)+`<div class="card mt">${ansicht.replace(/^<div class="card mt">/,'')}
+    <div class="chips" style="margin-top:6px"><span class="l">Stimmung</span>${STIMMUNGEN.map(([k,t])=>fchip('filmF','fset','stimmung',k,t,F.stimmung===k)).join('')}</div>
+    <div class="chips" style="margin-top:6px"><span class="l">Zeit</span>${DAUERN.map(([k,t])=>fchip('filmF','fset','dauer',k,t,F.dauer===k)).join('')}</div>
+    <div class="acts" style="margin-top:8px"><button class="btn sm" data-act="filmnoch">Noch drei</button><span class="small">${treffer.length} passende Titel im Abo, die ihr noch nicht kennt</span></div></div>
+    <div class="mt" style="display:flex;gap:14px;flex-wrap:wrap">${wahl.map(karte).join('')||`<div class="card"><p class="small">Nichts gefunden. Streaming-Daten fehlen noch (oben „Neu holen“) oder die Filter sind zu eng.</p></div>`}</div>`;
+}
 window.renderFilme=function(){
   if(!SERVER){$('#main').innerHTML='<div class="card"><h2>Filme</h2><p class="sub">Der Film-Reiter läuft nur unter game-rankings.duckdns.org.</p></div>';return;}
   if(state.filmListe===undefined&&!state.filmLaedt)filmLaden();
@@ -143,12 +174,13 @@ window.renderFilme=function(){
   const kopf=`<div class="card dhead"><div class="big" style="color:var(--green)">${list.length}<small>TITEL</small></div>
     <div><h2>Filme & Serien</h2><div class="small">Startbestand aus deinem IMDb-Export (Stand ${esc(state.filmListe.stand)}), danach eigene Noten und Titel: ${offen.length} offen auf der Watchlist, ${gesehen.length} schon bewertet und damit gesehen. „Im Abo“ heißt: in Deutschland bei Netflix, Amazon Prime oder RTL+ ohne Leihgebühr. ${stand?`Streaming-Stand ${stand}, ${geprueft} von ${offen.length} geprüft.`:'Streaming noch nicht geholt.'} Streaming-Daten: JustWatch (über TMDB), Rotten Tomatoes über OMDb.</div>${hinweis}</div>
     <div class="kopfakt"><button class="btn sm" data-act="filmneu"${tipAttr('Holt Streaming und Wertungen neu (höchstens alle 6 Stunden, der Server holt selten und nachts von selbst)')}>Neu holen</button> <button class="btn sm" data-act="filmladen">Neu laden</button></div></div>
-    <div class="card mt"><div class="chips"><span class="l">Ansicht</span>${[['offen',`Zum Schauen <span class="small">${offen.length}</span>`],['tipps',`Tipps für dich <span class="small">${tipps.length}</span>`],['gesehen',`Schon gesehen <span class="small">${gesehen.length}</span>`]].map(([k,t])=>fchip('filmF','fset','ansicht',k,t,F.ansicht===k)).join('')}</div>
+    <div class="card mt"><div class="chips"><span class="l">Ansicht</span>${[['heute','Heute Abend'],['offen',`Zum Schauen <span class="small">${offen.length}</span>`],['tipps',`Tipps für dich <span class="small">${tipps.length}</span>`],['gesehen',`Schon gesehen <span class="small">${gesehen.length}</span>`]].map(([k,t])=>fchip('filmF','fset','ansicht',k,t,F.ansicht===k)).join('')}</div>
     ${lauf?`<div class="chips" style="margin-top:6px"><span class="l">Wo</span>${[['abo','Irgendein Abo'],['nf','Netflix'],['prime','Prime'],['rtl','RTL+'],['egal','Egal']].map(([k,t])=>fchip('filmF','fset','wo',k,`${t} <span class="small">${zahl('wo',k)}</span>`,F.wo===k)).join('')}</div>`:''}
     ${F.ansicht==='offen'?`<div class="chips" style="margin-top:6px"><span class="l">Liste</span>${[['alle','Alle'],['chris','Chris'],['ramona','Ramona'],['beide','Gemeinsam']].map(([k,t])=>fchip('filmF','fset','liste',k,`${t} <span class="small">${k==='alle'?offen.length:offen.filter(f=>(f.wf||'chris')===k).length}</span>`,F.liste===k)).join('')}</div>`:''}
     <div class="chips" style="margin-top:6px"><span class="l">Art</span>${[['alle','Alle'],['f','Filme'],['s','Serien']].map(([k,t])=>fchip('filmF','fset','art',k,t,F.art===k)).join('')}</div>
     <div class="chips" style="margin-top:6px"><span class="l">Genre</span>${fchip('filmF','fset','genre','alle','Alle',F.genre==='alle')}${genres.map(([g,n])=>fchip('filmF','fset','genre',g,`${esc(g)} <span class="small">${n}</span>`,F.genre===g)).join('')}</div>
     <div class="chips" style="margin-top:6px"><span class="l">Sortieren</span>${[['zus','Zusammen','Mittel aus Fit Chris und Fit Ramona'],['fc','Fit Chris','Prognose aus Chris\' Noten'],['fr','Fit Ramona','Prognose aus Ramonas Noten (bis 15 Noten: aus Chris\' Modell, unsicher)'],['hype','Hype','Bekanntheit (IMDb-Stimmen) und wie neu der Titel ist'],['imdb','IMDb',''],...(lauf?[['rt','Rotten Tomatoes','']]:[['note','Chris','Chris\' Note'],['ramona','Ramona','Ramonas Note']]),['jahr','Jahr',''],['stimmen','Bekanntheit','Zahl der IMDb-Stimmen']].map(([k,t,ti])=>fchip('filmF','fset','sort',k,t,sk===k,ti)).join('')}</div></div>`;
+  if(F.ansicht==='heute'){$('#main').innerHTML=heuteAnsicht(kopf,tipps,offen,fit,tk,M,wo);return;}
   const sicht=list.slice(0,F.n);
   const fitZelle=(f,wer)=>{const c=fit(f,wer);const warum=`Prognose Note ${f1(c.pred)} (${wer==='ramona'&&!c.sicher?'noch aus Chris\' Modell, Ramona hat erst '+M.nR+' Noten':'aus '+(wer==='chris'?M.nC:M.nR)+' Noten'})${c.gruende.length?'\nSchlagwörter: '+c.gruende.join(', '):''}`;
     return `<td class="n"${tipAttr(warum)}><b style="font:700 22px/1 var(--disp);color:${c.sicher?fitFarbe(c.fit):'var(--muted,#8a96ad)'}">${c.fit}</b><div class="small">${c.sicher?'±'+c.band:'± '+c.band+' (unsicher)'}</div></td>`;};
@@ -198,6 +230,7 @@ document.addEventListener('click',e=>{
   const a=el.dataset.act;
   if(a==='filmneu'){e.preventDefault();filmNeu();}
   else if(a==='filmladen'){e.preventDefault();state.filmListe=undefined;filmLaden();}
+  else if(a==='filmnoch'){state.filmF.versatz++;render();}
   else if(a==='filmmehr'){state.filmF.n+=60;render();}
   else if(a==='filmsuche'){filmSuchen();}
   else if(a==='filmtreffer'){const t=state.filmTreffer[Number(el.dataset.i)];if(t){state.filmTreffer=[];filmAnlegen(t.tmdb,t.typ,{w:1});}}
