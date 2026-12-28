@@ -208,8 +208,13 @@
     for (const k of kandidaten.slice(0, 8)) {
       const alt = await ladeStand(k.id).catch(() => null);
       if (!alt || !(alt.map < ziel.map)) continue;
-      if (alt.uebernahme) return { ...alt.uebernahme, von: { ...(alt.uebernahme.von || {}), name: alt.name, map: alt.map } };
       const altMap = MAPS.find(m => m.kampagne === alt.kampagne && m.map === alt.map);
+      if (alt.uebernahme) {
+        const u = { ...alt.uebernahme, von: { ...(alt.uebernahme.von || {}), name: alt.name, map: alt.map } };
+        // Ältere Abschlüsse kennen „Was bisher geschah“ noch nicht: aus dem Stand der Map nachrechnen
+        if (!u.bisher && altMap) { const m = SM.erstelle(altMap, {}); u.bisher = m.uebernahme(m.migriere(alt)).bisher; }
+        return u;
+      }
       if (altMap) { const m = SM.erstelle(altMap, {}); return m.uebernahme(m.migriere(alt)); }
     }
     return null;
@@ -562,7 +567,7 @@
       case "vorbereitung": return `<ul class="sp-check">${(s.checkliste || []).map((c, i) => {
         const k = `${stand.schritt}:${i}`;
         return `<li><label><input type="checkbox" data-check="${esc(k)}" ${stand.checks[k] ? "checked" : ""}> ${esc(c)}</label></li>`;
-      }).join("")}</ul>${s.uebernahme ? uebernahmeHtml() : ""}${folgenHtml(s)}${gm(s.hinweis)}${s.audio || stand.schritt === "vorb-stand" ? audioListe() : ""}`;
+      }).join("")}</ul>${s.uebernahme ? uebernahmeHtml() + bisherHtml(stand.bisher || [], "Zum Vorlesen vor dem Start") : ""}${folgenHtml(s)}${gm(s.hinweis)}${s.audio || stand.schritt === "vorb-stand" ? audioListe() : ""}`;
       case "aufbau": {
         // nurErzaehlen: Story-Ort ohne Kampf. Nichts aufbauen, die Skizze ist nur für dich, du beschreibst den Ort
         const text = s.nurErzaehlen
@@ -592,7 +597,7 @@
         const fertig = stand.fertig
           ? `<div class="sp-uebernahme"><b>✓ Map abgeschlossen</b><span>${nm ? `Unten „Map ${nm.map} starten“: die neue Map übernimmt automatisch ${esc(uebernahmeText(stand.uebernahme || motor.uebernahme(stand)))}.` : letzteMap() ? `Das war die letzte Map: die Kampagne ist zu Ende. Der Stand ist gespeichert.` : `Die Kampagne geht mit Map ${map.map + 1} weiter; die ist im Reiter Spielen noch nicht angelegt. Der Stand ist gespeichert, die Übernahme steht bereit.`}</span></div>`
           : `<div class="sp-uebernahme offen"><b>Noch nicht abgeschlossen</b><span>Beute verteilen, dann unten „Map abschließen“ (oder Leertaste).</span></div>`;
-        return `${fertig}<h4>Erfahrung</h4><ul>${ep.map(e => `<li class="${e.erreicht ? "ja" : "nein"}">${e.erreicht ? "✓" : "✗"} ${esc(e.text)}: ${e.ep} EP</li>`).join("")}</ul>
+        return `${fertig}${bisherHtml(motor.bisherVon(stand), "Zum Vorlesen beim nächsten Spielabend")}<h4>Erfahrung</h4><ul>${ep.map(e => `<li class="${e.erreicht ? "ja" : "nein"}">${e.erreicht ? "✓" : "✗"} ${esc(e.text)}: ${e.ep} EP</li>`).join("")}</ul>
           <h4>Beute</h4>${liste(s.beute)}<p class="sp-beutezeile"><button type="button" class="btn ghost sm" data-wurf="ende">Beutewurf W6</button> ${beuteHtml(wuerfe.ende)}</p>
           <h4>Inventar der Helden</h4><div class="sp-inventare">${helden.map(h => `<div><b>${esc(h.name)}</b>${inventarHtml(h.name)}</div>`).join("")}</div>
           <h4>Folgen für die nächste Map</h4>${liste(motor.folgen(stand), "sp-folgen")}
@@ -600,6 +605,12 @@
       }
       default: return "";
     }
+  }
+  // „Was bisher geschah“: nur, was die Spieler erlebt haben, in „ihr“-Form, je Map ein Absatz (Sätze stehen in den Map-Dateien unter `rueckblick`)
+  function bisherHtml(abschnitte, hinweis) {
+    if (!abschnitte.length) return "";
+    return `<section class="sp-bisher"><h4>Was bisher geschah <small>${esc(hinweis)}</small></h4>${abschnitte.map(a => `<blockquote class="sp-lies"><small>${esc(a.titel)}</small>${esc(a.saetze.join(" "))}</blockquote>`).join("")}
+      <button type="button" class="btn ghost sm" data-sp="bisher-kopieren" data-bisher="${esc(motor.bisherText(abschnitte))}">Text kopieren</button></section>`;
   }
   // Was aus den Entscheidungen der letzten Map folgt: nur, was wirklich passiert ist; die App hat es schon verbucht
   function folgenHtml(s) {
@@ -1157,6 +1168,12 @@
         // Der Abschluss geht sofort auf den Server, nicht erst nach der kurzen Pause wie andere Änderungen
         case "abschliessen": tue(() => motor.abschliessen(stand)); await speichere(); melde(naechsteMap() ? "Map abgeschlossen. Die nächste Map übernimmt alles von selbst." : "Map abgeschlossen und gespeichert."); break;
         case "naechste-map": { const nm = naechsteMap(); if (!nm) break; await speichere(); const u = stand.uebernahme || motor.uebernahme(stand); stoppe(); await neuerAbend({ map: nm.map, uebernahme: u, gruppeId: stand.gruppeId, schwierigkeit: stand.schwierigkeit }); break; }
+        case "bisher-kopieren": {
+          const text = t.dataset.bisher || "";
+          try { await navigator.clipboard.writeText(text); melde("„Was bisher geschah“ kopiert."); }
+          catch (_) { const a = document.createElement("textarea"); a.value = text; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); melde("„Was bisher geschah“ kopiert."); }
+          break;
+        }
         case "speichern": await speichere(); if (gespeichert && gespeichert.ok) melde("Gespeichert."); break;
         case "weiter": weiter(); break;
         case "zurueck": zurueck(); break;

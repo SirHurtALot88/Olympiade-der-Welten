@@ -2210,5 +2210,132 @@
    "weitergeben": true,
    "weitergebenInfo": "Wer ihn nimmt, trägt ihn ab jetzt: der Sporenpunkt beim Mapwechsel und der Wurf in Kämpfen gehen auf ihn über."
   }
- ]
+ ],
+ "rueckblick": {
+  "saetze": [
+   {
+    "text": "Ein Brief der Wegwacht schickte euch nach Moosgrab am alten Wald: Seit drei Wochen kommt von dort keine Nachricht mehr."
+   },
+   {
+    "wenn": {
+     "flag": "frau_sichtbar"
+    },
+    "text": "Am Waldrand hörtet ihr einen Schrei und fandet eine Frau, aus deren Armen Wurzeln wuchsen."
+   },
+   {
+    "wenn": {
+     "flag": "frau_erreicht"
+    },
+    "text": "Ihr habt sie noch erreicht, bevor das Aufblühen sie ganz nahm."
+   },
+   {
+    "wenn": {
+     "flag": "frau_name"
+    },
+    "text": "Sie nannte euch ihren Namen, Lene, und bat euch, ihrer Mutter auszurichten, sie habe den Weg nicht gefunden. Ihre Mutter sei in der Kapelle vor dem Dorf."
+   },
+   {
+    "wenn": {
+     "flag": "versprechen_mutter"
+    },
+    "text": "Ihr habt versprochen, es auszurichten."
+   },
+   {
+    "wenn": {
+     "flag": "name_verraten"
+    },
+    "text": "{name_verraten} hat ihr den eigenen Namen gesagt."
+   },
+   {
+    "wenn": {
+     "flag": "hinweis_brunnen"
+    },
+    "text": "Sie erzählte vom Brunnen: vierzig Winter kalt, dann warm, und das Licht habe gesungen."
+   },
+   {
+    "wenn": {
+     "flag": "frau_angegriffen"
+    },
+    "text": "Ihr habt die Waffen gegen sie erhoben, bevor sie ausgesprochen hatte."
+   },
+   {
+    "wenn": {
+     "flag": "aufbluehen_wahl",
+     "ist": "ruhig"
+    },
+    "text": "Während sie sich verwandelte, habt ihr ruhig auf sie eingeredet."
+   },
+   {
+    "wenn": {
+     "flag": "aufbluehen_wahl",
+     "ist": "angriff"
+    },
+    "text": "Ihr habt sie noch im Aufblühen angegriffen. Sie schrie, und es war noch ihre Stimme."
+   },
+   {
+    "wenn": {
+     "flag": "aufbluehen_wahl",
+     "ist": "rueckzug"
+    },
+    "text": "Ihr seid vor ihr zurückgewichen, und das Kleinvieh im Moos kam näher."
+   },
+   {
+    "wenn": {
+     "flag": "aufbluehen_wahl",
+     "ist": "eigenes"
+    },
+    "text": "{erbluehte_gerufen} sprach sie an, und sie wandte sich nur {erbluehte_gerufen} zu."
+   },
+   {
+    "wenn": {
+     "flag": "boss_gefallen"
+    },
+    "text": "Am Ende ist die Erblühte gefallen."
+   },
+   {
+    "wenn": {
+     "flag": "hinweis_licht"
+    },
+    "text": "In der Ruine habt ihr das pulsierende Licht gefunden."
+   },
+   {
+    "wenn": {
+     "flag": "quelle_zerstoert"
+    },
+    "text": "Die Quelle des Lichts in der Ruine habt ihr zerstört."
+   },
+   {
+    "wenn": {
+     "flag": "anhaenger"
+    },
+    "text": "Von ihr blieb ein Kupferanhänger mit einem Turm und einer Glocke, dasselbe Zeichen wie an der Kapelle. {anhaenger_traeger} trägt ihn."
+   },
+   {
+    "wenn": {
+     "flag": "frau_begraben"
+    },
+    "text": "Ihr habt ihre Überreste zugedeckt."
+   },
+   {
+    "wenn": {
+     "flag": "leiche_verbrannt"
+    },
+    "text": "Ihr habt ihre Überreste verbrannt."
+   },
+   {
+    "wenn": {
+     "nicht": {
+      "flag": "anhaenger"
+     }
+    },
+    "text": "Den Anhänger habt ihr im Moos liegen lassen."
+   },
+   {
+    "wenn": {
+     "flag": "aufbruch_kapelle"
+    },
+    "text": "Dann seid ihr zur Kapelle vor dem Dorf aufgebrochen."
+   }
+  ]
+ }
 }

@@ -3724,5 +3724,164 @@
    "weitergeben": true,
    "weitergebenInfo": "Wer ihn nimmt, trägt ihn ab jetzt: der Sporenpunkt beim Mapwechsel und der Wurf in Kämpfen gehen auf ihn über."
   }
- ]
+ ],
+ "rueckblick": {
+  "saetze": [
+   {
+    "text": "An der Kapelle vor Moosgrab, unter dem Zeichen mit Turm und Glocke, hörtet ihr von drinnen ein Flüstern."
+   },
+   {
+    "wenn": {
+     "flag": "fenster_gesehen"
+    },
+    "text": "Ihr habt durch das Fenster in die Kapelle gesehen."
+   },
+   {
+    "wenn": {
+     "flag": "glocke_geschlagen"
+    },
+    "text": "Ihr habt die Glocke geschlagen."
+   },
+   {
+    "wenn": {
+     "flag": "falltuer_aufgebrochen"
+    },
+    "text": "Ihr habt die Falltür aufgebrochen."
+   },
+   {
+    "wenn": {
+     "flag": "name_an_falltuer"
+    },
+    "text": "{name_an_falltuer} hat an der Falltür einen Namen gesagt. „Keine Namen!“, kam es von unten."
+   },
+   {
+    "wenn": {
+     "flag": "name_gehoert"
+    },
+    "text": "Ihr habt das Flüstern verstanden: Es ist der Name einer Tochter."
+   },
+   {
+    "wenn": {
+     "flag": "grab_still"
+    },
+    "text": "Das zuckende Grab auf dem Friedhof habt ihr zur Ruhe gebracht."
+   },
+   {
+    "wenn": {
+     "flag": "gemeinde_wach"
+    },
+    "text": "Die ganze Gemeinde ist erwacht, und ihr musstet gegen sie bestehen."
+   },
+   {
+    "wenn": {
+     "flag": "gemeinde_tot"
+    },
+    "text": "Die Gemeinde ist gefallen."
+   },
+   {
+    "wenn": {
+     "flag": "gemeinde_erloest"
+    },
+    "text": "Ihr habt die kniende Gemeinde bewusst erlöst."
+   },
+   {
+    "wenn": {
+     "flag": "hedda_getroffen"
+    },
+    "text": "Unter der Kapelle standet ihr vor Hedda, Lenes Mutter, die sich mit Kerze und Messer versteckt hielt."
+   },
+   {
+    "wenn": {
+     "flag": "nachricht_ausgerichtet"
+    },
+    "text": "Ihr habt ihr Lenes Satz ausgerichtet: „Sie hat den Weg nicht gefunden.“"
+   },
+   {
+    "wenn": {
+     "flag": "anhaenger_zurueck"
+    },
+    "text": "Den Kupferanhänger habt ihr Hedda zurückgegeben."
+   },
+   {
+    "wenn": {
+     "flag": "hedda_wahrheit"
+    },
+    "text": "Ihr habt ihr gesagt, was wirklich mit Lene geschah."
+   },
+   {
+    "wenn": {
+     "flag": "hedda_geschont"
+    },
+    "text": "Ihr habt sie geschont und ihr nicht gesagt, wie Lene starb."
+   },
+   {
+    "wenn": {
+     "flag": "hedda_belogen"
+    },
+    "text": "Ihr habt Hedda belogen: Lene lebe noch."
+   },
+   {
+    "wenn": {
+     "flag": "kellerschluessel"
+    },
+    "text": "Hedda gab euch den Schlüssel zum Keller unter dem Gemeindehaus."
+   },
+   {
+    "wenn": {
+     "flag": "hedda_schweigt"
+    },
+    "text": "Hedda zog sich zurück, ohne euch viel zu sagen."
+   },
+   {
+    "wenn": {
+     "flag": "hedda_angegriffen"
+    },
+    "text": "Ein Held hat Hedda angegriffen."
+   },
+   {
+    "wenn": {
+     "flag": "hedda_geflohen"
+    },
+    "text": "Hedda ist verwundet ins Dunkel geflohen."
+   },
+   {
+    "wenn": {
+     "flag": "hedda_tot"
+    },
+    "text": "Hedda ist tot."
+   },
+   {
+    "wenn": {
+     "flag": "brunnen_bekannt"
+    },
+    "text": "Ihr wisst: Es fing mit dem Brunnen an, dorthin müsst ihr."
+   },
+   {
+    "wenn": {
+     "flag": "befallene_bekannt"
+    },
+    "text": "Hedda warnte euch vor dem Schmied, der seit drei Tagen auf nichts hämmert, und vor den Harms vor ihren Tellern."
+   },
+   {
+    "wenn": {
+     "flag": "weg",
+     "ist": "krypta"
+    },
+    "text": "Ihr seid durch den niedrigen Gang unter der Kapelle ins Dorf gekrochen."
+   },
+   {
+    "wenn": {
+     "flag": "weg",
+     "ist": "hauptweg"
+    },
+    "text": "Ihr seid an den Knienden vorbei die Stufen hinaufgegangen und über den Hauptweg ins Dorf."
+   },
+   {
+    "wenn": {
+     "flag": "aufbruch"
+    },
+    "text": "Dann seid ihr ins Dorf aufgebrochen."
+   }
+  ]
+ }
 }
