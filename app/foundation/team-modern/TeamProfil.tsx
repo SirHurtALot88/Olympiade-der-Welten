@@ -12,6 +12,7 @@
  * MEDAILLEN, MEDAILLENSPIEGEL und die lange Team-Historie baut ein anderer Auftrag (Branch claude/awards-historie-bau-29-11): sie
  * haengen an `TeamProfilAwardsPlatz` (eigene Datei, eigener Rasterplatz `tsp-awards`), dieses Teil bleibt davon unberuehrt.
  */
+import { heimatVon } from "@/lib/welt/klub-heimat";
 import { JeSpieltag } from "@/components/ui/GameTerm";
 import { kapitaensBindeFuer } from "@/lib/morale/kapitaens-binde";
 import { KAPITAENS_ROLLEN_NAME, KAPITAENS_WIRKUNG_VON, type KapitaensProfil } from "@/lib/morale/kapitaens-profil-rechner";
@@ -84,7 +85,10 @@ export default function TeamProfil({
   onKapitaenWechseln,
   onOpenBereich,
   kopfZeile,
+  onOpenWeltkarte,
 }: {
+  /** Weltkarte am Heimatort öffnen. */
+  onOpenWeltkarte?: (ortId: string) => void;
   gameState: GameState;
   team: Team;
   data: TeamDetailDrawerData | null;
@@ -99,6 +103,7 @@ export default function TeamProfil({
   kopfZeile?: SeitenKopfZeile;
 }) {
   const teamId = team.teamId;
+  const heimat = heimatVon(teamId);
   const identitaet = useMemo(() => gameState.teamIdentities?.find((t) => t.teamId === teamId) ?? null, [gameState.teamIdentities, teamId]);
   const wunsch = useMemo(() => wunschAnteile(identitaet), [identitaet]);
   const kaderAchsen = useMemo(() => {
@@ -212,6 +217,18 @@ export default function TeamProfil({
                   </small>
                 </div>
               ))}
+            </div>
+          ) : null}
+          {heimat ? (
+            <div className="tsp-heimat">
+              <span>Heimat</span>
+              {onOpenWeltkarte ? (
+                <button type="button" onClick={() => onOpenWeltkarte(heimat.id)} data-testid="team-heimat" title="Auf der Weltkarte zeigen">
+                  {heimat.name} · auf der Weltkarte ›
+                </button>
+              ) : (
+                <b data-testid="team-heimat">{heimat.name}</b>
+              )}
             </div>
           ) : null}
         </div>

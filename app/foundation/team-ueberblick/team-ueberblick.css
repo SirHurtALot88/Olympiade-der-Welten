@@ -83,6 +83,17 @@
   margin-right: calc(0.7 * var(--tsu));
   color: var(--bc-stumm);
 }
+.tue-name .tue-heimat {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--bc-gold);
+  cursor: pointer;
+}
+.tue-name .tue-heimat:hover {
+  color: #fff;
+}
 .tue-kzs {
   display: flex;
   gap: calc(0.4 * var(--tsu));

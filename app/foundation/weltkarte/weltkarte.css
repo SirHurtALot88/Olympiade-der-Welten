@@ -138,6 +138,40 @@
 .wkarte-deko { font-family: var(--bc-haus); font-weight: 700; font-style: italic; fill: #3b2815; text-anchor: middle; pointer-events: none; }
 .wkarte-deko.k { font-family: var(--bc-zahl); font-style: normal; font-weight: 600; letter-spacing: 1px; }
 
+/* Klubwappen */
+.wkarte { --wkarte-liga1: #fff6da; --wkarte-liga2: #3f9fe0; --wkarte-eigen: #f0b323; }
+.wkarte .wkarte-trenner { margin-left: 0.9em; }
+.wkarte-klub { cursor: pointer; }
+.wkarte-klub.blass { opacity: 0.2; }
+.wkarte-klub .wkarte-grund { fill: #101722; }
+.wkarte-klub image { pointer-events: none; }
+.wkarte-klub .wkarte-rand { fill: none; stroke: #8b8272; }
+.wkarte-klub.liga1 .wkarte-rand { stroke: var(--wkarte-liga1); }
+.wkarte-klub.liga2 .wkarte-rand { stroke: var(--wkarte-liga2); }
+.wkarte-klub.eigen .wkarte-rand { stroke: var(--wkarte-eigen); }
+.wkarte-klub.eigen { filter: drop-shadow(0 0 10px #ffcf4a); }
+.wkarte-klub:hover .wkarte-rand,
+.wkarte-klub:focus-visible .wkarte-rand,
+.wkarte-klub.sel .wkarte-rand { stroke: #b3261a; }
+.wkarte-faden { stroke: var(--wkarte-tinte); stroke-dasharray: 5 4; opacity: 0.75; pointer-events: none; }
+.wkarte-kuerzel { fill: #fff; font-family: var(--bc-haus); font-weight: 700; pointer-events: none; }
+.wkarte-nennung { pointer-events: none; }
+.wkarte-nennung text { font-family: var(--bc-haus); font-weight: 700; font-style: italic; font-size: 26px; fill: #fff; paint-order: stroke; stroke: #101722; stroke-width: 8px; stroke-linejoin: round; }
+.wkarte-nennung text.ort { font-family: var(--bc-zahl); font-style: normal; font-weight: 600; font-size: 20px; fill: #f3e6c6; }
+.wkarte .wkarte-klubknopf { display: inline-flex; align-items: center; gap: 0.45em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-2); border-radius: 999px; padding: 0.2em 0.8em 0.2em 0.25em; font-weight: 600; }
+.wkarte .wkarte-klubknopf:hover { border-color: var(--bc-gold); }
+.wkarte-klubknopf img,
+.wkarte-klubknopf i { width: 1.9em; height: 1.9em; flex: none; border-radius: 50%; object-fit: cover; border: 2px solid #8b8272; font-style: normal; display: flex; align-items: center; justify-content: center; font-size: 1em; }
+.wkarte-klubknopf.liga1 img, .wkarte-klubknopf.liga1 i { border-color: var(--wkarte-liga1); }
+.wkarte-klubknopf.liga2 img, .wkarte-klubknopf.liga2 i { border-color: var(--wkarte-liga2); }
+.wkarte-klubknopf.eigen img, .wkarte-klubknopf.eigen i { border-color: var(--wkarte-eigen); }
+.wkarte-raender { display: flex; flex-wrap: wrap; gap: 0.4em 1.1em; margin: 0.5em 0 0.7em; }
+.wkarte-raender span { display: inline-flex; align-items: center; gap: 0.4em; }
+.wkarte-raender span::before { content: ""; width: 1.05em; height: 1.05em; border-radius: 50%; border: 3px solid; box-sizing: border-box; }
+.wkarte-raender .liga1::before { border-color: var(--wkarte-liga1); }
+.wkarte-raender .liga2::before { border-color: var(--wkarte-liga2); }
+.wkarte-raender .eigen::before { border-color: var(--wkarte-eigen); }
+
 /* Tafel rechts */
 .wkarte-tafel { background: var(--wkarte-tafel); border-left: 1px solid var(--bc-linie); overflow-y: auto; min-height: 0; padding: 1em 1.1em 1.3em; }
 .wkarte h2 { font-size: 1.95em; line-height: 1.05; margin: 0.1em 0 0.2em; color: var(--bc-creme); }

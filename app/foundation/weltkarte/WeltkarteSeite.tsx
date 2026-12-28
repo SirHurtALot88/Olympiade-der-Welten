@@ -3,13 +3,19 @@
 /**
  * DIE WELTKARTE (23.12.). Vorlage: die von Chris abgenommene Kartenskizze (`weltkarte-23-12`). Reine Leseseite:
  * Kartengrund als eigene Bilddatei (lädt erst beim Öffnen), Schrift und Orte als SVG darüber, rechts die Tafel.
- * Orte und Gebiete stehen in `data/welt/weltkarte.json`. Mehrspieler: nichts hängt an einem Team, die Welt ist für alle gleich.
+ * Orte und Gebiete stehen in `data/welt/weltkarte.json`. Mehrspieler: die Welt ist für alle gleich, nur der hervorgehobene Klub
+ * folgt dem aktiven Team.
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { RasseIkon } from "@/app/foundation/RaceIcon";
+import { getTeamLogoModel } from "@/lib/data/mediaAssets";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { leseSeitenWert, meldeSeitenWert } from "@/lib/foundation/seiten-stand";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
+import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
+import { holeKartenZiel } from "@/lib/welt/karten-sprung";
+import { heimatVon } from "@/lib/welt/klub-heimat";
 import {
   EINTRAEGE,
   EINTRAG_NACH_ID,
@@ -28,12 +34,17 @@ import {
   type OrtTyp,
 } from "@/lib/welt/weltkarte";
 
+import { WeltkarteKlubs, type KartenKlub } from "./WeltkarteKlubs";
 import { ORT_ZEICHEN, zeichenRadius } from "./WeltkarteZeichen";
 import "./weltkarte.css";
 
 export type WeltkarteSeiteProps = {
   spieler: ReadonlyArray<{ id: string; name: string; race?: string | null }>;
   onOpenPlayer: (playerId: string) => void;
+  /** Spielstand: Klubs und ihre Liga. */
+  spielstand: GameState;
+  meinTeamId: string | null;
+  onOpenTeam: (teamId: string) => void;
 };
 
 /** Ausschnitt: Vergrößerung gegenüber „ganze Welt“ und der Kartenpunkt in der Mitte. */
@@ -46,17 +57,45 @@ const NAH_AB = 1.3;
 const LUNIRA = { x: 1250, y: 790, breite: 1260, hoehe: 1130 };
 const BLICK_SCHLUESSEL = "weltkarte:blick";
 
-export default function WeltkarteSeite({ spieler, onOpenPlayer }: WeltkarteSeiteProps) {
+export default function WeltkarteSeite({ spieler, onOpenPlayer, spielstand, meinTeamId, onOpenTeam }: WeltkarteSeiteProps) {
   const [wahl, setWahl] = useSeitenStand<string | null>("weltkarte:wahl", null);
   const [filter, setFilter] = useSeitenStand<KartenFilterId>("weltkarte:filter", "alle");
   const [volk, setVolk] = useSeitenStand<string | null>("weltkarte:volk", null);
   const [geladen, setGeladen] = useState(false);
+  const [klubsAn, setKlubsAn] = useSeitenStand<boolean>("weltkarte:klubs", true);
+  /** Maßstab der Zeichen (`--k`) und ob nah herangezoomt ist: danach richtet sich die Lage der Wappen. */
+  const [mass, setMass] = useState({ k: 1, nah: false });
+
+  const klubs = useMemo<KartenKlub[]>(
+    () =>
+      spielstand.teams
+        .filter((t) => heimatVon(t.teamId))
+        .map((t) => {
+          const logo = getTeamLogoModel(t, { variant: "thumb" });
+          return { teamId: t.teamId, name: t.name, logo: logo.src ?? null, initialen: logo.initials, liga: ligaDerSaisonVon(spielstand, t.teamId), eigen: t.teamId === meinTeamId };
+        }),
+    [spielstand, meinTeamId],
+  );
 
   const voelker = useMemo(() => voelkerZahlen(spieler), [spieler]);
   const namen = useMemo(() => spielerNachName(spieler), [spieler]);
   const treffer = useMemo(() => kartenTreffer(filter, volk), [filter, volk]);
 
-  const karte = useKartenBlick();
+  const karte = useKartenBlick((neu) => setMass((alt) => (alt.k === neu.k && alt.nah === neu.nah ? alt : neu)));
+
+  // Sprung aus dem Teamprofil: Ort auswählen, Wappen einblenden und hinfahren.
+  useEffect(() => {
+    const id = holeKartenZiel();
+    const ziel = id ? EINTRAG_NACH_ID.get(id) : null;
+    if (!ziel) return;
+    setWahl(ziel.id);
+    setFilter("alle");
+    setVolk(null);
+    setKlubsAn(true);
+    karte.hin(ziel.x, ziel.y);
+    // Einmal beim Öffnen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const waehle = (id: string | null) => {
     setWahl(id);
@@ -117,6 +156,11 @@ export default function WeltkarteSeite({ spieler, onOpenPlayer }: WeltkarteSeite
               <i>{EINTRAEGE.filter(f.passt).length}</i>
             </button>
           ))}
+          <span className="wkarte-ul wkarte-trenner">Auf der Karte</span>
+          <button type="button" className={`wkarte-chip${klubsAn ? " an" : ""}`} aria-pressed={klubsAn} onClick={() => setKlubsAn((an) => !an)} data-testid="weltkarte-klubs-schalter">
+            Klubwappen
+            <i>{klubs.length}</i>
+          </button>
         </div>
         <div className="wkarte-zeile wkarte-voelker">
           <span className="wkarte-ul">Wo ist zu Hause</span>
@@ -188,6 +232,7 @@ export default function WeltkarteSeite({ spieler, onOpenPlayer }: WeltkarteSeite
                 </g>
               );
             })}
+            {klubsAn ? <WeltkarteKlubs klubs={klubs} k={mass.k} nah={mass.nah} treffer={treffer} wahl={wahl} waehle={waehle} /> : null}
             <text className="wkarte-deko" x="2190" y="1471" fontSize="23">
               Die Welt der Olympiade
             </text>
@@ -225,6 +270,9 @@ export default function WeltkarteSeite({ spieler, onOpenPlayer }: WeltkarteSeite
         waehle={waehle}
         waehleVolk={waehleVolk}
         onOpenPlayer={onOpenPlayer}
+        klubs={klubs}
+        klubsAn={klubsAn}
+        onOpenTeam={onOpenTeam}
       />
     </section>
   );
@@ -234,7 +282,7 @@ export default function WeltkarteSeite({ spieler, onOpenPlayer }: WeltkarteSeite
  * Verschieben und Vergrößern. Der Blick liegt in einem Ref und wird direkt ans Element geschrieben, damit beim Ziehen
  * nicht die ganze Seite neu gerendert wird; „Zurück“ aus einem Spielerprofil findet ihn wieder.
  */
-function useKartenBlick() {
+function useKartenBlick(onMass: (mass: { k: number; nah: boolean }) => void) {
   const rahmen = useRef<HTMLDivElement>(null);
   const welt = useRef<HTMLDivElement>(null);
   const blick = useRef<Blick>(leseSeitenWert<Blick>(BLICK_SCHLUESSEL) ?? GANZE_WELT);
@@ -261,8 +309,11 @@ function useKartenBlick() {
     blick.current = { zoom, x, y };
     flaeche.style.transform = `translate(${el.clientWidth / 2 - x * s}px,${el.clientHeight / 2 - y * s}px) scale(${s})`;
     // Ortszeichen und Schilder wachsen langsamer als die Karte.
-    flaeche.style.setProperty("--k", Math.max(0.5, Math.min(1.6, Math.pow(s, -0.62) * 0.98)).toFixed(3));
+    const k = Math.max(0.5, Math.min(1.6, Math.pow(s, -0.62) * 0.98));
+    flaeche.style.setProperty("--k", k.toFixed(3));
     el.toggleAttribute("data-nah", zoom >= NAH_AB);
+    // In Stufen, damit die Wappen nicht bei jedem Pixel neu gelegt werden.
+    onMass({ k: Math.round(k * 20) / 20, nah: zoom >= NAH_AB });
   };
 
   /** Vergrößern um den Faktor `f`; der Kartenpunkt unter (mx, my) bleibt stehen. */
@@ -343,6 +394,7 @@ function useKartenBlick() {
     welt,
     zoomen,
     insBild,
+    hin: (x: number, y: number) => setze({ zoom: 2.2, x, y }),
     gezogen: () => bewegt.current,
     ganzeWelt: () => setze(GANZE_WELT),
     nurLunira: () => {
@@ -376,7 +428,13 @@ function Tafel({
   waehle,
   waehleVolk,
   onOpenPlayer,
+  klubs,
+  klubsAn,
+  onOpenTeam,
 }: {
+  klubs: readonly KartenKlub[];
+  klubsAn: boolean;
+  onOpenTeam: (teamId: string) => void;
   eintrag: KartenEintrag | null;
   volk: string | null;
   volkZahl: number;
@@ -391,7 +449,16 @@ function Tafel({
     </button>
   );
 
+  const klubKnopf = (klub: KartenKlub) => (
+    <button key={klub.teamId} type="button" className={`wkarte-klubknopf ${klub.liga ?? "ohne-liga"}${klub.eigen ? " eigen" : ""}`} title={`Teamprofil von ${klub.name} öffnen`} onClick={() => onOpenTeam(klub.teamId)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {klub.logo ? <img src={klub.logo} alt="" /> : <i>{klub.initialen}</i>}
+      <span>{klub.name}</span>
+    </button>
+  );
+
   if (eintrag) {
+    const klubsHier = klubs.filter((k) => heimatVon(k.teamId)?.id === eintrag.id);
     const gebietVon = eintrag.art === "ort" ? GEBIETE.find((g) => g.name === eintrag.gebiet) : null;
     const orteHier = eintrag.art === "gebiet" ? ORTE.filter((o) => o.gebiet === eintrag.name) : [];
     return (
@@ -404,6 +471,12 @@ function Tafel({
           {eintrag.art === "ort" ? [ORT_TYPEN[eintrag.typ], gebietVon?.name].filter(Boolean).join(" · ") : eintrag.wasser ? "Meer" : eintrag.ausland ? "Land im Ausland" : "Gebiet"}
         </div>
         <p className="wkarte-satz">{eintrag.satz}</p>
+        {klubsHier.length ? (
+          <>
+            <h3>Klubs von hier</h3>
+            <div className="wkarte-liste">{klubsHier.map(klubKnopf)}</div>
+          </>
+        ) : null}
         <h3>Wer hier zu Hause ist</h3>
         {eintrag.volk.length ? (
           <div className="wkarte-liste">
@@ -501,6 +574,28 @@ function Tafel({
           <b>{sitze}</b>Sitze von Gilden, Orden, Clans
         </div>
       </div>
+      {klubsAn && klubs.length ? (
+        <>
+          <h3>Klubs</h3>
+          <div className="wkarte-klein">Jedes Wappen steht an seinem Heimatort, der Name erscheint beim Zeigen.</div>
+          <div className="wkarte-raender">
+            {klubs.some((k) => k.liga === "liga1") ? <span className="liga1">Liga 1</span> : null}
+            {klubs.some((k) => k.liga === "liga2") ? <span className="liga2">Liga 2</span> : null}
+            {klubs.some((k) => k.eigen) ? <span className="eigen">Dein Klub</span> : null}
+          </div>
+          {klubs
+            .filter((k) => k.eigen)
+            .map((k) => {
+              const heimat = heimatVon(k.teamId)!;
+              return (
+                <div key={k.teamId} className="wkarte-liste">
+                  {klubKnopf(k)}
+                  {ortKnopf(heimat)}
+                </div>
+              );
+            })}
+        </>
+      ) : null}
       <h3>Zeichen</h3>
       <div className="wkarte-legende">
         {(Object.keys(ORT_TYPEN) as OrtTyp[])
