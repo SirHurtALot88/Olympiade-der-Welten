@@ -424,6 +424,27 @@ export interface PruefErgebnis {
 }
 
 /** Prüfaufruf bei eBay (legt nichts an): Foto hochladen (einmal), Gebühren und Warnungen holen, Entwurf auf „geprueft“ setzen. */
+/**
+ * Hängengebliebene „sendet“-Einträge (Serverneustart mitten im Einstellen, älter als 3 Minuten): erst bei eBay nachsehen, ob das Angebot schon
+ * online ist (dann als eingestellt übernehmen), sonst als Fehler zurück auf „erneut prüfen“. Doppelt anlegen geht nicht (UUID je Entwurf).
+ */
+export async function repariereHaengende(prisma: PrismaClient, fetchFn: FetchFn = fetch, jetzt: Date = new Date()): Promise<number> {
+  const alt = await prisma.einstellEntwurf.findMany({ where: { status: "sendet", updatedAt: { lt: new Date(jetzt.getTime() - 3 * 60_000) } } });
+  if (alt.length === 0) return 0;
+  let aktive: Awaited<ReturnType<typeof fetchActiveListings>> | null = null;
+  try {
+    aktive = await fetchActiveListings(await getAccessToken(prisma, fetchFn, jetzt), fetchFn);
+  } catch {
+    aktive = null;
+  }
+  for (const e of alt) {
+    const treffer = aktive ? findeAktiveDoppelte(aktive, e) : [];
+    if (treffer.length > 0) await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "gesendet", ebayItemId: treffer[0].itemId, gesendetAt: jetzt, fehler: null } });
+    else await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "fehler", pruefStand: null, fehler: aktive ? "Unterbrochen (Neustart?) und bei eBay nicht gefunden: bitte erneut prüfen und einstellen." : "Unterbrochen: eBay war nicht erreichbar, bitte bei eBay nachsehen, ob das Angebot online ist." } });
+  }
+  return alt.length;
+}
+
 let pruefKette: Promise<unknown> = Promise.resolve();
 /** Neue Entwürfe im Hintergrund nacheinander bei eBay prüfen (Chris muss nicht auf die Prüfung warten). */
 export function pruefeImHintergrund(prisma: PrismaClient, ids: string[]): void {
