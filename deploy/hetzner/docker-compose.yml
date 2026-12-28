@@ -24,6 +24,8 @@ services:
         NEXT_PUBLIC_OLY_ERGEBNIS_SKALA: ${NEXT_PUBLIC_OLY_ERGEBNIS_SKALA:-${OLY_ERGEBNIS_SKALA:-}}
         # PP-Tagesanker (22.11., lib/resolve/pp-tagesanker.ts): derselbe Weg, ohne eigenen Wert gilt OLY_PP_TAGESANKER. Leer = an.
         NEXT_PUBLIC_OLY_PP_TAGESANKER: ${NEXT_PUBLIC_OLY_PP_TAGESANKER:-${OLY_PP_TAGESANKER:-}}
+        # Heimat-Kulisse in der Arena (28.12., arena-engine/61-36): "aus" schaltet sie ab (nur Anzeige).
+        NEXT_PUBLIC_OLY_HEIMAT_ARENA: ${NEXT_PUBLIC_OLY_HEIMAT_ARENA:-${OLY_HEIMAT_ARENA:-}}
         # Climbing-Format (Canyon live, 18.11., lib/resolve/climbing-format.ts): derselbe Weg wie oben, ohne
         # eigenen Wert gilt der Server-Schalter OLY_CLIMBING_FORMAT. Leer = Canyon.
         NEXT_PUBLIC_OLY_CLIMBING_FORMAT: ${NEXT_PUBLIC_OLY_CLIMBING_FORMAT:-${OLY_CLIMBING_FORMAT:-}}

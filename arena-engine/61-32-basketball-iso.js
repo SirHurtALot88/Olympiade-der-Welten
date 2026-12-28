@@ -39,6 +39,7 @@
     if(!c){
       c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight;
       const g=c.getContext("2d"); g.drawImage(im,0,0); g.globalCompositeOperation="source-atop"; g.fillStyle="rgba(10,8,18,.34)"; g.fillRect(0,0,c.width,c.height);
+
       bbIsoDunkelFans.set(im,c);
     }
     return c;
@@ -50,7 +51,7 @@
     const f=1.22*kr.fig, bw=im.naturalWidth*f, bh=im.naturalHeight*f;
     const hops=bbIsoJubel()===side?Math.abs(Math.sin((BD?fsT:bkAnzeigeUhr)*9+hash*7))*9*kr.fig:Math.sin(fsT*(2+hash*2)+hash*40)>0.95?3:0;
     ctx.save(); ctx.translate(px,py-hops); if(spiegeln)ctx.scale(-1,1);
-    ctx.drawImage(dunkel?bbIsoDunkel(im):im,-bw/2,-bh,bw,bh); ctx.restore();
+    ctx.drawImage(heimatArena()?heimatFan(dunkel?bbIsoDunkel(im):im):dunkel?bbIsoDunkel(im):im,-bw/2,-bh,bw,bh); ctx.restore();
     if(hash>0.62){
       const x=px+(hash-0.8)*bw*1.6, y=py-bh*0.78-hops, w=Math.sin(fsT*4+hash*30)*3;
       bbIsoLinie([[x,y+bh*0.3],[x,y-bh*0.38]],"#1a1d26",2);
@@ -59,19 +60,21 @@
   }
   function bbIsoHintergrund(kr){
     const G=BB_HALLE, x0=G.x0, hinten=G.vorn-G.reihen*G.reihe, xEnde=W*0.94+900, yEnde=H+420;
-    ctx.fillStyle="#15121a"; ctx.fillRect(0,0,W,H);
+    // Beim Heimspiel eines Klubs mit eigener Kulisse (61-36) sind die Waende nur Bruestung, darueber Himmel und Stadt.
+    const heimat=heimatArena(), wh=heimat?HEIMAT_BRUESTUNG:9;
+    if(heimat)heimatHimmel(kr,heimat); else { ctx.fillStyle="#15121a"; ctx.fillRect(0,0,W,H); }
     // Rueckwand hinter der Tribuene und Stirnwand links, beide bis ueber den Bildrand
-    fbIsoFlaeche(kr,[[x0,hinten,0],[xEnde,hinten,0],[xEnde,hinten,9],[x0,hinten,9]],"#231e2a");
-    fbIsoFlaeche(kr,[[x0,hinten,0],[x0,yEnde,0],[x0,yEnde,9],[x0,hinten,9]],"#2b2530");
-    fbIsoFlaeche(kr,[[x0,hinten,2.3],[x0,yEnde,2.3],[x0,yEnde,2.55],[x0,hinten,2.55]],"#4a3c4a");
-    fbIsoFlaeche(kr,[[x0,hinten,2.3],[xEnde,hinten,2.3],[xEnde,hinten,2.55],[x0,hinten,2.55]],"#3d3244");
+    fbIsoFlaeche(kr,[[x0,hinten,0],[xEnde,hinten,0],[xEnde,hinten,wh],[x0,hinten,wh]],heimat?heimat.wand[0]:"#231e2a");
+    fbIsoFlaeche(kr,[[x0,hinten,0],[x0,yEnde,0],[x0,yEnde,wh],[x0,hinten,wh]],heimat?heimat.wand[1]:"#2b2530");
+    fbIsoFlaeche(kr,[[x0,hinten,2.3],[x0,yEnde,2.3],[x0,yEnde,2.55],[x0,hinten,2.55]],heimat?heimat.leiste[0]:"#4a3c4a");
+    fbIsoFlaeche(kr,[[x0,hinten,2.3],[xEnde,hinten,2.3],[xEnde,hinten,2.55],[x0,hinten,2.55]],heimat?heimat.leiste[1]:"#3d3244");
     for(let y=70,i=0;y<yEnde-60;y+=112,i++)fbIsoFlaeche(kr,[[x0,y,2.2],[x0,y+36,2.2],[x0,y+36,0.8],[x0,y+18,0.45],[x0,y,0.8]],bbIsoFarbe(i%2));
-    for(let x=x0+90,i=0;x<xEnde;x+=190,i++)fbIsoFlaeche(kr,[[x,hinten,4.4],[x+60,hinten,4.4],[x+60,hinten,2.9],[x+30,hinten,2.55],[x,hinten,2.9]],bbIsoFarbe(i%2));
+    if(!heimat)for(let x=x0+90,i=0;x<xEnde;x+=190,i++)fbIsoFlaeche(kr,[[x,hinten,4.4],[x+60,hinten,4.4],[x+60,hinten,2.9],[x+30,hinten,2.55],[x,hinten,2.9]],bbIsoFarbe(i%2));
     // Tribuene: von hinten nach vorn, lockere gemischte Gruppen, links Heim, rechts Gast
     for(let k=G.reihen-1;k>=0;k--){
       const ya=G.vorn-k*G.reihe, yb=ya-G.reihe, h0=k*G.stufe, h1=(k+1)*G.stufe;
-      fbIsoFlaeche(kr,[[x0,yb,h1],[xEnde,yb,h1],[xEnde,ya,h1],[x0,ya,h1]],k%2?"#4a4652":"#433f4b");
-      fbIsoFlaeche(kr,[[x0,ya,h1],[xEnde,ya,h1],[xEnde,ya,h0],[x0,ya,h0]],"#28252f");
+      fbIsoFlaeche(kr,[[x0,yb,h1],[xEnde,yb,h1],[xEnde,ya,h1],[x0,ya,h1]],heimat?heimat.rang[k%2?0:1]:k%2?"#4a4652":"#433f4b");
+      fbIsoFlaeche(kr,[[x0,ya,h1],[xEnde,ya,h1],[xEnde,ya,h0],[x0,ya,h0]],heimat?heimat.stufe:"#28252f");
       for(let i=0,x=x0+30+(k%2)*46;x<xEnde;i++,x+=94){
         const z=kernHash(i,k,57); if(z<0.2)continue;
         const p=fbIsoHoch(kr,x+z*18,ya-G.reihe*0.5,h1);
@@ -80,7 +83,7 @@
       fbIsoFlaeche(kr,[[x0,yb,h1],[xEnde,yb,h1],[xEnde,ya,h1],[x0,ya,h1]],"rgba(10,8,18,"+(0.11*k).toFixed(2)+")");
     }
     // Bande vor der ersten Reihe
-    fbIsoFlaeche(kr,[[x0,G.vorn+3,0],[xEnde,G.vorn+3,0],[xEnde,G.vorn+3,0.5],[x0,G.vorn+3,0.5]],"#1c2230");
+    fbIsoFlaeche(kr,[[x0,G.vorn+3,0],[xEnde,G.vorn+3,0],[xEnde,G.vorn+3,0.5],[x0,G.vorn+3,0.5]],heimat?heimat.bande:"#1c2230");
     for(let i=0,x=x0+16;x<xEnde-80;i++,x+=104){
       ctx.globalAlpha=0.75; fbIsoFlaeche(kr,[[x,G.vorn+3,0.09],[x+76,G.vorn+3,0.09],[x+76,G.vorn+3,0.41],[x,G.vorn+3,0.41]],bbIsoFarbe(i%2)); ctx.globalAlpha=1;
     }
