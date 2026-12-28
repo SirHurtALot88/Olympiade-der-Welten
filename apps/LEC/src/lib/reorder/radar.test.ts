@@ -34,6 +34,15 @@ const art = (o: Partial<RadarArtikel> = {}): RadarArtikel => ({
 });
 const radar = (l: RadarArtikel[]) => baueRadar(l, NOW);
 
+describe("Höchstens zahlen", () => {
+  const h = { vk: 20, topf19: 12, topf25a: 12, marge19: 8, marge25a: 8 };
+  it("reicht die Zahl bis in Jetzt und Gelegenheit durch; ohne Marktwert null", () => {
+    expect(radar([art({ hoechst: h })]).jetzt[0].hoechst).toEqual(h);
+    expect(radar([art()]).jetzt[0].hoechst).toBeNull();
+    expect(radar([art({ hoechst: h, verkaeufe: v([20], [60]) })]).gelegenheit[0].hoechst).toEqual(h);
+  });
+});
+
 describe("Renner und Jetzt nachbestellen", () => {
   it("Renner (6 Stück in 6 Monaten) mit Bestand 0 landet in Jetzt", () => {
     const r = radar([art()]);

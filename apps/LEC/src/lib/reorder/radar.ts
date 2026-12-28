@@ -4,6 +4,7 @@
  * Reine Rechnung ohne Datenbank; Laden in `load.ts`. Alle Grenzen stehen in `RADAR_REGELN`; der Regeltext der Seite wird daraus erzeugt.
  */
 import { cleanTitle } from "../dashboard/board";
+import type { HoechstEk } from "../pricing/hoechstEk";
 import { verkaufstempoMonat } from "../dashboard/pace";
 import { bestellMengeFuer, REORDER_RULES } from "../dashboard/reorder";
 
@@ -75,6 +76,8 @@ export interface RadarArtikel {
   desiredStock: number | null;
   minStock: number | null;
   cardmarketUrl: string | null;
+  /** Höchstens zahlen je Steuertopf (aus dem Marktwert); null = kein Marktwert. */
+  hoechst?: HoechstEk | null;
 }
 
 export interface AndereVersion {
@@ -106,6 +109,7 @@ export interface RadarZeile {
   menge: number;
   andereVersionen: AndereVersion[];
   cardmarketUrl: string | null;
+  hoechst: HoechstEk | null;
 }
 
 export interface AusgelaufenZeile {
@@ -130,6 +134,7 @@ export interface GelegenheitZeile {
   stock: number;
   unitProfit: number | null;
   cardmarketUrl: string | null;
+  hoechst: HoechstEk | null;
 }
 
 export type RennerTon = "crit" | "warn" | "good" | "mute";
@@ -326,11 +331,12 @@ export function baueRadar(artikel: RadarArtikel[], now: Date): Radar {
         menge: bestellMenge(a, tempoMonat),
         andereVersionen: andere,
         cardmarketUrl: a.cardmarketUrl,
+        hoechst: a.hoechst ?? null,
       };
       const knapp = leer || (reichweiteTage !== null && reichweiteTage < baldTage);
       // Zu wenig Gewinn je Woche (bei bekanntem Gewinn): kein Pflicht-Nachkauf, sondern Gelegenheit.
       if (a.unitProfit !== null && entgehtWoche < R.minEntgehtWoche) {
-        if (knapp) gelegenheit.push({ id: a.id, name, setCode: a.setCode, pack, verlauf, stueck365: Math.round(stueck365), stock: a.stock, unitProfit: a.unitProfit, cardmarketUrl: a.cardmarketUrl });
+        if (knapp) gelegenheit.push({ id: a.id, name, setCode: a.setCode, pack, verlauf, stueck365: Math.round(stueck365), stock: a.stock, unitProfit: a.unitProfit, cardmarketUrl: a.cardmarketUrl, hoechst: a.hoechst ?? null });
         continue;
       }
       if (leer) jetzt.push(zeile);
@@ -340,7 +346,7 @@ export function baueRadar(artikel: RadarArtikel[], now: Date): Radar {
 
     // Gelegenheit: nicht Renner, mindestens ein Verkauf im Jahr, leer oder knapp; nicht bestellt, nicht zurückgestellt.
     if (stueck365 >= R.gelegenheitMinStueck && !bestellt && !gesnoozed && (leer || (reichweiteTage !== null && reichweiteTage < baldTage))) {
-      gelegenheit.push({ id: a.id, name, setCode: a.setCode, pack, verlauf, stueck365: Math.round(stueck365), stock: a.stock, unitProfit: a.unitProfit, cardmarketUrl: a.cardmarketUrl });
+      gelegenheit.push({ id: a.id, name, setCode: a.setCode, pack, verlauf, stueck365: Math.round(stueck365), stock: a.stock, unitProfit: a.unitProfit, cardmarketUrl: a.cardmarketUrl, hoechst: a.hoechst ?? null });
     }
   }
 
