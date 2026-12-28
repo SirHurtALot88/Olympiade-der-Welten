@@ -5,7 +5,7 @@ import { alleFilme } from "@/lib/ranking/filme";
 import { filmAusClaude, filmeEigeneListe } from "@/lib/ranking/filmeEigen";
 import { steamIdAus } from "@/lib/ranking/forecast";
 import { BIBLIOTHEK_PFAD, RAMONA_BIB_PFAD } from "@/lib/ranking/bibliothek";
-import { abendeAnwenden, fcPruefungAnwenden, CHAT_WISSEN_PFAD, chatWissenAnwenden, claudePatch, exportSpiel, MAX_UPDATES, tokenGleich, ZUGANG_PFAD } from "@/lib/ranking/zugang";
+import { abendeAnwenden, fcPruefungAnwenden, koopStartAnwenden, CHAT_WISSEN_PFAD, chatWissenAnwenden, claudePatch, exportSpiel, MAX_UPDATES, tokenGleich, ZUGANG_PFAD } from "@/lib/ranking/zugang";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +32,7 @@ const NICHT_DA = () => NextResponse.json({ error: "Link ungültig oder abgeschal
 
 export async function GET(req: NextRequest) {
   if (!(await pruefe(req))) return NICHT_DA();
-  const [spiele, profil, forecast, koop, chatWissen, bib, abende, bibR, filmeEigen, fcPr, nachspiel] = await Promise.all([
+  const [spiele, profil, forecast, koop, chatWissen, bib, abende, bibR, filmeEigen, fcPr, nachspiel, koopStart] = await Promise.all([
     listCollection(prisma, "spiele", { limit: 5000 }),
     getDoc(prisma, "meta/profil"),
     listCollection(prisma, "forecast", { limit: 5000 }),
@@ -44,6 +44,7 @@ export async function GET(req: NextRequest) {
     filmeEigeneListe(prisma),
     listCollection(prisma, "fcpruefung", { limit: 600 }),
     listCollection(prisma, "nachspiel", { limit: 600 }),
+    listCollection(prisma, "koopstart", { limit: 600 }),
   ]);
   const p = profil?.data ?? {};
   return NextResponse.json({
@@ -65,6 +66,8 @@ export async function GET(req: NextRequest) {
     fcPruefung: fcPr.map((d) => d.data),
     /** Antworten auf „Wie war's?“ nach dem Spielen (appid, urteil mag|gemischt|stoert, gruende, name, datum); übersprungene tragen uebersprungen. */
     nachspiel: nachspiel.map((d) => ({ appid: d.id, ...d.data })),
+    /** Koop-Startpaket je Spiel (figur für Ramona, vorbereitung, minuten, controller, hinweis, datum), von der Seite am Koop-Tipp gezeigt. */
+    koopStart: koopStart.map((d) => d.data),
     /** Spieleabende (geplant, gespielt, verworfen) mit Vorbereitung und Urteil danach. */
     abende: abende.map((d) => ({ id: d.id, ...d.data })),
   });
@@ -88,6 +91,12 @@ export async function POST(req: NextRequest) {
     if (aktuell) await updateDoc(prisma, CHAT_WISSEN_PFAD, neu);
     else await setDoc(prisma, CHAT_WISSEN_PFAD, neu);
     return NextResponse.json({ ok: neu.eintraege.length, fehler: [] });
+  }
+  if (body && "koopStart" in body) {
+    const a = koopStartAnwenden(body.koopStart);
+    if (!a) return NextResponse.json({ error: "koopStart: nichts Gültiges (appid und figur oder vorbereitung nötig)" }, { status: 400 });
+    for (const e of a.upsert) await setDoc(prisma, `koopstart/${e.appid}`, e);
+    return NextResponse.json({ ok: a.upsert.length });
   }
   if (body && "fcPruefung" in body) {
     const a = fcPruefungAnwenden(body.fcPruefung);

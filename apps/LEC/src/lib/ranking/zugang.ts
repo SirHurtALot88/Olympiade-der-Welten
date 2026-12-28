@@ -207,3 +207,26 @@ export function fcPruefungAnwenden(eingabe: unknown): { upsert: JsonObject[] } |
   const upsert = (Array.isArray(eingabe.upsert) ? eingabe.upsert : []).map(fcPruefungEintrag).filter((x): x is JsonObject => !!x).slice(0, FC_PRUEFUNG_MAX);
   return upsert.length ? { upsert } : null;
 }
+
+/**
+ * Koop-Startpaket (Chris 28.12.2026, Idee 5): Zu einem Koop-Tipp liefert der Nachtlauf, welche Figur zu Ramona passt, wie lange die Vorbereitung dauert
+ * und worauf beim Controller zu achten ist. Speicher koopstart/<appid>, Claude-eigen, die Seite zeigt es am Koop-Tipp.
+ */
+export const KOOP_START_MAX = 30;
+
+export function koopStartEintrag(e: unknown): JsonObject | null {
+  if (!isPlainObject(e)) return null;
+  const appid = typeof e.appid === "number" && Number.isInteger(e.appid) && e.appid > 0 ? e.appid : null;
+  if (!appid) return null;
+  const minuten = typeof e.minuten === "number" && Number.isFinite(e.minuten) ? Math.max(0, Math.min(240, Math.round(e.minuten))) : null;
+  const figur = text(e.figur, 200);
+  const vorbereitung = text(e.vorbereitung, 300);
+  if (!figur && !vorbereitung) return null;
+  return { appid, name: text(e.name, 120), figur, figurChris: text(e.figurChris, 200), vorbereitung, minuten, controller: text(e.controller, 200), hinweis: text(e.hinweis, 300), datum: text(e.datum, 10), quelle: text(e.quelle, 160) };
+}
+
+export function koopStartAnwenden(eingabe: unknown): { upsert: JsonObject[] } | null {
+  if (!isPlainObject(eingabe)) return null;
+  const upsert = (Array.isArray(eingabe.upsert) ? eingabe.upsert : []).map(koopStartEintrag).filter((x): x is JsonObject => !!x).slice(0, KOOP_START_MAX);
+  return upsert.length ? { upsert } : null;
+}

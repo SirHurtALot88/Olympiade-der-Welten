@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fcPruefungAnwenden, fcPruefungEintrag, abendEintrag, abendeAnwenden, chatWissenAnwenden, chatWissenEintrag, claudePatch, exportSpiel, neuerToken, tokenGleich } from "./zugang";
+import { koopStartAnwenden, koopStartEintrag, fcPruefungAnwenden, fcPruefungEintrag, abendEintrag, abendeAnwenden, chatWissenAnwenden, chatWissenEintrag, claudePatch, exportSpiel, neuerToken, tokenGleich } from "./zugang";
 
 describe("Game-Ranking: Claude-Link", () => {
   it("lässt über den Link nur Claude-Felder durch", () => {
@@ -100,5 +100,14 @@ describe("Forecast-Prüfung", () => {
     expect(fcPruefungEintrag({ delta: 1 })).toBeNull();
     expect(fcPruefungAnwenden({ upsert: [{ appid: 1, delta: 2 }, { nope: 1 }] })?.upsert).toHaveLength(1);
     expect(fcPruefungAnwenden({})).toBeNull();
+  });
+});
+
+describe("Koop-Startpaket", () => {
+  it("braucht appid und Figur oder Vorbereitung und klemmt Minuten", () => {
+    expect(koopStartEintrag({ appid: 9, figur: "Slasher", minuten: 999 })).toMatchObject({ appid: 9, figur: "Slasher", minuten: 240 });
+    expect(koopStartEintrag({ appid: 9 })).toBeNull();
+    expect(koopStartEintrag({ figur: "x" })).toBeNull();
+    expect(koopStartAnwenden({ upsert: [{ appid: 1, vorbereitung: "Tutorial" }, {}] })?.upsert).toHaveLength(1);
   });
 });
