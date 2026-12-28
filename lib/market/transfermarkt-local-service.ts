@@ -140,7 +140,7 @@ import {
 } from "@/lib/season/season-discipline-schedule";
 import { getTransfermarktTierFromPoints, type TransfermarktRatingTier } from "@/lib/market/transfermarkt-sheet-stats";
 import { ANGEBOT_QUELLE as ANGEBOT_TRANSFER_QUELLE } from "@/lib/market/angebot-lesen";
-import { zweiJaFuerKauf } from "@/lib/wechsel/zwei-ja-spielstand";
+import { verbucheNoGo, zweiJaFuerKauf } from "@/lib/wechsel/zwei-ja-spielstand";
 import { evaluateAiNeeds } from "@/lib/ai/aiNeedsEngine";
 import { computeTeamDisciplineRanks } from "@/lib/lineups/team-discipline-ranks";
 import { buildLegacyMatchdayReadiness, type LegacyMatchdayReadinessStatus } from "@/lib/lineups/legacy-matchday-readiness";
@@ -3835,7 +3835,7 @@ export function executeLocalTransfermarktBuy(eingabe: TransfermarktBuyParams): T
         })
       : nextStateMitKlub;
   // TRANSFER-BILANZ (07.12.): die Erwartung des Vorstands wird mit der Unterschrift eingefroren (OVR-Rang im Kader, Marktwert, Moral).
-  const nextState = friereKaufErwartungEin(
+  const nachKauf = friereKaufErwartungEin(
     applyDefaultTrainingFieldsToRosteredPlayers(
       entferneEntwurfNachUnterschrift(
         applyTransferBudgetSpend(mitPunkten, params.teamId, abloeseBarSlow + handgeldBetragSlow),
@@ -3845,6 +3845,11 @@ export function executeLocalTransfermarktBuy(eingabe: TransfermarktBuyParams): T
     params.teamId,
     params.playerId,
   );
+  // ZWEI JA: ein Mensch darf trotz No-Go kaufen, es kostet aber Zusammenhalt (vorher angesagt).
+  const nextState =
+    preview.zweiJa?.klub.noGo && isHumanInitiatedTransferSource(params.transferSource)
+      ? verbucheNoGo(nachKauf, params.playerId, params.teamId)
+      : nachKauf;
 
   // Nur der direkte (nicht-Batch) Pfad liefert `gameStateAfter` zurück: der Fast-Batch-Pfad
   // (AI-Massenkäufe, `runContext` gesetzt) deferriert das Persistieren über mehrere Käufe hinweg,

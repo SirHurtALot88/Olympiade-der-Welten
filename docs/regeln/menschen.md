@@ -240,3 +240,7 @@ Zahlen sind Vorschläge.
 - **Prüffrage:** Auslöser tiefe Moral; Entscheidung halten oder abgeben (KI), Ansprache/Versprechen/Einsätze (Mensch); Folge Wunsch fällt
   oder Spieler geht; Echo Training, Aufstellung, Markt.
 - Messen: `scripts/miss-wechselwuensche.ts` an einem Stand aus `messe-saisonlauf-echt.ts --spieltage-max 10`.
+
+## Teil `zwei-ja` (28.12.)
+
+Wechsel und Verlängerung brauchen Ja von Spieler und Klub. Regeltext in `docs/regeln/zwei-ja.md`.

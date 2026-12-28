@@ -1,3 +1,5 @@
+import { leereSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
+import { verbucheNoGo, ZWEI_JA_NOGO_REIBUNG } from "@/lib/wechsel/zwei-ja-spielstand";
 import { describe, expect, it } from "vitest";
 import {
   entscheideKnapp,
@@ -131,5 +133,23 @@ describe("Zwei Ja: knapp", () => {
     expect(ergebnisse.filter(Boolean).length).toBeGreaterThan(20);
     expect(ergebnisse.filter((x) => !x).length).toBeGreaterThan(20);
     expect(entscheideKnapp(u, "a|b|s1")).toBe(entscheideKnapp(u, "a|b|s1"));
+  });
+});
+
+describe("No-Go: Kosten in der Kabine", () => {
+  it("bucht Reibung mit jedem Mitspieler des Zielklubs, ohne Stand passiert nichts", () => {
+    const rosters = [
+      { teamId: "A", playerId: "neu" },
+      { teamId: "A", playerId: "alt" },
+      { teamId: "B", playerId: "fremd" },
+    ];
+    const mit = verbucheNoGo({ rosters, seasonState: { spielerBeziehungen: leereSpielerBeziehungen() } } as never, "neu", "A") as never as {
+      seasonState: { spielerBeziehungen: { von: Record<string, Record<string, { laufend: number }>> } };
+    };
+    expect(mit.seasonState.spielerBeziehungen.von.neu?.alt?.laufend).toBe(ZWEI_JA_NOGO_REIBUNG);
+    expect(mit.seasonState.spielerBeziehungen.von.alt?.neu?.laufend).toBe(ZWEI_JA_NOGO_REIBUNG);
+    expect(mit.seasonState.spielerBeziehungen.von.neu?.fremd).toBeUndefined();
+    const ohne = { rosters, seasonState: {} } as never;
+    expect(verbucheNoGo(ohne, "neu", "A")).toBe(ohne);
   });
 });

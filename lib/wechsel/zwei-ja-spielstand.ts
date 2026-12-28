@@ -12,6 +12,7 @@ import { klubBuchVon, klubWert } from "@/lib/klub/klub-buch";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { persoenlichkeitVon } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { bucheBeziehungPaar } from "@/lib/beziehungen/spieler-beziehungen";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import {
@@ -338,6 +339,21 @@ export function zweiJaFuerKauf(
   if (!p.klubJa && !a.mensch) sperren.push(ZWEI_JA_KLUB_NEIN);
   if (p.klub.noGo && a.mensch) hinweise.push("zwei_ja_nogo");
   return { sperren, hinweise, anzeige: zweiJaAnzeige(p) };
+}
+
+/** So viel Reibung bucht ein Kartensammler je Mitspieler (sichtbar ab -10, verblasst je Saison). */
+export const ZWEI_JA_NOGO_REIBUNG = -12;
+
+/** Ein Mensch holt ihn trotz No-Go: die Kabine fremdelt. Reine Buchung in den Spieler-Beziehungen, ohne deren Stand passiert nichts. */
+export function verbucheNoGo<T extends GameState>(gameState: T, playerId: string, teamId: string): T {
+  const stand = gameState.seasonState.spielerBeziehungen;
+  if (!stand) return gameState;
+  let neu = stand;
+  for (const r of gameState.rosters) {
+    if (r.teamId !== teamId || r.playerId === playerId) continue;
+    neu = bucheBeziehungPaar(neu, playerId, r.playerId, { laufend: ZWEI_JA_NOGO_REIBUNG }, { laufend: ZWEI_JA_NOGO_REIBUNG });
+  }
+  return { ...gameState, seasonState: { ...gameState.seasonState, spielerBeziehungen: neu } };
 }
 
 /** Nur die Spielerseite, für Klubs ohne Datensatz bei uns (Ausland): was fehlt, zählt nicht. */
