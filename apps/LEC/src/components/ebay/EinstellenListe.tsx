@@ -93,7 +93,8 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
   const [bestaetigen, setBestaetigen] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(e.fehler);
   const [busy, setBusy] = useState(false);
->>>>>>> origin/main
+  const geaendert = nameEin !== e.name || titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || verknuepf !== verknuepfStart || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
+  const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true);
   const markiert = (f: string) => e.unsicher.includes(f);
   const unsichere = e.unsicher.filter((f) => f !== "seltenheit" && f !== "ek" && f !== "steuersatz").map((f) => FELDNAMEN[f] ?? f);
 
