@@ -43,6 +43,8 @@ nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(-
 .cnt{font:700 11px/1 system-ui;background:var(--blue);color:#04121f;border-radius:999px;padding:3px 6px;letter-spacing:0}
 main{padding-top:18px}
 .nurhandy{display:none}
+.leiter{padding:12px}.lrow{display:flex;gap:10px;align-items:baseline;padding:4px 0;border-top:1px solid var(--line)}
+.lstufe{flex:0 0 26px;font:700 15px/1 var(--disp);color:var(--gold)}
 .subnav{margin:0 0 12px}
 .koopzeile{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:4px}
 .koopzeile h2{margin:0}
@@ -293,6 +295,11 @@ dialog li{margin:6px 0}
   .top .meta{width:100%;margin-left:0;text-align:left;font-size:11.5px;display:flex;align-items:center;gap:8px}
   .top .meta #save{flex:1}
   .nurpc{display:none}.nurhandy{display:inline}
+  .wtab,.wtab tbody,.wtab tr,.wtab td{display:block;min-width:0!important}
+  .wtab tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+  .wtab tr>td:first-child{grid-column:1/-1}.wtab tr>td:nth-child(2){grid-column:1}.wtab tr>td:nth-child(3){grid-column:2;text-align:right}.wtab tr>td:nth-child(4){grid-column:1/-1}
+  .wtab tr>td[colspan]{grid-column:1/-1}
+  .wtab td{border:0!important;padding:2px 0!important}
   nav.tabs{margin:0 -10px;padding:0 6px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
   nav.tabs button{font-size:14px;padding:10px 10px 8px;white-space:nowrap}
   main{padding-top:10px}
@@ -989,6 +996,9 @@ function sugCard(o){const {g,k,s}=o,c=cat(k),ch=g.chris[k],cl=g.claude[k].wert,k
      :`<div class="acts"><button class="btn sm" data-act="edit" data-id="${esc(g.id)}" data-k="${k}">Neu anpassen</button></div>`}
   </div>`;}
 function ohneVorschlag(genre){return aktiv().filter(g=>(genre==='all'||g.genre===genre)&&!hasCl(g)).sort((a,b)=>(prov(a)-prov(b))||total(b)-total(a));}
+/* Handy (28.12.): je Kategorie ein Block statt Tabelle mit vier breiten Spalten */
+function leiterKarten(G){return `<div class="mlist mt">${CATS().map(c=>`<div class="card leiter"><div><span class="dot" style="background:${CATCOL[c.k]}"></span><b>${c.name}</b> <span class="small">${c.gewicht} %</span></div><div class="small" style="margin:4px 0 8px">${esc(G.auslegung[c.k])}</div>
+    ${anker(state.kalGenre,c.k).map((a,i)=>`<div class="lrow"><span class="lstufe">${CFG.modell.ankerStufen[i]}</span>${a.g?`<span><a href="#" data-act="open" data-id="${esc(a.g.id)}">${esc(gname(a.g))}</a> <small>(${a.g.chris[c.k]})</small>${a.mehr>0?` <span class="small">+${a.mehr} weitere</span>`:''}</span>`:'<span class="free">noch kein Anker</span>'}</div>`).join('')}</div>`).join('')}</div>`;}
 function renderKalib(){const all=offene();const open=all.filter(o=>isOpen(o.s)).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));const done=all.filter(o=>['übernommen','behalten','angepasst'].includes(o.s));
   const lists={offen:open,stark:open.filter(o=>o.s==='stark'),fertig:done,einig:all.filter(o=>o.s==='einig')};const cur=lists[state.inbox];
   if(!SUBS[state.kalGenre])state.kalGenre='rpg.crpg';const SG=SUBS[state.kalGenre],G=CFG.genres[SG.g];const nG=aktiv().filter(g=>subOf(g)===state.kalGenre).length;const ov=ohneVorschlag(SG.g).filter(g=>subOf(g)===state.kalGenre),ovAll=ohneVorschlag('all');
@@ -996,7 +1006,7 @@ function renderKalib(){const all=offene();const open=all.filter(o=>isOpen(o.s)).
   <div class="grid g2">
     <div class="card"><h2>Das Modell</h2><p class="sub">Fünf Kategorien, überall gleich gewichtet, je 0–${CFG.modell.skala} Punkte, zusammen höchstens 95. Die letzten 5 Punkte gibt es nur fürs Durchspielen. Vergleichbar wird es über Anker-Spiele je Untergenre.</p>
       <div class="wbar" id="wbar">${wbarHtml()}</div>
-      <table><tbody>${CATS().map(c=>`<tr><td${tipAttr(catTip(c))}><span class="dot" style="background:${CATCOL[c.k]}"></span><b>${c.name}</b><div class="small">${c.wer==='chris'?'nur Chris':'mit Vorschlag von Claude'}</div></td><td style="min-width:190px"><input type="range" class="gwr" data-gw="${c.k}" min="0" max="60" step="1" value="${c.gewicht}" aria-label="Gewicht ${c.name}" style="width:100%;accent-color:${CATCOL[c.k]}"></td><td class="n" style="font-weight:700;min-width:46px"><span id="gwv-${c.k}">${c.gewicht}</span> %</td><td class="small">${esc(c.frage)}</td></tr>`).join('')}
+      <table class="wtab"><tbody>${CATS().map(c=>`<tr><td${tipAttr(catTip(c))}><span class="dot" style="background:${CATCOL[c.k]}"></span><b>${c.name}</b><div class="small">${c.wer==='chris'?'nur Chris':'mit Vorschlag von Claude'}</div></td><td style="min-width:190px"><input type="range" class="gwr" data-gw="${c.k}" min="0" max="60" step="1" value="${c.gewicht}" aria-label="Gewicht ${c.name}" style="width:100%;accent-color:${CATCOL[c.k]}"></td><td class="n" style="font-weight:700;min-width:46px"><span id="gwv-${c.k}">${c.gewicht}</span> %</td><td class="small">${esc(c.frage)}</td></tr>`).join('')}
       <tr><td colspan="4"><div class="acts"><button class="btn sm" data-act="gwreset">Standard (30 · 30 · 15 · 15 · 5)</button><span class="small">Ziehst du einen Regler, passen sich die anderen anteilig an; die Summe bleibt 95. Das Ranking rechnet sofort neu.</span></div></td></tr>
       <tr><td><b>Finished-Bonus</b></td><td class="n">+0 bis ${CFG.modell.finished.max}</td><td class="small">nur Chris</td><td class="small">${esc(CFG.modell.finished.text)} Anzeige immer mit einer Nachkommastelle.</td></tr></tbody></table>
       <p class="note mt"><b>Gesamt</b> = Basis + Finished-Bonus. Basis = Summe aus Gewicht × Punkte ÷ ${CFG.modell.skala}, also 0–95. Mit vollem Bonus sind höchstens 100 möglich. Fehlt Fun, ist das Spiel „vorläufig“ und hat keinen Platz.</p></div>
@@ -1009,7 +1019,8 @@ function renderKalib(){const all=offene();const open=all.filter(o=>isOpen(o.s)).
   <div class="card mt"><h2>Kalibrier-Leitern</h2><p class="sub">Für jede Kategorie zeigt die Leiter, welches Spiel aus deiner Liste im Genre ungefähr für 5, 10, 15 und 20 Punkte steht. Die Anker werden live aus deinen Werten bestimmt.</p>
     ${chips('kGenre','Untergenre',Object.keys(SUBS).map(k=>[k,`${SUBS[k].name} (${aktiv().filter(g=>subOf(g)===k).length})`]),state.kalGenre,'kalgenre')}
     ${nG<3?`<p class="note mt"><b>Zu wenige Spiele.</b> Bis mehr gewertet sind, vergleicht Claude genreübergreifend.</p>`:''}
-    <div class="scroll mt"><table class="ladder"><thead><tr><th>Kategorie</th><th>So wird sie im Genre ausgelegt</th>${CFG.modell.ankerStufen.map(l=>`<th>${l} Punkte</th>`).join('')}</tr></thead><tbody>
+    ${MOBIL()?leiterKarten(G):''}
+    <div class="scroll mt"${MOBIL()?' hidden':''}><table class="ladder"><thead><tr><th>Kategorie</th><th>So wird sie im Genre ausgelegt</th>${CFG.modell.ankerStufen.map(l=>`<th>${l} Punkte</th>`).join('')}</tr></thead><tbody>
     ${CATS().map(c=>`<tr><td><span class="dot" style="background:${CATCOL[c.k]}"></span><b>${c.name}</b><div class="small">${c.gewicht} %</div></td><td class="small" style="min-width:210px">${esc(G.auslegung[c.k])}</td>${anker(state.kalGenre,c.k).map(a=>`<td style="min-width:150px">${a.g?`<div class="anchor"><a href="#" data-act="open" data-id="${esc(a.g.id)}">${esc(gname(a.g))}</a> <small>(${a.g.chris[c.k]})</small></div>${a.mehr>0?`<div class="small">+${a.mehr} weitere in der Nähe</div>`:''}`:'<span class="free">noch kein Anker</span>'}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div>
     ${SAMPLE&&ov.length?`<div class="acts mt ${state.busy._bulk?'busy':''}"><button class="btn sm" data-act="bulk" data-v="${state.kalGenre}">Vorschläge für 8 Spiele aus ${esc(SG.name)} holen</button><span class="small">${ov.length} Spiele in diesem Untergenre noch ohne Vorschlag</span></div>`:''}</div>
@@ -1808,16 +1819,27 @@ function renderSteam(){compute();const all=aktiv().filter(g=>g.steam&&nrev(g.ste
   <div class="grid g2">
     <div class="card"><h2>Chris vs. Community</h2><p class="sub">Jeder Punkt ist ein geranktes Spiel mit mindestens 50 Reviews. Grün: du wertest höher als der Anteil positiver Steam-Reviews, rot: niedriger.</p>${scatter(pts)}</div>
     <div class="card"><h2>Abweichung je Spiel</h2><p class="sub">Chris-Gesamt minus Steam-%. Oben: du liebst es mehr, unten: die Community liebt es mehr.</p>
-      <div style="max-height:420px;overflow:auto"><table><tbody>${srt.map(p=>`<tr class="row" data-act="open" data-id="${esc(p.g.id)}"><td>${esc(gname(p.g))}</td><td class="n small">${f1(p.t)} / ${f0(p.p)} %</td><td><div class="div">${divbar(p.d,45)}<span>${sg(p.d)}</span></div></td></tr>`).join('')}</tbody></table></div></div>
+      <div style="max-height:420px;overflow:auto"><table><tbody>${srt.map(p=>`<tr class="row" data-act="open" data-id="${esc(p.g.id)}"><td>${esc(gname(p.g))}</td><td class="n small" style="white-space:nowrap">${f1(p.t)} / ${f0(p.p)} %</td><td><div class="div">${divbar(p.d,45)}<span>${sg(p.d)}</span></div></td></tr>`).join('')}</tbody></table></div></div>
   </div>
-  <div class="mt"><h2>Steam-Stats</h2><p class="sub">Steam-Store (Preis, Release, Metacritic) und Reviews über alle Sprachen; wo Steam die nicht liefert, die englischen Reviews (markiert mit „en“). Spaltenköpfe sortieren.</p>
+  <div class="mt"><h2>Steam-Stats</h2><p class="sub">Steam-Store (Preis, Release, Metacritic) und Reviews über alle Sprachen; wo Steam die nicht liefert, die englischen Reviews (markiert mit „en“). ${MOBIL()?'Sortieren mit den Knöpfen unten.':'Spaltenköpfe sortieren.'}</p>
   ${SERVER?`<div class="acts" style="margin-bottom:10px"><button class="btn sm" id="steamAlle" data-act="steamalle" ${state.busy._steam?'disabled':''}>${state.busy._steam?'Aktualisiere '+esc(state.busy._steam)+' …':'Alle Steam-Daten neu holen'}</button><span class="small">dauert für alle Spiele ein paar Minuten, die Seite muss so lange offen bleiben</span></div>`:''}
-  <div class="scroll"><table><thead><tr>${th('name','Spiel')}${th('appid','App-ID','n')}${th('pct','Positiv','n')}${th('n','Reviews','n')}${th('mc','Kritik','n')}<th>Release</th><th class="c">EA</th><th class="n">Preis</th>${th('peak','Peak gestern','n')}${th('chris','Chris','n')}${th('delta','Δ','n')}<th>Links</th></tr></thead><tbody>
+  ${MOBIL()?steamKarten(rows):''}
+  <div class="scroll"${MOBIL()?' hidden':''}><table><thead><tr>${th('name','Spiel')}${th('appid','App-ID','n')}${th('pct','Positiv','n')}${th('n','Reviews','n')}${th('mc','Kritik','n')}<th>Release</th><th class="c">EA</th><th class="n">Preis</th>${th('peak','Peak gestern','n')}${th('chris','Chris','n')}${th('delta','Δ','n')}<th>Links</th></tr></thead><tbody>
   ${rows.map(g=>{const s=g.steam,p=pct(s),mc=s.metacritic;return `<tr><td>${nameLink(g)}</td><td class="n small">${esc(s.appid)}</td><td class="n" style="font-weight:700;color:${p<D.profil.fit.steamSchwelle?'var(--red)':'inherit'}">${f1(p)} %${s.reviewBasis==='en'?'<span class="small"> en</span>':''}</td><td class="n">${fi(nrev(s))}</td>
     <td class="n">${mc?esc(mc.wert)+(mc.quelle==='OpenCritic'?'<span class="small"> OC</span>':''):'–'}</td><td class="small" style="white-space:nowrap">${esc(s.release||'')}</td><td class="c">${s.earlyAccess?'<span class="tag">ja</span>':''}</td><td class="n" style="white-space:nowrap">${esc(s.preis??'–')}${s.rabatt?`<span class="small"> −${esc(s.rabatt)} %</span>`:''}</td><td class="n">${s.spielerJetzt?fi(s.spielerJetzt):'–'}</td>
     <td class="n" style="color:var(--gold);font-weight:700">${prov(g)?'~'+f1(total(g)):f1(total(g))}</td><td class="n">${prov(g)?'–':sg(total(g)-p)}</td><td class="small" style="white-space:nowrap"><a href="https://steamdb.info/app/${Number(s.appid)}/" target="_blank" rel="noopener">SteamDB ↗</a></td></tr>`}).join('')}
   </tbody></table></div>
   ${none.length?`<p class="note mt"><b>Ohne Steam-Daten:</b> ${none.map(g=>`${esc(g.name)}${g.plattform?` (${esc(g.plattform)})`:''}`).join(' · ')}</p>`:''}</div>`;}
+
+/* Handy (28.12.): die Steam-Stats mit zwölf Spalten als Karten, Sortieren über Chips statt Spaltenköpfe */
+function steamKarten(rows){const k=state.steamSort.k,dir=state.steamSort.dir,S=D.profil.fit.steamSchwelle;
+  const sortChips=`<div class="chips" style="margin:0 0 10px"><span class="l">Sortieren</span>${[['pct','Positiv'],['n','Reviews'],['mc','Kritik'],['peak','Spieler'],['chris','Chris'],['delta','Δ'],['name','Name']].map(([v,t])=>`<button class="chip" aria-pressed="${k===v}" data-act="ssort" data-v="${v}">${t}${k===v?(dir<0?' ▾':' ▴'):''}</button>`).join('')}</div>`;
+  return sortChips+`<div class="mlist">${rows.map(g=>{const s=g.steam,p=pct(s),mc=s.metacritic,t=total(g);
+    return `<div class="mcard"><div class="mbody"><div class="mname">${nameLink(g)}</div>
+      <div class="small">${esc(s.release||'')}${s.earlyAccess?' · Early Access':''} · ${esc(s.preis??'–')}${s.rabatt?` (−${esc(s.rabatt)} %)`:''}</div>
+      <div class="small">${fi(nrev(s))} Reviews${mc?` · Kritik ${esc(mc.wert)}${mc.quelle==='OpenCritic'?' OC':''}`:''}${s.spielerJetzt?` · ${fi(s.spielerJetzt)} Spieler gestern`:''}${s.reviewBasis==='en'?' · en':''}</div>
+      <div class="small"><a href="https://steamdb.info/app/${Number(s.appid)}/" target="_blank" rel="noopener">SteamDB ↗</a></div></div>
+      <div class="mright"><div class="mbig" style="color:${p<S?'var(--red)':'var(--green)'}">${f0(p)}<small> %</small></div><div class="small">Chris <b style="color:var(--gold)">${prov(g)?'~'+f1(t):f1(t)}</b>${prov(g)?'':' '+sg(t-p)}</div></div></div>`;}).join('')}</div>`;}
 
 /* ============================ STEAM (Server) ============================ */
 async function steamHolen(appid){const r=await fetch('/api/ranking/steam/'+Number(appid),{credentials:'same-origin'});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j.steam;}
