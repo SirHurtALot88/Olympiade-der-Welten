@@ -81,13 +81,18 @@ const heute=()=>new Date().toISOString().slice(0,10);
 /* Score 1 bis 10 (Chris 28.12.): (2·Chris + 2·Ramona + IMDb + Rotten Tomatoes/10) / 6. Fehlt eine Note, steht dort die Prognose;
    fehlt IMDb oder Rotten Tomatoes, wird nur durch die vorhandenen Gewichte geteilt. echt = beide haben wirklich bewertet. */
 function scoreVon(f,fit,w){
-  const c=f.r!=null?f.r:fit(f,'chris').pred,r=f.ra!=null?f.ra:fit(f,'ramona').pred;
-  const t=[[c,2],[r,2]];const fehlt=[];
+  /* Wer bewertet hat, zählt mit seiner Note doppelt; wer nicht bewertet hat, fällt einfach raus (Chris 28.12.). Nur wenn noch keiner bewertet hat, stehen die Prognosen beider da. */
+  const hatC=f.r!=null,hatR=f.ra!=null,echt=hatC||hatR;
+  const c=hatC?f.r:fit(f,'chris').pred,r=hatR?f.ra:fit(f,'ramona').pred;
+  const t=[];const fehlt=[];
+  if(echt){if(hatC)t.push([f.r,2]);if(hatR)t.push([f.ra,2]);}else t.push([c,2],[r,2]);
   if(f.ri!=null)t.push([f.ri,1]);else fehlt.push('IMDb');
   if(w&&w.rt!=null)t.push([w.rt/10,1]);else fehlt.push('Rotten Tomatoes');
   const g=t.reduce((s,x)=>s+x[1],0);
-  return {wert:t.reduce((s,x)=>s+x[0]*x[1],0)/g,echt:f.r!=null&&f.ra!=null,fehlt,c,r};
+  return {wert:t.reduce((s,x)=>s+x[0]*x[1],0)/g,echt,hatC,hatR,fehlt,c,r,g};
 }
+/* Ältere Tipp-Texte wurden mitten im Wort bei 280 Zeichen abgeschnitten: am Wortende kürzen und „…“ anhängen */
+function kurzText(t){t=(t||'').trim();if(t.length<279||/[.!?…»"]$/.test(t))return t;const k=t.slice(0,t.length-1),i=k.lastIndexOf(' ');return (i>140?k.slice(0,i):k).replace(/[\s,;:.\-–]+$/,'')+'…';}
 function bildHtml(f,gross){const p=((state.filmServer&&state.filmServer.bilder)||{})[f.id]||f.p;return p?`<img class="fpos${gross?' gross':''}" src="https://image.tmdb.org/t/p/${gross?'w185':'w92'}${esc(p)}" loading="lazy" alt="">`:`<div class="fpos${gross?' gross':''}"></div>`;}
 
 
@@ -165,7 +170,7 @@ window.renderFilme=function(){
   const ans=F.ansicht;
   const gesehen=L.filter(gesehenIst),offen=L.filter(f=>!gesehenIst(f)&&f.w);
   const bekanntIds=new Set(L.map(f=>f.id));
-  const tipps=((S.tipps)||[]).filter(t=>!bekanntIds.has(t.imdb)).map(t=>({id:t.imdb,t:t.t,y:t.y,typ:t.typ,g:t.g,ri:t.va,v:t.vc,d:'',min:null,r:null,txt:t.txt,p:t.p,_w:{nf:t.nf,prime:t.prime,rtl:t.rtl,rt:t.rt,tmdb:t.tmdb},_kw:t.kw||[]}));
+  const tipps=((S.tipps)||[]).filter(t=>!bekanntIds.has(t.imdb)).map(t=>({id:t.imdb,t:t.t,y:t.y,typ:t.typ,g:t.g,ri:t.va,v:t.vc,d:'',min:null,r:null,txt:kurzText(t.txt),p:t.p,_w:{nf:t.nf,prime:t.prime,rtl:t.rtl,rt:t.rt,tmdb:t.tmdb},_kw:t.kw||[]}));
   const hatStreaming=Object.values(S.filme||{}).some(e=>e&&e.tmdb!=null)||tipps.length>0;
   const woEff=F.wo==='auto'?(ans==='empf'&&hatStreaming?'abo':'egal'):F.wo;
   const lauf=ans!=='gesehen';
@@ -234,7 +239,7 @@ window.renderFilme=function(){
   const fitZelle=(f,wer)=>{const c=fit(f,wer);const warum=`Prognose Note ${f1(c.pred)} (${wer==='ramona'&&!c.sicher?'noch aus Chris\' Modell, Ramona hat erst '+M.nR+' eigene Noten':'aus '+(wer==='chris'?M.nC:M.nR)+' Noten'})${c.gruende.length?'\nSchlagwörter: '+c.gruende.join(', '):''}`;
     return `<td class="n"${tipAttr(warum)}><b style="font:700 22px/1 var(--disp);color:${c.sicher?fitFarbe(c.fit):'var(--muted,#8a96ad)'}">${c.fit}</b><div class="small">${c.sicher?'±'+c.band:'± '+c.band+' (unsicher)'}</div></td>`;};
   const scoreZelle=f=>{const w=wo(f),s=scoreVon(f,fit,w);
-    const tip=`Score = (2·Chris ${f1(s.c)}${f.r==null?' (Prognose)':''} + 2·Ramona ${f1(s.r)}${f.ra==null?' (Prognose)':''} + IMDb ${f1(f.ri)} + Rotten Tomatoes ${w&&w.rt!=null?f1(w.rt/10):'–'}) / ${s.fehlt.length?'vorhandene Gewichte':'6'}${s.fehlt.length?'\nFehlt: '+s.fehlt.join(', '):''}${s.echt?'':'\nNoch nicht von beiden bewertet: der Wert ist eine Prognose.'}`;
+    const tip=`Score = (${s.echt?[s.hatC?`2·Chris ${f1(s.c)}`:'',s.hatR?`2·Ramona ${f1(s.r)}`:''].filter(Boolean).join(' + '):`2·Chris ${f1(s.c)} (Prognose) + 2·Ramona ${f1(s.r)} (Prognose)`} + IMDb ${f1(f.ri)} + Rotten Tomatoes ${w&&w.rt!=null?f1(w.rt/10):'–'}) / ${s.g}${s.fehlt.length?'\nFehlt: '+s.fehlt.join(', ')+' (zählt nicht mit)':''}${s.echt&&!(s.hatC&&s.hatR)?'\nNur '+(s.hatC?'Chris':'Ramona')+' hat bewertet, die andere Stimme fällt weg.':''}${s.echt?'':'\nNoch keiner hat bewertet: der Wert ist eine Prognose.'}`;
     return `<td class="n"${tipAttr(tip)}><b style="font:700 22px/1 var(--disp);color:${s.echt?noteFarbe(s.wert):'var(--muted,#8a96ad)'}">${f1(s.wert)}</b><div class="small">${s.echt?'':'Prognose'}</div></td>`;};
   const zeile=f=>{const w=wo(f);
     return `<tr><td style="min-width:240px">${bildHtml(f)}<a href="https://www.imdb.com/title/${esc(f.id)}/" target="_blank" rel="noopener"><b>${esc(f.t)}</b></a> <span class="small">${f.y||''}${f.typ==='s'?' · Serie':''}</span>

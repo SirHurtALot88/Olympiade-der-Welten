@@ -78,3 +78,14 @@ describe("tippsHolen", () => {
     expect(t[0]).toMatchObject({ imdb: "tt222", t: "Ganz Neu", nf: true, prime: false, rt: 88, g: ["Science-Fiction", "Thriller"] });
   }, 60000);
 });
+
+describe("kuerzen", () => {
+  it("schneidet am Wortende mit Auslassung, nie mitten im Wort", async () => {
+    const { kuerzen } = await import("./filme");
+    expect(kuerzen("Kurz", 280)).toBe("Kurz");
+    const t = kuerzen("Während die Mitglieder des Dämonentöter-Korps unter der Leitung ".repeat(8), 100);
+    expect(t.length).toBeLessThanOrEqual(100);
+    expect(t.endsWith("…")).toBe(true);
+    expect(t).not.toMatch(/Däm…$|Korp…$/);
+  });
+});

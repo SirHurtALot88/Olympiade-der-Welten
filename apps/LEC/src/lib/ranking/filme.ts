@@ -112,6 +112,15 @@ export const GENRE_NAMEN: Record<number, string> = {
 export type FilmTipp = { tmdb: number; typ: "f" | "s"; imdb: string; t: string; y: number | null; g: string[]; va: number; vc: number; nf: boolean; prime: boolean; rtl: boolean; rt: number | null; txt: string; kw?: number[]; p?: string };
 type Kandidat = { id: number; title?: string; name?: string; release_date?: string; first_air_date?: string; genre_ids?: number[]; vote_average?: number; vote_count?: number; overview?: string; poster_path?: string | null };
 
+/** Text höchstens `max` Zeichen lang, am Wortende mit „…“ abgeschnitten (nie mitten im Wort). */
+export function kuerzen(t: string, max: number): string {
+  const s = t.trim();
+  if (s.length <= max) return s;
+  const k = s.slice(0, max - 1);
+  const i = k.lastIndexOf(" ");
+  return `${(i > max * 0.5 ? k.slice(0, i) : k).replace(/[\s,;:.\-–]+$/, "")}…`;
+}
+
 const norm = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "");
 
 /**
@@ -163,7 +172,7 @@ export async function tippsHolen(gesehen: { id: string; t: string; y: number | n
       tipps.push({
         tmdb: e.c.id, typ: e.typ, imdb: ext.imdb_id, t: e.c.title ?? e.c.name ?? "", y: Number((e.c.release_date ?? e.c.first_air_date ?? "").slice(0, 4)) || null,
         g: [...new Set((e.c.genre_ids ?? []).map((i) => GENRE_NAMEN[i]).filter(Boolean))], va: e.c.vote_average ?? 0, vc: e.c.vote_count ?? 0,
-        nf: e.nf, prime: e.prime, rtl: e.rtl, rt: null, txt: (e.c.overview ?? "").slice(0, 280),
+        nf: e.nf, prime: e.prime, rtl: e.rtl, rt: null, txt: kuerzen(e.c.overview ?? "", 280),
         kw: await kwHolen(e.c.id, e.typ, z).catch(() => []),
         p: e.c.poster_path || undefined,
       });
@@ -195,7 +204,8 @@ async function bilderAktualisieren(prisma: PrismaClient, jetzt: Date, k: { tmdb:
   const z = tmdbZugang(k.tmdb);
   const cur = ((await getDoc(prisma, BILDER_PFAD))?.data ?? {}) as unknown as Partial<BilderCache>;
   const bilder: Record<string, string> = { ...(cur.bilder ?? {}) };
-  const offen = (await alleFilme(prisma)).filter((f) => !(f.id in bilder)).sort((a, b) => Number(istGesehen(a)) - Number(istGesehen(b)));
+  const tippIds = (((await getDoc(prisma, TIPPS_PFAD))?.data as { tipps?: FilmTipp[] } | undefined)?.tipps ?? []).map((t) => ({ id: t.imdb, typ: t.typ, g: true }));
+  const offen = [...tippIds, ...(await alleFilme(prisma)).sort((a, b) => Number(istGesehen(a)) - Number(istGesehen(b))).map((f) => ({ id: f.id, typ: f.typ, g: false }))].filter((f, i, l) => !(f.id in bilder) && l.findIndex((x) => x.id === f.id) === i);
   let n = 0;
   for (const f of offen.slice(0, max)) {
     try {
@@ -234,6 +244,10 @@ async function rtAktualisieren(prisma: PrismaClient, jetzt: Date, k: { omdb: str
       filme[f.id] = { s: jetzt.toISOString(), tmdb: null, nf: false, prime: false, rtl: false, rt: w.rt, imdb: w.imdb };
       n++;
       benutzt++;
+      if (n % 100 === 0) {
+        await setDoc(prisma, FILME_PFAD, { ...(cur as object), stand: cur.stand ?? jetzt.toISOString(), filme } as unknown as JsonObject);
+        await setDoc(prisma, OMDB_PFAD, { tag, n: benutzt } as unknown as JsonObject);
+      }
     } catch (e) {
       merke(e);
       break;
@@ -358,9 +372,9 @@ export async function filmeAktualisieren(prisma: PrismaClient, jetzt = new Date(
     await warte(PAUSE_MS);
   }
   if (n > 0 || !cur.stand) await setDoc(prisma, FILME_PFAD, { stand: jetzt.toISOString(), filme } as unknown as JsonObject);
-  n += await bilderAktualisieren(prisma, jetzt, k, bilderMax);
-  n += await tagsAktualisieren(prisma, jetzt, k);
-  n += await rtAktualisieren(prisma, jetzt, k, bilderMax);
+  n += await bilderAktualisieren(prisma, jetzt, k, bilderMax).catch((e) => (merke(e), 0));
+  n += await tagsAktualisieren(prisma, jetzt, k).catch((e) => (merke(e), 0));
+  n += await rtAktualisieren(prisma, jetzt, k, bilderMax).catch((e) => (merke(e), 0));
   n += await tippsAktualisieren(prisma, jetzt, k).catch((e) => (merke(e), 0));
   return n;
 }
@@ -437,8 +451,13 @@ export async function filmeJob(prisma: PrismaClient, jetzt = new Date()): Promis
 }
 
 /** Erster Aufruf der Seite nach dem Einbau der Plakate: einmal alle holen (Speicher fehlt noch), danach nur noch im Nachtlauf Neues. */
+let letzterBilderVersuch = 0;
 export async function bilderErstholung(prisma: PrismaClient, jetzt = new Date()): Promise<void> {
-  if (laeuft || !schluessel().tmdb) return;
-  if (await getDoc(prisma, BILDER_PFAD)) return;
+  if (laeuft || !schluessel().tmdb || jetzt.getTime() - letzterBilderVersuch < 10 * 60 * 1000) return;
+  const bilder = (((await getDoc(prisma, BILDER_PFAD))?.data ?? {}) as Partial<BilderCache>).bilder ?? {};
+  const tipps = ((await getDoc(prisma, TIPPS_PFAD))?.data as { tipps?: FilmTipp[] } | undefined)?.tipps ?? [];
+  const fehlt = [...tipps.map((t) => t.imdb), ...(await alleFilme(prisma)).map((f) => f.id)].some((id) => !(id in bilder));
+  if (!fehlt) return;
+  letzterBilderVersuch = jetzt.getTime();
   filmeStarten(prisma, jetzt, false, 1000);
 }
