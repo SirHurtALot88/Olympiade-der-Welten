@@ -240,7 +240,7 @@ Läuft nur mit `dirtySport`; ohne den Umschlag ist die Rechnung bitgleich.
 
 Chris, 28.12.: „Wenn sich leute bei diszis prügeln verlieren sie auf jeden fall etwas zeit“, „Außer es ist grad pause“. Zu den Rennen: „Sprint mit Remplern oder von der Strecke stoßen, sowas ist ja in Ordnung … aber nicht diese Duellprügeleien, … weil die würden ja beide sehr viel Zeit kosten.“
 
-- **Wettessen:** vorher machte verlorene Zeit den Teller oft nur später leer. Jetzt sammelt sie sich je Gang an, bis sie einen Teller kostet; in der Gang-Pause verfällt der Rest. Nur neue Spiele, Rückweg `OLY_STREIT_ZEIT=alt`, Notbremse `alt-sofort`.
+- **Wettessen:** vorher machte verlorene Zeit den Teller oft nur später leer. Jetzt sammelt sie sich je Gang an, bis sie einen Teller kostet; in der Gang-Pause verfällt der Rest. Neue Spiele ab Saison 1, laufende ab dem nächsten Saisonwechsel; Rückweg `OLY_STREIT_ZEIT=alt`, Notbremse `alt-sofort`.
 - **Pausen kosten nichts** (Football nach dem Pfiff, Basketball bei stehender Uhr, Wartende bei Showcase, Eiskunstlauf, Schach).
 - **Rennen:** Rempler und Von-der-Strecke-Stoßen bleiben. Duellprügeleien (beide bleiben stehen) gibt es in Zeitfahren, Sprint und Staffel nicht und sollen dort nicht angeschlossen werden.
 

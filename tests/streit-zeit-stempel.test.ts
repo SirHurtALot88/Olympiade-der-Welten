@@ -39,15 +39,20 @@ describe("streit-zeit: Stempel und Rueckweg", () => {
 
   it("neues Spiel: Stempel ab Saisonbeginn, Umschlag nur für betroffene Disziplinen", () => {
     const gs = stempleStreitZeitNeuesSpiel(spielstand());
-    expect(gs.seasonState.streitZeit).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" });
+    expect(gs.seasonState.streitZeit).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
     expect(streitZeitUmschlag(gs, "wettessen", "md-1")).toEqual({ streitZeit: "neu" });
     expect(streitZeitUmschlag(gs, "hockey", "md-1")).toEqual({});
   });
 
-  it("alter Spielstand bleibt unverändert", () => {
-    const gs = spielstand(["md-1"]);
-    expect(stempleStreitZeit(gs)).toBe(gs);
-    expect(streitZeitFuer(gs, "md-2")).toBe("alt");
+  it("laufendes Spiel: angefangene Saison alt, ab der nächsten Saison von selbst neu", () => {
+    const mitten = stempleStreitZeit(spielstand(["md-1"]));
+    expect(streitZeitFuer(mitten, "md-2")).toBe("alt");
+    const naechste = stempleStreitZeit({
+      scenarioMeta: { gameMode: "battle" },
+      season: { id: "season-2", matchdayIds: ["md-1", "md-2"] },
+      seasonState: { ...(mitten as { seasonState: object }).seasonState, seasonId: "season-2", matchdayResults: [] },
+    } as never);
+    expect(streitZeitFuer(naechste, "md-1")).toBe("neu");
   });
 
   it("Rückweg und Notbremse", () => {

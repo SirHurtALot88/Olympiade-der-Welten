@@ -47,9 +47,8 @@ Ganze Tafel nur am Rundenanfang (Karte mit dem Angebot), sonst Nahaufnahme; bei 
 
 ## Bessere Esser gewinnen öfter (28.12.)
 
-Stempel `seasonState.wettessenKoennen`, Umschlag `formatByDisciplineId.wettessenKoennen="neu"`. Neue Spiele ab Saison 1.
-Schalter `OLY_WETTESSEN_KOENNEN`: leer nur neue Spiele, `laufend` zusätzlich laufende Spiele ab der nächsten Saison,
-`alt`/`aus` Rückweg ab dem nächsten Spieltag, `alt-sofort`/`aus-sofort` Notbremse. Konstanten `WE_GER_KOENNEN` in `40-22`.
+Stempel `seasonState.wettessenKoennen`, Umschlag `formatByDisciplineId.wettessenKoennen="neu"`. Neue Spiele ab Saison 1, laufende Spiele von selbst ab dem
+nächsten Saisonwechsel (ebenso `streitZeit`). Schalter `OLY_WETTESSEN_KOENNEN`: leer an, `alt`/`aus` Rückweg ab dem nächsten Spieltag, `alt-sofort`/`aus-sofort` Notbremse. Konstanten `WE_GER_KOENNEN` in `40-22`.
 
 Was sich ändert (Matrix unverändert):
 

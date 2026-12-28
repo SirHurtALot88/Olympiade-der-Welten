@@ -3,12 +3,10 @@
  *
  * Ziel: Im Wettessen mit Gerichten gewinnt die bessere Eignung öfter (rho je Spiel mindestens 0,75). Matrix unverändert.
  *
- * NEUE SPIELE bekommen die Regel ab Saison 1. Ein LAUFENDES Spiel bekommt sie nur mit `OLY_WETTESSEN_KOENNEN=laufend`, und dann
- * erst ab dem nächsten Saisonwechsel.
+ * NEUE SPIELE bekommen die Regel ab Saison 1, LAUFENDE Spiele von selbst ab dem nächsten Saisonwechsel.
  *
  * SCHALTER `OLY_WETTESSEN_KOENNEN` (Server):
- *   nicht gesetzt | "neu" | "an"      nur neue Spiele (Standard)
- *   "laufend"                         zusätzlich laufende Spiele ab der nächsten Saison
+ *   nicht gesetzt | "neu" | "an"      neue Regel (Standard)
  *   "alt" | "aus"                     Rückweg: keine neue Regel, Spiele mit der Regel rechnen ab dem nächsten Spieltag alt
  *   "alt-sofort" | "aus-sofort"       Notbremse: jeder Rechenweg sofort alt, auch für gestempelte Spiele
  */
@@ -32,21 +30,19 @@ const kern = definiereRegelStempel<WettessenKoennen>({
 
 export const wettessenKoennenSchalter = kern.schalter;
 
-type Quelle = RegelStempelQuelle & { seasonState?: { wettessenKoennen?: WettessenKoennenStempel | null } | null };
+type Quelle = RegelStempelQuelle & { seasonState?: { wettessenKoennen?: RegelStempel<WettessenKoennen> | null } | null };
 
-const roh = (): string =>
-  (process.env.NEXT_PUBLIC_OLY_WETTESSEN_KOENNEN ?? process.env.OLY_WETTESSEN_KOENNEN ?? "").trim().toLowerCase();
-
-function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState: T, stempel: WettessenKoennenStempel | null): T {
+function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState: T, stempel: RegelStempel<WettessenKoennen> | null): T {
   if (!gameState?.seasonState || !stempel) return gameState;
   if (JSON.stringify(gameState.seasonState.wettessenKoennen) === JSON.stringify(stempel)) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, wettessenKoennen: stempel } };
 }
 
-/** LADE-MIGRATION, SAISONWECHSEL und SPIELTAG: führt einen vorhandenen Stempel fort; ohne Stempel nur mit „laufend“. Rein und idempotent. */
+/**
+ * LADE-MIGRATION, SAISONWECHSEL und SPIELTAG. Ein laufendes Spiel rechnet die angefangene Saison alt und schaltet beim
+ * Saisonwechsel von selbst um. Rein und idempotent.
+ */
 export function stempleWettessenKoennen<T extends Pick<GameState, "seasonState" | "season">>(gameState: T): T {
-  const vorhanden = (gameState as Quelle)?.seasonState?.wettessenKoennen;
-  if (!vorhanden && roh() !== "laufend") return gameState;
   return schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, kern.schalter()));
 }
 
@@ -64,6 +60,9 @@ export function wettessenKoennenFuer(gameState: Quelle, matchdayId?: string | nu
   if (saisonId && stempel.seasonId === saisonId && stempel.wechsel?.length) return kern.fuer(gameState, matchdayId);
   return kern.schalter();
 }
+
+const roh = (): string =>
+  (process.env.NEXT_PUBLIC_OLY_WETTESSEN_KOENNEN ?? process.env.OLY_WETTESSEN_KOENNEN ?? "").trim().toLowerCase();
 
 /** Gilt die Regel an diesem Spieltag? („aus-sofort“ bzw. „alt-sofort“ schaltet jeden Rechenweg sofort auf alt.) */
 export function wettessenKoennenAktivFuer(gameState: Quelle, matchdayId?: string | null): boolean {

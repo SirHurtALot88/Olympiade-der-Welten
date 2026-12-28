@@ -44,10 +44,15 @@ describe("wettessen-koennen: Stempel und Rueckweg", () => {
     expect(wettessenKoennenUmschlag(gs, "hockey", "md-1")).toEqual({});
   });
 
-  it("alter Spielstand bleibt unverändert", () => {
-    const gs = spielstand(["md-1"]);
-    expect(stempleWettessenKoennen(gs)).toBe(gs);
-    expect(wettessenKoennenFuer(gs, "md-2")).toBe("alt");
+  it("laufendes Spiel: angefangene Saison alt, ab der nächsten Saison von selbst neu", () => {
+    const mitten = stempleWettessenKoennen(spielstand(["md-1"]));
+    expect(wettessenKoennenFuer(mitten, "md-2")).toBe("alt");
+    const naechste = stempleWettessenKoennen({
+      scenarioMeta: { gameMode: "battle" },
+      season: { id: "season-2", matchdayIds: ["md-1", "md-2"] },
+      seasonState: { ...(mitten as { seasonState: object }).seasonState, seasonId: "season-2", matchdayResults: [] },
+    } as never);
+    expect(wettessenKoennenFuer(naechste, "md-1")).toBe("neu");
   });
 
   it("Rückweg und Notbremse", () => {
@@ -57,17 +62,5 @@ describe("wettessen-koennen: Stempel und Rueckweg", () => {
     process.env.OLY_WETTESSEN_KOENNEN = "alt";
     const alt = spielstand();
     expect(stempleWettessenKoennenNeuesSpiel(alt)).toBe(alt);
-  });
-
-  it("laufendes Spiel: nur mit „laufend“, und erst ab der nächsten Saison", () => {
-    process.env.OLY_WETTESSEN_KOENNEN = "laufend";
-    const mitten = stempleWettessenKoennen(spielstand(["md-1"]));
-    expect(wettessenKoennenFuer(mitten, "md-2")).toBe("alt");
-    const naechste = stempleWettessenKoennen({
-      scenarioMeta: { gameMode: "battle" },
-      season: { id: "season-2", matchdayIds: ["md-1", "md-2"] },
-      seasonState: { ...(mitten as { seasonState: object }).seasonState, seasonId: "season-2", matchdayResults: [] },
-    } as never);
-    expect(wettessenKoennenFuer(naechste, "md-1")).toBe("neu");
   });
 });
