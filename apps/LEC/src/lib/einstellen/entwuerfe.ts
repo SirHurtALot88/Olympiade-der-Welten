@@ -45,6 +45,8 @@ export interface NeuerEntwurf {
   quelle?: string;
   fotoBase64?: string;
   fotoMime?: string;
+  /** Nur das Foto eines schon offenen Entwurfs ersetzen (z. B. gedreht); Titel, Preis, Seltenheit und Merkmale bleiben, Chris' Änderungen gehen nicht verloren. */
+  fotoErsetzen?: boolean;
   cm?: KarteIn["cm"];
   /** Bestehenden LEC-Artikel fortführen (neue eBay-Nummer dort hinterlegen). Fehlt die Angabe und gibt es genau einen passenden alten Artikel, wird er vorbelegt. */
   verknuepfArtikelId?: string;
@@ -88,7 +90,7 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
   const res = await berechneKarten(
     eingaben.map((k) => ({ code: k.code, seltenheit: k.seltenheit, name: k.name, auflage: k.auflage, zustand: k.zustand, pack: k.pack, ek: k.ek ?? undefined, cm: k.cm })),
   );
-  const out: { id?: string; code: string; status: "angelegt" | "schon_offen" | "fehler"; meldung?: string }[] = [];
+  const out: { id?: string; code: string; status: "angelegt" | "schon_offen" | "foto_ersetzt" | "fehler"; meldung?: string }[] = [];
   for (let i = 0; i < eingaben.length; i++) {
     const k = eingaben[i];
     const r = res.karten[i] as Record<string, unknown>;
@@ -104,6 +106,18 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
       where: { status: { in: ["entwurf", "geprueft", "fehler"] }, code: String(r.code), seltenheit: (r.seltenheit as string | null) ?? null, auflage, zustand, pack: Number(r.pack) },
       select: { id: true },
     });
+    if (offen && k.fotoErsetzen && k.fotoBase64) {
+      const neu = new Uint8Array(Buffer.from(k.fotoBase64, "base64"));
+      if (neu.length > MAX_FOTO_BYTES) {
+        out.push({ id: offen.id, code: k.code, status: "fehler", meldung: "Foto zu groß (höchstens 4 MB, bitte auf etwa 1600 Pixel verkleinern)." });
+        continue;
+      }
+      // Anderes Foto nach dem Prüfen: eBay-Bild verwerfen und neu prüfen lassen.
+      await prisma.einstellEntwurf.updateMany({ where: { id: offen.id }, data: { foto: neu, fotoMime: k.fotoMime ?? "image/jpeg", ebayBildUrl: null, pruefStand: null } });
+      await prisma.einstellEntwurf.updateMany({ where: { id: offen.id, status: "geprueft" }, data: { status: "entwurf" } });
+      out.push({ id: offen.id, code: k.code, status: "foto_ersetzt", meldung: "Nur das Foto wurde ersetzt." });
+      continue;
+    }
     if (offen) {
       out.push({ id: offen.id, code: k.code, status: "schon_offen", meldung: "Für diese Karte liegt schon ein offener Entwurf vor." });
       continue;
