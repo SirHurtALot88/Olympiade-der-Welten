@@ -33,6 +33,13 @@ describe("filmeZusammen", () => {
     expect(istGesehen(l.find((f) => f.id === "tt2")!)).toBe(false);
     expect(istGesehen({ r: null, ra: 4 })).toBe(true);
   });
+  it("Gesehen-Datum: nur Jahr (Sammel-Nachtrag) wird durch ein echtes Datum ersetzt, ein echtes bleibt, dgx gewinnt", () => {
+    const b = [{ ...basis[0], dg: "2019" }, { ...basis[1], r: 5, dg: "2025-03-02" }];
+    const l = filmeZusammen(b, [{ id: "tt1", dg: "2026-12-28" }, { id: "tt2", dg: "2026-12-28" }]);
+    expect(l.find((f) => f.id === "tt1")?.dg).toBe("2026-12-28");
+    expect(l.find((f) => f.id === "tt2")?.dg).toBe("2025-03-02");
+    expect(filmeZusammen(b, [{ id: "tt2", dgx: "2025-04-01" }]).find((f) => f.id === "tt2")?.dg).toBe("2025-04-01");
+  });
   it("Note löschen (null) macht den Titel wieder offen", () => {
     expect(filmeZusammen(basis, [{ id: "tt1", chris: null }]).find((f) => f.id === "tt1")?.r).toBeNull();
   });
