@@ -599,7 +599,7 @@
     for(const p of stat)items.push({k:p.key,p});
     laeufer.forEach((lf,i)=>{
       let z=tkiLaeuferBei(plan.spuren[i],t);
-      const ds=tkiDsZustand(plan,streit,i,z); if(ds)z=ds;
+      const ds=tkiDsZustand(plan,streit,i,z); if(ds)z=ds; else { const n=tkiDsNach(plan,i,t); if(n)z={...z,gx:z.gx+n.gx,gy:z.gy+n.gy}; }
       let key=z.gx+z.gy;
       // an der Mauer: wer vor der Mauer steht (gy > Front) wird nach ihr gemalt, wer dahinter steht vor ihr; auf der Krone nach ihr
       if(Math.abs(z.gx-M.gx)<M.halb+0.4&&z.gy>M.gy-3&&z.gy<M.gy+5){

@@ -78,7 +78,7 @@
       frames.push(tkDsBild(S,teil));
       for(;gelesen<d.protokoll.length;gelesen++){
         const e=d.protokoll[gelesen];
-        if(e.text&&!["sucht","ablassen","weicht","hinter"].includes(e.art))zeilen.push({t:+S.t.toFixed(2),art:e.art,text:e.text,seite:(e.ua||e.ub).l.team});
+        if(e.text&&!["sucht","ablassen","weicht","hinter"].includes(e.art))zeilen.push({t:+S.t.toFixed(2),art:e.art,text:e.text,seite:(e.ua||e.ub).l.team,a:e.ua&&e.ua.l.id,b:e.ub&&e.ub.l.id,sitzt:e.sitzt});   // a/b/sitzt nur fuers Bild (Abprall, Stolpern)
       }
       const offen=d.szenen.length||d.helfer.length||teil.some(r=>dsWunsch(d,r)||dsBenommen(d,r)>0)||(d.nachbild&&d.t<d.nachbild.bis-1.4)||d.gesten.some(g=>d.t<g.bis);
       ruhig=offen?0:ruhig+TK_DS.dt;
