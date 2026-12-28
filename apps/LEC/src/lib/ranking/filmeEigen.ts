@@ -13,7 +13,7 @@ import { getDoc, listCollection, setDoc, type JsonObject } from "./store";
 export const EIGEN = "filme-eigen";
 const UA = { "User-Agent": "game-ranking/1.0" };
 
-export type FilmEigen = { id: string; chris?: number | null; ramona?: number | null; w?: 0 | 1; wf?: Liste; t?: string; y?: number | null; typ?: "f" | "s"; g?: string[]; ri?: number | null; v?: number | null; d?: string; min?: number | null; am?: string };
+export type FilmEigen = { id: string; chris?: number | null; ramona?: number | null; w?: 0 | 1; wf?: Liste; t?: string; y?: number | null; typ?: "f" | "s"; g?: string[]; ri?: number | null; v?: number | null; d?: string; min?: number | null; am?: string; dg?: string; dgx?: string | null; nm?: 1 };
 export type Treffer = { tmdb: number; typ: "f" | "s"; t: string; y: number | null; txt: string };
 
 export const liste = (x: unknown): Liste | 0 | undefined => (x === false || x === 0 ? 0 : x === true || x === "beide" ? "beide" : x === "chris" || x === "ramona" ? x : undefined);
@@ -79,7 +79,9 @@ export async function eigenSchreiben(prisma: PrismaClient, id: string, aenderung
   const cur = ((await getDoc(prisma, `${EIGEN}/${id}`))?.data ?? {}) as unknown as Partial<FilmEigen>;
   const doc: FilmEigen = { ...neu, ...cur, id, am: new Date().toISOString() };
   for (const k of ["chris", "ramona"] as const) if (k in aenderung && aenderung[k] !== undefined) doc[k] = aenderung[k];
+  if (!doc.dg && [doc.chris, doc.ramona].some((n) => n != null)) doc.dg = new Date().toISOString().slice(0, 10);
   if (aenderung.w !== undefined) doc.w = aenderung.w;
+  if (aenderung.w === 1) delete doc.nm;
   if (aenderung.wf) doc.wf = aenderung.wf;
   await setDoc(prisma, `${EIGEN}/${id}`, JSON.parse(JSON.stringify(doc)) as JsonObject);
   return doc;
