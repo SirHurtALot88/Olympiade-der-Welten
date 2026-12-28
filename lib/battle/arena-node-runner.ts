@@ -31,6 +31,7 @@ import {
   type RunBattlefieldPodFixturesOptions,
   type RunMiniDmFfaPodFixturesOptions,
 } from "@/lib/battle/arena-headless-runner";
+import { mitVorrechnung } from "@/lib/battle/arena-vorrechnen";
 import { battlefieldPodFormatOption } from "@/lib/battle/arena-resolved-disciplines";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
@@ -181,10 +182,16 @@ async function mitWorkerPlatz<T>(fn: () => Promise<T>): Promise<T> {
  * jedes Timeout im selben Thread).
  */
 function fuehreWorkerAus(auftrag: DuellAuftrag | MiniDmAuftrag | BahnPodAuftrag | BattlefieldPodAuftrag, timeoutMs: number): Promise<unknown[]> {
+  // Gleicher Auftrag schon (beim Bestätigen) vorgerechnet? Dann dessen Ergebnis, s. `arena-vorrechnen.ts`.
+  return mitVorrechnung(auftrag, (abbruch) => fuehreWorkerOhneVorrechnungAus(auftrag, timeoutMs, abbruch));
+}
+
+function fuehreWorkerOhneVorrechnungAus(auftrag: DuellAuftrag | MiniDmAuftrag | BahnPodAuftrag | BattlefieldPodAuftrag, timeoutMs: number, abbruch?: AbortSignal): Promise<unknown[]> {
   const { workerPfad, mockupVerzeichnis } = ermittlePfade();
   return mitWorkerPlatz(
     () =>
       new Promise<unknown[]>((resolve, reject) => {
+        if (abbruch?.aborted) return reject(new Error("arena-node-runner: Vorrechnung verworfen."));
         const worker = new Worker(workerPfad, {
           workerData: { mockupVerzeichnis, auftrag },
           resourceLimits: { maxOldGenerationSizeMb: resolveArenaNodeMaxHeapMb() },
@@ -194,6 +201,7 @@ function fuehreWorkerAus(auftrag: DuellAuftrag | MiniDmAuftrag | BahnPodAuftrag 
           if (erledigt) return;
           erledigt = true;
           clearTimeout(zeitgrenze);
+          abbruch?.removeEventListener("abort", verworfen);
           void worker.terminate();
           if (fehler) reject(fehler);
           else resolve(ergebnisse ?? []);
@@ -201,6 +209,8 @@ function fuehreWorkerAus(auftrag: DuellAuftrag | MiniDmAuftrag | BahnPodAuftrag 
         const zeitgrenze = setTimeout(() => {
           beende(new Error(`arena-node-runner: Timeout (${timeoutMs}ms) ueberschritten -- Worker hart beendet.`));
         }, timeoutMs);
+        const verworfen = () => beende(new Error("arena-node-runner: Vorrechnung verworfen."));
+        abbruch?.addEventListener("abort", verworfen);
         worker.once("message", (antwort: WorkerAntwort) => {
           if (antwort && antwort.ok === true && Array.isArray(antwort.ergebnisse)) beende(null, antwort.ergebnisse);
           else beende(new Error(`arena-node-runner: Motor-Fehler im Worker: ${antwort && antwort.ok === false ? antwort.fehler : "unbekannte Antwort"}`));

@@ -4128,6 +4128,12 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         });
         setAbgabeWartetAufJa(false);
         if (!confirmed) {
+          // Der Server rechnet seit der Rückfrage vor: „Nein“ sagen, damit er aufhört (ein Fehlschlag ist folgenlos).
+          void fetch(`/api/lineups/legacy?${query.toString()}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ entries: entriesToSave, vorrechnungVerwerfen: true }),
+          }).catch(() => undefined);
           setMessage("");
           setWarnings([]);
           return false;
