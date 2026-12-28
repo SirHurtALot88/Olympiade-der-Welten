@@ -3,6 +3,7 @@ import { buildCodeNames, type CodeName } from "../market/names";
 import rarityMapData from "../market/rarityMap.json";
 import { YGO_CARDINFO_URL } from "../images/ygoprodeck";
 import { baueKartenDetails, type KartenDetails, type YgoKarteVoll } from "./artikelmerkmale";
+import { laufBeginnt, laufEndet } from "../speicher/verlauf";
 
 /**
  * Katalog für „Karten einstellen“: Cardmarket-Preisführer und -Produktliste plus YGOPRODeck (englische und deutsche Namen je Code),
@@ -10,8 +11,9 @@ import { baueKartenDetails, type KartenDetails, type YgoKarteVoll } from "./arti
  * erscheint ohnehin nur einmal am Tag), damit nicht jede Abfrage 40 MB lädt.
  *
  * Arbeitsspeicher (Chris 24.12.2026, „LEC frisst so viel Speicher“): der fertige Katalog belegt gut 70 MB, das Laden kurz ein
- * Mehrfaches. Wird 30 Minuten lang nichts eingestellt, gibt der Server ihn frei (vorher blieb er bis zum nächsten Neustart liegen);
- * die nächste Abfrage lädt ihn neu (einige Sekunden).
+ * Mehrfaches. Wird 10 Minuten lang nichts eingestellt, gibt der Server ihn frei (vorher blieb er bis zum nächsten Neustart liegen;
+ * 28.12.2026 von 30 auf 10 Minuten, gemessen der größte Posten im Speicher); die nächste Abfrage lädt ihn neu (wenige Sekunden, die
+ * Ladezeit steht unter GET /api/speicher als „einstell-katalog laden“).
  */
 
 export interface EinstellKatalog {
@@ -26,7 +28,7 @@ export interface EinstellKatalog {
 
 const HALTBAR_MS = 6 * 3_600_000;
 /** So lange ohne Abfrage bleibt der Katalog im Speicher. */
-export const UNBENUTZT_FREIGEBEN_MS = 30 * 60_000;
+export const UNBENUTZT_FREIGEBEN_MS = 10 * 60_000;
 const KEY = Symbol.for("lec.einstellen.katalog");
 const TIMER = Symbol.for("lec.einstellen.katalog.freigabe");
 type Holder = { [KEY]?: Promise<EinstellKatalog>; [TIMER]?: ReturnType<typeof setTimeout> };
@@ -137,7 +139,8 @@ export async function einstellKatalog(fetchFn: typeof fetch = fetch, now = Date.
     const k = await alt.catch(() => null);
     if (k && now - k.geladen < HALTBAR_MS) return k;
   }
-  const neu = lade(fetchFn);
+  laufBeginnt("einstell-katalog laden");
+  const neu = lade(fetchFn).finally(() => laufEndet("einstell-katalog laden"));
   g[KEY] = neu;
   neu.catch(() => {
     if (g[KEY] === neu) delete g[KEY];
