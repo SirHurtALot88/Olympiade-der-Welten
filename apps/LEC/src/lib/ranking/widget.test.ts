@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { angeboteAus, ausblendenPatch, datumBlock, datumTexte, dealsAus, istAusgeblendet, preisZahl, releasesAus } from "./widget";
+import { angeboteAus, ausblendenPatch, datumBlock, datumTexte, dealsAus, erschienenAus, istAusgeblendet, preisZahl, releasesAus, vorAbstand } from "./widget";
 import type { ForecastSpiel } from "./forecast";
 
 const JETZT = new Date("2026-12-06T10:00:00Z");
@@ -45,6 +45,21 @@ describe("Game-Ranking-Widget", () => {
     const r = releasesAus(l, { "r:6": "2026-12-13T00:00:00Z" }, new Set([5]), JETZT, 8);
     expect(r.map((x) => x.appid)).toEqual([2, 1]);
     expect(r[0]).toMatchObject({ koop: true, abstand: "in 2 Tagen" });
+  });
+
+  it("zeigt zuletzt erschienene Wishlist-Spiele, neueste zuerst", () => {
+    const l = [
+      spiel({ appid: 1, kommend: false, release: sek("2026-12-01T08:00:00Z") }),
+      spiel({ appid: 2, kommend: false, release: sek("2026-12-05T08:00:00Z") }),
+      spiel({ appid: 3, kommend: false, release: sek("2026-12-04T08:00:00Z"), quellen: ["neu"] }),
+      spiel({ appid: 4, kommend: false, release: sek("2026-12-03T08:00:00Z") }),
+      spiel({ appid: 5, kommend: true, release: sek("2026-12-20T08:00:00Z") }),
+    ];
+    const r = erschienenAus(l, { "r:4": "2026-12-13T00:00:00Z" }, new Set(), JETZT, 8);
+    expect(r.map((x) => x.appid)).toEqual([2, 1]);
+    expect(r[0].abstand).toBe("gestern");
+    expect(vorAbstand(-5)).toBe("vor 5 Tagen");
+    expect(vorAbstand(-21)).toBe("vor 3 Wochen");
   });
 
   it("zeigt Deals ab 40 % Ersparnis, beste zuerst", () => {

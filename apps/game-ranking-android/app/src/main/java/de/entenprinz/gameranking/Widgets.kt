@@ -105,8 +105,8 @@ private object Holen {
             Zeichner.alle(c)
             if (!mitCovern) return
             d.releases.forEach { runCatching { Bilder.laden(c, it.appid, it.bild) } }
-            d.deals.forEach { runCatching { Bilder.laden(c, it.appid, it.bild) } }
-            Bilder.aufraeumen(c, (d.releases.map { it.appid } + d.deals.map { it.appid }).toSet())
+            d.erschienen.forEach { runCatching { Bilder.laden(c, it.appid, it.bild) } }
+            Bilder.aufraeumen(c, (d.releases.map { it.appid } + d.erschienen.map { it.appid }).toSet())
         } catch (e: Exception) {
             c.letzterFehler = true
         }
