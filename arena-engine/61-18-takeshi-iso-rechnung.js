@@ -258,12 +258,32 @@
       if(Math.abs(a.gx-TKR.bruecke.spalten[0])<0.2&&Math.abs(a.gy-TKR.bruecke.yAus)<0.3)pts.unshift([a.gx,a.gy-1.3]); }
     else if(s===3){ pts=[[93.5+o*0.4,E[1]<30?36.5:35],[E[0],Math.max(E[1]+5,33)],E]; }
     else{ const rz=K.zielTor.gy+(rang-mitte)*0.85; pts=[[Math.min(106,a.gx+2.5),19+o*0.3],[K.zielLinie-6,rz],[K.zielLinie,rz]]; }
-    (X.wegBer=X.wegBer||[]).push([B.l().t,bis]);
+    X.wegBer=X.wegBer||[];
+    if(w.szene){ tkrSzeneWeg(ctx,X,w.szene,pts,bis); return; }
+    X.wegBer.push([B.l().t,bis]);
     tkrWeg(B,pts,bis);
   }
+  // Stoeren und Streit (63-13): bis zum Treffpunkt gehen, dort stehen (das Bild spielt die gerechneten Schritte, 61-24), dann weiter. Der Treffpunkt liegt da, wo der
+  // Erste bei gleichem Tempo zur Zeit der Szene waere; die anderen kommen an denselben Ort.
+  function tkrSzeneWeg(ctx,X,sz,pts,bis){
+    const B=X.B, a=B.l(), Z=ctx.w.szenen.find(q=>q.nr===sz.nr), voll=[[a.gx,a.gy]].concat(pts), P=tkiPfad(voll), s=P.L*Math.max(0,Math.min(1,(sz.tS-a.t)/Math.max(0.1,bis-a.t-sz.D)));
+    if(!Z.M)Z.M=P.pos(s);
+    const erst=Z.frames[0].figuren[X.id], letzt=Z.frames[Z.frames.length-1].figuren[X.id], p0=tkiDsWelt(Z.M,erst), p1=tkiDsWelt(Z.M,letzt);
+    const davor=[], danach=[]; let acc=0;
+    for(let i=1;i<voll.length;i++){ acc+=tkrL(voll[i-1],voll[i]); if(acc<s-1.2)davor.push(voll[i]); else if(acc>s+1.2)danach.push(voll[i]); }
+    X.wegBer.push([a.t,sz.tS-0.05]);
+    tkrWeg(B,davor.concat([p0]),sz.tS);
+    B.l().m="s"; B.K.push({t:sz.tS+sz.D,gx:p1[0],gy:p1[1],z:B.l().z,m:"s"});
+    X.wegBer.push([sz.tS+sz.D+0.05,bis]);
+    tkrWeg(B,danach.length?danach:[pts[pts.length-1]],bis);
+    X.szene={nr:sz.nr,t0:sz.tS,t1:sz.tS+sz.D};
+  }
+
   // ---- Abstand halten auf den Wegen: wo zwei Laeufer einander naeher als 0,7 m kommen (ausser echte Hilfe), weicht EINER auf seinem Wegstueck seitlich aus (glatter Bogen um die Zeit des Zusammentreffens).
   // Es wird gesucht: Seite, Breite und Bogenform werden gegen die Spuren ALLER anderen geprueft (Abstand mindestens 0,85 m, Tempo hoechstens 6,6 m/s); gewaehlt wird die erste Moeglichkeit, die passt.
   function tkrTrennen(X,erlaubt){
+    // Um eine Streit-Szene bleibt Platz: Unbeteiligte halten 1,8 m Abstand.
+    const inSz=(i,t)=>!!X[i].szene&&t>=X[i].szene.t0-0.3&&t<=X[i].szene.t1+0.3, rad=(i,j,k)=>inSz(i,k*0.05)!==inSz(j,k*0.05)?1.8:0.7;
     const n=X.length, DT=0.05, bericht={behoben:0,offen:[]}, spuren=X.map(x=>({K:x.B.K})), Tmax=Math.max(...X.map(x=>x.B.l().t)), NT=Math.ceil(Tmax/DT)+2;
     const reihe=(i)=>{ const a=new Array(NT), sp=spuren[i]; for(let k=0;k<NT;k++){ const z=tkiLaeuferBei(sp,k*DT); a[k]=[z.gx,z.gy,z.wartet?1:0]; } return a; };
     const pos=spuren.map((s,i)=>reihe(i));
@@ -272,7 +292,7 @@
     const aufgegeben=new Set();
     const erstes=()=>{ let best=null;
       for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
-        let k=0; while(k<NT){ if(abst(i,j,k)<0.7&&!egal(i,j,k)){ let k1=k, dm=abst(i,j,k); while(k1+1<NT&&(abst(i,j,k1+1)<0.7&&!egal(i,j,k1+1)||(k1+1<NT-1&&k1+7<NT&&Array.from({length:6},(_,q)=>abst(i,j,k1+2+q)<0.7&&!egal(i,j,k1+2+q)).some(Boolean))))k1++, dm=Math.min(dm,abst(i,j,k1));
+        let k=0; while(k<NT){ if(abst(i,j,k)<rad(i,j,k)&&!egal(i,j,k)){ let k1=k, dm=abst(i,j,k); while(k1+1<NT&&(abst(i,j,k1+1)<rad(i,j,k1+1)&&!egal(i,j,k1+1)||(k1+1<NT-1&&k1+7<NT&&Array.from({length:6},(_,q)=>abst(i,j,k1+2+q)<rad(i,j,k1+2+q)&&!egal(i,j,k1+2+q)).some(Boolean))))k1++, dm=Math.min(dm,abst(i,j,k1));
           const key=i+"-"+j+"@"+Math.round(k*DT*2); if(!aufgegeben.has(key)&&(!best||k<best.k0))best={i,j,k0:k,k1,dm,key}; k=k1+1; } else k++; }
       }
       return best; };
@@ -427,6 +447,7 @@
     const L=Math.ceil(Math.max(...zeiten)+TKR.ziel.auslaufS+1.5);
     const plan={quelle:"rechnung",kurs:TKI_KURS.name,saat,erg,welle:ctx.w,ids:X.map(x=>x.id),spuren,extra:{erlaubt:[]},tReiss,reisser,L,roll:null,who:null,ereignisse:[],szene:null,kamera:null};
     plan.ereignisse=tkrEreignisse(plan,X);
+    plan.streit=(ctx.w.szenen||[]).filter(z=>z.M).map(z=>({...z,idx:z.teil.map(id=>X.findIndex(x=>x.id===id))}));
     plan.szene=tkrSzene(plan,X);
     plan.extra.erlaubt=erlaubtVon; plan.trennung=trennung;
     plan.kamera=tkrKameraBauen(plan);
@@ -437,7 +458,9 @@
   }
   // echte Hilfe (Raeuberleiter): Helfer und Kletterer duerfen einander nahe sein, von der Bereitschaft bis zur Landung
   function tkrErlaubt(X){
-    const out=[]; for(const x of X){ const S=x.st.O04, I=S.info; if(I.art==="leiter"&&I.rolle==="kletterer"){ const h=X.findIndex(y=>y.id===I.partner); out.push([h,x.i,I.bereit-0.8,S.bis+1.0]); } }
+    const out=[];
+    for(let i=0;i<X.length;i++)for(let j=i+1;j<X.length;j++){ const a=X[i].szene, b=X[j].szene; if(a&&b&&a.nr===b.nr)out.push([i,j,a.t0-1.2,a.t1+1.2]); }
+    for(const x of X){ const S=x.st.O04, I=S.info; if(I.art==="leiter"&&I.rolle==="kletterer"){ const h=X.findIndex(y=>y.id===I.partner); out.push([h,x.i,I.bereit-0.8,S.bis+1.0]); } }
     return out;
   }
   // Ereignisse der Rechnung als Zeilen fuer Regie, Einblender und Waechter: wer = Akteur (Laeufer-Index oder null), ziel = Betroffener; Rahmenpunkte [gx,gy,h], die mit ins Bild muessen

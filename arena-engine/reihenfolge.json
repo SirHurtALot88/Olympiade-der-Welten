@@ -908,6 +908,13 @@
       "inhalt": "Mini-DM in der Raute (hash-aus, nur Darstellung, Standard; ?mdAnsicht=alt): die Grube mit Publikum und Gitter, Figuren, Schlaege, Geschosse, Schutz, K.o., Schilder"
     },
     {
+      "datei": "61-24-takeshi-dirty-bild.js",
+      "anker": "  // <hash-aus> TAKESHI STREIT-BILD",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Streit-Bild (hash-aus): spielt die Szenen aus 63-13 ab (Kamera, Posen, blasse Unbeteiligte, Duell-Tafel)"
+    },
+    {
       "datei": "61-01-kern-boden-kulisse-ton.js",
       "anker": "  // DER BODEN, auf dem gekaempft wird.",
       "davor": 1,
@@ -1242,6 +1249,13 @@
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
       "inhalt": "Takeshi-Pool live (Scheibe 6, nur mit Stempel takeshiPool=pool): Rechnung beim Rennbau, Uhr/Ziel/Punkte aus demselben Ergebnis, Iso-Zeichnung je Welle"
+    },
+    {
+      "datei": "63-13-takeshi-dirty-sport.js",
+      "anker": "  // ==================== TAKESHI: STOEREN, DAZWISCHENGEHEN, WUT NACH DEM STURZ",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi: Dirty-Sport-Anschluss (nur mit Stempel): Szenen zwischen den Stationen rechnen, Zeitkosten, Gutschrift, Frust nach dem Sturz"
     },
     {
       "datei": "61-15-takeshi-iso-welt.js",
