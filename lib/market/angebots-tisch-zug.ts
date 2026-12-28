@@ -5,6 +5,7 @@
  * die Klauselwerte, Raten und Reservierungen sind die vorhandenen. Neu sind nur die sichtbare Geduld (Preis steht vorher fest), die vier Züge und der Tauschspieler.
  * Am Tisch sitzt nur eine KI als Gegenüber; Angebote zwischen zwei Menschen laufen wie bisher über das Postfach. Rein: `tischZug` gibt einen neuen Spielstand zurück.
  */
+import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
 import { vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { gespraechGrund } from "@/lib/market/angebot-gespraech";
 import { handschlagFuer } from "@/lib/market/handschlag";
@@ -724,6 +725,15 @@ function legenKauf(gameState: GameState, lage: Lage, stand: AngebotTischStand, p
     antwort.status === "gegenforderung" && antwort.gegenBetrag != null
       ? { betrag: r2(antwort.gegenBetrag + abzug), sofort: antwort.gegenSofort != null ? r2(antwort.gegenSofort + abzug) : null, raten: antwort.gegenRaten ?? null }
       : (alt ?? { betrag: ersatz, sofort: ersatz, raten: 0 });
+  // FORDERUNGS_GRENZE (Chris 28.12.): auch mit dem Gehaltszuschuss obendrauf bleibt die Forderung unter der Obergrenze.
+  const gedeckelt = spielerVon(arbeit, lage.playerId);
+  if (gedeckelt) {
+    const oben = begrenzeForderung(arbeit, gegen.betrag, marktwertFuer(arbeit, gedeckelt));
+    if (oben < gegen.betrag) {
+      gegen.betrag = oben;
+      if (gegen.sofort != null) gegen.sofort = Math.min(gegen.sofort, oben);
+    }
+  }
   // RUECKKAUF: beim Talent verlangt der KI-Klub das Recht selbst und nimmt dafür weniger Bargeld (gleicher Wert für ihn).
   const verlangt = !paket.rueckkauf && !istAuslandKlubId(lage.verkaeuferTeamId) && kiVerlangtRueckkauf(arbeit, lage, werte) ? { ...RUECKKAUF.kiVerlangt } : null;
   if (verlangt) {

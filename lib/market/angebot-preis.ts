@@ -5,6 +5,7 @@
  * Abgabedruck senkt, nicht gelistet hebt ihn. „Nicht zu haben“ gibt es mit KB1b nach `kvSichtFuer`; ohne KB1b und fuer menschliche Teams
  * (die KI antwortet fuer sie nur mit Delegation) greift allein der Mindestkader. Rein (schreibt nichts).
  */
+import { begrenzeForderung, forderungsGrenzeAktivFuer } from "@/lib/market/forderungs-obergrenze";
 import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { istUnverkaeuflich, UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { kvVerfuegbarkeitPreis } from "@/lib/ai/kaeufer-verfuegbarkeit-kern";
@@ -98,7 +99,7 @@ export function verkaeuferPreis(
   if (wichtigkeit) {
     const f = erg.ergebnis.faktoren;
     richtpreis = neuerNormalpreis
-      ? preisMitAufschlagNormal(richtpreis, erg.ergebnis.marktwert * f.wechselwunsch * f.nachfrage, wichtigkeit, erg.ergebnis.marktwert)
+      ? preisMitAufschlagNormal(richtpreis, erg.ergebnis.marktwert * f.wechselwunsch * f.nachfrage, wichtigkeit, erg.ergebnis.marktwert, forderungsGrenzeAktivFuer(gameState) ? f.vertrag : 1)
       : preisMitWichtigkeit(richtpreis, erg.ergebnis.marktwert, wichtigkeit.faktor);
   }
   // FREUNDE: wie im Verkaufsplan rechnet die KI den Moralverlust mit; wer gelistet ist, soll weg. Ohne Regel ist die Bremse 0.
@@ -108,5 +109,8 @@ export function verkaeuferPreis(
   }
   // INTERESSE_STUFEN: wer einen Wunschpreis nennt, hat die Nachfrage darin schon berücksichtigt.
   if (interesse && wunschpreis == null && interesse.aufschlag.gesamt > 0) richtpreis = Math.round(richtpreis * (1 + interesse.aufschlag.gesamt) * 100) / 100;
+  // FORDERUNGS_GRENZE (Chris 28.12.): eine KI verlangt mit allen Zuschlaegen nie mehr als die Obergrenze; der genannte Wunschpreis eines Menschen bleibt. KI-Listenpreise sind Wunschpreise und zaehlen mit.
+  const wunschVomMenschen = wunschpreis != null && listenEintragFuer(gameState, besitzerTeamId, playerId)?.quelle !== "ki";
+  if (!wunschVomMenschen && kiEntscheidetAbgabe(gameState, besitzerTeamId)) richtpreis = begrenzeForderung(gameState, richtpreis, erg.ergebnis.marktwert);
   return { ok: true, richtpreis, marktwert: erg.ergebnis.marktwert, richtpreisNormal: normal, sicht, interessen: wirkung, ...(wichtigkeit ? { wichtigkeit } : {}), ...(interesse ? { interesse } : {}) };
 }
