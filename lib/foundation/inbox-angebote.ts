@@ -8,6 +8,7 @@
  * Alles ist reine Info-Schwere und haelt nie einen Spieltag auf. Rein, schwere Rechnungen (Richtpreis) gibt es hier nicht: der Vorschlag fuer eine
  * Gegenforderung kommt aus Gebot und Marktwert. Kein React.
  */
+import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { umworbenSatz } from "@/lib/foundation/saison-woche/markt-runden";
 import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { transferGeldSofortAktivFuer } from "@/lib/resolve/transfer-geld-sofort";
@@ -90,7 +91,8 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
   const name = spieler?.name ?? "Spieler";
   const kaeufer = teamName(input.gameState, angebot.kaeuferTeamId);
   const verkaeufer = teamName(input.gameState, angebot.verkaeuferTeamId);
-  const marktwert = spieler?.marketValue ?? 0;
+  // Dieselbe Quelle wie die Seiten und die Assistentin (`marketValue` am Spieler ist nur die Abschrift).
+  const marktwert = getPlayerDisplayMarketValue(spieler) ?? 0;
   const offen = rolle === "verkaeufer" ? angebot.status === "offen" : angebot.status === "gegenforderung" || konkurrenz != null;
   // ABLOESE-RATEN: mit Raten steht die Zahlweise im Text („30 C sofort + 40 C in 3 Raten“), ohne bleibt es beim Betrag.
   const gebot = gebotText(angebot, zahl);
