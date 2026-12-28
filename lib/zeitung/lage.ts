@@ -7,6 +7,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { duellErgebnisAnzeige } from "@/lib/foundation/ergebnis-anzeige";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
+import type { ErgebnisTeile } from "@/lib/resolve/ergebnis-teile";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
 import { getLeagueOf } from "@/lib/season/league-split";
@@ -27,6 +28,8 @@ export type DuellZeile = {
   b: number;
   /** Das Ergebnis, wie es die Spieltagswertung zeigt (82 und 70, Zeiten, besiegte Gegner), [a, b]; `null` ohne gebuchte Zahl. */
   zahlen: [string, string] | null;
+  /** Gespeicherte Anteile beider Seiten [a, b] (`lib/resolve/ergebnis-teile.ts`); fehlt bei älteren Spielen. */
+  teile?: [ErgebnisTeile | null, ErgebnisTeile | null];
 };
 export type Paarung = { a: string; b: string; duelle: DuellZeile[]; punkteA: number; punkteB: number };
 export type Auftritt = {
@@ -195,6 +198,7 @@ export function ladeSaison(gameState: GameState, input: { saveId: string; liga: 
         a: e1?.[0] ?? 0,
         b: e1?.[1] ?? 0,
         zahlen: anzeige.eigen != null && anzeige.gegner != null ? [anzeige.eigen, anzeige.gegner] : null,
+        teile: [z.teile ?? null, gegen.teile ?? null],
       });
       paarungen.set(key, paarung);
     }

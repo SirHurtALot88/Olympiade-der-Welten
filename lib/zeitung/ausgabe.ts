@@ -12,6 +12,7 @@ import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
 import { ereignisKandidaten } from "@/lib/zeitung/bausteine-ereignisse";
 import { sonderKandidaten } from "@/lib/zeitung/bausteine-sonder";
 import { sportKandidaten, tabellenZeilen, z01 } from "@/lib/zeitung/bausteine-sport";
+import { warumKandidaten } from "@/lib/zeitung/bausteine-warum";
 import { baueDraftMeldungen, fertigerDraft } from "@/lib/zeitung/draft";
 import { doppelte, wendungen } from "@/lib/zeitung/doppelt";
 import { fertigeSpieltage, ladeSaison, tabelle, zeitungsLigen, type LigaNummer, type Saison, type Tag } from "@/lib/zeitung/lage";
@@ -84,7 +85,7 @@ function beideTabellen(haupt: Lage, neben: Lage): Kandidat[] {
 function kandidaten(lage: Lage, neben: Lage | null): Kandidat[] {
   const auswahlNeu = lage.saison.auswahlNeu;
   const aus = (l: Lage, andere: ReturnType<typeof tabelle>) => {
-    const alle = [...sportKandidaten(l, andere), ...buntKandidaten(l), ...sonderKandidaten(l)];
+    const alle = [...sportKandidaten(l, andere), ...warumKandidaten(l), ...buntKandidaten(l), ...sonderKandidaten(l)];
     if (!auswahlNeu) return alle;
     const ereignisse = ereignisKandidaten(l, !neben);
     // Wer schon als eigener Ausfall gemeldet wird (K12), steht nicht auch noch als „Ausfall des Spieltags“ da.
@@ -141,6 +142,12 @@ function fuelle(lage: Lage, neben: Lage | null, vorige: ReadonlyMap<string, Plat
     const frisch = platz === "B" ? offen : offen.filter((k) => k.ereignis || vorige.get(k.z) !== platz);
     const beste = (frisch.length ? frisch : offen).sort((a, b) => wert(b) - wert(a))[0];
     if (beste) gewaehlt.push({ k: beste, platz });
+  }
+  // Was sicher stehen soll und leer ausging, verdraengt in der Mitte die schwaechste frei gewaehlte Meldung.
+  for (const k of alle.filter((c) => c.sicher)) {
+    if (gewaehlt.some((g) => g.k.z === k.z)) continue;
+    const weicht = gewaehlt.filter((g) => g.platz !== "A" && k.plaetze.includes(g.platz) && !g.fest && !g.k.ereignis).sort((a, b) => wert(a.k) - wert(b.k))[0];
+    if (weicht) weicht.k = k;
   }
   return gewaehlt;
 }

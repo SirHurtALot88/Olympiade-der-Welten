@@ -148,6 +148,28 @@ function TabellenBlock({ m, ziele }: { m: Meldung; ziele: Ziele }) {
   );
 }
 
+/** „Woher der Vorsprung kam“: Balken ohne Zahlen. Voll = für den Sieger, schraffiert = für den Verlierer. */
+function WarumBlock({ m, ziele }: { m: Meldung; ziele: Ziele }) {
+  if (!m.warum) return null;
+  return (
+    <aside className="arb-warum">
+      <h4>{m.warum.titel}</h4>
+      {m.warum.zeilen.map((z) => (
+        <div key={z.name} className={`arb-wz ${z.seite}${z.haupt ? " haupt" : ""}`}>
+          <b>{z.name}</b>
+          <span className="arb-balken">
+            <i style={{ width: `${Math.round(z.anteil * 100)}%` }} />
+          </span>
+          <p>
+            <Schrift text={z.satz} ziele={ziele} />
+          </p>
+        </div>
+      ))}
+      {m.platz !== "A" && m.warum.zeilen.some((z) => z.seite === "verlierer") ? <small className="arb-legende">Schraffiert: Vorteil des Verlierers</small> : null}
+    </aside>
+  );
+}
+
 type BlockProps = {
   m: Meldung;
   ziele: Ziele;
@@ -241,7 +263,7 @@ function Block({ m, ziele, knopf }: BlockProps) {
       {gross ? (
         <>
           {inhalt}
-          <div className="arb-koerper">
+          <div className={`arb-koerper${m.warum ? " mit-warum" : ""}`}>
             {m.bild ? <Portrait bild={m.bild} klasse="arb-bild" ziele={ziele} /> : null}
             <div>
               {text}
@@ -261,6 +283,7 @@ function Block({ m, ziele, knopf }: BlockProps) {
               ) : null}
               {akte}
             </div>
+            <WarumBlock m={m} ziele={ziele} />
           </div>
         </>
       ) : kurz ? (
@@ -277,6 +300,7 @@ function Block({ m, ziele, knopf }: BlockProps) {
           {text}
         </>
       )}
+      {gross ? null : <WarumBlock m={m} ziele={ziele} />}
       {m.liste?.fuss ? <p className="arb-klein">{m.liste.fuss}</p> : null}
       {akte ? null : funke}
       <TabellenBlock m={m} ziele={ziele} />
