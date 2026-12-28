@@ -8,6 +8,7 @@ import { getAccessToken, EbayError } from "../ebay/oauth";
 import { holeVorlage, ladeFotoHoch, pruefeAntwort, merkmaleFuerAngebot, pruefeAngebot, stelleEin, type AngebotsDaten, type Vorlage } from "../ebay/einstellenEbay";
 import { buildGetStoreRequest, kategoriePfadFuerTitel, parseStoreKategorienBaum } from "../ebay/shopKategorien";
 import { fetchActiveListings, TRADING_URL, tradingHeaders } from "../ebay/trading";
+import { setzeSaetze } from "../ebay/anzeigenSetzen";
 import { doppeltMeldung, findeAktiveDoppelte } from "./doppelt";
 import { checkAck } from "../ebay/vatTest";
 import { BillbeeClient } from "../billbee/client";
@@ -433,6 +434,19 @@ export interface SendeErgebnis {
  * atomar (zweiter Klick geht ins Leere); zusätzlich trägt das Angebot einen UUID, mit dem eBay Doppelanlagen ablehnt.
  * `trotzdemNeu`: nötig, wenn es die Karte schon gibt (sonst lieber Menge am bestehenden Artikel erhöhen).
  */
+/** Anzeigensatz neu eingestellter Karten (Chris 28.12.: erstmal 7 %). Best effort: schlägt es fehl, ist das Angebot trotzdem online. */
+export const NEU_ANZEIGENSATZ = 7;
+export async function setzeNeuSatz(prisma: PrismaClient, itemId: string, titel: string, fetchFn: FetchFn = fetch): Promise<string> {
+  try {
+    const erg = await setzeSaetze(prisma, [{ listingId: itemId, satz: NEU_ANZEIGENSATZ, name: titel }], { wer: "Karten einstellen", fetchFn });
+    const x = erg.eintraege[0];
+    if (!x || x.status === "fehler" || x.status === "blockiert") return `Anzeigensatz ${NEU_ANZEIGENSATZ} % konnte nicht gesetzt werden (${x?.hinweis ?? "keine Antwort"}).`;
+    return `Anzeigensatz ${NEU_ANZEIGENSATZ} % gesetzt.`;
+  } catch (err) {
+    return `Anzeigensatz ${NEU_ANZEIGENSATZ} % konnte nicht gesetzt werden (${msg(err)}).`;
+  }
+}
+
 export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu: boolean, fetchFn: FetchFn = fetch, now: Date = new Date()): Promise<SendeErgebnis> {
   const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
@@ -461,6 +475,8 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
         hinweis = `Eingestellt, aber die Verknüpfung mit dem alten Artikel ist fehlgeschlagen (${msg(err)}). Bitte melden.`;
       }
     }
+    const satz = await setzeNeuSatz(prisma, r.itemId, e.titel, fetchFn);
+    hinweis = `${hinweis ? `${hinweis} ` : ""}${satz}`;
     return { ok: true, itemId: r.itemId, meldung: hinweis };
   } catch (err) {
     await prisma.einstellEntwurf.update({ where: { id }, data: { status: "fehler", fehler: msg(err), pruefStand: null } });
