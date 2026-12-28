@@ -307,6 +307,10 @@ Chris, 28.12.: Wiedersehen mit dem alten Klub ja, im Streit gegangen = besonders
 
 Heimkehr zum Herzensklub, Treue und Wanderlust. Regeltext in `docs/regeln/herz.md`.
 
+## Teil `spieler-tisch` (28.12.)
+
+Verlängern über mehrere Runden. Bisher nur der Rechenkern, Regeltext in `docs/regeln/spieler-tisch.md`.
+
 ## Teil `gespraech-zwei` (Lebendige Welt Schritt 5 „Das Gespräch“, 28.12., Rechnung)
 
 Code: `lib/morale/beschwerde-vergleich.ts` (wer), `lib/ereignisse/katalog-beschwerde.ts` (Brief S91), `lib/morale/beschwerde.ts` (Folgen). Aus per `OLY_MENSCHEN_AUS=gespraech-zwei`. Steht in der Nachrüst-Liste, startet ohne Vorgeschichte. Alle Zahlen sind ungemessene Vorschläge.

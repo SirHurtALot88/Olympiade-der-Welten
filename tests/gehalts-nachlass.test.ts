@@ -101,6 +101,17 @@ describe("Gehaltsnachlass in der Verhandlung", () => {
     expect(ki.demandBreakdown.some((z) => z.key === "gehalts_nachlass")).toBe(true);
   });
 
+  it("KI-Abschluss: ein Star ueber 2 Saisons bekommt keinen Nachlass auf die Forderung, bis 2 Saisons schon", () => {
+    const star = { mindest: 1, wunsch: 4, hoechst: 5, festigkeit: 0.5, haltung: "offen" as never, star: true };
+    const ki = { ...ruf, alsForderung: true };
+    for (const contractLength of [2, 3, 4]) {
+      const ohne = buildContractNegotiationPreview({ ...eingabe, contractLength, laufzeitFenster: star });
+      const mit = buildContractNegotiationPreview({ ...eingabe, contractLength, laufzeitFenster: star, gehaltsNachlass: ki });
+      if (contractLength <= 2) expect(mit.expectedSalary!).toBeLessThan(ohne.expectedSalary!);
+      else expect(mit.expectedSalary).toBe(ohne.expectedSalary);
+    }
+  });
+
   it("die Schmerzgrenze bleibt der Boden", () => {
     const ohne = buildContractNegotiationPreview(eingabe);
     const gehalt = ohne.expectedSalary! * 0.95;
