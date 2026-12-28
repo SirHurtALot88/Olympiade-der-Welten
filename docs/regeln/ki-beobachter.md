@@ -48,6 +48,6 @@ Ausstiegsklausel; liegt er dann nicht über dem letzten Gebot, gibt der Klub auf
 
 ## Offen
 
-- Teil b aus dem Bauplan (der umworbene Spieler reagiert: Stimmung, Vertragsforderung) ist nicht gebaut.
+- Teil b: der umworbene Spieler reagiert beim Nachlegen (`ki-marktrunden.md`); eine höhere Vertragsforderung bringt er nicht mit.
 - Andere Klubs, die vom Gebot hören und eine Stufe aufrücken, gehören zur Interesse-Liste und sind nicht Teil dieses Pakets.
-- Für die Marktrunden (K4): `kiMarktRunde` ruft je Runde `fuehreKiNachfassenAus` auf; der Aufruf ist idempotent, jede Absage wird nur einmal entschieden.
+- Die Marktrunden (`ki-marktrunden.md`) rufen je Runde `fuehreKiNachfassenAus` auf; der Aufruf ist idempotent, jede Absage wird nur einmal entschieden.

@@ -1116,6 +1116,7 @@
           ds.gi=r*N+t;
           const res=scDsDurchgang(ds,t);
           scDsKosten(ds,0,t,res); scDsKosten(ds,1,t,res);
+          scDsFrust(ds,t);   // Frust (20-09), ohne die Regel ein Nichts
           if(akt[0]&&akt[1]){
             const e2=[0,1].map(s=>rollen[s].filter(x=>x.rolle==="ensemble").reduce((q,x)=>q+(showcaseEnsembleStaerke(x.u)-0.5)*(1-Math.min(1,res.weg.get(x.u)||0)),0)/Math.max(1,seiten[s].length-1));
             tl=Math.max(-D.ensGrenze,Math.min(D.ensGrenze,D.ensSkala*(e2[0]-e2[1])));

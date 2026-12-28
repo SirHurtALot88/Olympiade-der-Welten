@@ -362,6 +362,20 @@ describe("T32 Aneinandergeraten", () => {
     }
   });
 
+  it("ein Ausraster am letzten Spieltag ist der Anlass und kommt sicher", () => {
+    const basis = gs({ verloren: undefined, zusammen: [] });
+    const streit = { seasonId: "s1", matchdayId: "md-3", disciplineId: "sprint", teamId: "M", akteurId: "p3", zielId: "p2", art: "angebruellt" as const, moralAkteur: 0, moralZiel: -2 };
+    const laut = { ...basis, seasonState: { ...basis.seasonState, frustBuch: [streit] } };
+    const [p2, p3] = ["p2", "p3"].map((id) => kader(laut, "M").find((p) => p.id === id)!);
+    expect(heisserMoment(laut, "M", p2!, p3!, 4)).toEqual({ art: "ausraster", wer: "p3", disziplin: "sprint" });
+    const e = brief(stelleBriefZu(laut, ctx(laut), "T32", "kabine", team(laut, "M"))!);
+    expect(e.spielerId).toBe("p3");
+    expect(e.partnerId).toBe("p2");
+    // Aufgerichtet ist kein Krach.
+    const nett = { ...basis, seasonState: { ...basis.seasonState, frustBuch: [{ ...streit, art: "aufgerichtet" as const }] } };
+    expect(heisserMoment(nett, "M", p2!, p3!, 4)).toBeNull();
+  });
+
   it("beim Zustellen ist schon etwas passiert, und jede Antwort wird gebucht", () => {
     const zugestellt = krach(gs());
     const e = brief(zugestellt);

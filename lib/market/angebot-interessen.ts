@@ -12,6 +12,7 @@
  * Wirkung auf den Preis: `verkaeuferPreis` (angebot-preis.ts) reicht `nachfrage` und `wechselwunsch` an den Richtpreis der Abloese weiter (dort gelten Untergrenze und Deckel), Wunsch, Schmerzgrenze und
  * Gegenangebot rechnen dann wie immer vom neuen Richtpreis aus. Die Faktoren stehen NIE in der Verkaufs-Ansicht der eigenen Spieler (kein Kaeufer), nur im Kaufangebot.
  */
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { pronomen, type Pronomen } from "@/lib/text/pronomen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { angebotLebt } from "@/lib/market/angebot-lesen";
@@ -118,7 +119,8 @@ function beziehung(verkaeuferTeamId: string, kaeuferTeamId: string): number | nu
 /** Wechselwunsch des Spielers aus der Moral (nur wenn er im Kader des Verkaeufers steht); Fehler in der Moralrechnung zaehlen als „keiner“. */
 function wechselDesSpielers(gameState: GameState, verkaeuferTeamId: string, playerId: string): "keiner" | "unzufrieden" | "willWeg" | "ehrgeiz" {
   try {
-    const intent = assessPlayerMorale({ gameState, playerId, teamId: verkaeuferTeamId })?.contractIntent;
+    // Im Rechen-Merker einmal je Stand: jeder bietende Klub fragt nach demselben Spieler.
+    const intent = gemerktJe("wechsel-absicht", gameState, `${verkaeuferTeamId}:${playerId}`, () => assessPlayerMorale({ gameState, playerId, teamId: verkaeuferTeamId })?.contractIntent);
     if (intent === "refuses_extension") return "willWeg";
     if (intent === "considering_exit") return "unzufrieden";
   } catch {

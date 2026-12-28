@@ -48,6 +48,7 @@ import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
 import { ereignisMoralPunkte, wortbruchMoralPunkte } from "@/lib/ereignisse/buch";
 import { abschiedsZeile, freundschaftStandZeilen } from "@/lib/morale/freundschaft-moral";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { frustMoralPunkte } from "@/lib/morale/frust";
 import { WECHSEL_AM_TISCH_TEIL, wechselAufschlag, wechselwunschAktiv, wunschBehoben } from "@/lib/morale/moral-verhalten";
 import { derbyMoralPunkte } from "@/lib/rivalries/derby";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
@@ -753,7 +754,7 @@ export function getMoraleRankThresholds(rankSpace: number) {
 }
 
 /** Verblassende Punkte, die nach der Mischung oben drauf kommen (gemeinsam in `ereignisPunkte`), je mit eigenem Grund. */
-function nachhallGruende(briefe: number, derby: number, wortbruch = 0, ansprache: PlayerMoraleReason | null = null): PlayerMoraleReason[] {
+function nachhallGruende(briefe: number, derby: number, frust: { punkte: number; allein: number }, wortbruch = 0, ansprache: PlayerMoraleReason | null = null): PlayerMoraleReason[] {
   const gruende: PlayerMoraleReason[] = [];
   // A7: Wortbruch und Ansprache werden beim Namen genannt. Die Summe (`ereignisPunkte`) bleibt, nur die Zeilen sind getrennt.
   const rest = roundValue(briefe - wortbruch, 1);
@@ -761,6 +762,8 @@ function nachhallGruende(briefe: number, derby: number, wortbruch = 0, ansprache
   if (rest) gruende.push({ reasonId: "ereignis", label: "Ereignis-Briefe", valueDelta: rest, source: "ereignisse" });
   if (ansprache) gruende.push(ansprache);
   if (derby) gruende.push({ reasonId: "derby", label: "Derby", valueDelta: roundValue(derby, 1), source: "derby" });
+  if (frust.allein) gruende.push({ reasonId: "frust-allein", label: "Muss alles allein machen", valueDelta: roundValue(frust.allein, 1), source: "frust" });
+  if (frust.punkte) gruende.push({ reasonId: "frust-team", label: frust.punkte < 0 ? "Streit im eigenen Team" : "Vom Mitspieler aufgebaut", valueDelta: roundValue(frust.punkte, 1), source: "frust" });
   return gruende;
 }
 
@@ -792,10 +795,11 @@ type MoralAufschlaege = { gruende: PlayerMoraleReason[]; ereignisPunkte: number;
 function moralAufschlaege(gameState: GameState, playerId: string, teamId: string): MoralAufschlaege {
   const briefPunkte = ereignisMoralPunkte(gameState, playerId);
   const derbyPunkte = derbyMoralPunkte(gameState, teamId);
+  const frust = frustMoralPunkte(gameState, playerId);
   const abschied = abschiedsZeile(gameState, playerId, teamId);
   return {
-    gruende: [...(abschied ? [abschied] : []), ...nachhallGruende(briefPunkte, derbyPunkte, wortbruchMoralPunkte(gameState, playerId), anspracheGrund(gameState, playerId, teamId))],
-    ereignisPunkte: roundValue(briefPunkte + derbyPunkte, 1),
+    gruende: [...(abschied ? [abschied] : []), ...nachhallGruende(briefPunkte, derbyPunkte, frust, wortbruchMoralPunkte(gameState, playerId), anspracheGrund(gameState, playerId, teamId))],
+    ereignisPunkte: roundValue(briefPunkte + derbyPunkte + frust.punkte + frust.allein, 1),
     abschiedPunkte: abschied?.valueDelta ?? 0,
   };
 }

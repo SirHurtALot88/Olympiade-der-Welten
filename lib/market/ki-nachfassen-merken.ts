@@ -22,7 +22,11 @@ export const ABSAGE_NICHT_ZU_HABEN: ReadonlySet<string | null> = new Set(["nicht
 export function saisonAbschnitt(gameState: GameState): string {
   const mitte = mittelSpieltagNummer(gameState);
   const teil = isSeasonEndPhase(gameState.gamePhase ?? "season_active") ? 3 : mitte != null && (gameState.season.currentMatchday ?? 1) > mitte ? 2 : 1;
-  return `${gameState.season.id}:${teil}`;
+  // MARKTRUNDEN (K4): in der Marktwoche zählt jede Runde als eigener Abschnitt, damit „später“ schon die nächste Runde ist.
+  const kalender = gameState.seasonState.kalender;
+  // `marktRunde` steht nur während der Marktwoche im Kalender (das Schließen der Woche entfernt sie).
+  const runde = teil === 1 && kalender?.seasonId === gameState.season.id ? kalender.marktRunde : null;
+  return `${gameState.season.id}:${teil}${runde ? `:r${runde.runde}` : ""}`;
 }
 
 function istAbsage(gameState: GameState, a: AngebotVorgangRecord): boolean {

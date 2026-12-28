@@ -7,7 +7,9 @@ import { bucheKlubTaten, type KlubTatEintrag } from "@/lib/klub/klub-beziehung";
 import { merkeKlubZahlung } from "@/lib/finance/klub-zahlungen";
 import { berichtSchluessel, gespraechsGeldBisher, gespraechsGeldSchluessel, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
 import { bucheKredit, sageStundungZu, stundungMoeglich } from "@/lib/klub/klub-kredit";
-import { gespraechsWoche, klubHandelVon, mitHandel, postenText, saisonNr, teamName } from "@/lib/klub/klub-handel-lesen";
+import { gespraechsWoche, klubHandelVon, kuerzeVerlauf, mitHandel, postenText, saisonNr, spielerName, teamName } from "@/lib/klub/klub-handel-lesen";
+import { spielSperre } from "@/lib/klub/klub-spiel";
+import { fuehreLeiheAus, leiheAusPosten, pruefeLeihe } from "@/lib/leihe/leihe";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { schreibeScoutEintraege, scoutEintraege, scoutTag } from "@/lib/scouting/scout-kraft";
 import { scoutSichtStempel } from "@/lib/scouting/scout-wissen";
@@ -43,11 +45,11 @@ function bisSaisonFuer(gameState: GameState, art: KlubAbmachung["art"]): number 
 }
 
 /** `gebe` legt `ich` hin, `bekomme` legt `gegen` hin. Der Vorschlag ist geprüft und angenommen. */
-export function schliesseAb(gameState: GameState, ich: string, gegen: string, gebe: GespraechPosten[], bekomme: GespraechPosten[]): GameState {
+export function schliesseAb(gameState: GameState, ich: string, gegen: string, gebe: GespraechPosten[], bekomme: GespraechPosten[], opt: { ohneTaten?: boolean } = {}): GameState {
   let stand = gameState;
   const saison = saisonNr(stand);
   const woche = gespraechsWoche(stand);
-  const nummer = klubHandelVon(stand).verlauf.length + 1;
+  const nummer = Math.max(klubHandelVon(stand).laufNr ?? 0, klubHandelVon(stand).verlauf.length) + 1;
   const id = (art: string, i: number) => `${art}-${stand.season.id}-${nummer}-${i}`;
   const vorher = (stand.seasonState.angebote ?? []).map((a) => a.id);
   const abmachungen: KlubAbmachung[] = [];
@@ -63,6 +65,14 @@ export function schliesseAb(gameState: GameState, ich: string, gegen: string, ge
       const gebucht = bucheKredit(stand, { geber: von, nehmer: an, betrag: p.betrag, laufzeit: p.laufzeit, zugaben, zugesagterZins: p.zins });
       if (!gebucht) return gameState;
       stand = gebucht;
+    } else if (p.art === "leihe") {
+      const b = leiheAusPosten(von, an, p);
+      if (pruefeLeihe(stand, b)) return gameState;
+      stand = fuehreLeiheAus(stand, b);
+    } else if (p.art === "freundschaftsspiel") {
+      if (spielSperre(stand, von, an)) return gameState;
+      const h = klubHandelVon(stand);
+      stand = mitHandel(stand, { ...h, spiele: [...(h.spiele ?? []), { id: id("spiel", 0), seasonId: stand.season.id, a: von, b: an, status: "vereinbart" }] });
     } else if (p.art === "stundung") {
       if (!stundungMoeglich(stand, p.loanId, von, an)) return gameState;
       stand = sageStundungZu(stand, p.loanId);
@@ -118,7 +128,17 @@ export function schliesseAb(gameState: GameState, ich: string, gegen: string, ge
     stand = { ...stand, teams: stand.teams.map((t) => (t.teamId === ich ? { ...t, cash: Math.round((t.cash - geld) * 100) / 100 } : t.teamId === gegen ? { ...t, cash: Math.round((t.cash + geld) * 100) / 100 } : t)) };
   }
   const titel = (liste: GespraechPosten[]) => (liste.length ? liste.map((p) => postenText(stand, p).titel).join(", ") : "Zins und Raten");
-  const satz = `${teamName(stand, ich)} gibt ${titel(gebe)}; ${teamName(stand, gegen)} gibt ${titel(bekomme)}.`;
+  // Leihe und Freundschaftsspiel sind je eine einzelne Zeile: ein Satz ohne Gegenseite.
+  const allein = [...gebe, ...bekomme].find((p) => p.art === "leihe" || p.art === "freundschaftsspiel");
+  const [verleiher, ausleiher] = gebe.includes(allein!) ? [ich, gegen] : [gegen, ich];
+  const satz =
+    allein?.art === "leihe"
+      ? `${teamName(stand, verleiher)} verleiht ${spielerName(stand, allein.playerId)} an ${teamName(stand, ausleiher)}.`
+      : allein
+        ? `${teamName(stand, ich)} und ${teamName(stand, gegen)} spielen vor der Saison ein Freundschaftsspiel.`
+        : !gebe.length && bekomme.length === 1 && bekomme[0]!.art === "nicht_abwerben"
+          ? `${teamName(stand, ich)} und ${teamName(stand, gegen)} werben diese Saison nicht beim anderen ab.`
+        : `${teamName(stand, ich)} gibt ${titel(gebe)}; ${teamName(stand, gegen)} gibt ${titel(bekomme)}.`;
   const handel = klubHandelVon(stand);
   stand = mitHandel(stand, {
     ...handel,
@@ -127,12 +147,14 @@ export function schliesseAb(gameState: GameState, ich: string, gegen: string, ge
     berichte: [...new Set(berichte)],
     ...(gespraechsGeld ? { gespraechsGeld } : {}),
     gespraeche: { ...handel.gespraeche, [`${ich}>${gegen}`]: { woche, punkte: handel.gespraeche[`${ich}>${gegen}`]?.punkte ?? 5, zu: "einig" } },
-    verlauf: [...handel.verlauf, { id: id("handschlag", 0), seasonNr: saison, woche, a: ich, b: gegen, satz }].slice(-60),
+    laufNr: nummer,
+    verlauf: kuerzeVerlauf(stand, [...handel.verlauf, { id: id("handschlag", 0), seasonNr: saison, woche, a: ich, b: gegen, satz }]),
   });
   const schluessel = id("handschlag", 0);
   // Gutes Geschäft zählt wie ein Wechsel nach seiner Größe (Kleinstgeschäfte kaum): Geld plus 5 C je Abmachung, sonst kauft man sich mit Kleinkram Freundschaft.
   const betrag = Math.abs(geld) + 5 * abmachungen.length;
   taten.push({ id: `gespraech:${schluessel}:g`, tat: "handschlag", werTeamId: gegen, gegenTeamId: ich, betrag });
   taten.push({ id: `gespraech:${schluessel}:i`, tat: "handschlag", werTeamId: ich, gegenTeamId: gegen, betrag });
-  return bucheKlubTaten(stand, taten);
+  // Eine Leihe oder ein Spiel allein ist kein „Geschäft per Handschlag“: sonst machte man sich damit billig Freunde.
+  return opt.ohneTaten || allein ? stand : bucheKlubTaten(stand, taten);
 }

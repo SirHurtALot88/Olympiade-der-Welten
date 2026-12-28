@@ -22,7 +22,7 @@ Chris, 27.12.: „wir haben hier ja einen Dirty Sport und dementsprechend muss e
 - **Platz ums Duell** (4 m, je Disziplin `buehneM`): dort beginnt nichts Neues, was nebenan läuft, endet sofort, wer da steht, geht zur Seite (Wunsch `abstand`) und schaut zu. Wer an seiner Sache arbeitet (`bleibt(u)` → `true`, z. B. der Rätsler in I-Spy), muss nicht weichen und verliert keinen Zug; Neues anfangen darf er dort trotzdem nicht.
 - Prügeln gibt nie Punkte.
 - **Eigener Mann als Ziel:** Standard zu. Nur mit `erlaubt("eigener",a,b) === true` und ab 70 Frust; nie Duell, Stoß von hinten oder Trick, höchstens eine Ermahnung, die anderen gehen nur dazwischen.
-- **Frust je Spieler** (getrennt von der Spannung je Paar): wächst durch `dsFrustMelde(d,u,menge,grund,wegen)`, schneller bei Reizbaren (Ehrgeiz, Disziplin, Nerven, Aggressivität), kühlt ab. Reaktion nach Charakter: Vulkan, Antreiber, Stiller, dazwischen. Stufen 1 Abwinken, 2 Ausbruch, 3 Alleingang, 4 Aufgeben (nur im letzten Fünftel, `spielAnteil`); ab Stufe 2 höchstens einmal je Team und nie während eines Duells. **Bisher nur mitgeschrieben** (`d.ausbrueche`, Ereignis `ausbruch`), ohne Bild und Wirkung.
+- **Frust je Spieler** (getrennt von der Spannung je Paar): wächst durch `dsFrustMelde(d,u,menge,grund,wegen)`, schneller bei Reizbaren (Ehrgeiz, Disziplin, Nerven, Aggressivität), kühlt ab. Reaktion nach Charakter: Vulkan, Antreiber, Stiller, dazwischen. Stufen 1 Abwinken, 2 Ausbruch, 3 Alleingang, 4 Aufgeben (nur im letzten Fünftel, `spielAnteil`); ab Stufe 2 höchstens einmal je Team und nie während eines Duells. Ohne den Stempel `frust` wird er nur mitgeschrieben; mit ihm s. Abschnitt „Frust und Streit im eigenen Team“.
 
 ## Eine Disziplin anschließen: die sechs Fragen
 
@@ -133,9 +133,34 @@ Läuft mit `dirtySport`, nie im Shootout; ohne Umschlag bitgleich.
 - **Bild** (`61-32`): Gegenüberstehen quer zum Bild, Unbeteiligte blass, Schläger weg bei Rangelei und Duell, Duell-Tafel mit Kamera nah, der Balken des Verlierers ist erst beim letzten Schlag leer, dann fällt er. Kamera nah an den Beteiligten, Texte in dunklen Kästen, Bestrafte laufen zügig zur Bank. Kurz vor der Pause beginnt keine neue Szene.
 - Sonden `__arena.hockeyDirtySport(an, werte)` und `hockeyDirtySportStand()`.
 
+## Frust und Streit im eigenen Team (27.12., `arena-engine/20-09`)
+
+Chris, 27.12.: „wenn jemand gut spielt, aber der Rest vom Team nicht und man denkt, boah, ich könnte das hier gewinnen, aber wegen euch …“.
+Stempel `formatByDisciplineId.frust="neu"` (Menschen-Teil `frust`, nur neue Spiele, Rückweg `OLY_MENSCHEN_AUS=frust`). Ohne ihn ist alles bitgleich.
+Zahlen stehen in `DSF` und sind **unerprobte Startwerte**. Angeschlossen: I-Spy, Showcase, Hockey.
+
+- **Auslöser** (Frust wächst im Kern, Stufe und Reaktion wie oben):
+  - **Allein gelassen:** einer liefert ≥125 % seiner Erwartung, Team und Rest liegen darunter, die Seite führt nicht. Gemessen **gegen die Erwartung** (Eignung), nicht gegen den Stand, sonst rasten schwache Teams ständig aus.
+  - **Selbst schwach** (unter 40 % ab 60 % Spielzeit), **Patzer** eines Mitspielers in enger oder später Lage (je Team nur die ersten zwei), dazu die alten Gründe (Check, nicht gepfiffen, Klau, Spott, Foul).
+  - **Charakter und Lage:** Moral (Faktor 0,8 bis 1,3), Rivale als Auslöser (×1,4), Freund (×0,6); Reizbarkeit wie im Kern. Der Kapitän und Freunde gehen beruhigend dazwischen.
+- **Szenen:** Abwinken (höchstens 2 Blasen je Spiel), Anschreien mit Antwort, Eigener-Rempler (nur Ermahnung, nie Gelb), Aufbauen/Beruhigen, Solo-Wut ohne Mitspieler-Ziel, Alleingang (nur wo die Disziplin Pässe hat: Hockey spielt dann nicht mehr ab), Aufgeben. Während der großen Szene beginnt weder Duell noch zweiter Ausbruch. Beide müssen nah sein; wer hinläuft und nicht ankommt, winkt nur ab.
+- **Bild:** wie beim Duell stehen die beiden frei und zugewandt, der Rest blass, Sprüche in dunklen Kästen (I-Spy `46-16`, Hockey `61-32`, Showcase über `20-08`).
+- **Folge im Spiel:** Kosten wie jede Szene (Zeit, Zug), Verunsicherung bei schwachen Nerven. Geholte Punkte werden nie genommen. Im Showcase setzt sich keiner hin (sein Act kommt noch); in Hockey beginnt kurz vor der Sirene kein Streit, und wer auf die Strafbank muss, lässt es.
+- **Folge danach:** Begegnungen `angebruellt`, `eigenrempler`, `aufgerichtet` → Beziehung (`lib/beziehungen/begegnungen.ts`); Moral verblassend über 4 Spieltage (`lib/morale/frust.ts`, `seasonState.frustBuch`); Kabinen-Brief T32 beim Ausraster des letzten Spieltags (außer es gab in der Halbserie schon einen Krach oder einer der beiden fällt aus); Zeitung bei einem Eigener-Rempler.
+- **Häufigkeit** je Disziplin über `c.frustFaktor` und `c.ausbruchChance` (Chance, dass Stufe 2/3 wirklich losgeht). Gemessen 27.12. (96 Spiele, 8 Kader, 6 gegen 6): Ausraster (Anschreien, Rempler, Alleingang, Solo-Wut) Hockey rund 0,25, I-Spy 0,35, Showcase 0,3 je Spiel; Aufgeben bisher nicht.
+- **Ohne die Regel:** 3 × 48 Spiele bitgleich, Fingerabdruck gleich Soll.
+
+### Neue Disziplin anschließen (z. B. Wettessen)
+
+1. `dsFigur(d,u,{…,eig})` mit der erwarteten Stärke je Spieler und `seite` 0/1; im Stecker `c`: `frustFaktor`, `ausbruchChance`, `alleingang:false` ohne Pässe.
+2. Jeden Takt oder Durchgang `dsLage(d,dt,{anteil, stand:[s0,s1], leistung:(u)=>…|null})`; bei verbockter entscheidender Aktion `dsPatzer(d,u,{eng,spaet})`.
+3. Ziel eines kommenden Streits hält an (`dsErwartet(d,u)`), aufgegebene Spieler gelten als raus (`dsAufgegeben`), der Alleingänger passt nicht mehr (`dsAlleingang`).
+4. Im Bild die Szenen `DS_FRUST_SZENEN` mitzeichnen und die Kamera wie beim Duell auf das Paar (`dsImMittelpunkt(d)`).
+5. Nach dem Spiel liefert `dsNachlese()` die `begegnungen` (Einbau `90-03`, `dsNachleseNeu()` vor dem Bau).
+
 ## Noch nicht gebaut
 
-Buchung der Beziehungen aus den Ereignissen, Bilder und Folgen der Ausbrüche, Hass-Prügelei statt Disziplin, Gangart, Bewertung der verhinderten Leistung im `wert` einer Disziplin, Bestechung, Sperre im Spielstand, Folgen bei Fans und Vorstand.
+Buchung der Beziehungen aus den Dirty-Sport-Ereignissen (die Frust-Begegnungen werden gebucht), Hass-Prügelei statt Disziplin, Gangart, Bewertung der verhinderten Leistung im `wert` einer Disziplin, Bestechung, Sperre im Spielstand, Folgen bei Fans und Vorstand.
 
 ## Offene Punkte
 

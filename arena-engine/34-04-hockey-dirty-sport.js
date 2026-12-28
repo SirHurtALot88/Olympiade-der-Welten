@@ -19,7 +19,9 @@
     duelleJeSpiel:1,
     checkAntwort:0.55, checkAntwortFoul:0.8, sternAufschlag:0.25,   // Anlass nach einem Check: wie oft einer losgeht
     abstandM:1.4, duellAbstandM:2.2, bankTempo:2.4, schutzM:1.1, tempo:1.1,
-    wiederholung:Object.freeze([1,0.7,0.5])
+    wiederholung:Object.freeze([1,0.7,0.5]),
+    frustFaktor:0.9, ausbruchChance:0.85,       // wie leicht hier der Kragen platzt (Haeufigkeit gemessen, docs/regeln/dirty-sport.md)
+    patzerFensterS:5        // Frust: faellt das Gegentor so kurz nach seinem Puckverlust, war es sein Patzer
   });
   let hkDs=null, HK_DS_EXPLIZIT=null, HK_DS_PROBE=null;
   const HK_DS_BONUS=new WeakMap();   // Figur -> Impact aus Verhindertem (nichts an den Spielerobjekten)
@@ -30,6 +32,7 @@
   // Meter auf dem Eis (60 x 26 m zwischen den Banden, wie in der Iso-Ansicht 61-32)
   const hkDsMass=()=>{ const k=RINK(); return {mx:60/(k.r-k.l), my:26/(k.u-k.o)}; };
   const hkDsImKasten=(u)=>u.strafeBis>fsT;
+  const hkDsAllein=(u)=>hkDsLaeuft()&&dsAlleingang(hkDs.d,u);   // Frust: er gibt nicht mehr ab
   function hkDsGebunden(u){
     if(!hkDsLaeuft())return false;
     const d=hkDs.d;
@@ -38,7 +41,7 @@
 
   function hkDsStart(){
     const W=hkDsWerte(), M=hkDsMass(), liste=FSTEAM[0].concat(FSTEAM[1]);
-    const S={live:fsLive, W, liste, name:new Map(), verbucht:0, paar:new Map(), letzteSzene:-1e9, letztesDuell:-1e9, log:[], eigMittel:liste.reduce((a,u)=>a+(u.eig||0),0)/Math.max(1,liste.length)};
+    const S={live:fsLive, W, liste, name:new Map(), verbucht:0, verl:new Map(), letzterVerlust:[null,null], tore:[fsPunkte[0],fsPunkte[1]], lageUhr:0, paar:new Map(), letzteSzene:-1e9, letztesDuell:-1e9, log:[], eigMittel:liste.reduce((a,u)=>a+(u.eig||0),0)/Math.max(1,liste.length)};
     const ort=(u)=>({x:u.x*M.mx, y:u.y*M.my});
     const feld=(u)=>!hkDsImKasten(u)&&!stehtImTor(u);
     const c={
@@ -58,10 +61,12 @@
       },
       // Der Sport selbst wird nie gepfiffen, der Stoss in den Ruecken schon.
       foul:(art,a,b,{dreckig})=>art==="nachtreten"?"krass":art==="tackling"&&dreckig?"dreckig":null,
-      duellKarten:"beide",
+      duellKarten:"beide", frustFaktor:W.frustFaktor, ausbruchChance:W.ausbruchChance,
       haeufigkeit:W.haeufigkeit, rangeleiAb:W.rangeleiAb, duellAb:W.duellAb, duellLust:W.duellLust, schutzFrueh:W.schutzFrueh, dauer:W.dauer, buehneM:3,
       bleibt:(u)=>stehtImTor(u)||u.hatBall,
       vomPlatz:(u)=>hkDsImKasten(u),
+      // Kurz vor der Sirene kein Streit mehr: die Pause schnitte ihn ab.
+      streitOk:()=>{ const periode=(spieldauerVon("hockey")||240)/3; return periode-(fsT%periode)>=5; },
       spielAnteil:()=>fsT/(spieldauerVon("hockey")||240),
       strafeS:(k)=>k==="platzverweis"?Math.max(0,(spieldauerVon("hockey")||240)-fsT)*S.W.zuschauer:HK_STRAFE_DAUER*S.W.zuschauer,
       schiri:(v)=>{
@@ -93,10 +98,33 @@
     HK_DS_BONUS.set(u,hkDsBonus(u)+sek/S.W.zuschauer*rate*((opfer.eig||S.eigMittel)/(S.eigMittel||1))*F[Math.min(F.length-1,n)]);
   }
 
+  // FRUST (20-09): wer liefert gegen die Erwartung, und wer hat das Gegentor auf dem Schlaeger gehabt. Nur gelesen, kein Zufall.
+  function hkDsFrust(S,dt){
+    const d=S.d, dauer=spieldauerVon("hockey")||240;
+    if(!d.frustAn)return;
+    for(const u of S.liste){
+      const v=u.verluste||0;
+      if(v>(S.verl.get(u)||0))S.letzterVerlust[u.side]={u, t:fsT};
+      S.verl.set(u,v);
+    }
+    for(const s of [0,1]){
+      const gegen=1-s;
+      if(fsPunkte[gegen]<=S.tore[gegen])continue;
+      const x=S.letzterVerlust[s];
+      if(x&&fsT-x.t<=S.W.patzerFensterS)dsPatzer(d,x.u,{eng:Math.abs(fsPunkte[0]-fsPunkte[1])<=1, spaet:fsT/dauer>=DSF.patzer.ab});
+      S.letzterVerlust[s]=null;
+    }
+    S.tore=[fsPunkte[0],fsPunkte[1]];
+    S.lageUhr+=dt;
+    if(S.lageUhr<1)return;
+    dsLage(d,S.lageUhr,{anteil:fsT/dauer, stand:[fsPunkte[0],fsPunkte[1]], leistung:(u)=>u.torwart?null:feldspielWertHockeyOhneStreit(u)});
+    S.lageUhr=0;
+  }
   // EIN TAKT (aus stepFeldspielLive): die Uhr des Kerns, dann die Folgen fuer Puck und Wertung.
   function hkDsTakt(dt){
     if(!hkDsLaeuft())hkDs=hkDsStart();
     const S=hkDs, d=S.d;
+    hkDsFrust(S,dt*S.W.zuschauer);
     dsTakt(d,dt*S.W.zuschauer);
     if(d.szenen.length)S.letzteSzene=d.t;
     for(;S.verbucht<d.verhindert.length;S.verbucht++){
@@ -164,6 +192,8 @@
     }
     if(dsBenommen(d,u)>0)return {x:u.x, y:u.y, tempo:0};
     if(u.hatBall)return null;
+    // Ein eigener Mann kommt wuetend (oder beruhigend) an: er bleibt stehen und hoert es sich an.
+    if(dsErwartet(d,u))return {x:u.x, y:u.y, tempo:0};
     const w=dsWunsch(d,u);
     if(!w)return null;
     if(w.art==="schutz"){

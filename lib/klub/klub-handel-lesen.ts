@@ -37,8 +37,15 @@ export const wochenNr = (woche: string) => Number(woche.split("|")[1] ?? 0);
  * liegen bleiben, bis sich Stimmung und Leitzins geändert haben.
  */
 export function geldAnrufVerfallen(gameState: GameState, a: Pick<KlubAnruf, "seasonNr" | "woche" | "gebe" | "bekomme">): boolean {
-  if (![...a.gebe, ...a.bekomme].some((p) => p.art === "kredit" || p.art === "stundung")) return false;
+  if (![...a.gebe, ...a.bekomme].some((p) => p.art === "kredit" || p.art === "stundung" || p.art === "leihe" || p.art === "freundschaftsspiel")) return false;
   return a.seasonNr !== saisonNr(gameState) || wochenNr(gespraechsWoche(gameState)) - wochenNr(a.woche) >= KLUB_ANRUF.giltWochen;
+}
+
+/** Der Verlauf bleibt kurz; was nur KI-Klubs angeht, verdrängt nie die Einträge der Menschen. */
+export function kuerzeVerlauf(gameState: GameState, verlauf: KlubHandel["verlauf"]): KlubHandel["verlauf"] {
+  const nurKi = (v: KlubHandel["verlauf"][number]) => istKiTeam(gameState, v.a) && istKiTeam(gameState, v.b);
+  const behalten = new Set([...verlauf.filter((v) => !nurKi(v)).slice(-60), ...verlauf.filter(nurKi).slice(-20)]);
+  return verlauf.filter((v) => behalten.has(v));
 }
 
 export function teamName(gameState: GameState, teamId: string): string {
@@ -161,6 +168,10 @@ export function postenText(gameState: GameState, posten: GespraechPosten): { tit
       };
     case "stundung":
       return { titel: "Eine Rate später", unter: "die nächste Rate fällt aus und kommt ans Ende" };
+    case "leihe":
+      return { titel: `Leihe: ${spielerName(gameState, posten.playerId)}`, unter: `${posten.dauer === "winter" ? "bis zum Winter" : "bis Saisonende"}, ${Math.round(posten.gehaltsAnteil * 100)} % Gehalt beim Ausleiher` };
+    case "freundschaftsspiel":
+      return { titel: "Freundschaftsspiel", unter: "vor der Saison, mit der zweiten Reihe" };
     case "einloesen":
       return { titel: "Gefallen einlösen", unter: klubHandelVon(gameState).gefallen.find((g) => g.id === posten.gefallenId)?.groesse === "gross" ? "eine Abmachung ohne Gegenleistung" : "ein Bericht ohne Gegenleistung" };
   }

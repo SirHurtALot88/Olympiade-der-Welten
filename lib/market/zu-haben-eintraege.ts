@@ -35,11 +35,16 @@ const DISZIPLINEN = [...officialDisciplineWeightOrder] as string[];
 /** So viele der besten Kandidaten bekommen vorab ihr gebuchtes Wunschgehalt. */
 export const ZU_HABEN_GEHALT_FUER = 60;
 
+/** Ab diesem Anteil unter dem Preis der Vorrunde zeigt die Karte „Preis gefallen“. */
+const PREIS_GEFALLEN_AB = 0.05;
+
 export type ZuHabenEintrag = {
   item: TransfermarktFreeAgentItem;
   klubId: string;
   klub: string;
   preis: number;
+  /** Was der Klub eine Marktrunde vorher wollte; `null`, wenn der Preis nicht gefallen ist. */
+  preisVorher: number | null;
   /** Handgeld obendrauf, wie der Kauf es rechnet (0 bei Spielern unserer Klubs). */
   handgeld: number;
   /** Warum Ablöse, Handgeld oder Gehalt nicht gehen; `null`, wenn der Kauf geht. */
@@ -186,13 +191,16 @@ export function zuHabenEintraege(
     const info = k.item.transferliste!;
     const liste = grundVon.get(`${info.teamId}|${w.playerId}`);
     const kader = gameState.rosters.filter((r) => r.teamId === info.teamId);
-    const sinkt = liste?.grund === "geld" && winterWoche > 1;
+    // Erst ein spürbarer Nachlass ist eine Meldung wert („vorher 13,0 C“ bei 12,9 C wirkt wie ein Witz).
+    const preisVorher = info.nimmtAbVorher != null && (info.nimmtAbVorher - w.preis) / info.nimmtAbVorher >= PREIS_GEFALLEN_AB ? info.nimmtAbVorher : null;
+    const sinkt = liste?.grund === "geld" && (winterWoche > 1 || preisVorher != null);
     const offen = meine.get(w.playerId);
     return {
       item: k.item,
       klubId: info.teamId,
       klub: info.teamName,
       preis: w.preis,
+      preisVorher,
       handgeld: k.handgeld,
       sperre: k.sperre,
       fehlt: Math.max(0, Math.round((w.preis + k.handgeld - lage.frei) * 10) / 10),

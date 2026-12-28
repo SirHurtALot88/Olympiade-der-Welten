@@ -85,6 +85,7 @@ const GRUPPE_VON_ART: Record<KontoauszugArt, GuvGruppeId> = {
   gehalt_zuschuss: "gehaelter",
   vertragsende_abloese: "abloeseVerkauf",
   klubgespraech_geld: "sonstiges",
+  freundschaftsspiel: "sonstiges",
   leihe_geld: "sonstiges",
   sponsor: "sponsoren",
   gehalt_und_sponsor_saisonende: "sponsoren",

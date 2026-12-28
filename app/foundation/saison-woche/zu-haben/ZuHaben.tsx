@@ -9,10 +9,15 @@ import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import type { useZuHaben } from "@/app/foundation/saison-woche/zu-haben/use-zu-haben";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { DISZIPLIN_LABEL } from "@/lib/ausruestung/ausruestung-katalog";
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import { laufzeitAuswahlText } from "@/lib/contracts/vertragsende";
 import { naechstesKaufFenster } from "@/lib/market/kauf-zusage";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
+import { angebotBestaetigungFehlt, gespraechOffen } from "@/lib/market/abschluss-bestaetigung";
+import { angeboteDerSaison } from "@/lib/market/angebot-lesen";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { pronomen } from "@/lib/text/pronomen";
 import type { ZuHabenEintrag } from "@/lib/market/zu-haben-eintraege";
 import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
@@ -23,6 +28,18 @@ import "./zu-haben.css";
 type Stand = ReturnType<typeof useZuHaben>;
 
 const c = (wert: number) => formatTransfermarktCurrency(wert);
+
+/** Mit dem Klub einig, aber der Spieler hat noch nicht Ja gesagt. */
+function wartetAufGespraech(gameState: GameState, angebotId: string | undefined) {
+  const angebot = angeboteDerSaison(gameState).find((a) => a.id === angebotId);
+  return Boolean(angebot && angebot.status === "angenommen" && gespraechOffen(gameState, angebot));
+}
+
+/** Klub und Spieler haben Ja gesagt, nur das eigene Ja im Postfach fehlt noch: ohne es kommt er nicht. */
+function wartetAufBestaetigung(gameState: GameState, angebotId: string | undefined, teamId: string) {
+  const angebot = angeboteDerSaison(gameState).find((a) => a.id === angebotId);
+  return Boolean(angebot && angebot.status === "angenommen" && !gespraechOffen(gameState, angebot) && angebotBestaetigungFehlt(gameState, angebot).includes(teamId));
+}
 
 function bild(props: WochenSeitenProps, e: ZuHabenEintrag) {
   const spieler = props.gameState.players.find((p) => p.id === e.item.playerId);
@@ -45,7 +62,7 @@ export function ZuHabenListe({ props, stand }: { props: WochenSeitenProps; stand
                 <span>
                   <b>{e.item.name}</b>
                   <small>{e.klub}</small>
-                  <em>{e.angebot ? (e.angebot.status === "angenommen" ? "ihr seid euch einig" : "du bietest") : e.grundKurz}</em>
+                  <em>{e.angebot ? (e.angebot.status === "angenommen" ? (wartetAufGespraech(props.gameState, e.angebot.id) ? "Gespräch ist offen" : wartetAufBestaetigung(props.gameState, e.angebot.id, props.teamId) ? "bitte bestätigen" : "ihr seid euch einig") : "du bietest") : e.grundKurz}</em>
                 </span>
                 <strong className={e.wahl.bezahlbar ? "is-geht" : undefined}>{c(e.preis)}</strong>
               </button>
@@ -59,7 +76,7 @@ export function ZuHabenListe({ props, stand }: { props: WochenSeitenProps; stand
   );
 }
 
-export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: WochenSeitenProps; stand: Stand; eintrag: ZuHabenEintrag; zurueck: string }) {
+export function ZuHabenKarte({ props, stand, eintrag, zurueck, onGespraech }: { props: WochenSeitenProps; stand: Stand; eintrag: ZuHabenEintrag; zurueck: string; onGespraech?: (playerId: string) => void }) {
   const { gameState, teamId, saveId, roomContext, laden, aktionen, oeffne } = props;
   const [laeuft, setLaeuft] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -71,7 +88,9 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: Wochen
   const pr = pronomen(spieler?.gender ?? "m");
   // Wann er kommt: im offenen Fenster sofort, sonst im nächsten.
   const fenster = naechstesKaufFenster(gameState);
-  const kommtWann = isTransferBuyPhaseOpen(gameState) || !fenster ? "sofort" : fenster === "mitte" ? "zur Saisonmitte" : "zum Saisonwechsel";
+  const kommtWann = props.halt.marktRunde != null ? "am Ende dieser Runde" : isTransferBuyPhaseOpen(gameState) || !fenster ? "sofort" : fenster === "mitte" ? "zur Saisonmitte" : "zum Saisonwechsel";
+  const redenOffen = wartetAufGespraech(gameState, angebot?.id);
+  const bestaetigenOffen = wartetAufBestaetigung(gameState, angebot?.id, teamId);
   const weg = eintrag.wahl.weg;
   // Was der Standardvertrag bucht (Wechselgehalt eingerechnet): dieselbe Rechnung wie beim Kauf.
   const [standard, setStandard] = useState<{ gehalt: number; laufzeit: number } | null>(null);
@@ -132,7 +151,7 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: Wochen
     <section className="dwo-t zh-karte" data-testid="zu-haben-karte">
       <header>
         <h2>
-          {item.name} {weg ? "ist schon weg" : angebot?.status === "angenommen" ? "kommt zu dir" : "ist zu haben"}
+          {item.name} {weg ? "ist schon weg" : redenOffen ? "wartet auf dein Gespräch" : angebot?.status === "angenommen" ? "kommt zu dir" : "ist zu haben"}
         </h2>
         <button type="button" className="dwo-kn" onClick={() => stand.oeffnen(null)}>
           {zurueck}
@@ -150,13 +169,16 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: Wochen
           <p className="zh-preis">
             <small>Sie wollen</small>
             <b>{c(eintrag.preis)}</b>
+            {eintrag.preisVorher != null && !weg ? <span>Preis gefallen, vorher {c(eintrag.preisVorher)}</span> : null}
             {eintrag.handgeld > 0 ? <span>plus {c(eintrag.handgeld)} Handgeld</span> : null}
             <span>{weg ? "nicht mehr zu haben" : angebot ? `dein Gebot: ${c(angebot.betrag)}` : eintrag.fehlt > 0 ? `dir fehlen ${c(eintrag.fehlt)}` : eintrag.wahl.bezahlbar ? "das kannst du zahlen" : "das geht gerade nicht"}</span>
           </p>
           <div className="zh-warum">
-            {klub ? <OptimizedMediaImage className="zh-logo" src={getTeamLogoBrowserUrl(klub.teamId, klub.logoPath)} alt="" fallbackLabel="" /> : null}
+            {klub || istAuslandKlubId(eintrag.klubId) ? (
+              <OptimizedMediaImage className="zh-logo" src={klub ? getTeamLogoBrowserUrl(klub.teamId, klub.logoPath) : auslandLogoUrl(eintrag.klubId)} alt="" fallbackLabel="" />
+            ) : null}
             <p>
-              <b>Warum sie {pr.ihn} abgeben:</b> {eintrag.grundLang}
+              <b>Warum {item.name} zu haben ist:</b> {eintrag.grundLang}
             </p>
           </div>
           <div className="zh-folgen">
@@ -178,17 +200,21 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: Wochen
                 {standard ? ` (Standardvertrag, ${laufzeitAuswahlText(gameState, standard.laufzeit)})` : ""}.{" "}
               </>
             ) : null}
-            {eintrag.bezahltDurch
-              ? `Gehst du bei ${eintrag.bezahltDurch} mit, reicht das Geld.`
-              : weg || angebot
-                ? ""
+            {weg || angebot
+              ? ""
+              : eintrag.bezahltDurch
+                ? `Gehst du bei ${eintrag.bezahltDurch} mit, reicht das Geld.`
                 : "Warten kann den Preis drücken, aber ein anderer Klub kann schneller sein."}
           </p>
           {angebot ? (
             <p className="zh-hinweis">
-              {angebot.status === "angenommen"
-                ? `Ihr seid euch einig. ${pr.Er} kommt ${kommtWann}.`
-                : "Dein Gebot liegt bei ihnen. Sie antworten spätestens am Ende der Woche."}
+              {redenOffen
+                ? `Die Ablöse steht. Jetzt redest du mit ${pr.ihm}.`
+                : bestaetigenOffen
+                  ? `Ihr seid euch einig. Bestätige den Kauf noch im Postfach, dann kommt ${pr.er} ${kommtWann}.`
+                  : angebot.status === "angenommen"
+                  ? `Ihr seid euch einig. ${pr.Er} kommt ${kommtWann}.`
+                  : "Dein Gebot liegt bei ihnen. Sie antworten spätestens am Ende der Woche."}
             </p>
           ) : null}
           {!angebot && !weg && eintrag.sperre ? <p className="zh-hinweis">{eintrag.sperre}</p> : null}
@@ -197,9 +223,19 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck }: { props: Wochen
             <button type="button" className="dwo-kn" disabled={laeuft || weg || angebot != null || eintrag.fehlt > 0 || !eintrag.wahl.bezahlbar} onClick={() => void zahlen()}>
               {c(eintrag.preis)} zahlen
             </button>
-            <button type="button" className="dwo-kn is-gold" disabled={laeuft || weg || angebot?.status === "angenommen"} onClick={verhandeln}>
-              Verhandeln
-            </button>
+            {redenOffen ? (
+              <button type="button" className="dwo-kn is-gold" onClick={() => (onGespraech ?? oeffne.spieler)(item.playerId)}>
+                Gespräch führen
+              </button>
+            ) : bestaetigenOffen ? (
+              <button type="button" className="dwo-kn is-gold" onClick={() => oeffne.ansicht("inboxV2")}>
+                Im Postfach bestätigen
+              </button>
+            ) : (
+              <button type="button" className="dwo-kn is-gold" disabled={laeuft || weg || angebot?.status === "angenommen"} onClick={verhandeln}>
+                Verhandeln
+              </button>
+            )}
             <button type="button" className="dwo-kn" onClick={() => oeffne.spieler(item.playerId)}>
               Profil ansehen
             </button>

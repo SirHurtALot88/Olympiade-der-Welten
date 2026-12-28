@@ -38,7 +38,13 @@ import {
   teamName,
   zusagenVoll,
 } from "@/lib/klub/klub-handel-lesen";
+import { FREUNDSCHAFTSSPIEL, spielSperre } from "@/lib/klub/klub-spiel";
+import { leiheAusPosten, leiheFenster, leiheKosten, leiheUnterMenschenErlaubt } from "@/lib/leihe/leihe";
+import { sperreFuer } from "@/lib/leihe/leihe-ansicht";
+import { kiLeihUrteil, LEIHE_KI } from "@/lib/leihe/leihe-ki";
 import { kasseFreiFuerKauf, vorstandGibtAbloeseFrei } from "@/lib/market/angebot-vorgang";
+import { klubAbmachungenAktivFuer } from "@/lib/resolve/klub-abmachungen";
+import { leiheAktivFuer } from "@/lib/resolve/leihe";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
 import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
 import { kreditGespraechAktivFuer } from "@/lib/resolve/kredit-gespraech";
@@ -84,6 +90,7 @@ export type KreditAnsicht = {
 /** Ein Posten bekommt genau einen Platz je Seite: Art plus Spieler bzw. Größe. */
 export function postenSchluessel(p: GespraechPosten): string {
   if (p.art === "stundung") return `stundung:${p.loanId}`;
+  if (p.art === "leihe") return `leihe:${p.playerId}`;
   return p.art === "bericht" || p.art === "vorkaufsrecht" || p.art === "nicht_bieten" ? `${p.art}:${p.playerId}` : p.art === "gefallen" ? `gefallen:${p.groesse}` : p.art === "einloesen" ? `einloesen:${p.gefallenId}` : p.art;
 }
 
@@ -115,6 +122,13 @@ function folgeSatz(gameState: GameState, ich: string, gegen: string, p: Gespraec
       return spalte === "gebe" ? `${name} dürfen dich um etwas bitten. Sagst du dann Nein, merken sie sich das.` : `Du hast bei ${name} etwas gut, zwei Saisons lang.`;
     case "einloesen":
       return "Dein Gefallen ist danach verbraucht.";
+    case "leihe": {
+      const kosten = leiheKosten(gameState, leiheAusPosten(spalte === "gebe" ? ich : gegen, spalte === "gebe" ? gegen : ich, p));
+      const wer = spielerName(gameState, p.playerId);
+      return `${spalte === "gebe" ? `${wer} spielt für ${name}. Du bekommst ${geldText(kosten.gebuehr)} Leihgebühr` : `${wer} spielt für dich. Du zahlst ${geldText(kosten.gebuehr)} Leihgebühr`}. Kaufoption und andere Bedingungen: Knopf „Leihe“ in der Klub-Akte.`;
+    }
+    case "freundschaftsspiel":
+      return `Die zweite Reihe spielt. ${geldText(FREUNDSCHAFTSSPIEL.einnahme)} Eintrittsgeld, junge Spieler sammeln einen Einsatz, der Zusammenhalt wächst. Wer spielt, geht müder in die Saison.`;
     case "geld":
     case "kredit":
     case "stundung":
@@ -174,7 +188,46 @@ export function kandidaten(gameState: GameState, ich: string, gegen: string): { 
     }
     for (const g of gefallen.gut) gebe.push(karte(gameState, ich, gegen, { art: "einloesen", gefallenId: g.id }, "gebe"));
   }
+  if (klubAbmachungenAktivFuer(gameState)) {
+    const fenster = leiheAktivFuer(gameState) && leiheFenster(gameState) && (!mensch || (leiheUnterMenschenErlaubt(gameState, ich) && leiheUnterMenschenErlaubt(gameState, gegen)));
+    if (fenster) {
+      for (const [verleiher, ausleiher, spalte, ziel] of [[ich, gegen, "gebe", gebe], [gegen, ich, "bekomme", bekomme]] as const) {
+        const zeilen = nachWert(gameState, kader(verleiher))
+          .map((playerId) => ({ art: "leihe" as const, playerId, dauer: "saisonende" as const, gehaltsAnteil: LEIHE_KI.anteil }))
+          .filter((p) => !sperreFuer(gameState, ich, gegen, leiheAusPosten(verleiher, ausleiher, p)))
+          .slice(0, KANDIDATEN_MAX);
+        for (const p of zeilen) ziel.push(karte(gameState, ich, gegen, p, spalte));
+      }
+    }
+    if (!spielSperre(gameState, ich, gegen)) bekomme.push(karte(gameState, ich, gegen, { art: "freundschaftsspiel" }, "bekomme"));
+  }
   return { gebe, bekomme };
+}
+
+/** Leihe und Freundschaftsspiel liegen allein auf dem Tisch. */
+const einzelZeile = (v: Vorschlag) => [...v.gebe, ...v.bekomme].find((p) => p.art === "leihe" || p.art === "freundschaftsspiel") ?? null;
+
+function pruefeEinzelZeile(gameState: GameState, ich: string, gegen: string, v: Vorschlag): string | null {
+  if (!klubAbmachungenAktivFuer(gameState)) return "In diesem Spielstand geht das nicht über das Gespräch.";
+  if (v.gebe.length + v.bekomme.length !== 1) return "Leihe und Freundschaftsspiel besprecht ihr einzeln, ohne weitere Zeilen.";
+  const p = einzelZeile(v)!;
+  const verleihe = v.gebe.length === 1;
+  if (p.art === "freundschaftsspiel") return spielSperre(gameState, ich, gegen);
+  if (p.art !== "leihe") return "Eine Zeile geht so nicht.";
+  // Anteil und Dauer kommen nie frei aus dem Browser.
+  if (p.gehaltsAnteil !== LEIHE_KI.anteil || p.dauer !== "saisonende") return "Diese Bedingungen gehen nur über das Leih-Fenster.";
+  if (!leiheAktivFuer(gameState)) return "In diesem Spielstand gibt es keine Leihen.";
+  return sperreFuer(gameState, ich, gegen, leiheAusPosten(verleihe ? ich : gegen, verleihe ? gegen : ich, p));
+}
+
+/** Die Antwort eines KI-Klubs auf eine (geprüfte) Leihe oder ein Spiel. */
+function einzelAntwort(gameState: GameState, ich: string, gegen: string, v: Vorschlag): Antwort {
+  const p = einzelZeile(v)!;
+  if (p.art !== "leihe") return { stufe: "einverstanden", satz: satzFuer(gameState, gegen, "einverstanden"), fehlt: null };
+  const verleihe = v.gebe.length === 1;
+  const urteil = kiLeihUrteil(gameState, ich, leiheAusPosten(verleihe ? ich : gegen, verleihe ? gegen : ich, p));
+  if (urteil.art === "ja") return { stufe: "einverstanden", satz: urteil.spruch, fehlt: null };
+  return { stufe: urteil.art === "gegen" ? "fehlt" : "keine_chance", satz: urteil.spruch, fehlt: urteil.spruch };
 }
 
 const kreditZeile = (zeilen: GespraechPosten[]) => zeilen.find((p): p is Extract<GespraechPosten, { art: "kredit" }> => p.art === "kredit");
@@ -262,6 +315,7 @@ export function pruefeVorschlag(gameState: GameState, ich: string, gegen: string
   if (!klubGespraechAktivFuer(gameState)) return "In diesem Spielstand gibt es keine Klubgespräche.";
   if (ich === gegen || !gameState.teams.some((t) => t.teamId === gegen) || !gameState.teams.some((t) => t.teamId === ich)) return "Diesen Klub kann man nicht anrufen.";
   if ([...v.gebe, ...v.bekomme].some((p) => p.art === "kredit")) return pruefeKreditVorschlag(gameState, ich, gegen, v);
+  if (einzelZeile(v)) return pruefeEinzelZeile(gameState, ich, gegen, v);
   if (!v.gebe.length || !v.bekomme.length) return "Beide Seiten brauchen mindestens eine Zeile.";
   const moeglich = kandidaten(gameState, ich, gegen);
   const mensch = !istKiTeam(gameState, gegen);
@@ -381,7 +435,7 @@ export function schlageVor(gameState: GameState, ich: string, gegen: string, v: 
   }
   const s = sitz(gameState, ich, gegen);
   if (s.zu) return { ok: false, grund: s.zu === "einig" ? "Diese Woche habt ihr schon eingeschlagen." : "Diese Woche redet der Klub nicht mehr mit dir." };
-  const antwort = kreditTeile(ich, gegen, v) ? kreditAntwort(gameState, ich, gegen, v) : kiAntwort(gameState, ich, gegen, v.gebe, v.bekomme);
+  const antwort = einzelZeile(v) ? einzelAntwort(gameState, ich, gegen, v) : kreditTeile(ich, gegen, v) ? kreditAntwort(gameState, ich, gegen, v) : kiAntwort(gameState, ich, gegen, v.gebe, v.bekomme);
   // Ein Ja bucht erst mit dem Handschlag; bis dahin ändert sich nichts und es kostet keine Geduld.
   if (antwort.stufe === "einverstanden") return { ok: true, gameState: handschlag ? schliesseAb(gameState, ich, gegen, zeilen.gebe, zeilen.bekomme) : gameState, antwort };
   const punkte = Math.max(0, s.punkte - (antwort.stufe === "keine_chance" ? 2 : 1));
@@ -421,12 +475,18 @@ export function antworteAufAnruf(gameState: GameState, meinTeamId: string, anruf
   }
   // Kredit und Stundung: das zugesagte Vorkaufsrecht muss einen Spieler treffen, den ich noch habe.
   const geldAnruf = anruf.bekomme.some((p) => p.art === "kredit" || p.art === "stundung");
+  const alle = { gebe: anruf.gebe, bekomme: anruf.bekomme };
+  if (einzelZeile(alle)) {
+    const grund = pruefeEinzelZeile(gameState, meinTeamId, anruf.vonTeamId, alle);
+    if (grund) return { ok: false, grund };
+  }
   for (const p of anruf.gebe) {
     if (geldAnruf && p.art === "vorkaufsrecht" && !gameState.rosters.some((r) => r.teamId === meinTeamId && r.playerId === p.playerId)) return { ok: false, grund: "Diesen Spieler hast du nicht mehr." };
     if (p.art === "geld" && p.betrag > geldMax(gameState, meinTeamId) + 1e-9) return { ok: false, grund: "Dafür reicht dein freies Geld nicht." };
     if (p.art === "bericht" && wissenProzent(gameState, meinTeamId, p.playerId) <= wissenProzent(gameState, anruf.vonTeamId, p.playerId)) return { ok: false, grund: "Dein Bericht sagt ihnen nichts Neues mehr." };
   }
   for (const p of anruf.bekomme) {
+    if (p.art === "bericht" && wissenProzent(gameState, anruf.vonTeamId, p.playerId) <= wissenProzent(gameState, meinTeamId, p.playerId)) return { ok: false, grund: "Ihr Bericht sagt dir nichts Neues mehr." };
     if (p.art === "geld" && p.betrag > kiFreiesGeld(gameState, anruf.vonTeamId) + 1e-9) return { ok: false, grund: "So viel haben sie nicht mehr übrig." };
     if (p.art === "kredit") {
       const r = rechneKredit(gameState, { geber: anruf.vonTeamId, nehmer: meinTeamId, betrag: p.betrag, laufzeit: p.laufzeit, zugaben: anruf.gebe, zugesagterZins: p.zins });

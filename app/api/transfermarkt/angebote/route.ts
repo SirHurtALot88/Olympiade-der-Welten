@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import type { AngebotKlauseln } from "@/lib/data/olyDataTypes";
 import { angeboteAnVerkaeufer, angeboteVonKaeufer, angebotReserviert } from "@/lib/market/angebot-lesen";
+import { angebotFuerBrowser } from "@/lib/market/angebote-sicht";
 import {
   angebotVorgangAktiv,
   antworteAlsVerkaeufer,
@@ -118,8 +119,8 @@ export async function POST(request: Request) {
       const reserviert = angebotReserviert(stand, teamId);
       return {
         regelAktiv: angebotVorgangAktiv(stand),
-        meine: angeboteVonKaeufer(stand, teamId),
-        anMich: angeboteAnVerkaeufer(stand, teamId),
+        meine: angeboteVonKaeufer(stand, teamId).map(angebotFuerBrowser),
+        anMich: angeboteAnVerkaeufer(stand, teamId).map(angebotFuerBrowser),
         kasse,
         reserviert,
       };
@@ -174,7 +175,7 @@ export async function POST(request: Request) {
 
     if (aktion === "spieler_lesen") {
       const gesprochen = spielerGespraechLesen(gameState, saveId, teamId, body.angebotId?.trim() ?? "");
-      return NextResponse.json(gesprochen.ok ? { success: true, gespraech: gesprochen.gespraech, angebot: gesprochen.angebot } : { success: false, error: gesprochen.grund });
+      return NextResponse.json(gesprochen.ok ? { success: true, gespraech: gesprochen.gespraech, angebot: angebotFuerBrowser(gesprochen.angebot) } : { success: false, error: gesprochen.grund });
     }
 
     if (aktion === "tisch_ansicht") {
@@ -242,7 +243,7 @@ export async function POST(request: Request) {
       if (!runde.ok) return NextResponse.json({ success: false, error: runde.grund, ...antwortLesen(gameState) }, { status: 409 });
       const neu = persistence.getSaveById(saveId)?.gameState ?? runde.gameState;
       notifyRoomGameplayWrite(writeAuth, { saveId, teamId, action: "transfermarkt_buy", eventType: "transfer_completed", affectedViews: ["team", "market", "inbox"], dryRun: false, success: true });
-      return NextResponse.json({ success: true, gespraech: runde.gespraech, angebot: (neu.seasonState.angebote ?? []).find((eintrag) => eintrag.id === angebotId) ?? runde.angebot, ausfuehrungen, ...antwortLesen(neu) });
+      return NextResponse.json({ success: true, gespraech: runde.gespraech, angebot: angebotFuerBrowser((neu.seasonState.angebote ?? []).find((eintrag) => eintrag.id === angebotId) ?? runde.angebot), ausfuehrungen, ...antwortLesen(neu) });
     }
     let ergebnis: AngebotAenderungErgebnis | { ok: true; gameState: typeof gameState } | { ok: false; grund: string };
     if (aktion === "rueckkauf_ziehen") {

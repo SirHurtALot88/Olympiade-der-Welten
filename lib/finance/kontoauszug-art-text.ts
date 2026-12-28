@@ -53,5 +53,6 @@ export const KONTOAUSZUG_ART_TEXT: Record<KontoauszugArt, string> = {
   einsatz_praemie: "Einsatzprämie",
   gehalt_zuschuss: "Gehaltszuschuss",
   klubgespraech_geld: "Klubgespräch",
+  freundschaftsspiel: "Freundschaftsspiel",
   leihe_geld: "Leihe",
 };

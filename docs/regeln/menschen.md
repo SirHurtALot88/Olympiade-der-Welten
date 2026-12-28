@@ -250,3 +250,11 @@ Ansage vor dem Spieltag, gebucht nach dem Spieltag (Schritt nach `derby`). Regel
 Offener Wechselwunsch: beim Verlängern 12 % mehr Gehaltsforderung (`WECHSEL_AUFSCHLAG`, Startwert, ungemessen), mit Satz am Verhandlungstisch.
 Der Aufschlag fällt weg, sobald die Moral wieder über der Rücknahme-Grenze steht. Ein Wunsch allein sperrt das vorzeitige Verlängern nicht.
 Nur neue Spiele; Rückweg `OLY_MENSCHEN_AUS=wechsel-am-tisch`. Code `lib/morale/moral-verhalten.ts`.
+
+## Teil `frust` (27.12., Ausraster und Streit im eigenen Team)
+
+Chris: Wer stark spielt, während das Team schwach ist, soll platzen können, auch mit Beef unter den eigenen Leuten. Nur neue Spiele, Rückweg `OLY_MENSCHEN_AUS=frust`.
+Braucht Dirty Sport (I-Spy, Showcase, Hockey). Regeln, Zahlen und Folgen: `dirty-sport.md`, Abschnitt „Frust und Streit im eigenen Team“.
+Moral: angeschrien −2, gerempelt −3, „muss alles allein machen“ −2 beim Schreier, aufgerichtet +1, verblasst über 4 Spieltage (`lib/morale/frust.ts`).
+**Prüffrage:** Auslöser Spielverlauf und Charakter; Entscheidung beim Kabinen-Brief T32 (Kapitän, Ring, Ansage, laufen lassen); Folge Beziehung und Moral; Echo Aufstellung, Kabine, Zeitung.
+Nicht gebaut: „Er hat recht“-Antwort, Sündenbock-Verbindung, Wechselwunsch daraus, Verstärkung versprechen, „knapp verloren“ nach Abpfiff, Weckruf.

@@ -5,7 +5,9 @@
  * wie dringend will er den Spieler los sein, wie viel Verlust nimmt sein Manager hin, was kostet ihn der Ersatz bei dem Kader, den er dann noch hat.
  * Ergebnis ist eine Untergrenze hoechstens beim ausgeschriebenen Preis: wer den Preis bietet, bekommt den Spieler weiterhin.
  */
+import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
+import { MARKT_RUNDEN, marktRundeVon, marktRundenAktiv } from "@/lib/season/markt-runden-stand";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import type { GameState, TeamGeneralManagerArchetype } from "@/lib/data/olyDataTypes";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
@@ -51,6 +53,14 @@ export const KI_MARKT = {
   nachlassHochImKurs: 0.05,
   /** Erwarteter Aufpreis fuer den Ersatz (Anteil vom Marktwert), wenn der Kader danach unter dem Wunschkader laege. */
   ersatzAufpreis: 0.15,
+  /** ZU_HABEN, Geldnot: so weit unter den ausgeschriebenen Preis (90 % Verkaufswert) faellt er bis zum Deadline Day (dann rund 65 %). */
+  geldnotFallBisDeadline: 0.28,
+  /** ... so viele Marktrunden nach der ersten liegt der Deadline Day. */
+  geldnotFallRunden: 2,
+  /** ... so viel des Falls geht auch der vorsichtigste Manager mit. */
+  geldnotFallMindestens: 0.6,
+  /** ... in der Saison zaehlen so viele Spieltage auf der Liste wie eine Runde (hoechstens eine Runde). */
+  geldnotSpieltageJeRunde: 4,
   /** Ab dieser Vermittler-Chance nimmt der Klub nicht weniger, als der Vermittler ihm netto braechte. */
   vermittlerSicherAb: 0.6,
 } as const;
@@ -117,32 +127,50 @@ export function spieltageSeit(gameState: GameState, seit: string | null, seasonI
   return jetzt < 0 || damals < 0 ? 0 : Math.max(0, jetzt - damals);
 }
 
-/** ZU_HABEN: in der Winterpause vergeht kein Spieltag, aber jede Marktwoche zählt wie einer („er gibt nach, je länger er steht“). */
-function marktWochenOhneSpieltag(gameState: GameState): number {
+/**
+ * ZU_HABEN: Zeit, in der kein Spieltag vergeht, aber der Markt laeuft: in der Winterpause jede Woche, im Sommer jede Marktrunde
+ * (die Woche nach dem Deadline Day, solange das Fenster noch offen ist, zaehlt wie die letzte Runde).
+ */
+export function marktRundenZeit(gameState: GameState): number {
   if (!zuHabenAktivFuer(gameState)) return 0;
   const woche = kalenderFuer(gameState)?.aktuell;
-  return woche?.art === "winterpause" ? woche.imBlock - 1 : 0;
+  if (woche?.art === "winterpause") return woche.imBlock - 1;
+  if (woche?.art !== "preseason" || !marktRundenAktiv(gameState)) return 0;
+  if (woche.imBlock === 2) return (marktRundeVon(gameState) ?? 1) - 1;
+  return woche.imBlock === 3 ? MARKT_RUNDEN - 1 : 0;
 }
 
 /**
  * Ab welchem Betrag nimmt der gelistete KI-Klub an? Nie ueber dem ausgeschriebenen Preis. Ohne Regel, ohne KI-Eintrag oder bei Menschen
- * bleibt es beim ausgeschriebenen Preis.
+ * bleibt es beim ausgeschriebenen Preis. `rundeFrueher`: was er eine Marktrunde vorher wollte (nur Anzeige, "vorher X C").
  */
-export function listenAnnahmeAb(gameState: GameState, teamId: string, playerId: string, ausgeschrieben: number): number {
+export function listenAnnahmeAb(gameState: GameState, teamId: string, playerId: string, ausgeschrieben: number, opt: { rundeFrueher?: boolean } = {}): number {
   if (!kiMarktListeAktivFuer(gameState)) return ausgeschrieben;
   const eintrag = listenEintragFuer(gameState, teamId, playerId);
   if (!eintrag || eintrag.quelle !== "ki") return ausgeschrieben;
   const drang = eintrag.drang ?? 0.4;
   const lust = gmVerkaufslust(gameState, teamId);
   const geldnot = eintrag.grund === "geld" && drang >= KI_LISTE_GELDNOT_AB;
-  const nachlass =
-    eintrag.grund === "hoch-im-kurs"
+  const runden = Math.max(0, marktRundenZeit(gameState) - (opt.rundeFrueher ? 1 : 0));
+  const tage = spieltageSeit(gameState, eintrag.seit, eintrag.seasonId);
+  // ZU_HABEN, Geldnot (Konzept 4.10): der Preis faellt mit der Zeit auf einer weichen Kurve (0 bis 1), am Deadline Day am tiefsten.
+  // Nur mit dem Stempel der Marktrunden: Spiele, die schon mit „Zu haben“ laufen, behalten ihre Preisregel.
+  const faellt = eintrag.grund === "geld" && zuHabenAktivFuer(gameState) && kiFensterPlanAktivFuer(gameState);
+  const zeit = Math.min(1, Math.max(runden, Math.min(1, tage / KI_MARKT.geldnotSpieltageJeRunde)) / KI_MARKT.geldnotFallRunden);
+  const kurve = faellt ? zeit * zeit * (3 - 2 * zeit) : 0;
+  const nachlass = faellt
+    ? KI_MARKT.geldnotFallBisDeadline * Math.min(1, Math.max(KI_MARKT.geldnotFallMindestens, drang * lust)) * kurve
+    : eintrag.grund === "hoch-im-kurs"
       ? KI_MARKT.nachlassHochImKurs
       : Math.min(
           geldnot ? KI_MARKT.geldnotNachlassMax : KI_MARKT.nachlassMax,
-          drang * lust * (geldnot ? KI_MARKT.geldnotNachlassJeDrang : KI_MARKT.nachlassJeDrang) + (spieltageSeit(gameState, eintrag.seit, eintrag.seasonId) + marktWochenOhneSpieltag(gameState)) * KI_MARKT.nachlassJeSpieltag,
+          drang * lust * (geldnot ? KI_MARKT.geldnotNachlassJeDrang : KI_MARKT.nachlassJeDrang) + (tage + runden) * KI_MARKT.nachlassJeSpieltag,
         );
   let grenze = ausgeschrieben * (1 - nachlass);
+  /** Eine Untergrenze unten; wer Geld braucht, haelt mit jeder Runde weniger an ihr fest. */
+  const halte = (boden: number) => {
+    if (boden > grenze) grenze = boden - (boden - grenze) * kurve;
+  };
 
   // Ersatz: faellt der Kader durch diesen Verkauf unter den Wunschkader, kostet das Nachkaufen. Wer Geld braucht, rechnet das nicht mit.
   const platz = gameState.rosters.find((r) => r.id === eintrag.activePlayerId);
@@ -155,13 +183,13 @@ export function listenAnnahmeAb(gameState: GameState, teamId: string, playerId: 
   // Verlust gegenueber dem Kaufpreis: je dringender und risikofreudiger, desto mehr davon ist hinnehmbar.
   const gezahlt = platz?.purchasePrice;
   if (typeof gezahlt === "number" && gezahlt > 0) {
-    grenze = Math.max(grenze, gezahlt * (1 - Math.min(0.6, 0.15 + drang * lust * 0.5)));
+    halte(gezahlt * (1 - Math.min(0.6, 0.15 + drang * lust * 0.5)));
   }
   // Die Alternative: findet der Vermittler sehr wahrscheinlich jemanden, unterschreitet der Klub nicht dessen Nettoerloes (Preise der Verkaufswege).
   if (platz && (eintrag.chance ?? 0) >= KI_MARKT.vermittlerSicherAb) {
     const spieler = gameState.players.find((p) => p.id === playerId);
     const vw = spieler ? abloeseFuer(gameState, spieler, platz, { ohneStempel: true })?.richtpreis : null;
-    if (vw != null) grenze = Math.max(grenze, vw * VERMITTLER_VW_SCHAETZUNG * (1 - VERMITTLER_GEBUEHR));
+    if (vw != null) halte(vw * VERMITTLER_VW_SCHAETZUNG * (1 - VERMITTLER_GEBUEHR));
   }
   return Math.round(Math.min(ausgeschrieben, grenze) * 100) / 100;
 }

@@ -145,6 +145,7 @@
         if(leute.length&&(b.side!==u.side||leute.length>=2))continue;
         const lauf=t.idx!==standort, weg=ispyWegV2(u,t,ermued,!lauf,restTicks);
         const mit=leute[0]||null;
+        if(mit&&(ispyDsAllein(ctx.ds,u)||ispyDsAllein(ctx.ds,mit)))continue;   // 42-03: Alleingang aus Frust, er hilft niemandem und holt sich keine Hilfe
         // Wer noch davorsteht, aber schwaecher ist, ordnet sich unter: dann zaehlt der Platz fuer diesen Spieler als eigener.
         const hilfe=!!mit&&(b.dran.length>0||ispyGSchluessel(mit)>=ispyGSchluessel(u));
         let wert, ruf=null;

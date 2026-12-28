@@ -8,6 +8,8 @@
  * Alles ist reine Info-Schwere und haelt nie einen Spieltag auf. Rein, schwere Rechnungen (Richtpreis) gibt es hier nicht: der Vorschlag fuer eine
  * Gegenforderung kommt aus Gebot und Marktwert. Kein React.
  */
+import { umworbenSatz } from "@/lib/foundation/saison-woche/markt-runden";
+import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { transferGeldSofortAktivFuer } from "@/lib/resolve/transfer-geld-sofort";
 import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
@@ -112,11 +114,11 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
     const tausch = angebot.tauschAbgangPlayerId ? input.gameState.players.find((p) => p.id === angebot.tauschAbgangPlayerId)?.name : null;
     const paket = tausch && angebot.tisch?.tauschWert != null ? ` Darin steckt ${tausch} als Tauschspieler im Wert von ${zahl(angebot.tisch.tauschWert)} C.` : "";
     titel = `${kaeufer} legt nach: ${gebot} für ${name}`;
-    text = `${kaeufer} hat beim letzten Mal ${zahl(angebot.nachfass.vorher)} C geboten und lässt nicht locker: jetzt sind es ${gebot} für ${name} (Marktwert ${zahl(marktwert)} C).${paket} Ohne Antwort verfällt das Angebot.${warnSatz}`;
+    text = `${kaeufer} hat beim letzten Mal ${zahl(angebot.nachfass.vorher)} C geboten und lässt nicht locker: jetzt sind es ${gebot} für ${name} (Marktwert ${zahl(marktwert)} C).${paket}${umworbenSatz(input.gameState, angebot.id) ? ` ${umworbenSatz(input.gameState, angebot.id)}` : ""} Ohne Antwort verfällt das Angebot.${warnSatz}`;
   } else if (rolle === "verkaeufer") {
     titel = offen ? `${kaeufer} bietet ${gebot} für ${name}` : `Angebot von ${kaeufer} für ${name}: ${statusText}`;
     text = offen
-      ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er im nächsten Transferfenster (Saisonmitte oder Saisonwechsel) zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.${warnSatz}`
+      ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er ${marktRundeVon(input.gameState) != null ? "am Ende dieser Runde der Marktwoche" : "im nächsten Transferfenster (Saisonmitte oder Saisonwechsel)"} zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.${warnSatz}`
       : `${name}, ${kaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${statusText}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
   } else if (konkurrenz) {
     titel = `Konkurrenz um ${name}`;

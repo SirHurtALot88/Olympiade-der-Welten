@@ -17,6 +17,7 @@ import { areSeasonApronLinesFrozen, getTeamApronSalaryBase, resolveSeasonApronLi
 import { geld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import type { VertragsKontext } from "./verhandlung-entwurf";
+import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 
 const FENSTER_TEXT = { jetzt: "kommt sofort", mitte: "kommt zur Saisonmitte", wechsel: "kommt zum Saisonwechsel" } as const;
 
@@ -109,7 +110,7 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
             {geld(entwurf.gehalt, 1)} je Saison · {entwurf.laufzeit} {entwurf.laufzeit === 1 ? "Jahr" : "Jahre"} · {ZAHLUNGSPLAN_TEXT[entwurf.form].wort}
           </span>
         ) : null}
-        {start ? <span className="vf-marke">{FENSTER_TEXT[start.fenster]}</span> : null}
+        {start ? <span className="vf-marke">{gameState && marktRundeVon(gameState) != null && start.fenster === "jetzt" ? "kommt am Ende dieser Runde" : FENSTER_TEXT[start.fenster]}</span> : null}
       </div>
       <div className="vf-kosten-raster">
         <div className="vf-gehalt">

@@ -8,6 +8,7 @@
  * Erwarteter Kader = heutiger Kader - zugesagte Abgänge + zugesagte bzw. vorgemerkte Zugänge. EINE Stelle für Angebote, KI-Gebote, Vorvertrag, Auslandsangebote,
  * Vollzug und Anzeige. Rein, ohne node:-Importe (läuft auch im Browser).
  */
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { entwicklungsplaetzeAnzahl, istEntwicklungsAlter } from "@/lib/foundation/entwicklungsplaetze-kader";
@@ -56,6 +57,11 @@ function kaderIdsVon(gameState: GameState, teamId: string): string[] {
 
 /** Die noch nicht vollzogenen Wechsel eines Teams. Wer schon gebucht ist (nicht mehr bzw. schon im Kader), zählt nicht doppelt. */
 export function kaderBewegungenFuer(gameState: GameState, teamId: string): KaderBewegungen {
+  // Im Rechen-Merker einmal je Stand und Klub: die Gebots-Rechnung fragt je Ziel erneut. Die Listen nicht verändern.
+  return gemerktJe("kader-bewegungen", gameState, teamId, () => rechneBewegungen(gameState, teamId));
+}
+
+function rechneBewegungen(gameState: GameState, teamId: string): KaderBewegungen {
   const imKader = new Set(kaderIdsVon(gameState, teamId));
   const state = gameState.seasonState;
   const saison = gameState.season.id;

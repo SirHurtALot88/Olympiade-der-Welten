@@ -321,7 +321,7 @@
     // ziehen. Das ist bewusst dieselbe Code-Stelle wie der Torwart-Zweig, keine zweite,
     // separat gepflegte Klaer-Logik.
     const mitspieler=FSTEAM[u.side].filter(m=>m!==u);
-    const ziel=mitspieler.length?offensterMitspieler(mitspieler,u):null;
+    const ziel=mitspieler.length&&!hkDsAllein(u)?offensterMitspieler(mitspieler,u):null;   // 34-04: Alleingang aus Frust klaert an die Bande
     if(ziel){ passeAb(u,ziel); return; }
     // Klaeren: der Puck fliegt an die Bande in der eigenen Haelfte und ist wieder frei.
     const k=RINK();

@@ -15,6 +15,8 @@
  */
 import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
 import { hoechstensKaufpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
+import { bucheMoral } from "@/lib/ereignisse/anwenden";
+import { umworbenReaktion } from "@/lib/market/umworben-reaktion";
 import { aktualisiereKaeuferGebote, kaeuferGebotAktiv } from "@/lib/ai/kaeufer-gebot";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
@@ -25,6 +27,8 @@ import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { klubWert } from "@/lib/klub/klub-beziehung";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { angebotVorgangAktiv, fuehreAngeboteAus, kiAntwortetFuer, kiKaeuferAktiv, kiKaeuferBudget, legeAngebotAn, type AngebotAnlegenGrund } from "@/lib/market/angebot-vorgang";
+import { kaderAmWechselAktiv } from "@/lib/market/erwarteter-kader";
+import { platzFuerNeuesGebot } from "@/lib/market/kauf-zusage";
 import { tauschKandidatenFuer, tauschWertFuer, wechselWilleFuer, type Lage, type WechselWille } from "@/lib/market/angebots-tisch-zug";
 import { TISCH } from "@/lib/market/angebots-tisch";
 import { abRaster, kiZahlweise, verkaeuferSicht } from "@/lib/market/ki-kaeufer";
@@ -193,6 +197,8 @@ function legeNachfassAn(
     sicht: verkaeuferSicht(gameState, eintrag.verkaeuferTeamId),
   });
   if (!zahlweise) return { ok: false, grund: "keine_kasse" };
+  // HANDSCHLAG: nachgelegt wird nur, wenn neben dem schon Zugesagten noch Platz ist (beim Tausch bleibt der Kader gleich groß).
+  if (paket.art !== "tausch" && kaderAmWechselAktiv(gameState) && !platzFuerNeuesGebot(gameState, eintrag.kaeuferTeamId, eintrag.playerId)) return { ok: false, grund: "zu_viele_offene" };
   const angelegt = legeAngebotAn(gameState, {
     kaeuferTeamId: eintrag.kaeuferTeamId,
     playerId: eintrag.playerId,
@@ -322,8 +328,15 @@ export function kiNachfassRunde(gameState: GameState, opt: { saveId: string; wil
       continue;
     }
     stand = angelegt.gameState;
+    // Sein Spieler wird umworben: er zeigt, wie er das sieht (einmal je Spieler und Saison).
+    const schonReagiert = (stand.seasonState.kiNachfassen ?? []).some((e) => e.seasonId === stand.season.id && e.playerId === eintrag.playerId && e.reaktion);
+    const reaktion =
+      mensch && !schonReagiert
+        ? umworbenReaktion({ spieler, klub: stand.teams.find((t) => t.teamId === eintrag.kaeuferTeamId)?.name ?? "dem Klub", willGehen: will(eintrag.kaeuferTeamId, eintrag.playerId, plan.betrag) === null })
+        : null;
+    if (reaktion) stand = bucheMoral(stand, [eintrag.playerId], reaktion.punkte);
     // Ein eingelöstes „später“ bleibt als eigener Versuch stehen.
-    stand = ersetzeEintrag(stand, { ...eintrag, art: plan.art, grenze, erledigt: true, seasonId: stand.season.id, neuesAngebotId: angelegt.angebotId });
+    stand = ersetzeEintrag(stand, { ...eintrag, art: plan.art, grenze, erledigt: true, seasonId: stand.season.id, neuesAngebotId: angelegt.angebotId, ...(reaktion ? { reaktion } : {}) });
     neueAngebote += 1;
     if (mensch) anMensch.set(eintrag.verkaeuferTeamId, (anMensch.get(eintrag.verkaeuferTeamId) ?? 0) + 1);
   }
