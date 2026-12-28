@@ -10,7 +10,7 @@ export const MAX_EINTRAG_BYTES = 8 * 1024 * 1024;
 export const MAX_GRUPPE_BYTES = 40 * 1024 * 1024;
 const ID_MUSTER = /^[a-z0-9-]{8,64}$/i;
 
-export type Art = "karten" | "gruppen" | "szenarien" | "spielstaende";
+export type Art = "karten" | "gruppen" | "szenarien" | "spielstaende" | "sammlung";
 
 export type KartenEintrag = {
   id: string;
