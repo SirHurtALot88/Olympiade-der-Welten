@@ -1448,7 +1448,8 @@ export async function stelleArenaVorlaufSicher(
     runBahnPodFixturesImpl: options.runBahnPodFixturesImpl,
     runBahnPodFixturesOptions: options.runBahnPodFixturesOptions,
     // Nur auf Wunsch (Messlaeufe): ohne den Schalter bleibt der wartende Vorlauf beim Chromium-Runner.
-    nodeZuerst: process.env.OLY_ARENA_WARTEND_NODE === "1" && darfNodeZuerst(options),
+    // Mini-DM-Spieltage bleiben auch dann dort: Node und Chromium ordnen dort Pods teils verschieden (28.12.).
+    nodeZuerst: process.env.OLY_ARENA_WARTEND_NODE === "1" && !anwendbarkeit.miniDmPresent && darfNodeZuerst(options),
   });
   return { applicable: true, status: record?.status ?? null, record };
 }

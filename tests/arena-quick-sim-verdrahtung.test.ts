@@ -55,6 +55,6 @@ describe("Quick-Sim-Verdrahtung", () => {
     expect(vorlauf.slice(vorlauf.indexOf("function darfNodeZuerst"))).toContain("!options.runArenaFixturesImpl");
     const inlineRumpf = vorlauf.slice(vorlauf.indexOf("export async function stelleArenaVorlaufSicher"), vorlauf.indexOf("export async function beschleunigeArenaVorlaufPerQuickSim"));
     // Der wartende Vorlauf bleibt Chromium, ausser ein Messlauf verlangt Node ausdruecklich.
-    expect(inlineRumpf).toContain('nodeZuerst: process.env.OLY_ARENA_WARTEND_NODE === "1" && darfNodeZuerst(options)');
+    expect(inlineRumpf).toContain('nodeZuerst: process.env.OLY_ARENA_WARTEND_NODE === "1" && !anwendbarkeit.miniDmPresent && darfNodeZuerst(options)');
   });
 });
