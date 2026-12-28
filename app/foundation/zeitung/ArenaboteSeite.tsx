@@ -415,7 +415,7 @@ function AusblickSeite({ l, ziele }: { l: AusblickLiga; ziele: Ziele }) {
             ))}
           </div>
         ) : null}
-        <p className="arb-klein">Gerechnet nach der Kaderstärke, wie im Spielplan. Papier ist geduldig, die Arena nicht.</p>
+        <p className="arb-klein">Gerechnet nach Kaderstärke und bisheriger Ausbeute, wie im Spielplan. Papier ist geduldig, die Arena nicht.</p>
       </div>
     </div>
   );

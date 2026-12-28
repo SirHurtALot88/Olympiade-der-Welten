@@ -2,9 +2,12 @@
  * SPIELPLAN-PROGNOSE (17.12.). Vorlage: public/mockups/spielplan-neu-17-12.html (Dein Weg, Was auf dem Spiel steht, Spalte „Ende“).
  * Reine Anzeige-Rechnung auf dem Spielplan-Modell, keine Wertung: nichts wird gebucht, nichts im Spielstand veraendert.
  *
- * FORECAST-REGEL (Chris 16.12.): je offener Disziplin gewinnt das Team mit dem besseren Kaderstaerke-Rang (Rang 1 ist der beste).
- * Liegen die Raenge hoechstens `SP_KNAPP` auseinander, zaehlt es als Unentschieden (1 Punkt). Der Sieg bringt `slot.siegPunkte`
- * (3 in Disziplinen mit 5 oder 6 Plaetzen, sonst 2; Drei-Punkte-Regel). Vierergruppen: Reihenfolge der Raenge, Platz 1 bis 4 = 2, 1, 0, 0; Staffel „gross“ (16 Teams): Platz nach der Leiter.
+ * URTEIL (Chris 16.12.): „Favorit“ ist der bessere Kaderstaerke-Rang (Rang 1 ist der beste), hoechstens `SP_KNAPP` Raenge
+ * Abstand heisst „knapp“ (`erwartungDuell`, `erwartungPod`; so entscheidet auch die Ansage der KI).
+ *
+ * ERWARTETE PUNKTE (28.12.): der Favorit gewinnt nicht mehr sicher. Gezaehlt wird die Siegchance aus dem Rang-Abstand
+ * (`siegChance`), in Gruppen die Chance auf jeden Platz. Dazu kommt, was ein Team bisher mehr oder weniger geholt hat als
+ * seine Raenge erwarten liessen, umso staerker, je mehr Spieltage gewertet sind (`ausbeuteJeTag`).
  *
  * WAS AUF DEM SPIEL STEHT: gerechnet, nicht geschaetzt. Jede Paarung verteilt Punkte in festen Stufen (Sieg, Remis, Niederlage je Disziplin;
  * in Vierergruppen 0 bis 2 je Team). Fuer jede moegliche Punktzahl des Blick-Teams am Spieltag steht der beste und der schlechteste Tabellenplatz
@@ -52,6 +55,74 @@ function paarungVon(tag: SpTag, teamId: string): SpPaarung | undefined {
   return tag.paarungen.find((p) => p.heim === teamId || p.gast === teamId);
 }
 
+/** Wie steil die Siegchance mit dem Rang-Abstand steigt, und ab wann die bisherige Ausbeute halb zaehlt (28.12., am Live-Stand gemessen). */
+const SP_CHANCE_BREITE = 5;
+const SP_AUSBEUTE_HALB = 8;
+
+/** Chance, das Duell zu gewinnen: gleicher Rang 50 %, 5 Raenge besser rund 73 %, 10 Raenge rund 88 %. */
+export function siegChance(rangEigen: number | undefined, rangGegner: number | undefined): number {
+  if (rangEigen == null || rangGegner == null) return 0.5;
+  return 1 / (1 + Math.exp(-(rangGegner - rangEigen) / SP_CHANCE_BREITE));
+}
+
+/** Gruppe: Chance auf jeden Platz (jeder Gegner fuer sich vor oder hinter mir), gewichtet mit den Punkten des Platzes. */
+function podErwartet(rangEigen: number | undefined, raengeAndere: Array<number | undefined>): number {
+  let davor = [1];
+  for (const r of raengeAndere) {
+    const vorMir = siegChance(r, rangEigen);
+    const neu = new Array<number>(davor.length + 1).fill(0);
+    davor.forEach((v, i) => {
+      neu[i]! += v * (1 - vorMir);
+      neu[i + 1]! += v * vorMir;
+    });
+    davor = neu;
+  }
+  const punkte = podPunkteTabelle(raengeAndere.length + 1);
+  return davor.reduce((summe, chance, platz) => summe + chance * (punkte[platz] ?? 0), 0);
+}
+
+/** Erwartete Punkte eines Spieltags nur aus den Raengen; `null`, wenn das Team an dem Tag nicht spielt. */
+function punkteNachRang(modell: SpielplanModell, teamId: string, tag: SpTag): number | null {
+  let summe = 0;
+  let gespielt = false;
+  for (const s of tag.slots) {
+    const raenge = modell.rangStaerke[s.disziplinId] ?? {};
+    if (s.pod) {
+      const pod = tag.pods.find((pd) => pd.slot === s.slot && pd.mitglieder.some((m) => m.teamId === teamId));
+      if (!pod) continue;
+      summe += podErwartet(raenge[teamId], pod.mitglieder.filter((m) => m.teamId !== teamId).map((m) => raenge[m.teamId]));
+    } else {
+      const p = paarungVon(tag, teamId);
+      if (!p) continue;
+      summe += siegChance(raenge[teamId], raenge[p.heim === teamId ? p.gast : p.heim]) * s.siegPunkte;
+    }
+    gespielt = true;
+  }
+  return gespielt ? summe : null;
+}
+
+const AUSBEUTE_MEMO = new WeakMap<SpielplanModell, Map<string, number>>();
+
+/** Punkte je Spieltag, die ein Team bisher ueber (oder unter) seiner Erwartung lag, gedaempft nach Zahl der Spieltage. */
+export function ausbeuteJeTag(modell: SpielplanModell, teamId: string): number {
+  const memo = AUSBEUTE_MEMO.get(modell) ?? new Map<string, number>();
+  AUSBEUTE_MEMO.set(modell, memo);
+  const bekannt = memo.get(teamId);
+  if (bekannt != null) return bekannt;
+  let ueber = 0;
+  let n = 0;
+  for (const tag of modell.tage) {
+    const geholt = modell.wege.get(teamId)?.[tag.nr - 1]?.punkte;
+    const erwartet = tag.gewertet && geholt != null ? punkteNachRang(modell, teamId, tag) : null;
+    if (geholt == null || erwartet == null) continue;
+    ueber += geholt - erwartet;
+    n += 1;
+  }
+  const wert = n ? (ueber / n) * (n / (n + SP_AUSBEUTE_HALB)) : 0;
+  memo.set(teamId, wert);
+  return wert;
+}
+
 /** Erwartete Punkte eines Teams an einem (offenen) Spieltag samt Begruendung je Disziplin. `null`, wenn das Team an dem Tag nicht spielt. */
 export function erwartungTag(modell: SpielplanModell, teamId: string, nr: number): SpErwTag | null {
   const tag = modell.tage[nr - 1];
@@ -75,8 +146,8 @@ export function erwartungTag(modell: SpielplanModell, teamId: string, nr: number
     slots.push({ punkte: e.punkte, urteil: e.urteil, text: `${s.name}: Rang ${raenge[teamId] ?? "–"} gegen ${raenge[gegner] ?? "–"}, ${urteilText}` });
   }
   if (slots.length === 0) return null;
-  const punkte = slots.reduce((a, x) => a + x.punkte, 0);
-  return { punkte, slots, text: `Erwartet: ${punkte} Punkte. ${slots.map((x) => x.text).join(". ")}.` };
+  const punkte = Math.round(Math.max(0, (punkteNachRang(modell, teamId, tag) ?? 0) + ausbeuteJeTag(modell, teamId)) * 10) / 10;
+  return { punkte, slots, text: `Erwartet: ${punkte.toLocaleString("de-DE")} Punkte. ${slots.map((x) => x.text).join(". ")}.` };
 }
 
 /** Punkte jedes Teams heute (Tabelle), fehlende = 0. */
@@ -90,20 +161,20 @@ function ligaTeams(modell: SpielplanModell, liga: 1 | 2): SpTeam[] {
 
 const nachTabelle = (a: SpTeam, b: SpTeam) => (a.tabellenRang ?? 999) - (b.tabellenRang ?? 999) || a.name.localeCompare(b.name, "de");
 
-/** Erwartete Punkte am Saisonende je Team der Liga: Punkte heute plus erwartete Punkte aller offenen Spieltage; dazu der erwartete Endplatz. */
+/** Erwartete Punkte am Saisonende je Team der Liga (ganze Zahl): Punkte heute plus erwartete Punkte aller offenen Spieltage; dazu der erwartete Endplatz. */
 export function prognoseEnde(modell: SpielplanModell, liga: 1 | 2): { ende: Map<string, number>; platz: Map<string, number> } {
   const teams = ligaTeams(modell, liga);
-  const ende = new Map<string, number>();
+  const genau = new Map<string, number>();
   for (const t of teams) {
     let summe = punkteHeute(t);
     for (const tag of modell.tage) if (!tag.gewertet) summe += erwartungTag(modell, t.teamId, tag.nr)?.punkte ?? 0;
-    ende.set(t.teamId, summe);
+    genau.set(t.teamId, summe);
   }
   const platz = new Map<string, number>();
   [...teams]
-    .sort((a, b) => (ende.get(b.teamId) ?? 0) - (ende.get(a.teamId) ?? 0) || nachTabelle(a, b))
+    .sort((a, b) => (genau.get(b.teamId) ?? 0) - (genau.get(a.teamId) ?? 0) || nachTabelle(a, b))
     .forEach((t, i) => platz.set(t.teamId, i + 1));
-  return { ende, platz };
+  return { ende: new Map([...genau].map(([id, p]) => [id, Math.round(p)])), platz };
 }
 
 /* ---------------------------------------------------------------------------------------------- Was auf dem Spiel steht */

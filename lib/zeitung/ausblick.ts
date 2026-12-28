@@ -135,7 +135,7 @@ function ueberraschungen(w: <T>(z: string, f: readonly T[]) => T, saison: Saison
     aus.push({
       titel: w("pulver", [
         satz`${k.Nom} ${k.v("hat", "haben")} noch Pulver trocken.`,
-        satz`Bei ${k.bei.slice(1)} ist der Tank noch gut gefüllt.`,
+        satz`${k.Bei} ist der Tank noch gut gefüllt.`,
       ]),
       text: [
         abstand > 0
@@ -188,7 +188,7 @@ function ligaAusblick(saison: Saison, modell: SpielplanModell, nr: number): Ausb
     zone: tier ? ligaZone(tier, i + 1, prognose.length, mitPlayoff) : null,
   }));
   const bald = prognose
-    .map((z) => ({ klubId: z.klub.id, name: z.klub.name, punkte: nahe.reduce((s, tag) => s + (erwartungTag(modell, z.klub.id, tag)?.punkte ?? 0), 0) }))
+    .map((z) => ({ klubId: z.klub.id, name: z.klub.name, punkte: Math.round(nahe.reduce((s, tag) => s + (erwartungTag(modell, z.klub.id, tag)?.punkte ?? 0), 0)) }))
     .sort((a, b) => b.punkte - a.punkte || heutePlatz.get(a.klubId)! - heutePlatz.get(b.klubId)!)
     .slice(0, SPITZE);
   const start = streu(`${saveId}:${saison.nummer}:ausblick:${liga}`);

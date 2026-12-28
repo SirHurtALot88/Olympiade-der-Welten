@@ -156,7 +156,7 @@ function DiszKarte({ ctx, tag, slot, heim, gast, ergebnis }: { ctx: SpKontext; t
     mittelTipp = "Große Zahl: Kaderstärke-Rang (1 = bester)\nKöpfe: beste Spieler dafür\nFremde: nur so weit gescoutet";
     if (!slot.pod) {
       const urteil = erwartungDuell(blickHeim ? rh : rg, blickHeim ? rg : rh, slot.siegPunkte).urteil;
-      if (urteil === "knapp") marke = { text: "knapp", klasse: "kn", tipp: `Ränge höchstens ${SP_KNAPP} auseinander\nPrognose: Unentschieden` };
+      if (urteil === "knapp") marke = { text: "knapp", klasse: "kn", tipp: `Ränge höchstens ${SP_KNAPP} auseinander\nPrognose: offen` };
       else {
         const favorit = (urteil === "sieg") === blickHeim ? heim : gast;
         const du = favorit.teamId === ctx.ownTeamId;

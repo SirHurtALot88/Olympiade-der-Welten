@@ -52,3 +52,4 @@ Chris, wörtlich: „Worüber man auch schreiben könnte, sind ja sowas wie Prog
 - Code `lib/zeitung/ausblick.ts` (`AUSBLICK_TAGE`). Gerechnet wie die Spalte „Ende“ im Spielplan (`erwartungDuell`/`erwartungPod`) mit den öffentlichen Rängen der Ansage. Gedruckt werden nur erwartete Punkte und „Favorit/offen“, nie ein Rang nach Werten.
 - Reserven = offene Plus-Punkte wie im Saisonstand; in der Zeitung nie „Karte“, nur Pulver, Reserve, Tank, Hinterhand.
 - **Nur nach vorn:** frisch nur für die jüngste Ausgabe, beim Spieltagswechsel in `seasonState.zeitungsAusblicke` eingefroren (auch zur Halbzeit). Nie für eine alte Ausgabe aus dem heutigen Kader bauen.
+- **Erwartete Punkte (28.12., gilt auch für den Spielplan):** der Favorit gewinnt nicht sicher. Siegchance aus dem Rang-Abstand (`siegChance`), dazu die bisherige Ausbeute (`ausbeuteJeTag`). „Favorit/offen“ (`erwartungDuell`) bleibt unverändert, daran hängt die Ansage der KI.
