@@ -86,6 +86,16 @@ export function auflageAusTitel(titel: string): Auflage | null {
   return null;
 }
 
+/** Kartenname aus dem Titel: alles zwischen Code und Seltenheit (für neue Karten, zu denen YGOPRODeck noch keinen deutschen Namen hat). */
+export function nameAusTitel(titel: string, code: string, seltenheit: string): string | null {
+  const rest = titel.replace(/^\s*\d+x\s+/i, "").replace(/Yu-?Gi-?Oh!?/i, "").replace(code, "").trim();
+  const t = rest.split(/\s+/).filter(Boolean);
+  for (let i = t.length - 1; i > 0; i--) {
+    if (rarityFromTitle(t.slice(i).join(" ")) === seltenheit) return t.slice(0, i).join(" ").replace(/\s+25th$/i, "").trim() || null;
+  }
+  return null;
+}
+
 export interface KatalogLeicht {
   namen: Map<string, CodeName>;
   details: Map<string, KartenDetails>;
@@ -114,11 +124,13 @@ export function sollMerkmale(p: { titel: string; ist: Merkmal[]; referenz: Merkm
   if (!details) return { status: "unklar", grund: `Keine Kartendaten zu ${code}` };
   const nameImTitel = titel.replace(/^\s*\d+x\s+/i, "").replace(/Yu-?Gi-?Oh!?/i, "").replace(code, "").trim();
   if (titleNameMismatch(nameImTitel, namen)) return { status: "unklar", grund: `Name im Titel passt nicht zum Code (Katalog: ${namen.de ?? namen.en})` };
-  const seltenheit = rarityFromTitle(titel);
-  if (!seltenheit) return { status: "unklar", grund: "Seltenheit im Titel nicht erkennbar" };
-  const auflage = auflageAusTitel(titel);
-  if (!auflage) return { status: "unklar", grund: "Auflage im Titel nicht erkennbar" };
-  const m = artikelmerkmale({ code, name: namen.de ?? namen.en, seltenheit, zustand: conditionOf(titel), auflage, details });
+  // Fehlt die Seltenheit im Titel, bleibt die vorhandene des Angebots; fehlt auch die, bleibt das Merkmal leer. Ohne „1st“ im Titel gilt unlimitiert.
+  const titelSelt = rarityFromTitle(titel);
+  const seltenheit = titelSelt ?? ist.find((x) => /^seltenheit$/i.test(x.name))?.werte[0] ?? null;
+  const auflage = auflageAusTitel(titel) ?? "Unlimited";
+  const name = namen.de ?? (titelSelt ? nameAusTitel(titel, code, titelSelt) : null);
+  if (!name) return { status: "unklar", grund: "Deutscher Kartenname weder im Katalog noch im Titel erkennbar" };
+  const m = artikelmerkmale({ code, name, seltenheit, zustand: conditionOf(titel), auflage, details });
   const { gesetzt } = merkmaleFuerAngebot({ merkmale: referenz }, m);
   const soll = mitUrsprungsland(gesetzt.map((g) => ({ name: g.name, werte: Array.isArray(g.wert) ? g.wert : [g.wert] })));
   return { status: "korrigieren", soll };
