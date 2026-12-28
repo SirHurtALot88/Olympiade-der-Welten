@@ -2,17 +2,15 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { applyAiLegacyLineupBatchLocally, ergaenzeDelegierteFormkarten } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
-import { mittelRundeOffen } from "@/lib/ai/ki-mittelrunde";
-import { schliesseAnsage } from "@/lib/ansage/ansage";
+import type { LineupDraftModifiers } from "@/lib/data/olyDataTypes";
+import { fuehreAbgabeAus } from "@/lib/lineups/abgabe-ausfuehren";
+import { starteAbgabeVorrechnung, verwerfeAbgabeVorrechnung } from "@/lib/battle/arena-abgabe-vorrechnen";
 import { ensureMatchdayResolveSnapshot } from "@/lib/foundation/matchday-resolve-snapshot";
 import { kickoffArenaVorlauf } from "@/lib/battle/arena-vorlauf-service";
 import { describeLineupCommitment } from "@/lib/lineups/matchday-lineup-lock";
 import {
   getLocalLegacyLineupDraft,
-  saveLocalLegacyLineupDraft,
 } from "@/lib/lineups/legacy-lineup-local-service";
-import type { GameState, LineupDraftModifiers } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { LegacyLineupService } from "@/lib/lineups/legacy-lineup-service";
 import type { LegacyLineupEntryInput, LegacyLineupKeyParams } from "@/lib/lineups/legacy-lineup-types";
@@ -25,7 +23,7 @@ import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonfli
 import { findePlayoffRunde } from "@/lib/season/playoff-spielstand";
 import { allesOderNichtsLaeuft, gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { spieltagBuendeln } from "@/lib/persistence/spieltag-buendeln";
-import { gleicheVorstandsVertrauenAb, vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
+import { vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
 import { nachDerAntwort } from "@/lib/lineups/nach-der-antwort";
 
 function parseKeyParams(request: Request): LegacyLineupKeyParams | null {
@@ -61,35 +59,6 @@ function parseRoomWriteContext(request: Request) {
   };
 }
 
-/**
- * Sobald der Spieler seine Aufstellung abgibt, geben die KI-Teams ihre auch ab.
- * Das muss VOR der Arena passieren: Die Buehne ist nicht mehr nur Vorschau, sie
- * zeigt genau das, was am Ende jeder Disziplin gebucht wird — und dafuer muessen
- * die Gegner-Aufstellungen feststehen. Frueher entstanden sie erst beim Abschluss,
- * die Vorschau eines frischen Spieltags rechnete also gegen ein halb leeres Feld.
- * Ein Fehlschlag darf das Speichern der eigenen Aufstellung nicht kippen — die
- * fehlenden KI-Aufstellungen holt der Ergebnis-Commit dann wie bisher nach.
- */
-function stelleKiAufstellungen(params: LegacyLineupKeyParams, standVorAbgabe: GameState) {
-  try {
-    // `overwriteExisting: false` laesst bereits vorhandene Aufstellungen unangetastet; der Aufruf ist damit idempotent und bei
-    // vollstaendigem Feld praktisch kostenlos. Waehrend die KI zur Saisonmitte noch handelt, keine KI-Aufstellungen aus halbem Kader
-    // (der Fensterlauf holt sie nach).
-    if (!mittelRundeOffen(standVorAbgabe)) applyAiLegacyLineupBatchLocally({
-      saveId: params.saveId,
-      seasonId: params.seasonId,
-      matchdayId: params.matchdayId,
-      dryRun: false,
-      // `true` wie frueher der zweite Client-Batch nach dem Speichern (entfaellt seit 21.11.):
-      // auch KI-Teams mit Vorschau-Status "warning" bekommen ihre Aufstellung sofort.
-      includeWarningTeams: true,
-      overwriteExisting: false,
-    });
-  } catch {
-    // bewusst geschluckt, siehe oben
-  }
-}
-
 /** Läuft nach der Antwort (`nachDerAntwort`): liest den dann gespeicherten Stand, mit allem, was inzwischen dazukam. */
 function rechneVoraus(params: LegacyLineupKeyParams) {
   // Wird gerade alles-oder-nichts weitergerechnet (Saisonwechsel), braeche ein Schreiben dazwischen diesen Lauf ab.
@@ -122,18 +91,6 @@ function rechneVoraus(params: LegacyLineupKeyParams) {
     vertrauenErstAmEnde(() => (spieltagBuendeln() ? gesammeltSpeichern(params.saveId, rechne) : rechne()));
   } catch (error) {
     console.warn("[lineups] Vorausrechnung nach der Abgabe nicht gespeichert, die Arena holt sie nach", params.saveId, error);
-  }
-}
-
-function schliesseAnsageNachAbgabe(params: LegacyLineupKeyParams) {
-  try {
-    const persistence = createPersistenceService();
-    const stand = persistence.getSaveById(params.saveId)?.gameState;
-    if (!stand) return;
-    const geschlossen = schliesseAnsage(stand, params.teamId, params.matchdayId);
-    if (geschlossen !== stand) persistence.saveSingleplayerState(params.saveId, geschlossen);
-  } catch {
-    // Kippt das Speichern nicht: die Arena schließt die Ansage beim Öffnen wie bisher selbst.
   }
 }
 
@@ -178,6 +135,8 @@ export async function PUT(request: Request) {
     confirmLock?: boolean;
     /** Die Oberfläche fragt nur nach, was sie bestätigen lassen soll: Antwort 200 statt 409 (Spieltest 22.12.). */
     nurNachfragen?: boolean;
+    /** Die Rückfrage wurde abgebrochen: nichts speichern, die Vorrechnung dazu verwerfen. */
+    vorrechnungVerwerfen?: boolean;
     /** Die Oberfläche geht nach dem Speichern sofort in die Arena: die Ansage wird gleich mit geschlossen. */
     arenaDirekt?: boolean;
   };
@@ -229,8 +188,17 @@ export async function PUT(request: Request) {
      * der Oberflaeche, wie sie zu fragen hat: ohne Formkarte UND ohne Kapitaen ist die Abgabe
      * fast nie Absicht und braucht eine deutlichere Rueckfrage.
      */
+    // Rückfrage mit „Nein“ geschlossen: eine laufende Vorrechnung hat sich erledigt.
+    if (body.vorrechnungVerwerfen) {
+      verwerfeAbgabeVorrechnung(params);
+      return NextResponse.json({ verworfen: true });
+    }
+
     const commitment = describeLineupCommitment(body.entries, body.modifiers);
     if (!body.confirmLock && body.nurNachfragen) {
+      // Während die Rückfrage offen ist, rechnet der Server die erste Disziplin schon im Speicher vor (`arena-abgabe-vorrechnen.ts`).
+      const entries = body.entries;
+      nachDerAntwort(() => starteAbgabeVorrechnung({ params, entries, modifiers: body.modifiers, arenaDirekt: body.arenaDirekt === true }));
       return NextResponse.json({ confirmationRequired: true, commitment, warnings: [], blockingReasons: [] });
     }
     if (!body.confirmLock) {
@@ -246,38 +214,9 @@ export async function PUT(request: Request) {
     }
 
     const playoff = findePlayoffRunde(save.gameState, params.matchdayId) != null;
-    let rechnetVoraus = false;
-    const abgeben = () => {
-      // Delegierte „Taktik und Formkarten“: fehlende Karten VOR dem Sperren nachlegen. Ein Fehlschlag kippt das Speichern nicht.
-      let modifiers = body.modifiers;
-      try {
-        modifiers = ergaenzeDelegierteFormkarten({ gameState: save.gameState, params, entries: body.entries!, modifiers }) ?? undefined;
-      } catch (error) {
-        console.warn("[lineups] delegierte Formkarten nicht nachgelegt", params.teamId, error);
-      }
-      const gespeichert = saveLocalLegacyLineupDraft(params, body.entries!, modifiers, undefined, { lockMatchday: true });
-      // Auf-/Abstiegs-Playoff: kein Liga-Spieltag, also weder KI-Aufstellungen für alle noch Vorausrechnung.
-      if (gespeichert.ok && !playoff) {
-        stelleKiAufstellungen(params, save.gameState);
-        // Sonst schrieb `POST /api/ansage` beim Öffnen der Arena den Stand ein zweites Mal, und der Browser holte alles neu.
-        if (body.arenaDirekt === true) schliesseAnsageNachAbgabe(params);
-        rechnetVoraus = true;
-      }
-      return gespeichert;
-    };
-    // Aufstellung, KI-Aufstellungen und Ansage rechnen das Vorstandsvertrauen EINMAL nach (am Ende) statt je Zwischenschritt.
-    const abgebenGesammelt = () => {
-      const gespeichert = vertrauenErstAmEnde(abgeben);
-      const persistence = createPersistenceService();
-      const stand = gespeichert.ok ? persistence.getSaveById(params.saveId)?.gameState : null;
-      const nachgezogen = stand ? gleicheVorstandsVertrauenAb(stand) : stand;
-      if (nachgezogen && nachgezogen !== stand) vertrauenErstAmEnde(() => persistence.saveSingleplayerState(params.saveId, nachgezogen));
-      return gespeichert;
-    };
-    let result;
+    let abgabe;
     try {
-      // Aufstellung und KI-Aufstellungen in EINEM Schreibvorgang (Tempo 24.12., `OLY_SPIELTAG_BUENDELN=aus`).
-      result = spieltagBuendeln() ? gesammeltSpeichern(params.saveId, abgebenGesammelt) : abgeben();
+      abgabe = fuehreAbgabeAus({ params, entries: body.entries, modifiers: body.modifiers, arenaDirekt: body.arenaDirekt === true, standVorher: save.gameState, playoff });
     } catch (error) {
       const mapped = mapSaveResolutionErrorToResponse(error);
       if (mapped) return mapped;
@@ -285,6 +224,7 @@ export async function PUT(request: Request) {
       if (koopKonflikt) return koopKonflikt;
       throw error;
     }
+    const { gespeichert: result, rechnetVoraus } = abgabe;
     if (!result.ok) {
       return NextResponse.json(
         {

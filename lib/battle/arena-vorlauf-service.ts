@@ -329,7 +329,7 @@ export function teileBahnPodDisziplinenAb(
   return { arenaDisciplineIds: duell, bahnPodDisciplineIds: pod };
 }
 
-function ermittleAnwendbarkeit(persistence: PersistenceService, scope: MatchdayResolveScope) {
+export function ermittleAnwendbarkeit(persistence: PersistenceService, scope: MatchdayResolveScope) {
   const { save } = requireLocalPersistedSave(persistence, scope.saveId);
   if (!isBattleModeSave(save.gameState)) {
     return { applicable: false as const, gameState: save.gameState };
