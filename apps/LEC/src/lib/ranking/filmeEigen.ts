@@ -105,6 +105,7 @@ export async function filmAusClaude(prisma: PrismaClient, e: unknown, bekannt: S
   }
   if (!Object.keys(aend).length) return { ok: false, grund: "weder Note noch watchlist" };
   let id = typeof o.id === "string" && /^tt\d+$/.test(o.id) ? o.id : "";
+  if (id && !bekannt.has(id) && typeof o.titel === "string" && o.titel.trim()) id = "";
   let neu: Partial<FilmEigen> | undefined;
   if (!id) {
     const titel = typeof o.titel === "string" ? o.titel.trim() : "";
