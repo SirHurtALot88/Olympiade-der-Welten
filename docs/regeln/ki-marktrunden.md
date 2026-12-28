@@ -41,12 +41,13 @@ Chris: „die Regeln gelten für alle, auch im Ausland.“ Vorher kam in den dre
   (`auslandTeams`): vom Ausland nur, was höchstens 70 % der Kasse an Marktwert hat, davon die 60 stärksten. Die Verkaufschance der Liste zählt in den
   Runden nur für Menschen. Nach den Runden läuft der große Einkauf im Ausland wie bisher (`nachhol-runden.ts`).
 - Auf der Marktseite stehen Angebote aus dem Ausland neben denen der Liga (annehmen, verhandeln, absagen).
+- „Zu haben“ zeigt auch Spieler von Auslandsklubs (Probe 28.12.: 25 von 31 Karten aus dem Ausland).
 - „Die KI soll das machen“ beantwortet auch die Angebote aus dem Ausland (ohne Nachlegen).
 - **Gegenforderung** (`fordereAuslandsGegenangebot`, einmal je Angebot, Marktseite und Postfach): Der Klub geht bis zu 8 bis 30 % über sein Gebot
   (je Angebot fest gewürfelt, begrenzt durch Höchstpreis, Kasse und Kader). Darin ist der Wechsel abgemacht; etwas darüber nennt er sein letztes
   Wort; über 120 % seiner Grenze steigt er aus (zählt wie eine Absage). Nach einer Forderung gibt es kein Nachlegen.
 - **Weiter nicht im Ausland:** kein Verhandlungstisch mit mehreren Runden, Klauseln oder Tausch (nur die eine Gegenforderung), keine Leihe, kein Rückkaufrecht (so gewollt),
-  nichts unter „Zu haben“, keine Spieler-Reaktion beim Nachlegen.
+  keine Spieler-Reaktion beim Nachlegen.
 - Probe 28.12. (Kopie des Live-Stands, eine Marktwoche samt großem Einkauf): Liga → Ausland 6 Wechsel (130 C, höchstens 2 je Klub), Ausland → Liga
   10 Wechsel (98 C); Geschäfte unter unseren Klubs 21 wie vorher; je Klick 0 bis 1 s mehr im Messprozess.
 - **Schwächt das die Liga?** Gerechnet, kein Saisonlauf: Durchschnitt der Liga unverändert (Gesamtwert 54,7, Marktwert 21,3). Weg sind 6 Spieler
