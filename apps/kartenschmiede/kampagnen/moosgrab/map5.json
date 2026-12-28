@@ -3395,7 +3395,7 @@
     "wenn": {
      "flag": "marke_gezeigt"
     },
-    "text": "Ihr habt dem Überlebenden die Erkennungsmarke gezeigt, und er vertraute euch."
+    "text": "Ihr habt dem Fremden die Erkennungsmarke gezeigt, und er vertraute euch."
    },
    {
     "wenn": {
@@ -3407,13 +3407,13 @@
     "wenn": {
      "flag": "rufer_gefallen"
     },
-    "text": "Der Rufer ist gefallen."
+    "text": "Der Anführer der Rüstungen ist gefallen."
    },
    {
     "wenn": {
      "flag": "glutleib_tot"
     },
-    "text": "Der Glutleib ist gefallen."
+    "text": "Das Wesen aus der Glut ist gefallen."
    },
    {
     "wenn": {
@@ -3443,13 +3443,13 @@
     "wenn": {
      "flag": "ueberlebender_opfert"
     },
-    "text": "Der Überlebende ist unten geblieben und hat die Glut gehalten."
+    "text": "Der Fremde ist unten geblieben und hat die Glut gehalten."
    },
    {
     "wenn": {
      "flag": "ueberlebender_tot"
     },
-    "text": "Der Überlebende ist im Kampf gefallen."
+    "text": "Der Fremde ist im Kampf gefallen."
    },
    {
     "wenn": {

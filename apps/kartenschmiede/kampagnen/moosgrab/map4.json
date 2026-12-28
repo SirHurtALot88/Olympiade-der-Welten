@@ -2713,13 +2713,13 @@
     "wenn": {
      "flag": "fund_probe"
     },
-    "text": "Ihr habt eine lebende Probe aus einem Glastank mitgenommen."
+    "text": "Ihr habt eine Probe aus einem Glastank mitgenommen."
    },
    {
     "wenn": {
      "flag": "fund_tote_probe"
     },
-    "text": "Ihr habt eine tote Probe aus einem zweiten Glastank mitgenommen."
+    "text": "Ihr habt eine zweite Probe aus einem anderen Glastank mitgenommen."
    },
    {
     "wenn": {
@@ -2731,13 +2731,13 @@
     "wenn": {
      "flag": "gelehrter_gefallen"
     },
-    "text": "Der Gelehrte in der gehörnten Rüstung ist gefallen."
+    "text": "Die Gestalt in der gehörnten Rüstung ist gefallen."
    },
    {
     "wenn": {
      "flag": "cliffhanger"
     },
-    "text": "Das Erwachen begann, und die Gestalten kamen, bis sie plötzlich erstarrten."
+    "text": "Die Gestalten in den Nischen erwachten und erstarrten dann plötzlich."
    },
    {
     "wenn": {

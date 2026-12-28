@@ -3758,7 +3758,7 @@
     "wenn": {
      "flag": "name_gehoert"
     },
-    "text": "Ihr habt das Flüstern verstanden: Es ist der Name einer Tochter."
+    "text": "Ihr habt verstanden, was in der Kapelle geflüstert wird."
    },
    {
     "wenn": {
@@ -3788,67 +3788,67 @@
     "wenn": {
      "flag": "hedda_getroffen"
     },
-    "text": "Unter der Kapelle standet ihr vor Hedda, Lenes Mutter, die sich mit Kerze und Messer versteckt hielt."
+    "text": "Unter der Kapelle seid ihr einer Frau mit Kerze und Messer begegnet, die sich dort versteckt hielt."
    },
    {
     "wenn": {
      "flag": "nachricht_ausgerichtet"
     },
-    "text": "Ihr habt ihr Lenes Satz ausgerichtet: „Sie hat den Weg nicht gefunden.“"
+    "text": "Ihr habt der Frau ausgerichtet, was die Frau aus dem Wald euch auftrug: „Sie hat den Weg nicht gefunden.“"
    },
    {
     "wenn": {
      "flag": "anhaenger_zurueck"
     },
-    "text": "Den Kupferanhänger habt ihr Hedda zurückgegeben."
+    "text": "Den Kupferanhänger habt ihr der Frau zurückgegeben."
    },
    {
     "wenn": {
      "flag": "hedda_wahrheit"
     },
-    "text": "Ihr habt ihr gesagt, was wirklich mit Lene geschah."
+    "text": "Ihr habt ihr gesagt, was wirklich mit ihrer Tochter geschah."
    },
    {
     "wenn": {
      "flag": "hedda_geschont"
     },
-    "text": "Ihr habt sie geschont und ihr nicht gesagt, wie Lene starb."
+    "text": "Ihr habt sie geschont und ihr nicht gesagt, wie ihre Tochter starb."
    },
    {
     "wenn": {
      "flag": "hedda_belogen"
     },
-    "text": "Ihr habt Hedda belogen: Lene lebe noch."
+    "text": "Ihr habt die Frau belogen: Ihre Tochter lebe noch."
    },
    {
     "wenn": {
      "flag": "kellerschluessel"
     },
-    "text": "Hedda gab euch den Schlüssel zum Keller unter dem Gemeindehaus."
+    "text": "Die Frau gab euch den Schlüssel zum Keller unter dem Gemeindehaus."
    },
    {
     "wenn": {
      "flag": "hedda_schweigt"
     },
-    "text": "Hedda zog sich zurück, ohne euch viel zu sagen."
+    "text": "Die Frau zog sich zurück, ohne euch viel zu sagen."
    },
    {
     "wenn": {
      "flag": "hedda_angegriffen"
     },
-    "text": "Ein Held hat Hedda angegriffen."
+    "text": "Ein Held hat die Frau angegriffen."
    },
    {
     "wenn": {
      "flag": "hedda_geflohen"
     },
-    "text": "Hedda ist verwundet ins Dunkel geflohen."
+    "text": "Die Frau ist verwundet ins Dunkel geflohen."
    },
    {
     "wenn": {
      "flag": "hedda_tot"
     },
-    "text": "Hedda ist tot."
+    "text": "Die Frau unter der Kapelle ist tot."
    },
    {
     "wenn": {
@@ -3860,7 +3860,7 @@
     "wenn": {
      "flag": "befallene_bekannt"
     },
-    "text": "Hedda warnte euch vor dem Schmied, der seit drei Tagen auf nichts hämmert, und vor den Harms vor ihren Tellern."
+    "text": "Die Frau warnte euch vor dem Schmied, der seit drei Tagen auf nichts hämmert, und vor den Harms vor ihren Tellern."
    },
    {
     "wenn": {

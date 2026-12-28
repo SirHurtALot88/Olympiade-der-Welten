@@ -5131,7 +5131,7 @@
     "wenn": {
      "flag": "harm_wach"
     },
-    "text": "Bei den Harms standen die drei vor ihren Tellern, bis sie aufstanden."
+    "text": "Die Harms sind aufgestanden."
    },
    {
     "wenn": {
@@ -5161,7 +5161,7 @@
     "wenn": {
      "flag": "wirtshaus_gesehen"
     },
-    "text": "Die Wirtin zielte mit der Armbrust auf euch, bis ihr geredet habt."
+    "text": "Im Wirtshaus hat die Wirtin mit der Armbrust auf euch gezielt."
    },
    {
     "wenn": {

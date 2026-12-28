@@ -1307,7 +1307,7 @@ describe("Kartenschmiede – Was bisher geschah (Moosgrab)", () => {
     const bis1 = m1.bisherVon(s1);
     const text1 = bis1[0].saetze.join(" ");
     expect(text1).toContain("Brann hat ihr den eigenen Namen gesagt.");
-    expect(text1).toContain("noch im Aufblühen angegriffen");
+    expect(text1).toContain("noch mitten in der Verwandlung angegriffen");
     expect(text1).not.toContain("Quelle");
     expect(text1).not.toContain("{");
     const u = m1.uebernahme(s1) as unknown as { bisher: unknown[] };

@@ -2226,7 +2226,7 @@
     "wenn": {
      "flag": "frau_erreicht"
     },
-    "text": "Ihr habt sie noch erreicht, bevor das Aufblühen sie ganz nahm."
+    "text": "Ihr habt sie erreicht, bevor die Verwandlung sie ganz nahm."
    },
    {
     "wenn": {
@@ -2270,7 +2270,7 @@
      "flag": "aufbluehen_wahl",
      "ist": "angriff"
     },
-    "text": "Ihr habt sie noch im Aufblühen angegriffen. Sie schrie, und es war noch ihre Stimme."
+    "text": "Ihr habt sie noch mitten in der Verwandlung angegriffen. Sie schrie, und es war noch ihre Stimme."
    },
    {
     "wenn": {
@@ -2290,25 +2290,25 @@
     "wenn": {
      "flag": "boss_gefallen"
     },
-    "text": "Am Ende ist die Erblühte gefallen."
+    "text": "Am Ende ist das Wesen, zu dem sie wurde, gefallen."
    },
    {
     "wenn": {
      "flag": "hinweis_licht"
     },
-    "text": "In der Ruine habt ihr das pulsierende Licht gefunden."
+    "text": "In der Ruine habt ihr das Licht gefunden, von dem sie sprach."
    },
    {
     "wenn": {
      "flag": "quelle_zerstoert"
     },
-    "text": "Die Quelle des Lichts in der Ruine habt ihr zerstört."
+    "text": "Das Licht in der Ruine habt ihr zerstört."
    },
    {
     "wenn": {
      "flag": "anhaenger"
     },
-    "text": "Von ihr blieb ein Kupferanhänger mit einem Turm und einer Glocke, dasselbe Zeichen wie an der Kapelle. {anhaenger_traeger} trägt ihn."
+    "text": "Von ihr blieb ein Kupferanhänger mit einem Turm und einer Glocke. {anhaenger_traeger} trägt ihn."
    },
    {
     "wenn": {
