@@ -30,7 +30,7 @@ const jsonBleibtDatei = (ziel) => ({
 
 const ABSCHLUSS = "lib/season/abschluss-nebenlauf-lauf.ts";
 /** `<skript>-kind.cjs` sucht `lib/season/rechen-kind.ts`. */
-const LAEUFE = ["saisonstart-kauflauf", "saisonwechsel-lauf", "wochen-lauf"];
+const LAEUFE = ["saisonstart-kauflauf", "saisonwechsel-lauf", "wochen-lauf", "mittelrunde-lauf"];
 /** Training: Rang am Saisonende (`lib/training/rang-saisonende-kind.ts`). */
 const RANG = ["lib/training/rang-saisonende-lauf.ts", ".next/rang-saisonende-kind.cjs"];
 /** Marktrunden im Vorrat (`lib/season/markt-vorrat.ts`). */
