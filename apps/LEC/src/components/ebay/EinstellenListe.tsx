@@ -86,11 +86,13 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
   const [steuersatz, setSteuersatz] = useState(e.steuersatz);
   const [ek, setEk] = useState(e.ek != null ? String(e.ek).replace(".", ",") : "");
   const [trotzdem, setTrotzdem] = useState(false);
-  const [verknuepf, setVerknuepf] = useState<string>(e.verknuepfArtikelId ?? "");
+  // Nur bei eBay aktive Artikel sind Verknüpfungsziel (Chris 28.12.); ein älterer Entwurf mit inaktivem Ziel zeigt „neuer Artikel“.
+  const verknuepfStart = e.verknuepfArtikelId && e.schonDa.some((a) => a.id === e.verknuepfArtikelId && a.ebayAktiv === true) ? e.verknuepfArtikelId : "";
+  const [verknuepf, setVerknuepf] = useState<string>(verknuepfStart);
   const [bestaetigen, setBestaetigen] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(e.fehler);
   const [busy, setBusy] = useState(false);
-  const geaendert = titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || (verknuepf || null) !== e.verknuepfArtikelId || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
+  const geaendert = titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || verknuepf !== verknuepfStart || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
   const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true);
   const markiert = (f: string) => e.unsicher.includes(f);
   const unsichere = e.unsicher.filter((f) => f !== "seltenheit" && f !== "ek" && f !== "steuersatz").map((f) => FELDNAMEN[f] ?? f);
@@ -407,6 +409,14 @@ export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offe
     const j = res && res.ok ? await res.json().catch(() => null) : null;
     if (j?.entwurf) setOffen((l) => l.map((x) => (x.id === id ? (j.entwurf as EntwurfAnsicht) : x)));
   };
+  const [korrBusy, setKorrBusy] = useState<string | null>(null);
+  const [korrInfo, setKorrInfo] = useState<Record<string, string>>({});
+  const korrigiere = async (id: string) => {
+    setKorrBusy(id);
+    const r = await api(id, "korrigieren");
+    setKorrInfo((k) => ({ ...k, [id]: r.meldung ?? (r.ok ? "Korrigiert." : "Nicht korrigiert.") }));
+    setKorrBusy(null);
+  };
   const sichtbar = offen.filter((e) => !weg.has(e.id));
   const gewaehlt = sichtbar.filter((e) => auswahl.has(e.id));
 
@@ -479,7 +489,11 @@ export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offe
                 {e.titel} · {eur(e.preis)} ·{" "}
                 <a href={`https://www.ebay.de/itm/${e.ebayItemId}`} target="_blank" rel="noreferrer">
                   {e.ebayItemId}
-                </a>
+                </a>{" "}
+                <button type="button" className="bst-btn" disabled={korrBusy === e.id} onClick={() => korrigiere(e.id)}>
+                  {korrBusy === e.id ? "Bitte warten …" : "Foto/Titel bei eBay korrigieren"}
+                </button>
+                {korrInfo[e.id] ? <div className="bst-note">{korrInfo[e.id]}</div> : null}
               </li>
             ))}
           </ul>

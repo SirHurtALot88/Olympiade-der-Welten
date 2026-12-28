@@ -664,9 +664,8 @@ async function loadMarketPlanGameState(params: {
     }
 
     const persistence = createPersistenceService();
-    const bootstrapped = persistence.bootstrapSingleplayerSave();
     const requestedSave = params.saveId ? persistence.getSaveById(params.saveId) : null;
-    const save = requestedSave ?? persistence.getActiveSave() ?? bootstrapped.save;
+    const save = requestedSave ?? persistence.getActiveSave() ?? persistence.bootstrapSingleplayerSave().save;
     if (!save) return null;
     return normalizeMarketPlanGameState(save.gameState);
   } catch {

@@ -173,11 +173,11 @@ export async function berechneKarten(karten: KarteIn[]) {
     if (aktivSchon.length > 0) {
       hinweise.push("Gibt es schon (bei eBay aktiv): bei gleicher Auflage und gleichem Zustand nur den Bestand am bestehenden Artikel erhöhen, kein neues Angebot.");
     } else if (schonDa.length > 0) {
-      hinweise.push("Früher eingestellt, bei eBay aktuell nicht aktiv: ein neues Angebot ist richtig. Es wird mit dem alten Artikel verknüpft, damit die Umsätze dort weiterlaufen.");
+      hinweise.push("Früher eingestellt, bei eBay aktuell nicht aktiv: ein neues Angebot ist richtig. Es wird ein neuer, eigener Artikel (keine Verknüpfung mit dem alten, Chris 28.12.).");
     }
     for (const a of schonDa)
       hinweise.push(
-        `War schon einmal eingestellt: ${a.titel} (${a.grund}, Bestand ${a.bestand}${a.vk != null ? `, letzter Preis ${a.vk.toFixed(2).replace(".", ",")} €` : ""}${a.letzterVerkauf ? `, letzter Verkauf ${a.letzterVerkauf.am} für ${a.letzterVerkauf.preis.toFixed(2).replace(".", ",")} €` : ", nie verkauft"})${a.billbeeId ? `. Billbee-Artikel ${a.billbeeId} vorhanden: dessen SKU weiterverwenden, sonst entsteht ein doppelter Artikel.` : "."}`,
+        `War schon einmal eingestellt: ${a.titel} (${a.grund}, Bestand ${a.bestand}${a.vk != null ? `, letzter Preis ${a.vk.toFixed(2).replace(".", ",")} €` : ""}${a.letzterVerkauf ? `, letzter Verkauf ${a.letzterVerkauf.am} für ${a.letzterVerkauf.preis.toFixed(2).replace(".", ",")} €` : ", nie verkauft"})${a.billbeeId && a.ebayAktiv ? `. Billbee-Artikel ${a.billbeeId} vorhanden: dessen SKU weiterverwenden, sonst entsteht ein doppelter Artikel.` : "."}`,
       );
     // Einzelkarte gegen 3er-Pack (und umgekehrt): nur gegen aktive eBay-Angebote.
     if (aktivListe) {
