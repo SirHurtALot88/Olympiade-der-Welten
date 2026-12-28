@@ -237,7 +237,7 @@ function auslandsWuensche(gameState: GameState, spielerJeId: ReadonlyMap<string,
   const welt = gameState.schattenWelt;
   if (!welt || !auslandDirektkaufMoeglich(gameState)) return [];
   const saison = parseSeasonNumber(gameState.season.id);
-  const vertraege = welt.teams.flatMap((klub) => klub.spieler);
+  const vertraege = welt.teams.flatMap((klub) => klub.spieler.filter((v) => !v.lh));
   const mwVon = new Map(vertraege.map((v) => [v.p, marktwertFuer(gameState, spielerJeId.get(v.p))]));
   const punkte = new Map<string, number>();
   for (const v of vertraege) {
@@ -255,7 +255,7 @@ function auslandsWuensche(gameState: GameState, spielerJeId: ReadonlyMap<string,
       ueblichesGehaltJeMw: ueblich,
       luecke: false,
       wunschspielerImBlick: false,
-      spieler: klub.spieler.filter((v) => spielerJeId.has(v.p)).map((v) => ({
+      spieler: klub.spieler.filter((v) => !v.lh && spielerJeId.has(v.p)).map((v) => ({
         activePlayerId: `ausland:${klub.id}:${v.p}`,
         playerId: v.p,
         mw: mwVon.get(v.p) ?? 0,

@@ -241,7 +241,7 @@
     // mit eigenem Down/Distance/Feldstand (beginneFootballSerie ruft ballUebernehmen()
     // selbst mit auf und startet direkt den ersten Snap der neuen Serie).
     if(istFootball()){ beginneFootballSerie(seite); return; }
-    ballUebernehmen(spielmacherLos(FSTEAM[seite]));
+    ballUebernehmen(spielmacherLos(bbDsFreie(FSTEAM[seite])));
   }
 
   // BETRETEN DER VIERTELPAUSE. `naechsteSeite` ist die Seite, die den naechsten Angriff
@@ -506,6 +506,7 @@
       // nur der Torwart, ist er tatsaechlich die letzte Anspielstation.
       if(feld.length)mitspieler=feld;
     }
+    mitspieler=bbDsFreie(mitspieler);   // 34-05: wer im Streit steckt, bekommt keinen Ball
     // Ein Spieler im Roll-Fenster (gerade geblockt und zum Korb geschnitten) ist die
     // Belohnung fuers Screenen — sein Passgewicht verdreifacht sich fuer das Fenster
     // (Fables Vorschlag), unabhaengig von seiner sonstigen Offenheit.
@@ -845,7 +846,7 @@
     // durch diesen Zweig nicht. Dieselbe Vorsicht wie beim Fokus-Doppeln, s. dort.
     const imAusbruch=fsT<(u.ausbruchBis||0);
     const suchtPass=!erzwingen&&team.length>1&&rr()<(Math.min(0.35,Math.max(0,(u.AUFBAU-55)*0.0080))
-      +(hkRolleU?(hkRolleU.fokus==="aufbau"?hkR.pPass:hkRolleU.fokus==="abwehr"&&!hkOffen?hkDPass:0):0))*(imAusbruch?AUSBRUCH_SUCHT_PASS_MUL:1)&&!hkDsAllein(u);   // 34-04: Alleingang aus Frust
+      +(hkRolleU?(hkRolleU.fokus==="aufbau"?hkR.pPass:hkRolleU.fokus==="abwehr"&&!hkOffen?hkDPass:0):0))*(imAusbruch?AUSBRUCH_SUCHT_PASS_MUL:1)&&!fsDsAllein(u);   // 34-04: Alleingang aus Frust
 
     // BASKETBALL-REGEL "DEFENSE" (B3 Wurfprofil): wer laut Rolle kein Schuetze ist, nimmt den Dreier nur offen
     // (Decker weiter als `dreierOffenPx`) oder gegen die Uhr; sonst faellt er in die Pass-/Spielzug-Logik durch.
@@ -932,7 +933,7 @@
       // selbst) — 0,90 statt 0,94, damit die Schussuhr in seltenen Faellen noch greifen
       // kann, bevor `erzwingen` uebernimmt.
       const kickOutChance=gedoppelt?0.90:Math.min(0.85,bedraengnisGate*2.0); // PLATZHALTER, s. Bericht
-      if(kickOutChance>0&&team.length>1&&rr()<kickOutChance&&!hkDsAllein(u)){
+      if(kickOutChance>0&&team.length>1&&rr()<kickOutChance&&!fsDsAllein(u)){
         const mitspieler=team.filter(x=>x!==u);
         // DRUCK-ZUSCHLAG (Chris' Fund, 26.08.: "muss ja auch schwieriger sein in so einer
         // Situation"): ein Kick-Out aus Bedraengnis/Doppelung ist bisher genauso sicher wie
@@ -1020,7 +1021,7 @@
       // der rr()-Reihenfolge: der Wurf steht unveraendert da, nur sein Schwellwert sinkt.
       const passChance=Math.min(0.75,Math.max(0.20,0.35+(u.AUFBAU-50)*0.0040))
         *(imAusbruch?AUSBRUCH_PASS_ABSCHLAG:1);
-      if(rr()<passChance&&!hkDsAllein(u)){
+      if(rr()<passChance&&!fsDsAllein(u)){
         // SPIELZUEGE: Veredelung DIESES Passes (nicht mehr — wie zwischenzeitlich —
         // eine von der Pass-Entscheidung unabhaengige Alternative bei jeder einzelnen
         // Ballaktion, was 7-10 Wuerfe pro Angriff auf `neigung` bedeutete und
@@ -1372,6 +1373,7 @@
     }
     fsAktuell={spieler:schuetze,verteidiger:verteidiger||null,passgeber:null,rebounder:null};
     schiriPfeift(schuetze,verteidiger);
+    if(bbDs)bbDsFoul(schuetze,verteidiger);   // 34-05: hartes Foul, der Gefoulte bzw. die eigenen Leute gehen los
   }
 
   // Ein Schritt der Standphase. Vier Stufen je Sequenz: einmal `formation` (alle laufen
@@ -1442,7 +1444,7 @@
     else feedEreignis(schuetze.side,schuetze.n+" verwandelt "+fw.gemacht+" von "+fw.anzahl+" Freiwürfen.");
     fsLive.phase="laufend"; fsLive.freiwurf=null;
     fsBall={sichtbar:false,x:0,y:0};
-    naechsterAngriff(1-schuetze.side);
+    naechsterAngriff(fw.danach!=null?fw.danach:1-schuetze.side);   // 34-05: nach technischem/unsportlichem Foul bleibt bzw. kommt der Ball zum Gefoulten
   }
 
   // ---------------------------------------------------------------------------------

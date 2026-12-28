@@ -32,6 +32,7 @@
  * Battle-Spielstaende (der Manager-Modus kennt die Arena nicht).
  */
 import { dirtySportFuer, dirtySportUmschlag } from "@/lib/resolve/dirty-sport";
+import { wettessenGerichteFuer, wettessenGerichteUmschlag } from "@/lib/resolve/wettessen-gerichte";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
@@ -61,6 +62,7 @@ import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
 import { kampfRollenFuer, kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { minidmFallenFuer, minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
 import { battlefieldBundFuer, battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
@@ -238,6 +240,7 @@ export type ArenaFormatByDisciplineId = {
   tdmRollen?: "an";
   /** KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Nah-/Fernkaempfer, Heiler und Assassinen stehen und zielen nach Rolle ("an", nur Mini-DM, Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   kampfRollen?: "an";
+  minidmFallen?: "an";
   /** BATTLEFIELD-BUND (23.12., lib/resolve/battlefield-bund.ts): Einnahme durch Ueberzahl, Buendnisse und Verrat ("an", nur Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   battlefieldBund?: "an";
   /** SHOWCASE DOPPELBUEHNE (18.12., lib/resolve/showcase-regel.ts): nur der Rueckweg "alt" (die alte Talentshow, Acts nacheinander) reist mit, nur Showcase und "alle"; fehlt unter "neu" (der Motor rechnet die Doppelbuehne). */
@@ -290,6 +293,7 @@ export type ArenaFormatByDisciplineId = {
   /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): nur fuer angeschlossene Disziplinen neuer Spiele; fehlt sonst. */
   dirtySport?: "neu";
   frust?: "neu";
+  wettessenGerichte?: "an";
   /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */
   basketballFormat?: "dreier";
   /** FORMAT-VARIANTEN (29.11.): Gewichtheben-Spiel als Sandsack-Schicht gezogen; fehlt sonst (Hantel-Umschlag byte-gleich). */
@@ -300,6 +304,7 @@ export function arenaFormatByDisciplineId(
   gameState: FormatQuelle &
     Parameters<typeof hockeyTorwartFuer>[0] &
     Parameters<typeof dirtySportFuer>[0] &
+    Parameters<typeof wettessenGerichteFuer>[0] &
     Parameters<typeof basketballPusteFuer>[0] &
     Parameters<typeof breakingFormatFuer>[0] &
     Parameters<typeof wertungEinMassFuer>[0] &
@@ -332,6 +337,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof showcaseRegelFuer>[0] &
     Parameters<typeof schiriRegelFuer>[0] &
     Parameters<typeof kampfRollenFuer>[0] &
+    Parameters<typeof minidmFallenFuer>[0] &
     Parameters<typeof battlefieldBundFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
@@ -379,7 +385,10 @@ export function arenaFormatByDisciplineId(
   // KAMPF-ROLLEN (23.12.): nur fuer Mini-DM, Battlefield (und "alle"); SOZIAL-BAUSTEIN (23.12.): nur Zeitfahren, Takeshi (und "alle").
   // Nur die neuen Regeln reisen mit, ohne Feld rechnet der Motor wie vorher. TDM bleibt unberuehrt.
   const kr = disziplin === "mini-dm" || disziplin === "battlefield" || disziplin === "alle" ? kampfRollenUmschlag(gameState, matchdayId) : {};
-  const mitKr = kr.kampfRollen ? { ...(mitJury ?? {}), ...kr } : mitJury;
+  const mitKr0 = kr.kampfRollen ? { ...(mitJury ?? {}), ...kr } : mitJury;
+  // MINI-DM-FALLEN (28.12.): nur fuer Mini-DM (und "alle"); nur die neue Regel reist mit.
+  const mf = disziplin === "mini-dm" || disziplin === "alle" ? minidmFallenUmschlag(gameState, matchdayId) : {};
+  const mitKr = mf.minidmFallen ? { ...(mitKr0 ?? {}), ...mf } : mitKr0;
   const sozial = sozialBausteinUmschlag(gameState, disziplin, matchdayId);
   const mitSozial = sozial.sozialBaustein ? { ...(mitKr ?? {}), ...sozial } : mitKr;
   // BATTLEFIELD-BUND (23.12.): nur fuer Battlefield (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
@@ -390,7 +399,9 @@ export function arenaFormatByDisciplineId(
   const mitCharakter = charakter.charakter ? { ...(mitBund ?? {}), ...charakter } : mitBund;
   // DIRTY_SPORT (27.12.): nur angeschlossene Disziplinen; ohne Feld bleibt der Umschlag wie vorher.
   const dirty = dirtySportUmschlag(gameState, disziplin, matchdayId);
-  return dirty.dirtySport ? { ...(mitCharakter ?? {}), ...dirty } : mitCharakter;
+  const mitDirty = dirty.dirtySport ? { ...(mitCharakter ?? {}), ...dirty } : mitCharakter;
+  const gerichte = wettessenGerichteUmschlag(gameState, disziplin, matchdayId);
+  return gerichte.wettessenGerichte ? { ...(mitDirty ?? {}), ...gerichte } : mitDirty;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);

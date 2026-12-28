@@ -2,6 +2,7 @@
  * KLUB-HANDEL LESEN (KM5, Doku `docs/regeln/klub-gespraech.md`): was zwischen den Klubs gilt. Leicht und ohne Node-Kram,
  * läuft auch im Browser (Klub-Akte, Verhandlungstisch) und in `angebot-vorgang.ts`.
  */
+import { auslandKlubName } from "@/lib/market/ausland-direktkauf";
 import type { GameState, GespraechPosten, KlubAbmachung, KlubHandel, KlubAnruf } from "@/lib/data/olyDataTypes";
 import { managerCharakterFuer } from "@/lib/ai/manager-charakter";
 import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
@@ -49,7 +50,7 @@ export function kuerzeVerlauf(gameState: GameState, verlauf: KlubHandel["verlauf
 }
 
 export function teamName(gameState: GameState, teamId: string): string {
-  return gameState.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
+  return gameState.teams.find((t) => t.teamId === teamId)?.name ?? auslandKlubName(teamId) ?? teamId;
 }
 
 export function spielerName(gameState: GameState, playerId: string | null | undefined): string {

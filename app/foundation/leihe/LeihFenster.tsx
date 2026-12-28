@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
-import { LEIHE_EREIGNIS } from "@/lib/foundation/leihe-ruf";
+import { LEIHE_EREIGNIS, type LeiheRufDaten } from "@/lib/foundation/leihe-ruf";
 import type { LeiheAnsicht, LeiheWunsch } from "@/lib/leihe/leihe-ansicht";
 
 import "../verhandlung/angebots-tisch.css";
@@ -20,19 +20,22 @@ export type LeiheSende = (daten: Record<string, unknown>) => Promise<{ success?:
 const zahl = (wert: number) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(wert);
 
 export function LeiheHost({ sende }: { sende: LeiheSende }) {
-  const [gegen, setGegen] = useState<string | null>(null);
+  const [ruf, setRuf] = useState<LeiheRufDaten | null>(null);
   const sendeRef = useRef(sende);
   useEffect(() => {
     sendeRef.current = sende;
   });
   const stabil = useCallback<LeiheSende>((daten) => sendeRef.current(daten), []);
   useEffect(() => {
-    const hoert = (ereignis: Event) => setGegen((ereignis as CustomEvent<{ gegenTeamId: string }>).detail.gegenTeamId);
+    const hoert = (ereignis: Event) => setRuf((ereignis as CustomEvent<LeiheRufDaten>).detail);
     window.addEventListener(LEIHE_EREIGNIS, hoert);
     return () => window.removeEventListener(LEIHE_EREIGNIS, hoert);
   }, []);
-  if (!gegen || typeof document === "undefined") return null;
-  return createPortal(<LeiheFenster key={gegen} gegenTeamId={gegen} sende={stabil} onZu={() => setGegen(null)} />, document.body);
+  if (!ruf || typeof document === "undefined") return null;
+  return createPortal(
+    <LeiheFenster key={`${ruf.gegenTeamId}:${ruf.playerId ?? ""}`} ruf={ruf} sende={stabil} onZu={() => setRuf(null)} onKlub={(gegenTeamId, playerId) => setRuf({ gegenTeamId, playerId, richtung: "verleihen" })} />,
+    document.body,
+  );
 }
 
 function Wahl<T extends string | boolean>({ wert, optionen, onWahl }: { wert: T; optionen: Array<[T, string]>; onWahl: (w: T) => void }) {
@@ -47,33 +50,36 @@ function Wahl<T extends string | boolean>({ wert, optionen, onWahl }: { wert: T;
   );
 }
 
-export function LeiheFenster({ gegenTeamId, sende, onZu }: { gegenTeamId: string; sende: LeiheSende; onZu: () => void }) {
+export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten; sende: LeiheSende; onZu: () => void; onKlub: (gegenTeamId: string, playerId: string) => void }) {
   const [a, setA] = useState<LeiheAnsicht | null>(null);
   const [wunsch, setWunsch] = useState<LeiheWunsch>({});
   const [fehler, setFehler] = useState<string | null>(null);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const nummer = useRef(0);
+  const partnerRef = useRef(ruf.gegenTeamId);
 
   const frage = useCallback(
     async (daten: Record<string, unknown>, neu: LeiheWunsch) => {
       const meine = ++nummer.current;
       setLaeuft(true);
-      const antwort = await sende({ gegenTeamId, wunsch: neu, ...daten });
+      // Nach der Wahl im Ausland gilt der Klub, den der Server gefunden hat.
+      const antwort = await sende({ gegenTeamId: partnerRef.current, wunsch: neu, ...daten });
       if (meine !== nummer.current) return;
       setLaeuft(false);
       if (antwort.success && antwort.ansicht) {
+        partnerRef.current = antwort.ansicht.partner.teamId;
         setA(antwort.ansicht);
         setMeldung(antwort.ansicht.meldung);
         setFehler(null);
       } else setFehler(antwort.error ?? "Das geht gerade nicht.");
     },
-    [sende, gegenTeamId],
+    [sende],
   );
 
   useEffect(() => {
-    void frage({ aktion: "ansicht" }, {});
-  }, [frage]);
+    void frage({ aktion: "ansicht" }, { playerId: ruf.playerId, richtung: ruf.richtung });
+  }, [frage, ruf]);
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
       if (e.key === "Escape") onZu();
@@ -168,7 +174,7 @@ export function LeiheFenster({ gegenTeamId, sende, onZu }: { gegenTeamId: string
           {a.wahl ? (
             <>
               <div className="pk">
-                <span><b>Wie lange</b><small>{b.rueckruf ? "Rückruf im Winter vereinbart" : "Rückruf nur, wenn vereinbart"}</small></span>
+                <span><b>Wie lange</b><small>{a.ausland ? "mit dem Ausland immer bis Saisonende" : b.rueckruf ? "Rückruf im Winter vereinbart" : "Rückruf nur, wenn vereinbart"}</small></span>
                 {b.winterMoeglich ? (
                   <Wahl wert={b.dauer} optionen={[["winter", "Bis zum Winter"], ["saisonende", "Ganze Saison"]]} onWahl={(dauer) => aendern({ dauer })} />
                 ) : (
@@ -243,14 +249,38 @@ export function LeiheFenster({ gegenTeamId, sende, onZu }: { gegenTeamId: string
         </section>
 
         <section className="t rechts">
-          <h2>Was beide davon haben</h2>
-          <ul className="folgen">
-            <li><b>{leihen ? "Du" : a.partner.name}</b> {leihen ? "bekommst Verstärkung, ohne ihn zu kaufen." : "bekommen Verstärkung, ohne ihn zu kaufen."}</li>
-            <li><b>{leihen ? a.partner.name : "Du"}</b> {leihen ? "bekommen ihn mit Spielpraxis zurück." : "bekommst ihn mit Spielpraxis zurück."}</li>
-            {a.wahl && !a.sperre ? <li><b>{a.wahl.name}</b> spielt endlich. Punkte und Medaillen gehören ihm.</li> : null}
-          </ul>
+          {a.klubWahl.length > 1 ? (
+            <>
+              <h2>Wohin im Ausland</h2>
+              <ul className="klubwahl" aria-label="Auslandsklub wählen">
+                {a.klubWahl.map((klub) => (
+                  <li key={klub.teamId}>
+                    <button type="button" aria-pressed={klub.teamId === a.partner.teamId} onClick={() => onKlub(klub.teamId, a.wahl?.id ?? "")}>
+                      <b>{klub.name}</b>
+                      <small>{klub.satz}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {/* Mit laufenden Leihen wird es eng: dann weicht die Erklärung, damit der Knopf unten ganz bleibt. */}
+          {a.laufend.length ? null : (
+            <>
+            <h2>Was beide davon haben</h2>
+            <ul className="folgen">
+              <li><b>{leihen ? "Du" : a.partner.name}</b> {leihen ? "bekommst Verstärkung, ohne ihn zu kaufen." : "bekommen Verstärkung, ohne ihn zu kaufen."}</li>
+              <li><b>{leihen ? a.partner.name : "Du"}</b> {leihen ? "bekommen ihn mit Spielpraxis zurück." : "bekommst ihn mit Spielpraxis zurück."}</li>
+              {a.wahl && !a.sperre ? <li><b>{a.wahl.name}</b> spielt endlich. Punkte und Medaillen gehören ihm.</li> : null}
+            </ul>
+            </>
+          )}
           <h2>Geliehen heißt geliehen</h2>
-          <p className="leise">Verkaufen und weiterverleihen geht nicht. Seine Entwicklung nimmt er mit nach Hause.</p>
+          <p className="leise">
+            {a.ausland && !leihen
+              ? "Verkaufen und weiterverleihen geht nicht. Im Ausland trainiert er nicht bei dir, er entwickelt sich dort mit seinen Einsätzen."
+              : "Verkaufen und weiterverleihen geht nicht. Seine Entwicklung nimmt er mit nach Hause."}
+          </p>
           {a.laufend.length ? (
             <>
               <h2>Deine Leihen</h2>
@@ -284,11 +314,17 @@ export function LeiheFenster({ gegenTeamId, sende, onZu }: { gegenTeamId: string
           ))}
           <div className="fuss">
             {meldung ? <p className="gut" role="status">{meldung}</p> : null}
-            {a.sperre ? <p className="nein" role="alert">{a.sperre}</p> : null}
+            {a.sperre && a.sperre !== a.antwort?.spruch ? <p className="nein" role="alert">{a.sperre}</p> : null}
             {a.antwort && a.wahl ? (
               <div className={`manager ${fehler ? "gegen" : a.antwort.art}`}>
                 <header>
-                  <div className="gb">{a.partner.bild ? <OptimizedMediaImage src={a.partner.bild} alt={a.partner.manager} className="gmbild" loading="eager" /> : null}</div>
+                  <div className="gb">
+                    {a.partner.bild ? (
+                      <OptimizedMediaImage src={a.partner.bild} alt={a.partner.manager} className="gmbild" loading="eager" />
+                    ) : a.partner.logo ? (
+                      <OptimizedMediaImage src={a.partner.logo} alt={a.partner.name} className="gmbild wappenbild" loading="eager" />
+                    ) : null}
+                  </div>
                   <b>{a.partner.manager}</b>
                 </header>
                 <p className="sagt" data-testid="leihe-antwort">„{fehler ?? a.antwort.spruch}“</p>

@@ -11,7 +11,8 @@ export type KontinentId = "AUR" | "SOL" | "BRU" | "VES";
 /** Ein Vertrag im Ausland: `p` Spieler-Kennung, `g` Jahresgehalt (C), `e` die LETZTE Saison des Vertrags (Saisonnummer, einschliesslich). */
 /** `f`: bei einem Wechsel zugesagtes Gehalt (Stempel `auslandMarkt`), bleibt bis Vertragsende unverändert. */
 /** `fest`: bei uns gekauft; der Klub verkauft, ersetzt oder entlaesst ihn bis zum Jahresabschluss nicht (Chris 26.12.: kein „kaufen und direkt entlassen“). */
-export type SchattenVertrag = { p: string; g: number; e: number; f?: 1; fest?: 1 };
+/** `lh`: von uns hierher verliehen (`lib/leihe/leihe-ausland.ts`): der Kadereintrag waehrend der Leihe; so lange gibt der Klub ihn nicht weiter. */
+export type SchattenVertrag = { p: string; g: number; e: number; f?: 1; fest?: 1; lh?: import("@/lib/data/olyDataTypes").RosterEntry };
 
 export type SchattenTeam = {
   /** Kennung wie in `data/source/schatten-teams.json` ("AUR-1-01"). */
