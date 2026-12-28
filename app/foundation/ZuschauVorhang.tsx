@@ -13,7 +13,7 @@ export default function ZuschauVorhang({ roomCode, inArena, onZurueck }: { roomC
       role="dialog"
       aria-modal="true"
       data-testid="zuschau-vorhang"
-      style={{ position: "fixed", inset: 0, zIndex: 10000, background: "#0b0e14", color: "#f4f4f4", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, textAlign: "center", padding: 24 }}
+      style={{ position: "fixed", inset: 0, zIndex: "var(--z-dialog)", background: "#0b0e14", color: "#f4f4f4", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, textAlign: "center", padding: 24 }}
     >
       <div style={{ fontFamily: "var(--schrift-haus)", fontSize: 40 }}>Ergebnisse folgen nach deinem Spiel</div>
       <div style={{ fontFamily: "var(--schrift-zahl)", fontSize: 18, opacity: 0.75 }}>Dein Spiel in der Arena ist noch nicht zu Ende.</div>
