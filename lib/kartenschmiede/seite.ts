@@ -49,6 +49,16 @@ const skript = (code: string) => `<script>${code.replace(/<\/script/gi, "<\\/scr
 
 export type KartenschmiedeModus = "server" | "eigenstaendig" | "spieler";
 
+/**
+ * Spielfassung eines Skripts: schneidet Blöcke zwischen `// @spoiler-anfang` und `// @spoiler-ende` sowie einzelne
+ * Zeilen mit `// @spoiler-zeile` heraus (Vorlagen und Fähigkeiten aus Chris' Gegner-Minis und der Kampagne).
+ */
+export function ohneSpoiler(code: string): string {
+  return code
+    .replace(/^[ \t]*\/\/ @spoiler-anfang[^\n]*\n[\s\S]*?^[ \t]*\/\/ @spoiler-ende[^\n]*\n/gm, "")
+    .replace(/^.*\/\/ @spoiler-zeile.*\n/gm, "");
+}
+
 /** Entfernt `<div id="…">…</div>` samt Inhalt (zählt verschachtelte divs mit). */
 function entferneDiv(html: string, id: string): string {
   const start = html.indexOf(`<div id="${id}"`);
@@ -70,16 +80,18 @@ export function baueKartenschmiedeSeite(modus: KartenschmiedeModus): { kopf: str
       `@font-face{font-family:"${familie}";font-style:${stil};font-weight:${gewicht};font-display:swap;` +
       `src:url(${alsDataUri("font/woff2", lies("fonts", datei))}) format("woff2");}`,
   ).join("\n");
+  // Die Beispielbilder gehören zu den Gegner-Vorlagen: Mitspielende bekommen sie nicht (und den Rest der Seite damit leichter)
   const bilder = Object.fromEntries(
     Object.entries(BILDER).map(([schluessel, datei]) => [schluessel, alsDataUri("image/jpeg", lies("assets", datei))]),
   );
+  const spielerfassung = (code: string) => (modus === "spieler" ? ohneSpoiler(code) : code);
   const skripte = [
     skript(lies("vendor", "html-to-image.js").toString("utf8")),
-    skript(`window.KARTENSCHMIEDE_BILDER=${JSON.stringify(bilder)};window.KARTENSCHMIEDE_SERVER=${modus !== "eigenstaendig"};`),
+    skript(`window.KARTENSCHMIEDE_BILDER=${JSON.stringify(modus === "spieler" ? {} : bilder)};window.KARTENSCHMIEDE_SERVER=${modus !== "eigenstaendig"};`),
     skript(lies("regeln.js").toString("utf8")),
-    skript(lies("katalog.js").toString("utf8")),
+    skript(spielerfassung(lies("katalog.js").toString("utf8"))),
     skript(lies("generator.js").toString("utf8")),
-    skript(lies("app.js").toString("utf8")),
+    skript(spielerfassung(lies("app.js").toString("utf8"))),
     // Mitspielende bekommen weder Gruppen noch Szenarien noch Spielmodus: deren Skripte tragen den Kampagnentext im Quelltext.
     ...(modus === "spieler" ? [] : [
       skript(lies("gruppe.js").toString("utf8")),
@@ -99,6 +111,8 @@ export function baueKartenschmiedeSeite(modus: KartenschmiedeModus): { kopf: str
   let seite = vorlage.replace("{{FONTS}}", () => schriften).replace("{{SKRIPTE}}", () => skripte);
   if (modus === "spieler") {
     for (const tab of ["gruppe", "szenarien", "spielen"]) seite = seite.replace(new RegExp(`\\s*<button[^>]*data-tab="${tab}"[^>]*>[^<]*</button>`), "");
+    // Rolle Gegner, „+ Gegner“ und Elite-Version gibt es für Spieler nicht (der Server lehnt Gegnerkarten ohnehin ab)
+    seite = seite.replace(/id="(bNewEnemy|bElite)"/g, 'id="$1" hidden').replace(/<option value="enemy">Gegner<\/option>/g, "");
     for (const panel of ["tabGruppe", "tabSzenarien", "tabSpielen"]) seite = entferneDiv(seite, panel);
     seite = seite.replace('<nav class="tabs"', '<p style="margin:0 0 10px"><a href="/kartenschmiede/spieler" style="color:var(--brass);font:700 16px var(--ui);letter-spacing:.06em;text-transform:uppercase">← Meine Karte (Handy-Ansicht)</a></p>\n  <nav class="tabs"');
   }

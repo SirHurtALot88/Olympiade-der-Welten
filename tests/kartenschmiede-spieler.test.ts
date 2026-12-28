@@ -76,9 +76,14 @@ describe("Kartenschmiede – Spoilerschutz für Mitspielende", () => {
     expect(alles).not.toContain("{{");
     expect(alles).toContain("window.KARTENSCHMIEDE_SERVER=true");
     // app.js prüft nur, ob die Reiter-Skripte da sind; ihre Definitionen und der Kampagnentext dürfen fehlen
-    for (const spoiler of ["window.KartenschmiedeSzenarien =", "window.KartenschmiedeSpiel =", "Sporenuhr", "SPIELMODUS_MAPS", "h-szenarien", "Die Kampagne Moosgrab"]) expect(alles).not.toContain(spoiler);
+    for (const spoiler of ["window.KartenschmiedeSzenarien =", "window.KartenschmiedeSpiel =", "Sporenuhr", "SPIELMODUS_MAPS", "h-szenarien", "Moosgrab", "Myzel", "sporenhuelle", "Sporenhülle", "Umranken", "Rauschsporen", "Seuchenstich", "Schwarzer Gral", "schwarzer-gral", "Frostfang"]) expect(alles).not.toContain(spoiler);
     for (const tab of ["szenarien", "spielen", "gruppe"]) expect(alles).not.toContain(`data-tab="${tab}"`);
     expect(alles).toContain('data-tab="karten"');
+    // keine Gegner-Auswahl: weder Rolle noch „+ Gegner“ und Elite-Version
+    expect(alles).not.toContain('<option value="enemy">');
+    expect(alles).toMatch(/id="bNewEnemy" hidden/);
+    // Heldenvorlagen bleiben
+    expect(alles).toContain("Held: Schurke");
     expect(alles).toContain("/kartenschmiede/spieler");
     // Spielleitung bekommt weiter alles
     expect(baueKartenschmiedeSeite("server").rumpf).toContain("h-szenarien");
