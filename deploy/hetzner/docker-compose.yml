@@ -945,6 +945,9 @@ services:
       BILLBEE_API_KEY: ${BILLBEE_API_KEY:-}
       BILLBEE_USER: ${BILLBEE_USER:-}
       BILLBEE_PASSWORD: ${BILLBEE_PASSWORD:-}
+      # Game Ranking, Reiter „Filme“ (optional, kostenlose Schlüssel): TMDB = Streaming in Deutschland, OMDb = Rotten Tomatoes.
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      OMDB_API_KEY: ${OMDB_API_KEY:-}
     volumes:
       - lec-data:/app/data
     expose:

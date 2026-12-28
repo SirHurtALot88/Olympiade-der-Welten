@@ -1,0 +1,66 @@
+import { describe, expect, it, vi, afterEach } from "vitest";
+import { anbieterAus, filmHolen, wertungenAus, schluessel } from "./filme";
+import { baue, parseCsv } from "../../../scripts/filme-csv.mjs";
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("anbieterAus", () => {
+  it("zählt nur Abo (flatrate), nicht Leihen und Kaufen", () => {
+    expect(anbieterAus({ rent: [{ provider_name: "Netflix" }], flatrate: [{ provider_name: "Amazon Prime Video" }] })).toEqual({ nf: false, prime: true, rtl: false });
+  });
+  it("erkennt Netflix mit Werbung und RTL+, ignoriert Amazon-Kanäle", () => {
+    expect(anbieterAus({ flatrate: [{ provider_name: "Netflix Standard with Ads" }, { provider_name: "RTL+" }, { provider_name: "Starz Amazon Channel" }] })).toEqual({ nf: true, prime: false, rtl: true });
+  });
+  it("kommt mit leerer Antwort klar", () => {
+    expect(anbieterAus(undefined)).toEqual({ nf: false, prime: false, rtl: false });
+  });
+});
+
+describe("wertungenAus", () => {
+  it("liest Rotten Tomatoes und IMDb", () => {
+    expect(wertungenAus({ Response: "True", imdbRating: "7.4", Ratings: [{ Source: "Rotten Tomatoes", Value: "93%" }] })).toEqual({ rt: 93, imdb: 7.4 });
+  });
+  it("N/A und Fehlerantwort geben null", () => {
+    expect(wertungenAus({ Response: "True", imdbRating: "N/A", Ratings: [] })).toEqual({ rt: null, imdb: null });
+    expect(wertungenAus({ Response: "False" })).toEqual({ rt: null, imdb: null });
+  });
+});
+
+describe("filmHolen", () => {
+  it("verbindet TMDB-Suche, Anbieter für DE und OMDb; Bearer-Token statt Parameter bei langem Schlüssel", async () => {
+    const aufrufe: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: { headers?: Record<string, string> }) => {
+      aufrufe.push(url + (init?.headers?.Authorization ? " [bearer]" : ""));
+      const antwort = url.includes("/find/") ? { movie_results: [{ id: 42 }], tv_results: [] } : url.includes("watch/providers") ? { results: { DE: { flatrate: [{ provider_name: "Netflix" }] } } } : { Response: "True", imdbRating: "7.0", Ratings: [{ Source: "Rotten Tomatoes", Value: "80%" }] };
+      return { ok: true, json: async () => antwort };
+    });
+    const e = await filmHolen("tt1", "f", { tmdb: "eyJabc", omdb: "k" });
+    expect(e).toMatchObject({ tmdb: 42, nf: true, prime: false, rt: 80, imdb: 7 });
+    expect(aufrufe[0]).toContain("[bearer]");
+    expect(aufrufe[0]).not.toContain("api_key");
+    const kurz = await filmHolen("tt1", "f", { tmdb: "abc123", omdb: "" });
+    expect(kurz.rt).toBeNull();
+    expect(aufrufe.some((a) => a.includes("api_key=abc123"))).toBe(true);
+  });
+  it("unbekannter Titel bei TMDB: tmdb null, keine Anbieter", async () => {
+    vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => ({ movie_results: [], tv_results: [] }) }));
+    expect(await filmHolen("tt9", "s", { tmdb: "abc", omdb: "" })).toMatchObject({ tmdb: null, nf: false });
+  });
+});
+
+describe("schluessel", () => {
+  it("liest beide aus der Umgebung und trimmt", () => {
+    expect(schluessel({ TMDB_API_KEY: " a ", OMDB_API_KEY: undefined } as unknown as NodeJS.ProcessEnv)).toEqual({ tmdb: "a", omdb: "" });
+  });
+});
+
+describe("IMDb-Import", () => {
+  const bew = parseCsv('Const,Your Rating,Title,Title Type,Year,Genres,IMDb Rating,Num Votes,Directors,Runtime (mins)\ntt1,8,"Der ""Film""",Film,2020,"Drama, Krimi",7.5,1000,"A B",100\ntt2,5,Folge,Fernsehepisode,2020,Drama,7,1,,30\n');
+  const wl = parseCsv("Const,Title,Title Type,Year,Genres,IMDb Rating,Num Votes,Directors,Your Rating,Runtime (mins)\ntt1,Der Film,Film,2020,\"Drama, Krimi\",7.5,1000,A B,,100\ntt3,Neu,Fernsehserie,2024,Fantasy,8,500,,,45\n");
+  it("liest Anführungszeichen, wirft Episoden raus, führt Listen zusammen", () => {
+    const l = baue(bew, wl);
+    expect(l.map((x: { id: string }) => x.id).sort()).toEqual(["tt1", "tt3"]);
+    expect(l.find((x: { id: string }) => x.id === "tt1")).toMatchObject({ t: "Der Film", r: 8, w: 1, g: ["Drama", "Krimi"] });
+    expect(l.find((x: { id: string }) => x.id === "tt3")).toMatchObject({ typ: "s", r: null, w: 1 });
+  });
+});

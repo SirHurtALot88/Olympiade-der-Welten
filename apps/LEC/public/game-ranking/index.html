@@ -728,9 +728,9 @@ const tipAttr=t=>` data-tip="${esc(t)}"`;
 /* ============================ TABS ============================ */
 /* Reihenfolge (Chris 06.12.): Kalibrierung weiter rechts; der Spiel-Report ist kein Reiter mehr, er geht nur über ein Spiel auf.
    Während ein Spiel offen ist, bleibt der Reiter markiert, aus dem es geöffnet wurde. */
-const TABS=[['ranking','Ranking'],['empf','Empfehlungen'],['forecast','Game Forecast'],['next','Als Nächstes'],['angebote','Angebote'],['profil','Dein Profil'],['koop','Koop'],['steam','Steam & Community'],['kalib','Kalibrierung & Vorschläge'],['widget','Handy & Widget'],['neu','+ Spiel']];
+const TABS=[['ranking','Ranking'],['empf','Empfehlungen'],['forecast','Game Forecast'],['next','Als Nächstes'],['angebote','Angebote'],['filme','Filme'],['profil','Dein Profil'],['koop','Koop'],['steam','Steam & Community'],['kalib','Kalibrierung & Vorschläge'],['widget','Handy & Widget'],['neu','+ Spiel']];
 const TAB_NAMEN=Object.fromEntries(TABS);
-const sichtbareTabs=()=>TABS.filter(([k])=>(k!=='widget'&&k!=='angebote')||SERVER);
+const sichtbareTabs=()=>TABS.filter(([k])=>(k!=='widget'&&k!=='angebote'&&k!=='filme')||SERVER);
 const tabMarke=()=>state.tab==='detail'?(state.tabVon||'ranking'):state.tab;
 const BNAV_HAUPT=['ranking','empf','forecast','koop'];
 function renderBnav(mk,n){const el=$('#bnav');if(!el)return;const tabs=sichtbareTabs(),kurz={ranking:'Ranking',empf:'Tipps',forecast:'Forecast',koop:'Koop'};
@@ -1740,7 +1740,7 @@ function renderNext(){compute();const N=state.next=state.next||{zweck:'solo',run
 /* ============================ RAHMEN ============================ */
 function render(){renderTabs();if(!D.spiele.length&&!READONLY&&!booted){return;}
   /* Chris 12.12. („stabiler“): ein Fehler in einem Reiter macht nicht mehr die ganze Seite leer */
-  try{({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,next:renderNext,forecast:renderForecast,angebote:renderAngebote,profil:renderProfil,koop:renderKoop,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
+  try{({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,next:renderNext,forecast:renderForecast,angebote:renderAngebote,filme:renderFilme,profil:renderProfil,koop:renderKoop,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
   catch(e){console.error(e);$('#main').innerHTML=`<div class="card"><h2>Dieser Reiter konnte nicht angezeigt werden</h2><p class="sub">${esc(e&&e.message||e)}</p><div class="acts"><button class="btn sm" onclick="location.reload()">Seite neu laden</button><button class="btn sm" onclick="state.tab='ranking';render()">Zum Ranking</button></div></div>`;}}
 function info(){const d=$('#dlg');d.innerHTML=`<h2>So funktioniert's</h2><ul>
   <li><b>Speichern:</b> Jede Änderung (Werte, Fun, Bonus, Kommentar, Entscheidungen) wird sofort dauerhaft gespeichert${SERVER?', in der LEC-Datenbank auf deinem Server':''}, und ist auf jedem Gerät gleich.</li>
@@ -2021,5 +2021,6 @@ document.addEventListener('mousedown',e=>{if(zahlWahlEl&&e.target.closest('.zahl
 document.addEventListener('keydown',e=>{if(e.key==='Escape')zahlWahlZu();});
 addEventListener('scroll',()=>zahlWahlLage(),true);addEventListener('resize',zahlWahlZu);
 </script>
+<script src="/game-ranking/filme.js" defer></script>
 </body>
 </html>
