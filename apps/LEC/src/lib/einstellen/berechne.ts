@@ -107,6 +107,7 @@ export async function berechneKarten(karten: KarteIn[]) {
     const norm = (x: string) => x.toLowerCase().replace(/[^a-zäöüß0-9]/g, "");
     if (fotoName && katalogName && norm(fotoName) !== norm(katalogName) && !norm(katalogName).includes(norm(fotoName)) && !norm(fotoName).includes(norm(katalogName)))
       hinweise.push(`Der Name auf dem Foto („${fotoName}“) ist ein ganz anderer als der Katalogname zum Code („${katalogName}“): Code vermutlich falsch gelesen, bitte prüfen. Übernommen ist der Katalogname.`);
+    if (!englisch && namen && !namen.de && namen.en) hinweise.push(`Kein deutscher Name im Katalog (nur „${namen.en}“): bitte den deutschen Namen vom Foto eintragen. Einstellen ist bis dahin gesperrt.`);
     const titel = baueTitel({ code, name: name || "<Name>", seltenheit: seltenheitName ?? "<Seltenheit>", zustand, auflage: auflageVon(k.auflage), pack });
 
     const erzwungen = Number(k.cmProdukt);
@@ -186,6 +187,14 @@ export async function berechneKarten(karten: KarteIn[]) {
         hinweise.push(`Bei eBay aktiv in anderer Packgröße (${pack > 1 ? `du stellst ein ${pack}er-Pack ein` : "du stellst eine Einzelkarte ein"}): ${andereGroesse.map((l) => `${l.itemId} „${l.title}“`).join("; ")}.`);
     }
 
+    // Gleicher Code in anderer Seltenheit aktiv: nur Hinweis (eigene Karte, keine Sperre).
+    if (aktivListe) {
+      const wunsch = seltenheitName ? rarityFromTitle(`x ${seltenheitName}`) ?? seltenheitName : null;
+      const andere = aktivListe.filter((l) => l.title.toUpperCase().includes(code) && packCountOf(l.title) === Math.max(1, pack) && wunsch && rarityFromTitle(l.title) && rarityFromTitle(l.title) !== wunsch).slice(0, 3);
+      if (andere.length > 0)
+        hinweise.push(`Bei eBay aktiv in anderer Seltenheit (du: ${seltenheitName}): ${andere.map((l) => `${l.itemId} „${l.title}“ (als ${rarityFromTitle(l.title)})`).join("; ")}.`);
+    }
+
     // Namensprüfung (Chris 28.12.): gibt es die Karte unter dem Namen schon, auch als anderer Druck oder in anderer Seltenheit?
     hinweise.push(...(await gleicherNameHinweise(name, code, seltenheitName, aktivIds)));
 
@@ -217,6 +226,7 @@ export async function berechneKarten(karten: KarteIn[]) {
       },
       preis,
       alternativen: alt,
+      nameFehlt: !englisch && !!namen && !namen.de && !!namen.en,
       seltenheitUnsicher: alt.length > 1 && seltenheiten.length > 1,
       schonDa,
       hinweise,

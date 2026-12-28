@@ -12,7 +12,7 @@ export const maxDuration = 120;
  * „pruefen“ ruft eBays Prüfaufruf (legt nichts an), „senden“ stellt wirklich ein und geht nur auf einen geprüften, seither unveränderten Entwurf.
  */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const b = (await req.json().catch(() => null)) as { aktion?: unknown; trotzdemNeu?: unknown; idProduct?: unknown; seltenheit?: unknown } | null;
+  const b = (await req.json().catch(() => null)) as { aktion?: unknown; trotzdemNeu?: unknown; idProduct?: unknown; seltenheit?: unknown; name?: unknown } | null;
   if (b?.aktion === "version") {
     if (typeof b.idProduct !== "number" || !Number.isInteger(b.idProduct)) return NextResponse.json({ error: "bad_request", message: "idProduct fehlt." }, { status: 400 });
     const r = await waehleVersion(prisma, params.id, b.idProduct, typeof b.seltenheit === "string" ? b.seltenheit : null);
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   }
   if (b?.aktion === "korrigieren") {
     try {
-      const r = await korrigiereGesendeten(prisma, params.id);
+      const r = await korrigiereGesendeten(prisma, params.id, fetch, new Date(), typeof b.name === "string" ? b.name : undefined);
       return NextResponse.json(r, { status: r.ok ? 200 : 422 });
     } catch (err) {
       return NextResponse.json({ ok: false, meldung: err instanceof Error ? err.message : String(err) }, { status: 502 });
