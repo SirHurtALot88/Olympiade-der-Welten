@@ -191,7 +191,6 @@ export async function berechneKarten(karten: KarteIn[]) {
 
     const alt = alternativenFuer(katalog.index, katalog.rarityMap, code, res.quality === "eindeutig" ? res.idProduct : null, res.quality === "eindeutig" ? res.edition : undefined, pack, englisch);
     const seltenheiten = [...new Set(alt.map((a) => a.seltenheit ?? "unbekannt"))];
-    if (alt.length > 1 && seltenheiten.length > 1) hinweise.push(`Seltenheit nicht sicher: Cardmarket kennt ${alt.length} Versionen (${seltenheiten.join(", ")}). Bitte unten die richtige wählen, Titel und Seltenheit folgen der Wahl.`);
 
     return {
       code,
