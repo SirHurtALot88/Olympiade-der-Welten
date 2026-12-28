@@ -46,7 +46,7 @@ function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
 
 function merktText(eintrag: EreignisEintrag): string {
   if (istOffen(eintrag)) {
-    return eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt" || f.art === "wette"))
+    return eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "versprechen" || f.art === "bleibt" || f.art === "wette"))
       ? "Ein Versprechen wird nachgehalten."
       : "Deine Antwort kommt ins Ereignisbuch.";
   }
@@ -72,6 +72,11 @@ function merktText(eintrag: EreignisEintrag): string {
     if (z.status === "offen") return `Zusage für Spieltag ${z.bisSpieltag}: nicht aufstellen.`;
     if (z.status === "gehalten") return "Zusage gehalten.";
     if (z.status === "gebrochen") return "Zusage gebrochen, der Einsatz fand trotzdem statt.";
+  }
+  if (z?.gebaeude) {
+    if (z.status === "offen") return `Zugesagt: Trainingszentrum auf Stufe ${z.gebaeude.zielStufe}.`;
+    if (z.status === "gehalten") return "Zusage gehalten.";
+    return z.status === "gebrochen" ? "Zusage gebrochen, der Ausbau kam nicht." : "Die Zusage ist entfallen.";
   }
   if (z?.art === "vertrag") {
     if (z.status === "offen") return `Vertragsgespräch zugesagt bis Spieltag ${z.bisSpieltag}.`;

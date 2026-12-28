@@ -267,3 +267,15 @@ Nicht gebaut: „Er hat recht“-Antwort, Sündenbock-Verbindung, Wechselwunsch 
 ## Teil `zwei-ja` (28.12.)
 
 Wechsel und Verlängerung brauchen Ja von Spieler und Klub. Regeltext in `docs/regeln/zwei-ja.md`.
+
+## Teil `gespraech-zwei` (Lebendige Welt Schritt 5 „Das Gespräch“, 28.12., Rechnung)
+
+Code: `lib/morale/beschwerde-vergleich.ts` (wer), `lib/ereignisse/katalog-beschwerde.ts` (Brief S91), `lib/morale/beschwerde.ts` (Folgen). Aus per `OLY_MENSCHEN_AUS=gespraech-zwei`. Steht in der Nachrüst-Liste, startet ohne Vorgeschichte. Alle Zahlen sind ungemessene Vorschläge.
+
+- **Vergleich** (ab 4 gewerteten Spieltagen): mindestens 3 Ränge und 10 % schwächer, dazu 4 Einsätze mehr (stark ab 6) oder Gehalt ×1,2 und 0,5 C mehr (stark ab ×1,4). Kein Grund bei Sperre, Verletzung, eigener Schwäche; Zugänge mitten in der Saison zählen bei Einsätzen nicht.
+- **Höchstens ein offenes Gespräch je Klub**, jeder Grund einmal je Halbserie und Klub.
+- **Stufen:** ruhige oder treue Spieler schlucken Kleinigkeiten; sonst Brief S91. LOY und FAI unter 37: kein Gespräch, sondern Zeichen (`abgangsZeichen`, etwa jeder zehnte Fall ohne) und nach 4 Spieltagen Wechselwunsch. Nein bei starkem Grund und LOY unter 50 oder ein gebrochenes Wort: Wechselwunsch. Presse: nur Signal `presseAnstoesse` (starker Grund, RAM oder AGG ab 63, geplatzt), keine Zeitung.
+- **Antworten:** Gehalt anpassen (nur mit Geld und Vorstandsfreigabe, gilt für die ganze Saison), Versprechen (Einsätze, Rolle, Vertrag, Trainingszentrum), Nein, Später klären (Vorgabe, auch für delegierte Menschen).
+- **Versprechen `gebaeude`:** nur aus der Beschwerde; Termin aus der Bauzeit plus 2 Spieltage, auch über den Saisonwechsel. Die KI gibt es nur, wenn der Bau schon läuft.
+- **Aufschub** einmal je Versprechen (`POST /api/ansprache` mit `aufschub: <eintragId>`); bei Nein −4 Moral, bei knapper Kasse „Kannst du überhaupt noch mein Gehalt zahlen?“.
+- **Gemessen** (Kopie des Live-Stands, 12 Spieltage, 8 davon nachgerechnet): +14 KB Spielstand (0,03 %), Speicherspitze gleich, erster Spieltag mit dem Teil rund +1,4 s (23 Gespräche auf einmal), danach höchstens +0,2 s. Antworten, die ein KI-Klub nie wählt, werden für ihn nicht gerechnet. Keine Saisonläufe.

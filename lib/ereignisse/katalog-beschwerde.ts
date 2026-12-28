@@ -1,0 +1,139 @@
+/**
+ * „HAST DU KURZ ZEIT?“ (28.12., Lebendige Welt Schritt 5, Teil "gespraech-zwei"): die Beschwerde unter vier Augen als Brief S91.
+ * Vergleich und Stufen: `lib/morale/beschwerde-vergleich.ts`. Antworten werden wie jeder Brief gebucht (`anwenden.ts`), Versprechen ueber
+ * dieselbe Pruefung wie aus der Ansprache. Hoechstens ein offenes Gespraech je Klub, derselbe Grund einmal je Halbserie.
+ */
+import type { GameState, Team } from "@/lib/data/olyDataTypes";
+import { ereignisEintraege, halbserieVon, istOffen } from "@/lib/ereignisse/buch";
+import type { EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog";
+import type { EreignisEintrag, EreignisFolge, EreignisOption, VersprechenArt } from "@/lib/ereignisse/typen";
+import { pruefeVerlaengerungGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { beschwerdenIm, charakterVon, gespraechZweiAktiv, type Beschwerde } from "@/lib/morale/beschwerde-vergleich";
+import { pruefeZusageAngebot, versprechenAngebotText } from "@/lib/morale/versprechen";
+import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
+
+export const BESCHWERDE_NR = "S91";
+
+/** Moral der Antworten (0..100), Vorschlaege und ungemessen. */
+export const BESCHWERDE_MORAL = { gehalt: 5, gehaltSoeldner: 8, gebaeudeSoeldner: -3, nein: -6, neinStark: -8, lassen: -3 } as const;
+
+const c = (x: number) => `${x.toLocaleString("de-DE", { maximumFractionDigits: 2 })} C`;
+
+/** Gehalt auf das des Verglichenen. Nur mit Geld in der Kasse und Freigabe des Vorstands; `null` sonst. */
+export function gehaltsAngebot(gameState: GameState, teamId: string, alt: number, neu: number): number | null {
+  const mehr = neu - alt;
+  if (!(mehr > 0) || (gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) < mehr) return null;
+  return pruefeVerlaengerungGegenVorstandFreigabe(gameState, teamId, { altesGehalt: alt, neuesGehalt: neu, laufzeit: 1 }).ok ? neu : null;
+}
+
+function satzZur(b: Beschwerde, ich: string, er: string): string {
+  return b.grund === "einsaetze"
+    ? `„${er} stand ${b.vergleichEinsaetze}-mal auf dem Feld, ich ${b.einsaetze}-mal. Dabei bin ich Nummer ${b.rang} im Kader. Erklär mir das.“`
+    : `„Ich bin Nummer ${b.rang} im Kader, ${er} ist Nummer ${b.vergleichRang}. ${er} verdient ${c(b.vergleichGehalt - b.gehalt)} mehr. Erklär mir das.“`;
+}
+
+const VERSPRECHEN_JE_GRUND: Record<Beschwerde["grund"], VersprechenArt[]> = {
+  einsaetze: ["einsaetze", "rolle", "gebaeude"],
+  gehalt: ["vertrag", "gebaeude"],
+};
+
+function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
+  const { gameState, teamId, spieltag, seasonId } = ctx;
+  if (!gespraechZweiAktiv(gameState)) return null;
+  const laenge = gameState.season.matchdayIds?.length || 20;
+  const eigene = ereignisEintraege(gameState).filter((e) => e.katalogNr === BESCHWERDE_NR && e.teamId === teamId && e.seasonId === seasonId);
+  if (eigene.some(istOffen)) return null;
+  const halb = new Set(eigene.filter((e) => halbserieVon(e.spieltag, laenge) === ctx.halbserie).map((e) => e.beschwerde?.grund));
+  if (halb.size >= 2) return null;
+  const b = beschwerdenIm(gameState, teamId, spieltag - 1).find((f) => f.stufe === "gespraech" && !halb.has(f.grund));
+  if (!b) return null;
+  const player = gameState.players.find((p) => p.id === b.playerId)!;
+  const vergleich = gameState.players.find((p) => p.id === b.vergleichId)!;
+  const charakter = charakterVon(player);
+  const moral = (punkte: number): EreignisFolge[] => (punkte ? [{ art: "moral", spielerIds: [player.id], punkte, wer: player.name }] : []);
+  const optionen: EreignisOption[] = [];
+
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  const modus = gameState.seasonState.teamControlSettings?.[teamId]?.controlMode ?? (team?.humanControlled ? "manual" : "ai");
+  const kiKlub = modus !== "manual";
+  const ziel = Math.round(b.vergleichGehalt * 100) / 100;
+
+  // Antworten, die ein KI-Klub nie waehlt, werden fuer ihn gar nicht erst gerechnet: die Vorstandspruefung dahinter kostet
+  // je Brief rund 0,1 s Spieltagsdauer.
+  if (b.grund === "gehalt" && team && !(kiKlub && !kiZahlt(gameState, team, player.id, ziel - b.gehalt))) {
+    const neu = gehaltsAngebot(gameState, teamId, b.gehalt, ziel);
+    if (neu != null) {
+      optionen.push({
+        id: "gehalt",
+        label: "Gehalt anpassen",
+        detail: `Du gehst auf ${c(neu)} je Saison. Der Vertrag läuft weiter wie bisher.`,
+        folgen: [
+          { art: "gehalt", spielerId: player.id, wer: player.name, alt: b.gehalt, neu, satz: `Gehalt ${c(b.gehalt)} auf ${c(neu)}` },
+          ...moral(charakter.soeldner ? BESCHWERDE_MORAL.gehaltSoeldner : BESCHWERDE_MORAL.gehalt),
+        ],
+      });
+    }
+  }
+  // Ein Gebaeude verspricht ein KI-Klub nur, wenn der Bau schon laeuft: seine Bauplanung kennt keine Zusagen.
+  const ohneGebaeude = kiKlub && !gameState.seasonState.gebaeudeBauten?.[teamId]?.training_center;
+  for (const art of VERSPRECHEN_JE_GRUND[b.grund]) {
+    if (optionen.length >= 3) break;
+    if (art === "gebaeude" && ohneGebaeude) continue;
+    const pruefung = pruefeZusageAngebot(gameState, { teamId, playerId: player.id, art, spieltag, ausBeschwerde: true });
+    if (!pruefung.ok) continue;
+    const text = versprechenAngebotText(pruefung.plan);
+    optionen.push({
+      id: art,
+      label: `Versprechen: ${text.titel}`,
+      detail: text.satz,
+      folgen: [
+        { art: "versprechen", spielerId: player.id, wer: player.name, versprechen: art, satz: `Dein Wort: ${text.kurz}` },
+        ...(art === "gebaeude" && charakter.soeldner ? moral(BESCHWERDE_MORAL.gebaeudeSoeldner) : []),
+      ],
+    });
+  }
+  optionen.push(
+    { id: "nein", label: "Nein sagen", detail: "Du erklärst das Thema für beendet.", folgen: moral(b.stark ? BESCHWERDE_MORAL.neinStark : BESCHWERDE_MORAL.nein) },
+    { id: "lassen", label: "Später klären", detail: "Du gibst keine Antwort.", folgen: moral(BESCHWERDE_MORAL.lassen) },
+  );
+
+  return {
+    spielerId: player.id,
+    titel: `${player.name} will reden`,
+    text: [satzZur(b, player.name, vergleich.name)],
+    kacheln: [
+      { label: "Platz im Kader", wert: `${b.rang} und ${b.vergleichRang}` },
+      { label: "Einsätze", wert: `${b.einsaetze} und ${b.vergleichEinsaetze}` },
+      { label: "Gehalt", wert: `${c(b.gehalt)} und ${c(b.vergleichGehalt)}` },
+    ],
+    optionen,
+    standardOptionId: "lassen",
+    beschwerde: { grund: b.grund, vergleichId: b.vergleichId, stark: b.stark },
+  };
+}
+
+export const S91: EreignisVorlage = { nr: BESCHWERDE_NR, ebene: "spieler", absender: "kabine", art: "brief", charakter: [], baue };
+
+/** Ein KI-Klub passt das Gehalt an, wenn sein Sportchef Wort haelt und die Kasse das Fuenffache der Erhoehung hergibt. */
+function kiZahlt(gameState: GameState, team: Team, playerId: string, mehr: number): boolean {
+  return kiHaeltWort(gameState, team.teamId, playerId) && (team.cash ?? 0) >= 5 * mehr;
+}
+
+/**
+ * Antwort der KI: ein reicher Klub passt das Gehalt an (jeder zweite), sonst verspricht er etwas, wenn sein Sportchef Wort haelt;
+ * der Rest sagt Nein oder laesst es liegen. Delegierte Menschen geben weder Geld noch ein Versprechen.
+ */
+export function beschwerdeKiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team, delegierterMensch: boolean): string | null {
+  if (eintrag.katalogNr !== BESCHWERDE_NR) return null;
+  if (delegierterMensch) return "lassen";
+  const gibt = eintrag.optionen ?? [];
+  const playerId = eintrag.spielerId ?? "";
+  const haelt = kiHaeltWort(gameState, team.teamId, playerId);
+  const gehalt = gibt.find((o) => o.id === "gehalt")?.folgen.find((f) => f.art === "gehalt");
+  if (gehalt?.art === "gehalt" && kiZahlt(gameState, team, playerId, gehalt.neu - gehalt.alt)) return "gehalt";
+  // Ein Gebaeude verspricht die KI nur, wenn der Bau schon laeuft: ihre Bauplanung kennt keine Zusagen.
+  const laeuft = Boolean(gameState.seasonState.gebaeudeBauten?.[team.teamId]?.training_center);
+  const versprechen = gibt.find((o) => o.id !== "gehalt" && o.folgen.some((f) => f.art === "versprechen") && (o.id !== "gebaeude" || laeuft));
+  if (versprechen) return versprechen.id;
+  return haelt ? "lassen" : "nein";
+}

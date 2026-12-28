@@ -93,6 +93,11 @@ export const menschenMoralVerhalten: MenschenSchritt = (gameState, kontext) => {
     const stand = moral.get(playerId);
     const alt = bisher.get(`${teamId}|${playerId}`);
     const player = spieler.get(playerId);
+    // GESPRAECH_ZWEI: Wuensche aus dem Gespraech gehoeren lib/morale/beschwerde.ts, auch das Zuruecknehmen.
+    if (alt?.beschwerde) {
+      neu.push(alt);
+      continue;
+    }
     if (!player || !stand || stand.teamId !== teamId) {
       if (alt) neu.push(alt);
       continue;
