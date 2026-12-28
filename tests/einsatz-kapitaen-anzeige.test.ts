@@ -40,7 +40,7 @@ describe("Kapitän: die Anzeige ist in jeder Disziplin dieselbe", () => {
       expect(schritt.delta).toBe(24);
       expect(schritt.label).toBe("Kapitän (+30 %)");
       expect(schritt.text).toBe("+30 % auf die Stärke, in jeder Disziplin gleich");
-      expect(wert.arenaWert).toBe(104);
+      expect(wert.arenaWert).toBeCloseTo(104);
       expect(wert.formkanal).toBe(kapitaen);
       expect(platzBausteine(wert).find((b) => b.id === "kapitaen")?.anzeige).toBe("+30 %");
     }

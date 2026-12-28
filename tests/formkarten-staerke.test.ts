@@ -77,6 +77,7 @@ describe("Formkarten Staerke: Kapitaen je Disziplin gleich stark", () => {
       seasonState: {
         ...(spielstand(format) as { seasonState: object }).seasonState,
         kapitaenRegel: { seasonId: "season-1", regel: "an" },
+        kapitaenFaktoren: { seasonId: "season-1", wechsel: [{ ab: null, format: "alt" }] },
       },
     }) as never;
   const zuschlag = (format: "alt" | "neu", d: string) => kapitaenArenaZuschlagFuer({ gameState: mitKapitaen(format), isCaptain: true, eignung: 50, disciplineId: d, matchdayId: "md-1" });

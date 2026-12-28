@@ -105,7 +105,7 @@ export function kapitaenArenaZuschlagFuer(input: {
   if (!input.isCaptain || !kapitaenArenaAktiv(input.gameState)) return 0;
   const halb = Boolean(input.heuteVerletzt) && kapitaenVerletzungHalbiert(input.gameState);
   const eignung = halb && istZahl(input.eignung) ? input.eignung * INJURY_PERFORMANCE_MULTIPLIER : input.eignung;
-  return kapitaenZuschlag(eignung, input.disciplineId, kapitaenGleichFuer(input.gameState, input.matchdayId), kapitaenFeinFuer(input.gameState));
+  return kapitaenZuschlag(eignung, input.disciplineId, kapitaenGleichFuer(input.gameState, input.matchdayId), kapitaenFeinFuer(input.gameState, input.matchdayId));
 }
 
 /**

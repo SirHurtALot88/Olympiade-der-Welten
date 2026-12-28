@@ -18,6 +18,7 @@ import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { bucheKaderRegelZumSaisonwechsel, kaderRegelFuerNeueSaison } from "@/lib/resolve/kader-regel";
 import { arenaStaendeFuerSaisonwechsel } from "@/lib/arena/arena-stand";
 import { kapitaenRegelFuerNeueSaison } from "@/lib/resolve/kapitaen-regel";
+import { kapitaenFaktorenSchalter } from "@/lib/resolve/kapitaen-faktoren";
 import { kapitaensProfilFuerNeueSaison } from "@/lib/resolve/kapitaens-profil";
 import { feierRegelFuerNeueSaison } from "@/lib/feier/feier-regel";
 import { medaillenRegelFuerNeueSaison } from "@/lib/medaillen/medaillen-regel";
@@ -801,7 +802,8 @@ function buildNextSeasonGameState(
     awardsRegel: awardsRegelFuerNeueSaison(nextSeasonId, { wirkungVorsaison: awardsWirkungFuerSaisonwechsel(save.gameState) }),
     awardsVergabe: null,
     // KAPITAEN-REGEL (28.11., lib/resolve/kapitaen-regel.ts): der Captain wirkt in der Arena ab der FOLGENDEN Saison. Rueckweg OLY_KAPITAEN_ARENA=aus.
-    kapitaenRegel: kapitaenRegelFuerNeueSaison(nextSeasonId, save.gameState.seasonState.kapitaenRegel),
+    kapitaenRegel: kapitaenRegelFuerNeueSaison(nextSeasonId),
+    kapitaenFaktoren: { seasonId: nextSeasonId, wechsel: [{ ab: null, format: kapitaenFaktorenSchalter() }] },
     // KAPITAENS-PROFIL (07.12., lib/resolve/kapitaens-profil.ts): der Saison-Kapitaen rechnet sein Profil aus acht Wirkungen ab der FOLGENDEN
     // Saison. Rueckweg OLY_KAPITAENS_PROFIL=alt, Notbremse alt-sofort.
     kapitaensProfil: kapitaensProfilFuerNeueSaison(nextSeasonId, save.gameState.scenarioMeta?.gameMode),

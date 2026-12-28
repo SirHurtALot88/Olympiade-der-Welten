@@ -22,13 +22,14 @@ import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import faktorenJson from "@/data/generated/kapitaen-arena-faktoren.json";
 import faktorenGleichJson from "@/data/generated/kapitaen-arena-faktoren-gleich.json";
 import { formkartenStaerkeFuer } from "@/lib/resolve/formkarten-staerke";
+import { kapitaenFaktorenFuer } from "@/lib/resolve/kapitaen-faktoren";
 
 /**
  * `verletzung` (29.11., docs/design/verletzung-transparenz-28-11.md): "halb" = ein Captain, der sich AN diesem Spieltag verletzt, bekommt den
  * Zuschlag nur aus seiner HALBEN Eignung (INJURY_PERFORMANCE_MULTIPLIER, wie die Legacy-Wertung: Captain x 1,5 auf den verletzten Beitrag).
  * Fehlt das Feld (Stempel "an" aus der Zeit vor dem 29.11.), gilt fuer diese Saison der alte Zuschlag aus der vollen Eignung.
  */
-export type KapitaenRegelStempel = { seasonId: string; regel: "an" | "aus"; verletzung?: "halb"; faktoren?: "fein" };
+export type KapitaenRegelStempel = { seasonId: string; regel: "an" | "aus"; verletzung?: "halb" };
 
 type Schalter = "an" | "aus" | "aus-sofort";
 
@@ -49,18 +50,15 @@ export type KapitaenQuelle =
   | null
   | undefined;
 
-/** `faktoren: "fein"` (28.12.) vererbt sich von Saison zu Saison; gesetzt wird es nur beim Anlegen eines neuen Spiels. */
-export function kapitaenRegelFuerNeueSaison(seasonId: string, vorher?: KapitaenRegelStempel | null): KapitaenRegelStempel {
-  const fein = vorher?.faktoren ? { faktoren: vorher.faktoren } : {};
-  return kapitaenSchalter() === "an" ? { seasonId, regel: "an", verletzung: "halb", ...fein } : { seasonId, regel: "aus", ...fein };
+export function kapitaenRegelFuerNeueSaison(seasonId: string): KapitaenRegelStempel {
+  return kapitaenSchalter() === "an" ? { seasonId, regel: "an", verletzung: "halb" } : { seasonId, regel: "aus" };
 }
 
 export function stempleKapitaenBeimAnlegen(gameState: GameState): GameState {
   const seasonId = gameState.seasonState?.seasonId ?? gameState.season?.id;
   if (!seasonId || !gameState.seasonState) return gameState;
   if (gameState.seasonState.kapitaenRegel?.seasonId === seasonId) return gameState;
-  const fein = leseSchalter(process.env.OLY_KAPITAEN_FAKTOREN) === "aus" ? undefined : ({ seasonId, regel: "an", faktoren: "fein" } as const);
-  return { ...gameState, seasonState: { ...gameState.seasonState, kapitaenRegel: kapitaenRegelFuerNeueSaison(seasonId, fein) } };
+  return { ...gameState, seasonState: { ...gameState.seasonState, kapitaenRegel: kapitaenRegelFuerNeueSaison(seasonId) } };
 }
 
 export function stempleKapitaenNachLaden<T extends { seasonState?: SeasonState | null }>(gameState: T): T {
@@ -102,12 +100,9 @@ export function kapitaenGleichFuer(gameState: unknown, matchdayId?: string | nul
   return formkartenStaerkeFuer(gameState as Parameters<typeof formkartenStaerkeFuer>[0], matchdayId) === "neu";
 }
 
-/**
- * NACHGEMESSEN (28.12., Chris: „in der Anzeige stehen 30% und auf dem Feld kommen 30% an“): Stempel-Feld `faktoren: "fein"`, nur neue Spiele.
- * Rückweg `OLY_KAPITAEN_FAKTOREN=alt` (nur Server, compose + .env): dann gelten wieder die Werte vom 16.12.
- */
-export function kapitaenFeinFuer(gameState: KapitaenQuelle): boolean {
-  return leseSchalter(process.env.OLY_KAPITAEN_FAKTOREN) !== "aus" && gameState?.seasonState?.kapitaenRegel?.faktoren === "fein";
+/** NACHGEMESSEN (28.12.): je Spieltag, Stempel `kapitaenFaktoren` (lib/resolve/kapitaen-faktoren.ts). */
+export function kapitaenFeinFuer(gameState: unknown, matchdayId?: string | null): boolean {
+  return kapitaenFaktorenFuer(gameState, matchdayId) === "fein";
 }
 
 export function kapitaenArenaFaktor(disciplineId?: string | null, gleich = false, fein = false): number {

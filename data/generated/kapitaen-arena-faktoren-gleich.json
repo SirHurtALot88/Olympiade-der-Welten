@@ -23,7 +23,7 @@
     "time-trial": 0.5,
     "staffel": 0.5
   },
-  "_hinweisFein": "NACHGEMESSEN 28.12. (Stempel kapitaenRegel.faktoren 'fein', nur neue Spiele): ersetzt je Disziplin den Wert aus jeDisziplin; nicht genannte Disziplinen lagen schon bei 27 bis 33 %. Messung scripts/miss-kapitaen-arena.mjs.",
+  "_hinweisFein": "NACHGEMESSEN 28.12. (Stempel kapitaenFaktoren 'fein', ab dem nächsten Spieltag): ersetzt je Disziplin den Wert aus jeDisziplin; nicht genannte Disziplinen lagen schon bei 27 bis 33 %. Messung scripts/miss-kapitaen-arena.mjs.",
   "jeDisziplinFein": {
     "basketball": 0.15,
     "football": 0.083,
