@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import type { SetZeile } from "@/lib/sets/setAuswertung";
 import { PREISKLASSEN_SET, WOCHEN_FENSTER } from "@/lib/sets/setAuswertung";
 import { useSortierung, type Col } from "./sortierung";
+import type { DisplayErgebnis } from "@/lib/sets/displayErgebnis";
+import { DisplayErgebnisPanel } from "./DisplayErgebnisPanel";
 import "./einkauf.css";
 
 const eur = (n: number | null, nk = 0) => (n === null ? "–" : `${n.toLocaleString("de-DE", { minimumFractionDigits: nk, maximumFractionDigits: nk })} €`);
@@ -49,7 +51,7 @@ const fensterZelle = (z: SetZeile, w: number) => {
   );
 };
 
-export function SetAuswertungPage({ zeilen, annahmen }: { zeilen: SetZeile[]; annahmen: string[] }) {
+export function SetAuswertungPage({ zeilen, annahmen, display }: { zeilen: SetZeile[]; annahmen: string[]; display: DisplayErgebnis }) {
   const [edit, setEdit] = useState<string | null>(null);
   const ueber: Col<SetZeile>[] = [
     { key: "set", label: "Set", value: (z) => z.set },
@@ -85,6 +87,7 @@ export function SetAuswertungPage({ zeilen, annahmen }: { zeilen: SetZeile[]; an
 
   return (
     <div className="eik">
+      <DisplayErgebnisPanel daten={display} />
       <section className="eik-card">
         <h2>Überblick je Set</h2>
         <p className="eik-hint">
