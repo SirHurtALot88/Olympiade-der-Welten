@@ -42,8 +42,8 @@ function seitenDateien(ordner: string): string[] {
 
 describe("Seiten nur mit Anmeldung", () => {
   it("jede Seite unter app/ ist geschützt, die Login-Seite ausgenommen", () => {
-    // /kartenschmiede ist eine Route mit eigener Prüfung.
-    const frei = new Set(["/login", "/kartenschmiede"]);
+    // /kartenschmiede und /kartenschmiede/spieler sind Routen mit eigener Prüfung (kartenZugriff).
+    const frei = new Set(["/login", "/kartenschmiede", "/kartenschmiede/spieler"]);
     const app = path.resolve(__dirname, "../app");
     const adressen = seitenDateien(app).map((datei) => "/" + path.relative(app, path.dirname(datei)).replace(/\[[^\]]+\]/g, "x"));
     expect(adressen.length).toBeGreaterThan(5);
