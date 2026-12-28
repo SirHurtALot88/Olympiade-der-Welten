@@ -24,3 +24,41 @@
   padding: 1rem;
   color: #9aa6bd;
 }
+.spr-kurzakte {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+  padding: 1rem 0.2rem;
+  color: #e8e2d2;
+  font-family: var(--schrift-zahl);
+}
+.spr-kurzakte img {
+  width: min(32rem, 40%);
+  border-radius: 0.6rem;
+}
+.spr-kurzakte h2 {
+  margin: 0 0 0.4rem;
+  font-family: var(--schrift-haus);
+  font-size: 2.6rem;
+  color: #fff;
+}
+.spr-kurzakte p {
+  margin: 0 0 1.4rem;
+  font-size: 1.2rem;
+}
+.spr-kurzakte dl {
+  display: flex;
+  gap: 3rem;
+  margin: 0;
+}
+.spr-kurzakte dt {
+  color: #9aa6bd;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.8rem;
+}
+.spr-kurzakte dd {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 700;
+}

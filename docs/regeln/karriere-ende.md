@@ -43,9 +43,10 @@ Fehlt die Entscheidung (Spielstand erst nach der Mitte geladen), holt das Saison
 Mit dem Teil kommt beim Saisonwechsel statt „Leben 2“ ein neuer Spieler (`lib/alter/nachfolger.ts`, `machNachfolger`). Neue Spiele sofort, Spiele mit `nachruesten`-Marke ab dem Saisonwechsel, alte Stände unverändert. Aus: `OLY_MENSCHEN_AUS=nachfolger`.
 
 - **Werte** rechnet weiter `gebeWiedergeburten` (gleiche Stärke der Welt). Der Nachfolger bekommt neue ID `player-<neue Nummer>-<slug>`, das Bild des Alten, Charakter wie der Alte, Beziehungen auf ein Viertel, leeres Klub-Buch, kleinen Herz-Nachlass beim Klub des Vorgängers (`HERZ.vaterKlub`). Er verrät nichts über sein Potenzial.
-- **Der Alte** verlässt `players` und liegt als Akte in `seasonState.ehemalige` (voll nur, wer je in unseren Klubs war). Merklisten, Transferliste und offene Angebote für ihn werden entfernt.
+- **Der Alte** verlässt `players` und liegt als Akte in `seasonState.ehemalige`. Voll nur, wer je in unseren Klubs war; alle anderen behalten nur Name, Bild, Volk, Alter und Marktwert (Profil zeigt die Kurzakte). Alte Grundwerte wandern zum Nachfolger, Lebenslauf und Beziehungen bleiben nur bei unseren. Merklisten, Transferliste und offene Angebote für ihn werden entfernt. Ziel: höchstens 0,2 MB je Saison.
 - **Rückblicke** (Bestenliste, Rekorde, Profil, Zeitung, Feier) lesen über `mitEhemaligen(gameState)` (`lib/alter/ehemalige.ts`). Nur zum Anzeigen, nie speichern. Neue Rückblick-Seiten müssen das auch tun.
 - **Namen** nach Volk: `lib/alter/nachfolger-namen.ts`. Der Zusatz hängt immer am Stammnamen, ab der 3. Generation zählt die Reihe weiter, verdiente Titel fallen weg, Herrschertitel bleiben, nie ein schon vergebener Name.
+- **Gesprochene Namen:** ohne eigene Aufnahme ruft der Kommentar den Stammnamen (`komStamm`, `arena-engine/70-02`).
 - Akte: „Nachfolger von …“ und „Nachfolger: …“; Zeitung Z25 „Neues Gesicht“ in der ersten Ausgabe der Saison.
 
 ## Assistent-Schritt „Karriereenden“ (Scheibe 2, 21.12.)

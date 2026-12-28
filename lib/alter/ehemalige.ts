@@ -14,6 +14,15 @@ export function ehemaligerVon(gameState: Pick<GameState, "seasonState">, playerI
   return gameState.seasonState?.ehemalige?.[playerId] ?? null;
 }
 
+/** Die schlanke Akte (Welt) traegt nur Name, Bild, Volk und Zahlen; die Anzeigen erwarten leere Listen statt nichts. */
+function vollstaendig(spieler: Player): Player {
+  const leer: Partial<Player> = {
+    salaryDemand: 0, subclasses: [], traitsPositive: [], traitsNegative: [], preferredDisciplineIds: [], disciplineRatings: {},
+    disciplineTierCounts: { above20: 0, above40: 0, above60: 0, above80: 0 }, flavorEn: "", flavorDe: "", fatigue: 0, form: 0,
+  };
+  return { ...leer, ...spieler };
+}
+
 const zwischenspeicher = new WeakMap<object, WeakMap<object, unknown>>();
 
 /** Der Spielstand mit den Ehemaligen in `players`, nur fuer Anzeigen ueber vergangene Saisons. Ohne Ehemalige dieselbe Referenz. */
@@ -25,7 +34,7 @@ export function mitEhemaligen<T extends Pick<GameState, "players" | "seasonState
   let aus = jeSpieler.get(gameState) as T | undefined;
   if (!aus) {
     const da = new Set(gameState.players.map((p) => p.id));
-    const alte = Object.values(liste).filter((e) => !da.has(e.spieler.id)).map((e) => e.spieler);
+    const alte = Object.values(liste).filter((e) => !da.has(e.spieler.id)).map((e) => vollstaendig(e.spieler));
     aus = alte.length > 0 ? { ...gameState, players: [...gameState.players, ...alte] as Player[] } : gameState;
     jeSpieler.set(gameState, aus);
   }
@@ -39,6 +48,8 @@ export type NachfolgeVerweise = {
   nachfolger: { playerId: string; name: string } | null;
   /** Gesetzt, wenn der Spieler selbst ein Ehemaliger ist. */
   karriereEnde: { saison: number; alter: number } | null;
+  /** Gesetzt, wenn vom Ehemaligen nur die schlanke Akte geblieben ist (war nie in unseren Klubs). */
+  kurzakte: boolean;
 };
 
 export function nachfolgeVerweise(gameState: Pick<GameState, "players" | "seasonState">, playerId: string): NachfolgeVerweise | null {
@@ -54,5 +65,6 @@ export function nachfolgeVerweise(gameState: Pick<GameState, "players" | "season
     vorgaenger: nachfolge ? { playerId: nachfolge.vorgaengerId, name: nachfolge.vorgaengerName } : null,
     nachfolger: nachfolger ? { playerId: nachfolger.id, name: nachfolger.name } : null,
     karriereEnde: alt ? { saison: alt.saison, alter: alt.alter } : null,
+    kurzakte: Boolean(alt && !alt.spieler.disciplineRatings),
   };
 }

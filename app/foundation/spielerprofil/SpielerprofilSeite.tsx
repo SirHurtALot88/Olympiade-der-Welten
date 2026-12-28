@@ -20,6 +20,7 @@ import { TabUeberblick } from "./TabUeberblick";
 import { TabVergleich } from "./vergleich/TabVergleich";
 import { TabVertrag, type VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
+import { KurzAkte } from "./KurzAkte";
 import { NachfolgeZeile } from "./NachfolgeZeile";
 import { verlaengernStand } from "./verlaengern-stand";
 import { TrainingsplanFenster } from "./entwicklung/TrainingsplanFenster";
@@ -188,6 +189,7 @@ export default function SpielerprofilSeite({
           </div>
         </FoundationBandSlot>
         <NachfolgeZeile nachfolge={data.nachfolge} onOpenPlayer={onNavigatePlayer} />
+        {data.nachfolge?.kurzakte ? <KurzAkte data={data} /> : (<>
         {activeTab === "report" ? <TabBericht key={data.playerId} data={data} modell={modell} /> : null}
         {activeTab === "overview" ? (
           <TabUeberblick
@@ -211,6 +213,7 @@ export default function SpielerprofilSeite({
         {activeTab === "career" ? <TabKarriere key={data.playerId} data={data} modell={modell} charakterReiter={charakterReiter} /> : null}
         {activeTab === "relations" && modell.charakter ? <TabCharakter data={data} modell={modell} charakter={modell.charakter} betrachterTeamId={betrachterTeamId} merken={merken.verfuegbar && !aktionen.steuerbar ? merken : null} onOpenPlayer={onNavigatePlayer} geschichte={geschichteImReiter} beziehungen={beziehungen} /> : null}
         {activeTab === "relations" && !modell.charakter ? <TabBeziehungen name={data.name} anzeige={beziehungen} onOpenPlayer={onNavigatePlayer} geschichte={geschichteImReiter} /> : null}
+        </>)}
       </div>
     </KlubSprung.Provider>
   );

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { nachfolgerName, stammOhneTitel } from "@/lib/alter/nachfolger-namen";
@@ -64,5 +65,23 @@ describe("Namen der Nachfolger je Volk", () => {
         }
       }
     }
+  });
+});
+
+describe("Gesprochene Namen", () => {
+  // Der Abspieler der Arena sucht ohne eigene Aufnahme die des Stammnamens.
+  const modul = readFileSync("arena-engine/70-02-kommentar-abspieler.js", "utf8");
+  const quelle = /const komStamm=[\s\S]*?;\n/.exec(modul)![0];
+  const komStamm = new Function("komKlein", `${quelle}; return komStamm;`)((s: string) => s.trim().toLowerCase()) as (s: string) => string;
+
+  it("führt jeden Zusatz jedes Volkes auf den Stammnamen zurück", () => {
+    const voelker = ["Human", "Divine", "Demon", "Construct", "Elf", "Plant", "Animal", "Orc", "Tauren", "Dwarf", "Gnom", "Goblin", "Aqua", "Lizard", "Dragon", "Alien", "Mutant", "Voidborn"];
+    for (const volk of voelker)
+      for (const variante of [0, 1] as const)
+        for (const generation of [2, 3, 4])
+          for (const gender of ["m", "f"]) {
+            const fertig = name("Morkel", volk, variante, generation, gender);
+            expect([fertig, komStamm(fertig)]).toEqual([fertig, "morkel"]);
+          }
   });
 });

@@ -55,6 +55,7 @@
 .sps-kz .u { font-size: 0.86em; color: var(--bc-leise); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.15em; }
 .sps-kz .u b { color: var(--bc-tinte); }
 .sps-zu { display: grid; grid-template-columns: repeat(2, minmax(6.4em, auto)); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 0.4em; min-height: 0; }
+.sps-zu.is-beendet { grid-template-columns: minmax(13em, auto); grid-template-rows: minmax(0, 1fr); }
 .sps-zu > div { padding: 0.3em 0.6em; flex-direction: row; align-items: center; gap: 0.5em; justify-content: flex-start; }
 .sps-zu .zw { display: flex; align-items: center; gap: 0.35em; margin-left: auto; font-weight: 700; font-size: 1.08em; }
 .sps-status { margin-left: auto; font-weight: 700; letter-spacing: 0.06em; font-size: 0.95em; white-space: nowrap; color: var(--bc-leise); }

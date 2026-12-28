@@ -5,7 +5,7 @@
  *
  * KEINE zweite Werterechnung: `gebeWiedergeburten` rechnet das neue Leben wie bisher (die Welt bleibt gleich stark), und
  * dieser Schritt macht daraus einen EIGENEN Spieler mit neuer Kennung. Der Alte verlaesst `players` und wird Akte
- * (`seasonState.ehemalige`); Lebenslauf, Klub-Buch, Beziehungen und Grundwerte bleiben unter seiner Kennung.
+ * (`seasonState.ehemalige`). Klub-Buch, und bei unseren Spielern Lebenslauf und Beziehungen, bleiben unter seiner Kennung.
  */
 import type { EhemaligerSpieler, GameState, KarriereEndeEntscheidung, Player } from "@/lib/data/olyDataTypes";
 import { nachfolgerName } from "@/lib/alter/nachfolger-namen";
@@ -26,17 +26,22 @@ export const NACHFOLGER = {
 
 const runde = (x: number, stellen: number) => Math.round(x * 10 ** stellen) / 10 ** stellen;
 
-/** Akte: was am Alten nur fuers laufende Spiel da war, faellt weg; das Potenzial nie in eine Akte. */
-function alsAkte(spieler: Player, voll: boolean): Player {
+/**
+ * Akte: VOLL (ohne Laufzeit-Felder) nur fuer Spieler, die je in unseren Klubs waren. Alle anderen behalten nur Name, Bild,
+ * Volk, Alter (im Eintrag) und Zahlen, sonst waechst der Spielstand je Saison um Hunderte KB. `mitEhemaligen` fuellt die
+ * fehlenden Felder leer auf. Das Potenzial kommt nie in eine Akte.
+ */
+function alsAkte(spieler: Player, bild: string | null, voll: boolean): Player {
+  if (!voll) {
+    const { id, name, gender, race, className, alignment, rating, marketValue, displayMarketValue, coreStats, nachfolge } = spieler;
+    return { id, name, gender, race, className, alignment, rating, marketValue, displayMarketValue, coreStats, nachfolge, portraitUrl: bild } as Player;
+  }
   const {
     seasonTrainingAccumulator: _a, leistungsErwartung: _b, lastOrganicProgression: _c, attributAbzuege: _d, previousDisciplineRatings: _e,
-    lastSeasonDisciplineValues: _f, disciplineDelta: _g, potential: _h, marktwertVerlauf: _i, ...rest
-  } = spieler as Player & { potential?: number; previousDisciplineRatings?: unknown; lastSeasonDisciplineValues?: unknown; disciplineDelta?: unknown };
-  if (voll) return rest as Player;
-  const { attributeSheetRatings: _j, flavorEn: _k, flavorDe: _l, injuryHistory: _m, leiden: _n, leidenFrueher: _o, ...klein } = rest as Player & {
-    flavorEn?: string; flavorDe?: string; injuryHistory?: unknown;
-  };
-  return klein as Player;
+    lastSeasonDisciplineValues: _f, disciplineDelta: _g, potential: _h, marktwertVerlauf: _i, economyAfterUpgradePreview: _j,
+    trainingsZiel: _k, portraitPath: _l, ...rest
+  } = spieler as Player & { potential?: number };
+  return { ...rest, portraitUrl: bild } as Player;
 }
 
 export function nachfolgerKennung(vorgaengerId: string, nummer: number): string {
@@ -102,8 +107,15 @@ export function machNachfolger<T extends GameState>(
       id,
       name,
       portraitUrl: bild,
-      // Eigene Geschichte beginnt leer.
+      // Eigene Geschichte beginnt leer: weder der Text noch alte Gesamtwerte des Vorgaengers.
+      flavorEn: "",
+      flavorDe: "",
+      pps: null,
+      ovr: null,
       lore: undefined,
+      marktwertVerlauf: undefined,
+      classHistory: undefined,
+      leidenFrueher: undefined,
       injuryHistory: undefined,
       lifetimeXP: null,
       spentXP: null,
@@ -114,7 +126,7 @@ export function machNachfolger<T extends GameState>(
       },
     } as Player);
     ehemalige[altId] = {
-      spieler: alsAkte(vorgaenger, warBeiUns(vorher, e)),
+      spieler: alsAkte(vorgaenger, bild, warBeiUns(vorher, e)),
       nachfolgerId: id,
       saison: buch.saison,
       alter: e.alter,
@@ -126,35 +138,36 @@ export function machNachfolger<T extends GameState>(
   if (kennung.size === 0) return { gameState: nachher, ids: [] };
   const neuId = (id: string) => kennung.get(id);
 
-  // Lebenslauf und Potenzial wandern zum Nachfolger; der alte Lebenslauf bleibt unter der alten Kennung.
+  // Lebenslauf, Potenzial und Grundwerte wandern zum Nachfolger. Den alten Lebenslauf behaelt nur, wer bei uns war.
+  const altIds = new Set(kennung.keys());
+  const unsere = new Set(offen.filter((id) => { const e = entscheidung.get(id); return e != null && warBeiUns(vorher, e); }));
   const alterLauf = new Map((vorher.playerLifecycle ?? []).map((l) => [l.playerId, l] as const));
   const laeufe = (nachher.playerLifecycle ?? []).flatMap((l) => {
     const id = neuId(l.playerId);
     if (!id) return [l];
     const { fruehere: _f, ...rest } = l;
-    return [alterLauf.get(l.playerId) ?? l, { ...rest, playerId: id, leben: 1 }];
+    const neuerLauf = { ...rest, playerId: id, leben: 1 };
+    return unsere.has(l.playerId) ? [alterLauf.get(l.playerId) ?? l, neuerLauf] : [neuerLauf];
   });
   const potenziale = (nachher.playerPotential ?? []).map((r) => (neuId(r.playerId) ? { ...r, playerId: neuId(r.playerId)! } : r));
-  const grundwerte = [
-    ...(nachher.playerBaselines ?? []),
-    ...(nachher.playerBaselines ?? []).flatMap((b) => {
-      const id = neuId(b.playerId);
-      return id ? [{ ...b, playerId: id, name: nachfolgerJe.get(b.playerId)!.name }] : [];
-    }),
-  ];
+  const grundwerte = (nachher.playerBaselines ?? []).map((b) => {
+    const id = neuId(b.playerId);
+    return id ? { ...b, playerId: id, name: nachfolgerJe.get(b.playerId)!.name } : b;
+  });
 
-  // Beziehungen: stark abgeschwaecht, ohne gemeinsame Vergangenheit.
+  // Beziehungen: stark abgeschwaecht zum Nachfolger. Die alten Kanten bleiben nur, wenn keiner der Weggefallenen aus der Welt kam.
   const netz = nachher.seasonState.spielerBeziehungen;
   let beziehungen = netz;
   if (netz) {
-    const von: typeof netz.von = { ...netz.von };
+    const von: typeof netz.von = {};
     const leise = (x: { laufend: number; narbe: number }) => ({ laufend: runde(x.laufend * NACHFOLGER.beziehungsAnteil, 2), narbe: runde(x.narbe * NACHFOLGER.beziehungsAnteil, 2) });
+    const bleibt = (id: string) => !altIds.has(id) || unsere.has(id);
     for (const [a, ziele] of Object.entries(netz.von)) {
       for (const [b, wert] of Object.entries(ziele)) {
+        if (bleibt(a) && bleibt(b)) (von[a] ??= {})[b] = wert;
         const na = neuId(a) ?? a;
         const nb = neuId(b) ?? b;
-        if (na === a && nb === b) continue;
-        von[na] = { ...von[na], [nb]: leise(wert) };
+        if (na !== a || nb !== b) (von[na] ??= {})[nb] = leise(wert);
       }
     }
     beziehungen = { ...netz, von };
@@ -162,7 +175,6 @@ export function machNachfolger<T extends GameState>(
 
   const s = nachher.seasonState;
   const klubBuch = vorher.seasonState.klubBuch;
-  const altIds = new Set(kennung.keys());
   const offeneListe = <E extends { playerId: string }>(liste: E[] | undefined) => liste?.filter((x) => !altIds.has(x.playerId));
   return {
     ids: [...kennung.values()],
