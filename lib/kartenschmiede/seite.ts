@@ -103,6 +103,7 @@ export function baueKartenschmiedeSeite(modus: KartenschmiedeModus): { kopf: str
     // Eigenständige Datei: eingebettet, weil es dort keinen Server gibt.
       skript(`window.SPIELMODUS_MAPS=${modus === "server" ? "[]" : JSON.stringify(ladeSpielmodusMaps())};window.SPIELMODUS_MAPS_API=${modus === "server"};`),
       skript(lies("spiel.js").toString("utf8")),
+      skript(lies("sammlung.js").toString("utf8")),
     ]),
     skript(lies("datenbank.js").toString("utf8")),
     skript(lies("charaktere.js").toString("utf8")),
@@ -110,10 +111,10 @@ export function baueKartenschmiedeSeite(modus: KartenschmiedeModus): { kopf: str
 
   let seite = vorlage.replace("{{FONTS}}", () => schriften).replace("{{SKRIPTE}}", () => skripte);
   if (modus === "spieler") {
-    for (const tab of ["gruppe", "szenarien", "spielen"]) seite = seite.replace(new RegExp(`\\s*<button[^>]*data-tab="${tab}"[^>]*>[^<]*</button>`), "");
+    for (const tab of ["gruppe", "szenarien", "spielen", "sammlung"]) seite = seite.replace(new RegExp(`\\s*<button[^>]*data-tab="${tab}"[^>]*>[^<]*</button>`), "");
     // Rolle Gegner, „+ Gegner“ und Elite-Version gibt es für Spieler nicht (der Server lehnt Gegnerkarten ohnehin ab)
     seite = seite.replace(/id="(bNewEnemy|bElite)"/g, 'id="$1" hidden').replace(/<option value="enemy">Gegner<\/option>/g, "");
-    for (const panel of ["tabGruppe", "tabSzenarien", "tabSpielen"]) seite = entferneDiv(seite, panel);
+    for (const panel of ["tabGruppe", "tabSzenarien", "tabSpielen", "tabSammlung"]) seite = entferneDiv(seite, panel);
     seite = seite.replace('<nav class="tabs"', '<p style="margin:0 0 10px"><a href="/kartenschmiede/spieler" style="color:var(--brass);font:700 16px var(--ui);letter-spacing:.06em;text-transform:uppercase">← Meine Karte (Handy-Ansicht)</a></p>\n  <nav class="tabs"');
   }
   const trenner = seite.indexOf("</style>") + "</style>".length;

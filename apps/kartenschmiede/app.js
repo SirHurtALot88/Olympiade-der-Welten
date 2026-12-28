@@ -1109,9 +1109,10 @@
   const reiter = name => {
     if ($("kopfLede")) $("kopfLede").textContent = KOPF_TEXT[name] || "";
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
-    // Die Fassung für Mitspielende hat die Reiter Gruppe, Szenarien und Spielen nicht (lib/kartenschmiede/seite.ts)
-    [["tabKarten", "karten"], ["tabGruppe", "gruppe"], ["tabDb", "db"], ["tabRegeln", "regeln"], ["tabSzenarien", "szenarien"], ["tabSpielen", "spielen"]]
+    // Die Fassung für Mitspielende hat die Reiter Gruppe, Szenarien, Spielen und Sammlung nicht (lib/kartenschmiede/seite.ts)
+    [["tabKarten", "karten"], ["tabGruppe", "gruppe"], ["tabDb", "db"], ["tabRegeln", "regeln"], ["tabSzenarien", "szenarien"], ["tabSpielen", "spielen"], ["tabSammlung", "sammlung"]]
       .forEach(([id, n]) => { if ($(id)) $(id).hidden = name !== n; });
+    if (name === "sammlung" && window.KartenschmiedeSammlung) window.KartenschmiedeSammlung.zeigen();
     if (name === "regeln") { zeigeElemente(); passeAn($("ladder")); }
     if (name === "gruppe" && window.KartenschmiedeGruppe) window.KartenschmiedeGruppe.zeigen();
     if (name === "db" && window.KartenschmiedeDatenbank) window.KartenschmiedeDatenbank.zeigen();
@@ -1146,4 +1147,5 @@
   if (location.hash === "#regeln") reiter("regeln");
   if (location.hash === "#szenarien") reiter("szenarien");
   if (location.hash === "#spielen") reiter("spielen");
+  if (location.hash === "#sammlung") reiter("sammlung");
 })();

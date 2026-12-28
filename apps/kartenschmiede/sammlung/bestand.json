@@ -1,0 +1,88 @@
+{
+  "stand": "2026-12-28",
+  "hinweis": "Startbestand aus der Übersicht vom 13.12. (unbemalte Boxen). Alles Unbemalte ist noch ohne Foto; Claude ergänzt Fotos und Status, wenn Chris sie im Chat schickt (scripts/sammlung-eintrag.mjs).",
+  "minis": [
+    {
+      "id": "armageddon-blood-angels-orks",
+      "name": "Armageddon: Blood Angels und Orks",
+      "anzahl": 61,
+      "herkunft": "Box",
+      "status": "unbemalt",
+      "rolle": "offen",
+      "notiz": "Wartet auf Bemalung."
+    },
+    {
+      "id": "thousand-sons-combat-patrol",
+      "name": "Thousand Sons Combat Patrol",
+      "anzahl": 1,
+      "herkunft": "Box",
+      "status": "unbemalt",
+      "rolle": "offen"
+    },
+    {
+      "id": "sequitors-10",
+      "name": "Sequitors",
+      "anzahl": 10,
+      "herkunft": "Box",
+      "status": "unbemalt",
+      "rolle": "offen"
+    },
+    {
+      "id": "black-grail-warband",
+      "name": "Black Grail Warband",
+      "anzahl": 8,
+      "herkunft": "Box, Trench Crusade",
+      "status": "unbemalt",
+      "rolle": "offen",
+      "notiz": "Trench-Crusade-Box: 2 bis 3 Figuren sind schon bemalt, bitte prüfen."
+    },
+    {
+      "id": "archon-kingdom-of-the-deep",
+      "name": "Archon: Kingdom of the Deep",
+      "anzahl": 18,
+      "herkunft": "Box, Dungeons & Lasers",
+      "status": "unbemalt",
+      "rolle": "offen"
+    },
+    {
+      "id": "deceptive-encounters",
+      "name": "Deceptive Encounters",
+      "anzahl": 16,
+      "herkunft": "Box, Dungeons & Lasers",
+      "status": "unbemalt",
+      "rolle": "offen"
+    },
+    {
+      "id": "warlords-of-chaos",
+      "name": "Warlords of Chaos",
+      "anzahl": 1,
+      "herkunft": "Box",
+      "status": "unbemalt",
+      "rolle": "offen"
+    },
+    {
+      "id": "wyvern-box",
+      "name": "Wyvern",
+      "anzahl": 1,
+      "herkunft": "Box",
+      "status": "unbemalt",
+      "rolle": "offen"
+    },
+    {
+      "id": "demonic-tree",
+      "name": "Demonic Tree",
+      "anzahl": 1,
+      "herkunft": "Box",
+      "status": "unbemalt",
+      "rolle": "offen"
+    },
+    {
+      "id": "woodland-dwellers",
+      "name": "Woodland Dwellers",
+      "anzahl": 1,
+      "herkunft": "Box",
+      "status": "unbemalt",
+      "rolle": "offen"
+    }
+  ]
+}

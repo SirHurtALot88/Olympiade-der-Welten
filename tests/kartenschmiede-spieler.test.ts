@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rolleVon, type KartenZugriff } from "@/lib/kartenschmiede/besitzer";
 import { eintragRouten, faehigkeitenRouten, listenRoute } from "@/lib/kartenschmiede/routen";
 import { speichereEintrag } from "@/lib/kartenschmiede/karten-store";
+import * as sammlungListe from "@/app/api/kartenschmiede/sammlung/route";
+import * as sammlungFoto from "@/app/api/kartenschmiede/sammlung/foto/[id]/route";
 import { baueKartenschmiedeSeite, spielerDokument } from "@/lib/kartenschmiede/seite";
 
 let zugriff: KartenZugriff | null = null;
@@ -51,6 +53,10 @@ describe("Kartenschmiede – Spoilerschutz für Mitspielende", () => {
   it("sperrt Spielern Szenarien, Gruppen, Spielstände und Gegnerkarten", async () => {
     zugriff = als("ramona");
     for (const art of ["szenarien", "gruppen", "spielstaende"] as const) expect((await listenRoute(art)()).status).toBe(403);
+    expect((await eintragRouten("sammlung").GET(new Request("http://x"), kontext("mini-1234abcd"))).status).toBe(403);
+    expect((await eintragRouten("sammlung").PUT(new Request("http://x", { method: "PUT", body: "{}" }), kontext("mini-1234abcd"))).status).toBe(403);
+    expect((await sammlungListe.GET(new Request("http://x"))).status).toBe(403);
+    expect((await sammlungFoto.GET(new Request("http://x"), kontext("mini-1234abcd"))).status).toBe(403);
     expect((await eintragRouten("szenarien").GET(new Request("http://x"), kontext("szen-1234abcd"))).status).toBe(403);
     expect((await eintragRouten("karten").GET(new Request("http://x"), kontext("boss-1234abcd"))).status).toBe(404);
     expect((await eintragRouten("karten").GET(new Request("http://x"), kontext("held-1234abcd"))).status).toBe(200);
@@ -77,7 +83,7 @@ describe("Kartenschmiede – Spoilerschutz für Mitspielende", () => {
     expect(alles).toContain("window.KARTENSCHMIEDE_SERVER=true");
     // app.js prüft nur, ob die Reiter-Skripte da sind; ihre Definitionen und der Kampagnentext dürfen fehlen
     for (const spoiler of ["window.KartenschmiedeSzenarien =", "window.KartenschmiedeSpiel =", "Sporenuhr", "SPIELMODUS_MAPS", "h-szenarien", "Moosgrab", "Myzel", "sporenhuelle", "Sporenhülle", "Umranken", "Rauschsporen", "Seuchenstich", "Schwarzer Gral", "schwarzer-gral", "Frostfang"]) expect(alles).not.toContain(spoiler);
-    for (const tab of ["szenarien", "spielen", "gruppe"]) expect(alles).not.toContain(`data-tab="${tab}"`);
+    for (const tab of ["szenarien", "spielen", "gruppe", "sammlung"]) expect(alles).not.toContain(`data-tab="${tab}"`);
     expect(alles).toContain('data-tab="karten"');
     // keine Gegner-Auswahl: weder Rolle noch „+ Gegner“ und Elite-Version
     expect(alles).not.toContain('<option value="enemy">');
