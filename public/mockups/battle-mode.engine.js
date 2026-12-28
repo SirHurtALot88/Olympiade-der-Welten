@@ -13312,7 +13312,13 @@
       } else if(s.art==="zoff"||s.art==="eigenrempler"){
         if(s.art==="eigenrempler"&&s.t<0.6)dsStrahlen(g,mx,my,a.h*0.55,s.t/0.6);
         dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,farbe(s.a),32*m,O);
-        if(s.antwort&&s.t>1.4)dsSpruch(g,s.antwort,b.x,b.y-b.h-(Math.abs(a.x-b.x)<320*m?92:30)*m,farbe(s.b),26*m,O);
+        if(s.antwort&&s.t>1.4){
+          // Oben angestossen, wuerden beide auf dieselbe Hoehe geklemmt und sich verdecken: dann kommt die Antwort darunter.
+          const oben=O.spruchOben||0, nah=Math.abs(a.x-b.x)<320*m, frage=Math.max(oben,a.y-a.h-30*m);
+          let y=b.y-b.h-(nah?92:30)*m;
+          if(nah&&Math.abs(Math.max(oben,y)-frage)<48*m)y=frage+52*m;
+          dsSpruch(g,s.antwort,b.x,y,farbe(s.b),26*m,O);
+        }
         if(s.art==="zoff"&&dsFrustLaut(s.t))dsRufBoegen(g,a,b,s.t,"#ffb14d");
       } else if(s.art==="ruhig"||s.art==="aufbau"){
         dsSpruch(g,s.spruch,a.x,a.y-a.h-30*m,"#7be08a",24*m,O);
@@ -40231,6 +40237,7 @@
     // am Eis" (knapp); Pirouette/Schritte/Choreo heissen im Fehlschlag NIE "stürzt" (Review
     // 2.3: ein Fehlschlag bei einer Pirouette ist kein Sturz).
     const bb=BB(), element=KUER_ELEMENTE[u.aktuell]||KUER_ELEMENTE[KUER_ELEMENTE.length-1];
+    if(typeof eisDsEnthuellt==="function")eisDsEnthuellt();   // Stoeren/Retten dieses Elements (46-19)
     let ereignisText=r.ereignis;
     if(r.ereignis===bb.failWort){
       ereignisText=element.typ==="sprung"
@@ -40399,18 +40406,20 @@
     // DAUER NACH KADERGROESSE (30.11.): mehrere Programme. Jeder Block ist ein volles Programm (Kurzprogramm, dann Kuer) mit `NBk`
     // Elementen; bei einem Block (Regel "alt") ist NBk=rundenN und alles bit-gleich zu vorher.
     const NBk=bnBlockN(art), BLK=bnBloecke(art);
+    // Stoeren, Dazwischengehen, Krach im Kiss & Cry (46-19); null ohne Dirty-Sport-Regel. `dran` = gezeigte Elemente je Laeufer.
+    const ds=typeof eisDsStart==="function"?eisDsStart(art):null, dran=new Map();
     const kurzN=Math.min(EISKUNSTLAUF_KURZPROGRAMM_N,NBk-1);
     if(kurzN<1){
       const gruppenJeSeite=baueGruppenJeSeite();
       buehneQueue=[];
       const maxGrp=Math.max(gruppenJeSeite[0].length,gruppenJeSeite[1].length);
-      for(let blk=0;blk<BLK;blk++)for(let gi=0;gi<maxGrp;gi++){
-        for(const seite of [0,1]){
-          const grp=gruppenJeSeite[seite][gi];
-          if(!grp)continue;
-          for(let r=0;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
-        }
+      const folge=[];
+      for(let blk=0;blk<BLK;blk++)for(let gi=0;gi<maxGrp;gi++)for(const seite of [0,1]){
+        const grp=gruppenJeSeite[seite][gi];
+        if(grp)folge.push({grp,von:blk*NBk,bis:(blk+1)*NBk});
       }
+      if(ds)ds.gesamt=folge.length;
+      kuerAuftritte(ds,folge,[],dran);
       buehneBlockGrenzenBauen(art);
       return;
     }
@@ -40422,31 +40431,50 @@
     // vorberechnete `runden[]`, hier nur GELESEN -- kein rr().
     const gruppenKurz=baueGruppenJeSeite();
     buehneQueue=[];
+    if(ds)ds.gesamt=2*BLK*(gruppenKurz[0].length+gruppenKurz[1].length);
+    let letzte=[];
     for(let blk=0;blk<BLK;blk++){
       const o=blk*NBk;
       const maxGrpKurz=Math.max(gruppenKurz[0].length,gruppenKurz[1].length);
+      const folgeKurz=[];
       for(let gi=0;gi<maxGrpKurz;gi++){
         for(const seite of [0,1]){
           const grp=gruppenKurz[seite][gi];
-          if(!grp)continue;
-          for(let r=0;r<kurzN;r++)for(const u of grp)buehneQueue.push(u);
+          if(grp)folgeKurz.push({grp,von:o,bis:o+kurzN});
         }
       }
+      letzte=kuerAuftritte(ds,folgeKurz,letzte,dran);
       const zwischenSumme=(grp)=>grp.reduce((s,u)=>
         s+u.runden.slice(o,o+kurzN).reduce((s2,r)=>s2+(r?r.punkte:0),0),0);
       const gruppenKuer=[0,1].map(seite=>
         gruppenKurz[seite].slice().sort((a,b)=>zwischenSumme(a)-zwischenSumme(b)));
       const maxGrpKuer=Math.max(gruppenKuer[0].length,gruppenKuer[1].length);
+      const folgeKuer=[];
       for(let gi=0;gi<maxGrpKuer;gi++){
         for(const seite of [0,1]){
           const grp=gruppenKuer[seite][gi];
-          if(!grp)continue;
-          for(let r=kurzN;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
+          if(grp)folgeKuer.push({grp,von:o+kurzN,bis:o+NBk});
         }
       }
+      letzte=kuerAuftritte(ds,folgeKuer,letzte,dran);
     }
+    if(ds)eisDsFertig(ds);
     buehneBlockGrenzenBauen(art);
     return;
+  }
+
+  // Die Auftritte der Reihe nach in die Warteschlange. Mit Dirty Sport (46-19) wird jeder Auftritt dabei durchgerechnet: erst
+  // der Stoss aufs Eis (vor den Punkten, die er kostet), dann der Kiss & Cry danach. Rueckgabe: das zuletzt gelaufene Paar.
+  function kuerAuftritte(ds,folge,vorher,dran){
+    folge.forEach((a,i)=>{
+      const danach=folge.slice(i+1).map(x=>x.grp), qStart=buehneQueue.length;
+      if(ds)eisDsAuftritt(ds,{paar:a.grp, vorher, danach, von:a.von, bis:a.bis, qStart});
+      for(let r=a.von;r<a.bis;r++)for(const u of a.grp)buehneQueue.push(u);
+      for(const u of a.grp)dran.set(u,a.bis);
+      if(ds)eisDsNachWertung(ds,{paar:a.grp, danach, dran, bisEl:a.bis, qEnde:buehneQueue.length});
+      vorher=a.grp;
+    });
+    return vorher;
   }
 
   // ===================================================================================
@@ -40467,6 +40495,9 @@
       const u={n:p.n,id:0,side:0,c:p.c,r:p.r,sub:p.sub,tp:p.tp,tn:p.tn,a:p.a,duettN:null};
       return eiskunstlaufProgramm(u);
     },
+    // Stoeren/Streit (46-19): an/aus erzwingen samt Probewerten; Stand des zuletzt gebauten Spiels.
+    eiskunstlaufDirtySport:(a,werte)=>{ const vor=EIS_DS_EXPLIZIT; EIS_DS_EXPLIZIT=(a===true||a===false)?a:null; EIS_DS_PROBE=werte||null; return vor; },
+    eiskunstlaufDirtySportStand:()=>eisDsBilanz,
     // <hash-aus> Sichtpruefung der Iso-Eishalle (46-14), nur Anzeige
     eisIsoQa:(v)=>{ eisIsoQaWunsch=v===undefined||v===null?null:!!v; if(!running)draw(); return eisIsoAktiv(); },
     eisIsoStand:()=>TEILNEHMER.map(u=>{ const s=eisIsoSt.weg.get(u); if(!s)return null; const t=eisTat({u,rolle:s.rolle},s);
@@ -50633,7 +50664,7 @@
     // Waagerecht auf dem Schirm, in Metern am Boden (positiv = nach rechts)
     let ex=kr.ans.d, ey=-kr.ans.b; const el=Math.hypot(ex,ey)||1; ex/=el; ey/=el; if(kr.ans.a*ex+kr.ans.c*ey<0){ ex=-ex; ey=-ey; }
     const ort=(u)=>{ const i=S.idx.get(u), A=fr.a.figuren[i], B=fr.b.figuren[i]||A; return A?{x:A.x+(B.x-A.x)*fr.k, y:A.y+(B.y-A.y)*fr.k}:null; };
-    const istAct=(u,p)=>{ const pl=SC_DS_PLATZ[u.side===1?1:0]; return Math.hypot(p.x-pl.x,p.y-pl.y)<0.15; };
+    const istAct=S.istAct||((u,p)=>{ const pl=SC_DS_PLATZ[u.side===1?1:0]; return Math.hypot(p.x-pl.x,p.y-pl.y)<0.15; });
     // Ein laufender Streit im eigenen Team geht dem Nachlauf eines frueheren Duells vor: sonst bliebe der Angeschrieene an seinem Platz stehen.
     const laeuft=(r)=>T<=r.ende&&DS_FRUST_SZENEN.includes(r.art)?1:0;
     const aktiv=scDsSzenen(S).filter(r=>T>=r.t0&&T<=r.ende+SC_DS_BILD.nachlauf[r.art]).sort((x,y)=>laeuft(y)-laeuft(x)||SC_DS_BILD.rang[y.art]-SC_DS_BILD.rang[x.art]||y.t0-x.t0);
@@ -50785,6 +50816,334 @@
       if(g.q>0.6&&k<1&&typeof dsStrahlen==="function")dsStrahlen(ctx,x,y,H2.h*0.8,k);
       // Unter den Figuren, damit die Schrift in der Nahaufnahme nicht aus dem Bild faellt.
       text(g.q>0.6?g.teil[0].n+" blockt ab!":g.teil[0].n+" stellt sich vor "+g.teil[2].n+"!",x,Math.max(H2.y,G.y)+62*m,44*m,"#ffd34d");
+    }
+  }
+  // </hash-aus>
+  // ================== EISKUNSTLAUF: REMPLER AUFS EIS, DAZWISCHENGEHEN, KRACH IM KISS & CRY (28.12.) ==================
+  // Anschluss des Dirty-Sport-Bausteins (20-07/20-09) an die Kuer. Doku: docs/regeln/dirty-sport.md, Abschnitt "Eiskunstlauf".
+  // Laeuft NUR mit Umschlag `formatByDisciplineId.dirtySport="neu"`; ohne ihn bleibt kuerBuehneBauen Zeichen fuer Zeichen wie vorher.
+  // Zufall nur aus der Kette des Kerns, alles wird beim Bau vorgerechnet (auch ungezeichnet), das Bild spielt die festgehaltenen Schritte ab.
+  //  - Je Auftritt eines Paares zwei Fenster: AUFS EIS (waehrend des Programms: wer an der Bande wartet oder im Kiss & Cry sitzt, kann
+  //    hinueberfahren und den Laeufer angehen; eigene Leute gehen dazwischen) und KISS & CRY (Frust nach der Wertung, 20-09).
+  //  - Ein Fenster, in dem nichts passiert, wird verworfen: die Enthuellung laeuft dann ohne Halt weiter.
+  //  - KOSTEN: nur wer gerade laeuft, verliert: in der Zeit, in der er liegt oder ringt, geht das naechste Element schlechter.
+  //  - IMPACT: wer einen Laeufer stoert oder einen Stoss abwehrt, bekommt das erwartbar Verhinderte in seinen Wert, sobald das Element faellt.
+  const EIS_DS=Object.freeze({
+    h:0.2, fensterS:24, ruhigS:6, nachS:1.6, gehMs:3.6, stehM:0.7, haeufigkeit:0.022, rangeleiAb:22, duellAb:38, duellLust:2, schutzFrueh:0.5,
+    dauer:Object.freeze({rangelei:Object.freeze([2.5,4]), duell:Object.freeze([7,9])}),
+    elementS:3, anteil:0.45, charismaAb:65, charismaZurueck:0.5, frustFaktor:1.2, ausbruchChance:0.7, lageS:30, wiederholung:Object.freeze([1,0.7,0.5]),
+    feld:Object.freeze({x0:-12,x1:12,y0:-7,y1:4.8})
+  });
+  let EIS_DS_EXPLIZIT=null, EIS_DS_PROBE=null, eisDs=null, eisDsBilanz=null;
+  const eisDsAn=()=>EIS_DS_EXPLIZIT!=null?EIS_DS_EXPLIZIT:dsAn();
+  const eisDsWerte=()=>EIS_DS_PROBE?{...EIS_DS,...EIS_DS_PROBE}:EIS_DS;
+  // Orte wie EIS_WARTE / EIS_KISS in 46-14 (dort Anzeige, hier Rechnung).
+  const eisDsWarte=(slot,seite)=>({x:-4.2-slot*1.7+seite*0.55, y:-6.2-seite*0.2});
+  const eisDsKiss=(seite)=>({x:4.9+seite*0.6, y:-5.9});
+  // Wo ein Paar waehrend des Programms faehrt (Rechnung): langsame Schleife auf dem Eis.
+  const eisDsBahn=(S,t,seite)=>({x:3.6*Math.sin(0.45*t+S.phase)+seite*1.2, y:-1.2+1.9*Math.sin(0.62*t+S.phase*1.7)});
+
+  // Neues Spiel (aus kuerBuehneBauen): null ohne Regel.
+  function eisDsStart(art){
+    eisDs=null; eisDsBilanz=null;
+    if(!eisDsAn())return null;
+    const W=eisDsWerte();
+    const S={W, art, liste:TEILNEHMER.slice(), idx:new Map(), pos:new Map(), heim:new Map(), frames:[], akt:new Set(), fenster:"eis", phase:0, t:0,
+      szenen:new Map(), boni:new Map(), meldungen:new Map(), log:[], paarZahl:new Map(), verloren:new Map(), bonus:new Map(), taeter:new Map(), schutz:new Set(), sperre:new Map(), besuch:0, offen:[], sammel:null};
+    S.liste.forEach((u,i)=>S.idx.set(u,i));
+    let eig=0; for(const u of S.liste)eig+=u.eig||0;
+    S.eigMittel=S.liste.length?eig/S.liste.length:1;
+    const c={
+      saat:"eiskunstlauf-ds|"+S.liste.map(u=>u.n+":"+Math.round((u.eig||0)*10)).join(","),
+      ort:(u)=>S.pos.get(u)||{x:0,y:0},
+      frei:(u)=>S.heim.has(u)&&!(S.sperre.get(u)>S.besuch),
+      nutzen:(a,b)=>S.fenster==="eis"&&S.akt.has(b)&&a.side!==b.side?Math.max(-1,Math.min(1,0.45+((b.eig||0)-(a.eig||0))/60)):-0.6,
+      // Angegangen wird nur, wer laeuft (und zurueck, wer angefangen hat); im Kiss & Cry gibt es nur den Frust der eigenen Leute.
+      erlaubt:(art,a,b)=>{
+        if(art==="trick"||art==="eigener")return false;
+        if(S.fenster!=="eis")return false;
+        if(art==="schutz"||art==="hilfe")return !S.akt.has(a);
+        if(S.akt.has(a))return S.taeter.get(a)===b;
+        return S.akt.has(b)||S.schutz.has(a.id+">"+b.id)||S.schutz.has(b.id+">"+a.id);
+      },
+      vorrang:(a,b)=>S.akt.has(b),
+      bleibt:(u)=>S.akt.has(u),
+      abgelenkt:(u)=>S.akt.has(u),
+      frust:EIS_DS_EXPLIZIT===true?true:undefined,
+      haeufigkeit:W.haeufigkeit*Math.max(1,Math.min(1.8,12/Math.max(2,S.liste.length))), rufM:12, sichtM:16,
+      rangeleiAb:W.rangeleiAb, duellAb:W.duellAb, duellLust:W.duellLust, schutzFrueh:W.schutzFrueh, dauer:W.dauer,
+      frustFaktor:W.frustFaktor, ausbruchChance:W.ausbruchChance, alleingang:false, aufgeben:false,
+      // Auf dem Eis ist schon der offene Stoss verboten.
+      foul:(art,a,b,{dreckig})=>art==="nachtreten"?"krass":art==="trick"?"heimlich":"dreckig",
+      spielAnteil:()=>S.besuch/Math.max(1,S.gesamt),
+      schiri:(v)=>{ if(v.karte==="zeitstrafe")S.sperre.set(v.wer,S.besuch+3); else if(v.karte==="platzverweis")S.sperre.set(v.wer,1e9); return true; },
+      melde:(e)=>{ if(S.sammel)S.sammel.meldungen.push({t:S.t, e}); },
+      ereignis:(e)=>{
+        if(e.art==="tackling"){ const a=S.nachName.get(e.wer), b=S.nachName.get(e.gegen); if(a&&b)S.taeter.set(b,a); }
+        S.log.push({besuch:S.besuch, ...e});
+      }
+    };
+    S.d=dsNeu(c); S.nachName=new Map();
+    for(const u of S.liste){ const p=kontaktSpielerMap.get(u)||(u.side===1?OPP:SQUAD).find(x=>x&&x.n===u.n); dsFigur(S.d,u,{name:u.n, seite:u.side, p}); S.nachName.set(u.n,u); }
+    eisDs=S;
+    return S;
+  }
+  // Wer ist sichtbar da? Das laufende Paar, die zwei naechsten Paare an der Bande, das eben fertige im Kiss & Cry.
+  function eisDsAufstellen(S,paar,vorher,danach){
+    S.akt=new Set(paar); S.heim.clear(); S.pos.clear();
+    const setze=(u,p)=>{ if(S.heim.has(u))return; S.heim.set(u,p); S.pos.set(u,{x:p.x,y:p.y}); };
+    const seite=(grp,i)=>grp.length>1?(i?1:-1):0;
+    paar.forEach((u,i)=>setze(u,eisDsBahn(S,0,seite(paar,i))));
+    danach.filter(g=>g&&!g.some(u=>paar.includes(u))).slice(0,2).forEach((grp,slot)=>grp.forEach((u,i)=>setze(u,eisDsWarte(slot,seite(grp,i)))));
+    if(vorher&&!vorher.some(u=>paar.includes(u)))vorher.forEach((u,i)=>setze(u,eisDsKiss(seite(vorher,i))));
+  }
+  // Alles zurueck auf Anfang; die Kuehlung zwischen zwei Fenstern laeuft ohne Handelnde.
+  function eisDsRuhe(S){
+    const d=S.d; S.heim.clear(); S.pos.clear(); S.akt=new Set(); S.sammel=null;
+    d.szenen.length=0; d.helfer.length=0; d.wartend.length=0; d.wuensche.clear(); d.gesten.length=0; d.zeichen.length=0; d.nachbild=null; S.taeter.clear(); S.schutz.clear();
+    for(const f of d.figuren.values()){ f.benommenBis=d.t; f.liegt=false; f.wutBis=-1e9; }
+  }
+  function eisDsLaufen(S,u,h){
+    const d=S.d, o=S.pos.get(u); if(!o||dsBenommen(d,u)>0||dsErwartet(d,u))return;
+    const sz=dsSzeneVon(d,u), act=S.akt.has(u);
+    let ziel=null, halt=0;
+    if(sz){ if(act)return; const g=S.pos.get(sz.a===u?sz.b:sz.a); ziel=g; halt=S.W.stehM; }
+    else {
+      const w=dsRaus(d,u)?null:dsWunsch(d,u);
+      if(w&&(!act||w.art==="hin")){ ziel=w.punkt; if(w.art==="hin"||w.art==="schutz")halt=S.W.stehM; }
+      else if(act&&S.fenster==="eis"){ const p=S.heim.get(u); ziel=eisDsBahn(S,S.t,p&&S.akt.size>1?(u===[...S.akt][0]?-1:1):0); }
+      else ziel=S.heim.get(u);
+    }
+    if(!ziel)return;
+    const dx=ziel.x-o.x, dy=ziel.y-o.y, l=Math.hypot(dx,dy); if(l<=halt+0.01)return;
+    const k=Math.min(1,S.W.gehMs*h/l,(l-halt)/l), F=S.W.feld;
+    o.x=Math.max(F.x0,Math.min(F.x1,o.x+dx*k)); o.y=Math.max(F.y0,Math.min(F.y1,o.y+dy*k));
+  }
+  // Verhindertes dem Stoerer bzw. Retter: was der Gestoerte nach seiner Eignung im Element geholt haette.
+  function eisDsGutschrift(S,sz,u,opfer,anteil,punkte){
+    const key=u.id+">"+opfer.id, n=S.paarZahl.get(key)||0; S.paarZahl.set(key,n+1);
+    const f=S.W.wiederholung[Math.min(S.W.wiederholung.length-1,n)];
+    const pkt=Math.round(anteil*punkte*((opfer.eig||S.eigMittel)/(S.eigMittel||1))*f);   // ganze Punkte wie jede Kuer-Wertung
+    if(!(pkt>0))return;
+    sz.boni.push({u,pkt}); S.bonus.set(u,(S.bonus.get(u)||0)+pkt);
+  }
+  // Ein Fenster: die Uhr laeuft in Schritten, jeder Schritt wird festgehalten. Rueckgabe null = nichts passiert.
+  function eisDsFenster(S,art,vorne){
+    const d=S.d, W=S.W, h=W.h;
+    S.fenster=art; S.t=0; S.phase=d.rr()*6.28;
+    const sz={art, meldungen:[], boni:[], frames:[], gestoert:new Map(), stoerer:new Map()};
+    S.sammel=sz;
+    const vorher=S.log.length, vProt=d.protokoll.length, vVerh=d.verhindert.length, vBeg=d.begegnungen.length, vAus=d.ausbrueche.length;
+    let start=null, ende=0;
+    const SZENEN=art==="eis"?["tackling","rangelei","duell","schutz","abschirmen","sucht"]:["zoff","eigenrempler","ruhig","aufbau","wut","abwinken"];
+    for(let k=0;k<Math.round(W.fensterS/h);k++){
+      S.t=(k+1)*h;
+      for(const u of S.heim.keys())eisDsLaufen(S,u,h);
+      if(vorne)vorne(h,k);
+      for(const x of d.helfer)S.schutz.add(x.u.id+">"+x.gegen.id);
+      dsTakt(d,h);
+      if(art==="eis")for(const b of S.akt){
+        for(const u of S.heim.keys())if(u.side!==b.side&&!S.akt.has(u)&&dsNah(d,u,b))dsGelegenheit(d,u,b);
+        const s=dsSzeneVon(d,b), ringt=s&&(s.art==="rangelei"||s.art==="duell"), benommen=dsBenommen(d,b)>0;
+        if(!ringt&&!benommen)continue;
+        sz.gestoert.set(b,(sz.gestoert.get(b)||0)+h);
+        const a=ringt?(s.a===b?s.b:s.a):S.taeter.get(b);
+        if(a&&a.side!==b.side){ let m=sz.stoerer.get(b); if(!m)sz.stoerer.set(b,m=new Map()); m.set(a,(m.get(a)||0)+h); }
+      }
+      sz.frames.push(scDsBildchen(S));
+      const neu=d.protokoll.slice(vProt).some(e=>SZENEN.includes(e.art));
+      if(neu&&start==null)start=Math.max(0,k-2);
+      const laeuft=d.szenen.length||d.helfer.length||[...d.wuensche.values()].some(w=>w.art==="hin")||(d.nachbild&&d.t<d.nachbild.bis);
+      if(laeuft)ende=k;
+      else if(start!=null&&(k-ende)*h>=W.nachS)break;
+      if(start==null&&S.t>=W.ruhigS)break;
+    }
+    S.sammel=null;
+    // Nur was man sieht, zaehlt als Szene: auf dem Eis mindestens ein Kontakt, im Kiss & Cry ein Streit oder ein Aufrichten.
+    const gesehen=art==="eis"
+      ?S.log.slice(vorher).some(e=>["tackling","rangelei","duell","rettung","hilfe","aufhelfen"].includes(e.art))||d.verhindert.length>vVerh
+      :d.begegnungen.length>vBeg||d.ausbrueche.slice(vAus).some(e=>e.ende==="solo");
+    if(!gesehen||start==null)return null;
+    sz.frames=sz.frames.slice(start);
+    const t0=sz.frames[0].t-h;
+    sz.meldungen=sz.meldungen.map(m=>({t:Math.max(0,m.t-(start)*h), e:m.e}));
+    sz.dauer=sz.frames.length*h; sz.t0=t0;
+    sz.teil=[...S.heim.keys()];
+    sz.verhindert=d.verhindert.slice(vVerh);
+    return sz;
+  }
+  // AUFS EIS: waehrend des Auftritts `paar`, vor dem Element `element`. `punkte` werden im selben Durchlauf abgezogen.
+  function eisDsAuftritt(S,o){
+    const {paar, vorher, danach, von, bis, qStart}=o;
+    S.besuch++;
+    if(!paar.length||bis-von<3)return;
+    eisDsRuhe(S);
+    // Die Zeit seit dem letzten Auftritt kuehlt Spannung und Frust ab.
+    for(let i=0;i<8;i++)dsTakt(S.d,1);
+    eisDsAufstellen(S,paar,vorher,danach);
+    const element=von+1+Math.floor(S.d.rr()*(bis-von-2));
+    const sz=eisDsFenster(S,"eis");
+    if(!sz)return;
+    const qi=qStart+(element-von)*paar.length;
+    // Kosten: nur das eine Element des Gestoerten.
+    for(const b of paar){
+      const s=sz.gestoert.get(b)||0, r=b.runden[element]; if(!s||!r)continue;
+      let anteil=Math.min(1,s/S.W.elementS)*S.W.anteil;
+      if(((b.a&&b.a.charisma)||0)>=S.W.charismaAb)anteil*=1-S.W.charismaZurueck;
+      const vorherP=r.punkte, verlust=Math.round(vorherP*anteil);
+      r.punkte=vorherP-verlust; S.verloren.set(b,(S.verloren.get(b)||0)+verlust);
+      for(const [a,x] of sz.stoerer.get(b)||[])eisDsGutschrift(S,sz,a,b,Math.min(1,x/S.W.elementS)*S.W.anteil,vorherP);
+    }
+    for(const v of sz.verhindert)if(v.art==="schutz"&&v.abgewehrtVon){
+      const retter=S.nachName.get(v.abgewehrtVon), opfer=S.nachName.get(v.opfer);
+      if(retter&&opfer&&paar.includes(opfer)&&opfer.runden[element])eisDsGutschrift(S,sz,retter,opfer,Math.min(1,(v.sek||0)/S.W.elementS)*S.W.anteil,opfer.runden[element].punkte);
+    }
+    sz.element=element; sz.paar=paar.slice();
+    S.szenen.set(qi,sz);
+  }
+  // KISS & CRY: direkt nach dem Auftritt. Gemessen wird nur, was schon gezeigt ist (bisEl = Elemente dieses Paares).
+  function eisDsNachWertung(S,o){
+    const {paar, danach, dran, bisEl, qEnde}=o, d=S.d;
+    if(!d.frustAn||!paar.length)return;
+    eisDsRuhe(S);
+    S.heim.clear();
+    const seite=(grp,i)=>grp.length>1?(i?1:-1):0;
+    const setze=(u,p)=>{ if(S.heim.has(u))return; S.heim.set(u,p); S.pos.set(u,{x:p.x,y:p.y}); };
+    paar.forEach((u,i)=>setze(u,eisDsKiss(seite(paar,i))));
+    danach.filter(g=>g&&!g.some(u=>paar.includes(u))).slice(0,2).forEach((grp,slot)=>grp.forEach((u,i)=>setze(u,eisDsWarte(slot,seite(grp,i)))));
+    const punkte=new Map(), stand=[0,0];
+    for(const [u,n] of dran){ let p=0; for(let k=0;k<n;k++)p+=(u.runden[k]&&u.runden[k].punkte)||0; punkte.set(u,p); stand[u.side===1?1:0]+=p; }
+    const anteil=S.besuch/Math.max(1,S.gesamt), R=S.art;
+    const lage=(dt)=>dsLage(d,dt,{anteil, stand, leistung:(u)=>punkte.has(u)?punkte.get(u):null});
+    const sz=eisDsFenster(S,"kiss",(h,k)=>{
+      if(k===0){
+        lage(S.W.lageS);
+        // Wer in diesem Auftritt am meisten verpatzt hat, liefert den Anlass, wenn es spaet oder eng ist.
+        let schwach=null, n=0;
+        for(const u of paar){ const f=u.runden.slice(Math.max(0,bisEl-7),bisEl).filter(r=>r&&r.ereignis===R.failWort&&!r.knapp).length; if(f>n){ n=f; schwach=u; } }
+        const spaet=anteil>=DSF.patzer.ab, eng=Math.abs(stand[0]-stand[1])<=0.1*(stand[0]+stand[1]);
+        if(schwach&&(spaet||eng))dsPatzer(d,schwach,{eng,spaet});
+      } else lage(h);
+    });
+    if(!sz)return;
+    sz.paar=paar.slice();
+    S.szenen.set(qEnde,sz);
+  }
+  function eisDsFertig(S){
+    if(!S)return;
+    eisDsRuhe(S);
+    const zaehl=(art)=>S.log.filter(e=>e.art===art).length;
+    const je=(m)=>Object.fromEntries([...m].map(([u,v])=>[u.n,Math.round(v*10)/10]));
+    eisDsBilanz={stoesse:zaehl("tackling"), rangeleien:zaehl("rangelei"), duelle:zaehl("duell"), rettungen:zaehl("rettung"), zoff:zaehl("zoff")+zaehl("eigenrempler"), ruhig:zaehl("ruhig")+zaehl("aufbau"),
+      szenen:[...S.szenen].map(([qi,s])=>({qi, art:s.art, sekunden:Math.round(s.dauer*10)/10, element:s.element==null?null:s.element, paar:s.paar.map(u=>u.n), teil:s.teil.map(u=>u.n), was:s.meldungen.filter(m=>m.e.art!=="sucht").map(m=>m.e.art)})),
+      karten:S.d.karten.map(k=>({...k})), verloren:je(S.verloren), verhindert:je(S.bonus)};
+  }
+  // Ticker-Zeile einer Meldung; `seite` kommt vom Handelnden.
+  function eisDsZeile(e){
+    const u=e.ua||e.ub;
+    if(!e.text||!u||["sucht","ablassen","ausweichen","weicht","hinter","uebersehen"].includes(e.art))return;
+    const jury=e.art==="karte"||e.art==="ermahnung"||e.art==="pfiff";
+    feed(u.side,e.text.replace(/Der Schiri|der Schiri/,"Die Jury"),e.art==="duell",jury?"Jury":undefined,jury?"schiri":"sabotage");
+  }
+  // Ein Element ist enthuellt (aus kuerEnthuellungMelden): Verhindertes gutschreiben, ungezeigte Zeilen nachholen.
+  function eisDsEnthuellt(){
+    const S=eisDs; if(!S)return;
+    for(const qi of [buehneZeiger-1, buehneZeiger>=buehneQueue.length?buehneQueue.length:-1]){
+      const sz=S.szenen.get(qi); if(!sz||sz.gebucht)continue;
+      sz.gebucht=true;
+      for(const b of sz.boni)b.u.summe=(b.u.summe||0)+b.pkt;
+      if(!sz.gemeldet){ sz.gemeldet=true; for(const m of sz.meldungen)eisDsZeile(m.e); }
+    }
+  }
+
+  // <hash-aus> ---------------- Bild (nur Anzeige, spielt die festgehaltenen Schritte ab) ----------------
+  // Laeuft gerade eine Szene? {sz, t (Sekunden in der Szene, <0 = Anlauf der Kamera), fr, rg, kr}
+  const EIS_DS_VOR=1.2;
+  const EIS_DS_ANS=Object.freeze({ans:Object.freeze({a:0.5,b:0.25,c:-0.5,d:0.25})});   // Boden -> Schirm der Eishalle
+  function eisDsFrame(S,sz,t){
+    const x=Math.max(0,Math.min(sz.frames.length-1,t/S.W.h)), i=Math.floor(x);
+    return {S:{...sz.bild, idx:S.idx, heim:sz.heim, frames:sz.frames, W:S.W, d:S.d, istAct:()=>false}, a:sz.frames[i], b:sz.frames[Math.min(sz.frames.length-1,i+1)], k:x-i};
+  }
+  function eisDsJetzt(){
+    const S=eisDs, l=eisIsoSt.lauf; if(!S||!l||done)return null;
+    const t=buehneT-l.t0-EIS_DS_VOR; if(t>l.sz.dauer)return null;
+    const sz=l.sz; if(!sz.bild){ sz.bild={}; sz.heim=new Map(); }
+    const fr=eisDsFrame(S,sz,Math.max(0,t)), rg=scDsRegie(fr,EIS_DS_ANS);
+    return {S,sz,t,fr,rg};
+  }
+  // Wo eine beteiligte Figur im Bild steht; null = nicht beteiligt.
+  function eisDsOrtVon(j,u){
+    if(!j||!j.sz.teil.includes(u))return null;
+    const i=j.S.idx.get(u), A=j.fr.a.figuren[i], B=j.fr.b.figuren[i]||A, o=j.rg&&j.rg.orte.get(u);
+    if(o)return {x:o.x+(o.vx||0), y:o.y+(o.vy||0), o};
+    if(!A)return null;
+    return {x:A.x+(B.x-A.x)*j.fr.k, y:A.y+(B.y-A.y)*j.fr.k, o:A.pose?{pose:A.pose, zu:A.zu}:null};
+  }
+  // Regie: die naechste Enthuellung wartet, bis die Szene davor gezeigt ist. Aus eisRegie() (46-14).
+  function eisDsRegieTakt(){
+    const S=eisDs; if(!S)return;
+    if(eisIsoSt.lauf&&(eisIsoSt.lauf.queue!==buehneQueue||buehneT<eisIsoSt.lauf.t0-5))eisIsoSt.lauf=null;
+    const l=eisIsoSt.lauf;
+    if(l){
+      const t=buehneT-l.t0-EIS_DS_VOR, m=l.sz.meldungen;
+      while(l.gesagt<m.length&&m[l.gesagt].t<=t)eisDsZeile(m[l.gesagt++].e);
+      if(t>l.sz.dauer||done){ while(l.gesagt<m.length)eisDsZeile(m[l.gesagt++].e); eisIsoSt.lauf=null; }
+      return;
+    }
+    if(!eisGezeigt()||done)return;
+    const sz=S.szenen.get(buehneZeiger);
+    if(!sz||sz.gezeigt===buehneQueue)return;
+    // Erst der Halt der Wertung bzw. des Sturzes, dann die Szene.
+    if(buehneT<buehneBlockPauseBis)return;
+    sz.gezeigt=buehneQueue; sz.gemeldet=true;
+    eisIsoSt.lauf={sz, t0:buehneT, queue:buehneQueue, gesagt:0};
+    buehneBlockPauseBis=Math.max(buehneBlockPauseBis,buehneT+EIS_DS_VOR+sz.dauer);
+  }
+  const eisDsHaelt=()=>!!eisDs&&eisIsoSt.bildQueue===buehneQueue&&eisIsoAktiv()&&(!!eisIsoSt.lauf||(eisDs.szenen.has(buehneQueue.length)&&eisDs.szenen.get(buehneQueue.length).gezeigt!==buehneQueue));
+  // Die Kamera geht zum Streit und haelt drauf (Duell vor Rangelei vor Abblocken vor Stoss).
+  const eisDsKam={mix:0,x:0,y:0,t:0};
+  function eisDsKamera(k,j){
+    const z=j&&j.rg&&scDsBlickziel(j.rg), dt=Math.max(0,Math.min(0.1,buehneT-eisDsKam.t)); eisDsKam.t=buehneT;
+    const ziel=z||(j?eisDsMitte(j)||eisDsSchwerpunkt(j):null);
+    if(ziel){ if(eisDsKam.mix<0.05){ eisDsKam.x=ziel.x; eisDsKam.y=ziel.y; } const a=1-Math.exp(-dt*5); eisDsKam.x+=(ziel.x-eisDsKam.x)*a; eisDsKam.y+=(ziel.y-eisDsKam.y)*a; }
+    eisDsKam.mix=eisKlemm(eisDsKam.mix+(ziel?dt*1.8:-dt*1.6),0,1);
+    if(eisDsKam.mix<=0)return k;
+    const m=eisDsKam.mix*eisDsKam.mix*(3-2*eisDsKam.mix), T=k.T+(Math.max(k.T,112)-k.T)*m;
+    const p=eisP(k,eisDsKam.x,eisDsKam.y,0), zx=p[0]+(k.mitte-p[0])*m, zy=p[1]+(H*0.62-p[1])*m;
+    return {...k, T, ex:zx-T*(eisDsKam.x-eisDsKam.y)*0.5, ey:zy-T*(eisDsKam.x+eisDsKam.y)*0.25};
+  }
+  // Wo gleich etwas passiert: zwischen denen, die gerade handeln.
+  function eisDsMitte(j){
+    let n=0,x=0,y=0;
+    for(const u of j.sz.teil){ const i=j.S.idx.get(u), A=j.fr.a.figuren[i]; if(A&&(A.pose||A.geht)&&A.zu){ x+=A.x; y+=A.y; n++; const g=j.fr.a.figuren[j.S.idx.get(A.zu)]; if(g){ x+=g.x; y+=g.y; n++; } } }
+    return n?{x:x/n,y:y/n}:null;
+  }
+  // Solange noch keiner zupackt (Anlaufen), schaut die Kamera schon auf die Beteiligten.
+  function eisDsSchwerpunkt(j){
+    let n=0,x=0,y=0;
+    for(const u of j.sz.teil){ const q=eisDsOrtVon(j,u); if(q){ x+=q.x; y+=q.y; n++; } }
+    return n?{x:x/n,y:y/n}:null;
+  }
+  // Tafel, Rufe, Karten und Blitze ueber den Figuren (derselbe Zeichner wie in Showcase).
+  function eisDsZeichnen(k,j,gemalt,farben){
+    if(!j)return;
+    const d=scDsAnzeige(j.fr,j.rg); if(!d)return;
+    const wo=new Map(gemalt.map(g=>[g.o.e.u,g.m]));
+    const schirm=(u)=>{ const m=wo.get(u); if(m)return {x:m.px, y:m.py, h:62*m.fig}; const q=eisDsOrtVon(j,u)||{x:0,y:0}, p=eisP(k,q.x,q.y,0); return {x:p[0], y:p[1], h:62*k.T*0.0205}; };
+    if(typeof SC_DS_KARTEN!=="undefined"&&!SC_DS_KARTEN)SC_DS_KARTEN={gelb:engineBild("../sprites/dirty-sport/karte-gelb.png"), rot:engineBild("../sprites/dirty-sport/karte-rot.png")};
+    const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
+    dsZeichne(ctx,d,{w:W,h:H*1.45,schirm,farbe:(u)=>farben[u.side===1?1:0],oben:H*0.09/1.45,spruchOben:H*0.2,tafel:true,karten:{gelb:ok(SC_DS_KARTEN.gelb),rot:ok(SC_DS_KARTEN.rot)}});
+    const m=H/1080;
+    // Die Schildchen (ERMAHNT, GELB, winkt ab ...): ohne Schiri-Figur auf dem Eis malt sie dsZeichne hier nicht.
+    for(const z of d.zeichen){ if(!(d.t<z.bis)||!wo.has(z.u))continue; const a=schirm(z.u); dsSchildchen(ctx,z.text,a.x,a.y-a.h-8*m,z.farbe,26*m); }
+    for(const [u,o] of j.rg?j.rg.orte:[]){
+      const a=schirm(u);
+      if(o.blitz){ ctx.save(); ctx.globalCompositeOperation="lighter"; const R=a.h*0.55, g=ctx.createRadialGradient(a.x,a.y-a.h*0.55,0,a.x,a.y-a.h*0.55,R); g.addColorStop(0,"rgba(255,245,200,.95)"); g.addColorStop(1,"rgba(255,170,60,0)"); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(a.x,a.y-a.h*0.55,R,0,6.2832); ctx.fill(); ctx.restore(); }
+      if(o.unten)dsSterne(ctx,a.x,a.y-a.h*0.6,30*m,j.rg.T);
+    }
+    for(const g of j.rg?j.rg.gruppen:[])if(g.art==="abschirmen"){
+      const a=schirm(g.teil[0]), b=schirm(g.teil[1]);
+      eisText(g.q>0.6?g.teil[0].n+" blockt ab!":g.teil[0].n+" stellt sich vor "+g.teil[2].n+"!",(a.x+b.x)/2,Math.max(a.y,b.y)+44*m,Math.round(34*m),"#ffd34d","center",true);
     }
   }
   // </hash-aus>
@@ -54513,7 +54872,13 @@
         if(weit>3.6){ const f=3.6/weit, cx=(a.gx+b.gx)/2, cy=(a.gy+b.gy)/2; for(const e of [a,b]){ e.gx=cx+(e.gx-cx)*f; e.gy=cy+(e.gy-cy)*f; } }
       }
     }
-    return {gruppen,aktiv,aktivB,liste:[...roh.values()]};
+    // Streitszene (46-19): die Beteiligten stehen dort, wo die festgehaltenen Schritte sie haben.
+    const j=typeof eisDsJetzt==="function"?eisDsJetzt():null;
+    if(j)for(const e of roh.values()){
+      const q=eisDsOrtVon(j,e.u); if(!q)continue;
+      e.ds=q.o||{}; e.rolle="szene"; e.gx=q.x; e.gy=q.y; e.alpha=1;
+    }
+    return {gruppen,aktiv,aktivB,liste:[...roh.values()],szene:j};
   }
   // Nachfuehrung je Figur: hoechstens 8 Einheiten je Sekunde (Bahntempo der Rechnung ist darunter), Sprung nach Zeitsprung.
   function eisWeg(e){
@@ -54524,6 +54889,12 @@
     // Neues Element enthuellt: Uhr fuer die Bewegung dieses Elements
     if(u.aktuell!==s.akt){ s.akt=u.aktuell; s.el=buehneT; }
     if(e.rolle==="kuer"&&eisLiegt(u)){ s.vx=0; s.vy=0; }
+    else if(e.rolle==="szene"){
+      // Hinfahren, dann steht die Figur genau am Ort der Rechnung: Stoss und Bild fallen zusammen.
+      const dx=e.gx-s.gx, dy=e.gy-s.gy, d=Math.hypot(dx,dy), schritt=Math.min(d,11*Math.max(0,dt));
+      if(d>1e-4){ s.gx+=dx/d*schritt; s.gy+=dy/d*schritt; }
+      const a=Math.min(1,dt*9); s.vx+=((d>0.05?dx/d*3:0)-s.vx)*a; s.vy+=((d>0.05?dy/d*3:0)-s.vy)*a;
+    }
     else if(dt>0){
       // Wege zwischen Eis und hinterer Bande gehen gerade hoch bzw. runter, nie durch das Jurypult
       let zx=e.gx, zy=e.gy;
@@ -54594,6 +54965,7 @@
   function eisRegie(){
     const st=eisIsoSt, z=buehneZeiger;
     eisMeldungenAus();
+    if(eisIsoAktiv()&&typeof eisDsRegieTakt==="function")eisDsRegieTakt();
     if(!eisIsoAktiv()){ st.regie=null; st.zeiger=z; return; }
     if(!eisGezeigt()||z===st.zeiger)return;
     const vor=st.zeiger; st.zeiger=z; st.regie=null;
@@ -54611,6 +54983,7 @@
   }
   // Haelt das Ende zurueck, bis auch das letzte Paar seine Wertung gezeigt hat.
   function eisRegieHaelt(){
+    if(typeof eisDsHaelt==="function"&&eisDsHaelt())return true;                          // Szene noch nicht zu Ende gezeigt
     if(eisIsoSt.meldungen.length&&eisGezeigt())return true;                                // letzte Sprungzeile noch offen
     const r=eisIsoSt.regie; return !!r&&r.art==="wertung"&&eisIsoSt.bildQueue===buehneQueue&&eisIsoAktiv()&&buehneT<r.bis;
   }
@@ -54676,6 +55049,9 @@
     // Blick in die Laufrichtung; wer steht, behaelt ihn (auf der Bank nach vorn)
     if(geht)s.blick=blickAusWinkel(u,bildX,bildY); else if(e.rolle!=="kuer")s.blick=2;
     let blick=s.blick==null?2:s.blick;
+    // In der Streitszene schaut man den anderen an.
+    const dsO=e.ds&&e.ds.zu?eisIsoSt.weg.get(e.ds.zu):null;
+    if(dsO&&(e.ds.schaut!==false)&&Math.hypot(s.vx,s.vy)<1.6)blick=s.blick=blickAusWinkel(u,((dsO.gx-s.gx)-(dsO.gy-s.gy))*0.5,((dsO.gx-s.gx)+(dsO.gy-s.gy))*0.25);
     let hoch=0, kipp=0, kippMass=1.5, rutsch=0, sx=1, sy=1, richtung=bildX<0?-1:1, geist=null, wirbel=false;
     if(tat&&!tat.aus){
       const q=tat.q;
@@ -54722,7 +55098,10 @@
         const w=liegt?kipp:0, mitte=(EIS_FIGUR.mitte+(EIS_FIGUR.liege-EIS_FIGUR.mitte)*w)*fig;
         ctx.translate(0,liegt?-mitte:-6*fig); ctx.rotate(richtung*kipp*kippMass); ctx.translate(0,liegt?EIS_FIGUR.mitte*fig:6*fig);
       }
-      ctx.scale(fig*sx,fig*sy); zeichneSprite(ctx,sicht,0,-19,true); ctx.restore();
+      ctx.scale(fig*sx,fig*sy);
+      const zurueck=e.ds&&e.ds.pose&&typeof scDsPoseSetzen==="function"?scDsPoseSetzen(sicht,e.ds):null;   // Stoss, Treffer, Fallen
+      if(e.ds&&e.ds.kipp)ctx.rotate(e.ds.kipp);
+      zeichneSprite(ctx,sicht,0,-19,true); if(zurueck)zurueck(); ctx.restore();
     };
     // Absprungstreifen unter der Figur
     if(hoch>20&&!reaktion){ ctx.strokeStyle="rgba(255,255,255,.75)"; ctx.lineWidth=2*f; for(const dx of [-10,0,10]){ ctx.beginPath(); ctx.moveTo(X+dx*fig,py-hoch*f+4*fig); ctx.lineTo(X+dx*fig,py-hoch*f*0.35+(dx?4:0)); ctx.stroke(); } }
@@ -55089,7 +55468,8 @@
     if(!eisIsoSt.bake||eisIsoSt.schluessel!==schluessel){ eisIsoSt.bake=eisBacken(farben); eisIsoSt.schluessel=schluessel; }
     // Positionen nachfuehren (erst alle, dann die Kamera)
     const orte=L.liste.filter(e=>!(e.rolle==="weg"&&(done||(e.u.vizAus==null?1:e.u.vizAus)<=0.02))).map(e=>{ const s=eisWeg(e); return {e,s,farbe:farben[e.u.side],tat:eisTat(e,s)}; });
-    const k=eisKamera(L,orte);
+    const j=L.szene;
+    const k=typeof eisDsKamera==="function"?eisDsKamera(eisKamera(L,orte),j):eisKamera(L,orte);
     ctx.save(); ctx.imageSmoothingEnabled=false;
     const f=k.T/EIS.T0;
     ctx.drawImage(eisIsoSt.bake,k.ex+EIS_BAKE.minX*f,k.ey+EIS_BAKE.minY*f,EIS_BAKE.b*f,EIS_BAKE.h*f);
@@ -55103,13 +55483,18 @@
     eisSpuren(k,orte); eisKratzer(k,orte);
     // Figuren von hinten nach vorn; an der Bande wartet sichtbar nur das naechste Paar, und nur, wenn es ganz ins Bild passt
     const ganz=(o)=>{ const p=eisP(k,o.s.gx,o.s.gy,0), g=k.T*0.0205*0.82; return p[0]-32*g>k.frei.l&&p[0]+32*g<k.frei.r&&p[1]-72*g>EIS_OBEN&&p[1]+22*g<H-70; };
-    const sortiert=orte.filter(o=>o.e.rolle!=="warte"||(o.e.slot===0&&ganz(o))).sort((a,b)=>(a.s.gx+a.s.gy)-(b.s.gx+b.s.gy));
+    const sortiert=orte.filter(o=>o.e.rolle!=="warte"||(o.e.slot===0&&ganz(o))||(!!j&&o.e.slot<2)).sort((a,b)=>(a.s.gx+a.s.gy)-(b.s.gx+b.s.gy));
     // Reaktion des Paares auf seine Note
     const wp=eisWertungPhase(); let paarArt=null;
     const ecke=wp>=EIS_WERTUNG.jubel?L.gruppen.find(g=>g.includes(eisIsoSt.regie.paar[0]))
       :L.gruppen.find(g=>g[0]&&g[0].vizRolle==="kiss"&&(g[0].vizKissT||0)>=1.2&&(g[0].vizKissT||0)<5);
     if(ecke&&!done)paarArt=eisPaarPlatz(L,ecke)===1?"jubel":eisStuerze(ecke)>0?"geknickt":"freude";
-    const gemalt=sortiert.map(o=>({o,m:eisFigur(k,o.e,o.s,o.farbe,paarArt&&ecke.includes(o.e.u)?paarArt:null)}));
+    // Unbeteiligte, die vor einer Streitszene stehen, werden blass.
+    const imStreit=j&&j.rg&&j.rg.gruppen[0]?j.rg.gruppen[0].teil:null;
+    const gemalt=sortiert.map(o=>{
+      if(imStreit&&!imStreit.includes(o.e.u)){ const p=eisP(k,o.s.gx,o.s.gy,0); if(imStreit.some(u=>{ const w=eisIsoSt.weg.get(u); if(!w)return false; const q=eisP(k,w.gx,w.gy,0); return Math.abs(p[0]-q[0])<k.T*0.9&&Math.abs(p[1]-q[1])<k.T*1.1; }))o.e.alpha=0.35; }
+      return {o,m:eisFigur(k,o.e,o.s,o.farbe,!j&&paarArt&&ecke.includes(o.e.u)?paarArt:null)};
+    });
     for(const o of orte){ const st2=o.s.staub; if(st2)eisStaubWolke(k,st2.gx,st2.gy,(buehneT-st2.t)/0.7,o.e.u.id); }
     eisBande(ctx,k,true); eisAbsperrung(ctx,k);
     eisVorne(k,jubel);
@@ -55117,7 +55502,8 @@
     for(const {o,m} of gemalt){
       const u=o.e.u, klein=o.e.rolle==="warte";
       if(o.e.rolle==="weg"&&m.alpha<0.5)continue;
-      const txt=eisVorname(u)+(klein?"":"  "+(u.summe||0));
+      if(j&&(o.e.rolle!=="szene"||(imStreit&&!imStreit.includes(u))))continue;   // waehrend der Szene nur die Namen der Streitenden
+      const txt=eisVorname(u)+(klein||j?"":"  "+(u.summe||0));
       ctx.globalAlpha=m.alpha; ctx.font="700 "+(klein?11:13)+"px 'Barlow Condensed',sans-serif";
       const w=ctx.measureText(txt).width+10, y=m.py+(klein?13:17)*m.fig+(o.e.u.vizGrp!=null&&o.e.rolle!=="kuer"&&o.e.u===L.gruppen[o.e.gi][1]?13:0);
       ctx.fillStyle=o.farbe; ctx.fillRect(m.px-w/2,y-8,w,16); ctx.strokeStyle="rgba(8,11,17,.92)"; ctx.lineWidth=1.4; ctx.strokeRect(m.px-w/2,y-8,w,16);
@@ -55146,8 +55532,9 @@
       eisText("STURZ "+eisVorname(u),x,y+14,19,"#ff7a70","center",true);
       eisText(zeile,x,y+34,14,"#ffd9d5");
     }
-    eisJuryTafel(k,L);
+    if(!j)eisJuryTafel(k,L);
     ctx.restore();
+    if(j){ eisDsZeichnen(k,j,gemalt,farben); return; }   // Streitszene: nur sie, keine weiteren Tafeln
     // Tafeln im Schirm: Zwischenstand, Fuehrung mit Element, Kiss-and-Cry
     eisStandTafel(art,L,farben);
     eisUntenTafel(k,orte,farben);

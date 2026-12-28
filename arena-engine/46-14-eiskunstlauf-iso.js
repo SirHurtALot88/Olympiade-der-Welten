@@ -193,7 +193,13 @@
         if(weit>3.6){ const f=3.6/weit, cx=(a.gx+b.gx)/2, cy=(a.gy+b.gy)/2; for(const e of [a,b]){ e.gx=cx+(e.gx-cx)*f; e.gy=cy+(e.gy-cy)*f; } }
       }
     }
-    return {gruppen,aktiv,aktivB,liste:[...roh.values()]};
+    // Streitszene (46-19): die Beteiligten stehen dort, wo die festgehaltenen Schritte sie haben.
+    const j=typeof eisDsJetzt==="function"?eisDsJetzt():null;
+    if(j)for(const e of roh.values()){
+      const q=eisDsOrtVon(j,e.u); if(!q)continue;
+      e.ds=q.o||{}; e.rolle="szene"; e.gx=q.x; e.gy=q.y; e.alpha=1;
+    }
+    return {gruppen,aktiv,aktivB,liste:[...roh.values()],szene:j};
   }
   // Nachfuehrung je Figur: hoechstens 8 Einheiten je Sekunde (Bahntempo der Rechnung ist darunter), Sprung nach Zeitsprung.
   function eisWeg(e){
@@ -204,6 +210,12 @@
     // Neues Element enthuellt: Uhr fuer die Bewegung dieses Elements
     if(u.aktuell!==s.akt){ s.akt=u.aktuell; s.el=buehneT; }
     if(e.rolle==="kuer"&&eisLiegt(u)){ s.vx=0; s.vy=0; }
+    else if(e.rolle==="szene"){
+      // Hinfahren, dann steht die Figur genau am Ort der Rechnung: Stoss und Bild fallen zusammen.
+      const dx=e.gx-s.gx, dy=e.gy-s.gy, d=Math.hypot(dx,dy), schritt=Math.min(d,11*Math.max(0,dt));
+      if(d>1e-4){ s.gx+=dx/d*schritt; s.gy+=dy/d*schritt; }
+      const a=Math.min(1,dt*9); s.vx+=((d>0.05?dx/d*3:0)-s.vx)*a; s.vy+=((d>0.05?dy/d*3:0)-s.vy)*a;
+    }
     else if(dt>0){
       // Wege zwischen Eis und hinterer Bande gehen gerade hoch bzw. runter, nie durch das Jurypult
       let zx=e.gx, zy=e.gy;
@@ -274,6 +286,7 @@
   function eisRegie(){
     const st=eisIsoSt, z=buehneZeiger;
     eisMeldungenAus();
+    if(eisIsoAktiv()&&typeof eisDsRegieTakt==="function")eisDsRegieTakt();
     if(!eisIsoAktiv()){ st.regie=null; st.zeiger=z; return; }
     if(!eisGezeigt()||z===st.zeiger)return;
     const vor=st.zeiger; st.zeiger=z; st.regie=null;
@@ -291,6 +304,7 @@
   }
   // Haelt das Ende zurueck, bis auch das letzte Paar seine Wertung gezeigt hat.
   function eisRegieHaelt(){
+    if(typeof eisDsHaelt==="function"&&eisDsHaelt())return true;                          // Szene noch nicht zu Ende gezeigt
     if(eisIsoSt.meldungen.length&&eisGezeigt())return true;                                // letzte Sprungzeile noch offen
     const r=eisIsoSt.regie; return !!r&&r.art==="wertung"&&eisIsoSt.bildQueue===buehneQueue&&eisIsoAktiv()&&buehneT<r.bis;
   }
@@ -356,6 +370,9 @@
     // Blick in die Laufrichtung; wer steht, behaelt ihn (auf der Bank nach vorn)
     if(geht)s.blick=blickAusWinkel(u,bildX,bildY); else if(e.rolle!=="kuer")s.blick=2;
     let blick=s.blick==null?2:s.blick;
+    // In der Streitszene schaut man den anderen an.
+    const dsO=e.ds&&e.ds.zu?eisIsoSt.weg.get(e.ds.zu):null;
+    if(dsO&&(e.ds.schaut!==false)&&Math.hypot(s.vx,s.vy)<1.6)blick=s.blick=blickAusWinkel(u,((dsO.gx-s.gx)-(dsO.gy-s.gy))*0.5,((dsO.gx-s.gx)+(dsO.gy-s.gy))*0.25);
     let hoch=0, kipp=0, kippMass=1.5, rutsch=0, sx=1, sy=1, richtung=bildX<0?-1:1, geist=null, wirbel=false;
     if(tat&&!tat.aus){
       const q=tat.q;
@@ -402,7 +419,10 @@
         const w=liegt?kipp:0, mitte=(EIS_FIGUR.mitte+(EIS_FIGUR.liege-EIS_FIGUR.mitte)*w)*fig;
         ctx.translate(0,liegt?-mitte:-6*fig); ctx.rotate(richtung*kipp*kippMass); ctx.translate(0,liegt?EIS_FIGUR.mitte*fig:6*fig);
       }
-      ctx.scale(fig*sx,fig*sy); zeichneSprite(ctx,sicht,0,-19,true); ctx.restore();
+      ctx.scale(fig*sx,fig*sy);
+      const zurueck=e.ds&&e.ds.pose&&typeof scDsPoseSetzen==="function"?scDsPoseSetzen(sicht,e.ds):null;   // Stoss, Treffer, Fallen
+      if(e.ds&&e.ds.kipp)ctx.rotate(e.ds.kipp);
+      zeichneSprite(ctx,sicht,0,-19,true); if(zurueck)zurueck(); ctx.restore();
     };
     // Absprungstreifen unter der Figur
     if(hoch>20&&!reaktion){ ctx.strokeStyle="rgba(255,255,255,.75)"; ctx.lineWidth=2*f; for(const dx of [-10,0,10]){ ctx.beginPath(); ctx.moveTo(X+dx*fig,py-hoch*f+4*fig); ctx.lineTo(X+dx*fig,py-hoch*f*0.35+(dx?4:0)); ctx.stroke(); } }
@@ -769,7 +789,8 @@
     if(!eisIsoSt.bake||eisIsoSt.schluessel!==schluessel){ eisIsoSt.bake=eisBacken(farben); eisIsoSt.schluessel=schluessel; }
     // Positionen nachfuehren (erst alle, dann die Kamera)
     const orte=L.liste.filter(e=>!(e.rolle==="weg"&&(done||(e.u.vizAus==null?1:e.u.vizAus)<=0.02))).map(e=>{ const s=eisWeg(e); return {e,s,farbe:farben[e.u.side],tat:eisTat(e,s)}; });
-    const k=eisKamera(L,orte);
+    const j=L.szene;
+    const k=typeof eisDsKamera==="function"?eisDsKamera(eisKamera(L,orte),j):eisKamera(L,orte);
     ctx.save(); ctx.imageSmoothingEnabled=false;
     const f=k.T/EIS.T0;
     ctx.drawImage(eisIsoSt.bake,k.ex+EIS_BAKE.minX*f,k.ey+EIS_BAKE.minY*f,EIS_BAKE.b*f,EIS_BAKE.h*f);
@@ -783,13 +804,18 @@
     eisSpuren(k,orte); eisKratzer(k,orte);
     // Figuren von hinten nach vorn; an der Bande wartet sichtbar nur das naechste Paar, und nur, wenn es ganz ins Bild passt
     const ganz=(o)=>{ const p=eisP(k,o.s.gx,o.s.gy,0), g=k.T*0.0205*0.82; return p[0]-32*g>k.frei.l&&p[0]+32*g<k.frei.r&&p[1]-72*g>EIS_OBEN&&p[1]+22*g<H-70; };
-    const sortiert=orte.filter(o=>o.e.rolle!=="warte"||(o.e.slot===0&&ganz(o))).sort((a,b)=>(a.s.gx+a.s.gy)-(b.s.gx+b.s.gy));
+    const sortiert=orte.filter(o=>o.e.rolle!=="warte"||(o.e.slot===0&&ganz(o))||(!!j&&o.e.slot<2)).sort((a,b)=>(a.s.gx+a.s.gy)-(b.s.gx+b.s.gy));
     // Reaktion des Paares auf seine Note
     const wp=eisWertungPhase(); let paarArt=null;
     const ecke=wp>=EIS_WERTUNG.jubel?L.gruppen.find(g=>g.includes(eisIsoSt.regie.paar[0]))
       :L.gruppen.find(g=>g[0]&&g[0].vizRolle==="kiss"&&(g[0].vizKissT||0)>=1.2&&(g[0].vizKissT||0)<5);
     if(ecke&&!done)paarArt=eisPaarPlatz(L,ecke)===1?"jubel":eisStuerze(ecke)>0?"geknickt":"freude";
-    const gemalt=sortiert.map(o=>({o,m:eisFigur(k,o.e,o.s,o.farbe,paarArt&&ecke.includes(o.e.u)?paarArt:null)}));
+    // Unbeteiligte, die vor einer Streitszene stehen, werden blass.
+    const imStreit=j&&j.rg&&j.rg.gruppen[0]?j.rg.gruppen[0].teil:null;
+    const gemalt=sortiert.map(o=>{
+      if(imStreit&&!imStreit.includes(o.e.u)){ const p=eisP(k,o.s.gx,o.s.gy,0); if(imStreit.some(u=>{ const w=eisIsoSt.weg.get(u); if(!w)return false; const q=eisP(k,w.gx,w.gy,0); return Math.abs(p[0]-q[0])<k.T*0.9&&Math.abs(p[1]-q[1])<k.T*1.1; }))o.e.alpha=0.35; }
+      return {o,m:eisFigur(k,o.e,o.s,o.farbe,!j&&paarArt&&ecke.includes(o.e.u)?paarArt:null)};
+    });
     for(const o of orte){ const st2=o.s.staub; if(st2)eisStaubWolke(k,st2.gx,st2.gy,(buehneT-st2.t)/0.7,o.e.u.id); }
     eisBande(ctx,k,true); eisAbsperrung(ctx,k);
     eisVorne(k,jubel);
@@ -797,7 +823,8 @@
     for(const {o,m} of gemalt){
       const u=o.e.u, klein=o.e.rolle==="warte";
       if(o.e.rolle==="weg"&&m.alpha<0.5)continue;
-      const txt=eisVorname(u)+(klein?"":"  "+(u.summe||0));
+      if(j&&(o.e.rolle!=="szene"||(imStreit&&!imStreit.includes(u))))continue;   // waehrend der Szene nur die Namen der Streitenden
+      const txt=eisVorname(u)+(klein||j?"":"  "+(u.summe||0));
       ctx.globalAlpha=m.alpha; ctx.font="700 "+(klein?11:13)+"px 'Barlow Condensed',sans-serif";
       const w=ctx.measureText(txt).width+10, y=m.py+(klein?13:17)*m.fig+(o.e.u.vizGrp!=null&&o.e.rolle!=="kuer"&&o.e.u===L.gruppen[o.e.gi][1]?13:0);
       ctx.fillStyle=o.farbe; ctx.fillRect(m.px-w/2,y-8,w,16); ctx.strokeStyle="rgba(8,11,17,.92)"; ctx.lineWidth=1.4; ctx.strokeRect(m.px-w/2,y-8,w,16);
@@ -826,8 +853,9 @@
       eisText("STURZ "+eisVorname(u),x,y+14,19,"#ff7a70","center",true);
       eisText(zeile,x,y+34,14,"#ffd9d5");
     }
-    eisJuryTafel(k,L);
+    if(!j)eisJuryTafel(k,L);
     ctx.restore();
+    if(j){ eisDsZeichnen(k,j,gemalt,farben); return; }   // Streitszene: nur sie, keine weiteren Tafeln
     // Tafeln im Schirm: Zwischenstand, Fuehrung mit Element, Kiss-and-Cry
     eisStandTafel(art,L,farben);
     eisUntenTafel(k,orte,farben);

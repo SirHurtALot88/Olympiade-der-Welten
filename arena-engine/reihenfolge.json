@@ -730,6 +730,13 @@
       "inhalt": "Showcase: Buehnensturm, Beschuetzen, Duell (Anschluss an den Dirty-Sport-Baustein 20-07), Impact, festgehaltene Schritte fuers Bild"
     },
     {
+      "datei": "46-19-eiskunstlauf-dirty-sport.js",
+      "anker": "  // ================== EISKUNSTLAUF: REMPLER AUFS EIS",
+      "davor": 0,
+      "disziplinen": ["eiskunstlauf"],
+      "inhalt": "Eiskunstlauf: Stoss aufs Eis, Dazwischengehen, Duell und Frust im Kiss & Cry (Anschluss an 20-07/20-09), vorgerechnet, Bild und Regie"
+    },
+    {
       "datei": "46-07-showcase-iso-buehne.js",
       "anker": "  // <hash-aus> SHOWCASE ISO-BUEHNE (Scheibe S1",
       "davor": 0,
