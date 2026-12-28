@@ -887,6 +887,8 @@ services:
       OLY_WETTESSEN_GERICHTE: ${OLY_WETTESSEN_GERICHTE:-}
       # minidm-fallen (lib/resolve/minidm-fallen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_MINIDM_FALLEN: ${OLY_MINIDM_FALLEN:-}
+      # forderungs-grenze (lib/resolve/forderungs-grenze.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_FORDERUNGS_GRENZE: ${OLY_FORDERUNGS_GRENZE:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

@@ -193,9 +193,11 @@ export function preisMitWichtigkeit(richtpreis: number, marktwert: number, fakto
 /**
  * NORMALPREIS: die Forderung mit Aufschlag. Bei Stamm und Leistungstraeger sitzt er auf dem Marktwert (der Verein haengt an ihm, die Vertragslage senkt nur den Grundpreis),
  * bei Rotation und Ergaenzung auf dem Grundpreis selbst. Weiche Bremse wie bei `preisMitWichtigkeit`.
+ * `vertragsFaktor` (FORDERUNGS_GRENZE, Chris 28.12.): beim Leistungstraeger sinkt auch der Aufschlag im letzten Vertragsjahr und im Winter.
  */
-export function preisMitAufschlagNormal(grundpreis: number, marktwertGedrueckt: number, w: Pick<Wichtigkeit, "stufe" | "faktor">, marktwert: number): number {
-  const basis = w.stufe === "leistungstraeger" || w.stufe === "stamm" ? Math.max(grundpreis, marktwertGedrueckt) : grundpreis;
+export function preisMitAufschlagNormal(grundpreis: number, marktwertGedrueckt: number, w: Pick<Wichtigkeit, "stufe" | "faktor">, marktwert: number, vertragsFaktor = 1): number {
+  const gedrueckt = w.stufe === "leistungstraeger" ? marktwertGedrueckt * vertragsFaktor : marktwertGedrueckt;
+  const basis = w.stufe === "leistungstraeger" || w.stufe === "stamm" ? Math.max(grundpreis, gedrueckt) : grundpreis;
   const roh = grundpreis + (w.faktor - 1) * basis;
   const schwelle = Math.max(grundpreis, marktwert * WICHTIGKEIT.bremseAbMarktwert);
   return Math.round(weicheBremse(roh, schwelle, WICHTIGKEIT.bremseStaerke) * 100) / 100;

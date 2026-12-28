@@ -110,7 +110,9 @@ describe("Freundschaft wirkt auf die Moral (M5)", () => {
   });
 
   it("die Forderung an Kaeufer steigt, wenn der Verkauf im Kader weh tut", () => {
-    const preis = (teile: string[], id: string) => verkaeuferPreis(spielstand({ teile }), "t1", id, null, null, null, true, true);
+    // Ohne FORDERUNGS_GRENZE: hier zaehlt nur der Freundschafts-Aufschlag, er laege sonst schon an der Obergrenze.
+    const ohneGrenze = (gs: GameState) => ({ ...gs, seasonState: { ...gs.seasonState, forderungsGrenze: { seasonId: gs.season.id, wechsel: [{ ab: null, format: "alt" as const }] } } });
+    const preis = (teile: string[], id: string) => verkaeuferPreis(ohneGrenze(spielstand({ teile })), "t1", id, null, null, null, true, true);
     const ohne = preis(["beziehungen"], "bund");
     const mit = preis(["beziehungen", "freundschaft-moral"], "bund");
     if (!ohne.ok || !mit.ok) throw new Error(`kein Preis: ${JSON.stringify([ohne, mit])}`);
