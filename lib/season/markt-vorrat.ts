@@ -13,8 +13,8 @@
  * großen Rechnung. Rückweg `OLY_MARKT_VORRAT=aus`; aktiv bei `NODE_ENV=production` (oder `=an`).
  */
 import { fork, type ChildProcess } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
-import { freemem, setPriority } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { freemem, setPriority, tmpdir } from "node:os";
 import path from "node:path";
 import { deserialize, serialize } from "node:v8";
 
@@ -32,9 +32,10 @@ export type VorratVomKind =
   | { art: "fertig"; ergebnis: Gerechnet | null }
   | { art: "fehler"; fehler: string };
 
-/** `antwort`: erst „Die KI soll das machen“ übernehmen, dann gilt `daten`. */
-type Gerechnet = { schritt: VorratSchritt; daten: Uint8Array; antwort: { teamId: string; zahlen: KiAntwortZahlen; daten: Uint8Array } | null };
-type Vorrat = Gerechnet & { basis: string };
+/** `datei`: der Stand, mit `v8.serialize` abgelegt. `antwort`: erst „Die KI soll das machen“ übernehmen, dann gilt `datei`. */
+type Gerechnet = { schritt: VorratSchritt; datei: string; antwort: { teamId: string; zahlen: KiAntwortZahlen; datei: string } | null };
+/** Die Dateien liegen in `ordner` und bleiben bis zum Verwerfen dort, nicht im Speicher des Servers. */
+type Vorrat = Gerechnet & { basis: string; ordner: string };
 type Lauf = { saveId: string; basis: string; beginn: number; ende: Promise<void>; abbrechen: () => void };
 type Wache = { bis: number; gesehen: string | null; uhr: NodeJS.Timeout };
 /** `gescheitert`: auf diesem Stand kam nichts heraus, nicht alle paar Sekunden neu versuchen. */
@@ -47,12 +48,15 @@ const zustand = (geteilt.__olyMarktVorrat ??= { vorrat: new Map(), lauf: null, w
 const TAKT_MS = 1_500;
 const WACHE_MS = 20 * 60_000;
 const ZEITGRENZE_MS = 120_000;
-/** Vorrechnen ist entbehrlich: lieber gar nicht als knapp. Grenzen deshalb höher als beim Spieltagsabschluss. */
-const MIN_FREI_MB = 1500;
+/**
+ * Vorrechnen ist entbehrlich: lieber gar nicht als knapp. Gemessen 28.12.: ein Lauf braucht Kind und Server zusammen rund 400 MB, mit
+ * gewachsenem Stand eher 500; so bleiben über der Abbruchgrenze noch Reserven (`docs/regeln/ki-marktrunden.md`).
+ */
+const MIN_FREI_MB = 1000;
 const ABBRUCH_FREI_MB = 400;
-const MAX_HEAP_MB = 768;
+const MAX_HEAP_MB = 448;
 /** Kleiner junger Speicher: etwas langsamer, dafür weniger in der Spitze (nebenher zählt der Speicher). */
-const JUNGE_HALDE = "--max-semi-space-size=8";
+const JUNGE_HALDE = "--max-semi-space-size=4";
 /** Läuft die Rechnung erst kürzer, ist der Klick selbst schneller als das Warten (der Kindprozess braucht zum Start ein paar Sekunden). */
 const WARTEN_AB_MS = 5_000;
 
@@ -65,6 +69,35 @@ export function marktVorratAktiv(env: NodeJS.ProcessEnv = process.env): boolean 
 function standKennung(saveId: string): string | null {
   const meta = createSaveRepository().getSaveVersionMetadata(saveId);
   return meta ? `${meta.saveVersion}|${meta.updatedAt}|${meta.contentSignature}` : null;
+}
+
+/** Ablage für die Übergabe an das Kind und für den Vorrat. Beim ersten Lauf leer geräumt (Reste eines früheren Prozesses). */
+let ablageBereit = false;
+function neuerOrdner(): string {
+  const ablage = path.join(tmpdir(), `oly-markt-vorrat-${process.pid}`);
+  if (!ablageBereit) rmSync(ablage, { recursive: true, force: true });
+  ablageBereit = true;
+  mkdirSync(ablage, { recursive: true });
+  return mkdtempSync(path.join(ablage, "lauf-"));
+}
+
+function raeume(ordner: string): void {
+  rmSync(ordner, { recursive: true, force: true });
+}
+
+function verwirf(saveId: string): void {
+  const vorrat = zustand.vorrat.get(saveId);
+  zustand.vorrat.delete(saveId);
+  if (vorrat) raeume(vorrat.ordner);
+}
+
+function liesStand(datei: string): GameState | null {
+  try {
+    return deserialize(readFileSync(datei)) as GameState;
+  } catch (error) {
+    console.warn(`[markt-vorrat] Vorrat nicht lesbar: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  }
 }
 
 function kindEinstieg(): { datei: string; execArgv: string[] } {
@@ -89,13 +122,15 @@ function starte(saveId: string, basis: string): void {
     zustand.gescheitert.set(saveId, `knapp:${basis}`);
     return platz();
   }
-  zustand.vorrat.delete(saveId);
+  verwirf(saveId);
   const beginn = Date.now();
   let meldeEnde = () => {};
   const ende = new Promise<void>((resolve) => (meldeEnde = resolve));
   let kind: ChildProcess | null = null;
   let uhren: NodeJS.Timeout[] = [];
   let erledigt = false;
+  let ordner: string | null = null;
+  let behalten = false;
   const fertig = (grund?: string) => {
     if (erledigt) return;
     erledigt = true;
@@ -106,15 +141,19 @@ function starte(saveId: string, basis: string): void {
     }
     zustand.lauf = null;
     kind?.kill("SIGKILL");
+    if (ordner && !behalten) raeume(ordner);
     platz();
     meldeEnde();
   };
   abbrechen = () => fertig();
   zustand.lauf = { saveId, basis, beginn, ende, abbrechen };
   try {
-    const stand: Uint8Array = serialize(save);
+    ordner = neuerOrdner();
+    const stand = path.join(ordner, "stand.v8");
+    writeFileSync(stand, serialize(save));
     const einstieg = kindEinstieg();
-    const env: NodeJS.ProcessEnv = { ...process.env, NODE_OPTIONS: `--max-old-space-size=${MAX_HEAP_MB} ${JUNGE_HALDE}` };
+    // `MALLOC_ARENA_MAX`: weniger Vorratshaltung der C-Bibliothek, rund 30 MB.
+    const env: NodeJS.ProcessEnv = { ...process.env, MALLOC_ARENA_MAX: "2", NODE_OPTIONS: `--max-old-space-size=${MAX_HEAP_MB} ${JUNGE_HALDE}` };
     for (const [name, wert] of Object.entries(gebauteSchalter())) if (wert !== undefined) env[name] = wert;
     const prozess = fork(einstieg.datei, [], {
       env,
@@ -140,10 +179,12 @@ function starte(saveId: string, basis: string): void {
     uhren = [wache, grenze];
     prozess.on("message", (nachricht: VorratVomKind) => {
       if (erledigt) return;
-      if (nachricht.art === "bereit") return void prozess.send({ stand });
+      if (nachricht.art === "bereit") return void prozess.send({ ordner, stand });
       if (nachricht.art === "fehler") return fertig(nachricht.fehler);
       if (nachricht.ergebnis) {
-        zustand.vorrat.set(saveId, { basis, ...nachricht.ergebnis });
+        behalten = true;
+        rmSync(stand, { force: true });
+        zustand.vorrat.set(saveId, { basis, ordner: ordner!, ...nachricht.ergebnis });
         console.info(`[markt-vorrat] ${saveId}: ${nachricht.ergebnis.schritt} liegt bereit (${Math.round((Date.now() - beginn) / 100) / 10} s)`);
         return fertig();
       }
@@ -159,7 +200,7 @@ function starte(saveId: string, basis: string): void {
 function beende(saveId: string): void {
   clearInterval(zustand.wachen.get(saveId)?.uhr);
   zustand.wachen.delete(saveId);
-  zustand.vorrat.delete(saveId);
+  verwirf(saveId);
 }
 
 function takt(saveId: string): void {
@@ -215,10 +256,11 @@ export async function warteAufMarktVorrat(saveId: string): Promise<void> {
  */
 export function nimmMarktVorrat(saveId: string, schritt: string | null): GameState | null {
   const vorrat = zustand.vorrat.get(saveId);
-  zustand.vorrat.delete(saveId);
   // Mit `antwort` baut der Stand auf Antworten auf, die noch niemand gegeben hat.
-  if (!vorrat || vorrat.antwort || !marktVorratAktiv() || vorrat.schritt !== schritt || vorrat.basis !== standKennung(saveId)) return null;
-  return deserialize(vorrat.daten) as GameState;
+  const passt = vorrat && !vorrat.antwort && marktVorratAktiv() && vorrat.schritt === schritt && vorrat.basis === standKennung(saveId);
+  const stand = passt ? liesStand(vorrat.datei) : null;
+  verwirf(saveId);
+  return stand;
 }
 
 /**
@@ -229,9 +271,11 @@ export function nimmAntwortVorrat(saveId: string, teamId: string): { zahlen: KiA
   const vorrat = zustand.vorrat.get(saveId);
   const antwort = vorrat?.antwort;
   if (!vorrat || !antwort || !marktVorratAktiv() || antwort.teamId !== teamId || vorrat.basis !== standKennung(saveId)) return null;
+  const gameState = liesStand(antwort.datei);
+  if (!gameState) return null;
   return {
     zahlen: antwort.zahlen,
-    gameState: deserialize(antwort.daten) as GameState,
+    gameState,
     uebernommen: () => {
       const basis = standKennung(saveId);
       if (basis) zustand.vorrat.set(saveId, { ...vorrat, basis, antwort: null });

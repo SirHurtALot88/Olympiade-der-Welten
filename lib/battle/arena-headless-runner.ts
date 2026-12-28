@@ -3,7 +3,9 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { chromium, type Browser, type Page } from "playwright";
+// Nur Typen oben: Playwright selbst (rund 30 MB Heap) wird erst beim Browser-Start geladen. Ueber `arena-node-runner` haengt diese
+// Datei in jedem Rechen-Kindprozess, der nie einen Browser startet (28.12., Markt-Vorrat).
+import type { Browser, Page } from "playwright";
 
 import { buildArenaTeam, type ArenaSpieler } from "@/lib/foundation/battle-arena/arena-kader-adapter";
 import {
@@ -1014,6 +1016,7 @@ export async function runArenaFixtures(
   const gesamtTimeoutMs = options.gesamtTimeoutMs ?? STANDARD_GESAMT_TIMEOUT_MS;
   const mutatoren = [...(options.mutatoren ?? [])].map((trait) => String(trait).trim()).filter(Boolean);
 
+  const { chromium } = await import("playwright");
   const browser = await chromium.launch(ermittleChromiumLaunchOptions(options.chromiumExecutablePath));
   // OPUS-REVIEW B2: `schliesseEinmal()` ist von AUSSEN (dem Timeout-Wettlauf unten) UND von INNEN
   // (dem `finally` des eigentlichen Laufs) erreichbar -- der Schutz verhindert einen doppelten
@@ -1477,6 +1480,7 @@ export async function runMiniDmFfaPodFixtures(
     return vorbereitet.map(() => null);
   }
 
+  const { chromium } = await import("playwright");
   const browser = await chromium.launch(ermittleChromiumLaunchOptions(options.chromiumExecutablePath));
   try {
     const page: Page = await browser.newPage();
@@ -1771,6 +1775,7 @@ export async function runBahnPodFixtures(
   const timeoutMs = options.seitenTimeoutMs ?? STANDARD_SEITEN_TIMEOUT_MS;
   const k = typeof options.k === "number" && Number.isInteger(options.k) && options.k >= 1 ? options.k : undefined;
 
+  const { chromium } = await import("playwright");
   const browser = await chromium.launch(ermittleChromiumLaunchOptions(options.chromiumExecutablePath));
   try {
     const page: Page = await browser.newPage();
@@ -2007,6 +2012,7 @@ export async function runBattlefieldPodFixtures(
   const laufbarePods = vorbereitet.filter((_, index) => einsatzfaehig[index]);
   if (laufbarePods.length === 0) return vorbereitet.map(() => null);
 
+  const { chromium } = await import("playwright");
   const browser = await chromium.launch(ermittleChromiumLaunchOptions(options.chromiumExecutablePath));
   try {
     const page: Page = await browser.newPage();

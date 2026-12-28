@@ -84,8 +84,11 @@ noch (`lib/season/markt-vorrat.ts`, Rechnung `markt-vorrat-rechnung.ts`). Gilt f
 - **„Die KI soll das machen“:** solange Angebote an den Menschen offen sind, werden ihre Antworten mit vorgerechnet; die Route übernimmt erst die
   Antworten, das „Fertig“ danach die Runde. Antwortet er selbst, ändert sich der Stand und es wird neu gerechnet.
 - **Speicher:** höchstens ein Kindprozess (gemeinsamer Rechenplatz, weicht jeder anderen großen Rechnung, niedrige Priorität). Lieber gar nicht als
-  knapp: Start nur ab 1500 MB frei (`OLY_MARKT_VORRAT_MIN_FREI_MB`), Abbruch unter 400 MB (der Kern beendet bei Speichernot zuerst den Kindprozess); dann rechnet der Klick wie bisher. Gemessen 28.12.
-  (Cloud, Stand 93 MB): Kindprozess in der Spitze 680 MB, Server rund 300 MB mehr.
+  knapp: Start nur ab 1000 MB frei (`OLY_MARKT_VORRAT_MIN_FREI_MB`), Abbruch unter 400 MB (der Kern beendet bei Speichernot zuerst den
+  Kindprozess); dann rechnet der Klick wie bisher. Gemessen 28.12. (Cloud, Stand 93 MB, serialisiert 39 MB): Kindprozess in der Spitze 430 bis
+  445 MB (davor 580 bis 690), Server rund 40 MB mehr und danach nichts (davor rund 160 MB dauerhaft bis zum Klick).
+- **Sparsam bleiben:** der Stand geht als Datei hin und zurück (`/tmp/oly-markt-vorrat-<pid>/`), nicht über IPC; der Vorrat liegt auf der Platte,
+  nicht im Server. Playwright wird in `arena-headless-runner.ts` erst beim Browser-Start geladen. Wer im Kind etwas Schweres dazulädt, misst neu.
 - Fehlen noch zwei Menschen, wird nicht vorgerechnet.
 - Rückweg `OLY_MARKT_VORRAT=aus` (compose und `.env`). Nachsehen: `[markt-vorrat]` im Server-Log. Test: `tests/markt-vorrat.test.ts`.
 
