@@ -60,13 +60,21 @@ export function ereignisMoralPunkte(gameState: Quelle, playerId: string): number
   return Math.round(summe * 10) / 10;
 }
 
+/**
+ * Die Merkliste aus einem Kabinen-Brief (S36) ist kein Wort: sie zaehlt nie als gehalten oder gebrochen. Die angekuendigte Moral bleibt.
+ * Wird beim Lesen geprueft, gilt also auch fuer schon gespeicherte Zusagen.
+ */
+export function istMerkliste(zusage: EreignisEintrag["zusage"]): boolean {
+  return zusage?.kabine?.art === "holen" && zusage.kabine.ziel === "angebot";
+}
+
 /** Davon aus gebrochenen Zusagen (verblasst wie oben): damit die Akte „Wortbruch“ nennen kann. */
 export function wortbruchMoralPunkte(gameState: Quelle, playerId: string): number {
   const eintraege = ereignisEintraege(gameState);
   if (!eintraege.length) return 0;
   const saison = aktuelleSaisonId(gameState);
   const heute = aktuellerSpieltag(gameState);
-  const gebrochen = new Set(eintraege.filter((e) => e.zusage?.status === "gebrochen").map((e) => `${e.id}:nachtrag`));
+  const gebrochen = new Set(eintraege.filter((e) => e.zusage?.status === "gebrochen" && !istMerkliste(e.zusage)).map((e) => `${e.id}:nachtrag`));
   let summe = 0;
   const zaehle = (punkte: number, spieltag: number) => {
     const alter = Math.max(0, heute - spieltag);

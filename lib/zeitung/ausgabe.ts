@@ -103,7 +103,7 @@ function kandidaten(lage: Lage, neben: Lage | null): Kandidat[] {
       .map((k) => (k.ereignis && l === neben ? { ...k, z: `${k.z}n` } : k));
   // Höchstens zwei Presse-Meldungen je Ausgabe, die heißesten über beide Ligen.
   const beide = [...mitLiga(lage), ...mitLiga(neben)];
-  const presse = beide.filter((k) => k.z.startsWith("K14")).sort((a, b) => b.punkte - a.punkte).slice(2);
+  const presse = beide.filter((k) => k.z.startsWith("K15")).sort((a, b) => b.punkte - a.punkte).slice(2);
   return [...beideTabellen(lage, neben), ...beide.filter((k) => !presse.includes(k))];
 }
 

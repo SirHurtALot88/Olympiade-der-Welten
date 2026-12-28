@@ -16,6 +16,7 @@ import {
 } from "@/lib/lineups/legacy-lineup-lab-context-cache";
 import type { LegacyLineupKeyParams } from "@/lib/lineups/legacy-lineup-types";
 import { spielstandFuerBrowser } from "@/lib/ausruestung/ausruestung-sicht";
+import { mitVerzichtStand } from "@/lib/market/verzicht-stand";
 import { nebelKasseFuerBrowser } from "@/lib/finance/nebel-kasse-filter";
 import { marktwertFuerBrowser } from "@/lib/marktwert/marktwert-sicht";
 import { angeboteStandFuerBrowser } from "@/lib/market/angebote-sicht";
@@ -450,12 +451,13 @@ function loadSqliteOptions(save: PersistedSaveGame, persistence: ReturnType<type
 /** Derselbe Filter wie beim Spielstand (`singleplayer-state`): fremde Kassen, KI-Grenzen und das verdeckte Marktwert-Buch bleiben am Server. */
 function einsatzlistenStandFuerBrowser(gameState: GameState, saveId: string, ownerId: string): GameState {
   const erstellerId = resolveSaveCreatedByOwnerId(saveId);
-  return marktwertFuerBrowser(
+  const gefiltert = marktwertFuerBrowser(
     gameState,
     nebelKasseFuerBrowser(spielstandFuerBrowser(angeboteStandFuerBrowser(schlankerEinsatzlistenStand(gameState)), ownerId), ownerId, erstellerId),
     ownerId,
     erstellerId,
   );
+  return mitVerzichtStand(gefiltert, gameState, ownerId, erstellerId);
 }
 
 function isSqliteLineupReadOnly(save: PersistedSaveGame, params: LegacyLineupKeyParams, activeOwnerId: string) {

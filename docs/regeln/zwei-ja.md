@@ -17,5 +17,5 @@ Teil `zwei-ja` im Stempel `seasonState.menschenRegel`, nur neue Spiele; Rückweg
 - **Markt darf nicht einfrieren:** Vertragslose werden mit der Zeit nachgiebiger, Klubs mit Kaderlücke sagen nie nein.
 - **Noch offen:** Wechsel zwischen zwei Auslandsklubs, der abgegebene Spieler beim KI-Tausch, Forderungen und Gespräche.
 - **Wort des Managers:** gehaltene gegen gebrochene Zusagen (samt Abgängen wegen Wortbruchs)
-  verrechnet, zwischen −1,5 und +1; diese Saison zählt voll, die vorige halb, ältere nicht mehr.
+  verrechnet, zwischen −1,5 und +1; diese Saison zählt voll, die vorige halb, ältere nicht mehr. Die Kabinen-Merkliste zählt nie (kein Wort).
 - Probe am Spielstand: `OLY_APP_SQLITE_PATH=<Kopie> npx tsx scripts/probe-zwei-ja.ts`.

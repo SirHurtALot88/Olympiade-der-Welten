@@ -11,12 +11,18 @@
  * Privat bleibt privat: aus dem Ereignisbuch nur die Antworten, die der Brief selbst als öffentlich beschreibt; Freunde nur
  * aus der bekannten Vorgeschichte; bei Sensation und Absturz nie der Rang nach Werten, nur eine grobe Stufe (Nebel).
  */
+import type { TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { saisonNummer, spieltagNummer } from "@/lib/foundation/transfer-window-zuordnung";
 import { ansageEintraege, ansageErgebnis } from "@/lib/ansage/ansage";
 import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
+import { WIEDERSEHEN_TEIL, wiedersehenLage } from "@/lib/klub/wiedersehen";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { presseSaetze } from "@/lib/zeitung/presse-saetze";
 import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
+import { klubBuchVon } from "@/lib/klub/klub-buch";
 import { derbyGegnerAm } from "@/lib/rivalries/derby";
 import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensation";
 import { klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
@@ -434,8 +440,112 @@ function k05Revanche({ lage }: Umfeld): Kandidat[] {
   return [];
 }
 
+/** Wie ein Reporter es sagen würde: gebeugtes Verb und Rest, aus dem Platz im Feld. Gedruckt wird keine Platzziffer. */
+function tagesleistung(lage: Lage, a: Auftritt, er: string | null): { v: string; rest: Text } {
+  const im = lage.saison.disziplinName(a.disziplinId).im;
+  const anteil = a.platz / Math.max(1, feldGroesse(lage, a.disziplinId));
+  if (a.platz === 1) return er ? { v: "war", rest: satz`${im} ${er === "er" ? "der" : "die"} Beste des Tages` } : { v: "lieferte", rest: satz`${im} die beste Leistung des Tages` };
+  if (anteil <= 0.1) return { v: "gehörte", rest: satz`${im} zu den Besten` };
+  if (anteil <= 0.35) return { v: "zeigte", rest: satz`${im} eine starke Leistung` };
+  if (anteil <= 0.65) return { v: "kam", rest: satz`${im} nicht über das Mittelfeld hinaus` };
+  return { v: "erwischte", rest: satz`${im} einen schwachen Tag` };
+}
+
+/**
+ * K06 mit Teil `wiedersehen` (`lib/klub/wiedersehen.ts`): höchstens eine Geschichte je Ausgabe, der größte Streit gewinnt; ohne
+ * Streit die Geste dessen, der im Guten ging. Vom Grund steht nichts da (Moral und Zusagen bleiben privat).
+ */
+function k06Wiedersehen({ lage, eigene }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  if (!menschenTeilAktiv(gs, WIEDERSEHEN_TEIL, lage.tag.matchdayId)) return [];
+  const faelle = lage.tag.paarungen
+    .flatMap((paarung) =>
+      lage.tag.alleAuftritte
+        .filter((a) => a.platz >= 1 && (a.klubId === paarung.a || a.klubId === paarung.b) && eigene(a.klubId) && lage.saison.klubs.has(a.klubId))
+        .flatMap((a) => {
+          const daheim = a.klubId === paarung.a;
+          const gegnerId = daheim ? paarung.b : paarung.a;
+          const alt = wiedersehenLage(gs, a.spielerId, gegnerId, lage.nr);
+          return alt ? [{ a, gegnerId, ...alt, eigenPunkte: daheim ? paarung.punkteA : paarung.punkteB, gegenPunkte: daheim ? paarung.punkteB : paarung.punkteA }] : [];
+        }),
+    )
+    .sort((x, y) => Number(y.art === "streit") - Number(x.art === "streit") || y.staerke - x.staerke || x.a.platz - y.a.platz || x.a.spielerId.localeCompare(y.a.spielerId));
+  for (const f of faelle) {
+    const P = lage.saison.spieler(f.a.spielerId);
+    if (!P) continue;
+    const K = klub(lage, f.a.klubId);
+    const G = klub(lage, f.gegnerId);
+    const streit = f.art === "streit";
+    const l = tagesleistung(lage, f.a, P.er);
+    const gut = f.a.platz / Math.max(1, feldGroesse(lage, f.a.disziplinId)) <= 0.35;
+    const stand = satz`${zahl(Math.max(f.eigenPunkte, f.gegenPunkte))}:${zahl(Math.min(f.eigenPunkte, f.gegenPunkte))}`;
+    const duell =
+      f.eigenPunkte > f.gegenPunkte
+        ? gut
+          ? satz`Das Duell ging mit ${stand} an ${K.akk}.`
+          : satz`Das Duell ging trotzdem mit ${stand} an ${K.akk}.`
+        : f.eigenPunkte < f.gegenPunkte
+          ? gut
+            ? satz`Das Duell ging trotzdem mit ${stand} an ${G.akk}.`
+            : satz`Auch das Duell ging mit ${stand} an ${G.akk}.`
+          : satz`Am Ende trennte man sich ${stand}.`;
+    return [
+      {
+        z: "K06",
+        rubrik: streit ? "Alte Rechnung" : "Alte Bekannte",
+        plaetze: ["C", "E", "G"],
+        punkte: streit ? 66 : 46,
+        ereignis: true,
+        klubs: [K.id, G.id],
+        spieler: [P.id],
+        baue: () => ({
+          titel: streit
+            ? lage.w("K06s", [
+                satz`Dicke Luft beim Wiedersehen.`,
+                satz`${P.n} hatte noch eine Rechnung offen.`,
+                satz`Kein Händedruck für die alten Kollegen.`,
+                satz`Wiedersehen mit Funkenflug.`,
+                satz`${P.n} wollte es allen zeigen.`,
+              ])
+            : lage.w("K06g", [satz`Handschlag unter alten Kollegen.`, satz`Ein Wiedersehen mit Respekt.`, satz`${P.n} trifft alte Freunde.`]),
+          // Ein Absatz aus drei Sätzen.
+          text: [(streit
+            ? [
+                lage.w("K06sa", [
+                  satz`${P.n} hatte ${G.akk} im Unfrieden verlassen.`,
+                  satz`Als ${P.n} ${G.akk} verließ, blieb kein gutes Wort zurück.`,
+                  satz`Zwischen ${P.n} und ${G.dat} ist seit dem Abschied nichts vergessen.`,
+                ]),
+                lage.w("K06sb", [
+                  satz` Beim Wiedersehen ${l.v} ${P.erOderName} ${l.rest}. `,
+                  satz` Für ${K.akk} ${l.v} ${P.erOderName} nun ${l.rest}. `,
+                ]),
+                duell,
+              ].flat()
+            : [
+                lage.w("K06ga", [
+                  satz`${P.n} hatte ${G.akk} damals im Guten verlassen.`,
+                  satz`An die Zeit ${G.bei} denkt ${P.n} gern zurück.`,
+                ]),
+                lage.w("K06gb", [
+                  satz` Vor dem Spiel gab es Handschläge und ein paar warme Worte, danach ${l.v} ${P.erOderName} ${l.rest}. `,
+                  satz` Man klopfte sich kurz auf die Schulter, dann ${l.v} ${P.erOderName} ${l.rest}. `,
+                ]),
+                duell,
+              ]).flat()],
+          bild: P.bild,
+        }),
+      },
+    ];
+  }
+  return [];
+}
+
 /** K06: vorne gelandet, und der Gegner des Klubs ist der alte Arbeitgeber. */
-function k06AlterKlub({ lage, eigene }: Umfeld): Kandidat[] {
+function k06AlterKlub(umfeld: Umfeld): Kandidat[] {
+  const wiedersehen = k06Wiedersehen(umfeld);
+  if (wiedersehen.length) return wiedersehen;
+  const { lage, eigene } = umfeld;
   const gs = lage.saison.gameState;
   const spieltagNr = (matchdayId: string) => gs.season.matchdayIds.indexOf(matchdayId) + 1;
   const frueherBei = (spielerId: string, klubId: string) =>
@@ -473,6 +583,46 @@ function k06AlterKlub({ lage, eigene }: Umfeld): Kandidat[] {
     ];
   }
   return [];
+}
+
+/**
+ * Gehört die Buchung in die Ausgabe `nr`? Wer am Saisonende heimkehrt (Vorvertrag, Sommerfenster), ist noch mit alter Saison und letztem
+ * Spieltag gebucht: das steht in der ersten Ausgabe der neuen Saison.
+ */
+export function heimkehrIstNeu(gs: GameState, t: TransferHistoryEntry, nr: number): boolean {
+  if (t.seasonId === gs.season.id) return gs.season.matchdayIds.indexOf(t.matchdayId ?? "") + 1 === nr;
+  const vorsaison = (saisonNummer(gs.season.id) ?? 0) - 1;
+  return nr === 1 && saisonNummer(t.seasonId) === vorsaison && (spieltagNummer(t.matchdayId) ?? 0) >= gs.season.matchdayIds.length;
+}
+
+/** K14: Heimkehr zum Herzensklub (Teil `herz`, Marke an der Buchung). Nur Öffentliches: Klub und frühere Jahre. */
+function k14Heimkehr({ lage, eigene }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  return (gs.transferHistory ?? []).flatMap((t): Kandidat[] => {
+    if (!t.heimkehr || !t.toTeamId || !eigene(t.toTeamId) || !lage.saison.klubs.has(t.toTeamId)) return [];
+    if (!heimkehrIstNeu(gs, t, lage.nr)) return [];
+    const P = lage.saison.spieler(t.playerId);
+    if (!P) return [];
+    const K = klub(lage, t.toTeamId);
+    const jahre = klubBuchVon(gs)?.paare[t.playerId]?.[t.toTeamId]?.s ?? 0;
+    return [
+      {
+        z: "K14",
+        rubrik: "Heimkehr",
+        plaetze: ["A", "C", "E"],
+        punkte: 140,
+        ereignis: true,
+        pflicht: true,
+        klubs: [K.id],
+        spieler: [P.id],
+        baue: () => ({
+          titel: lage.w("K14t", [satz`${P.n} ist wieder da.`, satz`Heimkehr: ${P.n} unterschreibt bei ${K.dat}.`]),
+          text: [jahre > 1 ? satz`${P.n} kehrt zu ${K.dat} zurück. Dort hat ${P.erOderName} schon ${zahlwort(jahre)} Jahre gespielt.` : satz`${P.n} kehrt zu ${K.dat} zurück.`],
+          bild: P.bild,
+        }),
+      },
+    ];
+  });
 }
 
 /** K07: Freunde aus der Vorgeschichte, deren Klubs heute gegeneinander standen. */
@@ -765,7 +915,7 @@ function k13Zugang({ lage }: Umfeld): Kandidat[] {
 
 /** Die Ereignis-Bausteine einer Lage. `mitAndererLiga`: die andere Liga hat keine eigene Lage, ihr Größtes kommt hier mit. */
 /**
- * K14 „Ausgepackt“ (Presse P1): ein Spieler redet mit dem Boten, ein Klub hört es als Erster. Der Grund ist immer wahr.
+ * K15 „Ausgepackt“ (Presse P1): ein Spieler redet mit dem Boten, ein Klub hört es als Erster. Der Grund ist immer wahr.
  * Nur aus den gemerkten Blatt-Einträgen dieses Spieltags, unabhängig davon, wer liest (Mensch und KI gleich).
  */
 export function presseKandidaten(lage: Lage): Kandidat[] {
@@ -791,7 +941,7 @@ export function presseKandidaten(lage: Lage): Kandidat[] {
       const w = <T,>(liste: readonly T[]) => liste[(lage.nr + rang) % liste.length]!;
       return [
         {
-          z: i ? "K14b" : "K14",
+          z: i ? "K15b" : "K15",
           rubrik: lob ? "Lob aus der Kabine" : w(["Ausgepackt", "Klartext", "Nachgefragt"]),
           plaetze: b.h >= 3 ? ["A", "C"] : b.h === 2 ? ["C", "E"] : ["E", "G", "C"],
           punkte: lob ? 40 : [0, 46, 62, 80][b.h]!,
@@ -844,5 +994,5 @@ export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandida
   // Wer „schon wieder“ überrascht, steht in der Fortsetzung und nicht noch einmal als neue Sensation da.
   const schonErzaehlt = new Set(fortsetzung.flatMap((k) => k.spieler));
   const neu = [k01Sensation, k02Absturz].flatMap((f) => f(umfeld)).filter((k) => !k.spieler.some((id) => schonErzaehlt.has(id)));
-  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage, k10Managerwechsel, k11Derby, k12Verletzt, k13Zugang].flatMap((f) => f(umfeld))];
+  return [...neu, ...fortsetzung, ...[k04Oeffentlich, k05Revanche, k06AlterKlub, k07Freunde, k08Spielerserie, k09Ansage, k10Managerwechsel, k11Derby, k12Verletzt, k13Zugang, k14Heimkehr].flatMap((f) => f(umfeld))];
 }

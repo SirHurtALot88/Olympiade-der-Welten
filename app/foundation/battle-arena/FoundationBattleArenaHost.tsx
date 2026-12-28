@@ -4,6 +4,7 @@ import { loescheArenaTakt, setArenaTakt } from "@/lib/foundation/arena-takt-stor
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { ArenaSpieltagAnsicht } from "@/lib/foundation/battle-arena/arena-spieltag-ansicht";
+import { arenaBildSteht } from "@/lib/foundation/arena-bild-vorrang";
 import { useArenaVerletzungsstand } from "@/app/foundation/battle-arena/use-arena-verletzungsstand";
 import ArenaRegieleiste, { type ArenaRegie } from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import { ArenaLadebild, ArenaVorstellungAusSpielstand, type VorraumAusblick } from "@/app/foundation/battle-arena/ArenaVorraum";
@@ -1433,6 +1434,10 @@ export default function FoundationBattleArenaHost({
   }, [istSpieltag]);
 
   // Bis der Motor steht, sagt der goldene Knopf im Kopf, dass geladen wird („Arena starten“ führte hierher zurück, 24.12.).
+  // Arena steht: jetzt dürfen die zurückgestellten Listen nachladen (`arena-bild-vorrang.ts`).
+  useEffect(() => {
+    if (istSpieltag && motorBereit && !ladeKader) arenaBildSteht();
+  }, [istSpieltag, motorBereit, ladeKader]);
   const arenaNochNichtDa = istSpieltag && !keinHeimKader && !keinGastKader && (ladeKader || !motorBereit);
   useEffect(() => {
     if (!arenaNochNichtDa) return undefined;

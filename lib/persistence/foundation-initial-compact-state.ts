@@ -1,3 +1,4 @@
+import { ergaenzeVerdeckteKarriere } from "@/lib/alter/abschiedssaison-sicht";
 import { projiziereSaisonZuwachs } from "@/lib/foundation/bestenlisten/entwicklung-modell";
 import { projiziereAnzeigeRohwerte } from "@/lib/foundation/potenzial-anzeige";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -396,7 +397,7 @@ export function rehydrateGameStateAfterCompactPut(existing: GameState, incoming:
     return mergePlayerAfterCompactEdit(existingPlayer, incomingPlayer, compactPlayer);
   });
 
-  return {
+  return ergaenzeVerdeckteKarriere({
     ...incoming,
     /**
      * DIE BASISLINIEN DES SPIELSTANDS GEWINNEN IMMER — hier stand `incoming ?? existing`.
@@ -510,5 +511,5 @@ export function rehydrateGameStateAfterCompactPut(existing: GameState, incoming:
         (result) => result.id,
       ),
     },
-  };
+  }, existing);
 }

@@ -21,6 +21,7 @@ import { bauPosition } from "@/lib/facilities/facility-bauzeit";
 import { kabineKandidaten, kabineKiOption } from "@/lib/ereignisse/katalog-kabine";
 import { rechneKabineAb } from "@/lib/ereignisse/takt-kabine";
 import { meldeZusageEnde, type ZusageEnde } from "@/lib/ereignisse/zusage-ende";
+import { meldeHeimkehrWuensche } from "@/lib/ereignisse/heimkehr-bericht";
 import { erzaehlePaare, kabinePaarKiOption } from "@/lib/ereignisse/katalog-kabine-paare";
 import { mitPaarGemeldet, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { kiWahlLigaWelt, ligaLagen, rechneLigaWeltAb, weltBriefFuer } from "@/lib/ereignisse/takt-liga-welt";
@@ -400,5 +401,6 @@ export function ereignisseNachSpieltag(gameState: GameState, input: { saveId: st
   if (input.naechster != null) stand = pruefeVersprechen(stand, { saveId: input.saveId, spieltag: input.naechster });
   stand = rechneLigaWeltAb(stand, input);
   if (input.naechster != null) stand = ziehEreignisse(stand, { saveId: input.saveId, spieltag: input.naechster });
+  if (input.naechster != null) stand = meldeHeimkehrWuensche(stand, input.naechster, (team) => antwortRechtVon(stand, team) !== "ki");
   return stand;
 }
