@@ -351,7 +351,7 @@ export async function runArenaFixturesNode(
       chassis,
       mutatoren,
       ...(options.buehneFlags ? { buehneFlags: { ...options.buehneFlags } } : {}),
-      ...(disziplin === "time-trial" ? vorgerechneteStrecken() : {}),
+      ...(disziplin === "time-trial" ? await vorgerechneteStrecken() : {}),
       fixtures: vorbereitet.map(({ heim, gast, aufstellung, seed, kulisseByDisciplineId, strategieByDisciplineId, formatByDisciplineId }) => ({
         heim,
         gast,
@@ -374,8 +374,8 @@ export async function runArenaFixturesNode(
 }
 
 /** Zeitfahren: das Vorrechnen weicht dem echten Rennen, das Gefundene geht mit (`zeitfahren-strecken-vorrat.ts`). */
-function vorgerechneteStrecken(): { zfStrecken?: Record<string, unknown> } {
-  halteZfVorrechnenAn();
+async function vorgerechneteStrecken(): Promise<{ zfStrecken?: Record<string, unknown> }> {
+  await halteZfVorrechnenAn();
   const zfStrecken = zfStreckenFuerAuftrag();
   return zfStrecken ? { zfStrecken } : {};
 }

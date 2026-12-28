@@ -109,6 +109,11 @@ const laufRegister = ((globalThis as { __olyKiLaeufe?: { schluessel: Set<string>
 });
 const inFlightRunKeys = laufRegister.schluessel;
 
+/** Läuft gerade irgendeine KI-Einkaufsrunde in diesem Server (Saisonstart oder Saisonmitte)? Entbehrliches Vorrechnen weicht ihr. */
+export function kiLaufImProzess(): boolean {
+  return inFlightRunKeys.size > 0;
+}
+
 function claimPreseasonRunKey(runKey: string) {
   if (inFlightRunKeys.has(runKey)) {
     return false;

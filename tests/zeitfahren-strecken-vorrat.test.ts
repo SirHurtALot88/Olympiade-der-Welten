@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { leereZfStreckenVorrat, merkeZfStrecke, zfStreckenAnzahl, zfStreckenFuerAuftrag } from "@/lib/battle/zeitfahren-strecken-vorrat";
+import { halteZfVorrechnenAn, leereZfStreckenVorrat, meldeZfVorrechnen, merkeZfStrecke, zfRennenZaehler, zfStreckenAnzahl, zfStreckenFuerAuftrag } from "@/lib/battle/zeitfahren-strecken-vorrat";
 
 /**
  * Vorrat der Zeitfahr-Strecken (`zfHStreckeHolen`, arena-engine/61-09): ein Treffer liefert dasselbe wie die Suche, als Kopie; alles andere
@@ -47,5 +47,17 @@ describe("Zeitfahr-Strecken im Vorrat", () => {
     expect(zfStreckenAnzahl()).toBe(500);
     expect(zfStreckenFuerAuftrag()).toHaveProperty("s599", null);
     expect(zfStreckenFuerAuftrag()).not.toHaveProperty("s0");
+  });
+
+  it("das Rennen wartet, bis das Vorrechnen steht, und behält das bis dahin Gefundene", async () => {
+    const vorher = zfRennenZaehler();
+    meldeZfVorrechnen(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+      merkeZfStrecke("letzte", null);
+    });
+    await halteZfVorrechnenAn();
+    meldeZfVorrechnen(null);
+    expect(zfStreckenFuerAuftrag()).toHaveProperty("letzte", null);
+    expect(zfRennenZaehler()).toBe(vorher + 1);
   });
 });
