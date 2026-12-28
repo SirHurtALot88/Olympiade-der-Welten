@@ -491,7 +491,6 @@
   }
   // Puste nach dem Ausweichen: der Balken laeuft sichtbar auf den neuen Stand, das verlorene Stueck bleibt rot stehen.
   function hkDsPusteBalken(u,x,y,weg){
-    y=Math.max(H*0.26,y);
     if(!(u.pusteMax>0))return;
     const vor=HK_DS_PUSTE_VORHER.get(u); if(vor==null)return;
     const w=76, h=9, neu=u.puste/u.pusteMax, alt=Math.max(neu,vor/u.pusteMax), jetzt=alt-(alt-neu)*weg;
@@ -517,10 +516,12 @@
       const a=schirm(s.a), b=schirm(s.b), x=(a.x+b.x)/2, mitte=(a.y+b.y)/2-a.h*0.55, oben=Math.min(a.y-a.h,b.y-b.h)-18;
       if(s.art==="tackling"){
         if(s.weicht){
-          // Erst der Stossversuch, dann der Sprung, dann das Wort: ueber dem, der weg ist, und gut eine Sekunde.
+          // Wort oben, Balken darunter, ueber dem Kopf des Entwischten (die Figur ist rund 0,55 * h hoch), nie auf dem Gesicht.
+          // Die Untergrenze haelt das Wort unter der Spielstandsleiste hervor; `oben` der Kamera schafft den Platz dafuer.
           const seit=s.sprung==null?-1:s.t-s.sprung;
-          if(seit>=0.45&&seit<1.55)dsSchildchen(ctx,s.weicht==="flucht"?"ENTWISCHT!":"AUSGEWICHEN!",b.x,Math.max(H*0.2,b.y-b.h*1.12),"#ffd34d",19);   // nie unter die Spielstandsleiste
-          if(s.pusteGebucht&&seit<1.9){ const weg=Math.min(1,(s.t-DS.weich.pusteAbS)/0.5); hkDsPusteBalken(s.a,a.x,a.y-a.h*0.78,weg); hkDsPusteBalken(s.b,b.x,b.y-b.h*0.78,weg); }
+          const wy=Math.max(H*0.045,b.y-b.h*0.55*feldIsoMass(s.b)-80);
+          if(seit>=0.45&&seit<1.55)dsSchildchen(ctx,s.weicht==="flucht"?"ENTWISCHT!":"AUSGEWICHEN!",b.x,wy,"#ffd34d",19);
+          if(s.pusteGebucht&&seit<1.9){ const weg=Math.min(1,(s.t-DS.weich.pusteAbS)/0.5); hkDsPusteBalken(s.a,a.x,a.y-a.h*0.78,weg); hkDsPusteBalken(s.b,b.x,wy+37,weg); }
           continue;
         }
         const k=s.t/s.dauer; if(k<0.45)dsStrahlen(ctx,x,mitte,a.h*0.55,k/0.45);
@@ -655,7 +656,7 @@
   }; }
   feldIsoAnmelden("hockey",{
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
-    T:30, Tmin:11, fig:1.15, get rand(){ const f=hkDsFokus(); return {seite:70,oben:112,unten:f&&f.streit?Math.round(H*0.3):82}; }, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
+    T:30, Tmin:11, fig:1.15, get rand(){ const f=hkDsFokus(); return {seite:70,oben:f&&f.weicht?Math.round(H*0.45):112,unten:f&&f.streit?Math.round(H*0.3):82}; }, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
     mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, wortUnten:hkIsoTorWort, ballOben:true,
     hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:hkDsZoom,blass:hkDsBlass,platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:hkDsTempo, marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
   });
