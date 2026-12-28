@@ -48,9 +48,11 @@ const TAKT_MS = 1_500;
 const WACHE_MS = 20 * 60_000;
 const ZEITGRENZE_MS = 120_000;
 /** Vorrechnen ist entbehrlich: lieber gar nicht als knapp. Grenzen deshalb höher als beim Spieltagsabschluss. */
-const MIN_FREI_MB = 1300;
-const ABBRUCH_FREI_MB = 300;
-const MAX_HEAP_MB = 1024;
+const MIN_FREI_MB = 1500;
+const ABBRUCH_FREI_MB = 400;
+const MAX_HEAP_MB = 768;
+/** Kleiner junger Speicher: etwas langsamer, dafür weniger in der Spitze (nebenher zählt der Speicher). */
+const JUNGE_HALDE = "--max-semi-space-size=8";
 /** Läuft die Rechnung erst kürzer, ist der Klick selbst schneller als das Warten (der Kindprozess braucht zum Start ein paar Sekunden). */
 const WARTEN_AB_MS = 5_000;
 
@@ -112,11 +114,11 @@ function starte(saveId: string, basis: string): void {
   try {
     const stand: Uint8Array = serialize(save);
     const einstieg = kindEinstieg();
-    const env: NodeJS.ProcessEnv = { ...process.env, NODE_OPTIONS: `--max-old-space-size=${MAX_HEAP_MB}` };
+    const env: NodeJS.ProcessEnv = { ...process.env, NODE_OPTIONS: `--max-old-space-size=${MAX_HEAP_MB} ${JUNGE_HALDE}` };
     for (const [name, wert] of Object.entries(gebauteSchalter())) if (wert !== undefined) env[name] = wert;
     const prozess = fork(einstieg.datei, [], {
       env,
-      execArgv: [`--max-old-space-size=${MAX_HEAP_MB}`, ...einstieg.execArgv],
+      execArgv: [`--max-old-space-size=${MAX_HEAP_MB}`, JUNGE_HALDE, ...einstieg.execArgv],
       serialization: "advanced",
       stdio: ["ignore", "ignore", "inherit", "ipc"],
     });
