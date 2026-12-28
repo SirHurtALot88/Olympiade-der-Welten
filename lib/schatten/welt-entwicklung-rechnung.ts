@@ -32,8 +32,9 @@ import { kaderSymmetrieAktivFuer } from "@/lib/resolve/kader-symmetrie";
 import { entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { wachstumsZielFuer } from "@/lib/resolve/wachstums-bremse";
 import { kurvenWeich } from "@/lib/training/wachstums-kurve";
-import { auslandTraining, gueteFaktor, WACHSTUMS_FORMEL } from "@/lib/training/wachstums-formel";
+import { auslandTraining, gegenhaltenModusAusland, gueteFaktor, WACHSTUMS_FORMEL } from "@/lib/training/wachstums-formel";
 import { buildTrainingTraitSignal } from "@/lib/training/trait-training-signal";
+import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
 import { wachstumsFaktorenFuer } from "@/lib/training/wachstums-formel-tag";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
@@ -114,6 +115,31 @@ function zahl(wert: unknown): number | null {
   return typeof wert === "number" && Number.isFinite(wert) ? wert : null;
 }
 
+/**
+ * JEDER TEIL DER SAISON ZAEHLT EINMAL (29.12.): wer in der Saison den Kader verliess, hat die gebuchten Spieltage schon dort bekommen (hier nur der Rest); wer im Lauf
+ * der Saison dazukam, bekommt die Zeit vor seinem ersten gebuchten Spieltag hier. Ohne das bekam ein Verkaufter Zuwachs UND Abbau fast doppelt, ein Zugang nur halb.
+ * `weg` = Anteil fuer Spieler ohne Kader, `ankunft` = Anteil vor der Ankunft fuer Kaderspieler (nur Zugaenge dieser Saison).
+ */
+export function saisonAnteile(gameState: GameState, ros: ReadonlySet<string>): { weg: Map<string, number>; ankunft: Map<string, number> } {
+  const tage = gameState.season.matchdayIds ?? [];
+  const spieltage = tage.length || 1;
+  const zugaenge = new Set((gameState.transferHistory ?? []).filter((t) => t.seasonId === gameState.season.id && t.toTeamId).map((t) => t.playerId));
+  const weg = new Map<string, number>();
+  const ankunft = new Map<string, number>();
+  for (const player of gameState.players) {
+    const akku = player.seasonTrainingAccumulator;
+    if (akku?.seasonId !== gameState.season.id) continue;
+    const gebucht = (akku.verlauf ?? []).filter((e) => e.s === "t");
+    if (gebucht.length === 0) continue;
+    if (!ros.has(player.id)) weg.set(player.id, Math.max(0, 1 - gebucht.length / spieltage));
+    else if (zugaenge.has(player.id)) {
+      const erster = Math.min(...gebucht.map((e) => tage.indexOf(e.m)).filter((i) => i >= 0));
+      if (Number.isFinite(erster) && erster > 0) ankunft.set(player.id, erster / spieltage);
+    }
+  }
+  return { weg, ankunft };
+}
+
 export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<string>, ausland: ReadonlySet<string>): OhneKaderEntwicklung {
   const quoten = entfaltungEinsatzFuer(gameState) === "neu" ? auslandsEinsatzQuoten(gameState) : new Map<string, number>();
   const hatWertung = quoten.size > 0;
@@ -121,6 +147,7 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
   const skala = attributSkalaFaktorFuer(gameState);
   // AUSLAND WIE BEI UNS (28.12.): Stempel `auslandEntwicklung`; ohne Wachstumsformel rechnet der alte Weg weiter.
   const gleichWieKader = auslandEntwicklungFuer(gameState) === "neu";
+  const mitNachwuchsSchub = nachwuchsSchubFuer(gameState) === "neu";
   const alterFenster = gleichWieKader && kaderSymmetrieAktivFuer(gameState);
   const gueten = gleichWieKader ? auslandsGueten(gameState, ausland) : null;
   const adminConfig = gameState.seasonState.adminBalancingConfig;
@@ -128,9 +155,11 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
   // LEIHE INS AUSLAND: wer erst im Winter ging, hat die Hinrunde bei uns trainiert; hier zaehlt nur der Rest der Saison.
   const spieltage = gameState.season.matchdayIds?.length || 1;
   const leihTeil = new Map((gameState.schattenWelt?.teams ?? []).flatMap((t) => t.spieler.flatMap((v) => (v.lh?.leihe ? [[v.p, Math.max(0, 1 - v.lh.leihe.abSpieltag / spieltage)] as const] : []))));
+  const anteile = saisonAnteile(gameState, ros);
   let summe = 0;
   for (const player of gameState.players) {
-    if (ros.has(player.id)) continue;
+    const vorAnkunft = anteile.ankunft.get(player.id);
+    if (ros.has(player.id) && vorAnkunft == null) continue;
     const stats = player.attributeSheetStats as unknown as Attribute | undefined | null;
     if (!stats) continue;
     const wert: Attribute = {};
@@ -146,7 +175,7 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
     if (!vollstaendig) continue;
     const s = alterSaisonFuer(gameState, player);
     if (!s) continue;
-    const imAusland = ausland.has(player.id);
+    const imAusland = ausland.has(player.id) || vorAnkunft != null;
     // Einsatz-Faktor: nur Ausland und nur mit Wertung dieser Saison (ein Auslandsspieler ohne Einsatz hat 0 Einsaetze und bekommt die Vorwissen-Quote).
     const gemeinsamerWeg = stufe === "neu8";
     const faktor = imAusland ? (hatWertung ? einsatzFaktor(quoten.get(player.id) ?? einsatzQuote(0, 1)) : 1) : gemeinsamerWeg ? 1 : POOL_ENTFALTUNG_ANTEIL;
@@ -182,10 +211,12 @@ export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<str
       const d = zahl((decke as Record<string, unknown> | null)?.[a]);
       deckel[a] = Math.max(d != null ? Math.min(99, d) : 99, wert[a]!);
     }
-    const teil = leihTeil.get(player.id) ?? 1;
+    const teil = vorAnkunft ?? Math.min(leihTeil.get(player.id) ?? 1, anteile.weg.get(player.id) ?? 1);
     const zuwachs = verteileEntfaltung(entfaltung * teil, wert as never, deckel as never) as Attribute;
     // Abbau-Grenze (26.12., Stempel `abbauBremse`): dieselbe Grenze wie im Kader, ein Weg fuer alle Spieler.
-    let abbauSumme = s.abbau + grundMinus;
+    // Gegenhalten im Alter wie im Kader: nur mit Klub (ohne Klub kein Training), Intensitaet aus derselben Auslosung wie das Auslandstraining.
+    const gegenhalten = imAusland && mitNachwuchsSchub ? WACHSTUMS_FORMEL.gegenhalten[gegenhaltenModusAusland(altersZufall(player.id, gameState.season.id, "welt-training"))] : 0;
+    let abbauSumme = s.abbau * (1 - gegenhalten) + grundMinus;
     if (gemeinsamerWeg && s.imAbbau && abbauSumme > entfaltung) abbauSumme = entfaltung + gebremstesSaisonMinusWelt(gameState, abbauSumme - entfaltung);
     const abbau = verteileAltersAbbau(abbauSumme * teil, wert as never, stufe) as Attribute;
     if (grundAbbau) {

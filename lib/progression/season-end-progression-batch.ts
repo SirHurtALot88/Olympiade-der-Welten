@@ -243,7 +243,8 @@ export function runSeasonEndProgressionBatch(input: {
       const schattenEntwicklung = entwickleNichtGefuehrteSpieler(progressionState);
       progressionState = schattenEntwicklung.gameState;
       progressedIds = [...progressedIds, ...schattenEntwicklung.ids];
-      for (const [id, vorher] of schattenEntwicklung.vorher) baselinesBefore.set(id, vorher);
+      // Zugaenge mitten in der Saison tauchen in beiden Listen auf: der aeltere Stand (vor der Kader-Buchung) gewinnt.
+      for (const [id, vorher] of schattenEntwicklung.vorher) if (!baselinesBefore.has(id)) baselinesBefore.set(id, vorher);
     }
     batchedGameState = finalizeSeasonEndProgressionLeagueEconomy({
       gameState: progressionState,

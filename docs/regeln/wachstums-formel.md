@@ -33,3 +33,30 @@ Punkte sind die Summe der zwölf Attribute (12 = 1 Stärke).
 - 24 bis 29 bleiben unter „alt“, weil viele nah am Potenzial sind und die Bremse dort wirkt.
 
 Werkzeug Weltmodell: `scripts/modell-wachstum-bremse-22-12.ts --variante neu --formel`.
+
+## Nachwuchs-Schub (Stempel `nachwuchsSchub`, 29.12.)
+
+Rückweg `OLY_NACHWUCHS_SCHUB=alt`. Neue Spiele ab Saison 1, laufende ab dem nächsten Saisonwechsel.
+
+**Anlass:** Im Testlauf über fünf Saisons sank die Gesamtnote der Welt von 42,4 auf 40,0. Wer weiterspielt, gewinnt je Saison rund 4 bis 7 Attributpunkte je Spieler der Welt, die Neuanfänge nach dem Karriereende kosten 9 bis 13: ein Karriereende bei rund 590 wird durch einen 18-Jährigen mit rund 390 ersetzt, der das nie aufholt.
+
+**Chris, 28.12.:** Ausnahmetalente „sollen auf jeden Fall 80 bis 100 Mio. Marktwert erreichen“. Der Verfall der alten Stars gefällt ihm so.
+
+- Faktor auf den Altersfaktor junger Spieler nach Talentart (voll bis 23, ausgelaufen mit 26): Wunder 3,6, Blitz 2,8, schnell 1,8, normal 1,35, langsam 1,1, stockend 1. Die Tempogrenze von etwa 5 Stärke je Saison bleibt.
+- Neuanfang nach dem Karriereende: 72 bis 77 % der Grundwerte statt 58 bis 63 %. Nur stärkeres Wachstum hätte nicht gereicht.
+- **Gegenhalten im Alter:** Training fängt 5 % (leicht), 10 % (mittel) oder 15 % (hart) des Altersabbaus auf; müde zählt „hart“ wie „mittel“. Einsätze zählen nicht, damit Bankspieler nicht benachteiligt sind; verletzte Tage werden nicht gebucht. Im Ausland zählt das ausgeloste Training (50 % leicht, 10 % mittel, 40 % hart), ohne Klub gibt es nichts. Sonst bleibt der Altersabbau unverändert.
+
+Chris, 28.12.: Alte dürfen schwächer werden, Training und Leistung sollen aber auch im Alter etwas dagegenhalten; ein Viertel fand Chris zu viel.
+
+**Vorausrechnung** (`scripts/entwicklung/welt-vorausrechnung.ts`, zehn Saisonwechsel ohne Spieltage, Stand nach dem Draft; Summe der zwölf Attribute je Spieler):
+
+| Nach Saisonwechsel | 1 | 5 | 10 |
+|---|---|---|---|
+| Welt (Start 603), alte Regel | 607 | 576 | 543 |
+| Welt (Start 603), neue Regel | 610 | 607 | 603 |
+| Top 50, Summe (Start 815), alt / neu | 830 / 832 | 850 / 859 | 842 / 872 |
+| Top 50, Alter alt / neu | 28,5 / 28,5 | 30,9 / 29,1 | 31,9 / 29,2 |
+| Talente (bis 22, unter 20 Mio.) über 50 Mio., alt / neu | 0 / 0 | 4 / 37 | 102 / 74 |
+| Talente über 80 Mio., alt / neu (höchster Wert) | 0 / 0 | 0 / 1 (55 / 91) | 5 / 8 (87 / 96) |
+
+Die Spitze (Top 50) wächst stärker als bisher, weil Junge oben ankommen; dafür altert sie nicht mehr weg. Über 100 Mio. kommt in zehn Wechseln noch niemand. Marktwerte sind relativ zur Liga: in einer schwächer werdenden Welt steigen sie von selbst, deshalb steht die alte Regel nach zehn Wechseln bei „über 50“ höher.

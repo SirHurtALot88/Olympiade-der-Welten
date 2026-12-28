@@ -126,10 +126,12 @@ describe("Entwicklung: dieselbe Verteilung im Kader und im Ausland", () => {
 
   // [Gruppe, von, bis, heutiger Abstand Ausland minus Kader (Schnitt, unteres Zehntel, oberes Zehntel)]. Die Probe hat keine Gebaeude, daher nicht exakt null.
   // Nach einer ABSICHTLICHEN Aenderung beider Seiten diese drei Zahlen neu eintragen.
+  // 29.12. (Stempel `nachwuchsSchub`, gleich auf beiden Seiten): mitte oben 4,4 -> 7,7, weil die Potenzialbremse im Kader je Spieltag nachzieht, im Ausland nur einmal je Saison.
+  // Ebenso alt unten 6,3 -> 0,8: das Gegenhalten (5/10/15 % des Altersabbaus) hilft dem Kader mehr als dem Ausland, dessen grosses Minus schon gedaempft ist.
   it.each([
     ["jung", 18, 23, 0.5, -2.4, 4.0],
-    ["mitte", 24, 29, 1.8, -1.0, 4.4],
-    ["alt", 30, 40, 1.5, 6.3, 0.1],
+    ["mitte", 24, 29, 1.8, -1.0, 7.7],
+    ["alt", 30, 40, 1.5, 0.8, 0.1],
   ])("%s (%i bis %i): Schnitt, unteres und oberes Zehntel", (_, von, bis, schnitt, unten, oben) => {
     const k = gruppe(von, bis, kader);
     const a = gruppe(von, bis, ausland);

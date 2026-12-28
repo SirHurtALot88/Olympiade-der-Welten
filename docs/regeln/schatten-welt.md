@@ -317,3 +317,5 @@ Zielkader inklusive Entwicklungsplätze Aurelien/Solmara 16,5 / 14,5, Brumeval 1
 - Noch vereinfacht: Verletzungen wirken im Ausland nur über die Einsätze, nicht auf das Training.
 - **Wächter** `tests/ausland-entwicklung-verteilung.test.ts`: dieselben Spieler durch Kader-Buchung und Auslandsrechnung; wird rot, wenn nur eine Seite geändert wird.
 - Stempel `seasonState.auslandEntwicklung` (`lib/resolve/ausland-entwicklung.ts`), nur Battle; laufende Spiele ab dem nächsten Saisonwechsel (gerechnet wird nur dort). Rückweg `OLY_AUSLAND_ENTWICKLUNG=alt`.
+
+**Jeder Teil der Saison zählt einmal (29.12., Fehlerbehebung ohne Schalter):** wer in der Saison den Kader verlässt oder dazukommt, bekommt Zuwachs und Abbau nicht doppelt und nicht halb (`saisonAnteile` in `lib/schatten/welt-entwicklung-rechnung.ts`).
