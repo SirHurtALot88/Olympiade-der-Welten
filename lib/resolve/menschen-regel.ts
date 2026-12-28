@@ -43,10 +43,10 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "wiedersehen" = Wiedersehen mit dem alten Klub (Schritt 10a, lib/klub/wiedersehen.ts)
  *   "abschiedssaison" = Nicht jeder kuendigt sein Karriereende an (Schritt 10b, lib/alter/abschiedssaison-kern.ts)
  *   "verzicht" = Aufloesen mit Verzicht (Schritt 9, lib/market/aufloesung-verzicht.ts)
+ *   "herz" = Das Herz spricht mit: Heimkehr zum Herzensklub, Treue und Wanderlust (lib/wechsel/herz.ts)
  *   "frust" = Frustausraster und Streit mit den eigenen Leuten, nur zusammen mit Dirty Sport (arena-engine/20-09, lib/morale/frust.ts)
  *   "gespraech-zwei" = Das Gespraech: Beschwerde mit Vergleich, Versprechen, Aufschub, stiller Abschied (Lebendige Welt 5, lib/morale/beschwerde.ts)
  */
- *   "herz" = Das Herz spricht mit: Heimkehr zum Herzensklub, Treue und Wanderlust (lib/wechsel/herz.ts)
 export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht"];
 
 /**
