@@ -7222,7 +7222,7 @@ export type SeasonState = {
    */
   medaillenRegel?: MedaillenRegelStempel | null;
   /** KAPITAEN-REGEL DER ARENA (28.11., lib/resolve/kapitaen-regel.ts): "an" = der Captain wirkt in arena-gebuchten Disziplinen. Gesetzt beim Anlegen und beim Saisonwechsel. */
-  kapitaenRegel?: { seasonId: string; regel: "an" | "aus"; verletzung?: "halb" } | null;
+  kapitaenRegel?: { seasonId: string; regel: "an" | "aus"; verletzung?: "halb"; faktoren?: "fein" } | null;
   /**
    * FEIER-REGEL DER SAISON (29.11., lib/feier/feier-regel.ts): "an" = am Saisonende entstehen die Erinnerungsfotos und die Feier oeffnet
    * sich einmal je Manager von selbst. Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel.

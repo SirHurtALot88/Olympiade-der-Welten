@@ -316,3 +316,11 @@ folgen der echten Leistung im Spiel.
   Beliebtheit, Werbeform, KI-Verkaufsvorschau, Transfer-Bilanz, Postfach und „Nach dem Spieltag“ (MVP).
 - PP, Teampunkte und Geld je Saisonplatz ändern sich nicht. Ziele je Team („ein Spieler unter den besten 20“) können bei anderen
   Teams erfüllt sein als vorher.
+
+## Kapitän: angezeigt und auf dem Feld 30 % (Chris, 28.12.)
+
+Chris wörtlich: „du sollst hinter den kulissen den captain so regeln dass er auch in der DISZI netto 30% mehr bringt also TT etwas stärker machen und i spy zb was schwächer machen aber in der anzeige stehen 30% und auf dem Feld kommen 30% an.“
+
+- Anzeige: überall „+30 %“, der Rechenwert je Disziplin erscheint nirgends.
+- Rechnung: Stempel `kapitaenRegel.faktoren: "fein"` (nur neue Spiele), Werte in `data/generated/kapitaen-arena-faktoren-gleich.json` (`jeDisziplinFein`), Rückweg `OLY_KAPITAEN_FAKTOREN=alt`.
+- Ziel 27 bis 33 % je Disziplin für den eignungsbesten Kapitän (`scripts/miss-kapitaen-arena.mjs`; Spurt, Climbing, Staffel am mittleren Platz gemessen). Zeitfahren am zweitbesten Kapitän (`kapitaenRang: 1`), weil der beste schon fast immer gewinnt.

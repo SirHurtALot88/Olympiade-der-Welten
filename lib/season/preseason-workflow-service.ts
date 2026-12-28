@@ -801,7 +801,7 @@ function buildNextSeasonGameState(
     awardsRegel: awardsRegelFuerNeueSaison(nextSeasonId, { wirkungVorsaison: awardsWirkungFuerSaisonwechsel(save.gameState) }),
     awardsVergabe: null,
     // KAPITAEN-REGEL (28.11., lib/resolve/kapitaen-regel.ts): der Captain wirkt in der Arena ab der FOLGENDEN Saison. Rueckweg OLY_KAPITAEN_ARENA=aus.
-    kapitaenRegel: kapitaenRegelFuerNeueSaison(nextSeasonId),
+    kapitaenRegel: kapitaenRegelFuerNeueSaison(nextSeasonId, save.gameState.seasonState.kapitaenRegel),
     // KAPITAENS-PROFIL (07.12., lib/resolve/kapitaens-profil.ts): der Saison-Kapitaen rechnet sein Profil aus acht Wirkungen ab der FOLGENDEN
     // Saison. Rueckweg OLY_KAPITAENS_PROFIL=alt, Notbremse alt-sofort.
     kapitaensProfil: kapitaensProfilFuerNeueSaison(nextSeasonId, save.gameState.scenarioMeta?.gameMode),

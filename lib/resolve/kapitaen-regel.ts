@@ -28,7 +28,7 @@ import { formkartenStaerkeFuer } from "@/lib/resolve/formkarten-staerke";
  * Zuschlag nur aus seiner HALBEN Eignung (INJURY_PERFORMANCE_MULTIPLIER, wie die Legacy-Wertung: Captain x 1,5 auf den verletzten Beitrag).
  * Fehlt das Feld (Stempel "an" aus der Zeit vor dem 29.11.), gilt fuer diese Saison der alte Zuschlag aus der vollen Eignung.
  */
-export type KapitaenRegelStempel = { seasonId: string; regel: "an" | "aus"; verletzung?: "halb" };
+export type KapitaenRegelStempel = { seasonId: string; regel: "an" | "aus"; verletzung?: "halb"; faktoren?: "fein" };
 
 type Schalter = "an" | "aus" | "aus-sofort";
 
@@ -49,15 +49,18 @@ export type KapitaenQuelle =
   | null
   | undefined;
 
-export function kapitaenRegelFuerNeueSaison(seasonId: string): KapitaenRegelStempel {
-  return kapitaenSchalter() === "an" ? { seasonId, regel: "an", verletzung: "halb" } : { seasonId, regel: "aus" };
+/** `faktoren: "fein"` (28.12.) vererbt sich von Saison zu Saison; gesetzt wird es nur beim Anlegen eines neuen Spiels. */
+export function kapitaenRegelFuerNeueSaison(seasonId: string, vorher?: KapitaenRegelStempel | null): KapitaenRegelStempel {
+  const fein = vorher?.faktoren ? { faktoren: vorher.faktoren } : {};
+  return kapitaenSchalter() === "an" ? { seasonId, regel: "an", verletzung: "halb", ...fein } : { seasonId, regel: "aus", ...fein };
 }
 
 export function stempleKapitaenBeimAnlegen(gameState: GameState): GameState {
   const seasonId = gameState.seasonState?.seasonId ?? gameState.season?.id;
   if (!seasonId || !gameState.seasonState) return gameState;
   if (gameState.seasonState.kapitaenRegel?.seasonId === seasonId) return gameState;
-  return { ...gameState, seasonState: { ...gameState.seasonState, kapitaenRegel: kapitaenRegelFuerNeueSaison(seasonId) } };
+  const fein = leseSchalter(process.env.OLY_KAPITAEN_FAKTOREN) === "aus" ? undefined : ({ seasonId, regel: "an", faktoren: "fein" } as const);
+  return { ...gameState, seasonState: { ...gameState.seasonState, kapitaenRegel: kapitaenRegelFuerNeueSaison(seasonId, fein) } };
 }
 
 export function stempleKapitaenNachLaden<T extends { seasonState?: SeasonState | null }>(gameState: T): T {
@@ -99,14 +102,24 @@ export function kapitaenGleichFuer(gameState: unknown, matchdayId?: string | nul
   return formkartenStaerkeFuer(gameState as Parameters<typeof formkartenStaerkeFuer>[0], matchdayId) === "neu";
 }
 
-export function kapitaenArenaFaktor(disciplineId?: string | null, gleich = false): number {
+/**
+ * NACHGEMESSEN (28.12., Chris: „in der Anzeige stehen 30% und auf dem Feld kommen 30% an“): Stempel-Feld `faktoren: "fein"`, nur neue Spiele.
+ * Rückweg `OLY_KAPITAEN_FAKTOREN=alt` (nur Server, compose + .env): dann gelten wieder die Werte vom 16.12.
+ */
+export function kapitaenFeinFuer(gameState: KapitaenQuelle): boolean {
+  return leseSchalter(process.env.OLY_KAPITAEN_FAKTOREN) !== "aus" && gameState?.seasonState?.kapitaenRegel?.faktoren === "fein";
+}
+
+export function kapitaenArenaFaktor(disciplineId?: string | null, gleich = false, fein = false): number {
   const json = gleich ? faktorenGleichJson : faktorenJson;
+  const neu = gleich && fein && disciplineId ? (faktorenGleichJson.jeDisziplinFein as Record<string, number>)[disciplineId] : undefined;
+  if (typeof neu === "number") return neu;
   const je = disciplineId ? (json.jeDisziplin as Record<string, number>)[disciplineId] : undefined;
   return typeof je === "number" ? je : json.standard;
 }
 
-export function kapitaenZuschlag(eignung: number | null | undefined, disciplineId?: string | null, gleich = false): number {
-  return typeof eignung === "number" && Number.isFinite(eignung) && eignung > 0 ? Math.round(eignung * kapitaenArenaFaktor(disciplineId, gleich) * 10) / 10 : 0;
+export function kapitaenZuschlag(eignung: number | null | undefined, disciplineId?: string | null, gleich = false, fein = false): number {
+  return typeof eignung === "number" && Number.isFinite(eignung) && eignung > 0 ? Math.round(eignung * kapitaenArenaFaktor(disciplineId, gleich, fein) * 10) / 10 : 0;
 }
 
 /**
