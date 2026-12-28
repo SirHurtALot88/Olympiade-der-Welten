@@ -8,6 +8,7 @@ import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { getCachedPlayerSeasonPerformanceMap } from "@/lib/foundation/player-season-performance";
 import { rollenInfo } from "@/lib/market/kaderrolle";
+import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import type { PresseFakt } from "@/lib/morale/presse-kern";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 
@@ -15,7 +16,21 @@ import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 export function presseFakt(gameState: GameState, eintragId: string, gewertet: number): PresseFakt | null {
   const eintrag = ereignisEintraege(gameState).find((e) => e.id === eintragId);
   if (!eintrag) return null;
-  return eintrag.zusage ? ausZusage(gameState, eintrag) : ausGespraech(gameState, eintrag, gewertet);
+  const fakt = eintrag.zusage ? ausZusage(gameState, eintrag) : ausGespraech(gameState, eintrag, gewertet);
+  return fakt && { ...fakt, ...lageVon(gameState, eintrag, gewertet) };
+}
+
+/** Was der Schlusssatz nennen darf: offener Wechselwunsch, letztes Vertragsjahr, nahe Winterpause. */
+function lageVon(gameState: GameState, eintrag: EreignisEintrag, gewertet: number) {
+  const playerId = eintrag.zusage?.spielerId ?? eintrag.spielerId;
+  const zeile = gameState.rosters.find((r) => r.teamId === eintrag.teamId && r.playerId === playerId);
+  const wunsch = (gameState.seasonState.wechselWuensche ?? []).some((x) => x.teamId === eintrag.teamId && x.playerId === playerId && x.seit != null);
+  const mitte = mittelSpieltagNummer(gameState);
+  return {
+    ...(wunsch ? { wunsch: true as const } : {}),
+    ...(zeile && (zeile.contractLength ?? 0) <= 1 ? { vertragEnde: true as const } : {}),
+    ...(mitte != null && gewertet < mitte && mitte - gewertet <= 3 ? { winter: true as const } : {}),
+  };
 }
 
 function ausZusage(gameState: GameState, eintrag: EreignisEintrag): PresseFakt | null {
@@ -49,8 +64,6 @@ function ausGespraech(gameState: GameState, eintrag: EreignisEintrag, gewertet: 
   if (ich < 0 || er < 0) return null;
   const leistung = getCachedPlayerSeasonPerformanceMap(gameState);
   const rang = ich + 1;
-  const vertragEnde = (kader[ich]!.r.contractLength ?? 0) <= 1;
-  const ende = vertragEnde ? { vertragEnde: true as const } : {};
   if (b.grund === "einsaetze") {
     const e = leistung.get(spielerId)?.appearances ?? 0;
     const ve = leistung.get(b.vergleichId)?.appearances ?? 0;
@@ -58,7 +71,7 @@ function ausGespraech(gameState: GameState, eintrag: EreignisEintrag, gewertet: 
     const zusage = kader[ich]!.r.rollenVersprechen;
     // Die Vertragsrolle wird nur genannt, wenn die Einsätze wirklich darunter liegen.
     const rolle = zusage?.seasonId === gameState.season.id && e < (zusage.quote ?? rollenInfo(zusage.rolle).quote) * gewertet ? zusage.rolle : undefined;
-    return { k: "einsaetze", nach: gewertet, e, v: b.vergleichId, ve, rang, ...(rolle ? { rolle } : {}), ...ende };
+    return { k: "einsaetze", nach: gewertet, e, v: b.vergleichId, ve, rang, ...(rolle ? { rolle } : {}) };
   }
   const gehalt = kader[ich]!.r.salary;
   if (!(kader[er]!.r.salary > gehalt)) return null;
@@ -69,5 +82,5 @@ function ausGespraech(gameState: GameState, eintrag: EreignisEintrag, gewertet: 
   const punkteRang = platz >= 1 && platz <= 3 ? platz : undefined;
   // Woran er sich misst: Punkte im Team oder die Stärke. Ohne eines von beiden gibt es keinen Vorwurf zu drucken.
   if (!punkteRang && er <= ich) return null;
-  return { k: "gehalt", nach: gewertet, v: b.vergleichId, mehr, rang, vergleichRang: er + 1, ...(punkteRang ? { punkteRang } : {}), ...ende };
+  return { k: "gehalt", nach: gewertet, v: b.vergleichId, mehr, rang, vergleichRang: er + 1, ...(punkteRang ? { punkteRang } : {}) };
 }

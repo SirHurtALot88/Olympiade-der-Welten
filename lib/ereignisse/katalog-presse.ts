@@ -7,10 +7,9 @@ import { aktuelleSaisonId } from "@/lib/ereignisse/buch";
 import type { EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog";
 import type { EreignisEintrag, EreignisFolge, EreignisOption, VersprechenArt } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
-import { duellAusgang, laufende, presseAktiv, type PresseGrund } from "@/lib/morale/presse-kern";
+import { duellAusgang, laufende, presseAktiv, type PresseFakt } from "@/lib/morale/presse-kern";
 import { pruefeZusageAngebot, versprechenAngebotText } from "@/lib/morale/versprechen";
 import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
-import { saat } from "@/lib/ereignisse/helfer";
 import { presseSaetze } from "@/lib/zeitung/presse-saetze";
 
 export const PRESSE_NR = "S92";
@@ -18,7 +17,14 @@ export const PRESSE_NR = "S92";
 /** Moral der Antworten (0..100), Vorschläge und ungemessen. */
 export const PRESSE_MORAL = { klaeren: 4, reden: 2, ruecken: 4, dagegen: -3 } as const;
 
-const ARTEN: Record<PresseGrund, VersprechenArt[]> = { einsaetze: ["einsaetze", "rolle"], gehalt: ["vertrag"], wort: ["einsaetze", "rolle", "vertrag"] };
+/** Die Zusage muss zum Vorwurf passen; reicht die Saison nicht mehr, bleibt das Gespräch ohne Zusage. */
+const ARTEN: Record<PresseFakt["k"], VersprechenArt[]> = {
+  einsaetze: ["einsaetze", "rolle"],
+  "wort-einsaetze": ["einsaetze", "rolle"],
+  gehalt: ["vertrag"],
+  "wort-vertrag": ["vertrag"],
+  "wort-bau": ["gebaeude"],
+};
 
 function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
   const { gameState, teamId, spieltag } = ctx;
@@ -33,7 +39,7 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
 
   let versprechen: EreignisFolge | null = null;
   if (modus === "manual" || kiHaeltWort(gameState, teamId, player.id)) {
-    for (const art of ARTEN[blatt.g]) {
+    for (const art of ARTEN[blatt.f.k]) {
       const pruefung = pruefeZusageAngebot(gameState, { teamId, playerId: player.id, art, spieltag, ausBeschwerde: true });
       if (!pruefung.ok) continue;
       const text = versprechenAngebotText(pruefung.plan);
@@ -78,7 +84,7 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
 
   const f = blatt.f;
   const vergleich = "v" in f ? (gameState.players.find((p) => p.id === f.v)?.name ?? null) : null;
-  const worte = presseSaetze(f, { name: player.name, gender: player.gender, vergleich }, saat(`${aktuelleSaisonId(gameState)}|${player.id}|${blatt.t}`));
+  const worte = presseSaetze(f, { name: player.name, gender: player.gender, vergleich, klub: { id: teamId, name: team?.name ?? teamId } });
   return {
     spielerId: player.id,
     titel: `${player.name} war beim Arenaboten`,

@@ -802,11 +802,10 @@ export function presseKandidaten(lage: Lage): Kandidat[] {
           baue: () => {
             const f = b.f!;
             const V = "v" in f ? lage.saison.spieler(f.v) : null;
-            // Der Rang wählt die Fassung: zwei Meldungen einer Ausgabe folgen nie demselben Muster.
-            const t = presseSaetze(f, { name: P.name, gender: P.roh.gender, vergleich: V?.name }, lage.nr + rang);
+            const t = presseSaetze(f, { name: P.name, gender: P.roh.gender, vergleich: V?.name, klub: { id: K.id, name: K.name } });
             /** Die Sätze sind reine Strings; die Namen darin werden wieder zu Verweisen. */
             const verlinkt = (s: string) => {
-              const teile = [{ name: P.name, n: P.n }, ...(V ? [{ name: V.name, n: V.n }] : [])];
+              const teile = [{ name: P.name, n: P.n }, { name: K.name, n: K.n }, ...(V ? [{ name: V.name, n: V.n }] : [])];
               const muster = new RegExp(`(${teile.map((x) => x.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`);
               return s.split(muster).reduce((bisher, st) => satz`${bisher}${teile.find((x) => x.name === st)?.n ?? st}`, satz``);
             };
@@ -816,7 +815,8 @@ export function presseKandidaten(lage: Lage): Kandidat[] {
                 : b.art === "mehr"
                   ? w([satz`Auch ${P.n} meldet sich zu Wort.`, satz`${K.Bei} redet jetzt auch ${P.n}.`, satz`Der Nächste am Mikrofon ist ${P.n}.`])
                   : null;
-            const zitat = w([satz`Dem Arenaboten sagt ${P.n}: „${verlinkt(t.zitat)}.“`, satz`${P.n} sagt: „${verlinkt(t.zitat)}.“`, satz`Im Arenaboten erklärt ${P.n}: „${verlinkt(t.zitat)}.“`]);
+            const q = satz`„${verlinkt(t.zitat)}${/[?!]$/.test(t.zitat) ? "" : "."}“`;
+            const zitat = w([satz`Dem Arenaboten sagt ${P.n}: ${q}`, satz`${P.n} sagt: ${q}`, satz`Im Arenaboten erklärt ${P.n}: ${q}`]);
             const folge =
               b.art === "lauter"
                 ? w([
@@ -827,7 +827,7 @@ export function presseKandidaten(lage: Lage): Kandidat[] {
                 : verlinkt(t.folge);
             // Steht der Satz schon in der Überschrift, wird er im Text nicht wiederholt.
             const absatz = t.titel.includes(t.zitat) ? verlinkt(t.kern) : satz`${zitat} ${verlinkt(t.kern)}`;
-            return { titel: verlinkt(t.titel), text: [anfang ? satz`${anfang} ${absatz}` : absatz, folge], bild: P.bild };
+            return { titel: verlinkt(t.titel), text: [anfang ? satz`${anfang} ${absatz}` : absatz, ...(folge.length ? [folge] : [])], bild: P.bild };
           },
         },
       ];

@@ -195,13 +195,13 @@ describe("Der Kern des Vorwurfs: jede Angabe stimmt, ohne Kern keine Geschichte"
   };
   const saetze = (gs: GameState) => {
     const f = presseFakt(gs, "e-M", 6)!;
-    return [0, 1, 2].map((i) => presseSaetze(f, { name: "Siren", gender: "female", vergleich: "Harbinger" }, i));
+    return [0, 1, 2].map((i) => presseSaetze({ ...f, w: i }, { name: "Siren", gender: "f", vergleich: "Harbinger", klub: { id: "R-C", name: "Royal Court" } }));
   };
 
   it("Einsätze: beide Zahlen und wer stattdessen spielt; wird er nicht öfter eingesetzt, gibt es nichts", () => {
     const gs = nein(auftritte(spielstand(), { "M-p1": 2, "M-p4": 7 }), "einsaetze");
     expect(presseFakt(gs, "e-M", 6)).toMatchObject({ k: "einsaetze", e: 2, ve: 7, v: "M-p4", nach: 6 });
-    for (const t of saetze(gs)) expect(t.kern).toMatch(/Harbinger.*7|7.*Harbinger/);
+    for (const t of saetze(gs)) expect(t.kern).toMatch(/Harbinger.*siebenmal|siebenmal.*Harbinger/);
     const gleich = nein(auftritte(spielstand(), { "M-p1": 3, "M-p4": 3 }), "einsaetze");
     expect(presseFakt(gleich, "e-M", 6)).toBeNull();
     expect(presseGeschichten(lauf(gleich, 6))).toHaveLength(0);
@@ -209,24 +209,27 @@ describe("Der Kern des Vorwurfs: jede Angabe stimmt, ohne Kern keine Geschichte"
 
   it("Gehalt: wie viele mehr verdienen, nie eine Summe", () => {
     const gs = nein(spielstand(), "gehalt");
-    expect(presseFakt(gs, "e-M", 6)).toMatchObject({ k: "gehalt", mehr: 1, rang: 1, vergleichRang: 4 });
+    expect(presseFakt(gs, "e-M", 6)).toMatchObject({ k: "gehalt", mehr: 1, rang: 1, vergleichRang: 4, vertragEnde: true });
     for (const t of saetze(gs)) expect(`${t.titel} ${t.kern} ${t.folge}`).not.toMatch(/\d+(,\d+)? ?C\b/);
   });
 
   it("gebrochenes Wort: Fenster, Zusage und Ergebnis", () => {
     const rolle = zusage({ art: "rolle", rolle: "stamm", einsaetze: 4, stand: 1 });
-    expect(presseFakt(rolle, "e-M", 6)).toEqual({ k: "wort-einsaetze", seit: 3, bis: 6, soll: 4, ist: 1, rolle: "stamm" });
+    expect(presseFakt(rolle, "e-M", 6)).toMatchObject({ k: "wort-einsaetze", seit: 3, bis: 6, soll: 4, ist: 1, rolle: "stamm" });
     const [a] = saetze(rolle);
-    expect(a!.titel).toBe("Siren: „Mir wurde ein Stammplatz versprochen“");
-    expect(a!.kern).toContain("Stammspielerin");
+    expect(a!.titel).toBe("Siren: „Man hat mir einen Stammplatz versprochen. Davon sehe ich nichts“");
+    expect(a!.kern).toContain("einen Stammplatz");
     expect(presseFakt(zusage({ art: "vertrag" }), "e-M", 6)).toMatchObject({ k: "wort-vertrag", bis: 6 });
     expect(presseFakt(zusage({ art: "vertrag", gespraech: true }), "e-M", 6)).toBeNull();
     expect(presseFakt(zusage({ art: "gebaeude", gebaeude: { zielStufe: 3, fristPos: 1 } }), "e-M", 6)).toMatchObject({ k: "wort-bau", stufe: 3 });
     expect(presseFakt(zusage({ art: "einsaetze", stand: 4 }), "e-M", 6)).toBeNull();
-    for (const art of ["einsaetze", "vertrag"] as const) {
-      const titel = saetze(zusage({ art, einsaetze: 1, stand: 0 })).map((t) => t.titel);
-      expect(new Set(titel).size).toBe(3);
-      for (const t of titel) expect(t).not.toMatch(/packt aus|^Siren\.?$/);
+    for (const [art, einsaetze] of [["einsaetze", 4], ["einsaetze", 1], ["vertrag", 0], ["gebaeude", 0]] as const) {
+      const drei = saetze(zusage({ art, einsaetze, stand: 0, gebaeude: { zielStufe: 3, fristPos: 1 } }));
+      for (const teil of ["titel", "zitat", "kern"] as const) expect(new Set(drei.map((t) => t[teil])).size).toBe(3);
+      for (const t of drei) {
+        expect(t.kern).toContain("Royal Court");
+        expect(`${t.titel} ${t.kern} ${t.folge}`).not.toMatch(/packt aus|Bilanz|Insgesamt|\b([0-9]|1[0-2]) (Spiele?|Einsätze)\b/);
+      }
     }
   });
 
@@ -235,5 +238,6 @@ describe("Der Kern des Vorwurfs: jede Angabe stimmt, ohne Kern keine Geschichte"
     const f = presseGeschichten(gs)[0]!.blatt[0]!.f!;
     expect(f.k).toBe("gehalt");
     expect(brief(gs).text![1]).toMatch(/M-p4/);
+    expect(brief(gs).optionen![0]!.folgen.some((x) => x.art === "versprechen" && x.versprechen !== "vertrag")).toBe(false);
   });
 });

@@ -30,12 +30,14 @@ export type PresseGrund = "einsaetze" | "gehalt" | "wort";
 
 /** Was der Bote zu einer Geschichte drucken kann: an welchem Spieltag, wie heiß, um wen und warum. */
 /** Der belegte Kern eines Vorwurfs (`presse-fakt.ts`). Ohne ihn gibt es keine Geschichte. */
-export type PresseFakt =
-  | { k: "einsaetze"; nach: number; e: number; v: string; ve: number; rang: number; rolle?: KaderRolle; vertragEnde?: true }
-  | { k: "gehalt"; nach: number; v: string; mehr: number; rang: number; vergleichRang: number; punkteRang?: number; vertragEnde?: true }
+/** Fassung der Sätze (`w`, beim Aufnehmen vergeben) und die echte Lage dahinter. */
+type PresseLage = { w?: number; wunsch?: true; vertragEnde?: true; winter?: true };
+export type PresseFakt = PresseLage & (
+  | { k: "einsaetze"; nach: number; e: number; v: string; ve: number; rang: number; rolle?: KaderRolle }
+  | { k: "gehalt"; nach: number; v: string; mehr: number; rang: number; vergleichRang: number; punkteRang?: number }
   | { k: "wort-einsaetze"; seit: number; bis: number; soll: number; ist: number; rolle?: KaderRolle; gehalten?: true }
   | { k: "wort-vertrag"; seit: number; bis: number; gehalten?: true }
-  | { k: "wort-bau"; seit: number; bis: number; stufe: number; gehalten?: true };
+  | { k: "wort-bau"; seit: number; bis: number; stufe: number; gehalten?: true });
 
 export type PresseBlatt = { t: number; art: "neu" | "mehr" | "lauter" | "lob"; h: number; p: string; g: PresseGrund; f?: PresseFakt };
 

@@ -21,6 +21,7 @@ import {
   mitGeschichten,
   presseAktiv,
   presseGeschichten,
+  type PresseFakt,
   type PresseGeschichte,
   type PresseGrund,
 } from "@/lib/morale/presse-kern";
@@ -31,6 +32,12 @@ function markiere(gameState: GameState, ids: ReadonlySet<string>): GameState {
   if (!ids.size) return gameState;
   return mitEreignisBuch(gameState, ereignisEintraege(gameState).map((e) => (ids.has(e.id) ? { ...e, presseGelesen: true as const } : e)));
 }
+
+/** Gleicher Grund bekommt reihum die nächste Fassung; Brief und Zeitung lesen dieselbe. */
+const mitFassung = (gameState: GameState, fakt: PresseFakt): PresseFakt => ({
+  ...fakt,
+  w: presseGeschichten(gameState).flatMap((s) => s.blatt).filter((b) => b.art !== "lauter" && b.f?.k === fakt.k).length,
+});
 
 const grundVon = (e: EreignisEintrag | undefined, g: Geplatzt): PresseGrund => (g.wortbruch ? "wort" : (e?.beschwerde?.grund ?? "einsaetze"));
 
@@ -49,8 +56,9 @@ function nimmAuf(gameState: GameState, gewertet: number): { gameState: GameState
     if (!frei || !stand.rosters.some((r) => r.teamId === g.teamId && r.playerId === g.playerId)) continue;
     const grund = grundVon(eintraege.get(g.eintragId), g);
     // Ohne belegten Kern lieber keine Geschichte als eine leere.
-    const fakt = presseFakt(stand, g.eintragId, gewertet);
-    if (!fakt) continue;
+    const roh = presseFakt(stand, g.eintragId, gewertet);
+    if (!roh) continue;
+    const fakt = mitFassung(stand, roh);
     const alle = presseGeschichten(stand);
     const laeuft = laufende(stand, g.teamId);
     if (laeuft) {
@@ -90,7 +98,7 @@ function lobe(gameState: GameState, gewertet: number, frei: number): GameState {
     if (!fakt) continue;
     const geschichte: PresseGeschichte = {
       teamId: e.teamId, seasonId: aktuelleSaisonId(stand), playerId: player.id, spieltag: gewertet, hitze: 0, max: 0, rest: 0, grund: "wort",
-      blatt: [{ t: gewertet, art: "lob", h: 0, p: player.id, g: "wort", f: fakt }],
+      blatt: [{ t: gewertet, art: "lob", h: 0, p: player.id, g: "wort", f: mitFassung(stand, fakt) }],
     };
     stand = bucheFans(mitGeschichten(stand, [...presseGeschichten(stand), geschichte]), e.teamId, PRESSE.lobFans);
     frei -= 1;
