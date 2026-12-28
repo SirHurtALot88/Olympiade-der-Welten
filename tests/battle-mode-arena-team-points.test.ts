@@ -1357,13 +1357,13 @@ describe("runBattleModeArenaMatchday · Liga-Stufen parallel/seriell (PR #1290)"
       expect(entscheideArenaTierParallel({ anzahlStufen: 2, freiMbImpl: () => 99_999 }).grund).toBe("notschalter");
     });
   });
-  it("Node-Rechner: eigener Schalter und eigene Speichergrenze, der Chromium-Notschalter gilt nicht", () => {
+  it("Node-Rechner: ab Werk nacheinander, mit Schalter gleichzeitig samt eigener Speichergrenze", () => {
     return mitEnv({ OLY_ARENA_TIER_PARALLEL: "0", OLY_ARENA_NODE_TIER_PARALLEL: undefined, OLY_ARENA_NODE_TIER_PARALLEL_MIN_FREE_MB: undefined }, async () => {
       const entscheide = (freiMb: number) => entscheideArenaTierParallel({ anzahlStufen: 2, rechner: "node", freiMbImpl: () => freiMb });
+      expect(entscheide(99_999).grund).toBe("notschalter");
+      process.env.OLY_ARENA_NODE_TIER_PARALLEL = "an";
       expect(entscheide(1000).parallel).toBe(true);
       expect(entscheide(999)).toEqual({ parallel: false, grund: "ram_guard", freiMb: 999 });
-      process.env.OLY_ARENA_NODE_TIER_PARALLEL = "aus";
-      expect(entscheide(99_999).grund).toBe("notschalter");
     });
   });
 

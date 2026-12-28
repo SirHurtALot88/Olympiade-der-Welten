@@ -135,8 +135,8 @@ services:
       # parallel zu fahren (z.B. nach einem RAM-Upgrade). Siehe deploy/hetzner/.env.example.
       OLY_ARENA_TIER_PARALLEL: ${OLY_ARENA_TIER_PARALLEL:-0}
       OLY_ARENA_TIER_PARALLEL_MIN_FREE_MB: ${OLY_ARENA_TIER_PARALLEL_MIN_FREE_MB:-}
-      # Node-Rechner (28.12.): beide Ligen gleichzeitig ab Werk, eigener Schalter (die zwei Zeilen oben gelten nur fuer Chromium).
-      # Rueckweg: NODE_TIER_PARALLEL=aus (nacheinander), NODE_NICE=0 (ohne Vorrang fuer die Seiten), STARTLAUF=alt (TDM-Gefecht beim Laden).
+      # Node-Rechner (28.12.): beide Ligen gleichzeitig nur mit NODE_TIER_PARALLEL=an (ab Werk aus, auf 2 Kernen nicht schneller).
+      # NODE_NICE=0: dann ohne Nachrang hinter den Seiten. STARTLAUF=alt: TDM-Gefecht beim Laden wieder rechnen.
       OLY_ARENA_NODE_TIER_PARALLEL: ${OLY_ARENA_NODE_TIER_PARALLEL:-}
       OLY_ARENA_NODE_TIER_PARALLEL_MIN_FREE_MB: ${OLY_ARENA_NODE_TIER_PARALLEL_MIN_FREE_MB:-}
       OLY_ARENA_NODE_NICE: ${OLY_ARENA_NODE_NICE:-}

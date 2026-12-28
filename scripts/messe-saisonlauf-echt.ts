@@ -33,6 +33,7 @@ loadEnvConfig(process.cwd());
 // der Server laesst beides, wie es ist. Alter Weg: `OLY_ARENA_WARTEND_NODE=0 OLY_ARENA_TIER_PARALLEL=0` voranstellen.
 process.env.OLY_ARENA_WARTEND_NODE ??= "1";
 process.env.OLY_ARENA_TIER_PARALLEL ??= "1";
+process.env.OLY_ARENA_NODE_TIER_PARALLEL ??= "an";
 for (const a of uebernimmServerSchalter(process.env, ladeServerSchalter())) {
   console.warn(`ACHTUNG, anders als auf dem Server: ${a.name}=${a.lauf} (Server: ${a.server})`);
 }

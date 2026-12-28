@@ -677,13 +677,14 @@ export function resolveArenaTierParallelMindestFreiMb(): number {
 }
 
 /**
- * DER NODE-RECHNER HAT EINEN EIGENEN SCHALTER (28.12.): `OLY_ARENA_TIER_PARALLEL=0` steht auf dem Server, weil zwei Chromium-Prozesse je
- * ~800 MB kosten. Zwei Node-Rechen-Threads brauchen zusammen unter 400 MB (gemessen), deshalb rechnen sie ab Werk gleichzeitig, egal was
- * der Chromium-Schalter sagt. Rueckweg: `OLY_ARENA_NODE_TIER_PARALLEL=aus`.
+ * DER NODE-RECHNER HAT EINEN EIGENEN SCHALTER (28.12.), AB WERK AUS. Gemessen auf 2 Kernen (Klick bis Arena-Bild): beide Ligen gleichzeitig
+ * war bei Duell und Climbing nie schneller (Climbing 1 bis 4 s langsamer), weil die Rechen-Threads dem Server und dem Browser-Nachladen die
+ * Kerne wegnehmen. Fuer einen Server mit mehr Kernen: `OLY_ARENA_NODE_TIER_PARALLEL=an`. Der Chromium-Schalter `OLY_ARENA_TIER_PARALLEL`
+ * gilt hier nicht.
  */
 export function resolveArenaNodeTierParallelEnabled(): boolean {
   const raw = process.env.OLY_ARENA_NODE_TIER_PARALLEL?.trim().toLowerCase();
-  return raw !== "0" && raw !== "false" && raw !== "aus";
+  return raw === "an" || raw === "1" || raw === "true";
 }
 
 /** Standard 1000 MB frei beim Start: 500 MB sollen frei bleiben, bis zu ~400 MB brauchen die zwei Threads, der Rest ist Luft. `0` = ohne Pruefung. */
