@@ -24,6 +24,26 @@ Dynamik zeigt, dass sie ihn wirklich haben wollen.“
 - Rechnung `lib/ai/ki-markt-runde.ts`, Stand `lib/season/markt-runden-stand.ts`, Anzeige `lib/foundation/saison-woche/markt-runden.ts`
   (Runden, Gebots-Leiter) und `markt-feed.ts` (Feed, eigene Gebote).
 
+## Das Ausland bietet mit (28.12.)
+
+Chris: „die Regeln gelten für alle, auch im Ausland.“ Vorher kam in den drei Runden kein einziges Angebot von einem Auslandsklub.
+
+| Schritt | Auslandsklubs bieten | unsere KI-Klubs kaufen im Ausland |
+|---|---|---|
+| `auftakt` | nur bei Menschen (höchstens 3) | nein |
+| `runde1`, `runde2` | bei allen (höchstens 8) | ein Teil (`kaufAnteil`) |
+| `runde3` | nur bei KI-Klubs (höchstens 6) | ein Teil |
+
+- Dieselbe Welle wie zum Saisonwechsel (`erzeugeAuslandsAngebote` mit `AuslandsRunde`), dieselben Prüfungen: eigene Kasse, voller Kader, Gehalt, Spieler-Zustimmung,
+  Nachlegen nach Absage, Handschlag (wer vergeben ist, wird nicht umworben; zugesagtes Geld und Plätze sind gebunden).
+- Die Deckel je Team (Verkäufe, Angebote) zählen über alle Runden zusammen; kein Kader fällt unter das Minimum.
+- Rechenlast: je Schritt rechnet ein Viertel der Auslandsklubs mit Geld. Nach den Runden läuft der große Einkauf im Ausland wie bisher (`nachhol-runden.ts`).
+- Auf der Marktseite stehen Angebote aus dem Ausland neben denen der Liga (annehmen oder absagen).
+- **Weiter nicht im Ausland:** kein Gegenangebot bzw. Verhandlungstisch bei Angeboten der Auslandsklubs an uns, keine Leihe, kein Rückkaufrecht (so gewollt),
+  nichts unter „Zu haben“, keine Spieler-Reaktion beim Nachlegen.
+- Probe 28.12. (Kopie des Live-Stands, eine Marktwoche): Liga → Ausland 29 Angebote, 7 Wechsel (157 C, höchstens 1 je Klub); Ausland → Liga 2 Wechsel (25 C);
+  Geschäfte unter unseren Klubs 20 statt 21; je Klick 8 bis 11 s statt 5 bis 7 s im Messprozess.
+
 ## Geschäfte unter KI-Klubs (27.12.)
 
 - **Vor dem ersten Gebot fragt der Klub den Preis** (`lib/ai/kaeufer-tischpreis.ts`, dieselbe Rechnung wie die Antwort des Verkäufers) und

@@ -474,7 +474,7 @@ function baueAngebot(a: {
  * Saison schon angeboten hat (offen oder angenommen), zaehlt wie gekauft, damit er nichts doppelt sucht und nicht mehr verspricht, als er hat.
  * Schutz unserer Teams wie bei der Welle: Angebote und Verkaeufe je Team, Mindestkader, keine Verletzten; wer verkauft, entscheidet weiter der Verkaeufer.
  */
-function bedarfsAngebote(gameState: GameState, welle: readonly AuslandsAngebotRecord[], fenster: "wechsel" | undefined, deckel: AuslandsDeckel, ohneKlubs: ReadonlySet<string>): AuslandsAngebotRecord[] {
+function bedarfsAngebote(gameState: GameState, welle: readonly AuslandsAngebotRecord[], fenster: "wechsel" | undefined, deckel: AuslandsDeckel, ohneKlubs: ReadonlySet<string>, an?: AuslandsRunde["an"], hoechstens = Number.POSITIVE_INFINITY): AuslandsAngebotRecord[] {
   const welt = gameState.schattenWelt!;
   const regeln = auslandsBietRegeln(gameState);
   const mwVon = mwFunktion(gameState);
@@ -511,6 +511,8 @@ function bedarfsAngebote(gameState: GameState, welle: readonly AuslandsAngebotRe
   );
   const amWechsel = kaderAmWechselAktiv(gameState);
   const verfuegbar = (e: RosterEntry) =>
+    (!an || an === "alle" || (an === "menschen") === entscheidetMensch(gameState, e.teamId)) &&
+    !(an && handschlagFuer(gameState, e.playerId)) &&
     schutz.frei(e.teamId, e.playerId) &&
     !angefragt.has(e.playerId) &&
     (angeboteJeTeam.get(e.teamId) ?? 0) < regeln.angeboteJeTeam &&
@@ -537,7 +539,7 @@ function bedarfsAngebote(gameState: GameState, welle: readonly AuslandsAngebotRe
       const eintrag = eintragVon.get(spielerId);
       const spieler = spielerVon.get(spielerId);
       const stamm = stammVon.get(team.id);
-      if (!eintrag || !spieler || !stamm || !verfuegbar(eintrag)) return false;
+      if (neu.length >= hoechstens || !eintrag || !spieler || !stamm || !verfuegbar(eintrag)) return false;
       // Ein Jugendplatz ist kein Stammplatz: unsere besten sechs eines Teams holt sich keiner als Talent.
       if (bedarf.art === "talent" && schutz.istStamm(spielerId)) return false;
       const mw = marktwertFuer(gameState, spieler);
@@ -580,14 +582,38 @@ function bedarfsAngebote(gameState: GameState, welle: readonly AuslandsAngebotRe
 export type WellenErgebnis = { gameState: GameState; neu: AuslandsAngebotRecord[] };
 
 /**
+ * MARKTRUNDE (28.12., Chris: „die Regeln gelten für alle, auch im Ausland“; `lib/ai/ki-markt-runde.ts`): eine Welle je Runde statt nur am
+ * Saisonwechsel. `klubAnteil`: so viele der Auslandsklubs mit Geld rechnen in diesem Schritt (Rechenlast), `welleMax`: so viele Angebote
+ * entstehen höchstens. Die Deckel je Team zählen über alle Runden zusammen (Fenster "wechsel").
+ */
+export type AuslandsRunde = { schritt: string; an: "menschen" | "alle" | "ki"; welleMax: number; klubAnteil: number };
+
+/**
+ * HANDSCHLAG RESERVIERT: der Klub, wie er nach seinen noch nicht vollzogenen Geschäften dasteht (Geld, das noch nicht gezahlt ist, und
+ * Kaderplatz). `status`: welche Angebote gebunden sind.
+ */
+function mitReserviert(gameState: GameState, klub: SchattenTeam, status: ReadonlySet<string>, ohne?: string): SchattenTeam {
+  const gebunden = auslandsAngebote(gameState).filter((a) => a.kaeuferId === klub.id && a.id !== ohne && status.has(a.status) && !klub.spieler.some((v) => v.p === a.playerId));
+  if (gebunden.length === 0) return klub;
+  return {
+    ...klub,
+    kasse: runde(klub.kasse - gebunden.reduce((summe, a) => summe + Math.max(0, a.betrag - vorabOffen(gameState, "ausland", a.id)), 0)),
+    spieler: [...klub.spieler, ...gebunden.map((a) => ({ p: a.playerId, g: a.gehaltDort, e: a.vertragsEnde }))],
+  };
+}
+
+const ZUGESAGT: ReadonlySet<string> = new Set(["angenommen"]);
+const GEBUNDEN: ReadonlySet<string> = new Set(["offen", "angenommen"]);
+
+/**
  * Erzeugt die Welle dieses Spieltags (nur wenn eine faellig ist). Rein und deterministisch aus Spielstand und Saatwert. KI-Teams antworten
  * sofort; Menschen bekommen ein offenes Angebot.
  */
-export function erzeugeAuslandsAngebote(gameState: GameState, fenster?: "wechsel"): WellenErgebnis {
-  return mitLohnKlassen(gameState, () => erzeugeAuslandsAngeboteRoh(gameState, fenster));
+export function erzeugeAuslandsAngebote(gameState: GameState, fenster?: "wechsel", marktRunde?: AuslandsRunde): WellenErgebnis {
+  return mitLohnKlassen(gameState, () => erzeugeAuslandsAngeboteRoh(gameState, fenster, marktRunde));
 }
 
-function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): WellenErgebnis {
+function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel", marktRunde?: AuslandsRunde): WellenErgebnis {
   const keine: WellenErgebnis = { gameState, neu: [] };
   const welt = gameState.schattenWelt;
   if (!welt || !auslandsAngeboteWirken(gameState)) return keine;
@@ -606,7 +632,8 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
   let nurListe = false;
   if (fenster === "wechsel") {
     // Stempel `auslandMarkt`: eine Welle im Fenster zum Saisonwechsel.
-    if (!markt || !istWechselFensterOffen(gameState) || auslandsAngebote(gameState).some((a) => a.fenster === "wechsel")) return keine;
+    const schonGerechnet = auslandsAngebote(gameState).some((a) => (marktRunde ? a.marktRunde === marktRunde.schritt : a.fenster === "wechsel"));
+    if (!markt || !istWechselFensterOffen(gameState) || schonGerechnet) return keine;
   } else {
     if ((gameState.gamePhase ?? "season_active") !== "season_active") return keine;
     const mitte = mittelSpieltagNummer(gameState);
@@ -618,7 +645,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
   }
 
   const saison = parseSeasonNumber(gameState.season.id);
-  const marke = fenster === "wechsel" ? "w" : String(gebucht);
+  const marke = marktRunde ? marktRunde.schritt : fenster === "wechsel" ? "w" : String(gebucht);
   const rng = zufall(saatAus(`${gameState.season.id}:auslandsangebote:${marke}:${gameState.teams.length}`));
   const mwVon = mwFunktion(gameState);
   const stammVon = new Map(SCHATTEN_STAMM.map((s) => [s.id, s] as const));
@@ -645,6 +672,9 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
     const listen = spieler ? gelistet.get(spieler.id) : undefined;
     if (!spieler || (!listen && (nurListe || spielerMw < schwelle))) continue;
     if (hatAngebot.has(spieler.id) || vorvertragZugesagt(gameState, spieler.id) || istUnverkaeuflich(gameState, spieler.id) || istFrischVerlaengert(gameState, spieler.id)) continue;
+    if (marktRunde && marktRunde.an !== "alle" && (marktRunde.an === "menschen") !== entscheidetMensch(gameState, eintrag.teamId)) continue;
+    // Wer schon per Handschlag vergeben ist, wird nicht mehr umworben.
+    if (marktRunde && handschlagFuer(gameState, spieler.id)) continue;
     if (!listen && (deckel.angeboteJeTeam.get(eintrag.teamId) ?? 0) >= regeln.angeboteJeTeam) continue;
     if (!listen && (deckel.jeTeam.get(eintrag.teamId) ?? 0) >= regeln.verkaufJeTeam) continue;
     if (verkaufSperrtKader(gameState, eintrag.teamId, kaderGroesse.get(eintrag.teamId) ?? 0)) continue;
@@ -658,7 +688,11 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
 
   const fremd = fremdeWerte(mwVon);
   const plan = auslandsPlanEinnahmen(gameState);
-  const benutzteKlubs = new Set<string>();
+  // In der Marktrunde rechnet nur ein gezogener Teil der Klubs, die Geld haben (Rechenlast).
+  const ruhend = new Set(
+    marktRunde ? welt.teams.filter((t) => !(t.kasse > 0 && zufall(saatAus(`${gameState.season.id}:${marktRunde.schritt}:${t.id}`))() < marktRunde.klubAnteil)).map((t) => t.id) : [],
+  );
+  const benutzteKlubs = new Set<string>(ruhend);
   const neu: AuslandsAngebotRecord[] = [];
   const angeboteInWelle = new Map<string, number>();
   let aktuell = gameState;
@@ -731,7 +765,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
   for (const kandidat of kandidaten) {
     const listen = gelistet.get(kandidat.eintrag.playerId);
     // Gelistete zaehlen nicht gegen die Wellen-Grenze und die Grenze je Team (gewollter Verkauf).
-    if (!listen && neu.filter((a) => !a.verkaufsweg).length - vonClaude >= regeln.welleMax) break;
+    if (!listen && neu.filter((a) => !a.verkaufsweg).length - vonClaude >= (marktRunde?.welleMax ?? regeln.welleMax)) break;
     if (hatAngebot.has(kandidat.eintrag.playerId)) continue;
     if (!listen && (deckel.angeboteJeTeam.get(kandidat.eintrag.teamId) ?? 0) + (angeboteInWelle.get(kandidat.eintrag.teamId) ?? 0) >= regeln.angeboteJeTeam) continue;
     const spieler = spielerVon.get(kandidat.eintrag.playerId)!;
@@ -743,8 +777,9 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
     const ausnahme = markt ? wechselAusnahmeAusSpielstand(gameState, { playerId: spieler.id, teamId: kandidat.eintrag.teamId, gehaltJetzt: kandidat.eintrag.salary, mw: kandidat.mw, gebuchteSpieltage: gebucht }) : null;
     // Das Gebot enthaelt seine normale Gehaltsforderung (wie bei uns) mal Lohnfaktor des Landes, nicht die billigere Auslandsformel.
     const forderung = markt ? normaleGehaltsForderung(gameState, spieler) : 0;
-    for (const welt1 of welt.teams) {
-      if (benutzteKlubs.has(welt1.id)) continue;
+    for (const klubRoh of welt.teams) {
+      if (benutzteKlubs.has(klubRoh.id)) continue;
+      const welt1 = marktRunde ? mitReserviert(gameState, klubRoh, GEBUNDEN) : klubRoh;
       const stamm = stammVon.get(welt1.id);
       if (!stamm) continue;
       // Was DIESER Klub ueber den Spieler weiss (`fremde-werte.ts`).
@@ -816,7 +851,12 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel"): 
   }
   if (neu.length === 0) return aktuell === gameState ? keine : { gameState: aktuell, neu: [] };
   // KAUF_BEDARF: an den taeglichen Listen-Spieltagen keine Bedarfsrunde; von Claude gefuehrte Klubs bieten nur ihre eigene Liste.
-  if (kaufBedarfAktivFuer(gameState) && markt && !nurListe) neu.push(...bedarfsAngebote(gameState, neu, fenster, deckel, new Set(welt.teams.filter((t) => haken?.auslandBietet?.(t.id) !== undefined).map((t) => t.id))));
+  const platzInRunde = marktRunde ? Math.max(0, marktRunde.welleMax - neu.filter((a) => !a.verkaufsweg).length) : Number.POSITIVE_INFINITY;
+  if (kaufBedarfAktivFuer(gameState) && markt && !nurListe && platzInRunde > 0) {
+    const ohne = new Set([...ruhend, ...welt.teams.filter((t) => haken?.auslandBietet?.(t.id) !== undefined).map((t) => t.id)]);
+    neu.push(...bedarfsAngebote(gameState, neu, fenster, deckel, ohne, marktRunde?.an, platzInRunde));
+  }
+  if (marktRunde) neu.forEach((a, i) => (neu[i] = { ...a, marktRunde: marktRunde.schritt }));
   // Die Liste kennt nur die laufende Saison: vorher den Kaeufer in die Historie schreiben, sonst hiesse der alte Verkauf wieder „Freier Markt“.
   aktuell = mitZielKlubInHistorie(aktuell);
   aktuell = mitListe(aktuell, [...(aktuell.seasonState.auslandsAngebotListe ?? []).filter((a) => a.seasonId === gameState.season.id), ...neu]);
@@ -900,7 +940,9 @@ export function pruefeKaeuferJetzt(gameState: GameState, angebot: AuslandsAngebo
 }
 
 function pruefeKaeuferJetztRoh(gameState: GameState, angebot: AuslandsAngebotRecord) {
-  const team = gameState.schattenWelt?.teams.find((t) => t.id === angebot.kaeuferId);
+  const roh = gameState.schattenWelt?.teams.find((t) => t.id === angebot.kaeuferId);
+  // Aus einer Marktrunde: was der Klub schon anderen zugesagt hat, steht ihm nicht noch einmal zur Verfügung.
+  const team = roh && angebot.marktRunde ? mitReserviert(gameState, roh, ZUGESAGT, angebot.id) : roh;
   const stamm = SCHATTEN_STAMM.find((s) => s.id === angebot.kaeuferId);
   const mwVon = mwFunktion(gameState);
   if (!team || !stamm) return { ok: false as const, grund: "kasse" as const };

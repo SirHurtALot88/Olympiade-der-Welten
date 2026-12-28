@@ -11,12 +11,12 @@ import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import type { PersistenceService } from "@/lib/persistence/types";
 
-export function fuehreAuslandsKaufRunde(input: { saveId: string; persistence: PersistenceService }): ReturnType<typeof fuehreAngeboteAus> {
+export function fuehreAuslandsKaufRunde(input: { saveId: string; persistence: PersistenceService; teamIds?: readonly string[] }): ReturnType<typeof fuehreAngeboteAus> {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
   const gs = save.gameState;
   if (!kiKauftImAusland(gs) || !kaeuferGebotAktiv(gs) || !(istMittelFensterOffen(gs) || istWechselFensterOffen(gs))) return [];
-  const neu = aktualisiereKaeuferGebote(gs, input.saveId, true);
+  const neu = aktualisiereKaeuferGebote(gs, input.saveId, true, input.teamIds);
   if (neu === gs || (neu.seasonState.kiGebote?.gebote.length ?? 0) === 0) return [];
   input.persistence.saveSingleplayerState(input.saveId, neu, { status: save.status });
   legeKiAngeboteImAbschluss(input);

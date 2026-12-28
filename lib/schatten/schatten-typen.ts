@@ -196,6 +196,8 @@ export type AuslandsAngebotRecord = {
   bedarfKern?: "pow" | "spe" | "men" | "soc";
   /** Stempel `auslandMarkt`: Angebot aus dem Fenster zum Saisonwechsel (eigene Zählung je Fenster). */
   fenster?: "wechsel";
+  /** Aus welchem Schritt der Marktwoche (`lib/ai/ki-markt-runde.ts`) das Angebot kommt. */
+  marktRunde?: string;
   gehaltJetzt: number;
   /** Letzte Saison des angebotenen Vertrags (Saisonnummer). */
   vertragsEnde: number;

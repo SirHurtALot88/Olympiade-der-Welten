@@ -10,6 +10,7 @@
  * Marktwoche entstehen nur Gebote an Menschen, nach dem Deadline Day nur noch Geschäfte unter KI-Klubs.
  */
 import { aktualisiereKaeuferGebote, kaeuferGebotAktiv } from "@/lib/ai/kaeufer-gebot";
+import { fuehreAuslandsKaufRunde } from "@/lib/ai/ki-ausland-runde";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
 import type { GameState, KiGebot } from "@/lib/data/olyDataTypes";
@@ -22,6 +23,7 @@ import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-so
 import { mitVollzugsTakt } from "@/lib/market/vollzugs-takt";
 import { imNachholFenster } from "@/lib/market/transfer-wechsel-fenster";
 import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { auslandsAngeboteWirken, erzeugeAuslandsAngebote, vollziehAngenommene } from "@/lib/schatten/auslands-angebote";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { marktRundeVon, marktRundenAktiv } from "@/lib/season/markt-runden-stand";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
@@ -33,13 +35,16 @@ export type KiMarktSchritt = "abend" | "abschiede" | "auftakt" | "runde1" | "run
  * übliche Eröffnung hinausgeht (0 = wie sonst, 1 = gleich sein Höchstes), wie viele KI-Wechsel dieser Klick bucht (`vollzuege`,
  * nur wegen der Rechenzeit: der Rest geht im nächsten Schritt durch; `null` = alle).
  */
-export const MARKT_SCHRITT: Record<KiMarktSchritt, { anteil: number; an: "menschen" | "alle" | "ki"; naeher: number; nachfassen: boolean; vollzuege: number | null }> = {
+export const MARKT_SCHRITT: Record<
+  KiMarktSchritt,
+  { anteil: number; an: "menschen" | "alle" | "ki"; naeher: number; nachfassen: boolean; vollzuege: number | null; ausland?: { klubAnteil: number; welleMax: number; kaufAnteil: number } }
+> = {
   abend: { anteil: 0.25, an: "alle", naeher: 0, nachfassen: false, vollzuege: 5 },
   abschiede: { anteil: 0.25, an: "alle", naeher: 0, nachfassen: false, vollzuege: 5 },
-  auftakt: { anteil: 0.65, an: "menschen", naeher: 0, nachfassen: true, vollzuege: 4 },
-  runde1: { anteil: 0.35, an: "alle", naeher: 0, nachfassen: true, vollzuege: 4 },
-  runde2: { anteil: 0.35, an: "alle", naeher: 0.5, nachfassen: true, vollzuege: 6 },
-  runde3: { anteil: 0.3, an: "ki", naeher: 0.5, nachfassen: false, vollzuege: null },
+  auftakt: { anteil: 0.65, an: "menschen", naeher: 0, nachfassen: true, vollzuege: 4, ausland: { klubAnteil: 0.25, welleMax: 3, kaufAnteil: 0 } },
+  runde1: { anteil: 0.35, an: "alle", naeher: 0, nachfassen: true, vollzuege: 4, ausland: { klubAnteil: 0.25, welleMax: 8, kaufAnteil: 0.12 } },
+  runde2: { anteil: 0.35, an: "alle", naeher: 0.5, nachfassen: true, vollzuege: 6, ausland: { klubAnteil: 0.25, welleMax: 8, kaufAnteil: 0.12 } },
+  runde3: { anteil: 0.3, an: "ki", naeher: 0.5, nachfassen: false, vollzuege: null, ausland: { klubAnteil: 0.25, welleMax: 6, kaufAnteil: 0.12 } },
 };
 
 /** Ein Geschäft, das in diesem Schritt zustande kam (öffentlich wie die Transferhistorie). */
@@ -55,10 +60,10 @@ export function schrittErledigt(gameState: GameState, schritt: KiMarktSchritt): 
   return stand?.seasonId === gameState.season.id && stand.erledigt.includes(schritt);
 }
 
-function bietende(gameState: GameState, saveId: string, schritt: KiMarktSchritt): string[] {
+function bietende(gameState: GameState, saveId: string, schritt: KiMarktSchritt, anteil = MARKT_SCHRITT[schritt].anteil): string[] {
   return gameState.teams
     .map((team) => team.teamId)
-    .filter((teamId) => istKiTeam(gameState, teamId) && (seededFormJitter(`markt-runde|${saveId}|${gameState.season.id}|${schritt}|${teamId}`, 1) + 1) / 2 < MARKT_SCHRITT[schritt].anteil)
+    .filter((teamId) => istKiTeam(gameState, teamId) && (seededFormJitter(`markt-runde|${saveId}|${gameState.season.id}|${schritt}|${teamId}`, 1) + 1) / 2 < anteil)
     .sort();
 }
 
@@ -100,10 +105,14 @@ function merkeSchritt(gameState: GameState, schritt: KiMarktSchritt, wechsel: Ki
 /** Die Wechsel, die in diesem Schritt durchgingen, auf welchem Weg auch immer (auch beim Nachlegen), das teuerste zuerst. */
 function geschaefte(vorher: GameState, nachher: GameState): KiMarktWechsel[] {
   const schonDurch = new Set((vorher.seasonState.angebote ?? []).filter((angebot) => angebot.status === "ausgefuehrt").map((angebot) => angebot.id));
-  return (nachher.seasonState.angebote ?? [])
+  const liga = (nachher.seasonState.angebote ?? [])
     .filter((angebot) => angebot.status === "ausgefuehrt" && !schonDurch.has(angebot.id))
-    .map((angebot) => ({ playerId: angebot.playerId, vonTeamId: angebot.verkaeuferTeamId, zuTeamId: angebot.kaeuferTeamId, betrag: angebot.preis ?? angebot.betrag }))
-    .sort((a, b) => b.betrag - a.betrag);
+    .map((angebot) => ({ playerId: angebot.playerId, vonTeamId: angebot.verkaeuferTeamId, zuTeamId: angebot.kaeuferTeamId, betrag: angebot.preis ?? angebot.betrag }));
+  const schonWeg = new Set((vorher.seasonState.auslandsAngebotListe ?? []).filter((a) => a.status === "vollzogen").map((a) => a.id));
+  const ausland = (nachher.seasonState.auslandsAngebotListe ?? [])
+    .filter((a) => a.status === "vollzogen" && !schonWeg.has(a.id))
+    .map((a) => ({ playerId: a.playerId, vonTeamId: a.teamId, zuTeamId: a.kaeuferId, betrag: a.betrag }));
+  return [...liga, ...ausland].sort((a, b) => b.betrag - a.betrag);
 }
 
 /** Angebote mit einem Menschen, die in diesem Schritt geplatzt sind („Seit der letzten Runde“ nennt sie mit Grund). */
@@ -112,6 +121,33 @@ function geplatzte(vorher: GameState, nachher: GameState): string[] {
   return (nachher.seasonState.angebote ?? [])
     .filter((a) => a.status === "gescheitert" && !schon.has(a.id) && (!kiAntwortetFuer(nachher, a.kaeuferTeamId) || !kiAntwortetFuer(nachher, a.verkaeuferTeamId)))
     .map((a) => a.id);
+}
+
+/**
+ * Das Ausland in einem Schritt der Marktwoche (nicht in den Saisonende-Wochen: dort läuft die Welle zum Saisonwechsel schon). Erst kaufen
+ * unsere KI-Klubs bei den Auslandsklubs (nicht beim Auftakt, der gehört den Menschen), dann bieten die Auslandsklubs bei uns.
+ */
+function marktImAusland(input: { saveId: string; persistence: PersistenceService; schritt: KiMarktSchritt }): void {
+  const { saveId, persistence, schritt } = input;
+  const regel = MARKT_SCHRITT[schritt];
+  if (!regel.ausland) return;
+  const save = persistence.getSaveById(saveId)!;
+  if (regel.ausland.kaufAnteil > 0) {
+    // Nur ein Teil der Klubs schaut je Runde ins Ausland (Rechenlast); den großen Einkauf dort gibt es wie bisher danach.
+    const teamIds = bietende(save.gameState, saveId, schritt, regel.ausland.kaufAnteil);
+    if (teamIds.length > 0) {
+      fuehreAuslandsKaufRunde({ saveId, persistence, teamIds });
+      // Die Gebote des Fensters (`kiGebote`) bleiben, wie sie waren.
+      const danach = persistence.getSaveById(saveId)!;
+      const seasonState = { ...danach.gameState.seasonState, kiGebote: save.gameState.seasonState.kiGebote };
+      persistence.saveSingleplayerState(saveId, { ...danach.gameState, seasonState }, { status: danach.status });
+    }
+  }
+  const stand = persistence.getSaveById(saveId)!;
+  if (!auslandsAngeboteWirken(stand.gameState)) return;
+  const welle = erzeugeAuslandsAngebote(stand.gameState, "wechsel", { schritt, an: regel.an, ...regel.ausland });
+  if (welle.gameState !== stand.gameState) persistence.saveSingleplayerState(saveId, welle.gameState, { status: stand.status });
+  vollziehAngenommene({ saveId, persistence });
 }
 
 /**
@@ -132,6 +168,8 @@ export function kiMarktRunde(input: { saveId: string; persistence: PersistenceSe
       const mitGeboten = kiMarktGebote(save.gameState, saveId, schritt);
       if (mitGeboten !== save.gameState) persistence.saveSingleplayerState(saveId, mitGeboten, { status: save.status });
       fuehreAngeboteAus({ saveId, persistence, abschluss: false, kiAntworten: true });
+      // AUSLAND (Chris 28.12.: „die Regeln gelten für alle“): unsere KI-Klubs kaufen dort, die Auslandsklubs bieten hier.
+      marktImAusland({ saveId, persistence, schritt });
     };
     vertrauenErstAmEnde(() => mitVollzugsTakt(MARKT_SCHRITT[schritt].vollzuege, rechne));
     const danach = persistence.getSaveById(saveId)!;

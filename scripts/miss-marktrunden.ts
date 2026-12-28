@@ -26,6 +26,8 @@ async function main() {
   const vorhanden = new Set((start.seasonState.angebote ?? []).map((a) => a.id));
   const kiKi = (a: AngebotVorgangRecord) => istKiTeam(start, a.kaeuferTeamId) && istKiTeam(start, a.verkaeuferTeamId);
   const gesamt = { geschaefte: 0, summe: 0 };
+  const auslandVorher = new Set((start.seasonState.auslandsAngebotListe ?? []).map((a) => a.id));
+  const unsere = new Set(start.teams.map((t) => t.teamId));
 
   for (const schritt of SCHRITTE) {
     // Die Marktwoche liegt im echten Spiel schon in der neuen Saison (Spieltag 1 offen): dann bieten alle Klubs, nicht nur die, die am Saisonende kaufen.
@@ -52,7 +54,10 @@ async function main() {
     const ki = wechsel.filter((w) => istKiTeam(start, w.vonTeamId) && istKiTeam(start, w.zuTeamId));
     gesamt.geschaefte += ki.length;
     gesamt.summe += ki.reduce((s, w) => s + w.betrag, 0);
-    console.log(`${schritt.padEnd(9)} neue Angebote KI→KI ${neu}, an Menschen ${anMensch} · Geschäfte KI→KI ${ki.length} (${r1(ki.reduce((s, w) => s + w.betrag, 0))} C) · ${dauer.toFixed(1)} s`);
+    const aus = (stand.seasonState.auslandsAngebotListe ?? []).filter((a) => !auslandVorher.has(a.id));
+    for (const a of aus) auslandVorher.add(a.id);
+    const ausAnMensch = aus.filter((a) => !istKiTeam(start, a.teamId)).length;
+    console.log(`${schritt.padEnd(9)} neue Angebote KI→KI ${neu}, an Menschen ${anMensch} · Geschäfte KI→KI ${ki.length} (${r1(ki.reduce((s, w) => s + w.betrag, 0))} C) · Ausland bietet ${aus.length} (an Menschen ${ausAnMensch}) · ${dauer.toFixed(1)} s`);
   }
 
   const ende = persistence.getSaveById(saveId)!.gameState;
@@ -70,6 +75,16 @@ async function main() {
   console.log(`\nAus Angeboten, die schon vor dem Fenster lagen, zusätzlich durchgegangen: ${altDurch}`);
   console.log(`Versuche KI→KI: ${versuche.length} · Geschäfte: ${gesamt.geschaefte} (${kaeufer.size} Käufer) · Summe ${r1(gesamt.summe)} C`);
   console.log(`Ausgang: ${[...gruende].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(" · ")}`);
+  const startListe = new Set((start.seasonState.auslandsAngebotListe ?? []).map((a) => a.id));
+  const hin = (ende.seasonState.auslandsAngebotListe ?? []).filter((a) => !startListe.has(a.id));
+  const verkauft = hin.filter((a) => a.status === "vollzogen");
+  const zurueck = (ende.seasonState.angebote ?? []).filter((a) => !vorhanden.has(a.id) && a.status === "ausgefuehrt" && !unsere.has(a.verkaeuferTeamId));
+  const summe = (w: number[]) => r1(w.reduce((s, x) => s + x, 0));
+  const jeTeam = new Map<string, number>();
+  for (const a of verkauft) jeTeam.set(a.teamId, (jeTeam.get(a.teamId) ?? 0) + 1);
+  console.log(`Liga → Ausland: ${hin.length} Angebote, ${verkauft.length} Wechsel, ${summe(verkauft.map((a) => a.betrag))} C (höchstens ${Math.max(0, ...jeTeam.values())} je Klub)`);
+  console.log(`Ausland → Liga: ${zurueck.length} Wechsel, ${summe(zurueck.map((a) => a.preis ?? a.betrag))} C`);
+  console.log(`Unsere Kader zusammen: ${start.rosters.length} → ${ende.rosters.length} · Kassen ${summe(start.teams.map((t) => t.cash))} → ${summe(ende.teams.map((t) => t.cash))} C`);
   console.log(`Kleinster Kader: ${kleinster.n} (${kleinster.id}) · tiefste Kasse ${r1(tiefste.kasse)} (${tiefste.id}) · Klubs im Minus: ${kader.filter((k) => k.kasse < 0).length}`);
 }
 
