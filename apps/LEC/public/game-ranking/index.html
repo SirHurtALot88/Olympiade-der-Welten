@@ -1034,11 +1034,11 @@ async function bibRSpeichern(){const v=(($('#ramSteam')||{}).value||'').trim();i
 const CW_SYN={schleichen:['stealth'],horror:['horror'],rundenkampf:['turn-based','turn based'],rundenbasiert:['turn-based','turn based'],pixel:['pixel graphics','pixel'],retro:['retro'],pvp:['pvp'],
   hüpfen:['platformer','precision platformer'],klettern:['platformer','climbing'],rätsel:['puzzle'],fahren:['driving','racing'],autofahren:['driving','racing'],basisbau:['base building'],survival:['survival'],
   nahkampf:['melee','hack and slash'],fernkampf:['shooter','third-person shooter'],koop:['co-op','online co-op'],story:['story rich'],entscheidungen:['choices matter'],looter:['looter shooter','loot'],
-  zombies:['zombies'],roguelike:['roguelike','roguelite'],auto:['auto battler'],autobattler:['auto battler'],metroidvania:['metroidvania'],rhythmus:['rhythm'],sandbox:['sandbox','open world']};
+  zombies:['zombies'],roguelike:['roguelike','roguelite'],auto:['auto battler'],autobattler:['auto battler'],metroidvania:['metroidvania'],rhythmus:['rhythm'],sandbox:['sandbox','open world'],skills:['rpg','action rpg'],klassen:['class-based','character customization'],loot:['loot','looter shooter'],bosse:['boss'],bosskämpfe:['boss'],controller:['controller'],crafting:['crafting'],stealth:['stealth'],parkour:['platformer'],tower:['tower defense'],multiplayer:['multiplayer'],koop:['co-op','online co-op'],grind:['grinding'],grinden:['grinding'],text:['text-based','visual novel'],zombie:['zombies']};
 const cwNorm=t=>String(t||'').toLowerCase().trim();
-const cwHay=o=>(tagsVon(o).join(' | ')+' | '+(o.genre&&CFG.genres[o.genre]?CFG.genres[o.genre].name:'')+' | '+((o.merkmale||[]).join(' | '))).toLowerCase();
+const cwHay=o=>(tagsVon(o).join(' | ')+' | '+(o.genre&&CFG.genres[o.genre]?CFG.genres[o.genre].name:'')+' | '+((o.merkmale||[]).join(' | '))+' | '+(o.fc&&o.fc.kurz||'')).toLowerCase();
 function cwTreffer(hay,e){
-  return (e.tags||[]).map(cwNorm).filter(t=>t&&(hay.includes(t)||(CW_SYN[t]||[]).some(x=>hay.includes(x))));}
+  return (e.tags||[]).map(cwNorm).filter(t=>t.length>=4&&(hay.includes(t)||(CW_SYN[t]||[]).some(x=>hay.includes(x))));}
 function chatFit(o,wer){const E=Array.isArray(state.chatWissen)?state.chatWissen:[];const plus=[],minus=[];let d=0,tags=0;if(!E.length)return {d:0,plus,minus};
   const appid=o.steam&&o.steam.appid?Number(o.steam.appid):(o.fc?o.fc.appid:null),name=cwNorm(o.name);let hay=null;
   for(const e of E){if(e.wer!==wer&&e.wer!=='beide')continue;
@@ -1050,12 +1050,20 @@ function chatFit(o,wer){const E=Array.isArray(state.chatWissen)?state.chatWissen
 /* Chat-Wissen (Chris 27.12.2026): Aussagen aus dem Projektchat mit Begründung, von Claude über den Link geschrieben. Chris und Ramona getrennt. */
 const CW_URTEIL={mag:['Mag','var(--green)'],stoert:['Stört','var(--red)'],gemischt:['Gemischt','var(--gold)'],offen:['Offen','var(--muted)']};
 const CW_WER={chris:'Chris',ramona:'Ramona',beide:'Chris und Ramona'};
+function cwWirkung(e){/* Wirkt der Eintrag im Score? Zählt live, bei wie vielen Spielen aus Forecast und Liste seine Tags treffen. */
+  const pool=cwPool();const eigen=e.appid||e.art==='spiel'&&e.name;
+  if(eigen){const n=cwNorm(e.name),a=Number(e.appid)||null;const hit=pool.some(x=>(a&&x.appid===a)||(n&&x.name===n));return hit?['green','wirkt direkt auf dieses Spiel']:['muted','das Spiel ist gerade nicht in Forecast oder Liste, wirkt sobald es auftaucht'];}
+  const tags=(e.tags||[]).map(cwNorm).filter(t=>t.length>=4);if(!tags.length)return ['muted','nur Notiz für Claude und den Nachtlauf, kein Tag, wirkt nicht im Score'];
+  const teile=tags.map(t=>{const syn=CW_SYN[t]||[];const n=pool.filter(x=>x.hay.includes(t)||syn.some(y=>x.hay.includes(y))).length;return `${t}: ${n}`;});const alle=teile.every(x=>/: 0$/.test(x));
+  return [alle?'red':'green',(alle?'läuft ins Leere, kein Spiel mit diesem Tag ('+teile.join(', ')+')':'wirkt bei Spielen: '+teile.join(', '))];}
+let cwPoolCache=null;function cwPool(){const k=(state.fcObjs||[]).length+':'+D.spiele.length;if(cwPoolCache&&cwPoolCache.k===k)return cwPoolCache.l;
+  const l=[...(state.fcObjs||[]),...aktiv()].map(o=>({appid:Number((o.fc&&o.fc.appid)||(o.steam&&o.steam.appid))||null,name:cwNorm(o.name),hay:cwHay(o)}));cwPoolCache={k,l};return l;}
 function chatWissenKarte(){const E=Array.isArray(state.chatWissen)?state.chatWissen:[];if(!E.length)return '';
-  const zeile=e=>{const u=CW_URTEIL[e.urteil]||CW_URTEIL.offen;
-    return `<div class="ins"><div><span class="tag" style="border-color:${u[1]};color:${u[1]}">${u[0]}</span></div><div>${e.name?`<b>${esc(e.name)}</b>: `:''}${esc(e.text)}<div class="small">${esc([CW_WER[e.wer]||'',(e.tags||[]).join(', '),e.datum].filter(Boolean).join(' · '))}</div></div></div>`;};
+  const zeile=e=>{const u=CW_URTEIL[e.urteil]||CW_URTEIL.offen;const w=(e.urteil==='mag'||e.urteil==='stoert')?cwWirkung(e):['muted','Urteil offen oder gemischt, zählt nicht im Score'];
+    return `<div class="ins"><div><span class="tag" style="border-color:${u[1]};color:${u[1]}">${u[0]}</span></div><div>${e.name?`<b>${esc(e.name)}</b>: `:''}${esc(e.text)}<div class="small">${esc([CW_WER[e.wer]||'',(e.tags||[]).join(', '),e.datum].filter(Boolean).join(' · '))}</div><div class="small" style="color:${w[0]==='muted'?'var(--muted)':'var('+'--'+w[0]+')'}">${esc(w[1])}</div></div></div>`;};
   const teil=(t,arr)=>arr.length?`<h3 class="mt">${t} (${arr.length})</h3>${arr.map(zeile).join('')}`:'';
   const ch=E.filter(e=>e.wer!=='ramona'),ra=E.filter(e=>e.wer==='ramona');
-  return `<div class="card mt"><h2>Aus deinen Chats</h2><p class="sub">Was du Claude im Projektchat über Spiele und deinen Geschmack gesagt hast, mit Begründung. Claude liest das für Empfehlungen, dein Profil oben ändert sich dadurch nicht.</p>
+  return `<div class="card mt"><h2>Aus deinen Chats</h2><p class="sub">Was du Claude im Projektchat über Spiele und deinen Geschmack gesagt hast, mit Begründung. Das zählt sofort beim Öffnen mit: Einträge zu einem Spiel wirken stark, Tags aus „mag“ und „stört“ schwach (höchstens ±12) in „Passt zu Chris“ und im Koop-Wert, Ramonas nur in ihrem Koop-Wert. Unter jedem Eintrag steht, ob er bei deinen Spielen wirklich trifft. Dein Profil oben bleibt unverändert, der Nachtlauf liest die Einträge ebenfalls.</p>
     <div class="grid g2">${'<div>'+teil('Geschmack',ch.filter(e=>e.art==='geschmack'))+teil('Spiele ohne Eintrag in der Liste',ch.filter(e=>e.art==='spiel'))+'</div>'}<div>${teil('Ramona',ra)}</div></div></div>`;}
 function renderProfil(){compute();const P=D.profil,done=aktiv().filter(g=>!prov(g));const base=CFG.profilStart;
   const b0=k=>([...base.vorlieben,...base.dealbreaker].find(x=>x.k===k)||{gewicht:0}).gewicht;
