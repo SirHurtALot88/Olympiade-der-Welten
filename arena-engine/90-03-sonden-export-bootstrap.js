@@ -861,6 +861,7 @@
     // HOCKEY: Sonden und Messhebel stehen in 32-01-hockey-shootout (`sondenHockey()`, Phase 2 Schritt 3, 06.12.).
     ...sondenHockey(),
     ...sondenHockeyDs(),
+    ...sondenBasketballDs(),
     // FRUST IM EIGENEN TEAM (20-09): Messhebel (null = wie der Stempel) und was im zuletzt gebauten Spiel ausgebrochen ist.
     frustErzwingen:(an)=>{ DSF_EXPLIZIT=an==null?null:!!an; },
     frustStand:()=>dsFrustStand(),

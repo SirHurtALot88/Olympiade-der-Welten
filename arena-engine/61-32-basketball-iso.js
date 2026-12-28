@@ -272,6 +272,8 @@
     return null;
   }
   function bbIsoPose(u){
+    const P=bbDsPose(u);
+    if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35),ds:P}:P.pose==="angriff"&&P.zu?{angriff:P.zu,ds:P}:{ds:P};
     const l=bbIsoLage();
     if(!l||!l.b)return null;
     if(u===l.a)return {angriff:l.b};
@@ -376,6 +378,103 @@
     }};
   }
 
+  // ---- Streit im Bild (34-05, nur Anzeige): Posen, Tafel, Kamera, Korb waehrend eines Duells. Bauform wie Hockey (61-32-hockey). --------
+  const BB_DS_NACH=new WeakMap();   // Nachbild des Duells -> Uhr beim ersten Bild (fuer den letzten Schlag)
+  let BB_DS_KARTEN=null;
+  const bbDsBild=()=>bbDsLaeuft()&&!done&&!BD?bbDs.d:null;
+  function bbDsSeit(n,d){ let t=BB_DS_NACH.get(n); if(t==null){ t=d.t; BB_DS_NACH.set(n,t); } return d.t-t; }
+  function bbDsPose(u){
+    const d=bbDsBild(); if(!d)return null;
+    const n=d.nachbild;
+    if(n&&d.t<n.bis&&(u===n.a||u===n.b)){
+      const t=bbDsSeit(n,d), gegner=u===n.a?n.b:n.a;
+      if(u===n.sieger)return {pose:t<0.55?"angriff":"steh", prog:Math.min(0.999,t/0.55), seit:t, zu:gegner, vor:t<0.55?0.3*Math.sin(Math.PI*t/0.55):0};
+      if(t<0.3)return {pose:"treffer", prog:t/0.8, seit:t, zu:gegner, vor:0};
+      return {pose:"tod", seit:t-0.3, zu:gegner, vor:-0.25};
+    }
+    const P=dsPose(d,u);
+    return P&&(P.zu||P.geste||P.pose==="tod")&&P.pose!=="walk"?P:null;
+  }
+  const bbDsDuellPaar=()=>{ const d=bbDsBild(); if(!d)return null; const s=dsGross(d); if(s)return [s.a,s.b]; const n=d.nachbild; return n&&d.t<n.bis?[n.a,n.b]:null; };
+  // KORB WAEHREND DES STREITS: die Rechnung laeuft weiter. Gut eine Sekunde gehoert das Bild dem Korb, dann wieder den Streitenden.
+  function bbDsKorbSchnitt(){
+    const d=bbDsBild(); if(!d||!(dsGross(d)||dsZoff(d)||d.szenen.length||d.helfer.length||(d.nachbild&&d.t<d.nachbild.bis)||dsGesteJetzt(d)))return null;
+    const e=bkFx.length?bkFx[bkFx.length-1]:null;
+    return e&&e.art==="treffer"&&bkAnzeigeUhr>=e.t0&&bkAnzeigeUhr-e.t0<1.2?e:null;
+  }
+  function bbDsFokus(){
+    const d=bbDsBild(); if(!d||bbDsKorbSchnitt())return null;
+    const paar=bbDsDuellPaar(); if(paar)return {duell:true, teil:paar};
+    const z=dsZoff(d); if(z)return {duell:false, streit:true, teil:[z.a,z.b]};
+    const g=dsGesteJetzt(d); if(g)return {duell:false, streit:true, geste:true, teil:[g.u]};
+    const s=d.szenen.find(x=>x.art!=="hilfe");
+    if(s)return {duell:false, teil:s.schuetzt?[s.a,s.b,s.schuetzt]:[s.a,s.b]};
+    const h=d.helfer[0]; return h?{duell:false, teil:[h.u,h.opfer,h.gegen]}:null;
+  }
+  const bbDsBlass=(u)=>{ const f=bbDsFokus(); return !!f&&!f.teil.includes(u)&&(f.streit?0.2:true); };
+  const bbDsBleibtStehen=(u)=>{ const f=bbDsFokus(); return !!f&&f.teil.includes(u); };
+  const bbDsZoom=()=>{ const f=bbDsFokus(); return !f?1:f.duell?1.6:f.streit?1.9:1.3; };
+  const bbDsPlatz=()=>bbDsFokus()?1.6:1;
+  const bbDsPaarAbstand=()=>{ const f=bbDsFokus(); return !f?46:f.duell||f.streit?78:60; };
+  const bbDsTempo=()=>bbDsFokus()||bbDsKorbSchnitt()?7:0;
+  const bbDsBlickFest=(u)=>{ const P=bbDsPose(u); return P&&P.zu?P.zu:null; };
+  // Die Figur selbst: Schlag- oder Treffer-Bilder. Wer mit Bogen oder Zauber kaempft, rempelt (seine Angriffs-Bilder schiessen).
+  function bbDsFigur(kr,u,px,py,zeichnen){
+    const P=bbDsPose(u);
+    if(!P){ zeichnen(); return; }
+    const alt={art:u.vizArt, prog:u.vizArtProg, down:u.down};
+    let art=P.pose==="angriff"||P.pose==="treffer"?P.pose:null, prog=P.prog!=null?P.prog:Math.min(0.999,(P.seit||0)/0.6), hub=0, vor=P.vor||0;
+    if(art==="angriff"&&isiDsRempler(u)){ art=null; hub=5*Math.sin(Math.PI*Math.min(1,prog)); vor+=0.2*Math.sin(Math.PI*Math.min(1,prog)); }
+    ctx.save();
+    if(P.zu&&(vor||P.zittern)){
+      const q=feldIsoBildPunkte.find(o=>o.u===u), z=feldIsoBildPunkte.find(o=>o.u===P.zu);
+      if(q&&z){ const l=Math.hypot(z.px-q.px,z.py-q.py)||1, weit=vor*kr.T*kr.mx; ctx.translate((z.px-q.px)/l*weit+Math.sin(bbDs.d.t*46)*(P.zittern||0),(z.py-q.py)/l*weit); }
+    }
+    if(hub)ctx.translate(0,-hub);
+    if(art){ u.vizArt=art; u.vizArtProg=Math.max(0,Math.min(0.999,prog)); }
+    u.down=false;
+    try{ zeichnen(); }
+    finally{ ctx.restore(); u.down=alt.down; if(alt.art===undefined)delete u.vizArt; else u.vizArt=alt.art; if(alt.prog===undefined)delete u.vizArtProg; else u.vizArtProg=alt.prog; }
+  }
+  function bbDsAnzeige(d){
+    const n=d.nachbild, rest=(k,a,b,p,leer)=>new Map([a,b].map(u=>[u,u===leer?0:Math.max(0.1,1-(1-k.get(u))*(1+1.6*p))]));
+    return {...d,
+      szenen:d.szenen.filter(s=>s.art==="duell"||DS_FRUST_SZENEN.includes(s.art)).map(s=>s.art!=="duell"?s:{...s,kraft:rest(s.kraft,s.a,s.b,Math.min(1,s.schlaege.length/s.anzahl),null)}),
+      nachbild:n&&{...n, kraft:rest(n.kraft,n.a,n.b,1,bbDsSeit(n,d)>=0.3?(n.sieger===n.a?n.b:n.a):null)}};
+  }
+  function bbDsKorbBand(e,d){
+    const seite=e.links?1:0, z=[...fsZuege].reverse().find(x=>x.art==="treffer"&&x.seite===seite&&!x.freiwurf), px=Math.round(H*0.034), y=H*0.17;
+    const text="KORB während "+(dsGross(d)||d.nachbild&&d.t<d.nachbild.bis?"des Duells":"des Gerangels")+(z&&z.spieler?"  ·  "+z.spieler.n:"")+"  ·  "+fsPunkte[0]+":"+fsPunkte[1];
+    ctx.save(); ctx.font="700 "+px+"px 'Barlow Condensed',sans-serif";
+    const w=ctx.measureText(text).width+px*1.6;
+    dsKasten(ctx,(W-w)/2,y-px,w,px*2,px*0.35,DS_BILD.grund,css(seite?"--away":"--home"),3);
+    dsSchrift(ctx,text,W/2,y+1,px,"#fff"); ctx.restore();
+  }
+  function bbDsMarken(kr,punkte){
+    const d=bbDsBild(); if(!d)return;
+    if(!BB_DS_KARTEN)BB_DS_KARTEN={gelb:engineBild("../sprites/dirty-sport/karte-gelb.png"), rot:engineBild("../sprites/dirty-sport/karte-rot.png")};
+    const ok=(im)=>im&&im.complete&&im.naturalWidth>0?im:null;
+    const schirm=(u)=>{ const p=punkte.find(q=>q.u===u), b=p?[p.px,p.py]:kernPunkt(kr,u.x,u.y); return {x:b[0], y:b[1], h:kr.fig*74}; };
+    const korb=bbDsKorbSchnitt();
+    if(korb){ bbDsKorbBand(korb,d); return; }
+    const bild=bbDsAnzeige(d);
+    dsZeichne(ctx,bild,{w:W,h:H*1.45,schirm,farbe:(u)=>bbIsoFarbe(u.side),oben:H*0.11/1.45,spruchOben:H*0.11,tafel:true,karten:{gelb:ok(BB_DS_KARTEN.gelb),rot:ok(BB_DS_KARTEN.rot)}});
+    for(const s of d.szenen){
+      const a=schirm(s.a), b=schirm(s.b), x=(a.x+b.x)/2, mitte=(a.y+b.y)/2-a.h*0.55, oben=Math.min(a.y-a.h,b.y-b.h)-18;
+      if(s.art==="tackling"){
+        const k=s.t/s.dauer; if(k<0.45)dsStrahlen(ctx,x,mitte,a.h*0.55,k/0.45);
+        dsSchildchen(ctx,s.sitzt?(s.dreckig?"ELLBOGEN!":"SCHUBS!"):"HÄLT STAND",x,oben,"#ffd34d",19);
+      } else if(s.art==="rangelei"){
+        dsStrahlen(ctx,x,mitte,a.h*0.45,(s.t%0.55)/0.55);
+        dsSchildchen(ctx,"GERANGEL",x,oben,"#ffd34d",19);
+      } else if(s.art==="abschirmen"&&s.schuetzt){
+        const h=schirm(s.schuetzt);
+        if(s.t<0.5)dsStrahlen(ctx,x,mitte,a.h*0.6,s.t/0.5);
+        dsSchildchen(ctx,s.a.n+(s.t<0.9?" geht dazwischen":" blockt ab!"),x,Math.max(a.y,b.y,h.y)+48,"#ffd34d",19);
+      }
+    }
+  }
+
   // ---- Zuoberst: vordere Ringe, Passweg, Ausrufe, Puste, Fokus, Teamfouls ------------------------------------------------------
   function bbIsoWort(x,y,text,farbe,gross){
     ctx.font="800 "+(gross||17)+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
@@ -446,12 +545,19 @@
         ctx.fillStyle=bonus?"#ff6a5a":bbIsoFarbe(seite); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(txt,p[0],p[1]+0.5);
       }
     }
+    bbDsMarken(kr,punkte);
     ctx.restore();
   }
 
   // ---- Kamera: folgt dem Ball, zeigt meist die Haelfte mit dem angegriffenen Korb --------------------------------------------
   const BB_ISO_NAEHE=6.5;   // Meter um den Ball, die immer im Bild sind
   function bbIsoPassen(){
+    // Streit: die Kamera gehoert den Beteiligten.
+    const f0=bbDsFokus();
+    if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell?55:f0.streit?44:80;
+      return f0.teil.map(u=>[u.x,u.y]).concat([[x-r,y],[x+r,y],[x-r*0.7,y-r*0.7],[x+r*0.7,y+r*0.7]]); }
+    const ks=bbDsKorbSchnitt();
+    if(ks){ const kx=korbXVon(ks.links?1:0); return [[kx,H/2],[kx+(ks.links?1:-1)*3*BK_FIBA.mx,H/2],[kx,H/2-2*BK_FIBA.my]]; }
     // Vor dem Anpfiff: die ganze Halle mit beiden Koerben
     if(fsT<0.6&&!done)return bbIsoAlle().map(u=>[u.x,u.y]).concat([[W*0.06,60],[W*0.94,60],[W*0.06,H-60],[W*0.94,H-60]]);
     const fl=fsLive&&fsLive.ball.flug, seite=fsLive&&fsLive.amBall!=null?fsLive.amBall:0, kx=korbXVon(seite);
@@ -471,6 +577,7 @@
     mass:()=>({mx:1/BK_FIBA.mx, my:1/BK_FIBA.my}),
     passen:bbIsoPassen,
     hintergrund:bbIsoHintergrund, boden:bbIsoBoden, dinge:bbIsoDinge, ball:bbIsoBall, pose:bbIsoPose, stellung:bbIsoStellung,
-    sprung:bbIsoSprung, blick:bbIsoBlick, schild:bbIsoSchild, marken:bbIsoMarken
+    sprung:bbIsoSprung, blick:bbIsoBlick, schild:bbIsoSchild, marken:bbIsoMarken,
+    zoom:bbDsZoom, blass:bbDsBlass, platz:bbDsPlatz, bleibt:bbDsBleibtStehen, paarAbstand:bbDsPaarAbstand, tempo:bbDsTempo, blickFest:bbDsBlickFest, figur:bbDsFigur
   });
   // </hash-aus>

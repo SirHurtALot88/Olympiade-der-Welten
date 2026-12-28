@@ -317,6 +317,13 @@
       "inhalt": "Dirty-Sport-Anschluss Hockey: Streit nach dem Check, Beschuetzen, Duell, Strafbank, Impact; Sonden hockeyDirtySport"
     },
     {
+      "datei": "34-05-basketball-dirty-sport.js",
+      "anker": "  // ================== BASKETBALL: FOUL, ELLBOGEN, GERANGEL, FRUST (28.",
+      "davor": 0,
+      "disziplinen": ["basketball"],
+      "inhalt": "Basketball: hartes Foul, Ellbogen beim Rebound, Frust (Anschluss an den Dirty-Sport-Baustein 20-07), Impact"
+    },
+    {
       "datei": "35-01-feldspiel-hud.js",
       "anker": "  // ZUSATZ JE DISZIPLIN, rechts an die Restz",
       "davor": 0,
