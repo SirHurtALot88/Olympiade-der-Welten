@@ -368,6 +368,24 @@ describe("pre-season workflow service", () => {
     expect(karten.every((card) => [2, 4, 6, 8].includes(Math.abs(card.cardValue)))).toBe(true);
   });
 
+  it("Spur Menschen: der echte Saisonwechsel führt ein markiertes Spiel durch das Nachrüsten (Stempel auf die neue Saison)", async () => {
+    const sourceSave = save();
+    sourceSave.gameState = {
+      ...sourceSave.gameState,
+      seasonState: {
+        ...sourceSave.gameState.seasonState,
+        menschenRegel: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", teile: ["derby"], nachruesten: true },
+      },
+    } as GameState;
+    const { persistence, saveSingleplayerState } = persistenceMock(sourceSave);
+    const preview = await buildPreSeasonWorkflowPreview(sourceSave, persistence);
+    const token = preview.steps.find((step) => step.stepId === "next_season_setup")?.confirmToken;
+
+    await applyPreSeasonNextSeasonSetup(sourceSave, token, persistence);
+
+    expect(saveSingleplayerState.mock.calls.at(-1)?.[1].seasonState.menschenRegel).toMatchObject({ seasonId: "season-2", nachruesten: true });
+  });
+
   it("activates the next season with a fresh schedule, fresh form cards, and reset lineups/results", async () => {
     const sourceSave = save();
     const { persistence, saveSingleplayerState } = persistenceMock(sourceSave);

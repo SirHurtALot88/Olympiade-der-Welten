@@ -6304,7 +6304,7 @@ export type SeasonState = {
    * `aus` = per Schalter abgeschaltet), Abfrage nur `menschenTeilAktiv` (lib/resolve/menschen-regel.ts). Alle Felder darunter
    * sind optional und werden erst vom jeweiligen Paket geschrieben; sie ueberleben den Saisonwechsel (das Paket raeumt selbst auf).
    */
-  menschenRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; teile?: string[]; aus?: string[] } | null;
+  menschenRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; teile?: string[]; aus?: string[]; nachruesten?: boolean; nachgeruestet?: Array<{ seasonId: string; teile: string[] }> } | null;
   /** M1: schon abgearbeitete Spieltage der laufenden Saison ("seasonId:matchdayId"). */
   menschenGebucht?: string[];
   /** M4: Spiele gegen Rivalen und ihr Nachhall in der Moral. */

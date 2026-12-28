@@ -5,7 +5,12 @@ Chris, 26.12.: alle acht Lücken „Ja, so bauen“, Lücke 7 „Bewährung ohne
 ## Regeln für jedes Paket
 
 - **Nur neue Spiele, ein Stempel:** `seasonState.menschenRegel` mit `teile`. Ein Paket trägt seinen Namen in `MENSCHEN_TEILE`
-  (`lib/resolve/menschen-regel.ts`) ein, sobald es fertig ist; laufende Spiele bekommen ihn nicht.
+  (`lib/resolve/menschen-regel.ts`) ein, sobald es fertig ist. In laufende Spiele kommt er nur über das Nachrüsten.
+- **Nachrüsten (28.12.):** Spiele, die ab jetzt angelegt werden, sind markiert (`nachruesten`). Sie bekommen beim nächsten
+  Saisonwechsel die fertigen Teile aus `MENSCHEN_NACHRUESTBAR`, die ihnen fehlen, vermerkt in `nachgeruestet` und im
+  Spielprotokoll. Nie mitten in der Saison, ältere Spiele nie. Ein abgeschalteter Teil bleibt draußen;
+  `OLY_MENSCHEN_NACHRUESTEN=aus` stoppt alles. **Ein neues, nachrüstbares Paket trägt denselben Namen in beide Listen** und
+  muss ohne Vorgeschichte starten können (fehlende Daten = leer).
 - **Abfrage nur über `menschenTeilAktiv(gameState, "<teil>")`.** Rückweg `OLY_MENSCHEN=alt` (Notbremse `aus-sofort`),
   einzelne Teile `OLY_MENSCHEN_AUS=derby,kabine`. M10 (Stärke) bekommt einen eigenen Stempel.
 - **Nach dem Spieltag** nur im eigenen Schritt unter `lib/season/menschen/` (Reihenfolge in
