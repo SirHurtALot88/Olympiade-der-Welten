@@ -243,7 +243,10 @@ const runden = (n: number) => Math.round(n * 100) / 100;
  * `vorher` merkt je gesperrtem Artikel die eBay-Nummer, die er beim Anlegen des Entwurfs trug (zum Zurücksetzen).
  */
 export async function ladeEntwurfSperren(prisma: PrismaClient): Promise<{ sperren: EntwurfSperren; vorher: Map<string, string | null> }> {
-  const entw = await prisma.einstellEntwurf.findMany({ where: { status: "gesendet", ebayItemId: { not: null } }, select: { ebayItemId: true, schonDa: true, verknuepfArtikelId: true } });
+  const entw = await prisma.einstellEntwurf.findMany({ where: { status: "gesendet", ebayItemId: { not: null } }, select: { ebayItemId: true, schonDa: true, verknuepfArtikelId: true, titel: true } });
+  // Hat der alte Eintrag genau den Namen des neuen Angebots, führt LEC Billbees neuen Artikel ohnehin unter ihm (Zuordnung über den Namen);
+  // dann ist er der richtige Träger und wird nicht gesperrt (der Topf kommt aus dem Entwurf, tax/entwurfTopf.ts).
+  const namen = await prisma.article.findMany({ where: { nameNormalized: { in: entw.map((e) => normalizeArticleName(e.titel).normalized) } }, select: { id: true, nameNormalized: true } });
   const sperren: EntwurfSperren = new Map();
   const vorher = new Map<string, string | null>();
   for (const e of entw) {
@@ -255,9 +258,11 @@ export async function ladeEntwurfSperren(prisma: PrismaClient): Promise<{ sperre
       /* leer */
     }
     const erlaubt = verknuepfbar(e.schonDa, e.verknuepfArtikelId) ? e.verknuepfArtikelId : null;
+    const gleicherName = normalizeArticleName(e.titel).normalized;
+    const traeger = new Set(namen.filter((n) => n.nameNormalized === gleicherName).map((n) => n.id));
     const ids = new Set<string>();
     for (const a of liste) {
-      if (!a.id || a.id === erlaubt) continue;
+      if (!a.id || a.id === erlaubt || traeger.has(a.id)) continue;
       ids.add(a.id);
       vorher.set(a.id, a.ebayItemId && a.ebayItemId !== e.ebayItemId ? a.ebayItemId : null);
     }

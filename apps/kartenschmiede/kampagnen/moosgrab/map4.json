@@ -2627,5 +2627,124 @@
    "weitergeben": true,
    "weitergebenInfo": "Wer ihn nimmt, trägt ihn ab jetzt: Der Sporenpunkt beim nächsten Mapwechsel geht auf ihn über."
   }
- ]
+ ],
+ "rueckblick": {
+  "saetze": [
+   {
+    "text": "Tief unter dem Brunnen, wo nur noch ein grauer Kreis Himmel blieb, solltet ihr herausfinden, was Moosgrab krank macht."
+   },
+   {
+    "wenn": {
+     "flag": "ueberlebender_gefunden"
+    },
+    "text": "Hinter einem Werktisch habt ihr einen verwundeten Fremden in schwerer Rüstung gefunden."
+   },
+   {
+    "wenn": {
+     "alle": [
+      {
+       "flag": "ueberlebender_dabei"
+      },
+      {
+       "flag": "ueberlebender_vertrauen",
+       "ist": "hoch"
+      }
+     ]
+    },
+    "text": "Ihr habt ihn mitgenommen, und er vertraut euch."
+   },
+   {
+    "wenn": {
+     "alle": [
+      {
+       "flag": "ueberlebender_dabei"
+      },
+      {
+       "flag": "ueberlebender_vertrauen",
+       "ist": "misstrauisch"
+      }
+     ]
+    },
+    "text": "Ihr habt ihn mitgenommen, aber misstrauisch."
+   },
+   {
+    "wenn": {
+     "flag": "ueberlebender_versorgt"
+    },
+    "text": "Ihr habt den Verwundeten versorgt."
+   },
+   {
+    "wenn": {
+     "flag": "ueberlebender_zurueckgelassen"
+    },
+    "text": "Den Verwundeten habt ihr hinter dem Werktisch liegen lassen."
+   },
+   {
+    "wenn": {
+     "flag": "ueberlebender_angegriffen"
+    },
+    "text": "Ein Held hat den Verwundeten angegriffen."
+   },
+   {
+    "wenn": {
+     "flag": "ueberlebender_tot"
+    },
+    "text": "Der Verwundete ist gefallen."
+   },
+   {
+    "wenn": {
+     "flag": "herz_bekannt"
+    },
+    "text": "Er erzählte euch vom brennenden Herz: Es zu zerstören war der Auftrag seines Trupps."
+   },
+   {
+    "wenn": {
+     "flag": "fund_marke"
+    },
+    "text": "Ihr habt seine Erkennungsmarke gefunden."
+   },
+   {
+    "wenn": {
+     "flag": "fund_protokoll"
+    },
+    "text": "Ihr habt das Protokoll mitgenommen."
+   },
+   {
+    "wenn": {
+     "flag": "fund_probe"
+    },
+    "text": "Ihr habt eine Probe aus einem Glastank mitgenommen."
+   },
+   {
+    "wenn": {
+     "flag": "fund_tote_probe"
+    },
+    "text": "Ihr habt eine zweite Probe aus einem anderen Glastank mitgenommen."
+   },
+   {
+    "wenn": {
+     "flag": "halle_gesehen"
+    },
+    "text": "Ihr habt die große Halle betreten."
+   },
+   {
+    "wenn": {
+     "flag": "gelehrter_gefallen"
+    },
+    "text": "Die Gestalt in der gehörnten Rüstung ist gefallen."
+   },
+   {
+    "wenn": {
+     "flag": "cliffhanger"
+    },
+    "text": "Die Gestalten in den Nischen erwachten und erstarrten dann plötzlich."
+   },
+   {
+    "wenn": {
+     "flag": "schacht_geflohen"
+    },
+    "text": "Mindestens einer von euch ist durch den Schacht ins Dorf entkommen."
+   }
+  ]
+ }
 }
