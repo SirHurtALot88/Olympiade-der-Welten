@@ -31206,6 +31206,7 @@
   const WE_GER_KOENNEN=Object.freeze({
     geschmack:0.4, widerstandBasis:0.08, widerstandNerven:0.0185, stufeZehrung:Object.freeze([1.25,1.5,1.75]),
     tempoBasis:0.35, grundTempo:0.012,
+    speiBasis:0.5,                    // Uebergeben nach einem Fehlschlag seltener: es soll nicht das Bild beherrschen
     rezept:Object.freeze({...WE_GER_REZEPT,
       TECHNIK:{intelligence:80,determination:20},
       NERVEN:{will:40,health:15,determination:15,stamina:15,torment:15}}),

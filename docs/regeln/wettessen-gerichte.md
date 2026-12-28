@@ -56,6 +56,7 @@ Was sich ändert (Matrix unverändert):
 - Die Puste hängt stärker an NERVEN und zehrt härter, gutes Essen zählt beim Tempo mehr.
 - NERVEN kommt aus Willenskraft, Gesundheit, Determination, Ausdauer und Torment; die Wahl (TECHNIK) aus Intelligenz 80 und Determination 20.
 - Nach einem Streit hängt die fehlende Zeit am Teller an NERVEN (Faktor 0,3 bis 1,6).
+- Nach einem Fehlschlag übergibt man sich seltener (`speiBasis` 0,5), es soll das Bild nicht beherrschen.
 - Die starken Esser sind nicht mehr das bevorzugte Ziel beim Stören.
 
 ### Warum es früher 0,81 waren
@@ -67,11 +68,11 @@ synthetischen Kadern, die Abnahme misst an den echten Team-Paarungen (`kaderfami
 
 | | vorher | mit `wettessenKoennen` |
 |---|---|---|
-| rho je Spiel (Median, Mittel der Ströme) | 0,69 | 0,77 (kleinster Strom 0,753) |
-| Pp-Abweichung (zwei Stämme) | 27,8 / 19,5 | 21,6 / 9,2 |
-| Punkte je Spiel durch Streit verloren | 558 | 435 |
-| Übergeben je Spiel | 2,1 | 4,7 |
-| Teller nicht geschafft je Spiel | 6,6 | 8,7 |
+| rho je Spiel (Median, Mittel der Ströme) | 0,69 | 0,77 (kleinster Strom 0,756) |
+| Pp-Abweichung (zwei Stämme) | 27,8 / 19,5 (24 Läufe) | 22,5 / 13,7 (48 Läufe) |
+| Punkte je Spiel durch Streit verloren | 558 | 449 |
+| Übergeben je Spiel | 2,1 | 3,8 |
+| Teller nicht geschafft je Spiel | 6,6 | 8,8 |
 
 Die schwächste Paarung der Familie bleibt unter 0,75 (etwa 0,68), die Schranke gilt für den Median.
 
