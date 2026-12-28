@@ -58,7 +58,26 @@ async function api(id: string, aktion: string, extra: object = {}) {
   return (await res.json().catch(() => ({}))) as { ok?: boolean; meldung?: string; itemId?: string };
 }
 
-function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: boolean; wahl: (v: boolean) => void; neuLaden: () => void }) {
+/** Kompakte Darstellung der Hinweise (Chris 28.12.): vorhandene Artikel nur bei eBay AKTIV, je Zeile ein Eintrag; Inaktive und selbstverständliche Hinweise entfallen. */
+export function kompakteHinweise(hinweise: string[], schonDa: EntwurfAnsicht["schonDa"]): { aktiv: string[]; sonst: string[] } {
+  const aktiv: string[] = schonDa.filter((a) => a.ebayAktiv === true).map((a) => `${a.titel.replace(/^Yu-Gi-Oh!\s*/, "")} · Bestand ${a.bestand}`);
+  const sonst: string[] = [];
+  for (const h of hinweise) {
+    if (/^(Gibt es schon|Früher eingestellt|War schon einmal eingestellt|Seltenheit nicht sicher|EK fehlt)/.test(h)) continue;
+    const kopf = h.match(/^(?:Den Namen „[^“]*“ gibt es in LEC schon als anderen Druck oder andere Seltenheit|Bei eBay aktiv in anderer Packgröße \([^)]*\)): (.*)$/);
+    if (kopf) {
+      for (const t of kopf[1].replace(/\s*Prüfen, dass es nicht dieselbe Karte ist\.?$/, "").replace(/\.$/, "").split("; ")) {
+        if (/\(nicht aktiv/.test(t)) continue;
+        aktiv.push(t.replace(/Yu-Gi-Oh!\s*/, "").replace(/ \(aktiv, Bestand (\d+)\)/, " · Bestand $1").replace(/\((aktiv|ausverkauft)[^)]*\)/, "").trim());
+      }
+      continue;
+    }
+    sonst.push(h);
+  }
+  return { aktiv: [...new Set(aktiv)], sonst };
+}
+
+function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht; gewaehlt: boolean; wahl: (v: boolean) => void; neuLaden: () => void; ausblenden: () => void }) {
   const [titel, setTitel] = useState(e.titel);
   const [preis, setPreis] = useState(String(e.preis.toFixed(2)).replace(".", ","));
   const [menge, setMenge] = useState(String(e.menge));
@@ -74,7 +93,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
   const geaendert = titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || (verknuepf || null) !== e.verknuepfArtikelId || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
   const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true);
   const markiert = (f: string) => e.unsicher.includes(f);
-  const unsichere = e.unsicher.map((f) => FELDNAMEN[f] ?? f);
+  const unsichere = e.unsicher.filter((f) => f !== "seltenheit" && f !== "ek" && f !== "steuersatz").map((f) => FELDNAMEN[f] ?? f);
 
   async function speichern(): Promise<boolean> {
     const body: Record<string, unknown> = { titel, preis: Number(preis.replace(",", ".")), menge: Number(menge), zustand, steuersatz, seltenheit: seltenheit || null, verknuepfArtikelId: verknuepf || null, ek: ek.trim() === "" ? null : Number(ek.replace(",", ".")) };
@@ -141,6 +160,27 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
   };
 
   const p = e.pruefung;
+  const kh = kompakteHinweise(e.hinweise, e.schonDa);
+  if (e.status === "gesendet" || e.status === "verworfen") {
+    return (
+      <section className="bst-card" style={{ marginBottom: 12, display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", opacity: 0.8 }}>
+        <span>
+          {e.status === "gesendet" ? "Eingestellt" : "Verworfen"}: {e.titel}
+          {e.status === "gesendet" && e.ebayItemId ? (
+            <>
+              {" · "}
+              <a href={`https://www.ebay.de/itm/${e.ebayItemId}`} target="_blank" rel="noreferrer">
+                {e.ebayItemId}
+              </a>
+            </>
+          ) : null}
+        </span>
+        <button type="button" className="bst-btn" onClick={ausblenden}>
+          Ausblenden
+        </button>
+      </section>
+    );
+  }
   // Die normale Einstellgebühr wird nicht gezeigt (Chris 28.12.: mit dem Shop-Abo kostet Einstellen nichts; der Prüfaufruf kennt das Freikontingent nicht). Zusatzoptionen mit Gebühr fallen weiter auf.
   const zusatz = (p?.gebuehren.posten ?? []).filter((x) => x.name !== "InsertionFee" && x.name !== "ListingFee");
   const bereit = e.status === "geprueft" && !geaendert;
@@ -213,31 +253,48 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
             19 % ab 1.1.2027, bis dahin ohne USt: bei eBay geht vor dem Jahreswechsel keine Steuerangabe mit, der Topf bleibt hier vorgemerkt.
           </p>
         )}
+        <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", minHeight: 36 }}>
+          <button type="button" className="bst-btn" disabled={busy || e.status === "sendet"} onClick={pruefen}>
+            {busy ? "Bitte warten …" : "Bei eBay prüfen"}
+          </button>
+          <button type="button" className="bst-btn pri" disabled={busy || !bereit || bestaetigen || (aktivDa.length > 0 && !trotzdem)} onClick={() => setBestaetigen(true)}>
+            Freigeben und einstellen …
+          </button>
+          <button type="button" className="bst-btn" disabled={busy || e.status === "sendet"} onClick={verwerfen}>
+            Verwerfen
+          </button>
+        </div>
+        {bestaetigen && (
+          <div className="bst-note">
+            <b>
+              „{e.titel}“ jetzt für {eur(e.preis)} (Menge {e.menge}) bei eBay einstellen? Das Angebot ist dann sofort online.
+            </b>{" "}
+            <button type="button" className="bst-btn pri" disabled={busy} onClick={senden}>
+              Ja, einstellen
+            </button>{" "}
+            <button type="button" className="bst-btn" onClick={() => setBestaetigen(false)}>
+              Abbrechen
+            </button>
+          </div>
+        )}
+        {meldung && <div className="bst-note">{meldung}</div>}
         <p className="bst-sub" style={{ margin: "6px 0 0" }}>
           {e.name} · {e.auflage === "1st" ? "1. Auflage" : e.auflage} · Pack {e.pack}
           {e.merkmale?.preis?.marktwert ? ` · Marktwert ${eur(e.merkmale.preis.marktwert)}` : ""}
         </p>
         {unsichere.length > 0 && <div className="bst-note">Unsicher erkannt, bitte prüfen: {unsichere.join(", ")}</div>}
-        {e.schonDa.length > 0 && (
+        {kh.aktiv.length > 0 && (
           <div className="bst-note">
-            {aktivDa.length > 0
-              ? `Gibt es schon, bei eBay aktiv: ${aktivDa.map((a) => `${a.titel} (Bestand ${a.bestand})`).join("; ")}. Besser die Menge am bestehenden Artikel erhöhen.`
-              : `Früher eingestellt, bei eBay aktuell nicht aktiv: ${e.schonDa.map((a) => `${a.titel} (${a.grund ?? "nicht aktiv"}, Bestand ${a.bestand})`).join("; ")}. Neu einstellen ist richtig.`}
-            <div>
-              Verkäufe weiterführen am alten Artikel (gleiche SKU, neue eBay-Nummer wird dort hinterlegt):
-              {e.schonDa.map((a) => (
-                <label key={a.id} style={{ display: "block" }}>
-                  <input type="radio" name={`v-${e.id}`} checked={verknuepf === a.id} onChange={() => setVerknuepf(a.id)} /> {a.titel} ({a.grund ?? "vorhanden"}, Bestand {a.bestand})
-                </label>
+            <b>Bei eBay schon aktiv:</b>
+            <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+              {kh.aktiv.map((a) => (
+                <li key={a}>{a}</li>
               ))}
-              <label style={{ display: "block" }}>
-                <input type="radio" name={`v-${e.id}`} checked={verknuepf === ""} onChange={() => setVerknuepf("")} /> Neuer, eigener Artikel (keine Verknüpfung)
-              </label>
-            </div>
+            </ul>
             {aktivDa.length > 0 && (
-            <label style={{ display: "block" }}>
-              <input type="checkbox" checked={trotzdem} onChange={(ev) => setTrotzdem(ev.target.checked)} /> Trotzdem neues Angebot einstellen
-            </label>
+              <label style={{ display: "block", marginTop: 4 }}>
+                <input type="checkbox" checked={trotzdem} onChange={(ev) => setTrotzdem(ev.target.checked)} /> Trotzdem neues Angebot einstellen
+              </label>
             )}
           </div>
         )}
@@ -307,56 +364,30 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
             </table>
           </details>
         )}
-        {e.hinweise.map((h) => (
-          <p key={h} className="bst-sub" style={{ margin: "4px 0 0", overflowWrap: "anywhere", whiteSpace: "normal" }}>
-            {h}
-          </p>
-        ))}
+        {kh.sonst.length > 0 && (
+          <ul className="bst-sub" style={{ margin: "4px 0 0", paddingLeft: 18, overflowWrap: "anywhere" }}>
+            {kh.sonst.map((h) => (
+              <li key={h}>{h}</li>
+            ))}
+          </ul>
+        )}
         {geaendert && e.status !== "entwurf" ? <p className="bst-sub">Geändert: vor der Freigabe neu prüfen.</p> : null}
         {p && e.status === "geprueft" && (
           <div className="bst-note" style={{ background: "var(--panel2)", color: "var(--ink)" }}>
             <b>eBay-Prüfung ok.</b> {zusatz.length > 0 ? `Achtung, kostenpflichtige Zusatzgebühr: ${zusatz.map((x) => `${x.name} ${eur(x.betrag)}`).join(", ")} · ` : ""}Shop-Kategorie: {p.shopKategorie ?? "keine"}
             {p.warnungen.length > 0 && <div>Warnungen von eBay: {p.warnungen.join(" | ")}</div>}
-            <div>
-              Merkmale: {p.merkmale.map((m) => `${m.name}: ${Array.isArray(m.wert) ? m.wert.join(" / ") : m.wert}`).join(" · ")}
-              {p.merkmaleOhneWert.length ? ` · ohne Wert: ${p.merkmaleOhneWert.join(", ")}` : ""}
-            </div>
-          </div>
-        )}
-        {e.status === "gesendet" && e.ebayItemId && (
-          <p>
-            <a href={`https://www.ebay.de/itm/${e.ebayItemId}`} target="_blank" rel="noreferrer">
-              Zum Angebot bei eBay ({e.ebayItemId})
-            </a>
-          </p>
-        )}
-        {meldung && <div className="bst-note">{meldung}</div>}
-        {e.status !== "gesendet" && e.status !== "sendet" && (
-          <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-            <button type="button" className="bst-btn" disabled={busy} onClick={pruefen}>
-              {busy ? "Bitte warten …" : "Bei eBay prüfen"}
-            </button>
-            {bereit && !bestaetigen && (
-              <button type="button" className="bst-btn pri" disabled={busy || (aktivDa.length > 0 && !trotzdem)} onClick={() => setBestaetigen(true)}>
-                Freigeben und einstellen …
-              </button>
-            )}
-            <button type="button" className="bst-btn" disabled={busy} onClick={verwerfen}>
-              Verwerfen
-            </button>
-          </div>
-        )}
-        {bestaetigen && (
-          <div className="bst-note">
-            <b>
-              „{e.titel}“ jetzt für {eur(e.preis)} (Menge {e.menge}) bei eBay einstellen? Das Angebot ist dann sofort online.
-            </b>{" "}
-            <button type="button" className="bst-btn pri" disabled={busy} onClick={senden}>
-              Ja, einstellen
-            </button>{" "}
-            <button type="button" className="bst-btn" onClick={() => setBestaetigen(false)}>
-              Abbrechen
-            </button>
+            <details>
+              <summary>
+                Merkmale ({p.merkmale.length}){p.merkmaleOhneWert.length ? `, ohne Wert: ${p.merkmaleOhneWert.join(", ")}` : ""}
+              </summary>
+              <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+                {p.merkmale.map((m) => (
+                  <li key={m.name}>
+                    {m.name}: {Array.isArray(m.wert) ? m.wert.join(" / ") : m.wert}
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
         )}
       </div>
@@ -364,13 +395,20 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
   );
 }
 
-export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAnsicht[]; gesendet: EntwurfAnsicht[]; vorlage: string | null }) {
+export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offen: EntwurfAnsicht[]; gesendet: EntwurfAnsicht[]; vorlage: string | null }) {
   const [auswahl, setAuswahl] = useState<Set<string>>(new Set());
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const neuLaden = () => window.location.reload();
-  const gewaehlt = offen.filter((e) => auswahl.has(e.id));
-  const ohneEk = offen.filter((e) => e.ek == null && !/^(MAMS|MAMO)-/i.test(e.code)).length;
+  // Die Liste bleibt beim Ansehen ruhig (Chris 28.12.): kein Neuladen, keine neue Reihenfolge. Nur die bearbeitete Karte wird an ihrer Stelle ersetzt; Eingestelltes und Verworfenes bleibt als schmale Zeile stehen, bis es ausgeblendet wird.
+  const [offen, setOffen] = useState<EntwurfAnsicht[]>(offenStart);
+  const [weg, setWeg] = useState<Set<string>>(new Set());
+  const neuLadenEin = async (id: string) => {
+    const res = await fetch(`/api/einstellen/entwuerfe/${id}`, { cache: "no-store" }).catch(() => null);
+    const j = res && res.ok ? await res.json().catch(() => null) : null;
+    if (j?.entwurf) setOffen((l) => l.map((x) => (x.id === id ? (j.entwurf as EntwurfAnsicht) : x)));
+  };
+  const sichtbar = offen.filter((e) => !weg.has(e.id));
+  const gewaehlt = sichtbar.filter((e) => auswahl.has(e.id));
 
   async function stapel(aktion: "pruefen" | "senden") {
     setBusy(true);
@@ -382,10 +420,10 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
       }
       const r = await api(e.id, aktion);
       erg.push(`${e.code}: ${r.ok ? "ok" : r.meldung}`);
+      await neuLadenEin(e.id);
     }
     setInfo(erg.join(" · "));
     setBusy(false);
-    setTimeout(neuLaden, 1500);
   }
 
   return (
@@ -404,11 +442,6 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
           )}
           .
         </p>
-        {ohneEk > 0 && (
-          <div className="bst-note">
-            {ohneEk} von {offen.length} Entwürfen sind Karten aus der privaten Sammlung ohne EK. Das ist in Ordnung: sie laufen vorerst mit 19 %, später lassen sie sich evtl. gesammelt auf § 25a umstellen. Wo du einen EK kennst, trag ihn ein (dann § 25a), LEC schätzt keinen.
-          </div>
-        )}
         {gewaehlt.length > 0 && (
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" className="bst-btn" disabled={busy} onClick={() => stapel("pruefen")}>
@@ -421,8 +454,8 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
         )}
         {info && <div className="bst-note">{info}</div>}
       </section>
-      {offen.length === 0 && <p className="bst-sub">Keine offenen Entwürfe. Fotos in den Dropbox-Ordner legen und Claude bitten, sie abzulesen.</p>}
-      {offen.map((e) => (
+      {sichtbar.length === 0 && <p className="bst-sub">Keine offenen Entwürfe. Fotos in den Dropbox-Ordner legen und Claude bitten, sie abzulesen.</p>}
+      {sichtbar.map((e) => (
         <Karte
           key={`${e.id}-${e.updatedAt ? new Date(e.updatedAt).getTime() : 0}`}
           e={e}
@@ -433,7 +466,8 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
             else n.delete(e.id);
             return n;
           })}
-          neuLaden={neuLaden}
+          neuLaden={() => neuLadenEin(e.id)}
+          ausblenden={() => setWeg((w) => new Set(w).add(e.id))}
         />
       ))}
       {gesendet.length > 0 && (
