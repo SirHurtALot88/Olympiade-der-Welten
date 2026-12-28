@@ -1,0 +1,8 @@
+.auf-box { display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: 0.7em 1em; border: 1px solid rgb(255 255 255 / 0.16); border-radius: 0.5em; background: rgb(255 255 255 / 0.04); }
+.auf-box span { display: grid; gap: 0.15em; min-width: 0; }
+.auf-box small { font-size: 0.92em; line-height: 1.25; opacity: 0.75; }
+.auf-box button { flex: none; padding: 0.55em 1em; border: 1px solid #f0c458; border-radius: 0.35em; background: transparent; color: #f7e7c1; font: inherit; font-weight: 700; cursor: pointer; }
+.auf-box button:hover:not(:disabled), .auf-box button:focus-visible { background: rgb(240 196 88 / 0.16); }
+.auf-box button:disabled { opacity: 0.5; cursor: default; }
+.auf-gut { border-color: #5fd394; }
+.auf-schlecht { border-color: #ff8b86; }

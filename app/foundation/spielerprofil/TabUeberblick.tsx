@@ -33,6 +33,7 @@ import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating
 import { baueEntwicklungStart, kaderPlatzNachOvr } from "@/lib/foundation/spielerprofil-start-modell";
 import { baueErwartungJeSpieltag, baueKarriereStart, baueLeistungStart, baueRolleStart } from "@/lib/foundation/spielerprofil-leistung-modell";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { abgangsZeichen } from "@/lib/morale/abgangs-zeichen-kern";
 import { anspracheOffen } from "@/lib/morale/ansprache-kern";
 import { AnspracheZeile } from "./AnspracheZeile";
 import { StartAttribute } from "./start/StartAttribute";
@@ -461,13 +462,16 @@ export function TabUeberblick({
       kontext.readMeta.source !== "prisma" &&
       anspracheOffen(modell.gameState),
   );
+  // Feine Hinweise vor einem heimlichen Abschied (Lebendige Welt Schritt 5): nur beim eigenen Spieler, nie mit Klartext.
+  const zeichen =
+    modell.gameState && data.teamId && data.teamId === kontext?.activeManagerTeamId ? abgangsZeichen(modell.gameState, data.teamId, data.playerId) : [];
   return (
     <div className={`spr-tab spr-t-start${mitAnsprache ? " hat-ansprache" : ""}`} data-testid="spielerprofil-tab-ueberblick">
       <StartKopf data={data} modell={modell} felder={felder} />
       {mitAnsprache ? <AnspracheZeile key={data.playerId} data={data} /> : null}
       <div className="sps-unten">
         <div className="sps-links">
-          <StartBild data={data} modell={modell} kaderPlatz={kaderPlatz} />
+          <StartBild data={data} modell={modell} kaderPlatz={kaderPlatz} zeichen={zeichen} />
           <StartAttribute data={data} modell={modell} entwicklung={entwicklung} />
         </div>
         <div className={`sps-raster${karriere && karriere.saisons.length <= 1 ? " is-erste-saison" : ""}`}>

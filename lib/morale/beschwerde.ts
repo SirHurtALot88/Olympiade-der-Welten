@@ -4,18 +4,20 @@
  *
  * Alles ausser dem stillen Zaehler des heimlichen Abschieds und dem Wunsch selbst wird aus Buch und Kader abgeleitet. Rein, ohne Zufall.
  */
-import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import type { GameState, WechselwunschEintrag } from "@/lib/data/olyDataTypes";
 import { bucheMoral, zusageFenster } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
-import { saat } from "@/lib/ereignisse/helfer";
 import { BESCHWERDE_NR } from "@/lib/ereignisse/katalog-beschwerde";
 import type { EreignisEintrag, EreignisZusage } from "@/lib/ereignisse/typen";
+import { abgangsZeichen } from "@/lib/morale/abgangs-zeichen-kern";
+import { darfAufschubBitten } from "@/lib/morale/aufschub-kern";
 import { bauPosition } from "@/lib/facilities/facility-bauzeit";
 import { beschwerdenIm, charakterVon, gespraechZweiAktiv } from "@/lib/morale/beschwerde-vergleich";
 import { wunschSchwelle } from "@/lib/morale/moral-verhalten";
 import { getContractIntent } from "@/lib/morale/player-morale-service";
 import { wortDesKlubs } from "@/lib/wechsel/zwei-ja-spielstand";
+
+export { abgangsZeichen };
 
 export const AUFSCHUB = {
   /** So viele Spieltage mehr. */
@@ -54,14 +56,11 @@ export function aufschubNeigung(gameState: GameState, teamId: string, playerId: 
 /** Einmal je Versprechen um Geduld bitten. */
 export function bitteUmAufschub(gameState: GameState, input: { teamId: string; eintragId: string }): AufschubErgebnis {
   const nein = (grund: string): AufschubErgebnis => ({ ok: false, grund, gameState });
-  if (!gespraechZweiAktiv(gameState)) return nein("Einen Aufschub gibt es in diesem Spiel nicht.");
   const eintrag = ereignisEintraege(gameState).find((e) => e.id === input.eintragId && e.teamId === input.teamId);
-  const z = eintrag?.zusage;
-  if (!eintrag || !z || z.status !== "offen" || eintrag.seasonId !== aktuelleSaisonId(gameState)) return nein("Da ist kein offenes Versprechen.");
-  if (z.kabine || z.bedingung || z.nurSpieltag) return nein("Diese Zusage lässt sich nicht verschieben.");
-  if (z.aufschub) return nein("Um Aufschub wurde schon gebeten.");
+  const sperre = darfAufschubBitten(gameState, eintrag);
+  if (sperre || !eintrag?.zusage) return nein(sperre ?? "Da ist kein offenes Versprechen.");
+  const z = eintrag.zusage;
   const laenge = gameState.season.matchdayIds?.length || 20;
-  if (!z.gebaeude && z.bisSpieltag >= laenge) return nein("Die Saison ist zu Ende.");
 
   const { wert, knapp } = aufschubNeigung(gameState, input.teamId, z.spielerId);
   const angenommen = wert >= AUFSCHUB.schwelle;
@@ -135,24 +134,6 @@ export function presseAnstoesse(gameState: GameState): Geplatzt[] {
     const player = gameState.players.find((p) => p.id === g.playerId);
     return g.stark && player != null && charakterVon(player).laut;
   });
-}
-
-/**
- * ZEICHEN vor dem heimlichen Abschied, fuer die Anzeige (Profil, Kabine). Sie wachsen mit den Spieltagen; etwa jeder zehnte Fall
- * bleibt ohne jedes Zeichen.
- */
-export function abgangsZeichen(gameState: GameState, teamId: string, playerId: string): string[] {
-  if (!gespraechZweiAktiv(gameState)) return [];
-  const w = gameState.seasonState.wechselWuensche?.find((e) => e.teamId === teamId && e.playerId === playerId && e.beschwerde === "heimlich");
-  if (!w || saat(`zeichen|${aktuelleSaisonId(gameState)}|${teamId}|${playerId}`) % 10 === 0) return [];
-  const name = gameState.players.find((p) => p.id === playerId)?.name ?? "Der Spieler";
-  const freund = gameState.rosters.find((r) => r.teamId === teamId && r.playerId !== playerId && beziehungFuer(spielerBeziehungenVon(gameState), playerId, r.playerId) >= 30);
-  const freundName = freund && gameState.players.find((p) => p.id === freund.playerId)?.name;
-  return [
-    `${name} weicht dir aus.`,
-    "In der Kabine ist es still um den Platz daneben.",
-    freundName ? `${freundName} druckst herum, wenn die Rede darauf kommt.` : "Hinter den Kulissen hört man, es gebe Anrufe von anderen Klubs.",
-  ].slice(0, Math.max(1, Math.min(3, w.tief)));
 }
 
 /** Nach dem gewerteten Spieltag: Aufschub der KI, Wunsch nach geplatztem Gespraech, heimliches Umsehen. */
