@@ -49,6 +49,8 @@ type Eingabe = { save: PersistedSaveGame; teamId: string; playerId: string };
 
 function vorschauFuer(e: Eingabe, a: SpielerTischAngebot, gehalt: number | null, genannt: number | null = null): ContractActionPreview {
   return previewContractRenewalAction({
+    // Die Rueckschau (Saisonbilanz, Raenge) zeigt der Tisch nicht; sie kostet rund 150 ms je Vorschau.
+    ohneRueckschau: true,
     save: e.save,
     teamId: e.teamId,
     playerId: e.playerId,
@@ -152,7 +154,14 @@ export type SpielerTischErgebnis =
  * wird gemerkt, bevor sie zurueckgeht. Haengt es am Klub (Kasse, Vorstand, Laufzeit-Regel), passiert nichts und kostet keine Geduld.
  */
 export function spielerTischBieten(
-  e: Eingabe & { persistence: PersistenceService; angebot: SpielerTischAngebot; interessenten?: readonly SpielerTischInteressent[]; quelle?: "manual_contract_renewal" | "ai_contract_renewal" },
+  e: Eingabe & {
+    persistence: PersistenceService;
+    angebot: SpielerTischAngebot;
+    interessenten?: readonly SpielerTischInteressent[];
+    quelle?: "manual_contract_renewal" | "ai_contract_renewal";
+    /** Speichert eine Runde OHNE Unterschrift (die Route nimmt das kleine Speichern); ohne Angabe voll. */
+    merken?: (gameState: GameState) => void;
+  },
 ): SpielerTischErgebnis {
   const save = e.persistence.getSaveById(e.save.saveId) ?? e.save;
   const eingabe = { save, teamId: e.teamId, playerId: e.playerId };
@@ -216,11 +225,13 @@ export function spielerTischBieten(
       vertragsPunkte: e.angebot.wahl,
       marketingKlausel: e.angebot.werbeklausel,
       genannteForderungGehalt: genannt,
+      ohneRueckschau: true,
       source: e.quelle ?? "manual_contract_renewal",
     });
     if (!gebucht.applied) return { ok: false, grund: "nicht_moeglich", sperren: gebucht.blockingReasons };
   } else {
-    e.persistence.saveSingleplayerState(save.saveId, mitGespraech.gameState, { status: save.status });
+    if (e.merken) e.merken(mitGespraech.gameState);
+    else e.persistence.saveSingleplayerState(save.saveId, mitGespraech.gameState, { status: save.status });
   }
   const gameState = e.persistence.getSaveById(save.saveId)?.gameState ?? mitGespraech.gameState;
   return { ok: true, antwort: runde.antwort, wunsch: np?.counterConditions ?? null, verlangt: runde.verlangt, stand: runde.stand, unterschrieben, gameState, vorschau };

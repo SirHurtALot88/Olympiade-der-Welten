@@ -12,7 +12,7 @@ import { invalidateSaveSessionCache } from "@/lib/persistence/save-session-cache
 import { seasonDerivationsSidecarPath, writeSeasonDerivationsSidecar } from "@/lib/persistence/season-derivations-sidecar";
 import { getDatabase } from "@/lib/persistence/sqlite";
 
-/** Kleines Speichern (`lib/persistence/kleines-speichern.ts`): nur Gelesen-Marken und Merkliste, alles andere geht den vollen Weg. */
+/** Kleines Speichern (`lib/persistence/kleines-speichern.ts`): nur Gelesen-Marken, Tisch-Runden und Merkliste, alles andere geht den vollen Weg. */
 const persistence = createPersistenceService();
 let saveId = "";
 
@@ -69,6 +69,20 @@ describe("kleines Speichern", () => {
     persistence.saveSingleplayerState(saveId, stand());
     expect(metadaten().postfachNachtrag).toBeUndefined();
     expect(JSON.stringify(frisch().seasonState.inboxGelesen)).toContain("nachricht-2");
+  });
+
+  it("speichert eine Runde am Spieler-Tisch klein; Neustart und voller Schreibvorgang behalten sie", () => {
+    const hauptstand = zeile("season_states");
+    const spielerTisch = { "C-C|spieler": { seasonId: "season-1", geduld: 3 } } as unknown as GameState["seasonState"]["spielerTisch"];
+    const version = stand().saveVersion!;
+    speichereKleineAenderung(persistence, saveId, { ...stand(), seasonState: { ...stand().seasonState, spielerTisch } });
+    expect(zeile("season_states")).toEqual(hauptstand);
+    expect(frisch().saveVersion).toBe(version + 1);
+    expect(stand().seasonState.spielerTisch).toEqual(spielerTisch);
+    expect(readSaveSliceHeadProjection(saveId)!.seasonState.spielerTisch).toEqual(spielerTisch);
+    persistence.saveSingleplayerState(saveId, stand());
+    expect(metadaten().spielerTischNachtrag).toBeUndefined();
+    expect(frisch().seasonState.spielerTisch).toEqual(spielerTisch);
   });
 
   it("speichert auch die Merkliste klein", () => {

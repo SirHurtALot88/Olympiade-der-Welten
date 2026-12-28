@@ -44,3 +44,9 @@ zusammenhängen was auch scouting und effektive performance etc angeht“
 - **Interessenten (Schritt 7):** `interessentenFuer` liefert heute immer eine leere Liste. Festgelegt ist: unter das beste echte Angebot geht er nicht.
 - **Gültigkeit eines Angebots** („nur heute“, „3 Spieltage“, „bis Saisonende“), das letzte Gespräch und sinkende Preise ohne Angebot: Schritt 7.
 - Probe: `OLY_APP_SQLITE_PATH=<Kopie unter /tmp> npx tsx scripts/probe-spieler-tisch.ts` (schreibt in die Kopie).
+
+## Tempo (28.12.)
+
+- Eine Runde ohne Unterschrift speichert nur `seasonState.spielerTisch` in die `game_metadata`-Zeile (`kleines-speichern.ts`, Feld `spielerTischNachtrag`; Rückweg `OLY_KLEINES_SPEICHERN=aus`). Die Speicher-Nummer zählt weiter, Neuladen und zwei Fenster schenken keine Geduld zurück. Erst die Unterschrift speichert voll.
+- Die Tisch-Vorschau lässt die Rückschau (`verhandlungsInfo`, rund 150 ms je Vorschau) weg (`ohneRueckschau`); Zahlen der Verhandlung bleiben gleich.
+- Gemessen am Server: Runde 0,2 bis 0,3 s (vorher 1,5 bis 2,8 s), Öffnen unter 0,15 s, erstes Öffnen nach Neustart 1,1 s (Spielstand laden), Unterschrift 1,3 s.

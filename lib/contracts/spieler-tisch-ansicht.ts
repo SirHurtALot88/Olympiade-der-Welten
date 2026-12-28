@@ -10,6 +10,7 @@ import type { ContractActionPreview } from "@/lib/contracts/contract-renewal-ser
 import type { VertragsPunkteAnsicht, VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { klauselGehaltFaktor, type Werbeklausel } from "@/lib/marketing/marketing-modell";
+import { buildSharedRankMap } from "@/lib/foundation/player-discipline-rank-core";
 import { alleTraitsVon } from "@/lib/marketing/marketing-klausel";
 import { vertragsCharakterText, vertragsCharakterVon, type VertragsCharakter } from "@/lib/persoenlichkeit/vertrags-charakter";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
@@ -128,7 +129,9 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
   const charakter = charakterVon(gameState, playerId);
   const geschlecht = pronomen(spieler).key;
   const { zeilen, ichForm } = gruendeAus(vorschau);
-  const info = vorschau.verhandlungsInfo;
+  const kaderSpieler = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
+  const ovr = buildSharedRankMap(gameState.players.filter((p) => kaderSpieler.has(p.id)).map((p) => ({ playerId: p.id, value: typeof p.ovr === "number" ? p.ovr : null })));
+  const ovrRang = ovr.get(playerId);
   const klausel = vorschau.klausel;
   const traits = spieler ? alleTraitsVon(spieler) : [];
   const abgang = vorschau.abgang;
@@ -151,7 +154,7 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
       heute: eintrag.salary ?? 0,
       restSaisons: eintrag.contractLength ?? 1,
       marktwert: abgang?.marktwert ?? null,
-      kaderRang: info?.kader?.ovrRang ? { rang: info.kader.ovrRang, von: info.kader.kaderGroesse } : null,
+      kaderRang: ovrRang ? { rang: ovrRang, von: kaderSpieler.size } : null,
       paket: { laufzeit, wahl, werbeklausel, form },
       verlangt,
       laufzeiten: optionen.map((o) => ({ ...o, gesperrt: o.gesperrt.filter((g) => !ANGEBOT_ODER_ER.has(g)) })),

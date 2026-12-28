@@ -11,6 +11,7 @@ import { zieheVertragsalterungNach } from "@/lib/contracts/vertragsalterung-nach
 import { leseVertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import type { ContractShape } from "@/lib/data/olyDataTypes";
 import { merkeVertragsGespraech } from "@/lib/morale/versprechen";
+import { speichereKleineAenderung } from "@/lib/persistence/kleines-speichern";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -98,6 +99,7 @@ export async function POST(request: Request) {
       teamId,
       playerId,
       persistence,
+      merken: (gameState) => void speichereKleineAenderung(persistence, saveId, gameState),
       angebot: { laufzeit: Math.round(zahl(body.laufzeit) ?? 0), gehalt: zahl(body.gehalt), form, wahl, werbeklausel },
     });
     if (!ergebnis.ok) {
