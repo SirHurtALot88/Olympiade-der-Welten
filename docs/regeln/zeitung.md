@@ -27,7 +27,7 @@ Konzept: `docs/design/arenabote-dynamisch-23-12.md`. Code: `lib/zeitung/`, `app/
 Gilt nur in Spielen mit Saisonkalender (`kalenderFuer(gameState)`). Alte Spielstände drucken wie bisher.
 
 - **Nur was außergewöhnlich oder folgenreich ist.** Keine Auffüllung auf zwölf Meldungen; leere Spalten entfallen (`Ausgabe.knapp`). Kleinkram (`BEIWERK` in `ausgabe.ts`, `Kandidat.beiwerk`) fliegt raus.
-- **Ereignis-Bausteine** (`lib/zeitung/bausteine-ereignisse.ts`): K01 Sensation, K02 Absturz, K03 Fortsetzung einer früheren Meldung derselben Saison, K04 öffentliche Antwort auf einen Brief, K05 Revanche, K06 gegen den alten Klub, K07 Freunde auf zwei Seiten, K08 Serie eines Spielers, K10 Managerwechsel mitten in der Saison (`docs/regeln/manager-karussell.md`).
+- **Ereignis-Bausteine** (`lib/zeitung/bausteine-ereignisse.ts`): K01 Sensation, K02 Absturz, K03 Fortsetzung einer früheren Meldung derselben Saison, K04 öffentliche Antwort auf einen Brief, K05 Revanche, K06 gegen den alten Klub (mit Teil `wiedersehen` geht der größte Streit vor, sonst die Geste im Guten; `docs/regeln/menschen.md`), K07 Freunde auf zwei Seiten, K08 Serie eines Spielers, K10 Managerwechsel mitten in der Saison (`docs/regeln/manager-karussell.md`).
 - **Sensation und Absturz** rechnet nur `lib/season/sensation.ts` (Platz gegen Rang nach Werten). Wer Heldentaten belohnt, fragt dieselbe Funktion.
 - **Nebel:** nie den Rang nach Werten als Zahl drucken, nur die grobe Stufe (`papierStufe`).
 - **Briefe:** Gedruckt werden nur Antworten, die der Brief selbst öffentlich nennt (L19 und T22 „sticheln“, T22 „protest“, T10 „stuetzen“). Verspricht ein Brief „morgen in allen Blättern“, muss jede solche Antwort vorkommen, und ohne Kalender darf der Satz nicht erscheinen.

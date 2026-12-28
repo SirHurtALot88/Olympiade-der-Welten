@@ -13,6 +13,8 @@
  */
 import { ansageEintraege, ansageErgebnis } from "@/lib/ansage/ansage";
 import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
+import { WIEDERSEHEN_TEIL, wiedersehenLage } from "@/lib/klub/wiedersehen";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import type { ManagerEntlassungsGrund } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
@@ -433,8 +435,95 @@ function k05Revanche({ lage }: Umfeld): Kandidat[] {
   return [];
 }
 
+/**
+ * K06 mit Teil `wiedersehen` (`lib/klub/wiedersehen.ts`): höchstens eine Geschichte je Ausgabe, der größte Streit gewinnt; ohne
+ * Streit die Geste dessen, der im Guten ging. Vom Grund steht nichts da (Moral und Zusagen bleiben privat).
+ */
+function k06Wiedersehen({ lage, eigene }: Umfeld): Kandidat[] {
+  const gs = lage.saison.gameState;
+  if (!menschenTeilAktiv(gs, WIEDERSEHEN_TEIL, lage.tag.matchdayId)) return [];
+  const faelle = lage.tag.paarungen
+    .flatMap((paarung) =>
+      lage.tag.alleAuftritte
+        .filter((a) => a.platz >= 1 && (a.klubId === paarung.a || a.klubId === paarung.b) && eigene(a.klubId) && lage.saison.klubs.has(a.klubId))
+        .flatMap((a) => {
+          const daheim = a.klubId === paarung.a;
+          const gegnerId = daheim ? paarung.b : paarung.a;
+          const alt = wiedersehenLage(gs, a.spielerId, gegnerId, lage.nr);
+          return alt ? [{ a, gegnerId, ...alt, eigenPunkte: daheim ? paarung.punkteA : paarung.punkteB, gegenPunkte: daheim ? paarung.punkteB : paarung.punkteA }] : [];
+        }),
+    )
+    .sort((x, y) => Number(y.art === "streit") - Number(x.art === "streit") || y.staerke - x.staerke || x.a.platz - y.a.platz || x.a.spielerId.localeCompare(y.a.spielerId));
+  for (const f of faelle) {
+    const P = lage.saison.spieler(f.a.spielerId);
+    if (!P) continue;
+    const K = klub(lage, f.a.klubId);
+    const G = klub(lage, f.gegnerId);
+    const platz = satz`${lage.saison.disziplinName(f.a.disziplinId).im} auf Platz ${f.a.platz} von ${feldGroesse(lage, f.a.disziplinId)}`;
+    const streit = f.art === "streit";
+    const duell =
+      f.eigenPunkte > f.gegenPunkte
+        ? satz`Das Duell ging mit ${zahl(f.eigenPunkte)}:${zahl(f.gegenPunkte)} an ${K.akk}.`
+        : f.eigenPunkte < f.gegenPunkte
+          ? satz`Das Duell ging trotzdem mit ${zahl(f.gegenPunkte)}:${zahl(f.eigenPunkte)} an ${G.akk}.`
+          : satz`Das Duell endete ${zahl(f.eigenPunkte)}:${zahl(f.gegenPunkte)}.`;
+    return [
+      {
+        z: "K06",
+        rubrik: streit ? "Alte Rechnung" : "Alte Bekannte",
+        plaetze: ["C", "E", "G"],
+        punkte: streit ? 66 : 46,
+        ereignis: true,
+        klubs: [K.id, G.id],
+        spieler: [P.id],
+        baue: () => ({
+          titel: streit
+            ? lage.w("K06s", [
+                satz`Dicke Luft beim Wiedersehen.`,
+                satz`${P.n} hatte noch eine Rechnung offen.`,
+                satz`Kein Händedruck für die alten Kollegen.`,
+                satz`Wiedersehen mit Funkenflug.`,
+                satz`${P.n} wollte es allen zeigen.`,
+              ])
+            : lage.w("K06g", [satz`Handschlag unter alten Kollegen.`, satz`Ein Wiedersehen mit Respekt.`, satz`${P.n} trifft alte Freunde.`]),
+          // Ein Absatz aus drei Sätzen.
+          text: [(streit
+            ? [
+                lage.w("K06sa", [
+                  satz`${P.n} hatte ${G.akk} im Unfrieden verlassen.`,
+                  satz`Als ${P.n} ${G.akk} verließ, blieb kein gutes Wort zurück.`,
+                  satz`Zwischen ${P.n} und ${G.dat} ist seit dem Abschied nichts vergessen.`,
+                ]),
+                lage.w("K06sb", [
+                  satz` Beim Wiedersehen landete ${P.erOderName} ${platz}. `,
+                  satz` Diesmal stand ${P.erOderName} auf der anderen Seite und wurde ${platz} gewertet. `,
+                ]),
+                duell,
+              ].flat()
+            : [
+                lage.w("K06ga", [
+                  satz`${P.n} hatte ${G.akk} damals im Guten verlassen.`,
+                  satz`An die Zeit ${G.bei} denkt ${P.n} gern zurück.`,
+                ]),
+                lage.w("K06gb", [
+                  satz` Vor dem Spiel gab es Handschläge und ein paar warme Worte, danach landete ${P.erOderName} ${platz}. `,
+                  satz` Man klopfte sich kurz auf die Schulter, dann landete ${P.erOderName} ${platz}. `,
+                ]),
+                duell,
+              ]).flat()],
+          bild: P.bild,
+        }),
+      },
+    ];
+  }
+  return [];
+}
+
 /** K06: vorne gelandet, und der Gegner des Klubs ist der alte Arbeitgeber. */
-function k06AlterKlub({ lage, eigene }: Umfeld): Kandidat[] {
+function k06AlterKlub(umfeld: Umfeld): Kandidat[] {
+  const wiedersehen = k06Wiedersehen(umfeld);
+  if (wiedersehen.length) return wiedersehen;
+  const { lage, eigene } = umfeld;
   const gs = lage.saison.gameState;
   const spieltagNr = (matchdayId: string) => gs.season.matchdayIds.indexOf(matchdayId) + 1;
   const frueherBei = (spielerId: string, klubId: string) =>

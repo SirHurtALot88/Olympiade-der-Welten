@@ -1,3 +1,4 @@
+import { wiedersehenZugaben } from "@/lib/klub/wiedersehen";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 
@@ -53,6 +54,8 @@ export function buildPlayerMoralePerformanceMap(input: {
   const rosterEntries = input.rosterEntries ?? input.gameState.rosters.filter((entry) => entry.teamId === input.teamId);
   const signals: Record<string, PlayerMoralePerformanceSignal> = {};
 
+  // Wiedersehen mit dem alten Klub: die Moral-Zugabe dieses Spieltags (`lib/klub/wiedersehen.ts`).
+  const wiedersehen = wiedersehenZugaben(input.gameState, input.teamId);
   for (const rosterEntry of rosterEntries) {
     const morale = assessPlayerMorale({
       gameState: input.gameState,
@@ -60,7 +63,7 @@ export function buildPlayerMoralePerformanceMap(input: {
       teamId: rosterEntry.teamId,
     });
     signals[rosterEntry.playerId] = calculatePlayerMoralePerformanceSignal({
-      morale: morale?.morale ?? 50,
+      morale: Math.min(100, (morale?.morale ?? 50) + (wiedersehen.get(rosterEntry.playerId)?.moral ?? 0)),
       contractLength: rosterEntry.contractLength,
     });
   }
