@@ -198,10 +198,10 @@ function auslandsZieleFuer(gameState: GameState, ich: string, playerId: string |
     const sicht = leiheSicht(gameState, z.k.id);
     return !sperreFuer(sicht, ich, z.k.id, bedingungenAus(sicht, { richtung: "verleihen" }, ich, z.k.id, playerId));
   });
-  // Sagt keiner zu, bleiben die besten stehen: das Fenster nennt dann den Grund.
+  // Sagt keiner zu, bleiben die besten stehen, als Absage gekennzeichnet: das Fenster nennt dann den Grund.
   return (passende.length ? passende : alle)
     .slice(0, KLUB_WAHL_ANZAHL)
-    .map((z) => ({ teamId: z.k.id, name: auslandKlubName(z.k.id) ?? z.k.id, satz: `Liga ${z.k.liga}, dort Nummer ${z.rang} im Kader` }));
+    .map((z) => ({ teamId: z.k.id, name: auslandKlubName(z.k.id) ?? z.k.id, satz: `Liga ${z.k.liga}, dort Nummer ${z.rang} im Kader${passende.length ? "" : " · sagt ab"}` }));
 }
 
 export function leiheAnsicht(echterStand: GameState, ich: string, gegenWunsch: string, w: LeiheWunsch = {}, meldung: string | null = null, verhandeln = false): LeiheAnsicht | null {
@@ -235,6 +235,9 @@ export function leiheAnsicht(echterStand: GameState, ich: string, gegenWunsch: s
   let antwort: LeiheAnsicht["antwort"] = mensch
     ? null
     : { art: "offen", spruch: richtung === "leihen" ? "Macht mir ein Angebot. Sitzt er bei uns nur herum, hat keiner etwas davon." : "Wenn der Preis stimmt, nehmen wir ihn." };
+  // Ein Nein steht schon vor dem Verhandeln fest: der Manager sagt dann den Grund, nicht „nehmen wir“.
+  const hart = b && !mensch ? kiLeihHartesNein(gameState, ich, b) : null;
+  if (hart) antwort = { art: "nein", spruch: hart };
   if (b && !mensch && verhandeln) {
     const urteil = kiLeihUrteil(gameState, ich, b);
     antwort = { art: urteil.art, spruch: urteil.spruch };

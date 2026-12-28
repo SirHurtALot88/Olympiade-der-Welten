@@ -264,12 +264,17 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
               </ul>
             </>
           ) : null}
-          <h2>Was beide davon haben</h2>
-          <ul className="folgen">
-            <li><b>{leihen ? "Du" : a.partner.name}</b> {leihen ? "bekommst Verstärkung, ohne ihn zu kaufen." : "bekommen Verstärkung, ohne ihn zu kaufen."}</li>
-            <li><b>{leihen ? a.partner.name : "Du"}</b> {leihen ? "bekommen ihn mit Spielpraxis zurück." : "bekommst ihn mit Spielpraxis zurück."}</li>
-            {a.wahl ? <li><b>{a.wahl.name}</b> spielt endlich. Punkte und Medaillen gehören ihm.</li> : null}
-          </ul>
+          {/* Mit laufenden Leihen wird es eng: dann weicht die Erklärung, damit der Knopf unten ganz bleibt. */}
+          {a.laufend.length ? null : (
+            <>
+            <h2>Was beide davon haben</h2>
+            <ul className="folgen">
+              <li><b>{leihen ? "Du" : a.partner.name}</b> {leihen ? "bekommst Verstärkung, ohne ihn zu kaufen." : "bekommen Verstärkung, ohne ihn zu kaufen."}</li>
+              <li><b>{leihen ? a.partner.name : "Du"}</b> {leihen ? "bekommen ihn mit Spielpraxis zurück." : "bekommst ihn mit Spielpraxis zurück."}</li>
+              {a.wahl ? <li><b>{a.wahl.name}</b> spielt endlich. Punkte und Medaillen gehören ihm.</li> : null}
+            </ul>
+            </>
+          )}
           <h2>Geliehen heißt geliehen</h2>
           <p className="leise">
             {a.ausland && !leihen
@@ -309,11 +314,17 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
           ))}
           <div className="fuss">
             {meldung ? <p className="gut" role="status">{meldung}</p> : null}
-            {a.sperre ? <p className="nein" role="alert">{a.sperre}</p> : null}
+            {a.sperre && a.sperre !== a.antwort?.spruch ? <p className="nein" role="alert">{a.sperre}</p> : null}
             {a.antwort && a.wahl ? (
               <div className={`manager ${fehler ? "gegen" : a.antwort.art}`}>
                 <header>
-                  <div className="gb">{a.partner.bild ? <OptimizedMediaImage src={a.partner.bild} alt={a.partner.manager} className="gmbild" loading="eager" /> : null}</div>
+                  <div className="gb">
+                    {a.partner.bild ? (
+                      <OptimizedMediaImage src={a.partner.bild} alt={a.partner.manager} className="gmbild" loading="eager" />
+                    ) : a.partner.logo ? (
+                      <OptimizedMediaImage src={a.partner.logo} alt={a.partner.name} className="gmbild wappenbild" loading="eager" />
+                    ) : null}
+                  </div>
                   <b>{a.partner.manager}</b>
                 </header>
                 <p className="sagt" data-testid="leihe-antwort">„{fehler ?? a.antwort.spruch}“</p>
