@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export interface EntwurfAnsicht {
   id: string;
@@ -205,7 +205,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
       </div>
       <div style={{ minWidth: 0 }}>
         <p className="bst-sub" style={{ margin: 0 }}>
-          {STATUS[e.status]} · {e.code} · {e.merkmale?.steuer?.topf ?? ""}
+          {e.status === "sendet" ? <b>Wird jetzt bei eBay eingestellt … (läuft im Hintergrund, du kannst weiterarbeiten)</b> : STATUS[e.status]} · {e.code} · {e.merkmale?.steuer?.topf ?? ""}
         </p>
         <label style={{ display: "block", marginTop: 6 }}>
           Titel ({titel.length}/80){" "}
@@ -427,7 +427,17 @@ export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offe
     setKorrInfo((k) => ({ ...k, [id]: r.meldung ?? (r.ok ? "Korrigiert." : "Nicht korrigiert.") }));
     setKorrBusy(null);
   };
-  const sichtbar = offen.filter((e) => !weg.has(e.id));
+  // Eingestellt wird im Hintergrund: Karten mit Status „sendet“ werden alle 3 Sekunden einzeln nachgeladen (auch nach Seitenwechsel, weil der Status am Server steht).
+  const sendend = offen.filter((x) => x.status === "sendet").map((x) => x.id).join(",");
+  useEffect(() => {
+    if (!sendend) return;
+    const t = setInterval(() => sendend.split(",").forEach((id) => void neuLadenEin(id)), 3000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sendend]);
+  // Nach „Einstellen“ ist die Karte erledigt und verschwindet aus der Liste; sie kommt nur wieder, wenn etwas scheitert oder hängt (Status „fehler“).
+  const imGang = offen.filter((e) => e.status === "sendet" || e.status === "gesendet");
+  const sichtbar = offen.filter((e) => !weg.has(e.id) && e.status !== "sendet" && e.status !== "gesendet");
   const gewaehlt = sichtbar.filter((e) => auswahl.has(e.id));
 
   async function stapel(aktion: "pruefen" | "senden") {
@@ -474,7 +484,28 @@ export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offe
         )}
         {info && <div className="bst-note">{info}</div>}
       </section>
-      {sichtbar.length === 0 && <p className="bst-sub">Keine offenen Entwürfe. Fotos in den Dropbox-Ordner legen und Claude bitten, sie abzulesen.</p>}
+      {imGang.length > 0 && (
+        <section className="bst-card" style={{ marginBottom: 12 }}>
+          <b>{imGang.filter((e) => e.status === "sendet").length > 0 ? `${imGang.filter((e) => e.status === "sendet").length} werden gerade bei eBay eingestellt …` : "Eingestellt"}</b>
+          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+            {imGang.map((e) => (
+              <li key={e.id}>
+                {e.status === "gesendet" ? "✓ " : "… "}
+                {e.titel}
+                {e.status === "gesendet" && e.ebayItemId ? (
+                  <>
+                    {" · "}
+                    <a href={`https://www.ebay.de/itm/${e.ebayItemId}`} target="_blank" rel="noreferrer">
+                      {e.ebayItemId}
+                    </a>
+                  </>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {sichtbar.length === 0 && imGang.length === 0 && <p className="bst-sub">Keine offenen Entwürfe. Fotos in den Dropbox-Ordner legen und Claude bitten, sie abzulesen.</p>}
       {sichtbar.map((e) => (
         <Karte
           key={`${e.id}-${e.updatedAt ? new Date(e.updatedAt).getTime() : 0}`}

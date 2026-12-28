@@ -1,0 +1,120 @@
+name: LEC-CI
+
+# EIGENE SCHNELLE PRÜFUNG FÜR LEC (Chris, 28.12.2026: „LEC ist separat. Das darf nicht 40 Minuten pro Karte dauern.“)
+#
+# Vorher fuhr jeder LEC-PR durch ci.yml: drei Jobs nacheinander (weiche -> lec -> test-and-smoke), jeder stand einzeln
+# in der Runner-Schlange hinter den Olympiade-Läufen (20 Plätze fürs ganze Konto, Oly belegt sie mit 50+ Jobs). Gemessen
+# am 28.12.: 13 bis 47 Minuten je Lauf, davon 8 bis 41 Minuten nur Warten; beim Wechsel auf „bereit“ lief alles ein
+# zweites Mal. Jetzt:
+#   * Ändert ein PR NUR LEC-Dateien (Liste unten = `paths-ignore` in ci.yml), startet ci.yml gar nicht. Hier läuft EIN
+#     Job, der selbst `test-and-smoke` heißt (der Pflicht-Check im Regelsatz „main“): eine Warteschlange statt drei.
+#   * Kein zweiter Lauf bei „bereit“ (`ready_for_review` fehlt bewusst bei den Typen): der Commit ist schon geprüft.
+#   * Geprüft wird alles wie vorher im Job `lec` von ci.yml: Typen, alle Vitest-Tests, echter Build, Rauchtest über alle
+#     Seiten. Nichts fällt weg, es wartet nur weniger.
+#   * Gemischte PRs (LEC und Olympiade zusammen) sind nicht erlaubt: LEC und Olympiade haben nichts miteinander zu tun.
+#     Dann wird dieser Job rot mit dem Hinweis, den PR zu trennen (ci.yml prüft den Oly-Teil wie immer).
+# Die Pfadliste steht dreimal und muss gleich bleiben: hier (`paths`), in ci.yml (`paths-ignore`) und in NUR_LEC unten.
+# Die Workflow-Dateien selbst zählen bewusst NICHT dazu: wer CI oder Deploy ändert, ändert Infrastruktur, das prüft ci.yml.
+# tests/lec-ci-weiche.test.ts wacht darüber.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "apps/LEC/**"
+      - "docs/enterich-cards/**"
+  workflow_dispatch:
+
+concurrency:
+  group: lec-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  test-and-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/LEC
+    steps:
+      - name: Nur LEC-Dateien?
+        if: ${{ github.event_name == 'pull_request' }}
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUR_LEC: '^(apps/LEC/|docs/enterich-cards/)'
+        run: |
+          dateien=""
+          for seite in $(seq 1 30); do
+            teil="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${{ github.event.pull_request.number }}/files?per_page=100&page=${seite}" --jq '.[].filename')"
+            [ -z "$teil" ] && break
+            dateien="${dateien}${teil}"$'\n'
+          done
+          fremd="$(grep -v -E "$NUR_LEC" <<<"$dateien" | grep -v '^$' || true)"
+          if [ -n "$fremd" ]; then
+            echo "::error::Gemischter PR: LEC und Olympiade bitte in getrennten PRs ändern. Fremde Dateien:"
+            echo "$fremd"
+            exit 1
+          fi
+          echo "Nur LEC-Dateien geändert."
+
+      - uses: actions/checkout@v7
+        with:
+          # Nur LEC und das Backup-Skript holen (das ganze Repo wiegt 3,4 GB, gemessen 53 s Checkout).
+          sparse-checkout: |
+            apps/LEC
+            deploy/hetzner/backup-dropbox.sh
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/LEC/package-lock.json
+
+      - name: Next-Cache
+        uses: actions/cache@v4
+        with:
+          path: apps/LEC/.next/cache
+          key: lec-next-${{ hashFiles('apps/LEC/package-lock.json') }}-${{ github.sha }}
+          restore-keys: lec-next-${{ hashFiles('apps/LEC/package-lock.json') }}-
+
+      - name: Playwright-Cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: lec-playwright-${{ hashFiles('apps/LEC/package-lock.json') }}
+
+      - run: npm ci
+      - run: npx prisma generate
+
+      - name: Typen
+        run: npx tsc --noEmit
+
+      - name: Tests
+        run: npx vitest run
+
+      - name: Build
+        run: npm run build
+
+      - name: Backup-Skript Syntax
+        working-directory: .
+        run: bash -n deploy/hetzner/backup-dropbox.sh
+
+      - name: Rauchtest über alle Seiten
+        env:
+          LEC_SQLITE_PATH: ${{ runner.temp }}/lec-rauch.sqlite
+          LEC_PASSWORD: rauchtest-passwort
+          LEC_AUTH_SECRET: rauchtest-geheimnis-nur-fuer-ci
+          LEC_RAUCH_PASSWORT: rauchtest-passwort
+          PORT: "3111"
+        run: |
+          npx playwright install --with-deps chromium
+          npm run db:push
+          npx tsx scripts/seed-demo.ts
+          npm run start > "$RUNNER_TEMP/lec-start.log" 2>&1 &
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:3111/api/health >/dev/null 2>&1 && break; sleep 1; done
+          node scripts/rauchtest.mjs http://127.0.0.1:3111 || { tail -50 "$RUNNER_TEMP/lec-start.log"; exit 1; }
