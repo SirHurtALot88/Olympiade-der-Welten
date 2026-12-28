@@ -4,6 +4,7 @@ import { TRADING_URL, tradingHeaders } from "../ebay/trading";
 import { buildGetItemVorlage, ladeFotoHoch, pruefeAntwort, xmlEsc } from "../ebay/einstellenEbay";
 import { checkAck } from "../ebay/vatTest";
 import { berechneKarten } from "./berechne";
+import { deutscherNameAusLec } from "./entwuerfe";
 
 type FetchFn = typeof fetch;
 
@@ -70,8 +71,9 @@ export async function korrigiereGesendeten(prisma: PrismaClient, id: string, fet
   const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
   if (!e || e.status !== "gesendet" || !e.ebayItemId) return { ok: false, meldung: "Nur für schon eingestellte Entwürfe." };
   if (!e.foto) return { ok: false, meldung: "Kein Foto im Entwurf." };
-  const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack }])).karten[0] as { name?: string; fehler?: string };
-  const katalogName = r.fehler ? "" : String(r.name ?? "");
+  const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack }])).karten[0] as { name?: string; fehler?: string; schonDa?: { titel: string; letzterVerkauf?: unknown }[] };
+  const kat = r.fehler ? "" : String(r.name ?? "");
+  const katalogName = kat ? (deutscherNameAusLec(kat, e.code, e.seltenheit, r.schonDa ?? []) ?? kat) : "";
   const titelNeu = katalogName ? titelMitName(e.titel, e.name, katalogName) : e.titel;
   const token = await getAccessToken(prisma, fetchFn, now);
   const vorher = leseStand(await trading(token, "GetItem", buildGetItemVorlage(e.ebayItemId), fetchFn));

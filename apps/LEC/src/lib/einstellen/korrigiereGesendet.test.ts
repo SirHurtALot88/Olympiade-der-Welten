@@ -18,3 +18,15 @@ describe("korrigiereGesendet", () => {
     expect(leseStand("<Title>A</Title><StartPrice>6.99</StartPrice><Quantity>1</Quantity><PictureURL>x</PictureURL><NameValueList></NameValueList>")).toEqual({ titel: "A", preis: "6.99", menge: "1", bilder: 1, merkmale: 1 });
   });
 });
+
+import { deutscherNameAusLec } from "./entwuerfe";
+describe("deutscherNameAusLec", () => {
+  it("nimmt den deutschen Namen aus LEC-Titeln, wenn der Katalog nur Englisch kennt", () => {
+    const da = [
+      { titel: "Yu-Gi-Oh! MP24-DE092 Großflügliger Berfomet Secret Rare NM 1st", letzterVerkauf: { am: "2026-07-11" } },
+      { titel: "Yu-Gi-Oh! MP24-DE092 Großflügeliger Berfomet Secret Rare NM 1st" },
+    ];
+    expect(deutscherNameAusLec("Big-Winged Berfomet", "MP24-DE092", "Secret Rare", da)).toBe("Großflügliger Berfomet");
+    expect(deutscherNameAusLec("Großflügliger Berfomet", "MP24-DE092", "Secret Rare", da)).toBeNull();
+  });
+});

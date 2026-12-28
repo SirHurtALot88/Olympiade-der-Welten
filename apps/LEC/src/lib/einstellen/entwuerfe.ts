@@ -5,6 +5,8 @@ import { baueTitel, margeBeiPreis, TITEL_MAX, type Auflage } from "./einstellen"
 import { loadArticleAggregatesCached } from "@/lib/dashboard/sortimentCache";
 import { shopVolumeFromAggregates } from "@/lib/dashboard/viewModel";
 import { getAccessToken, EbayError } from "../ebay/oauth";
+import { nameAusTitel } from "../ebay/merkmaleKorrigieren";
+import { rarityFromTitle } from "../market/rarity";
 import { holeVorlage, ladeFotoHoch, pruefeAntwort, merkmaleFuerAngebot, pruefeAngebot, stelleEin, type AngebotsDaten, type Vorlage } from "../ebay/einstellenEbay";
 import { buildGetStoreRequest, kategoriePfadFuerTitel, parseStoreKategorienBaum } from "../ebay/shopKategorien";
 import { fetchActiveListings, TRADING_URL, tradingHeaders } from "../ebay/trading";
@@ -514,6 +516,21 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
  * Frische Namensprüfung und Version-Hinweise für einen offenen Entwurf (die Entwürfe vom 27.12. kamen vor dieser Prüfung).
  * Ändert weder Preis, Titel noch Menge; ersetzt nur die Hinweiszeilen zum Namen und zur Seltenheit und füllt die Cardmarket-Versionen nach.
  */
+/**
+ * Fehlt dem Katalog der deutsche Name (er liefert dann den englischen), gilt der Name aus bestehenden LEC-Artikeln mit demselben Code
+ * (Chris 28.12.: immer der deutsche Name). Bevorzugt der Name mit einem Verkauf, sonst der häufigste.
+ */
+export function deutscherNameAusLec(name: string, code: string, seltenheit: string | null, schonDa: { titel: string; letzterVerkauf?: unknown }[]): string | null {
+  if (!/^[\x00-\x7F]+$/.test(name)) return null;
+  const zaehler = new Map<string, number>();
+  for (const a of schonDa) {
+    const n = nameAusTitel(a.titel, code, seltenheit ?? rarityFromTitle(a.titel) ?? "");
+    if (!n || n === name || /^[\x00-\x7F]+$/.test(n) && n.toLowerCase() === name.toLowerCase()) continue;
+    zaehler.set(n, (zaehler.get(n) ?? 0) + (a.letzterVerkauf ? 2 : 1));
+  }
+  return [...zaehler.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
+}
+
 export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Promise<{ ok: boolean; meldung?: string }> {
   const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
@@ -525,7 +542,9 @@ export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Pr
   const alt = json<string[]>(e.hinweise, []).filter((h) => !mine(h));
   // Katalogname zum Code gilt (Chris 28.12.): Name und Titel nachziehen.
   const katalogName = String(r.name ?? "");
-  const nameNeu = katalogName && katalogName !== e.name ? katalogName : null;
+  const lecName = deutscherNameAusLec(katalogName || e.name, e.code, e.seltenheit, (r.schonDa as { titel: string; letzterVerkauf?: unknown }[] | undefined) ?? []);
+  const nameWahl = lecName ?? katalogName;
+  const nameNeu = nameWahl && nameWahl !== e.name ? nameWahl : null;
   const mk = json<Record<string, unknown>>(e.merkmale, {});
   const unsicher = new Set(json<string[]>(e.unsicher, []));
   if (r.seltenheitUnsicher) unsicher.add("seltenheit");
