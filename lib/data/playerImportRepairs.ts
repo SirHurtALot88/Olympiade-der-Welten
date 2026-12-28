@@ -121,7 +121,10 @@ function repairRileyLeRogue(player: Player): Player {
 
 /** `gespeichert`: ein laufender Spielstand wird geladen; seine Werte bleiben, nur fehlende werden gerechnet. */
 export function repairImportedPlayerData(players: Player[], options?: { wirtschaft?: "neu" | "gespeichert" }) {
-  const repaired = players.map(repairRileyLeRogue);
+  // Im laufenden Spielstand nur, solange der Eintrag kaputt ist: sonst setzte jedes Laden seine Achsen und Stufen auf eine andere Rechnung.
+  const repaired = players.map((player) =>
+    options?.wirtschaft === "gespeichert" && player.name === "Riley Le Rogue" && player.className !== "#N/A" ? player : repairRileyLeRogue(player),
+  );
   return options?.wirtschaft === "gespeichert"
     ? fillMissingEconomyForPlayers(repaired)
     : materializeCalculatedEconomyForPlayers(repaired);
