@@ -17,7 +17,14 @@ process.once("message", async (auftrag: { stand: Uint8Array }) => {
   try {
     getDatabase().pragma("query_only = ON");
     const ergebnis = await rechneMarktVorrat(deserialize(auftrag.stand) as PersistedSaveGame);
-    sende({ art: "fertig", ergebnis: ergebnis ? { schritt: ergebnis.schritt, daten: serialize(ergebnis.gameState) } : null });
+    sende({
+      art: "fertig",
+      ergebnis: ergebnis && {
+        schritt: ergebnis.schritt,
+        daten: serialize(ergebnis.gameState),
+        antwort: ergebnis.antwort && { teamId: ergebnis.antwort.teamId, zahlen: ergebnis.antwort.zahlen, daten: serialize(ergebnis.antwort.gameState) },
+      },
+    });
   } catch (error) {
     sende({ art: "fehler", fehler: error instanceof Error ? error.message : String(error) });
   }

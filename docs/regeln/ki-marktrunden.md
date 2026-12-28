@@ -81,8 +81,12 @@ noch (`lib/season/markt-vorrat.ts`, Rechnung `markt-vorrat-rechnung.ts`). Gilt f
   dazwischen. Jedes Gebot, jede Antwort und das „Fertig“ eines Mitspielers ändern sie, dann wird neu gerechnet (bzw. beim Klick wie bisher).
 - **Wann gerechnet wird:** beim Öffnen einer Wochen-Seite (`POST /api/kalender/vorrechnen`) und nach jedem „Fertig“; ein Wächter sieht 20 Minuten
   lang alle 1,5 s nach und rechnet nach einer ruhigen Spanne neu. Klickt man, während genau dieser Stand gerechnet wird, wartet der Klick darauf.
-- **Speicher:** höchstens ein Kindprozess (gemeinsamer Rechenplatz, weicht jeder anderen großen Rechnung), Heap 1024 MB, Start nur ab 1000 MB
-  frei, Abbruch unter 150 MB. Fällt er aus, rechnet der Klick wie bisher.
+- **„Die KI soll das machen“:** solange Angebote an den Menschen offen sind, werden ihre Antworten mit vorgerechnet; die Route übernimmt erst die
+  Antworten, das „Fertig“ danach die Runde. Antwortet er selbst, ändert sich der Stand und es wird neu gerechnet.
+- **Speicher:** höchstens ein Kindprozess (gemeinsamer Rechenplatz, weicht jeder anderen großen Rechnung, niedrige Priorität). Lieber gar nicht als
+  knapp: Start nur ab 1300 MB frei (`OLY_MARKT_VORRAT_MIN_FREI_MB`), Abbruch unter 300 MB; dann rechnet der Klick wie bisher. Gemessen 28.12.
+  (Cloud, Stand 93 MB): Kindprozess in der Spitze 735 MB, Server rund 300 MB mehr.
+- Fehlen noch zwei Menschen, wird nicht vorgerechnet.
 - Rückweg `OLY_MARKT_VORRAT=aus` (compose und `.env`). Nachsehen: `[markt-vorrat]` im Server-Log. Test: `tests/markt-vorrat.test.ts`.
 
 ## Was der Browser bekommt

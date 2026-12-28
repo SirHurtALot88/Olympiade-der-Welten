@@ -14,11 +14,12 @@
  */
 import { fork, type ChildProcess } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
-import { freemem } from "node:os";
+import { freemem, setPriority } from "node:os";
 import path from "node:path";
 import { deserialize, serialize } from "node:v8";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import type { KiAntwortZahlen } from "@/lib/market/ki-antwortet-lauf";
 import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
@@ -28,10 +29,12 @@ import { nimmRechenPlatzSofort } from "@/lib/season/rechen-reihe";
 
 export type VorratVomKind =
   | { art: "bereit" }
-  | { art: "fertig"; ergebnis: { schritt: VorratSchritt; daten: Uint8Array } | null }
+  | { art: "fertig"; ergebnis: Gerechnet | null }
   | { art: "fehler"; fehler: string };
 
-type Vorrat = { basis: string; schritt: VorratSchritt; daten: Uint8Array };
+/** `antwort`: erst „Die KI soll das machen“ übernehmen, dann gilt `daten`. */
+type Gerechnet = { schritt: VorratSchritt; daten: Uint8Array; antwort: { teamId: string; zahlen: KiAntwortZahlen; daten: Uint8Array } | null };
+type Vorrat = Gerechnet & { basis: string };
 type Lauf = { saveId: string; basis: string; beginn: number; ende: Promise<void>; abbrechen: () => void };
 type Wache = { bis: number; gesehen: string | null; uhr: NodeJS.Timeout };
 /** `gescheitert`: auf diesem Stand kam nichts heraus, nicht alle paar Sekunden neu versuchen. */
@@ -44,8 +47,9 @@ const zustand = (geteilt.__olyMarktVorrat ??= { vorrat: new Map(), lauf: null, w
 const TAKT_MS = 1_500;
 const WACHE_MS = 20 * 60_000;
 const ZEITGRENZE_MS = 120_000;
-const MIN_FREI_MB = 1000;
-const ABBRUCH_FREI_MB = 150;
+/** Vorrechnen ist entbehrlich: lieber gar nicht als knapp. Grenzen deshalb höher als beim Spieltagsabschluss. */
+const MIN_FREI_MB = 1300;
+const ABBRUCH_FREI_MB = 300;
 const MAX_HEAP_MB = 1024;
 /** Läuft die Rechnung erst kürzer, ist der Klick selbst schneller als das Warten (der Kindprozess braucht zum Start ein paar Sekunden). */
 const WARTEN_AB_MS = 5_000;
@@ -76,7 +80,13 @@ function starte(saveId: string, basis: string): void {
   let abbrechen = () => {};
   const platz = nimmRechenPlatzSofort(() => abbrechen());
   if (!platz) return;
-  if (freierSpeicherMb(MIN_FREI_MB) < MIN_FREI_MB) return platz();
+  const noetigMb = Number(process.env.OLY_MARKT_VORRAT_MIN_FREI_MB?.trim() || MIN_FREI_MB);
+  const freiMb = freierSpeicherMb(noetigMb);
+  if (freiMb < noetigMb) {
+    if (zustand.gescheitert.get(saveId) !== `knapp:${basis}`) console.info(`[markt-vorrat] ${saveId}: nur ${freiMb} von ${noetigMb} MB frei, kein Vorrechnen`);
+    zustand.gescheitert.set(saveId, `knapp:${basis}`);
+    return platz();
+  }
   zustand.vorrat.delete(saveId);
   const beginn = Date.now();
   let meldeEnde = () => {};
@@ -114,6 +124,8 @@ function starte(saveId: string, basis: string): void {
     try {
       // Wird der Speicher knapp, soll der Kern zuerst den Kindprozess beenden, nicht den Server (nur Linux).
       writeFileSync(`/proc/${prozess.pid}/oom_score_adj`, "700");
+      // Der Server und die Klicks der anderen gehen vor.
+      if (prozess.pid) setPriority(prozess.pid, 10);
     } catch {
       // Kein Linux oder nicht erlaubt: ohne Vorrang.
     }
@@ -202,6 +214,25 @@ export async function warteAufMarktVorrat(saveId: string): Promise<void> {
 export function nimmMarktVorrat(saveId: string, schritt: string | null): GameState | null {
   const vorrat = zustand.vorrat.get(saveId);
   zustand.vorrat.delete(saveId);
-  if (!vorrat || !marktVorratAktiv() || vorrat.schritt !== schritt || vorrat.basis !== standKennung(saveId)) return null;
+  // Mit `antwort` baut der Stand auf Antworten auf, die noch niemand gegeben hat.
+  if (!vorrat || vorrat.antwort || !marktVorratAktiv() || vorrat.schritt !== schritt || vorrat.basis !== standKennung(saveId)) return null;
   return deserialize(vorrat.daten) as GameState;
+}
+
+/**
+ * Dasselbe für „Die KI soll das machen“. `uebernommen` gleich nach dem Schreiben rufen (ohne `await`): ab dann gilt der Rest des Vorrats,
+ * die Runde, für genau diesen neuen Stand.
+ */
+export function nimmAntwortVorrat(saveId: string, teamId: string): { zahlen: KiAntwortZahlen; gameState: GameState; uebernommen: () => void } | null {
+  const vorrat = zustand.vorrat.get(saveId);
+  const antwort = vorrat?.antwort;
+  if (!vorrat || !antwort || !marktVorratAktiv() || antwort.teamId !== teamId || vorrat.basis !== standKennung(saveId)) return null;
+  return {
+    zahlen: antwort.zahlen,
+    gameState: deserialize(antwort.daten) as GameState,
+    uebernommen: () => {
+      const basis = standKennung(saveId);
+      if (basis) zustand.vorrat.set(saveId, { ...vorrat, basis, antwort: null });
+    },
+  };
 }
