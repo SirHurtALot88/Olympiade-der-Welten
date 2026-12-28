@@ -62,7 +62,7 @@ const SPRACHE: [RegExp, string][] = [
 
 /** Sprache aus dem Set-Code (`RA03-DE052` → Deutsch, alte Codes `LOB-G001` → Deutsch). */
 export function spracheVonCode(code: string): string | null {
-  const m = /^[A-Z0-9]+-(DE|EN|FR|IT|SP|PT|[EFGIPS])(?=[A-Z]?\d)/i.exec(code.trim());
+  const m = /^[A-Z0-9]+-(DE|EN|FR|IT|SP|PT|[EFGIPS])(?=[A-Z]{0,2}\d)/i.exec(code.trim());
   if (!m) return null;
   const k = m[1].toUpperCase();
   return SPRACHE.find(([re]) => re.test(k))?.[1] ?? null;

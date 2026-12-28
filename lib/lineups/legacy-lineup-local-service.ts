@@ -308,6 +308,19 @@ export function resetSharedLineupContextBaseCacheForTests() {
   sharedLineupContextBaseCacheStats.misses = 0;
 }
 
+let verfallUhr: ReturnType<typeof setTimeout> | null = null;
+
+/** Räumt abgelaufene Einträge auch ohne neuen Zugriff weg. Auf Modulebene, damit der Zeitgeber keinen Spielstand mit festhält. */
+function stelleVerfallUhr() {
+  if (verfallUhr || sharedLineupContextBaseCache.size === 0) return;
+  verfallUhr = setTimeout(() => {
+    verfallUhr = null;
+    pruneSharedLineupContextBaseCache(Date.now());
+    stelleVerfallUhr();
+  }, SHARED_LINEUP_CONTEXT_BASE_CACHE_TTL_MS + 1000);
+  verfallUhr.unref?.();
+}
+
 function pruneSharedLineupContextBaseCache(now: number) {
   for (const [key, entry] of sharedLineupContextBaseCache) {
     if (now - entry.insertedAtMs > SHARED_LINEUP_CONTEXT_BASE_CACHE_TTL_MS) {
@@ -558,6 +571,7 @@ function getSharedLineupContextBase(gameState: GameState, params: LegacyLineupKe
 
   sharedLineupContextBaseCache.set(cacheKey, { value: ohneStand, insertedAtMs: now, lastAccessMs: now });
   pruneSharedLineupContextBaseCache(now);
+  stelleVerfallUhr();
   return { ...ohneStand, normalizedGameState };
 }
 

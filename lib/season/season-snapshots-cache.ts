@@ -1,3 +1,5 @@
+import { merkeBegrenzt } from "@/lib/foundation/begrenzt-merken";
+
 type SeasonSnapshotsCacheEntry<T> = {
   signature: string;
   payload: T;
@@ -15,7 +17,7 @@ export function readSeasonSnapshotsCache<T>(cacheKey: string, signature: string)
 }
 
 export function writeSeasonSnapshotsCache<T>(cacheKey: string, signature: string, payload: T) {
-  seasonSnapshotsCache.set(cacheKey, {
+  merkeBegrenzt(seasonSnapshotsCache, cacheKey, {
     signature,
     payload,
     cachedAt: Date.now(),
