@@ -218,7 +218,7 @@ export function ladeVorschau(sammlung: string, id: string): { typ: string; daten
   if (!fs.existsSync(pfad)) return null;
   try {
     const d = JSON.parse(fs.readFileSync(pfad, "utf8")) as Gespeichert;
-    const m = typeof d.vorschau === "string" ? /^data:(image\/[a-z0-9.+-]+);base64,(.*)$/s.exec(d.vorschau) : null;
+    const m = typeof d.vorschau === "string" ? /^data:(image\/[a-z0-9.+-]+);base64,([\s\S]*)$/.exec(d.vorschau) : null;
     return m ? { typ: m[1], daten: Buffer.from(m[2], "base64"), updatedAt: d.updatedAt ?? "" } : null;
   } catch { return null; }
 }
