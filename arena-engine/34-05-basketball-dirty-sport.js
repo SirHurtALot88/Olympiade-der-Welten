@@ -12,8 +12,8 @@
   //  - IMPACT: wer stoert oder einen Stoss abwehrt, bekommt das erwartbar Verhinderte (nach der Eignung des Gegners) in seinen Wert.
   const BB_DS=Object.freeze({
     zuschauer:0.93,          // Zuschauersekunden je Spielsekunde (ZEIT_DEHNUNG.basketball)
-    haeufigkeit:0.08,        // wie oft einer von sich aus Streit sucht (Foul und Rebound sind die Hauptanlaesse)
-    rangeleiAb:24, duellAb:40, duellLust:3, schutzFrueh:0.8,
+    haeufigkeit:0.04,        // wie oft einer von sich aus Streit sucht (Foul und Rebound sind die Hauptanlaesse)
+    rangeleiAb:18, duellAb:36, duellLust:3, schutzFrueh:0.8,
     dauer:Object.freeze({rangelei:Object.freeze([2.5,4]), abschirmen:3, duell:Object.freeze([6,8])}),
     ruheS:25, duelleJeSpiel:1,
     foulAntwort:0.5, foulAntwortHart:0.75, hartM:2.6, sternAufschlag:0.2,
@@ -21,7 +21,7 @@
     abstandM:1.3, duellAbstandM:2.0, schutzM:1.0, tempo:1.1,
     wertJeSpiel:10,          // Spielerwert eines mittleren Spielers je Spiel (Masstab fuer das Verhinderte)
     wiederholung:Object.freeze([1,0.7,0.5]),
-    frustFaktor:0.8, ausbruchChance:0.7,
+    frustFaktor:2.2, ausbruchChance:0.8,
     patzerFensterS:6,        // faellt der Korb so kurz nach seinem Ballverlust, war es sein Patzer
     haltMaxS:18              // so lange warten die Freiwuerfe hoechstens auf das Ende des Gerangels
   });
@@ -44,7 +44,7 @@
 
   function bbDsStart(){
     const W=bbDsWerte(), liste=FSTEAM[0].concat(FSTEAM[1]);
-    const S={live:fsLive, W, liste, name:new Map(), verbucht:0, verl:new Map(), letzterVerlust:[null,null], tore:[fsPunkte[0],fsPunkte[1]], lageUhr:0, paar:new Map(), letzteSzene:-1e9, haltS:0, haltFw:null, offen:[], technisch:false, log:[], eigMittel:liste.reduce((a,u)=>a+(u.eig||0),0)/Math.max(1,liste.length)};
+    const S={live:fsLive, W, liste, name:new Map(), verbucht:0, verl:new Map(), letzterVerlust:[null,null], tore:[fsPunkte[0],fsPunkte[1]], lageUhr:0, paar:new Map(), letzteSzene:-1e9, haltS:0, haltFw:null, stand:0, offen:[], technisch:false, log:[], eigMittel:liste.reduce((a,u)=>a+(u.eig||0),0)/Math.max(1,liste.length)};
     const ort=(u)=>({x:u.x/BK_FIBA.mx, y:u.y/BK_FIBA.my});
     const periode=()=>{ const L=LIVE()||{}; return (L.periodenDauer||90)-(fsT%(L.periodenDauer||90)); };
     const freiwurf=()=>fsLive.phase==="freiwurf";
@@ -125,6 +125,7 @@
   function bbDsTakt(dt){
     if(!bbDsLaeuft())bbDs=bbDsStart();
     const S=bbDs, d=S.d;
+    if(fsLive.phase==="freiwurf")S.stand+=dt;   // nur Anzeige: die Uhr fuer Kamera und Laufbild (cfg.uhr, 61-30)
     bbDsFrust(S,dt*S.W.zuschauer);
     dsTakt(d,dt*S.W.zuschauer);
     if(d.szenen.length)S.letzteSzene=d.t;
