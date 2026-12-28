@@ -32,6 +32,16 @@
 - Im Verhandlungsfenster steht „Der Vorstand gibt nicht genug frei, der Wechsel scheitert im Fenster“, auch im Verlauf.
 - Stempel nur für neue Spiele, Rückweg `OLY_KI_DIREKT_AUSLAND=alt`, Notbremse `alt-sofort`. Tests `tests/ki-direkt-ausland.test.ts`, `tests/ki-direkt-ausland-stempel.test.ts`.
 
+## Gemeinsamer Markt zur Saisonmitte (Stempel `gemeinsamerMarkt`, 28.12.)
+
+**Chris, 28.12.:** „Wir hatten doch gesagt, die Regeln gelten für alle, auch im Ausland.“
+
+- **Befund** (Lauf 28.12.): im Winter kaufte unsere KI praktisch nichts im Ausland. Die Auslandsrunde lief bei vollen Kadern (37 von 39 Klubs ab 16) und brachte
+  null Gebote; die Verkäufe ans Ausland (55 Spieler) kamen erst danach, und Geld und Plätze nutzte niemand mehr.
+- **Neu:** zur Saisonmitte rechnet die KI erst **nach** den Verkäufen ans Ausland, Liga und Ausland in einer Rechnung (`fuehreWinterMarktRunde`, `lib/ai/ki-ausland-runde.ts`).
+- **Preis vorher fragen** gilt auch beim Auslandsklub (wie bei uns, `ki-marktrunden.md`), auch in den Kaufrunden im Sommer.
+- Kein Kaufzwang, keine Quote, kein Deckel. Laufende Spiele schalten erst beim Saisonwechsel um; Rückweg `OLY_GEMEINSAMER_MARKT=alt`.
+
 ## Noch nicht gebaut
 
 - Einigung mit dem Spieler vor Vertragsende ohne Ablöse (eigener Bau).
