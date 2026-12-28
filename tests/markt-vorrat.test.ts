@@ -2,7 +2,7 @@
  * MARKTRUNDEN IM VORRAT (`lib/season/markt-vorrat.ts`): übernommen wird nur, was auf genau dem heutigen Stand gerechnet ist, und das
  * Ergebnis ist dasselbe wie ohne Vorrat. Läuft auf einer echten SQLite in einem Wegwerf-Ordner, samt Kindprozess.
  */
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -103,6 +103,8 @@ describe("Marktrunden im Vorrat", () => {
       await rechneVor();
       const uebernommen = vorrat.nimmMarktVorrat(saveId, "runde1")!;
       expect(uebernommen).not.toBeNull();
+      // Nach dem Übernehmen (und nach jedem Verwerfen) bleibt keine Übergabe-Datei liegen.
+      expect(readdirSync(path.join(tmpdir(), `oly-markt-vorrat-${process.pid}`))).toEqual([]);
 
       persistence.saveSingleplayerState(saveId, standWennAlleFertig(basis.gameState));
       kiMarktRunde({ saveId, persistence, schritt: "runde1" });
@@ -180,6 +182,8 @@ describe("Marktrunden im Vorrat", () => {
     try {
       vorrat.beobachteMarkt(saveId);
       await vi.waitFor(() => expect(info.mock.calls.some((c) => String(c[0]).includes("kein Vorrechnen"))).toBe(true), { timeout: 8_000 });
+      // Von außen über `/api/health` sichtbar.
+      expect((await import("@/lib/season/markt-vorrat-stand")).marktVorratStand).toMatchObject({ ausgelassenSpeicher: 1, vorgerechnet: expect.any(Number) });
       expect(vorrat.nimmMarktVorrat(saveId, "runde1")).toBeNull();
     } finally {
       delete process.env.OLY_MARKT_VORRAT_MIN_FREI_MB;

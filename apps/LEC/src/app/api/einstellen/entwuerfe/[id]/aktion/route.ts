@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
-import { setzeNeuSatz, pruefeEntwurf, sendeEntwurf, verwirfEntwurf, waehleVersion } from "@/lib/einstellen/entwuerfe";
+import { aktualisiereHinweise, setzeNeuSatz, pruefeEntwurf, sendeEntwurf, verwirfEntwurf, waehleVersion } from "@/lib/einstellen/entwuerfe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +23,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   }
   if (b?.aktion === "senden") {
     const r = await sendeEntwurf(prisma, params.id, b.trotzdemNeu === true);
+    return NextResponse.json(r, { status: r.ok ? 200 : 422 });
+  }
+  if (b?.aktion === "hinweise") {
+    const r = await aktualisiereHinweise(prisma, params.id);
     return NextResponse.json(r, { status: r.ok ? 200 : 422 });
   }
   if (b?.aktion === "satz") {

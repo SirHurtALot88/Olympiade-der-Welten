@@ -63,6 +63,7 @@ import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { formRegelFuer } from "@/lib/resolve/form-regel";
 import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
+import { forderungsGrenzeFuer } from "../lib/resolve/forderungs-grenze";
 import { notReserveFuer } from "@/lib/resolve/not-reserve";
 import { erloesNachFreigabeFuer } from "@/lib/resolve/erloes-nach-freigabe";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
@@ -470,6 +471,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiVerkaufLeistung", "kiVerkaufLeistung", kiVerkaufLeistungFuer(gs, md)),
     z("weltBoerse", "weltBoerse", weltBoerseFuer(gs, md)),
     z("notReserve", "notReserve", notReserveFuer(gs, md)),
+    z("forderungsGrenze", "forderungsGrenze", forderungsGrenzeFuer(gs, md)),
     z("erloesNachFreigabe", "erloesNachFreigabe", erloesNachFreigabeFuer(gs, md)),
     z("auslandBuchung", "auslandBuchung", auslandBuchungFuer(gs, md)),
     z("apronScharf", "apronScharf", apronScharfFuer(gs, md)),

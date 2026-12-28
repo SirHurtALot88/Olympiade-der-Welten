@@ -6,6 +6,7 @@
  * Stufe), ueber 1,00 teurer. Freie Spieler kosten den Marktwert, also 1,00; die Spalte zeigt dort nichts.
  * NUR ANZEIGE: gekauft wird in dieser Scheibe nichts ueber die Liste (Angebote an Teams kommen mit V1/V7a).
  */
+import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { vertragsEndSaison } from "@/lib/contracts/vertragsende";
@@ -78,7 +79,9 @@ function baueInfo(gameState: GameState, eintrag: TransferlisteEintrag, player: P
   const grund = eintrag.quelle === "ki" && eintrag.grund ? TRANSFERLISTE_GRUND_TEXT[eintrag.grund] : null;
   const teamName = team?.name ?? eintrag.teamId;
   const wunschpreis = ergebnis.abloesefrei ? null : gueltigerWunschpreis(eintrag.wunschpreis);
-  const preis = wunschpreis ?? ergebnis.richtpreis;
+  // FORDERUNGS_GRENZE (Chris 28.12.): KI-Listenpreise bleiben unter der Obergrenze, der Preis eines Menschen bleibt.
+  const roh = wunschpreis ?? ergebnis.richtpreis;
+  const preis = wunschpreis != null && eintrag.quelle !== "ki" ? roh : begrenzeForderung(gameState, roh, ergebnis.marktwert);
   const schnaeppchen = ergebnis.abloesefrei || ergebnis.marktwert <= 0 ? null : runde(preis / ergebnis.marktwert, 2);
   const kopf = [
     `Auf der Transferliste von ${teamName}${eintrag.seit ? ` seit ${eintrag.seit}` : ""}${eintrag.quelle === "mensch" ? ", vom Manager gesetzt" : ""}.`,

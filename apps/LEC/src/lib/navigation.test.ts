@@ -3,7 +3,7 @@ import { BEREICHE, bereichFuerPfad, unterTabFuerPfad } from "./navigation";
 
 describe("Navigation (sechs Bereiche, 13.12.2026)", () => {
   it("hat genau sechs Bereiche in der Leiste, ohne Tests und Game Ranking", () => {
-    expect(BEREICHE.map((b) => b.label)).toEqual(["Heute", "Sortiment", "Bestellungen", "Einkauf", "Anzeigen", "Finanzen"]);
+    expect(BEREICHE.map((b) => b.label)).toEqual(["Heute", "Sortiment", "Einstellen", "Bestellungen", "Einkauf", "Anzeigen", "Finanzen"]);
     expect(BEREICHE.some((b) => b.href === "/tests" || b.href === "/game-ranking")).toBe(false);
   });
   it("ordnet Pfade dem Bereich zu", () => {

@@ -143,7 +143,7 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
         steuersatz: ekBekannt ? "keine" : "19",
         merkmale: JSON.stringify({ artikelmerkmale: r.artikelmerkmale, steuer, preis, cardmarket: r.cardmarket, alternativen: r.alternativen }),
         hinweise: JSON.stringify(hinweise),
-        unsicher: JSON.stringify([...new Set([...(k.unsicher ?? []), ...steuerUnsicher])]),
+        unsicher: JSON.stringify([...new Set([...(k.unsicher ?? []), ...steuerUnsicher, ...(r.seltenheitUnsicher ? ["seltenheit"] : [])])]),
         schonDa: JSON.stringify(r.schonDa ?? []),
         quelle: k.quelle ?? null,
         foto,
@@ -482,4 +482,27 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
     await prisma.einstellEntwurf.update({ where: { id }, data: { status: "fehler", fehler: msg(err), pruefStand: null } });
     return { ok: false, meldung: msg(err) };
   }
+}
+
+
+/**
+ * Frische Namensprüfung und Version-Hinweise für einen offenen Entwurf (die Entwürfe vom 27.12. kamen vor dieser Prüfung).
+ * Ändert weder Preis, Titel noch Menge; ersetzt nur die Hinweiszeilen zum Namen und zur Seltenheit und füllt die Cardmarket-Versionen nach.
+ */
+export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Promise<{ ok: boolean; meldung?: string }> {
+  const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
+  if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
+  if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: true };
+  const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined }])).karten[0] as Record<string, unknown>;
+  if (r.fehler) return { ok: false, meldung: String(r.fehler) };
+  const neu = (r.hinweise as string[]).filter((h) => h.startsWith("Den Namen „") || h.startsWith("Seltenheit nicht sicher"));
+  const alt = json<string[]>(e.hinweise, []).filter((h) => !h.startsWith("Den Namen „") && !h.startsWith("Seltenheit nicht sicher"));
+  const mk = json<Record<string, unknown>>(e.merkmale, {});
+  const unsicher = new Set(json<string[]>(e.unsicher, []));
+  if (r.seltenheitUnsicher) unsicher.add("seltenheit");
+  await prisma.einstellEntwurf.update({
+    where: { id },
+    data: { hinweise: JSON.stringify([...alt, ...neu]), unsicher: JSON.stringify([...unsicher]), merkmale: JSON.stringify({ ...mk, alternativen: r.alternativen, cardmarket: mk.cardmarket ?? r.cardmarket }) },
+  });
+  return { ok: true };
 }
