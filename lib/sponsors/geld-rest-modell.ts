@@ -81,6 +81,8 @@ export type GeldRestEingabe = {
   grundlinie?: number | null;
   /** Stempel `geldPlanKosten`: Zinsen, Wartung, Ereignisse und Behandlung der Vorsaison; kommt ganz zum Soll (nicht in Grundlinie oder Bremse). */
   nebenkosten?: number;
+  /** Stempel `geldLuecken`: um so viel blieben die Vorstandsziele der Vorsaison unter dem Plan (negativ: darueber); kommt wie die Nebenkosten ins Soll. */
+  vorstandAusgleich?: number;
 };
 
 export type GeldRestErgebnis = {
@@ -89,6 +91,8 @@ export type GeldRestErgebnis = {
   kostenAnerkannt: number;
   /** Nur gesetzt, wenn Nebenkosten im Soll stecken (Stempel `geldPlanKosten`). */
   nebenkosten?: number;
+  /** Nur gesetzt, wenn ein Vorstandsziele-Ausgleich im Soll steckt (Stempel `geldLuecken`). */
+  vorstandAusgleich?: number;
   kassen: number;
   schere: number;
   planEigen: JeLiga;
@@ -115,7 +119,8 @@ export function berechneGeldRest(e: GeldRestEingabe): GeldRestErgebnis {
     linie != null && Number.isFinite(linie) && linie > 0 ? (1 - GELD_REST.grundlinieAnteil) * gebremst + GELD_REST.grundlinieAnteil * linie : gebremst;
   const faktor = Number.isFinite(e.faktor) && e.faktor > 0 ? e.faktor : 1;
   const nebenkosten = zahl(e.nebenkosten ?? 0);
-  const soll = Math.max(0, kostenAnerkannt + nebenkosten + (faktor - 1) * kassen);
+  const vorstandAusgleich = zahl(e.vorstandAusgleich ?? 0);
+  const soll = Math.max(0, kostenAnerkannt + nebenkosten + vorstandAusgleich + (faktor - 1) * kassen);
   const w1 = GELD_REST.schere * Math.max(0, l1.klubs);
   const w2 = Math.max(0, l2.klubs);
   const gewicht = w1 + w2;
@@ -138,6 +143,7 @@ export function berechneGeldRest(e: GeldRestEingabe): GeldRestErgebnis {
     kosten: r1(kosten),
     kostenAnerkannt: r1(kostenAnerkannt),
     ...(nebenkosten !== 0 ? { nebenkosten: r1(nebenkosten) } : {}),
+    ...(vorstandAusgleich !== 0 ? { vorstandAusgleich: r1(vorstandAusgleich) } : {}),
     kassen: r1(kassen),
     schere: GELD_REST.schere,
     planEigen: { 1: r1(zahl(l1.planEigen)), 2: r1(zahl(l2.planEigen)) },

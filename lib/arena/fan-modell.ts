@@ -90,7 +90,7 @@ export function fanGruendeSpieltag(e: SpieltagFanEingabe): FanGrund[] {
   const aus: FanGrund[] = [];
   if (e.deltaPunkte != null) {
     const rel = e.fanbasis * FAN_KONFIG.ergebnisRelativ * (e.deltaPunkte - e.erwartetePunkte);
-    aus.push({ id: "erwartung", label: rel >= 0 ? "Ergebnisse über Erwartung" : "Ergebnisse unter Erwartung", delta: rel });
+    aus.push({ id: "erwartung", label: erwartungsLabel(rel), delta: rel });
     const abs = e.fanbasis * FAN_KONFIG.ergebnisAbsolut * (e.deltaPunkte - 2);
     aus.push({ id: "ergebnis", label: abs >= 0 ? "Siege und Punkte" : "Niederlagen", delta: abs });
   }
@@ -151,8 +151,11 @@ export function fanBilanzAddiere(bilanz: readonly FanGrund[] | undefined, neu: r
     if (alt) alt.delta += g.delta;
     else m.set(g.id, { ...g });
   }
-  return [...m.values()].map((g) => ({ ...g, delta: Math.round(g.delta * 10) / 10 }));
+  // W13: die Summe traegt sonst das Etikett der ersten Buchung („unter Erwartung“ bei +163).
+  return [...m.values()].map((g) => ({ ...g, ...(g.id === "erwartung" ? { label: erwartungsLabel(g.delta) } : {}), delta: Math.round(g.delta * 10) / 10 }));
 }
+
+const erwartungsLabel = (delta: number) => (delta >= 0 ? "Ergebnisse über Erwartung" : "Ergebnisse unter Erwartung");
 
 /** Gruende fuer die Anzeige: nach Betrag sortiert, ohne Kleinkram unter 5 Fans; Spieltag-Posten (Ergebnis, Serie, Anker) zusammengefasst nach Id. */
 export function fanGruendeAnzeige(gruende: readonly FanGrund[] | undefined, max = 4): FanGrund[] {

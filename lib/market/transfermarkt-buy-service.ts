@@ -1,4 +1,5 @@
 import type { GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
+import type { ZweiJaAnzeige } from "@/lib/wechsel/zwei-ja-spielstand";
 import type { KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
 import type { ForderungAufschlagAnzeige } from "@/lib/contracts/forderung-aufschlag";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
@@ -150,6 +151,8 @@ export type TransfermarktBuyPreview = {
   /** FESTE VERKÄUFE (22.12.): sichere Verkäufe, mit denen die Einigung gerechnet ist; `noetig` = ohne sie ginge sie nicht. */
   festeVerkaeufe?: { namen: string[]; erloes: number; gehalt: number; noetig: boolean } | null;
   canBuy: boolean;
+  /** ZWEI JA (28.12.): was Spieler und Klub sagen; `null`, wenn die Regel nicht gilt. */
+  zweiJa?: ZweiJaAnzeige | null;
   blockingReasons: string[];
   warnings: string[];
   player: {

@@ -9,6 +9,8 @@
  *
  * Blatt-Modul (nur Typen, Zahlen, Regel): `scouting-reveal-state.ts` und `lib/ai/ki-nebel.ts` lesen es ohne Importkreis.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import type { GameState, ScoutWissenStand } from "@/lib/data/olyDataTypes";
 import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
@@ -159,7 +161,7 @@ function abgaenge(gameState: GameState, teamId: string): ReadonlyMap<string, num
       const saison = Number(eintrag.seasonId?.match(/(\d+)\D*$/)?.[1]);
       if (!Number.isFinite(saison)) continue;
       const index = eintrag.matchdayId ? ids.indexOf(eintrag.matchdayId) : -1;
-      const spieltag = index >= 0 ? index + 1 : Number(eintrag.matchdayId?.match(/(\d+)\D*$/)?.[1] ?? 1);
+      const spieltag = index >= 0 ? index + 1 : (spieltagNummer(eintrag.matchdayId) ?? 1);
       let karte = jeTeam.get(eintrag.fromTeamId);
       if (!karte) jeTeam.set(eintrag.fromTeamId, (karte = new Map()));
       karte.set(eintrag.playerId, Math.max(karte.get(eintrag.playerId) ?? 0, saison * je + spieltag));
@@ -198,6 +200,11 @@ export function scoutKraftProzent(gameState: GameState, teamId: string, playerId
 
 /** Alle fremden Spieler, die `teamId` gerade kennt (nur über 0), für Listen und die KI-Sicht. */
 export function scoutKraftBekannte(gameState: GameState, teamId: string): Map<string, number> {
+  // Im Rechen-Merker einmal je Stand und Klub (die KI-Sicht fragt mehrmals). Die Karte nicht verändern.
+  return gemerktJe("scout-kraft-bekannte", gameState, teamId, () => rechneBekannte(gameState, teamId));
+}
+
+function rechneBekannte(gameState: GameState, teamId: string): Map<string, number> {
   const ergebnis = new Map<string, number>();
   if (!scoutKraftAktivFuer(gameState)) return ergebnis;
   const eigene = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));

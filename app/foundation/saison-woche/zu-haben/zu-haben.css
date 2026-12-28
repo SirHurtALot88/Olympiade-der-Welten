@@ -1,0 +1,39 @@
+/* „ZU HABEN“ (27.12.). Vorlage: Mockup Markt und Klubbeziehungen, „Der große Markt“. Maße in em (Wurzel: saison-woche.css). */
+.dwoche .zh-liste ul { display: flex; flex-direction: column; gap: 0.6em; min-height: 0; overflow: auto; }
+.dwoche .zh-liste li button { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) auto; gap: 0.7em; align-items: center; width: 100%; border: 1px solid var(--wo-linie2); border-radius: 0.45em; background: var(--wo-tafel2); padding: 0.55em 0.8em; }
+.dwoche .zh-liste li button[aria-pressed="true"], .dwoche .zh-liste li button:hover { border-color: var(--wo-gold); }
+.dwoche .zh-liste .zh-bild { width: 4.6em; height: 4.6em; object-fit: cover; object-position: center 18%; border-radius: 0.35em; }
+.dwoche .zh-liste li b { display: block; font: italic 700 1.35em/1.15 var(--schrift-haus); color: var(--wo-creme); overflow-wrap: anywhere; }
+.dwoche .zh-liste li small { display: block; font-size: 0.95em; line-height: 1.2; }
+.dwoche .zh-liste li em { display: block; font-style: normal; font-weight: 700; color: var(--wo-gold); line-height: 1.2; }
+.dwoche .zh-liste li strong { font-size: 1.55em; white-space: nowrap; }
+.dwoche .zh-liste li strong.is-geht { color: var(--wo-gruen); }
+.dwoche .zh-leer { font-size: 1.15em; color: var(--wo-leise); padding: 0.6em 0; }
+
+.dwoche .zh-karte > header .dwo-kn { margin-left: auto; font-size: 1em; }
+.dwoche .zh-karte h2 { overflow: hidden; text-overflow: ellipsis; }
+.dwoche .zh-zwei { flex: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1.2em; min-height: 0; }
+.dwoche .zh-gross { position: relative; display: block; min-height: 6em; height: 100%; width: 100%; border-radius: 0.45em; overflow: hidden; background: var(--wo-tafel2); }
+.dwoche .zh-gross .zh-portrait { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+.dwoche .zh-gross > span { position: absolute; left: 0; right: 0; bottom: 0; padding: 2em 1em 0.7em; background: linear-gradient(transparent, #07090dee); }
+.dwoche .zh-gross b { display: block; font: italic 700 1.9em/1.15 var(--schrift-haus); color: #fff; }
+.dwoche .zh-gross small { display: block; color: var(--wo-creme); }
+.dwoche .zh-rechts { display: flex; flex-direction: column; gap: 0.8em; min-height: 0; overflow: auto; }
+.dwoche .zh-preis { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: baseline; gap: 1em; border: 1px solid var(--wo-gold); border-radius: 0.45em; background: linear-gradient(90deg, #2a2312, var(--wo-tafel2)); padding: 0.7em 1em; }
+.dwoche .zh-preis b { font-size: 2.2em; line-height: 1; color: var(--wo-gold); white-space: nowrap; }
+.dwoche .zh-preis span { font-size: 1.1em; }
+.dwoche .zh-preis > span { grid-column: 3; }
+.dwoche .zh-warum { display: flex; align-items: center; gap: 0.8em; font-size: 1.2em; line-height: 1.3; }
+.dwoche .zh-logo { width: 2.8em; height: 2.8em; object-fit: contain; flex: none; }
+.dwoche .zh-folgen { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7em; }
+.dwoche .zh-folgen > div { border-left: 3px solid var(--wo-gruen); background: var(--wo-tafel2); border-radius: 0.3em; padding: 0.7em 1em; }
+.dwoche .zh-folgen > div.is-haken { border-left-color: #f0605a; }
+.dwoche .zh-folgen small, .dwoche .zh-folgen span { display: block; font-size: 0.95em; color: var(--wo-leise); }
+.dwoche .zh-folgen b { display: block; font-size: 1.45em; line-height: 1.2; }
+.dwoche .zh-hinweis { font-size: 1.1em; color: var(--wo-leise); line-height: 1.3; }
+.dwoche .zh-hinweis b { color: var(--wo-gold); }
+.dwoche .zh-knoepfe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6em; margin-top: auto; }
+.dwoche .zh-knoepfe .is-gold { border-color: var(--wo-gold); }
+
+/* Winterpause: Spalte „Zu haben“ links neben dem Brett. */
+.dwoche .zh-winter { display: grid; min-height: 0; }

@@ -12,7 +12,7 @@ const SCOPE = readFileSync(
 );
 
 const HANDLER = SCOPE.slice(
-  SCOPE.indexOf("async function finishMatchdayAndAdvance()"),
+  SCOPE.indexOf("async function finishMatchdayAndAdvance("),
   SCOPE.indexOf("async function postAdminSeasonSimulation"),
 );
 
@@ -42,12 +42,12 @@ const HANDLER = SCOPE.slice(
  */
 describe("Arena: Spieltag abschliessen", () => {
   it("wartet das Ergebnis ab, statt es wegzuwerfen", () => {
-    expect(BODY).toContain("finishMatchdayAndAdvance()");
+    expect(BODY).toContain("finishMatchdayAndAdvance(optionen)");
     // Der alte Fire-and-forget-Aufruf darf nicht zurueckkommen.
     expect(BODY).not.toContain("? () => runCockpitMatchdayAdvance?.(true)");
     // Und der Body ruft die Auswertung nicht an der Rueckmeldung vorbei direkt auf.
     expect(BODY).not.toContain("await runCockpitMatchdayAdvance?.(true)");
-    expect(HANDLER).toContain("await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true)");
+    expect(HANDLER).toContain("await matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true, optionen)");
   });
 
   it("landet nach erfolgreichem Wechsel auf Home (Chris 25.12.), mit Saisonkalender vorher bei „Die Besten“ (26.12.)", () => {
@@ -78,7 +78,7 @@ describe("Arena: Spieltag abschliessen", () => {
    */
   it("keine Aufrufstelle wiederholt den Sprung", () => {
     const arenaCall = BODY.slice(BODY.indexOf("onAdvanceMatchday={"), BODY.indexOf("onCommitDiscipline="));
-    expect(arenaCall).toContain("finishMatchdayAndAdvance()");
+    expect(arenaCall).toContain("finishMatchdayAndAdvance(optionen)");
     expect(arenaCall).not.toContain('setFoundationView("homeV2"');
 
     const globalNext = SCOPE.slice(SCOPE.indexOf("if (canAdvanceMatchdayFromStep(gameFlowActionStep)) {"));
@@ -99,7 +99,7 @@ describe("Arena: Spieltag abschliessen", () => {
     expect(SCOPE).not.toContain(
       'gameFlowActionStep.stepId === "advance_to_next_matchday" && gameFlowActionStep.status === "ready"',
     );
-    expect(SCOPE).not.toContain("await matchdayArenaApplyHandlers?.runCockpitMatchdayAdvance(true)");
+    expect(SCOPE).not.toContain("await matchdayArenaApplyHandlers?.runCockpitMatchdayAdvance(true, optionen)");
   });
 
   it("nennt bei Ablehnung den Grund, statt still zu bleiben", () => {

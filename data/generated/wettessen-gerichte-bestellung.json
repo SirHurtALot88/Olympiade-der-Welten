@@ -1,0 +1,506 @@
+{
+ "wurst": {
+  "auftrag": {
+   "description": "one single grilled bratwurst sausage with a zigzag of yellow mustard, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2701
+  },
+  "status": "fertig",
+  "guthaben_vorher": 821.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 820.0320713020901
+ },
+ "burger": {
+  "auftrag": {
+   "description": "one tall double cheeseburger with sesame bun, lettuce, tomato and dripping cheese, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 80,
+    "height": 80
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2702
+  },
+  "status": "fertig",
+  "guthaben_vorher": 820.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 819.0320713020901
+ },
+ "spanferkel": {
+  "auftrag": {
+   "description": "one whole roasted suckling pig with crispy golden brown skin and a red apple in its mouth, lying flat, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 128,
+    "height": 96
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2703
+  },
+  "status": "fertig",
+  "guthaben_vorher": 819.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 818.0320713020901
+ },
+ "teller": {
+  "auftrag": {
+   "description": "one empty round white ceramic dinner plate with a thin gold rim, a few crumbs, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, on a transparent background",
+   "image_size": {
+    "width": 80,
+    "height": 56
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2704
+  },
+  "status": "fertig",
+  "guthaben_vorher": 818.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 817.0320713020901
+ },
+ "spanferkel2": {
+  "auftrag": {
+   "description": "a feast roast: fully cooked suckling pig roast, dark mahogany glazed crackling skin with diagonal score marks, eyes closed, legs folded flat under the belly, steam rising, rosemary sprigs and roasted potatoes around it, red apple in its mouth, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 128,
+    "height": 96
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2705
+  },
+  "status": "fertig",
+  "guthaben_vorher": 817.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 816.0320713020901
+ },
+ "brezel": {
+  "auftrag": {
+   "description": "one single golden soft pretzel with salt crystals, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2711
+  },
+  "status": "fertig",
+  "guthaben_vorher": 816.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 815.0320713020901
+ },
+ "donut": {
+  "auftrag": {
+   "description": "one single donut with bright pink icing and colorful sprinkles, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2712
+  },
+  "status": "fertig",
+  "guthaben_vorher": 815.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 814.0320713020901
+ },
+ "keule": {
+  "auftrag": {
+   "description": "one single roasted chicken drumstick with a white bone handle, crispy golden skin, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 56,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2713
+  },
+  "status": "fertig",
+  "guthaben_vorher": 814.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 813.0320713020901
+ },
+ "chili": {
+  "auftrag": {
+   "description": "a round brown clay bowl filled with red chili stew with beans and a red chili pepper on top, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 72,
+    "height": 64
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2714
+  },
+  "status": "fertig",
+  "guthaben_vorher": 813.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 812.0320713020901
+ },
+ "pfannkuchen": {
+  "auftrag": {
+   "description": "a tall stack of six pancakes with melting butter cube and dripping syrup, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 72,
+    "height": 64
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2715
+  },
+  "status": "fertig",
+  "guthaben_vorher": 812.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 811.0320713020901
+ },
+ "spaghetti": {
+  "auftrag": {
+   "description": "a wide white bowl heaped with spaghetti, red tomato sauce, two big meatballs and a basil leaf, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 80,
+    "height": 64
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2716
+  },
+  "status": "fertig",
+  "guthaben_vorher": 811.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 810.0320713020901
+ },
+ "pizza": {
+  "auftrag": {
+   "description": "one huge whole round pizza with many red pepperoni slices and stretchy melted cheese, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 112,
+    "height": 80
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2717
+  },
+  "status": "fertig",
+  "guthaben_vorher": 810.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 809.0320713020901
+ },
+ "rippchen": {
+  "auftrag": {
+   "description": "a big rack of glazed barbecue spare ribs with visible white bone ends, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 112,
+    "height": 80
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2718
+  },
+  "status": "fertig",
+  "guthaben_vorher": 809.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 808.0320713020901
+ },
+ "torte": {
+  "auftrag": {
+   "description": "an enormous three tier cream cake with strawberries and cherries on top, seen from above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 96,
+    "height": 112
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2719
+  },
+  "status": "fertig",
+  "guthaben_vorher": 808.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 807.0320713020901
+ },
+ "teller2": {
+  "auftrag": {
+   "description": "a large empty round white porcelain dinner plate with a wide blue painted rim, filling the whole picture, seen from high above at 45 degrees, pixel art game item, 16-bit RPG style, bold dark outline, on a transparent background",
+   "image_size": {
+    "width": 96,
+    "height": 64
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2720
+  },
+  "status": "fertig",
+  "guthaben_vorher": 807.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 806.0320713020901
+ },
+ "banane": {
+  "auftrag": {
+   "description": "one single ripe yellow banana, curved, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2731
+  },
+  "status": "fertig",
+  "guthaben_vorher": 806.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 805.0320713020901
+ },
+ "schote": {
+  "auftrag": {
+   "description": "one single big fiery red chili pepper with green stem and a tiny flame, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2732
+  },
+  "status": "fertig",
+  "guthaben_vorher": 805.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 804.0320713020901
+ },
+ "stierhoden": {
+  "auftrag": {
+   "description": "two round breaded deep fried rocky mountain oysters, pale golden brown lumps, on a toothpick with a tiny flag, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 56,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2733
+  },
+  "status": "fertig",
+  "guthaben_vorher": 804.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 803.0320713020901
+ },
+ "austern": {
+  "auftrag": {
+   "description": "three open raw oysters in grey rough shells with glossy slimy meat and a lemon wedge, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 64,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2734
+  },
+  "status": "fertig",
+  "guthaben_vorher": 803.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 802.0320713020901
+ },
+ "wings": {
+  "auftrag": {
+   "description": "a small pile of four spicy glazed red chicken wings, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 64,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2735
+  },
+  "status": "fertig",
+  "guthaben_vorher": 802.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 801.0320713020901
+ },
+ "insekten": {
+  "auftrag": {
+   "description": "a wooden skewer with three big fried green beetles and grasshoppers, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 56,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2736
+  },
+  "status": "fertig",
+  "guthaben_vorher": 801.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 800.0320713020901
+ },
+ "stierhoden2": {
+  "auftrag": {
+   "description": "a pair of two big plump oval bull testicles cooked and seared, fleshy pinkish brown with dark veins and grill marks, lying side by side on a green lettuce leaf, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 64,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2737
+  },
+  "status": "fertig",
+  "guthaben_vorher": 800.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 799.0320713020901
+ },
+ "insekten2": {
+  "auftrag": {
+   "description": "a heap of crunchy black beetles and big brown crickets with clearly visible legs and antennae in a small wooden bowl, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 64,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2738
+  },
+  "status": "fertig",
+  "guthaben_vorher": 799.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 798.0320713020901
+ },
+ "stierhoden3": {
+  "auftrag": {
+   "description": "two large smooth egg shaped pale pink glossy organ meat balls hanging close together as one pair, thin red and blue veins, on a small wooden board, seen from high above at 45 degrees, pixel art game item, isometric 3/4 view from above, 16-bit RPG style, clean dark outline, rich warm shading, juicy and appetizing, the food alone on a transparent background",
+   "image_size": {
+    "width": 56,
+    "height": 48
+   },
+   "no_background": true,
+   "outline": "single color black outline",
+   "view": "high top-down",
+   "isometric": true,
+   "seed": 2739
+  },
+  "status": "fertig",
+  "guthaben_vorher": 798.0320713020901,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_nachher": 797.0320713020901
+ }
+}

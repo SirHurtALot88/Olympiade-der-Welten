@@ -134,7 +134,9 @@ export default function EreignisBrief({
   const liga = eintrag.ebene === "liga" || eintrag.ebene === "welt";
   const antworten = liga && !offen ? ligaAntworten(gameState, eintrag) : null;
   const gewaehlteOption = eintrag.optionen?.find((o) => o.id === gewaehlt);
-  const optionen = gemischteOptionen(eintrag.id, eintrag.optionen ?? []);
+  // Eine Rollenwahl ist eine Rangfolge: Reihenfolge von oben nach unten, kompakt, nicht gemischt.
+  const rollenWahl = eintrag.katalogNr === "S90";
+  const optionen = rollenWahl ? (eintrag.optionen ?? []) : gemischteOptionen(eintrag.id, eintrag.optionen ?? []);
   const zusage = eintrag.zusage?.status === "offen" ? eintrag.zusage : null;
 
   // Wurde der Brief gerade eben beantwortet, rueckt das Ergebnis in den Blick.
@@ -244,7 +246,17 @@ export default function EreignisBrief({
               <b>Deine Optionen</b>
               <span>Was es bewirkt, siehst du nach deiner Wahl.</span>
             </div>
-            {optionen.map((option) => {
+            {rollenWahl ? (
+              <div className="ibx-rollen" role="group" aria-label="Rolle wählen">
+                {optionen.map((option) => (
+                  <button key={option.id} type="button" className={`ibx-rolle${option.id === eintrag.standardOptionId ? " ibx-passt" : ""}`} onClick={() => onAntwort(eintrag.id, option.id)} disabled={schreibgeschuetzt} data-testid={`ereignis-option-${option.id}`}>
+                    <b>{option.label}</b>
+                    <small>{option.detail}</small>
+                    {option.id === eintrag.standardOptionId ? <span className="ibx-mk">{restFrist != null ? "Empfohlen · gilt ohne Antwort" : "Empfohlen"}</span> : <span />}
+                  </button>
+                ))}
+              </div>
+            ) : optionen.map((option) => {
               const wirkung = wirkungFuer(gameState, eintrag, option);
               const marken = markenVorDerWahl(wirkung);
               const detail = textVorDerWahl(option.detail);

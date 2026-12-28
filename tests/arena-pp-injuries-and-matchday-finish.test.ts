@@ -147,7 +147,7 @@ describe("Spieltag: Abschluss ist wieder eine Entscheidung", () => {
     expect(body).toContain("canAdvanceMatchdayFromStep(matchdayAdvanceStep)");
     // Die Rueckmeldung (Start/Erfolg/Ablehnung) haelt `matchday-finish-button-wiring.test.ts`
     // fest — hier nur, dass der Knopf ueberhaupt am meldenden Wrapper haengt.
-    expect(body).toContain("finishMatchdayAndAdvance()");
+    expect(body).toContain("finishMatchdayAndAdvance(optionen)");
   });
 });
 

@@ -6,6 +6,7 @@
  * öffentliche Zahlen: PP, Plätze, Medaillen, Ergebnisse, bezahlte Ablösen und Team-Summen, nie Eignung, Marktwert oder Attribute
  * eines einzelnen Spielers.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildTeamSquadMarketValues } from "@/lib/foundation/league-season-bests";
 import { buildLeagueRecordBook, type RecordBookEntry } from "@/lib/foundation/league-record-book";
@@ -152,13 +153,13 @@ function ueberraschungen(gameState: GameState, disziplinen: BlDisziplin[]): BlRe
   let rang = 1;
   return alle.slice(0, BL_REKORD_LAENGE).map((a, i) => {
     if (i > 0 && a.sprung !== alle[i - 1]!.sprung) rang = i + 1;
-    const nr = a.matchdayId.match(/(\d+)$/)?.[1];
+    const nr = spieltagNummer(a.matchdayId);
     return {
       key: `${a.matchdayId}-${a.disciplineId}-${a.playerId}`,
       playerId: a.playerId,
       teamId: a.teamId,
       name: n.spielerName(a.playerId),
-      zusatz: [disziplinName.get(a.disciplineId) ?? a.disciplineId, nr ? `Spieltag ${Number(nr)}` : "", `auf dem Papier ${PAPIER_WORT[papierStufe(a.rangNachWert, a.feld)]}`].filter(Boolean).join(" · "),
+      zusatz: [disziplinName.get(a.disciplineId) ?? a.disciplineId, nr != null ? `Spieltag ${nr}` : "", `auf dem Papier ${PAPIER_WORT[papierStufe(a.rangNachWert, a.feld)]}`].filter(Boolean).join(" · "),
       wert: a.sprung,
       anzeige: `${a.platz}. von ${a.feld}`,
       rang,
@@ -250,8 +251,8 @@ export function baueSaisonRekorde(gameState: GameState, disziplinen: BlDisziplin
     jeSpieltag.set(key, bisher);
   }
   const spieltag = (matchdayId: string | null | undefined) => {
-    const nr = matchdayId?.match(/(\d+)$/)?.[1];
-    return nr ? `Spieltag ${Number(nr)}` : "";
+    const nr = spieltagNummer(matchdayId);
+    return nr != null ? `Spieltag ${nr}` : "";
   };
   const teamZeilen = [...jeSpieltag.entries()];
 

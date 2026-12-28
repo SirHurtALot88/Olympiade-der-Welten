@@ -75,9 +75,55 @@
   // WURFSTREUUNG JE DAUER-REGEL (07.12., docs/design/tennis-rho-sym-07-12.md): die Stauchung des Wurfs je Durchgang
   // (art.wurfStreuung, heute nur Tennis) gilt nur unter "neu2"; "alt"/"neu" bekommen null = ungestaucht, bit-gleich zum Stand davor.
   function buehneWurfStreuung(art){ return (art&&art.wurfStreuung!=null&&dauerRegel()==="neu2")?art.wurfStreuung:null; }
+  // ===== I SPY RUHIG (27.12., docs/regeln/ispy-ruhig.md) =====
+  // Chris 27.12.: "i spy sachen muessen etwas laenger dauern und ggf. auch mal fehlschlagen damit die punkte sich nicht krass
+  // ueberschlagen sondern man dem geschehen auch mal folgen kann". Nur neue Spiele (Stempel `seasonState.ispyRuhe`, Umschlag
+  // `formatByDisciplineId.ispyRuhe="ruhig"`); ohne Feld rechnet die Schatzsuche Zeichen fuer Zeichen wie bisher.
+  // `zuege` [Hallen, Zuege je Halle], `aufwand` und `mindest` (Zuege mindestens) je Stufe, ab Stufe `ansetzen` ein eigener
+  // Ansatz-Zug vor dem Ergebnis, `chance` je Stufe + `steil` je Punkt Koennen ueber 50, `nerven` Anteil NERVEN am Koennen,
+  // `rueckfall` Balkenstand nach einem Fehlversuch, `spur` Punkteanteil eines Fehlversuchs, `stoss` Abzug beim Gerempelt-Werden.
+  const ISPY_RUHE={
+    zuege:[2,16], aufwand:{1:2,2:3.2,3:5}, ansetzen:2,
+    chance:{1:0.88,2:0.76,3:0.64}, steil:0.022, min:0.12, max:0.95, nerven:0.35, rueckfall:0.5, spur:0.9, stoss:0.15, teil:0.85, ueber:1
+  };
+  let ISPY_RUHE_EXPLIZIT=null;
+  function ispyRuhig(){
+    if(ISPY_RUHE_EXPLIZIT!=null)return ISPY_RUHE_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId;
+    return !!f&&f.ispyRuhe==="ruhig";
+  }
+  // ===== I SPY GEMEINSAM (27.12., docs/regeln/ispy-gemeinsam.md, Motor in 42-02) =====
+  // Jedes Raetsel gibt es nur einmal, beide Teams duerfen ran. Umschlag `formatByDisciplineId.ispyGemeinsam="an"`, gilt nur
+  // zusammen mit der ruhigen Schatzsuche. Fassung 3 ("Tueftel-Fassung", Konzept Abschnitt 10): was du erarbeitet hast, bleibt
+  // deins; weniger, groessere Raetsel; Zeichen statt Tempo-Wuerfel.
+  // `arbeit` Anteil des Werts in der Arbeit (Rest im Oeffnen), `dieb` Anteil der fremden Vorarbeit fuer den Oeffner, `liegen`
+  // Anteil bis Hallenende liegengebliebener Vorarbeit, `helferTempo` Tempo des Zweiten, `helferLust` Gewicht in der Wahl,
+  // `helferAbStufe` zu zweit erst ab dieser Stufe, `lauerLust` Schleicher auf halbfertige Gegner-Truhen, `aufgebenNach`
+  // Fehlversuche, `offenBleiben` Zuege zusaetzlich offen, `tempoRest` Anteil ueberschuessigen Tempos fuers naechste Oeffnen,
+  // `rueckfall` Balken nach Fehlversuch, `spur` Rest des Guthabens nach Fehlversuch, `bleiben` Bonus fuers Dranbleiben,
+  // `aufwand`/`punktFaktor` Groesse und Wert eines Raetsels, `halleAb`/`halleK` ab so vielen je Seite nur 2+2*halleK Raetsel,
+  // `zufallBreite` Tempo-Wuerfel je Zug, `z...` Zeichen: Chance `zP` +/- `zKoennen`*(Koennen-`zMitte`)/100, haelt `zDauer`
+  // Zuege, Tempofaktor `zLangsam` (Fragezeichen, Chance `zPFrage`-...) bzw. `zSchnell` (Ausrufezeichen, `zP`+...). Fragezeichen nur
+  // bei Einzelnen. `hilfRuf` Hilferuf: es hebt den Wert fuers Helfen um 1+hilfRuf*(TEAMGEIST-rufMitte)/rufSpann*(1-Weg*rufWeit);
+  // `starkRuf` dasselbe fuer den Staerkeren (er uebernimmt die Fuehrung), `treu`/`treuZuege` halten beide zusammen,
+  // `dehnung` Abspieltempo (Zeitfaktor, nur
+  // Anzeige; ein Zug etwa 5 s bei 6 gegen 6).
+  const ISPY_GEMEINSAM={
+    abJeSeite:3, arbeit:0.92, dieb:0, liegen:1, helferTempo:0.8, helferLust:0.2, helferAbStufe:1, lauerLust:1, aufgebenNach:2,
+    offenBleiben:0, tempoRest:1, rueckfall:0.85, spur:1, bleiben:0.1,
+    aufwand:{1:4,2:6.4,3:10}, punktFaktor:2, halleAb:5, halleK:3, zufallBreite:0,
+    zP:0.05, zPFrage:0.2, zKoennen:1.4, zMitte:57, zDauer:2, zLangsam:0.6, zSchnell:1.6, hilfRuf:20, starkRuf:1, rufMitte:60, rufSpann:20, rufWeit:0.5, treu:2, treuZuege:2, dehnung:2.67
+  };
+  let ISPY_GEMEINSAM_EXPLIZIT=null;
+  function ispyGemeinsam(){
+    if(ISPY_GEMEINSAM_EXPLIZIT!=null)return ISPY_GEMEINSAM_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId;
+    return !!f&&f.ispyGemeinsam==="an";
+  }
   // [Bloecke(, Durchgaenge je Block)] der Disziplin bei Kadergroesse k nach der Dauer-Regel; `null` = Regel "alt" oder ohne Eintrag.
   function dauerBloeckeFuer(d){
     const r=dauerRegel(); if(r==="alt")return null;
+    if(d==="i-spy"&&r==="neu2"&&ispyRuhig())return ISPY_RUHE.zuege;
     const t=(r==="neu2"?DAUER_BLOECKE_NEU2:DAUER_BLOECKE)[d]; if(!t)return null;
     return t;
   }

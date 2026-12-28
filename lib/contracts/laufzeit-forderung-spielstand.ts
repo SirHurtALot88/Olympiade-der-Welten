@@ -20,6 +20,15 @@ import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { wunschlaufzeitNachStaerke } from "@/lib/contracts/handgeld";
 import { marktwertPerzentilListe } from "@/lib/contracts/handgeld-spielstand";
 import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
+import { alterPreisJeLaufzeit, deckleAlterPreis, erwarteteStaerken, laesstNach } from "@/lib/contracts/alter-laufzeit";
+import { leistungsGehaltFaktorFuer } from "@/lib/contracts/leistungs-gehalt";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { alterLaufzeitAktivFuer } from "@/lib/resolve/alter-laufzeit";
+import { istAufstrebendesTalent } from "@/lib/contracts/leistungs-gehalt-spielstand";
+import { vertragsCharakterVon } from "@/lib/persoenlichkeit/vertrags-charakter";
+import { gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
+import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
+import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 
 /** Gilt die Laufzeit-Forderung in der laufenden Saison? Nur ueber den Stempel. */
 export function laufzeitForderungAktiv(gameState: Parameters<typeof wirtschaftsRegel>[0]): boolean {
@@ -147,5 +156,48 @@ export function laufzeitFensterFuer(
   const tendenz = teamId && laufzeitTendenzAktivFuer(gameState)
     ? laufzeitTendenzInfo(laufzeitAnziehung({ fit: laufzeitTeamFit(gameState, teamId, player), ruf: laufzeitTeamRuf(gameState, teamId) }))
     : null;
-  return laufzeitFenster(profil, festigkeit, tendenz);
+  const fenster = laufzeitFenster(profil, festigkeit, tendenz);
+  const verlauf = alterVerlaufFuer(gameState, player);
+  if (!verlauf) return fenster;
+  const leistung = leistungsGehaltFaktorFuer(gameState, player.id);
+  const star = leistung >= STAR_AB_LAGE || marktwertPerzentil(gameState, player) >= STAR_AB_PERZENTIL;
+  // TALENT MIT EHRGEIZ ODER SOELDNER (Chris 28.12.): bindet sich lieber kurz und verhandelt spaeter neu.
+  const kurzErstmal = !verlauf.laesstNach && ["titeljaeger", "soeldner"].includes(vertragsCharakterVon(player)) && istAufstrebendesTalent(gameState, player);
+  return {
+    ...fenster,
+    ...(kurzErstmal ? { mindest: 1, wunsch: Math.min(fenster.wunsch, 2), hoechst: Math.min(fenster.hoechst, 3) } : {}),
+    // Wer nachlaesst, muss auch kurz unterschreiben koennen, ohne Aufschlag.
+    ...(verlauf.laesstNach ? { mindest: 1, wunsch: Math.min(fenster.wunsch, 3) } : {}),
+    // Lage und Alter zusammen hoechstens +30 %; der Altersabschlag wirkt voll.
+    alterPreis: deckleAlterPreis(verlauf.preis, leistung),
+    ...(star ? { star: true } : {}),
+  };
+}
+
+/** Stars: die teuersten 10 % oder wer aus seiner Lage heraus deutlich mehr verlangt. */
+const STAR_AB_PERZENTIL = 0.9;
+const STAR_AB_LAGE = 1.1;
+
+const verlaufCache = new WeakMap<object, Map<string, { preis: number[]; laesstNach: boolean } | null>>();
+
+/** Preis je Laufzeit und "laesst nach" eines Spielers; `null` ohne Stempel, ohne Alter oder ohne Attribute. */
+export function alterVerlaufFuer(gameState: GameState, player: Player | null | undefined): { preis: number[]; laesstNach: boolean } | null {
+  if (!player || !alterLaufzeitAktivFuer(gameState)) return null;
+  let je = verlaufCache.get(gameState.players);
+  if (!je) verlaufCache.set(gameState.players, (je = new Map()));
+  const schluessel = `${gameState.season?.id}:${player.id}`;
+  let wert = je.get(schluessel);
+  if (wert === undefined) {
+    const alter = alterVonSpieler(gameState, player.id);
+    const attribute = player.attributeSheetStats as Parameters<typeof gesamtwertAusAttributen>[0] | undefined;
+    if (alter == null || !attribute) wert = null;
+    else {
+      const staerke = gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(attribute));
+      const potenzial = resolvePlayerPotentialRecordForProgression({ gameState, player })?.hiddenPotentialScore;
+      const staerken = erwarteteStaerken(alter, staerke, typeof potenzial === "number" ? potenzial - staerke : 0);
+      wert = { preis: alterPreisJeLaufzeit(staerken), laesstNach: laesstNach(staerken) };
+    }
+    je.set(schluessel, wert);
+  }
+  return wert;
 }

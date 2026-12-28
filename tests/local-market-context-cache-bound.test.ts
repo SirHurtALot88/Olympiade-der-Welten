@@ -146,6 +146,19 @@ describe("local market context cache bound", () => {
     expect(second.items.map((item) => item.playerId)).toEqual(first.items.map((item) => item.playerId));
   });
 
+  it("haelt Kontexte hoechstens fuer zwei Spielstaende fest, auch wenn die Byte-Schaetzung viel mehr zuliesse", async () => {
+    // Jeder Kontext haelt seinen ganzen Spielstand fest; am Live-Abbild waren das rund 50 MB je altem Stand.
+    const { listLocalTransfermarktFreeAgents, localMarketContextCacheSizeForTests } = await import(
+      "@/lib/market/transfermarkt-local-service"
+    );
+    for (let index = 0; index < 6; index += 1) {
+      const saveId = `stand-${index}`;
+      persistenceState.save = buildSaveForId(saveId);
+      listLocalTransfermarktFreeAgents({ saveId, seasonId: "season-1", teamId: "A-A", limit: 10 });
+    }
+    expect(localMarketContextCacheSizeForTests()).toBe(2);
+  });
+
   it("evicts the oldest entry once the entry-count cap is lowered below the touched save count", async () => {
     const {
       listLocalTransfermarktFreeAgents,
@@ -155,7 +168,7 @@ describe("local market context cache bound", () => {
     } = await import("@/lib/market/transfermarkt-local-service");
 
     const originalMaxEntries = getLocalMarketContextCacheMaxEntries();
-    setLocalMarketContextCacheMaxEntries(3);
+    setLocalMarketContextCacheMaxEntries(1);
 
     for (let index = 0; index < 6; index += 1) {
       const saveId = `lru-save-${index}`;
@@ -163,7 +176,7 @@ describe("local market context cache bound", () => {
       listLocalTransfermarktFreeAgents({ saveId, seasonId: "season-1", teamId: "A-A", limit: 10 });
     }
 
-    expect(localMarketContextCacheSizeForTests()).toBe(3);
+    expect(localMarketContextCacheSizeForTests()).toBe(1);
 
     setLocalMarketContextCacheMaxEntries(originalMaxEntries);
   });

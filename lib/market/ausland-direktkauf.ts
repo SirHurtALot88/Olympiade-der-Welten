@@ -57,7 +57,7 @@ export function auslandVertragVon(gameState: GameState, playerId: string): Ausla
 const sichten = new WeakMap<GameState, Map<string, GameState>>();
 
 /** Der Klub als Team mit Kader (nur zum Rechnen und Anzeigen). */
-function baueSicht(gameState: GameState, klubId: string): GameState {
+export function baueAuslandSicht(gameState: GameState, klubId: string): GameState {
   const klub = gameState.schattenWelt?.teams.find((eintrag) => eintrag.id === klubId);
   const stamm = STAMM.get(klubId);
   if (!klub || !stamm || gameState.teams.some((team) => team.teamId === klubId)) return gameState;
@@ -73,7 +73,8 @@ function baueSicht(gameState: GameState, klubId: string): GameState {
     humanControlled: false,
     rosterLimit: 18,
   };
-  const kader: RosterEntry[] = klub.spieler.map((vertrag) => ({
+  // Ein dorthin Verliehener erscheint mit seinem Leihvertrag (damit gelten dieselben Sperren wie bei jedem Geliehenen).
+  const kader: RosterEntry[] = klub.spieler.map((vertrag) => vertrag.lh ?? ({
     id: `ausland:${klubId}:${vertrag.p}`,
     teamId: klubId,
     playerId: vertrag.p,
@@ -94,7 +95,7 @@ export function sichtFuerVerein(gameState: GameState, teamId: string | null | un
   let jeKlub = sichten.get(gameState);
   if (!jeKlub) sichten.set(gameState, (jeKlub = new Map()));
   let sicht = jeKlub.get(teamId);
-  if (!sicht) jeKlub.set(teamId, (sicht = baueSicht(gameState, teamId)));
+  if (!sicht) jeKlub.set(teamId, (sicht = baueAuslandSicht(gameState, teamId)));
   return sicht;
 }
 
@@ -139,12 +140,14 @@ export function verlasseAuslandsKlub(gameState: GameState, klubId: string, playe
  * Auslandsspieler, fuer die eine Abloese vereinbart ist (Status "angenommen"): bis zum Fenster spielt er beim alten Klub, und die Auslandswelt
  * darf ihn dort weder verlaengern lassen noch verkaufen, entlassen oder ersetzen (sonst waere er doppelt vergeben).
  */
-export function vorgemerkteAuslandSpieler(gameState: Partial<Pick<GameState, "seasonState">>): Set<string> {
-  return new Set(
-    (gameState.seasonState?.angebote ?? [])
+export function vorgemerkteAuslandSpieler(gameState: Partial<Pick<GameState, "seasonState" | "schattenWelt">>): Set<string> {
+  return new Set([
+    ...(gameState.seasonState?.angebote ?? [])
       .filter((angebot) => angebot.status === "angenommen" && istAuslandKlubId(angebot.verkaeuferTeamId))
       .map((angebot) => angebot.playerId),
-  );
+    // Von uns dorthin verliehen (`lh`): genauso unantastbar.
+    ...(gameState.schattenWelt?.teams ?? []).flatMap((klub) => klub.spieler.filter((v) => v.lh).map((v) => v.p)),
+  ]);
 }
 
 /**

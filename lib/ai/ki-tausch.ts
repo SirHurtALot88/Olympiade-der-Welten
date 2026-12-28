@@ -13,7 +13,7 @@
  * `ki-angebote.ts`, `ki-kaeufer-ablauf.ts` und `angebot-vorgang.ts` ruft diese Dateien.
  */
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
-import { gemerktJe } from "@/lib/foundation/rechen-merker";
+import { gemerktJe, spielerJeKennung } from "@/lib/foundation/rechen-merker";
 import { buildSoldPlayerSeasonBans } from "@/lib/market/transfer-sold-cooldown";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -56,7 +56,7 @@ export function tauschKandidaten(gameState: GameState, teamId: string) {
 }
 
 function tauschKandidatenRoh(gameState: GameState, teamId: string) {
-  const spielerJeId = new Map(gameState.players.map((spieler) => [spieler.id, spieler] as const));
+  const spielerJeId = spielerJeKennung(gameState.players);
   const gewechselt = schonGewechselt(gameState);
   return gameState.rosters
     .filter((eintrag) => eintrag.teamId === teamId)
@@ -86,6 +86,8 @@ export function waehleTauschAbgang(
   verkaeuferKapazitaet: number | null = null,
   /** VOLLTAUSCH: Marktwert des Ziels. Gesetzt, muss das Ziel klar besser sein und der Verkaeufer den Abgang nehmen koennen (Direktgeschaeft). */
   volltauschZielwert: number | null = null,
+  /** OHNE TAUSCH: nur Spieler, für die es einen Abnehmer gibt (`ki-tausch-abnehmer.ts`). Wird erst zuletzt gefragt, billigster zuerst. */
+  abnehmbar: ((playerId: string) => boolean) | null = null,
 ): TauschAbgang | null {
   const noetig = zielGehalt - frei;
   const passend = tauschKandidaten(gameState, teamId).filter(
@@ -98,7 +100,9 @@ export function waehleTauschAbgang(
   // Erste Wahl: der Verkaeufer kann ihn nehmen; sonst der billigste, der das Gehalt deckt (Ausfuehrung dann notfalls ueber den freien Markt, nie beim Volltausch).
   const beimVerkaeufer = verkaeuferKapazitaet == null ? passend : passend.filter((zeile) => (zeile.eintrag.salary ?? 0) <= verkaeuferKapazitaet + 1e-9);
   if (volltauschZielwert != null && beimVerkaeufer.length === 0) return null;
-  const wahl = (beimVerkaeufer.length > 0 ? beimVerkaeufer : passend)[0]!;
+  const reihe = beimVerkaeufer.length > 0 ? beimVerkaeufer : passend;
+  const wahl = abnehmbar ? reihe.find((zeile) => abnehmbar(zeile.eintrag.playerId)) : reihe[0];
+  if (!wahl) return null;
   return { playerId: wahl.eintrag.playerId, salary: wahl.eintrag.salary ?? 0 };
 }
 

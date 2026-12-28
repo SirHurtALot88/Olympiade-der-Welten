@@ -247,6 +247,8 @@ try {
   const rollenArg = process.argv.find((a) => a.startsWith("--rollen="));
   if (rollenArg) await seite.evaluate((w) => window.__arena.kampfRollen(w), rollenArg.slice("--rollen=".length));
   if (DAUER) await seite.evaluate((d) => window.__arena.dauerBloecke(d), DAUER);
+  if (wert("rollen")) await seite.evaluate((r) => window.__arena.kampfRollen(r), wert("rollen"));
+  if (wert("fallen")) await seite.evaluate((r) => window.__arena.miniDmFallen(r), wert("fallen"));
   if (LANG) ausgabe.lang = await seite.evaluate((p) => window.__arena.miniDmFfaLang(p), LANG);
   // P4 (18.11.): OLY_FORM_MODUS=echt misst mit einem Einsatzlisten-Szenario je Pod-Team statt der Ersatzkarte
   // (mdffaFormkartenFuer() in battle-mode.engine.js). Ohne die Variable unveraendert.

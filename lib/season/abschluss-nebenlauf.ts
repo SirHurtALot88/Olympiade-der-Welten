@@ -20,6 +20,9 @@
  * Kindprozess gleich auf diesem Stand den Abschluss. Gültig wird das erst, wenn genau diese Buchung geschrieben ist
  * (`bestaetigeAbschlussVoraus`); vorher passt es auf keinen Stand. Rückweg `OLY_ABSCHLUSS_VORAUS=aus`.
  *
+ * EIN PLATZ (27.12.): Alle großen Rechnungen des Servers teilen sich einen (`rechen-reihe.ts`). Der Klick wartet auf ihn, das Vorrechnen
+ * fällt aus, wenn er besetzt ist; eine Vorausrechnung ohne Buchung macht ihn frei, sobald jemand wartet.
+ *
  * REGELN: Der Kindprozess schreibt nie. Geschrieben wird der Abschluss genau einmal und nur, wenn der Spielstand in der Datenbank seit Beginn der Rechnung
  * unverändert ist (jeder Schreibvorgang von Mitspielern, Transfers oder Briefen setzt `updated_at` neu), Prüfen und Schreiben ohne `await`
  * dazwischen. Sonst wird neu gerechnet. Fällt der Kindprozess aus (Absturz, Zeitgrenze, zu wenig Speicher), läuft der Abschluss wie bisher im
@@ -50,8 +53,8 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { createSaveRepository } from "@/lib/persistence/save-repository";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
 import type { AbschlussSchritt } from "@/lib/season/abschluss-fortschritt";
-import { meldeAbschlussKind } from "@/lib/season/abschluss-kind-marke";
 import { merkeAbschluss, type AbschlussGrund } from "@/lib/season/abschluss-verlauf";
+import { nimmRechenPlatz, nimmRechenPlatzSofort } from "@/lib/season/rechen-reihe";
 import {
   ADVANCE_MATCHDAY_CONFIRM_TOKEN,
   executeMatchdayAdvance,
@@ -195,6 +198,13 @@ export function gebauteSchalter(): Record<string, string | undefined> {
     NEXT_PUBLIC_OLY_HOCKEY_MODUS: process.env.NEXT_PUBLIC_OLY_HOCKEY_MODUS,
     NEXT_PUBLIC_OLY_HOCKEY_ROLLEN: process.env.NEXT_PUBLIC_OLY_HOCKEY_ROLLEN,
     NEXT_PUBLIC_OLY_HOCKEY_TORWART: process.env.NEXT_PUBLIC_OLY_HOCKEY_TORWART,
+    NEXT_PUBLIC_OLY_ISPY_RUHE: process.env.NEXT_PUBLIC_OLY_ISPY_RUHE,
+    NEXT_PUBLIC_OLY_DIRTY_SPORT: process.env.NEXT_PUBLIC_OLY_DIRTY_SPORT,
+    NEXT_PUBLIC_OLY_AUSWEICHEN: process.env.NEXT_PUBLIC_OLY_AUSWEICHEN,
+    NEXT_PUBLIC_OLY_WETTESSEN_GERICHTE: process.env.NEXT_PUBLIC_OLY_WETTESSEN_GERICHTE,
+    NEXT_PUBLIC_OLY_WETTESSEN_KOENNEN: process.env.NEXT_PUBLIC_OLY_WETTESSEN_KOENNEN,
+    NEXT_PUBLIC_OLY_STREIT_ZEIT: process.env.NEXT_PUBLIC_OLY_STREIT_ZEIT,
+    NEXT_PUBLIC_OLY_ISPY_GEMEINSAM: process.env.NEXT_PUBLIC_OLY_ISPY_GEMEINSAM,
     NEXT_PUBLIC_OLY_KAMPF_REGEL: process.env.NEXT_PUBLIC_OLY_KAMPF_REGEL,
     NEXT_PUBLIC_OLY_KI_KERNSCHUTZ: process.env.NEXT_PUBLIC_OLY_KI_KERNSCHUTZ,
     NEXT_PUBLIC_OLY_KI_RESTGEHALT: process.env.NEXT_PUBLIC_OLY_KI_RESTGEHALT,
@@ -241,9 +251,9 @@ function umgebungFuerKind(): NodeJS.ProcessEnv {
 }
 
 /**
- * Startet den Kindprozess für den heutigen Stand (oder `vorgabe`). Höchstens einer im ganzen Server (Speicher); der Aufrufer prüft das.
+ * Startet den Kindprozess für den heutigen Stand (oder `vorgabe`). `platz` gibt den Rechenplatz frei (`rechen-reihe.ts`), den der Aufrufer belegt hat.
  */
-function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: PersistedSaveGame): Lauf {
+function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, platz: () => void, vorgabe?: PersistedSaveGame): Lauf {
   let kind: ChildProcess | null = null;
   const beginn = Date.now();
   let meldeAbschluss: (rechnung: Rechnung | null) => void = () => {};
@@ -253,7 +263,6 @@ function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: Per
   let erledigt = false;
   let zeitgrenze: NodeJS.Timeout | null = null;
   let speicherWache: NodeJS.Timeout | null = null;
-  let meldeKindEnde: (() => void) | null = null;
   // Was nach dem fertigen Abschluss schiefgeht, verwirft nur die Aufstellungen.
   const fertig = (aufstellungen: Aufstellungen | null, grund?: string) => {
     if (erledigt) return;
@@ -267,7 +276,7 @@ function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: Per
     }
     // SIGKILL wirkt auch mitten in der Rechnung; der Kindprozess hat nichts zu retten, er schreibt nie.
     kind?.kill("SIGKILL");
-    meldeKindEnde?.();
+    platz();
     meldeAbschluss(null);
     meldeEnde(aufstellungen);
   };
@@ -293,7 +302,6 @@ function starteLauf({ saveId, seasonId }: Spiel, kennung: Kennung, vorgabe?: Per
       stdio: ["ignore", "inherit", "inherit", "ipc"],
     });
     kind = prozess;
-    meldeKindEnde = meldeAbschlussKind();
     try {
       // Wird der Speicher im Ganzen knapp, soll der Kern zuerst den Kindprozess beenden, nicht den Server (nur Linux).
       writeFileSync(`/proc/${prozess.pid}/oom_score_adj`, "600");
@@ -340,6 +348,18 @@ function merke(saveId: string, rechnung: Rechnung) {
   verfall.unref();
 }
 
+/** Fürs Vorrechnen: der Platz, wenn er frei ist und der Speicher reicht. Wartet nie. */
+function belegePlatz(saveId: string, weicht?: () => void): (() => void) | null {
+  const platz = nimmRechenPlatzSofort(weicht);
+  let reicht = false;
+  try {
+    reicht = platz != null && genugSpeicher(saveId);
+  } finally {
+    if (!reicht) platz?.();
+  }
+  return reicht ? platz : null;
+}
+
 /** Rechnet den Abschluss vor. `true` = liegt bereit. Schreibt nie. */
 export async function rechneAbschlussVor(spiel: Spiel): Promise<boolean> {
   if (!abschlussNebenlaufAktiv() || process.env.OLY_ABSCHLUSS_VORRECHNEN?.trim().toLowerCase() === "aus") return false;
@@ -351,9 +371,11 @@ export async function rechneAbschlussVor(spiel: Spiel): Promise<boolean> {
   const eigener = laeufe.get(saveId);
   if (eigener?.kennung.basis === basis) return (await eigener.zusage) != null;
   eigener?.abbrechen();
-  if (laeufe.size > 0 || abschliessend.size > 0 || !genugSpeicher(saveId)) return false;
+  if (laeufe.size > 0 || abschliessend.size > 0) return false;
+  const platz = belegePlatz(saveId);
+  if (!platz) return false;
   bereit.delete(saveId);
-  const rechnung = await starteLauf({ saveId, seasonId }, { basis }).zusage;
+  const rechnung = await starteLauf({ saveId, seasonId }, { basis }, platz).zusage;
   // Wartet inzwischen ein Klick auf diesen Lauf, hat er das Ergebnis schon selbst.
   if (!rechnung || abschliessend.has(saveId) || standKennung(saveId) !== rechnung.kennung.basis) return rechnung != null;
   merke(saveId, rechnung);
@@ -372,11 +394,15 @@ export async function rechneAbschlussVoraus(spiel: Spiel, stand: PersistedSaveGa
   if (offenVoraus.get(saveId)?.marke === marke) return true;
   const darf = await nurImSpeicher(saveId, () => abschliessbar(spiel), stand);
   // Ab hier ohne `await` bis zum Start.
-  if (!darf?.ergebnis || !nochOffen() || laeufe.size > 0 || abschliessend.size > 0 || !genugSpeicher(saveId)) return false;
+  if (!darf?.ergebnis || !nochOffen() || laeufe.size > 0 || abschliessend.size > 0) return false;
   const kennung = { basis: `${VORAUS}${marke}` };
+  const platz = belegePlatz(saveId, () => {
+    if (kennung.basis.startsWith(VORAUS)) laeufe.get(saveId)?.abbrechen();
+  });
+  if (!platz) return false;
   offenVoraus.set(saveId, { marke, kennung });
   bereit.delete(saveId);
-  const rechnung = await starteLauf(spiel, kennung, stand).zusage;
+  const rechnung = await starteLauf(spiel, kennung, platz, stand).zusage;
   if (!rechnung || abschliessend.has(saveId)) return rechnung != null;
   // Noch nicht geschrieben (Kennung passt dann auf keinen Stand) oder geschrieben und seither unverändert.
   if (kennung.basis.startsWith(VORAUS) || standKennung(saveId) === kennung.basis) merke(saveId, rechnung);
@@ -401,6 +427,8 @@ export function planeAbschlussVorrechnen(spiel: Spiel): void {
   }, VERZOEGERUNG_MS).unref();
 }
 
+const GESCHEITERT: AbschlussGrund = "Rechen-Prozess gescheitert oder zu langsam";
+
 /** Das Vorgerechnete bzw. ein neuer Lauf für den heutigen Stand; ein `grund` heißt: bitte den bisherigen Weg nehmen. */
 async function holeRechnung(spiel: Spiel): Promise<{ rechnung: Rechnung; vorgerechnet: boolean } | { grund: AbschlussGrund }> {
   const { saveId } = spiel;
@@ -412,19 +440,35 @@ async function holeRechnung(spiel: Spiel): Promise<{ rechnung: Rechnung; vorgere
     if (fremder.kennung.basis.startsWith(VORAUS)) fremder.abbrechen();
     else await fremder.ende;
   }
-  const basis = standKennung(saveId);
-  if (!basis) return { grund: "Spielstand nicht lesbar" };
-  const fertig = bereit.get(saveId);
-  bereit.delete(saveId);
-  if (fertig?.kennung.basis === basis) return { rechnung: fertig, vorgerechnet: true };
-  const eigener = laeufe.get(saveId);
-  const laeuftSchon = eigener?.kennung.basis === basis;
-  if (!laeuftSchon) {
-    eigener?.abbrechen();
-    if (!genugSpeicher(saveId)) return { grund: "zu wenig Speicher" };
+  let platz: (() => void) | null = null;
+  try {
+    for (;;) {
+      const basis = standKennung(saveId);
+      if (!basis) return { grund: "Spielstand nicht lesbar" };
+      const fertig = bereit.get(saveId);
+      bereit.delete(saveId);
+      if (fertig?.kennung.basis === basis) return { rechnung: fertig, vorgerechnet: true };
+      const eigener = laeufe.get(saveId);
+      if (eigener?.kennung.basis === basis) {
+        const rechnung = await eigener.zusage;
+        return rechnung ? { rechnung, vorgerechnet: true } : { grund: GESCHEITERT };
+      }
+      eigener?.abbrechen();
+      platz ??= nimmRechenPlatzSofort();
+      if (!platz) {
+        // Eine andere große Rechnung läuft: anstellen, danach den Stand neu ansehen.
+        platz = await nimmRechenPlatz();
+        continue;
+      }
+      if (!genugSpeicher(saveId)) return { grund: "zu wenig Speicher" };
+      const lauf = starteLauf(spiel, { basis }, platz);
+      platz = null;
+      const rechnung = await lauf.zusage;
+      return rechnung ? { rechnung, vorgerechnet: false } : { grund: GESCHEITERT };
+    }
+  } finally {
+    platz?.();
   }
-  const rechnung = await (laeuftSchon ? eigener : starteLauf(spiel, { basis })).zusage;
-  return rechnung ? { rechnung, vorgerechnet: laeuftSchon } : { grund: "Rechen-Prozess gescheitert oder zu langsam" };
 }
 
 /** Bisheriger Weg im Server-Prozess, mit Vermerk für `/api/health` (nur wenn wirklich abgeschlossen wurde). */

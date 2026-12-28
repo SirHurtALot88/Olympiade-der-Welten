@@ -3,12 +3,15 @@
  * jede Zeile mit dem Fenster, in dem sie laeuft, und stornierbar. Dazu die Reservierung: der Preis vorgemerkter Kaeufe zaehlt schon gegen das
  * Budget, gebucht wird erst bei der Ausfuehrung. Rein (Anzeige und Route lesen dieselbe Funktion).
  */
+import { vermittlerGebuehrVon } from "@/lib/market/vermittler-gebuehr";
+import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { angebotVomKaeuferBestaetigt, angebotWartetAufBestaetigung, zusageWartet } from "@/lib/market/abschluss-bestaetigung";
 import { kaderAmWechselAktiv, kaderWechselHinweis } from "@/lib/market/erwarteter-kader";
 import { vorabGebuehr, vorabOffen } from "@/lib/finance/transfer-geld-vorab";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { festeVerkaeufeFuer, gespraechOffen } from "@/lib/market/feste-verkaeufe";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
+import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { verlaengerungVormerkungenFuer } from "@/lib/contracts/verlaengerung-vormerkung";
 import type { AngebotStatus, GameState } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_STATUS_TEXT, angebotGrundText, angebotLebt, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
@@ -91,6 +94,15 @@ function deZahl(wert: number): string {
   return wert.toFixed(1).replace(".", ",");
 }
 
+/** Ein fest vereinbarter Kauf, für den heute noch kein Platz im Kader ist (er wird erst durch einen Abgang frei). */
+function platzFehltHinweis(gameState: GameState, teamId: string): string | null {
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  const offen = (gameState.seasonState.angebote ?? []).some((a) => a.seasonId === gameState.season.id && a.kaeuferTeamId === teamId && a.status === "angenommen" && !a.tauschAbgangPlayerId);
+  if (!team || !offen) return null;
+  const max = getTeamPlayerMax(team, gameState.teamIdentities?.find((i) => i.teamId === teamId));
+  return gameState.rosters.filter((r) => r.teamId === teamId).length >= max ? "Du brauchst bis zum Fenster noch einen freien Platz." : null;
+}
+
 export function vormerkUebersicht(gameState: GameState, teamId: string): VormerkUebersicht {
   const regelAktiv = transferImmerAktiv(gameState);
   const kaufFenster = naechstesKaufFenster(gameState);
@@ -164,7 +176,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       id: v.id,
       gruppe: v.vermittler ? (stand ? "offen" : "ohne_kaeufer") : "zugesagt",
       klub: v.vermittler ? (stand ? `an ${stand.klubName}` : "Vermittler sucht") : aufloesung ? "ohne Käufer" : "an den Markt",
-      betrag: v.vermittler ? (stand ? stand.betrag : null) : aufloesung ? -aufloesung.abfindung : erloesVon(v.playerId),
+      betrag: v.vermittler ? (stand ? Math.round((stand.betrag - vermittlerGebuehrVon(gameState, { betrag: stand.betrag, vermittler: true })) * 100) / 100 : null) : aufloesung ? -aufloesung.abfindung : erloesVon(v.playerId),
       art: "verkauf",
       aufloesung: Boolean(aufloesung),
       teamId,
@@ -200,6 +212,10 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       vorgemerktAm: l.vorgemerktAm,
     });
   }
+  // Ist das Kauffenster offen (z. B. Winterpause), laeuft eine Zusage gleich, nicht erst zum naechsten Termin.
+  const zugesagtWann = isTransferBuyPhaseOpen(gameState)
+    ? marktRundeVon(gameState) != null ? "am Ende dieser Runde" : "sofort"
+    : kaufFenster ? VORMERK_FENSTER_ZU[kaufFenster] : "im nächsten Fenster";
   // ANGEBOTE AN ANDERE TEAMS (Stempel `angebotVorgang`): lebendige Vorgaenge des Teams als Kaeufer, in derselben Liste, stornierbar.
   for (const a of angeboteVonKaeufer(gameState, teamId).filter(angebotLebt)) {
     const verkaeufer = vereinsName(gameState, a.verkaeuferTeamId);
@@ -217,7 +233,7 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
       activePlayerId: a.activePlayerId,
       spielerName: spielerName(gameState, a.playerId),
       portraitUrl: portraitUrl(gameState, a.playerId),
-      fensterText: a.status === "angenommen" ? (kaufFenster ? VORMERK_FENSTER_ZU[kaufFenster] : "im offenen Fenster") : "nach der Antwort",
+      fensterText: a.status === "angenommen" ? zugesagtWann : "nach der Antwort",
       reserviert: a.reserviert,
       detail:
         a.status === "gegenforderung" && a.gegenBetrag != null
@@ -238,5 +254,5 @@ export function vormerkUebersicht(gameState: GameState, teamId: string): Vormerk
     zeilen.filter((z) => z.gruppe === "zugesagt" && (z.art === "kauf" || z.art === "angebot")).reduce((summe, z) => summe - (z.betrag ?? 0), 0),
   );
   return {
-    kaderHinweis: kaderAmWechselAktiv(gameState) ? kaderWechselHinweis(gameState, teamId) : null, regelAktiv, zeilen, reserviert, festVerkauft, festGekauft, kasse, frei: kasse != null ? Math.max(0, r2(kasse + festVerkauft - reserviert)) : null };
+    kaderHinweis: kaderAmWechselAktiv(gameState) ? (kaderWechselHinweis(gameState, teamId) ?? platzFehltHinweis(gameState, teamId)) : null, regelAktiv, zeilen, reserviert, festVerkauft, festGekauft, kasse, frei: kasse != null ? Math.max(0, r2(kasse + festVerkauft - reserviert)) : null };
 }

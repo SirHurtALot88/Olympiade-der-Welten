@@ -228,7 +228,7 @@
       const wurf = erstes("Z") || erstes("D");
       const e = {
         id, energie, chance: wurf ? Math.max(0, Math.min(1, (7 - symbolWert(wurf[1])) / 6)) : 1,
-        // „trifft“: wirkt, wenn es selbst im Nahkampf eine Wunde verursacht (Lebensentzug, Seuchenstich)
+        // „trifft“: wirkt, wenn es selbst im Nahkampf eine Wunde verursacht (Lebensentzug)
         takt: /^Stirbt es/.test(text) ? "tod" : /Erleidet es eine Wunde/.test(text) ? "wunde" : /Verursacht es im Nahkampf eine Wunde/.test(text) ? "trifft"
           : erstes("S") ? "einmal" : erstes("P") ? "power" : "jede",
         einmalJeRunde: erstes("RU") !== undefined, rundenende: /Rundenende/.test(text),
@@ -444,7 +444,7 @@
   // Mehrere Einheiten je Seite, Aktivierung abwechselnd wie bei OPR: Wer die Initiative hat, aktiviert eine Einheit,
   // dann die andere Seite eine, bis alle dran waren; hat eine Seite mehr Einheiten, kommen die übrigen am Ende.
   // Dieselben Würfelregeln wie im Duell. Jede Einheit nimmt sich den nächsten lebenden Feind vor; nur das Ziel
-  // schlägt im Nahkampf zurück. Auren mit {T-1} (Rauschsporen, Die Reihe halten) treffen jeden Feind in Reichweite,
+  // schlägt im Nahkampf zurück. Auren mit {T-1} (etwa Gift-Auren, Die Reihe halten) treffen jeden Feind in Reichweite,
   // Heilen und Schutz für Verbündete gehen an den am schwersten verwundeten Verbündeten.
   // Vereinfacht: eine Linie statt einer Fläche, keine Deckung durch Modelle, keine Schicksalswürfel.
   function simuliereGruppe(seiteA, seiteB, opt = {}) {

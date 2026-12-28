@@ -9,6 +9,7 @@ import {
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { aktualisiereLohnKlassen } from "@/lib/contracts/lohn-klassen-spielstand";
+import { aktualisiereLeistungsGehalt } from "@/lib/contracts/leistungs-gehalt-spielstand";
 import { entwickleNichtGefuehrteSpieler, schattenSaisonende, schattenSaisonwechselAktiv } from "@/lib/schatten/schatten-spielstand";
 
 /**
@@ -26,7 +27,7 @@ export function wendeSchattenSaisonendeAn(gameState: GameState): GameState {
     progressedPlayerIds: entwicklung.ids,
     disciplineBaselinesBefore: entwicklung.vorher,
   });
-  return schattenSaisonende(aktualisiereLohnKlassen(nachEntwicklung));
+  return schattenSaisonende(aktualisiereLeistungsGehalt(aktualisiereLohnKlassen(nachEntwicklung)));
 }
 
 export type SeasonEndProgressionBatchResult = {
@@ -252,6 +253,8 @@ export function runSeasonEndProgressionBatch(input: {
     });
     // LOHNKLASSEN (Schritt 4, Stempel `lohnKlassen`): die vier Niveaus ziehen nach, BEVOR die Auslandswelt ihre neuen Vertraege schliesst (ohne Stempel dieselbe Referenz).
     batchedGameState = aktualisiereLohnKlassen(batchedGameState);
+    // LEISTUNGS-GEHALT (Stempel `leistungsGehaltRegel`): Rangliste der Saison festhalten, ebenfalls vor den neuen Auslandsvertraegen.
+    batchedGameState = aktualisiereLeistungsGehalt(batchedGameState);
     // Welt anlegen, Jahresabschluss oder (Rueckweg) aufloesen: mit den frischen Marktwerten.
     batchedGameState = schattenSaisonende(batchedGameState);
     console.error(

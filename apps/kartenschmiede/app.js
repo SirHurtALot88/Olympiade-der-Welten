@@ -31,7 +31,9 @@
 
   // ---------- Vorlagen: Chris' Einheiten aus „Age_of_Fantasy_Quest.xlsx“, Punkte wie dort eingetragen ----------
   const basis = { size: "1", role: "enemy", skills: [], bossName: "", bossText: "", special: "0", ax: 50, ay: 40, zoom: 100, flavor: "", look: "", art: "" };
+  const SIM_GEGNER_STANDARD = "sporenhuelle"; // @spoiler-zeile
   const VORLAGEN = [
+    // @spoiler-anfang (Gegner-Vorlagen aus Chris' Minis, Spielern nicht ausgeliefert, siehe lib/kartenschmiede/seite.ts)
     { key: "frostfang", label: "Frostfang · Boss (Werwolf-Mini, Beispiel)", eigen: false, d: { ...basis,
       name: "Frostfang der Kettenbrecher", faction: "Wilde Jagd", praegung: ["frost"], quality: "3+", defense: "4+", tough: "12",
       weapons: "Frostklauen | Nahkampf | A6 | DS(2), Reißend, Frost\nEisnacht-Heulen | 12\" | A1 | Explosion(3), Zuverlässig, Frost",
@@ -83,6 +85,7 @@
       flavor: "Ihr Speer trocknet nie.",
       look: "a slim female plague knight in rusted, filthy teal scale armour with a fluted rust-red breastplate, a perforated rust-red helmet mask with a long forward steel spike, two tattered bright blue cloak strips, blood-red gauntlets and a blood-coated forked polearm",
       art: "ritterin", ay: 30 } },
+    // @spoiler-ende
     { key: "schurke", label: "Held: Schurke", eigen: true, d: { ...basis, role: "hero", name: "Schurke", faction: "Helden", quality: "4+", defense: "5+", tough: "5",
       weapons: "Krummklingen | Nahkampf | A4 | Reißend\nWurfmesser | 6\" | A1 |", passives: "Tarnung", skills: sk("schattenschritt", "schwachstelle") } },
     { key: "krieger", label: "Held: Krieger", eigen: true, d: { ...basis, role: "hero", name: "Krieger", faction: "Helden", quality: "4+", defense: "3+", tough: "7",
@@ -537,7 +540,7 @@
   function simOptionen() {
     const opts = [`<option value="aktuell">Aktuelle Karte (${esc(state.name || "")})</option>`]
       .concat(VORLAGEN.map(v => `<option value="${v.key}">${esc(v.d.name)} · ${R.punkte(v.d).pts} P.</option>`));
-    ["simA", "simB"].forEach((id, i) => { const el = $(id), alt = el.value; el.innerHTML = opts.join(""); el.value = alt || (i ? "sporenhuelle" : "aktuell"); });
+    ["simA", "simB"].forEach((id, i) => { const el = $(id), alt = el.value; el.innerHTML = opts.join(""); el.value = alt || (i ? (typeof SIM_GEGNER_STANDARD === "undefined" ? "" : SIM_GEGNER_STANDARD) : "aktuell"); });
     if ($("grpAdd0")) gruppenZeigen();
   }
   const simEinheit = key => key === "aktuell" ? state : (VORLAGEN.find(v => v.key === key) || VORLAGEN[0]).d;
@@ -1106,9 +1109,10 @@
   const reiter = name => {
     if ($("kopfLede")) $("kopfLede").textContent = KOPF_TEXT[name] || "";
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
-    $("tabKarten").hidden = name !== "karten"; $("tabGruppe").hidden = name !== "gruppe"; $("tabDb").hidden = name !== "db"; $("tabRegeln").hidden = name !== "regeln";
-    $("tabSzenarien").hidden = name !== "szenarien";
-    $("tabSpielen").hidden = name !== "spielen";
+    // Die Fassung für Mitspielende hat die Reiter Gruppe, Szenarien, Spielen und Sammlung nicht (lib/kartenschmiede/seite.ts)
+    [["tabKarten", "karten"], ["tabGruppe", "gruppe"], ["tabDb", "db"], ["tabRegeln", "regeln"], ["tabSzenarien", "szenarien"], ["tabSpielen", "spielen"], ["tabSammlung", "sammlung"]]
+      .forEach(([id, n]) => { if ($(id)) $(id).hidden = name !== n; });
+    if (name === "sammlung" && window.KartenschmiedeSammlung) window.KartenschmiedeSammlung.zeigen();
     if (name === "regeln") { zeigeElemente(); passeAn($("ladder")); }
     if (name === "gruppe" && window.KartenschmiedeGruppe) window.KartenschmiedeGruppe.zeigen();
     if (name === "db" && window.KartenschmiedeDatenbank) window.KartenschmiedeDatenbank.zeigen();
@@ -1143,4 +1147,5 @@
   if (location.hash === "#regeln") reiter("regeln");
   if (location.hash === "#szenarien") reiter("szenarien");
   if (location.hash === "#spielen") reiter("spielen");
+  if (location.hash === "#sammlung") reiter("sammlung");
 })();

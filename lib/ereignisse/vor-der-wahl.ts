@@ -42,6 +42,8 @@ function markeVorDerWahl(f: EreignisFolge): string | null {
       return `Zusage: ${einsaetzeText(f.einsaetze)}${f.disziplinName ? ` in ${f.disziplinName}` : ""} ${f.nurSpieltag ? `am Spieltag ${f.nurSpieltag}` : `in ${f.spieltage === 1 ? "1 Spieltag" : `${f.spieltage} Spieltagen`}`}`;
     case "bleibt":
       return `Versprechen: ${f.wer} bleibt nächste Saison`;
+    case "rolle":
+      return f.satz;
     case "wette":
       // `satz` nennt die Folgen mit, deshalb hier aus den Vorgaben gebaut.
       return f.wette.art === "rang"

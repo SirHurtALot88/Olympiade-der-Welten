@@ -13,7 +13,8 @@ import {
 } from "@/lib/auth/anmelde-bremse";
 import { getAuthUserConfig, getSessionSecret, isAuthEnabled, verifyCredentials } from "@/lib/auth/config";
 import { createSession } from "@/lib/auth/session";
-import { sessionCookieOptions } from "@/lib/auth/session-cookie";
+import { createFestlegeSchein, FESTLEGEN_COOKIE_NAME, FESTLEGEN_TTL_MS, sessionCookieOptions } from "@/lib/auth/session-cookie";
+import { merkeStartAnmeldung, pruefeStartPasswort, zaehleFehlversuch, zugang } from "@/lib/auth/zugaenge";
 
 const GERAET_MERKEN_SEKUNDEN = 60 * 60 * 24 * 365;
 
@@ -60,7 +61,27 @@ export async function POST(request: Request) {
 
   const user = verifyCredentials(username, password);
   if (!user) {
+    // Offene erste Anmeldung (lib/auth/zugaenge.ts): noch keine Sitzung, nur der Schein zum Festlegen.
+    const person = getAuthUserConfig(username);
+    if (person && pruefeStartPasswort(person.username, password)) {
+      anmeldeBremse.erfolg(versuch);
+      merkeStartAnmeldung(person.username);
+      const nr = zugang(person.username).fenster?.nr;
+      const schein = nr ? createFestlegeSchein(person.username, nr) : null;
+      if (!schein) {
+        return NextResponse.json({ ok: false, error: "Login ist derzeit nicht verfuegbar (fehlende Server-Konfiguration)." }, { status: 500 });
+      }
+      const festlegen = NextResponse.json({ ok: true, passwortFestlegen: true });
+      festlegen.cookies.set(FESTLEGEN_COOKIE_NAME, schein, {
+        ...sessionCookieOptions(),
+        sameSite: "strict",
+        path: "/api/auth",
+        maxAge: FESTLEGEN_TTL_MS / 1000,
+      });
+      return festlegen;
+    }
     anmeldeBremse.fehlversuch(versuch);
+    if (person) zaehleFehlversuch(person.username);
     return NextResponse.json({ ok: false, error: "Falscher Benutzer oder falsches Passwort." }, { status: 401 });
   }
   anmeldeBremse.erfolg(versuch);

@@ -1,6 +1,7 @@
 "use client";
 
 import { frischVerlaengertGrund, frischVerlaengertText } from "@/lib/market/verlaengert-sperre";
+import { interesseStufenAktivFuer } from "@/lib/resolve/interesse-stufen";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
 import { useMemo, useState } from "react";
 
@@ -17,7 +18,9 @@ import { naechstesVerkaufsFenster, transferImmerAktiv, VORMERK_FENSTER_ZU } from
 import LeistungsSpalte from "./LeistungsSpalte";
 import VertragAufloesenDialog from "./VertragAufloesenDialog";
 import VerkaufsWege from "./VerkaufsWege";
+import { useInteresse } from "./use-interesse";
 import { useVermittler } from "./use-vermittler";
+import { WerIhnWillFenster, WerIhnWillKopf } from "./WerIhnWill";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { vermittlerAktiv } from "@/lib/market/spielervermittler";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
@@ -61,7 +64,8 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
   const beschaeftigt = props.busy && preview != null;
   // Liegt der Aufloesen-Dialog offen, gehoert Esc ihm.
   const [aufloesenOffen, setAufloesenOffen] = useState(false);
-  useEscSchliesst(!beschaeftigt && !aufloesenOffen, props.onSchliessen);
+  const [interesseOffen, setInteresseOffen] = useState(false);
+  useEscSchliesst(!beschaeftigt && !aufloesenOffen && !interesseOffen, props.onSchliessen);
 
   const { info, besteDisziplin, bild, gehalt, laufzeit, vertragBis, mw, preis } = useVerkaufsKontext({ subject, preview, gameState, teamId });
   const restgehalt = preview?.buyoutCost ?? 0;
@@ -90,6 +94,15 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
     },
   });
   const vermittler = vermittlung.daten;
+  const interesse = useInteresse({
+    aktiv: interesseStufenAktivFuer(gameState) && !props.readOnly,
+    saveId: props.saveId ?? null,
+    teamId,
+    playerId: subject.playerId,
+    controlMode: null,
+    roomContext: props.roomContext,
+    stand: `${preview?.activePlayer?.id ?? ""}|${(gameState.seasonState.angebote ?? []).length}|${JSON.stringify(vermittler?.bieter?.ergebnis ?? null)}`,
+  });
   const vermittlerAuftrag = (vermittler?.auftraege ?? []).find((z) => z.activePlayerId === activePlayerId) ?? null;
   // WECHSELSPERRE (23.12.): gerade verlängert heißt kein Verkauf; nur die Auflösung (kein Käufer, kein Erlös) bleibt.
   const frisch = preview?.aufloesung ? null : frischVerlaengertGrund(gameState, subject.playerId);
@@ -122,6 +135,37 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
     ? "Dieses Team ist nur zum Ansehen freigegeben."
     : sperren[0] ?? (ackNoetig && !props.riskAcknowledged ? "Bitte die Board-Warnung bestätigen." : null);
 
+  // Die Verkaufswege stehen im Fenster und, mit Stempel `interesseStufen`, auch rechts in „Wer ihn will“.
+  const wege = (vorOeffnen?: () => void) =>
+    preview ? (
+          <VerkaufsWege
+            name={subject.playerName}
+            gender={gameState.players.find((p) => p.id === subject.playerId)?.gender}
+            marktwert={preview.abloese?.marktwert ?? info?.marktwert ?? mw}
+            kaufpreis={preview.activePlayer?.purchasePrice ?? null}
+            abloese={preview.abloese}
+            vertragBis={vertragBis}
+            wechselZeit={wechselZeit}
+            vermittler={vermittler ? {
+              regelAktiv: Boolean(vermittler.regelAktiv),
+              angebot: vermittler.angebot ?? null,
+              wege: vermittler.wege ?? null,
+              bieter: vermittler.bieter ?? null,
+              auftrag: vermittlerAuftrag,
+              anzahl: (vermittler.auftraege ?? []).length,
+              max: vermittler.max ?? 3,
+              busy: vermittlung.busy,
+              beauftragen: vermittlung.beauftragen,
+              zurueck: vermittlung.zurueck,
+              mitZusage: vermittler.mitZusage,
+              antworte: vermittlung.antworte,
+            } : null}
+            verletzt={istVerletzt(gameState, subject.playerId, teamId)}
+            darfVerwalten={!props.readOnly}
+            transferliste={{ gameState, playerId: subject.playerId, onOeffnen: !props.readOnly && props.openTransferliste ? () => { vorOeffnen?.(); props.openTransferliste?.(subject.playerId); } : undefined }}
+          />
+    ) : null;
+
   return (
     <div className="tmk tmk-tisch-host" data-testid="verkaufs-tisch-host">
       <div className="schleier" role="dialog" aria-modal="true" aria-label="Verkaufsfenster" data-testid="tm-verkaufs-tisch">
@@ -130,6 +174,8 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
             <em>{frisch ? "Verkauf gesperrt" : preview?.aufloesung ? (vormerkModus ? "Auflösung zusagen" : "Auflösung") : vormerkModus && !mitVermittler ? "Verkauf zusagen" : "Verkauf"}</em>
             <h2>{subject.playerName}</h2>
             <span className="sp" />
+            {/* In der Kopfzeile, damit die Verkaufsspalte keine Höhe verliert. */}
+            {interesse ? <WerIhnWillKopf ansicht={interesse} onOeffnen={() => setInteresseOffen(true)} /> : null}
             {mitVermittler ? null : (
               <div className="schritte">
                 <span className="an">1 Verhandeln</span>
@@ -158,31 +204,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                   <div className="hin w" data-testid="tm-verkauf-frisch-verlaengert"><b>{frischVerlaengertText(frisch)}.</b> Bis dahin bleibt {subject.playerName} im Kader: kein Verkauf, keine Transferliste, keine Angebote.</div>
                 ) : preview && mitVermittler ? (
                   <>
-                    <VerkaufsWege
-                      name={subject.playerName}
-                      gender={gameState.players.find((p) => p.id === subject.playerId)?.gender}
-                      marktwert={preview.abloese?.marktwert ?? info?.marktwert ?? mw}
-                      kaufpreis={preview.activePlayer?.purchasePrice ?? null}
-                      abloese={preview.abloese}
-                      vertragBis={vertragBis}
-                      wechselZeit={wechselZeit}
-                      vermittler={vermittler ? {
-                        regelAktiv: Boolean(vermittler.regelAktiv),
-                        angebot: vermittler.angebot ?? null,
-                        wege: vermittler.wege ?? null,
-                        auftrag: vermittlerAuftrag,
-                        anzahl: (vermittler.auftraege ?? []).length,
-                        max: vermittler.max ?? 3,
-                        busy: vermittlung.busy,
-                        beauftragen: vermittlung.beauftragen,
-                        zurueck: vermittlung.zurueck,
-                        mitZusage: vermittler.mitZusage,
-                        antworte: vermittlung.antworte,
-                      } : null}
-                      verletzt={istVerletzt(gameState, subject.playerId, teamId)}
-                      darfVerwalten={!props.readOnly}
-                      transferliste={{ gameState, playerId: subject.playerId, onOeffnen: !props.readOnly && props.openTransferliste ? () => props.openTransferliste?.(subject.playerId) : undefined }}
-                    />
+                    {wege()}
                     {vermittlerFehler ? <div className="hin w">{vermittlerFehler}</div> : null}
                   </>
                 ) : preview ? (
@@ -296,6 +318,12 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
           onBestaetigen={() => void props.onVerkaufen(true)}
           onAbbrechen={() => setAufloesenOffen(false)}
         />
+      ) : null}
+      {interesse && interesseOffen ? (
+        <WerIhnWillFenster ansicht={interesse} gameState={gameState} bildUrl={bild} onSchliessen={() => setInteresseOffen(false)}>
+          {frisch || !mitVermittler ? <div className="hin">{frisch ? frischVerlaengertText(frisch) : "Verkauft wird im Verkaufsfenster."}</div> : wege(() => setInteresseOffen(false))}
+          {vermittlerFehler ? <div className="hin w">{vermittlerFehler}</div> : null}
+        </WerIhnWillFenster>
       ) : null}
     </div>
   );

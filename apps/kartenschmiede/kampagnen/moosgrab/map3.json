@@ -5109,5 +5109,147 @@
    "weitergeben": true,
    "weitergebenInfo": "Wer ihn nimmt, trägt ihn ab jetzt: der Sporenpunkt beim Mapwechsel und der Wurf in Kämpfen gehen auf ihn über."
   }
- ]
+ ],
+ "rueckblick": {
+  "saetze": [
+   {
+    "text": "Bei Nacht lag Moosgrab vor euch, still und dunkel."
+   },
+   {
+    "wenn": {
+     "flag": "brunnen_gesehen"
+    },
+    "text": "Ihr habt euch den Brunnen angesehen."
+   },
+   {
+    "wenn": {
+     "flag": "schmied_besiegt"
+    },
+    "text": "In der Schmiede hat der Schmied gekämpft, und ihr habt ihn besiegt."
+   },
+   {
+    "wenn": {
+     "flag": "harm_wach"
+    },
+    "text": "Die Harms sind aufgestanden."
+   },
+   {
+    "wenn": {
+     "flag": "brief"
+    },
+    "text": "Ihr habt den Brief an den Sohn mitgenommen."
+   },
+   {
+    "wenn": {
+     "flag": "chronik"
+    },
+    "text": "Ihr habt die Dorfchronik an euch genommen."
+   },
+   {
+    "wenn": {
+     "flag": "laterne"
+    },
+    "text": "Ihr habt die Laterne aus dem Wirtshaus."
+   },
+   {
+    "wenn": {
+     "flag": "gemeinde_da"
+    },
+    "text": "Die Gemeinde aus der Kapelle ist euch ins Dorf gefolgt."
+   },
+   {
+    "wenn": {
+     "flag": "wirtshaus_gesehen"
+    },
+    "text": "Im Wirtshaus hat die Wirtin mit der Armbrust auf euch gezielt."
+   },
+   {
+    "wenn": {
+     "flag": "wirtin_vertraut"
+    },
+    "text": "Sie hat euch vertraut."
+   },
+   {
+    "wenn": {
+     "flag": "wirtin_verriegelt"
+    },
+    "text": "Sie hat sich eingeschlossen."
+   },
+   {
+    "wenn": {
+     "flag": "wirtin_angegriffen"
+    },
+    "text": "Ein Held hat die Wirtin angegriffen."
+   },
+   {
+    "wenn": {
+     "flag": "wirtin_tot"
+    },
+    "text": "Die Wirtin ist tot."
+   },
+   {
+    "wenn": {
+     "flag": "wirtin_dabei"
+    },
+    "text": "Die Wirtin ging mit euch."
+   },
+   {
+    "wenn": {
+     "flag": "ring_gezeigt"
+    },
+    "text": "Ihr habt ihr den Ehering ihres Mannes gezeigt."
+   },
+   {
+    "wenn": {
+     "flag": "junge_dabei"
+    },
+    "text": "Der Junge ging mit euch."
+   },
+   {
+    "wenn": {
+     "flag": "knechte_dabei"
+    },
+    "text": "Die zwei Knechte gingen mit euch."
+   },
+   {
+    "wenn": {
+     "flag": "befallener_enttarnt"
+    },
+    "text": "Einer der Überlebenden war befallen, und ihr habt es erkannt."
+   },
+   {
+    "wenn": {
+     "flag": "brunnen_gewalt"
+    },
+    "text": "Ihr habt den Brunnen mit Gewalt geöffnet."
+   },
+   {
+    "wenn": {
+     "alle": [
+      {
+       "flag": "brunnen_offen"
+      },
+      {
+       "nicht": {
+        "flag": "brunnen_gewalt"
+       }
+      }
+     ]
+    },
+    "text": "Ihr habt den Brunnen leise mit Werkzeug geöffnet."
+   },
+   {
+    "wenn": {
+     "flag": "brunnen_offen"
+    },
+    "text": "Dann seid ihr den Brunnen hinabgestiegen."
+   },
+   {
+    "wenn": {
+     "flag": "zwei_gerettet"
+    },
+    "text": "Im Keller des Gemeindehauses habt ihr Überlebende zurückgelassen."
+   }
+  ]
+ }
 }

@@ -7,11 +7,13 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { loreKurzFuer } from "@/lib/lore/spieler-lore";
+import { baueAusblick, hatAusblick } from "@/lib/zeitung/ausblick";
 import { alsKlartext, fassungsWahl, type Kandidat, type Lage, type Vorgeschichte } from "@/lib/zeitung/baustein";
 import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
 import { ereignisKandidaten } from "@/lib/zeitung/bausteine-ereignisse";
 import { sonderKandidaten } from "@/lib/zeitung/bausteine-sonder";
 import { sportKandidaten, tabellenZeilen, z01 } from "@/lib/zeitung/bausteine-sport";
+import { warumKandidaten } from "@/lib/zeitung/bausteine-warum";
 import { baueDraftMeldungen, fertigerDraft } from "@/lib/zeitung/draft";
 import { doppelte, wendungen } from "@/lib/zeitung/doppelt";
 import { fertigeSpieltage, ladeSaison, tabelle, zeitungsLigen, type LigaNummer, type Saison, type Tag } from "@/lib/zeitung/lage";
@@ -84,8 +86,12 @@ function beideTabellen(haupt: Lage, neben: Lage): Kandidat[] {
 function kandidaten(lage: Lage, neben: Lage | null): Kandidat[] {
   const auswahlNeu = lage.saison.auswahlNeu;
   const aus = (l: Lage, andere: ReturnType<typeof tabelle>) => {
-    const alle = [...sportKandidaten(l, andere), ...buntKandidaten(l), ...sonderKandidaten(l)];
-    return auswahlNeu ? [...alle.filter((k) => !BEIWERK.has(k.z) && !k.beiwerk), ...ereignisKandidaten(l, !neben)] : alle;
+    const alle = [...sportKandidaten(l, andere), ...warumKandidaten(l), ...buntKandidaten(l), ...sonderKandidaten(l)];
+    if (!auswahlNeu) return alle;
+    const ereignisse = ereignisKandidaten(l, !neben);
+    // Wer schon als eigener Ausfall gemeldet wird (K12), steht nicht auch noch als „Ausfall des Spieltags“ da.
+    const eigenVerletzt = new Set(ereignisse.filter((k) => k.z === "K12").flatMap((k) => k.spieler));
+    return [...alle.filter((k) => !BEIWERK.has(k.z) && !k.beiwerk && !(k.z === "Z23" && k.spieler.some((id) => eigenVerletzt.has(id)))), ...ereignisse];
   };
   if (!neben) return aus(lage, tabelle(lage.saison, lage.saison.andere, lage.nr));
   const mitLiga = (l: Lage) =>
@@ -137,6 +143,12 @@ function fuelle(lage: Lage, neben: Lage | null, vorige: ReadonlyMap<string, Plat
     const frisch = platz === "B" ? offen : offen.filter((k) => k.ereignis || vorige.get(k.z) !== platz);
     const beste = (frisch.length ? frisch : offen).sort((a, b) => wert(b) - wert(a))[0];
     if (beste) gewaehlt.push({ k: beste, platz });
+  }
+  // Was sicher stehen soll und leer ausging, verdraengt in der Mitte die schwaechste frei gewaehlte Meldung.
+  for (const k of alle.filter((c) => c.sicher)) {
+    if (gewaehlt.some((g) => g.k.z === k.z)) continue;
+    const weicht = gewaehlt.filter((g) => g.platz !== "A" && k.plaetze.includes(g.platz) && !g.fest && !g.k.ereignis).sort((a, b) => wert(a.k) - wert(b.k))[0];
+    if (weicht) weicht.k = k;
   }
   return gewaehlt;
 }
@@ -270,5 +282,10 @@ export function baueAusgabe(gameState: GameState, input: { saveId: string; nr?: 
     : (reihe[reihe.length - 1]?.meldungen ?? []);
   const art = draft ? "draft" : ausgabeArt(saison, nr);
   const knapp = saison.auswahlNeu ? { knapp: true } : {};
-  return { art, halbzeit: saison.halbzeit, nummer: nr + 1, saison: saison.nummer, spieltag: nr, liga: saison.liga, beide, verfuegbar, meldungen, ...knapp };
+  // Seite 2: eingefroren, sonst nur fuer die juengste Ausgabe frisch (nie aus dem heutigen Kader fuer eine alte).
+  const juengster = verfuegbar[verfuegbar.length - 1];
+  const ausblick =
+    gameState.seasonState.zeitungsAusblicke?.find((e) => e.seasonId === gameState.season.id && e.ausblick.nr === nr)?.ausblick ??
+    (nr === juengster && hatAusblick(gameState, nr) ? baueAusblick(gameState, input.saveId, nr) : null);
+  return { ...(ausblick ? { ausblick } : {}), art, halbzeit: saison.halbzeit, nummer: nr + 1, saison: saison.nummer, spieltag: nr, liga: saison.liga, beide, verfuegbar, meldungen, ...knapp };
 }

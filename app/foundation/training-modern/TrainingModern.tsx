@@ -77,6 +77,9 @@ import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
 import PlanR2 from "./PlanR2";
+import { useRangSaisonende, type RangSaisonendeStand } from "./use-rang-saisonende";
+import { mitWeltPrognose, rangTon, type WeltPrognoseZeile } from "@/lib/training/rang-saisonende-anzeige";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { useFormwochePlan } from "./FormwocheKasten";
 import "./training-modern.css";
 import { ZuwachsQuellenBlock } from "@/components/foundation/zuwachs-quellen/ZuwachsQuellen";
@@ -89,6 +92,7 @@ import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/Discipline
 import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 import { ATTRIBUT_KUERZEL } from "@/lib/ui/attribut-kuerzel";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type TrainingModernProps = TrainingCompactClientProps & {
@@ -1039,7 +1043,9 @@ function ImBlick({
   onPlan,
   wirkung,
 }: {
-  wirkung?: ReturnType<typeof prognostiziereDisziplinTraining>;
+  wirkung?:
+    | (Omit<NonNullable<ReturnType<typeof prognostiziereDisziplinTraining>>, "zeilen"> & { zeilen: WeltPrognoseZeile[] })
+    | null;
   zeile: TrainingZeile | null;
   index: number;
   anzahl: number;
@@ -1167,7 +1173,7 @@ function ImBlick({
           <div className="te-blick__saison te-blick__ankommt" data-testid="training-wo-es-ankommt">
             <span className="te-gk">
               Wo das ankommt · Eignung bis Saisonende
-              {wirkung.eignungsModus === "schaetzung" ? (
+              {wirkung.eignungsModus === "schaetzung" && !wirkung.zeilen.some((z) => z.ligaRangEnde != null) ? (
                 <small className="te-ankommt__hinweis" data-bc-tip="Die sechs größten von 20 Disziplinen (geschätzt)">
                   {" "}
                   · geschätzt
@@ -1186,7 +1192,12 @@ function ImBlick({
                 <span>
                   {zielLabel(d.disziplinId)}
                   {d.istZiel ? <small className="bc-t te-ziel-marke"> · Ziel</small> : null}
-                  {d.kaderRangPrognose != null ? (
+                  {d.ligaRangEnde != null ? (
+                    <small className="bc-t" data-bc-tip="Voraussichtlicher Rang in deiner Liga am Saisonende, alle Spieler weitergerechnet">
+                      {" "}
+                      · Rang {d.ligaRangHeute} → <span className={rangTon(d.ligaRangHeute, d.ligaRangEnde)}>~{d.ligaRangEnde}.</span>
+                    </small>
+                  ) : d.kaderRangPrognose != null ? (
                     <small className="bc-t">
                       {" "}
                       · Platz {d.kaderRangHeute != null && d.kaderRangHeute !== d.kaderRangPrognose ? `${d.kaderRangHeute} → ` : ""}
@@ -1220,11 +1231,13 @@ function SpielerAnsicht({
   gameState,
   teamId,
   onDetails,
+  welt,
 }: {
   zeile: TrainingZeile | null;
   gameState: GameState;
   teamId: string;
   onDetails?: (id: string, entryId: string) => void;
+  welt: RangSaisonendeStand;
 }) {
   const [aSort, setASort] = useState<{
     schluessel: string;
@@ -1380,8 +1393,9 @@ function SpielerAnsicht({
     },
   ];
 
-  const zeilenD = prognose?.zeilen ?? [];
-  const dWert = (d: (typeof zeilenD)[number], s: string): number | string => {
+  // Prognose und Rang gegen die bis Saisonende weitergerechnete Welt (Server); ohne Antwort bleiben die anderen stehen.
+  const zeilenD = mitWeltPrognose(prognose?.zeilen ?? [], welt.daten, playerId);
+  const dWert = (d: WeltPrognoseZeile, s: string): number | string => {
     switch (s) {
       case "name":
         // „Disziplin“ sortiert nach der Standardreihenfolge (POW, SPE, MEN, SOC), nicht nach dem Alphabet.
@@ -1392,6 +1406,8 @@ function SpielerAnsicht({
         return d.prognose;
       case "rang":
         return d.kaderRangPrognose ?? 99;
+      case "liga":
+        return d.ligaRangEnde ?? 9999;
       default:
         return d.delta;
     }
@@ -1402,7 +1418,7 @@ function SpielerAnsicht({
     dSort.richtung,
     (d) => zielLabel(d.disziplinId),
   );
-  const kopfD = (key: string, text: string, breite: string, rechts = true): BcTableColumn<(typeof zeilenD)[number]> => ({
+  const kopfD = (key: string, text: string, breite: string, rechts = true): BcTableColumn<WeltPrognoseZeile> => ({
     key,
     breite,
     rechts,
@@ -1412,7 +1428,7 @@ function SpielerAnsicht({
         {dSort.schluessel === key ? (dSort.richtung === "ab" ? " ▾" : " ▴") : ""}
       </>
     ),
-    onKopf: () => setDSort((alt) => naechsteSortierung(alt, key, key === "name" ? "auf" : "ab")),
+    onKopf: () => setDSort((alt) => naechsteSortierung(alt, key, key === "name" || key === "liga" || key === "rang" ? "auf" : "ab")),
     aktiv: dSort.schluessel === key,
     render: () => null,
   });
@@ -1431,7 +1447,7 @@ function SpielerAnsicht({
     return { minus, plus };
   })();
   const startEignungBekannt = zeilenD.some((d) => d.start != null);
-  const spaltenD: Array<BcTableColumn<(typeof zeilenD)[number]>> = [
+  const spaltenD: Array<BcTableColumn<WeltPrognoseZeile>> = [
     {
       ...kopfD("name", "Disziplin", "minmax(0,1.6fr)", false),
       render: (d) => (
@@ -1442,7 +1458,7 @@ function SpielerAnsicht({
       ),
     },
     {
-      ...kopfD("balken", "Stand", "minmax(0,1.5fr)", false),
+      ...kopfD("balken", "Stand", "minmax(0,1.25fr)", false),
       onKopf: undefined,
       render: (d) => (
         <SaisonBalken
@@ -1463,7 +1479,7 @@ function SpielerAnsicht({
       render: (d) => <DisziplinKaestchen wert={d.prognose} disziplinId={d.disziplinId} grenzen={ligaGrenzen} />,
     },
     {
-      ...kopfD("zuwachs", "Zuwachs", "minmax(0,1.5fr)", false),
+      ...kopfD("zuwachs", "Zuwachs", "minmax(0,1.25fr)", false),
       onKopf: undefined,
       render: (d) => (
         <ZuwachsBalken
@@ -1480,7 +1496,33 @@ function SpielerAnsicht({
       render: (d) => <span className={`bc-t ${ton(d.delta)}`}>{vz(d.delta, 2)}</span>,
     },
     {
-      ...kopfD("rang", "Platz", "minmax(0,0.9fr)"),
+      ...kopfD("liga", "Liga", "minmax(0,1.35fr)"),
+      render: (d) => (
+        <span
+          className="bc-t"
+          data-testid="training-liga-rang-ende"
+          data-bc-tip={
+            d.ligaRangEnde != null
+              ? `${zielLabel(d.disziplinId)}: heute Rang ${d.ligaRangHeute} von ${welt.daten?.ligaGroesse} in deiner Liga, am Saisonende voraussichtlich Rang ${d.ligaRangEnde}. Alle Spieler trainieren und spielen weiter.`
+              : welt.laedt
+                ? "Alle Spieler werden bis Saisonende weitergerechnet."
+                : "Gerade nicht berechnet."
+          }
+        >
+          {d.ligaRangEnde != null ? (
+            <>
+              {d.ligaRangHeute} → <b className={rangTon(d.ligaRangHeute, d.ligaRangEnde)}>~{d.ligaRangEnde}.</b>
+            </>
+          ) : welt.laedt ? (
+            "…"
+          ) : (
+            "—"
+          )}
+        </span>
+      ),
+    },
+    {
+      ...kopfD("rang", "Kader", "minmax(0,0.8fr)"),
       render: (d) => (
         <span className="bc-t">
           {d.kaderRangPrognose ?? "—"}
@@ -1601,7 +1643,15 @@ function SpielerAnsicht({
       <section className="te-tafel te-sp-rechts">
         <header className="te-tafel__kopf">
           <h2>Wirkung in 20 Disziplinen</h2>
-          <span>{prognose ? `bis Saisonende, andere Spieler bleiben stehen` : "ohne vollen Attributbogen nicht berechenbar"}</span>
+          <span>
+            {!prognose
+              ? "ohne vollen Attributbogen nicht berechenbar"
+              : welt.daten
+                ? "am Saisonende, alle Spieler weitergerechnet"
+                : welt.laedt
+                  ? "rechnet alle Spieler bis Saisonende …"
+                  : "bis Saisonende, andere Spieler bleiben stehen"}
+          </span>
           <SkalaSchild skala="liga" name="Eigene Liga" />
         </header>
         {prognose ? (
@@ -1696,9 +1746,18 @@ export default function TrainingModern(props: TrainingModernProps) {
   const aktiv = zeilen.find((z) => z.playerId === gewaehlt) ?? zeilen[0] ?? null;
   const aktivIndex = aktiv ? zeilen.findIndex((z) => z.playerId === aktiv.playerId) : 0;
   const aktivId = aktiv?.playerId ?? null;
-  const wirkung = useMemo(
+  const wirkungRoh = useMemo(
     () => (aktivId && ansicht === "kader" ? prognostiziereDisziplinTraining({ gameState, playerId: aktivId }) : null),
     [gameState, aktivId, ansicht],
+  );
+  // Rang am Saisonende: der Server rechnet alle Spieler weiter, hier kommt nur das Ergebnis für dieses Team an.
+  const saveId = useFoundationStateOptional()?.activeSaveId ?? null;
+  // Nur für Teams, die ein Mensch führt: für alle anderen lehnt der Server ab, sonst fragte die Seite vergeblich immer wieder.
+  const menschlich = getTeamControlSettings(gameState, selectedTeam.teamId)?.controlMode === "manual";
+  const welt = useRangSaisonende(gameState, saveId, selectedTeam.teamId, menschlich && ansicht !== "plan");
+  const wirkung = useMemo(
+    () => (wirkungRoh ? { ...wirkungRoh, zeilen: mitWeltPrognose(wirkungRoh.zeilen, welt.daten, aktivId) } : null),
+    [wirkungRoh, welt.daten, aktivId],
   );
   const radarKarten = useMemo(
     () =>
@@ -1756,9 +1815,9 @@ export default function TrainingModern(props: TrainingModernProps) {
           kacheln={[
             {
               id: "netto",
-              label: "Kader gesamt",
+              label: "Attribute im Kader",
               gross: <span className={ton(nettoSaisonSumme)}>{vz(nettoSaisonSumme, 1)}</span>,
-              klein: "ganze Saison",
+              klein: "Punkte, Alter abgezogen",
               titel: "Training plus Spiel plus Alter im ganzen Kader, ganze Saison (bisher gebucht plus Prognose)",
               tipp: "Training + Spiel + Alter im ganzen Kader: die Summe der Spalte „Gesamt“.",
               testId: "training-kennzahl-netto",
@@ -1869,7 +1928,7 @@ export default function TrainingModern(props: TrainingModernProps) {
               />
             </div>
           ) : null}
-          {ansicht === "spieler" ? <SpielerAnsicht zeile={aktiv} gameState={gameState} teamId={selectedTeam.teamId} onDetails={details} /> : null}
+          {ansicht === "spieler" ? <SpielerAnsicht zeile={aktiv} gameState={gameState} teamId={selectedTeam.teamId} onDetails={details} welt={welt} /> : null}
           {ansicht === "plan" ? (
             <PlanR2
               zeilen={zeilen}

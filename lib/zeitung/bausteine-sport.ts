@@ -429,7 +429,7 @@ function z08(lage: Lage): Kandidat[] {
           satz`${P.n} führt die Wertung des Spieltags an.`,
           satz`Der Abend gehört ${P.n}.`,
         ]);
-        const zahlen = satz`${P.n} kam für ${K.akk} auf ${pp} PP (${wo}). Mehr schaffte an diesem Spieltag niemand in der Liga.`;
+        const zahlen = satz`${P.n} kam für ${K.akk} auf ${pp} PP (${wo}). Mehr schaffte an diesem Spieltag niemand in ${lage.saison.liga ? `Liga ${lage.saison.liga}` : "der Liga"}.`;
         const pointe = lage.w("Z08p", [
           "Autogramme gibt es ab sofort nur noch mit Termin.",
           "Die anderen Klubs haben bereits höflich nach dem Preis gefragt.",

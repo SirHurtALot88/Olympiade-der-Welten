@@ -13,6 +13,7 @@
  * zeigen nur oeffentliche Zahlen (Ablösen), nie Kasse oder Betriebsergebnis (Nebel). Schatten-Klubs und Kontinent-Filter kommen spaeter;
  * `Herkunft` ist dafuer die Stelle (heute `oly` = Team unserer Olympiade, `ohne` = freier Markt oder Draft).
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { fensterWort } from "@/lib/foundation/wechsel-wege";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildKontoauszuege, type KontoauszugArt } from "@/lib/finance/kontoauszug";
@@ -54,7 +55,7 @@ export const GUV_GRUPPEN: Record<GuvGruppeId, { label: string; block: GuvBlock; 
   arena: { label: "Arena, Marketing, Gebäude", block: "ein", hover: "Tickets, Dauerkarten, Marketing und die Einnahmen der Gebäude." },
   preisgeld: { label: "Preisgeld und Prämien", block: "ein", hover: "Medaillen, Farb-Meister, Vorstandsziele, Siegprämien und der Apron-Ausgleich." },
   abloeseVerkauf: { label: "Ablösen (Verkauf)", block: "ein", hover: "Summe der Erlöse aus der Tafel Abgänge, inklusive Vertragsende." },
-  kredite: { label: "Kredite, Notfall-Kasse", block: "ein", hover: "Aufnahme und Rückzahlung von Krediten und die Notfall-Kasse der KI, netto." },
+  kredite: { label: "Kredite, Zinsen, Notfall-Kasse", block: "ein", hover: "Aufnahme und Rückzahlung von Krediten, Zinsen auf die Kasse und die Notfall-Kasse der KI, netto." },
   sonstiges: { label: "Sonstiges", block: "ein", hover: "Alles, was keiner anderen Zeile zugeordnet ist." },
   gehaelter: { label: "Gehälter", block: "aus", hover: "Gehälter des Kaders über die Saison. Niedrig ist gut." },
   abloeseKauf: { label: "Ablösen (Kauf)", block: "aus", hover: "Summe der Ablösen aus der Tafel Zugänge." },
@@ -82,7 +83,11 @@ const GRUPPE_VON_ART: Record<KontoauszugArt, GuvGruppeId> = {
   weiterverkauf_anteil: "abloeseKauf",
   einsatz_bonus: "abloeseKauf",
   einsatz_praemie: "gehaelter",
+  gehalt_zuschuss: "gehaelter",
   vertragsende_abloese: "abloeseVerkauf",
+  klubgespraech_geld: "sonstiges",
+  freundschaftsspiel: "sonstiges",
+  leihe_geld: "sonstiges",
   sponsor: "sponsoren",
   gehalt_und_sponsor_saisonende: "sponsoren",
   gehalt_spieltag: "gehaelter",
@@ -104,6 +109,8 @@ const GRUPPE_VON_ART: Record<KontoauszugArt, GuvGruppeId> = {
   medaillen: "preisgeld",
   farb_meister: "preisgeld",
   kredit_zins_spieltag: "kredite",
+  strafzins_spieltag: "kredite",
+  guthabenzins_spieltag: "kredite",
   kredit_tilgung_spieltag: "kredite",
   kredit_eingang_spieltag: "kredite",
   kredit_aufnahme: "kredite",
@@ -283,7 +290,7 @@ function kaderaufbauIds(gameState: GameState): Set<string> {
   const ids = new Set<string>();
   for (const e of historie) {
     // Die Pause zur Saisonmitte ist auch in Saison 1 ein echtes Transferfenster: Kaderaufbau ist in der Chronik nur, was vor dem ersten Spieltag lag.
-    const vorDemStart = (Number(/(\d+)$/.exec(e.matchdayId ?? "")?.[1]) || 1) <= 1;
+    const vorDemStart = (spieltagNummer(e.matchdayId) || 1) <= 1;
     if (vorDemStart && (e.transferType === "buy" || e.transferType === "sell") && bucheTransferEintrag(e, kontext).art === "kaderaufbau") ids.add(e.id);
   }
   return ids;

@@ -247,6 +247,8 @@ export function applySponsorSettlement(input: {
   execute?: boolean;
   /** When true, deduct roster salary once as part of season-end settlement (replaces cash-prize salary deduction). */
   deductSalary?: boolean;
+  /** Vorschau der Kasse: Awards und Truhen bringen kein Geld, kosten aber den Grossteil der Rechenzeit (rund 0,4 s). */
+  nurKasse?: boolean;
 }): { gameState: GameState; preview: SponsorSettlementPreview; applied: boolean } {
   const phase = input.phase ?? "season_end";
   // SPONSOR-TOPF: ohne eingefrorenen Stand (Abrechnung ohne je gebuchten Spieltag) friert die Abrechnung ihn zuerst ein; ohne Topf-Stempel dieselbe Referenz.
@@ -394,6 +396,7 @@ export function applySponsorSettlement(input: {
   }
   // AWARDS (29.11.): die Spieler-Awards mit Stufen werden im selben Atemzug gebucht (eine Quelle mit den Medaillen); ohne gueltige Regel ein
   // No-op, ein Fehler bei der Wertung kippt die Abrechnung nie.
+  if (input.nurKasse) return { gameState: mitMedaillen, preview, applied: payoutLogs.length > 0 || mitMedaillen !== nextGameState };
   try {
     mitMedaillen = bucheAwards(mitMedaillen, { saveId: input.saveId });
   } catch {

@@ -345,7 +345,7 @@
   function fbDuellWert(u,skill){
     const v=(fsLive&&fsLive.viertel)||1;
     const last=Math.max(0,Math.min(3,v-1))/3;
-    return u[skill]+last*((u.AUSDAUER||50)-50)*FB_NFL.ausdauerK;
+    return u[skill]+last*((u.AUSDAUER||50)-50)*FB_NFL.ausdauerK-fbDsAbzug(u);   // 33-04: nach einem Streit benommen (sonst 0)
   }
   // LINIEN-DUELLE. `blocker` (Offense ohne Ballfuehrer/Passempfaenger) gegen `verteidiger`
   // (Defense ohne den direkt beteiligten Gegenspieler). max(nb,nd) Paare, die Paarung rotiert
@@ -976,6 +976,7 @@
     // ist unabhaengig davon, was als naechstes gewuerfelt wird. Reine Buchfuehrung, kein
     // rr()-Aufruf, ausserhalb der Messsonde ungelesen.
     if(fsFbLog)fsFbLog.epaZustaende.push({down:fb.down,toGo:fb.toGo,spot:fb.spot,side:fb.side});
+    fbDsStrafe(fb);   // 33-04: Flagge aus dem Streit nach dem Pfiff
     // NFL-RUNDE: reiner Zaehler fuer die deterministische Rotation der Linien-Duell-Paarung
     // (fbLinienDuelle), kein Wurf.
     fsLive.fbSnapNr=(fsLive.fbSnapNr||0)+1;
@@ -1068,6 +1069,7 @@
       const dauer=FK_ZUG_DAUER[s.spielTyp]||1.0;
       const phase=Math.min(1,s.t/dauer);
       animiereFootballZug(s,phase);
+      if(phase>=1&&!s.fbDsGeprueft&&fbDsAn()&&!GF){ s.fbDsGeprueft=true; if(fbDsNachPfiff(s))return; }   // 33-04
       if(phase>=1){ vollziehFootballErgebnis(s.ergebnis,fb); s.stufe="nach"; s.t=0; }
       return;
     }
@@ -1309,7 +1311,8 @@
 
   // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Football-Zweig aus feldspielWert() (33-01), Aufruf dort als
   // `if((dId||feldspielDisc)==="football")return feldspielWertFootball(u);`. Rumpf unveraendert, kein rr().
-  function feldspielWertFootball(u){
+  function feldspielWertFootball(u){ return feldspielWertFootballOhneStreit(u)+fbDsBonus(u); }   // fbDsBonus: Verhindertes durch Stoeren und Beschuetzen (33-04), ohne Umschlag 0
+  function feldspielWertFootballOhneStreit(u){
     // ANGELEHNT AN STANDARD-FANTASY-FOOTBALL-SCORING (reale, breit zitierte Konvention,
     // nicht erfunden): ~1 Punkt je 10 Yards Lauf/Fang, ~1 Punkt je 25 Yards Pass, 6 je
     // Touchdown, Turnover-Abzuege. PLATZHALTER-Gewichte fuer Sack/Interception/Fumble-

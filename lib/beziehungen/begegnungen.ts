@@ -22,7 +22,11 @@ export type BegegnungsArt =
   | "hilfe" // heilen, anschieben, hochziehen, Windschatten geben
   | "rettung" // aus Gefahr geholt
   | "zweierakt" // Rammbock zu zweit, Tandem, Duett
-  | "respekt"; // knappes, faires Duell
+  | "respekt" // knappes, faires Duell
+  // Streit im eigenen Team (arena-engine/20-09, Frust). Akteur = wer ausrastet bzw. beruhigt.
+  | "angebruellt" // eigenen Mitspieler angeschrien
+  | "eigenrempler" // eigenen Mitspieler umgestossen
+  | "aufgerichtet"; // eigenen Mitspieler beruhigt oder aufgebaut
 
 export type Begegnung = {
   art: BegegnungsArt;
@@ -35,6 +39,8 @@ export type Begegnung = {
   /** Teams der beiden (fuer das Gewicht aus der Team-Matrix); fehlt eines, gilt Gewicht 1. */
   akteurTeamId?: string | null;
   zielTeamId?: string | null;
+  /** Nur Frust im eigenen Team: was ihn ausgeloest hat ("allein", "patzer" ...). */
+  grund?: string | null;
 };
 
 /** Aenderung einer Sicht: laufender Anteil und, wo die Tabelle es sagt, die Narbe. */
@@ -68,6 +74,9 @@ export const BEGEGNUNGS_TABELLE: Readonly<Record<BegegnungsArt, BegegnungsRegel>
   rettung: { ziel: { laufend: 10, narbe: 5 }, akteur: { laufend: 4 }, gross: true, baueNarbeAb: "akteur" },
   zweierakt: { ziel: { laufend: 3 }, akteur: { laufend: 3 }, gross: false, baueNarbeAb: "beide" },
   respekt: { ziel: { laufend: 2 }, akteur: { laufend: 2 }, gross: false },
+  angebruellt: { ziel: { laufend: -5 }, akteur: { laufend: -2 }, gross: false },
+  eigenrempler: { ziel: { laufend: -8 }, akteur: { laufend: -2 }, gross: false },
+  aufgerichtet: { ziel: { laufend: 4 }, akteur: { laufend: 2 }, gross: false },
 });
 
 /** Gewoehnliche Ereignisse zaehlen je gerichtetem Paar und Spieltag hoechstens +-12 (eine wilde Partie kippt keine Welt). */
@@ -88,7 +97,7 @@ export function istEchteNaehe(b: Pick<Begegnung, "abstandM">, disziplinId: strin
 }
 
 /** Eine Zeile des Kontakt-Protokolls, wie `spieleBahnMitSupport` bzw. `spieleTdmGefechtMitBeziehungen` sie als `begegnungen` ausgeben (Namen statt IDs). */
-export type RoheZeitfahrenBegegnung = { art?: unknown; a?: unknown; b?: unknown; abstandM?: unknown };
+export type RoheZeitfahrenBegegnung = { art?: unknown; a?: unknown; b?: unknown; abstandM?: unknown; grund?: unknown };
 
 /**
  * Protokoll-Arten des Motors -> Art in der Tabelle.
@@ -104,6 +113,9 @@ const PROTOKOLL_ART: Readonly<Record<string, BegegnungsArt>> = Object.freeze({
   ausgeschaltet: "ausgeschaltet",
   rettung: "rettung",
   gekappt: "weggeschnappt",
+  angebruellt: "angebruellt",
+  eigenrempler: "eigenrempler",
+  aufgerichtet: "aufgerichtet",
 });
 
 /**
@@ -130,6 +142,7 @@ export function begegnungenAusProtokoll(
       abstandM: typeof zeile.abstandM === "number" && Number.isFinite(zeile.abstandM) ? zeile.abstandM : null,
       akteurTeamId: akteur.teamId,
       zielTeamId: ziel.teamId,
+      ...(typeof zeile.grund === "string" ? { grund: zeile.grund } : {}),
     });
   }
   return aus;
@@ -152,6 +165,7 @@ export function leseBegegnungen(roh: unknown): Begegnung[] {
       abstandM: typeof z.abstandM === "number" && Number.isFinite(z.abstandM) ? z.abstandM : null,
       akteurTeamId: typeof z.akteurTeamId === "string" ? z.akteurTeamId : null,
       zielTeamId: typeof z.zielTeamId === "string" ? z.zielTeamId : null,
+      ...(typeof z.grund === "string" ? { grund: z.grund } : {}),
     });
   }
   return aus;

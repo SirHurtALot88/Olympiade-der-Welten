@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { normalizeArticleName } from "../parsing/name";
-import { resolveSalesToArticles } from "./persist";
+import { ladeKaeufer, resolveSalesToArticles } from "./persist";
 
 /**
  * Bestellungen, die Billbee nicht mehr liefert, weil Chris sie dort mit einer anderen zusammengefasst hat (oder sie geloescht hat).
@@ -12,6 +12,10 @@ import { resolveSalesToArticles } from "./persist";
  */
 export const ZUSAMMENGEFUEHRT_KEY = "bestellungen.zusammengefuehrt";
 /** So lange hat Billbee Zeit, eine reine eBay-Bestellung selbst zu liefern, bevor das Fehlen als „zusammengefasst“ gilt. */
+/** Einmalig zurückgeholt (eBay-Abgleich 27.12.2026): wurde mit einer fremden Bestellung desselben Artikels verwechselt, Betrag steckt in keiner anderen. */
+const ZU_UNRECHT_ENTFERNT = new Set(["13-15560-09782"]);
+/** Käuferversand der einmalig zurückgeholten Bestellungen (laut eBay), da Billbee sie nicht mehr liefert. */
+const VERSAND_ZURUECKGEHOLT: Record<string, number> = { "13-15560-09782": 6.49 };
 export const ZUSAMMENGEFUEHRT_KARENZ_STUNDEN = 12;
 const MAX_EINTRAEGE = 2000;
 
@@ -48,11 +52,14 @@ export function istEnthalten(quelle: Pos[], ziel: Pos[]): boolean {
   return [...verlangt].every(([t, q]) => (menge.get(t) ?? 0) >= q);
 }
 
-async function findeZiel(prisma: PrismaClient, ref: string, am: Date, items: Pos[], ausser: Set<string>): Promise<string | null> {
+async function findeZiel(prisma: PrismaClient, ref: string, am: Date, items: Pos[], ausser: Set<string>, kaeufer?: Record<string, string>): Promise<string | null> {
   const von = new Date(am.getTime() - ZIEL_TAGE * 86_400_000);
   const bis = new Date(am.getTime() + ZIEL_TAGE * 86_400_000);
+  const k = kaeufer ?? (await ladeKaeufer(prisma));
+  const meiner = k[ref];
   const kand = await prisma.shopOrder.findMany({ where: { placedAt: { gte: von, lte: bis }, ref: { not: ref } }, select: { ref: true, items: { select: { title: true, qty: true } } } });
-  const t = kand.find((k) => !ausser.has(k.ref) && istEnthalten(items, k.items));
+  // Derselbe Käufer: eine gleiche Karte in der Bestellung eines anderen Käufers ist ein eigener Verkauf, kein Beleg.
+  const t = kand.find((c) => !ausser.has(c.ref) && istEnthalten(items, c.items) && (!meiner || k[c.ref] === meiner));
   return t?.ref ?? null;
 }
 
@@ -82,9 +89,13 @@ export async function raeumeZusammengefuehrteAuf(prisma: PrismaClient, geliefert
   // Zu wenig geliefert: kein Beleg, dass Billbee den ganzen Zeitraum gesehen hat.
   if (da.size < 5) return bericht;
   bericht.wiederhergestellt = await stelleOhneZielWiederHer(prisma, now);
+  // Käuferversand nachtragen, solange er fehlt (die Bestellung kommt nicht mehr aus Billbee, ein späterer Abruf überschreibt ihn nicht).
+  for (const [ref, versand] of Object.entries(VERSAND_ZURUECKGEHOLT)) await prisma.shopOrder.updateMany({ where: { ref, shippingPaid: null }, data: { shippingPaid: versand } });
   const karenz = new Date(now.getTime() - ZUSAMMENGEFUEHRT_KARENZ_STUNDEN * 3_600_000);
   const imZeitraum = await prisma.shopOrder.findMany({ where: { placedAt: { gte: ab } }, select: { id: true, ref: true, placedAt: true, billbeeId: true, items: { select: { title: true, qty: true, unitPrice: true } } } });
-  const verschwunden = imZeitraum.filter((o) => !da.has(o.ref) && (o.billbeeId !== null || o.placedAt < karenz));
+  // Zurückgeholte Bestellungen bleiben: sie sind nie wieder in Billbee zu finden und würden sonst bei jedem Lauf erneut verschwinden.
+  const zurueck = new Set((await ladeZusammengefuehrt(prisma)).filter((e) => e.wiederhergestellt).map((e) => e.ref));
+  const verschwunden = imZeitraum.filter((o) => !da.has(o.ref) && !zurueck.has(o.ref) && (o.billbeeId !== null || o.placedAt < karenz));
   if (verschwunden.length === 0) return bericht;
   // Schutz vor einem unvollstaendigen Abruf: so viele verschwundene Bestellungen auf einmal sind kein Zusammenfassen.
   if (verschwunden.length > Math.max(25, imZeitraum.length * 0.1)) return { ...bericht, uebersprungen: true };
@@ -129,11 +140,11 @@ export async function stelleOhneZielWiederHer(prisma: PrismaClient, now: Date): 
   for (const e of offen) {
     if (await prisma.shopOrder.findUnique({ where: { ref: e.ref }, select: { id: true } })) continue;
     const am = new Date(e.placedAt);
-    if (await findeZiel(prisma, e.ref, am, e.items, new Set())) continue;
+    if (!ZU_UNRECHT_ENTFERNT.has(e.ref) && (await findeZiel(prisma, e.ref, am, e.items, new Set()))) continue;
     const { rows } = await resolveSalesToArticles(prisma, e.items.map((i) => ({ nameNormalized: normalizeArticleName(i.title).normalized, nameRaw: i.title, soldAt: am, qty: i.qty, unitPrice: i.unitPrice, orderRef: e.ref })));
     const eks = new Map((await prisma.article.findMany({ where: { id: { in: rows.map((r) => r.articleId).filter((a): a is string => !!a) } }, select: { id: true, currentEk: true } })).map((a) => [a.id, a.currentEk != null && a.currentEk > 0 ? a.currentEk : null]));
     await prisma.shopOrder.create({
-      data: { ref: e.ref, placedAt: am, notifiedAt: now, items: { create: rows.map((r) => ({ articleId: r.articleId, title: r.nameRaw, qty: r.qty, unitPrice: r.unitPrice, ekAtSale: r.articleId ? eks.get(r.articleId) ?? null : null })) } },
+      data: { ref: e.ref, placedAt: am, notifiedAt: now, shippingPaid: VERSAND_ZURUECKGEHOLT[e.ref] ?? null, items: { create: rows.map((r) => ({ articleId: r.articleId, title: r.nameRaw, qty: r.qty, unitPrice: r.unitPrice, ekAtSale: r.articleId ? eks.get(r.articleId) ?? null : null })) } },
     });
     const verkaeufe = rows.flatMap((r) => (r.articleId ? [{ articleId: r.articleId, soldAt: am, qty: r.qty, unitPrice: r.unitPrice, orderRef: e.ref, source: "ebay-api" }] : []));
     if (verkaeufe.length > 0) await prisma.sale.createMany({ data: verkaeufe });

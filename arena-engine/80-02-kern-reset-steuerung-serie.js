@@ -320,7 +320,7 @@
     const baukastenNoetig=()=>disc!=="tdm"||pixelFigurenFuerAnpfiff().some(n=>!PIXEL_FIGUR_AKTIV||!pixelFigurLaden(n));
     const tdmOk=()=>{ const l=tdmLadeStand(); return !l||l.bereit; };
     const zfOk=()=>{ const l=zfLadeStand(false); return !l||l.bereit; };   // ZEITFAHREN (Lader): gebackene Welt und alle Blaetter der Starter
-    const bereit=()=>{ if(baukastenNoetig())engineBilderHochstufen(); return pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen(true)&&sgzAnschlussBereit()&&tdmOk()&&zfOk(); };   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
+    const bereit=()=>{ if(baukastenNoetig())engineBilderHochstufen(); return pixelFigurenAlleGeladen()&&kulisseGeladen()&&engineBilderGeladen(true)&&sgzAnschlussBereit()&&stiBereit()&&tdmOk()&&zfOk(); };   // Staffel „Gross“: auch Boden und Requisiten der Welt (84-03), sonst immer true
     if(an&&figurenWartenAn&&!ohneFigurenWarten&&!running&&!anpfiffErfolgt&&!bereit()){
       if(figurenWarten)return;
       const start=wandMs(), meinDisc=disc;

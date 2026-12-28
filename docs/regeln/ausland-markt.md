@@ -45,3 +45,14 @@ Fenster. Ein KI-Klub gibt dort einen Spieler der besten sechs nicht schon deshal
 ## Nicht enthalten
 
 Spezialisten (POW, SPE, MEN, SOC), Talente als eigene Rolle, Umbruch der Topklubs, Lohnfaktoren, Scouting-Schätzung, Zustimmung im Handel zwischen unseren Klubs.
+
+## Die Abfindung zählt beim Kauf mit (Stempel `kaufMitAbfindung`, 28.12.)
+
+Anlass: Wirtschaftstest 28.12. Am Saisonende S1 zahlte das Ausland 1.473 C Abfindungen für 177 Auflösungen (1.190 C aus der Handelsrunde). Die Kaufprüfung rechnete die Abfindung nicht mit; die Hälfte dieser Käufe brachte weniger als 15 % mehr Marktwert.
+
+- Ablöse (bzw. Handgeld) **plus Abfindung** für den Abgegebenen müssen bezahlbar sein.
+- Der Zugewinn an Marktwert (Neuer minus Abgegebener) muss die Abfindung (bei Freien samt Handgeld) decken.
+- Findet sich ein Käufer für den Abgegebenen, fällt keine Abfindung an. Findet sich keiner zum Handelspreis, wird er zum Reservisten-Preis angeboten.
+- Verleihen statt auflösen gibt es zwischen Auslandsklubs nicht (nicht gebaut).
+
+Gilt ab dem Saisonwechsel (neue Spiele ab Saison 1), Rückweg `OLY_KAUF_MIT_ABFINDUNG=alt`.

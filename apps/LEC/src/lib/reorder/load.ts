@@ -1,5 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { cardmarketKaufLink } from "./link";
+import { hoechstEk } from "../pricing/hoechstEk";
+import { shopVolumeFromAggregates } from "../dashboard/viewModel";
 import { loadSortimentCached } from "../dashboard/sortimentCache";
 import { baueRadar, bestandTage, leerSeitTagen, RADAR_REGELN, type Radar, type RadarArtikel, type RadarVerkauf } from "./radar";
 
@@ -10,7 +12,9 @@ const TAG = 86_400_000;
  * (365 Tage plus das Vorfenster der Regel „Ausgelaufen“) und den Bestandsbewegungen des letzten Jahres.
  */
 export async function loadRadar(prisma: PrismaClient, now: Date = new Date()): Promise<Radar> {
-  const { rows } = await loadSortimentCached(prisma);
+  const { rows, aggregates, costSettings } = await loadSortimentCached(prisma);
+  const shop = shopVolumeFromAggregates(aggregates, costSettings);
+  const packVon = new Map(aggregates.map((a) => [a.articleId, Math.max(1, a.packQty)]));
   const vonVerkauf = new Date(now.getTime() - (RADAR_REGELN.jahrTage + RADAR_REGELN.ausgelaufenFruehTage + 10) * TAG);
   const vonBewegung = new Date(now.getTime() - (RADAR_REGELN.jahrTage + 5) * TAG);
   const [verkaeufe, bewegungen, abgehakt] = await Promise.all([
@@ -59,6 +63,7 @@ export async function loadRadar(prisma: PrismaClient, now: Date = new Date()): P
         desiredStock: r.desiredStock ?? null,
         minStock: r.minStock ?? null,
         cardmarketUrl: cardmarketKaufLink(r),
+        hoechst: r.market?.value ? hoechstEk({ markt: r.market.value, kind: (packVon.get(r.articleId) ?? 1) > 1 ? "pack" : "single", packSize: packVon.get(r.articleId) ?? 1, shop }, costSettings) : null,
       };
     });
   return baueRadar(artikel, now);

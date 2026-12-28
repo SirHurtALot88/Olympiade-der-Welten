@@ -8,6 +8,7 @@ import { ladeSpielerOptikInDb } from "@/lib/persistence/spieler-optik-db";
 import { startOnlineSaveAutoExport } from "@/lib/persistence/online-save-auto-export";
 import { rehydrateRuntimeRoomsFromPersistence } from "@/lib/room/room-store";
 import { holeOffeneWechselLaeufeNach } from "@/lib/season/wechsel-fenster-lauf";
+import { holeOffeneWinterDurchgaengeNach } from "@/lib/season/winterpause-wirkung";
 import { holeOffeneMittelRundenNach } from "@/lib/ai/ki-mittelrunde-nachholen";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { halteSpeicherFrei } from "@/lib/persistence/speicher-frei-geben";
@@ -54,6 +55,8 @@ app
       halteSpeicherFrei();
       // Ein beim Neustart abgebrochenes „Transferfenster öffnen“ rechnet neu (nichts davon war gebucht).
       holeOffeneWechselLaeufeNach();
+      // Winterwoche zugemacht, aber der Neustart kam vor dem Durchgang der Klubs: genau einmal nachholen. Kurz nach dem Healthcheck.
+      setTimeout(() => holeOffeneWinterDurchgaengeNach(createPersistenceService()), 5_000);
       // KI-Einkaufsrunde zur Saisonmitte, die der letzte Neustart abgebrochen hat, nachholen (lib/ai/ki-mittelrunde.ts).
       // Kurz verzoegert, damit Healthcheck und erste Anfragen nicht darauf warten.
       setTimeout(() => {

@@ -20,3 +20,5 @@ tsconfig.tsbuildinfo
 # Doku und Abnahme-Bilder (1,8 GB, ~4.000 Bilder) braucht der Server nicht: zur Laufzeit liest kein Code aus `docs/`
 # (geprueft 05.12., nur Kommentare verweisen dorthin). Audit 02.12. Punkt 1.
 docs
+# Feste Spielstände des Tempo-Wächters (rund 22 MB): nur für die CI, nicht für den Server.
+scripts/tempo/waechter/*.sqlite.gz

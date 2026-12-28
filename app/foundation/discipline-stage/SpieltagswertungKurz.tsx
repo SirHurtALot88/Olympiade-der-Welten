@@ -57,7 +57,7 @@ export type SpieltagswertungKurzProps = {
   preview: LegacyMatchdayResolvePreview | null;
   matchdayId: string;
   /** Der eine Knopf oben; `null`, wenn es hier nicht weitergeht (Zuschauen, Wiederholung). */
-  weiter: { onWeiter: () => void; gesperrt: boolean; laeuft: boolean } | null;
+  weiter: { onWeiter: () => void; gesperrt: boolean; laeuft: boolean; label?: string | null } | null;
   /** Zurück zum Ergebnisbild einer der beiden Disziplinen. */
   onErgebnis: (disciplineId: string) => void;
   onSchliessen: () => void;
@@ -402,7 +402,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
       {weiter ? (
         <button type="button" className="sw-weiter" data-testid="arena-finish-matchday" disabled={weiter.gesperrt || weiter.laeuft} title={weiter.gesperrt ? "Der Host steuert die gemeinsame Anzeige" : undefined} onClick={weiter.onWeiter}>
           <div>
-            <b>{weiter.laeuft ? "schaltet weiter …" : weiterText}</b>
+            <b>{weiter.laeuft ? "schaltet weiter …" : weiter.label ?? weiterText}</b>
             <small>{naechsterGegner ? `${heim ? "Heim" : "Auswärts"} gegen ${naechsterGegner.name}` : naechster ? "Nächster Spieltag" : "Zum Saisonstand"}</small>
           </div>
           <kbd>Leertaste</kbd>
@@ -495,8 +495,8 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
                   {mein.rang}. <Bewegt t={mein} />
                 </b>
                 <span>
-                  {mein.vor != null ? `vorher Platz ${mein.vor} · ` : ""}
                   {punkte(mein)} Punkte
+                  {mein.vor == null ? "" : mein.vor === mein.rang ? " · Platz gehalten" : ` · vorher Platz ${mein.vor}`}
                 </span>
               </>
             )}
@@ -586,7 +586,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
       `${t.name}: ${karten}`,
       teile ? `Formkarte ${wert(teile.karte)} im Team-Wert` : null,
       teile ? `Form ${wert(teile.form)}` : null,
-      `Kapitän: ${buchung?.kapitaen ? `${buchung.kapitaen}${teile ? ` ${wert(teile.kapitaen)}` : ""}` : "nicht gesetzt"}`,
+      `Kapitän: ${buchung?.kapitaen ?? "nicht gesetzt"}`,
       offiziell ? `Offizielles Ergebnis ${offiziell.replace(/\s*:\s*/, ":")}` : null,
       mutator ? mutator.lang : mutatorPp ? `Mutator ${vz(mutatorPp)}` : null,
     ]

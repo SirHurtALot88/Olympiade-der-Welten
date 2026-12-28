@@ -1,3 +1,4 @@
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { ordneNachGebuchterLeistung, platzLeistungFuer } from "@/lib/resolve/platz-leistung";
 import { teamPunkteMitDreiPunkte } from "@/lib/resolve/drei-punkte";
 import { bilanzNachVierteln, istStaffelGrossGroesse } from "@/lib/standings/punkte-format";
@@ -495,7 +496,8 @@ export function buildLegacyMatchdayResolvePreview(
    */
   const allowPartialLineupByTeamId = new Map<string, boolean>();
 
-  const teamResultsUnranked: TeamResolvePreview[] = contexts.map((context) => {
+  // Rechen-Merker: die Teams werden nur gelesen; ohne ihn baut die Moral je Spieler den ganzen Kader neu.
+  const teamResultsUnranked: TeamResolvePreview[] = mitRechenMerker(() => contexts.map((context) => {
     const draft = context.existingDraft;
     const warnings = [...(draft ? [] : ["No existing legacy lineup draft was found for this team and matchday."])];
     const missingLineup = !draft;
@@ -809,7 +811,7 @@ export function buildLegacyMatchdayResolvePreview(
       missingLineup,
       missingScores: warnings.filter((warning) => warning.startsWith("Missing discipline score")),
     };
-  });
+  }));
 
   const rankedTeamsBeforePowers = rankDescending(teamResultsUnranked, (team) => team.totalScore).map(({ item, rank }) => ({
     ...item,

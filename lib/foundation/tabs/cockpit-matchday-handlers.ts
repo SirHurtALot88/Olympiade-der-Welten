@@ -73,7 +73,7 @@ export type CockpitMatchdayApplyHandlers = {
   /** `forceReplace` ist der Gleichstands-Notausgang — siehe die Erklaerung an der Implementierung. */
   runCockpitStandingsApply: (execute: boolean, forceReplace?: boolean) => Promise<FoundationApplySummary | null>;
   runCockpitCashApply: (execute: boolean) => Promise<FoundationApplySummary | null>;
-  runCockpitMatchdayAdvance: (execute: boolean) => Promise<FoundationApplySummary | null>;
+  runCockpitMatchdayAdvance: (execute: boolean, optionen?: { ohneWarten?: boolean }) => Promise<FoundationApplySummary | null>;
   /** Rechnet die Buchung einer Disziplin nur im Speicher vor (`matchday-vorbuchung.ts`). */
   prepareCockpitMatchdayAutoRun: (commitThroughSide: "d1" | "d2", submittedPreview: LegacyMatchdayResolvePreview | null) => Promise<void>;
   runCockpitMatchdayAutoRun: (
@@ -417,7 +417,7 @@ export function createCockpitMatchdayApplyHandlers(
     };
   }
 
-  async function runCockpitMatchdayAdvance(execute: boolean) {
+  async function runCockpitMatchdayAdvance(execute: boolean, optionen?: { ohneWarten?: boolean }) {
     if (readMetaSource === "prisma") {
       showReadOnlyNotice();
       return null;
@@ -437,6 +437,7 @@ export function createCockpitMatchdayApplyHandlers(
             dryRun: !execute,
             execute,
             confirm: execute ? ADVANCE_MATCHDAY_CONFIRM_TOKEN : undefined,
+            ohneWarten: optionen?.ohneWarten === true,
           }),
         ),
       });
@@ -457,7 +458,8 @@ export function createCockpitMatchdayApplyHandlers(
           title: "Spieltag weitergeschaltet",
           detail: "Matchday wurde geschrieben. Tabelle, Preisgeld-Preview und nächster Spieltag sind aktualisiert.",
         });
-        await Promise.all([loadSave(activeSaveId), reloadResolvePreview(), reloadStandingsPreviewFeed(), reloadPrizePreviewFeed()]);
+        // Vorschau von Wertung und Tabelle nicht hier holen: diese Closure kennt nur den ALTEN Spieltag. Die Feeds laden beim Wechsel selbst.
+        await Promise.all([loadSave(activeSaveId), reloadPrizePreviewFeed()]);
         bumpMarketReloadToken();
         // Die KI-Aufstellungen fuer den NEUEN Spieltag entstehen jetzt im Hintergrund, nicht erst
         // beim Abgeben der eigenen Aufstellung (23.12.: dort kosteten sie rund 6 s Wartezeit).

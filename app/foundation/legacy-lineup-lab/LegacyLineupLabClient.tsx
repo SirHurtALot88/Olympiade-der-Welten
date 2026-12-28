@@ -2,7 +2,7 @@
 
 import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import { useAbgabeFrage } from "./AbgabeFrage";
-import { kapitaenAnzeigeBonus } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import { tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
@@ -29,7 +29,7 @@ import FoundationPanelSkeleton from "@/components/foundation/FoundationPanelSkel
 
 import { isFoundationTeamManagementLocked } from "@/lib/foundation/foundation-admin-dev-flags";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
-import type { DisciplineCategory, FormCardPlanRecord, GameState, LineupDraftModifiers, Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
+import type { DisciplineCategory, FormCardPlanRecord, GameState, LineupDraft, LineupDraftModifiers, Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
 import {
   appendRoomContextToParams,
   readFoundationRoomContextFromLocation,
@@ -372,6 +372,7 @@ type LegacyLineupLabClientProps = {
     draft?: LegacyLineupDraft | null;
     saveVersion?: number | null;
     contentSignature?: string | null;
+    versionVorher?: number | null;
   }) => void;
   onFormCardPlanSaved?: (payload: {
     saveId: string;
@@ -381,6 +382,8 @@ type LegacyLineupLabClientProps = {
     plans: FormCardPlanRecord[];
     saveVersion?: number | null;
   }) => void;
+  /** Springt die Oberfläche nach dieser Abgabe in die Arena? Dann schließt das Speichern die Ansage gleich mit. */
+  arenaFolgtNachAbgabe?: (abgabe: Pick<LineupDraft, "seasonId" | "matchdayId" | "teamId" | "entries">) => boolean;
   onOpenArena?: (payload: {
     saveId: string;
     seasonId: string;
@@ -2293,16 +2296,11 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
               ) ?? null;
             const estimatedBase =
               slotPreview?.projected.totalProjected ?? player?.disciplineScores[discipline?.disciplineId ?? ""] ?? null;
-            // Gezeigt = gebucht (07.12.): derselbe Zuschlag wie die Buchung und das C-Abzeichen, aus der Eignung OHNE den eigenen
-            // Captain-Zuschlag (frueher 50 % von `totalProjected`, das den Captain nach der Wahl schon enthielt -> +32 wurde +47,4).
-            const aktivRef = context?.activePlayers?.find((aktiv) => aktiv.id === activePlayerId) ?? null;
-            const estimatedCaptainBonus = kapitaenAnzeigeBonus({
-              gameState: props.embeddedGameState ?? context?.gameState ?? null,
-              playerId: aktivRef?.playerId ?? null,
-              disciplineId: discipline?.disciplineId ?? null,
-              teamId: context?.teamId ?? params.teamId,
-              matchdayId: context?.matchday?.id ?? context?.matchdayId ?? params.matchdayId,
-            });
+            // In jeder Disziplin derselbe Text (Chris 28.12.), nie der Rechenwert des Motors.
+            const captainBonusText = kapitaenBonusText(
+              props.embeddedGameState ?? context?.gameState ?? null,
+              context?.matchday?.id ?? context?.matchdayId ?? params.matchdayId,
+            );
             const moraleReward =
               captainDemand == null
                 ? null
@@ -2312,7 +2310,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
               activePlayerId,
               playerName: player?.name ?? rosterCard?.name ?? "Spieler",
               estimatedBase,
-              estimatedCaptainBonus,
+              captainBonusText,
               captainDemand,
               moraleReward,
             };
@@ -2327,7 +2325,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         activePlayerId: string;
         playerName: string;
         estimatedBase: number | null;
-        estimatedCaptainBonus: number | null;
+        captainBonusText: string | null;
         captainDemand: LineupPlayerTableRow["demands"][number] | null;
         moraleReward: number | null;
       }>
@@ -4070,13 +4068,14 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       const query = new URLSearchParams(params);
       query.set("source", source);
       withRoomQuery(query);
+      const arenaDirekt = !options?.silent && Boolean(props.arenaFolgtNachAbgabe?.({ ...params, entries: entriesToSave as LineupDraft["entries"] }));
       const putLineup = (confirmLock: boolean) =>
         fetch(`/api/lineups/legacy?${query.toString()}`, {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ entries: entriesToSave, modifiers, confirmLock, nurNachfragen: !confirmLock }),
+          body: JSON.stringify({ entries: entriesToSave, modifiers, confirmLock, nurNachfragen: !confirmLock, arenaDirekt }),
         });
       let response = await putLineup(false);
       let payload = (await response.json()) as {
@@ -4087,6 +4086,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         errors?: string[];
         error?: string;
         confirmationRequired?: boolean;
+        versionVorher?: number | null;
         commitment?: { hasFormCards: boolean; hasCaptain: boolean; isEmptyCommitment: boolean };
       };
 
@@ -4101,10 +4101,10 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       if (payload.confirmationRequired || payload.error === "lineup_lock_confirmation_required") {
         const commitment = payload.commitment;
         const einsatz = commitment?.isEmptyCommitment
-          ? "Keine Formkarte, kein Kapitän"
+          ? "Keine Formkarte, kein Kapitän für diesen Spieltag"
           : [
               commitment?.hasFormCards ? "Formkarte(n) gesetzt" : "keine Formkarte",
-              commitment?.hasCaptain ? "Kapitän gesetzt" : "kein Kapitän",
+              commitment?.hasCaptain ? "Kapitän gesetzt" : "kein Kapitän für diesen Spieltag",
             ].join(" · ");
         setAbgabeWartetAufJa(true);
         const confirmed = await abgabeFrage.frage({
@@ -4148,7 +4148,8 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       if (!options?.silent) {
         setMessage(buildLineupSaveFeedback(entriesToSave, successMessage));
       }
-      if (!options?.skipContextReload) {
+      // Geht es gleich in die Arena, wird die Einsatzliste verlassen: ihr Neuladen wuerde den Wechsel nur aufhalten.
+      if (!options?.skipContextReload && !arenaDirekt) {
         await loadContext(params, source, {
           resetTransient: options?.resetTransientAfterReload ?? true,
         });
@@ -4162,6 +4163,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         draft: payload.draft ?? null,
         saveVersion: payload.saveVersion ?? null,
         contentSignature: payload.contentSignature ?? null,
+        versionVorher: payload.versionVorher ?? null,
       });
       return true;
     } catch {
@@ -4311,10 +4313,10 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         const zeilen = commitments
           .map((eintrag) => {
             const einsatz = eintrag.commitment?.isEmptyCommitment
-              ? "keine Formkarte, kein Kapitän"
+              ? "keine Formkarte, kein Kapitän an diesem Spieltag"
               : [
                   eintrag.commitment?.hasFormCards ? "Formkarte(n)" : "keine Formkarte",
-                  eintrag.commitment?.hasCaptain ? "Kapitän" : "kein Kapitän",
+                  eintrag.commitment?.hasCaptain ? "Kapitän" : "kein Kapitän an diesem Spieltag",
                 ].join(" · ");
             // WOHER die Aufstellung kommt, gehoert in dieselbe Zeile: seit Paket 2 sind im selben
             // Stapel eigene Entwuerfe UND KI-Vorschlaege, und der Dialog nagelt beide fest. Ein
@@ -5487,7 +5489,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           ? ` Achtung: Saisonbudget ist bereits voll. Der Ready-Check markiert das sauber, bis du Captain-Budget frei machst.`
           : "";
       setMessage(
-        `Captain gesetzt: ${captainName} · Score-Boost ${captainInfo?.estimatedCaptainBonus != null ? `+${formatNullableScore(captainInfo.estimatedCaptainBonus)} Eignung in der Arena` : "nur im Legacy-Pfad"} · ${
+        `Captain gesetzt: ${captainName} · ${captainInfo?.captainBonusText ? `${captainInfo.captainBonusText} Stärke in der Arena` : "Kapitäns-Bonus"} · ${
           captainInfo?.moraleReward != null ? `Happiness +${formatDecimalScore(captainInfo.moraleReward, 1)}` : "kein Forderungsbonus"
         } · verbraucht beim Speichern Saisonbudget ${nextCaptainBudget}/${captainSeasonLimit}.${budgetWarning}`,
       );

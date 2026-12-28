@@ -7,7 +7,7 @@
  */
 import { Fragment } from "react";
 
-import { erwartungTag, SP_KNAPP } from "@/lib/foundation/spielplan-prognose";
+import { erwartungTag } from "@/lib/foundation/spielplan-prognose";
 
 import { formatPunkte } from "@/lib/standings/punkte-format";
 
@@ -101,7 +101,7 @@ export default function SpielplanWeg({ ctx, prognose }: { ctx: SpKontext; progno
       </div>
       <div
         className="spl-wfuss"
-        data-bc-tip={`Prognose je Disziplin:\nbesserer Rang gewinnt\nbis ${SP_KNAPP} Ränge Abstand: Remis\nGruppen: Reihenfolge der Ränge\ngestrichelt = erwartet`}
+        data-bc-tip={"Prognose:\nSiegchance aus dem Rang-Abstand\ndazu die bisherige Ausbeute\ngestrichelt = erwartet"}
         tabIndex={0}
       >
         <span className="spl-erw klein">erwartet</span>

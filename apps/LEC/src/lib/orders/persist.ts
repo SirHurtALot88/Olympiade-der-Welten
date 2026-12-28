@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { matchSaleBySetCode, type OrderMeta, type SaleRow } from "../billbee/map";
+import { matchSaleBySetCode, packCountOf, type OrderMeta, type SaleRow } from "../billbee/map";
 import { rarityFromTitle } from "../market/rarity";
 import { laterOf, recordPurchases } from "../billbee/purchases";
 
@@ -22,6 +22,7 @@ export async function resolveSalesToArticles(prisma: PrismaClient, sales: SaleRo
   const idByName = new Map(articleRows.map((a) => [a.nameNormalized, a.id]));
   const activeById = new Map(articleRows.map((a) => [a.id, a.active]));
   const activeRows = articleRows.filter((a) => a.active);
+  const nameById = new Map(articleRows.map((a) => [a.id, a.nameRaw]));
   let matchedBySetCode = 0;
   const rows = sales.map((r): ResolvedSale => {
     let articleId = idByName.get(r.nameNormalized) ?? null;
@@ -29,7 +30,9 @@ export async function resolveSalesToArticles(prisma: PrismaClient, sales: SaleRo
     // der Verkauf gehoert zum aktiven Artikel.
     if (!articleId || activeById.get(articleId) === false) {
       const viaCode = matchSaleBySetCode(r.nameRaw, activeRows, rarityFromTitle);
-      if (viaCode && viaCode !== articleId) {
+      // Nie ein 3er-Pack auf eine Einzelkarte buchen (oder umgekehrt): sonst trüge der Verkauf Lose und Topf des falschen Artikels.
+      const passtPack = viaCode ? packCountOf(nameById.get(viaCode) ?? "") === packCountOf(r.nameRaw) : false;
+      if (viaCode && viaCode !== articleId && passtPack) {
         articleId = viaCode;
         matchedBySetCode++;
       }
@@ -94,6 +97,7 @@ export async function persistShopOrders(
       newRefs.push(ref);
     }
   }
+  if (opts.meta) await speichereKaeufer(prisma, opts.meta, [...byRef.keys()]);
   let removed = 0;
   if (opts.cancelledRefs && opts.cancelledRefs.length > 0) {
     removed = (await prisma.shopOrder.deleteMany({ where: { ref: { in: opts.cancelledRefs } } })).count;
@@ -130,4 +134,40 @@ export async function applyStockChange(prisma: PrismaClient, articleId: string, 
   }
   if (hadApiRun) await prisma.stockMovement.create({ data: { articleId, before, after, ek: after > before && purchase?.ek != null && purchase.ek > 0 ? purchase.ek : null } });
   await prisma.article.update({ where: { id: articleId }, data: { stock: after, ...(after > before ? { reorderedAt: null, reorderedQty: null, reorderedEk: null } : {}) } });
+}
+
+export const KAEUFER_KEY = "bestellungen.kaeufer";
+const KAEUFER_MAX = 6000;
+
+/** Käufer-Fingerabdruck je Bestellnummer merken (AppSetting): auch nach dem Verschwinden einer Bestellung bleibt er für den Vergleich. */
+export async function speichereKaeufer(prisma: PrismaClient, meta: Map<string, OrderMeta>, refs: string[]): Promise<void> {
+  const neu = refs.flatMap((r) => {
+    const b = meta.get(r)?.buyer;
+    return b ? [[r, b] as const] : [];
+  });
+  if (neu.length === 0) return;
+  const row = await prisma.appSetting.findUnique({ where: { key: KAEUFER_KEY } });
+  let alt: Record<string, string> = {};
+  try {
+    alt = row ? (JSON.parse(row.value) as Record<string, string>) : {};
+  } catch {
+    alt = {};
+  }
+  for (const [r, b] of neu) {
+    delete alt[r];
+    alt[r] = b;
+  }
+  const keys = Object.keys(alt);
+  if (keys.length > KAEUFER_MAX) for (const k of keys.slice(0, keys.length - KAEUFER_MAX)) delete alt[k];
+  const value = JSON.stringify(alt);
+  await prisma.appSetting.upsert({ where: { key: KAEUFER_KEY }, create: { key: KAEUFER_KEY, value }, update: { value } });
+}
+
+export async function ladeKaeufer(prisma: PrismaClient): Promise<Record<string, string>> {
+  const row = await prisma.appSetting.findUnique({ where: { key: KAEUFER_KEY } });
+  try {
+    return row ? (JSON.parse(row.value) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
 }

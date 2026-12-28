@@ -44,6 +44,8 @@ export type ServerRoomWriteContext = {
   activeOwnerId?: string | null;
   controlMode?: TeamControllerType | "manual" | null;
   allowSandboxHostOverride?: boolean;
+  /** Eine Host-Aktion, die hier jeder Mitspieler (kein Zuschauer) auslösen darf. Entscheidet die Route aus dem Spielstand, nie der Client. */
+  jederMitspieler?: boolean;
 };
 
 export type ServerRoomWriteAllowed = {
@@ -337,7 +339,7 @@ export function authorizeServerRoomWrite(input: ServerRoomWriteContext): ServerR
   }
 
   if (HOST_LEVEL_ACTIONS.has(input.action)) {
-    if (participant.role === "host") {
+    if (participant.role === "host" || (input.jederMitspieler && participant.role !== "spectator")) {
       return { allowed: true, room, participant, ownership: null, warnings };
     }
     return { allowed: false, status: 403, reason: "host_only_action", warnings };

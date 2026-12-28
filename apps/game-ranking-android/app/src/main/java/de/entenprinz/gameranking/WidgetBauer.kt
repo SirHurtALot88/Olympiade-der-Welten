@@ -13,15 +13,16 @@ enum class Art { HALB, GANZ }
 
 /**
  * Baut die beiden Widgets im Look des Mockups „Game Ranking Widgets (S25 Ultra)“ (Chris 06.12.2026), ohne eigene Top 3.
- * Halbe Seite: Releases mit Datumsblock, Deals mit Prozent-Abzeichen. Ganze Seite: mit Covern und „Game Ranking öffnen“.
+ * Oben die ersten 3 Plätze: zuletzt erschienene Wishlist-Spiele, darunter der Forecast (Chris 28.12.2026: Key-Deals entfallen im Widget).
+ * Halbe Seite: Datumsblock. Ganze Seite: mit Covern und „Game Ranking öffnen“.
  * Jede Zeile ist eine eigene RemoteViews und damit einzeln antippbar:
- * Release → Steam-Seite; Deal: Name/Cover → Steam-Seite, Preis (halbe Seite auch Rabatt) → Key-Angebot (Chris 08.12.2026);
+ * Zeile → Steam-Seite;
  * ⋯ → Menü (im Game Ranking öffnen, 7 Tage ausblenden).
  */
 object WidgetBauer {
     const val AKTUALISIEREN = "de.entenprinz.gameranking.AKTUALISIEREN"
 
-    /** Wie viele Releases und Deals passen in die Höhe (dp)? Ohne Angabe: 3 bzw. 6 wie im Mockup. */
+    /** Wie viele Releases passen (je Abschnitt; zusammen doppelt so viele Zeilen) in die Höhe (dp)? Ohne Angabe: 3 bzw. 6 wie im Mockup. */
     fun anzahl(art: Art, hoeheDp: Int?): Int {
         val (fest, paar, standard, max) = when (art) {
             Art.HALB -> listOf(115, 97, 3, 5)
@@ -45,7 +46,9 @@ object WidgetBauer {
         val ganz = art == Art.GANZ
         if (zugang == null) {
             v.setViewVisibility(R.id.titel_rel, View.GONE)
-            v.setViewVisibility(R.id.titel_deals_zeile, View.GONE)
+            v.setViewVisibility(R.id.titel_neu, View.GONE)
+            v.setViewVisibility(R.id.liste_neu, View.GONE)
+            v.setViewVisibility(R.id.trenner, View.GONE)
             v.setViewVisibility(R.id.links, View.GONE)
             v.setViewVisibility(R.id.hinweis, View.VISIBLE)
             v.setTextViewText(R.id.hinweis, "Noch nicht eingerichtet. Tippen und den Widget-Link aus dem Game Ranking einfügen.")
@@ -55,79 +58,71 @@ object WidgetBauer {
         val n = anzahl(art, hoeheDp)
         // Halbe Seite: Link-Zeile nur, wenn neben den Zeilen noch Platz ist; die Überschriften führen ohnehin zum Forecast.
         val links = ganz || (hoeheDp != null && hoeheDp >= 115 + 48 + n * 97)
-        v.setTextViewText(R.id.stand, if (daten == null) "lädt …" else (if (offline) "offline · " else "") + "Stand " + Text.uhrzeit(daten.stand))
+        v.setTextViewText(R.id.stand, if (daten == null) "lädt …" else (if (offline) "offline · " else "") + "Stand " + Text.uhrzeit(daten.stand) + " · v" + version(c))
         v.setOnClickPendingIntent(R.id.stand, aktualisieren(c, art, widgetId))
         v.setOnClickPendingIntent(R.id.kopf, ranking(c, zugang.rankingUrl, code(art, widgetId, 900)))
-        v.setViewVisibility(R.id.trenner, if (ganz) View.VISIBLE else View.GONE)
-        v.setViewVisibility(R.id.quelle, if (ganz) View.VISIBLE else View.GONE)
         v.setViewVisibility(R.id.knopf, if (ganz) View.VISIBLE else View.GONE)
         if (ganz) v.setOnClickPendingIntent(R.id.knopf, ranking(c, zugang.rankingUrl, code(art, widgetId, 901)))
         v.setOnClickPendingIntent(R.id.link_forecast, ranking(c, zugang.tabUrl("forecast"), code(art, widgetId, 902)))
         v.setOnClickPendingIntent(R.id.link_empf, ranking(c, zugang.tabUrl("empf"), code(art, widgetId, 903)))
         v.setOnClickPendingIntent(R.id.titel_rel, ranking(c, zugang.tabUrl("forecast"), code(art, widgetId, 904)))
-        v.setOnClickPendingIntent(R.id.titel_deals_zeile, ranking(c, zugang.tabUrl("angebote"), code(art, widgetId, 905)))
+        v.setOnClickPendingIntent(R.id.titel_neu, ranking(c, zugang.tabUrl("forecast"), code(art, widgetId, 905)))
         v.setViewVisibility(R.id.links, if (links) View.VISIBLE else View.GONE)
 
         v.removeAllViews(R.id.liste_rel)
-        v.removeAllViews(R.id.liste_deals)
         if (daten == null) return v
 
-        val rel = daten.releases.take(n)
+        // Oben die zuletzt erschienenen Wishlist-Spiele (höchstens 3 Plätze, Chris 28.12.2026), darunter der Forecast.
+        val gesamt = n * 2
+        val neu = daten.erschienen.take(NEU_PLAETZE.coerceAtMost(gesamt))
+        val rel = daten.releases.take(gesamt - neu.size)
+        val hatNeu = neu.isNotEmpty()
+        v.setViewVisibility(R.id.titel_neu, if (hatNeu) View.VISIBLE else View.GONE)
+        v.setViewVisibility(R.id.liste_neu, if (hatNeu) View.VISIBLE else View.GONE)
+        v.setViewVisibility(R.id.trenner, if (hatNeu) View.VISIBLE else View.GONE)
+        v.removeAllViews(R.id.liste_neu)
+        neu.forEachIndexed { i, r -> v.addView(R.id.liste_neu, zeile(c, art, widgetId, r, 50 + i, 70 + i, cover)) }
+
         if (rel.isEmpty()) v.addView(R.id.liste_rel, leer(c, when (daten.wunsch) {
             "keine-id" -> "Steam-Profil im Game Ranking eintragen"
             "privat-oder-leer" -> "Wishlist ist privat oder leer"
             else -> "Keine Releases mit Datum"
         }))
-        rel.forEachIndexed { i, r ->
-            val z = RemoteViews(c.packageName, if (ganz) R.layout.row_rel_cover else R.layout.row_rel_kurz)
-            z.setTextViewText(R.id.name, Text.kurz(r.name))
-            if (ganz) {
-                z.setImageViewBitmap(R.id.cover, cover(r.appid) ?: leeresCover())
-                z.setTextViewText(R.id.unter, if (r.koop) Text.verbinde(r.datum, Text.farbig(" · Online-Koop", c.getColor(R.color.lila))) else r.datum)
-            } else {
-                val (oben, unten) = Text.datumBlock(r.datum)
-                z.setTextViewText(R.id.oben, oben)
-                z.setTextViewText(R.id.unten, unten)
-                z.setTextViewText(R.id.unter, "Online-Koop")
-                z.setViewVisibility(R.id.unter, if (r.koop) View.VISIBLE else View.GONE)
-            }
-            if (r.abstand.isBlank()) z.setViewVisibility(R.id.pille, View.GONE) else {
-                val hell = r.tage <= 7
-                z.setTextViewText(R.id.pille, r.abstand)
-                z.setInt(R.id.pille, "setBackgroundResource", if (hell) R.drawable.bg_pille_gold else R.drawable.bg_pille_dunkel)
-                z.setTextColor(R.id.pille, c.getColor(if (hell) R.color.grund else R.color.text))
-            }
-            z.setOnClickPendingIntent(R.id.zeile, link(c, "https://store.steampowered.com/app/${r.appid}/", code(art, widgetId, 10 + i)))
-            z.setOnClickPendingIntent(R.id.mehr, menue(c, code(art, widgetId, 30 + i), "r", r.appid, r.name,
-                r.datum + (if (r.abstand.isNotBlank()) " · " + r.abstand else ""), "https://store.steampowered.com/app/${r.appid}/"))
-            v.addView(R.id.liste_rel, z)
-        }
-
-        val deals = daten.deals.take(n)
-        if (deals.isEmpty()) v.addView(R.id.liste_deals, leer(c,
-            if (daten.dealsStand == null) "Key-Preise werden geholt …" else "Gerade kein Key-Deal ab 40 %"))
-        deals.forEachIndexed { i, d ->
-            val z = RemoteViews(c.packageName, if (ganz) R.layout.row_deal_cover else R.layout.row_deal_kurz)
-            z.setTextViewText(R.id.name, Text.kurz(d.name))
-            z.setTextViewText(R.id.preis, Text.eur(d.key))
-            z.setTextViewText(R.id.abzeichen, Text.prozent(d.ersparnis))
-            if (ganz) {
-                z.setImageViewBitmap(R.id.cover, cover(d.appid) ?: leeresCover())
-                z.setTextViewText(R.id.unter, Text.verbinde("Steam ", Text.durchgestrichen(Text.eur(d.steam)), " · " + d.haendler))
-            } else {
-                z.setTextViewText(R.id.unter, Text.verbinde(Text.durchgestrichen(Text.eur(d.steam)), " · " + d.haendler))
-            }
-            val steam = "https://store.steampowered.com/app/${d.appid}/"
-            val ziel = d.link ?: steam
-            z.setOnClickPendingIntent(R.id.zeile, link(c, steam, code(art, widgetId, 50 + i)))
-            z.setOnClickPendingIntent(R.id.preis_block, link(c, ziel, code(art, widgetId, 90 + i)))
-            if (!ganz) z.setOnClickPendingIntent(R.id.abzeichen, link(c, ziel, code(art, widgetId, 110 + i)))
-            z.setOnClickPendingIntent(R.id.mehr, menue(c, code(art, widgetId, 70 + i), "d", d.appid, d.name,
-                Text.eur(d.key) + " bei " + d.haendler + " statt " + Text.eur(d.steam) + " auf Steam", ziel))
-            v.addView(R.id.liste_deals, z)
-        }
+        rel.forEachIndexed { i, r -> v.addView(R.id.liste_rel, zeile(c, art, widgetId, r, 10 + i, 30 + i, cover)) }
         return v
     }
+
+    private const val NEU_PLAETZE = 3
+
+    private fun zeile(c: Context, art: Art, widgetId: Int, r: Release, codeZeile: Int, codeMenue: Int, cover: (Long) -> Bitmap?): RemoteViews {
+        val ganz = art == Art.GANZ
+        val z = RemoteViews(c.packageName, if (ganz) R.layout.row_rel_cover else R.layout.row_rel_kurz)
+        z.setTextViewText(R.id.name, Text.kurz(r.name))
+        if (ganz) {
+            z.setImageViewBitmap(R.id.cover, cover(r.appid) ?: leeresCover())
+            z.setTextViewText(R.id.unter, if (r.koop) Text.verbinde(r.datum, Text.farbig(" · Online-Koop", c.getColor(R.color.lila))) else r.datum)
+        } else {
+            val (oben, unten) = Text.datumBlock(r.datum)
+            z.setTextViewText(R.id.oben, oben)
+            z.setTextViewText(R.id.unten, unten)
+            z.setTextViewText(R.id.unter, "Online-Koop")
+            z.setViewVisibility(R.id.unter, if (r.koop) View.VISIBLE else View.GONE)
+        }
+        if (r.abstand.isBlank()) z.setViewVisibility(R.id.pille, View.GONE) else {
+            val hell = r.tage in -7..7
+            z.setTextViewText(R.id.pille, r.abstand)
+            z.setInt(R.id.pille, "setBackgroundResource", if (hell) R.drawable.bg_pille_gold else R.drawable.bg_pille_dunkel)
+            z.setTextColor(R.id.pille, c.getColor(if (hell) R.color.grund else R.color.text))
+        }
+        z.setOnClickPendingIntent(R.id.zeile, link(c, "https://store.steampowered.com/app/${r.appid}/", code(art, widgetId, codeZeile)))
+        z.setOnClickPendingIntent(R.id.mehr, menue(c, code(art, widgetId, codeMenue), "r", r.appid, r.name,
+            r.datum + (if (r.abstand.isNotBlank()) " · " + r.abstand else ""), "https://store.steampowered.com/app/${r.appid}/"))
+        return z
+    }
+
+    /** Letzte Stelle der Versionsnummer (= CI-Laufnummer), damit man alte und neue App am Widget unterscheidet. */
+    private fun version(c: Context): String =
+        runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName?.substringAfterLast('.') }.getOrNull() ?: "?"
 
     private fun leer(c: Context, text: String) = RemoteViews(c.packageName, R.layout.row_leer).apply { setTextViewText(R.id.text, text) }
 

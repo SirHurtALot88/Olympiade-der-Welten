@@ -249,6 +249,7 @@
       K.pfad=canyonKopf(K,0,K.weg).concat(canyonSchwanz(K.weg,K)); canyonVermessen(K);
     });
     for(const u of LAEUFER){ u.pos=0; u.hoch=0; }
+    canyonDsBau();   // Stoeren und Streit (64-10): ohne Stempel dirtySport passiert hier nichts
   }
 
   function canyonAnteil(K){ if(K.ziel!=null)return 1; const s=K.pfad[Math.min(K.si,K.pfad.length-1)]; return Math.max(0,Math.min(1,(s.vor+K.d)/K.gesamt)); }
@@ -270,6 +271,7 @@
     const e={t:rennT, typ, id:K.u.id, seite:K.u.seite, x:K.x, y:K.y, text, gross:gross||"", m:m?m.u.id:-1};
     CANYON.ereignisse.push(e);
     if(stumm)return;
+    if(CANYON.ds&&CANYON.ds.sz)gross="";   // waehrend einer Szene (64-10) kein Einblender darueber
     // Verlauf (Ticker) fuer alles Spielrelevante, Einblender nur fuer die grossen Momente --
     // gedrosselt, damit nicht zwei Einblender uebereinander liegen.
     if(gross){
@@ -314,6 +316,7 @@
     rennT+=dt;
     const P=CANYON_P, Z=CANYON, dtw=dt*P.tempo;
     Z.t+=dtw;
+    canyonDsTakt(dt);
     const H=P.hilfe==="voll"?P.hilfeVoll:P.hilfeGedeckelt, hilfeAn=P.hilfe!=="aus";
     const alle=LAEUFER.map(u=>Z.K.get(u.id));
     let wj=0;
@@ -326,7 +329,8 @@
         K.pause-=dtw;
         if(K.zustand==="rast")K.res=Math.min(1,K.res+dtw*P.rastRate);
         if(K.pause<=0){
-          if(K.zustand==="sturz")K.d=Math.max(0,K.d-P.sturzRueck);
+          if(K.zustand==="sturz"&&!K.gehalten)K.d=Math.max(0,K.d-P.sturzRueck);
+          K.gehalten=false;
           if(K.nachRangel){ K.aussen=K.nachRangel; K.aussenFrei=true; K.vorstieg=false; K.nachRangel=null; }
           K.zustand="los";
         }
@@ -431,12 +435,12 @@
         K.cruxDurch=true;
         const pf=Math.max(.04,Math.min(.5,P.fehlgriffBasis-canyonSk(u,"TECHNIK")/210-K.res*.12));
         if(rr()<pf){ K.pause=P.fehlgriffPause; K.zustand="fehlgriff"; K.res=Math.max(.05,K.res-.05); Z.zaehler.fehlgriff++;
-          canyonMelde("fehlgriff",K,"Fehlgriff – "+u.n+" verliert Zeit"); canyonOrt(K); continue; }
+          canyonMelde("fehlgriff",K,"Fehlgriff – "+u.n+" verliert Zeit"); canyonDsNachSturz(K,"fehlgriff"); canyonOrt(K); continue; }
       }
       // ---- Dach: leer gepumpt = Sturz ins Seil (hoechstens einmal) ----
       if(s.typ==="dach"&&K.res<.12&&K.d>20&&!K.gestuerzt){
         K.gestuerzt=true; K.pause=P.sturzPause; K.zustand="sturz"; K.res+=.30; Z.zaehler.sturz++;
-        canyonMelde("sturz",K,u.n+" platzt am Dach – Sturz ins Seil","STURZ INS SEIL"); canyonOrt(K); continue;
+        canyonMelde("sturz",K,u.n+" platzt am Dach – Sturz ins Seil","STURZ INS SEIL"); canyonDsNachSturz(K,"sturz"); canyonOrt(K); continue;
       }
       const nd=K.d+v*dtw;
       if(nd>=s.len){
@@ -488,7 +492,7 @@
             if(rr()<pl){
               K.versuche++; K.pause=P.lippePause; K.zustand="rutsch"; K.res=Math.max(.08,K.res-.05)+.12; Z.zaehler.rutsch++;
               canyonMelde("rutsch",K,u.n+" rutscht an der Lippe ab – hängt im Seil","ABGERUTSCHT!");
-              K.d=s.len; canyonOrt(K); continue;
+              K.d=s.len; canyonOrt(K); canyonDsNachSturz(K,"rutsch"); continue;
             }
             K.p_lippe=true; canyonMelde("lippe",K,u.n+" zieht über die Lippe","ÜBER DIE LIPPE!");
           }
@@ -544,7 +548,7 @@
         seilGroesse:K.seil.m.length, zeit:u.fertig, warte:+K.warteSumme.toFixed(3), gegeben:K.gegeben, bekommen:K.bekommen, gezogen:K.gezogen, geschoben:K.geschoben, opferS:+K.opferS.toFixed(3), gespartS:+K.gespartS.toFixed(3),
         rangeln:K.rangelN, gewechselt:K.gewechselt, obenrum:K.obenrum, hochgerechnet:!!K.hochgerechnet,
         splits:{...K.splits}}; });
-    return {zeit:rennT, weltZeit:Z.t, warteMax:Z.warteMax, warteMaxT:Z.warteMaxT??null, warteMaxOrte:Z.warteMaxOrte||[], warteDreiSek:Z.warteDreiSek, warteVierSek:Z.warteVierSek, laengste:Z.laengste,
+    return {...(Z.ds?{ds:canyonDsStand()}:{}), zeit:rennT, weltZeit:Z.t, warteMax:Z.warteMax, warteMaxT:Z.warteMaxT??null, warteMaxOrte:Z.warteMaxOrte||[], warteDreiSek:Z.warteDreiSek, warteVierSek:Z.warteVierSek, laengste:Z.laengste,
       zaehler:{...Z.zaehler}, warteOrt:{...Z.warteOrt}, ereignisse:Z.ereignisse.length,
       erste:(()=>{ const o={dach:Z.ersterDach??null, ende:rennT}; for(const e of Z.ereignisse)if(o[e.typ]==null)o[e.typ]=e.t; return o; })(), seilschaften:Z.S.map(S=>({seite:S.seite,nr:S.nr,weg:S.weg,
       groesse:S.m.length,ziel:S.ziel,hilfen:S.hilfen,umgeplant:S.umgeplant})), laeufer};
@@ -860,6 +864,9 @@
       }
       return JSON.parse(JSON.stringify(CANYON_P));
     },
+    // STOEREN UND STREIT (64-10): fuer Messung und Pruefung ein-/ausschalten (null = Kader-Umschlag) und die Szenen des letzten Rennens lesen.
+    climbingDirtySport:(an)=>{ const vorher=CL_DS_EXPLIZIT; CL_DS_EXPLIZIT=an==null?null:!!an; return vorher; },
+    climbingDirtySportStand:()=>canyonDsStand(),
     climbingRoute:(r)=>{
       const vorher=CANYON_ROUTE_EXPLIZIT;
       CANYON_ROUTE_EXPLIZIT=(r==="kurz"||r==="lang")?r:null;

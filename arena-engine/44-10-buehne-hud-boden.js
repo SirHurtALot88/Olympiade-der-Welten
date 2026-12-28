@@ -28,7 +28,15 @@
     const n0=TEILNEHMER.filter(u=>u.side===0).length, n1=TEILNEHMER.filter(u=>u.side===1).length;
     const perRunde=n0+n1;
     if(perRunde<=0||!art.rundenN){ zuguhr.hidden=true; split.hidden=true; return; }
-    zuguhr.hidden=false; split.hidden=false;
+    zuguhr.hidden=false; split.hidden=!!ISPY_GEMEINSAM_SPIEL;   // gemeinsam: die Punktezeile unten zoege den Blick ab
+    // ISO-HALLE: die Zug-Anzeige darf den Punktestand (#bbug, oben mittig) nie verdecken -- sie sitzt direkt darunter.
+    const bug=document.getElementById("bbug"), halter=zuguhr.offsetParent;
+    let uhrOben="";
+    if(zuguhr.classList.contains("iso")&&bug&&!bug.hidden&&halter){
+      const b=bug.getBoundingClientRect(), h=halter.getBoundingClientRect();
+      if(b.height&&h.height&&b.top-h.top<h.height*0.3)uhrOben=Math.round((b.bottom-h.top)*(halter.offsetHeight/h.height)+4)+"px";
+    }
+    zuguhr.style.top=uhrOben;
     const rundenFertig=Math.max(0,Math.min(art.rundenN,Math.floor(buehneZeiger/perRunde)));
     const inRunde=buehneZeiger-rundenFertig*perRunde;
     const laufAnteil=art.rundenDauer>0?Math.max(0,Math.min(1,1-(buehneAkt/art.rundenDauer))):0;
@@ -242,14 +250,16 @@
       :BB().tennis?"auf dem Platz"
       :BB().schach?"an den Brettern"
       :BB().fechten?"an der Bahn"
-      :BB().schatzsuche?"an den Fundorten"
+      :BB().schatzsuche?(ISPY_GEMEINSAM_SPIEL?"am Rätseln":"an den Fundorten")
       :BB().gauntlet?"ausgeschieden"
       :"aufgetreten";
-    document.querySelectorAll(".scoreline .tname em").forEach(e=>{
+    document.querySelectorAll(".scoreline .tname em").forEach((e,seite)=>{
       if(e.dataset.origHtml===undefined)e.dataset.origHtml=e.innerHTML;
       // Nur schreiben, wenn sich der Text aendert: dieses Element wurde bei JEDEM Bild neu aufgebaut
       // (Style-/Layout-Invalidierung je Bild, Fix-Paket B Schach-Ruckler-Pruefung) -- reine Anzeige.
-      const neu=e.dataset.origHtml.replace(/im Kampf/g,auftrittsWort);
+      // I-Spy gemeinsam: die Zahl der geoeffneten Raetsel steht oben in der Mannschaftskarte.
+      const geoeffnet=BB().schatzsuche&&ISPY_GEMEINSAM_SPIEL&&ispyIsoAktiv()?" · "+isiGeoeffnet(BB(),isiSt.liste,seite)+" geöffnet":"";
+      const neu=e.dataset.origHtml.replace(/im Kampf/g,auftrittsWort+geoeffnet);
       if(e.innerHTML!==neu)e.innerHTML=neu;});
     // Nicht mehr per innerHTML-Restore (Fable-Fund Runde 2, s. updateHudFeldspiel) —
     // #klsuffix ist ein eigenes Element, das die Live-Spans #clock/#phase nie beruehrt.
@@ -278,7 +288,10 @@
     // ausgeschiedene Kaempfer -- dieselbe Quelle wie #score/`buehneStand()` oben.
     //
     // WEG C PARALLEL: `runden` ist leer — gezaehlt wird, wer (im Bild) an den Stationen arbeitet.
-    const fertig=parHud
+    const fertig=(BB().schatzsuche&&ISPY_GEMEINSAM_SPIEL)
+      // GEMEINSAM (I2): "am Raetseln" = wer im zuletzt gezeigten Zug an einem Raetsel sitzt.
+      ?(s)=>TEILNEHMER.filter(u=>{ const r=u.side===s&&u.aktuell>=0&&u.runden&&u.runden[u.aktuell]; return !!r&&r.fundort!=null; }).length
+      :parHud
       ? (s)=>{ const sz=SANDSACK_PAR_SZENE; return sz&&sspAbschnitt(sz)!=="auftakt"?(sz.seiten[s]?sz.seiten[s].traeger.length:0):0; }
       : BB().gauntlet
       ?(s)=>gauntletLebendeFrueher(s,true)+TEILNEHMER.filter(u=>u.side===s&&gauntletRausJetzt(u)).length

@@ -22,6 +22,7 @@ import { angebotBestaetigungFehlt } from "@/lib/market/abschluss-bestaetigung";
 import { angebotLebt } from "@/lib/market/angebot-lesen";
 import { ratenFuerAngebot, sortiereAngebote, spielerGespraechOffen, verkaeuferMindestKader } from "@/lib/market/angebot-vorgang";
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
+import { handschlagFuer, meldeGeplatzteEinigungen } from "@/lib/market/handschlag";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { kiDirektAuslandAktivFuer } from "@/lib/resolve/ki-direkt-ausland";
@@ -162,6 +163,9 @@ function faelltVorherWeg(gameState: GameState, deal: Deal): boolean {
  */
 function zahlbar(gameState: GameState, deal: Deal): { gebunden?: VorabZahlung["gebunden"] } | null {
   if (spielerSchonBezahlt(gameState, deal.playerId) || vorabSchonGebucht(gameState, deal.art, deal.dealId)) return null;
+  // HANDSCHLAG: hat der KI-Verkaeufer schon eine andere Einigung, wird hier nichts bezahlt.
+  const vergeben = handschlagFuer(gameState, deal.playerId);
+  if (vergeben && vergeben.id !== deal.dealId) return null;
   if (!imKader(gameState, deal.verkaeuferTeamId, deal.playerId) || istUnverkaeuflich(gameState, deal.playerId)) return null;
   if (vorvertragZugesagt(gameState, deal.playerId) != null || faelltVorherWeg(gameState, deal)) return null;
   const offen = offeneVorabPlaene(gameState);
@@ -250,7 +254,8 @@ export function gleicheTransferGeldAb(gameState: GameState, jetzt: string = new 
     }
   }
 
-  return zeilen.length > 0 ? { ...stand, logs: [...(stand.logs ?? []), ...zeilen] } : stand;
+  const mitZeilen = zeilen.length > 0 ? { ...stand, logs: [...(stand.logs ?? []), ...zeilen] } : stand;
+  return meldeGeplatzteEinigungen(gameState, mitZeilen, jetzt);
 }
 
 /** Der Haken hinter den Schreibwegen: laden, abgleichen, nur bei Aenderung speichern. Ein Fehler kippt den schon gespeicherten Schritt nicht. */

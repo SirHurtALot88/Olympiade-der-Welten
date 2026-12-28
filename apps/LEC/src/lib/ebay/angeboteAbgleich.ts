@@ -7,6 +7,7 @@ import { getAccessToken } from "./oauth";
 import { fetchActiveListings, type EbayListing } from "./trading";
 import { isEbayConnected } from "./adsSync";
 import { ladeEbayBilder } from "./bilder";
+import { verknuepfbar } from "../einstellen/verknuepfen";
 
 /**
  * Direkter Abgleich der aktiven eBay-Angebote (Chris, 15.12.2026: „aktive Preisabgleiche DIREKT über eBay“).
@@ -60,12 +61,22 @@ export interface AbgleichPlan {
   ohneArtikel: EbayListing[];
   /** Artikel mit Nummer, deren Angebot nicht (mehr) aktiv ist und für die kein anderes aktives Angebot gefunden wurde. */
   nichtAktiv: string[];
+  /** Gesperrte alte Artikel, die die Nummer eines Angebots aus „Karten einstellen“ tragen: Nummer wieder herausnehmen. */
+  entknuepfen: { articleId: string; itemId: string }[];
 }
 
 const RANG: Record<AbgleichWeg, number> = { nummer: 0, name: 1, alias: 2, set_code: 3 };
 
+/**
+ * Über „Karten einstellen“ angelegte Angebote (Chris 28.12.2026: inaktive alte Artikel nie verknüpfen, neu anlegen): je eBay-Nummer die
+ * alten Artikel, die das Angebot NICHT bekommen dürfen. Solche Angebote werden nie über Name, Namensvariante oder Set-Code zugeordnet,
+ * sondern nur über die Nummer, und auch dann nicht an einen der gesperrten alten Artikel. Sonst hinge das neue Angebot am alten
+ * Eintrag und dessen Steuertopf (z. B. § 25a aus alten Losen) statt am Topf des Entwurfs.
+ */
+export type EntwurfSperren = Map<string, Set<string>>;
+
 /** Reine Rechnung: ordnet die aktiven Angebote den Artikeln zu. */
-export function planeAbgleich(listings: readonly EbayListing[], artikel: readonly AbgleichArtikel[], aliases: Map<string, string> = new Map()): AbgleichPlan {
+export function planeAbgleich(listings: readonly EbayListing[], artikel: readonly AbgleichArtikel[], aliases: Map<string, string> = new Map(), entwurfSperren: EntwurfSperren = new Map()): AbgleichPlan {
   const byItem = new Map<string, AbgleichArtikel>();
   for (const a of artikel) if (a.ebayItemId) byItem.set(a.ebayItemId, a);
   const byName = new Map(artikel.map((a) => [a.nameNormalized, a]));
@@ -82,6 +93,12 @@ export function planeAbgleich(listings: readonly EbayListing[], artikel: readonl
   const rest: EbayListing[] = [];
   for (const l of listings) {
     const perNummer = byItem.get(l.itemId);
+    const sperre = entwurfSperren.get(l.itemId);
+    if (sperre) {
+      // Angebot aus „Karten einstellen“: nur über die Nummer, nie an einen gesperrten alten Artikel; sonst vorerst ohne Artikel.
+      if (perNummer && !sperre.has(perNummer.id)) nehmen({ articleId: perNummer.id, listing: l, weg: "nummer", packPasst: true });
+      continue;
+    }
     if (perNummer) {
       nehmen({ articleId: perNummer.id, listing: l, weg: "nummer", packPasst: true });
       continue;
@@ -135,8 +152,11 @@ export function planeAbgleich(listings: readonly EbayListing[], artikel: readonl
     return { articleId: k.articleId, listing: k.listing, weg: k.weg, alteNummer: alt && alt !== k.listing.itemId ? alt : null };
   });
   const zugeordnet = new Set(zuordnungen.map((z) => z.articleId));
-  const nichtAktiv = artikel.filter((a) => a.ebayItemId && !aktiveIds.has(a.ebayItemId) && !zugeordnet.has(a.id)).map((a) => a.id);
-  return { zuordnungen, ohneArtikel, nichtAktiv };
+  // Ein gesperrter alter Artikel, der die Nummer eines Entwurfs-Angebots trägt, verliert sie wie bei einem beendeten Angebot.
+  const gesperrt = (a: AbgleichArtikel) => !!a.ebayItemId && !!entwurfSperren.get(a.ebayItemId)?.has(a.id);
+  const nichtAktiv = artikel.filter((a) => a.ebayItemId && (!aktiveIds.has(a.ebayItemId) || gesperrt(a)) && !zugeordnet.has(a.id)).map((a) => a.id);
+  const entknuepfen = artikel.filter((a) => gesperrt(a) && !zugeordnet.has(a.id)).map((a) => ({ articleId: a.id, itemId: a.ebayItemId as string }));
+  return { zuordnungen, ohneArtikel, nichtAktiv, entknuepfen };
 }
 
 /** Normalpreis und Aktionspreis eines Angebots. Ein Aktionspreis wird nie als Normalpreis übernommen (Chris, 02.12.). */
@@ -218,13 +238,50 @@ export async function direkterAbgleichAktiv(prisma: PrismaClient, now: Date = ne
 
 const runden = (n: number) => Math.round(n * 100) / 100;
 
+/**
+ * Gesperrte alte Artikel je eingestelltem Entwurfs-Angebot: alle Treffer aus „Gibt es schon“, außer dem erlaubten Verknüpfungsziel.
+ * `vorher` merkt je gesperrtem Artikel die eBay-Nummer, die er beim Anlegen des Entwurfs trug (zum Zurücksetzen).
+ */
+export async function ladeEntwurfSperren(prisma: PrismaClient): Promise<{ sperren: EntwurfSperren; vorher: Map<string, string | null> }> {
+  const entw = await prisma.einstellEntwurf.findMany({ where: { status: "gesendet", ebayItemId: { not: null } }, select: { ebayItemId: true, schonDa: true, verknuepfArtikelId: true, titel: true } });
+  // Hat der alte Eintrag genau den Namen des neuen Angebots, führt LEC Billbees neuen Artikel ohnehin unter ihm (Zuordnung über den Namen);
+  // dann ist er der richtige Träger und wird nicht gesperrt (der Topf kommt aus dem Entwurf, tax/entwurfTopf.ts).
+  const namen = await prisma.article.findMany({ where: { nameNormalized: { in: entw.map((e) => normalizeArticleName(e.titel).normalized) } }, select: { id: true, nameNormalized: true } });
+  const sperren: EntwurfSperren = new Map();
+  const vorher = new Map<string, string | null>();
+  for (const e of entw) {
+    let liste: { id?: string; ebayItemId?: string | null }[] = [];
+    try {
+      const v = JSON.parse(e.schonDa ?? "[]") as unknown;
+      if (Array.isArray(v)) liste = v as { id?: string; ebayItemId?: string | null }[];
+    } catch {
+      /* leer */
+    }
+    const erlaubt = verknuepfbar(e.schonDa, e.verknuepfArtikelId) ? e.verknuepfArtikelId : null;
+    const gleicherName = normalizeArticleName(e.titel).normalized;
+    const traeger = new Set(namen.filter((n) => n.nameNormalized === gleicherName).map((n) => n.id));
+    const ids = new Set<string>();
+    for (const a of liste) {
+      if (!a.id || a.id === erlaubt || traeger.has(a.id)) continue;
+      ids.add(a.id);
+      vorher.set(a.id, a.ebayItemId && a.ebayItemId !== e.ebayItemId ? a.ebayItemId : null);
+    }
+    sperren.set(e.ebayItemId as string, ids);
+  }
+  return { sperren, vorher };
+}
+
+/** Protokoll der herausgenommenen Nummern (nichts geht verloren: Artikel, Nummer, vorige Nummer, Zeit). */
+export const ENTKNUEPFT_KEY = "einstellen.entknuepft";
+
 /** Schreibt einen Plan in die Datenbank. Gibt die Zahlen und Nummernwechsel zurück. */
 export async function wendeAbgleichAn(prisma: PrismaClient, listings: readonly EbayListing[], now: Date = new Date(), opts: { preisAenderungLoggen?: boolean } = {}) {
   const artikel = await prisma.article.findMany({
     select: { id: true, nameRaw: true, nameNormalized: true, packQty: true, setCode: true, ebayItemId: true, ebayPrice: true, ebayActive: true, ebayEndedAt: true },
   });
   const aliases = await loadAliasMap(prisma);
-  const plan = planeAbgleich(listings, artikel, aliases);
+  const { sperren, vorher } = await ladeEntwurfSperren(prisma);
+  const plan = planeAbgleich(listings, artikel, aliases, sperren);
   const art = new Map(artikel.map((a) => [a.id, a]));
 
   let preiseGeaendert = 0;
@@ -260,6 +317,24 @@ export async function wendeAbgleichAn(prisma: PrismaClient, listings: readonly E
     beendet = plan.nichtAktiv.length;
     ops.push(prisma.article.updateMany({ where: { id: { in: plan.nichtAktiv } }, data: { ebayActive: false, ebayPrice: null, ebaySalePrice: null } }));
     ops.push(prisma.article.updateMany({ where: { id: { in: plan.nichtAktiv }, ebayEndedAt: null }, data: { ebayEndedAt: now } }));
+  }
+  // Angebote aus „Karten einstellen“, die an einem gesperrten alten Artikel hingen (Chris 28.12.: nie verknüpfen, neu anlegen):
+  // die vorige Nummer zurück, alles protokolliert. Nur bei vollständigem Abruf.
+  if (listings.length >= MIN_ANGEBOTE_FUER_BEENDET && plan.entknuepfen.length > 0) {
+    const row = await prisma.appSetting.findUnique({ where: { key: ENTKNUEPFT_KEY } });
+    let log: { articleId: string; itemId: string; vorher: string | null; at: string }[] = [];
+    try {
+      log = row ? (JSON.parse(row.value) as typeof log) : [];
+    } catch {
+      log = [];
+    }
+    for (const x of plan.entknuepfen) {
+      const alt = vorher.get(x.articleId) ?? null;
+      ops.push(prisma.article.update({ where: { id: x.articleId }, data: { ebayItemId: alt } }));
+      log.unshift({ articleId: x.articleId, itemId: x.itemId, vorher: alt, at: now.toISOString() });
+    }
+    const value = JSON.stringify(log.slice(0, 500));
+    ops.push(prisma.appSetting.upsert({ where: { key: ENTKNUEPFT_KEY }, create: { key: ENTKNUEPFT_KEY, value }, update: { value } }));
   }
   // Batches, damit eine große Transaktion SQLite nicht lange sperrt.
   for (let i = 0; i < ops.length; i += 200) await prisma.$transaction(ops.slice(i, i + 200));

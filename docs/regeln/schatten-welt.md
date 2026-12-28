@@ -177,6 +177,7 @@ Vorher: VK (bis 1,65 × MW) × Kontinent-Aufschlag, also bis 2,06 × MW (AUR). C
 Chris: „Zahlt Ausland immer so viel? Für alle? Das wäre zu stark“.
 
 - **Normal höchstens der Marktwert** (der echte, den wir sehen). Mehr nur bei echter Kaderlücke des Käufers (`lueckenNutzen`, Schwellen wie oben), dann höchstens **+20 %** (`AUSLAND_LUECKE_AUFSCHLAG_MAX`). Der Abschlag der Vertragslage (auslaufender Vertrag, rund 68 %) wirkt weiter darauf.
+- **Stammspieler (Chris 28.12., Entscheidungskarte „Ja, bis zum 1,6-Fachen“, Stempel `auslandPreisGleich`):** für unsere Stammkräfte, Leistungsträger und die besten sechs bietet ein Klub, in dessen beste sechs der Spieler käme, bis zum **1,6-Fachen** des Marktwerts (mal Vertragslage). Geboten wird nach Bedarf und Kasse, nicht automatisch das Maximum: nach einer Absage der KI legt der Klub höchstens auf ihre Forderung. Alle anderen Spieler, gelistete, freigegebene und der Vermittler bleiben beim Alten. Rückweg `OLY_AUSLAND_PREIS_GLEICH=alt`.
 - Gilt für jeden Weg: Welle, Bedarfsrunde, Nachlegen, Transferliste, Spielervermittler. Ausnahme: ein gefragter Star auf der Transferliste darf weiter bis 110 % vom Verkaufswert bringen.
 - **Woher die 147 % kamen** (Moonveil, 60,1 C bei 41 C Marktwert): zwei Aufschläge hintereinander. Erst das Gebot (Spanne bis +26 %, Untergrenze 1,1 × Marktwert, GM-Mut), dann legte derselbe Klub nach der Absage der KI noch einmal je 15 % nach (`AUSLAND_MUT.nachlegenSchritt`, bis zu zweimal). Nachlegen gibt es weiter, aber nur bis zum Höchstgebot.
 - **Stempel:** `seasonState.auslandsMarktpreis` (`lib/resolve/auslands-marktpreis.ts`), nur neue Spiele ab Saison 1. Rückweg `OLY_AUSLANDS_MARKTPREIS=alt`, Notbremse `alt-sofort`. Test `tests/auslands-marktpreis.test.ts`.
@@ -303,3 +304,16 @@ TV-Vielfache Aurelien 3,3, Solmara 2,0, Brumeval 0,55, Vesperia 0,3 (`AUSLAND_TV
 ## Auslandskader je Gebiet und Liga (21.12.2026, Stempel `auslandKader`)
 
 Zielkader inklusive Entwicklungsplätze Aurelien/Solmara 16,5 / 14,5, Brumeval 12,5 / 12,5, Vesperia 12,5 / 13, Höchstkader 18 (`KADER_ZIEL_GEBIET`, `KADER_MAX_GEBIET`); dazu Draft-Geld für unsere Ligen (Stempel `draftGeld`) und `REICHTUM.liga2` 0,55. Nur neue Spiele, Rückweg `OLY_AUSLAND_KADER=alt`. Zahlen, Eichung und Messbefund: `docs/regeln/draft-geld.md`.
+
+## Ausland entwickelt wie unsere Kader (28.12.2026, Stempel `auslandEntwicklung`)
+
+**Chris, 28.12.2026:** „Wir hatten doch gesagt, die Regeln gelten für alle, auch im Ausland.“
+**Befund** (5-Saisons-Lauf, `abnahme/topspieler-28-12`): gleich alte Spieler gewannen im Ausland rund 5 Attributpunkte je Saison mehr. Bei gleichem Alter **und** gleichem Potenzial waren es noch etwa +2 (Rest: die Auslandsspieler sind begabter).
+- **Nur Auslandsklubs**, unsere Kader und der freie Pool bleiben unverändert. Gerechnet einmal je Saisonende, mit denselben Bausteinen wie im Kader, ohne neuen Speicher.
+- **Sockel und Training** aus der Verteilung des Kaders (`WACHSTUMS_FORMEL.trainingAuslandVerteilung`, gemessen am 5-Saisons-Lauf: leicht, mittel, hart, Gebäude, Vorlieben), je Spieler und Saison fest gezogen, mal Wesenszüge. Ersetzt die Pauschale 7,5 plus Zufall.
+- **Leistung** mit derselben Güte wie im Kader (`gueteFaktor`), Rang nach den PPs der Auslandswertung in der Marktwert-Klasse.
+- **Alter, Potenzial, Entwicklungstyp, Bremse, Altersabbau**: dieselben Funktionen. **Grundabbau wie im Kader** (`grundAbbauSaison`, mit Stempel `kaderSymmetrie` im selben Alters-Fenster).
+- Probe mit **denselben Kaderspielern** durch beide Rechnungen (Stände des 5-Saisons-Laufs, 2.901 Spieler-Saisons; Attributpunkte je Saison): Schnitt Kader 5,7 / Ausland 5,8, unteres Zehntel -14,0 / -15,0, oberes 26,2 / 27,3, über +36: 2,8 % / 3,3 %, unter -24: 7,1 % / 7,3 %.
+- Noch vereinfacht: Verletzungen wirken im Ausland nur über die Einsätze, nicht auf das Training.
+- **Wächter** `tests/ausland-entwicklung-verteilung.test.ts`: dieselben Spieler durch Kader-Buchung und Auslandsrechnung; wird rot, wenn nur eine Seite geändert wird.
+- Stempel `seasonState.auslandEntwicklung` (`lib/resolve/ausland-entwicklung.ts`), nur Battle; laufende Spiele ab dem nächsten Saisonwechsel (gerechnet wird nur dort). Rückweg `OLY_AUSLAND_ENTWICKLUNG=alt`.

@@ -1,0 +1,20 @@
+{
+ "auftrag": {
+  "description": "one single yellow referee penalty card, a plain upright rectangle of bright yellow card stock with rounded corners, flat front view, nothing on it",
+  "image_size": {
+   "width": 32,
+   "height": 32
+  },
+  "no_background": true,
+  "outline": "single color black outline",
+  "view": "side",
+  "seed": 2712
+ },
+ "status": "fertig",
+ "guthaben_vorher": 822.0320713020901,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "guthaben_nachher": 821.0320713020901
+}

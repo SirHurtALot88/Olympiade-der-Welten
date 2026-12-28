@@ -18,6 +18,7 @@ import {
 import { getAccessToken } from "../ebay/oauth";
 import { weekStartKey } from "../orders/days";
 import { currentRate, loadRateHistory } from "./rates";
+import { ladeNeueItemIds, neueKartenOhneArtikel, NEU_ANZEIGENSATZ, schreibeNeuStartsaetze } from "./neueKarten";
 import { chargeFuer, REGELWERK_AB } from "./regelwerk";
 import { uebernehmeRunde } from "./regelwerkLoad";
 import { RATE_START } from "./step";
@@ -111,11 +112,14 @@ export interface ArtikelZiel extends Ziel {
 
 /** Alle aktiven Angebote mit Bestand und ihr aktueller Satz aus dem Verlauf (ohne Verlauf der Startsatz 9 %). Nicht-Kartenartikel (Privatverkäufe, Chris 20.12.2026) steuert die Seite „Sonstige Artikel“ getrennt. */
 export async function ladeAlleZiele(prisma: PrismaClient): Promise<ArtikelZiel[]> {
-  const [arts, history] = await Promise.all([
+  const [arts, history, neu] = await Promise.all([
     prisma.article.findMany({ where: { ebayItemId: { not: null }, ebayActive: true, stock: { gt: 0 }, isCard: true }, select: { id: true, nameRaw: true, ebayItemId: true } }),
     loadRateHistory(prisma),
+    ladeNeueItemIds(prisma),
   ]);
-  return arts.map((a) => ({ articleId: a.id, listingId: a.ebayItemId as string, name: a.nameRaw, satz: klemmeSatz(currentRate(history.get(a.id)).rate ?? RATE_START) }));
+  // Neu über LEC eingestellte Karten ohne Satz im Verlauf starten mit 7 % (Chris 28.12.2026), nicht mit dem allgemeinen Startsatz.
+  const start = (a: { id: string; ebayItemId: string | null }) => (!history.get(a.id)?.length && a.ebayItemId && neu.has(a.ebayItemId) ? NEU_ANZEIGENSATZ : RATE_START);
+  return arts.map((a) => ({ articleId: a.id, listingId: a.ebayItemId as string, name: a.nameRaw, satz: klemmeSatz(history.get(a.id)?.length ? currentRate(history.get(a.id)).rate : start(a)) }));
 }
 
 // ---------------------------------------------------------------- Läufe
@@ -191,6 +195,8 @@ export async function runAnzeigenAutomatikIfDue(prisma: PrismaClient, o: LaufOpt
   const erg = await exklusiv(async () => {
     try {
       let result: SetzErgebnis;
+      // Neue Karten (über LEC eingestellt): Startsatz 7 % in den Verlauf, bevor irgendein Lauf sie auf 9 % setzt.
+      await schreibeNeuStartsaetze(prisma, now).catch(() => 0);
       if (plan.art === "erster") {
         result = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { fetchFn, now, sleep: o.sleep, wer: "Automatik (erster Lauf)", waisenUebernehmen: true });
       } else if (plan.art === "runde") {
@@ -204,6 +210,13 @@ export async function runAnzeigenAutomatikIfDue(prisma: PrismaClient, o: LaufOpt
       } else {
         // Nachts: neue Angebote anlegen und zugleich alles abgleichen, was seit dem letzten Lauf schiefstand (Review 12.12.2026).
         result = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { fetchFn, now, sleep: o.sleep, wer: "Automatik (nachts: neue Angebote, Abgleich)", waisenUebernehmen: true });
+      }
+      // Neue Karten, die Billbee noch nicht als Artikel kennt, gehören trotzdem in die Kampagne (nur wenn sie dort noch fehlen; ein späterer Handsatz bleibt).
+      try {
+        const ohne = await neueKartenOhneArtikel(prisma, now);
+        if (ohne.length) await setzeSaetze(prisma, ohne, { fetchFn, now, sleep: o.sleep, wer: "Automatik (neue Karten ohne Artikel)", nurNeue: true });
+      } catch (e) {
+        await protokolliere(prisma, { at: now.toISOString(), wer: "Automatik", text: `Neue Karten ohne Artikel nicht gesetzt: ${e instanceof Error ? e.message : "Fehler"}` });
       }
       const frisch = await ladeAutomatikState(prisma);
       await speichereState(prisma, {

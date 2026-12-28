@@ -105,7 +105,8 @@ export type FoundationView =
   | "ausruestung"
   | "changelog"
   | "battleArena"
-  | "weltkarte";
+  | "weltkarte"
+  | "klubAkte";
 
 export const SEASON_SETUP_STEP_IDS: NewGameFlowStepId[] = [
   "season_intro",
@@ -1920,6 +1921,8 @@ export type FoundationAiLineupBatchApplyTeamResult = {
 
 export type FoundationAiLineupBatchApplyResponse = {
   source: "sqlite";
+  /** Spielstand-Version nach dem Lauf (nur von `ai-batch-apply`). */
+  saveVersion?: number | null;
   readOnly: false;
   dryRun: boolean;
   includeWarningTeams: boolean;

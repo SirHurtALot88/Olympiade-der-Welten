@@ -8,6 +8,13 @@
  *
  * Reine Funktion, kein Schreibzugriff.
  */
+import { stempleGeldLuecken } from "@/lib/resolve/geld-luecken";
+import { stempleKaufMitAbfindung } from "@/lib/resolve/kauf-mit-abfindung";
+import { stempleForderungsGrenze } from "@/lib/resolve/forderungs-grenze";
+import { stempleLeistungsGehaltNeuesSpiel } from "@/lib/resolve/leistungs-gehalt";
+import { stempleAlterLaufzeitNeuesSpiel } from "@/lib/resolve/alter-laufzeit";
+import { stempleManagerKarussellNeuesSpiel } from "@/lib/resolve/manager-karussell";
+import { stempleVorstandZielPoolNeuesSpiel } from "@/lib/resolve/vorstand-ziel-pool";
 import { stempleLohnWachstumNeuesSpiel } from "@/lib/resolve/lohn-wachstum";
 import { stempleKlubVerhaeltnisNeuesSpiel } from "@/lib/resolve/klub-verhaeltnis";
 import { stempleGebaeudeUeberschussNeuesSpiel } from "@/lib/resolve/gebaeude-ueberschuss";
@@ -104,13 +111,22 @@ import { stempleMehrWechselNeuesSpiel } from "@/lib/resolve/mehr-wechsel";
 import { stempleVerkaeuferWichtigkeitNeuesSpiel } from "@/lib/resolve/verkaeufer-wichtigkeit";
 import { stempleKaeuferEinstiegNeuesSpiel } from "@/lib/resolve/kaeufer-einstieg";
 import { stempleNormalPreisNeuesSpiel } from "@/lib/resolve/normal-preis";
+import { stempleMarktwertVerletzungNeuesSpiel } from "@/lib/resolve/marktwert-verletzung";
 import { stempleKapitaenVerletztNeuesSpiel } from "@/lib/resolve/kapitaen-verletzt";
+import { stempleKapitaenFaktoren } from "@/lib/resolve/kapitaen-faktoren";
 import { stempleSozialBausteinNeuesSpiel } from "@/lib/resolve/sozial-baustein";
 import { stempleCharakterAnweisungenNeuesSpiel } from "@/lib/resolve/charakter-anweisungen";
 import { stempleAngebotsStreuungNeuesSpiel } from "@/lib/resolve/angebots-streuung";
 import { stempleKiFehlkaufNeuesSpiel } from "@/lib/resolve/ki-fehlkauf";
 import { stempleArenaSpreizungNeuesSpiel } from "@/lib/resolve/arena-spreizung";
 import { stemplePlatzLeistungNeuesSpiel } from "@/lib/resolve/platz-leistung";
+import { stempleIspyRuheNeuesSpiel } from "@/lib/resolve/ispy-ruhe";
+import { stempleAusweichen } from "@/lib/resolve/ausweichen";
+import { stempleDirtySportNeuesSpiel } from "@/lib/resolve/dirty-sport";
+import { stempleStreitZeitNeuesSpiel } from "@/lib/resolve/streit-zeit";
+import { stempleWettessenKoennenNeuesSpiel } from "@/lib/resolve/wettessen-koennen";
+import { stempleWettessenGerichteNeuesSpiel } from "@/lib/resolve/wettessen-gerichte";
+import { stempleIspyGemeinsamNeuesSpiel } from "@/lib/resolve/ispy-gemeinsam";
 import { stempleGeldVerteilungNeuesSpiel } from "@/lib/resolve/geld-verteilung";
 import { stempleMvsSkalaNeuesSpiel } from "@/lib/resolve/mvs-skala";
 import { stempleLaufzeitPlanNeuesSpiel } from "@/lib/resolve/laufzeit-plan";
@@ -135,6 +151,22 @@ import { stempleDraftGeldNeuesSpiel } from "@/lib/resolve/draft-geld";
 import { stempleAuslandKaderNeuesSpiel } from "@/lib/resolve/ausland-kader";
 import { stempleKaderNachBedarfNeuesSpiel } from "@/lib/resolve/kader-nach-bedarf";
 import { stempleKiGeldNutzenNeuesSpiel } from "@/lib/resolve/ki-geld-nutzen";
+import { stempleKiDuellNeuesSpiel } from "@/lib/resolve/ki-duell";
+import { stempleKiTrainingLageNeuesSpiel } from "@/lib/resolve/ki-training-lage";
+import { stempleKlubPlanRegelNeuesSpiel } from "@/lib/resolve/klub-plan";
+import { stempleKiBeobachterNeuesSpiel } from "@/lib/resolve/ki-beobachter";
+import { stempleKiFensterPlanNeuesSpiel } from "@/lib/resolve/ki-fenster-plan";
+import { stempleInteresseStufenNeuesSpiel } from "@/lib/resolve/interesse-stufen";
+import { stempleKiDraftPlanNeuesSpiel } from "@/lib/resolve/ki-draft-plan";
+import { stempleKiDraftAlterNeuesSpiel } from "@/lib/resolve/ki-draft-alter";
+import { stempleKlubGedaechtnisNeuesSpiel } from "@/lib/resolve/klub-gedaechtnis";
+import { stempleVermittlerBieterNeuesSpiel } from "@/lib/resolve/vermittler-bieter";
+import { stempleKlubGespraechNeuesSpiel } from "@/lib/resolve/klub-gespraech";
+import { stempleKreditGespraechNeuesSpiel } from "@/lib/resolve/kredit-gespraech";
+import { stempleKlubAbmachungenNeuesSpiel } from "@/lib/resolve/klub-abmachungen";
+import { stempleKlauselRueckkaufNeuesSpiel } from "@/lib/resolve/klausel-rueckkauf";
+import { stempleLeiheNeuesSpiel } from "@/lib/resolve/leihe";
+import { stempleAuslandLeiheNeuesSpiel } from "@/lib/resolve/ausland-leihe";
 import { stempleKadergeldOhneBauNeuesSpiel } from "@/lib/resolve/kadergeld-ohne-bau";
 import { stempleSpannenSaatNeuesSpiel } from "@/lib/resolve/spannen-saat";
 import { stempleGehaltsNachlassNeuesSpiel } from "@/lib/resolve/gehalts-nachlass";
@@ -150,6 +182,10 @@ import { stempleKiVerkaufLeistungNeuesSpiel } from "@/lib/resolve/ki-verkauf-lei
 import { stempleKiNachwuchsNeuesSpiel } from "@/lib/resolve/ki-nachwuchs";
 import { stempleKiAngeboteNeuesSpiel } from "@/lib/resolve/ki-angebote";
 import { stempleAuslandDirektkaufNeuesSpiel } from "@/lib/resolve/ausland-direktkauf";
+import { stempleGemeinsamerMarkt } from "@/lib/resolve/gemeinsamer-markt";
+import { stempleAuslandPreisGleich } from "@/lib/resolve/ausland-preis-gleich";
+import { stempleErstVerlaengern } from "@/lib/resolve/erst-verlaengern";
+import { stempleVerlaengernVorVerkaufNeuesSpiel } from "@/lib/resolve/verlaengern-vor-verkauf";
 import { stempleKiDirektAuslandNeuesSpiel } from "@/lib/resolve/ki-direkt-ausland";
 import { stempleKiMarktListeNeuesSpiel } from "@/lib/resolve/ki-markt-liste";
 import { stempleAuslandMarktNeuesSpiel } from "@/lib/resolve/ausland-markt";
@@ -164,7 +200,9 @@ import { stempleKiKraefteNeuesSpiel } from "@/lib/resolve/ki-kraefte";
 import { stempleWachstumsBremseNeuesSpiel } from "@/lib/resolve/wachstums-bremse";
 import { stempleTrainingsHaerteNeuesSpiel } from "@/lib/resolve/trainings-haerte";
 import { stempleWachstumsFormelNeuesSpiel } from "@/lib/resolve/wachstums-formel";
+import { stempleWortZaehltNeuesSpiel } from "@/lib/resolve/wort-zaehlt";
 import { stempleKampfRollenNeuesSpiel } from "@/lib/resolve/kampf-rollen";
+import { stempleMinidmFallenNeuesSpiel } from "@/lib/resolve/minidm-fallen";
 import { stempleBattlefieldBundNeuesSpiel } from "@/lib/resolve/battlefield-bund";
 import { stempleDraftRuecklageFest } from "@/lib/resolve/draft-ruecklage-fest";
 import { stempleVorstandEinZiel } from "@/lib/resolve/vorstand-ein-ziel";
@@ -182,6 +220,7 @@ import { stempleKarriereEndeNeuesSpiel } from "@/lib/resolve/karriere-ende";
 import { stempleVerletzungsFolgenNeuesSpiel } from "@/lib/resolve/verletzungs-folgen";
 import { stempleSpielerLeidenNeuesSpiel } from "@/lib/resolve/spieler-leiden";
 import { stempleLeidenBehandlungNeuesSpiel } from "@/lib/resolve/leiden-behandlung";
+import { stempleZinsenNeuesSpiel } from "@/lib/resolve/zinsen";
 import { stempleVerletzungsKatalog } from "@/lib/resolve/verletzungs-katalog";
 import { stempleRehaVerletzungNeuesSpiel } from "@/lib/resolve/reha-verletzung";
 import { stempleVerletzungsMomentNeuesSpiel } from "@/lib/resolve/verletzungs-moment";
@@ -193,10 +232,14 @@ import { stempleScoutKraftNeuesSpiel } from "@/lib/resolve/scout-kraft";
 import { stempleVerkaufsWegeNeuesSpiel } from "@/lib/resolve/verkaufs-wege";
 import { stempleAbloeseRatenNeuesSpiel } from "@/lib/resolve/abloese-raten";
 import { stempleTransferGeldSofortNeuesSpiel } from "@/lib/resolve/transfer-geld-sofort";
+import { stempleSommerGeldNeuesSpiel } from "@/lib/resolve/sommer-geld";
 import { stempleVerhandlungGeduldNeuesSpiel } from "@/lib/resolve/verhandlung-geduld";
 import { stempleVerhandlungSpielraumNeuesSpiel } from "@/lib/resolve/verhandlung-spielraum";
 import { stempleVerhandlungInteressenNeuesSpiel } from "@/lib/resolve/verhandlung-interessen";
 import { stempleVerhandlungKlauselnNeuesSpiel } from "@/lib/resolve/verhandlung-klauseln";
+import { stempleAngebotsTischNeuesSpiel } from "@/lib/resolve/angebots-tisch";
+import { stempleZuHabenNeuesSpiel } from "@/lib/resolve/zu-haben";
+import { stempleVertragslosWeiterverkaufNeuesSpiel } from "@/lib/resolve/vertragslos-weiterverkauf";
 import { stempleEinsatzBoniNeuesSpiel } from "@/lib/resolve/einsatz-boni";
 import { stempleKiKaeuferNeuesSpiel } from "@/lib/resolve/ki-kaeufer";
 import { stempleVerhandlungSpielerNeuesSpiel } from "@/lib/resolve/verhandlung-spieler";
@@ -232,6 +275,7 @@ import { stempleForderungAufschlag } from "@/lib/resolve/forderung-aufschlag";
 import { stempleEntfaltungEinsatz } from "@/lib/resolve/entfaltung-einsatz";
 import { stempleAbbauBremse } from "@/lib/resolve/abbau-bremse";
 import { stempleWeltEntwicklung } from "@/lib/resolve/welt-entwicklung";
+import { stempleAuslandEntwicklung } from "@/lib/resolve/ausland-entwicklung";
 import { stempleEntwicklungsplaetze } from "@/lib/resolve/entwicklungsplaetze";
 import { stempleVerlaengerungLeistung } from "@/lib/resolve/verlaengerung-leistung";
 import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
@@ -297,7 +341,8 @@ const TAKESHI_TEXT = { alt: "Takeshi alt", lang: "Takeshi lang", weit: "Takeshi 
  * Setzt auf den frisch gebauten Stand dieselben Lade-Stempel, die der Server beim ersten Laden des Spielstands setzt
  * (Ausschnitt aus `save-repository.ts`, nur die reinen Stempel, ohne Persistenz). Danach lesen die Resolver wie im echten Spiel.
  */
-function mitLadeStempeln(gameState: GameState): GameState {
+function mitLadeStempeln(eingang: GameState): GameState {
+  const gameState = stempleWettessenKoennenNeuesSpiel(stempleWettessenGerichteNeuesSpiel(stempleStreitZeitNeuesSpiel(stempleAusweichen(stempleDirtySportNeuesSpiel(eingang)))));
   return stempleSpielzeitRegel(
     stempleDauerRegel(
       stempleKaderRegel(
@@ -316,7 +361,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleErloesNachFreigabe(stempleGehaltsNachlassNeuesSpiel(stempleCharakterAnweisungenNeuesSpiel(stempleSozialBausteinNeuesSpiel(stempleKlubVerhaeltnisNeuesSpiel(stempleStartplatzLigaNeuesSpiel(stempleKiMarktListeNeuesSpiel(stempleKaderAmWechsel(stempleAuslandsVerletzungenNeuesSpiel(stempleKaderNachBedarfNeuesSpiel(stempleKaufBedarfNeuesSpiel(stempleVertrauenAktuellNeuesSpiel(stempleArchivSaisons(stempleKiVorstandVerhandlung(stempleWachstumsBremseNeuesSpiel(stempleTrainingsHaerteNeuesSpiel(stempleKiKraefteNeuesSpiel(stempleVerletzungsQuoteNeuesSpiel(stempleVerletzungsMomentNeuesSpiel(stempleRehaVerletzungNeuesSpiel(stempleVerletzungsKatalog(stempleKampfRollenNeuesSpiel(stempleLeidenBehandlungNeuesSpiel(stempleVorstandEinZiel(stempleDraftRuecklageFest(stempleSpielerLeidenNeuesSpiel(stempleVerletzungsFolgenNeuesSpiel(stempleStaffelStrecke(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleArenaStart(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleVorstandZielZusage(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stemplePusteRegel(stempleJuryRegel(stempleSchubDuellRegel(stempleTakeshiPool(stempleSpurtTackleNaehe(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleTrainingsWunsch(stempleShowcaseRegel(stempleVermittlerAngebot(stempleListenStimmung(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleScoutTrupp(stempleScoutTempo(stempleAufstiegPlayoff(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleAlterRegel(stempleVorstandFensterTopf(stempleSpielervermittler(stempleBasketballRebound(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleKiLoreMarkt(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleWeltEntwicklung(stempleNotReserve(stempleWeltBoerse(stempleAuslandBuchung(stempleStartVertrauen(stempleApronScharf(stempleVertragsloseAngebot(stempleTdmRollenAufstellung(stempleVereinslosAbloese(stempleApronRegel(stempleVorstandGehaltBasisNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleGebaeudeArtenNeuesSpiel(stempleGebaeudeUeberschussNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleLigageldNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltBodenNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAbloeseRatenNeuesSpiel(stempleVerhandlungGeduldNeuesSpiel(stempleHandgeldMarktwertNeuesSpiel(stempleAuslandsMarktpreisNeuesSpiel(stempleHandgeldNurFreiNeuesSpiel(stempleVerhandlungSpielerNeuesSpiel(stempleEinsatzBoniNeuesSpiel(stempleVerhandlungKlauselnNeuesSpiel(stempleKiKaeuferNeuesSpiel(stempleVerhandlungInteressenNeuesSpiel(stempleVerhandlungSpielraumNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleKaufHaltbarNeuesSpiel(stempleVertragAufloesenNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleWechselGehaltNeuesSpiel(stempleKiOhneTauschNeuesSpiel(stempleAuslandDirektkaufNeuesSpiel(stempleMehrWechselNeuesSpiel(stempleGeldVerteilungNeuesSpiel(stempleGehaltPufferNeuesSpiel(stempleSaisonKreditNeuesSpiel(stempleKiAngeboteNeuesSpiel(stempleScoutDuell(stempleVkWegNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleKiNotkaderNeuesSpiel(stempleVereinslosSofortNeuesSpiel(stempleKaderSicherungNeuesSpiel(stempleErsatzDeckelNeuesSpiel(stempleMindestkaderAusnahmeNeuesSpiel(stempleKaderSymmetrieNeuesSpiel(stempleSponsorScheinZielNeuesSpiel(stempleSponsorTreueNeuesSpiel(stempleSponsorOhneRangNeuesSpiel(stempleKaderTrainingNeuesSpiel(stempleVorstandReglerNeuesSpiel(stempleAufloesungOhneMarktwertNeuesSpiel(stempleAuslandLohnNeuesSpiel(stempleAuslandsGmNeuesSpiel(stempleAuslandMarktNeuesSpiel(stempleKiDirektAuslandNeuesSpiel(stempleVorvertragNeuesSpiel(stempleAbgangsRegelnNeuesSpiel(stempleTvGeldSpieltagNeuesSpiel(stempleVertragsendeOhneGeldNeuesSpiel(stempleHandgeldAufschlagNeuesSpiel(stempleVerlaengerungPlanNeuesSpiel(stempleLaufzeitPlanNeuesSpiel(stempleAngebotsStreuungNeuesSpiel(stempleVerkaeuferWichtigkeitNeuesSpiel(stempleKiKlubWissenNeuesSpiel(stempleScoutKraftNeuesSpiel(stempleScoutSpannenNeuesSpiel(stempleNormalPreisNeuesSpiel(stempleKaeuferEinstiegNeuesSpiel(stempleKiFehlkaufNeuesSpiel(stempleEreignisseNeuesSpiel(stempleAbschlussBestaetigungNeuesSpiel(stempleStartZieleNeuesSpiel(stempleVerkaufsWegeNeuesSpiel(stempleTransferGeldSofortNeuesSpiel(stempleArenaSpreizungNeuesSpiel(stemplePlatzLeistungNeuesSpiel(stempleKapitaenVerletztNeuesSpiel(stempleKaufZusage(stempleAuslandBesteFreieNeuesSpiel(stempleAuslandVolleKaderNeuesSpiel(stempleGeldverleiherNeuesSpiel(stempleWachstumsFormelNeuesSpiel(stempleMvsSkalaNeuesSpiel(stempleKiNachwuchsNeuesSpiel(stempleKiGeldNutzenNeuesSpiel(stempleKiVerkaufLeistungNeuesSpiel(stempleMoralLeistungNeuesSpiel(stempleKadergeldOhneBauNeuesSpiel(stempleDraftGehaltSpanneNeuesSpiel(stempleSpannenSaatNeuesSpiel(stempleKiScoutZielNeuesSpiel(stempleSponsorLos(stempleVerlaengertSperre(stempleTeamKernNeuesSpiel(stempleVertragsPunkte(stempleDraftVerhandlung(stempleDraftLaufzeitNeuesSpiel(stempleGehaltAusKasseNeuesSpiel(stempleFruehVerlaengernNeuesSpiel(stempleVertragsMitteNeuesSpiel(stempleBattlefieldBundNeuesSpiel(stempleLieblingZiel(stempleGebaeudeWerteNeuesSpiel(stempleVerhandlungstischNeuesSpiel(stempleLohnWachstumNeuesSpiel(stempleSponsorVertragsformNeuesSpiel(stempleMenschenRegelNeuesSpiel(stempleSaisonKalenderNeuesSpiel(stempleGeldPlanKosten(stempleMarketingAktionenNeuesSpiel(stempleGeldRestNeuesSpiel(stempleAbbauBremse(gameState)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+                                      stempleZuHabenNeuesSpiel(stempleAngebotsTischNeuesSpiel(stempleErloesNachFreigabe(stempleGehaltsNachlassNeuesSpiel(stempleCharakterAnweisungenNeuesSpiel(stempleSozialBausteinNeuesSpiel(stempleKlubVerhaeltnisNeuesSpiel(stempleStartplatzLigaNeuesSpiel(stempleKiMarktListeNeuesSpiel(stempleKaderAmWechsel(stempleAuslandsVerletzungenNeuesSpiel(stempleKaderNachBedarfNeuesSpiel(stempleKaufBedarfNeuesSpiel(stempleVertrauenAktuellNeuesSpiel(stempleArchivSaisons(stempleKiVorstandVerhandlung(stempleWachstumsBremseNeuesSpiel(stempleTrainingsHaerteNeuesSpiel(stempleKiKraefteNeuesSpiel(stempleVerletzungsQuoteNeuesSpiel(stempleVerletzungsMomentNeuesSpiel(stempleRehaVerletzungNeuesSpiel(stempleVerletzungsKatalog(stempleMinidmFallenNeuesSpiel(stempleKampfRollenNeuesSpiel(stempleLeidenBehandlungNeuesSpiel(stempleVorstandEinZiel(stempleDraftRuecklageFest(stempleSpielerLeidenNeuesSpiel(stempleVerletzungsFolgenNeuesSpiel(stempleStaffelStrecke(stempleKiVormerken(stempleTransferImmer(stempleTransferWechsel(stempleForderungAufschlag(stempleVerlaengerungLeistung(stempleGehaltskurve(stempleGehaltsMarkt(stempleGehaltsModell(stempleKaeuferVerfuegbarkeit(stempleKaeuferGebot(stempleArenaStart(stempleKiDraftClaude(stempleKiKreditAnfrage(stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleVorstandZielZusage(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleKampfLeicht(stempleStaffelFormat(stempleTdmFormat(stemplePusteRegel(stempleJuryRegel(stempleSchubDuellRegel(stempleTakeshiPool(stempleSpurtTackleNaehe(stempleFechtenPlanke(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleRundfahrtUndAbschnitte(stempleSpielerBeziehungen(stemplePersoenlichkeitsRegel(stempleSchiriRegel(stempleFormkartenStaerke(stempleKiDraftKleinBudget(stempleKiDraftLore(stempleKiDraftStory(stempleKiMindestkader(stempleTrainingsWunsch(stempleShowcaseRegel(stempleVermittlerAngebot(stempleListenStimmung(stempleTransferlisteRegel(stempleAbloeseModell(stempleVerhandlungRegel(stempleTransferMitte(stempleScoutTrupp(stempleScoutTempo(stempleAufstiegPlayoff(stempleAuslandsAngebote(stempleSchattenWertung(stempleAuslandNiveau(stempleSchattenBremse(stempleSchattenWelt(stempleAuslandsPreis(stempleSchattenHandschrift(stempleAbloeseBracket(stempleHandgeldRegel(stempleAlterRegel(stempleVorstandFensterTopf(stempleSpielervermittler(stempleBasketballRebound(stempleLaufzeitTendenz(stempleMarktPreisGleich(stempleAngebotVorgang(stempleKiDraftTabelle(stempleKiLoreMarkt(stempleGeldKreislauf(stempleEntwicklungsplaetze(stempleEntfaltungEinsatz(stempleWeltEntwicklung(stempleNotReserve(stempleWeltBoerse(stempleAuslandBuchung(stempleStartVertrauen(stempleApronScharf(stempleVertragsloseAngebot(stempleTdmRollenAufstellung(stempleVereinslosAbloese(stempleApronRegel(stempleVorstandGehaltBasisNeuesSpiel(stempleAuslandGehaltWeltNeuesSpiel(stempleEigeneSponsorenNeuesSpiel(stempleGebaeudeArtenNeuesSpiel(stempleGebaeudeUeberschussNeuesSpiel(stempleLohnUntenNeuesSpiel(stempleLohnKlassenNeuesSpiel(stempleLigageldNeuesSpiel(stempleAuslandKaderNeuesSpiel(stempleDraftGeldNeuesSpiel(stempleDraftGehaltBodenNeuesSpiel(stempleDraftGehaltRahmenNeuesSpiel(stempleKarriereEndeNeuesSpiel(stempleMarktwertNebelNeuesSpiel(stempleMarktwertAufschlagNeuesSpiel(stempleMarktwertModellNeuesSpiel(stempleAuslandReichtumNeuesSpiel(stempleAbloeseRatenNeuesSpiel(stempleVerhandlungGeduldNeuesSpiel(stempleHandgeldMarktwertNeuesSpiel(stempleAuslandsMarktpreisNeuesSpiel(stempleHandgeldNurFreiNeuesSpiel(stempleVerhandlungSpielerNeuesSpiel(stempleEinsatzBoniNeuesSpiel(stempleVerhandlungKlauselnNeuesSpiel(stempleKiKaeuferNeuesSpiel(stempleVerhandlungInteressenNeuesSpiel(stempleVerhandlungSpielraumNeuesSpiel(stempleGeldGebietNeuesSpiel(stempleLohnGebietNeuesSpiel(stempleKaufHaltbarNeuesSpiel(stempleVertragAufloesenNeuesSpiel(stempleAbgabeAufloesungNeuesSpiel(stempleWechselGehaltNeuesSpiel(stempleKiOhneTauschNeuesSpiel(stempleAuslandDirektkaufNeuesSpiel(stempleMehrWechselNeuesSpiel(stempleGeldVerteilungNeuesSpiel(stempleGehaltPufferNeuesSpiel(stempleSaisonKreditNeuesSpiel(stempleKiAngeboteNeuesSpiel(stempleScoutDuell(stempleVkWegNeuesSpiel(stempleAuslandGeldNeuesSpiel(stempleKiNotkaderNeuesSpiel(stempleVereinslosSofortNeuesSpiel(stempleKaderSicherungNeuesSpiel(stempleErsatzDeckelNeuesSpiel(stempleMindestkaderAusnahmeNeuesSpiel(stempleKaderSymmetrieNeuesSpiel(stempleSponsorScheinZielNeuesSpiel(stempleSponsorTreueNeuesSpiel(stempleSponsorOhneRangNeuesSpiel(stempleKaderTrainingNeuesSpiel(stempleVorstandReglerNeuesSpiel(stempleAufloesungOhneMarktwertNeuesSpiel(stempleAuslandLohnNeuesSpiel(stempleAuslandsGmNeuesSpiel(stempleAuslandMarktNeuesSpiel(stempleKiDirektAuslandNeuesSpiel(stempleVorvertragNeuesSpiel(stempleAbgangsRegelnNeuesSpiel(stempleTvGeldSpieltagNeuesSpiel(stempleVertragsendeOhneGeldNeuesSpiel(stempleHandgeldAufschlagNeuesSpiel(stempleVerlaengerungPlanNeuesSpiel(stempleLaufzeitPlanNeuesSpiel(stempleAngebotsStreuungNeuesSpiel(stempleVerkaeuferWichtigkeitNeuesSpiel(stempleKiKlubWissenNeuesSpiel(stempleScoutKraftNeuesSpiel(stempleScoutSpannenNeuesSpiel(stempleNormalPreisNeuesSpiel(stempleKaeuferEinstiegNeuesSpiel(stempleKiFehlkaufNeuesSpiel(stempleEreignisseNeuesSpiel(stempleAbschlussBestaetigungNeuesSpiel(stempleStartZieleNeuesSpiel(stempleVerkaufsWegeNeuesSpiel(stempleSommerGeldNeuesSpiel(stempleTransferGeldSofortNeuesSpiel(stempleArenaSpreizungNeuesSpiel(stempleIspyGemeinsamNeuesSpiel(stempleIspyRuheNeuesSpiel(stemplePlatzLeistungNeuesSpiel(stempleKapitaenFaktoren(stempleKapitaenVerletztNeuesSpiel(stempleKaufZusage(stempleAuslandBesteFreieNeuesSpiel(stempleAuslandVolleKaderNeuesSpiel(stempleGeldverleiherNeuesSpiel(stempleWortZaehltNeuesSpiel(stempleWachstumsFormelNeuesSpiel(stempleMvsSkalaNeuesSpiel(stempleKiNachwuchsNeuesSpiel(stempleAuslandLeiheNeuesSpiel(stempleLeiheNeuesSpiel(stempleKlubAbmachungenNeuesSpiel(stempleKreditGespraechNeuesSpiel(stempleKlubGespraechNeuesSpiel(stempleKlauselRueckkaufNeuesSpiel(stempleKlubGedaechtnisNeuesSpiel(stempleKiTrainingLageNeuesSpiel(stempleKiDuellNeuesSpiel(stempleKlubPlanRegelNeuesSpiel(stempleKiFensterPlanNeuesSpiel(stempleKiBeobachterNeuesSpiel(stempleVermittlerBieterNeuesSpiel(stempleInteresseStufenNeuesSpiel(stempleKiDraftAlterNeuesSpiel(stempleKiDraftPlanNeuesSpiel(stempleKiGeldNutzenNeuesSpiel(stempleKiVerkaufLeistungNeuesSpiel(stempleMoralLeistungNeuesSpiel(stempleKadergeldOhneBauNeuesSpiel(stempleDraftGehaltSpanneNeuesSpiel(stempleSpannenSaatNeuesSpiel(stempleKiScoutZielNeuesSpiel(stempleSponsorLos(stempleVerlaengertSperre(stempleTeamKernNeuesSpiel(stempleVertragsPunkte(stempleDraftVerhandlung(stempleDraftLaufzeitNeuesSpiel(stempleGehaltAusKasseNeuesSpiel(stempleFruehVerlaengernNeuesSpiel(stempleVertragsMitteNeuesSpiel(stempleBattlefieldBundNeuesSpiel(stempleLieblingZiel(stempleGebaeudeWerteNeuesSpiel(stempleVerhandlungstischNeuesSpiel(stempleLohnWachstumNeuesSpiel(stempleSponsorVertragsformNeuesSpiel(stempleMenschenRegelNeuesSpiel(stempleSaisonKalenderNeuesSpiel(stempleGeldPlanKosten(stempleMarketingAktionenNeuesSpiel(stempleGeldRestNeuesSpiel(stempleVorstandZielPoolNeuesSpiel(stempleAbbauBremse(stempleZinsenNeuesSpiel(stempleManagerKarussellNeuesSpiel(stempleVertragslosWeiterverkaufNeuesSpiel(stempleGemeinsamerMarkt(stempleVerlaengernVorVerkaufNeuesSpiel(stempleErstVerlaengern(stempleAuslandPreisGleich(stempleForderungsGrenze(stempleKaufMitAbfindung(stempleAuslandEntwicklung(stempleGeldLuecken(stempleAlterLaufzeitNeuesSpiel(stempleLeistungsGehaltNeuesSpiel(stempleMarktwertVerletzungNeuesSpiel(gameState))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
                                     ),
                                   ),
                                 ),

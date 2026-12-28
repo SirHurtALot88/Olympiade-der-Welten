@@ -27,6 +27,7 @@ import type { Team } from "@/lib/data/olyDataTypes";
 import {
   DEFAULT_ACTIVE_OWNER_ID,
   FRANKY_OWNER_ID,
+  RAMONA_OWNER_ID,
   canOwnerManageTeam,
   createChrisFrankyTeamControlSetting,
 } from "@/lib/foundation/team-control-settings";
@@ -175,8 +176,10 @@ describe("Frankys Browser kennt seine Teams", () => {
   });
 
   it("resolveRoomParticipantActiveOwnerId ordnet die Sitzrolle korrekt zu (host->Chris-Platzhalter, player->Franky-Platzhalter)", () => {
-    expect(resolveRoomParticipantActiveOwnerId("host")).toBe(DEFAULT_ACTIVE_OWNER_ID);
-    expect(resolveRoomParticipantActiveOwnerId("player")).toBe(FRANKY_OWNER_ID);
-    expect(resolveRoomParticipantActiveOwnerId("spectator")).toBeNull();
+    expect(resolveRoomParticipantActiveOwnerId({ role: "host" })).toBe(DEFAULT_ACTIVE_OWNER_ID);
+    // Ein Gast ohne Feld `ownerId` (Raum von vor dem 27.12.) ist Franky, mit Feld zaehlt sein Platz.
+    expect(resolveRoomParticipantActiveOwnerId({ role: "player" })).toBe(FRANKY_OWNER_ID);
+    expect(resolveRoomParticipantActiveOwnerId({ role: "player", ownerId: RAMONA_OWNER_ID })).toBe(RAMONA_OWNER_ID);
+    expect(resolveRoomParticipantActiveOwnerId({ role: "spectator" })).toBeNull();
   });
 });

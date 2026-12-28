@@ -24,7 +24,7 @@ export type FoundationDisciplineStageHostProps = {
   seasonId?: string | null;
   matchdayId?: string | null;
   // Kanonische „Weiter"-Aktion (identisch zur Arena) — wertet den Spieltag aus.
-  onAdvanceMatchday?: (() => void | Promise<void>) | null;
+  onAdvanceMatchday?: ((optionen?: { ohneWarten?: boolean }) => void | Promise<void>) | null;
   // Bucht die zu Ende gespielte Disziplin (siehe DisciplineStageArenaProps).
   onCommitDiscipline?:
     | ((

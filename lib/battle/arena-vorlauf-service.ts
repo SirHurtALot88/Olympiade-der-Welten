@@ -333,7 +333,12 @@ function ermittleAnwendbarkeit(persistence: PersistenceService, scope: MatchdayR
   if (!isBattleModeSave(save.gameState)) {
     return { applicable: false as const, gameState: save.gameState };
   }
-  const contextResults = loadAllLocalLegacyLineupContexts(scope, persistence);
+  // Welche Disziplinen dran sind, haengt nur am Spieltag: EIN Team reicht, alle zu laden kostete bei jeder Abgabe messbar Zeit (28.12.).
+  let contextResults: ReturnType<typeof loadAllLocalLegacyLineupContexts> = [];
+  for (const team of save.gameState.teams) {
+    contextResults = loadAllLocalLegacyLineupContexts({ ...scope, teamIds: [team.teamId] }, persistence);
+    if (contextResults.some((result) => result.ok)) break;
+  }
   const ermittelt = determineArenaDisciplineContexts(contextResults);
   const { mutatorTraitsByDisciplineId, miniDmPresent, battlefieldPresent } = ermittelt;
   const { arenaDisciplineIds, bahnPodDisciplineIds } = teileBahnPodDisziplinenAb(save.gameState, scope, ermittelt.arenaDisciplineIds);
@@ -1283,6 +1288,25 @@ export type ArenaVorlaufOptions = {
 };
 
 /**
+ * Rechnet ein Vorlauf zuerst im Node-Runner (Chromium nur als Rueckfall)? Gilt fuer den
+ * Hintergrund-Vorlauf und, mit `OLY_ARENA_WARTEND_NODE=1`, den wartenden Vorlauf (Messlaeufe). Wer Runner injiziert
+ * (Tests, Messskripte), behaelt genau seinen Weg. Rueckweg: `OLY_ARENA_VORLAUF_RUNNER=chromium`.
+ */
+function darfNodeZuerst(options: ArenaVorlaufOptions): boolean {
+  return (
+    istHintergrundNodeAktiv() &&
+    !options.runArenaFixturesImpl &&
+    !options.runArenaFixturesOptions &&
+    !options.runMiniDmFfaPodFixturesImpl &&
+    !options.runMiniDmFfaPodFixturesOptions &&
+    !options.runBattlefieldPodFixturesImpl &&
+    !options.runBattlefieldPodFixturesOptions &&
+    !options.runBahnPodFixturesImpl &&
+    !options.runBahnPodFixturesOptions
+  );
+}
+
+/**
  * DETACHED: stoesst den Vorlauf an (falls noetig) und kehrt SOFORT zurueck, ohne auf Chromium zu
  * warten. Fuer den HTTP-Pfad (Plan 2.3/2.4) — der Aufrufer (Lineup-Routen, Arena-Base-Route,
  * Auto-Run im `"hintergrund"`-Modus) pollt danach ueber `readArenaVorlaufRecord()`.
@@ -1351,17 +1375,7 @@ export function kickoffArenaVorlauf(
     bahnPodDisciplineIds: anwendbarkeit.bahnPodDisciplineIds,
     runBahnPodFixturesImpl: options.runBahnPodFixturesImpl,
     runBahnPodFixturesOptions: options.runBahnPodFixturesOptions,
-    // Nur ohne injizierte Runner (Tests, Messskripte): die behalten genau ihren Weg.
-    nodeZuerst:
-      istHintergrundNodeAktiv() &&
-      !options.runArenaFixturesImpl &&
-      !options.runArenaFixturesOptions &&
-      !options.runMiniDmFfaPodFixturesImpl &&
-      !options.runMiniDmFfaPodFixturesOptions &&
-      !options.runBattlefieldPodFixturesImpl &&
-      !options.runBattlefieldPodFixturesOptions &&
-      !options.runBahnPodFixturesImpl &&
-      !options.runBahnPodFixturesOptions,
+    nodeZuerst: darfNodeZuerst(options),
   }).catch((error) => {
     console.error(`[arena-vorlauf] unerwarteter Fehler ausserhalb des try/catch (${scope.saveId}/${scope.matchdayId}):`, error);
   });
@@ -1438,6 +1452,9 @@ export async function stelleArenaVorlaufSicher(
     bahnPodDisciplineIds: anwendbarkeit.bahnPodDisciplineIds,
     runBahnPodFixturesImpl: options.runBahnPodFixturesImpl,
     runBahnPodFixturesOptions: options.runBahnPodFixturesOptions,
+    // Nur auf Wunsch (Messlaeufe): ohne den Schalter bleibt der wartende Vorlauf beim Chromium-Runner.
+    // Mini-DM-Spieltage bleiben auch dann dort: Node und Chromium ordnen dort Pods teils verschieden (28.12.).
+    nodeZuerst: process.env.OLY_ARENA_WARTEND_NODE === "1" && !anwendbarkeit.miniDmPresent && darfNodeZuerst(options),
   });
   return { applicable: true, status: record?.status ?? null, record };
 }

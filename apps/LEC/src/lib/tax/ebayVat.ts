@@ -40,7 +40,17 @@ export async function setEbayVatAuto(prisma: PrismaClient, on: boolean): Promise
 /** Soll-Steuer je eBay-Angebot aus den Losen: Topf-19-Rest > 0 → 19, sonst 0. Nur gelistete Artikel mit eBay-Nummer. */
 export async function sollEbayVat(prisma: PrismaClient): Promise<Map<string, number>> {
   const arts = await prisma.article.findMany({ where: { ebayItemId: { not: null }, ebayEndedAt: null }, select: { ebayItemId: true, stockLots: { where: { topf: "19", rest: { gt: 0 } }, select: { id: true }, take: 1 } } });
-  return new Map(arts.map((a) => [a.ebayItemId as string, a.stockLots.length > 0 ? 19 : 0]));
+  const soll = new Map(arts.map((a) => [a.ebayItemId as string, a.stockLots.length > 0 ? 19 : 0]));
+  // Über „Karten einstellen“ eingestellte Angebote: der vorgemerkte Topf des Entwurfs hat Vorrang (Chris 27.12.: Karten aus der Sammlung 19 %).
+  // 19 % aus dem Entwurf gilt auch dann, wenn das Angebot an einem Artikel ohne Topf-19-Rest hängt (z. B. alter Eintrag mit § 25a-Losen);
+  // „keine“ (§ 25a, z. B. Dreireich-Riss) gilt, solange der Artikel keinen Topf-19-Rest hat.
+  const entw = await prisma.einstellEntwurf.findMany({ where: { status: "gesendet", ebayItemId: { not: null } }, select: { ebayItemId: true, steuersatz: true } });
+  for (const e of entw) {
+    const item = e.ebayItemId as string;
+    if (e.steuersatz !== "keine") soll.set(item, 19);
+    else if (!soll.has(item)) soll.set(item, 0);
+  }
+  return soll;
 }
 
 export interface EbayVatRun {

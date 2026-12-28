@@ -125,6 +125,23 @@ describe("Draft-Ende schließt die Transfers ab", () => {
     expect(areSeasonApronLinesFrozen(danach)).toBe(false);
   }, 180_000);
 
+  it("Preseason Woche 3 zu (ohne Draft, wie ab Saison 2): das Menschen-Team ist abgeschlossen", () => {
+    const s = frischerSave("abschluss-preseason", 1);
+    const [teamId] = s.teamIds;
+    dienst.starteLigaDraft({ persistence, saveId: s.saveId, selbstPickendeTeamIds: [], regeln: REGELN });
+    persistence.saveSingleplayerState(s.saveId, mitKleinemPflichtkader(s.lade(), 1));
+    laufeBisEnde(s.saveId, s.teamIds);
+    const ende = s.lade();
+    const ohneDraft: GameState = {
+      ...ende,
+      seasonState: { ...ende.seasonState, formCards: [], apronLinesSnapshot: undefined, apronLinesSnapshotByLeague: undefined, ligaDraft: { ...ende.seasonState.ligaDraft!, seasonId: "season-0" } },
+    };
+    expect(activeTeamTransfersFinalized(ohneDraft, teamId!)).toBe(false);
+    const danach = abschluss.schliesseTransfersNachPreseasonAb(ohneDraft, s.saveId);
+    expect(activeTeamTransfersFinalized(danach, teamId!)).toBe(true);
+    expect(areSeasonApronLinesFrozen(danach)).toBe(true);
+  }, 180_000);
+
   it("die Gründe im Ablauf sind deutsch, kein Rohcode", () => {
     for (const code of ["transfers_finalize_pending", "transfers_not_finalized", "facility_upgrade_optional", "missing_results", "training_mode_missing:2:Ada, Bo"]) {
       expect(formatGameFlowBlocker(code)).not.toBe(code.replaceAll("_", " "));

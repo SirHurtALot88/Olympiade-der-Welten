@@ -27,12 +27,12 @@ export function brauchtKlubVerhandlung(gameState: GameState | null | undefined, 
   );
 }
 
-function Fenster({ data, gameState, weg, onZu }: { data: PlayerDetailDrawerData; gameState: GameState; weg: AngebotWeg; onZu: () => void }) {
+function Fenster({ data, gameState, weg, onZu, onAnTisch }: { data: PlayerDetailDrawerData; gameState: GameState; weg: AngebotWeg; onZu: () => void; onAnTisch?: () => void }) {
   const modell = useSpielerprofilModell(data);
-  return <VerhandlungsFenster data={data} gameState={gameState} modell={modell} weg={weg} onZu={onZu} />;
+  return <VerhandlungsFenster data={data} gameState={gameState} modell={modell} weg={weg} onZu={onZu} onAnTisch={onAnTisch} />;
 }
 
-export function KlubVerhandlung({ hostProps, playerId, weg, onZu }: { hostProps: ProfilHost; playerId: string; weg: AngebotWeg; onZu: () => void }) {
+export function KlubVerhandlung({ hostProps, playerId, weg, onZu, onAnTisch }: { hostProps: ProfilHost; playerId: string; weg: AngebotWeg; onZu: () => void; onAnTisch?: () => void }) {
   const { gameState, activeSaveId } = hostProps;
   const [data, setData] = useState<PlayerDetailDrawerData | null>(null);
 
@@ -59,5 +59,5 @@ export function KlubVerhandlung({ hostProps, playerId, weg, onZu }: { hostProps:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerId]);
 
-  return data && data.playerId === playerId ? <Fenster data={data} gameState={gameState} weg={weg} onZu={onZu} /> : null;
+  return data && data.playerId === playerId ? <Fenster onAnTisch={onAnTisch} data={data} gameState={gameState} weg={weg} onZu={onZu} /> : null;
 }

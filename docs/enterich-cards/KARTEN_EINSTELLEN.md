@@ -117,6 +117,21 @@ Merkmale: Set Rarity Collection 3 · Nr. RA03-DE266 · Quarter Century Secret Ra
 - Chris stellt über Billbee und eBay ein. Der neue Artikel kommt mit dem nächsten Billbee-Abgleich automatisch in LEC.
 - Neue Karten aus Displays sind dort richtig eingeordnet, es ist nichts weiter zu tun. Die Anzeige bei eBay setzt die LEC-Automatik nachts.
 
+## 6a. Entwürfe und Freigabe in LEC (seit 27.12.2026, ersetzt „Chris stellt manuell ein“)
+
+- Chris legt die Fotos in seinen Dropbox-Ordner. Der Agent liest sie ab und legt je Karte einen **Entwurf** an: `POST /api/einstellen/entwuerfe`
+  (der einzige Schreibweg des Agent-Zugangs) mit `{ entwuerfe: [{ code, seltenheit, name, auflage, zustand, pack, menge, ek?, unsicher: ["seltenheit"], quelle, fotoBase64, fotoMime }] }`,
+  höchstens 20 je Aufruf, Foto vorher auf etwa 1600 Pixel verkleinern (höchstens 4 MB).
+  **Foto immer aufrecht (Chris 28.12.):** Vor dem Hochladen jedes Foto ansehen; steht die Schrift seitlich oder auf dem Kopf, vorher drehen (Pillow `rotate`, nach `exif_transpose`), sodass der Kartenname waagerecht oben steht. Die Originale in Dropbox bleiben unverändert. Bei 3er-Pack-Fotos mit drei Karten untereinander liegen die Karten meist 90° gedreht (nach links drehen). Ein Foto in einem schon offenen Entwurf ersetzt man mit `fotoErsetzen: true` (nur das Foto, Titel, Preis und Seltenheit bleiben); Antwort `foto_ersetzt`. Namen immer deutsch mitschicken (`name`), sonst nimmt LEC den englischen. Titel, Preis, Merkmale und Steuertopf rechnet LEC selbst.
+  **Unsicher erkannte Felder immer in `unsicher` nennen** (Version, Seltenheit, Zustand); sie werden auf der Seite markiert.
+- Chris prüft auf **Sortiment > Karten einstellen**, ändert, lässt bei eBay prüfen (Gebührenanzeige, legt nichts an) und gibt frei. Erst „Ja, einstellen“ legt das Angebot an.
+  Prüfen, Ändern und Einstellen gehen nur mit seiner Anmeldung, nie mit dem Agent-Token. Geändert nach dem Prüfen = neu prüfen.
+- Kategorie, Versand-/Rückgabe-/Zahlungsrichtlinie, Ort, Beschreibung und Zustand kommen aus einem bestehenden aktiven Angebot (Vorlage, `GET /api/einstellen/vorlage`).
+  Shop-Kategorie nach Titel wie `lib/ebay/shopKategorien.ts`. Es wird nie ein bestehendes Angebot verändert und nichts gelöscht (Entwürfe bleiben mit Status).
+- Die Seite zeigt je Entwurf die Cardmarket-Werte mit Link und **alle anderen Versionen derselben Karte** (Seltenheit, V.1/V.2) mit Werten und Link; „Diese nehmen“ stellt Preis, Seltenheit und Titel um (`aktion: "version"`). Magic ist noch nicht dabei (erst Yu-Gi-Oh fertig testen).
+- Gibt es die Karte schon (`schonDa`), warnt die Seite; ein neues Angebot geht nur mit ausdrücklichem „trotzdem“.
+- Technik: `lib/einstellen/entwuerfe.ts`, `lib/ebay/einstellenEbay.ts`, Seite `app/einstellen` (eigener Bereich „Einstellen“ mit Unterreitern Yu-Gi-Oh! und Magic).
+
 ## 7. Verboten
 
 - Kein Abruf von Cardmarket-Seiten am Cloudflare-Schutz vorbei. Die Zahlen kommen aus LEC (öffentlicher Preisführer) oder von Chris' Screenshots.

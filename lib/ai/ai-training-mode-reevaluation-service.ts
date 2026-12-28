@@ -3,6 +3,7 @@ import {
   buildTeamPlayerTrainingLoadPlans,
   type AiTeamTrainingIntensity,
 } from "@/lib/ai/ai-player-training-load-service";
+import { kiTrainingsKlubLageFuer, passePlaeneAnTrainingsLageAn } from "@/lib/ai/ki-training-lage";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { resolveTeamDelegation } from "@/lib/foundation/team-delegation";
 import { buildTeamPlayerTrainingClassPlans } from "@/lib/ai/ai-player-training-class-service";
@@ -107,6 +108,11 @@ export function reevaluateAiTrainingModesForMatchday(input: {
   let delegatedTeamsEvaluated = 0;
   let delegatedPlayersRespected = 0;
 
+  // Lage je Klub einmal vom Stand VOR den Schreibwegen (Regel `kiTrainingLage`; ohne Regel `null`).
+  const klubLagen = new Map(
+    currentSave.gameState.teams.map((team) => [team.teamId, kiTrainingsKlubLageFuer(currentSave.gameState, team.teamId, input.saveId)] as const),
+  );
+
   for (const team of currentSave.gameState.teams) {
     const teamSettings = controlSettingsMap[team.teamId];
     const controlMode = teamSettings?.controlMode ?? "manual";
@@ -130,11 +136,13 @@ export function reevaluateAiTrainingModesForMatchday(input: {
     }
 
     const intensity = resolveTeamBaselineIntensity(currentSave.gameState, team.teamId);
-    const plans = buildTeamPlayerTrainingLoadPlans({
-      gameState: currentSave.gameState,
-      teamId: team.teamId,
-      teamBaselineIntensity: intensity,
-    });
+    const plans = passePlaeneAnTrainingsLageAn(
+      currentSave.gameState,
+      team.teamId,
+      input.saveId,
+      klubLagen.get(team.teamId) ?? null,
+      buildTeamPlayerTrainingLoadPlans({ gameState: currentSave.gameState, teamId: team.teamId, teamBaselineIntensity: intensity }),
+    );
     if (plans.length === 0) continue;
 
     const currentModeById = new Map(

@@ -32,6 +32,28 @@
 - Im Verhandlungsfenster steht „Der Vorstand gibt nicht genug frei, der Wechsel scheitert im Fenster“, auch im Verlauf.
 - Stempel nur für neue Spiele, Rückweg `OLY_KI_DIREKT_AUSLAND=alt`, Notbremse `alt-sofort`. Tests `tests/ki-direkt-ausland.test.ts`, `tests/ki-direkt-ausland-stempel.test.ts`.
 
+## Gemeinsamer Markt zur Saisonmitte (Stempel `gemeinsamerMarkt`, 28.12.)
+
+**Chris, 28.12.:** „Wir hatten doch gesagt, die Regeln gelten für alle, auch im Ausland.“
+
+- **Befund** (Lauf 28.12.): im Winter kaufte unsere KI praktisch nichts im Ausland. Die Auslandsrunde lief bei vollen Kadern (37 von 39 Klubs ab 16) und brachte
+  null Gebote; die Verkäufe ans Ausland (55 Spieler) kamen erst danach, und Geld und Plätze nutzte niemand mehr.
+- **Neu:** zur Saisonmitte rechnet die KI erst **nach** den Verkäufen ans Ausland, Liga und Ausland in einer Rechnung (`fuehreWinterMarktRunde`, `lib/ai/ki-ausland-runde.ts`).
+- **Preis vorher fragen** gilt auch beim Auslandsklub (wie bei uns, `ki-marktrunden.md`), auch in den Kaufrunden im Sommer.
+- Kein Kaufzwang, keine Quote, kein Deckel. Laufende Spiele schalten erst beim Saisonwechsel um; Rückweg `OLY_GEMEINSAMER_MARKT=alt`.
+
+## Gleicher Preis für Ausland und Liga (Stempel `auslandPreisGleich`, 28.12.)
+
+**Chris, 28.12.:** „Wir hatten doch gesagt, die Regeln gelten für alle, auch im Ausland.“
+
+- **Befund:** ein Liga-Klub zahlt für Stammkräfte den Aufschlag der Wichtigkeit (bis zur Obergrenze, `verhandlung.md`). Gegenüber dem Ausland zählte dieser Aufschlag höchstens
+  1,15-fach, und ab Platz 7 nach Marktwert nahm die KI jedes Angebot.
+- **Neu:** für Stammkräfte, Leistungsträger und die besten sechs nach Marktwert verlangt die KI (und ein delegiertes Team) vom Ausland mindestens denselben Preis wie von
+  einem Liga-Klub (`verkaeuferPreis`), nie über die Obergrenze. Der Mindestkader gilt für alle Spieler wie in der Liga.
+- **Unverändert:** auslaufender Vertrag und Kasse im Minus (dann geht er wie bisher), gelistete, freigegebene und überzählige Spieler. Für Stammspieler darf das Ausland seit
+  der Entscheidung vom 28.12. bis zum 1,6-Fachen bieten (`schatten-welt.md`), sonst bleibt sein Höchstgebot. Kein Verkaufsverbot, keine Quote.
+- Laufende Spiele schalten erst beim Saisonwechsel um; Rückweg `OLY_AUSLAND_PREIS_GLEICH=alt`.
+
 ## Noch nicht gebaut
 
 - Einigung mit dem Spieler vor Vertragsende ohne Ablöse (eigener Bau).

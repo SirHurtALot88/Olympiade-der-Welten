@@ -42,7 +42,23 @@ export const WACHSTUMS_FORMEL = {
   tempoStaerke: 5,
   /** Ausserhalb unserer Kader: Training eines Auslandsklubs (Punkte je Saison) und Zufall (Standardabweichung). */
   welt: { training: 7.5, streuung: 2 },
+  /**
+   * Stempel `auslandEntwicklung` (28.12.): Sockel und Training eines Auslandsspielers je Saison, VOR Alter, Potenzial und Wesenszuegen, als Verteilung [Anteil, Punkte]
+   * wie sie im Kader wirklich ankommt (gemessen am 5-Saisons-Lauf, Kaderspieler bis 27: leicht rund 6, mittel 8, hart 9, dazu Gebaeude, Vorlieben und Tagesform).
+   * Jeder Spieler zieht je Saison fest einen Platz in der Verteilung. Ersetzt `welt.training` und den Zufall. Waechter: `tests/ausland-entwicklung-verteilung.test.ts`.
+   */
+  trainingAuslandVerteilung: [[0, 2.5], [0.1, 4.1], [0.3, 5.6], [0.5, 6.9], [0.7, 8.4], [0.9, 11.6], [0.99, 19.3], [1, 22]] as ReadonlyArray<readonly [number, number]>,
 };
+
+/** Sockel und Training eines Auslandsspielers an der Stelle `anteil` (0 bis 1) der Kader-Verteilung, stueckweise linear. */
+export function auslandTraining(anteil: number): number {
+  const t = WACHSTUMS_FORMEL.trainingAuslandVerteilung;
+  const i = t.findIndex(([bis]) => anteil <= bis);
+  if (i <= 0) return (i === 0 ? t[0]! : t.at(-1)!)[1];
+  const [a0, w0] = t[i - 1]!;
+  const [a1, w1] = t[i]!;
+  return w0 + ((w1 - w0) * (anteil - a0)) / (a1 - a0);
+}
 
 /** Altersfaktor, stueckweise linear, mal Lerntempo. */
 export function alterFaktor(alter: number, verlauf: string = "regel", entwicklung: string = "normal"): number {

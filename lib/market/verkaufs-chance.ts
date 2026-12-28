@@ -65,6 +65,11 @@ export function verkaufsAbschnitt(gameState: GameState): { nummer: 0 | 1; gebuch
   return { nummer: 1, gebucht: gebucht - mitte, laenge: Math.max(1, gesamt - mitte) };
 }
 
+/** In welchem Abschnitt ein Spieltag (Zahl der gebuchten Spieltage) liegt. */
+export function abschnittVonSpieltag(gameState: GameState, gebucht: number): 0 | 1 {
+  return gebucht <= (mittelSpieltagNummer(gameState) ?? gameState.season.matchdayIds?.length ?? 0) ? 0 : 1;
+}
+
 /** Streuwert in [0, 1) aus einem Text (FNV-1a mit Nachmischen). Eigene kleine Fassung, damit dieses Modul auch im Browser leicht bleibt. */
 function streuwert(text: string): number {
   let h = 2166136261;

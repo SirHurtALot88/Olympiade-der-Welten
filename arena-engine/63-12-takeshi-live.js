@@ -27,12 +27,14 @@
       const a=tkLiveAttr.get(u)||l.werte, mittel=TK_POOL_WERTE.reduce((s,k)=>s+(+a[k]||0),0)/TK_POOL_WERTE.length, W0=TK_LIVE_WERTE;
       const p=kontaktSpielerMap.get(u), basis=p.d[bahnDisc]!=null?p.d[bahnDisc]:gewichtet(p.a,BASIS_JE_DISC[bahnDisc]||{});
       for(const k of TK_POOL_WERTE)l.werte[k]=W0.anker+(basis-W0.anker)*W0.spreizung+(u.eig-basis)+((+a[k]||0)-mittel)*W0.form;
+      l.eig=u.eig; l.roh=p;
       eingabe.push(l);
     }
-    const erg=tkPoolRennen({laeufer:eingabe,teams,k:Math.max(...teams.map(t=>zahl[t])),saat,sozial:sozAn()});
+    const rechnen=(begegnung)=>tkPoolRennen({laeufer:eingabe,teams,k:Math.max(...teams.map(t=>zahl[t])),saat,sozial:sozAn(),begegnung});
+    const erg=dsAn()?tkDsRennen(saat,rechnen):rechnen();   // Stoeren und Streit (63-13)
     if(!erg.ok){ console.warn("Takeshi-Rechnung: "+(erg.probleme||[]).join("; ")); return; }
     const ids=Object.keys(erg.laeufer), reihe=ids.slice().sort((a,b)=>erg.laeufer[a].zielzeit-erg.laeufer[b].zielzeit);
-    const eigen={}; for(const id of ids){ const l=erg.laeufer[id]; eigen[id]=l.zielzeit-l.stationen.reduce((s,x)=>s+x.wartet+x.hilfe,0); }
+    const eigen={}; for(const id of ids){ const l=erg.laeufer[id]; eigen[id]=l.zielzeit-l.stationen.reduce((s,x)=>s+x.wartet+x.hilfe,0)-(l.dsGut||0); }
     const nachEigen=ids.slice().sort((a,b)=>eigen[a]-eigen[b]), med=eigen[nachEigen[Math.floor((nachEigen.length-1)/2)]], punkte={}, P=TK_LIVE_PUNKTE;
     reihe.forEach((id,i)=>{ punkte[id]={tempo:P.basis*Math.pow(med/eigen[id],P.potenz),bonus:(reihe.length-i)*P.bonus,platz:i+1}; });
     const welle={}; erg.wellen.forEach((w,i)=>{ welle[w.id]={start:w.start,nr:i}; });
@@ -41,10 +43,11 @@
   }
   // Sozial-Baustein: Helfen, Schubsen, Seil kappen des eben gerechneten Rennens fuer die Beziehungen (Namen, Abstand in Metern); leer ohne Stempel sozialBaustein.
   function tkLiveBegegnungen(){
-    if(!tkLive||!sozAn())return [];
+    const frust=dsNachlese();   // Frust im eigenen Team (20-09): ohne die Regel leer
+    if(!tkLive||!sozAn())return frust;
     const L=tkLive.erg.laeufer, aus=[];
     for(const e of tkLive.erg.ereignisse){ const t=TK_SOZIAL_ART[e.art], a=L[e.akteur], b=L[e.ziel]; if(t&&a&&b)aus.push({art:t.art,a:a.name,b:b.name,abstandM:e.abstand_m}); }
-    return sozNachlese(aus);
+    return sozNachlese(aus).concat(frust);
   }
   // Strecke eines Laeufers 0..1 zu seiner Wellenzeit: die Stationen liegen an ihren Kursmarken (TK_KURS_STANDARD), dazwischen linear.
   function tkLivePos(l,t){
@@ -149,5 +152,6 @@
       pruefung:opt&&opt.pruefen?erg.wellen.map((w,i)=>{ tkiKursWaehlen("kurz"); return tkrPlanAuszug(tkLivePlan(i).plan); }):undefined,
       wellen:erg.wellen.map(w=>({start:w.start,dauer:w.dauer,laeufer:w.laeufer.map(nm)})),
       ereignisse:[].concat(...erg.wellen.map(w=>w.ereignisse.map(e=>({t:+(w.start+e.t).toFixed(2),art:e.art,akteur:nm(e.akteur),ziel:e.ziel?nm(e.ziel):null})))).sort((a,b)=>a.t-b.t),
+      szenen:[].concat(...erg.wellen.map(w=>(w.szenen||[]).map(z=>({typ:z.typ,welle:w.id,t:+(w.start+z.tS).toFixed(2),D:z.D,zeilen:z.zeilen.map(q=>q.text)})))),
       stand:LAEUFER.map(u=>({n:u.n,seite:u.seite,pos:+u.pos.toFixed(3),fertig:u.fertig,punkte:+tkLivePunkte(u).toFixed(2)}))};
   } }; }

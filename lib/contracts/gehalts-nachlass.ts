@@ -92,7 +92,7 @@ export function gehaltsNachlass(e: GehaltsNachlassEingabe): GehaltsNachlass {
   const gier = Math.min(1, ...traits.map((t) => GEHALTS_NACHLASS.GIER[t] ?? 1));
   if (gier < 1 && anteil > 0) {
     anteil *= gier;
-    gruende.push({ key: "gier", text: traits.includes("mercenary") ? "Söldner: gibt kaum nach" : "denkt an sein Konto: gibt weniger nach" });
+    gruende.push({ key: "gier", text: traits.includes("mercenary") ? "Söldner: gibt nur wenig nach" : "denkt an sein Konto: gibt weniger nach" });
   } else if (traits.includes("loyal") && anteil > 0) {
     anteil *= GEHALTS_NACHLASS.TREUE;
     gruende.push({ key: "treue", text: e.verlaengerung ? "hängt an eurem Klub" : "ist treu, wenn das Umfeld passt" });

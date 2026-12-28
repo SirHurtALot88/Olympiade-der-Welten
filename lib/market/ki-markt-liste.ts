@@ -7,6 +7,7 @@
  */
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { abgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import { vertragsMitteAktivFuer } from "@/lib/resolve/vertrags-mitte";
 import { verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
@@ -83,8 +84,10 @@ export type ListenKlub = {
   ueblichesGehaltJeMw: number;
   /** Eine der restlichen Disziplinen ist zu duenn besetzt: der Klub braucht Geld fuer Verstaerkung. */
   luecke: boolean;
-  /** Der Klub verhandelt gerade um einen Zugang. */
+  /** Der Klub verhandelt gerade um einen Zugang (oder sein Plan muss dafür erst verkaufen). */
   wunschspielerImBlick: boolean;
+  /** KLUB_PLAN (K2): wen der Plan abgeben will (Spieler-Kennungen). */
+  planAbgeben?: ReadonlySet<string>;
 };
 
 export type ListenWunsch = { activePlayerId: string; playerId: string; grund: TransferlisteGrund; drang: number; preisAnteil: number | null };
@@ -124,6 +127,9 @@ export function listenWuensche(klub: ListenKlub): ListenWunsch[] {
   const verkaeuflich = rand.filter((s) => !s.unverkaeuflich);
   if (lage === "geldnot") verkaeuflich.slice(0, 2).forEach((s) => merke(s, "geld", 0.8));
   else if (lage === "knapp") verkaeuflich.slice(0, 1).forEach((s) => merke(s, "geld", klub.luecke ? 0.65 : 0.45));
+
+  // KLUB_PLAN (K2): wen der Plan abgeben will, bietet er an (ob er es wirklich tut, entscheidet wie immer die Verkaufslust).
+  for (const s of klub.spieler) if (klub.planAbgeben?.has(s.playerId)) merke(s, "ersatz", 0.55);
 
   // Wunschspieler im Blick und kein Platz frei: der schwaechste macht Platz.
   if (klub.wunschspielerImBlick && zuViele === 0 && klub.spieler.length >= klub.wunschKader && schwaechsteZuerst[0]) merke(schwaechsteZuerst[0], "ersatz", 0.55);
@@ -191,13 +197,15 @@ function unsereWuensche(gameState: GameState, spielerJeId: ReadonlyMap<string, P
   const umZugang = new Set((gameState.seasonState.angebote ?? []).filter((a) => a.seasonId === gameState.season.id && (a.status === "offen" || a.status === "angenommen")).map((a) => a.kaeuferTeamId));
   return teams.flatMap((team) => {
     const entwicklung = nachwuchsSchutzIds(gameState, team.teamId); // Entwicklungsplaetze und, mit Regel `kiNachwuchs`, die Talente
+    const plan = klubPlanVon(gameState, team.teamId);
     const klub: ListenKlub = {
       kasse: team.cash ?? 0,
       wunschKader: resolvePlannerRosterTargets(gameState, team.teamId).playerOpt,
       lust: gmVerkaufslust(gameState, team.teamId),
       ueblichesGehaltJeMw: ueblich,
       luecke: luecke(team.teamId),
-      wunschspielerImBlick: umZugang.has(team.teamId),
+      wunschspielerImBlick: umZugang.has(team.teamId) || (plan?.wuensche.some((w) => w.weg === "erst_verkaufen") ?? false),
+      planAbgeben: new Set(plan?.kader.filter((z) => z.urteil === "abgeben").map((z) => z.playerId) ?? []),
       spieler: gameState.rosters.filter((r) => r.teamId === team.teamId && spielerJeId.has(r.playerId)).map((r) => ({
         activePlayerId: r.id,
         playerId: r.playerId,
@@ -229,7 +237,7 @@ function auslandsWuensche(gameState: GameState, spielerJeId: ReadonlyMap<string,
   const welt = gameState.schattenWelt;
   if (!welt || !auslandDirektkaufMoeglich(gameState)) return [];
   const saison = parseSeasonNumber(gameState.season.id);
-  const vertraege = welt.teams.flatMap((klub) => klub.spieler);
+  const vertraege = welt.teams.flatMap((klub) => klub.spieler.filter((v) => !v.lh));
   const mwVon = new Map(vertraege.map((v) => [v.p, marktwertFuer(gameState, spielerJeId.get(v.p))]));
   const punkte = new Map<string, number>();
   for (const v of vertraege) {
@@ -247,7 +255,7 @@ function auslandsWuensche(gameState: GameState, spielerJeId: ReadonlyMap<string,
       ueblichesGehaltJeMw: ueblich,
       luecke: false,
       wunschspielerImBlick: false,
-      spieler: klub.spieler.filter((v) => spielerJeId.has(v.p)).map((v) => ({
+      spieler: klub.spieler.filter((v) => !v.lh && spielerJeId.has(v.p)).map((v) => ({
         activePlayerId: `ausland:${klub.id}:${v.p}`,
         playerId: v.p,
         mw: mwVon.get(v.p) ?? 0,

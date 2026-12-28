@@ -7,6 +7,7 @@
  * geschrieben (ein Schreibvorgang kostet rund 0,4 s).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { gebuendelteAtempause } from "@/lib/persistence/gesammelt-speichern";
 import { flushLocalTransfermarktRunContext, type LocalTransfermarktRunContext } from "@/lib/market/transfermarkt-local-service";
 
 /** So lange bleibt der Server frei: genug für die mehrstufige Bearbeitung einer Anfrage, zusammen nur wenige Sekunden je Runde. */
@@ -16,7 +17,7 @@ export const KI_ATEMPAUSE_MS = 40;
 export const KI_HAEPPCHEN_MS = 350;
 
 /** Kurz die Kontrolle abgeben, damit wartende Anfragen drankommen. Nur dort, wo nichts Ungespeichertes im Speicher liegt. */
-export const kiLuftHolen = () => new Promise((resolve) => setTimeout(resolve, KI_ATEMPAUSE_MS));
+export const kiLuftHolen = () => gebuendelteAtempause(() => new Promise((resolve) => setTimeout(resolve, KI_ATEMPAUSE_MS)));
 
 export async function kiAtempause(context: LocalTransfermarktRunContext, vorDemSpeichern?: (gameState: GameState) => GameState) {
   if (context.deferredWrites > 0) {

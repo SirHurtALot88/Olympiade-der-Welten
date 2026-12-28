@@ -119,6 +119,14 @@ export function MeinKaderListe({
           <span className="stumm" title={maxHinweis} data-testid="mein-kader-max">· Pflicht {pflicht}{wunsch != null ? ` · Wunsch ${wunsch}` : ""} · max. {maxGesamt}</span>
         </b>
       </div>
+      {entwicklungsPlaetze > 0 ? (
+        <div className="gz2" title={maxHinweis} data-testid="mein-kader-plaetze">
+          <span>Plätze</span>
+          <b className="t">
+            <span className="stumm">{Math.min(kader, max)} von {max} Stamm · {Math.min(entwicklungsPlaetze, Math.max(0, kader - max))} von {entwicklungsPlaetze} Entwicklung (bis 23)</span>
+          </b>
+        </div>
+      ) : null}
     </>
   );
 }

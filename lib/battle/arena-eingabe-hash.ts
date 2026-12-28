@@ -18,6 +18,12 @@ import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
 import { basketballReboundAktivFuer } from "@/lib/resolve/basketball-rebound";
+import { ispyRuheAktivFuer } from "@/lib/resolve/ispy-ruhe";
+import { dirtySportUmschlag } from "@/lib/resolve/dirty-sport";
+import { streitZeitUmschlag } from "@/lib/resolve/streit-zeit";
+import { wettessenKoennenUmschlag } from "@/lib/resolve/wettessen-koennen";
+import { wettessenGerichteUmschlag } from "@/lib/resolve/wettessen-gerichte";
+import { ispyGemeinsamAktivFuer } from "@/lib/resolve/ispy-gemeinsam";
 import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
 import { spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
@@ -28,6 +34,7 @@ import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstell
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
 import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
@@ -219,6 +226,14 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "tdm" && tdmRollenAufstellungAktivFuer(input.gameState, input.matchdayId) ? { tdmRollen: "an" } : {}),
       // BASKETBALL REBOUND "KRAFT" (19.12., lib/resolve/basketball-rebound.ts): nur fuer Basketball und nur unter "neu" -- ein Vorlauf mit der reinen Zweitchance behaelt seinen Hash.
       ...(input.disciplineId === "basketball" && basketballReboundAktivFuer(input.gameState, input.matchdayId) ? { basketballRebound: "kraft" } : {}),
+      // ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): nur fuer I-Spy und nur unter "neu" -- ein Vorlauf der alten Schatzsuche behaelt seinen Hash.
+      ...(input.disciplineId === "i-spy" && ispyRuheAktivFuer(input.gameState, input.matchdayId) ? { ispyRuhe: "ruhig" } : {}),
+      // DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): nur angeschlossene Disziplinen neuer Spiele; sonst bleibt der Hash.
+      ...dirtySportUmschlag(input.gameState, input.disciplineId, input.matchdayId),
+      ...streitZeitUmschlag(input.gameState, input.disciplineId, input.matchdayId),
+      ...wettessenGerichteUmschlag(input.gameState, input.disciplineId, input.matchdayId),
+      ...wettessenKoennenUmschlag(input.gameState, input.disciplineId, input.matchdayId),
+      ...(input.disciplineId === "i-spy" && ispyGemeinsamAktivFuer(input.gameState, input.matchdayId) ? { ispyGemeinsam: "an" } : {}),
       // FECHTEN PLANKE (15.12., lib/resolve/fechten-planke.ts): nur fuer Fechten und nur unter "neu" -- ein Vorlauf der Treffer-Treppe behaelt seinen Hash.
       ...(input.disciplineId === "fechten" && fechtenPlankeAktivFuer(input.gameState, input.matchdayId) ? { fechtenPlanke: "planke" } : {}),
       // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): nur fuer das Zeitfahren; jede andere Disziplin behaelt ihren Hash.
@@ -327,6 +342,7 @@ export function berechneMiniDmFfaEingabeHash(input: {
         // KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): nur unter dem Stempel (ohne bleibt der Hash wie vorher).
         ...sozialBausteinUmschlag(input.gameState, "mini-dm", input.matchdayId),
         ...kampfRollenUmschlag(input.gameState, input.matchdayId),
+        ...minidmFallenUmschlag(input.gameState, input.matchdayId),
       }),
     )
     .digest("hex");

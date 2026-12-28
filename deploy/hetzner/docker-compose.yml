@@ -102,6 +102,10 @@ services:
       # festen +1/+2-Verschiebung) wechselt automatisch zwischen MEZ/MESZ, so
       # dass Server-Timestamps und Save-Namen in deutscher Ortszeit landen.
       TZ: Europe/Berlin
+      # JSON-Export aller Spielstaende im Server: aus (28.12.). Er lief alle 3 Minuten, lud jeden Spielstand, packte ihn (Server stand
+      # dabei still) und schrieb in den Container-Ordner, den niemand liest; der Push aus dem Container kann nicht gelingen. Gesichert wird
+      # ueber push-live-save.sh (und backup-dropbox.sh, sobald eingerichtet). Wieder an: OLY_AUTO_EXPORT_SAVES=1 in deploy/hetzner/.env.
+      OLY_AUTO_EXPORT_SAVES: ${OLY_AUTO_EXPORT_SAVES:-0}
       OLY_APP_SQLITE_PATH: /app/data/persistence/oly-app.sqlite
       # Player/team images (macOS Dropbox paths) are served from a host folder
       # mounted read-only below. Upload the Dropbox subtree to /opt/oly-media on
@@ -114,6 +118,7 @@ services:
       OLY_API_GZIP: ${OLY_API_GZIP:-}
       OLY_BLOB_ABLAGE: ${OLY_BLOB_ABLAGE:-}
       OLY_RUECKBLICK_KOMPAKT: ${OLY_RUECKBLICK_KOMPAKT:-}
+      OLY_SPIELSTAND_SCHLANK: ${OLY_SPIELSTAND_SCHLANK:-}
       OLY_AUTH_SECRET: ${OLY_AUTH_SECRET:-}
       OLY_USER_CHRIS_PASSWORD: ${OLY_USER_CHRIS_PASSWORD:-}
       OLY_USER_FRANKY_PASSWORD: ${OLY_USER_FRANKY_PASSWORD:-}
@@ -157,6 +162,8 @@ services:
       OLY_WECHSEL_HEAP_MB: ${OLY_WECHSEL_HEAP_MB:-}
       OLY_WECHSEL_MIN_FREI_MB: ${OLY_WECHSEL_MIN_FREI_MB:-}
       OLY_ABSCHLUSS_NEBENLAUF: ${OLY_ABSCHLUSS_NEBENLAUF:-}
+      OLY_MARKT_VORRAT: ${OLY_MARKT_VORRAT:-}
+      OLY_MARKT_VORRAT_MIN_FREI_MB: ${OLY_MARKT_VORRAT_MIN_FREI_MB:-}
       OLY_ABSCHLUSS_VORRECHNEN: ${OLY_ABSCHLUSS_VORRECHNEN:-}
       OLY_ABSCHLUSS_VORAUS: ${OLY_ABSCHLUSS_VORAUS:-}
       OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB: ${OLY_ABSCHLUSS_NEBENLAUF_MIN_FREI_MB:-}
@@ -167,8 +174,15 @@ services:
       OLY_ABSCHLUSS_AUFSTELLUNGEN: ${OLY_ABSCHLUSS_AUFSTELLUNGEN:-}
       # Spieltag bündeln (24.12.): Aufstellung abgeben und Quick-Sim speichern nur noch einmal; "aus" = jeder Schritt einzeln wie vorher.
       OLY_SPIELTAG_BUENDELN: ${OLY_SPIELTAG_BUENDELN:-}
+      OLY_NACHLADEN_BEREICHE: ${OLY_NACHLADEN_BEREICHE:-}
+      OLY_ABGABE_NACHLAUF: ${OLY_ABGABE_NACHLAUF:-}
       # KI-Kauffenster nach "Neue Saison starten" im Nebenlauf (23.12.): leer = an; "aus" = alter Weg im Server-Prozess. Unter MIN_FREI_MB (Standard 1300) gilt er von selbst.
       OLY_SAISONSTART_NEBENLAUF: ${OLY_SAISONSTART_NEBENLAUF:-}
+      # KI-Einkaufsrunde zur Saisonmitte schreibt nur an ihren Atempausen (28.12., lib/persistence/gesammelt-speichern.ts): leer = an; "aus" = nach jeder Buchung.
+      OLY_MITTELRUNDE_BUENDELN: ${OLY_MITTELRUNDE_BUENDELN:-}
+      # Ende einer Kalenderwoche (Winterpause, Postseason 1-2) im Nebenlauf (27.12.): leer = an; "aus" = im Server-Prozess. Unter MIN_FREI_MB (Standard 1300) gilt das von selbst.
+      OLY_WOCHEN_NEBENLAUF: ${OLY_WOCHEN_NEBENLAUF:-}
+      OLY_WOCHEN_NEBENLAUF_MIN_FREI_MB: ${OLY_WOCHEN_NEBENLAUF_MIN_FREI_MB:-}
       # Teil-Speichern (24.12., lib/foundation/teil-speichern.ts): leer = Merken und kleine Klicks schicken nur ihre Aenderung; "aus" = ganzer Spielstand wie frueher.
       OLY_TEIL_SPEICHERN: ${OLY_TEIL_SPEICHERN:-}
       # Spielstand-Schutz (24.12., lib/persistence/spielstand-schutz.ts): leer = "beobachten" (nur protokollieren); "scharf" = veraltete Staende abweisen; "aus" = wie vorher.
@@ -272,6 +286,7 @@ services:
       OLY_MEDAILLEN: ${OLY_MEDAILLEN:-}
       # Kapitaen in der Arena (28.11., docs/design/kapitaen-arena-28-11.md): leer = an (neue Saisons), "aus" = Rueckweg, "aus-sofort" = Notbremse. Nur Server.
       OLY_KAPITAEN_ARENA: ${OLY_KAPITAEN_ARENA:-}
+      OLY_KAPITAEN_FAKTOREN: ${OLY_KAPITAEN_FAKTOREN:-}
       # Saisonende-Feier und Erinnerungsfotos (29.11., docs/design/saisonende-feier-bau-29-11.md): leer = an (neue Saisons), "aus" = Rueckweg, "aus-sofort" = Notbremse. Nur Server.
       OLY_FEIER: ${OLY_FEIER:-}
       # Tutorial (13.12., docs/design/tutorial-konzept-07-12.md): reine Anzeige, keine Spielregel, kein Stempel. leer = an, "aus" = Notbremse (das Overlay und das Fragezeichen werden nicht geladen). Nur Server.
@@ -669,6 +684,8 @@ services:
       OLY_TRAINING_HAERTE: ${OLY_TRAINING_HAERTE:-}
       # Wachstum = (Training + Leistung) x Alter x Potenzial, nur neue Spiele; Rueckweg alt (docs/regeln/wachstums-formel.md).
       OLY_WACHSTUMS_FORMEL: ${OLY_WACHSTUMS_FORMEL:-}
+      # Das Wort zaehlt (28.12., Rollen und Versprechen); "alt" = wie bisher.
+      OLY_WORT_ZAEHLT: ${OLY_WORT_ZAEHLT:-}
       # ki-ohne-tausch (lib/resolve/ki-ohne-tausch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_TAUSCH: ${OLY_KI_TAUSCH:-}
       # wechsel-gehalt (lib/resolve/wechsel-gehalt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -685,6 +702,8 @@ services:
       OLY_SCOUT_KRAFT: ${OLY_SCOUT_KRAFT:-}
       # vertrauen-aktuell (lib/resolve/vertrauen-aktuell.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERTRAUEN_AKTUELL: ${OLY_VERTRAUEN_AKTUELL:-}
+      # vertrauen-merker (lib/board/vertrauen-merker.ts): nur Tempo. Leer = an, "aus" = bei jedem Speichern rechnen, "pruefen" = beides und Abweichung melden.
+      OLY_VERTRAUEN_MERKEN: ${OLY_VERTRAUEN_MERKEN:-}
       # kaeufer-einstieg: nur neue Spiele; "alt" = Rueckweg, "alt-sofort" = Notbremse.
       OLY_KAEUFER_EINSTIEG: ${OLY_KAEUFER_EINSTIEG:-}
       # normal-preis (lib/resolve/normal-preis.ts): nur neue Spiele; "alt" = Rueckweg, "alt-sofort" = Notbremse.
@@ -726,6 +745,10 @@ services:
       OLY_START_ZIELE: ${OLY_START_ZIELE:-}
       # ki-geld-nutzen (lib/resolve/ki-geld-nutzen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_GELD: ${OLY_KI_GELD:-}
+      # KLUB_PLAN (27.12.): ein Plan je KI-Klub, nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
+      OLY_KLUB_PLAN: ${OLY_KLUB_PLAN:-}
+      OLY_KI_DRAFT_PLAN: ${OLY_KI_DRAFT_PLAN:-}
+      OLY_KI_DRAFT_ALTER: ${OLY_KI_DRAFT_ALTER:-}
       # transfer-geld-sofort (lib/resolve/transfer-geld-sofort.ts, nur neue Spiele): leer = Geld fliesst mit der Bestaetigung, "alt" = Rueckweg (erst im Fenster), "alt-sofort" = Notbremse.
       OLY_TRANSFER_GELD_SOFORT: ${OLY_TRANSFER_GELD_SOFORT:-}
       # ausland-volle-kader (lib/resolve/ausland-volle-kader.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -799,6 +822,8 @@ services:
       OLY_DRAFT_RUECKLAGE_FEST: ${OLY_DRAFT_RUECKLAGE_FEST:-}
       # gehalts-nachlass (lib/resolve/gehalts-nachlass.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_GEHALTS_NACHLASS: ${OLY_GEHALTS_NACHLASS:-}
+      OLY_LEISTUNGS_GEHALT: ${OLY_LEISTUNGS_GEHALT:-}
+      OLY_ALTER_LAUFZEIT: ${OLY_ALTER_LAUFZEIT:-}
       # verhandlungstisch (lib/resolve/verhandlungstisch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERHANDLUNGSTISCH: ${OLY_VERHANDLUNGSTISCH:-}
       # geld-rest (lib/resolve/geld-rest.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -829,6 +854,81 @@ services:
       OLY_MENSCHEN: ${OLY_MENSCHEN:-}
       # Spur Menschen: einzelne Teile abschalten, z. B. "derby,kabine" (lib/resolve/menschen-regel.ts).
       OLY_MENSCHEN_AUS: ${OLY_MENSCHEN_AUS:-}
+      # Spur Menschen: "aus" = beim Saisonwechsel kommt kein neuer Teil in laufende Spiele.
+      OLY_MENSCHEN_NACHRUESTEN: ${OLY_MENSCHEN_NACHRUESTEN:-}
+      # ispy-ruhe (lib/resolve/ispy-ruhe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ISPY_RUHE: ${OLY_ISPY_RUHE:-}
+      # dirty-sport (lib/resolve/dirty-sport.ts): leer = neue Spiele bekommen die Regel, "alt" = Rueckweg, "alt-sofort" = Notbremse.
+      OLY_DIRTY_SPORT: ${OLY_DIRTY_SPORT:-}
+      OLY_AUSWEICHEN: ${OLY_AUSWEICHEN:-}
+      # ispy-gemeinsam (lib/resolve/ispy-gemeinsam.ts): leer = an fuer neue Spiele, "alt" = Rueckweg.
+      OLY_ISPY_GEMEINSAM: ${OLY_ISPY_GEMEINSAM:-}
+      # INTERESSE_STUFEN (27.12.): vier Interesse-Stufen und ihr Preis, nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
+      OLY_INTERESSE_STUFEN: ${OLY_INTERESSE_STUFEN:-}
+      # manager-karussell (lib/resolve/manager-karussell.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_MANAGER_KARUSSELL: ${OLY_MANAGER_KARUSSELL:-}
+      # Zinsen je Spieltag (lib/resolve/zinsen.ts, nur neue Spiele): leer = an, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ZINSEN: ${OLY_ZINSEN:-}
+      # ki-duell (lib/resolve/ki-duell.ts, nur neue Spiele): leer = KI stellt passend zum Gegner auf, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_KI_DUELL: ${OLY_KI_DUELL:-}
+      # angebots-tisch (lib/resolve/angebots-tisch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ANGEBOTS_TISCH: ${OLY_ANGEBOTS_TISCH:-}
+      # sommer-geld (lib/resolve/sommer-geld.ts): leer = neue Regel bei neuen Spielen, "alt" = Rueckweg, "alt-sofort" = Notbremse.
+      OLY_SOMMER_GELD: ${OLY_SOMMER_GELD:-}
+      # klub-gedaechtnis (lib/resolve/klub-gedaechtnis.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KLUB_GEDAECHTNIS: ${OLY_KLUB_GEDAECHTNIS:-}
+      # VERMITTLER_BIETER (27.12.): der Vermittler verkauft an echte Klubs, die sich überbieten, mit Mindestpreis; nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
+      OLY_VERMITTLER_BIETER: ${OLY_VERMITTLER_BIETER:-}
+      # klub-gespraech (lib/resolve/klub-gespraech.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KLUB_GESPRAECH: ${OLY_KLUB_GESPRAECH:-}
+      # klausel-rueckkauf (lib/resolve/klausel-rueckkauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KLAUSEL_RUECKKAUF: ${OLY_KLAUSEL_RUECKKAUF:-}
+      # leihe (lib/resolve/leihe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_LEIHE: ${OLY_LEIHE:-}
+      # zu-haben (lib/resolve/zu-haben.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ZU_HABEN: ${OLY_ZU_HABEN:-}
+      # vorstand-ziel-pool (lib/resolve/vorstand-ziel-pool.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VORSTAND_ZIEL_POOL: ${OLY_VORSTAND_ZIEL_POOL:-}
+      # ki-beobachter (lib/resolve/ki-beobachter.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_BEOBACHTER: ${OLY_KI_BEOBACHTER:-}
+      # ki-fenster-plan (lib/resolve/ki-fenster-plan.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_FENSTER_PLAN: ${OLY_KI_FENSTER_PLAN:-}
+      # vertragslos-weiterverkauf (lib/resolve/vertragslos-weiterverkauf.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VERTRAGSLOS_WEITERVERKAUF: ${OLY_VERTRAGSLOS_WEITERVERKAUF:-}
+      # ki-training-lage (lib/resolve/ki-training-lage.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_TRAINING_LAGE: ${OLY_KI_TRAINING_LAGE:-}
+      # kredit-gespraech (lib/resolve/kredit-gespraech.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KREDIT_GESPRAECH: ${OLY_KREDIT_GESPRAECH:-}
+      # klub-abmachungen (lib/resolve/klub-abmachungen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KLUB_ABMACHUNGEN: ${OLY_KLUB_ABMACHUNGEN:-}
+      # ausland-leihe (lib/resolve/ausland-leihe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLAND_LEIHE: ${OLY_AUSLAND_LEIHE:-}
+      # wettessen-gerichte (lib/resolve/wettessen-gerichte.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_WETTESSEN_GERICHTE: ${OLY_WETTESSEN_GERICHTE:-}
+      # minidm-fallen (lib/resolve/minidm-fallen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_MINIDM_FALLEN: ${OLY_MINIDM_FALLEN:-}
+      # streit-zeit (lib/resolve/streit-zeit.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_STREIT_ZEIT: ${OLY_STREIT_ZEIT:-}
+      # wettessen-koennen (lib/resolve/wettessen-koennen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_WETTESSEN_KOENNEN: ${OLY_WETTESSEN_KOENNEN:-}
+      # forderungs-grenze (lib/resolve/forderungs-grenze.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_FORDERUNGS_GRENZE: ${OLY_FORDERUNGS_GRENZE:-}
+      # geld-luecken (lib/resolve/geld-luecken.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten Saisonwechsel.
+      OLY_GELD_LUECKEN: ${OLY_GELD_LUECKEN:-}
+      # kauf-mit-abfindung (lib/resolve/kauf-mit-abfindung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten Saisonwechsel.
+      OLY_KAUF_MIT_ABFINDUNG: ${OLY_KAUF_MIT_ABFINDUNG:-}
+      # gemeinsamer-markt (lib/resolve/gemeinsamer-markt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_GEMEINSAMER_MARKT: ${OLY_GEMEINSAMER_MARKT:-}
+      # ausland-preis-gleich (lib/resolve/ausland-preis-gleich.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLAND_PREIS_GLEICH: ${OLY_AUSLAND_PREIS_GLEICH:-}
+      # ausland-entwicklung (lib/resolve/ausland-entwicklung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLAND_ENTWICKLUNG: ${OLY_AUSLAND_ENTWICKLUNG:-}
+      # erst-verlaengern (lib/resolve/erst-verlaengern.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ERST_VERLAENGERN: ${OLY_ERST_VERLAENGERN:-}
+      # marktwert-verletzung (lib/resolve/marktwert-verletzung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_MARKTWERT_VERLETZUNG: ${OLY_MARKTWERT_VERLETZUNG:-}
+      # verlaengern-vor-verkauf (lib/resolve/verlaengern-vor-verkauf.ts): leer = neue Spiele fragen vor dem Auslandsverkauf erst nach Verlaengerung, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VERLAENGERN_VOR_VERKAUF: ${OLY_VERLAENGERN_VOR_VERKAUF:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
@@ -885,6 +985,11 @@ services:
       BILLBEE_API_KEY: ${BILLBEE_API_KEY:-}
       BILLBEE_USER: ${BILLBEE_USER:-}
       BILLBEE_PASSWORD: ${BILLBEE_PASSWORD:-}
+      # Game Ranking (28.12.2026): Steam-Web-API-Schluessel fuer die Bibliothek (steht schon in .env). Ohne ihn verlangt Steam fuer die Spieleliste eine Anmeldung.
+      STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
+      # Game Ranking, Reiter „Filme“ (optional, kostenlose Schlüssel): TMDB = Streaming in Deutschland, OMDb = Rotten Tomatoes.
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      OMDB_API_KEY: ${OMDB_API_KEY:-}
     volumes:
       - lec-data:/app/data
     expose:

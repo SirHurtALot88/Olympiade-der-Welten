@@ -63,7 +63,7 @@ export function parseAuszahlungen(body: { payouts?: { payoutDate?: string; amoun
   return (body.payouts ?? []).map((p) => ({ datum: p.payoutDate ?? null, betrag: zahl(p.amount), status: p.payoutStatus ?? null }));
 }
 
-async function hole<T>(url: string, token: string, fetchFn: FetchFn, signer?: SignierSchluessel, variante?: SignierVariante): Promise<T> {
+export async function hole<T>(url: string, token: string, fetchFn: FetchFn, signer?: SignierSchluessel, variante?: SignierVariante): Promise<T> {
   const signatur = signer ? signiereAnfrage(signer, { method: "GET", url, variante }) : {};
   const res = await fetchFn(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "X-EBAY-C-MARKETPLACE-ID": "EBAY_DE", ...signatur } });
   if (!res.ok) {
@@ -154,4 +154,19 @@ export async function holeTransaktionen(token: string, von: string, bis: string,
     if (liste.length < 200) break;
   }
   return out;
+}
+
+
+/** Nicht-Verkaufsgebühren (Einstellgebühr, Anzeigen …) je Zeitraum mit Gebührenart und Angebotsnummer, nur lesend. */
+export async function holeNichtVerkaufsgebuehren(token: string, von: string, bis: string, fetchFn: FetchFn = fetch, signer?: SignierSchluessel, variante?: SignierVariante) {
+  const filter = `transactionDate:[${von}T00:00:00.000Z..${bis}T00:00:00.000Z],transactionType:{NON_SALE_CHARGE}`;
+  const url = `${FINANCES_BASE}/transaction?filter=${encodeURIComponent(filter)}&limit=200`;
+  const body = await hole<{ transactions?: { transactionDate?: string; feeType?: string; amount?: Betrag; bookingEntry?: string; transactionMemo?: string; references?: { referenceId?: string; referenceType?: string }[] }[] }>(url, token, fetchFn, signer, variante);
+  return (body.transactions ?? []).map((t) => ({
+    datum: t.transactionDate ?? null,
+    gebuehrenart: t.feeType ?? null,
+    betrag: (t.bookingEntry === "DEBIT" ? -1 : 1) * (zahl(t.amount) ?? 0),
+    notiz: t.transactionMemo ?? null,
+    angebot: t.references?.find((r) => r.referenceType === "ITEM_ID")?.referenceId ?? null,
+  }));
 }

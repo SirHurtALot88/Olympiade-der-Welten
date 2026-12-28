@@ -70,11 +70,13 @@ function signed(value: number | null | undefined): string {
   return `${rounded > 0 ? "+" : ""}${`${rounded}`.replace(".", ",")}`;
 }
 
-/** „Kasse … · Kaderaufbau … · Transferbilanz …" — Saison 1 ohne Transferbilanz, mit Kaderaufbau. */
+/** „Kasse … · Startkader gekauft für … · Transferbilanz …" — Saison 1 ohne Transferbilanz, mit den Kosten des Startkaders. */
 export function zeugnisGeldzeile(seasonId: string, record: SeasonSnapshotTeamRecord): string {
   if (istKaderaufbauSaison(seasonId)) {
     const aufbau = record.kaderaufbauNet;
-    const aufbauText = typeof aufbau === "number" && Number.isFinite(aufbau) ? ` · Kaderaufbau ${signed(aufbau)} C` : "";
+    // Ein Minus heißt hier: so viel hat der Startkader gekostet (aus dem Startbudget, kein Verlust).
+    const aufbauText =
+      typeof aufbau !== "number" || !Number.isFinite(aufbau) ? "" : aufbau <= 0 ? ` · Startkader gekauft für ${money(Math.abs(aufbau))} C` : ` · Kaderaufbau ${signed(aufbau)} C`;
     return `Kasse ${money(record.cashEnd)} C${aufbauText} · Transferbilanz —.`;
   }
   return `Kasse ${money(record.cashEnd)} C · Transferbilanz ${record.transferNet == null ? "—" : `${signed(record.transferNet)} C`}.`;
@@ -147,7 +149,9 @@ function buildZeugnis(input: {
 
 function buildGmKarussell(input: { gameState: GameState; snapshot: SeasonSnapshotRecord }): SeasonRecapEntry | null {
   const assignments = Object.values(input.gameState.seasonState.teamGeneralManagers ?? {}).filter(
-    (entry) => entry.source === "board_replacement" && entry.assignedSeasonId === input.gameState.season.id,
+    // A5: `assignedSeasonId` wird jede Saison neu gesetzt, ein alter Wechsel galt damit ewig als neu. Nur `changedSeasonId` zählt.
+    // Wechsel mitten in der Saison (Manager-Karussell) standen schon in der Zeitung, der Rückblick zeigt den Wechsel zum Saisonstart.
+    (entry) => entry.source === "board_replacement" && entry.changedSeasonId === input.gameState.season.id && !entry.changedMatchdayId,
   );
   if (assignments.length === 0) return null;
 

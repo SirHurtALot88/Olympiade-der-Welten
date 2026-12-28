@@ -39,6 +39,10 @@ class VorschauTest {
       {"appid":4,"name":"Warhammer 40,000: Dark Heresy","bild":null,"release":0,"datum":"Do, 28.01.2027","abstand":"in 53 Tagen","tage":53,"koop":false},
       {"appid":5,"name":"Tropico 7","bild":null,"release":0,"datum":"Januar 2027","abstand":"","tage":53,"koop":false},
       {"appid":6,"name":"Some Extremely Long Game Name That Overflows","bild":null,"release":0,"datum":"Fr, 05.02.2027","abstand":"in 61 Tagen","tage":61,"koop":false}],
+     "erschienen":[
+      {"appid":21,"name":"Hades II","bild":null,"release":0,"datum":"Fr, 04.12.","abstand":"vor 2 Tagen","tage":-2,"koop":false},
+      {"appid":22,"name":"Mewgenics","bild":null,"release":0,"datum":"Di, 24.11.","abstand":"vor 12 Tagen","tage":-12,"koop":true},
+      {"appid":23,"name":"Some Extremely Long Game Name That Overflows","bild":null,"release":0,"datum":"Mo, 02.11.","abstand":"vor 5 Wochen","tage":-34,"koop":false}],
      "deals":[
       {"appid":11,"name":"Tom Clancy's Ghost Recon® Breakpoint","bild":null,"key":7.19,"steam":59.99,"ersparnis":0.88,"haendler":"Loaded","link":"https://www.keyforsteam.de/x"},
       {"appid":12,"name":"The Division 2","bild":null,"key":4.91,"steam":29.99,"ersparnis":0.84,"haendler":"Instant Gaming","link":null},
@@ -84,7 +88,7 @@ class VorschauTest {
     fun halbeSeite() {
         val v = zeichne(Art.HALB, 420, DatenQuelle.parse(json), datei = "halb.png")
         assertEquals(3, (v.findViewById<android.widget.LinearLayout>(R.id.liste_rel)).childCount)
-        assertEquals(3, (v.findViewById<android.widget.LinearLayout>(R.id.liste_deals)).childCount)
+        assertEquals(3, (v.findViewById<android.widget.LinearLayout>(R.id.liste_neu)).childCount)
     }
 
     @Test
@@ -96,7 +100,7 @@ class VorschauTest {
     @Test
     fun kleinereGanzeSeiteZeigtWeniger() {
         val v = zeichne(Art.GANZ, 600, DatenQuelle.parse(json), datei = "ganz-600.png")
-        assertEquals(4, (v.findViewById<android.widget.LinearLayout>(R.id.liste_rel)).childCount)
+        assertEquals(5, (v.findViewById<android.widget.LinearLayout>(R.id.liste_rel)).childCount)
     }
 
     @Test
@@ -107,7 +111,7 @@ class VorschauTest {
 
     @Test
     fun leerUndUneingerichtet() {
-        val leer = DatenQuelle.parse("""{"releases":[],"deals":[],"stand":"2026-12-06T08:41:00Z","dealsStand":null,"wunsch":"keine-id"}""")
+        val leer = DatenQuelle.parse("""{"releases":[],"erschienen":[],"deals":[],"stand":"2026-12-06T08:41:00Z","dealsStand":null,"wunsch":"keine-id"}""")
         zeichne(Art.HALB, 420, leer, datei = "leer.png")
         zeichne(Art.HALB, 420, null, z = null, datei = "nicht-eingerichtet.png")
     }

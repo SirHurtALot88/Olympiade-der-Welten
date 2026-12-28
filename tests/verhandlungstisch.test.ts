@@ -37,6 +37,8 @@ let gs: GameState;
 
 beforeAll(async () => {
   process.env.OLY_APP_SQLITE_PATH = DB;
+  // Der Tisch wird gegen die festen Startziele geprueft; welche Pool-Ziele ein Spiel zieht, ist Zufall (tests/vorstand-ziel-pool.test.ts).
+  process.env.OLY_VORSTAND_ZIEL_POOL = "alt";
   const dienst = await import("@/lib/game/new-game-setup-service");
   const persistence = (await import("@/lib/persistence/persistence-service")).createPersistenceService();
   const eingabe = { presetId: "solo_1", gameMode: "battle", now: "2026-12-24T12:00:00.000Z" } as const;

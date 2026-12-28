@@ -54,11 +54,14 @@ import { auslandsGmAktivFuer } from "@/lib/resolve/auslands-gm";
 import { resolveGmAssignmentSeedSalt } from "@/lib/foundation/team-general-managers";
 import { geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { auslandAusbauJahr } from "./auslands-ausbau";
+import { holeAlleAusDemAusland } from "@/lib/leihe/leihe-ausland";
 import { mitVorgemerktenGesichert, vorgemerkteAuslandSpieler } from "@/lib/market/ausland-direktkauf";
 import { zugesagteSpieler } from "@/lib/market/kauf-zusage";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { auslandsAbgabeMindestKader } from "@/lib/market/ki-direkt-ausland";
-import { summeBesteSechs, auslandsEinnahmen, erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, schattenNachruecken, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
+import { geldLueckenFuer } from "@/lib/resolve/geld-luecken";
+import { bucheKonto, kontoSaison } from "./kontobuch";
+import { runde, summeBesteSechs, auslandsEinnahmen, erzeugeSchattenWelt, schattenGuteFreieAmFenster, schattenJahresabschluss, schattenNachruecken, niveauLageMitSpitze, type NiveauEingabe, type PassungFn, type SpielerMw } from "./schatten-kern";
 import { schattenJahresRaten } from "./schatten-kredit";
 import { merkmaleVon, passungVon, schattenProfil, type SchattenProfil, type SpielerMerkmale } from "./schatten-profil";
 import type { SchattenKontinentStamm, SchattenTeamStamm, SchattenWeltDaten } from "./schatten-typen";
@@ -347,6 +350,26 @@ export function fuehreAuslandsKaderSicherungAus(input: { saveId: string; persist
 }
 
 
+/**
+ * GELD_LUECKEN (28.12.): Saisonwechsel. Was seit dem letzten Wechsel an Handgeld und Abfindungen im Ausland ohne Empfaenger blieb, fliesst den Klubs zurueck,
+ * verteilt nach ihren Plan-Einnahmen. Auch mit der alten Regel wird der Zaehler geleert, damit ein spaeteres Einschalten nichts Altes nachzahlt. Rein.
+ */
+export function zahleAuslandRueckfluss(gameState: GameState): GameState {
+  const welt = gameState.schattenWelt;
+  if (!welt || !welt.teams.some((t) => t.ohneGegenueber != null)) return gameState;
+  const summe = geldLueckenFuer(gameState) === "neu" ? Math.max(0, welt.teams.reduce((a, t) => a + (t.ohneGegenueber ?? 0), 0)) : 0;
+  const stammVon = new Map(SCHATTEN_STAMM.map((s) => [s.id, s] as const));
+  const plan = mitLohnKlassen(gameState, () => auslandsEinnahmen({ teams: welt.teams, stammVon, faktor: 1, topfAlt: welt.topf, modus: auslandBuchungFuer(gameState), ligageld: welt.ligageld ? {} : null }).plan);
+  const planSumme = welt.teams.reduce((a, t) => a + (plan.get(t.id) ?? 0), 0);
+  kontoSaison(parseSeasonNumber(gameState.season.id));
+  const teams = welt.teams.map(({ ohneGegenueber: _, ...t }) => {
+    const anteil = planSumme > 0 ? runde((summe * (plan.get(t.id) ?? 0)) / planSumme) : 0;
+    bucheKonto(t.id, "rueckfluss", anteil);
+    return anteil > 0 ? { ...t, kasse: runde(t.kasse + anteil) } : t;
+  });
+  return { ...gameState, schattenWelt: { ...welt, teams } };
+}
+
 /** SAISON_KREDIT: was je Klub in der kommenden Saison ueber den festen Einnahmen an Gehalt, Verwaltung und Raten anfaellt (dieses Geld wird nicht verbaut). */
 function auslandsSaisonLuecken(gameState: GameState, welt: SchattenWeltDaten): Map<string, number> {
   const stammVon = new Map(SCHATTEN_STAMM.map((s) => [s.id, s] as const));
@@ -365,7 +388,8 @@ export function schattenSaisonende(gameState: GameState): GameState {
 
 function schattenSaisonendeRoh(gameState: GameState): GameState {
   if (!schattenSaisonwechselAktiv(gameState)) {
-    return gameState.schattenWelt ? { ...gameState, schattenWelt: undefined } : gameState;
+    // Verliehene kommen vorher heim, sonst verschwaenden sie mit der Welt.
+    return gameState.schattenWelt ? { ...holeAlleAusDemAusland(gameState), schattenWelt: undefined } : gameState;
   }
   const saison = parseSeasonNumber(gameState.season.id);
   // LIGAGELD: die Welt folgt dem Stempel (Marke je Saison neu gesetzt, damit der Rueckweg auch im Ausland wirkt).

@@ -21,6 +21,7 @@ import { Delta } from "@/components/foundation/broadcast/Delta";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { Team } from "@/lib/data/olyDataTypes";
+import type { HeuteGegenUns } from "@/lib/foundation/start-kalender/heute-gegen-uns";
 import { formatMvsKarte, formatPpKarte } from "@/lib/foundation/team-seite-karten";
 import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
 import type { TeamFinanzen, TeamKaderDisziplinen as KaderDisziplinenModell, TeamVerlauf } from "@/lib/foundation/team-reiter-modell";
@@ -32,7 +33,9 @@ import {
 import { BILANZ_KOPF } from "@/lib/standings/standings-bilanz";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
+import DisziplinRangLeiste from "@/app/foundation/shared/DisziplinRangLeiste";
 import TeamFinanzenTransfers from "./TeamFinanzenTransfers";
+import TeamHeuteGegenUns from "./TeamHeuteGegenUns";
 import TeamKaderDisziplinen from "./TeamKaderDisziplinen";
 import TeamUeberblickBilder from "./TeamUeberblickBilder";
 import TeamVerlaufPanels from "./TeamVerlauf";
@@ -42,13 +45,6 @@ import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
 import "./team-ueberblick.css";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
-
-const ACHSEN: ReadonlyArray<{ id: TeamAchse; kuerzel: string; name: string }> = [
-  { id: "pow", kuerzel: "POW", name: "Power" },
-  { id: "spe", kuerzel: "SPE", name: "Speed" },
-  { id: "men", kuerzel: "MEN", name: "Mental" },
-  { id: "soc", kuerzel: "SOC", name: "Social" },
-];
 
 function KlasseIcon({ klasse }: { klasse: string | null }) {
   const ik = getClassIconSrc(klasse);
@@ -125,6 +121,8 @@ export type TeamUeberblickProps = {
   fin: TeamFinanzen | null;
   saisonNr: number;
   team: Team;
+  /** Nur auf dem Profil des Tagesgegners: links „Heute gegen uns“ statt Verlauf (der Verlauf bleibt umschaltbar). */
+  heute: HeuteGegenUns | null;
   onClose: () => void;
   onOpenPlayer: (playerId: string, activePlayerId: string) => void;
   onOpenTeam?: (teamId: string) => void;
@@ -133,7 +131,7 @@ export type TeamUeberblickProps = {
   logoVon: (teamId: string) => { src: string | null; initials: string };
 };
 
-export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, fin, saisonNr, team, onClose, onOpenPlayer, onOpenTeam, onOpenWeltkarte, portraitVon, logoVon }: TeamUeberblickProps) {
+export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, fin, saisonNr, team, heute, onClose, onOpenPlayer, onOpenTeam, onOpenWeltkarte, portraitVon, logoVon }: TeamUeberblickProps) {
   const logo = getTeamLogoModel(team, { variant: "thumb" });
   const heimat = heimatVon(modell.teamId);
   const spalten = {
@@ -147,6 +145,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
   };
   const { sortiert, kopf } = useTabellenSortierung(modell.kader, spalten, { key: "ovr", richtung: "ab" });
   const [ansicht, setAnsicht] = useKaderAnsicht();
+  const [links, setLinks] = useState<"heute" | "verlauf">("heute");
   const th = (key: keyof typeof spalten, text: string, titel: string, links?: boolean) => {
     const k = kopf(key);
     return (
@@ -162,9 +161,6 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
   const vorsaisonDiff =
     modell.platz != null && modell.vorsaison?.platz != null && !modell.vorsaison.ligaName ? modell.vorsaison.platz - modell.platz : null;
   const feldName = modell.ligaName ?? "Liga";
-  // Raenge sind Liga-Werte (Rang 1 ist der beste): das Vergleichsfeld sind die Plaetze 1 bis Ligagroesse, kleiner ist besser.
-  const rangFeld = Array.from({ length: modell.ligaGroesse }, (_, i) => i + 1);
-  const staerkeJeAchse = ACHSEN.map((a) => ({ ...a, zeilen: modell.staerken.filter((s) => s.achse === a.id) })).filter((a) => a.zeilen.length > 0);
 
   return (
     <div className="bc tsm tsm-solo tue" data-testid="team-ueberblick" data-team-id={modell.teamId}>
@@ -260,8 +256,32 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
       ) : null}
       {reiter === "ueberblick" ? (
       <>
-      <div className={`tue-koerper${verlauf ? " tue-koerper--drei" : ""}`}>
-        {verlauf ? <TeamVerlaufPanels verlauf={verlauf} /> : null}
+      <div className={`tue-koerper${verlauf || heute ? " tue-koerper--drei" : ""}`}>
+        {heute && links === "heute" ? (
+          <div className="tue-links">
+            <BcPanel
+              className="tue-heute"
+              titel="Heute gegen uns"
+              kopfInhalt={
+                <>
+                  <span className="tsm-chips tue-heute__wahl" role="group" aria-label="Linke Spalte">
+                    <button type="button" aria-pressed="true" className="an">
+                      Heute
+                    </button>
+                    <button type="button" aria-pressed="false" onClick={() => setLinks("verlauf")} data-testid="ue-links-verlauf" title={`Spieltag ${heute.spieltag} · ${heute.heim ? "Heim" : "Auswärts"}. Entwicklung, PP und Vermögen über die Saisons`}>
+                      Verlauf
+                    </button>
+                  </span>
+                </>
+              }
+              data-testid="team-ueberblick-heute"
+            >
+              <TeamHeuteGegenUns v={heute} portraitVon={portraitVon} onOpenPlayer={onOpenPlayer} />
+            </BcPanel>
+          </div>
+        ) : verlauf ? (
+          <TeamVerlaufPanels verlauf={verlauf} zurueck={heute ? () => setLinks("heute") : undefined} />
+        ) : null}
         <BcPanel
           className="tue-kader"
           titel="Kader"
@@ -458,42 +478,25 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
         </div>
       </div>
 
-      <section className="tue-dzl" aria-label="Stärken nach Disziplin" data-testid="team-ueberblick-staerken">
-        <div className="tue-dzl__tt">
-          <h2>Stärken nach Disziplin</h2>
-          <SkalaSchild skala="liga" name={feldName} />
-          <small title="Rang des Kaders in der eigenen Liga (Rang 1 ist der beste), darunter der beste Spieler der Disziplin; im Scouting-Nebel zählt nur der sichtbare Bereich">Rang in der Liga, bester Spieler</small>
-        </div>
-        {staerkeJeAchse.map((a) => (
-          <div key={a.id} className="tue-dzg" style={{ "--c": `var(--bereich-${a.id})`, gridTemplateColumns: `repeat(${a.zeilen.length}, minmax(0, 1fr))` } as CSSProperties} title={`${a.kuerzel} · ${a.name}`}>
-            {a.zeilen.map((s) => (
-              <div key={s.id} className="tue-dzc" title={`${s.name}: Rang ${s.rang ?? "—"} in der Liga${s.besterSpieler ? `, bester Spieler ${s.besterSpieler.name}` : ""}`} data-testid="ue-disziplin">
-                <span className="z1">
-                  <small>{s.name}</small>
-                </span>
-                <span className="z2">
-                  {getDisciplineIconSrc(s.id, s.name) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={getDisciplineIconSrc(s.id, s.name) as string} alt="" width={22} height={22} loading="lazy" />
-                  ) : null}
-                  <WertKaestchen
-                    wert={s.rang}
-                    skala="liga"
-                    feld={rangFeld}
-                    wenigerIstBesser
-                    feldName={feldName}
-                    text={`${s.rang ?? "—"}.`}
-                    tip={`Rang ${s.rang ?? "—"} von ${modell.ligaGroesse} Teams im Kader dieser Disziplin`}
-                  />
-                </span>
-                <span className="z3">
-                  {s.besterSpieler ? <small>{s.besterSpieler.name}</small> : <small>—</small>}
-                </span>
-              </div>
-            ))}
-          </div>
-        ))}
-      </section>
+      <DisziplinRangLeiste
+        titel={modell.duell ? "Wer ist wo stärker?" : "Stärken nach Disziplin"}
+        untertitel={modell.duell ? `links wir, rechts sie; Kader-Rang ${modell.duell.alleTeams ? "unter allen Teams" : `in ${feldName}`}` : "Rang in der Liga, bester Spieler"}
+        untertitelHover={`Rang des Kaders (Rang 1 ist der beste), darunter der beste Spieler der Disziplin; im Scouting-Nebel zählt nur der sichtbare Bereich. Gerahmt sind die Disziplinen dieses Spieltags.${modell.duell?.alleTeams ? " Wir spielen in einer anderen Liga, darum stehen beide Ränge im Feld aller Teams." : ""}`}
+        zeilen={modell.staerken.map((s) => ({
+          id: s.id,
+          name: s.name,
+          achse: s.achse,
+          rang: modell.duell ? s.duellRang : s.rang,
+          wir: s.wirRang,
+          unter: s.besterSpieler?.name ?? "—",
+          hinweis: [s.besterSpieler ? `bester Spieler ${s.besterSpieler.name}` : null, modell.duell?.alleTeams ? `Rang in ${feldName}: ${s.rang ?? "—"}` : null].filter(Boolean).join(" · "),
+        }))}
+        heute={new Set(modell.heuteDisziplinIds)}
+        feldGroesse={modell.duell?.alleTeams ? modell.duell.feld : modell.ligaGroesse}
+        feldName={modell.duell?.alleTeams ? "Alle Teams" : feldName}
+        duell={modell.duell != null}
+        testId="team-ueberblick-staerken"
+      />
       </>
       ) : null}
     </div>

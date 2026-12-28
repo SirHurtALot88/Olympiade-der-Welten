@@ -77,6 +77,10 @@ vi.mock("@/lib/persistence/persistence-service", () => ({ createPersistenceServi
 vi.mock("@/lib/persistence/gesammelt-speichern", () => ({
   gesammeltSpeichern: (_id: string, ablauf: () => unknown) => ablauf(),
   istNurImSpeicher: () => ablage.nurImSpeicher,
+  // Bündeln selbst prüft `tests/gebuendelt-speichern.test.ts`; hier bucht jeder Schritt direkt (der strengere Fall für den Neustart).
+  gebuendeltSpeichern: (_id: string, ablauf: () => unknown) => ablauf(),
+  gebuendelteAtempause: (pause: () => unknown) => pause(),
+  istGebuendelt: () => false,
 }));
 vi.mock("@/lib/ai/ai-transfer-window-session-service", () => ({
   runTransferWindowSession: async (input: { phase: string; targetTeamIds: string[] }) => {

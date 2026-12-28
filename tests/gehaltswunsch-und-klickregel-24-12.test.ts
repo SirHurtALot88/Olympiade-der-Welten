@@ -13,7 +13,7 @@ describe("Gehaltstopf im Startdraft: Wunsch des Vorstands (Chris, 24.12.)", () =
 
   it("die Warnung nennt nur, was wirklich folgt, und nie eine Sperre", () => {
     expect(wunschAus(lage({ gehalt: 47 })).warnung).toBe("Achtung: 2,0 C über dem Wunsch des Vorstands. Gesperrt ist das nicht.");
-    expect(wunschAus(lage({ gehalt: 55 })).warnung).toContain("1. Apron-Linie");
+    expect(wunschAus(lage({ gehalt: 55 })).warnung).toContain("1st Apron");
     expect(wunschAus(lage({ gehalt: 70 })).warnung).toContain("trägt sich voraussichtlich nicht");
   });
 });

@@ -32,7 +32,9 @@ export default function SpielplanLage({
   const { modell, blickId } = ctx;
   let stake = stakeRoh;
   const blickPunkte = fenster.find((z) => z.team.teamId === blickId)?.punkte ?? 0;
-  const erwPunkte = tag.gewertet ? null : (erwartungTag(modell, blickId, tag.nr)?.punkte ?? null);
+  const erwRoh = tag.gewertet ? null : (erwartungTag(modell, blickId, tag.nr)?.punkte ?? null);
+  // Die Erwartung ist eine Kommazahl: markiert wird die naechstliegende erreichbare Punktzahl.
+  const erwPunkte = erwRoh == null || !stakeRoh.length ? null : stakeRoh.reduce((beste, z) => (Math.abs(z.punkte - erwRoh) < Math.abs(beste - erwRoh) ? z.punkte : beste), stakeRoh[0]!.punkte);
   // Vierergruppen werden als Gruppen gezeigt; die grosse Staffel (alle Teams in einem Pod) als Feld mit Spitze und Blick-Team.
   const podSlot = tag.slots.find((s) => podArt(s) === "vier") ?? null;
   const feldSlot = tag.slots.find((s) => podArt(s) === "alle") ?? null;

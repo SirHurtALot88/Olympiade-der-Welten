@@ -153,7 +153,8 @@ export type LineupBoardCaptainSelectEntry = {
 
 export type LineupBoardCaptainInfo = {
   activePlayerId: string;
-  estimatedCaptainBonus: number | null;
+  /** „+30 %“, in jeder Disziplin gleich (`kapitaenBonusText`). */
+  captainBonusText: string | null;
   moraleReward: number | null;
 };
 

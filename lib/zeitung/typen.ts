@@ -33,11 +33,49 @@ export type Inhalt = {
   /** Nur im Aufmacher der Sonderausgaben: Kennzahlen zum Klub, dazu `liste` (beste Spieler) und `funke` (Rang je Spieltag). */
   zahlen?: Array<{ marke: string; wert: Text }>;
   tabelle?: TabellenZeile[];
+  /** Kasten „Woher der Vorsprung kam“ (Arenabote kennt das Warum): Anteile ohne Zahlen, größter zuerst. */
+  warum?: WarumKasten;
   /** Kasten unter der Tabelle („Aus Liga 2“). */
   kasten?: { titel: string; text: Text; bild?: Bild };
 };
 
+export type WarumKastenZeile = {
+  name: string;
+  satz: Text;
+  /** Balkenlänge 0 bis 1 (in Schritten von 0,05, keine genauen Werte). */
+  anteil: number;
+  /** Für wen der Posten spricht. */
+  seite: "sieger" | "verlierer" | "gleich";
+  haupt: boolean;
+};
+export type WarumKasten = { titel: string; zeilen: WarumKastenZeile[] };
+
 export type Meldung = Inhalt & { z: string; platz: Platz; rubrik: string; klubs: string[]; spieler: string[] };
+
+/** Seite 2, der Ausblick (`lib/zeitung/ausblick.ts`). Nur erwartete Punkte und Urteile, nie ein Rang nach Werten. */
+export type AusblickZeile = {
+  klubId: string;
+  name: string;
+  /** Platz am Saisonende nach der Rechnung. */
+  platz: number;
+  heute: number;
+  ende: number;
+  /** Plaetze hoch (+) oder runter (−) gegenueber der Tabelle heute. */
+  bewegung: number;
+  zone: "meister" | "auf" | "ab" | "rel" | "relauf" | null;
+};
+export type AusblickDisziplin = { name: string; gruppen: boolean; zeilen: Array<{ paarung: Text; urteil: string; favorit?: string }> };
+export type AusblickMeldung = { titel: Text; text: Text[] };
+export type AusblickLiga = {
+  liga: number | null;
+  kopf: AusblickMeldung;
+  zeilen: AusblickZeile[];
+  naechster: { spieltag: number; disziplinen: AusblickDisziplin[] };
+  bald: { spieltage: number; zeilen: Array<{ klubId: string; name: string; punkte: number }> };
+  ueberraschung: AusblickMeldung[];
+};
+export type Ausblick = { nr: number; ligen: AusblickLiga[] };
+export type ZeitungsAusblickEintrag = { seasonId: string; ausblick: Ausblick };
 
 export type AusgabeArt = "draft" | "normal" | "halbzeit" | "saisonende";
 
@@ -59,4 +97,6 @@ export type Ausgabe = {
   meldungen: Meldung[];
   /** Neue Auswahl: nicht aufgefuellt, leere Spalten fallen weg. */
   knapp?: boolean;
+  /** Seite 2, nur nach den Spieltagen aus `AUSBLICK_TAGE`. */
+  ausblick?: Ausblick;
 };

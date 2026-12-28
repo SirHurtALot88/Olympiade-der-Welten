@@ -4,7 +4,7 @@
  * EINSTELLUNGEN im neuen Stil (29.11.). Vorlage: public/mockups/einstellungen-modern-18-11.html, Bau docs/design/seiten-formbilanz-scouting-einstellungen-29-11.md.
  * Neu gebaut, nicht in die alte Seite eingehaengt (Chris, 18.11.): sie loest `FoundationTeamSettingsNewLook` (2962 Zeilen) ab.
  *
- * Drei Reiter: MITSPIELER (Delegation je Besitzer und Bereich, `lib/foundation/team-delegation.ts`), SPIELREGELN (Scouting-Nebel, feste Regeln des
+ * Reiter MEIN PASSWORT (27.12., eigenes Passwort ändern) und: MITSPIELER (Delegation je Besitzer und Bereich, `lib/foundation/team-delegation.ts`), SPIELREGELN (Scouting-Nebel, feste Regeln des
  * Spielstands) und TEAM-PROFIL (Werkzeug: Identitaets-Rohwerte je Team). SPIELSTAENDE und NEUES SPIEL sind seit 30.11. die Startseite (`app/HomePageClient.tsx`,
  * `app/start-modern/`), nicht mehr hier.
  *
@@ -29,20 +29,20 @@ import { resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings
 import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
-import { assistentFuer } from "@/lib/assistent/assistent-stand";
-
 import { AgentenZugangKarte } from "./AgentenZugangKarte";
-import { AssistentinKarte } from "./AssistentinKarte";
+import { MeinPasswortKarte } from "./MeinPasswortKarte";
+import { ZugaengeKarte } from "./ZugaengeKarte";
 import { ligaGroesseFuer } from "@/lib/season/league-split";
 import "./einstellungen-modern.css";
 
 /** Die Seite liest ihre Daten und Handler aus dem Render-Scope der Shell (lose typisiert, wie alle Seiten im Router-Body). */
 export type EinstellungenModernProps = FoundationShellRouterBodyProps;
 
-type Reiter = "mitspieler" | "regeln" | "profil";
+type Reiter = "mitspieler" | "regeln" | "passwort" | "profil";
 const REITER: ReadonlyArray<{ id: Reiter; label: string }> = [
   { id: "mitspieler", label: "Mitspieler und Delegation" },
   { id: "regeln", label: "Spielregeln" },
+  { id: "passwort", label: "Mein Passwort" },
   { id: "profil", label: "Team-Profil" },
 ];
 
@@ -52,7 +52,7 @@ function leseReiterAusUrl(): Reiter {
   try {
     const q = new URLSearchParams(window.location.search);
     const t = q.get("ansicht") ?? q.get("tab");
-    if (t === "mitspieler" || t === "regeln" || t === "profil") return t;
+    if (t === "mitspieler" || t === "regeln" || t === "passwort" || t === "profil") return t;
     if (t === "control") return "mitspieler";
     if (t === "team" || t === "strategy") return "profil";
   } catch {
@@ -105,7 +105,6 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
     foundationSaveMode,
     formatFoundationSaveModeLabel,
     formatScenarioTypeLabel,
-    foundationManageableTeamIds,
     gameState,
     loadSave,
     readMeta,
@@ -153,14 +152,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
   }, [teams, resolvedTeamControlSettings]);
   const kiAnzahl = teams.length - [...menschTeams.values()].reduce((a, l) => a + l.length, 0);
 
-  /* ---------------------------------------------------------------- Assistentin (P12): nur das eigene Team, das gerade gefuehrt wird */
-  const eigene = new Set<string>(foundationManageableTeamIds ?? []);
-  const assistentinTeam =
-    [activeManagerTeamId, selectedTeamId, ...eigene]
-      .filter((id): id is string => Boolean(id) && eigene.has(id as string))
-      .map((id) => teams.find((t) => t.teamId === id))
-      .find((t): t is Team => Boolean(t) && assistentFuer(gs, t!.teamId) != null) ?? null;
-  const spalten = Math.min(5, Math.max(2, menschTeams.size + 1 + (assistentinTeam ? 1 : 0)));
+  const spalten = Math.min(5, Math.max(2, menschTeams.size + 1));
 
   /* ---------------------------------------------------------------- Mitspieler / Delegation */
   async function schreibeDelegation(team: Team, stufe: keyof typeof DELEGATION_STUFEN, bereicheWahl: Record<string, "selbst" | "ki">) {
@@ -264,18 +256,6 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
           </section>
         );
       })}
-      {assistentinTeam ? (
-        <AssistentinKarte
-          key={assistentinTeam.teamId}
-          gameState={gs}
-          team={assistentinTeam}
-          saveId={activeSaveId}
-          roomContext={roomContext}
-          gesperrt={gesperrt}
-          onGespeichert={() => loadSave(activeSaveId, foundationSaveMode, { compactInitial: false })}
-          onFehler={(text) => setMeldung({ text, art: "w" })}
-        />
-      ) : null}
       <section className="ein-pan" aria-label="Am Tisch">
         <div className="ein-pk">
           <h2>Am Tisch</h2>
@@ -383,6 +363,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
           ))}
         </div>
       </section>
+      <ZugaengeKarte />
       <AgentenZugangKarte />
       <section className="ein-pan" aria-label="Scouting-Nebel">
         <div className="ein-pk">
@@ -532,6 +513,11 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
       ) : null}
       {reiter === "mitspieler" ? mitspieler : null}
       {reiter === "regeln" ? regeln : null}
+      {reiter === "passwort" ? (
+        <div className="ein-arbeit zwei" data-testid="einstellungen-passwort">
+          <MeinPasswortKarte />
+        </div>
+      ) : null}
       {reiter === "profil" ? profil : null}
     </section>
   );

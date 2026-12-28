@@ -11,6 +11,11 @@ import { kiMarktListeAbschluss, listenWuensche, type ListenKlub, type ListenSpie
 import { alleTransferlisten, steuertKiTeam } from "@/lib/market/transferliste";
 import { stempleAuslandDirektkaufNeuesSpiel } from "@/lib/resolve/ausland-direktkauf";
 import { stempleKiMarktListeNeuesSpiel } from "@/lib/resolve/ki-markt-liste";
+import { stempleKiFensterPlanNeuesSpiel } from "@/lib/resolve/ki-fenster-plan";
+import { stempleSaisonKalenderNeuesSpiel } from "@/lib/resolve/saison-kalender";
+import { stempleTransferWechsel } from "@/lib/resolve/transfer-wechsel";
+import { stempleZuHabenNeuesSpiel } from "@/lib/resolve/zu-haben";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { stempleTransferlisteRegel } from "@/lib/resolve/transferliste-regel";
 import { stempleVerhandlungRegel } from "@/lib/resolve/verhandlung-regel";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
@@ -46,6 +51,11 @@ const klub = (mehr: Partial<ListenKlub> = {}): ListenKlub => ({
 describe("listenWuensche", () => {
   it("ein zufriedener Klub bietet niemanden an", () => {
     expect(listenWuensche(klub())).toEqual([]);
+  });
+
+  it("Klub-Plan: wen er abgeben will, bietet er an", () => {
+    const wuensche = listenWuensche(klub({ planAbgeben: new Set(["s09"]) }));
+    expect(wuensche.map((w) => [w.playerId, w.grund])).toEqual([["s09", "ersatz"]]);
   });
 
   it("listet alle Ueberzaehligen, die schwaechsten, mit Preisvorstellung", () => {
@@ -186,5 +196,52 @@ describe("kiMarktListeAbschluss und Annahme", () => {
     expect(listenKaderFrei(gs, klubId)).toBe(20 > Math.max(12, Math.ceil(listenKaderZiel(gs, klubId)) - KI_MARKT.unterZiel));
     // Ohne Eintrag gilt die Obergrenze nicht.
     expect(listenVerkaufFrei(zugesagt(groesse), team, "niemand")).toBe(true);
+  });
+});
+
+describe("ZU_HABEN: bei Geldnot faellt der Preis je Marktrunde", () => {
+  /** Saison 2, Preseason: die Marktwoche steht in `runde` (1 bis 3). */
+  function marktwoche(runde: number, zuHaben: boolean) {
+    const { basis } = welt();
+    let gs = neuesSpiel({
+      ...basis,
+      gamePhase: "season_active",
+      season: { ...basis.season, id: "season-2", name: "Season 2", currentMatchday: 1 },
+      matchdayState: { ...basis.matchdayState, matchdayId: basis.season.matchdayIds![0]!, status: "planning" },
+      seasonState: { ...basis.seasonState, seasonId: "season-2", matchdayResults: [] },
+    } as GameState);
+    gs = stempleKiFensterPlanNeuesSpiel(stempleTransferWechsel(stempleSaisonKalenderNeuesSpiel(gs)));
+    if (zuHaben) gs = stempleZuHabenNeuesSpiel(gs);
+    const woche = kalenderFuer(gs)!.wochen.find((w) => w.art === "preseason" && w.imBlock === 2)!;
+    const platz = gs.rosters.find((r) => steuertKiTeam(gs, r.teamId))!;
+    return {
+      platz,
+      gs: {
+        ...gs,
+        rosters: gs.rosters.map((r) => (r.id === platz.id ? { ...r, purchasePrice: undefined } : r)),
+        seasonState: {
+          ...gs.seasonState,
+          kalender: { seasonId: "season-2", erledigtBis: woche.nr - 1, marktRunde: { wocheNr: woche.nr, runde } },
+          transferliste: [{ id: "x", teamId: platz.teamId, activePlayerId: platz.id, playerId: platz.playerId, seasonId: "season-2", seit: null, quelle: "ki" as const, grund: "geld" as const, drang: 1.5 }],
+        },
+      } as GameState,
+    };
+  }
+  const preis = (runde: number, zuHaben = true, rundeFrueher = false) => {
+    const { gs, platz } = marktwoche(runde, zuHaben);
+    return listenAnnahmeAb(gs, platz.teamId, platz.playerId, 20, { rundeFrueher });
+  };
+
+  it("erste Runde der ausgeschriebene Preis, dann jede Runde weniger, am Deadline Day rund 72 Prozent davon (65 Prozent vom Verkaufswert)", () => {
+    expect(preis(1)).toBe(20);
+    expect(preis(2)).toBeLessThan(20);
+    expect(preis(3)).toBeLessThan(preis(2));
+    expect(preis(3)).toBeCloseTo(20 * (1 - KI_MARKT.geldnotFallBisDeadline), 1);
+    expect(preis(3, true, true)).toBe(preis(2));
+  });
+
+  it("ohne Stempel bleibt die Rechnung wie bisher, in jeder Runde gleich", () => {
+    expect(preis(1, false)).toBeLessThan(20);
+    expect(preis(3, false)).toBe(preis(1, false));
   });
 });
