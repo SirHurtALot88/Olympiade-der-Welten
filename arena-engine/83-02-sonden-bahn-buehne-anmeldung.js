@@ -379,7 +379,8 @@
       // Der DUELLSTAND bleibt unangetastet — er entscheidet weiter das Spiel und steht
       // weiter im Ticker. Geaendert ist nur, woran der Beitrag EINES Spielers gemessen
       // wird.
-      wert:()=>{const o={}; for(const u of TEILNEHMER)o[u.n]=u.summe; return o;}
+      // Wettessen (46-18): das verhinderte Essen zaehlt fuer den Spieler, nicht fuers Team.
+      wert:()=>{const o={}; for(const u of TEILNEHMER)o[u.n]=u.summe+(buehneDisc==="wettessen"?wettessenDsBonus(u):0); return o;}
     };
   }
   // JEDES FELDSPIEL MELDET SICH SELBST AN. "Besser" ist hier ein kleiner Box-Score:

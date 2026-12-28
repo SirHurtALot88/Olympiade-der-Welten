@@ -883,6 +883,8 @@ services:
       OLY_KLUB_ABMACHUNGEN: ${OLY_KLUB_ABMACHUNGEN:-}
       # ausland-leihe (lib/resolve/ausland-leihe.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLAND_LEIHE: ${OLY_AUSLAND_LEIHE:-}
+      # wettessen-gerichte (lib/resolve/wettessen-gerichte.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_WETTESSEN_GERICHTE: ${OLY_WETTESSEN_GERICHTE:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

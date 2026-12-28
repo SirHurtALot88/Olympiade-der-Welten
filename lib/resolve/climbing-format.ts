@@ -32,6 +32,7 @@
  * Battle-Spielstaende (der Manager-Modus kennt die Arena nicht).
  */
 import { dirtySportFuer, dirtySportUmschlag } from "@/lib/resolve/dirty-sport";
+import { wettessenGerichteFuer, wettessenGerichteUmschlag } from "@/lib/resolve/wettessen-gerichte";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
@@ -290,6 +291,7 @@ export type ArenaFormatByDisciplineId = {
   /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): nur fuer angeschlossene Disziplinen neuer Spiele; fehlt sonst. */
   dirtySport?: "neu";
   frust?: "neu";
+  wettessenGerichte?: "an";
   /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */
   basketballFormat?: "dreier";
   /** FORMAT-VARIANTEN (29.11.): Gewichtheben-Spiel als Sandsack-Schicht gezogen; fehlt sonst (Hantel-Umschlag byte-gleich). */
@@ -300,6 +302,7 @@ export function arenaFormatByDisciplineId(
   gameState: FormatQuelle &
     Parameters<typeof hockeyTorwartFuer>[0] &
     Parameters<typeof dirtySportFuer>[0] &
+    Parameters<typeof wettessenGerichteFuer>[0] &
     Parameters<typeof basketballPusteFuer>[0] &
     Parameters<typeof breakingFormatFuer>[0] &
     Parameters<typeof wertungEinMassFuer>[0] &
@@ -390,7 +393,9 @@ export function arenaFormatByDisciplineId(
   const mitCharakter = charakter.charakter ? { ...(mitBund ?? {}), ...charakter } : mitBund;
   // DIRTY_SPORT (27.12.): nur angeschlossene Disziplinen; ohne Feld bleibt der Umschlag wie vorher.
   const dirty = dirtySportUmschlag(gameState, disziplin, matchdayId);
-  return dirty.dirtySport ? { ...(mitCharakter ?? {}), ...dirty } : mitCharakter;
+  const mitDirty = dirty.dirtySport ? { ...(mitCharakter ?? {}), ...dirty } : mitCharakter;
+  const gerichte = wettessenGerichteUmschlag(gameState, disziplin, matchdayId);
+  return gerichte.wettessenGerichte ? { ...(mitDirty ?? {}), ...gerichte } : mitDirty;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);
