@@ -952,6 +952,9 @@ services:
       BILLBEE_PASSWORD: ${BILLBEE_PASSWORD:-}
       # Game Ranking (28.12.2026): Steam-Web-API-Schluessel fuer die Bibliothek (steht schon in .env). Ohne ihn verlangt Steam fuer die Spieleliste eine Anmeldung.
       STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
+      # Game Ranking, Reiter „Filme“ (optional, kostenlose Schlüssel): TMDB = Streaming in Deutschland, OMDb = Rotten Tomatoes.
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      OMDB_API_KEY: ${OMDB_API_KEY:-}
     volumes:
       - lec-data:/app/data
     expose:

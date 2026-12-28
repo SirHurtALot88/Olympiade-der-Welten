@@ -21,6 +21,12 @@ describe("Game-Ranking-Seite", () => {
       expect(rahmen).toContain(`${k}:`);
     }
   });
+  it("Film-Reiter: Skript gültig und im Rahmen eingehängt", () => {
+    const filme = readFileSync(join(__dirname, "../../../public/game-ranking/filme.js"), "utf8");
+    expect(() => new Function(filme)).not.toThrow();
+    expect(html).toContain("filme:renderFilme");
+    expect(html).toContain("/game-ranking/filme.js");
+  });
   it("Ansichten unter einem Reiter (Koop & Abend, Einstellungen, Als Nächstes im Forecast) haben eine Render-Funktion", () => {
     const rahmen = html.match(/\(\{ranking:renderRanking[^}]*\}\)/)?.[0] ?? "";
     for (const k of ["abend", "widget", "next"]) expect(rahmen).toContain(`${k}:`);

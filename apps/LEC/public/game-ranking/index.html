@@ -760,9 +760,9 @@ const tipAttr=t=>` data-tip="${esc(t)}"`;
 /* ============================ TABS ============================ */
 /* Reihenfolge (Chris 06.12.): Kalibrierung weiter rechts; der Spiel-Report ist kein Reiter mehr, er geht nur über ein Spiel auf.
    Während ein Spiel offen ist, bleibt der Reiter markiert, aus dem es geöffnet wurde. */
-const TABS=[['ranking','Ranking'],['empf','Empfehlungen'],['forecast','Game Forecast'],['koop','Koop & Abend'],['angebote','Angebote'],['profil','Dein Profil'],['steam','Steam & Community'],['kalib','Einstellungen'],['neu','+ Spiel']];
+const TABS=[['ranking','Ranking'],['empf','Empfehlungen'],['forecast','Game Forecast'],['koop','Koop & Abend'],['filme','Filme'],['angebote','Angebote'],['profil','Dein Profil'],['steam','Steam & Community'],['kalib','Einstellungen'],['neu','+ Spiel']];
 const TAB_NAMEN=Object.fromEntries(TABS);
-const sichtbareTabs=()=>TABS.filter(([k])=>k!=='angebote'||SERVER);
+const sichtbareTabs=()=>TABS.filter(([k])=>(k!=='angebote'&&k!=='filme')||SERVER);
 /* Umbau 28.12. (Chris: „Als Nächstes“ steckt im Forecast, Koop neu aufbereiten, Steam & Community nach hinten, Kalibrierung ist eine Einstellungsseite):
    Ein Reiter kann mehrere Ansichten haben. GRUPPE sagt, unter welchem Reiter eine Ansicht liegt, UNTER_ANSICHTEN die Umschalter darin.
    Die Ansichten selbst (state.tab = abend, widget …) und Adressen wie #tab=widget bleiben, nur die Leiste ist kürzer. */
@@ -1928,7 +1928,7 @@ function nextBlock(){const N=state.next=state.next||{zweck:'solo',runde:0};
 /* ============================ RAHMEN ============================ */
 function render(){renderTabs();if(SERVER&&!state.bibLaedt&&booted)bibLaden();if(!D.spiele.length&&!READONLY&&!booted){return;}
   /* Chris 12.12. („stabiler“): ein Fehler in einem Reiter macht nicht mehr die ganze Seite leer */
-  try{({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,next:renderForecast,forecast:renderForecast,angebote:renderAngebote,profil:renderProfil,koop:renderKoop,abend:renderAbend,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
+  try{({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,next:renderForecast,forecast:renderForecast,angebote:renderAngebote,filme:renderFilme,profil:renderProfil,koop:renderKoop,abend:renderAbend,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
   catch(e){renderFehler(e);}
   /* Vorspann je Reiter: Umschalter der Ansichten, im Forecast die Bibliotheks-Vorschläge (früher „Als Nächstes“), bei Koop „Heute Abend“ */
   try{if(document.querySelector('#main .subnav, #main .nextblock, #main .heutekarte'))return;let pre=unterLeiste();
@@ -2219,5 +2219,6 @@ document.addEventListener('mousedown',e=>{if(zahlWahlEl&&e.target.closest('.zahl
 document.addEventListener('keydown',e=>{if(e.key==='Escape')zahlWahlZu();});
 addEventListener('scroll',()=>zahlWahlLage(),true);addEventListener('resize',zahlWahlZu);
 </script>
+<script src="/game-ranking/filme.js" defer></script>
 </body>
 </html>
