@@ -14,6 +14,7 @@ import {
   AUSLAND_LUECKE_VON,
   AUSLAND_HOECHST_OHNE_BRACKET,
   AUSLAND_SPANNE_ANTEIL_AN_BRACKET,
+  AUSLAND_STAMM_HOECHSTGEBOT,
 } from "./schatten-parameter";
 import type { KontinentId } from "./schatten-typen";
 
@@ -62,8 +63,10 @@ export function auslandsPreisFuerSpieler(mw: number, kontinent: KontinentId, nut
 /**
  * HOECHSTGEBOT (Stempel `auslandsMarktpreis`, Chris 24.12.): normal hoechstens der Marktwert; nur bei echter Kaderluecke (`nutzen`, dieselben Schwellen wie oben)
  * bis `AUSLAND_LUECKE_AUFSCHLAG_MAX` darueber. `lage` ist der Abschlag der Vertragslage (1 = voll).
+ * `stamm`: Stammspieler eines unserer Teams, den der Klub braucht (Stempel `auslandPreisGleich`), dann bis `AUSLAND_STAMM_HOECHSTGEBOT`.
  */
-export function auslandsHoechstgebot(mw: number, nutzen: number, lage = 1): number {
+export function auslandsHoechstgebot(mw: number, nutzen: number, lage = 1, stamm = false): number {
+  if (stamm) return mw * AUSLAND_STAMM_HOECHSTGEBOT * Math.min(1, lage);
   return mw * (1 + AUSLAND_LUECKE_AUFSCHLAG_MAX * glatt(nutzen, AUSLAND_LUECKE_VON, AUSLAND_LUECKE_BIS)) * Math.min(1, lage);
 }
 
