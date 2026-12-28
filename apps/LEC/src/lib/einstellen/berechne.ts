@@ -45,6 +45,22 @@ export function auflageVon(v: unknown): Auflage {
 }
 
 
+/** Artikel mit gleichem Kartennamen in LEC, die nicht genau diese Karte (Code + Seltenheit) sind: andere Drucke und Seltenheiten. */
+export async function gleicherNameHinweise(name: string, code: string, seltenheit: string | null): Promise<string[]> {
+  const n = name.trim();
+  if (n.length < 4) return [];
+  const treffer = await prisma.article.findMany({
+    where: { nameRaw: { contains: n } },
+    select: { nameRaw: true, setCode: true, stock: true, active: true, hidden: true, ebayEndedAt: true },
+    take: 40,
+  });
+  const andere = treffer.filter((a) => !((a.setCode ?? "").toUpperCase() === code && (!seltenheit || rarityFromTitle(a.nameRaw) === seltenheit)));
+  if (andere.length === 0) return [];
+  const status = (a: (typeof andere)[number]) => (a.active && !a.hidden && !a.ebayEndedAt && a.stock > 0 ? `aktiv, Bestand ${a.stock}` : "nicht aktiv");
+  const zeilen = andere.slice(0, 8).map((a) => `${a.nameRaw} (${status(a)})`);
+  return [`Den Namen „${n}“ gibt es in LEC schon als anderen Druck oder andere Seltenheit: ${zeilen.join("; ")}${andere.length > 8 ? ` … und ${andere.length - 8} weitere` : ""}. Prüfen, dass es nicht dieselbe Karte ist.`];
+}
+
 export async function berechneKarten(karten: KarteIn[]) {
   let katalog;
   try {
@@ -148,6 +164,14 @@ export async function berechneKarten(karten: KarteIn[]) {
         );
     }
 
+    // Namensprüfung (Chris 28.12.): gibt es die Karte unter dem Namen schon, auch als anderer Druck oder in anderer Seltenheit?
+    const gleicherName = await gleicherNameHinweise(name, code, seltenheitName);
+    hinweise.push(...gleicherName);
+
+    const alt = alternativenFuer(katalog.index, katalog.rarityMap, code, res.quality === "eindeutig" ? res.idProduct : null, res.quality === "eindeutig" ? res.edition : undefined, pack, englisch);
+    const seltenheiten = [...new Set(alt.map((a) => a.seltenheit ?? "unbekannt"))];
+    if (alt.length > 1 && seltenheiten.length > 1) hinweise.push(`Seltenheit nicht sicher: Cardmarket kennt ${alt.length} Versionen (${seltenheiten.join(", ")}). Bitte unten die richtige wählen, Titel und Seltenheit folgen der Wahl.`);
+
     return {
       code,
       titel,
@@ -172,7 +196,8 @@ export async function berechneKarten(karten: KarteIn[]) {
         direktlink: !!pfad,
       },
       preis,
-      alternativen: alternativenFuer(katalog.index, katalog.rarityMap, code, res.quality === "eindeutig" ? res.idProduct : null, res.quality === "eindeutig" ? res.edition : undefined, pack, englisch),
+      alternativen: alt,
+      seltenheitUnsicher: alt.length > 1 && seltenheiten.length > 1,
       schonDa,
       hinweise,
     };

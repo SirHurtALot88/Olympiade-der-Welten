@@ -8,6 +8,7 @@ import { getAccessToken, EbayError } from "../ebay/oauth";
 import { holeVorlage, ladeFotoHoch, pruefeAntwort, merkmaleFuerAngebot, pruefeAngebot, stelleEin, type AngebotsDaten, type Vorlage } from "../ebay/einstellenEbay";
 import { buildGetStoreRequest, kategoriePfadFuerTitel, parseStoreKategorienBaum } from "../ebay/shopKategorien";
 import { fetchActiveListings, TRADING_URL, tradingHeaders } from "../ebay/trading";
+import { setzeSaetze } from "../ebay/anzeigenSetzen";
 import { doppeltMeldung, findeAktiveDoppelte } from "./doppelt";
 import { checkAck } from "../ebay/vatTest";
 import { BillbeeClient } from "../billbee/client";
@@ -142,7 +143,7 @@ export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwu
         steuersatz: ekBekannt ? "keine" : "19",
         merkmale: JSON.stringify({ artikelmerkmale: r.artikelmerkmale, steuer, preis, cardmarket: r.cardmarket, alternativen: r.alternativen }),
         hinweise: JSON.stringify(hinweise),
-        unsicher: JSON.stringify([...new Set([...(k.unsicher ?? []), ...steuerUnsicher])]),
+        unsicher: JSON.stringify([...new Set([...(k.unsicher ?? []), ...steuerUnsicher, ...(r.seltenheitUnsicher ? ["seltenheit"] : [])])]),
         schonDa: JSON.stringify(r.schonDa ?? []),
         quelle: k.quelle ?? null,
         foto,
@@ -433,6 +434,19 @@ export interface SendeErgebnis {
  * atomar (zweiter Klick geht ins Leere); zusätzlich trägt das Angebot einen UUID, mit dem eBay Doppelanlagen ablehnt.
  * `trotzdemNeu`: nötig, wenn es die Karte schon gibt (sonst lieber Menge am bestehenden Artikel erhöhen).
  */
+/** Anzeigensatz neu eingestellter Karten (Chris 28.12.: erstmal 7 %). Best effort: schlägt es fehl, ist das Angebot trotzdem online. */
+export const NEU_ANZEIGENSATZ = 7;
+export async function setzeNeuSatz(prisma: PrismaClient, itemId: string, titel: string, fetchFn: FetchFn = fetch): Promise<string> {
+  try {
+    const erg = await setzeSaetze(prisma, [{ listingId: itemId, satz: NEU_ANZEIGENSATZ, name: titel }], { wer: "Karten einstellen", fetchFn });
+    const x = erg.eintraege[0];
+    if (!x || x.status === "fehler" || x.status === "blockiert") return `Anzeigensatz ${NEU_ANZEIGENSATZ} % konnte nicht gesetzt werden (${x?.hinweis ?? "keine Antwort"}).`;
+    return `Anzeigensatz ${NEU_ANZEIGENSATZ} % gesetzt.`;
+  } catch (err) {
+    return `Anzeigensatz ${NEU_ANZEIGENSATZ} % konnte nicht gesetzt werden (${msg(err)}).`;
+  }
+}
+
 export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu: boolean, fetchFn: FetchFn = fetch, now: Date = new Date()): Promise<SendeErgebnis> {
   const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
@@ -461,9 +475,34 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
         hinweis = `Eingestellt, aber die Verknüpfung mit dem alten Artikel ist fehlgeschlagen (${msg(err)}). Bitte melden.`;
       }
     }
+    const satz = await setzeNeuSatz(prisma, r.itemId, e.titel, fetchFn);
+    hinweis = `${hinweis ? `${hinweis} ` : ""}${satz}`;
     return { ok: true, itemId: r.itemId, meldung: hinweis };
   } catch (err) {
     await prisma.einstellEntwurf.update({ where: { id }, data: { status: "fehler", fehler: msg(err), pruefStand: null } });
     return { ok: false, meldung: msg(err) };
   }
+}
+
+
+/**
+ * Frische Namensprüfung und Version-Hinweise für einen offenen Entwurf (die Entwürfe vom 27.12. kamen vor dieser Prüfung).
+ * Ändert weder Preis, Titel noch Menge; ersetzt nur die Hinweiszeilen zum Namen und zur Seltenheit und füllt die Cardmarket-Versionen nach.
+ */
+export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Promise<{ ok: boolean; meldung?: string }> {
+  const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
+  if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
+  if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: true };
+  const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined }])).karten[0] as Record<string, unknown>;
+  if (r.fehler) return { ok: false, meldung: String(r.fehler) };
+  const neu = (r.hinweise as string[]).filter((h) => h.startsWith("Den Namen „") || h.startsWith("Seltenheit nicht sicher"));
+  const alt = json<string[]>(e.hinweise, []).filter((h) => !h.startsWith("Den Namen „") && !h.startsWith("Seltenheit nicht sicher"));
+  const mk = json<Record<string, unknown>>(e.merkmale, {});
+  const unsicher = new Set(json<string[]>(e.unsicher, []));
+  if (r.seltenheitUnsicher) unsicher.add("seltenheit");
+  await prisma.einstellEntwurf.update({
+    where: { id },
+    data: { hinweise: JSON.stringify([...alt, ...neu]), unsicher: JSON.stringify([...unsicher]), merkmale: JSON.stringify({ ...mk, alternativen: r.alternativen, cardmarket: mk.cardmarket ?? r.cardmarket }) },
+  });
+  return { ok: true };
 }

@@ -14,6 +14,8 @@
  *     faellt mit Grund weg. Ist das Fenster beim Anlegen schon offen, laeuft Antwort und Wechsel sofort danach (`fuehreAngeboteAus`).
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
+import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
+import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
 import { meldeWechselAnteil } from "@/lib/season/wechsel-fortschritt";
 import { vollzugsTaktVoll, zaehleVollzug } from "@/lib/market/vollzugs-takt";
 import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
@@ -713,6 +715,29 @@ export function verhandlungsWunschFuer(
 
 /** Die Antwort der Verkaeufer-KI auf ein offenes Angebot. Rein, ohne Wuerfel. */
 export function antwortDerVerkaeuferKi(
+  gameState: GameState,
+  angebot: AngebotVorgangRecord,
+  saveId: string | null,
+  kvCache: ReturnType<typeof neuerKvCache> | null = null,
+): ReturnType<typeof antwortDerVerkaeuferKiRoh> {
+  const antwort = antwortDerVerkaeuferKiRoh(gameState, angebot, saveId, kvCache);
+  if (antwort.status !== "gegenforderung" || antwort.gegenBetrag == null) return antwort;
+  // FORDERUNGS_GRENZE (Chris 28.12.): auch eine Gegenforderung der KI liegt nie ueber der Obergrenze (mit Raten kann die Summe sonst darueber rutschen).
+  const sicht = sichtFuerVerein(gameState, angebot.verkaeuferTeamId);
+  const spieler = sicht.players.find((p) => p.id === angebot.playerId);
+  const platz = sicht.rosters.find((r) => r.teamId === angebot.verkaeuferTeamId && r.playerId === angebot.playerId);
+  const marktwert = spieler && platz ? (abloeseFuerMitStufe(sicht, spieler, platz, { ohneStempel: true, saveId })?.ergebnis.marktwert ?? 0) : 0;
+  const betrag = begrenzeForderung(gameState, antwort.gegenBetrag, marktwert);
+  if (betrag >= antwort.gegenBetrag) return antwort;
+  return {
+    ...antwort,
+    gegenBetrag: betrag,
+    ...(antwort.gegenSofort != null ? { gegenSofort: Math.min(antwort.gegenSofort, betrag) } : {}),
+    ...(antwort.forderung != null ? { forderung: Math.min(antwort.forderung, betrag) } : {}),
+  };
+}
+
+function antwortDerVerkaeuferKiRoh(
   gameState: GameState,
   angebot: AngebotVorgangRecord,
   saveId: string | null,
