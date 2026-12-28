@@ -139,3 +139,28 @@ describe("Er packt aus", () => {
     expect(ruesteMenschenTeileNach(naechste).neu).toEqual(["presse"]);
   });
 });
+
+describe("Häufigkeit und Sätze", () => {
+  const mit = (werte: Record<string, number>, stark: boolean) => {
+    let gs = spielstand();
+    gs = { ...gs, players: gs.players.map((p) => (p.id === "M-p1" ? { ...p, persoenlichkeit: werte } : p)) } as GameState;
+    gs = geplatzt(gs, "M");
+    return mitEreignisBuch(gs, ereignisEintraege(gs).map((e) => ({ ...e, beschwerde: { ...e.beschwerde!, stark } })));
+  };
+  const zahl = (werte: Record<string, number>, stark: boolean) => presseGeschichten(lauf(mit(werte, stark), 6)).length;
+
+  it("je schwerer der Grund, desto leiser darf er sein; Stille bleiben still", () => {
+    expect(zahl({ RAM: 58, AGG: 20 }, true)).toBe(1);
+    expect(zahl({ RAM: 58, AGG: 20 }, false)).toBe(0);
+    expect(zahl({ RAM: 75, AGG: 20 }, false)).toBe(1);
+    expect(zahl({ RAM: 45, AGG: 45 }, true)).toBe(0);
+  });
+
+  it("höchstens eine Geschichte je Klub und Halbserie", () => {
+    let gs = lauf(geplatzt(spielstand(), "M"), 6);
+    gs = kuehleAlle(kuehleAlle(gs, { matchdayId: "md-7", gewertet: 7 }), { matchdayId: "md-8", gewertet: 8 });
+    const nochmal = mitEreignisBuch(gs, ereignisEintraege(gs).map((e) => (e.id === "e-M" ? { ...e, presseGelesen: undefined } : e)));
+    expect(presseGeschichten(lauf(nochmal, 9))).toHaveLength(1);
+    expect(presseGeschichten(lauf(nochmal, 12))).toHaveLength(2);
+  });
+});

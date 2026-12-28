@@ -56,6 +56,10 @@ function nimmAuf(gameState: GameState, gewertet: number): { gameState: GameState
       const neu: PresseGeschichte = { ...h.geschichte, blatt: [...laeuft.blatt, { t: gewertet, art: "mehr", h: h.geschichte.hitze, p: g.playerId, g: grund }] };
       stand = mitGeschichten(h.gameState, presseGeschichten(h.gameState).map((s) => (s === laeuft ? neu : s)));
     } else {
+      // Höchstens eine Geschichte je Klub und Halbserie.
+      const laenge = stand.season.matchdayIds?.length || 20;
+      const halb = halbserieVon(gewertet, laenge);
+      if (alle.some((s) => s.teamId === g.teamId && s.blatt.some((b) => b.art === "neu" && halbserieVon(b.t, laenge) === halb))) continue;
       // Wer schon einmal Recht bekam, hört der nächste lauter; ein nach dem Klären gebrochenes Wort kommt größer zurück.
       const schwerer = alle.some((s) => s.teamId === g.teamId && (s.antwort === "ruecken" || (grund === "wort" && s.antwort === "klaeren" && s.playerId === g.playerId)));
       const leer: PresseGeschichte = { teamId: g.teamId, seasonId: saison, playerId: g.playerId, spieltag: gewertet, hitze: 0, max: 0, rest: 0, grund, blatt: [] };

@@ -284,7 +284,7 @@ Code: `lib/morale/beschwerde-vergleich.ts` (wer), `lib/ereignisse/katalog-beschw
 
 Chris, wörtlich (28.12.): „ja ist erlaubt“. Code `lib/morale/presse-kern.ts` (Zustand, Zahlen), `lib/season/menschen/presse.ts` (Schritt), `lib/ereignisse/katalog-presse.ts` (Brief S92). Zustand `seasonState.presse` (nur laufende Saison). Alle Zahlen sind Vorschläge und ungemessen. In der Nachrüst-Liste, Rückweg `OLY_MENSCHEN_AUS=presse`; braucht `gespraech-zwei`.
 
-- **Auslöser** nur `presseAnstoesse`: geplatztes Gespräch mit starkem Grund bei einem lauten Spieler. Ein Bericht löst nie den nächsten aus. Höchstens 3 neue oder heißer werdende Geschichten je Spieltag über alle Klubs.
+- **Auslöser** nur `presseAnstoesse`: geplatztes Gespräch eines Spielers, der nicht still (ruhig oder treu) ist. Lautstärke (höherer Wert aus Rampenlicht und Aggressivität): nach gebrochenem Wort ab 50, bei starkem Grund ab 55, bei mittlerem ab 70. Höchstens eine Geschichte je Klub und Halbserie (Ziel: über beide Ligen grob eine alle zwei bis drei Spieltage). Ein Bericht löst nie den nächsten aus. Höchstens 3 neue oder heißer werdende Geschichten je Spieltag über alle Klubs.
 - **Je Klub eine laufende Geschichte;** ein weiterer Anlass macht sie heißer (Hitze 1 bis 3). Start 1, nach gebrochenem Wort 2; +1, wenn der Klub in dieser Saison schon einmal öffentlich nachgegeben hat oder ein geklärtes Wort gebrochen wurde.
 - **Kosten:** Fans einmalig −0,5/−1/−2 % (nur der Schritt nach oben), Ansehen −1/−2/−4 Plätze von 40 (nur beim Lesen in `zwei-ja-spielstand.ts`), bei Hitze 3 einmal Kabine −1.
 - **Abkühlen:** 1 Stufe je Spieltag, nach Sieg 2; danach halbiert sich der Ansehen-Rest je Spieltag. Schweigen und verlieren im nächsten Spiel: Hitze 3.

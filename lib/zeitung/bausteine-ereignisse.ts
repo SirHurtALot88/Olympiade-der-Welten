@@ -771,65 +771,85 @@ function k13Zugang({ lage }: Umfeld): Kandidat[] {
 export function presseKandidaten(lage: Lage): Kandidat[] {
   const gs = lage.saison.gameState;
   const faelle = (gs.seasonState.presse ?? [])
-    .filter((s) => s.seasonId === gs.season.id && lage.saison.klubs.has(s.teamId))
+    .filter((s) => s.seasonId === gs.season.id)
     .flatMap((s) => s.blatt.filter((b) => b.t === lage.nr).map((b) => ({ s, b })))
     // Kommt an einem Tag mehr als ein Blatt zur selben Geschichte, zählt das neueste.
     .filter((x, i, alle) => !alle.some((y, j) => j > i && y.s === x.s))
-    .sort((a, b) => b.b.h - a.b.h || a.s.teamId.localeCompare(b.s.teamId));
-  return faelle.slice(0, 2).flatMap(({ s, b }, i): Kandidat[] => {
-    const P = lage.saison.spieler(b.p);
-    if (!P) return [];
-    const K = klub(lage, s.teamId);
-    const lob = b.art === "lob";
-    return [
-      {
-        z: i ? "K14b" : "K14",
-        rubrik: lob ? "Lob aus der Kabine" : "Ausgepackt",
-        plaetze: b.h >= 3 ? ["A", "C"] : b.h === 2 ? ["C", "E"] : ["E", "G", "C"],
-        punkte: lob ? 40 : [0, 46, 62, 80][b.h]!,
-        ereignis: true,
-        pflicht: true,
-        klubs: [K.id],
-        spieler: [P.id],
-        baue: () => {
-          if (lob) {
-            return {
-              titel: lage.w(`K14lt`, [satz`${P.n} lobt den eigenen Klub.`, satz`Gute Worte von ${P.n}.`, satz`${P.n}: „Hier steht man zu seinem Wort.“`]),
-              text: [
-                satz`${lage.w(`K14ls`, [
-                  satz`${P.n} sagt, die Klubführung habe gehalten, was sie versprochen hat.`,
-                  satz`Was zugesagt war, ist passiert, sagt ${P.n}, und das soll ruhig jeder wissen.`,
-                ])} ${K.Bei} hört man so etwas gern.`,
-              ],
-              bild: P.bild,
-            };
-          }
-          const zitate = PRESSE_ZITATE[b.g];
-          const zitat = lage.w(`K14z${b.g}`, zitate);
-          const titel =
-            b.art === "lauter"
-              ? lage.w(`K14lx`, [satz`Jetzt wird es laut um ${P.n}.`, satz`${P.n} ist das Gespräch der Liga.`, satz`Der Ärger um ${P.n} wächst.`])
-              : b.art === "mehr"
-                ? lage.w(`K14mx`, [satz`Auch ${P.n} meldet sich zu Wort.`, satz`${K.Bei} packt noch jemand aus: ${P.n}.`])
-                : lage.w(`K14t`, [satz`${P.n} sagt: „${zitat}“`, satz`${P.n} packt aus.`, satz`Klartext von ${P.n}.`, satz`${P.n} redet, und zwar öffentlich.`]);
-          const worum = lage.w(`K14w${b.g}`, {
-            einsaetze: [satz`Es geht um die Einsätze.`, satz`Der Streit dreht sich um Spielzeit.`],
-            gehalt: [satz`Es geht ums Gehalt.`, satz`Am Geld hat sich der Ärger entzündet.`],
-            wort: [satz`Es geht um ein gebrochenes Wort.`, satz`Im Kern steht eine Zusage, die nicht gehalten wurde.`],
-          }[b.g]);
-          const folge =
-            b.art === "lauter"
-              ? lage.w(`K14lf`, [satz`Nach dem verlorenen Duell hört jeder hin, und ${K.nom} ${K.v("schweigt", "schweigen")}.`, satz`Geantwortet hat ${K.bei} bisher niemand, und die Niederlage hat die Sache nicht kleiner gemacht.`])
-              : lage.w(`K14f`, [
-                  satz`Vorher hatte es ein Gespräch gegeben, das ohne Ergebnis endete.`,
-                  satz`Intern war darüber schon geredet worden, offenbar ohne Ergebnis.`,
-                  satz`${K.Bei} wartet man nun, was die Führung dazu sagt.`,
-                ]);
-          return { titel, text: [satz`${P.n} sagt dem Arenaboten: „${zitat}“ ${worum}`, folge], bild: P.bild };
+    .sort((a, b) => b.b.h - a.b.h || a.s.teamId.localeCompare(b.s.teamId))
+    // Der Rang zählt über BEIDE Ligen: er wählt die Fassung, damit nie zwei Meldungen einer Ausgabe gleich klingen.
+    .map((x, rang) => ({ ...x, rang }));
+  return faelle
+    .filter((x) => lage.saison.klubs.has(x.s.teamId))
+    .slice(0, 2)
+    .flatMap(({ s, b, rang }, i): Kandidat[] => {
+      const P = lage.saison.spieler(b.p);
+      if (!P) return [];
+      const K = klub(lage, s.teamId);
+      const lob = b.art === "lob";
+      /** Feste Fassung je Spieltag, um den Rang versetzt. */
+      const w = <T,>(liste: readonly T[]) => liste[(lage.nr + rang) % liste.length]!;
+      return [
+        {
+          z: i ? "K14b" : "K14",
+          rubrik: lob ? "Lob aus der Kabine" : w(["Ausgepackt", "Klartext", "Nachgefragt"]),
+          plaetze: b.h >= 3 ? ["A", "C"] : b.h === 2 ? ["C", "E"] : ["E", "G", "C"],
+          punkte: lob ? 40 : [0, 46, 62, 80][b.h]!,
+          ereignis: true,
+          pflicht: true,
+          klubs: [K.id],
+          spieler: [P.id],
+          baue: () => {
+            if (lob) {
+              return {
+                titel: w([satz`${P.n} lobt den eigenen Klub.`, satz`Gute Worte von ${P.n}.`, satz`${P.n}: „Hier steht man zu seinem Wort.“`]),
+                text: [
+                  satz`${w([
+                    satz`${P.n} sagt, die Klubführung habe gehalten, was sie versprochen hat.`,
+                    satz`Was zugesagt war, ist passiert, sagt ${P.n}, und das soll ruhig jeder wissen.`,
+                  ])} ${w([satz`${K.Bei} hört man so etwas gern.`, satz`Solche Sätze liest man selten.`, satz`Das geht runter wie Öl.`])}`,
+                ],
+                bild: P.bild,
+              };
+            }
+            const zitat = w(PRESSE_ZITATE[b.g]);
+            const titel =
+              b.art === "lauter"
+                ? w([satz`Jetzt wird es laut um ${P.n}.`, satz`${P.n} ist das Gespräch der Liga.`, satz`Der Ärger um ${P.n} wächst.`])
+                : b.art === "mehr"
+                  ? w([satz`Auch ${P.n} meldet sich zu Wort.`, satz`${K.Bei} geht es weiter: Jetzt redet ${P.n}.`, satz`Der Nächste am Mikrofon: ${P.n}.`])
+                  : w([
+                      satz`${P.n} sagt: „${zitat}“`,
+                      satz`${P.n} packt aus.`,
+                      satz`Klartext von ${P.n}.`,
+                      satz`${P.n} redet, und zwar öffentlich.`,
+                      satz`${P.n} macht seinem Ärger Luft.`,
+                      satz`${P.n} hat genug geschwiegen.`,
+                    ]);
+            const worum = w(
+              {
+                einsaetze: [satz`Es geht um die Einsätze.`, satz`Der Streit dreht sich um Spielzeit.`, satz`Auslöser ist die Aufstellung.`],
+                gehalt: [satz`Es geht ums Gehalt.`, satz`Am Geld hat sich der Ärger entzündet.`, satz`Der Zank dreht sich um die Bezahlung.`],
+                wort: [satz`Es geht um ein gebrochenes Wort.`, satz`Im Kern steht eine Zusage, die nicht gehalten wurde.`, satz`Auslöser ist ein Versprechen, das platzte.`],
+              }[b.g],
+            );
+            const folge =
+              b.art === "lauter"
+                ? w([
+                    satz`Nach dem verlorenen Duell hört jeder hin, und ${K.nom} ${K.v("schweigt", "schweigen")}.`,
+                    satz`Geantwortet hat ${K.bei} bisher niemand, und die Niederlage hat die Sache nicht kleiner gemacht.`,
+                    satz`Mit der Niederlage im Rücken klingt das gleich noch schärfer, und eine Antwort gibt es nicht.`,
+                  ])
+                : w([
+                    satz`Vorher hatte es ein Gespräch gegeben, das ohne Ergebnis endete.`,
+                    satz`${K.Bei} wartet man nun, was die Führung dazu sagt.`,
+                    satz`Intern war darüber schon geredet worden, offenbar umsonst.`,
+                    satz`Eine Antwort ${K.bei} steht noch aus.`,
+                  ]);
+            return { titel, text: [satz`${w([satz`${P.n} sagt dem Arenaboten`, satz`Dem Arenaboten sagt ${P.n}`, satz`Im Arenaboten erklärt ${P.n}`])}: „${zitat}“ ${worum}`, folge], bild: P.bild };
+          },
         },
-      },
-    ];
-  });
+      ];
+    });
 }
 
 export function ereignisKandidaten(lage: Lage, mitAndererLiga: boolean): Kandidat[] {

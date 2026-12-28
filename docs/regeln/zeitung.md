@@ -60,3 +60,4 @@ Chris, wörtlich (28.12.): „ja ist erlaubt“ (Gerüchte über Kaufangebote un
 
 - „sagt“ heißt wahr: der Grund (Einsätze, Gehalt, gebrochenes Wort) stimmt immer. Nie Moral, Potenzial, Summen, Verletzung oder Leiden.
 - Höchstens zwei Presse-Meldungen je Ausgabe (die heißesten). Hitze 1 kurze Notiz, 2 eigener Artikel, 3 Aufmacher.
+- Zwei Meldungen am selben Spieltag (auch in verschiedenen Ligen) bekommen nie dieselbe Überschrift oder denselben Schlusssatz (die Fassung zählt über den Rang beider Ligen).
