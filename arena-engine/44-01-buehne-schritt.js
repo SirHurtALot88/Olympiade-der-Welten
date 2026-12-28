@@ -53,7 +53,8 @@
       // SHOWCASE DOPPELBUEHNE (S2): ein Tick enthuellt die zwei gleichzeitig auftretenden Acts (showcaseDoppelGruppe(), 1 oder 2 Eintraege).
       const gruppe=(BB().wettessen&&buehneGruppenGroesse>1)
         ?Math.min(buehneGruppenGroesse,buehneQueue.length-buehneZeiger)
-        :(BB().showcase&&showcaseDoppelAktiv())?showcaseDoppelGruppe(buehneZeiger):1;
+        :(BB().showcase&&showcaseDoppelAktiv())?showcaseDoppelGruppe(buehneZeiger)
+        :(BB().duett&&typeof eisKurzGruppe==="function")?eisKurzGruppe():1;
       // W-B5 (Minutenbilanz, Broadcast-Optik Buehne-Auftritt 27.09., Prio 2, Klasse A):
       // sammelt die Esser OHNE Big-Moment dieses Ticks (typischerweise eine ganze Minute,
       // s. Kommentar oben) statt sie einzeln in den Ticker zu schreiben -- die EINE

@@ -142,7 +142,9 @@ Läuft mit `dirtySport`; ohne Umschlag bitgleich. Die Kür wird vorab gerechnet,
 - **Drei Szenen:** Stoß aufs Eis (vor dem Element eines Läufers, der Gestörte verliert Punkte dieses Elements), Dazwischengehen eines Teamkollegen, Krach in der Kiss-and-Cry-Ecke nach der Wertung (Frust, `20-09`). Daraus wachsen Rangelei und selten ein Duell. Nichts davon läuft über einen Rundenwechsel: die Regie hält die nächste Enthüllung an, bis die Szene gezeigt ist.
 - **Nicht gebaut:** Sachen aufs Eis werfen, Anrempeln beim Einlaufen.
 - **Punkte:** Verlust beim Gestörten, Verhindertes im Impact von Störer bzw. Retter (ganze Punkte), nie auf den Stand. Karten: Jury statt Schiri.
-- **Häufigkeit** (`EIS_DS`, 30 Spiele): 3 gegen 3 je Spiel rund 0,7 Stöße, 0,7 Rangeleien, 0,6 Duelle; 6 gegen 6 rund 1,4 / 0,4 / 0,3. Die Szenen verlängern das Zuschauen um rund 15 bis 30 Sekunden.
+- **Häufigkeit** (`EIS_DS`, 30 Spiele): 3 gegen 3 je Spiel rund 0,7 Stöße, 0,7 Rangeleien, 0,6 Duelle; 6 gegen 6 rund 1,4 / 0,4 / 0,3. Die Szenen verlängern das Zuschauen um rund 15 bis 45 Sekunden.
+- **Zuschauen höchstens 3 Minuten** (28.12., nur Anzeige, `eisKurzGruppe` in `46-14`, gilt für alle Spielstände): je Auftritt die letzten zwei Elemente je Läufer und jeder Sturz, die ruhigen davor werden im selben Schritt enthüllt. Ganzes Spiel 6 gegen 6: 2:20 bis 2:50 (vorher 5:30).
+- **Krach im Kiss & Cry:** die zwei Streitenden treten im Bild vor die Bande (`eisDsAusDerReihe`).
 - **Messung 28.12.** (rho in einem Spiel, Node-Motor, n=12, Ströme 1337 / 5000000), mit (ohne) Regel: 6 gegen 6 0,88 / 0,89 (0,89 / 0,89), 3 gegen 3 0,85 / 0,77 (0,85 / 0,79), 2 gegen 2 0,56 / 0,47 (0,58 / 0,54, auch ohne Regel unter 0,75). Pp 11,2 (ohne 11,2).
 - Sonden `__arena.eiskunstlaufDirtySport(an, werte)` und `eiskunstlaufDirtySportStand()`.
 

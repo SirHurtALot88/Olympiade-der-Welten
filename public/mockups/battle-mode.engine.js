@@ -39116,7 +39116,8 @@
       // SHOWCASE DOPPELBUEHNE (S2): ein Tick enthuellt die zwei gleichzeitig auftretenden Acts (showcaseDoppelGruppe(), 1 oder 2 Eintraege).
       const gruppe=(BB().wettessen&&buehneGruppenGroesse>1)
         ?Math.min(buehneGruppenGroesse,buehneQueue.length-buehneZeiger)
-        :(BB().showcase&&showcaseDoppelAktiv())?showcaseDoppelGruppe(buehneZeiger):1;
+        :(BB().showcase&&showcaseDoppelAktiv())?showcaseDoppelGruppe(buehneZeiger)
+        :(BB().duett&&typeof eisKurzGruppe==="function")?eisKurzGruppe():1;
       // W-B5 (Minutenbilanz, Broadcast-Optik Buehne-Auftritt 27.09., Prio 2, Klasse A):
       // sammelt die Esser OHNE Big-Moment dieses Ticks (typischerweise eine ganze Minute,
       // s. Kommentar oben) statt sie einzeln in den Ticker zu schreiben -- die EINE
@@ -51064,10 +51065,26 @@
     const x=Math.max(0,Math.min(sz.frames.length-1,t/S.W.h)), i=Math.floor(x);
     return {S:{...sz.bild, idx:S.idx, heim:sz.heim, frames:sz.frames, W:S.W, d:S.d, istAct:()=>false}, a:sz.frames[i], b:sz.frames[Math.min(sz.frames.length-1,i+1)], k:x-i};
   }
+  // KRACH IM KISS & CRY, nur Bild: die zwei Streitenden treten aus der Reihe (zwei Schritte vor die Bande) und stehen sich allein
+  // gegenueber. Verschoben wird eine Bildkopie der festgehaltenen Schritte; Rechnung und Punkte sind laengst gebucht.
+  const EIS_DS_REIHE=Object.freeze({y:-3.9, halb:0.6, gehS:0.9});
+  function eisDsAusDerReihe(S,sz){
+    if(sz.art!=="kiss")return;
+    const i0=sz.frames.findIndex(f=>f.szenen.length); if(i0<0)return;
+    const s=sz.frames[i0].szenen[0], ia=S.idx.get(s.a), ib=S.idx.get(s.b), F=sz.frames[i0].figuren; if(!F[ia]||!F[ib])return;
+    const mx=(F[ia].x+F[ib].x)/2, links=F[ia].x<=F[ib].x?ia:ib;
+    const n=Math.max(1,Math.round(EIS_DS_REIHE.gehS/S.W.h));
+    sz.frames=sz.frames.map((f,k)=>{
+      const w=Math.max(0,Math.min(1,(k-(i0-n))/n)); if(!w)return f;
+      const figuren=f.figuren.slice();
+      for(const i of [ia,ib]){ const A=figuren[i], zx=mx+(i===links?-EIS_DS_REIHE.halb:EIS_DS_REIHE.halb); figuren[i]={...A, x:A.x+(zx-A.x)*w, y:A.y+(EIS_DS_REIHE.y-A.y)*w}; }
+      return {...f, figuren};
+    });
+  }
   function eisDsJetzt(){
     const S=eisDs, l=eisIsoSt.lauf; if(!S||!l||done)return null;
     const t=buehneT-l.t0-EIS_DS_VOR; if(t>l.sz.dauer)return null;
-    const sz=l.sz; if(!sz.bild){ sz.bild={}; sz.heim=new Map(); }
+    const sz=l.sz; if(!sz.bild){ sz.bild={}; sz.heim=new Map(); eisDsAusDerReihe(S,sz); }
     const fr=eisDsFrame(S,sz,Math.max(0,t)), rg=scDsRegie(fr,EIS_DS_ANS);
     return {S,sz,t,fr,rg};
   }
@@ -54962,6 +54979,27 @@
   const EIS_HALT=Object.freeze({sturz:1.15,wertung:2.6});
   const EIS_WERTUNG=Object.freeze({ab:0.5,note:1.0,jubel:1.3,kuerAb:12});   // Sekunden seit dem letzten Element; ab so vielen Enthuellungen am Stueck ist es eine Kuer
   const eisIstSturz=(i,zug)=>!!zug&&zug.ereignis===BB().failWort&&!zug.knapp&&eisElement(i).typ==="sprung";
+  // KUERZER ZUSCHAUEN (28.12., nur Anzeige; Chris: hoechstens 3 Minuten). Je Auftritt eines Paares zeigt die Halle je Laeufer die
+  // letzten beiden Elemente und jeden Sturz. Die ruhigen Elemente davor werden im selben Schritt mit enthuellt: Reihenfolge, Punkte
+  // und Endstand sind dieselben. Vor einer Streitszene (46-19), einer Zwischenstand-Tafel und dem Paarwechsel wird nie gesprungen.
+  // Ungezeichnete Laeufe (Vorlauf, Messungen) bleiben Schritt fuer Schritt wie vorher.
+  const EIS_KURZ=Object.freeze({zeigen:2});
+  function eisKurzGruppe(){
+    if(!eisIsoAktiv()||!eisGezeigt())return 1;
+    const z=buehneZeiger, q=buehneQueue, besuche=kuerBesuchsliste(), paar=besuche[kuerAktiverBesuch(besuche)];
+    const erster=q[z]; if(!erster)return 1;
+    const grp=paar&&paar.includes(erster)?paar:erster.duettN?[erster,TEILNEHMER.find(u=>u.n===erster.duettN&&u.side===erster.side)]:[erster];
+    let ende=z; while(ende<q.length&&grp.includes(q[ende]))ende++;
+    const dazu=new Map();
+    for(let i=z;i<ende;i++){
+      const u=q[i], nr=u.aktuell+1+(dazu.get(u)||0); dazu.set(u,(dazu.get(u)||0)+1);
+      const sturz=eisIstSturz(nr,u.runden[nr]);
+      const grenze=i>z&&((eisDs&&eisDs.szenen.has(i))||(buehneBlockGrenzen&&buehneBlockGrenzen.has(i)));
+      if(grenze)return i-z;
+      if(sturz||i>=ende-EIS_KURZ.zeigen*grp.length)return i-z+1;
+    }
+    return 1;
+  }
   function eisRegie(){
     const st=eisIsoSt, z=buehneZeiger;
     eisMeldungenAus();

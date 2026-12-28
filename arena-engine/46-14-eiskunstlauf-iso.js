@@ -283,6 +283,27 @@
   const EIS_HALT=Object.freeze({sturz:1.15,wertung:2.6});
   const EIS_WERTUNG=Object.freeze({ab:0.5,note:1.0,jubel:1.3,kuerAb:12});   // Sekunden seit dem letzten Element; ab so vielen Enthuellungen am Stueck ist es eine Kuer
   const eisIstSturz=(i,zug)=>!!zug&&zug.ereignis===BB().failWort&&!zug.knapp&&eisElement(i).typ==="sprung";
+  // KUERZER ZUSCHAUEN (28.12., nur Anzeige; Chris: hoechstens 3 Minuten). Je Auftritt eines Paares zeigt die Halle je Laeufer die
+  // letzten beiden Elemente und jeden Sturz. Die ruhigen Elemente davor werden im selben Schritt mit enthuellt: Reihenfolge, Punkte
+  // und Endstand sind dieselben. Vor einer Streitszene (46-19), einer Zwischenstand-Tafel und dem Paarwechsel wird nie gesprungen.
+  // Ungezeichnete Laeufe (Vorlauf, Messungen) bleiben Schritt fuer Schritt wie vorher.
+  const EIS_KURZ=Object.freeze({zeigen:2});
+  function eisKurzGruppe(){
+    if(!eisIsoAktiv()||!eisGezeigt())return 1;
+    const z=buehneZeiger, q=buehneQueue, besuche=kuerBesuchsliste(), paar=besuche[kuerAktiverBesuch(besuche)];
+    const erster=q[z]; if(!erster)return 1;
+    const grp=paar&&paar.includes(erster)?paar:erster.duettN?[erster,TEILNEHMER.find(u=>u.n===erster.duettN&&u.side===erster.side)]:[erster];
+    let ende=z; while(ende<q.length&&grp.includes(q[ende]))ende++;
+    const dazu=new Map();
+    for(let i=z;i<ende;i++){
+      const u=q[i], nr=u.aktuell+1+(dazu.get(u)||0); dazu.set(u,(dazu.get(u)||0)+1);
+      const sturz=eisIstSturz(nr,u.runden[nr]);
+      const grenze=i>z&&((eisDs&&eisDs.szenen.has(i))||(buehneBlockGrenzen&&buehneBlockGrenzen.has(i)));
+      if(grenze)return i-z;
+      if(sturz||i>=ende-EIS_KURZ.zeigen*grp.length)return i-z+1;
+    }
+    return 1;
+  }
   function eisRegie(){
     const st=eisIsoSt, z=buehneZeiger;
     eisMeldungenAus();

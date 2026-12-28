@@ -243,10 +243,26 @@
     const x=Math.max(0,Math.min(sz.frames.length-1,t/S.W.h)), i=Math.floor(x);
     return {S:{...sz.bild, idx:S.idx, heim:sz.heim, frames:sz.frames, W:S.W, d:S.d, istAct:()=>false}, a:sz.frames[i], b:sz.frames[Math.min(sz.frames.length-1,i+1)], k:x-i};
   }
+  // KRACH IM KISS & CRY, nur Bild: die zwei Streitenden treten aus der Reihe (zwei Schritte vor die Bande) und stehen sich allein
+  // gegenueber. Verschoben wird eine Bildkopie der festgehaltenen Schritte; Rechnung und Punkte sind laengst gebucht.
+  const EIS_DS_REIHE=Object.freeze({y:-3.9, halb:0.6, gehS:0.9});
+  function eisDsAusDerReihe(S,sz){
+    if(sz.art!=="kiss")return;
+    const i0=sz.frames.findIndex(f=>f.szenen.length); if(i0<0)return;
+    const s=sz.frames[i0].szenen[0], ia=S.idx.get(s.a), ib=S.idx.get(s.b), F=sz.frames[i0].figuren; if(!F[ia]||!F[ib])return;
+    const mx=(F[ia].x+F[ib].x)/2, links=F[ia].x<=F[ib].x?ia:ib;
+    const n=Math.max(1,Math.round(EIS_DS_REIHE.gehS/S.W.h));
+    sz.frames=sz.frames.map((f,k)=>{
+      const w=Math.max(0,Math.min(1,(k-(i0-n))/n)); if(!w)return f;
+      const figuren=f.figuren.slice();
+      for(const i of [ia,ib]){ const A=figuren[i], zx=mx+(i===links?-EIS_DS_REIHE.halb:EIS_DS_REIHE.halb); figuren[i]={...A, x:A.x+(zx-A.x)*w, y:A.y+(EIS_DS_REIHE.y-A.y)*w}; }
+      return {...f, figuren};
+    });
+  }
   function eisDsJetzt(){
     const S=eisDs, l=eisIsoSt.lauf; if(!S||!l||done)return null;
     const t=buehneT-l.t0-EIS_DS_VOR; if(t>l.sz.dauer)return null;
-    const sz=l.sz; if(!sz.bild){ sz.bild={}; sz.heim=new Map(); }
+    const sz=l.sz; if(!sz.bild){ sz.bild={}; sz.heim=new Map(); eisDsAusDerReihe(S,sz); }
     const fr=eisDsFrame(S,sz,Math.max(0,t)), rg=scDsRegie(fr,EIS_DS_ANS);
     return {S,sz,t,fr,rg};
   }
