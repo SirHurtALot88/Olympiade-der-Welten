@@ -33,9 +33,22 @@ export type Inhalt = {
   /** Nur im Aufmacher der Sonderausgaben: Kennzahlen zum Klub, dazu `liste` (beste Spieler) und `funke` (Rang je Spieltag). */
   zahlen?: Array<{ marke: string; wert: Text }>;
   tabelle?: TabellenZeile[];
+  /** Kasten „Woher der Vorsprung kam“ (Arenabote kennt das Warum): Anteile ohne Zahlen, größter zuerst. */
+  warum?: WarumKasten;
   /** Kasten unter der Tabelle („Aus Liga 2“). */
   kasten?: { titel: string; text: Text; bild?: Bild };
 };
+
+export type WarumKastenZeile = {
+  name: string;
+  satz: Text;
+  /** Balkenlänge 0 bis 1 (in Schritten von 0,05, keine genauen Werte). */
+  anteil: number;
+  /** Für wen der Posten spricht. */
+  seite: "sieger" | "verlierer" | "gleich";
+  haupt: boolean;
+};
+export type WarumKasten = { titel: string; zeilen: WarumKastenZeile[] };
 
 export type Meldung = Inhalt & { z: string; platz: Platz; rubrik: string; klubs: string[]; spieler: string[] };
 

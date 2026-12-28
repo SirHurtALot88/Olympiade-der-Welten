@@ -12,7 +12,7 @@ import { klub, sortiert, verlauf, zeile, type Kandidat, type Lage } from "@/lib/
 import { einordneSpieler } from "@/lib/zeitung/einordnung";
 import { rueckkehrSatz } from "@/lib/zeitung/spieler-saetze";
 import { tabelle, type Spieler, type Wechsel } from "@/lib/zeitung/lage";
-import { klubSatz, mitPunkten, punkte, reihe, satz, spieltagen, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
+import { klubSatz, komma, mitPunkten, punkte, reihe, satz, spieltagen, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
 import type { ListenZeile, Text } from "@/lib/zeitung/typen";
 
 /* ---------- Helfer ---------- */
@@ -520,8 +520,7 @@ function z10(lage: Lage): Kandidat[] {
           satz`${P.n} schreibt die Tafel neu.`,
         ]),
         text: [
-          satz`${zahl(heute.pp)} PP an einem Spieltag, die alte Marke lag bei ${zahl(bisher)}. ${lage.w("Z10p", [
-            "Die alte Marke war nicht gefragt worden.",
+          satz`${marke(heute.pp, bisher)} ${lage.w("Z10p", [
             "Die Statistiker haben den Kalender herausgeholt.",
             "Das Zeugnis wird sehr gut ausfallen.",
             "In der Kabine gab es dafür Applaus und eine leere Flasche.",
@@ -531,6 +530,12 @@ function z10(lage: Lage): Kandidat[] {
       }),
     },
   ];
+}
+
+/** Neue und alte Bestmarke. Gerundet gleich: zwei Nachkommastellen; auch dann gleich: ohne die alte Marke. */
+export function marke(neu: number, alt: number): string {
+  const [n, a] = zahl(neu) === zahl(alt) ? [komma(neu, 2), komma(alt, 2)] : [zahl(neu), zahl(alt)];
+  return n === a ? `${n} PP an einem Spieltag, so viele wie noch nie in dieser Saison.` : `${n} PP an einem Spieltag, die alte Marke lag bei ${a}.`;
 }
 
 /** Z17 wer die meisten Siege in den grossen Disziplinen (drei Punkte) geholt hat. */

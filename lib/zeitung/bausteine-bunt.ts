@@ -238,7 +238,7 @@ function z53(lage: Lage): Kandidat[] {
     return !e.gleich && e.pl === 0;
   }).length;
   if (glatt >= 2) moeglich.push({ zahl: String(glatt), titel: "Duelle ohne Gegenpunkt", text: satz`${Zahlwort(glatt)} Klubs gewannen an diesem Spieltag, ohne dem Gegner einen einzigen Punkt zu lassen.` });
-  if (lage.tag.verletzte.length === 0) moeglich.push({ zahl: "0", titel: "Verletzte", text: satz`Kein einziger Ausfall in der Liga. Die Sanitäter haben Karten gespielt.` });
+  if (lage.tag.verletzte.length === 0) moeglich.push({ zahl: "0", titel: "Verletzte", text: satz`Kein einziger Ausfall in der Liga. Die Sanitäter hatten einen ruhigen Tag.` });
   const ungeschlagen = [...lage.saison.klubs.values()].filter((k) => {
     const v = verlauf(lage.saison, k.id, lage.nr);
     return v.length >= 3 && v.every((x) => x.ausgang !== "n");
