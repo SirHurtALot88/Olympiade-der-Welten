@@ -109,7 +109,7 @@ const saisonTip = (ctx: TipCtx, s: BlSpieler, titel: string, wert: (x: BlSpieler
 
 function TipWer({ ctx, s, rang }: { ctx: TipCtx; s: BlSpieler; rang: { pp: number; mp: number } }) {
   const stand =
-    s.status === "beendet" ? `${s.leben}. Leben, endete nach ${S(s.bis)}`
+    s.status === "beendet" ? s.lebenGesamt > 1 ? `${s.leben}. Leben, endete nach ${S(s.bis)}` : `Karriere beendet nach ${S(s.bis)}`
     : s.status === "ausland" ? "heute im Ausland"
     : s.status === "vereinslos" ? "ohne Verein"
     : `aktiv bei ${teamName(ctx, s.teamId)}`;

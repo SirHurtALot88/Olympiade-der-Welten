@@ -42,12 +42,13 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "staerke" = Moral und Form zaehlen in der Arena mehr (M10, lib/morale/form-moral-modifikator.ts)
  *   "wiedersehen" = Wiedersehen mit dem alten Klub (Schritt 10a, lib/klub/wiedersehen.ts)
  *   "abschiedssaison" = Nicht jeder kuendigt sein Karriereende an (Schritt 10b, lib/alter/abschiedssaison-kern.ts)
+ *   "nachfolger" = Wer die Karriere beendet, bekommt einen Nachfolger mit eigenem Profil (lib/alter/nachfolger.ts)
  *   "verzicht" = Aufloesen mit Verzicht (Schritt 9, lib/market/aufloesung-verzicht.ts)
  *   "herz" = Das Herz spricht mit: Heimkehr zum Herzensklub, Treue und Wanderlust (lib/wechsel/herz.ts)
  *   "frust" = Frustausraster und Streit mit den eigenen Leuten, nur zusammen mit Dirty Sport (arena-engine/20-09, lib/morale/frust.ts)
  *   "gespraech-zwei" = Das Gespraech: Beschwerde mit Vergleich, Versprechen, Aufschub, stiller Abschied (Lebendige Welt 5, lib/morale/beschwerde.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "nachfolger"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).
@@ -64,6 +65,7 @@ export const MENSCHEN_NACHRUESTBAR: readonly string[] = [
   "abschiedssaison", // Schritt 10b
   "legenden", // Schritt 10c
   "mentor", // Schritt 11
+  "nachfolger", // K0: Nachfolger statt Wiedergeburt
 ];
 
 export type MenschenRegel = "alt" | "neu";
@@ -198,4 +200,11 @@ export function menschenTeilAktiv(gameState: Quelle | null | undefined, teil: st
   const stempel = stempelVon(gameState);
   if (!stempel?.teile?.includes(teil) || stempel.aus?.includes(teil)) return false;
   return menschenRegelFuer(gameState, matchdayId) === "neu";
+}
+
+/** Bekommt ein Karriereende dieser Saison einen Nachfolger? Auch, wenn der Teil erst beim Saisonwechsel nachgeruestet wird. */
+export function nachfolgerKommt(gameState: Quelle | null | undefined): boolean {
+  if (menschenTeilAktiv(gameState, "nachfolger")) return true;
+  const stempel = stempelVon(gameState);
+  return Boolean(stempel?.nachruesten) && !notbremse() && !nachruestenAbgeschaltet() && kern.schalter() === "neu" && !menschenTeileAusSchalter().includes("nachfolger");
 }

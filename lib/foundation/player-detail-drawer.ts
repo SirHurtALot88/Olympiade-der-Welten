@@ -1,3 +1,4 @@
+import { mitEhemaligen, nachfolgeVerweise } from "@/lib/alter/ehemalige";
 import { istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
@@ -266,6 +267,8 @@ export type PlayerDetailDrawerData = {
   /** Nur im Startdraft (`mitDraftGehalt`): das Gehalt als Spanne; `salary` ist dann leer. */
   gehaltSpanne?: { von: number; bis: number; exakt: boolean } | null;
   playerId: string;
+  /** NACHFOLGER (Teil `nachfolger`): Vorgaenger, Nachfolger und, bei einem Ehemaligen, sein Karriereende. */
+  nachfolge?: import("@/lib/alter/ehemalige").NachfolgeVerweise | null;
   activePlayerId: string | null;
   source: "sqlite" | "prisma";
   sourceLabel: string;
@@ -2263,7 +2266,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
   fogErzwingen?: boolean;
 }): PlayerDetailDrawerData | null {
   // AUSLANDS-DIREKTKAUF: ein Spieler im Ausland erscheint mit seinem Klub und Vertrag (Sicht nur zur Anzeige).
-  input = { ...input, gameState: sichtFuerSpieler(input.gameState, input.playerId) };
+  // NACHFOLGER: ein Ehemaliger steht nicht mehr in `players`, seine Akte oeffnet sich trotzdem (nur zur Anzeige).
+  input = { ...input, gameState: sichtFuerSpieler(mitEhemaligen(input.gameState), input.playerId) };
   const player = input.gameState.players.find((entry) => entry.id === input.playerId) ?? null;
   if (!player) {
     return null;
@@ -2670,8 +2674,10 @@ export function buildPlayerDrawerDataFromGameState(input: {
           input.disciplineRankOverride,
         );
 
+  const nachfolge = nachfolgeVerweise(input.gameState, player.id);
   return {
     playerId: player.id,
+    nachfolge,
     activePlayerId: rosterEntry?.id ?? null,
     source: input.source,
     sourceLabel: getSourceLabel(input.source),
@@ -2679,7 +2685,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     portraitUrl: getPlayerPortraitBrowserUrl(player.id, player.portraitUrl ?? null, player.portraitPath ?? null),
     flavorDe: player.flavorDe?.trim() || null,
     teamId: team?.teamId ?? null,
-    teamName: team?.name ?? null,
+    teamName: team?.name ?? (nachfolge?.karriereEnde ? "Karriere beendet" : null),
     teamCode: team?.shortCode ?? null,
     teamHumanControlled: team ? team.humanControlled !== false : null,
     transferStatus: rosterEntry ? "Active Player" : "Free Agent",

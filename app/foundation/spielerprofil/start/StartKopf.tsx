@@ -282,7 +282,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
             {/* Team und Alter stehen zusammen in einer eigenen Zeile: ein Trennpunkt davor bliebe beim Umbruch allein hängen (23.12.). */}
             <span style={{ whiteSpace: "nowrap", flexBasis: "100%" }}>
               <KlubName teamId={data.teamId} name={data.teamName ?? "Vertragslos"} />
-              {modell.alter != null ? <> · <span data-testid="spielerprofil-alter">{modell.alter} J.</span></> : null}
+              {(data.nachfolge?.karriereEnde?.alter ?? modell.alter) != null ? <> · <span data-testid="spielerprofil-alter">{data.nachfolge?.karriereEnde?.alter ?? modell.alter} J.</span></> : null}
             </span>
           </div>
           <div className="sps-zeile">
@@ -397,7 +397,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           ) : data.teamId ? (
             <span className="sps-status is-gut">{modell.verletzung.genesend ? "genesen" : "einsatzbereit"}</span>
           ) : (
-            <span className="sps-status">vertragslos</span>
+            <span className="sps-status">{data.nachfolge?.karriereEnde ? "Karriere beendet" : "vertragslos"}</span>
           )}
         </div>
         <div>

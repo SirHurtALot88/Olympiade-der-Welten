@@ -25,6 +25,7 @@
  * wie der Live-Ledger. `snapshot.playerPerformances` wäre gröber (eine `teamId` je Saison) und
  * würde einen Mid-Season-Wechsel dem falschen Team zuschlagen.
  */
+import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import type { GameState, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
 import { buildSeasonPointsLedger, type SeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 
@@ -162,6 +163,7 @@ export function buildEternalPlayerTable(
   scope: EternalPlayerScope,
   ledgerInput?: SeasonPointsLedger,
 ): EternalPlayerTable {
+  gameState = mitEhemaligen(gameState);
   const snapshots = gameState.seasonState.seasonSnapshots ?? [];
   const archivierteSaisons = new Set(snapshots.map((snapshot) => snapshot.seasonId));
   const beitraege: Beitraege = new Map();

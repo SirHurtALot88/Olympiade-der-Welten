@@ -20,6 +20,7 @@ import { TabUeberblick } from "./TabUeberblick";
 import { TabVergleich } from "./vergleich/TabVergleich";
 import { TabVertrag, type VertragsAktionen } from "./TabVertrag";
 import { useSpielerMerken } from "./use-spieler-merken";
+import { NachfolgeZeile } from "./NachfolgeZeile";
 import { verlaengernStand } from "./verlaengern-stand";
 import { TrainingsplanFenster } from "./entwicklung/TrainingsplanFenster";
 import { TabBericht } from "./bericht/TabBericht";
@@ -170,7 +171,7 @@ export default function SpielerprofilSeite({
                 Trainingsplan ändern
               </button>
             ) : null}
-            {merken.verfuegbar && !aktionen.steuerbar ? (
+            {merken.verfuegbar && !aktionen.steuerbar && !data.nachfolge?.karriereEnde ? (
               <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten} data-testid="spielerprofil-merken">
                 {merken.gemerkt ? "Gemerkt" : "Merken"}
               </button>
@@ -186,6 +187,7 @@ export default function SpielerprofilSeite({
             <TransferlisteMarke gameState={modell.gameState} playerId={data.playerId} />
           </div>
         </FoundationBandSlot>
+        <NachfolgeZeile nachfolge={data.nachfolge} onOpenPlayer={onNavigatePlayer} />
         {activeTab === "report" ? <TabBericht key={data.playerId} data={data} modell={modell} /> : null}
         {activeTab === "overview" ? (
           <TabUeberblick
@@ -204,7 +206,8 @@ export default function SpielerprofilSeite({
         {activeTab === "compare" ? <TabVergleich data={data} modell={modell} gegnerId={vergleichId} onGegner={setVergleichId} ownerId={ownerId} /> : null}
         {activeTab === "development" ? <TabEntwicklung data={data} modell={modell} training={training} /> : null}
         {planErlaubt && planOffen === data.playerId ? <TrainingsplanFenster data={data} modell={modell} training={training} onZu={() => setPlanOffen(null)} /> : null}
-        {activeTab === "contract" ? <TabVertrag data={data} modell={modell} aktionen={aktionen} onTab={onTabChange} merken={merken} /> : null}
+        {activeTab === "contract" && data.nachfolge?.karriereEnde ? <p className="spr-nachfolge__leer">Die Laufbahn ist abgeschlossen, es gibt keinen Vertrag mehr.</p> : null}
+        {activeTab === "contract" && !data.nachfolge?.karriereEnde ? <TabVertrag data={data} modell={modell} aktionen={aktionen} onTab={onTabChange} merken={merken} /> : null}
         {activeTab === "career" ? <TabKarriere key={data.playerId} data={data} modell={modell} charakterReiter={charakterReiter} /> : null}
         {activeTab === "relations" && modell.charakter ? <TabCharakter data={data} modell={modell} charakter={modell.charakter} betrachterTeamId={betrachterTeamId} merken={merken.verfuegbar && !aktionen.steuerbar ? merken : null} onOpenPlayer={onNavigatePlayer} geschichte={geschichteImReiter} beziehungen={beziehungen} /> : null}
         {activeTab === "relations" && !modell.charakter ? <TabBeziehungen name={data.name} anzeige={beziehungen} onOpenPlayer={onNavigatePlayer} geschichte={geschichteImReiter} /> : null}

@@ -7,6 +7,7 @@
  * GRUNDSATZ: Unbekanntes ist `null` (auf der Seite „–“), nie 0. Eine 0 steht nur, wo die Quelle die Saison wirklich erfasst hat.
  */
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
+import { ehemaligerVon } from "@/lib/alter/ehemalige";
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { awardDef } from "@/lib/awards/awards-katalog";
@@ -622,6 +623,10 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
   const zeilen: KarriereZeile[] = [];
   for (let nr = ersteNr; nr < aktNr; nr += 1) zeilen.push(...fruehereZeilen(nr));
   zeilen.push(...aktuelleZeilen());
+  /* Nachfolger statt Wiedergeburt: keine Zeilen vor dem Einstieg bzw. nach dem Karriereende. */
+  const vonNr = gameState.players.find((p) => p.id === playerId)?.nachfolge?.saison ?? 0;
+  const bisNr = ehemaligerVon(gameState, playerId)?.saison ?? Number.MAX_SAFE_INTEGER;
+  for (let i = zeilen.length - 1; i >= 0; i -= 1) if (zeilen[i]!.saisonNr < vonNr || zeilen[i]!.saisonNr > bisNr) zeilen.splice(i, 1);
 
   /* ---- Verletzungen (bei uns und im Ausland) ---- */
   const spieltageJeSaison = spieltagIds.length || 20;

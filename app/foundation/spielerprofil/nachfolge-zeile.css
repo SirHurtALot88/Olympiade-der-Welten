@@ -1,0 +1,26 @@
+.spr-nachfolge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.4rem;
+  margin: 0 0 0.5rem;
+  padding: 0.35rem 0.9rem;
+  border-left: 3px solid #f0c35a;
+  background: rgba(240, 195, 90, 0.08);
+  font-family: var(--schrift-zahl);
+  font-size: 1.05rem;
+  color: #e8e2d2;
+}
+.spr-nachfolge button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #f0c35a;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.spr-nachfolge__leer {
+  padding: 1rem;
+  color: #9aa6bd;
+}

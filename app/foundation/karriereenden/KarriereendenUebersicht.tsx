@@ -17,6 +17,7 @@ import {
   type KarriereendenZeile,
   type KarriereWelt,
 } from "@/lib/alter/karriereenden-uebersicht";
+import { nachfolgerKommt } from "@/lib/resolve/menschen-regel";
 import { stufenKlasse } from "@/lib/foundation/stufen-farbe";
 
 import "./karriereenden.css";
@@ -112,6 +113,7 @@ function Verlauf({ verlauf }: { verlauf: Array<{ wert: number; alter: number; ph
 
 export default function KarriereendenUebersicht({ gameState, activeTeamId, busy, readOnly, nurHost = false, onWeiter, onOpenPlayer }: KarriereendenUebersichtProps) {
   const modell = useMemo(() => baueKarriereendenUebersicht(gameState, activeTeamId), [gameState, activeTeamId]);
+  const nachfolger = nachfolgerKommt(gameState);
   const [reiter, setReiter] = useState<Reiter>("karriere");
   const [welt, setWelt] = useState<KarriereWelt | "alle">("alle");
   const [liga, setLiga] = useState<1 | 2 | null>(null);
@@ -386,7 +388,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
                       </td>
                       <td className="kre-t">{z.alter} <span className="kre-hinweis">→</span> 18</td>
                       <td className="kre-l"><Klub z={z} /></td>
-                      <td className="kre-l kre-hinweis">Leben {z.leben + 1}, im Pool</td>
+                      <td className="kre-l kre-hinweis">{nachfolger ? "Nachfolger kommt, im Pool" : `Leben ${z.leben + 1}, im Pool`}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -448,9 +450,9 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
                   )}
                 </div>
                 {aktiv.ende ? (
-                  <div className="kre-wieder" title="Gleiche Figur mit gleichem Namen, gleicher Klasse und Rasse. Mit 18 Jahren, neuem Potenzial und deutlich schwächer am Start kommt sie als freier Spieler in den Pool. Kein Verkaufswert, kein Abschiedsgeld.">
-                    <h4>Kommt zum Saisonwechsel als Leben {aktiv.leben + 1} zurück</h4>
-                    <p><b>{aktiv.name}</b> · <b>{aktiv.className ?? "–"}</b> · <b>{aktiv.race ?? "–"}</b> · mit 18 Jahren, deutlich schwächer, als freier Spieler im Pool.</p>
+                  <div className="kre-wieder" title={nachfolger ? "Ein eigener Spieler mit neuem Namen, gleicher Figur, Klasse und Rasse, 18 Jahre alt, als freier Spieler. Die Akte des Alten bleibt. Kein Verkaufswert, kein Abschiedsgeld." : "Gleiche Figur mit gleichem Namen, gleicher Klasse und Rasse. Mit 18 Jahren, neuem Potenzial und deutlich schwächer am Start kommt sie als freier Spieler in den Pool. Kein Verkaufswert, kein Abschiedsgeld."}>
+                    <h4>{nachfolger ? "Zum Saisonwechsel kommt ein Nachfolger" : `Kommt zum Saisonwechsel als Leben ${aktiv.leben + 1} zurück`}</h4>
+                    <p><b>{nachfolger ? `Erbe von ${aktiv.name}` : aktiv.name}</b> · <b>{aktiv.className ?? "–"}</b> · <b>{aktiv.race ?? "–"}</b> · mit 18 Jahren, deutlich schwächer, als freier Spieler im Pool.</p>
                   </div>
                 ) : null}
                 {onOpenPlayer ? (
@@ -469,7 +471,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
                 <h4>Bleibt</h4>
                 <ul className="kre-ul">
                   <li>Name, Porträt, Rasse, Klasse</li>
-                  <li>Die Figur selbst: sie kommt als „Leben 2“ zurück, die Akte bleibt dieselbe</li>
+                  <li>{nachfolger ? "Die Figur: der Nachfolger sieht aus wie der Alte, hat aber eigenen Namen und eigene Akte" : "Die Figur selbst: sie kommt als „Leben 2“ zurück, die Akte bleibt dieselbe"}</li>
                 </ul>
               </div>
               <div className="kre-kab">

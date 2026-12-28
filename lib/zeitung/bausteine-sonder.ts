@@ -743,6 +743,41 @@ function z25Ansage(lage: Lage): Kandidat[] {
   ];
 }
 
+/** NACHFOLGER (Teil `nachfolger`): in der ersten Ausgabe der Saison stellt sich das groesste Erbe vor. */
+function z25Erbe(lage: Lage): Kandidat[] {
+  if (lage.art !== "normal" || lage.nr !== 1) return [];
+  const gs = lage.saison.gameState;
+  const saison = gs.seasonState.ehemalige;
+  if (!saison) return [];
+  const nummer = Number(gs.season.id.replace(/\D+/g, "")) || 1;
+  const erbe = gs.players
+    .filter((p) => p.nachfolge?.saison === nummer && saison[p.nachfolge.vorgaengerId]?.teamId)
+    .sort((a, b) => (saison[b.nachfolge!.vorgaengerId]!.staerke ?? 0) - (saison[a.nachfolge!.vorgaengerId]!.staerke ?? 0) || a.id.localeCompare(b.id))[0];
+  const P = erbe ? lage.saison.spieler(erbe.id) : null;
+  const A = erbe ? lage.saison.spieler(erbe.nachfolge!.vorgaengerId) : null;
+  if (!erbe || !P || !A) return [];
+  return [
+    {
+      z: "Z25",
+      rubrik: "Neues Gesicht",
+      plaetze: ["C", "G"],
+      punkte: 100,
+      klubs: [],
+      spieler: [P.id, A.id],
+      baue: (platz) => ({
+        titel: lage.w("Z25et", [satz`${P.n} tritt das Erbe an.`, satz`Ein großer Name kehrt zurück: ${P.n}.`, satz`Hier kommt ${P.n}.`]),
+        text: [
+          lage.w("Z25es", [
+            satz`${A.n} hat die Schuhe an den Nagel gehängt, jetzt steht ${P.n} bereit: 18 Jahre jung, noch ohne Klub und mit einem Namen, der Erwartungen weckt.`,
+            satz`Die Laufbahn von ${A.n} ist vorbei, die von ${P.n} beginnt. Mit 18 und ohne Klub muss sich der Nachwuchs den Ruhm erst verdienen.`,
+          ]),
+        ],
+        ...(platz === "C" ? { bild: P.bild } : {}),
+      }),
+    },
+  ];
+}
+
 function z49(lage: Lage): Kandidat[] {
   if (lage.art !== "saisonende") return [];
   const meister = weltKontinente(lage.saison.gameState).flatMap((k) => {
@@ -960,6 +995,6 @@ export function endstandSaetze(lage: Lage): { titel: Text; text: Text } | null {
 }
 
 export function sonderKandidaten(lage: Lage): Kandidat[] {
-  return [z05, z10, z15, z16, z17, z22, z25, z25Ansage, z30, z33, z34, z36, z40, z49, z54, z58, z60].flatMap((f) => f(lage));
+  return [z05, z10, z15, z16, z17, z22, z25, z25Ansage, z25Erbe, z30, z33, z34, z36, z40, z49, z54, z58, z60].flatMap((f) => f(lage));
 }
 

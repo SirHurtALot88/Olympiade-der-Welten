@@ -132,7 +132,7 @@ export function Wappen({ team, className = "bl-wp" }: { team: Pick<BlTeam, "logo
 /** Name, Klasse und Schild (früheres Leben, Ausland …). */
 export function Wer({ s }: { s: BlSpieler }) {
   const schild =
-    s.status === "beendet" ? <span className="bl-lb weg">{s.leben}. Leben</span>
+    s.status === "beendet" ? <span className="bl-lb weg">{s.lebenGesamt > 1 ? `${s.leben}. Leben` : "beendet"}</span>
     : s.leben > 1 ? <span className="bl-lb neu">{s.leben}. Leben</span>
     : s.status === "ausland" ? <span className="bl-lb weg">Ausland</span>
     : null;
