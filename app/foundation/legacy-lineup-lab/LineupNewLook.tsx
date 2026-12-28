@@ -2190,9 +2190,9 @@ export default function LineupNewLook({
                       style={captainChipStyle(isSelected)}
                     >
                       <strong style={{ fontWeight: isSelected ? 700 : 600 }}>{entry.name}</strong>
-                      {info?.estimatedCaptainBonus != null ? (
-                        <em style={{ fontStyle: "normal", color: "var(--nl-good)", fontWeight: 700 }} title="Geschätzter Score-Bonus">
-                          +{formatScore(info.estimatedCaptainBonus)}
+                      {info?.captainBonusText ? (
+                        <em style={{ fontStyle: "normal", color: "var(--nl-good)", fontWeight: 700 }} title="Kapitäns-Bonus auf die Stärke">
+                          {info.captainBonusText}
                         </em>
                       ) : null}
                       {info?.moraleReward != null ? (

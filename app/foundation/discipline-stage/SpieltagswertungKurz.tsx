@@ -586,7 +586,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
       `${t.name}: ${karten}`,
       teile ? `Formkarte ${wert(teile.karte)} im Team-Wert` : null,
       teile ? `Form ${wert(teile.form)}` : null,
-      `Kapitän: ${buchung?.kapitaen ? `${buchung.kapitaen}${teile ? ` ${wert(teile.kapitaen)}` : ""}` : "nicht gesetzt"}`,
+      `Kapitän: ${buchung?.kapitaen ?? "nicht gesetzt"}`,
       offiziell ? `Offizielles Ergebnis ${offiziell.replace(/\s*:\s*/, ":")}` : null,
       mutator ? mutator.lang : mutatorPp ? `Mutator ${vz(mutatorPp)}` : null,
     ]

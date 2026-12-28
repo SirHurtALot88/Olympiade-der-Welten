@@ -883,8 +883,8 @@ function SpielerZelle({
           <div className="chips">
             {zelle.verletzt ? <VerletztChip /> : null}
             {zelle.captain ? (
-              <span className="cap" title={zelle.captainZuschlag != null ? `Kapitän: +${zelle.captainZuschlag.toLocaleString("de-DE")} Eignung in dieser Disziplin` : "Kapitän"}>
-                K{zelle.captainZuschlag != null ? ` +${zelle.captainZuschlag.toLocaleString("de-DE")}` : ""}
+              <span className="cap" title={zelle.captainBonus ? `Kapitän: ${zelle.captainBonus} Stärke` : "Kapitän"}>
+                K{zelle.captainBonus ? ` ${zelle.captainBonus}` : ""}
               </span>
             ) : null}
             {zelle.form ? (

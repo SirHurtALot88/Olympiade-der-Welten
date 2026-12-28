@@ -285,6 +285,7 @@ services:
       OLY_MEDAILLEN: ${OLY_MEDAILLEN:-}
       # Kapitaen in der Arena (28.11., docs/design/kapitaen-arena-28-11.md): leer = an (neue Saisons), "aus" = Rueckweg, "aus-sofort" = Notbremse. Nur Server.
       OLY_KAPITAEN_ARENA: ${OLY_KAPITAEN_ARENA:-}
+      OLY_KAPITAEN_FAKTOREN: ${OLY_KAPITAEN_FAKTOREN:-}
       # Saisonende-Feier und Erinnerungsfotos (29.11., docs/design/saisonende-feier-bau-29-11.md): leer = an (neue Saisons), "aus" = Rueckweg, "aus-sofort" = Notbremse. Nur Server.
       OLY_FEIER: ${OLY_FEIER:-}
       # Tutorial (13.12., docs/design/tutorial-konzept-07-12.md): reine Anzeige, keine Spielregel, kein Stempel. leer = an, "aus" = Notbremse (das Overlay und das Fragezeichen werden nicht geladen). Nur Server.

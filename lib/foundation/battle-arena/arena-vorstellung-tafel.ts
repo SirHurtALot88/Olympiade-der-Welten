@@ -6,7 +6,8 @@ import { baueVorraumTeams, type VorraumTeam } from "@/lib/foundation/battle-aren
 import { getManualControlTeamIds, getTeamControlSettings, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
 import { ermittleVerletzungsgesperrteAmSpieltag, type ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import { baueArenaWertJeSpieler, heuteVerletztSichtbar } from "@/lib/foundation/battle-arena/arena-wert-aufschluesselung";
-import { kapitaenArenaZuschlagFuer, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import type { ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
 import { duellStand, type DuellStand } from "@/lib/lineups/einsatzliste-gegner-vergleich";
 import { formationFuerSeite, type FeldArt, type Verbindlichkeit } from "@/lib/lineups/formation";
 import { baueFormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
@@ -111,8 +112,8 @@ export type VorstellungZelle = {
   eignungSpanne?: { von: number; bis: number } | null;
   /** Nur eigenes Team: */
   captain: boolean;
-  /** Captain-Zuschlag in Eignungspunkten, wie ihn die Arena bucht (`kapitaenZuschlag`, nur mit Saison-Regel `kapitaenRegel` "an"); sonst `null`. Gezeigt = gebucht. */
-  captainZuschlag: number | null;
+  /** Der Kapitäns-Bonus als Text („+30 %“, `kapitaenBonusText`); `null` ohne Captain oder ohne feste Regel. Nie der Rechenwert je Disziplin. */
+  captainBonus: string | null;
   form: VorstellungFormMarke | null;
   moral: number | null;
   /** Gebuchter Kartenwert dieses Spielers (flach, ohne Tagesform), `null` = keine Karte / nicht gebucht. Fremde Teams: erst wenn ihre Einsatzliste steht. */
@@ -545,16 +546,7 @@ export function baueVorstellungsTafel(input: {
         eignung: scoutSpanne ? null : wert.eignung,
         eignungSpanne: scoutSpanne ? { von: scoutSpanne.von, bis: scoutSpanne.bis } : null,
         captain: eigen && Boolean(eintrag.isCaptain),
-        captainZuschlag: eigen
-          ? kapitaenArenaZuschlagFuer({
-              gameState,
-              isCaptain: eintrag.isCaptain,
-              eignung: spieler.disciplineRatings?.[disciplineId],
-              disciplineId,
-              heuteVerletzt: heuteVerletzt(spielerId),
-              matchdayId,
-            }) || null
-          : null,
+        captainBonus: eigen && eintrag.isCaptain ? kapitaenBonusText(gameState, matchdayId) : null,
         form,
         moral,
         karte,

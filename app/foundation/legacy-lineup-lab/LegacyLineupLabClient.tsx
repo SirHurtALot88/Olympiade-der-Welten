@@ -2,7 +2,7 @@
 
 import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import { useAbgabeFrage } from "./AbgabeFrage";
-import { kapitaenAnzeigeBonus } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import { tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
@@ -2296,16 +2296,11 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
               ) ?? null;
             const estimatedBase =
               slotPreview?.projected.totalProjected ?? player?.disciplineScores[discipline?.disciplineId ?? ""] ?? null;
-            // Gezeigt = gebucht (07.12.): derselbe Zuschlag wie die Buchung und das C-Abzeichen, aus der Eignung OHNE den eigenen
-            // Captain-Zuschlag (frueher 50 % von `totalProjected`, das den Captain nach der Wahl schon enthielt -> +32 wurde +47,4).
-            const aktivRef = context?.activePlayers?.find((aktiv) => aktiv.id === activePlayerId) ?? null;
-            const estimatedCaptainBonus = kapitaenAnzeigeBonus({
-              gameState: props.embeddedGameState ?? context?.gameState ?? null,
-              playerId: aktivRef?.playerId ?? null,
-              disciplineId: discipline?.disciplineId ?? null,
-              teamId: context?.teamId ?? params.teamId,
-              matchdayId: context?.matchday?.id ?? context?.matchdayId ?? params.matchdayId,
-            });
+            // In jeder Disziplin derselbe Text (Chris 28.12.), nie der Rechenwert des Motors.
+            const captainBonusText = kapitaenBonusText(
+              props.embeddedGameState ?? context?.gameState ?? null,
+              context?.matchday?.id ?? context?.matchdayId ?? params.matchdayId,
+            );
             const moraleReward =
               captainDemand == null
                 ? null
@@ -2315,7 +2310,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
               activePlayerId,
               playerName: player?.name ?? rosterCard?.name ?? "Spieler",
               estimatedBase,
-              estimatedCaptainBonus,
+              captainBonusText,
               captainDemand,
               moraleReward,
             };
@@ -2330,7 +2325,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         activePlayerId: string;
         playerName: string;
         estimatedBase: number | null;
-        estimatedCaptainBonus: number | null;
+        captainBonusText: string | null;
         captainDemand: LineupPlayerTableRow["demands"][number] | null;
         moraleReward: number | null;
       }>
@@ -5493,7 +5488,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           ? ` Achtung: Saisonbudget ist bereits voll. Der Ready-Check markiert das sauber, bis du Captain-Budget frei machst.`
           : "";
       setMessage(
-        `Captain gesetzt: ${captainName} · Score-Boost ${captainInfo?.estimatedCaptainBonus != null ? `+${formatNullableScore(captainInfo.estimatedCaptainBonus)} Eignung in der Arena` : "nur im Legacy-Pfad"} · ${
+        `Captain gesetzt: ${captainName} · ${captainInfo?.captainBonusText ? `${captainInfo.captainBonusText} Stärke in der Arena` : "Kapitäns-Bonus"} · ${
           captainInfo?.moraleReward != null ? `Happiness +${formatDecimalScore(captainInfo.moraleReward, 1)}` : "kein Forderungsbonus"
         } · verbraucht beim Speichern Saisonbudget ${nextCaptainBudget}/${captainSeasonLimit}.${budgetWarning}`,
       );
