@@ -108,7 +108,7 @@ describe("Assistentin denkt mit", () => {
     const players = ruhig.players.map((p) => (p.id === kader[0] ? { ...p, marketValue: 28.8, marktwertAnzeige: { von: 25.7, bis: 25.7 } } : p));
     const angebot = { id: "a2", seasonId: ruhig.season.id, verkaeuferTeamId: teamId, kaeuferTeamId: ruhig.teams[1]!.teamId, playerId: kader[0]!, betrag: 21, status: "offen", runde: 1 } as never;
     const g = { ...ruhig, players, seasonState: { ...ruhig.seasonState, angebote: [angebot] } };
-    expect(sortierteAnfragen(g, teamId).ernste[0]!.marktwert).toBe(25.7);
+    expect(sortierteAnfragen(g as never, teamId).ernste[0]!.marktwert).toBe(25.7);
     // 21 liegt über 80 % von 25,7, aber unter 80 % von 28,8: es zählt die gezeigte Zahl.
     expect(unterDerGrenze(g, teamId, "a2", 80)).toBe(false);
   });
