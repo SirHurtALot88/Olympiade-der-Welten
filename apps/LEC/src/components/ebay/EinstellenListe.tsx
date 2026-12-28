@@ -21,7 +21,7 @@ export interface EntwurfAnsicht {
   verknuepfArtikelId: string | null;
   hinweise: string[];
   unsicher: string[];
-  schonDa: { id: string; titel: string; bestand: number; aktiv: boolean; grund?: string }[];
+  schonDa: { id: string; titel: string; bestand: number; aktiv: boolean; ebayAktiv?: boolean; grund?: string }[];
   pruefung: { at: string; gebuehren: { posten: { name: string; betrag: number }[]; summe: number }; warnungen: string[]; shopKategorie: string | null; merkmale: { name: string; wert: string | string[] }[]; merkmaleOhneWert: string[] } | null;
   fehler: string | null;
   ebayItemId: string | null;
@@ -72,6 +72,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
   const [meldung, setMeldung] = useState<string | null>(e.fehler);
   const [busy, setBusy] = useState(false);
   const geaendert = titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || (verknuepf || null) !== e.verknuepfArtikelId || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
+  const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true);
   const markiert = (f: string) => e.unsicher.includes(f);
   const unsichere = e.unsicher.map((f) => FELDNAMEN[f] ?? f);
 
@@ -217,7 +218,9 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
         {unsichere.length > 0 && <div className="bst-note">Unsicher erkannt, bitte prüfen: {unsichere.join(", ")}</div>}
         {e.schonDa.length > 0 && (
           <div className="bst-note">
-            Gibt es schon: {e.schonDa.map((a) => `${a.titel} (Bestand ${a.bestand}${a.aktiv ? "" : ", nicht aktiv"})`).join("; ")}. Besser die Menge am bestehenden Artikel erhöhen.
+            {aktivDa.length > 0
+              ? `Gibt es schon, bei eBay aktiv: ${aktivDa.map((a) => `${a.titel} (Bestand ${a.bestand})`).join("; ")}. Besser die Menge am bestehenden Artikel erhöhen.`
+              : `Früher eingestellt, bei eBay aktuell nicht aktiv: ${e.schonDa.map((a) => `${a.titel} (${a.grund ?? "nicht aktiv"}, Bestand ${a.bestand})`).join("; ")}. Neu einstellen ist richtig.`}
             <div>
               Verkäufe weiterführen am alten Artikel (gleiche SKU, neue eBay-Nummer wird dort hinterlegt):
               {e.schonDa.map((a) => (
@@ -229,9 +232,11 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
                 <input type="radio" name={`v-${e.id}`} checked={verknuepf === ""} onChange={() => setVerknuepf("")} /> Neuer, eigener Artikel (keine Verknüpfung)
               </label>
             </div>
+            {aktivDa.length > 0 && (
             <label style={{ display: "block" }}>
               <input type="checkbox" checked={trotzdem} onChange={(ev) => setTrotzdem(ev.target.checked)} /> Trotzdem neues Angebot einstellen
             </label>
+            )}
           </div>
         )}
         {e.merkmale?.preis?.cm && (
@@ -330,7 +335,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden }: { e: EntwurfAnsicht; gewaehlt: b
               {busy ? "Bitte warten …" : "Bei eBay prüfen (Gebühren)"}
             </button>
             {bereit && !bestaetigen && (
-              <button type="button" className="bst-btn pri" disabled={busy || (e.schonDa.length > 0 && !trotzdem)} onClick={() => setBestaetigen(true)}>
+              <button type="button" className="bst-btn pri" disabled={busy || (aktivDa.length > 0 && !trotzdem)} onClick={() => setBestaetigen(true)}>
                 Freigeben und einstellen …
               </button>
             )}
@@ -369,7 +374,7 @@ export function EinstellenListe({ offen, gesendet, vorlage }: { offen: EntwurfAn
     setBusy(true);
     const erg: string[] = [];
     for (const e of gewaehlt) {
-      if (aktion === "senden" && (e.status !== "geprueft" || e.schonDa.length > 0)) {
+      if (aktion === "senden" && (e.status !== "geprueft" || e.schonDa.some((a) => a.ebayAktiv === true))) {
         erg.push(`${e.code}: übersprungen (nicht geprüft oder schon vorhanden)`);
         continue;
       }
