@@ -35,7 +35,7 @@ export default function WochenSpalte({
   nichtsTun?: WochenNichtsTun | null;
   mitspieler: readonly (WochenMitspieler & { logo: string | null })[];
   /** Fehlt, wenn die KI in dieser Woche nichts übernehmen kann. */
-  kiKnopf?: { label?: string; onClick: () => void; gesperrt?: boolean } | null;
+  kiKnopf?: { label?: string; onClick: () => void; gesperrt?: boolean; satz?: string } | null;
   knopf: WochenKnopf;
   onKnopf: () => void;
   laeuft: boolean;
@@ -90,6 +90,11 @@ export default function WochenSpalte({
         <button type="button" className="dwo-kn" onClick={kiKnopf.onClick} disabled={kiKnopf.gesperrt || laeuft || knopf.art !== "weiter"}>
           {kiKnopf.label ?? "Die KI soll das machen"}
         </button>
+      ) : null}
+      {kiKnopf?.satz && knopf.art === "weiter" ? (
+        <p className="dwo-kisatz" data-testid="wochen-ki-satz">
+          {kiKnopf.satz}
+        </p>
       ) : null}
       {fehler ? <p className="dwo-fehler" role="alert">{fehler}</p> : null}
       <button

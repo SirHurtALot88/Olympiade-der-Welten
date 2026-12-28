@@ -222,6 +222,16 @@ describe("Teil-Speichern", () => {
     expect(antwort.status).toBe(400);
   });
 
+  it("ein nicht-JSON-Schlüssel bei leeren Zeilen (Entfernen-Op) fällt sauber ab, statt die Route mit SyntaxError abstürzen zu lassen (bug-qk8q0x)", async () => {
+    // `zeilen: []` (ein Entfernen) läuft an der Zeilen-Schlüssel-Prüfung in istTeilAenderung() vorbei (every() auf []
+    // ist immer wahr) — der Schlüssel selbst bleibt ungeprüft. teilDerOp() rief vor dem Fix ungeschützt JSON.parse(schluessel)
+    // auf und ließ eine SyntaxError bis zum generischen 500-Fang durchschlagen.
+    const teil = { saisonId: lade(saveId).season.id, ops: [{ liste: "merkliste" as const, schluessel: "franky_remote", zeilen: [] }] };
+    const antwort = await fetchGegenRoute("/api/singleplayer-state/teil", { method: "POST", body: JSON.stringify({ saveId, teamId, teil }) });
+    expect(antwort.status).not.toBe(500);
+    expect(antwort.status).toBe(403);
+  });
+
   /** Etwas, das der Server nebenher bucht (wie ein KI-Kauf): Kasse eines anderen Teams und eine KI-Zeile in der Kaufliste. */
   function kiBucht(stand: GameState): GameState {
     const fremd = stand.teams[1]!;

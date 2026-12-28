@@ -13,7 +13,7 @@
   //    (u.summe), nie in die Publikum-Gunst seines Teams.
   //  - Die Sandsack-Sabotage (46-08) bleibt der einzige heimliche Trick, der Kern trickst hier nicht.
   const SC_DS=Object.freeze({
-    schritte:8, gehMs:2.8, stehM:0.7, ringM:2.3, haeufigkeit:0.05, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
+    schritte:8, siegerS:1.2, gehMs:2.8, stehM:0.7, ringM:2.3, haeufigkeit:0.05, rangeleiAb:22, duellAb:32, duellLust:2, schutzFrueh:0.3,
     dauer:Object.freeze({rangelei:Object.freeze([3,5]), duell:Object.freeze([7,9])}),
     actAnteil:0.45, applausAbCharisma:65, applausZurueck:0.5, zeitstrafeDurchgaenge:3, frustFaktor:1.1, ausbruchChance:0.65, wiederholung:Object.freeze([1,0.7,0.5]),
     haerte:Object.freeze({dreckig:0.45, heimlich:0.5, krass:1}), feld:Object.freeze({x0:5.2, x1:20.8, y0:1.6, y1:8.8})
@@ -29,7 +29,7 @@
     if(!scDsAn())return null;
     const {N,dt,schiriCtx}=o, W=scDsWerte();
     const S={W,N,dt,sc:schiriCtx, pos:new Map(), heim:new Map(), akt:[null,null], strafeBis:new Map(), sabo:new Map(), nr:0, gi:0,
-      frames:[], auftritt:new Map(), meldungen:new Map(), bonus:new Map(), bonusListe:new Map(), verloren:new Map(), paarZahl:new Map(), taeter:new Map(), liste:TEILNEHMER.slice(), idx:new Map()};
+      restS:1e9, frames:[], auftritt:new Map(), meldungen:new Map(), bonus:new Map(), bonusListe:new Map(), verloren:new Map(), paarZahl:new Map(), taeter:new Map(), liste:TEILNEHMER.slice(), idx:new Map()};
     S.liste.forEach((u,i)=>S.idx.set(u,i));
     let p=0,n=0, eig=0; for(const u of S.liste){ eig+=u.eig||0; for(const r of u.runden||[])if(r){ p+=r.punkte; n++; } }
     S.punkteMittel=n?p/n:0; S.eigMittel=S.liste.length?eig/S.liste.length:1;
@@ -43,6 +43,7 @@
       nutzen:(a,b)=>istAct(b)&&a.side!==b.side?Math.max(-1,Math.min(1,0.45+((b.eig||0)-(a.eig||0))/60)):-0.5,
       erlaubt:(art,a,b)=>{
         if(art==="trick"||art==="eigener")return false;
+        if(art==="duell"&&S.restS<dsDuellMinS()+SC_DS.siegerS)return false;   // kein Duell, das der Rundenwechsel abschnitte
         if(art==="tackling"||art==="rangelei"||art==="duell")return !istAct(a)||!!(S.d&&S.d.figuren.get(a)&&S.taeter.get(a)===b);
         return !istAct(a);
       },
@@ -54,6 +55,7 @@
       abgelenkt:(u)=>istAct(u),
       // Auf der Buehne ist schon der offene Stoss verboten.
       foul:(art,a,b,{dreckig})=>art==="nachtreten"?"krass":art==="trick"?"heimlich":"dreckig",
+      duellRestS:()=>S.restS-SC_DS.siegerS,
       spielAnteil:()=>S.gi/Math.max(1,S.gesamt),
       strafeS:(k)=>k==="platzverweis"?Math.max(0,S.gesamt-S.gi)*S.dt:W.zeitstrafeDurchgaenge*S.dt,
       schiri:(v)=>{ if(v.karte==="zeitstrafe")S.strafeBis.set(v.wer,S.gi+W.zeitstrafeDurchgaenge); return true; },
@@ -136,6 +138,7 @@
     for(let k=0;k<K;k++){
       for(const u of S.liste)scDsLaufen(S,u,h);
       const vorSchutz=d.verhindert.length;
+      S.restS=(S.N-t)*S.dt-(k+1)*h;   // nach diesem Schritt bis zum Rundenwechsel
       dsTakt(d,h);
       // Stehen Gegner beim Act ohnehin nebeneinander, kann es auch so passieren.
       for(const s of [0,1]){ const b=S.akt[s]; if(!b)continue; for(const u of S.liste)if(u.side!==b.side&&dsNah(d,u,b)&&!S.sabo.get(u))dsGelegenheit(d,u,b); }
@@ -209,7 +212,7 @@
     if(!S)return null;
     const zaehl=(art,f)=>S.log.filter(e=>e.art===art&&(!f||f(e))).length;
     const je=(m)=>Object.fromEntries([...m].map(([u,v])=>[u.n,Math.round(v*10)/10]));
-    return {stoesse:zaehl("tackling"), stoesseSitzen:zaehl("tackling",e=>e.ausgang==="sitzt"), rangeleien:zaehl("rangelei"), duelle:zaehl("duell"),
+    return {stoesse:zaehl("tackling"), stoesseSitzen:zaehl("tackling",e=>e.ausgang==="sitzt"), rangeleien:zaehl("rangelei"), duelle:zaehl("duell"), rundeS:S.N*S.dt, duelleBegonnen:S.d.duelle,
       rettungen:zaehl("rettung"), hilfen:zaehl("hilfe")+zaehl("aufhelfen"), karten:S.d.karten.map(k=>({...k})),
       ermahnungen:[...S.d.figuren.values()].reduce((s,f)=>s+f.z.ermahnt,0), verloren:je(S.verloren), verhindert:je(S.bonus), frames:S.frames.length,
       ereignisse:S.log.map(e=>({...e})),

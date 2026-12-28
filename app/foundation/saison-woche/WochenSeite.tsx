@@ -49,7 +49,7 @@ export default function WochenSeite({
   /** Was nach „Fertig“ passiert (steht beim Darüberfahren über dem Knopf der Kopfzeile). */
   fertigHinweis: string;
   nichtsTun?: WochenNichtsTun | null;
-  kiKnopf?: { label?: string; onClick: () => void; gesperrt?: boolean } | null;
+  kiKnopf?: { label?: string; onClick: () => void; gesperrt?: boolean; satz?: string } | null;
   /** Läuft vor „Fertig“ (z. B. liegengebliebene Vorschläge übernehmen); `false` bricht ab. */
   vorFertig?: () => Promise<boolean>;
   /** Kästen der Seite in der rechten Spalte, unter „Diese Woche“. */
