@@ -196,21 +196,24 @@ window.renderFilme=function(){
   const keine=!S.schluessel||!S.schluessel.tmdb;
   const nBild=Object.values(S.bilder||{}).filter(Boolean).length,nRt=Object.values(S.filme||{}).filter(e=>e&&e.rt!=null).length;
   const stt=S.status||{};
-  const statusZeile=S.laeuft?`<b style="color:var(--gold)">Der Server holt gerade Daten …</b> Die Seite aktualisiert sich von selbst.`:stt.stand?`Letzter Abruf ${esc(zeit(stt.stand))}: ${stt.n} Einträge neu${stt.fehler&&stt.fehler.length?`, <span style="color:var(--red)">Probleme: ${esc(stt.fehler.join('; '))}</span>`:', keine Fehler'}.`:'Noch kein Abruf gelaufen („Neu holen“).';
+  const statusZeile=S.laeuft?`<b style="color:var(--gold)">Der Server holt gerade Daten …</b>`:stt.stand?`Abruf ${esc(zeit(stt.stand))}, ${stt.n} neu${stt.fehler&&stt.fehler.length?` · <span style="color:var(--red)">Problem: ${esc(stt.fehler.join('; '))}</span>`:''} · Plakate ${nBild}, RT ${nRt}`:'Noch kein Abruf („Neu holen“).';
   const hinweis=keine?`<p class="small" style="color:var(--gold);margin:8px 0 0">Streaming ist noch nicht angeschlossen: Auf dem Server fehlt der kostenlose TMDB-Schlüssel (TMDB_API_KEY). Bis dahin zeigt der Reiter nur deine Listen und IMDb-Noten.</p>`:(S.schluessel.omdb?'':`<p class="small" style="color:var(--gold);margin:8px 0 0">Rotten Tomatoes fehlt noch: Auf dem Server ist kein OMDb-Schlüssel (OMDB_API_KEY) eingetragen.</p>`);
-  const BESCHR={empf:`Alles, was ihr noch nicht gesehen habt (eure Merkliste und neue Tipps), nach Score sortiert. Unten wählst du Stimmung, Zeit und Abo, oben stehen drei Vorschläge für heute Abend.`,merk:`Eure Watchlist: Titel, die ihr noch sehen wollt. Hier trägst du auch neue Titel ein (Suche unten).`,gesehen:`Alles, was ihr schon bewertet habt (${gesehen.length} Titel aus deinem IMDb-Export und neue). Daten ändern: Note ändern oder Datum ändern.`}[ans];
+  const BESCHR={empf:'Noch nicht gesehen, nach Score sortiert. Oben drei Vorschläge für heute Abend.',merk:'Eure Watchlist. Neue Titel über die Suche unten eintragen.',gesehen:`${gesehen.length} bewertete Titel. Note oder Datum lässt sich ändern.`}[ans];
+  const fOffen=F.fOffen===undefined?matchMedia('(min-width:900px)').matches:F.fOffen;
+  const fKurz=[ans==='empf'&&F.dauer!=='egal'?DAUERN.find(x=>x[0]===F.dauer)[1]:'',lauf?{abo:'Irgendein Abo',nf:'Netflix',prime:'Prime',rtl:'RTL+',egal:'Wo egal'}[woEff]:'',F.art!=='alle'?(F.art==='f'?'Filme':'Serien'):'',F.genre!=='alle'&&ans!=='empf'?F.genre:'','Sortiert nach '+({score:'Score',fc:'Fit Chris',fr:'Fit Ramona',hype:'Hype',imdb:'IMDb',rt:'Rotten Tomatoes',note:'Chris',ramona:'Ramona',zuletzt:'Zuletzt gesehen',jahr:'Jahr',stimmen:'Bekanntheit'}[sk]||sk)].filter(Boolean).join(' · ');
   const kopf=`<div class="card dhead"><div class="big" style="color:var(--green)">${list.length}<small>TITEL</small></div>
     <div><h2>Filme & Serien</h2><div class="small">${esc(BESCHR)}</div>
-    <div class="small" style="margin-top:6px">Streaming (Deutschland, nur im Abo bei Netflix, Prime, RTL+): JustWatch über TMDB. ${statusZeile} Plakate: ${nBild}, Rotten Tomatoes: ${nRt}.</div>${hinweis}</div>
+    <div class="small" style="margin-top:4px">${statusZeile}</div>${hinweis}</div>
     <div class="kopfakt"><button class="btn sm" data-act="filmneu"${tipAttr('Holt fehlende Plakate, Rotten Tomatoes, Streaming und Tipps vom Server (dauert einige Minuten, der Server holt auch nachts von selbst)')}>${S.laeuft?'Läuft …':'Neu holen'}</button> <button class="btn sm" data-act="filmladen">Neu laden</button></div></div>
     <div class="card mt"><div class="filmreiter">${[['empf','Empfehlungen',tipps.length+offen.length],['merk','Merkliste',offen.length],['gesehen','Schon gesehen',gesehen.length]].map(([k,t,n])=>fchip('filmF','fset','ansicht',k,`${t}<small>${n}</small>`,ans===k)).join('')}</div>
-    ${ans==='empf'?`<div class="chips" style="margin-top:10px"><span class="l">Lust auf</span>${STIMMUNGEN.map(([k,t])=>fchip('filmF','fset','stimmung',k,t,F.stimmung===k)).join('')}</div>
-    <div class="chips" style="margin-top:6px"><span class="l">Zeit</span>${DAUERN.map(([k,t])=>fchip('filmF','fset','dauer',k,t,F.dauer===k)).join('')}</div>`:''}
+    ${ans==='empf'?`<div class="chips" style="margin-top:10px"><span class="l">Lust auf</span>${STIMMUNGEN.map(([k,t])=>fchip('filmF','fset','stimmung',k,t,F.stimmung===k)).join('')}</div>`:''}
+    <div class="acts" style="margin-top:8px"><button class="btn sm" data-act="filmfilter" aria-expanded="${fOffen}">${fOffen?'Weitere Filter ausblenden ▴':'Weitere Filter ▾'}</button><span class="small">${esc(fKurz)}</span></div>
+    ${fOffen?`<div>${ans==='empf'?`<div class="chips" style="margin-top:6px"><span class="l">Zeit</span>${DAUERN.map(([k,t])=>fchip('filmF','fset','dauer',k,t,F.dauer===k)).join('')}</div>`:''}
     ${lauf?`<div class="chips" style="margin-top:6px"><span class="l">Wo</span>${[['abo','Irgendein Abo'],['nf','Netflix'],['prime','Prime'],['rtl','RTL+'],['egal','Egal']].map(([k,t])=>fchip('filmF','fset','wo',k,`${t} <span class="small">${zahl(k)}</span>`,woEff===k)).join('')}</div>`:''}
     ${ans==='merk'?`<div class="chips" style="margin-top:6px"><span class="l">Liste</span>${[['alle','Alle'],['chris','Chris'],['ramona','Ramona'],['beide','Gemeinsam']].map(([k,t])=>fchip('filmF','fset','liste',k,`${t} <span class="small">${k==='alle'?offen.length:offen.filter(f=>(f.wf||'chris')===k).length}</span>`,F.liste===k)).join('')}</div>`:''}
     <div class="chips" style="margin-top:6px"><span class="l">Art</span>${[['alle','Alle'],['f','Filme'],['s','Serien']].map(([k,t])=>fchip('filmF','fset','art',k,t,F.art===k)).join('')}</div>
     ${ans!=='empf'?`<div class="chips" style="margin-top:6px"><span class="l">Genre</span>${fchip('filmF','fset','genre','alle','Alle',F.genre==='alle')}${genres.map(([g,n])=>fchip('filmF','fset','genre',g,`${esc(g)} <span class="small">${n}</span>`,F.genre===g)).join('')}</div>`:''}
-    <div class="chips" style="margin-top:6px"><span class="l">Sortieren</span>${[['score','Score','(2·Chris + 2·Ramona + IMDb + Rotten Tomatoes/10) / 6'],['fc','Fit Chris','Prognose aus Chris\' Noten'],['fr','Fit Ramona','Prognose aus Ramonas Noten'],['hype','Hype','Bekanntheit (IMDb-Stimmen) und wie neu der Titel ist'],['imdb','IMDb',''],['rt','Rotten Tomatoes',''],...(lauf?[]:[['note','Chris','Chris\' Note'],['ramona','Ramona','Ramonas Note'],['zuletzt','Zuletzt gesehen','Datum der Note']]),['jahr','Jahr',''],['stimmen','Bekanntheit','Zahl der IMDb-Stimmen']].map(([k,t,ti])=>fchip('filmF','fset','sort',k,t,sk===k,ti)).join('')}</div></div>`;
+    <div class="chips" style="margin-top:6px"><span class="l">Sortieren</span>${[['score','Score','(2·Chris + 2·Ramona + IMDb + Rotten Tomatoes/10) / 6'],['fc','Fit Chris','Prognose aus Chris\' Noten'],['fr','Fit Ramona','Prognose aus Ramonas Noten'],['hype','Hype','Bekanntheit (IMDb-Stimmen) und wie neu der Titel ist'],['imdb','IMDb',''],['rt','Rotten Tomatoes',''],...(lauf?[]:[['note','Chris','Chris\' Note'],['ramona','Ramona','Ramonas Note'],['zuletzt','Zuletzt gesehen','Datum der Note']]),['jahr','Jahr',''],['stimmen','Bekanntheit','Zahl der IMDb-Stimmen']].map(([k,t,ti])=>fchip('filmF','fset','sort',k,t,sk===k,ti)).join('')}</div></div>`:''}</div>`;
   /* drei Vorschläge für heute Abend */
   const zusammenWert=f=>{const c=fit(f,'chris').fit,r=fit(f,'ramona').fit;return 0.5*(c+r)/2+0.5*Math.min(c,r)+0.1*M.hype(f);};
   let vorschlag='';
@@ -250,7 +253,8 @@ window.renderFilme=function(){
       <div class="acts"><button class="btn sm" data-act="filmtreffer" data-i="${i}" data-was="wl">+ Merkliste</button><span class="small">Schon gesehen, Note:</span>
       <select class="nsel" data-act="filmtreffernote" data-i="${i}" data-wer="chris"><option value="">Chris</option>${[10,9,8,7,6,5,4,3,2,1].map(n=>`<option>${n}</option>`).join('')}</select>
       <select class="nsel" data-act="filmtreffernote" data-i="${i}" data-wer="ramona"><option value="">Ramona</option>${[10,9,8,7,6,5,4,3,2,1].map(n=>`<option>${n}</option>`).join('')}</select></div></div>`).join('')}</div>`;
-  $('#main').innerHTML=kopf+vorschlag+such+tabelle;
+  const quelle=`<p class="small mt">Streaming (Deutschland, nur Abo bei Netflix, Prime, RTL+): JustWatch über TMDB. Rotten Tomatoes: OMDb. Plakate: TMDB.</p>`;
+  $('#main').innerHTML=kopf+vorschlag+such+tabelle+quelle;
 };
 
 async function eigenSetzen(id,patch){
@@ -282,6 +286,7 @@ document.addEventListener('click',e=>{
   const a=el.dataset.act;
   if(a==='filmneu'){e.preventDefault();filmNeu();}
   else if(a==='filmladen'){e.preventDefault();state.filmListe=undefined;filmLaden();}
+  else if(a==='filmfilter'){state.filmF.fOffen=!(state.filmF.fOffen===undefined?matchMedia('(min-width:900px)').matches:state.filmF.fOffen);render();}
   else if(a==='filmnoch'){state.filmF.versatz++;render();}
   else if(a==='filmmehr'){state.filmF.n+=60;render();}
   else if(a==='filmsuche'){filmSuchen();}
