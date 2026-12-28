@@ -6,10 +6,14 @@
  *
  * Browser-tauglich: keine Abhängigkeit auf die Dienste, die kaufen.
  */
+import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
+import { handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import type { VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { offeneVorabPlaene } from "@/lib/finance/transfer-geld-vorab";
-import type { ContractShape, GameState, KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
-import { kaderAmWechselAktiv, kaderBewegungenFuer } from "@/lib/market/erwarteter-kader";
+import type { AngebotVorgangRecord, ContractShape, GameState, KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
+import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { erwarteteKaderIds, kaderAmWechselAktiv, kaderBewegungenFuer, kiEntscheidetAbgabe, passtInKader, platzAmWechsel } from "@/lib/market/erwarteter-kader";
+import { vermittlerBieterAktivFuer } from "@/lib/resolve/vermittler-bieter";
 import { mittelSpieltagNummer, transferMitteAktiv } from "@/lib/market/transfer-mitte-fenster";
 import { wechselFensterLiegtVoraus } from "@/lib/market/transfer-wechsel-fenster";
 import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -145,19 +149,104 @@ export function zusagenReserviert(gameState: GameState, teamId: string, ohnePlay
 }
 
 /**
+ * EIN HANDSCHLAG BINDET (Stempel `vermittlerBieter`, Doku `docs/regeln/vermittler-bieter.md`): die Käufe, für die ein Klub schon Platz, Ablöse und
+ * Gehalt festhalten muss. Angenommene Angebote immer; mit `mitAngebotenAnMenschen` auch die offenen Gebote eines KI-Klubs an Menschen (er hält den
+ * Platz, bis der Mensch geantwortet hat). Schon Bezahltes steht in `zusagenReserviert` und zählt hier nicht.
+ */
+export function handschlagKaeufe(
+  gameState: GameState,
+  teamId: string,
+  opts: { ohnePlayerId?: string | null; mitAngebotenAnMenschen?: boolean } = {},
+): AngebotVorgangRecord[] {
+  if (!vermittlerBieterAktivFuer(gameState)) return [];
+  const offen = (gameState.seasonState.angebote ?? []).filter(
+    (a) => a.seasonId === gameState.season.id && a.kaeuferTeamId === teamId && a.playerId !== opts.ohnePlayerId,
+  );
+  if (offen.length === 0) return [];
+  const bezahlt = new Set(offeneVorabPlaene(gameState).filter((p) => p.kaeuferTeamId === teamId && p.vorab!.gebunden).map((p) => p.playerId));
+  const imKader = new Set(gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId));
+  const anMenschen = opts.mitAngebotenAnMenschen === true && kiEntscheidetAbgabe(gameState, teamId);
+  return offen.filter(
+    (a) =>
+      !bezahlt.has(a.playerId) &&
+      !imKader.has(a.playerId) &&
+      (a.status === "angenommen" || (anMenschen && (a.status === "offen" || a.status === "gegenforderung") && !kiEntscheidetAbgabe(gameState, a.verkaeuferTeamId))),
+  );
+}
+
+/** Die Spieler, die ein Handschlag dem Kader noch bringt (ohne Tausch: dort bleibt der Kader gleich groß). */
+function handschlagPlaetze(gameState: GameState, teamId: string, ohnePlayerId: string | null): string[] {
+  return [...new Set(handschlagKaeufe(gameState, teamId, { ohnePlayerId, mitAngebotenAnMenschen: true }).filter((a) => !a.tauschAbgangPlayerId).map((a) => a.playerId))];
+}
+
+/** Gehalt, das für einen noch nicht unterschriebenen Handschlag im Gehaltstopf freibleiben muss (Schätzung, gezeigt wird es nirgends). */
+function handschlagGehalt(gameState: GameState, a: AngebotVorgangRecord): number {
+  const einig = a.spieler?.phase === "einig" ? (a.spieler.einig ?? null) : null;
+  if (einig) return einig.gehalt;
+  const jetzt = gameState.rosters.find((r) => r.playerId === a.playerId)?.salary ?? 0;
+  const player = gameState.players.find((p) => p.id === a.playerId);
+  return Math.max(jetzt, player ? (resolvePlayerEconomyContract({ player }).salary ?? 0) * gehaltskurveFaktorFuer(gameState, player) : 0);
+}
+
+/**
+ * Was die Handschläge eines Klubs an Kasse (Ablöse dieser Saison plus Handgeld), Gehalt und Platz binden, für einen WEITEREN Kauf. Ist der Kauf
+ * selbst ein Handschlag (`playerId` hat ein angenommenes Angebot dieses Klubs), zählt nichts: die angenommenen wurden schon zusammen geprüft.
+ */
+export function handschlagGebunden(gameState: GameState, teamId: string, playerId?: string | null): ZusagenReserviert {
+  const summe: ZusagenReserviert = { kasse: 0, abloese: 0, gehalt: 0, kader: 0 };
+  if (!vermittlerBieterAktivFuer(gameState)) return summe;
+  if (handschlagKaeufe(gameState, teamId).some((a) => a.playerId === playerId)) return summe;
+  for (const a of handschlagKaeufe(gameState, teamId, { ohnePlayerId: playerId, mitAngebotenAnMenschen: true })) {
+    const gehalt = handschlagGehalt(gameState, a);
+    const player = gameState.players.find((p) => p.id === a.playerId);
+    const laufzeit = a.spieler?.phase === "einig" ? (a.spieler.einig?.laufzeit ?? 2) : 2;
+    const handgeld = player ? (handgeldFuerKauf(gameState, player, { jahresgehalt: gehalt, laufzeit, mitAbloese: true })?.betrag ?? 0) : 0;
+    summe.abloese += a.reserviert ?? 0;
+    summe.kasse += (a.reserviert ?? 0) + handgeld;
+    summe.gehalt += gehalt;
+    summe.kader += a.tauschAbgangPlayerId ? 0 : 1;
+  }
+  return { kasse: r2(summe.kasse), abloese: r2(summe.abloese), gehalt: r2(summe.gehalt), kader: summe.kader };
+}
+
+/**
+ * Darf ein KI-Klub für diesen Spieler noch bieten? Platz am Wechseltag, und zwar neben allem, was er schon zugesagt hat oder an Menschen
+ * geboten hat. Ohne den Stempel dasselbe wie `platzAmWechsel`.
+ */
+export function platzFuerNeuesGebot(gameState: GameState, teamId: string, playerId: string): boolean {
+  if (!platzAmWechsel(gameState, teamId, playerId)) return false;
+  const geboten = handschlagPlaetze(gameState, teamId, playerId);
+  if (geboten.length === 0) return true;
+  const ids = erwarteteKaderIds(gameState, teamId);
+  for (const id of geboten) ids.add(id);
+  ids.delete(playerId);
+  return passtInKader(gameState, teamId, playerId, [...ids]);
+}
+
+/**
  * Kadergröße, gegen die ein weiterer Kauf geprüft wird: Kader plus zugesagte Neuzugänge, abzüglich vorgemerkter Verkäufe (die laufen im
  * Fenster zuerst). `fuerFenster`: die neue Einigung läuft selbst erst im Fenster, dann zählen die Verkäufe auch ohne andere Zusagen.
  */
-export function kaderMitZusagen(gameState: GameState, teamId: string, kader: number, ohnePlayerId: string, fuerFenster: boolean): number {
+export function kaderMitZusagen(
+  gameState: GameState,
+  teamId: string,
+  kader: number,
+  ohnePlayerId: string,
+  fuerFenster: boolean,
+  /** Beim Ausführen der Angebote selbst: dort entscheidet die Reihenfolge, die Einigungen zählen nicht gegeneinander. */
+  opts: { ohneHandschlaege?: boolean } = {},
+): number {
   // KADER_AM_WECHSEL (22.12.): laeuft die Einigung erst im Fenster, zaehlt alles Zugesagte (auch angenommene Angebote, Auslandsverkaeufe, Vorvertraege).
   // Blosse Kauf-Vormerkungen ohne Einigung halten weiter keinen Platz frei.
   if (fuerFenster && kaderAmWechselAktiv(gameState)) {
     const bewegungen = kaderBewegungenFuer(gameState, teamId);
     const nurVorgemerkt = new Set((gameState.seasonState.kaufVormerkungen ?? []).filter((v) => v.teamId === teamId && !v.zusage).map((v) => v.playerId));
     const zugaenge = new Set(bewegungen.zugaenge.filter((id) => id !== ohnePlayerId && !nurVorgemerkt.has(id)));
+    // HANDSCHLAG: auch ein Gebot des KI-Klubs an einen Menschen hält seinen Platz, bis der geantwortet hat.
+    if (!opts.ohneHandschlaege) for (const id of handschlagPlaetze(gameState, teamId, ohnePlayerId)) zugaenge.add(id);
     return Math.max(0, kader + zugaenge.size - new Set(bewegungen.abgaenge).size);
   }
-  const zugesagt = zusagenReserviert(gameState, teamId, ohnePlayerId).kader;
+  const zugesagt = zusagenReserviert(gameState, teamId, ohnePlayerId).kader + (opts.ohneHandschlaege ? 0 : handschlagPlaetze(gameState, teamId, ohnePlayerId).length);
   if (zugesagt === 0 && !fuerFenster) return kader;
   const verkaeufe = (gameState.seasonState.verkaufVormerkungen ?? []).filter((v) => v.teamId === teamId && !v.vermittler).length;
   const netto = kader + zugesagt - verkaeufe;

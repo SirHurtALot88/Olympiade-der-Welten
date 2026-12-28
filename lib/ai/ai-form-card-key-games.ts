@@ -63,6 +63,8 @@ export type KartenLageSeite = {
   eigenRang: number | null;
   /** Rang des (staerksten) Gegners in dieser Disziplin. */
   gegnerRang: number | null;
+  /** Raenge aller Gegner (bei Vierer-Gruppen mehrere); fehlt = nur `gegnerRang`. */
+  gegnerRaenge?: number[];
   /** Ein gescouteter Ausnahmespieler des Gegners in dieser Disziplin. */
   gegnerPeak?: boolean;
 };
@@ -91,6 +93,11 @@ export type KartenLage = {
   rivalen: ReadonlySet<string>;
   charakter: KartenCharakter;
   spiele: KartenLageSpiel[];
+  /**
+   * Duelle klug spielen (`kiDuell`, Chris 27.12.: nicht vorhersehbar): Anteil der Disziplinseiten, die der Manager anders sieht als
+   * die Raenge sagen (offen wird zurueckgehalten, entschieden bekommt doch die Karte). Fehlt = 0.
+   */
+  streuung?: number;
 };
 
 export type KartenSeite = {
@@ -165,8 +172,10 @@ function aussichtFuer(lage: KartenLage, spiel: KartenLageSpiel, seite: KartenLag
   const fehler = Math.round((zufall * 2 - 1) * unschaerfe);
   const gegnerRang = seite.gegnerRang - (seite.gegnerPeak && n <= 3 ? 4 : 0);
   const abstand = seite.eigenRang - gegnerRang + fehler;
-  if (Math.abs(abstand) <= band) return "offen";
-  return abstand < 0 ? "favorit" : "aussenseiter";
+  const klarheit: KartenAussicht = Math.abs(abstand) <= band ? "offen" : abstand < 0 ? "favorit" : "aussenseiter";
+  const saat = `streuung|${lage.seed}|${lage.teamId}|${spiel.matchdayId}|${seite.disciplineId}`;
+  if (!lage.streuung || seededKarten(saat) >= lage.streuung) return klarheit;
+  return klarheit === "offen" ? "favorit" : "offen";
 }
 
 /**

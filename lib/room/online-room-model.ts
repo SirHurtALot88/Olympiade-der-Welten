@@ -13,7 +13,7 @@ import type {
 } from "@/types/game";
 import { buildRoomFlowState } from "@/lib/room/room-flow-controller";
 import { matchesArenaScope, roomMatchdayScopeId } from "@/lib/room/arena-sync-state";
-import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID } from "@/lib/foundation/team-control-settings";
+import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, RAMONA_OWNER_ID } from "@/lib/foundation/team-control-settings";
 import type { FoundationSaveModePreset } from "@/lib/persistence/foundation-save-mode";
 import { LIGA_40_NEUE_TEAM_IDS, ligaFormatSchalter } from "@/lib/season/liga-format";
 
@@ -62,25 +62,33 @@ export function onlineRoomTeamIds(): readonly string[] {
 
 const FOUR_PLUS_FOUR_HOST_TEAM_IDS = ["P-S", "D-P", "M-M", "V-W"];
 const FOUR_PLUS_FOUR_FRANKY_TEAM_IDS = ["M-S", "P-C", "C-S", "G-G"];
+const FOUR_PLUS_FOUR_RAMONA_TEAM_IDS = ["B-B", "H-R", "R-R", "W-W"];
+
+/** Die zwei Gastplaetze eines Raums, in der Reihenfolge, in der sie ohne Login vergeben werden. */
+export const RAUM_GAST_OWNER_IDS = [FRANKY_OWNER_ID, RAMONA_OWNER_ID] as const;
 
 /**
- * Findet den zweiten menschlichen Teilnehmer ("Franky") strukturell ueber die Sitzrolle, NICHT
- * ueber den frei editierbaren Anzeigenamen.
- *
- * VORHER stand hier an vier Stellen `/franky\/i.test(participant.displayName)` als
- * Haupterkennung (Nebenbefund, docs/MULTIPLAYER_VOLLAUSBAU_PLAN.md). Das griff daneben, sobald
- * jemand nicht "Franky" hiess — und schlimmer: der Host selbst haette "Franky" heissen und die
- * Regex damit sich SELBST statt den Gast treffen koennen, denn sie durchsucht ALLE Teilnehmer.
- * `role` dagegen ist die echte Identitaet: server-vergeben in `buildParticipant`
- * (`role: "host"`/`role: "player"`, siehe `room-store.ts` `createRoom`/`joinRoom`) und niemals
- * vom Client editierbar — genau wie `participant.userId` (die eigentliche `ownerId`), die an
- * derselben Stelle gesetzt wird. Damit ist die Erkennung von der Text-Eingabe entkoppelt.
- *
- * Rueckgabe `null`, wenn (noch) kein zweiter Teilnehmer im Raum ist — ein klar benannter
- * Rueckfall statt eines geratenen Treffers.
+ * Findet den Gast, der im Spielstand Franky ist, strukturell ueber Sitzrolle und `ownerId`, NICHT ueber den frei
+ * editierbaren Anzeigenamen (ein Host namens "Franky" haette sonst sich selbst getroffen). Beides vergibt der Server
+ * beim Beitritt (`joinRoom`, room-store.ts). `null`, solange Franky nicht im Raum ist.
  */
 export function resolveFrankyParticipant(participants: RoomParticipant[]): RoomParticipant | null {
-  return participants.find((entry) => entry.role === "player") ?? null;
+  return participants.find((entry) => resolveRoomParticipantActiveOwnerId(entry) === FRANKY_OWNER_ID) ?? null;
+}
+
+/** Wie `resolveFrankyParticipant`, fuer den Gast, der im Spielstand Ramona ist. */
+export function resolveRamonaParticipant(participants: RoomParticipant[]): RoomParticipant | null {
+  return participants.find((entry) => resolveRoomParticipantActiveOwnerId(entry) === RAMONA_OWNER_ID) ?? null;
+}
+
+/**
+ * Welchen Gastplatz bekommt ein Beitretender? Der angemeldete Zugang entscheidet (Ramona ist auch dann Ramona, wenn sie
+ * zuerst kommt); ohne passenden Zugang der erste freie in der Reihenfolge Franky, Ramona. `null`: beide vergeben.
+ */
+export function freierGastPlatz(participants: RoomParticipant[], sitzungsOwnerId?: string | null): string | null {
+  const vergeben = new Set(participants.map((entry) => resolveRoomParticipantActiveOwnerId(entry)));
+  const frei = RAUM_GAST_OWNER_IDS.filter((ownerId) => !vergeben.has(ownerId));
+  return frei.find((ownerId) => ownerId === sitzungsOwnerId) ?? frei[0] ?? null;
 }
 
 /**
@@ -109,33 +117,20 @@ export function findOwnRoomParticipant(
 }
 
 /**
- * Ordnet die Sitzrolle im Raum der Owner-ID zu, die der Foundation-Client fuer Sichtbarkeit/
- * Verwaltbarkeit braucht (`teamControlSettings[teamId].ownerId`, siehe
- * lib/foundation/team-control-settings.ts) — NICHT dieselbe Groesse wie `participant.userId`.
+ * Ordnet einen Teilnehmer der Owner-ID zu, die der Foundation-Client fuer Sichtbarkeit/Verwaltbarkeit braucht
+ * (`teamControlSettings[teamId].ownerId`) — NICHT dieselbe Groesse wie `participant.userId`, das ohne Login ein
+ * zufaelliger `user-<uuid>`-String ist. Host = Chris, Gast = sein beim Beitritt vergebener Platz (`ownerId`,
+ * Franky oder Ramona; Raeume von vor dem 27.12. ohne das Feld: Franky).
  *
- * WARUM NICHT EINFACH `participant.userId`: ohne aktiven Login (Standard, siehe CLAUDE.md/
- * docs/MULTIPLAYER_VOLLAUSBAU_PLAN.md „Entscheidungen") ist `userId` ein zufaelliger
- * `user-<uuid>`-String je Teilnehmer (`buildParticipant`-Aufrufe in `createRoom`/`joinRoom`,
- * room-store.ts) — er stimmt mit KEINEM `ownerId`-Wert im Spielstand ueberein. Beim Spielstart
- * legt `applyChrisFrankyOwnershipToTeamControlSettings` die Teams aber IMMER auf die zwei festen
- * Platzhalter `DEFAULT_ACTIVE_OWNER_ID` (Host-Sitz) bzw. `FRANKY_OWNER_ID` (zweiter Sitz) — genau
- * die Zuordnung, die diese Funktion hier aus der Rolle ableitet.
- *
- * `role` ist serverseitig vergeben und nie vom Client frei waehlbar (siehe Kommentar an
- * `resolveFrankyParticipant` oben) — die Ableitung ist also so ehrlich wie eine Anzeige ohne
- * zusaetzliche Server-Rundreise sein kann. Sie ist trotzdem NUR eine Anzeige-Hilfe: wer sie
- * konsumiert (z. B. `activeOwnerId` im Foundation-Client), muss dokumentieren, dass sie niemals
- * als Berechtigung dient — die einzige Autoritaet bleibt das Sitz-Token
- * (`authorizeServerRoomWrite`/`authorizeTeamWrite`).
- *
- * `null` fuer Zuschauer (`"spectator"`) — die haben keine feste Owner-Spalte.
+ * NUR ANZEIGE, NIE BERECHTIGUNG: die einzige Autoritaet bleibt das Sitz-Token
+ * (`authorizeServerRoomWrite`/`authorizeTeamWrite`). `null` fuer Zuschauer.
  */
-export function resolveRoomParticipantActiveOwnerId(role: RoomParticipantRole): string | null {
-  if (role === "host") {
+export function resolveRoomParticipantActiveOwnerId(participant: Pick<RoomParticipant, "role" | "ownerId">): string | null {
+  if (participant.role === "host") {
     return DEFAULT_ACTIVE_OWNER_ID;
   }
-  if (role === "player") {
-    return FRANKY_OWNER_ID;
+  if (participant.role === "player") {
+    return participant.ownerId ?? FRANKY_OWNER_ID;
   }
   return null;
 }
@@ -178,6 +173,7 @@ export function buildParticipant(input: {
   userId: string;
   displayName: string;
   role: RoomParticipant["role"];
+  ownerId?: string;
   connectionStatus?: RoomParticipant["connectionStatus"];
   readyState?: RoomParticipant["readyState"];
   controlledTeamIds?: string[];
@@ -189,6 +185,7 @@ export function buildParticipant(input: {
     displayName: input.displayName,
     connectionStatus: input.connectionStatus ?? "online",
     role: input.role,
+    ...(input.ownerId ? { ownerId: input.ownerId } : {}),
     controlledTeamIds: input.controlledTeamIds ?? [],
     readyState: input.readyState ?? "not_ready",
     lastSeenAt: input.now ?? new Date().toISOString(),
@@ -224,10 +221,17 @@ export type TeamWriteAction =
   | "leiden_behandlung"
   /** Ansprache an einen eigenen Spieler (26.12., /api/ansprache). */
   | "ansprache"
+  | "ansage"
   /** Fertig für eine Woche ohne Spiel (26.12., /api/kalender/fertig). */
   | "kalender_fertig"
+  /** Winterpause: Bahnen merken, zurueckstellen, Anfragen an die KI geben (27.12., /api/winterpause). */
+  | "winterpause"
   /** Vorgaben an den Assistenten fuer die Routine (26.12., /api/assistent). */
   | "assistent_vorgaben"
+  /** Assistentin „Erzähl mir“ (27.12.): merkt je Team, bis wohin sie erzählt hat. */
+  | "assistent_rueckblick"
+  /** Gezeigte Drei-Karten der Startseite (27.12., /api/karten-merker). */
+  | "karten_merker"
   | "formcards"
   | "formcards_season_regenerate"
   | "lineup_ai_batch_apply"
@@ -258,6 +262,8 @@ export type TeamWriteAction =
   | "ereignis_antwort"
   /** Saisonende-Feier: gesehen-Marke je Manager (29.11.). */
   | "feier_gesehen"
+  /** Großer Abend: den schönsten Moment an die Wand hängen (27.12., /api/saisonende/wand). */
+  | "saisonwand"
   /** Auf-/Abstiegs-Playoff: ein Spiel eines Duells rechnen (22.12.). */
   | "playoff_spiel"
   /** Tutorial: Stand je Manager (13.12.). */
@@ -383,6 +389,8 @@ type PresetOwnershipSpec = {
   guestCount: number;
   hostTeamIds?: string[];
   guestTeamIds?: string[];
+  /** Dritter Mensch: so viele Teams wie der zweite (`guestCount`), aus einer eigenen Liste. */
+  dritteTeamIds?: string[];
   saveMode: FoundationSaveModePreset;
 };
 
@@ -405,6 +413,7 @@ const PRESET_OWNERSHIP_TABLE: Record<RoomOwnershipPreset, PresetOwnershipSpec> =
     guestCount: 1,
     hostTeamIds: FOUR_PLUS_FOUR_HOST_TEAM_IDS.slice(0, 1),
     guestTeamIds: FOUR_PLUS_FOUR_FRANKY_TEAM_IDS.slice(0, 1),
+    dritteTeamIds: FOUR_PLUS_FOUR_RAMONA_TEAM_IDS.slice(0, 1),
     saveMode: "online_1v1",
   },
   chris_2_rest_ai: { hostCount: 2, guestCount: 0, saveMode: "online_4v4" },
@@ -413,6 +422,7 @@ const PRESET_OWNERSHIP_TABLE: Record<RoomOwnershipPreset, PresetOwnershipSpec> =
     guestCount: 2,
     hostTeamIds: FOUR_PLUS_FOUR_HOST_TEAM_IDS.slice(0, 2),
     guestTeamIds: FOUR_PLUS_FOUR_FRANKY_TEAM_IDS.slice(0, 2),
+    dritteTeamIds: FOUR_PLUS_FOUR_RAMONA_TEAM_IDS.slice(0, 2),
     saveMode: "online_2v2",
   },
   chris_4_rest_ai: { hostCount: 4, guestCount: 0, saveMode: "online_4v4" },
@@ -421,6 +431,7 @@ const PRESET_OWNERSHIP_TABLE: Record<RoomOwnershipPreset, PresetOwnershipSpec> =
     guestCount: FOUR_PLUS_FOUR_FRANKY_TEAM_IDS.length,
     hostTeamIds: FOUR_PLUS_FOUR_HOST_TEAM_IDS,
     guestTeamIds: FOUR_PLUS_FOUR_FRANKY_TEAM_IDS,
+    dritteTeamIds: FOUR_PLUS_FOUR_RAMONA_TEAM_IDS,
     saveMode: "online_4v4",
   },
 };
@@ -484,6 +495,33 @@ export class UnknownRoomOwnershipPresetError extends Error {
   }
 }
 
+/** Die Team-Zuteilung als Liste: wer nicht genannt ist, ist KI. */
+function ownershipAusZuteilung(
+  zuteilung: ReadonlyArray<{ participant: RoomParticipant | null; teamIds: string[] }>,
+  teamIds: readonly string[],
+): TeamOwnershipRecord[] {
+  return teamIds.map((teamId) => {
+    const treffer = zuteilung.find((eintrag) => eintrag.participant && eintrag.teamIds.includes(teamId))?.participant;
+    if (treffer) {
+      return {
+        teamId,
+        controllerType: "human",
+        participantId: treffer.participantId,
+        userId: treffer.userId,
+        ownerDisplayName: treffer.displayName,
+      };
+    }
+    return { teamId, controllerType: "ai", ownerDisplayName: "AI" };
+  });
+}
+
+/** Die vorgeschlagenen Teams eines Gastplatzes; ein Modus ohne Gast-Teams schlaegt wie 4+4 vor. */
+export function presetGastTeamIds(preset: RoomOwnershipPreset | null | undefined, ownerId: string | null): string[] {
+  const spec = preset ? PRESET_OWNERSHIP_TABLE[preset] : null;
+  const gilt = spec && spec.guestCount > 0 ? spec : PRESET_OWNERSHIP_TABLE.chris_4_franky_4_rest_ai;
+  return (ownerId === RAMONA_OWNER_ID ? gilt.dritteTeamIds : gilt.guestTeamIds) ?? [];
+}
+
 export function buildOwnershipForPreset(
   participants: RoomParticipant[],
   preset: RoomOwnershipPreset,
@@ -491,6 +529,7 @@ export function buildOwnershipForPreset(
 ): TeamOwnershipRecord[] {
   const host = participants.find((entry) => entry.role === "host") ?? participants[0] ?? null;
   const franky = resolveFrankyParticipant(participants);
+  const ramona = resolveRamonaParticipant(participants);
 
   const spec = PRESET_OWNERSHIP_TABLE[preset];
   if (!spec) {
@@ -501,43 +540,18 @@ export function buildOwnershipForPreset(
   // auf den `teamIds`-Parameter, Gegenprobe 4 im Auftrag). Fuer die slice-Variante ist er ein
   // No-op, weil deren Eintraege schon aus `teamIds` stammen -- deshalb hier einheitlich statt wie
   // vorher zweigeteilt.
-  const hostTeamIds = host
-    ? (spec.hostTeamIds ?? teamIds.slice(0, spec.hostCount)).filter((teamId) => teamIds.includes(teamId))
-    : [];
-  const guestTeamIds = franky
-    ? (spec.guestTeamIds ?? teamIds.slice(spec.hostCount, spec.hostCount + spec.guestCount)).filter((teamId) =>
-        teamIds.includes(teamId),
-      )
-    : [];
-  const humanTeamIds = new Set([...hostTeamIds, ...guestTeamIds]);
-
-  return teamIds.map((teamId) => {
-    if (host && hostTeamIds.includes(teamId)) {
-      return {
-        teamId,
-        controllerType: "human",
-        participantId: host.participantId,
-        userId: host.userId,
-        ownerDisplayName: host.displayName,
-      };
-    }
-
-    if (franky && guestTeamIds.includes(teamId)) {
-      return {
-        teamId,
-        controllerType: "human",
-        participantId: franky.participantId,
-        userId: franky.userId,
-        ownerDisplayName: franky.displayName,
-      };
-    }
-
-    return {
-      teamId,
-      controllerType: humanTeamIds.has(teamId) ? "passive" : "ai",
-      ownerDisplayName: humanTeamIds.has(teamId) ? "waiting_for_participant" : "AI",
-    };
-  });
+  const imRaum = (ids: string[]) => ids.filter((teamId) => teamIds.includes(teamId));
+  return ownershipAusZuteilung(
+    [
+      { participant: host, teamIds: imRaum(spec.hostTeamIds ?? teamIds.slice(0, spec.hostCount)) },
+      { participant: franky, teamIds: imRaum(spec.guestTeamIds ?? teamIds.slice(spec.hostCount, spec.hostCount + spec.guestCount)) },
+      {
+        participant: ramona,
+        teamIds: imRaum(spec.dritteTeamIds ?? teamIds.slice(spec.hostCount + spec.guestCount, spec.hostCount + spec.guestCount * 2)),
+      },
+    ],
+    teamIds,
+  );
 }
 
 /**
@@ -547,7 +561,10 @@ export function buildOwnershipForPreset(
  */
 export function standTeamsPassenZumPreset(preset: RoomOwnershipPreset, stand: ExplicitTeamSelectionInput): boolean {
   const spec = PRESET_OWNERSHIP_TABLE[preset];
-  return Boolean(spec && spec.guestCount > 0 && stand.chrisTeamIds.length === spec.hostCount && stand.frankyTeamIds.length === spec.guestCount);
+  if (!spec || spec.guestCount === 0 || stand.chrisTeamIds.length !== spec.hostCount) return false;
+  // Ohne Franky-Klubs zaehlt Ramona als zweite Seite (27.12.).
+  const gast = stand.frankyTeamIds.length || (stand.ramonaTeamIds?.length ?? 0);
+  return gast === spec.guestCount;
 }
 
 export const MAX_TEAMS_PER_HUMAN_PARTICIPANT = 4;
@@ -555,6 +572,7 @@ export const MAX_TEAMS_PER_HUMAN_PARTICIPANT = 4;
 export type ExplicitTeamSelectionInput = {
   chrisTeamIds: string[];
   frankyTeamIds: string[];
+  ramonaTeamIds?: string[];
 };
 
 export type ExplicitTeamOwnershipValidationReason =
@@ -568,9 +586,9 @@ export type ExplicitTeamOwnershipValidationResult =
 
 /**
  * Builds an explicit team-ownership map from host-chosen team-id lists, mirroring
- * buildOwnershipForPreset's output shape (host = Chris, second joined participant = Franky,
+ * buildOwnershipForPreset's output shape (host = Chris, the two guests = Franky and Ramona,
  * everything else stays AI). Unlike the preset builder this does not pick teams for the
- * host - the host names the exact team ids he and Franky want to play.
+ * host - the host names the exact team ids each human wants to play.
  */
 export function buildExplicitTeamOwnership(
   participants: RoomParticipant[],
@@ -579,19 +597,24 @@ export function buildExplicitTeamOwnership(
 ): ExplicitTeamOwnershipValidationResult {
   const host = participants.find((entry) => entry.role === "host") ?? participants[0] ?? null;
   const franky = resolveFrankyParticipant(participants);
+  const ramona = resolveRamonaParticipant(participants);
 
-  const chrisTeamIds = Array.from(new Set(selection.chrisTeamIds ?? []));
-  // Without a joined second human participant there is nobody to own Franky's teams yet -
-  // they simply stay AI-controlled until Franky joins and the host re-assigns.
-  const frankyTeamIds = franky ? Array.from(new Set(selection.frankyTeamIds ?? [])) : [];
+  // Without a joined participant there is nobody to own their teams yet - they simply stay
+  // AI-controlled until that person joins and the host re-assigns.
+  const zuteilung = [
+    { participant: host, name: host?.displayName ?? "Chris", teamIds: Array.from(new Set(selection.chrisTeamIds ?? [])) },
+    { participant: franky, name: franky?.displayName ?? "Franky", teamIds: franky ? Array.from(new Set(selection.frankyTeamIds ?? [])) : [] },
+    { participant: ramona, name: ramona?.displayName ?? "Ramona", teamIds: ramona ? Array.from(new Set(selection.ramonaTeamIds ?? [])) : [] },
+  ];
+  const alle = zuteilung.flatMap((eintrag) => eintrag.teamIds);
 
   const teamIdSet = new Set(teamIds);
-  const unknownTeamId = [...chrisTeamIds, ...frankyTeamIds].find((teamId) => !teamIdSet.has(teamId));
+  const unknownTeamId = alle.find((teamId) => !teamIdSet.has(teamId));
   if (unknownTeamId) {
     return { ok: false, reason: "unknown_team_id", message: `Unbekanntes Team: ${unknownTeamId}.` };
   }
 
-  const overlap = chrisTeamIds.find((teamId) => frankyTeamIds.includes(teamId));
+  const overlap = alle.find((teamId, index) => alle.indexOf(teamId) !== index);
   if (overlap) {
     return {
       ok: false,
@@ -600,52 +623,16 @@ export function buildExplicitTeamOwnership(
     };
   }
 
-  if (chrisTeamIds.length > MAX_TEAMS_PER_HUMAN_PARTICIPANT) {
+  const zuViel = zuteilung.find((eintrag) => eintrag.teamIds.length > MAX_TEAMS_PER_HUMAN_PARTICIPANT);
+  if (zuViel) {
     return {
       ok: false,
       reason: "too_many_teams_for_participant",
-      message: `${host?.displayName ?? "Chris"} kann maximal ${MAX_TEAMS_PER_HUMAN_PARTICIPANT} Teams uebernehmen.`,
-    };
-  }
-  if (frankyTeamIds.length > MAX_TEAMS_PER_HUMAN_PARTICIPANT) {
-    return {
-      ok: false,
-      reason: "too_many_teams_for_participant",
-      message: `${franky?.displayName ?? "Franky"} kann maximal ${MAX_TEAMS_PER_HUMAN_PARTICIPANT} Teams uebernehmen.`,
+      message: `${zuViel.name} kann maximal ${MAX_TEAMS_PER_HUMAN_PARTICIPANT} Teams uebernehmen.`,
     };
   }
 
-  const humanTeamIds = new Set([...chrisTeamIds, ...frankyTeamIds]);
-
-  const ownership: TeamOwnershipRecord[] = teamIds.map((teamId) => {
-    if (host && chrisTeamIds.includes(teamId)) {
-      return {
-        teamId,
-        controllerType: "human",
-        participantId: host.participantId,
-        userId: host.userId,
-        ownerDisplayName: host.displayName,
-      };
-    }
-
-    if (franky && frankyTeamIds.includes(teamId)) {
-      return {
-        teamId,
-        controllerType: "human",
-        participantId: franky.participantId,
-        userId: franky.userId,
-        ownerDisplayName: franky.displayName,
-      };
-    }
-
-    return {
-      teamId,
-      controllerType: humanTeamIds.has(teamId) ? "passive" : "ai",
-      ownerDisplayName: humanTeamIds.has(teamId) ? "waiting_for_participant" : "AI",
-    };
-  });
-
-  return { ok: true, ownership };
+  return { ok: true, ownership: ownershipAusZuteilung(zuteilung, teamIds) };
 }
 
 export function applyExplicitTeamOwnershipToState(

@@ -608,6 +608,8 @@
     blutSchalterPflegen(); // BLUT-EFFEKTE: Schalter Blutmenge nur in TDM/Battlefield/Mini-DM sichtbar (nur bei Disziplinwechsel)
     // <hash-aus> Marke der Kopfleiste (61-35) gilt nur fuer das Bild, das sie gezeichnet hat.
     if(cv.dataset&&cv.dataset.fortsetzungOhneKopf)delete cv.dataset.fortsetzungOhneKopf;
+    if(cv.dataset&&cv.dataset.duellTafel)delete cv.dataset.duellTafel;
+    if(cv.dataset&&cv.dataset.einblenderMax)delete cv.dataset.einblenderMax;
     // </hash-aus>
     // <hash-aus> BATTLEFIELD ISO (22.12., 61-22): eigene Raute fuer den Fuenf-Punkte-Pod, nur mit Schalter; alles darunter bleibt die alte Ansicht.
     if(bfIsoAktiv()){ bfIsoZeichnen(); return; }
@@ -1593,7 +1595,7 @@
   // aufrufbar sind, unabhaengig davon, wo im Modul der Aufruf steht.
   function feedRoutine(side,txt,big){ feed(side,txt,big,undefined,undefined,undefined,undefined,"routine"); }
   function feedEreignis(side,txt,big,caption){ feed(side,txt,big,caption,undefined,undefined,undefined,"ereignis"); }
-  function feed(side,txt,big,caption,kind,verzoegerungMs,akteur,stufe){
+  function feed(side,txt,big,caption,kind,verzoegerungMs,akteur,stufe,banner){   // banner: kuerzerer Satz nur fuers grosse Band
     if(stumm)return;
     // SEITE DER ZEILE (22.12.): 0 = Heim, 1 = Gast (2/3 = Vierergruppe). Alles andere (null, -1) gehoert KEINEM Team (Remis, Zwischenstand,
     // Periodenende) und bekommt die Klasse "n": der Spielverlauf zeigt dort kein Teamkuerzel. Banner und Highlights bleiben wie bisher auf 0.
@@ -1687,8 +1689,8 @@
       // <hash-aus> Penaltyschiessen Iso (23.12.): der Ruf steht am Tor (61-35), nur der Sting unten spielt weiter.
       else if(typeof hsiEigenerRuf==="function"&&hsiEigenerRuf(kind)){ /* keine Karte */ }
       // </hash-aus>
-      else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(txt,caption,titel,side,kind),vz);
-      else callout(txt,caption,titel,side,kind);
+      else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(banner||txt,caption,titel,side,kind),vz);
+      else callout(banner||txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
       // von den Aufrufern dieser Funktion selbst schon vorher per sfx() abgefeuert), 30%
       // leiser als der Standardpegel (Chris' Voreinstellung, Abschnitt 8 Punkt 5: "der
@@ -1973,7 +1975,7 @@
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
   // STAFFEL „GROSS“ (18.12.): der Motor 84-02 rechnet in echten Sekunden, keine Dehnung (kein Zeitlupen-Faktor, Abspieltempo natuerlich).
-  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="fechten"&&fechtPlankeTaktAktiv())||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&tdmReplay&&tdmReplay.respawn)?TDM_RESP.dehnung:(ZEIT_DEHNUNG[disc]||1)))));
+  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="fechten"&&fechtPlankeTaktAktiv())||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&tdmReplay&&tdmReplay.respawn)?TDM_RESP.dehnung:((disc==="i-spy"&&ISPY_GEMEINSAM_SPIEL)?ISPY_GEMEINSAM.dehnung:(ZEIT_DEHNUNG[disc]||1))))));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt

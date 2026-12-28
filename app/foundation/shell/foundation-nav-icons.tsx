@@ -100,6 +100,8 @@ const PFADE: Partial<Record<FoundationViewId, ReactNode>> = {
       <path d="M3 10h18M8 3v4M16 3v4" />
     </>
   ),
+  // Klub-Akte (27.12.): zwei Köpfe.
+  klubAkte: <path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 010 6.6M17.5 14.3c2.4.6 4 2.6 4 5.7" />,
   // Weltkarte (23.12.): eine gefaltete Karte.
   weltkarte: <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" />,
   leagueLeaders: <path d="M7 4h10v5a5 5 0 01-10 0zM7 6H3v2a3 3 0 004 3M17 6h4v2a3 3 0 01-4 3M12 14v4M8 21h8M9 18h6" />,

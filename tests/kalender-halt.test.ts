@@ -7,6 +7,8 @@ import { applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation
 import { stempleSaisonKalenderNeuesSpiel } from "@/lib/resolve/saison-kalender";
 import { bereicheDerWoche, kalenderHaltStand, meldeKalenderFertig, type KalenderHaltRaum } from "@/lib/season/kalender-halt";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
+import { spieltagStandFuerRaum } from "@/lib/room/spieltag-stand";
+import type { OlyRoomState } from "@/types/game";
 
 const TEAMS = ["T-A", "T-B", "T-C", "T-KI"].map((teamId) => ({ teamId, name: teamId }));
 
@@ -19,7 +21,7 @@ function spiel({ franky = true, ramona = false } = {}): GameState {
     season: { id: "season-1", matchdayIds: Array.from({ length: 20 }, (_, i) => `md-${i + 1}`), currentMatchday: 1 },
     matchdayState: { matchdayId: "md-1", status: "planning" },
     teams,
-    rosters: [{ teamId: "T-A", playerId: "p1" }],
+    rosters: ["T-A", "T-B"].flatMap((teamId) => Array.from({ length: 7 }, (_, i) => ({ teamId, playerId: `${teamId}-p${i}` }))),
     seasonState: {
       seasonId: "season-1",
       matchdayResults: [],
@@ -188,5 +190,61 @@ describe("Sperren", () => {
     const gs = { ...spiel(), rosters: [] };
     expect(kalenderHaltStand(gs)!.gesperrt).toBe("draft");
     expect(meldeKalenderFertig(gs, { teamId: "T-A", wocheNr: 1 })).toMatchObject({ ok: false, grund: "draft_laeuft" });
+  });
+});
+
+describe("zu dritt", () => {
+  const drei = raum([
+    { id: "chris", role: "host", team: "T-A" },
+    { id: "franky", role: "player", team: "T-B" },
+    { id: "ramona", role: "player", team: "T-C" },
+  ]);
+  (drei.roomParticipants[2] as { ownerId?: string }).ownerId = "ramona_local";
+
+  it("die Woche geht erst weiter, wenn alle drei fertig sind, und nennt die fehlenden", () => {
+    let gs = spiel({ ramona: true });
+    // Ramona steht sonst auf Halbautomatik (Transfers selbst), in Preseason-Woche 1 ist Vorstand und Sponsor KI: alles selbst.
+    gs = delegiere(gs, "T-C", { stufe: "voll_selbst" });
+    const chris = fertig(gs, "T-A", drei);
+    expect(chris.weiter).toBe(false);
+    expect(chris.wartetAuf).toEqual(["franky", "ramona"]);
+    const franky = fertig(chris.gameState, "T-B", drei);
+    expect(franky.weiter).toBe(false);
+    expect(franky.wartetAuf).toEqual(["ramona"]);
+    expect(fertig(franky.gameState, "T-C", drei).weiter).toBe(true);
+  });
+});
+
+describe("Raum-Anzeige während der Wochen ohne Spiel", () => {
+  const sitze = raum([
+    { id: "chris", role: "host", team: "T-A" },
+    { id: "franky", role: "player", team: "T-B" },
+  ]);
+  const stand = (gs: GameState) => spieltagStandFuerRaum(gs, sitze as unknown as OlyRoomState);
+  // Preseason Woche 3 lässt sich nur mit spielfähigem Kader beenden.
+  const mitKadern = (): GameState => ({
+    ...spiel(),
+    rosters: ["T-A", "T-B"].flatMap((teamId) => Array.from({ length: 7 }, (_, i) => ({ teamId, playerId: `${teamId}-${i}` }))) as unknown as GameState["rosters"],
+  });
+
+  it("meldet erst einen Spieltag, wenn die letzte Woche davor vorbei ist", () => {
+    let gs = mitKadern();
+    while (kalenderHaltStand(gs, sitze)) {
+      expect(stand(gs).art).toBe("keiner");
+      const chris = fertig(gs, "T-A", sitze);
+      gs = chris.weiter ? chris.gameState : fertig(chris.gameState, "T-B", sitze).gameState;
+    }
+    expect(stand(gs).art).not.toBe("keiner");
+  });
+
+  it("ein später Klick auf die letzte Woche ist „schon vorbei“, kein Fehler", () => {
+    let gs = mitKadern();
+    let letzte = 0;
+    while (kalenderHaltStand(gs, sitze)) {
+      letzte = woche(gs);
+      const chris = fertig(gs, "T-A", sitze);
+      gs = chris.weiter ? chris.gameState : fertig(chris.gameState, "T-B", sitze).gameState;
+    }
+    expect(meldeKalenderFertig(gs, { teamId: "T-B", wocheNr: letzte }, sitze)).toMatchObject({ ok: false, grund: "woche_vorbei" });
   });
 });

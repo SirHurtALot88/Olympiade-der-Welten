@@ -11,6 +11,7 @@
  * Rang 1 = geringste Schulden (Rangregel 21.11.). Alle Tabellen sortierbar. Einheit C; Rate gross je Saison, klein je Spieltag.
  */
 
+import { ZINSEN, zinsProzent } from "@/lib/finance/zinsen";
 import { useDeferredValue, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BcIcon } from "@/components/foundation/broadcast";
@@ -18,10 +19,12 @@ import { Delta, formatDelta } from "@/components/foundation/broadcast/Delta";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { FinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import {
   baueKreditPlan,
   baueKreditSeitenModell,
   baueKreditVorschau,
+  geberWappen,
   KREDIT_LAUFZEITEN,
   SCHULDENDIENST_KI_GRENZE,
   SCHULDENDIENST_OBERGRENZE,
@@ -119,10 +122,17 @@ function Kennzahlen({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeitenMo
         <strong className="bc-t">{geld(k.rateJeSaison)}</strong>
         <small className="bc-t">{z2(k.rateJeSpieltag)} C je Spieltag</small>
       </div>
-      <div>
+      <div
+        title={
+          k.zinsSaetze
+            ? `Leitzins ${zinsProzent(k.zinsSaetze.leitzins)}: folgt der Wirtschaft, neu nur zum Saisonwechsel und nur den halben Weg. Dispo (Kasse im Minus) ${zinsProzent(k.zinsSaetze.dispo)}, Guthabenzins ${zinsProzent(k.zinsSaetze.guthaben)} auf die Kasse über ${ZINSEN.freibetrag} C. Laufende Kredite behalten ihren Satz.`
+            : undefined
+        }
+        data-testid="kre-zins"
+      >
         <span className="bc-gk">Ø Zins</span>
         <strong className="bc-t">{k.schulden > 0 ? pz(k.zinsSchnitt) : "–"}</strong>
-        <small>je Saison</small>
+        <small>{k.zinsSaetze ? `Leitzins ${zinsProzent(k.zinsSaetze.leitzins)}` : "je Saison"}</small>
       </div>
       <div>
         <span className="bc-gk">Rahmen frei</span>
@@ -361,7 +371,7 @@ function LaufendeKredite({
               <span className="is-re">Aktion</span>
             </div>
             {liste.map((x) => {
-              const logo = x.geberId ? getStaticTeamLogoUrl(x.geberId) : null;
+              const logo = x.geberId ? geberWappen(x.geberId) : null;
               return (
                 <div
                   key={x.loanId}
@@ -551,8 +561,16 @@ function NeuerKredit({
           <div className="kre-hinw" data-testid="kre-notkredit">
             <Warnzeichen />
             <span>
-              <b>Kasse im Minus ({geld(-k.notkredit.fehlbetrag)}).</b> Steht sie am Ende des Kauffensters noch im Minus, legt die Bank einen Notkredit auf: Fehlbetrag{" "}
-              <b className="bc-t">{geld(k.notkredit.fehlbetrag)}</b>, {k.notkredit.saisons} Saisons, {pz(k.notkredit.zins)}, Rate {z2(k.notkredit.rateJeSpieltag)} C je Spieltag. Ein eigener Kredit vorher kommt dem zuvor.
+              <b>Kasse im Minus ({geld(-k.notkredit.fehlbetrag)}).</b>{" "}
+              {k.zinsSaetze ? <>Das kostet {zinsProzent(k.zinsSaetze.dispo)} Strafzins je Saison, ein Kredit ist billiger. </> : null}
+              {k.notkredit.kommtVonSelbst ? (
+                <>
+                  Steht sie am Ende des Kauffensters noch im Minus, legt die Bank einen Notkredit auf: Fehlbetrag <b className="bc-t">{geld(k.notkredit.fehlbetrag)}</b>,{" "}
+                  {k.notkredit.saisons} Saisons, {pz(k.notkredit.zins)}, Rate {z2(k.notkredit.rateJeSpieltag)} C je Spieltag. Ein eigener Kredit vorher kommt dem zuvor.
+                </>
+              ) : (
+                <>Einen Kredit bekommst du nicht von selbst: nimm hier einen auf oder verkaufe einen Spieler.</>
+              )}
             </span>
           </div>
         ) : null}
@@ -605,7 +623,7 @@ function NeuerKredit({
             <span className="is-re">Zinsen</span>
           </div>
           {(v?.angebote ?? []).map((a) => {
-            const logo = a.geberId ? getStaticTeamLogoUrl(a.geberId) : null;
+            const logo = a.geberId ? geberWappen(a.geberId) : null;
             const gew = v?.gewaehlt && v.gewaehlt.geberId === a.geberId;
             return (
               <button
@@ -634,6 +652,7 @@ function NeuerKredit({
                     <b>{a.geberName}</b>
                     <small>
                       {a.guenstigstes ? <span className="kre-marke">günstigstes</span> : null}
+                      {a.geberId && istAuslandKlubId(a.geberId) ? <span className="kre-marke is-ausland">Ausland</span> : null}
                       {a.geberId ? `leiht bis ${z1(a.maxBetrag)} C` : `Finanzwert ${z1(k.finanzwert)} von 10`}
                     </small>
                   </span>

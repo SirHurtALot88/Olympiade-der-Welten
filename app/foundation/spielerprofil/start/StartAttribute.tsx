@@ -1,6 +1,6 @@
 "use client";
 
-import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { LeidenIcon } from "@/components/foundation/leiden";
 import "@/components/foundation/leiden/leiden.css";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
@@ -64,6 +64,8 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
                     </span>
                     {verlauf && !modell.nebel ? <DeltaPfeil wert={verlauf.delta} /> : null}
                     <AttributWert wert={wert} unten={attributFarbWert(zeile)} text={zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?"} />
+                    {/* Balken nur bei exaktem Wert: unter dem Nebel verriete seine Länge die wahre Zahl. */}
+                    {wert != null && !modell.nebel ? <WertBalken wert={wert} skala="fest" className="sps-azb" /> : null}
                   </div>
                 );
               })}

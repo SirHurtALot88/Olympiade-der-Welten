@@ -238,7 +238,8 @@
   color: var(--bc-tinte);
   border-color: var(--bc-linie-2);
 }
-.tsm-chips button.an {
+.tsm-chips button.an,
+button.tsm-chip.an {
   background: var(--bc-gold);
   border-color: var(--bc-gold);
   color: #17120a;
@@ -502,63 +503,6 @@
   padding: 0 0.4em;
   line-height: 1.45;
 }
-.tsm-tr {
-  font-size: 0.62em;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-weight: 700;
-  color: #10131a;
-  background: var(--ton);
-  border-radius: 0.25em;
-  padding: 0.12em 0.45em;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-.tsm-tr.kap {
-  background: var(--bc-gold);
-}
-.tsm-zs {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.25em;
-}
-.tsm-zs > span,
-.tsm-zs > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  background: rgba(6, 8, 12, 0.72);
-  border-radius: 0.3em;
-  padding: 0.05em 0.4em;
-  font-weight: 700;
-  font-size: 0.95em;
-}
-.tsm-zs .bc-moral {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-}
-.tsm-zs .bc-moral svg {
-  width: 1.15em;
-  height: 1.15em;
-}
-.tsm-zs .tsm-tag {
-  font-size: 0.6em;
-  background: rgba(6, 8, 12, 0.8);
-}
-.tsm-merk {
-  color: var(--bc-leise);
-  font-size: 1.05em;
-  line-height: 1;
-  padding: 0.05em 0.35em !important;
-}
-.tsm-merk.is-gemerkt {
-  color: var(--bc-gold);
-}
-.tsm-merk:hover {
-  color: #fff;
-}
 .tsm-un {
   padding: 0 0.65em 0.75em;
   display: flex;
@@ -598,18 +542,7 @@
   height: 1.25em;
 }
 /* Benannte Verletzung auf der Karte (Name · Restdauer), höchstens zwei Zeilen. */
-.tsm-verlzeile {
-  align-self: flex-start;
-  max-width: 100%;
-  padding: 0.15em 0.45em;
-  border: 1px solid color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 55%, transparent);
-  border-radius: 0.2em;
-  background: rgba(60, 8, 10, 0.82);
-  color: var(--bc-warn);
-  font-weight: 700;
-  font-size: 0.95em;
-  line-height: 1.15;
-}
+
 .tsm-un h3 {
   margin: 0;
   font: 400 1.5em/1.02 var(--bc-haus);
@@ -670,108 +603,8 @@
 .tsm-k3 > span[class*="r-"] em {
   color: var(--c);
 }
-.tsm-ax4 {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.3em;
-}
-.tsm-ax4 > span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0.14em 0 0.1em;
-  border-radius: 0.3em;
-  background: rgba(255, 255, 255, 0.05);
-  border-bottom: 0.14em solid var(--c);
-  line-height: 1.05;
-}
 /* Bester Bereich des Spielers: neutral hinterlegt (eine Bereichsfarbe steht nie als Fläche hinter einer Zahl, Farbkonzept). */
-.tsm-ax4 > span.hoch {
-  background: rgba(244, 230, 196, 0.09);
-}
-.tsm-ax4 small {
-  font-size: 0.54em;
-  letter-spacing: 0.12em;
-  font-weight: 700;
-  color: var(--c);
-}
-.tsm-ax4 b {
-  font-size: 1.1em;
-  color: var(--bc-tinte);
-}
-.tsm-ax4 em {
-  font-style: normal;
-  font-size: 0.6em;
-  color: var(--bc-leise);
-  font-weight: 600;
-}
-.tsm-eco {
-  display: grid;
-  grid-template-columns: 1.3fr 1fr 0.9fr;
-  gap: 0.3em;
-  border-top: 1px solid var(--bc-linie);
-  padding-top: 0.35em;
-}
-.tsm-eco > span {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.08;
-  white-space: nowrap;
-}
-.tsm-eco small {
-  font-size: 0.54em;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-weight: 700;
-  color: var(--bc-stumm);
-}
-.tsm-eco b {
-  font-size: 1.02em;
-  color: var(--bc-tinte);
-}
-.tsm-eco em {
-  font-style: normal;
-  font-size: 0.62em;
-  color: var(--bc-stumm);
-  font-weight: 600;
-}
-.tsm-eco .mwvk b em {
-  font-size: 0.72em;
-  font-weight: 700;
-}
-.tsm-akt {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 0.3em;
-}
-.tsm-akt button {
-  height: 1.75em;
-  border-radius: 0.3em;
-  border: 1px solid var(--bc-linie-2);
-  background: rgba(18, 24, 36, 0.92);
-  font-size: 0.72em;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--bc-creme);
-  text-align: center;
-}
-.tsm-akt button:hover:not(.aus) {
-  border-color: var(--bc-gold);
-  color: #fff;
-}
-.tsm-akt button.vl {
-  border-color: rgba(240, 195, 90, 0.6);
-  color: var(--bc-gold);
-}
-.tsm-akt button.aus {
-  color: var(--bc-stumm);
-  border-color: var(--bc-linie);
-  border-style: dashed;
-  cursor: not-allowed;
-}
+
 .tsm-hk.frei {
   border: 1px dashed var(--bc-linie-2);
   background: transparent;
@@ -1549,10 +1382,6 @@
   padding: 0 0.22em;
   align-self: center;
 }
-.tsm-ax4 .wk {
-  font-size: 1.1em;
-  min-width: 2em;
-}
 .tsm-liste .wk {
   font-size: 1em;
 }
@@ -1569,3 +1398,16 @@
   padding: 0.1em 0.6em;
   font-size: 0.85em;
 }
+
+/* Disziplin-Leiste unter dem Kader (27.12.): der Körper hat schon Rand, die Leiste braucht keinen eigenen. */
+.tsm-koerper > .drl {
+  margin: calc(0.6 * var(--tsu)) 0 0;
+}
+/* Karten (27.12.): PP je Bereich als Balken, Erschöpfung immer sichtbar. */
+
+/* Viele Marken oben (zum Verkauf, Forderung, Stern) schieben den unteren Block nicht mehr aus der Karte. */
+.tsm-hk .tsm-ob { flex: 0 1 auto; min-height: 0; }
+.tsm-hk .tsm-un { flex: 0 0 auto; }
+/* Klasse, Rasse und Alter liegen noch im Bild: dunkler Verlauf darunter wie auf den Karten fremder Teams. */
+.tsm-hk .tsm-un { position: relative; }
+.tsm-hk .tsm-un::before { content: ""; position: absolute; left: 0; right: 0; top: -2.6em; bottom: 0; z-index: -1; background: linear-gradient(180deg, rgba(6, 8, 12, 0) 0, rgba(6, 8, 12, 0.82) 2.8em, rgba(6, 8, 12, 0.9) 100%); pointer-events: none; }

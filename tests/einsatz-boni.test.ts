@@ -182,4 +182,12 @@ describe("Offene Boni in den Finanzen", () => {
     expect(offeneBoniFuer(gs as never, "V1").map((b) => b.rolle)).toEqual(["bekommt", "bekommt"]);
     expect(boniZahlungBisSaisonende(gs as never, "V1")).toBe(0);
   });
+
+  it("rechnet hoechstens einen Einsatz je Spieltag: was mehr Einsaetze braucht, wird diese Saison nicht faellig", () => {
+    // 3 Spieltage gewertet, 17 offen: 20 Einsaetze sind nicht mehr zu schaffen, 10 schon.
+    const zuViel = mitBoni(spielstand(), { einsatzBonus: { einsaetze: 20, betrag: 3 } });
+    const machbar = mitBoni(spielstand(), { einsatzBonus: { einsaetze: 10, betrag: 3 } });
+    expect(offeneBoniFuer(zuViel as never, "M1")[0]).toMatchObject({ offen: 3, bisSaisonende: 0 });
+    expect(offeneBoniFuer(machbar as never, "M1")[0]).toMatchObject({ offen: 3, bisSaisonende: 3 });
+  });
 });

@@ -18,7 +18,7 @@ data class Deal(
 )
 
 data class WidgetDaten(
-    val releases: List<Release>, val deals: List<Deal>, val stand: String,
+    val releases: List<Release>, val erschienen: List<Release>, val deals: List<Deal>, val stand: String,
     val dealsStand: String?, val wunsch: String,
 )
 
@@ -28,13 +28,14 @@ object DatenQuelle {
     private fun <T> JSONArray?.liste(f: (JSONObject) -> T): List<T> =
         if (this == null) emptyList() else (0 until length()).map { f(getJSONObject(it)) }
 
+    private fun release(it: JSONObject) = Release(it.getLong("appid"), it.getString("name"), it.str("bild"), it.optString("datum"),
+        it.optString("abstand"), it.optInt("tage", 999), it.optBoolean("koop"))
+
     fun parse(json: String): WidgetDaten {
         val o = JSONObject(json)
         return WidgetDaten(
-            releases = o.optJSONArray("releases").liste {
-                Release(it.getLong("appid"), it.getString("name"), it.str("bild"), it.optString("datum"),
-                    it.optString("abstand"), it.optInt("tage", 999), it.optBoolean("koop"))
-            },
+            releases = o.optJSONArray("releases").liste(::release),
+            erschienen = o.optJSONArray("erschienen").liste(::release),
             deals = o.optJSONArray("deals").liste {
                 Deal(it.getLong("appid"), it.getString("name"), it.str("bild"), it.getDouble("key"),
                     it.getDouble("steam"), it.getDouble("ersparnis"), it.optString("haendler"), it.str("link"))
@@ -54,12 +55,14 @@ object DatenQuelle {
     /** Nimmt einen ausgeblendeten Eintrag sofort aus dem Zwischenspeicher, damit das Widget nicht auf den Server wartet. */
     fun ohne(c: Context, key: String) {
         val o = runCatching { JSONObject(datei(c).readText()) }.getOrNull() ?: return
-        val feld = if (key.startsWith("r:")) "releases" else "deals"
+        val felder = if (key.startsWith("r:")) listOf("releases", "erschienen") else listOf("deals")
         val id = key.substring(2).toLongOrNull() ?: return
-        val alt = o.optJSONArray(feld) ?: return
-        val neu = JSONArray()
-        for (i in 0 until alt.length()) alt.getJSONObject(i).let { if (it.optLong("appid") != id) neu.put(it) }
-        o.put(feld, neu)
+        for (feld in felder) {
+            val alt = o.optJSONArray(feld) ?: continue
+            val neu = JSONArray()
+            for (i in 0 until alt.length()) alt.getJSONObject(i).let { if (it.optLong("appid") != id) neu.put(it) }
+            o.put(feld, neu)
+        }
         datei(c).writeText(o.toString())
     }
 

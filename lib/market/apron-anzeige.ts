@@ -28,7 +28,7 @@ export function apronAnzeige(gameState: GameState, teamId: string): ApronAnzeige
 }
 
 export const APRON_ZONE_TEXT: Record<ApronAnzeige["zone"], string> = {
-  unter: "unter Linie 1",
-  eins: "über Linie 1 · Abgabe",
-  zwei: "über Linie 2 · hohe Abgabe",
+  unter: "unter 1st Apron",
+  eins: "über 1st Apron · Abgabe",
+  zwei: "über 2nd Apron · hohe Abgabe",
 };

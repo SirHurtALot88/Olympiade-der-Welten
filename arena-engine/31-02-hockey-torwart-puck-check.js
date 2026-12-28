@@ -186,6 +186,7 @@
         return true;
       }
       traeger.taumeltBis=fsT+HK_TAUMEL;
+      hkDsCheck(decker,traeger,false); // 34-04: der Check ist der Anlass fuer Streit und Beschuetzen
       // Sturz statt Tod: s. Kommentar im Foul-Zweig direkt oberhalb.
       traeger.down=true; traeger.downBis=fsT+HK_STURZ; vizSturzSetzen(traeger,true);
       decker.checks++;

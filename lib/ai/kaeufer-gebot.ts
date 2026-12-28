@@ -15,9 +15,13 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
+import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
+import { tischPreisFuer } from "@/lib/ai/kaeufer-tischpreis";
+import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
 import { erwarteteKaderIds, kaderAmWechselAktiv, kiAbgabeErlaubt, kiEntscheidetAbgabe } from "@/lib/market/erwarteter-kader";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
@@ -32,15 +36,25 @@ import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { mitWerbeBonus } from "@/lib/ai/werbe-wahl";
 import { verleihPufferFuer } from "@/lib/finance/geldverleiher";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
+import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
+import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
+import { klubPlanRegelAktivFuer } from "@/lib/resolve/klub-plan";
+import { kiBeobachterAktivFuer } from "@/lib/resolve/ki-beobachter";
+import { kiKaeuferAktivFuer } from "@/lib/resolve/ki-kaeufer";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
+import { seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { auslandsVorauswahl, auslandsZiele } from "@/lib/market/ki-direkt-ausland";
 import { mindestGehaltImWechsel } from "@/lib/market/wechsel-gehalt";
 import { OHNE_TAUSCH_MINDESTKADER, kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
+import { abnehmerVorschau } from "@/lib/ai/ki-tausch-abnehmer";
 import { kiTauschAktivFuer, schonGewechselt, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
 import { alleTransferlisten, gueltigerWunschpreis, transferlisteAktiv } from "@/lib/market/transferliste";
 import { baueKiSichtKontext, kiWissensStufe } from "@/lib/ai/ki-nebel";
 import { klubWissenFuer, type KlubWissenParameter } from "@/lib/scouting/klub-wissen";
-import { EINSTIEG, einstiegsGebot, letztesJahrGebot } from "@/lib/ai/kaeufer-einstieg";
+import { EINSTIEG, einstiegsGebot, LETZTES_JAHR, letztesJahrGebot } from "@/lib/ai/kaeufer-einstieg";
 import { normalPreisAktivFuer } from "@/lib/resolve/normal-preis";
 import { kaeuferEinstiegAktivFuer } from "@/lib/resolve/kaeufer-einstieg";
 import {
@@ -120,6 +134,8 @@ type Ziel = {
   eroeffnungFaktor?: number;
   /** KI_KLUB_WISSEN: Spielraum zum Nachlegen und die teuerste Forderung, die noch in seine Spanne passt. */
   lern?: { spielraum: number; forderungBis: number };
+  /** MARKTRUNDEN: `richtpreis` ist schon der Preis vom Tisch; `null` = dort nicht zu haben. */
+  amTisch?: number | null;
 };
 
 type TeamRechnung = {
@@ -150,6 +166,50 @@ export type KaeuferGeboteErgebnis = {
   ersatzGriff: number;
   nichtZuHaben: number;
 };
+
+/** KLUB-PLAN: `anteil` der bezahlbaren Wünsche führt in dieser Runde die Liste an, `streuung` würfelt ihre Reihenfolge (in Plätzen). */
+export const KB_PLAN = { anteil: 0.8, streuung: 1.5, wartetAbSpieltagen: 3, wartetVorrang: 2 } as const;
+
+/**
+ * Die Wünsche des Klub-Plans, die er jetzt bezahlen kann, mit ihrem Platz in dieser Runde (kleiner = zuerst). Leer ohne Plan (alte Spiele).
+ * Gesät je Klub, Spieltag und Spieler: gleiche Lage, gleiches Ergebnis, von außen aber nicht vorherzusehen.
+ */
+export function planWunschFolge(gameState: GameState, teamId: string, saveId: string | null): Map<string, { platz: number; hoechstpreis: number }> {
+  const folge = new Map<string, { platz: number; hoechstpreis: number }>();
+  const wuensche = klubPlanVon(gameState, teamId)?.wuensche ?? [];
+  const lauf = `${saveId ?? ""}|${teamId}|${gameState.season.id}|${gameState.matchdayState?.matchdayId ?? ""}`;
+  const wurf = (schluessel: string) => (seededFormJitter(`kb-plan|${lauf}|${schluessel}`, 1) + 1) / 2;
+  // KI_BEOBACHTER (M14): wen er seit mehreren Spieltagen will, den bietet er sicher an und zuerst.
+  const ids = kiBeobachterAktivFuer(gameState) ? gameState.season.matchdayIds ?? [] : [];
+  const jetzt = ids.indexOf(gameState.matchdayState?.matchdayId ?? "");
+  const wartetLange = (seit: string | null) => {
+    const ab = seit == null ? -1 : ids.indexOf(seit);
+    return ab >= 0 && jetzt - ab >= KB_PLAN.wartetAbSpieltagen;
+  };
+  wuensche.forEach((w, i) => {
+    if (w.weg !== "kasse" && w.weg !== "raten" && w.weg !== "erst_verkaufen") return;
+    const lange = wartetLange(w.seit);
+    if (!lange && wurf(`an|${w.playerId}`) >= KB_PLAN.anteil) return;
+    folge.set(w.playerId, { platz: i + wurf(`ort|${w.playerId}`) * KB_PLAN.streuung - (lange ? KB_PLAN.wartetVorrang : 0), hoechstpreis: w.hoechstpreis });
+  });
+  return folge;
+}
+
+/** KLUB-PLAN: so viele KI-Klubs (Anteil, je Saison gewürfelt) sparen ihre Käufe beim Saisonwechsel für die Preseason auf. */
+export const KB_PRESEASON_ANTEIL = 0.5;
+
+/**
+ * Wartet dieser Klub mit dem Bieten bis zur Preseason? Nur neue Spiele (Klub-Plan) mit Saisonkalender, und nur, wenn ein Kauf erst am Saisonwechsel
+ * käme (nach dem Fenster zur Saisonmitte bis zur neuen Saison). In der Preseason bieten dann alle wieder. Abgemachte Wechsel sind nicht betroffen.
+ */
+export function kaufWartetAufPreseason(gameState: GameState, teamId: string, saveId: string | null): boolean {
+  if (!klubPlanRegelAktivFuer(gameState) || kalenderFuer(gameState) == null || !transferWechselAktiv(gameState)) return false;
+  if ((gameState.gamePhase ?? "season_active") === "season_active") {
+    const mitte = mittelSpieltagNummer(gameState);
+    if (mitte == null || (gameState.season.currentMatchday ?? 1) <= mitte || istMittelFensterOffen(gameState)) return false;
+  }
+  return (seededFormJitter(`kb-preseason|${saveId ?? ""}|${gameState.season.id}|${teamId}`, 1) + 1) / 2 < KB_PRESEASON_ANTEIL;
+}
 
 function besteDisziplin(zustand: TeamRechnung["zustand"], view: OrganicPlayerView): string | null {
   let beste: string | null = null;
@@ -219,7 +279,9 @@ function bereiteTeamVor(
     bisher.set(a.playerId, [...(bisher.get(a.playerId) ?? []), a]);
   }
   const nachlegbar = new Map<string, number>();
-  for (const [playerId, liste] of bisher) if (liste.length === 1 && liste[0]!.status === "abgelehnt") nachlegbar.set(playerId, liste[0]!.betrag);
+  // KI_BEOBACHTER (K3): mit KI-Angeboten legt der Klub nur noch ueber `ki-nachfassen.ts` nach (hier entstuende daraus nie ein zweites Angebot).
+  const nachfassen = kiBeobachterAktivFuer(gameState) && kiKaeuferAktivFuer(gameState);
+  for (const [playerId, liste] of nachfassen ? [] : bisher) if (liste.length === 1 && liste[0]!.status === "abgelehnt") nachlegbar.set(playerId, liste[0]!.betrag);
   const schonVersucht = new Set([...bisher.keys()].filter((playerId) => !nachlegbar.has(playerId)));
   const gehaltFrei = plan.economy.salaryCap;
   const rosterMin = plan.economy.rosterMin ?? 0;
@@ -241,6 +303,9 @@ function bereiteTeamVor(
   const stoppGelegenheit = gelegenheitFrei ? kvGelegenheitSchwelle(stopp) : stopp;
   // SPEZIALISTEN (Stempel `kaufBedarf`): wer eine Luecke in einem Kernwert schliesst, rueckt in der Vorauswahl und in der Zielliste nach vorn.
   const spezialist = spezialistGewichtFuer(gameState, teamId);
+  // KLUB_PLAN (K2): seine Wünsche stehen vorn und dürfen bis zu seinem Höchstpreis die Schwelle wie ein Gelegenheitskauf senken.
+  const planWuensche = planWunschFolge(gameState, teamId, saveId);
+  const stoppWunsch = kvGelegenheitSchwelle(stopp);
   // KI_DIREKT_AUSLAND: vom Ausland nur die Spieler genau rechnen, die sich fuer diesen Klub lohnen koennen.
   const kandidatenViews = auslandsVorauswahl(
     plan.candidates,
@@ -266,7 +331,8 @@ function bereiteTeamVor(
     if (brauchtTausch && !(kiTauschAktivFuer(gameState) && (mehr || ohneTausch || istKiTeam(gameState, zeile.eintrag.teamId)) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), mehr || ohneTausch ? null : verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null) != null)) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     const wunsch = wunschpreise?.get(`${zeile.eintrag.teamId}:${view.playerId}`) ?? null;
-    if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > stoppGelegenheit)) continue;
+    const geplant = planWuensche.get(view.playerId) ?? null;
+    if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > (geplant ? Math.min(stoppGelegenheit, stoppWunsch) : stoppGelegenheit))) continue;
     // Beim Auslandsklub rechnen Preis und Verfuegbarkeit auf seiner Sicht (dieselbe wie bei seiner Antwort); bei unseren Teams ist sie der Spielstand selbst.
     const verkaeuferStand = sichtFuerVerein(gameState, zeile.eintrag.teamId);
     const richtpreisErgebnis = abloeseFuerMitStufe(verkaeuferStand, zeile.spieler, zeile.eintrag, { ohneStempel: true, saveId });
@@ -315,7 +381,9 @@ function bereiteTeamVor(
     const nutzen = buyUtility({ ...view, preisAbloese: richtpreis }, zustand);
     let stoppZiel = stopp;
     let gelegenheit = false;
-    if (!(nutzen - stopp > 0)) {
+    if (!(nutzen - stopp > 0) && geplant && richtpreis <= geplant.hoechstpreis && nutzen - stoppWunsch > 0) {
+      stoppZiel = stoppWunsch;
+    } else if (!(nutzen - stopp > 0)) {
       // Gelegenheitskauf: ein gelisteter Spieler unter 80 % seines normalen Richtpreises darf die Schwelle um 15 % senken.
       if (!(kv && gelegenheitFrei && sicht?.zuHaben && kvIstGelegenheitsPreis(richtpreis, richtpreisNormal) && nutzen - stoppGelegenheit > 0)) continue;
       stoppZiel = stoppGelegenheit;
@@ -347,7 +415,19 @@ function bereiteTeamVor(
       ...(gewusst && gewusst.lernSpielraum > 0 && gewusst.marktwert > 0 ? { lern: { spielraum: gewusst.lernSpielraum, forderungBis: (richtpreis * gewusst.bis) / gewusst.marktwert } } : {}),
     });
   }
-  ziele.sort((a, b) => b.vorsprung * spezialist(b.playerId) - a.vorsprung * spezialist(a.playerId) || (a.playerId < b.playerId ? -1 : 1));
+  // MANAGER-GESCHMACK: die Ziele, die sich ohnehin lohnen, ordnet der GM nach seinem Geschmack; an Preis und Zahlungsbereitschaft ändert er nichts.
+  const geschmack = managerGeschmackFuer(gameState, teamId);
+  const gewogen = ziele.flatMap((ziel) => {
+    const spieler = eintragJeSpieler.get(ziel.playerId)?.spieler;
+    return spieler ? [{ spieler, ziel, nutzen: ziel.vorsprung * spezialist(ziel.playerId) }] : [];
+  });
+  if (geschmack) {
+    const faktor = geschmackFaktoren(gameState, geschmack, gewogen.map((g) => ({ spieler: g.spieler, marktwert: g.ziel.marktwert, werte: g.ziel.view.disciplineRatings })));
+    mitGeschmack(gewogen, faktor, () => "alle");
+  }
+  const rang = new Map(gewogen.map((g) => [g.ziel.playerId, g.nutzen] as const));
+  const planPlatz = (playerId: string) => planWuensche.get(playerId)?.platz ?? Number.MAX_SAFE_INTEGER;
+  ziele.sort((a, b) => planPlatz(a.playerId) - planPlatz(b.playerId) || (rang.get(b.playerId) ?? 0) - (rang.get(a.playerId) ?? 0) || (a.playerId < b.playerId ? -1 : 1));
   return {
     teamId,
     zustand,
@@ -358,7 +438,12 @@ function bereiteTeamVor(
     wissen: (playerId) => (sichtKontext && !klubWissen ? kbWissensgrad(kiWissensStufe(sichtKontext, playerId)) : (klubWissen?.aufschlagAnteil ?? 1)),
     schaetzt: klubWissen != null,
     gehaltFrei: gehaltFrei ?? null,
-    abgaengeVergeben: new Set<string>(),
+    // Wer schon an einem lebenden Angebot als Rückspieler hängt, wird nicht ein zweites Mal verplant.
+    abgaengeVergeben: new Set<string>(
+      (gameState.seasonState.angebote ?? [])
+        .filter((a) => ohneTausch && a.seasonId === gameState.season.id && a.kaeuferTeamId === teamId && a.tauschAbgangPlayerId && ["offen", "gegenforderung", "angenommen"].includes(a.status))
+        .map((a) => a.tauschAbgangPlayerId!),
+    ),
     maxGebote: mehr
       ? Math.max(KB_MAX_GEBOTE_JE_TEAM, Math.min(MW_PARAMETER.maxGebote, Math.max(0, rosterMaxFuer(kaderPlusFuer(gameState)) - (amWechsel ? eigenerKader : startkader.length)) + MW_PARAMETER.tauschPlaetze))
       : KB_MAX_GEBOTE_JE_TEAM,
@@ -370,7 +455,15 @@ function bereiteTeamVor(
  * (allein gerechnet) in sein Kaufbudget passen, mit Reservierung; (2) je Spieler laufen alle Gebote im Wettstreit zusammen, der Sieger
  * zahlt sein Gebot. Teams in aufsteigender Kennung, Gleichstände nach Kennung: dieselbe Eingabe, dasselbe Ergebnis.
  */
-export function berechneKaeuferGebote(
+export function berechneKaeuferGebote(...args: Parameters<typeof rechneKaeuferGebote>): KaeuferGeboteErgebnis {
+  // Rein auf EINEM Stand: Kaderlisten, Geldnot und Nachschlagetabellen gelten fuer alle Teams und Ziele, also je Lauf einmal.
+  return mitRechenMerker(() => rechneKaeuferGebote(...args));
+}
+
+/** Marktrunden: so viele Auslandsspieler sieht ein Klub je Runde hoechstens (nach der Runde sucht der grosse Einkauf wie bisher breit). */
+const MARKTRUNDE_AUSLAND_ZIELE = 60;
+
+function rechneKaeuferGebote(
   gameState: GameState,
   optionen?: {
     teamIds?: readonly string[];
@@ -380,6 +473,8 @@ export function berechneKaeuferGebote(
     verfuegbarkeit?: boolean;
     /** KI_DIREKT_AUSLAND: nur die Spieler der Auslandsklubs sind Ziele (sonst nur unsere Teams). */
     ausland?: boolean;
+    /** Marktrunden: diese Klubs schauen in DERSELBEN Rechnung zusaetzlich ins Ausland (eine Vorbereitung je Klub statt zweier Laeufe). */
+    auslandTeams?: ReadonlySet<string>;
     /** KI_KLUB_WISSEN: andere Schaetz-Zahlen (nur Messung). */
     wissenParameter?: KlubWissenParameter;
   },
@@ -395,9 +490,12 @@ export function berechneKaeuferGebote(
       if (spieler && !istUnverkaeuflich(gameState, spieler.id) && !istFrischVerlaengert(gameState, spieler.id) && !nurNochAbloesefrei(gameState, eintrag)) fremde.push({ spieler, eintrag });
     }
   }
+  const auslandTeams = optionen?.ausland ? undefined : optionen?.auslandTeams;
+  // Einmal je Rechnung, teuerste zuerst (Grundlage der Vorauswahl je Klub).
+  const draussen = auslandTeams?.size ? auslandsZiele(gameState, spielerJeId).sort((a, b) => (b.spieler.marketValue ?? 0) - (a.spieler.marketValue ?? 0) || (a.spieler.id < b.spieler.id ? -1 : 1)) : [];
   const kiTeamIds = gameState.teams
     .map((team) => team.teamId)
-    .filter((id) => istKiTeam(gameState, id) && (!optionen?.teamIds || optionen.teamIds.includes(id)))
+    .filter((id) => istKiTeam(gameState, id) && (!optionen?.teamIds || optionen.teamIds.includes(id)) && !kaufWartetAufPreseason(gameState, id, optionen?.saveId ?? null))
     .sort();
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
   const saveId = optionen?.saveId ?? null;
@@ -410,7 +508,7 @@ export function berechneKaeuferGebote(
   const kv: KvLauf | null = kvAn ? { cache: neuerKvCache(gameState), gelegenheitSchonGenutzt: schonGenutzt } : null;
   const gelegenheitTeams = new Set<string>(schonGenutzt);
 
-  type Nennung = { team: TeamRechnung; ziel: Ziel; zb: number; wissensgrad: number; ersatzGrenze: number | null; abgang: string | null; reserviert: number; mindestGebot: number | null };
+  type Nennung = { team: TeamRechnung; ziel: Ziel; zb: number; wissensgrad: number; ersatzGrenze: number | null; abgang: string | null; abnehmer: string | null; reserviert: number; mindestGebot: number | null };
   const mehr = mehrWechselAktivFuer(gameState);
   /** Je Klub ueber die Runden: gewonnene Gebote, schon genannte Ziele, Gelegenheitskauf und Ueber-Wert-Gebote. */
   type Stand = { team: TeamRechnung; gewonnen: number; versucht: Set<string>; gelegenheit: boolean; ueberWert: number; n: Map<string, number | null> };
@@ -423,7 +521,13 @@ export function berechneKaeuferGebote(
     }
   }
   for (const teamId of kiTeamIds) {
-    const team = bereiteTeamVor(gameState, teamId, fremde, saveId, kv, wunschpreise, optionen?.wissenParameter);
+    // Ins Ausland nur, was zur Kasse passt, und davon die staerksten: so bleibt die Vorbereitung je Klub klein.
+    let ziele = fremde;
+    if (draussen.length > 0 && auslandTeams!.has(teamId)) {
+      const kasse = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.cash ?? 0;
+      ziele = [...fremde, ...draussen.filter((zeile) => (zeile.spieler.marketValue ?? 0) <= kasse * 0.7).slice(0, MARKTRUNDE_AUSLAND_ZIELE)];
+    }
+    const team = bereiteTeamVor(gameState, teamId, ziele, saveId, kv, wunschpreise, optionen?.wissenParameter);
     if (team) staende.push({ team, gewonnen: 0, versucht: new Set(), gelegenheit: false, ueberWert: 0, n: new Map() });
   }
 
@@ -432,6 +536,10 @@ export function berechneKaeuferGebote(
   let verloren = 0;
   const vergeben = new Set<string>();
   const runden = mehr ? MW_PARAMETER.nachrueckRunden : 1;
+  const amTisch = kiFensterPlanAktivFuer(gameState);
+  const tischCache = kv?.cache ?? neuerKvCache(gameState);
+  // OHNE TAUSCH: ein Angebot mit Rückspieler nur, wenn ihn jemand nimmt und bezahlen kann (Prüfung VOR dem Angebot).
+  const abnehmer = kiOhneTauschAktivFuer(gameState) ? abnehmerVorschau(gameState, saveId) : null;
   for (let runde = 0; runde < runden; runde += 1) {
     const nennungenJeSpieler = new Map<string, Nennung[]>();
     for (const stand of staende) {
@@ -445,10 +553,15 @@ export function berechneKaeuferGebote(
         }
         return stand.n.get(ziel.playerId) ?? null;
       };
-      for (const ziel of team.ziele.slice(0, mehr ? MW_PARAMETER.zielePruefen : KB_MAX_ZIELE_PRUEFEN)) {
-        if (genannt >= team.maxGebote) break;
+      const pruefen = mehr ? MW_PARAMETER.zielePruefen : KB_MAX_ZIELE_PRUEFEN;
+      let angesehen = 0;
+      // MARKTRUNDEN: wer sein Geld nicht reicht, zaehlt nicht mit; sonst saehe ein knapper Klub nur seine teuersten Wuensche und boete nie.
+      for (const ziel of amTisch ? team.ziele : team.ziele.slice(0, pruefen)) {
+        if (genannt >= team.maxGebote || angesehen >= pruefen) break;
         if (stand.versucht.has(ziel.playerId) || vergeben.has(ziel.playerId)) continue;
         if (ziel.gelegenheit && stand.gelegenheit) continue;
+        if (amTisch && ziel.richtpreis > team.budget.rest) continue;
+        angesehen += 1;
         geprueft += 1;
         // MEHR_WECHSEL, UEBER WERT: ein reicher Klub bietet fuer seine besten Ziele klar ueber Marktwert.
         // Nachlegen nach einer Absage zaehlt wie ein Gebot ueber Wert (Eroeffnung gleich beim vollen Betrag), auch gegenueber Menschen.
@@ -462,6 +575,25 @@ export function berechneKaeuferGebote(
             : stand.ueberWert < MW_PARAMETER.ueberWertJeKlub && team.budget.rest >= MW_PARAMETER.reichAbVielfachem * preisUeber && (istKiTeam(gameState, ziel.besitzerTeamId) || istAuslandKlubId(ziel.besitzerTeamId)));
         if (ziel.nachlegen != null && !ueberWert) continue;
         if (ziel.nurUeberWert && !ueberWert) continue;
+        // MARKTRUNDEN: bei einem KI-Klub fragt er vor dem ersten Gebot den Preis an (wie ein Mensch am Tisch die Forderung hoert); was ihm der Spieler
+        // wert ist, schaetzt er weiter selbst. Ohne Anfrage lag sein Gebot fast immer weit darunter und die Verhandlung platzte sofort.
+        // Gleiche Regel für alle Verkäufer der Liga: auch ein selbst geführtes Menschen-Team, dessen Preis der Tisch genauso rechnet.
+        if (amTisch && ziel.nachlegen == null && !istAuslandKlubId(ziel.besitzerTeamId)) {
+          if (ziel.amTisch === undefined) {
+            const preis = tischPreisFuer(gameState, { kaeuferTeamId: team.teamId, verkaeuferTeamId: ziel.besitzerTeamId, playerId: ziel.playerId, mitTausch: ziel.tausch, saveId, cache: tischCache });
+            ziel.amTisch = preis;
+            if (preis != null) {
+              ziel.richtpreis = preis;
+              // Er kennt den Preis jetzt: weder ein vorsichtiger erster Schritt aus Unwissen noch ein Nachlernen.
+              delete ziel.eroeffnungFaktor;
+              delete ziel.lern;
+              stand.n.delete(ziel.playerId);
+              // Im letzten Vertragsjahr zahlt er kaum mehr als die Vertragslage; verlangt der Klub deutlich mehr, laesst er es.
+              if (ziel.letztesJahr != null) ziel.letztesJahr = preis <= ziel.letztesJahr * (1 + LETZTES_JAHR.aufschlagDringend) ? preis : -1;
+            }
+          }
+          if (ziel.amTisch === null || ziel.richtpreis > team.budget.rest || ziel.letztesJahr === -1) continue;
+        }
         let grenze = Number.POSITIVE_INFINITY;
         let ersatzGrenze: number | null = null;
         if (kv && !ueberWert) {
@@ -481,11 +613,16 @@ export function berechneKaeuferGebote(
         const obergrenze = Math.min(Math.max(ziel.deckelPreis, ziel.richtpreis), team.budget.rest, grenze);
         let zb = kbZahlungsbereitschaft(nutzenBei(ziel), ziel.stoppZiel, ziel.richtpreis, obergrenze);
         if (ueberWert) zb = Math.max(zb ?? 0, preisUeber);
-        if (zb == null) continue;
+        // Unter dem angefragten Preis gibt es nichts zu verhandeln.
+        if (zb == null || (ziel.amTisch != null && zb < ziel.richtpreis)) continue;
         // KI-TAUSCH: den Abgang jetzt waehlen (jeder Abgang nur einmal je Abschluss); keiner mehr frei, dann kein Gebot.
         let abgang: string | null = null;
+        let kaeufersAbnehmer: string | null = null;
         if (ziel.tausch) {
-          const wahl = waehleTauschAbgang(gameState, team.teamId, ziel.view.salary, team.gehaltFrei ?? (ziel.volltausch ? Number.POSITIVE_INFINITY : 0), team.abgaengeVergeben, mehr || kiOhneTauschAktivFuer(gameState) ? null : verkaeuferKapazitaetFuer(gameState, ziel.besitzerTeamId, ziel.besitzerGehalt), ziel.volltausch ? ziel.view.marketValue : null);
+          // Ein Rückspieler schafft nur EINEN Platz: ein Klub über dem Höchstkader bekäme den Neuen trotzdem nicht unter.
+          if (abnehmer && kaderVollFuerKauf(gameState, team.teamId, ziel.playerId, gameState.rosters.filter((e) => e.teamId === team.teamId).length - 1, rosterMaxFuer(kaderPlusFuer(gameState)))) continue;
+          const wahl = waehleTauschAbgang(gameState, team.teamId, ziel.view.salary, team.gehaltFrei ?? (ziel.volltausch ? Number.POSITIVE_INFINITY : 0), team.abgaengeVergeben, mehr || kiOhneTauschAktivFuer(gameState) ? null : verkaeuferKapazitaetFuer(gameState, ziel.besitzerTeamId, ziel.besitzerGehalt), ziel.volltausch ? ziel.view.marketValue : null,
+            abnehmer ? (playerId) => (kaeufersAbnehmer = abnehmer.finde(playerId, team.teamId, ziel.besitzerTeamId)) != null : null);
           if (!wahl) continue;
           abgang = wahl.playerId;
         }
@@ -497,11 +634,12 @@ export function berechneKaeuferGebote(
         genannt += 1;
         stand.versucht.add(ziel.playerId);
         if (abgang) team.abgaengeVergeben.add(abgang);
+        if (kaeufersAbnehmer) abnehmer!.belege(kaeufersAbnehmer, 1);
         if (ziel.gelegenheit) stand.gelegenheit = true;
         if (ueberWert) stand.ueberWert += 1;
         if (ersatzGrenze != null && zb >= ersatzGrenze - 0.005) ersatzGriff += 1;
         const liste = nennungenJeSpieler.get(ziel.playerId) ?? [];
-        liste.push({ team, ziel, zb, wissensgrad, ersatzGrenze, abgang, reserviert, mindestGebot });
+        liste.push({ team, ziel, zb, wissensgrad, ersatzGrenze, abgang, abnehmer: kaeufersAbnehmer, reserviert, mindestGebot });
         nennungenJeSpieler.set(ziel.playerId, liste);
       }
     }
@@ -535,6 +673,7 @@ export function berechneKaeuferGebote(
         if (mehr) {
           nennung.team.budget.gibFrei(nennung.reserviert);
           if (nennung.abgang) nennung.team.abgaengeVergeben.delete(nennung.abgang);
+          if (nennung.abnehmer) abnehmer!.belege(nennung.abnehmer, -1);
           if (nennung.ziel.gelegenheit) stand.gelegenheit = false;
           if (nennung.mindestGebot != null) stand.ueberWert -= 1;
         }
@@ -594,9 +733,15 @@ export function berechneKaeuferGebote(
  * Schreibt die Gebote in `seasonState.kiGebote` (Abschluss-Hook). Ohne aktive Regel bleibt der Spielstand dieselbe Referenz; ein früher
  * Stand wird dann nicht angefasst. Eine Störung hält den Abschluss nie auf (der Aufrufer fängt sie).
  */
-export function aktualisiereKaeuferGebote(gameState: GameState, saveId: string | null = null, ausland = false, teamIds?: readonly string[]): GameState {
+export function aktualisiereKaeuferGebote(
+  gameState: GameState,
+  saveId: string | null = null,
+  ausland = false,
+  teamIds?: readonly string[],
+  auslandTeams?: ReadonlySet<string>,
+): GameState {
   if (!kaeuferGebotAktiv(gameState)) return gameState;
-  const ergebnis = berechneKaeuferGebote(gameState, { saveId, ausland, ...(teamIds ? { teamIds } : {}) });
+  const ergebnis = berechneKaeuferGebote(gameState, { saveId, ausland, ...(teamIds ? { teamIds } : {}), ...(auslandTeams ? { auslandTeams } : {}) });
   return {
     ...gameState,
     seasonState: {
@@ -622,7 +767,7 @@ export function kaeuferGeboteFensterNach(spieltagNr: number, anzahlSpieltage: nu
 }
 
 /** Was der Vermittler bei den Klubs gehoert hat (Anzeige): gefragt, davon ohne Bedarf bzw. ohne Geld. Wer uebrig ist, bietet. */
-export type VermittlerUmfrage = { gefragt: number; ohneBedarf: number; ohneGeld: number };
+export type VermittlerUmfrage = { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer?: number; kaderVoll?: number };
 
 function zaehleUmfrage(
   umfrage: Map<string, VermittlerUmfrage>,
@@ -630,13 +775,16 @@ function zaehleUmfrage(
   teamId: string,
   team: TeamRechnung | null,
   preisMinJeSpieler: ReadonlyMap<string, number>,
+  zusage: (teamId: string, playerId: string, preisMin: number) => number | null,
 ) {
   for (const [playerId, preisMin] of preisMinJeSpieler) {
     if (gameState.rosters.some((r) => r.teamId === teamId && r.playerId === playerId)) continue;
     const u = umfrage.get(playerId) ?? { gefragt: 0, ohneBedarf: 0, ohneGeld: 0 };
     u.gefragt += 1;
     const ziel = team?.ziele.find((z) => z.playerId === playerId);
-    const bietet = team && ziel ? kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest)) != null : false;
+    const bietet =
+      zusage(teamId, playerId, preisMin) != null ||
+      (team && ziel ? kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest)) != null : false);
     if (!bietet) {
       if (team && team.budget.rest < preisMin) u.ohneGeld += 1;
       else u.ohneBedarf += 1;
@@ -653,17 +801,28 @@ function zaehleUmfrage(
  * `nurTeams` rechnet nur diese Klubs (Rechenlast). Sortiert nach `zb` absteigend, Gleichstand nach Kennung. Ohne Eintrag im Ergebnis hat kein Team Bedarf UND Geld. Unabhaengig von den Stempeln
  * `kaeuferGebot` und `verhandlung`, damit der Vermittler auch im heutigen Verkaufsweg ein echtes Team findet.
  */
-export function vermittlerKaeufer(
+export function vermittlerKaeufer(...args: Parameters<typeof rechneVermittlerKaeufer>): ReturnType<typeof rechneVermittlerKaeufer> {
+  return mitRechenMerker(() => rechneVermittlerKaeufer(...args));
+}
+
+function rechneVermittlerKaeufer(
   gameState: GameState,
   ziele: ReadonlyArray<{ playerId: string; preisMin: number }>,
   saveId: string | null = null,
   /** Wird gefuellt: je Spieler, wie viele Klubs gefragt wurden und woran es bei den uebrigen lag. */
   umfrage?: Map<string, VermittlerUmfrage>,
   nurTeams: readonly string[] | null = null,
+  /** Was ein Klub fuer diesen Spieler laut eigenem Plan schon zahlen will (`null` = nichts); zaehlt wie Bedarf und Geld. */
+  wunschGrenze: ((teamId: string, playerId: string) => number | null) | null = null,
 ): Map<string, Array<{ teamId: string; zb: number }>> {
   const ergebnis = new Map<string, Array<{ teamId: string; zb: number }>>();
   if (ziele.length === 0) return ergebnis;
   const preisMinJeSpieler = new Map(ziele.map((ziel) => [ziel.playerId, ziel.preisMin] as const));
+  const zusage = (teamId: string, playerId: string, preisMin: number) => {
+    const grenze = wunschGrenze?.(teamId, playerId) ?? null;
+    if (grenze == null || grenze < preisMin || gameState.rosters.some((r) => r.teamId === teamId && r.playerId === playerId)) return null;
+    return grenze;
+  };
   const fremde: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
   for (const eintrag of gameState.rosters) {
     if (!preisMinJeSpieler.has(eintrag.playerId) || istUnverkaeuflich(gameState, eintrag.playerId) || istFrischVerlaengert(gameState, eintrag.playerId)) continue;
@@ -673,17 +832,19 @@ export function vermittlerKaeufer(
   const kiTeamIds = gameState.teams.map((team) => team.teamId).filter((id) => istKiTeam(gameState, id) && (!nurTeams || nurTeams.includes(id))).sort();
   for (const teamId of kiTeamIds) {
     const team = bereiteTeamVor(gameState, teamId, fremde, saveId, null);
-    if (umfrage) zaehleUmfrage(umfrage, gameState, teamId, team, preisMinJeSpieler);
-    if (!team) continue;
-    for (const ziel of team.ziele) {
-      const preisMin = preisMinJeSpieler.get(ziel.playerId);
-      if (preisMin == null) continue;
-      const obergrenze = Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest);
-      const zb = kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, obergrenze);
+    if (umfrage) zaehleUmfrage(umfrage, gameState, teamId, team, preisMinJeSpieler, zusage);
+    for (const [playerId, preisMin] of preisMinJeSpieler) {
+      const ziel = team?.ziele.find((z) => z.playerId === playerId);
+      const gerechnet =
+        team && ziel
+          ? kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest))
+          : null;
+      const ausPlan = zusage(teamId, playerId, preisMin);
+      const zb = ausPlan != null && (gerechnet == null || ausPlan > gerechnet) ? ausPlan : gerechnet;
       if (zb == null) continue;
-      const liste = ergebnis.get(ziel.playerId) ?? [];
+      const liste = ergebnis.get(playerId) ?? [];
       liste.push({ teamId, zb });
-      ergebnis.set(ziel.playerId, liste);
+      ergebnis.set(playerId, liste);
     }
   }
   for (const liste of ergebnis.values()) liste.sort((a, b) => b.zb - a.zb || (a.teamId < b.teamId ? -1 : 1));

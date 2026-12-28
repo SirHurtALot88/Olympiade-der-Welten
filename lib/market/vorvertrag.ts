@@ -16,6 +16,8 @@ import { IN_SAISON_MINDEST_LAUFZEIT, gesamtSpieltage, gespielteSpieltage } from 
 import { handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { aufschlagBetrag, handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
 import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
+import { klubPlanRegelAktivFuer } from "@/lib/resolve/klub-plan";
+import { kassenPrognose } from "@/lib/finance/saison-kredit";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
 import { kaderAmWechselAktiv, kaderBewegungenFuer, passtInKader } from "@/lib/market/erwarteter-kader";
@@ -201,6 +203,16 @@ export function legeVorvertragAn(
   }
   // ZWEI JA: will er zu diesem Klub nicht, hilft auch das Gehalt nicht.
   if (!spielerSagtJa(basis, { playerId: input.playerId, teamId: input.zielTeamId, gehaltNeu: gehalt, gehaltMarkt: v.expectedSalary })) return { ok: false, grund: "lehnt_ab" };
+  // KI-Klubs (Stempel `klubPlanRegel`, nur neue Spiele): das Handgeld wird erst beim Wechsel gebucht, nach Saisonabrechnung und Apron.
+  // Es muss auch dann noch da sein (27.12.: ein Klub rutschte so ins Minus). Zuletzt geprüft, weil die Vorschau rechnet.
+  if (
+    (handgeld?.betrag ?? 0) > 0 &&
+    input.anbieterart === "ki" &&
+    klubPlanRegelAktivFuer(basis) &&
+    handgeld!.betrag > kassenPrognose(basis, input.zielTeamId).tief - kaufReserviertGesamt(basis, input.zielTeamId) + 1e-9
+  ) {
+    return { ok: false, grund: "budget_reicht_nicht" };
+  }
   const referenzGehalt = runde(v.salary ?? v.expectedSalary ?? gehalt);
   const angebot: VorvertragRecord = {
     id: vorvertragId(basis, input.zielTeamId, input.playerId),

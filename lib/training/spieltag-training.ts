@@ -25,6 +25,8 @@
  *
  * Der Motor (Arena-Engine) bleibt unangetastet; der Wertungs-Fingerabdruck verschiebt sich nicht.
  */
+import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
+import { kiTrainingLageAktivFuer } from "@/lib/resolve/ki-training-lage";
 import { verteileOhneMengenVerlust, WACHSTUMS_HAERTE } from "@/lib/training/wachstums-kurve";
 import { trainingsHaerteAktivFuer } from "@/lib/resolve/trainings-haerte";
 import { wachstumsBremseAktivFuer, wachstumsQuelleFuer } from "@/lib/resolve/wachstums-bremse";
@@ -602,6 +604,9 @@ export type TrainingsZielBewertung = {
   begruendung: "stammplatz_halten" | "an_der_schwelle" | "luecke_schliessen" | "ausbauen";
 };
 
+/** Zuschlag auf das Trainingsziel fuer die groesste Schwaeche aus dem Klub-Plan (Regel `kiTrainingLage`). @stellschraube */
+export const KI_ZIEL_SCHWAECHEN_ZUSCHLAG = 0.5;
+
 const HEADROOM_FAKTOR: Record<"open" | "closing" | "capped", number> = { open: 1, closing: 0.6, capped: 0.15 };
 
 /**
@@ -633,6 +638,14 @@ export function bewerteTrainingsZiele(kontext: TrainingsZielKontext, player: Pla
     return faktor;
   };
   const vorlieben = trainingsVorliebenAktivFuer(kontext.gameState);
+  // Regel `kiTrainingLage`: KI-Klubs gewichten die Schwaechen aus ihrem Klub-Plan hoeher (Menschen haben keinen Plan).
+  const schwaechen =
+    teamId && kontext.gameState.seasonState && kiTrainingLageAktivFuer(kontext.gameState, kontext.matchdayId) ? (klubPlanVon(kontext.gameState, teamId)?.schwaechen ?? []) : [];
+  const groessteSchwaeche = Math.max(0, ...schwaechen.map((s) => s.punkte));
+  const schwaechenFaktor = (disziplinId: string) => {
+    const punkte = schwaechen.find((s) => s.disciplineId === disziplinId)?.punkte ?? 0;
+    return groessteSchwaeche > 0 ? 1 + KI_ZIEL_SCHWAECHEN_ZUSCHLAG * (punkte / groessteSchwaeche) : 1;
+  };
   const ergebnis: TrainingsZielBewertung[] = [];
   for (const [disziplinId, liste] of teamListe) {
     const slots = kontext.slotsJeDisziplin.get(disziplinId) ?? 2;
@@ -679,7 +692,7 @@ export function bewerteTrainingsZiele(kontext: TrainingsZielKontext, player: Pla
     // TRAININGSVORLIEBEN (22.11.): Lieblings-Disziplin zaehlt x1,15, die ungeliebte x0,80 -- dieselben Faktoren, die das Budget bekommt. Die Wahl
     // entscheidet weiter die Kaderluecke; die Vorliebe kippt sie nur bei knappen Abstaenden.
     const vorliebeGewicht = vorlieben ? vorliebeFaktor(vorliebeArt(player, disziplinId, kontext.gameState.season?.id ?? "")) : 1;
-    const punkte = (wichtigkeit * lueckeFaktor * schwelle * Math.max(0, besterWegFaktor) * vorliebeGewicht) / 20;
+    const punkte = ((wichtigkeit * lueckeFaktor * schwelle * Math.max(0, besterWegFaktor) * vorliebeGewicht) / 20) * schwaechenFaktor(disziplinId);
     ergebnis.push({ disziplinId, weg: besterWeg, punkte: rund(punkte, 4), kaderRang, slots, offeneAuftritte: offen, luecke: rund(luecke, 2), begruendung });
   }
   return ergebnis.sort((a, b) => b.punkte - a.punkte || a.disziplinId.localeCompare(b.disziplinId));

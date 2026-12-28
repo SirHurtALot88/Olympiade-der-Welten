@@ -1,0 +1,213 @@
+/*
+ * PRESEASON, WOCHEN 1 BIS 3 (27.12.). Vorlage: Mockup saison-26-12 Ansicht 5 und saisonwochen-26-12 Bild 1 und 2. Alles in em
+ * (Wurzel: saison-woche.css); Knöpfe mit `.dwoche` davor, weil der Rahmen Knöpfe sonst leer zurücksetzt.
+ */
+.dwoche .dpre-logo { width: 2.4em; height: 2.4em; object-fit: contain; flex: none; }
+.dwoche .dpre-link { color: var(--wo-gold); font-weight: 700; margin-top: 0.7em; align-self: flex-start; text-decoration: underline; text-underline-offset: 0.2em; }
+.dwoche .dpre-fertig { font-size: 1.15em; color: var(--wo-leise); padding: 0.6em 0; }
+.dwoche .dpre-hinweis { font-size: 1.1em; color: var(--wo-leise); margin-top: 0.6em; line-height: 1.3; }
+.dwoche .dpre-hinweis b { color: var(--wo-gold); }
+
+/* Woche 1: Vorstand */
+.dwoche .dpre-zitat { background: var(--wo-tafel2); border-radius: 0.45em; padding: 0.75em 0.9em; font-size: 1.15em; line-height: 1.3; }
+.dwoche .dpre-wahlen { display: flex; flex-direction: column; gap: 0.6em; margin-top: 0.7em; min-height: 0; overflow: auto; }
+.dwoche .dpre-wahlen button { display: flex; align-items: center; justify-content: space-between; gap: 1em; width: 100%; border: 1px solid var(--wo-linie2); border-radius: 0.45em; background: var(--wo-tafel2); padding: 0.85em 1em; }
+.dwoche .dpre-wahlen button:hover:not(:disabled) { border-color: var(--wo-gold); }
+.dwoche .dpre-wahlen b { display: block; font-size: 1.25em; }
+.dwoche .dpre-wahlen small { display: block; font-size: 0.95em; line-height: 1.3; }
+.dwoche .dpre-wahlen button > span:last-child { flex: none; text-align: right; }
+.dwoche .dpre-wahlen .dpre-versprechen { color: var(--wo-gold); opacity: 0.85; }
+.dwoche .dpre-wahlen strong { display: block; font-size: 1.55em; color: var(--wo-gold); white-space: nowrap; }
+.dwoche .dpre-liga { margin-top: auto; padding-top: 0.6em; }
+.dwoche .dpre-liga h3 { font: italic 700 1.3em/1.2 var(--schrift-haus); color: var(--wo-creme); margin-bottom: 0.4em; }
+.dwoche .dpre-liga ul { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.25em; }
+.dwoche .dpre-liga li button { width: 100%; aspect-ratio: 1; display: grid; place-items: center; border: 2px solid transparent; border-radius: 0.35em; }
+.dwoche .dpre-liga li .dpre-logo { width: 100%; height: 100%; }
+.dwoche .dpre-liga li.is-ich button { border-color: var(--wo-gold); }
+
+/* Woche 1: Sponsoren */
+.dwoche .dpre-karten { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1em; min-height: 0; }
+.dwoche .dpre-karte { display: flex; flex-direction: column; align-items: center; text-align: center; background: linear-gradient(180deg, #f0e4c4, #e1d0a6); color: #2a200c; border-radius: 0.4em; padding: 1em 0.9em 0.9em; min-height: 0; overflow: hidden; }
+.dwoche .dpre-karte .so-wap { display: grid; place-items: center; flex: 0 1 11em; min-height: 3em; width: 100%; font: italic 700 2.4em var(--schrift-haus); background: none; border: 0; box-shadow: none; }
+.dwoche .dpre-sterne { color: #8a5a00; font-size: 1.2em; letter-spacing: 0.1em; margin: -0.2em 0 0.3em; }
+.dwoche .dpre-karte .so-wap img { max-height: 100%; max-width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.dwoche .dpre-karte h3 { font: italic 700 1.7em/1.1 var(--schrift-haus); margin: 0.4em 0; }
+.dwoche .dpre-arten { display: flex; flex-wrap: wrap; gap: 0.3em; justify-content: center; }
+.dwoche .dpre-arten button { border: 1px solid #8a7643; border-radius: 0.25em; padding: 0.2em 0.55em; font-weight: 700; color: #2a200c; }
+.dwoche .dpre-arten button[aria-pressed="true"] { background: #2a200c; color: #f4e6c4; border-color: #2a200c; }
+.dwoche .dpre-tag { background: #2a200c; color: #f4e6c4; border-radius: 0.25em; padding: 0.2em 0.7em; font-weight: 700; }
+.dwoche .dpre-karte dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em; width: 100%; margin: 0.9em 0 0; }
+.dwoche .dpre-karte dl > div { border-top: 2px solid #a8915a; padding-top: 0.4em; }
+.dwoche .dpre-karte dt { font-size: 1.05em; }
+.dwoche .dpre-karte dd { margin: 0; font-weight: 700; font-size: 2.2em; line-height: 1.15; white-space: nowrap; }
+.dwoche .dpre-karte p { font-size: 1.15em; line-height: 1.3; margin-top: 0.8em; }
+.dwoche .dpre-karte small { color: #5b4a22; margin-top: 0.5em; }
+.dwoche .dpre-unterschrift { margin-top: auto; width: 100%; text-align: center; border-top: 1px dashed #8a7643; padding-top: 0.8em; font-weight: 700; font-size: 1.15em; color: #2a200c; }
+.dwoche .dpre-unterschrift:hover:not(:disabled) { background: #2a200c14; }
+
+/* Woche 1: Neues aus der Liga */
+.dwoche .dpre-neues h3, .dwoche .dpre-kader h3, .dwoche .dpre-letzte h3 { font: italic 700 1.45em/1.2 var(--schrift-haus); color: var(--wo-creme); margin: 0.3em 0 0.3em; }
+.dwoche .dpre-neues li { display: flex; gap: 0.8em; align-items: center; padding: 0.45em 0; }
+.dwoche .dpre-neues li + li { border-top: 1px solid var(--wo-linie); }
+.dwoche .dpre-neues li > i { width: 2.4em; flex: none; }
+.dwoche .dpre-neues b { display: block; font-size: 1.05em; line-height: 1.2; }
+.dwoche .dpre-neues small { display: block; }
+
+/* Vorstands-Tisch über der Woche */
+.dwoche .dpre-overlay { position: fixed; inset: 0; z-index: var(--z-dialog); background: #0a0d12f4; overflow: auto; padding: 2.5em; }
+.dwoche .dpre-overlay__zu { position: fixed; top: 0.8em; right: 1.2em; z-index: 1; border: 1px solid var(--wo-linie2); border-radius: 0.4em; background: #151c29; padding: 0.4em 1em; font-weight: 700; }
+
+/* Woche 2: Angebot */
+.dwoche .dpre-gross { position: relative; display: block; flex: 1; min-height: 6em; width: 100%; border-radius: 0.45em; overflow: hidden; background: var(--wo-tafel2); }
+.dwoche .dpre-gross .dpre-portrait { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+.dwoche .dpre-gross > span { position: absolute; left: 0.6em; bottom: 0.6em; }
+.dwoche .dpre-bieter { display: flex; align-items: center; gap: 0.8em; margin-top: 0.7em; font-size: 1.15em; }
+.dwoche .dpre-bieter strong { font-size: 1.35em; color: var(--wo-gold); white-space: nowrap; }
+.dwoche .dpre-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; margin-top: 0.7em; }
+.dwoche .dpre-knoepfe .dwo-haupt { grid-column: 1 / -1; }
+.dwoche form.dpre-knoepfe .dwo-kn, .dwoche form.dpre-knoepfe .dpre-hinweis { grid-column: 1 / -1; margin: 0; }
+.dwoche .dpre-knoepfe input { grid-column: 1 / -1; width: 100%; padding: 0.55em 0.7em; font: inherit; font-size: 1.15em; text-align: right; color: inherit; background: rgba(0, 0, 0, 0.25); border: 1px solid currentColor; border-radius: 0.4em; }
+.dwoche .dpre-knoepfe.is-reihe { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dwoche .dpre-knoepfe.is-reihe .dwo-kn { font-size: 1em; padding: 0.55em 0.3em; }
+
+/* Woche 2: drei Kandidaten */
+.dwoche .dpre-drei { flex: 1; display: flex; justify-content: center; gap: 0.9em; min-height: 0; }
+.dwoche .dpre-drei article { width: calc((100% - 1.8em) / 3); display: flex; flex-direction: column; align-items: flex-start; gap: 0.35em; min-height: 0; background: var(--wo-tafel2); border: 1px solid var(--wo-linie); border-radius: 0.45em; padding: 0.6em 0.7em 0.7em; }
+.dwoche .dpre-drei h3 { font: italic 700 1.45em/1.15 var(--schrift-haus); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 0.2em; }
+.dwoche .dpre-preis, .dwoche .dpre-rang { align-self: stretch; display: flex; align-items: baseline; justify-content: space-between; gap: 0.6em; margin: 0; }
+.dwoche .dpre-preis b { font-size: 1.7em; white-space: nowrap; }
+.dwoche .dpre-rang { padding: 0.45em 0.6em; border-radius: 8px; background: rgba(0, 0, 0, 0.28); }
+.dwoche .dpre-rang b { font-size: 1.2em; white-space: nowrap; }
+.dwoche .dpre-rang em { font-style: normal; color: var(--wo-gruen); }
+.dwoche .dpre-gehalt { align-self: stretch; display: block; text-align: center; line-height: 1.3; min-height: 2.6em; }
+.dwoche .dpre-gehalt b { display: inline; margin: 0; padding: 0; font-size: 1em; }
+.dwoche .dpre-drei .dwo-haupt { width: 100%; margin-top: 0.3em; }
+.dwoche .dpre-mehr { display: flex; align-items: center; gap: 0.6em; margin-top: 0.7em; }
+.dwoche .dpre-mehr .dwo-kn { white-space: nowrap; }
+.dwoche .dpre-mehr small { margin-left: auto; }
+
+.dwoche .dpre-balken { display: flex; gap: 0.2em; height: 1.6em; margin-bottom: 0.4em; padding: 0 0.25em; }
+.dwoche .dpre-balken i { flex: 1; transform: skewX(-12deg); border-radius: 2px; background: #222b3b; }
+.dwoche .dpre-balken i[data-voll] { background: var(--wo-gruen); }
+.dwoche .dpre-balken span { flex: 0.4; }
+.dwoche .dpre-balken i.is-jung:not([data-voll]) { background: transparent; border: 1px dashed var(--wo-gold); }
+.dwoche .dpre-kader small small { display: block; font-size: 1em; color: var(--wo-leise); }
+.dwoche .dpre-geld { margin: 0.3em 0 0.4em; }
+.dwoche .dpre-geld > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; padding: 0.35em 0; border-top: 1px solid var(--wo-linie); font-size: 1.15em; }
+.dwoche .dpre-geld dt { color: var(--wo-leise); }
+.dwoche .dpre-geld dd { margin: 0; font-weight: 700; font-size: 1.2em; white-space: nowrap; }
+.dwoche .dpre-kandidaten > header b { font-size: 1.9em; color: var(--wo-gold); margin-left: 0.3em; }
+
+/* Woche 3 */
+.dwoche .dpre-kaderraster { display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 0.8em; min-height: 0; }
+.dwoche .dpre-captains { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9em; min-height: 0; }
+.dwoche .dpre-captain { position: relative; overflow: hidden; border: 1px solid var(--wo-linie2); border-radius: 0.5em; background: var(--wo-tafel2); min-height: 8em; }
+.dwoche .dpre-captain .dpre-portrait { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 12%; }
+.dwoche .dpre-captain > span { position: absolute; inset: auto 0 0 0; padding: 2.4em 1em 0.8em; background: linear-gradient(transparent, #07090df2 55%); text-align: left; }
+.dwoche .dpre-captain em { display: inline-block; background: var(--wo-gold); color: #1a1408; font-style: normal; font-weight: 700; border-radius: 0.25em; padding: 0.05em 0.55em; }
+.dwoche .dpre-captain b { display: block; font: italic 700 1.9em/1.15 var(--schrift-haus); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 0.2em; }
+.dwoche .dpre-captain small { display: block; font-size: 1.05em; color: var(--wo-creme); }
+.dwoche .dpre-captain.is-gewaehlt { border: 3px solid var(--wo-gold); }
+.dwoche .dpre-captain:hover:not(:disabled) { border-color: var(--wo-gold); }
+
+.dwoche .dpre-drei-kaesten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8em; }
+.dwoche .dpre-wahlreihe, .dwoche .dpre-gesichter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5em; }
+.dwoche .dpre-wahlreihe button { border: 1px solid var(--wo-linie2); border-radius: 0.4em; background: var(--wo-tafel2); padding: 0.9em 0.4em; text-align: center; }
+.dwoche .dpre-wahlreihe b { display: block; font-size: 1.2em; }
+.dwoche .dpre-wahlreihe small { display: block; }
+.dwoche .dpre-wahlreihe button[aria-pressed="true"], .dwoche .dpre-gesichter button[aria-pressed="true"] { border: 2px solid var(--wo-gold); background: #2a2312; }
+.dwoche .dpre-wahlreihe button.is-tipp, .dwoche .dpre-gesichter button.is-tipp { border: 2px dashed var(--wo-gold); }
+.dwoche .dpre-gesichter button { border: 1px solid var(--wo-linie2); border-radius: 0.4em; overflow: hidden; background: var(--wo-tafel2); text-align: center; }
+.dwoche .dpre-gesichter .dpre-portrait { display: block; width: 100%; height: 6em; object-fit: cover; object-position: center 15%; }
+.dwoche .dpre-gesichter b { display: block; padding: 0.2em 0.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dwoche .dpre-gesichter small { display: block; padding: 0 0.3em 0.3em; color: var(--wo-gold); }
+
+.dwoche .dpre-fuss { display: flex; align-items: center; justify-content: flex-end; gap: 0.8em; font-size: 1.05em; color: var(--wo-leise); }
+.dwoche .dpre-fuss > span { min-width: 0; text-align: right; }
+.dwoche .dpre-fuss .dwo-kn { white-space: nowrap; flex: none; }
+.dwoche .dpre-alle { border-color: var(--wo-gold); color: var(--wo-gold); }
+
+.dwoche .dpre-letzte__kopf { display: flex; gap: 0.8em; align-items: flex-start; }
+.dwoche .dpre-letzte__kopf b { display: block; line-height: 1.3; }
+.dwoche .dpre-letzte__kopf .dpre-logo { width: 1.4em; height: 1.4em; vertical-align: -0.3em; }
+.dwoche .dpre-mini { width: 4.4em; height: 4.4em; object-fit: cover; object-position: center 15%; border-radius: 0.35em; border: 1px solid var(--wo-linie2); flex: none; }
+
+/* Woche 2 mit „Zu haben“: das Angebot bekommt die breite Mitte, Bild links, Antworten rechts, die Knöpfe unten. */
+.dwoche .dpre-antwort { display: flex; flex-direction: column; min-height: 0; }
+.dwoche .dpre-antwort .dpre-zitat { margin-top: 0.7em; }
+.dwoche .dpre-abwaegen { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em; margin-top: 0.8em; }
+.dwoche .dpre-abwaegen p { background: var(--wo-tafel2); border-left: 0.3em solid var(--wo-gruen); border-radius: 0.4em; padding: 0.55em 0.8em; line-height: 1.2; }
+.dwoche .dpre-abwaegen p.is-haken { border-left-color: #ef6a6a; }
+.dwoche .dpre-abwaegen small, .dwoche .dpre-abwaegen span { display: block; font-size: 1em; color: var(--wo-leise); }
+.dwoche .dpre-abwaegen b { display: block; font-size: 1.35em; }
+.dwoche .dpre-angebot.is-breit { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 1.2em; }
+.dwoche .dpre-angebot.is-breit > header { grid-column: 1 / -1; }
+.dwoche .dpre-angebot.is-breit > .dpre-gross { grid-column: 1; grid-row: 2; height: 100%; }
+.dwoche .dpre-angebot.is-breit > .dpre-antwort { grid-column: 2; grid-row: 2; gap: 0.8em; overflow: auto; }
+.dwoche .dpre-angebot.is-breit .dpre-antwort > * { margin-top: 0; }
+.dwoche .dpre-angebot.is-breit .dpre-abwaegen, .dwoche .dpre-angebot.is-breit .dpre-unten { margin-top: auto; }
+.dwoche .dpre-angebot.is-breit .dpre-bieter { font-size: 1.3em; }
+.dwoche .dpre-angebot.is-breit .dpre-abwaegen p { padding: 0.9em 1em; }
+.dwoche .dpre-angebot.is-breit .dpre-leiter { flex-direction: column; margin: 0; }
+.dwoche .dpre-angebot.is-breit .dpre-leiter li { flex-direction: row; justify-content: space-between; align-items: center; gap: 1em; padding: 0.5em 0.9em; background: var(--wo-tafel2); }
+.dwoche .dpre-angebot.is-breit .dpre-leiter li.is-offen { background: #2a2312; }
+.dwoche .dpre-angebot.is-breit .dpre-leiter b { font-size: 1.5em; }
+
+/* MARKTRUNDEN (K4): die drei Runden oben in der Spalte und die Angebots-Leiter. */
+.dwoche .dpre-runden { display: flex; flex-direction: column; margin-bottom: 0.8em; }
+.dwoche .dpre-runden li { display: grid; grid-template-columns: 1.7em minmax(0, 1fr); column-gap: 0.7em; align-items: center; padding: 0.35em 0; color: var(--wo-leise); }
+.dwoche .dpre-runden li + li { border-top: 1px solid var(--wo-linie); }
+.dwoche .dpre-runden li::before { content: ""; grid-row: 1 / span 2; box-sizing: border-box; width: 1.7em; height: 1.7em; border: 2px solid var(--wo-linie2); border-radius: 50%; display: grid; place-items: center; font-weight: 700; }
+.dwoche .dpre-runden li.is-jetzt { color: var(--wo-creme); }
+.dwoche .dpre-runden li.is-jetzt::before { background: var(--wo-gold); border-color: var(--wo-gold); }
+.dwoche .dpre-runden li.is-durch::before { content: "✓"; background: var(--wo-gruen); border-color: var(--wo-gruen); color: #07130c; }
+.dwoche .dpre-runden b { font: italic 700 1.15em/1.2 var(--schrift-haus); }
+.dwoche .dpre-runden li.is-jetzt b { color: var(--wo-gold); }
+.dwoche .dpre-runden small { font-size: 0.95em; line-height: 1.25; }
+.dwoche .dpre-leiter { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4em; margin: 0.5em 0; }
+.dwoche .dpre-leiter li { display: flex; flex-direction: column; align-items: center; border: 1px solid var(--wo-linie2); border-radius: 0.35em; padding: 0.25em 0.7em; color: var(--wo-leise); }
+.dwoche .dpre-leiter li.is-offen { border-color: var(--wo-gold); color: var(--wo-gold); }
+.dwoche .dpre-leiter b { font-size: 1.15em; }
+
+/* Zwei Kästen übereinander je Spalte: die Hauptkarte nimmt die Höhe, der Rest nur seinen Platz. */
+.dwoche .dpre-stapel { display: flex; flex-direction: column; gap: 0.8em; min-height: 0; }
+.dwoche .dpre-stapel > .dwo-t { flex: none; }
+.dwoche .dpre-stapel > .dpre-angebot:not(.is-klein), .dwoche .dpre-stapel > .zh-karte, .dwoche .dpre-stapel > .dpre-kandidaten:not(.is-klein) { flex: 1 1 0; }
+.dwoche .dpre-stapel > .zh-liste { flex: 0 1 auto; }
+/* Steht die Liste allein in ihrer Spalte, reicht ihre Tafel bis unten, damit dort kein nackter Grund bleibt. */
+.dwoche .dpre-stapel > .zh-liste:only-child { flex: 1 1 0; }
+.dwoche .dpre-stapel > .dpre-feed.is-spalte, .dwoche .dpre-stapel > .dpre-feed.is-gross { flex: 1 1 0; }
+.dwoche .dpre-stapel .dpre-gross { min-height: 4em; }
+
+/* „Seit der letzten Runde“. Was in der Höhe nicht mehr ganz passt, rutscht als ganze Zeile in eine verdeckte zweite Spalte. */
+.dwoche .dpre-feed ul { flex: 1; min-height: 0; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 0.5em; overflow: hidden; }
+.dwoche .dpre-feed li { width: 100%; }
+.dwoche .dpre-feed.is-breit ul { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dwoche .dpre-feed li button { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) 3.6em; gap: 0.75em; align-items: center; width: 100%; height: 100%; border: 1px solid var(--wo-linie); border-radius: 0.45em; background: var(--wo-tafel2); padding: 0.45em 0.7em; text-align: left; }
+.dwoche .dpre-feed li.is-mein button { border-color: var(--wo-linie2); box-shadow: inset 3px 0 0 var(--wo-gold); }
+.dwoche .dpre-feed li button:hover { border-color: var(--wo-gold); }
+.dwoche .dpre-feed__wappen { width: 2.6em; height: 2.6em; object-fit: contain; }
+.dwoche .dpre-feed__bild { flex: none; width: 3.6em; height: 3.6em; object-fit: cover; object-position: center 15%; border-radius: 0.35em; border: 1px solid var(--wo-linie2); }
+.dwoche .dpre-feed__satz { display: block; font-size: 1.1em; line-height: 1.2; overflow-wrap: anywhere; }
+.dwoche .dpre-feed__satz b { font-weight: 700; color: #fff; }
+.dwoche .dpre-feed li small { display: block; font-size: 0.95em; line-height: 1.2; margin-top: 0.15em; }
+.dwoche .dpre-feed.is-gross ul { gap: 0.6em; }
+.dwoche .dpre-feed.is-gross li button { grid-template-columns: 3.4em minmax(0, 1fr) 4.6em; gap: 1em; padding: 0.55em 1em; }
+.dwoche .dpre-feed.is-gross .dpre-feed__wappen { width: 3.4em; height: 3.4em; }
+.dwoche .dpre-feed.is-gross .dpre-feed__bild { width: 4.6em; height: 4.6em; }
+.dwoche .dpre-feed.is-gross .dpre-feed__satz { font-size: 1.35em; }
+.dwoche .dpre-feed.is-gross li small { font-size: 1.1em; }
+
+/* „Deine eigenen Gebote“ */
+.dwoche .dpre-gebote ul { display: flex; flex-direction: column; gap: 0.45em; }
+.dwoche .dpre-gebote li { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4em 0.8em; border-radius: 0.45em; background: var(--wo-tafel2); padding: 0.45em 0.7em; }
+.dwoche .dpre-gebote__wer { flex: 1 1 17em; display: flex; align-items: center; gap: 0.75em; text-align: left; }
+.dwoche .dpre-gebote__wer b { display: block; font: italic 700 1.25em/1.15 var(--schrift-haus); color: var(--wo-creme); overflow-wrap: anywhere; }
+.dwoche .dpre-gebote__wer small { display: block; font-size: 0.95em; line-height: 1.2; }
+.dwoche .dpre-gebote__wege { display: flex; gap: 0.4em; }
+.dwoche .dpre-gebote__wege .dwo-kn { font-size: 1em; padding: 0.4em 0.75em; white-space: nowrap; }
+.dwoche .dpre-gebote__wege .is-gold { border-color: var(--wo-gold); }
+.dwoche .dpre-gebote__chip { border: 1px solid var(--wo-linie2); border-radius: 0.3em; padding: 0.15em 0.6em; font-weight: 700; color: var(--wo-leise); white-space: nowrap; }
+.dwoche .dpre-gebote li.is-zugesagt .dpre-gebote__chip, .dwoche .dpre-gebote li.is-gewonnen .dpre-gebote__chip { border-color: var(--wo-gruen); color: var(--wo-gruen); }
+.dwoche .dpre-gebote li.is-gegenforderung { box-shadow: inset 3px 0 0 var(--wo-gold); }
+.dwoche .dpre-gebote .dpre-link { margin: 0; }

@@ -65,8 +65,9 @@
         schwellen: {}, tote: {}, pos: {}, sprung: null, log: [], inventar: {}, schrittSeit: jetzt(), typMod: {},
         extraGegner: {}, npcKampf: {}, extraNr: 0, aktiviert: {}, abendSeit: jetzt(), ...mitgebracht, schwierigkeit,
         heldenpunkte: +opt.heldenpunkte || null, budgets: {}, erfahren: {}, fertig: false,
+        bisher: kopie(ueber.bisher || []),
         uebernommen: opt.uebernahme ? { ...(ueber.von || {}), leisten: kopie(ueber.leisten || {}), flags: Object.keys(ueber.flags || {}).length,
-          inventar: kopie(ueber.inventar || {}), sporen: kopie(ueber.sporen || {}) } : null,
+          inventar: kopie(ueber.inventar || {}), sporen: kopie(ueber.sporen || {}), bisher: kopie(ueber.bisher || []) } : null,
       };
       // Was aus der letzten Map folgt, verbucht die App selbst (beimStart: [{ wenn, leisten, setzt, sporenFuer }]).
       // sporenFuer: ein Flag, das einen Heldennamen trägt (z. B. name_verraten); der Held bekommt 1 Sporenpunkt
@@ -104,6 +105,7 @@
       state.schwierigkeit = stufeId(state.schwierigkeit) || STANDARD_STUFE;
       if (!state.budgets) state.budgets = {};
       if (!state.erfahren) state.erfahren = {};
+      if (!state.bisher) state.bisher = [];
       if (!state.extraNr) state.extraNr = 0;
       registriere(state);
       if (!state.log) state.log = [];
@@ -821,8 +823,30 @@
       const zeile = (tabelle || map.beutewurf || []).find(([n]) => n === w);
       return { wurf: w, text: zeile ? zeile[1] : "" };
     }
+    // ---------- Was bisher geschah ----------
+    // Die Karte trägt `rueckblick: { saetze: [{ wenn, text }] }`: Sätze in „ihr“-Form, nur über das, was die Spieler selbst erlebt
+    // oder erfahren haben (nie Spielleiter-Wissen). Ein Satz kommt hinein, wenn seine Bedingung gilt; {flag} nimmt den Heldennamen.
+    function rueckblickSaetze(state) {
+      const r = map.rueckblick;
+      if (!r || !Array.isArray(r.saetze)) return [];
+      const fuelle = text => text.replace(/\{(\w+)\}/g, (_, k) => (typeof state.flags[k] === "string" && state.flags[k] ? state.flags[k] : "ein Held"));
+      return r.saetze.filter(x => x && x.text && gilt(state, x.wenn)).map(x => fuelle(x.text));
+    }
+    // Alle abgeschlossenen Maps davor (aus dem Spielstand) plus diese Map, wie sie jetzt steht
+    function bisherVon(state) {
+      const davor = (state.bisher || []).filter(b => +b.map !== +map.map);
+      const saetze = rueckblickSaetze(state);
+      return saetze.length ? [...davor, { map: map.map, titel: map.titel, saetze }].sort((a, b) => a.map - b.map) : davor;
+    }
+    // Zum Vorlesen: Text mit Überschrift und je Map ein Absatz
+    function bisherText(abschnitte) {
+      if (!(abschnitte || []).length) return "";
+      return ["Was bisher geschah", ...abschnitte.map(a => `${a.titel}\n${a.saetze.join(" ")}`)].join("\n\n");
+    }
+
     // Was die nächste Map übernimmt
     const uebernahme = state => ({
+      bisher: bisherVon(state),
       von: { name: state.name, map: state.map, fertig: !!state.fertig },
       schwierigkeit: state.schwierigkeit || STANDARD_STUFE,
       inventar: kopie(state.inventar || {}),
@@ -889,6 +913,7 @@
     }
 
     return {
+      bisherVon, bisherText, rueckblickSaetze,
       abschliessen, optionen, kampfStufe, wissen, erfahre, vorschauGegner, heldenInfo, reiche, reicheMerkmal, istFreund,
       map, neu, zurueck, gilt, weiter, springe, betrete, ereignis, ereignisErlaubt, waehle, runde, schaden, entferne,
       zustand, bedrohung, wuetend, offeneMarker, epListe, folgen, wuerfle, uebernahme, werteVon, anzeigeName,
@@ -940,6 +965,12 @@
     for (const [id, e] of Object.entries(map.ereignisse || {})) if (e.probe && !(e.probe.stufen || []).length) fehler.push(`Ereignis ${id}: Probe ohne Stufen`);
     for (const [id, e] of Object.entries(map.ereignisse || {})) for (const x of [...(e.gegnerHinzu || []), ...(e.gegnerMod || [])]) if (!(map.gegner || {})[x.id]) fehler.push(`Ereignis ${id}: Gegner ${x.id} fehlt`);
     for (const [id, s] of Object.entries(schritte)) for (const o of s.optionen || []) for (const x of [...(o.gegnerHinzu || []), ...(o.gegnerMod || [])]) if (!(map.gegner || {})[x.id]) fehler.push(`${id}: Option ${o.taste}: Gegner ${x.id} fehlt`);
+    // Rückblick: jede Bedingung muss ein Flag treffen, das es in dieser Map gibt
+    const flagsIn = w => !w ? [] : Array.isArray(w) ? w.flatMap(flagsIn) : [...(w.flag !== undefined ? [w.flag] : []), ...flagsIn(w.alle), ...flagsIn(w.eine), ...flagsIn(w.aus), ...flagsIn(w.nicht)];
+    for (const [i, x] of ((map.rueckblick || {}).saetze || []).entries()) {
+      if (!x.text) fehler.push(`Rückblick ${i + 1}: Text fehlt`);
+      for (const f of flagsIn(x.wenn)) if (!(map.flags || {})[f]) fehler.push(`Rückblick ${i + 1}: Flag ${f} fehlt`);
+    }
     if (map.rundenwurf) {
       const gedeckt = new Set((map.rundenwurf.tabelle || []).flatMap(z => z.w || []));
       for (let w = 1; w <= 6; w++) if (!gedeckt.has(w)) fehler.push(`Rundenwurf: ${w} fehlt in der Tabelle`);

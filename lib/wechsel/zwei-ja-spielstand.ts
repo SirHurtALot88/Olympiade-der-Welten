@@ -13,6 +13,7 @@ import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { persoenlichkeitVon } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { bucheBeziehungPaar } from "@/lib/beziehungen/spieler-beziehungen";
+import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import {
@@ -171,6 +172,20 @@ export type ZweiJaAngebot = {
   verlaengerung?: boolean;
 };
 
+/** DAS WORT DES MANAGERS: gebrochene Zusagen und Abgänge deswegen kosten, eine gehaltene Zusage ohne Bruch bringt etwas. */
+export function wortDesKlubs(gameState: GameState, teamId: string): number | null {
+  let gebrochen = 0;
+  let gehalten = 0;
+  for (const e of ereignisEintraege(gameState)) {
+    if (e.teamId !== teamId) continue;
+    if (e.zusage?.status === "gebrochen") gebrochen += 1;
+    else if (e.zusage?.status === "gehalten") gehalten += 1;
+  }
+  gebrochen += (gameState.transferHistory ?? []).filter((h) => h.fromTeamId === teamId && h.abgang === "wort").length;
+  if (gebrochen > 0) return -Math.min(3, gebrochen);
+  return gehalten > 0 ? 1 : null;
+}
+
 export function spielerFaktenAus(gameState: GameState, a: ZweiJaAngebot): SpielerFakten | null {
   const index = indexVon(gameState);
   const player = index.players.get(a.playerId);
@@ -235,7 +250,7 @@ export function spielerFaktenAus(gameState: GameState, a: ZweiJaAngebot): Spiele
     freundeJetzt: jetzt ? jetzt.freunde - jetzt.rivalen : null,
     saisonsAmOrt: bleiben ? (paarNeu?.s ?? null) : (paarJetzt?.s ?? null),
     moral: moral ?? null,
-    wort: null,
+    wort: wortDesKlubs(gameState, a.teamId),
   };
 }
 

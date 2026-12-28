@@ -21,6 +21,7 @@ import { withPersistedSeasonDerivations } from "@/lib/foundation/materialize-sea
 import { ensureLeagueMarketValueSnapshot } from "@/lib/player-formulas/market-value-apply";
 import {
   applyRankTableMarketValuesToGameState,
+  rechneSpielerWirtschaftNeu,
   patchSeasonProgressionEventMarketValues,
   syncRosterMarketValuesWithPlayerEconomy,
 } from "@/lib/player-formulas/market-value-apply";
@@ -1224,7 +1225,7 @@ export function applySeasonEndXpSpend(
   };
 
   if (!options.deferLeagueWideMarketValueRecalc) {
-    nextGameState = applyRankTableMarketValuesToGameState(nextGameState);
+    nextGameState = rechneSpielerWirtschaftNeu(applyRankTableMarketValuesToGameState(nextGameState));
     nextGameState = patchSeasonProgressionEventMarketValues({
       gameState: nextGameState,
       seasonId: save.gameState.season.id,
@@ -1459,7 +1460,7 @@ export function finalizeSeasonEndProgressionLeagueEconomy(input: {
     ...input.gameState,
     players: nextPlayers,
   };
-  nextGameState = applyRankTableMarketValuesToGameState(nextGameState);
+  nextGameState = rechneSpielerWirtschaftNeu(applyRankTableMarketValuesToGameState(nextGameState));
   nextGameState = patchSeasonProgressionEventMarketValues({
     gameState: nextGameState,
     seasonId: input.seasonId,

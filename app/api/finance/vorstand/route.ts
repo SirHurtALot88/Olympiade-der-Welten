@@ -19,6 +19,7 @@ import { unterschreibeBudgetVereinbarung, type BudgetWahl } from "@/lib/finance/
 import { unterschreibeTisch, verhandlungstischGilt, type TischWahl } from "@/lib/finance/verhandlungstisch";
 import { lasseSaisonGespraech, unterschreibeSaisonTisch, type SaisonWahl } from "@/lib/finance/verhandlungstisch-saison";
 import { setzePraemienPlan } from "@/lib/finance/vorstand-praemien";
+import { beantworteSommerUrteil } from "@/lib/finance/sommer-urteil";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
@@ -43,6 +44,8 @@ type VorstandBody = {
   /** Praemien: Stufen 0 bis 2. */
   siegStufe?: number;
   treueStufe?: number;
+  /** Sommergeld: Antwort auf das Urteil in Woche 4 (`lib/finance/sommer-urteil.ts`). */
+  antwort?: string;
   /** Betrag in C (Umschichten: + Transfer -> Gehalt; Anzapfen: Gesamtbetrag). */
   betrag?: number;
   source?: "sqlite" | "prisma";
@@ -123,6 +126,9 @@ export async function POST(request: Request) {
       if (!g) return NextResponse.json({ ok: false, reason: "missing_fields", meldung: "Angaben fehlen." }, { status: 400 });
       if (!g.ok) return NextResponse.json({ ok: false, reason: g.reason, meldung: g.meldung }, { status: 400 });
       ergebnis = { ok: true, reason: g.ausgang, meldung: g.meldung, gameState: g.gameState, stand: null };
+    } else if (aktion === "sommer_antwort") {
+      const u = beantworteSommerUrteil(save.gameState, teamId, typeof body.antwort === "string" ? body.antwort : "");
+      ergebnis = { ok: u.ok, reason: u.reason, meldung: u.meldung, gameState: u.gameState, stand: null };
     } else if (aktion === "tisch_saison_unterschreiben" || aktion === "gespraech_lassen") {
       const punkte: SaisonWahl = {};
       for (const [id, stufe] of Object.entries(body.punkte ?? {})) if (typeof stufe === "number") punkte[id] = stufe;

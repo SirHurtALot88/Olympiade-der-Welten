@@ -15,6 +15,6 @@ Teil `zwei-ja` im Stempel `seasonState.menschenRegel`, nur neue Spiele; Rückweg
 - **No-Go** (Kartenakte bei Klub mit Manieren): KI holt ihn nicht; ein Mensch darf, wird vorher gewarnt, und die Kabine fremdelt
   (-12 Beziehung mit jedem Mitspieler, verblasst).
 - **Markt darf nicht einfrieren:** Vertragslose werden mit der Zeit nachgiebiger, Klubs mit Kaderlücke sagen nie nein.
-- **Noch offen:** Wechsel zwischen zwei Auslandsklubs, der abgegebene Spieler beim KI-Tausch, Grund „Wort des Managers“
-  (Feld `wort`, Daten aus „Das Wort zählt“), Forderungen und Gespräche.
+- **Noch offen:** Wechsel zwischen zwei Auslandsklubs, der abgegebene Spieler beim KI-Tausch, Forderungen und Gespräche.
+- **Wort des Managers:** gebrochene Zusagen und Abgänge wegen Wortbruchs zählen gegen den Klub, eine gehaltene ohne Bruch dafür.
 - Probe am Spielstand: `OLY_APP_SQLITE_PATH=<Kopie> npx tsx scripts/probe-zwei-ja.ts`.

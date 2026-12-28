@@ -28,6 +28,8 @@ export interface PlannedSaleWindow {
   revenue: number;
   /** Nettoumsatz: Umsatz abzueglich Umsatzsteuer fuer die Verkaeufe ab 01.01.2027 (bis dahin = revenue). Nenner fuer DB-Prozentwerte. */
   revenueNetto: number;
+  /** Vom Käufer gezahlter Versand (brutto) der Verkäufe des Fensters; im Cockpit-Umsatz, nicht im Artikelumsatz. */
+  versand: number;
   ek: number;
   margeBillbee: number;
   ebayFeeTotal: number;
@@ -76,6 +78,11 @@ export interface BuildImportPlanOptions {
    * wird ignoriert); eine gesetzte Regel gilt fuer alle Zeilen.
    */
   umsatzsteuer?: Umsatzsteuer | null;
+  /**
+   * Vom Käufer gezahlter Versand je Fenster und Artikel (brutto), getrennt nach Steuer-Regel des Verkaufsdatums: `klein` vor 2027,
+   * `regel` ab 2027. Geht in Nettoumsatz und DB I/II als Einnahme ein; das Porto bleibt in den variablen Kosten. Ohne Eintrag: 0.
+   */
+  windowShipping?: Map<SaleWindowKey, Map<string, { klein: number; regel: number }>>;
 }
 
 interface SteuerTeil {
@@ -219,9 +226,15 @@ export function buildImportPlan(
       let fixedCostShare = 0;
       let dbI = 0;
       let revenueNetto = 0;
+      // Versand des Käufers (Einnahme): je Steuer-Teil nach Verkaufsdatum; ohne Verkaufsdaten bzw. mit Überschreibung gilt der Gesamtbetrag einheitlich.
+      const versand = options.windowShipping?.get(result.window)?.get(row.nameNormalized);
+      const geteilt = row.regel !== undefined && ueberschreibung === undefined;
+      const versandGesamt = versand ? versand.klein + versand.regel : 0;
       for (const t of steuerTeile(row, ueberschreibung, importRegel)) {
         const u = t.u;
         const settings = settingsFor(u);
+        const versandBrutto = !versand ? 0 : geteilt ? (u ? versand.regel : versand.klein) : versand.klein + versand.regel;
+        const versandNetto = u ? versandBrutto - versandBrutto * ustAnteil(u) : versandBrutto;
         // Die Gebuehr ist im Kleinunternehmer-Mass brutto (inkl. USt auf Gebuehren): bei Regel netto.
         const feePerUnit = u ? feePerUnitGross / (1 + settings.ebayCommissionVat) : feePerUnitGross;
         const hk = computeHk(
@@ -247,8 +260,8 @@ export function buildImportPlan(
         shippingCost += variableCostPerUnit * t.qty;
         fixedCostShare += hk.fixedCostShare * t.qty;
         // Mit Regel: Umsatz nach USt (19/119), EK ohne Vorsteuer auf den Rechnungsanteil (Billbee-EK ist brutto).
-        revenueNetto += u ? t.revenue - t.revenue * ustAnteil(u) : t.revenue;
-        dbI += u ? t.revenue - t.revenue * ustAnteil(u) - ekNetto(t.ek, settings) : t.revenue - t.ek;
+        revenueNetto += (u ? t.revenue - t.revenue * ustAnteil(u) : t.revenue) + versandNetto;
+        dbI += (u ? t.revenue - t.revenue * ustAnteil(u) - ekNetto(t.ek, settings) : t.revenue - t.ek) + versandNetto;
       }
       const dbII = dbI - ebayFeeTotal - shippingCost;
 
@@ -260,6 +273,7 @@ export function buildImportPlan(
         qty: row.qty,
         revenue: row.revenue,
         revenueNetto,
+        versand: versandGesamt,
         ek: row.ek,
         margeBillbee: row.marge,
         ebayFeeTotal,

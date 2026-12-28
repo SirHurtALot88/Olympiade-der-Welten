@@ -419,6 +419,7 @@
     ...sondenTennisIso(),
     // <hash-aus>
     ...sondenSchachIso(),
+    ...sondenSchachDs(),
     ...sondenHebenIso(),
     ...sondenIspyIso(),
     // </hash-aus>
@@ -567,10 +568,12 @@
       if(typeof FELDSPIEL_ART==="undefined"||!FELDSPIEL_ART[fd])return null;
       const M=MOTOREN[fd]; if(!M)return null;
       const g=M.sichern(); if(M.vorher)M.vorher();
+      dsNachleseNeu();
       M.bau(saat);
       M.lauf();
       const wert=M.wert();
       const namen=M.namen();
+      const begegnungen=dsNachlese();   // Frust im eigenen Team (20-09): nur Nachlese, ohne die Regel leer
       const torwartNamen=new Set([...FSTEAM[0],...FSTEAM[1]].filter(u=>u.torwart).map(u=>u.n));
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0,...(torwartNamen.has(n)?{torwart:true}:{})}));
       // HOCKEY-SHOOTOUT (29.11.): der Stand im gewaehlten Mass (Team-Score = Tore, Solo-Duelle = gewonnene Duelle).
@@ -583,7 +586,9 @@
       // diesem Aufruf zuruecksetzt -- die Nachlese muss das Protokoll DIESES Laufs lesen.
       const momente=berechneFeldspielMomente(fsZuege.slice(0,fsZeiger),seiten);
       M.zurueck(g);
-      return hsInfo?{disziplin:fd, seiten, boxscore, momente, ...hsInfo}:{disziplin:fd, seiten, boxscore, momente};
+      const r=hsInfo?{disziplin:fd, seiten, boxscore, momente, ...hsInfo}:{disziplin:fd, seiten, boxscore, momente};
+      if(begegnungen.length)r.begegnungen=begegnungen;
+      return r;
     },
     // BATTLEFIELD-DOMINATION-PROBE: dasselbe "ein Spiel, ein Ergebnis"-Muster wie
     // spieleFeldspiel() direkt darueber, hier fuer den Kontrollpunkt-Sieg (ARENA_DOMINATION).
@@ -764,6 +769,7 @@
       if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||BUEHNE_ART[bd].heben||BUEHNE_ART[bd].duell||BUEHNE_ART[bd].gauntlet)return null;
       const M=MOTOREN[bd]; if(!M)return null;
       const g=M.sichern(); if(M.vorher)M.vorher();
+      dsNachleseNeu();
       M.bau(saat);
       M.lauf();
       const wert=M.wert();
@@ -775,7 +781,8 @@
       // WERTUNGSMODUS (28.11.): Solo-Duelle -- gewonnene Paarungen Platz 1 gegen Platz 1 usw. (wmBuehneStand()).
       if(wmAnders(bd)){ const st=wmBuehneStand(); seiten[0]=st.a; seiten[1]=st.b; }
       M.zurueck(g);
-      return {disziplin:bd, seiten, boxscore};
+      const begegnungen=dsNachlese();
+      return begegnungen.length?{disziplin:bd, seiten, boxscore, begegnungen}:{disziplin:bd, seiten, boxscore};
     },
     // BREAKING: Sonden und Messhebel stehen in 43-01-breaking-motor (`sondenBreaking()`, Phase 2 Schritt 3, 06.12.).
     ...sondenBreaking(),
@@ -854,6 +861,12 @@
           anzeige:t.anzeige,zielzeit:t.zielzeit,wert:t.wert}))};})():null,
     // HOCKEY: Sonden und Messhebel stehen in 32-01-hockey-shootout (`sondenHockey()`, Phase 2 Schritt 3, 06.12.).
     ...sondenHockey(),
+    ...sondenHockeyDs(),
+    ...sondenFootballDs(),
+    ...sondenBasketballDs(),
+    // FRUST IM EIGENEN TEAM (20-09): Messhebel (null = wie der Stempel) und was im zuletzt gebauten Spiel ausgebrochen ist.
+    frustErzwingen:(an)=>{ DSF_EXPLIZIT=an==null?null:!!an; },
+    frustStand:()=>dsFrustStand(),
     // HOEHENKORREKTUR DIREKT ABLESEN (13.09.) statt sie aus gerenderten Pixelhoehen
     // rueckwaerts zu erraten — genau daran ist die erste Fehlermeldung zu diesem Thema
     // gescheitert (sie schloss aus "Krag'Zul ist 94 px hoch" auf "korr haengt am oberen
@@ -874,6 +887,8 @@
     // WETTESSEN: Sonden und Messhebel stehen in 44-09-wettessen-schritt-buehnenbild (`sondenWettessen()`, Phase 2 Schritt 3, 06.12.).
     ...sondenWettessen(),
     ...sondenWettessenIso(),
+    ...sondenWettessenDs(),
+    ...sondenWettessenGerichte(),
     // A0.2 — DETERMINISTISCHER SONDEN-MODUS FUER SCREENSHOT-QA
     // (docs/design/deterministischer-sonden-modus-19-09.md, Opus-Synthese Echtzeit-vs-
     // rundenbasiert Abschnitt 5.0). Ersetzt fuer Playwright-Screenshots den bisherigen Weg

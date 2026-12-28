@@ -62,7 +62,10 @@ describe("jeder Einstieg oeffnet denselben Verhandlungstisch", () => {
   it("der Transfermarkt (Reiter Verträge) nutzt denselben Tisch", () => {
     expect(lies("app/foundation/transfermarkt-modern/TransfermarktModern.tsx")).toMatch(/dialog\?\.art === "verl"[\s\S]*?<VerhandlungsTisch\s+modus="verl"/);
   });
-  it("ausser dem Tisch schreibt kein Client eine Verlaengerung an /api/contracts/renewal", () => {
+  // Abschiedswoche (Chris 26.12., Skizze 5 „so einbauen“): „x C zusagen“ nimmt die angezeigte Forderung mit einem Klick an.
+  // Das ist kein zweites Fenster: ohne eigenes Angebot, und „Verhandeln“ oeffnet denselben Tisch.
+  const ABSCHIEDSWOCHE = "app/foundation/saison-woche/postseason/AbschiedsWoche.tsx";
+  it("ausser dem Tisch (und dem Zusagen der Abschiedswoche) schreibt kein Client eine Verlaengerung an /api/contracts/renewal", () => {
     const client = [...alleDateien("app", [".tsx", ".ts"]), ...alleDateien("components", [".tsx", ".ts"]), ...alleDateien("lib/foundation", [".tsx", ".ts"])].filter(
       (datei) => !datei.startsWith(path.join("app", "api")),
     );
@@ -70,7 +73,12 @@ describe("jeder Einstieg oeffnet denselben Verhandlungstisch", () => {
       const text = lies(datei);
       return text.includes("/api/contracts/renewal") && /action: "renew"/.test(text);
     });
-    expect(schreiber).toEqual(["app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx"]);
+    expect(schreiber).toEqual([ABSCHIEDSWOCHE, "app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx"]);
+  });
+  it("die Abschiedswoche verhandelt nicht selbst: kein eigenes Angebot, „Verhandeln“ ist derselbe Tisch", () => {
+    const woche = lies(ABSCHIEDSWOCHE);
+    expect(woche).toMatch(/<VerlaengerungsTischHost/);
+    expect(woche).not.toMatch(/offeredSalary|contractShape/);
   });
   it("die Shell kennt keine eigene Verlaengerungs-Vorschau mehr", () => {
     const scope = lies("lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx");

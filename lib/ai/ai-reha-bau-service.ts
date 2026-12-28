@@ -1,5 +1,7 @@
 import { kiBaugeldFuerTeam } from "@/lib/ai/ki-gebaeude-luxus";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { managerCharakterFuer } from "@/lib/ai/manager-charakter";
+import { kiTrainingLageAktivFuer } from "@/lib/resolve/ki-training-lage";
 import { getPrevSeasonInjuryCount } from "@/lib/ai/ai-team-management-preview-service";
 import {
   entscheideKiReha,
@@ -12,7 +14,7 @@ import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { bauzeitAktiv, bauzeitFuerStufe, bauzeitPasstInSaison, leseGebaeudeBau } from "@/lib/facilities/facility-bauzeit";
 import { applyFacilityUpgrade, previewFacilityUpgrade } from "@/lib/facilities/facility-upgrade-service";
 import { normalisiereFinanzwert, resolveKiRuecklageFuerTeam } from "@/lib/finance/ki-ruecklage";
-import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
+import { buildTeamControlSettingsMap, getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { createCaptureBatchPersistence } from "@/lib/persistence/capture-batch-persistence";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -92,6 +94,11 @@ export function bewerteKiRehaFuerTeam(
     naechsteStufeKosten,
     // BAUZEIT (07.12.): dieselben Funktionen wie Seite und Buchung (`facility-bauzeit.ts`).
     bauLaeuft: leseGebaeudeBau(gameState, teamId, "recovery_center") != null,
+    // Nur echte KI-Klubs: das Geld eines Menschen mit delegierten Gebaeuden gibt kein Manager-Charakter aus.
+    pushtGern:
+      kiTrainingLageAktivFuer(gameState) &&
+      (getTeamControlSettings(gameState, teamId)?.controlMode ?? (team.humanControlled ? "manual" : "ai")) === "ai" &&
+      ["draufgaenger", "hitzkopf"].includes(managerCharakterFuer(gameState, teamId)),
     bauzeitPasstInSaison: bauzeitAktiv(gameState) ? bauzeitPasstInSaison(gameState, bauzeitFuerStufe(aktuelleStufe + 1)) : true,
   });
   return { ...entscheidung, aktuelleStufe, freiesGeld };

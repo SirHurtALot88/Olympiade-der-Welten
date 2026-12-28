@@ -10,7 +10,7 @@ export const MAX_EINTRAG_BYTES = 8 * 1024 * 1024;
 export const MAX_GRUPPE_BYTES = 40 * 1024 * 1024;
 const ID_MUSTER = /^[a-z0-9-]{8,64}$/i;
 
-export type Art = "karten" | "gruppen" | "szenarien" | "spielstaende";
+export type Art = "karten" | "gruppen" | "szenarien" | "spielstaende" | "sammlung";
 
 export type KartenEintrag = {
   id: string;
@@ -76,41 +76,56 @@ function schreibeAtomar(pfad: string, json: string) {
   fs.renameSync(temp, pfad);
 }
 
-function liesAlle(sammlung: string, art: Art): Array<{ id: string; daten: Gespeichert }> {
+/**
+ * Pro Datei gemerkt: Stand (Änderungszeit + Größe) und die daraus abgeleitete Listenzeile. Eine Listenabfrage liest so nur noch
+ * Dateien, die sich geändert haben, statt jede Karte (bis 8 MB mit Artwork) und jede Gruppe (bis 40 MB) bei jedem Aufruf zu parsen.
+ * Im Speicher liegen nur die schlanken Zeilen, nie Artwork oder Vorschaubilder.
+ */
+const listenZwischenspeicher = new Map<string, Map<string, { stand: string; zeile: unknown; updatedAt: string }>>();
+
+function liesAlle<T>(sammlung: string, art: Art, abbilden: (id: string, daten: Gespeichert) => T): Array<T & { updatedAt: string }> {
   const ordner = ordnerVon(sammlung, art);
-  if (!fs.existsSync(ordner)) return [];
-  return fs
-    .readdirSync(ordner)
-    .filter(name => name.endsWith(".json") && !name.startsWith("_"))
-    .flatMap(name => {
-      try {
-        const daten = JSON.parse(fs.readFileSync(path.join(ordner, name), "utf8")) as Gespeichert;
-        // Ältere Karten speicherten ihren Inhalt unter "karte"
-        if (!daten.inhalt && daten.karte) daten.inhalt = daten.karte;
-        return daten.inhalt ? [{ id: name.slice(0, -5), daten }] : [];
-      } catch {
-        return [];
-      }
-    })
-    .sort((a, b) => b.daten.updatedAt.localeCompare(a.daten.updatedAt));
+  if (!fs.existsSync(ordner)) { listenZwischenspeicher.delete(ordner); return []; }
+  const gemerkt = listenZwischenspeicher.get(ordner) ?? new Map();
+  const neu = new Map<string, { stand: string; zeile: unknown; updatedAt: string }>();
+  for (const name of fs.readdirSync(ordner)) {
+    if (!name.endsWith(".json") || name.startsWith("_")) continue;
+    const pfad = path.join(ordner, name);
+    try {
+      const st = fs.statSync(pfad);
+      const stand = `${st.mtimeMs}:${st.size}`;
+      const alt = gemerkt.get(name);
+      if (alt && alt.stand === stand) { neu.set(name, alt); continue; }
+      const daten = JSON.parse(fs.readFileSync(pfad, "utf8")) as Gespeichert;
+      // Ältere Karten speicherten ihren Inhalt unter "karte"
+      if (!daten.inhalt && daten.karte) daten.inhalt = daten.karte;
+      if (!daten.inhalt) continue;
+      neu.set(name, { stand, zeile: abbilden(name.slice(0, -5), daten), updatedAt: daten.updatedAt ?? "" });
+    } catch {
+      // kaputte oder gerade ersetzte Datei: überspringen
+    }
+  }
+  listenZwischenspeicher.set(ordner, neu);
+  return [...neu.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(e => e.zeile as T & { updatedAt: string });
 }
 
 export function listeKarten(sammlung: string): KartenEintrag[] {
-  return liesAlle(sammlung, "karten").map(({ id, daten }) => ({
+  return liesAlle(sammlung, "karten", (id, daten) => ({
     id,
     name: text(daten.inhalt.name) || "Ohne Namen",
     points: Number(daten.inhalt.points) || 0,
     tier: Math.min(6, Math.max(1, Number(daten.inhalt.tier) || 1)),
     role: text(daten.inhalt.role, 20) || "enemy",
     gespeichertVon: daten.gespeichertVon ?? null,
-    vorschau: daten.vorschau ?? null,
+    // Das Bild selbst kommt nicht mit der Liste, sondern einzeln und zwischenspeicherbar (…/vorschau); `v` ändert sich mit jedem Speichern
+    vorschau: daten.vorschau ? `/api/kartenschmiede/karten/${id}/vorschau?v=${encodeURIComponent(daten.updatedAt ?? "")}` : null,
     updatedAt: daten.updatedAt,
     werte: werteVon(daten.inhalt),
   }));
 }
 
 export function listeGruppen(sammlung: string): GruppenEintrag[] {
-  return liesAlle(sammlung, "gruppen").map(({ id, daten }) => ({
+  return liesAlle(sammlung, "gruppen", (id, daten) => ({
     id,
     name: text(daten.inhalt.name) || "Ohne Namen",
     mitglieder: Array.isArray(daten.inhalt.mitglieder) ? daten.inhalt.mitglieder.length : 0,
@@ -123,7 +138,7 @@ export type SzenarioEintrag = { id: string; name: string; ziel: string; schaupla
 
 /** Gespeicherte Zusatzmissionen aus dem Reiter „Szenarien“ (die Kampagne selbst steht im Code). */
 export function listeSzenarien(sammlung: string): SzenarioEintrag[] {
-  return liesAlle(sammlung, "szenarien").map(({ id, daten }) => ({
+  return liesAlle(sammlung, "szenarien", (id, daten) => ({
     id,
     name: text(daten.inhalt.titel) || "Ohne Namen",
     ziel: text(daten.inhalt.ziel, 40),
@@ -147,7 +162,7 @@ export type SpielstandEintrag = {
 
 /** Spielstände des Spielmodus (Reiter „Szenarien“, Kampagne spielen): Leisten, Flags, Schritt je Map. */
 export function listeSpielstaende(sammlung: string): SpielstandEintrag[] {
-  return liesAlle(sammlung, "spielstaende").map(({ id, daten }) => ({
+  return liesAlle(sammlung, "spielstaende", (id, daten) => ({
     id,
     name: text(daten.inhalt.name) || "Ohne Namen",
     kampagne: text(daten.inhalt.kampagne, 40),
@@ -195,6 +210,17 @@ export function speichereEintrag(sammlung: string, art: Art, id: string, inhalt:
   if (Buffer.byteLength(json) > (art === "gruppen" ? MAX_GRUPPE_BYTES : MAX_EINTRAG_BYTES)) throw new Error("zu_gross");
   schreibeAtomar(pfad, json);
   return updatedAt;
+}
+
+/** Vorschaubild einer Karte als Binärdaten (aus der gespeicherten data-URI) oder null. */
+export function ladeVorschau(sammlung: string, id: string): { typ: string; daten: Buffer; updatedAt: string } | null {
+  const pfad = dateiVon(sammlung, "karten", id);
+  if (!fs.existsSync(pfad)) return null;
+  try {
+    const d = JSON.parse(fs.readFileSync(pfad, "utf8")) as Gespeichert;
+    const m = typeof d.vorschau === "string" ? /^data:(image\/[a-z0-9.+-]+);base64,([\s\S]*)$/.exec(d.vorschau) : null;
+    return m ? { typ: m[1], daten: Buffer.from(m[2], "base64"), updatedAt: d.updatedAt ?? "" } : null;
+  } catch { return null; }
 }
 
 export function eintragStand(sammlung: string, art: Art, id: string): string | null {

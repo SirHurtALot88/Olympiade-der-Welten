@@ -1,0 +1,35 @@
+-- Entwürfe für neue eBay-Angebote (27.12.2026). Rein additiv, neue Tabelle.
+CREATE TABLE "EinstellEntwurf" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'entwurf',
+    "code" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "seltenheit" TEXT,
+    "auflage" TEXT NOT NULL DEFAULT '1st',
+    "zustand" TEXT NOT NULL DEFAULT 'NM',
+    "pack" INTEGER NOT NULL DEFAULT 1,
+    "titel" TEXT NOT NULL,
+    "preis" REAL NOT NULL,
+    "menge" INTEGER NOT NULL DEFAULT 1,
+    "ek" REAL,
+    "steuersatz" TEXT NOT NULL DEFAULT '19',
+    "shopKategorie" TEXT,
+    "beschreibung" TEXT,
+    "merkmale" TEXT,
+    "hinweise" TEXT,
+    "unsicher" TEXT,
+    "schonDa" TEXT,
+    "quelle" TEXT,
+    "foto" BLOB,
+    "fotoMime" TEXT,
+    "ebayBildUrl" TEXT,
+    "pruefung" TEXT,
+    "pruefStand" TEXT,
+    "ebayItemId" TEXT,
+    "gesendetAt" DATETIME,
+    "fehler" TEXT
+);
+
+CREATE INDEX "EinstellEntwurf_status_createdAt_idx" ON "EinstellEntwurf"("status", "createdAt");

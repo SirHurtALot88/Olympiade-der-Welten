@@ -1,5 +1,5 @@
 import { leereSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
-import { verbucheNoGo, ZWEI_JA_NOGO_REIBUNG } from "@/lib/wechsel/zwei-ja-spielstand";
+import { verbucheNoGo, wortDesKlubs, ZWEI_JA_NOGO_REIBUNG } from "@/lib/wechsel/zwei-ja-spielstand";
 import { describe, expect, it } from "vitest";
 import {
   entscheideKnapp,
@@ -151,5 +151,20 @@ describe("No-Go: Kosten in der Kabine", () => {
     expect(mit.seasonState.spielerBeziehungen.von.neu?.fremd).toBeUndefined();
     const ohne = { rosters, seasonState: {} } as never;
     expect(verbucheNoGo(ohne, "neu", "A")).toBe(ohne);
+  });
+});
+
+describe("Wort des Managers", () => {
+  it("gebrochen zählt gegen den Klub, gehalten dafür, nichts bleibt leer", () => {
+    const stand = (status: string[], abgang?: string) =>
+      ({
+        seasonState: { ereignisBuch: { eintraege: status.map((x, i) => ({ id: `e${i}`, teamId: "A", zusage: { status: x } })) } },
+        transferHistory: abgang ? [{ fromTeamId: "A", abgang }] : [],
+      }) as never;
+    expect(wortDesKlubs(stand([]), "A")).toBeNull();
+    expect(wortDesKlubs(stand(["gehalten"]), "A")).toBe(1);
+    expect(wortDesKlubs(stand(["gehalten", "gebrochen"]), "A")).toBe(-1);
+    expect(wortDesKlubs(stand([], "wort"), "A")).toBe(-1);
+    expect(wortDesKlubs(stand(["gebrochen"]), "B")).toBeNull();
   });
 });

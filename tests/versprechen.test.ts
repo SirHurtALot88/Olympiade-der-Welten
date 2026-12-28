@@ -83,7 +83,8 @@ function spielstand(opt: Opt = {}): GameState {
 }
 
 const moral = (gs: GameState, playerId: string) => gs.playerMoraleState!.find((m) => m.playerId === playerId)!.morale;
-const zusageVon = (gs: GameState) => ereignisEintraege(gs).at(-1)!.zusage!;
+// Am Ende einer Zusage haengt eine kurze Meldung (A6) ohne eigene Zusage an: die letzte Zusage zaehlt.
+const zusageVon = (gs: GameState) => ereignisEintraege(gs).filter((e) => e.zusage).at(-1)!.zusage!;
 
 function versprich(gs: GameState, versprechen: string): GameState {
   const e = gibAnsprache(gs, { teamId: "M", playerId: "p1", ton: "loben", versprechen });
@@ -121,9 +122,22 @@ describe("Versprechen: mehr Einsätze", () => {
     expect(zusageVon(gehalten).status).toBe("gehalten");
     expect(moral(gehalten, "p1")).toBe(58);
 
+    // A6: gebrochen wird als kurze Zeile gemeldet, einmal, ohne Pflicht und ohne zweite Moral.
+    const meldungen = ereignisEintraege(gebrochen).filter((e) => e.katalogNr === "ZE1");
+    expect(meldungen).toMatchObject([{ titel: "Versprechen gebrochen: p1", pflicht: false, art: "bericht" }]);
+    expect(meldungen[0]!.antwort).toBeUndefined();
+
     const verletzt = abrechnen({ ...gs, seasonState: { ...gs.seasonState, playerAvailabilityState: [{ teamId: "M", playerId: "p1", injuryStatus: "injured" }] as never } });
     expect(zusageVon(verletzt).status).toBe("entfallen");
     expect(moral(verletzt, "p1")).toBe(58);
+  });
+
+  it("A6: eine kurze Verletzung laesst die Zusage offen, eine lange nimmt sie mit", () => {
+    const gs = versprich(spielstand(), "einsaetze");
+    const verletztBis = (matchdayId: string) =>
+      ({ ...gs, seasonState: { ...gs.seasonState, playerAvailabilityState: [{ teamId: "M", playerId: "p1", injuryStatus: "injured", injuryUntilMatchday: matchdayId }] as never } }) as GameState;
+    expect(zusageVon(abrechnen(verletztBis("md-4"), 4)).status).toBe("offen");
+    expect(zusageVon(abrechnen(verletztBis("md-6"), 4)).status).toBe("entfallen");
   });
 
   it("nur Erfüllbares: verletzt, immer dabei oder schon offen geht nicht und bucht auch keine Ansprache", () => {

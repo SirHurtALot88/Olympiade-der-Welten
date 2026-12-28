@@ -17,7 +17,7 @@ import { KADER_SICHERUNG_ZIEL } from "@/lib/resolve/kader-sicherung";
 
 import { bucheKonto, kontoSaison } from "./kontobuch";
 import type { KlubDarlehenBuchung, SchattenKredit } from "./schatten-typen";
-import { auslandsEinnahmen, gehaltZiel, handgeldVon, laufzeitZiehen, runde, saatAus, zufall, type SpielerMw, type TeamStammKurz } from "./schatten-kern";
+import { auslandsEinnahmen, gehaltZiel, handgeldVon, merkeOhneGegenueber, laufzeitZiehen, runde, saatAus, zufall, type SpielerMw, type TeamStammKurz } from "./schatten-kern";
 import { schattenJahresRaten, schattenRestschuld } from "./schatten-kredit";
 import { VERWALTUNG, type AuslandBuchungModus } from "./schatten-parameter";
 import type { SchattenTeam, SchattenWeltDaten } from "./schatten-typen";
@@ -82,6 +82,7 @@ export function sichereAuslandsKader(input: {
     kleinster.spieler.push({ p: spieler.id, g: gehalt, e: input.saison + laufzeitZiehen(rng) });
     bucheKonto(kleinster.id, "handgeld", -handgeldVon(spieler.id, gehalt));
     kleinster.kasse = runde(kleinster.kasse - handgeldVon(spieler.id, gehalt));
+    merkeOhneGegenueber(kleinster, handgeldVon(spieler.id, gehalt));
     aufgefuellt.add(kleinster.id);
     verpflichtet += 1;
   }

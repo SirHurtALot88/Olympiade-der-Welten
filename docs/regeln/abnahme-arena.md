@@ -175,14 +175,14 @@ Bühnen-Duelle); die Anzeige zählt „Duell i von n“ wie die Duell-Leiste, da
 Umschlag `formatByDisciplineId.footballFormat = "goalline"` (nur im Format), PP-Regel und E1-Anker `goalline`/`goallineSolo`, Marke „Football · Goal-Line-Stand“.
 Ein laufender Spielstand zieht Football erst ab dem naechsten Saisonwechsel mit. Doku `docs/design/football-goalline-bau-30-11.md` (Abschnitt 7).
 
-## Spieldauer und Abspieltempo (Chris, 30.11.)
+## Spieldauer und Abspieltempo (Chris, 30.11., Dauer neu 26.12.)
 
-**Ein Match dauert 3 bis 5 Minuten, Ziel etwa 4** — das Band gilt bei vollem Kader (6): mit weniger Spielern ist ein Spiel entsprechend kürzer und wird nicht gestreckt; in jeder Format-Variante (Chris: „3-5 minuten
+**Ein Match dauert höchstens 3, eher 2 Minuten** (Chris, 26.12.; ersetzt „3 bis 5, Ziel etwa 4“ vom 30.11.) — das gilt bei vollem Kader (6): mit weniger Spielern ist ein Spiel entsprechend kürzer und wird nicht gestreckt; in jeder Format-Variante (Chris: „3-5 minuten
 ein guter sweet spot … Mach mal 4 statt 6 minuten sonst sind die viertel im basketball auch super lang und man spult doch vor“).
 **Die Abspielgeschwindigkeit ist überall gleich und natürlich:** keine Zeitlupe, um eine Disziplin auf Länge zu bringen („du sollst
 sachen nicht zwanghaft langsamer abspielen“). Erlaubt bleibt nur, was ein zu schnelles oder kriechendes Bild auf natürliches Tempo
 bringt (I-Spy/Eiskunstlauf gedehnt, Spurt/Zeitfahren gerafft; Maß Figurenhöhen je Sekunde, `scripts/miss-tempo-je-disziplin.mjs`).
-**Alle Disziplinen ähnlich lang** (um 4 Minuten), und die Figuren bewegen sich überall mit normaler Geschwindigkeit — schneller nur,
+**Alle Disziplinen ähnlich lang** (um 2 Minuten), und die Figuren bewegen sich überall mit normaler Geschwindigkeit — schneller nur,
 wo sie logisch sprinten (Chris, 30.11.: „alle ähnlich lang machen, aber nicht künstlich verlangsamen oder beschleunigen“).
 Zu kurz heißt mehr Inhalt, den man sieht (längere Route/Kurs, mehr Durchgänge, die sich unterscheiden), zu lang heißt kürzere
 Abschnitte — beides mit Stempel und Neuabnahme (rho, Pp). Eine Spielpause (Viertel/Drittel/Halbzeit) hält das Spiel wirklich an.
@@ -200,9 +200,9 @@ Weitere Disziplinen derselben Stufe tragen sich in `DAUER_NEU2_DISZIPLINEN` ein 
 **Dauer Breaking und I-Spy (01.12., Chris 30.11., `docs/design/dauer-breaking-ispy-01-12.md`), ebenfalls Stufe `neu2`:** I-Spy zwei Hallen zu je 22 Zügen (k=6 264 s), Breaking Tag-Team zwei Kämpfe mit +20 % Schaden in Runde 2 (250 s), Gauntlet zwei Ketten (236 s); rho damals 0,848 / 0,927 / 0,879, Pp unter 25 (I-Spy-Stand seit 07.12. siehe nächster Absatz). `neu2` heißt seit dem Merge mit main: TDM-Serie plus Breaking plus I-Spy, eine Stufe, kein `neu3` (Stand 05.12.: kein Spielstand im Abbild trägt einen `dauerRegel`-Stempel, es trifft also keine laufende Saison). Fingerabdruck: GESAMT `126b919516b6` -> `5ead8b38384c`, bewegt sich NUR `spiele breaking`, `spieleBuehneGauntlet breaking`, `spiele i-spy` (je 1|7|42); der Stand davor steht als `DAUER-NEU 73f23fb9e64f` (9 Zeilen `.../dauer-neu`), der neue Gauntlet als `BREAKING-GAUNTLET-NEU2 910f1b54f9aa`, beide AUSSERHALB von GESAMT. Rückweg `OLY_DAUER_REGEL=neu` (neue Saisons ohne TDM-Serie, Breaking, I-Spy) bzw. `alt`.
 **I-Spy-Knack unter `neu2` seit 07.12. (`docs/design/i-spy-rho-sym-07-12.md`):** Knack-Tempo zu 80 % aus dem Sub-Skill KOMBINIEREN (Matrixzeile), 20 % aus dem Weg, Exponent 2,75. rho je Spiel mit symmetrischer Aufstellung (`--gast-sortiert`, maßgeblich) 0,698 → **0,829** (Mittel 0,803, Paarungen 0,678 bis 0,878), Standard-Sonde 0,905, Pp 11,3 / 8,9, k=6 264 s. 35–40 % Weg geprüft und verworfen (n=48 Median 0,77, Mittel 0,76; Abschnitt 7). **`neu2` hat damit für I-Spy zwei Bedeutungen je nach Datum:** bis zum Deploy zwei Hallen mit altem Knack, danach zwei Hallen plus Knack vom 07.12.; eine schon `neu2` gestempelte Saison rechnet ihre offenen Spieltage ab dem Deploy neu (Stand Abbild 07.12.: kein Spielstand trägt einen `dauerRegel`-Stempel). `alt`/`neu` rechnen I-Spy bit-gleich wie vorher (`ISPY_KNACK_VOR_0712`, Schutzsummen `DAUER-NEU`/`DAUER-ALT` unverändert). Rückweg nur gemeinsam mit den zwei Hallen: `OLY_DAUER_REGEL=neu`; Vorschlag für einen Unterschalter im selben Stempel (nicht gebaut): Doku Abschnitt 8.
 
-**Ausnahme Rundfahrt (Chris, 14.12.):** Die Zeitfahr-Rundfahrt mit größeren Strecken und Abschnitten darf bis **6:30** dauern (gewählte Variante B „Große Rundfahrt“, Plan 6:22: Zeitfahr-Etappe 1:00, Feld-Etappen 2:30 und 2:40, zwei Tafeln zu je 6 s). Gewählt auf der Entscheidungskarte zum Konzept `docs/design/strecken-abschnitte-14-12.md`. Die Ausnahme gilt nur für die Rundfahrt und erst mit dem Stempel `streckenAbschnitte`; alle anderen Disziplinen bleiben bei 3 bis 5 Minuten, keine Zeitlupe. Seit 20.12. (Stempel `zeitfahrenEtappenLaenge`, `docs/design/zeitfahren-etappen-laenge-20-12.md`): Siegerzeit Zeitfahren-Etappe etwa 1:00 bis 1:15, Feld-Etappe etwa 1:40 bis 1:50 (HUD-Zeit); das Feld wird nach der Spitze im Hintergrund zu Ende gerechnet, die Wertung bleibt gleich.
+**Ausnahme Rundfahrt (Chris, 14.12.):** Die Zeitfahr-Rundfahrt mit größeren Strecken und Abschnitten darf bis **6:30** dauern (gewählte Variante B „Große Rundfahrt“, Plan 6:22: Zeitfahr-Etappe 1:00, Feld-Etappen 2:30 und 2:40, zwei Tafeln zu je 6 s). Gewählt auf der Entscheidungskarte zum Konzept `docs/design/strecken-abschnitte-14-12.md`. Die Ausnahme gilt nur für die Rundfahrt und erst mit dem Stempel `streckenAbschnitte`; für alle anderen Disziplinen gilt die allgemeine Dauer, keine Zeitlupe. Seit 20.12. (Stempel `zeitfahrenEtappenLaenge`, `docs/design/zeitfahren-etappen-laenge-20-12.md`): Siegerzeit Zeitfahren-Etappe etwa 1:00 bis 1:15, Feld-Etappe etwa 1:40 bis 1:50 (HUD-Zeit); das Feld wird nach der Spitze im Hintergrund zu Ende gerechnet, die Wertung bleibt gleich.
 
-**Ausnahme Große Staffel (Chris, 15.12.):** „… eine riesige Strecke, die dann aber zum Beispiel 6 Minuten dauert.“ Die Staffel im Format „gross“ (ein Rennen je Liga mit allen 16 Teams im Rundkurs, Stempel `seasonState.staffelFormat`, `docs/design/staffel-gross-bau-18-12.md`) darf **bis 6 Minuten** dauern (Motor gemessen: Sieger 336 bis 369 s, letztes Team bis 408 s). Die Ausnahme gilt nur für dieses Format; die Staffel im Vierer-Pod und alle anderen Disziplinen bleiben bei 3 bis 5 Minuten, keine Zeitlupe.
+**Ausnahme Große Staffel (Chris, 15.12.):** „… eine riesige Strecke, die dann aber zum Beispiel 6 Minuten dauert.“ Die Staffel im Format „gross“ (ein Rennen je Liga mit allen 16 Teams im Rundkurs, Stempel `seasonState.staffelFormat`, `docs/design/staffel-gross-bau-18-12.md`) darf **bis 6 Minuten** dauern (Motor gemessen: Sieger 336 bis 369 s, letztes Team bis 408 s). Die Ausnahme gilt nur für dieses Format; für die Staffel im Vierer-Pod und alle anderen Disziplinen gilt die allgemeine Dauer, keine Zeitlupe.
 
 ## Breaking ist Folter, nicht Breakdance — nicht mehr nachfragen
 
@@ -287,6 +287,14 @@ Chris, 23.12.: „Dann beim Team Deathmatch sowieso nebeneinander stehen, aber n
 - Rollen wie im TDM (`tdmKoerperRolleVon`), Baustein `arena-engine/82-06-kampf-rollen.js`. Keine Heilung in Mini-DM und Battlefield (nicht gebaut).
 - Stempel `seasonState.kampfRollen` (`lib/resolve/kampf-rollen.ts`), **nur neue Spiele**, Rückweg `OLY_KAMPF_ROLLEN=alt`, Messhebel `window.__arena.kampfRollen("an"|"alt"|null)` bzw. `--rollen=an|alt` in `scripts/miss-{battlefield-pod,mini-dm}-ffa-abnahme.mjs`.
 
+## Mini-DM: Fallen, Schubsen, Warnen, Beute (28.12.)
+
+Chris, 27.12.: „Es ist nicht einfach nur Stopp und die Zahlen gehen hoch, sondern wir simulieren hier ein echtes Wettessen. Das muss dir für alle Disziplinen klar sein.“
+
+- Zwei Stachelplatten: ein Nahkämpfer stößt ein Ziel hinein, das Ziel kann sich fangen oder dagegenhalten, ein Müder tritt selbst hinein. Partner oder Freund warnt bzw. deckt vor dem Finisher. Zweimal je Runde fällt eine Beutekiste, zwei Holer zerren darum.
+- Nur neue Spiele, Stempel `minidmFallen` (`minidmFallenFuer`), Rückweg `OLY_MINIDM_FALLEN=alt`, Umschlag `minidmFallen`, Baustein `arena-engine/82-08-minidm-fallen.js`; braucht die Kampf-Rollen (Orte). TDM unverändert.
+- Messhebel `window.__arena.miniDmFallen("an"|"alt")`, Abnahme `node scripts/miss-mini-dm-ffa-abnahme.mjs 4 --node --rollen=an --fallen=an --pp=2`. Stand 28.12. (vier Events je Gruppe, zwei Ströme): rho je Runde 0,80 (ohne Fallen 0,80), Pp 6,8 und 6,1.
+
 ## Battlefield-Bund: Einnahme unter Gegenwehr, Bündnisse, Verrat (23.12.)
 
 Gilt für den Pod mit fünf Orten (`domination5frei`) ab drei Teams. Baustein `arena-engine/82-07-battlefield-bund.js`, Stellwerte in `BFB_GRUND`.
@@ -366,7 +374,7 @@ Node-Motor (ohne Chromium, ohne Aufnahme-Sperre); `scripts/miss-alle-disziplinen
 **Climbing-Route „lang“ (Chris, 30.11.): keine Zeitlupe, das Klettern dauert laenger.** „Du sollst Sachen nicht zwanghaft langsamer abspielen! Die Geschwindigkeit
 vom Abspielen soll ueberall gleich sein, das Klettern muss dann laenger gehen.“ Die Canyon-Bremse 1,7 und der Zeitraffer nach dem ersten Ziel sind weg; die Route
 laeuft ueber **drei Gebiete (Canyon, Eisfall, Halle)** mit Seilbruecke und Abseilen dazwischen, die Kamera folgt der Spitze. Zielband der Spieldauer seit 30.11.:
-**3 bis 5 Minuten, Ziel etwa 4, Massstab der volle Kader k=6 bei etwa 240 s** (kleinere k duerfen kuerzer sein, werden nicht gestreckt; Tempo 1,0 in allen Gebieten, Gesamtlaenge ueber die Geometrie). Die Route steht im Spielstand (`seasonState.climbingRoute`, je Saison: neues Spiel
+**Baustand vor dem 26.12. (neue Dauer oben): 3 bis 5 Minuten, Ziel etwa 4, Massstab der volle Kader k=6 bei etwa 240 s** (kleinere k duerfen kuerzer sein, werden nicht gestreckt; Tempo 1,0 in allen Gebieten, Gesamtlaenge ueber die Geometrie). Die Route steht im Spielstand (`seasonState.climbingRoute`, je Saison: neues Spiel
 „lang“, laufender Spielstand ab dem naechsten Saisonwechsel), reist im Kader-Umschlag (`formatByDisciplineId.climbingRoute`) und im Eingabe-Hash; Rueckweg
 `OLY_CLIMBING_ROUTE=kurz` / Notbremse `aus-sofort` (nur Server). Die E1-Anker der kurzen Route stehen unter `duellRouteKurz`. Doku `docs/design/climbing-lange-route-30-11.md`.
 

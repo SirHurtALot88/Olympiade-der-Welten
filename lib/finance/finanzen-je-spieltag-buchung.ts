@@ -24,9 +24,12 @@ import {
   tvGeldBuchungsStand,
 } from "@/lib/finance/finanzen-je-spieltag";
 import { tvGeldSpieltagAktivFuer } from "@/lib/resolve/tv-geld-spieltag";
+import { zinsJeSpieltag } from "@/lib/finance/zinsen";
+import { leitzinsStandFuer, zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
 import { ligageldLaufendJahr, ligageldWertungAktiv } from "@/lib/sponsors/ligageld-spielstand";
 import { bereiteArenaBuchung } from "@/lib/arena/arena-stand";
 import { bucheKreditRaten } from "@/lib/finance/kredit-raten";
+import { mitAuslandKasse } from "@/lib/market/ausland-direktkauf";
 import { bucheAbfindungsRaten } from "@/lib/finance/abfindungs-raten";
 import { aktualisiereMarketingStand, marketingJahresbetrag } from "@/lib/marketing/marketing-team";
 import type { MoraleLookupIndex } from "@/lib/morale/player-morale-service";
@@ -85,6 +88,7 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     (jeTeam.get(zeile.teamId) ?? jeTeam.set(zeile.teamId, []).get(zeile.teamId)!).push(zeile);
   }
 
+  const saetze = zinsSaetzeFuer(gameState, matchdayId);
   const neue: SpieltagFinanzBuchung[] = [];
   const cashDelta = new Map<string, number>();
   for (const team of gameState.teams) {
@@ -123,7 +127,11 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     // LEIDEN-BEHANDLUNG (24.12., Stempel `leidenBehandlung`): die Kosten dieses Spieltags stehen aus der Leiden-Buchung (lib/leiden/leiden-spieltag.ts).
     const behandlungRoh = (gameState.seasonState.leidenStand?.seasonId === seasonId ? (gameState.seasonState.leidenStand.kosten?.[matchdayId]?.[team.teamId] ?? 0) : 0) + (rest0.leidenBehandlung ?? 0);
     const behandlung = runde1(behandlungRoh);
-    const delta = runde1(-gehalt.betrag + sponsor.betrag + einnahme.betrag - unterhalt.betrag + rangAbschlag + marketing.betrag + ticketsBetrag + dauerkarten + (tvKorrektur ?? 0) - behandlung);
+    // ZINSEN (Stempel `zinsen`, lib/finance/zinsen.ts): auf den Stand, mit dem der Klub in den Spieltag geht. Wer erst durch diese Buchung ins Minus
+    // rutscht, hat bis zum naechsten Spieltag Zeit (KI: Saison-Kredit), bevor es kostet.
+    const zinsenRoh = saetze ? zinsJeSpieltag(team.cash, n, saetze) + (rest0.zinsen ?? 0) : 0;
+    const zinsen = runde1(zinsenRoh);
+    const delta = runde1(-gehalt.betrag + sponsor.betrag + einnahme.betrag - unterhalt.betrag + rangAbschlag + marketing.betrag + ticketsBetrag + dauerkarten + (tvKorrektur ?? 0) - behandlung + zinsen);
     neue.push({
       id: spieltagBuchungsId(seasonId, matchdayId, team.teamId),
       seasonId,
@@ -143,6 +151,7 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
       ...(tvAktiv ? { tvGeld: tv.betrag } : {}),
       ...(tvKorrektur != null ? { tvKorrektur } : {}),
       ...(behandlung > 0 ? { leidenBehandlung: -behandlung } : {}),
+      ...(zinsen !== 0 ? { zinsen } : {}),
       cashDelta: delta,
       rest: {
         gehalt: gehalt.rest,
@@ -153,6 +162,7 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
         ...(arena ? { tickets: ticketsRest } : {}),
         ...(tvAktiv ? { tvGeld: tv.rest } : {}),
         ...(behandlungRoh !== 0 ? { leidenBehandlung: behandlungRoh - behandlung } : {}),
+        ...(zinsenRoh !== 0 ? { zinsen: zinsenRoh - zinsen } : {}),
       },
       createdAt: jetzt,
     });
@@ -214,10 +224,13 @@ export function bucheSpieltagFinanzen(gameState: GameState, matchdayId: string, 
     seasonState: {
       ...gameState.seasonState,
       ...(abfindung.plaene ? { abfindungsRaten: abfindung.plaene } : {}),
+      ...(saetze ? { leitzins: leitzinsStandFuer(gameState, saetze) } : {}),
       spieltagFinanzen: [...ledgerNeu, ...mitRaten],
       ...(kreditBuchung.loans ? { loans: kreditBuchung.loans } : {}),
       ...(kreditBuchung.boardConfidence ? { boardConfidence: kreditBuchung.boardConfidence } : {}),
     },
   };
-  return arena ? arena.ergebnis(gebucht) : gebucht;
+  // KM8: Raten an Auslandsklubs landen auf deren Kasse.
+  const mitAusland = mitAuslandKasse(gebucht, kreditBuchung.direkterEingang);
+  return arena ? arena.ergebnis(mitAusland) : mitAusland;
 }

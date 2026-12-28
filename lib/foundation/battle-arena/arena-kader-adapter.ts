@@ -4,6 +4,8 @@ import { spielerGroesse } from "@/lib/data/playerSizeData";
 import { beziehungenVon, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
+import { dirtySportAktivFuer, frustAktivFuer } from "@/lib/resolve/dirty-sport";
+import { gespeicherterKapitaen, kapitaensBindeFuer } from "@/lib/morale/kapitaens-binde";
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { INJURY_PERFORMANCE_MULTIPLIER } from "@/lib/fatigue/fatigue-calibration";
 import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
@@ -70,7 +72,10 @@ export type ArenaSpieler = {
    * CHARAKTER (23.12., docs/regeln/charakter-anweisungen.md): die drei Werte aus der Persoenlichkeit, die bestimmen, was jemand tut (Teamgeist, Professionalitaet, Aggressivitaet, 1..100).
    * Gesetzt nur unter dem Stempel `charakterAnweisungen`; ohne ihn ist der Kader Byte fuer Byte der alte.
    */
-  cw?: { TEA: number; PRO: number; AGG: number };
+  cw?: { TEA: number; PRO: number; AGG: number; NER?: number; FAI?: number; LOY?: number; EHR?: number; FUE?: number; RAM?: number };
+  /** Frust im eigenen Team (arena-engine/20-09): gespeicherte Moral und Kapitaensbinde. Nur unter dem Menschen-Teil "frust". */
+  mo?: number;
+  kap?: boolean;
   /**
    * HEUTE VERLETZT (28.11., Mini-DM-Befund docs/design/kampf-tdm-minidm-28-11.md): `d` und `a` sind dann schon mit `faktor`
    * skaliert (INJURY_PERFORMANCE_MULTIPLIER). Der Motor rechnet damit nicht -- er zeigt es nur an (Eignung der Kachel = d/faktor,
@@ -238,6 +243,12 @@ export function buildArenaTeam(
   };
   const beziehungen = spielerBeziehungenRegelAktivFuer(gameState) ? spielerBeziehungenVon(gameState) : null;
   const mitCharakter = charakterAnweisungenFuer(gameState) === "neu";
+  // DIRTY SPORT (lib/resolve/dirty-sport.ts): Streitlust, Skrupel, Beistand und Frust lesen zusaetzlich Nervenstaerke, Fairness, Loyalitaet, Ehrgeiz, Fuehrung und Rampenlicht; ohne die Regel bleibt der Umschlag wie bisher.
+  const mitDirtySport = dirtySportAktivFuer(gameState);
+  // FRUST (arena-engine/20-09): schlechte Moral platzt eher, der Kapitaen geht dazwischen.
+  const mitFrust = frustAktivFuer(gameState);
+  const moralVon = mitFrust ? new Map((gameState.playerMoraleState ?? []).map((m) => [m.playerId, m.morale])) : null;
+  const kapitaenId = mitFrust ? (gespeicherterKapitaen(gameState, teamId)?.playerId ?? kapitaensBindeFuer(gameState, teamId)?.kapitaen.id ?? null) : null;
   for (const playerId of spielerIds) {
     if (gesperrt && gesperrt.size > 0 && gesperrt.has(`${teamId}::${playerId}`)) continue;
     const basisSpieler = spielerById.get(playerId);
@@ -252,9 +263,14 @@ export function buildArenaTeam(
       const bz = bezugsMap(beziehungen, playerId, spielerById);
       if (bz) arenaSpieler.bz = bz;
     }
-    if (mitCharakter) {
+    if (mitCharakter || mitDirtySport) {
       const w = berechnePersoenlichkeitsWerte(player);
-      arenaSpieler.cw = { TEA: w.TEA, PRO: w.PRO, AGG: w.AGG };
+      arenaSpieler.cw = mitDirtySport ? { TEA: w.TEA, PRO: w.PRO, AGG: w.AGG, NER: w.NER, FAI: w.FAI, LOY: w.LOY, EHR: w.EHR, FUE: w.FUE, RAM: w.RAM } : { TEA: w.TEA, PRO: w.PRO, AGG: w.AGG };
+    }
+    if (moralVon) {
+      const moral = moralVon.get(playerId);
+      if (typeof moral === "number") arenaSpieler.mo = Math.round(moral);
+      if (playerId === kapitaenId) arenaSpieler.kap = true;
     }
     const signal = formMoral?.get(playerId);
     kader.push(signal ? scaleArenaPlayerByMultiplier(arenaSpieler, signal.multiplier) : arenaSpieler);

@@ -241,6 +241,24 @@ Zahlen sind Vorschläge.
   oder Spieler geht; Echo Training, Aufstellung, Markt.
 - Messen: `scripts/miss-wechselwuensche.ts` an einem Stand aus `messe-saisonlauf-echt.ts --spieltage-max 10`.
 
+## Teil `ansage` (P8, 27.12.)
+
+Ansage vor dem Spieltag, gebucht nach dem Spieltag (Schritt nach `derby`). Regeln und Zahlen: `saison-kalender.md`, Abschnitt „Ansage vor dem Spieltag“. Rückweg `OLY_MENSCHEN_AUS=ansage`.
+
+## Teil `wechsel-am-tisch` (27.12., Mechanik-Runde W6)
+
+Offener Wechselwunsch: beim Verlängern 12 % mehr Gehaltsforderung (`WECHSEL_AUFSCHLAG`, Startwert, ungemessen), mit Satz am Verhandlungstisch.
+Der Aufschlag fällt weg, sobald die Moral wieder über der Rücknahme-Grenze steht. Ein Wunsch allein sperrt das vorzeitige Verlängern nicht.
+Nur neue Spiele; Rückweg `OLY_MENSCHEN_AUS=wechsel-am-tisch`. Code `lib/morale/moral-verhalten.ts`.
+
+## Teil `frust` (27.12., Ausraster und Streit im eigenen Team)
+
+Chris: Wer stark spielt, während das Team schwach ist, soll platzen können, auch mit Beef unter den eigenen Leuten. Nur neue Spiele, Rückweg `OLY_MENSCHEN_AUS=frust`.
+Braucht Dirty Sport (I-Spy, Showcase, Hockey). Regeln, Zahlen und Folgen: `dirty-sport.md`, Abschnitt „Frust und Streit im eigenen Team“.
+Moral: angeschrien −2, gerempelt −3, „muss alles allein machen“ −2 beim Schreier, aufgerichtet +1, verblasst über 4 Spieltage (`lib/morale/frust.ts`).
+**Prüffrage:** Auslöser Spielverlauf und Charakter; Entscheidung beim Kabinen-Brief T32 (Kapitän, Ring, Ansage, laufen lassen); Folge Beziehung und Moral; Echo Aufstellung, Kabine, Zeitung.
+Nicht gebaut: „Er hat recht“-Antwort, Sündenbock-Verbindung, Wechselwunsch daraus, Verstärkung versprechen, „knapp verloren“ nach Abpfiff, Weckruf.
+
 ## Teil `zwei-ja` (28.12.)
 
 Wechsel und Verlängerung brauchen Ja von Spieler und Klub. Regeltext in `docs/regeln/zwei-ja.md`.

@@ -17,10 +17,12 @@
   // Anteil, den die Eignung am Feld erwarten laesst — dieselbe Idee wie leistungVon(),
   // nur ueber TEILNEHMER statt U.
   function leistungBuehne(u){
-    const gesamt=TEILNEHMER.reduce((a,x)=>a+x.summe,0), gesamtEig=TEILNEHMER.reduce((a,x)=>a+(x.eig||1),0);
+    // Wettessen (46-18): was er anderen verhindert hat, gehoert zu seiner Leistung.
+    const eigen=(x)=>x.summe+(buehneDisc==="wettessen"?wettessenDsBonusBisher(x):0);
+    const gesamt=TEILNEHMER.reduce((a,x)=>a+eigen(x),0), gesamtEig=TEILNEHMER.reduce((a,x)=>a+(x.eig||1),0);
     if(gesamt<=0||gesamtEig<=0)return null;
     const erwartet=(u.eig||1)/gesamtEig*gesamt;
-    return erwartet>0?Math.round(u.summe/erwartet*100):null;
+    return erwartet>0?Math.round(eigen(u)/erwartet*100):null;
   }
 
   // WANN IST EIN DUELL WIRKLICH ENTSCHIEDEN? Nicht, wenn DIESER Teilnehmer seinen letzten
@@ -156,9 +158,11 @@
         // fest einprogrammierten "Wü"/"Würstchen" -- WERTUNG_AUFTRITT(art) wird je Bild neu
         // aufgerufen, liest also immer den aktuellen Stand.
         ...(art.wettessen?[
-          {id:"wuerstchen",kopf:wettessenIsoAktiv()?"Stück":wettessenMenuWahl.einheit,
+          weGbAktiv()?{id:"teller",kopf:"Teller",titel:"leer gegessene Gerichte",wert:z=>z.u.runden.slice(0,z.u.aktuell+1).filter((r,i)=>r.punkte&&(i<z.u.aktuell||done||weGerPhase()>=r.ger.fertig)).length||null}
+          :{id:"wuerstchen",kopf:wettessenIsoAktiv()?"Stück":wettessenMenuWahl.einheit,
             titel:wettessenMenuWahl.n+" (Anzeige-Skala aus „Pkt“, s. Fußnote)",
-            wert:z=>z.u.summe?wettessenWuerstchenText(wettessenWuerstchen(z.u.summe)):null}
+            wert:z=>z.u.summe?wettessenWuerstchenText(wettessenWuerstchen(z.u.summe)):null},
+          ...(WE_DS_STAND?[{id:"verh",kopf:"Verh.",top:true,titel:"beim Gegner verhindert (zählt für die Leistung, nicht fürs Team)", wert:z=>wettessenDsBonusBisher(z.u)||null}]:[])
         ]:[]),
         // S-F2 (Bester Act je Kategorie, "Etiketten und Stimmen" Paket 2, 01.10., Klasse A):
         // dieselbe Tabellenspiegelung der Ticker-Zeile (s. stepShowcase()-Kommentar
@@ -223,6 +227,7 @@
         {id:"leist",kopf:"Leist", titel:"Beitrag gegen Erwartung", wert:z=>leistungBuehne(z.u), fmt:v=>v+" %",
           farbe:v=>v>=140?"var(--ok)":v<=60?"var(--crit)":null},
         {id:"eig",  kopf:"Eig",  wert:z=>z.eig?Math.round(z.eig):null}],
-      fuss:w.fuss||""};
+      // Gerichte-Regel (27.12.): der Fusstext muss das neue Spiel erklaeren, nicht die Minute am Tisch.
+      fuss:art.wettessen&&weGbAktiv()?"Je Runde stehen vor jedem drei Gerichte: eines nehmen oder alle stehen lassen. Punkte gibt es nur für den leeren Teller; große, scharfe, eklige und zähe bringen mehr. Wer sich übernimmt, geht leer aus, wer sich übergibt, setzt eine Runde aus. Die Puste sinkt mit jedem harten Bissen.":(w.fuss||"")};
   }
 

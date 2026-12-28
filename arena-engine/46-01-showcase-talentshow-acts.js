@@ -1097,6 +1097,8 @@
     buehneQueue=[];
     const runden=[], gruppen=[], gruppeVonIdx=[], grenzen=new Map();
     const schiriCtx=showcaseSabotageSchiri();   // S3: null ohne Schiri-Schalter (Modul 46-08)
+    const ds=showcaseDsStart({N, dt:(art.rundenDauer||1)*D.tickFaktor, schiriCtx});   // Buehnensturm/Beschuetzen/Duell (46-17); null ohne Dirty-Sport-Regel
+    if(ds)ds.gesamt=R*N;
     for(let r=0;r<R;r++){
       const akt=[seiten[0][r]||null,seiten[1][r]||null];
       // wer nicht auftritt: Ensemble oder Helfer (ohne eigenen Act im Team gibt es nichts zu verstaerken)
@@ -1106,9 +1108,21 @@
       const tilt=(akt[0]&&akt[1])?Math.max(-D.ensGrenze,Math.min(D.ensGrenze,D.ensSkala*(ens[0]-ens[1]))):0;
       const sab=showcaseSabotagePlan(r,akt,rollen,N,schiriCtx);   // S3: Sabotage, Publikum wirft, Schiri-Urteil (46-08); Faktoren je Durchgang, kein rr()
       const cumH=[], cumA=[], fuehrer=[], wechsel=[]; let h=0, a=0, f=null;
+      if(ds)scDsRunde(ds,r,akt,rollen,sab);
       for(let t=0;t<N;t++){
         const rh=akt[0]&&akt[0].runden[t], ra=akt[1]&&akt[1].runden[t];
-        h+=(rh?rh.punkte:0)*(1+tilt)*sab.fak[0][t]; a+=(ra?ra.punkte:0)*(1-tilt)*sab.fak[1][t];
+        let tl=tilt;
+        if(ds){   // Buehnensturm: der Act verliert, was er gestoert war; wer unterwegs ist, fehlt seinem Ensemble
+          ds.gi=r*N+t;
+          const res=scDsDurchgang(ds,t);
+          scDsKosten(ds,0,t,res); scDsKosten(ds,1,t,res);
+          scDsFrust(ds,t);   // Frust (20-09), ohne die Regel ein Nichts
+          if(akt[0]&&akt[1]){
+            const e2=[0,1].map(s=>rollen[s].filter(x=>x.rolle==="ensemble").reduce((q,x)=>q+(showcaseEnsembleStaerke(x.u)-0.5)*(1-Math.min(1,res.weg.get(x.u)||0)),0)/Math.max(1,seiten[s].length-1));
+            tl=Math.max(-D.ensGrenze,Math.min(D.ensGrenze,D.ensSkala*(e2[0]-e2[1])));
+          }
+        }
+        h+=(rh?rh.punkte:0)*(1+tl)*sab.fak[0][t]; a+=(ra?ra.punkte:0)*(1-tl)*sab.fak[1][t];
         cumH.push(h); cumA.push(a);
         const d=h-a, sw=Math.max(D.schwellePkt,D.schwelleAnteil*(h+a));
         const neu=d>sw?0:d<-sw?1:f;
@@ -1125,7 +1139,8 @@
       }
     }
     buehneBlockGrenzen=grenzen.size?grenzen:null;
-    showcaseDoppel={runden,gruppen,gruppeVonIdx,grenzen,R,N,queueLaenge:buehneQueue.length,gemeldet:-1,schiri:schiriCtx?schiriCtx.schiri:null};
+    showcaseDoppel={runden,gruppen,gruppeVonIdx,grenzen,R,N,queueLaenge:buehneQueue.length,gemeldet:-1,schiri:schiriCtx?schiriCtx.schiri:null,ds};
+    SC_DS_BILANZ=showcaseDsBilanz(ds);
     showcaseDoppel.jury=showcaseJuryBauen(showcaseDoppel);   // S4 (46-09): Jury-Schlusswertung, null ohne Jury-Regel
   }
   // DER GUNSTSTAND, gezeigt = gebucht: nur bereits enthuellte Durchgaenge zaehlen (Spoiler-Regel), nach `done` alle.
@@ -1178,6 +1193,7 @@
     while(DP.gemeldet<gi){
       const g=DP.gruppen[++DP.gemeldet], pr=DP.runden[g.runde];
       const name=(s)=>pr.akt[s]?pr.akt[s].n:"–";
+      scDsTick(DP,DP.gemeldet);   // Buehnensturm: Ticker-Zeilen und Impact je Durchgang (46-17)
       if(g.t===0){
         feed(null,"Runde "+(g.runde+1)+" von "+DP.R+": "+name(0)+" gegen "+name(1)+" — zwei Acts, eine Bühne.",false,undefined,"gunst");
         sfx("showcase","auftritt");
@@ -1220,6 +1236,9 @@
     // DOPPELBUEHNE (S2): Messhebel der Regel ("alt" = die alte Talentshow, "neu" = Doppelbuehne, null = Umschlag/Standard) und Leseprobe des Plans.
     showcaseJury:(a)=>showcaseJuryHebel(a),
     showcaseJuryProbe:()=>showcaseJuryProbe(),
+    // Buehnensturm (27.12.): Messhebel (true|false|null = Umschlag), Probewerte, Bilanz des letzten gebauten Spiels.
+    showcaseDirtySport:(a,werte)=>{ const vor=SC_DS_EXPLIZIT; SC_DS_EXPLIZIT=(a===true||a===false)?a:null; SC_DS_PROBE=werte||null; return vor; },
+    showcaseDirtySportStand:()=>SC_DS_BILANZ,
         showcaseSchiri:(a)=>{ const vor=SC_SCHIRI_QA; SC_SCHIRI_QA=(a===true||a===false)?a:null; return vor; },
     showcaseRegel:(r)=>{ const vor=SHOWCASE_REGEL_EXPLIZIT; SHOWCASE_REGEL_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vor; },
     showcaseDoppelProbe:()=>{

@@ -334,3 +334,9 @@
 .ww-bestand .ww-q b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ww-pruef>.ww-leer{grid-column:2/-1}
 @media(max-width:1250px){.oly-werkstatt .ww-bestand{flex-direction:column;overflow:visible}.oly-werkstatt .ww-zeilen{flex-direction:row;overflow-x:auto}.ww-pruef>.ww-leer{grid-column:auto}}
+/* Ramonas Figuren: Prüfvorschläge und das Hochladen der Originale. */
+.oly-werkstatt .ww-entscheid{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.oly-werkstatt .ww-entscheid .ww-ja{font-weight:700;background:var(--ww-gold);color:#1b1503;border-color:var(--ww-gold)}
+.oly-werkstatt .ww-hochladen{flex:none;align-self:flex-start;color:var(--ww-mut);font-size:14px;text-decoration:underline;cursor:pointer}
+.ww-hochladen:hover,.ww-hochladen:focus-within{color:var(--ww-gold)}
+.ww-hochladen input{position:absolute;width:1px;height:1px;opacity:0}

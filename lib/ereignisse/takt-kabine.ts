@@ -2,12 +2,13 @@
  * KABINEN-BRIEFE (M6): die Versprechen aus der Kabine abrechnen. Ausgang und Folgen stehen als eigener Bericht im Postfach, damit Moral und
  * Beziehung sichtbar gebucht sind (auch nach dem Saisonwechsel, wo der alte Brief nicht mehr zaehlt). Jedes Versprechen genau einmal.
  */
+import { meldeZusageEnde } from "@/lib/ereignisse/zusage-ende";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { verhindertZwischen } from "@/lib/ereignisse/helfer";
 import { KABINE_PAAR } from "@/lib/ereignisse/katalog-kabine-paare";
-import { KABINE, zusammenAufgestellt } from "@/lib/ereignisse/katalog-kabine";
+import { freundUnholbar, KABINE, zusammenAufgestellt } from "@/lib/ereignisse/katalog-kabine";
 import type { EreignisEintrag, EreignisFolge, EreignisZusage, KabinenZusage } from "@/lib/ereignisse/typen";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 
@@ -47,8 +48,8 @@ function ausgangHolen(gs: GameState, e: EreignisEintrag, z: EreignisZusage, k: E
   const vorbei = alt || (k.fenster === "mitte" && mitte != null && gewertet >= mitte + 1);
   const geboten = z.gespraech === true || angebotGemacht(gs, e.teamId, k.freundId);
   if (!vorbei) return geboten && !z.gespraech ? "angebot" : "offen";
-  // Wer ein Angebot gemacht hat und leer ausging, hat sein Wort nicht gebrochen.
-  if (geboten) return entfallen;
+  // Wer ein Angebot gemacht hat und leer ausging, hat sein Wort nicht gebrochen. Ebenso, wenn der Freund gar nicht zu holen ist.
+  if (geboten || freundUnholbar(gs, e.teamId, k.freundId)) return entfallen;
   const punkte = k.ziel === "kader" ? z.gebrochen : KABINE.merkenOhneAngebot;
   return {
     status: "gebrochen",
@@ -128,7 +129,12 @@ export function rechneKabineAb(gameState: GameState, input: { saveId: string; ge
     if (ausgang === "offen") continue;
     const zusage: EreignisZusage = ausgang === "angebot" ? { ...z, gespraech: true } : { ...z, status: ausgang.status };
     stand = mitEreignisBuch(stand, ereignisEintraege(stand).map((x) => (x.id === e.id ? { ...x, zusage } : x)));
-    if (ausgang === "angebot" || !ausgang.folgen.length) continue;
+    if (ausgang === "angebot") continue;
+    if (!ausgang.folgen.length) {
+      // „Entfallen“ kurz melden (A6), nie an KI-Klubs.
+      if (ausgang.status === "entfallen" && !input.istKi(e.teamId)) stand = meldeZusageEnde(stand, { eintrag: e, zusage: z, ende: "entfallen", punkte: 0, spieltag: input.spieltag });
+      continue;
+    }
     const id = `${e.id}:nachtrag`;
     const bericht: EreignisEintrag = {
       id,

@@ -66,7 +66,7 @@ export default function FoundationMeldungen({ meldungen, zurueckhalten = false, 
     if (!el) return;
     el.style.bottom = "";
     const stil = window.getComputedStyle(el);
-    const knoepfe = Array.from(document.querySelectorAll<HTMLElement>('button, a[href], [role="button"]'))
+    const knoepfe = Array.from(document.querySelectorAll<HTMLElement>('button, a[href], [role="button"], [data-bauchbinde-frei]'))
       .filter((k) => k !== el)
       .map((k) => k.getBoundingClientRect())
       .filter((r) => r.width >= 1 && r.height >= 1)

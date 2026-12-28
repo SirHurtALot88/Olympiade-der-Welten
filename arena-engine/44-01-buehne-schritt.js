@@ -18,6 +18,7 @@
     buehneT+=dt;
     for(const u of TEILNEHMER)if(u.lunge>0)u.lunge=Math.max(0,u.lunge-dt);
     buehneAkt-=dt;
+    if(BB().wettessen&&typeof wettessenGerichteBuchen==="function")wettessenGerichteBuchen();
     // <hash-aus> Tennis-Iso (46-12): der Ballwechsel laeuft vor der Enthuellung; nur Takt, keine Wertung.
     if(BB().tennis&&typeof tennisIsoScharf==="function")tennisIsoScharf();
     // </hash-aus>
@@ -25,7 +26,9 @@
     // Zwischenstand-Einblendung. Ohne Bloecke (buehneBlockGrenzen null) unveraendert.
     if(buehneAkt<=0&&buehneBlockGrenzen&&buehneZeiger<buehneQueue.length&&buehneBlockGrenzen.has(buehneZeiger)
       &&buehneBlockPauseGedient!==buehneZeiger){
-      buehneBlockPauseGedient=buehneZeiger; buehneBlockPauseBis=buehneT+BUEHNE_BLOCK_PAUSE;
+      buehneBlockPauseGedient=buehneZeiger;
+      // I Spy ruhig: der Zwischenstand steht 3 Sendesekunden, nicht 3 Spielsekunden (bei Zeitfaktor 3 waeren das 9 s Stillstand). Nur Takt.
+      buehneBlockPauseBis=buehneT+(BB().schatzsuche&&ISPY_RUHIG_SPIEL?BUEHNE_BLOCK_PAUSE/zeitFaktor():BUEHNE_BLOCK_PAUSE);
       const gInfo=buehneBlockGrenzen.get(buehneZeiger);
       if(BB().schatzsuche&&gInfo)ispyHalleWechseln(gInfo.block);
       buehneZwischenstandStarten(gInfo);
@@ -51,7 +54,8 @@
       // SHOWCASE DOPPELBUEHNE (S2): ein Tick enthuellt die zwei gleichzeitig auftretenden Acts (showcaseDoppelGruppe(), 1 oder 2 Eintraege).
       const gruppe=(BB().wettessen&&buehneGruppenGroesse>1)
         ?Math.min(buehneGruppenGroesse,buehneQueue.length-buehneZeiger)
-        :(BB().showcase&&showcaseDoppelAktiv())?showcaseDoppelGruppe(buehneZeiger):1;
+        :(BB().showcase&&showcaseDoppelAktiv())?showcaseDoppelGruppe(buehneZeiger)
+        :(BB().duett&&typeof eisKurzGruppe==="function")?eisKurzGruppe():1;
       // W-B5 (Minutenbilanz, Broadcast-Optik Buehne-Auftritt 27.09., Prio 2, Klasse A):
       // sammelt die Esser OHNE Big-Moment dieses Ticks (typischerweise eine ganze Minute,
       // s. Kommentar oben) statt sie einzeln in den Ticker zu schreiben -- die EINE
@@ -73,7 +77,7 @@
       // diesem Durchgang, fuer buehneWurdeFuehrend() unten (s. dort). Nur Ablesung, keine
       // neue Zahl -- dieselbe `u.summe`, die gleich darunter unveraendert weiterlaeuft.
       const vorherSumme=u.summe||0;
-      if(!BB().heben)u.summe+=r.punkte;
+      if(!BB().heben&&!r.ger)u.summe+=r.punkte;   // Gerichte (40-22) buchen erst beim leeren Teller
       u.lunge=(ttBauteAktiv&&r.tt&&BB().gauntlet)?0:0.5;
       // BIG-FLAG (Nachtrag, s. docs/design/broadcast-praesentation-uebergreifend-recherche-
       // 06-09.md Abschnitt 4.1/4.4): dieselbe Bedingung, die hier schon lange den
@@ -98,7 +102,7 @@
         if(BB().duett)kuerEnthuellungSchwebe(u,r,versuchBig);
         // WETTESSEN (Uebersichts-Paket 03.11., PR 1): "+Delta" in der Einheit des Tages, nicht in
         // Punkten -- dieselbe Skala wie die Tafel, ueber der der Schweber jetzt steht.
-        else schwebe({x:0,y:0,txt:BB().wettessen?"+"+wettessenWuerstchenText(wettessenWuerstchen(r.punkte)):"+"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
+        else if(!(r.ruhe&&!r.punkte)&&!r.ger)schwebe({x:0,y:0,txt:BB().wettessen?"+"+wettessenWuerstchenText(wettessenWuerstchen(r.punkte)):"+"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
       }
       // KUEHNER VERSUCH — PUNKTESIEG!-Pops: aus demselben Grund wie der kg/X-
       // Schweber oben jetzt in hebenTickerAmUrteil() (Lampen-Moment), nicht mehr hier.
@@ -120,14 +124,16 @@
         // AUFTRITT-ZWEIG: Wettessen (die Minute sammelt sich in wettBuendel, Bewertung nach der Gruppen-Schleife); auch
         // der Rueckfall fuer Showcase vor dem ersten stepShowcase() (u.vizAct noch leer). Mauer-Zeile: wettessenMauerMelden().
         if(r.mauerNeu)wettessenMauerMelden(u);
-        wettBuendel.push({u,r});
+        if(!r.ger)wettBuendel.push({u,r});
       }
+      if(BB().schach)schachDsTick(u);   // Nerven und Stoerer (46-20): ggf. steht die Partie fuer eine Szene
       } // Ende der Gruppen-Schleife (S3, Wettessen) -- s. Kommentar oben.
       // W-B5/PR 3: EINE Bewertung fuer alle in diesem Tick gesammelten Esser (eine ganze
       // Minute, s. buehneGruppenGroesse-Kommentar oben) -- reine Ablesung bereits geschriebener
       // u.summe/runden[]-Werte, kein rr(), keine Wirkung auf die Wertung.
-      if(wettBuendel.length)wettessenMinuteBewerten(wettBuendel);
-      buehneAkt=BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():BB().schach?schachWellenTakt():1);
+      if(wettBuendel.length){ wettessenMinuteBewerten(wettBuendel); wettessenDsTick(wettBuendel[0].u.aktuell); }
+      else if(BB().wettessen&&TEILNEHMER[0]&&TEILNEHMER[0].runden[TEILNEHMER[0].aktuell]?.ger)wettessenDsTick(TEILNEHMER[0].aktuell);
+      buehneAkt=BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():BB().schach?schachWellenTakt()*schDsTakt():1);
     }
     buehnenBewegung(dt);
     // WEG C PARALLEL (Stufe 3, Flag 10): die Warteschlange ist leer (keine Hantel-Enthuellung),

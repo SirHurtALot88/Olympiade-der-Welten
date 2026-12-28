@@ -19,6 +19,8 @@ export type GeldZiel = {
   playerId: string;
   fee: number | null;
   salary: number | null;
+  /** Geschätztes Handgeld, das bei der Unterschrift dazukommt. */
+  handgeld?: number;
   /** Woher das Ziel kommt: der gewählte Spieler oder der teuerste Wunsch auf der Merkliste. */
   herkunft: "ausgewaehlt" | "merkliste";
 };
@@ -42,6 +44,14 @@ type Props = {
 
 function prozent(q: number): string {
   return `${Math.round(q * 100)} %`;
+}
+
+/** Freie Plätze nach den Zusagen: derselbe Kader, nach dem die Kaufsperre fragt („Kader voll“ und „1 Platz frei“ standen nebeneinander). */
+export function kaderPlatzText(freiePlaetze: number | null, kader: number | null, erwartet: number | undefined): string {
+  if (freiePlaetze == null) return "";
+  const zugesagt = kader != null && erwartet != null ? Math.max(0, erwartet - kader) : 0;
+  const frei = Math.max(0, freiePlaetze - zugesagt);
+  return ` · ${zugesagt > 0 ? `mit Zusagen ${erwartet}, ` : ""}${frei} ${frei === 1 ? "Platz" : "Plätze"} frei`;
 }
 
 export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kaderMin, kaderWunsch, freiePlaetze, entwicklungsHinweis, ziel, darfVerwalten, onAktion }: Props) {
@@ -88,7 +98,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
         </div>
         <div>
           <div className="gz"><span>Gehalt je Saison</span><b className="t">{betragC(teamGehalt)}<small>{betragC(jeSpieltag(teamGehalt), 2)} je Spieltag</small></b></div>
-          <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{freiePlaetze != null ? ` · ${freiePlaetze} Plätze frei` : ""}{entwicklungsHinweis ? ` · ${entwicklungsHinweis}` : ""}</small></b></div>
+          <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{kaderPlatzText(freiePlaetze, kader, undefined)}{entwicklungsHinweis ? ` · ${entwicklungsHinweis}` : ""}</small></b></div>
         </div>
       </div>
     );
@@ -216,6 +226,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
         <div className={`vorst ${platzSperre || !pruefung.passt ? "rot" : pruefung.hinweis ? "" : "ok"}`} data-testid="tm-geld-vorschau" title={platzSperre ?? pruefung.text}>
           <b>{ziel.herkunft === "merkliste" ? `Wunsch ${ziel.name}` : ziel.name}: {platzSperre ? "kein Platz" : !pruefung.passt ? "passt nicht" : pruefung.hinweis ? "erlaubt, über Budget" : "passt"}</b>
           <small className={platzSperre ? undefined : "vorst-kurz"}>{platzSperre ?? pruefung.text}</small>
+          {!platzSperre && pruefung.passt && (ziel.handgeld ?? 0) > 0 ? <small data-testid="tm-geld-handgeld">Dazu kommt rund {de(ziel.handgeld!, 1)} C Handgeld, noch nicht abgezogen.</small> : null}
         </div>
       )}
 
@@ -248,7 +259,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
 
       <div>
         <div className="gz"><span>Gehalt des Teams je Saison</span><b className="t">{betragC(teamGehalt)}<small>{betragC(jeSpieltag(teamGehalt), 2)} je Spieltag</small></b></div>
-        <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{freiePlaetze != null ? ` · ${freiePlaetze} Plätze frei` : ""}{entwicklungsHinweis ? ` · ${entwicklungsHinweis}` : ""}</small></b></div>
+        <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{kaderPlatzText(freiePlaetze, kader, d?.kaderErwartet)}{entwicklungsHinweis ? ` · ${entwicklungsHinweis}` : ""}</small></b></div>
       </div>
     </div>
   );

@@ -179,7 +179,7 @@
       });
       z.mitOrt=!!r.start;
       // <hash-aus> ISO-BUEHNE (61-23): Rundenbeginn (Licht beim Betreten), Rundenergebnis noch offen
-      z.rundeAb=jetzt(); z.rundeErg=null;
+      z.rundeAb=jetzt(); z.rundeErg=null; z.mf=!!r.fallen; z.beute=null;
       // </hash-aus>
       // DAUER-REGEL "neu2" (01.12.): lange Runden und Finale laufen im natuerlichen Tempo (s. takt()).
       z.lang=!!r.lang;
@@ -195,13 +195,19 @@
       // (rund drei Figurenhoehen), der Schlag bekommt Zeit statt eines Zuckens. Keine Zeitlupe: die Zahl der Takte traegt die Dauer.
       const lang=!!z.lang;
       const dauer=(lang?LANG_SCHLAG:0.24)/tempo();
+      // FALLEN (82-08): wer gestossen wird, laeuft erst an den Ort VOR dem Stoss; der Stoss schiebt ihn dann auf die Platte.
+      const vorStoss=new Map();
+      for(const e of tk.ereignisse||[])if(e.typ==="stoss"){
+        if(e.ausgang==="drin")vorStoss.set(e.ziel,{x:e.vx,y:e.vy});
+        else if(e.ausgang==="selbst")vorStoss.set(e.wer,{x:e.ax,y:e.ay});
+      }
       // LAUFWEGE (neue Kampf-Regel): jeder laeuft vom gerade gezeigten Ort zum Ort dieses Taktes, die Schlaege fallen danach.
       // Die Laufzeit waechst mit dem weitesten Weg (gut 420 px/s bei Tempo 1), damit niemand springt.
       if(z.mitOrt){
         let weit=0;
         for(const s of tk.stand||[]){
           const k=z.kaempfer[s.side]; if(!k||k.abwesend||s.x==null)continue;
-          const jetztOrt=position(k,t0,true), ziel=stageOrt(s);
+          const jetztOrt=position(k,t0,true), ziel=stageOrt(vorStoss.get(s.side)||s);
           weit=Math.max(weit,Math.hypot(ziel.x-jetztOrt.x,ziel.y-jetztOrt.y));
           k.von=jetztOrt; k.nach=ziel; k.lauf0=t0; k.ziel=s.ziel;
         }
@@ -210,8 +216,9 @@
         t0+=laufD;
       }
       const ev=(tk.ereignisse||[]).filter(e=>e.wer!=null||e.ziel!=null||e.typ==="ring");
-      const n=Math.max(1,ev.filter(e=>["treffer","schwachstelle","zange","daneben","leer","finisher"].includes(e.typ)).length);
-      let i=0, halteVm=0;
+      const n=Math.max(1,ev.filter(e=>["treffer","schwachstelle","zange","daneben","leer","finisher","stoss"].includes(e.typ)).length);
+      let i=0, halteVm=0, halteMf=0;
+      for(const k of z.kaempfer)if(k)k.schub=null;
       const schlagT=new Map();   // wer in diesem Takt wann zuschlaegt (fuer den Verletzungs-Moment und den Ruf)
       for(const e of tk.ereignisse||[]){
         const k=z.kaempfer;
@@ -227,6 +234,46 @@
             k[e.ziel].treffer=ta+0.08;
             blutMelden(e,ta+0.08,false); // BLUT-EFFEKTE (07.12.)
           }
+        }else if(e.typ==="stoss"){
+          // STOSS (82-08): Angreifer geht ran, Kamera haelt auf das Paar, der Ausgang ist als Schrift und an der Platte zu sehen.
+          const ta=t0+dauer*(i++)/n+halteMf, A=k[e.wer], B=k[e.ziel], nA=A.n.split(" ")[0], nB=B.n.split(" ")[0];
+          halteMf+=1.3/tempo();
+          A.lunge={ziel:e.ziel, t:ta, d:0.55/tempo()};
+          effekt({art:"fokus", a:e.wer, b:e.ziel, t:ta-0.2, dauer:1.5/tempo()});
+          effekt({art:"text", side:e.wer, t:ta, text:"STOSS!", farbe:"#ffd36b", gross:true});
+          if(e.retter!=null)effekt({art:"ruf", side:e.retter, t:ta, lang:true, text:k[e.retter].n.split(" ")[0]+": „Vorsicht, "+nB+"!“", farbe:"#9fe0ff"});
+          const t1=ta+0.3/tempo();
+          if(e.ausgang==="drin"||e.ausgang==="selbst"){
+            const O=e.ausgang==="drin"?B:A, f=MDF.fallen[e.falle];
+            O.schub={von:stageOrt(e.ausgang==="drin"?{x:e.vx,y:e.vy}:{x:e.ax,y:e.ay}), nach:stageOrt(f), t:t1, d:0.35/tempo()};
+            O.treffer=t1+0.3/tempo();
+            effekt({art:"stachel", falle:e.falle, t:t1+0.25/tempo()});
+            effekt({art:"text", side:e.ausgang==="drin"?e.ziel:e.wer, t:t1+0.35/tempo(), gross:true, farbe:"#ff5a52",
+              text:(e.ausgang==="drin"?"IN DIE STACHELN −":"SELBST REINGETRETEN −")+Math.round(e.wucht||0)});
+            // Wer hineinfaellt, stuerzt, zuckt und kaempft sich heraus (61-23); die Kamera geht dabei nah an ihn heran.
+            O.stachelAb=t1+0.28/tempo(); O.stachelD=1.5/tempo();
+            effekt({art:"fokus", a:O.side, b:O.side, nah:true, t:O.stachelAb, dauer:1.2/tempo()});
+            halteMf+=0.7/tempo();
+            blutMelden({typ:"treffer", wer:e.ausgang==="drin"?e.wer:e.ziel, ziel:e.ausgang==="drin"?e.ziel:e.wer, wucht:e.wucht},t1+0.3,false);
+          }else effekt({art:"text", side:e.ziel, t:t1, farbe:"#b6f0a0", gross:true, text:e.ausgang==="rand"?nB+" fängt sich!":e.ausgang==="gewarnt"?"ausgewichen!":nB+" hält dagegen!"});
+        }else if(e.typ==="deckt"){
+          effekt({art:"ruf", side:e.wer, t:t0+dauer*0.3, lang:true, text:k[e.wer].n.split(" ")[0]+" deckt "+k[e.ziel].n.split(" ")[0]+"!", farbe:"#9fe0ff"});
+        }else if(e.typ==="beute-da"){
+          z.beute={x:e.x, y:e.y, t:t0}; effekt({art:"banner", t:t0, text:"Beutekiste in der Grube!"});
+        }else if(e.typ==="beute-weg"){ z.beute=null; }
+        else if(e.typ==="beute-lauf"){ effekt({art:"text", side:e.wer, t:t0, text:"will die Kiste", farbe:"#ffd36b"}); }
+        else if(e.typ==="zerren"){
+          const ta=t0+dauer*0.5+halteMf; halteMf+=1.2/tempo();
+          // Beide gehen AN die Kiste und ziehen (61-23); der Griff des Siegers beendet das Gezerre.
+          if(z.beute)z.beute.zerr={a:e.wer, b:e.ziel, t:ta, bis:ta+1.2/tempo()};
+          effekt({art:"fokus", a:e.wer, b:e.ziel, t:ta-0.2, dauer:1.5/tempo()});
+          effekt({art:"text", side:e.ziel, t:ta, text:"Gezerre um die Kiste!", farbe:"#ffd36b", gross:true});
+        }else if(e.typ==="beute-greift"){
+          const ta=t0+dauer+halteMf;
+          if(z.beute){ z.beute.greift={wer:e.wer, t:ta, d:1.5/tempo()}; if(z.beute.zerr)z.beute.zerr.bis=ta; }
+          effekt({art:"fokus", a:e.wer, b:e.wer, t:ta-0.1, dauer:1.3/tempo()});
+          effekt({art:"text", side:e.wer, t:ta, gross:true, farbe:"#ffd36b", text:"BEUTE!"+(e.heil?" +"+e.heil:"")});
+          halteMf+=1.5/tempo();
         }else if(e.typ==="verletzung"){
           // VERLETZUNG ALS MOMENT (23.12.): die Figur geht zu Boden, Schild an der Figur, Kamera haelt kurz drauf (61-23); die Schau wartet so lange.
           const kv=k[e.wer], ta=e.von!=null&&schlagT.has(e.von)?schlagT.get(e.von):t0+dauer*0.5;
@@ -256,7 +303,7 @@
         }
       }
       anstossen();
-      return (t0-jetzt())+dauer+halteVm;
+      return (t0-jetzt())+dauer+halteVm+halteMf;
     }
     function rundenEnde(r){
       if(!z||!z.kaempfer)return;
@@ -326,6 +373,8 @@
     // Protokoll-Ort (Kreis um 0/0, s. KZW_KONSTANTE["mini-dm"].ring) -> Buehnenpunkt: die Ellipse der Buehne.
     function stageOrt(o){ return {x:BMID+o.x*1.9, y:MITTE.y-5+o.y*0.75}; }
     function grundOrt(k,now){
+      const S=k.schub;
+      if(S&&now>=S.t){ const p=Math.max(0,Math.min(1,(now-S.t)/S.d)), q=p*p; return {x:S.von.x+(S.nach.x-S.von.x)*q, y:S.von.y+(S.nach.y-S.von.y)*q, laeuft:false}; }
       if(!z.mitOrt){ const e=ECK[k.side]; return {x:e.x,y:e.y}; }
       const p=k.laufD>0?Math.max(0,Math.min(1,(now-k.lauf0)/k.laufD)):1, q=p*p*(3-2*p);
       return {x:k.von.x+(k.nach.x-k.von.x)*q, y:k.von.y+(k.nach.y-k.von.y)*q, laeuft:p<1&&Math.hypot(k.nach.x-k.von.x,k.nach.y-k.von.y)>2};

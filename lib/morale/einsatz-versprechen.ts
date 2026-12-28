@@ -9,7 +9,8 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege } from "@/lib/ereignisse/buch";
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
-import { rollenInfo, rollenNameFuer, sollEinsaetze } from "@/lib/market/kaderrolle";
+import { rollenIndex, rollenInfo, rollenNameFuer } from "@/lib/market/kaderrolle";
+import { rollenSoll, ruhtGerade } from "@/lib/morale/wort-zaehlt";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { rollenZusageWirkt } from "@/lib/resolve/vertrags-punkte";
 import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
@@ -101,7 +102,10 @@ export function einsatzVersprechenFuer(gameState: GameState, teamId: string): Ma
       const zusage = eintrag.rollenVersprechen;
       // Ein Rollen-Versprechen aus der Ansprache steht schon oben als Zusage mit Frist (M8): nicht doppelt zeigen.
       if (!zusage || ereignisEintraege(gameState).some((e) => e.teamId === teamId && e.zusage?.art === "rolle" && e.zusage.status === "offen" && e.zusage.spielerId === eintrag.playerId)) continue;
-      const ziel = sollEinsaetze(zusage.quote, spieltage);
+      // WORT_ZAEHLT: kleine Vertragsrollen bekommen keine Marke (sonst truege sie jeder), Verletzte und Gesperrte auch nicht.
+      if (zusage.vertrag && rollenIndex(zusage.rolle) > rollenIndex("stamm")) continue;
+      if (ruhtGerade(gameState, teamId, eintrag.playerId)) continue;
+      const ziel = rollenSoll(gameState, zusage, spieltage);
       const geschafft = buildPlayerSeasonPerformance(gameState, eintrag.playerId)?.appearances ?? 0;
       if (geschafft >= ziel || gewertet >= spieltage) continue;
       const geschlecht = gameState.players.find((p) => p.id === eintrag.playerId)?.gender;
@@ -113,7 +117,7 @@ export function einsatzVersprechenFuer(gameState: GameState, teamId: string): Ma
         ziel,
         bisSpieltag: spieltage,
         erreichbar: geschafft + (spieltage - gewertet) >= ziel,
-        herkunft: `beim Wechsel als ${rollenNameFuer(rollenInfo(zusage.rolle).name, geschlecht)} zugesagt`,
+        herkunft: `${zusage.vertrag ? "laut Vertrag" : "beim Wechsel als"} ${rollenNameFuer(rollenInfo(zusage.rolle).name, geschlecht)}${zusage.vertrag ? "" : " zugesagt"}`,
       });
     }
   }

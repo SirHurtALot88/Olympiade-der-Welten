@@ -140,6 +140,20 @@ function Fortschritt({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; 
   }
   if (z.art === "zaehler" && z.zaehler) {
     const { ist, soll } = z.zaehler;
+    if (soll > 10) {
+      return (
+        <>
+          <div className="ov-lauf">
+            <i style={{ width: `${Math.min(100, (ist / soll) * 100)}%` }} />
+          </div>
+          <div className="ov-skala">
+            <span>{ist} geschafft</span>
+            <span>{soll} nötig</span>
+          </div>
+          <p className="ov-rest">{ist >= soll ? "Geschafft" : `Noch ${soll - ist}`}</p>
+        </>
+      );
+    }
     return (
       <>
         <div className="ov-pips">
@@ -255,7 +269,8 @@ function Stand({ z }: { z: OfficeZiel }) {
   }
   return (
     <>
-      <b className="bc-t">{z.ist}</b>
+      {/* Lange Wörter („eingefroren“) klein, sonst laufen sie in die Vertrauen-Spalte. */}
+      <b className={z.ist.length > 7 ? "bc-t ov-stand__wort" : "bc-t"}>{z.ist}</b>
       <small>Soll {z.soll}</small>
     </>
   );
@@ -283,7 +298,7 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
     ) : (
       klar.text
     );
-  const lage = z.anzeigeStatus === "failed" ? "is-schlecht" : z.anzeigeStatus === "at_risk" || z.unterschriftFehlt ? "is-warn" : "is-gut";
+  const lage = z.anzeigeStatus === "failed" || z.lageSchlecht ? "is-schlecht" : z.anzeigeStatus === "at_risk" || z.unterschriftFehlt ? "is-warn" : "is-gut";
   const hinweis = [z.detail, z.hinweis ? `Hinweis des Vorstands: ${z.hinweis}` : null, z.kursGrund].filter(Boolean).join(" ");
   return (
     <article className={`ov-zeile ${lage}`} data-testid={`office-ziel-${z.id}`}>
@@ -296,12 +311,12 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
         <div>
           <div className="ov-marken">
             <span>
-              {BEREICH_TEXT[z.bereich]} · {z.laufzeitText}
+              {z.bereichText ?? BEREICH_TEXT[z.bereich]} · {z.laufzeitText}
             </span>
             {z.freiwillig ? <i className="is-zu">Freiwillig</i> : null}
             {z.neu ? <i className="is-neu">Neu</i> : null}
             <i className={lage} title={z.kursGrund}>
-              {z.unterschriftFehlt ? "Offen" : LAGE_TEXT[z.anzeigeStatus]}
+              {z.unterschriftFehlt ? "Offen" : (z.lageText ?? LAGE_TEXT[z.anzeigeStatus])}
             </i>
           </div>
           <h3>{titel}</h3>
@@ -310,6 +325,7 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
               {text}
             </p>
           ) : null}
+          {z.tipp ? <p className="ov-tipp" title={z.tipp}>Das kannst du tun: {z.tipp}</p> : null}
         </div>
       </div>
       <div className="ov-fehlt">

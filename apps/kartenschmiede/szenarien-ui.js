@@ -101,7 +101,19 @@
     const { druck = false, geheim = true, boden = "#1f2a1c" } = opt;
     const B = karte.b, T = karte.t;
     const papier = druck ? "#f4efe4" : boden, linie = druck ? "#00000022" : "#ffffff14", tinte = druck ? "#1b1509" : "#ece4d3";
-    const teile = [`<rect x="0" y="0" width="${B}" height="${T}" fill="${papier}"/>`];
+    const k = druck ? "kd" : "ks";
+    // Boden mit Tiefe (Verlauf, Körnung, Vignette) und Muster fürs Gelände: reines SVG, keine Bilddateien, bleibt schnell
+    const defs = `<defs>
+      <radialGradient id="${k}-boden" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="${druck ? "#f8f4ea" : "#ffffff"}" stop-opacity="${druck ? 1 : .07}"/><stop offset="1" stop-color="${druck ? "#e9e2d1" : "#000000"}" stop-opacity="${druck ? 1 : .28}"/></radialGradient>
+      <pattern id="${k}-koernung" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx=".6" cy=".7" r=".09" fill="${druck ? "#00000014" : "#ffffff10"}"/><circle cx="2.1" cy="1.9" r=".07" fill="${druck ? "#0000000c" : "#00000030"}"/></pattern>
+      <pattern id="${k}-welle" width="1.6" height="1.1" patternUnits="userSpaceOnUse"><path d="M0 .6 Q.4 .1 .8 .6 T1.6 .6" fill="none" stroke="#ffffff" stroke-opacity=".38" stroke-width=".1"/></pattern>
+      <pattern id="${k}-laub" width="1.5" height="1.5" patternUnits="userSpaceOnUse"><circle cx=".4" cy=".4" r=".42" fill="#00000030"/><circle cx="1.1" cy="1.05" r=".38" fill="#ffffff14"/></pattern>
+      <pattern id="${k}-stein" width="1.8" height="1.4" patternUnits="userSpaceOnUse"><path d="M0 .7H1.8M.9 0V.7M.45 .7V1.4M1.35 .7V1.4" stroke="#00000033" stroke-width=".07" fill="none"/></pattern>
+      <pattern id="${k}-brei" width="1.3" height="1.3" patternUnits="userSpaceOnUse"><circle cx=".3" cy=".35" r=".16" fill="#00000038"/><circle cx=".95" cy=".9" r=".12" fill="#ffffff22"/></pattern>
+      <filter id="${k}-schatten" x="-10%" y="-10%" width="125%" height="125%"><feDropShadow dx=".12" dy=".2" stdDeviation=".18" flood-color="#000" flood-opacity="${druck ? .3 : .55}"/></filter>
+    </defs>`;
+    const MUSTER = { wasser: "welle", wald: "laub", sporen: "laub", sporenwolke: "brei", sumpf: "brei", ruine: "stein", mauer: "stein", haus: "stein", grab: "stein", fels: "stein", gruft: "brei", lava: "welle", pilze: "laub" };
+    const teile = [defs, `<rect x="0" y="0" width="${B}" height="${T}" fill="${papier}"/>`, `<rect x="0" y="0" width="${B}" height="${T}" fill="url(#${k}-boden)"/>`, `<rect x="0" y="0" width="${B}" height="${T}" fill="url(#${k}-koernung)"/>`];
     for (let i = 6; i < B; i += 6) teile.push(`<line x1="${i}" y1="0" x2="${i}" y2="${T}" stroke="${linie}" stroke-width=".08"/>`);
     for (let i = 6; i < T; i += 6) teile.push(`<line x1="0" y1="${i}" x2="${B}" y2="${i}" stroke="${linie}" stroke-width=".08"/>`);
     const a = karte.aufstellung;
@@ -113,10 +125,11 @@
       if (g.geheim && !geheim) continue;
       const art = S.GELAENDE[g.art], schluessel = g.label || art.name;
       if (!legende.has(schluessel)) legende.set(schluessel, { n: legende.size + 1, art: g.art, name: schluessel });
-      const n = legende.get(schluessel).n, f = art.farbe;
-      teile.push(art.form === "rund"
-        ? `<ellipse cx="${g.x + g.w / 2}" cy="${g.y + g.h / 2}" rx="${g.w / 2}" ry="${g.h / 2}" fill="${f}88" stroke="${f}" stroke-width=".18"/>`
-        : `<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="${art.form === "lang" ? .5 : .3}" fill="${f}88" stroke="${f}" stroke-width=".18"/>`);
+      const n = legende.get(schluessel).n, f = art.farbe, mu = MUSTER[g.art];
+      const form = (fuell, strich) => art.form === "rund"
+        ? `<ellipse cx="${g.x + g.w / 2}" cy="${g.y + g.h / 2}" rx="${g.w / 2}" ry="${g.h / 2}" fill="${fuell}" ${strich}/>`
+        : `<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="${art.form === "lang" ? .5 : .3}" fill="${fuell}" ${strich}/>`;
+      teile.push(`<g filter="url(#${k}-schatten)">${form(`${f}99`, `stroke="${f}" stroke-width=".2"`)}${mu ? form(`url(#${k}-${mu})`, `stroke="none" pointer-events="none"`) : ""}${form("none", `stroke="#ffffff" stroke-opacity="${druck ? 0 : .16}" stroke-width=".08" transform="translate(.06 .06)"`)}</g>`);
       if (opt.symbole !== false) teile.push(symbolTeile(g, art.form, druck ? "#1b1509" : "#0f1210"));
       // namen: Gelände beschriften statt nummerieren (Reiter „Spielen“, dort verwechselt man Nummern mit Suchmarkern)
       if (opt.namen) {

@@ -11,7 +11,8 @@ export type KontinentId = "AUR" | "SOL" | "BRU" | "VES";
 /** Ein Vertrag im Ausland: `p` Spieler-Kennung, `g` Jahresgehalt (C), `e` die LETZTE Saison des Vertrags (Saisonnummer, einschliesslich). */
 /** `f`: bei einem Wechsel zugesagtes Gehalt (Stempel `auslandMarkt`), bleibt bis Vertragsende unverändert. */
 /** `fest`: bei uns gekauft; der Klub verkauft, ersetzt oder entlaesst ihn bis zum Jahresabschluss nicht (Chris 26.12.: kein „kaufen und direkt entlassen“). */
-export type SchattenVertrag = { p: string; g: number; e: number; f?: 1; fest?: 1 };
+/** `lh`: von uns hierher verliehen (`lib/leihe/leihe-ausland.ts`): der Kadereintrag waehrend der Leihe; so lange gibt der Klub ihn nicht weiter. */
+export type SchattenVertrag = { p: string; g: number; e: number; f?: 1; fest?: 1; lh?: import("@/lib/data/olyDataTypes").RosterEntry };
 
 export type SchattenTeam = {
   /** Kennung wie in `data/source/schatten-teams.json` ("AUR-1-01"). */
@@ -24,6 +25,8 @@ export type SchattenTeam = {
   spieler: SchattenVertrag[];
   /** GM des Klubs (Stempel `auslandsGm`, `lib/schatten/auslands-gm.ts`); fehlt = ohne GM. */
   gm?: string;
+  /** GELD_LUECKEN: Handgeld und Abfindungen seit dem letzten Saisonwechsel (Geld, das niemand bekam); beim Wechsel fliesst es ins Ausland zurueck. */
+  ohneGegenueber?: number;
   /** Nach einer Entlassung: ab welcher Saison der heutige GM da ist und wer vorher da war. */
   gmSeit?: number;
   gmVorher?: string;
@@ -196,6 +199,12 @@ export type AuslandsAngebotRecord = {
   bedarfKern?: "pow" | "spe" | "men" | "soc";
   /** Stempel `auslandMarkt`: Angebot aus dem Fenster zum Saisonwechsel (eigene Zählung je Fenster). */
   fenster?: "wechsel";
+  /** Beim Nachlegen: was der umworbene Spieler sagt und die Moral, die daraus gebucht wurde. */
+  reaktion?: { punkte: number; satz: string };
+  /** Gegenforderung des Verkaeufers (einmal je Angebot); `betrag` ist danach die Zusage bzw. das letzte Wort des Klubs. */
+  gefordert?: number;
+  /** Aus welchem Schritt der Marktwoche (`lib/ai/ki-markt-runde.ts`) das Angebot kommt. */
+  marktRunde?: string;
   gehaltJetzt: number;
   /** Letzte Saison des angebotenen Vertrags (Saisonnummer). */
   vertragsEnde: number;

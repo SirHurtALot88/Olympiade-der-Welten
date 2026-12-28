@@ -23,7 +23,7 @@ import { WERBESATZ_NAMEN } from "@/lib/marketing/marketing-modell";
 import { marketingAktiv, werbeklauselAktiv, werbeKurveFuer } from "@/lib/marketing/marketing-regel";
 import { marketingBotschafterKandidaten, marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { kiKlauselFuerTeam } from "@/lib/marketing/werbesatz";
-import { gespeicherterKapitaen, kapitaensVorschlag } from "@/lib/morale/kapitaens-binde";
+import { gespeicherterKapitaen, KAPITAEN_AUTO_QUELLE, kapitaensVorschlag } from "@/lib/morale/kapitaens-binde";
 import { KAPITAENS_ROLLEN_NAME } from "@/lib/morale/kapitaens-profil-rechner";
 
 export type SaisonstartWahl = "dauerkarten" | "werbesatz" | "kapitaen" | "botschafter" | "training" | "praemien";
@@ -77,9 +77,15 @@ export function menschIstDran(gameState: GameState, teamId: string | null | unde
 const hatImKader = (gameState: GameState, teamId: string, playerId: string | null | undefined) =>
   Boolean(playerId) && gameState.rosters.some((r) => r.teamId === teamId && r.playerId === playerId);
 
-export function saisonstartStand(gameState: GameState, teamId: string | null | undefined, art: SaisonstartWahl): SaisonstartStand {
+export function saisonstartStand(
+  gameState: GameState,
+  teamId: string | null | undefined,
+  art: SaisonstartWahl,
+  optionen: { kaderSteht?: boolean } = {},
+): SaisonstartStand {
   if (!menschIstDran(gameState, teamId, BEREICH[art])) return "entfaellt";
-  if (SAISONSTART_WAHLEN.mannschaft.includes(art)) {
+  // `kaderSteht`: die Preseason-Woche „Der Kader steht“ fragt nach dem Markt, auch ohne „Transfers finalisieren“.
+  if (!optionen.kaderSteht && SAISONSTART_WAHLEN.mannschaft.includes(art)) {
     // Erst wenn der Kader steht: sonst waehlt man jemanden, der gleich verkauft wird.
     if (!activeTeamTransfersFinalized(gameState, teamId) || !gameState.rosters.some((r) => r.teamId === teamId)) return "entfaellt";
   }
@@ -94,8 +100,12 @@ export function saisonstartStand(gameState: GameState, teamId: string | null | u
     case "werbesatz":
       if (!marketingAktiv(gameState) || !werbeKurveFuer(gameState)) return "entfaellt";
       return stand(gameState.seasonState.marketingSatz?.[teamId] !== undefined);
-    case "kapitaen":
-      return stand(hatImKader(gameState, teamId, gespeicherterKapitaen(gameState, teamId)?.playerId));
+    case "kapitaen": {
+      const binde = gespeicherterKapitaen(gameState, teamId);
+      // In der Preseason-Woche zählt nur eine eigene Wahl; der automatisch eingetragene Vorschlag ist noch keine.
+      if (optionen.kaderSteht && binde?.source === KAPITAEN_AUTO_QUELLE) return "offen";
+      return stand(hatImKader(gameState, teamId, binde?.playerId));
+    }
     case "botschafter":
       if (!werbeklauselAktiv(gameState) || besteSechs(gameState, teamId).length === 0) return "entfaellt";
       return stand(Boolean(gewaehltesAushaengeschild(gameState, teamId)?.gesperrt));

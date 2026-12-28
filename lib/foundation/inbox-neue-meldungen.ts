@@ -42,12 +42,16 @@ import { AUSLANDS_ANGEBOT_QUELLE, auslandsAngebotHoverDaten, auslandsAngebotText
 import { buildKiDraftClaudeDeckelMeldung } from "@/lib/foundation/inbox-ki-draft-claude";
 import { buildAufstiegPlayoffMeldung } from "@/lib/foundation/inbox-aufstieg-playoff";
 import { buildAngebotMeldungen } from "@/lib/foundation/inbox-angebote";
+import { buildKlubGespraechMeldungen } from "@/lib/foundation/inbox-klubgespraech";
+import { buildLeiheMeldungen } from "@/lib/foundation/inbox-leihe";
 import { buildSelbstAngebotMeldungen } from "@/lib/foundation/inbox-selbstangebote";
 import { buildVorvertragMeldungen } from "@/lib/foundation/inbox-vorvertraege";
 import { buildKaderLageMeldungen } from "@/lib/foundation/inbox-kader-lage";
 import { buildAbschlussMeldungen } from "@/lib/foundation/inbox-abschluss";
 import { scoutAuftraegeAktivFuer, scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 import { scoutGeruchtText } from "@/lib/scouting/scout-geruechte-text";
+import { zinsProzent } from "@/lib/finance/zinsen";
+import { zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
 
 type NeueMeldungenInput = {
   saveId: string;
@@ -353,6 +357,8 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
         angebotStatus: angebot.status,
         ...daten,
         kaderWarnung: warnung,
+        // GEGENFORDERUNG (einmal je Angebot): das Postfach schlaegt 15 % mehr vor; danach steht hier, was verlangt wurde.
+        ...(angebot.gefordert != null ? { gefordert: angebot.gefordert } : { gegenVorschlag: Math.round(angebot.betrag * 1.15 * 2) / 2 }),
         kontinent: angebot.kontinentName,
         vertragsEnde: angebot.vertragsEnde,
       },
@@ -392,6 +398,7 @@ export function buildKasseMinusMeldung(input: NeueMeldungenInput): GameInboxItem
   if (!abgangsRegelnAktivFuer(gameState)) return [];
   const kasse = gameState.teams.find((eintrag) => eintrag.teamId === team.teamId)?.cash ?? 0;
   if (kasse >= -0.01) return [];
+  const dispo = zinsSaetzeFuer(gameState)?.dispo ?? null;
   const kontrolle = getTeamControlSettings(gameState, team.teamId);
   if (kontrolle && isBereichDelegiert(kontrolle, "transfers")) return [];
   return [
@@ -401,7 +408,7 @@ export function buildKasseMinusMeldung(input: NeueMeldungenInput): GameInboxItem
       category: "finance",
       severity: "warning",
       title: "Deine Kasse ist im Minus",
-      description: `Dir fehlen ${(-kasse).toFixed(1).replace(".", ",")} C. Du bekommst keinen Kredit von selbst: nimm unter Kredite einen auf oder verkaufe einen Spieler.`,
+      description: `Dir fehlen ${(-kasse).toFixed(1).replace(".", ",")} C. Du bekommst keinen Kredit von selbst: nimm unter Kredite einen auf oder verkaufe einen Spieler.${dispo != null ? ` Solange die Kasse im Minus ist, kostet das Strafzinsen (${zinsProzent(dispo)} je Saison, je Spieltag gebucht).` : ""}`,
       ctaLabel: "Kredit aufnehmen",
       targetView: "credits",
       targetParams: { team: team.teamId },
@@ -485,6 +492,8 @@ export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInbox
     ...buildAuslandsAngebotMeldungen(input),
     ...buildZusageGeplatztMeldungen(input),
     ...buildAngebotMeldungen(input),
+    ...buildKlubGespraechMeldungen(input),
+    ...buildLeiheMeldungen(input),
     ...buildSelbstAngebotMeldungen(input),
     ...buildVorvertragMeldungen(input),
     ...buildKaderLageMeldungen(input),

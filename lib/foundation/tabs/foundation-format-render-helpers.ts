@@ -453,7 +453,7 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   market_bracket_factor_preview_pending: "Marktklasse ist nur grob eingeschätzt.",
   market_value_missing: "Marktwert fehlt.",
   mercenary_negative_fit_morale_risk: "Söldner-Mentalität: schwacher Fit drückt die Moral.",
-  morale_exit_risk: "Moral im Keller — Abgangsrisiko.",
+  morale_exit_risk: "Denkt an Abschied.",
   morale_former_team_hostile: "Ehemaliges Team ist feindselig — Moral-Risiko.",
   morale_former_team_loyal_return: "Rückkehr zum Ex-Team — Loyalität stützt die Moral.",
   morale_limits_contract_length: "Niedrige Moral begrenzt die Vertragslänge.",

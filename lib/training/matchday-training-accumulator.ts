@@ -1,4 +1,5 @@
 import type { GameState, Player, PlayerGeneratorAttributeName, TrainingsSpieltagEintrag } from "@/lib/data/olyDataTypes";
+import { reconcilePlayerPotentialRecordsForGameState } from "@/lib/scouting/player-potential-ceiling-service";
 import { wachstumsQuelleFuer } from "@/lib/resolve/wachstums-bremse";
 import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
 import { leistungFormelFuerTag } from "@/lib/training/wachstums-formel-tag";
@@ -558,5 +559,14 @@ export function withRefreshedDisciplineRatings(gameState: GameState): GameState 
       }),
     };
   });
-  return geaendert ? { ...gameState, players } : gameState;
+  return geaendert ? mitAktuellerPotenzialObergrenze({ ...gameState, players }) : gameState;
+}
+
+/**
+ * Die verdeckte Potenzial-Obergrenze zieht mit den neuen Werten SOFORT nach (28.12.), mit derselben Funktion wie das Laden. Vorher hob erst
+ * ein Neuladen sie an, und das Training danach rechnete je nach Neustart mit einer anderen Grenze.
+ */
+export function mitAktuellerPotenzialObergrenze(gameState: GameState): GameState {
+  if (!gameState.playerPotential?.length) return gameState;
+  return { ...gameState, playerPotential: reconcilePlayerPotentialRecordsForGameState({ gameState }) };
 }

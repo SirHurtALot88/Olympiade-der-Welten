@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claudePatch, exportSpiel, neuerToken, tokenGleich } from "./zugang";
+import { abendEintrag, abendeAnwenden, chatWissenAnwenden, chatWissenEintrag, claudePatch, exportSpiel, neuerToken, tokenGleich } from "./zugang";
 
 describe("Game-Ranking: Claude-Link", () => {
   it("lässt über den Link nur Claude-Felder durch", () => {
@@ -51,5 +51,44 @@ describe("Game-Ranking: Claude-Link", () => {
     });
     expect(e).toMatchObject({ id: "coe", name: "CoE", chris: { f: 20 }, finished: 5, hatVorschlag: true, archiv: false, scoutWunsch: false });
     expect(e.steam).toEqual({ appid: 1, positiv: 9, negativ: 1, stand: null });
+  });
+});
+
+describe("Game-Ranking: Chat-Wissen", () => {
+  const e = { id: "Control Resonant", art: "spiel", wer: "chris", urteil: "stoert", text: "Kampf wird erst spät gut.", tags: ["Einstieg zäh"], name: "Control Resonant" };
+
+  it("normalisiert Einträge und verwirft unvollständige", () => {
+    expect(chatWissenEintrag(e)).toMatchObject({ id: "control-resonant", art: "spiel", wer: "chris", urteil: "stoert" });
+    expect(chatWissenEintrag({ ...e, wer: "franky" })).toBeNull();
+    expect(chatWissenEintrag({ ...e, text: " " })).toBeNull();
+    expect(chatWissenEintrag("x")).toBeNull();
+  });
+
+  it("legt an, ersetzt gleiche ids und entfernt", () => {
+    const a = chatWissenAnwenden(null, { upsert: [e] });
+    expect(a?.eintraege).toHaveLength(1);
+    const b = chatWissenAnwenden(a, { upsert: [{ ...e, text: "neu" }, { ...e, id: "x2", art: "geschmack", wer: "ramona", urteil: "mag", text: "t" }] });
+    expect(b?.eintraege.map((x) => x.text)).toEqual(["neu", "t"]);
+    expect(chatWissenAnwenden(b, { entfernen: ["x2"] })?.eintraege).toHaveLength(1);
+    expect(chatWissenAnwenden(b, { entfernen: ["gibt-es-nicht"] })).toBeNull();
+    expect(chatWissenAnwenden(b, {})).toBeNull();
+  });
+
+  it("begrenzt den Bestand", () => {
+    const viele = Array.from({ length: 501 }, (_, i) => ({ ...e, id: `e${i}` }));
+    expect(chatWissenAnwenden(null, { upsert: viele })).toBeNull();
+  });
+});
+
+describe("Spieleabende", () => {
+  it("prüft Einträge und setzt Standardwerte", () => {
+    expect(abendEintrag({ id: "Toxic 1", spiel: "Toxic Commando" })).toMatchObject({ id: "toxic-1", fuer: "ramona", status: "geplant", urteil: "offen", vorbereitung: [] });
+    expect(abendEintrag({ id: "x" })).toBeNull();
+    const e = abendEintrag({ id: "a", spiel: "S", fuer: "franky", status: "gespielt", urteil: "top", datum: "2026-12-25", dauerMin: 30, vorbereitung: [{ text: "Figur wählen", erledigt: true }, { text: "" }] });
+    expect(e).toMatchObject({ fuer: "franky", urteil: "top", datum: "2026-12-25", dauerMin: 30, vorbereitung: [{ text: "Figur wählen", erledigt: true }] });
+  });
+  it("wendet upsert und entfernen an", () => {
+    expect(abendeAnwenden({ upsert: [{ id: "a", spiel: "S" }, { nope: 1 }], entfernen: ["b", 5] })).toMatchObject({ upsert: [{ id: "a" }], entfernen: ["b"] });
+    expect(abendeAnwenden({})).toBeNull();
   });
 });

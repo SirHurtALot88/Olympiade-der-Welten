@@ -26,6 +26,7 @@
 // des Restgehalts, und nur wenn die Kasse reicht. Einen Erloes bringt allein der Verkauf an einen Klub (Angebot). Die PREISRECHNUNG der alten Regel wird von dort uebernommen (`buildTransfermarktSaleFactorBreakdown`),
 // damit Angebot und regulaerer Verkauf nicht auseinanderlaufen.
 
+import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { GameState, Player, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
@@ -151,6 +152,7 @@ export function buildContractDissolutionOffers(input: OfferInput): ContractDisso
 
   for (const rosterEntry of input.gameState.rosters) {
     if (rosterEntry.teamId !== input.teamId) continue;
+    if (rosterEntry.leihe) continue; // LEIHE (KM6): einen geliehenen Vertrag loest der Ausleiher nicht auf.
     // TRANSFER_GELD_SOFORT: wer schon bezahlt ist, wird nicht mehr aufgeloest, er gehoert dem Kaeufer.
     if (spielerSchonBezahlt(input.gameState, rosterEntry.playerId)) continue;
     const player = playersById.get(rosterEntry.playerId);
@@ -445,7 +447,7 @@ export function acceptContractDissolution(input: DecisionInput): GameState {
     happenedAt: input.decidedAt,
   };
   const history = gameState.transferHistory ?? [];
-  const transferHistory = history.some((entry) => entry.id === buchung.id) ? history : [buchung, ...history];
+  const transferHistory = history.some((entry) => entry.id === buchung.id) ? history : [mitAbgangsGrund(gameState, buchung), ...history];
 
   const nachher: GameState = {
     ...gameState,

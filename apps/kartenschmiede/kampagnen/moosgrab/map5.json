@@ -3379,5 +3379,84 @@
    "weitergeben": true,
    "weitergebenInfo": "Wer es nimmt, trägt es ab jetzt."
   }
- ]
+ ],
+ "rueckblick": {
+  "saetze": [
+   {
+    "text": "Ihr standet vor dem Herz von Moosgrab."
+   },
+   {
+    "wenn": {
+     "flag": "sofort_angriff"
+    },
+    "text": "Ihr habt angegriffen, ohne hinzusehen."
+   },
+   {
+    "wenn": {
+     "flag": "marke_gezeigt"
+    },
+    "text": "Ihr habt dem Fremden die Erkennungsmarke gezeigt, und er vertraute euch."
+   },
+   {
+    "wenn": {
+     "flag": "protokoll_gelesen"
+    },
+    "text": "Ihr habt das Protokoll gelesen."
+   },
+   {
+    "wenn": {
+     "flag": "rufer_gefallen"
+    },
+    "text": "Der Anführer der Rüstungen ist gefallen."
+   },
+   {
+    "wenn": {
+     "flag": "glutleib_tot"
+    },
+    "text": "Das Wesen aus der Glut ist gefallen."
+   },
+   {
+    "wenn": {
+     "flag": "glut_ueberladen"
+    },
+    "text": "Ihr habt die Glut überladen, und die Flucht begann."
+   },
+   {
+    "wenn": {
+     "flag": "glut_gebrochen"
+    },
+    "text": "Die Glut ist gebrochen."
+   },
+   {
+    "wenn": {
+     "flag": "umgekehrt"
+    },
+    "text": "Ihr seid vor dem Herz umgekehrt."
+   },
+   {
+    "wenn": {
+     "flag": "herz_steht"
+    },
+    "text": "Alle Helden sind ausgeschaltet worden oder geflohen, bevor die Glut überladen war."
+   },
+   {
+    "wenn": {
+     "flag": "ueberlebender_opfert"
+    },
+    "text": "Der Fremde ist unten geblieben und hat die Glut gehalten."
+   },
+   {
+    "wenn": {
+     "flag": "ueberlebender_tot"
+    },
+    "text": "Der Fremde ist im Kampf gefallen."
+   },
+   {
+    "wenn": {
+     "flag": "held_zurueck"
+    },
+    "text": "{held_zurueck} ist unten geblieben."
+   }
+  ]
+ }
 }
