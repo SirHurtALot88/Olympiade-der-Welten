@@ -143,7 +143,7 @@ Läuft mit `dirtySport`, nicht in Battle of the Disciplines; ohne Umschlag bitgl
 - **Freiwürfe** warten, solange nach dem Pfiff gerangelt wird (höchstens 18 s). Die Spieluhr steht ohnehin.
 - **Schiri:** Gelb = technisches Foul (ein Freiwurf, Ball bleibt), Rot = unsportliches Foul (zwei Freiwürfe, Ball an den Gefoulten), beim nächsten ruhigen Ball. Körbe bleiben.
 - **Impact:** das erwartbar Verhinderte kommt in den Wert des Störers bzw. Retters (`feldspielWertBasketball`), nie auf den Spielstand.
-- **Bild:** beide frei und zugewandt, Unbeteiligte blass, Kamera hält drauf. Fällt bei Duell oder Streit im eigenen Team ein Korb, schneidet die Kamera gut eine Sekunde hin (Band „KORB während …“); bei Foul und Gerangel kommt nur das Band.
+- **Bild:** Kamera nah an den beiden, im Bild auf Schlagweite (nur Anzeige, gerechnet bis 2 m), Treffer mit Funke, Verlierer geht zu Boden, Unbeteiligte blass. Fällt währenddessen ein Korb, kommt nur ein Band; kein Kameraschnitt.
 - **Häufigkeit** (`BB_DS`, 40 Spiele, Messfamilie, 6 gegen 6): je Spiel rund 2,5 Fouls mit Antwort, 2,5 Rettungen, 0,8 Rangeleien, 0,5 Duelle, 0,7 Ermahnungen, Frust-Anschreien rund jedes vierte Spiel. `frustFaktor` 2,2, weil Basketball weniger Frust-Anlässe hat als Hockey.
 - Sonden `__arena.basketballDirtySport(an, werte)` und `basketballDirtySportStand()`.
 
