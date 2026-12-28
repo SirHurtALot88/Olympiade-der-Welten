@@ -1069,10 +1069,60 @@ jobs:
             exit 1
           fi
 
+  # DER TEMPO-WAECHTER (Chris, 28.12.; docs/regeln/tempo-waechter.md): spielt an festen Spielstaenden einen Spieltag und den
+  # Saisonwechsel nach, main und PR abwechselnd auf DIESER Maschine. Ohne Build und ohne Browser, rund 10 Minuten. Nur in der
+  # vollen CI der Sammelpakete (Label `volle-ci`), nicht in jedem kleinen PR.
+  tempo-waechter:
+    needs: weiche
+    if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'volle-ci') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Zwei Teile nebeneinander, damit die Wartezeit bei rund 10 Minuten bleibt.
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [spieltag, saisonwechsel]
+    name: tempo-waechter (${{ matrix.teil }})
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
+      - name: Vergleichsstand (main) holen
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: tempo-basis
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.webp
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.mp4
+      - uses: ./.github/actions/npm-install
+      - name: Tempo-Waechter
+        run: |
+          mv tempo-basis "$RUNNER_TEMP/tempo-basis"
+          node scripts/tempo/waechter/waechter.mjs --teil "${{ matrix.teil }}" --basis "$RUNNER_TEMP/tempo-basis" --bericht "$RUNNER_TEMP/tempo-bericht.md" && rc=0 || rc=$?
+          cat "$RUNNER_TEMP/tempo-bericht.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          exit "$rc"
+
   # MERKZEICHEN "VOLL GEPRUEFT" (22.12.): laeuft nur, wenn auf einem PR wirklich ALLES gefahren wurde und nichts rot ist.
   # `scripts/ci-schon-geprueft.sh` sucht auf main nach genau diesem Namen.
   volle-pruefung-bestanden:
-    needs: [weiche, lec, oly-lint, kartenschmiede, pflicht-tests, build, seiten-waechter, browser-smokes, full-test-suite, arena-chromium-tests, persistenz-suiten, pps-referenz-frische, lockfile-libc-waechter]
+    needs: [weiche, lec, oly-lint, kartenschmiede, pflicht-tests, build, seiten-waechter, browser-smokes, full-test-suite, arena-chromium-tests, persistenz-suiten, pps-referenz-frische, lockfile-libc-waechter, tempo-waechter]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name == 'pull_request' && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.volle_suite == 'true' && needs.weiche.outputs.arena_laufen == 'true' && needs.weiche.outputs.seiten_laufen == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -1090,7 +1140,7 @@ jobs:
   # der Lauf beim Wechsel auf "bereit" (oder mit `volle-ci`) voll geprueft hat.
   test-and-smoke:
     name: ${{ needs.weiche.outputs.entwurf_gekuerzt == 'true' && 'entwurf-schnell-geprueft' || 'test-and-smoke' }}
-    needs: [weiche, lec, oly-lint, kartenschmiede, pflicht-tests, build, seiten-waechter, browser-smokes, full-test-suite, arena-chromium-tests, persistenz-suiten, pps-referenz-frische, lockfile-libc-waechter, volle-pruefung-bestanden]
+    needs: [weiche, lec, oly-lint, kartenschmiede, pflicht-tests, build, seiten-waechter, browser-smokes, full-test-suite, arena-chromium-tests, persistenz-suiten, pps-referenz-frische, lockfile-libc-waechter, tempo-waechter, volle-pruefung-bestanden]
     if: ${{ !cancelled() && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
