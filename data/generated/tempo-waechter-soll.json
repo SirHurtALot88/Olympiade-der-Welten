@@ -1,0 +1,116 @@
+{
+  "hinweis": "Sollwerte des Tempo-Wächters. Nur bewusst ändern: node scripts/tempo/waechter/waechter.mjs --soll-schreiben --grund \"…\" (docs/regeln/tempo-waechter.md).",
+  "geschrieben": "2026-12-28",
+  "grund": "Erste Sollwerte, main a0719096, Spielstand vom 27.12. (Spieltag 13 und Saisonende).",
+  "fruehereGruende": [
+    "2026-12-28: Erste Sollwerte, main a0719096, Spielstand vom 27.12. (Spieltag 13 und Saisonende)."
+  ],
+  "teile": {
+    "spieltag": {
+      "schritte": [
+        {
+          "name": "Startseite laden",
+          "gelesen": 1,
+          "geschrieben": 0,
+          "zeilen": 0,
+          "schreibBytes": 0,
+          "antwortBytes": 26429939
+        },
+        {
+          "name": "Kader öffnen",
+          "gelesen": 0,
+          "geschrieben": 0,
+          "zeilen": 0,
+          "schreibBytes": 0,
+          "antwortBytes": 2036999
+        },
+        {
+          "name": "Transfermarkt und Saisonstand",
+          "gelesen": 0,
+          "geschrieben": 0,
+          "zeilen": 0,
+          "schreibBytes": 0,
+          "antwortBytes": 3149722
+        },
+        {
+          "name": "Postfach öffnen",
+          "gelesen": 0,
+          "geschrieben": 0,
+          "zeilen": 0,
+          "schreibBytes": 0,
+          "antwortBytes": 3607
+        },
+        {
+          "name": "Aufstellung öffnen",
+          "gelesen": 0,
+          "geschrieben": 0,
+          "zeilen": 0,
+          "schreibBytes": 0,
+          "antwortBytes": 27052989
+        },
+        {
+          "name": "Abgeben (Nachfrage)",
+          "gelesen": 0,
+          "geschrieben": 0,
+          "zeilen": 0,
+          "schreibBytes": 0,
+          "antwortBytes": 144
+        },
+        {
+          "name": "Abgeben und festlegen",
+          "gelesen": 0,
+          "geschrieben": 3,
+          "zeilen": 30,
+          "schreibBytes": 21514742,
+          "antwortBytes": 34871027
+        },
+        {
+          "name": "Quick-Sim Disziplin 1",
+          "gelesen": 0,
+          "geschrieben": 1,
+          "zeilen": 372,
+          "schreibBytes": 10372159,
+          "antwortBytes": 28246386
+        },
+        {
+          "name": "Quick-Sim Disziplin 2",
+          "gelesen": 0,
+          "geschrieben": 1,
+          "zeilen": 2905,
+          "schreibBytes": 18153385,
+          "antwortBytes": 28783687
+        },
+        {
+          "name": "Spieltag abschließen",
+          "gelesen": 0,
+          "geschrieben": 2,
+          "zeilen": 193,
+          "schreibBytes": 15866662,
+          "antwortBytes": 56552229
+        }
+      ],
+      "gesamt": {
+        "heapMb": 509,
+        "spitzeMb": 1872,
+        "kindSpitzeMb": 857,
+        "standVorherKb": 17968,
+        "standNachherKb": 18606
+      }
+    },
+    "saisonwechsel": {
+      "schritte": [
+        {
+          "name": "Saisonwechsel",
+          "gelesen": 2,
+          "geschrieben": 1,
+          "zeilen": 218,
+          "schreibBytes": 11335216
+        }
+      ],
+      "gesamt": {
+        "wechselSpitzeMb": 2165,
+        "standNachWechselKb": 29142
+      }
+    }
+  }
+}
