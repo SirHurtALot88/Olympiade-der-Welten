@@ -257,6 +257,12 @@
   function ciGebietVonBild(u){ return bahnCanyonLang?ciKlemm(Math.floor((u+50)/CANYON_LANG.IX),0,CANYON_LANG.N-1):0; }
   function ciKamZiel(){
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
+    const sz=ciDs();
+    if(sz&&canyonKam.modus!=="totale"&&canyonKam.modus!=="folgen"){
+      // Szene: ganz nah auf die Beteiligten, mit Platz fuer die Tafel darueber
+      const K=CANYON.K.get(sz.a), M=sz.b>=0?CANYON.K.get(sz.b):null, p=ciOrtVon(sz.art==="seil"&&M?M:K), FIG=CI.FIG;
+      return ciRahmenUm([[p[0]-FIG,p[1]-FIG*(sz.art==="seil"?3.3:2.3)],[p[0]+FIG,p[1]+FIG*1.25]],.5,CI.ZMAX*1.9,40,20);
+    }
     if(canyonKam.modus==="totale")return ciTotaleZiel();
     if(canyonKam.modus==="folgen"){ const K=canyonKamFolgK(); if(K){ const p=ciOrtVon(K); return {x:p[0],y:p[1]-30,z:1.1}; } }
     const offen=alle.filter(K=>K.ziel==null).sort((a,b)=>canyonAnteil(b)-canyonAnteil(a));
@@ -553,6 +559,77 @@
     }
   }
 
+  // ---------------- Stoeren und Streit (64-10): eine Szene, Kamera nah, Ausgang klar ----------------
+  const ciDs=()=>CANYON&&CANYON.ds&&CANYON.ds.sz||null;
+  const ciGlatt=(v)=>{ const k=ciKlemm(v,0,1); return k*k*(3-2*k); };
+  function ciDsTeil(sz,sichten){ const hol=(id)=>id>=0?sichten.get(CANYON.K.get(id))||null:null; return {A:hol(sz.a), B:hol(sz.b)}; }
+  // Stellt die Beteiligten so, dass man die Tat sieht, und gibt ihnen die passende Haltung. Nur Anzeige.
+  function ciDsStellen(sz,sichten){
+    const {A,B}=ciDsTeil(sz,sichten); if(!A)return [];
+    const FIG=CI.FIG, t=sz.t*CANYON_ZEIT_DEHNUNG, q=sz.t/sz.dauer, m=ciGlatt(t/.45), nach=Math.max(0,sz.t-sz.dauer*CL_DS.treffAb)*CANYON_ZEIT_DEHNUNG, tat=sz.getroffen;
+    const zu=(p,x,y)=>{ p.x+=(x-p.x)*m; p.y+=(y-p.y)*m; };
+    const pose=(p,bild,fr)=>{ p.o.bild=bild; p.o.fr=fr; p.o.rot=0; p.o.spiegel=false; p.o.hang=false; p.steil=true; p.marke=null; };
+    for(const p of [A,B])if(p)p.haken=null;
+    if(B&&(sz.art==="tritt"||sz.art==="verschont")){
+      // B haengt direkt unter A: A's Schuh ist ueber B's Haenden
+      zu(B,A.x+FIG*.16,A.y+FIG*.72);
+      const tritt=sz.art==="tritt";
+      const zutritt=tritt?(tat?Math.max(0,1-nach*1.6):ciGlatt((q-.25)/.3)):(tat?Math.max(0,1-nach*1.5):ciGlatt(q/.4));
+      if(!tat||tritt&&nach<.7)pose(A,"angriff-south",Math.floor(ciKlemm(t*5,0,5))); else pose(A,"north",0);
+      A.y+=zutritt*14-(tritt&&!tat?zutritt*24*(1-ciGlatt((q-.45)/.1)):0);
+      if(tritt&&tat&&!sz.gut){ pose(B,"treffer-north",Math.min(8,Math.floor(nach*10))); B.y+=ciGlatt(nach/.5)*34; B.x+=Math.sin(nach*14)*7*Math.max(0,1-nach); B.o.rot=Math.sin(nach*9)*.22; }
+      else pose(B,"north",0);
+      if(!tat)B.x+=Math.sin(t*23)*1.2;
+    } else if(B&&sz.art==="seil"){
+      const haelt=sz.titel==="AM SEIL!";
+      zu(A,B.x-FIG*.62,B.y-FIG*(haelt?.62:.95));
+      if(haelt){ pose(A,"angriff-south",Math.floor(ciKlemm(t*4,0,2))); A.x+=Math.sin(t*19)*1.5; A.dsSeil=B; }
+      else { pose(A,"north",Math.floor(t*6)%4); A.o.bild="walk-north"; A.y-=ciGlatt((t-.6)/1.8)*26; }
+      pose(B,"treffer-north",tat&&haelt?3:6); B.o.rot=Math.sin(t*5)*.16;
+    } else if(sz.art==="wut"){
+      if(sz.ausgang==="schlaegt"){ pose(A,"angriff-north",Math.floor(t*9)%6); A.x+=Math.abs(Math.sin(t*9))*7; }
+      else if(sz.ausgang==="flucht"){ pose(A,"south",0); A.x+=Math.sin(t*26)*2.4; }
+      else if(sz.ausgang==="haengt"){ pose(A,"treffer-north",6); A.o.rot=Math.sin(t*2.4)*.14; }
+      else { pose(A,"angriff-north",Math.floor(ciKlemm(t*5,0,4))); A.y-=ciGlatt(nach/.6)*14; }
+    } else if(sz.art==="pause"){
+      pose(A,"treffer-north",tat?2:6); A.o.rot=Math.sin(t*3.1)*.09; A.y+=Math.sin(t*6.5)*2.2+(tat?-ciGlatt(nach/.8)*6:6);
+    }
+    for(const p of [A,B])if(p){ p.hy=p.y-FIG*.55; p.dsSzene=true; }
+    return B?[B,A]:[A];
+  }
+  // Seil, Schweiss, Funken und Einschlag: erst nach den Figuren
+  function ciDsEffekte(sz,sichten){
+    const {A,B}=ciDsTeil(sz,sichten); if(!A)return;
+    const FIG=CI.FIG, t=sz.t*CANYON_ZEIT_DEHNUNG, nach=Math.max(0,sz.t-sz.dauer*CL_DS.treffAb)*CANYON_ZEIT_DEHNUNG, tat=sz.getroffen;
+    const stern=(x,y,k,farbe)=>{ ctx.fillStyle=farbe; ctx.globalAlpha=Math.max(0,1-k); ctx.beginPath(); for(let i=0;i<16;i++){ const w=i/16*6.283+k*2, r=(i&1?6:19)*(1+k*.8); i?ctx.lineTo(x+Math.cos(w)*r,y+Math.sin(w)*r):ctx.moveTo(x+Math.cos(w)*r,y+Math.sin(w)*r); } ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; };
+    if(sz.art==="tritt"&&tat&&nach<.6&&B)stern((A.x+B.x)/2,A.y-4,nach/.6,"#ffe08a");
+    if(sz.art==="seil"&&B){
+      const x0=A.x+FIG*.08, y0=A.y-FIG*.5, x1=B.x, y1=B.y-FIG*.55, haelt=sz.titel==="AM SEIL!";
+      const zug=()=>{ ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo((x0+x1)/2+(haelt?0:24),(y0+y1)/2+(haelt?2:34),x1,y1); ctx.stroke(); };
+      ctx.lineCap="round"; ctx.strokeStyle="rgba(14,8,10,.85)"; ctx.lineWidth=haelt?7:4; zug(); ctx.strokeStyle=haelt?"#ffe08a":"#b9ad90"; ctx.lineWidth=haelt?4:1.8; if(!haelt)ctx.setLineDash([7,6]); zug(); ctx.setLineDash([]);
+    }
+    if(sz.art==="wut"&&sz.ausgang==="schlaegt"){ const k=(t*1.45)%1; if(k<.45){ stern(A.x+FIG*.3,A.y-FIG*.62,k/.45,"#f4e6c4");
+      ctx.fillStyle="#8a5434"; for(let i=0;i<6;i++){ const w=i*1.1; ctx.fillRect(A.x+FIG*.3+Math.cos(w)*k*46,A.y-FIG*.62+Math.sin(w)*k*24+k*k*70,4,4); } } }
+    if(sz.art==="pause"||(sz.art==="wut"&&sz.ausgang==="haengt")){ ctx.fillStyle="#bfe4ff"; for(let i=0;i<4;i++){ const k=(t*.9+i*.27)%1, x=A.x+(i<2?-1:1)*(FIG*.2+i*3+k*10), y=A.y-FIG*.88+k*k*40; ctx.globalAlpha=1-k; ctx.beginPath(); ctx.ellipse(x,y,2.4,3.6,0,0,7); ctx.fill(); } ctx.globalAlpha=1; }
+  }
+  // Die Tafel zur Szene: ueber den Koepfen (sonst unter den Fuessen), nie darauf.
+  function ciDsTafel(sz,pts){
+    const F=ciFrei(), oben=Math.min(...pts.map(p=>p.kopf)), unten=Math.max(...pts.map(p=>p.fuss)), mx=pts.reduce((a,p)=>a+p.x,0)/pts.length;
+    const k=ciKlemm(H/900,.8,1.5), zeileF="700 "+Math.round(16*k)+"px 'Barlow Condensed',sans-serif";
+    setzeFont(ctx,zeileF); let w=Math.max(ctx.measureText(sz.zeile).width, sz.ergebnis?ctx.measureText(sz.ergebnis).width+(sz.karte?110*k:0):0);
+    setzeFont(ctx,"800 "+Math.round(24*k)+"px 'Barlow Condensed',sans-serif"); w=Math.max(w,ctx.measureText(sz.titel).width)+32*k;
+    const h=76*k, x=ciKlemm(mx-w/2,F.l,F.r-w), y=oben-h-14>=F.t?oben-h-14:ciKlemm(unten+16,F.t,F.b-h-22);
+    const farbe=sz.ergebnis==null?"#f0c35a":sz.gut?"#62d394":"#ff6058";
+    ctx.fillStyle="rgba(9,11,18,.95)"; ctx.fillRect(x,y,w,h); ctx.strokeStyle=farbe; ctx.lineWidth=2.5; ctx.strokeRect(x,y,w,h);
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillStyle=farbe; setzeFont(ctx,"800 "+Math.round(24*k)+"px 'Barlow Condensed',sans-serif"); ctx.fillText(sz.titel,x+w/2,y+17*k);
+    ctx.fillStyle="#f4e6c4"; setzeFont(ctx,zeileF); ctx.fillText(sz.zeile,x+w/2,y+40*k);
+    if(sz.ergebnis){
+      const kw=sz.karte?110*k:0; ctx.fillStyle=farbe; setzeFont(ctx,zeileF); ctx.fillText(sz.ergebnis,x+(w-kw)/2,y+61*k);
+      if(sz.karte){ const gx=x+w-kw-4*k; ctx.fillStyle="#ffd21f"; ctx.fillRect(gx,y+52*k,12*k,18*k); ctx.textAlign="left"; ctx.fillStyle="#ffd21f"; ctx.fillText(sz.karte,gx+17*k,y+61*k); }
+    }
+  }
+
   // ---------------- Hauptzeichnung ----------------
   function zeichneClimbingIso(){
     ciBilderLaden();
@@ -562,7 +639,7 @@
     const roh=ciSt.letzteUz==null?1e9:uz-ciSt.letzteUz; ciSt.letzteUz=uz;
     const jetzt=wandMs(), wandDt=ciSt.letzteWandMs==null?0:Math.max(0,Math.min(.2,(jetzt-ciSt.letzteWandMs)/1000)); ciSt.letzteWandMs=jetzt;
     const ziel=ciKamZiel();
-    const k=!ciSt.kam||roh>1.5||roh<0?1:(roh>0?1-Math.exp(-roh*2.4):(rennT<=0?1:1-Math.exp(-wandDt*3)));
+    const k=!ciSt.kam||roh>1.5||roh<0?1:(roh>0?1-Math.exp(-roh*(ciDs()?5:2.4)):(rennT<=0?1:1-Math.exp(-wandDt*3)));
     if(!ciSt.kam)ciSt.kam={x:ziel.x,y:ziel.y,z:ziel.z};
     const C=ciSt.kam; C.x+=(ziel.x-C.x)*k; C.y+=(ziel.y-C.y)*k; C.z+=(ziel.z-C.z)*k;
     const F=ciFrei(), mx=(F.l+F.r)/2, my=(F.t+F.b)/2, z=C.z;
@@ -599,11 +676,12 @@
     const sichten=new Map(alle.map(K=>[K,ciSicht(K,uz)]));
     ciEntzerren(sichten,dt,roh>1.5||roh<0);
     for(const q of sichten.values())if(q.sturz&&(q.sturz.t<q.sturz.fang+.1)&&Math.random()<.8)ciSt.staub.push({x:q.x+(Math.random()-.5)*30,y:q.y-CI.FIG*.3,vx:(Math.random()-.5)*40,vy:-10-Math.random()*25,t:0,l:.7,r:5,f:"222,196,156"});
+    const dsSz=ciDs(), dsVorn=dsSz?ciDsStellen(dsSz,sichten):[];
     ciSeile(alle,sichten);
     const reihe=[...sichten.values()].sort((a,b)=>a.y-b.y);
-    for(const s of reihe)if(!s.sturz)ciFigur(s);
+    for(const s of reihe)if(!s.sturz&&!s.dsSzene)ciFigur(s);
     ciSeile(alle,sichten,true);
-    for(const s of reihe)if(s.sturz){   // Schein hinter dem Fallenden, damit er im Gedraenge auffaellt
+    for(const s of reihe)if(s.sturz&&!s.dsSzene){   // Schein hinter dem Fallenden, damit er im Gedraenge auffaellt
       const my2=s.y-CI.FIG*.5, gl=ctx.createRadialGradient(s.x,my2,6,s.x,my2,CI.FIG*.85);
       gl.addColorStop(0,"rgba(255,96,88,.75)"); gl.addColorStop(1,"rgba(255,96,88,0)"); ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(s.x,my2,CI.FIG*.85,0,7); ctx.fill();
       ciFigur(s);
@@ -619,6 +697,12 @@
       if((e.typ==="rutsch"||e.typ==="sturz"||e.typ==="fehlgriff")&&q<.55){ ctx.fillStyle="rgba(215,190,150,"+(.8*(1-q/.55)).toFixed(2)+")"; for(let i=0;i<9;i++){ const w=i/9*6.283; ctx.beginPath(); ctx.arc(a.x+Math.cos(w)*(10+q*50),a.y-CI.FIG*.7+Math.sin(w)*(7+q*26)+q*40,4+q*5,0,7); ctx.fill(); } }
     }
     ciPublikum(uz);
+    if(dsSz){
+      // Alle anderen treten zurueck (dunkler Schleier), die Beteiligten stehen deckend davor
+      const R=ciSt.bake.R, a=.62*ciGlatt(dsSz.t/.25); ctx.fillStyle="rgba(10,6,14,"+a.toFixed(2)+")"; ctx.fillRect(R.x0-400,R.y0-400,R.w+800,R.h+800);
+      for(const s of dsVorn)ciFigur(s);
+      ciDsEffekte(dsSz,sichten);
+    }
     ctx.restore();
     // Bildschirm-Ebene: Hoehenmarken, Schilder, Ausrufe, Stand
     const gKam=ciKlemm(Math.floor((C.x/(CI.SU*CANYON_LANG.IX))+.05),0,ciGebiete()-1);
@@ -628,12 +712,22 @@
     for(const [K,s] of sichten){
       const fuss=zuSchirm([s.x,s.y]), kopf=zuSchirm([s.x,s.y-CI.FIG*(s.o.hang?1.15:1.02)]);
       ciSt.orte.set(K.u.id,[fuss[0],fuss[1]-CI.FIG*z*.5]);
-      if(fuss[0]<F.l-10||fuss[0]>F.r+10||kopf[1]>F.b||fuss[1]<F.t)continue;
+      if(dsSz||fuss[0]<F.l-10||fuss[0]>F.r+10||kopf[1]>F.b||fuss[1]<F.t)continue;
       teile.push({s,sx:kopf[0],sy:Math.max(F.t+14,kopf[1]),hoeh:fuss[1]-kopf[1],halb:CI.FIG*z*.28,wichtig:s.marke?1:0});
     }
     ciSchilder(teile,ciSt.tafeln.map(r=>{ const a=zuSchirm([r[0],r[1]]), b=zuSchirm([r[2],r[3]]); return {x:a[0],y:a[1],w:b[0]-a[0],h:b[1]-a[1]}; }));
+    if(dsSz&&dsVorn.length){
+      const pts=dsVorn.map(s=>{ const f=zuSchirm([s.x,s.y]), k=zuSchirm([s.x,s.y-CI.FIG*1.05]); return {x:f[0],kopf:k[1],fuss:f[1],s}; });
+      for(const p of pts){   // Namen seitlich neben der Figur, damit kein Kopf und keine Tat verdeckt ist
+        setzeFont(ctx,"800 14px 'Barlow Condensed',sans-serif"); const n=p.s.K.u.n, w=ctx.measureText(n).width+14;
+        const hf=p.fuss-p.kopf, nx=p.x-hf*.36-w, ny=p.fuss-hf*.42;
+        ctx.fillStyle="rgba(9,11,18,.92)"; ctx.fillRect(nx,ny,w,19); ctx.fillStyle=bahnSeitenFarbe(p.s.K.u.seite); ctx.fillRect(nx,ny,3,19);
+        ctx.fillStyle="#f4e6c4"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(n,nx+w/2+1,ny+10);
+      }
+      ciDsTafel(dsSz,pts);
+    }
     ciStand(alle);
-    ciHoehenleiste(alle);
+    if(!dsSz)ciHoehenleiste(alle);
     const vg=ctx.createRadialGradient(W/2,H*.48,H*.55,W/2,H*.5,W*.62); vg.addColorStop(0,"rgba(20,8,12,0)"); vg.addColorStop(1,"rgba(16,6,10,.45)");
     ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
     ctx.restore();
