@@ -16,6 +16,10 @@ const mittel=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
    Regie, Art. Häufigkeit zählt als Vorliebe („Lust“, 15 von 100 Punkten): wer viel Horror schaut, mag Horror.
    Ramona: bis 15 eigene Noten gilt Chris' Modell, mit breitem Unsicherheitsband (±25, schrumpft mit jeder Note). */
 const MIN_EIGEN=15,GEMEINSAM_GEWICHT=0.4;
+/* Chris 28.12.: „Sie mag einfach keine Tarantino-Filme“, die 8 für Once Upon a Time in Hollywood ist allein seine Note. Für Regisseure hier zählen Chris' Noten
+   nicht in Ramonas Modell, und ihr Fit bekommt einen Abzug (Note −2,5). Weitere nur mit Chris' Aussage ergänzen. */
+const RAMONA_NICHT={regie:['Quentin Tarantino']};
+const ramonaNicht=f=>!!f.d&&RAMONA_NICHT.regie.some(r=>f.d.includes(r));
 /* bew: Einträge { …Film, _v: Note, _w: Gewicht }. Chris: alle seine Noten mit Gewicht 1. Ramona: ihre eigenen mit 1, dazu Chris' Noten für Titel, die sie
    nicht selbst bewertet hat, mit 0,4 (Chris 28.12.: die alten Noten sind meist gemeinsame, etwa 60 zu 40 für ihn). Ihre eigenen verschieben den Wert nach und nach. */
 const wm=(a,w)=>{let s=0,t=0;a.forEach((x,i)=>{s+=x*w[i];t+=w[i];});return t?s/t:null;};
@@ -48,7 +52,7 @@ function personModell(bew,tags){
 function modell(liste,tags,namen){
   const bewC=liste.filter(f=>f.r!=null),bewR=liste.filter(f=>f.ra!=null);
   const C=personModell(bewC.map(f=>Object.assign({},f,{_v:f.r,_w:1})),tags);
-  const R=personModell(liste.filter(f=>f.ra!=null||f.r!=null).map(f=>f.ra!=null?Object.assign({},f,{_v:f.ra,_w:1}):Object.assign({},f,{_v:f.r,_w:GEMEINSAM_GEWICHT})),tags);
+  const R=personModell(liste.filter(f=>f.ra!=null||(f.r!=null&&!ramonaNicht(f))).map(f=>f.ra!=null?Object.assign({},f,{_v:f.ra,_w:1}):Object.assign({},f,{_v:f.r,_w:GEMEINSAM_GEWICHT})),tags);
   const kwName=i=>namen&&namen[String(i)]||null;
   const aus=(P,f,tk,eigen,nEig)=>{
     const v=P.vorher(f,tk),fit=Math.max(0,Math.min(100,Math.round((v.pred-3)/6*85+v.lust*15)));
@@ -58,7 +62,9 @@ function modell(liste,tags,namen){
   const hype=f=>{const v=f.v||0,sicht=Math.min(1,Math.log10(Math.max(10,v))/6.2);const alter=f.y?Math.max(0,1-(new Date().getFullYear()-f.y)/8):0.3;return Math.round(60*sicht+40*alter);};
   return {gesamt:mittel(bewC.map(f=>f.r))||6,nC:bewC.length,nR:bewR.length,
     chris:(f,tk)=>aus(C,f,tk,true,bewC.length),
-    ramona:(f,tk)=>aus(R,f,tk,bewR.length>=MIN_EIGEN,bewR.length),
+    ramona:(f,tk)=>{const c=aus(R,f,tk,bewR.length>=MIN_EIGEN,bewR.length);
+      if(f.ra==null&&ramonaNicht(f)){c.pred=Math.max(1,c.pred-2.5);c.fit=Math.max(0,c.fit-30);c.gruende.unshift('Regie, die sie nicht mag −2,5');}
+      return c;},
     hype};
 }
 /* „Was gucken wir heute?“ (Chris 28.12.): Stimmung + Zeit wählen, drei Titel aus Watchlist und Tipps, die jetzt bei Netflix, Prime oder RTL+ im Abo laufen
