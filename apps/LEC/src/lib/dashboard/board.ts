@@ -152,6 +152,17 @@ export interface CleanTitle {
  * (Marktwert, Seltenheit) rechnet weiter mit dem vollen Titel.
  */
 export function cleanTitle(nameRaw: string): CleanTitle {
+  const gemerkt = CLEAN_CACHE.get(nameRaw);
+  if (gemerkt) return { ...gemerkt };
+  const r = cleanTitleRechne(nameRaw);
+  // Reine Funktion, je Titel mehrfach gebraucht (Sortiment, Heute, Bestellungen): merken statt je Aufruf ~80 Regex neu zu bauen (29.12.2026).
+  if (CLEAN_CACHE.size > 20000) CLEAN_CACHE.clear();
+  CLEAN_CACHE.set(nameRaw, r);
+  return { ...r };
+}
+const CLEAN_CACHE = new Map<string, CleanTitle>();
+
+function cleanTitleRechne(nameRaw: string): CleanTitle {
   let t = nameRaw.replace(/^\s*(\d+)\s*x\s+/i, "$1x ");
   const packMatch = t.match(/^(\d+)x\s+/i);
   const pack = packMatch ? parseInt(packMatch[1], 10) : 1;

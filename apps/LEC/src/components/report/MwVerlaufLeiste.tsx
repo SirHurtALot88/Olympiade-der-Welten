@@ -16,6 +16,7 @@ export function MwVerlaufLeiste({ tage }: { tage: HeuteTag[] }) {
   const vorTag = [...tage].reverse().find((t) => t.day !== heute && t.zeilen.length > 0)?.day ?? null;
   const [an, setAn] = useState<string | null>(vorTag);
   const vk = useVkUebernehmen();
+  const [alle, setAlle] = useState<string | null>(null);
   const mx = Math.max(1, ...tage.map((t) => Math.max(t.hoch, t.runter)));
   const t = tage.find((x) => x.day === an) ?? null;
   const istHeute = t?.day === heute;
@@ -53,7 +54,8 @@ export function MwVerlaufLeiste({ tage }: { tage: HeuteTag[] }) {
             </span>
             {istHeute ? <span className="hx-faint">= die Liste oben</span> : <span className="hx-faint">ältere Tage zeigen den Stand von damals, der VK-Vorschlag rechnet immer mit dem MW von heute</span>}
           </div>
-          {!istHeute && (t.zeilen.length === 0 ? <p className="hx-leer-liste">An diesem Tag hat sich kein Marktwert um 10 % oder mehr bewegt.</p> : t.zeilen.map((z) => <MarktZeileAnsicht key={z.articleId} z={z} ohneHaken status={vk.status[z.articleId]} onVk={(preis) => void vk.setze(z, preis)} />))}
+          {!istHeute && (t.zeilen.length === 0 ? <p className="hx-leer-liste">An diesem Tag hat sich kein Marktwert um 10 % oder mehr bewegt.</p> : (alle === t.day ? t.zeilen : t.zeilen.slice(0, 40)).map((z) => <MarktZeileAnsicht key={z.articleId} z={z} ohneHaken status={vk.status[z.articleId]} onVk={(preis) => void vk.setze(z, preis)} />))}
+          {!istHeute && alle !== t.day && t.zeilen.length > 40 && <button type="button" className="hx-btn" style={{ margin: "10px 0" }} onClick={() => setAlle(t.day)}>Alle {t.zeilen.length} Karten dieses Tages anzeigen</button>}
         </>
       ) : (
         <p className="hx-leer-liste">In den letzten 14 Tagen hat sich bei keiner Karte der Marktwert um 10 % und 0,30 € oder mehr verändert.</p>
