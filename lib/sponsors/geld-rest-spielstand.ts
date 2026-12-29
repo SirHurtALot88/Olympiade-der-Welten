@@ -42,6 +42,7 @@ import { markeJeKlub, sponsorFaktor, sponsorFaktorRoh, sponsorLigaVon, teamPlanP
 import { runde1, SPONSOR_TOPF, treueBonus } from "@/lib/sponsors/sponsor-topf-modell";
 import { zinsJeSpieltag } from "@/lib/finance/zinsen";
 import { zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
+import { TV_AUFSCHLAG, tvAufschlagAktivFuer } from "@/lib/resolve/tv-aufschlag";
 import { SPONSOR_MIX, sponsorMixAktivFuer } from "@/lib/resolve/sponsor-mix";
 import { EINNAHMEN_FANS, einnahmenFansAktivFuer, fanEinnahmenFaktorFuer } from "@/lib/resolve/einnahmen-fans";
 
@@ -224,6 +225,12 @@ type StandOptionen = {
   richtwert?: boolean;
 };
 
+/** `tvAufschlag`: zusaetzliches TV-Geld der Liga, AUF den Rest (Sponsor, Fans und Marketing bleiben). 0 ohne die Regel. */
+function tvAufschlagDerLiga(gameState: GameState, liga: GeldRestLiga): number {
+  if (!tvAufschlagAktivFuer(gameState)) return 0;
+  return TV_AUFSCHLAG.jeKlub[liga] * gameState.teams.filter((t) => sponsorLigaVon(gameState, t.teamId) === liga).length;
+}
+
 function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
   const posten = postenJeTeam(gameState, opts.richtwert);
   const ligaVon = new Map(gameState.teams.map((t) => [t.teamId, sponsorLigaVon(gameState, t.teamId) as GeldRestLiga] as const));
@@ -359,7 +366,7 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
       sponsorSumme += (p.zugesagt ? p.zugesagt.erwartung : teil + p.sockel) + p.treue;
     }
     verschiebung[l] = runde1(sponsorSumme - ergebnis.festJeLiga[l]);
-    tvJeLiga[l] = runde1(Math.max(0, ergebnis.restJeLiga[l] - sponsorSumme));
+    tvJeLiga[l] = runde1(Math.max(0, ergebnis.restJeLiga[l] - sponsorSumme) + tvAufschlagDerLiga(gameState, l));
     sponsorAnteilRest[l] = runde1(haupt);
     sponsorTopfGesamt[l] = runde1(sponsorSumme + ids[l].reduce((s, id) => s + posten[id]!.boni + posten[id]!.farb, 0));
   }
@@ -427,7 +434,8 @@ export function friereGeldRestStandEin(gameState: GameState, jetzt: string): Gam
 export function setzeTvNachSponsoren(gameState: GameState, sponsorJeLiga: JeLiga): GameState {
   const stand = gameState.seasonState.geldRestStand;
   if (!stand || stand.seasonId !== gameState.seasonState.seasonId) return gameState;
-  const tvJeLiga = { 1: runde1(Math.max(0, stand.restJeLiga[1] - sponsorJeLiga[1])), 2: runde1(Math.max(0, stand.restJeLiga[2] - sponsorJeLiga[2])) };
+  const tv = (l: GeldRestLiga) => runde1(Math.max(0, stand.restJeLiga[l] - sponsorJeLiga[l]) + tvAufschlagDerLiga(gameState, l));
+  const tvJeLiga = { 1: tv(1), 2: tv(2) };
   const verschiebung = { 1: runde1(sponsorJeLiga[1] - stand.festJeLiga[1]), 2: runde1(sponsorJeLiga[2] - stand.festJeLiga[2]) };
   return schreibe(gameState, { ...stand, tvJeLiga, verschiebung });
 }

@@ -128,3 +128,12 @@ Gilt mit Vertragsformen, für eigene und KI-Klubs, nur in neuen Spielen. Die Spo
 - **Sterne:** nur noch ein Fünftel des bisherigen Geldunterschieds.
 - Rückweg `OLY_SPONSOR_MIX=alt`, Notbremse `alt-sofort`. Stellschrauben `sponsor.marketinganteil`, `sponsor.zielanteil`, `sponsor.sterngewicht`.
 
+## Etwas mehr TV-Geld (Stempel `tvAufschlag`, 29.12., nur neue Spiele)
+
+Chris 29.12.: „brauchen wir noch n bisschen mehr cash? wenn dnan würd ich den rest aber über die tv gelder machen nicht marketing etc“
+
+- **+3,5 C je Klub und Saison in Liga 1, +2 C in Liga 2** (bei 20 + 20 Klubs 110 C je Saison, Verhältnis 1,75 : 1). Es ist zusätzliches Geld: Es kommt **auf** den TV-Rest, Sponsor, Tickets, Fans und Marketing bleiben.
+- Damit gilt die Leitregel „Faktor 1,00 = Kassen bleiben gleich“ um genau diese Summe nicht mehr.
+- Der Betrag ist fest (kein Weltfaktor, kein Lohnwachstum) und wird nach Wertungsrang verteilt wie das übrige TV-Geld: Spitze bekommt mehr als der Schnitt, Letzte weniger.
+- Gilt nur zusammen mit `geldRest`. Modul `lib/resolve/tv-aufschlag.ts`, Rückweg `OLY_TV_AUFSCHLAG=alt`, Notbremse `alt-sofort`. Stellschraube `wirtschaft.tvaufschlag`.
+
