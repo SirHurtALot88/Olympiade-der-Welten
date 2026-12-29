@@ -262,6 +262,7 @@ import { kaderTrainingFuer } from "@/lib/resolve/kader-training";
 import { kiKraefteFuer } from "@/lib/resolve/ki-kraefte";
 import { wachstumsBremseFuer } from "@/lib/resolve/wachstums-bremse";
 import { trainingsHaerteFuer } from "@/lib/resolve/trainings-haerte";
+import { potenzialUnsicherFuer } from "@/lib/resolve/potenzial-unsicher";
 import { wachstumsFormelFuer } from "@/lib/resolve/wachstums-formel";
 import { wortZaehltFuer } from "@/lib/resolve/wort-zaehlt";
 import { kampfRollenFuer } from "@/lib/resolve/kampf-rollen";
@@ -576,6 +577,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("wachstumsBremse", "wachstumsBremse", wachstumsBremseFuer(gs, md)),
     z("trainingsHaerte", "trainingsHaerte", trainingsHaerteFuer(gs, md)),
     z("wachstumsFormel", "wachstumsFormel", wachstumsFormelFuer(gs, md)),
+    z("potenzialUnsicher", "potenzialUnsicher", potenzialUnsicherFuer(gs)),
     z("wortZaehlt", "wortZaehlt", wortZaehltFuer(gs, md)),
     z("kampfRollen", "kampfRollen", kampfRollenFuer(gs, md)),
     z("battlefieldBund", "battlefieldBund", battlefieldBundFuer(gs, md)),
