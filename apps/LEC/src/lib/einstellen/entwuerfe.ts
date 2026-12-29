@@ -575,7 +575,7 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
   const preisFehler = preisPruefen(e.preis);
   if (preisFehler) return { ok: false, meldung: preisFehler };
   if (nameGesperrt(e)) return { ok: false, meldung: "Kein eigener deutscher Name: bitte den Namen eintragen oder „Name stimmt so“ bestätigen." };
-  const schon = aktiveGleicherPack(e.schonDa, e.pack);
+  const schon = aktiveGleicherPack(e.schonDa, e.pack, { code: e.code, seltenheit: e.seltenheit });
   if (schon.length > 0 && !trotzdemNeu) return { ok: false, meldung: "Diese Karte gibt es schon. Besser die Menge am bestehenden Artikel erhöhen; sonst ausdrücklich „trotzdem neues Angebot“ bestätigen." };
   const claim = await prisma.einstellEntwurf.updateMany({ where: { id, status: "geprueft", pruefStand: e.pruefStand }, data: { status: "sendet" } });
   if (claim.count !== 1) return { ok: false, meldung: "Wird gerade eingestellt oder wurde geändert." };

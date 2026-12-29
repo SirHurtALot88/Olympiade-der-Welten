@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { selbeKarte } from "@/lib/einstellen/verknuepfen";
 
 export interface EntwurfAnsicht {
   id: string;
@@ -107,7 +108,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: En
   const preisGeaendert = Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
   // Nur Preis/EK geändert: die eBay-Prüfung bleibt gültig, nur speichern, dann freigeben.
   const geaendert = nameEin !== e.name || titel !== e.titel || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || verknuepf !== verknuepfStart || steuersatz !== e.steuersatz;
-  const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true && packVonTitel(a.titel) === Math.max(1, e.pack));
+  const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true && packVonTitel(a.titel) === Math.max(1, e.pack) && selbeKarte(a.titel, { code: e.code, seltenheit })); // nur derselbe Code und dieselbe Seltenheit sperren
   const markiert = (f: string) => e.unsicher.includes(f);
   const unsichere = e.unsicher.filter((f) => f !== "seltenheit" && f !== "ek" && f !== "steuersatz").map((f) => FELDNAMEN[f] ?? f);
 
