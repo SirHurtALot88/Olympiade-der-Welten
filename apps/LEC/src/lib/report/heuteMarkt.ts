@@ -119,6 +119,8 @@ export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
  */
 export function baueAbweichungsZeile(row: HeuteRow, ctx: ZeilenKontext, now: Date): MarktZeile | null {
   if (!row.active || row.stock <= 0 || !inHeuteListe(row)) return null;
+  // Ohne verlässlichen Marktwert (0 oder nicht bewertet) keine Empfehlung: sie wäre geraten (LCKC-DE001, 29.12.2026).
+  if (!(row.market?.value != null && row.market.value > 0) || row.market.rated === false) return null;
   const ps = rowPriceStep(row);
   if (!ps) return null;
   const tage = tageSeitVerkaufVonZeile(row, now);
