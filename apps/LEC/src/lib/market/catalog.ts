@@ -253,7 +253,10 @@ export function resolveMarket(
     if (legacy && !/-(?:DE|EN)/.test(legacy[0])) {
       setCode = `${legacy[1]}-EN${legacy[2]}`;
       // Chris 16.12.2026: bei den Sets mit 25th-Neuauflage ist die 25th-Version der Benchmark, auch fuer alte Codes (LOB-G108)
-      edition = index.reprint25ByPrefix.has(legacy[1]) ? "25th" : "original";
+      // Chris 16.12. gilt für echte 25th-Karten; trägt der Titel aber „1st“, „1. Auflage“ oder einen Gebrauchtzustand (GD/LP/MP/HP/PL), ist es die
+      // Originalausgabe (29.12.2026: DCR-105 Secret Rare 1st und LOB-E041 GD standen mit dem Wert der Neuauflage da, 4,76 statt ca. 31 €).
+      const originalHinweis = /(?<![A-Za-z0-9])(?:1st|1\.\s*Auflage|GD|LP|MP|HP|PL)(?![A-Za-z0-9])/i.test(title);
+      edition = index.reprint25ByPrefix.has(legacy[1]) && !originalHinweis ? "25th" : "original";
     }
   }
   if (!setCode) return { quality: "keiner", reason: "kein_set_code" };

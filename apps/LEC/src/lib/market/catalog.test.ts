@@ -210,3 +210,22 @@ describe("resolveMarket: Kandidaten mit fast gleichem Preis", () => {
     expect(resolveMarket(idx, "ZWIL-DE001", "X NM", {})).toMatchObject({ quality: "eindeutig", mehrere: "mittel" });
   });
 });
+
+describe("alter Code in 25th-Set (29.12.2026)", () => {
+  const ygo25 = [{ name: "Judgment of Anubis", card_sets: [{ set_code: "DCR-EN105", set_rarity: "Secret Rare" }, { set_code: "DCR-EN105", set_rarity: "Common" }] }];
+  const prods = [
+    { idProduct: 10, name: "Judgment of Anubis", idExpansion: 100, dateAdded: "2007-01-01 00:00:00" },
+    { idProduct: 11, name: "Judgment of Anubis", idExpansion: 101, dateAdded: "2023-04-15 10:00:00" },
+  ];
+  const idx25 = buildCatalogIndex(ygo25, prods, [price(10, 30), price(11, 4.7)]);
+  // Neuauflage-Erkennung braucht ≥ 40 Karten; hier wird sie über den Index gesetzt
+  idx25.reprint25ByPrefix.set("DCR", [101]);
+  it("1st im Titel: Originalausgabe, nicht die Neuauflage", () => {
+    const r = resolveMarket(idx25, null, "Yu-Gi-Oh! DCR-105 Judgment of Anubis Secret Rare NM 1st", {});
+    expect(r.quality === "eindeutig" ? r.idProduct : null).not.toBe(11);
+  });
+  it("ohne Hinweis bleibt die 25th-Neuauflage der Maßstab", () => {
+    const r = resolveMarket(idx25, null, "Yu-Gi-Oh! DCR-105 Judgment of Anubis Secret Rare NM", {});
+    expect(r.quality === "eindeutig" ? r.idProduct : null).toBe(11);
+  });
+});
