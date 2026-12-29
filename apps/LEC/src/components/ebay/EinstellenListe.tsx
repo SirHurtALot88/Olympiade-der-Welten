@@ -21,6 +21,7 @@ export interface EntwurfAnsicht {
   verknuepfArtikelId: string | null;
   hinweise: string[];
   unsicher: string[];
+  nameGesperrt?: boolean;
   schonDa: { id: string; titel: string; bestand: number; aktiv: boolean; ebayAktiv?: boolean; grund?: string }[];
   pruefung: { at: string; gebuehren: { posten: { name: string; betrag: number }[]; summe: number }; warnungen: string[]; shopKategorie: string | null; merkmale: { name: string; wert: string | string[] }[]; merkmaleOhneWert: string[] } | null;
   fehler: string | null;
@@ -313,9 +314,27 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: En
           {e.merkmale?.preis?.marktwert ? ` · Marktwert ${eur(e.merkmale.preis.marktwert)}` : ""}
         </p>
         {e.unsicher.includes("name") && (
-          <div className="bst-note" style={{ outline: "2px solid #d1242f" }}>
-            <b>Kein deutscher Name im Katalog.</b> Bitte den deutschen Namen von der Karte eintragen (Einstellen ist gesperrt, bis er geändert und gespeichert ist):{" "}
-            <input value={nameEin} onChange={(ev) => setNameEin(ev.target.value)} className="einst-name" />
+          <div className="bst-note" style={e.nameGesperrt ? { outline: "2px solid #d1242f" } : undefined}>
+            {e.nameGesperrt ? (
+              <b>Kein eigener deutscher Name (nur der englische Katalogname).</b>
+            ) : (
+              <b>Name vom Foto, bitte kurz prüfen (Einstellen ist nicht gesperrt).</b>
+            )}{" "}
+            Name ändern und speichern, oder bestätigen, wenn er stimmt:{" "}
+            <input value={nameEin} onChange={(ev) => setNameEin(ev.target.value)} className="einst-name" />{" "}
+            <button
+              type="button"
+              className="bst-btn"
+              disabled={busy || nameEin.trim() !== e.name}
+              onClick={async () => {
+                const res = await fetch(`/api/einstellen/entwuerfe/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nameBestaetigt: true }) });
+                const j = await res.json().catch(() => ({}));
+                setMeldung(res.ok ? "Name bestätigt." : j.message ?? "Nicht gespeichert.");
+                if (res.ok) neuLaden();
+              }}
+            >
+              Name stimmt so
+            </button>
           </div>
         )}
         {unsichere.length > 0 && <div className="bst-note">Unsicher erkannt, bitte prüfen: {unsichere.join(", ")}</div>}
