@@ -39340,7 +39340,7 @@
   // Zustand je Teilnehmer in einer WeakMap (kein neues Feld am Spielerobjekt): einsaetze, gaenge (eigene Gaenge, Index der
   // Waffenfolge), stand (Gaenge am Stueck), erh (erholbarer Schaden).
   const ttSt=new WeakMap();
-  let ttRundenN=1, ttSeitenZusatz=[0,0], ttEnde=null, ttGezeigt=null, ttBauteAktiv=false, ttProtokoll=[], ttQueueRec=[];
+  let ttScharf=false, ttRundenN=1, ttSeitenZusatz=[0,0], ttEnde=null, ttGezeigt=null, ttBauteAktiv=false, ttProtokoll=[], ttQueueRec=[];
   function ttSchadenFaktor(p){
     const pw=0.6*p.TECHNIK+0.4*p.SPITZENMOMENT;
     return Math.max(1-TT.peinigerDeckel,Math.min(1+TT.peinigerDeckel,1+TT.peinigerSteil*(pw-50)/100));
@@ -39375,7 +39375,7 @@
     try{ baueTagTeamKern(art,mine,gegner); } finally { TT=vorher; }
   }
   function baueTagTeamKern(art,mine,gegner){
-    ttBauteAktiv=true; ttVerlauf=[]; ttFenster=null; ttQueueRec=[]; ttRundenN=1;
+    ttBauteAktiv=true; ttScharf=false; ttVerlauf=[]; ttFenster=null; ttQueueRec=[]; ttRundenN=1;
     mine.concat(gegner).forEach(p=>{ const tu=TEILNEHMER.find(x=>x.n===p.n); if(tu)ttKlasse.set(tu,TT_KLASSEN_FARBE[p.c]||"#9aa7ba"); });
     const A=mine.map(p=>TEILNEHMER.find(x=>x.side===0&&x.n===p.n)).filter(Boolean);
     const B=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
@@ -39541,6 +39541,31 @@
       anteil:letzteR.anteil,gaenge:gang,anschlaege,...(RN>1?{runden:ergebnisse}:{})};
     bkVmNachholen(alle); bkVmWiederherstellen();
     ttBlockGrenzenBauen();
+  }
+  // ================== EIN ZUG NACH DEM ANDEREN (29.12., Chris: „immer noch so schneller Ablauf mit Hauen“) ==================
+  // Eine PHASE (ein Peiniger, eine Waffe, 6 bis 10 gerechnete Anschlaege) wird als EINE grosse Aktion gezeigt: alle ihre Eintraege werden im selben
+  // Tick enthuellt (Summe = Rechnung), davor liegt eine Pause zum Waehlen und Ausholen, danach die Reaktion. Nur Takt: kein rr(), keine Wertung,
+  // Reihenfolge der Warteschlange unveraendert. buehneLaufGrenze() (83-02) verlaengert das Messfenster um genau diese Dauer (ttTaktDauer).
+  const TT_TAKT=Object.freeze({normal:1.5, lehre:2.6, lehrZuege:4, bruch:1.2, wechsel:0.35});
+  const ttGleichePhase=(a,b)=>!!a&&!!b&&a.gang===b.gang&&a.phase===b.phase&&a.peinigerSide===b.peinigerSide&&(a.runde||0)===(b.runde||0);
+  function ttPhaseGroesse(i){
+    let j=i; while(j+1<ttQueueRec.length&&ttGleichePhase(ttQueueRec[i],ttQueueRec[j+1]))j++;
+    return i<ttQueueRec.length?j-i+1:1;
+  }
+  // Zeit VOR der Enthuellung der Phase, die bei Eintrag i beginnt: Reaktion auf die vorige plus Ansatz dieser.
+  function ttTakt(i){
+    const r=ttQueueRec[i]; if(!r)return TT_TAKT.normal;
+    const vor=ttQueueRec[i-1];
+    let lehre=0, k=0; while(k<i&&lehre<TT_TAKT.lehrZuege){ k+=ttPhaseGroesse(k); lehre++; }
+    let d=lehre<TT_TAKT.lehrZuege?TT_TAKT.lehre:TT_TAKT.normal;
+    if(vor&&vor.hpNach<=0)d+=TT_TAKT.bruch;
+    if(r.wechsel&&r.wechsel.length)d+=TT_TAKT.wechsel;
+    return d;
+  }
+  function ttTaktDauer(){
+    let d=TT_TAKT.lehre;
+    for(let i=0;i<ttQueueRec.length;i+=ttPhaseGroesse(i))d+=ttTakt(i);
+    return d+(ttRundenN>1?(ttRundenN-1)*(BUEHNE_BLOCK_PAUSE+TT_TAKT.lehre):0);
   }
   // ZWISCHENSTAND (01.12.): bei zwei Runden eine Tafel vor Runde 2 (Lebende nach Runde 1); reine Anzeige-Taktung, kein rr().
   function ttBlockGrenzenBauen(){
@@ -39995,6 +40020,8 @@
     buehneUhrAbzug+=Math.max(0,Math.min(dt,buehneBlockPauseBis-buehneT));
     buehneT+=dt;
     for(const u of TEILNEHMER)if(u.lunge>0)u.lunge=Math.max(0,u.lunge-dt);
+    // Breaking Tag-Team (43-01): vor dem ersten Zug erst die Ansage, nicht sofort der Treffer.
+    if(BB().gauntlet&&ttBauteAktiv&&!ttScharf){ ttScharf=true; buehneAkt=ttTakt(0); }
     buehneAkt-=dt;
     if(BB().wettessen&&typeof wettessenGerichteBuchen==="function")wettessenGerichteBuchen();
     // <hash-aus> Tennis-Iso (46-12): der Ballwechsel laeuft vor der Enthuellung; nur Takt, keine Wertung.
@@ -40010,6 +40037,7 @@
       const gInfo=buehneBlockGrenzen.get(buehneZeiger);
       if(BB().schatzsuche&&gInfo)ispyHalleWechseln(gInfo.block);
       buehneZwischenstandStarten(gInfo);
+      if(BB().gauntlet&&ttBauteAktiv)buehneAkt=buehneBlockPauseBis-buehneT+TT_TAKT.lehre;
       // Gauntlet: der Tafelstand (Lebende nach Runde k) ist gerechnet; erst jetzt zeigt die Buehne die naechste Runde (alle wieder bei vollen HP).
       if(BB().gauntlet&&gInfo&&gInfo.gauntlet)gauntletAnzeigeRunde=gInfo.block;
     }
@@ -40033,7 +40061,8 @@
       const gruppe=(BB().wettessen&&buehneGruppenGroesse>1)
         ?Math.min(buehneGruppenGroesse,buehneQueue.length-buehneZeiger)
         :(BB().showcase&&showcaseDoppelAktiv())?showcaseDoppelGruppe(buehneZeiger)
-        :(BB().duett&&typeof eisKurzGruppe==="function")?eisKurzGruppe():1;
+        :(BB().duett&&typeof eisKurzGruppe==="function")?eisKurzGruppe()
+        :(BB().gauntlet&&ttBauteAktiv)?ttPhaseGroesse(buehneZeiger):1;
       // W-B5 (Minutenbilanz, Broadcast-Optik Buehne-Auftritt 27.09., Prio 2, Klasse A):
       // sammelt die Esser OHNE Big-Moment dieses Ticks (typischerweise eine ganze Minute,
       // s. Kommentar oben) statt sie einzeln in den Ticker zu schreiben -- die EINE
@@ -40111,7 +40140,7 @@
       // u.summe/runden[]-Werte, kein rr(), keine Wirkung auf die Wertung.
       if(wettBuendel.length){ wettessenMinuteBewerten(wettBuendel); wettessenDsTick(wettBuendel[0].u.aktuell); }
       else if(BB().wettessen&&TEILNEHMER[0]&&TEILNEHMER[0].runden[TEILNEHMER[0].aktuell]?.ger)wettessenDsTick(TEILNEHMER[0].aktuell);
-      buehneAkt=BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():BB().schach?schachWellenTakt()*schDsTakt():1);
+      buehneAkt=BB().gauntlet&&ttBauteAktiv?ttTakt(buehneZeiger):BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():BB().schach?schachWellenTakt()*schDsTakt():1);
     }
     buehnenBewegung(dt);
     // WEG C PARALLEL (Stufe 3, Flag 10): die Warteschlange ist leer (keine Hantel-Enthuellung),
@@ -42565,6 +42594,13 @@
     // Farbleiste in zeichneBreaking() (B2, "Ersetzt die ASCII-Bloecke ... durch zwei
     // GESPIEGELTE Balken") zeigt den HP-Stand ohnehin schon grafisch.
     const hpJetzt=Math.max(0,r.hpNach);
+    // Tag-Team (29.12.): EINE Ticker-Zeile je Phase (mit ihrer Schadenssumme), nicht eine je Anschlag.
+    let summeZeile="";
+    if(r.tt&&ttBauteAktiv){
+      if(r.hpNach>0&&r.anschlagNr<r.phasenN)return;
+      let weg=0; for(let i=u.aktuell;i>=0&&ttGleichePhase(u.runden[i],r);i--)weg+=u.runden[i].schaden;
+      summeZeile=" · −"+weg;
+    }
     // TICKER-STUFE (Punkt 8): "haelt stand" ist Routine (gut die Haelfte aller Breaking-
     // Zeilen, nur im Protokoll); "bricht ein" bleibt im Ticker, solange das Budget reicht,
     // das Aufgeben (darunter, big mit Vorrang) immer. Ein Stufenwechsel (HP-Schwelle
@@ -42600,7 +42636,7 @@
     // dafuer unter routine/budget, genau wie ein gewoehnlicher "haelt stand"-Zug).
     const angeschlagenBig=false;
     feed(u.side,u.n+" — "+r.ereignis+geraetHinweis+" gegen "+r.gegnerN+" · HP "+hpJetzt+"/"+r.hpMax
-      +(r.tt?" (Gang "+r.gang+", "+TT.waffen[r.waffe].name+" "+r.anschlagNr+"/"+r.phasenN+")."
+      +(r.tt?summeZeile+" (Gang "+r.gang+", "+TT.waffen[r.waffe].name+")."
         :" (Kampf "+r.bout+")."),angeschlagenBig,undefined,
       angeschlagenBig?"angeschlagen":undefined,undefined,undefined,
       r.ereignis===BB().erfolgWort?"routine":undefined);
@@ -54602,7 +54638,7 @@
     }catch(e){ return true; }
   }
   // Masse: T = Laenge einer Bildschirm-Einheit. Ort (a,b): a nach rechts, b nach vorn; Schirm = (CX+T*a, CY+T*0.5*b), also die Raute aus 61-00.
-  const BIK=Object.freeze({T:70,CX:620,CY:298,HINTEN:-4.0,WAND:1.3,PAAR:0.6,TISCH:2.05,TB:1.4,LAUF:0.28,LIEGT:2.0,SCHLAG:0.32,G:1.18,ZOOM:1.2});   // G: Paar und Geraete eine Stufe groesser; ZOOM: Kamera naeher an das Duell
+  const BIK=Object.freeze({T:70,CX:620,CY:298,HINTEN:-4.0,WAND:1.3,PAAR:0.6,TISCH:2.05,TB:1.4,LAUF:0.28,LIEGT:2.0,SCHLAG:0.32,ANSATZ:0.75,WUCHT:0.12,G:1.18,ZOOM:1.2});   // G: Paar und Geraete eine Stufe groesser; ZOOM: Kamera naeher an das Duell
   const BIK_PLATZ=Object.freeze({hieb:-1.75,wucht:1.75,zermuerbung:0});   // Ort (a) je Geraetefamilie
   const bikX=(a)=>BIK.CX+BIK.T*a, bikY=(b)=>BIK.CY+BIK.T*0.5*b;
   const BIK_BILDER=Object.freeze({
@@ -54615,7 +54651,7 @@
   const BIK_GRIFF=[[0.50,0.86,0.50,0.30],[0.17,0.82,0.75,0.25],[0.17,0.85,0.82,0.18],[0.35,0.30,0.75,0.65],[0.80,0.22,0.22,0.75],
     [0.14,0.86,0.82,0.16],[0.22,0.80,0.75,0.22],[0.22,0.18,0.75,0.72],[0.76,0.18,0.18,0.84],[0.17,0.85,0.78,0.20]];
   const bikSt={bilder:Object.create(null),gestartet:false,fertig:0,bake:null,schluessel:"",lauf:new WeakMap(),sichten:new WeakMap(),hand:new WeakMap(),
-    letzteT:null,gesehen:new WeakMap(),hp:new WeakMap(),treffer:[],plus:[],bruch:null,wechsel:null,kam:{x:620,z:1.06}};
+    letzteT:null,gesehen:new WeakMap(),hp:new WeakMap(),treffer:[],plus:[],bruch:null,wechsel:null,kam:{x:620,z:1.2}};
   function bikBilderStart(){
     breakingBilderLaden();
     if(bikSt.gestartet)return; bikSt.gestartet=true;
@@ -54740,6 +54776,14 @@
   function bikLage(){
     if(!gauntletReihen)return null;
     if(ttBauteAktiv){
+      // ANSATZ: die letzte knappe Sekunde vor der naechsten Phase. Wer, womit, gegen wen -- aber noch kein Ergebnis.
+      const n=!done&&buehneAkt<=BIK.ANSATZ&&!(buehneBlockPauseBis>buehneT+BIK.ANSATZ)?ttQueueRec[buehneZeiger]:null;
+      if(n){
+        const opfer=buehneQueue[buehneZeiger];
+        const folterer=TEILNEHMER.find(x=>x.side===n.peinigerSide&&x.n===n.peinigerN)||null;
+        const paar=[(gauntletReihen[0]||[])[n.snap.akt[0]]||null,(gauntletReihen[1]||[])[n.snap.akt[1]]||null];
+        return {r:n,paar,opfer,folterer,ansatz:Math.max(0,Math.min(1,1-buehneAkt/BIK.ANSATZ))};
+      }
       const r=ttGezeigt;
       if(r){
         const opfer=TEILNEHMER.find(x=>x.aktuell>=0&&x.runden[x.aktuell]===r)||null;
@@ -54767,17 +54811,24 @@
   // auch wenn zwischen zwei Bildern mehrere fallen. Nach Sprung oder Neustart wird nichts nachgespielt.
   function bikEreignisse(L){
     const sprung=bikSt.letzteT==null||buehneT<bikSt.letzteT||buehneT-bikSt.letzteT>1;
-    if(sprung){ bikSt.treffer.length=0; bikSt.plus.length=0; bikSt.bruch=null; bikSt.wechsel=null; }
+    if(sprung){ bikSt.treffer.length=0; bikSt.plus.length=0; bikSt.bruch=null; bikSt.wechsel=null; bikSt.letzter=null; }
     bikSt.letzteT=buehneT;
     for(const u of TEILNEHMER){
       const bis=u.aktuell, alt=sprung?bis:(bikSt.gesehen.has(u)?bikSt.gesehen.get(u):-1);
+      // Alle seit dem letzten Bild enthuellten Anschlaege dieses Opfers sind EINE Aktion: Schaden summiert, "haelt stand" nach Mehrheit.
+      let dmg=0, n=0, halt=0, erste=null, r=null, wechsel=null;
       for(let i=alt+1;i<=bis;i++){
-        const r=u.runden[i]; if(!r)continue;
+        const q=u.runden[i]; if(!q)continue;
+        if(!erste)erste=q; r=q; n++; if(q.wechsel&&q.wechsel.length)wechsel=q.wechsel;
+        dmg+=q.schaden!=null?q.schaden:Math.max(0,Math.round((q.hpVor||0)-(q.hpNach||0)));
+        if(q.ereignis===BB().erfolgWort)halt++;
+      }
+      if(r){
         const tut=TEILNEHMER.find(x=>x.n===(r.tt?r.peinigerN:r.gegnerN)&&x.side!==u.side)||null;
-        const e={r,u,tut,t0:buehneT,dmg:r.schaden!=null?r.schaden:Math.max(0,Math.round((r.hpVor||0)-(r.hpNach||0))),haelt:r.ereignis===BB().erfolgWort};
-        bikSt.treffer.push(e);
+        const e={r,u,tut,t0:buehneT,dmg,n,hpVor:erste.hpVor,haelt:halt*2>=n};
+        bikSt.treffer.push(e); bikSt.letzter=e;
         if(r.hpNach<=0)bikSt.bruch={u,tut,r,t0:buehneT,a:bikPlatz(r)+(u.side?BIK.PAAR:-BIK.PAAR)};
-        if(r.wechsel&&r.wechsel.length)bikSt.wechsel={t0:buehneT,liste:r.wechsel};
+        if(wechsel)bikSt.wechsel={t0:buehneT,liste:wechsel};
       }
       bikSt.gesehen.set(u,bis);
       // Erholung (gerechnet): ein wartender Kaempfer gewinnt Lebenspunkte zurueck
@@ -54785,15 +54836,17 @@
       if(!sprung&&vor!=null&&vor>0&&hp>vor&&(!L||u!==L.paar[u.side]))bikSt.plus.push({u,n:Math.round(hp-vor),t0:buehneT});
       bikSt.hp.set(u,hp);
     }
-    bikSt.treffer=bikSt.treffer.filter(e=>buehneT-e.t0<1.2);
+    bikSt.treffer=bikSt.treffer.filter(e=>buehneT-e.t0<4);
     bikSt.plus=bikSt.plus.filter(e=>buehneT-e.t0<1.4);
     if(bikSt.bruch&&buehneT-bikSt.bruch.t0>BIK.LIEGT)bikSt.bruch=null;
   }
   // Der gerade laufende Schlag: Fortschritt 0..1, Treffer bei 0,5. Erst, wenn beide am Platz stehen.
   function bikSchlag(L){
+    if(L.ansatz!=null)return {e:{u:L.opfer,haelt:true},q:0.35*L.ansatz,ausholen:L.ansatz};
     const e=L.r?bikSt.treffer.filter(x=>x.r===L.r).pop():null; if(!e)return null;
     let ab=e.t0; for(const u of [e.u,e.tut]){ const w=u&&bikSt.lauf.get(u); if(w)ab=Math.max(ab,w.t0+BIK.LAUF); }
-    return {e,q:(buehneT-ab)/BIK.SCHLAG};
+    const s=buehneT-ab;                                              // s: Sekunden seit der Enthuellung
+    return {e,s,q:s<BIK.WUCHT?0.35+0.2*Math.max(0,s)/BIK.WUCHT:0.55+(s-BIK.WUCHT)/1.1};
   }
   // Weg eines Kaempfers zum Ziel (Schirm-Ort a,b): sanft in BIK.LAUF Sekunden; bei Neustart (Zeit laeuft zurueck) springt er.
   function bikOrt(u,za,zb){
@@ -54914,7 +54967,8 @@
       teile.push({u,s,o,dir:s?-1:1,liegt:gauntletRausJetzt(u)&&!o.unterwegs&&!(bruch&&bruch.u===u),schlaegt:u===L.folterer});
     }
     const sch=bikSchlag(L), q=sch?sch.q:2, fam=r?bikFamilie(r):null;
-    const stoss=q<0||q>1?0:(q<0.35?-0.35*(q/0.35):q<0.55?-0.35+1.35*((q-0.35)/0.2):1-(q-0.55)/0.45);
+    const stoss=sch&&sch.ausholen!=null?-1.1*Math.min(1,sch.ausholen*1.4)          // weit ausholen und halten
+      :q<0||q>1.2?0:(q<0.55?-1.1+2.1*Math.max(0,(q-0.35)/0.2):q<0.9?1:1-(q-0.9)/0.3);
     // Platz hervorheben: Ringe in Vereinsfarbe unter dem Paar
     const mx=bikX(platz), my=bikY(-0.2), rw=BIK.T*1.4*BIK.G;
     ctx.fillStyle="rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(mx,my,rw,rw*0.42,0,0,6.2832); ctx.fill();
@@ -54933,8 +54987,10 @@
       t.x=bikX(t.o.a); t.y=bikY(t.o.b);
       const vmS=buehneVmAktiv(), vmLage=vmS&&!vmS.raus&&vmS.n===t.u.n?vmPoseAlter(buehneT-vmS.t0):null;
       const amGeraet=t.amGeraet=!!am&&!t.schlaegt&&!t.liegt&&!t.o.unterwegs&&!vmLage;
-      const getroffen=sch&&sch.e.u===t.u&&q>=0.5&&q<1.3;
-      if(t.schlaegt&&!t.liegt)t.x+=t.dir*Math.max(-4,stoss*11);
+      const getroffen=sch&&sch.ausholen==null&&sch.e.u===t.u&&q>=0.5&&q<1.3;
+      if(t.schlaegt&&!t.liegt)t.x+=t.dir*Math.max(-9,stoss*16);
+      const rest=bikHpVon(t.u)/(t.u.hpMax||1);
+      if(!t.schlaegt&&!t.liegt&&!t.o.unterwegs&&rest<0.3&&rest>0)t.x+=Math.sin(jetztMs()/45+t.s)*1.6;
       if(getroffen){ const ab=Math.max(0,1-(q-0.5)/0.8); t.x+=Math.sin(buehneT*75)*3*ab-t.dir*(amGeraet?2:fam==="wucht"?9:sch.e.haelt?2:6)*ab; }
       if(!amGeraet)bikSchatten(t.x,t.y,fig);
       const blick=t.o.unterwegs?(t.o.richtung<0?1:3):(t.s?1:3), zuckt=getroffen&&!sch.e.haelt;
@@ -54949,19 +55005,21 @@
     if(t&&stufe!=null){
       const gr=42*BIK.G*Math.max(0.72,Math.min(1.12,t.hoch/fig/48)), quetscht=fam==="zermuerbung";
       const flug=Math.max(0,Math.min(1,(buehneT-(bikSt.lauf.get(t.u)||{t0:-9}).t0)/BIK.LAUF));
-      if(flug<1&&(r.anschlagNr==null||r.anschlagNr===1)){             // Phasenbeginn: das Geraet fliegt vom Tisch in die Hand
+      if(flug<1&&(L.ansatz!=null||r.anschlagNr==null||r.anschlagNr===1)){             // Phasenbeginn: das Geraet fliegt vom Tisch in die Hand
         const x0=bikTischX(stufe), y0=bikY(BIK.TISCH)-13, x=x0+(t.hx-x0)*flug, y=y0+(t.hy-y0)*flug-Math.sin(Math.PI*flug)*60;
         ctx.save(); ctx.translate(x,y); ctx.rotate(flug*6.2832*t.dir); ctx.shadowColor=FOLTER_FAMILIE_FARBE[fam]; ctx.shadowBlur=12;
         folterGeraetBildZeichnen(ctx,stufe,haerter,0,0,gr); ctx.restore();
       } else {
         const vor=Math.max(0,stoss), hx=t.hx+t.dir*vor*(quetscht?16:8), hy=t.hy+(quetscht?0:vor*5);
         const ziel=v&&v.amGeraet?Math.max(-0.95,Math.min(0.1,Math.atan2(v.my-t.hy,Math.abs(v.mx-t.hx)))):null;
-        bikGeraet(stufe,haerter,hx,hy,t.dir,gr,quetscht?vor*0.35:stoss*1.15,ziel);
+        bikGeraet(stufe,haerter,hx,hy,t.dir,gr*(sch&&sch.ausholen!=null?1+0.25*sch.ausholen:1.1),quetscht?stoss*0.35:stoss*1.15,ziel);
         bikFigur(bikSicht(t.u,t.s?1:3,t.o.unterwegs,false),t.x,t.y,fig,[t.hx,t.hy,fig*3.2]);   // die Faust liegt ueber dem Griff
         if(v&&FOLTER_GERAETE[stufe].name==="STRICK")bikSeil(v,t,q);
       }
     }
-    if(sch&&v&&q>=0.45&&q<1.5)bikWirkung(v,t,fam,stufe,q);
+    if(sch&&sch.ausholen==null&&v&&q>=0.5&&q<1.5){
+      ctx.save(); ctx.translate(v.mx,v.my); ctx.scale(1.3,1.3); ctx.translate(-v.mx,-v.my); bikWirkung(v,t,fam,stufe,q); ctx.restore();   // grosser Aufprall
+    }
     return teile;
   }
   // Strick: zwei Schlingen um den Rumpf und das Seilende in der Faust; beim Zug werden sie enger.
@@ -54999,38 +55057,60 @@
   }
   // Zahlen: Schaden je Anschlag (weiss = haelt stand, rot = bricht ein), Erholung in Gruen, "provoziert!" zum Phasenbeginn.
   function bikZahlen(L,teile){
-    for(const e of bikSt.treffer){
-      const t=teile.find(p=>p.u===e.u); if(!t)continue;
-      const w=bikSt.lauf.get(e.u), alter=buehneT-Math.max(e.t0,w?w.t0+BIK.LAUF:e.t0)-BIK.SCHLAG*0.45;
-      if(alter<0||alter>0.9)continue;
-      const seite=t.s?1:-1, x=t.mx+seite*(t.amGeraet?82:64), y=t.my+(t.amGeraet?34:18)-alter*(t.amGeraet?36:46);
-      ctx.globalAlpha=Math.max(0,Math.min(1,(0.9-alter)*3));
-      ttText("−"+e.dmg,x,y,25,e.haelt?"#f4e6c4":"#ff6058","center");
-      if(e.r===L.r)ttText(e.haelt?BB().erfolgWort:BB().failWort,x,y+15,13,e.haelt?"#f4e6c4":"#ff8a7c","center");
-      ctx.globalAlpha=1;
+    const e=L.ansatz==null?bikSt.letzter:null;
+    if(e){
+      const t=teile.find(p=>p.u===e.u), w=bikSt.lauf.get(e.u), alter=buehneT-Math.max(e.t0,w?w.t0+BIK.LAUF:e.t0)-BIK.WUCHT;
+      if(t&&alter>=0&&alter<1.4){
+        const x=t.mx+(t.s?1:-1)*(t.amGeraet?84:70), y=t.my+20-Math.min(1,alter*2)*26, k=1+Math.max(0,0.18-alter)*2.5;
+        ctx.globalAlpha=Math.max(0,Math.min(1,(1.4-alter)*3));
+        ttText("−"+e.dmg,x,y,Math.round(40*k),e.haelt?"#f4e6c4":"#ff6058","center");
+        ctx.globalAlpha=1;
+      }
     }
-    const r=L.r, v=r&&teile.find(p=>p.u===L.opfer);
-    if(v&&!v.o.unterwegs&&r.provoziert&&(r.anschlagNr==null||r.anschlagNr<=3))ttText("provoziert!",v.mx+(v.s?1:-1)*(v.amGeraet?82:64),v.my+40,13,"#ffd45c","center");
     for(const e of bikSt.plus){
+      if(bikSt.kam.z>1.35)continue;                                 // Nahaufnahme: Erholung auf der Bank stoert dort nur
       const w=bikSt.lauf.get(e.u); if(!w)continue;
       const alter=buehneT-e.t0, x=bikX(w.za), y=bikY(w.zb)-58-alter*24;
       ctx.globalAlpha=Math.max(0,Math.min(1,(1.4-alter)*2)); ttText("+"+e.n+" erholt",x,y,13,"#7ee8a4","center"); ctx.globalAlpha=1;
     }
   }
   // Namen, HP und "wer ist dran" ueber dem Paar: links steht Heim, rechts Gast, die Schilder ueberdecken sich nie.
+  const bikZustand=(f)=>f<=0?null:f<0.3?["AM ENDE","#ff6058"]:f<0.6?["ANGESCHLAGEN","#f0c35a"]:["FRISCH","#7ee8a4"];
   function bikSchilder(L,teile,farben){
     for(const t of teile){
-      const bw=132, x=t.s?bikX(t.o.a)-20:bikX(t.o.a)-bw+20, y=BIK.CY-145;
-      ttText(String(t.u.n).length>18?bikKurzName(t.u.n,18):t.u.n,t.s?x:x+bw,y-5,16,farben[t.s],t.s?"left":"right",true);
-      ttHpBalken(x,y,bw,9,t.u,t.s===1);
-      const hp=Math.max(0,Math.round(bikHpVon(t.u)));
-      ttText(gauntletRausJetzt(t.u)?gauntletAusscheidenWort(t.u):hp+" HP",t.s?x+bw:x,y+23,12,"#f2e9d8",t.s?"right":"left");
-      const g=bikGeraetVon(L.r);
-      if(t.schlaegt&&g){
-        const wer=L.r.waffeQuelle?(L.r.waffeQuelle==="plan"?" · Plan":" · KI"):"";
-        ttText("▶ "+g.name+(L.r.phasenN?" "+L.r.anschlagNr+"/"+L.r.phasenN:"")+wer,t.s?x+bw:x,y+36,11,FOLTER_FAMILIE_FARBE[g.familie],t.s?"right":"left");
+      const bw=150, bh=14, mitte=bikX(bikPlatz(L.r)), x=t.s?mitte+24:mitte-bw-24, y=BIK.CY+24;   // feste Plaetze je Seite unter den Fuessen (oben steht die Ansage), sie wandern nicht mit den Figuren
+      ttText(String(t.u.n).length>18?bikKurzName(t.u.n,18):t.u.n,t.s?x:x+bw,y-5,19,farben[t.s],t.s?"left":"right",true);
+      ttHpBalken(x,y,bw,bh,t.u,t.s===1);
+      const m=t.u.hpMax||1, hp=Math.max(0,Math.round(bikHpVon(t.u))), e=L.ansatz==null?bikSt.letzter:null;
+      if(e&&e.u===t.u){                                          // das eben verlorene Stueck bleibt hell stehen und laeuft dann ab
+        const alter=buehneT-e.t0, weg=Math.max(0,e.hpVor-hp)*(1-Math.max(0,Math.min(1,(alter-0.6)/0.6)));
+        const von=bw*Math.min(1,hp/m), breit=bw*Math.min(1,weg/m);
+        ctx.fillStyle="#fff3d6"; ctx.fillRect(t.s?x+bw-von-breit:x+von,y,breit,bh);
       }
+      const z=bikZustand(hp/m);
+      ttText(gauntletRausJetzt(t.u)?gauntletAusscheidenWort(t.u):hp+" HP",t.s?x+bw:x,y+28,13,"#f2e9d8",t.s?"right":"left");
+      if(z&&!gauntletRausJetzt(t.u))ttText(z[0],t.s?x:x+bw,y+28,13,z[1],t.s?"left":"right");
     }
+  }
+  // DIE ANSAGE (29.12.): eine Karte sagt, wer gerade wen quaelt und womit, danach wie es ausging. Das ist das Erste, was ein Neuling liest.
+  function bikAnsage(L,farben){
+    if(!L.r||!ttBauteAktiv||ttTafelSteht()||done)return;
+    const r=L.r, g=bikGeraetVon(r), tut=L.folterer, opfer=L.opfer; if(!tut||!opfer||!g)return;
+    const e=L.ansatz==null?bikSt.letzter:null;
+    if(L.ansatz==null&&(!e||e.r!==r))return;
+    const bw=520, x=W/2-bw/2, y=48, wechsel=r.wechsel&&r.wechsel.length?r.wechsel:null;
+    const broken=!!e&&r.hpNach<=0;
+    ttFlaeche(x,y,bw,wechsel?70:54,broken?"#ff6058":farben[L.ansatz!=null?tut.side:opfer.side]);
+    // Zeile 1: Namen in Vereinsfarbe, dazwischen das Wort
+    const zeile=L.ansatz!=null?[[bikKurzName(tut.n,16),farben[tut.side]],[" quält ","#f4e6c4"],[bikKurzName(opfer.n,16),farben[opfer.side]]]
+      :broken?[[bikKurzName(opfer.n,16),farben[opfer.side]],[" "+(gauntletAusscheidenWort(opfer)==="GEBROCHEN"?"ist gebrochen":"gibt auf")+"!","#ff6058"]]
+      :[[bikKurzName(opfer.n,16),farben[opfer.side]],[" "+(e.haelt?BB().erfolgWort:BB().failWort),e.haelt?"#f4e6c4":"#ff8a7c"]];
+    ctx.font="400 25px 'RaniraSeason',Georgia,serif";
+    let zx=W/2-zeile.reduce((a,z)=>a+ctx.measureText(z[0]).width,0)/2;
+    for(const [txt,farbe] of zeile){ ctx.font="400 25px 'RaniraSeason',Georgia,serif"; const b=ctx.measureText(txt).width; ttText(txt,zx,y+26,25,farbe,"left",true); zx+=b; }
+    const unten=L.ansatz!=null?g.name+" · "+TT.waffen[r.waffe].name:e.dmg+" HP verloren · "+g.name;
+    ttText(unten,W/2,y+46,15,FOLTER_FAMILIE_FARBE[g.familie],"center");
+    if(wechsel)ttText("Wechsel: "+wechsel.map(w=>bikKurzName(w.rein,14)+" für "+bikKurzName(w.raus,14)).join(" · "),W/2,y+63,13,"#f0c35a","center");
   }
   // Grosse Einblendungen: Bruch bzw. Aufgabe hat Vorrang, der Wechsel folgt danach. Nie beides zugleich, nie ueber der Zwischentafel.
   // Schilder an der Figur: "VERLETZT" mit Diagnose ueber dem Kopf; der Ruf unter Freunden und Rivalen steht unter den Fuessen (oben haengen Name und Trefferbalken).
@@ -55045,8 +55125,8 @@
       ttText("VERLETZT",x,y-7,15,"#ff6058","center",true); ttText(text,x,y+11,13,"#ffe3de","center");
     } else {
       const bw=Math.max(130,ruf.text.length*7+22), farbe=ruf.w>0?SOZ.farbe.freund:SOZ.farbe.rivale;
-      ttFlaeche(x-bw/2,t.y+4,bw,24,farbe);
-      ttText(ruf.text,x,t.y+20,13,farbe,"center",true);
+      ttFlaeche(x-bw/2,y-6,bw,24,farbe);
+      ttText(ruf.text,x,y+10,13,farbe,"center",true);
     }
   }
   function bikBanner(farben,kurz){
@@ -55054,13 +55134,13 @@
     const oben=44, b=bikSt.bruch, w=bikSt.wechsel;
     const vm=buehneVmAktiv();
     if(vm){ ttText("VERLETZT",W/2,oben+30,34,"#ff6058","center",true); ttText(vm.n+" · "+vm.name+(vm.raus?" · scheidet aus":""),W/2,oben+48,14,"#f4e6c4","center"); return; }
-    if(b&&buehneT-b.t0>0.25){
+    if(!ttBauteAktiv&&b&&buehneT-b.t0>0.25){
       const seit=buehneT-b.t0, k=1+Math.max(0,0.45-(seit-0.25))*0.9;
       ctx.globalAlpha=Math.min(1,(BIK.LIEGT-seit)*3);
       ttText(gauntletAusscheidenWort(b.u)+"!",W/2,oben+31,38*k,"#ff6058","center",true);
       ttText(b.u.n+" scheidet aus"+(b.tut?" · "+b.tut.n+" gewinnt den Gang":""),W/2,oben+48,14,"#f4e6c4","center");
       ctx.globalAlpha=1;
-    } else if(w&&buehneT-w.t0<2.2&&!b){
+    } else if(!ttBauteAktiv&&w&&buehneT-w.t0<2.2&&!b){
       const GRUND={gebrochen:"gebrochen",standzeit:"Standzeit erreicht",schutz:"unter 25 % HP",konter:"Konter"};
       const bw=390, x=W/2-bw/2, h=24+w.liste.length*17;
       ttFlaeche(x,oben,bw,h,"#f0c35a");
@@ -55087,7 +55167,12 @@
     ttText(kopf,W/2,17,11,"#d9a94a","center");
     ttText(kurz[0],x+10,32,17,farben[0],"left",true); ttText(kurz[1],x+bw-10,32,17,farben[1],"right",true);
     ttText("GEBROCHEN",W/2-44,35,13,"#f2e9d8","right"); ttText(String(gebrochen[0]),W/2-24,37,20,farben[0],"center",true); ttText(":",W/2,35,16,"#f2e9d8","center",true); ttText(String(gebrochen[1]),W/2+24,37,20,farben[1],"center",true);
-    ttText(d===0?"ausgeglichen":kurz[d>0?0:1]+" führt",W/2+44,35,13,d===0?"#f2e9d8":farben[d>0?0:1],"left");
+    let text=d===0?"ausgeglichen":kurz[d>0?0:1]+" führt", seite=d===0?-1:d>0?0:1;
+    if(d===0&&ttBauteAktiv){                                        // gleich viele gebrochen: wer hat noch mehr Kraft im Team?
+      const kraft=[0,1].map(s=>{ const reihe=gauntletReihen[s]||[]; return Math.round(100*reihe.reduce((a,u)=>a+Math.max(0,bikHpVon(u)),0)/Math.max(1,reihe.reduce((a,u)=>a+(u.hpMax||0),0))); });
+      if(kraft[0]!==kraft[1]){ seite=kraft[0]>kraft[1]?0:1; text="Kraft "+kraft[0]+" % : "+kraft[1]+" %"; }
+    }
+    ttText(text,W/2+44,35,13,seite<0?"#f2e9d8":farben[seite],"left");
   }
 
   // ---------------- Hauptzeichnung ----------------
@@ -55102,23 +55187,31 @@
     // Kamera: sanft auf den laufenden Platz, bei Bruch naeher (reine Anzeige)
     // Verletzungs-Moment: die Kamera haelt nah auf das Paar.
     const vmS=buehneVmAktiv();
-    const k=bikSt.kam, zx=bikX(bikPlatz(L.r)), zz=vmS?1.6:bikSt.bruch?BIK.ZOOM+0.04:BIK.ZOOM;
-    const dt=vorT==null||buehneT<vorT||buehneT-vorT>1?1:(buehneT-vorT)*5;
+    const wechselt=!!(L.r&&L.r.wechsel&&L.r.wechsel.length&&(L.ansatz!=null?L.ansatz<0.45:false));
+    const k=bikSt.kam, zx=bikX(bikPlatz(L.r)), zz=vmS?1.75:!L.r||done||wechselt?BIK.ZOOM:bikSt.bruch?1.68:1.55;
+    const dt=vorT==null||buehneT<vorT||buehneT-vorT>1?1:(buehneT-vorT)*4;
     k.x+=(zx-k.x)*Math.min(1,dt); k.z+=(zz-k.z)*Math.min(1,dt);
+    let ruck=0;
+    const e=bikSt.letzter;
+    if(e&&L.ansatz==null){ const s=buehneT-e.t0-BIK.WUCHT; if(s>=0&&s<0.28)ruck=Math.sin(s*80)*(e.haelt?3:7)*(1-s/0.28); }
+    // f: Anteil zwischen Totale (unten verankert) und Nahaufnahme (Paar in der Mitte)
+    const f=Math.max(0,Math.min(1,(k.z-BIK.ZOOM)/(1.55-BIK.ZOOM)));
     ctx.save();
     ctx.imageSmoothingEnabled=false;
     ctx.save();
-    ctx.translate(k.x,468); ctx.scale(k.z,k.z); ctx.translate(-k.x,-438);   // unten verankert: Bank und Namen bleiben im Bild
+    ctx.translate(k.x+(W/2-k.x)*f+ruck,468+(H*0.6-468)*f); ctx.scale(k.z,k.z); ctx.translate(-k.x,-(438+(BIK.CY-48-438)*f));
     ctx.drawImage(bikSt.bake,0,0,W,H);
     bikFackeln();
+    // In der Nahaufnahme treten Raum, Bank und Werkzeugtisch hinter das Paar zurueck: nichts steht vor der Aktion.
+    bikBank(L,farben); bikTisch(L.r?L.r.stufe:-1,!!(L.r&&(L.r.runde||0)>=1));
+    if(f>0){ ctx.fillStyle="rgba(8,4,3,"+(0.58*f).toFixed(2)+")"; ctx.fillRect(-W,-H,W*3,H*3); }   // Schleier ueber Raum und Bank: das Paar leuchtet
     const teile=bikPaar(L,farben);
-    bikBank(L,farben);
-    bikTisch(L.r?L.r.stufe:-1,!!(L.r&&(L.r.runde||0)>=1));
     bikSchilder(L,teile,farben);
     if(!buehneVmAktiv())bikZahlen(L,teile);
     bikSozSchild(teile);
     ctx.restore();
     bikTafel(L,farben,kurz);
+    bikAnsage(L,farben);
     bikBanner(farben,kurz);
     ctx.restore();
   }
@@ -118221,6 +118314,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // drei Runden/Gaenge/Partien plus Zwischenstand-Pausen) richten sich nach der Warteschlange, sonst fehlte der Rest in u.summe.
   function buehneLaufGrenze(bd){
     const art=BUEHNE_ART[bd]; if(!art)return 120;
+    // BREAKING TAG-TEAM (29.12.): ein Zug je Phase mit Pausen (43-01) -- ohne die laengere Grenze fehlte der Rest in u.summe.
+    if(bd==="breaking"&&ttBauteAktiv&&buehneQueue.length)return Math.max(120,ttTaktDauer()*1.1);
     // FECHTEN auf der Iso-Planke (22.12.): laengerer Enthuellungstakt, sonst fehlte der Rest in u.summe.
     if(bd==="fechten"&&fechtPlankeTaktAktiv()&&buehneQueue.length)return Math.max(120,fechtPlankeDauer()*1.1);
     // DAUER (01.12.): Tafel-Pausen des Tag-Teams und die zweite Kette des Gauntlets zaehlen mit.
