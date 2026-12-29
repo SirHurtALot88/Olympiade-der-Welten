@@ -3,7 +3,7 @@ import { formatTrainingAttributeLabel } from "@/lib/foundation/player-attribute-
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { leseSaisonSchnappschuesse } from "@/lib/persistence/foundation-season-history-projection";
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
-import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
+import { getLeagueLevel } from "@/lib/season/league-history";
 
 /**
  * SAISON-RÜCKBLICK (Meldung `5hcq2p`): „irgendwo sehen wie sich das Training entwickelt hat, ob Spieler die Klasse
@@ -48,10 +48,16 @@ export type SaisonSpotlightModel = {
   teamName: string;
   seasonIdFrom: string;
   seasonLabelFrom: string;
+  /** Platz in der eigenen Liga der abgelaufenen Saison. */
   rank: number | null;
+  /** Klubs in dieser Liga. */
   teamCount: number | null;
-  startRank: number | null;
+  /** Liga der abgelaufenen Saison (1 oder 2); `null` ohne Liga-Split. */
+  leagueLevel: number | null;
+  /** Gegenüber der Startliste dieser Saison; `null` in Saison 1 und nach einem Ligawechsel. */
   rankDelta: number | null;
+  /** Ligawechsel nach dieser Saison. */
+  leagueMove: "Aufstieg" | "Abstieg" | null;
   attributeDeltaTotal: number | null;
   improvedCount: number;
   comparedCount: number;
@@ -149,6 +155,11 @@ export function buildSaisonSpotlight(input: { gameState: GameState; teamId: stri
   if (!rows.some((r) => r.attributeDelta != null || r.marketValueDelta != null || r.classChange)) return null;
 
   const stand = (vor.teamSnapshots ?? []).find((t) => t.teamId === teamId);
+  const liga = getLeagueLevel(stand?.leagueTier);
+  const ligaJetzt = getLeagueLevel(gameState.seasonState?.leagueByTeamId?.[teamId]);
+  const ligaDavor = getLeagueLevel((davor?.teamSnapshots ?? []).find((t) => t.teamId === teamId)?.leagueTier);
+  const leagueMove = liga && ligaJetzt && liga !== ligaJetzt ? (ligaJetzt < liga ? "Aufstieg" : "Abstieg") : null;
+  const ligaGewechselt = leagueMove != null || (liga != null && ligaDavor != null && liga !== ligaDavor);
   const verglichen = rows.filter((r) => r.attributeDelta != null);
   const mitMw = rows.filter((r) => r.marketValueDelta != null);
 
@@ -156,11 +167,12 @@ export function buildSaisonSpotlight(input: { gameState: GameState; teamId: stri
     teamId,
     teamName: team.name ?? teamId,
     seasonIdFrom: vor.seasonId,
-    seasonLabelFrom: getCanonicalSeasonLabel({ seasonId: vor.seasonId, seasonName: vor.seasonName ?? null }),
+    seasonLabelFrom: `Saison ${saisonNummer(vor.seasonId)}`,
     rank: endlich(stand?.rank),
-    teamCount: (vor.teamSnapshots ?? []).length || null,
-    startRank: endlich(stand?.startplatz),
-    rankDelta: endlich(stand?.rankDiff),
+    teamCount: (vor.teamSnapshots ?? []).filter((t) => getLeagueLevel(t.leagueTier) === liga).length || null,
+    leagueLevel: liga,
+    rankDelta: saisonNummer(vor.seasonId) === 1 || ligaGewechselt ? null : endlich(stand?.rankDiff),
+    leagueMove,
     attributeDeltaTotal: verglichen.length ? runde(verglichen.reduce((s, r) => s + r.attributeDelta!, 0), 1) : null,
     improvedCount: verglichen.filter((r) => r.attributeDelta! > 0).length,
     comparedCount: verglichen.length,

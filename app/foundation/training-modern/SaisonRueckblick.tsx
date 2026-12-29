@@ -192,7 +192,8 @@ export default function SaisonRueckblick({ model, bilder, onDetails }: { model: 
   const wechselListe = model.rows.filter((z) => z.classChange);
   const wechsler = wechselListe.find((z) => z !== sprung && z !== wert) ?? wechselListe[0];
   const platz = [
-    model.rank != null && model.teamCount != null ? `Platz ${model.rank} von ${model.teamCount}` : null,
+    model.rank != null && model.teamCount != null ? `Platz ${model.rank} von ${model.teamCount}${model.leagueLevel ? ` in Liga ${model.leagueLevel}` : ""}` : null,
+    model.leagueMove,
     model.rankDelta ? `${Math.abs(model.rankDelta)} ${Math.abs(model.rankDelta) === 1 ? "Platz" : "Plätze"} ${model.rankDelta > 0 ? "gutgemacht" : "verloren"}` : null,
   ]
     .filter(Boolean)

@@ -28,7 +28,7 @@ const vorsaison = (nummer: number, ende: number[], start?: number[]) => ({
   seasonId: `season-${nummer}`,
   seasonName: `Season ${nummer}`,
   finalStandings: [],
-  teamSnapshots: [{ teamId: "V-W", rank: 4, rankDiff: 2 }],
+  teamSnapshots: [{ teamId: "V-W", rank: 4, rankDiff: 2, leagueTier: "liga1" }, { teamId: "P-C", rank: 1, leagueTier: "liga2" }],
   playerPerformances: [zeile("alt", "V-W", 25), zeile("neu", "P-C", 10)],
   attributStaende: { version: 1, ende: { alt: ende }, ...(start ? { start: { alt: start } } : {}) },
 });
@@ -40,12 +40,19 @@ describe("Saison-Rückblick", () => {
     expect(m.rows[0]).toMatchObject({ attributeDelta: 5, marketValueFrom: 20, marketValueNow: 30, marketValueDelta: 10, appearances: 7 });
     expect(m.rows[0]!.classChange).toMatchObject({ from: "Berserker", to: "Templar" });
     expect(m.newcomers.map((n) => n.playerId)).toEqual(["neu"]);
-    expect(m).toMatchObject({ rank: 4, rankDelta: 2, improvedCount: 1, classChangeCount: 1 });
+    expect(m).toMatchObject({ rank: 4, teamCount: 1, leagueLevel: 1, rankDelta: null, seasonLabelFrom: "Saison 1", improvedCount: 1, classChangeCount: 1 });
   });
 
   it("ab Saison 3 zählt das Ende der Saison davor", () => {
     const m = buildSaisonSpotlight({ gameState: spielstand(3, [vorsaison(1, werte(40)), vorsaison(2, werte(40, 37))]), teamId: "V-W" })!;
     expect(m.rows[0]).toMatchObject({ attributeDelta: -3, marketValueFrom: 25 });
+    expect(m).toMatchObject({ rankDelta: 2, leagueMove: null });
+  });
+
+  it("nach einem Abstieg steht „Abstieg“ statt der Plätze", () => {
+    const stand = spielstand(3, [vorsaison(2, werte(40, 37))]);
+    stand.seasonState.leagueByTeamId = { "V-W": "liga2" };
+    expect(buildSaisonSpotlight({ gameState: stand, teamId: "V-W" })).toMatchObject({ leagueMove: "Abstieg", rankDelta: null });
   });
 
   it("ohne Stand davor bleiben die Attribute leer statt 0", () => {

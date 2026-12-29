@@ -2016,7 +2016,7 @@ export default function TrainingModern(props: TrainingModernProps) {
             <button type="button" className="te-link" onClick={onZurKlassik}>
               Zur alten Ansicht
             </button>
-            <span>Zuwächse in Attributpunkten sind Prognosen, gebucht wird je Spieltag</span>
+            {ansicht === "rueckblick" ? null : <span>Zuwächse in Attributpunkten sind Prognosen, gebucht wird je Spieltag</span>}
           </footer>
         ) : null}
       </div>
