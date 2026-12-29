@@ -10,7 +10,6 @@
  */
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { umworbenSatz } from "@/lib/foundation/saison-woche/markt-runden";
-import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { transferGeldSofortAktivFuer } from "@/lib/resolve/transfer-geld-sofort";
 import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
@@ -18,7 +17,6 @@ import type { AngebotVorgangRecord, GameInboxItem, GameState, Team } from "@/lib
 import { angebotsTischMoeglich } from "@/lib/foundation/angebots-tisch-ruf";
 import { ANGEBOT_QUELLE, ANGEBOT_STATUS_TEXT, angebotGrundText, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText, gegenText } from "@/lib/market/angebot-lesen";
 import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
-import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { vermittlerWechselTermin } from "@/lib/market/vermittler-stand";
 import { vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
@@ -108,7 +106,8 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
   let text: string;
   const vermittler = rolle === "verkaeufer" && angebot.vermittler === true;
   const gewinn = vermittler && offen ? gewinnSatz(input.gameState, angebot) : "";
-  const wann = vermittler && offen ? wechselTermin(input.gameState) : "";
+  // EINE Regel für den Zeitpunkt (dieselbe wie die Buchung): Text, Karte und Antwortzeile nennen dasselbe.
+  const wann = wechselTermin(input.gameState);
   if (vermittler && offen) {
     titel = `Vermittler: ${kaeufer} bietet ${gebot} für ${name}`;
     text = `Dein Vermittler hat ${kaeufer} gefunden: ${gebot} für ${name} (Marktwert ${zahl(marktwert)} C). ${gewinn} Nimmst du an, wechselt ${pronomen(spieler).er} ${wann} zu diesem Betrag. Lehnst du ab, sucht der Vermittler weiter.${warnSatz}`;
@@ -121,14 +120,14 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
   } else if (rolle === "verkaeufer") {
     titel = offen ? `${kaeufer} bietet ${gebot} für ${name}` : `Angebot von ${kaeufer} für ${name}: ${statusText}`;
     text = offen
-      ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er ${marktRundeVon(input.gameState) != null ? "am Ende dieser Runde der Marktwoche" : isTransferSellPhaseOpen(input.gameState) ? "sofort" : "im nächsten Transferfenster (Saisonmitte oder Saisonwechsel)"} zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.${warnSatz}`
+      ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht ${pronomen(spieler).er} ${wann} zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.${warnSatz}`
       : `${name}, ${kaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${statusText}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
   } else if (konkurrenz) {
     titel = `Konkurrenz um ${name}`;
     text = `${konkurrenzSatz(konkurrenz, pronomen(spieler))}${konkurrenz.tendenz ? ` ${konkurrenz.tendenz}` : ""} Dein Angebot von ${gebot} liegt bei ${verkaeufer}.`;
   } else if (offen) {
     titel = `${verkaeufer} verlangt ${gegen} für ${name}`;
-    text = `Auf dein Angebot von ${gebot} für ${name} antwortet ${verkaeufer} mit einer Gegenforderung von ${gegen}. Nimmst du an, ist das Geld reserviert${abschlussAktiv(input.gameState) ? " und du bestätigst den Wechsel am Ende noch einmal" : " und der Wechsel läuft im nächsten Fenster"}. Ohne Antwort verfällt es.${warum}`;
+    text = `Auf dein Angebot von ${gebot} für ${name} antwortet ${verkaeufer} mit einer Gegenforderung von ${gegen}. Nimmst du an, ist das Geld reserviert${abschlussAktiv(input.gameState) ? " und du bestätigst den Wechsel am Ende noch einmal" : ` und der Wechsel läuft ${wann}`}. Ohne Antwort verfällt es.${warum}`;
   } else {
     titel = `Dein Angebot für ${name}: ${statusText}`;
     text = `${name} bei ${verkaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${statusText}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.${warum}`;
@@ -158,10 +157,11 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
       gegenText: gegenZeile,
       gegenVorschlag: Math.round((vermittler ? angebot.betrag * 1.06 : Math.max(marktwert, angebot.betrag * 1.1)) * 10) / 10,
       marktwert,
+      wann,
       kaderWarnung: warnung,
       abschlussRegel: abschlussAktiv(input.gameState),
       geldSofort: transferGeldSofortAktivFuer(input.gameState, input.gameState.matchdayState?.matchdayId ?? null),
-      ...(vermittler ? { vermittler: true, gewinnText: gewinn, wann, kassePlus: Math.round((angebot.betrag - restgehalt(input.gameState, angebot) - vermittlerGebuehr(input.gameState, angebot)) * 10) / 10, verhandelbar: angebot.kiZahlung != null && verkaufsWegeAktivFuer(input.gameState) } : {}),
+      ...(vermittler ? { vermittler: true, gewinnText: gewinn, kassePlus: Math.round((angebot.betrag - restgehalt(input.gameState, angebot) - vermittlerGebuehr(input.gameState, angebot)) * 10) / 10, verhandelbar: angebot.kiZahlung != null && verkaufsWegeAktivFuer(input.gameState) } : {}),
       kaeufer,
       verkaeufer,
       spieler: name,

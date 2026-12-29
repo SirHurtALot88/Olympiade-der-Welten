@@ -1363,7 +1363,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
             : zielStatus === "failed"
               ? "Vorstandsziele ansehen"
               : "Vorstandsziel retten",
-        description: `Aktuell ${zielWert(objective.currentValue)} · Ziel ${zielWert(objective.targetValue)} · ${kurs.begruendung}`,
+        description: `Aktuell ${zielWert(objective.currentValue)} · Ziel ${objective.targetValue === "erreicht" ? "100 %" : zielWert(objective.targetValue)} · ${kurs.begruendung}`,
         targetView: "teams",
         targetParams: { team: objective.teamId, panel: "board-objectives" },
         source: "team_season_objectives",

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom";
 
 import type { TischAnsichtDaten } from "@/lib/contracts/spieler-tisch-ansicht";
+import type { TischWunschZeile } from "@/lib/contracts/spieler-wuensche-ansicht";
 import { SPIELER_TISCH } from "@/lib/contracts/spieler-tisch-kern";
 import { inGeschlecht, tischGeld } from "@/lib/contracts/spieler-tisch-texte";
 import type { VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
@@ -129,7 +130,8 @@ export default function SpielerTisch(props: SpielerTischProps) {
     setPaket(neu);
     setFehler(null);
     // Die Laufzeit ist schon gerechnet (alle fuenf); Rolle, Klauseln, Form und Werbung aendern seine Forderung und lesen neu.
-    if (Object.keys(teil).some((k) => k !== "laufzeit")) void lies(neu);
+    // Mit Wuenschen haengt auch an der Laufzeit, was erfuellt ist.
+    if (ansicht?.wuensche || Object.keys(teil).some((k) => k !== "laufzeit")) void lies(neu);
   };
   const aendereWahl = (teil: Partial<VertragsPunkteWahl>) => {
     if (paket?.wahl) aendere({ wahl: { ...paket.wahl, ...teil } });
@@ -138,6 +140,13 @@ export default function SpielerTisch(props: SpielerTischProps) {
   const zeile = paket ? ansicht?.laufzeiten.find((l) => l.laufzeit === paket.laufzeit) : undefined;
   const verlangt = zeile?.forderung ?? ansicht?.verlangt ?? null;
   const gesperrt = zeile?.gesperrt ?? [];
+  // Lag das Angebot auf seiner Forderung, geht es mit ihr mit (sonst boete der Hauptknopf mehr, als er verlangt).
+  const zuletztVerlangt = useRef<number | null>(null);
+  useEffect(() => {
+    const vorher = zuletztVerlangt.current;
+    zuletztVerlangt.current = verlangt;
+    if (vorher != null && verlangt != null && vorher !== verlangt) setGehalt((g) => (g != null && Math.abs(g - vorher) < 0.005 ? verlangt : g));
+  }, [verlangt]);
 
   const biete = async (betrag: number | null) => {
     if (!paket || !ansicht || sperre.current) return;
@@ -201,6 +210,92 @@ export default function SpielerTisch(props: SpielerTischProps) {
     </button>
   );
 
+  const wuensche = ansicht?.wuensche ?? null;
+  const gewuenscht = (key: string) => Boolean(wuensche?.liste.some((w) => w.key === key));
+  /** Die Rechnung gehoert zum gelesenen Paket; waehrend einer neuen Abfrage nicht zeigen, was nicht passt. */
+  const rechnungPasst = Boolean(wuensche && paket && ansicht?.paket.laufzeit === paket.laufzeit);
+  /** Was das Gespraech selbst noch an seiner Zahl aendert (genannte Zahl, Gehaltsboden). */
+  const imGespraech = wuensche && verlangt != null ? runde2(verlangt - wuensche.ergebnis) : 0;
+
+  const rollenWahl = () =>
+    rolle ? (
+      <>
+        {rolle.offen ? wahlKnopf("keine", paket?.wahl?.rolle == null, "keine Zusage", () => aendereWahl({ rolle: null })) : null}
+        {rolle.optionen.map((o) =>
+          wahlKnopf(
+            o.key,
+            paket?.wahl?.rolle === o.key,
+            <>
+              {rollenNameFuer(o.name, ge)}
+              {o.key === rolle.erwartet && !rolle.offen && !gewuenscht("rolle") ? wunschPunkt : null}
+            </>,
+            () => aendereWahl({ rolle: o.key }),
+            false,
+            o.satz,
+          ),
+        )}
+      </>
+    ) : null;
+  const ausstiegWahl = () =>
+    ausstieg ? (
+      <>
+        {wahlKnopf("ohne", paket?.wahl?.ausstiegVielfaches == null, "keine", () => aendereWahl({ ausstiegVielfaches: null }))}
+        {[...new Set([ausstieg.wunsch, ausstieg.max])].map((v) =>
+          wahlKnopf(
+            v,
+            paket?.wahl?.ausstiegVielfaches === v,
+            <>
+              für {tischGeld(ausstiegBetragAus(ausstieg.basis, v))}
+              {ausstieg.gefordert && v === ausstieg.wunsch && !gewuenscht("ausstieg") ? wunschPunkt : null}
+            </>,
+            () => aendereWahl({ ausstiegVielfaches: v }),
+          ),
+        )}
+      </>
+    ) : null;
+  const praemieWahl = () =>
+    praemie ? (
+      <>
+        {wahlKnopf("ohne", !paket?.wahl?.einsatzPraemie, "keine", () => aendereWahl({ einsatzPraemie: false }))}
+        {wahlKnopf(
+          "mit",
+          Boolean(paket?.wahl?.einsatzPraemie),
+          <>
+            mit Prämie
+            {praemie.gefordert && !gewuenscht("praemie") ? wunschPunkt : null}
+          </>,
+          () => aendereWahl({ einsatzPraemie: true }),
+        )}
+      </>
+    ) : null;
+  /** Die Knoepfe in der Wunschzeile: was eine eigene Auswahl hat, steht nur hier und nicht noch einmal darunter. */
+  const wunschKnoepfe = (w: TischWunschZeile) => {
+    if (!paket) return null;
+    switch (w.key) {
+      case "rolle":
+        return rollenWahl();
+      case "ausstieg":
+        return ausstiegWahl();
+      case "praemie":
+        return praemieWahl();
+      case "lang":
+      case "kurz": {
+        if (w.erfuellt) return <span className="stt-stand">Passt mit {saisons(paket.laufzeit)}</span>;
+        const grenze = w.saisons ?? (w.key === "lang" ? 3 : 2);
+        const passend = ansicht?.laufzeiten.filter((l) => !l.gesperrt.length && (w.key === "lang" ? l.laufzeit >= grenze : l.laufzeit <= grenze)) ?? [];
+        const ziel = w.key === "lang" ? passend[0]?.laufzeit : passend.at(-1)?.laufzeit;
+        if (ziel == null) return <span className="stt-stand">Bei diesem Vertrag nicht möglich</span>;
+        return wahlKnopf("ziel", false, `${saisons(ziel)} wählen`, () => aendere({ laufzeit: ziel }));
+      }
+      case "geld_vorne":
+        return wahlKnopf("vorne", w.erfuellt, "Am Anfang mehr zahlen", () => aendere({ form: "front_loaded" }), paket.laufzeit < 2);
+      case "gleich":
+        return wahlKnopf("gleich", w.erfuellt, "Gleich verteilen", () => aendere({ form: "balanced" }));
+      case "titel":
+        return <span className="stt-stand">{w.erfuellt ? "Ihr spielt vorne mit" : "Gerade seid ihr nicht vorne dabei"}</span>;
+    }
+  };
+
   const punkte = ansicht ? ansicht.verlauf.map((r, i) => ({ name: `Runde ${i + 1}`, verlangt: r.verlangt, gebot: r.gehalt })).slice(-4) : [];
   if (ansicht && offen && verlangt != null) punkte.push({ name: "Jetzt", verlangt, gebot: runde2(gebot) });
   if (vertrag && einigBei != null) punkte.push({ name: "Einig", verlangt: einigBei, gebot: einigBei });
@@ -233,7 +328,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
         <SpielerHintergrund playerId={props.playerId} />
         {ansicht?.charakter ? (
           <p className="stt-charakter">
-            <b>{ansicht.charakter.wort}</b> {ansicht.charakter.satz}
+            <b>{ansicht.charakter.wort}</b> {t(ansicht.charakter.satz)}
           </p>
         ) : null}
         {ansicht ? (
@@ -346,66 +441,9 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 ),
               ),
             )}
-            {rolle
-              ? knopfReihe(
-                  "Rolle",
-                  rolle.optionen.find((o) => o.key === paket.wahl?.rolle)?.satz ?? null,
-                  <>
-                    {rolle.offen ? wahlKnopf("keine", paket.wahl?.rolle == null, "keine Zusage", () => aendereWahl({ rolle: null })) : null}
-                    {rolle.optionen.map((o) =>
-                      wahlKnopf(
-                        o.key,
-                        paket.wahl?.rolle === o.key,
-                        <>
-                          {rollenNameFuer(o.name, ge)}
-                          {o.key === rolle.erwartet && !rolle.offen ? wunschPunkt : null}
-                        </>,
-                        () => aendereWahl({ rolle: o.key }),
-                        false,
-                        o.satz,
-                      ),
-                    )}
-                  </>,
-                )
-              : null}
-            {ausstieg
-              ? knopfReihe(
-                  "Ausstiegsklausel",
-                  t("für diese Summe darf er gehen"),
-                  <>
-                    {wahlKnopf("ohne", paket.wahl?.ausstiegVielfaches == null, "keine", () => aendereWahl({ ausstiegVielfaches: null }))}
-                    {[...new Set([ausstieg.wunsch, ausstieg.max])].map((v) =>
-                      wahlKnopf(
-                        v,
-                        paket.wahl?.ausstiegVielfaches === v,
-                        <>
-                          für {tischGeld(ausstiegBetragAus(ausstieg.basis, v))}
-                          {ausstieg.gefordert && v === ausstieg.wunsch ? wunschPunkt : null}
-                        </>,
-                        () => aendereWahl({ ausstiegVielfaches: v }),
-                      ),
-                    )}
-                  </>,
-                )
-              : null}
-            {praemie
-              ? knopfReihe(
-                  "Einsatzprämie",
-                  `bei ${praemie.einsaetze} Einsätzen`,
-                  <>
-                    {wahlKnopf("ohne", !paket.wahl?.einsatzPraemie, "keine", () => aendereWahl({ einsatzPraemie: false }))}
-                    {wahlKnopf(
-                      "mit",
-                      Boolean(paket.wahl?.einsatzPraemie),
-                      <>
-                        mit Prämie
-                        {praemie.gefordert ? wunschPunkt : null}
-                      </>,
-                      () => aendereWahl({ einsatzPraemie: true }),
-                    )}
-                  </>,
-                )
-              : null}
+            {rolle && !gewuenscht("rolle") ? knopfReihe("Rolle", rolle.optionen.find((o) => o.key === paket.wahl?.rolle)?.satz ?? null, rollenWahl()) : null}
+            {ausstieg && !gewuenscht("ausstieg") ? knopfReihe("Ausstiegsklausel", t("für diese Summe darf er gehen"), ausstiegWahl()) : null}
+            {praemie && !gewuenscht("praemie") ? knopfReihe("Einsatzprämie", `bei ${praemie.einsaetze} Einsätzen`, praemieWahl()) : null}
             {knopfReihe("Verteilung", null, FORMEN.map((f) => wahlKnopf(f.wert, paket.form === f.wert, f.name, () => aendere({ form: f.wert }), paket.laufzeit < 2)))}
             {ansicht.werbeklauselWaehlbar?.length
               ? knopfReihe(
@@ -414,6 +452,58 @@ export default function SpielerTisch(props: SpielerTischProps) {
                   ansicht.werbeklauselWaehlbar.map((w) => wahlKnopf(w.wert, paket.werbeklausel === w.wert, t(WERBUNG[w.wert]), () => aendere({ werbeklausel: w.wert }))),
                 )
               : null}
+
+            {wuensche ? (
+              <div className="stt-wuensche" data-testid="spieler-tisch-wuensche">
+                <h3>{t("Was er sich wünscht")}</h3>
+                {wuensche.liste.map((w) => (
+                  <div key={w.key} className={`stt-wunschzeile${w.erfuellt ? " erfuellt" : ""}`} title={w.grund}>
+                    <i aria-label={w.erfuellt ? "erfüllt" : "offen"}>{w.erfuellt ? "✓" : ""}</i>
+                    <div>
+                      <b>{w.titel}</b>
+                      <small>Haken: {w.haken}</small>
+                    </div>
+                    <div className="stt-knoepfe">{wunschKnoepfe(w)}</div>
+                    <output>{w.prozent > 0 ? `−${w.prozent} %` : wuensche.untergrenze ? "−0 %" : "im Preis"}</output>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {wuensche && rechnungPasst ? (
+              <div className="stt-rechnung" data-testid="spieler-tisch-rechnung">
+                <span>
+                  <b>{tischGeld(wuensche.ohne)}</b>
+                  <small>{t("ohne alles")}</small>
+                </span>
+                <span className={wuensche.bleibeBetrag > 0 ? "ab" : "aus"} title={wuensche.bleibeHinweis}>
+                  <b>− {tischGeld(wuensche.bleibeBetrag)}</b>
+                  <small>
+                    {t(wuensche.bleibeBetrag > 0 ? wuensche.bleibeTitel : "Will unbedingt bleiben: nein")}
+                    {wuensche.bleibeProzent > 0 ? ` (${wuensche.bleibeProzent} %)` : ""}
+                  </small>
+                </span>
+                <span className={wuensche.wunschBetrag > 0 ? "ab" : "aus"}>
+                  <b>− {tischGeld(wuensche.wunschBetrag)}</b>
+                  <small>
+                    Wünsche{wuensche.wunschProzent > 0 ? ` (${wuensche.wunschProzent} %)` : ""}
+                    {wuensche.untergrenze ? t(", tiefer geht er nicht") : ""}
+                  </small>
+                </span>
+                {imGespraech !== 0 ? (
+                  <span className="aus">
+                    <b>
+                      {imGespraech > 0 ? "+" : "−"} {tischGeld(Math.abs(imGespraech))}
+                    </b>
+                    <small>aus dem Gespräch</small>
+                  </span>
+                ) : null}
+                <span className="gleich">
+                  <b>= {verlangt != null ? tischGeld(verlangt) : "…"}</b>
+                  <small>{t("verlangt er")}</small>
+                </span>
+              </div>
+            ) : null}
 
             <div className="stt-summe">
               <div>
@@ -555,11 +645,11 @@ function Verlauf({ punkte, heute, erVerlangt }: { punkte: Array<{ name: string; 
             <g key={i}>
               <circle cx={x(i)} cy={y(p.verlangt)} r="3.5" className="er" />
               <circle cx={x(i)} cy={y(p.gebot)} r="3.5" className="du" />
-              <text x={x(i)} y={y(p.verlangt) - 9} className="er">
+              <text x={x(i)} y={y(p.verlangt) + (p.verlangt >= p.gebot || gleich ? -9 : 17)} className="er">
                 {tischGeld(p.verlangt)}
               </text>
               {gleich ? null : (
-                <text x={x(i)} y={y(p.gebot) + 17} className="du">
+                <text x={x(i)} y={y(p.gebot) + (p.gebot > p.verlangt ? -9 : 17)} className="du">
                   {tischGeld(p.gebot)}
                 </text>
               )}

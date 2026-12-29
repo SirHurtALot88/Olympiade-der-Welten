@@ -72,7 +72,7 @@ export function buildVorvertragMeldungen(input: Eingabe): GameInboxItem[] {
         "alt",
         !delegiert,
         offene.length === 1 ? `${klubName(offene[0]!)} will ${name}` : `${offene.length} Klubs wollen ${name}`,
-        `Sein Vertrag läuft aus: ${gebote}. Er entscheidet nach Spieltag ${frist}. Verlängere vorher mit mehr Gehalt, sonst geht er zum Saisonende ablösefrei.`,
+        `${pronomen(gs.players.find((p) => p.id === playerId)).Sein()} Vertrag läuft aus: ${gebote}. ${pronomen(gs.players.find((p) => p.id === playerId)).Er} entscheidet nach Spieltag ${frist}. Verlängere vorher mit mehr Gehalt, sonst geht ${pronomen(gs.players.find((p) => p.id === playerId)).er} zum Saisonende ablösefrei.`,
       ),
       // Neues Gebot = neue Meldung (wieder ungelesen).
       itemId: `${VORVERTRAG_QUELLE}:${input.saveId}:${playerId}:alt:${offene.map((v) => v.id).sort().join("+")}`,
@@ -85,7 +85,7 @@ export function buildVorvertragMeldungen(input: Eingabe): GameInboxItem[] {
     const name = spielerName(v.playerId);
     if (v.status === "offen") {
       const konkurrenz = konkurrenzVorvertrag(gs, teamId, v.playerId);
-      const lauf = `${name} überlegt: ${zahl(v.gehalt)} C je Saison. Er entscheidet nach Spieltag ${vorvertragEntscheidetNach(gs, v.playerId)}.`;
+      const lauf = `${name} überlegt: ${zahl(v.gehalt)} C je Saison. ${pronomen(gs.players.find((p) => p.id === v.playerId)).Er} entscheidet nach Spieltag ${vorvertragEntscheidetNach(gs, v.playerId)}.`;
       if (!konkurrenz || delegiert) {
         items.push(meldung(v, "neu", false, `Angebot an ${name} läuft`, lauf));
       } else {
@@ -98,7 +98,7 @@ export function buildVorvertragMeldungen(input: Eingabe): GameInboxItem[] {
             "neu",
             true,
             `Konkurrenz um ${name}`,
-            `${satz}${konkurrenz.tendenz ? ` ${konkurrenz.tendenz}` : ""} Dein Angebot: ${zahl(v.gehalt)} C je Saison. Er entscheidet nach Spieltag ${vorvertragEntscheidetNach(gs, v.playerId)}. ${wege}`,
+            `${satz}${konkurrenz.tendenz ? ` ${konkurrenz.tendenz}` : ""} Dein Angebot: ${zahl(v.gehalt)} C je Saison. ${pronomen(gs.players.find((p) => p.id === v.playerId)).Er} entscheidet nach Spieltag ${vorvertragEntscheidetNach(gs, v.playerId)}. ${wege}`,
           ),
           itemId: `${VORVERTRAG_QUELLE}:${input.saveId}:${v.id}:neu:${konkurrenz.namen.join("+")}+${konkurrenz.weitere}`,
           ctaLabel: "Angebot ansehen",

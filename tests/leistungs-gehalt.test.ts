@@ -1,7 +1,10 @@
 import { pronomen } from "@/lib/text/pronomen";
+import { gehaltskurveFaktorOhneLeistungFuer } from "@/lib/contracts/gehaltskurve";
+import { lageAusgleichUnsere } from "@/lib/contracts/leistungs-gehalt-spielstand";
+import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { describe, expect, it } from "vitest";
 
-import { lageAus, lageSatz, leistungsGehaltFaktorFuer, type LeistungsGehaltBuch } from "@/lib/contracts/leistungs-gehalt";
+import { lageAus, lageSatz, leistungsGehaltFaktorFuer, leistungsGehaltFaktorOhneUnsereFuer, type LeistungsGehaltBuch } from "@/lib/contracts/leistungs-gehalt";
 import { leistungsGehaltAktivFuer, stempleLeistungsGehalt, stempleLeistungsGehaltNeuesSpiel } from "@/lib/resolve/leistungs-gehalt";
 import { vertragsCharakterText, vertragsCharakterVon } from "@/lib/persoenlichkeit/vertrags-charakter";
 
@@ -53,3 +56,50 @@ describe("Vertrags-Charakter", () => {
   });
 });
 
+
+describe("Eigener Ausgleich unserer Klubs (Stempel lageAusgleich)", () => {
+  const spieler = (id: string, mw: number) => ({ id, name: id, marketValue: mw, salaryDemand: mw / 4, disciplineRatings: {} });
+  const welt = (extra: Record<string, unknown> = {}) =>
+    ({
+      season: { id: "season-2" },
+      seasonState: { seasonId: "season-2", ...extra },
+      players: [spieler("a", 40), spieler("b", 20), spieler("c", 10), spieler("fremd", 30)],
+      rosters: [
+        { playerId: "a", teamId: "A", contractLength: 1 },
+        { playerId: "b", teamId: "A", contractLength: 3 },
+        { playerId: "c", teamId: "B", contractLength: 1 },
+      ],
+    }) as never;
+  const je: LeistungsGehaltBuch["je"] = { a: ["A", 15, 12, 5, 0, 0], b: ["A", -10, -5, 0, -5, 0], c: ["B", 8, 6, 2, 0, 1], fremd: ["F", 10, 10, 4, 0, 0] };
+  const summe = (gs: never, faktor: (id: string) => number) =>
+    ["a", "b", "c"].reduce((s, id) => s + (resolvePlayerEconomyContract({ player: (gs as { players: never[] }).players.find((p) => (p as { id: string }).id === id)! }).expectedSalary ?? 0) * gehaltskurveFaktorOhneLeistungFuer(gs, (gs as { players: never[] }).players.find((p) => (p as { id: string }).id === id)!) * faktor(id), 0);
+
+  it("haelt die Summe ueber unsere Klubs neutral, mit dem Zuschlag am Vertragsende", () => {
+    const gs = welt({ leistungsGehaltRegel: { seasonId: "season-2", ursprung: "neu", wechsel: [{ ab: null, format: "neu" }] }, lageAusgleich: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] } });
+    const unsere = lageAusgleichUnsere(gs, je);
+    expect(unsere).toBeLessThan(1);
+    const mitBuch = welt({ ...(gs as { seasonState: object }).seasonState, leistungsGehalt: { saison: "season-1", ausgleich: 0.99, ausgleichUnsere: unsere, je } });
+    expect(summe(mitBuch, (id) => leistungsGehaltFaktorFuer(mitBuch, id)) / summe(mitBuch, () => 1)).toBeCloseTo(1, 2);
+    // Ausland behaelt den Welt-Ausgleich.
+    expect(leistungsGehaltFaktorFuer(mitBuch, "fremd")).toBe(lageAus(je.fremd!, 0.99, null, null).faktor);
+  });
+
+  it("die +30-%-Grenze aus Lage und Alter misst ohne die Senkung, sonst kaeme sie bei langen Vertraegen nie an", () => {
+    const gs = welt({
+      leistungsGehaltRegel: { seasonId: "season-2", ursprung: "neu", wechsel: [{ ab: null, format: "neu" }] },
+      lageAusgleich: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] },
+      leistungsGehalt: { saison: "season-1", ausgleich: 1, ausgleichUnsere: 0.9, je },
+    });
+    expect(leistungsGehaltFaktorFuer(gs, "a")).toBe(lageAus(je.a!, 0.9, "A", 1).faktor);
+    expect(leistungsGehaltFaktorOhneUnsereFuer(gs, "a")).toBe(lageAus(je.a!, 1, "A", 1).faktor);
+  });
+
+  it("Rueckweg: ohne Stempel gilt der Welt-Ausgleich auch bei uns", () => {
+    const alt = welt({
+      leistungsGehaltRegel: { seasonId: "season-2", ursprung: "neu", wechsel: [{ ab: null, format: "neu" }] },
+      lageAusgleich: { seasonId: "season-2", wechsel: [{ ab: null, format: "alt" }] },
+      leistungsGehalt: { saison: "season-1", ausgleich: 1, ausgleichUnsere: 0.9, je },
+    });
+    expect(leistungsGehaltFaktorFuer(alt, "a")).toBe(lageAus(je.a!, 1, "A", 1).faktor);
+  });
+});
