@@ -296,6 +296,13 @@
       "inhalt": "Dirty-Sport-Anschluss Football: Streit nach dem Pfiff, Quarterback-Schutz, Frust nach Fehlpass, Flagge, Impact; Sonden footballDirtySport"
     },
     {
+      "datei": "33-05-football-regie.js",
+      "anker": "  // <hash-aus> FOOTBALL-REGIE (29.12.",
+      "davor": 0,
+      "disziplinen": ["football"],
+      "inhalt": "Football-Zusammenschnitt: Auswahl der Spielzuege, Choreografie (Ansage, Blocks, Wurf, Tackle), Ergebnis-Einblendung; reine Anzeige (hash-aus)"
+    },
+    {
       "datei": "34-01-feldspiel-live-ballaktion-wurf.js",
       "anker": "  function initFeldspielLive(art){",
       "davor": 0,
