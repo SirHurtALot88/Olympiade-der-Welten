@@ -360,6 +360,9 @@ export interface SortimentMarket {
   rated: boolean;
   quality: string | null;
   how: string | null;
+  /** Zuordnung nicht eindeutig belegt (Mittelwert/v-Nummer/Rang); Ø 7 Tage laut Katalog zum Gegenprüfen des Marktwerts. */
+  unsicher?: boolean;
+  cmAvg7?: number | null;
   ekAboveMarket: boolean;
   /** Letzter Einkaufspreis je Stueck und die Marge des heutigen VK damit (Gegenstueck zu `margin` = Wiederbeschaffung zum Marktwert). */
   /** Ø EK aus den Verkäufen, der mit dem letzten EK in den Marktwert eingeht (für denselben MW auf „Heute“). */
@@ -722,6 +725,8 @@ export function buildSortimentRow(
       rated: m.marketValue !== null || (m.marketRange !== null && m.status !== "im_korridor"),
       quality: m.matchQuality,
       how: m.how,
+      unsicher: a.marketQuote.unsicher === true,
+      cmAvg7: a.marketQuote.priceAvg7 ?? null,
       ekAboveMarket: m.ekAboveMarket,
       lastEk: m.lastEk,
       avgEk: m.avgEk,
