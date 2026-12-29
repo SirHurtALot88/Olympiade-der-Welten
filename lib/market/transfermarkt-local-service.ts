@@ -179,6 +179,7 @@ import type {
 import { neuerVertragEndSaison, vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import { teamKernAktivFuer } from "@/lib/resolve/team-kern";
 import { geldplanSperrtKauf } from "@/lib/finance/klub-geldplan";
+import { handelsklubSperrtKauf } from "@/lib/finance/handelsklub";
 
 function roundValue(value: number, digits = 2) {
   return Number(value.toFixed(digits));
@@ -276,9 +277,16 @@ export function pruefeKaufMitKreditSperre(gameState: GameState, teamId: string, 
   if (geldplanSperrtKauf(gameState, teamId, { fee: input.fee, gehalt: input.salary, gehaltZugesagt: gebunden.gehalt, kaderVorher: input.rosterBefore + gebunden.kader, vertragslos: input.vereinslosMarktwert != null, kommtZumWechsel: zusageFensterLage(gameState)?.fenster === "wechsel" })) {
     return { ...vorstand, ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben" };
   }
+  // HANDELSKLUB: kauft nicht klar ueber Marktwert und nicht aus dem Kassensockel (bis zum Pflichtkader frei).
+  if (input.rosterBefore >= pflichtKaderFuer(gameState) && !zusageImStartdraft(gameState) && handelsklubSperrtKauf(gameState, teamId, playerId, input.fee)) {
+    return { ...vorstand, ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben" };
+  }
   const tragbar = kiKaufOhneKreditTragbar(gameState, teamId, { fee: input.fee, gehalt: input.salary, kaderVorher: input.rosterBefore, vertragslos: input.vereinslosMarktwert != null });
   return tragbar ? vorstand : { ...vorstand, ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben" };
 }
+
+/** Startdraft: dort gilt der Draft-Plan, nicht die Kaufregel des Handelsklubs. */
+const zusageImStartdraft = (gameState: GameState) => gameState.seasonState.leagueSetupStatus === "in_progress" || /(^|-)1$/.test(gameState.season.id);
 
 /** Geschlossenes Fenster sperrt nicht: „Sofort“ für Vertragslose, oder eine Einigung, die erst im Fenster gebucht wird (nur Vorschau). */
 function fensterSperreAufgehoben(gameState: GameState, params: Pick<TransfermarktBuyParams, "sofort" | "fuerFenster" | "playerId">): boolean {

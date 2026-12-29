@@ -167,6 +167,17 @@ export const STELLSCHRAUBEN: readonly Stellschraube[] = [
     status: "angeschlossen",
   },
   {
+    id: "wirtschaft.tvaufschlag",
+    system: "Wirtschaft",
+    name: "Zusaetzliches TV-Geld je Klub",
+    richtung: "Hoeher = mehr Geld im Umlauf (je Saison und Klub, Liga 1 und Liga 2), Sponsor, Fans und Marketing bleiben.",
+    austritt: { datei: "lib/resolve/tv-aufschlag.ts", stelle: "TV_AUFSCHLAG.jeKlub" },
+    koppelt: "TV-Geld beider Ligen, Vorstandsbudget und KI-Gehaltsrahmen.",
+    symptom: "Klubs sparen an Kader oder Gehalt bzw. die Kassen wachsen zu schnell.",
+    messung: BENCHMARK,
+    status: "angeschlossen",
+  },
+  {
     id: "wirtschaft.bonusquote",
     system: "Wirtschaft",
     name: "Erwartete Quote der Sponsorboni (Geldregel)",

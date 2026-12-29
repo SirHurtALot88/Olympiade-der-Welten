@@ -6332,6 +6332,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** HANDELSKLUB (29.12., lib/resolve/handelsklub.ts): Wechselliste der laufenden Saison. */
+  handelsklub?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STAMM_HALTEN (29.12., lib/resolve/stamm-halten.ts): Wechselliste der laufenden Saison. */
+  stammHalten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SPONSOR_MIX (29.12., lib/resolve/sponsor-mix.ts): Wechselliste der laufenden Saison. */
   sponsorMix?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SPIELER_WUENSCHE (29.12., lib/resolve/spieler-wuensche.ts): Wechselliste der laufenden Saison. */
@@ -6352,6 +6356,8 @@ export type SeasonState = {
   /** KADER_ERSATZ, Notbremse des Vorstands: Klubwert zum Saisonbeginn und wer im Sparkurs ist. */
   kaderWertBuch?: { seasonId: string; werte: Record<string, number>; sparkurs: string[] } | null;
   kaderErsatz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** TV_AUFSCHLAG (29.12., lib/resolve/tv-aufschlag.ts): Wechselliste der laufenden Saison. */
+  tvAufschlag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EINNAHMEN_FANS (29.12., lib/resolve/einnahmen-fans.ts): Wechselliste der laufenden Saison. */
   einnahmenFans?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** UNSICHERES POTENZIAL (29.12., lib/resolve/potenzial-unsicher.ts): seit welcher Saison; `aus` = per Schalter ruhend. */
@@ -6423,6 +6429,8 @@ export type SeasonState = {
   kiNachfassen?: KiNachfass[];
   /** VERTRAGSLOS_WEITERVERKAUF (27.12., lib/resolve/vertragslos-weiterverkauf.ts): Wechselliste der laufenden Saison. */
   vertragslosWeiterverkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_KLUB_PFLEGE (29.12., lib/resolve/ki-klub-pflege.ts): Wechselliste der laufenden Saison. */
+  kiKlubPflege?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_TRAINING_LAGE (27.12., lib/resolve/ki-training-lage.ts): Wechselliste der laufenden Saison. */
   kiTrainingLage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KLUB_ABMACHUNGEN (27.12., lib/resolve/klub-abmachungen.ts): Wechselliste der laufenden Saison. */

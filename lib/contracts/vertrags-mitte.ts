@@ -22,6 +22,8 @@ import { steuertKiTeam } from "@/lib/market/transferliste";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { vertragsMitteAktivFuer } from "@/lib/resolve/vertrags-mitte";
+import { vorvertragAktivFuer } from "@/lib/resolve/vorvertrag";
+import { istHaltenswert } from "@/lib/contracts/stamm-halten";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer, vermittlerVerkaufswert } from "@/lib/market/spielervermittler";
@@ -118,6 +120,8 @@ export function sprengtGehaltsbudget(gameState: GameState, teamId: string, altes
  * auf die Liste noch zum Vermittler.
  */
 export function klubHaeltIhn(gameState: GameState, fall: VerkaufsFall): boolean {
+  // STAMM_HALTEN: wen der Klub nicht verlaengern kann, haelt er nicht bloss zurueck (ein anderer holt ihn per Vorvertrag): er bietet ihn an.
+  if (vorvertragAktivFuer(gameState) && istHaltenswert(gameState, fall.teamId, fall.playerId)) return false;
   // Ueber dem Gehaltsbudget haelt der Klub nur die Leistungstraeger zurueck; alle anderen werden angeboten.
   if (fall.grund === UEBER_GEHALTSBUDGET) return fall.willVerlaengern && fall.rang <= VERTRAGS_MITTE.STERN_RANG;
   if (fall.grund !== "cash_gate" || !fall.willVerlaengern || !kaderSicherungAktivFuer(gameState)) return false;

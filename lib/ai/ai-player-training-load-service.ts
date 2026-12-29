@@ -2,6 +2,7 @@ import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { altersTrainingFaktorFuer } from "@/lib/verletzung/alters-training-risiko";
 import { altersRisikoFuer } from "@/lib/resolve/alters-risiko";
 import { nachwuchsTalentIds } from "@/lib/ai/ki-nachwuchs";
+import { kiKlubPflegeAktivFuer } from "@/lib/resolve/ki-klub-pflege";
 import { pflegeFall } from "@/lib/morale/wechsel-pflege";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { trainingsHaerteAktivFuer } from "@/lib/resolve/trainings-haerte";
@@ -239,6 +240,8 @@ function resolveModeForPlayer(input: {
   activeRecoveryCreditForMode?: (mode: PlayerTrainingMode) => number;
   /** Stempel `kiNachwuchs`: Talent eines KI-Klubs. */
   nachwuchs?: boolean;
+  /** Stempel `kiKlubPflege`. */
+  stammFrischNormal?: boolean;
 }): Pick<AiPlayerTrainingLoadPlan, "selectedMode" | "projectedInjuryRiskPercent" | "needsLineupRest" | "reasons"> {
   const fatigue = input.player.fatigue ?? 0;
   const currentRisk = getInjuryRiskPercent(fatigue);
@@ -368,8 +371,10 @@ function resolveModeForPlayer(input: {
   }
 
   if (heavyStarter) {
+    // KI_KLUB_PFLEGE: in einer 20-Spieltage-Saison ist fast jeder "Stamm"; wer frisch ist, trainiert dann normal statt leicht.
+    const frischNormal = input.stammFrischNormal && input.teamBaselineMode === "mittel" && fatigue < 55 && currentRisk < 10;
     const mode: PlayerTrainingMode =
-      input.teamBaselineMode === "hart" || fatigue >= 70 || currentRisk >= 12 ? "mittel" : "leicht";
+      input.teamBaselineMode === "hart" || fatigue >= 70 || currentRisk >= 12 || frischNormal ? "mittel" : "leicht";
     reasons.push("Stamm-/High-Usage → kein pauschales Hart-Training");
     const projected = evaluateMode(mode);
     return {
@@ -586,6 +591,7 @@ export function buildTeamPlayerTrainingLoadPlans(input: {
         restSeed: `${player.id}:${restMatchdayId}:fatigue-rest`,
         activeRecoveryCreditForMode: (mode) => getPlayerActiveRecoveryCredit(input.gameState, input.teamId, mode),
         nachwuchs: talente.has(player.id),
+        stammFrischNormal: kiKlubPflegeAktivFuer(input.gameState, restMatchdayId),
       });
       const fatigue = player.fatigue ?? 0;
       if (haerteAktiv) {

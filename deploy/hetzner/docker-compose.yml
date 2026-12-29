@@ -904,6 +904,8 @@ services:
       OLY_VERTRAGSLOS_WEITERVERKAUF: ${OLY_VERTRAGSLOS_WEITERVERKAUF:-}
       # ki-training-lage (lib/resolve/ki-training-lage.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_TRAINING_LAGE: ${OLY_KI_TRAINING_LAGE:-}
+      # ki-klub-pflege (lib/resolve/ki-klub-pflege.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KI_KLUB_PFLEGE: ${OLY_KI_KLUB_PFLEGE:-}
       # kredit-gespraech (lib/resolve/kredit-gespraech.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KREDIT_GESPRAECH: ${OLY_KREDIT_GESPRAECH:-}
       # klub-abmachungen (lib/resolve/klub-abmachungen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -959,6 +961,7 @@ services:
       OLY_KADER_ERSATZ: ${OLY_KADER_ERSATZ:-}
       # einnahmen-fans (lib/resolve/einnahmen-fans.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_EINNAHMEN_FANS: ${OLY_EINNAHMEN_FANS:-}
+      OLY_TV_AUFSCHLAG: ${OLY_TV_AUFSCHLAG:-}
       # potenzial-unsicher (lib/resolve/potenzial-unsicher.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_POTENZIAL_UNSICHER: ${OLY_POTENZIAL_UNSICHER:-}
       # spieler-wuensche (lib/resolve/spieler-wuensche.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -967,6 +970,10 @@ services:
       OLY_EINSATZ_PP: ${OLY_EINSATZ_PP:-}
       # sponsor-mix (lib/resolve/sponsor-mix.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPONSOR_MIX: ${OLY_SPONSOR_MIX:-}
+      # handelsklub (lib/resolve/handelsklub.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_HANDELSKLUB: ${OLY_HANDELSKLUB:-}
+      # stamm-halten (lib/resolve/stamm-halten.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_STAMM_HALTEN: ${OLY_STAMM_HALTEN:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

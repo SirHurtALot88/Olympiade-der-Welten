@@ -21,6 +21,7 @@ import { tischPreisFuer } from "@/lib/ai/kaeufer-tischpreis";
 import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
 import { achsWerte, istSpitzeFuer, philosophieFaktor, philosophieFuer } from "@/lib/ai/klub-philosophie";
+import { kaufPflegeFuer } from "@/lib/ai/ki-klub-pflege";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { gemerktJe, mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
@@ -36,6 +37,7 @@ import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { mitWerbeBonus } from "@/lib/ai/werbe-wahl";
 import { verleihPufferFuer } from "@/lib/finance/geldverleiher";
+import { HANDELSKLUB, istHandelsklub } from "@/lib/finance/handelsklub";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
@@ -314,9 +316,13 @@ function bereiteTeamVor(
   // KLUB_PHILOSOPHIE: wer eine Linie hat, ordnet nach ihr statt nach den Kernwert-Luecken.
   const linie = philosophieFuer(gameState, teamId);
   const luecken = linie ? null : spezialistGewichtFuer(gameState, teamId);
+  // KI_KLUB_PFLEGE: Ausbildungsklubs ziehen Talente und fehlende Fuehrungsfiguren vor.
+  const pflege = kaufPflegeFuer(gameState, teamId);
   const spezialist = (playerId: string, view?: OrganicPlayerView) => {
-    if (!linie) return luecken!(playerId);
-    return view ? philosophieFaktor(linie, view) : 1;
+    const zeile = pflege ? eintragJeSpieler.get(playerId) : null;
+    const pflegeGewicht = zeile ? pflege!.gewicht(zeile.spieler) : 1;
+    if (!linie) return luecken!(playerId) * pflegeGewicht;
+    return (view ? philosophieFaktor(linie, view) : 1) * pflegeGewicht;
   };
   // KLUB_PHILOSOPHIE, sparen: steht ein Spitzenwunsch erst nach einem Verkauf oder zum Sommer an, geht das Geld nicht in die Breite.
   const spart =
@@ -404,6 +410,10 @@ function bereiteTeamVor(
     // SPIELERVERMITTLER: der Vermittler verlangt weniger als den Richtpreis. Mit ihm rechnen, sonst faellt jeder Klub heraus, der die volle Abloese nicht zahlen koennte.
     richtpreis = (zeile as { vermittlerPreis?: number }).vermittlerPreis ?? richtpreis;
     if (!(richtpreis > 0) || richtpreis > budget.frei) continue;
+    // HANDELSKLUB: nur guenstig kaufen (sonst entstehen Gebote, die die Buchung ohnehin abweist).
+    if (istHandelsklub(gameState, teamId) && richtpreis > marktwert * HANDELSKLUB.kaufDeckel + 0.05) continue;
+    // KI_KLUB_PFLEGE: keinen Aufschlag fuer alte Mitlaeufer.
+    if (pflege?.zuTeuer(zeile.spieler, richtpreis, marktwert)) continue;
     const nutzen = buyUtility({ ...view, preisAbloese: richtpreis }, zustand);
     let stoppZiel = stopp;
     let gelegenheit = false;

@@ -176,6 +176,7 @@ import { kaderNachBedarfFuer } from "@/lib/resolve/kader-nach-bedarf";
 import { kiGeldNutzenFuer } from "@/lib/resolve/ki-geld-nutzen";
 import { kiDuellFuer } from "@/lib/resolve/ki-duell";
 import { kiTrainingLageFuer } from "@/lib/resolve/ki-training-lage";
+import { kiKlubPflegeFuer } from "@/lib/resolve/ki-klub-pflege";
 import { klubPlanRegelFuer } from "@/lib/resolve/klub-plan";
 import { kiBeobachterFuer } from "@/lib/resolve/ki-beobachter";
 import { kiFensterPlanFuer } from "@/lib/resolve/ki-fenster-plan";
@@ -241,6 +242,7 @@ import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
 import { einnahmenFansFuer } from "@/lib/resolve/einnahmen-fans";
+import { tvAufschlagFuer } from "@/lib/resolve/tv-aufschlag";
 import { sponsorMixFuer } from "@/lib/resolve/sponsor-mix";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
 import { ispyRuheFuer } from "@/lib/resolve/ispy-ruhe";
@@ -282,7 +284,9 @@ import { kiNotkaderFuer } from "@/lib/resolve/ki-notkader";
 import { kiNachwuchsFuer } from "@/lib/resolve/ki-nachwuchs";
 import { kaderSicherungFuer } from "@/lib/resolve/kader-sicherung";
 import { saisonKreditFuer } from "@/lib/resolve/saison-kredit";
+import { handelsklubFuer } from "@/lib/resolve/handelsklub";
 import { klubGeldplanFuer } from "@/lib/resolve/klub-geldplan";
+import { stammHaltenFuer } from "@/lib/resolve/stamm-halten";
 import { kiKaufpreisFuer } from "@/lib/resolve/ki-kaufpreis";
 import { zinsenFuer } from "@/lib/resolve/zinsen";
 import { geldverleiherFuer } from "@/lib/resolve/geldverleiher";
@@ -563,6 +567,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("einnahmenFans", "einnahmenFans", einnahmenFansFuer(gs, md)),
+    z("tvAufschlag", "tvAufschlag", tvAufschlagFuer(gs, md)),
     z("sponsorMix", "sponsorMix", sponsorMixFuer(gs, md)),
     z("platzLeistung", "platzLeistung", platzLeistungFuer(gs, md)),
     z("ispyRuhe", "ispyRuhe", ispyRuheFuer(gs, md)),
@@ -606,6 +611,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kaderSicherung", "kaderSicherung", kaderSicherungFuer(gs, md)),
     z("saisonKredit", "saisonKredit", saisonKreditFuer(gs, md)),
     z("klubGeldplan", "klubGeldplan", klubGeldplanFuer(gs, md)),
+    z("handelsklub", "handelsklub", handelsklubFuer(gs, md)),
+    z("stammHalten", "stammHalten", stammHaltenFuer(gs, md)),
     z("kiKaufpreis", "kiKaufpreis", kiKaufpreisFuer(gs, md)),
     z("zinsen", "zinsen", zinsenFuer(gs, md)),
     z("geldverleiher", "geldverleiher", geldverleiherFuer(gs, md)),
@@ -621,6 +628,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiGeldNutzen", "kiGeldNutzen", kiGeldNutzenFuer(gs, md)),
     z("kiDuell", "kiDuell", kiDuellFuer(gs, md)),
     z("kiTrainingLage", "kiTrainingLage", kiTrainingLageFuer(gs, md)),
+    z("kiKlubPflege", "kiKlubPflege", kiKlubPflegeFuer(gs, md)),
     z("klubPlanRegel", "klubPlanRegel", klubPlanRegelFuer(gs, md)),
     z("kiBeobachter", "kiBeobachter", kiBeobachterFuer(gs, md)),
     z("kiFensterPlan", "kiFensterPlan", kiFensterPlanFuer(gs, md)),
