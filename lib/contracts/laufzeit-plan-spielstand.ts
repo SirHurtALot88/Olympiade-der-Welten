@@ -4,17 +4,18 @@
  */
 import { getTransferControlSettings } from "@/lib/ai/ki-delegierte-transfers";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
-import { LAUFZEIT_PLAN, laufzeitBand, waehleStaffelLaufzeit, type LaufzeitBand, type LaufzeitPlanSpieler } from "@/lib/contracts/laufzeit-plan";
+import { LAUFZEIT_PLAN, laufzeitBand, waehleStaffelLaufzeit, type LaufzeitBand, type LaufzeitPlanSpieler, type WertStaffel } from "@/lib/contracts/laufzeit-plan";
 import { istInSaisonModus } from "@/lib/contracts/verlaengerung-in-saison";
 import { potenzialAbstand, vertragsPlanAktiv, vertragswertSpieler } from "@/lib/contracts/vertragswert-spielstand";
 import { alterVerlaufFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { kaderErsatzAktivFuer } from "@/lib/resolve/kader-ersatz";
 import { laufzeitPlanAktivFuer } from "@/lib/resolve/laufzeit-plan";
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
 import { vertragsMitteAktivFuer } from "@/lib/resolve/vertrags-mitte";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 
-export type KiLaufzeitPlan = { band: LaufzeitBand; enden: ReadonlyMap<number, number> };
+export type KiLaufzeitPlan = { band: LaufzeitBand; enden: ReadonlyMap<number, number>; wert?: WertStaffel | null };
 
 function istKiKlub(gameState: GameState, teamId: string): boolean {
   const modus = getTransferControlSettings(gameState, teamId)?.controlMode;
@@ -44,6 +45,10 @@ function mitSaison(enden: Map<number, number>, offset: number) {
   if (offset >= 1) enden.set(offset, (enden.get(offset) ?? 0) + 1);
 }
 
+function mitWert(jeEnde: Map<number, number>, offset: number, wert: number) {
+  if (offset >= 1) jeEnde.set(offset, (jeEnde.get(offset) ?? 0) + wert);
+}
+
 /** Kauf oder Vereinsloser: ein neuer Spieler kommt zum Kader. */
 export function kiLaufzeitPlanFuerKauf(
   gameState: GameState,
@@ -56,9 +61,14 @@ export function kiLaufzeitPlanFuerKauf(
   const kader = gameState.rosters.filter((r) => r.teamId === teamId && r.playerId !== player.id);
   const schonGealtert = kader.some((r) => (r.contractLength ?? 0) <= 0);
   const enden = new Map<number, number>();
-  for (const entry of kader) mitSaison(enden, restAufSkala(entry, gameState, schonGealtert));
+  const jeEnde = new Map<number, number>();
+  for (const entry of kader) {
+    mitSaison(enden, restAufSkala(entry, gameState, schonGealtert));
+    mitWert(jeEnde, restAufSkala(entry, gameState, schonGealtert), marktwert(spieler.get(entry.playerId)));
+  }
+  const gesamt = marktwert(player) + kader.reduce((s, r) => s + marktwert(spieler.get(r.playerId)), 0);
   const rang = raenge([{ id: player.id, wert: marktwert(player) }, ...kader.map((r) => ({ id: r.playerId, wert: marktwert(spieler.get(r.playerId)) }))]).get(player.id)!;
-  return { band: laufzeitBand({ alter: alterVonSpieler(gameState, player.id), rang, erwartung, klaresPotenzial: hatKlaresPotenzial(gameState, player), laesstNach: alterVerlaufFuer(gameState, player)?.laesstNach }), enden };
+  return { band: laufzeitBand({ alter: alterVonSpieler(gameState, player.id), rang, erwartung, klaresPotenzial: hatKlaresPotenzial(gameState, player), laesstNach: alterVerlaufFuer(gameState, player)?.laesstNach }), enden, wert: kaderErsatzAktivFuer(gameState) ? { jeEnde, spieler: marktwert(player), gesamt } : null };
 }
 
 const planJeStand = new WeakMap<GameState, Map<string, Map<string, KiLaufzeitPlan>>>();
@@ -109,9 +119,15 @@ export function kiLaufzeitPlanFuerVerlaengerung(gameState: GameState, teamId: st
     const spieler = new Map(gameState.players.map((p) => [p.id, p] as const));
     const rang = raenge(kader.map((r) => ({ id: r.playerId, wert: marktwert(spieler.get(r.playerId)) })));
     const enden = new Map<number, number>();
+    const jeEnde = new Map<number, number>();
+    const ersatz = kaderErsatzAktivFuer(gameState);
+    const gesamt = kader.reduce((s, r) => s + marktwert(spieler.get(r.playerId)), 0);
     const laufend = kader.filter((r) => (r.contractLength ?? 0) <= schwelle);
     for (const entry of kader) {
-      if ((entry.contractLength ?? 0) > schwelle) mitSaison(enden, restAufSkala(entry, gameState, schonGealtert));
+      if ((entry.contractLength ?? 0) > schwelle) {
+        mitSaison(enden, restAufSkala(entry, gameState, schonGealtert));
+        mitWert(jeEnde, restAufSkala(entry, gameState, schonGealtert), marktwert(spieler.get(entry.playerId)));
+      }
     }
     const mitErwartung = vertragsPlanAktiv(gameState);
     plan = new Map();
@@ -124,8 +140,11 @@ export function kiLaufzeitPlanFuerVerlaengerung(gameState: GameState, teamId: st
         laesstNach: alterVerlaufFuer(gameState, player)?.laesstNach,
         erwartung: player && mitErwartung ? vertragswertSpieler(gameState, teamId, player, { bekannt: true }).erwartung.stufe : null,
       }));
-      plan.set(entry.playerId, { band, enden: new Map(enden) });
-      mitSaison(enden, waehleStaffelLaufzeit(band, enden));
+      const wert = ersatz ? { jeEnde: new Map(jeEnde), spieler: marktwert(player), gesamt } : null;
+      plan.set(entry.playerId, { band, enden: new Map(enden), wert });
+      const gewaehlt = waehleStaffelLaufzeit(band, enden, undefined, undefined, wert);
+      mitSaison(enden, gewaehlt);
+      mitWert(jeEnde, gewaehlt, marktwert(player));
     }
     jeKlub.set(schluessel, plan);
   }

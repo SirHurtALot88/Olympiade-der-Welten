@@ -31,7 +31,14 @@ export const LAUFZEIT_PLAN = {
   NACHLASS_MERCENARY_ANTEIL: 0.5,
   /** Treue-Nachlass bei der Verlaengerung (zufriedener Spieler) hoechstens so viel; zusammen mit `NACHLASS` bleiben es hoechstens rund 8 %. */
   TREUE_NACHLASS_MAX: 0.015,
+  /** Stempel `kaderErsatz`: ab diesem Anteil des Kaderwerts in einem Endjahr wird das Jahr teuer (weich, kein Deckel). */
+  WERT_ANTEIL_JE_JAHR: 0.3,
+  /** Strafe je 1,0 Ueberschreitung, in „Vertraegen, die schon in dem Jahr enden“ (10 Punkte zu viel = 3 Vertraege). */
+  WERT_GEWICHT: 30,
 } as const;
+
+/** Kaderwert je Endsaison (`jeEnde`), Wert des Spielers, um den es geht, und Wert des ganzen Kaders (Stempel `kaderErsatz`). */
+export type WertStaffel = { jeEnde: ReadonlyMap<number, number>; spieler: number; gesamt: number };
 
 export type LaufzeitRolle = "talent" | "traeger" | "stamm" | "ergaenzung" | "unsicher" | "alt";
 
@@ -73,6 +80,7 @@ export function waehleStaffelLaufzeit(
   enden: ReadonlyMap<number, number>,
   erlaubt: readonly number[] = [1, 2, 3, 4, 5],
   hoechstensJeJahr: number = LAUFZEIT_PLAN.HOECHSTENS_JE_JAHR,
+  wert?: WertStaffel | null,
 ): number {
   if (erlaubt.length === 0) return band.ziel;
   const voll = (l: number) => (enden.get(l) ?? 0) >= hoechstensJeJahr;
@@ -81,8 +89,14 @@ export function waehleStaffelLaufzeit(
     const abstand = (l: number) => (l < band.min ? band.min - l : l - band.max);
     return [...erlaubt].sort((a, b) => abstand(a) - abstand(b) || Number(voll(a)) - Number(voll(b)) || b - a)[0]!;
   }
-  const wertung = (l: number) => (enden.get(l) ?? 0) + LAUFZEIT_PLAN.WUNSCH_GEWICHT * Math.abs(l - band.ziel);
+  const klumpen = (l: number) =>
+    wert && wert.gesamt > 0 ? LAUFZEIT_PLAN.WERT_GEWICHT * Math.max(0, ((wert.jeEnde.get(l) ?? 0) + wert.spieler) / wert.gesamt - LAUFZEIT_PLAN.WERT_ANTEIL_JE_JAHR) : 0;
+  const wertung = (l: number) => (enden.get(l) ?? 0) + LAUFZEIT_PLAN.WUNSCH_GEWICHT * Math.abs(l - band.ziel) + klumpen(l);
   const beste = (laengen: number[]) => laengen.sort((a, b) => wertung(a) - wertung(b) || Math.abs(a - band.ziel) - Math.abs(b - band.ziel) || b - a)[0];
+  // KADER_ERSATZ: passt die ganze Spanne nur in volle Wert-Jahre, darf er eine Saison daneben (nicht bei den Alten: deren Spanne ist das Alter).
+  if (wert && band.rolle !== "alt" && imBand.every((l) => klumpen(l) > 0)) {
+    return beste(erlaubt.filter((l) => !voll(l) && l >= band.min - 1 && l <= band.max + 1)) ?? beste([...imBand])!;
+  }
   return (
     beste(imBand.filter((l) => !voll(l))) ??
     beste(erlaubt.filter((l) => !voll(l) && l >= band.min - 1 && l <= band.max + 1)) ??

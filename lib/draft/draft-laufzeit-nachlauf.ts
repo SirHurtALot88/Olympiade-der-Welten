@@ -15,6 +15,7 @@ import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { buildFastLocalYearlySalarySchedule } from "@/lib/market/transfermarkt-local-service";
 import { draftLaufzeitAktivFuer } from "@/lib/resolve/draft-laufzeit";
+import { kaderErsatzAktivFuer } from "@/lib/resolve/kader-ersatz";
 
 /** Picks eines Menschen: seine Länge hat er selbst gewählt. */
 const VOM_MENSCHEN = new Set(["mensch", "nachzug"]);
@@ -44,8 +45,13 @@ export function vergibDraftLaufzeiten(gameState: GameState): GameState {
       return pick != null && !VOM_MENSCHEN.has(pick.quelle);
     };
     const enden = new Map<number, number>();
-    const merke = (laufzeit: number) => enden.set(laufzeit, (enden.get(laufzeit) ?? 0) + 1);
-    for (const eintrag of kader) if (!offen(eintrag)) merke(Math.max(1, Math.round(eintrag.contractLength ?? 1)));
+    const jeEnde = new Map<number, number>();
+    const gesamtWert = kader.reduce((s, r) => s + wert(r.playerId), 0);
+    const merke = (laufzeit: number, playerId?: string) => {
+      enden.set(laufzeit, (enden.get(laufzeit) ?? 0) + 1);
+      if (playerId) jeEnde.set(laufzeit, (jeEnde.get(laufzeit) ?? 0) + wert(playerId));
+    };
+    for (const eintrag of kader) if (!offen(eintrag)) merke(Math.max(1, Math.round(eintrag.contractLength ?? 1)), eintrag.playerId);
     const hoechstens = draftHoechstensJeJahr(kader.length);
 
     // Erst die Verträge mit wenig Spielraum (Alte, Spieler mit engem Fenster), dann die beweglichen: so bleiben die Endjahre gestaffelt.
@@ -53,7 +59,7 @@ export function vergibDraftLaufzeiten(gameState: GameState): GameState {
       if (!offen(eintrag)) return [];
       const player = spieler.get(eintrag.playerId);
       if (!player) {
-        merke(Math.max(1, Math.round(eintrag.contractLength ?? 1)));
+        merke(Math.max(1, Math.round(eintrag.contractLength ?? 1)), eintrag.playerId);
         return [];
       }
       const fenster = draftLaufzeitFenster(gameState, team.teamId, player);
@@ -72,8 +78,9 @@ export function vergibDraftLaufzeiten(gameState: GameState): GameState {
       // Volle Endjahre zuerst aussortieren: erst wenn jedes erlaubte Jahr voll ist, darf ein Jahr über die Grenze.
       const moeglich = erlaubt.length > 0 ? erlaubt : [...DRAFT_LAUFZEITEN];
       const frei = moeglich.filter((l) => (enden.get(l) ?? 0) < hoechstens);
-      const laufzeit = waehleStaffelLaufzeit(band, enden, frei.length > 0 ? frei : moeglich, hoechstens);
-      merke(laufzeit);
+      const staffel = kaderErsatzAktivFuer(gameState) ? { jeEnde, spieler: wert(player.id), gesamt: gesamtWert } : null;
+      const laufzeit = waehleStaffelLaufzeit(band, enden, frei.length > 0 ? frei : moeglich, hoechstens, staffel);
+      merke(laufzeit, player.id);
 
       const bisher = eintrag.negotiatedAnnualSalary ?? eintrag.salary;
       const gehalt = Math.round(bisher * Math.min(1, draftLaufzeitFaktor(gameState, team.teamId, player, laufzeit)) * 100) / 100;
