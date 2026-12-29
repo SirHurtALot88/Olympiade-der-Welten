@@ -18,7 +18,7 @@ export type SponsorMixStempel = RegelStempel<SponsorMix> & { ursprung?: "neu" };
 
 export const SPONSOR_MIX_VORGABE: SponsorMix = "neu";
 
-/** DIE STELLSCHRAUBEN DIESER REGEL. Anteile am Sponsorengeld eines Durchschnittsklubs; der Sockel ist der Rest (rund die Haelfte). */
+/** DIE STELLSCHRAUBEN DIESER REGEL. Anteile am Sponsorengeld eines Durchschnittsklubs; der Sockel ist der Rest (rund 60 %). */
 export const SPONSOR_MIX = {
   /** Anteil, der am Marketing-Wert haengt. */
   marketingAnteil: 0.3, // @stellschraube sponsor.marketinganteil
