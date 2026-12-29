@@ -11,6 +11,7 @@
 <!-- Chris 12.12. („Seite schneller“): Schrift liegt jetzt bei uns statt auf einem fremden CDN (blockierte vorher den ersten Aufbau). -->
 <link rel="preload" href="/game-ranking/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/game-ranking/fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://shared.akamai.steamstatic.com" crossorigin>
 <meta name="daten-version" content="2026-12-05.5">
 <style>
 @font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url(/game-ranking/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
@@ -1593,7 +1594,7 @@ async function keyHolen(o,voll){const n=keyName(o);const c=state.keys[n];if(c&&(
   catch(e){state.keys[n]={fehler:String(e&&e.message||e)};}}
 function steamPreisVon(o){return preisZahl(o.fc?o.fc.preis:(o.steam&&o.steam.preis));}
 function keyZelle(o){const c=keyVon(o);if(!SERVER)return '–';
-  if(!c)return `<button class="btn sm" data-act="keyeins" data-id="${esc(o.id)}"${tipAttr('Bestes Key-Angebot bei KeyForSteam abrufen')}>Key-Preis</button>`;
+  if(!c)return `<button class="btn sm" data-act="keyeins" data-id="${esc(o.id)}"${tipAttr('Bestes Key-Angebot bei KeyForSteam abrufen')}>Key-Preis holen</button>`;
   if(c.laedt)return '<span class="small">lädt …</span>';if(c.fehler)return `<span class="small"${tipAttr(c.fehler)}>nicht erreichbar</span>`;
   const k=c.key;if(!k.gefunden||!k.bester)return '<span class="small">kein Key</span>';
   const sp=steamPreisVon(o),d=sp&&sp>0?Math.round((1-k.bester.preis/sp)*100):null;
@@ -1651,7 +1652,7 @@ function angTags(o){const d=o.ang;return `${d.quelle==='wunsch'?'<span class="ta
 function renderAngebote(){compute();const F=state.angF;
   if(!SERVER){$('#main').innerHTML='<div class="card"><h2>Angebote</h2><p class="sub">Die Angebote kommen von deinem Server und laufen nur unter game-rankings.duckdns.org.</p></div>';return;}
   if(state.ang===undefined&&!state.angLaedt)angLaden();
-  if(!state.ang){$('#main').innerHTML=`<div class="card"><h2>Top-Angebote</h2><p class="sub">${state.angLaedt||state.ang===undefined?'lädt …':'Konnte nicht geladen werden. <a href="#" data-act="angladen">Nochmal versuchen</a>'}</p></div>`;return;}
+  if(!state.ang){$('#main').innerHTML=`<div class="card"><h2>Top-Angebote</h2><p class="sub">${state.angLaedt||state.ang===undefined?'lädt …':'Die Angebote konnten gerade nicht geladen werden (Server oder Steam nicht erreichbar). <a href="#" data-act="angladen">Nochmal versuchen</a>'}</p></div>`;return;}
   const A=state.ang,alle=state.angObjs||[];
   const passt=o=>(F.q==='alle'||o.ang.quelle===F.q)&&(F.kp==='alle'||angKoop(o.ang)===F.kp)&&angRabatt(o)>=Number(F.ab)&&(!F.tief||angTief(o.ang));
   const sorts={top:o=>angTop(o),rabatt:o=>angRabatt(o),preis:o=>-o.ang.bester,tipp:o=>tipp(o),hype:o=>hypeVon(o)};
@@ -1930,11 +1931,13 @@ function renderNeu(){const num=(id,lab)=>`<div>${lab}<input type="number" id="${
     <label for="nSteam">Steam-Link oder App-ID</label><div><input type="text" id="nSteam" placeholder="https://store.steampowered.com/app/…"><div class="steamprev" id="nSteamPrev"></div></div>
     <label for="nGenre">Genre</label>${genreSelect('id="nGenre"','rpg')}
     <label for="nJahr">Getestet</label><input type="number" id="nJahr" value="${new Date().getFullYear()}" min="1990" max="2100">
-    <label for="nPlat">Plattform (falls nicht Steam)</label><input type="text" id="nPlat" placeholder="z. B. Switch, PS5, Battle.net">
     <label>Deine Werte (0–20)</label><div class="row5">${num('nF','Fun')}${num('nG','Gameplay')}${num('nP','Präsentation')}${num('nW','Welt & Story')}${num('nX','Feinschliff')}</div>
+    <details class="weitere" style="grid-column:1/-1"><summary class="btn sm" style="display:inline-flex;cursor:pointer">Weitere Angaben (optional): Plattform, Finished-Bonus, Koop, Kommentar</summary><div class="form" style="margin-top:10px">
+    <label for="nPlat">Plattform (falls nicht Steam)</label><input type="text" id="nPlat" placeholder="z. B. Switch, PS5, Battle.net">
     <label for="nFin">Finished-Bonus</label><select id="nFin">${Array.from({length:11},(_,i)=>i*0.5).map(x=>`<option value="${x}">${f1(x)}</option>`).join('')}</select>
     <label for="nKoop">Koop</label><select id="nKoop"><option value="">kein Koop</option><option value="online">Online-Koop</option><option value="lokal">nur lokal</option></select>
     <label for="nKomm">Kommentar</label><textarea id="nKomm"></textarea>
+    </div></details>
     <span></span><div class="acts"><button class="btn gold" data-act="neu-save">Spiel speichern</button></div>
   </div></div>
   <div class="card mt"><h2>Serien-Regel</h2><p class="sub" style="margin:0">Bei Serien wie Football Manager, NBA 2K oder Pro Cycling Manager zählt nur die aktuellste Version. Kommt ein neuer Teil dazu: alten Teil im Report ins Archiv legen und den neuen hier anlegen, oder sag mir im Chat Bescheid, dann übernehme ich die Werte.</p></div>`;}
@@ -1982,7 +1985,7 @@ function nextBlock(){const N=state.next=state.next||{zweck:'solo',runde:0};
   return `<details class="card nextblock"${MOBIL()?'':' open'}><summary><h2 style="display:inline">Aus deiner Bibliothek: Was als Nächstes?</h2></summary>
     <p class="sub">Drei Vorschläge aus deinen Spielen, die du noch nicht gewertet hast, sortiert nach „Passt zu Chris“. Steam unter ${D.profil.fit.steamSchwelle} % fällt raus (außer im Koop).</p>
     ${chips('nZweck','Zweck',[['solo','Solo'],['koop','Online-Koop (mit Ramona oder Franky)']],N.zweck,'nzweck')}
-    <div class="acts"><button class="btn sm" data-act="nandere">Andere zeigen</button><span class="small">${n} Kandidaten in der engeren Wahl</span></div>
+    <div class="acts"><button class="btn sm" data-act="nandere"${tipAttr('Zeigt drei andere Spiele aus der engeren Wahl')}>Drei andere zeigen</button><span class="small">${n} Kandidaten in der engeren Wahl</span></div>
     ${n?`<div class="g3 mt" style="display:grid;gap:14px">${pick.map(karte).join('')}</div>`:`<p class="sub mt">Keine Kandidaten für diesen Zweck.</p>`}</details>`;}
 
 
