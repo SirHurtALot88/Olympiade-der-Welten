@@ -49,6 +49,8 @@ export interface CockpitViewModel {
   unterMindestmarge: number;
   imports: ImportStatus[];
   totals: { articles: number; active: number };
+  /** Spielfilter (null = alle Spiele). */
+  spiel?: import("../parsing/cardFilter").Spiel | null;
 }
 
 export interface CockpitInputs {

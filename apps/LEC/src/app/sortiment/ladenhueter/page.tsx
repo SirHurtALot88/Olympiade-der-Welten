@@ -4,6 +4,8 @@ import { SortierListe, type ListeSpalte, type ListeZeile } from "@/components/so
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
 import { prisma } from "@/lib/db/client";
+import { SpielLinks } from "@/components/shell/SpielLinks";
+import { parseSpielParam, SPIEL_NAMEN } from "@/lib/parsing/cardFilter";
 import { BeendenKnopf } from "./BeendenKnopf";
 import { DruckLink } from "./DruckLink";
 import { KARTENART_FARBE, kartenartOf, ordnerOf } from "@/lib/market/kartenart";
@@ -39,13 +41,14 @@ const SPALTEN: ListeSpalte[] = [
 
 const BEZUG = { verkauf: "letztem Verkauf", einstellen: "Einstellen", einstellenGeschaetzt: "Einstellen (geschätzt)" } as const;
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ tage?: string; gruppe?: string; markiert?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ tage?: string; gruppe?: string; markiert?: string; spiel?: string }> }) {
   const sp = await searchParams;
   const tage = Number(sp.tage) > 0 ? Math.min(3650, Math.floor(Number(sp.tage))) : 365;
   const gruppe = GRUPPEN.find((g) => g.key === sp.gruppe)?.key ?? "alle";
   // Standard: nur Artikel, die mehr als X Tage nicht verkauft sind UND von Chris zum Auslisten markiert wurden (Chris, 15.12.). "markiert=0" zeigt alle Ladenhüter.
   const nurMarkiert = sp.markiert !== "0";
-  const erg = await ladeLadenhueterTage(prisma);
+  const spiel = parseSpielParam(sp.spiel);
+  const erg = await ladeLadenhueterTage(prisma, new Date(), spiel);
   const treffer = sortiereFuerOrdner(waehleAus(erg.zeilen, tage, gruppe, nurMarkiert));
   const zuBeenden = waehleAus(erg.zeilen, tage, "alle", true).filter((r) => !r.beendet && r.ebayItemId).length;
   const markiertGesamt = erg.zeilen.filter((r) => r.tage > tage && r.markiert).length;
@@ -75,9 +78,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     if (r.gruppe === "mindest") e.mindest++;
     if (r.gruppe === "teurer") e.teurer++;
   }
-  const href = (t: number, g: string, m = nurMarkiert) => `/sortiment/ladenhueter?tage=${t}&gruppe=${g}${m ? "" : "&markiert=0"}`;
+  const href = (t: number, g: string, m = nurMarkiert) => `/sortiment/ladenhueter?tage=${t}&gruppe=${g}${m ? "" : "&markiert=0"}${spiel ? `&spiel=${spiel}` : ""}`;
   return (
-    <AppShell title="Ladenhüter nach Tagen" subtitle="Artikel mit Bestand, die sich seit mehr als X Tagen nicht verkauft haben, getrennt nach Mindest-VK und teureren">
+    <AppShell title={spiel ? `Ladenhüter nach Tagen: ${SPIEL_NAMEN[spiel]}` : "Ladenhüter nach Tagen"} topbarRight={<SpielLinks pfad="/sortiment/ladenhueter" spiel={spiel} basis={{ tage: String(tage), gruppe, ...(nurMarkiert ? {} : { markiert: "0" }) }} />} subtitle="Artikel mit Bestand, die sich seit mehr als X Tagen nicht verkauft haben, getrennt nach Mindest-VK und teureren">
       <div className="bst tax bst-breit">
         <section className="bst-card">
           <h3>Anzahl je Grenze</h3>

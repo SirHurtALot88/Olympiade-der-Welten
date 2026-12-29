@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import type { SaleWindowKey } from "../parsing/date";
+import { spielVonName, type Spiel } from "../parsing/cardFilter";
 import { listRecentImportBatches } from "../dashboard/queries";
 import { loadArticleAggregatesCached } from "../dashboard/sortimentCache";
 import { euerEinkaufSchnitt, euerQuoten } from "../forecast/ampel";
@@ -53,9 +54,13 @@ export async function loadControlling(prisma: PrismaClient, purchases: PurchaseF
   return { controlling, euerEinkauf: euerEinkaufSchnitt(forecast.euer, now) };
 }
 
-export async function loadCockpitViewModel(prisma: PrismaClient, window: SaleWindowKey): Promise<CockpitViewModel> {
+/** Chris 29.12.2026: Standard = alle Spiele, per Filter nur Yu-Gi-Oh!, Pokémon oder Magic (Zahlen zum Vergleichen). */
+export async function loadCockpitViewModel(prisma: PrismaClient, window: SaleWindowKey, spiel: Spiel | null = null): Promise<CockpitViewModel> {
   const now = new Date();
-  const [{ aggregates, allAggregates, costSettings }, purchases, imports] = await Promise.all([loadArticleAggregatesCached(prisma), loadPurchaseFacts(prisma, now), loadImportStatus(prisma)]);
+  const [geladen, purchases, imports] = await Promise.all([loadArticleAggregatesCached(prisma), loadPurchaseFacts(prisma, now), loadImportStatus(prisma)]);
+  const { costSettings } = geladen;
+  const aggregates = spiel ? geladen.aggregates.filter((a) => spielVonName(a.nameRaw) === spiel) : geladen.aggregates;
+  const allAggregates = spiel ? geladen.allAggregates.filter((a) => spielVonName(a.nameRaw) === spiel) : geladen.allAggregates;
   const { controlling, euerEinkauf } = await loadControlling(prisma, purchases, now);
-  return buildCockpitViewModel({ aggregates, sumAggregates: allAggregates, costSettings, window, purchases, imports, controlling, euerEinkauf });
+  return { ...buildCockpitViewModel({ aggregates, sumAggregates: allAggregates, costSettings, window, purchases, imports, controlling, euerEinkauf }), spiel };
 }
