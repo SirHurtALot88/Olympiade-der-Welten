@@ -1290,6 +1290,9 @@
     // <hash-aus> BREAKING ISO-KERKER (22.12., 46-11): "Gebrochen" und "angeschlagen" zeigt die Leinwand selbst, das Banner laege auf der Tafel.
     if(!done&&(kind==="gebrochen"||kind==="angeschlagen")&&typeof breakingIsoAktiv==="function"&&breakingIsoAktiv())return;
     // </hash-aus>
+    // <hash-aus> GEWICHTHEBEN HANTEL (29.12., 46-15): Ansage, Urteil und Stand stehen auf der Leinwand; das Banner laege quer ueber der Kopftafel.
+    if(!done&&kind!=="endstand"&&kind!=="verletzt"&&typeof hebenIsoAktiv==="function"&&hebenIsoAktiv()&&!SANDSACK_PAR_SZENE)return;
+    // </hash-aus>
     // ANZEIGE (05.12.): waehrend einer Buehnen-Zwischentafel startet kein neues Zentrums-Banner (es wuerde unter der Tafel durchscheinen).
     if(istBuehne(disc)&&buehneZwischenstand&&buehneT<buehneZwischenstand.bis)return;
     // DUELL-TAFEL (28.12., 20-08): kein Banner ueber der Tafel; danach, falls noch aktuell.

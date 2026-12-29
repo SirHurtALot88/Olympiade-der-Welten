@@ -786,6 +786,7 @@
       fuss:"Sechs gegen sechs, alle gleichzeitig. „St\" zeigt Startstation und Wechsel. „Säcke\" zählt anteilig nach getragenen Metern. „Abl/Durch/Direkt\" sind die Anteile seiner Entscheidungen an der Ablage (Durch schließt erzwungenes Durchpowern ein). „kg\" ist sein Beitrag zum Silo-kg des Teams — die Wertung ist Silo-kg, die tatsächlich transportierten Kilogramm (Chris' Entscheidung, Task #74). „Note\" ist der Spielerwert/10 und steht erst nach der Schlusshupe fest."};
   }
 
+  const hebenWarum=new WeakMap();
   function baueHebenDuelle(art,mine,gegner){
     const n=Math.min(mine.length,gegner.length);
     const paar=[];
@@ -1154,6 +1155,7 @@
           punkte:gueltig?kg:0,
           ereignis:(uebung==="reissen"?"Reißen":"Stoßen")+", "+(v+1)+". Versuch, "+kg+" kg — "
                    +(gueltig?"gültig":"ungültig")+(kuehn?" (kühner Versuch)":"")});
+        hebenWarum.set(u.runden[u.runden.length-1],{p,ueber,trifft:!!trifft});   // nur Anzeige: wahrer Grund aus der Rechnung
         if(trifft){
           const rec=u.runden[u.runden.length-1], raus=e.vm.faktor<=0;
           rec.vm={...vmVorfall(u.n,null,"sturz",nr,nr/gesamtVersuche,e.vm,null), side:u.side};

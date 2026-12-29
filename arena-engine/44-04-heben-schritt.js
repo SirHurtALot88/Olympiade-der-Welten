@@ -48,6 +48,41 @@
   // 0,075s/12% Puffer bei rundenDauer=0,625s ohne ZEIT_DEHNUNG). Der kuerzere Fehlschlagpfad
   // (ohne "hoch": 0,10+0,19+0,22 = 0,51*rundenDauer = 0,7905s) bleibt erst recht darunter.
   const HEBEN_ANTRITT_T=0.10, HEBEN_ZUG_T=0.19, HEBEN_HOCH_T=0.44, HEBEN_ABLAGE_T=0.22;
+  // TAKT JE VERSUCH (29.12.): nur Anzeige (Iso-Lager). Werte in Buehnen-Sekunden (ZEIT_DEHNUNG 4: 0,42 s = 1,7 s am Schirm).
+  // Wichtig = erster Versuch eines Duells, letzter Stossversuch eines Hebers, kuehner Versuch, ein Stossversuch, der die
+  // Fuehrung drehen kann, drohende Nullwertung oder Verletzungsmoment. Bis auf den Verletzungsmoment (haelt ohnehin an) stehen
+  // alle Merkmale VOR dem Versuch fest (kein Spoiler).
+  const HEBEN_TAKT=Object.freeze({
+    wichtig:Object.freeze({antritt:0.33, zug:0.34, hoch:0.19, ablage:0.26}),
+    kurz:Object.freeze({antritt:0.14, zug:0.18, hoch:0.09, ablage:0.15})});
+  const hebenTakte=new WeakMap();
+  // Der Stand VOR dem Versuch `i` des Hebers u (nur gezeigte Versuche beider) und was ein gueltiger Versuch daraus machte.
+  function hebenEinsatz(u,r){
+    const g=hebenGegner(u), best=(x,ue,bis)=>{ let m=0; for(let k=0;k<=bis&&k<x.runden.length;k++){ const q=x.runden[k]; if(q&&q.uebung===ue&&q.gueltig&&q.kg>m)m=q.kg; } return m; };
+    const i=u.aktuell, eR=best(u,"reissen",i-1), eS=best(u,"stossen",i-1), gR=g?best(g,"reissen",g.aktuell):0, gS=g?best(g,"stossen",g.aktuell):0;
+    const mitR=r.uebung==="reissen"?Math.max(eR,r.kg):eR, mitS=r.uebung==="stossen"?Math.max(eS,r.kg):eS;
+    const alt=eR+eS, neu=mitR+mitS, gegner=gR+gS;
+    const letzter=r.versuch>=hebenVersucheAnzahl();
+    const uebungOhne=(r.uebung==="reissen"?eR:eS)<=0;
+    return {g,alt,neu,gegner,eR,eS,gR,gS,letzter,nullDroht:letzter&&uebungOhne,
+      dreht:r.uebung==="stossen"&&gegner>0&&alt<=gegner&&neu>gegner,
+      erster:!!g&&r.versuch===1&&r.uebung==="reissen"&&g.aktuell<0};
+  }
+  function hebenTaktMerken(u,r){
+    const e=hebenEinsatz(u,r);
+    const wichtig=e.erster||(e.letzter&&r.uebung==="stossen")||r.kuehn||e.dreht||e.nullDroht||!!r.vm;
+    hebenTakte.set(r,{e,wichtig,t:wichtig?HEBEN_TAKT.wichtig:HEBEN_TAKT.kurz});
+  }
+  const hebenTaktVon=(u)=>(u&&u.aktuell>=0&&hebenIsoAktiv())?hebenTakte.get(u.runden[u.aktuell])||null:null;
+  function hebenZeiten(u,dauer){
+    const k=hebenTaktVon(u);
+    return k?k.t:{antritt:HEBEN_ANTRITT_T*dauer, zug:HEBEN_ZUG_T*dauer, hoch:HEBEN_HOCH_T*dauer, ablage:HEBEN_ABLAGE_T*dauer};
+  }
+  // Faktor auf art.rundenDauer: wie lange der gerade enthuellte Versuch die Buehne haelt.
+  function hebenTaktFaktor(){
+    const u=letzterHebenZug&&letzterHebenZug.u, k=hebenTaktVon(u);
+    return k?(k.t.antritt+k.t.zug+k.t.hoch+k.t.ablage+0.03)/(BB().rundenDauer||1):1;
+  }
   function stepHeben(dt,art){
     const dauer=art.rundenDauer||1;
     for(const u of TEILNEHMER){
@@ -56,10 +91,11 @@
       if(frischEnthuellt){ u.vizPhase="antritt"; u.vizPhaseT=0; }
       if(u.vizPhase==="boden")continue; // wartet seitlich, keine Uhr laeuft
       u.vizPhaseT+=dt;
+      const Z=hebenZeiten(u,dauer);
       if(u.vizPhase==="antritt"){
-        if(u.vizPhaseT>=HEBEN_ANTRITT_T*dauer){ u.vizPhase="zug"; u.vizPhaseT=0; }
+        if(u.vizPhaseT>=Z.antritt){ u.vizPhase="zug"; u.vizPhaseT=0; }
       } else if(u.vizPhase==="zug"){
-        if(u.vizPhaseT>=HEBEN_ZUG_T*dauer){
+        if(u.vizPhaseT>=Z.zug){
           const r=u.aktuell>=0?u.runden[u.aktuell]:null;
           u.vizPhase=(r&&r.gueltig)?"hoch":"ablage"; // ungueltig: kein Ueberkopf-Halt
           u.vizPhaseT=0;
@@ -73,9 +109,10 @@
           hebenTickerAmUrteil(u,r);
         }
       } else if(u.vizPhase==="hoch"){
-        if(u.vizPhaseT>=HEBEN_HOCH_T*dauer){ u.vizPhase="ablage"; u.vizPhaseT=0; }
+        if(u.vizPhaseT>=Z.hoch){ u.vizPhase="ablage"; u.vizPhaseT=0; }
       } else if(u.vizPhase==="ablage"){
-        if(u.vizPhaseT>=HEBEN_ABLAGE_T*dauer){ u.vizPhase="boden"; u.vizPhaseT=0; }
+        const fehl=u.aktuell>=0&&!u.runden[u.aktuell].gueltig&&hebenTaktVon(u);
+        if(u.vizPhaseT>=Z.ablage+(fehl?Z.hoch:0)){ u.vizPhase="boden"; u.vizPhaseT=0; }
       }
     }
   }
@@ -298,7 +335,7 @@
     // Enthuellung, NUR fuer die 0,4s-Verzoegerung der abweichenden Kampfrichterlampe bei
     // einem knappen Urteil (s. bodenHeben()) -- dieselbe Kategorie wie `bruchT` bei
     // letzterGauntletBruch, rein zeichnerisch, kein rr(), kein Einfluss auf stepHeben().
-    letzterHebenZug={u,r,_tonPhase:"boden",_revealT:buehneT}; sfx("gewichtheben","ansage");
+    letzterHebenZug={u,r,_tonPhase:"boden",_revealT:buehneT}; hebenTaktMerken(u,r); sfx("gewichtheben","ansage");
   }
 
   // ===================================================================================
