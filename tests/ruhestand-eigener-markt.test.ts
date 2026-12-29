@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
+import { ruhestaendlerIds } from "@/lib/alter/karriere-aus-lesen";
 import { freieSpielerKennungen, listLocalTransfermarktFreeAgents, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
 
@@ -12,6 +13,13 @@ function mitRuhestand(gs: GameState, playerId: string, wiedergeboren: boolean): 
 }
 
 describe("Ruhestaendler am Markt unserer Klubs", () => {
+  it("wer seine letzte Saison noch spielt, ist kein Ruhestaendler", () => {
+    const frisch = createFreshSeasonOneGameState();
+    const gs = mitRuhestand(frisch, frisch.players[0]!.id, false);
+    const laeuft = { ...gs, seasonState: { ...gs.seasonState, karriereBuch: { ...gs.seasonState.karriereBuch!, ausgefuehrt: false } } };
+    expect(ruhestaendlerIds(laeuft).size).toBe(0);
+  });
+
   it.each([[false], [true]])("wiedergeboren=%s", (wiedergeboren) => {
     const frisch = createFreshSeasonOneGameState();
     const vergeben = new Set(frisch.rosters.map((r) => r.playerId));
