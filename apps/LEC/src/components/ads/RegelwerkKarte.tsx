@@ -113,6 +113,7 @@ export function RegelwerkKarte({ stand }: { stand: RegelwerkStand }) {
   const [nurAenderung, setNurAenderung] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [limit, setLimit] = useState(150);
 
   const liste = useMemo(() => stand.vorschlaege.filter((v) => !nurAenderung || ((v.aktion === "senken" || v.aktion === "anheben" || v.aktion === "zurück") && v.neuerSatz !== v.rate)), [stand.vorschlaege, nurAenderung]);
   const sorted = useMemo(() => order(liste, (v) => vValue(v, key), asc), [liste, key, asc]);
@@ -210,7 +211,7 @@ export function RegelwerkKarte({ stand }: { stand: RegelwerkStand }) {
               </tr>
             </thead>
             <tbody>
-              {sorted.map((v) => (
+              {sorted.slice(0, limit).map((v) => (
                 <tr key={v.articleId} title={`Zielspanne ${nf(v.ziel.min)}–${nf(v.ziel.max)} %, Obergrenze ${nf(v.obergrenze, 1)} %`}>
                   <td title={v.itemId}>{v.name}</td>
                   <td className="num">{v.organischerAnteil === null ? "–" : `${nf(v.organischerAnteil * 100)} %`}</td>
@@ -226,6 +227,13 @@ export function RegelwerkKarte({ stand }: { stand: RegelwerkStand }) {
             </tbody>
           </table>
         </div>
+        {sorted.length > limit && (
+          <p className="bst-sub">
+            {limit} von {sorted.length} Vorschlägen gezeigt (übernommen wird immer die ganze Runde).{" "}
+            <button type="button" className="bst-btn" onClick={() => setLimit(limit + 150)}>Mehr anzeigen</button>{" "}
+            <button type="button" className="bst-btn" onClick={() => setLimit(sorted.length)}>Alle anzeigen</button>
+          </p>
+        )}
         <Erklaerung>Übernehmen speichert nur den Satz in LEC (eine Charge je Runde, zurücknehmbar auf der Anzeigen-Seite); bei eBay wird nichts geschrieben, die Sätze gehen weiter per CSV in den Seller Hub.</Erklaerung>
       </section>
 
