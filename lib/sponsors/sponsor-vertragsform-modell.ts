@@ -8,6 +8,7 @@
  *
  * Die Latten der Ziele haengen an Start, Sternen und Liga; Geld gibt es ab der halben Strecke (`schwelle`), anteilig, nie ein Abzug.
  */
+import { SPONSOR_MIX } from "@/lib/resolve/sponsor-mix";
 import type { SponsorSterne, SponsorVertragsformArt, SponsorZielTyp } from "@/lib/sponsors/sponsor-topf-typen";
 import type { ZielLatte } from "@/lib/sponsors/sponsor-ziel-leiter";
 
@@ -56,13 +57,24 @@ export type VertragsformZahlen = {
   erwartung: number;
 };
 
-/** Die Zahlen eines Angebots aus dem Basiswert des Klubs (3 Sterne). Ungerundet; gerundet wird beim Zeigen bzw. Buchen. */
-export function vertragsformZahlen(basis: number, sterne: SponsorSterne, form: SponsorVertragsformArt): VertragsformZahlen {
-  const wert = Math.max(0, basis) * SPONSOR_VERTRAGSFORM.sternfaktor[sterne];
+/** Sternfaktor auf den Sponsorwert; unter `sponsorMix` bleibt nur ein Teil des Unterschieds. */
+export function vertragsformSternfaktor(sterne: SponsorSterne, mix = false): number {
+  const f = SPONSOR_VERTRAGSFORM.sternfaktor[sterne];
+  return mix ? 1 + (f - 1) * SPONSOR_MIX.sternGewicht : f;
+}
+
+/** Die Zahlen eines Angebots aus dem Basiswert des Klubs (3 Sterne). Ungerundet; gerundet wird beim Zeigen bzw. Buchen. `mix` = Regel `sponsorMix`. */
+export function vertragsformZahlen(basis: number, sterne: SponsorSterne, form: SponsorVertragsformArt, mix = false): VertragsformZahlen {
+  const wert = Math.max(0, basis) * vertragsformSternfaktor(sterne, mix);
   // 1 Stern: kein Ziel, alles fest.
   if (sterne === 1) return { wert, fest: wert, bonusMax: 0, erwartung: wert };
   const f = SPONSOR_VERTRAGSFORM.formen[form];
   const erwartung = wert * f.wagnis;
+  if (mix) {
+    // Der Zielanteil haengt am Basiswert, nicht an den Sternen: viele Sterne machen das Ziel schwerer, nicht den Klub reicher.
+    const bonus = Math.max(0, basis) * SPONSOR_MIX.zielAnteil * SPONSOR_MIX.zielForm[form];
+    return { wert, fest: Math.max(0, erwartung - bonus), bonusMax: bonus / SPONSOR_VERTRAGSFORM.planQuote, erwartung };
+  }
   return { wert, fest: erwartung * (1 - f.bonusAnteil), bonusMax: (erwartung * f.bonusAnteil) / SPONSOR_VERTRAGSFORM.planQuote, erwartung };
 }
 

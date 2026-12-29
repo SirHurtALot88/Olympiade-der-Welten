@@ -8,6 +8,7 @@ import type { GameState, TeamSponsorContract } from "@/lib/data/olyDataTypes";
 import { eigeneSponsorenAktivFuer } from "@/lib/resolve/eigene-sponsoren";
 import { geldRestFuer } from "@/lib/resolve/geld-rest";
 import { gueltigerSponsorStempel, sponsorSterneAktiv } from "@/lib/resolve/sponsor-regel";
+import { sponsorMixAktivFuer } from "@/lib/resolve/sponsor-mix";
 import { sponsorVertragsformAktivFuer } from "@/lib/resolve/sponsor-vertragsform";
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
@@ -37,8 +38,9 @@ export function profilMitBetraegen(gameState: GameState, teamId: string, profil:
   if (!profil.form) return profil;
   const w = basis ?? vertragsformBasis(gameState, teamId);
   if (w == null) return profil;
-  const zielMax = Math.round(vertragsformZahlen(w, profil.sterne, profil.form).bonusMax * 10) / 10;
-  return zielMax === profil.zielMax ? profil : { ...profil, zielMax };
+  const mix = sponsorMixAktivFuer(gameState);
+  const zielMax = Math.round(vertragsformZahlen(w, profil.sterne, profil.form, mix).bonusMax * 10) / 10;
+  return zielMax === profil.zielMax && Boolean(profil.mix) === mix ? profil : { ...profil, zielMax, ...(mix ? { mix: true } : {}) };
 }
 
 /**

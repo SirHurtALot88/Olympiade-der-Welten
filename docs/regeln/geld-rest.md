@@ -116,3 +116,15 @@ Modul `lib/resolve/einnahmen-fans.ts` (alle Zahlen in `EINNAHMEN_FANS`), Rückwe
 - **Ausland unverändert:** unsere Summe bleibt, darum verschiebt sich das Verhältnis nicht.
 
 **Rechnung an den Ständen „mit Wochen“ (29.12., S1–S5, ein Lauf, ohne Verhaltensänderung):** Gehalt/Einnahmen und Abstand oben/unten je Liga ändern sich kaum, Absteiger fallen etwa wie bisher (Jahr 1 rund −9 bis −10 %, gegen den Schnitt aller Klubs −17 bis −19 %). Die Regel verschiebt Einnahmen zum Klub, sie löst die Schere nicht.
+
+## Sponsorengeld: Sockel, Marketing, Ziele (Stempel `sponsorMix`, 29.12.)
+
+Chris 29.12.: „sponsoren sollen sich besser verteilen und merh auf marketing score zb achten, nicht nur bonusziele bzw acuh ziele die schwächere teams erfüllen können, sonst streckst du die schere ja noch mehr“
+
+Gilt mit Vertragsformen, für eigene und KI-Klubs, nur in neuen Spielen. Die Sponsorensumme je Liga und die Schere 1,75 bleiben.
+
+- **Sockel und Marketing:** innerhalb der Liga 70 % gleich, 30 % nach Marketing-Wert (Beliebtheit 0 bis 100: halb Identität des Klubs, halb Werbewert des Kaders, gedämpft). Ruf, Fans und Stars verteilen hier nichts mehr.
+- **Ziele:** rund 10 % des Basiswerts (Sicher die Hälfte, Risiko das Anderthalbfache; der Startwert 20 % ließ über drei Saisons noch 12 C zwischen den fünf größten Gewinnern und Verlierern, 10 % rund 7 C), unabhängig von den Sternen. Die Latten hängen wie bisher am Ausgangsstand des Klubs.
+- **Sterne:** nur noch ein Fünftel des bisherigen Geldunterschieds.
+- Rückweg `OLY_SPONSOR_MIX=alt`, Notbremse `alt-sofort`. Stellschrauben `sponsor.marketinganteil`, `sponsor.zielanteil`, `sponsor.sterngewicht`.
+

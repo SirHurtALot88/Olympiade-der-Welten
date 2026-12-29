@@ -963,6 +963,8 @@ services:
       OLY_SPIELER_WUENSCHE: ${OLY_SPIELER_WUENSCHE:-}
       # einsatz-pp (lib/resolve/einsatz-pp.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_EINSATZ_PP: ${OLY_EINSATZ_PP:-}
+      # sponsor-mix (lib/resolve/sponsor-mix.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_SPONSOR_MIX: ${OLY_SPONSOR_MIX:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

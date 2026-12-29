@@ -365,7 +365,7 @@ function mitVertragsformGrund(gameState: GameState, ergebnis: TopfErgebnis, samm
     const stand = ergebnis.teams[teamId];
     if (!tv || !profil?.form || !stand || !sponsorSterneAktiv(gameState)) continue;
     const basis = geldRest?.grundJeTeam[teamId] ?? stand.grundbetrag;
-    const fest = tv.zugesagt?.seasonId === gameState.seasonState.seasonId ? tv.zugesagt.garantie : vertragsformZahlen(basis, profil.sterne, profil.form).fest;
+    const fest = tv.zugesagt?.seasonId === gameState.seasonState.seasonId ? tv.zugesagt.garantie : vertragsformZahlen(basis, profil.sterne, profil.form, profil.mix).fest;
     const grundbetrag = Math.round((fest / SPONSOR_STERNE.wagnis.fest) * 100) / 100;
     teams ??= { ...ergebnis.teams };
     mehr += grundbetrag - stand.grundbetrag;

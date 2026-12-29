@@ -30,6 +30,8 @@ export type SponsorZielTyp = "aushaengeschild" | "werbegeld" | "farbplatz" | "en
 
 /** Was eine Marke unter "sterne" an ihrem Angebot und spaeter am Vertrag festschreibt. */
 export type SponsorSterneProfil = {
+  /** Regel `sponsorMix`: Zielanteil am Basiswert statt an den Sternen (am Angebot festgehalten). */
+  mix?: boolean;
   sterne: SponsorSterne;
   hausfarbe: SponsorFarbe;
   blick: SponsorBlick;
