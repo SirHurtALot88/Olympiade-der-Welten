@@ -323,6 +323,7 @@ import { stempleWeltEntwicklung } from "@/lib/resolve/welt-entwicklung";
 import { stempleAuslandEntwicklung } from "@/lib/resolve/ausland-entwicklung";
 import { stempleKlassenAusgleichNurRegel } from "@/lib/resolve/klassen-ausgleich";
 import { stempleNachwuchsSchub } from "@/lib/resolve/nachwuchs-schub";
+import { stemplePotenzialUnsicherNachLaden } from "@/lib/resolve/potenzial-unsicher";
 import { stempleAltersRisiko } from "@/lib/resolve/alters-risiko";
 import { stempleVolkAlterung } from "@/lib/resolve/volk-alterung";
 import { stempleEntwicklungsplaetze } from "@/lib/resolve/entwicklungsplaetze";
@@ -1693,10 +1694,11 @@ function ensurePlayerPotentialForGameState(saveId: string, gameState: GameState)
   } else {
     withRecords = gameState;
   }
-  return {
+  // UNSICHERES POTENZIAL (29.12.): Laden schaltet nie ein; ein vorhandener Stempel folgt dem Schalter, neue Spieler bekommen ihren wahren Wert.
+  return stemplePotenzialUnsicherNachLaden({
     ...withRecords,
     playerPotential: reconcilePlayerPotentialRecordsForGameState({ gameState: withRecords }),
-  };
+  }, saveId);
 }
 
 function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {

@@ -1,6 +1,7 @@
 import { stempleAbstiegsKlauselNeuesSpiel } from "@/lib/resolve/abstiegs-klausel";
 import { stempleKaderErsatzNeuesSpiel } from "@/lib/resolve/kader-ersatz";
 import { istEinzelschrittDraftAktiv } from "@/lib/draft/liga-draft-modell";
+import { stemplePotenzialUnsicher } from "@/lib/resolve/potenzial-unsicher";
 import { stempleMarktwertVerletzungNeuesSpiel } from "@/lib/resolve/marktwert-verletzung";
 import { stempleGeldLuecken } from "@/lib/resolve/geld-luecken";
 import { stempleKaufMitAbfindung } from "@/lib/resolve/kauf-mit-abfindung";
@@ -1016,7 +1017,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   // fuehren ihr Gespraech sofort (dieselbe Regel wie der Mensch); wer selbst verhandelt, unterschreibt vor dem Draft.
   // Vorab-Zusage (flach, solange es keine Kader gibt): die KI-Kaufplanung des Drafts rechnet mit 90 % des vorlaeufigen Grundbetrags.
   // ALTER (19.12., lib/alter/lebenslauf.ts): ab Saison 1 hat jeder Spieler ein Alter und einen verdeckten Lebenslauf (Regel `alterRegel`, Rueckweg OLY_ALTER=aus).
-  const gameState: GameState = vollendeWerkstattFiguren(
+  const gameStateOhnePotenzialZug: GameState = vollendeWerkstattFiguren(
     input.saveId ?? "season-1-new-game-preview",
     ergaenzeLebenslaeufe(
       input.saveId ?? "season-1-new-game-preview",
@@ -1028,6 +1029,8 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
       ),
     ),
   );
+  // UNSICHERES POTENZIAL (29.12.): nach den Lebenslaeufen (die Ziehung haengt am Alter); ab Saison 1.
+  const gameState: GameState = stemplePotenzialUnsicher(gameStateOhnePotenzialZug, input.saveId ?? "season-1-new-game-preview");
 
   // Derselbe Schritt wie beim Laden des Spielstands (General Manager faerbt die Identitaet): sonst zeigte die Teamwahl andere
   // POW/SPE/MEN/SOC als das Spiel danach und bei einzelnen Klubs einen anderen Vorstand als der Schritt „Vorstand“.
