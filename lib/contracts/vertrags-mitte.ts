@@ -14,7 +14,7 @@ import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-s
 import { abgabeMerker, type AbgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import { gesamtSpieltage, gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
-import { VERTRAGS_MITTE } from "@/lib/contracts/vertrags-mitte-zahlen";
+import { entscheidungsSpieltag, pruefSpieltagBisMitte, VERTRAGS_MITTE } from "@/lib/contracts/vertrags-mitte-zahlen";
 import { zugesagteSpieler } from "@/lib/market/kauf-zusage";
 import { listenKaderFrei, listenKaderGroesse, zugesagteAbgaenge } from "@/lib/market/ki-markt-annahme";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -32,12 +32,7 @@ import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 
-export { VERTRAGS_MITTE };
-
-/** Der Spieltag (Zahl gebuchter Spieltage), an dem endgueltig entschieden wird: die Saisonmitte, direkt vor dem Fenster. */
-export function entscheidungsSpieltag(gesamt: number): number {
-  return Math.max(2, Math.floor(gesamt / 2));
-}
+export { entscheidungsSpieltag, pruefSpieltagBisMitte, VERTRAGS_MITTE };
 
 /** Der Spieltag nach dem Fenster: wer noch da ist und bleiben soll, wird jetzt verlaengert. */
 export function nachleseSpieltag(gesamt: number): number {
@@ -70,22 +65,6 @@ export function verkaufVereinbart(gameState: GameState, playerId: string): boole
     (gameState.seasonState.verkaufVormerkungen ?? []).some((v) => v.playerId === playerId) ||
     zugesagteSpieler(gameState).has(playerId)
   );
-}
-
-/** Erste Pruefung je Spieler: Sterne frueh, alle anderen kurz danach. `rang` 1 = hoechster Marktwert im Kader. */
-export function pruefSpieltagBisMitte(rang: number, kaderGroesse: number, gesamt: number): number {
-  const mitte = entscheidungsSpieltag(gesamt);
-  const von = Math.min(mitte, Math.max(2, Math.round(gesamt * VERTRAGS_MITTE.STERN_VON)));
-  const sternBis = Math.min(mitte, Math.max(von, Math.round(gesamt * VERTRAGS_MITTE.STERN_BIS)));
-  if (rang <= VERTRAGS_MITTE.STERN_RANG) {
-    const platz = (Math.max(1, rang) - 1) / VERTRAGS_MITTE.STERN_RANG;
-    return von + Math.floor(platz * (sternBis - von + 1));
-  }
-  const restVon = Math.min(mitte, sternBis + 1);
-  const restBis = Math.min(mitte, Math.max(restVon, Math.round(gesamt * VERTRAGS_MITTE.REST_BIS)));
-  const uebrige = Math.max(1, kaderGroesse - VERTRAGS_MITTE.STERN_RANG, rang - VERTRAGS_MITTE.STERN_RANG);
-  const platz = (rang - VERTRAGS_MITTE.STERN_RANG - 1) / uebrige;
-  return restVon + Math.floor(platz * (restBis - restVon + 1));
 }
 
 export type VerkaufsUrteil =

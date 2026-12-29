@@ -7,7 +7,7 @@
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { kaderSparkurs } from "@/lib/contracts/kader-ersatz";
-import { pruefSpieltagBisMitte } from "@/lib/contracts/vertrags-mitte";
+import { pruefSpieltagBisMitte } from "@/lib/contracts/vertrags-mitte-zahlen";
 import { gespielteSpieltage, gesamtSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { istGeldverleiher } from "@/lib/finance/geldverleiher";

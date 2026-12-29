@@ -15,3 +15,25 @@ export const VERTRAGS_MITTE = {
   /** Ersatz darf hoechstens so viel mehr Gehalt verlangen als der Abgang heute bekommt. */
   ERSATZ_GEHALT_FAKTOR: 1.25,
 } as const;
+
+// Die Spieltags-Rechnung liegt hier, weil auch die Transferliste im Browser sie braucht (ueber `stars-halten.ts`).
+/** Der Spieltag (Zahl gebuchter Spieltage), an dem endgueltig entschieden wird: die Saisonmitte, direkt vor dem Fenster. */
+export function entscheidungsSpieltag(gesamt: number): number {
+  return Math.max(2, Math.floor(gesamt / 2));
+}
+
+/** Erste Pruefung je Spieler: Sterne frueh, alle anderen kurz danach. `rang` 1 = hoechster Marktwert im Kader. */
+export function pruefSpieltagBisMitte(rang: number, kaderGroesse: number, gesamt: number): number {
+  const mitte = entscheidungsSpieltag(gesamt);
+  const von = Math.min(mitte, Math.max(2, Math.round(gesamt * VERTRAGS_MITTE.STERN_VON)));
+  const sternBis = Math.min(mitte, Math.max(von, Math.round(gesamt * VERTRAGS_MITTE.STERN_BIS)));
+  if (rang <= VERTRAGS_MITTE.STERN_RANG) {
+    const platz = (Math.max(1, rang) - 1) / VERTRAGS_MITTE.STERN_RANG;
+    return von + Math.floor(platz * (sternBis - von + 1));
+  }
+  const restVon = Math.min(mitte, sternBis + 1);
+  const restBis = Math.min(mitte, Math.max(restVon, Math.round(gesamt * VERTRAGS_MITTE.REST_BIS)));
+  const uebrige = Math.max(1, kaderGroesse - VERTRAGS_MITTE.STERN_RANG, rang - VERTRAGS_MITTE.STERN_RANG);
+  const platz = (rang - VERTRAGS_MITTE.STERN_RANG - 1) / uebrige;
+  return restVon + Math.floor(platz * (restBis - restVon + 1));
+}
