@@ -58,7 +58,7 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
   ) : ok ? (
     <span className="hx-btn hx-fertig">✓ übernommen</span>
   ) : anders && onVk ? (
-    <button type="button" className="hx-btn hx-acc" disabled={status?.art === "laeuft"} onClick={() => onVk(ziel!)} title="Setzt den Preis sofort bei eBay (nur den Preis, nie den Bestand)">{status?.art === "laeuft" ? "Setze …" : "VK setzen"}</button>
+    <button type="button" className="hx-btn hx-acc" disabled={status?.art === "laeuft"} onClick={() => onVk(ziel!)} title="Setzt den Preis sofort bei eBay (nur den Preis, nie den Bestand)">{status?.art === "laeuft" ? (status.text ? "Prüfe …" : "Setze …") : "VK setzen"}</button>
   ) : z.stock === 0 ? (
     <a className="hx-btn hx-leise" href="#renner">zum Renner →</a>
   ) : (
@@ -99,7 +99,7 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
       {abw ? (
         <div className={`hx-diff ${cls}`}>
           <b>{abw === "zu_guenstig" ? "zu günstig" : "zu teuer"}</b>
-          <small>{abw === "zu_guenstig" ? "▲" : "▼"} VK {pctText(z.pct)} zur Formel{abw === "zu_teuer" && z.ohneVerkaufTage != null ? ` · ${z.ohneVerkaufTage} T ohne Verkauf` : ""}</small>
+          <small title={`VK ${pctText(z.pct)} zur VK-Formel${z.ohneVerkaufTage != null ? `, ${z.ohneVerkaufTage} Tage ohne Verkauf` : ""}`}>{abw === "zu_guenstig" ? "▲" : "▼"} {pctText(z.pct)}{abw === "zu_teuer" && z.ohneVerkaufTage != null ? ` · ${z.ohneVerkaufTage} T` : ""}</small>
         </div>
       ) : (
         <div className={`hx-diff ${cls}`}>

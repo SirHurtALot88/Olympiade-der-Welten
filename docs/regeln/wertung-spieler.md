@@ -352,3 +352,7 @@ Chris wörtlich: „wir haben keine Überraschung, dass sich Potenzial nochmal n
 ## Klassen
 
 Wechsel nur am Saisonwechsel, weltweit etwa gleich besetzt: `klassen-ausgleich.md` (Stempel `klassenAusgleich`).
+
+## Attribute gleich verteilt (29.12.)
+
+Nur neue Spiele: siehe `attribut-verteilung.md`.
