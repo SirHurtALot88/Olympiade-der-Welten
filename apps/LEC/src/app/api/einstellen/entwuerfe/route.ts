@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { KatalogFehler } from "@/lib/einstellen/berechne";
-import { aktualisiereVersionen, entwurfAnzeige, legeEntwuerfeAn, pruefeImHintergrund, type NeuerEntwurf } from "@/lib/einstellen/entwuerfe";
+import { aktualisiereVersionen, entwurfAnzeige, legeEntwuerfeAn, legeFreienEntwurfAn, pruefeImHintergrund, type FreierEntwurf, type NeuerEntwurf } from "@/lib/einstellen/entwuerfe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   await prisma.einstellEntwurf.updateMany({ where: { status: "fehler", fehler: { startsWith: "Gesperrt: bei eBay ist diese Karte schon aktiv" } }, data: { status: "entwurf", fehler: null } });
   const liste = await prisma.einstellEntwurf.findMany({ where: { status: { in: status } }, orderBy: { createdAt: "asc" }, take: 300, omit: { foto: true } });
   // Alte Versionslisten (vor 29.12.) im Hintergrund neu rechnen, einzeln nacheinander; nur die Liste, nie Preis/Titel/Seltenheit.
-  const alt = liste.filter((e) => ["entwurf", "geprueft", "fehler"].includes(e.status) && !String(e.merkmale ?? "").includes('"alternativenV":2')).map((e) => e.id);
+  const alt = liste.filter((e) => !e.code.startsWith("FREI-") && ["entwurf", "geprueft", "fehler"].includes(e.status) && !String(e.merkmale ?? "").includes('"alternativenV":2')).map((e) => e.id);
   if (alt.length > 0 && !aktualisiereLaeuft) {
     aktualisiereLaeuft = true;
     void (async () => {
@@ -38,7 +38,13 @@ let aktualisiereLaeuft = false;
  * menge?, ek?, unsicher?, quelle?, fotoBase64?, fotoMime?, cm? }] }`, höchstens 20 je Aufruf.
  */
 export async function POST(req: NextRequest) {
-  const b = (await req.json().catch(() => null)) as { entwuerfe?: NeuerEntwurf[] } | null;
+  const b = (await req.json().catch(() => null)) as { entwuerfe?: NeuerEntwurf[]; frei?: FreierEntwurf } | null;
+  // Freies Angebot (Konvolut, anderes Spiel): `{ frei: { titel, preis, beschreibung, merkmale, … } }`, ein Entwurf je Aufruf; der Yu-Gi-Oh!-Weg bleibt unberührt.
+  if (b?.frei && typeof b.frei === "object") {
+    const r = await legeFreienEntwurfAn(prisma, b.frei);
+    if (r.status === "angelegt" && r.id) pruefeImHintergrund(prisma, [r.id]);
+    return NextResponse.json({ ok: r.status !== "fehler", ergebnisse: [r] }, { status: r.status === "fehler" ? 400 : 200 });
+  }
   const liste = Array.isArray(b?.entwuerfe) ? b.entwuerfe : [];
   if (liste.length === 0) return NextResponse.json({ error: "bad_request", message: "entwuerfe fehlt." }, { status: 400 });
   if (liste.length > MAX_JE_AUFRUF) return NextResponse.json({ error: "bad_request", message: `höchstens ${MAX_JE_AUFRUF} je Aufruf` }, { status: 400 });
