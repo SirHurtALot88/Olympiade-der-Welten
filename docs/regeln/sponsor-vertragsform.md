@@ -39,3 +39,21 @@ Ziel = voller Bonus, halbe Strecke = halber Bonus, darunter nichts, nie ein Abzu
 ## KI
 
 Wert = Fest + Gewicht × Erfolgsquote × Bonus (+ Treue, Hausfarbe). Gewicht aus Risikobereitschaft plus Streuung (`SPONSOR_VERTRAGSFORM.ki`), damit sich die drei Formen etwa gleich verteilen; leere Kasse nimmt Sicher.
+
+## Sponsor-Typen (Stempel `sponsorTypen`, 29.12.)
+
+Chris 29.12.: „bei Sponsoren hätte ich gerne auch irgendwie größere Unterschiede. Nicht, dass die irgendwie gefühlt immer so dasselbe bringen und dann die Boni dann so krass sind, weil es muss ja auch […] sein, dass die schwächeren Teams auch ein bisschen was erreichen können. Und Sponsoren springen ja eigentlich auch ganz gerne mal auf gute Marketingwerte.“
+
+Gilt nur zusammen mit `sponsorMix` (also nur neue Spiele). Rückweg `OLY_SPONSOR_TYPEN=alt` (neue Angebote; unterschriebene Verträge behalten ihre Zahlen). Stärkere/schwächere Hälfte = Kader-Marktwert innerhalb der Liga; Werbewert = Werbegeld der drei besten Werbegesichter gegen das Liga-Mittel (0 bis 2). `fest` mal Sponsorwert, Bonus mal Basiswert:
+
+| Angebot | stärkere Hälfte | schwächere Hälfte |
+|---|---|---|
+| Sicher (schwach: Förderer) | fest 0,90 | fest 0,90, Bonus 0,18 (Entwicklung) |
+| Werbepartner | fest 0,70 + 0,2 × Werbewert | fest 0,80 + 0,2 × Werbewert |
+| Zielsponsor | fest 0,62, Bonus 0,45 | fest 0,70, Bonus 0,45 |
+
+**Boden:** In der schwächeren Hälfte und bei Werbewert unter 1 bringt Sicher bzw. Förderer mit Zielchance mindestens so viel wie das beste Angebot ohne Typen.
+
+KI: Gewicht des Bonus = 0,05 + 1,3 × Risikobereitschaft (± Streuung), mal Zielchance. Vorsichtige nehmen Festes, Mutige das Ziel, Klubs mit Werbegesichtern den Werbepartner; leere Kasse nimmt Sicher.
+
+Gerechnet (29.12., zwei Stände aus dem 5-Saisons-Lauf, echte KI-Wahl): Summe je Liga 0 bis +4 % (die Differenz trägt das TV-Geld), fünf Schwächste +0,3 bis +0,5 C, fünf Stärkste −0,8 bis −0,1 C je Saison.
