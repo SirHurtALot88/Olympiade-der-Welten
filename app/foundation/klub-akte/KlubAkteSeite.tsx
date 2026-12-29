@@ -5,7 +5,8 @@
  * Links „Wie wir stehen“, in der Mitte der Manager und was bei ihm hängen geblieben ist, rechts was das heute bewirkt.
  * Reine Leseseite, alles aus `lib/klub/klub-akte-modell.ts`; es steht nur, was wirklich passiert ist.
  */
-import { useMemo, useState } from "react";
+import { gewuenschteKlubAkteWahl, merkeKlubAkteWahl } from "@/lib/foundation/klub-akte-ruf";
+import { useEffect, useMemo, useState } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueKlubAkte, baueKlubAkteDetail, kurzeKlubListe, type KlubAkteDetail, type KlubAkteZeile } from "@/lib/klub/klub-akte-modell";
@@ -94,7 +95,8 @@ function Manager({ detail }: { detail: KlubAkteDetail }) {
 export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpenMarkt, onAntwort }: KlubAkteSeiteProps) {
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
-  const [wahl, setWahl] = useSeitenStand<string | null>("klubAkte:wahl", null);
+  const [wahl, setWahl] = useSeitenStand<string | null>("klubAkte:wahl", gewuenschteKlubAkteWahl);
+  useEffect(() => merkeKlubAkteWahl(null), []);
   const [alle, setAlle] = useState(false);
   const modell = useMemo(() => (meinTeamId ? baueKlubAkte(gameState, meinTeamId) : null), [gameState, meinTeamId]);
   const liste = useMemo(() => (modell ? (alle ? modell.klubs : kurzeKlubListe(modell.klubs)) : []), [modell, alle]);
