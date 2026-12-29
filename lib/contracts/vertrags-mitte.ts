@@ -14,6 +14,7 @@ import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-s
 import { abgabeMerker, type AbgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import { gesamtSpieltage, gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { VERTRAGS_MITTE } from "@/lib/contracts/vertrags-mitte-zahlen";
 import { zugesagteSpieler } from "@/lib/market/kauf-zusage";
 import { listenKaderFrei } from "@/lib/market/ki-markt-annahme";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -29,22 +30,7 @@ import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 
-export const VERTRAGS_MITTE = {
-  /** Kaderplaetze nach Marktwert, die frueh drankommen (die Leistungstraeger des Laufzeit-Plans). */
-  STERN_RANG: 6,
-  /** Fenster der fruehen Pruefung als Anteil der Spieltage (bei 20: Spieltag 4 bis 6, „nach ein paar Disziplinen“). */
-  STERN_VON: 0.2,
-  STERN_BIS: 0.3,
-  /** Alle anderen folgen nach den Sternen bis hier (bei 20: Spieltag 7 bis 9): vor der Mitte auf der Liste, nicht alles an einem Spieltagsabschluss. */
-  REST_BIS: 0.45,
-  /** Ersatz muss mindestens so viel Marktwert haben (Anteil am Abgang): bei den Leistungstraegern mehr. */
-  ERSATZ_MW_KERN: 0.75,
-  ERSATZ_MW_REST: 0.5,
-  /** Ergaenzungsspieler gehen erst, wenn der freie Ersatz mindestens so viel Marktwert hat wie sie. */
-  ERSATZ_MW_BESSER: 1,
-  /** Ersatz darf hoechstens so viel mehr Gehalt verlangen als der Abgang heute bekommt. */
-  ERSATZ_GEHALT_FAKTOR: 1.25,
-} as const;
+export { VERTRAGS_MITTE };
 
 /** Der Spieltag (Zahl gebuchter Spieltage), an dem endgueltig entschieden wird: die Saisonmitte, direkt vor dem Fenster. */
 export function entscheidungsSpieltag(gesamt: number): number {

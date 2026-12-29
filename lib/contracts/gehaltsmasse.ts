@@ -10,7 +10,7 @@ import { istInSchuldenNot } from "@/lib/ai/schulden-lage";
 import { klubPlanZeileFuer } from "@/lib/ai/klub-plan-lesen";
 import { bewegungSteht, hatAbstiegsKlausel, ligaGehaltVon, ligaLage, neuesLigaGehalt, type Liga } from "@/lib/contracts/abstiegs-klausel";
 import { abstiegsLage } from "@/lib/contracts/abstiegs-wagnis";
-import { VERTRAGS_MITTE } from "@/lib/contracts/vertrags-mitte";
+import { VERTRAGS_MITTE } from "@/lib/contracts/vertrags-mitte-zahlen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { abgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
