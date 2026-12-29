@@ -10,6 +10,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { kaufMitVertragAktivFuer } from "@/lib/resolve/kauf-mit-vertrag";
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { isSeasonOne, isSeasonOneDraftBuySource } from "@/lib/season/transfer-season-policy";
 
 /** `@stellschraube` */
@@ -39,7 +40,7 @@ function betrifft(gameState: GameState, f: KaufMitVertragFrage): boolean {
   if (!kaufMitVertragAktivFuer(gameState) || f.draftFestkonditionen === true) return false;
   if (istAuslandKlubId(f.teamId) || (getTeamControlSettings(gameState, f.teamId)?.controlMode ?? "ai") !== "ai") return false;
   // Startdraft: ein Jahr ist dort die Regel.
-  if (isSeasonOne(gameState.season.id) && Number(/(\d+)\s*$/.exec(gameState.matchdayState?.matchdayId ?? "")?.[1] ?? 1) === 1 && isSeasonOneDraftBuySource(f.transferSource)) return false;
+  if (isSeasonOne(gameState.season.id) && (spieltagNummer(gameState.matchdayState?.matchdayId) ?? 1) === 1 && isSeasonOneDraftBuySource(f.transferSource)) return false;
   // Pflichtkader: auffuellen geht vor.
   if (f.kaderVorher < (f.kaderMinimum ?? 0)) return false;
   return (f.preis ?? 0) > KAUF_MIT_VERTRAG_WERTE.kurzAnteil * (f.marktwert ?? 0) + 0.01;
