@@ -51,3 +51,5 @@ Nachträglich für laufende Spiele möglich wäre: Zinsen für neue Kredite, 2-K
 
 - Kein Saisonlauf gemessen: ob die Schere kleiner wird, ist nicht belegt.
 - Wunschspieler, Verleihen (PR 2); Verjüngen baut der Ersetzen-Teil.
+
+**Verleihen** (KI-Geber außer Geldverleiher): erst der eigene Wunschspieler aus der Kasse, dann verleihen, und je Schuldner höchstens der Rahmen des Geldverleihers (`computeLenderOfferAmount`).
