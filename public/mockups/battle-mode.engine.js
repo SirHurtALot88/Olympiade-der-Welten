@@ -102891,13 +102891,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const spiZielfoto={ab:0,text:""};
   // FOKUS (29.12.): Rempler und Sturz nah zeigen. Die Kamera haelt SPI_FOKUS Sekunden auf den Beteiligten; das Rennen laeuft in normaler Geschwindigkeit weiter.
   const SPI_FOKUS=2.6;
-  const spiFokus={ids:null,ab:0,text:"",art:"",abstand:null};
+  const spiFokus={ids:null,ab:0,text:"",art:"",ende:null};
   // Belegte Flaechen dieses Bildes (Saetze, Tafeln, Randmarken): Schilder weichen ihnen aus.
   const spiBelegt=[];
   const spiFokusAn=()=>spiFokus.ids&&(jetztMs()-spiFokus.ab)/1000<SPI_FOKUS;
   function spiFokusSetzen(ids,text,art){
     if(spiFokusAn()&&(jetztMs()-spiFokus.ab)/1000<1.4&&!(art==="rempler"&&spiFokus.art!=="rempler"))return;
-    spiFokus.ids=ids; spiFokus.text=text; spiFokus.art=art; spiFokus.ab=jetztMs();
+    spiFokus.ids=ids; spiFokus.text=text; spiFokus.art=art; spiFokus.ab=jetztMs(); spiFokus.ende=null;
   }
 
   function spiWunsch(){
@@ -102965,10 +102965,29 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const t=(jetztMs()-s.ab)/1000;
     return t<s.ein?t/s.ein:(t<s.ein+1?1:Math.max(0,1-(t-s.ein-1)/0.8));
   }
+  // SCHULTER AN SCHULTER (29.12.): beim Rempler mit echter Naehe (hoechstens SPURT_NAEHE.maxM, gerechnet) zeigt das Bild die beiden fuer den Moment
+  // direkt nebeneinander (Mitte der beiden, SPI_PAAR m Spurabstand). Schild und Ringe gibt es nur, solange sie so dastehen. Reine Anzeige.
+  const SPI_PAAR=1.3, SPI_PAAR_HALTEN=1.8, SPI_PAAR_ZURUECK=0.45;
+  function spiPaarAnteil(){
+    if(spiFokus.art!=="rempler"||!spiFokusAn())return 0;
+    const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(u=>u.id===id)); if(!a||!z)return 0;
+    const t=(jetztMs()-spiFokus.ab)/1000;
+    // laeuft die Rechnung die beiden auseinander, wird frueher geloest (nicht zusammenhalten, was nicht mehr zusammen ist)
+    if(spiFokus.ende==null&&spurtAbstandM(a,z)>SPURT_NAEHE.maxM*2)spiFokus.ende=Math.min(SPI_PAAR_HALTEN,Math.max(0.7,t));
+    const bis=spiFokus.ende??SPI_PAAR_HALTEN;
+    return t<0.15?t/0.15:(t<bis?1:Math.max(0,1-(t-bis)/SPI_PAAR_ZURUECK));
+  }
+  const spiRemplerNah=()=>spiPaarAnteil()>0.9;
   function spiOrt(u){
     if(bahnHatzAktiv)return sphOrt(u);
     if(bahnHyroxAktiv)return hxOrt(u);
     const o=spiGrundOrt(u), nah=spurtNaeheAktiv();
+    const k0=spiPaarAnteil();
+    if(k0>0&&spiFokus.ids.includes(u.id)){
+      const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(x=>x.id===id)), ao=spiGrundOrt(a), zo=spiGrundOrt(z);
+      const oben=(ao.y<=zo.y?a:z)===u, mx=(ao.x+zo.x)/2, my=(ao.y+zo.y)/2;
+      return {x:o.x+(mx-o.x)*k0, y:o.y+(my+(oben?-SPI_PAAR/2:SPI_PAAR/2)-o.y)*k0};
+    }
     for(const [id,s] of spiStoesse){
       if(u.id!==id&&u.id!==s.ziel)continue;
       const a=LAEUFER.find(x=>x.id===id), z=LAEUFER.find(x=>x.id===s.ziel); if(!a||!z)continue;
@@ -102988,10 +103007,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const e=spurtTackleLog[spiGelesen];
       const a=LAEUFER.find(x=>x.id===e.id), z=LAEUFER.find(x=>x.id===e.ziel); if(!a||!z)continue;
       spiStoesse.set(a.id,{ziel:z.id,ab:jetztMs(),ein:spurtNaeheAktiv()?0.15:0.3+Math.abs(spiGrundOrt(a).x-spiGrundOrt(z).x)/10});
-      // Abstand aus dem Versuchs-Protokoll der Rechnung (64-07), Stand zum Zeitpunkt des Kontakts.
-      const m=Number.isFinite(e.abstandM)?e.abstandM:null, mText=m==null?"":" \u00b7 "+m.toFixed(1).replace(".",",")+" m Abstand";
-      spiFokusSetzen([a.id,z.id],spiLang(a)+" rempelt "+spiLang(z)+" an"+mText,"rempler");
-      if(spiFokus.ids&&spiFokus.ids[0]===a.id)spiFokus.abstand=m;
+      // Hinweis nur, wenn die Rechnung wirklich nah war (Versuchs-Protokoll 64-07); sonst bleibt es beim Schubser ohne Schild.
+      if(spurtNaeheAktiv()&&Number.isFinite(e.abstandM)&&e.abstandM<=SPURT_NAEHE.maxM)spiFokusSetzen([a.id,z.id],spiLang(a)+" rempelt "+spiLang(z)+" an","rempler");
     }
     for(const [id,s] of spiStoesse)if((jetztMs()-s.ab)/1000>s.ein+1.9)spiStoesse.delete(id);
   }
@@ -103234,6 +103251,52 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     });
     return pose;
   }
+  // ---- Ersatzfigur (Laeufer ohne eigene Pixelfigur) und ihr Portraetkreis (29.12.): beim Sturz liegt sie geneigt da (Standbild, Kopf sichtbar) statt
+  // im letzten Bild des LPC-Sturzblatts; der Kreis wird nicht mitgedreht, sondern je Bild gesammelt und mittig ueber der Figur gesetzt (spiKreise).
+  const SPI_LIEGT=1.3;            // Neigung in Laufrichtung (Bogenmass)
+  const spiKoerper=[];            // je Figur dieses Bildes: {id,u,x,halb,top,unten,y0,r,z,alpha}
+  const spiKreisOrt=new Map();    // id -> {y,r} des gezeichneten Kreises (Namensschilder beginnen darueber)
+  function spiSprite(u,s,x,fuss,sx,sy,liegt,winkel){
+    const ersatz=ohneEigeneFigur(u.n), Z=groesseFaktor(s.groesse), fy=18*Z-16;
+    ctx.translate(x,fuss);
+    if(winkel)ctx.rotate(winkel);
+    const k={id:u.id,u,x,halb:10*Z*sx,top:fuss+(-16-31*Z)*sy,unten:fuss+fy*sy,y0:0,r:0,z:Z*sx,alpha:ctx.globalAlpha};
+    if(ersatz){
+      s.vizOhneMarke=true;
+      if(liegt){
+        s.down=false; s.vizSturz=false; s.lunge=0; s.vx=0; s.vy=0; s.vizAniPhase=0;
+        ctx.translate(0,(fy-9*Z)*sy); ctx.rotate(SPI_LIEGT); ctx.translate(0,-fy*sy);
+        k.x=x+22*Z*sx; k.halb=26*Z*sx; k.top=fuss+(fy-22*Z)*sy;
+      }
+      k.r=Math.max(7,11*k.z);
+      k.y0=liegt?k.top-k.r-1:fuss+(-16-31*Z)*sy-k.r-3;   // direkt ueber dem Scheitel des Standardkoerpers
+    }
+    spiKoerper.push(k);
+    ctx.scale(sx,sy);
+    zeichneSprite(ctx,s,0,-16);
+  }
+  // Kreise von vorn nach hinten setzen: mittig ueber der eigenen Figur; liegt dort schon ein Kreis (oder beim Rempler einer der beiden Beteiligten), hoeher mit kurzem Strich.
+  function spiKreise(){
+    const gesetzt=[]; spiKreisOrt.clear();
+    const vorrang=(k)=>spiRemplerNah()&&spiFokus.ids.includes(k.id)?1:0;   // beim Rempler bekommen die beiden ihren Platz zuerst
+    for(const k of spiKoerper.filter(v=>v.r).sort((a,b)=>vorrang(b)-vorrang(a)||b.unten-a.unten)){
+      const r=k.r, x=k.x, oben=Math.min(k.y0,hudBandUnten()+r+2); let y=k.y0;
+      for(let i=0;i<16;i++){
+        const g=gesetzt.find(v=>Math.hypot(v.x-x,v.y-y)<v.r+r+2);
+        const f=g||!spiRemplerNah()?null:spiKoerper.find(v=>v.id!==k.id&&spiFokus.ids.includes(v.id)&&Math.abs(v.x-x)<v.halb+r*0.6&&y+r*0.8>v.top&&y-r*0.8<v.unten);
+        if(!g&&!f)break;
+        y=Math.min(y-2,g?g.y-g.r-r-3:f.top-r*0.8-1);
+        if(y<=oben){ y=oben; break; }
+      }
+      gesetzt.push({x,y,r}); spiKreisOrt.set(k.id,{x,y,r});
+      ctx.save(); ctx.globalAlpha=k.alpha;
+      if(y<k.y0-4){ ctx.strokeStyle=bahnSeitenFarbe(k.u.seite); ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x,y+r); ctx.lineTo(x,k.y0+r*0.6); ctx.stroke(); }
+      zeichneGesichtsMarke(ctx,{n:k.u.n,side:k.u.seite},x,y,k.z);
+      ctx.restore();
+      spiBelegt.push({id:null,x,y,w:r*2+2,h:r*2+2});
+    }
+    spiKoerper.length=0;
+  }
   // ---- Ein Laeufer auf der Bahn: Fuesse auf seiner Weltstelle, Blick in Laufrichtung (im Bild Suedost) ----
   function spiLaeufer(u){
     const o=spiOrt(u), p=spiP(o.x,o.y), sk=spiKam.T*SPI.figJeT, farbe=bahnSeitenFarbe(u.seite), pose=spiPose(u,o);
@@ -103248,12 +103311,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const schrumpf=1-0.35*Math.min(1,pose.hub);
     ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.3*schrumpf,spiKam.T*0.15*schrumpf,0,0,6.283); ctx.fill();
     ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.31,spiKam.T*0.155,0,0,6.283); ctx.stroke();
-    ctx.translate(p[0],p[1]-hub);
-    if(pose.art==="sprung")ctx.rotate(0.14*Math.min(1,pose.hub*2));
-    ctx.scale(sk*(1+0.12*pose.duck),sk*(1-0.42*pose.duck));
-    zeichneSprite(ctx,{n:u.n,id:u.id,side:u.seite,vx:laeuft?3.6:0,vy:laeuft?1.8:0,vizBlick:3,vizBlick8:1,
-      vizAniPhase:laeuft?u.vizSchritt:undefined, lunge:u.lungeVis>0?0.15:0, down:u.stolper>0, vizSturz:u.stolper>0,
-      hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},0,-16);
+    if(spiRemplerNah()&&!spiFokus.ids.includes(u.id))ctx.globalAlpha=0.4;   // beim Rempler treten die Unbeteiligten zurueck
+    // Die beiden des Remplers bleiben fuer den Moment auf den Beinen (geneigt), damit sie Schulter an Schulter stehen; danach liegt, wer gestuerzt ist.
+    const paar=spiRemplerNah()&&spiFokus.ids.includes(u.id), liegt=u.stolper>0&&!paar;
+    spiSprite(u,{n:u.n,id:u.id,side:u.seite,vx:laeuft?3.6:0,vy:laeuft?1.8:0,vizBlick:3,vizBlick8:1,
+      vizAniPhase:laeuft?u.vizSchritt:undefined, lunge:u.lungeVis>0?0.15:0, down:liegt, vizSturz:liegt,
+      hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},p[0],p[1]-hub,
+      sk*(1+0.12*pose.duck),sk*(1-0.42*pose.duck),liegt,paar&&u.stolper>0?0.3:(pose.art==="sprung"?0.14*Math.min(1,pose.hub*2):0));
     ctx.restore();
     // Spritzer beim Sturz in den Wassergraben
     if(u.stolper>0&&(BA().hindernisse||[]).some((h,i)=>(BA().hindernisBilder||[])[i]==="wasser"&&Math.abs(o.x-(h*SPI.L+SPI.hinter))<1.4))
@@ -103303,7 +103367,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(pa>=0||pb>=0)return pa<0?1:(pb<0?-1:pa-pb); return b.pos-a.pos||a.id-b.id; });
   }
   function spiSchilder(){
-    const rang=spiRang(), los=rennT>0.3, gelegt=[...spiBelegt], px=spiPx(), fok=spiFokusAn()?spiFokus.ids:null;
+    const rang=spiRang(), los=rennT>0.3, gelegt=[...spiBelegt], px=spiPx();
+    const fok=spiFokusAn()&&(spiFokus.art!=="rempler"||spiRemplerNah())?spiFokus.ids:null;
     const hoch=SPI.figHoehe*spiKam.T*0.98;
     const alle=LAEUFER.map(u=>{ const o=spiOrt(u), p=spiP(o.x,o.y); return {u,x:p[0],fuss:p[1],y:p[1]-hoch-spiPose(u,o).hub*SPI.figHoehe*spiKam.T}; });
     for(const s of alle)gelegt.push({id:s.u.id,x:s.x,y:s.fuss-spiKam.T*0.85,w:spiKam.T*0.55,h:spiKam.T*1.5});
@@ -103317,16 +103382,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const s of reihe){
       const u=s.u, fuehrt=los&&s.platz===0, voll=s.eigen||s.fokus||(los&&s.platz<3);
       let text=spiSchildText(u,los?s.platz+1:null,voll);
-      if(s.fokus&&spiFokus.art==="rempler"){
+      // Haben sich beide gegenseitig gerempelt (Versuchs-Protokoll), bleibt es bei den Namen: keine Richtung behaupten.
+      const beide=!!fok&&spurtTackleLog.some(e=>e.id===spiFokus.ids[1]&&e.ziel===spiFokus.ids[0]);
+      if(s.fokus&&spiFokus.art==="rempler"&&fok&&!beide){
         const aus=u.id===spiFokus.ids[1]&&floats.find(f=>f._laeufer===u.id&&/^(getackelt|gerammt|h\u00e4lt stand|weicht aus)/i.test(f.txt||""));   // Ausgang aus der Rechnung
         text+=u.id===spiFokus.ids[0]?"  rempelt":"  "+(aus?aus.txt:"wird gerempelt");
       }
       const gr=s.fokus?px+3:(voll?px:px-2);
       setzeFont(ctx,"700 "+gr+"px 'Barlow Condensed','Arial Narrow',sans-serif");
       const w=ctx.measureText(text).width+11, h=gr+11;
-      const ort=spiPlatz(gelegt,u.id,s.x,s.y,w,h); if(!ort)continue;
+      const kreis=spiKreisOrt.get(u.id), sx=kreis?kreis.x:s.x, sy=kreis?Math.min(s.y,kreis.y-kreis.r-h/2-2):s.y;   // ueber dem Kreis
+      const ort=spiPlatz(gelegt,u.id,sx,sy,w,h); if(!ort)continue;
       const [x,y]=ort; gelegt.push({x,y,w,h});
-      spiStrich(x,y,h,s.x,s.y+spiKam.T*0.2,bahnSeitenFarbe(u.seite));
+      spiStrich(x,y,h,sx,kreis?kreis.y-kreis.r:sy+spiKam.T*0.2,bahnSeitenFarbe(u.seite));
       spiPille(text,x,y,{px:gr,rand:s.eigen?"#ffffff":bahnSeitenFarbe(u.seite),bg:s.fokus?"#c0392b":(fuehrt?"#f0c35a":undefined),col:s.fokus?"#fff":(fuehrt?"#1a1206":undefined)});
       if(fuehrt&&!fok&&spiFuehrung.neu===u.id&&jetztMs()-spiFuehrung.ab<2600){ const n=spiPlatz(gelegt,u.id,x,y-h-2,100,gr+7); if(n){ gelegt.push({x:n[0],y:n[1],w:100,h:gr+7}); spiPille("NEUE F\u00dcHRUNG",n[0],n[1],{px:gr,bg:"#d9534f",col:"#fff"}); } }
       const a=u.reserveMax>0?Math.max(0,Math.min(1,u.reserve/u.reserveMax)):1;
@@ -103337,21 +103405,20 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // REMPLER: beide Beteiligten hervorheben (Bodenringe, Verbindung) und das Schild mit dem Abstand aus der Rechnung direkt an die Figuren setzen.
   function spiRemplerMarke(){
-    if(!spiFokusAn()||spiFokus.art!=="rempler")return;
+    if(!spiRemplerNah())return;
     const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(u=>u.id===id)); if(!a||!z)return;
     const pa=spiP(spiOrt(a).x,spiOrt(a).y), pz=spiP(spiOrt(z).x,spiOrt(z).y), puls=1+0.12*Math.sin(jetztMs()/90);
     ctx.strokeStyle="#ffd75a"; ctx.lineWidth=4;
     for(const p of [pa,pz]){ ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.46*puls,spiKam.T*0.23*puls,0,0,6.283); ctx.stroke(); }
-    // Verbindung nur, solange sie im Bild wirklich nah sind (nach dem Kontakt laeuft der eine weiter).
-    if(Math.hypot(spiOrt(a).x-spiOrt(z).x,spiOrt(a).y-spiOrt(z).y)<2){ ctx.beginPath(); ctx.moveTo(pa[0],pa[1]); ctx.lineTo(pz[0],pz[1]); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(pa[0],pa[1]); ctx.lineTo(pz[0],pz[1]); ctx.stroke();
   }
   function spiRemplerSchild(){
-    if(!spiFokusAn()||spiFokus.art!=="rempler")return;
+    if(!spiRemplerNah())return;
     const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(u=>u.id===id)); if(!a||!z)return;
-    const pa=spiP(spiOrt(a).x,spiOrt(a).y), pz=spiP(spiOrt(z).x,spiOrt(z).y), m=spiFokus.abstand;
+    const pa=spiP(spiOrt(a).x,spiOrt(a).y), pz=spiP(spiOrt(z).x,spiOrt(z).y);
     // unter den Fuessen: oben stehen die Namensschilder
-    const t="REMPLER"+(m==null?"":"  \u00b7  Kontakt bei "+m.toFixed(1).replace(".",",")+" m"), y=Math.min(H-20,Math.max(pa[1],pz[1])+spiKam.T*0.55);
-    const x=spiInnen((pa[0]+pz[0])/2,spiPx()*16), [w,h]=spiPille(t,x,y,{px:spiPx()+4,bg:"#c0392b",col:"#fff",rand:"#ffd75a"});
+    const t="REMPLER", px=spiPx()+4, y=Math.min(H-20,Math.max(pa[1],pz[1])+spiKam.T*0.55);
+    const x=spiInnen((pa[0]+pz[0])/2,spiPx()*8), [w,h]=spiPille(t,x,y,{px,bg:"#c0392b",col:"#fff",rand:"#ffd75a"});
     spiBelegt.push({id:null,x,y,w,h});
   }
   // Oben mitten: entweder der laufende Vorfall (Rempler, Sturz) oder der Stand der ersten drei.
@@ -103391,7 +103458,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
   function spiSchwebe(){
-    const fok=spiFokusAn()&&spiFokus.art==="rempler";   // beim Rempler nur das Schild an den Beteiligten
+    const fok=spiRemplerNah();   // beim Rempler nur das Schild an den Beteiligten
     for(const f of floats){
       if(fok)continue;
       if(f._laeufer==null||!/^(getackelt|gerammt|h\u00e4lt stand|weicht aus|foul|eingebrochen|stolpert)/i.test(f.txt||"")||f.life<0.45)continue;
@@ -103453,12 +103520,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     dinge.push({t:SPI.L+0.3+B+0.7,zeichne:ziel.vorn});
     dinge.sort((a,b)=>a.t-b.t);
     spiRemplerMarke();
+    spiKoerper.length=0;
     for(const d of dinge)d.zeichne();
     spiStationsSchilder();
     spiMarken();
     spiLageSatz();
     spiZielTafel();
     zeichneEffekte(1/60);
+    spiKreise();
     spiRemplerSchild();
     spiSchilder();
     spiSchwebe();
@@ -103669,9 +103738,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.fillStyle="rgba(214,196,160,"+(0.45*(1-f)).toFixed(3)+")"; ctx.beginPath(); ctx.arc(q[0],q[1]-spiKam.T*(0.04+f*0.12),spiKam.T*(0.05+f*0.1),0,6.283); ctx.fill(); }
     ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.3,spiKam.T*0.15,0,0,6.283); ctx.fill();
     ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.31,spiKam.T*0.155,0,0,6.283); ctx.stroke();
-    ctx.translate(p[0],p[1]); ctx.scale(sk,sk*(liegt?0.82:1));   // gepackt: geduckt
-    zeichneSprite(ctx,{n:u.n,id:u.id,side:u.seite,vx:l.laeuft?3.6:0,vy:l.laeuft?1.8:0,vizBlick:3,vizBlick8:1,
-      vizAniPhase:l.laeuft?Math.max(0,l.x/1.1)+u.id*0.37:undefined, down:liegt, vizSturz:liegt, hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},0,-16);
+    spiSprite(u,{n:u.n,id:u.id,side:u.seite,vx:l.laeuft?3.6:0,vy:l.laeuft?1.8:0,vizBlick:3,vizBlick8:1,
+      vizAniPhase:l.laeuft?Math.max(0,l.x/1.1)+u.id*0.37:undefined, down:liegt, vizSturz:liegt, hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},
+      p[0],p[1],sk,sk*(liegt&&!ohneEigeneFigur(u.n)?0.82:1),liegt,0);   // gepackt: geduckt bzw. (Ersatzfigur) liegend
     ctx.restore();
   }
   // Schilder: Platz im Feld (Lage im Bild = gerechnete Wellen-Note). In der Gruppe nur der Fuehrende, das eigene Team und wer am Abgrund steht
@@ -103824,12 +103893,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const x=k*6+z*3, y=B+2.2+z*2;
       dinge.push({t:x+y,zeichne:()=>{ const p=spiP(x,y), bw=spiKam.T*(0.6+z*0.7), bh=bw*fels.naturalHeight/fels.naturalWidth; ctx.drawImage(fels,Math.round(p[0]-bw/2),Math.round(p[1]-bh*0.8),Math.round(bw),Math.round(bh)); }}); }
     dinge.sort((a,b)=>a.t-b.t);
+    spiKoerper.length=0;
     for(const d of dinge)d.zeichne();
     ctx.restore();
     spiBelegt.length=0;
     sphRandmarken();
     sphTafeln();
     zeichneEffekte(1/60);
+    spiKreise();
     sphSchilder();
     spiSchwebe();
     sprRgTafel();
@@ -104056,15 +104127,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.fillStyle="rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.3,spiKam.T*0.15,0,0,6.283); ctx.fill();
     ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.31,spiKam.T*0.155,0,0,6.283); ctx.stroke();
     const pumpen=arbeit?Math.abs(Math.sin(Math.PI*z.prog))*0.14:0;
-    ctx.translate(p[0],p[1]); ctx.scale(sk*(1+pumpen*0.4),sk*(1-pumpen));
-    zeichneSprite(ctx,{n:u.n,id:u.id,side:u.seite,vx:laeuft?sx*40:0,vy:laeuft?sy*40:0,vizBlick:blick.r4,vizBlick8:blick.k,
+    spiSprite(u,{n:u.n,id:u.id,side:u.seite,vx:laeuft?sx*40:0,vy:laeuft?sy*40:0,vizBlick:blick.r4,vizBlick8:blick.k,
       vizAniPhase:laeuft?(q.x+q.y)/34:undefined, lunge:arbeit?Math.max(0.001,(1-z.prog)*0.2):0, hyroxPose:arbeit?z.gruppe:null, hyroxProg:arbeit?z.prog:0,
-      down:false, vizSturz:false, hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},0,-16);
+      down:false, vizSturz:false, hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},
+      p[0],p[1],sk*(1+pumpen*0.4),sk*(1-pumpen),false,0);
     ctx.restore();
   }
   // Schilder: Platz und Kuerzel, unter der Arbeit ein Balken (wie weit die Station ist), ohne Figuren zu decken.
   function hxSchilder(){
-    const rang=hxRang(), gelegt=[], los=rennT>0.3;
+    const rang=hxRang(), gelegt=[...spiBelegt], los=rennT>0.3;
     for(const u of LAEUFER){ const o=hxOrt(u), p=spiP(o.x,o.y); gelegt.push({id:u.id,x:p[0],y:p[1]-spiKam.T*0.85,w:spiKam.T*0.55,h:spiKam.T*1.5}); }
     const reihe=LAEUFER.map(u=>{ const o=hxOrt(u), p=spiP(o.x,o.y); return {u,x:p[0],y:p[1]-spiKam.T*SPI.figHoehe*0.98}; }).sort((a,b)=>b.y-a.y||a.u.id-b.u.id);
     for(const s of reihe){
@@ -104084,6 +104155,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function hxZeichnen(){
     hxKameraTakt();
+    spiBelegt.length=0; spiKoerper.length=0;
     hxBoden();
     ctx.save(); ctx.imageSmoothingEnabled=false; hxWaende(); ctx.restore();
     const R=HYROX_RING, yI=HYROX_INSEL_Y, dinge=[];
@@ -104097,6 +104169,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.save(); ctx.imageSmoothingEnabled=false;
     for(const d of dinge)d.zeichne();
     ctx.restore();
+    spiKreise();
     hxSchilder();
     zeichneEffekte(1/60);
     spiSchwebe();
