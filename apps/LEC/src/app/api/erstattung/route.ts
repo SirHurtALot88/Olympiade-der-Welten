@@ -2,20 +2,39 @@ import { NextResponse, type NextRequest } from "next/server";
 import { revalidiere as revalidatePath } from "@/lib/dashboard/sortimentCache";
 import { prisma } from "@/lib/db/client";
 import { ERSTATTUNG_GRUENDE, erstattungInfo, istVoll, type ErstattungGrund } from "@/lib/orders/erstattung";
-import { erkenneErstattungen, setzeErstattungGrund } from "@/lib/orders/erstattungDb";
+import { erkenneErstattungen, holeEbayBestellung, setzeErstattungGrund } from "@/lib/orders/erstattungDb";
+import { getAccessToken } from "@/lib/ebay/oauth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * eBay-Erstattungen (29.12.2026). GET: alle erkannten Erstattungen mit Grund (nur lesend), `?jetzt=1` holt vorher neu aus eBay.
+ * eBay-Erstattungen (29.12.2026). GET: alle erkannten Erstattungen mit Grund (nur lesend), `?jetzt=1` holt vorher neu aus eBay
+ * (`&neu=1` bewertet auch unveränderte neu, eine Wahl von Chris bleibt). `?roh=<Bestellnummer>`: Erstattungsangaben der eBay-Bestellung
+ * zur Prüfung (nur Beträge, Positionstitel und Status, keine Käuferdaten).
  * POST { ref, grund: "weg" | "zurueck" }: Grund von Hand wählen (Karte weg = Einkauf und Porto als Verlust, Karte wieder da = Einkauf zählt nicht).
  */
 export async function GET(req: NextRequest) {
+  const roh = req.nextUrl.searchParams.get("roh");
+  if (roh) {
+    try {
+      const o = await holeEbayBestellung(await getAccessToken(prisma), roh, fetch);
+      if (!o) return NextResponse.json({ error: "nicht gefunden" }, { status: 404 });
+      return NextResponse.json({
+        orderFulfillmentStatus: o.orderFulfillmentStatus ?? null,
+        cancelStatus: o.cancelStatus ?? null,
+        pricingSummary: o.pricingSummary ?? null,
+        paymentSummary: { refunds: o.paymentSummary?.refunds ?? null, totalDueSeller: o.paymentSummary?.totalDueSeller ?? null },
+        lineItems: (o.lineItems ?? []).map((li) => ({ title: li.title, quantity: li.quantity, lineItemCost: li.lineItemCost, refunds: li.refunds ?? null })),
+      });
+    } catch (e) {
+      return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
+    }
+  }
   let lauf = null;
   if (req.nextUrl.searchParams.get("jetzt") === "1") {
     try {
-      lauf = await erkenneErstattungen(prisma);
+      lauf = await erkenneErstattungen(prisma, { neuBewerten: req.nextUrl.searchParams.get("neu") === "1" });
     } catch (e) {
       lauf = { fehler: e instanceof Error ? e.message : String(e) };
     }

@@ -95,7 +95,8 @@ describe("eBay-Angaben", () => {
       { orderId: "1", typ: "REFUND", datum: "2026-12-05", betrag: -9.2, gebuehr: 0 },
       { orderId: "2", typ: "REFUND", datum: "2026-12-06", betrag: -1.57, gebuehr: 0 },
     ]);
-    expect(m.get("1")).toEqual({ netto: 9.2, datum: "2026-12-05" });
+    expect(m.get("1")).toEqual({ netto: 9.2, datum: "2026-12-05", verkaufNetto: 10 });
+    expect(m.get("2")?.verkaufNetto).toBeNull();
     expect(m.get("2")?.netto).toBe(1.57);
   });
   it("liest Erstattung, Summe, Positionen und Versand aus der Bestellung", () => {
@@ -112,5 +113,19 @@ describe("eBay-Angaben", () => {
     expect(a.positionen).toEqual([{ titel: "Karte A", betrag: 4.99, voll: true }]);
     expect(istVoll({ brutto: a.brutto, gesamt: a.gesamt, positionen: a.positionen })).toBe(true);
     expect(ausEbayBestellung(null, 3).brutto).toBe(3);
+  });
+  it("erkennt eine volle Erstattung am abgezogenen Betrag, auch ohne Erstattungsangaben in der Bestellung", () => {
+    const o = { orderFulfillmentStatus: "FULFILLED", pricingSummary: { total: { value: "6.99" } }, lineItems: [{ title: "Karte A", lineItemCost: { value: "6.99" } }] };
+    // Verkaufsgutschrift 6,40, abgezogen 6,46 (inkl. einbehaltener Festgebühr): voll, der Käufer bekam 6,99 zurück.
+    const voll = ausEbayBestellung(o, 6.46, 6.4);
+    expect(voll).toMatchObject({ brutto: 6.99, gesamt: 6.99 });
+    expect(voll.positionen).toEqual([{ titel: "Karte A", betrag: 6.99, voll: true }]);
+    expect(grundVorschlag(voll)).toEqual({ grund: "weg", sicher: false });
+    // Abgezogen nur 1,57 von 6,40: Teilerstattung, Kulanz.
+    const teil = ausEbayBestellung(o, 1.57, 6.4);
+    expect(teil).toMatchObject({ brutto: 1.57, positionen: [] });
+    expect(grundVorschlag(teil)).toEqual({ grund: "weg", sicher: true });
+    // Storniert: immer voll.
+    expect(ausEbayBestellung({ ...o, orderFulfillmentStatus: "NOT_STARTED", cancelStatus: { cancelState: "CANCELED" } }, 6.2, null)).toMatchObject({ brutto: 6.99, versandt: false, storniert: true });
   });
 });

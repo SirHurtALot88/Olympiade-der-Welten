@@ -22,38 +22,56 @@ const zahl = (b: { value?: string } | undefined): number | null => {
   return Number.isFinite(v) ? v : null;
 };
 
-/** REFUND-Buchungen je Bestellung: abgezogener Betrag (positiv) und späteste Buchung. */
-export function refundsJeBestellung(liste: EbayTransaktion[]): Map<string, { netto: number; datum: string | null }> {
-  const out = new Map<string, { netto: number; datum: string | null }>();
+/**
+ * REFUND-Buchungen je Bestellung: abgezogener Betrag (positiv), späteste Buchung und, falls im Zeitraum, die Gutschrift des Verkaufs (SALE,
+ * nach Gebühr). Live-Befund 29.12.2026: eine volle Erstattung zieht mindestens die Verkaufsgutschrift ab (die einbehaltene Festgebühr kommt dazu),
+ * eine Teilerstattung deutlich weniger.
+ */
+export function refundsJeBestellung(liste: EbayTransaktion[]): Map<string, { netto: number; datum: string | null; verkaufNetto: number | null }> {
+  const out = new Map<string, { netto: number; datum: string | null; verkaufNetto: number | null }>();
+  const verkauf = new Map<string, number>();
   for (const t of liste) {
-    if (t.typ !== "REFUND" || !t.orderId) continue;
-    const alt = out.get(t.orderId) ?? { netto: 0, datum: null };
+    if (!t.orderId) continue;
+    if (t.typ === "SALE") verkauf.set(t.orderId, (verkauf.get(t.orderId) ?? 0) + t.betrag);
+    if (t.typ !== "REFUND") continue;
+    const alt = out.get(t.orderId) ?? { netto: 0, datum: null, verkaufNetto: null };
     alt.netto += -t.betrag;
     if (t.datum && (!alt.datum || t.datum > alt.datum)) alt.datum = t.datum;
     out.set(t.orderId, alt);
   }
-  for (const v of out.values()) v.netto = r2(v.netto);
+  for (const [ref, v] of out) {
+    v.netto = r2(v.netto);
+    const s = verkauf.get(ref);
+    v.verkaufNetto = s != null ? r2(s) : null;
+  }
   return out;
 }
 
 /** Angaben aus der eBay-Bestellung: an den Käufer erstattet, Bestellsumme, erstattete Positionen, Storno und Versand. */
-export function ausEbayBestellung(o: EbayOrder | null, netto: number): { brutto: number; gesamt: number | null; positionen: ErstattungPosition[]; storniert: boolean; versandt: boolean } {
+export function ausEbayBestellung(o: EbayOrder | null, netto: number, verkaufNetto: number | null = null): { brutto: number; gesamt: number | null; positionen: ErstattungPosition[]; storniert: boolean; versandt: boolean } {
   if (!o) return { brutto: netto, gesamt: null, positionen: [], storniert: false, versandt: true };
+  const gesamt = zahl(o.pricingSummary?.total);
+  // Voll erstattet: storniert, oder es wurde mindestens die Verkaufsgutschrift abgezogen. Dann bekam der Käufer die ganze Bestellsumme zurück.
+  const voll = istStorniert(o) || (verkaufNetto != null && verkaufNetto > 0 && netto >= verkaufNetto - 0.05);
   const zahlungen = (o.paymentSummary?.refunds ?? []).filter((r) => r.refundStatus !== "FAILED").map((r) => zahl(r.amount) ?? 0);
   const positionen: ErstattungPosition[] = (o.lineItems ?? []).flatMap((li) => {
     const betrag = r2((li.refunds ?? []).reduce((s, r) => s + (zahl(r.amount) ?? 0), 0));
     if (!(betrag > 0)) return [];
     const kosten = zahl(li.lineItemCost) ?? 0;
-    return [{ titel: (li.title ?? "").trim(), betrag, voll: kosten > 0 && betrag >= kosten - 0.02 }];
+    return [{ titel: (li.title ?? "").trim(), betrag, voll: voll || (kosten > 0 && betrag >= kosten - 0.02) }];
   });
+  // Bei voller Erstattung zählen alle Positionen als voll erstattet, auch wenn eBay sie nicht einzeln ausweist.
+  if (voll && positionen.length === 0) for (const li of o.lineItems ?? []) positionen.push({ titel: (li.title ?? "").trim(), betrag: zahl(li.lineItemCost) ?? 0, voll: true });
   const ausZahlungen = r2(zahlungen.reduce((s, v) => s + v, 0));
   const ausPositionen = r2(positionen.reduce((s, p) => s + p.betrag, 0));
-  const brutto = ausZahlungen > 0 ? ausZahlungen : ausPositionen > 0 ? ausPositionen : netto;
+  // eBays eigene Erstattungsbeträge gelten nur, wenn sie über dem abgezogenen Betrag liegen (sonst sind es schon Nettobeträge).
+  const ebayBrutto = Math.max(ausZahlungen, ausPositionen);
+  const brutto = voll && gesamt != null ? Math.max(gesamt, ebayBrutto) : Math.max(netto, ebayBrutto);
   const status = o.orderFulfillmentStatus ?? null;
-  return { brutto, gesamt: zahl(o.pricingSummary?.total), positionen, storniert: istStorniert(o), versandt: status !== "NOT_STARTED" };
+  return { brutto: r2(brutto), gesamt, positionen, storniert: istStorniert(o), versandt: status !== "NOT_STARTED" };
 }
 
-async function holeEbayBestellung(token: string, ref: string, fetchFn: FetchFn): Promise<EbayOrder | null> {
+export async function holeEbayBestellung(token: string, ref: string, fetchFn: FetchFn): Promise<EbayOrder | null> {
   const res = await fetchFn(`${EBAY_ORDERS_URL}/${encodeURIComponent(ref)}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`eBay-Bestellung ${res.status}`);
@@ -153,7 +171,7 @@ export interface ErstattungLauf {
  * Ein Lauf: REFUND-Buchungen der letzten `ERSTATTUNG_TAGE` Tage holen, neue oder geänderte mit der eBay-Bestellung ergänzen, speichern und
  * entfernte, versandte Bestellungen zurückholen. Der Grund wird nur gesetzt, wenn er sicher ist, und nie über eine Wahl von Chris.
  */
-export async function erkenneErstattungen(prisma: PrismaClient, opts: { fetchFn?: FetchFn; now?: Date; token?: string } = {}): Promise<ErstattungLauf> {
+export async function erkenneErstattungen(prisma: PrismaClient, opts: { fetchFn?: FetchFn; now?: Date; token?: string; neuBewerten?: boolean } = {}): Promise<ErstattungLauf> {
   const now = opts.now ?? new Date();
   const fetchFn = opts.fetchFn ?? fetch;
   const token = opts.token ?? (await getAccessToken(prisma, fetchFn, now));
@@ -178,7 +196,7 @@ export async function erkenneErstattungen(prisma: PrismaClient, opts: { fetchFn?
   for (const [ref, r] of je) {
     const vorher = alt.get(ref);
     const fehltBestellung = (await prisma.shopOrder.count({ where: { ref } })) === 0;
-    const unveraendert = vorher && Math.abs(vorher.netto - r.netto) < 0.005;
+    const unveraendert = vorher && Math.abs(vorher.netto - r.netto) < 0.005 && !(opts.neuBewerten ?? false);
     if (unveraendert && !(fehltBestellung && vorher.versandt && !vorher.zurueckgeholt)) continue;
     let ebay: EbayOrder | null = null;
     try {
@@ -186,7 +204,7 @@ export async function erkenneErstattungen(prisma: PrismaClient, opts: { fetchFn?
     } catch {
       ebay = null;
     }
-    const a = ausEbayBestellung(ebay, r.netto);
+    const a = ausEbayBestellung(ebay, r.netto, r.verkaufNetto);
     const v = grundVorschlag(a);
     const vonChris = vorher?.quelle === "chris";
     const grund: ErstattungGrund | null = vonChris ? (vorher!.grund as ErstattungGrund) : v.sicher ? v.grund : null;
