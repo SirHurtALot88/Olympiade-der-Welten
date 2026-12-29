@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { stosseZfVorrechnenAn } from "@/lib/battle/zeitfahren-strecken-vorrechnen";
 import { NextResponse } from "next/server";
 
 import {
@@ -7,7 +8,9 @@ import {
   runLocalMatchdayAutoRun,
   type MatchdayAutoRunParams,
 } from "@/lib/season/matchday-auto-run-service";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { planeAbschlussVorrechnen } from "@/lib/season/abschluss-nebenlauf";
+import { KALENDER_WOCHE_OFFEN, kalenderSperrtSpieltag } from "@/lib/season/kalender-sperre";
 import { bucheGebuendelt, rechneAbschlussZurVorbuchung, rechneBuchungVor, uebernimmVorbuchung } from "@/lib/season/matchday-vorbuchung";
 import { SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
@@ -104,6 +107,17 @@ export async function POST(request: Request) {
       );
     }
 
+    // WOCHE OHNE SPIEL (27.12., `lib/season/kalender-sperre.ts`): solange ein Mensch dort noch nicht fertig ist, wird nicht gewertet.
+    if (!dryRun) {
+      const stand = createPersistenceService().getSaveById(saveId)?.gameState;
+      if (stand && kalenderSperrtSpieltag(stand, writeAuth.room?.state ?? null)) {
+        return NextResponse.json(
+          { success: false, error: KALENDER_WOCHE_OFFEN, warnings: writeAuth.warnings, blockingReasons: [KALENDER_WOCHE_OFFEN] },
+          { status: 409 },
+        );
+      }
+    }
+
     const params: MatchdayAutoRunParams = {
       saveId,
       seasonId,
@@ -165,6 +179,7 @@ export async function POST(request: Request) {
       );
     }
 
+    if (result.executed === true && params.options?.advanceAfterCashApply !== false) stosseZfVorrechnenAn(saveId);
     // Die Arena hat die letzte Disziplin gebucht, der Spieltag steht noch: den Abschluss schon waehrend des Ergebnisbilds rechnen.
     if (result.executed === true && params.options?.advanceAfterCashApply === false && params.options.commitThroughSide === "d2") {
       planeAbschlussVorrechnen({ saveId, seasonId });

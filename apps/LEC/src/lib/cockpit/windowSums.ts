@@ -13,6 +13,8 @@ export interface WindowSums {
   revenue: number;
   /** Nettoumsatz (ohne Umsatzsteuer ab 2027, je Verkauf); Nenner der DB-Prozentwerte. */
   revenueNetto: number;
+  /** Vom Käufer gezahlter Versand (brutto); der Cockpit-Umsatz ist revenue + versand. */
+  versand: number;
   ek: number;
   ebayFeeTotal: number;
   shippingCost: number;
@@ -33,6 +35,7 @@ export function emptyWindowSums(window: SaleWindowKey): WindowSums {
     qty: 0,
     revenue: 0,
     revenueNetto: 0,
+    versand: 0,
     ek: 0,
     ebayFeeTotal: 0,
     shippingCost: 0,
@@ -52,6 +55,7 @@ export function sumWindow(articles: ArticleAggregate[], window: SaleWindowKey): 
     s.qty += w.qty;
     s.revenue += w.revenue;
     s.revenueNetto += umsatzNetto(w);
+    s.versand += w.versand ?? 0;
     s.ek += w.ek;
     s.ebayFeeTotal += w.ebayFeeTotal;
     s.shippingCost += w.shippingCost;

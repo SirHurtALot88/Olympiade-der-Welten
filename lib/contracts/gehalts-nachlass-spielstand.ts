@@ -2,12 +2,13 @@
  * Anbindung des Gehaltsnachlasses an den Spielstand (`gehalts-nachlass.ts`): gilt die Regel, wie ist der Ruf, und schliesst die KI für dieses Team ab?
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
-import { gehaltsNachlass, type GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
+import { GEHALTS_NACHLASS, gehaltsNachlass, type GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { gehaltsNachlassAktivFuer } from "@/lib/resolve/gehalts-nachlass";
 import { rufFuer } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { alleTraitsVon } from "@/lib/marketing/marketing-klausel";
+import { herzAktiv, herzVerzicht, type HerzVerzicht } from "@/lib/wechsel/herz";
 
 export type GehaltsNachlassKontext = {
   /** Sponsor-Ruf des Klubs (0 bis 100) oder `null`. */
@@ -17,6 +18,8 @@ export type GehaltsNachlassKontext = {
   verlaengerung: boolean;
   /** Startdraft: der erwartete volle Kader, gegen den der Stammplatz gemessen wird statt gegen die paar schon Gedrafteten. */
   erwarteterKader?: readonly number[];
+  /** Teil `herz`: was er diesem Klub aus Verbundenheit nachgibt (Heimkehr, Treue Seele). Fehlt = Regel aus. */
+  herz?: (player: Player) => HerzVerzicht | null;
 };
 
 /** Schliesst hier die KI ab (KI-Klub oder an die KI delegierte Verträge eines Menschen)? */
@@ -36,14 +39,20 @@ export function gehaltsNachlassKontext(gameState: GameState, teamId: string, opt
   } catch {
     ruf = null;
   }
-  return { ruf, alsForderung: kiSchliesstAb(gameState, teamId), verlaengerung: Boolean(opts.verlaengerung) };
+  const verlaengerung = Boolean(opts.verlaengerung);
+  return {
+    ruf,
+    alsForderung: kiSchliesstAb(gameState, teamId),
+    verlaengerung,
+    ...(herzAktiv(gameState) ? { herz: (player: Player) => herzVerzicht(gameState, player, teamId, verlaengerung) } : {}),
+  };
 }
 
 export type GehaltsNachlassSpieler = { teamFit: number | null | undefined; rosterPlayers: readonly Player[]; angefressen?: boolean };
 
 /** Der Nachlass EINES Spielers beim Klub, aus Spielstand-Daten (gleiche Eingaben wie in der Verhandlung). */
 export function gehaltsNachlassVon(kontext: GehaltsNachlassKontext, player: Player, daten: GehaltsNachlassSpieler): GehaltsNachlass {
-  return gehaltsNachlass({
+  const nachlass = gehaltsNachlass({
     teamFit: daten.teamFit,
     spielerStaerke: player.ovr,
     mitspielerStaerken: kontext.erwarteterKader ?? daten.rosterPlayers.filter((p) => p.id !== player.id).map((p) => p.ovr ?? 0),
@@ -52,6 +61,11 @@ export function gehaltsNachlassVon(kontext: GehaltsNachlassKontext, player: Play
     angefressen: daten.angefressen,
     verlaengerung: kontext.verlaengerung,
   });
+  // Herz und Passung doppeln sich nicht: es zählt der größere Nachlass. Wer angefressen ist, schenkt nichts.
+  const herz = daten.angefressen ? null : (kontext.herz?.(player) ?? null);
+  if (!herz || herz.anteil <= nachlass.anteil) return nachlass;
+  const stufe = herz.anteil >= GEHALTS_NACHLASS.STUFE_UNBEDINGT ? "unbedingt" : herz.anteil >= GEHALTS_NACHLASS.STUFE_GERN ? "gern" : "etwas";
+  return { anteil: herz.anteil, stufe, gruende: [{ key: "treue", text: herz.grund }, ...nachlass.gruende.filter((g) => g.key !== "treue" && g.key !== "gier")] };
 }
 
 /**

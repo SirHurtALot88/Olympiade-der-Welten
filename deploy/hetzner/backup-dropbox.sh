@@ -263,9 +263,11 @@ schritt_volumes() {
   [ "$DOCKER" = "an" ] || return 0
   log "[2b] Uebrige Volume-Dateien sichern"
   mkdir -p "$STAGE/volumes"
-  # Alles in oly-data ausser den SQLite-Dateien (die liegen oben konsistent vor).
+  # Alles in oly-data ausser den SQLite-Dateien (die liegen oben konsistent vor) und den Zugaengen (Passwort-Hashes und
+  # Mail-Adressen: nur verschluesselt in Schritt 3).
   if tar_aus_container oly-app "$DB_VERZEICHNIS_IM_CONTAINER" "$STAGE/volumes/oly-data-rest" \
-      --exclude='*.sqlite' --exclude='*.sqlite-wal' --exclude='*.sqlite-shm' --exclude='*.db' --exclude='*.db-wal' --exclude='*.db-shm'; then
+      --exclude='*.sqlite' --exclude='*.sqlite-wal' --exclude='*.sqlite-shm' --exclude='*.db' --exclude='*.db-wal' --exclude='*.db-shm' \
+      --exclude='zugaenge.json*'; then
     :
   else
     warne "oly-data: Rest-Dateien nicht gesichert."
@@ -348,6 +350,10 @@ schritt_konfig() {
   done
   crontab -l >"$roh/crontab.txt" 2>/dev/null || true
   [ -f "$KONFIG_DATEI" ] && cp "$KONFIG_DATEI" "$roh/oly-backup.env"
+  if [ "$DOCKER" = "an" ]; then
+    docker compose -f "$COMPOSE" exec -T oly-app cat "$DB_VERZEICHNIS_IM_CONTAINER/zugaenge.json" >"$roh/zugaenge.json" 2>/dev/null \
+      || rm -f "$roh/zugaenge.json"
+  fi
   mkdir -p "$STAGE/konfig" || return 1
   set -o pipefail
   tar -C "$roh" -cf - . \

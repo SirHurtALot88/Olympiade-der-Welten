@@ -90,6 +90,7 @@ const {
 } = await import("@/lib/season/abschluss-nebenlauf");
 
 const { letzterAbschluss } = await import("@/lib/season/abschluss-verlauf");
+const { nimmRechenPlatz, nimmRechenPlatzSofort, rechenPlatzBesetzt } = await import("@/lib/season/rechen-reihe");
 
 const persistence = createPersistenceService();
 const { save } = persistence.bootstrapSingleplayerSave();
@@ -328,6 +329,30 @@ describe("Spieltagsabschluss im Nebenlauf", () => {
     vi.stubEnv("OLY_ABSCHLUSS_VORAUS", "aus");
     expect(await rechneAbschlussVoraus(spiel, vorBuchung, "buchung-4", () => true)).toBe(false);
     expect(lauf.gestartet).toBe(0);
+  });
+
+  it("wartet, solange eine andere große Rechnung läuft; das Vorrechnen stellt sich nicht an", async () => {
+    const frei = nimmRechenPlatzSofort()!;
+    expect(await rechneAbschlussVor(spiel)).toBe(false);
+    const antwort = klick();
+    await new Promise((r) => setTimeout(r, 60));
+    expect(lauf.gestartet).toBe(0);
+    // Was in der Wartezeit geschrieben wird, zählt mit.
+    setzeKasse(1, 555);
+    frei();
+    expect(await antwort).toMatchObject({ auditLogId: "nebenlauf" });
+    expect(lauf.gestartet).toBe(1);
+    expect(aufDerPlatte().teams[1]!.cash).toBe(555);
+    expect(rechenPlatzBesetzt()).toBe(false);
+  });
+
+  it("eine Vorausrechnung ohne Buchung macht den Platz frei, sobald jemand wartet", async () => {
+    lauf.verhalten = "haengt";
+    const voraus = rechneAbschlussVoraus(spiel, persistence.getSaveById(save.saveId)!, "buchung-x", () => true);
+    await vi.waitFor(() => expect(lauf.gestartet).toBe(1));
+    const frei = await nimmRechenPlatz();
+    expect(await voraus).toBe(false);
+    frei();
   });
 
   it("laesst sich abschalten", async () => {

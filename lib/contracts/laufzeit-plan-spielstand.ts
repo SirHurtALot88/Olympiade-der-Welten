@@ -7,6 +7,7 @@ import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { LAUFZEIT_PLAN, laufzeitBand, waehleStaffelLaufzeit, type LaufzeitBand, type LaufzeitPlanSpieler } from "@/lib/contracts/laufzeit-plan";
 import { istInSaisonModus } from "@/lib/contracts/verlaengerung-in-saison";
 import { potenzialAbstand, vertragsPlanAktiv, vertragswertSpieler } from "@/lib/contracts/vertragswert-spielstand";
+import { alterVerlaufFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { laufzeitPlanAktivFuer } from "@/lib/resolve/laufzeit-plan";
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
@@ -57,7 +58,7 @@ export function kiLaufzeitPlanFuerKauf(
   const enden = new Map<number, number>();
   for (const entry of kader) mitSaison(enden, restAufSkala(entry, gameState, schonGealtert));
   const rang = raenge([{ id: player.id, wert: marktwert(player) }, ...kader.map((r) => ({ id: r.playerId, wert: marktwert(spieler.get(r.playerId)) }))]).get(player.id)!;
-  return { band: laufzeitBand({ alter: alterVonSpieler(gameState, player.id), rang, erwartung, klaresPotenzial: hatKlaresPotenzial(gameState, player) }), enden };
+  return { band: laufzeitBand({ alter: alterVonSpieler(gameState, player.id), rang, erwartung, klaresPotenzial: hatKlaresPotenzial(gameState, player), laesstNach: alterVerlaufFuer(gameState, player)?.laesstNach }), enden };
 }
 
 const planJeStand = new WeakMap<GameState, Map<string, Map<string, KiLaufzeitPlan>>>();
@@ -120,6 +121,7 @@ export function kiLaufzeitPlanFuerVerlaengerung(gameState: GameState, teamId: st
         alter: alterVonSpieler(gameState, entry.playerId),
         rang: rang.get(entry.playerId)!,
         klaresPotenzial: player ? hatKlaresPotenzial(gameState, player) : false,
+        laesstNach: alterVerlaufFuer(gameState, player)?.laesstNach,
         erwartung: player && mitErwartung ? vertragswertSpieler(gameState, teamId, player, { bekannt: true }).erwartung.stufe : null,
       }));
       plan.set(entry.playerId, { band, enden: new Map(enden) });

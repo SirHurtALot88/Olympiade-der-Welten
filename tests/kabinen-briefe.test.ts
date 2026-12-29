@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { bucheBeziehungPaar, beziehungFuer, leereSpielerBeziehungen, paarEintrag } from "@/lib/beziehungen/spieler-beziehungen";
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
-import { ereignisEintraege } from "@/lib/ereignisse/buch";
+import { ereignisEintraege, wortbruchMoralPunkte } from "@/lib/ereignisse/buch";
 import { ausspracheErgebnis, wegZumFreund } from "@/lib/ereignisse/katalog-kabine";
 import { erzaehlePaare, heisserMoment, krachChance } from "@/lib/ereignisse/katalog-kabine-paare";
 import { kader } from "@/lib/ereignisse/helfer";
@@ -20,6 +20,7 @@ import { TEAM_GENERAL_MANAGER_PROFILES } from "@/lib/foundation/team-general-man
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
 import { pruefeZusageAngebot } from "@/lib/morale/versprechen";
 import { versprechenAufstellungsZug } from "@/lib/morale/versprechen-kern";
+import { wortDesKlubs } from "@/lib/wechsel/zwei-ja-spielstand";
 
 const MD = Array.from({ length: 20 }, (_, i) => `md-${i + 1}`);
 const stempel = { seasonId: "s1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
@@ -172,6 +173,24 @@ describe("S36 Hol meinen Freund", () => {
     expect(moral(offenGeblieben, "p1")).toBe(62);
   });
 
+  it("Merkliste ist kein Wort: weder gebrochen noch gehalten zählt, die angekündigte Moral bleibt", () => {
+    const nach = antworten(zustellen(gs(), "S36"), "merken");
+    const ohne = abrechnen(nach, 11);
+    expect(moral(ohne, "p1")).toBe(60);
+    expect(wortDesKlubs(ohne, "M")).toBeNull();
+    expect(wortbruchMoralPunkte(ohne, "p1")).toBe(0);
+    expect(ereignisEintraege(ohne).find((e) => e.nachtrag)!.optionen![0]!.label).toBe("Kein Angebot gekommen");
+
+    const da = abrechnen(imKader(nach, "M", "f1"), 5);
+    expect(brief(da).zusage!.status).toBe("gehalten");
+    expect(wortDesKlubs(da, "M")).toBeNull();
+
+    // Die Zusage „Wir holen ihn“ bleibt ein Wort.
+    const zugesagt = antworten(zustellen(gs(), "S36"), "zusagen");
+    expect(wortDesKlubs(abrechnen(zugesagt, 11), "M")).toBe(-1);
+    expect(wortDesKlubs(abrechnen(imKader(zugesagt, "M", "f1"), 5), "M")).toBe(1);
+  });
+
   it("Zusage: kommt der Freund, steigen Moral beider und Beziehung; sonst kostet der Bruch mindestens doppelt", () => {
     const nach = antworten(zustellen(gs(), "S36"), "zusagen");
     expect(moral(nach, "p1")).toBe(64);
@@ -190,6 +209,24 @@ describe("S36 Hol meinen Freund", () => {
 
     // Geht der, der gefragt hat, entfällt das Wort.
     expect(brief(abrechnen(imKader(nach, "L", "p1"), 5)).zusage!.status).toBe("entfallen");
+  });
+
+  it("ist der Freund wirklich nicht zu holen, kostet der Wortbruch nichts", () => {
+    const nach = antworten(zustellen(gs(), "S36"), "zusagen");
+    const moralVorher = moral(nach, "p1");
+    const nichtZuHolen: GameState[] = [
+      // Nicht mehr in der Welt (Karriere beendet).
+      { ...nach, players: nach.players.filter((p) => p.id !== "f1") },
+      // Ein anderer Klub hat ihn fest zugesagt.
+      { ...nach, seasonState: { ...nach.seasonState, kaufVormerkungen: [{ playerId: "f1", teamId: "L", zusage: {} }] as never } },
+    ];
+    for (const stand of nichtZuHolen) {
+      const fertig = abrechnen(stand, 11);
+      expect(brief(fertig).zusage!.status).toBe("entfallen");
+      expect(moral(fertig, "p1")).toBe(moralVorher);
+    }
+    // Steht er nur bei einem anderen Klub unter Vertrag, war er zu holen: das Wort ist gebrochen.
+    expect(brief(abrechnen(imKader(nach, "L", "f1"), 11)).zusage!.status).toBe("gebrochen");
   });
 
   it("über den Saisonwechsel wird in der neuen Saison abgerechnet", () => {
@@ -342,6 +379,20 @@ describe("T32 Aneinandergeraten", () => {
     for (const stand of [gs({ verloren: undefined, zusammen: [] }), gs({ teile: ["beziehungen", "kabine"] })]) {
       for (let i = 0; i < 100; i += 1) expect(EREIGNIS_VORLAGEN.T32.baue({ ...ctx(stand), saveId: `s${i}` })).toBeNull();
     }
+  });
+
+  it("ein Ausraster am letzten Spieltag ist der Anlass und kommt sicher", () => {
+    const basis = gs({ verloren: undefined, zusammen: [] });
+    const streit = { seasonId: "s1", matchdayId: "md-3", disciplineId: "sprint", teamId: "M", akteurId: "p3", zielId: "p2", art: "angebruellt" as const, moralAkteur: 0, moralZiel: -2 };
+    const laut = { ...basis, seasonState: { ...basis.seasonState, frustBuch: [streit] } };
+    const [p2, p3] = ["p2", "p3"].map((id) => kader(laut, "M").find((p) => p.id === id)!);
+    expect(heisserMoment(laut, "M", p2!, p3!, 4)).toEqual({ art: "ausraster", wer: "p3", disziplin: "sprint" });
+    const e = brief(stelleBriefZu(laut, ctx(laut), "T32", "kabine", team(laut, "M"))!);
+    expect(e.spielerId).toBe("p3");
+    expect(e.partnerId).toBe("p2");
+    // Aufgerichtet ist kein Krach.
+    const nett = { ...basis, seasonState: { ...basis.seasonState, frustBuch: [{ ...streit, art: "aufgerichtet" as const }] } };
+    expect(heisserMoment(nett, "M", p2!, p3!, 4)).toBeNull();
   });
 
   it("beim Zustellen ist schon etwas passiert, und jede Antwort wird gebucht", () => {

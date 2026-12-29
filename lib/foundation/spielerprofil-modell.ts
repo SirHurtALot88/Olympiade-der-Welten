@@ -11,6 +11,7 @@
  * Entscheidungen Chris 18.11. (siehe Auftrag): keine Kaderrolle als Wort; Verletzt = nicht einsetzbar;
  * Kaderstärke über die besten 6; ungescoutete Spieler zeigen nur grobe Bereiche (Scouting-Nebel).
  */
+import { spieltagNummer, spieltagText } from "@/lib/season/spieltag-kennung";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { buildSharedRankMap } from "@/lib/foundation/player-discipline-rank-core";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -267,10 +268,7 @@ export type EinsatzHinweis = {
   text: string;
 };
 
-export function spieltagNummer(matchdayId: string | null | undefined): number | null {
-  const treffer = matchdayId?.match(/(\d+)$/);
-  return treffer ? Number(treffer[1]) : null;
-}
+export { spieltagNummer, spieltagText };
 
 export function bestimmeEinsatzHinweis(input: {
   matchdayId: string;

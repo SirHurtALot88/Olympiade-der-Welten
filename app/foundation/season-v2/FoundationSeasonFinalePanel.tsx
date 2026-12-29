@@ -34,6 +34,7 @@ import { abgaengeDerSaison, kaderLage, kaderMinimumSatz } from "@/lib/market/vor
 import { buildSeasonReview } from "@/lib/season/season-review-service";
 import { formkartenAbzugFuer, formkartenAbzugSatz } from "@/lib/season/formkarten-abzug-hinweis";
 import type { SeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
 
 import "./season-finale.css";
@@ -589,7 +590,13 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
   const nurGastgeber = (step: (typeof steps)[number]) =>
     nurHost &&
     (step.key === "prize" || step.key === "transfer-window" || step.key === "next-season" || (step.key === "wechsel-fenster" && !fensterOffen));
-  const naechsterSchritt = steps.find((step) => step.key !== "development" && step.action && step.state === "ready" && !nurGastgeber(step))?.key ?? null;
+  // Mit Saisonkalender laufen diese Schritte in den drei Wochen der Postseason auf der Startseite; hier stehen sie nur zum Nachlesen.
+  const kalender = kalenderFuer(gameState);
+  const wochenFuehren = kalender != null && kalender.aktuell.art === "postseason" && !kalender.abgeschlossen;
+  const gezeigteSchritte = wochenFuehren
+    ? steps.map((step) => (["prize", "transfer-window", "wechsel-fenster", "next-season"].includes(step.key) ? { ...step, action: null } : step))
+    : steps;
+  const naechsterSchritt = gezeigteSchritte.find((step) => step.key !== "development" && step.action && step.state === "ready" && !nurGastgeber(step))?.key ?? null;
 
   return (
     <section className="bc nl-season-finale" id="season-finale" data-testid="season-finale">
@@ -678,8 +685,13 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
       ) : null}
 
       <BcPanel titel="Das steht jetzt an" className="nl-season-finale-steps" data-testid="season-finale-steps">
+        {wochenFuehren ? (
+          <p className="nl-season-finale-wochen" data-testid="season-finale-wochen">
+            Der Saisonwechsel läuft in diesem Spiel über die drei Wochen der Postseason auf der Startseite.
+          </p>
+        ) : null}
         <ol>
-          {steps.map((step) => (
+          {gezeigteSchritte.map((step) => (
             <li key={step.key} className={`nl-season-finale-step is-${step.state}`} data-step={step.key}>
               <div className="nl-season-finale-step-text">
                 <strong>{step.title}</strong>

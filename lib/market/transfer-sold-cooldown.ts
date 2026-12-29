@@ -1,3 +1,4 @@
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import type { GameState, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { ermittleFensterSaisonId } from "@/lib/foundation/transfer-window-zuordnung";
 
@@ -110,8 +111,7 @@ export function buildSoldPlayerSeasonBans(gameState: GameState, seasonId = gameS
   const bans = new Map<string, SoldPlayerSeasonBan>();
   const letzteSpieltage = new Map<string, number>();
   for (const e of gameState.transferHistory) {
-    const m = /(\d+)\s*$/.exec(e.matchdayId ?? "");
-    const n = m ? Number(m[1]) : null;
+    const n = spieltagNummer(e.matchdayId);
     if (n != null && n > (letzteSpieltage.get(e.seasonId) ?? 0)) letzteSpieltage.set(e.seasonId, n);
   }
   const proSaison = gameState.season?.matchdayIds?.length ?? null;

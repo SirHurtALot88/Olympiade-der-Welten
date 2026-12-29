@@ -10,6 +10,10 @@
  * nur Erfuellbares. Mensch und KI benutzen dieselbe Pruefung und dieselbe Buchung. Rein, ohne Zufall.
  */
 import type { GameState, KaderRolle, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { bauPosition, fertigAnText, fertigAnVonMarke, planeBauzeit } from "@/lib/facilities/facility-bauzeit";
+import { FACILITY_CATALOG_BY_ID } from "@/lib/facilities/facility-catalog";
+import { berechneAusbauKosten } from "@/lib/facilities/facility-upgrade-kosten";
+import { pruefeGebaeudeGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { schonVerlaengertImFenster } from "@/lib/contracts/frueh-verlaengern";
 import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
 import { bucheMoral, zusageFenster } from "@/lib/ereignisse/anwenden";
@@ -30,13 +34,15 @@ export const VERSPRECHEN_ARTEN: readonly VersprechenArt[] = ["einsaetze", "rolle
 /** Zahlen sind Vorschlaege und ungemessen. */
 export const VERSPRECHEN = {
   /** Moral sofort (Skala 0..100). */
-  moral: { einsaetze: 5, rolle: 6, vertrag: 4 } satisfies Record<VersprechenArt, number>,
+  moral: { einsaetze: 5, rolle: 6, vertrag: 4, gebaeude: 4 } satisfies Record<VersprechenArt, number>,
   /** Mehr Einsaetze: ueber so viele Spieltage. */
   einsatzFenster: 4,
   /** Eine Rolle fuer den Rest der Saison braucht noch mindestens so viele Spieltage. */
   rolleMindestRest: 4,
   /** Vertragsgespraech innerhalb so vieler Spieltage. */
   vertragFenster: 3,
+  /** Gebaeude: so viele Spieltage Luft bis zum Baubeginn (laeuft der Bau schon: einer nach Fertigstellung). */
+  bauPuffer: 2,
   /** Ein KI-Klub verspricht nur, wem es schlecht geht (Moral darunter). */
   kiAbMoralUnter: 55,
 } as const;
@@ -49,6 +55,7 @@ export type VersprechenPlan = {
   einsaetze: number;
   moral: number;
   rolle?: KaderRolle;
+  gebaeude?: { zielStufe: number; fristPos: number; fertigText: string };
 };
 
 export type VersprechenPruefung = { ok: true; plan: VersprechenPlan } | { ok: false; grund: string };
@@ -123,12 +130,13 @@ function vertragsGespraechMoeglich(gameState: GameState, eintrag: RosterEntry): 
 /** Kann dieser Klub diesem Spieler das JETZT versprechen? Nur Erfuellbares. `spieltag` = ab welchem Spieltag (1-basiert). */
 export function pruefeZusageAngebot(
   gameState: GameState,
-  input: { teamId: string; playerId: string; art: string; spieltag?: number },
+  input: { teamId: string; playerId: string; art: string; spieltag?: number; ausBeschwerde?: boolean },
 ): VersprechenPruefung {
   const spieltag = input.spieltag ?? aktuellerSpieltag(gameState);
   const matchdayId = gameState.season.matchdayIds?.[spieltag - 1];
   if (!versprechenAktiv(gameState, matchdayId)) return nein("Versprechen gibt es in diesem Spiel nicht.");
-  const art = VERSPRECHEN_ARTEN.find((a) => a === input.art);
+  // Das Trainingszentrum laesst sich nur im Gespraech versprechen, nicht aus der Ansprache.
+  const art = input.ausBeschwerde && input.art === "gebaeude" ? "gebaeude" : VERSPRECHEN_ARTEN.find((a) => a === input.art);
   if (!art) return nein("Dieses Versprechen gibt es nicht.");
   const eintrag = gameState.rosters.find((r) => r.teamId === input.teamId && r.playerId === input.playerId);
   const player = gameState.players.find((p) => p.id === input.playerId);
@@ -137,7 +145,8 @@ export function pruefeZusageAngebot(
   // Kabinen-Briefe (M6) sind eigene Versprechen und sperren die Ansprache nicht.
   const offene = offeneZusagen(gameState, input.teamId).filter((o) => o.zusage.spielerId === input.playerId && !o.zusage.kabine);
   const istVertrag = art === "vertrag";
-  if (offene.some((o) => (o.zusage.art === "vertrag") === istVertrag)) return nein("Da ist noch ein Versprechen offen.");
+  const sorte = (a: VersprechenArt | undefined) => (a === "vertrag" || a === "gebaeude" ? a : "einsatz");
+  if (offene.some((o) => sorte(o.zusage.art) === sorte(art))) return nein("Da ist noch ein Versprechen offen.");
 
   const faktor = gewoehnung(gameState, input.teamId, input.playerId, art);
   const moral = Math.round(VERSPRECHEN.moral[art] * faktor * 10) / 10;
@@ -145,6 +154,8 @@ export function pruefeZusageAngebot(
   const gewuenscht = istVertrag ? VERSPRECHEN.vertragFenster : art === "rolle" ? laenge : VERSPRECHEN.einsatzFenster;
   const { abSpieltag, bisSpieltag } = zusageFenster(gameState, gewuenscht, spieltag);
   const tage = bisSpieltag - abSpieltag + 1;
+
+  if (art === "gebaeude") return gebaeudeVersprechen(gameState, input.teamId, { art, player, abSpieltag, einsaetze: 0, moral });
 
   if (istVertrag) {
     const grund = vertragsGespraechMoeglich(gameState, eintrag);
@@ -184,22 +195,46 @@ export function pruefeZusageAngebot(
   return { ok: true, plan: { art, player, abSpieltag, bisSpieltag, einsaetze, moral } };
 }
 
+/** Naechste Stufe des Trainingszentrums, mit Termin, der die Bauzeit kennt. Nur, was der Klub heute auch bauen kann. */
+function gebaeudeVersprechen(gameState: GameState, teamId: string, basis: Omit<VersprechenPlan, "bisSpieltag" | "gebaeude">): VersprechenPruefung {
+  const stufe = gameState.seasonState.teamFacilities?.[teamId]?.facilities?.training_center?.level ?? 0;
+  const bau = gameState.seasonState.gebaeudeBauten?.[teamId]?.training_center;
+  const zielStufe = bau ? bau.zielStufe : stufe + 1;
+  if (zielStufe > FACILITY_CATALOG_BY_ID.training_center.maxLevel) return nein("Das Trainingszentrum ist schon voll ausgebaut.");
+  let fristPos: number;
+  if (bau) fristPos = bau.fertigPos + 1;
+  else {
+    const kosten = berechneAusbauKosten(gameState, teamId, "training_center", zielStufe);
+    const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
+    if (kosten == null || kasse < kosten || !pruefeGebaeudeGegenVorstandFreigabe(gameState, teamId, kosten).ok) return nein("Dafür ist gerade kein Geld da.");
+    fristPos = (planeBauzeit(gameState, zielStufe)?.fertigPos ?? bauPosition(gameState) + 1) + VERSPRECHEN.bauPuffer;
+  }
+  const fertigAn = fertigAnVonMarke(gameState, fristPos);
+  const saisonNr = fertigAnVonMarke(gameState, bauPosition(gameState) + 1).saisonNr;
+  const bisSpieltag = fertigAn.saisonNr === saisonNr ? fertigAn.tag : laengeVon(gameState);
+  return { ok: true, plan: { ...basis, bisSpieltag, gebaeude: { zielStufe, fristPos, fertigText: fertigAnText(gameState, fertigAn) } } };
+}
+
 const titelVon = (plan: VersprechenPlan) =>
-  plan.art === "vertrag"
+  plan.art === "gebaeude"
+    ? `Versprochen: Trainingszentrum für ${plan.player.name}`
+    : plan.art === "vertrag"
     ? `Versprochen: Vertragsgespräch mit ${plan.player.name}`
     : plan.art === "rolle"
       ? `Versprochen: ${plan.player.name} wird ${rollenNameFuer(rollenInfo(plan.rolle!).name, plan.player.gender)}`
       : `Versprochen: mehr Einsätze für ${plan.player.name}`;
 
 const satzVon = (plan: VersprechenPlan) =>
-  plan.art === "vertrag"
+  plan.art === "gebaeude"
+    ? `Du hast ${plan.player.name} zugesagt, dass das Trainingszentrum bis ${plan.gebaeude!.fertigText} auf Stufe ${plan.gebaeude!.zielStufe} steht.`
+    : plan.art === "vertrag"
     ? `Du hast ${plan.player.name} ein Vertragsgespräch bis Spieltag ${plan.bisSpieltag} zugesagt. Lege dazu in der Vertragsverlängerung ein Angebot vor.`
     : `Du hast ${plan.player.name} ${plan.einsaetze === 1 ? "einen Einsatz" : `${plan.einsaetze} Einsätze`} bis Spieltag ${plan.bisSpieltag} zugesagt.`;
 
 /** Bucht ein gepruefftes Versprechen: Zusage ins Ereignisbuch, Moral sofort, bei der Rolle auch die Kaderrolle. */
 export function bucheVersprechen(
   gameState: GameState,
-  input: { teamId: string; plan: VersprechenPlan; von: "mensch" | "ki"; haelt?: boolean },
+  input: { teamId: string; plan: VersprechenPlan; von: "mensch" | "ki"; haelt?: boolean; beschwerde?: boolean },
 ): GameState {
   const { teamId, plan, von } = input;
   const spielerId = plan.player.id;
@@ -241,6 +276,8 @@ export function bucheVersprechen(
       // Der Bruch richtet sich nach dem vollen Wert, auch wenn das wiederholte Versprechen weniger brachte.
       gebrochen: -BRUCH_FAKTOR * VERSPRECHEN.moral[plan.art],
       ...(plan.rolle ? { rolle: plan.rolle } : {}),
+      ...(plan.gebaeude ? { gebaeude: { zielStufe: plan.gebaeude.zielStufe, fristPos: plan.gebaeude.fristPos } } : {}),
+      ...(input.beschwerde ? { beschwerde: true as const } : {}),
       ...(input.haelt == null ? {} : { haelt: input.haelt }),
       status: "offen",
       stand: 0,
@@ -303,6 +340,10 @@ const einsaetzeVon = (n: number) => (n === 1 ? "1 Einsatz" : `${n} Einsätze`);
 /** Vor dem Klick: was man zusagt und bis wann. Keine Wirkung, keine Moral. */
 export function versprechenAngebotText(plan: VersprechenPlan): { titel: string; satz: string; kurz: string } {
   const bis = `bis Spieltag ${plan.bisSpieltag}`;
+  if (plan.art === "gebaeude") {
+    const satz = `Stufe ${plan.gebaeude!.zielStufe} bis ${plan.gebaeude!.fertigText}`;
+    return { titel: "Trainingszentrum ausbauen", satz, kurz: `Trainingszentrum ${satz}` };
+  }
   if (plan.art === "vertrag") return { titel: "Vertragsgespräch", satz: `du legst ${bis} ein Angebot vor`, kurz: `Vertragsangebot ${bis}` };
   if (plan.art === "rolle") {
     const rolle = rollenNameFuer(rollenInfo(plan.rolle!).name, plan.player.gender);
@@ -317,6 +358,7 @@ export function offeneVersprechenTexte(gameState: GameState, teamId: string, pla
     .filter((o) => o.zusage.spielerId === playerId)
     .map(({ zusage: z }) => {
       const bis = `bis Spieltag ${z.bisSpieltag}`;
+      if (z.gebaeude) return `Trainingszentrum Stufe ${z.gebaeude.zielStufe} ${bis}`;
       if (z.art === "vertrag") return z.gespraech ? "Vertragsangebot liegt vor" : `Vertragsangebot ${bis}`;
       if (z.bedingung === "pause") return `Pause ${bis}`;
       const stand = `${z.stand} von ${z.einsaetze} ${z.einsaetze === 1 ? "Einsatz" : "Einsätzen"} ${bis}`;

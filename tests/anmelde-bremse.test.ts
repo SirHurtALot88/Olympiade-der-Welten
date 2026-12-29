@@ -58,11 +58,12 @@ describe("Anmelde-Bremse", () => {
   });
 });
 
+// Mit dem Verwalter-Konto: die anderen bekommen ohne eigenes Passwort keine Sitzung (tests/auth-eigenes-passwort.test.ts).
 describe("POST /api/auth/login mit Bremse", () => {
   beforeEach(() => {
     vi.stubEnv("OLY_AUTH_ENABLED", "1");
     vi.stubEnv("OLY_AUTH_SECRET", "test-geheimnis");
-    vi.stubEnv("OLY_USER_FRANKY_PASSWORD", "richtig-fuer-test");
+    vi.stubEnv("OLY_USER_CHRIS_PASSWORD", "richtig-fuer-test");
     vi.stubEnv("NODE_ENV", "production");
   });
   afterEach(() => vi.unstubAllEnvs());
@@ -71,13 +72,13 @@ describe("POST /api/auth/login mit Bremse", () => {
     new Request("http://localhost/api/auth/login", {
       method: "POST",
       headers: { "x-forwarded-for": herkunft, ...(cookie ? { cookie } : {}) },
-      body: JSON.stringify({ username: "franky", password }),
+      body: JSON.stringify({ username: "chris", password }),
     });
 
   it("antwortet nach fuenf Fehlversuchen mit 429, das bekannte Geraet kommt trotzdem durch", async () => {
     const erstes = await POST(anfrage("richtig-fuer-test", "203.0.113.50"));
     expect(erstes.status).toBe(200);
-    const cookie = /oly_geraet_franky=[^;]+/.exec(erstes.headers.get("set-cookie") ?? "")?.[0];
+    const cookie = /oly_geraet_chris=[^;]+/.exec(erstes.headers.get("set-cookie") ?? "")?.[0];
     expect(cookie).toBeTruthy();
 
     for (let i = 0; i < 5; i += 1) expect((await POST(anfrage("falsch", "203.0.113.50"))).status).toBe(401);

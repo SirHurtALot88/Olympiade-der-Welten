@@ -29,7 +29,7 @@ describe("Apron in Worten", () => {
 
   it("Empfaenger: nennt den Anteil am Topf", () => {
     const t = apronKostetBringtText({ ...basis, zone: "unter_linie_1", abgabe: 0, ausgleich: 2.5, gedeckelt: false, distanceLine1: -10, distanceLine2: -23 });
-    expect(t).toContain("unter der 1. Linie");
+    expect(t).toContain("unter dem 1st Apron");
     expect(t).toContain("2,5 C");
   });
 
@@ -50,7 +50,7 @@ describe("Apron in Worten", () => {
   it("Zahler ueber Linie 2: beide Saetze, Deckel wird genannt", () => {
     const t = apronKostetBringtText({ ...basis, zone: "ueber_linie_2", abgabe: 30, ausgleich: 0, gedeckelt: true, distanceLine1: 20, distanceLine2: 7 });
     expect(t).toContain("80 % auf 12,9 C zwischen den Linien");
-    expect(t).toContain("160 % auf 7,0 C über der 2. Linie");
+    expect(t).toContain("160 % auf 7,0 C über dem 2nd Apron");
     expect(t).toContain("Deckel greift");
   });
 
@@ -60,10 +60,10 @@ describe("Apron in Worten", () => {
   });
 
   it("Kurzbeschriftung und Hover benennen Rolle und Betrag", () => {
-    expect(apronKurz({ distanceLine1: 5, distanceLine2: -8, abgabe: 4, empfaenger: false })).toEqual({ zone: "Linie 1–2", rolle: "zahler" });
+    expect(apronKurz({ distanceLine1: 5, distanceLine2: -8, abgabe: 4, empfaenger: false })).toEqual({ zone: "1st–2nd Apron", rolle: "zahler" });
     expect(apronKurz({ distanceLine1: -2, distanceLine2: -15, abgabe: 0, empfaenger: true }).rolle).toBe("empfaenger");
     const h = apronHoverText({ name: "Lava Lords", eigen: false, gehaltsbasis: 85, line1: 77.3, line2: 90.2, abgabe: 6.2, ausgleich: 0, empfaenger: false, gedeckelt: false });
     expect(h).toContain("Lava Lords zahlt hochgerechnet 6,2 C");
-    expect(h).toContain("1. Apron 77,3 C");
+    expect(h).toContain("1st Apron 77,3 C");
   });
 });

@@ -11,6 +11,8 @@ import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { scoutFundWissensStufe } from "@/lib/scouting/scout-auftraege";
 import { getEffectiveRevealConfidence } from "@/lib/scouting/scouting-reveal-state";
 import { gueltigerWunschpreis, listenEintragFuer } from "@/lib/market/transferliste";
+import { kartenPreis } from "@/lib/market/karten-preis";
+import { sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 
 const runde = (wert: number) => Math.round(wert * 10) / 10;
 
@@ -18,6 +20,13 @@ export function verschleiereWunsch(gameState: GameState, kaeuferTeamId: string, 
   if (!wunsch.ok) return wunsch;
   const spieler = gameState.players.find((eintrag) => eintrag.id === playerId);
   if (!spieler) return wunsch;
+  // KARTENPREIS: wer ausgeschrieben ist, dessen Preis steht offen auf der Karte; Angebotsfenster und Tisch nennen nie mehr.
+  const verkaeufer = gameState.rosters ? sichtFuerSpieler(gameState, playerId).rosters.find((r) => r.playerId === playerId)?.teamId : null;
+  const schild = verkaeufer ? kartenPreis(gameState, verkaeufer, playerId) : null;
+  if (schild != null) {
+    // Nicht der kleinere von beiden: läge der gerechnete Richtpreis darunter, stünde er unverschleiert da.
+    return { ...wunsch, richtpreis: schild, wunsch: { betrag: schild, sofort: schild, raten: 0 } };
+  }
   // Ein genannter Wunschpreis ist oeffentlich und verraet den Marktwert nicht.
   const gelistet = gameState.seasonState?.transferliste?.find((eintrag) => eintrag.playerId === playerId);
   if (gelistet && gueltigerWunschpreis(listenEintragFuer(gameState, gelistet.teamId, playerId)?.wunschpreis) != null) return wunsch;

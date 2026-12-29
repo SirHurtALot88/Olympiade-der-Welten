@@ -4,12 +4,18 @@
  *
  * LOHN JE LAND (22.12., Stempel `auslandLohn`): reicht zusaetzlich unsere normale Gehaltsforderung und die Wunschlaufzeit jedes Spielers herein.
  */
+import { kaufMitAbfindungFuer } from "@/lib/resolve/kauf-mit-abfindung";
+import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
+import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
+import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { hatKlaresPotenzial } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { geldGebietWirktFuer, lohnGebietWirktFuer, lohnKlassenRelativFuer } from "@/lib/contracts/gehaltskurve";
 import { handgeldKlasseFuer, HANDGELD_ANTEIL as HANDGELD_ANTEIL_KLASSE } from "@/lib/contracts/handgeld";
 import { marktwertPerzentilListe } from "@/lib/contracts/handgeld-spielstand";
-import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
+import { alterVerlaufFuer, laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
+import { deckleAlterPreis } from "@/lib/contracts/alter-laufzeit";
+import { leistungsGehaltFaktorFuer } from "@/lib/contracts/leistungs-gehalt";
 import { normaleForderungNachKennung } from "@/lib/contracts/normale-forderung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildPlayerContractPreference } from "@/lib/market/contract-negotiation-preview";
@@ -42,12 +48,29 @@ function auslandPufferFuer(gameState: Pick<GameState, "seasonState" | "season">)
 }
 
 function landLohnAus(gameState: GameState): LandLohn {
-  const forderung = normaleForderungNachKennung(gameState);
+  const normale = normaleForderungNachKennung(gameState);
   const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
   const laufzeiten = new Map<string, number | null>();
   let jeMw: number | null = null;
   const handgeldAnteil = new Map<string, number | null>();
   const mitHandgeld = handgeldAktivFuer(gameState);
+  // ALTER UND LAUFZEIT (Stempel `alterLaufzeitRegel`): auch das Ausland zahlt den Schnitt ueber die Jahre seines Vertrags; wer nachlaesst, unterschreibt hoechstens 2.
+  const wunschVon = (id: string): number | null => {
+    let wert = laufzeiten.get(id);
+    if (wert === undefined) {
+      const spieler = spielerVon.get(id);
+      const wunsch = laufzeitFensterFuer(gameState, spieler)?.wunsch ?? (spieler ? buildPlayerContractPreference(spieler)?.idealLength : null);
+      wert = wunsch != null && wunsch > 0 ? Math.min(5, Math.max(1, Math.round(wunsch))) : null;
+      if (wert != null && alterVerlaufFuer(gameState, spieler)?.laesstNach) wert = Math.min(wert, 2);
+      laufzeiten.set(id, wert);
+    }
+    return wert;
+  };
+  const forderung = (id: string) => {
+    const verlauf = alterVerlaufFuer(gameState, spielerVon.get(id));
+    const preis = verlauf ? deckleAlterPreis(verlauf.preis, leistungsGehaltFaktorFuer(gameState, id)) : undefined;
+    return preis ? Math.round(normale(id) * preis[(wunschVon(id) ?? 1) - 1]! * 100) / 100 : normale(id);
+  };
   return {
     forderung,
     handgeld: (id, jahresgehalt) => {
@@ -77,17 +100,14 @@ function landLohnAus(gameState: GameState): LandLohn {
       }
       return jeMw;
     },
-    wunschLaufzeit: (id) => {
-      let wert = laufzeiten.get(id);
-      if (wert === undefined) {
-        const spieler = spielerVon.get(id);
-        const wunsch = laufzeitFensterFuer(gameState, spieler)?.wunsch ?? (spieler ? buildPlayerContractPreference(spieler)?.idealLength : null);
-        wert = wunsch != null && wunsch > 0 ? Math.min(5, Math.max(1, Math.round(wunsch))) : null;
-        laufzeiten.set(id, wert);
-      }
-      return wert;
-    },
+    wunschLaufzeit: wunschVon,
   };
+}
+
+/** KAUF_MIT_ABFINDUNG: was eine Aufloesung in diesem Spielstand kostet; `null` = die Kaufpruefung rechnet sie nicht mit (alt). */
+function kaufAbfindungFuer(gameState: GameState): { anteil: number; saison: number } | null {
+  if (kaufMitAbfindungFuer(gameState) !== "neu" || geldKreislaufFuer(gameState) !== "neu") return null;
+  return { anteil: abfindungAnteilFuer(gameState), saison: parseSeasonNumber(gameState.season.id) };
 }
 
 export function mitLohnKlassen<T>(gameState: GameState, arbeit: () => T): T {
@@ -97,10 +117,10 @@ export function mitLohnKlassen<T>(gameState: GameState, arbeit: () => T): T {
     ? (id: string) => {
         spieler ??= new Map(gameState.players.map((p) => [p.id, p] as const));
         const player = spieler.get(id);
-        return { alter: alterVonSpieler(gameState, id), klaresPotenzial: player ? hatKlaresPotenzial(gameState, player) : false };
+        return { alter: alterVonSpieler(gameState, id), klaresPotenzial: player ? hatKlaresPotenzial(gameState, player) : false, laesstNach: alterVerlaufFuer(gameState, player)?.laesstNach };
       }
     : null;
   return mitSchattenLaufzeitPlan(info, () =>
-    mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null, kaderNachBedarfAktivFuer(gameState), auslandVolleKaderAktivFuer(gameState), auslandBesteFreieAktivFuer(gameState), lohnWachstumStufenFuer(gameState)),
+    mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null, kaderNachBedarfAktivFuer(gameState), auslandVolleKaderAktivFuer(gameState), auslandBesteFreieAktivFuer(gameState), lohnWachstumStufenFuer(gameState), kaufAbfindungFuer(gameState)),
   );
 }

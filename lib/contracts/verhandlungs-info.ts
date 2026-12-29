@@ -14,6 +14,7 @@
  * sind oeffentlich (Bestenliste, Spielbericht); der OVR steht in festen Stufen (unbekannt 10er, beobachtet 5er, gescoutet exakt), Form und
  * Moral erst gescoutet. Der eigene Kader ist immer gescoutet.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
@@ -23,7 +24,7 @@ import { buildPlayerRatingContractMap } from "@/lib/foundation/player-rating-con
 import { buildSharedRankMap, schnappschuesseFuerSpielerhistorie } from "@/lib/foundation/player-discipline-rank-core";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { getSnapshotPlayerPerformances, resolveSnapshotPlayerPerformanceRow } from "@/lib/foundation/snapshot-player-performance";
-import { berechneSpielerRaenge, grobBereich } from "@/lib/foundation/spielerprofil-modell";
+import { berechneSpielerRaenge, grobBereich, spieltagText } from "@/lib/foundation/spielerprofil-modell";
 import { baueFormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { nebelStufeFuer, type NebelStufe } from "@/lib/training/trainings-vorlieben-sicht";
@@ -79,7 +80,7 @@ export type VerhandlungsInfo = {
   verletzungsListe?: Array<{ eventId: string; saison: string; spieltag: string; verpasst: number }>;
 };
 
-const spieltagNummer = (id: string) => Number(/(\d+)\s*$/.exec(id)?.[1] ?? 0);
+const spieltagSortierung = (id: string) => spieltagNummer(id) ?? 0;
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
 function saisonLabel(seasonId: string, name?: string | null): string {
@@ -231,7 +232,7 @@ export function baueVerhandlungsInfo(input: {
     verletzt,
     genesend,
     text: verletzt
-      ? `verletzt · nicht einsetzbar${verfuegbar?.injuryUntilMatchday ? ` bis ${verfuegbar.injuryUntilMatchday.replace(/^matchday-/, "Spieltag ")}` : ""}`
+      ? `verletzt · nicht einsetzbar${verfuegbar?.injuryUntilMatchday ? ` bis ${spieltagText(verfuegbar.injuryUntilMatchday, "Spieltag")}` : ""}`
       : genesend
         ? "genesen, noch im Erholungsfenster"
         : null,
@@ -288,14 +289,14 @@ export function baueVerhandlungsInfo(input: {
     kader,
     marktwert: typeof mw === "number" && Number.isFinite(mw) ? Math.round(mw * 100) / 100 : null,
     ppVerlauf: [...jeSpieltag.entries()]
-      .map(([matchdayId, pp]) => ({ matchdayId, label: matchdayId.replace(/^matchday-/, "ST "), pp: r1(pp) }))
-      .sort((a, b) => spieltagNummer(a.matchdayId) - spieltagNummer(b.matchdayId)),
+      .map(([matchdayId, pp]) => ({ matchdayId, label: spieltagText(matchdayId), pp: r1(pp) }))
+      .sort((a, b) => spieltagSortierung(a.matchdayId) - spieltagSortierung(b.matchdayId)),
     verletzungsListe: [...historie]
       .reverse()
       .map((h) => ({
         eventId: h.eventId,
         saison: saisonLabel(h.seasonId, h.seasonName),
-        spieltag: h.matchdayLabel ?? h.matchdayId.replace(/^matchday-/, "Spieltag "),
+        spieltag: h.matchdayLabel ?? spieltagText(h.matchdayId, "Spieltag"),
         verpasst: h.matchdaysMissed,
       })),
   };

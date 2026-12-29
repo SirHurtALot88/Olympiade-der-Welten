@@ -107,6 +107,10 @@
           // KNACK-MOTOR V2 (17.11.): echter Balkenstand vor/nach diesem Zug (r.fv/r.fn, Anteil am
           // Aufwand der Truhe) fuer ispyVerweilFortschritt(); Schubser als Schwebetext und Stoss.
           u.vizIspyFv=r.fv!=null?r.fv:null; u.vizIspyFn=r.fn!=null?r.fn:null;
+          // RUHIG (27.12.): Weiterraetseln und Ansetzen haben noch kein Ergebnis (kein Ton, kein Kopfschuetteln); wer
+          // ansetzt, bleibt den ganzen Zug ueber dran, ein Fehlversuch ist immer sichtbar.
+          u.vizIspyStill=!!(r.ruhe&&!r.versuch); u.vizIspyFehl=!!(r.ruhe&&r.versuch&&r.versuch!=="an"&&!u.vizIspyErfolg);
+          if(r.versuch==="an"){ u.vizIspyStill=true; u.vizIspySuchEnde=1; }
           u.vizIspyStoss=0;
           if(r.schubs){
             const S=r.schubs, opfer=S.rolle==="opfer";
@@ -132,6 +136,7 @@
           u.vizIspyErfolg=false; u.vizIspyStufe=0; u.vizIspyReaktion=false;
           u.vizIspySkill=null;
           u.vizIspyFv=null; u.vizIspyFn=null; u.vizIspyStoss=0;
+          u.vizIspyStill=!!(r&&r.ruhe); u.vizIspyFehl=false;
           u.vizPhase="idle";
         }
         u.vizIspyT=0;
@@ -183,16 +188,16 @@
             // KNACK-MOTOR V2 (17.11.): ein Zug ohne Knacken ist Fortschritt am Balken, kein
             // Scheitern -- Kopfschuetteln/Fehl-Ton nur noch, wenn er (fast) nichts geschafft hat.
             const v2Arbeit=u.vizIspyFv!=null&&!u.vizIspyErfolg;
-            const v2Wenig=v2Arbeit&&(u.vizIspyFn-u.vizIspyFv)<0.15;
+            const v2Wenig=u.vizIspyFehl||(!u.vizIspyStill&&v2Arbeit&&(u.vizIspyFn-u.vizIspyFv)<0.15);
             if(u.vizIspyErfolg)u.vizJubelT=ISPY_VIZ_JUBEL_T;
-            else if(!v2Arbeit||v2Wenig)u.vizIspyKopfschuettelT=ISPY_VIZ_KOPFSCHUETTEL_T;
+            else if(v2Wenig||(!v2Arbeit&&!u.vizIspyStill))u.vizIspyKopfschuettelT=ISPY_VIZ_KOPFSCHUETTEL_T;
             // ERFOLGS-/FEHL-TON (TON_KATALOG["i-spy"].geknackt/.tresor/.fehl, Konzept 5.4):
             // dieselbe Phasenkante, "tresor" (der krasse Fund) nur bei Stufe 3, sonst
             // "geknackt" fuer Notiz/Akte -- u.vizIspyStufe/-Erfolg kommen unveraendert aus
             // der Erkennungsschleife oben (r.stufe/r.ereignis===art.erfolgWort), kein
             // neuer Zustand.
             if(u.vizIspyErfolg)sfx("i-spy",u.vizIspyStufe===3?"tresor":"geknackt");
-            else if(!v2Arbeit||v2Wenig)sfx("i-spy","fehl");
+            else if(v2Wenig||(!v2Arbeit&&!u.vizIspyStill))sfx("i-spy","fehl");
           }
         }
       }
@@ -524,17 +529,22 @@
     // UND vom stufe="routine" direkt darunter -- das liess jede einzelne Untersuchung
     // (Erfolg wie Fehlschlag) ungebremst durch (gemessen 95,4 Zeilen/min, 97 von 99
     // Protokollzeilen im Ticker). Jetzt kind nur noch, wenn tatsaechlich big.
-    const ispyBig=versuchBig||fuehrungswechsel;
-    feed(u.side,ispyTickerZeile(u,r)+fallakteAnhang,ispyBig,undefined,
-      ispyBig?(versuchBig?"tresor":"fuehrungswechsel"):undefined,undefined,undefined,
+    // RUHIG (27.12.): gross ist nur der geknackte Tresor; Ansetzen und jedes Ergebnis stehen im Ticker, Weiterraetseln nirgends.
+    const ruhigGross=r.ruhe&&ispyErfolg&&r.stufe===3;
+    // GEMEINSAM (I2): kein grosses Tresor-Band, es verdeckt die gemeinsamen Raetsel; Schild an der Figur und Kamera zeigen es.
+    const ispyBig=!r.gemeinsam&&((r.ruhe?ruhigGross:versuchBig)||fuehrungswechsel);
+    if(!r.arbeit)feed(u.side,ispyTickerZeile(u,r)+fallakteAnhang,ispyBig,undefined,
+      ispyBig?((r.ruhe?ruhigGross:versuchBig)?"tresor":"fuehrungswechsel"):undefined,undefined,undefined,
       // KNACK-MOTOR V2 (17.11.): Notizen und Akten werden jetzt fast jeden Zug geknackt (der
       // Balken laeuft ueber mehrere Zuege, der Ueberschuss traegt weiter) -- sie stehen nur
       // noch im Protokoll, sonst sprengt der Ticker die 30 Zeilen/min (verify-i-spy-ticker-
       // paket-07-10.mjs: 34,7/min mit Akten). Tresore, grosse Momente und jeder Schubser-
       // Treffer bzw. jedes Foul bleiben sichtbar.
-      (r.ereignis===BUEHNE_ART["i-spy"].erfolgWort&&(r.fv==null||(r.stufe||1)>=3))||ispyBig
+      r.ruhe||(r.ereignis===BUEHNE_ART["i-spy"].erfolgWort&&(r.fv==null||(r.stufe||1)>=3))||ispyBig
         ||(r.schubs&&r.schubs.rolle==="taeter"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul"))
-        ?undefined:"routine");
+        ?undefined:"routine",
+      // RUHIG: im Band oben nur der Kern; Zuschlag und Grund stehen schon an der Figur.
+      r.ruhe&&ispyBig?u.n+" knackt den Tresor: +"+r.punkte:undefined);
     // AM ENDE DER ENTHUELLUNG (Konzept: "am Ende blendet der Ticker [...] ein"): die
     // generische Enthuellungs-Warteschlange (s. Kopfkommentar bei BUEHNE_ART["i-spy"])
     // hat hier ihren letzten Eintrag ausgegeben -- `buehneZeiger` wurde bereits oben

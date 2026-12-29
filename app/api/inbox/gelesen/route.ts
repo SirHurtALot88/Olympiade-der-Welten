@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { inboxBesitzerFuerTeam, setzeInboxGelesen } from "@/lib/foundation/inbox-gelesen";
+import { speichereKleineAenderung } from "@/lib/persistence/kleines-speichern";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -86,7 +87,7 @@ export async function POST(request: Request) {
     if (nextGameState === save.gameState) {
       return NextResponse.json({ success: true, saveVersion: save.gameState.saveVersion, unveraendert: true });
     }
-    const persisted = persistence.saveSingleplayerState(saveId, nextGameState);
+    const persisted = speichereKleineAenderung(persistence, saveId, nextGameState);
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
       teamId,

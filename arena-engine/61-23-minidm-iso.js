@@ -121,16 +121,23 @@
       g.strokeStyle="#8d8f96"; g.lineWidth=4; g.beginPath(); g.moveTo(p[0],p[1]-MDI_WAND); g.lineTo(q[0],q[1]-MDI_WAND); g.stroke();
       mdiGitterZug(g,p,q,MDI_WAND,24,17);
     }
+    if(farben.hell){
+      // HELLERE HALLE (82-08): warmes Licht ueber Grube und Raengen.
+      g.save(); g.globalCompositeOperation="screen";
+      const l=g.createRadialGradient(MDI_CX,MDI_CY-20,60,MDI_CX,MDI_CY,760);
+      l.addColorStop(0,"rgba(150,128,92,.62)"); l.addColorStop(0.55,"rgba(104,92,76,.45)"); l.addColorStop(1,"rgba(70,70,82,.28)");
+      g.fillStyle=l; g.fillRect(0,0,W0,H0); g.restore();
+    }
     const rand=g.createRadialGradient(MDI_CX,MDI_CY,200,MDI_CX,MDI_CY,720);
-    rand.addColorStop(0,"rgba(0,0,0,0)"); rand.addColorStop(1,"rgba(0,0,0,.60)"); g.fillStyle=rand; g.fillRect(0,0,W0,H0);
+    rand.addColorStop(0,"rgba(0,0,0,0)"); rand.addColorStop(1,farben.hell?"rgba(0,0,0,.22)":"rgba(0,0,0,.60)"); g.fillStyle=rand; g.fillRect(0,0,W0,H0);
   }
-  function mdiBoden(g,k,farben){
-    const s=k.toFixed(3)+"|"+mdiSt.fertig;
+  function mdiBoden(g,k,farben,hell){
+    const s=k.toFixed(3)+"|"+mdiSt.fertig+"|"+(hell?1:0);
     if(!mdiSt.boden||mdiSt.bodenSchluessel!==s){
       const off=mdiSt.boden||document.createElement("canvas");
       off.width=Math.round(1240*k); off.height=Math.round(470*k);
       const og=off.getContext("2d"); og.setTransform(k,0,0,k,0,0);
-      mdiBodenMalen(og,{k,f:farben});
+      mdiBodenMalen(og,{k,f:farben,hell});
       mdiSt.boden=off; mdiSt.bodenSchluessel=s;
       const gi=mdiSt.gitter||document.createElement("canvas");
       gi.width=off.width; gi.height=off.height;
@@ -168,8 +175,11 @@
     const g=H.grundOrt(k,now), sx=(g.x-H.stageMitte.x)/1.9, sy=(g.y-(H.stageMitte.y-5))/0.75;
     // KAMPF-ROLLEN (82-06): die Schuetzen stehen weiter auseinander, darum etwas enger und etwas tiefer abgebildet, damit
     // hinten niemand mit Kopf und Portraet aus dem Bild ragt.
-    return {...mdiKlemme({x:MDI_CX+sx*(k.kr?1.5:1.75),y:MDI_CY+(k.kr?18+sy*0.74:sy*0.9)},k.kr?0.95:0.84),laeuft:!!g.laeuft};
+    return {...mdiKlemme(mdiAbb(k,sx,sy),k.kr?0.95:0.84),laeuft:!!g.laeuft};
   }
+  const mdiAbb=(k,sx,sy)=>({x:MDI_CX+sx*(k.kr?1.5:1.75),y:MDI_CY+(k.kr?18+sy*0.74:sy*0.9)});
+  // FALLEN (82-08): Protokollpunkt (Falle, Kiste) -> Platz in der Grube; dieselbe Abbildung wie die Figuren mit Kampf-Rollen.
+  const mdiPunkt=(o)=>mdiAbb({kr:true},o.x,o.y);
   // Fern oder nah: mit Kampf-Rollen (82-06) die gerechnete Rolle, sonst die Bild-Rolle. Den Abstand selbst bestimmt nur die Rechnung.
   const mdiFern=(k)=>{ const r=k.kr||kampfRolle({n:k.n}); return r==="fernkampf"||r==="magie"||r==="heiler"; };
   const MDI_HIN=0.34, MDI_ZURUECK=0.34;
@@ -178,16 +188,19 @@
     const liste=da.map(k=>{
       const unten=k.raus&&now>=k.rausT, st=mdiStand.get(k);
       if(unten&&st)return {k,x:st.x,y:st.y,unten,laeuft:false,fest:true};
-      const p=mdiOrt(k,now,H);
-      return {k,x:p.x,y:p.y,unten,laeuft:p.laeuft,fest:unten};
+      const p=mdiOrt(k,now,H), S=k.schub;
+      // Wer gestossen wird, landet genau auf der Platte; der Angreifer stellt sich an den Ort VOR dem Stoss.
+      const anker=S?mdiAbb(k,(S.von.x-H.stageMitte.x)/1.9,(S.von.y-(H.stageMitte.y-5))/0.75):null;
+      return {k,x:p.x,y:p.y,unten,laeuft:p.laeuft,fest:unten||!!(S&&now>=S.t),anker,schub:!!(S&&now>=S.t)};
     });
     const je=new Map(liste.map(e=>[e.k.side,e]));
     // Kein Knaeuel: zu nahe Figuren auseinanderschieben
     for(let lauf=0;lauf<4;lauf++)for(let i=0;i<liste.length;i++)for(let j=i+1;j<liste.length;j++){
       const A=liste[i], B=liste[j]; let dx=B.x-A.x, dy=(B.y-A.y)*1.2; const d=Math.hypot(dx,dy);
-      if(d>=84||(A.fest&&B.fest))continue;
+      const luft=z.mf?118:84;   // FALLEN-BILD: mehr Luft zwischen den Kaempfern, kein Knaeuel
+      if(d>=luft||(A.fest&&B.fest))continue;
       if(d<1){ dx=1; dy=0.3; }
-      const n=Math.hypot(dx,dy)||1, weg=(84-d)/((A.fest||B.fest)?1:2);
+      const n=Math.hypot(dx,dy)||1, weg=(luft-d)/((A.fest||B.fest)?1:2);
       if(!A.fest){ A.x-=dx/n*weg; A.y-=dy/n*weg/1.2; mdiKlemme(A,0.86); }
       if(!B.fest){ B.x+=dx/n*weg; B.y+=dy/n*weg/1.2; mdiKlemme(B,0.86); }
     }
@@ -196,6 +209,7 @@
       const st=mdiStand.get(e.k), dt=st?now-st.t:-1;
       const frisch=!st||dt<0||dt>1;
       const q=frisch||e.fest?1:1-Math.exp(-dt*9);
+      if(e.anker&&!e.schub){ e.anker={x:e.x,y:e.y}; }
       const x=frisch?e.x:st.x+(e.x-st.x)*q, y=frisch?e.y:st.y+(e.y-st.y)*q;
       let vx=0, vy=0;
       if(!frisch&&dt>0.001){ vx=(x-st.x)/dt; vy=(y-st.y)/dt; }
@@ -216,17 +230,19 @@
       if(kommt===Z&&Math.abs(Z.k.lunge.t-l.t)<0.5)continue;
       angelaufen.set(Z,e);
       const n=belegt.get(l.ziel)||0; belegt.set(l.ziel,n+1);
-      const erste=e.bx<=Z.bx?-1:1;
+      const Zo=Z.anker||{x:Z.x,y:Z.y};
+      const erste=e.bx<=Zo.x?-1:1;
       const [ox,oy]=n===0?[erste*60,3]:n===1?[-(Z.ersteSeite||erste)*60,3]:[0,36];
       if(n===0)Z.ersteSeite=erste;
-      const zx=Z.x+ox, zy=Z.y+oy;
+      const zx=Zo.x+ox, zy=Zo.y+oy;
       e.x=e.bx+(zx-e.bx)*w; e.y=e.by+(zy-e.by)*w;
       if(w<1){ const dir=now<l.t?1:-1; e.vx=(zx-e.bx)*dir*3; e.vy=(zy-e.by)*dir*3; e.laeuft=true; } else { e.vx=0; e.vy=0; e.laeuft=false; }
     }
+    mdiKistenPlaetze(z,je,now);
     // Unbeteiligte machen Platz, damit Angreifer und Ziel frei stehen
     for(let lauf=0;lauf<3;lauf++)for(const A of liste)for(const B of liste){
       if(A===B||A.unten||A.partner||liste.some(e=>e.partner===A))continue;
-      let dx=A.x-B.x, dy=(A.y-B.y)*1.5; const d=Math.hypot(dx,dy), soll=B.unten?60:80;
+      let dx=A.x-B.x, dy=(A.y-B.y)*1.5; const d=Math.hypot(dx,dy), soll=B.unten?60:(z.mf?108:80);
       if(d>=soll)continue;
       if(d<1){ dx=A.k.side%2?1:-1; dy=0.5; }
       const n=Math.hypot(dx,dy)||1; A.x+=dx/n*(soll-d); A.y+=dy/n*(soll-d)/1.5; mdiKlemme(A,0.88);
@@ -240,6 +256,54 @@
     }
     for(const e of liste){ const a=now-e.k.treffer; if(!e.unten&&a>=0&&a<0.25)e.x+=Math.sin(a*70)*3; }
     return {liste,je};
+  }
+
+  // FALLEN (82-08): beide stehen AN der Kiste und ziehen; wer sie bekommt, traegt sie davon.
+  function mdiKistenPlaetze(z,je,now){
+    const B=z.mf&&z.beute; if(!B)return;
+    const P=mdiPunkt(B), Z=B.zerr, G=B.greift;
+    B.bild={x:P.x,y:P.y};
+    const stelle=(e,x,y,w)=>{ e.x=e.bx+(x-e.bx)*w; e.y=e.by+(y-e.by)*w; e.partner=e.partner||e; e.vx=w<1?(x-e.bx)*3:0; e.vy=w<1?(y-e.by)*3:0; e.laeuft=w<1; };
+    const merke=(e)=>{ const st=mdiStand.get(e.k); if(st){ st.x=e.x; st.y=e.y; } };   // danach gleitet er von hier zurueck, kein Sprung
+    let seite=0;
+    if(Z){
+      const A=je.get(Z.a), C=je.get(Z.b);
+      if(A&&C&&!A.unten&&!C.unten){
+        const s=A.bx<=C.bx?-1:1; seite=G&&G.wer===Z.b?-s:s;
+        const w=mdiGlatt((now-(Z.t-0.4))/0.4);
+        if(w>0&&now<Z.bis){
+          const ruck=now<Z.t?0:Math.sin((now-Z.t)*11)*13;
+          stelle(A,P.x+s*46+ruck,P.y+6,w); stelle(C,P.x-s*46+ruck,P.y+6,w);
+          if(w>=1){ A.zieht=s; C.zieht=-s; merke(A); merke(C); }
+          B.bild.x=P.x+ruck;
+        }
+      }
+    }
+    if(!G)return;
+    const W=je.get(G.wer); if(!W||W.unten)return;
+    const s=seite||(W.bx<=P.x?-1:1), w=mdiGlatt((now-(G.t-0.4))/0.4);
+    if(now<G.t){ if(w>0&&!(Z&&now<Z.bis))stelle(W,P.x+s*30,P.y+6,w); return; }
+    if(now>G.t+G.d)return;
+    const geh=mdiGlatt((now-G.t-0.15)/(G.d*0.7)), x=P.x+s*(34+geh*105);
+    W.x=x; W.y=P.y+6; W.partner=W.partner||W; W.laeuft=geh>0&&geh<1; W.vx=W.laeuft?s*80:0; W.vy=0; W.traegt=true; merke(W);
+    if(Z){ const V=je.get(Z.a===G.wer?Z.b:Z.a); if(V&&!V.unten){ const zur=mdiGlatt((now-G.t)/0.3); V.x=P.x-s*(46+zur*34); V.y=P.y+6; V.partner=V.partner||V; V.laeuft=false; V.vx=0; V.vy=0; merke(V); } }
+  }
+  function mdiBeute(g,z,je,now){
+    const B=z.beute; if(!B||now<B.t)return;
+    const G=B.greift, im=bfiBild("truhe");
+    if(G&&now>G.t+G.d){ z.beute=null; return; }
+    const W=G&&now>=G.t?je.get(G.wer):null;
+    const p=W?{x:W.x,y:W.y-HOEHEN_BEZUG*MDI_FIG-6-Math.min(1,(now-G.t)/0.25)*4}:(B.bild||mdiPunkt(B));
+    const fall=Math.min(1,(now-B.t)/0.35), r=W?64:54;
+    const gl=g.createRadialGradient(p.x,p.y-10,4,p.x,p.y-10,r); gl.addColorStop(0,"rgba(255,214,90,"+(0.55+0.2*Math.sin(now*5))+")"); gl.addColorStop(1,"rgba(255,214,90,0)");
+    g.save(); g.imageSmoothingEnabled=false; g.fillStyle=gl; g.fillRect(p.x-r,p.y-10-r,r*2,r*2);
+    if(im){ const h=40, b=im.naturalWidth*h/im.naturalHeight; g.drawImage(im,p.x-b/2,p.y-h+10-(1-fall)*90,b,h); }
+    // Das Seil-Bild des Gezerres: je ein Griff von jeder Seite an die Kiste
+    const Z=B.zerr;
+    if(Z&&!W&&now>=Z.t&&now<Z.bis)for(const side of [Z.a,Z.b]){ const e=je.get(side); if(!e||!e.zieht)continue;
+      g.strokeStyle="#2a1c10"; g.lineWidth=7; g.lineCap="round"; g.beginPath(); g.moveTo(p.x+e.zieht*14,p.y-12); g.lineTo(e.x-e.zieht*10,e.y-30); g.stroke();
+      g.strokeStyle="#c9a15a"; g.lineWidth=3.5; g.stroke(); }
+    g.restore();
   }
 
   // ---- Figur -----------------------------------------------------------------------------------------------------------
@@ -261,6 +325,7 @@
       const zi=schlaegt?l.ziel:k.ziel, Z=zi!=null?je.get(zi):null;
       if(Z&&Z!==e&&(schlaegt||!Z.unten)){ dx=Z.x-e.x; dy=Z.y-e.y; } else { dx=MDI_CX-e.x; dy=MDI_CY-e.y; }
     }
+    if(e.zieht){ dx=-e.zieht*100; dy=6; }
     const r=blickAusWinkel(u,dx,dy*1.6), tempo=laeuft?12:2.9;
     u.vx=(r===1)?-tempo:(r===3)?tempo:0;
     u.vy=(r===0)?-tempo:(r===2)?tempo:0;
@@ -269,6 +334,9 @@
     else if(laeuft)u.vizAniPhase=(now*1.5+k.side*0.25)%1;
     else{ u.vx=(r===1)?-2.9:(r===3)?2.9:0; }
     const fall=e.unten?mdiGlatt(Math.min(1,(now-k.rausT)/0.45)):0;
+    // STACHELN: hineinstuerzen (0 bis 15 %), zuckend liegen (bis 60 %), in zwei Ruecken wieder hoch.
+    const stich=!e.unten&&k.stachelAb!=null&&now>=k.stachelAb&&now<k.stachelAb+k.stachelD?(now-k.stachelAb)/k.stachelD:-1;
+    if(stich>=0){ u.vizArt="treffer"; u.vizArtProg=stich<0.6?(stich*5)%1:0.9; }
     g.save();
     try{
       g.translate(e.x,e.y); g.imageSmoothingEnabled=false;
@@ -276,6 +344,13 @@
         // GEFALLEN: die Figur kippt um und liegt, entfaerbt
         g.translate(0,-9*fall); g.rotate((k.side%2?1:-1)*fall*Math.PI/2); g.translate(0,3*fall);
         try{ g.filter="grayscale("+(0.55*fall).toFixed(2)+") brightness("+(1-0.3*fall).toFixed(2)+")"; }catch(err){}
+      }
+      if(e.zieht){ g.rotate(e.zieht*(0.24+Math.sin(now*11)*0.07)); g.scale(1,0.93); }
+      if(stich>=0){
+        const lage=stich<0.15?mdiGlatt(stich/0.15):stich<0.6?1:1-mdiGlatt((stich-0.6)/0.4)+Math.abs(Math.sin((stich-0.6)/0.4*6.2832))*0.22;
+        const zuck=stich>0.12&&stich<0.62?Math.sin(now*47):0;
+        g.translate(zuck*3.5,10*lage-Math.abs(zuck)*3); g.translate(0,-14*lage); g.rotate((k.side%2?1:-1)*(1.25*lage+zuck*0.1)); g.translate(0,14*lage*0.4);
+        if(stich<0.6&&Math.floor(now*14)%2===0){ try{ g.filter="sepia(1) saturate(5) hue-rotate(-45deg)"; }catch(err){} }
       }
       const vmLage=!e.unten&&k.vmAb!=null?vmPoseAlter(now-k.vmAb):null;
       if(vmLage){ g.translate(0,3); g.rotate((k.side%2?1:-1)*vmLage.winkel); g.scale(1,vmLage.hoehe); g.translate(0,-3); }
@@ -333,28 +408,52 @@
     }
   }
   const MDI_TEXT=Object.freeze({"FINISHER":"Finisher!","K.O.":"K.o."});
+  // FALLEN-BILD: je Figur steht immer nur EIN Text; der wichtigste gewinnt, bei Gleichstand der juengste.
+  function mdiTextRang(f){
+    if(f.art==="ruf")return 2;
+    if(/STACHELN|REINGETRETEN|BEUTE|K\.O\.|bleibt/.test(f.text))return 5;
+    if(/fängt|dagegen|ausgewichen/.test(f.text))return 4;
+    if(/STOSS|Gezerre|FINISHER/.test(f.text))return 3;
+    return f.text[0]==="−"?1:0;
+  }
+  function mdiTextWahl(z,now){
+    const je=new Map();
+    for(const f of z.effekte){
+      if((f.art!=="text"&&f.art!=="ruf")||now<f.t||now-f.t>(f.art==="ruf"?2.2:0.9))continue;
+      const alt=je.get(f.side);
+      if(!alt||mdiTextRang(f)>mdiTextRang(alt)||(mdiTextRang(f)===mdiTextRang(alt)&&f.t>=alt.t))je.set(f.side,f);
+    }
+    return new Set(je.values());
+  }
   function mdiSchrift(g,je,z,now,S,belegt){
     g.save(); g.textAlign="center"; g.textBaseline="middle"; g.lineJoin="round";
     belegt=belegt.slice();
+    const nur=z.mf?mdiTextWahl(z,now):null;
+    if(z.mf&&z.effekte.some(e=>e.art==="banner"&&now>=e.t))belegt.push({x0:370,x1:870,y0:44,y1:74});
     for(const f of z.effekte){
-      if(f.art!=="text"||now<f.t||mdiVmSzene)continue;
+      if(f.art!=="text"||now<f.t||mdiVmSzene||(nur&&!nur.has(f)))continue;
       const a=now-f.t, Z=je.get(f.side); if(!Z||a>0.9)continue;
       const q=a/0.9, p=S(Z.x,Z.y);
       g.globalAlpha=1-q*q*q;
       g.font="700 "+(f.gross?27:18)+"px 'Barlow Condensed',sans-serif"; g.lineWidth=4.5; g.strokeStyle="rgba(6,9,14,.92)";
       const txt=MDI_TEXT[f.text]||f.text, b=g.measureText(txt).width+6, h=f.gross?26:19, grund=p[1]-(Z.unten?40:94);
-      const wahl=mdiFrei([0,1,2,3,4].map(n=>[p[0],Math.max(16,grund-n*(h+2))]).concat([[p[0]+70,grund],[p[0]-70,grund]]),b,h,belegt);
+      let orte=[0,1,2,3,4].map(n=>[p[0],Math.max(16,grund-n*(h+2))]).concat([[p[0]+70,grund],[p[0]-70,grund]]);
+      if(z.mf){ const hoch=mdiKopfOben(Z,p,mdiCam.z)-h/2-18, seit=30*mdiCam.z+b/2+6;
+        orte=[0,1,2,3].map(n=>[p[0],Math.max(16,hoch-n*(h+4))]).concat([[p[0]+seit,p[1]-30],[p[0]-seit,p[1]-30],[p[0],p[1]+52],[p[0]+seit,p[1]+24],[p[0]-seit,p[1]+24]]); }
+      const wahl=mdiFrei(orte,b,h+(z.mf?14:0),belegt);
       belegt.push(wahl.r);
-      const y=Math.max(16,wahl.y-q*14);
+      const y=Math.max(16,wahl.y-(z.mf?0:q*14));
       g.strokeText(txt,wahl.x,y); g.fillStyle=f.farbe; g.fillText(txt,wahl.x,y);
     }
     g.restore();
-    mdiSchildSzene(g,je,z,now,S,belegt);
+    mdiSchildSzene(g,je,z,now,S,belegt,nur);
   }
   // Schild an der Figur: "VERLETZT" mit Diagnose bzw. der Ruf unter Freunden und Rivalen (ein Schild je Ereignis, nie ueber dem Liegenden).
-  function mdiSchildSzene(g,je,z,now,S,belegt){
+  // Oberkante von Kopf bzw. Portraetmarke einer stehenden Figur auf dem Bildschirm
+  function mdiKopfOben(Z,p,zoom){ return p[1]-(ohneEigeneFigur(Z.k.n)?(19+GESICHTSMARKE_HOEHE)*MDI_FIG+13*MDI_FIG:HOEHEN_BEZUG*MDI_FIG)*zoom; }
+  function mdiSchildSzene(g,je,z,now,S,belegt,nur){
     for(const f of z.effekte){
-      if((f.art!=="verletzt"&&f.art!=="ruf")||now<f.t)continue;
+      if((f.art!=="verletzt"&&f.art!=="ruf")||now<f.t||(nur&&f.art==="ruf"&&!nur.has(f)))continue;
       if(f.art==="ruf"&&mdiVmSzene)continue;
       const Z=je.get(f.side); if(!Z)continue;
       const p=S(Z.x,Z.y), verletzt=f.art==="verletzt";
@@ -366,7 +465,7 @@
       // VERLETZT steht fest ueber den Gesichtsmarken des Liegenden: ein Ausweichen zur Seite legte das Schild auf ihn.
       const ueber=Math.max(h/2+34,p[1]-70*zoom);
       const wahl=verletzt?{x:p[0],y:ueber,r:{x0:p[0]-b/2,x1:p[0]+b/2,y0:ueber-h/2,y1:ueber+h/2}}
-        :mdiFrei([[p[0],Math.max(h/2+34,oben)],[p[0]+b/2+40,p[1]-40],[p[0]-b/2-40,p[1]-40],[p[0],p[1]+52]],b,h,belegt);
+        :mdiFrei([[p[0],Math.max(h/2+34,z.mf?mdiKopfOben(Z,p,zoom)-h/2-4:oben)],[p[0]+b/2+40,p[1]-40],[p[0]-b/2-40,p[1]-40],[p[0],p[1]+52]],b,h,belegt);
       belegt.push(wahl.r);
       g.globalAlpha=Math.max(0,Math.min(1,(now-f.t)/0.12));
       g.fillStyle=verletzt?"rgba(150,20,24,.94)":"rgba(8,11,17,.92)"; g.fillRect(wahl.x-b/2,wahl.y-h/2,b,h);
@@ -380,10 +479,10 @@
   // ---- Kamera: leicht dorthin, wo geschlagen wird ----------------------------------------------------------------------
   let mdiCam={t:-1,z:1,cx:620,cy:235};
   let mdiVmSzene=null;   // Verletzungs-Moment, der gerade laeuft (Effekt art "verletzt"); waehrenddessen schweigen die anderen Zahlen
-  function mdiKamera(liste,je,now){
+  function mdiKamera(liste,je,now,z){
     const pts=[];
     for(const A of liste){ const l=A.k.lunge; if(!l||now<l.t-0.6||now>l.t+l.d*2+0.5)continue; const Z=je.get(l.ziel); if(Z)pts.push(A,Z); }
-    let ziel={z:1,cx:620,cy:235};
+    let ziel={z:1,cx:620,cy:235}, schnell=false;
     const vm=mdiVmSzene;
     if(vm){
       const A=je.get(vm.side), B=vm.von!=null?je.get(vm.von):null;
@@ -392,15 +491,21 @@
         const cx=paar.reduce((s,e)=>s+e.x,0)/paar.length, cy=paar.reduce((s,e)=>s+e.y,0)/paar.length-40, zm=1.75;
         ziel={z:zm,cx:Math.max(620/zm,Math.min(1240-620/zm,cx)),cy:Math.max(235/zm,Math.min(470-235/zm,cy))};
       }
+    }else if(z.mf&&z.effekte.some(e=>e.art==="fokus"&&now>=e.t&&now<e.t+e.dauer&&je.get(e.a)&&je.get(e.b))){
+      // REGIE (82-08): nah auf Angreifer und Ziel.
+      const f=z.effekte.filter(e=>e.art==="fokus"&&now>=e.t&&now<e.t+e.dauer&&je.get(e.a)&&je.get(e.b)).pop(), P=[je.get(f.a),je.get(f.b)];
+      const weit=Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y), zm=f.nah?2.05:Math.max(1.35,Math.min(1.85,460/Math.max(1,weit+150)*1.0));
+      const cx=(P[0].x+P[1].x)/2, cy=(P[0].y+P[1].y)/2-40;
+      ziel={z:zm,cx:Math.max(620/zm,Math.min(1240-620/zm,cx)),cy:Math.max(235/zm,Math.min(470-235/zm,cy))}; schnell=true;
     }else if(pts.length){
       let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
       for(const e of pts.concat(liste.filter(e=>!e.unten))){ x0=Math.min(x0,e.x-60); x1=Math.max(x1,e.x+60); y0=Math.min(y0,e.y-120); y1=Math.max(y1,e.y+34); }
-      const zm=Math.max(1,Math.min(1.16,1100/(x1-x0),440/(y1-y0)));
+      const zm=Math.max(1,Math.min(z.mf?1.34:1.16,(z.mf?1180:1100)/(x1-x0),(z.mf?466:440)/(y1-y0)));
       ziel={z:zm,cx:Math.max(620/zm,Math.min(1240-620/zm,(x0+x1)/2)),cy:Math.max(235/zm,Math.min(470-235/zm,(y0+y1)/2))};
     }
     const dt=now-mdiCam.t;
     if(mdiCam.t<0||dt<0||dt>2){ mdiCam={t:now,z:ziel.z,cx:ziel.cx,cy:ziel.cy}; return mdiCam; }
-    const q=1-Math.exp(-Math.min(0.3,dt)*(vm?7:2));
+    const q=1-Math.exp(-Math.min(0.3,dt)*(vm||schnell?7:2));
     mdiCam={t:now,z:mdiCam.z+(ziel.z-mdiCam.z)*q,cx:mdiCam.cx+(ziel.cx-mdiCam.cx)*q,cy:mdiCam.cy+(ziel.cy-mdiCam.cy)*q};
     return mdiCam;
   }
@@ -491,24 +596,55 @@
     return belegt;
   }
 
+  // ---- Fallen und Beute (82-08) ------------------------------------------------------------------------------------------
+  // Vorhandene Bilder: Platten und Stachelfeld aus dem TDM (tdm/hindernis), Truhe aus dem Requisitenbestand.
+  const MDI_FALLE_PFAD="../sprites/arena/tdm/hindernis/";
+  let mdiFalleBilder=null;
+  function mdiFalleBild(n){
+    if(!mdiFalleBilder)mdiFalleBilder={platten:engineBild(MDI_FALLE_PFAD+"platten.png"),stachel:engineBild(MDI_FALLE_PFAD+"stachelfeld.png")};
+    const im=mdiFalleBilder[n]; return im&&im.complete&&im.naturalWidth>0?im:null;
+  }
+  function mdiFallen(g,z,now){
+    g.save(); g.imageSmoothingEnabled=false;
+    MDF.fallen.forEach((f,i)=>{
+      const p=mdiPunkt(f), auf=z.effekte.find(e=>e.art==="stachel"&&e.falle===i&&now>=e.t&&now<e.t+1.7), al=auf?now-auf.t:0;
+      // Roter Rand: hier steht man gefaehrlich.
+      g.strokeStyle=auf?"rgba(255,80,60,.95)":"rgba(255,110,70,.55)"; g.lineWidth=auf?4:2.5; g.beginPath(); g.ellipse(p.x,p.y,62,31,0,0,6.2832); g.stroke();
+      const pl=mdiFalleBild("platten"); if(pl)g.drawImage(pl,Math.round(p.x-80*0.85),Math.round(p.y-57*0.85),pl.naturalWidth*0.85,pl.naturalHeight*0.85);
+      const st=mdiFalleBild("stachel");
+      if(st&&auf){ const u=al<0.15?al/0.15:al<1.2?1:Math.max(0,1-(al-1.2)/0.5); g.save(); g.translate(p.x,p.y+8); g.scale(1,u); g.drawImage(st,-80*0.85,-84*0.85,st.naturalWidth*0.85,st.naturalHeight*0.85); g.restore(); }
+    });
+    g.restore();
+  }
+  // Die vordere Haelfte des Stachelfelds liegt UEBER der Figur: sie steckt drin, statt darauf zu stehen.
+  function mdiStachelVorn(g,z,now){
+    const st=mdiFalleBild("stachel"); if(!st)return;
+    for(const e of z.effekte){
+      if(e.art!=="stachel"||now<e.t||now>=e.t+1.7)continue;
+      const p=mdiPunkt(MDF.fallen[e.falle]), al=now-e.t, u=al<0.15?al/0.15:al<1.2?1:Math.max(0,1-(al-1.2)/0.5);
+      g.save(); g.imageSmoothingEnabled=false; g.beginPath(); g.rect(p.x-90,p.y-4,180,70); g.clip(); g.translate(p.x,p.y+8); g.scale(1,u); g.drawImage(st,-80*0.85,-84*0.85,st.naturalWidth*0.85,st.naturalHeight*0.85); g.restore();
+    }
+  }
+
   // ---- Das Bild --------------------------------------------------------------------------------------------------------
   // H (aus 80-01): farben, grundOrt, stageMitte, eignungsZeile, kopf, faktor, blut
   function mdiZeichnen(g,z,now,H){
     mdiBilderStart();
     const farben=H.farben;
-    z.effekte=z.effekte.filter(e=>now<e.t+(e.art==="verletzt"?3.2:e.art==="ruf"?2.2:e.lang?2.6:e.art==="banner"?1.6:0.9));
+    z.effekte=z.effekte.filter(e=>now<e.t+(e.art==="verletzt"?3.2:e.art==="fokus"?e.dauer+2.5:e.art==="stachel"?1.8:e.art==="ruf"?2.2:e.lang?2.6:e.art==="banner"?1.6:0.9));
     mdiVmSzene=z.effekte.find(e=>e.art==="verletzt"&&now>=e.t-0.2)||null;
     let liste=[], je=new Map();
     if(z.kaempfer){
       for(const k of z.kaempfer)k.hp+=(k.hpZiel-k.hp)*0.18;
       ({liste,je}=mdiPlaetze(z,now,H));
     }
-    const cam=mdiKamera(liste,je,now), zoom=cam.z;
+    const cam=mdiKamera(liste,je,now,z), zoom=cam.z;
     const S=(x,y)=>[(x-cam.cx)*zoom+620,(y-cam.cy)*zoom+235];
     g.save();
     g.clearRect(0,0,1240,470);
     g.translate(620,235); g.scale(zoom,zoom); g.translate(-cam.cx,-cam.cy);
-    mdiBoden(g,H.faktor,farben);
+    mdiBoden(g,H.faktor,farben,z.mf);
+    if(z.mf)mdiFallen(g,z,now);
     for(const d of MDI_DINGE)mdiDing(g,d);
     // Engere Grube: der Ring zieht sich mit jeder Stufe zu (aussen rot)
     if(z.ringStufe>0){
@@ -534,6 +670,7 @@
     // Wer gerade verletzt am Boden liegt, wird zuletzt gezeichnet: nichts verdeckt ihn.
     const liegtJetzt=(e)=>!e.unten&&e.k.vmAb!=null&&vmPoseAlter(now-e.k.vmAb)?1:0;
     for(const e of liste.slice().sort((a,b)=>liegtJetzt(a)-liegtJetzt(b)||(a.unten?0:1)-(b.unten?0:1)||a.y-b.y))mdiFigur(g,e,je,now,farben[e.k.side]);
+    if(z.mf){ mdiStachelVorn(g,z,now); mdiBeute(g,z,je,now); }
     // Neu in der Grube: Licht beim Betreten (jede Runde kommen vier neue Kaempfer)
     if(z.rundeAb!=null&&now-z.rundeAb<0.9)for(const e of liste)bfiFx("respawn",e.x,e.y,1.05,0,Math.min(1,(0.9-(now-z.rundeAb))*3),g);
     H.blut.oben(g,now);
@@ -544,11 +681,15 @@
     g.restore();
     mdiTeamKarten(g,z,H);
     const belegt=z.kaempfer?mdiNamen(g,liste,z,now,S,zoom,H):[];
+    // Die getragene Kiste bleibt frei: kein Text darueber.
+    if(z.mf&&z.beute&&z.beute.greift&&now>=z.beute.greift.t){ const W=je.get(z.beute.greift.wer); if(W){ const q=S(W.x,W.y-HOEHEN_BEZUG*MDI_FIG-6); belegt.push({x0:q[0]-30*zoom,x1:q[0]+30*zoom,y0:q[1]-40*zoom,y1:q[1]+8*zoom}); } }
     mdiSchrift(g,je,z,now,S,belegt);
     H.kopf(true);                                    // nur Rundentitel: die Punkte stehen im gemeinsamen HUD (Streifen "Vierergruppe", Teamkarten)
     // Banner (Buendnis, Rundensieg): unter der oberen Teamkarte, nie ueber der Grubenmitte
+    // Mit Fallen kommen zwei Ansagen dicht hintereinander: nur die juengste steht, sonst liegen sie aufeinander.
+    const juengste=z.mf?z.effekte.filter(e=>e.art==="banner"&&now>=e.t).pop():null;
     for(const e of z.effekte){
-      if(e.art!=="banner"||now<e.t)continue;
+      if(e.art!=="banner"||now<e.t||(juengste&&e!==juengste))continue;
       const a=now-e.t;
       g.save(); g.globalAlpha=Math.max(0,Math.min(1,a/0.15)*(1-Math.max(0,a-(e.lang?2.2:1.2))/0.4));
       g.textAlign="center"; g.textBaseline="middle"; g.font="700 19px 'Barlow Condensed',sans-serif";

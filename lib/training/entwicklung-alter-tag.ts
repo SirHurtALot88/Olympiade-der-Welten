@@ -5,10 +5,13 @@
  * bzw. nichts, und alles rechnet wie "neu5". Alle Zahlen einer Saison haengen am Stand ZU SAISONBEGINN (`seasonTrainingAccumulator.startAttribute`), nicht am
  * laufenden Stand: der Saison-Betrag ist fuer jeden Spieltag derselbe, gebucht, Vorschau und Prognose rechnen damit dasselbe.
  */
+import { ABSCHIED_TEIL, KARRIERE_ALTER_VERDECKT } from "@/lib/alter/abschiedssaison-kern";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import { entwicklungAlterNeu6Fuer, entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
+import { freundschaftsEinsatz } from "@/lib/klub/klub-spiel";
 import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
 import { wachstumsBremseAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { WACHSTUMS_QUELLEN } from "@/lib/training/wachstums-kurve";
@@ -77,10 +80,12 @@ export function alterSaisonFuer(gameState: GameState, player: Player): AlterSais
   const potenzial = typeof record?.hiddenPotentialScore === "number" ? record.hiddenPotentialScore : gesamtwert;
   const stufe = entwicklungAlterStufeFuer(gameState) ?? "neu6";
   const entfaltung = faktor * entfaltungSaisonNetto({ alter, entwicklung: lb.entwicklung, verlauf: lb.verlauf, luecke: Math.max(0, potenzial - gesamtwert), potenzial, stufe });
+  // ABSCHIEDSSAISON: der Abbau haengt nicht mehr am verdeckten Karriereende-Alter (der Browser kennt es nicht, und ein Ende des Abbaus verriete es).
+  const karriereEnde = menschenTeilAktiv(gameState, ABSCHIED_TEIL) ? KARRIERE_ALTER_VERDECKT : lb.karriereEnde;
   const abbau = faktor * altersAbbauSaisonNetto({
     alter,
     abbauStart: lb.abbauStart,
-    karriereEnde: lb.karriereEnde,
+    karriereEnde,
     tempo: lb.abbauTempo,
     gesamtwert,
     streuung: altersAbbauStreuung(altersZufall(player.id, gameState.season.id, "abbau")),
@@ -91,7 +96,7 @@ export function alterSaisonFuer(gameState: GameState, player: Player): AlterSais
     entfaltung,
     abbau,
     deckel: DECKEL_NACH_ALTER(alter, stufe) * faktor,
-    imAbbau: alter >= lb.abbauStart && alter <= lb.karriereEnde,
+    imAbbau: alter >= lb.abbauStart && alter <= karriereEnde,
     start,
   };
   return ergebnis;
@@ -125,7 +130,8 @@ export function einsatzQuoteFuer(gameState: GameState, player: Player, spieltagI
     tage += 1;
     if (e.y && Object.keys(e.y).length > 0) einsaetze += 1;
   }
-  return einsatzQuote(einsaetze, tage);
+  // Das Freundschaftsspiel (Stempel `klubAbmachungen`) zählt für junge Spieler wie ein Einsatz, nie über die trainierten Tage hinaus.
+  return einsatzQuote(Math.min(tage, einsaetze + freundschaftsEinsatz(gameState, player.id)), tage);
 }
 
 /**

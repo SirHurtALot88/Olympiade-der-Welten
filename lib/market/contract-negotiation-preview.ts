@@ -46,6 +46,7 @@ import { restlaufzeitInSaisons, vertragLaeuftAus } from "@/lib/contracts/vertrag
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { laufzeitNachlassFaktor, waehleStaffelLaufzeit } from "@/lib/contracts/laufzeit-plan";
 import type { KiLaufzeitPlan } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { LOYAL_HARMONIE_ABZUG, loyalHarmonieGilt, TEAM_HARMONIE_ABZUG, teamHarmonieGilt } from "@/lib/contracts/loyal-harmonie-abzug";
 import { GEHALTS_NACHLASS, gehaltsNachlassTitel, type GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
 import { gehaltsNachlassVon, type GehaltsNachlassKontext } from "@/lib/contracts/gehalts-nachlass-spielstand";
 
@@ -140,6 +141,11 @@ type NegotiationPreviewInput = {
   lastCounterSalary?: number | null;
   /** Das Angebot, auf das dieses Gegenangebot folgte — Bezugspunkt für „du bist entgegengekommen". */
   lastNegotiatedSalary?: number | null;
+  /**
+   * GENANNTE FORDERUNG (27.12., `ContractNegotiationDraft.genannteZusage`): das Gehalt (mit Extra-Handgeld gerechnet), zu dem er für
+   * genau diese Laufzeit und Form schon Ja gesagt hat. Der Aufrufer prüft die Konditionen. Ein Angebot ab dieser Zahl ist eine Zusage.
+   */
+  genannteForderungGehalt?: number | null;
   seasonIdBase?: string | null;
   seasonLabelBase: string;
 };
@@ -1360,15 +1366,15 @@ function deriveTraitCultureSignals(player: Player, identity: TeamIdentity | null
     });
   }
 
-  if (hasTrait(player, "loyal") && harmony >= 7) {
-    salaryMultiplier -= 0.05;
+  if (hasTrait(player, "loyal") && loyalHarmonieGilt(identity)) {
+    salaryMultiplier -= LOYAL_HARMONIE_ABZUG;
     score += 7;
     reasons.push("Loyalität und stabile Kultur senken die Forderung.");
     pushDemandBreakdown(demandEntries, {
       key: "loyal_harmony_discount",
       label: "Loyal + Harmony",
       category: "culture",
-      multiplier: 0.95,
+      multiplier: 1 - LOYAL_HARMONIE_ABZUG,
       reason: "Loyaler Spieler akzeptiert stabile Teamharmonie günstiger.",
     });
   }
@@ -1845,12 +1851,12 @@ function deriveTeamDemandSignals(input: NegotiationPreviewInput, player: Player,
   const boardConfidence = identity?.boardConfidence ?? 5;
   const finances = identity?.finances ?? 5;
 
-  if (harmony >= 8 && cooperation >= 7) {
+  if (teamHarmonieGilt(identity)) {
     pushDemandBreakdown(entries, {
       key: "team_harmony_discount",
       label: "Harmony",
       category: "team",
-      multiplier: 0.97,
+      multiplier: 1 - TEAM_HARMONIE_ABZUG,
       reason: "Gute Harmony/Cooperation senkt Wechselrisiko.",
     });
   } else if (harmony <= 3 || cooperation <= 3) {
@@ -2115,7 +2121,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       label: "Gehaltskurve",
       category: "base",
       multiplier: gehaltskurveFaktor,
-      reason: gehaltskurveFaktor > 1 ? "Je besser der Spieler im Vergleich zur Liga, desto mehr verlangt der Spieler." : "Weniger gefragte Spieler verlangen etwas weniger.",
+      reason: gehaltskurveFaktor > 1 ? "Marktstellung und persönliche Lage heben die Forderung." : "Marktstellung und persönliche Lage senken die Forderung.",
     });
     pushDemandBreakdown(demandBreakdown, {
       key: "negative_fit_pressure",
@@ -2175,6 +2181,21 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
         reason: laufzeitForderungSatz(laufzeitBewertung),
       });
       demandMultiplier = demandMultiplier * (1 + laufzeitBewertung.aufschlagPct);
+      expectedSalary = roundMoney(baseExpectedSalary * demandMultiplier, 2);
+    }
+    // ALTER UND LAUFZEIT (Stempel `alterLaufzeitRegel`): der Schnitt der Vertragsjahre statt des Werts von heute.
+    if (laufzeitBewertung && laufzeitBewertung.alterFaktor !== 1 && expectedSalary != null) {
+      pushDemandBreakdown(demandBreakdown, {
+        key: "alter_laufzeit",
+        label: "Schnitt der Vertragsjahre",
+        category: "contract",
+        multiplier: laufzeitBewertung.alterFaktor,
+        reason:
+          laufzeitBewertung.alterFaktor < 1
+            ? "Beide rechnen damit, dass er in diesen Jahren nachlässt."
+            : "Beide rechnen damit, dass er in diesen Jahren noch zulegt.",
+      });
+      demandMultiplier = demandMultiplier * laufzeitBewertung.alterFaktor;
       expectedSalary = roundMoney(baseExpectedSalary * demandMultiplier, 2);
     }
     // FORDERUNGS-AUFSCHLAEGE (V4/L2): Ego, Potenzial, Interessenten (zusammen hoechstens +40 % ohne Gegenangebot) und bei Verlaengerung
@@ -2243,7 +2264,9 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     nachlass && nachlass.stufe !== "nichts"
       ? { titel: gehaltsNachlassTitel(nachlass, Boolean(input.gehaltsNachlass?.verlaengerung)), gruende: nachlass.gruende.map((g) => g.text), stufe: nachlass.stufe }
       : null;
-  if (nachlass && nachlass.anteil > 0 && input.gehaltsNachlass?.alsForderung && expectedSalary != null) {
+  // Ein Star bindet sich ueber 2 Saisons nur zum vollen Preis, beim KI-Klub wie beim Menschen ("STAR GIBT NACH" unten).
+  const starLang = laufzeitBewertung?.star === true && contractLength > 2;
+  if (nachlass && nachlass.anteil > 0 && input.gehaltsNachlass?.alsForderung && expectedSalary != null && !starLang) {
     pushDemandBreakdown(demandBreakdown, {
       key: "gehalts_nachlass",
       label: gehaltsNachlassTitel(nachlass, input.gehaltsNachlass.verlaengerung),
@@ -2731,7 +2754,8 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
         };
       }
       reasons.push(`Beim Gehalt ist man sich einig — ${pr.er} verhandelt jetzt über Laufzeit/Form statt über Geld.`);
-    } else if (r >= pride) {
+    } else if (r >= pride && O - D * Math.min(rFull, pride) >= 0.02) {
+      // Die Zahl, die er selbst nennt, ist auf Cent gerundet und kann die Kappe um einen Bruchteil uebersteigen: die gilt (unten), keine Absage.
       // Ueber Anspruch + Stolz-Kappe, aber unter der Geld-Schwelle: mehr Geld zu fordern waere
       // fuer ihn selbst unglaubwuerdig (er nennt nie mehr als D*P). Er sagt ehrlich ab, statt
       // eine Zahl zu nennen, die er selbst nicht vertreten kann.
@@ -2829,6 +2853,26 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       }
     }
 
+    // STAR GIBT NACH (Stempel `alterLaufzeitRegel`): unter seiner vollen Forderung bindet er sich nur 1 bis 2 Saisons. Fuer laenger will er in Summe den vollen Preis.
+    if (laufzeitBewertung?.star && contractLength > 2 && offeredSalary * hgFaktor < D - 0.02 && (verdict === "accept" || verdict === "counter_conditions" || verdict === "counter_money")) {
+      verdict = "counter_money";
+      counterSalary = roundMoney(D / hgFaktor, 2);
+      counterConditions = null;
+      concededFromLastCounter = false;
+      warnings.push("star_nachlass_nur_kurz");
+      reasons.push(`Billiger unterschreibt ${pr.er} nur 1 bis 2 Saisons. Für ${contractLength} Saisons will ${pr.er} im Schnitt ${counterSalary}, gern mit steigendem Gehalt.`);
+    }
+
+    // GENANNTE FORDERUNG (27.12.): wozu er schon Ja gesagt hat, gilt. Nur Rückzieher, zu kurze Laufzeit und Schmerzgrenze gehen vor.
+    const genannt = input.genannteForderungGehalt ?? null;
+    if (genannt != null && O >= genannt - 0.005 && verdict !== "accept" && !input.affrontRetreat && !laufzeitBewertung?.abgelehnt && !(boden && offeredSalary < boden.gehalt - 0.005)) {
+      verdict = "accept";
+      counterSalary = null;
+      counterConditions = null;
+      concededFromLastCounter = false;
+      reasons.push(`Das ist, was ${pr.er} selbst verlangt hat. ${pr.Er} sagt zu.`);
+    }
+
     const normalized = calculateNegotiationChances({
       offerRatio: r,
       rReject,
@@ -2914,7 +2958,19 @@ export function buildContractNegotiationDraft(input: {
   preview: ContractNegotiationPreview;
   /** Trotz-Aufschlag des VORHERIGEN Drafts — der neue Wert waechst nur monoton daraus. */
   priorDefianceSurchargePct?: number;
+  /** GENANNTE FORDERUNG aus dem vorherigen Draft; der Aufrufer reicht sie nur weiter, wenn Rolle und Klauseln gleich geblieben sind. */
+  priorGenannteZusage?: ContractNegotiationDraft["genannteZusage"];
+  /** Extra-Handgeld dieser Runde als Gehaltsplus (`handgeldBonus`): seine Zahl galt mit diesem Handgeld. */
+  handgeldBonus?: number | null;
 }): ContractNegotiationDraft {
+  const { preview } = input;
+  const mitHandgeld = (gehalt: number) => roundMoney(gehalt * (1 + (input.handgeldBonus ?? 0)), 2);
+  let genannteZusage = preview.status === "rejected_bad_experience" ? null : input.priorGenannteZusage ?? null;
+  if (preview.status === "countered" && preview.verdict === "counter_money" && preview.counterSalary != null) {
+    genannteZusage = { gehalt: mitHandgeld(preview.counterSalary), contractLength: preview.contractLength, contractShape: preview.contractShape };
+  } else if (preview.status === "countered" && preview.verdict === "counter_conditions" && preview.counterConditions && preview.offeredSalary != null) {
+    genannteZusage = { gehalt: mitHandgeld(preview.offeredSalary), ...preview.counterConditions };
+  }
   return {
     draftId: `contract-draft:${input.seasonId}:${input.teamId}:${input.playerId}`,
     saveId: input.saveId,
@@ -2958,6 +3014,7 @@ export function buildContractNegotiationDraft(input: {
       input.preview.status === "rejected_bad_experience"
         ? 0
         : Math.max(input.priorDefianceSurchargePct ?? 0, input.preview.pendingDefianceSurchargePct ?? 0),
+    genannteZusage,
     updatedAt: new Date().toISOString(),
   };
 }

@@ -45,6 +45,8 @@ export type LaufzeitPlanSpieler = {
   klaresPotenzial?: boolean;
   /** Entwicklungserwartung (Vertragswert), `null` wenn unbekannt. */
   erwartung?: "besser" | "gleich" | "schlechter" | null;
+  /** Stempel `alterLaufzeitRegel`: nach dem ueblichen Altersverlauf in zwei Saisons deutlich schwaecher. */
+  laesstNach?: boolean;
 };
 
 export function laufzeitBand(spieler: LaufzeitPlanSpieler): LaufzeitBand {
@@ -52,6 +54,7 @@ export function laufzeitBand(spieler: LaufzeitPlanSpieler): LaufzeitBand {
   const traeger = spieler.rang <= LAUFZEIT_PLAN.TRAEGER_RANG;
   if (alter >= LAUFZEIT_PLAN.SEHR_ALT_ALTER) return { rolle: "alt", min: 1, ziel: 1, max: 1 };
   if (alter >= LAUFZEIT_PLAN.ALT_ALTER) return { rolle: "alt", min: traeger ? 2 : 1, ziel: 2, max: 2 };
+  if (spieler.laesstNach) return { rolle: "alt", min: 1, ziel: traeger ? 2 : 1, max: 2 };
   if (traeger) return { rolle: "traeger", min: 4, ziel: 4, max: 5 };
   const stamm = spieler.rang <= LAUFZEIT_PLAN.STAMM_RANG;
   if (spieler.erwartung === "schlechter" && !stamm) return { rolle: "unsicher", min: 1, ziel: 2, max: 2 };

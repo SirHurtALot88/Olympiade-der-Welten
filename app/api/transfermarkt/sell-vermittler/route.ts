@@ -3,9 +3,11 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { vermittlerAngeboteFuerBrowser } from "@/lib/market/angebote-sicht";
 import { fuehreVermittlerAuftraegeAus, sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
 import { VERMITTLER_GEBUEHR } from "@/lib/market/verkaufs-chance";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
+import { vermittlerBieterAnsicht } from "@/lib/market/vermittler-ansicht";
 import { listenRahmen, verkaufsChancen } from "@/lib/schatten/auslands-angebote";
 import { legeVermittlerAngebote, vermittlerAngebotStand, verkauftNurNachZusage } from "@/lib/market/vermittler-angebot";
 import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer, vermittlerAuftraegeFuer, VERMITTLER_MAX_JE_TEAM } from "@/lib/market/spielervermittler";
@@ -26,6 +28,8 @@ type Body = {
   teamId?: string;
   activePlayerId?: string;
   aktion?: "lesen" | "buchen";
+  /** VERMITTLER_BIETER: darunter verkauft er nicht. */
+  mindestPreis?: number | null;
   roomCode?: string | null;
   participantId?: string | null;
   seatToken?: string | null;
@@ -73,7 +77,7 @@ export async function POST(request: Request) {
         activePlayerId: z.activePlayerId,
         playerId: z.playerId,
         ...z.vermittler,
-        angebote: (z.vermittler?.angebote ?? []).map((a) => ({ ...a, teamName: a.ausland ? `${a.ausland} (Ausland)` : (stand.teams.find((t) => t.teamId === a.teamId)?.name ?? a.teamId) })),
+        angebote: vermittlerAngeboteFuerBrowser(z.vermittler?.angebote ?? []).map((a) => ({ ...a, teamName: a.ausland ? `${a.ausland} (Ausland)` : (stand.teams.find((t) => t.teamId === a.teamId)?.name ?? a.teamId) })),
         // VERMITTLER_ANGEBOT: wird gefragt, statt automatisch zu verkaufen; dazu das Angebot im Postfach bzw. die Zusage.
         mitZusage: verkauftNurNachZusage(stand),
         imPostfach: vermittlerAngebotStand(stand, z.teamId, z.playerId),
@@ -81,6 +85,8 @@ export async function POST(request: Request) {
       angebot: activePlayerId ? vermittlerAngebotFuer(stand, activePlayerId) : null,
       // VERKAUFSWEGE: beide Wege mit Chance bis zum naechsten Fenster und Betrag, aus derselben Kaeufersuche wie die Buchung.
       wege: activePlayerId ? verkaufsWegeAnzeige(stand, teamId, activePlayerId) : null,
+      // VERMITTLER_BIETER (27.12.): Mindestpreis, Chance und Bieter; `null` = alter Weg.
+      bieter: activePlayerId ? vermittlerBieterAnsicht(stand, teamId, activePlayerId) : null,
     });
 
     if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
@@ -106,7 +112,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: writeAuth.reason, warnings: writeAuth.warnings }, { status: writeAuth.status });
     }
 
-    const ergebnis = bucheVermittler(gameState, { teamId, activePlayerId, quelle: "mensch" });
+    const ergebnis = bucheVermittler(gameState, { teamId, activePlayerId, quelle: "mensch", mindestPreis: body.mindestPreis });
     if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...antwortLesen(gameState) }, { status: 409 });
     // Chris 19.12. 23:17: die Angebote kommen sofort, nicht erst im Fenster (danach bei jedem Spieltagsabschluss neu).
     const mitAngeboten = legeVermittlerAngebote(sucheVermittlerAngebote(ergebnis.gameState, saveId));

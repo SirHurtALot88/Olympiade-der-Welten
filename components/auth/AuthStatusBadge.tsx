@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 
 type SessionUser = { username: string; displayName: string; ownerId: string } | null;
 
@@ -12,7 +11,6 @@ type SessionUser = { username: string; displayName: string; ownerId: string } | 
  * die Komponente rendert nichts, also keinerlei Effekt auf die bestehende UI.
  */
 export function AuthStatusBadge({ authEnabled }: { authEnabled: boolean }) {
-  const router = useRouter();
   const [user, setUser] = useState<SessionUser>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -48,8 +46,8 @@ export function AuthStatusBadge({ authEnabled }: { authEnabled: boolean }) {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      router.push("/login");
-      router.refresh();
+      // Voll laden: offene Verbindungen der alten Sitzung enden mit.
+      window.location.assign("/login");
     }
   }
 

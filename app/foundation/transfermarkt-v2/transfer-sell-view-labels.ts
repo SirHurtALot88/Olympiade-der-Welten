@@ -11,6 +11,7 @@
  * Verkauf selbst.
  */
 
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { frischVerlaengertText, istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 
@@ -276,7 +277,7 @@ export function classifySellPricingNoteWeight(note: string): "good" | "info" {
 
 /** Matchday-IDs ("matchday-3") → kurzes Spieltext-Label ("MD 3"). */
 export function formatMatchdayShortLabel(matchdayId: string): string {
-  const numeric = matchdayId.match(/matchday-(\d+)/i)?.[1] ?? matchdayId.match(/md-?(\d+)/i)?.[1] ?? null;
+  const numeric = spieltagNummer(matchdayId);
   return numeric != null ? `MD ${numeric}` : humanizeToken(matchdayId);
 }
 

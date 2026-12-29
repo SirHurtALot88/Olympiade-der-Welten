@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSPr
 
 import { getClassColorToken } from "@/app/foundation/classVisuals";
 import { calculateDynamicClassScores } from "@/lib/training/class-progression-config";
+import { PERSOENLICHKEITS_WERT_NAME, type PersoenlichkeitsWert } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { klasseAusWerten } from "@/lib/werkstatt/klasse";
 import { fehlendeAngaben, neueFehler, pruefeWerte } from "@/lib/werkstatt/pruefung";
 import {
@@ -27,12 +28,13 @@ import {
 } from "@/lib/werkstatt/typen";
 
 import { BESTAND_FILTER_LEER, BestandListe, filtereBestand, type BestandFilter } from "./BestandListe";
+import { SchluesselDialog, TextEinfuegen } from "./DirektTeile";
 import { EigenesBild, NameFeld } from "./EigeneTeile";
 import { LueckenAnsicht } from "./LueckenAnsicht";
 import { PersoenlichkeitsNetz } from "./PersoenlichkeitsNetz";
 import "./werkstatt.css";
 
-type Daten = { darfAendern: boolean; listen: WerkstattListen; eintraege: WerkstattEintrag[]; abgelehnt: Array<{ id: string; fehler: string[] }> };
+type Daten = { darfAendern: boolean; listen: WerkstattListen; eintraege: WerkstattEintrag[]; abgelehnt: Array<{ id: string; fehler: string[] }>; offenImSpiel?: number };
 type Reiter = "text" | "kurz" | "prompt";
 /** Was an den Server geht. Den Namen ändern nur selbst angelegte Figuren. */
 type Paket = { werte?: WerkstattWerte; name?: string };
@@ -58,7 +60,14 @@ const statusText = (e: WerkstattEintrag): [string, string] =>
 /** Spieler, die schon im Spiel sind, haben Spielkennungen; Vorschläge und eigene Figuren nie. */
 const istSpielerId = (id: string) => /^player-\d+-/.test(id);
 const attributeGleich = (a: WerkstattWerte, b: WerkstattWerte) => (Object.keys(a.attributes) as WerkstattAttribut[]).every((k) => a.attributes[k] === b.attributes[k]);
+const istAchse = (feld: string): feld is PersoenlichkeitsWert => feld in PERSOENLICHKEITS_WERT_NAME;
 /** Die Klasse folgt den Werten; wer schon im Spiel ist, behält seine, bis ein Wert geändert wird. */
+/** Anführungszeichen in einem Zitat, das selbst in Anführungszeichen steht. */
+/** Tauscht eine gute oder schlechte Seite an ihrem Platz, ohne `hin` fällt sie weg. */
+const tausche = (liste: string[], weg: string, hin: string) =>
+  liste.includes(weg) ? liste.filter((x) => x !== hin).flatMap((x) => (x !== weg ? [x] : hin ? [hin] : [])) : liste;
+const istSeite = (feld: string): feld is "traitsPositive" | "traitsNegative" => feld === "traitsPositive" || feld === "traitsNegative";
+const innen = (t: string) => t.replaceAll("„", "‚").replaceAll("“", "‘");
 const klasseVon = (e: WerkstattEintrag, w: WerkstattWerte) => (e.bestand && attributeGleich(e.vorschlag, w) ? e.bestand.klasse : klasseAusWerten(w));
 
 const zahl = (x: number, nach = 1) => x.toLocaleString("de-DE", { minimumFractionDigits: nach, maximumFractionDigits: nach });
@@ -133,11 +142,14 @@ export function WerkstattSeite() {
   const [seite, setSeite] = useState<"pruefen" | "alle" | "fehlt">("pruefen");
   const [spielerListe, setSpielerListe] = useState<WerkstattListenSpieler[] | null>(null);
   const [filter, setFilter] = useState<BestandFilter>(BESTAND_FILTER_LEER);
+  const [originale, setOriginale] = useState(true);
+  const [bestandReiter, setBestandReiter] = useState<"kurz" | "text">("kurz");
   const [bestandId, setBestandId] = useState<string | null>(null);
   const [bestand, setBestand] = useState<Record<string, WerkstattEintrag>>({});
   const [zeig, setZeig] = useState<{ feld: string; wert?: string } | null>(null);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [kopiert, setKopiert] = useState(false);
+  const [dialog, setDialog] = useState<"text" | "schluessel" | null>(null);
   const laufRef = useRef<HTMLDivElement | null>(null);
   const offen = useRef(new Map<string, { paket: Paket; timer: ReturnType<typeof setTimeout> }>());
   const rechenNr = useRef(0);
@@ -163,16 +175,17 @@ export function WerkstattSeite() {
     void (async () => {
       try {
         const res = await fetch("/api/werkstatt/bestand", { cache: "no-store" });
-        const json = (await res.json()) as { ok: boolean; spieler?: WerkstattListenSpieler[] };
+        const json = (await res.json()) as { ok: boolean; spieler?: WerkstattListenSpieler[]; originale?: boolean };
         if (!res.ok || !json.spieler) throw new Error();
+        setOriginale(json.originale ?? true);
         setSpielerListe(json.spieler);
-        setBestandId((alt) => alt ?? filtereBestand(json.spieler!, BESTAND_FILTER_LEER)[0]?.id ?? null);
+        setBestandId((alt) => alt || (filtereBestand(json.spieler!, filter)[0]?.id ?? null));
       } catch {
         setMeldung("Die Spielerliste konnte nicht geladen werden.");
         setSpielerListe([]);
       }
     })();
-  }, [seite, spielerListe]);
+  }, [seite, spielerListe, filter]);
   useEffect(() => {
     if (!bestandId || bestand[bestandId]) return;
     void (async () => {
@@ -218,7 +231,7 @@ export function WerkstattSeite() {
       setBestand((b) => ({ ...b, [eintrag.id]: eintrag }));
       const w = eintrag.werte;
       const stand: WerkstattListenSpieler["stand"] = eintrag.freigabe && !eintrag.freigabe.veraltet ? "freigeschaltet" : eintrag.freigabe || eintrag.geaendert ? "geaendert" : "";
-      setSpielerListe((l) => l?.map((s) => (s.id === eintrag.id ? { ...s, rasse: w.race, groesse: w.height, klasse: klasseVon(eintrag, w), stand } : s)) ?? l);
+      setSpielerListe((l) => l?.map((s) => (s.id === eintrag.id ? { ...s, rasse: w.race, groesse: w.height, klasse: klasseVon(eintrag, w), stand, pruefen: eintrag.pruefen?.length ?? 0 } : s)) ?? l);
       return;
     }
     setDaten((d) => (d ? { ...d, eintraege: d.eintraege.map((e) => (e.id === eintrag.id ? eintrag : e)) } : d));
@@ -334,29 +347,77 @@ export function WerkstattSeite() {
     }
   };
 
-  const bestandAktion = async (a: "freischalten" | "original") => {
-    if (!akt || !werte) return;
+  const originaleHochladen = async (datei: File) => {
+    try {
+      const res = await fetch("/api/werkstatt/originale", { method: "POST", headers: { "content-type": "application/json" }, body: await datei.text() });
+      const json = (await res.json().catch(() => ({}))) as { anzahl?: number; fehler?: string[]; message?: string };
+      if (!res.ok || json.anzahl === undefined) return json.fehler?.join(", ") ?? json.message ?? "Nicht gespeichert";
+      setOriginale(true);
+      // Die schon geholten Spieler kennen ihren Text noch nicht.
+      setBestand({});
+      return `${json.anzahl} Texte gespeichert`;
+    } catch {
+      return "Nicht gespeichert";
+    }
+  };
+
+  const bestandAktion = async (a: "freischalten" | "original" | "passt", neu = werte) => {
+    if (!akt || !neu) return;
     const id = akt.id;
+    // Beim Durcharbeiten der offenen Spieler geht es nach der Entscheidung gleich mit dem nächsten weiter.
+    const reihe = filter.nurPruefen && akt.pruefen?.length ? filtereBestand(spielerListe ?? [], filter) : [];
+    const stelle = reihe.findIndex((s) => s.id === id);
+    const danach = a === "original" || stelle < 0 ? undefined : (reihe[stelle + 1] ?? reihe[stelle - 1])?.id;
     verwerfeGeplantes(id);
     setLoeschFrage(null);
     try {
-      const eintrag = await senden(id, a, a === "freischalten" ? { werte } : {});
+      const eintrag = await senden(id, a, a === "original" ? {} : { werte: neu });
       setLokal((l) => {
         const rest = { ...l };
         delete rest[id];
         return rest;
       });
+      if (danach) setBestandId(danach);
+      if (a === "passt") return setMeldung(eintrag.geaendert ? `${akt.name} ist ab dem nächsten neuen Spiel so dabei.` : `${akt.name} ist abgesegnet.`);
       setMeldung(a === "original" || !eintrag.freigabe ? `${akt.name} ist wieder im Original.` : `${akt.name} ist ab dem nächsten neuen Spiel so dabei.`);
     } catch (grund) {
       setMeldung(grund instanceof Error ? grund.message : "Nicht gespeichert");
     }
   };
 
+  /** Chris' Entscheidung über die offenen Punkte. Was er am Regler schon selbst verstellt hat, bleibt bei „Passt“ stehen. */
+  const entscheide = (wahl: "passt" | "aendern" | "bisher") => {
+    if (!akt?.pruefen || !werte) return;
+    const neu = { ...werte, attributes: { ...werte.attributes }, persoenlichkeit: { ...werte.persoenlichkeit } };
+    for (const v of akt.pruefen) {
+      const ziel = wahl === "bisher" ? v.heute : v.vorschlag;
+      if (istAchse(v.feld)) {
+        // Ohne Festlegung rechnet das Spiel die Achse wieder wie vorher.
+        if (wahl === "bisher") delete neu.persoenlichkeit[v.feld];
+      } else if (istSeite(v.feld)) {
+        neu[v.feld] = wahl === "bisher" ? [...akt.vorschlag[v.feld]] : tausche(neu[v.feld], String(v.heute), String(v.vorschlag));
+      } else if (v.feld === "gender") {
+        if (wahl === "bisher" || neu.gender === v.heute) neu.gender = String(ziel);
+      } else if (wahl === "bisher" || neu.attributes[v.feld] === v.heute) neu.attributes[v.feld] = Number(ziel);
+    }
+    if (wahl !== "aendern") return void bestandAktion("passt", neu);
+    aendern(neu);
+    setMeldung("Stell die Werte ein, wie du sie willst, und klick dann auf „Freischalten“.");
+  };
+
   const waehle = (id: string) => {
-    setBestandId(id);
+    setBestandId(id || null);
     setZeig(null);
     setMeldung(null);
     setLoeschFrage(null);
+  };
+
+  /** „Spieler zur Prüfung“ ist dieselbe Liste wie „Alle Spieler“, nur auf die offenen gefiltert. */
+  const oeffneBestand = (nurPruefen: boolean) => {
+    const neu = { ...BESTAND_FILTER_LEER, nurPruefen };
+    if (seite !== "alle" || filter.nurPruefen !== nurPruefen) setFilter(neu);
+    setSeite("alle");
+    waehle((nurPruefen && spielerListe ? filtereBestand(spielerListe, neu)[0]?.id : null) ?? bestandId ?? "");
   };
 
   const naechster = (vonId: string) => {
@@ -396,7 +457,8 @@ export function WerkstattSeite() {
 
   const beleg: WerkstattBeleg | null = useMemo(() => {
     if (!akt || !zeig) return null;
-    const belege: WerkstattBeleg[] = [...akt.belege, ...akt.persoenlichkeitGrund];
+    const vorschlaege = (akt.pruefen ?? []).map((v) => ({ feld: v.feld, wert: v.vorschlag, zitat: v.zitat, grund: v.grund }));
+    const belege: WerkstattBeleg[] = [...akt.belege, ...akt.persoenlichkeitGrund, ...vorschlaege];
     return belege.find((b) => b.feld === zeig.feld && (zeig.wert === undefined || String(b.wert) === zeig.wert)) ?? null;
   }, [akt, zeig]);
 
@@ -404,7 +466,7 @@ export function WerkstattSeite() {
     const kasten = laufRef.current;
     const marke = kasten?.querySelector("mark");
     if (kasten && marke) kasten.scrollTop += marke.getBoundingClientRect().top - kasten.getBoundingClientRect().top - 80;
-  }, [beleg, reiter]);
+  }, [beleg, reiter, bestandReiter]);
 
   if (fehler) return <main className="oly-werkstatt ww-leer">Die Werkstatt konnte nicht geladen werden ({fehler}). <a href="/foundation">Zurück zum Spiel</a></main>;
   if (!daten) return <main className="oly-werkstatt ww-leer">Werkstatt wird geladen …</main>;
@@ -412,6 +474,7 @@ export function WerkstattSeite() {
   const unser = (a: WerkstattAttribut) => akt?.vorschlagWerte[a] ?? akt?.vorschlag.attributes[a] ?? 0;
   const vonChris = (a: WerkstattAttribut) => akt?.belege.some((b) => b.feld === a && b.vonChris);
   const geschaetzt = (a: WerkstattAttribut) => akt?.belege.find((b) => b.feld === a && b.annahme);
+  const offenImSpiel = spielerListe ? spielerListe.filter((s) => s.pruefen).length : (daten.offenImSpiel ?? 0);
   const offeneZahl = daten.eintraege.filter((e) => e.status === "zur_pruefung").length;
   const L = daten.listen;
   const imSpiel = akt?.bestand ?? null;
@@ -436,6 +499,8 @@ export function WerkstattSeite() {
   const nameGeprueft = akt?.eigen ? eigenerName.replace(/\s+/g, " ").trim() === akt.name : true;
   const nameVergeben = Boolean(akt?.eigen && nameGeprueft && akt.eigen.namen.vergeben.length);
   const rechnung = akt ? rechnungen[akt.id] : undefined;
+  // Eigene Figur ohne Ausgangstext hat keinen Text-Reiter; ohne Bild steht der Prompt vorn.
+  const sicht: Reiter = akt?.eigen && !akt.originalText && reiter === "text" ? (akt.bildUrl ? "kurz" : "prompt") : reiter;
   const zeigeGeaendert = akt && werte && !eigen ? JSON.stringify(werte) !== JSON.stringify(akt.vorschlag) : false;
   const neuKnopf = darf ? (
     <button type="button" className="ww-neu" onClick={() => void neueFigur()}>+ Neue Figur</button>
@@ -445,8 +510,9 @@ export function WerkstattSeite() {
     <main className="oly-werkstatt">
       <header className="ww-kopfzeile">
         <h1>Spieler-Werkstatt</h1>
-        <button type="button" className={`ww-tab${seite === "pruefen" ? "" : " ww-tab-aus"}`} aria-pressed={seite === "pruefen"} onClick={() => setSeite("pruefen")}>Zur Prüfung {offeneZahl}</button>
-        <button type="button" className={`ww-tab${seite === "alle" ? "" : " ww-tab-aus"}`} aria-pressed={seite === "alle"} onClick={() => { setSeite("alle"); setZeig(null); setMeldung(null); setLoeschFrage(null); }}>Alle Spieler</button>
+        <button type="button" className={`ww-tab${seite === "pruefen" ? "" : " ww-tab-aus"}`} aria-pressed={seite === "pruefen"} onClick={() => setSeite("pruefen")}>Neue Figuren {offeneZahl}</button>
+        <button type="button" className={`ww-tab${seite === "alle" && filter.nurPruefen ? "" : " ww-tab-aus"}`} aria-pressed={seite === "alle" && filter.nurPruefen} onClick={() => oeffneBestand(true)}>Spieler zur Prüfung {offenImSpiel}</button>
+        <button type="button" className={`ww-tab${seite === "alle" && !filter.nurPruefen ? "" : " ww-tab-aus"}`} aria-pressed={seite === "alle" && !filter.nurPruefen} onClick={() => oeffneBestand(false)}>Alle Spieler</button>
         <button type="button" className={`ww-tab${seite === "fehlt" ? "" : " ww-tab-aus"}`} aria-pressed={seite === "fehlt"} onClick={() => setSeite("fehlt")}>Was fehlt uns?</button>
         <a className="ww-zurueck" href="/foundation">Zurück zum Spiel</a>
         <p>{!darf ? "Ins Spiel kommt eine Figur erst mit dem Freischalten. Ändern und freischalten kann nur Chris." : seite === "alle" ? "Änderungen an Spielern gelten erst mit „Freischalten“, und nur in neuen Spielen." : "Ins Spiel kommt eine Figur erst mit „Freischalten“, und nur in neue Spiele."}</p>
@@ -455,15 +521,21 @@ export function WerkstattSeite() {
       {seite === "fehlt" ? (
         <LueckenAnsicht onFigur={(id) => { setAktId(id); setSeite("pruefen"); }} />
       ) : seite === "pruefen" && (!akt || !werte) ? (
-        <div className="ww-leer">Noch keine neuen Figuren. {neuKnopf}</div>
+        <div className="ww-leer">Noch keine neuen Figuren. {neuKnopf} {darf ? <button type="button" onClick={() => setDialog("text")}>Aus Text einfügen</button> : null}</div>
       ) : (
         <div className="ww-pruef">
           {seite === "alle" ? (
-            <BestandListe spieler={spielerListe} rassen={L.rassen} filter={filter} aktId={bestandId} onFilter={setFilter} onWahl={waehle} />
+            <BestandListe spieler={spielerListe} rassen={L.rassen} filter={filter} aktId={bestandId} onFilter={setFilter} onWahl={waehle} originaleFehlen={darf && !originale} onOriginale={originaleHochladen} />
           ) : akt ? (
           <nav className="ww-box ww-queue" aria-label="Warteschlange">
             <h2>Warteschlange</h2>
             {neuKnopf}
+            {darf ? (
+              <div className="ww-neben-knoepfe">
+                <button type="button" onClick={() => setDialog("text")}>Aus Text einfügen</button>
+                <button type="button" onClick={() => setDialog("schluessel")}>Schlüssel</button>
+              </div>
+            ) : null}
             {daten.eintraege.map((e) => {
               const w = lokal[e.id] ?? e.werte;
               const [status, farbe] = statusText(e);
@@ -493,19 +565,41 @@ export function WerkstattSeite() {
           <section className="ww-box ww-mitte">
             <div className="ww-links">
               {akt.eigen ? <EigenesBild key={akt.id} eintrag={akt} darf={darf} onEintrag={ersetze} onMeldung={setMeldung} /> : <Bild eintrag={akt} gross />}
-              <PersoenlichkeitsNetz eigen={eigen || Boolean(imSpiel)} klasse={klasse} werte={werte} gruende={akt.persoenlichkeitGrund} onChange={(persoenlichkeit) => aendern({ persoenlichkeit })} onZeig={(achse) => setZeig(achse ? { feld: achse } : null)} />
+              <PersoenlichkeitsNetz eigen={eigen || Boolean(imSpiel && akt.von !== "Ramona")} klasse={klasse} werte={werte} gruende={akt.persoenlichkeitGrund} onChange={(persoenlichkeit) => aendern({ persoenlichkeit })} onZeig={(achse) => setZeig(achse ? { feld: achse } : null)} />
             </div>
             <div className="ww-titel">
               {akt.eigen ? <NameFeld key={akt.id} eintrag={akt} name={eigenerName} gesperrt={!darf} onChange={benennen} /> : <h2>{akt.name}</h2>}
-              {akt.nameRamona ? <div className="ww-hiess">hieß bei {akt.von} „{akt.nameRamona}“ <span>({akt.nameGrund})</span></div> : null}
+              {akt.nameRamona ? <div className="ww-hiess">hieß bei {akt.von} „{innen(akt.nameRamona)}“ <span>({akt.nameGrund})</span></div> : null}
               <div className="ww-marken">
                 <Chip farbe={aktFarbe}>{aktStatus}</Chip>{" "}
                 <Chip farbe={akt.bildUrl ? "green" : "red"}>{akt.bildUrl ? "Bild vorhanden" : "Bild fehlt"}</Chip>
-                {akt.eigen ? <> <Chip farbe="blue">selbst angelegt</Chip></> : null}
+                {akt.eigen ? <> <Chip farbe="blue">{akt.eigen.direkt ? "direkt abgelegt" : "selbst angelegt"}</Chip></> : null}
                 {zeigeGeaendert ? <> <Chip farbe="blue">geändert</Chip></> : null}
               </div>
             </div>
             <div className="ww-haupt">
+              {imSpiel && akt.pruefen?.length ? (
+                <div className="ww-ueb ww-frage" data-testid="werkstatt-pruefpunkte">
+                  <div className="ww-abgeleitet">Bitte ansehen: Passt das zur Geschichte?</div>
+                  {akt.pruefen.map((v) => {
+                    const achse = istAchse(v.feld);
+                    const name = v.feld === "gender" ? "Geschlecht" : v.feld === "traitsPositive" ? "Gute Seite" : v.feld === "traitsNegative" ? "Schlechte Seite" : istAchse(v.feld) ? PERSOENLICHKEITS_WERT_NAME[v.feld] : ATTR_NAME[v.feld][0];
+                    const zeige = (x: number | string) => (v.feld === "gender" ? (L.geschlecht[x] ?? x) : istSeite(v.feld) ? (x ? (L.guteTraits[x] ?? L.schlechteTraits[x] ?? x) : "weglassen") : x);
+                    return (
+                      <div key={`${v.feld} ${v.heute}`} className="ww-vorschlag" onMouseEnter={() => setZeig({ feld: v.feld, wert: String(v.vorschlag) })} onMouseLeave={() => setZeig(null)}>
+                        <b>{name}</b>: {achse ? "vorher" : "heute"} {zeige(v.heute)}, {achse ? "nach dem Text" : "Vorschlag"} <b>{zeige(v.vorschlag)}</b> <i>{v.zitat ? `„${innen(v.zitat)}“` : v.grund}</i>
+                      </div>
+                    );
+                  })}
+                  {darf ? (
+                    <div className="ww-entscheid">
+                      <button type="button" className="ww-ja" disabled={warnung.length > 0} title="Nimmt die Vorschläge an. Sie gelten ab dem nächsten neuen Spiel." onClick={() => entscheide("passt")}>Passt</button>
+                      <button type="button" title="Stellt die Regler auf den Vorschlag. Danach selbst anpassen und unten rechts freischalten." onClick={() => entscheide("aendern")}>Ändern</button>
+                      <button type="button" disabled={warnung.length > 0} title="Lehnt die Vorschläge ab. Der Spieler behält die Werte von vorher." onClick={() => entscheide("bisher")}>So lassen wie bisher</button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
               <div className={`ww-felder${eigen || imSpiel ? " ww-felder-eigen" : ""}`}>
                 <div className="ww-klasse" title="Die Klasse wird nicht vergeben. Sie ergibt sich aus den zwölf Werten, wie im Spiel.">
                   <span>{imSpiel && attributeGleich(akt.vorschlag, werte) ? "Klasse im Spiel" : "Klasse, errechnet"}</span>
@@ -611,31 +705,35 @@ export function WerkstattSeite() {
                   {akt.unsicher.map((u) => <div key={u}>{u}</div>)}
                 </div>
               ) : null}
-              {akt.eigen || imSpiel ? (
+              {(akt.eigen && !akt.bildPrompt && !akt.originalText) || imSpiel ? (
                 <div className="ww-text">
-                  <div className="ww-lauf">
-                    <Lore key={akt.id} werte={werte} original={imSpiel ? akt.vorschlag : undefined} gesperrt={!darf} onChange={aendern} />
+                  {imSpiel && akt.originalText ? (
+                    <Reiter reiter={[["kurz", "Geschichte im Spiel"], ["text", "Ramonas Text"]]} an={bestandReiter} onWahl={setBestandReiter} />
+                  ) : null}
+                  <div className="ww-lauf" ref={laufRef} tabIndex={0}>
+                    {imSpiel && akt.originalText && bestandReiter === "text" ? (
+                      <Markiert text={akt.originalText} zitat={beleg?.zitat} />
+                    ) : (
+                      <Lore key={akt.id} werte={werte} original={imSpiel ? akt.vorschlag : undefined} gesperrt={!darf} onChange={aendern} />
+                    )}
                   </div>
                 </div>
               ) : (
               <div className="ww-text">
-                <div className="ww-reiter" role="tablist">
-                  {([["text", akt.von === "Ramona" ? "Ramonas Text" : `Text von ${akt.von}`], ["kurz", "Geschichte im Spiel"], ["prompt", "Prompt fürs Bild"]] as const).map(([id, name]) => (
-                    <button key={id} type="button" role="tab" aria-selected={reiter === id} className={reiter === id ? "ww-an" : ""} onClick={() => setReiter(id)}>{name}</button>
-                  ))}
-                  {reiter === "prompt" && akt.bildPrompt ? (
+                <Reiter reiter={[...(akt.eigen && !akt.originalText ? [] : [["text", akt.von === "Ramona" ? "Ramonas Text" : `Text von ${akt.von}`] as const]), ["kurz", "Geschichte im Spiel"] as const, ["prompt", "Prompt fürs Bild"] as const]} an={sicht} onWahl={setReiter}>
+                  {sicht === "prompt" && akt.bildPrompt ? (
                     <button type="button" className="ww-kopie" onClick={() => void navigator.clipboard.writeText(akt.bildPrompt).then(() => { setKopiert(true); setTimeout(() => setKopiert(false), 1500); })}>{kopiert ? "Kopiert" : "Kopieren"}</button>
                   ) : null}
-                  {reiter === "text" && beleg ? <span className="ww-beleg">{beleg.annahme && !beleg.zitat ? `Steht so nicht im Text, Annahme: ${beleg.grund ?? ""}` : (beleg.grund ?? "")}</span> : null}
-                </div>
+                  {sicht === "text" && beleg ? <span className="ww-beleg">{beleg.annahme && !beleg.zitat ? `Steht so nicht im Text, Annahme: ${beleg.grund ?? ""}` : (beleg.grund ?? "")}</span> : null}
+                </Reiter>
                 <div className="ww-lauf" ref={laufRef} tabIndex={0}>
-                  {reiter === "prompt" ? (
+                  {sicht === "prompt" ? (
                     <>
                       {akt.ort ? <div className="ww-ort"><i>Ort im Bild:</i> <b>{akt.ort.ort}</b>. {akt.ort.grund}</div> : null}
                       {akt.bildPrompt || "Noch kein Prompt."}
                     </>
-                  ) : reiter === "kurz" ? (
-                    <Lore werte={werte} gesperrt={false} onChange={aendern}>
+                  ) : sicht === "kurz" ? (
+                    <Lore key={akt.id} werte={werte} gesperrt={!darf} onChange={aendern}>
                       <b>Freunde und Feinde</b>
                       {akt.beziehungen.length
                         ? akt.beziehungen.map((x) => <div key={x.name}>{x.name}: {x.stufe}. {x.anlass}</div>)
@@ -719,7 +817,7 @@ export function WerkstattSeite() {
                     <button type="button" onClick={() => setLoeschFrage(null)}>Behalten</button>
                   </>
                 ) : (
-                  <button type="button" disabled={!darf || !(anders || akt.geaendert || akt.freigabe)} title="Verwirft alle Änderungen an diesem Spieler. Spiele, die sie schon haben, behalten sie." onClick={() => setLoeschFrage(akt.id)}>Original zurückholen</button>
+                  <button type="button" disabled={!darf || !(anders || akt.geaendert || akt.freigabe || akt.abgehakt)} title="Verwirft alle Änderungen an diesem Spieler. Spiele, die sie schon haben, behalten sie." onClick={() => setLoeschFrage(akt.id)}>Original zurückholen</button>
                 )}
                 <button type="button" className="ww-ja" disabled={!darf || warnung.length > 0 || !freiOffen} title="Ab dem nächsten neuen Spiel so dabei. Laufende Spiele bleiben unverändert." onClick={() => void bestandAktion("freischalten")}>
                   {akt.freigabe ? (freiOffen ? "Änderungen freischalten" : "Freigeschaltet") : "Freischalten"}
@@ -761,6 +859,23 @@ export function WerkstattSeite() {
           )}
         </div>
       )}
+      {dialog === "schluessel" ? <SchluesselDialog onZu={() => setDialog(null)} /> : null}
+      {dialog === "text" ? (
+        <TextEinfuegen
+          onZu={() => setDialog(null)}
+          onFertig={(id, text) => {
+            setDialog(null);
+            const ohne = <T,>(l: Record<string, T>) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== id));
+            setLokal(ohne);
+            setNamen(ohne);
+            setSeite("pruefen");
+            void laden().then(() => {
+              setAktId(id);
+              setMeldung(text);
+            });
+          }}
+        />
+      ) : null}
     </main>
   );
 }
@@ -815,6 +930,18 @@ function Lore({ werte, original, gesperrt, onChange, children }: { werte: Werkst
 }
 
 /** Der Ausgangstext mit der hervorgehobenen Textstelle, aus der der Wert stammt. */
+/** Reiterzeile über dem Text, für neue Figuren und für Spieler im Bestand dieselbe. */
+function Reiter<T extends string>({ reiter, an, onWahl, children }: { reiter: ReadonlyArray<readonly [T, string]>; an: T; onWahl: (id: T) => void; children?: ReactNode }) {
+  return (
+    <div className="ww-reiter" role="tablist">
+      {reiter.map(([id, name]) => (
+        <button key={id} type="button" role="tab" aria-selected={an === id} className={an === id ? "ww-an" : ""} onClick={() => onWahl(id)}>{name}</button>
+      ))}
+      {children}
+    </div>
+  );
+}
+
 function Markiert({ text, zitat }: { text: string; zitat?: string }) {
   const i = zitat ? text.toLowerCase().indexOf(zitat.toLowerCase()) : -1;
   if (!zitat || i < 0) return <>{text}</>;

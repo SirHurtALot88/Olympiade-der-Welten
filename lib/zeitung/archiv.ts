@@ -4,9 +4,10 @@
  * Wirkung auf Wertung, Kasse oder Kader. Ein Fehler hier haelt den Spieltag nie auf.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { baueAusblick, hatAusblick } from "@/lib/zeitung/ausblick";
 import { ausgabeArt, baueReihe, draftAusgabeNachholbar, draftMeldungen } from "@/lib/zeitung/ausgabe";
 import { fertigeSpieltage } from "@/lib/zeitung/lage";
-import type { ZeitungsArchivEintrag } from "@/lib/zeitung/typen";
+import type { ZeitungsArchivEintrag, ZeitungsAusblickEintrag } from "@/lib/zeitung/typen";
 
 /**
  * Das Archiv nach diesem Spieltag (nur die laufende Saison): jede fertige Ausgabe, die noch fehlt, wird einmal gebaut und
@@ -38,6 +39,20 @@ export function friereAusgabenEin(gameState: GameState, saveId: string): Zeitung
 }
 
 /**
+ * Seite 2 des juengsten Spieltags (nur `AUSBLICK_TAGE`) wird sofort festgehalten, auch zur Halbzeit: ein Ausblick laesst sich
+ * spaeter nicht mehr nachholen, weil Kader und Reserven dann andere sind.
+ */
+export function friereAusblickEin(gameState: GameState, saveId: string): ZeitungsAusblickEintrag[] {
+  const seasonId = gameState.season.id;
+  const bisher = (gameState.seasonState.zeitungsAusblicke ?? []).filter((e) => e.seasonId === seasonId);
+  const fertig = fertigeSpieltage(gameState);
+  const nr = fertig[fertig.length - 1];
+  if (nr == null || !hatAusblick(gameState, nr) || bisher.some((e) => e.ausblick.nr === nr)) return bisher;
+  const ausblick = baueAusblick(gameState, saveId, nr);
+  return ausblick ? [...bisher, { seasonId, ausblick }] : bisher;
+}
+
+/**
  * Vertrags- und Bau-Ereignisse tragen nur eine Uhrzeit. Beim Spieltagswechsel bekommt alles, was seit dem vorigen Wechsel
  * dazukam, den gerade abgeschlossenen Spieltag: die Ausgabe, in die es gehoert.
  */
@@ -61,7 +76,20 @@ export function stempleSpieltag(vorher: GameState, nachher: GameState, matchdayI
 export function zeitungBeimSpieltagswechsel(vorher: GameState, nachher: GameState, input: { saveId: string; matchdayId: string }): GameState {
   try {
     const gestempelt = stempleSpieltag(vorher, nachher, input.matchdayId);
-    return { ...gestempelt, seasonState: { ...gestempelt.seasonState, zeitungsArchiv: friereAusgabenEin(vorher, input.saveId) } };
+    // MANAGER-KARUSSELL: eine Entlassung beim Abschluss dieses Spieltags gehört noch in seine Ausgabe.
+    const wechsel = nachher.seasonState.managerWechsel;
+    const mitWechsel = wechsel ? { ...vorher, seasonState: { ...vorher.seasonState, managerWechsel: wechsel } } : vorher;
+    // PRESSE: auch eine Geschichte, die beim Abschluss dieses Spieltags aufkam, steht in seiner Ausgabe.
+    const presse = nachher.seasonState.presse;
+    const stand = presse ? { ...mitWechsel, seasonState: { ...mitWechsel.seasonState, presse } } : mitWechsel;
+    return {
+      ...gestempelt,
+      seasonState: {
+        ...gestempelt.seasonState,
+        zeitungsArchiv: friereAusgabenEin(stand, input.saveId),
+        zeitungsAusblicke: friereAusblickEin(stand, input.saveId),
+      },
+    };
   } catch (error) {
     console.error("[zeitung] einfrieren", error);
     return nachher;

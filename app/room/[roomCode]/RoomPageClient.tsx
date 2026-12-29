@@ -18,6 +18,7 @@ import {
   ROOM_OWNERSHIP_PRESET_IDS,
   isRoomMatchdayInProgress,
   resolveFrankyParticipant,
+  resolveRamonaParticipant,
   resolveRoomParticipantActiveOwnerId,
 } from "@/lib/room/online-room-model";
 import { describeRoomFlowButton, isSandboxRoomSave } from "@/lib/room/room-flow-controller";
@@ -38,7 +39,7 @@ import type { OlyRoomState } from "@/types/game";
 // `online-room-model.ts:MAX_TEAMS_PER_HUMAN_PARTICIPANT` als zwei getrennte Konstanten gepflegt --
 // eine zweite Quelle fuer dieselbe Groesse. Jetzt nur noch der Import oben.
 const MAX_TEAMS_PER_HUMAN = MAX_TEAMS_PER_HUMAN_PARTICIPANT;
-type TeamAssignmentTarget = "chris" | "franky" | "ai";
+type TeamAssignmentTarget = "chris" | "franky" | "ramona" | "ai";
 
 // PAKET 2 (docs/MULTIPLAYER_MODI_1V1_2V2_PLAN.md, E3): siehe Kommentar an der gleichnamigen Liste
 // in app/HomePageClient.tsx -- dieselbe Quelle (`ROOM_OWNERSHIP_PRESET_IDS`), eigene Beschriftung.
@@ -51,10 +52,12 @@ const PRESET_LABELS: Record<RoomOwnershipPreset, string> = {
   chris_2_franky_2_rest_ai: "2 Teams Chris + 2 Teams Franky, Rest KI",
 };
 
-const PRESET_OPTIONS: Array<{ value: RoomOwnershipPreset; label: string }> = ROOM_OWNERSHIP_PRESET_IDS.map((value) => ({
-  value,
-  label: PRESET_LABELS[value],
-}));
+/** Zu dritt gilt dieselbe Zahl fuer alle. */
+const PRESET_LABELS_ZU_DRITT: Partial<Record<RoomOwnershipPreset, string>> = {
+  chris_4_franky_4_rest_ai: "4 Teams je Mensch, Rest KI",
+  chris_1_franky_1_rest_ai: "1 Team je Mensch, Rest KI",
+  chris_2_franky_2_rest_ai: "2 Teams je Mensch, Rest KI",
+};
 
 /** Teams je Sitz je Preset (Host, Mitspieler). */
 const PRESET_TEAMS: Record<RoomOwnershipPreset, [number, number]> = {
@@ -66,10 +69,11 @@ const PRESET_TEAMS: Record<RoomOwnershipPreset, [number, number]> = {
   chris_2_franky_2_rest_ai: [2, 2],
 };
 
-function geltendeAufteilung(chris: number, franky: number | null, angelegtMit: RoomOwnershipPreset | null): RoomOwnershipPreset | null {
-  const passt = (preset: RoomOwnershipPreset) => PRESET_TEAMS[preset][0] === chris && (franky == null || PRESET_TEAMS[preset][1] === franky);
+/** `gaeste`: Teamzahl je anwesendem Gast (leer, solange keiner da ist). */
+function geltendeAufteilung(chris: number, gaeste: number[], angelegtMit: RoomOwnershipPreset | null): RoomOwnershipPreset | null {
+  const passt = (preset: RoomOwnershipPreset) => PRESET_TEAMS[preset][0] === chris && gaeste.every((anzahl) => PRESET_TEAMS[preset][1] === anzahl);
   if (angelegtMit && passt(angelegtMit)) return angelegtMit;
-  if (franky == null) return null;
+  if (gaeste.length === 0) return null;
   return ROOM_OWNERSHIP_PRESET_IDS.find(passt) ?? null;
 }
 
@@ -265,9 +269,9 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
       // BEFUND (siehe Auftrag): `userId` ist ohne Login ein zufaelliger `user-<uuid>`-String und
       // stimmt mit keinem `teamControlSettings[...].ownerId` im Spielstand ueberein — Frankys
       // Browser fiel dadurch im Foundation-Client auf den lokalen Standard (Chris) zurueck. Diese
-      // eigene `ownerId`, aus der SERVER-VERGEBENEN Sitzrolle abgeleitet, ist die Groesse, die
+      // eigene `ownerId`, aus SERVER-VERGEBENER Sitzrolle und Gastplatz abgeleitet, ist die Groesse, die
       // dort tatsaechlich gebraucht wird (siehe Kommentar an `resolveRoomParticipantActiveOwnerId`).
-      const ownerId = resolveRoomParticipantActiveOwnerId(currentParticipant.role);
+      const ownerId = resolveRoomParticipantActiveOwnerId(currentParticipant);
       if (ownerId) {
         params.set("ownerId", ownerId);
       }
@@ -301,6 +305,9 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
   const frankyParticipant = state ? resolveFrankyParticipant(state.roomParticipants) : null;
   const chrisDisplayName = chrisParticipant?.displayName ?? "Chris";
   const frankyDisplayName = frankyParticipant?.displayName ?? "Franky";
+  const ramonaParticipant = state ? resolveRamonaParticipant(state.roomParticipants) : null;
+  const ramonaDisplayName = ramonaParticipant?.displayName ?? "Ramona";
+  const namen = { chris: chrisDisplayName, franky: frankyDisplayName, ramona: ramonaDisplayName };
 
   const teamAssignment: Record<string, TeamAssignmentTarget> = {};
   if (state) {
@@ -309,6 +316,8 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
         teamAssignment[entry.teamId] = "chris";
       } else if (entry.controllerType === "human" && frankyParticipant && entry.participantId === frankyParticipant.participantId) {
         teamAssignment[entry.teamId] = "franky";
+      } else if (entry.controllerType === "human" && ramonaParticipant && entry.participantId === ramonaParticipant.participantId) {
+        teamAssignment[entry.teamId] = "ramona";
       } else {
         teamAssignment[entry.teamId] = "ai";
       }
@@ -319,11 +328,20 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
   const raumTeamAnzahl = raumTeamIds.length;
   const pickerChrisTeamIds = raumTeamIds.filter((teamId) => teamAssignment[teamId] === "chris");
   const pickerFrankyTeamIds = raumTeamIds.filter((teamId) => teamAssignment[teamId] === "franky");
+  const pickerRamonaTeamIds = raumTeamIds.filter((teamId) => teamAssignment[teamId] === "ramona");
+  const anwesendeGaeste = [
+    ...(frankyParticipant ? [{ wer: "franky" as const, name: frankyDisplayName, teams: pickerFrankyTeamIds.length }] : []),
+    ...(ramonaParticipant ? [{ wer: "ramona" as const, name: ramonaDisplayName, teams: pickerRamonaTeamIds.length }] : []),
+  ];
+  const presetOptionen = ROOM_OWNERSHIP_PRESET_IDS.map((value) => ({
+    value,
+    label: (ramonaParticipant ? PRESET_LABELS_ZU_DRITT[value] : undefined) ?? PRESET_LABELS[value],
+  }));
   // Die Auswahl zeigt die geltende Aufteilung, nicht einen festen Vorschlag (23.12.). Solange der Mitspieler fehlt, sind seine
   // Teams noch nicht vergeben, dann zaehlt das Preset des Raums.
   const geltendesPreset = geltendeAufteilung(
     pickerChrisTeamIds.length,
-    frankyParticipant ? pickerFrankyTeamIds.length : null,
+    anwesendeGaeste.map((gast) => gast.teams),
     state?.multiplayerRoom.createdWithPreset ?? null,
   );
 
@@ -331,15 +349,19 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
     if (!seatToken) return;
     const nextChris = new Set(pickerChrisTeamIds);
     const nextFranky = new Set(pickerFrankyTeamIds);
+    const nextRamona = new Set(pickerRamonaTeamIds);
     nextChris.delete(teamId);
     nextFranky.delete(teamId);
+    nextRamona.delete(teamId);
     if (target === "chris") nextChris.add(teamId);
     if (target === "franky") nextFranky.add(teamId);
+    if (target === "ramona") nextRamona.add(teamId);
     socket.emit("setTeamSelection", {
       roomCode: roomCode.toUpperCase(),
       seatToken,
       chrisTeamIds: Array.from(nextChris),
       frankyTeamIds: Array.from(nextFranky),
+      ramonaTeamIds: Array.from(nextRamona),
     });
   }
 
@@ -400,8 +422,10 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
     </span>
   );
 
-  const besitzKarte: KlubBesitz = Object.fromEntries(raumTeamIds.map((teamId) => [teamId, (teamAssignment[teamId] === "chris" ? "chris" : teamAssignment[teamId] === "franky" ? "franky" : "ki") as Wer]));
-  const pinselWer: Wer[] = frankyParticipant ? ["chris", "franky", "ki"] : ["chris", "ki"];
+  const besitzKarte: KlubBesitz = Object.fromEntries(
+    raumTeamIds.map((teamId) => [teamId, (teamAssignment[teamId] === "ai" ? "ki" : (teamAssignment[teamId] ?? "ki")) as Wer]),
+  );
+  const pinselWer: Wer[] = ["chris", ...anwesendeGaeste.map((gast) => gast.wer), "ki"];
   const wirksamerPinsel: Wer = pinselWer.includes(pinsel) ? pinsel : "chris";
 
   function klubKlickImRaum(teamId: string) {
@@ -413,7 +437,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
     }
     setHinweisRaum(null);
     const neu = besitz[teamId] ?? "ki";
-    assignTeam(teamId, neu === "chris" ? "chris" : neu === "franky" ? "franky" : "ai");
+    assignTeam(teamId, neu === "ki" ? "ai" : neu);
   }
 
   const meldung = error ? { text: error, art: "w" as const } : hinweisRaum ? { text: hinweisRaum, art: "a" as const } : null;
@@ -432,7 +456,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
             <section className="sm-pan">
               <header>
                 <h2>Raum-Code</h2>
-                <small>mit dem Mitspieler teilen</small>
+                <small>mit den Mitspielern teilen</small>
                 <div className="sm-re">{verbindungTag}</div>
               </header>
               <div className="sm-in">
@@ -538,7 +562,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                       onClick={() => {
                         if (!seatToken) return;
                         const sicher = window.confirm(
-                          "Raum wirklich beenden? Der Raum verschwindet für beide Spieler. " +
+                          "Raum wirklich beenden? Der Raum verschwindet für alle Spieler. " +
                             "Der Spielstand bleibt erhalten und ist danach wieder ein normaler Solo-Spielstand.",
                         );
                         if (!sicher) return;
@@ -561,8 +585,8 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                   ? "Gesperrt, solange ein Spieltag läuft. Zwischen zwei Spieltagen kannst du wieder umverteilen."
                   : canReassignTeams
                     ? isLobby
-                      ? `Nur der Host · höchstens ${MAX_TEAMS_PER_HUMAN} je Mitspieler`
-                      : `Zwischen den Spieltagen · höchstens ${MAX_TEAMS_PER_HUMAN} je Mitspieler`
+                      ? `Nur der Host · max. ${MAX_TEAMS_PER_HUMAN} je Person`
+                      : `Zwischen Spieltagen · max. ${MAX_TEAMS_PER_HUMAN} je Person`
                     : "Der Host legt fest, wer welche Teams übernimmt."}
               </small>
               {canReassignTeams ? (
@@ -585,13 +609,13 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                         Eigene Auswahl
                       </option>
                     )}
-                    {PRESET_OPTIONS.map((option) => (
+                    {presetOptionen.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
                       </option>
                     ))}
                   </select>
-                  <Pinsel aktuell={wirksamerPinsel} onWahl={setPinsel} wer={pinselWer} namen={{ chris: chrisDisplayName, franky: frankyDisplayName }} />
+                  <Pinsel aktuell={wirksamerPinsel} onWahl={setPinsel} wer={pinselWer} namen={namen} />
                 </div>
               ) : null}
             </header>
@@ -600,13 +624,13 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                 <span className={`sm-tag ${pickerChrisTeamIds.length >= MAX_TEAMS_PER_HUMAN ? "sm-a" : "sm-g"}`}>
                   {chrisDisplayName}: {pickerChrisTeamIds.length}/{MAX_TEAMS_PER_HUMAN} Teams
                 </span>
-                {frankyParticipant ? (
-                  <span className={`sm-tag ${pickerFrankyTeamIds.length >= MAX_TEAMS_PER_HUMAN ? "sm-a" : "sm-g"}`}>
-                    {frankyDisplayName}: {pickerFrankyTeamIds.length}/{MAX_TEAMS_PER_HUMAN} Teams
+                {anwesendeGaeste.map((gast) => (
+                  <span key={gast.wer} className={`sm-tag ${gast.teams >= MAX_TEAMS_PER_HUMAN ? "sm-a" : "sm-g"}`}>
+                    {gast.name}: {gast.teams}/{MAX_TEAMS_PER_HUMAN} Teams
                   </span>
-                ) : (
-                  <span className="sm-tag sm-a">Franky ist noch nicht im Raum</span>
-                )}
+                ))}
+                {frankyParticipant ? null : <span className="sm-tag sm-a">Franky ist noch nicht im Raum</span>}
+                {ramonaParticipant ? null : <span className="sm-tag">Ramona ist nicht im Raum</span>}
               </div>
               <KlubRaster
                 klubs={raumKlubsSortiert}
@@ -614,7 +638,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                 liga={null}
                 gesperrt={!canReassignTeams || !seatToken}
                 ohneStartkasse
-                namen={{ chris: chrisDisplayName, franky: frankyDisplayName }}
+                namen={namen}
                 onKlick={klubKlickImRaum}
               />
             </div>
@@ -622,7 +646,8 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
 
           <div className="sm-sp" style={{ gridTemplateRows: "auto minmax(0, 1fr)" }}>
             <section className="sm-pan" data-testid="room-flow-controller">
-              <header>
+              {/* „Warten auf Chris, Franky und Ramona“ ist zu dritt breiter als die Zeile: dann bricht die Marke um. */}
+              <header style={{ flexWrap: "wrap" }}>
                 <h2>Spielstand</h2>
                 <small>{isLobby ? "Raum bereit machen" : stand ? standUeberschrift(stand) : "wird gelesen"}</small>
                 <div className="sm-re">
@@ -649,7 +674,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                   <p className="sm-leise sm-raumtext">
                     {hasExistingRealSave
                       ? "Für diesen Raum existiert bereits ein Spielstand. Mit „Spiel starten“ wird der bestehende Spielstand fortgesetzt."
-                      : "Mit „Spiel starten“ wird ein frischer Spielstand mit genau den gewählten Teams erstellt und beiden Spielern zugewiesen."}
+                      : "Mit „Spiel starten“ wird ein frischer Spielstand mit genau den gewählten Teams erstellt und allen Spielern im Raum zugewiesen. Wer mitspielen will, sollte vorher beitreten."}
                   </p>
                 ) : null}
                 <div className="sm-wz foundation-flow-actions">
@@ -719,7 +744,7 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
             <div className="sm-in">
               <p className="sm-raumtext">
                 {joinBlocked === ROOM_FULL_MESSAGE
-                  ? "Der Raum hat bereits zwei aktive Coaches — für dich ist hier kein Platz mehr frei."
+                  ? "Der Raum ist voll: Alle drei Plätze sind vergeben."
                   : // F1 (Notausfahrt-Korrektur): dieser Raum-CODE ist weg, der SPIELSTAND dahinter
                     // aber nicht -- Chris hat ausdruecklich verlangt, dass ein Koop-Save nie solo
                     // weiterspielbar wird, also ist "verloren" hier bewusst NICHT die Botschaft.

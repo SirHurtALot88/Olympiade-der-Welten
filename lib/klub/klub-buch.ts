@@ -9,7 +9,7 @@
  */
 import type { GameState, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
-import { ereignisEintraege } from "@/lib/ereignisse/buch";
+import { ereignisEintraege, istMerkliste } from "@/lib/ereignisse/buch";
 import { extractSeasonNumber, getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import {
   KLUB_ANLASS,
@@ -183,8 +183,7 @@ export function saisonAnlaesse(gameState: GameState, playerId: string, teamId: s
   for (const eintrag of ereignisEintraege(gameState)) {
     const z = eintrag.zusage;
     if (!z || z.spielerId !== playerId || eintrag.teamId !== teamId || eintrag.seasonId !== saisonId) continue;
-    // Die Merkliste aus einem Kabinen-Brief ist kein Wort.
-    if (z.kabine?.art === "holen" && z.kabine.ziel === "angebot") continue;
+    if (istMerkliste(z)) continue;
     if (z.status === "gehalten") anlaesse.push("brief_gehalten");
     else if (z.status === "gebrochen") anlaesse.push("brief_gebrochen");
   }

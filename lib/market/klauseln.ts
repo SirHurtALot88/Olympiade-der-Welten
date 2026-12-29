@@ -4,6 +4,7 @@
  * Chris 21.12.: Regler statt Zahlen eintippen; Weiterverkaufsanteil in 5-%-Schritten (nur vom Gewinn), Boni in 0,5er-Schritten. Alle Zahlen sind Vorschlaege, ungemessen.
  */
 import type { AngebotKlauseln } from "@/lib/data/olyDataTypes";
+import { rueckkaufBegrenzen, rueckkaufSatz } from "@/lib/market/rueckkauf";
 
 export const KLAUSELN = {
   /** Weiterverkaufsanteil: 0 bis 30 % in 5er-Schritten, nur vom Gewinn. */
@@ -64,7 +65,7 @@ function aufSchritt(wert: number, schritt: number): number {
  * Bringt die Klauseln eines Gebots in die erlaubte Form: Anteil 0 bis 30 in 5er-Schritten, Einsaetze 5 bis 30 in 5er-Schritten, Betrag 0,5 bis zum Hoechstwert in 0,5er-Schritten.
  * Nichts Sinnvolles uebrig: `null`. Ohne Marktwert wird der Bonus nicht gedeckelt. Den Bonus je Spieltag gibt es nur mit `spieltagErlaubt` (Stempel `einsatzBoni`).
  */
-export function klauselnBegrenzen(eingabe: AngebotKlauseln | null | undefined, marktwert: number | null = null, spieltagErlaubt = false): AngebotKlauseln | null {
+export function klauselnBegrenzen(eingabe: AngebotKlauseln | null | undefined, marktwert: number | null = null, spieltagErlaubt = false, rueckkaufErlaubt = false): AngebotKlauseln | null {
   if (!eingabe) return null;
   const roh = Number(eingabe.weiterverkaufProzent);
   const prozent = Number.isFinite(roh) ? Math.max(0, Math.min(KLAUSELN.weiterverkaufMax, aufSchritt(roh, KLAUSELN.weiterverkaufSchritt))) : 0;
@@ -84,13 +85,14 @@ export function klauselnBegrenzen(eingabe: AngebotKlauseln | null | undefined, m
     const betrag = Math.min(max, aufSchritt(Number(s.betrag), KLAUSELN.jeSpieltagSchritt));
     if (spieltage > 0 && Number.isFinite(betrag) && betrag > 0) jeSpieltag = { spieltage, betrag: Math.round(betrag * 100) / 100 };
   }
-  if (prozent <= 0 && !bonus && !jeSpieltag) return null;
-  return { ...(prozent > 0 ? { weiterverkaufProzent: prozent } : {}), ...(bonus ? { einsatzBonus: bonus } : {}), ...(jeSpieltag ? { spieltagBonus: jeSpieltag } : {}) };
+  const rueckkauf = rueckkaufErlaubt ? rueckkaufBegrenzen(eingabe.rueckkauf) : null;
+  if (prozent <= 0 && !bonus && !jeSpieltag && !rueckkauf) return null;
+  return { ...(rueckkauf ? { rueckkauf } : {}), ...(prozent > 0 ? { weiterverkaufProzent: prozent } : {}), ...(bonus ? { einsatzBonus: bonus } : {}), ...(jeSpieltag ? { spieltagBonus: jeSpieltag } : {}) };
 }
 
 /** Gibt es irgendeine Klausel im Gebot? */
 export function hatKlauseln(klauseln: AngebotKlauseln | null | undefined): boolean {
-  return Boolean(klauseln && ((klauseln.weiterverkaufProzent ?? 0) > 0 || (klauseln.einsatzBonus?.betrag ?? 0) > 0 || (klauseln.spieltagBonus?.betrag ?? 0) > 0));
+  return Boolean(klauseln && ((klauseln.weiterverkaufProzent ?? 0) > 0 || (klauseln.einsatzBonus?.betrag ?? 0) > 0 || (klauseln.spieltagBonus?.betrag ?? 0) > 0 || klauseln.rueckkauf));
 }
 
 /** Die Klauseln als kurze Saetze („20 % vom Gewinn bei einem Weiterverkauf“, „2,5 C nach 10 Einsätzen“); `zahl` formatiert Geld ohne Einheit. */
@@ -100,6 +102,7 @@ export function klauselSaetze(klauseln: AngebotKlauseln | null | undefined, zahl
   if ((klauseln?.weiterverkaufProzent ?? 0) > 0) saetze.push(`${klauseln!.weiterverkaufProzent} % vom Gewinn bei einem Weiterverkauf`);
   if (klauseln?.einsatzBonus && klauseln.einsatzBonus.betrag > 0) saetze.push(`${zahl(klauseln.einsatzBonus.betrag)} C nach ${klauseln.einsatzBonus.einsaetze} Einsätzen`);
   if (klauseln?.spieltagBonus && klauseln.spieltagBonus.betrag > 0) saetze.push(`${zahl(klauseln.spieltagBonus.betrag)} C je Spieltag mit Einsatz (höchstens ${klauseln.spieltagBonus.spieltage} Spieltage)`);
+  if (klauseln?.rueckkauf) saetze.push(rueckkaufSatz(klauseln.rueckkauf));
   return saetze;
 }
 

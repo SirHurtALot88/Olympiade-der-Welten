@@ -526,3 +526,176 @@
   margin: 0.2em 0 0;
   font-size: 1.15em;
 }
+
+/* „Woher der Vorsprung kam“ (28.12.): im Aufmacher als dritte Spalte, sonst knapp unter dem Text. */
+.arb-koerper.mit-warum {
+  grid-template-columns: 14em minmax(0, 1fr) minmax(0, 17em);
+}
+.arb-koerper.mit-warum .arb-bild {
+  width: 14em;
+  height: 14em;
+}
+.arb-warum {
+  min-width: 0;
+}
+.arb-koerper .arb-warum {
+  border-left: 1px solid var(--linie);
+  padding-left: 1.1em;
+}
+.arb-warum h4 {
+  margin: 0 0 0.2em;
+  font-family: var(--haus);
+  font-size: 1.25em;
+  line-height: 1.1;
+}
+.arb-wz {
+  display: grid;
+  grid-template-columns: 7.6em minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.6em;
+  padding: 0.25em 0;
+  border-top: 1px solid var(--linie-zart);
+}
+.arb-wz b {
+  font-size: 1em;
+}
+.arb-balken {
+  display: block;
+  height: 0.85em;
+}
+.arb-balken i {
+  display: block;
+  height: 100%;
+  background: var(--tinte);
+}
+.arb-wz.haupt .arb-balken i {
+  background: var(--rot);
+}
+/* Vorteil des Verlierers: schraffiert, damit er nicht wie ein Grund für den Sieg aussieht. */
+.arb-wz.verlierer .arb-balken i {
+  background: repeating-linear-gradient(135deg, var(--tinte) 0 0.12em, transparent 0.12em 0.34em);
+  box-shadow: inset 0 0 0 1px var(--tinte);
+}
+.arb .arb-wz p {
+  grid-column: 1 / -1;
+  margin: 0.15em 0 0;
+  font-size: 0.98em;
+  line-height: 1.25;
+}
+.arb-meldung > .arb-warum {
+  margin-top: 0.5em;
+}
+.arb-meldung > .arb-warum h4,
+.arb-meldung > .arb-warum p {
+  display: none;
+}
+.arb-legende {
+  display: block;
+  margin-top: 0.15em;
+  font-size: 0.82em;
+  color: var(--tinte-grau);
+}
+
+/* Seite 2, der Ausblick: Prognosetabelle, Favoriten, die naechsten Spieltage. */
+.arb-wahl.arb-seiten {
+  flex-wrap: wrap;
+}
+.arb-reihe.arb-ausblick {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 0.9fr);
+  grid-row: span 3;
+  align-self: start;
+}
+.arb .arb-ausblick h3 {
+  font-size: 1.5em;
+}
+.arb .arb-ausblick h4 {
+  margin: 0.45em 0 0.1em;
+  font-family: var(--haus);
+  font-size: 1.15em;
+}
+.arb-prognose {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.4em;
+  font-size: 1.02em;
+}
+.arb-prognose th {
+  padding: 0.2em 0.3em;
+  border-bottom: 2px solid var(--tinte);
+  font-size: 0.75em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: right;
+  color: var(--tinte-grau);
+}
+.arb-prognose th:nth-child(2) {
+  text-align: left;
+}
+.arb-prognose td {
+  padding: 0.04em 0.3em;
+  border-bottom: 1px solid var(--linie-zart);
+  text-align: right;
+}
+.arb-prognose td:first-child {
+  width: 1.8em;
+  color: var(--tinte-grau);
+}
+.arb-prognose td:nth-child(2) {
+  text-align: left;
+}
+.arb-prognose td:nth-child(4) {
+  font-weight: 700;
+}
+.arb-prognose td em {
+  margin-left: 0.6em;
+  font-style: normal;
+  font-size: 0.72em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tinte-grau);
+}
+.arb-prognose td.hoch {
+  color: #2f6320;
+}
+.arb-prognose td.runter {
+  color: var(--rot);
+}
+.arb-prognose.kurz td:first-child {
+  width: auto;
+  text-align: left;
+  color: var(--tinte);
+}
+.arb-prognose.kurz td:last-child {
+  text-align: right;
+  font-weight: 700;
+}
+.arb-duelle ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 1.02em;
+}
+.arb-duelle li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding: 0.04em 0;
+  border-bottom: 1px solid var(--linie-zart);
+}
+.arb-duelle li i {
+  font-style: normal;
+  color: var(--tinte-grau);
+  white-space: nowrap;
+}
+.arb-duelle li.klar i {
+  color: var(--rot);
+  font-weight: 700;
+}
+.arb-duelle li.klar span > span:first-child .arb-name {
+  font-weight: 700;
+}
+.arb-ueberraschung {
+  margin-top: 0.9em;
+  border-top: 1px solid var(--linie);
+  padding-top: 0.6em;
+}

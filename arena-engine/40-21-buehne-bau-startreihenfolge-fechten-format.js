@@ -108,6 +108,7 @@
     wettessenMenuWahl=(buehneDisc==="wettessen")
       ?WETTESSEN_MENU[cypherHash(seed,733)%WETTESSEN_MENU.length]
       :WETTESSEN_MENU[0];
+    if(buehneDisc==="wettessen"&&weGerAn())wettessenMenuWahl={n:"Punkte", einheit:"Pkt", skala:1, servFarbe:"#e6432e"};
     floats.length=0; letzterHebenZug=null; letzterHebenLampenZug=null; hebenTeamBannerGezeigt.clear(); letzterGauntletZug=null; letzterGauntletBruch=null; gauntletBoutStartT=null; gauntletAnzeigeRunde=0; gauntletReihen=null; ttGezeigt=null; ttBauteAktiv=false; gauntletHerzPhase=0; schachFokus=0; schachPin=null; schachMiniRects=[]; schachFokusRect=null;
     // PAKET B (06.10.): B2/B3/B4-Zustand mit zurueckgesetzt, sonst ueberlebte er ein
     // naechstes Spiel (gleiches Muster wie hebenTeamBannerGezeigt.clear() direkt davor).
@@ -120,9 +121,10 @@
     // BUEHNE MEHR INHALT (29.11.): Bloecke der Regel dieses Spiels setzen, Zwischenstand-Pause zuruecksetzen.
     buehneInhaltAnwenden(buehneDisc);
     spielzeitHebenAnwenden(buehneDisc);
+    weGerFormatAnwenden();
     buehneBlockGrenzen=null; buehneBlockPauseBis=-Infinity; buehneBlockPauseGedient=null; buehneZwischenstand=null;
     wettessenMauerBannerSeite={0:false,1:false};
-    schachMattGehoert=false;
+    schachMattGehoert=false; schachDsNeu();
     buehneEndeGemeldet=false;
     // BUEHNE/BAHN-DROSSEL NEU AUFSETZEN (s. buehneBahnGrossDrosseln oben) -- derselbe Grund
     // wie beim Kampf-Cooldown: ohne Reset wuerde die letzte Marke eines fruehen Spiels dieser
@@ -272,6 +274,7 @@
       // und NUR bei gesetztem Flag. Ohne Flag laeuft Wettessen unveraendert unten durch.
       if(art.mauer&&BUEHNE_FLAGS.wettessenMauer>=1){
         wettessenMauerSetz(L,p,seite,art);
+        if(weGerAn())weGerWuerfeln(L,art);
         TEILNEHMER.push(L); return;
       }
       // SPEED-SCHACH-UHR (Stufe 1/2, s. BUEHNE_FLAGS/SCHACH_* oben): nur bei gesetztem Flag
@@ -443,6 +446,8 @@
       // Brett i paart jetzt denselben Slot-Rang auf beiden Seiten (`mineGeordnet`/
       // `gegnerGeordnet`, s. Kommentar bei ihrer Definition oben) statt der i-ten Position
       // in der Kaderliste.
+      // SCHACH (28.12.): Nerven und Stoerer VOR der Brettauswertung, ihre Kosten stehen dann in den Durchgaengen (46-20).
+      if(art.schach)schachDsRechnen(art,Array.from({length:duellBretter},(_,i)=>[TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[i].n),TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[i].n)]).filter(p=>p[0]&&p[1]));
       for(let i=0;i<duellBretter;i++){
         const a=TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[i].n);
         const b=TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[i].n);
@@ -512,6 +517,10 @@
     // Disziplin bleibt bei 1 (Reset in bauBuehne() oben) und damit beim alten
     // Ein-Teilnehmer-je-Tick-Verhalten.
     if(art.wettessen)buehneGruppenGroesse=Math.max(1,mine.length+gegner.length);
+    // Gerichte (40-22): ersetzt die Minutenpunkte, ehe irgendetwas darauf rechnet.
+    if(typeof wettessenGerichteBauen==="function")wettessenGerichteBauen(art);
+    // Stoeren, Klauen, Duell (46-18): rechnet die Minuten um, ehe etwas enthuellt wird; ohne Dirty-Sport-Regel bleibt alles bitgleich.
+    if(typeof wettessenDsBauen==="function"){ if(art.wettessen)wettessenDsBauen(art); else WE_DS_STAND=null; }
     // BUEHNE MEHR INHALT (29.11.): wo ein neuer Gang bzw. eine neue Partie beginnt (Zwischenstand-Pause).
     buehneBlockGrenzenBauen(art);
   }
@@ -569,7 +578,7 @@
       feed(null,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",
         false,undefined,"zwischenstand");
     }
-    buehneZwischenstand={titel,stand,unter,namen,seit:buehneT,bis:buehneBlockPauseBis+0.6};
+    buehneZwischenstand={titel,stand,unter,namen,seit:buehneT,bis:buehneBlockPauseBis+(art.schatzsuche&&ISPY_RUHIG_SPIEL?0:0.6)};
     // ANZEIGE (05.12.): die Tafel raeumt jedes laufende Zentrums-Banner (DOM-Callout, HUD-Einblender) sofort weg, statt es nur zu ueberdecken.
     try{ calloutAus(); }catch(e){}
     try{ if(hudEinblenderTimer)ptClear(hudEinblenderTimer); hudEinblenderOffen=null; const eb=document.getElementById("hudEinblender"); if(eb){ eb.classList.remove("an"); eb.hidden=true; } }catch(e){}
@@ -589,7 +598,10 @@
     // Breaking (01.12.): die grosse Karte in der Mitte -- unten links liegt das Geraete-Feld, in der Pause bewegt sich nichts.
     if(!art.schach&&!art.wettessen&&!art.gauntlet){
       // I-Spy (01.12.): ueber dem Zug-Verlaufsstreifen am unteren Rand, nicht darauf.
-      const kw=Math.min(W*0.3,300), kh=62, kx=8, ky=H-kh-(art.schatzsuche?70:8);
+      // I Spy ruhig: in der Mitte auf dem freien Boden unter Punktestand und Zug-Anzeige (unten links liegt die Akte).
+      const ispyMitte=art.schatzsuche&&ISPY_RUHIG_SPIEL;
+      const kw=Math.min(W*0.3,300), kh=62, kx=ispyMitte?(W-kw)/2:8,
+        ky=ispyMitte?Math.max(H*0.14,isiHudFlaechen({l:0,r:W,t:0,b:H}).reduce((m,h)=>Math.max(m,h.b),0)+6):H-kh-(art.schatzsuche?70:8);
       ctx.save();
       ctx.globalAlpha=al;
       ctx.fillStyle="rgba(10,13,19,.9)";

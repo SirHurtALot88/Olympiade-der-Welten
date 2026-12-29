@@ -3,7 +3,9 @@
  * docs/design/ereignis-katalog-21-12.md Abschnitt 9). Alles aus gebuchten Zahlen; nichts wird gespeichert oder gebucht
  * (die Moral aus L24 „Team der Halbserie“ bleibt deshalb weg). Keine Kassen, keine Scouting-Werte.
  */
+import { ABSCHIED_TEIL, ansageBekannt, klubHeute } from "@/lib/alter/abschiedssaison-kern";
 import { karriereBuchVon } from "@/lib/alter/karriere-ende";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { baueAchievements } from "@/lib/awards/awards-historie";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { weltKlub, weltKontinente, weltTabelle } from "@/lib/schatten/schatten-anzeige";
@@ -12,7 +14,7 @@ import { klub, sortiert, verlauf, zeile, type Kandidat, type Lage } from "@/lib/
 import { einordneSpieler } from "@/lib/zeitung/einordnung";
 import { rueckkehrSatz } from "@/lib/zeitung/spieler-saetze";
 import { tabelle, type Spieler, type Wechsel } from "@/lib/zeitung/lage";
-import { klubSatz, mitPunkten, punkte, reihe, satz, spieltagen, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
+import { klubSatz, komma, mitPunkten, punkte, reihe, satz, spieltagen, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
 import type { ListenZeile, Text } from "@/lib/zeitung/typen";
 
 /* ---------- Helfer ---------- */
@@ -520,8 +522,7 @@ function z10(lage: Lage): Kandidat[] {
           satz`${P.n} schreibt die Tafel neu.`,
         ]),
         text: [
-          satz`${zahl(heute.pp)} PP an einem Spieltag, die alte Marke lag bei ${zahl(bisher)}. ${lage.w("Z10p", [
-            "Die alte Marke war nicht gefragt worden.",
+          satz`${marke(heute.pp, bisher)} ${lage.w("Z10p", [
             "Die Statistiker haben den Kalender herausgeholt.",
             "Das Zeugnis wird sehr gut ausfallen.",
             "In der Kabine gab es dafür Applaus und eine leere Flasche.",
@@ -531,6 +532,12 @@ function z10(lage: Lage): Kandidat[] {
       }),
     },
   ];
+}
+
+/** Neue und alte Bestmarke. Gerundet gleich: zwei Nachkommastellen; auch dann gleich: ohne die alte Marke. */
+export function marke(neu: number, alt: number): string {
+  const [n, a] = zahl(neu) === zahl(alt) ? [komma(neu, 2), komma(alt, 2)] : [zahl(neu), zahl(alt)];
+  return n === a ? `${n} PP an einem Spieltag, so viele wie noch nie in dieser Saison.` : `${n} PP an einem Spieltag, die alte Marke lag bei ${a}.`;
 }
 
 /** Z17 wer die meisten Siege in den grossen Disziplinen (drei Punkte) geholt hat. */
@@ -598,7 +605,7 @@ function z22(lage: Lage): Kandidat[] {
   ];
 }
 
-/* ---------- Saisonende: Z25 Abschied, Z49 Meister der Welten ---------- */
+/* ---------- Z25 Abschied (Ansage, Saisonende), Z49 Meister der Welten ---------- */
 
 /** Laufbahn eines Spielers aus dem Archiv plus der laufenden Saison: Einsaetze, Klubs, Auszeichnungen, Titel. */
 function laufbahnSaetze(lage: Lage, spielerId: string, klubName: string): Text[] {
@@ -633,8 +640,12 @@ function z25(lage: Lage): Kandidat[] {
   if (lage.art !== "saisonende") return [];
   const buch = karriereBuchVon(lage.saison.gameState);
   const pp = new Map(ppJeSpieler(lage, 1, lage.nr).map((e) => [e.spieler.id, e]));
+  // ABSCHIEDSSAISON: vor der Ausfuehrung nur, wer sich selbst oeffentlich erklaert hat.
+  // Der Klub von heute: nach der Ansage kann gewechselt worden sein.
   const gehen = (buch?.entscheidungen ?? [])
-    .filter((e) => e.ende && e.teamId && lage.saison.klubs.has(e.teamId))
+    .filter((e) => e.ende && ansageBekannt(lage.saison.gameState, e))
+    .map((e) => ({ ...e, teamId: klubHeute(lage.saison.gameState, e) }))
+    .filter((e) => e.teamId && lage.saison.klubs.has(e.teamId))
     .sort((a, b) => (pp.get(b.playerId)?.pp ?? 0) - (pp.get(a.playerId)?.pp ?? 0));
   const e = gehen[0];
   const P = e ? lage.saison.spieler(e.playerId) : null;
@@ -650,12 +661,83 @@ function z25(lage: Lage): Kandidat[] {
       klubs: [K.id],
       spieler: [P.id],
       baue: () => ({
-        titel: lage.w("Z25t", [satz`${P.n} hört auf.`, satz`Abschied: ${P.n} beendet die Karriere.`, satz`${K.Nom} ${K.v("verabschiedet", "verabschieden")} ${P.n}.`, satz`Für ${P.n} ist Schluss.`]),
+        titel: lage.w("Z25t", [satz`Karriereende für ${P.n}.`, satz`Abschied: ${P.n} beendet die Karriere.`, satz`${K.Nom} ${K.v("verabschiedet", "verabschieden")} ${P.n}.`, satz`Für ${P.n} ist Schluss.`]),
         text: [
           laufbahnSaetze(lage, P.id, K.name).reduce<Text>((t, x) => satz`${t} ${x}`, satz`Mit ${e.alter} Jahren ist für ${P.n} Schluss.`),
+          ...(e.ansage === "still" ? [satz`Angekündigt hatte das niemand, ${P.n} geht ohne ein Wort.`] : []),
+          ...(e.ansage === "oeffentlich" ? letzterHeimAbend(lage, P, K) : []),
           satz`${lage.w("Z25s", ["Die Liga sagt Danke.", "In der Kabine bleibt ein Platz frei.", "Die Kurve wird den Namen noch lange singen.", "So eine Laufbahn endet nicht leise."])}${andere > 0 ? ` In der Liga ${andere === 1 ? "verabschiedet sich außerdem eine weitere Person" : `verabschieden sich außerdem ${zahlwort(andere)} weitere`}.` : ""}`,
         ],
         bild: P.bild,
+      }),
+    },
+  ];
+}
+
+/** Applaus beim letzten Heimspiel der Saison (nur wer sich vorher erklaert hat, und nur mit gebuchten Zuschauern). */
+function letzterHeimAbend(lage: Lage, P: Spieler, K: ReturnType<typeof klub>): Text[] {
+  const gs = lage.saison.gameState;
+  const heim = (gs.seasonState.arena?.[K.id]?.heimspiele ?? []).filter((h) => h.seasonId === gs.season.id).at(-1);
+  const personen = heim ? Math.round((["steh", "sitz", "loge"] as const).reduce((s, a) => s + heim.plaetze[a] * heim.auslastung[a], 0)) : 0;
+  if (!personen) return [];
+  const menge = personen.toLocaleString("de-DE");
+  return [
+    lage.w("Z25h", [
+      satz`Beim letzten Heimspiel standen ${menge} Menschen auf und klatschten für ${P.n}.`,
+      satz`Das letzte Heimspiel wurde zum Abschied: ${menge} Menschen feierten ${P.n} im Stehen.`,
+      satz`Minutenlang Applaus von ${menge} Menschen: So ging für ${P.n} das letzte Heimspiel zu Ende.`,
+    ]),
+  ];
+}
+
+/** Die Ansage selbst: in der Ausgabe des Spieltags, an dem jemand sein Karriereende oeffentlich macht. */
+function z25Ansage(lage: Lage): Kandidat[] {
+  if (lage.art === "saisonende" || !menschenTeilAktiv(lage.saison.gameState, ABSCHIED_TEIL)) return [];
+  const buch = karriereBuchVon(lage.saison.gameState);
+  const pp = new Map(ppJeSpieler(lage, 1, lage.nr).map((e) => [e.spieler.id, e]));
+  const neu = (buch?.entscheidungen ?? [])
+    .filter((e) => e.ende && e.ansage === "oeffentlich" && e.ansageAb === lage.nr)
+    .map((e) => ({ ...e, teamId: klubHeute(lage.saison.gameState, e) }))
+    .filter((e) => e.teamId && lage.saison.klubs.has(e.teamId))
+    .sort((a, b) => (pp.get(b.playerId)?.pp ?? 0) - (pp.get(a.playerId)?.pp ?? 0) || a.playerId.localeCompare(b.playerId));
+  const e = neu[0];
+  const P = e ? lage.saison.spieler(e.playerId) : null;
+  if (!e || !P) return [];
+  const K = klub(lage, e.teamId!);
+  const weitere = neu.slice(1).flatMap((x) => lage.saison.spieler(x.playerId) ?? []);
+  // Wer verletzt ist, verspricht keine letzten grossen Auftritte.
+  const verletzt = (lage.saison.gameState.seasonState.playerAvailabilityState ?? []).some(
+    (v) => v.playerId === e.playerId && v.injuryStatus === "injured",
+  );
+  return [
+    {
+      z: "Z25",
+      rubrik: "Abschied",
+      plaetze: ["C", "G"],
+      punkte: 120,
+      klubs: [K.id],
+      spieler: [P.id],
+      baue: (platz) => ({
+        titel: lage.w("Z25at", [
+          satz`${P.n} kündigt das Karriereende an.`,
+          satz`Die letzte Saison für ${P.n}.`,
+          satz`${P.n} geht auf Abschiedstour.`,
+          satz`Im Sommer ist für ${P.n} Schluss.`,
+        ]),
+        text: [
+          lage.w("Z25a", [
+            satz`${P.n} hat sich erklärt: Diese Saison ist die letzte. Die Kurve ${K.bei} antwortete mit langem Applaus.`,
+            satz`Die Nachricht des Tages kommt ${K.bei} aus der Kabine: ${P.n} macht mit ${e.alter} Jahren die letzte Runde.`,
+            ...(verletzt
+              ? []
+              : [
+                satz`Mit ${e.alter} Jahren zieht ${P.n} einen Schlussstrich: Nach dieser Saison endet die Karriere. Bis dahin will ${P.n} für ${K.akk} noch alles geben.`,
+                satz`Jetzt ist es offiziell: Am Saisonende beendet ${P.n} mit ${e.alter} Jahren die Karriere und will sich mit starken Auftritten verabschieden.`,
+              ]),
+          ]),
+          ...(weitere.length ? [satz`Auch ${reihe(weitere.map((s) => s.n))} ${weitere.length === 1 ? "hat" : "haben"} das Karriereende angekündigt.`] : []),
+        ],
+        ...(platz === "C" ? { bild: P.bild } : {}),
       }),
     },
   ];
@@ -878,6 +960,6 @@ export function endstandSaetze(lage: Lage): { titel: Text; text: Text } | null {
 }
 
 export function sonderKandidaten(lage: Lage): Kandidat[] {
-  return [z05, z10, z15, z16, z17, z22, z25, z30, z33, z34, z36, z40, z49, z54, z58, z60].flatMap((f) => f(lage));
+  return [z05, z10, z15, z16, z17, z22, z25, z25Ansage, z30, z33, z34, z36, z40, z49, z54, z58, z60].flatMap((f) => f(lage));
 }
 

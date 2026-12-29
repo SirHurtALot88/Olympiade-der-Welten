@@ -93,6 +93,18 @@ export function kabineAktiv(gameState: GameState, spieltag: number): boolean {
 
 export type WegZumFreund = { art: "frei" | "liste" | "auslauf" | "ausland"; klub: string | null };
 
+/** Gibt es wirklich keinen Weg zu ihm (Karriereende, frisch verlängert, unverkäuflich, anderswo fest zugesagt, nicht kaufbar)? Dann kostet ein offenes Wort nichts. */
+export function freundUnholbar(gameState: GameState, teamId: string, freundId: string): boolean {
+  if (!gameState.players.some((p) => p.id === freundId)) return true;
+  if (istLetzteSaison(gameState, freundId) || istFrischVerlaengert(gameState, freundId) || istUnverkaeuflich(gameState, freundId)) return true;
+  const vorvertrag = vorvertragZugesagt(gameState, freundId);
+  if (vorvertrag && vorvertrag.zielTeamId !== teamId) return true;
+  if ((gameState.seasonState.kaufVormerkungen ?? []).some((v) => v.playerId === freundId && v.zusage && v.teamId !== teamId)) return true;
+  if (gameState.rosters.some((r) => r.playerId === freundId)) return false;
+  if (auslandVertragVon(gameState, freundId)) return !auslandDirektkaufMoeglich(gameState);
+  return !istVertragslos(gameState, freundId);
+}
+
 /** Kann der Klub den Spieler ueberhaupt holen, und auf welchem Weg? `null` = kein Weg, dann kommt kein Brief. */
 export function wegZumFreund(gameState: GameState, teamId: string, freundId: string, spieltag: number): WegZumFreund | null {
   if (!gameState.players.some((p) => p.id === freundId)) return null;

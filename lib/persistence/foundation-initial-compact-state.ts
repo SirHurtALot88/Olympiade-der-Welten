@@ -1,3 +1,4 @@
+import { ergaenzeVerdeckteKarriere } from "@/lib/alter/abschiedssaison-sicht";
 import { projiziereSaisonZuwachs } from "@/lib/foundation/bestenlisten/entwicklung-modell";
 import { projiziereAnzeigeRohwerte } from "@/lib/foundation/potenzial-anzeige";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -329,6 +330,7 @@ export function compactFoundationInitialGameState(gameState: GameState): GameSta
       lineupDrafts: gameState.seasonState.lineupDrafts ?? [],
       /** Eingefrorene Zeitungsausgaben: der Browser holt sie ueber `/api/zeitung`, sie fahren nicht mit. */
       zeitungsArchiv: undefined,
+      zeitungsAusblicke: undefined,
     },
   };
 }
@@ -395,7 +397,7 @@ export function rehydrateGameStateAfterCompactPut(existing: GameState, incoming:
     return mergePlayerAfterCompactEdit(existingPlayer, incomingPlayer, compactPlayer);
   });
 
-  return {
+  return ergaenzeVerdeckteKarriere({
     ...incoming,
     /**
      * DIE BASISLINIEN DES SPIELSTANDS GEWINNEN IMMER — hier stand `incoming ?? existing`.
@@ -450,6 +452,7 @@ export function rehydrateGameStateAfterCompactPut(existing: GameState, incoming:
       marktwertBuch: existing.seasonState.marktwertBuch ?? incoming.seasonState.marktwertBuch,
       /** Zeitungs-Archiv: faehrt nicht zum Browser (s. o.), der Spielstand gewinnt immer. */
       zeitungsArchiv: existing.seasonState.zeitungsArchiv ?? incoming.seasonState.zeitungsArchiv,
+      zeitungsAusblicke: existing.seasonState.zeitungsAusblicke ?? incoming.seasonState.zeitungsAusblicke,
       // Append-only-Archive: der kompakte Client stempelt eine leere Liste `[]` an diese
       // Stelle. Die Wache haelt jeden vorhandenen Eintrag unveraendert fest und laesst nur
       // NEUE hinzukommen — siehe `preserveAppendOnlyArchive`.
@@ -508,5 +511,5 @@ export function rehydrateGameStateAfterCompactPut(existing: GameState, incoming:
         (result) => result.id,
       ),
     },
-  };
+  }, existing);
 }

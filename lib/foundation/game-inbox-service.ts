@@ -461,7 +461,9 @@ function buildContractDissolutionInboxTasks(input: {
       category: "warning",
       severity: "warning",
       title: offers.length === 1 ? `${pronomen(input.gameState.players.find((p) => p.id === offers[0].playerId)).nomen} will ${pronomen(input.gameState.players.find((p) => p.id === offers[0].playerId)).sein("en")} Vertrag auflösen` : `${offers.length} Spieler wollen ihren Vertrag auflösen`,
-      description: offers[0].ohneMarktwert
+      description: offers[0].verzichtSatz
+        ? `${shown}${rest}. Wer gehen will, verzichtet auf einen Teil der Abfindung. Den Betrag siehst du im Kader.`
+        : offers[0].ohneMarktwert
         ? `${shown}${rest}. Annehmen bringt keinen Erlös und kostet den nicht erlassenen Rest (zusammen ${offers.reduce((summe, offer) => summe + offer.payableBuyout, 0).toFixed(1).replace(".", ",")} C).${offers.some((offer) => offer.moralSinkt) ? " Ablehnen kostet Moral." : ""}`
         : `${shown}${rest}. Annehmen bringt den vollen Verkaufspreis und spart den Buyout; ablehnen kostet den Spieler weiter Moral.`,
       targetView: "teams",
@@ -542,9 +544,14 @@ function buildPlayerHealthInboxTasks(input: {
           : "";
       // Rot nur, wenn der Verletzte in der Einsatzliste steht (16.12.): dort muss er ersetzt werden. Sonst Info; die neue Verletzung meldet die
       // rote Pflicht-Meldung (`inbox-ausfall-pflicht.ts`). Ohne Einsatzliste bleibt es wie bisher kritisch (sie fehlt ohnehin).
+      // Ist Disziplin 1 schon gewertet, steht die Aufstellung fest: kein Halt, den niemand aufloesen kann.
+      const festgelegt = (input.gameState.seasonState.matchdayResults ?? []).some(
+        (r) => r.seasonId === seasonId && r.matchdayId === matchdayId,
+      );
       const imAufstellung =
-        !input.lineupDraft ||
-        input.lineupDraft.entries.some((e) => e.playerId === entry.playerId || e.activePlayerId === entry.playerId);
+        !festgelegt &&
+        (!input.lineupDraft ||
+          input.lineupDraft.entries.some((e) => e.playerId === entry.playerId || e.activePlayerId === entry.playerId));
       items.push(
         createItem({
           itemId: `player_injured:${input.saveId}:${seasonId}:${matchdayId}:${input.team.teamId}:${entry.playerId}`,
@@ -601,8 +608,10 @@ function buildPlayerHealthInboxTasks(input: {
     }
   }
 
+  // Ohne nächsten Spieltag (Saisonende, Preseason) gibt es nichts zu pausieren.
+  const spieltagSteht = (input.gameState.gamePhase ?? "season_active") === "season_active";
   for (const plan of trainingPlans) {
-    if (plan.needsLineupRest && !lineupRestPlayerIds.has(plan.playerId)) {
+    if (spieltagSteht && plan.needsLineupRest && !lineupRestPlayerIds.has(plan.playerId)) {
       lineupRestPlayerIds.add(plan.playerId);
       items.push(
         createItem({

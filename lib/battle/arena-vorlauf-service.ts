@@ -65,6 +65,7 @@ import {
 } from "@/lib/foundation/matchday-resolve-snapshot";
 import type { LegacyMatchdayResolvePreviewPayload } from "@/lib/foundation/legacy-matchday-resolve-preview-service";
 import type { LegacyResolvePreviewOptions } from "@/lib/lineups/legacy-lineup-types";
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { mitChromiumSemaphor } from "@/lib/battle/arena-chromium-semaphor";
 import type { SupportWerte } from "@/lib/resolve/arena-support";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
@@ -333,7 +334,12 @@ function ermittleAnwendbarkeit(persistence: PersistenceService, scope: MatchdayR
   if (!isBattleModeSave(save.gameState)) {
     return { applicable: false as const, gameState: save.gameState };
   }
-  const contextResults = loadAllLocalLegacyLineupContexts(scope, persistence);
+  // Welche Disziplinen dran sind, haengt nur am Spieltag: EIN Team reicht, alle zu laden kostete bei jeder Abgabe messbar Zeit (28.12.).
+  let contextResults: ReturnType<typeof loadAllLocalLegacyLineupContexts> = [];
+  for (const team of save.gameState.teams) {
+    contextResults = loadAllLocalLegacyLineupContexts({ ...scope, teamIds: [team.teamId] }, persistence);
+    if (contextResults.some((result) => result.ok)) break;
+  }
   const ermittelt = determineArenaDisciplineContexts(contextResults);
   const { mutatorTraitsByDisciplineId, miniDmPresent, battlefieldPresent } = ermittelt;
   const { arenaDisciplineIds, bahnPodDisciplineIds } = teileBahnPodDisziplinenAb(save.gameState, scope, ermittelt.arenaDisciplineIds);
@@ -696,14 +702,14 @@ async function fuehreVorlaufAusOhneFortschritt(
         if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(disziplinId, erfolg.begegnungen);
         if (erfolg.karten && erfolg.karten.length > 0) arenaKartenByDisciplineId.set(disziplinId, erfolg.karten);
         if (erfolg.verletzungen && erfolg.verletzungen.length > 0) arenaVerletzungenByDisciplineId.set(disziplinId, erfolg.verletzungen);
-        const eingabeHash = berechneArenaEingabeHash({
+        const eingabeHash = mitRechenMerker(() => berechneArenaEingabeHash({
           gameState: current.gameState,
           saveId: input.saveId,
           seasonId: input.seasonId,
           matchdayId: input.matchdayId,
           disciplineId: disziplinId,
           mutatoren: input.mutatorTraitsByDisciplineId.get(disziplinId) ?? [],
-        });
+        }));
         disziplinen[disziplinId] = { status: "arena", dauerMs: Date.now() - gesamtStart, eingabeHash, versucheIntern };
       } else {
         arenaAusfallByDisciplineId.set(disziplinId, letzterAusfall!);
@@ -906,7 +912,7 @@ async function fuehreVorlaufAusOhneFortschritt(
           arenaIndividualBoxscorePpsByDisciplineId.set(disziplinId, erfolg.playerPpsByPlayerId);
           if (erfolg.playerPpsVorAnkerByPlayerId) arenaIndividualBoxscorePpsVorAnkerByDisciplineId.set(disziplinId, erfolg.playerPpsVorAnkerByPlayerId);
         }
-        const eingabeHash = berechneBahnPodEingabeHash({
+        const eingabeHash = mitRechenMerker(() => berechneBahnPodEingabeHash({
           gameState: current.gameState,
           saveId: input.saveId,
           seasonId: input.seasonId,
@@ -914,7 +920,7 @@ async function fuehreVorlaufAusOhneFortschritt(
           disciplineId: disziplinId,
           playerCount: erfolg.playerCount,
           mutatoren: input.mutatorTraitsByDisciplineId.get(disziplinId) ?? [],
-        });
+        }));
         if (erfolg.warnings.length > 0) {
           console.error(
             `[arena-vorlauf] ${disziplinId}-pod an ${input.matchdayId} (${input.saveId}) Gesamterfolg mit ${erfolg.warnings.length} Teilwarnung(en): ${erfolg.warnings.join(", ")}`,
@@ -1283,6 +1289,25 @@ export type ArenaVorlaufOptions = {
 };
 
 /**
+ * Rechnet ein Vorlauf zuerst im Node-Runner (Chromium nur als Rueckfall)? Gilt fuer den
+ * Hintergrund-Vorlauf und, mit `OLY_ARENA_WARTEND_NODE=1`, den wartenden Vorlauf (Messlaeufe). Wer Runner injiziert
+ * (Tests, Messskripte), behaelt genau seinen Weg. Rueckweg: `OLY_ARENA_VORLAUF_RUNNER=chromium`.
+ */
+function darfNodeZuerst(options: ArenaVorlaufOptions): boolean {
+  return (
+    istHintergrundNodeAktiv() &&
+    !options.runArenaFixturesImpl &&
+    !options.runArenaFixturesOptions &&
+    !options.runMiniDmFfaPodFixturesImpl &&
+    !options.runMiniDmFfaPodFixturesOptions &&
+    !options.runBattlefieldPodFixturesImpl &&
+    !options.runBattlefieldPodFixturesOptions &&
+    !options.runBahnPodFixturesImpl &&
+    !options.runBahnPodFixturesOptions
+  );
+}
+
+/**
  * DETACHED: stoesst den Vorlauf an (falls noetig) und kehrt SOFORT zurueck, ohne auf Chromium zu
  * warten. Fuer den HTTP-Pfad (Plan 2.3/2.4) — der Aufrufer (Lineup-Routen, Arena-Base-Route,
  * Auto-Run im `"hintergrund"`-Modus) pollt danach ueber `readArenaVorlaufRecord()`.
@@ -1351,17 +1376,7 @@ export function kickoffArenaVorlauf(
     bahnPodDisciplineIds: anwendbarkeit.bahnPodDisciplineIds,
     runBahnPodFixturesImpl: options.runBahnPodFixturesImpl,
     runBahnPodFixturesOptions: options.runBahnPodFixturesOptions,
-    // Nur ohne injizierte Runner (Tests, Messskripte): die behalten genau ihren Weg.
-    nodeZuerst:
-      istHintergrundNodeAktiv() &&
-      !options.runArenaFixturesImpl &&
-      !options.runArenaFixturesOptions &&
-      !options.runMiniDmFfaPodFixturesImpl &&
-      !options.runMiniDmFfaPodFixturesOptions &&
-      !options.runBattlefieldPodFixturesImpl &&
-      !options.runBattlefieldPodFixturesOptions &&
-      !options.runBahnPodFixturesImpl &&
-      !options.runBahnPodFixturesOptions,
+    nodeZuerst: darfNodeZuerst(options),
   }).catch((error) => {
     console.error(`[arena-vorlauf] unerwarteter Fehler ausserhalb des try/catch (${scope.saveId}/${scope.matchdayId}):`, error);
   });
@@ -1438,6 +1453,9 @@ export async function stelleArenaVorlaufSicher(
     bahnPodDisciplineIds: anwendbarkeit.bahnPodDisciplineIds,
     runBahnPodFixturesImpl: options.runBahnPodFixturesImpl,
     runBahnPodFixturesOptions: options.runBahnPodFixturesOptions,
+    // Nur auf Wunsch (Messlaeufe): ohne den Schalter bleibt der wartende Vorlauf beim Chromium-Runner.
+    // Mini-DM-Spieltage bleiben auch dann dort: Node und Chromium ordnen dort Pods teils verschieden (28.12.).
+    nodeZuerst: process.env.OLY_ARENA_WARTEND_NODE === "1" && !anwendbarkeit.miniDmPresent && darfNodeZuerst(options),
   });
   return { applicable: true, status: record?.status ?? null, record };
 }

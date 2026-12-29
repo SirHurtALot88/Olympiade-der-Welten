@@ -351,11 +351,19 @@ export function baueFormBilanz(gameState: GameState, teamId: string): FormBilanz
   // Tabellenrang nur in der eigenen Liga (Runde 6, 20.12.): bei 2 × 20 Teams stand „Rang 30 von 40“, die Tabelle zeigt Platz 16 von 20.
   const ligaVon = ligaVonAusSpielstand(gameState);
   const eigeneLiga = ligaVon?.(teamId) ?? null;
-  const rangListe = (Object.entries(gameState.seasonState.standings ?? {}) as Array<[string, { points?: number }]>).filter(
+  const rangListe = (Object.entries(gameState.seasonState.standings ?? {}) as Array<[string, { points?: number; rank?: number | null }]>).filter(
     ([id]) => !ligaVon || eigeneLiga == null || ligaVon(id) === eigeneLiga,
   );
-  const meinePunkte = (gameState.seasonState.standings?.[teamId] as { points?: number } | undefined)?.points;
-  const tabellenRang = meinePunkte == null ? null : 1 + rangListe.filter(([, s]) => (s.points ?? 0) > meinePunkte).length;
+  // Gleiche Punkte trennt der gebuchte Tabellenplatz, sonst stünde hier ein anderer Platz als in der Tabelle.
+  const meine = gameState.seasonState.standings?.[teamId] as { points?: number; rank?: number | null } | undefined;
+  const meinPlatz = meine?.rank;
+  const meinePunkte = meine?.points;
+  const tabellenRang =
+    meinPlatz != null
+      ? 1 + rangListe.filter(([, s]) => s.rank != null && s.rank < meinPlatz).length
+      : meinePunkte == null
+        ? null
+        : 1 + rangListe.filter(([, s]) => (s.points ?? 0) > meinePunkte).length;
 
   return {
     teamId,

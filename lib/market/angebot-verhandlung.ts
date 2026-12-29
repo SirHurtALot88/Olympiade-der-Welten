@@ -12,6 +12,7 @@
  * Paar-Laune verschieden, nie sichtbar). Bis zur Schmerzgrenze nimmt er an; darueber bewegt sich sein Gegenangebot Runde fuer Runde auf den Kaeufer zu (nie sofort der volle Preis, nie unter der Schmerzgrenze).
  * Dazu eine Vorliebe je Klub (Geld jetzt oder Raten), die den Abzinsungssatz der Raten verschiebt und in einem Satz angedeutet wird. Ohne den Stempel gilt die alte feste Toleranz (`annehmenBis`).
  */
+import { KLUB_GEDAECHTNIS_ZAHLEN, klubTischWirkung } from "@/lib/klub/klub-beziehung";
 import type { GameState, VerhandlungsStand, ContractShape } from "@/lib/data/olyDataTypes";
 import {
   abloeseSaisonNr,
@@ -195,7 +196,7 @@ export type VerhandlungsWunsch =
       /** VERHANDLUNG-KLAUSELN (S8): der Spieler hat eine gueltige Ausstiegsklausel; wer mindestens `betrag` sofort bietet, holt ihn ohne Verhandlung (bis Saison `bisSaisonNr`). */
       ausstieg?: { betrag: number; bisSaisonNr: number };
     }
-  | { ok: false; grund: string; sperreRest?: number };
+  | { ok: false; grund: string; sperreRest?: number; satz?: string };
 
 /** S1: der Spieler im Angebotskasten. Alles in C je Saison (Gehalt), Handgeld einmalig; `rahmen` = was der Vorstand des Kaeufers fuer diese Saison freigibt (`null` = kein Deckel). */
 export type AngebotPaket = {
@@ -280,7 +281,7 @@ export function verhandlungsUrteil(
 
   const verschlechtert = eingabe.vorherBarwert != null && a.barwert < eingabe.vorherBarwert - 0.05;
   const kosten = (abstand <= VERHANDLUNG.kleinBis + EPS ? VERHANDLUNG.kostenKlein : VERHANDLUNG.kostenMittel) + (verschlechtert ? VERHANDLUNG.kostenVerschlechterung : 0);
-  const geduld = Math.max(0, Math.min(VERHANDLUNG.geduldStart, eingabe.geduld) - kosten);
+  const geduld = Math.max(0, Math.min(VERHANDLUNG.geduldStart + KLUB_GEDAECHTNIS_ZAHLEN.geduld.befreundet, eingabe.geduld) - kosten);
   if (abstand > VERHANDLUNG.mittelBis + EPS || geduld <= 0) return { art: "letztes", gegen, geduld: 0, abstand, barwert: a.barwert };
   return { art: "gegenangebot", gegen, geduld, abstand, barwert: a.barwert, stufe: abstand <= VERHANDLUNG.kleinBis + EPS ? "klein" : "mittel" };
 }
@@ -379,9 +380,11 @@ function standDesPaars(gameState: StandQuelle, kaeuferTeamId: string, verkaeufer
 /** Geduld (0 bis 100, mit Erholung je Spieltag) und Sperre (Spieltage, die noch zu warten sind; 0 = keine) dieses Teams gegenueber diesem Kaeufer. */
 export function verhandlungsStandFuer(gameState: StandQuelle, kaeuferTeamId: string, verkaeuferTeamId: string): { geduld: number; sperreRest: number } {
   const stand = standDesPaars(gameState, kaeuferTeamId, verkaeuferTeamId);
-  if (!stand) return { geduld: VERHANDLUNG.geduldStart, sperreRest: 0 };
+  // KLUB_GEDAECHTNIS (27.12.): Groll kostet Geduld zu Beginn, Freundschaft bringt etwas mehr.
+  const start = VERHANDLUNG.geduldStart + klubTischWirkung(gameState as GameState, verkaeuferTeamId, kaeuferTeamId).geduld;
+  if (!stand) return { geduld: start, sperreRest: 0 };
   const jetzt = spieltagJetzt(gameState);
-  const geduld = Math.min(VERHANDLUNG.geduldStart, stand.geduld + VERHANDLUNG.erholungJeSpieltag * Math.max(0, jetzt - stand.spieltag));
+  const geduld = Math.min(start, stand.geduld + VERHANDLUNG.erholungJeSpieltag * Math.max(0, jetzt - stand.spieltag));
   return { geduld, sperreRest: stand.sperreBis != null ? Math.max(0, stand.sperreBis - jetzt) : 0 };
 }
 
@@ -400,7 +403,7 @@ export function schreibeVerhandlungsStand<T extends StandQuelle>(
     seasonId: gameState.season.id,
     kaeuferTeamId,
     verkaeuferTeamId,
-    geduld: Math.round(Math.max(0, Math.min(VERHANDLUNG.geduldStart, neu.geduld))),
+    geduld: Math.round(Math.max(0, Math.min(VERHANDLUNG.geduldStart + KLUB_GEDAECHTNIS_ZAHLEN.geduld.befreundet, neu.geduld))),
     spieltag: jetzt,
     sperreBis,
   };

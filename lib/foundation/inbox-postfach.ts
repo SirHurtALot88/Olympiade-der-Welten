@@ -5,6 +5,7 @@
  * Reine Funktionen ohne React. Die Zuordnung zu den Bahnen bleibt in `inbox-lanes.ts` („Handeln ≠ Wissen“); hier steht nur,
  * wie die drei Räume auf zwei Bahnen fallen (Info = „Im Blick behalten“ + „Berichte“) und was den Spieltag aufhält.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import type { DelegationBereich, GameInboxItem, GameState, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { istZielMeldung } from "@/lib/foundation/game-inbox-service";
 import { istMeldungUngelesen } from "@/lib/foundation/inbox-gelesen";
@@ -262,8 +263,7 @@ function eintragFuer(item: GameInboxItem, gelesen: ReadonlySet<string>, settings
 }
 
 function matchdayNummer(item: GameInboxItem): number {
-  const treffer = /(\d+)\s*$/.exec(String(item.matchday ?? ""));
-  return treffer ? Number(treffer[1]) : 0;
+  return spieltagNummer(String(item.matchday ?? "")) ?? 0;
 }
 
 function sortiere(liste: PostfachEintrag[], modus: PostfachSortierung): PostfachEintrag[] {

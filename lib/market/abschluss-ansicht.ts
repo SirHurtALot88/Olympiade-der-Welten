@@ -2,14 +2,16 @@
  * ABSCHLUSS-BESTÄTIGUNG: was die Karte „X hat zugestimmt“ zeigt. Spieler mit den erlaubten Spannen (fremde nie genau), Geld, Gehalt, Vertragsende,
  * Kasse und Kader danach, Zeitpunkt des Wechsels. Nur Lesen und Rechnen (Server, die Karte fragt `/api/transfermarkt/abschluss`).
  */
+import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { laufzeitAuswahlText, naechsteSaisonNummer } from "@/lib/contracts/vertragsende";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 import { brecheAbschlussAb, offeneBestaetigungenFuer, type OffeneBestaetigung } from "@/lib/market/abschluss-bestaetigung";
 import { apronKaufWarnung, type ApronWarnung } from "@/lib/market/apron-warnung";
+import { vermittlerGebuehrVon } from "@/lib/market/vermittler-gebuehr";
 import { abschlussProfilFuer, kaderVon, kasseVon, r2, verkaufsFolgen, type AbschlussProfil } from "@/lib/market/abschluss-profil";
 import { gebotText } from "@/lib/market/angebot-lesen";
-import { angebotPaketFuer } from "@/lib/market/angebot-vorgang";
+import { angebotBuchungsKonditionen } from "@/lib/market/angebot-vorgang";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { naechstesKaufFenster } from "@/lib/market/kauf-vormerkung";
 import { zusageFensterLage } from "@/lib/market/kauf-zusage";
@@ -31,6 +33,8 @@ export type AbschlussAnsicht = AbschlussProfil & {
   zahlweise: string;
   handgeld: number | null;
   gehalt: number | null;
+  /** Rate der laufenden Saison nach dem Zahlungsplan (nur wenn sie vom Jahresgehalt abweicht). */
+  gehaltErsteSaison?: number | null;
   laufzeit: string | null;
   kasseDanach: number | null;
   /** Nur Käufer: die Töpfe vor und nach diesem Zugang, gerechnet wie am Verhandlungstisch; die Karte zeigt sie statt der Kasse. */
@@ -45,6 +49,8 @@ export type AbschlussAnsicht = AbschlussProfil & {
 function fensterWann(gameState: GameState): { text: string; naechsteSaison: boolean } {
   if (istMittelFensterOffen(gameState)) return { text: "sofort", naechsteSaison: false };
   if (istWechselFensterOffen(gameState)) return { text: "sofort", naechsteSaison: false };
+  // Marktwoche: der Wechsel läuft am Ende der Runde (dieselbe Antwort wie auf der Angebotskarte).
+  if (marktRundeVon(gameState) != null) return { text: "am Ende dieser Runde", naechsteSaison: false };
   const fenster = naechstesKaufFenster(gameState);
   return { text: fenster ? VORMERK_FENSTER_ZU[fenster] : "im nächsten Fenster", naechsteSaison: fenster === "wechsel" };
 }
@@ -116,7 +122,7 @@ function ansichtVon(gameState: GameState, saveId: string, offen: OffeneBestaetig
   if (offen.rolle === "verkaeufer") {
     return {
       ...basis,
-      ...verkaufsFolgen(gameState, offen.teamId, a.playerId, a.kaeuferTeamId, anteil.dieseSaison),
+      ...verkaufsFolgen(gameState, offen.teamId, a.playerId, a.kaeuferTeamId, anteil.dieseSaison, vermittlerGebuehrVon(gameState, a)),
       abloese: a.betrag,
       zahlweise,
       handgeld: null,
@@ -125,10 +131,10 @@ function ansichtVon(gameState: GameState, saveId: string, offen: OffeneBestaetig
     };
   }
 
-  const einig = a.spieler?.phase === "einig" ? (a.spieler.einig ?? null) : null;
-  const paket = angebotPaketFuer(gameState, saveId, a.kaeuferTeamId, a.playerId, a.betrag);
-  const handgeld = paket?.handgeld ?? 0;
-  const laufzeit = einig?.laufzeit ?? paket?.laufzeit ?? null;
+  // Gezeigt = gebucht: dieselbe Rechnung wie „Unterschreiben“.
+  const konditionen = angebotBuchungsKonditionen(gameState, saveId, a);
+  const handgeld = konditionen?.handgeld ?? 0;
+  const laufzeit = konditionen?.laufzeit ?? null;
   return {
     ...basis,
     klubVon: vereinsName(gameState, a.verkaeuferTeamId),
@@ -136,7 +142,8 @@ function ansichtVon(gameState: GameState, saveId: string, offen: OffeneBestaetig
     abloese: a.betrag,
     zahlweise,
     handgeld: handgeld > 0 ? handgeld : null,
-    gehalt: einig?.gehalt ?? paket?.gehalt ?? null,
+    gehalt: konditionen?.gehalt ?? null,
+    gehaltErsteSaison: konditionen && Math.abs(konditionen.ersteSaison - konditionen.gehalt) > 0.005 ? konditionen.ersteSaison : null,
     laufzeit: laufzeit == null ? null : laufzeitText(laufzeit, fenster.naechsteSaison),
     kasseDanach: kasse == null ? null : r2(kasse - anteil.dieseSaison - handgeld),
     kaderDanach: kader + 1,

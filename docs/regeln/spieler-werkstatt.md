@@ -61,6 +61,16 @@ Liest `/mnt/project-files/creator/werkstatt/` (anderer Ordner als erstes Argumen
 - Am PC (`OLY_PC_ABGLEICH=pc`) leitet `/werkstatt` auf die Website um, sonst lägen Figuren nur auf dem PC.
 - `werkstatt-einspielen.ts` sieht diese Figuren nicht. Das Freischalten prüft die Namen deshalb noch einmal (Bestand, andere Freischaltungen, andere Werkstatt-Figuren).
 
+## Direkt ablegen (Charakter-Thread)
+
+Chris, 29.12.: „dass er mir dann das in der Werkstatt ablegt, mir ein Bildprompt macht … Also ohne Checks, weil das ist ja da gar nicht nötig.“ Für neue Figuren braucht es keinen PR, keine CI und keinen Neustart.
+
+- `POST /api/werkstatt/direkt`, Kopfzeile `X-Werkstatt-Schluessel`, Inhalt eine Figur im Format des Werkstatt-Rezepts (höchstens 32 KB, 60 Anfragen je 10 Minuten). Den Schlüssel erzeugt Chris in der Werkstatt („Schlüssel“); gespeichert ist nur der Hash (`<Ordner der SQLite>/werkstatt/schluessel.json`). Ohne Schlüssel ist die Schnittstelle aus (404).
+- Kann nur: eigene Figur „zur Prüfung“ anlegen (Ablage `eigene.json`), oder mit `id` eine solche ergänzen. Von Chris verstellte Felder bleiben (Antwort `behalten`). Geprüfte, zurückgestellte, freigeschaltete, gelöschte Figuren, vorhandene Spieler und Spielstände erreicht sie nicht.
+- Der Server prüft selbst: Pflichtfelder (Name, Rasse, Geschlecht, Unterklasse, Eigenschaft, 12 Werte, Bild-Prompt), Werte 1 bis 99, nur unsere Listen, Name nicht doppelt (`lib/werkstatt/direkt.ts`). Keine Textbelege.
+- Reserve für Chris: „Aus Text einfügen“ in der Warteschlange, dieselbe Prüfung.
+- Bild im selben Aufruf: `bildBase64` (JPG, PNG, WebP bis 20 MB) und `bildAusschnitt`. Gleicher Name wie eine eigene Figur ergänzt sie. Selbst hochgeladene Bilder und neu gewählte Gesichter bleiben.
+
 ## Freischalten
 
 - Nur Chris, nur Status „geprüft“, nur vollständige Werte und ein freier Name (auch nicht ähnlich).
@@ -79,6 +89,20 @@ Chris, 26.12.: „das fehlt noch für bestehende spieler mit ner liste aus der m
 - Gilt nur für neue Spiele, auch für ihre Grundwerte (`mitGeaendertenSpielern` schon beim Anlegen, weil spätere Schreibwege Grundwerte nicht ändern dürfen). Laufende Spiele bleiben unverändert.
 - Disziplinwerte, Rating und Potenzial gehen als **Differenz** neu minus alt auf die gespeicherten Zahlen (`bestand-anwenden.ts`), weil diese bei den meisten Spielern von der Ligaformel abweichen. Marktwert und Gehalt nur für diesen Spieler und nur bei geänderten Werten oder Eigenschaften.
 - Größe: Liste und Arena zeigen Chris' Größen-Blatt (`oly-player-groesse.json`, `spielerGroesse`); eine geänderte Größe gilt für Blatt und Attributblock zugleich.
+
+## Ramonas Figuren im Bestand (27.12.)
+
+404 Spieler, die schon im Spiel waren, stammen aus Ramonas Texten (`data/werkstatt/ramona-bestand.json`, `lib/werkstatt/ramona-bestand.ts`).
+
+- **Kurztext** (`spieler-lore.json`, `quelle: "ramona"`): gilt sofort, auch in laufenden Spielen.
+- **Persönlichkeit**: nur in neuen Spielen; Chris' Änderungen gehen vor.
+- **Werte und Geschlecht**: nur Vorschläge (`pruefen`), sie ändern sich erst mit „Passt“.
+- **Gute und schlechte Seiten**, die dem Text klar widersprechen (Moosbert: sanft, aber „Rauflustig“): Vorschlag zum Tauschen oder Weglassen in derselben Karte, wirkt erst mit „Passt“.
+- **Begründungen** (`zitat`, `grund`): nur Sätze aus unserem Kurztext oder eigene Worte, nie Auszüge aus Ramonas Original.
+- **Gekippte Charaktere** (`charakter`): Achsen, die sich durch den Text deutlich drehen, mit Wert vorher, nachher und Satz aus dem Kurztext. Sie gelten in neuen Spielen, bis Chris widerspricht.
+- **Reiter „Spieler zur Prüfung“** (Chris, 27.12.: „die pack mir die bitte noch in die Spielerwerkstatt rein, wo ich was anpassen oder absegnen muss“): „Passt“ nimmt alles an und schaltet frei, „Ändern“ stellt die Regler auf den Vorschlag, „So lassen wie bisher“ stellt den alten Stand her und schaltet ihn frei. Ein Entwurf allein lässt den Spieler auf der Liste, „Original zurückholen“ setzt ihn wieder darauf.
+- **Beziehungen**: 195 Gründe an die neuen Geschichten angepasst (Stufe unverändert, sofort sichtbar), sieben Verbindungen aus Ramonas Texten neu oder als Schwestern gestärkt (Quelle `netz`, nur neue Spiele).
+- **Originaltexte sind privat: nie ins Repo.** Sie liegen nur auf dem Server (`<Ordner der SQLite>/werkstatt/ramona-originale.json`, `{"spieler":{"<id>":"<Text>"}}`); Chris lädt sie einmal unter „Alle Spieler“ hoch. Angemeldete können sie dort lesen, der Lese-Zugang der Agenten nicht.
 
 ## Was fehlt uns?
 

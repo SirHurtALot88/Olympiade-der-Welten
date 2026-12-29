@@ -8,7 +8,7 @@ import {
 } from "./materialize-season-derivations";
 import { computeSeasonDerivationsFresh } from "./season-derivations-compute";
 import { buildGameStateContentSignature } from "./season-derivations-signature";
-import { buildLeagueMarketValuePlayerSignature } from "@/lib/player-formulas/league-market-value-snapshot";
+import { buildLeagueMarketValuePlayerSignature, istGleicheMarktwertSignatur } from "@/lib/player-formulas/league-market-value-snapshot";
 
 function serializeRecordMap<T>(record: Map<string, T>): Record<string, T> {
   return Object.fromEntries(record);
@@ -90,7 +90,7 @@ export function recomputeSeasonDerivationsForPlayerIds(
   const currentMarketValueSignature = buildLeagueMarketValuePlayerSignature(gameState.players);
   const canCarryMarketValue =
     priorRecord.marketValueByPlayerId != null &&
-    priorRecord.marketValuePlayerSignature === currentMarketValueSignature;
+    istGleicheMarktwertSignatur(priorRecord.marketValuePlayerSignature, gameState.players);
 
   const record: PersistedSeasonDerivationsRecord = {
     seasonId,
@@ -111,7 +111,7 @@ export function recomputeSeasonDerivationsForPlayerIds(
     ...(canCarryMarketValue
       ? {
           marketValueByPlayerId: priorRecord.marketValueByPlayerId,
-          marketValuePlayerSignature: priorRecord.marketValuePlayerSignature,
+          marketValuePlayerSignature: currentMarketValueSignature,
         }
       : {}),
   };

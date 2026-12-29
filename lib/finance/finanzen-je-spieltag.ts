@@ -23,6 +23,7 @@
  * RUNDUNG: jeder Betrag wird auf 0,1 gerundet (wie `team.cash`), der Rest geht als `rest` in die naechste Buchung. Die
  * Saisonsumme weicht dadurch hoechstens 0,05 vom exakten Jahresbetrag ab, und Kasse = Summe der Buchungen bleibt exakt.
  */
+import { gehaltsFaktor } from "@/lib/leihe/leihe-gehalt";
 import { gemerkt } from "@/lib/foundation/rechen-merker";
 import type { GameState, RosterEntry, SeasonState, SpieltagFinanzBuchung } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -52,6 +53,8 @@ export type SpieltagTeilsummen = {
   abfindungRate: number;
   /** Behandlung chronischer Leiden (<= 0, Stempel `leidenBehandlung`). */
   leidenBehandlung: number;
+  /** Zinsen (Stempel `zinsen`): Guthabenzins minus Strafzins. */
+  zinsen: number;
   cashDelta: number;
   /** Anzahl gebuchter Spieltage dieses Teams in der Saison. */
   anzahl: number;
@@ -122,7 +125,7 @@ export function summeSpieltagBuchungen(
   teamId: string,
   seasonId?: string,
 ): SpieltagTeilsummen {
-  const out: SpieltagTeilsummen = { gehalt: 0, sponsorBasis: 0, gebaeudeEinnahme: 0, gebaeudeUnterhalt: 0, rangAbschlag: 0, marketing: 0, tickets: 0, dauerkarten: 0, kreditZins: 0, kreditTilgung: 0, kreditEingang: 0, tvKorrektur: 0, abfindungRate: 0, leidenBehandlung: 0, cashDelta: 0, anzahl: 0 };
+  const out: SpieltagTeilsummen = { gehalt: 0, sponsorBasis: 0, gebaeudeEinnahme: 0, gebaeudeUnterhalt: 0, rangAbschlag: 0, marketing: 0, tickets: 0, dauerkarten: 0, kreditZins: 0, kreditTilgung: 0, kreditEingang: 0, tvKorrektur: 0, abfindungRate: 0, leidenBehandlung: 0, zinsen: 0, cashDelta: 0, anzahl: 0 };
   for (const b of spieltagBuchungenDerSaison(gameState, teamId, seasonId)) {
     out.gehalt += b.gehalt;
     out.sponsorBasis += b.sponsorBasis;
@@ -138,6 +141,7 @@ export function summeSpieltagBuchungen(
     out.tvKorrektur += b.tvKorrektur ?? 0;
     out.abfindungRate += b.abfindungRate ?? 0;
     out.leidenBehandlung += b.leidenBehandlung ?? 0;
+    out.zinsen += b.zinsen ?? 0;
     out.cashDelta += b.cashDelta;
     out.anzahl += 1;
   }
@@ -156,6 +160,7 @@ export function summeSpieltagBuchungen(
     tvKorrektur: runde1(out.tvKorrektur),
     abfindungRate: runde1(out.abfindungRate),
     leidenBehandlung: runde1(out.leidenBehandlung),
+    zinsen: runde1(out.zinsen),
     cashDelta: runde1(out.cashDelta),
     anzahl: out.anzahl,
   };
@@ -231,10 +236,11 @@ export function kaderJahresgehaltAmSpieltag(
   const seasonId = gameState.season?.id ?? "";
   let summe = 0;
   for (const entry of gameState.rosters) {
-    if (entry.teamId !== teamId) continue;
+    const faktor = gehaltsFaktor(entry, teamId);
+    if (!faktor) continue;
     const player = playerById.get(entry.playerId) ?? null;
     const aktuell = resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0;
-    summe += matchdayIndex == null ? aktuell : gehaltAmSpieltag(entry, seasonId, aktuell, matchdayIndex);
+    summe += faktor * (matchdayIndex == null ? aktuell : gehaltAmSpieltag(entry, seasonId, aktuell, matchdayIndex));
   }
   return summe;
 }
@@ -248,11 +254,12 @@ export function nieFaelligeGehaltRaten(gameState: Pick<GameState, "players" | "r
   let summe = 0;
   for (const entry of gameState.rosters) {
     const ab = entry.spielberechtigtAb;
-    if (entry.teamId !== teamId || !ab || ab.seasonId !== seasonId) continue;
+    const faktor = gehaltsFaktor(entry, teamId);
+    if (!faktor || !ab || ab.seasonId !== seasonId) continue;
     const spieltage = Math.min(bis, ab.matchdayIndex - 1) - gebucht;
     if (spieltage <= 0) continue;
     const player = gameState.players.find((p) => p.id === entry.playerId) ?? null;
-    summe += (resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0) * spieltage;
+    summe += faktor * (resolvePlayerEconomyContract({ player, rosterEntry: entry }).salary ?? 0) * spieltage;
   }
   return summe;
 }

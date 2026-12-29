@@ -36,4 +36,23 @@ describe("einstellKatalog", () => {
     await einstellKatalog(f, Date.now(), 1000);
     expect(calls).toHaveLength(8);
   });
+
+  it("hält nur schlanke Einträge (ohne Foil-Werte, Kartentext, Kategorie) und liefert dieselben Namen", async () => {
+    const f = (async (url: string) => {
+      const u = String(url);
+      const body = u.includes("priceGuide")
+        ? { createdAt: "2026-12-28", priceGuides: [{ idProduct: 1, idCategory: 5, avg: 1, low: 0.5, trend: 1.1, avg1: 1, avg7: 1, avg30: 1, "avg-foil": 9, "trend-foil": 9 }] }
+        : u.includes("productList")
+          ? { products: [{ idProduct: 1, name: "Dunkler Magier", idCategory: 5, categoryName: "Yugioh Single", idExpansion: 7, idMetacard: 3, dateAdded: "2007-01-01 00:00:00" }] }
+          : u.includes("language=de")
+            ? { data: [{ id: 46986414, name: "Dunkler Magier", desc: "lang" }] }
+            : { data: [{ id: 46986414, name: "Dark Magician", desc: "sehr langer Text", type: "Normal Monster", atk: 2500, def: 2100, level: 7, card_images: [{ id: 1 }], card_sets: [{ set_code: "LOB-EN005", set_name: "Legend of Blue Eyes", set_rarity: "Ultra Rare", set_price: "9" }] }] };
+      return new Response(JSON.stringify(body));
+    }) as unknown as typeof fetch;
+    const k = await einstellKatalog(f);
+    expect(k.index.prices.get(1)).toEqual({ idProduct: 1, avg: 1, low: 0.5, trend: 1.1, avg1: 1, avg7: 1, avg30: 1 });
+    expect(k.namen.get("LOB-EN005")).toEqual({ en: "Dark Magician", de: "Dunkler Magier" });
+    expect(k.details.get("LOB-EN005")).toMatchObject({ set: "Legend of Blue Eyes", atk: 2500, stufe: 7 });
+    expect(k.preisStand).toBe("2026-12-28");
+  });
 });

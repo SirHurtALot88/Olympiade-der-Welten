@@ -122,6 +122,33 @@
       "inhalt": "Charakter-Baustein: vier Anweisungen, Folgen oder Eigensinn, Neigungsfaktoren; Stempel charakterAnweisungen; docs/regeln/charakter-anweisungen.md"
     },
     {
+      "datei": "20-07-kern-dirty-sport.js",
+      "anker": "  // ==================== DIRTY-SPORT-BAUSTEIN (27.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Dirty-Sport-Baustein: Streitlust, Wunsch hin/weg, Spannung, Tackling, Rangelei, Duell, Beschützer, Schiri, Nachlese; Stempel dirtySport; docs/regeln/dirty-sport.md"
+    },
+    {
+      "datei": "20-08-kern-dirty-sport-szene.js",
+      "anker": "  // ==================== DIRTY-SPORT-SZENE (27.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Dirty-Sport-Bild: Kamera auf das Duell, Rest abgedunkelt, Namen, Kraft-Anzeige, Rufe, Karten"
+    },
+    {
+      "datei": "20-09-kern-dirty-sport-frust.js",
+      "anker": "  // ==================== DIRTY-SPORT-FRUST (27.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Frustausraster und Streit im eigenen Team: Ausloeser (Lage gegen Erwartung, Patzer), Abwinken, Anschreien, Rempler, Alleingang, Aufgeben, Beruhigen, Aufbauen, Begegnungen; Stempel frust; docs/regeln/dirty-sport.md"
+    },
+    {
       "datei": "30-01-feldspiel-art-kopf.js",
       "anker": "  // DAS BUeHNE-CHASSIS.",
       "davor": 1,
@@ -262,6 +289,13 @@
       "inhalt": "Football: Downs, Formationen, Snap, Rollenlotterie, NFL-Motor, Kickoff, WERTUNG_FOOTBALL (Live-Tabelle); feldspielWertFootball, footballLiveSchritt, zeichneFootballBall, footballFeldZeichnen"
     },
     {
+      "datei": "33-04-football-dirty-sport.js",
+      "anker": "  // ================== FOOTBALL: NACH DEM PFIFF, QUARTERBACK-SCHUTZ",
+      "davor": 0,
+      "disziplinen": ["football"],
+      "inhalt": "Dirty-Sport-Anschluss Football: Streit nach dem Pfiff, Quarterback-Schutz, Frust nach Fehlpass, Flagge, Impact; Sonden footballDirtySport"
+    },
+    {
       "datei": "34-01-feldspiel-live-ballaktion-wurf.js",
       "anker": "  function initFeldspielLive(art){",
       "davor": 0,
@@ -281,6 +315,20 @@
       "davor": 0,
       "disziplinen": ["feldspiel"],
       "inhalt": "loeseFlugAuf, bewegeSpielerLive, stepFeldspielLive, fsLerpPositionen, stepFeldspiel, Restzeit"
+    },
+    {
+      "datei": "34-04-hockey-dirty-sport.js",
+      "anker": "  // ================== HOCKEY: RANGELN, DUELL, BESCHUETZEN",
+      "davor": 0,
+      "disziplinen": ["hockey"],
+      "inhalt": "Dirty-Sport-Anschluss Hockey: Streit nach dem Check, Beschuetzen, Duell, Strafbank, Impact; Sonden hockeyDirtySport"
+    },
+    {
+      "datei": "34-05-basketball-dirty-sport.js",
+      "anker": "  // ================== BASKETBALL: FOUL, ELLBOGEN, GERANGEL, FRUST (28.",
+      "davor": 0,
+      "disziplinen": ["basketball"],
+      "inhalt": "Basketball: hartes Foul, Ellbogen beim Rebound, Frust (Anschluss an den Dirty-Sport-Baustein 20-07), Impact"
     },
     {
       "datei": "35-01-feldspiel-hud.js",
@@ -458,6 +506,13 @@
       "inhalt": "Wettessen: die Mauer, die Haltung (wettessenMauerRunden)"
     },
     {
+      "datei": "40-22-wettessen-gerichte.js",
+      "anker": "  // ================== WETTESSEN: DIE GERICHTE (27.12.)",
+      "davor": 0,
+      "disziplinen": ["wettessen"],
+      "inhalt": "Wettessen: Gerichte, Wahl je Runde, Punkte erst bei leerem Teller"
+    },
+    {
       "datei": "40-21-buehne-bau-startreihenfolge-fechten-format.js",
       "anker": "  // ================== PAKET 1 (30.09.): \"ST",
       "davor": 0,
@@ -498,6 +553,20 @@
       "davor": 0,
       "disziplinen": ["i-spy"],
       "inhalt": "I-Spy-Tick-Rechner, Knack-Motor V2 (ISPY_V2), zwei Hallen, baueSchatzsuche, Fallakte; Sonden window.__arena (sondenIspy)"
+    },
+    {
+      "datei": "42-02-ispy-gemeinsam.js",
+      "anker": "  // ================== I-SPY GEMEINSAM",
+      "davor": 0,
+      "disziplinen": ["i-spy"],
+      "inhalt": "I-Spy mit gemeinsamen Raetseln (Regel ispyGemeinsam): Wahl, Fortschritt am Raetsel, Punkteregel, Anschlussstellen Stoeren"
+    },
+    {
+      "datei": "42-03-ispy-dirty-sport.js",
+      "anker": "  // ================== I-SPY: STOEREN, DUELL, BESCHUETZEN",
+      "davor": 0,
+      "disziplinen": ["i-spy"],
+      "inhalt": "I-Spy an den Dirty-Sport-Baustein angeschlossen: Uhr mit Laufwegen, Kosten in Zuegen, Ticker, Bilanz (nur mit dirtySport und ispyGemeinsam)"
     },
     {
       "datei": "43-01-breaking-motor.js",
@@ -654,6 +723,13 @@
       "inhalt": "Wettessen: isometrische Festhalle mit Band (Ansichts-Schalter, Standard alt); nur Anzeige, hash-aus"
     },
     {
+      "datei": "45-17-wettessen-gerichte-bild.js",
+      "anker": "  // <hash-aus> ================== WETTESSEN: DIE GERICHTE AUF DEM TISCH",
+      "davor": 0,
+      "disziplinen": ["wettessen"],
+      "inhalt": "Wettessen: die Gerichte auf dem Tisch (Bild zu 40-22)"
+    },
+    {
       "datei": "46-01-showcase-talentshow-acts.js",
       "anker": "  // ================== SHOWCASE: TALENTSHOW-",
       "davor": 0,
@@ -673,6 +749,27 @@
       "davor": 0,
       "disziplinen": ["showcase"],
       "inhalt": "Showcase S4: Jury-Schlusswertung (fuenf Juroren, Port des Jury-Kerns zwischen Marken, Streichwerte, Kippen knapper Ergebnisse, Lesestand fuer Bild und HUD)"
+    },
+    {
+      "datei": "46-17-showcase-dirty-sport.js",
+      "anker": "  // ================== SHOWCASE: BUEHNENSTURM, BESCHUETZEN, DUELL",
+      "davor": 0,
+      "disziplinen": ["showcase"],
+      "inhalt": "Showcase: Buehnensturm, Beschuetzen, Duell (Anschluss an den Dirty-Sport-Baustein 20-07), Impact, festgehaltene Schritte fuers Bild"
+    },
+    {
+      "datei": "46-18-wettessen-dirty-sport.js",
+      "anker": "  // ================== WETTESSEN: STOEREN, KLAUEN, RANGELN",
+      "davor": 0,
+      "disziplinen": ["wettessen"],
+      "inhalt": "Wettessen: Stoeren, Klauen, Beschuetzen, Duell (Anschluss an den Dirty-Sport-Baustein 20-07), Impact, Bild an der Tafel"
+    },
+    {
+      "datei": "46-19-eiskunstlauf-dirty-sport.js",
+      "anker": "  // ================== EISKUNSTLAUF: REMPLER AUFS EIS",
+      "davor": 0,
+      "disziplinen": ["eiskunstlauf"],
+      "inhalt": "Eiskunstlauf: Stoss aufs Eis, Dazwischengehen, Duell und Frust im Kiss & Cry (Anschluss an 20-07/20-09), vorgerechnet, Bild und Regie"
     },
     {
       "datei": "46-07-showcase-iso-buehne.js",
@@ -716,6 +813,13 @@
       "inhalt": "Tennis: isometrischer Hartplatz (Netz, Stuhl, Ball mit Flugbogen, Schlaeger in der Hand, Baenke, Duelltafeln, Enthuellungstakt); nur Anzeige, hash-aus"
     },
     {
+      "datei": "46-20-schach-dirty-sport.js",
+      "anker": "  // ================== SPEED-SCHACH: NERVEN UND STOERER",
+      "davor": 0,
+      "disziplinen": ["speed-schach"],
+      "inhalt": "Speed-Schach: Nerven und Stoerer (Dirty-Sport-Anschluss): Ablenken, Uhr-Trick, Brett umwerfen, Dazwischengehen; Stempel dirtySport"
+    },
+    {
       "datei": "46-13-schach-iso-saal.js",
       "anker": "  // <hash-aus> SCHACH ISO-SAAL",
       "davor": 0,
@@ -750,6 +854,15 @@
         "i-spy"
       ],
       "inhalt": "I-Spy auf der gemalten Iso-Buehne (23.12.): Halle je Kulisse, Fundorte mit zwei Faechern, Figuren, Fortschritt, Schubser nur bei Naehe, Beweistische. Nur Anzeige (hash-aus), Rueckweg ?ispyiso=0."
+    },
+    {
+      "datei": "46-16-ispy-iso-szenen.js",
+      "anker": "  // <hash-aus> SZENEN DER I-SPY-HALLE",
+      "davor": 0,
+      "disziplinen": [
+        "i-spy"
+      ],
+      "inhalt": "I-Spy: Stoss, Klau, Rettung und Rangelei aus dem Dirty-Sport-Baustein auf der Iso-Halle gestellt. Nur Anzeige (hash-aus)."
     },
     {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
@@ -849,6 +962,13 @@
         "mini-dm"
       ],
       "inhalt": "Mini-DM in der Raute (hash-aus, nur Darstellung, Standard; ?mdAnsicht=alt): die Grube mit Publikum und Gitter, Figuren, Schlaege, Geschosse, Schutz, K.o., Schilder"
+    },
+    {
+      "datei": "61-24-takeshi-dirty-bild.js",
+      "anker": "  // <hash-aus> TAKESHI STREIT-BILD",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi Streit-Bild (hash-aus): spielt die Szenen aus 63-13 ab (Kamera, Posen, blasse Unbeteiligte, Duell-Tafel)"
     },
     {
       "datei": "61-01-kern-boden-kulisse-ton.js",
@@ -1145,6 +1265,13 @@
       "inhalt": "Climbing-Canyon-Motor (CANYON_WELT, baueCanyon, stepClimbingCanyon), stepClimbing; aus stepSpurt: climbingBalanceDrain, climbingDuelldruck, climbingKreuzungsgriffe, climbingGriff; Sonden window.__arena (sondenClimbing)"
     },
     {
+      "datei": "64-10-climbing-dirty-sport.js",
+      "anker": "  // ==================== CLIMBING: STOEREN, SEIL HALT",
+      "davor": 0,
+      "disziplinen": ["climbing"],
+      "inhalt": "Climbing: Fingertritt oder lassen, Seil halten, Wut nach dem Abrutschen, Pause an der Wand (Dirty-Sport-Baustein 20-07); Stempel dirtySport"
+    },
+    {
       "datei": "64-02-bahn-schritt.js",
       "anker": "  function stepSpurt(dt){",
       "davor": 0,
@@ -1185,6 +1312,13 @@
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
       "inhalt": "Takeshi-Pool live (Scheibe 6, nur mit Stempel takeshiPool=pool): Rechnung beim Rennbau, Uhr/Ziel/Punkte aus demselben Ergebnis, Iso-Zeichnung je Welle"
+    },
+    {
+      "datei": "63-13-takeshi-dirty-sport.js",
+      "anker": "  // ==================== TAKESHI: STOEREN, DAZWISCHENGEHEN, WUT NACH DEM STURZ",
+      "davor": 0,
+      "disziplinen": ["takeshis-castle"],
+      "inhalt": "Takeshi: Dirty-Sport-Anschluss (nur mit Stempel): Szenen zwischen den Stationen rechnen, Zeitkosten, Gutschrift, Frust nach dem Sturz"
     },
     {
       "datei": "61-15-takeshi-iso-welt.js",
@@ -1280,6 +1414,7 @@
       "disziplinen": ["spurt"],
       "inhalt": "Spurt: Huerdenlauf auf der isometrischen Bahn (spiIsoAn/spiZeichnen), reine Anzeige hinter dem Schalter spurtAnsicht"
     },
+    {"datei": "65-06-staffel-oval-iso.js", "anker": "  // <hash-aus> STAFFEL-OVAL ISO", "davor": 0, "disziplinen": ["staffel"], "inhalt": "Staffel mit zwei bzw. vier Mannschaften in der Iso-Welt der Grossen Staffel: Regie-Kamera, Stab, Schilder, Uebersicht (reine Anzeige, hash-aus; alte Ansicht ?staffelAnsicht=alt)"},
     {
       "datei": "70-01-ui-effekte-zeit-livestand.js",
       "anker": "  // SICHTBARE SKILL-EFFEKTE.",
@@ -1384,6 +1519,13 @@
       "davor": 1,
       "disziplinen": ["mini-dm", "battlefield"],
       "inhalt": "Kampf-Rollen in Mini-DM und Battlefield: Stempel-Weiche (krAktiv), Rollen (wie TDM), Zielwahl, Laufwege und Plaetze (Hinterreihe, Assassinen, Abstand)"
+    },
+    {
+      "datei": "82-08-minidm-fallen.js",
+      "anker": "  // MINI-DM: FALLEN, SCHUBSEN, WARNEN, BEUTE",
+      "davor": 1,
+      "disziplinen": ["mini-dm"],
+      "inhalt": "Mini-DM: Stachelplatten und Schubsen, Warnen und Decken, Streit um die Beutekiste (Stempel minidmFallen)"
     },
     {
       "datei": "82-07-battlefield-bund.js",

@@ -50,7 +50,7 @@ describe("Spieltagsabschluss: Knopf in der Buehne, Sektion darunter entfernt", (
 
   it("ruft den meldenden Wrapper OHNE Optional-Chaining auf", () => {
     // Mit `?.` sah ein fehlender Handler exakt aus wie "Knopf tut nichts".
-    expect(body).toContain("await finishMatchdayAndAdvance();");
+    expect(body).toContain("await finishMatchdayAndAdvance(optionen);");
     expect(body).not.toContain("finishMatchdayAndAdvance?.()");
     // Und nicht mehr direkt am rohen Handler vorbei — der verschluckte die Ablehnung.
     expect(body).not.toContain("runCockpitMatchdayAdvance?.(true)");
@@ -58,7 +58,7 @@ describe("Spieltagsabschluss: Knopf in der Buehne, Sektion darunter entfernt", (
 
   it("meldet Start, Erfolg UND Ablehnung zurueck", () => {
     const handler = scope.slice(
-      scope.indexOf("async function finishMatchdayAndAdvance()"),
+      scope.indexOf("async function finishMatchdayAndAdvance("),
       scope.indexOf("async function postAdminSeasonSimulation"),
     );
     // Sofortiges Lebenszeichen — der Wechsel kann unter Last mehrere Sekunden dauern.
@@ -72,12 +72,12 @@ describe("Spieltagsabschluss: Knopf in der Buehne, Sektion darunter entfernt", (
 
   it("laesst den Server ueber die Zulaessigkeit entscheiden", () => {
     const handler = scope.slice(
-      scope.indexOf("async function finishMatchdayAndAdvance()"),
+      scope.indexOf("async function finishMatchdayAndAdvance("),
       scope.indexOf("async function postAdminSeasonSimulation"),
     );
     // Kein zweiter, nachgebauter Vorab-Check in der UI — `prepareMatchdayProgress`
     // prueft Ergebnis-/Tabellen-Buchung und Doppel-Wechsel bereits.
-    expect(handler).toContain("matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true)");
+    expect(handler).toContain("matchdayArenaApplyHandlers.runCockpitMatchdayAdvance(true, optionen)");
     expect(handler).not.toContain("standingsApplyLogs");
     expect(handler).not.toContain("matchdayResults");
   });
@@ -104,7 +104,7 @@ describe("Buchen nach D2 (26.11.): Buchung automatisch, Knopf verlaesst nur den 
   });
 
   it("macht den Knopf idempotent (Duplikat-Wechsel = nur Screen verlassen)", () => {
-    const handler = scope.slice(scope.indexOf("async function finishMatchdayAndAdvance()"), scope.indexOf("async function postAdminSeasonSimulation"));
+    const handler = scope.slice(scope.indexOf("async function finishMatchdayAndAdvance("), scope.indexOf("async function postAdminSeasonSimulation"));
     expect(handler).toContain("duplicate_matchday_advance_for_current_scope");
     expect(handler).toContain("Spieltag war schon abgeschlossen");
   });
@@ -113,7 +113,7 @@ describe("Buchen nach D2 (26.11.): Buchung automatisch, Knopf verlaesst nur den 
     // GEMELDET (`nhpfn3`): ohne Fang lief `AntwortUnlesbarError` ungefangen durch den Handler
     // (`runCockpitMatchdayAdvance` -> `leseAntwortAlsJson`) und der Knopf blieb fuer immer auf
     // "wird abgeschlossen ..." stehen -- die automatische Meldung war die einzige sichtbare Spur.
-    const handler = scope.slice(scope.indexOf("async function finishMatchdayAndAdvance()"), scope.indexOf("async function postAdminSeasonSimulation"));
+    const handler = scope.slice(scope.indexOf("async function finishMatchdayAndAdvance("), scope.indexOf("async function postAdminSeasonSimulation"));
     expect(handler).toContain("try {");
     expect(handler).toContain("} catch (error) {");
     expect(handler).toContain("istZustandUnbekannt(error)");

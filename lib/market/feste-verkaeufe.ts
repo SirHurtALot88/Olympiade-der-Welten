@@ -9,7 +9,9 @@
  */
 import type { GameState, Player, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { ersteRateSaisonFuerAngebot, ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
-import { vorabOffen } from "@/lib/finance/transfer-geld-vorab";
+import { vorabGebuehr, vorabOffen } from "@/lib/finance/transfer-geld-vorab";
+import { vermittlerGebuehrVon } from "@/lib/market/vermittler-gebuehr";
+import { vermittlerBieterAktivFuer } from "@/lib/resolve/vermittler-bieter";
 import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
 import { angebotWartetAufBestaetigung, gespraechOffen } from "@/lib/market/abschluss-bestaetigung";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
@@ -22,6 +24,8 @@ export type FesterVerkauf = {
   /** Was diese Saison in die Kasse kommt (netto, bei Raten nur der Anteil dieser Saison). Beim Marktverkauf die Schätzung von heute. */
   erloes: number;
   quelle: "angebot" | "auslandsangebot" | "vormerkung";
+  /** Vermittlergebühr, die in `erloes` schon abgezogen ist. */
+  gebuehr?: number;
 };
 
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
@@ -38,7 +42,7 @@ export function festeVerkaeufeFuer(gameState: GameState, teamId: string): Fester
   if (angebote.length + ausland.length + vormerkungen.length === 0) return [];
 
   const liste: FesterVerkauf[] = [];
-  const nimm = (playerId: string, quelle: FesterVerkauf["quelle"], brutto: number | null, schonDa = 0) => {
+  const nimm = (playerId: string, quelle: FesterVerkauf["quelle"], brutto: number | null, schonDa = 0, gebuehr = 0) => {
     if (liste.some((v) => v.playerId === playerId)) return;
     const eintrag: RosterEntry | undefined = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
     const spieler: Player | undefined = gameState.players.find((p) => p.id === playerId);
@@ -51,17 +55,17 @@ export function festeVerkaeufeFuer(gameState: GameState, teamId: string): Fester
       schaetzung = null;
     }
     // Angebot: der vereinbarte Preis, abzüglich derselben Ausstiegskosten wie jeder Verkauf.
-    const erloes = brutto == null ? (schaetzung?.expectedSellValue ?? null) : brutto - (schaetzung?.buyoutCost ?? 0);
+    const erloes = brutto == null ? (schaetzung?.expectedSellValue ?? null) : brutto - gebuehr - (schaetzung?.buyoutCost ?? 0);
     if (erloes == null || !Number.isFinite(erloes)) return;
     // TRANSFER_GELD_SOFORT: was schon in der Kasse ist, kommt im Fenster nicht noch einmal.
-    liste.push({ teamId, playerId, activePlayerId: eintrag.id, name: spieler.name, erloes: r2(schonDa > 0 ? Math.max(0, erloes - schonDa) : erloes), quelle });
+    liste.push({ teamId, playerId, activePlayerId: eintrag.id, name: spieler.name, erloes: r2(schonDa > 0 ? Math.max(0, erloes - schonDa) : erloes), quelle, ...(gebuehr > 0 ? { gebuehr } : {}) });
   };
 
   for (const a of angebote) {
     const anteil = ratenAnteilDerSaison(gameState, { betrag: a.betrag, raten: a.raten, sofort: a.sofort, ersteRateSaison: ersteRateSaisonFuerAngebot(gameState) });
-    nimm(a.playerId, "angebot", anteil.dieseSaison, vorabOffen(gameState, "angebot", a.id));
+    nimm(a.playerId, "angebot", anteil.dieseSaison, vorabOffen(gameState, "angebot", a.id) - vorabGebuehr(gameState, "angebot", a.id), vermittlerGebuehrVon(gameState, a));
   }
-  for (const a of ausland) nimm(a.playerId, "auslandsangebot", a.betrag, vorabOffen(gameState, "ausland", a.id));
+  for (const a of ausland) nimm(a.playerId, "auslandsangebot", a.betrag, vorabOffen(gameState, "ausland", a.id) - vorabGebuehr(gameState, "ausland", a.id), vermittlerGebuehrVon(gameState, a));
   for (const v of vormerkungen) nimm(v.playerId, "vormerkung", null);
   return liste;
 }
@@ -74,7 +78,9 @@ export function standMitFestenVerkaeufen(gameState: GameState, teamId: string): 
   const verkaeufe = festeVerkaeufeFuer(gameState, teamId);
   if (verkaeufe.length === 0) return { gameState, verkaeufe };
   const weg = new Set(verkaeufe.map((v) => v.activePlayerId));
-  const summe = verkaeufe.reduce((s, v) => s + v.erloes, 0);
+  // Ohne die Regel `vermittlerBieter` prüft der Kauf wie bisher ohne Abzug der Gebühr (laufende Spielstände buchen gleich).
+  const zurueck = vermittlerBieterAktivFuer(gameState) ? 0 : 1;
+  const summe = verkaeufe.reduce((s, v) => s + v.erloes + zurueck * (v.gebuehr ?? 0), 0);
   const buchungen = verkaeufe.map(
     (v) =>
       ({
@@ -85,8 +91,8 @@ export function standMitFestenVerkaeufen(gameState: GameState, teamId: string): 
         fromTeamId: teamId,
         toTeamId: null,
         playerId: v.playerId,
-        fee: v.erloes,
-        netCashImpact: v.erloes,
+        fee: v.erloes + zurueck * (v.gebuehr ?? 0),
+        netCashImpact: v.erloes + zurueck * (v.gebuehr ?? 0),
       }) as unknown as TransferHistoryEntry,
   );
   return {

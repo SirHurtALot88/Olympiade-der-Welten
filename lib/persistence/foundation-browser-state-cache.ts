@@ -21,6 +21,8 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { spielstandFuerBrowser } from "@/lib/ausruestung/ausruestung-sicht";
+import { mitVerzichtStand } from "@/lib/market/verzicht-stand";
+import { angeboteStandFuerBrowser } from "@/lib/market/angebote-sicht";
 import { nebelKasseFuerBrowser } from "@/lib/finance/nebel-kasse-filter";
 import { withNormalizedTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { withNormalizedTeamGeneralManagers } from "@/lib/foundation/team-general-managers";
@@ -94,16 +96,16 @@ function ablageFuer(input: FoundationBrowserStateInput): Ablage {
   }
   zaehler.fehlgriffe += 1;
   const gebaut: Ablage = {
-    gameState: marktwertFuerBrowser(
+    gameState: mitVerzichtStand(marktwertFuerBrowser(
       input.quelle,
       nebelKasseFuerBrowser(
-        spielstandFuerBrowser(compactFoundationInitialGameState(withNormalizedLocalTeamSettings(input.quelle)), input.ownerId),
+        spielstandFuerBrowser(angeboteStandFuerBrowser(compactFoundationInitialGameState(withNormalizedLocalTeamSettings(input.quelle))), input.ownerId),
         input.ownerId,
         input.erstellerId,
       ),
       input.ownerId,
       input.erstellerId,
-    ),
+    ), input.quelle, input.ownerId, input.erstellerId),
     json: null,
   };
   if (jeBetrachter.size >= MAX_BETRACHTER) {

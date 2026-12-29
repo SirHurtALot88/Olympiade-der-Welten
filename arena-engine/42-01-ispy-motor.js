@@ -622,7 +622,29 @@
     return Math.max(ISPY_KNACK.tempoMin,Math.min(ISPY_KNACK.tempoMax,
       Math.pow(Math.max(1,K||0)/ISPY_KNACK.tempoRef,ISPY_KNACK.tempoExp)));
   }
-  function ispyAufwand(stufe){ return (ISPY_V2.aufwand[stufe]||1)*ISPY_V2.aufwandSkala; }
+  // I SPY RUHIG (27.12., Werte: ISPY_RUHE in 40-17): je gebautem Spiel festgehalten, damit ein Spiel nie mittendrin wechselt.
+  let ISPY_RUHIG_SPIEL=false;
+  function ispyAufwand(stufe){ if(ISPY_GEMEINSAM_SPIEL)return ISPY_GEMEINSAM.aufwand[stufe]||1; return ISPY_RUHIG_SPIEL?(ISPY_RUHE.aufwand[stufe]||1):(ISPY_V2.aufwand[stufe]||1)*ISPY_V2.aufwandSkala; }
+  // ERFOLGSCHANCE EINES KNACKVERSUCHS: Koennen am gewaehlten Weg plus Nerven, muede Spieler schlechter, Gerempelte deutlich.
+  function ispyChance(u,skill,stufe,ermued,gestoert){
+    const R=ISPY_RUHE, K=((1-R.nerven)*ispyKEff(u,skill)+R.nerven*(u.NERVEN||0))*ermued;
+    return Math.max(R.min,Math.min(R.max,(R.chance[stufe]||0.7)+(K-50)*R.steil-(gestoert?R.stoss:0)));
+  }
+  // GRUND EINES FEHLVERSUCHS, aus den Werten der Figur abgelesen (nie ein blosses "Pech").
+  function ispyFehlGrund(u,skill,art,ermued,gestoert){
+    if(gestoert)return "wird gestört";
+    if(ermued<0.85)return "Konzentration weg";
+    if((u.NERVEN||0)<ispyKEff(u,skill)-8)return "Nerven flattern";
+    return art==="logik"?"verrechnet sich":art==="verhoer"?"Zeuge macht dicht":"Schloss klemmt";
+  }
+  // Ortswert ruhig: erwartete Punkte je Zug bis zum Ergebnis (Fuellzuege plus Ansatz-Zug).
+  function ispyWertRuhig(t,tempo,faktor,istAktuell,restTicks,p){
+    const R=ISPY_RUHE, E=ispyAufwand(t.stufeAktuell), rest=Math.max(0,E-t.fortschritt);
+    const zuege=Math.max(1,Math.ceil(rest/Math.max(1e-6,tempo)-1e-9))+(t.stufeAktuell>=R.ansetzen?1:0)+(istAktuell?0:ISPY_V2.laufVerlust);
+    const PW=ISPY_PUNKTWERT[t.stufeAktuell]*faktor, TA=R.teil, anteil=PW*TA*rest/E;
+    const w=(p*(anteil+PW*(1-TA))+(1-p)*anteil*R.spur)/zuege;
+    return zuege<=restTicks?w:w*0.02;
+  }
   // ERWARTETE PUNKTE JE TICK an Truhe t bei Tempo `tempo` (ohne Zufall), Restzeit beachtet.
   function ispyWert(t,tempo,faktor,istAktuell,restTicks){
     const E=ispyAufwand(t.stufeAktuell), rest=Math.max(0,E-t.fortschritt);
@@ -646,13 +668,16 @@
     return (1-m)*(u[skill]||0)+m*kompetenz;
   }
   function ispyWegV2(u,t,ermued,istAktuell,restTicks){
+    const wert=(skill,tempo,faktor)=>ISPY_RUHIG_SPIEL
+      ?ispyWertRuhig(t,tempo,faktor,istAktuell,restTicks,ispyChance(u,skill,t.stufeAktuell,ermued,false))
+      :ispyWert(t,tempo,faktor,istAktuell,restTicks);
     const prim=ISPY_RAETSEL_SUBSKILL[t.art];
     const tp=ispyTempo(ispyKEff(u,prim))*ermued;
-    const a={skill:prim,tempo:tp,faktor:1,neben:false,wert:ispyWert(t,tp,1,istAktuell,restTicks)};
+    const a={skill:prim,tempo:tp,faktor:1,neben:false,wert:wert(prim,tp,1)};
     if(t.stufeAktuell!==3||!t.neben)return a;
     const tn=ispyTempo(ispyKEff(u,t.neben))*ermued;
     const b={skill:t.neben,tempo:tn,faktor:ISPY_NEBENWEG_PUNKTFAKTOR,neben:true,
-      wert:ispyWert(t,tn,ISPY_NEBENWEG_PUNKTFAKTOR,istAktuell,restTicks)};
+      wert:wert(t.neben,tn,ISPY_NEBENWEG_PUNKTFAKTOR)};
     return b.wert>a.wert?b:a;
   }
   // REAKTIONSWURF (R-2) -- Zeichen fuer Zeichen die Laeufer-Bestimmung aus ispySeiteTick().
@@ -697,6 +722,11 @@
       const t=inhaberVon(ispyZ(u));
       if(t)belegt.set(t.idx,(belegt.get(t.idx)||0)+1);
     }
+    // RUHIG: wer im letzten Zug angesetzt hat, haelt seinen Fundort, bis das Ergebnis da ist.
+    if(ISPY_RUHIG_SPIEL)for(const u of teilnehmer){
+      const a=ispyZ(u).ansatz;
+      if(a)belegt.set(a.idx,(belegt.get(a.idx)||0)+1);
+    }
     const plan=[];
     for(const u of reihenfolge){
       const z=ispyZ(u);
@@ -704,10 +734,17 @@
       const istLaeufer=(u===laeufer);
       const x=rr();
       const w2=(rr()+rr())/2;
+      const w3=ISPY_RUHIG_SPIEL?rr():0;                        // ruhig: der Wurf des Knackversuchs, immer gezogen
       const sieht2=Math.min(ISPY_SIEHT2_MAX,ISPY_SIEHT2_BASIS+u.SPUERSINN*ISPY_SIEHT2_K);
       const sieht3=Math.min(ISPY_SIEHT3_MAX,ISPY_SIEHT3_BASIS+u.SPUERSINN*ISPY_SIEHT3_K);
       const ermued=Math.max(ISPY_AUSDAUER_BODEN,
         1-Math.max(0,60-u.AUSDAUER)*ISPY_AUSDAUER_K*(tick/Math.max(1,art.rundenN-1)));
+      if(ISPY_RUHIG_SPIEL&&z.ansatz){
+        const a=z.ansatz, t=truheVon(a.idx);
+        if(t){ plan.push({u,wahl:{t,weg:a.weg},w2,w3,ermued,tick,letzter:restTicks<=1,istLaeufer,zielIdx,lauf:false,wechsel:null,mult:1,schubs:null});
+          z.verdraengt=false; continue; }
+        z.ansatz=null;
+      }
       const aktuell=inhaberVon(z);
       const standort=z.verdraengt?null:z.idx;
       const verbot=z.verdraengt?z.idx:null;
@@ -733,7 +770,7 @@
       z.verdraengt=false;
       if(wahl)z.idx=wahl.t.idx;
       z.amWerk=!!wahl;
-      plan.push({u,wahl,w2,istLaeufer,zielIdx,lauf,wechsel,mult:1,schubs:null});
+      plan.push({u,wahl,w2,w3,ermued,tick,letzter:restTicks<=1,istLaeufer,zielIdx,lauf,wechsel,mult:1,schubs:null});
     }
     return plan;
   }
@@ -812,13 +849,15 @@
       const u=e.u, z=ispyZ(u);
       const rHinweis=e.istLaeufer||undefined;
       const rReaktion=(e.istLaeufer&&e.wahl&&e.wahl.t.idx===e.zielIdx)||undefined;
-      if(!e.wahl){ u.runden.push({punkte:0, ereignis:art.failWort, hinweis:rHinweis}); continue; }
+      if(!e.wahl){ u.runden.push(ISPY_RUHIG_SPIEL?{punkte:0, ereignis:ISPY_ARBEIT_WORT, arbeit:true, ruhe:true, hinweis:rHinweis}
+        :{punkte:0, ereignis:art.failWort, hinweis:rHinweis}); continue; }
       const t=e.wahl.t, weg=e.wahl.weg, stufe=t.stufeAktuell, E=ispyAufwand(stufe);
-      const basis={art:t.art, stufe, fundort:t.idx, reaktion:rReaktion, hinweis:rHinweis,
+      const basis={art:t.art, stufe, fundort:t.idx, reaktion:rReaktion, hinweis:rHinweis, ruhe:ISPY_RUHIG_SPIEL||undefined,
         bleibt:!e.lauf||undefined, neben:weg.neben||undefined, wechsel:e.wechsel||undefined,
         schubs:e.schubs||undefined};
-      if(t.leer){ u.runden.push({punkte:0, ereignis:art.failWort, ...basis, fv:1, fn:1}); continue; }
+      if(t.leer){ u.runden.push({punkte:0, ereignis:ISPY_RUHIG_SPIEL?ISPY_ARBEIT_WORT:art.failWort, arbeit:ISPY_RUHIG_SPIEL||undefined, ...basis, fv:1, fn:1}); continue; }
       if(stufe===3)u._arbeitetTresor=true;
+      if(ISPY_RUHIG_SPIEL){ ispyRuhigZug(art,e,t,weg,basis,merke); continue; }
       const zufall=1-ISPY_V2.zufallBreite/2+ISPY_V2.zufallBreite*e.w2;
       const delta=weg.tempo*zufall*(e.lauf?1-ISPY_V2.laufVerlust:1)*e.mult;
       const vor=t.fortschritt, eff=Math.max(0,Math.min(delta,E-vor));
@@ -859,6 +898,58 @@
       }
     }
     return ereignisse;
+  }
+  // EIN ZUG RUHIG (27.12.): Balken fuellen, bei vollem Balken der Knackversuch -- kleine Funde sofort, ab Stufe
+  // `ansetzen` erst ein Ansatz-Zug (man sieht ihn bangen) und im naechsten Zug das Ergebnis. Die Punkte fuer den
+  // Fortschritt sammelt jeder still auf seinem Konto (wie bisher anteilig zum Koennen) und bekommt sie erst mit dem
+  // Ergebnis: gelungen alles plus Knackbonus, misslungen nur den `spur`-Anteil. Ein Fehlversuch wirft den Balken
+  // auf `rueckfall` zurueck. Im letzten Zug wird das Restkonto als Teilfund ausgezahlt.
+  const ISPY_ARBEIT_WORT="rätselt weiter", ISPY_ANSATZ_WORT="setzt an", ISPY_TEIL_WORT="sichert eine Spur";
+  function ispyAuszahlen(z,roh){ const p=Math.round(z.rest+roh)-Math.round(z.rest); z.rest+=roh; return p; }
+  function ispyRuhigZug(art,e,t,weg,basis,merke){
+    const R=ISPY_RUHE, u=e.u, z=ispyZ(u), stufe=t.stufeAktuell, E=ispyAufwand(stufe), r3=(x)=>Math.round(x*1000)/1000;
+    const PW=ISPY_PUNKTWERT[stufe]*weg.faktor, TA=R.teil, vor=t.fortschritt;
+    let art2="erg";
+    if(z.ansatz){ z.ansatz=null; }
+    else {
+      const zufall=1-ISPY_V2.zufallBreite/2+ISPY_V2.zufallBreite*e.w2;
+      const delta=weg.tempo*zufall*(e.lauf?1-ISPY_V2.laufVerlust:1)*e.mult;
+      const eff=Math.max(0,Math.min(delta,E-vor));
+      t.fortschritt=vor+eff;
+      // Nach einem Fehlversuch zaehlt erst wieder, was ueber den alten Stand hinausgeht (kein zweites Mal Punkte).
+      const neu=Math.max(0,t.fortschritt-Math.max(vor,t.bezahlt||0));
+      t.bezahlt=Math.max(t.bezahlt||0,t.fortschritt);
+      z.konto=(z.konto||0)+PW*TA*(neu+R.ueber*Math.max(0,delta-eff))/E;
+      // Nur fuer die Anzeige: woraus das Konto besteht (je Fundort bzw. Tempo-Ueberschuss), damit der Zuschlag erklaert werden kann.
+      z.je=z.je||{}; z.je[t.idx]=(z.je[t.idx]||0)+PW*TA*neu/E; z.tempo=(z.tempo||0)+PW*TA*R.ueber*Math.max(0,delta-eff)/E;
+      if(t.fortschritt<E-1e-9){
+        const punkte=e.letzter?ispyAuszahlen(z,z.konto*R.spur):0;
+        if(e.letzter){ z.konto=0; z.je={}; z.tempo=0; }
+        u.runden.push({punkte, ereignis:punkte?ISPY_TEIL_WORT:ISPY_ARBEIT_WORT, arbeit:!punkte||undefined, ...basis, fv:r3(vor/E), fn:r3(t.fortschritt/E)});
+        return;
+      }
+      t.fortschritt=E;
+      if(stufe>=R.ansetzen&&!e.letzter){
+        z.ansatz={idx:t.idx,weg};
+        u.runden.push({punkte:0, ereignis:ISPY_ANSATZ_WORT, versuch:"an", ...basis, fv:r3(vor/E), fn:1});
+        return;
+      }
+      art2="sofort";
+    }
+    const gestoert=!!(e.schubs&&e.schubs.rolle==="opfer"&&(e.schubs.ausgang==="treffer"||e.schubs.ausgang==="foul"));
+    const p=ispyChance(u,weg.skill,stufe,e.ermued,gestoert), ok=e.w3<p;
+    const punkte=ispyAuszahlen(z,ok?(z.konto||0)+PW*(1-TA):(z.konto||0)*R.spur);
+    // Zuschlag zum Schildwert, nur bei Gelingen: Tempo-Ueberschuss und liegengebliebene Vorarbeit an anderen Fundorten.
+    const plusTempo=ok?Math.round(z.tempo||0):0;
+    const plusVorher=ok?Math.round(Object.keys(z.je||{}).reduce((a,i)=>a+(+i===t.idx?0:z.je[i]),0)):0;
+    z.konto=0; z.je={}; z.tempo=0;
+    z.amWerk=false;
+    if(ok){ u.funde[stufe]=(u.funde[stufe]||0)+1; t.leer=true; t.bezahlt=0; merke(t,true); }
+    else { t.fortschritt=E*R.rueckfall; merke(t,false); }
+    u.runden.push({punkte, ereignis:ok?art.erfolgWort:art.failWort, versuch:art2, chance:r3(p),
+      plusTempo:plusTempo||undefined, plusVorher:plusVorher||undefined,
+      grund:ok?undefined:ispyFehlGrund(u,weg.skill,t.art,e.ermued,gestoert), ...basis,
+      fv:art2==="sofort"?r3(vor/E):1, fn:ok?1:r3(R.rueckfall)});
   }
   // Startzustand je Teilnehmer (vor Tick 0). Haftfaktor aus der Persoenlichkeit mit Traits.
   function ispyV2Start(teilnehmer,spieler){
@@ -1082,6 +1173,7 @@
     // zweite, seitengetrennte Berechnung. Die Kartenwahl wirkt NUR auf die beiden
     // Zeichen-Verbraucher (bodenSchatzsuche()/stepSchatzsuche()).
     ispyKnackSetzen();
+    ISPY_RUHIG_SPIEL=ISPY_MOTOR!=="alt"&&ispyRuhig();
     const layoutVariante=ispyWaehleLayoutVariante(seed);
     ISPY_VISUELLES_LAYOUT=art.fundorte.map(f=>layoutVariante.transform(f));
     // ZWEI HALLEN (01.12.): Block-Zahl und Zuege je Halle; mit einem Block (Regel "alt"/"neu") bleibt alles wie bisher (ISPY_HALLEN null).
@@ -1090,6 +1182,12 @@
     if(window.__ISPY_LAYOUT_DEBUG)console.log("ISPY_LAYOUT_DEBUG",layoutVariante.name,seed);
     const mineT=mine.map(p=>TEILNEHMER.find(x=>x.side===0&&x.n===p.n)).filter(Boolean);
     const gegnerT=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
+    // GEMEINSAME RAETSEL (27.12., 42-02): eigener Ablauf mit EINEM Raum fuer beide Teams.
+    // Erst ab drei je Seite: zu zweit entscheidet sonst zu oft, wer wem hilft oder wen stoert (rho 0,69 statt 0,76), dort bleibt der alte Ablauf.
+    ISPY_GEMEINSAM_SPIEL=ISPY_RUHIG_SPIEL&&ispyGemeinsam()&&Math.max(mineT.length,gegnerT.length)>=ISPY_GEMEINSAM.abJeSeite;
+    ISPY_GEMEINSAM_BILANZ=null;
+    ISPY_DS_BILANZ=null;
+    if(ISPY_GEMEINSAM_SPIEL){ ispyGSpiel(art,{BL,NBH,mine,gegner,mineT,gegnerT,layoutVariante}); return; }
     // RAUMWAHL (I-1): je Seite unabhaengig voneinander, s. Kopfkommentar bei
     // ispyWaehleRaum() oben -- echter Standard "Werkstatt" fuer beide Seiten, sofern keine
     // Vorgabe (window.__arena.ispyRaumWahl()) gesetzt ist. `{...art,fundorte:...}` ersetzt
@@ -1200,6 +1298,7 @@
   // herbei" ist deshalb wahr, auch ohne den Vorgaenger beim Namen zu nennen.
   function ispyTickerZeile(u,r){
     const ereignis=r.ereignis;
+    if(r.gemeinsam&&r.art==null)return ispyGTickerZeile(u,r);
     // HINWEIS OHNE FOLGE (NEU, additiv, Reaktionskanal-Umbau 22.09., Fable Abschnitt 6.3):
     // `r.hinweis` markiert jeden Teilnehmer, der in diesem Tick als Laeufer bestimmt war;
     // `r.reaktion` (bestehend) ist nur dann WAHR, wenn er der gemeldeten Truhe auch wirklich
@@ -1217,6 +1316,17 @@
     const stufe=r.stufe||1;
     const erfolg=ereignis===BUEHNE_ART["i-spy"].erfolgWort;
     const hinweisOhneFolge=r.hinweis&&!r.reaktion;
+    if(r.gemeinsam)return ispyGTickerZeile(u,r);
+    if(r.ruhe){
+      const am=ISPY_STUFE_AN[stufe]||"am Fund", was=" ("+artLabel+", Stufe "+stufe+(r.neben?", Nebenweg":"")+")";
+      const gestoert=r.schubs&&r.schubs.rolle==="opfer"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul")?" (gerade von "+r.schubs.gegner+" geschubst)":"";
+      const plus=r.punkte?" +"+r.punkte:"";
+      if(r.versuch==="an")return u.n+" setzt "+am+" an"+was+" … gelingt es?";
+      if(erfolg)return u.n+" knackt "+(ISPY_STUFE_AKK[stufe]||"den Fund")+was+" — "+ereignis+"!"+plus
+        +(ispyZuschlagText(r)?" ("+ispyZuschlagText(r)+")":"");
+      if(r.versuch)return u.n+" scheitert "+am+was+": "+(r.grund||ereignis)+(r.grund==="wird gestört"?gestoert:"")+"."+(r.punkte?" Spur +"+r.punkte:"");
+      return u.n+(r.punkte?" sichert noch eine Spur "+am+was+"."+plus:" rätselt weiter.");
+    }
     // KNACK-MOTOR V2 (17.11.): Balkenstand statt "scheitert", dazu Ortswechsel und Schubser.
     if(r.fv!=null){
       const S=r.schubs, g=S&&S.gegner;
@@ -1251,6 +1361,14 @@
       :u.n+" scheitert ";
     return praefix+(ISPY_STUFE_AN[stufe]||"am Fund")+" ("+artLabel+", Stufe "+stufe+") — "
       +ereignis+"; jetzt (weiter) angebrochen (+15% für den Nächsten). +"+r.punkte;
+  }
+  // RUHIG: "Fund 25 · Tempo +11" -- leer, wenn nichts ueber den Fund hinaus gutgeschrieben wurde.
+  function ispyZuschlagText(r){
+    const t=r.plusTempo||0, v=r.plusVorher||0, fund=Math.max(0,r.punkte-t-v);
+    // Weniger als der Schildwert heisst: ein Teil wurde schon frueher als Teilpunkte gutgeschrieben.
+    const rest=fund<(r.stufe?ispyPunkte(r.stufe):0)*0.9;
+    if(!t&&!v)return rest&&r.punkte?"Rest vom Fund":"";
+    return (rest?"Rest ":"Fund ")+fund+(t?" · Tempo +"+t:"")+(v?" · Vorarbeit +"+v:"");
   }
   const ISPY_ART_LABEL={logik:"Logik",verhoer:"Verhör",mechanik:"Mechanik"};
   const ISPY_STUFE_AKK={1:"die Notiz",2:"die Akte",3:"den Tresor"};
@@ -1331,9 +1449,19 @@
         if(neu.v2)for(const k of Object.keys(neu.v2))if(k in ISPY_V2)
           ISPY_V2[k]=typeof ISPY_V2[k]==="object"?{...ISPY_V2[k],...neu.v2[k]}:neu.v2[k];
         if(neu.kontakt)for(const k of Object.keys(neu.kontakt))if(k in ISPY_KONTAKT)ISPY_KONTAKT[k]=neu.kontakt[k];
+        if(neu.ruhe)for(const k of Object.keys(neu.ruhe))if(k in ISPY_RUHE)ISPY_RUHE[k]=neu.ruhe[k];
+        if(neu.gemeinsam)for(const k of Object.keys(neu.gemeinsam))if(k in ISPY_GEMEINSAM)ISPY_GEMEINSAM[k]=neu.gemeinsam[k];
       }
-      return {v2:JSON.parse(JSON.stringify(ISPY_V2)),kontakt:{...ISPY_KONTAKT}};
+      return {v2:JSON.parse(JSON.stringify(ISPY_V2)),kontakt:{...ISPY_KONTAKT},ruhe:JSON.parse(JSON.stringify(ISPY_RUHE)),gemeinsam:{...ISPY_GEMEINSAM}};
     },
+    // I SPY RUHIG (27.12.): Messhebel true/false, null = Stempel des Kaders.
+    ispyRuhe:(an)=>{ if(an===true||an===false||an===null)ISPY_RUHE_EXPLIZIT=an; return ispyRuhig(); },
+    // I SPY GEMEINSAM (27.12.): Messhebel true/false, null = Stempel des Kaders. Bilanz des letzten Spiels (Klaus, zu zweit ...).
+    ispyGemeinsam:(an)=>{ if(an===true||an===false||an===null)ISPY_GEMEINSAM_EXPLIZIT=an; return ispyGemeinsam(); },
+    ispyGemeinsamStand:()=>ISPY_GEMEINSAM_BILANZ?JSON.parse(JSON.stringify(ISPY_GEMEINSAM_BILANZ)):null,
+    // Stoeren, Duell, Beschuetzen (42-03): Messschalter (true/false, null = wie der Umschlag) und Bilanz des letzten Spiels.
+    ispyDirtySport:(an,werte)=>{ if(an===true||an===false||an===null)ISPY_DS_EXPLIZIT=an; if(werte!==undefined)ISPY_DS_PROBE=werte; return ispyDsAn(); },
+    ispyDirtySportStand:()=>ISPY_DS_BILANZ?JSON.parse(JSON.stringify(ISPY_DS_BILANZ)):null,
     // I-SPY-SONDE (PR 2, Bauplan 7.2/PR-0-Vorschlag "schatzsuchProbe()"): rein lesend, wie
     // spieleBuehneAuftritt() direkt darueber, aber zusaetzlich mit den additiven Feldern
     // u.funde/u.reaktionen (die NIE in wert()/u.summe einfliessen, s. Kommentar bei
@@ -1357,7 +1485,10 @@
         runden:u.runden.map(r=>({punkte:r.punkte,ereignis:r.ereignis,art:r.art||null,
           stufe:r.stufe||null,fundort:r.fundort??null,reaktion:!!r.reaktion,hinweis:!!r.hinweis,
           fv:r.fv??null,fn:r.fn??null,bleibt:!!r.bleibt,wechsel:r.wechsel||null,neben:!!r.neben,
-          schubs:r.schubs?{...r.schubs}:null}))}));
+          versuch:r.versuch||null,plusTempo:r.plusTempo||0,plusVorher:r.plusVorher||0,grund:r.grund||null,chance:r.chance??null,arbeit:!!r.arbeit,
+          schubs:r.schubs?{...r.schubs}:null,
+          // Gemeinsame Raetsel (Regel ispyGemeinsam), sonst null.
+          hilft:r.hilft||null,zeichen:r.zeichen||null,kommtWegen:r.kommtWegen||null,geloest:r.geloest||null}))}));
       M.zurueck(g);
       return {disziplin:"i-spy", teilnehmer:teiln};
     },

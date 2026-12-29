@@ -195,6 +195,7 @@ export async function loadArticleAggregates(
         existing.qty += sw.qty;
         existing.revenue += sw.revenue;
         existing.revenueNetto = (existing.revenueNetto ?? existing.revenue - sw.revenue) + (sw.revenueNetto ?? sw.revenue);
+        existing.versand = (existing.versand ?? 0) + (sw.versand ?? 0);
         existing.ek += sw.ek;
         existing.ebayFeeTotal += sw.ebayFeeTotal;
         existing.shippingCost += sw.shippingCost;
@@ -208,6 +209,7 @@ export async function loadArticleAggregates(
           qty: sw.qty,
           revenue: sw.revenue,
           revenueNetto: sw.revenueNetto ?? sw.revenue,
+          versand: sw.versand ?? 0,
           ek: sw.ek,
           ebayFeeTotal: sw.ebayFeeTotal,
           shippingCost: sw.shippingCost,

@@ -22,5 +22,20 @@
     "battlefield": 0.5,
     "time-trial": 0.5,
     "staffel": 0.5
+  },
+  "_hinweisFein": "NACHGEMESSEN 28.12. (Stempel kapitaenFaktoren 'fein', ab dem nächsten Spieltag): ersetzt je Disziplin den Wert aus jeDisziplin; nicht genannte Disziplinen lagen schon bei 27 bis 33 %. Messung scripts/miss-kapitaen-arena.mjs.",
+  "jeDisziplinFein": {
+    "basketball": 0.15,
+    "football": 0.083,
+    "tdm": 0.19,
+    "hockey": 0.29,
+    "i-spy": 0.1,
+    "climbing": 0.07,
+    "spurt": 0.062,
+    "staffel": 0.546,
+    "time-trial": 0.17,
+    "showcase": 1.11,
+    "mini-dm": 0.58,
+    "battlefield": 0.73
   }
 }

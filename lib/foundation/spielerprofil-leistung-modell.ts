@@ -12,19 +12,16 @@ import { buildSharedRankMap } from "@/lib/foundation/player-discipline-rank-core
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { PlayerSeasonAward } from "@/lib/foundation/player-season-awards";
 import { buildSeasonPointsLedger, type SeasonPlayerPointLedgerEntry } from "@/lib/foundation/season-points-ledger";
-import type { AchseId } from "@/lib/foundation/spielerprofil-modell";
+import { spieltagNummer, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import type { PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
 import { buildSeasonDisciplinePlayerCountMap, getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
+import { erwartetePp } from "@/lib/market/transfermarkt-sicht";
 import { klubName, saisonStationen, wechselZeit } from "@/lib/foundation/wechsel-wege";
 
 const AUF_ZEHNTEL = (x: number) => Math.round(x * 10) / 10;
 const nummerAusId = (id: string | null | undefined): number | null => {
   const treffer = id ? /(\d+)\s*$/.exec(id) : null;
-  return treffer ? Number(treffer[1]) : null;
-};
-const spieltagNummer = (matchdayId: string | null | undefined): number | null => {
-  const treffer = matchdayId ? /(\d+)/.exec(matchdayId) : null;
   return treffer ? Number(treffer[1]) : null;
 };
 
@@ -203,6 +200,48 @@ export function baueLeistungStart(gameState: GameState, playerId: string, achseV
     feldPpSaison: [...ppJeSpieler.values()].map(AUF_ZEHNTEL),
     feldPpEinsatz,
   };
+}
+
+/* ------------------------------------------------------------------ Erwartung je Spieltag */
+
+export type ErwarteterSpieltag = {
+  spieltag: number;
+  /** Die stärkere der beiden Disziplinen des Tages (höhere Eignung). */
+  disziplinId: string;
+  pp: number;
+  /** Beide Disziplinen des Tages mit ihrer Erwartung, für den Hover. */
+  alle: Array<{ disziplinId: string; pp: number }>;
+};
+
+/**
+ * Richtwert für die noch offenen Spieltage: was er holen dürfte, wenn er antritt (dieselbe Näherung Eignung → PP wie auf dem
+ * Transfermarkt, `erwartetePp`). Nur Anzeige. `verletztTage` = so viele der nächsten Spieltage fällt er aus.
+ */
+export function baueErwartungJeSpieltag(
+  gameState: GameState,
+  playerId: string,
+  eignungVon: (disziplinId: string) => number | null | undefined,
+  verletztTage = 0,
+): ErwarteterSpieltag[] {
+  const aktuell = gameState.season.currentMatchday ?? 1;
+  const gespielt = new Set(
+    buildSeasonPointsLedger(gameState)
+      .pointEntries.filter((eintrag) => eintrag.playerId === playerId)
+      .map((eintrag) => spieltagNummer(eintrag.matchdayId)),
+  );
+  const offen: ErwarteterSpieltag[] = [];
+  for (const eintrag of getSeasonDisciplineSchedule(gameState)) {
+    const tag = eintrag.matchdayIndex;
+    if (tag < aktuell + verletztTage || gespielt.has(tag)) continue;
+    const alle = [eintrag.discipline1, eintrag.discipline2].flatMap((slot) => {
+      const pp = slot?.disciplineId ? erwartetePp(eignungVon(slot.disciplineId)) : null;
+      return slot?.disciplineId && pp != null ? [{ disziplinId: slot.disciplineId, pp }] : [];
+    });
+    if (alle.length === 0) continue;
+    const beste = alle.reduce((a, b) => (b.pp > a.pp ? b : a));
+    offen.push({ spieltag: tag, disziplinId: beste.disziplinId, pp: beste.pp, alle });
+  }
+  return offen;
 }
 
 /* ------------------------------------------------------------------ Rolle im Kader */

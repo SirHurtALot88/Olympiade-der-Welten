@@ -133,6 +133,8 @@ export type WerkstattEigen = {
   /** Ganzes Bild im Quadrat, zum Wählen des Gesichts. */
   bildGrossUrl: string | null;
   ausschnitt: WerkstattAusschnitt | null;
+  /** Vom Charakter-Thread direkt abgelegt oder als Text eingefügt. */
+  direkt?: boolean;
 };
 
 export type WerkstattEintrag = {
@@ -174,6 +176,24 @@ export type WerkstattEintrag = {
   freigabe?: { am: string; playerId: string; veraltet: boolean } | null;
   /** Nur bei Spielern, die schon im Spiel sind: ihre heutige Klasse (sie springt erst um, wenn sich Werte ändern). */
   bestand?: { klasse: string } | null;
+  /** Nur bei Ramonas Figuren im Bestand: die offenen Prüfvorschläge. */
+  pruefen?: WerkstattPruefVorschlag[];
+  /** Chris hat die Punkte entschieden (Passt, So lassen wie bisher oder Freischalten); „Original zurückholen“ nimmt das zurück. */
+  abgehakt?: boolean;
+};
+
+/**
+ * Ein Punkt zum Absegnen. Attribute und Geschlecht sind nur ein Vorschlag, sie ändern sich erst mit „Passt“. Eine Achse der
+ * Persönlichkeit gilt in neuen Spielen schon, `heute` ist dort der Wert vor Ramonas Text. Eine gute oder schlechte Seite
+ * wird gegen `vorschlag` getauscht, leer heißt: fällt weg. `zitat` ist ein Satz aus unserem Kurztext, `grund` eigene Worte;
+ * nie ein Auszug aus Ramonas Original, das Repo ist öffentlich.
+ */
+export type WerkstattPruefVorschlag = {
+  feld: WerkstattAttribut | "gender" | "traitsPositive" | "traitsNegative" | PersoenlichkeitsWert;
+  heute: number | string;
+  vorschlag: number | string;
+  zitat?: string;
+  grund?: string;
 };
 
 /** Zeile der Liste „Alle Spieler“. `stand`: unverändert, geändert (noch nicht freigeschaltet) oder für neue Spiele freigeschaltet. */
@@ -186,7 +206,9 @@ export type WerkstattListenSpieler = {
   marktwert: number;
   bild: string | null;
   stand: "" | "geaendert" | "freigeschaltet";
+  /** Zahl der offenen Prüfvorschläge. */
+  pruefen: number;
 };
-export type WerkstattBestandAktion = "speichern" | "freischalten" | "original";
+export type WerkstattBestandAktion = "speichern" | "freischalten" | "original" | "passt";
 
 export type WerkstattAktion = "speichern" | "geprueft" | "zurueckstellen" | "oeffnen" | "zuruecksetzen";

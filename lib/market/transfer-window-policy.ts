@@ -2,6 +2,7 @@ import type { GamePhase, GameState } from "@/lib/data/olyDataTypes";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 
 export const LOCAL_TRANSFER_WINDOW_PHASE = "manual_transfer_window";
@@ -65,6 +66,8 @@ function hasCurrentMatchdayResult(gameState: GameState) {
 }
 
 function isEarlySeasonTransferSetup(gameState: GameState) {
+  // Saisonkalender (P4): mit dem Ende der Preseason (drei Wochen) schliesst das Fenster, auch wenn Spieltag 1 noch offen ist.
+  if (kalenderFuer(gameState)?.aktuell.art === "spieltag") return false;
   const phase = gameState.gamePhase ?? "season_active";
   const currentMatchday = gameState.season.currentMatchday ?? 1;
   const matchdayStillOpen = gameState.matchdayState.status !== "resolved";

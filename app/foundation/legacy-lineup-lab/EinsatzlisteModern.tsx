@@ -49,9 +49,11 @@ import {
   type Seite,
 } from "@/lib/lineups/einsatzliste-modern-logik";
 import { setzeEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
+import { pausenMarkenFuer } from "@/lib/assistent/pausen-marke";
 import { einsatzVersprechenFuer, versprechenHover, versprechenSatz, type EinsatzVersprechen } from "@/lib/morale/einsatz-versprechen";
 import { berechneDisziRang, berechneGegnerRaenge, ordneVierergruppe, type DisziRang, type GegnerRangZeile } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { setEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
+import { setEinsatzlisteLuecken } from "@/lib/foundation/einsatzliste-luecken-store";
 import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import { formationFuerSeite, type GelegteFormation } from "@/lib/lineups/formation";
 import { minMaxText, schaetzeGegnerAufstellung, type GegnerSchaetzung } from "@/lib/lineups/gegner-schaetzung";
@@ -63,8 +65,10 @@ import { ANWEISUNGEN, ANWEISUNG_DISZIPLINEN } from "@/lib/lineups/anweisungen";
 import { halbiertAmSpieltag, verletztHinweis, verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
-import { DERBY_ANSAGE, derbyGegnerAm } from "@/lib/rivalries/derby";
+import { ReiseZeile } from "@/app/foundation/legacy-lineup-lab/ReiseZeile";
+import { derbyAnsage, derbyBezeichnung, derbyGegnerAm } from "@/lib/rivalries/derby";
 import { klickAuswahl, NICHTS_GEWAEHLT, type Auswahl, type AuswahlKlick } from "@/lib/lineups/einsatzliste-auswahl";
+import { KAPITAEN_ANZEIGE_TEXT, kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
 import { ARENA_EINSATZ_PUNKTE, arenaWertKurztext, type ArenaEinsatzStufe, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { baueEchteStaerke, type EchteStaerke } from "@/lib/lineups/echte-staerke";
 import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
@@ -548,6 +552,16 @@ export default function EinsatzlisteModern(props: Props) {
     return ids;
   }, [rosterCardByActivePlayerId]);
 
+  /* „Soll pausieren“ (Assistentin): solange die Marke gilt, verteilen die Knöpfe an diesem Spieler vorbei. */
+  const pausenGruende = useMemo(() => {
+    const gsP = context?.gameState ?? null;
+    const marken = gsP && eigenTeamId ? pausenMarkenFuer(gsP, eigenTeamId, context?.matchday?.id ?? context?.matchdayId) : [];
+    const jeSpieler = new Map(marken.map((m) => [m.playerId, m.grund] as const));
+    const aus = new Map<string, string>();
+    for (const [id, karte] of rosterCardByActivePlayerId) if (jeSpieler.has(karte.id)) aus.set(id, jeSpieler.get(karte.id)!);
+    return aus;
+  }, [context?.gameState, context?.matchday?.id, context?.matchdayId, eigenTeamId, rosterCardByActivePlayerId]);
+
   const gold = useMemo(
     () =>
       goldPruefung({
@@ -690,17 +704,30 @@ export default function EinsatzlisteModern(props: Props) {
   const verteile = (modus: "optimieren" | "auffuellen") => {
     if (festgelegt) return meldung(festHinweis);
     if (!kannBedienen || !onApplyAssignments) return;
-    const v = berechneVerteilung({
-      modus,
-      slots: slots.map((slot) => ({ key: slot.key, side: slot.disciplineSide })),
-      selections,
-      werte: werteListe,
-      ausgeschlossen: verletzte,
-      captainSeite,
-      nameVon: spielerName,
-      // „Lücken füllen“ gilt nur der gerade aktiven Disziplin (Chris 21.11.), „Beste Aufstellung“ bleibt über beide.
-      nurSeite: modus === "auffuellen" ? seite : undefined,
-    });
+    const verteilung = (teil: { modus: typeof modus; selections: Readonly<Record<string, string>>; ausgeschlossen: ReadonlySet<string> }) =>
+      berechneVerteilung({
+        slots: slots.map((slot) => ({ key: slot.key, side: slot.disciplineSide })),
+        werte: werteListe,
+        captainSeite,
+        nameVon: spielerName,
+        // „Lücken füllen“ gilt nur der gerade aktiven Disziplin (Chris 21.11.), „Beste Aufstellung“ bleibt über beide.
+        nurSeite: modus === "auffuellen" ? seite : undefined,
+        ...teil,
+      });
+    let v = verteilung({ modus, selections, ausgeschlossen: new Set([...verletzte, ...pausenGruende.keys()]) });
+    // Bliebe sonst ein Platz leer, geht der volle Platz vor.
+    let trotzPause: string[] = [];
+    const leer = slots.filter((s) => !v.neu[s.key] && (modus === "optimieren" || s.disciplineSide === seite));
+    if (leer.length > 0 && pausenGruende.size > 0) {
+      const rest = verteilung({ modus: "auffuellen", selections: v.neu, ausgeschlossen: verletzte });
+      trotzPause = [...pausenGruende.keys()].filter((id) => Object.values(rest.neu).includes(id) && !Object.values(v.neu).includes(id));
+      const wechsel = slots.flatMap((s) => {
+        const vorher = selections[s.key] ?? "";
+        const nachher = rest.neu[s.key] ?? "";
+        return vorher === nachher ? [] : [{ slotKey: s.key, vorher, nachher }];
+      });
+      v = { neu: rest.neu, wechsel, gewinn: Number((v.gewinn + rest.gewinn).toFixed(1)) };
+    }
     if (v.wechsel.length === 0) {
       meldung(modus === "optimieren" ? "Das ist schon die beste Verteilung." : `In ${disziplin(seite)?.displayName ?? "dieser Disziplin"} gibt es keine Lücke zu füllen.`);
       return;
@@ -708,7 +735,7 @@ export default function EinsatzlisteModern(props: Props) {
     onApplyAssignments(
       v.neu,
       modus === "optimieren" ? `Beste Aufstellung gesetzt (${vz(v.gewinn)})` : `${v.wechsel.length === 1 ? "1 Lücke" : `${v.wechsel.length} Lücken`} in ${disziplin(seite)?.displayName ?? seite.toUpperCase()} gefüllt`,
-      `${v.wechsel.length} Plätze geändert`,
+      `${v.wechsel.length} Plätze geändert${trotzPause.length > 0 ? `. ${trotzPause.map(spielerName).join(" und ")} läuft trotz Pause, sonst bliebe ein Platz leer` : ""}`,
     );
   };
   /** Leeren: nur die aktive Disziplin (`seite`) oder beide (`alle`); die andere Seite bleibt stehen. */
@@ -758,6 +785,25 @@ export default function EinsatzlisteModern(props: Props) {
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, []);
+
+  // Offene Plätze für die Assistentin (27.12.): derselbe Stand und dieselben Aktionen wie hier auf der Seite.
+  const andereSeiteId: Seite = seite === "d1" ? "d2" : "d1";
+  const freiAktiv = slots.filter((s) => s.disciplineSide === seite && !selections[s.key]).length;
+  const freiAndere = slots.filter((s) => s.disciplineSide !== seite && !selections[s.key]).length;
+  const nameAktiv = disziplin(seite)?.displayName ?? seite.toUpperCase();
+  const nameAndere = disziplin(andereSeiteId)?.displayName ?? andereSeiteId.toUpperCase();
+  const lueckenBedienbar = kannVerteilen && Boolean(onApplyAssignments) && !festgelegt;
+  useEffect(() => {
+    setEinsatzlisteLuecken({
+      aktiv: { name: nameAktiv, frei: freiAktiv },
+      andere: { name: nameAndere, frei: freiAndere },
+      bedienbar: lueckenBedienbar,
+      fuellen: () => tastenRef.current.a(),
+      wechseln: () => tastenRef.current.d(),
+      karten: () => setKontextTab("karten"),
+    });
+  }, [nameAktiv, freiAktiv, nameAndere, freiAndere, lueckenBedienbar, setKontextTab]);
+  useEffect(() => () => setEinsatzlisteLuecken(null), []);
 
   /* ---------------- Kader ---------------- */
   const fokusBesetzer = fokusSlot ? selections[fokusSlot.key] ?? "" : "";
@@ -833,7 +879,7 @@ export default function EinsatzlisteModern(props: Props) {
         const a = arenaWertFuer(z.id, slotKey);
         return a ? [{ id: z.id, name: z.karte.name, wert: platzZahl(a), erklaerung: arenaWertKurztext(a) }] : [];
       })
-      .sort((a, b) => b.wert - a.wert || auswahlWert(b.id, slotKey) - auswahlWert(a.id, slotKey) || a.name.localeCompare(b.name, "de"));
+      .sort((a, b) => Number(pausenGruende.has(a.id)) - Number(pausenGruende.has(b.id)) || b.wert - a.wert || auswahlWert(b.id, slotKey) - auswahlWert(a.id, slotKey) || a.name.localeCompare(b.name, "de"));
 
   const sichtbarBasis = useMemo(() => {
     const suche = playerFilter.trim().toLowerCase();
@@ -881,11 +927,14 @@ export default function EinsatzlisteModern(props: Props) {
       findeTausche({
         slotKeys: slots.map((slot) => slot.key),
         belegung: selections,
-        spielerIds: kaderZeilen.filter((z) => !z.sperre).map((z) => z.id),
+        // Wer pausieren soll, wird auch nicht zum Einwechseln vorgeschlagen (wer schon steht, darf umgesetzt werden).
+        spielerIds: kaderZeilen
+          .filter((z) => !z.sperre && (!pausenGruende.has(z.id) || Object.values(selections).includes(z.id)))
+          .map((z) => z.id),
         wert: echtZahl,
         kannSpielen,
       }),
-    [slots, selections, kaderZeilen, echtZahl, kannSpielen],
+    [slots, selections, kaderZeilen, echtZahl, kannSpielen, pausenGruende],
   );
 
   /* ---------------- Vierergruppe: alle drei Gegner (21.11.) ---------------- */
@@ -1022,9 +1071,11 @@ export default function EinsatzlisteModern(props: Props) {
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches) setBlatt("kader");
     else document.querySelector<HTMLElement>('[data-testid="elm-kader"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
+  // Festgelegte Aufstellung (Disziplin 1 gewertet) fuehrt immer zur Arena, auch wenn inzwischen jemand verletzt ist.
+  const zurArena = abgegeben && (arenaReady || abgabeFest) && onNavigateArena != null;
   const abgabeKlick = () => {
     if (abgegeben) {
-      if (arenaReady && onNavigateArena) onNavigateArena();
+      if (zurArena) onNavigateArena?.();
       return;
     }
     if (gesperrt) {
@@ -1038,7 +1089,7 @@ export default function EinsatzlisteModern(props: Props) {
   };
 
   // Hauptaktion im Taktgeber (Regieband): dieselbe Abgabe, nur an EINER Stelle als Knopf.
-  const abgabeLabel = isSavingLineup && !isReadOnly ? "Speichert …" : isReadOnly ? "Nur ansehen" : abgegeben ? (arenaReady && onNavigateArena ? "Zur Arena" : "Abgegeben") : gesperrt ? "Abgabe gesperrt" : "Abgeben";
+  const abgabeLabel = isSavingLineup && !isReadOnly ? "Speichert …" : isReadOnly ? "Nur ansehen" : abgegeben ? (zurArena ? "Zur Arena" : "Abgegeben") : gesperrt ? "Abgabe gesperrt" : "Abgeben";
   const abgabeRef = useRef(abgabeKlick);
   abgabeRef.current = abgabeKlick;
   useEffect(() => {
@@ -1341,6 +1392,7 @@ export default function EinsatzlisteModern(props: Props) {
     const rollenAufschlag = arenaWert?.rolle?.aufschlag ?? vorschau?.projected.roleModifier ?? null;
     const glyphe = rollenAufschlag != null && id ? passungsGlyphe(rollenAufschlag) : null;
     const captainArena = arenaWert ? arenaWert.schritte.find((schritt) => schritt.art === "kapitaen")?.delta || null : null;
+    const captainText = kapitaenBonusText(context?.gameState ?? null, context?.matchday?.id ?? context?.matchdayId);
     const heuteVerletzt = Boolean(arenaWert?.verletzt);
     // Unter v2 hängt das Risiko am Platz (gezeigt = gebucht), sonst die platzunabhängige Projektion.
     const risiko =
@@ -1424,7 +1476,7 @@ export default function EinsatzlisteModern(props: Props) {
         >
           <span className="elm-slot__rolle">{rollenZeile(slot.key)}</span>
           {id && captains[slot.disciplineSide] === id ? (
-            <span className="elm-slot__cap" data-bc-tip={captainArena != null ? `Kapitän: +${f1(captainArena)} Stärke in der Arena${heuteVerletzt ? " (verletzt: aus der halben Stärke)" : ""}` : "Kapitän"}>
+            <span className="elm-slot__cap" data-bc-tip={captainArena != null ? `Kapitän: ${captainText ? `${captainText} Stärke` : "Bonus auf die Stärke"} in der Arena${heuteVerletzt ? " (verletzt: aus der halben Stärke)" : ""}` : "Kapitän"}>
               C
             </span>
           ) : null}
@@ -1516,9 +1568,9 @@ export default function EinsatzlisteModern(props: Props) {
                         ? ` ${vz(z.alle)} für alle, ${vz(z.traeger)} Farbbonus, ${vz(z.form)} Form${z.gegen ? `, ${vz(z.gegen)} Gegenfarbe` : ""}.`
                         : "";
                   return (
-                    <span key={b.id} className={`elm-bau__k ${ton}`} data-kachel={b.id} data-bc-tip={`${b.wort}: ${basis ? f1(b.wert) : vz(b.wert)}. ${b.satz}${zusatz}`}>
+                    <span key={b.id} className={`elm-bau__k ${ton}`} data-kachel={b.id} data-bc-tip={b.anzeige ? `${b.wort}: ${b.satz}. Hier ${vz(b.wert)} Punkte.` : `${b.wort}: ${basis ? f1(b.wert) : vz(b.wert)}. ${b.satz}${zusatz}`}>
                       <small>{b.wort}</small>
-                      <b className="bc-t">{basis ? f0(b.wert) : vz(b.wert)}</b>
+                      <b className="bc-t">{basis ? f0(b.wert) : b.anzeige ?? vz(b.wert)}</b>
                     </span>
                   );
                 })}
@@ -1656,6 +1708,7 @@ export default function EinsatzlisteModern(props: Props) {
           <span>
             <LeidenMarken gameState={gs} playerId={z.karte.id} viewerTeamId={eigenTeamId} groesse={14} />
             {z.sperre ? <BcMarke ton="rot">{z.sperre}</BcMarke> : null}
+            {pausenGruende.has(z.id) && !z.platz ? <BcMarke ton="gelb" titel={pausenGruende.get(z.id)!}>Soll pausieren</BcMarke> : null}
             {(() => {
               const platz = z.platz ? slots.find((s) => s.key === z.platz) : null;
               return platz ? (
@@ -2413,6 +2466,7 @@ export default function EinsatzlisteModern(props: Props) {
 
   // DERBY (26.12., Spur Menschen M4): vor dem Spiel ankuendigen, mit derselben Erkennung wie die Buchung.
   const derbySchild = gs != null && menschenTeilAktiv(gs, "derby", context.matchday.id) && derbyGegnerAm(gs, context.team.id, context.matchday.id) != null;
+  const derbyHinweis = derbySchild ? derbyAnsage(gs, context.team.id, derbyGegnerAm(gs, context.team.id, context.matchday.id), context.matchday.id) : undefined;
 
   return (
     <div className={`bc elm${ruettel ? " bc-ruettel" : ""}`} data-testid="lineup-modern">
@@ -2424,7 +2478,7 @@ export default function EinsatzlisteModern(props: Props) {
           <span data-testid="elm-dach" data-bc-tip={pauseHinweis ?? undefined}>
             {spieltagName(context.matchday)}
             {gegner.status === "geschaetzt" ? <> gegen <b>{gegner.gegnerName}</b></> : null}
-            {derbySchild ? <span className="bc-marke is-gelb elm-dach__derby" data-testid="elm-derby-schild" title={DERBY_ANSAGE}>Derby</span> : null}
+            {derbySchild ? <span className="bc-marke is-gelb elm-dach__derby" data-testid="elm-derby-schild" title={derbyHinweis}>{derbyBezeichnung(gs!, context.team.id, derbyGegnerAm(gs!, context.team.id, context.matchday.id)!)}</span> : null}
             {pauseHinweis ? <i className="elm-dach__p"> · Pause</i> : null}
           </span>
         }
@@ -2498,6 +2552,10 @@ export default function EinsatzlisteModern(props: Props) {
           </>
         }
       />
+
+      {gs != null && context.saveId ? (
+        <ReiseZeile gameState={gs} saveId={context.saveId} teamId={context.team.id} matchdayId={context.matchday.id} gesperrt={!kannBedienen} />
+      ) : null}
 
       <div className="elm-work">
         {/* ------------ Kader ------------ */}
@@ -2621,7 +2679,7 @@ export default function EinsatzlisteModern(props: Props) {
             </div>
             {captainEintraege.length > 0 ? (
               <div>
-                <span className="bc-gk" data-bc-tip={`Noch ${captainDraftRemaining} von ${captainSeasonLimit} Kapitänen in dieser Saison`}>Kapitän · {captainDraftRemaining} von {captainSeasonLimit} frei</span>
+                <span className="bc-gk" data-bc-tip={`Noch ${captainDraftRemaining} von ${captainSeasonLimit} Kapitänen in dieser Saison`}>Kapitän{captainEintraege.some((e) => captainInfo.get(e.activePlayerId)?.captainBonusText) ? ` ${KAPITAEN_ANZEIGE_TEXT}` : ""} · {captainDraftRemaining} von {captainSeasonLimit} frei</span>
                 <select
                   id={`elm-capwahl-${seite}`}
                   className="elm-capwahl"
@@ -2636,7 +2694,6 @@ export default function EinsatzlisteModern(props: Props) {
                     return (
                       <option key={entry.activePlayerId} value={entry.activePlayerId}>
                         {entry.name}
-                        {info?.estimatedCaptainBonus != null ? ` · +${f1(info.estimatedCaptainBonus)}` : ""}
                         {info?.moraleReward != null ? ` · ♥+${f1(info.moraleReward)}` : ""}
                       </option>
                     );
@@ -2971,7 +3028,7 @@ export default function EinsatzlisteModern(props: Props) {
             Beide leeren
           </button>
         </span>
-        {abgegeben && arenaReady && onNavigateArena ? null : (
+        {zurArena ? null : (
           // Der Weg in die Arena bleibt sichtbar, auch solange der Knopf noch "Abgeben" heißt:
           // Wer hier steht, soll wissen, wohin die Abgabe führt (Gameplay-Smoke prüft das).
           <span className="elm-weg" data-testid="elm-arena-weg">

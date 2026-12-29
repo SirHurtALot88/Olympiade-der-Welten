@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 
+import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -24,7 +25,7 @@ const ohneC = (wert: number) => geld(wert, 1).replace(/\s*C$/, "");
  * Angebot (`AngebotMachen`), rechts Verlauf, darunter über Mitte und Rechts „Das kostet dein Team“ (`VerhandlungKosten`). Der Zahlungsplan steht
  * hier, damit Angebot und Gehaltsbild dieselbe Wahl zeigen. Das Fenster gilt für das aktive Team des Betrachters (`weg.meinTeamId`).
  */
-export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { data: PlayerDetailDrawerData; gameState: GameState; modell: SpielerprofilModell; weg: AngebotWeg; onZu: () => void }) {
+export function VerhandlungsFenster({ data, gameState, modell, weg, onZu, onAnTisch }: { data: PlayerDetailDrawerData; gameState: GameState; modell: SpielerprofilModell; weg: AngebotWeg; onZu: () => void; onAnTisch?: () => void }) {
   const meinTeamId = weg.meinTeamId as string;
   const meinTeam = gameState.teams.find((team) => team.teamId === meinTeamId) ?? null;
   const meine = useMemo(() => angeboteVonKaeufer(gameState, meinTeamId).filter((angebot) => angebot.playerId === data.playerId), [gameState, meinTeamId, data.playerId]);
@@ -33,6 +34,29 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
   const [kontext, setKontext] = useState<VertragsKontext>({ entwurf: null, gehaltFrei: null, unterPflichtkader: false });
 
   const [vorstandScheitert, setVorstandScheitert] = useState(false);
+
+  // VERHANDLUNGSTISCH (26.12., nur neue Spiele): mit einem KI-Klub verhandelt man Runde für Runde am Tisch, mit laufendem Angebot oder neu.
+  const laufend = meine.find((angebot) => angebotLebt(angebot)) ?? null;
+  const tischZiel = laufend ? { angebotId: laufend.id } : { playerId: data.playerId };
+  const amTisch = !istUnverkaeuflich(gameState, data.playerId) && angebotsTischMoeglich(gameState, tischZiel, meinTeamId);
+
+  // Nach der Einigung mit dem Spieler ist hier nichts mehr zu tun: das Fenster schließt, der Abschluss steht auf der Seite dahinter.
+  const zu = useRef(onZu);
+  useEffect(() => {
+    zu.current = onZu;
+  }, [onZu]);
+  const wegMitSchluss = useMemo<AngebotWeg>(() => {
+    const spieler = weg.spieler;
+    if (!spieler) return weg;
+    return {
+      ...weg,
+      spieler: async (angebotId, aktion, daten) => {
+        const antwort = await spieler(angebotId, aktion, daten);
+        if (aktion !== "spieler_lesen" && (antwort.gespraech?.phase === "einig" || antwort.gespraech?.phase === "standard")) zu.current();
+        return antwort;
+      },
+    };
+  }, [weg]);
 
   useEffect(() => {
     const taste = (ereignis: KeyboardEvent) => {
@@ -63,10 +87,24 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu }: { da
             <h2>Dein Angebot</h2>
             <span className="vf-sp" />
             <span className="vf-marke">an {data.teamName ?? "das Team"}</span>
+            {amTisch ? (
+              <button
+                type="button"
+                className="vf-zu"
+                onClick={() => {
+                  // Zum Tisch wird nur dieses Fenster geschlossen: „Zurück“ in der Hülle würde nach direktem Laden die Seite neu laden.
+                  (onAnTisch ?? onZu)();
+                  oeffneAngebotsTisch(tischZiel);
+                }}
+                data-testid="verhandlung-an-den-tisch"
+              >
+                An den Tisch
+              </button>
+            ) : null}
           </div>
           <div className="vf-scroll">
             <div className="spr-ent">
-              <AngebotMachen data={data} gameState={gameState} weg={weg} zahlungsplan={zahlungsplan} onZahlungsplan={setZahlungsplan} onKontext={setKontext} onVorstandScheitert={setVorstandScheitert} />
+              <AngebotMachen data={data} gameState={gameState} weg={wegMitSchluss} zahlungsplan={zahlungsplan} onZahlungsplan={setZahlungsplan} onKontext={setKontext} onVorstandScheitert={setVorstandScheitert} />
             </div>
           </div>
         </section>

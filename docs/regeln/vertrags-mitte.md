@@ -17,12 +17,32 @@ Ergänzt `verlaengerung-plan.md` (verlängern in der Saison) und `laufzeit-plan.
 | Spieltag 11 (Nachlese) | wer noch da ist, wird verlängert; ein Ergänzungsspieler nur, wenn kein freier Spieler zu bekommen ist, der mindestens so viel wert ist |
 | Ende des Mitte-Fensters | Spielervermittler nur als letzter Ausweg, nach allen Angeboten aus Liga und Ausland |
 
+Mit Saisonkalender (`saison-kalender.md`, Winterpause) läuft dieser letzte Ausweg nicht beim Spieltagsabschluss, sondern am Ende von Winterpausen-Woche 3.
+
 - **Nicht auf die Liste** kommt, wen der Klub halten will und nur gerade nicht bezahlen kann, wenn die Jahresrechnung aufgeht (`kader-sicherung.md` verlängert dann am Saisonende), und wem nur ein Jahr angeboten würde (Alter).
 - **Vermittler** nur, wenn alles zutrifft: kein Angebot liegt vor, der Kader trägt den Abgang (nie unter 12), ein Vertragsloser ist als Ersatz bezahlbar (mindestens 75 % des Marktwerts bei den sechs Besten, sonst 50 %; Gehalt höchstens 1,25-fach), und Erlös minus Ersatzkosten liegt über dem Leistungsverlust bis Saisonende (Marktwert-Abstand zum Ersatz mal Anteil der restlichen Spieltage). Nur KI-Teams, nie für Menschen. Die übrige Liste schickt auslaufende Spieler nicht mehr von selbst zum Vermittler.
 - **Verkauf vereinbart:** wen der Klub schon abgegeben hat (angenommenes Angebot, Zusage, Vormerkung), verlängert er nicht mehr.
 - **Gehaltsbudget:** die KI verlängert sich nicht weiter darüber hinaus. Eine Erhöhung geht nur, wenn die Gehaltssumme danach ins Budget passt oder nicht höher ist als vor den Verlängerungen dieser Saison. Sonst kommt der Spieler auf die Liste; die sechs Wertvollsten hält der Klub zurück und versucht es später noch einmal.
 - **Laufzeit:** Ergänzungsspieler und Unsichere bekommen 2 Jahre (eine weitere Saison, höchstens 3), damit der Klub sie austauschen kann. Liegt die Wunschlänge über dem, was der Klub unterschreiben kann (Kasse eng: höchstens 3), verteilt er auf die höchste erlaubte Länge und eine Saison weniger; die Wertvollsten sind zuerst dran (`bandInReichweite`).
 - Diese Regel betrifft nur das letzte Vertragsjahr. Vorzeitiges Verlängern bei längerer Restlaufzeit (Chris 23.12.: „man kann alle spieler vorverlängern“) ist ein eigener Bau.
+
+## Erst fragen, dann verkaufen (28.12., Stempel `erstVerlaengern`)
+
+Befund an zwei Testsaisons: von 14 Auslandsverkäufen auslaufender Top-6 gingen 12 am Spieltag 3 weg (0,67 × Marktwert), bevor die KI ab Spieltag 4 zum ersten Mal gefragt hatte.
+
+Ein KI-Klub lehnt ein Auslandsgebot **unter Marktwert** für einen der sechs Wertvollsten mit auslaufendem Vertrag ab, solange er ihm nicht abgesagt hat. Als Absage zählt: Abgabe-Merker, gescheiterte Verlängerung dieser Saison, Freigabe, Klub-Plan „abgeben“. Geschützt ist er nur, solange eine Verlängerung realistisch ist: reicht die Kasse (KI-Kassen-Tor) oder das Gehaltsbudget nicht für seine Forderung, geht er an das Gebot, auch unter Marktwert. Ohne den Schutz bleibt: Kasse im Minus, ab Kaderplatz 7, Saisonwechsel-Fenster. Ein Gebot ab Marktwert nimmt er wie bisher an. Nur Ausland; in der Liga gilt die Preisrechnung.
+
+Rückweg `OLY_ERST_VERLAENGERN=alt`; laufende Spiele ab dem Saisonwechsel. Code: `lib/contracts/erst-verlaengern.ts`.
+
+### Neue Spiele: erst fragen, dann verkaufen für jeden auslaufenden Vertrag (28.12., Stempel `verlaengernVorVerkauf`)
+
+Bietet das Ausland im laufenden Spiel für einen Spieler eines KI-Klubs (oder eines delegierten Teams) mit auslaufendem Vertrag, legt der Klub ihm **im selben Abschluss zuerst** sein Verlängerungsangebot vor (derselbe Weg wie die Verlängerung im laufenden Spiel, nur sofort statt am Prüf-Spieltag; Spieler sagt nach „Zwei Ja“). Erst danach antwortet er auf das Gebot:
+
+- verlängert: Gebot abgelehnt;
+- der Klub will ihn (beste sechs) und kann ihn bezahlen, ohne Nein: abgelehnt, auch über Marktwert;
+- Nein (von Spieler oder Klub) oder Geld fehlt: verkauft, aber **nicht unter Marktwert mal Vertragslage** (`normal-preis.md`; letztes Jahr 75 bis 50 %, mit Verkaufswegen mindestens 65 % bis zum Winterfenster). Ein billigerer eigener Listenpreis gilt weiter.
+
+Menschen-Teams entscheiden selbst, das Fenster zum Saisonwechsel bleibt wie bisher. Nur neue Spiele, Rückweg `OLY_VERLAENGERN_VOR_VERKAUF=alt`.
 
 ## Stempel
 

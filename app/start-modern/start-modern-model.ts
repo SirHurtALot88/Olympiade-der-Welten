@@ -2,6 +2,7 @@
  * START, SPIELSTAENDE, NEUES SPIEL (30.11.): reine Hilfen ohne React, damit Tests sie ohne Browser pruefen koennen.
  * Vorlage: public/mockups/neues-spiel-modern-30-11.html, Erklaerung: docs/design/neues-spiel-modern-30-11.md.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { MINDESTKADER } from "@/lib/resolve/kader-regel";
 import type { DelegationStufe } from "@/lib/data/olyDataTypes";
 import { DELEGATION_BEREICHE, DELEGATION_BEREICH_LABEL, DELEGATION_STUFEN } from "@/lib/foundation/team-delegation";
@@ -60,13 +61,13 @@ export function istTestSpielstand(s: SaveSummary): boolean {
 /** "S1 · Spieltag" als Sortierschluessel: Saisonnummer mal 1000 plus Spieltag. */
 export function saisonSpieltagSchluessel(s: SaveSummary): number {
   const saison = Number(String(s.scenarioMeta?.activeSeasonId ?? "").match(/(\d+)\s*$/)?.[1] ?? 0);
-  const tag = Number(String(s.scenarioMeta?.activeMatchday ?? "").match(/(\d+)\s*$/)?.[1] ?? 0);
+  const tag = spieltagNummer(String(s.scenarioMeta?.activeMatchday ?? "")) ?? 0;
   return saison * 1000 + tag;
 }
 
 export function saisonSpieltagText(s: SaveSummary, spieltagAnzahl?: number): string {
   const saison = String(s.scenarioMeta?.activeSeasonId ?? "").match(/(\d+)\s*$/)?.[1];
-  const tag = String(s.scenarioMeta?.activeMatchday ?? "").match(/(\d+)\s*$/)?.[1];
+  const tag = spieltagNummer(String(s.scenarioMeta?.activeMatchday ?? ""));
   if (!saison) return "—";
   const rest = tag ? ` · Spieltag ${tag}${spieltagAnzahl ? ` / ${spieltagAnzahl}` : ""}` : " · Draft";
   return `Saison ${saison}${rest}`;

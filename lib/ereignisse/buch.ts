@@ -61,6 +61,36 @@ export function ereignisMoralPunkte(gameState: Quelle, playerId: string): number
 }
 
 /**
+ * Die Merkliste aus einem Kabinen-Brief (S36) ist kein Wort: sie zaehlt nie als gehalten oder gebrochen. Die angekuendigte Moral bleibt.
+ * Wird beim Lesen geprueft, gilt also auch fuer schon gespeicherte Zusagen.
+ */
+export function istMerkliste(zusage: EreignisEintrag["zusage"]): boolean {
+  return zusage?.kabine?.art === "holen" && zusage.kabine.ziel === "angebot";
+}
+
+/** Davon aus gebrochenen Zusagen (verblasst wie oben): damit die Akte „Wortbruch“ nennen kann. */
+export function wortbruchMoralPunkte(gameState: Quelle, playerId: string): number {
+  const eintraege = ereignisEintraege(gameState);
+  if (!eintraege.length) return 0;
+  const saison = aktuelleSaisonId(gameState);
+  const heute = aktuellerSpieltag(gameState);
+  const gebrochen = new Set(eintraege.filter((e) => e.zusage?.status === "gebrochen" && !istMerkliste(e.zusage)).map((e) => `${e.id}:nachtrag`));
+  let summe = 0;
+  const zaehle = (punkte: number, spieltag: number) => {
+    const alter = Math.max(0, heute - spieltag);
+    if (punkte < 0 && alter < EREIGNIS_MORAL_DAUER) summe += punkte * (1 - alter / EREIGNIS_MORAL_DAUER);
+  };
+  for (const e of eintraege) {
+    if (e.seasonId !== saison) continue;
+    // Kabinen-Versprechen buchen den Bruch ueber ihren Nachtrag, alle anderen an der Zusage selbst.
+    if (gebrochen.has(e.id)) for (const f of e.antwort?.wirkung ?? []) if (f.art === "moral" && f.spielerIds.includes(playerId)) zaehle(f.punkte, e.antwort!.spieltag);
+    const z = e.zusage;
+    if (z && z.spielerId === playerId && z.status === "gebrochen" && z.geschlossenSpieltag != null) zaehle(z.gebrochen, z.geschlossenSpieltag);
+  }
+  return Math.round(summe * 10) / 10;
+}
+
+/**
  * Moral-Punkte, die Ereignisse seit der letzten Fortschreibung (also am laufenden Spieltag) gebucht haben, und der Brief mit dem groessten Abzug.
  * Fuer die Meldung „Moral gekippt“: die gespeicherten Gruende kennen diese Antworten noch nicht.
  */

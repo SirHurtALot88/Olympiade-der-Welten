@@ -103,6 +103,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 import { leseUnterzustand, useHistorienUnterzustand } from "@/lib/foundation/history-unterzustand";
+import { leseMarktReiterWunsch, vergissMarktReiterWunsch } from "@/lib/foundation/markt-ansicht-wunsch";
 
 export type { TransfermarktModernProps } from "./tm-typen";
 
@@ -387,7 +388,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       beobachter?.disconnect();
     };
   }, []);
-  const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("tm:ansicht", "markt");
+  const [ansicht, setAnsicht] = useSeitenStand<Ansicht>("tm:ansicht", () => leseMarktReiterWunsch() ?? "markt");
+  useEffect(() => vergissMarktReiterWunsch(), []);
   // Filter bleiben beim Reiterwechsel stehen (Chris 21.11.): je Spielstand im sessionStorage, siehe `filter-gedaechtnis.ts`.
   const fk = (feld: string) => filterSchluessel("markt", defaultSaveId, feld, teamId);
   const [disziplin, setDisziplin] = useGemerkterFilter<string>(fk("disziplin"), "hockey");
@@ -713,12 +715,12 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const geldZiel = useMemo<GeldZiel | null>(() => {
     // Zugesagte sind keine Kauf-Wünsche mehr: ihr Geld ist schon reserviert.
     const gewaehlt = fokusId && !zusageEigene(fokusId) ? zeilen.find((z) => z.item.playerId === fokusId) : null;
-    if (gewaehlt) return { name: gewaehlt.item.name, playerId: gewaehlt.item.playerId, fee: abloeseFuerKauf(gewaehlt.item), salary: gewaehlt.item.salary, herkunft: "ausgewaehlt" };
+    if (gewaehlt) return { name: gewaehlt.item.name, playerId: gewaehlt.item.playerId, fee: abloeseFuerKauf(gewaehlt.item), salary: gewaehlt.item.salary, handgeld: forderungAnzeige(gewaehlt.item).handgeld, herkunft: "ausgewaehlt" };
     const wunsch = zeilen
       .filter((z) => merkliste.has(z.item.playerId) && !zusageEigene(z.item.playerId))
       .reduce<(typeof zeilen)[number] | undefined>((best, z) => (!best || (mwSortWert(z.item.marketValue, z.item.marktwertSpanne) ?? 0) > (mwSortWert(best.item.marketValue, best.item.marktwertSpanne) ?? 0) ? z : best), undefined);
-    if (wunsch) return { name: wunsch.item.name, playerId: wunsch.item.playerId, fee: abloeseFuerKauf(wunsch.item), salary: wunsch.item.salary, herkunft: "merkliste" };
-    return fokus && !fokusZugesagt ? { name: fokus.item.name, playerId: fokus.item.playerId, fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
+    if (wunsch) return { name: wunsch.item.name, playerId: wunsch.item.playerId, fee: abloeseFuerKauf(wunsch.item), salary: wunsch.item.salary, handgeld: forderungAnzeige(wunsch.item).handgeld, herkunft: "merkliste" };
+    return fokus && !fokusZugesagt ? { name: fokus.item.name, playerId: fokus.item.playerId, fee: abloeseFuerKauf(fokus.item), salary: fokus.item.salary, handgeld: forderungAnzeige(fokus.item).handgeld, herkunft: "ausgewaehlt" } : null;
   }, [zeilen, fokusId, fokus, merkliste, fokusZugesagt, kaufVormerk]); // eslint-disable-line react-hooks/exhaustive-deps
   async function budgetAngleichen(plan: AngleichPlan) {
     if (!props.onVorstandAktion) return;
@@ -744,7 +746,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const kasseAnsicht = baueKasseMarkt({
     frei: geld ? Math.max(0, geld.daten.transfer.frei) : Math.max(0, cash ?? 0),
     // Verschleierter Preis (fremder Spieler): kein „frei nach Kauf“, die Differenz nennte die genaue Zahl.
-    preis: fokus && !fokusZugesagt && !mwVerschleiert(fokus.item.marktwertSpanne) ? abloeseFuerKauf(fokus.item) : null,
+    preis: fokus && !fokusZugesagt && !mwVerschleiert(fokus.item.marktwertSpanne) && abloeseFuerKauf(fokus.item) != null ? (abloeseFuerKauf(fokus.item) ?? 0) + forderungAnzeige(fokus.item).handgeld : null,
   });
 
   const disziplinNamen = officialDisciplineWeightLabels as Record<string, string>;
@@ -1185,8 +1187,10 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 kader={kader ?? eigeneFuerPanelAnzahl}
                 kaderPflicht={kaderMin}
                 kaderWunsch={feed.teamContext?.playerOpt ?? null}
-                kaderMax={team?.rosterLimit ?? 14}
+                kaderMax={entwicklungsKader?.normalMax ?? team?.rosterLimit ?? 14}
+                entwicklungsPlaetze={entwicklungsKader?.plaetze ?? 0}
                 kasse={kasseAnsicht}
+                handgeld={fokus.item && !fokusZugesagt ? forderungAnzeige(fokus.item).handgeld : 0}
                 onProfil={profilOeffnen}
                 bekannte={bekannte?.get(fokus.item.playerId)}
               />
@@ -1252,6 +1256,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           playerId={klubVerhandlungId}
           weg={props.angebotWeg}
           onZu={() => { setDialog(null); props.onCloseOfferPanel?.(); }}
+          onAnTisch={() => setDialog(null)}
         />
       ) : null}
 
@@ -1457,7 +1462,10 @@ function FokusSpieler(props: {
   kaderPflicht: number;
   kaderWunsch: number | null;
   kaderMax: number;
+  entwicklungsPlaetze: number;
   kasse: KasseAnsicht;
+  /** Geschätztes Handgeld des Gewählten; „frei nach Kauf“ rechnet es mit. */
+  handgeld: number;
   onProfil: (playerId: string) => void;
   /** Wen er aus meinem Kader kennt (sichtbare Einträge). */
   bekannte: Bekannter[] | undefined;
@@ -1562,10 +1570,14 @@ function FokusSpieler(props: {
           pflicht={props.kaderPflicht}
           wunsch={props.kaderWunsch}
           max={props.kaderMax}
+          entwicklungsPlaetze={props.entwicklungsPlaetze}
           platzFehlt={Boolean(props.platzSperre)}
           onProfil={props.onProfil}
         />
         <KasseBlock kasse={props.kasse} hinweis={props.freigabeAktiv ? "Transfertopf (Vorstand gibt Teil frei)" : "Kasse des Teams"} nachLabel="Kauf" />
+        {props.kasse.nach && props.handgeld > 0 ? (
+          <div className="hin" data-testid="tm-kasse-handgeld">„Nach Kauf“ rechnet rund {de(props.handgeld, 1)} C Handgeld mit. Die genaue Höhe steht im Angebot.</div>
+        ) : null}
       </div>
     </>
   );

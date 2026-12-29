@@ -1,5 +1,5 @@
 import type { Player, PlayerAttributeSheetStats, PlayerGeneratorAttributes } from "@/lib/data/olyDataTypes";
-import { materializeCalculatedEconomyForPlayers } from "@/lib/player-formulas/imported-player-economy";
+import { fillMissingEconomyForPlayers, materializeCalculatedEconomyForPlayers } from "@/lib/player-formulas/imported-player-economy";
 
 const RILEY_LE_ROGUE_ID = "player-0154-riley-le-rouge";
 
@@ -119,7 +119,13 @@ function repairRileyLeRogue(player: Player): Player {
   };
 }
 
-export function repairImportedPlayerData(players: Player[]) {
-  const repaired = players.map(repairRileyLeRogue);
-  return materializeCalculatedEconomyForPlayers(repaired);
+/** `gespeichert`: ein laufender Spielstand wird geladen; seine Werte bleiben, nur fehlende werden gerechnet. */
+export function repairImportedPlayerData(players: Player[], options?: { wirtschaft?: "neu" | "gespeichert" }) {
+  // Im laufenden Spielstand nur, solange der Eintrag kaputt ist: sonst setzte jedes Laden seine Achsen und Stufen auf eine andere Rechnung.
+  const repaired = players.map((player) =>
+    options?.wirtschaft === "gespeichert" && player.name === "Riley Le Rogue" && player.className !== "#N/A" ? player : repairRileyLeRogue(player),
+  );
+  return options?.wirtschaft === "gespeichert"
+    ? fillMissingEconomyForPlayers(repaired)
+    : materializeCalculatedEconomyForPlayers(repaired);
 }

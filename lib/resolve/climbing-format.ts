@@ -31,6 +31,10 @@
  * Schalters; eine neue Saison (Stempel einer anderen Saison) beginnt mit dem Format des Schalters. Nur
  * Battle-Spielstaende (der Manager-Modus kennt die Arena nicht).
  */
+import { dirtySportFuer, dirtySportUmschlag } from "@/lib/resolve/dirty-sport";
+import { streitZeitFuer, streitZeitUmschlag } from "@/lib/resolve/streit-zeit";
+import { wettessenKoennenFuer, wettessenKoennenUmschlag } from "@/lib/resolve/wettessen-koennen";
+import { wettessenGerichteFuer, wettessenGerichteUmschlag } from "@/lib/resolve/wettessen-gerichte";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
@@ -60,10 +64,13 @@ import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
 import { kampfRollenFuer, kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { minidmFallenFuer, minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
 import { battlefieldBundFuer, battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
+import { ispyRuheFuer, ispyRuheUmschlag } from "@/lib/resolve/ispy-ruhe";
+import { ispyGemeinsamFuer, ispyGemeinsamUmschlag } from "@/lib/resolve/ispy-gemeinsam";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
 import { spurtTackleNaeheFuer, spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolFuer, takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
@@ -203,6 +210,9 @@ export type ArenaFormatByDisciplineId = {
   fechtenPlanke?: "planke";
   /** BASKETBALL REBOUND "KRAFT" (19.12., lib/resolve/basketball-rebound.ts, F16): nur die neue Regel reist mit (Rebound-Gerangel mit Power, Health und Groesse); ohne Feld rechnet der Motor die reine Zweitchance. Nur Basketball und "alle". */
   basketballRebound?: "kraft";
+  /** ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): nur die neue Regel reist mit (ruhige Schatzsuche mit Fehlversuchen). Nur I-Spy und "alle". */
+  ispyRuhe?: "ruhig";
+  ispyGemeinsam?: "an";
   climbing?: ClimbingFormat;
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
@@ -232,6 +242,7 @@ export type ArenaFormatByDisciplineId = {
   tdmRollen?: "an";
   /** KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Nah-/Fernkaempfer, Heiler und Assassinen stehen und zielen nach Rolle ("an", nur Mini-DM, Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   kampfRollen?: "an";
+  minidmFallen?: "an";
   /** BATTLEFIELD-BUND (23.12., lib/resolve/battlefield-bund.ts): Einnahme durch Ueberzahl, Buendnisse und Verrat ("an", nur Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   battlefieldBund?: "an";
   /** SHOWCASE DOPPELBUEHNE (18.12., lib/resolve/showcase-regel.ts): nur der Rueckweg "alt" (die alte Talentshow, Acts nacheinander) reist mit, nur Showcase und "alle"; fehlt unter "neu" (der Motor rechnet die Doppelbuehne). */
@@ -281,6 +292,15 @@ export type ArenaFormatByDisciplineId = {
   spurtFormat?: SpurtFormat;
   /** SPURT TACKLE NUR BEI NAEHE (23.12., lib/resolve/spurt-tackle-naehe.ts): nur die neue Regel reist mit; ohne Feld tackelt der Spurt wie vorher (bis 7 m und 1,6 Spuren). */
   spurtTackleNaehe?: "nah";
+  /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): nur fuer angeschlossene Disziplinen neuer Spiele; fehlt sonst. */
+  dirtySport?: "neu";
+  streitZeit?: "neu";
+  /** WETTESSEN_KOENNEN (28.12.): bessere Esser gewinnen öfter; fehlt sonst. */
+  wettessenKoennen?: "neu";
+  /** AUSWEICHEN (28.12., lib/resolve/ausweichen.ts): reist mit dem Streit-Umschlag. */
+  ausweichen?: "neu";
+  frust?: "neu";
+  wettessenGerichte?: "an";
   /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */
   basketballFormat?: "dreier";
   /** FORMAT-VARIANTEN (29.11.): Gewichtheben-Spiel als Sandsack-Schicht gezogen; fehlt sonst (Hantel-Umschlag byte-gleich). */
@@ -290,6 +310,10 @@ export type ArenaFormatByDisciplineId = {
 export function arenaFormatByDisciplineId(
   gameState: FormatQuelle &
     Parameters<typeof hockeyTorwartFuer>[0] &
+    Parameters<typeof dirtySportFuer>[0] &
+    Parameters<typeof streitZeitFuer>[0] &
+    Parameters<typeof wettessenKoennenFuer>[0] &
+    Parameters<typeof wettessenGerichteFuer>[0] &
     Parameters<typeof basketballPusteFuer>[0] &
     Parameters<typeof breakingFormatFuer>[0] &
     Parameters<typeof wertungEinMassFuer>[0] &
@@ -312,6 +336,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof fechtenPlankeFuer>[0] &
     Parameters<typeof spurtTackleNaeheFuer>[0] &
     Parameters<typeof basketballReboundFuer>[0] &
+    Parameters<typeof ispyRuheFuer>[0] &
+    Parameters<typeof ispyGemeinsamFuer>[0] &
     Parameters<typeof takeshiPoolFuer>[0] &
     Parameters<typeof sozialBausteinFuer>[0] &
     Parameters<typeof charakterAnweisungenFuer>[0] &
@@ -320,6 +346,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof showcaseRegelFuer>[0] &
     Parameters<typeof schiriRegelFuer>[0] &
     Parameters<typeof kampfRollenFuer>[0] &
+    Parameters<typeof minidmFallenFuer>[0] &
     Parameters<typeof battlefieldBundFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
@@ -339,7 +366,13 @@ export function arenaFormatByDisciplineId(
   const mitPlanke = planke.fechtenPlanke ? { ...(mitTdm ?? {}), ...planke } : mitTdm;
   // BASKETBALL REBOUND "KRAFT" (19.12., F16): nur fuer Basketball (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor die reine Zweitchance.
   const reb = disziplin === "basketball" || disziplin === "alle" ? basketballReboundUmschlag(gameState, matchdayId) : {};
-  const mitReb = reb.basketballRebound ? { ...(mitPlanke ?? {}), ...reb } : mitPlanke;
+  const mitReb0 = reb.basketballRebound ? { ...(mitPlanke ?? {}), ...reb } : mitPlanke;
+  // ISPY_RUHE (27.12.): nur fuer I-Spy (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
+  const ruhe =
+    disziplin === "i-spy" || disziplin === "alle"
+      ? { ...ispyRuheUmschlag(gameState, matchdayId), ...ispyGemeinsamUmschlag(gameState, matchdayId) }
+      : {};
+  const mitReb = ruhe.ispyRuhe || ruhe.ispyGemeinsam ? { ...(mitReb0 ?? {}), ...ruhe } : mitReb0;
   // TAKESHI-POOL (18.12., Scheibe 3b): nur fuer Takeshi (und "alle"); nur der Wert "pool" reist mit, ohne Feld rechnet der Motor das heutige Takeshi.
   const pool = disziplin === "takeshis-castle" || disziplin === "alle" ? takeshiPoolUmschlag(gameState, matchdayId) : {};
   const mitPool = pool.takeshiPool ? { ...(mitReb ?? {}), ...pool } : mitReb;
@@ -361,7 +394,10 @@ export function arenaFormatByDisciplineId(
   // KAMPF-ROLLEN (23.12.): nur fuer Mini-DM, Battlefield (und "alle"); SOZIAL-BAUSTEIN (23.12.): nur Zeitfahren, Takeshi (und "alle").
   // Nur die neuen Regeln reisen mit, ohne Feld rechnet der Motor wie vorher. TDM bleibt unberuehrt.
   const kr = disziplin === "mini-dm" || disziplin === "battlefield" || disziplin === "alle" ? kampfRollenUmschlag(gameState, matchdayId) : {};
-  const mitKr = kr.kampfRollen ? { ...(mitJury ?? {}), ...kr } : mitJury;
+  const mitKr0 = kr.kampfRollen ? { ...(mitJury ?? {}), ...kr } : mitJury;
+  // MINI-DM-FALLEN (28.12.): nur fuer Mini-DM (und "alle"); nur die neue Regel reist mit.
+  const mf = disziplin === "mini-dm" || disziplin === "alle" ? minidmFallenUmschlag(gameState, matchdayId) : {};
+  const mitKr = mf.minidmFallen ? { ...(mitKr0 ?? {}), ...mf } : mitKr0;
   const sozial = sozialBausteinUmschlag(gameState, disziplin, matchdayId);
   const mitSozial = sozial.sozialBaustein ? { ...(mitKr ?? {}), ...sozial } : mitKr;
   // BATTLEFIELD-BUND (23.12.): nur fuer Battlefield (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
@@ -369,7 +405,17 @@ export function arenaFormatByDisciplineId(
   const mitBund = bund.battlefieldBund ? { ...(mitSozial ?? {}), ...bund } : mitSozial;
   // CHARAKTER UND ANWEISUNGEN (23.12.): nur TDM, Zeitfahren (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const charakter = charakterAnweisungenUmschlag(gameState, disziplin, matchdayId);
-  return charakter.charakter ? { ...(mitBund ?? {}), ...charakter } : mitBund;
+  const mitCharakter = charakter.charakter ? { ...(mitBund ?? {}), ...charakter } : mitBund;
+  // DIRTY_SPORT (27.12.): nur angeschlossene Disziplinen; ohne Feld bleibt der Umschlag wie vorher.
+  const dirty = dirtySportUmschlag(gameState, disziplin, matchdayId);
+  const mitDirty = dirty.dirtySport ? { ...(mitCharakter ?? {}), ...dirty } : mitCharakter;
+  // STREIT_ZEIT (28.12.): nur Wettessen; ohne Feld bleibt der Umschlag wie vorher.
+  const streit = streitZeitUmschlag(gameState, disziplin, matchdayId);
+  const mitStreit = streit.streitZeit ? { ...(mitDirty ?? {}), ...streit } : mitDirty;
+  const gerichte = wettessenGerichteUmschlag(gameState, disziplin, matchdayId);
+  const mitGerichten = gerichte.wettessenGerichte ? { ...(mitStreit ?? {}), ...gerichte } : mitStreit;
+  const koennen = wettessenKoennenUmschlag(gameState, disziplin, matchdayId);
+  return koennen.wettessenKoennen ? { ...(mitGerichten ?? {}), ...koennen } : mitGerichten;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);

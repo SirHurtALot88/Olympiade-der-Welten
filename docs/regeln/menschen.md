@@ -5,7 +5,12 @@ Chris, 26.12.: alle acht Lücken „Ja, so bauen“, Lücke 7 „Bewährung ohne
 ## Regeln für jedes Paket
 
 - **Nur neue Spiele, ein Stempel:** `seasonState.menschenRegel` mit `teile`. Ein Paket trägt seinen Namen in `MENSCHEN_TEILE`
-  (`lib/resolve/menschen-regel.ts`) ein, sobald es fertig ist; laufende Spiele bekommen ihn nicht.
+  (`lib/resolve/menschen-regel.ts`) ein, sobald es fertig ist. In laufende Spiele kommt er nur über das Nachrüsten.
+- **Nachrüsten (28.12.):** Spiele, die ab jetzt angelegt werden, sind markiert (`nachruesten`). Sie bekommen beim nächsten
+  Saisonwechsel die fertigen Teile aus `MENSCHEN_NACHRUESTBAR`, die ihnen fehlen, vermerkt in `nachgeruestet` und im
+  Spielprotokoll. Nie mitten in der Saison, ältere Spiele nie. Ein abgeschalteter Teil bleibt draußen;
+  `OLY_MENSCHEN_NACHRUESTEN=aus` stoppt alles. **Ein neues, nachrüstbares Paket trägt denselben Namen in beide Listen** und
+  muss ohne Vorgeschichte starten können (fehlende Daten = leer).
 - **Abfrage nur über `menschenTeilAktiv(gameState, "<teil>")`.** Rückweg `OLY_MENSCHEN=alt` (Notbremse `aus-sofort`),
   einzelne Teile `OLY_MENSCHEN_AUS=derby,kabine`. M10 (Stärke) bekommt einen eigenen Stempel.
 - **Nach dem Spieltag** nur im eigenen Schritt unter `lib/season/menschen/` (Reihenfolge in
@@ -55,7 +60,8 @@ Eigener Brief-Platz **Kabine** je Halbserie (höchstens einer, ohne Warte-Spielt
   nur an den drei Spieltagen vor einem Fenster. Ohne Weg kein Brief. Je Saison einer, derselbe Freund nie zweimal. Nie Stärke oder Potenzial.
 - **Antworten:** Merkliste (Moral +2, ohne Angebot im Fenster −2), Zusagen (Moral +4; kommt der Freund: beide +4, Beziehung +10; kein Angebot:
   Moral −8 bis −11, M8 „mindestens doppelt“), Ablehnen (Standard, Moral −2 bis −5 nach Charakter, Vorstand +0,05). Wer geboten hat und leer
-  ausgeht, hat sein Wort nicht gebrochen (die Höhe des Angebots wird nicht geprüft).
+  ausgeht, hat sein Wort nicht gebrochen (die Höhe des Angebots wird nicht geprüft). **Die Merkliste ist kein Wort** (28.12., `istMerkliste`): sie
+  zählt nirgends als gehalten oder gebrochen (Zwei-Ja „Wort“, Vorstandsziel, Klub-Buch), nur die angekündigte Moral bleibt, für Mensch und KI.
 - **S37 Beschwerde:** Rivale (ab −30) kam neu dazu oder stand zweimal hintereinander mit in der Disziplin; oder Reibung (ab −10 bzw. Passung
   „reibt sich“) und zweimal zusammen, zuletzt ohne Sieg. Schüchterne und Feige beschweren sich nie, Diven, Selbstverliebte und Rauflustige schon
   nach einem Spiel. Je Paar einmal je Saison.
@@ -156,6 +162,27 @@ Briefe laufen als Katalognummer `KV1` im Postfach.
 - `seasonState.derbyBuch` hält die Derbys der laufenden Saison (auch Remis).
 - Ankündigung: Teamprofil zeigt jeden Derby-Gegner mit Schild „Derby“, die Taktik zeigt das Schild beim nächsten Gegner.
 
+## Lebendige Derbys und Wanderpokal (Teil `derby-lebendig`, Chris 28.12.)
+
+Chris, 28.12.: Heimat und Derbys „passt“. Code: `lib/rivalries/derby.ts` (eine Rechenstelle für die Stärke), `derby-lage.ts`
+(Fortschreibung je Spieltag im Schritt „derby“), `derby-texte.ts`. Neu und nachrüstbar, alle Zahlen sind ungemessene Startwerte
+(`DERBY_LEBENDIG`).
+
+- **Stärke** = feste Tabelle (Startwert), bei Nachbarn (höchstens 200 Kartenpunkte) mindestens 1,2, plus Zündstoff. Ab 2 Derby.
+- **Zündstoff:** enges Spiel 0,8 (höchstens 1 Tagespunkt und 3 % Wertung Abstand), weggeschnappter Spieler (Gebot verloren) 1,2,
+  gebrochene Zusage 2,5; unter Nachbarn ×1,5; weiche Bremse statt Deckel. Je gewertetem Spieltag bleiben 95 %.
+- **Freunde** (Klub-Beziehung beidseitig ab +1) bekommen keinen Zündstoff; befreundete Nachbarn füllen die Arena ×1,2.
+- **Abnutzung:** das n-te weitere Derby eines Klubs in der Saison wirkt 1 / (1 + 0,2 × n) (Zuschauer, Moral, Stimmung).
+- **Wanderpokal:** wird durch einen Vorfall aus der Paarung ein Derby, bekommt sie einen Pokal. Er steht beim Sieger bis zum nächsten
+  direkten Duell, beim Remis bleibt er. Im Derby um den Pokal: Moral ±1 zusätzlich, Fan-Stimmung +0,25. Kein Geld.
+- **Bezeichnung** (28.12., nur Name und Reihenfolge, Wirkung gleich): „Derby“ heißt nur das Duell unter Nachbarn, sonst
+  „Erzrivale“ (ab Stärke 4) oder „Rivale“ (`derbyBezeichnung`), auch in Taktik-Kopfzeile, Kalender und Arenabote.
+- **Pokalnamen:** `lib/rivalries/pokal-namen.ts`, fest für alle Nachbarpaare und die alten Feindschaften, sonst Vorrat je
+  Gebiet; kein Name doppelt. Vergeben erst nach dem ersten Sieg.
+- **Anzeige:** Teamprofil „Rivalen & Verbündete“ (drei oben mit Grund und Pokal, erst Pokale, dann Stärke; Rest klein),
+  Arenabote `K16`. Sätze wie ein Sportreporter, mindestens drei Fassungen je Anlass (`derby-texte.ts`).
+- Gewertete Spieltage liest man über `derbyGewesen` (Buch), nicht über die Stärke von heute.
+
 ## Teil `moral-verhalten` (M9b, 26.12.)
 
 Code: `lib/morale/moral-verhalten.ts` (Zahlen, Trainingsfaktor), `lib/season/menschen/moral-verhalten.ts` (Wechselwunsch).
@@ -240,3 +267,90 @@ Zahlen sind Vorschläge.
 - **Prüffrage:** Auslöser tiefe Moral; Entscheidung halten oder abgeben (KI), Ansprache/Versprechen/Einsätze (Mensch); Folge Wunsch fällt
   oder Spieler geht; Echo Training, Aufstellung, Markt.
 - Messen: `scripts/miss-wechselwuensche.ts` an einem Stand aus `messe-saisonlauf-echt.ts --spieltage-max 10`.
+
+## Teil `ansage` (P8, 27.12.)
+
+Ansage vor dem Spieltag, gebucht nach dem Spieltag (Schritt nach `derby`). Regeln und Zahlen: `saison-kalender.md`, Abschnitt „Ansage vor dem Spieltag“. Rückweg `OLY_MENSCHEN_AUS=ansage`.
+
+## Teil `wechsel-am-tisch` (27.12., Mechanik-Runde W6)
+
+Offener Wechselwunsch: beim Verlängern 12 % mehr Gehaltsforderung (`WECHSEL_AUFSCHLAG`, Startwert, ungemessen), mit Satz am Verhandlungstisch.
+Der Aufschlag fällt weg, sobald die Moral wieder über der Rücknahme-Grenze steht. Ein Wunsch allein sperrt das vorzeitige Verlängern nicht.
+Nur neue Spiele; Rückweg `OLY_MENSCHEN_AUS=wechsel-am-tisch`. Code `lib/morale/moral-verhalten.ts`.
+
+## Teil `frust` (27.12., Ausraster und Streit im eigenen Team)
+
+Chris: Wer stark spielt, während das Team schwach ist, soll platzen können, auch mit Beef unter den eigenen Leuten. Nur neue Spiele, Rückweg `OLY_MENSCHEN_AUS=frust`.
+Braucht Dirty Sport (I-Spy, Showcase, Hockey). Regeln, Zahlen und Folgen: `dirty-sport.md`, Abschnitt „Frust und Streit im eigenen Team“.
+Moral: angeschrien −2, gerempelt −3, „muss alles allein machen“ −2 beim Schreier, aufgerichtet +1, verblasst über 4 Spieltage (`lib/morale/frust.ts`).
+**Prüffrage:** Auslöser Spielverlauf und Charakter; Entscheidung beim Kabinen-Brief T32 (Kapitän, Ring, Ansage, laufen lassen); Folge Beziehung und Moral; Echo Aufstellung, Kabine, Zeitung.
+Nicht gebaut: „Er hat recht“-Antwort, Sündenbock-Verbindung, Wechselwunsch daraus, Verstärkung versprechen, „knapp verloren“ nach Abpfiff, Weckruf.
+
+## Teil `zwei-ja` (28.12.)
+
+Wechsel und Verlängerung brauchen Ja von Spieler und Klub. Regeltext in `docs/regeln/zwei-ja.md`.
+
+## Teil `wiedersehen` (Schritt 10a, 28.12.)
+
+Chris, 28.12.: Wiedersehen mit dem alten Klub ja, im Streit gegangen = besonders heiß. Zahlen sind Vorschläge und ungemessen
+(`WIEDERSEHEN` in `lib/klub/wiedersehen.ts`). Nachrüstbar, Rückweg `OLY_MENSCHEN_AUS=wiedersehen`.
+
+- **Begegnung:** ein Spieler trifft laut Spielplan auf einen Klub, den er verlassen hat (Verkauf, Auflösung, Vertragsende).
+- **Im Streit:** Abgang wegen Wort, Spielzeit oder Stimmung (bis drei Saisons) oder `klubBuch` ab −12. Er bekommt für diesen
+  Spieltag Form +10 und Moral +6, die Kabine des alten Klubs Form +2 und Moral +1 (einmal je Begegnung).
+- **Im Guten** (`klubBuch` ab +12): nur eine Geste in der Zeitung. **Sonst:** nichts.
+- Keine Extrapunkte, nichts wird gespeichert. Die Zugabe steckt nur in den Prozenten (`formMoralSignalMitWiedersehen`);
+  gespeicherte Form und Moral ändern sich nicht. Arena, Quick-Sim, Einsatzliste und KI lesen dieselbe Funktion.
+- **Zeitung:** K06, höchstens eine Geschichte je Ausgabe, der größte Streit gewinnt; vom Grund steht nichts da.
+
+## Das Herz spricht mit (Teil `herz`)
+
+Heimkehr zum Herzensklub, Treue und Wanderlust. Regeltext in `docs/regeln/herz.md`.
+
+## Teil `spieler-tisch` (28.12.)
+
+Verlängern über mehrere Runden. Bisher nur der Rechenkern, Regeltext in `docs/regeln/spieler-tisch.md`.
+
+## Teil `gespraech-zwei` (Lebendige Welt Schritt 5 „Das Gespräch“, 28.12., Rechnung)
+
+Code: `lib/morale/beschwerde-vergleich.ts` (wer), `lib/ereignisse/katalog-beschwerde.ts` (Brief S91), `lib/morale/beschwerde.ts` (Folgen). Aus per `OLY_MENSCHEN_AUS=gespraech-zwei`. Steht in der Nachrüst-Liste, startet ohne Vorgeschichte. Alle Zahlen sind ungemessene Vorschläge.
+
+- **Vergleich** (ab 4 gewerteten Spieltagen): mindestens 3 Ränge und 10 % schwächer, dazu 4 Einsätze mehr (stark ab 6) oder Gehalt ×1,2 und 0,5 C mehr (stark ab ×1,4). Kein Grund bei Sperre, Verletzung, eigener Schwäche; Zugänge mitten in der Saison zählen bei Einsätzen nicht.
+- **Höchstens ein offenes Gespräch je Klub**, jeder Grund einmal je Halbserie und Klub.
+- **Stufen:** ruhige oder treue Spieler schlucken Kleinigkeiten; sonst Brief S91. LOY und FAI unter 37: kein Gespräch, sondern Zeichen (`abgangsZeichen`, etwa jeder zehnte Fall ohne) und nach 4 Spieltagen Wechselwunsch. Nein bei starkem Grund und LOY unter 50 oder ein gebrochenes Wort: Wechselwunsch; jedes geplatzte Gespräch zählt nur einmal. Jeden offenen Wunsch erfährt der Manager per Meldung, vom heimlichen nur Zeichen aus der Kabine. Presse: `presseAnstoesse`, siehe „Presse P1“.
+- **Antworten:** Gehalt anpassen (nur mit Geld und Vorstandsfreigabe, gilt für die ganze Saison, senkt nie; gesperrt, wenn sich sein Gehalt inzwischen geändert hat), Versprechen (Einsätze, Rolle, Vertrag, Trainingszentrum), Nein, Später klären (Vorgabe, auch für delegierte Menschen).
+- **Versprechen `gebaeude`:** nur aus der Beschwerde; Termin aus der Bauzeit plus 2 Spieltage, auch über den Saisonwechsel. Die KI gibt es nur, wenn der Bau schon läuft. Ein KI-Klub, der nicht Wort hält, verspricht nichts.
+- **Aufschub** einmal je Versprechen (`POST /api/ansprache` mit `aufschub: <eintragId>`); bei Ja −2 Moral, bei Nein −4, bei knapper Kasse „Kannst du überhaupt noch mein Gehalt zahlen?“.
+- **Gemessen** (Kopie des Live-Stands, 12 Spieltage, 8 davon nachgerechnet): +14 KB Spielstand (0,03 %), Speicherspitze gleich, erster Spieltag mit dem Teil rund +1,4 s (23 Gespräche auf einmal), danach höchstens +0,2 s. Antworten, die ein KI-Klub nie wählt, werden für ihn nicht gerechnet. Keine Saisonläufe.
+
+Auflösen mit Verzicht (Teil `verzicht`): `aufloesung-verzicht.md`.
+
+- **Anzeige (Schritt 5b, 28.12.):** S91 öffnet im Postfach „Gespräch führen“ als eigene Seite (`app/foundation/gespraech/`). Folgen stehen vor der Wahl **in Worten** da (Ausnahme von „vor der Wahl nichts verraten“, nur dieses Gespräch); Gründe aus `spielerUrteil`, ohne Zahlen. „Später“ antwortet nicht. Aufschub-Knopf an jedem offenen Versprechen; Abgangs-Zeichen leise im Profil (Überblick), nur beim eigenen Spieler.
+
+## Teil `reisen` (Auswärtsreisen, 28.12.)
+
+Chris, 28.12.: „Reisen klein“. Schritt 3 von „Heimat, Reisen und die Pause“; Zahlen aus dem Konzept, ungemessen (`REISE` in
+`lib/reisen/reisen-kern.ts`). Fanfahrt und Trainingslager gehören nicht dazu.
+
+- **Kosten je Auswärtsspiel** (Liga 2): 0,06 C + 0,012 C je 100 Meilen, Liga 1 ×1,75; Entfernung aus `lib/welt/klub-heimat.ts`.
+  Spiele über Ligagrenzen (Playoff) fahren nicht mit.
+- **Wahl nur über 600 Meilen** (rund 4 bis 5 von 10 Auswärtsspielen): günstig ×0,6 und +3 Erschöpfung, normal +1, komfortabel ×1,6 und 0.
+  Ohne Wahl normal, nichts wird Pflicht; „immer so“ merkt die Wahl. Kurze Fahrten sind immer normal.
+- **Müdigkeit erst nach dem Spiel** und nur für Eingesetzte. Das Ergebnis des Tages bleibt gleich.
+- **Automatik** (KI und delegierte Einsatzliste, ohne eigene Wahl): Kasse unter 10 C günstig; ab 20 C und drei Eingesetzten mit
+  Erschöpfung ab 40 komfortabel; sonst normal.
+- **Reisetopf je Liga:** nach Spieltag 4, 8, 12, 16, 20 (und am letzten) fließt alles zurück, drei Viertel nach gefahrenem Weg, ein Viertel
+  zu gleichen Teilen. Je Liga auf den Cent null. Ist der Teil abgeschaltet, wird Bezahltes trotzdem beim nächsten Spieltag zurückgegeben.
+- **Anzeige:** eine Zeile in der Einsatzliste (nur auswärts), Zeilen „Auswärtsfahrten“ und „Reisetopf der Liga“ im Kontoauszug. Schreibweg
+  `POST /api/reisen`, Buchung `lib/season/menschen/reisen.ts`, Speicher `seasonState.reisen` (laufende und vorige Saison).
+
+## Presse P1 „Er packt aus“ (28.12., Teil `presse`)
+
+Chris, wörtlich (28.12.): „ja ist erlaubt“. Code `lib/morale/presse-kern.ts` (Zustand, Zahlen), `lib/season/menschen/presse.ts` (Schritt), `lib/ereignisse/katalog-presse.ts` (Brief S92). Zustand `seasonState.presse` (nur laufende Saison). Alle Zahlen sind Vorschläge und ungemessen. In der Nachrüst-Liste, Rückweg `OLY_MENSCHEN_AUS=presse`; braucht `gespraech-zwei`.
+
+- **Auslöser** nur `presseAnstoesse`: geplatztes Gespräch eines Spielers, der nicht still (ruhig oder treu) ist. Lautstärke (höherer Wert aus Rampenlicht und Aggressivität): nach gebrochenem Wort ab 50, bei starkem Grund ab 55, bei mittlerem ab 70. Höchstens eine Geschichte je Klub und Halbserie (Ziel: über beide Ligen grob eine alle zwei bis drei Spieltage). Ein Bericht löst nie den nächsten aus. Höchstens 3 neue oder heißer werdende Geschichten je Spieltag über alle Klubs.
+- **Je Klub eine laufende Geschichte;** ein weiterer Anlass macht sie heißer (Hitze 1 bis 3). Start 1, nach gebrochenem Wort 2; +1, wenn der Klub in dieser Saison schon einmal öffentlich nachgegeben hat oder ein geklärtes Wort gebrochen wurde.
+- **Kosten:** Fans einmalig −0,5/−1/−2 % (nur der Schritt nach oben), Ansehen −1/−2/−4 Plätze von 40 (nur beim Lesen in `zwei-ja-spielstand.ts`), bei Hitze 3 einmal Kabine −1.
+- **Abkühlen:** 1 Stufe je Spieltag, nach Sieg 2; danach halbiert sich der Ansehen-Rest je Spieltag. Schweigen und verlieren im nächsten Spiel: Hitze 3.
+- **Antworten** (Frist 1 Spieltag, Standard Schweigen): klären (mit Versprechen beendet, halbe Fans zurück; ohne −1 Hitze), den Rücken stärken (beendet, Fans +0,5 %), dagegenhalten (trägt nur nach Sieg, ohne Wortbruch und ohne Publikumsliebling, sonst +1 Hitze und −0,5 % Fans), schweigen. KI nach Harmonie/Manieren des Managers sofort, delegierte Menschen schweigen.
+- **Lob:** jedes dritte gehaltene schwere Versprechen eines lauten Spielers, Fans +0,5 %.

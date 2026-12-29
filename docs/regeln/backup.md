@@ -12,7 +12,7 @@ Das Skript `deploy/hetzner/backup-dropbox.sh` läuft **auf dem Server** täglich
 | GitHub als Einzeldatei | sonntags `git bundle create --all`, geprüft mit `git bundle verify` | `woechentlich/JJJJ-MM-TT_oly-github.bundle` | 4 Wochen (`OLY_BACKUP_WOCHEN_BEHALTEN`) |
 | Spielstand | alle SQLite-Dateien aus Volume `oly-data` per `VACUUM INTO` im Container (WAL-sicher, nie roh kopiert), `quick_check`, zstd, SHA-256-Liste | `taeglich/JJJJ-MM-TT/db/` | 14 Tage täglich, 12 Monate je 1 Stand (`monatlich/JJJJ-MM/`) |
 | Übrige Daten | Rest von `oly-data`, Volume `oly-bug-reports`, `lec-data` (ohne die SQLite-Datei) als tar.zst; die LEC-Datenbank `lec.sqlite` kommt seit 18.12. konsistent per `VACUUM INTO` (Prisma im Container `lec-app`, `quick_check`, zstd, SHA-256) nach `db/` | `taeglich/…/volumes/` | wie Spielstand |
-| Konfiguration | `deploy/hetzner/.env`, compose, Caddyfile, Crontab, `~/.oly-backup.env` als **verschlüsseltes** `konfig.tar.gpg` (gpg AES256); ohne Passphrase-Datei wird nichts Unverschlüsseltes hochgeladen | `taeglich/…/konfig/` | wie Spielstand |
+| Konfiguration | `deploy/hetzner/.env`, compose, Caddyfile, Crontab, `~/.oly-backup.env` und die Zugänge `zugaenge.json` (Passwort-Hashes, Mail-Adressen; nie unverschlüsselt) als **verschlüsseltes** `konfig.tar.gpg` (gpg AES256); ohne Passphrase-Datei wird nichts Unverschlüsseltes hochgeladen | `taeglich/…/konfig/` | wie Spielstand |
 | Status | `LETZTES-BACKUP.txt` (Status, Datum, Server-Stand, Größen, Fehler) | Wurzel | überschrieben |
 
 Nicht gesichert: der Medien-Cache (`oly-media-cache`, erzeugbar), Docker-Images, Caddy-Zertifikate (holt Caddy neu).
@@ -20,6 +20,27 @@ Nicht gesichert: der Medien-Cache (`oly-media-cache`, erzeugbar), Docker-Images,
 Aufbewahrung nach dem Datum im Namen. Sie läuft nur nach einem fehlerfreien Lauf, damit nie alte Sicherungen fallen, ohne dass neue da sind.
 
 **Platz in der Dropbox (Schätzung):** Mirror etwa 3 bis 4 GB, vier Bundles etwa 12 bis 14 GB, Spielstand-Snapshots (14 + 12) etwa 1 bis 2 GB, zusammen **etwa 17 bis 20 GB**. Wird es zu eng: `OLY_BACKUP_WOCHEN_BEHALTEN=2` in `/root/.oly-backup.env`. Jedes Bundle ist so groß wie das ganze Repo, deshalb Standard 4 statt 8 Wochen (der Mirror ist ohnehin jeden Tag vollständig).
+
+## Tagesfassungen des Spielstands auf GitHub (28.12.)
+
+Unabhängig von der Dropbox. `live-save` hat immer nur die neueste Fassung; `deploy/hetzner/push-live-save.sh` legt zusätzlich je Tag (deutsche Zeit) die erste gute Fassung unter `refs/save-tage/JJJJ-MM-TT` ab und behält die letzten 7. Läuft über den vorhandenen Cron, nichts einzurichten.
+
+- **Gut** heißt: SQLite-Schnellprüfung bestanden und mindestens ein Spielstand darin. Sonst entsteht keine Tagesfassung und nichts Altes wird gelöscht. Einen inhaltlich falschen, aber technisch heilen Stand erkennt die Prüfung nicht.
+- Tage ohne Änderung zählen nicht: es sind die letzten 7 Tage, an denen sich etwas getan hat.
+- Platz: höchstens 7 × rund 21 MB auf GitHub. Keine Geschichte, ein Klon lädt sie nicht mit (der Dropbox-Mirror und das Bundle schon).
+- Sie sind so öffentlich wie `live-save` und das Repo.
+
+Ansehen (auf irgendeinem Rechner mit dem Repo, ändert nichts am Server), Datum aus der Liste einsetzen:
+
+```sh
+git ls-remote origin 'refs/save-tage/*'
+git fetch origin refs/save-tage/2026-12-28
+git show FETCH_HEAD:data/online-saves/hetzner-live.sqlite.gz > /tmp/tag.sqlite.gz
+gunzip -c /tmp/tag.sqlite.gz > /tmp/tag.sqlite
+OLY_APP_SQLITE_PATH=/tmp/tag.sqlite OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 npm run dev
+```
+
+Der letzte Befehl startet das Spiel lokal auf dieser Kopie. **Zurückgespielt wird nie von Hand und nie ohne Chris** (nur über `pull-repaired-save.sh`, siehe „Wiederherstellen“).
 
 ## Einrichtung durch Chris (einmalig)
 

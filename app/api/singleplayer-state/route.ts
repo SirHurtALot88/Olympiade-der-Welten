@@ -59,6 +59,8 @@ import { istKoopSchreibkonflikt } from "@/lib/persistence/koop-schreibkonflikt";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { SCHREIBSPERRE_CODE, schreibsperreGrund } from "@/lib/persistence/schreibsperre";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
+import { mitVerzichtStand } from "@/lib/market/verzicht-stand";
+import { angeboteStandFuerBrowser, uebernehmeServerAngebotsWerte } from "@/lib/market/angebote-sicht";
 import { nebelKasseFuerBrowser, nebelKasseSaisonKonflikt, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 import { foundationBrowserGameStateJson, foundationBrowserStandAntwort } from "@/lib/persistence/foundation-browser-state-cache";
 import { STAND_PARAMETER } from "@/lib/persistence/stand-delta/client";
@@ -375,9 +377,14 @@ function loadSqliteResponse(
       // Ausruestung: fremde Lager, Ruhm und die Saat verlassen den Server nicht (lib/ausruestung/ausruestung-sicht.ts).
       // Nebel-Kasse (07.12.): fremde Kassen der laufenden Saison verlassen den Server nur als Stufe (lib/finance/nebel-kasse-filter.ts).
       // Marktwert: nur die Anzeige dieses Betrachters, nie das verdeckte Buch (lib/marktwert/marktwert-sicht.ts).
-      gameState: marktwertFuerBrowser(
+      gameState: mitVerzichtStand(
+        marktwertFuerBrowser(
+          gameState,
+          nebelKasseFuerBrowser(spielstandFuerBrowser(angeboteStandFuerBrowser(gameState), ownerId), ownerId, ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null),
+          ownerId,
+          ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
+        ),
         gameState,
-        nebelKasseFuerBrowser(spielstandFuerBrowser(gameState, ownerId), ownerId, ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null),
         ownerId,
         ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
       ),
@@ -493,7 +500,7 @@ export async function PUT(request: Request) {
   );
   // Urheber des Spielstands: sein Team auf dem Standard-Platz (`user_local`) ist nicht fremd (`ownsTeamAsSaveCreatorOnDefaultSlot`).
   const erstellerId = sitzungsBesitzer ? resolveSaveCreatedByOwnerId(body.saveId) : null;
-  const rehydratedGameState = uebernehmeServerKassen(
+  const clientStand = uebernehmeServerKassen(
     uebernehmeServerAusruestung(
       uebernehmeFremdeTeamsVomServer(
         rehydrateGameStateAfterCompactPut(existing.gameState, body.gameState),
@@ -509,6 +516,7 @@ export async function PUT(request: Request) {
     schreibBesitzer,
     erstellerId,
   );
+  const rehydratedGameState = uebernehmeServerAngebotsWerte(clientStand, existing.gameState);
   // Die Marke der KI-Einkaufsrunde zur Saisonmitte schreibt nur der Server: ein veralteter Stand im Browser darf sie nicht wieder auf „offen“ setzen.
   const normalisiert = withNormalizedLocalTeamSettings(
     hinterKiRunde ? mischeEigeneEingabenAufServerstand(rehydratedGameState, existing.gameState, sitzungsBesitzer, erstellerId) : rehydratedGameState,
@@ -976,6 +984,9 @@ async function bearbeitePost(request: Request) {
       playerId: summaryPlayer.id,
       playerName: summaryPlayer.name,
       priorDefianceSurchargePct: priorNegotiationDraft?.defianceSurchargePct ?? 0,
+      priorGenannteZusage:
+        (priorNegotiationDraft?.vertragsKennung ?? null) === (summary.vertragsPunkte?.kennung ?? null) ? priorNegotiationDraft?.genannteZusage : null,
+      handgeldBonus: summary.handgeldBonus,
       preview: {
         expectedSalary: summary.expectedSalary ?? null,
         baseExpectedSalary: summary.baseExpectedSalary ?? null,
@@ -1004,6 +1015,7 @@ async function bearbeitePost(request: Request) {
         // pendingDefianceSurchargePct ist der Aufschlag, den der Klick jetzt festschreibt (9.1).
         verdict: summary.verdict ?? null,
         counterSalary: summary.counterSalary ?? null,
+        counterConditions: summary.counterConditions ?? null,
         pendingDefianceSurchargePct: summary.pendingDefianceSurchargePct ?? 0,
         status: body.status,
       },

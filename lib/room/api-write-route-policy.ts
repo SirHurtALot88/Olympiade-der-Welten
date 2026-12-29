@@ -11,6 +11,30 @@ export type ApiWriteRoutePolicyEntry = {
 
 export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
   {
+    routePath: "kalender/vorrechnen",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Marktrunden im Vorrat: stößt nur eine Rechnung im Speicher an, speichert nichts (der Kindprozess hat query_only).",
+  },
+  {
+    routePath: "werkstatt/direkt",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Spieler-Werkstatt: eigener Schluessel (ohne ihn 404/401). Legt nur eine Figur zur Pruefung in der Werkstatt-Ablage an oder ergaenzt eine ungepruefte eigene. Kein Spielstand, kein Raum.",
+  },
+  {
+    routePath: "werkstatt/eigene/einfuegen",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Spieler-Werkstatt: dieselbe Ablage aus eingefuegtem Text, keinen Spielstand. Nur Chris, sonst 403.",
+  },
+  {
+    routePath: "werkstatt/schluessel",
+    methods: ["POST", "DELETE"],
+    policy: "allowlisted",
+    reason: "Spieler-Werkstatt: erzeugt oder loescht den Schluessel der Schnittstelle in der Werkstatt-Ablage. Nur Chris, sonst 403.",
+  },
+  {
     routePath: "werkstatt/rechne",
     methods: ["POST"],
     policy: "allowlisted",
@@ -45,6 +69,12 @@ export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
     methods: ["POST"],
     policy: "allowlisted",
     reason: "Spieler-Werkstatt: speichert Änderungen an vorhandenen Spielern in eigenen Dateien, keinen Spielstand, kein Raum. Nur Chris, sonst 403.",
+  },
+  {
+    routePath: "werkstatt/originale",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Spieler-Werkstatt: legt Ramonas Originaltexte in einer eigenen Datei auf dem Server ab, keinen Spielstand, kein Raum. Nur Chris, sonst 403.",
   },
   {
     routePath: "werkstatt/pruefung",
@@ -132,6 +162,24 @@ export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
     methods: ["POST"],
     policy: "allowlisted",
     reason: "Session login — writes an auth session cookie, not save/gameplay state.",
+  },
+  {
+    routePath: "auth/festlegen",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Eigenes Passwort festlegen (nur mit signiertem Schein aus der Anmeldung) — schreibt nur die Zugangsdatei, kein Spielstand.",
+  },
+  {
+    routePath: "auth/passwort",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Mein Passwort ändern (nur mit eigener Sitzung und altem Passwort) — schreibt nur die Zugangsdatei, kein Spielstand.",
+  },
+  {
+    routePath: "auth/erste-anmeldung",
+    methods: ["POST", "DELETE"],
+    policy: "allowlisted",
+    reason: "Erste Anmeldung eines Mitspielers oeffnen oder schliessen (Chris' Sitzung wird in der Route geprueft) — schreibt nur die Zugangsdatei, kein Spielstand.",
   },
   {
     routePath: "auth/logout",

@@ -98,7 +98,11 @@ export type OrganicPlayerView = {
    * ⇒ sellUtility falls back to marketValue (net == marketValue), so buy/draft views stay unaffected.
    */
   netSaleProceeds?: number;
-  /** Build-for-future signal (potential; there is NO age dimension in this game). Null if unknown. */
+  /** DRAFT_ALTER (Stempel `kiDraftAlter`): Faktor auf den Stärke-Nutzen nach Alter und Klub-Charakter. Nur im Startdraft, fehlt = 1. */
+  alterFaktor?: number;
+  /** DRAFT_ALTER: Nutzen-Punkte für junge Spieler mit Luft zum Potenzial. Nur im Startdraft, fehlt = 0. */
+  talentBonus?: number;
+  /** Build-for-future signal (potential). Null if unknown. */
   potential?: number | null;
   /**
    * Team-identity/theme fit for THIS candidate against THIS team, 0..1: 1 = perfect primary-theme
@@ -216,6 +220,8 @@ export type OrganicTeamState = {
   weights: OrganicUtilityWeights;
   /** Per-discipline need + coverage for the current squad. */
   disciplineNeeds: DisciplineNeed[];
+  /** STARTDRAFT MIT PLAN (K6): Lage je Disziplin gegen das Liga-Feld; fehlt = kein Zuschlag (bit-gleich). */
+  disziplinPlan?: { lage: import("@/lib/ai/organic-squad/discipline-need").DisziplinLage[]; aufgegeben: ReadonlySet<string>; anlauf: number };
   /** Need weight per core axis (0–1), derived from disciplineNeeds; used by quality scoring. */
   needAxisWeights: Record<CoreAxis, number>;
   /**

@@ -32,7 +32,7 @@ import { getTeamStrategyProfile, withNormalizedTeamStrategyProfiles } from "@/li
 import { normalizeTransfermarktToken } from "@/lib/market/transfermarkt-fit";
 import type { LocalTransfermarktRunContext } from "@/lib/market/transfermarkt-local-service";
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
-import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
+import { marktAbgabeMitVerzicht } from "@/lib/market/aufloesung-verzicht";
 import { deckeleVerkaufAnMarkt } from "@/lib/market/markt-preis-gleich";
 import { resolveTransfermarktSellProceeds } from "@/lib/market/transfermarkt-sell-proceeds";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -547,7 +547,7 @@ function buildExpectedSellValue(context: ResolvedPreviewContext, player: Player,
   }
 
   // ABGABE_AUFLOESUNG (Stempel `abgabeAufloesung`): die Abgabe an den freien Markt bringt nichts und kostet die Abfindung; die KI plant mit dem, was die Buchung zahlt.
-  const aufloesung = marktAbgabeFuer(context.gameState, roster);
+  const aufloesung = marktAbgabeMitVerzicht(context.gameState, roster);
   if (aufloesung) {
     return { grossSalePrice: 0, buyoutCost: aufloesung.abfindung, expectedSellValue: -aufloesung.abfindung };
   }
@@ -1167,15 +1167,15 @@ async function resolvePreviewContext(params: AiSellPreviewParams): Promise<Resol
   }
 
   const persistence = createPersistenceService();
-  const bootstrapped = persistence.bootstrapSingleplayerSave();
   const requestedSave = params.saveId ? persistence.getSaveById(params.saveId) : null;
   if (params.saveId && !requestedSave) {
     throw new Error(`Requested save ${params.saveId} could not be resolved for AI sell preview.`);
   }
+  // Den aktiven Stand nur laden, wenn keiner verlangt ist: sonst liegt ein zweiter ganzer Spielstand im Speicher.
   const save =
     requestedSave ??
     persistence.getActiveSave() ??
-    bootstrapped.save;
+    persistence.bootstrapSingleplayerSave().save;
 
   if (!save) {
     throw new Error("SQLite save could not be loaded.");

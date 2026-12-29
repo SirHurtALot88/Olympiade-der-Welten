@@ -7,10 +7,10 @@ import { attachPlayerPortraitPath } from "@/lib/data/playerPortraitMap";
 import { hydratePlayersWithAttributeSheet } from "@/lib/data/playerAttributeSheetData";
 import { repairImportedPlayerData } from "@/lib/data/playerImportRepairs";
 
-export function hydrateGameStateMedia(gameState: GameState): GameState {
+export function hydrateGameStateMedia(gameState: GameState, options?: { wirtschaft?: "neu" | "gespeichert" }): GameState {
   return {
     ...gameState,
     teams: gameState.teams.map(attachTeamLogoPath),
-    players: repairImportedPlayerData(hydratePlayersWithAttributeSheet(gameState.players)).map(attachPlayerPortraitPath),
+    players: repairImportedPlayerData(hydratePlayersWithAttributeSheet(gameState.players), options).map(attachPlayerPortraitPath),
   };
 }

@@ -108,7 +108,7 @@ export function steamIdAus(eingabe: string): { id64: string } | { vanity: string
   return v ? { vanity: v[1] } : null;
 }
 
-async function id64Fuer(eingabe: string): Promise<string | null> {
+export async function id64Fuer(eingabe: string): Promise<string | null> {
   const x = steamIdAus(eingabe);
   if (!x) return null;
   if ("id64" in x) return x.id64;

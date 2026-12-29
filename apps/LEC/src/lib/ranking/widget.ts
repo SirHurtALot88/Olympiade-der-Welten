@@ -9,14 +9,16 @@
  * - Meldungen: Erscheint ein Wishlist-Spiel, geht eine Push-Meldung an die im Game Ranking angemeldeten Geräte.
  * Ausblenden steht in meta/widget.ausgeblendet ("r:<appid>" Release, "d:<appid>" Deal → bis-Zeitpunkt), die Seite schreibt es.
  */
+import { filmeJob } from "./filme";
 import { tagesSicherung } from "./sicherung";
 import type { PrismaClient } from "@prisma/client";
 import { forecast, type ForecastSpiel } from "./forecast";
-import { abgelehnteIds, angeboteAktualisieren, DEALS_PFAD, preisZahl, rankingAppids, type Angebot } from "./angebote";
+import { abgelehnteIds, angeboteAktualisieren, DEALS_PFAD, preisZahl, type Angebot } from "./angebote";
 import { getDoc, isPlainObject, setDoc, updateDoc, type JsonObject } from "./store";
 import { sendPushToAll, type PushMessage } from "../push/send";
 import { berlinDayAndHour } from "../dailyRun";
 import { steamListeFaellig } from "./steamLauf";
+import { besitzAppids, bibliothekFaellig } from "./bibliothek";
 
 export const WIDGET_PFAD = "meta/widget";
 export { DEALS_PFAD, preisZahl };
@@ -47,7 +49,7 @@ export type WidgetDeal = {
   link: string | null;
 };
 
-export type WidgetDaten = { releases: WidgetRelease[]; deals: WidgetDeal[]; stand: string; dealsStand: string | null; wunsch: string };
+export type WidgetDaten = { releases: WidgetRelease[]; erschienen: WidgetRelease[]; deals: WidgetDeal[]; stand: string; dealsStand: string | null; wunsch: string };
 
 /** Ausgeblendet, wenn ein Zeitpunkt in der Zukunft eingetragen ist. */
 export function istAusgeblendet(ausg: unknown, key: string, jetzt: Date): boolean {
@@ -118,6 +120,30 @@ export function releasesAus(spiele: ForecastSpiel[], ausg: unknown, abgelehnt: S
     });
 }
 
+/** „heute“, „gestern“, „vor 5 Tagen“, „vor 3 Wochen“, „vor 2 Monaten“ für schon erschienene Spiele. */
+export function vorAbstand(tage: number): string {
+  const t = -tage;
+  if (t <= 0) return "heute";
+  if (t === 1) return "gestern";
+  if (t < 14) return `vor ${t} Tagen`;
+  if (t < 60) return `vor ${Math.floor(t / 7)} Wochen`;
+  return `vor ${Math.floor(t / 30)} Monaten`;
+}
+
+/** Zuletzt erschienene Wishlist-Spiele (Release in der Vergangenheit, genaues Datum), neueste zuerst (Chris 28.12.2026). */
+export function erschienenAus(spiele: ForecastSpiel[], ausg: unknown, abgelehnt: Set<number>, jetzt: Date, n: number): WidgetRelease[] {
+  const j = jetzt.getTime() / 1000;
+  return spiele
+    .filter((s) => s.quellen.includes("wunsch") && !s.kommend && s.release && s.genauigkeit === "date_full" && s.release <= j)
+    .filter((s) => !abgelehnt.has(s.appid) && !istAusgeblendet(ausg, `r:${s.appid}`, jetzt))
+    .sort((a, b) => (b.release ?? 0) - (a.release ?? 0))
+    .slice(0, n)
+    .map((s) => {
+      const t = datumTexte(s.release!, s.genauigkeit, jetzt);
+      return { appid: s.appid, name: s.name, bild: s.bild, release: s.release!, datum: t.datum, abstand: vorAbstand(t.tage), tage: t.tage, koop: s.koop === "online" };
+    });
+}
+
 /** Widget: nur Wishlist-Keys ab 40 % unter Steam (ältere Cache-Einträge ohne quelle sind Wishlist). */
 export function dealsAus(cache: unknown, ausg: unknown, jetzt: Date, n: number): WidgetDeal[] {
   const l = isPlainObject(cache) && Array.isArray(cache.deals) ? (cache.deals as unknown as (WidgetDeal & { quelle?: string })[]) : [];
@@ -141,7 +167,7 @@ export function angeboteAus(cache: unknown, ausg: unknown, besitz: Set<number>, 
 }
 
 export async function angeboteFuerSeite(prisma: PrismaClient, jetzt = new Date()) {
-  const [cache, w, besitz, abg] = await Promise.all([getDoc(prisma, DEALS_PFAD), getDoc(prisma, WIDGET_PFAD), rankingAppids(prisma), abgelehnteIds(prisma)]);
+  const [cache, w, besitz, abg] = await Promise.all([getDoc(prisma, DEALS_PFAD), getDoc(prisma, WIDGET_PFAD), besitzAppids(prisma), abgelehnteIds(prisma)]);
   return {
     deals: angeboteAus(cache?.data, w?.data.ausgeblendet, besitz, abg, jetzt),
     stand: typeof cache?.data.stand === "string" ? cache.data.stand : null,
@@ -165,6 +191,7 @@ export async function widgetDaten(prisma: PrismaClient, n = 8, jetzt = new Date(
   const ausg = w?.data.ausgeblendet;
   return {
     releases: fc ? releasesAus(fc.spiele, ausg, abg, jetzt, n) : [],
+    erschienen: fc ? erschienenAus(fc.spiele, ausg, abg, jetzt, n) : [],
     deals: dealsAus(cache?.data, ausg, jetzt, n),
     stand: jetzt.toISOString(),
     dealsStand: typeof cache?.data.stand === "string" ? cache.data.stand : null,
@@ -244,7 +271,14 @@ export async function rankingJobs(prisma: PrismaClient, jetzt = new Date()): Pro
   const { hour } = berlinDayAndHour(jetzt);
   /* Steam-Daten der Rankingspiele einmal am Tag, nachts, damit tagsüber nichts gegen Steam drängelt */
   if (hour >= 2 && hour <= 6) await steamListeFaellig(prisma, jetzt).catch(() => false);
+  /* Filme (28.12.2026): Streaming und Rotten Tomatoes der offenen Watchlist, nachts, höchstens ein Titel alle 7 Tage */
+  if (hour >= 2 && hour <= 6) await filmeJob(prisma, jetzt).catch(() => undefined);
   /* Tagessicherung aller Dokumente (18.12.2026), nachts, die letzten 14 bleiben */
+  /* Steam-Bibliothek einmal am Tag, nachts (bibliothek.ts) */
+  if (hour >= 2 && hour <= 6) {
+    await bibliothekFaellig(prisma, jetzt).catch(() => false);
+    await bibliothekFaellig(prisma, jetzt, "ramona").catch(() => false);
+  }
   if (hour >= 3 && hour <= 5) await tagesSicherung(prisma, jetzt).catch(() => null);
   if (hour >= 8 && hour <= 23 && jetzt.getTime() - letzterReleaseCheck > RELEASE_TAKT_MS) {
     letzterReleaseCheck = jetzt.getTime();

@@ -10,12 +10,18 @@ import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-pr
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { verhindertZwischen } from "@/lib/ereignisse/helfer";
+import { sperreFuer } from "@/lib/resolve/schiri-karten";
 import { beantworteEreignis, bucheFolgen, bucheMoral, istBezahlbar, kostenVon, wirkungFuer } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, halbserieVon, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, aufgestelltAm, kader, saat, type EreignisBrief, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
 import { disziplinGewonnen, einsatzGezaehlt, pauseStatus, pruefeVersprechen, zahleVorschussZurueck, spielerKandidaten, spielerKiOption, zusageUnmoeglich } from "@/lib/ereignisse/takt-spieler";
+import { presseKiOption } from "@/lib/ereignisse/katalog-presse";
+import { beschwerdeKiOption } from "@/lib/ereignisse/katalog-beschwerde";
+import { bauPosition } from "@/lib/facilities/facility-bauzeit";
 import { kabineKandidaten, kabineKiOption } from "@/lib/ereignisse/katalog-kabine";
 import { rechneKabineAb } from "@/lib/ereignisse/takt-kabine";
+import { meldeZusageEnde, type ZusageEnde } from "@/lib/ereignisse/zusage-ende";
+import { meldeHeimkehrWuensche } from "@/lib/ereignisse/heimkehr-bericht";
 import { erzaehlePaare, kabinePaarKiOption } from "@/lib/ereignisse/katalog-kabine-paare";
 import { mitPaarGemeldet, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { kiWahlLigaWelt, ligaLagen, rechneLigaWeltAb, weltBriefFuer } from "@/lib/ereignisse/takt-liga-welt";
@@ -76,7 +82,7 @@ export function kiWert(folgen: EreignisFolge[]): number {
 
 function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
-  const spielerWahl = spielerKiOption(gameState, eintrag, team, delegierterMensch) ?? kabineKiOption(gameState, eintrag, team, delegierterMensch) ?? kabinePaarKiOption(gameState, eintrag, team, delegierterMensch);
+  const spielerWahl = beschwerdeKiOption(gameState, eintrag, team, delegierterMensch) ?? presseKiOption(gameState, eintrag, team, delegierterMensch) ?? spielerKiOption(gameState, eintrag, team, delegierterMensch) ?? kabineKiOption(gameState, eintrag, team, delegierterMensch) ?? kabinePaarKiOption(gameState, eintrag, team, delegierterMensch);
   if (spielerWahl) return spielerWahl;
   const ligaWelt = kiWahlLigaWelt(eintrag, team, antwortRechtVon(gameState, team));
   if (ligaWelt) return ligaWelt;
@@ -113,7 +119,7 @@ function kiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): s
   if (team.teamId !== NULA_TEAM_ID || !gameState.rosters.some((r) => r.teamId === NULA_TEAM_ID && r.playerId === NULA_PLAYER_ID)) return ueblich;
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
   const wahl = (eintrag.optionen ?? [])
-    .filter((o) => !o.folgen.some((f) => f.art === "zusage" || f.art === "bleibt" || f.art === "vormerken" || f.art === "wette" || (delegierterMensch && f.art === "kapitaen")))
+    .filter((o) => !o.folgen.some((f) => f.art === "zusage" || f.art === "versprechen" || f.art === "bleibt" || f.art === "vormerken" || f.art === "wette" || (delegierterMensch && (f.art === "kapitaen" || f.art === "gehalt"))))
     .filter((o) => istBezahlbar(gameState, team.teamId, o) && !(delegierterMensch && kostenVon(o.folgen) > 0))
     .map((o) => {
       const wirkung = wirkungFuer(gameState, eintrag, o);
@@ -141,7 +147,7 @@ function verschlanke(gameState: GameState, eintragId: string): GameState {
 }
 
 /** Einen Brief zustellen (vom Takt benutzt; auch fuer Sichtpruefungen auf einer Kopie). `null` ohne Anlass. */
-export function stelleBriefZu(gameState: GameState, ctx: EreignisKontext, nr: EreignisNr, platz: EreignisEbene | "kabine", team: Team): GameState | null {
+export function stelleBriefZu(gameState: GameState, ctx: EreignisKontext, nr: EreignisNr, platz: EreignisEintrag["platz"], team: Team): GameState | null {
   const vorlage = EREIGNIS_VORLAGEN[nr];
   const brief = vorlage.baue(ctx);
   return brief ? legeBriefEin(gameState, ctx, { nr, ebene: vorlage.ebene, absender: vorlage.absender, art: vorlage.art }, brief, platz, team) : null;
@@ -152,7 +158,7 @@ function legeBriefEin(
   ctx: EreignisKontext,
   vorlage: { nr: string; ebene: EreignisEbene; absender: EreignisEintrag["absender"]; art: EreignisEintrag["art"]; teile?: string[] },
   brief: EreignisBrief,
-  platz: EreignisEbene | "kabine",
+  platz: EreignisEintrag["platz"],
   team: Team,
 ): GameState {
   const nr = vorlage.nr;
@@ -169,6 +175,7 @@ function legeBriefEin(
     teamId: ctx.teamId,
     spielerId: brief.spielerId ?? null,
     ...(brief.partnerId ? { partnerId: brief.partnerId } : {}),
+    ...(brief.beschwerde ? { beschwerde: brief.beschwerde } : {}),
     seasonId: ctx.seasonId,
     spieltag: ctx.spieltag,
     matchdayId,
@@ -235,12 +242,38 @@ function zieheFuerTeam(gameState: GameState, ctx: EreignisKontext, team: Team): 
   return gameState;
 }
 
+/** Kurze Nachricht an den Manager (auch delegiert), nie an KI-Klubs. */
+function meldeEnde(gameState: GameState, eintrag: EreignisEintrag, zusage: EreignisZusage, ende: ZusageEnde, punkte: number, gewertet: number, grund?: string): GameState {
+  const team = gameState.teams.find((t) => t.teamId === eintrag.teamId);
+  if (!team || antwortRechtVon(gameState, team) === "ki") return gameState;
+  return meldeZusageEnde(gameState, { eintrag, zusage, ende, punkte, spieltag: gewertet + 1, grund });
+}
+
+/** Kann er die fehlenden Einsaetze bis zum Fristende noch bekommen? Zaehlt nur Spieltage ohne Verletzung und Sperre. */
+function nochErfuellbar(gameState: GameState, teamId: string, z: EreignisZusage, einsaetze: number, gewertet: number): boolean {
+  const verletzung = (gameState.seasonState.playerAvailabilityState ?? []).find((a) => a.playerId === z.spielerId && a.teamId === teamId && a.injuryStatus === "injured");
+  const ids = gameState.season.matchdayIds ?? [];
+  const bisIndex = verletzung?.injuryUntilMatchday ? ids.indexOf(verletzung.injuryUntilMatchday) : -1;
+  const verletztBis = verletzung ? (bisIndex >= 0 ? bisIndex + 1 : z.bisSpieltag) : 0;
+  let moeglich = 0;
+  for (let t = Math.max(gewertet + 1, z.abSpieltag); t <= z.bisSpieltag; t += 1) {
+    const matchdayId = ids[t - 1];
+    if (t <= verletztBis || (matchdayId && sperreFuer(gameState, z.spielerId, matchdayId))) continue;
+    moeglich += 1;
+  }
+  return einsaetze + moeglich >= z.einsaetze;
+}
+
 /** Zusagen, deren Ziel erreicht oder deren Frist abgelaufen ist, nach dem gewerteten Spieltag schliessen. */
 function rechneZusagenAb(gameState: GameState, gewertet: number): GameState {
   const saison = aktuelleSaisonId(gameState);
   let stand = gameState;
   for (const e of ereignisEintraege(gameState)) {
     const z = e.zusage;
+    if (z?.gebaeude && z.status === "offen") {
+      stand = rechneGebaeudeAb(stand, e, z, gewertet);
+      continue;
+    }
     // Kabinen-Versprechen rechnet takt-kabine.ts ab.
     if (e.seasonId !== saison || !z || z.kabine || z.status !== "offen" || gewertet < z.abSpieltag) continue;
     if (z.art === "vertrag") {
@@ -256,12 +289,15 @@ function rechneZusagenAb(gameState: GameState, gewertet: number): GameState {
     const status =
       z.bedingung === "pause"
         ? pauseStatus(stand, e.teamId, z, gewertet, imKader && !verletzt && !verhindert)
-        : einsaetze >= z.einsaetze ? "gehalten" : !imKader || verletzt || zusageUnmoeglich(stand, z) || (verhindert && gewertet >= z.bisSpieltag) ? "entfallen" : gewertet >= z.bisSpieltag ? "gebrochen" : "offen";
+        : einsaetze >= z.einsaetze ? "gehalten" : !imKader || zusageUnmoeglich(stand, z) || (verletzt && !nochErfuellbar(stand, e.teamId, z, einsaetze, gewertet)) || (verhindert && gewertet >= z.bisSpieltag) ? "entfallen" : gewertet >= z.bisSpieltag ? "gebrochen" : "offen";
     const zusage = { ...z, stand: einsaetze, status, ...(verhindert ? { verhindert: true } : {}), ...(status === "offen" ? {} : { geschlossenSpieltag: gewertet + 1 }) } as const;
     stand = mitEreignisBuch(stand, ereignisEintraege(stand).map((x) => (x.id === e.id ? { ...x, zusage } : x)));
     if (status === "gehalten" || status === "gebrochen") {
       const punkte = status === "gebrochen" ? z.gebrochen : z.bedingung === "sieg" && !disziplinGewonnen(stand, e.teamId, z) ? (z.verloren ?? 0) : z.gehalten;
       stand = bucheMoral(stand, [z.spielerId], punkte);
+      stand = meldeEnde(stand, e, z, status, punkte, gewertet);
+    } else if (status === "entfallen") {
+      stand = meldeEnde(stand, e, z, status, 0, gewertet, !imKader ? "nicht mehr im Kader" : verletzt || verhindert ? "verletzt oder gesperrt" : "die Disziplin kommt nicht mehr dran");
     }
   }
   return stand;
@@ -278,7 +314,33 @@ function rechneGespraechAb(gameState: GameState, e: EreignisEintrag, z: Ereignis
   if (status === "offen") return gameState;
   const zusage = { ...z, status, geschlossenSpieltag: gewertet + 1 } as const;
   const stand = mitEreignisBuch(gameState, ereignisEintraege(gameState).map((x) => (x.id === e.id ? { ...x, zusage } : x)));
-  return status === "entfallen" ? stand : bucheMoral(stand, [z.spielerId], status === "gehalten" ? z.gehalten : z.gebrochen);
+  if (status === "entfallen") return meldeEnde(stand, e, z, status, 0, gewertet, "nicht mehr im Kader");
+  const punkte = status === "gehalten" ? z.gehalten : z.gebrochen;
+  return meldeEnde(bucheMoral(stand, [z.spielerId], punkte), e, z, status, punkte, gewertet);
+}
+
+/**
+ * GEBAEUDE-VERSPRECHEN (Teil "gespraech-zwei"): gehalten, sobald das Trainingszentrum die Stufe hat; der Termin kennt die Bauzeit und
+ * laeuft ueber den Saisonwechsel weiter (die Zusage zieht dann in die neue Saison um).
+ */
+function rechneGebaeudeAb(gameState: GameState, alt: EreignisEintrag, z: EreignisZusage, gewertet: number): GameState {
+  const saison = aktuelleSaisonId(gameState);
+  const gebaeude = z.gebaeude!;
+  const e = alt.seasonId === saison ? alt : { ...alt, seasonId: saison };
+  const fertig = (gameState.seasonState.teamFacilities?.[e.teamId]?.facilities?.training_center?.level ?? 0) >= gebaeude.zielStufe;
+  const imKader = gameState.rosters.some((r) => r.teamId === e.teamId && r.playerId === z.spielerId);
+  const rest = gebaeude.fristPos - bauPosition(gameState);
+  const status = fertig ? "gehalten" : !imKader ? "entfallen" : rest <= 0 ? "gebrochen" : "offen";
+  if (status === "offen" && e === alt) return gameState;
+  const zusage: EreignisZusage =
+    status === "offen"
+      ? { ...z, abSpieltag: 1, bisSpieltag: Math.min(gameState.season.matchdayIds?.length || 20, gewertet + rest) }
+      : { ...z, status, geschlossenSpieltag: gewertet + 1 };
+  const stand = mitEreignisBuch(gameState, ereignisEintraege(gameState).map((x) => (x.id === e.id ? { ...e, zusage } : x)));
+  if (status === "offen") return stand;
+  if (status === "entfallen") return meldeEnde(stand, e, zusage, status, 0, gewertet, "nicht mehr im Kader");
+  const punkte = status === "gehalten" ? z.gehalten : z.gebrochen;
+  return meldeEnde(bucheMoral(stand, [z.spielerId], punkte), e, zusage, status, punkte, gewertet);
 }
 
 /** Offene Briefe mit abgelaufener Frist bekommen die Standardantwort; Briefe aus einer alten Saison verfallen ohne Folge. */
@@ -308,6 +370,10 @@ export function ziehEreignisse(gameState: GameState, input: { saveId: string; sp
     if (!stand.rosters.some((r) => r.teamId === team.teamId)) continue;
     const aktuell = stand.teams.find((t) => t.teamId === team.teamId)!;
     stand = zieheFuerTeam(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, aktuell);
+    // WORT_ZAEHLT: ein schwaecher gewordener Spieler fragt nach; kein Briefplatz, nur mit echtem Anlass.
+    stand = stelleBriefZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, "S90", "nachtrag", aktuell) ?? stand;
+    // GESPRAECH_ZWEI: „Hast du kurz Zeit?“; kein Briefplatz, hoechstens ein offenes Gespraech je Klub.
+    stand = stelleBriefZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, "S91", "nachtrag", aktuell) ?? stand;
     // M6 b: „zusammengewachsen“ und der Gegenbericht sind Berichte, sie belegen keinen Brief-Platz.
     stand = erzaehlePaare(stand, { teamId: team.teamId, spieltag: input.spieltag, mensch: antwortRechtVon(stand, aktuell) !== "ki" });
   }
@@ -335,5 +401,6 @@ export function ereignisseNachSpieltag(gameState: GameState, input: { saveId: st
   if (input.naechster != null) stand = pruefeVersprechen(stand, { saveId: input.saveId, spieltag: input.naechster });
   stand = rechneLigaWeltAb(stand, input);
   if (input.naechster != null) stand = ziehEreignisse(stand, { saveId: input.saveId, spieltag: input.naechster });
+  if (input.naechster != null) stand = meldeHeimkehrWuensche(stand, input.naechster, (team) => antwortRechtVon(stand, team) !== "ki");
   return stand;
 }

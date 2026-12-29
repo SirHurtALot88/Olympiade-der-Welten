@@ -2,6 +2,7 @@
  * ANGEBOTE ZWISCHEN TEAMS, LESEN (20.12., Stempel `angebotVorgang`, Doku `docs/regeln/angebote.md`). Nur Typen und reine Lesefunktionen ohne schwere
  * Abhaengigkeiten: Postfach, Profil und Liste duerfen dieses Modul im Browser laden. Gerechnet und gebucht wird in `angebot-vorgang.ts`.
  */
+import { rueckkaufSatz } from "@/lib/market/rueckkauf";
 import { frischVerlaengertText, istFrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import type { AngebotStatus, AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
 import { abloeseRatenBegrenzen, ratenAngebotText } from "@/lib/finance/abloese-raten";
@@ -74,33 +75,67 @@ export const ANGEBOT_STATUS_TEXT: Record<AngebotStatus, string> = {
 };
 
 /** Ein Satz je Grund-Code (Absage, Verfall, Scheitern). */
+/** Jeder Grund, den ein Angebot tragen oder eine Anfrage zurückbekommen kann, als deutscher Satz. Der Rohcode erscheint nie. */
+const GRUND_TEXTE: Readonly<Record<string, string>> = {
+  ki_bleibt: "Mehr bieten sie nicht",
+  kaeufer_kein_platz: "Der Klub hat inzwischen keinen Kaderplatz mehr für ihn",
+  kaeufer_kein_geld: "Dem Klub fehlt inzwischen das Geld dafür",
+  klein_abgesagt: "Weit unter Marktwert: die Assistentin hat abgesagt",
+  nicht_zu_haben: "Das Team gibt ihn nicht her",
+  tisch_geplatzt: "Die Gegenseite ist vom Tisch aufgestanden",
+  unverkaeuflich: "Unverkäuflich: das Team gibt diesen Spieler nie her",
+  kader_am_minimum: "Das Team hat nur den Mindestkader und gibt keinen Spieler ab",
+  zu_niedrig: "Das Angebot liegt zu weit unter dem, was das Team verlangt",
+  zu_teuer: "Der Preis liegt über dem, was das Team zahlen will",
+  keine_kasse: "Die Kasse des Teams trägt den Preis nicht",
+  ki_zu_teuer: "Das Team ist ausgestiegen: der Preis liegt über dem, was es zahlen will",
+  ki_keine_kasse: "Das Team ist ausgestiegen: seine Kasse oder der Vorstand tragen den Preis nicht",
+  verhandlung_geplatzt: "Die Verhandlung ist geplatzt, das Team spricht eine Weile nicht mit dir",
+  verhandlung_gesperrt: "Das Team spricht noch eine Weile nicht mit dir",
+  spieler_nein: "Der Spieler hat abgelehnt, das Geschäft ist geplatzt",
+  letztes_abgelehnt: "Du hast das letzte Angebot des Teams abgelehnt",
+  letztes_angebot: "Das war ihr letztes Angebot",
+  vertrag_endet: "Der Vertrag läuft aus, der Spieler ist bald ablösefrei",
+  keine_antwort: "Es kam keine Antwort bis zum Spieltagsabschluss",
+  spieler_nicht_mehr_im_kader: "Der Spieler ist inzwischen nicht mehr bei diesem Team",
+  spieler_nicht_im_kader: "Der Spieler steht nicht in einem Kader",
+  gehalt_zu_niedrig: "Der Spieler wechselt nur für mehr Gehalt als vereinbart",
+  salary_demand_missing: "Für den Spieler liegt keine Gehaltsforderung vor",
+  budget_reicht_nicht: "Das Budget reicht nicht (abzüglich anderer Zusagen und Pläne)",
+  vorstand_transferbudget_nicht_freigegeben: "Der Vorstand gibt dafür nicht genug Transferbudget frei",
+  vorstand_budget: "Der Vorstand gibt dafür nicht genug Transferbudget frei",
+  vorstand_gehalt: "Der Vorstand gibt dafür nicht genug Gehaltsbudget frei",
+  insufficient_cash: "Die Kasse reicht nicht",
+  ueberboten: "Ein anderes Team hat für ihn mehr geboten",
+  schon_verkauft: "Der Spieler ist schon fest an einen anderen Klub vergeben",
+  player_sold_this_season_unavailable: "Du hast ihn in dieser Saison selbst abgegeben, er kommt nicht zurück",
+  verletzt: "Der Spieler ist verletzt",
+  kader_voll: "Der Kader ist voll",
+  kein_tausch: "Die beiden Klubs haben in diesem Fenster schon in die andere Richtung gehandelt",
+  tausch_kein_abnehmer: "Der Käufer findet keinen Abnehmer für den Spieler, den er vorher abgeben muss",
+  tausch_abgang_nicht_verkaeuflich: "Der Tauschspieler lässt sich gerade nicht abgeben",
+  tausch_kauf_nicht_moeglich: "Der Tausch ging nicht",
+  kauf_nicht_moeglich: "Der Kauf ging nicht",
+  verkauf_nicht_moeglich: "Der Verkauf ging nicht",
+  regel_aus: "Angebote gibt es in diesem Spielstand nicht",
+  kein_fenster: "Gerade ist kein Transferfenster offen",
+  team_unbekannt: "Das Team gibt es nicht",
+  eigenes_team: "Der Spieler gehört schon dir",
+  betrag_ungueltig: "Der Betrag passt nicht",
+  betrag_zu_hoch: "Der Betrag ist viel zu hoch",
+  schon_offen_fuer_spieler: "Für ihn läuft schon ein Angebot von dir",
+  zu_viele_offene: "Du hast zu viele offene Angebote",
+  abmachung: "Eine Abmachung zwischen den Klubs verbietet das",
+  angebot_unbekannt: "Das Angebot gibt es nicht mehr",
+  nicht_dein_angebot: "Das ist nicht dein Angebot",
+  nicht_mehr_offen: "Das Angebot ist nicht mehr offen",
+};
+
 export function angebotGrundText(grund: string | null | undefined): string {
   const code = (grund ?? "").trim();
   if (!code) return "";
-  if (code === "nicht_zu_haben") return "Das Team gibt ihn nicht her";
-  if (code === "unverkaeuflich") return "Unverkäuflich: das Team gibt diesen Spieler nie her";
   if (istFrischVerlaengertGrund(code)) return frischVerlaengertText(code);
-  if (code === "kader_am_minimum") return "Das Team hat nur den Mindestkader und gibt keinen Spieler ab";
-  if (code === "zu_niedrig") return "Das Angebot liegt zu weit unter dem, was das Team verlangt";
-  if (code === "ki_zu_teuer") return "Das Team ist ausgestiegen: der Preis liegt über dem, was es zahlen will";
-  if (code === "ki_keine_kasse") return "Das Team ist ausgestiegen: seine Kasse oder der Vorstand tragen den Preis nicht";
-  if (code === "verhandlung_geplatzt") return "Die Verhandlung ist geplatzt, das Team spricht eine Weile nicht mit dir";
-  if (code === "spieler_nein") return "Der Spieler hat abgelehnt, das Geschäft ist geplatzt";
-  if (code === "letztes_abgelehnt") return "Du hast das letzte Angebot des Teams abgelehnt";
-  if (code === "vertrag_endet") return "Der Vertrag läuft aus, der Spieler ist bald ablösefrei";
-  if (code === "keine_antwort") return "Es kam keine Antwort bis zum Spieltagsabschluss";
-  if (code === "spieler_nicht_mehr_im_kader") return "Der Spieler ist inzwischen nicht mehr bei diesem Team";
-  if (code === "budget_reicht_nicht") return "Das Budget reicht nicht (abzüglich anderer Zusagen und Pläne)";
-  if (code === "vorstand_transferbudget_nicht_freigegeben" || code === "vorstand_budget") return "Der Vorstand gibt dafür nicht genug Transferbudget frei";
-  if (code === "vorstand_gehalt") return "Der Vorstand gibt dafür nicht genug Gehaltsbudget frei";
-  if (code === "insufficient_cash") return "Die Kasse reicht nicht";
-  if (code === "ueberboten") return "Ein anderes Team hat für ihn mehr geboten";
-  if (code === "schon_verkauft") return "Der Spieler ist schon fest an einen anderen Klub vergeben";
-  if (code === "verletzt") return "Der Spieler ist verletzt";
-  if (code === "kader_voll") return "Der Kader ist voll";
-  if (code === "kauf_nicht_moeglich") return "Der Kauf ging nicht";
-  if (code === "verkauf_nicht_moeglich") return "Der Verkauf ging nicht";
-  return code;
+  return GRUND_TEXTE[code] ?? "Das Geschäft kam nicht zustande";
 }
 
 export function angebotRolle(angebot: AngebotVorgangRecord, teamId: string): "kaeufer" | "verkaeufer" | null {
@@ -144,11 +179,12 @@ export function gebotText(angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort
  * dass sich die Zahlweise geaendert hat. Ohne Gegenforderung `null`.
  */
 export function gegenText(
-  angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten" | "gegenBetrag" | "gegenSofort" | "gegenRaten">,
+  angebot: Pick<AngebotVorgangRecord, "betrag" | "sofort" | "raten" | "gegenBetrag" | "gegenSofort" | "gegenRaten" | "gegenRueckkauf">,
   zahl: (wert: number) => string,
 ): string | null {
   const z = gegenZahlweise(angebot);
   if (!z) return null;
-  if (z.raten === 0 && gebotZahlweise(angebot).raten > 0) return `${zahl(z.betrag)} C sofort`;
-  return zahlweiseText(z, zahl);
+  const dazu = angebot.gegenRueckkauf ? ` und ${rueckkaufSatz(angebot.gegenRueckkauf)}` : "";
+  if (z.raten === 0 && gebotZahlweise(angebot).raten > 0) return `${zahl(z.betrag)} C sofort${dazu}`;
+  return zahlweiseText(z, zahl) + dazu;
 }

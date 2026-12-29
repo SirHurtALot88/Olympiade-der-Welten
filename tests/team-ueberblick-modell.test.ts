@@ -91,6 +91,13 @@ function modell(meinTeamId: string | null = "t1") {
 }
 
 describe("Teamprofil Überblick (fremde Teams)", () => {
+  it("Disziplin-Leiste: unser Rang steht neben dem des Gegners; ohne eigenes Team gibt es keinen Vergleich", () => {
+    const ohne = modell();
+    expect(ohne.duell).toBeNull();
+    expect(ohne.staerken.every((x) => x.wirRang === null)).toBe(true);
+    expect(modell("t2").duell).toBeNull();
+  });
+
   it("Kopf: Platz, Punkte, Verhältnis kommen aus der Saisonstand-Zeile, Kaderwert-Rang aus der Liga", () => {
     const m = modell();
     expect(m.platz).toBe(2);

@@ -1,0 +1,14 @@
+{
+ "_hinweis": "Schiri-Karte des Dirty-Sport-Bausteins (27.12.), Requisit (frei bestellbar), 1 Generation. Zuschnitt auf die Karte; karte-rot.png ist dieselbe Karte, rot umgefaerbt.",
+ "karte": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux, scripts/pixellab-dirty-sport-karte-27-12.py",
+  "prompt": "one single yellow referee penalty card, a plain upright rectangle of bright yellow card stock with rounded corners, flat front view, nothing on it",
+  "seed": 2712,
+  "generationen": 1,
+  "dateien": [
+   "karte-gelb.png",
+   "karte-rot.png"
+  ]
+ }
+}

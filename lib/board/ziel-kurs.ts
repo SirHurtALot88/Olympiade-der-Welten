@@ -28,6 +28,7 @@
  */
 import type { GameState, TeamSeasonObjectiveRecord } from "@/lib/data/olyDataTypes";
 import { getRemainingMatchdays, vorDemErstenSpieltag } from "@/lib/board/team-season-objectives-service";
+import { zielPoolTempo } from "@/lib/board/ziel-pool";
 import { lieblingZielNeuFuer } from "@/lib/board/liebling-ziel";
 import { LIEBLING_ZIEL_ID } from "@/lib/board/vorstand-ziele-erweitert";
 import { isBattleModeSave } from "@/lib/season/game-mode";
@@ -42,6 +43,8 @@ export type ZielKursInfo = {
   label: string;
   /** Ein Satz, warum (für Tooltip und Kleinzeile). */
   begruendung: string;
+  /** Pool-Ziel deutlich hinter dem Saisonfortschritt (rot). */
+  schlecht?: boolean;
   /** Noch offene Spieltage, mit denen gerechnet wurde. */
   verbleibendeSpieltage: number;
 };
@@ -60,6 +63,8 @@ function istMonotonErreichbar(objectiveId: string): boolean {
     objectiveId === "sport-matchday-medals" ||
     objectiveId === "development-xp-spend" ||
     objectiveId.startsWith("facility-") ||
+    // Pool-Ziele setzen „erfuellt“ nur, wenn es feststeht (Zaehler) oder die Saison vorbei ist.
+    objectiveId.startsWith("pool-") ||
     objectiveId.startsWith("vorstand-") ||
     objectiveId.startsWith("board-")
   );
@@ -73,6 +78,7 @@ function statusIstBeweis(objectiveId: string): boolean {
     objectiveId === "sport-signature-wins" ||
     objectiveId === "sport-matchday-medals" ||
     objectiveId === "sport-upset-avoidance" ||
+    objectiveId.startsWith("pool-") ||
     objectiveId.startsWith("vorstand-") ||
     objectiveId.startsWith("board-")
   );
@@ -120,6 +126,10 @@ export function berechneZielKurs(gameState: GameState, objective: TeamSeasonObje
     if (roh === "at_risk") return info("gefaehrdet", "Am Saisonende knapp unter dem Ziel.");
     return info("auf-kurs", "Noch keine Auswertung.");
   }
+
+  // VORSTAND_ZIEL_POOL: die neuen Ziele werden am Saisonfortschritt gemessen.
+  const tempo = zielPoolTempo(gameState, objective);
+  if (tempo) return { ...info(tempo.ton === "gut" ? "auf-kurs" : "gefaehrdet", tempo.grund), label: tempo.text, schlecht: tempo.ton === "schlecht" };
 
   const offen = rest === 1 ? "noch 1 Spieltag" : `noch ${rest} Spieltage`;
   const letzte = rest === 1 ? "des letzten Spieltags" : `der letzten ${rest} Spieltage`;

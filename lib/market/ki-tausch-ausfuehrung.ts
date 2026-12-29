@@ -9,7 +9,8 @@
  * der ganze Kauf weg. Ein Verkaeufer faellt dadurch nie unter 12 Spieler.
  * Wirft, wenn nichts geht oder der Verkaeufer unter den Mindestkader fiele; der Aufrufer (`fuehreEinsAus`) nimmt dann alles auf den Stand davor zurueck.
  */
-import { vermittlerKaeufer } from "@/lib/ai/kaeufer-gebot";
+import { handschlagFuer } from "@/lib/market/handschlag";
+import { abnehmerInteresse, abnehmerKandidat, mitFreiemPlatz } from "@/lib/ai/ki-tausch-abnehmer";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { tauschKandidaten } from "@/lib/ai/ki-tausch";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
@@ -20,6 +21,7 @@ import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell, resolveTra
 import type { PersistenceService } from "@/lib/persistence/types";
 import { gehaltPufferAktivFuer } from "@/lib/resolve/gehalt-puffer";
 import { kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
+import { vermittlerBieterAktivFuer } from "@/lib/resolve/vermittler-bieter";
 import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import { OHNE_TAUSCH_MINDESTKADER, kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
@@ -33,7 +35,7 @@ export type TauschWeg = { weg: "tausch" | "dritter" | "markt" | null; /** Gehalt
 
 export function fuehreTauschAbgangAus(
   input: { saveId: string; persistence: PersistenceService },
-  angebot: Pick<AngebotVorgangRecord, "id" | "kaeuferTeamId" | "verkaeuferTeamId" | "playerId" | "tauschAbgangPlayerId" | "betrag" | "kiGrenze" | "kiZahlung">,
+  angebot: Pick<AngebotVorgangRecord, "id" | "kaeuferTeamId" | "verkaeuferTeamId" | "playerId" | "tauschAbgangPlayerId" | "betrag" | "kiGrenze" | "kiZahlung" | "tisch">,
   schluessel: string,
   /** Gehalt des Ziels beim Verkaeufer (der Verkauf ist schon gebucht, der Eintrag nicht mehr da). */
   gehaltZiel: number,
@@ -47,7 +49,30 @@ export function fuehreTauschAbgangAus(
   const g: GameState = vorher.gameState;
   let roster = g.rosters.find((eintrag) => eintrag.teamId === angebot.kaeuferTeamId && eintrag.playerId === abgang);
   if (!roster) throw new Error("tausch_abgang_nicht_mehr_im_kader");
+  // HANDSCHLAG: wer schon zugesagt ist, geht nicht nebenbei als Tauschspieler weg.
+  if (handschlagFuer(g, abgang)) throw new Error("tausch_abgang_nicht_verkaeuflich");
   const spieler = g.players.find((eintrag) => eintrag.id === abgang);
+  // VERHANDLUNGSTISCH: beide haben sich auf diesen Spieler zu diesem Wert geeinigt: nur das Direktgeschaeft, keine Ausweichwege, Scheitern kippt den ganzen Wechsel.
+  if (angebot.tisch && angebot.tisch.tauschWert != null) {
+    const wert = angebot.tisch.tauschWert;
+    const verkauf = executeLocalTransfermarktSell({ saveId: input.saveId, seasonId: g.season.id, teamId: angebot.kaeuferTeamId, activePlayerId: roster.id, transferSource: TAUSCH_QUELLE, vermittlerPreis: wert, schonVereinbart: true, idempotencyKey: `${schluessel}:tausch-verkauf` });
+    if (!verkauf.activePlayerRemoved) throw new Error("tausch_abgang_nicht_verkaeuflich");
+    const kauf = executeLocalTransfermarktBuy(mitWechselGehalt({
+      saveId: input.saveId,
+      seasonId: g.season.id,
+      teamId: angebot.verkaeuferTeamId,
+      playerId: abgang,
+      transferSource: TAUSCH_QUELLE,
+      purchasePriceOverride: wert,
+      purchasePriceOverrideReason: TAUSCH_QUELLE,
+      klubAbloese: true,
+      bypassSoldThisSeasonCooldown: true,
+      ...(gehaltZiel > 0 ? { tauschGehalt: gehaltZiel } : {}),
+      idempotencyKey: `${schluessel}:tausch-kauf`,
+    }, mindestGehaltImWechsel(g, roster)));
+    if (!kauf.activePlayerCreated) throw new Error("tausch_kauf_nicht_moeglich");
+    return { weg: "tausch", gehaltAbgang: roster.salary ?? 0 };
+  }
   let gehaltAbgang = roster.salary ?? 0;
   let preis = Math.round(marktwertFuer(g, spieler) * 100) / 100;
   const verkaeuferKader = g.rosters.filter((eintrag) => eintrag.teamId === angebot.verkaeuferTeamId).length;
@@ -93,34 +118,26 @@ export function fuehreTauschAbgangAus(
   const mindest = ohneTausch
     ? Math.max(OHNE_TAUSCH_MINDESTKADER, rosterMinFuer(kaderMinPlusFuer(g)))
     : mehr ? Math.max(MW_PARAMETER.mindestKader, rosterMinFuer(kaderMinPlusFuer(g))) : rosterMinFuer(kaderMinPlusFuer(g));
-  if (!vomAusland && (mehr || ohneTausch) && verkaeuferKader < mindest) throw new Error("tausch_verkaeufer_unter_mindestkader");
+  // HANDSCHLAG (Stempel `vermittlerBieter`): ein MENSCH darf immer verkaufen, sein Mindestkader bringt eine Zusage nicht zum Platzen.
+  const verkaeuferGeschuetzt = !vomAusland && (!vermittlerBieterAktivFuer(g) || istKiTeam(g, angebot.verkaeuferTeamId));
+  if (verkaeuferGeschuetzt && (mehr || ohneTausch) && verkaeuferKader < mindest) throw new Error("tausch_verkaeufer_unter_mindestkader");
 
   // ZWEITE WAHL (MEHR_WECHSEL; OHNE TAUSCH die einzige): ein dritter KI-Klub kauft den Abgang direkt.
   if ((mehr || ohneTausch) && preis > 0) {
-    const kaderVon = (teamId: string) => g.rosters.filter((eintrag) => eintrag.teamId === teamId).length;
     // OHNE TAUSCH: will keiner den gewaehlten Spieler, sind weitere Ergaenzungsspieler dran, die mindestens so viel Gehalt freimachen.
     const weitere = ohneTausch
       ? tauschKandidaten(g, angebot.kaeuferTeamId)
           .map((zeile) => zeile.eintrag)
           .filter((eintrag) => eintrag.playerId !== abgang && eintrag.playerId !== angebot.playerId && (eintrag.salary ?? 0) >= (roster!.salary ?? 0) - 1e-9)
       : [];
-    const angeboten = [roster, ...weitere].slice(0, OHNE_TAUSCH_MAX_ANGEBOTEN).map((eintrag) => ({
-      eintrag,
-      wert: Math.round(marktwertFuer(g, g.players.find((p) => p.id === eintrag.playerId)) * 100) / 100,
-    }));
-    const interesse = vermittlerKaeufer(
-      g,
-      angeboten.map((a) => ({ playerId: a.eintrag.playerId, preisMin: Math.round(a.wert * MW_PARAMETER.drittPreisMin * 100) / 100 })),
-      input.saveId,
-    );
+    const angeboten = [roster, ...weitere].slice(0, OHNE_TAUSCH_MAX_ANGEBOTEN).map((eintrag) => abnehmerKandidat(g, eintrag));
+    const interesse = abnehmerInteresse(g, angeboten, input.saveId);
     for (const kandidat of angeboten) {
       roster = kandidat.eintrag;
       preis = kandidat.wert;
       gehaltAbgang = roster.salary ?? 0;
-      const preisMin = Math.round(preis * MW_PARAMETER.drittPreisMin * 100) / 100;
-      const interessenten = (interesse.get(roster.playerId) ?? [])
-        .filter((i) => i.teamId !== angebot.kaeuferTeamId && i.teamId !== angebot.verkaeuferTeamId && kaderVon(i.teamId) < rosterMaxFuer(kaderPlusFuer(g)))
-        .slice(0, 4);
+      const preisMin = kandidat.preisMin;
+      const interessenten = mitFreiemPlatz(g, interesse.get(roster.playerId) ?? [], [angebot.kaeuferTeamId, angebot.verkaeuferTeamId]).slice(0, 4);
       for (const interessent of interessenten) {
         const drittPreis = Math.round(Math.min(preis, Math.max(preisMin, interessent.zb)) * 100) / 100;
         try {
@@ -163,7 +180,7 @@ export function fuehreTauschAbgangAus(
   }
 
   // ZWEITE WAHL: freier Markt, nur wenn der Verkaeufer dadurch nicht unter den Mindestkader faellt und die Abfindung in den Spielraum passt.
-  if (!vomAusland && verkaeuferKader < rosterMinFuer(kaderMinPlusFuer(g))) throw new Error("tausch_verkaeufer_unter_mindestkader");
+  if (verkaeuferGeschuetzt && verkaeuferKader < rosterMinFuer(kaderMinPlusFuer(g))) throw new Error("tausch_verkaeufer_unter_mindestkader");
   const verkauf = executeLocalTransfermarktSell({
     saveId: input.saveId,
     seasonId: g.season.id,

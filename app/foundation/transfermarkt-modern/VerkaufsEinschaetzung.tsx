@@ -170,7 +170,7 @@ export function VerkaufsEinschaetzungFenster({
                         />
                         <div className="fw" data-testid="roster-sell-peek-zahlen">
                           {preview.aufloesung ? (
-                            <div className="z" title="Ohne Käufer: Der Vertrag endet, du zahlst die Abfindung und bekommst kein Geld."><span>Auflösen ohne Käufer kostet{preview.aufloesung.anteil != null ? ` (${Math.round(preview.aufloesung.anteil * 100)} % vom Restgehalt)` : ""}</span><b className="t">{betragC(preview.buyoutCost ?? 0)}</b></div>
+                            <div className="z" title="Ohne Käufer: Der Vertrag endet, du zahlst die Abfindung und bekommst kein Geld."><span>Auflösen ohne Käufer kostet{preview.aufloesung.verzicht?.betrag ? ` (${preview.aufloesung.verzicht.er} verzichtet auf ${betragC(preview.aufloesung.verzicht.betrag)})` : preview.aufloesung.anteil != null ? ` (${Math.round(preview.aufloesung.anteil * 100)} % vom Restgehalt)` : ""}</span><b className="t">{betragC(preview.buyoutCost ?? 0)}</b></div>
                           ) : null}
                           <div className="z"><span>Kader danach</span><b className="t">{preview.rosterBefore != null ? Math.max(0, preview.rosterBefore - 1) : "—"}</b></div>
                         </div>

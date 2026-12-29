@@ -96,7 +96,7 @@
   // vormachte.
   function wettessenAnzeigeSumme(u){
     if(!u.runden||u.aktuell<0)return 0;
-    if(done)return u.summe;
+    if(done||u.runden[u.aktuell]?.ger)return u.summe;
     const aktuelleRunde=u.runden[u.aktuell];
     if(!aktuelleRunde)return u.summe;
     const vorher=u.summe-aktuelleRunde.punkte;
@@ -144,6 +144,10 @@
   // vorher stand dieselbe Zahl in Scoreline, Bug, Canvas-Uhr und zwoelfmal je Esser.
   function wettessenMinuteText(){
     const art=BB();
+    if(TEILNEHMER[0]?.runden?.[0]?.ger){
+      const {gang,fertig,N}=wettessenGangLokal(art);
+      return WETTESSEN_GANG_NAMEN[gang].toUpperCase()+" · RUNDE "+Math.max(1,Math.min(N,fertig+(done?0:1)))+"/"+N;
+    }
     if(bnBloecke(art)>1){
       const {gang,fertig,N}=wettessenGangLokal(art);
       return WETTESSEN_GANG_NAMEN[gang].toUpperCase()+" · MINUTE "+Math.max(1,Math.min(N,fertig+(done?0:1)))+"/"+N;
@@ -266,7 +270,8 @@
   function zeichneWettessenMagen(x,y,u,gedimmt){
     if(!(u.mauerK>0))return;
     const gx=x+WETTESSEN_MAGEN_DX, gy0=y-30, gh=WETTESSEN_MAGEN_H, gw=WETTESSEN_MAGEN_B;
-    const anteil=wettessenAnzeigeSumme(u)/u.mauerK;
+    const ra=u.aktuell>=0?u.runden[u.aktuell]:null;
+    const anteil=(ra&&ra.ger?ra.fuell:wettessenAnzeigeSumme(u))/u.mauerK;
     const fuell=Math.min(1,anteil*WETTESSEN_MAGEN_K), hinter=anteil>1;
     ctx.globalAlpha=gedimmt;
     ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(gx,gy0,gw,gh);

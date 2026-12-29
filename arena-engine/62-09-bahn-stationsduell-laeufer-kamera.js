@@ -106,6 +106,7 @@
     const platz=rennFertig.indexOf(u);
     // <hash-aus> SPURT ISO (65-03): Effekte und Klicks liegen auf der Iso-Figur
     if(spiIsoAn())return spiXY(u);
+    if(stiWelt&&stiAn())return stiXY(u);
     // </hash-aus>
     // HYROX-HALLENRUNDE (Stufe 2, Design-Dokument 7.5): VOR istOval(), wie der Auftrag
     // verlangt -- eigener Zweig, analog zu istWand()/istRoute() zwei Zeilen unten. Fertige

@@ -74,7 +74,15 @@ export type EreignisFolge =
   | { art: "zustand"; facilityId: string; punkte: number; sperren?: boolean; wer: string }
   | ({ art: "zusage"; spielerId: string; wer: string } & EreignisZusageVorgabe)
   /** Versprechen, das nicht an Einsaetzen haengt. `satz` = fertige Zeile am Brief, beim Zustellen geschrieben. */
-  | { art: "wette"; wette: EreignisWetteVorgabe; satz: string };
+  | { art: "wette"; wette: EreignisWetteVorgabe; satz: string }
+  /** WORT_ZAEHLT: seine Kaderrolle neu festlegen; `stern` = trotz gefallener Werte bekraeftigt. `satz` = fertige Anzeigezeile. */
+  | { art: "rolle"; spielerId: string; wer: string; rolle: KaderRolle; stern: boolean; satz: string }
+  /** GESPRAECH_ZWEI: Gehalt je Saison neu setzen, der Vertrag laeuft sonst weiter. */
+  | { art: "gehalt"; spielerId: string; wer: string; alt: number; neu: number; satz: string }
+  /** GESPRAECH_ZWEI: ein Versprechen geben wie aus der Ansprache (dieselbe Pruefung und Buchung, lib/morale/versprechen.ts). */
+  | { art: "versprechen"; spielerId: string; wer: string; versprechen: VersprechenArt; satz: string }
+  /** PRESSE: wirkt auf die laufende Geschichte des Klubs. Vor der Wahl unsichtbar, danach steht `satz`. */
+  | { art: "presse"; wirkung: import("@/lib/morale/presse-kern").PresseWirkung; satz: string };
 
 /**
  * `rang`: bis Spieltag `bisSpieltag` mindestens Rang `zielRang` (gehalten/gebrochen in Vertrauens-Punkten).
@@ -96,7 +104,7 @@ export type EreignisOption = {
 };
 
 /** VERSPRECHEN (M8, lib/morale/versprechen.ts): wofuer das Wort gegeben wurde. Ohne Angabe: Einsaetze. */
-export type VersprechenArt = "einsaetze" | "rolle" | "vertrag";
+export type VersprechenArt = "einsaetze" | "rolle" | "vertrag" | "gebaeude";
 
 export type EreignisZusage = EreignisZusageVorgabe & {
   spielerId: string;
@@ -116,6 +124,12 @@ export type EreignisZusage = EreignisZusageVorgabe & {
   haelt?: boolean;
   /** Nur bei `art: "vertrag"`: dem Spieler wurde ein Angebot vorgelegt (egal mit welchem Ausgang). */
   gespraech?: boolean;
+  /** Nur bei `art: "gebaeude"`: Zielstufe des Trainingszentrums und Termin als laufende Spieltagszahl (`bauPosition`). */
+  gebaeude?: { zielStufe: number; fristPos: number };
+  /** Aus einem Gespraech unter vier Augen (S91): ein Bruch laesst es platzen. */
+  beschwerde?: true;
+  /** Um Aufschub wurde gebeten (einmal je Versprechen). */
+  aufschub?: "ja" | "nein";
 };
 
 export type EreignisAntwort = {
@@ -147,6 +161,12 @@ export type EreignisEintrag = {
   platz: EreignisEbene | "kabine" | "nachtrag";
   /** Kabinen-Briefe: der zweite Spieler (Wunsch-Freund bzw. Streitgegner), bleibt auch im schlanken KI-Eintrag. */
   partnerId?: string;
+  /** Gespraech (S91): worueber er sich beschwert. Bleibt auch im schlanken KI-Eintrag. */
+  /** Geplatztes Gespraech (S91) schon in einen Wechselwunsch oder in keinen uebersetzt: wird nicht noch einmal gelesen. */
+  beschwerdeErledigt?: true;
+  /** PRESSE: dieses geplatzte Gespräch bzw. gehaltene Wort wurde schon in eine Geschichte gelesen (oder verworfen). */
+  presseGelesen?: true;
+  beschwerde?: { grund: "einsaetze" | "gehalt"; vergleichId: string; stark: boolean };
   /** Welt-Brief mit mehreren Meldungen: die Katalognummern darin. */
   teile?: string[];
   titel: string;

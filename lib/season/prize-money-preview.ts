@@ -239,11 +239,10 @@ function isSeasonOne(seasonId: string | null | undefined) {
 }
 
 function resolveLocalSave(persistence: PersistenceService, saveId?: string | null) {
-  const bootstrapped = persistence.bootstrapSingleplayerSave();
   return (
     (saveId ? persistence.getSaveById(saveId) : null) ??
     persistence.getActiveSave() ??
-    bootstrapped.save
+    persistence.bootstrapSingleplayerSave().save
   );
 }
 

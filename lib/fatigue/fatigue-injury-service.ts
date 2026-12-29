@@ -10,6 +10,7 @@ import type {
   PlayerInjuryStatus,
 } from "@/lib/data/olyDataTypes";
 import { findeMitIndex } from "@/lib/foundation/finde-mit-index";
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { auslandsVerletzungAm } from "@/lib/schatten/schatten-verletzungen";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { applyRecoveryFacilityModifiers, getRecoveryInjuryReductionPct, getTeamFacilityState } from "@/lib/facilities/facility-effects";
@@ -431,6 +432,8 @@ export type PlayerAvailabilityViewOptions = {
    * Normalfall.
    */
   matchdayBookkeeping?: boolean;
+  /** Nur Tempo: die Zeilen DIESES Spielers aus `playerAvailabilityState`, in Listenreihenfolge (wer viele fragt, sucht nicht je Spieler die ganze Liste ab). */
+  eintraegeDesSpielers?: NonNullable<GameState["seasonState"]["playerAvailabilityState"]>;
 };
 
 /**
@@ -977,7 +980,8 @@ export function getPlayerAvailabilityView(
       blocker: null,
     };
   }
-  const storedImTeam = gameState.seasonState.playerAvailabilityState?.find(
+  const eintraege = options?.eintraegeDesSpielers ?? gameState.seasonState.playerAvailabilityState;
+  const storedImTeam = eintraege?.find(
     (entry) => entry.playerId === playerId && entry.teamId === teamId,
   );
   // Eine Verletzung gehört dem SPIELER, nicht dem Team: Wechselt ein Verletzter mitten in der Saison das
@@ -986,7 +990,7 @@ export function getPlayerAvailabilityView(
   const stored =
     storedImTeam && storedImTeam.injuryStatus !== "healthy"
       ? storedImTeam
-      : (gameState.seasonState.playerAvailabilityState?.find(
+      : (eintraege?.find(
           (entry) => entry.playerId === playerId && entry.teamId !== teamId && entry.injuryStatus !== "healthy",
         ) ?? storedImTeam);
   const currentIndex = getMatchdayIndex(gameState, matchdayId);
@@ -1544,6 +1548,25 @@ export type ArenaVerletzungsstand = {
 
 const LEERER_ARENA_VERLETZUNGSSTAND: ArenaVerletzungsstand = { heuteVerletzt: new Set(), gesperrt: new Set() };
 
+/**
+ * DIE EINTRAEGE, MIT DENEN EINE BUCHUNG WEITERRECHNET: nur die aktuellen Kader. Eine Verletzung gehoert dem SPIELER
+ * (`getPlayerAvailabilityView`): hat ein Verletzter den Klub gewechselt, steht sein Eintrag noch unter dem alten und zieht HIER
+ * mit. Ihn nur wegzufiltern heilte den Spieler mit der naechsten Buchung, mitten im Spieltag schon nach Disziplin 1: er durfte
+ * in Disziplin 2 wieder ran, und der Arena-Vorlauf passte nicht mehr (`arena_eingabe_divergenz`, 27.12.).
+ */
+function verfuegbarkeitDesAktuellenKaders(gameState: GameState): PlayerAvailabilityStateRecord[] {
+  const eintraege = gameState.seasonState.playerAvailabilityState ?? [];
+  let aktuell = eintraege.filter((entry) => isActiveRosterPlayer(gameState, entry.playerId, entry.teamId));
+  for (const entry of eintraege) {
+    if (entry.injuryStatus === "healthy" || isActiveRosterPlayer(gameState, entry.playerId, entry.teamId)) continue;
+    const teamId = getRosterTeamForPlayer(gameState, entry.playerId);
+    // Vereinslos: faellt weg wie bisher. Hat der neue Klub schon einen eigenen Befund, gilt der.
+    if (!teamId || aktuell.some((e) => e.playerId === entry.playerId && e.teamId === teamId && e.injuryStatus !== "healthy")) continue;
+    aktuell = updateAvailability(aktuell, { ...entry, teamId });
+  }
+  return aktuell;
+}
+
 function stelleVerletzungsstatusVorDemSpieltagHer(
   entries: PlayerAvailabilityStateRecord[],
   matchdayId: string,
@@ -1585,6 +1608,14 @@ export function ermittleVerletzungsgesperrteAmSpieltag(
   gameState: GameState,
   matchdayId: string | null | undefined,
 ): Set<MatchdayInjuryRollKey> {
+  // Je Aufstellung und Seite gefragt: im Rechen-Merker-Block (Wertung, Arena-Vorlauf) einmal je Spielstand. Kopie, damit kein Aufrufer die gemerkte Menge aendert.
+  return new Set(gemerktJe("verletzungs-gesperrte", gameState, matchdayId ?? "", () => rechneVerletzungsgesperrte(gameState, matchdayId)));
+}
+
+function rechneVerletzungsgesperrte(
+  gameState: GameState,
+  matchdayId: string | null | undefined,
+): Set<MatchdayInjuryRollKey> {
   const gesperrt = new Set<MatchdayInjuryRollKey>();
   const eintraege = gameState.seasonState?.playerAvailabilityState ?? [];
   if (!matchdayId || !gameState.season?.matchdayIds) return gesperrt;
@@ -1613,10 +1644,16 @@ export function ermittleVerletzungsgesperrteAmSpieltag(
       playerAvailabilityState: stelleVerletzungsstatusVorDemSpieltagHer(eintraege, matchdayId),
     },
   };
+  const jeSpieler = new Map<string, typeof eintraege>();
+  for (const entry of hergestellt.seasonState.playerAvailabilityState ?? []) {
+    const liste = jeSpieler.get(entry.playerId);
+    if (liste) liste.push(entry);
+    else jeSpieler.set(entry.playerId, [entry]);
+  }
   for (const entry of kandidaten) {
     // Gesperrt wird unter dem Team, bei dem der Spieler JETZT im Kader steht (Teamwechsel eines Verletzten).
     const aktuellesTeam = getRosterTeamForPlayer(hergestellt, entry.playerId) ?? entry.teamId;
-    const view = getPlayerAvailabilityView(hergestellt, entry.playerId, aktuellesTeam, matchdayId, { matchdayBookkeeping: true });
+    const view = getPlayerAvailabilityView(hergestellt, entry.playerId, aktuellesTeam, matchdayId, { matchdayBookkeeping: true, eintraegeDesSpielers: jeSpieler.get(entry.playerId) ?? [] });
     if (view.isUnavailable) gesperrt.add(buildMatchdayUseKey(aktuellesTeam, entry.playerId));
   }
   return gesperrt;
@@ -2052,9 +2089,7 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
       matchdayId: input.matchdayId,
       injuryRehearsal: input.injuryRehearsal,
     });
-  let nextAvailability = (gameState.seasonState.playerAvailabilityState ?? []).filter((entry) =>
-    isActiveRosterPlayer(gameState, entry.playerId, entry.teamId),
-  );
+  let nextAvailability = verfuegbarkeitDesAktuellenKaders(gameState);
   const nextPlayers = gameState.players.map((player) => ({ ...player }));
   const playerIndexById = new Map(nextPlayers.map((player, index) => [player.id, index] as const));
   const playerNameById = new Map(gameState.players.map((player) => [player.id, player.name] as const));

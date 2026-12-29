@@ -86,7 +86,16 @@ export function ermittleListenOps(basis: GameState, aktuell: GameState): TeilOp[
 }
 
 export function teilDerOp(op: Pick<TeilOp, "schluessel">): string {
-  const teile = JSON.parse(op.schluessel) as unknown;
+  // `schluessel` kommt bei einem Teil-Speichern-Aufruf unmittelbar aus dem Request-Body (route.ts, istTeilAenderung()
+  // prueft nur `typeof === "string"`, nicht ob es gueltiges JSON ist). Ein kaputter Schluessel darf hier nicht als
+  // unbehandelte SyntaxError bis zum generischen 500-Fang durchschlagen (bug-2026-12-27T13-40-53-347Z-qk8q0x):
+  // "" lässt die aufrufenden Pruefungen (team_not_found, merkliste_fremder_besitzer) sauber greifen statt abzustuerzen.
+  let teile: unknown;
+  try {
+    teile = JSON.parse(op.schluessel);
+  } catch {
+    return "";
+  }
   return Array.isArray(teile) ? text(teile[0]) : "";
 }
 

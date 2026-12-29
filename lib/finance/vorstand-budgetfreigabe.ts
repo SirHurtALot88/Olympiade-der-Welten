@@ -38,7 +38,13 @@
  *    `seasonState.vorstandBudget`, geschrieben ueber `lib/finance/vorstand-budget-aktionen.ts`.
  */
 
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
+import { klubPlanBedarfDringend, klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
+import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
+import { klubPlanRegelAktivFuer } from "@/lib/resolve/klub-plan";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { KI_OFFENSIV_MEHR_EINNAHMEN, KI_OFFENSIV_ENDE_ZIEL, kiGeldOffensiv, kiGeldRuecklage } from "@/lib/ai/ki-geld-ziel";
 import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
@@ -53,7 +59,7 @@ import { KADER_BASIS, kaderFuelltBisOpt, kaderMinPlusFuer, kaderPlusFuer, MINDES
 import type { GameState, VorstandBudgetZustand, VorstandKassensturzEintrag } from "@/lib/data/olyDataTypes";
 import { vorstandBaufreigabeNotbremse } from "@/lib/resolve/vorstand-baufreigabe";
 import { vorstandReglerAktivFuer } from "@/lib/resolve/vorstand-regler";
-import { spieltagBuchungenNochOffen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
+import { spieltagBuchungenNochOffen, summeSpieltagBuchungen, ungebuchtesGehalt } from "@/lib/finance/finanzen-je-spieltag";
 import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
 import { berechneKiRuecklage, KI_RUECKLAGE_GEHALTS_FAKTOR } from "@/lib/finance/ki-ruecklage";
 import { kaderSicherungAktivFuer, vertragsloseOhneRuecklageSperre } from "@/lib/resolve/kader-sicherung";
@@ -85,6 +91,8 @@ import { gehaltPufferAktivFuer, gehaltPufferTeam } from "@/lib/resolve/gehalt-pu
 import { mindestkaderAusnahmeGilt, mindestkaderAusnahmeZaehlen } from "@/lib/resolve/mindestkader-ausnahme";
 import { barBezahltBeiKauf, ratenBelegung, ratenErloeseDerSaison } from "@/lib/finance/abloese-raten";
 import { QUOTE_MIN, QUOTE_OHNE_BOOST, quoteObergrenzeFuer, vorstandQuoteFuer } from "@/lib/finance/vorstand-quote-dynamisch";
+import { sommerGeldTopfVon } from "@/lib/finance/sommer-geld-lesen";
+import { sommerUrteilWirkung } from "@/lib/finance/sommer-urteil-lesen";
 
 /** Untergrenze der Gehalts-Quote (Chris 18.11.: der Vorstand kuerzt das Gehaltsbudget hoechstens auf 75 %). */
 export const GEHALTS_QUOTE_UNTERGRENZE = 0.75;
@@ -788,11 +796,18 @@ export function schaetzeFreigabeNaechsteSaison(
   return { saisonNummer: naechste, vertrauen: vertrauenRoh, stufe, anteil, ruecklage: r2(ruecklage), gehaltspuffer: r2(gehaltspuffer), kasse: r2(kasse), ausgebbarTransfer: r2(ausgebbarTransfer), gehaltBudget: r2(gehaltBudget) };
 }
 
+/** Was einem Klub bis Saisonende netto noch abfließt, hochgerechnet aus den gebuchten Spieltagen (Gehalt, Betrieb, Sponsor-Basis, Eintritt). Ohne Preisgelder, ohne Kredit-Eingang. */
+function restAbflussBisSaisonende(gameState: GameState, teamId: string): number {
+  const bisher = summeSpieltagBuchungen(gameState, teamId);
+  if (bisher.anzahl <= 0) return ungebuchtesGehalt(gameState, teamId);
+  const offen = Math.max(0, spieltageDerSaison(gameState) - bisher.anzahl);
+  return Math.max(0, (-(bisher.cashDelta - bisher.kreditEingang) / bisher.anzahl) * offen);
+}
+
 /** Die Zahlen fuer Finanzseite, Transfermarkt und Spielerprofil. Fuer KI und Mensch dieselbe Funktion. */
 /** Spieltagsnummer aus einer Spieltag-Id („season-1-matchday-10“, „matchday-10“); 0 ohne Zahl (zaehlt dann als vor dem Fenster). */
 function spieltagNummerAusId(matchdayId: string | null | undefined): number {
-  const m = /matchday-(\d+)\s*$/.exec(matchdayId ?? "");
-  return m ? Number(m[1]) : 0;
+  return spieltagNummer(matchdayId) ?? 0;
 }
 
 /**
@@ -831,6 +846,13 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     if (fensterTopf && spieltagNummerAusId(e.matchdayId) < fensterAb) continue;
     if (e.transferType === "buy" && e.toTeamId === teamId) kaeufe += barBezahltBeiKauf(e) + (e.handgeld ?? 0);
     else if (e.transferType === "sell" && e.fromTeamId === teamId) verkaeufe += e.netCashImpact ?? e.fee;
+  }
+  // KLUBZAHLUNGEN (Klubgespräch, Leihe): gezahlt wie ein Kauf, erhalten wie ein Verkauf, gleiche Fensterregel. Gehaltsausgleich ist Gehalt; den Leih-Kauf trägt der Käufer oben.
+  for (const z of gameState.seasonState?.klubZahlungen ?? []) {
+    if (z.seasonId !== seasonId || z.art === "leihe_gehaltsausgleich") continue;
+    if (fensterTopf && spieltagNummerAusId(z.matchdayId) < fensterAb) continue;
+    if (z.vonTeamId === teamId && z.art !== "leihe_kaufoption") kaeufe += z.betrag;
+    else if (z.anTeamId === teamId) verkaeufe += z.betrag;
   }
   // ABLOESE-RATEN (21.12.): bei einem Kauf mit Raten zaehlt im Topf nur die Anzahlung (oben) plus die Raten, die in DIESER Saison faellig sind. Gebuchte Raten haben die Kasse schon gesenkt
   // (wie ein Kauf), offene zaehlen als ausgegeben, ohne die Kasse zu bewegen. Eine gebuchte Rate des Verkaeufers ist ein Verkaufserloes. Im Fenster-Topf ist die Rate zur Mitte schon vor dem Fenster gebucht.
@@ -1003,10 +1025,30 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   const saisonKreditReserve = (gameState.seasonState?.loans ?? [])
     .filter((l) => l.borrowerTeamId === teamId && l.zweck === "saison" && l.originatedSeasonId === seasonId && l.status === "active")
     .reduce((summe, l) => summe + l.principalOutstanding, 0);
+  // KLUB_PLAN (27.12., nur neue Spiele): in der Preseason gibt der Vorstand einem KI-Klub wie im Startdraft die Kasse über der kleinen Plan-Reserve frei.
+  // Sonst steht der Topf bei den meisten auf 0, und in der Preseason kauft niemand.
+  // Mit `kiFensterPlan` (28.12.) endet diese Zusatzfreigabe am Sicherheitsboden; der normale Topf bleibt wie an den Spieltagen.
+  const preseasonReserve =
+    gedeckelt && saisonNr > 1 && klubPlanRegelAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai" && kalenderFuer(gameState)?.aktuell.art === "preseason"
+      ? Math.max(klubPlanReserveFuer(gameState, teamId), kiFensterPlanAktivFuer(gameState) ? ruecklageZiel + gehaltspuffer : 0)
+      : null;
+  // KLUB_PLAN, Wintermarkt (Koordinator 27.12.): im Fenster zur Saisonmitte rechnet der Vorstand bei KI-Klubs nur mit der kleinen Plan-Reserve (je nach Manager verschieden).
+  // Vorher abgezogen: was bis Saisonende laut den bisherigen Spieltagen noch abfließt, offene Raten und der Saison-Kredit. So bringt ein Winterkauf keinen Klub ins Minus.
+  const winterKi = gedeckelt && klubPlanRegelAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai" && istMittelFensterOffen(gameState);
+  // Was nach Restgehältern (und allem, was sonst bis Saisonende abfließt), Raten und Saison-Kredit von der Kasse bleibt.
+  const winterDeckung = winterKi ? cash - restAbflussBisSaisonende(gameState, teamId) - ratenBel.offenDieseSaison - saisonKreditReserve : 0;
+  const winterSpielraum = winterKi
+    ? Math.max(0, winterDeckung - klubPlanReserveFuer(gameState, teamId, undefined, kiFensterPlanAktivFuer(gameState) && klubPlanBedarfDringend(gameState, teamId)))
+    : null;
+  const winterAnteil = winterSpielraum != null ? Math.min(winterSpielraum, Math.min(1, q0) * (winterSpielraum + ausgegebenTransfer) - ausgegebenTransfer) : 0;
   const transferFreiFuer = (gesamt: number): number => {
     // KI_GELD_NUTZEN (Chris 22.12.: „für den Draft ist alles freigegeben, bis auf den Sicherheitsanteil“): kein Ablöse-Topf im Startdraft, nur die Kasse über dem Sicherheitsanteil.
     if (draftPuffer && gedeckelt) return Math.max(0, cash - (gmRuecklage ?? ruecklageErg.ruecklage) - saisonKreditReserve);
     let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
+    if (preseasonReserve != null) return Math.max(frei, cash - preseasonReserve - saisonKreditReserve);
+    // Winter (Koordinator 28.12.): wer die Restgehälter nicht decken kann, kauft nicht für mehr ein, als er einnimmt. Gilt auch für den normalen Topf;
+    // Käufe zum Pflichtkader laufen über die Kaderpflicht-Freigabe und bleiben erlaubt.
+    if (winterSpielraum != null) return Math.min(Math.max(Math.min(frei, cash - saisonKreditReserve), winterAnteil), Math.max(0, winterDeckung, verkaeufe - ausgegebenTransfer));
     if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
     if (gedeckelt && (alle || q0 > 1 + 1e-9)) {
       // Mit `erloesNachFreigabe` mindert dieser Boden die Verkaufserlöse nicht: bei 100 % und mehr sind sie voll frei.
@@ -1035,12 +1077,26 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   // Verlaengerungen und Vertragslose nie.
   const pufferFixkosten = pufferAktiv ? r2(kreditRatenDerSaison(gameState, teamId) + berechneGebaeudeSaisonbetraege(gameState, teamId).upkeep) : 0;
   if (pufferAktiv) {
-    transferFrei = Math.max(0, transferFrei - pufferGebunden);
-    transferFreiVorUmschicht = Math.max(0, transferFreiVorUmschicht - pufferGebunden);
+    // MARKTRUNDEN (K4): im Winter-Anteil sind die Gehälter bis Saisonende schon abgezogen, der Gehalts-Puffer zöge sie ein zweites Mal ab.
+    // Er mindert deshalb nur den normalen Topf, nie unter den Winter-Anteil.
+    const boden = winterSpielraum != null && kiFensterPlanAktivFuer(gameState) ? Math.max(0, winterAnteil) : 0;
+    transferFrei = Math.max(boden, transferFrei - pufferGebunden);
+    transferFreiVorUmschicht = Math.max(boden, transferFreiVorUmschicht - pufferGebunden);
   }
-  const gesperrt = Math.max(0, cash - transferFrei);
+  // SOMMER_GELD (27.12., `sommer-geld-lesen.ts`): nach der Saisonabrechnung gilt statt des Saison-Topfs der Sommer-Topf, ohne Rücklage, Puffer und
+  // Umschichtung. Gegen ihn zählt, was SEIT dem Anlegen ausgegeben wurde; von neuen Verkäufen kommt der freigegebene Anteil dazu.
+  const sommer = sommerGeldTopfVon(gameState, teamId);
+  const ausgegebenImTopf = sommer ? Math.max(0, ausgegebenTransfer - sommer.ausgegebenStart) : ausgegebenTransfer;
+  if (sommer) {
+    transferGesamt = sommer.betrag + verkaufserloeseFreiAnteil(sommer.satz, gameState) * Math.max(0, verkaeufe - sommer.verkaeufeStart);
+    transferFrei = Math.max(0, Math.min(cash - saisonKreditReserve, transferGesamt - ausgegebenImTopf));
+    transferFreiVorUmschicht = transferFrei;
+  }
+  let gesperrt = Math.max(0, cash - transferFrei);
   const prozent = Math.round(wirksamerAnteil * 100);
-  const grund = !gedeckelt
+  const grund = sommer
+    ? `Sommergeld: Ergebnis der Abrechnung ${zahlText(sommer.grundlage)} C, der Vorstand gibt ${Math.round(sommer.satz * 100)} % frei${sommer.rest > 0 ? `, dazu ${zahlText(sommer.rest)} C unverbrauchtes Budget` : ""}. Ohne Puffer, ohne Abzug.`
+    : !gedeckelt
     ? freigabe.grund === "abgeschaltet"
       ? "Budgetfreigabe ist abgeschaltet: das gesamte Budget ist frei."
       : "Saison 1: der Vorstand gibt das gesamte Budget frei."
@@ -1193,11 +1249,21 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   // BUDGET-HEBEL, Investitionen: ein Anteil des Transfertopfs (zu Fensterbeginn, ohne Verkaufserloese) ist fuer Arena und Gebaeude gebunden und
   // fuer Abloesen nicht frei. Gebaeude und Arena duerfen ihn ausgeben (`gebaeude` zaehlt beide); nicht Ausgegebenes bleibt in der Kasse.
   // KI_GELD_NUTZEN: im Startdraft der KI ist auch fuer Gebaeude nichts gesperrt („alles bis auf den Sicherheitsanteil“); gebaut wird aus dem, was spaeter uebrig ist.
-  const bindAnteil = gedeckelt && hebelWirkt ? investitionAnteilWirksam(gameState, Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0))) : 0;
+  const bindAnteil = gedeckelt && hebelWirkt && !sommer ? investitionAnteilWirksam(gameState, Math.max(0, Math.min(0.15, zustand.investitionAnteil ?? 0))) : 0;
   const gebunden = bindAnteil > 0 ? r2(bindAnteil * Math.max(0, transferGesamt - verkaeufe)) : 0;
   const gebundenOffen = Math.max(0, gebunden - Math.max(0, gebaeudeImTopf - bauVerbaut));
+  // SOMMER_URTEIL (vor der Saison): er ändert nur den Rest, nie unter null und nie über die Kasse. Unter dem Kader-Minimum kürzt er nicht.
+  const urteil = sommerUrteilWirkung(gameState, teamId);
+  const kuerzt = kaderIst >= kaderMin;
+  const urteilTransfer = !urteil ? 0 : urteil.transferDelta < 0 && !kuerzt ? 0 : urteil.transferDelta;
+  if (urteil) {
+    transferFrei = Math.max(0, Math.min(Math.max(transferFrei, cash - saisonKreditReserve), transferFrei + urteilTransfer));
+    transferGesamt = Math.max(0, transferGesamt + urteilTransfer);
+    gesperrt = Math.max(0, cash - transferFrei);
+  }
+  const urteilGehalt = urteil?.gehaltDelta ?? 0;
   const freiAbloese = Math.max(0, transferFrei - gebundenOffen);
-  const vorgriff = gedeckelt && !alle && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0, gameState) + umschicht * verhaeltnis - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
+  const vorgriff = gedeckelt && !alle && !sommer && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0, gameState) + umschicht * verhaeltnis - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
   const hebel: VorstandHebelStand = {
     vorgriff: r2(vorgriff),
     vorgriffGedeckelt: q0 > 1 + 1e-9 && gedeckelt && !alle && (verfuegbar + angezapft) * (q0 - 1) > vorgriff + 0.005,
@@ -1251,7 +1317,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     },
     investition: {
       gesamt: r2(transferGesamt),
-      ausgegeben: r2(ausgegebenTransfer),
+      ausgegeben: r2(ausgegebenImTopf),
       frei: r2(transferFrei),
       freiAbloese: r2(freiAbloese),
       // An Arena/Gebaeude gebundenes Geld bleibt auch dann baubar, wenn der Topf ohne Kadergeld kleiner ist.
@@ -1259,15 +1325,15 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
       ...(pufferFixkosten > 0 ? { pufferFixkosten } : {}),
       gesperrt: r2(gesperrt),
       quote: wirksamerAnteil,
-      grund,
+      grund: urteilTransfer !== 0 ? `${grund} Nach dem Gespräch vor der Saison: ${urteilTransfer > 0 ? "+" : "−"}${zahlText(Math.abs(urteilTransfer))} C bis zum Winter.` : grund,
       ...(ratenBel.offenGesamt > 0 || ratenDieseSaison > 0
         ? { raten: { dieseSaison: r2(ratenDieseSaison), offenDieseSaison: ratenBel.offenDieseSaison, ratenSpaeter: ratenBel.spaeter, offenGesamt: ratenBel.offenGesamt } }
         : {}),
     },
     gehalt: {
-      gesamt: r2(gehaltGesamt + (ausKasse?.zuschlag ?? 0) + kpGehaltRest),
+      gesamt: r2(gehaltGesamt + (ausKasse?.zuschlag ?? 0) + kpGehaltRest + urteilGehalt),
       ausgegeben: r2(gehaltsSumme),
-      frei: r2(gehaltFrei),
+      frei: r2(gehaltFrei + urteilGehalt),
       gesperrt: r2(Math.max(0, basis - gehaltBudget0 - sonderGehalt)),
       quote: gehaltsQuote,
       grund: gehaltGrund,
@@ -1286,7 +1352,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     erloesFrei: verkaufserloeseFreiAnteil(wirksamerAnteil, gameState),
     vertrauen: freigabe.vertrauen,
     freigegebenGesamt: r2(transferGesamt),
-    ausgegeben: r2(ausgegebenTransfer),
+    ausgegeben: r2(ausgegebenImTopf),
     nochFrei: r2(transferFrei),
     gesperrt: r2(gesperrt),
     gebaeudeAusgegeben: r2(gebaeudeSaison),

@@ -15,9 +15,16 @@ import {
   writeLegacyLineupLabContextCache,
 } from "@/lib/lineups/legacy-lineup-lab-context-cache";
 import type { LegacyLineupKeyParams } from "@/lib/lineups/legacy-lineup-types";
+import { spielstandFuerBrowser } from "@/lib/ausruestung/ausruestung-sicht";
+import { mitVerzichtStand } from "@/lib/market/verzicht-stand";
+import { nebelKasseFuerBrowser } from "@/lib/finance/nebel-kasse-filter";
+import { marktwertFuerBrowser } from "@/lib/marktwert/marktwert-sicht";
+import { angeboteStandFuerBrowser } from "@/lib/market/angebote-sicht";
 import { schlankerEinsatzlistenStand } from "@/lib/persistence/foundation-initial-compact-state";
+import { resolveSaveCreatedByOwnerId } from "@/lib/room/server-authoritative-write-guard";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { resolveLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
 import {
   buildLineupDisciplineContract,
@@ -441,6 +448,18 @@ function loadSqliteOptions(save: PersistedSaveGame, persistence: ReturnType<type
   };
 }
 
+/** Derselbe Filter wie beim Spielstand (`singleplayer-state`): fremde Kassen, KI-Grenzen und das verdeckte Marktwert-Buch bleiben am Server. */
+function einsatzlistenStandFuerBrowser(gameState: GameState, saveId: string, ownerId: string): GameState {
+  const erstellerId = resolveSaveCreatedByOwnerId(saveId);
+  const gefiltert = marktwertFuerBrowser(
+    gameState,
+    nebelKasseFuerBrowser(spielstandFuerBrowser(angeboteStandFuerBrowser(schlankerEinsatzlistenStand(gameState)), ownerId), ownerId, erstellerId),
+    ownerId,
+    erstellerId,
+  );
+  return mitVerzichtStand(gefiltert, gameState, ownerId, erstellerId);
+}
+
 function isSqliteLineupReadOnly(save: PersistedSaveGame, params: LegacyLineupKeyParams, activeOwnerId: string) {
   return !canFoundationLocalUserManageTeam(canLocalUserManageTeam(save.gameState, params.teamId, activeOwnerId));
 }
@@ -573,7 +592,7 @@ export async function GET(request: Request) {
       source: "sqlite",
       readOnly: isSqliteLineupReadOnly(save, params, activeOwnerId),
       context: contextResult.ok
-        ? { ...contextResult.context, gameState: contextResult.context.gameState && schlankerEinsatzlistenStand(contextResult.context.gameState) }
+        ? { ...contextResult.context, gameState: contextResult.context.gameState && einsatzlistenStandFuerBrowser(contextResult.context.gameState, save.saveId, activeOwnerId) }
         : null,
       contextWarnings: contextResult.ok ? contextResult.warnings : contextResult.warnings,
       contextErrors: contextResult.ok ? [] : contextResult.errors,

@@ -5,6 +5,7 @@
  * ein Verkauf ins Ausland nennt den Kaeufer gar nicht. Beides las die Anzeige als „freier Markt“.
  * WANN: Wechsel aus der Pause zur Saisonmitte tragen den Spieltag danach; sie heissen „Saisonmitte“, nicht „ST 11“.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import type { GameState, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { auslandKlubName } from "@/lib/market/ausland-direktkauf";
@@ -74,10 +75,7 @@ export function fensterWort(
   return `ST ${input.spieltag}`;
 }
 
-const spieltagAus = (matchdayId: string | null | undefined): number | null => {
-  const n = /(\d+)$/.exec(matchdayId ?? "");
-  return n ? Number(n[1]) : null;
-};
+const spieltagAus = spieltagNummer;
 
 /** `fensterWort` fuer einen Historien-Eintrag. */
 export function wechselZeit(gameState: GameState, eintrag: Pick<Eintrag, "matchdayId" | "phase" | "transferType">): string {

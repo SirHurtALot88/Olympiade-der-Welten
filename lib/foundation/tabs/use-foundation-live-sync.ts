@@ -1,5 +1,7 @@
 "use client";
 
+import { nachArenaBild } from "@/lib/foundation/arena-bild-vorrang";
+import { hoereZuschauen, leseZuschauen, schautZu, setzeZuschauen } from "@/lib/room/zuschauen";
 import { useEffect, useRef, useState } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
@@ -120,6 +122,8 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
     hasLoadedPersistentState,
   } = input;
 
+  const nachholenRef = useRef(false);
+
   async function reloadLiveSeasonState(
     reason: LiveSeasonReloadReason = "local_save_version",
     options: {
@@ -130,6 +134,11 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
       geladeneSaisonId?: string;
     } = {},
   ): Promise<boolean> {
+    // Mein Spiel laeuft noch (28.12.): es bleibt beim Stand davor, nachgeladen wird danach (Effekt unten).
+    if (schautZu((roomContext as { roomCode?: string } | null)?.roomCode)) {
+      nachholenRef.current = true;
+      return false;
+    }
     if (
       reason === "local_save_version" &&
       isFoundationNavigationQuiet(input.foundationViewTransitionUntilRef)
@@ -160,6 +169,8 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
       setSeasonOverviewSeasonId(nextSeasonId);
     }
 
+    // Die Listen zum neuen Stand holt die Seite erst, wenn das Arena-Bild steht.
+    await nachArenaBild();
     const seasonReloaders = seasonFeedReloadersRef.current;
     const marketReloaders = marketFeedReloadersRef.current;
     const refreshes: Array<Promise<unknown>> = [];
@@ -248,6 +259,13 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
         title: `${actorName}: ${mitspielerAktionText(event.type, affectedViews)}`,
         detail: mitspielerBereicheText(affectedViews),
       });
+
+      if (schautZu((roomContext as { roomCode?: string } | null)?.roomCode)) {
+        nachholenRef.current = true;
+        const laufend = leseZuschauen();
+        if (event.type === "season_advanced" && laufend) setzeZuschauen({ ...laufend, spieltagWeiter: true });
+        return;
+      }
 
       void (async () => {
         const marketReloaders = marketFeedReloadersRef.current;
@@ -338,7 +356,7 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
       lastRoomFlowStepRef.current = null;
       return;
     }
-    if (!onRoomFlowStepChanged || !roomFlowStep) {
+    if (!onRoomFlowStepChanged || !roomFlowStep || schautZu((roomContext as { roomCode?: string }).roomCode)) {
       return;
     }
     const previousStep = lastRoomFlowStepRef.current;
@@ -352,6 +370,21 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
     }
     onRoomFlowStepChanged(targetView);
   }, [roomContext, onRoomFlowStepChanged, roomFlowStep, activeView]);
+
+  // Spiel zu Ende oder „Trotzdem anzeigen“: das Zurueckgehaltene jetzt holen.
+  const nachladenRef = useRef(reloadLiveSeasonState);
+  nachladenRef.current = reloadLiveSeasonState;
+  useEffect(
+    () =>
+      hoereZuschauen(() => {
+        if (leseZuschauen() || !nachholenRef.current) return;
+        nachholenRef.current = false;
+        void seasonFeedReloadersRef.current.reloadResolvePreview();
+        void nachladenRef.current("room_event", { compactReload: true });
+        setMarketReloadToken((current) => current + 1);
+      }),
+    [seasonFeedReloadersRef, setMarketReloadToken],
+  );
 
   useEffect(() => {
     if (readMeta.source !== "sqlite" || !activeSaveId || !hasLoadedPersistentState.current) {
@@ -385,13 +418,17 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
       try {
         const params = new URLSearchParams({ saveId: activeSaveId });
         const response = await fetch(`/api/singleplayer-state/version?${params.toString()}`, { cache: "no-store" });
-        const payload = (await response.json()) as { ok?: boolean; signature?: string; contentSignature?: string };
+        const payload = (await response.json()) as { ok?: boolean; signature?: string; contentSignature?: string; wocheRechnet?: boolean };
         const nextSignature = payload.contentSignature ?? payload.signature;
         if (!response.ok || !payload.ok || !nextSignature) {
           return;
         }
         // Der Server antwortet wieder: der Hinweis „Save-Sync fehlgeschlagen“ nach einem Netzaussetzer gilt nicht mehr.
         setSaveSyncError(null);
+        // Halbfertige neue Woche nicht zeigen: die alte bleibt mit ihrer Warteanzeige stehen, bis die Klubs geantwortet haben.
+        if (payload.wocheRechnet) {
+          return;
+        }
 
         const previousSignature = liveSaveVersionSignatureRef.current;
         if (!previousSignature) {

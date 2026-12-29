@@ -19,6 +19,7 @@
  * 8 von 20 (Spanne 1 bis 16): die Reihen zeigen, wo ein Team im Vergleich zur Liga duenn ist. Die Farbe der Eignungszahl
  * (Farbkonzept 19.12.: `WertKaestchen`, Skala Liga) sagt, wie gut die Zahl in der Liga ist, nicht, ob das Team eng besetzt ist.
  */
+import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import type { Discipline, GameState, Player } from "@/lib/data/olyDataTypes";
 import { spannenText } from "@/lib/scouting/scout-fremd";
 import { stufeFuer, type Stufe7 } from "@/lib/foundation/stufen-farbe";
@@ -490,4 +491,10 @@ export function sortiereReihen(reihen: readonly DepthReihe[], art: ReihenSortier
     );
   }
   return kopie;
+}
+
+/** Disziplinen des aktuellen Spieltags (für den Rahmen in der Disziplin-Leiste). */
+export function heutigeDisziplinIds(gameState: GameState): ReadonlySet<string> {
+  const eintrag = getSeasonDisciplineSchedule(gameState).find((e) => e.matchdayIndex === (gameState.season.currentMatchday ?? 1));
+  return new Set([eintrag?.discipline1?.disciplineId, eintrag?.discipline2?.disciplineId].filter((id): id is string => Boolean(id)));
 }

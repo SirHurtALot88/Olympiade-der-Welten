@@ -5,6 +5,7 @@ import path from "node:path";
 import { PERSOENLICHKEITS_WERTE } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
 import { pruefeVorschlag, pruefeWerte } from "@/lib/werkstatt/pruefung";
+import { schreibeJsonSicher, standDatei } from "@/lib/werkstatt/stand-datei";
 import {
   WERKSTATT_ATTRIBUTE,
   type WerkstattAktion,
@@ -23,18 +24,13 @@ import {
  * Datenbank (`<Volume>/werkstatt/pruefung.json`), damit sie ein Deploy überleben. Kein Spielstand liest das.
  */
 
+export { schreibeJsonSicher, standDatei };
+
 const ID_MUSTER = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export const istGueltigeWerkstattId = (id: unknown): id is string => typeof id === "string" && ID_MUSTER.test(id);
 
 export function vorschlagsOrdner(): string {
   return process.env.OLY_WERKSTATT_DIR || path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "werkstatt");
-}
-
-export function standDatei(): string {
-  if (process.env.OLY_WERKSTATT_STAND) return process.env.OLY_WERKSTATT_STAND;
-  const sqlite = process.env.OLY_APP_SQLITE_PATH;
-  const basis = sqlite ? path.dirname(sqlite) : path.join(/*turbopackIgnore: true*/ process.cwd(), "data", "persistence");
-  return path.join(basis, "werkstatt", "pruefung.json");
 }
 
 /** Nur die Felder, die vom Ausgang abweichen. */
@@ -63,14 +59,6 @@ function leseStand(): Stand {
   }
   // Eine kaputte Datei darf nicht still durch eine leere ersetzt werden: lieber laut scheitern.
   return JSON.parse(roh) as Stand;
-}
-
-/** Erst daneben schreiben, dann umbenennen: ein Abbruch lässt nie eine halbe Datei zurück. */
-export function schreibeJsonSicher(pfad: string, inhalt: unknown) {
-  fs.mkdirSync(path.dirname(pfad), { recursive: true });
-  const temp = `${pfad}.${process.pid}.tmp`;
-  fs.writeFileSync(temp, JSON.stringify(inhalt, null, 1));
-  fs.renameSync(temp, pfad);
 }
 
 /** Feste Reihenfolge der Netz-Achsen, damit Vergleich und Fingerabdruck nicht an der Schreibreihenfolge hängen. */
@@ -120,7 +108,7 @@ export function unterschied(vorschlag: WerkstattWerte, werte: WerkstattWerte): W
   return diff;
 }
 
-function schnittDer(vergleich: WerkstattVorschlagDatei["vergleich"]): WerkstattEintrag["vergleichSchnitt"] {
+export function schnittDer(vergleich: WerkstattVorschlagDatei["vergleich"]): WerkstattEintrag["vergleichSchnitt"] {
   const ids = new Set((vergleich ?? []).map((x) => x.id));
   const blaetter = werkstattBestand().flatMap((p) => (ids.has(p.id) && p.attributeSheetStats ? [p.attributeSheetStats as Partial<Record<string, number>>] : []));
   return Object.fromEntries(

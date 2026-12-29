@@ -138,6 +138,26 @@ export function wunschSchwelle(player: Pick<Player, "traitsPositive" | "traitsNe
   return ["ambitious", "mercenary", "egomaniac", "diva"].some((t) => zuege.has(t)) ? schwelleEhrgeizig : schwelle;
 }
 
+export const WECHSEL_AM_TISCH_TEIL = "wechsel-am-tisch";
+/** Wer weg will, verlangt bei der Verlaengerung so viel mehr (Anteil am Gehalt), oben auf den Moral-Faktor. Vorschlag, ungemessen. */
+export const WECHSEL_AUFSCHLAG = 0.12;
+
+/** Aufschlag auf die Gehaltsforderung: 0 ohne Regel oder ohne offenen Wunsch. */
+export function wechselAufschlag(gameState: GameState, playerId: string, teamId: string): number {
+  return menschenTeilAktiv(gameState, WECHSEL_AM_TISCH_TEIL) && wechselwunschAktiv(gameState, playerId, teamId) && !wunschBehoben(gameState, playerId, teamId) ? WECHSEL_AUFSCHLAG : 0;
+}
+
+/** Die Moral steht schon wieder ueber der Ruecknahme-Grenze: der Grund ist behoben, ohne auf den naechsten Spieltag zu warten. */
+export function wunschBehoben(gameState: GameState, playerId: string, teamId: string): boolean {
+  const stand = gameState.playerMoraleState?.find((z) => z.playerId === playerId && z.teamId === teamId);
+  const player = gameState.players?.find((p) => p.id === playerId);
+  if (!stand || !player) return false;
+  if (gameState.seasonState.wechselWuensche?.some((w) => w.beschwerde && w.seit != null && w.playerId === playerId && w.teamId === teamId)) return false;
+  // Wie `wunschErholung` (wechsel-pflege), hier inline, damit kein Import-Kreis entsteht.
+  const erholung = menschenTeilAktiv(gameState, "wechsel-pflege") ? 4 : MORAL_VERHALTEN_ZAHLEN.wunsch.erholung;
+  return stand.morale >= wunschSchwelle(player) + erholung;
+}
+
 /** Hat der Spieler in diesem Klub einen offenen Wechselwunsch (und gilt die Regel)? */
 export function wechselwunschAktiv(gameState: GameState, playerId: string, teamId: string): boolean {
   if (!menschenTeilAktiv(gameState, MORAL_VERHALTEN_TEIL)) return false;

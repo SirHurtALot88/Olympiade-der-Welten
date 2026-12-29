@@ -226,6 +226,63 @@ export type KiMerklisteEintrag = {
   stand: string | null;
 };
 
+/**
+ * KLUB_PLAN (27.12., `lib/ai/klub-plan.ts`, Doku `docs/regeln/klub-plan.md`): der Plan EINES KI-Klubs. Geheim: verlaesst den Server nie (`nebel-kasse-filter.ts`).
+ * Betraege der Geldtoepfe werden live gerechnet (`klubPlanToepfeFuer`), gespeichert ist nur die Aufteilung (`anteile`).
+ */
+export type KlubPlanZiel = "titel" | "aufstieg" | "mitte" | "klassenerhalt" | "umbau";
+export type KlubPlanUrteil = "halten" | "verlaengern" | "abgeben" | "offen";
+export type KlubPlanWeg = "kasse" | "raten" | "erst_verkaufen" | "vertragsende" | "sommer";
+export type KlubPlanBauFokus = "reha" | "training" | "scouting" | "arena";
+
+export type KlubPlanSchwaeche = {
+  disciplineId: string;
+  /** Erreichbare Punkte: so viele Punkte mehr bringt ein besserer Spieler in den offenen Duellen (Erwartungswert). */
+  punkte: number;
+  duelle: number;
+  /** Disziplinrang des Klubs in seiner Liga. */
+  rang: number;
+};
+
+/** Nur Spieler mit einem Urteil stehen hier; alle anderen des Kaders sind „offen“. */
+export type KlubPlanKaderZeile = {
+  playerId: string;
+  urteil: Exclude<KlubPlanUrteil, "offen">;
+  grund: "kern" | "stamm" | "talent" | "schwaeche" | "fehlkauf" | "sitzt" | "alt" | "entbehrlich" | "geld";
+  /** Nur bei „abgeben“: darunter gibt er ihn nicht her (C). */
+  mindestpreis?: number;
+};
+
+export type KlubPlanWunsch = {
+  playerId: string;
+  /** `null` = vertragslos. */
+  besitzerTeamId: string | null;
+  /** Die Schwaeche, die er loest; `null` = allgemeine Verstaerkung. */
+  disciplineId: string | null;
+  hoechstpreis: number;
+  /** Spieltag, an dem der Spieler auf die Liste kam. */
+  seit: string | null;
+  weg: KlubPlanWeg;
+  /** Auf der Liste, weil er zu den besten bezahlbaren gehört, nicht wegen einer Lücke. */
+  star?: true;
+};
+
+export type KlubPlan = {
+  seasonId: string;
+  matchdayId: string | null;
+  /** In dieser Saison schon erledigte Anlaesse (fester Zeitpunkt oder Ereignis). */
+  anlaesse: string[];
+  ziel: KlubPlanZiel;
+  anteile: { verlaengern: number; kaufen: number; bauen: number };
+  kaderZiel: number;
+  bauFokus: KlubPlanBauFokus;
+  schwaechen: KlubPlanSchwaeche[];
+  kader: KlubPlanKaderZeile[];
+  wuensche: KlubPlanWunsch[];
+  /** Merker fuer die Ereignis-Anlaesse: feste Einnahmen, verletzte Kernspieler, Manager (GM-Id), Kasse unter Reserve. */
+  merker: { einnahmen: number; verletzt: string[]; manager?: string | null; knapp: boolean };
+};
+
 /** KB1a (19.12.): ein Gebot eines KI-Teams auf einen Spieler eines fremden Teams, gerechnet im Fenster-/Spieltagsabschluss. Noch keine Buchung. */
 export type KiGebot = {
   teamId: string;
@@ -521,6 +578,10 @@ export type PlayerRelationshipEventRecord = {
 export type PlayerDemandStatus = "open" | "fulfilled" | "at_risk" | "failed";
 
 export type PlayerDemandRecord = {
+  /** WORT_ZAEHLT: Spieltage, an denen er verletzt oder gesperrt fehlte (zaehlen beim anteiligen Soll nicht mit). */
+  ausfallTage?: number;
+  /** WORT_ZAEHLT: Druck auf die Moral erst ab so vielen Einsaetzen Rueckstand aufs anteilige Soll. */
+  kulanz?: number;
   demandId: string;
   seasonId: string;
   teamId: string;
@@ -600,6 +661,16 @@ export type KapitaensBilanzEintrag = {
   /** Gebuchte Kapitaens-Form je Aufgestelltem (nach Deckel). */
   form: Array<{ playerId: string; plan: number; nerven: number; summe: number }>;
   stufen: Record<string, number>;
+};
+
+export type WinterpauseBahnArt = "verkauf" | "kauf" | "vertrag";
+
+/** Eine Bahn des Winterpausen-Bretts: welcher Spieler, was in früheren Wochen darin stand, ob zurückgestellt. */
+export type WinterpauseZeile = {
+  playerId: string;
+  art: WinterpauseBahnArt;
+  wochen: Partial<Record<1 | 2 | 3, string>>;
+  ruht?: boolean;
 };
 
 export type StandingRecord = {
@@ -992,7 +1063,28 @@ export type TeamGeneralManagerAssignment = {
   previousGmId?: string | null;
   /** Saison, in der hier zuletzt wirklich ein ANDERER Sportchef kam (`assignedSeasonId` wird jede Saison neu gesetzt, auch beim Behalten). */
   changedSeasonId?: string | null;
-  dismissalReason?: "low_board_confidence" | "high_board_pressure" | null;
+  dismissalReason?: ManagerEntlassungsGrund | null;
+  /** Nur bei einem Wechsel mitten in der Saison (Manager-Karussell): der gewertete Spieltag. */
+  changedMatchdayId?: string;
+  changedSpieltag?: number;
+};
+
+export type ManagerEntlassungsGrund =
+  | "low_board_confidence"
+  | "high_board_pressure"
+  | "board_objective_missed"
+  | "losing_streak"
+  | "cash_crisis";
+
+export type ManagerWechselEintrag = {
+  seasonId: string;
+  /** `null` = Wechsel zum Saisonstart. */
+  matchdayId: string | null;
+  spieltag: number | null;
+  teamId: string;
+  alterGmId: string;
+  neuerGmId: string;
+  grund: ManagerEntlassungsGrund | null;
 };
 
 export type PlayerAttributeSheetStats = {
@@ -1587,7 +1679,14 @@ export type KarriereEndeEntscheidung = {
   zusatzJahre: number;
   chance: number;
   ende: boolean;
+  /** Nur bei `ende` und mit dem Teil `abschiedssaison`; fehlt = bekannt wie frueher. */
+  ansage?: KarriereAnsage;
+  /** Nur "oeffentlich": ab diesem gebuchten Spieltag weiss es jeder. */
+  ansageAb?: number;
 };
+
+/** Abschiedssaison (28.12., `lib/alter/abschiedssaison-kern.ts`): wem der Spieler sein Karriereende sagt. */
+export type KarriereAnsage = "oeffentlich" | "klub" | "still";
 
 /** Das Karriereende-Buch EINER Saison (`seasonState.karriereBuch`): Entscheidungen am Spieltag 10, Ausfuehrung am Saisonende, Wiedergeburt zum Saisonwechsel. */
 export type KarriereBuch = {
@@ -2556,6 +2655,8 @@ export type SpieltagFinanzBuchung = {
   abfindungRate?: number;
   /** Behandlung chronischer Leiden an diesem Spieltag (<= 0, Stempel `leidenBehandlung`). */
   leidenBehandlung?: number;
+  /** Zinsen auf die Kasse (Stempel `zinsen`): Strafzins auf ein Minus (< 0) oder Guthabenzins (> 0). */
+  zinsen?: number;
   kreditEingang?: number;
   kredit?: SpieltagKreditPosten[];
   /**
@@ -2577,6 +2678,7 @@ export type SpieltagFinanzBuchung = {
     tickets?: number;
     tvGeld?: number;
     leidenBehandlung?: number;
+    zinsen?: number;
   };
   createdAt: string;
 };
@@ -2729,6 +2831,12 @@ export type LoanRecord = {
   missedPayments: number;
   /** SAISON_KREDIT (22.12., Stempel `saisonKredit`): Kredit fuer die Zahlungsfaehigkeit bis Saisonende (deckt die Prognose); fehlt = anderer Zweck. */
   zweck?: "saison";
+  /** KM8 (`kreditGespraech`): der Geber stundet die naechste Rate (`zugesagt`), danach `genutzt` -- hoechstens einmal je Kredit. */
+  stundung?: "zugesagt" | "genutzt";
+  /** Saison, in der der Kredit zurückgezahlt war. */
+  bezahltSaisonId?: string;
+  /** Nur bei vorzeitiger Ablösung: so viele Raten waren bis dahin bezahlt (Jahresraten-Kredit: so viele Saisons). */
+  abgeloestNachRaten?: number;
   /** Stempel `saisonKredit`: der Kredit eines KI-Klubs im Übergangsfenster zu dieser Saison (höchstens einer je Fenster). */
   uebergangsFensterSaison?: number;
   /**
@@ -2912,6 +3020,10 @@ export type TeamSeasonObjectiveRecord = {
    * und Status weiter aus dem Generator, aber gegen diese Marke (`lib/board/ziel-tausch-angebote.ts`), nicht gegen die Vorgabe.
    */
   lattenTausch?: { richtung: "rang" | "min"; marke: number; format: "zahl" | "top" | "min"; deltaOk: number; deltaFail: number; rewardCash?: number; /** `vorstandEinZiel`: Vereinbartes, das beim Tausch schon galt. */ verschiebung?: number };
+  /** VORSTAND_ZIEL_POOL (27.12.): „Das kannst du tun“ auf der Zielkarte. */
+  poolTipp?: string | null;
+  /** VORSTAND_ZIEL_POOL: bei der Vergabe festgehaltene Werte (Startwert, Farbe, Gebaeude). */
+  poolStand?: { startWert?: number; achse?: "pow" | "spe" | "men" | "soc"; gebaeudeId?: string; zielStufe?: number } | null;
 };
 
 /**
@@ -3185,6 +3297,138 @@ export type TeamBoardConfidenceRecord = {
   pressureMomentum?: number;
   /** Stempel `vertrauenAktuell`: zuletzt uebernommener berechneter Wert (`lib/board/vertrauen-abgleich.ts`). */
   berechnet?: number;
+};
+
+/** KLUB_GEDAECHTNIS: eine Tat, an die sich ein Manager erinnert. */
+export type KlubTat = "handschlag" | "frech" | "geplatzt" | "kredit_zurueck" | "kredit_verpasst" | "weggeschnappt" | "gefallen_getan" | "gefallen_verweigert" | "wortbruch" | "leihe_genutzt" | "leihe_sitzen";
+
+/** KLUB_GESPRAECH (KM5): eine Zeile auf dem Tisch. In `gebe` gibt der Anrufende, in `bekomme` gibt der Angerufene. */
+export type GespraechPosten =
+  | { art: "geld"; betrag: number }
+  | { art: "bericht"; playerId: string }
+  | { art: "nicht_abwerben" }
+  | { art: "vorkaufsrecht"; playerId: string }
+  | { art: "nicht_bieten"; playerId: string }
+  | { art: "gefallen"; groesse: "klein" | "gross" }
+  | { art: "einloesen"; gefallenId: string }
+  /** KM8: der Klub dieser Seite leiht dem anderen. `zins` rechnet der Server (Satz je Saison); beim Anruf ist er zugesagt. */
+  | { art: "kredit"; betrag: number; laufzeit: number; zins?: number }
+  /** KM8: eine Rate spaeter (nur per Anruf, der Geber stundet). */
+  | { art: "stundung"; loanId: string }
+  /** KLUB_ABMACHUNGEN: der Klub dieser Seite verleiht den Spieler an den anderen (eigener Vorschlag, Bedingungen wie im Leih-Fenster). */
+  | { art: "leihe"; playerId: string; dauer: "winter" | "saisonende"; gehaltsAnteil: number }
+  /** KLUB_ABMACHUNGEN: ein Freundschaftsspiel in der Preseason (eigener Vorschlag, nur unter Befreundeten). */
+  | { art: "freundschaftsspiel" };
+
+/** KLUB_ABMACHUNGEN: ein vereinbartes bzw. gespieltes Freundschaftsspiel. */
+export type KlubSpiel = {
+  id: string;
+  seasonId: string;
+  a: string;
+  b: string;
+  status: "vereinbart" | "gespielt";
+  /** `null` = Unentschieden bzw. noch nicht gespielt. */
+  siegerTeamId?: string | null;
+  /** Eintrittsgeld je Klub (C), erst mit `gespielt`. */
+  einnahmeJeKlub?: number;
+  /** Wer mitgespielt hat (zweite Reihe beider Klubs). */
+  spielerIds?: string[];
+};
+
+export type KlubAbmachung = {
+  id: string;
+  art: "nicht_abwerben" | "vorkaufsrecht" | "nicht_bieten";
+  /** Wer gebunden ist (bei `nicht_abwerben` beide). */
+  geberTeamId: string;
+  nehmerTeamId: string;
+  playerId?: string | null;
+  seasonNr: number;
+  bisSaison: number;
+  status: "laeuft" | "gebrochen" | "beendet";
+  gebrochenVon?: string | null;
+  /** Angebote, die es beim Handschlag schon gab (zählen nicht als Bruch). */
+  vorher: string[];
+  /** Vorkaufsrecht: fremdes Angebot → Woche, in der der Berechtigte davon erfahren hat. */
+  gemeldet?: Record<string, string>;
+};
+
+export type KlubGefallen = {
+  id: string;
+  schuldnerTeamId: string;
+  glaeubigerTeamId: string;
+  groesse: "klein" | "gross";
+  seasonNr: number;
+  bisSaison: number;
+  status: "offen" | "eingeloest" | "verweigert";
+};
+
+/** Ein Anruf eines KI-Klubs bei einem Menschen oder ein Vorschlag unter Menschen. `gebe`/`bekomme` aus Sicht von `anTeamId`. */
+export type KlubAnruf = {
+  id: string;
+  vonTeamId: string;
+  anTeamId: string;
+  gebe: GespraechPosten[];
+  bekomme: GespraechPosten[];
+  satz: string;
+  woche: string;
+  seasonNr: number;
+  status: "offen" | "angenommen" | "abgelehnt" | "verfallen";
+};
+
+export type KlubZahlung = {
+  id: string;
+  seasonId: string;
+  /** `null` = vor dem ersten Spieltag (wie beim Transferverlauf). */
+  matchdayId: string | null;
+  vonTeamId: string;
+  anTeamId: string;
+  betrag: number;
+  /** `leihe_kaufoption` zählt nur beim Empfänger (der Käufer steht schon im Transferverlauf). */
+  art: "gespraech" | "leihe_gebuehr" | "leihe_gehaltsausgleich" | "leihe_versprechen" | "leihe_kaufoption";
+  playerId?: string | null;
+};
+
+export type KlubHandel = {
+  abmachungen: KlubAbmachung[];
+  gefallen: KlubGefallen[];
+  anrufe: KlubAnruf[];
+  /** Laufende Gespräche, Schlüssel "VON>MIT": Geduld und ob diese Woche schon eingeschlagen oder aufgelegt wurde. */
+  gespraeche: Record<string, { woche: string; punkte: number; zu: "einig" | "geplatzt" | null }>;
+  /** Schon weitergegebene Berichte, "GEBER>NEHMER:playerId:saison". */
+  berichte: string[];
+  wortbruch: Array<{ teamId: string; beiTeamId: string; seasonNr: number; satz: string }>;
+  /** Über Gespräche erhaltenes Bargeld, "saisonNr:teamId" → C (nur die laufende Saison); danach richtet sich die Geldbremse. */
+  gespraechsGeld?: Record<string, number>;
+  verlauf: Array<{ id: string; seasonNr: number; woche: string; a: string; b: string; satz: string }>;
+  /** Laufende Nummer der Handschläge, nie gekürzt (IDs bleiben eindeutig, auch wenn der Verlauf voll ist). */
+  laufNr?: number;
+  /** KLUB_ABMACHUNGEN: Freundschaftsspiele (laufende und letzte Saison, für den Kontoauszug). */
+  spiele?: KlubSpiel[];
+  /** KLUB_ABMACHUNGEN: welche Wochen-Durchgänge der KI-Klubs schon liefen, "saison:woche". */
+  kiLauf?: string[];
+};
+
+export type ManagerErinnerung = {
+  id: string;
+  tat: KlubTat;
+  /** Der Klub, der etwas getan hat. */
+  gegenTeamId: string;
+  /** Der Klub, bei dem der Manager damals arbeitete. */
+  beiTeamId: string;
+  seasonId: string;
+  matchday?: number | null;
+  /** Positiv = gut in Erinnerung; verblasst je Saison. */
+  gewicht: number;
+  playerId?: string | null;
+  betrag?: number | null;
+  /** Bei `weggeschnappt`: der Klub, zu dem der Spieler ging. */
+  dritterTeamId?: string | null;
+};
+
+export type ManagerAkteRecord = {
+  erinnerungen: ManagerErinnerung[];
+  /** Summe der aelteren Eintraege je Klub. */
+  rest?: Record<string, number>;
 };
 
 export type TeamRelationshipEventRecord = {
@@ -3490,6 +3734,46 @@ export type RollenVersprechen = {
   gegebenAm: string | null;
   /** M8: aus der Ansprache zugesagt. In dieser Saison rechnet nur die Zusage im Ereignisbuch ab, keine eigene Einsatz-Forderung. */
   ausAnsprache?: boolean;
+  /** WORT_ZAEHLT: seine Staerke (Mittel der zwoelf Attribute, ungestreckt) bei der Zusage; faellt er deutlich, ist er „schwaecher geworden“. */
+  staerke?: number;
+  /** WORT_ZAEHLT: Vertragsende (Saisonnummer) der Zusage; ein anderes Ende = neuer Vertrag, neue Rolle. */
+  bis?: number;
+  /** WORT_ZAEHLT: Rolle steht nur im Vertrag, niemand hat sie ausdruecklich versprochen. */
+  vertrag?: true;
+  /** WORT_ZAEHLT: „Du bleibst mein Star“ trotz gefallener Werte: volle Erwartung. */
+  stern?: true;
+  /** WORT_ZAEHLT: Spieltage dieser Saison, an denen er verletzt oder gesperrt fehlte. */
+  ausfall?: { saison: string; tage: number };
+};
+
+/** LEIHE (KM6): die Bedingungen einer laufenden Leihe, am Kadereintrag gespeichert. */
+export type LeiheVertrag = {
+  verleiherTeamId: string;
+  seasonId: string;
+  dauer: "winter" | "saisonende";
+  /** Leihgebuehr, sofort bezahlt. */
+  gebuehr: number;
+  /** Anteil des Gehalts fuer die Leihzeit, den der Ausleiher traegt (0,5 bis 1). */
+  gehaltsAnteil: number;
+  einsatzVersprechen: boolean;
+  /** Preis der Kaufoption im Sommer; `null` = keine. */
+  kaufOption: number | null;
+  /** Der Ausleiher hat die Option gezogen: vollzogen beim Saisonwechsel. */
+  optionGezogen?: boolean;
+  /** Rueckruf in der Winterpause vereinbart. */
+  rueckruf: boolean;
+  /** So viele Spieltage der Saison waren beim Beginn schon gewertet. */
+  abSpieltag: number;
+  /** Aus dem Ausland geliehen: sein Vertrag dort, zu dem er zurueckkehrt. */
+  ausland?: import("@/lib/schatten/schatten-typen").SchattenVertrag;
+};
+
+/** LEIHE (KM6): Angebote zwischen zwei Menschen, Verlauf und die Laeufe der KI. */
+export type LeihBuch = {
+  angebote: Array<{ id: string; vonTeamId: string; anTeamId: string; verleiherTeamId: string; ausleiherTeamId: string; playerId: string; dauer: "winter" | "saisonende"; gehaltsAnteil: number; einsatzVersprechen: boolean; kaufOption: number | null; rueckruf: boolean; seasonId: string; status: "offen" | "angenommen" | "abgelehnt" }>;
+  verlauf: Array<{ playerId: string; verleiherTeamId: string; ausleiherTeamId: string; seasonId: string; ende: "zurueck" | "gekauft"; einsaetze: number; spieltage: number }>;
+  /** `<seasonId>:<sommer|winter>` = dort ist die KI schon gelaufen. */
+  kiLauf: string[];
 };
 
 export type RosterEntry = {
@@ -3547,6 +3831,8 @@ export type RosterEntry = {
    * Ein neuer Vertrag (Kauf, Vorvertrag) ersetzt den Eintrag.
    */
   wechselSperre?: { saison: number; bis: "winter" | "saisonwechsel" } | null;
+  /** LEIHE (27.12., KM6, `lib/leihe/leihe.ts`): gesetzt = der Spieler ist ausgeliehen. `teamId` ist der Ausleiher, gehoeren tut er `leihe.verleiherTeamId`. */
+  leihe?: LeiheVertrag | null;
   upkeep: number;
   purchasePrice?: number | null;
   currentValue?: number | null;
@@ -3664,6 +3950,12 @@ export type ContractNegotiationDraft = {
    * (×1,12), und beides zu stapeln wäre zweimal kassiert für denselben Vorfall.
    */
   defianceSurchargePct?: number;
+  /**
+   * GENANNTE FORDERUNG (27.12.): das Paket, zu dem er in dieser Verhandlung Ja gesagt hat (sein Geld-Gegenangebot bzw. „beim Gehalt
+   * einig“ mit seiner Wunsch-Laufzeit und -Form). `gehalt` zählt ein Extra-Handgeld schon mit. Wer genau das (oder mehr) bietet,
+   * bekommt die Zusage; bleibt über das Einschlagen hinaus stehen und fällt erst mit einer Absage.
+   */
+  genannteZusage?: { gehalt: number; contractLength: number; contractShape: ContractShape } | null;
   updatedAt: string;
 };
 
@@ -3847,7 +4139,11 @@ export type AngebotKlauseln = {
   weiterverkaufProzent?: number | null;
   einsatzBonus?: { einsaetze: number; betrag: number } | null;
   spieltagBonus?: { spieltage: number; betrag: number } | null;
+  /** RUECKKAUFRECHT (Stempel `klauselRueckkauf`): der Verkäufer darf ihn in den nächsten `sommer` Sommern für `faktor` x Verkaufspreis zurückholen. */
+  rueckkauf?: AngebotRueckkauf | null;
 };
+
+export type AngebotRueckkauf = { faktor: number; sommer: 1 | 2 };
 
 /**
  * VERHANDLUNG-KLAUSELN: ein laufender Klausel-Vertrag nach einem Wechsel (`seasonState.klauselVertraege`).
@@ -3858,7 +4154,9 @@ export type AngebotKlauseln = {
  */
 export type KlauselVertrag = {
   id: string;
-  art: "weiterverkauf" | "einsatz_bonus" | "spieltag_bonus" | "einsatz_praemie";
+  /** `gehalt_zuschuss` (Verhandlungstisch): der abgebende Klub (Zahler) trägt je Spieltag `betrag` vom Gehalt, solange der Spieler beim Empfänger steht. */
+  /** `rueckkauf` (Stempel `klauselRueckkauf`): der Empfaenger (alter Klub) darf den Spieler beim Zahler (neuer Klub) für `betrag` zurückholen; bucht selbst nie Geld. */
+  art: "weiterverkauf" | "einsatz_bonus" | "spieltag_bonus" | "einsatz_praemie" | "gehalt_zuschuss" | "rueckkauf";
   playerId: string;
   playerName?: string | null;
   /** Wer die Klausel bezahlt (der Kaeufer, der den Spieler hat), und wer das Geld bekommt (der Verkaeufer von damals; null bei der Spieler-Praemie). */
@@ -3965,7 +4263,42 @@ export type SpielerGespraechRecord = {
   neinGrund?: "wille" | "geld" | "rueckzieher" | "geduld" | null;
 };
 
+/** VERHANDLUNGSTISCH (Stempel `angebotsTisch`): Zustand eines Gesprächs am Tisch, je Angebot. Regeln in `lib/market/angebots-tisch.ts`. */
+export type AngebotTischStand = {
+  richtung: "verkauf" | "kauf";
+  /** Geduld in fünf Punkten und die laufende Runde. */
+  punkte: number;
+  runde: number;
+  /** Sofortwert ihres aktuellen Angebots bzw. ihrer Forderung; `start` = beim Eröffnen. */
+  ihr: number;
+  start: number;
+  /** Sofortwert meines zuletzt gelegten Pakets. */
+  letzterWert: number | null;
+  letztes: boolean;
+  /** Nachfragen: wie oft, in welcher Runde zuletzt, und was ich weiss. */
+  fragen: number;
+  gefragtRunde: number;
+  weiss: string[];
+  druck: boolean;
+  druckPlus: number;
+  /** Tauschspieler: wer schon Nein gesagt hat (gilt für das Gespräch) und wer Ja. */
+  nein: string[];
+  ja: string[];
+  /** Gehaltszuschuss im zuletzt gelegten Paket (Anteil, 0 = keiner). */
+  zuschussAnteil: number;
+  /** Wert des Tauschspielers im aktuellen Paket (er wechselt zu diesem Betrag), sonst `null`. */
+  tauschWert?: number | null;
+  log: Array<{ runde: number; mein: number | null; ihr: number }>;
+  spruch: string;
+  ausgang?: "einig" | "geplatzt" | "aufgestanden" | null;
+};
+
 export type AngebotVorgangRecord = {
+  /** RUECKKAUF: die Gegenforderung der KI verlangt ein Rueckkaufrecht (wird bei der Zusage zur Klausel). */
+  gegenRueckkauf?: AngebotRueckkauf | null;
+  /** RUECKKAUF: dieser Vorgang zieht das Recht mit dieser Vertrags-Id (fester Preis, der Verkaeufer kann nicht ablehnen). */
+  rueckkaufVertragId?: string | null;
+  tisch?: AngebotTischStand | null;
   id: string;
   seasonId: string;
   /** Wer bietet: ein Mensch (Postfach, Profil) oder ein KI-Team (kommt mit V3). */
@@ -4030,9 +4363,40 @@ export type AngebotVorgangRecord = {
   bestaetigtVon?: string[] | null;
   /** ABSCHLUSS_BESTAETIGUNG: der Kaeufer hat eine Gegenforderung angenommen, dann bestaetigt auch ein menschlicher Verkaeufer. */
   gegenAngenommen?: boolean | null;
+  /** KI_BEOBACHTER: der Kaeufer legt nach einer Absage nach; `vorher` = sein abgelehntes Gebot. */
+  nachfass?: { vorher: number } | null;
+};
+
+/** KI_BEOBACHTER (27.12.): eine Absage an einen KI-Klub. `id` = der abgelehnte Vorgang. */
+export type KiNachfass = {
+  id: string;
+  seasonId: string;
+  /** Abschnitt der Saison beim letzten Entscheid (`saisonAbschnitt`): „spaeter“ ist faellig, wenn er sich geaendert hat. */
+  abschnitt: string;
+  kaeuferTeamId: string;
+  verkaeuferTeamId: string;
+  playerId: string;
+  grund: string | null;
+  /** Das abgelehnte Gebot (C). */
+  gebot: number;
+  /** Seine Zahlungsbereitschaft damals. */
+  zahlung: number;
+  /** Seine Obergrenze fuer diesen Spieler, steht mit dem ersten Entscheid fest (nie angezeigt). */
+  grenze?: number | null;
+  art: "offen" | "mehr_geld" | "tausch" | "spaeter" | "aufgegeben" | "erledigt";
+  erledigt?: boolean;
+  neuesAngebotId?: string | null;
+  /** Wie der umworbene Spieler das Nachlegen sieht (`lib/market/umworben-reaktion.ts`), je Spieler einmal in der Saison. */
+  reaktion?: { art: string; punkte: number; satz: string } | null;
+  /** Laenge der Transfer-Historie beim Absagen: spaetere Kaeufe des Klubs sind „stattdessen geholt“. */
+  historie?: number | null;
 };
 
 export type TransferHistoryEntry = {
+  /** HERZ (lib/wechsel/herz.ts): Heimkehr zum Herzensklub, einmal je Karriere. */
+  heimkehr?: boolean;
+  /** WORT_ZAEHLT: wichtigster Grund des Abgangs (lib/morale/abgangs-grund.ts). */
+  abgang?: "wort" | "spielzeit" | "stimmung" | "geld" | "sportlich" | "vertragsende" | "angebot";
   id: string;
   playerId: string;
   playerName?: string | null;
@@ -5008,8 +5372,25 @@ export type AttributStaende = {
   start?: Record<string, number[]>;
 };
 
+/** Leistung gegen Erwartung eines Spielers über eine Saison (27.12., lib/season/erwartung-bilanz.ts). `platz`: Schnitt im Starterfeld. */
+export type SaisonErwartungZeile = {
+  playerId: string;
+  teamId: string;
+  einsaetze: number;
+  pp: number;
+  verglichen: number;
+  verglichenPp: number;
+  erwartet: number;
+  platz: number;
+  erwarteterPlatz: number;
+  /** Schnitt der Starterfelder dieser Einsätze. */
+  feld: number;
+};
+
 export type SeasonSnapshotRecord = {
   snapshotId?: string;
+  /** Festgeschriebener Schnitt „Belastung vor dem Spieltag“ je Spieler; danach fehlen die gesunden Würfe (`lib/persistence/spielstand-schlank.ts`). */
+  belastungSchnitt?: Record<string, number>;
   seasonId: string;
   seasonName: string;
   createdAt?: string;
@@ -5047,6 +5428,8 @@ export type SeasonSnapshotRecord = {
   verdichtet?: { version: 1; auftritte: number };
   /** KARRIERE-ARCHIV (22.12., lib/season/karriere-archiv.ts): Auslandssaison, Bank und Podest-Spieltage für die Karriereseite; nur Anzeige. Fehlt in älteren Saisons. */
   karriereArchiv?: KarriereArchiv;
+  /** Leistung gegen Erwartung je Spieler (27.12., „Erzähl mir“: Letzte Saison). Fehlt in älteren Saisons. */
+  erwartungsBilanz?: SaisonErwartungZeile[];
   /** Bilanz je Team und Disziplin (22.12.); fehlt in älteren Saisons. */
   teamDisziplinBilanz?: TeamDisziplinBilanz;
   /** Attribute je Spieler am Saisonende (22.12.); fehlt in älteren Saisons. */
@@ -5504,6 +5887,20 @@ export type FrozenValuationSnapshot = {
 };
 
 // SPUR MENSCHEN (26.12.): Eintraege der Felder in `SeasonState` (siehe dort).
+/** Ein Streit im eigenen Team (lib/morale/frust.ts): wer wen angeschrien, umgestossen oder aufgerichtet hat, und was es an Moral kostet. */
+export type FrustEintrag = {
+  seasonId: string;
+  matchdayId: string;
+  disciplineId: string;
+  teamId: string;
+  akteurId: string;
+  zielId: string;
+  art: "angebruellt" | "eigenrempler" | "aufgerichtet";
+  grund?: string;
+  moralAkteur: number;
+  moralZiel: number;
+};
+
 export type DerbyEintrag = {
   seasonId: string;
   matchdayId: string;
@@ -5513,6 +5910,33 @@ export type DerbyEintrag = {
   /** Gebuchter Moral-Anteil am Spieltag des Derbys; er verblasst mit dem Alter des Eintrags. */
   moral: number;
 };
+
+/** LEBENDIGE DERBYS (28.12., Teil `derby-lebendig`, lib/rivalries/derby.ts): was eine Paarung angeheizt hat, je Paar `A|B`. */
+export type DerbyGrund = {
+  art: "eng" | "weggeschnappt" | "wortbruch";
+  seasonId: string;
+  /** Nur beim engen Spiel. */
+  spieltag?: number;
+  /** Wer es getan bzw. gewonnen hat; beim Remis einer von beiden. */
+  vonTeamId: string;
+  gegenTeamId: string;
+  punkte?: [number, number];
+  playerId?: string;
+};
+
+export type DerbyPokal = {
+  name: string;
+  halterTeamId: string | null;
+  /** Spieltag und Anlass der letzten Aenderung (fuer den Arenaboten). */
+  seasonId: string;
+  matchdayId: string;
+  ereignis: "neu" | "gewonnen" | "verteidigt" | "remis";
+  punkte?: [number, number];
+};
+
+export type DerbyPaarLage = { z: number; grund?: DerbyGrund; pokal?: DerbyPokal };
+
+export type DerbyLage = { seasonId: string; gebucht: string[]; paare: Record<string, DerbyPaarLage> };
 
 export type FreundAbschied = { seasonId: string; matchdayId: string; teamId: string; playerId: string; freundId: string; punkte: number };
 
@@ -5535,13 +5959,32 @@ export type AnspracheEintrag = {
   moral: number;
   formziel?: number;
   /** M8: was mit dieser Ansprache zugesagt wurde (die Zusage selbst steht im Ereignisbuch). */
-  versprechen?: "einsaetze" | "rolle" | "vertrag";
+  versprechen?: "einsaetze" | "rolle" | "vertrag" | "gebaeude";
+};
+
+export type AnsageMut = "sicher" | "offen" | "mutig";
+
+/** Ansage vor dem Spieltag (lib/ansage/ansage.ts): je Klub und Spieltag höchstens eine; `ergebnis`, `fans`, `team` erst nach der Wertung. */
+export type AnsageEintrag = {
+  seasonId: string;
+  matchdayId: string;
+  teamId: string;
+  art: "disziplin" | "spieler" | "nichts";
+  disciplineId?: string;
+  playerId?: string;
+  mut?: AnsageMut;
+  /** Arena geöffnet: die Wahl steht. */
+  zu?: boolean;
+  ergebnis?: "geklappt" | "schief" | "ohne";
+  fans?: number;
+  team?: number;
 };
 
 export type FormwocheEintrag = { seasonId: string; matchdayId: string; teamId: string; playerId: string };
 
 /** M9b: `tief` = Spieltage in Folge unter der Schwelle; `seit` ("seasonId:matchdayId") = der Wechselwunsch ist offen. */
-export type WechselwunschEintrag = { playerId: string; teamId: string; tief: number; seit: string | null };
+/** `beschwerde` (Teil "gespraech-zwei"): aus einem geplatzten Gespraech ("offen") oder still umgesehen ("heimlich"); gehoert `lib/morale/beschwerde.ts`. */
+export type WechselwunschEintrag = { playerId: string; teamId: string; tief: number; seit: string | null; beschwerde?: "offen" | "heimlich" };
 
 export type KarriereVorzeichen = {
   seasonId: string;
@@ -5566,11 +6009,58 @@ export type BewaehrungEintrag = {
 export type ChronikEintrag = {
   seasonId: string;
   matchdayId: string | null;
-  art: "derby" | "sensation" | "abschied" | "karriereende" | "freundschaft_bund" | "bewaehrung" | "aufstieg" | "titel";
+  art: "derby" | "sensation" | "abschied" | "zugang" | "karriereende" | "freundschaft_bund" | "bewaehrung" | "aufstieg" | "titel";
   /** Kennungen der Beteiligten (Spieler, Teams). */
   ids: string[];
   /** Entscheidet, was bei Ueberlauf bleibt. */
   gewicht: number;
+};
+
+/** SOMMER_GELD: was nach der Saisonabrechnung zum Einkaufen da ist. `ausgegebenStart`/`verkaeufeStart` = Stand der Saison beim Anlegen; alles danach zaehlt gegen bzw. fuer den Topf. */
+export type SommerGeldTopf = {
+  seasonId: string;
+  /** Ergebnis der Abrechnung (Kasse nachher minus vorher, ohne Kredite). */
+  grundlage: number;
+  /** Satz des Vorstands (0,7 bis 1). */
+  satz: number;
+  /** Unverbrauchtes Transferbudget der Saison samt freigegebenem Anteil aus Verkaeufen. */
+  rest: number;
+  /** Zum Einkaufen; nie mehr als die Kasse. */
+  betrag: number;
+  kasseVorher: number;
+  kasseNachher: number;
+  ausgegebenStart: number;
+  verkaeufeStart: number;
+  /** Zeitpunkt der Abrechnung: was danach gekauft wurde, stammt aus diesem Topf (Anzeige Woche 4). */
+  angelegtAm?: string;
+  /** Aufschlüsselung der `grundlage` aus den Buchungen der Abrechnung; die Summe ist die Grundlage. */
+  posten?: Array<{ art: SommerGeldPostenArt; betrag: number; text?: string }>;
+};
+
+export type SommerGeldPostenArt = "sponsor" | "ziele" | "gehaelter" | "gebaeude" | "kredit" | "steuer" | "sonstiges";
+
+export type SommerUrteilArt = "drauf" | "bleibt" | "sparen";
+export type SommerUrteilAntwort = "nehmen" | "gehalt" | "liegen" | "passt" | "mehr" | "zusagen" | "verhandeln" | "ablehnen";
+
+/** Sein Urteil in Woche 4 (`lib/finance/sommer-urteil.ts`). Die Beträge wirken nur auf den Rest und nur bis zum Winter. */
+export type SommerUrteil = {
+  seasonId: string;
+  urteil: SommerUrteilArt;
+  antwort: SommerUrteilAntwort | null;
+  /** Freies Transferbudget beim Saisonwechsel, ohne sein Urteil: darauf beziehen sich die Beträge. */
+  basis: number;
+  kasse: number;
+  reserve: number;
+  gehalt: number;
+  linie: number;
+  /** Was er drauflegt (`drauf`, `bleibt`) bzw. um wie viel die Gehälter sinken sollen (`sparen`). */
+  betrag: number;
+  zielRang: number | null;
+  transferDelta: number;
+  gehaltDelta: number;
+  /** Nur nach „Zusagen“: am Deadline Day geprüft. */
+  erfuellt?: boolean | null;
+  angelegtAm?: string;
 };
 
 export type SeasonState = {
@@ -5626,6 +6116,8 @@ export type SeasonState = {
   facilityEvents?: FacilityEventRecord[];
   /** Arenabote (23.12., `lib/zeitung/archiv.ts`): eingefrorene Ausgaben der laufenden Saison. Reine Anzeige, faehrt nicht zum Browser. */
   zeitungsArchiv?: import("@/lib/zeitung/typen").ZeitungsArchivEintrag[];
+  /** Arenabote Seite 2 (28.12.): eingefrorene Ausblicke der laufenden Saison. Reine Anzeige, faehrt nicht zum Browser. */
+  zeitungsAusblicke?: import("@/lib/zeitung/typen").ZeitungsAusblickEintrag[];
   teamSeasonObjectives?: TeamSeasonObjectiveRecord[];
   boardConfidence?: Record<string, TeamBoardConfidenceRecord>;
   /** Finanzkonzept V2: Umschichten, Ruecklage anzapfen, "Alles auf eine Karte" je Team (siehe `VorstandBudgetZustand`). */
@@ -5645,6 +6137,8 @@ export type SeasonState = {
   contractEvents?: ContractEventRecord[];
   playerAvailabilityState?: PlayerAvailabilityStateRecord[];
   injuryEvents?: InjuryEventRecord[];
+  /** Erste Saison, deren gesunde Würfe nach dem Wechsel festgeschrieben werden (`lib/persistence/spielstand-schlank.ts`). */
+  spielstandSchlankAb?: number;
   /** LANGZEIT-LEIDEN: welche Spieltage schon verrechnet sind und wie viele neue Fälle die Saison bisher hat. */
   leidenStand?: {
     seasonId: string;
@@ -5768,26 +6262,130 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERLAENGERN_VOR_VERKAUF (28.12., lib/resolve/verlaengern-vor-verkauf.ts): Wechselliste der laufenden Saison. */
+  verlaengernVorVerkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** AUSLAND_ENTWICKLUNG (28.12., lib/resolve/ausland-entwicklung.ts): Wechselliste der laufenden Saison. */
+  auslandEntwicklung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ERST_VERLAENGERN (28.12., lib/resolve/erst-verlaengern.ts): Wechselliste der laufenden Saison. */
+  erstVerlaengern?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MARKTWERT_VERLETZUNG (28.12., lib/resolve/marktwert-verletzung.ts): Wechselliste der laufenden Saison. */
+  marktwertVerletzung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAUF_MIT_ABFINDUNG (28.12., lib/resolve/kauf-mit-abfindung.ts): Wechselliste der laufenden Saison. */
+  kaufMitAbfindung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GELD_LUECKEN (28.12., lib/resolve/geld-luecken.ts): Wechselliste der laufenden Saison. */
+  geldLuecken?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** WETTESSEN_KOENNEN (28.12., lib/resolve/wettessen-koennen.ts): Wechselliste der laufenden Saison. */
+  wettessenKoennen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STREIT_ZEIT (28.12., lib/resolve/streit-zeit.ts): Wechselliste der laufenden Saison. */
+  streitZeit?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_PREIS_GLEICH (28.12., lib/resolve/ausland-preis-gleich.ts): Wechselliste der laufenden Saison. */
+  auslandPreisGleich?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEMEINSAMER_MARKT (28.12., lib/resolve/gemeinsamer-markt.ts): Wechselliste der laufenden Saison. */
+  gemeinsamerMarkt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSLAND_LEIHE (28.12., lib/resolve/ausland-leihe.ts): Wechselliste der laufenden Saison. */
+  auslandLeihe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** MINIDM_FALLEN (28.12., lib/resolve/minidm-fallen.ts): Wechselliste der laufenden Saison. */
+  minidmFallen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** FORDERUNGS_GRENZE (28.12., lib/resolve/forderungs-grenze.ts): Wechselliste der laufenden Saison. */
+  forderungsGrenze?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_FENSTER_PLAN (27.12., lib/resolve/ki-fenster-plan.ts): Wechselliste der laufenden Saison. */
+  kiFensterPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** WETTESSEN_GERICHTE (27.12., lib/resolve/wettessen-gerichte.ts): Wechselliste der laufenden Saison. */
+  wettessenGerichte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** AUSWEICHEN (28.12., lib/resolve/ausweichen.ts): Wechselliste der laufenden Saison. */
+  ausweichen?: { seasonId: string; disziplinen: string[]; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): Wechselliste der laufenden Saison. */
+  dirtySport?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): Wechselliste der laufenden Saison. */
+  ispyRuhe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** REGEL ISPY_GEMEINSAM (lib/resolve/ispy-gemeinsam.ts): je I-Spy-Raetsel nur einmal, beide Teams duerfen ran. */
+  ispyGemeinsam?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_BEOBACHTER (27.12., lib/resolve/ki-beobachter.ts): KI-Klubs lassen nach einer Absage nicht locker; nur neue Spiele. */
+  kiBeobachter?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_BEOBACHTER: Absagen an KI-Klubs und was sie daraus gemacht haben (`lib/market/ki-nachfassen.ts`). */
+  kiNachfassen?: KiNachfass[];
+  /** VERTRAGSLOS_WEITERVERKAUF (27.12., lib/resolve/vertragslos-weiterverkauf.ts): Wechselliste der laufenden Saison. */
+  vertragslosWeiterverkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_TRAINING_LAGE (27.12., lib/resolve/ki-training-lage.ts): Wechselliste der laufenden Saison. */
+  kiTrainingLage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KLUB_ABMACHUNGEN (27.12., lib/resolve/klub-abmachungen.ts): Wechselliste der laufenden Saison. */
+  klubAbmachungen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KREDIT_GESPRAECH (27.12., lib/resolve/kredit-gespraech.ts): Wechselliste der laufenden Saison. */
+  kreditGespraech?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERMITTLER_BIETER (27.12., lib/resolve/vermittler-bieter.ts): Wechselliste der laufenden Saison. */
+  /** VERMITTLER_BIETER: wie oft der Vermittler in diesem Fenster je Spieler losgeschickt wurde („es spricht sich herum“). */
+  vermittlerFenster?: { schluessel: string; versuche: Record<string, number> };
+  vermittlerBieter?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** INTERESSE_STUFEN (27.12., lib/resolve/interesse-stufen.ts): Wechselliste der laufenden Saison. */
+  interesseStufen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** MANAGER_KARUSSELL (27.12., lib/resolve/manager-karussell.ts): Stempel, nur neue Spiele. */
+  managerKarussell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Alle Manager-Wechsel mit Stempel `managerKarussell`: Stationen der Manager und Quelle der Zeitungsmeldung. */
+  managerWechsel?: ManagerWechselEintrag[];
+  /** Leitzins der Saison samt Wirtschaftsfaktor (lib/finance/zinsen-stand.ts), geschrieben von der Spieltagsbuchung. */
+  leitzins?: { seasonId: string; satz: number; faktor: number } | null;
+  /** ZINSEN (27.12., lib/resolve/zinsen.ts): Strafzins auf ein Minus, Guthabenzins auf grosse Kassen; `ursprung: "neu"` = neues Spiel mit der Regel. */
+  zinsen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KLAUSEL_RUECKKAUF (27.12., lib/resolve/klausel-rueckkauf.ts): Wechselliste der laufenden Saison. */
+  klauselRueckkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LEIHE (KM6, lib/leihe/leihe.ts): Angebote zwischen Menschen, Verlauf, Laeufe der KI. */
+  leihBuch?: LeihBuch | null;
+  /** LEIHE (27.12., lib/resolve/leihe.ts): Wechselliste der laufenden Saison. */
+  leihe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_GESPRAECH (27.12., lib/resolve/klub-gespraech.ts): Wechselliste der laufenden Saison. */
+  klubGespraech?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_GESPRAECH (27.12., KM5, lib/klub/klub-gespraech.ts): Abmachungen, Gefallen, Anrufe und Gespräche zwischen Klubs. */
+  klubHandel?: KlubHandel | null;
+  /** Geld zwischen Klubs ohne Transfer-Eintrag (`lib/finance/klub-zahlungen.ts`): für Kontoauszug und Vorstands-Topf. */
+  klubZahlungen?: KlubZahlung[];
+  /** KLUB_GEDAECHTNIS (27.12., lib/resolve/klub-gedaechtnis.ts): Wechselliste der laufenden Saison. */
+  /** KLUB_GEDAECHTNIS (27.12., `lib/klub/klub-beziehung.ts`): bleibende Klub-zu-Klub-Werte, Schluessel "VON>ZU", nur Abweichungen vom Beziehungsblatt. */
+  klubBeziehung?: Record<string, number> | null;
+  /** Gedaechtnis je Manager (gmId), haengt an der Person, nicht am Klub. */
+  managerAkte?: Record<string, ManagerAkteRecord> | null;
+  klubGedaechtnisStand?: { seasonId: string; gebucht: string[]; kredite?: string[] } | null;
+  klubGedaechtnis?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_DUELL (27.12., lib/resolve/ki-duell.ts): Wechselliste der laufenden Saison. */
+  kiDuell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SOMMER_GELD (27.12., lib/resolve/sommer-geld.ts): Wechselliste der laufenden Saison. */
+  sommerGeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SOMMER_GELD: der Sommer-Topf je Menschen-Team, angelegt mit der Saisonabrechnung (`lib/finance/sommer-geld.ts`). */
+  sommerGeldToepfe?: Record<string, SommerGeldTopf> | null;
+  sommerUrteile?: Record<string, SommerUrteil> | null;
+  /** ANGEBOTS_TISCH (26.12., lib/resolve/angebots-tisch.ts): Wechselliste der laufenden Saison. */
+  angebotsTisch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ZU_HABEN (27.12., lib/resolve/zu-haben.ts): Wechselliste der laufenden Saison. */
+  zuHaben?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VORSTAND_ZIEL_POOL (27.12., lib/resolve/vorstand-ziel-pool.ts): Wechselliste der laufenden Saison. */
+  vorstandZielPool?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**
    * SPUR MENSCHEN (26.12., Pakete M1 bis M13): `menschenRegel` sagt, welche Teile dieses Spiel hat (`teile`, nur neue Spiele;
    * `aus` = per Schalter abgeschaltet), Abfrage nur `menschenTeilAktiv` (lib/resolve/menschen-regel.ts). Alle Felder darunter
    * sind optional und werden erst vom jeweiligen Paket geschrieben; sie ueberleben den Saisonwechsel (das Paket raeumt selbst auf).
    */
-  menschenRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; teile?: string[]; aus?: string[] } | null;
+  menschenRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu"; teile?: string[]; aus?: string[]; nachruesten?: boolean; nachgeruestet?: Array<{ seasonId: string; teile: string[] }> } | null;
   /** M1: schon abgearbeitete Spieltage der laufenden Saison ("seasonId:matchdayId"). */
   menschenGebucht?: string[];
   /** M4: Spiele gegen Rivalen und ihr Nachhall in der Moral. */
   derbyBuch?: DerbyEintrag[];
+  /** Lebendige Derbys: Zuendstoff und Wanderpokale (Teil `derby-lebendig`). */
+  derbyLage?: DerbyLage;
+  /** Streit im eigenen Team aus der Arena (lib/morale/frust.ts, Menschen-Teil "frust"): nur die laufende Saison. */
+  frustBuch?: FrustEintrag[];
   /** M5: Abschied eines Freundes, je Verkauf und Zurueckgebliebenem genau ein Eintrag. */
   freundAbschiede?: FreundAbschied[];
   /** M6: offene Kabinen-Wuensche ("Hol meinen Freund"). */
   kabinenWuensche?: KabinenWunsch[];
   /** M7: Ansprachen an Spieler (hoechstens eine je Spieltag und Klub). */
   ansprachen?: AnspracheEintrag[];
+  /** Ansagen vor dem Spieltag, nur die laufende Saison (lib/ansage/ansage.ts). */
+  ansagen?: AnsageEintrag[];
   /** M9: angesetzte Formwochen. */
   formwochen?: FormwocheEintrag[];
   /** M9b: Wechselwuensche nach tiefer Moral (lib/season/menschen/moral-verhalten.ts). */
   wechselWuensche?: WechselwunschEintrag[];
+  /** PRESSE P1 (Menschen-Teil "presse", lib/morale/presse-kern.ts): Geschichten der laufenden Saison. */
+  presse?: import("@/lib/morale/presse-kern").PresseGeschichte[];
   /** M11: wer uebers Aufhoeren nachdenkt und was der Klub darauf antwortet. Verraet keine verdeckten Werte. */
   karriereVorzeichen?: KarriereVorzeichen[];
   /** M12: Bewaehrungen beim Vorstand. */
@@ -5801,9 +6399,25 @@ export type SeasonState = {
    * Spieltag-Wochen stehen nicht hier, sie ergeben sich aus den gewerteten Spieltagen. Eintrag einer anderen Saison zählt nicht.
    * `fertig`: die Teams, deren Menschen für die laufende Halt-Woche „Fertig“ gemeldet haben (`lib/season/kalender-halt.ts`).
    */
-  kalender?: { seasonId: string; erledigtBis: number; fertig?: { wocheNr: number; teamIds: string[] } } | null;
+  kalender?: { seasonId: string; erledigtBis: number; fertig?: { wocheNr: number; teamIds: string[] }; marktRunde?: { wocheNr: number; runde: number } | null } | null;
+  /** MARKTRUNDEN (27.12., K4, `lib/ai/ki-markt-runde.ts`): welche Schritte dieser Saison gelaufen sind und was dabei gewechselt hat. */
+  kiMarktRunden?: {
+    seasonId: string;
+    erledigt: string[];
+    wechsel: Record<string, Array<{ playerId: string; vonTeamId: string; zuTeamId: string; betrag: number }>>;
+    /** Je Schritt die Angebote mit einem Menschen, die in diesem Schritt geplatzt sind (Angebots-Kennungen). */
+    geplatzt?: Record<string, string[]>;
+  } | null;
+  /** WINTERPAUSE (27.12., P5, `lib/foundation/saison-woche/winterpause-brett.ts`): Bahnen je Team; nur Spiele mit Saisonkalender. */
+  winterpause?: { seasonId: string; teams: Record<string, WinterpauseZeile[]>; /** Kleine Anfragen, die der Mensch zurückgeholt hat (Angebots-Kennungen je Team). */ geholt?: Record<string, string[]> } | null;
+  /** Winterwoche zu, Durchgang der Klubs noch nicht gebucht (`lib/season/winter-durchgang.ts`). */
+  winterDurchgangOffen?: { seasonId: string; woche: 1 | 2 | 3 } | null;
   /** ASSISTENT FUER DIE ROUTINE (26.12., P12, `lib/assistent/`): Vorgaben und Wochenbericht je Team; nur Spiele mit Saisonkalender. */
   assistent?: Record<string, AssistentTeamStand> | null;
+  /** ASSISTENTIN „Erzähl mir“ (27.12.): je Team, bis wohin sie beim letzten „Seit dem letzten Mal“ erzählt hat. Nur Erinnerung. */
+  assistentRueckblick?: Record<string, import("@/lib/assistent/rueckblick/typen").RueckblickGemerkt> | null;
+  /** DREI KARTEN (P7/P8, `lib/foundation/drei-karten.ts`): je Team, was schon Karte war, damit nichts dauernd wiederkommt. */
+  kartenMerker?: Record<string, KartenMerker> | null;
   /** GELD_PLAN_KOSTEN (26.12., lib/resolve/geld-plan-kosten.ts): Wechselliste der laufenden Saison. */
   geldPlanKosten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** MARKETING_AKTIONEN (26.12., lib/resolve/marketing-aktionen.ts): Wechselliste der laufenden Saison. */
@@ -5832,6 +6446,11 @@ export type SeasonState = {
   sponsorVertragsform?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** ARENA_SPREIZUNG (24.12., lib/resolve/arena-spreizung.ts): Wechselliste der laufenden Saison; `ursprung` nur bei neuen Spielen. */
   arenaSpreizung?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LEISTUNGS_GEHALT (28.12., lib/resolve/leistungs-gehalt.ts): Wechselliste der laufenden Saison. */
+  alterLaufzeitRegel?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  leistungsGehaltRegel?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** Persoenliche Lage der Spieler aus der abgelaufenen Saison (lib/contracts/leistungs-gehalt.ts); wird je Saison ersetzt. */
+  leistungsGehalt?: { saison: string; ausgleich: number; je: Record<string, [string, number, number, number, number, 0 | 1]> } | null;
   /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */
@@ -5896,8 +6515,16 @@ export type SeasonState = {
   moralLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_VERKAUF_LEISTUNG (23.12., lib/resolve/ki-verkauf-leistung.ts): Wechselliste der laufenden Saison. */
   kiVerkaufLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_PLAN (27.12., lib/resolve/klub-plan.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */
+  klubPlanRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KLUB_PLAN (lib/ai/klub-plan.ts): ein Plan je KI-Klub. Geheim, geht nie an den Browser. */
+  klubPlan?: Record<string, KlubPlan> | null;
   /** KI_GELD_NUTZEN (22.12., lib/resolve/ki-geld-nutzen.ts): Wechselliste der laufenden Saison. */
   kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI_DRAFT_ALTER (28.12.): Alter im Startdraft, nur neue Spiele. Siehe `lib/resolve/ki-draft-alter.ts`. */
+  kiDraftAlter?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Paket K6 (27.12., `lib/resolve/ki-draft-plan.ts`): KI füllt im Startdraft gezielt hintere Disziplinen. */
+  kiDraftPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** START_ZIELE (22.12., lib/resolve/start-ziele.ts): Wechselliste der laufenden Saison. */
   startZiele?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**
@@ -6005,6 +6632,8 @@ export type SeasonState = {
   verletzungsQuote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** TRAININGS_HAERTE (22.12., lib/resolve/trainings-haerte.ts): Wechselliste der laufenden Saison. */
   /** Regel `wachstumsFormel` (22.12.): Quellen des Zuwachses im Kader (`lib/resolve/wachstums-formel.ts`). */
+  /** WORT_ZAEHLT (28.12., lib/resolve/wort-zaehlt.ts): Wechselliste der laufenden Saison. */
+  wortZaehlt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   wachstumsFormel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   trainingsHaerte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** WACHSTUMS_BREMSE (22.12., lib/resolve/wachstums-bremse.ts): Wechselliste der laufenden Saison. */
@@ -6063,6 +6692,8 @@ export type SeasonState = {
   verlaengerungPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** Verlaengerungen, die ein Klub wollte und nicht zustande brachte (`spieltag` null = beim Saisonwechsel). */
   gescheiterteVerlaengerungen?: Array<{ seasonId: string; teamId: string; playerId: string; spieltag: number | null; grund: string }>;
+  /** AM TISCH MIT DEM SPIELER (Teil `spieler-tisch`): laufende Gespraeche dieser Saison je `teamId|playerId` (`lib/contracts/spieler-tisch.ts`). */
+  spielerTisch?: Record<string, import("@/lib/contracts/spieler-tisch-kern").SpielerTischStand> | null;
   /** GELD_GEBIET (21.12., lib/resolve/geld-gebiet.ts): Wechselliste der laufenden Saison. */
   geldGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SCOUT_DUELL (21.12., lib/resolve/scout-duell.ts): Wechselliste der laufenden Saison. */
@@ -6335,7 +6966,9 @@ export type SeasonState = {
      */
     vermittler?: {
       /** Wen der Vermittler zuletzt gefragt hat und woran es lag (lib/ai/kaeufer-gebot.ts). */
-      umfrage?: { gefragt: number; ohneBedarf: number; ohneGeld: number } | null;
+      umfrage?: { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer?: number; kaderVoll?: number } | null;
+      /** VERMITTLER_BIETER (27.12.): darunter verkauft er nicht; die Klubs überbieten sich. Fehlt bei Aufträgen ohne die Regel (alter Weg). */
+      mindestPreis?: number | null;
       mwFix: number;
       faktorMin: number;
       faktorMax: number;
@@ -6472,6 +7105,8 @@ export type SeasonState = {
    */
   /** LORE_BEZIEHUNGEN (23.12., lib/resolve/lore-beziehungen-regel.ts): einmalige Marke, dass die Startbeziehungen aus der Lore gebucht sind. */
   loreBeziehungen?: { seasonId: string | null; nachgetragen: boolean; quellen: string[] } | null;
+  /** AUSWÄRTSREISEN (28.12., lib/reisen/, Teil `reisen`): eigene Wahlen, gebuchte Fahrten und Rückzahlungen aus dem Reisetopf. */
+  reisen?: ReisenStand | null;
   spielerBeziehungen?: { version: 1; von: Record<string, Record<string, { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number }>>; gebucht?: string[] } | null;
   /** SCHIRI_REGEL (15.12., lib/resolve/schiri-regel.ts): Wechselliste der laufenden Saison. */
   schiriRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
@@ -6678,6 +7313,8 @@ export type SeasonState = {
   medaillenRegel?: MedaillenRegelStempel | null;
   /** KAPITAEN-REGEL DER ARENA (28.11., lib/resolve/kapitaen-regel.ts): "an" = der Captain wirkt in arena-gebuchten Disziplinen. Gesetzt beim Anlegen und beim Saisonwechsel. */
   kapitaenRegel?: { seasonId: string; regel: "an" | "aus"; verletzung?: "halb" } | null;
+  /** Nachgemessene Kapitäns-Faktoren je Spieltag (28.12., lib/resolve/kapitaen-faktoren.ts). */
+  kapitaenFaktoren?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "fein" }> } | null;
   /**
    * FEIER-REGEL DER SAISON (29.11., lib/feier/feier-regel.ts): "an" = am Saisonende entstehen die Erinnerungsfotos und die Feier oeffnet
    * sich einmal je Manager von selbst. Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel.
@@ -6688,6 +7325,13 @@ export type SeasonState = {
    * deren Feier sich fuer diesen Manager schon geoeffnet hat. Geschrieben ueber `/api/season/feier-gesehen`.
    */
   feierGesehen?: Record<string, string[]>;
+  /** KI-KAUFRUNDEN vom Saisonwechsel (27.12., Spiele mit Kalender): Saison-Kennung, fuer die sie in der Preseason gelaufen sind. */
+  kiNachholRunden?: string;
+  /**
+   * DIE WAND (27.12., Postseason Woche 2): je Team der Moment, den der Manager am großen Abend als schönsten gewählt hat. Nur
+   * Erinnerung, ohne Wirkung. Geschrieben über `/api/saisonende/wand`.
+   */
+  saisonWand?: { seasonId: string; proTeam: Record<string, { playerId: string; disciplineId: string; matchdayId: string }> };
   /**
    * TUTORIAL-STAND je Besitzer (`ownerId`), nicht je Spielstand und nicht je Team (13.12., lib/tutorial/tutorial-stand.ts): Erste-Saison-Tour,
    * gesehene Seiten-Touren, „nie wieder zeigen“. Keine Spielregel, keine Wertung. Geschrieben ueber `/api/team-settings/tutorial`.
@@ -6824,6 +7468,8 @@ export type SeasonState = {
   formCardPlans?: FormCardPlanRecord[];
   teamPowers?: TeamPowerRecord[];
   lineupDrafts?: LineupDraft[];
+  /** „Soll pausieren“ je Team und Spieltag (`lib/assistent/pausen-marke.ts`). */
+  pausenMarken?: PausenMarke[];
   /**
    * STAFFEL O7 "EINGESPIELTE PAARE" (11.10., s. `StaffelWechselPaarRecord`): wie `momente?` an
    * `DisciplineResultRecord` additiv und optional -- jeder Spielstand von vor dieser Aenderung hat
@@ -7154,7 +7800,7 @@ export type GameState = {
     seasonId: string;
     teamIds: string[];
     /** Ligaränge der verwalteten Teams, vom Server auf exakten Kassen gerechnet (fremde Werte gehen nie mit). */
-    raenge?: Record<string, { gehaltsquote: number | null; cashPuffer: number | null; kasse: number }>;
+    raenge?: Record<string, { gehaltsquote: number | null; cashPuffer: number | null; kasse: number; /** Geld aus den Vorstandszielen am Saisonende. */ zielCashPrognose?: number }>;
   };
   gamePhase?: GamePhase;
   seasonTransition?: SeasonTransitionState;
@@ -7329,6 +7975,22 @@ export type AssistentVorgaben = {
   vertragSaisons: number;
   /** Ueberlastete Spieler trainieren leicht, sonst gilt der Plan des Menschen. */
   muedeLeicht: boolean;
+  /** Anfragen unter so viel Prozent des Marktwerts sagt die Assistentin ab; 0 = aus. */
+  anfragenAbProzent: number;
+};
+
+/** „Soll pausieren“ (`lib/assistent/pausen-marke.ts`): gilt nur an diesem Spieltag. */
+export type PausenMarke = {
+  teamId: string;
+  seasonId: string;
+  matchdayId: string;
+  playerId: string;
+  grund: string;
+  /** Für „Doch nicht“: der Hinweis, der die Marke gesetzt hat, und die Plätze, die dabei frei wurden. */
+  hinweis?: string;
+  raus?: LineupDraftEntry[];
+  /** Wer laut Vorschlag am besten einspringt. */
+  einspringer?: string;
 };
 
 export type AssistentOffen = {
@@ -7347,6 +8009,14 @@ export type AssistentWoche = {
   offen: AssistentOffen[];
 };
 
+export type KartenMerker = {
+  seasonId: string;
+  woche: number;
+  vergeben: Partial<Record<"markt" | "mannschaft" | "verein", string>>;
+  /** Kartenschlüssel → Stand, mit dem er zuletzt Karte war. */
+  gezeigt?: Record<string, string>;
+};
+
 export type AssistentTeamStand = {
   vorgaben: AssistentVorgaben;
   /**
@@ -7355,4 +8025,13 @@ export type AssistentTeamStand = {
    */
   schonung?: { seasonId: string; spieler: Record<string, { vorher: "leicht" | "mittel" | "hart" | null; uebersteuert?: boolean }> } | null;
   woche?: AssistentWoche | null;
+  /** Hinweise, die in der Kalenderwoche `wocheNr` beantwortet sind („So machen“ bzw. „Lass mal“). */
+  ruht?: { seasonId: string; wocheNr: number; schluessel: string[] } | null;
+};
+
+/** Auswärtsreisen, kompakt: s Saison, m Spieltag, t Klub, g Gegner, km Entfernung, c Cent, st Stufe, l Liga. */
+export type ReisenStand = {
+  wahl?: Record<string, { immer?: "guenstig" | "normal" | "komfort"; spieltag?: Record<string, "guenstig" | "normal" | "komfort"> }>;
+  fahrten?: Array<{ s: string; m: string; t: string; g: string; km: number; c: number; st: "guenstig" | "normal" | "komfort"; l: string }>;
+  topf?: Array<{ s: string; m: string; t: string; c: number; spieltage: string[] }>;
 };

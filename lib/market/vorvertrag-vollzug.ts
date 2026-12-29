@@ -2,6 +2,8 @@
  * VORVERTRAG, VOLLZUG (22.12., Doku `docs/regeln/vorvertrag.md`): im Saisonende-Tick der Vertragsalterung wechselt wer zugesagt hat direkt zum Ziel. Keine
  * Abloese, kein Geld an den alten Klub, Handgeld beim neuen Klub. Rein (Spielstand rein, Bausteine raus), damit der Tick in einem Schritt bleibt.
  */
+import { heimkehrMarke } from "@/lib/wechsel/herz";
+import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import type { ContractEventRecord, GameState, RosterEntry, TransferHistoryEntry, VorvertragRecord } from "@/lib/data/olyDataTypes";
 import { endSaisonFuerNeuenVertrag, planBeschriftungsBasis } from "@/lib/contracts/vertragslaufzeit";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
@@ -54,7 +56,7 @@ export function vorvertragVollzug(gameState: GameState, entry: RosterEntry, even
       marketValue: player ? marktwertFuer(gameState, player) : null,
       remainingContractLength: 0,
     } as TransferHistoryEntry,
-  ];
+  ].map((eintrag) => mitAbgangsGrund(gameState, eintrag));
 
   let eintrag: RosterEntry | null = null;
   if (zielTeam) {
@@ -89,6 +91,7 @@ export function vorvertragVollzug(gameState: GameState, entry: RosterEntry, even
       transferType: "buy",
       fromTeamId: null,
       toTeamId: record.zielTeamId,
+      ...heimkehrMarke(gameState, entry.playerId, record.zielTeamId),
       fee: 0,
       salary: record.gehalt,
       ...(record.handgeld ? { handgeld: record.handgeld.betrag } : {}),
@@ -140,6 +143,10 @@ export function vorvertraegeAbschliessen(gameState: GameState, vollzogen: readon
     seasonState: {
       ...gameState.seasonState,
       vorvertraege: (gameState.seasonState.vorvertraege ?? []).map((v) => (ids.has(v.id) ? { ...v, status: "vollzogen" as const } : v)),
+      // Wer gegangen ist, hat beim alten Klub keinen Wechselwunsch mehr (W12).
+      ...(gameState.seasonState.wechselWuensche
+        ? { wechselWuensche: gameState.seasonState.wechselWuensche.filter((w) => !vollzogen.some((v) => v.record.playerId === w.playerId && v.record.vonTeamId === w.teamId)) }
+        : {}),
     },
   };
 }

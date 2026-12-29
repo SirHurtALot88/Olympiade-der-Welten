@@ -65,7 +65,9 @@ export function spracheVonCode(code: string): string | null {
   const m = /^[A-Z0-9]+-([A-Z]+)\d/i.exec(code.trim());
   if (!m) return null;
   const k = m[1].toUpperCase();
-  return SPRACHE.find(([re]) => re.test(k))?.[1] ?? null;
+  // Sonderauflagen tragen Zusätze hinter der Sprache (DEA21, DESE1, DEPP2); „SE1“ ist keine Sprache.
+  const kennung = k.length === 1 ? k : /^(DE|EN|FR|IT|SP|PT)/.test(k) ? k.slice(0, 2) : k;
+  return SPRACHE.find(([re]) => re.test(kennung))?.[1] ?? null;
 }
 
 /**

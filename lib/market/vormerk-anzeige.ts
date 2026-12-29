@@ -9,11 +9,12 @@
  * Regeln: Je Team getrennt (nur das uebergebene Team). Ohne Stempel `transferImmer` bzw. mit `OLY_TRANSFER_IMMER=alt` gibt es keine Reservierung
  * und die Anzeige bleibt leer, soweit nichts vorgemerkt ist. Fremde Teams zeigt niemand (Nebel): die Aufrufer fragen nur das eigene Team.
  */
-import { vorabOffen } from "@/lib/finance/transfer-geld-vorab";
+import { vorabGebuehr, vorabOffen } from "@/lib/finance/transfer-geld-vorab";
 import { zusageWartet } from "@/lib/market/abschluss-bestaetigung";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
-import { marktAbgabeFuer } from "@/lib/market/abgabe-aufloesung";
+import { vermittlerGebuehrVon } from "@/lib/market/vermittler-gebuehr";
+import { marktAbgabeMitVerzicht } from "@/lib/market/aufloesung-verzicht";
 import { buildExpectedSellValueForRosterEntry } from "@/lib/market/transfermarkt-expected-sell-value";
 import { vermittlerAngebotStand } from "@/lib/market/vermittler-stand";
 import { transferImmerAktiv, VORMERK_FENSTER_ZU, mitteFensterVoraus, type VormerkFenster } from "@/lib/market/vormerk-regel";
@@ -143,12 +144,13 @@ export function vormerkAnzeigeFuer(gameState: GameState, teamId: string): Vormer
     const eintrag: RosterEntry | undefined = gameState.rosters.find((r) => r.id === v.activePlayerId);
     const spieler = nameVon(v.playerId);
     let erloes: number | null = null;
-    const aufloesung = !v.vermittler && eintrag ? marktAbgabeFuer(gameState, eintrag) : null;
+    const aufloesung = !v.vermittler && eintrag ? marktAbgabeMitVerzicht(gameState, eintrag) : null;
     const stand = v.vermittler ? vermittlerAngebotStand(gameState, teamId, v.playerId) : null;
     const lage: VormerkVerkauf["lage"] = !v.vermittler ? null : !stand ? "sucht" : stand.status === "offen" ? "angebot" : "zugesagt";
     if (lage === "zugesagt") {
       // TRANSFER_GELD_SOFORT: was schon in der Kasse ist, wird nicht noch einmal erwartet.
-      erloes = stand!.betrag - vorabOffen(gameState, stand!.ausland ? "ausland" : "angebot", stand!.angebotId);
+      const art = stand!.ausland ? "ausland" : "angebot";
+      erloes = stand!.betrag - vermittlerGebuehrVon(gameState, { betrag: stand!.betrag, vermittler: true }) - (vorabOffen(gameState, art, stand!.angebotId) - vorabGebuehr(gameState, art, stand!.angebotId));
     } else if (aufloesung) {
       erloes = -aufloesung.abfindung;
     } else if (!v.vermittler && eintrag && spieler) {

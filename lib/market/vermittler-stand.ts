@@ -2,6 +2,7 @@
  * Was zu einem Vermittler-Auftrag laeuft (22.12.): noch gesucht, ein Angebot im Postfach oder eine Zusage.
  * Client-sicher (nur Lesen aus dem Spielstand): die Marken in Kader-Listen fragen hier, nicht beim Vorgang selbst.
  */
+import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
@@ -17,7 +18,9 @@ export type VermittlerStand = { angebotId: string; ausland: boolean; status: "of
  */
 export function vermittlerWechselTermin(gameState: GameState, ausland: boolean): string | null {
   const sofort = ausland ? isTransferSellPhaseOpen(gameState) : istMittelFensterOffen(gameState) || istWechselFensterOffen(gameState);
-  return sofort ? null : VORMERK_FENSTER_ZU[naechstesVerkaufsFenster(gameState)];
+  if (sofort) return null;
+  // Marktwoche: Verkäufe unter unseren Klubs laufen am Ende der Runde, nicht erst zur Saisonmitte.
+  return !ausland && marktRundeVon(gameState) != null ? "am Ende dieser Runde" : VORMERK_FENSTER_ZU[naechstesVerkaufsFenster(gameState)];
 }
 
 /** `null`: noch kein Angebot, er sucht. */

@@ -27,10 +27,46 @@ Konzept: `docs/design/arenabote-dynamisch-23-12.md`. Code: `lib/zeitung/`, `app/
 Gilt nur in Spielen mit Saisonkalender (`kalenderFuer(gameState)`). Alte Spielstände drucken wie bisher.
 
 - **Nur was außergewöhnlich oder folgenreich ist.** Keine Auffüllung auf zwölf Meldungen; leere Spalten entfallen (`Ausgabe.knapp`). Kleinkram (`BEIWERK` in `ausgabe.ts`, `Kandidat.beiwerk`) fliegt raus.
-- **Ereignis-Bausteine** (`lib/zeitung/bausteine-ereignisse.ts`): K01 Sensation, K02 Absturz, K03 Fortsetzung einer früheren Meldung derselben Saison, K04 öffentliche Antwort auf einen Brief, K05 Revanche, K06 gegen den alten Klub, K07 Freunde auf zwei Seiten, K08 Serie eines Spielers.
+- **Ereignis-Bausteine** (`lib/zeitung/bausteine-ereignisse.ts`): K01 Sensation, K02 Absturz, K03 Fortsetzung einer früheren Meldung derselben Saison, K04 öffentliche Antwort auf einen Brief, K05 Revanche, K06 gegen den alten Klub (mit Teil `wiedersehen` geht der größte Streit vor, sonst die Geste im Guten; `docs/regeln/menschen.md`), K07 Freunde auf zwei Seiten, K08 Serie eines Spielers, K10 Managerwechsel mitten in der Saison (`docs/regeln/manager-karussell.md`).
 - **Sensation und Absturz** rechnet nur `lib/season/sensation.ts` (Platz gegen Rang nach Werten). Wer Heldentaten belohnt, fragt dieselbe Funktion.
 - **Nebel:** nie den Rang nach Werten als Zahl drucken, nur die grobe Stufe (`papierStufe`).
 - **Briefe:** Gedruckt werden nur Antworten, die der Brief selbst öffentlich nennt (L19 und T22 „sticheln“, T22 „protest“, T10 „stuetzen“). Verspricht ein Brief „morgen in allen Blättern“, muss jede solche Antwort vorkommen, und ohne Kalender darf der Satz nicht erscheinen.
 - **Freunde** nur aus der öffentlichen Vorgeschichte; Interesse an einem Spieler nur von KI-Klubs.
 - **Nichts doppelt** (`lib/zeitung/doppelt.ts`): kein Witz und keine Satzwendung zweimal in einer Ausgabe; dafür braucht ein Baustein, der zweimal vorkommen kann, mehrere Fassungen. Jede Korrektur nur einmal in der Saison.
 - **„Wer ist das?“** (`loreKurzFuer`) steht nur im Aufmacher über einen Spieler.
+
+## Das Warum (28.12., Konzept „Lebendige Welt“)
+
+Chris, wörtlich (28.12.): „Die Karten haben gestochen. Das ist doch Kacke. […] als Spieler muss man wissen, dass die Formkarte dahinter steckt, aber im Text soll nicht Formkarte stehen.“
+
+- **Formkarten heißen in der Zeitung „Vorbereitung“:** Plus = besonders gut vorbereitet und in Topform, Minus = schlecht vorbereitet, neben der Spur. Nie „Karte“ als Spielkarte, kein Kartenspiel-Wortwitz; rote und gelbe Karten vom Schiri dürfen so heißen. Wächter `tests/zeitung-warum.test.ts`.
+- **Gründe nie erfinden:** nur aus `disciplineResults[].teile` (`lib/zeitung/warum.ts`); Form und Vorbereitung sind getrennte Posten. Ohne gespeicherte Anteile keine Meldung. Teamplay nur bei Climbing und TDM, Taktik gar nicht.
+- **Privat:** Moral steckt mit Rolle und Rest in „Kleinigkeiten“, Stärken nie als Zahl, Balken in 5-Prozent-Schritten.
+- **W01 „Warum eigentlich?“** (`bausteine-warum.ts`): das deutlichste Duell des Spieltags (Abstand ab 5 auf der Skala 0 bis 10, Außenseitersieg ab 2), steht mindestens in der Mitte. Gilt auch in laufenden Spielen für neue Ausgaben; eingefrorene bleiben.
+- Sätze: `lib/zeitung/warum-saetze.ts`, kurze natürliche Sätze, je Ursache mehrere Fassungen.
+
+## Seite 2, der Ausblick (28.12.)
+
+Chris, wörtlich: „Worüber man auch schreiben könnte, sind ja sowas wie Prognosen. […] welche Teams sind wo wie stark, wer ist wo Favorit, wo denkt man, kriegt welches Team wie viele Punkte. […] wer hat denn noch positive Formkarten, wo könnte es noch eine Überraschung geben“. Er wählte: nach Spieltag 5, 10, 15, 17 und 19.
+
+- Code `lib/zeitung/ausblick.ts` (`AUSBLICK_TAGE`). Gerechnet wie die Spalte „Ende“ im Spielplan (`erwartungDuell`/`erwartungPod`) mit den öffentlichen Rängen der Ansage. Gedruckt werden nur erwartete Punkte und „Favorit/offen“, nie ein Rang nach Werten.
+- Reserven = offene Plus-Punkte wie im Saisonstand; in der Zeitung nie „Karte“, nur Pulver, Reserve, Tank, Hinterhand.
+- **Nur nach vorn:** frisch nur für die jüngste Ausgabe, beim Spieltagswechsel in `seasonState.zeitungsAusblicke` eingefroren (auch zur Halbzeit). Nie für eine alte Ausgabe aus dem heutigen Kader bauen.
+- **Erwartete Punkte (28.12., gilt auch für den Spielplan):** der Favorit gewinnt nicht sicher. Siegchance aus dem Rang-Abstand (`siegChance`), dazu die bisherige Ausbeute (`ausbeuteJeTag`). „Favorit/offen“ (`erwartungDuell`) bleibt unverändert, daran hängt die Ansage der KI.
+
+## Abschiede (28.12.)
+
+Ein Karriereende steht erst in der Zeitung, wenn der Spieler es selbst öffentlich gesagt hat (Ausgabe dieses Spieltags), wortlos Gegangene erst am Saisonende (`docs/regeln/karriere-ende.md`, Abschiedssaison). Wortlaut „Karriereende“, nie „hört auf“ als Überschrift.
+
+## Er packt aus (28.12., Presse P1)
+
+Chris, wörtlich (28.12.): „ja ist erlaubt“ (Gerüchte über Kaufangebote und Enten eingeschlossen; diese kommen erst mit P2). Baustein K15 (`presseKandidaten`), Sätze `lib/zeitung/presse-saetze.ts`, Regeln in `menschen.md`.
+
+Chris, wörtlich (28.12.): „Bei siren packt aus ist die Frage was packt sie aus??? Das ist nichtssagend“. Deshalb:
+- Die Überschrift trägt den Vorwurf selbst, nie nur „X packt aus“. Der Text nennt den belegten Kern (`lib/morale/presse-fakt.ts`): Zusage mit Fenster und Ergebnis, beide Einsatzzahlen samt Namen, beim Geld woran gemessen wird und wie viele mehr verdienen. Dazu eine Folge, die zum Fall passt.
+- Ohne belegten Kern gibt es keine Geschichte. Brief und Zeitung lesen denselben gespeicherten Kern (`PresseBlatt.f`).
+- Kein Fürwort, keine Summen, keine Moral, kein Potenzial, keine Verletzung.
+
+- „sagt“ heißt wahr: der Grund (Einsätze, Gehalt, gebrochenes Wort) stimmt immer. Nie Moral, Potenzial, Summen, Verletzung oder Leiden.
+- Höchstens zwei Presse-Meldungen je Ausgabe (die heißesten). Hitze 1 kurze Notiz, 2 eigener Artikel, 3 Aufmacher.
+- Zwei Meldungen am selben Spieltag (auch in verschiedenen Ligen) bekommen nie dieselbe Überschrift oder denselben Schlusssatz (die Fassung zählt über den Rang beider Ligen).

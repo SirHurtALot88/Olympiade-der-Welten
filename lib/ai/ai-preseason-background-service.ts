@@ -14,9 +14,11 @@ import {
   teamsMitVerkaufInDieserRunde,
 } from "@/lib/ai/ki-mittelrunde";
 import { meldeSaisonstartSchritt } from "@/lib/ai/ki-saisonstart-fortschritt";
+import { fuehreNachholRunden } from "@/lib/season/nachhol-runden";
 import { freierSpeicherMb } from "@/lib/persistence/speicher-frei-geben";
 import { invalidateSaveSessionCache } from "@/lib/persistence/save-session-cache";
-import { gesammeltSpeichern, istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
+import { vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
+import { gebuendeltSpeichern, gesammeltSpeichern, istNurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { sichereKiZahlungsfaehigkeit } from "@/lib/finance/saison-kredit";
 import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
@@ -51,6 +53,7 @@ import { resolveAiBulkTeamWriteScope, type AiBulkTeamWriteScopeInput } from "@/l
 import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
 import { ermittleDelegierteTransferTeamIds } from "@/lib/ai/ki-delegierte-transfers";
 import { istEinzelschrittDraftAktiv, ligaDraftDieserSaison, ligaDraftLaeuft } from "@/lib/draft/liga-draft-modell";
+import { KI_WARTET_GRUND, kiWartetMitKaeufen } from "@/lib/season/preseason-markt";
 
 /**
  * DER KI-PRESEASON-LAUF (Setup-Draft in Saison 1, Kauffenster jeder Folgesaison) — als Dienst.
@@ -105,6 +108,11 @@ const laufRegister = ((globalThis as { __olyKiLaeufe?: { schluessel: Set<string>
   mittel: new Map<string, Promise<unknown>>(),
 });
 const inFlightRunKeys = laufRegister.schluessel;
+
+/** Läuft gerade irgendeine KI-Einkaufsrunde in diesem Server (Saisonstart oder Saisonmitte)? Entbehrliches Vorrechnen weicht ihr. */
+export function kiLaufImProzess(): boolean {
+  return inFlightRunKeys.size > 0;
+}
 
 function claimPreseasonRunKey(runKey: string) {
   if (inFlightRunKeys.has(runKey)) {
@@ -217,7 +225,8 @@ function aendereMittelRunde(persistence: PersistenceService, saveId: string, aen
   const latest = persistence.getSaveById(saveId);
   if (!latest) return;
   const next = aendern(latest.gameState);
-  if (next !== latest.gameState) persistence.saveSingleplayerState(saveId, next, { status: latest.status });
+  // Nur die Marke: was das Vorstandsvertrauen liest, aendert sich nicht. Ohne das rechnete jede Marke die Ziele aller Klubs neu (rund 0,2 s je Mal).
+  if (next !== latest.gameState) vertrauenErstAmEnde(() => persistence.saveSingleplayerState(saveId, next, { status: latest.status }));
 }
 
 async function executeAiPreseasonBackgroundWork(input: {
@@ -373,6 +382,8 @@ async function executeAiPreseasonBackgroundWork(input: {
 
     // Season-Market-Modus: Kader existieren bereits → alle Manager-Aktionen in einer Runde, dann Markt.
     meldeSaisonstartSchritt(1);
+    // Spiele mit Kalender: die KI-Kaufrunden, die sonst am Saisonwechsel liefen, zuerst (dieselbe Reihenfolge wie dort).
+    if (fenster !== "mitte") fuehreNachholRunden({ saveId, persistence });
     const managerPlan = (teamIds: string[], ligaPlan?: AiLeagueManagementPreview) =>
       applyAiManagerPlan({
         save: persistence.getSaveById(saveId) ?? latestBeforeManager,
@@ -931,6 +942,11 @@ export async function fuehreKiPreseasonLaufAus(input: {
       });
     }
 
+    // PRESEASON MIT KALENDER (P4): die KI kauft erst nach Woche 2, ebenfalls ohne Lauf-Datensatz (nur verschoben).
+    if (!fenster && kiWartetMitKaeufen(freshSave.gameState)) {
+      return antwort({ ok: true, skipped: true, reason: KI_WARTET_GRUND, run: null, saveVersion: currentSaveVersion(persistence, saveId) });
+    }
+
     const existingRun = freshSave.gameState.seasonState.aiPreseasonAutomationRuns?.[datensatzKey] ?? null;
     // OFFENE MITTELRUNDE: wir halten den Lauf-Schluessel, also arbeitet in diesem Prozess niemand daran. Ein Datensatz „running“ stammt dann
     // von einem abgebrochenen Lauf (Neustart) und sperrt nicht.
@@ -1109,6 +1125,7 @@ export function pruefeKiSaisonstartKaufLauf(
   if (!getTransferWindowStatus(gameState).isSeasonStartSetup) {
     return { ok: false, grund: "kein_saisonstart_fenster" };
   }
+  if (kiWartetMitKaeufen(gameState)) return { ok: false, grund: KI_WARTET_GRUND };
   const vorhanden = gameState.seasonState.aiPreseasonAutomationRuns?.[seasonId] ?? null;
   if (vorhanden?.status === "completed" || (vorhanden?.status === "running" && !isStaleRunningRun(vorhanden))) {
     return { ok: false, grund: `lauf_${vorhanden.status}` };
@@ -1197,13 +1214,17 @@ export function starteKiMittelFensterLaufImHintergrund(input: {
   if (!offeneRunde && (vorhanden?.status === "completed" || (vorhanden?.status === "running" && !isStaleRunningRun(vorhanden)))) {
     return { gestartet: false, grund: `lauf_${vorhanden.status}`, promise: null };
   }
-  const promise = fuehreKiPreseasonLaufAus({
-    saveId: input.saveId,
-    seasonId,
-    scope: { room: null, participant: null, activeOwnerId: null },
-    persistence,
-    fenster: "mitte",
-  })
+  const lauf = () =>
+    fuehreKiPreseasonLaufAus({
+      saveId: input.saveId,
+      seasonId,
+      scope: { room: null, participant: null, activeOwnerId: null },
+      persistence,
+      fenster: "mitte",
+    });
+  // Die Runde schreibt nur an ihren Atempausen statt nach jeder Buchung (`gesammelt-speichern.ts`); Rueckweg `OLY_MITTELRUNDE_BUENDELN=aus`.
+  const gebuendelt = process.env.OLY_MITTELRUNDE_BUENDELN?.trim().toLowerCase() !== "aus";
+  const promise = (gebuendelt ? gebuendeltSpeichern(input.saveId, lauf) : lauf())
     .then((ergebnis) => {
       console.info(
         `${input.logPrefix} KI-Mittelfenster-Lauf ${input.saveId}/${seasonId}: ${ergebnis.body.skipped ? `uebersprungen (${ergebnis.body.reason})` : ergebnis.body.run?.status} · Kaeufe ${ergebnis.body.run?.transferBuysApplied ?? 0} · Verkaeufe ${ergebnis.body.run?.transferSellsApplied ?? 0}`,

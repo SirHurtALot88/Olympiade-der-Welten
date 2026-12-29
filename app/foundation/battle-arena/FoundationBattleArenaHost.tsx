@@ -4,6 +4,7 @@ import { loescheArenaTakt, setArenaTakt } from "@/lib/foundation/arena-takt-stor
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { ArenaSpieltagAnsicht } from "@/lib/foundation/battle-arena/arena-spieltag-ansicht";
+import { arenaBildSteht } from "@/lib/foundation/arena-bild-vorrang";
 import { useArenaVerletzungsstand } from "@/app/foundation/battle-arena/use-arena-verletzungsstand";
 import ArenaRegieleiste, { type ArenaRegie } from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import { ArenaLadebild, ArenaVorstellungAusSpielstand, type VorraumAusblick } from "@/app/foundation/battle-arena/ArenaVorraum";
@@ -205,11 +206,14 @@ function aufstellungNochOffen(pod: {
 
 export default function FoundationBattleArenaHost({
   gameState,
+  anzeigeStand = gameState,
   activeManagerTeamId,
   saveId,
   spieltag = null,
 }: {
   gameState: GameState;
+  /** Nur fuer die Anzeige (Vorraum, HUD): Tabelle ohne das noch nicht gesehene Ergebnis. Gerechnet wird immer mit `gameState`. */
+  anzeigeStand?: GameState;
   activeManagerTeamId?: string | null;
   saveId?: string | null;
   /**
@@ -224,6 +228,8 @@ export default function FoundationBattleArenaHost({
     disziplinName?: string | null;
     /** Gebuchte Vierergruppe (Reihenfolge der Buchung), nur beim Pod -- Quelle fuer Kopf und Vorstellung. */
     podTeamIds?: string[] | null;
+    /** Keines der Teams gehört dem Betrachter (Aufstiegsspiele als Zuschauer): kein „Dein Team“, beide Seiten als Spanne. */
+    zuschauer?: boolean;
     /** Regieleiste (Ort, drei Schritte, Mitspieler, "Du steuerst"). */
     regie?: ArenaRegie | null;
     disziplinNr?: number;
@@ -233,6 +239,8 @@ export default function FoundationBattleArenaHost({
     onEnde?: ((info: { disziplin: string; sieger: 0 | 1 | null; quickSim?: boolean }) => void) | null;
     /** Der Quick-Sim beginnt: die Arena-Seite rechnet die Buchung schon jetzt vor. */
     onQuickSimStart?: (() => void) | null;
+    /** Das Spiel dieser Disziplin laeuft jetzt auf dem Schirm (Vorstellung weg): ein Gast wird bis zum Ende nicht herausgezogen. */
+    onSchaut?: ((disziplinId: string) => void) | null;
     /** ARENA-HUD „Spielerlebnis“ (28.11.): Spieltag, Tabelle und gebuchte PP fuer das HUD ueber dem Motor. */
     hud?: ArenaHudKontext | null;
     /**
@@ -1033,7 +1041,10 @@ export default function FoundationBattleArenaHost({
   const vorstellungsSchluessel = spieltagDisziplinId != null ? `${matchdayId ?? ""}::${spieltagDisziplinId}` : null;
   const [vorstellungFuerDisziplin, setVorstellungFuerDisziplin] = useState<string | null>(null);
   const vorstellungErledigt = vorstellungFuerDisziplin != null && vorstellungFuerDisziplin === vorstellungsSchluessel;
-  const setVorstellungErledigt = (_erledigt: boolean) => setVorstellungFuerDisziplin(vorstellungsSchluessel);
+  const setVorstellungErledigt = (_erledigt: boolean) => {
+    setVorstellungFuerDisziplin(vorstellungsSchluessel);
+    if (spieltagDisziplinId) spieltag?.onSchaut?.(spieltagDisziplinId);
+  };
   // Fuer den Mount-Effekt (s. `entscheideMotorNeuaufbau`): was steht gerade auf der Buehne? Refs statt
   // Abhaengigkeiten, damit ein Spielende allein keinen Effektlauf ausloest. Nachgezogen in Effekten,
   // die VOR dem Mount-Effekt stehen (Effekte laufen in Deklarationsreihenfolge).
@@ -1423,6 +1434,10 @@ export default function FoundationBattleArenaHost({
   }, [istSpieltag]);
 
   // Bis der Motor steht, sagt der goldene Knopf im Kopf, dass geladen wird („Arena starten“ führte hierher zurück, 24.12.).
+  // Arena steht: jetzt dürfen die zurückgestellten Listen nachladen (`arena-bild-vorrang.ts`).
+  useEffect(() => {
+    if (istSpieltag && motorBereit && !ladeKader) arenaBildSteht();
+  }, [istSpieltag, motorBereit, ladeKader]);
   const arenaNochNichtDa = istSpieltag && !keinHeimKader && !keinGastKader && (ladeKader || !motorBereit);
   useEffect(() => {
     if (!arenaNochNichtDa) return undefined;
@@ -1512,7 +1527,7 @@ export default function FoundationBattleArenaHost({
     const vorraumTeams = baueVorraumTeams({
       gameState,
       teamIds: vorraumTeamIds,
-      ownTeamId: eigenesTeamId,
+      ownTeamId: spieltag.zuschauer ? "" : eigenesTeamId,
       disciplineId: disziplin,
     });
     const kaderFehlt = keinHeimKader || keinGastKader;
@@ -1628,9 +1643,9 @@ export default function FoundationBattleArenaHost({
             />
           ) : vorraumPhase === "vorstellung" ? (
             <ArenaVorstellungAusSpielstand
-              gameState={gameState}
+              gameState={anzeigeStand}
               teamIds={vorraumTeamIds}
-              ownTeamId={eigenesTeamId}
+              ownTeamId={spieltag.zuschauer ? "" : eigenesTeamId}
               disciplineId={disziplin}
               matchdayId={gameState.matchdayState?.matchdayId ?? null}
               attributeSheets={boegenImVorraum}
@@ -1666,7 +1681,7 @@ export default function FoundationBattleArenaHost({
           {gerenderterKader && motorBereit && !vorraumPhase ? (
             <ArenaHudErlebnis
               container={containerRef.current}
-              gameState={gameState}
+              gameState={anzeigeStand}
               disciplineId={disziplin}
               matchdayId={gameState.matchdayState?.matchdayId ?? null}
               heimTeamId={gerenderterKader.heimTeamId}

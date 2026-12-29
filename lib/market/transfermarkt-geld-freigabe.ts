@@ -266,7 +266,11 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string, optionen?
           ? " Auch die Entwicklungsplätze sind nicht frei."
           : ` Entwicklungsplätze sind nur für Spieler bis ${ENTWICKLUNGS_ALTER_MAX}.`
         : "";
-    return `Kader voll: ${kader} von ${max} Plätzen belegt${kader !== bestand ? " (Zusagen und feste Verkäufe mitgerechnet)" : ""}.${platzSatz} Erst einen Spieler verkaufen.`;
+    const belegt =
+      plaetze > 0
+        ? `${Math.min(kader, max)} von ${max} Stammplätzen, ${Math.max(0, kader - max)} von ${plaetze} Entwicklungsplätzen belegt`
+        : `${kader} von ${max} Plätzen belegt`;
+    return `Kader voll: ${belegt}${kader !== bestand ? " (Zusagen und feste Verkäufe mitgerechnet)" : ""}.${platzSatz} Erst einen Spieler verkaufen.`;
   }
 
   const pruefe = (eingabe: KaufEingabe): KaufPruefung => pruefeRahmen(rahmen, eingabe);

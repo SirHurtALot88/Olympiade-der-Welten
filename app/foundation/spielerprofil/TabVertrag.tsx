@@ -26,15 +26,21 @@ import {
   verkaufswertAm,
   vertragsZeit,
 } from "@/lib/foundation/spielerprofil-vertrag-modell";
+import { verzichtAktiv } from "@/lib/market/aufloesung-verzicht";
 import { buildOfficeModell } from "@/lib/finance/office-modell";
 import { transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import { ANGEBOT_STATUS_TEXT, angebotLebt, angeboteAnVerkaeufer, angeboteVonKaeufer, gebotText } from "@/lib/market/angebot-lesen";
 import type { VerhandlungsWunsch } from "@/lib/market/angebot-verhandlung";
 import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
-import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
+import { oeffneLeihe } from "@/lib/foundation/leihe-ruf";
+import { LEIHE_ZAHLEN, leihbarSperre, leiheFenster, leiheWegSperre } from "@/lib/leihe/leihe";
+import { auslandKlubsMitPlatz, auslandLeiheMoeglich, KEIN_AUSLANDSZIEL } from "@/lib/leihe/leihe-ausland";
 import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { konkurrenzAngebot } from "@/lib/market/konkurrenz";
 import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
+import { isTransferBuyPhaseOpen, isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
+import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { vermittlerAktiv, VERMITTLER_VERKAUFSWERT_MAX, VERMITTLER_VERKAUFSWERT_MIN } from "@/lib/market/spielervermittler";
 import { istUnverkaeuflich, UNVERKAEUFLICH_TEXT } from "@/lib/market/unverkaeuflich";
 import { vorvertraegeDerSaison, vorvertragAbSpieltag, vorvertragBestes, vorvertragEntscheidetNach, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
@@ -150,7 +156,8 @@ export function TabVertrag({
   /** Merkliste des Betrachters (Weg „Merken“ bei fremden Spielern). */
   merken?: { verfuegbar: boolean; gemerkt: boolean; umschalten: () => void };
 }) {
-  const gameState = modell.gameState;
+  // AUSLAND (27.12.): steht er bei einem Auslandsklub, hat er einen Vertrag dort (Sicht nur zur Anzeige), sonst hieß er „vertragslos“ ohne „Angebot machen“.
+  const gameState = modell.gameState ? sichtFuerSpieler(modell.gameState, data.playerId) : null;
   const eintrag = gameState?.rosters.find((r) => r.playerId === data.playerId) ?? null;
   if (!gameState || !eintrag || !data.teamId) return <Vertragslos data={data} modell={modell} onTab={onTab} merken={merken} />;
   return <MitVertrag data={data} modell={modell} aktionen={aktionen} onTab={onTab} merken={merken} gameState={gameState} eintrag={eintrag} />;
@@ -434,6 +441,8 @@ function MitVertrag({
         },
       }
     : null;
+  // Teil `verzicht`: hier steht der Standard, seine Antwort gibt das Verkaufsfenster (dort wird auf dem Server gerechnet).
+  const verzichtHinweis = verzichtAktiv(gameState) ? ` Ob ${pronomen(data.gender).er} auf einen Teil verzichtet, steht im Verkaufsfenster.` : "";
   /** Die Rechnung hinter der Abfindung, Zeile fuer Zeile (Kachel und Knopf zeigen denselben Hover). */
   const aufloesenZeilen: Array<[string, string]> = aufloesen
     ? [
@@ -453,7 +462,7 @@ function MitVertrag({
           tip: {
             titel: "Vertrag auflösen",
             zeilen: aufloesenZeilen,
-            hinweis: `Geht immer. Reicht die Kasse nicht, läuft die Summe in Raten je Spieltag. ${pr.Er} ist sofort frei.`,
+            hinweis: `Geht immer. Reicht die Kasse nicht, läuft die Summe in Raten je Spieltag. ${pr.Er} ist sofort frei.${verzichtHinweis}`,
           },
         }
       : null
@@ -502,7 +511,11 @@ function MitVertrag({
   /** Laufende Spielstaende bekommen die Angebote aus dem Profil erst ab einem spaeteren Spieltag (Stempel `angebotVorgang`). */
   const angebotAb = gameState.seasonState.angebotVorgang?.wechsel.find((w) => w.format === "neu" && w.ab != null)?.ab ?? null;
   const angebotAbSpieltag = angebotAb != null ? (gameState.season.matchdayIds?.indexOf(angebotAb) ?? -1) + 1 || null : null;
-  const naechstesFenster = zeit.mitte != null && zeit.gespielt < zeit.mitte ? `Wechsel nach Spieltag ${zeit.mitte}` : "Wechsel zum Saisonwechsel";
+  const spaeter = zeit.mitte != null && zeit.gespielt < zeit.mitte ? `Wechsel nach Spieltag ${zeit.mitte}` : "Wechsel zum Saisonwechsel";
+  // Ist das Fenster offen (z. B. Winterpause), kommt der Wechsel gleich, nicht erst zum naechsten Termin.
+  const gleich = marktRundeVon(gameState) != null ? "Wechsel am Ende dieser Runde" : "Wechsel sofort";
+  const kaufWann = isTransferBuyPhaseOpen(gameState) ? gleich : spaeter;
+  const verkaufWann = isTransferSellPhaseOpen(gameState) ? gleich : spaeter;
 
   const wege: Aktion[] = [];
   if (eigen) {
@@ -516,7 +529,7 @@ function MitVertrag({
         ? { art: "gut", text: "geht jetzt" }
         : { art: "zu", text: verlaengernGrund ?? "geht nicht" },
       gross: marktueblich != null ? c(marktueblich) : "–",
-      grossText: `fordert ${pr.er} je Saison`,
+      grossText: "marktüblich je Saison",
       fakten: [
         ["Laufzeit", "2 bis 5 Saisons"],
         ["Zu heute", marktueblich != null && gehalt != null ? vzKosten(marktueblich - gehalt) : "–"],
@@ -524,7 +537,7 @@ function MitVertrag({
       ],
       tip: {
         titel: "Verlängern",
-        zeilen: [["Forderung", c(marktueblich)], ...(grenze != null ? ([["Untergrenze", c(grenze)]] as Array<[string, string]>) : [])],
+        zeilen: [["Marktüblich", c(marktueblich)], ...(grenze != null ? ([["Untergrenze", c(grenze)]] as Array<[string, string]>) : [])],
         hinweis: frei ? "Freigegeben: erst zurücknehmen." : status.aktiv ? "Öffnet die Verhandlung. Dort kommen Rolle, Klauseln und Boni dazu." : status.titel,
       },
       onKlick: aktionen.onVerlaengern,
@@ -536,7 +549,7 @@ function MitVertrag({
       id: "verkaufen",
       knopf: "Verkaufen",
       gesperrt: !aktionen.darfHandeln,
-      marke: frisch ? { art: "zu", text: "gerade verlängert" } : { art: "gold", text: naechstesFenster },
+      marke: frisch ? { art: "zu", text: "gerade verlängert" } : { art: "gold", text: verkaufWann },
       gross: vkRund ?? "–",
       grossText: "bringt ein Verkauf heute",
       fakten: [
@@ -597,9 +610,25 @@ function MitVertrag({
         gross: c(aufloesen.heute),
         grossText: "kostet es heute",
         fakten: [["Marktwert weg", <span key="m" className="is-minus">−{c(data.marketValue)}</span>], ["Danach", "sofort frei"], ["Kader", `${kaderNamen.length} auf ${kaderNamen.length - 1}`]],
-        tip: { titel: "Vertrag auflösen", zeilen: aufloesenZeilen, hinweis: "Der Knopf öffnet das Verkaufsfenster, dort steht „Vertrag auflösen“. Jeder andere Weg bringt mehr." },
+        tip: { titel: "Vertrag auflösen", zeilen: aufloesenZeilen, hinweis: `Der Knopf öffnet das Verkaufsfenster, dort steht „Vertrag auflösen“. Jeder andere Weg bringt mehr.${verzichtHinweis}` },
         onKlick: aktionen.onVerkaufen,
         testId: "spielerprofil-aufloesen",
+      });
+    }
+    // LEIHE INS AUSLAND (28.12.): das Fenster sucht den Klub, bei dem er spielen würde.
+    if (auslandLeiheMoeglich(gameState) && leiheFenster(gameState)) {
+      const sperre = leihbarSperre(gameState, teamId, data.playerId) ?? (auslandKlubsMitPlatz(gameState, teamId, data.playerId, LEIHE_ZAHLEN.brauchtIhn).length === 0 ? KEIN_AUSLANDSZIEL : null);
+      wege.push({
+        id: "leihe",
+        knopf: "Ins Ausland verleihen",
+        gesperrt: !aktionen.darfHandeln || Boolean(sperre),
+        marke: sperre ? { art: "zu", text: "nicht möglich" } : { art: "gut", text: "geht jetzt" },
+        gross: "Leihe",
+        grossText: "bis Saisonende, er bleibt deiner",
+        fakten: [["Danach", "kommt er zurück"], ["Kaufoption", "nur wenn du willst"]],
+        tip: { titel: "Ins Ausland verleihen", hinweis: sperre ?? "Du wählst im Leihfenster den Klub. Er spielt dort, entwickelt sich dort und kommt zum Saisonende zurück." },
+        onKlick: () => oeffneLeihe("ausland", { playerId: data.playerId, richtung: "verleihen" }),
+        testId: "spielerprofil-leihe-ausland",
       });
     }
   } else {
@@ -614,7 +643,7 @@ function MitVertrag({
         knopf: "Angebot machen",
         art: "haupt",
         gesperrt,
-        marke: frisch ? { art: "zu", text: "gerade verlängert" } : gebot ? { art: "gold", text: ANGEBOT_STATUS_TEXT[gebot.status] } : { art: "gold", text: naechstesFenster },
+        marke: frisch ? { art: "zu", text: "gerade verlängert" } : gebot ? { art: "gold", text: ANGEBOT_STATUS_TEXT[gebot.status] } : { art: "gold", text: kaufWann },
         gross: gebot ? gebotText(gebot, (w) => zahl1(w)) : vkRund ?? "–",
         grossText: gebot ? "dein Gebot" : "Ablöse an den Klub",
         fakten: [
@@ -655,6 +684,22 @@ function MitVertrag({
         tip: { titel: "Vorvertrag", hinweis: offen ? `Du sprichst direkt mit ${pr.ihm}, ohne Ablöse und ohne ${pr.sein("en")} Klub.` : ab != null ? `Ab Spieltag ${ab} kannst du direkt mit ${pr.ihm} sprechen, ohne Ablöse.` : "Gerade nicht möglich." },
         onKlick: () => setVorvertragOffen(true),
         testId: "spielerprofil-vorvertrag-oeffnen",
+      });
+    }
+    // LEIHE AUS DEM AUSLAND (28.12.).
+    if (ausland && handelt && meinTeamId && auslandLeiheMoeglich(gameState) && leiheFenster(gameState)) {
+      const sperre = eintrag.leihe ? "Er ist selbst nur geliehen." : (leiheWegSperre(gameState, teamId, meinTeamId) ?? leihbarSperre(gameState, teamId, data.playerId));
+      wege.push({
+        id: "leihe",
+        knopf: "Leihen",
+        gesperrt: Boolean(sperre),
+        marke: sperre ? { art: "zu", text: "nicht möglich" } : { art: "gut", text: "geht jetzt" },
+        gross: "Leihe",
+        grossText: "bis Saisonende",
+        fakten: [["Gebühr und Gehalt", "im Leihfenster"], ["Kaufoption", "möglich"]],
+        tip: { titel: "Spieler leihen", hinweis: sperre ?? "Er spielt bis Saisonende bei dir und geht dann zurück." },
+        onKlick: () => oeffneLeihe(teamId, { playerId: data.playerId, richtung: "leihen" }),
+        testId: "spielerprofil-leihe",
       });
     }
     if (merken?.verfuegbar) {
@@ -750,7 +795,7 @@ function MitVertrag({
       ["Ausstiegsklausel", ausstiegGilt(gameState, eintrag) && eintrag.ausstiegsKlausel ? c(eintrag.ausstiegsKlausel.betrag) : "keine"],
       ["Handgeld", eintrag.handgeld ? c(eintrag.handgeld.betrag) : "keines"],
       ...klauseln.map((k): [string, string] => [
-        k.art === "weiterverkauf" ? "Weiterverkaufsanteil" : k.art === "einsatz_bonus" ? "Einsatz-Bonus" : k.art === "spieltag_bonus" ? "Bonus je Spieltag" : "Einsatzprämie",
+        k.art === "weiterverkauf" ? "Weiterverkaufsanteil" : k.art === "einsatz_bonus" ? "Einsatz-Bonus" : k.art === "spieltag_bonus" ? "Bonus je Spieltag" : k.art === "gehalt_zuschuss" ? "Gehaltszuschuss je Spieltag" : "Einsatzprämie",
         k.art === "weiterverkauf" ? `${k.prozent} %` : c(k.betrag),
       ]),
     ];

@@ -15,6 +15,8 @@ import { spielerMitAenderungen } from "@/lib/werkstatt/bestand-anwenden";
 import { leseFreigaben, schreibeFreigaben, type FreigabeAblage } from "@/lib/werkstatt/freigabe-ablage";
 import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
 import { neueFehler } from "@/lib/werkstatt/pruefung";
+import { ramonaEintrag, ramonaOriginal } from "@/lib/werkstatt/ramona-bestand";
+import type { PersoenlichkeitsWert } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { officialDisciplineWeightLabels } from "@/lib/player-generator/official-discipline-weights";
 import { calculateDynamicClassScores } from "@/lib/training/class-progression-config";
 import {
@@ -27,7 +29,8 @@ import {
 } from "@/lib/werkstatt/typen";
 
 type Entwurf = { aenderungen: WerkstattAenderungen; am: string; von: string };
-type Ablage = { version: 1; spieler: Record<string, Entwurf> };
+/** `passt`: Chris hat über die offenen Punkte dieses Spielers entschieden. */
+type Ablage = { version: 1; spieler: Record<string, Entwurf>; passt?: Record<string, true> };
 
 const datei = () => path.join(path.dirname(standDatei()), "bestand.json");
 
@@ -70,9 +73,22 @@ function standVon(entwurf: Entwurf | undefined, freigaben: FreigabeAblage, id: s
   return !gleich ? "geaendert" : frei ? "freigeschaltet" : "";
 }
 
+const punkteVon = (id: string) => {
+  const e = ramonaEintrag(id);
+  return [...(e?.pruefen ?? []), ...(e?.charakter ?? [])];
+};
+/** Offen bleibt ein Spieler, bis Chris entschieden hat. Ein angefangener Entwurf allein zählt nicht. */
+const offeneVorschlaege = (id: string, passt: Ablage["passt"]) => (passt?.[id] ? [] : punkteVon(id));
+
+/** Wie viele Spieler im Bestand noch auf Chris warten (Zahl am Reiter). */
+export function zaehleOffene(): number {
+  const { passt } = lese();
+  return werkstattBestand().filter((p) => offeneVorschlaege(p.id, passt).length).length;
+}
+
 /** Alle Spieler der Liste, schlank für die Auswahl. Freigeschaltete neue Figuren stehen in der Warteschlange, nicht hier. */
 export function listeBestand(): WerkstattListenSpieler[] {
-  const entwuerfe = lese().spieler;
+  const { spieler: entwuerfe, passt } = lese();
   const freigaben = leseFreigaben();
   return werkstattBestand().map((p) => {
     const e = entwuerfe[p.id];
@@ -86,6 +102,7 @@ export function listeBestand(): WerkstattListenSpieler[] {
       marktwert: p.marketValue,
       bild: bildVon(p, "thumb"),
       stand: standVon(e, freigaben, p.id),
+      pruefen: offeneVorschlaege(p.id, passt).length,
     };
   });
 }
@@ -96,25 +113,29 @@ export function ladeBestandEintrag(id: string): WerkstattEintrag | null {
   const freigaben = leseFreigaben();
   const frei = freigaben.bestand?.[id];
   const vorschlag = werteVon(p);
-  const werte = mitAenderungen(vorschlag, lese().spieler[id]?.aenderungen);
+  const ablage = lese();
+  const werte = mitAenderungen(vorschlag, ablage.spieler[id]?.aenderungen);
+  const ramona = ramonaEintrag(id);
   const bild = bildVon(p, "default");
   return {
     id,
     eigen: null,
     bestand: { klasse: p.className },
-    von: "",
+    von: ramona ? "Ramona" : "",
     wunsch: null,
     vorschlagWerte: {},
     name: p.name,
-    nameRamona: null,
-    nameGrund: null,
+    nameRamona: ramona?.nameRamona ?? null,
+    nameGrund: ramona?.nameRamona ? "im Spiel schon länger der andere Name" : null,
     bildUrl: bild,
     bildKleinUrl: bildVon(p, "thumb"),
-    originalText: "",
+    originalText: ramonaOriginal(id),
+    abgehakt: Boolean(ablage.passt?.[id]),
+    pruefen: offeneVorschlaege(id, ablage.passt),
     bildPrompt: "",
     ort: null,
     beziehungen: [],
-    persoenlichkeitGrund: [],
+    persoenlichkeitGrund: (ramona?.charakter ?? []).map((v) => ({ feld: v.feld as PersoenlichkeitsWert, wert: Number(v.vorschlag), zitat: v.zitat })),
     vergleich: [],
     vergleichSchnitt: {},
     uebersetzt: [],
@@ -127,7 +148,7 @@ export function ladeBestandEintrag(id: string): WerkstattEintrag | null {
     geaendert: JSON.stringify(werte) !== JSON.stringify(vorschlag),
     neuEingespielt: false,
     hinweise: [],
-    freigabe: frei ? { am: frei.am, playerId: id, veraltet: standVon(lese().spieler[id], freigaben, id) === "geaendert" } : null,
+    freigabe: frei ? { am: frei.am, playerId: id, veraltet: standVon(ablage.spieler[id], freigaben, id) === "geaendert" } : null,
   };
 }
 
@@ -140,6 +161,7 @@ export function aendereBestand(id: string, aktion: WerkstattBestandAktion, werte
   const ablage = lese();
   if (aktion === "original") {
     delete ablage.spieler[id];
+    delete ablage.passt?.[id];
   } else if (werte) {
     const fehler = neueFehler(vorschlag, werte, werkstattListen());
     if (fehler.length) return { ok: false, status: 400, fehler };
@@ -148,12 +170,15 @@ export function aendereBestand(id: string, aktion: WerkstattBestandAktion, werte
     if (Object.keys(aenderungen).length) ablage.spieler[id] = { aenderungen, am: new Date().toISOString(), von };
     else delete ablage.spieler[id];
   }
-  if (aktion === "original" || werte) schreibeJsonSicher(datei(), ablage);
+  // „passt“ ist die Entscheidung über die offenen Punkte und schaltet das Ergebnis gleich frei.
+  const freischalten = aktion === "freischalten" || aktion === "passt";
+  if (freischalten && punkteVon(id).length) ablage.passt = { ...ablage.passt, [id]: true };
+  if (aktion === "original" || freischalten || werte) schreibeJsonSicher(datei(), ablage);
 
-  if (aktion !== "speichern") {
+  if (freischalten || aktion === "original") {
     const freigaben = leseFreigaben();
     const bestand = { ...freigaben.bestand };
-    const neu = aktion === "freischalten" ? ablage.spieler[id]?.aenderungen : undefined;
+    const neu = freischalten ? ablage.spieler[id]?.aenderungen : undefined;
     if (neu) bestand[id] = { aenderungen: neu, am: new Date().toISOString(), von };
     else delete bestand[id];
     // Nur ein echter Wechsel ist eine neue Ausgabe der Spielerliste.

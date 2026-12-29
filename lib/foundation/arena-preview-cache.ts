@@ -1,3 +1,5 @@
+import { merkeBegrenzt } from "@/lib/foundation/begrenzt-merken";
+
 type ArenaPreviewCacheEntry<T> = {
   signature: string;
   payload: T;
@@ -15,7 +17,7 @@ export function readArenaPreviewCache<T>(cacheKey: string, signature: string): T
 }
 
 export function writeArenaPreviewCache<T>(cacheKey: string, signature: string, payload: T) {
-  arenaPreviewCache.set(cacheKey, {
+  merkeBegrenzt(arenaPreviewCache, cacheKey, {
     signature,
     payload,
     cachedAt: Date.now(),

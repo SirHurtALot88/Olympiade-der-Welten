@@ -47,7 +47,7 @@ export const VERLAUFS_TYPEN: ReadonlyArray<{ typ: Verlauf; anteil: number; abbau
 ];
 
 /** Abbaustart der Regel (Alter, Gewicht). */
-const ABBAU_START_GEWICHTE: ReadonlyArray<readonly [number, number]> = [
+export const ABBAU_START_GEWICHTE: ReadonlyArray<readonly [number, number]> = [
   [30, 8],
   [31, 14],
   [32, 20],
@@ -58,7 +58,7 @@ const ABBAU_START_GEWICHTE: ReadonlyArray<readonly [number, number]> = [
 ];
 
 /** Abbautempo je Saison als Anteil des Gesamtwerts: langsam 30 %, normal 50 %, schnell 20 % der Faelle. */
-const ABBAU_TEMPI: ReadonlyArray<readonly [number, number]> = [
+export const ABBAU_TEMPI: ReadonlyArray<readonly [number, number]> = [
   [0.025, 0.3],
   [0.045, 0.5],
   [0.08, 0.2],

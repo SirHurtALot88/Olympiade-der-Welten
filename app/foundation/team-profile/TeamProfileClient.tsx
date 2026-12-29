@@ -15,6 +15,7 @@ import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaA
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import { baueKaderDisziplinen, baueTeamFinanzen, baueTeamVerlauf } from "@/lib/foundation/team-reiter-modell";
 import { baueTeamUeberblick } from "@/lib/foundation/team-ueberblick-modell";
+import { baueHeuteGegenUns } from "@/lib/foundation/start-kalender/heute-gegen-uns";
 import { saisonNr } from "@/lib/foundation/transfer-chronik";
 
 import TeamKopf, { TeamDach, type TeamReiterId } from "@/app/foundation/team-modern/TeamKopf";
@@ -54,6 +55,8 @@ export type TeamProfileClientProps = {
   /** Reiter der Team-Seite fuer dieses Team oeffnen. */
   onOpenTeamTab?: (teamId: string, tab: "roster" | "depth" | "einsaetze" | "contracts" | "transfer" | "kapitaen" | "liga") => void;
   onOpenTeam?: (teamId: string) => void;
+  /** Weltkarte am Heimatort öffnen. */
+  onOpenWeltkarte?: (ortId: string) => void;
   onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
   /** Saisonstand-Zeilen (Platz, Punkte, Verhältnis, Kasse, Kaderwert) für den Überblick fremder Teams. */
   standRows?: readonly TeamManagementSnapshotRow[];
@@ -63,7 +66,7 @@ export type TeamProfileClientProps = {
   viewerOwnerId?: string | null;
 };
 
-export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerRatingsById, gameState, darfVerwalten = false, control = null, onOpenTeamTab, onOpenTeam, onOpenBereich, standRows, meinTeamId = null, viewerOwnerId = null }: TeamProfileClientProps) {
+export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerRatingsById, gameState, darfVerwalten = false, control = null, onOpenTeamTab, onOpenTeam, onOpenWeltkarte, onOpenBereich, standRows, meinTeamId = null, viewerOwnerId = null }: TeamProfileClientProps) {
   const kontext = useFoundationStateOptional();
   const gs = gameState ?? kontext?.gameState ?? null;
   const team = gs?.teams.find((t) => t.teamId === data.teamId) ?? null;
@@ -87,10 +90,15 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
       viewerOwnerId,
       ovrSicht: baueOvrSicht(gs, data.teamId, playerRatingsById ?? new Map(), isLeagueSplitActive(gs) ? formatLeagueTierLabel(getLeagueOf(gs, data.teamId)) : null),
       rangLiga: raenge.liga,
+      rangAlle: raenge.alle,
       disziplinen: buildOrderedFoundationDisciplines(gs.disciplines),
     });
   }, [gs, team, darfVerwalten, raenge, data, standRows, meinTeamId, viewerOwnerId, playerRatingsById]);
 
+  const heute = useMemo(
+    () => (gs && ueberblick && meinTeamId ? baueHeuteGegenUns({ gameState: gs, meinTeamId, gegnerTeamId: data.teamId }) : null),
+    [gs, ueberblick, meinTeamId, data.teamId],
+  );
   // Reiter des fremden Teams; Saisonverlauf, Kader-Matrix und Finanzen werden nur gebaut, solange ihr Reiter offen ist.
   const [reiter, setReiter] = useSeitenStand<TeamProfilReiterId>("teamprofil:reiter", "ueberblick");
   const reiterEingabe = useMemo(
@@ -123,9 +131,11 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
         fin={fin}
         saisonNr={saisonNr(gs.season?.id)}
         team={team}
+        heute={heute}
         onClose={onClose}
         onOpenPlayer={onOpenPlayer}
         onOpenTeam={onOpenTeam}
+        onOpenWeltkarte={onOpenWeltkarte}
         portraitVon={(playerId) => {
           const spieler = gs.players.find((p) => p.id === playerId);
           if (!spieler) return null;
@@ -195,6 +205,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
       />
       <div className="tsm-koerper">
         <TeamProfil
+          onOpenWeltkarte={onOpenWeltkarte}
           gameState={gs}
           team={team}
           data={data}

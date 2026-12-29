@@ -20,6 +20,11 @@ on:
   # Workflow, eigener Runner) und verlängern die Wartezeit auf einen grünen Merge nicht spürbar.
   push:
     branches: [main]
+    # Reine LEC-Aenderungen (28.12.2026, Chris: „LEC ist separat“) starten diesen Workflow nicht. auto-deploy.sh zieht fuer
+    # oly-app das Image des letzten Commits, der nicht nur LEC beruehrt (OLY_SOLL). Liste wie in ci.yml/lec-ci.yml.
+    paths-ignore:
+      - "apps/LEC/**"
+      - "docs/enterich-cards/**"
 
 # Jeder Push auf main startete einen eigenen Lauf (weiche + rangtreue-schranke mit npm ci und Chromium, bis 30 Minuten);
 # am 19.12. standen 13 davon gleichzeitig in der Schlange und belegten Runner-Plaetze vor den PR-Laeufen. Mit der Gruppe

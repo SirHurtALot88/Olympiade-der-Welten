@@ -24,10 +24,13 @@ import { marktForderungsFaktorFuer } from "@/lib/contracts/gehalts-markt-spielst
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { forderungAufschlagAktivFuer } from "@/lib/resolve/forderung-aufschlag";
 import { verlaengerungLeistungAktivFuer } from "@/lib/resolve/verlaengerung-leistung";
+import { leistungsGehaltAktivFuer } from "@/lib/resolve/leistungs-gehalt";
 import { marketingGehaltsAufschlagFuer } from "@/lib/marketing/marketing-aktionen-buch";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { notReserveAktivFuer } from "@/lib/resolve/not-reserve";
+import { interessierteKlubsAnzahl } from "@/lib/market/interesse-anzahl";
+import { interesseStufenAktivFuer } from "@/lib/resolve/interesse-stufen";
 import { getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
 
 export const FORDERUNG_AUFSCHLAG = {
@@ -214,6 +217,8 @@ export function potenzialAbstandFuer(gameState: Pick<GameState, "playerPotential
  * unter den Funden hat. Je Team hoechstens einmal; menschliche Auftraege zaehlen nicht (kein Verraten fremder Suchen).
  */
 export function interessentenAnzahlFuer(gameState: Pick<GameState, "seasonState" | "season">, teamId: string | null | undefined, playerId: string): number {
+  // INTERESSE_STUFEN (27.12.): dann zählt die eine Interesse-Liste, sonst zählte Interesse doppelt. Gezählt wird ab „interessiert“.
+  if (interesseStufenAktivFuer(gameState)) return interessierteKlubsAnzahl(gameState, teamId, playerId);
   const stand = gameState.seasonState?.scoutAuftraegeByTeamId;
   if (!stand) return 0;
   const saison = gameState.season?.id;
@@ -251,7 +256,8 @@ export function forderungAufschlagEingabeFuer(
 ): ForderungAufschlagEingabe | null {
   if (!gameState || !player) return null;
   const v4 = forderungAufschlagAktivFuer(gameState, optionen.matchdayId);
-  const l2 = optionen.verlaengerungLeistungsFaktor != null && verlaengerungLeistungAktivFuer(gameState, optionen.matchdayId);
+  // LEISTUNGS-GEHALT ersetzt den Leistungs-Aufschlag L2 (sonst zaehlte dieselbe Saison doppelt).
+  const l2 = optionen.verlaengerungLeistungsFaktor != null && verlaengerungLeistungAktivFuer(gameState, optionen.matchdayId) && !leistungsGehaltAktivFuer(gameState, optionen.matchdayId);
   const marketing = marketingGehaltsAufschlagFuer(gameState, optionen.marketingTeamId, player.id);
   if (!v4 && !l2 && !marketing) return null;
   let ego = 0;

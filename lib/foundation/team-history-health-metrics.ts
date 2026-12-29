@@ -84,6 +84,8 @@ export function computeTeamSeasonAverageMatchdayFatigue(input: {
             injuryEvents,
             matchdayLoadDeduction,
           })
+        : input.snapshot?.belastungSchnitt
+          ? (input.snapshot.belastungSchnitt[playerId] ?? null)
         : input.snapshot
           ? computePlayerSeasonAverageMatchdayFatigue({
               playerId,

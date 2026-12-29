@@ -52,6 +52,7 @@ const extra: Partial<Parameter> = {
   wbPotStreu: Number(arg("--wb-pot-streu") ?? STANDARD.wbPotStreu),
   sponsor: hat("--ohne-sponsor-konzept") ? null : STANDARD.sponsor,
   geldRest: arg("--geld-rest") ? arg("--geld-rest") !== "alt" : STANDARD.geldRest,
+  zinsen: arg("--zinsen") ? arg("--zinsen") !== "alt" : STANDARD.zinsen,
   lohnWachstum: arg("--lohn-wachstum") ? arg("--lohn-wachstum") !== "alt" : STANDARD.lohnWachstum,
   weltfaktor: arg("--weltfaktor") ?? (hat("--welt-alt") ? "spiel" : STANDARD.weltfaktor),
   markt: hat("--welt-alt") ? { runter: 0, hoch: 0 } : arg("--markt") ? (([r, h]) => ({ runter: r!, hoch: h ?? r! }))(arg("--markt")!.split(",").map(Number)) : STANDARD.markt,

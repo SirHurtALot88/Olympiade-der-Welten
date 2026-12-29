@@ -468,9 +468,10 @@
     const bewegt=(z.m==="l"||z.m==="k"), gebueckt=z.m==="b", sturz=z.m==="f", imSchl=z.z<-0.03&&tkiImSchlamm(z.gx,z.gy), wasser=z.z<-0.05&&!imSchl;
     const farbe=bahnSeitenFarbe(lf.seite);
     // Boden: Schatten und Ring bleiben unten, auch wenn die Figur auf der Mauer steht
+    const deck=ctx.globalAlpha;
     ctx.save();
-    if(!wasser){ ctx.fillStyle="#000"; ctx.globalAlpha=0.28; ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1],T*0.2,T*0.075,0,0,6.283); ctx.fill(); }
-    ctx.globalAlpha=z.z>0.4?0.5:(wasser?0.55:0.9); ctx.strokeStyle=farbe; ctx.lineWidth=1.6; ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1],T*0.3,T*0.15,0,0,6.283); ctx.stroke();
+    if(!wasser){ ctx.fillStyle="#000"; ctx.globalAlpha=0.28*deck; ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1],T*0.2,T*0.075,0,0,6.283); ctx.fill(); }
+    ctx.globalAlpha=deck*(z.z>0.4?0.5:(wasser?0.55:0.9)); ctx.strokeStyle=farbe; ctx.lineWidth=1.6; ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1],T*0.3,T*0.15,0,0,6.283); ctx.stroke();
     ctx.restore();
     const u=lf.arg;
     u.vx=bewegt?sx*8:0; u.vy=bewegt?sy*8:0;
@@ -480,6 +481,7 @@
     u.lunge=(z.m==="a"&&z.lunge>0)?z.lunge:0; u.down=false; u.vizSturz=sturz;
     // Treffer-Bild: die Figur spielt den Streifen ab dem Beginn des Sturzes (aus unserer Zeit), nicht aus der Motor-Uhr
     if(sturz){ try{ pixelAnzeige.set(u,{hp:u.hp,trefferT:-1e9,downT:tkiMotorUhr()-tkiK(z.sturzP,0,1.2)*0.9}); }catch(e){} }
+    const posZurueck=tkiDsPose(u,z.pose?z:null);
     ctx.save();
     ctx.imageSmoothingEnabled=false;
     // im Wasser: bis zur Huefte versunken (Figur tiefer gezeichnet, unten abgeschnitten)
@@ -491,9 +493,12 @@
       const q=tkiK((z.sturzP||0)/0.3,0,1)*(z.sturzRest!=null?tkiK(z.sturzRest/0.25,0,1):1);
       ctx.translate(pos[0],pos[1]-T*0.12*q); ctx.rotate((sx>=0?-1:1)*1.45*q); ctx.translate(-pos[0],-pos[1]);
     }
+    if(posZurueck.kipp){ ctx.translate(pos[0],pos[1]); ctx.rotate((sx>=0?-1:1)*posZurueck.kipp); ctx.translate(-pos[0],-pos[1]); }
+    if(posZurueck.sprung)ctx.translate((sx>=0?1:-1)*posZurueck.sprung*2,-posZurueck.sprung);
     ctx.translate(x,y+16); ctx.scale(sk,sk*(gebueckt?0.78:1)); if(gebueckt)ctx.rotate(0.14*(sx>=0?1:-1)); ctx.translate(-x,-(y+16));
     zeichneSprite(ctx,u,x,y);
     ctx.restore();
+    posZurueck();
     if(imSchl){
       // Schlammkante um die Beine: dunkler Wulst mit hellem Rand oben, ein Klumpen daneben
       const wr=T*(0.27+Math.min(0.12,-z.z*0.3)); ctx.save();
@@ -569,8 +574,10 @@
     const plan=opt.plan||tkiAnzeigePlan(opt); const TL=plan.L;
     let t=Number.isFinite(opt.t)?opt.t:0; t=opt.plan?Math.max(0,Math.min(TL,t)):((t%TL)+TL)%TL;
     try{ cvScharf.pruefe(); }catch(e){}
-    const kam=tkiKameraWaehlen(opt,t,plan), laeufer=opt.liste||tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
-    const T=tkiK(kam.T,20,120);
+    const streit=tkiDsAktiv(plan,t);   // Stoeren und Streit (61-24)
+    let kam=tkiKameraWaehlen(opt,t,plan); if(streit&&!opt.kamera)kam=tkiDsKamera(streit,kam);
+    const laeufer=opt.liste||tkiLaeuferListe(), boden=tkiBoden(saat), stat=tkiStatisch(saat);
+    const T=tkiK(kam.T,20,streit?TKI_DS.tMax:120);
     tkiF={cx:tkiIsoU(kam.gx,kam.gy),cy:tkiIsoV(kam.gx,kam.gy)-(kam.h||0)*TKI_HM,T,ox:W*0.5,oy:H*(opt.oy||0.58)};
     ctx.clearRect(0,0,W,H);
     ctx.save(); tkiGeraeteFaktorLesen();
@@ -591,7 +598,8 @@
     const items=[];
     for(const p of stat)items.push({k:p.key,p});
     laeufer.forEach((lf,i)=>{
-      const z=tkiLaeuferBei(plan.spuren[i],t);
+      let z=tkiLaeuferBei(plan.spuren[i],t);
+      const ds=tkiDsZustand(plan,streit,i,z); if(ds)z=ds; else { const n=tkiDsNach(plan,i,t); if(n)z={...z,gx:z.gx+n.gx,gy:z.gy+n.gy}; }
       let key=z.gx+z.gy;
       // an der Mauer: wer vor der Mauer steht (gy > Front) wird nach ihr gemalt, wer dahinter steht vor ihr; auf der Krone nach ihr
       if(Math.abs(z.gx-M.gx)<M.halb+0.4&&z.gy>M.gy-3&&z.gy<M.gy+5){
@@ -600,21 +608,26 @@
         if(z.z>0.9&&z.gy<M.gy+0.35)key=band+0.3;
       }
       key=tkiStationTiefe(key,z,i,plan);
-      items.push({k:key+i*1e-4,lf,z,i});
+      // Die Streitenden stehen vorn: Unbeteiligte in ihrer Naehe werden blass und liegen dahinter
+      let blass=false;
+      if(streit&&streit.sz.idx&&streit.sz.idx.includes(i))key+=8; else if(streit&&streit.mix>0.3&&streit.sz.M){ if(Math.hypot(z.gx-streit.sz.M[0],z.gy-streit.sz.M[1])<TKI_DS.blassM)blass=true; }
+      items.push({k:key+i*1e-4,lf,z,i,blass});
     });
     items.sort((a,b)=>a.k-b.k);
     const marken=[];
     for(const it of items){
       if(it.p){ tkiPropZeichnen(it.p,t,plan); continue; }
+      if(it.blass){ ctx.save(); ctx.globalAlpha=TKI_DS.blass; }
       tkiFigurZeichnen(it.lf,it.z,null);
-      marken.push([it.lf,it.z,it.i]);
+      if(it.blass)ctx.restore(); else marken.push([it.lf,it.z,it.i]);
     }
     tkiKuerzelZeichnen(marken,t,plan,kam);
     // Vordergrund der Stationen: Raeuberleiter-Haende, Helferpunkt, Spritzer, Funken, Einschlag, Schriftzuege
     tkiVordergrund(t,plan,laeufer);
+    tkiDsOverlay(streit,plan,laeufer);
     ctx.restore();
     // Einblender aus dem Ereignis des Augenblicks
-    const eb=(opt.einblender!==false)?tkiEinblenderWahl(t,plan,laeufer):null;
+    const dsE=tkiDsEinblender(streit), eb=(opt.einblender!==false&&dsE!==false)?(dsE||tkiEinblenderWahl(t,plan,laeufer)):null;
     if(eb)tkiEinblender(eb.titel,eb.zeile,eb.farbe,eb.etikett);
     const bereit=laeufer.every(lf=>pixelFigurGeladen(lf.n))&&Object.keys(TKI_BILDER).every(n=>tkiBildDa(tkiBild(n)))&&tkiAnimGeladen();
     return {ok:true,bereit,t,quelle:plan.quelle||"gestellt",saat:plan.quelle==="rechnung"?plan.saat:null,ergebnis:plan.quelle==="rechnung"?{zielzeiten:plan.rechnung.zielzeiten.map(v=>+v.toFixed(2)),plaetze:plan.rechnung.plaetze}:null,kamera:{name:kam.name,gx:+kam.gx.toFixed(2),gy:+kam.gy.toFixed(2),T:+T.toFixed(1),h:+(kam.h||0).toFixed(2)},schleife:TL,tReiss:plan.tReiss,ereignis:eb?eb.id:null,

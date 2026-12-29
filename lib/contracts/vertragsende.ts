@@ -10,6 +10,7 @@
  * NICHT `contractEndSeasonNumber` blind anzeigen: früher verkürzte Altverträge tragen dort eine Saison zu viel. Wahrheit ist der Countdown
  * `contractLength`, denn er steuert, wann der Vertrag wirklich endet.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import type { GameState, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { normalizeContractLength } from "@/lib/contracts/roster-contract-status";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
@@ -127,7 +128,7 @@ export function transferVertragsEndSaison(
   if (saison == null) return null;
   const laufzeit = normalizeContractLength(transfer.remainingContractLength);
   if (transfer.transferType === "contract_exit" || laufzeit <= 0) return saison;
-  const spieltag = Number(/(\d+)$/.exec(transfer.matchdayId ?? "")?.[1]);
+  const spieltag = spieltagNummer(transfer.matchdayId);
   const imSaisonende =
     isSeasonEndPhase((transfer.phase ?? undefined) as GameState["gamePhase"] | undefined) ||
     (!!letzterSpieltag && spieltag === letzterSpieltag);

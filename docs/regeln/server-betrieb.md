@@ -32,11 +32,36 @@ mit Domain und Login-Geheimnissen — die Datei ist absichtlich nicht versionier
 kein `ssh` im Container und Port 22 nicht erreichbar, aber die Netzwerk-Policy der Umgebung steht jetzt
 auf „alle Domains“, und `https://olympiade.duckdns.org/api/health` antwortet mit 200 (früher `403 CONNECT
 tunnel failed`). **Vor jeder Aussage „komme nicht ran“ neu messen**, statt diesen Absatz zu glauben.
-Die App selbst (Foundation, Kartenschmiede) steht hinter `/login`. Zum Live-Testen gibt es den
-Testbenutzer **Franky** — das Passwort hat Chris, es gehört nicht ins Repo. Live-Tests legen echte
-Spielstände auf dem Server an, und die Spielstand-Liste der Kartenschmiede ist für alle Benutzer
-dieselbe: eigene Testabende danach wieder löschen (`DELETE /api/kartenschmiede/spielstaende/<id>`,
-nur die mit `gespeichertVon: "Franky"`), sonst kann eine spätere Map sie für ihre Übernahme ziehen.
+Die App selbst (Foundation, Kartenschmiede) steht hinter `/login`.
+
+### Eigene Passwörter der Mitspieler
+
+Chris, 27.12.: Die Mitspieler legen ihr Passwort selbst fest und geben dabei eine Mail-Adresse an. **Das Repo ist öffentlich:**
+Startpasswörter und wessen Anmeldung offen ist, gehören nie in Code, Doku, Commit oder PR.
+
+- **Pflicht:** Für alle außer Chris reicht das Passwort aus der `.env` nicht (mehr), weder im Browser noch beim
+  PC-Abgleich. Ohne eigenes Passwort gibt es keine Anmeldung und keine gültige Sitzung.
+- Chris öffnet in den Einstellungen (Spielregeln, „Anmeldung der Mitspieler“) je Person die Anmeldung und tippt dabei ein
+  neues Startpasswort ein. Offen 24 Stunden oder bis das eigene Passwort samt Mail gesetzt ist; „Schließen“ macht sie sofort
+  zu, ebenso zehn Fehlversuche für das Konto. Die Liste zeigt, wann das Startpasswort benutzt und wann das eigene gesetzt wurde.
+- Vergessen: Chris öffnet erneut. Mailversand gibt es noch nicht.
+- **Mein Passwort ändern** (27.12.): jede angemeldete Person in den Einstellungen, Reiter „Mein Passwort“ (altes, neues
+  zweimal). Danach enden ihre anderen Anmeldungen samt PC-Spiel; Fehlversuche bremst die Anmelde-Bremse. Hat Chris ein
+  eigenes, gilt `OLY_USER_CHRIS_PASSWORD` nicht mehr.
+- **Rückweg, falls Chris sich aussperrt** (nur Serverbesitzer): in `deploy/hetzner/.env` bei `OLY_USER_CHRIS_PASSWORD` ein
+  **neues** Passwort eintragen (das unveränderte alte bleibt ungültig), dann
+  `docker compose -f deploy/hetzner/docker-compose.yml up -d oly-app`. Damit gilt das neue aus der `.env`, bis er wieder ein
+  eigenes setzt; alle Sitzungen von vorher enden. Angemeldete PC-Spiele enden erst, wenn er danach wieder ein eigenes setzt
+  (bei Verdacht auf Fremdzugriff also gleich tun). Nie wieder einen früheren Wert in die `.env` eintragen. **Die Datei
+  `zugaenge.json` dafür nicht löschen:** ohne sie (auch nach Verlust des Volumes oder einer alten Sicherung) gilt wieder, was
+  in der `.env` steht.
+- Ablage nur `zugaenge.json` neben der SQLite (Volume `oly-data`): scrypt-Hashes und Mail, nie Klartext, nie im Spielstand.
+  Die Sicherung nimmt sie nur verschlüsselt mit (`backup.md`). Datei beschädigt: niemand kommt hinein (auch Chris nicht); aus der
+  Sicherung zurückholen, sonst die Datei weglegen und vorher in der `.env` ein neues Passwort für Chris eintragen.
+- **Kein Agent meldet sich mit einem Mitspieler-Konto an.** Ansehen geht mit dem Prüfer-Token. Braucht ein Live-Test
+  Schreibzugriff, fragt der Agent vorher Chris; dabei angelegte Testabende der Kartenschmiede wieder löschen
+  (`DELETE /api/kartenschmiede/spielstaende/<id>`), sonst kann eine spätere Map sie übernehmen.
+
 Die Spielstände der Olympiade selbst kommen weiter über GitHub, siehe unten.
 
 **Befehle für Chris immer ohne nachgestellte `#`-Kommentare schreiben.** Seine Shell ist zsh, und
@@ -64,6 +89,11 @@ OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/e2e-saisonende-am-save-ab
 
 Der SessionStart-Hook (`.claude/hooks/session-start.sh`) macht genau das automatisch, wenn der
 lokale Store leer ist. Ein Store, in dem schon Spielstände liegen, wird **nie** überschrieben.
+
+**Sicherung nur bei Änderung (28.12.):** `push-live-save.sh` läuft weiter alle 10 Minuten, packt und pusht aber nur, wenn sich die
+Datenbank seit dem letzten erfolgreichen Push geändert hat (Merker `/var/lib/oly-deploy/live-save-stand`), sonst höchstens stündlich
+ein Lebenszeichen. Von Hand im Terminal gestartet pusht es immer. Der JSON-Export im Server ist aus (`OLY_AUTO_EXPORT_SAVES=0` in der
+compose-Datei); er war keine Sicherung aus einer dieser Anleitungen und lag im Container, also bis zum nächsten Deploy.
 
 `data/online-saves/manifest.json` (JSON-Exporte auf `main`) ist der ältere, zweite Weg und nur noch
 Rückfall. Er trug über die gesamte Historie nur Smoke- und Audit-Saves, nie einen echten Stand.
@@ -305,6 +335,10 @@ Agenten sollen Bilder direkt von `https://olympiade.duckdns.org/foundation` mach
 - **Bild machen:** `node scripts/pruefer-screenshot.mjs "<Pfad>" <ausgabe.png> [--vp=1920x1080] [--hud=80|aus] [--klick=Text ...] [--warte=ms]`. HUD-Größe in der Arena ist 80 % (Chris' Regel für Bilder). Beispiel Testarena: Pfad `/foundation?view=battleArena&team=<Team>&saveId=<aktiver Save>` mit `--klick=TDM --klick=Arena --klick="Kampf starten"`.
 - **Grenzen:** Ein Bild zeigt, was der Spielstand auf dem Server gerade hat (Stempel alt oder neu). Braucht eine Ansicht einen Schreib-Aufruf, bekommt sie 403 und bleibt leer; das ist gewollt, dann den Weg melden statt den Prüfer zu erweitern.
 
+## Eine Reihe für alle großen Rechnungen (27.12.)
+
+Spieltagsabschluss, Winterpausen- und Postseason-Wochen, Fenster zum Saisonwechsel und KI-Käufe zum Saisonstart rechnen je in einem eigenen Prozess mit bis zu 1,3 GB. Im ganzen Server läuft immer nur einer (`lib/season/rechen-reihe.ts`), auch bei zwei Spielständen: der nächste wartet der Reihe nach, sein Spielstand ist dabei schon gesperrt, und den freien Speicher prüft er erst, wenn er dran ist. Vorrechnungen, auf die niemand wartet, stellen sich nicht an. Wer einen neuen großen Kindprozess baut, startet ihn über `starteRechenKind` oder holt sich vorher den Platz. Test: `tests/rechen-reihe.test.ts`.
+
 ## „Neue Saison starten“ im Nebenlauf (23.12.)
 
 Nach „Neue Saison starten“ planen, verkaufen und kaufen die KI-Klubs rund eine Minute. Das rechnet ein eigener Kindprozess (`lib/season/saisonstart-kauflauf.ts`, `scripts/saisonstart-kauflauf.ts`), die Oberfläche zeigt die Schritte (`GET /api/season/preseason-workflow?saveId=…`). Solange er läuft, schreibt der Server diesen Spielstand nicht (409 `save_locked`). Geschrieben wird einmal am Ende: stirbt der Prozess oder der Server, ist die neue Saison unverändert da, und „Erneut versuchen“ bzw. das Neuladen startet den Lauf neu. Rückweg `OLY_SAISONSTART_NEBENLAUF=aus` (alter Weg im Server-Prozess); unter 1300 MB freiem Speicher (`OLY_SAISONSTART_NEBENLAUF_MIN_FREI_MB`) gilt er von selbst. Gemessen lokal mit 40 Klubs: Kindprozess rund 1,1 GB in der Spitze.
@@ -318,3 +352,12 @@ Stellschrauben in `deploy/hetzner/.env`, leer = Standard:
 - `OLY_SPIELSTAND_CACHE_STAENDE` (2, früher 8): ganze Spielstände im Speicher.
 - `OLY_WECHSEL_HEAP_MB` (1800, früher 3072): Speichergrenze des Laufs „Transferfenster zum Saisonwechsel“.
 - `OLY_WECHSEL_MIN_FREI_MB` (1300): so viel muss vor dem Start frei sein, sonst Meldung „bitte noch einmal klicken“. Wer nach einer Minute wieder klickt, startet den Lauf auch bei knappem Speicher (sonst hinge der Saisonwechsel fest); `0` prüft nicht.
+
+## Spielstand schlank halten (28.12.)
+
+`lib/persistence/spielstand-schlank.ts`, beim Schreiben, keine Spielregel (Wertung und Anzeigen bleiben gleich). Rückweg `OLY_SPIELSTAND_SCHLANK=aus` (nur Server); schon Festgeschriebenes bleibt so.
+
+- **Belastung vergangener Saisonen** ist eine feste Zahl je Spieler am Saison-Schnappschuss (`belastungSchnitt`); die gesunden Verletzungs-Würfe der Saison fallen weg, verletzte bleiben. Nur ab `seasonState.spielstandSchlankAb`: was beim Einschalten schon vergangen war, bleibt liegen. **Wer Würfe vergangener Saisonen neu lesen will, findet nur noch die Verletzten** (auch `export-fatigue-injury-audit`).
+- Spieltags-Vorschau und Ausrüstungs-Momentaufnahmen der Vorsaison fallen beim Saisonwechsel weg.
+- Die Marktwert-Signatur ist ein Streuwert statt der rund 1 MB langen Werteliste.
+- Baseline-Prüfmeldungen: höchstens 50 (ältere Stände mit mehr behalten ihren Bestand).

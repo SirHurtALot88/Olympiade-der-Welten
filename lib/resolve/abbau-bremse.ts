@@ -14,6 +14,7 @@
  *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Grenze (60 / 120, nichts je Attribut)
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type AbbauBremse = "alt" | "neu";
@@ -49,5 +50,9 @@ export function stempleAbbauBremse<T extends Pick<GameState, "seasonState" | "se
 
 /** Die Regel eines Spieltags (EINE Quelle fuer Host, Runner und Motor). */
 export function abbauBremseFuer(gameState: RegelStempelQuelle, matchdayId?: string | null): AbbauBremse {
+  // ABSCHIEDSSAISON (28.12.): mit dem Teil baut auch ab, wer ueber sein verdecktes Karriereende-Alter hinaus spielt. Damit das in
+  // Spielen mit der alten Bremse nicht zu hart wird, gilt dort fuer ALLE im Abbau die Bremse neuer Spiele: nur fuer die Betroffenen
+  // verriete die Grenze das Alter, und der Browser kennt es nicht.
+  if (menschenTeilAktiv(gameState as never, "abschiedssaison", matchdayId)) return "neu";
   return kern.fuer(gameState, matchdayId);
 }

@@ -391,6 +391,30 @@ export function getRoomArenaWeiterAnsicht(
   };
 }
 
+/**
+ * SPIELTAG ABSCHLIESSEN (28.12., Chris zu zweit): wessen „Bereit“ fehlt noch, bevor `actorParticipantId` weiterschalten darf?
+ * Nur anwesende Pflicht-Teilnehmer ausser dem Aufrufer selbst, und nur, solange die Arena DIESES Spieltags laeuft bzw. lief.
+ * Ohne Arena (nie gestartet, anderer Spieltag) wartet niemand. Uebergehen darf der Host nach `ARENA_OHNE_WARTEN_NACH_MS`.
+ */
+export function namenDieDenAbschlussAufhalten(
+  state: Pick<OlyRoomState, "roomParticipants" | "arenaSyncState">,
+  matchdayId: string | null,
+  actorParticipantId: string | null,
+): string[] {
+  const arenaState = state.arenaSyncState;
+  if (!arenaState || arenaState.status === "idle" || !matchdayId || arenaState.matchdayId !== matchdayId) return [];
+  const { mitspieler } = getRoomArenaWeiterAnsicht(state, arenaState, actorParticipantId);
+  return (mitspieler ?? []).filter((eintrag) => !eintrag.selbst && !eintrag.bereit).map((eintrag) => eintrag.name);
+}
+
+/**
+ * Darf die Anzeige dieses Browsers jetzt auf die Disziplin des Raums springen? Ein Gast, dessen Spiel gerade laeuft
+ * (`schautDisziplinId`), wird nie herausgezogen; er folgt ueber den Knopf im Spielende (28.12.).
+ */
+export function darfRaumDisziplinFolgen(input: { istHost: boolean; schautDisziplinId: string | null; eigeneDisziplinId: string }): boolean {
+  return input.istHost || input.schautDisziplinId !== input.eigeneDisziplinId;
+}
+
 export function setRoomArenaParticipantReady(input: {
   arenaState: RoomArenaState;
   participantId: string;

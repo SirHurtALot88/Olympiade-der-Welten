@@ -11,6 +11,7 @@ import {
   buildMatchdayArenaBaseSessionKey,
   getMatchdayArenaBaseBundle,
   setMatchdayArenaBaseBundle,
+  merkeLaufendenArenaVorabruf,
 } from "@/lib/foundation/matchday-arena-session-cache";
 
 const panelPrefetchByView: Partial<Record<FoundationViewId, () => Promise<unknown>>> = {
@@ -106,6 +107,8 @@ export function prefetchSeasonStandingsData(input: {
   saveId: string;
   seasonId: string;
   contentSignature: string;
+  /** Kennung der Wertungen, wenn sie nach dem Speichern der Aufstellung stehen bleibt (`nachlade-version.ts`). */
+  ratingsSignature?: string;
   source?: "sqlite" | "prisma";
 }) {
   if (!input.saveId || input.seasonId === "loading") {
@@ -130,8 +133,11 @@ export function prefetchSeasonStandingsData(input: {
       seasonId: input.seasonId,
       contentSignature: input.contentSignature,
     });
-    const snapshotParams = new URLSearchParams({ saveId: input.saveId });
+    const ratingsSignature = input.ratingsSignature ?? input.contentSignature;
+    const ratingsParams = new URLSearchParams({ saveId: input.saveId, seasonId: input.seasonId, contentSignature: ratingsSignature });
 
+    // Die alten Saisons (`/api/season/snapshots`) werden hier bewusst NICHT vorgeladen: die Antwort wurde weggeworfen, waren aber
+    // rund 3,5 MB je Saison im Archiv. Wer sie braucht, holt sie selbst (einmal je Spielstand und Saison).
     void Promise.all([
       fetchSeasonSliceJson({
         cacheKey: `${input.saveId}:${input.seasonId}:${input.contentSignature}:${input.source ?? "sqlite"}`,
@@ -169,11 +175,10 @@ export function prefetchSeasonStandingsData(input: {
           }
         })
         .catch(() => undefined),
-      fetch(`/api/season/snapshots?${snapshotParams.toString()}`, { cache: "no-store" }).catch(() => undefined),
       fetchSeasonSliceJson({
-        cacheKey: `${input.saveId}:${input.seasonId}:${input.contentSignature}:sqlite:`,
-        url: `/api/season/ratings-slice?${sliceParams.toString()}&source=${encodeURIComponent(input.source ?? "sqlite")}`,
-        contentSignature: input.contentSignature,
+        cacheKey: `${input.saveId}:${input.seasonId}:${ratingsSignature}:sqlite:`,
+        url: `/api/season/ratings-slice?${ratingsParams.toString()}&source=${encodeURIComponent(input.source ?? "sqlite")}`,
+        contentSignature: ratingsSignature,
       })
         .then(async (result) => {
           const body = result.payload as SeasonRatingsSliceResponse;
@@ -292,22 +297,27 @@ export function prefetchMatchdayArenaBase(input: {
       source,
       includeDetails: includeDetails ? "1" : "0",
     });
-    return fetch(`/api/matchday/arena-base?${params.toString()}`, { cache: "no-store" })
+    const url = `/api/matchday/arena-base?${params.toString()}`;
+    const antwort = fetch(url, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) {
           // Fehlgeschlagenen Versuch nicht als "erledigt" stehen lassen, sonst blockiert der
           // Merker jeden weiteren Prefetch für diesen Schlüssel in dieser Session.
           prefetchedMatchdayArenaBaseKeys.delete(sessionKey);
-          return;
+          return null;
         }
         const payload = await response.json();
         if (payload?.context) {
           setMatchdayArenaBaseBundle(sessionKey, payload);
         }
+        return payload as unknown;
       })
       .catch(() => {
         prefetchedMatchdayArenaBaseKeys.delete(sessionKey);
+        return null;
       });
+    if (includeDetails) merkeLaufendenArenaVorabruf(url, antwort);
+    return antwort.then(() => undefined);
   };
 
   if (input.immediate) {

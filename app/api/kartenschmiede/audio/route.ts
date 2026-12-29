@@ -10,5 +10,6 @@ import { listeAudio } from "@/lib/kartenschmiede/karten-store";
 export async function GET() {
   const zugriff = await kartenZugriff();
   if (!zugriff) return NextResponse.json({ ok: false, error: "nicht_eingeloggt" }, { status: 401 });
+  if (zugriff.rolle === "spieler") return NextResponse.json({ ok: false, error: "nur_spielleitung" }, { status: 403 });
   return NextResponse.json({ ok: true, audio: listeAudio(zugriff.sammlung) });
 }

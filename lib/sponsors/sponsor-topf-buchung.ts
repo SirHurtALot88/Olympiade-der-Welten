@@ -9,6 +9,7 @@
  * Vor dem Stichtag rechnet jede Funktion mit der Vorschau (`berechneTopfLive`), danach mit dem eingefrorenen Stand im Stempel.
  */
 import type { GameState, TeamSponsorContract } from "@/lib/data/olyDataTypes";
+import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
 import { summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
@@ -482,6 +483,32 @@ export function sterneZielStand(gameState: GameState, contract: TeamSponsorContr
   try {
     const hoch = !latte && p.zielTyp === "saisonergebnis" && t?.sterne ? saisonHochrechnung(gameState, contract.teamId, t.sterne.garantie) : undefined;
     return messeSterneZiel(gameState, contract.teamId, p, latte, hoch);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Was die Wahl dieses Spielers zum Markenbotschafter mit der Zielzahl des Sponsorziels macht (27.12.: die Zahl änderte sich nach der
+ * Wahl ohne Hinweis). `jetzt`/`dann` sind Plätze; `null`, wenn der Vertrag kein solches Ziel hat oder die Latte schon fest ist.
+ */
+export function sponsorZielMitBotschafter(gameState: GameState, teamId: string, playerId: string): { jetzt: number; dann: number } | null {
+  const vertrag = getTeamSponsorContract(gameState, teamId);
+  const p = vertrag?.sponsorTopf?.sterne;
+  if (!vertrag || !p || p.zielTyp !== "aushaengeschild" || !sponsorSterneAktiv(gameState) || topfStandFuer(gameState)?.eingefroren) return null;
+  const jetzt = sterneZielStand(gameState, vertrag);
+  if (!jetzt) return null;
+  const seasonId = gameState.seasonState.seasonId ?? gameState.season.id;
+  const mitIhm: GameState = {
+    ...gameState,
+    seasonState: {
+      ...gameState.seasonState,
+      marketingAushaengeschild: { ...gameState.seasonState.marketingAushaengeschild, [teamId]: { seasonId, playerId, gesperrt: true, von: "mensch" } },
+    },
+  };
+  try {
+    const dann = zielLatte(mitIhm, teamId, "aushaengeschild", p.hausfarbe, p.termine, undefined, p.form ? p : null);
+    return { jetzt: jetzt.ziel, dann: dann.ziel };
   } catch {
     return null;
   }

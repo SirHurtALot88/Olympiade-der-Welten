@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { preisPruefen, pruefStandVon, uuidFuer, verknuepfbar } from "./entwuerfe";
+
+const e = { titel: "T", preis: 4.99, menge: 1, zustand: "NM", steuersatz: "19", shopKategorie: null, beschreibung: null, code: "RA03-DE052", name: "N", seltenheit: "Secret Rare", auflage: "1st", ebayBildUrl: null };
+
+describe("Entwürfe", () => {
+  it("verlangt Preise auf ,99", () => {
+    expect(preisPruefen(4.99)).toBeNull();
+    expect(preisPruefen(27.99)).toBeNull();
+    expect(preisPruefen(5)).toMatch(/,99/);
+    expect(preisPruefen(0)).toMatch(/fehlt/);
+  });
+  it("Prüfstand ändert sich mit jeder Angabe, die ins Angebot geht", () => {
+    const a = pruefStandVon(e);
+    expect(pruefStandVon({ ...e })).toBe(a);
+    expect(pruefStandVon({ ...e, preis: 5.99 })).not.toBe(a);
+    expect(pruefStandVon({ ...e, menge: 2 })).not.toBe(a);
+    expect(pruefStandVon({ ...e, titel: "U" })).not.toBe(a);
+    expect(pruefStandVon({ ...e, steuersatz: "keine" })).not.toBe(a);
+  });
+  it("UUID ist stabil, 32 Hexzeichen und je Entwurf verschieden", () => {
+    expect(uuidFuer("a")).toMatch(/^[0-9a-f]{32}$/);
+    expect(uuidFuer("a")).toBe(uuidFuer("a"));
+    expect(uuidFuer("a")).not.toBe(uuidFuer("b"));
+  });
+  it("verknüpft nur mit Artikeln, die bei eBay aktiv sind (Chris 28.12.: inaktive nie verknüpfen)", () => {
+    const schonDa = JSON.stringify([
+      { id: "aktiv", ebayAktiv: true },
+      { id: "inaktiv", ebayAktiv: false },
+      { id: "alt" },
+    ]);
+    expect(verknuepfbar(schonDa, "aktiv")).toBe(true);
+    expect(verknuepfbar(schonDa, "inaktiv")).toBe(false);
+    expect(verknuepfbar(schonDa, "alt")).toBe(false);
+    expect(verknuepfbar(schonDa, "fremd")).toBe(false);
+    expect(verknuepfbar(schonDa, null)).toBe(false);
+    expect(verknuepfbar(null, "aktiv")).toBe(false);
+  });
+});
