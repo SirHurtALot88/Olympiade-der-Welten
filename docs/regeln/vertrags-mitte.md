@@ -61,3 +61,5 @@ Rückweg `OLY_KI_VERTRAGS_MASS=alt`. Code: `lib/contracts/gehaltsmasse.ts`, `lib
 `seasonState.vertragsMitte`, Abfrage `vertragsMitteAktivFuer`. Der Code-Standard gilt nur für neue Spiele; **in der compose-Datei steht `laufend`** (23.12., Chris startet sein neues Spiel vor dem Merge): laufende Spiele sind ab dem nächsten Spieltag dabei. Kommt die Regel erst nach der Saisonmitte, verlängert die KI in dieser Saison wie bisher und die Fristen gelten ab der nächsten (`vertragsMitteFristenGelten`). Rückweg `alt`, Notbremse `alt-sofort`. Merker `seasonState.vertragsMitteAbgabe` (je Saison).
 
 Code: `lib/contracts/vertrags-mitte.ts`, `vertrags-mitte-merker.ts`, `ki-verlaengerung-in-saison.ts`, `lib/market/ki-markt-liste.ts`.
+
+**Stammspieler nicht verschenken** (29.12., Stempel `stammHalten`): siehe `stamm-halten.md`.
