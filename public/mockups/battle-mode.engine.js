@@ -55891,9 +55891,9 @@
   function tiRgGrund(pa,pl){
     const r=[pa.ra,pa.rb], u=[pa.a,pa.b], W1=pl.W, L1=pl.L;
     const pw=r[W1].punkte, pl1=r[L1].punkte, win=tiVor(u[W1]), los=tiVor(u[L1]);
-    if(pw<=pl1&&pl.S===W1)return los+" spielte sogar besser ("+pl1+" gegen "+pw+"), aber der Vorteil beim Aufschlag entscheidet.";
+    if(pw<=pl1&&pl.S===W1)return los+" spielte sogar besser, aber der Vorteil beim Aufschlag entscheidet.";
     const wort=pw-pl1>=30?"klar stärker":pw-pl1>=12?"stärker":"hauchdünn vorn";
-    const satz=win+" war in diesem Ballwechsel "+wort+" ("+pw+" gegen "+pl1+")";
+    const satz=win+" war in diesem Ballwechsel "+wort;
     return pl.S!==W1?satz+", obwohl "+los+" aufschlug.":satz+".";
   }
   function tiRgKopfText(pl,pa){
@@ -55925,6 +55925,19 @@
     }catch(err){}
     tiRgObenMerk={t:jetzt,y};
     return tiRgObenMerk.y;
+  }
+  // Unterkante des freien Bildes: die Bedienleiste liegt je nach Seite ueber der Leinwand.
+  let tiRgUntenMerk={t:-1e9,y:0};
+  function tiRgUnten(){
+    const jetzt=typeof performance!=="undefined"&&performance.now?performance.now():0;
+    if(tiRgUntenMerk.y&&jetzt-tiRgUntenMerk.t<500)return tiRgUntenMerk.y;
+    let y=H*0.95;
+    try{
+      const b=document.getElementById("tnregie"), leiste=b&&b.parentElement, r=leiste&&leiste.getBoundingClientRect(), c=cv.getBoundingClientRect();
+      if(r&&r.height>0&&c.height>0&&r.top<c.bottom&&r.bottom>c.top)y=Math.max(H*0.7,Math.min(y,(r.top-c.top)*(H/c.height)-6));
+    }catch(err){}
+    tiRgUntenMerk={t:jetzt,y};
+    return y;
   }
   // Linke Kante einer Tafel (Breite w, von y bis y+h): mittig; laege dort ein Spieler am Ball, rueckt sie so wenig wie noetig zur Seite.
   function tiRgX(w,y,h){
@@ -56289,7 +56302,11 @@
     ctx.save(); ctx.globalAlpha=alpha;
     ctx.strokeStyle=farbe; ctx.lineWidth=2.6; ctx.beginPath(); ctx.ellipse(q[0],q[1],13,6,0,0,6.2832); ctx.stroke();
     ctx.fillStyle=farbe; ctx.beginPath(); ctx.ellipse(q[0],q[1],4,2,0,0,6.2832); ctx.fill();
-    const yy=tiK(q[1]-50,60,H-40), xx=tiK(q[0],120,W-190);   // hoch genug, dass der Ball darunter sichtbar bleibt
+    // Regie: oben liegt die Tafel, das Wort rutscht dann unter die Marke statt dahinter.
+    const frei=tiRgInfo(pa)&&sicht?tiRgOben()+104:60;
+    let yy=tiK(q[1]-50<frei?Math.max(frei,q[1]+34):q[1]-50,60,H-40); const xx=tiK(q[0],120,W-190);   // hoch genug, dass der Ball darunter sichtbar bleibt
+    // Regie: das Wort nicht quer ueber einen Spieler am Ball
+    if(tiRgInfo(pa)&&sicht){ const k=(tiSt.koepfe||[]).find(k=>xx+55>k.l&&xx-55<k.r&&yy+10>k.t&&yy-18<k.b); if(k)yy=k.t-12>frei?k.t-12:Math.min(H-40,k.b+44); }
     tiText(tiAusgangWort(pl),xx,yy,farbe,30,"center","'RaniraSeason',Georgia,serif");
     if(!tiRgInfo(pa))tiText("Punkt "+tiName(W1===0?pa.a:pa.b,18),xx,yy+24,farben[W1],18);
     ctx.restore();
@@ -56333,20 +56350,25 @@
     const tEnt=rg?pl.tEnt:pl.D;
     // Nahkamera (Regie): waehrend des Ballwechsels nah an die beiden Schlagenden und das Ziel, beim Ansagen weit.
     let zz=1, zf=[W/2,H/2];
-    if(rg&&!L.schluss&&!inPause&&t>=pl.lead){
-      const pts=[], fertig=t>=pl.tEnt+0.3/zeitFaktor(), letzter=pl.schlaege[pl.schlaege.length-1];
-      for(const s of fertig?[pl.L]:[0,1]){ const o=tiSpur(pl.tracks[s],t); pts.push(tiP(kr,o.x,o.y,0),tiP(kr,o.x,o.y,2.6)); }
-      for(const sl of fertig?[letzter]:pl.schlaege)if(t>=sl.t0-0.05&&sl.ziel)pts.push(tiP(kr,sl.ziel.x,sl.ziel.y,0));
+    if(rg&&!L.schluss&&!inPause){
+      // Aufschlaeger UND Rueckschlaeger (samt Doppelpartnern) sind immer ganz im Bild, ueber der Bedienleiste; die Tafel weicht ihnen seitlich aus (tiRgX).
+      const laeuft=t>=pl.lead, pts=[];
+      const figur=(o)=>{ const f=tiP(kr,o.x,o.y,0), k=tiP(kr,o.x,o.y,3.2), b=(f[1]-k[1])*0.45; pts.push([f[0]-b,f[1]+34],[f[0]+b,k[1]]); };
+      for(const sp of [0,1]){
+        figur(laeuft?tiSpur(pl.tracks[sp],t):pl.start[sp]);
+        if(pa.d.seiten[sp].length>1)figur(tiPartnerOrt(pl,sp));
+      }
+      for(const sl of pl.schlaege)if(laeuft&&t>=sl.t0-0.05&&sl.ziel)pts.push(tiP(kr,sl.ziel.x,sl.ziel.y,0));
       const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
-      // freie Flaeche: unter der Tafel (Ergebnis 76 hoch, sonst die schmale Zeile) und ueber der Bedienleiste
-      const oben=tiRgOben()+(fertig?84:36), unten=H*0.92;
-      zz=tiK(Math.min(W*(fertig?0.6:0.82)/Math.max(1,Math.max(...xs)-Math.min(...xs)),(unten-oben)*0.9/Math.max(1,Math.max(...ys)-Math.min(...ys))),1,1.65);
+      const oben=tiRgOben()+10, unten=tiRgUnten();
+      zz=tiK(Math.min(W*0.8/Math.max(1,Math.max(...xs)-Math.min(...xs)),(unten-oben)/Math.max(1,Math.max(...ys)-Math.min(...ys))),0.72,laeuft?1.65:1);
       zf=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2-((oben+unten)/2-H/2)/zz];
     }
     { const dt=tiSt.zLetzt==null?1:buehneT-tiSt.zLetzt, a=!running||dt<0||dt>1||tiSt.pn!==p?1:1-Math.exp(-12*dt);
       const c=tiSt.z||{z:1,x:W/2,y:H/2}; const n={z:c.z+(zz-c.z)*a,x:c.x+(zf[0]-c.x)*a,y:c.y+(zf[1]-c.y)*a}; tiSt.z=n; tiSt.zLetzt=buehneT; }
     if(tiSt.pn!==p){ tiSt.pn=p; if(rg&&rg.zeigen)tiRgRuhe(); }
-    const Z=tiSt.z, zx=tiK(Z.x,W/(2*Z.z),W-W/(2*Z.z)), zy=tiK(Z.y,H/(2*Z.z),H-H/(2*Z.z));
+    const bx=kr.ex-TI_RAND.x-W/2, by=kr.ey-TI_RAND.y-H*0.50;
+    const Z=tiSt.z, zx=tiK(Z.x,bx+W/(2*Z.z),bx+W+2*TI_RAND.x-W/(2*Z.z)), zy=tiK(Z.y,by+H/(2*Z.z),by+H+2*TI_RAND.y-H/(2*Z.z));
     const sicht=(q)=>[W/2+(q[0]-zx)*Z.z, H/2+(q[1]-zy)*Z.z];
     ctx.save(); ctx.translate(W/2,H/2); ctx.scale(Z.z,Z.z); ctx.translate(-zx,-zy);
     const boden=tiBacken(farben,kurz), basis=[W/2,H*0.50];
@@ -106514,6 +106536,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
       basis.fortschritt=p;
       { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      // Tennis (29.12.): alle Duelle laufen verschraenkt, `buehneStand()` zaehlt nur fertige und stuende bis zum Schluss auf 0 : 0. Die grosse
+      // Anzeige zeigt darum den laufenden Duellstand, dieselbe Quelle wie #score (buehneDuellStandText). Nur Anzeige; am Ende gilt buehneStand().
+      if(art.tennis&&!done){ const z=buehneDuellStandText().split(":").map(x=>parseFloat(x.trim().replace(/^½$/,"0.5").replace("½",".5").replace(",","."))); if(z.length===2&&z.every(Number.isFinite))basis.seiten=z; }
       // Breaking (23.12.): `seiten` zaehlt die noch Stehenden (Sieger, E1), angezeigt werden wie bei der Buchung die besiegten Gegner.
       if(art.gauntlet){ basis.besiegt=[gauntletBesiegt(0),gauntletBesiegt(1)]; basis.suffix=basis.suffix.replace("Verbliebene","Besiegte"); }
       // <hash-aus> Nachbesserung S2 (18.12.): Lesestand der Doppelbuehne fuer das Kopfband (46-07 showcaseHudBlock, dieselbe Quelle wie Kopf und Buchung); reine Anzeige
