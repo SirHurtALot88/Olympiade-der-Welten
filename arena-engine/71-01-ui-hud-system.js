@@ -1019,7 +1019,7 @@
           continue;
         }
         // Gewichtheben: `u.summe` ist der fertige Zweikampf (in bauBuehne gerechnet) -- live zaehlt nur das Gezeigte.
-        const wert=art.heben?(eigen>=1||done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);
+        const wert=art.heben?(done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);   // auch beim letzten Versuch erst nach dem Urteil
         // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
         basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:eigen), art:art.heben?"stand":"summe",
           brett:art.heben&&u.duellNr!=null?u.duellNr:(u.brett==null?null:(u.rubberIdx??u.brett)), live:null});
@@ -1031,7 +1031,7 @@
       if(art.heben&&!schicht){
         const k2=[]; for(const u of TEILNEHMER)if(u.duellNr!=null&&!k2.includes(u.duellNr))k2.push(u.duellNr);
         const lz=buehneQueue.length?buehneQueue[Math.min(Math.max(buehneZeiger-1,0),buehneQueue.length-1)]:null;
-        const wertH=(u)=>((u.aktuell??-1)+1>=(u.runden?u.runden.length:0)||done)?(u.summe||0):hebenSichtbareSumme(u);
+        const wertH=(u)=>done?(u.summe||0):hebenSichtbareSumme(u);
         basis.duelle=k2.sort((x,y)=>x-y).map(k=>{
           const a=TEILNEHMER.find(u=>u.side===0&&u.duellNr===k), b=TEILNEHMER.find(u=>u.side===1&&u.duellNr===k);
           if(!a||!b)return null;

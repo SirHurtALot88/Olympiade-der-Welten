@@ -36846,6 +36846,7 @@
       fuss:"Sechs gegen sechs, alle gleichzeitig. „St\" zeigt Startstation und Wechsel. „Säcke\" zählt anteilig nach getragenen Metern. „Abl/Durch/Direkt\" sind die Anteile seiner Entscheidungen an der Ablage (Durch schließt erzwungenes Durchpowern ein). „kg\" ist sein Beitrag zum Silo-kg des Teams — die Wertung ist Silo-kg, die tatsächlich transportierten Kilogramm (Chris' Entscheidung, Task #74). „Note\" ist der Spielerwert/10 und steht erst nach der Schlusshupe fest."};
   }
 
+  const hebenWarum=new WeakMap();
   function baueHebenDuelle(art,mine,gegner){
     const n=Math.min(mine.length,gegner.length);
     const paar=[];
@@ -37214,6 +37215,7 @@
           punkte:gueltig?kg:0,
           ereignis:(uebung==="reissen"?"Reißen":"Stoßen")+", "+(v+1)+". Versuch, "+kg+" kg — "
                    +(gueltig?"gültig":"ungültig")+(kuehn?" (kühner Versuch)":"")});
+        hebenWarum.set(u.runden[u.runden.length-1],{p,ueber,trifft:!!trifft});   // nur Anzeige: wahrer Grund aus der Rechnung
         if(trifft){
           const rec=u.runden[u.runden.length-1], raus=e.vm.faktor<=0;
           rec.vm={...vmVorfall(u.n,null,"sturz",nr,nr/gesamtVersuche,e.vm,null), side:u.side};
@@ -40641,7 +40643,7 @@
       // u.summe/runden[]-Werte, kein rr(), keine Wirkung auf die Wertung.
       if(wettBuendel.length){ wettessenMinuteBewerten(wettBuendel); wettessenDsTick(wettBuendel[0].u.aktuell); }
       else if(BB().wettessen&&TEILNEHMER[0]&&TEILNEHMER[0].runden[TEILNEHMER[0].aktuell]?.ger)wettessenDsTick(TEILNEHMER[0].aktuell);
-      buehneAkt=BB().gauntlet&&ttBauteAktiv?ttTakt(buehneZeiger):BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():BB().schach?schachWellenTakt()*schDsTakt():1);
+      buehneAkt=BB().gauntlet&&ttBauteAktiv?ttTakt(buehneZeiger):BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():BB().schach?schachWellenTakt()*schDsTakt():BB().heben?hebenTaktFaktor():1);
     }
     buehnenBewegung(dt);
     // WEG C PARALLEL (Stufe 3, Flag 10): die Warteschlange ist leer (keine Hantel-Enthuellung),
@@ -43241,6 +43243,41 @@
   // 0,075s/12% Puffer bei rundenDauer=0,625s ohne ZEIT_DEHNUNG). Der kuerzere Fehlschlagpfad
   // (ohne "hoch": 0,10+0,19+0,22 = 0,51*rundenDauer = 0,7905s) bleibt erst recht darunter.
   const HEBEN_ANTRITT_T=0.10, HEBEN_ZUG_T=0.19, HEBEN_HOCH_T=0.44, HEBEN_ABLAGE_T=0.22;
+  // TAKT JE VERSUCH (29.12.): nur Anzeige (Iso-Lager). Werte in Buehnen-Sekunden (ZEIT_DEHNUNG 4: 0,42 s = 1,7 s am Schirm).
+  // Wichtig = erster Versuch eines Duells, letzter Stossversuch eines Hebers, kuehner Versuch, ein Stossversuch, der die
+  // Fuehrung drehen kann, drohende Nullwertung oder Verletzungsmoment. Bis auf den Verletzungsmoment (haelt ohnehin an) stehen
+  // alle Merkmale VOR dem Versuch fest (kein Spoiler).
+  const HEBEN_TAKT=Object.freeze({
+    wichtig:Object.freeze({antritt:0.33, zug:0.34, hoch:0.19, ablage:0.26}),
+    kurz:Object.freeze({antritt:0.14, zug:0.18, hoch:0.09, ablage:0.15})});
+  const hebenTakte=new WeakMap();
+  // Der Stand VOR dem Versuch `i` des Hebers u (nur gezeigte Versuche beider) und was ein gueltiger Versuch daraus machte.
+  function hebenEinsatz(u,r){
+    const g=hebenGegner(u), best=(x,ue,bis)=>{ let m=0; for(let k=0;k<=bis&&k<x.runden.length;k++){ const q=x.runden[k]; if(q&&q.uebung===ue&&q.gueltig&&q.kg>m)m=q.kg; } return m; };
+    const i=u.aktuell, eR=best(u,"reissen",i-1), eS=best(u,"stossen",i-1), gR=g?best(g,"reissen",g.aktuell):0, gS=g?best(g,"stossen",g.aktuell):0;
+    const mitR=r.uebung==="reissen"?Math.max(eR,r.kg):eR, mitS=r.uebung==="stossen"?Math.max(eS,r.kg):eS;
+    const alt=eR+eS, neu=mitR+mitS, gegner=gR+gS;
+    const letzter=r.versuch>=hebenVersucheAnzahl();
+    const uebungOhne=(r.uebung==="reissen"?eR:eS)<=0;
+    return {g,alt,neu,gegner,eR,eS,gR,gS,letzter,nullDroht:letzter&&uebungOhne,
+      dreht:r.uebung==="stossen"&&gegner>0&&alt<=gegner&&neu>gegner,
+      erster:!!g&&r.versuch===1&&r.uebung==="reissen"&&g.aktuell<0};
+  }
+  function hebenTaktMerken(u,r){
+    const e=hebenEinsatz(u,r);
+    const wichtig=e.erster||(e.letzter&&r.uebung==="stossen")||r.kuehn||e.dreht||e.nullDroht||!!r.vm;
+    hebenTakte.set(r,{e,wichtig,t:wichtig?HEBEN_TAKT.wichtig:HEBEN_TAKT.kurz});
+  }
+  const hebenTaktVon=(u)=>(u&&u.aktuell>=0&&hebenIsoAktiv())?hebenTakte.get(u.runden[u.aktuell])||null:null;
+  function hebenZeiten(u,dauer){
+    const k=hebenTaktVon(u);
+    return k?k.t:{antritt:HEBEN_ANTRITT_T*dauer, zug:HEBEN_ZUG_T*dauer, hoch:HEBEN_HOCH_T*dauer, ablage:HEBEN_ABLAGE_T*dauer};
+  }
+  // Faktor auf art.rundenDauer: wie lange der gerade enthuellte Versuch die Buehne haelt.
+  function hebenTaktFaktor(){
+    const u=letzterHebenZug&&letzterHebenZug.u, k=hebenTaktVon(u);
+    return k?(k.t.antritt+k.t.zug+k.t.hoch+k.t.ablage+0.03)/(BB().rundenDauer||1):1;
+  }
   function stepHeben(dt,art){
     const dauer=art.rundenDauer||1;
     for(const u of TEILNEHMER){
@@ -43249,10 +43286,11 @@
       if(frischEnthuellt){ u.vizPhase="antritt"; u.vizPhaseT=0; }
       if(u.vizPhase==="boden")continue; // wartet seitlich, keine Uhr laeuft
       u.vizPhaseT+=dt;
+      const Z=hebenZeiten(u,dauer);
       if(u.vizPhase==="antritt"){
-        if(u.vizPhaseT>=HEBEN_ANTRITT_T*dauer){ u.vizPhase="zug"; u.vizPhaseT=0; }
+        if(u.vizPhaseT>=Z.antritt){ u.vizPhase="zug"; u.vizPhaseT=0; }
       } else if(u.vizPhase==="zug"){
-        if(u.vizPhaseT>=HEBEN_ZUG_T*dauer){
+        if(u.vizPhaseT>=Z.zug){
           const r=u.aktuell>=0?u.runden[u.aktuell]:null;
           u.vizPhase=(r&&r.gueltig)?"hoch":"ablage"; // ungueltig: kein Ueberkopf-Halt
           u.vizPhaseT=0;
@@ -43266,9 +43304,10 @@
           hebenTickerAmUrteil(u,r);
         }
       } else if(u.vizPhase==="hoch"){
-        if(u.vizPhaseT>=HEBEN_HOCH_T*dauer){ u.vizPhase="ablage"; u.vizPhaseT=0; }
+        if(u.vizPhaseT>=Z.hoch){ u.vizPhase="ablage"; u.vizPhaseT=0; }
       } else if(u.vizPhase==="ablage"){
-        if(u.vizPhaseT>=HEBEN_ABLAGE_T*dauer){ u.vizPhase="boden"; u.vizPhaseT=0; }
+        const fehl=u.aktuell>=0&&!u.runden[u.aktuell].gueltig&&hebenTaktVon(u);
+        if(u.vizPhaseT>=Z.ablage+(fehl?Z.hoch:0)){ u.vizPhase="boden"; u.vizPhaseT=0; }
       }
     }
   }
@@ -43491,7 +43530,7 @@
     // Enthuellung, NUR fuer die 0,4s-Verzoegerung der abweichenden Kampfrichterlampe bei
     // einem knappen Urteil (s. bodenHeben()) -- dieselbe Kategorie wie `bruchT` bei
     // letzterGauntletBruch, rein zeichnerisch, kein rr(), kein Einfluss auf stepHeben().
-    letzterHebenZug={u,r,_tonPhase:"boden",_revealT:buehneT}; sfx("gewichtheben","ansage");
+    letzterHebenZug={u,r,_tonPhase:"boden",_revealT:buehneT}; hebenTaktMerken(u,r); sfx("gewichtheben","ansage");
   }
 
   // ===================================================================================
@@ -58789,8 +58828,11 @@
     try{ return fn(); }
     finally{ for(const [f,hatte,v] of alt){ if(hatte)u[f]=v; else delete u[f]; } }
   }
+  function hbiSetz(blick,extra){
+    return Object.assign({vx:blick===1?-2.9:2.9,vy:0,lunge:0,tgt:null,down:false,hop:0,vizBlick:blick,vizBlick8:blick===1?4:blick===3?0:blick===2?2:6,vizOhneSchild:true,vizWaffe:null},extra||{});
+  }
   function hbiFigur(u,x,y,sk,blick,extra,hantel){
-    const setz=Object.assign({vx:blick===1?-2.9:2.9,vy:0,lunge:0,tgt:null,down:false,hop:0,vizBlick:blick,vizBlick8:blick===1?4:blick===3?0:blick===2?2:6,vizOhneSchild:true,vizWaffe:null},extra||{});
+    const setz=hbiSetz(blick,extra);
     const prop=hantel?DISZIPLIN_PROP.gewichtheben:null, altZeichnen=prop?prop.zeichne:null;
     if(prop)prop.zeichne=hbiHantelMalen;   // nur fuer diesen Aufruf: die Iso-Halle zeigt die Pixel-Hantel
     try{
@@ -58845,24 +58887,42 @@
     const hoehe=(typeof kh==="number"&&kh>0)?kh:(HEBEN_KOERPER_STD.unten-HEBEN_KOERPER_STD.oben)*s;
     const b=hbiHantelBlatt(scheibenFuer(kg||0),st.neigung*(richtung===1?-1:1));
     g.save(); g.imageSmoothingEnabled=false;
-    g.drawImage(b.c,x-(b.ox+0.5)*s,y+st.anteil*hoehe-(b.oy+0.5)*s,b.c.width*s,b.c.height*s);
+    // Die abgelegte Hantel liegt nie unter dem Boden (bei sehr hohen Figuren ragte sie sonst darunter).
+    let heben=0;
+    if(hbiSt.boden!=null){ const T=g.getTransform(); heben=Math.max(0,(T.b*x+T.d*(y+0.9*hoehe)+T.f-hbiSt.boden)/T.d); }
+    g.drawImage(b.c,x-(b.ox+0.5)*s,y+st.anteil*hoehe-heben-(b.oy+0.5)*s,b.c.width*s,b.c.height*s);
     g.restore();
   }
-  // Stangenhoehe je Phase (Anteil der Koerperhoehe ab Scheitel): Boden -> Brust (Umsetzen) -> ueber dem Kopf, dort gehalten.
-  // Nach dem Wettkampf bleibt ein gueltiger letzter Versuch oben stehen.
+  // Stangenhoehe je Phase (Anteil der Koerperhoehe ab Scheitel). "zug" ist der ganze Versuch: Reissen in einem Zug,
+  // Stossen mit Halt an der Brust; ein ungueltiger Versuch kommt bis zur Stelle aus der Rechnung (scheiterOrt) und faellt.
+  // "hoch" haelt oben, "ablage" laesst fallen. Reine Anzeige.
   function hbiStange(u,zug,art){
     const BODEN=0.9, BRUST=0.6, OBEN=-0.17;
     if(!zug||zug.u!==u)return {anteil:BODEN,neigung:0};
     if(done)return {anteil:zug.r.gueltig?OBEN:BODEN,neigung:0};
-    const ph=u.vizPhase||hebePhase(u), dauer=art.rundenDauer||1;
-    const k=(t)=>u.vizPhase==null?1:sspGlatt(Math.max(0,Math.min(1,(u.vizPhaseT||0)/(t*dauer))));
-    const m=(a,b,q)=>a+(b-a)*q;
-    if(ph==="zug")return {anteil:m(BODEN,BRUST,k(HEBEN_ZUG_T)),neigung:0};
-    if(ph==="hoch")return {anteil:m(BRUST,OBEN,k(HEBEN_HOCH_T*0.25)),neigung:0};
-    if(ph==="ablage"){ const q=k(HEBEN_ABLAGE_T*0.7); return {anteil:m(zug.r.gueltig?OBEN:BRUST,BODEN,q),neigung:0.22*q}; }
+    const ph=u.vizPhase||hebePhase(u), Z=hebenZeiten(u,art.rundenDauer||1), r=zug.r;
+    const t=(len)=>u.vizPhase==null?1:Math.max(0,Math.min(1,(u.vizPhaseT||0)/(len||1)));
+    const m=(a,b,q)=>a+(b-a)*sspGlatt(Math.max(0,Math.min(1,q)));
+    if(ph==="zug"){
+      const q=t(Z.zug);
+      if(r.gueltig){
+        if(r.uebung==="stossen")return {anteil:q<0.4?m(BODEN,BRUST,q/0.4):q<0.65?BRUST:m(BRUST,OBEN,(q-0.65)/0.35),neigung:0};
+        return {anteil:m(BODEN,OBEN,q),neigung:0};
+      }
+      const stopp=r.uebung==="reissen"?0.22:r.scheiterOrt==="Umsetzen"?0.66:0.2;
+      let hoehe;
+      if(r.uebung==="stossen"&&r.scheiterOrt!=="Umsetzen")hoehe=q<0.3?m(BODEN,BRUST,q/0.3):q<0.45?BRUST:m(BRUST,stopp,(q-0.45)/0.25);
+      else hoehe=m(BODEN,stopp,q/0.7);
+      if(q>0.74){ const k=(q-0.74)/0.26; return {anteil:m(stopp,BODEN,k),neigung:0.3*k}; }
+      return {anteil:hoehe,neigung:0};
+    }
+    if(ph==="hoch")return {anteil:OBEN,neigung:0};
+    if(ph==="ablage"){ if(!r.gueltig)return {anteil:BODEN,neigung:0.22}; const q=t(Z.ablage*0.45); return {anteil:m(OBEN,BODEN,q),neigung:0.18*q}; }
     if(ph==="abwurf")return {anteil:BODEN,neigung:0.3};
     return {anteil:BODEN,neigung:0};
   }
+  // Muehe: 0 (leicht) bis 1 (an der Grenze), aus der Chance und der Knappheit der Rechnung.
+  function hbiMuehe(r){ const g=hebenWarum.get(r), p=g?g.p:0.75; return Math.max(0.12,Math.min(1,(1-p)*1.6+(Math.abs(r.marge||1)<0.1?0.35:0))); }
 
   // ---------------- Schicht: Orte ----------------
   const hbiStapel=(side,s)=>hbiPunkt(side,HBI.STAPEL[s]);
@@ -59215,75 +59275,33 @@
       });
     });
   }
-  // Lampen: erst, wenn das Urteil gezeigt ist (Phase hoch/ablage/boden); die abweichende Lampe kippt 0,4 s spaeter.
-  function hbiLampen(zug){
-    const x=HBI.CX, y=150;
-    ctx.fillStyle="#3b2a1a"; ctx.fillRect(x-3,y+9,6,HBI.PLATT.y-HBI.PLATT.ry-HBI.PLATT.h-y-6);
-    hbiTafelKasten(x-48,y-13,96,26,"#2a2d36");
-    const ph=zug&&(zug.u.vizPhase||hebePhase(zug.u));
-    const gezeigt=!!zug&&(done||(ph!=="antritt"&&ph!=="zug"));
-    let seit=0;
-    if(gezeigt){ let t0=hbiSt.lampe.get(zug); if(t0===undefined){ t0=running?buehneT:buehneT-1; hbiSt.lampe.set(zug,t0); } seit=buehneT-t0; }
-    const gueltig=gezeigt?zug.r.gueltig:null, marge=gezeigt?zug.r.marge:null;
+  // Lampen: stehen im Urteilsfeld (vor jeder Figur); die abweichende Lampe kippt 0,4 s spaeter.
+  function hbiLampen(zug,x,y){
+    let t0=hbiSt.lampe.get(zug); if(t0===undefined){ t0=running?buehneT:buehneT-1; hbiSt.lampe.set(zug,t0); }
+    const gueltig=zug.r.gueltig, marge=zug.r.marge;
     let abweich=null;
-    if(gueltig!=null&&marge!=null){ if(gueltig&&marge<=0.15)abweich=2; else if(!gueltig&&marge>=-0.10)abweich=0; }
-    const aktiv=abweich!=null&&seit>=0.4;
+    if(marge!=null){ if(gueltig&&marge<=0.15)abweich=2; else if(!gueltig&&marge>=-0.10)abweich=0; }
+    const aktiv=abweich!=null&&buehneT-t0>=0.4;
     [-1,0,1].forEach((i,idx)=>{
-      const lx=x+i*29, weiss=gueltig==null?null:((aktiv&&idx===abweich)?!gueltig:gueltig);
-      if(weiss!=null){ ctx.save(); ctx.globalAlpha=0.45; ctx.fillStyle=weiss?"#fff6dc":"#ff4a34"; ctx.beginPath(); ctx.arc(lx,y,15,0,6.2832); ctx.fill(); ctx.restore(); }
-      ctx.beginPath(); ctx.arc(lx,y,9,0,6.2832); ctx.fillStyle=weiss==null?"#3a3d46":(weiss?"#f2ede0":"#c0392b"); ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle="#111216"; ctx.stroke();
+      const lx=x+i*22, weiss=(aktiv&&idx===abweich)?!gueltig:gueltig;
+      ctx.beginPath(); ctx.arc(lx,y,8,0,6.2832); ctx.fillStyle=weiss?"#f2ede0":"#c0392b"; ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle="#111216"; ctx.stroke();
     });
-    if(aktiv)hbiText(gueltig?"knapp gültig: Kampfrichter uneins":"so knapp ungültig",x,y-24,"#e3e7ef",12);
+    return aktiv;
   }
-  function hbiAnzeigetafel(art,zug){
-    // Hoehe folgt dem Inhalt: Kopf und Last, Statuszeile, Uhrbalken, naechster Heber, geaenderte Ansage
-    const zph=zug?(zug.u.vizPhase||hebePhase(zug.u)):null;
-    const nHeb=(zug&&!done&&(zph==="hoch"||zph==="ablage"))?buehneQueue[buehneZeiger]:null, nR=nHeb?nHeb.runden[nHeb.aktuell+1]:null;
-    const w=170, x=W-w-10, h=nR?(nR.ansageAlt!=null?118:100):done?72:zug?82:52;
-    // Liegt rechts die Kartenspalte der App ueber der Leinwand, steht die Tafel unten rechts (dort sind weder Baenke noch Heber).
-    const y=(SEITEN_RAND_R>0&&x+w>W-SEITEN_RAND_R)?H-h-8:14;
-    hbiTafelKasten(x,y,w,h,"rgba(242,195,77,.7)");
-    hbiText(zug?(zug.r.uebung==="reissen"?"REISSEN":"STOSSEN"):"—",x+10,y+15,"#f2c34d",17,"left");
-    hbiText(zug?"Versuch "+zug.r.versuch+"/"+hebenVersucheAnzahl():"wartet",x+w-10,y+15,"#c7ccd6",13,"right");
-    hbiText(zug?sinclairAnzeige(zug.r.kg,zug.u.groesse)+" kg":"—",x+10,y+38,"#f2ede0",24,"left");
-    const restEcht=Math.max(0,buehneAkt*zeitFaktor()), fort=Math.max(0,Math.min(1,1-buehneAkt/(art.rundenDauer||1))), knapp=restEcht<1;
-    if(done)hbiText("Wettkampf beendet",x+10,y+60,"#d6ac36",14,"left");
-    else if(zug){
-      hbiText("Nächster: "+Math.ceil(restEcht)+" s",x+10,y+60,knapp?"#ff6b5c":"#d6ac36",14,"left");
-      ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(x+10,y+70,w-20,4);
-      ctx.fillStyle=knapp?"#e3523f":"#d6ac36"; ctx.fillRect(x+10,y+70,(w-20)*fort,4);
-    }
-    if(zug&&!done){
-      const ph=zug.u.vizPhase||hebePhase(zug.u);
-      if(ph==="hoch"||ph==="ablage"){
-        const n=buehneQueue[buehneZeiger], r=n?n.runden[n.aktuell+1]:null;
-        if(n&&r){
-          const name=n.n.length>15?n.n.slice(0,14)+"…":n.n;
-          hbiText(name+", "+sinclairAnzeige(r.kg,n.groesse)+" kg",x+10,y+90,"#e3e7ef",13,"left");
-          if(r.ansageAlt!=null){
-            const alt=sinclairAnzeige(r.ansageAlt,n.groesse)+" kg";
-            ctx.font="700 12px 'Barlow Condensed',sans-serif"; const aw=ctx.measureText(alt).width;
-            hbiText(alt,x+10,y+108,"#8a93a3",12,"left");
-            ctx.strokeStyle="#c7ccd6"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(x+10,y+108); ctx.lineTo(x+10+aw,y+108); ctx.stroke();
-            hbiText("→ "+sinclairAnzeige(r.kg,n.groesse)+" kg",x+16+aw,y+108,"#d6ac36",12,"left");
-          }
-        }
-      }
-    }
-  }
+
   function hbiKaestchen(u,x,y){
-    const bw=17, bh=13, gk=2, gg=10, gw=3*bw+2*gk, x0=x-(gw*2+gg)/2;
+    const N=hebenVersucheAnzahl(), bw=19, bh=13, gk=2, gg=10, gw=N*bw+(N-1)*gk, x0=x-(gw*2+gg)/2;   // N Versuche je Uebung (2 oder 3)
     const istAktiv=letzterHebenZug&&letzterHebenZug.u===u, ph=istAktiv?(u.vizPhase||hebePhase(u)):null;
     const aufgeloest=!istAktiv||done||(ph!=="antritt"&&ph!=="zug");   // dieselbe Grenze wie hebenLampenIndex()
     const beste={reissen:-1,stossen:-1}, besteKg={reissen:-1,stossen:-1};
-    for(let i=0;i<=Math.min(hebenLampenIndex(u),5);i++){ const r=u.runden[i]; if(!r||!r.gueltig)continue; if(r.kg>besteKg[r.uebung]){ besteKg[r.uebung]=r.kg; beste[r.uebung]=i; } }
-    for(let i=0;i<6;i++){
-      const bx=x0+(i<3?0:1)*(gw+gg)+(i%3)*(bw+gk), r=u.runden[i];
+    for(let i=0;i<=Math.min(hebenLampenIndex(u),2*N-1);i++){ const r=u.runden[i]; if(!r||!r.gueltig)continue; if(r.kg>besteKg[r.uebung]){ besteKg[r.uebung]=r.kg; beste[r.uebung]=i; } }
+    for(let i=0;i<2*N;i++){
+      const bx=x0+(i<N?0:1)*(gw+gg)+(i%N)*(bw+gk), r=u.runden[i];
       const laufend=istAktiv&&i===u.aktuell&&!aufgeloest, enthuellt=i<=u.aktuell&&!laufend;
       const fill=!enthuellt&&!laufend?"rgba(20,20,26,.72)":laufend?"#4a4e59":r.gueltig?"#f2ede0":"#c0392b";
       ctx.fillStyle=fill; ctx.fillRect(bx,y,bw,bh); ctx.lineWidth=laufend?1.5:1; ctx.strokeStyle=laufend?"#e3e7ef":"rgba(255,255,255,.3)"; ctx.strokeRect(bx,y,bw,bh);
       if(enthuellt||laufend){ ctx.font="700 10px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle=(!laufend&&r.gueltig)?"#1b1d22":"#f2ede0"; ctx.fillText(String(sinclairAnzeige(r.kg,u.groesse)),bx+bw/2,y+bh/2+0.5); }
-      if(beste[i<3?"reissen":"stossen"]===i){ ctx.lineWidth=2; ctx.strokeStyle="#f2d75a"; ctx.strokeRect(bx-1.5,y-1.5,bw+3,bh+3); }
+      if(beste[i<N?"reissen":"stossen"]===i){ ctx.lineWidth=2; ctx.strokeStyle="#f2d75a"; ctx.strokeRect(bx-1.5,y-1.5,bw+3,bh+3); }
     }
   }
   // Ton bei Phasenuebergang: dieselbe Folge wie in zeichneHeben() (46-05), damit die alte und die neue Ansicht gleich klingen.
@@ -59302,130 +59320,173 @@
     zug._tonPhase=jetzt;
   }
 
+  // ---------------- Hantel-Duell: ein Versuch nach dem anderen (29.12.) ----------------
+  // Vorher (wer, wie schwer, was auf dem Spiel steht), Versuch (Muehe und Zittern aus der Chance), Nachher (Ergebnis mit dem
+  // Grund aus der Rechnung). Der Heber steht allein in der Mitte, die Kamera ist auf ihm; der Gegner wartet daneben. Reine Anzeige.
+  const hbiVor=(u)=>u.n.split(" ")[0];
+  const hbiUebung=(r)=>r.uebung==="reissen"?"Reißen":"Stoßen";
+  function hbiLastWort(p){ return p>=0.8?"Sichere Last":p>=0.6?"Fordernde Last":"Grenzversuch"; }
+  // Warum: aus der Rechnung, in denselben Stufen wie die Ansage (hbiLastWort), ohne die Prozentzahl zu wiederholen.
+  function hbiWarumText(r){
+    if(r.vm)return "Verletzung beim Versuch: "+r.vm.name;
+    if(r.verletzt)return "beim Versuch verletzt";
+    const g=hebenWarum.get(r); if(!g)return "";
+    const stufe=g.p>=0.8?0:g.p>=0.6?1:2, wo=r.scheiterOrt?" beim "+r.scheiterOrt:"";
+    if(r.gueltig){
+      if(r.marge<0.1)return "haarscharf gehoben";
+      return ["sichere Last, sauber gehoben","fordernde Last gemeistert","Grenzversuch geschafft"][stufe];
+    }
+    if(r.marge>-0.1)return "knapp verfehlt"+wo;
+    return ["sichere Last verpatzt","fordernde Last nicht geschafft","Grenzversuch gescheitert"][stufe]+wo;
+  }
+  // Was der Versuch bedeutet, VOR dem Urteil (Wertung = umgerechnet auf das Koerpergewicht, Summe aus bestem Reissen und Stossen).
+  function hbiEinsatzText(u,r,e){
+    const g=e.g; if(!g)return "";
+    const teile=[];
+    if(e.gegner<=0)teile.push("Klappt es, legt "+hbiVor(u)+" "+e.neu+" Punkte vor");
+    else if(e.neu>e.gegner)teile.push("Klappt es, führt "+hbiVor(u)+" mit "+e.neu+" : "+e.gegner);
+    else if(e.neu===e.gegner)teile.push("Klappt es, herrscht Gleichstand mit "+e.neu+" Punkten");
+    else teile.push("Klappt es, sind es "+e.neu+" Punkte und "+hbiVor(g)+" bleibt vorn ("+e.gegner+")");
+    if(e.nullDroht)teile.push("Fehlversuch = Nullwertung");
+    else if(r.kuehn)teile.push("kühn: mehr als nötig");
+    else if(r.ansageAlt!=null)teile.push("Ansage geändert von "+sinclairAnzeige(r.ansageAlt,u.groesse)+" kg");
+    else if(e.letzter)teile.push("letzter Versuch im "+hbiUebung(r));
+    return teile.join(" · ");
+  }
+  function hbiEinpassen(txt,px,maxw,schrift){ ctx.font="700 "+px+"px "+(schrift||"'Barlow Condensed',sans-serif"); const w=ctx.measureText(txt).width; return w>maxw?Math.max(10,Math.floor(px*maxw/w)):px; }
+  const HBI_SERIF="'RaniraSeason',Georgia,serif";
+  function hbiZeile(txt,x,y,farbe,px,maxw,schrift){ hbiText(txt,x,y,farbe,hbiEinpassen(txt,px,maxw,schrift),"center",schrift); }
+
+  // Kopftafel: wer ist dran, welches Gewicht, was steht auf dem Spiel.
+  function hbiKopftafel(zug,a,b,aktivNr,gesamt,farben){
+    const cx=HBI.CX, w=Math.min(680,W-2*Math.max(SEITEN_RAND_R||0,0)-20), x=cx-w/2, y=6;
+    if(!zug){ hbiTafelKasten(x,y,w,44); hbiZeile("Duell 1 von "+gesamt+": "+a.n+" gegen "+b.n,cx,y+22,"#f2ede0",20,w-20,HBI_SERIF); return; }
+    const u=zug.u, r=zug.r, k=hebenTaktVon(u), gr=hebenWarum.get(r);
+    hbiTafelKasten(x,y,w,86,farben[u.side]);
+    hbiZeile("Duell "+(aktivNr+1)+" von "+gesamt+"  ·  "+hbiUebung(r)+", "+r.versuch+". von "+hebenVersucheAnzahl()+" Versuchen"+(gr?"  ·  "+hbiLastWort(gr.p)+" (Chance "+Math.round(gr.p*100)+" %)":""),cx,y+14,"#c7ccd6",14,w-20);
+    hbiZeile(u.n+" versucht "+sinclairAnzeige(r.kg,u.groesse)+" kg",cx,y+42,farben[u.side],31,w-24,HBI_SERIF);
+    hbiZeile(k?hbiEinsatzText(u,r,k.e):"",cx,y+70,"#f2c34d",17,w-20);
+  }
+  // Ergebnisfeld neben dem Heber, erst mit dem Urteil.
+  function hbiUrteilFeld(zug,x,y){
+    const r=zug.r, u=zug.u, k=hebenTaktVon(u), farbe=r.gueltig?"#8ee09b":"#ff7a6b", w=290;
+    hbiTafelKasten(x-w/2,y-66,w,k&&k.e.g?122:102,farbe);
+    const uneins=hbiLampen(zug,x,y-52);
+    hbiZeile(r.gueltig?"✓ GÜLTIG":"✗ UNGÜLTIG",x,y-22,farbe,30,w-16,HBI_SERIF);
+    hbiZeile(hbiWarumText(r),x,y+8,"#f2ede0",15,w-16);
+    hbiZeile(uneins?(r.gueltig?"knapp gültig: Kampfrichter uneins":"so knapp ungültig: Kampfrichter uneins"):r.punktesieg?"★ Punktesieg: kühner Versuch geglückt":r.gueltig?sinclairAnzeige(r.kg,u.groesse)+" kg stehen":"die Last bleibt liegen",x,y+28,"#b9c0cd",14,w-16);
+    if(k&&k.e.g){
+      const e=k.e, neu=r.gueltig?e.neu:e.alt, g=e.g, fertig=u.aktuell>=u.runden.length-1&&g.aktuell>=g.runden.length-1;
+      const stand=hbiVor(u)+" "+neu+" : "+e.gegner+" "+hbiVor(g);
+      hbiZeile(fertig?(u.duellGewonnen?"Duell an "+hbiVor(u):g.duellGewonnen?"Duell an "+hbiVor(g):"Duell unentschieden")+"  ·  "+stand:"Stand: "+stand,x,y+46,"#f2c34d",15,w-16);
+    }
+  }
+  // Untere Karten: beide Heber mit gehobenem Gewicht, Wertung und ihren Versuchen.
+  function hbiHeberKarte(u,x,y,w,farben,dran){
+    hbiTafelKasten(x,y,w,70,dran?farben[u.side]:"rgba(255,255,255,.18)");
+    hbiZeile(u.n+(dran?"  ·  am Zug":"  ·  wartet"),x+w/2,y+12,farben[u.side],17,w-12,HBI_SERIF);
+    const R=bestBisher(u,"reissen"), S=bestBisher(u,"stossen"), kg=(v)=>v?sinclairAnzeige(v,u.groesse)+" kg":"—";
+    hbiZeile("Reißen "+kg(R)+"  ·  Stoßen "+kg(S)+"  ·  Wertung "+Math.round(R+S),x+w/2,y+32,"#dfe4ee",14,w-12);
+    hbiKaestchen(u,x+w/2,y+46);
+  }
+
+  // Sichtbare Ober- und Unterkante der Figur ueber bzw. unter ihrem Fusspunkt (einmal je Figur aus den Bildpunkten gelesen).
+  const hbiMassSpeicher=new WeakMap();
+  function hbiMass(u){
+    let m=hbiMassSpeicher.get(u); if(m)return m;
+    const c=document.createElement("canvas"); c.width=360; c.height=420;
+    const g=c.getContext("2d",{willReadFrequently:true}); g.imageSmoothingEnabled=false;
+    hbiMitFeldern(u,hbiSetz(u.side===0?3:1,{vizOhneMarke:true}),()=>{
+      g.translate(180,320); g.scale(1.55,1.55); zeichneSprite(g,u,0,-19,false); });
+    const d=g.getImageData(0,0,c.width,c.height).data; let oben=-1, unten=-1;
+    for(let y=0;y<c.height;y++){ let n=0; for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>230)n++; if(n>3){ if(oben<0)oben=y; unten=y; } }
+    if(oben<0)return {oben:110,schwebt:0,leer:true};
+    m={oben:320-oben, schwebt:Math.max(0,320-unten-6)}; hbiMassSpeicher.set(u,m); return m;
+  }
+
   function hbiHantelBild(art,farben,kurz){
     const aktivNr=letzterHebenZug?.u.duellNr??0;
     const a=TEILNEHMER.find(u=>u.side===0&&u.duellNr===aktivNr), b=TEILNEHMER.find(u=>u.side===1&&u.duellNr===aktivNr);
     const gesamt=Math.max(0,...TEILNEHMER.map(u=>(u.duellNr??-1)+1));
     if(!a||!b)return;
-    const zug=letzterHebenZug, imHud=fiImHud();
+    const zug=letzterHebenZug;
     teamFeierFarbenLesen();
+    const u=zug?zug.u:a, gegner=u===a?b:a;
+    const ph=zug?(u.vizPhase||hebePhase(u)):null, Z=hebenZeiten(u,art.rundenDauer||1);
+    const gezeigt=!!zug&&(done||(ph!=="antritt"&&ph!=="zug"));
+    // Kamera: auf dem Heber; bei wichtigen Versuchen etwas naeher.
+    const takt=zug?hebenTaktVon(u):null, deck=HBI.PLATT.y-HBI.PLATT.h;
+    const zielZ=takt&&takt.wichtig?1.5:1.38, dt=hbiSt.letzteT==null?1:buehneT-hbiSt.letzteT;
+    const sanft=!running||dt<0||dt>0.5?1:1-Math.exp(-6*dt);
+    hbiSt.kz=(hbiSt.kz||zielZ)+(zielZ-(hbiSt.kz||zielZ))*sanft; hbiSt.letzteT=buehneT;
+    const mitteY=H/2+4, fussY=deck+6, ky=H-76, mass=hbiMass(u);
+    // Platz zwischen Kopftafel (bis 92) und Karten: Figur samt Hantel ueber dem Kopf muss hineinpassen.
+    const hoch=mass.oben+52, z=Math.min(hbiSt.kz,(ky-28-98)/(hoch+22));
+    const cy=Math.max(fussY+22-(ky-6-mitteY)/z, Math.min(deck-48, fussY-hoch+(mitteY-98)/z));
+    ctx.save();
+    ctx.translate(HBI.CX,mitteY); ctx.scale(z,z); ctx.translate(-HBI.CX,-cy);
     const bake=hbiHalle(farben,kurz); ctx.drawImage(bake.c,-bake.M,-bake.M);
-    // Publikum wippt mit dem Versuch: Klatschen beim Antritt, Sprung bei gueltig, Absacken bei ungueltig
-    const ph=zug?zug.u.vizPhase:null;
-    const wippe=ph==="antritt"?Math.abs(Math.sin(buehneT*2*Math.PI*4.2))*3:ph==="hoch"?Math.max(0,Math.sin(Math.min(1,(zug.u.vizPhaseT||0)/0.30)*Math.PI))*6
-      :(ph==="ablage"&&zug&&!zug.r.gueltig)?-Math.max(0,1-(zug.u.vizPhaseT||0)/0.35)*4:0;
+    const wippe=ph==="antritt"?Math.abs(Math.sin(buehneT*2*Math.PI*4.2))*3:ph==="hoch"?Math.max(0,Math.sin(Math.min(1,(u.vizPhaseT||0)/0.30)*Math.PI))*6
+      :(ph==="ablage"&&zug&&!zug.r.gueltig)?-Math.max(0,1-(u.vizPhaseT||0)/0.35)*4:0;
     hbiPublikum(-wippe);
-    const deck=hbiPlattform();
+    hbiPlattform();
     const schilder=[], dinge=[];
     hbiBaenke(aktivNr,farben,schilder,dinge);
-    // Kreidekiste vorn links an der Plattform
-    dinge.push({t:HBI.PLATT.y+80,zeichne:()=>{ const x=HBI.CX-200, y=HBI.PLATT.y+62; hbiSchatten(x,y,22,8,0.3); hbiPoly(ctx,[[x-18,y-14],[x,y-22],[x+18,y-14],[x,y-6]],"#f1eee4","#8f8a78",1); hbiPoly(ctx,[[x-18,y-14],[x,y-6],[x,y+4],[x-18,y-4]],"#c9c4b4","#8f8a78",1); hbiPoly(ctx,[[x,y-6],[x+18,y-14],[x+18,y-4],[x,y+4]],"#a8a393","#8f8a78",1); }});
+    dinge.push({t:HBI.PLATT.y+80,zeichne:()=>{ const x=HBI.CX-200, y=HBI.PLATT.y+62; hbiSchatten(x,y,22,8,0.3); hbiPoly(ctx,[[x-18,y-14],[x,y-22],[x+18,y-14],[x,y-6]],"#f1eee4","#8f8a78",1); hbiPoly(ctx,[[x-18,y-14],[x,y-6],[x,y+4],[x-18,y-4]],"#c9c4b4","#8f8a78",1); hbiPoly(ctx,[[x,y-6],[x+18,y-14],[x+18,y-4],[x,y+4]],"#ded9ca","#8f8a78",1); }});
     dinge.sort((p,q)=>p.t-q.t); for(const d of dinge)d.zeichne();
-    hbiLampen(zug);
-    // Die zwei Heber im Profil, einander zugewandt
-    const fussY=deck+6, orte=[{u:a,x:HBI.CX-108,side:0},{u:b,x:HBI.CX+108,side:1}];
-    let liegt=null;
-    for(const o of orte){
-      const u=o.u, aktiv=zug&&zug.u===u;
-      ctx.save(); ctx.strokeStyle=farben[o.side]; ctx.lineWidth=aktiv?3.5:2; ctx.globalAlpha=aktiv?1:0.65; ctx.beginPath(); ctx.ellipse(o.x,fussY,36,14,0,0,6.2832); ctx.stroke(); ctx.restore();
-      hbiSchatten(o.x,fussY,28,10,0.3);
-      const zwSoFar=bestBisher(u,"reissen")+bestBisher(u,"stossen");
-      // Haende und Stange haengen am Fusspunkt (zeichneSprite, Zweig Feldspiel); die Phase kommt aus stepHeben (u.vizPhase).
-      const extra={_vizKg:aktiv?zug.r.kg:zwSoFar};
-      hbiSt.stange=hbiStange(u,zug,art);
-      extra.vizOhneMarke=hbiSt.stange.anteil<0.3;   // Stange oben: die Gesichtsmarke ueber dem Kopf wuerde sie verdecken
-      // Verletzung: ab dem Lampen-Moment knickt der Heber ein und liegt neben der Hantel.
-      let pose=null;
-      if(aktiv&&zug.r.vm&&u.vizPhase!=="antritt"&&u.vizPhase!=="zug"){
-        if(zug._vmT==null)zug._vmT=buehneT;
-        const a=buehneT-zug._vmT; pose=zug.r.vm.raus?(a<VM_POSE.fall?vmPoseAlter(a):{winkel:VM_POSE.winkel,hoehe:1}):vmPoseAlter(Math.min(a,VM_POSE.ende-0.01));
-        liegt={o,vm:zug.r.vm};
-      }
-      ctx.save(); if(pose){ ctx.translate(o.x,fussY); ctx.rotate((o.side===0?-1:1)*pose.winkel); ctx.scale(1,pose.hoehe); ctx.translate(-o.x,-fussY); }
-      const kopf=hbiFigur(u,o.x,fussY,1.55,o.side===0?3:1,extra,!pose);
-      ctx.restore();
-      if(pose){ hbiSt.stange={anteil:0.9,neigung:0.25}; hbiHantelMalen(ctx,o.x+(o.side===0?26:-26),kopf.y+8,1.4,o.side===0?3:1,null,zug.r.kg); }
-      // Kreidewolke beim Antritt an den Haenden
-      if(aktiv&&u.vizPhase==="antritt"){
-        const t=Math.max(0,Math.min(1,(u.vizPhaseT||0)/((HEBEN_ANTRITT_T*(art.rundenDauer||1))||1)));
-        ctx.save(); for(let i=0;i<3;i++){ const pt=Math.min(1,t*1.4-i*0.18); if(pt<=0)continue; ctx.globalAlpha=Math.max(0,(1-pt)*0.6); ctx.fillStyle="#f1eee4"; ctx.beginPath(); ctx.arc(o.x+(i-1)*12,fussY-46-pt*22,5+pt*11,0,6.2832); ctx.fill(); } ctx.restore();
-      }
-      o.kopf=kopf;
+    // Der Gegner wartet hinten an seiner Seite der Plattform.
+    const gx=HBI.CX+(gegner.side===0?-1:1)*168, gy=fussY-24;
+    hbiSchatten(gx,gy,18,7,0.3);
+    ctx.save(); ctx.globalAlpha=0.8; hbiFigur(gegner,gx,gy,1.15,gegner.side===0?3:1,{vizOhneMarke:true},false); ctx.restore();
+    // Der Heber am Zug: tritt beim Aufruf an die Hantel, zittert im Versuch je nach Muehe.
+    const dir=u.side===0?1:-1;
+    let x=HBI.CX, zx=0;
+    if(ph==="antritt"){ const q=Math.max(0,Math.min(1,(u.vizPhaseT||0)/(Z.antritt*0.6||1))); x=HBI.CX-dir*56*(1-sspGlatt(q)); }
+    const muehe=zug?hbiMuehe(zug.r):0;
+    if(zug&&running&&(ph==="zug"||ph==="hoch"))zx=Math.sin(jetztMs()/1000*2*Math.PI*13)*muehe*(ph==="hoch"?2.4:3.4);
+    ctx.save(); ctx.strokeStyle=farben[u.side]; ctx.lineWidth=3.5; ctx.beginPath(); ctx.ellipse(x,fussY,38,15,0,0,6.2832); ctx.stroke(); ctx.restore();
+    hbiSchatten(x,fussY,28,10,0.3);
+    const zwSoFar=bestBisher(u,"reissen")+bestBisher(u,"stossen");
+    const extra={_vizKg:zug?zug.r.kg:zwSoFar};
+    // Figuren, deren Bild ueber dem Boden schwebt, auf den Boden stellen; Hantel liegt knapp ueber der Fusslinie.
+    const figY=fussY+(mass.schwebt>12?mass.schwebt:0), T0=ctx.getTransform();
+    hbiSt.boden=T0.d*(fussY-15)+T0.b*x+T0.f;
+    hbiSt.stange=hbiStange(u,zug,art);
+    extra.vizOhneMarke=hbiSt.stange.anteil<0.3;
+    let pose=null;
+    if(zug&&zug.r.vm&&ph!=="antritt"&&ph!=="zug"){
+      if(zug._vmT==null)zug._vmT=buehneT;
+      const al=buehneT-zug._vmT; pose=zug.r.vm.raus?(al<VM_POSE.fall?vmPoseAlter(al):{winkel:VM_POSE.winkel,hoehe:1}):vmPoseAlter(Math.min(al,VM_POSE.ende-0.01));
     }
-    if(buehneT<hebenKreideKnallBisT){ const k=Math.max(0,Math.min(1,1-(hebenKreideKnallBisT-buehneT)/0.6)), x=HBI.CX-200, y=HBI.PLATT.y+48;
-      ctx.save(); ctx.globalAlpha=Math.max(0,0.7*(1-k)); ctx.strokeStyle="#f1eee4"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(x,y,12+k*26,0,6.2832); ctx.stroke(); ctx.restore(); }
-    feldIsoSchilder(schilder);
-    // Name, Zweikampf und Versuchstafel je Heber unter den Fuessen
-    for(const o of orte){
-      const u=o.u;
-      hbiText(u.n.length>16?u.n.slice(0,15)+"…":u.n,o.x,fussY+31,farben[o.side],19,"center","'RaniraSeason',Georgia,serif");
-      hbiText(hebenZweikampfText(u),o.x,fussY+49,"#dfe4ee",13);
-      hbiKaestchen(u,o.x,fussY+60);
-    }
-    if(liegt){ const t="VERLETZT · "+liegt.vm.name, x=liegt.o.x, y=fussY-128;
-      ctx.save(); ctx.font="700 20px 'Barlow Condensed',sans-serif"; const bw=ctx.measureText(t).width+22; ctx.restore();
-      hbiTafelKasten(x-bw/2,y-16,bw,32,"#ff7a6b"); hbiText(t,x,y,"#ff7a6b",20); }
-    hbiTon(zug);
-    const bx=zug?(zug.u.side===0?orte[0].x:orte[1].x):HBI.CX;
-    if(zug){
-      const gueltig=zug.r.gueltig, gezeigt=done||(ph!=="antritt"&&ph!=="zug"), aus=zug.u.side===0?-1:1;
-      const tx=bx+aus*96, ty=fussY-78;
-      hbiText(sinclairAnzeige(zug.r.kg,zug.u.groesse)+" kg",tx,ty,gezeigt?(gueltig?"#8ee09b":"#ff7a6b"):"#f2ede0",30,"center","'RaniraSeason',Georgia,serif");
-      if(gezeigt&&!liegt)hbiText((gueltig?"✓ gültig":"✗ ungültig"),tx,ty+27,gueltig?"#8ee09b":"#ff7a6b",18);
-      hbiText((zug.r.uebung==="reissen"?"Reißen":"Stoßen")+", "+zug.r.versuch+". Versuch",tx,ty+47,"#b9c0cd",13);
-      if(zug.r.kuehn){
-        const t=gezeigt?(gueltig?"★ KÜHNER VERSUCH: PUNKTESIEG":"KÜHNER VERSUCH GESCHEITERT"):"KÜHNER VERSUCH";
-        hbiText(t,tx,ty-28,gezeigt&&gueltig?"#f2d75a":"#ff7a6b",15);
-      }
-    } else hbiText("Erste Ansage folgt …",HBI.CX,190,"#b9c0cd",15);
-    if(!imHud)hbiText("Duell "+(aktivNr+1)+" von "+gesamt+" · "+(a.rolle||"Heber"),HBI.CX,20,"#dfe4ee",16);
-    // Bedarfszeile bzw. Zuletzt-Zeile
-    let bedarfGezeigt=false;
-    if(zug&&!zug.r.kuehn&&zug.r.uebung==="stossen"&&zug.u.duellNr===aktivNr){
-      const gegner=zug.u===a?b:a;
-      if(gegner.aktuell>=2*hebenVersucheAnzahl()-1||zug.r.versuch===hebenVersucheAnzahl()){
-        const bedarf=hebenBedarf(zug.u,gegner);
-        if(bedarf&&hebenStossenOffen(bedarf.wer)){ hbiText(hebenBedarfText(bedarf,zug.u,gegner),HBI.CX,42,"#f2c34d",17); bedarfGezeigt=true; }
-      }
-    }
-    if(letzterHebenLampenZug&&letzterHebenLampenZug.r&&!bedarfGezeigt&&!(zug&&zug.r.kuehn)){
-      const lz=letzterHebenLampenZug; // ereignis traegt die rohen kg, gezeigt wird ueberall die Anzeige-Zahl
-      hbiText("Zuletzt: "+lz.u.n.split(" ")[0]+", "+lz.r.ereignis.replace(lz.r.kg+" kg",sinclairAnzeige(lz.r.kg,lz.u.groesse)+" kg"),HBI.CX,42,"#b9c0cd",14);
-    }
-    hbiAnzeigetafel(art,zug);
-    hbiBauchbinde(a,b,aktivNr,gesamt);
-    // wartende und fertige Duelle am unteren Rand
-    if(!imHud){
-      const paare=[];
-      for(let d=0;d<gesamt;d++){ if(d===aktivNr)continue; const pa=TEILNEHMER.find(u=>u.side===0&&u.duellNr===d), pb=TEILNEHMER.find(u=>u.side===1&&u.duellNr===d); if(!pa||!pb)continue;
-        const aus=[pa,pb].some(x=>(buehnePlan.get(x)||{}).raus), fertig=aus?pa.aktuell+1>=pa.runden.length&&pb.aktuell+1>=pb.runden.length:pa.aktuell+1>=art.rundenN; paare.push({d,pa,pb,fertig,status:!fertig&&pa.aktuell<0?"wartet":!fertig?"läuft":(pa.duellGewonnen?"1:0 für "+pa.n.split(" ")[0]:"1:0 für "+pb.n.split(" ")[0])}); }
-      paare.forEach((p,i)=>{ const x=80+(W-160)*(paare.length>1?i/(paare.length-1):0.5);
-        hbiText((p.d+1)+". "+p.pa.n.split(" ")[0]+" – "+p.pb.n.split(" ")[0],x,H-22,p.fertig?"#8a93a3":"#dfe4ee",12);
-        hbiText(p.status,x,H-8,p.fertig?farben[p.pa.duellGewonnen?0:1]:"#8a93a3",11); });
-    }
-    teamFeierEffekte(s=>({x:hbiSpiegel(s,260),y:200}));
-  }
-  // Bauchbinde B2 (Duellwechsel) und B3 (nach dem Reissen), Wandzeit wie in 46-05.
-  function hbiBauchbinde(a,b,aktivNr,gesamt){
-    const fade=(seit,bis)=>{ const j=jetztMs(); if(j>=bis)return 0; const t=j-seit; if(t<0)return 0; if(t<220)return t/220; const r=bis-j; return r<300?Math.max(0,r/300):1; };
-    if(aktivNr!==hebenLetzteAktivNr){ hebenLetzteAktivNr=aktivNr; hebenBauchbindeSeitMs=jetztMs(); hebenBauchbindeBisMs=hebenBauchbindeSeitMs+2500; }
-    const a1=fade(hebenBauchbindeSeitMs,hebenBauchbindeBisMs);
-    if(hebenLampenIndex(a)>=2&&hebenLampenIndex(b)>=2&&!hebenZwischenstandGezeigt.has(aktivNr)){
-      hebenZwischenstandGezeigt.add(aktivNr); hebenZwischenstandDuell=aktivNr; hebenZwischenstandSeitMs=jetztMs(); hebenZwischenstandBisMs=hebenZwischenstandSeitMs+3000; }
-    const a2=(hebenZwischenstandDuell===aktivNr)?fade(hebenZwischenstandSeitMs,hebenZwischenstandBisMs):0;
-    if(!(a1>0||a2>0))return;
-    const w=560, x=HBI.CX-w/2, y=H-66;
-    ctx.save(); ctx.globalAlpha=Math.max(a1,a2); hbiTafelKasten(x,y,w,36,"rgba(242,195,77,.7)");
-    if(a1>=a2){
-      const el=(typeof document!=="undefined")?document.getElementById("score"):null;
-      hbiText("DUELL "+(aktivNr+1)+" VON "+gesamt,HBI.CX,y+11,"#f2c34d",14);
-      hbiText(a.n.split(" ")[0]+" ("+(a.rolle||"Heber")+") gegen "+b.n.split(" ")[0]+" · Stand "+((el&&el.textContent)||"0 : 0"),HBI.CX,y+26,"#e8e2d0",13);
-    } else {
-      const ra=bestBisher(a,"reissen"), rb=bestBisher(b,"reissen"), diff=Math.round(ra-rb);
-      hbiText("NACH DEM REISSEN",HBI.CX,y+11,"#f2c34d",14);
-      hbiText(a.n.split(" ")[0]+" "+sinclairAnzeige(ra,a.groesse)+" kg · "+b.n.split(" ")[0]+" "+sinclairAnzeige(rb,b.groesse)+" kg "+(diff===0?"gleichauf":"("+(diff>0?"+":"")+diff+" Sinclair)"),HBI.CX,y+26,"#e8e2d0",13);
-    }
+    ctx.save(); if(pose){ ctx.translate(x,fussY); ctx.rotate((u.side===0?-1:1)*pose.winkel); ctx.scale(1,pose.hoehe); ctx.translate(-x,-fussY); }
+    const kopf=hbiFigur(u,x+zx,figY,1.55,u.side===0?3:1,extra,!pose);
     ctx.restore();
+    if(pose){ hbiSt.stange={anteil:0.9,neigung:0.25}; hbiHantelMalen(ctx,x+dir*26,kopf.y+8,1.4,u.side===0?3:1,null,zug.r.kg); }
+    hbiSt.boden=null;
+    // Schweiss und Kraftstriche, je muehevoller der Versuch
+    if(zug&&(ph==="zug"||ph==="hoch")&&muehe>0.3){
+      ctx.save(); ctx.strokeStyle="rgba(190,225,255,.95)"; ctx.lineWidth=2;
+      for(let i=0;i<Math.round(2+muehe*4);i++){ const k=((buehneT*3+i*0.31)%1), sx=(i%2?1:-1)*(20+i*3+k*12), sy=kopf.y+14+(i%3)*9+k*10;
+        ctx.globalAlpha=1-k; ctx.beginPath(); ctx.moveTo(x+sx,sy); ctx.lineTo(x+sx+(sx>0?5:-5),sy+3); ctx.stroke(); }
+      ctx.restore();
+    }
+    if(zug&&ph==="antritt"){
+      const q=Math.max(0,Math.min(1,(u.vizPhaseT||0)/(Z.antritt||1)));
+      ctx.save(); for(let i=0;i<3;i++){ const pt=Math.min(1,q*1.6-0.4-i*0.14); if(pt<=0)continue; ctx.globalAlpha=Math.max(0,(1-pt)*0.6); ctx.fillStyle="#f1eee4"; ctx.beginPath(); ctx.arc(x+(i-1)*12,fussY-46-pt*22,5+pt*11,0,6.2832); ctx.fill(); } ctx.restore();
+    }
+    hbiText(hbiVor(u),x,fussY+22,farben[u.side],15);
+    hbiText(hbiVor(gegner),gx,gy+16,farben[gegner.side],11);
+    feldIsoSchilder(schilder);
+    teamFeierEffekte(s=>({x:hbiSpiegel(s,480),y:200}));
+    ctx.restore();
+    hbiTon(zug);
+    // ---- Tafeln in Bildschirm-Koordinaten ----
+    hbiKopftafel(zug,a,b,aktivNr,gesamt,farben);
+    if(zug&&gezeigt)hbiUrteilFeld(zug,HBI.CX-dir*268,H*0.49);
+    const kw=318;
+    hbiHeberKarte(a,HBI.CX-kw-8,ky,kw,farben,!done&&u===a);
+    hbiHeberKarte(b,HBI.CX+8,ky,kw,farben,!done&&u===b);
+    if(done)hbiZeile("Wettkampf beendet",HBI.CX,ky-14,"#f2c34d",18,300);
   }
 
   // ---------------- Das Bild ----------------
@@ -59438,7 +59499,7 @@
     ctx.save(); ctx.imageSmoothingEnabled=false;
     ctx.fillStyle="#0d0c10"; ctx.fillRect(0,0,W,H);
     if(SANDSACK_PAR_SZENE)hbiSchichtBild(art,farben,kurz);
-    else hbiHantelBild(art,farben,kurz);
+    else { hbiHantelBild(art,farben,kurz); if(cv.dataset)cv.dataset.duellTafel="1"; }
     ctx.restore();
   }
   function sondenHebenIso(){ return {
@@ -103606,6 +103667,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // <hash-aus> BREAKING ISO-KERKER (22.12., 46-11): "Gebrochen" und "angeschlagen" zeigt die Leinwand selbst, das Banner laege auf der Tafel.
     if(!done&&(kind==="gebrochen"||kind==="angeschlagen")&&typeof breakingIsoAktiv==="function"&&breakingIsoAktiv())return;
     // </hash-aus>
+    // <hash-aus> GEWICHTHEBEN HANTEL (29.12., 46-15): Ansage, Urteil und Stand stehen auf der Leinwand; das Banner laege quer ueber der Kopftafel.
+    if(!done&&kind!=="endstand"&&kind!=="verletzt"&&typeof hebenIsoAktiv==="function"&&hebenIsoAktiv()&&!SANDSACK_PAR_SZENE)return;
+    // </hash-aus>
     // ANZEIGE (05.12.): waehrend einer Buehnen-Zwischentafel startet kein neues Zentrums-Banner (es wuerde unter der Tafel durchscheinen).
     if(istBuehne(disc)&&buehneZwischenstand&&buehneT<buehneZwischenstand.bis)return;
     // DUELL-TAFEL (28.12., 20-08): kein Banner ueber der Tafel; danach, falls noch aktuell.
@@ -107052,7 +107116,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           continue;
         }
         // Gewichtheben: `u.summe` ist der fertige Zweikampf (in bauBuehne gerechnet) -- live zaehlt nur das Gezeigte.
-        const wert=art.heben?(eigen>=1||done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);
+        const wert=art.heben?(done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);   // auch beim letzten Versuch erst nach dem Urteil
         // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
         basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:eigen), art:art.heben?"stand":"summe",
           brett:art.heben&&u.duellNr!=null?u.duellNr:(u.brett==null?null:(u.rubberIdx??u.brett)), live:null});
@@ -107064,7 +107128,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(art.heben&&!schicht){
         const k2=[]; for(const u of TEILNEHMER)if(u.duellNr!=null&&!k2.includes(u.duellNr))k2.push(u.duellNr);
         const lz=buehneQueue.length?buehneQueue[Math.min(Math.max(buehneZeiger-1,0),buehneQueue.length-1)]:null;
-        const wertH=(u)=>((u.aktuell??-1)+1>=(u.runden?u.runden.length:0)||done)?(u.summe||0):hebenSichtbareSumme(u);
+        const wertH=(u)=>done?(u.summe||0):hebenSichtbareSumme(u);
         basis.duelle=k2.sort((x,y)=>x-y).map(k=>{
           const a=TEILNEHMER.find(u=>u.side===0&&u.duellNr===k), b=TEILNEHMER.find(u=>u.side===1&&u.duellNr===k);
           if(!a||!b)return null;
