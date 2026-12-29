@@ -4,7 +4,7 @@
  * Das Verlaengern selbst bleibt in `ki-verlaengerung-in-saison.ts`.
  */
 import { KADER_AUSBLICK } from "@/lib/contracts/kader-ausblick";
-import { ersatzGeldSicher, KADER_ERSATZ_ZAHLEN, kaderSparkurs } from "@/lib/contracts/kader-ersatz";
+import { ersatzGeldSicher, inVerkaufsNot, KADER_ERSATZ_ZAHLEN, kaderSparkurs } from "@/lib/contracts/kader-ersatz";
 import { kaderErsatzAktivFuer } from "@/lib/resolve/kader-ersatz";
 import { jahresRahmenFuer } from "@/lib/contracts/kader-sicherung-verlaengerung";
 import { handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
@@ -15,7 +15,7 @@ import { abgabeMerker, type AbgabeMerker } from "@/lib/contracts/vertrags-mitte-
 import { gesamtSpieltage, gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { zugesagteSpieler } from "@/lib/market/kauf-zusage";
-import { listenKaderFrei } from "@/lib/market/ki-markt-annahme";
+import { listenKaderFrei, listenKaderGroesse, zugesagteAbgaenge } from "@/lib/market/ki-markt-annahme";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { steuertKiTeam } from "@/lib/market/transferliste";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
@@ -196,9 +196,22 @@ export function pruefeVerkaufStattAuslaufen(
   const spieler = gameState.players.find((p) => p.id === fall.playerId);
   if (!vertrag || !spieler || istUnverkaeuflich(gameState, fall.playerId)) return { verkaufen: false, warum: "nicht_verkaeuflich" };
   if (klubHaeltIhn(gameState, fall)) return { verkaufen: false, warum: "klub_haelt_ihn" };
-  if (!listenKaderFrei(gameState, fall.teamId, fall.playerId)) return { verkaufen: false, warum: "kader" };
+  // KADER_ERSATZ, Notverkauf: am Saisonende ginge er umsonst. Erst verlaengern, dann verkaufen: ein Merker entsteht erst nach gescheitertem Angebot
+  // (klubHaeltIhn oben); Ergaenzungsspieler und "kader_ersatz" prueft die Nachlese noch einmal auf Verlaengerung, die bleiben draussen.
+  const not = fall.grund !== "ergaenzung" && fall.grund !== "kader_ersatz" && inVerkaufsNot(gameState, fall.teamId);
+  const danach = not ? listenKaderGroesse(gameState, fall.teamId) - zugesagteAbgaenge(gameState, fall.teamId, fall.playerId) - 1 : 0;
+  if (not ? danach < KADER_ERSATZ_ZAHLEN.notverkaufKader - 1 : !listenKaderFrei(gameState, fall.teamId, fall.playerId)) return { verkaufen: false, warum: "kader" };
   const angebot = vermittlerAngebotFuer(gameState, vertrag.id);
   if (!angebot) return { verkaufen: false, warum: "vermittler" };
+  if (not) {
+    if (angebot.preisMin < KADER_ERSATZ_ZAHLEN.notverkaufMindestpreis * marktwertFuer(gameState, spieler)) return { verkaufen: false, warum: "lohnt_nicht" };
+    // Faellt der Kader unter die Grenze, muss ein Vertragsloser (egal wie gut) aus Kasse plus Erloes bezahlbar sein.
+    const billig = danach < KADER_ERSATZ_ZAHLEN.notverkaufKader ? bezahlbarerErsatz(gameState, { teamId: fall.teamId, abgang: spieler, vertrag, rang: fall.rang, erloes: angebot.preisMin, freie, belegt, mindestAnteil: 0 }) : null;
+    if (danach < KADER_ERSATZ_ZAHLEN.notverkaufKader && !billig) return { verkaufen: false, warum: "kein_ersatz" };
+    const verkauf = bucheVermittler(gameState, { teamId: fall.teamId, activePlayerId: vertrag.id, quelle: "ki" });
+    if (!verkauf.ok) return { verkaufen: false, warum: "vermittler" };
+    return { verkaufen: true, gameState: verkauf.gameState, erloes: angebot.preisMin, ersatzId: billig?.spieler.id ?? "" };
+  }
   // Ein Ergaenzungsspieler, den der Klub auch verlaengern wuerde, geht nur fuer einen besseren.
   const mindestAnteil = fall.grund === "ergaenzung" ? VERTRAGS_MITTE.ERSATZ_MW_BESSER : undefined;
   const ersatz = bezahlbarerErsatz(gameState, { teamId: fall.teamId, abgang: spieler, vertrag, rang: fall.rang, erloes: angebot.preisMin, freie, belegt, mindestAnteil });

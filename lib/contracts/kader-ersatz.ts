@@ -21,6 +21,10 @@ export const KADER_ERSATZ_ZAHLEN = {
   verkaeufeJeKlub: 2,
   /** Wertsturz, ab dem der Vorstand bremst (Kader plus Kasse minus Schulden, gegenüber der Vorsaison). `@stellschraube` */
   notbremseSturz: 0.2,
+  /** Kader, unter den ein Notverkauf nur mit bezahlbarem Vertragslosen führt. `@stellschraube` */
+  notverkaufKader: 12,
+  /** Mindestpreis eines Notverkaufs, Anteil am Marktwert. `@stellschraube` */
+  notverkaufMindestpreis: 0.75,
   /** Gehaltsbudget im Sparkurs. `@stellschraube` */
   sparkursGehalt: 0.9,
 } as const;
@@ -42,6 +46,13 @@ export function ersatzGeldSicher(gameState: GameState, teamId: string, playerId:
 }
 
 const stufe = (gameState: GameState, playerId: string) => altersStufe(alterVonSpieler(gameState, playerId), volkWerteFuer(gameState, playerId).start);
+
+/** KI-Klub mit offenen Schulden oder ohne eigene Kasse: er verkauft auslaufende Nicht-Verlängerte auch ohne gesichertes Ersatzgeld. */
+export function inVerkaufsNot(gameState: GameState, teamId: string): boolean {
+  if (!kaderErsatzAktivFuer(gameState) || !istKiTeam(gameState, teamId)) return false;
+  const schulden = (gameState.seasonState.loans ?? []).some((l) => l.borrowerTeamId === teamId && (l.status === "active" || l.status === "defaulted") && l.principalOutstanding > 0);
+  return schulden || eigeneKasse(gameState, teamId) <= 0;
+}
 
 /** Soll der KI-Klub ihn lieber anbieten als verlängern? Alter Star mit sicherem Ersatzgeld, oder im Sparkurs jeder Ältere außerhalb des Kerns. */
 export function verkaufStattVerlaengern(gameState: GameState, teamId: string, playerId: string, rang: number): boolean {

@@ -5,7 +5,7 @@ vi.mock("@/lib/alter/lebenslauf", () => ({
   alterVonSpieler: (gs: { players: Array<{ id: string; age?: number }> }, id: string) => gs.players.find((p) => p.id === id)?.age ?? 25,
   volkWerteFuer: () => ({ start: 0 }),
 }));
-import { ersatzGeldSicher, fuehreKaderWertBuch, kaderSparkurs, verkaufStattVerlaengern } from "@/lib/contracts/kader-ersatz";
+import { ersatzGeldSicher, fuehreKaderWertBuch, inVerkaufsNot, kaderSparkurs, verkaufStattVerlaengern } from "@/lib/contracts/kader-ersatz";
 import { waehleStaffelLaufzeit, laufzeitBand } from "@/lib/contracts/laufzeit-plan";
 import { stempleKaderErsatzNeuesSpiel } from "@/lib/resolve/kader-ersatz";
 
@@ -63,5 +63,15 @@ describe("kader-ersatz: Kern", () => {
     expect(verkaufStattVerlaengern(stars(30, ["a"]), "T", "c", 3)).toBe(false);
     expect(verkaufStattVerlaengern(stars(30, [], 20), "T", "c", 3)).toBe(false);
     expect(ersatzGeldSicher(stars(30, []), "T", "c", 10, ["a"])).toBe(true);
+  });
+
+  it("Verkaufsnot: Schulden oder keine eigene Kasse, sonst nicht", () => {
+    const mit = (kasse: number, kredit: number) => {
+      const basis = stand("season-1", kasse) as never as { seasonState: object };
+      return { ...basis, seasonState: { ...basis.seasonState, loans: kredit ? [{ borrowerTeamId: "T", status: "active", principalOutstanding: kredit }] : [] } } as never;
+    };
+    expect(inVerkaufsNot(mit(50, 0), "T")).toBe(false);
+    expect(inVerkaufsNot(mit(0, 0), "T")).toBe(true);
+    expect(inVerkaufsNot(mit(50, 10), "T")).toBe(true);
   });
 });
