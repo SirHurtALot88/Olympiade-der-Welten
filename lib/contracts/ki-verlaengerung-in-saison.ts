@@ -151,7 +151,9 @@ export function kiWuerdeAngebotVorlegen(stand: Pick<PersistedSaveGame, "saveId" 
   if (!entry || !kommtInFrage(gameState, entry, verlaengerungPlanAktivFuer(gameState))) return false;
   const urteil = klubPlanZeileFuer(gameState, teamId, playerId)?.urteil;
   if (urteil === "abgeben") return false;
-  if (mitte && verkaufStattVerlaengern(gameState, teamId, playerId, rangImKader(gameState).get(entry.id)?.rang ?? 99)) return false;
+  // KADER_ERSATZ: nur bis zur Mitte; in der Nachlese verlaengert der Klub, wen er nicht losgeworden ist.
+  const angebotsTag = gespielteSpieltage(gameState) + (kiVertragsMassFuer(gameState) === "neu" ? 1 : 0);
+  if (mitte && angebotsTag <= entscheidungsSpieltag(gesamtSpieltage(gameState)) && verkaufStattVerlaengern(gameState, teamId, playerId, rangImKader(gameState).get(entry.id)?.rang ?? 99)) return false;
   // Ergaenzungsspieler bietet der Klub bis zur Mitte anderen an, statt zu verlaengern; danach nur ohne besseren Ersatz, also nichts zum Versprechen.
   if (mitte && urteil !== "verlaengern" && istErgaenzung(gameState, teamId, playerId, rangImKader(gameState).get(entry.id)?.rang ?? 99)) return false;
   // Der Vertragsdienst liest nur Kennung und Spielstand; Name und Status kennt der Schritt nach dem Spieltag nicht.
@@ -274,8 +276,8 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       }
       continue;
     }
-    // KADER_ERSATZ: alter Star mit sicherem Ersatzgeld (oder im Sparkurs jeder Aeltere) wird angeboten statt verlaengert.
-    if (mitteRegel && verkaufStattVerlaengern(save.gameState, zeile.teamId, zeile.playerId, raenge.get(`${zeile.teamId}:${zeile.playerId}`) ?? 99)) {
+    // KADER_ERSATZ: alter Star mit sicherem Ersatzgeld (oder im Sparkurs jeder Aeltere) wird bis zur Mitte angeboten statt verlaengert.
+    if (mitteRegel && !nachlese && verkaufStattVerlaengern(save.gameState, zeile.teamId, zeile.playerId, raenge.get(`${zeile.teamId}:${zeile.playerId}`) ?? 99)) {
       merkeAbgabe(zeile, "kader_ersatz");
       continue;
     }

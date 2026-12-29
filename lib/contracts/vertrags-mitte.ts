@@ -188,6 +188,8 @@ export function pruefeVerkaufStattAuslaufen(
   fall: VerkaufsFall,
   freie: readonly Player[],
   belegt: ReadonlySet<string>,
+  /** Spieler desselben Klubs, die in diesem Lauf schon verkauft werden: ihr Ersatz kostet dasselbe Geld. */
+  eingeplant: readonly string[] = [],
 ): VerkaufsUrteil {
   if (!vermittlerAktiv(gameState)) return { verkaufen: false, warum: "kein_vermittler" };
   const vertrag = gameState.rosters.find((r) => r.teamId === fall.teamId && r.playerId === fall.playerId);
@@ -201,7 +203,7 @@ export function pruefeVerkaufStattAuslaufen(
   const mindestAnteil = fall.grund === "ergaenzung" ? VERTRAGS_MITTE.ERSATZ_MW_BESSER : undefined;
   const ersatz = bezahlbarerErsatz(gameState, { teamId: fall.teamId, abgang: spieler, vertrag, rang: fall.rang, erloes: angebot.preisMin, freie, belegt, mindestAnteil });
   // KADER_ERSATZ: ohne passenden Vertragslosen reicht es, wenn das Ersatzgeld sicher ist (der Geldplan haelt es fuer den naechsten Kauf zurueck).
-  const sicher = !ersatz && kaderErsatzAktivFuer(gameState) && ersatzGeldSicher(gameState, fall.teamId, fall.playerId, angebot.preisMin);
+  const sicher = !ersatz && kaderErsatzAktivFuer(gameState) && ersatzGeldSicher(gameState, fall.teamId, fall.playerId, angebot.preisMin, eingeplant);
   if (!ersatz && !sicher) return { verkaufen: false, warum: "kein_ersatz" };
   const gesamt = gesamtSpieltage(gameState);
   const restAnteil = gesamt > 0 ? Math.max(0, gesamt - gespielteSpieltage(gameState)) / gesamt : 0;
@@ -245,7 +247,7 @@ export function fuehreVertragsMitteAbgabenAus(input: {
     if (kaderErsatzAktivFuer(stand) && auftraege.filter((a) => a.teamId === fall.teamId).length >= KADER_ERSATZ_ZAHLEN.verkaeufeJeKlub) continue;
     const vertrag = stand.rosters.find((r) => r.teamId === fall.teamId && r.playerId === fall.playerId);
     if (!vertrag || (vertrag.contractLength ?? 0) !== 1 || vertrag.inSaisonVerlaengerung?.seasonId === stand.season.id) continue;
-    const urteil = pruefeVerkaufStattAuslaufen(stand, fall, freie, belegt);
+    const urteil = pruefeVerkaufStattAuslaufen(stand, fall, freie, belegt, auftraege.filter((a) => a.teamId === fall.teamId).map((a) => a.playerId));
     if (!urteil.verkaufen) continue;
     stand = urteil.gameState;
     belegt.add(urteil.ersatzId);

@@ -10,7 +10,7 @@ Nur neue Spiele. Rückweg `OLY_KADER_ERSATZ=alt` (Notbremse `alt-sofort`). Abfra
 |---|---|---|
 | Staffeln | Ein Endjahr mit über 30 % des Kaderwerts kostet in der Laufzeitwahl (weich, kein Deckel). Draft, Verlängern, Kauf. | `laufzeit-plan.ts`, `laufzeit-plan-spielstand.ts`, `draft-laufzeit-nachlauf.ts` |
 | Früh absichern | Bis Kaderrang 9, läuft nächste Saison aus, noch nicht alt: jetzt verlängern (Kassen-Tor und Gehaltsbudget wie immer). | `ki-frueh-verlaengerung.ts` |
-| Alte Stars | Rang 1 bis 6 mit hohem Alters-Risiko und sicherem Ersatzgeld: anbieten statt verlängern. | `verkaufStattVerlaengern` |
+| Alte Stars | Rang 1 bis 6 mit hohem Alters-Risiko und sicherem Ersatzgeld: anbieten statt verlängern. Nur bis zur Saisonmitte (danach normal prüfen), höchstens zwei je Klub, Ersatzgeld aus eigener Kasse ohne Kredite und abzüglich schon eingeplanter Abgänge. | `verkaufStattVerlaengern` |
 | Nicht auslaufen lassen | Zur Saisonmitte geht auch ohne passenden Vertragslosen an den Vermittler, wenn Kasse plus Erlös den Ersatz trägt. Höchstens 2 je Klub. | `vertrags-mitte.ts` |
 | Vorstand | Kader plus Kasse minus Schulden 20 % unter der Vorsaison: eine Saison Sparkurs (90 % Gehaltsbudget, kein Bau, keine Star-Frühverlängerung, Ältere außerhalb des Kerns werden angeboten). Nur KI. | `kader-ersatz.ts`, Buch `seasonState.kaderWertBuch` |
 | Geld | Ersatzbedarf füllt den Topf „Verjüngen“ im Geldplan. | `klub-geldplan.ts` |

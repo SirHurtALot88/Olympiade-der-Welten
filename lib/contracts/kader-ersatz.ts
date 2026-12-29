@@ -4,7 +4,9 @@
  * Vorstand als Notbremse (Sparkurs nach einem Wertsturz). Die Rechnung „wer kann gehen“ ist `kaderAusblick`. Rein und nur lesend bis auf das Wertbuch.
  */
 import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
+import { eigeneKasse } from "@/lib/contracts/gehaltsmasse";
 import { altersStufe, KADER_AUSBLICK } from "@/lib/contracts/kader-ausblick";
+import { abgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
@@ -15,7 +17,7 @@ export const KADER_ERSATZ_ZAHLEN = {
   absichernBisRang: 9,
   /** Bis zu diesem Kaderrang gilt ein Alter als „Star“, den der Klub bei sicherem Ersatzgeld verkauft statt verlängert. `@stellschraube` */
   alterStarBisRang: 6,
-  /** Höchstens so viele Verkäufe je Klub und Saisonmitte, damit der Markt nicht geflutet wird. `@stellschraube` */
+  /** Höchstens so viele Angebote „verkaufen statt verlängern“ und Vermittler-Verkäufe je Klub und Saison, damit der Markt nicht geflutet wird. `@stellschraube` */
   verkaeufeJeKlub: 2,
   /** Wertsturz, ab dem der Vorstand bremst (Kader plus Kasse minus Schulden, gegenüber der Vorsaison). `@stellschraube` */
   notbremseSturz: 0.2,
@@ -30,10 +32,13 @@ const istKiTeam = (gameState: GameState, teamId: string) => {
 
 const marktwert = (gameState: GameState, playerId: string) => marktwertFuer(gameState, gameState.players.find((p) => p.id === playerId));
 
-/** Reicht die Kasse (plus ein Erlös) für einen Ersatz dieses Spielers? */
-export function ersatzGeldSicher(gameState: GameState, teamId: string, playerId: string, erloes = 0): boolean {
-  const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
-  return kasse + erloes >= marktwert(gameState, playerId) * KADER_AUSBLICK.ERSATZ_ANTEIL;
+/**
+ * Reicht die eigene Kasse (ohne geliehenes Geld) plus ein Erlös für einen Ersatz dieses Spielers? `eingeplant` sind andere Abgänge, deren Ersatz schon
+ * aus demselben Geld bezahlt werden muss.
+ */
+export function ersatzGeldSicher(gameState: GameState, teamId: string, playerId: string, erloes = 0, eingeplant: readonly string[] = []): boolean {
+  const bedarf = [playerId, ...eingeplant].reduce((summe, id) => summe + marktwert(gameState, id) * KADER_AUSBLICK.ERSATZ_ANTEIL, 0);
+  return eigeneKasse(gameState, teamId) + erloes >= bedarf;
 }
 
 const stufe = (gameState: GameState, playerId: string) => altersStufe(alterVonSpieler(gameState, playerId), volkWerteFuer(gameState, playerId).start);
@@ -41,8 +46,13 @@ const stufe = (gameState: GameState, playerId: string) => altersStufe(alterVonSp
 /** Soll der KI-Klub ihn lieber anbieten als verlängern? Alter Star mit sicherem Ersatzgeld, oder im Sparkurs jeder Ältere außerhalb des Kerns. */
 export function verkaufStattVerlaengern(gameState: GameState, teamId: string, playerId: string, rang: number): boolean {
   if (!kaderErsatzAktivFuer(gameState) || !istKiTeam(gameState, teamId)) return false;
+  const andere = abgabeMerker(gameState).filter((e) => e.teamId === teamId && e.playerId !== playerId);
+  if (andere.filter((e) => e.grund === "kader_ersatz").length >= KADER_ERSATZ_ZAHLEN.verkaeufeJeKlub) return false;
   const alter = stufe(gameState, playerId);
-  if (rang <= KADER_ERSATZ_ZAHLEN.alterStarBisRang) return alter === "hoch" && ersatzGeldSicher(gameState, teamId, playerId);
+  if (rang <= KADER_ERSATZ_ZAHLEN.alterStarBisRang) {
+    const eingeplant = andere.filter((e) => e.rang <= KADER_AUSBLICK.ERSATZ_BIS_RANG).map((e) => e.playerId);
+    return alter === "hoch" && ersatzGeldSicher(gameState, teamId, playerId, 0, eingeplant);
+  }
   return kaderSparkurs(gameState, teamId) && alter !== "niedrig";
 }
 
