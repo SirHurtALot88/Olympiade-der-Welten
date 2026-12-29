@@ -64320,7 +64320,8 @@ function hypot(...werte) {
   // NUR MOCKUP OHNE ECHTEN KADER (Chris' Handtest 29.12.: TDM mit 6 statt 5 Kaempfern, 1:31). `place` ist nach NAMEN
   // geschluesselt, und die Beispielnamen sind echte Spieler der Welt. Mit echtem Kader liefen diese Listen mit: wer so hiess und
   // nicht anders aufgestellt war, trat in TDM/Spurt zusaetzlich an oder verdraengte einen Aufgestellten -- auf beiden Seiten.
-  if(!echterKader){
+  // Ein Umschlag NUR mit Regel-Feldern (ohne heim/gast) laesst die Mockup-Kader stehen und behaelt deshalb auch ihre Aufstellung.
+  if(!(echterKader&&((echterKader.heim&&echterKader.heim.length)||(echterKader.gast&&echterKader.gast.length)))){
     // Startbelegung: die beste aller Zuteilungen von elf Spielern auf sechs Slots
     // (332.640 Moeglichkeiten, durchgerechnet mit den echten Slot-Profilen), Summe 361,4.
     // Draco hat mit 66,1 den hoechsten TDM-Wert des Kaders und steht trotzdem als
