@@ -6334,6 +6334,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAUF_MIT_VERTRAG (29.12., lib/resolve/kauf-mit-vertrag.ts): Wechselliste der laufenden Saison; `ursprung` = mit der Regel angelegt. */
+  kaufMitVertrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPONSOR_TYPEN (29.12., lib/resolve/sponsor-typen.ts): Wechselliste der laufenden Saison. */
   sponsorTypen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STARS_HALTEN (29.12., lib/resolve/stars-halten.ts): Wechselliste der laufenden Saison. */

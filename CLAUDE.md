@@ -65,7 +65,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Drei Punkte (Chris, 13.12.):** Ein Sieg in einer Disziplin mit 5 oder 6 Slots bringt 3 statt 2 Punkte (Remis 1, Niederlage 0); Bilanzspalte überall **3P-2P-U-N**, 5er/6er gold; Stempel `dreiPunkte` (`siegPunkteFuer`), Rückweg `OLY_DREI_PUNKTE=alt`.
 - **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 %, aus Ursachen, nicht Würfel. **Spiele zählen** (20.12.): Entfaltung 60 % fest, 40 % Einsatz (`entfaltungEinsatz`, Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`). **Korridor** (21.12.): Welt-Schnitt der Stärke (`welt-staerke.ts`), Spitze eng; Stempel `entwicklungsRegel` „neu8“ (nur neue Spiele, **weiche Bremse statt Deckel**; Rückweg `OLY_ENTWICKLUNG=neu7`).
 - **Entwicklung über alle 200 Teams abstimmen** (28.12.; `ausland-entwicklung-verteilung`).
-- **Wachstum** (Chris, 22.12.): (Training + Leistung nach MVS-Rang der Klasse) × Alter × Potenzial, kein eigener Talentposten; Stempel `wachstumsFormel`, nur neue Spiele (`docs/regeln/wachstums-formel.md`).
+- **Wachstum** (Chris, 22.12.): (Training + Leistung nach MVS-Rang der Klasse) × Alter × Potenzial, kein eigener Talentposten; Stempel `wachstumsFormel`, nur neue Spiele (`wachstums-formel.md`).
 
 ## Wirtschaft: harte Vorgaben (Wortlaut, Stempel und Rückwege in `docs/regeln/wirtschaft.md`)
 
@@ -82,7 +82,7 @@ Neue Regeltexte: `wirtschaft.md`, „Kurzregeln aus der Wurzel“.
 - **Gehaltsanzeige:** groß je Saison, klein je Spieltag. Einheit C. Kaderstärke: die besten 6. Messläufe: 32 KI-Teams von Anfang an.
 - **Rangregel:** Rang 1 ist immer der beste (bei Kosten das günstigste Team).
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren/Filtern verraten nichts; Marktwert Fremder = Spanne. Scouting: neue Spiele Punkte statt Gebühren (`scouting-kraft.md`, Stempel `scoutKraft`), alte Stände: erster Auftrag gratis, weitere kosten.
-- **Wirtschaftssystem der Welt** (Chris, 20.12.; `docs/regeln/wirtschaftssystem-welt.md`): geschlossenes Geld, Kader 12–16; **Käufer übernimmt den Vertrag ab dem Wechsel**; Handgeld gestaffelt, Ablöse in Raten; **Gehalt dynamisch**. **Messung vor jedem Scharfschalten:** `scripts/wirtschafts-benchmark/lauf.ts`; jede Wirtschafts-PR zieht nach.
+- **Wirtschaftssystem der Welt** (Chris, 20.12.; `wirtschaftssystem-welt.md`): geschlossenes Geld, Kader 12–16; **Käufer übernimmt den Vertrag ab dem Wechsel**; Handgeld gestaffelt, Ablöse in Raten; **Gehalt dynamisch**. **Messung vor jedem Scharfschalten:** `scripts/wirtschafts-benchmark/lauf.ts`; jede Wirtschafts-PR zieht nach.
 - **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte**; der Liga-Faktor wirkt auf alle Einnahmen. **Geldregel** (`geld-rest.md`, `OLY_GELD_REST`): Einnahmen beider Ligen = Kosten + (Faktor−1)×Kassen; TV/Sponsor zahlen den Rest, 1,75:1, Löhne +1,5 %/J. VK und Preis-Brackets entfallen (`vk-weg.md`). 16 + 2 Entwicklungsplätze bis 23.
 - **Kleine Notreserve statt Horten** (`not-reserve.md`). Rücklage sperrt nie Verlängern oder Vertragslose (`kader-sicherung.md`), **Kader überall mindestens 12** (`kader-minimum.md`). KI-Kredit: je einer in Saison und Übergangsfenster (`saison-kredit.md`); C-C verleiht Geld (`geldverleiher.md`). KI-Klubs geben ihr Geld aus (`ki-geld-nutzen.md`, Startdraft `ki-draft-plan.md`). Kasse ins Gehalt: `gehalt-aus-kasse.md`.
 
@@ -166,7 +166,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,35| `docs/regeln/ligageld.md`, `geld-verteilung.md` | Sponsor-Topf, Apron, KI-Bauen |
 |Notreserve, Kadergeld nicht für Gebäude| `docs/regeln/not-reserve.md`, `kadergeld-ohne-bau.md` | Kasse, Gebäude-Freigabe |
 | Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`) | `docs/regeln/ki-markt-liste.md`, `transferliste.md` | Liste, KI-Verkauf, Vermittler |
-|Transferfenster| `transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md`, `haltefrist.md`, `stars-halten.md` | Angebote, Menge |
+|Transferfenster| `transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md`, `haltefrist.md`, `kauf-mit-vertrag.md`, `stars-halten.md` | Angebote, Menge |
 |Spur Menschen (`menschenRegel`)| `docs/regeln/menschen.md`, `liga-ansehen.md` | Beziehungen, Derby, Ansprache, Chronik |
 | Stellschrauben (`@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
 |Zinsen, Geldplan|`zinsen.md`, `klub-geldplan.md`, `kader-ersatz.md`|Kredite|

@@ -22,6 +22,7 @@ import { auslandDirektkaufMoeglich, auslandVertragVon, verlasseAuslandsKlub } fr
 import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
 import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
 import { kiLaufzeitPlanFuerKauf } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { KAUF_MIT_VERTRAG_GRUND, kaufMitVertragLaufzeit } from "@/lib/market/kauf-mit-vertrag";
 import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
@@ -1971,10 +1972,24 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     laufzeitPlan: player ? kiLaufzeitPlanFuerKauf(gameState, params.teamId, player, vertragswertKaufKontext(gameState, params.teamId, player)?.erwartung.stufe ?? null) : null,
     laufzeitNachlass: laufzeitNachlassFuer(gameState),
   });
-  const contractLength =
+  const gewaehlteLaufzeit =
     typeof params.contractLength === "number" && Number.isFinite(params.contractLength)
       ? Math.max(1, Math.round(params.contractLength))
       : recommendedContract.contractLength;
+  // KAUF_MIT_VERTRAG: die KI zahlt nur mit laengerem Vertrag. Eine Zusage traegt ihre Laufzeit schon.
+  const kaufMitVertrag = player && !params.zusage
+    ? kaufMitVertragLaufzeit(gameState, {
+        ...params,
+        preis: purchasePrice,
+        marktwert: marketValueReference,
+        kaderVorher: rosterBefore,
+        kaderMinimum: teamContext?.playerMin ?? null,
+        laufzeit: gewaehlteLaufzeit,
+        fenster: laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: params.teamId }),
+        plan: kiLaufzeitPlanFuerKauf(gameState, params.teamId, player, vertragswertKaufKontext(gameState, params.teamId, player)?.erwartung.stufe ?? null),
+      })
+    : { laufzeit: gewaehlteLaufzeit, gesperrt: false };
+  const contractLength = kaufMitVertrag.laufzeit;
   const promisedRole = derivePromisedRoleForBuy({
     explicitRole: params.promisedRole ?? null,
     contractLength,
@@ -1991,6 +2006,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   if (!team) blockingReasons.push("team_not_found");
   if (!player) blockingReasons.push("player_not_found");
   if (playerAlreadyOwned) blockingReasons.push("player_not_free_agent_in_scope");
+  if (kaufMitVertrag.gesperrt) blockingReasons.push(KAUF_MIT_VERTRAG_GRUND);
   if (istUnverkaeuflich(gameState, params.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
   // S7: enforce the buy transfer window here too, not just at the route — see
   // `isHumanInitiatedTransferSource`'s comment above.
@@ -3407,9 +3423,23 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
           laufzeitNachlass: laufzeitNachlassFuer(gameState),
         })
       : null;
-  const contractLength = hasExplicitContractLength
+  const gewaehlteLaufzeit = hasExplicitContractLength
     ? Math.max(1, Math.round(params.contractLength!))
     : recommendedContract?.contractLength ?? 1;
+  // KAUF_MIT_VERTRAG: wie im langsamen Weg.
+  const kaufMitVertrag = player && !params.zusage
+    ? kaufMitVertragLaufzeit(gameState, {
+        ...params,
+        preis: purchasePrice,
+        marktwert: marketValueReference,
+        kaderVorher: rosterBefore,
+        kaderMinimum: rosterTargets?.playerMin ?? null,
+        laufzeit: gewaehlteLaufzeit,
+        fenster: params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId), teamId: params.teamId }),
+        plan: params.draftFestkonditionen === true ? null : kiLaufzeitPlanFuerKauf(gameState, params.teamId, player, vertragswertKaufKontext(gameState, params.teamId, player)?.erwartung.stufe ?? null),
+      })
+    : { laufzeit: gewaehlteLaufzeit, gesperrt: false };
+  const contractLength = kaufMitVertrag.laufzeit;
   // "Länger für weniger Gehalt": der AI-Fast-Buy-Pfad schrieb bislang ein pauschales
   // Flat-Gehalt (getPlayerSalary) unabhängig von der Laufzeit — der Vertragslängen-Rabatt
   // lebte nur im langsamen buildContractNegotiationPreview (menschlicher Pfad). Wir ziehen
@@ -3460,6 +3490,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   if (!team) blockingReasons.push("team_not_found");
   if (!player) blockingReasons.push("player_not_found");
   if (playerAlreadyOwned) blockingReasons.push("player_not_free_agent_in_scope");
+  if (kaufMitVertrag.gesperrt) blockingReasons.push(KAUF_MIT_VERTRAG_GRUND);
   if (istUnverkaeuflich(gameState, params.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
   // S7: enforce the buy transfer window here too (fast/batch buy path) — see
   // `isHumanInitiatedTransferSource`'s comment above. Unreachable for the human buy route (which
