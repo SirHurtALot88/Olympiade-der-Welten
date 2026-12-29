@@ -56,12 +56,19 @@ export const POTENZIAL_ZAHLEN = {
   /** Mitte des Normalfalls und wie weit er hoechstens darunter liegt. */
   mitte: 0.5,
   normalBoden: -4.5,
+  /** Zusatz auf die Mitte des Normalfalls bei niedriger Schaetzung (voll bis `voll`, null ab `aus`): haelt die Weltstaerke, ohne die Spitze zu heben. */
+  hebung: { punkte: 2.5, voll: 55, aus: 75 },
   /** Jaehrliche Verschiebung des wahren Werts: [bis Alter, Streuung in Punkten]; darueber keine. */
   schritt: [
     [21, 1.5],
     [24, 1.2],
     [27, 0.8],
   ] as ReadonlyArray<readonly [number, number]>,
+  /**
+   * WEICHE BREMSE NACH OBEN (29.12., Vorausrechnung: ohne sie nach 10 Saisons 96 statt rund 60 Spieler ueber 80 Mio): eine Verschiebung nach oben
+   * wirkt bis wahrem Potenzial `voll` ganz und laeuft bis `aus` gegen null; nach unten nie gebremst. Kein Deckel: Ziehung zu Beginn und Annaeherung bleiben frei.
+   */
+  obenBremse: { voll: 40, aus: 72 },
   /** Anteil reinen Zufalls an der Streuung der jaehrlichen Verschiebung (Varianzanteil; Chris, 29.12.: hoechstens ein Viertel). */
   zufallAnteil: 0.25,
   /** Anteil des Irrtums, den die Schaetzung je Saison aufholt: [Alter, Anteil], dazwischen linear. */
@@ -135,7 +142,7 @@ export function zieheWahresPotenzial(input: { saat: string; schaetzung: number; 
   const fall: NonNullable<PlayerPotentialRecord["potenzialFall"]> = treffer?.fall ?? "normal";
   const delta = treffer
     ? treffer.von + (treffer.bis - treffer.von) * zufall(`${saat}:potenzial-hoehe`)
-    : gewicht * Math.max(Z.normalBoden, Z.mitte + K.streuung * normalZufall(`${saat}:potenzial-normal`));
+    : gewicht * Math.max(Z.normalBoden, Z.mitte + Z.hebung.punkte * clamp((Z.hebung.aus - s) / (Z.hebung.aus - Z.hebung.voll), 0, 1) + K.streuung * normalZufall(`${saat}:potenzial-normal`));
   // Nie unter die heutige Staerke (oder die Schaetzung, falls die schon darunter liegt).
   const boden = Math.min(s, input.staerke ?? s);
   return { wahr: rund1(Math.max(boden, clamp(s + delta, 1, 99))), fall, klarheit };
@@ -225,6 +232,11 @@ export function saisonSchritte(
       const sigma = schrittStreuung(e.alter);
       ausGrund = sigma * Math.sqrt(1 - Z.zufallAnteil) * (abweichung > 1e-9 ? (summe - mitte) / abweichung : 0);
       ausZufall = sigma * Math.sqrt(Z.zufallAnteil) * normalZufall(`${e.saat}:potenzial-schritt`);
+      if (ausGrund + ausZufall > 0) {
+        const bremse = clamp((Z.obenBremse.aus - e.wahr) / (Z.obenBremse.aus - Z.obenBremse.voll), 0, 1);
+        ausGrund *= bremse;
+        ausZufall *= bremse;
+      }
       const boden = Math.min(e.wahr, e.staerke ?? e.wahr);
       wahr = rund1(Math.max(boden, clamp(e.wahr + ausGrund + ausZufall, 1, 99)));
     }
