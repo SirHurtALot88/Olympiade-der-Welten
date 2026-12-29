@@ -6303,10 +6303,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
-  /** SCHULDEN_VERKAUF (29.12., lib/resolve/schulden-verkauf.ts): Wechselliste der laufenden Saison. */
-  /** SCHULDEN_VERKAUF: Saisons in Folge, in denen Gehaelter plus Raten eines KI-Klubs ueber den festen Einnahmen lagen. */
+  /** KLUB_GELDPLAN: Saisons in Folge, in denen Gehaelter plus Raten eines KI-Klubs ueber den festen Einnahmen lagen. */
   dauerlast?: Record<string, { seasonId: string; jahre: number }>;
-  schuldenVerkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_GELDPLAN (29.12., lib/resolve/klub-geldplan.ts): Wechselliste der laufenden Saison; `ursprung` = mit der Regel angelegt. */
+  klubGeldplan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KLASSEN_AUSGLEICH (28.12., lib/resolve/klassen-ausgleich.ts): Wechselliste der laufenden Saison. */
   /** KLASSEN-AUSGLEICH: Zuschläge je Klasse (Rangfolge wie bei der letzten Abrechnung) und die Wechsel der letzten Abrechnung. */
   klassenBuch?: {

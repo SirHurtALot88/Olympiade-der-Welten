@@ -1,4 +1,5 @@
 import { abstiegsLage } from "@/lib/contracts/abstiegs-wagnis";
+import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 
 import { leitzinsFuer, zinsNeigung } from "@/lib/finance/zinsen-stand";
@@ -276,13 +277,13 @@ function resolveServiceableTermSeasons(input: {
   const comfortRoom = room * TERM_PRUDENCE_FRACTION;
   const leitzins = leitzinsFuer(input.gameState);
   for (const termSeasons of TERM_CANDIDATES) {
-    const terms = computeLoanTerms({ principal: input.principal, termSeasons, finances: input.finances, leitzins });
+    const terms = computeLoanTerms({ principal: input.principal, termSeasons, finances: input.finances, leitzins, halbiert: klubGeldplanAktivFuer(input.gameState) });
     if (terms.installmentPerSeason <= comfortRoom) return termSeasons;
   }
   // Passt nicht in den Vorsichts-Anteil, aber noch in den vollen Rahmen → nimm die längste Laufzeit,
   // deren Rate wenigstens den vollen Rahmen nicht sprengt (kleinste mögliche Rate).
   for (let i = TERM_CANDIDATES.length - 1; i >= 0; i -= 1) {
-    const terms = computeLoanTerms({ principal: input.principal, termSeasons: TERM_CANDIDATES[i]!, finances: input.finances, leitzins });
+    const terms = computeLoanTerms({ principal: input.principal, termSeasons: TERM_CANDIDATES[i]!, finances: input.finances, leitzins, halbiert: klubGeldplanAktivFuer(input.gameState) });
     if (terms.installmentPerSeason <= room) return TERM_CANDIDATES[i]!;
   }
   // Selbst die längste Laufzeit sprengt den Rahmen: KEINE Ausnahme mehr (22.11.). Die KI geht durch dieselbe Sperre wie der Mensch.
@@ -303,7 +304,7 @@ function pruefeKiKredit(input: {
 }): { termSeasons: number } | { grund: string } {
   let letzter: string | null = null;
   for (const kandidat of TERM_CANDIDATES.filter((t) => t >= input.termSeasons)) {
-    const bank = computeLoanTerms({ principal: input.principal, termSeasons: kandidat, finances: input.finances, leitzins: leitzinsFuer(input.gameState) });
+    const bank = computeLoanTerms({ principal: input.principal, termSeasons: kandidat, finances: input.finances, leitzins: leitzinsFuer(input.gameState), halbiert: klubGeldplanAktivFuer(input.gameState) });
     const k = kreditKonditionen(input.gameState, input.principal, bank.interestRatePerSeason, kandidat);
     const pruefung = pruefeKreditAufnahme(input.gameState, input.teamId, k.installmentPerSeason);
     if (pruefung.ok) return { termSeasons: kandidat };
@@ -376,7 +377,7 @@ export function risikoKreditRahmen(
   if (laufzeit == null) return null;
   const erlaubt = pruefeKiKredit({ gameState, teamId, principal: betrag, termSeasons: laufzeit, finances });
   if ("grund" in erlaubt) return null;
-  const konditionen = computeLoanTerms({ principal: betrag, termSeasons: erlaubt.termSeasons, finances, leitzins: leitzinsFuer(gameState) });
+  const konditionen = computeLoanTerms({ principal: betrag, termSeasons: erlaubt.termSeasons, finances, leitzins: leitzinsFuer(gameState), halbiert: klubGeldplanAktivFuer(gameState) });
   const kosten = round(Math.max(0, konditionen.installmentPerSeason * erlaubt.termSeasons - betrag), 2);
   return { betrag, laufzeit: erlaubt.termSeasons, kosten, risiko };
 }

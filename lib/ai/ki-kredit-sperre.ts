@@ -7,8 +7,8 @@
  *
  * Keine Prozentgrenze beim Gehalt, kein Deckel: je mehr Geld liegt, desto mehr geht. Nur KI-Teams.
  */
-import { istInSchuldenNot } from "@/lib/ai/schulden-lage";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
+import { geldplanGilt, klubGeldplan } from "@/lib/finance/klub-geldplan";
 import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kassenPrognose } from "@/lib/finance/saison-kredit";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -25,11 +25,12 @@ export function offeneSaisonKredite(gameState: GameState, teamId: string): LoanR
 export function kiBauKreditGrenze(gameState: GameState, teamId: string): number | null {
   if (!saisonKreditAktivFuer(gameState)) return null;
   if (offeneSaisonKredite(gameState, teamId).length > 0) return 0;
+  const planDeckel = geldplanGilt(gameState) ? klubGeldplan(gameState, teamId).kaufGeld : Number.POSITIVE_INFINITY;
   // Frisch geliehenes Geld (Kaufkredit dieser Saison), das noch in der Kasse liegt, wird nicht verbaut.
   const frischGeliehen = (gameState.seasonState.loans ?? [])
     .filter((loan) => loan.borrowerTeamId === teamId && loan.originatedSeasonId === gameState.season.id && loan.status !== "paid")
     .reduce((summe, loan) => summe + loan.principalOutstanding, 0);
-  return Math.max(0, kassenPrognose(gameState, teamId).tief - frischGeliehen);
+  return Math.max(0, Math.min(planDeckel, kassenPrognose(gameState, teamId).tief - frischGeliehen));
 }
 
 /** Anteil der Saison, der noch vor dem Team liegt (1 vor dem ersten Spieltag). */
@@ -49,7 +50,12 @@ export function kiKaufOhneKreditTragbar(
   input: { fee: number; gehalt: number; kaderVorher: number; vertragslos: boolean },
 ): boolean {
   // SCHULDEN_VERKAUF (29.12.): wer verkaufen muss, holt ueber dem Pflichtkader niemanden dazu, auch keinen Vertragslosen.
-  if (input.kaderVorher >= pflichtKaderFuer(gameState) && istInSchuldenNot(gameState, teamId)) return false;
+  // KLUB_GELDPLAN: wer verkaufen muss, hat dort 0 Kaufgeld; ueber dem Pflichtkader gibt der Plan das Geld, auch fuer Vertragslose (Handgeld).
+  if (input.kaderVorher >= pflichtKaderFuer(gameState) && geldplanGilt(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai") {
+    const plan = klubGeldplan(gameState, teamId);
+    if (plan.verkaufen.muss) return false;
+    if (!input.vertragslos && input.fee > plan.kaufGeld + 0.05) return false;
+  }
   if (!saisonKreditAktivFuer(gameState)) return true;
   if (gameState.seasonState.leagueSetupStatus === "in_progress" || /(^|-)1$/.test(gameState.season.id)) return true;
   if (getTeamControlSettings(gameState, teamId)?.controlMode !== "ai") return true;

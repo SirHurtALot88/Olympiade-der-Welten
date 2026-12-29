@@ -509,7 +509,7 @@ async function executeAiPreseasonBackgroundWork(input: {
       merkePhase("verkauf", { verkaeufe: fensterVerkaeufe });
     }
 
-    // SCHULDEN_VERKAUF (29.12., Stempel `schuldenVerkauf`): zu hohe Kreditrate oder Verzug: erst verkaufen und abzahlen. Teure Kaeufe
+    // KLUB_GELDPLAN (29.12., Stempel `klubGeldplan`): zu hohe Kreditrate oder Verzug: erst verkaufen und abzahlen. Teure Kaeufe
     // dieser Klubs sperrt danach die Kaufsperre (`ki-kredit-sperre.ts`).
     if (gemeinsamesFenster && !fertig.has("schulden")) {
       const stand = persistence.getSaveById(saveId);

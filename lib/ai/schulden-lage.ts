@@ -1,13 +1,13 @@
 /**
- * SCHULDEN_VERKAUF (29.12.): wann gilt ein Klub als zu hoch verschuldet? Eigene Datei ohne Markt-Importe, damit auch die Kaufsperre
- * (`ki-kredit-sperre.ts`) und der Vermittler sie lesen koennen. Ablauf: `ki-schulden-verkauf.ts`, Doku `docs/regeln/schulden-verkauf.md`.
+ * SCHULDEN (29.12., Teil des Klub-Geldplans): wann gilt ein Klub als zu hoch verschuldet? Eigene Datei ohne Markt-Importe, damit auch die Kaufsperre
+ * (`ki-kredit-sperre.ts`) und der Vermittler sie lesen koennen. Ablauf: `ki-schulden-verkauf.ts`, Doku `docs/regeln/klub-geldplan.md`.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { MAX_TERM_SEASONS, SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE } from "@/lib/finance/kredit-konditionen-rein";
 import { abstiegsLage } from "@/lib/contracts/abstiegs-wagnis";
 import { erwarteteEinnahmenFuer } from "@/lib/finance/sponsor-erwartung";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
-import { schuldenVerkaufFuer } from "@/lib/resolve/schulden-verkauf";
+import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 
 export const SCHULDEN_VERKAUF = {
   /** Jahresraten aller offenen Kredite im Verhaeltnis zu den festen Einnahmen (derselbe Deckel wie beim Saison-Kredit). `@stellschraube` */
@@ -95,7 +95,7 @@ export function zaehleDauerlast(gameState: GameState, teamIds: readonly string[]
   return geaendert ? { ...gameState, seasonState: { ...gameState.seasonState, dauerlast: stand } } : gameState;
 }
 
-const regelNeu = (gameState: GameState) => schuldenVerkaufFuer(gameState, gameState.matchdayState?.matchdayId ?? null) === "neu";
+const regelNeu = (gameState: GameState) => klubGeldplanAktivFuer(gameState, gameState.matchdayState?.matchdayId ?? null);
 const istKi = (gameState: GameState, teamId: string) => getTeamControlSettings(gameState, teamId)?.controlMode === "ai";
 
 /** Ist in dieser Saison schon ein Spieltag des Teams gebucht? Davor liegt die Abrechnung vom Saisonende. */
@@ -148,11 +148,12 @@ export function kreditSperrGrund(gameState: GameState, teamId: string, betrag: n
   if (!regelNeu(gameState)) return null;
   const lage = schuldenLage(gameState, teamId);
   if (lage.einnahmen > 0 && lage.schuld + betrag > lage.einnahmen * SCHULDEN_VERKAUF.topfGrenze + 1e-9) return KREDIT_SPERRE_TOPF;
+  // Chris (29.12.): hoechstens zwei Kredite je Saison, auch fuer Menschen; danach Dispo.
+  const neu = (gameState.seasonState.loans ?? []).filter((l) => l.borrowerTeamId === teamId && l.originatedSeasonId === gameState.season.id);
+  if (neu.length >= SCHULDEN_VERKAUF.kredite) return "kredit_max_je_saison";
   if (!istKi(gameState, teamId)) return null;
   if (lage.verzug) return "distress_defaulted_debt";
-  if (dauerlastZuHoch(gameState, teamId)) return "kredit_dauerlast";
-  const neu = (gameState.seasonState.loans ?? []).filter((l) => l.borrowerTeamId === teamId && l.originatedSeasonId === gameState.season.id);
-  return neu.length >= SCHULDEN_VERKAUF.kredite ? "kredit_max_je_saison" : null;
+  return dauerlastZuHoch(gameState, teamId) ? "kredit_dauerlast" : null;
 }
 
 /** KI unter der Regel: keine Aufstockung (jeder Nachschlag ist ein eigener Kredit, hoechstens zwei je Saison) und kein ungefragter Notkredit -- sonst Dispo. */

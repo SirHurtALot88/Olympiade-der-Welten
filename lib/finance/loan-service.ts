@@ -1,4 +1,5 @@
 import { kiAbrechnungAmSaisonende, kreditDeckelAktiv, kreditSperrGrund, laufzeitDeckel } from "@/lib/ai/schulden-lage";
+import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 import { GELDVERLEIHER, istGeldverleiher, verleihRahmenFuer, verliehenOffen } from "@/lib/finance/geldverleiher";
 import { kassenPrognose } from "@/lib/finance/saison-kredit";
 import { ZINSEN } from "@/lib/finance/zinsen";
@@ -515,9 +516,9 @@ export function buildLoanOffers(
   });
 
   const saetze = zinsSaetzeFuer(gameState);
-  const bankTerms = computeLoanTerms({ principal, termSeasons, finances: borrowerFinances, leitzins: saetze?.leitzins });
+  const bankTerms = computeLoanTerms({ principal, termSeasons, finances: borrowerFinances, leitzins: saetze?.leitzins, halbiert: klubGeldplanAktivFuer(gameState) });
   // Ueber dem Rahmen (nur `saison`): die Bank leiht trotzdem, mit Aufschlag.
-  const bankZins = saison && (gesperrtWegenAusfall || principal > capacity) ? zinsUeberRahmen(bankTerms.interestRatePerSeason, saetze?.leitzins) : bankTerms.interestRatePerSeason;
+  const bankZins = saison && (gesperrtWegenAusfall || principal > capacity) ? zinsUeberRahmen(bankTerms.interestRatePerSeason, saetze?.leitzins, klubGeldplanAktivFuer(gameState)) : bankTerms.interestRatePerSeason;
   const bankK = kreditKonditionen(gameState, principal, bankZins, termSeasons);
   const offers: LoanOffer[] = [
     {
@@ -777,9 +778,9 @@ export function originateLoan(
   }
 
   const saetze = zinsSaetzeFuer(gameState);
-  let bankTerms = computeLoanTerms({ principal: input.principal, termSeasons, finances, leitzins: saetze?.leitzins });
+  let bankTerms = computeLoanTerms({ principal: input.principal, termSeasons, finances, leitzins: saetze?.leitzins, halbiert: klubGeldplanAktivFuer(gameState) });
   if (saison && lenderType === "bank" && (gesperrtWegenAusfall || input.principal > capacity)) {
-    const rate = zinsUeberRahmen(bankTerms.interestRatePerSeason, saetze?.leitzins);
+    const rate = zinsUeberRahmen(bankTerms.interestRatePerSeason, saetze?.leitzins, klubGeldplanAktivFuer(gameState));
     bankTerms = { interestRatePerSeason: rate, installmentPerSeason: annuityInstallment(input.principal, rate, termSeasons) };
   }
   let terms = bankTerms;

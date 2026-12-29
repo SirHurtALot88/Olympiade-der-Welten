@@ -16,6 +16,8 @@ import { abgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { kasseVorSpieltagsbuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
+import { getTeamAnnualLoanInstallment } from "@/lib/finance/loan-service";
+import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 
 export const GEHALTSMASSE = {
   /** Grenze als Vielfaches der festen Einnahmen. */
@@ -79,7 +81,7 @@ export function sprengtEinnahmen(
   gameState: GameState,
   input: { teamId: string; playerId: string; neuesGehalt: number; wichtig: boolean },
 ): boolean {
-  // SCHULDEN_VERKAUF (29.12.): wer ueber dem Schuldendeckel oder der Dauerlast liegt, erhoeht kein Gehalt.
+  // KLUB_GELDPLAN: wer verkaufen muss (Schuldendeckel, Dauerlast), erhoeht kein Gehalt.
   if (istInSchuldenNot(gameState, input.teamId)) {
     const alt = gameState.rosters.find((r) => r.teamId === input.teamId && r.playerId === input.playerId)?.salary ?? 0;
     if (input.neuesGehalt > alt + 0.005) return true;
@@ -111,6 +113,8 @@ export function sprengtEinnahmen(
   const schnitt = kader.reduce((summe, r) => summe + (r.salary ?? 0), 0) / kader.length;
   const fehlt = Math.max(0, GEHALTSMASSE.kaderMin - bleibt.length - 1);
   const ruecklage = Math.max(0, kasse - GEHALTSMASSE.ruecklageSockel * fest) * GEHALTSMASSE.ruecklageAnteil;
-  const grenze = fest * (GEHALTSMASSE.quote + (input.wichtig ? GEHALTSMASSE.wichtigZuschlag : 0)) + ruecklage;
+  // KLUB_GELDPLAN: die Jahresraten gehen vom Gehaltsraum ab.
+  const raten = klubGeldplanAktivFuer(gameState) ? getTeamAnnualLoanInstallment(gameState, input.teamId) : 0;
+  const grenze = fest * (GEHALTSMASSE.quote + (input.wichtig ? GEHALTSMASSE.wichtigZuschlag : 0)) + ruecklage - raten;
   return gebunden + input.neuesGehalt + fehlt * GEHALTSMASSE.fuellAnteil * schnitt > grenze + 0.005;
 }

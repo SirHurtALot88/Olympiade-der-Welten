@@ -1,5 +1,5 @@
 /**
- * SCHULDEN_VERKAUF (29.12., Stempel `schuldenVerkauf`, Doku `docs/regeln/schulden-verkauf.md`).
+ * SCHULDEN (29.12., Teil des Klub-Geldplans, Doku `docs/regeln/klub-geldplan.md`).
  *
  * Ist die Kreditrate eines KI-Klubs zu hoch (ueber dem 40-%-Deckel des Saison-Kredits) oder ein Kredit im Verzug, verkauft er im
  * Transferfenster gezielt und zahlt mit dem, was danach uebrig bleibt, Kredite ab. Verkauft wird nur ueber den Spielervermittler
@@ -18,7 +18,9 @@ import { bucheVermittler, vermittlerAktiv, VERMITTLER_MAX_JE_TEAM } from "@/lib/
 import { fuehreVermittlerAuftraegeAus } from "@/lib/market/spielervermittler-markt";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
+import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import type { PersistenceService } from "@/lib/persistence/types";
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { kiNotkaderAktivFuer } from "@/lib/resolve/ki-notkader";
 
@@ -128,13 +130,20 @@ export type SchuldenVerkaufErgebnis = {
   getilgt: Array<{ teamId: string; betrag: number }>;
 };
 
-/** Der ganze Schritt im offenen Fenster: verkaufen, Kader auf den Pflichtkader auffuellen, abzahlen. */
-export function fuehreKiSchuldenVerkaufAus(input: {
+type SchuldenVerkaufEingabe = {
   saveId: string;
   seasonId: string;
   aiTeamIds: readonly string[];
   persistence: PersistenceService;
-}): SchuldenVerkaufErgebnis {
+};
+
+/** Der ganze Schritt im offenen Fenster: verkaufen, Kader auf den Pflichtkader auffuellen, abzahlen. */
+export function fuehreKiSchuldenVerkaufAus(input: SchuldenVerkaufEingabe): SchuldenVerkaufErgebnis {
+  // Der Stand bleibt im Speicher und wird einmal geschrieben (sonst je Verkauf drei Schreibvorgaenge, gemessen 525 s statt 135 s).
+  return mitRechenMerker(() => gesammeltSpeichern(input.saveId, () => schuldenSchritt(input)));
+}
+
+function schuldenSchritt(input: SchuldenVerkaufEingabe): SchuldenVerkaufErgebnis {
   const lese = () => input.persistence.getSaveById(input.saveId);
   let start = lese();
   const ergebnis: SchuldenVerkaufErgebnis = { klubs: [], verkauft: [], getilgt: [] };

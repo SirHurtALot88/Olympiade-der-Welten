@@ -10,7 +10,8 @@
  * Kasse trotzdem ins Minus (jetzt oder nach dem nächsten Spieltag), wird derselbe Kredit erhöht (`stockeSaisonKreditAuf`), nie ein zweiter aufgenommen.
  * Menschen bekommen nichts automatisch, sie sehen die Warnung mit dem Vorschlag (`saisonKreditVorschlag`).
  */
-import { ZINSEN } from "@/lib/finance/zinsen";
+import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
+import { ZINSEN, ZINSEN_GELDPLAN } from "@/lib/finance/zinsen";
 import { leitzinsFuer } from "@/lib/finance/zinsen-stand";
 import { gemerkt, mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { kiAbrechnungAmSaisonende, ratenFuerDeckel, schuldenLage, SCHULDEN_VERKAUF } from "@/lib/ai/schulden-lage";
@@ -65,9 +66,9 @@ export function laufzeitFuer(gameState: GameState, teamId: string, betrag: numbe
   const finances = gameState.teamIdentities.find((entry) => entry.teamId === teamId)?.finances ?? 5;
   // Stempel `zinsen`: bei teurem Geld darf die Rate mehr belegen (kuerzer), bei billigem weniger (laenger).
   const leitzins = leitzinsFuer(gameState);
-  const anteil = SAISON_KREDIT_RATEN_ANTEIL * (leitzins == null ? 1 : leitzins / ZINSEN.leitzinsStart);
+  const anteil = SAISON_KREDIT_RATEN_ANTEIL * (leitzins == null ? 1 : leitzins / (klubGeldplanAktivFuer(gameState) ? ZINSEN_GELDPLAN : ZINSEN).leitzinsStart);
   const passt = laufzeitenFuer(gameState, teamId).find(
-    (termSeasons) => computeLoanTerms({ principal: betrag, termSeasons, finances, leitzins }).installmentPerSeason <= einnahmen * anteil,
+    (termSeasons) => computeLoanTerms({ principal: betrag, termSeasons, finances, leitzins, halbiert: klubGeldplanAktivFuer(gameState) }).installmentPerSeason <= einnahmen * anteil,
   );
   return passt ?? SAISON_KREDIT_LAUFZEITEN[SAISON_KREDIT_LAUFZEITEN.length - 1]!;
 }
