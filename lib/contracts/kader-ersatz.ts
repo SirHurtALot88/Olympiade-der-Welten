@@ -23,7 +23,7 @@ export const KADER_ERSATZ_ZAHLEN = {
   notbremseSturz: 0.2,
   /** Kader, unter den ein Notverkauf nur mit bezahlbarem Vertragslosen führt. `@stellschraube` */
   notverkaufKader: 12,
-  /** Mindestpreis eines Notverkaufs, Anteil am Marktwert. `@stellschraube` */
+  /** Mindestpreis eines Notverkaufs, Anteil am Verkaufswert (`vermittlerVerkaufswert`). `@stellschraube` */
   notverkaufMindestpreis: 0.75,
   /** Gehaltsbudget im Sparkurs. `@stellschraube` */
   sparkursGehalt: 0.9,
