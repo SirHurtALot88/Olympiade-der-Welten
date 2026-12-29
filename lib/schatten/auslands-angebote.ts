@@ -23,6 +23,7 @@
  * TRANSFERLISTE (22.12., `auslands-transferliste.ts`): wer als Mensch einen Spieler listet, bekommt dafuer Angebote, ohne diese Deckel,
  * an jedem Spieltagsabschluss bis zum Fenster zur Saisonmitte (hoechstens eines je Spieler und Saison).
  */
+import { haltefristSperrt } from "@/lib/market/haltefrist";
 import { gehaltOhneKuerzung } from "@/lib/contracts/abstiegs-klausel";
 import { istLinienTraeger, PHILOSOPHIE } from "@/lib/ai/klub-philosophie";
 import { istTalentKern } from "@/lib/ai/ki-klub-pflege";
@@ -225,6 +226,8 @@ export function kiAntwortAufAngebot(gameState: GameState, angebot: AuslandsAngeb
 function kiUrteil(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag: RosterEntry): "annehmen" | "ablehnen" | number {
   // KI_MARKT_LISTE: Obergrenze fuer Verkaeufe aus der Liste.
   if (!listenVerkaufFrei(gameState, angebot.teamId, eintrag.playerId)) return "ablehnen";
+  // HALTEFRIST: ein frischer Zugang geht nur bei Geldnot, Haendlern, Fehlkauf oder einem sehr guten Angebot.
+  if (haltefristSperrt(gameState, angebot.teamId, eintrag.playerId, angebot.betrag)) return "ablehnen";
   // Eine KI verkauft für ein Menschen-Team keinen frisch Vertragslosen zum gedeckelten Preis.
   if (vertragslosHoechstpreis(gameState, { teamId: angebot.teamId, playerId: eintrag.playerId }) != null) return "ablehnen";
   const mw = mwFunktion(gameState);

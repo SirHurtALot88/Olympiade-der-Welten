@@ -357,7 +357,7 @@ function bereiteTeamVor(
     // Gehoert das Ziel einem Menschen, gibt es keinen Tausch (kein ungefragter Tauschspieler), nur Geld.
     // MEHR_WECHSEL: der Abgang muss nicht beim Verkaeufer landen (dritter Klub oder Abfindung), das geht auch bei einem Menschen als Verkaeufer.
     if (!amWechsel && ohneTausch && istKiTeam(gameState, zeile.eintrag.teamId) && (kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= OHNE_TAUSCH_MINDESTKADER) continue;
-    if (brauchtTausch && !(kiTauschAktivFuer(gameState) && (mehr || ohneTausch || istKiTeam(gameState, zeile.eintrag.teamId)) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), mehr || ohneTausch ? null : verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null) != null)) continue;
+    if (brauchtTausch && !(kiTauschAktivFuer(gameState) && (mehr || ohneTausch || istKiTeam(gameState, zeile.eintrag.teamId)) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), mehr || ohneTausch ? null : verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null, null, view.marketValue) != null)) continue;
     if (spart && philosophieFaktor(linie!, view) < 1) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     const wunsch = wunschpreise?.get(`${zeile.eintrag.teamId}:${view.playerId}`) ?? null;
@@ -670,7 +670,7 @@ function rechneKaeuferGebote(
           // Ein Rückspieler schafft nur EINEN Platz: ein Klub über dem Höchstkader bekäme den Neuen trotzdem nicht unter.
           if (abnehmer && kaderVollFuerKauf(gameState, team.teamId, ziel.playerId, gameState.rosters.filter((e) => e.teamId === team.teamId).length - 1, rosterMaxFuer(kaderPlusFuer(gameState)))) continue;
           const wahl = waehleTauschAbgang(gameState, team.teamId, ziel.view.salary, team.gehaltFrei ?? (ziel.volltausch ? Number.POSITIVE_INFINITY : 0), team.abgaengeVergeben, mehr || kiOhneTauschAktivFuer(gameState) ? null : verkaeuferKapazitaetFuer(gameState, ziel.besitzerTeamId, ziel.besitzerGehalt), ziel.volltausch ? ziel.view.marketValue : null,
-            abnehmer ? (playerId) => (kaeufersAbnehmer = abnehmer.finde(playerId, team.teamId, ziel.besitzerTeamId)) != null : null);
+            abnehmer ? (playerId) => (kaeufersAbnehmer = abnehmer.finde(playerId, team.teamId, ziel.besitzerTeamId)) != null : null, ziel.view.marketValue);
           if (!wahl) continue;
           abgang = wahl.playerId;
         }
