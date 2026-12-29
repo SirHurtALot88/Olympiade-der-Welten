@@ -134,7 +134,8 @@ describe("Karriereende durch schwere Verletzung", () => {
     expect(gebucht.seasonState.karriereBuch?.vorDerMitte).toBe(true);
     expect(gebucht.seasonState.playerAvailabilityState?.find((v) => v.playerId === id)?.injuryUntilMatchday).toBe(gebucht.season.matchdayIds.at(-1));
     expect(gebucht.seasonState.injuryEvents?.find((e) => e.playerId === id)?.karriereAus).toBe(true);
-    // Zweimal buchen aendert nichts.
+    // Zweimal buchen oder melden aendert nichts.
+    expect(meldeKarriereAus(gebucht)).toBe(gebucht);
     expect(bucheKarriereAus(SAVE, gebucht)).toBe(gebucht);
 
     // Die Entscheidung zur Saisonmitte kommt trotzdem, ohne den Verletzten neu zu ziehen.

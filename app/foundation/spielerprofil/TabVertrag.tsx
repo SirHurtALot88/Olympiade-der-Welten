@@ -42,6 +42,7 @@ import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
 import { isTransferBuyPhaseOpen, isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { vermittlerAktiv, VERMITTLER_VERKAUFSWERT_MAX, VERMITTLER_VERKAUFSWERT_MIN } from "@/lib/market/spielervermittler";
+import { istSportinvalide, SPORTINVALIDE_TEXT } from "@/lib/alter/karriere-aus-lesen";
 import { istUnverkaeuflich, unverkaeuflichText } from "@/lib/market/unverkaeuflich";
 import { vorvertraegeDerSaison, vorvertragAbSpieltag, vorvertragBestes, vorvertragEntscheidetNach, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
@@ -758,6 +759,10 @@ function MitVertrag({
 
   const vkZahl = abloese && !spanne ? abloese.richtpreis : null;
   const gegen = (w: number) => (data.purchasePrice != null ? vzC(w - data.purchasePrice) : "–");
+  // Karriereende durch Verletzung: kein Weg ist mehr offen, der Vertrag läuft aus.
+  if (istSportinvalide(gameState, data.playerId)) {
+    for (const weg of wege) Object.assign(weg, { gesperrt: true, marke: { art: "zu", text: "Karriereende" }, tip: { titel: weg.knopf, hinweis: SPORTINVALIDE_TEXT } });
+  }
   const wegeZeilen: Array<{ z: ReactNode[]; tip: TippDaten }> = [];
   if (eigen && vkZahl != null) {
     wegeZeilen.push({ z: ["Direkt an einen Klub", <b key="b">{c(vkZahl)}</b>, gegen(vkZahl), zeit.mitte != null && zeit.gespielt < zeit.mitte ? "Winterfenster" : "Saisonwechsel"], tip: { titel: "Direkt an einen Klub verkaufen", zeilen: [["Verkaufswert heute", c(vkZahl)]], hinweis: "Du einigst dich verbindlich zum Preis von heute, der Wechsel kommt im nächsten Fenster." } });

@@ -1,7 +1,7 @@
 /**
  * KARRIEREENDE DURCH SCHWERE VERLETZUNG, BESCHEID SAGEN (29.12., `karriere-aus.ts`; Regel docs/regeln/karriere-ende.md):
  * Brief an den eigenen Klub, offene Versprechen an den Spieler entfallen (kein Wortbruch), Freunde im Kader trifft es sofort.
- * Ton ernst und knapp. Rein und idempotent (Kennung je Saison, Klub und Spieler).
+ * Ton ernst und knapp. Rein und idempotent (`verletzung.gemeldet`).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { karriereBericht } from "@/lib/alter/karriere-vorzeichen";
@@ -18,7 +18,7 @@ export const KARRIERE_AUS_FREUND_MORAL = { freund: -3, bund: -6 } as const;
 export function meldeKarriereAus(gameState: GameState): GameState {
   const buch = gameState.seasonState.karriereBuch;
   if (!buch || buch.ausgefuehrt || buch.seasonId !== gameState.season.id || !ereignisseAktivFuer(gameState)) return gameState;
-  const faelle = buch.entscheidungen.filter((e) => e.verletzung);
+  const faelle = buch.entscheidungen.filter((e) => e.verletzung && !e.verletzung.gemeldet);
   if (faelle.length === 0) return gameState;
   const ids = new Set(faelle.map((f) => f.playerId));
   const seasonId = aktuelleSaisonId(gameState);
@@ -39,7 +39,6 @@ export function meldeKarriereAus(gameState: GameState): GameState {
     const name = gameState.players.find((p) => p.id === fall.playerId)?.name;
     if (!team || !name) continue;
     const id = `${seasonId}:${team.teamId}:karriere-aus:${fall.playerId}`;
-    if (ereignisEintraege(stand).some((e) => e.id === id)) continue;
     const freunde = freundschaftMoralAktiv(stand) ? freundeImKlub(stand, fall.playerId, team.teamId) : [];
     for (const f of freunde) stand = bucheMoral(stand, [f.playerId], KARRIERE_AUS_FREUND_MORAL[f.stufe]);
     if (antwortRechtVon(gameState, team) === "ki") continue;
@@ -67,6 +66,12 @@ export function meldeKarriereAus(gameState: GameState): GameState {
       }),
     ]);
   }
-  return stand;
+  return {
+    ...stand,
+    seasonState: {
+      ...stand.seasonState,
+      karriereBuch: { ...buch, entscheidungen: buch.entscheidungen.map((e) => (e.verletzung && ids.has(e.playerId) ? { ...e, verletzung: { ...e.verletzung, gemeldet: true as const } } : e)) },
+    },
+  };
 }
 

@@ -1700,7 +1700,7 @@ export type KarriereEndeEntscheidung = {
   /** Nur "oeffentlich": ab diesem gebuchten Spieltag weiss es jeder. */
   ansageAb?: number;
   /** KARRIEREENDE DURCH VERLETZUNG (29.12., `lib/alter/karriere-aus.ts`): an welchem Spieltag und womit; fehlt beim Karriereende aus Altersgruenden. */
-  verletzung?: { matchdayId: string; spieltag: number; diagnose: string | null; disziplinId: string | null };
+  verletzung?: { matchdayId: string; spieltag: number; diagnose: string | null; disziplinId: string | null; gemeldet?: true };
 };
 
 /** Abschiedssaison (28.12., `lib/alter/abschiedssaison-kern.ts`): wem der Spieler sein Karriereende sagt. */
