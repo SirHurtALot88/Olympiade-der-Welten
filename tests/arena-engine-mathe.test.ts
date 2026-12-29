@@ -54,8 +54,13 @@ describe("arena-engine · deterministische Mathe", () => {
 
   it("die Engine nutzt keine Rechnung, die je nach Browser anders rundet", () => {
     const verstoesse: string[] = [];
-    for (const datei of readdirSync(engineVerzeichnis).filter((d) => d.endsWith(".js") && d !== "00-04-kern-mathe.js")) {
-      readFileSync(path.join(engineVerzeichnis, datei), "utf8")
+    const dateien = [
+      ...readdirSync(engineVerzeichnis).filter((d) => d.endsWith(".js") && d !== "00-04-kern-mathe.js").map((d) => path.join(engineVerzeichnis, d)),
+      path.join(wurzel, "public", "mockups", "battle-mode.rezepte.js"),
+    ];
+    for (const pfad of dateien) {
+      const datei = path.basename(pfad);
+      readFileSync(pfad, "utf8")
         .split("\n")
         .forEach((roh, zeile) => {
           const code = roh.replace(/\/\*.*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/, "$1");
@@ -63,7 +68,11 @@ describe("arena-engine · deterministische Mathe", () => {
           for (const [, name] of code.matchAll(/\bMath\.([A-Za-z0-9_]+)/g)) {
             if (![...EIGENE, ...UEBERALL_GLEICH].includes(name as never)) verstoesse.push(`${datei}:${zeile + 1} Math.${name}`);
           }
-          if (/[\w)\]]\s*\*\*\s*[\w(]/.test(code)) verstoesse.push(`${datei}:${zeile + 1} ** (Math.pow nehmen)`);
+          if (/[\w)\]]\s*\*\*=?\s*[\w(]/.test(code)) verstoesse.push(`${datei}:${zeile + 1} ** (Math.pow nehmen)`);
+          // Umwege an der Ersetzung vorbei: fremdes Math-Objekt, Zugriff per Klammer, herausgezogene Funktionen.
+          if (/(window|globalThis|self)\.Math\b|\bMath\[|\}\s*=\s*Math\b/.test(code) && !code.includes("olyMatheErzeugen(globalThis.Math)")) {
+            verstoesse.push(`${datei}:${zeile + 1} Math-Umweg`);
+          }
         });
     }
     expect(verstoesse).toEqual([]);
