@@ -767,6 +767,8 @@ model EinstellEntwurf {
   quelle        String?
   foto          Bytes?
   fotoMime      String?
+  /// JSON-Liste weiterer Fotos (Base64, JPEG/PNG) nach dem Hauptfoto; nur freie Angebote (Konvolut), höchstens 11
+  weitereFotos  String?
   ebayBildUrl   String?
   /// Ergebnis des Prüfaufrufs (Gebühren, Warnungen, Zeit, Stand der Eingaben)
   pruefung      String?

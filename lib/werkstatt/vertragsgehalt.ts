@@ -9,8 +9,18 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { buildNewGameStateFromBaseline } from "@/lib/game/new-game-setup-service";
 import type { WerkstattRechnung, WerkstattWerte } from "@/lib/werkstatt/typen";
 
-let stand: GameState | null = null;
-const neuesSpiel = () => (stand ??= buildNewGameStateFromBaseline({ presetId: "solo_1", gameMode: "battle" }).gameState);
+// Auf `globalThis`: `server.ts` und die gebauten Routen laden getrennte Modul-Kopien.
+const ablage = globalThis as typeof globalThis & { olyWerkstattNeuesSpiel?: GameState };
+const neuesSpiel = () => (ablage.olyWerkstattNeuesSpiel ??= buildNewGameStateFromBaseline({ presetId: "solo_1", gameMode: "battle" }).gameState);
+
+/** Beim Serverstart: der Spielaufbau dauert Sekunden und darf nicht die erste Anfrage in der Werkstatt anhalten. */
+export function waermeVertragsgehaltVor() {
+  try {
+    neuesSpiel();
+  } catch (grund) {
+    console.error("werkstatt_gehalt_vorwaermen_fehlgeschlagen", grund);
+  }
+}
 
 export function mitVertragsgehalt(rechnung: WerkstattRechnung, werte: WerkstattWerte): WerkstattRechnung {
   const figur = {

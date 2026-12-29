@@ -195,6 +195,8 @@ export interface AngebotsDaten {
   kartenzustand: string;
   beschreibung: string | null;
   bildUrl: string;
+  /** Weitere Bilder (nur freie Angebote), nach dem Hauptbild. */
+  weitereBildUrls?: string[];
   steuersatz: "19" | "keine";
   /** Preisvorschlag (Best Offer) erlauben; nur bei freien Angeboten (Konvolut), Einzelkarten bleiben ohne. */
   preisvorschlag?: boolean;
@@ -248,7 +250,7 @@ export function buildAddItem(v: Vorlage, d: AngebotsDaten, verify: boolean, jetz
     <DispatchTimeMax>${xmlEsc(v.dispatchTimeMax ?? "1")}</DispatchTimeMax>
     ${v.conditionId ? `<ConditionID>${xmlEsc(v.conditionId)}</ConditionID>` : ""}
     ${deskr.length ? `<ConditionDescriptors>${deskr.map((c) => `<ConditionDescriptor><Name>${xmlEsc(c.name)}</Name><Value>${xmlEsc(c.wert)}</Value></ConditionDescriptor>`).join("")}</ConditionDescriptors>` : ""}
-    <PictureDetails><PictureURL>${xmlEsc(d.bildUrl)}</PictureURL></PictureDetails>
+    <PictureDetails>${[d.bildUrl, ...(d.weitereBildUrls ?? [])].map((u) => `<PictureURL>${xmlEsc(u)}</PictureURL>`).join("")}</PictureDetails>
     <ItemSpecifics>${d.merkmale.map((x) => `<NameValueList><Name>${xmlEsc(x.name)}</Name>${(Array.isArray(x.wert) ? x.wert : [x.wert]).map((w) => `<Value>${xmlEsc(w)}</Value>`).join("")}</NameValueList>`).join("")}</ItemSpecifics>
     <SellerProfiles>
       <SellerShippingProfile><ShippingProfileID>${xmlEsc(v.versandProfil!.id)}</ShippingProfileID></SellerShippingProfile>
