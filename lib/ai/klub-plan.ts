@@ -20,6 +20,8 @@ import { baueLigaLage, schwaechenFuer, type LigaLage } from "@/lib/ai/klub-plan-
 import { fehlkaufKandidaten } from "@/lib/ai/ki-fehlkauf";
 import { kiGeldKaderZiel } from "@/lib/ai/ki-geld-ziel";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { achsWerte, istLinienTraeger, PHILOSOPHIE, philosophieFaktor, philosophieFuer, schwaechenGewicht } from "@/lib/ai/klub-philosophie";
+import { CATEGORY_TO_AXIS } from "@/lib/ai/organic-squad/types";
 import { aufgegebenVon } from "@/lib/market/ki-nachfassen-merken";
 import { baueKiSichtKontext, kiSichtAufSpieler } from "@/lib/ai/ki-nebel";
 import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
@@ -289,7 +291,8 @@ function kaderUrteile(gameState: GameState, teamId: string, kader: EigenerSpiele
     let urteil: KlubPlanKaderZeile["urteil"] | null = null;
     let grund: KlubPlanKaderZeile["grund"] = "kern";
     if (fehlkaeufe.has(id)) [urteil, grund] = ["abgeben", "fehlkauf"];
-    else if (kern.has(id) || stamm || (k.loest && k.stamm >= 2)) {
+    // KLUB_PHILOSOPHIE: wer die Linie traegt, zaehlt zum Kern (ungern abgeben).
+    else if (kern.has(id) || stamm || (k.loest && k.stamm >= 2) || istLinienTraeger(gameState, teamId, id)) {
       if (kern.has(id) && alt && laeuftAus && k.stamm < KLUB_PLAN_WERTE.stammAb) continue; // alternder Star mit Vertragsende: offen
       urteil = laeuftAus ? "verlaengern" : "halten";
       grund = kern.has(id) ? "kern" : stamm ? "stamm" : "schwaeche";
@@ -310,7 +313,7 @@ function kaderUrteile(gameState: GameState, teamId: string, kader: EigenerSpiele
   if (fehlbetrag > 0) {
     let erloes = zeilen.filter((z) => z.urteil === "abgeben").reduce((s, z) => s + (z.mindestpreis ?? 0), 0);
     const teuerste = kader
-      .filter((k) => !kern.has(k.spieler.id) && !istUnverkaeuflich(gameState, k.spieler.id) && !istFrischVerlaengert(gameState, k.spieler.id))
+      .filter((k) => !kern.has(k.spieler.id) && !istLinienTraeger(gameState, teamId, k.spieler.id) && !istUnverkaeuflich(gameState, k.spieler.id) && !istFrischVerlaengert(gameState, k.spieler.id))
       .sort((a, b) => b.gehalt / Math.max(1, b.stamm + 1) - a.gehalt / Math.max(1, a.stamm + 1) || a.spieler.id.localeCompare(b.spieler.id));
     for (const k of teuerste) {
       if (erloes >= fehlbetrag) break;
@@ -320,6 +323,23 @@ function kaderUrteile(gameState: GameState, teamId: string, kader: EigenerSpiele
       if (vorhanden >= 0) zeilen[vorhanden] = zeile;
       else zeilen.push(zeile);
       erloes += zeile.mindestpreis;
+    }
+  }
+  // KLUB_PHILOSOPHIE, buendeln: fehlt die Linie, gehen die teuersten Ergaenzungsspieler abseits davon; der Erloes (ohne Kredit) zahlt den Spitzenspieler.
+  const linie = philosophieFuer(gameState, teamId);
+  if (linie && !linie.steht && !linie.grundbedarf) {
+    const raus = kader
+      .filter((k) => !kern.has(k.spieler.id) && k.stamm < KLUB_PLAN_WERTE.stammAb && !(k.alter != null && k.alter <= KLUB_PLAN_WERTE.talentBis))
+      .filter((k) => !zeilen.some((z) => z.playerId === k.spieler.id && z.urteil !== "halten") && !istLinienTraeger(gameState, teamId, k.spieler.id))
+      .filter((k) => achsWerte(k.spieler)[linie.haupt] <= (linie.eigen[PHILOSOPHIE.beste - 1] ?? 0))
+      .filter((k) => !istUnverkaeuflich(gameState, k.spieler.id) && !istFrischVerlaengert(gameState, k.spieler.id))
+      .sort((a, b) => b.gehalt / Math.max(1, b.stamm + 1) - a.gehalt / Math.max(1, a.stamm + 1) || a.spieler.id.localeCompare(b.spieler.id))
+      .slice(0, PHILOSOPHIE.abgaben);
+    for (const k of raus) {
+      const zeile = { playerId: k.spieler.id, urteil: "abgeben" as const, grund: "linie" as const, mindestpreis: rund(k.mw * 0.9), dringlich: k.gehalt / Math.max(1, k.stamm + 1) };
+      const vorhanden = zeilen.findIndex((z) => z.playerId === k.spieler.id);
+      if (vorhanden >= 0) zeilen[vorhanden] = zeile;
+      else zeilen.push(zeile);
     }
   }
   // Nie so viele abgeben, dass der Kader unter das Ziel minus zwei (mindestens MINDESTKADER) fällt: die teuersten Entbehrlichen zuerst.
@@ -367,6 +387,14 @@ function wunschListe(input: {
     latte.set(d.disciplineId, werte[d.slots - 1] ?? 0);
   }
   const eigene = new Set(kader.map((k) => k.spieler.id));
+  // KLUB_PHILOSOPHIE: Luecken in der eigenen Linie zuerst; wer die Linie verstaerkt, rueckt vor.
+  const linie = philosophieFuer(gameState, teamId);
+  const achseVon = new Map(gameState.disciplines.map((d) => [d.id, CATEGORY_TO_AXIS[d.category]] as const));
+  const linieFaktor = (spieler: Player) => {
+    if (!linie) return 1;
+    const gesehen = sicht ? kiSichtAufSpieler(sicht, spieler, null).achsen : null;
+    return philosophieFaktor(linie, { ...achsWerte(spieler), ...gesehen });
+  };
   // KI_BEOBACHTER (K3): wen er abgesagt hat, will er in dieser Saison nicht mehr (weder als Star noch als Verstärkung).
   for (const playerId of aufgegebenVon(gameState, teamId)) eigene.add(playerId);
   const bewertet: Wunschkandidat[] = [];
@@ -379,13 +407,14 @@ function wunschListe(input: {
     let inSchwaechen = 0;
     let bester = 0;
     for (const s of schwaechen) {
-      const plus = Math.max(0, (werte[s.disciplineId] ?? 0) - (latte.get(s.disciplineId) ?? 0)) * s.punkte;
+      const achse = achseVon.get(s.disciplineId);
+      const plus = Math.max(0, (werte[s.disciplineId] ?? 0) - (latte.get(s.disciplineId) ?? 0)) * s.punkte * (achse ? schwaechenGewicht(linie, achse) : 1);
       inSchwaechen += plus;
       if (plus > bester) [bester, disziplin] = [plus, s.disciplineId];
     }
     let breite = 0;
     for (const d of lage.disziplinen) breite += Math.max(0, (werte[d.disciplineId] ?? 0) - (latte.get(d.disciplineId) ?? 0));
-    const nutzen = inSchwaechen + (0.3 * breite) / Math.max(1, lage.disziplinen.length);
+    const nutzen = (inSchwaechen + (0.3 * breite) / Math.max(1, lage.disziplinen.length)) * linieFaktor(spieler);
     if (nutzen > 0) bewertet.push({ spieler, besitzer, disziplin, nutzen });
   }
   // MANAGER-GESCHMACK: ordnet die Kandidaten je nach GM um (`manager-geschmack.ts`). Die Lücken und ihre Höchstzahl je Schwäche bleiben.
@@ -489,7 +518,7 @@ function wunschListe(input: {
         const marktwert = wissen?.spieler(k.spieler).marktwert ?? marktwertFuer(gameState, k.spieler);
         if (marktwert > preisGrenze * KLUB_PLAN_WERTE.sternPreisSpielraum) return [];
         const klasse = planung.starJung ? (wissen?.potenzial(k.spieler, k.spieler.potential ?? null) ?? k.spieler.potential ?? 0) : marktwert;
-        return [{ ...k, klasse: klasse * sternGeschmack(k.spieler.id) }];
+        return [{ ...k, klasse: klasse * sternGeschmack(k.spieler.id) * linieFaktor(k.spieler) }];
       })
       .sort((a, b) => b.klasse - a.klasse || a.spieler.id.localeCompare(b.spieler.id));
     const belegt = new Set<string>();
