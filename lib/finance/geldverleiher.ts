@@ -7,6 +7,7 @@
  * Alle Grenzen haengen an den festen Einnahmen des Klubs (wachsen mit, keine festen C-Deckel).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { handelsSockelFuer } from "@/lib/finance/handelsklub";
 import { erwarteteEinnahmenFuer } from "@/lib/finance/sponsor-erwartung";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { geldverleiherAktivFuer } from "@/lib/resolve/geldverleiher";
@@ -71,7 +72,9 @@ export function verleihRahmenFuer(gameState: GameState, teamId: string): Verleih
  * schon Verliehene (Zinsen und Tilgung fliessen in die Kasse und duerfen wieder ausgegeben werden, sobald der Puffer voll ist).
  */
 export function verleihPufferFuer(gameState: GameState, teamId: string): number {
-  if (!istGeldverleiher(gameState, teamId)) return 0;
+  // HANDELSKLUB: sein Kassensockel bleibt immer liegen und kommt hier mit, weil alle Ausgabenwege diese Zahl schon abziehen.
+  const sockel = handelsSockelFuer(gameState, teamId);
+  if (!istGeldverleiher(gameState, teamId)) return sockel;
   const ziel = Math.max(0, erwarteteEinnahmenFuer(gameState, teamId)) * GELDVERLEIHER.puffer;
-  return Math.round(Math.max(0, ziel - verliehenOffen(gameState, teamId)) * 10) / 10;
+  return Math.round((sockel + Math.max(0, ziel - verliehenOffen(gameState, teamId))) * 10) / 10;
 }

@@ -282,6 +282,7 @@ import { kiNotkaderFuer } from "@/lib/resolve/ki-notkader";
 import { kiNachwuchsFuer } from "@/lib/resolve/ki-nachwuchs";
 import { kaderSicherungFuer } from "@/lib/resolve/kader-sicherung";
 import { saisonKreditFuer } from "@/lib/resolve/saison-kredit";
+import { handelsklubFuer } from "@/lib/resolve/handelsklub";
 import { klubGeldplanFuer } from "@/lib/resolve/klub-geldplan";
 import { zinsenFuer } from "@/lib/resolve/zinsen";
 import { geldverleiherFuer } from "@/lib/resolve/geldverleiher";
@@ -605,6 +606,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kaderSicherung", "kaderSicherung", kaderSicherungFuer(gs, md)),
     z("saisonKredit", "saisonKredit", saisonKreditFuer(gs, md)),
     z("klubGeldplan", "klubGeldplan", klubGeldplanFuer(gs, md)),
+    z("handelsklub", "handelsklub", handelsklubFuer(gs, md)),
     z("zinsen", "zinsen", zinsenFuer(gs, md)),
     z("geldverleiher", "geldverleiher", geldverleiherFuer(gs, md)),
     z("vereinslosSofort", "vereinslosSofort", vereinslosSofortFuer(gs, md)),

@@ -36,6 +36,7 @@ import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { mitWerbeBonus } from "@/lib/ai/werbe-wahl";
 import { verleihPufferFuer } from "@/lib/finance/geldverleiher";
+import { HANDELSKLUB, istHandelsklub } from "@/lib/finance/handelsklub";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
@@ -404,6 +405,8 @@ function bereiteTeamVor(
     // SPIELERVERMITTLER: der Vermittler verlangt weniger als den Richtpreis. Mit ihm rechnen, sonst faellt jeder Klub heraus, der die volle Abloese nicht zahlen koennte.
     richtpreis = (zeile as { vermittlerPreis?: number }).vermittlerPreis ?? richtpreis;
     if (!(richtpreis > 0) || richtpreis > budget.frei) continue;
+    // HANDELSKLUB: nur guenstig kaufen (sonst entstehen Gebote, die die Buchung ohnehin abweist).
+    if (istHandelsklub(gameState, teamId) && richtpreis > marktwert * HANDELSKLUB.kaufDeckel + 0.05) continue;
     const nutzen = buyUtility({ ...view, preisAbloese: richtpreis }, zustand);
     let stoppZiel = stopp;
     let gelegenheit = false;

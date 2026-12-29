@@ -16,6 +16,7 @@
  */
 import { beginneVorgemerkt, gehaltOhneKuerzung } from "@/lib/contracts/abstiegs-klausel";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
+import { handelsUntergrenze } from "@/lib/finance/handelsklub";
 import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
 import { meldeWechselAnteil } from "@/lib/season/wechsel-fortschritt";
 import { vollzugsTaktVoll, zaehleVollzug } from "@/lib/market/vollzugs-takt";
@@ -744,6 +745,12 @@ export function antwortDerVerkaeuferKi(
   kvCache: ReturnType<typeof neuerKvCache> | null = null,
 ): ReturnType<typeof antwortDerVerkaeuferKiRoh> {
   const antwort = antwortDerVerkaeuferKiRoh(gameState, angebot, saveId, kvCache);
+  // HANDELSKLUB: unter seiner Untergrenze (Einstand plus Gewinn, nie unter Marktwert) sagt er nie Ja, er nennt sie als Forderung.
+  const boden = antwort.status === "abgelehnt" ? null : handelsUntergrenze(gameState, angebot.verkaeuferTeamId, angebot.playerId);
+  if (boden != null) {
+    const zuWenig = antwort.status === "angenommen" ? angebotWert(angebot) < boden - 0.05 : (antwort.gegenBetrag ?? boden) < boden - 0.05;
+    if (zuWenig) return { ...antwort, status: "gegenforderung", gegenBetrag: boden, gegenSofort: boden, gegenRaten: 0, forderung: boden };
+  }
   if (antwort.status !== "gegenforderung" || antwort.gegenBetrag == null) return antwort;
   // FORDERUNGS_GRENZE (Chris 28.12.): auch eine Gegenforderung der KI liegt nie ueber der Obergrenze (mit Raten kann die Summe sonst darueber rutschen).
   const sicht = sichtFuerVerein(gameState, angebot.verkaeuferTeamId);

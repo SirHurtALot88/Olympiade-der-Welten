@@ -15,6 +15,7 @@
  * sobald es im Spiel gefuehrt wird (`altersZuschlag`, heute 0). Verletzte nimmt der Vermittler nicht (Meta-Gaming).
  * Mehrspieler: je Team getrennt, hoechstens `VERMITTLER_MAX_JE_TEAM` zugleich.
  */
+import { handelsUntergrenze } from "@/lib/finance/handelsklub";
 import { merkeVermittlerVersuch } from "@/lib/market/vermittler-bieter";
 import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -184,8 +185,11 @@ export function bucheVermittler(
     return { ok: false, grund: "schon_beauftragt" };
   }
   if (vermittlerAuftraegeFuer(gameState, input.teamId).length >= VERMITTLER_MAX_JE_TEAM) return { ok: false, grund: "zu_viele" };
-  const angebot = vermittlerAngebotFuer(gameState, input.activePlayerId);
-  if (!angebot) return { ok: false, grund: "kein_marktwert" };
+  const roh = vermittlerAngebotFuer(gameState, input.activePlayerId);
+  if (!roh) return { ok: false, grund: "kein_marktwert" };
+  // HANDELSKLUB: auch ueber den Vermittler nie unter seiner Untergrenze.
+  const boden = input.quelle === "ki" ? handelsUntergrenze(gameState, input.teamId, platz.playerId) : null;
+  const angebot = boden != null && boden > roh.preisMin ? { ...roh, preisMin: boden, preisMax: Math.max(roh.preisMax, boden) } : roh;
   const vermittler = {
     mwFix: angebot.mwFix,
     faktorMin: angebot.faktorMin,
