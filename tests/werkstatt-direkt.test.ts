@@ -162,6 +162,14 @@ describe("Werkstatt Bildbeschreibung", () => {
     uebertrageWerkstattOptik();
     expect(holeSpielerOptik(getDatabase(), playerId)).toEqual(optik);
     expect(holeSpielerOptik(getDatabase(), "player-0001-umbros")).not.toBeNull();
+    // Ein neues Bild ist eine Änderung: die Figur wartet wieder auf Chris.
+    const neuesBild = await sharp({ create: { width: 64, height: 64, channels: 3, background: "#aa0000" } }).png().toBuffer();
+    // Das erste Bild muss dafür von der Schnittstelle stammen, sonst bleibt es stehen.
+    const b = (await ruf({ ...figur, name: "Bodo Kieselmund", bildBase64: neuesBild.toString("base64") })).json.id;
+    expect(aendereEigene(b, "geprueft", {}, "chris").ok).toBe(true);
+    const anderes = await sharp({ create: { width: 64, height: 64, channels: 3, background: "#00aa00" } }).png().toBuffer();
+    expect((await ruf({ id: b, optik, bildBase64: anderes.toString("base64") })).json.bild).toBe("gespeichert");
+    expect(eintrag(b).status).toBe("zur_pruefung");
   });
 });
 

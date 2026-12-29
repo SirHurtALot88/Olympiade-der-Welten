@@ -7,6 +7,7 @@ import { ladeBestandEintrag, rechneBestand } from "@/lib/werkstatt/bestand";
 import { werkstattListen } from "@/lib/werkstatt/listen";
 import { neueFehler, pruefeWerte } from "@/lib/werkstatt/pruefung";
 import { rechneVorschlag } from "@/lib/werkstatt/rechnung";
+import { mitVertragsgehalt } from "@/lib/werkstatt/vertragsgehalt";
 import type { WerkstattWerte } from "@/lib/werkstatt/typen";
 
 /** Marktwert und Gehalt zu den gerade eingestellten Werten. Rechnet nur, speichert nichts. */
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
       if (!original) return NextResponse.json({ ok: false, error: "nicht_gefunden" }, { status: 404 });
       const neu = neueFehler(original, body.werte, werkstattListen());
       if (neu.length) return NextResponse.json({ ok: false, error: "werte_ungueltig", fehler: neu }, { status: 400 });
-      return NextResponse.json({ ok: true, rechnung: rechneBestand(body.playerId, body.werte), fehler: [] });
+      return NextResponse.json({ ok: true, rechnung: mitVertragsgehalt(rechneBestand(body.playerId, body.werte)!, body.werte), fehler: [] });
     } catch (grund) {
       console.error("werkstatt_rechnung_fehlgeschlagen", grund);
       return NextResponse.json({ ok: false, error: "werkstatt_rechnung_fehlgeschlagen" }, { status: 500 });
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
   const hart = fehler.filter((f) => f.includes("gibt es im Spiel nicht") || f.startsWith("Wert ") || f.startsWith("Unbekannte") || f.includes("Listen"));
   if (hart.length) return NextResponse.json({ ok: false, error: "werte_ungueltig", fehler: hart }, { status: 400 });
   try {
-    return NextResponse.json({ ok: true, rechnung: rechneVorschlag(body.werte), fehler });
+    return NextResponse.json({ ok: true, rechnung: mitVertragsgehalt(rechneVorschlag(body.werte), body.werte), fehler });
   } catch (grund) {
     console.error("werkstatt_rechnung_fehlgeschlagen", grund);
     return NextResponse.json({ ok: false, error: "werkstatt_rechnung_fehlgeschlagen" }, { status: 500 });
