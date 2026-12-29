@@ -79,7 +79,10 @@ export function festeEinnahmenIn(gameState: GameState, teamId: string, liga: Lig
   const eigene = festeEinnahmenFuer(gameState, teamId);
   const andere = median(gameState.teams.filter((t) => getLeagueOf(gameState, t.teamId) === liga).map((t) => festeEinnahmenFuer(gameState, t.teamId)));
   if (andere == null) return eigene;
-  return liga === "liga2" ? Math.min(eigene, andere) : Math.max(eigene, andere);
+  if (liga === "liga2") return Math.min(eigene, andere);
+  // Aufsteiger vorsichtig: sie bekommen TV-Geld wie das Tabellenende, also das untere Drittel der Liga statt des Medians.
+  const werte = gameState.teams.filter((t) => getLeagueOf(gameState, t.teamId) === liga).map((t) => festeEinnahmenFuer(gameState, t.teamId)).sort((a, b) => a - b);
+  return Math.max(eigene, werte[Math.floor(werte.length / 3)] ?? andere);
 }
 
 function median(werte: number[]): number | null {
@@ -124,6 +127,8 @@ export function sprengtEinnahmen(
   const bleibt = kader.filter((r) => r.playerId !== input.playerId && !abgabe.has(r.playerId));
   const schnitt = kader.reduce((summe, r) => summe + (r.salary ?? 0), 0) / kader.length;
   const fehlt = Math.max(0, GEHALTSMASSE.kaderMin - bleibt.length - 1);
+  // KLUB_GELDPLAN: die Jahresraten gehen vom Gehaltsraum ab.
+  const raten = klubGeldplanAktivFuer(gameState) ? getTeamAnnualLoanInstallment(gameState, input.teamId) : 0;
   const zuTeuer = (liga: Liga | null): boolean => {
     const fest = liga ? festeEinnahmenIn(gameState, input.teamId, liga) : festeEinnahmenNaechsteSaison(gameState, input.teamId);
     if (!(fest > 0)) return false;
@@ -138,8 +143,6 @@ export function sprengtEinnahmen(
     );
     const neu = liga && hatAbstiegsKlausel(gameState, { ohneAbstiegsKlausel: undefined }) ? neuesLigaGehalt(getLeagueOf(gameState, input.teamId) ?? "liga1", input.neuesGehalt)[liga] : input.neuesGehalt;
     const ruecklage = Math.max(0, kasse - GEHALTSMASSE.ruecklageSockel * fest) * GEHALTSMASSE.ruecklageAnteil;
-    // KLUB_GELDPLAN: die Jahresraten gehen vom Gehaltsraum ab.
-    const raten = klubGeldplanAktivFuer(gameState) ? getTeamAnnualLoanInstallment(gameState, input.teamId) : 0;
     const grenze = fest * (GEHALTSMASSE.quote + (input.wichtig ? GEHALTSMASSE.wichtigZuschlag : 0)) + ruecklage - raten;
     return gebunden + neu + fehlt * GEHALTSMASSE.fuellAnteil * schnitt > grenze + 0.005;
   };

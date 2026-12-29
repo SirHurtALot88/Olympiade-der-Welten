@@ -4,7 +4,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { MAX_TERM_SEASONS, SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE } from "@/lib/finance/kredit-konditionen-rein";
-import { abstiegsLage } from "@/lib/contracts/abstiegs-wagnis";
+import { istJeSpieltagSaison, ungebuchterAnteil } from "@/lib/finance/finanzen-je-spieltag";
 import { erwarteteEinnahmenFuer } from "@/lib/finance/sponsor-erwartung";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
@@ -24,9 +24,6 @@ export const SCHULDEN_VERKAUF = {
   laufzeitMax: 5,
   /** KI: kleine Kredite kurz. Bis `bis` C hoechstens `saisons` Saisons. `@stellschraube` */
   laufzeitNachGroesse: [{ bis: 5, saisons: 1 }, { bis: 15, saisons: 2 }, { bis: 30, saisons: 3 }],
-  /** Schon in der Saison verkauft, wer tiefer als so viele C oder als dieser Anteil der Jahreseinnahmen im Minus ist (was zuerst eintritt). `@stellschraube` */
-  tiefesMinus: 20,
-  tiefesMinusAnteil: 0.25,
   /** Dauerlast = (Gehaelter + Jahresraten) / feste Einnahmen. Ueber 1 ist sie hoechstens so viele Saisons in Folge erlaubt ... `@stellschraube` */
   dauerlastSaisons: 2,
   /** ... und ueber diesem Wert gar nicht. `@stellschraube` */
@@ -104,25 +101,16 @@ export function saisonBegonnen(gameState: GameState, teamId: string): boolean {
   return (gameState.seasonState.spieltagFinanzen ?? []).some((zeile) => zeile.seasonId === saison && zeile.teamId === teamId);
 }
 
-/** Der Vorstand greift ein: frisch auf- oder abgestiegen, Schulden, und die Gehaelter liegen ueber den festen Einnahmen. */
-function vorstandGreiftEin(gameState: GameState, teamId: string, lage: SchuldenLage): boolean {
-  if (lage.schuld <= 0 || lage.einnahmen <= 0) return false;
-  const gehaelter = gameState.rosters.filter((r) => r.teamId === teamId).reduce((summe, r) => summe + (r.salary ?? 0), 0);
-  if (gehaelter <= lage.einnahmen) return false;
-  const logs = gameState.seasonState.leagueMovementLogs ?? [];
-  if (logs[logs.length - 1]?.promotedTeamIds?.includes(teamId)) return true;
-  const abstieg = abstiegsLage(gameState, teamId);
-  return abstieg === "spart" || abstieg === "gescheitert";
-}
-
 /** Verschuldeter KI-Klub unter der Regel: er verkauft und kauft ueber dem Pflichtkader niemanden dazu. */
 export function istInSchuldenNot(gameState: GameState, teamId: string): boolean {
   if (!regelNeu(gameState) || !istKi(gameState, teamId)) return false;
   const lage = schuldenLage(gameState, teamId);
-  if (lage.zuHoch || dauerlastZuHoch(gameState, teamId) || vorstandGreiftEin(gameState, teamId, lage)) return true;
+  if (lage.zuHoch) return true;
+  // Sonst Zwang nur, wenn Kasse plus erwartete Einnahmen die Gehaelter und Raten (bis Saisonende) nicht decken.
+  const offen = istJeSpieltagSaison(gameState) && saisonBegonnen(gameState, teamId) ? ungebuchterAnteil(gameState, teamId) : 1;
+  const gehaelter = gameState.rosters.filter((r) => r.teamId === teamId).reduce((summe, r) => summe + (r.salary ?? 0), 0);
   const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
-  const tief = Math.min(SCHULDEN_VERKAUF.tiefesMinus, lage.einnahmen > 0 ? lage.einnahmen * SCHULDEN_VERKAUF.tiefesMinusAnteil : SCHULDEN_VERKAUF.tiefesMinus);
-  return kasse < (saisonBegonnen(gameState, teamId) ? -tief : -0.05);
+  return kasse + lage.einnahmen * offen < (gehaelter + lage.rate) * offen - 0.05;
 }
 
 /** KI-Klubs, deren Schulden in diesem Fenster abgebaut werden muessen. Leer, wenn die Regel aus ist. */
