@@ -4,6 +4,7 @@
  *
  * Erst ab Spieltag 2 (am Spieltag davor hat der Mensch die Freien schon gesehen) und gedrosselt: je Klub hoechstens ein Spieler je Spieltag, ligaweit hoechstens `JE_SPIELTAG`.
  */
+import { ruhestaendlerIds } from "@/lib/alter/karriere-aus-lesen";
 import { istNachwuchsKiTeam, klubSuchtNachwuchs, nachwuchsWunschVon } from "@/lib/ai/ki-nachwuchs";
 import { achsWerte, nachwuchsFaktor, philosophieFuer } from "@/lib/ai/klub-philosophie";
 import { baueKiSichtKontext, kiSichtAufSpieler } from "@/lib/ai/ki-nebel";
@@ -48,7 +49,7 @@ function hash(text: string): number {
 
 /** Junge freie Spieler (bis 23) der Welt: nicht im Kader, nicht im Ausland, nicht schon jemandem zugesagt. */
 export function freieNachwuchsSpieler(gameState: GameState): Player[] {
-  const vergeben = new Set<string>([...gameState.rosters.map((r) => r.playerId), ...schattenSpielerIds(gameState), ...zugesagteSpieler(gameState)]);
+  const vergeben = new Set<string>([...gameState.rosters.map((r) => r.playerId), ...schattenSpielerIds(gameState), ...zugesagteSpieler(gameState), ...ruhestaendlerIds(gameState)]);
   return gameState.players.filter((p) => !vergeben.has(p.id) && istEntwicklungsAlter(alterVonSpieler(gameState, p.id)));
 }
 
