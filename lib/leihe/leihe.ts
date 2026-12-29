@@ -7,6 +7,7 @@
  * GELD: Sofort fliesst nur die Leihgebuehr. Das Gehalt teilt sich laufend: jede Gehaltssumme rechnet den Ausleiher mit seinem Anteil und
  * den Verleiher mit dem Rest (`gehaltsFaktor`). Alles geht von Kasse zu Kasse, es entsteht kein Geld.
  */
+import { istSportinvalide, SPORTINVALIDE_TEXT } from "@/lib/alter/karriere-aus-lesen";
 import { vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, LeihBuch, LeiheVertrag, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
@@ -252,6 +253,7 @@ export function kaufOptionMindestens(gameState: GameState, playerId: string): nu
 /** Alles, was unabhaengig von der Zusage der KI gelten muss. `null` = in Ordnung. */
 export function pruefeLeihe(gameState: GameState, b: LeiheBedingungen): string | null {
   if (!leiheAktivFuer(gameState)) return "In diesem Spielstand gibt es keine Leihen.";
+  if (istSportinvalide(gameState, b.playerId)) return SPORTINVALIDE_TEXT;
   const fenster = leiheFenster(gameState);
   if (!fenster) return "Leihen geht nur vor der Saison und in der Winterpause.";
   if (b.dauer === "winter" && fenster === "winter") return "In der Winterpause leiht man bis zum Saisonende.";
@@ -378,6 +380,7 @@ function fuehreAuslandLeiheAus(gameState: GameState, sicht: GameState, b: LeiheB
 export function kaufOptionSperre(gameState: GameState, entry: RosterEntry): string | null {
   const l = entry.leihe;
   if (!l?.kaufOption) return "Es gibt keine Kaufoption.";
+  if (istSportinvalide(gameState, entry.playerId)) return SPORTINVALIDE_TEXT;
   if (!isSeasonEndPhase(gameState.gamePhase ?? "season_active")) return "Die Kaufoption zieht man nach dem letzten Spieltag.";
   const e = leiheEinsaetze(gameState, entry.playerId, l.abSpieltag);
   if (e.spieltage > 0 && e.einsaetze / e.spieltage < 0.5) return "Er will nicht bleiben: er hat zu selten gespielt.";

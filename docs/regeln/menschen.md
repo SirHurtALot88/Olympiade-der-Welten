@@ -376,3 +376,7 @@ Im Lauf lehnten die KI-Klubs jede Anfrage ab, und das ist richtig gerechnet: ein
 Der Wert, den ein KI-Klub einem Spieler beimisst, rechnete beim Auslaufenlassen noch 0,89 × Marktwert Erlös ein, obwohl das Vertragsende ablösefrei ist. Mit dem Teil (nur zusammen mit `vertragsendeOhneGeld`) bleibt nur der Verkauf VOR dem letzten Vertragsjahr; im letzten Jahr bringt Auslaufen nichts. Verlängern wird unverändert gerechnet, die Ersatzkosten beim Gehenlassen auch.
 
 **Noch aus:** der Teil steht weder in `MENSCHEN_TEILE` noch in `MENSCHEN_NACHRUESTBAR`. An den Ständen S2 bis S6 lohnt sich damit der Verkauf für 11 bis 30 % der Kaderspieler statt 0 bis 3 % (am stärksten ab 34). Vor dem Einschalten eine Marktmessung (nur nach Chris' Ja), dann in beide Listen eintragen.
+
+## Teil `karriere-verletzung` (29.12.)
+
+Eine schwere Verletzung kann die Karriere beenden. Regel: `docs/regeln/karriere-ende.md`, Abschnitt „Karriereende durch schwere Verletzung“.

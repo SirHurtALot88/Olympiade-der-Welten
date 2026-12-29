@@ -20,6 +20,7 @@ import type { GameState, KarriereBuch, KarriereEndeEntscheidung, Player, PlayerG
 import { ABSCHIED_TEIL, ansageBekannt, zieheAnsage } from "@/lib/alter/abschiedssaison-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
+import { bucheKarriereAus } from "@/lib/alter/karriere-aus";
 import { grosseSaisonZugesagt } from "@/lib/alter/karriere-vorzeichen-lesen";
 import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTENS } from "@/lib/alter/lebenslauf";
 import { mitVolk } from "@/lib/alter/volk-alterung";
@@ -178,7 +179,8 @@ function baueKontext(gameState: GameState): Kontext {
  * `erzwingen` holt eine verpasste Entscheidung nach (Saisonende, Spielstand erst nach der Mitte geladen).
  */
 export function entscheideKarriereEnden<T extends GameState>(saveId: string, gameState: T, optionen?: { erzwingen?: boolean }): T {
-  if (!aktiv(gameState) || karriereBuchVon(gameState)) return gameState;
+  const vorher = karriereBuchVon(gameState);
+  if (!aktiv(gameState) || (vorher && !vorher.vorDerMitte)) return gameState;
   const mitte = mittelSpieltagNummer(gameState);
   const gebucht = gebuchteSpieltage(gameState);
   if (!optionen?.erzwingen && (mitte == null || gebucht < mitte)) return gameState;
@@ -195,7 +197,7 @@ export function entscheideKarriereEnden<T extends GameState>(saveId: string, gam
   const lebenslaeufe = [...(gameState.playerLifecycle ?? [])].sort((a, b) => (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0));
   for (const roh of lebenslaeufe) {
     const spieler = spielerVon.get(roh.playerId);
-    if (!spieler) continue;
+    if (!spieler || vorher?.entscheidungen.some((e) => e.playerId === roh.playerId)) continue;
     // Volk (Stempel `volkAlterung`): dasselbe wirksame Karriereende wie ueberall.
     const lauf = mitVolk(roh, volkAlterungFuer(gameState as never) === "neu" ? spieler.race : null);
     const alter = lebenslaufAlter(lauf, saison);
@@ -222,7 +224,7 @@ export function entscheideKarriereEnden<T extends GameState>(saveId: string, gam
       : null;
     entscheidungen.push({ playerId: lauf.playerId, teamId, auslandKlubId, alter, zusatzJahre, chance, ende, ...ansage });
   }
-  const buch: KarriereBuch = { seasonId: gameState.season.id, saison, spieltag: gebucht, entscheidungen, ausgefuehrt: false, wiedergeboren: false };
+  const buch: KarriereBuch = { seasonId: gameState.season.id, saison, spieltag: gebucht, entscheidungen: [...(vorher?.entscheidungen ?? []), ...entscheidungen], ausgefuehrt: false, wiedergeboren: false };
   return { ...gameState, seasonState: { ...gameState.seasonState, karriereBuch: buch } };
 }
 
@@ -232,7 +234,10 @@ export function entscheideKarriereEnden<T extends GameState>(saveId: string, gam
  */
 export function fuehreKarriereEndenAus<T extends GameState>(saveId: string, gameState: T): T {
   if (!aktiv(gameState)) return gameState;
-  const mitBuch = karriereBuchVon(gameState) ? gameState : entscheideKarriereEnden(saveId, gameState, { erzwingen: true });
+  // Verletzungen des letzten Spieltags zaehlen noch in diese Saison.
+  const mitFaellen = bucheKarriereAus(saveId, gameState);
+  const vorhanden = karriereBuchVon(mitFaellen);
+  const mitBuch = vorhanden && !vorhanden.vorDerMitte ? mitFaellen : entscheideKarriereEnden(saveId, mitFaellen, { erzwingen: true });
   const buch = karriereBuchVon(mitBuch);
   if (!buch || buch.ausgefuehrt) return mitBuch;
   const enden = new Set(buch.entscheidungen.filter((e) => e.ende).map((e) => e.playerId));

@@ -13,6 +13,7 @@ import { wendeVertragsPunkteAn } from "@/lib/contracts/vertrags-punkte-rechnung"
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
 import { praemieJeEinsatz } from "@/lib/market/spieler-klauseln";
 import { bucheKlubAbschiede, bucheKlubSaisonende } from "@/lib/klub/klub-buch";
+import { istSportinvalide } from "@/lib/alter/karriere-aus-lesen";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { beendeOffeneWechsel, mitWechselSperre, verlaengernHinweis } from "@/lib/market/verlaengert-sperre";
 import { ohneUnbestaetigteVorvertraege } from "@/lib/market/abschluss-bestaetigung";
@@ -2053,7 +2054,7 @@ export function computeSeasonEndContractTick(
   );
   for (const entry of sourceState.rosters) {
     // UNVERKAEUFLICH (Nula bei P-S): ihr Vertrag altert nicht aus, die Endsaison rueckt mit jeder Saison eine weiter.
-    if (istUnverkaeuflich(sourceState, entry.playerId)) {
+    if (istUnverkaeuflich({ rosters: sourceState.rosters }, entry.playerId)) {
       nextRosters.push(entry.contractEndSeasonNumber == null ? entry : { ...entry, contractEndSeasonNumber: entry.contractEndSeasonNumber + 1 });
       continue;
     }
@@ -2609,6 +2610,7 @@ export function previewContractRenewalAction(input: {
     !releaseEligible ? "release_only_allowed_at_expired_contract" : null,
     input.action === "release" && istUnverkaeuflich(input.save.gameState, input.playerId) ? "unverkaeuflich" : null,
     rosterEntry?.leihe ? "spieler_nur_geliehen" : null,
+    input.action === "renew" && istSportinvalide(input.save.gameState, input.playerId) ? "karriereende_verletzung" : null,
     input.action === "renew" && istFreigegeben(input.save.gameState, rosterEntry) ? "vertrag_freigegeben" : null,
   ].filter((blocker): blocker is string => Boolean(blocker));
   // Dieselbe Vorgabe wie im Apply-Pfad — sonst rechnet die Vorschau eine andere Laufzeit vor, als

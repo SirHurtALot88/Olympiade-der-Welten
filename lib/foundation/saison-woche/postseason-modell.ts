@@ -376,7 +376,9 @@ export function eigeneAbschiede(gameState: GameState, teamId: string): Abschied[
     .filter((z) => z.ende && z.eigen)
     .map((z) => ({
       ...spielerKopf(gameState, z.playerId),
-      satz: buch.entscheidungen.some((e) => e.playerId === z.playerId && e.ansage === "still") ? WORTLOS_SATZ : abschiedsSatz(gameState, z.playerId),
+      satz: z.verletzung
+        ? `Die Verletzung hat entschieden: ${z.verletzung}.`
+        : buch.entscheidungen.some((e) => e.playerId === z.playerId && e.ansage === "still") ? WORTLOS_SATZ : abschiedsSatz(gameState, z.playerId),
       alter: z.alter,
       saisons: z.saisons,
       medaillen: z.medaillen.gold + z.medaillen.silber + z.medaillen.bronze,

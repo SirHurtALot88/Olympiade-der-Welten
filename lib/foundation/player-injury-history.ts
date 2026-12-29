@@ -61,6 +61,7 @@ export function injuryEventToPlayerHistoryRecord(
 
   return {
     eventId: event.eventId,
+    ...(event.karriereAus ? { karriereAus: true as const } : {}),
     seasonId: event.seasonId,
     seasonName: resolveSeasonName(gameState, event.seasonId),
     matchdayId: event.matchdayId,

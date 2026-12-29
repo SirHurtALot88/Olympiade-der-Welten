@@ -358,7 +358,7 @@ const W12: WeltMeldung = {
     return {
       spielerId: legende.e.playerId,
       titel: `Karriereende nach der Saison: ${name}`,
-      text: [`${name} von ${stamm.name} hat angekündigt, nach dieser Saison die Karriere zu beenden. In ${gebietName(stamm.kontinent)} wird man diesen Namen lange nicht vergessen.`],
+      text: [`${legende.e.verletzung ? `Nach einer schweren Verletzung ist für ${name} von ${stamm.name} die Karriere vorbei.` : `${name} von ${stamm.name} hat angekündigt, nach dieser Saison die Karriere zu beenden.`} In ${gebietName(stamm.kontinent)} wird man diesen Namen lange nicht vergessen.`],
       kacheln: [
         { label: "Alter", wert: String(legende.e.alter) },
         { label: "Klub", wert: stamm.name },
