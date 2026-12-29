@@ -240,6 +240,7 @@ import { sozialBausteinFuer } from "@/lib/resolve/sozial-baustein";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
+import { einnahmenFansFuer } from "@/lib/resolve/einnahmen-fans";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
 import { ispyRuheFuer } from "@/lib/resolve/ispy-ruhe";
 import { ausweichenFuer } from "@/lib/resolve/ausweichen";
@@ -556,6 +557,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("charakterAnweisungen", "charakterAnweisungen", charakterAnweisungenFuer(gs, md)),
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
+    z("einnahmenFans", "einnahmenFans", einnahmenFansFuer(gs, md)),
     z("platzLeistung", "platzLeistung", platzLeistungFuer(gs, md)),
     z("ispyRuhe", "ispyRuhe", ispyRuheFuer(gs, md)),
     z("dirtySport", "dirtySport", dirtySportFuer(gs, md)),
