@@ -145,12 +145,20 @@ export interface FreierEntwurf {
   quelle?: string;
   fotoBase64?: string;
   fotoMime?: string;
+  /** Weitere Fotos nach dem Hauptfoto (Base64), höchstens 11. */
+  weitereFotosBase64?: string[];
+  /** Shop-Kategorie als Pfad (z. B. „Weiß Schwarz“); sie muss im eBay-Shop schon angelegt sein. */
+  shopKategorie?: string;
+  /** Fotos (und Kategorie) eines schon vorhandenen freien Entwurfs ersetzen, auch eines eingestellten; bei eBay ändert sich erst etwas, wenn Chris „Foto/Titel bei eBay korrigieren“ auslöst. */
+  ersetzeFotosVon?: string;
 }
 
 export interface FreiDaten {
   frei: true;
   preisvorschlag: boolean;
   merkmale: Record<string, string>;
+  /** Schon bei eBay hochgeladene Adressen der weiteren Fotos (vom Prüfaufruf gesetzt). */
+  weitereBildUrls?: string[];
 }
 
 export const freiDaten = (merkmale: unknown): FreiDaten | null => {
@@ -162,7 +170,36 @@ const escHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 /** Einfacher Text → eBay-HTML: Leerzeile = Absatz, Zeilenumbruch = <br>. */
 export const textZuHtml = (t: string) => `<font face="Arial">${t.trim().split(/\n\s*\n/).map((a) => `<p>${escHtml(a.trim()).replace(/\n/g, "<br>")}</p>`).join("")}</font>`;
 
-export async function legeFreienEntwurfAn(prisma: PrismaClient, k: FreierEntwurf): Promise<{ id?: string; status: "angelegt" | "schon_offen" | "fehler"; meldung?: string }> {
+const MAX_WEITERE = 11;
+function fotosPruefen(k: FreierEntwurf): { haupt: Uint8Array<ArrayBuffer> | null; weitere: string[] } | string {
+  const weitere = (k.weitereFotosBase64 ?? []).filter((x) => typeof x === "string" && x.length > 0);
+  if (weitere.length > MAX_WEITERE) return `Höchstens ${MAX_WEITERE} weitere Fotos.`;
+  let haupt: Uint8Array<ArrayBuffer> | null = null;
+  if (k.fotoBase64) {
+    haupt = new Uint8Array(Buffer.from(k.fotoBase64, "base64"));
+    if (haupt.length > MAX_FOTO_BYTES) return "Foto zu groß (höchstens 4 MB, bitte auf etwa 1600 Pixel verkleinern).";
+  }
+  for (const w of weitere) if (Buffer.from(w, "base64").length > MAX_FOTO_BYTES) return "Ein weiteres Foto ist zu groß (höchstens 4 MB).";
+  return { haupt, weitere };
+}
+
+export async function legeFreienEntwurfAn(prisma: PrismaClient, k: FreierEntwurf): Promise<{ id?: string; status: "angelegt" | "schon_offen" | "foto_ersetzt" | "fehler"; meldung?: string }> {
+  if (k.ersetzeFotosVon) {
+    const vorhanden = await prisma.einstellEntwurf.findUnique({ where: { id: k.ersetzeFotosVon } });
+    if (!vorhanden || !istFrei(vorhanden)) return { status: "fehler", meldung: "Kein freier Entwurf mit dieser Nummer." };
+    if (!k.fotoBase64) return { status: "fehler", meldung: "fotoBase64 fehlt." };
+    const f = fotosPruefen(k);
+    if (typeof f === "string") return { status: "fehler", meldung: f };
+    const data: Record<string, unknown> = { foto: f.haupt, fotoMime: k.fotoMime === "image/png" ? "image/png" : "image/jpeg", weitereFotos: f.weitere.length ? JSON.stringify(f.weitere) : null };
+    if (k.shopKategorie !== undefined) data.shopKategorie = k.shopKategorie.trim() || null;
+    // Alte hochgeladene Bild-Adressen gelten nicht mehr; ein noch offener, schon geprüfter Entwurf muss neu geprüft werden.
+    if (["entwurf", "geprueft", "fehler"].includes(vorhanden.status)) {
+      const mk = freiDaten(vorhanden.merkmale);
+      Object.assign(data, { ebayBildUrl: null, pruefStand: null, status: "entwurf", merkmale: JSON.stringify({ frei: { ...(mk ?? {}), weitereBildUrls: undefined } }) });
+    }
+    await prisma.einstellEntwurf.update({ where: { id: vorhanden.id }, data });
+    return { id: vorhanden.id, status: "foto_ersetzt", meldung: vorhanden.status === "gesendet" ? "In LEC ersetzt; bei eBay ändert sich erst etwas mit „Foto/Titel bei eBay korrigieren“." : "Ersetzt, bitte neu prüfen." };
+  }
   const titel = k.titel?.trim() ?? "";
   if (!titel) return { status: "fehler", meldung: "Titel fehlt." };
   if (titel.length > TITEL_MAX) return { status: "fehler", meldung: `Der Titel ist ${titel.length} Zeichen lang, erlaubt sind ${TITEL_MAX}.` };
@@ -173,11 +210,9 @@ export async function legeFreienEntwurfAn(prisma: PrismaClient, k: FreierEntwurf
   const code = FREI_PRAEFIX + createHash("sha1").update(titel).digest("hex").slice(0, 8).toUpperCase();
   const offen = await prisma.einstellEntwurf.findFirst({ where: { status: { in: ["entwurf", "geprueft", "fehler"] }, code }, select: { id: true } });
   if (offen) return { id: offen.id, status: "schon_offen", meldung: "Für diesen Titel liegt schon ein offener Entwurf vor." };
-  let foto: Uint8Array<ArrayBuffer> | null = null;
-  if (k.fotoBase64) {
-    foto = new Uint8Array(Buffer.from(k.fotoBase64, "base64"));
-    if (foto.length > MAX_FOTO_BYTES) return { status: "fehler", meldung: "Foto zu groß (höchstens 4 MB, bitte auf etwa 1600 Pixel verkleinern)." };
-  }
+  const fotos = fotosPruefen(k);
+  if (typeof fotos === "string") return { status: "fehler", meldung: fotos };
+  const foto = fotos.haupt;
   const ekBekannt = !!(k.ek && k.ek > 0);
   const daten: FreiDaten = { frei: true, preisvorschlag: k.preisvorschlag === true, merkmale: k.merkmale ?? {} };
   const e = await prisma.einstellEntwurf.create({
@@ -195,6 +230,8 @@ export async function legeFreienEntwurfAn(prisma: PrismaClient, k: FreierEntwurf
       ek: ekBekannt ? k.ek! : null,
       steuersatz: ekBekannt ? "keine" : "19",
       beschreibung: textZuHtml(k.beschreibung),
+      shopKategorie: k.shopKategorie?.trim() || null,
+      weitereFotos: fotos.weitere.length ? JSON.stringify(fotos.weitere) : null,
       merkmale: JSON.stringify({ frei: daten }),
       hinweise: JSON.stringify(["Freies Angebot (kein Yu-Gi-Oh!-Katalog): Titel, Text, Merkmale und Preisvorschlag stehen so im Entwurf.", ...(zustand === "NM" && !(ZUSTAENDE as string[]).includes(String(k.zustand)) ? ["Zustand noch offen: bitte setzen."] : [])]),
       unsicher: JSON.stringify([...(k.unsicher ?? []), ...(k.zustand ? [] : ["zustand"])]),
@@ -473,7 +510,7 @@ export async function vorlageItemId(prisma: PrismaClient): Promise<string | null
   return a?.ebayItemId ?? null;
 }
 
-async function shopKategorieId(token: string, titel: string, vorgabe: string | null, fetchFn: FetchFn): Promise<{ id: string | null; pfad: string | null }> {
+export async function shopKategorieId(token: string, titel: string, vorgabe: string | null, fetchFn: FetchFn): Promise<{ id: string | null; pfad: string | null }> {
   const pfad = vorgabe || kategoriePfadFuerTitel(titel)?.join(" > ") || null;
   if (!pfad) return { id: null, pfad: null };
   const res = await fetchFn(TRADING_URL, { method: "POST", headers: tradingHeaders(token, "GetStore"), body: buildGetStoreRequest() });
@@ -533,6 +570,14 @@ async function bereite(prisma: PrismaClient, id: string, fetchFn: FetchFn, now: 
   }
   const frei = istFrei(e) ? freiDaten(e.merkmale) : null;
   if (istFrei(e) && !frei) throw new EbayError("Freier Entwurf ohne Angaben.");
+  let weitereBildUrls: string[] = frei?.weitereBildUrls ?? [];
+  if (frei && mitFoto && !e.ebayBildUrl) weitereBildUrls = [];
+  const extra = frei ? json<string[]>(e.weitereFotos, []) : [];
+  if (frei && mitFoto && weitereBildUrls.length < extra.length) {
+    weitereBildUrls = [];
+    for (const b64 of extra) weitereBildUrls.push(await ladeFotoHoch(token, e.titel.slice(0, 60), new Uint8Array(Buffer.from(b64, "base64")), "image/jpeg", fetchFn));
+    await prisma.einstellEntwurf.update({ where: { id }, data: { merkmale: JSON.stringify({ frei: { ...frei, weitereBildUrls } }) } });
+  }
   let kartenzustand: string;
   let gesetzt: { name: string; wert: MerkmalWert }[];
   let ohneWert: string[];
@@ -560,6 +605,7 @@ async function bereite(prisma: PrismaClient, id: string, fetchFn: FetchFn, now: 
       preisvorschlag: frei?.preisvorschlag === true,
       beschreibung: e.beschreibung ?? STANDARD_BESCHREIBUNG_HTML,
       bildUrl: bildUrl ?? "",
+      weitereBildUrls,
       steuersatz: e.steuersatz === "keine" ? "keine" : "19",
       shopKategorieId: shop.id,
       merkmale: gesetzt,
