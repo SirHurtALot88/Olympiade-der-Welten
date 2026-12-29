@@ -58,6 +58,7 @@ import { ANGEBOT_MAX_VIELFACHES_MW, kaufReserviertGesamt, vorstandGibtAbloeseFre
 export { ANGEBOT_MAX_VIELFACHES_MW, kaufReserviertGesamt, vorstandGibtAbloeseFrei };
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { hoechstensKaufpreis, vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
+import { klubPreisGrenze } from "@/lib/market/stars-halten";
 import { auslandVertragVon, istAuslandKlubId, sichtFuerSpieler, sichtFuerVerein, vereinsName } from "@/lib/market/ausland-direktkauf";
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
@@ -307,7 +308,9 @@ export function legeAngebotAn(
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
   // ZU_HABEN: für ein frisches Schnäppchen zahlt ein KI-Klub höchstens den Kaufpreis (keine Geldmaschine).
   const vonKi = input.anbieterart === "ki";
-  const betrag = vonKi ? hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.betrag)) : runde(input.betrag);
+  // STARS_HALTEN: unter unseren KI-Klubs nie weit ueber Marktwert (`stars-halten.ts`).
+  const klubGrenze = vonKi ? klubPreisGrenze(gameState, input.kaeuferTeamId, roster.teamId, input.playerId) : Infinity;
+  const betrag = vonKi ? Math.min(klubGrenze, hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.betrag))) : runde(input.betrag);
   // HALTEFRIST: unter KI-Klubs wird ein frischer Zugang nicht weitergereicht und ein gerade Verkaufter nicht zurueckgeholt.
   if (vonKi && (kiRueckholSperre(gameState, input.kaeuferTeamId, input.playerId) || haltefristSperrt(gameState, roster.teamId, input.playerId, betrag))) return { ok: false, grund: "unverkaeuflich" };
   const marktwert = marktwertFuer(gameState, spieler);
@@ -345,8 +348,8 @@ export function legeAngebotAn(
     betrag,
     ...(ratenPlan.raten > 0 ? { raten: ratenPlan.raten, sofort: ratenPlan.sofort } : {}),
     ...(klauseln ? { klauseln } : {}),
-    ...(input.kiZahlung != null && input.kiZahlung > 0 ? { kiZahlung: hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.kiZahlung)) } : {}),
-    ...(input.kiLernGrenze != null && input.kiLernGrenze > 0 ? { kiLernGrenze: hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.kiLernGrenze)) } : {}),
+    ...(input.kiZahlung != null && input.kiZahlung > 0 ? { kiZahlung: Math.min(klubGrenze, hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.kiZahlung))) } : {}),
+    ...(input.kiLernGrenze != null && input.kiLernGrenze > 0 ? { kiLernGrenze: Math.min(klubGrenze, hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.kiLernGrenze))) } : {}),
     ...(input.kiZahlung != null && input.kiZahlung > 0 ? { kiVerlauf: [{ von: "kaeufer" as const, art: "gebot" as const, betrag }] } : {}),
     gestelltAm: jetzt(gameState),
     status: ausstieg ? "angenommen" : "offen",
@@ -513,7 +516,7 @@ export function bessereAngebotNach(
   if (angebot.status !== "gegenforderung") return { ok: false, grund: "nicht_mehr_offen" };
   if (angebot.letztes) return { ok: false, grund: "letztes_angebot" };
   if (!Number.isFinite(input.betrag) || input.betrag <= 0) return { ok: false, grund: "betrag_ungueltig" };
-  const betrag = angebot.anbieterart === "ki" ? hoechstensKaufpreis(gameState, angebot.verkaeuferTeamId, angebot.playerId, runde(input.betrag)) : runde(input.betrag);
+  const betrag = angebot.anbieterart === "ki" ? Math.min(klubPreisGrenze(gameState, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.playerId), hoechstensKaufpreis(gameState, angebot.verkaeuferTeamId, angebot.playerId, runde(input.betrag))) : runde(input.betrag);
   const spieler = gameState.players.find((eintrag) => eintrag.id === angebot.playerId);
   const marktwert = spieler ? marktwertFuer(gameState, spieler) : 0;
   if (marktwert > 0 && betrag > marktwert * ANGEBOT_MAX_VIELFACHES_MW) return { ok: false, grund: "betrag_zu_hoch" };
