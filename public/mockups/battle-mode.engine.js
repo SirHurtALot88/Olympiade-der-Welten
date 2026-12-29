@@ -81531,7 +81531,7 @@ function hypot(...werte) {
     const milde=!!r.anzeige&&r.anzeige.art==="schiri-pfiff"&&zfSchiriNachsicht(S,r,vorher,e.zeitS+"|"+e.aktor.id+"|"+e.ziel.id);
     if(milde){   // Pfiff ohne Karte: nichts wird verbucht, keine Zeitstrafe, die Vorgeschichte bleibt leer
       S.stand.set(e.aktor.id,vorher); r.entscheidung=r.protokoll.entscheidung="ermahnung"; r.zeitstrafeS=0; r.vomPlatz=false;
-      r.anzeige=Object.assign({},r.anzeige,{symbol:null,zeitstrafeS:null,text:S.schiri.name+" belaesst es bei einer Ermahnung: "+a.n+" gegen "+b.n+"."});
+      r.anzeige=Object.assign({},r.anzeige,{symbol:null,zeitstrafeS:null,text:S.schiri.name+" belässt es bei einer Ermahnung: "+a.n+" gegen "+b.n+"."});
     }
     const k=r.entscheidung==="keine-interaktion"?"keineInteraktion":r.entscheidung==="nicht-gesehen"?"nichtGesehen":r.entscheidung;
     if(S.z[k]!=null)S.z[k]++;
