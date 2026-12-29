@@ -41,6 +41,13 @@
       "inhalt": "Ruestung, Football-Trikot in Teamfarbe, Beine/Hose, Haare umfaerben (sprite, sprEingefaerbt, spriteHaar)"
     },
     {
+      "datei": "00-04-kern-mathe.js",
+      "anker": "  // DETERMINISTISCHE MATHE (29.12.)",
+      "davor": 1,
+      "disziplinen": ["kern"],
+      "inhalt": "Deterministische Math-Fassungen (sin/cos/pow/atan2/exp/log...), erzeugt von scripts/erzeuge-arena-engine-mathe.mjs; const Math im IIFE-Kopf (00-01)"
+    },
+    {
       "datei": "10-01-figur-baukasten.js",
       "anker": "  // Bauplan je Kaempfer. Die RASSE bestimmt K",
       "davor": 0,
