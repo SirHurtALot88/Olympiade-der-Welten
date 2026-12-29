@@ -1,0 +1,9 @@
+/* Spruch und Geschichte beim Kaufen und Verhandeln. Schriftgröße in em: sie folgt der Seite, in der der Block steht. */
+.spt-hintergrund{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:.25em;min-width:0}
+.spt-hintergrund .spt-spruch{margin:0;font-style:italic;font-size:1.02em;line-height:1.25;color:#e9e4d6}
+.spt-hintergrund .spt-knopf{padding:0;border:0;background:none;color:#f0c35a;font:600 .9em var(--schrift-zahl);cursor:pointer}
+.spt-hintergrund .spt-knopf:focus-visible{outline:2px solid #f0c35a;outline-offset:2px}
+.spt-hintergrund .spt-geschichte{align-self:stretch;max-height:12em;overflow:auto;scrollbar-width:thin;line-height:1.35;color:#cfc9bb}
+.tmk #m-fokus .fb>.spt-hintergrund{font-size:calc(.95 * var(--u))}
+.tmk .dlg .dg .spt-hintergrund{padding:calc(.6 * var(--u)) calc(.9 * var(--u));font-size:calc(.95 * var(--u))}
+.stt-tisch .spt-hintergrund{font-size:calc(17 * var(--s))}

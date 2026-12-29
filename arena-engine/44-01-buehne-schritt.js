@@ -137,7 +137,7 @@
       // u.summe/runden[]-Werte, kein rr(), keine Wirkung auf die Wertung.
       if(wettBuendel.length){ wettessenMinuteBewerten(wettBuendel); wettessenDsTick(wettBuendel[0].u.aktuell); }
       else if(BB().wettessen&&TEILNEHMER[0]&&TEILNEHMER[0].runden[TEILNEHMER[0].aktuell]?.ger)wettessenDsTick(TEILNEHMER[0].aktuell);
-      buehneAkt=BB().gauntlet&&ttBauteAktiv?ttTakt(buehneZeiger):BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():BB().schach?schachWellenTakt()*schDsTakt():1);
+      buehneAkt=BB().gauntlet&&ttBauteAktiv?ttTakt(buehneZeiger):BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():BB().schach?schachWellenTakt()*schDsTakt():BB().heben?hebenTaktFaktor():1);
     }
     buehnenBewegung(dt);
     // WEG C PARALLEL (Stufe 3, Flag 10): die Warteschlange ist leer (keine Hantel-Enthuellung),

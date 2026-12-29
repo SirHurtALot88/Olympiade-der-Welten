@@ -13,6 +13,8 @@ process.env.OLY_APP_SQLITE_PATH = path.join(ordner, "oly.sqlite");
 const { POST } = await import("@/app/api/werkstatt/direkt/route");
 const { erzeugeSchluessel } = await import("@/lib/werkstatt/direkt-schluessel");
 const { schalteFrei } = await import("@/lib/werkstatt/freigabe");
+const { aendereEintrag } = await import("@/lib/werkstatt/ablage");
+const { leseFreigaben } = await import("@/lib/werkstatt/freigabe-ablage");
 const { uebertrageWerkstattOptik } = await import("@/lib/werkstatt/optik");
 const { holeSpielerOptik } = await import("@/lib/persistence/spieler-optik-db");
 const { getDatabase } = await import("@/lib/persistence/sqlite");
@@ -146,5 +148,17 @@ describe("Werkstatt Bildbeschreibung", () => {
     uebertrageWerkstattOptik();
     expect(holeSpielerOptik(getDatabase(), playerId)).toEqual(optik);
     expect(holeSpielerOptik(getDatabase(), "player-0001-umbros")).not.toBeNull();
+  });
+});
+
+describe("Werkstatt Bildbeschreibung für Vorschläge aus dem Repo", () => {
+  it("geht beim Freischalten aus data/werkstatt/optik mit", () => {
+    const e = ladeAlles().eintraege.find((x) => x.id === "hausmeister-grump")!;
+    aendereEintrag(e.id, "geprueft", e.werte, "test");
+    const frei = schalteFrei(e.id, "test");
+    expect(frei.ok).toBe(true);
+    uebertrageWerkstattOptik();
+    const playerId = Object.values(leseFreigaben().figuren).find((f) => f.werkstattId === e.id)!.playerId;
+    expect(holeSpielerOptik(getDatabase(), playerId)).toMatchObject({ wesen: "goblin" });
   });
 });

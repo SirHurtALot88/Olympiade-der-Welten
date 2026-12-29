@@ -1,5 +1,6 @@
 "use client";
 
+import { SpielerHintergrund } from "@/app/foundation/shared/SpielerHintergrund";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { Fragment, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -1524,6 +1525,7 @@ function FokusSpieler(props: {
         <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><PassendText as="h3" mindest={0.5} title={it.name}>{it.name}</PassendText></div>
       </div>
       <div className="fb">
+        <SpielerHintergrund playerId={it.playerId} />
         <div className="kost">
           <div title={forderungAnzeige(it).hover}><small>Ablöse</small><strong className={`t ${props.ueberKasse ? "minus" : ""}`}>{forderungAnzeige(it).text}{(forderungAnzeige(it).betrag ?? 0) > 0 ? " C" : ""}</strong><em>{it.transferliste ? `${it.transferliste.wunschpreis != null ? "Wunschpreis" : "Verkaufswert"} · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : forderungAnzeige(it).betrag === 0 ? `vereinslos · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : "fest = Marktwert"}{forderungAnzeige(it).handgeld > 0 ? ` · + ${de(forderungAnzeige(it).handgeld, 1)} Handgeld` : ""}</em></div>
           <div title={vertrag.hover} data-testid="tm-fokus-vertrag"><small>Vertrag</small><strong style={{ color: vertragsEndeFarbe(gameState, vertrag.bisSaison) }} className={`t${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`}>{vertrag.art === "vereinslos" ? "○ frei" : vertrag.bisSaison != null ? `S${vertrag.bisSaison}` : "—"}</strong><em>{vertrag.art === "vereinslos" ? "kein Vertrag, neu verhandelbar" : `${bisEinschlText(vertrag.bisSaison)}${vertrag.letztesJahr ? " · läuft aus" : ""}`}</em></div>

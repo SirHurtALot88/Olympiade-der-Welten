@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { pathToFileURL } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -11,6 +13,7 @@ import {
   ARENA_BUEHNE_GAUNTLET_DISCIPLINE_IDS,
   ARENA_BUEHNE_HEBEN_DISCIPLINE_IDS,
   bereiteFixturesVor,
+  ermittleChromiumLaunchOptions,
   runArenaFixtures,
   runBahnPodFixtures,
   runBattlefieldPodFixtures,
@@ -467,6 +470,32 @@ describe.skipIf(!CHROMIUM_VERFUEGBAR)("arena-node-runner · Paritaet zu Chromium
     },
     600_000,
   );
+
+  // FESTER FALL (29.12.): dieses TDM-Duell ging im Browser 3:38 aus und in Node 3:36 -- neuere Chromium-Versionen runden
+  // atan2/exp/log im letzten Bit anders als Node. Seither rechnet die Engine mit eigenen Fassungen (Modul 00-04).
+  it("tdm, fester Fall D-P vs. S-C: Browser und Node kommen auf dasselbe Gefecht", async () => {
+    const { mutatoren, fixture } = JSON.parse(readFileSync(path.resolve(process.cwd(), "tests/fixtures/arena-tdm-paritaet-fall.json"), "utf8"));
+    const mockups = path.resolve(process.cwd(), "public", "mockups");
+    const [node] = await simuliereDuelle(ladeMotorSkripte(mockups), { disziplin: "tdm", chassis: "kampf", mutatoren, fixtures: [fixture] });
+
+    const { chromium } = await import("playwright");
+    const browser = await chromium.launch(ermittleChromiumLaunchOptions());
+    try {
+      const page = await browser.newPage();
+      await page.addInitScript((kader) => {
+        (window as unknown as { __olyArenaKader: unknown }).__olyArenaKader = kader;
+      }, { ...fixture, mutatoren });
+      await page.goto(pathToFileURL(path.join(mockups, "battle-mode.html")).href);
+      await page.waitForFunction(() => "__arena" in window, undefined, { timeout: 60_000 });
+      const imBrowser = await page.evaluate(
+        (saat) => (window as unknown as { __arena: { spieleTdmGefechtMitBeziehungen: (d: string, s: number) => unknown } }).__arena.spieleTdmGefechtMitBeziehungen("tdm", saat),
+        fixture.seed,
+      );
+      expect(node).toEqual(imBrowser);
+    } finally {
+      await browser.close();
+    }
+  }, 300_000);
 
   // CLIMBING IM ALTEN FORMAT (Rueckweg OLY_CLIMBING_FORMAT=standard, Canyon live 18.11.): auch ein Spieltag, der im
   // Format "standard" gestempelt ist, wertet in beiden Runnern gleich -- das Format reist in beiden Umschlaegen.

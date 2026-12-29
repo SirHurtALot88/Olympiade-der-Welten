@@ -4,7 +4,7 @@ import path from "node:path";
 
 import sharp from "sharp";
 
-import { ladeWerkstatt, leseVorschlagsDateien, schnittDer, schreibeJsonSicher, standDatei } from "@/lib/werkstatt/ablage";
+import { ladeWerkstatt, leseVorschlagsDateien, schnittDer, schreibeJsonSicher, standDatei, vorschlagsOrdner } from "@/lib/werkstatt/ablage";
 import { freigabeBildPfad, leseFreigaben, zuruecknehmen } from "@/lib/werkstatt/freigabe-ablage";
 import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
 import { pruefeName, vergleicheNamen } from "@/lib/werkstatt/namen";
@@ -198,15 +198,24 @@ function mische(stand: WerkstattWerte, basis: WerkstattWerte, neu: Partial<Werks
   return { werte: werte as WerkstattWerte, basis: naechste as WerkstattWerte, behalten };
 }
 
-/** Bildbeschreibungen aller je freigeschalteten eigenen Figuren, je Spieler-ID (auch zurückgenommene: alte Spiele behalten sie). */
+/** Bildbeschreibungen je Spieler-ID für freigeschaltete Figuren: aus der Ablage, bei Vorschlägen aus dem Repo aus `optik/<id>.json`. */
 export function werkstattOptik(): Record<string, Record<string, unknown>> {
   const { figuren } = lese();
   return Object.fromEntries(
     Object.values(leseFreigaben().figuren).flatMap((f) => {
-      const optik = figuren[f.werkstattId]?.mappe?.optik;
+      const optik = figuren[f.werkstattId]?.mappe?.optik ?? vorschlagsOptik(f.werkstattId);
       return optik ? [[f.playerId, optik] as const] : [];
     }),
   );
+}
+
+function vorschlagsOptik(id: string): Record<string, unknown> | undefined {
+  if (!/^[a-z0-9-]+$/.test(id)) return undefined;
+  try {
+    return JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ vorschlagsOrdner(), "optik", `${id}.json`), "utf8")) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Höchstens so viele offene, direkt abgelegte Figuren; danach muss Chris erst sichten. */

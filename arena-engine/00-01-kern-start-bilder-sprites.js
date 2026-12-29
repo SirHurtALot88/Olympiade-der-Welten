@@ -1,5 +1,7 @@
 (async () => {
   "use strict";
+  // Math dieser Engine: in jedem Browser und in Node dieselben Rundungen (Modul 00-04). Vor jeder ersten Nutzung.
+  const Math=olyMatheErzeugen(globalThis.Math);
   // Eigene Skript-URL, solange sie noch greifbar ist (document.currentScript gilt nur im
   // synchronen Teil, also vor dem ersten await weiter unten) — Basis fuer die Bildpfade der
   // PixelLab-Figuren, s. PIXEL_FIGUR_BASIS.

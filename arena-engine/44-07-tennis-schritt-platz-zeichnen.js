@@ -91,8 +91,7 @@
         // Alle drei Ereignisse feuern hier, im Enthuellungs-Frame -- derselbe Zeitpunkt, zu
         // dem stepFechten() seine sfx()-Aufrufe abfeuert, obwohl die zugehoerige Ausfall-
         // Animation dort ebenfalls erst danach ablaeuft (s. Vertrags-Kommentar oben).
-        sfx("tennis","aufschlag");
-        if(warGewinner)sfx("tennis","ass"); else sfx("tennis","netz");
+        if(!(typeof tiRgStumm==="function"&&tiRgStumm(u))){ sfx("tennis","aufschlag"); if(warGewinner)sfx("tennis","ass"); else sfx("tennis","netz"); }   // Regie: uebersprungene Ballwechsel klingen nicht
         // ZIEL AUS DEM AUSGANG RUeCKWAeRTS KONSTRUIERT (Fable-Konzept 5.8, woertlich: "ein
         // Winner geht in die Ecke, ein Fehler ins Aus"). `vorsprung` ist EXAKT derselbe
         // Vergleich wie bauBuehne()s art.duell-Block (":17589" ff., TENNIS_AUFSCHLAG_H nur

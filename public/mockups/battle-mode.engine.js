@@ -1,5 +1,7 @@
 (async () => {
   "use strict";
+  // Math dieser Engine: in jedem Browser und in Node dieselben Rundungen (Modul 00-04). Vor jeder ersten Nutzung.
+  const Math=olyMatheErzeugen(globalThis.Math);
   // Eigene Skript-URL, solange sie noch greifbar ist (document.currentScript gilt nur im
   // synchronen Teil, also vor dem ersten await weiter unten) — Basis fuer die Bildpfade der
   // PixelLab-Figuren, s. PIXEL_FIGUR_BASIS.
@@ -1728,6 +1730,1260 @@
     return haarGefaerbt[id];
   }
 
+  // ====================================================================================
+  // DETERMINISTISCHE MATHE (29.12.) -- ERZEUGT von scripts/erzeuge-arena-engine-mathe.mjs, nicht von Hand aendern.
+  // Browser-Versionen runden atan2, exp, log, sin, pow ... im letzten Bit verschieden; ein TDM-Gefecht ging dadurch beim
+  // Zuschauen anders aus als gebucht. Die Engine rechnet deshalb ueberall mit denselben Fassungen (`const Math` im IIFE-Kopf).
+  // sin/cos/pow: glibc (LGPL 2.1, IBM/FSF/ARM), Rest: fdlibm (Sun Microsystems). Quellen und Lizenz: lib/battle/.
+  // ====================================================================================
+  function olyMatheErzeugen(G){
+    const chr=(()=>{
+const SINCOSTAB_WORTE = [
+  0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x3ff00000, 0x00000000, 0x00000000, 0x00000000,
+  0x3f7fffea, 0xaaaeeeef, 0xbc1e45e2, 0xec67b77c, 0x3fefffc0, 0x00155552, 0x3c8f4a01, 0xa0196dae,
+  0x3f8fffaa, 0xaaeeeed5, 0xbc02ab63, 0x9a9f0777, 0x3fefff00, 0x0155549f, 0x3c828a28, 0xa03a5ef3,
+  0x3f97ff70, 0x01033255, 0x3bfefe2b, 0x51527336, 0x3feffdc0, 0x06bff7e6, 0x3c8ae6da, 0xe86977bd,
+  0x3f9ffeaa, 0xaeeee86f, 0xbc3cd406, 0xfb224ae2, 0x3feffc00, 0x155527d3, 0xbc83b544, 0x92d89b5b,
+  0x3fa3feb2, 0xb12d45d5, 0x3c34ec54, 0x203d1c11, 0x3feff9c0, 0x3414a7ba, 0x3c6991f4, 0xbe6c59bf,
+  0x3fa7fdc0, 0x1032fba9, 0xbc4599bd, 0xf46e997a, 0x3feff700, 0x6bfdf99f, 0xbc78b3b5, 0x60648d5f,
+  0x3fabfc6d, 0x78586dac, 0x3c18e4fd, 0x03dbf236, 0x3feff3c0, 0xc8103a31, 0x3c74856d, 0xbddc0e66,
+  0x3faffaaa, 0xeeed4edb, 0xbc42d16d, 0x32684b69, 0x3feff001, 0x5549f4d3, 0x3c832838, 0x7b99426f,
+  0x3fb1fc34, 0x3d808bef, 0xbc5f3d32, 0xe6f3be4f, 0x3fefebc2, 0x22a8ef9f, 0x3c579349, 0x34f54c77,
+  0x3fb3facb, 0x12d1755b, 0xbc592191, 0x5299468c, 0x3fefe703, 0x4129ef6f, 0xbc6cbf43, 0x37c96f97,
+  0x3fb5f911, 0xfd10b737, 0xbc50184f, 0x02be9102, 0x3fefe1c4, 0xc3c873eb, 0xbc35a9c9, 0x057c4a02,
+  0x3fb7f701, 0x032550e4, 0x3c3afc2d, 0x1800501a, 0x3fefdc06, 0xbf7e6b9b, 0x3c831902, 0xb535f8db,
+  0x3fb9f490, 0x2d55d1f9, 0x3c52696d, 0x7eac1dc1, 0x3fefd5c9, 0x4b43e000, 0xbc62e768, 0xcb4f92f9,
+  0x3fbbf1b7, 0x8568391d, 0x3c5e9184, 0x1dea4cc8, 0x3fefcf0c, 0x800e99b1, 0x3c6ea3d7, 0x86d186ac,
+  0x3fbdee6f, 0x16c1cce6, 0xbc450f8e, 0x2fb71673, 0x3fefc7d0, 0x78d1bc88, 0x3c8075d2, 0x447db685,
+  0x3fbfeaae, 0xee86ee36, 0xbc4afcb2, 0xbcc6f03b, 0x3fefc015, 0x527d5bd3, 0x3c8b68f3, 0x5094efb8,
+  0x3fc0f337, 0x8ddd71d1, 0x3c6d8468, 0x724f0f9e, 0x3fefb7db, 0x2bfe0695, 0x3c821dad, 0xf4f65ab1,
+  0x3fc1f0d3, 0xd7afceaf, 0xbc66ef95, 0x099769a5, 0x3fefaf22, 0x263c4bd3, 0xbc552ace, 0x133a2769,
+  0x3fc2ee28, 0x5e4ab88f, 0xbc6e4d0f, 0x05dee058, 0x3fefa5ea, 0x641c36f2, 0x3c404da6, 0xed17cc7c,
+  0x3fc3eb31, 0x2c5d66cb, 0x3c647d66, 0x6b66cb91, 0x3fef9c34, 0x0a7cc428, 0x3c8c5b6b, 0x063b7462,
+  0x3fc4e7ea, 0x4dc5f27b, 0x3c5949db, 0x2ac072fc, 0x3fef91ff, 0x40374d01, 0xbc67d03f, 0x4d3a9e4c,
+  0x3fc5e44f, 0xcfa126f3, 0xbc66f443, 0x063f89b6, 0x3fef874c, 0x2e1eecf6, 0xbc8c6514, 0xe1332b16,
+  0x3fc6e05d, 0xc05a4d4c, 0xbbd32c5c, 0x8b81c940, 0x3fef7c1a, 0xfeffde24, 0xbc78f55b, 0xc47540b1,
+  0x3fc7dc10, 0x2fbaf2b5, 0x3c45ab50, 0xe23c97c3, 0x3fef706b, 0xdf9ece1c, 0xbc8698c8, 0x0c36dcb4,
+  0x3fc8d763, 0x2efaa944, 0xbc620fa2, 0x62cbb953, 0x3fef643e, 0xfeb82acd, 0x3c76b00a, 0xc1fe28ac,
+  0x3fc9d252, 0xd0cec312, 0x3c59c43d, 0x80b1137d, 0x3fef5794, 0x8cff6797, 0x3c6e3a0d, 0x3e03b1d5,
+  0x3fcaccdb, 0x297a0765, 0xbc59883b, 0x57d6cdeb, 0x3fef4a6c, 0xbd1e3a79, 0x3c813df0, 0xedaebb57,
+  0x3fcbc6f8, 0x4edc6199, 0x3c69c1a5, 0x6a7b0cab, 0x3fef3cc7, 0xc3b3d16e, 0xbc621a3a, 0xd28a3494,
+  0x3fccc0a6, 0x588289a3, 0xbc6868d0, 0x9bc87c6b, 0x3fef2ea5, 0xd753ffed, 0x3c8cc421, 0x5f56d583,
+  0x3fcdb9e1, 0x5fb5a5d0, 0xbc632e20, 0xd6cc6fc2, 0x3fef2007, 0x3086649f, 0x3c7b9404, 0x16c1984b,
+  0x3fceb2a5, 0x7f8ae5a3, 0xbc60be06, 0xaf572ceb, 0x3fef10ec, 0x09c5873b, 0x3c8d9072, 0x762c1283,
+  0x3fcfaaee, 0xd4f31577, 0xbc615d88, 0x508e32b8, 0x3fef0154, 0x9f7deea1, 0x3c8d3c1e, 0x99e5cafd,
+  0x3fd0515c, 0xbf65155c, 0xbc79b8c2, 0x9dfd8ec8, 0x3feef141, 0x300d2f26, 0xbc82aa1b, 0x08ded372,
+  0x3fd0cd00, 0xcef36436, 0xbc79fb0a, 0x0c93e2b5, 0x3feee0b1, 0xfbc0f11c, 0xbc4bfd23, 0x80bbc3b1,
+  0x3fd14861, 0xaa94ddeb, 0xbc6be881, 0xb5b615a4, 0x3feecfa7, 0x44d5efa1, 0xbc556d0a, 0x4af541d0,
+  0x3fd1c37d, 0x64c6b876, 0x3c746076, 0xfe0dcff5, 0x3feebe21, 0x4f76efa8, 0xbc802f9f, 0x12ba543e,
+  0x3fd23e52, 0x111aaf36, 0xbc74f080, 0x334eff18, 0x3feeac20, 0x61bbaf4f, 0x3c62c1d5, 0x3e94658d,
+  0x3fd2b8dd, 0xc43eb49f, 0x3c615538, 0x99f2d807, 0x3fee99a4, 0xc3a7cd83, 0xbc82264b, 0x1bc53ce8,
+  0x3fd3331e, 0x94049f87, 0x3c7e0cb6, 0xb40c302c, 0x3fee86ae, 0xbf29a9ed, 0x3c89397a, 0xfdbb58a7,
+  0x3fd3ad12, 0x9769d3d8, 0x3c003d55, 0x04878398, 0x3fee733e, 0xa0193d40, 0xbc86428b, 0x3546ce13,
+  0x3fd426b7, 0xe69ee697, 0xbc7f09c7, 0x5705c59f, 0x3fee5f54, 0xb436e9d0, 0x3c87eb0f, 0xd02fc8bc,
+  0x3fd4a00c, 0x9b0f3d20, 0x3c7823ba, 0x6bb08ead, 0x3fee4af1, 0x4b2a449c, 0xbc868ca0, 0x2e8a6833,
+  0x3fd5190e, 0xcf68a77a, 0x3c7b3571, 0x55eef0f3, 0x3fee3614, 0xb680d6a5, 0xbc727793, 0xaa015237,
+  0x3fd591bc, 0x9fa2f597, 0x3c67c74b, 0xac3fe0cb, 0x3fee20bf, 0x49acd6c1, 0xbc5660ae, 0xc7ef636c,
+  0x3fd60a14, 0x29078775, 0x3c5b1fd8, 0x0ba89133, 0x3fee0af1, 0x5a03dbce, 0x3c5fe8e7, 0x02771ae6,
+  0x3fd68213, 0x8a38d7f7, 0xbc7d8892, 0x02444aad, 0x3fedf4ab, 0x3ebd875e, 0xbc8e2d8a, 0x7e6736c4,
+  0x3fd6f9b8, 0xe33a0255, 0x3c742bc1, 0x4ee9da0d, 0x3feddded, 0x50f228d6, 0xbc6e80c8, 0xd42ba2bf,
+  0x3fd77102, 0x55764214, 0xbc66ead7, 0x314bb6ce, 0x3fedc6b7, 0xeb995912, 0x3c54b364, 0x776dcd35,
+  0x3fd7e7ee, 0x03c86d4e, 0xbc7b63bc, 0xdabf5af2, 0x3fedaf0b, 0x6b888e83, 0x3c8a249e, 0x2b5e5cea,
+  0x3fd85e7a, 0x12826949, 0x3c78a40e, 0x9b5face0, 0x3fed96e8, 0x2f71a9dc, 0x3c8ff61b, 0xd5d2039d,
+  0x3fd8d4a4, 0xa774992f, 0x3c744a02, 0xea766326, 0x3fed7e4e, 0x97e17b4a, 0xbc63b770, 0x352bed94,
+  0x3fd94a6b, 0xe9f546c5, 0xbc769ce1, 0x3e683f58, 0x3fed653f, 0x073e4040, 0xbc876236, 0x434bec37,
+  0x3fd9bfce, 0x02e80510, 0x3c709e39, 0xa320b0a4, 0x3fed4bb9, 0xe1c619e0, 0x3c8f34bb, 0x77858f61,
+  0x3fda34c9, 0x1cc50cca, 0xbc5a310e, 0x3b50cecd, 0x3fed31bf, 0x8d8d7c06, 0x3c7e60dd, 0x3089cbdd,
+  0x3fdaa95b, 0x63a09277, 0xbc66293e, 0xb13c0381, 0x3fed1750, 0x727d94f0, 0x3c80d52b, 0x1ec1a48e,
+  0x3fdb1d83, 0x05321617, 0xbc7ae242, 0xcb99f519, 0x3fecfc6c, 0xfa52ad9f, 0x3c88b5b5, 0x508f2a0d,
+  0x3fdb913e, 0x30dbac43, 0xbc7e38ad, 0x2f6c3ff1, 0x3fece115, 0x909a82e5, 0x3c81f139, 0xbb31109a,
+  0x3fdc048b, 0x17b140a3, 0x3c619fe6, 0x757e9fa7, 0x3fecc54a, 0xa2b2972e, 0x3c64ee16, 0x2ba83a98,
+  0x3fdc7767, 0xec7fd19e, 0xbc5eb14d, 0x1a3d5826, 0x3feca90c, 0x9fc67d0b, 0xbc646a81, 0x485e3462,
+  0x3fdce9d2, 0xe3d4a51f, 0xbc62fc8a, 0x12dae298, 0x3fec8c5b, 0xf8ce1a84, 0x3c7ab3d1, 0xa1590123,
+  0x3fdd5bca, 0x34047661, 0x3c728a44, 0xa75fc29c, 0x3fec6f39, 0x208be53b, 0xbc8741db, 0xfbaadb42,
+  0x3fddcd4c, 0x15329c9a, 0x3c70d4c6, 0xe171fd9a, 0x3fec51a4, 0x8b8b175e, 0xbc61bbb4, 0x3b9aa880,
+  0x3fde3e56, 0xc1582a69, 0xbc50a482, 0x1099f88f, 0x3fec339e, 0xb01ddd81, 0xbc8caaf5, 0xee82c5c0,
+  0x3fdeaee8, 0x744b05f0, 0xbc5789b4, 0x3c9b027d, 0x3fec1528, 0x065b7d50, 0xbc889211, 0x1312e828,
+  0x3fdf1eff, 0x6bc4f97b, 0x3c717212, 0xf8a7525c, 0x3febf641, 0x081e7536, 0x3c8b7bd7, 0x1628a9a1,
+  0x3fdf8e99, 0xe76abc97, 0x3c59d950, 0xaf2d00a3, 0x3febd6ea, 0x310294f5, 0x3c731bbc, 0xc88c109d,
+  0x3fdffdb6, 0x28d2f57a, 0x3c6f4a99, 0x2e905b6a, 0x3febb723, 0xfe630f32, 0x3c772bd2, 0x452d0a39,
+  0x3fe03629, 0x39c69955, 0xbc82d8cd, 0x78397b01, 0x3feb96ee, 0xef58840e, 0x3c545a3c, 0xc78fade0,
+  0x3fe06d36, 0x86946e5b, 0x3c83f5ae, 0x4538ff1b, 0x3feb764b, 0x84b704c2, 0xbc8f5848, 0xc21b389b,
+  0x3fe0a402, 0x1e9e1001, 0xbc86f643, 0xa13914f6, 0x3feb553a, 0x410c104e, 0x3c58ff79, 0x47027a16,
+  0x3fe0da8b, 0x26b5672e, 0xbc8a58de, 0xf0bee909, 0x3feb33bb, 0xa89c8948, 0x3c8ea6a5, 0x1d1f6ca9,
+  0x3fe110d0, 0xc4b69c3b, 0x3c8d9189, 0x98809981, 0x3feb11d0, 0x4162a4c6, 0x3c71dd56, 0x1efbc0c2,
+  0x3fe146d2, 0x1f8b7f82, 0x3c7bf953, 0x5e2739a8, 0x3feaef78, 0x930bd275, 0xbc7f8362, 0x79746f94,
+  0x3fe17c8e, 0x5f2eedb0, 0x3c635e57, 0x102e2488, 0x3feaccb5, 0x26f69de5, 0x3c88fb6a, 0x8dd6b6cc,
+  0x3fe1b204, 0xacb02fdd, 0xbc5f190c, 0x70cbb5ff, 0x3feaa986, 0x88308913, 0xbc0b83d6, 0x07cd5070,
+  0x3fe1e734, 0x3236574c, 0x3c722a3f, 0xa4f41d5a, 0x3fea85ed, 0x4373e02d, 0x3c69be06, 0x385ec792,
+  0x3fe21c1c, 0x1b0394cf, 0x3c5e5b32, 0x4b23aa31, 0x3fea61e9, 0xe72586af, 0x3c858330, 0xe2fd453f,
+  0x3fe250bb, 0x93788bbb, 0x3c7ea3d0, 0x2457bcce, 0x3fea3d7d, 0x0352bdcf, 0xbc868dba, 0xeca19669,
+  0x3fe28511, 0xc917a067, 0xbc801df1, 0xd9a16b70, 0x3fea18a7, 0x29aee445, 0x3c395e25, 0x736c0358,
+  0x3fe2b91d, 0xea88421e, 0xbc8fa371, 0xdb216ab0, 0x3fe9f368, 0xed912f85, 0xbc81d200, 0xc5791606,
+  0x3fe2ecdf, 0x279a3082, 0x3c8d3557, 0xe0e7e37e, 0x3fe9cdc2, 0xe3f25e5c, 0x3c83f991, 0x12993f62,
+  0x3fe32054, 0xb148bc4f, 0x3c8f6b42, 0x095a135b, 0x3fe9a7b5, 0xa36a6514, 0x3c8722cf, 0xcc9fa7a9,
+  0x3fe3537d, 0xb9be0367, 0x3c6b327e, 0x7af040f0, 0x3fe98141, 0xc42e1310, 0x3c8d1ff8, 0x0488f08d,
+  0x3fe38659, 0x7456282b, 0xbc710fad, 0xa93b07a8, 0x3fe95a67, 0xe00cb1fd, 0xbc80befd, 0xa21f862d,
+  0x3fe3b8e7, 0x15a2840a, 0xbc797653, 0xa7d2f07b, 0x3fe93328, 0x926d9e92, 0xbc8bb770, 0x03600cda,
+  0x3fe3eb25, 0xd36cd53a, 0xbc5be570, 0xe1570fc0, 0x3fe90b84, 0x784ddaf7, 0xbc70feb1, 0x0ab93b87,
+  0x3fe41d14, 0xe4ba6790, 0x3c84608f, 0xd287ecf5, 0x3fe8e37c, 0x303d9ad1, 0xbc6463a4, 0xb53d4bf8,
+  0x3fe44eb3, 0x81cf386b, 0xbc83ed6c, 0x1e6a5505, 0x3fe8bb10, 0x5a5dc900, 0x3c8863e0, 0x3e9474c1,
+  0x3fe48000, 0xe431159f, 0xbc8b194a, 0x7463ed10, 0x3fe89241, 0x985d871f, 0x3c8c48d9, 0xc413ed84,
+  0x3fe4b0fc, 0x46aab761, 0x3c20da05, 0x738cc59a, 0x3fe86910, 0x8d77a6c6, 0x3c7338ff, 0xe2bfe9dd,
+  0x3fe4e1a4, 0xe54ed51b, 0xbc8a492f, 0x89b7c76a, 0x3fe83f7d, 0xde701ca0, 0xbc4152cf, 0x609bc6e8,
+  0x3fe511f9, 0xfd7b351c, 0xbc85c0e8, 0x61c48831, 0x3fe8158a, 0x31916d5d, 0xbc6de8b9, 0x0b8228de,
+  0x3fe541fa, 0xcddbb724, 0x3c7232c2, 0x8520d391, 0x3fe7eb36, 0x2eaa1488, 0x3c5a1d65, 0xa4a5959f,
+  0x3fe571a6, 0x966d59b3, 0x3c5c843b, 0x4d0fb198, 0x3fe7c082, 0x7f09e54f, 0xbc6c73d6, 0xd72aee68,
+  0x3fe5a0fc, 0x98813a12, 0xbc8d82e2, 0xb7d4227b, 0x3fe7956f, 0xcd7f6543, 0xbc8ab276, 0xe9d45ae4,
+  0x3fe5cffc, 0x16bf8f0d, 0x3c896cb3, 0x70eb578a, 0x3fe769fe, 0xc655211f, 0xbc6827d5, 0xcf8c68c5,
+  0x3fe5fea4, 0x552a9e57, 0x3c80b6ce, 0xf7ee20b7, 0x3fe73e30, 0x174efba1, 0xbc65d3ae, 0x3d94ad5f,
+  0x3fe62cf4, 0x9921ac79, 0xbc8edd98, 0x55b6241a, 0x3fe71204, 0x6fa77678, 0x3c8425b0, 0xa5029c81,
+  0x3fe65aec, 0x2963e755, 0x3c8126f9, 0x6b71053c, 0x3fe6e57c, 0x800cf55e, 0x3c860286, 0xdedbd0a6,
+  0x3fe6888a, 0x4e134b2f, 0xbc86b7d3, 0x7644d5e6, 0x3fe6b898, 0xfa9efb5d, 0x3c715ac7, 0x86ccf4b2,
+  0x3fe6b5ce, 0x50b7821a, 0xbc65d515, 0x8f702e0f, 0x3fe68b5a, 0x92eb6253, 0xbc89a91a, 0xd985f89c,
+  0x3fe6e2b7, 0x7c40bde1, 0xbc70e729, 0x857fad53, 0x3fe65dc1, 0xfdeb8cba, 0xbc597c1b, 0x47337c77,
+  0x3fe70f45, 0x1d0a8c40, 0x3c697ede, 0x3885770d, 0x3fe62fcf, 0xf20191c7, 0x3c6d9143, 0x895756ef,
+  0x3fe73b76, 0x80dea578, 0xbc722483, 0x06dc12a2, 0x3fe60185, 0x26f563df, 0x3c846ca5, 0xe0e432d0,
+  0x3fe7674a, 0xf6f7b524, 0x3c7e9d3f, 0x94ac84a8, 0x3fe5d2e2, 0x55f1f17a, 0x3c803141, 0x04c8892b,
+  0x3fe792c1, 0xd0041d52, 0xbc8abf05, 0xeeb354eb, 0x3fe5a3e8, 0x39824077, 0x3c8428aa, 0x2759be62,
+  0x3fe7bdda, 0x5e28b3c2, 0x3c4ad119, 0x7ccd0393, 0x3fe57497, 0x8d8e83f2, 0x3c8f4714, 0xaf282d23,
+  0x3fe7e893, 0xf5037959, 0x3c80eefb, 0xaa650c4c, 0x3fe544f1, 0x0f592ca5, 0xbc8e7ae8, 0xe6c7a62f,
+  0x3fe812ed, 0xe9ae4ba4, 0xbc87830a, 0xdf402dda, 0x3fe514f5, 0x7d7bf3da, 0x3c747a10, 0x8073c259,
+];
+const POW_LN2HI =  0.6931471805598903;
+const POW_LN2LO =  5.497923018708371e-14;
+const POW_POLY = [-0.5, -0.6666666666666679, 0.5000000000000007, 0.7999999995323976, -0.6666666663487739, -1.142909628459501, 1.0000415263675542];
+const POW_TAB_WORTE = [
+  0x3ff6a000, 0x00000000, 0xbfd62c82, 0xf2b9c800, 0x3cfab424, 0x28375680,
+  0x3ff68000, 0x00000000, 0xbfd5d1bd, 0xbf580800, 0xbd1ca508, 0xd8e0f720,
+  0x3ff66000, 0x00000000, 0xbfd57677, 0x17455800, 0xbd2362a4, 0xd5b6506d,
+  0x3ff64000, 0x00000000, 0xbfd51aad, 0x872df800, 0xbce684e4, 0x9eb067d5,
+  0x3ff62000, 0x00000000, 0xbfd4be5f, 0x95777800, 0xbd041b69, 0x93293ee0,
+  0x3ff60000, 0x00000000, 0xbfd4618b, 0xc21c6000, 0x3d13d82f, 0x484c84cc,
+  0x3ff5e000, 0x00000000, 0xbfd40430, 0x8686a800, 0x3cdc42f3, 0xed820b3a,
+  0x3ff5c000, 0x00000000, 0xbfd3a64c, 0x55694800, 0x3d20b1c6, 0x86519460,
+  0x3ff5a000, 0x00000000, 0xbfd347dd, 0x9a988000, 0x3d25594d, 0xd4c58092,
+  0x3ff58000, 0x00000000, 0xbfd2e8e2, 0xbae12000, 0x3d267b1e, 0x99b72bd8,
+  0x3ff56000, 0x00000000, 0xbfd2895a, 0x13de8800, 0x3d15ca14, 0xb6cfb03f,
+  0x3ff56000, 0x00000000, 0xbfd2895a, 0x13de8800, 0x3d15ca14, 0xb6cfb03f,
+  0x3ff54000, 0x00000000, 0xbfd22941, 0xfbcf7800, 0xbd165a24, 0x2853da76,
+  0x3ff52000, 0x00000000, 0xbfd1c898, 0xc1699800, 0xbd1fafbc, 0x68e75404,
+  0x3ff50000, 0x00000000, 0xbfd1675c, 0xababa800, 0x3d1f1fc6, 0x3382a8f0,
+  0x3ff4e000, 0x00000000, 0xbfd1058b, 0xf9ae4800, 0xbd26a8c4, 0xfd055a66,
+  0x3ff4c000, 0x00000000, 0xbfd0a324, 0xe2739000, 0xbd0c6bee, 0x7ef4030e,
+  0x3ff4a000, 0x00000000, 0xbfd04025, 0x94b4d000, 0xbcf036b8, 0x9ef42d7f,
+  0x3ff4a000, 0x00000000, 0xbfd04025, 0x94b4d000, 0xbcf036b8, 0x9ef42d7f,
+  0x3ff48000, 0x00000000, 0xbfcfb918, 0x6d5e4000, 0x3d0d572a, 0xab993c87,
+  0x3ff46000, 0x00000000, 0xbfcef0ad, 0xcbdc6000, 0x3d2b26b7, 0x9c86af24,
+  0x3ff44000, 0x00000000, 0xbfce2707, 0x6e2af000, 0xbd172f4f, 0x543fff10,
+  0x3ff42000, 0x00000000, 0xbfcd5c21, 0x6b4fc000, 0x3d21ba91, 0xbbca681b,
+  0x3ff40000, 0x00000000, 0xbfcc8ff7, 0xc79aa000, 0x3d27794f, 0x689f8434,
+  0x3ff40000, 0x00000000, 0xbfcc8ff7, 0xc79aa000, 0x3d27794f, 0x689f8434,
+  0x3ff3e000, 0x00000000, 0xbfcbc286, 0x742d9000, 0x3d194eb0, 0x318bb78f,
+  0x3ff3c000, 0x00000000, 0xbfcaf3c9, 0x4e80c000, 0x3cba4e63, 0x3fcd9066,
+  0x3ff3a000, 0x00000000, 0xbfca23bc, 0x1fe2b000, 0xbd258c64, 0xdc46c1ea,
+  0x3ff3a000, 0x00000000, 0xbfca23bc, 0x1fe2b000, 0xbd258c64, 0xdc46c1ea,
+  0x3ff38000, 0x00000000, 0xbfc9525a, 0x9cf45000, 0xbd2ad1d9, 0x04c1d4e3,
+  0x3ff36000, 0x00000000, 0xbfc87fa0, 0x6520d000, 0x3d2bbdbf, 0x7fdbfa09,
+  0x3ff34000, 0x00000000, 0xbfc7ab89, 0x0210e000, 0x3d2bdb90, 0x72534a58,
+  0x3ff34000, 0x00000000, 0xbfc7ab89, 0x0210e000, 0x3d2bdb90, 0x72534a58,
+  0x3ff32000, 0x00000000, 0xbfc6d60f, 0xe719d000, 0xbd10e46a, 0xa3b2e266,
+  0x3ff30000, 0x00000000, 0xbfc5ff30, 0x70a79000, 0xbd1e9e43, 0x9f105039,
+  0x3ff30000, 0x00000000, 0xbfc5ff30, 0x70a79000, 0xbd1e9e43, 0x9f105039,
+  0x3ff2e000, 0x00000000, 0xbfc526e5, 0xe3a1b000, 0xbd20de8b, 0x90075b8f,
+  0x3ff2c000, 0x00000000, 0xbfc44d2b, 0x6ccb8000, 0x3d170cc1, 0x6135783c,
+  0x3ff2c000, 0x00000000, 0xbfc44d2b, 0x6ccb8000, 0x3d170cc1, 0x6135783c,
+  0x3ff2a000, 0x00000000, 0xbfc371fc, 0x201e9000, 0x3cf17886, 0x4d27543a,
+  0x3ff28000, 0x00000000, 0xbfc29552, 0xf81ff000, 0xbd248d30, 0x1771c408,
+  0x3ff26000, 0x00000000, 0xbfc1b72a, 0xd52f6000, 0xbd2e80a4, 0x1811a396,
+  0x3ff26000, 0x00000000, 0xbfc1b72a, 0xd52f6000, 0xbd2e80a4, 0x1811a396,
+  0x3ff24000, 0x00000000, 0xbfc0d77e, 0x7cd09000, 0x3d0a6996, 0x88e85bf4,
+  0x3ff24000, 0x00000000, 0xbfc0d77e, 0x7cd09000, 0x3d0a6996, 0x88e85bf4,
+  0x3ff22000, 0x00000000, 0xbfbfec91, 0x31dbe000, 0xbd257554, 0x5ca333f2,
+  0x3ff20000, 0x00000000, 0xbfbe2707, 0x6e2b0000, 0x3d2a342c, 0x2af0003c,
+  0x3ff20000, 0x00000000, 0xbfbe2707, 0x6e2b0000, 0x3d2a342c, 0x2af0003c,
+  0x3ff1e000, 0x00000000, 0xbfbc5e54, 0x8f5bc000, 0xbd1d0c57, 0x585fbe06,
+  0x3ff1c000, 0x00000000, 0xbfba926d, 0x3a4ae000, 0x3d253935, 0xe85baac8,
+  0x3ff1c000, 0x00000000, 0xbfba926d, 0x3a4ae000, 0x3d253935, 0xe85baac8,
+  0x3ff1a000, 0x00000000, 0xbfb8c345, 0xd631a000, 0x3d137c29, 0x4d2f5668,
+  0x3ff1a000, 0x00000000, 0xbfb8c345, 0xd631a000, 0x3d137c29, 0x4d2f5668,
+  0x3ff18000, 0x00000000, 0xbfb6f0d2, 0x8ae56000, 0xbd269737, 0xc93373da,
+  0x3ff16000, 0x00000000, 0xbfb51b07, 0x3f062000, 0x3d1f025b, 0x61c65e57,
+  0x3ff16000, 0x00000000, 0xbfb51b07, 0x3f062000, 0x3d1f025b, 0x61c65e57,
+  0x3ff14000, 0x00000000, 0xbfb341d7, 0x961be000, 0x3d2c5eda, 0xccf913df,
+  0x3ff14000, 0x00000000, 0xbfb341d7, 0x961be000, 0x3d2c5eda, 0xccf913df,
+  0x3ff12000, 0x00000000, 0xbfb16536, 0xeea38000, 0x3d147c5e, 0x768fa309,
+  0x3ff10000, 0x00000000, 0xbfaf0a30, 0xc0118000, 0x3d2d599e, 0x83368e91,
+  0x3ff10000, 0x00000000, 0xbfaf0a30, 0xc0118000, 0x3d2d599e, 0x83368e91,
+  0x3ff0e000, 0x00000000, 0xbfab42dd, 0x71198000, 0x3d1c827a, 0xe5d6704c,
+  0x3ff0e000, 0x00000000, 0xbfab42dd, 0x71198000, 0x3d1c827a, 0xe5d6704c,
+  0x3ff0c000, 0x00000000, 0xbfa77458, 0xf632c000, 0xbd2cfc46, 0x34f2a1ee,
+  0x3ff0c000, 0x00000000, 0xbfa77458, 0xf632c000, 0xbd2cfc46, 0x34f2a1ee,
+  0x3ff0a000, 0x00000000, 0xbfa39e87, 0xb9fec000, 0x3cf502b7, 0xf526feaa,
+  0x3ff0a000, 0x00000000, 0xbfa39e87, 0xb9fec000, 0x3cf502b7, 0xf526feaa,
+  0x3ff08000, 0x00000000, 0xbf9f829b, 0x0e780000, 0xbd298026, 0x7c7e09e4,
+  0x3ff08000, 0x00000000, 0xbf9f829b, 0x0e780000, 0xbd298026, 0x7c7e09e4,
+  0x3ff06000, 0x00000000, 0xbf97b91b, 0x07d58000, 0xbd288d54, 0x93faa639,
+  0x3ff04000, 0x00000000, 0xbf8fc0a8, 0xb0fc0000, 0xbcdf1e7c, 0xf6d3a69c,
+  0x3ff04000, 0x00000000, 0xbf8fc0a8, 0xb0fc0000, 0xbcdf1e7c, 0xf6d3a69c,
+  0x3ff02000, 0x00000000, 0xbf7fe02a, 0x6b100000, 0xbd19e23f, 0x0dda40e4,
+  0x3ff02000, 0x00000000, 0xbf7fe02a, 0x6b100000, 0xbd19e23f, 0x0dda40e4,
+  0x3ff00000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+  0x3ff00000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+  0x3fefc000, 0x00000000, 0x3f801015, 0x75890000, 0xbd10c76b, 0x999d2be8,
+  0x3fef8000, 0x00000000, 0x3f902056, 0x58938000, 0xbd23dc5b, 0x06e2f7d2,
+  0x3fef4000, 0x00000000, 0x3f984925, 0x28c90000, 0xbd2aa0ba, 0x325a0c34,
+  0x3fef0000, 0x00000000, 0x3fa0415d, 0x89e74000, 0x3d0111c0, 0x5cf1d753,
+  0x3feec000, 0x00000000, 0x3fa466ae, 0xd42e0000, 0xbd2c1673, 0x75bdfd28,
+  0x3fee8000, 0x00000000, 0x3fa894aa, 0x149fc000, 0xbd197995, 0xd05a267d,
+  0x3fee4000, 0x00000000, 0x3faccb73, 0xcdddc000, 0xbd1a68f2, 0x47d82807,
+  0x3fee2000, 0x00000000, 0x3faeea31, 0xc006c000, 0xbd0e113e, 0x4fc93b7b,
+  0x3fede000, 0x00000000, 0x3fb1973b, 0xd1466000, 0xbd25325d, 0x560d9e9b,
+  0x3feda000, 0x00000000, 0x3fb3bdf5, 0xa7d1e000, 0x3d2cc85e, 0xa5db4ed7,
+  0x3fed6000, 0x00000000, 0x3fb5e95a, 0x4d97a000, 0xbd2c6906, 0x3c5d1d1e,
+  0x3fed4000, 0x00000000, 0x3fb700d3, 0x0aeac000, 0x3cec1e8d, 0xa99ded32,
+  0x3fed0000, 0x00000000, 0x3fb9335e, 0x5d594000, 0x3d23115c, 0x3abd47da,
+  0x3fecc000, 0x00000000, 0x3fbb6ac8, 0x8dad6000, 0xbd139080, 0x2bf768e5,
+  0x3feca000, 0x00000000, 0x3fbc8858, 0x01bc4000, 0x3d2646d1, 0xc65aacd3,
+  0x3fec6000, 0x00000000, 0x3fbec739, 0x830a2000, 0xbd2dc068, 0xafe645e0,
+  0x3fec4000, 0x00000000, 0x3fbfe891, 0x39dbe000, 0xbd2534d6, 0x4fa10afd,
+  0x3fec0000, 0x00000000, 0x3fc1178e, 0x8227e000, 0x3d21ef78, 0xce2d07f2,
+  0x3febe000, 0x00000000, 0x3fc1aa2b, 0x7e23f000, 0x3d2ca78e, 0x44389934,
+  0x3feba000, 0x00000000, 0x3fc2d161, 0x0c868000, 0x3d039d6c, 0xcb81b4a1,
+  0x3feb8000, 0x00000000, 0x3fc365fc, 0xb0159000, 0x3cc62fa8, 0x234b7289,
+  0x3feb4000, 0x00000000, 0x3fc4913d, 0x8333b000, 0x3d258379, 0x54fdb678,
+  0x3feb2000, 0x00000000, 0x3fc527e5, 0xe4a1b000, 0x3d2633e8, 0xe5697dc7,
+  0x3feae000, 0x00000000, 0x3fc6574e, 0xbe8c1000, 0x3d19cf8b, 0x2c3c2e78,
+  0x3feac000, 0x00000000, 0x3fc6f012, 0x8b757000, 0xbd25118d, 0xe59c21e1,
+  0x3feaa000, 0x00000000, 0x3fc7898d, 0x85445000, 0xbd1c6610, 0x70914305,
+  0x3fea6000, 0x00000000, 0x3fc8beaf, 0xeb390000, 0xbd073d54, 0xaae92cd1,
+  0x3fea4000, 0x00000000, 0x3fc95a5a, 0xdcf70000, 0x3d07f228, 0x58a0ff6f,
+  0x3fea0000, 0x00000000, 0x3fca93ed, 0x3c8ae000, 0xbd287243, 0x50562169,
+  0x3fe9e000, 0x00000000, 0x3fcb31d8, 0x575bd000, 0xbd0c358d, 0x4eace1aa,
+  0x3fe9c000, 0x00000000, 0x3fcbd087, 0x383be000, 0xbd2d4bc4, 0x595412b6,
+  0x3fe9a000, 0x00000000, 0x3fcc6ffb, 0xc6f01000, 0xbcf1ec72, 0xc5962bd2,
+  0x3fe96000, 0x00000000, 0x3fcdb13d, 0xb0d49000, 0xbd2aff2a, 0xf715b035,
+  0x3fe94000, 0x00000000, 0x3fce530e, 0xffe71000, 0x3cc21227, 0x6041f430,
+  0x3fe92000, 0x00000000, 0x3fcef5ad, 0xe4dd0000, 0xbcca2115, 0x65bb8e11,
+  0x3fe90000, 0x00000000, 0x3fcf991c, 0x6cb3b000, 0x3d1bcbec, 0xca0cdf30,
+  0x3fe8c000, 0x00000000, 0x3fd07138, 0x604d5800, 0x3cf89cdb, 0x16ed4e91,
+  0x3fe8a000, 0x00000000, 0x3fd0c42d, 0x67616000, 0x3d27188b, 0x163ceae9,
+  0x3fe88000, 0x00000000, 0x3fd1178e, 0x8227e800, 0xbd2c210e, 0x63a5f01c,
+  0x3fe86000, 0x00000000, 0x3fd16b5c, 0xcbacf800, 0x3d2b9acd, 0xf7a51681,
+  0x3fe84000, 0x00000000, 0x3fd1bf99, 0x635a6800, 0x3d2ca6ed, 0x5147bdb7,
+  0x3fe82000, 0x00000000, 0x3fd21445, 0x6d0eb800, 0x3d0a87de, 0xba46baea,
+  0x3fe7e000, 0x00000000, 0x3fd2bef0, 0x7cdc9000, 0x3d2a9cfa, 0x4a5004f4,
+  0x3fe7c000, 0x00000000, 0x3fd314f1, 0xe1d36000, 0xbd28e27a, 0xd3213cb8,
+  0x3fe7a000, 0x00000000, 0x3fd36b67, 0x76be1000, 0x3d116ecd, 0xb0f177c8,
+  0x3fe78000, 0x00000000, 0x3fd3c252, 0x77333000, 0x3d183b54, 0xb606bd5c,
+  0x3fe76000, 0x00000000, 0x3fd419b4, 0x23d5e800, 0x3d08e436, 0xec90e09d,
+  0x3fe74000, 0x00000000, 0x3fd4718d, 0xc271c800, 0xbd2f27ce, 0x0967d675,
+  0x3fe72000, 0x00000000, 0x3fd4c9e0, 0x9e173000, 0xbd2e2089, 0x1b0ad8a4,
+  0x3fe70000, 0x00000000, 0x3fd522ae, 0x0738a000, 0x3d2ebe70, 0x8164c759,
+  0x3fe6e000, 0x00000000, 0x3fd57bf7, 0x53c8d000, 0x3d1faded, 0xee5d40ef,
+  0x3fe6c000, 0x00000000, 0x3fd5d5bd, 0xdf596000, 0xbd0a0b2a, 0x08a465dc,
+];
+const EXP_INVLN2N =  184.6649652337873;
+const EXP_NEGLN2HIN =  -0.005415212348111709;
+const EXP_NEGLN2LON =  -1.2864023111638346e-14;
+const EXP_SHIFT =  6755399441055744;
+const EXP_POLY = [0.49999999999996786, 0.16666666666665886, 0.0416666808410674, 0.008333335853059549];
+const EXP_TAB_WORTE = [
+  0x00000000, 0x00000000, 0x3ff00000, 0x00000000, 0x3c9b3b4f, 0x1a88bf6e, 0x3feff63d, 0xa9fb3335,
+  0xbc716013, 0x9cd8dc5d, 0x3fefec9a, 0x3e778061, 0xbc905e7a, 0x108766d1, 0x3fefe315, 0xe86e7f85,
+  0x3c8cd252, 0x3567f613, 0x3fefd9b0, 0xd3158574, 0xbc8bce80, 0x23f98efa, 0x3fefd06b, 0x29ddf6de,
+  0x3c60f74e, 0x61e6c861, 0x3fefc745, 0x18759bc8, 0x3c90a3e4, 0x5b33d399, 0x3fefbe3e, 0xcac6f383,
+  0x3c979aa6, 0x5d837b6d, 0x3fefb558, 0x6cf9890f, 0x3c8eb51a, 0x92fdeffc, 0x3fefac92, 0x2b7247f7,
+  0x3c3ebe3d, 0x702f9cd1, 0x3fefa3ec, 0x32d3d1a2, 0xbc6a0334, 0x89906e0b, 0x3fef9b66, 0xaffed31b,
+  0xbc955652, 0x2a2fbd0e, 0x3fef9301, 0xd0125b51, 0xbc5080ef, 0x8c4eea55, 0x3fef8abd, 0xc06c31cc,
+  0xbc91c923, 0xb9d5f416, 0x3fef829a, 0xaea92de0, 0x3c80d3e3, 0xe95c55af, 0x3fef7a98, 0xc8a58e51,
+  0xbc801b15, 0xeaa59348, 0x3fef72b8, 0x3c7d517b, 0xbc8f1ff0, 0x55de323d, 0x3fef6af9, 0x388c8dea,
+  0x3c8b898c, 0x3f1353bf, 0x3fef635b, 0xeb6fcb75, 0xbc96d99c, 0x7611eb26, 0x3fef5be0, 0x84045cd4,
+  0x3c9aecf7, 0x3e3a2f60, 0x3fef5487, 0x3168b9aa, 0xbc8fe782, 0xcb86389d, 0x3fef4d50, 0x22fcd91d,
+  0x3c8a6f41, 0x44a6c38d, 0x3fef463b, 0x88628cd6, 0x3c807a05, 0xb0e4047d, 0x3fef3f49, 0x917ddc96,
+  0x3c968efd, 0xe3a8a894, 0x3fef387a, 0x6e756238, 0x3c875e18, 0xf274487d, 0x3fef31ce, 0x4fb2a63f,
+  0x3c80472b, 0x981fe7f2, 0x3fef2b45, 0x65e27cdd, 0xbc96b87b, 0x3f71085e, 0x3fef24df, 0xe1f56381,
+  0x3c82f7e1, 0x6d09ab31, 0x3fef1e9d, 0xf51fdee1, 0xbc3d219b, 0x1a6fbffa, 0x3fef187f, 0xd0dad990,
+  0x3c8b3782, 0x720c0ab4, 0x3fef1285, 0xa6e4030b, 0x3c6e1492, 0x89cecb8f, 0x3fef0caf, 0xa93e2f56,
+  0x3c834d75, 0x4db0abb6, 0x3fef06fe, 0x0a31b715, 0x3c864201, 0xe2ac744c, 0x3fef0170, 0xfc4cd831,
+  0x3c8fdd39, 0x5dd3f84a, 0x3feefc08, 0xb26416ff, 0xbc86a380, 0x3b8e5b04, 0x3feef6c5, 0x5f929ff1,
+  0xbc924aed, 0xcc4b5068, 0x3feef1a7, 0x373aa9cb, 0xbc9907f8, 0x1b512d8e, 0x3feeecae, 0x6d05d866,
+  0xbc71d1e8, 0x3e9436d2, 0x3feee7db, 0x34e59ff7, 0xbc991919, 0xb3ce1b15, 0x3feee32d, 0xc313a8e5,
+  0x3c859f48, 0xa72a4c6d, 0x3feedea6, 0x4c123422, 0xbc931260, 0x7a28698a, 0x3feeda45, 0x04ac801c,
+  0xbc58a78f, 0x4817895b, 0x3feed60a, 0x21f72e2a, 0xbc7c2c9b, 0x67499a1b, 0x3feed1f5, 0xd950a897,
+  0x3c4363ed, 0x60c2ac11, 0x3feece08, 0x6061892d, 0x3c966609, 0x3b0664ef, 0x3feeca41, 0xed1d0057,
+  0x3c6ecce1, 0xdaa10379, 0x3feec6a2, 0xb5c13cd0, 0x3c93ff8e, 0x3f0f1230, 0x3feec32a, 0xf0d7d3de,
+  0x3c7690ce, 0xbb7aafb0, 0x3feebfda, 0xd5362a27, 0x3c931dbd, 0xeb54e077, 0x3feebcb2, 0x99fddd0d,
+  0xbc8f9434, 0x0071a38e, 0x3feeb9b2, 0x769d2ca7, 0xbc87decc, 0xdc93a349, 0x3feeb6da, 0xa2cf6642,
+  0xbc78dec6, 0xbd0f385f, 0x3feeb42b, 0x569d4f82, 0xbc861246, 0xec7b5cf6, 0x3feeb1a4, 0xca5d920f,
+  0x3c933505, 0x18fdd78e, 0x3feeaf47, 0x36b527da, 0x3c7b98b7, 0x2f8a9b05, 0x3feead12, 0xd497c7fd,
+  0x3c9063e1, 0xe21c5409, 0x3feeab07, 0xdd485429, 0x3c34c785, 0x5019c6ea, 0x3feea926, 0x8a5946b7,
+  0x3c9432e6, 0x2b64c035, 0x3feea76f, 0x15ad2148, 0xbc8ce44a, 0x6199769f, 0x3feea5e1, 0xb976dc09,
+  0xbc8c33c5, 0x3bef4da8, 0x3feea47e, 0xb03a5585, 0xbc845378, 0x892be9ae, 0x3feea346, 0x34ccc320,
+  0xbc93cedd, 0x78565858, 0x3feea238, 0x82552225, 0x3c5710aa, 0x807e1964, 0x3feea155, 0xd44ca973,
+  0xbc93b3ef, 0xbf5e2228, 0x3feea09e, 0x667f3bcd, 0xbc6a12ad, 0x8734b982, 0x3feea012, 0x750bdabf,
+  0xbc6367ef, 0xb86da9ee, 0x3fee9fb2, 0x3c651a2f, 0xbc80dc3d, 0x54e08851, 0x3fee9f7d, 0xf9519484,
+  0xbc781f64, 0x7e5a3ecf, 0x3fee9f75, 0xe8ec5f74, 0xbc86ee4a, 0xc08b7db0, 0x3fee9f9a, 0x48a58174,
+  0xbc861932, 0x1e55e68a, 0x3fee9feb, 0x564267c9, 0x3c909ccb, 0x5e09d4d3, 0x3feea069, 0x4fde5d3f,
+  0xbc7b32dc, 0xb94da51d, 0x3feea114, 0x73eb0187, 0x3c94ecfd, 0x5467c06b, 0x3feea1ed, 0x0130c132,
+  0x3c65ebe1, 0xabd66c55, 0x3feea2f3, 0x36cf4e62, 0xbc88a1c5, 0x2fb3cf42, 0x3feea427, 0x543e1a12,
+  0xbc9369b6, 0xf13b3734, 0x3feea589, 0x994cce13, 0xbc805e84, 0x3a19ff1e, 0x3feea71a, 0x4623c7ad,
+  0xbc94d450, 0xd872576e, 0x3feea8d9, 0x9b4492ed, 0x3c90ad67, 0x5b0e8a00, 0x3feeaac7, 0xd98a6699,
+  0x3c8db72f, 0xc1f0eab4, 0x3feeace5, 0x422aa0db, 0xbc65b660, 0x9cc5e7ff, 0x3feeaf32, 0x16b5448c,
+  0x3c7bf683, 0x59f35f44, 0x3feeb1ae, 0x99157736, 0xbc93091f, 0xa71e3d83, 0x3feeb45b, 0x0b91ffc6,
+  0xbc5da9b8, 0x8b6c1e29, 0x3feeb737, 0xb0cdc5e5, 0xbc6c23f9, 0x7c90b959, 0x3feeba44, 0xcbc8520f,
+  0xbc924343, 0x22f4f9aa, 0x3feebd82, 0x9fde4e50, 0xbc85ca6c, 0xd7668e4b, 0x3feec0f1, 0x70ca07ba,
+  0x3c71affc, 0x2b91ce27, 0x3feec491, 0x82a3f090, 0x3c6dd235, 0xe10a73bb, 0x3feec863, 0x19e32323,
+  0xbc87c504, 0x22622263, 0x3feecc66, 0x7b5de565, 0x3c8b1c86, 0xe3e231d5, 0x3feed09b, 0xec4a2d33,
+  0xbc91bbd1, 0xd3bcbb15, 0x3feed503, 0xb23e255d, 0x3c90cc31, 0x9cee31d2, 0x3feed99e, 0x1330b358,
+  0x3c846984, 0x6e735ab3, 0x3feede6b, 0x5579fdbf, 0xbc82dfcd, 0x978e9db4, 0x3feee36b, 0xbfd3f37a,
+  0x3c8c1a77, 0x92cb3387, 0x3feee89f, 0x995ad3ad, 0xbc907b8f, 0x4ad1d9fa, 0x3feeee07, 0x298db666,
+  0xbc55c3d9, 0x56dcaeba, 0x3feef3a2, 0xb84f15fb, 0xbc90a40e, 0x3da6f640, 0x3feef972, 0x8de5593a,
+  0xbc68d6f4, 0x38ad9334, 0x3feeff76, 0xf2fb5e47, 0xbc91eee2, 0x6b588a35, 0x3fef05b0, 0x30a1064a,
+  0x3c74ffd7, 0x0a5fddcd, 0x3fef0c1e, 0x904bc1d2, 0xbc91bdfb, 0xfa9298ac, 0x3fef12c2, 0x5bd71e09,
+  0x3c736eae, 0x30af0cb3, 0x3fef199b, 0xdd85529c, 0x3c8ee332, 0x5c9ffd94, 0x3fef20ab, 0x5fffd07a,
+  0x3c84e08f, 0xd10959ac, 0x3fef27f1, 0x2e57d14b, 0x3c63cdaf, 0x384e1a67, 0x3fef2f6d, 0x9406e7b5,
+  0x3c676b2c, 0x6c921968, 0x3fef3720, 0xdcef9069, 0xbc808a18, 0x83ccb5d2, 0x3fef3f0b, 0x555dc3fa,
+  0xbc8fad5d, 0x3ffffa6f, 0x3fef472d, 0x4a07897c, 0xbc900dae, 0x3875a949, 0x3fef4f87, 0x080d89f2,
+  0x3c74a385, 0xa63d07a7, 0x3fef5818, 0xdcfba487, 0xbc82919e, 0x2040220f, 0x3fef60e3, 0x16c98398,
+  0x3c8e5a50, 0xd5c192ac, 0x3fef69e6, 0x03db3285, 0x3c843a59, 0xac016b4b, 0x3fef7321, 0xf301b460,
+  0xbc82d521, 0x07b43e1f, 0x3fef7c97, 0x337b9b5f, 0xbc892ab9, 0x3b470dc9, 0x3fef8646, 0x14f5a129,
+  0x3c74b604, 0x603a88d3, 0x3fef902e, 0xe78b3ff6, 0x3c83c5ec, 0x519d7271, 0x3fef9a51, 0xfbc74c83,
+  0xbc8ff712, 0x8fd391f0, 0x3fefa4af, 0xa2a490da, 0xbc8dae98, 0xe223747d, 0x3fefaf48, 0x2d8e67f1,
+  0x3c8ec3bc, 0x41aa2008, 0x3fefba1b, 0xee615a27, 0x3c842b94, 0xc3a9eb32, 0x3fefc52b, 0x376bba97,
+  0x3c8a64a9, 0x31d185ee, 0x3fefd076, 0x5b6e4540, 0xbc8e37ba, 0xe43be3ed, 0x3fefdbfd, 0xad9cbe14,
+  0x3c77893b, 0x4d91cd9d, 0x3fefe7c1, 0x819e90d8, 0x3c5305c1, 0x4160cc89, 0x3feff3c2, 0x2b8f71f1,
+];
+const BI_32 = BigInt("32");
+const BI_X3FE6955500000000 = BigInt("0x3fe6955500000000");
+const BI_XFFFFFFFF00000000 = BigInt("0xffffffff00000000");
+const BI_XFFFFFFFFF8000000 = BigInt("0xfffffffff8000000");
+const BI_X3FF0000000000000 = BigInt("0x3ff0000000000000");
+const BI_X7FF0000000000000 = BigInt("0x7ff0000000000000");
+const BI_52 = BigInt("52");
+const BI_45 = BigInt("45");
+const BI_128 = BigInt("128");
+const BI_XFFF = BigInt("0xfff");
+const BI_1 = BigInt("1");
+const BI_31 = BigInt("31");
+const BI_X80000000 = BigInt("0x80000000");
+const BI_0 = BigInt("0");
+const BI_1009 = BigInt("1009");
+const BI_1022 = BigInt("1022");
+const BI_X8000000000000000 = BigInt("0x8000000000000000");
+const BI_63 = BigInt("63");
+const BI_X7FF = BigInt("0x7ff");
+const BI_2 = BigInt("2");
+const BI_X7FFFFFFFFFFFFFFF = BigInt("0x7fffffffffffffff");
+const puffer = new ArrayBuffer(8);
+const f64 = new Float64Array(puffer);
+const u32 = new Uint32Array(puffer);
+const u64 = new BigUint64Array(puffer);
+f64[0] = 1;
+const HOCH = u32[1] === 0x3ff00000 ? 1 : 0;
+const NIEDRIG = 1 - HOCH;
+function ausWorten(hoch, niedrig) {
+  u32[HOCH] = hoch;
+  u32[NIEDRIG] = niedrig;
+  return f64[0];
+}
+function hochwort(x) {
+  f64[0] = x;
+  return u32[HOCH] | 0;
+}
+function niedrigwort(x) {
+  f64[0] = x;
+  return u32[NIEDRIG] | 0;
+}
+function asuint64(x) {
+  f64[0] = x;
+  return u64[0];
+}
+function asdouble(i) {
+  u64[0] = BigInt.asUintN(64, i);
+  return f64[0];
+}
+function copysign(betrag, vorzeichen) {
+  const negativ = vorzeichen < 0 || Object.is(vorzeichen, -0);
+  return negativ ? -Math.abs(betrag) : Math.abs(betrag);
+}
+function doublesAusWorten(worte) {
+  const out = new Float64Array(worte.length / 2);
+  for (let i = 0; i < out.length; i += 1) out[i] = ausWorten(worte[2 * i], worte[2 * i + 1]);
+  return out;
+}
+const SINCOSTAB = doublesAusWorten(SINCOSTAB_WORTE);
+const S1 = ausWorten(0xbfc55555, 0x55555555); // -0x1.5555555555555p-3
+const S2 = ausWorten(0x3f811111, 0x11110ece); //  0x1.1111111110ECEp-7
+const S3 = ausWorten(0xbf2a01a0, 0x19db08b8); // -0x1.A01A019DB08B8p-13
+const S4 = ausWorten(0x3ec71de2, 0x7b9a7ed9); //  0x1.71DE27B9A7ED9p-19
+const S5 = ausWorten(0xbe5addff, 0xc2fcdf59); // -0x1.ADDFFC2FCDF59p-26
+const BIG = ausWorten(0x42c80000, 0x00000000); //  0x1.8p45
+const HP0 = ausWorten(0x3ff921fb, 0x54442d18); //  0x1.921FB54442D18p0
+const HP1 = ausWorten(0x3c91a626, 0x33145c07); //  0x1.1A62633145C07p-54
+const MP1 = ausWorten(0x3ff921fb, 0x58000000); //  0x1.921FB58000000p0
+const MP2 = ausWorten(0xbe4dde97, 0x3c000000); // -0x1.DDE973C000000p-27
+const PP3 = ausWorten(0xbc8cb3b3, 0x98000000); // -0x1.CB3B398000000p-55
+const PP4 = ausWorten(0xbacd747f, 0x23e32ed7); // -0x1.d747f23e32ed7p-83
+const HPINV = ausWorten(0x3fe45f30, 0x6dc9c883); // 0x1.45F306DC9C883p-1
+const TOINT = ausWorten(0x43380000, 0x00000000); // 0x1.8p52
+const SN3 = -1.66666666666664880952546298448555e-1;
+const SN5 = 8.33333214285722277379541354343671e-3;
+const CS2 = 4.99999999999999999999950396842453e-1;
+const CS4 = -4.16666666666664434524222570944589e-2;
+const CS6 = 1.38888874007937613028114285595617e-3;
+function taylorSin(xx, x, dx) {
+  const polynom = (((S5 * xx + S4) * xx + S3) * xx + S2) * xx + S1;
+  const t = (polynom * x - 0.5 * dx) * xx + dx;
+  return x + t;
+}
+function doCos(x, dx) {
+  if (x < 0) dx = -dx;
+  const ux = BIG + Math.abs(x);
+  x = Math.abs(x) - (ux - BIG) + dx;
+  const xx = x * x;
+  const s = x + x * xx * (SN3 + xx * SN5);
+  const c = xx * (CS2 + xx * (CS4 + xx * CS6));
+  const k = niedrigwort(ux) << 2;
+  const sn = SINCOSTAB[k];
+  const ssn = SINCOSTAB[k + 1];
+  const cs = SINCOSTAB[k + 2];
+  const ccs = SINCOSTAB[k + 3];
+  const cor = ccs - s * ssn - cs * c - sn * s;
+  return cs + cor;
+}
+function doSin(x, dx) {
+  const xold = x;
+  if (Math.abs(x) < 0.126) return taylorSin(x * x, x, dx);
+  if (x <= 0) dx = -dx;
+  const ux = BIG + Math.abs(x);
+  x = Math.abs(x) - (ux - BIG);
+  const xx = x * x;
+  const s = x + (dx + x * xx * (SN3 + xx * SN5));
+  const c = x * dx + xx * (CS2 + xx * (CS4 + xx * CS6));
+  const k = niedrigwort(ux) << 2;
+  const sn = SINCOSTAB[k];
+  const ssn = SINCOSTAB[k + 1];
+  const cs = SINCOSTAB[k + 2];
+  const ccs = SINCOSTAB[k + 3];
+  const cor = ssn + s * ccs - sn * c + cs * s;
+  return copysign(sn + cor, xold);
+}
+let reduziertA = 0;
+let reduziertDA = 0;
+function reduziereSinCos(x) {
+  const t = x * HPINV + TOINT;
+  const xn = t - TOINT;
+  const y = x - xn * MP1 - xn * MP2;
+  const n = niedrigwort(t) & 3;
+  let t1 = xn * PP3;
+  const t2 = y - t1;
+  let db = y - t2 - t1;
+  t1 = xn * PP4;
+  const b = t2 - t1;
+  db += t2 - b - t1;
+  reduziertA = b;
+  reduziertDA = db;
+  return n;
+}
+function doSinCos(a, da, n) {
+  const ergebnis = n & 1 ? doCos(a, da) : doSin(a, da);
+  return n & 2 ? -ergebnis : ergebnis;
+}
+const BR_T576 = ausWorten(0x63f00000, 0x00000000);
+const BR_TM600 = ausWorten(0x1a700000, 0x00000000);
+const BR_TM24 = ausWorten(0x3e700000, 0x00000000);
+const BR_BIG = ausWorten(0x43380000, 0x00000000);
+const BR_BIG1 = ausWorten(0x43580000, 0x00000000);
+const BR_HP0 = ausWorten(0x3ff921fb, 0x54442d18);
+const BR_HP1 = ausWorten(0x3c91a626, 0x33145c07);
+const BR_MP1 = ausWorten(0x3ff921fb, 0x58000000);
+const BR_MP2 = ausWorten(0xbe4dde97, 0x40000000);
+const BR_SPLIT = 134217729.0; // CN = 2^27 + 1
+const BR_TOVERP = [
+  10680707.0, 7228996.0, 1387004.0, 2578385.0, 16069853.0, 12639074.0, 9804092.0, 4427841.0, 16666979.0, 11263675.0,
+  12935607.0, 2387514.0, 4345298.0, 14681673.0, 3074569.0, 13734428.0, 16653803.0, 1880361.0, 10960616.0, 8533493.0,
+  3062596.0, 8710556.0, 7349940.0, 6258241.0, 3772886.0, 3769171.0, 3798172.0, 8675211.0, 12450088.0, 3874808.0,
+  9961438.0, 366607.0, 15675153.0, 9132554.0, 7151469.0, 3571407.0, 2607881.0, 12013382.0, 4155038.0, 6285869.0,
+  7677882.0, 13102053.0, 15825725.0, 473591.0, 9065106.0, 15363067.0, 6271263.0, 9264392.0, 5636912.0, 4652155.0,
+  7056368.0, 13614112.0, 10155062.0, 1944035.0, 9527646.0, 15080200.0, 6658437.0, 6231200.0, 6832269.0, 16767104.0,
+  5075751.0, 3212806.0, 1398474.0, 7579849.0, 6349435.0, 12618859.0, 4703257.0, 12806093.0, 14477321.0, 2786137.0,
+  12875403.0, 9837734.0, 14528324.0, 13719321.0, 343717.0,
+];
+function branredTeil(xt) {
+  const r = [0, 0, 0, 0, 0, 0];
+  let sum = 0;
+  let k = (hochwort(xt) >> 20) & 2047;
+  k = Math.trunc((k - 450) / 24);
+  if (k < 0) k = 0;
+  let gor = ausWorten(((hochwort(BR_T576) - ((k * 24) << 20)) >>> 0), niedrigwort(BR_T576) >>> 0);
+  for (let i = 0; i < 6; i += 1) {
+    r[i] = xt * BR_TOVERP[k + i] * gor;
+    gor *= BR_TM24;
+  }
+  for (let i = 0; i < 3; i += 1) {
+    const s = r[i] + BR_BIG - BR_BIG;
+    sum += s;
+    r[i] -= s;
+  }
+  let t = 0;
+  for (let i = 0; i < 6; i += 1) t += r[5 - i];
+  let bb = r[0] - t + r[1] + r[2] + r[3] + r[4] + r[5];
+  let s = t + BR_BIG - BR_BIG;
+  sum += s;
+  t -= s;
+  const b = t + bb;
+  bb = t - b + bb;
+  s = sum + BR_BIG1 - BR_BIG1;
+  sum -= s;
+  return [b, bb, sum];
+}
+function branred(x) {
+  x *= BR_TM600;
+  let t = x * BR_SPLIT;
+  const x1 = t - (t - x);
+  const x2 = x - x1;
+  const [b1, bb1, sum1] = branredTeil(x1);
+  const [b2, bb2, sum2] = branredTeil(x2);
+  let sum = sum1 + sum2;
+  let b = b1 + b2;
+  let bb = Math.abs(b1) > Math.abs(b2) ? b1 - b + b2 : b2 - b + b1;
+  if (b > 0.5) {
+    b -= 1.0;
+    sum += 1.0;
+  } else if (b < -0.5) {
+    b += 1.0;
+    sum -= 1.0;
+  }
+  let s = b + (bb + bb1 + bb2);
+  t = b - s + bb + (bb1 + bb2);
+  b = s * BR_SPLIT;
+  const t1 = b - (b - s);
+  const t2 = s - t1;
+  b = s * BR_HP0;
+  bb = t1 * BR_MP1 - b + t1 * BR_MP2 + t2 * BR_MP1 + (t2 * BR_MP2 + s * BR_HP1 + t * BR_HP0);
+  s = b + bb;
+  t = b - s + bb;
+  reduziertA = s;
+  reduziertDA = t;
+  return Math.trunc(sum) & 3;
+}
+function chromiumSin(x) {
+  const k = 0x7fffffff & hochwort(x);
+  if (k < 0x3e500000) return x;
+  if (k < 0x3feb6000) return doSin(x, 0);
+  if (k < 0x400368fd) {
+    const t = HP0 - Math.abs(x);
+    return copysign(doCos(t, HP1), x);
+  }
+  if (k < 0x419921fb) {
+    const n = reduziereSinCos(x);
+    return doSinCos(reduziertA, reduziertDA, n);
+  }
+  if (k < 0x7ff00000) {
+    const n = branred(x);
+    return doSinCos(reduziertA, reduziertDA, n);
+  }
+  return x / x;
+}
+function chromiumCos(x) {
+  const k = 0x7fffffff & hochwort(x);
+  if (k < 0x3e400000) return 1.0;
+  if (k < 0x3feb6000) return doCos(x, 0);
+  if (k < 0x400368fd) {
+    const y = HP0 - Math.abs(x);
+    const a = y + HP1;
+    const da = y - a + HP1;
+    return doSin(a, da);
+  }
+  if (k < 0x419921fb) {
+    const n = reduziereSinCos(x);
+    return doSinCos(reduziertA, reduziertDA, n + 1);
+  }
+  if (k < 0x7ff00000) {
+    const n = branred(x);
+    return doSinCos(reduziertA, reduziertDA, n + 1);
+  }
+  return x / x;
+}
+const POW_TAB = doublesAusWorten(POW_TAB_WORTE); // je 3: invc, logc, logctail
+const EXP_TAB = (() => {
+  const out = new Array(EXP_TAB_WORTE.length / 2);
+  for (let i = 0; i < out.length; i += 1) out[i] = (BigInt(EXP_TAB_WORTE[2 * i]) << BI_32) | BigInt(EXP_TAB_WORTE[2 * i + 1]);
+  return out;
+})();
+const [A0, A1, A2, A3, A4, A5, A6] = POW_POLY;
+const [C2, C3, C4, C5] = EXP_POLY;
+const OFF = BI_X3FE6955500000000;
+const SIGN_BIAS = 0x800 << 7;
+const MASKE_OBEN32 = BI_XFFFFFFFF00000000; // (-1ULL << 32)
+const MASKE_OBEN37 = BI_XFFFFFFFFF8000000; // (-1ULL << 27)
+const BITS_EINS = BI_X3FF0000000000000;
+const BITS_UNENDLICH = BI_X7FF0000000000000;
+const MOD64 = ( wert) => BigInt.asUintN(64, wert);
+function top12(x) {
+  return Number(asuint64(x) >> BI_52);
+}
+const TOP12_2HOCHM54 = top12(2 ** -54);
+const TOP12_512 = top12(512);
+const TOP12_1024 = top12(1024);
+function mathOflow(vorzeichen) {
+  const y = 2 ** 769;
+  return (vorzeichen ? -y : y) * y;
+}
+function mathUflow(vorzeichen) {
+  const y = 2 ** -767;
+  return (vorzeichen ? -y : y) * y;
+}
+let logRest = 0;
+function logInline(ix) {
+  const tmp = MOD64(ix - OFF);
+  const i = Number((tmp >> BI_45) % BI_128);
+  const k = Number(BigInt.asIntN(64, tmp) >> BI_52);
+  const iz = MOD64(ix - (tmp & (BI_XFFF << BI_52)));
+  const z = asdouble(iz);
+  const kd = k;
+  const invc = POW_TAB[3 * i];
+  const logc = POW_TAB[3 * i + 1];
+  const logctail = POW_TAB[3 * i + 2];
+  const zhi = asdouble((iz + (BI_1 << BI_31)) & MASKE_OBEN32);
+  const zlo = z - zhi;
+  const rhi = zhi * invc - 1.0;
+  const rlo = zlo * invc;
+  const r = rhi + rlo;
+  const t1 = kd * POW_LN2HI + logc;
+  const t2 = t1 + r;
+  const lo1 = kd * POW_LN2LO + logctail;
+  const lo2 = t1 - t2 + r;
+  const ar = A0 * r;
+  const ar2 = r * ar;
+  const ar3 = r * ar2;
+  const arhi = A0 * rhi;
+  const arhi2 = rhi * arhi;
+  const hi = t2 + arhi2;
+  const lo3 = rlo * (ar + arhi);
+  const lo4 = t2 - hi + arhi2;
+  const p = ar3 * (A1 + r * A2 + ar2 * (A3 + r * A4 + ar2 * (A5 + r * A6)));
+  const lo = lo1 + lo2 + lo3 + lo4 + p;
+  const y = hi + lo;
+  logRest = hi - y + lo;
+  return y;
+}
+function powSonderfall(tmp, sbits, ki) {
+  if ((ki & BI_X80000000) === BI_0) {
+    const scale = asdouble(MOD64(sbits - (BI_1009 << BI_52)));
+    return 2 ** 1009 * (scale + scale * tmp);
+  }
+  sbits = MOD64(sbits + (BI_1022 << BI_52));
+  const scale = asdouble(sbits);
+  let y = scale + scale * tmp;
+  if (Math.abs(y) < 1.0) {
+    let eins = 1.0;
+    if (y < 0.0) eins = -1.0;
+    let lo = scale - y + scale * tmp;
+    const hi = eins + y;
+    lo = eins - hi + y + lo;
+    y = hi + lo - eins;
+    if (y === 0.0) y = asdouble(sbits & BI_X8000000000000000);
+  }
+  return 2 ** -1022 * y;
+}
+function expInline(x, xtail, vorzeichenBias) {
+  let abstop = top12(x) & 0x7ff;
+  if (((abstop - TOP12_2HOCHM54) >>> 0) >= ((TOP12_512 - TOP12_2HOCHM54) >>> 0)) {
+    if (((abstop - TOP12_2HOCHM54) >>> 0) >= 0x80000000) {
+      const eins = 1.0 + x;
+      return vorzeichenBias ? -eins : eins;
+    }
+    if (abstop >= TOP12_1024) {
+      if (asuint64(x) >> BI_63) return mathUflow(vorzeichenBias);
+      return mathOflow(vorzeichenBias);
+    }
+    abstop = 0;
+  }
+  const z = EXP_INVLN2N * x;
+  let kd = z + EXP_SHIFT;
+  const ki = asuint64(kd);
+  kd -= EXP_SHIFT;
+  let r = x + kd * EXP_NEGLN2HIN + kd * EXP_NEGLN2LON;
+  r += xtail;
+  const idx = 2 * Number(ki % BI_128);
+  const top = MOD64((ki + BigInt(vorzeichenBias)) << BI_45);
+  const tail = asdouble(EXP_TAB[idx]);
+  const sbits = MOD64(EXP_TAB[idx + 1] + top);
+  const r2 = r * r;
+  const tmp = tail + r + r2 * (C2 + r * C3) + r2 * r2 * (C4 + r * C5);
+  if (abstop === 0) return powSonderfall(tmp, sbits, ki);
+  const scale = asdouble(sbits);
+  return scale + scale * tmp;
+}
+function checkint(iy) {
+  const e = Number((iy >> BI_52) & BI_X7FF);
+  if (e < 0x3ff) return 0;
+  if (e > 0x3ff + 52) return 2;
+  if (iy & ((BI_1 << BigInt(0x3ff + 52 - e)) - BI_1)) return 0;
+  if (iy & (BI_1 << BigInt(0x3ff + 52 - e))) return 1;
+  return 2;
+}
+function zeroinfnan(i) {
+  return MOD64(BI_2 * i - BI_1) >= MOD64(BI_2 * BITS_UNENDLICH - BI_1);
+}
+function glibcPow(x, y) {
+  let vorzeichenBias = 0;
+  let ix = asuint64(x);
+  const iy = asuint64(y);
+  let topx = top12(x);
+  const topy = top12(y);
+  if (((topx - 0x001) >>> 0) >= 0x7ff - 0x001 || (((topy & 0x7ff) - 0x3be) >>> 0) >= 0x43e - 0x3be) {
+    if (zeroinfnan(iy)) {
+      if (MOD64(BI_2 * iy) === BI_0) return 1.0;
+      if (ix === BITS_EINS) return 1.0;
+      if (MOD64(BI_2 * ix) > MOD64(BI_2 * BITS_UNENDLICH) || MOD64(BI_2 * iy) > MOD64(BI_2 * BITS_UNENDLICH)) return x + y;
+      if (MOD64(BI_2 * ix) === MOD64(BI_2 * BITS_EINS)) return 1.0;
+      if ((MOD64(BI_2 * ix) < MOD64(BI_2 * BITS_EINS)) === !(iy >> BI_63)) return 0.0;
+      return y * y;
+    }
+    if (zeroinfnan(ix)) {
+      let x2 = x * x;
+      if (ix >> BI_63 && checkint(iy) === 1) {
+        x2 = -x2;
+        vorzeichenBias = 1;
+      }
+      if (MOD64(BI_2 * ix) === BI_0 && iy >> BI_63) return (vorzeichenBias ? -1.0 : 1.0) / 0.0;
+      return iy >> BI_63 ? 1 / x2 : x2;
+    }
+    if (ix >> BI_63) {
+      const yint = checkint(iy);
+      if (yint === 0) return NaN;
+      if (yint === 1) vorzeichenBias = SIGN_BIAS;
+      ix &= BI_X7FFFFFFFFFFFFFFF;
+      topx &= 0x7ff;
+    }
+    if ((((topy & 0x7ff) - 0x3be) >>> 0) >= 0x43e - 0x3be) {
+      if (ix === BITS_EINS) return 1.0;
+      if ((topy & 0x7ff) < 0x3be) return ix > BITS_EINS ? 1.0 + y : 1.0 - y;
+      return (ix > BITS_EINS) === topy < 0x800 ? mathOflow(0) : mathUflow(0);
+    }
+    if (topx === 0) {
+      ix = asuint64(x * 2 ** 52);
+      ix &= BI_X7FFFFFFFFFFFFFFF;
+      ix -= BI_52 << BI_52;
+    }
+  }
+  const hi = logInline(ix);
+  const lo = logRest;
+  const yhi = asdouble(iy & MASKE_OBEN37);
+  const ylo = y - yhi;
+  const lhi = asdouble(asuint64(hi) & MASKE_OBEN37);
+  const llo = hi - lhi + lo;
+  const ehi = yhi * lhi;
+  const elo = ylo * lhi + y * llo;
+  return expInline(ehi, elo, vorzeichenBias);
+}
+function chromiumPow(x, y) {
+  if (Number.isNaN(y)) return NaN;
+  if ((y === Infinity || y === -Infinity) && (x === 1 || x === -1)) return NaN;
+  if (y === 2) return x * x;
+  if (y === 0.5) {
+    if (x === Infinity || x === -Infinity) return Infinity;
+    return Math.sqrt(x + 0);
+  }
+  return glibcPow(x, y);
+}
+      return {sin:(x)=>chromiumSin(Number(x)), cos:(x)=>chromiumCos(Number(x)), pow:(x,y)=>chromiumPow(Number(x),Number(y))};
+    })();
+    const fd=(()=>{
+const puffer = new ArrayBuffer(8);
+const f64 = new Float64Array(puffer);
+const u32 = new Uint32Array(puffer);
+f64[0] = 1;
+const HOCH = u32[1] === 0x3ff00000 ? 1 : 0;
+const NIEDRIG = 1 - HOCH;
+function hi(x) {
+  f64[0] = x;
+  return u32[HOCH] | 0;
+}
+function lo(x) {
+  f64[0] = x;
+  return u32[NIEDRIG] >>> 0;
+}
+function doppel(h, l) {
+  u32[HOCH] = h >>> 0;
+  u32[NIEDRIG] = l >>> 0;
+  return f64[0];
+}
+function mitHoch(x, h) {
+  return doppel(h, lo(x));
+}
+function ohneNiedrig(x) {
+  return doppel(hi(x), 0);
+}
+const ATANHI = [4.6364760900080609352e-1, 7.85398163397448278999e-1, 9.8279372324732905408e-1, 1.57079632679489655800];
+const ATANLO = [2.2698777452961687092e-17, 3.06161699786838301793e-17, 1.39033110312309984516e-17, 6.12323399573676603587e-17];
+const AT = [
+  3.33333333333329318027e-1, -1.99999999998764832476e-1, 1.42857142725034663711e-1, -1.1111110405462355788e-1,
+  9.09088713343650656196e-2, -7.69187620504482999495e-2, 6.66107313738753120669e-2, -5.83357013379057348645e-2,
+  4.97687799461593236017e-2, -3.6531572744216915527e-2, 1.62858201153657823623e-2,
+];
+function atan(x) {
+  const hx = hi(x);
+  const ix = hx & 0x7fffffff;
+  let id;
+  if (ix >= 0x44100000) {
+    if (ix > 0x7ff00000 || (ix === 0x7ff00000 && lo(x) !== 0)) return x + x;
+    return hx > 0 ? ATANHI[3] + ATANLO[3] : -ATANHI[3] - ATANLO[3];
+  }
+  if (ix < 0x3fdc0000) {
+    if (ix < 0x3e400000) return x;
+    id = -1;
+  } else {
+    x = Math.abs(x);
+    if (ix < 0x3ff30000) {
+      if (ix < 0x3fe60000) {
+        id = 0;
+        x = (2.0 * x - 1) / (2 + x);
+      } else {
+        id = 1;
+        x = (x - 1) / (x + 1);
+      }
+    } else if (ix < 0x40038000) {
+      id = 2;
+      x = (x - 1.5) / (1 + 1.5 * x);
+    } else {
+      id = 3;
+      x = -1.0 / x;
+    }
+  }
+  const z = x * x;
+  const w = z * z;
+  const s1 = z * (AT[0] + w * (AT[2] + w * (AT[4] + w * (AT[6] + w * (AT[8] + w * AT[10])))));
+  const s2 = w * (AT[1] + w * (AT[3] + w * (AT[5] + w * (AT[7] + w * AT[9]))));
+  if (id < 0) return x - x * (s1 + s2);
+  const r = ATANHI[id] - (x * (s1 + s2) - ATANLO[id] - x);
+  return hx < 0 ? -r : r;
+}
+const PI_O_4 = 7.8539816339744827900e-1;
+const PI_O_2 = 1.5707963267948965580;
+const PI = 3.1415926535897931160;
+const PI_LO = 1.2246467991473531772e-16;
+function atan2(y, x) {
+  if (Number.isNaN(x) || Number.isNaN(y)) return x + y;
+  const hx = hi(x);
+  const lx = lo(x);
+  const ix = hx & 0x7fffffff;
+  const hy = hi(y);
+  const ly = lo(y);
+  const iy = hy & 0x7fffffff;
+  if (x === 1) return atan(y);
+  const m = ((hy >> 31) & 1) | ((hx >> 30) & 2);
+  if ((iy | ly) === 0) {
+    if (m === 0 || m === 1) return y;
+    return m === 2 ? PI : -PI;
+  }
+  if ((ix | lx) === 0) return hy < 0 ? -PI_O_2 : PI_O_2;
+  if (ix === 0x7ff00000) {
+    if (iy === 0x7ff00000) return [PI_O_4, -PI_O_4, 3.0 * PI_O_4, -3.0 * PI_O_4][m];
+    return [0, -0, PI, -PI][m];
+  }
+  if (iy === 0x7ff00000) return hy < 0 ? -PI_O_2 : PI_O_2;
+  const k = (iy - ix) >> 20;
+  let z;
+  let mm = m;
+  if (k > 60) {
+    z = PI_O_2 + 0.5 * PI_LO;
+    mm &= 1;
+  } else if (hx < 0 && k < -60) z = 0.0;
+  else z = atan(Math.abs(y / x));
+  switch (mm) {
+    case 0:
+      return z;
+    case 1:
+      return -z;
+    case 2:
+      return PI - (z - PI_LO);
+    default:
+      return z - PI_LO - PI;
+  }
+}
+const PIO2_HI = 1.57079632679489655800;
+const PIO2_LO = 6.12323399573676603587e-17;
+const PIO4_HI = 7.85398163397448278999e-1;
+const PS = [1.66666666666666657415e-1, -3.25565818622400915405e-1, 2.01212532134862925881e-1, -4.00555345006794114027e-2, 7.91534994289814532176e-4, 3.47933107596021167570e-5];
+const QS = [-2.40339491173441421878, 2.02094576023350569471, -6.88283971605453293030e-1, 7.70381505559019352791e-2];
+function asinPoly(t) {
+  const p = t * (PS[0] + t * (PS[1] + t * (PS[2] + t * (PS[3] + t * (PS[4] + t * PS[5])))));
+  const q = 1 + t * (QS[0] + t * (QS[1] + t * (QS[2] + t * QS[3])));
+  return p / q;
+}
+function asin(x) {
+  const hx = hi(x);
+  const ix = hx & 0x7fffffff;
+  if (ix >= 0x3ff00000) {
+    if (((ix - 0x3ff00000) | lo(x)) === 0) return x * PIO2_HI + x * PIO2_LO;
+    return NaN;
+  }
+  if (ix < 0x3fe00000) {
+    if (ix < 0x3e400000) return x;
+    const t = x * x;
+    return x + x * asinPoly(t);
+  }
+  let w = 1 - Math.abs(x);
+  let t = w * 0.5;
+  let r = asinPoly(t);
+  const s = Math.sqrt(t);
+  if (ix >= 0x3fef3333) {
+    t = PIO2_HI - (2.0 * (s + s * r) - PIO2_LO);
+  } else {
+    w = ohneNiedrig(s);
+    const c = (t - w * w) / (s + w);
+    const p = 2.0 * s * r - (PIO2_LO - 2.0 * c);
+    const q = PIO4_HI - 2.0 * w;
+    t = PIO4_HI - (p - q);
+  }
+  return hx > 0 ? t : -t;
+}
+function acos(x) {
+  const hx = hi(x);
+  const ix = hx & 0x7fffffff;
+  if (ix >= 0x3ff00000) {
+    if (((ix - 0x3ff00000) | lo(x)) === 0) return hx > 0 ? 0 : PI + 2.0 * PIO2_LO;
+    return NaN;
+  }
+  if (ix < 0x3fe00000) {
+    if (ix <= 0x3c600000) return PIO2_HI + PIO2_LO;
+    const r = asinPoly(x * x);
+    return PIO2_HI - (x - (PIO2_LO - x * r));
+  }
+  if (hx < 0) {
+    const z = (1 + x) * 0.5;
+    const s = Math.sqrt(z);
+    const w = asinPoly(z) * s - PIO2_LO;
+    return PI - 2.0 * (s + w);
+  }
+  const z = (1 - x) * 0.5;
+  const s = Math.sqrt(z);
+  const df = ohneNiedrig(s);
+  const c = (z - df * df) / (s + df);
+  const w = asinPoly(z) * s + c;
+  return 2.0 * (df + w);
+}
+const LN2_HI = 6.93147180369123816490e-1;
+const LN2_LO = 1.90821492927058770002e-10;
+const INVLN2 = 1.44269504088896338700;
+const O_SCHWELLE = 7.09782712893383973877e2;
+const P1 = 1.66666666666666019037e-1;
+const P2 = -2.77777777770155933842e-3;
+const P3 = 6.61375632143793436117e-5;
+const P4 = -1.65339022054652515390e-6;
+const P5 = 4.13813679705723846039e-8;
+const E = 2.718281828459045;
+const ZWEI_HOCH_1023 = 8.98846567431158e307;
+const TWOM1000 = 9.33263618503218878990e-302;
+function exp(x) {
+  let hx = hi(x);
+  const xsb = (hx >>> 31) & 1;
+  hx &= 0x7fffffff;
+  if (hx >= 0x40862e42) {
+    if (hx >= 0x7ff00000) {
+      if (((hx & 0xfffff) | lo(x)) !== 0) return x + x;
+      return xsb === 0 ? x : 0.0;
+    }
+    if (x > O_SCHWELLE) return Infinity;
+    if (x < -7.45133219101941108420e2) return 0;
+  }
+  let h = 0;
+  let l = 0;
+  let k = 0;
+  if (hx > 0x3fd62e42) {
+    if (hx < 0x3ff0a2b2) {
+      if (x === 1.0) return E;
+      h = x - (xsb ? -LN2_HI : LN2_HI);
+      l = xsb ? -LN2_LO : LN2_LO;
+      k = 1 - xsb - xsb;
+    } else {
+      k = (INVLN2 * x + (xsb ? -0.5 : 0.5)) | 0;
+      h = x - k * LN2_HI;
+      l = k * LN2_LO;
+    }
+    x = h - l;
+  } else if (hx < 0x3e300000) {
+    return 1 + x;
+  }
+  const t = x * x;
+  const zweiK = k >= -1021 ? doppel(0x3ff00000 + (k << 20), 0) : doppel(0x3ff00000 + ((k + 1000) << 20), 0);
+  const c = x - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))));
+  if (k === 0) return 1 - ((x * c) / (c - 2.0) - x);
+  const y = 1 - (l - (x * c) / (2.0 - c) - h);
+  if (k >= -1021) {
+    if (k === 1024) return y * 2.0 * ZWEI_HOCH_1023;
+    return y * zweiK;
+  }
+  return y * zweiK * TWOM1000;
+}
+const TWO54 = 1.80143985094819840000e16;
+const LG1 = 6.666666666666735130e-1;
+const LG2 = 3.999999999940941908e-1;
+const LG3 = 2.857142874366239149e-1;
+const LG4 = 2.222219843214978396e-1;
+const LG5 = 1.818357216161805012e-1;
+const LG6 = 1.531383769920937332e-1;
+const LG7 = 1.479819860511658591e-1;
+function log(x) {
+  let hx = hi(x);
+  const lx = lo(x);
+  let k = 0;
+  if (hx < 0x00100000) {
+    if (((hx & 0x7fffffff) | lx) === 0) return -Infinity;
+    if (hx < 0) return NaN;
+    k -= 54;
+    x *= TWO54;
+    hx = hi(x);
+  }
+  if (hx >= 0x7ff00000) return x + x;
+  k += (hx >> 20) - 1023;
+  hx &= 0x000fffff;
+  let i = (hx + 0x95f64) & 0x100000;
+  x = mitHoch(x, hx | (i ^ 0x3ff00000));
+  k += i >> 20;
+  const f = x - 1.0;
+  if ((0x000fffff & (2 + hx)) < 3) {
+    if (f === 0) return k === 0 ? 0 : k * LN2_HI + k * LN2_LO;
+    const R = f * f * (0.5 - 0.33333333333333333 * f);
+    return k === 0 ? f - R : k * LN2_HI - (R - k * LN2_LO - f);
+  }
+  const s = f / (2.0 + f);
+  const dk = k;
+  const z = s * s;
+  i = hx - 0x6147a;
+  const w = z * z;
+  const j = 0x6b851 - hx;
+  const t1 = w * (LG2 + w * (LG4 + w * LG6));
+  const t2 = z * (LG1 + w * (LG3 + w * (LG5 + w * LG7)));
+  i |= j;
+  const R = t2 + t1;
+  if (i > 0) {
+    const hfsq = 0.5 * f * f;
+    if (k === 0) return f - (hfsq - s * (hfsq + R));
+    return dk * LN2_HI - (hfsq - (s * (hfsq + R) + dk * LN2_LO) - f);
+  }
+  if (k === 0) return f - s * (f - R);
+  return dk * LN2_HI - (s * (f - R) - dk * LN2_LO - f);
+}
+function log2(x) {
+  return log(x) / Math.LN2;
+}
+const Q1 = -3.33333333333331316428e-2;
+const Q2 = 1.58730158725481460165e-3;
+const Q3 = -7.93650757867487942473e-5;
+const Q4 = 4.00821782732936239552e-6;
+const Q5 = -2.01099218183624371326e-7;
+function expm1(x) {
+  let y;
+  let h;
+  let l;
+  let c = 0;
+  let k;
+  let hx = hi(x);
+  const xsb = hx & 0x80000000;
+  hx &= 0x7fffffff;
+  if (hx >= 0x4043687a) {
+    if (hx >= 0x40862e42) {
+      if (hx >= 0x7ff00000) {
+        if (((hx & 0xfffff) | lo(x)) !== 0) return x + x;
+        return xsb === 0 ? x : -1.0;
+      }
+      if (x > O_SCHWELLE) return Infinity;
+    }
+    if (xsb !== 0) return -1.0;
+  }
+  if (hx > 0x3fd62e42) {
+    if (hx < 0x3ff0a2b2) {
+      if (xsb === 0) {
+        h = x - LN2_HI;
+        l = LN2_LO;
+        k = 1;
+      } else {
+        h = x + LN2_HI;
+        l = -LN2_LO;
+        k = -1;
+      }
+    } else {
+      k = (INVLN2 * x + (xsb === 0 ? 0.5 : -0.5)) | 0;
+      const t = k;
+      h = x - t * LN2_HI;
+      l = t * LN2_LO;
+    }
+    x = h - l;
+    c = h - x - l;
+  } else if (hx < 0x3c900000) {
+    return x;
+  } else k = 0;
+  const hfx = 0.5 * x;
+  const hxs = x * hfx;
+  const r1 = 1 + hxs * (Q1 + hxs * (Q2 + hxs * (Q3 + hxs * (Q4 + hxs * Q5))));
+  let t = 3.0 - r1 * hfx;
+  let e = hxs * ((r1 - t) / (6.0 - x * t));
+  if (k === 0) return x - (x * e - hxs);
+  const zweiK = doppel(0x3ff00000 + (k << 20), 0);
+  e = x * (e - c) - c;
+  e -= hxs;
+  if (k === -1) return 0.5 * (x - e) - 0.5;
+  if (k === 1) {
+    if (x < -0.25) return -2.0 * (e - (x + 0.5));
+    return 1 + 2.0 * (x - e);
+  }
+  if (k <= -2 || k > 56) {
+    y = 1 - (e - x);
+    if (k === 1024) y = y * 2.0 * ZWEI_HOCH_1023;
+    else y *= zweiK;
+    return y - 1;
+  }
+  if (k < 20) {
+    t = doppel(0x3ff00000 - (0x200000 >> k), 0);
+    y = t - (e - x);
+    y *= zweiK;
+  } else {
+    t = doppel((0x3ff - k) << 20, 0);
+    y = x - (e + t);
+    y += 1;
+    y *= zweiK;
+  }
+  return y;
+}
+function tanh(x) {
+  const jx = hi(x);
+  const ix = jx & 0x7fffffff;
+  if (ix >= 0x7ff00000) return jx >= 0 ? 1 / x + 1 : 1 / x - 1;
+  let z;
+  if (ix < 0x40360000) {
+    if (ix < 0x3e300000) return x;
+    if (ix >= 0x3ff00000) {
+      const t = expm1(2 * Math.abs(x));
+      z = 1 - 2 / (t + 2);
+    } else {
+      const t = expm1(-2 * Math.abs(x));
+      z = -t / (t + 2);
+    }
+  } else z = 1;
+  return jx >= 0 ? z : -z;
+}
+const T = [
+  3.33333333333334091986e-1, 1.33333333333201242699e-1, 5.39682539762260521972e-2, 2.18694882948595424599e-2,
+  8.86323982359930005737e-3, 3.59207910759131235356e-3, 1.45620945432529025516e-3, 5.88041240820264096874e-4,
+  2.46463134818469906812e-4, 7.81794442939557092300e-5, 7.14072491382608190305e-5, -1.85586374855275456654e-5,
+  2.59073051863633712884e-5,
+];
+const PIO4 = 7.85398163397448278999e-1;
+const PIO4LO = 3.06161699786838301793e-17;
+function kernelTan(x, y, iy) {
+  let z;
+  let w;
+  const hx = hi(x);
+  const ix = hx & 0x7fffffff;
+  if (ix < 0x3e300000) {
+    if ((x | 0) === 0) {
+      if ((ix | lo(x) | (iy + 1)) === 0) return 1 / Math.abs(x);
+      if (iy === 1) return x;
+      w = x + y;
+      const z2 = ohneNiedrig(w);
+      const v2 = y - (z2 - x);
+      const a2 = -1 / w;
+      const t2 = ohneNiedrig(a2);
+      const s2 = 1 + t2 * z2;
+      return t2 + a2 * (s2 + t2 * v2);
+    }
+  }
+  if (ix >= 0x3fe59428) {
+    if (hx < 0) {
+      x = -x;
+      y = -y;
+    }
+    z = PIO4 - x;
+    w = PIO4LO - y;
+    x = z + w;
+    y = 0.0;
+  }
+  z = x * x;
+  w = z * z;
+  let r = T[1] + w * (T[3] + w * (T[5] + w * (T[7] + w * (T[9] + w * T[11]))));
+  let v = z * (T[2] + w * (T[4] + w * (T[6] + w * (T[8] + w * (T[10] + w * T[12])))));
+  let s = z * x;
+  r = y + z * (s * (r + v) + y);
+  r += T[0] * s;
+  w = x + r;
+  if (ix >= 0x3fe59428) {
+    v = iy;
+    return (1 - ((hx >> 30) & 2)) * (v - 2.0 * (x - ((w * w) / (w + v) - r)));
+  }
+  if (iy === 1) return w;
+  z = ohneNiedrig(w);
+  v = r - (z - x);
+  const a = -1.0 / w;
+  const t = ohneNiedrig(a);
+  s = 1.0 + t * z;
+  return t + a * (s + t * v);
+}
+function tan(x) {
+  const ix = hi(x) & 0x7fffffff;
+  if (ix <= 0x3fe921fb) return kernelTan(x, 0, 1);
+  if (ix >= 0x7ff00000) return x - x;
+  const n = Math.round(x * 6.36619772367581382433e-1);
+  let r = x - n * 1.57079632673412561417;
+  let w = n * 6.07710050650619224932e-11;
+  let y0 = r - w;
+  const j = ix >> 20;
+  if (j - ((hi(y0) >> 20) & 0x7ff) > 16) {
+    let t = r;
+    w = n * 6.07710050630396597660e-11;
+    r = t - w;
+    w = n * 2.02226624879595063154e-21 - (t - r - w);
+    y0 = r - w;
+    if (j - ((hi(y0) >> 20) & 0x7ff) > 49) {
+      t = r;
+      w = n * 2.02226624871116645580e-21;
+      r = t - w;
+      w = n * 8.47842766036889956997e-32 - (t - r - w);
+      y0 = r - w;
+    }
+  }
+  const y1 = r - y0 - w;
+  return kernelTan(y0, y1, 1 - ((n & 1) << 1));
+}
+function hypot(...werte) {
+  const n = werte.length;
+  let max = 0;
+  let unendlich = false;
+  let nan = false;
+  const betraege = new Array(n);
+  for (let i = 0; i < n; i += 1) {
+    const a = Math.abs(Number(werte[i]));
+    betraege[i] = a;
+    if (a === Infinity) unendlich = true;
+    else if (a !== a) nan = true;
+    else if (a > max) max = a;
+  }
+  if (unendlich) return Infinity;
+  if (nan) return NaN;
+  if (max === 0) return 0;
+  let summe = 0;
+  let ausgleich = 0;
+  for (let i = 0; i < n; i += 1) {
+    const q = betraege[i] / max;
+    const s = q * q - ausgleich;
+    const vor = summe + s;
+    ausgleich = vor - summe - s;
+    summe = vor;
+  }
+  return Math.sqrt(summe) * max;
+}
+      return {atan, atan2, asin, acos, exp, log, log2, expm1, tanh, tan, hypot};
+    })();
+    const M={};
+    for(const k of Object.getOwnPropertyNames(G))M[k]=G[k];
+    Object.assign(M,fd,chr);
+    M.random=()=>G.random();
+    return M;
+  }
   // Bauplan je Kaempfer. Die RASSE bestimmt Kopf, Aufsaetze und Hautton, der ARCHETYP
   // Ruestung und Waffe — genau die Aufteilung, die spaeter aus der Datenbank kommen soll.
 
@@ -32609,6 +33865,7 @@
     if(!z||!(buehneT<z.bis)||done)return;
     // <hash-aus> Schach-Iso (46-13): die grosse Karte laege auf dem Brett, der Stand steht dort in den Tafeln.
     if(BB().schach&&schachIsoAktiv())return;
+    if(BB().tennis&&typeof tiRgLaeuft==="function"&&tiRgLaeuft())return;   // Tennis-Regie (46-12) zeigt den Zwischenstand oben
     // </hash-aus>
     const ein=Math.min(1,(buehneT-z.seit)/0.25), aus=Math.min(1,(z.bis-buehneT)/0.35), al=Math.max(0,Math.min(ein,aus));
     // Unter der Bauchbinden-Zone (Banner oben in der Bildmitte), ueber der Buehnenmitte (Sichtpruefung 29.11.).
@@ -36845,6 +38102,7 @@
       fuss:"Sechs gegen sechs, alle gleichzeitig. „St\" zeigt Startstation und Wechsel. „Säcke\" zählt anteilig nach getragenen Metern. „Abl/Durch/Direkt\" sind die Anteile seiner Entscheidungen an der Ablage (Durch schließt erzwungenes Durchpowern ein). „kg\" ist sein Beitrag zum Silo-kg des Teams — die Wertung ist Silo-kg, die tatsächlich transportierten Kilogramm (Chris' Entscheidung, Task #74). „Note\" ist der Spielerwert/10 und steht erst nach der Schlusshupe fest."};
   }
 
+  const hebenWarum=new WeakMap();
   function baueHebenDuelle(art,mine,gegner){
     const n=Math.min(mine.length,gegner.length);
     const paar=[];
@@ -37188,7 +38446,7 @@
           const sprungF=1+(u.ANSAGE-50)*HEBEN_ANSAGE_SPRUNG;
           let basisSprung=NV===2?((1+plan.sprung1*sprungF)*(1+plan.sprung2*sprungF)-1)
             :(v===0?plan.sprung1:plan.sprung2)*sprungF;
-          if(NV===2&&spielzeitRegel().hebenSprungK!=null)basisSprung=(1+basisSprung)**spielzeitRegel().hebenSprungK-1;
+          if(NV===2&&spielzeitRegel().hebenSprungK!=null)basisSprung=Math.pow(1+basisSprung,spielzeitRegel().hebenSprungK)-1;
           // Nachskalierung aus (B): sie haelt das geplante Zielgewicht trotz verschobener
           // Eroeffnung fest (s. sprungFaktor oben). Faktor 1 = unveraendert. Der Boden
           // Math.max(kg+1,...) bleibt die reale IWF-Mindeststeigerung von 1 kg.
@@ -37213,6 +38471,7 @@
           punkte:gueltig?kg:0,
           ereignis:(uebung==="reissen"?"Reißen":"Stoßen")+", "+(v+1)+". Versuch, "+kg+" kg — "
                    +(gueltig?"gültig":"ungültig")+(kuehn?" (kühner Versuch)":"")});
+        hebenWarum.set(u.runden[u.runden.length-1],{p,ueber,trifft:!!trifft});   // nur Anzeige: wahrer Grund aus der Rechnung
         if(trifft){
           const rec=u.runden[u.runden.length-1], raus=e.vm.faktor<=0;
           rec.vm={...vmVorfall(u.n,null,"sturz",nr,nr/gesamtVersuche,e.vm,null), side:u.side};
@@ -40640,7 +41899,7 @@
       // u.summe/runden[]-Werte, kein rr(), keine Wirkung auf die Wertung.
       if(wettBuendel.length){ wettessenMinuteBewerten(wettBuendel); wettessenDsTick(wettBuendel[0].u.aktuell); }
       else if(BB().wettessen&&TEILNEHMER[0]&&TEILNEHMER[0].runden[TEILNEHMER[0].aktuell]?.ger)wettessenDsTick(TEILNEHMER[0].aktuell);
-      buehneAkt=BB().gauntlet&&ttBauteAktiv?ttTakt(buehneZeiger):BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():BB().schach?schachWellenTakt()*schDsTakt():1);
+      buehneAkt=BB().gauntlet&&ttBauteAktiv?ttTakt(buehneZeiger):BB().tennis&&typeof tennisIsoAktiv==="function"&&tennisIsoAktiv()?tennisIsoTakt():BB().fechten&&fechtPlankeTaktAktiv()?fechtPlankeTakt():BB().rundenDauer*(BB().showcase?showcaseTickFaktor():BB().schach?schachWellenTakt()*schDsTakt():BB().heben?hebenTaktFaktor():1);
     }
     buehnenBewegung(dt);
     // WEG C PARALLEL (Stufe 3, Flag 10): die Warteschlange ist leer (keine Hantel-Enthuellung),
@@ -43240,6 +44499,41 @@
   // 0,075s/12% Puffer bei rundenDauer=0,625s ohne ZEIT_DEHNUNG). Der kuerzere Fehlschlagpfad
   // (ohne "hoch": 0,10+0,19+0,22 = 0,51*rundenDauer = 0,7905s) bleibt erst recht darunter.
   const HEBEN_ANTRITT_T=0.10, HEBEN_ZUG_T=0.19, HEBEN_HOCH_T=0.44, HEBEN_ABLAGE_T=0.22;
+  // TAKT JE VERSUCH (29.12.): nur Anzeige (Iso-Lager). Werte in Buehnen-Sekunden (ZEIT_DEHNUNG 4: 0,42 s = 1,7 s am Schirm).
+  // Wichtig = erster Versuch eines Duells, letzter Stossversuch eines Hebers, kuehner Versuch, ein Stossversuch, der die
+  // Fuehrung drehen kann, drohende Nullwertung oder Verletzungsmoment. Bis auf den Verletzungsmoment (haelt ohnehin an) stehen
+  // alle Merkmale VOR dem Versuch fest (kein Spoiler).
+  const HEBEN_TAKT=Object.freeze({
+    wichtig:Object.freeze({antritt:0.33, zug:0.34, hoch:0.19, ablage:0.26}),
+    kurz:Object.freeze({antritt:0.14, zug:0.18, hoch:0.09, ablage:0.15})});
+  const hebenTakte=new WeakMap();
+  // Der Stand VOR dem Versuch `i` des Hebers u (nur gezeigte Versuche beider) und was ein gueltiger Versuch daraus machte.
+  function hebenEinsatz(u,r){
+    const g=hebenGegner(u), best=(x,ue,bis)=>{ let m=0; for(let k=0;k<=bis&&k<x.runden.length;k++){ const q=x.runden[k]; if(q&&q.uebung===ue&&q.gueltig&&q.kg>m)m=q.kg; } return m; };
+    const i=u.aktuell, eR=best(u,"reissen",i-1), eS=best(u,"stossen",i-1), gR=g?best(g,"reissen",g.aktuell):0, gS=g?best(g,"stossen",g.aktuell):0;
+    const mitR=r.uebung==="reissen"?Math.max(eR,r.kg):eR, mitS=r.uebung==="stossen"?Math.max(eS,r.kg):eS;
+    const alt=eR+eS, neu=mitR+mitS, gegner=gR+gS;
+    const letzter=r.versuch>=hebenVersucheAnzahl();
+    const uebungOhne=(r.uebung==="reissen"?eR:eS)<=0;
+    return {g,alt,neu,gegner,eR,eS,gR,gS,letzter,nullDroht:letzter&&uebungOhne,
+      dreht:r.uebung==="stossen"&&gegner>0&&alt<=gegner&&neu>gegner,
+      erster:!!g&&r.versuch===1&&r.uebung==="reissen"&&g.aktuell<0};
+  }
+  function hebenTaktMerken(u,r){
+    const e=hebenEinsatz(u,r);
+    const wichtig=e.erster||(e.letzter&&r.uebung==="stossen")||r.kuehn||e.dreht||e.nullDroht||!!r.vm;
+    hebenTakte.set(r,{e,wichtig,t:wichtig?HEBEN_TAKT.wichtig:HEBEN_TAKT.kurz});
+  }
+  const hebenTaktVon=(u)=>(u&&u.aktuell>=0&&hebenIsoAktiv())?hebenTakte.get(u.runden[u.aktuell])||null:null;
+  function hebenZeiten(u,dauer){
+    const k=hebenTaktVon(u);
+    return k?k.t:{antritt:HEBEN_ANTRITT_T*dauer, zug:HEBEN_ZUG_T*dauer, hoch:HEBEN_HOCH_T*dauer, ablage:HEBEN_ABLAGE_T*dauer};
+  }
+  // Faktor auf art.rundenDauer: wie lange der gerade enthuellte Versuch die Buehne haelt.
+  function hebenTaktFaktor(){
+    const u=letzterHebenZug&&letzterHebenZug.u, k=hebenTaktVon(u);
+    return k?(k.t.antritt+k.t.zug+k.t.hoch+k.t.ablage+0.03)/(BB().rundenDauer||1):1;
+  }
   function stepHeben(dt,art){
     const dauer=art.rundenDauer||1;
     for(const u of TEILNEHMER){
@@ -43248,10 +44542,11 @@
       if(frischEnthuellt){ u.vizPhase="antritt"; u.vizPhaseT=0; }
       if(u.vizPhase==="boden")continue; // wartet seitlich, keine Uhr laeuft
       u.vizPhaseT+=dt;
+      const Z=hebenZeiten(u,dauer);
       if(u.vizPhase==="antritt"){
-        if(u.vizPhaseT>=HEBEN_ANTRITT_T*dauer){ u.vizPhase="zug"; u.vizPhaseT=0; }
+        if(u.vizPhaseT>=Z.antritt){ u.vizPhase="zug"; u.vizPhaseT=0; }
       } else if(u.vizPhase==="zug"){
-        if(u.vizPhaseT>=HEBEN_ZUG_T*dauer){
+        if(u.vizPhaseT>=Z.zug){
           const r=u.aktuell>=0?u.runden[u.aktuell]:null;
           u.vizPhase=(r&&r.gueltig)?"hoch":"ablage"; // ungueltig: kein Ueberkopf-Halt
           u.vizPhaseT=0;
@@ -43265,9 +44560,10 @@
           hebenTickerAmUrteil(u,r);
         }
       } else if(u.vizPhase==="hoch"){
-        if(u.vizPhaseT>=HEBEN_HOCH_T*dauer){ u.vizPhase="ablage"; u.vizPhaseT=0; }
+        if(u.vizPhaseT>=Z.hoch){ u.vizPhase="ablage"; u.vizPhaseT=0; }
       } else if(u.vizPhase==="ablage"){
-        if(u.vizPhaseT>=HEBEN_ABLAGE_T*dauer){ u.vizPhase="boden"; u.vizPhaseT=0; }
+        const fehl=u.aktuell>=0&&!u.runden[u.aktuell].gueltig&&hebenTaktVon(u);
+        if(u.vizPhaseT>=Z.ablage+(fehl?Z.hoch:0)){ u.vizPhase="boden"; u.vizPhaseT=0; }
       }
     }
   }
@@ -43490,7 +44786,7 @@
     // Enthuellung, NUR fuer die 0,4s-Verzoegerung der abweichenden Kampfrichterlampe bei
     // einem knappen Urteil (s. bodenHeben()) -- dieselbe Kategorie wie `bruchT` bei
     // letzterGauntletBruch, rein zeichnerisch, kein rr(), kein Einfluss auf stepHeben().
-    letzterHebenZug={u,r,_tonPhase:"boden",_revealT:buehneT}; sfx("gewichtheben","ansage");
+    letzterHebenZug={u,r,_tonPhase:"boden",_revealT:buehneT}; hebenTaktMerken(u,r); sfx("gewichtheben","ansage");
   }
 
   // ===================================================================================
@@ -44401,7 +45697,7 @@
       const za=fechtZ(a), zb=fechtZ(b), g={a,b};
       // 1) Vorausschau: der naechste Fechter dieses Gefechts beginnt seinen Ausfall FECHT_ANTIZIP_T vor der Enthuellung.
       const nx=fechtNaechste(a,b);
-      if(nx&&nx.rest<=FECHT_ANTIZIP_T&&fechtZ(nx.n).gezeigt<nx.n.aktuell+1&&nx.n.aktuell+1<nx.n.runden.length)
+      if(nx&&nx.rest<=(typeof fiRgAntizip==="function"?fiRgAntizip():FECHT_ANTIZIP_T)&&fechtZ(nx.n).gezeigt<nx.n.aktuell+1&&nx.n.aktuell+1<nx.n.runden.length)
         fechtAktionStarten(art,nx.n,g,nx.rest);
       // 2) Enthuellungen nachfassen: Mensur-Treffer (Grenze ueberschritten) zuenden die Lampe bei der Enthuellung;
       //    ein Treffer ohne gezeigten Ausfall (z. B. Seite im Spiel neu geladen) ebenso.
@@ -45407,8 +46703,7 @@
         // Alle drei Ereignisse feuern hier, im Enthuellungs-Frame -- derselbe Zeitpunkt, zu
         // dem stepFechten() seine sfx()-Aufrufe abfeuert, obwohl die zugehoerige Ausfall-
         // Animation dort ebenfalls erst danach ablaeuft (s. Vertrags-Kommentar oben).
-        sfx("tennis","aufschlag");
-        if(warGewinner)sfx("tennis","ass"); else sfx("tennis","netz");
+        if(!(typeof tiRgStumm==="function"&&tiRgStumm(u))){ sfx("tennis","aufschlag"); if(warGewinner)sfx("tennis","ass"); else sfx("tennis","netz"); }   // Regie: uebersprungene Ballwechsel klingen nicht
         // ZIEL AUS DEM AUSGANG RUeCKWAeRTS KONSTRUIERT (Fable-Konzept 5.8, woertlich: "ein
         // Winner geht in die Ecke, ein Fehler ins Aus"). `vorsprung` ist EXAKT derselbe
         // Vergleich wie bauBuehne()s art.duell-Block (":17589" ff., TENNIS_AUFSCHLAG_H nur
@@ -54411,7 +55706,7 @@
     WACKEL:0.3,PLATSCH:1.15,HALT:2.6,                      // Sturz: wackeln, fallen, Aufschlag, Kamera haelt, ab HALT zurueck
     EIN:2.2,SCHLAG:0.65,ENDE:3.0,SPIEL_MAX:290});   // SPIEL_MAX: bis dahin (Sim-s) werden Wortgefechte in voller Laenge ausgespielt
   let fiQa=null;                                          // "flach" = alte Bahn (nur Sichtpruefung)
-  const fiSt={bake:null,bakeSchluessel:"",bilder:Object.create(null),gestartet:false,fertig:0,gesamt:0,kam:null,letzteT:null,marken:new WeakMap(),funken:[],hand:new WeakMap(),stoesse:new Map(),mess:[],gemessen:new WeakSet(),kontakt:[null,null]};
+  const fiSt={bake:null,bakeSchluessel:"",bilder:Object.create(null),gestartet:false,fertig:0,gesamt:0,kam:null,letzteT:null,marken:new WeakMap(),funken:[],hand:new WeakMap(),fuss:new WeakMap(),stoesse:new Map(),mess:[],gemessen:new WeakSet(),kontakt:[null,null]};
   const FI_BILDER=Object.freeze({
     lava:"../sprites/welten/hoellenschlund-iso/boden.png", klippe:"../sprites/welten/hoellenschlund-iso/w_klippe.png", stein:"../sprites/arena/tdm/stein_oben.png",
     pflaster:"../sprites/arena/boden_pflaster.png", holz:"../sprites/arena/bruecke_wackel_heil.png",
@@ -54453,6 +55748,9 @@
     return fiSt.liste;
   }
   const fiPaare=()=>fiListe().paare.length;
+  // Unter der Dauer-Regel laeuft jedes Gefecht in zwei Runden (Bloecken); ohne sie gibt es nur eine.
+  const fiRundenZahl=()=>bnBloecke(BB());
+  const fiRunde=(r)=>bnBlockVon(BB(),r)+1;
   // Ohne Planke-Regel (laufender Spielstand vor dem Saisonwechsel) gibt es nur Treffer: die Front zeigt, wer vorn liegt (nie bis ans Ende, kein Sturz).
   function fiTrefferStand(e,r){
     const ok=BUEHNE_ART.fechten.erfolgWort, zahl=(u)=>{ let n=0; for(let i=0;i<=r;i++){ const x=u.runden[i]; if(x){ if(x.ereignis===ok)n++; if(x.mensurTreffer)n++; } } return n; };
@@ -54486,6 +55784,7 @@
     return voll;
   }
   const fiVoll=(pa)=>fiWortKandidat(pa)&&fiWortWahl().has(pa.p);
+  const fiVollBild=(pa)=>fiVoll(pa)&&(!fiRgSchnitt()||fiRgPlan().wort.has(pa.p));
   const fiFrontVor=(pa)=>pa&&pa.vorSt?pa.vorSt.front:0;
   const fiStandVor=(pa)=>pa&&pa.vorSt?{dgE:pa.vorSt.dgE,dgG:pa.vorSt.dgG}:{dgE:0,dgG:0};
   const fiStandNach=(pa)=>pa&&pa.st?{dgE:pa.st.dgE,dgG:pa.st.dgG}:{dgE:0,dgG:0};
@@ -54689,7 +55988,8 @@
       for(let i=0;i<B&&kante==null;i++){ const x=dir>0?B-1-i:i; let n=0; for(let y=y0;y<=y1;y++)if(deckt(x,y))n++; if(n>=10)kante=x; }
       if(kante==null)return null;
       let sy=0, n=0; for(let k=0;k<=9;k++){ const x=kante-dir*k; for(let y=y0;y<=y1;y++)if(x>=0&&x<B&&deckt(x,y)){ sy+=y; n++; } }
-      return {dx:(kante-dir*7-X)/K, dy:(sy/n-Y)/K, hoch:hoch/K};
+      let unten=-1; for(let y=H-1;y>oben&&unten<0;y--){ let m=0; for(let x=0;x<B;x++)if(deckt(x,y)&&++m>3){ unten=y; break; } }
+      return {dx:(kante-dir*7-X)/K, dy:(sy/n-Y)/K, hoch:hoch/K, fuss:unten<0?0:(Y-unten)/K};
     }catch(e){ return null; }
   }
   // Ein Fechter auf der Buehne: Fusspunkt (x,y,z) in Metern, Blick (0 hinten, 1 links, 2 vorn, 3 rechts), Sicht-Objekt mit Pose. `dreh` und `alpha` nur beim Sturz.
@@ -54703,7 +56003,9 @@
     if(d.fang&&!d.nurHand){
       const m=fiHandMessen(u,d.blick===1?-1:1);
       if(m){
-        let {dx,dy}=m;
+        // Manche Bilder haben unten leeren Rand (Taube, Krake): sie schwebten ueber ihrem Ring. Fusspunkt je Figur gemessen und nach unten gesetzt.
+        const tief=Math.max(0,Math.min(34,m.fuss-4)), altF=fiSt.fuss.get(d.wer); fiSt.fuss.set(d.wer,altF==null?tief:altF+(tief-altF)*0.1);
+        let {dx,dy}=m; dy+=fiSt.fuss.get(d.wer);
         if(d.dreh){ const c=Math.cos(d.dreh), sn=Math.sin(d.dreh), ry=dy+19, x=dx*c-ry*sn; dy=dx*sn+ry*c-19; dx=x; }
         // Klingengroesse nach der Figur (geglaettet, damit sie im Lauf nicht pumpt)
         const soll=fiK(m.hoch/46,0.7,1.35), alt=fiSt.hand.get(d.wer);
@@ -54714,7 +56016,7 @@
     if(d.nurHand){ ctx.beginPath(); ctx.arc(d.nurHand[0],d.nurHand[1],d.nurHand[2],0,6.2832); ctx.clip(); }
     if(d.schnitt!=null){ ctx.beginPath(); ctx.rect(0,0,W,d.schnitt); ctx.clip(); }      // versinkt: nur, was ueber der Lava ist
     ctx.globalAlpha=d.alpha==null?1:d.alpha;
-    ctx.translate(b[0],b[1]);
+    ctx.translate(b[0],b[1]+(fiSt.fuss.get(d.wer||d.u)||0)*s);
     if(d.dreh){ ctx.translate(0,-19*s); ctx.rotate(d.dreh); ctx.translate(0,19*s); }
     ctx.scale(s,s);
     fechtDegenNeigung=d.neigung||0; fechtDegenAus=!!d.ohneDegen||!!d.fang;
@@ -54846,30 +56148,29 @@
   // Ein Kasten in der Mitte (die Seiten gehoeren in der App den Spielerkarten): Gefecht/Gang, Durchgaenge (bzw. Treffer), Front und Gunst der Menge.
   function fiHud(L,farben,kurz){
     const n=BUEHNE_ART.fechten.rundenN, pa=L.paar, bouts=fiListe().gefechte.length, planke=fechtenPlankeAktiv();
-    const mw=380, mx=W/2-mw/2, HH=planke?76:62;
-    ctx.save(); ctx.translate(0,fiImHud()?6:96);              // App: oberer Rand, direkt unter dem Spielstand; Motorseite: unter Vereinsschildern und Spielstand
-    ctx.fillStyle="rgba(14,9,8,.86)"; ctx.fillRect(mx,4,mw,HH); ctx.strokeStyle="rgba(217,169,74,.75)"; ctx.lineWidth=1.2; ctx.strokeRect(mx,4,mw,HH);
+    const mw=470, mx=W/2-mw/2, HH=planke?128:100, z=fiRgZeile;
+    // Zusammenfassung steht an der Stelle der Tafel: darunter bleiben die Figuren frei
+    if(fiRgSchnitt()&&fiRg.karte){ fiRgKarteZeichnen(fiRg.karte,farben,fiImHud()?8:100); return; }
+    ctx.save(); ctx.translate(0,fiImHud()?4:96);              // App: oberer Rand, direkt unter dem Spielstand; Motorseite: unter Vereinsschildern und Spielstand
+    ctx.fillStyle="rgba(14,9,8,.9)"; ctx.fillRect(mx,4,mw,HH); ctx.strokeStyle="rgba(217,169,74,.75)"; ctx.lineWidth=1.2; ctx.strokeRect(mx,4,mw,HH);
     ctx.textBaseline="middle";
-    ctx.textAlign="left"; ctx.font=fiZahl(11,"700"); ctx.fillStyle="#f2e9d8"; ctx.fillText("Gefecht "+(pa.bout+1)+"/"+bouts+" · Gang "+(pa.r+1)+"/"+n,mx+8,13);
-    ctx.textAlign="center"; ctx.font=fiZahl(11,"800"); ctx.fillStyle="#d9a94a"; ctx.fillText(planke?"DURCHGÄNGE":"TREFFER",W/2,13);
-    const tafel=fiTafelStand(L,fiImHud()).stand;
-    fiText(String(tafel[0]),W/2-34,32,farben[0],24,"800"); fiText(":",W/2,31,"#f2e9d8",19); fiText(String(tafel[1]),W/2+34,32,farben[1],24,"800");
-    fiText(pa.a.n,mx+8,30,farben[0],13,"700","left"); fiText(pa.b.n,mx+mw-8,30,farben[1],13,"700","right");
+    const top=fiRgSchnitt()&&pa.bout===fiRgPlan().top;
+    ctx.textAlign="left"; ctx.font=fiZahl(11,"700"); ctx.fillStyle="#f2e9d8"; ctx.fillText((top?"TOPGEFECHT · ":"")+(fiRundenZahl()>1?"Runde "+fiRunde(pa.r)+" · ":"")+"Gefecht "+(pa.bout+1)+"/"+bouts+" · Gang "+(pa.r+1)+"/"+n,mx+8,14);
+    const tafel=fiTafelStand(L,fiImHud()).stand, th=fechtTrefferGezeigt(pa.a), tg=fechtTrefferGezeigt(pa.b);
+    ctx.textAlign="center"; ctx.font=fiZahl(11,"800"); ctx.fillStyle="#d9a94a"; ctx.fillText("TREFFER",W/2,14);
+    fiText(String(th),W/2-34,34,farben[0],27,"800"); fiText(":",W/2,33,"#f2e9d8",20); fiText(String(tg),W/2+34,34,farben[1],27,"800");
+    fiText(pa.a.n,W/2-62,34,farben[0],15,"800","right"); fiText(pa.b.n,W/2+62,34,farben[1],15,"800","left");
+    if(planke){ ctx.textAlign="right"; ctx.font=fiZahl(11,"800"); ctx.fillStyle="#f2e9d8"; ctx.fillText("Durchgänge "+tafel[0]+" : "+tafel[1],mx+mw-8,14); }
     const enden=planke?3:2, zw=(mw-16)/(2*enden+1);
     for(let k=-enden;k<=enden;k++){
       const x=mx+8+(k+enden)*zw, ende=Math.abs(k)===3, heimGebiet=k<L.front-0.5, da=Math.abs(k-L.front)<0.5;
       ctx.fillStyle=ende?"rgba(190,40,24,.55)":heimGebiet?fiFarbe(farben[0],0.6):da?"rgba(255,246,208,.95)":fiFarbe(farben[1],0.6);
-      ctx.fillRect(x+1,47,zw-2,14);
-      ctx.textAlign="center"; ctx.font=fiZahl(9.5,"800"); ctx.fillStyle=da?"#1d140c":"#fff6e6"; ctx.fillText(ende?"SCHLUND":["I","II","III","IV","V"][k+2],x+zw/2,54.5,zw-6);
+      ctx.fillRect(x+1,50,zw-2,13);
+      ctx.textAlign="center"; ctx.font=fiZahl(9.5,"800"); ctx.fillStyle=da?"#1d140c":"#fff6e6"; ctx.fillText(ende?"ABSTURZ":["I","II","III","IV","V"][k+2],x+zw/2,57,zw-6);
     }
-    if(planke){                                              // Gunst der Menge: Heim fuellt nach links, Gast nach rechts
-      const zeigt=L.phase==="wort"?(!fiVoll(pa)||L.wortT>=fiWortTeile(pa).spott):L.phase!=="ein";
-      const gunst=zeigt?(pa.st?pa.st.wort.gunst:0):(pa.vorSt?pa.vorSt.wort.gunst:0);
-      ctx.textAlign="right"; ctx.font=fiZahl(11,"700"); ctx.fillStyle="#f2e9d8"; ctx.fillText(gunst===0?"Gunst: niemand vorn":"Gunst: "+(gunst>0?kurz[0]:kurz[1])+" +"+Math.abs(gunst),mx+mw-8,13);
-      const pw=(mw-16)/10;
-      for(let k=-5;k<=5;k++){ if(k===0)continue; const i=k<0?k+5:k+4, an=gunst>0?(k<0&&-k<=gunst):(k>0&&k<=-gunst);
-        ctx.fillStyle=an?(gunst>0?farben[0]:farben[1]):"rgba(255,255,255,.12)"; ctx.fillRect(mx+8+i*pw+1,66,pw-2,8); }
-    }
+    // Was gerade passiert: Ansage, dann Treffer/Parade mit Grund
+    if(planke&&z){ fiText(z.kopf,W/2,82,z.farbe,21,"800"); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.font=fiZahl(14,"700"); ctx.fillStyle="#f2e9d8"; ctx.fillText(z.unten,W/2,106,mw-20); }
+    else if(!planke&&z){ fiText(z.kopf,W/2,78,z.farbe,18,"800"); ctx.textAlign="center"; ctx.font=fiZahl(12,"700"); ctx.fillStyle="#f2e9d8"; ctx.fillText(z.unten,W/2,94,mw-20); }
     ctx.restore();
   }
   // Laeuft die Buehne in der App unter dem HUD der Seite? Dann gibt es oben keine Motor-Schilder, die Tafel darf an den Rand.
@@ -54912,7 +56213,7 @@
     // Ausfall: der Angreifer geht so weit, dass die Spitze wirklich trifft (bzw. die Klingen sich kreuzen oder sichtbar zu kurz bleiben)
     const stoss=fiStoesse(za,zb), mitKlinge=!L.sturz&&L.phase!=="ein";
     if(mitKlinge&&(stoss[0]||stoss[1])){
-      const kr0=fiSt.kam?fiKr(fiSt.kam.zoom,0,0,0,0,0):fiKr(1.95,0,0,0,0,0), wer=[{u:a,side:0},{u:b,side:1}];
+      const kr0=fiSt.kam?fiKr(fiSt.kam.zoom,0,0,0,0,0):fiKr(2.35,0,0,0,0,0), wer=[{u:a,side:0},{u:b,side:1}];
       const d=[0,1].map(i=>stoss[i]?fiAbstand(kr0.fig,kr0.T,wer[i],wer[1-i],stoss[i]):0), luecke=xb-xa;
       if(stoss[0]&&stoss[1]){ const zu=(luecke-(d[0]+d[1])/2)/2, e=Math.max(stoss[0].e,stoss[1].e); xa+=zu*e; xb-=zu*e; }
       else if(stoss[0])xa+=(luecke-d[0])*stoss[0].e;
@@ -54954,15 +56255,15 @@
     // Einsprung zu Beginn eines Gefechts
     if(L.phase==="ein"){
       for(const h of haupt){
-        const bk=fiBank(h.side,pa.bout), zx=15+L.front*F.SCHRITT+(h.side?1:-1)*1.25, k=fiSanft(fiK(L.einT*1.35-0.1,0,1));
+        const bk=fiBank(h.side,pa.bout), zx=15+L.front*F.SCHRITT+(h.side?1:-1)*1.25, k=L.p===0?1:fiSanft(fiK(L.einT*1.35-0.1,0,1));   // ganz am Anfang stehen beide schon da (keine leere Planke)
         h.x=fiLerp(bk.x,zx,k); h.y=fiLerp(bk.y,F.YM,k); h.z=Math.sin(Math.PI*k)*1.5; h.blick=k<1?2:h.blick; h.sicht=fiRuhe(h.u,k>0&&k<1); h.geht=k>0&&k<1; h.schatten=false; h.ring=k>=1?h.ring:null;
       }
     }
     // Kamera: Totale zum Einsprung, sonst nah am Paar, beim Sturz mit dem Fallenden
     const mitteX=(haupt[0].x+haupt[1].x)/2;
-    let ziel={zoom:1.95,cx:mitteX,cy:F.YM,cz:0,ax:W/2,ay:H*0.70};
+    let ziel={zoom:2.35,cx:mitteX,cy:F.YM,cz:0,ax:W/2,ay:H*0.76};
     const totale={zoom:0.86,cx:15,cy:7.6,cz:0,ax:W/2,ay:H*0.52};
-    if(L.phase==="ein"&&L.einT<0.45)ziel=totale;
+    if(L.phase==="ein"&&L.einT<0.45&&L.p>0)ziel=totale;
     if(sturzV&&sturzV.nah){ const tief=fiSanft(fiK((L.sturzT-F.WACKEL)/(F.PLATSCH-F.WACKEL),0,1));
       ziel={zoom:fiLerp(1.75,1.55,tief),cx:fiLerp(sturzV.kante,sturzV.impX,tief),cy:F.YM,cz:-2.4*tief,ax:W/2,ay:H*0.62}; }
     if(L.fertig&&!(sturzV&&sturzV.nah)&&L.e>fiSetzen()+(L.sturz?FI.STURZ:0))ziel=totale;
@@ -55027,15 +56328,20 @@
       if(d<0.45){ const k=d/0.45, h=T*2.2*Math.sin(Math.PI*k), br=T*0.42*(1-k*0.6); ctx.fillStyle="rgba(255,150,40,"+(0.9-k*0.5)+")"; ctx.beginPath(); ctx.moveTo(q[0]-br,q[1]); ctx.quadraticCurveTo(q[0]-br*0.25,q[1]-h*0.7,q[0],q[1]-h); ctx.quadraticCurveTo(q[0]+br*0.25,q[1]-h*0.7,q[0]+br,q[1]); ctx.closePath(); ctx.fill(); }
       ctx.restore();
     }
+    fiRgZeile=L.phase==="ein"||L.phase==="wort"&&!(za.akt||zb.akt)?null:fiRgAktuell(L,za,zb);
+    if(!fiRgZeile)fiRgZeile={kopf:a.n+" gegen "+b.n,unten:L.phase==="wort"?"Wortgefecht: Wer den anderen aus dem Takt bringt, hat es leichter":"Gefecht "+(pa.bout+1),farbe:"#fbe9b4"};
     // das Paar auf der Planke
     const namen=(h,q)=>{ if(h.alpha!=null&&h.alpha<0.5)return; fiText(h.u.n,q[0]+(h.side?1:-1)*kr.fig*9,q[1]+kr.fig*17,farben[h.side],Math.max(12,Math.min(17,kr.fig*9.5))); };
     const pos=[];
     for(const h of haupt.slice().sort((p,q)=>(p.x+p.y)-(q.x+q.y))){
       if(h.licht){ const im=fiBild("licht"), q=fiP(kr,h.x,h.y,0); ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=h.licht; if(im){ const fr=Math.floor(jetztMs()/85)%12, w=kr.T*1.7, ih=w*112/64; ctx.drawImage(im,(fr%4)*64,Math.floor(fr/4)*112,64,112,q[0]-w/2,q[1]-ih*0.86,w,ih); } ctx.fillStyle="rgba(255,214,120,.25)"; ctx.fillRect(q[0]-kr.T*0.35,q[1]-kr.T*3,kr.T*0.7,kr.T*3); ctx.restore(); }
       const q=fiFigur(kr,mitKlinge?{...h,wer:h.u,fang:true}:h); pos[h.side]={b:q,h};
-      if(L.phase!=="ein"&&!h.ohneName)namen(h,q);
+      if((L.phase!=="ein"||L.p===0)&&!h.ohneName)namen(h,q);
     }
     if(mitKlinge)fiKlingen(kr,pos,haupt,stoss);
+    // Wer greift an: Pfeil ueber dem Angreifer, solange der Stoss noch nicht entschieden ist
+    if(fiRgZeile&&fiRgZeile.angreifer!=null&&pos[fiRgZeile.angreifer]){ const q=pos[fiRgZeile.angreifer].b, hy=q[1]-kr.fig*66+Math.sin(jetztMs()/120)*3, f=kr.fig*6;
+      ctx.save(); ctx.fillStyle=farben[fiRgZeile.angreifer]; ctx.strokeStyle="#0a0608"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(q[0]-f,hy-f); ctx.lineTo(q[0]+f,hy-f); ctx.lineTo(q[0],hy+f*0.5); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); }
     // Aufschlag, vordere Schicht: Lavakante am Koerper, Tropfen, Dampf und das Zischen
     if(platsch){
       const {d,q,T}=platsch;
@@ -55071,7 +56377,7 @@
       const fx=B.b[0]+(f.ort?f.ort[0]:(A.b[0]-B.b[0])*0.18), fy=B.b[1]+(f.ort?f.ort[1]:-24*fig);
       if(f.art!=="luft"&&k<0.3&&!zeichneFxBild("fx_klingen",fx,fy,k/0.3,null,fig*(f.art==="klinge"?0.95:1.6))){ ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.fillStyle="rgba(255,236,160,"+(1-k/0.3)+")"; ctx.beginPath(); ctx.arc(fx,fy,8*fig*(1+k*3),0,6.2832); ctx.fill(); ctx.restore(); }
       const oben=(B.b[1]+A.b[1])/2-58*fig-k*10-(gleich?0:fi*24);
-      if(!(f.text==="DOPPELTREFFER"&&f.von===1)&&!(gleich&&fi===0))fiText(gleich?(f.art==="klinge"?"DOPPELPARADE":"BEIDE DANEBEN"):f.text,f.text==="DOPPELTREFFER"?(A.b[0]+B.b[0])/2:fx,oben,f.art==="koerper"?"#ffd45a":f.art==="klinge"?"#cfe4ff":"#d0c8ba",f.art==="koerper"?22:18,"800");
+      if(!fiRgSchnitt()&&!(f.text==="DOPPELTREFFER"&&f.von===1)&&!(gleich&&fi===0))fiText(gleich?(f.art==="klinge"?"DOPPELPARADE":"BEIDE DANEBEN"):f.text,f.text==="DOPPELTREFFER"?(A.b[0]+B.b[0])/2:fx,oben,f.art==="koerper"?"#ffd45a":f.art==="klinge"?"#cfe4ff":"#d0c8ba",f.art==="koerper"?22:18,"800");
     }
     // Ohne Planke-Regel zaehlt auch das Ueberschreiten der eigenen Endlinie (Mensur): jeder solche Treffer wird benannt
     if(pa.st&&pa.st.ohneWort&&(L.phase==="schlag"||L.phase==="setzen")){
@@ -55080,10 +56386,10 @@
     }
     // Wortgefecht: erst der Spott, dann der Konter, nie zwei Blasen zugleich
     const st=pa.st;
-    if(st&&!fiVoll(pa)&&(L.phase==="schlag"||L.phase==="setzen")&&pos[st.wort.sieger]){
+    if(st&&!fiRgSchnitt()&&!fiVoll(pa)&&(L.phase==="schlag"||L.phase==="setzen")&&pos[st.wort.sieger]){
       const g=pos[st.wort.sieger].b; fiText("Wort ✓",g[0],g[1]+fig*33,farben[st.wort.sieger],14,"800");
     }
-    if(st&&L.phase==="wort"&&fiVoll(pa)&&!(stoss[0]&&stoss[0].e>0.3)&&!(stoss[1]&&stoss[1].e>0.3)){
+    if(st&&L.phase==="wort"&&fiVollBild(pa)&&!(stoss[0]&&stoss[0].e>0.3)&&!(stoss[1]&&stoss[1].e>0.3)){
       const w=st.wort, sp=w.sprecher, ko=1-sp;
       {
         const wt=fiWortTeile(pa), A=pos[sp], B=pos[ko];
@@ -55097,7 +56403,7 @@
     }
     // Banner: Durchgang, Gefechtsende
     if(L.sturz&&L.sturzT>FI.PLATSCH+0.35&&L.sturzT<FI.HALT+1.2){ const s=L.sturz>0?0:1; fiBanner("DURCHGANG FÜR "+pa[s?"b":"a"].n.toUpperCase(),haupt[1-s].u.n+" stürzt von der Planke in den Schlund",farben[s],Math.min(1,(L.sturzT-FI.PLATSCH-0.35)/0.25)); }
-    else if(L.phase==="ein"){ fiBanner(a.n+" gegen "+b.n,"Gefecht "+(pa.bout+1)+(pa.r>0?" · weiter ab Gang "+(pa.r+1):fechtenPlankeAktiv()?" · drei Schritte bis zum Durchgang":" · wer mehr Treffer setzt, gewinnt"),'#d9a94a',Math.min(1,L.einT*5)); }
+    else if(L.phase==="ein"){ fiBanner(pa.r>0&&pa.bout===0?"Runde "+fiRunde(pa.r)+" beginnt":a.n+" gegen "+b.n,"Gefecht "+(pa.bout+1)+(pa.r>0?(pa.bout===0?": "+a.n+" gegen "+b.n:"")+" · weiter ab Gang "+(pa.r+1):fechtenPlankeAktiv()?" · drei Schritte bis zum Durchgang":" · wer mehr Treffer setzt, gewinnt"),'#d9a94a',Math.min(1,L.einT*5)); }
     // App: beim Sturz hat er Vorrang, die Tafel tritt zurueck (sie laege ueber dem Sieger auf der Planke).
     if(!(fiImHud()&&L.sturz&&L.sturzT>=0))fiHud(L,farben,kurz);
   }
@@ -55119,6 +56425,207 @@
     fechtIsoStand:()=>{ if(!fechtIsoAktiv()||!buehneQueue.length)return null; const L=fiLage(); if(!L||!L.paar)return null;
       return {t:+buehneT.toFixed(2),q:L.q,paar:L.p,gefecht:L.paar.bout+1,gang:L.paar.r+1,neu:L.paar.neu,phase:L.phase,front:+L.front.toFixed(2),sturz:L.sturz,sturzT:+L.sturzT.toFixed(2),wortT:+(L.wortT==null?-1:L.wortT).toFixed(2),voll:fiVoll(L.paar),dg:L.dg,heim:L.paar.a.n,gast:L.paar.b.n,done}; },
     fechtIsoPlan:()=>{ const P=fiPaare(), out=[]; let s=0; for(let p=0;p<P;p++){ const pa=fiPaar(p), t=fiTeile(p); out.push({p,gefecht:pa.bout+1,gang:pa.r+1,start:+s.toFixed(2),voll:fiVoll(pa),sturz:fiSturz(pa),umschlag:pa.st?pa.st.wort.umschlag:null}); s+=t.L+fiSchlag(); } return {dauer:+fechtPlankeDauer().toFixed(1),paare:out}; },
+  }; }
+  // </hash-aus>
+  // <hash-aus> FECHTEN-REGIE (29.12., Chris "erst die 20 Disziplinen auf eine verstaendliche Basis"): Zusammenschnitt, Ansage, Treffer mit Grund.
+  // REINE ANZEIGE (Muster 33-05-football-regie): die Rechnung tickt exakt wie ohne Regie (dieselben anzeigeSechzigstel()), kein rr(), kein Feld an Teilnehmern.
+  // Was die Regie tut: (1) sie HAELT die Anzeige-Zeit an (Ansage, Kontaktbild, Ergebnis) und (2) rechnet unwichtige Gaenge stumm vor. Gleiche Ticks, gleiches Ergebnis.
+  // Auswahl: das knappste/umkaempfteste Gefecht ("Topgefecht") wird ganz gezeigt, von jedem anderen der entscheidende Moment (erster Durchgang, sonst letzter Gang);
+  // dazwischen eine Zusammenfassung. Knopf "Ganzes Spiel" zeigt jeden Gang ohne Halte. Rueckweg: ?fechtenregie=0 bzw. localStorage olyFechtenRegie="0".
+
+  const FI_RG=Object.freeze({ansage:1.0, treffer:1.5, ansage2:0.7, gang:0.8, karte:3.0, start:2.2, anti:0.45});
+  let fiRg=null, fiRgKnopf=null, fiRgModus=null;
+  const fiRgAn=()=>{
+    try{
+      const q=typeof location!=="undefined"&&/[?&]fechtenregie=([01])\b/.exec(location.search||"");
+      if(q)return q[1]==="1";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyFechtenRegie")==="0");
+    }catch(e){ return true; }
+  };
+  const fiRgGanz=()=>{ if(fiRgModus==null){ try{ fiRgModus=localStorage.getItem("olyFechtenGanz")==="1"; }catch(e){ fiRgModus=false; } } return fiRgModus; };
+  const fiRgPasst=()=>fechtIsoAktiv()&&fiRgAn()&&!schnelldurchAktiv&&!!buehneQueue&&buehneQueue.length>1;
+  // Schneidet die Regie gerade (Zusammenschnitt)? Nur dann schweigen die Wortgefechte ausserhalb der gezeigten Gaenge und die Kamera rueckt naeher.
+  const fiRgSchnitt=()=>!!fiRg&&fiRg.queue===buehneQueue&&!fiRgGanz()&&fiRgPasst();
+  const fiRgAntizip=()=>fiRgSchnitt()?FI_RG.anti:FECHT_ANTIZIP_T;
+
+  function fiRgKnopfPflegen(){
+    if(typeof document==="undefined")return;
+    const sichtbar=disc==="fechten"&&fechtIsoAktiv()&&fiRgAn();
+    if(!fiRgKnopf||!fiRgKnopf.isConnected){
+      const vor=document.getElementById("spd"); if(!sichtbar||!vor||!vor.parentNode)return;
+      fiRgKnopf=document.createElement("button"); fiRgKnopf.type="button"; fiRgKnopf.className="btn g"; fiRgKnopf.id="firegie";
+      fiRgKnopf.title="Zusammenschnitt (die entscheidenden Gaenge) oder jeden Gang zeigen";
+      fiRgKnopf.onclick=()=>{ fiRgModus=!fiRgGanz(); try{ localStorage.setItem("olyFechtenGanz",fiRgModus?"1":"0"); }catch(e){} if(fiRg){ fiRg.halt=0; fiRg.karte=null; } fiRgKnopfPflegen(); };
+      vor.parentNode.insertBefore(fiRgKnopf,vor.nextSibling);
+    }
+    const text=fiRgGanz()?"Ganzes Spiel":"Zusammenschnitt";
+    if(fiRgKnopf.textContent!==text)fiRgKnopf.textContent=text;
+    fiRgKnopf.hidden=!sichtbar;
+  }
+
+  // Treffer eines Fechters bis einschliesslich Gang r (aus den feststehenden Gaengen).
+  const fiRgTreffer=(u,r)=>{ const ok=BUEHNE_ART.fechten.erfolgWort; let n=0; for(let i=0;i<=r&&i<u.runden.length;i++){ const x=u.runden[i]; if(x){ if(x.ereignis===ok)n++; if(x.mensurTreffer)n++; } } return n; };
+
+  // Drehbuch (reine Funktion der Warteschlange): welche Gang-Paare gezeigt werden und wo ein Wortgefecht voll laeuft.
+  function fiRgPlan(){
+    const li=fiListe(); if(li.regie)return li.regie;
+    let top=0, topWert=-Infinity; const moment=new Map();
+    li.gefechte.forEach((g,i)=>{
+      const eigene=li.paare.filter(p=>p.bout===i); if(!eigene.length)return;
+      const letzter=eigene[eigene.length-1], st=fiPaar(letzter.p).st;
+      const h=fiRgTreffer(g.a,letzter.r), gast=fiRgTreffer(g.b,letzter.r), dg=st?st.dgE+st.dgG:0;
+      const wert=dg*2-Math.abs(h-gast); if(wert>topWert){ topWert=wert; top=i; }
+      const sturz=eigene.find(p=>fiSturz(fiPaar(p.p)));
+      moment.set(i,(sturz||letzter).p);
+    });
+    const zeigen=new Set();
+    zeigen.add(0);                                                  // Auftakt: wer gegen wen, so geht ein Gang
+    li.paare.forEach(p=>{ if(p.bout===top||moment.get(p.bout)===p.p)zeigen.add(p.p); });
+    const wort=new Set([0]); const erster=li.paare.find(p=>p.bout===top); if(erster)wort.add(erster.p);
+    li.regie={top,moment,zeigen,wort};
+    return li.regie;
+  }
+
+  function fiRgMerk(){
+    if(!fiRg||fiRg.queue!==buehneQueue)fiRg={queue:buehneQueue, acc:0, halt:0, erledigt:new Set(), karte:null, zuletzt:-1, gezeigtS:0, log:[]};
+    return fiRg;
+  }
+  // Ein Tick der Rechnung; stumm = ohne Ton (Vorrechnen).
+  function fiRgTick(stumm){
+    const alt=schnelldurchAktiv; if(stumm)schnelldurchAktiv=true;
+    try{ anzeigeSechzigstel(zeitFaktor()); if(stumm)stepFloats(); } finally{ schnelldurchAktiv=alt; }
+  }
+  // Wie viele Sim-Sekunden bis zur naechsten Enthuellung.
+  const fiRgRest=()=>Math.max(0,buehneAkt);
+  // Wird der Gang, den die Buehne gerade zeigt, noch ausgespielt (Front rueckt, Sturz)?
+  const fiRgNachlauf=(L)=>!!L&&(L.phase==="setzen"||L.phase==="sturz"||L.phase==="ende");
+
+  // Liegt jetzt ein Halt an? Jeder Halt genau einmal je Gang-Paar.
+  function fiRgHaltPruefen(R,P){
+    const q=buehneZeiger, p=Math.floor(q/2), L=fiLage(); if(!L||!L.paar)return 0;
+    const einmal=(k,s)=>{ if(R.erledigt.has(k))return 0; R.erledigt.add(k); R.log.push(k); return s; };
+    const getroffen=(u)=>{ const z=FECHT_ZUSTAND.get(u), ak=z&&z.akt; return !!ak&&ak.beruehrt&&fechtUhr>=ak.tTreff+0.04; };
+    const lp=L.paar.p;                                              // das Paar, das die Buehne gerade zeigt
+    if(P.zeigen.has(lp)){
+      if(L.phase==="setzen"&&L.setzT>=1&&!fiSturz(L.paar))return einmal("g"+lp,FI_RG.gang);
+      if((q===2*lp+1||q===2*lp+2)&&getroffen(L.paar.a))return einmal("t0:"+lp,FI_RG.treffer);
+      if(q===2*lp+2&&getroffen(L.paar.b))return einmal("t1:"+lp,FI_RG.treffer);
+      if(L.phase==="schlag"&&q===2*lp+1&&fiRgRest()<=FI_RG.anti){ const z=FECHT_ZUSTAND.get(L.paar.b); if(z&&z.akt)return einmal("a1:"+lp,FI_RG.ansage2); }
+    }
+    if(q===2*p&&P.zeigen.has(p)&&L.paar.p===p&&L.phase!=="ein"&&fiRgRest()<=FI_RG.anti){
+      const z=FECHT_ZUSTAND.get(L.paar.a); if(z&&z.akt)return einmal("a0:"+p,FI_RG.ansage);
+    }
+    return 0;
+  }
+
+  // Zusammenfassung der uebersprungenen Gaenge: je beruehrtem Gefecht eine Zeile mit dem Stand, den die Rechnung jetzt hat.
+  function fiRgKarte(von,bis){
+    const li=fiListe(), bouts=[...new Set(li.paare.slice(von,bis).map(p=>p.bout))];
+    const zeilen=bouts.map(i=>{
+      const g=li.gefechte[i], bisP=li.paare.filter(p=>p.bout===i&&p.p<bis), letzt=bisP[bisP.length-1], st=fiPaar(letzt.p).st;
+      return {nr:i+1,a:g.a.n,b:g.b.n,h:fiRgTreffer(g.a,letzt.r),gast:fiRgTreffer(g.b,letzt.r),dgH:st?st.dgE:0,dgG:st?st.dgG:0,gang:letzt.r+1,fertig:letzt.p===g.letztes};
+    });
+    const runde=fiRunde(li.paare[bis-1].r), neu=fiRundenZahl()>1&&runde>(von>0?fiRunde(li.paare[von-1].r):1);
+    return {zeilen,n:bis-von,runde:neu?runde:0};
+  }
+
+  // ---- Takt (aus loop(), 71-01): gibt die neue Anzeige-Zeit `acc` zurueck. `zugabe` = in diesem Bild dazugekommene Sim-Zeit (null = steht). --------
+  function fechtRegieTakt(acc,zugabe){
+    fiRgKnopfPflegen();
+    if(zugabe==null||!fiRgPasst())return acc;
+    const R=fiRgMerk(); if(fiRgGanz())return acc;
+    const P=fiRgPlan(), rest=acc-zugabe;
+    if(R.halt>0){ R.halt-=zugabe; if(R.halt<=0){ R.halt=0; R.karte=null; } return rest; }
+    R.acc=Math.min(0.5,R.acc+zugabe);
+    while(R.acc>=1/60&&!done){
+      const L=fiLage();
+      const p=Math.floor(buehneZeiger/2);
+      // Nachlauf eines gezeigten Gangs wird ausgespielt; sonst bis zum naechsten gezeigten Gang stumm vorrechnen.
+      const nachlauf=fiRgNachlauf(L)&&!!L.paar&&P.zeigen.has(L.paar.p);
+      if(!nachlauf&&p<buehneQueue.length/2){
+        let ziel=p; while(2*ziel<buehneQueue.length&&!P.zeigen.has(ziel))ziel++;
+        const vorWort=P.zeigen.has(p)&&!P.wort.has(p)&&!!L&&L.phase==="wort"&&buehneZeiger===2*p&&fiRgRest()>FI_RG.anti+0.1;
+        if(ziel>p||vorWort){
+          let n=0;
+          while(!done&&n<40000){
+            const l=fiLage();
+            if(buehneZeiger>=2*ziel&&l&&l.phase!=="setzen"&&l.phase!=="sturz"&&(l.phase==="ein"||P.wort.has(ziel)||fiRgRest()<=FI_RG.anti+0.1))break;
+            fiRgTick(true); n++;
+          }
+          floats.length=0; calloutAus(); R.acc=0;
+          if(ziel>p){ R.karte=fiRgKarte(p,Math.min(ziel,Math.floor(buehneQueue.length/2))); R.halt=FI_RG.karte; }
+          break;
+        }
+      }
+      if(R.zuletzt<0){ R.zuletzt=0; R.halt=FI_RG.start; break; }        // Auftakt: erst lesen, wer gegen wen
+      fiRgTick(false); R.acc-=1/60;
+      const h=fiRgHaltPruefen(R,P); if(h){ R.halt=h; R.acc=0; break; }
+    }
+    return rest;
+  }
+
+  // ---- Was gerade passiert, in Worten (aus der laufenden Aktion der Regie 44-06 und dem Gang-Eintrag) -------------------------------------------
+  function fiRgGrund(u,erfolg){
+    const teile=[[(u.TECHNIK-50)*0.0055,"Saubere Klingenführung von "+u.n,u.n+" führt die Klinge unsauber"],
+      [(u.NERVEN-50)*0.0035,u.n+" bleibt eiskalt",u.n+" wird im entscheidenden Moment nervös"],
+      [-(u.WAGNIS-50)*BUEHNE_WAGNIS_RISIKO,u.n+" stößt kontrolliert zu",u.n+" riskiert zu viel"]];
+    const t=teile.sort((a,b)=>erfolg?b[0]-a[0]:a[0]-b[0])[0];
+    return erfolg?(t[0]>=0.06?t[1]:null):(t[0]<=-0.05?t[2]:null);
+  }
+  function fiRgSatz(ich,er,ak){
+    const r=ich.runden[ak.gang]||{}, pa=fiListe().paare.find(x=>(x.a===ich||x.b===ich)&&x.r===ak.gang), st=pa?fiPaar(pa.p).st:null;
+    const seite=ich.side===0?0:1, w=st&&st.wort&&!st.ohneWort?st.wort:null, umschlag=w&&w.umschlag;
+    const plus=w&&w.sieger===seite&&(umschlag==="plus"||umschlag==="beide"), minus=w&&w.sieger!==seite&&(umschlag==="minus"||umschlag==="beide");
+    if(ak.doppel)return {kopf:"DOPPELTREFFER",unten:"Beide stoßen gleichzeitig zu und treffen. Die Front bleibt stehen.",farbe:"#ffd45a"};
+    // Grund aus der Rechnung: die Trefferchance eines Fechters haengt nur an seiner TECHNIK, seinen NERVEN, seinem WAGNIS und am Wortgefecht
+    // (buehneErfolgschance, 40-17). Ein Grund wird nur genannt, wenn er deutlich ist, sonst ein neutraler Satz. Keine Prozentzahlen.
+    const g=fiRgGrund(ich,ak.erfolg);
+    if(ak.erfolg){
+      const grund=plus?er.n+" war nach dem Wortgefecht aus dem Takt":g||"Der Stoß sitzt";
+      return {kopf:"TREFFER für "+ich.n,unten:grund,farbe:"#ffd45a"};
+    }
+    const grund=minus?ich.n+" war nach dem Wortgefecht aus dem Takt":g||(r.knapp?"Nur ganz knapp":er.n+" passt auf");
+    return ak.abwehr==="parade"?{kopf:er.n+" pariert",unten:grund,farbe:"#cfe4ff"}:{kopf:er.n+" weicht aus",unten:grund+", der Stoß geht ins Leere",farbe:"#d0c8ba"};
+  }
+  // Zeile der Tafel: Ansage vor dem Treffer, danach das Ergebnis. Wirkt in beiden Modi (Zusammenschnitt und Ganzes Spiel).
+  let fiRgZeile=null;
+  function fiRgAktuell(L,za,zb){
+    const a=L.paar.a, b=L.paar.b;
+    if(L.phase==="sturz")return {kopf:(L.sturz>0?b.n:a.n)+" fliegt von der Planke",unten:"Drei Schritte zurückgedrängt: Durchgang für "+(L.sturz>0?a.n:b.n),farbe:"#ff9a6a"};
+    if(L.phase==="setzen"){
+      const vor=fiFrontVor(L.vor), d=Math.sign(L.ziel-vor);
+      if(!d)return {kopf:"Keiner kommt vor",unten:"Die Front bleibt stehen",farbe:"#f2e9d8"};
+      const wer=d>0?a.n:b.n, weg=d>0?b.n:a.n, schritte=Math.abs(L.ziel);
+      return {kopf:wer+" drängt "+weg+" zurück",unten:schritte>=3?"Ende der Planke":"Noch "+(3-schritte)+(3-schritte===1?" Schritt":" Schritte")+" bis zum Durchgang",farbe:"#fbe9b4"};
+    }
+    const akt=[[a,b,za],[b,a,zb]].filter(([,,z])=>z.akt).map(([u,o,z])=>({u,o,ak:z.akt}));
+    if(!akt.length)return fiRgZeile||{kopf:a.n+" gegen "+b.n,unten:"Beide gehen in Stellung",farbe:"#fbe9b4"};
+    // die juengste Aktion zaehlt (Gast antwortet auf Heim)
+    const x=akt.sort((p,q)=>q.ak.t0-p.ak.t0)[0];
+    if(x.ak.beruehrt)return fiRgSatz(x.u,x.o,x.ak);
+    return {kopf:x.u.n+" greift an",unten:x.ak.doppel?x.o.n+" stößt gleichzeitig zu":x.o.n+" muss parieren oder ausweichen",farbe:"#fbe9b4",angreifer:x.u.side};
+  }
+
+  // Zusammenfassungs-Karte (waehrend der Halte-Zeit, ueber dem Spiel, die Figuren darunter bleiben frei).
+  function fiRgKarteZeichnen(k,farben,y){
+    const zh=20, hoehe=Math.max(128,34+k.zeilen.length*zh+8), b=520, x=W/2-b/2;
+    ctx.save();
+    ctx.fillStyle="rgba(14,9,8,.93)"; ctx.fillRect(x,y,b,hoehe); ctx.strokeStyle="rgba(217,169,74,.85)"; ctx.lineWidth=1.5; ctx.strokeRect(x,y,b,hoehe);
+    fiText((k.runde?"Runde "+k.runde+" beginnt · ":"")+"Inzwischen: "+k.n+(k.n===1?" Gang":" Gänge"),W/2,y+17,"#fbe9b4",18,"800");
+    ctx.textBaseline="middle";
+    k.zeilen.forEach((z,i)=>{ const zy=y+42+i*zh;
+      ctx.font=fiZahl(14,"700"); ctx.textAlign="left"; ctx.fillStyle="#b9a98a"; ctx.fillText("Gefecht "+z.nr+(z.fertig?" · Ende":" · Gang "+z.gang),x+12,zy);
+      ctx.textAlign="right"; ctx.fillStyle=farben[0]; ctx.fillText(z.a,W/2-28,zy);
+      ctx.textAlign="center"; ctx.font=fiZahl(17,"800"); ctx.fillStyle="#f2e9d8"; ctx.fillText(z.h+" : "+z.gast,W/2+2,zy);
+      ctx.font=fiZahl(14,"700"); ctx.textAlign="left"; ctx.fillStyle=farben[1]; ctx.fillText(z.b,W/2+32,zy);
+      ctx.textAlign="right"; ctx.fillStyle="#b9a98a"; ctx.fillText("Durchg. "+z.dgH+":"+z.dgG,x+b-12,zy);
+    });
+    ctx.restore();
+  }
+  function sondenFechtRegie(){ return {
+    fechtRegiePlan:()=>{ if(!fechtIsoAktiv()||!buehneQueue.length)return null; const P=fiRgPlan(); return {top:P.top,zeigen:[...P.zeigen],wort:[...P.wort]}; },
+    // Messen/Tests: die Regie wie die Schleife takten (dt Wandsekunden je Bild), liefert die Zuschauzeit bis zum Ende.
+    fechtRegieLauf:(dt,grenze)=>{ const alt=running; let s=0, acc=0; running=true; try{ while(!done&&s<(grenze||900)){ acc+=dt; acc=fechtRegieTakt(acc,dt); while(acc>=1/60){ anzeigeSechzigstel(zeitFaktor()); acc-=1/60; } s+=dt; } } finally{ running=alt; } return {s:+s.toFixed(1),done,halte:fiRg?fiRg.log.length:0}; },
   }; }
   // </hash-aus>
   // <hash-aus> BREAKING ISO-KERKER (22.12.): isometrische Buehne nach public/mockups/breaking-varianten-15-12.html (Variante A, Kerker), Basisfassung.
@@ -55731,7 +57238,7 @@
   const TI=Object.freeze({X:11.885,Y:5.485,EY:4.115,SL:6.4, T:48,OX:-56,FIG:1.25,
     LEAD:0.34,LEAD_DUELL:0.8,AUFSCHLAG:0.12,SCHLAG:0.22,ENDE:0.2,EINTAKT:0.04,SCHLUSS:1.4});
   let tiWunsch=null;                                  // Sonde/QA: "iso" | "alt" | null (= Schalter aus Adresse bzw. localStorage)
-  const tiSt={liste:null,listeQ:null,listeN:-1,bake:null,bakeSchluessel:"",bilder:Object.create(null),gestartet:false,hand:new WeakMap(),mass:null,massG:null,kam:null,letzteT:null,scharf:null,pausenZ:-1};
+  const tiSt={rgLauf:false,rg:null,pn:-1,liste:null,listeQ:null,listeN:-1,bake:null,bakeSchluessel:"",bilder:Object.create(null),gestartet:false,hand:new WeakMap(),mass:null,massG:null,kam:null,letzteT:null,scharf:null,pausenZ:-1};
   const TI_BILDER=Object.freeze({
     pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
     schlaeger:"../sprites/arena/handgeraete/geraet-tennisschlaeger.png", staub:"../sprites/arena/fx_bodenstaub.png",
@@ -55785,7 +57292,7 @@
   const tiH=(u,k)=>kuerHash(u.id,k*13+5);
   const tiSeite=(s)=>s===0?-1:1;
   const tiK=(v,a,b)=>v<a?a:v>b?b:v;
-  const tiPlaene=new WeakMap();
+  let tiPlaene=new WeakMap();
   function tiPlan(pa){
     let pl=tiPlaene.get(pa); if(pl)return pl;
     const {a,b,ra,rb,ri,p}=pa, u=[a,b];
@@ -55794,8 +57301,15 @@
     const eigen=r[W].punkte+(S===W?TENNIS_AUFSCHLAG_H:0), gegner=r[L].punkte+(S===L?TENNIS_AUFSCHLAG_H:0), vorsprung=Math.abs(eigen-gegner);
     const art=(S===W&&vorsprung>=TENNIS_AUFSCHLAG_H+6)?"ass":vorsprung>=12?"winner":(r[L].knapp?"netz":"aus");
     const fehler=art==="netz"||art==="aus", letzter=fehler?L:W;
-    const n=art==="ass"?1:(letzter===S?3:2);
-    const lead=pa.neuDuell?TI.LEAD_DUELL:TI.LEAD, ts=lead+TI.AUFSCHLAG, D=ts+(n-1)*TI.SCHLAG+TI.ENDE;
+    // REGIE (29.12.): laengere, gut sichtbare Ballwechsel in echtem Tempo (keine Zeitlupe: ein Ball braucht 0,6 s ueber den Platz); die Schlagzahl bleibt passend zum Ausgang.
+    const rg=tiRgInfo(pa);
+    const lang=rg?tiH(u[0],p*3+1)<0.6:false;
+    const n=art==="ass"?1:(letzter===S?3:2)+(rg&&lang?2:0);
+    const zd=zeitFaktor()||1;
+    const SL=rg?TI_RG.schlag/zd:TI.SCHLAG, K=SL/TI.SCHLAG, AUF=rg?TI_RG.aufschlag/zd:TI.AUFSCHLAG;
+    const lead=rg?rg.lead:(pa.neuDuell?TI.LEAD_DUELL:TI.LEAD), ts=lead+AUF;
+    const tEnt=ts+(n-1)*SL+(art==="netz"?0.13:art==="aus"?0.17:0.16)*K;      // hier ist der Ballwechsel entschieden
+    const D=rg?tEnt+rg.halt:ts+(n-1)*SL+TI.ENDE;
     const h=(k)=>tiH(u[k%2],p*7+k);
     const einstand=(pa.vorher[0]+pa.vorher[1])%2===0?1:-1;      // Einstand- oder Vorteilseite wechselt je Punkt
     // Stellungen beim Aufschlag
@@ -55807,43 +57321,43 @@
     const schlaege=[];
     let wer=S, von={x:pos[S].x,y:pos[S].y};
     for(let i=0;i<n;i++){
-      const t0=ts+i*TI.SCHLAG, gg=1-wer, letzte=i===n-1;
+      const t0=ts+i*SL, gg=1-wer, letzte=i===n-1;
       const s={i,wer,t0,von:{...von},aufschlag:i===0,letzte};
       let ly, lx;
       if(letzte&&art==="netz"){
         ly=tiK(von.y*0.4+(h(i)-0.5)*3,-3.6,3.6);
         s.netz={y:ly}; s.ziel={x:tiSeite(wer)*0.45,y:ly};
-        s.t1=t0+0.13; s.t2=t0+0.2;
+        s.t1=t0+0.13*K; s.t2=t0+0.2*K;
       } else if(letzte&&art==="aus"){
         // knapp hinter der Linie oder neben dem Feld
         if(h(i+1)<0.55){ lx=tiSeite(gg)*(TI.X+0.35+h(i+2)*1.0); ly=(h(i)-0.5)*5; }
         else { lx=tiSeite(gg)*(4+h(i+2)*6); ly=(h(i)<0.5?-1:1)*(TI.EY+0.3+h(i+2)*0.7); }
-        s.ziel={x:lx,y:ly}; s.t1=t0+0.17; s.t2=t0+0.2;
+        s.ziel={x:lx,y:ly}; s.t1=t0+0.17*K; s.t2=t0+0.2*K;
       } else if(letzte){
         // Ass oder Winner: nah an die Linie, in die Ecke, die der Gegner nicht deckt
         const ecke=pos[gg].y>0?-1:1;
         if(s.aufschlag){ lx=tiSeite(gg)*(TI.SL-0.35); ly=ecke*(tiSeite(S)*einstand*ecke>0?3.7:0.35); }
         else { lx=tiSeite(gg)*(TI.X-0.5-h(i+1)*2.4); ly=ecke*(TI.EY-0.25); }
-        s.ziel={x:lx,y:ly}; s.t1=t0+0.16; s.t2=t0+0.2;
+        s.ziel={x:lx,y:ly}; s.t1=t0+0.16*K; s.t2=t0+0.2*K;
         // der Gegner laeuft hin und kommt nicht mehr ran
         const k=pos[gg], dx=lx+tiSeite(gg)*1.2-k.x, dy=ly-k.y, weit=Math.hypot(dx,dy), greift=Math.max(0,Math.min(weit-1.8,art==="ass"?0.9:2.6));
         const ende={x:k.x+dx/Math.max(0.01,weit)*greift,y:k.y+dy/Math.max(0.01,weit)*greift};
-        tracks[gg].push([t0+0.03,k.x,k.y],[t0+TI.ENDE,ende.x,ende.y]); pos[gg]=ende;
+        tracks[gg].push([t0+0.03,k.x,k.y],[t0+TI.ENDE*K,ende.x,ende.y]); pos[gg]=ende;
       } else {
         // Ball kommt zurueck: Aufschlag ins diagonale Feld, sonst tief ins Feld des Gegners, hoechstens 3,4 m Laufweg
         if(s.aufschlag){ lx=tiSeite(gg)*(3.6+h(i)*2.3); ly=tiSeite(S)*einstand*(0.8+h(i+1)*2.6); }
         else { lx=tiSeite(gg)*(6.2+h(i)*3.6); ly=tiK(pos[gg].y+(h(i+1)-0.5)*6.4,-TI.EY+0.3,TI.EY-0.3); }
-        s.ziel={x:lx,y:ly}; s.t1=t0+TI.SCHLAG*0.6; s.t2=t0+TI.SCHLAG;
+        s.ziel={x:lx,y:ly}; s.t1=t0+SL*0.6; s.t2=t0+SL;
         const nach={x:tiSeite(gg)*tiK(Math.abs(lx)+2.4,7.4,TI.X+0.5),y:tiK(ly+(ly-von.y)*0.14,-TI.Y,TI.Y)};
         tracks[gg].push([t0+0.02,pos[gg].x,pos[gg].y],[s.t2,nach.x,nach.y]); pos[gg]=nach;
       }
       // der Schlagende laeuft nach dem Schlag Richtung Mitte zurueck
       const k=pos[wer];
-      if(!letzte){ tracks[wer].push([t0+0.06,k.x,k.y],[t0+TI.SCHLAG,k.x,k.y*0.45]); pos[wer]={x:k.x,y:k.y*0.45}; }
+      if(!letzte){ tracks[wer].push([t0+0.06,k.x,k.y],[t0+SL,k.x,k.y*0.45]); pos[wer]={x:k.x,y:k.y*0.45}; }
       schlaege.push(s);
       wer=gg; von={x:pos[wer].x,y:pos[wer].y};
     }
-    pl={S,W,L,art,n,lead,ts,D,schlaege,tracks,start,ende:[{...pos[0]},{...pos[1]}],ecke:Math.round(h(3)*9)};
+    pl={S,W,L,art,n,lead,ts,D,tEnt,K,wurf:rg?TI_RG.wurf/zd:0.11,schlaege,tracks,start,ende:[{...pos[0]},{...pos[1]}],ecke:Math.round(h(3)*9)};
     tiPlaene.set(pa,pl);
     return pl;
   }
@@ -55861,7 +57375,7 @@
   }
 
   // ---------------- Takt ----------------
-  function tiDauer(p){ const L=tiListe(); if(!L||!L.paare[p])return TI.SCHLUSS; return tiPlan(L.paare[p]).D; }
+  function tiDauer(p){ const L=tiListe(); if(!L||!L.paare[p])return TI.SCHLUSS; const rg=tiRgInfo(L.paare[p]); return rg&&!rg.zeigen?TI.EINTAKT:tiPlan(L.paare[p]).D; }
   // Nach jeder Enthuellung: Gast direkt hinter dem Heim-Eintrag, davor die Zeit fuer den naechsten Ballwechsel.
   function tennisIsoTakt(){
     if(buehneZeiger%2===1)return TI.EINTAKT;
@@ -55872,19 +57386,238 @@
   // Vor dem ersten Ballwechsel und nach jeder Blockpause die Uhr stellen, sonst waere der Punkt schon enthuellt, bevor der Ball fliegt.
   function tennisIsoScharf(){
     if(!tennisIsoAktiv())return;
-    if(buehneZeiger===0&&tiSt.scharf!==buehneQueue){ tiSt.scharf=buehneQueue; tiSt.pausenZ=-1; buehneAkt=Math.max(buehneAkt,tiDauer(0)); }
+    if(buehneZeiger===0&&tiSt.scharf!==buehneQueue){ tiSt.scharf=buehneQueue; tiSt.pausenZ=-1; tiRgStarten(); buehneAkt=Math.max(buehneAkt,tiDauer(0)); }
     if(buehneZeiger%2===0&&buehneZeiger<buehneQueue.length&&buehneBlockPauseGedient===buehneZeiger&&tiSt.pausenZ!==buehneZeiger){
       tiSt.pausenZ=buehneZeiger; buehneAkt=Math.max(0,buehneBlockPauseBis-buehneT)+tiDauer(buehneZeiger/2);
     }
   }
+  // ---------------- REGIE (29.12., Chris: Tennis soll man verstehen) ----------------
+  // REINE ANZEIGE: die Punkte stehen in bauBuehne() fest, hier wird nur gewaehlt, welche Ballwechsel ganz gezeigt werden (Auswahl wie im Football-Zusammenschnitt,
+  // regieWaehle in 33-05) und wie lange. Nur im Anzeige-Takt der Schleife (viSchnappAn); Quick-Sim und Sonden laufen mit dem alten Takt.
+  // Alle Zeiten in TI_RG sind ZUSCHAUER-Sekunden; die Engine rechnet Tennis mit ZEIT_DEHNUNG 3 (70-01), darum beim Gebrauch durch zeitFaktor() teilen.
+  // Rueckweg: ?tennisregie=0 oder localStorage olyTennisRegie="0"; Knopf "Ganzes Spiel" zeigt jeden Ballwechsel (olyTennisGanz="1").
+  const TI_RG=Object.freeze({schlag:0.62,aufschlag:0.4,wurf:0.3,fig:1.5,zielS:165,luftS:14,
+    lead:1.7,leadNeu:2.8,halt:1.9,haltGross:2.8,ganzLead:0.8,ganzLeadNeu:1.6,ganzHalt:1.0,ganzHaltGross:2.0});
+  const tiRgSpeicher=(k,std)=>{ try{ const v=typeof localStorage!=="undefined"?localStorage.getItem(k):null; return v==null?std:v==="1"; }catch(e){ return std; } };
+  function tiRgAn(){
+    try{ const q=typeof location!=="undefined"&&/[?&]tennisregie=([01])\b/.exec(location.search||""); if(q)return q[1]==="1"; }catch(e){}
+    return tiRgSpeicher("olyTennisRegie",true);
+  }
+  let tiRgGanzWunsch=null;
+  const tiRgGanz=()=>{ if(tiRgGanzWunsch==null)tiRgGanzWunsch=tiRgSpeicher("olyTennisGanz",false); return tiRgGanzWunsch; };
+  function tiRgStarten(){ tiSt.rgLauf=viSchnappAn&&tiRgAn(); tiSt.rg=null; tiSt.pn=-1; tiSt.z=null; tiSt.zLetzt=null; tiPlaene=new WeakMap(); if(tiSt.rgLauf)tiRgPlanen(); }
+  // Auswahl und Takt je Ballwechsel, einmal je Spiel im Voraus (die Warteschlange steht fest).
+  function tiRgPlanen(){
+    const L=tiListe(); if(!L)return;
+    const ganz=tiRgGanz(), P=L.paare.length, info=[], merk={gezeigtS:0};
+    const vz=(st)=>Math.sign(st[0]-st[1]);
+    // entscheidender Ballwechsel je Duell: der letzte, mit dem der spaetere Sieger die Fuehrung geholt hat
+    const entsch=new Set(), gesamt=new Map(), entschNr=new Map();
+    for(const pa of L.paare)gesamt.set(pa.d,(gesamt.get(pa.d)||0)+1);
+    for(const d of L.duelle){
+      const g=Math.sign(d.stand[0]-d.stand[1]); if(!g)continue;
+      const w=g>0?0:1; let letzter=null;
+      for(const pa of L.paare)if(pa.d===d&&vz(pa.nachher)===g&&vz(pa.vorher)!==g&&pa.ra.punktGewinner===w)letzter=pa;
+      if(letzter){ entsch.add(letzter); entschNr.set(d,L.paare.filter(q=>q.d===d&&q.p<=letzter.p).length); }
+    }
+    const nr=new Map();
+    let vorGezeigt=null, luecke=[];
+    for(const pa of L.paare){
+      const d=pa.d, n=gesamt.get(d), i=nr.get(d)||0; nr.set(d,i+1);
+      const rest=n-i-1, W1=pa.ra.punktGewinner;
+      const fuehr=vz(pa.vorher)>0?0:vz(pa.vorher)<0?1:-1;
+      const abstand=Math.abs(pa.vorher[0]-pa.vorher[1]);
+      const duellball=fuehr>=0&&abstand+1>rest&&abstand<=rest+1;   // schon vorher entschieden: kein Duellball mehr   // holt der Fuehrende den Punkt, ist das Duell entschieden
+      const letzte=pa.p===d.letztes, erste=i===0, entscheidend=entsch.has(pa);
+      let stufe=2;
+      if(letzte||erste||entscheidend)stufe=0;
+      else if(duellball&&W1!==fuehr||vz(pa.nachher)!==vz(pa.vorher))stufe=1;
+      const gross=letzte||entscheidend;
+      const neu=!vorGezeigt||vorGezeigt.d!==d;
+      const lead=ganz?(neu?TI_RG.ganzLeadNeu:TI_RG.ganzLead):(neu?TI_RG.leadNeu:TI_RG.lead);
+      const halt=ganz?(gross?TI_RG.ganzHaltGross:TI_RG.ganzHalt):(gross?TI_RG.haltGross:TI_RG.halt);
+      const dauer=lead+halt+2.0;
+      const zeigen=ganz||(stufe!==2||pa.ra.aufschlag!==W1)&&regieWaehle(merk,{stufe,anteil:(pa.p+1)/P,zielS:TI_RG.zielS,luftS:TI_RG.luftS,dauer});
+      const zd=zeitFaktor()||1;
+      const x={zeigen,stufe,entschNr:entschNr.get(d)||0,fuehrer:duellball?fuehr:-1,lead:lead/zd,halt:halt/zd,neu,duellball,entscheidend,erste,letzte,nr:i+1,von:n,luecke:null};
+      info[pa.p]=x;
+      if(zeigen){
+        merk.gezeigtS+=dauer;
+        if(luecke.length){
+          const hier=luecke.filter(q=>q.d===d), punkte=[0,0]; for(const q of hier)punkte[q.ra.punktGewinner]++;
+          x.luecke={n:luecke.length,andere:luecke.length-hier.length,hier:hier.length,punkte};
+        }
+        luecke=[]; vorGezeigt=pa;
+      } else luecke.push(pa);
+    }
+    tiSt.rg={info,ganz};
+  }
+  function tiRgInfo(pa){ return tiSt.rgLauf&&tiSt.rg?tiSt.rg.info[pa.p]||null:null; }
+  // Ton nur fuer gezeigte Ballwechsel (stepTennis in 44-07).
+  function tiRgStumm(u){
+    if(!tiSt.rgLauf||!tiSt.rg||!tiSt.liste)return false;
+    const pa=tiSt.liste.paare.find(q=>(q.a===u||q.b===u)&&q.ri===u.aktuell);
+    return !!pa&&!tiSt.rg.info[pa.p].zeigen;
+  }
+  // Ein gezeigter Ballwechsel beginnt: Banner aus uebersprungenen Ballwechseln raeumen.
+  function tiRgRuhe(){ calloutAus(); const h=typeof document!=="undefined"&&document.getElementById("hudEinblender"); if(h)h.hidden=true; }
+  let tiRgKnopf=null;
+  function tiRgKnopfPflegen(){
+    if(typeof document==="undefined")return;
+    const sichtbar=disc==="tennis"&&tiGewaehlt()&&tiRgAn();
+    if(!tiRgKnopf){
+      const vor=document.getElementById("spd"); if(!sichtbar||!vor||!vor.parentNode)return;
+      tiRgKnopf=document.createElement("button"); tiRgKnopf.type="button"; tiRgKnopf.className="btn g"; tiRgKnopf.id="tnregie";
+      tiRgKnopf.title="Zusammenschnitt (die wichtigen Ballwechsel) oder jeder Ballwechsel";
+      tiRgKnopf.onclick=()=>{
+        tiRgGanzWunsch=!tiRgGanz(); try{ localStorage.setItem("olyTennisGanz",tiRgGanzWunsch?"1":"0"); }catch(e){}
+        if(tiSt.rgLauf){ tiPlaene=new WeakMap(); tiRgPlanen(); }
+        tiRgKnopfPflegen();
+      };
+      vor.parentNode.insertBefore(tiRgKnopf,vor.nextSibling);
+    }
+    const text=tiRgGanz()?"Ganzes Spiel":"Zusammenschnitt";
+    if(tiRgKnopf.textContent!==text)tiRgKnopf.textContent=text;
+    tiRgKnopf.hidden=!sichtbar;
+  }
+
+  // ---- Tafel unten in der Mitte: Ansage, laufender Stand, Ergebnis mit Grund ----
+  const tiVor=(u)=>String(u&&u.n||"?").split(" & ")[0];
+  const tiDuellKurz=(pa,s)=>pa.d.seiten[s].map(u=>tiName(u,26)).join(" und ");
+  // Wer gerade wie viele Duelle vorn liegt (nur bereits gespielte Punkte bis einschliesslich `bis`).
+  function tiRgDuelle(L,bis){
+    const st=new Map(); for(const q of L.paare){ if(q.p>bis)break; const a=st.get(q.d)||[0,0]; a[q.ra.punktGewinner]++; st.set(q.d,a); }
+    const g=[0,0]; let gleich=0; for(const a of st.values()){ if(a[0]>a[1])g[0]++; else if(a[1]>a[0])g[1]++; else gleich++; }
+    return {g,gleich};
+  }
+  // Der Grund nur aus dem, was in den Vergleich des Punkts eingeht: Ballwechsel-Wert beider Seiten, Aufschlag-Zuschlag, knapper Fehler (tennisPunkteVergleichen, 40-14).
+  function tiRgGrund(pa,pl){
+    const r=[pa.ra,pa.rb], u=[pa.a,pa.b], W1=pl.W, L1=pl.L;
+    const pw=r[W1].punkte, pl1=r[L1].punkte, win=tiVor(u[W1]), los=tiVor(u[L1]);
+    if(pw<=pl1&&pl.S===W1)return los+" spielte sogar besser, aber der Vorteil beim Aufschlag entscheidet.";
+    const wort=pw-pl1>=30?"klar stärker":pw-pl1>=12?"stärker":"hauchdünn vorn";
+    const satz=win+" war in diesem Ballwechsel "+wort;
+    return pl.S!==W1?satz+", obwohl "+los+" aufschlug.":satz+".";
+  }
+  function tiRgKopfText(pl,pa){
+    const win=tiVor(pl.W===0?pa.a:pa.b), los=tiVor(pl.L===0?pa.a:pa.b);
+    if([pa.ra,pa.rb][pl.W].punkte<=[pa.ra,pa.rb][pl.L].punkte&&pl.S===pl.W)return "Punkt für "+win+" dank Aufschlag";
+    return pl.art==="ass"?"Ass von "+win+"!":pl.art==="winner"?"Unerreichbar: Punkt für "+win+"!":pl.art==="netz"?los+" schlägt ins Netz":los+" schlägt ins Aus";
+  }
+  function tiRgFolge(pa,x){
+    const a=pa.vorher, b=pa.nachher, W1=pa.ra.punktGewinner, v=Math.sign(a[0]-a[1]), n=Math.sign(b[0]-b[1]);
+    const wer=tiDuellKurz(pa,W1), mz=pa.d.seiten[W1].length>1;
+    if(x.letzte)return n===0?"Das Duell endet unentschieden.":tiDuellKurz(pa,n>0?0:1)+(mz?" gewinnen das Duell":" gewinnt das Duell")
+      +(x.entschNr&&x.entschNr<x.nr?" (in Führung seit Punkt "+x.entschNr+").":".");
+    if(x.duellball&&W1===x.fuehrer)return wer+(mz?" haben":" hat")+" das Duell damit sicher.";
+    if(n===0)return "Ausgleich.";
+    if(v!==n)return wer+(mz?" gehen":" geht")+" in Führung.";
+    if(v===(W1===0?1:-1))return wer+(mz?" bauen":" baut")+" die Führung aus.";
+    return wer+(mz?" verkürzen.":" verkürzt.");
+  }
+  // Oberkante der Regie-Tafel: unter der Spielstand-Anzeige. In der App ist das der Kasten der App (.hud.sb), sonst der Balken der Engine.
+  let tiRgObenMerk={t:-1e9,y:76};
+  function tiRgOben(){
+    const jetzt=typeof performance!=="undefined"&&performance.now?performance.now():0;
+    if(jetzt-tiRgObenMerk.t<500)return tiRgObenMerk.y;
+    let y=Math.max(76,(typeof hudMitteUnten==="function"?hudMitteUnten():0)+6);
+    try{
+      const e=document.querySelector(".oly-hud-erlebnis .hud.sb"), r=e&&!e.hidden&&e.getBoundingClientRect(), c=cv.getBoundingClientRect();
+      // liegt die Leinwand schon unter dem Kasten, sitzt die Tafel ganz oben
+      if(r&&r.height>0&&c.height>0)y=Math.max(6,(r.bottom-c.top)*(H/c.height)+8);
+    }catch(err){}
+    tiRgObenMerk={t:jetzt,y};
+    return tiRgObenMerk.y;
+  }
+  // Unterkante des freien Bildes: die Bedienleiste liegt je nach Seite ueber der Leinwand.
+  let tiRgUntenMerk={t:-1e9,y:0};
+  function tiRgUnten(){
+    const jetzt=typeof performance!=="undefined"&&performance.now?performance.now():0;
+    if(tiRgUntenMerk.y&&jetzt-tiRgUntenMerk.t<500)return tiRgUntenMerk.y;
+    let y=H*0.95;
+    try{
+      const b=document.getElementById("tnregie"), leiste=b&&b.parentElement, r=leiste&&leiste.getBoundingClientRect(), c=cv.getBoundingClientRect();
+      if(r&&r.height>0&&c.height>0&&r.top<c.bottom&&r.bottom>c.top)y=Math.max(H*0.7,Math.min(y,(r.top-c.top)*(H/c.height)-6));
+    }catch(err){}
+    tiRgUntenMerk={t:jetzt,y};
+    return y;
+  }
+  // Linke Kante einer Tafel (Breite w, von y bis y+h): mittig; laege dort ein Spieler am Ball, rueckt sie so wenig wie noetig zur Seite.
+  function tiRgX(w,y,h){
+    const mitte=W/2-w/2, im=(tiSt.koepfe||[]).filter(k=>k.b>y&&k.t<y+h);
+    // Die Spielerlisten der App liegen ueber der Leinwand: dorthin darf keine Tafel rutschen.
+    let li=8, re=W-8;
+    try{ const c=cv.getBoundingClientRect(); for(const e of document.querySelectorAll(".oly-hud-erlebnis .hud.kol")){ const r=!e.hidden&&e.getBoundingClientRect(); if(!r||!r.width)continue;
+      const a=(r.left-c.left)*(W/c.width), b=(r.right-c.left)*(W/c.width); if((a+b)/2<W/2)li=Math.max(li,b+4); else re=Math.min(re,a-4); } }catch(err){}
+    const frei=(x)=>x>=li&&x+w<=re&&!im.some(k=>k.r>x&&k.l<x+w);
+    if(frei(mitte))return mitte;
+    const c=[]; for(const k of im)c.push(k.r+8,k.l-w-8);
+    const gut=c.filter(frei).sort((a,b)=>Math.abs(a-mitte)-Math.abs(b-mitte));
+    return gut.length?gut[0]:mitte;
+  }
+  function tiRgKarte(kopf,mitte,unten,farbe,oben){
+    ctx.save(); ctx.textBaseline="middle"; ctx.textAlign="center";
+    ctx.font="800 22px 'RaniraSeason',Georgia,serif"; let w=ctx.measureText(kopf).width;
+    ctx.font="700 16px 'Barlow Condensed',sans-serif"; w=Math.max(w,ctx.measureText(mitte).width,ctx.measureText(unten).width,420);
+    w=Math.min(W-20,w+36);
+    // oben unter der Spielstand-Kapsel: unten liegt die Bedienleiste ueber der Leinwand
+    const h=76, y=tiRgOben(), x=tiRgX(w,y,oben?h+28:h), m=x+w/2;
+    if(oben){ ctx.font="700 15px 'Barlow Condensed',sans-serif"; const ow=ctx.measureText(oben).width+28; ctx.fillStyle="rgba(30,38,56,.94)"; ctx.fillRect(m-ow/2,y+h+4,ow,24); ctx.fillStyle="#dfe6f5"; ctx.fillText(oben,m,y+h+16); }
+    ctx.fillStyle="rgba(8,11,17,.9)"; ctx.fillRect(x,y,w,h); ctx.fillStyle=farbe; ctx.fillRect(x,y,w,3);
+    ctx.font="800 22px 'RaniraSeason',Georgia,serif"; ctx.fillStyle=farbe; ctx.fillText(kopf,m,y+20,w-16);
+    ctx.fillStyle="#f4f1e8"; ctx.font="700 16px 'Barlow Condensed',sans-serif"; ctx.fillText(mitte,m,y+45,w-16);
+    ctx.fillStyle="#b9c2d4"; ctx.fillText(unten,m,y+64,w-16);
+    ctx.restore();
+  }
+  function tiRgLaeuft(){ return !!(tiSt.rgLauf&&tiSt.rg&&tennisIsoAktiv()); }
+  // Zwischen zwei Durchgaengen (statt der Zwischenstand-Karte der Buehne, die unten unter der Bedienleiste laege).
+  function tiRgPause(liste,pa){
+    const dl=tiRgDuelle(liste,buehneZeiger/2-1), k=(VEREIN[0]&&VEREIN[0].kurz)||"Heim", g=(VEREIN[1]&&VEREIN[1].kurz)||"Gast";
+    const fertig=bnBlockVon(BB(),pa.ri);
+    tiRgKarte("Durchgang "+fertig+" von "+bnBloecke(BB())+" ist vorbei",
+      "Duelle gerade: "+k+" liegt in "+dl.g[0]+" vorn, "+g+" in "+dl.g[1]+(dl.gleich?", "+dl.gleich+" steht gleich":""),
+      "Jedes Duell geht jetzt weiter.","#ffd23a");
+  }
+  function tiRgTafeln(liste,pa,pl,t,entschieden,farben){
+    const x=tiRgInfo(pa); if(!x)return;
+    const u=[pa.a,pa.b], stand=entschieden?pa.nachher:pa.vorher;
+    const punkte=tiVor(pa.d.seiten[0][0])+" "+stand[0]+" : "+stand[1]+" "+tiVor(pa.d.seiten[1][0]);
+    const runden=bnBloecke(BB());
+    const kopf="Duell "+pa.d.nr+" von "+liste.duelle.length+(pa.d.seiten[0].length>1?" (Doppel)":"")+(runden>1?" · Durchgang "+(bnBlockVon(BB(),pa.ri)+1)+" von "+runden:"");
+    if(cv.dataset)cv.dataset.duellTafel="1";
+    if(entschieden){
+      const s=pl.W;
+      tiRgKarte(tiRgKopfText(pl,pa),tiRgGrund(pa,pl),tiRgFolge(pa,x)+"  Stand: "+punkte+".",farben[s]);
+      return;
+    }
+    if(t<pl.ts){
+      const dl=tiRgDuelle(liste,pa.p-1), k=(VEREIN[0]&&VEREIN[0].kurz)||"Heim", g=(VEREIN[1]&&VEREIN[1].kurz)||"Gast";
+      const lu=x.luecke;
+      const lueckeText=lu?(lu.hier?"Inzwischen "+(lu.hier===1?"1 Punkt":lu.hier+" Punkte")+" in diesem Duell: "+tiVor(pa.d.seiten[0][0])+" "+lu.punkte[0]+", "+tiVor(pa.d.seiten[1][0])+" "+lu.punkte[1]+(lu.andere?" · "+lu.andere+" in anderen Duellen":""):"Inzwischen "+lu.andere+" Ballwechsel in anderen Duellen"):"";
+      const ball=x.duellball?"Duellball für "+tiVor(u[x.fuehrer])+"! ":x.letzte?"Letzter Punkt dieses Duells! ":x.erste?"Neues Duell, wer mehr von "+x.von+" Punkten holt, gewinnt. ":"";
+      tiRgKarte(kopf+" · Punkt "+x.nr+" von "+x.von,
+        ball+tiName(u[pl.S],26)+" schlägt auf gegen "+tiName(u[1-pl.S],26),
+        "Stand in Punkten: "+punkte+"   ·   Duelle gerade: "+k+" "+dl.g[0]+", "+g+" "+dl.g[1]+(dl.gleich?", gleich "+dl.gleich:""),x.duellball||x.letzte?"#ffd23a":farben[pl.S],lueckeText);
+      return;
+    }
+    // waehrend des Ballwechsels: nur eine schmale Zeile, der Platz bleibt frei
+    ctx.save(); ctx.font="800 18px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    const z=punkte+"   ·   Aufschlag "+tiVor(u[pl.S]), w=ctx.measureText(z).width+30;
+    ctx.fillStyle="rgba(8,11,17,.86)"; const y=tiRgOben(), lx=tiRgX(w,y,28); ctx.fillRect(lx,y,w,28); ctx.fillStyle="#f4f1e8"; ctx.fillText(z,lx+w/2,y+14); ctx.restore();
+  }
+
   // Was gerade zu sehen ist: Paar, Plan, Zeit im Ballwechsel.
   function tiLage(){
     const L=tiListe(); if(!L)return null;
     const P=L.paare.length, q=buehneZeiger;
     if(q>=2*P){ const pa=L.paare[P-1], pl=tiPlan(pa); return {L,p:P-1,pa,pl,t:pl.D,vor:null,schluss:true}; }
-    const p=Math.floor(q/2), pa=L.paare[p], pl=tiPlan(pa);
-    const t=q===0&&tiSt.scharf!==buehneQueue?0:q%2===1?pl.D:tiK(pl.D-Math.max(0,buehneAkt),0,pl.D);
-    return {L,p,pa,pl,t,vor:p>0?L.paare[p-1]:null,schluss:false};
+    const p=Math.floor(q/2);
+    // Regie: uebersprungene Ballwechsel zeigen nichts Eigenes; das Bild steht schon am naechsten gezeigten Ballwechsel (dessen Anfang).
+    let pz=p; while(pz<P-1&&tiRgInfo(L.paare[pz])&&!tiRgInfo(L.paare[pz]).zeigen)pz++;
+    const pa=L.paare[pz], pl=tiPlan(pa);
+    const t=pz!==p?0:q===0&&tiSt.scharf!==buehneQueue?0:q%2===1?pl.D:tiK(pl.D-Math.max(0,buehneAkt),0,pl.D);
+    let vi=pz-1; while(vi>0&&tiRgInfo(L.paare[vi])&&!tiRgInfo(L.paare[vi]).zeigen)vi--;
+    return {L,p:pz,pa,pl,t,vor:vi>=0?L.paare[vi]:null,schluss:false};
   }
 
   // ---------------- Projektion, gebackener Platz ----------------
@@ -55892,7 +57625,7 @@
   function tiKr(){
     const a=tiKern(), c=tiSt.kam||{x:0,y:0}, T=TI.T;
     const ex=W/2+TI.OX-T*(a.a*c.x+a.c*c.y), ey=H*0.50-T*(a.b*c.x+a.d*c.y);     // OX: die Gastbank steht weiter draussen als die Heimbank, darum das Bild etwas nach links
-    return {ans:a,T,ex,ey,mx:1,my:1,m:[T*a.a,T*a.b,T*a.c,T*a.d,ex,ey],koerperHoch:19,fig:TI.FIG,mass:T*0.021};
+    return {ans:a,T,ex,ey,mx:1,my:1,m:[T*a.a,T*a.b,T*a.c,T*a.d,ex,ey],koerperHoch:19,fig:tiSt.rgLauf?TI_RG.fig:TI.FIG,mass:T*0.021};
   }
   const tiP=(kr,x,y,z)=>[kr.ex+kr.T*(kr.ans.a*x+kr.ans.c*y), kr.ey+kr.T*(kr.ans.b*x+kr.ans.d*y)-(z||0)*kr.T*0.8];
   function tiPoly(g,pts,fill,stroke,lw){
@@ -56088,7 +57821,7 @@
     const s0=S[0];
     if(t<s0.t0){        // Ballwurf vor dem Aufschlag
       const treff=tiTreffPunkt(kr,u[s0.wer],s0.von,-tiSeite(s0.wer),true), boden=tiP(kr,s0.von.x-tiSeite(s0.wer)*0.35,s0.von.y,0);
-      const k=tiK((t-(s0.t0-0.11))/0.11,0,1);
+      const k=tiK((t-(s0.t0-pl.wurf))/pl.wurf,0,1);
       return {p:[treff[0],treff[1]+(1-k)*14-Math.sin(k*Math.PI)*16],schatten:boden};
     }
     let s=null; for(const x of S)if(t>=x.t0)s=x;
@@ -56111,7 +57844,7 @@
     }
     // Ausgang: der Ball springt weiter und bleibt liegen
     const fx=s.ziel.x+(s.ziel.x-s.von.x)*0.22, fy=s.ziel.y+(s.ziel.y-s.von.y)*0.22, weg=tiP(kr,tiK(fx,-15.5,15.5),tiK(fy,-7.8,7.8),0);
-    const k=tiK((t-s.t1)/0.16,0,1);
+    const k=tiK((t-s.t1)/(0.16*pl.K),0,1);
     return {p:bogen(ziel,weg,22,k),schatten:lerp(ziel,weg,k)};
   }
   function tiBallMalen(b){
@@ -56166,15 +57899,19 @@
   }
   function tiAusgangWort(pl){ return pl.art==="ass"?"ASS!":pl.art==="winner"?"WINNER!":pl.art==="netz"?"NETZ!":"AUS!"; }
   // Entscheidung am Aufprall: Wort, Marke und wer den Punkt bekommt.
-  function tiAusgang(kr,pa,pl,alpha,farben){
-    const s=pl.schlaege[pl.schlaege.length-1], q=tiP(kr,s.ziel.x,s.ziel.y,0), W1=pl.W;
+  function tiAusgang(kr,pa,pl,alpha,farben,sicht){
+    const s=pl.schlaege[pl.schlaege.length-1], q0=tiP(kr,s.ziel.x,s.ziel.y,0), q=sicht?sicht(q0):q0, W1=pl.W;
     const farbe=pl.art==="aus"?"#ff6a5e":pl.art==="netz"?"#dfe4ee":pl.art==="ass"?"#ffd23a":"#7fe0a0";
     ctx.save(); ctx.globalAlpha=alpha;
     ctx.strokeStyle=farbe; ctx.lineWidth=2.6; ctx.beginPath(); ctx.ellipse(q[0],q[1],13,6,0,0,6.2832); ctx.stroke();
     ctx.fillStyle=farbe; ctx.beginPath(); ctx.ellipse(q[0],q[1],4,2,0,0,6.2832); ctx.fill();
-    const yy=tiK(q[1]-50,60,H-40), xx=tiK(q[0],120,W-190);   // hoch genug, dass der Ball darunter sichtbar bleibt
+    // Regie: oben liegt die Tafel, das Wort rutscht dann unter die Marke statt dahinter.
+    const frei=tiRgInfo(pa)&&sicht?tiRgOben()+104:60;
+    let yy=tiK(q[1]-50<frei?Math.max(frei,q[1]+34):q[1]-50,60,H-40); const xx=tiK(q[0],120,W-190);   // hoch genug, dass der Ball darunter sichtbar bleibt
+    // Regie: das Wort nicht quer ueber einen Spieler am Ball
+    if(tiRgInfo(pa)&&sicht){ const k=(tiSt.koepfe||[]).find(k=>xx+55>k.l&&xx-55<k.r&&yy+10>k.t&&yy-18<k.b); if(k)yy=k.t-12>frei?k.t-12:Math.min(H-40,k.b+44); }
     tiText(tiAusgangWort(pl),xx,yy,farbe,30,"center","'RaniraSeason',Georgia,serif");
-    tiText("Punkt "+tiName(W1===0?pa.a:pa.b,18),xx,yy+24,farben[W1],18);
+    if(!tiRgInfo(pa))tiText("Punkt "+tiName(W1===0?pa.a:pa.b,18),xx,yy+24,farben[W1],18);
     ctx.restore();
   }
   // Kleine Ansage unten links neben der Stand-Tafel: dort liegt weder der Platz (vordere Ecke unten mittig) noch eine Bank.
@@ -56194,7 +57931,7 @@
 
   // ---------------- Das Bild ----------------
   function tennisIsoZeichnen(){
-    tiBilderStart();
+    tiBilderStart(); tiRgKnopfPflegen();
     const L=tiLage(); if(!L)return;
     const {pa,pl,p}=L, liste=L.L, d=pa.d;
     const farben=[css("--home"),css("--away")];
@@ -56202,7 +57939,7 @@
     const inPause=!L.schluss&&buehneT<buehneBlockPauseBis;
     const t=inPause?0:L.t;
     const vor=L.vor, vorPl=vor?tiPlan(vor):null, inLead=!L.schluss&&t<pl.lead;
-    const entschieden=L.schluss||(t>=pl.D-0.001&&!inLead)||buehneZeiger%2===1;
+    const entschieden=L.schluss||(!inLead&&t>=(tiRgInfo(pa)?pl.tEnt:pl.D-0.001))||(buehneZeiger%2===1&&p===Math.floor(buehneZeiger/2));
     // Kamera: sanft ein Stueck zum Geschehen
     let bm=null;
     { const s=pl.schlaege; let x=0,y=0;
@@ -56210,9 +57947,33 @@
       if(akt){ x=(akt.von.x+akt.ziel.x)*0.5*0.22; y=(akt.von.y+akt.ziel.y)*0.5*0.15; }
       const dt=tiSt.letzteT==null?1:buehneT-tiSt.letzteT, a=!running||dt<0||dt>1?1:1-Math.exp(-3*dt);
       const c=tiSt.kam||{x:0,y:0}; tiSt.kam={x:c.x+(x-c.x)*a,y:c.y+(y-c.y)*a}; tiSt.letzteT=buehneT; }
-    const kr=tiKr();
+    const kr=tiKr(), rg=tiRgInfo(pa);
     ctx.save(); ctx.imageSmoothingEnabled=false;
     ctx.fillStyle="#10151d"; ctx.fillRect(0,0,W,H);
+    const tEnt=rg?pl.tEnt:pl.D;
+    // Nahkamera (Regie): waehrend des Ballwechsels nah an die beiden Schlagenden und das Ziel, beim Ansagen weit.
+    let zz=1, zf=[W/2,H/2];
+    if(rg&&!L.schluss&&!inPause){
+      // Aufschlaeger UND Rueckschlaeger (samt Doppelpartnern) sind immer ganz im Bild, ueber der Bedienleiste; die Tafel weicht ihnen seitlich aus (tiRgX).
+      const laeuft=t>=pl.lead, pts=[];
+      const figur=(o)=>{ const f=tiP(kr,o.x,o.y,0), k=tiP(kr,o.x,o.y,3.2), b=(f[1]-k[1])*0.45; pts.push([f[0]-b,f[1]+34],[f[0]+b,k[1]]); };
+      for(const sp of [0,1]){
+        figur(laeuft?tiSpur(pl.tracks[sp],t):pl.start[sp]);
+        if(pa.d.seiten[sp].length>1)figur(tiPartnerOrt(pl,sp));
+      }
+      for(const sl of pl.schlaege)if(laeuft&&t>=sl.t0-0.05&&sl.ziel)pts.push(tiP(kr,sl.ziel.x,sl.ziel.y,0));
+      const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
+      const oben=tiRgOben()+10, unten=tiRgUnten();
+      zz=tiK(Math.min(W*0.8/Math.max(1,Math.max(...xs)-Math.min(...xs)),(unten-oben)/Math.max(1,Math.max(...ys)-Math.min(...ys))),0.72,laeuft?1.65:1);
+      zf=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2-((oben+unten)/2-H/2)/zz];
+    }
+    { const dt=tiSt.zLetzt==null?1:buehneT-tiSt.zLetzt, a=!running||dt<0||dt>1||tiSt.pn!==p?1:1-Math.exp(-12*dt);
+      const c=tiSt.z||{z:1,x:W/2,y:H/2}; const n={z:c.z+(zz-c.z)*a,x:c.x+(zf[0]-c.x)*a,y:c.y+(zf[1]-c.y)*a}; tiSt.z=n; tiSt.zLetzt=buehneT; }
+    if(tiSt.pn!==p){ tiSt.pn=p; if(rg&&rg.zeigen)tiRgRuhe(); }
+    const bx=kr.ex-TI_RAND.x-W/2, by=kr.ey-TI_RAND.y-H*0.50;
+    const Z=tiSt.z, zx=tiK(Z.x,bx+W/(2*Z.z),bx+W+2*TI_RAND.x-W/(2*Z.z)), zy=tiK(Z.y,by+H/(2*Z.z),by+H+2*TI_RAND.y-H/(2*Z.z));
+    const sicht=(q)=>[W/2+(q[0]-zx)*Z.z, H/2+(q[1]-zy)*Z.z];
+    ctx.save(); ctx.translate(W/2,H/2); ctx.scale(Z.z,Z.z); ctx.translate(-zx,-zy);
     const boden=tiBacken(farben,kurz), basis=[W/2,H*0.50];
     ctx.drawImage(boden,Math.round(kr.ex-TI_RAND.x-basis[0]),Math.round(kr.ey-TI_RAND.y-basis[1]));
 
@@ -56259,7 +58020,7 @@
     // Tiefensortierung: Stuhl und alles hinter dem Netz, Netz, davor
     const tiefe=(x,y)=>x+y;
     const hinten=szene.filter(o=>o.x<0), vorn=szene.filter(o=>o.x>=0);
-    const ball=inPause||(pa.neuDuell&&inLead&&t>0.15)?null:(inLead&&t<pl.lead*0.55?(vorPl?tiBallOrt(kr,vorPl,vor,vorPl.D+t):null):tiBallOrt(kr,pl,pa,t));
+    const ball=inPause||(rg?t<pl.ts-pl.wurf:pa.neuDuell&&inLead&&t>0.15)?null:(inLead&&t<pl.lead*0.55?(vorPl?tiBallOrt(kr,vorPl,vor,vorPl.D+t):null):tiBallOrt(kr,pl,pa,t));
     // kurze Flugspur: dieselbe Bahn ein paar Augenblicke frueher
     if(ball&&!inLead&&!entschieden){
       ball.spur=[];
@@ -56287,31 +58048,37 @@
       for(const s of pl.schlaege)if(!s.netz)tiStaub(kr,s.ziel.x,s.ziel.y,t-s.t1,s.letzte);
     }
     // Namensschilder und Ergebnis-Zettel unter den Fuessen, ohne sich zu verdecken
+    ctx.restore();   // Ende Nahkamera: Schilder und Tafeln in Bildschirmpunkten
     const schilder=[];
     for(const o of szene){
-      const q=tiP(kr,o.x,o.y,0);
-      schilder.push({x:q[0],y:q[1]+15,text:kernKuerzel(o.u),farbe:o.farbe});
-      if(o.bank&&o.zettel)schilder.push({x:q[0],y:q[1]+31,text:o.zettel,farbe:"#c9ced9"});
+      if(rg&&o.bank&&Z.z>1.1)continue;
+      const q=sicht(tiP(kr,o.x,o.y,0)), ganzerName=rg&&(o.u===pa.a||o.u===pa.b);
+      schilder.push({x:q[0],y:q[1]+15*Z.z,text:ganzerName?tiName(o.u,26):kernKuerzel(o.u),farbe:o.farbe});
+      if(o.bank&&o.zettel)schilder.push({x:q[0],y:q[1]+15*Z.z+16,text:o.zettel,farbe:"#c9ced9"});
     }
     feldIsoSchilder(schilder);
 
     // Entscheidung: am laufenden Ball, waehrend des Anlaufs noch die des vorigen
     if(!inPause){
-      if(entschieden&&!inLead)tiAusgang(kr,pa,pl,1,farben);
-      else if(inLead&&vor)tiAusgang(kr,vor,vorPl,tiK((0.9-t/pl.lead)*4,0,1),farben);
+      if(entschieden&&!inLead)tiAusgang(kr,pa,pl,1,farben,sicht);
+      else if(!rg&&inLead&&vor)tiAusgang(kr,vor,vorPl,tiK((0.9-t/pl.lead)*4,0,1),farben,sicht);
     }
     // Tafeln
     const stand=entschieden&&!inLead?pa.nachher:pa.vorher;
     // Waehrend der Zwischenstand-Karte (zeichneBuehneZwischenstand) nicht: die Karte laege sonst auf der Tafel.
-    if(!(buehneZwischenstand&&buehneT<buehneZwischenstand.bis&&!L.schluss))tiStandTafel(liste,d,stand,pl.S,p===d.letztes&&entschieden,farben,pa.ri);
+    // Wo die Spieler am Ball im Bild stehen (die Regie-Tafeln weichen ihnen aus)
+    tiSt.koepfe=szene.filter(o=>!o.bank).map(o=>{ const f=sicht(tiP(kr,o.x,o.y,0)), k=sicht(tiP(kr,o.x,o.y,3.2)), b=(f[1]-k[1])*0.45; return {l:f[0]-b,r:f[0]+b,t:k[1],b:f[1]}; });
+    if(rg){ if(inPause)tiRgPause(liste,pa); else if(!L.schluss)tiRgTafeln(liste,pa,pl,t,entschieden&&!inLead,farben); }
+    else if(!(buehneZwischenstand&&buehneT<buehneZwischenstand.bis&&!L.schluss))tiStandTafel(liste,d,stand,pl.S,p===d.letztes&&entschieden,farben,pa.ri);
     // im App-HUD steht die Duell-Leiste oben (Stand und Sieger je Duell); dort braucht es die eigene Liste nicht.
-    if(!fiImHud())tiDuellListe(liste,p,entschieden&&!inLead,farben);
+    if(!fiImHud()&&!rg)tiDuellListe(liste,p,entschieden&&!inLead,farben);
     if(L.schluss){
       const sieg=[0,0];
       for(const dd of liste.duelle){ const s=dd.stand; if(s[0]>s[1])sieg[0]++; else if(s[1]>s[0])sieg[1]++; else { sieg[0]+=0.5; sieg[1]+=0.5; } }
       const fmt=(v)=>String(v).replace(".5","½");
       const g=sieg[0]>sieg[1]?0:sieg[1]>sieg[0]?1:-1;
       tiBanner(g<0?"Unentschieden":kurz[g]+" gewinnt","den Mannschaftskampf",kurz[0]+" "+fmt(sieg[0])+" : "+fmt(sieg[1])+" "+kurz[1],g<0?"#dfe6ef":farben[g],1);
+    } else if(rg){ /* Ansage und Ergebnis stehen in tiRgTafeln */
     } else if(!inPause&&pa.neuDuell&&inLead){
       // erst das Ergebnis des vorigen Duells, dann die Ansage des neuen
       const vorbei=vor&&vor.p===vor.d.letztes;
@@ -56337,6 +58104,7 @@
   function tiBodenIso(){ ctx.fillStyle="#10151d"; ctx.fillRect(0,0,W,H); }
   function sondenTennisIso(){ return {
     tennisBild:(m)=>{ const vorher=tiWunsch; tiWunsch=m==="iso"||m==="alt"?m:null; if(disc==="tennis"&&!running)draw(); return vorher; },
+    tennisRegie:()=>{ const L=tiListe(); return L&&tiSt.rg?L.paare.map(pa=>({p:pa.p,d:pa.d.nr,...tiSt.rg.info[pa.p]})):null; },
     tennisIsoStand:()=>{ const L=tennisIsoAktiv()?tiLage():null; return L?{p:L.p,paare:L.L.paare.length,t:L.t,D:L.pl.D,lead:L.pl.lead,ts:L.pl.ts,art:L.pl.art,n:L.pl.n,aufschlag:L.pl.S,gewinner:L.pl.W,duell:L.pa.d.nr,neuDuell:L.pa.neuDuell,stand:L.pa.nachher,schlaege:L.pl.schlaege.map(s=>({wer:s.wer,t0:s.t0,t1:s.t1})),zeiger:buehneZeiger,done}:null; }
   }; }
   // </hash-aus>
@@ -57152,7 +58920,7 @@
         heim.set(u,[px,py]);
         if(schDsUnterwegs(szene,u))continue;
         // Wartende schauen nicht wie Saeulen zu: sie wippen, beugen sich vor und drehen sich zum Brett
-        const takt=buehneT*0.9+i*1.7+u.side*2.3, vor=Math.max(0,Math.sin(takt*0.53))**6;
+        const takt=buehneT*0.9+i*1.7+u.side*2.3, vor=Math.pow(Math.max(0,Math.sin(takt*0.53)),6);
         if(szene||gross)ctx.globalAlpha=szene?1-0.68*szene.k:0.3;   // in Szene und Nahaufnahme treten die Unbeteiligten zurueck
         sciFigur(u,px+Math.sin(takt)*3,py+vor*16,vor>0.4?(u.side===0?0:4):u.side===0?1:3,farben[u.side]);
         ctx.globalAlpha=1;
@@ -58316,8 +60084,11 @@
     try{ return fn(); }
     finally{ for(const [f,hatte,v] of alt){ if(hatte)u[f]=v; else delete u[f]; } }
   }
+  function hbiSetz(blick,extra){
+    return Object.assign({vx:blick===1?-2.9:2.9,vy:0,lunge:0,tgt:null,down:false,hop:0,vizBlick:blick,vizBlick8:blick===1?4:blick===3?0:blick===2?2:6,vizOhneSchild:true,vizWaffe:null},extra||{});
+  }
   function hbiFigur(u,x,y,sk,blick,extra,hantel){
-    const setz=Object.assign({vx:blick===1?-2.9:2.9,vy:0,lunge:0,tgt:null,down:false,hop:0,vizBlick:blick,vizBlick8:blick===1?4:blick===3?0:blick===2?2:6,vizOhneSchild:true,vizWaffe:null},extra||{});
+    const setz=hbiSetz(blick,extra);
     const prop=hantel?DISZIPLIN_PROP.gewichtheben:null, altZeichnen=prop?prop.zeichne:null;
     if(prop)prop.zeichne=hbiHantelMalen;   // nur fuer diesen Aufruf: die Iso-Halle zeigt die Pixel-Hantel
     try{
@@ -58372,24 +60143,42 @@
     const hoehe=(typeof kh==="number"&&kh>0)?kh:(HEBEN_KOERPER_STD.unten-HEBEN_KOERPER_STD.oben)*s;
     const b=hbiHantelBlatt(scheibenFuer(kg||0),st.neigung*(richtung===1?-1:1));
     g.save(); g.imageSmoothingEnabled=false;
-    g.drawImage(b.c,x-(b.ox+0.5)*s,y+st.anteil*hoehe-(b.oy+0.5)*s,b.c.width*s,b.c.height*s);
+    // Die abgelegte Hantel liegt nie unter dem Boden (bei sehr hohen Figuren ragte sie sonst darunter).
+    let heben=0;
+    if(hbiSt.boden!=null){ const T=g.getTransform(); heben=Math.max(0,(T.b*x+T.d*(y+0.9*hoehe)+T.f-hbiSt.boden)/T.d); }
+    g.drawImage(b.c,x-(b.ox+0.5)*s,y+st.anteil*hoehe-heben-(b.oy+0.5)*s,b.c.width*s,b.c.height*s);
     g.restore();
   }
-  // Stangenhoehe je Phase (Anteil der Koerperhoehe ab Scheitel): Boden -> Brust (Umsetzen) -> ueber dem Kopf, dort gehalten.
-  // Nach dem Wettkampf bleibt ein gueltiger letzter Versuch oben stehen.
+  // Stangenhoehe je Phase (Anteil der Koerperhoehe ab Scheitel). "zug" ist der ganze Versuch: Reissen in einem Zug,
+  // Stossen mit Halt an der Brust; ein ungueltiger Versuch kommt bis zur Stelle aus der Rechnung (scheiterOrt) und faellt.
+  // "hoch" haelt oben, "ablage" laesst fallen. Reine Anzeige.
   function hbiStange(u,zug,art){
     const BODEN=0.9, BRUST=0.6, OBEN=-0.17;
     if(!zug||zug.u!==u)return {anteil:BODEN,neigung:0};
     if(done)return {anteil:zug.r.gueltig?OBEN:BODEN,neigung:0};
-    const ph=u.vizPhase||hebePhase(u), dauer=art.rundenDauer||1;
-    const k=(t)=>u.vizPhase==null?1:sspGlatt(Math.max(0,Math.min(1,(u.vizPhaseT||0)/(t*dauer))));
-    const m=(a,b,q)=>a+(b-a)*q;
-    if(ph==="zug")return {anteil:m(BODEN,BRUST,k(HEBEN_ZUG_T)),neigung:0};
-    if(ph==="hoch")return {anteil:m(BRUST,OBEN,k(HEBEN_HOCH_T*0.25)),neigung:0};
-    if(ph==="ablage"){ const q=k(HEBEN_ABLAGE_T*0.7); return {anteil:m(zug.r.gueltig?OBEN:BRUST,BODEN,q),neigung:0.22*q}; }
+    const ph=u.vizPhase||hebePhase(u), Z=hebenZeiten(u,art.rundenDauer||1), r=zug.r;
+    const t=(len)=>u.vizPhase==null?1:Math.max(0,Math.min(1,(u.vizPhaseT||0)/(len||1)));
+    const m=(a,b,q)=>a+(b-a)*sspGlatt(Math.max(0,Math.min(1,q)));
+    if(ph==="zug"){
+      const q=t(Z.zug);
+      if(r.gueltig){
+        if(r.uebung==="stossen")return {anteil:q<0.4?m(BODEN,BRUST,q/0.4):q<0.65?BRUST:m(BRUST,OBEN,(q-0.65)/0.35),neigung:0};
+        return {anteil:m(BODEN,OBEN,q),neigung:0};
+      }
+      const stopp=r.uebung==="reissen"?0.22:r.scheiterOrt==="Umsetzen"?0.66:0.2;
+      let hoehe;
+      if(r.uebung==="stossen"&&r.scheiterOrt!=="Umsetzen")hoehe=q<0.3?m(BODEN,BRUST,q/0.3):q<0.45?BRUST:m(BRUST,stopp,(q-0.45)/0.25);
+      else hoehe=m(BODEN,stopp,q/0.7);
+      if(q>0.74){ const k=(q-0.74)/0.26; return {anteil:m(stopp,BODEN,k),neigung:0.3*k}; }
+      return {anteil:hoehe,neigung:0};
+    }
+    if(ph==="hoch")return {anteil:OBEN,neigung:0};
+    if(ph==="ablage"){ if(!r.gueltig)return {anteil:BODEN,neigung:0.22}; const q=t(Z.ablage*0.45); return {anteil:m(OBEN,BODEN,q),neigung:0.18*q}; }
     if(ph==="abwurf")return {anteil:BODEN,neigung:0.3};
     return {anteil:BODEN,neigung:0};
   }
+  // Muehe: 0 (leicht) bis 1 (an der Grenze), aus der Chance und der Knappheit der Rechnung.
+  function hbiMuehe(r){ const g=hebenWarum.get(r), p=g?g.p:0.75; return Math.max(0.12,Math.min(1,(1-p)*1.6+(Math.abs(r.marge||1)<0.1?0.35:0))); }
 
   // ---------------- Schicht: Orte ----------------
   const hbiStapel=(side,s)=>hbiPunkt(side,HBI.STAPEL[s]);
@@ -58742,75 +60531,33 @@
       });
     });
   }
-  // Lampen: erst, wenn das Urteil gezeigt ist (Phase hoch/ablage/boden); die abweichende Lampe kippt 0,4 s spaeter.
-  function hbiLampen(zug){
-    const x=HBI.CX, y=150;
-    ctx.fillStyle="#3b2a1a"; ctx.fillRect(x-3,y+9,6,HBI.PLATT.y-HBI.PLATT.ry-HBI.PLATT.h-y-6);
-    hbiTafelKasten(x-48,y-13,96,26,"#2a2d36");
-    const ph=zug&&(zug.u.vizPhase||hebePhase(zug.u));
-    const gezeigt=!!zug&&(done||(ph!=="antritt"&&ph!=="zug"));
-    let seit=0;
-    if(gezeigt){ let t0=hbiSt.lampe.get(zug); if(t0===undefined){ t0=running?buehneT:buehneT-1; hbiSt.lampe.set(zug,t0); } seit=buehneT-t0; }
-    const gueltig=gezeigt?zug.r.gueltig:null, marge=gezeigt?zug.r.marge:null;
+  // Lampen: stehen im Urteilsfeld (vor jeder Figur); die abweichende Lampe kippt 0,4 s spaeter.
+  function hbiLampen(zug,x,y){
+    let t0=hbiSt.lampe.get(zug); if(t0===undefined){ t0=running?buehneT:buehneT-1; hbiSt.lampe.set(zug,t0); }
+    const gueltig=zug.r.gueltig, marge=zug.r.marge;
     let abweich=null;
-    if(gueltig!=null&&marge!=null){ if(gueltig&&marge<=0.15)abweich=2; else if(!gueltig&&marge>=-0.10)abweich=0; }
-    const aktiv=abweich!=null&&seit>=0.4;
+    if(marge!=null){ if(gueltig&&marge<=0.15)abweich=2; else if(!gueltig&&marge>=-0.10)abweich=0; }
+    const aktiv=abweich!=null&&buehneT-t0>=0.4;
     [-1,0,1].forEach((i,idx)=>{
-      const lx=x+i*29, weiss=gueltig==null?null:((aktiv&&idx===abweich)?!gueltig:gueltig);
-      if(weiss!=null){ ctx.save(); ctx.globalAlpha=0.45; ctx.fillStyle=weiss?"#fff6dc":"#ff4a34"; ctx.beginPath(); ctx.arc(lx,y,15,0,6.2832); ctx.fill(); ctx.restore(); }
-      ctx.beginPath(); ctx.arc(lx,y,9,0,6.2832); ctx.fillStyle=weiss==null?"#3a3d46":(weiss?"#f2ede0":"#c0392b"); ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle="#111216"; ctx.stroke();
+      const lx=x+i*22, weiss=(aktiv&&idx===abweich)?!gueltig:gueltig;
+      ctx.beginPath(); ctx.arc(lx,y,8,0,6.2832); ctx.fillStyle=weiss?"#f2ede0":"#c0392b"; ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle="#111216"; ctx.stroke();
     });
-    if(aktiv)hbiText(gueltig?"knapp gültig: Kampfrichter uneins":"so knapp ungültig",x,y-24,"#e3e7ef",12);
+    return aktiv;
   }
-  function hbiAnzeigetafel(art,zug){
-    // Hoehe folgt dem Inhalt: Kopf und Last, Statuszeile, Uhrbalken, naechster Heber, geaenderte Ansage
-    const zph=zug?(zug.u.vizPhase||hebePhase(zug.u)):null;
-    const nHeb=(zug&&!done&&(zph==="hoch"||zph==="ablage"))?buehneQueue[buehneZeiger]:null, nR=nHeb?nHeb.runden[nHeb.aktuell+1]:null;
-    const w=170, x=W-w-10, h=nR?(nR.ansageAlt!=null?118:100):done?72:zug?82:52;
-    // Liegt rechts die Kartenspalte der App ueber der Leinwand, steht die Tafel unten rechts (dort sind weder Baenke noch Heber).
-    const y=(SEITEN_RAND_R>0&&x+w>W-SEITEN_RAND_R)?H-h-8:14;
-    hbiTafelKasten(x,y,w,h,"rgba(242,195,77,.7)");
-    hbiText(zug?(zug.r.uebung==="reissen"?"REISSEN":"STOSSEN"):"—",x+10,y+15,"#f2c34d",17,"left");
-    hbiText(zug?"Versuch "+zug.r.versuch+"/"+hebenVersucheAnzahl():"wartet",x+w-10,y+15,"#c7ccd6",13,"right");
-    hbiText(zug?sinclairAnzeige(zug.r.kg,zug.u.groesse)+" kg":"—",x+10,y+38,"#f2ede0",24,"left");
-    const restEcht=Math.max(0,buehneAkt*zeitFaktor()), fort=Math.max(0,Math.min(1,1-buehneAkt/(art.rundenDauer||1))), knapp=restEcht<1;
-    if(done)hbiText("Wettkampf beendet",x+10,y+60,"#d6ac36",14,"left");
-    else if(zug){
-      hbiText("Nächster: "+Math.ceil(restEcht)+" s",x+10,y+60,knapp?"#ff6b5c":"#d6ac36",14,"left");
-      ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(x+10,y+70,w-20,4);
-      ctx.fillStyle=knapp?"#e3523f":"#d6ac36"; ctx.fillRect(x+10,y+70,(w-20)*fort,4);
-    }
-    if(zug&&!done){
-      const ph=zug.u.vizPhase||hebePhase(zug.u);
-      if(ph==="hoch"||ph==="ablage"){
-        const n=buehneQueue[buehneZeiger], r=n?n.runden[n.aktuell+1]:null;
-        if(n&&r){
-          const name=n.n.length>15?n.n.slice(0,14)+"…":n.n;
-          hbiText(name+", "+sinclairAnzeige(r.kg,n.groesse)+" kg",x+10,y+90,"#e3e7ef",13,"left");
-          if(r.ansageAlt!=null){
-            const alt=sinclairAnzeige(r.ansageAlt,n.groesse)+" kg";
-            ctx.font="700 12px 'Barlow Condensed',sans-serif"; const aw=ctx.measureText(alt).width;
-            hbiText(alt,x+10,y+108,"#8a93a3",12,"left");
-            ctx.strokeStyle="#c7ccd6"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(x+10,y+108); ctx.lineTo(x+10+aw,y+108); ctx.stroke();
-            hbiText("→ "+sinclairAnzeige(r.kg,n.groesse)+" kg",x+16+aw,y+108,"#d6ac36",12,"left");
-          }
-        }
-      }
-    }
-  }
+
   function hbiKaestchen(u,x,y){
-    const bw=17, bh=13, gk=2, gg=10, gw=3*bw+2*gk, x0=x-(gw*2+gg)/2;
+    const N=hebenVersucheAnzahl(), bw=19, bh=13, gk=2, gg=10, gw=N*bw+(N-1)*gk, x0=x-(gw*2+gg)/2;   // N Versuche je Uebung (2 oder 3)
     const istAktiv=letzterHebenZug&&letzterHebenZug.u===u, ph=istAktiv?(u.vizPhase||hebePhase(u)):null;
     const aufgeloest=!istAktiv||done||(ph!=="antritt"&&ph!=="zug");   // dieselbe Grenze wie hebenLampenIndex()
     const beste={reissen:-1,stossen:-1}, besteKg={reissen:-1,stossen:-1};
-    for(let i=0;i<=Math.min(hebenLampenIndex(u),5);i++){ const r=u.runden[i]; if(!r||!r.gueltig)continue; if(r.kg>besteKg[r.uebung]){ besteKg[r.uebung]=r.kg; beste[r.uebung]=i; } }
-    for(let i=0;i<6;i++){
-      const bx=x0+(i<3?0:1)*(gw+gg)+(i%3)*(bw+gk), r=u.runden[i];
+    for(let i=0;i<=Math.min(hebenLampenIndex(u),2*N-1);i++){ const r=u.runden[i]; if(!r||!r.gueltig)continue; if(r.kg>besteKg[r.uebung]){ besteKg[r.uebung]=r.kg; beste[r.uebung]=i; } }
+    for(let i=0;i<2*N;i++){
+      const bx=x0+(i<N?0:1)*(gw+gg)+(i%N)*(bw+gk), r=u.runden[i];
       const laufend=istAktiv&&i===u.aktuell&&!aufgeloest, enthuellt=i<=u.aktuell&&!laufend;
       const fill=!enthuellt&&!laufend?"rgba(20,20,26,.72)":laufend?"#4a4e59":r.gueltig?"#f2ede0":"#c0392b";
       ctx.fillStyle=fill; ctx.fillRect(bx,y,bw,bh); ctx.lineWidth=laufend?1.5:1; ctx.strokeStyle=laufend?"#e3e7ef":"rgba(255,255,255,.3)"; ctx.strokeRect(bx,y,bw,bh);
       if(enthuellt||laufend){ ctx.font="700 10px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle=(!laufend&&r.gueltig)?"#1b1d22":"#f2ede0"; ctx.fillText(String(sinclairAnzeige(r.kg,u.groesse)),bx+bw/2,y+bh/2+0.5); }
-      if(beste[i<3?"reissen":"stossen"]===i){ ctx.lineWidth=2; ctx.strokeStyle="#f2d75a"; ctx.strokeRect(bx-1.5,y-1.5,bw+3,bh+3); }
+      if(beste[i<N?"reissen":"stossen"]===i){ ctx.lineWidth=2; ctx.strokeStyle="#f2d75a"; ctx.strokeRect(bx-1.5,y-1.5,bw+3,bh+3); }
     }
   }
   // Ton bei Phasenuebergang: dieselbe Folge wie in zeichneHeben() (46-05), damit die alte und die neue Ansicht gleich klingen.
@@ -58829,130 +60576,173 @@
     zug._tonPhase=jetzt;
   }
 
+  // ---------------- Hantel-Duell: ein Versuch nach dem anderen (29.12.) ----------------
+  // Vorher (wer, wie schwer, was auf dem Spiel steht), Versuch (Muehe und Zittern aus der Chance), Nachher (Ergebnis mit dem
+  // Grund aus der Rechnung). Der Heber steht allein in der Mitte, die Kamera ist auf ihm; der Gegner wartet daneben. Reine Anzeige.
+  const hbiVor=(u)=>u.n.split(" ")[0];
+  const hbiUebung=(r)=>r.uebung==="reissen"?"Reißen":"Stoßen";
+  function hbiLastWort(p){ return p>=0.8?"Sichere Last":p>=0.6?"Fordernde Last":"Grenzversuch"; }
+  // Warum: aus der Rechnung, in denselben Stufen wie die Ansage (hbiLastWort), ohne die Prozentzahl zu wiederholen.
+  function hbiWarumText(r){
+    if(r.vm)return "Verletzung beim Versuch: "+r.vm.name;
+    if(r.verletzt)return "beim Versuch verletzt";
+    const g=hebenWarum.get(r); if(!g)return "";
+    const stufe=g.p>=0.8?0:g.p>=0.6?1:2, wo=r.scheiterOrt?" beim "+r.scheiterOrt:"";
+    if(r.gueltig){
+      if(r.marge<0.1)return "haarscharf gehoben";
+      return ["sichere Last, sauber gehoben","fordernde Last gemeistert","Grenzversuch geschafft"][stufe];
+    }
+    if(r.marge>-0.1)return "knapp verfehlt"+wo;
+    return ["sichere Last verpatzt","fordernde Last nicht geschafft","Grenzversuch gescheitert"][stufe]+wo;
+  }
+  // Was der Versuch bedeutet, VOR dem Urteil (Wertung = umgerechnet auf das Koerpergewicht, Summe aus bestem Reissen und Stossen).
+  function hbiEinsatzText(u,r,e){
+    const g=e.g; if(!g)return "";
+    const teile=[];
+    if(e.gegner<=0)teile.push("Klappt es, legt "+hbiVor(u)+" "+e.neu+" Punkte vor");
+    else if(e.neu>e.gegner)teile.push("Klappt es, führt "+hbiVor(u)+" mit "+e.neu+" : "+e.gegner);
+    else if(e.neu===e.gegner)teile.push("Klappt es, herrscht Gleichstand mit "+e.neu+" Punkten");
+    else teile.push("Klappt es, sind es "+e.neu+" Punkte und "+hbiVor(g)+" bleibt vorn ("+e.gegner+")");
+    if(e.nullDroht)teile.push("Fehlversuch = Nullwertung");
+    else if(r.kuehn)teile.push("kühn: mehr als nötig");
+    else if(r.ansageAlt!=null)teile.push("Ansage geändert von "+sinclairAnzeige(r.ansageAlt,u.groesse)+" kg");
+    else if(e.letzter)teile.push("letzter Versuch im "+hbiUebung(r));
+    return teile.join(" · ");
+  }
+  function hbiEinpassen(txt,px,maxw,schrift){ ctx.font="700 "+px+"px "+(schrift||"'Barlow Condensed',sans-serif"); const w=ctx.measureText(txt).width; return w>maxw?Math.max(10,Math.floor(px*maxw/w)):px; }
+  const HBI_SERIF="'RaniraSeason',Georgia,serif";
+  function hbiZeile(txt,x,y,farbe,px,maxw,schrift){ hbiText(txt,x,y,farbe,hbiEinpassen(txt,px,maxw,schrift),"center",schrift); }
+
+  // Kopftafel: wer ist dran, welches Gewicht, was steht auf dem Spiel.
+  function hbiKopftafel(zug,a,b,aktivNr,gesamt,farben){
+    const cx=HBI.CX, w=Math.min(680,W-2*Math.max(SEITEN_RAND_R||0,0)-20), x=cx-w/2, y=6;
+    if(!zug){ hbiTafelKasten(x,y,w,44); hbiZeile("Duell 1 von "+gesamt+": "+a.n+" gegen "+b.n,cx,y+22,"#f2ede0",20,w-20,HBI_SERIF); return; }
+    const u=zug.u, r=zug.r, k=hebenTaktVon(u), gr=hebenWarum.get(r);
+    hbiTafelKasten(x,y,w,86,farben[u.side]);
+    hbiZeile("Duell "+(aktivNr+1)+" von "+gesamt+"  ·  "+hbiUebung(r)+", "+r.versuch+". von "+hebenVersucheAnzahl()+" Versuchen"+(gr?"  ·  "+hbiLastWort(gr.p)+" (Chance "+Math.round(gr.p*100)+" %)":""),cx,y+14,"#c7ccd6",14,w-20);
+    hbiZeile(u.n+" versucht "+sinclairAnzeige(r.kg,u.groesse)+" kg",cx,y+42,farben[u.side],31,w-24,HBI_SERIF);
+    hbiZeile(k?hbiEinsatzText(u,r,k.e):"",cx,y+70,"#f2c34d",17,w-20);
+  }
+  // Ergebnisfeld neben dem Heber, erst mit dem Urteil.
+  function hbiUrteilFeld(zug,x,y){
+    const r=zug.r, u=zug.u, k=hebenTaktVon(u), farbe=r.gueltig?"#8ee09b":"#ff7a6b", w=290;
+    hbiTafelKasten(x-w/2,y-66,w,k&&k.e.g?122:102,farbe);
+    const uneins=hbiLampen(zug,x,y-52);
+    hbiZeile(r.gueltig?"✓ GÜLTIG":"✗ UNGÜLTIG",x,y-22,farbe,30,w-16,HBI_SERIF);
+    hbiZeile(hbiWarumText(r),x,y+8,"#f2ede0",15,w-16);
+    hbiZeile(uneins?(r.gueltig?"knapp gültig: Kampfrichter uneins":"so knapp ungültig: Kampfrichter uneins"):r.punktesieg?"★ Punktesieg: kühner Versuch geglückt":r.gueltig?sinclairAnzeige(r.kg,u.groesse)+" kg stehen":"die Last bleibt liegen",x,y+28,"#b9c0cd",14,w-16);
+    if(k&&k.e.g){
+      const e=k.e, neu=r.gueltig?e.neu:e.alt, g=e.g, fertig=u.aktuell>=u.runden.length-1&&g.aktuell>=g.runden.length-1;
+      const stand=hbiVor(u)+" "+neu+" : "+e.gegner+" "+hbiVor(g);
+      hbiZeile(fertig?(u.duellGewonnen?"Duell an "+hbiVor(u):g.duellGewonnen?"Duell an "+hbiVor(g):"Duell unentschieden")+"  ·  "+stand:"Stand: "+stand,x,y+46,"#f2c34d",15,w-16);
+    }
+  }
+  // Untere Karten: beide Heber mit gehobenem Gewicht, Wertung und ihren Versuchen.
+  function hbiHeberKarte(u,x,y,w,farben,dran){
+    hbiTafelKasten(x,y,w,70,dran?farben[u.side]:"rgba(255,255,255,.18)");
+    hbiZeile(u.n+(dran?"  ·  am Zug":"  ·  wartet"),x+w/2,y+12,farben[u.side],17,w-12,HBI_SERIF);
+    const R=bestBisher(u,"reissen"), S=bestBisher(u,"stossen"), kg=(v)=>v?sinclairAnzeige(v,u.groesse)+" kg":"—";
+    hbiZeile("Reißen "+kg(R)+"  ·  Stoßen "+kg(S)+"  ·  Wertung "+Math.round(R+S),x+w/2,y+32,"#dfe4ee",14,w-12);
+    hbiKaestchen(u,x+w/2,y+46);
+  }
+
+  // Sichtbare Ober- und Unterkante der Figur ueber bzw. unter ihrem Fusspunkt (einmal je Figur aus den Bildpunkten gelesen).
+  const hbiMassSpeicher=new WeakMap();
+  function hbiMass(u){
+    let m=hbiMassSpeicher.get(u); if(m)return m;
+    const c=document.createElement("canvas"); c.width=360; c.height=420;
+    const g=c.getContext("2d",{willReadFrequently:true}); g.imageSmoothingEnabled=false;
+    hbiMitFeldern(u,hbiSetz(u.side===0?3:1,{vizOhneMarke:true}),()=>{
+      g.translate(180,320); g.scale(1.55,1.55); zeichneSprite(g,u,0,-19,false); });
+    const d=g.getImageData(0,0,c.width,c.height).data; let oben=-1, unten=-1;
+    for(let y=0;y<c.height;y++){ let n=0; for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>230)n++; if(n>3){ if(oben<0)oben=y; unten=y; } }
+    if(oben<0)return {oben:110,schwebt:0,leer:true};
+    m={oben:320-oben, schwebt:Math.max(0,320-unten-6)}; hbiMassSpeicher.set(u,m); return m;
+  }
+
   function hbiHantelBild(art,farben,kurz){
     const aktivNr=letzterHebenZug?.u.duellNr??0;
     const a=TEILNEHMER.find(u=>u.side===0&&u.duellNr===aktivNr), b=TEILNEHMER.find(u=>u.side===1&&u.duellNr===aktivNr);
     const gesamt=Math.max(0,...TEILNEHMER.map(u=>(u.duellNr??-1)+1));
     if(!a||!b)return;
-    const zug=letzterHebenZug, imHud=fiImHud();
+    const zug=letzterHebenZug;
     teamFeierFarbenLesen();
+    const u=zug?zug.u:a, gegner=u===a?b:a;
+    const ph=zug?(u.vizPhase||hebePhase(u)):null, Z=hebenZeiten(u,art.rundenDauer||1);
+    const gezeigt=!!zug&&(done||(ph!=="antritt"&&ph!=="zug"));
+    // Kamera: auf dem Heber; bei wichtigen Versuchen etwas naeher.
+    const takt=zug?hebenTaktVon(u):null, deck=HBI.PLATT.y-HBI.PLATT.h;
+    const zielZ=takt&&takt.wichtig?1.5:1.38, dt=hbiSt.letzteT==null?1:buehneT-hbiSt.letzteT;
+    const sanft=!running||dt<0||dt>0.5?1:1-Math.exp(-6*dt);
+    hbiSt.kz=(hbiSt.kz||zielZ)+(zielZ-(hbiSt.kz||zielZ))*sanft; hbiSt.letzteT=buehneT;
+    const mitteY=H/2+4, fussY=deck+6, ky=H-76, mass=hbiMass(u);
+    // Platz zwischen Kopftafel (bis 92) und Karten: Figur samt Hantel ueber dem Kopf muss hineinpassen.
+    const hoch=mass.oben+52, z=Math.min(hbiSt.kz,(ky-28-98)/(hoch+22));
+    const cy=Math.max(fussY+22-(ky-6-mitteY)/z, Math.min(deck-48, fussY-hoch+(mitteY-98)/z));
+    ctx.save();
+    ctx.translate(HBI.CX,mitteY); ctx.scale(z,z); ctx.translate(-HBI.CX,-cy);
     const bake=hbiHalle(farben,kurz); ctx.drawImage(bake.c,-bake.M,-bake.M);
-    // Publikum wippt mit dem Versuch: Klatschen beim Antritt, Sprung bei gueltig, Absacken bei ungueltig
-    const ph=zug?zug.u.vizPhase:null;
-    const wippe=ph==="antritt"?Math.abs(Math.sin(buehneT*2*Math.PI*4.2))*3:ph==="hoch"?Math.max(0,Math.sin(Math.min(1,(zug.u.vizPhaseT||0)/0.30)*Math.PI))*6
-      :(ph==="ablage"&&zug&&!zug.r.gueltig)?-Math.max(0,1-(zug.u.vizPhaseT||0)/0.35)*4:0;
+    const wippe=ph==="antritt"?Math.abs(Math.sin(buehneT*2*Math.PI*4.2))*3:ph==="hoch"?Math.max(0,Math.sin(Math.min(1,(u.vizPhaseT||0)/0.30)*Math.PI))*6
+      :(ph==="ablage"&&zug&&!zug.r.gueltig)?-Math.max(0,1-(u.vizPhaseT||0)/0.35)*4:0;
     hbiPublikum(-wippe);
-    const deck=hbiPlattform();
+    hbiPlattform();
     const schilder=[], dinge=[];
     hbiBaenke(aktivNr,farben,schilder,dinge);
-    // Kreidekiste vorn links an der Plattform
-    dinge.push({t:HBI.PLATT.y+80,zeichne:()=>{ const x=HBI.CX-200, y=HBI.PLATT.y+62; hbiSchatten(x,y,22,8,0.3); hbiPoly(ctx,[[x-18,y-14],[x,y-22],[x+18,y-14],[x,y-6]],"#f1eee4","#8f8a78",1); hbiPoly(ctx,[[x-18,y-14],[x,y-6],[x,y+4],[x-18,y-4]],"#c9c4b4","#8f8a78",1); hbiPoly(ctx,[[x,y-6],[x+18,y-14],[x+18,y-4],[x,y+4]],"#a8a393","#8f8a78",1); }});
+    dinge.push({t:HBI.PLATT.y+80,zeichne:()=>{ const x=HBI.CX-200, y=HBI.PLATT.y+62; hbiSchatten(x,y,22,8,0.3); hbiPoly(ctx,[[x-18,y-14],[x,y-22],[x+18,y-14],[x,y-6]],"#f1eee4","#8f8a78",1); hbiPoly(ctx,[[x-18,y-14],[x,y-6],[x,y+4],[x-18,y-4]],"#c9c4b4","#8f8a78",1); hbiPoly(ctx,[[x,y-6],[x+18,y-14],[x+18,y-4],[x,y+4]],"#ded9ca","#8f8a78",1); }});
     dinge.sort((p,q)=>p.t-q.t); for(const d of dinge)d.zeichne();
-    hbiLampen(zug);
-    // Die zwei Heber im Profil, einander zugewandt
-    const fussY=deck+6, orte=[{u:a,x:HBI.CX-108,side:0},{u:b,x:HBI.CX+108,side:1}];
-    let liegt=null;
-    for(const o of orte){
-      const u=o.u, aktiv=zug&&zug.u===u;
-      ctx.save(); ctx.strokeStyle=farben[o.side]; ctx.lineWidth=aktiv?3.5:2; ctx.globalAlpha=aktiv?1:0.65; ctx.beginPath(); ctx.ellipse(o.x,fussY,36,14,0,0,6.2832); ctx.stroke(); ctx.restore();
-      hbiSchatten(o.x,fussY,28,10,0.3);
-      const zwSoFar=bestBisher(u,"reissen")+bestBisher(u,"stossen");
-      // Haende und Stange haengen am Fusspunkt (zeichneSprite, Zweig Feldspiel); die Phase kommt aus stepHeben (u.vizPhase).
-      const extra={_vizKg:aktiv?zug.r.kg:zwSoFar};
-      hbiSt.stange=hbiStange(u,zug,art);
-      extra.vizOhneMarke=hbiSt.stange.anteil<0.3;   // Stange oben: die Gesichtsmarke ueber dem Kopf wuerde sie verdecken
-      // Verletzung: ab dem Lampen-Moment knickt der Heber ein und liegt neben der Hantel.
-      let pose=null;
-      if(aktiv&&zug.r.vm&&u.vizPhase!=="antritt"&&u.vizPhase!=="zug"){
-        if(zug._vmT==null)zug._vmT=buehneT;
-        const a=buehneT-zug._vmT; pose=zug.r.vm.raus?(a<VM_POSE.fall?vmPoseAlter(a):{winkel:VM_POSE.winkel,hoehe:1}):vmPoseAlter(Math.min(a,VM_POSE.ende-0.01));
-        liegt={o,vm:zug.r.vm};
-      }
-      ctx.save(); if(pose){ ctx.translate(o.x,fussY); ctx.rotate((o.side===0?-1:1)*pose.winkel); ctx.scale(1,pose.hoehe); ctx.translate(-o.x,-fussY); }
-      const kopf=hbiFigur(u,o.x,fussY,1.55,o.side===0?3:1,extra,!pose);
-      ctx.restore();
-      if(pose){ hbiSt.stange={anteil:0.9,neigung:0.25}; hbiHantelMalen(ctx,o.x+(o.side===0?26:-26),kopf.y+8,1.4,o.side===0?3:1,null,zug.r.kg); }
-      // Kreidewolke beim Antritt an den Haenden
-      if(aktiv&&u.vizPhase==="antritt"){
-        const t=Math.max(0,Math.min(1,(u.vizPhaseT||0)/((HEBEN_ANTRITT_T*(art.rundenDauer||1))||1)));
-        ctx.save(); for(let i=0;i<3;i++){ const pt=Math.min(1,t*1.4-i*0.18); if(pt<=0)continue; ctx.globalAlpha=Math.max(0,(1-pt)*0.6); ctx.fillStyle="#f1eee4"; ctx.beginPath(); ctx.arc(o.x+(i-1)*12,fussY-46-pt*22,5+pt*11,0,6.2832); ctx.fill(); } ctx.restore();
-      }
-      o.kopf=kopf;
+    // Der Gegner wartet hinten an seiner Seite der Plattform.
+    const gx=HBI.CX+(gegner.side===0?-1:1)*168, gy=fussY-24;
+    hbiSchatten(gx,gy,18,7,0.3);
+    ctx.save(); ctx.globalAlpha=0.8; hbiFigur(gegner,gx,gy,1.15,gegner.side===0?3:1,{vizOhneMarke:true},false); ctx.restore();
+    // Der Heber am Zug: tritt beim Aufruf an die Hantel, zittert im Versuch je nach Muehe.
+    const dir=u.side===0?1:-1;
+    let x=HBI.CX, zx=0;
+    if(ph==="antritt"){ const q=Math.max(0,Math.min(1,(u.vizPhaseT||0)/(Z.antritt*0.6||1))); x=HBI.CX-dir*56*(1-sspGlatt(q)); }
+    const muehe=zug?hbiMuehe(zug.r):0;
+    if(zug&&running&&(ph==="zug"||ph==="hoch"))zx=Math.sin(jetztMs()/1000*2*Math.PI*13)*muehe*(ph==="hoch"?2.4:3.4);
+    ctx.save(); ctx.strokeStyle=farben[u.side]; ctx.lineWidth=3.5; ctx.beginPath(); ctx.ellipse(x,fussY,38,15,0,0,6.2832); ctx.stroke(); ctx.restore();
+    hbiSchatten(x,fussY,28,10,0.3);
+    const zwSoFar=bestBisher(u,"reissen")+bestBisher(u,"stossen");
+    const extra={_vizKg:zug?zug.r.kg:zwSoFar};
+    // Figuren, deren Bild ueber dem Boden schwebt, auf den Boden stellen; Hantel liegt knapp ueber der Fusslinie.
+    const figY=fussY+(mass.schwebt>12?mass.schwebt:0), T0=ctx.getTransform();
+    hbiSt.boden=T0.d*(fussY-15)+T0.b*x+T0.f;
+    hbiSt.stange=hbiStange(u,zug,art);
+    extra.vizOhneMarke=hbiSt.stange.anteil<0.3;
+    let pose=null;
+    if(zug&&zug.r.vm&&ph!=="antritt"&&ph!=="zug"){
+      if(zug._vmT==null)zug._vmT=buehneT;
+      const al=buehneT-zug._vmT; pose=zug.r.vm.raus?(al<VM_POSE.fall?vmPoseAlter(al):{winkel:VM_POSE.winkel,hoehe:1}):vmPoseAlter(Math.min(al,VM_POSE.ende-0.01));
     }
-    if(buehneT<hebenKreideKnallBisT){ const k=Math.max(0,Math.min(1,1-(hebenKreideKnallBisT-buehneT)/0.6)), x=HBI.CX-200, y=HBI.PLATT.y+48;
-      ctx.save(); ctx.globalAlpha=Math.max(0,0.7*(1-k)); ctx.strokeStyle="#f1eee4"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(x,y,12+k*26,0,6.2832); ctx.stroke(); ctx.restore(); }
-    feldIsoSchilder(schilder);
-    // Name, Zweikampf und Versuchstafel je Heber unter den Fuessen
-    for(const o of orte){
-      const u=o.u;
-      hbiText(u.n.length>16?u.n.slice(0,15)+"…":u.n,o.x,fussY+31,farben[o.side],19,"center","'RaniraSeason',Georgia,serif");
-      hbiText(hebenZweikampfText(u),o.x,fussY+49,"#dfe4ee",13);
-      hbiKaestchen(u,o.x,fussY+60);
-    }
-    if(liegt){ const t="VERLETZT · "+liegt.vm.name, x=liegt.o.x, y=fussY-128;
-      ctx.save(); ctx.font="700 20px 'Barlow Condensed',sans-serif"; const bw=ctx.measureText(t).width+22; ctx.restore();
-      hbiTafelKasten(x-bw/2,y-16,bw,32,"#ff7a6b"); hbiText(t,x,y,"#ff7a6b",20); }
-    hbiTon(zug);
-    const bx=zug?(zug.u.side===0?orte[0].x:orte[1].x):HBI.CX;
-    if(zug){
-      const gueltig=zug.r.gueltig, gezeigt=done||(ph!=="antritt"&&ph!=="zug"), aus=zug.u.side===0?-1:1;
-      const tx=bx+aus*96, ty=fussY-78;
-      hbiText(sinclairAnzeige(zug.r.kg,zug.u.groesse)+" kg",tx,ty,gezeigt?(gueltig?"#8ee09b":"#ff7a6b"):"#f2ede0",30,"center","'RaniraSeason',Georgia,serif");
-      if(gezeigt&&!liegt)hbiText((gueltig?"✓ gültig":"✗ ungültig"),tx,ty+27,gueltig?"#8ee09b":"#ff7a6b",18);
-      hbiText((zug.r.uebung==="reissen"?"Reißen":"Stoßen")+", "+zug.r.versuch+". Versuch",tx,ty+47,"#b9c0cd",13);
-      if(zug.r.kuehn){
-        const t=gezeigt?(gueltig?"★ KÜHNER VERSUCH: PUNKTESIEG":"KÜHNER VERSUCH GESCHEITERT"):"KÜHNER VERSUCH";
-        hbiText(t,tx,ty-28,gezeigt&&gueltig?"#f2d75a":"#ff7a6b",15);
-      }
-    } else hbiText("Erste Ansage folgt …",HBI.CX,190,"#b9c0cd",15);
-    if(!imHud)hbiText("Duell "+(aktivNr+1)+" von "+gesamt+" · "+(a.rolle||"Heber"),HBI.CX,20,"#dfe4ee",16);
-    // Bedarfszeile bzw. Zuletzt-Zeile
-    let bedarfGezeigt=false;
-    if(zug&&!zug.r.kuehn&&zug.r.uebung==="stossen"&&zug.u.duellNr===aktivNr){
-      const gegner=zug.u===a?b:a;
-      if(gegner.aktuell>=2*hebenVersucheAnzahl()-1||zug.r.versuch===hebenVersucheAnzahl()){
-        const bedarf=hebenBedarf(zug.u,gegner);
-        if(bedarf&&hebenStossenOffen(bedarf.wer)){ hbiText(hebenBedarfText(bedarf,zug.u,gegner),HBI.CX,42,"#f2c34d",17); bedarfGezeigt=true; }
-      }
-    }
-    if(letzterHebenLampenZug&&letzterHebenLampenZug.r&&!bedarfGezeigt&&!(zug&&zug.r.kuehn)){
-      const lz=letzterHebenLampenZug; // ereignis traegt die rohen kg, gezeigt wird ueberall die Anzeige-Zahl
-      hbiText("Zuletzt: "+lz.u.n.split(" ")[0]+", "+lz.r.ereignis.replace(lz.r.kg+" kg",sinclairAnzeige(lz.r.kg,lz.u.groesse)+" kg"),HBI.CX,42,"#b9c0cd",14);
-    }
-    hbiAnzeigetafel(art,zug);
-    hbiBauchbinde(a,b,aktivNr,gesamt);
-    // wartende und fertige Duelle am unteren Rand
-    if(!imHud){
-      const paare=[];
-      for(let d=0;d<gesamt;d++){ if(d===aktivNr)continue; const pa=TEILNEHMER.find(u=>u.side===0&&u.duellNr===d), pb=TEILNEHMER.find(u=>u.side===1&&u.duellNr===d); if(!pa||!pb)continue;
-        const aus=[pa,pb].some(x=>(buehnePlan.get(x)||{}).raus), fertig=aus?pa.aktuell+1>=pa.runden.length&&pb.aktuell+1>=pb.runden.length:pa.aktuell+1>=art.rundenN; paare.push({d,pa,pb,fertig,status:!fertig&&pa.aktuell<0?"wartet":!fertig?"läuft":(pa.duellGewonnen?"1:0 für "+pa.n.split(" ")[0]:"1:0 für "+pb.n.split(" ")[0])}); }
-      paare.forEach((p,i)=>{ const x=80+(W-160)*(paare.length>1?i/(paare.length-1):0.5);
-        hbiText((p.d+1)+". "+p.pa.n.split(" ")[0]+" – "+p.pb.n.split(" ")[0],x,H-22,p.fertig?"#8a93a3":"#dfe4ee",12);
-        hbiText(p.status,x,H-8,p.fertig?farben[p.pa.duellGewonnen?0:1]:"#8a93a3",11); });
-    }
-    teamFeierEffekte(s=>({x:hbiSpiegel(s,260),y:200}));
-  }
-  // Bauchbinde B2 (Duellwechsel) und B3 (nach dem Reissen), Wandzeit wie in 46-05.
-  function hbiBauchbinde(a,b,aktivNr,gesamt){
-    const fade=(seit,bis)=>{ const j=jetztMs(); if(j>=bis)return 0; const t=j-seit; if(t<0)return 0; if(t<220)return t/220; const r=bis-j; return r<300?Math.max(0,r/300):1; };
-    if(aktivNr!==hebenLetzteAktivNr){ hebenLetzteAktivNr=aktivNr; hebenBauchbindeSeitMs=jetztMs(); hebenBauchbindeBisMs=hebenBauchbindeSeitMs+2500; }
-    const a1=fade(hebenBauchbindeSeitMs,hebenBauchbindeBisMs);
-    if(hebenLampenIndex(a)>=2&&hebenLampenIndex(b)>=2&&!hebenZwischenstandGezeigt.has(aktivNr)){
-      hebenZwischenstandGezeigt.add(aktivNr); hebenZwischenstandDuell=aktivNr; hebenZwischenstandSeitMs=jetztMs(); hebenZwischenstandBisMs=hebenZwischenstandSeitMs+3000; }
-    const a2=(hebenZwischenstandDuell===aktivNr)?fade(hebenZwischenstandSeitMs,hebenZwischenstandBisMs):0;
-    if(!(a1>0||a2>0))return;
-    const w=560, x=HBI.CX-w/2, y=H-66;
-    ctx.save(); ctx.globalAlpha=Math.max(a1,a2); hbiTafelKasten(x,y,w,36,"rgba(242,195,77,.7)");
-    if(a1>=a2){
-      const el=(typeof document!=="undefined")?document.getElementById("score"):null;
-      hbiText("DUELL "+(aktivNr+1)+" VON "+gesamt,HBI.CX,y+11,"#f2c34d",14);
-      hbiText(a.n.split(" ")[0]+" ("+(a.rolle||"Heber")+") gegen "+b.n.split(" ")[0]+" · Stand "+((el&&el.textContent)||"0 : 0"),HBI.CX,y+26,"#e8e2d0",13);
-    } else {
-      const ra=bestBisher(a,"reissen"), rb=bestBisher(b,"reissen"), diff=Math.round(ra-rb);
-      hbiText("NACH DEM REISSEN",HBI.CX,y+11,"#f2c34d",14);
-      hbiText(a.n.split(" ")[0]+" "+sinclairAnzeige(ra,a.groesse)+" kg · "+b.n.split(" ")[0]+" "+sinclairAnzeige(rb,b.groesse)+" kg "+(diff===0?"gleichauf":"("+(diff>0?"+":"")+diff+" Sinclair)"),HBI.CX,y+26,"#e8e2d0",13);
-    }
+    ctx.save(); if(pose){ ctx.translate(x,fussY); ctx.rotate((u.side===0?-1:1)*pose.winkel); ctx.scale(1,pose.hoehe); ctx.translate(-x,-fussY); }
+    const kopf=hbiFigur(u,x+zx,figY,1.55,u.side===0?3:1,extra,!pose);
     ctx.restore();
+    if(pose){ hbiSt.stange={anteil:0.9,neigung:0.25}; hbiHantelMalen(ctx,x+dir*26,kopf.y+8,1.4,u.side===0?3:1,null,zug.r.kg); }
+    hbiSt.boden=null;
+    // Schweiss und Kraftstriche, je muehevoller der Versuch
+    if(zug&&(ph==="zug"||ph==="hoch")&&muehe>0.3){
+      ctx.save(); ctx.strokeStyle="rgba(190,225,255,.95)"; ctx.lineWidth=2;
+      for(let i=0;i<Math.round(2+muehe*4);i++){ const k=((buehneT*3+i*0.31)%1), sx=(i%2?1:-1)*(20+i*3+k*12), sy=kopf.y+14+(i%3)*9+k*10;
+        ctx.globalAlpha=1-k; ctx.beginPath(); ctx.moveTo(x+sx,sy); ctx.lineTo(x+sx+(sx>0?5:-5),sy+3); ctx.stroke(); }
+      ctx.restore();
+    }
+    if(zug&&ph==="antritt"){
+      const q=Math.max(0,Math.min(1,(u.vizPhaseT||0)/(Z.antritt||1)));
+      ctx.save(); for(let i=0;i<3;i++){ const pt=Math.min(1,q*1.6-0.4-i*0.14); if(pt<=0)continue; ctx.globalAlpha=Math.max(0,(1-pt)*0.6); ctx.fillStyle="#f1eee4"; ctx.beginPath(); ctx.arc(x+(i-1)*12,fussY-46-pt*22,5+pt*11,0,6.2832); ctx.fill(); } ctx.restore();
+    }
+    hbiText(hbiVor(u),x,fussY+22,farben[u.side],15);
+    hbiText(hbiVor(gegner),gx,gy+16,farben[gegner.side],11);
+    feldIsoSchilder(schilder);
+    teamFeierEffekte(s=>({x:hbiSpiegel(s,480),y:200}));
+    ctx.restore();
+    hbiTon(zug);
+    // ---- Tafeln in Bildschirm-Koordinaten ----
+    hbiKopftafel(zug,a,b,aktivNr,gesamt,farben);
+    if(zug&&gezeigt)hbiUrteilFeld(zug,HBI.CX-dir*268,H*0.49);
+    const kw=318;
+    hbiHeberKarte(a,HBI.CX-kw-8,ky,kw,farben,!done&&u===a);
+    hbiHeberKarte(b,HBI.CX+8,ky,kw,farben,!done&&u===b);
+    if(done)hbiZeile("Wettkampf beendet",HBI.CX,ky-14,"#f2c34d",18,300);
   }
 
   // ---------------- Das Bild ----------------
@@ -58965,7 +60755,7 @@
     ctx.save(); ctx.imageSmoothingEnabled=false;
     ctx.fillStyle="#0d0c10"; ctx.fillRect(0,0,W,H);
     if(SANDSACK_PAR_SZENE)hbiSchichtBild(art,farben,kurz);
-    else hbiHantelBild(art,farben,kurz);
+    else { hbiHantelBild(art,farben,kurz); if(cv.dataset)cv.dataset.duellTafel="1"; }
     ctx.restore();
   }
   function sondenHebenIso(){ return {
@@ -103133,6 +104923,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // <hash-aus> BREAKING ISO-KERKER (22.12., 46-11): "Gebrochen" und "angeschlagen" zeigt die Leinwand selbst, das Banner laege auf der Tafel.
     if(!done&&(kind==="gebrochen"||kind==="angeschlagen")&&typeof breakingIsoAktiv==="function"&&breakingIsoAktiv())return;
     // </hash-aus>
+    // <hash-aus> GEWICHTHEBEN HANTEL (29.12., 46-15): Ansage, Urteil und Stand stehen auf der Leinwand; das Banner laege quer ueber der Kopftafel.
+    if(!done&&kind!=="endstand"&&kind!=="verletzt"&&typeof hebenIsoAktiv==="function"&&hebenIsoAktiv()&&!SANDSACK_PAR_SZENE)return;
+    // </hash-aus>
     // ANZEIGE (05.12.): waehrend einer Buehnen-Zwischentafel startet kein neues Zentrums-Banner (es wuerde unter der Tafel durchscheinen).
     if(istBuehne(disc)&&buehneZwischenstand&&buehneT<buehneZwischenstand.bis)return;
     // DUELL-TAFEL (28.12., 20-08): kein Banner ueber der Tafel; danach, falls noch aktuell.
@@ -106544,6 +108337,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
       basis.fortschritt=p;
       { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      // Tennis (29.12.): alle Duelle laufen verschraenkt, `buehneStand()` zaehlt nur fertige und stuende bis zum Schluss auf 0 : 0. Die grosse
+      // Anzeige zeigt darum den laufenden Duellstand, dieselbe Quelle wie #score (buehneDuellStandText). Nur Anzeige; am Ende gilt buehneStand().
+      if(art.tennis&&!done){ const z=buehneDuellStandText().split(":").map(x=>parseFloat(x.trim().replace(/^½$/,"0.5").replace("½",".5").replace(",","."))); if(z.length===2&&z.every(Number.isFinite))basis.seiten=z; }
       // Breaking (23.12.): `seiten` zaehlt die noch Stehenden (Sieger, E1), angezeigt werden wie bei der Buchung die besiegten Gegner.
       if(art.gauntlet){ basis.besiegt=[gauntletBesiegt(0),gauntletBesiegt(1)]; basis.suffix=basis.suffix.replace("Verbliebene","Besiegte"); }
       // <hash-aus> Nachbesserung S2 (18.12.): Lesestand der Doppelbuehne fuer das Kopfband (46-07 showcaseHudBlock, dieselbe Quelle wie Kopf und Buchung); reine Anzeige
@@ -106576,7 +108372,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           continue;
         }
         // Gewichtheben: `u.summe` ist der fertige Zweikampf (in bauBuehne gerechnet) -- live zaehlt nur das Gezeigte.
-        const wert=art.heben?(eigen>=1||done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);
+        const wert=art.heben?(done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);   // auch beim letzten Versuch erst nach dem Urteil
         // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
         basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:eigen), art:art.heben?"stand":"summe",
           brett:art.heben&&u.duellNr!=null?u.duellNr:(u.brett==null?null:(u.rubberIdx??u.brett)), live:null});
@@ -106588,7 +108384,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(art.heben&&!schicht){
         const k2=[]; for(const u of TEILNEHMER)if(u.duellNr!=null&&!k2.includes(u.duellNr))k2.push(u.duellNr);
         const lz=buehneQueue.length?buehneQueue[Math.min(Math.max(buehneZeiger-1,0),buehneQueue.length-1)]:null;
-        const wertH=(u)=>((u.aktuell??-1)+1>=(u.runden?u.runden.length:0)||done)?(u.summe||0):hebenSichtbareSumme(u);
+        const wertH=(u)=>done?(u.summe||0):hebenSichtbareSumme(u);
         basis.duelle=k2.sort((x,y)=>x-y).map(k=>{
           const a=TEILNEHMER.find(u=>u.side===0&&u.duellNr===k), b=TEILNEHMER.find(u=>u.side===1&&u.duellNr===k);
           if(!a||!b)return null;
@@ -106760,6 +108556,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(!spielpauseHalt)acc+=dt*wirksamesTempo()/anzeigeBremse();
       // <hash-aus> Football-Zusammenschnitt (33-05): haelt die Anzeige-Zeit fuer die Choreografie an, die Ticks selbst bleiben dieselben.
       acc=fbRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      if(typeof tiRgKnopfPflegen==="function")tiRgKnopfPflegen();
+      // </hash-aus>
+      // <hash-aus> Fechten-Regie (46-10b): haelt die Anzeige-Zeit an bzw. rechnet stumm vor; die Ticks selbst bleiben dieselben.
+      acc=fechtRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
       // </hash-aus>
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine
@@ -114489,7 +116289,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const s=tdmVmSteht(); if(!s)return;
     const u=s.z, G=groesseFaktor(u.groesse)*(fig||1), L=vmLiegt.get(u), lage=u.down?{winkel:VM_POSE.winkel}:(L?vmSturzPose(L):null);
     const w=lage?lage.winkel:0, sx=x+(L?L.richtung:0)*Math.sin(w)*24*G, sy=y+19-Math.max(Math.cos(w)*84,44)*G;
-    const txt=s.angeschlagen?"ANGESCHLAGEN":"VERLETZT", px=Math.max(15,Math.round(20*(fig||1)**0.5));
+    const txt=s.angeschlagen?"ANGESCHLAGEN":"VERLETZT", px=Math.max(15,Math.round(20*Math.pow(fig||1,0.5)));
     ctx.save();
     ctx.font="800 "+px+"px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const bw=ctx.measureText(txt).width+px, bh=px*1.5;
@@ -123439,6 +125239,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ...sondenTdm(),
     ...sondenFechtenPlanke(),
     ...sondenFechtIso(),
+    ...sondenFechtRegie(),
     ...sondenTennisIso(),
     // <hash-aus>
     ...sondenSchachIso(),

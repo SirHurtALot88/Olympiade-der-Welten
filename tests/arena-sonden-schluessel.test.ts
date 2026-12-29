@@ -56,6 +56,7 @@ const SONDEN_JE_DISZIPLIN: Record<string, string> = {
   sondenFootball: "football",
   sondenFechtenPlanke: "fechten",
   sondenFechtIso: "fechten",
+  sondenFechtRegie: "fechten",
   sondenTennisIso: "tennis",
   sondenSchachIso: "speed-schach",
   sondenSchachDs: "speed-schach",

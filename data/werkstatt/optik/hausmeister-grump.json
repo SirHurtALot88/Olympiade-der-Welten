@@ -1,0 +1,63 @@
+{
+ "wesen": "goblin",
+ "wesenFrei": "roter gehörnter Kobold auf Barhocker",
+ "geschlecht": "unklar",
+ "koerperbau": "normal",
+ "groesse": "klein",
+ "gesicht": "rote körnige Haut, halb geschlossene rote Augen, breites Maul mit Hauern und Kinnstacheln, spitze Ohren",
+ "mimik": "gelangweilt",
+ "haareKopf": "dunkle Stoffhaube mit Hörnern, Dornen und rotem Federbusch",
+ "ruestung": {
+  "art": "stoff",
+  "gewicht": "leicht",
+  "details": "Stoffkittel und Wickel, keine Panzerung"
+ },
+ "waffen": [],
+ "kleidung": "roter Kittel, weinrote Hose, Arm- und Beinwickel, Schädelkette, Gürtel mit Werkzeug",
+ "farben": [
+  "rot",
+  "dunkelbraun",
+  "dunkelgrün",
+  "bernstein"
+ ],
+ "pose": "sitzt schlaff auf hohem Hocker, Ellbogen an der Theke",
+ "wirkung": [
+  "komisch",
+  "abgekaempft"
+ ],
+ "hintergrund": "Schankstube bei Kerzenlicht",
+ "besonderheiten": [
+  "Schädelanhänger",
+  "Hammer und Schraubenschlüssel am Gürtel",
+  "Hörnerhaube",
+  "Füße baumeln in der Luft"
+ ],
+ "schlagworte": [
+  "kobold",
+  "rot",
+  "taverne",
+  "hocker",
+  "werkzeug",
+  "hörner",
+  "müde"
+ ],
+ "sicherheit": "hoch",
+ "alter": "unklar",
+ "bildstil": "3d_render",
+ "wiedererkennung": "Haube mit Hörnern und rotem Federbusch",
+ "fanWirkung": "Ein mürrischer Sympathieträger, über dessen Dauerfrust man schmunzelt.",
+ "detail": {
+  "gesamteindruck": "Ein kleiner roter Kobold hockt mit hängenden Lidern an einer Theke. Geschlecht und Alter sind nicht erkennbar. Das Bild wirkt wie ein hochwertiger 3D-Render.",
+  "stil": "Tavernen-Fantasy mit grob gefertigtem Stammesschmuck und Handwerkerwerkzeug.",
+  "groesseStatur": "Er ist klein mit großem Kopf, kurzen Beinen und kräftigen Händen. Die Füße reichen weit nicht zum Boden.",
+  "gesicht": "Die rote Haut ist körnig. Schwere Lider liegen über rötlichen Augen, aus dem breiten Maul ragen Hauer, am Kinn sitzen rote Stacheln. Die spitzen Ohren tragen Ringe.",
+  "haareKopfschmuck": "Eine ausgefranste dunkle Haube mit weißem Zeichen, seitlichen Hörnern, Dornen und hochgebundenem roten Federbusch.",
+  "mimik": "Er sieht gründlich gelangweilt und genervt aus.",
+  "gestikPose": "Er sitzt zusammengesunken, eine Hand auf dem Knie, den anderen Arm auf die Theke gelegt. Der Blick geht träge nach vorn.",
+  "ruestung": "Er trägt keine Rüstung.",
+  "kleidung": "Roter Kittel und dunkle Hose, graue Wickel an Armen und Schienbeinen, Perlenarmbänder, eine Kette mit kleinem Schädel. Die Füße sind nackt.",
+  "waffenGegenstaende": "Am Gürtel hängen ein Hammer, eine Tasche mit Schraubenschlüssel und eine Kette. Auf der Theke steht ein schäumender Krug.",
+  "farbenLichtHintergrund": "Warmes Kerzen- und Laternenlicht auf dunklem Holz. Hinter ihm Flaschenregale, ein Fass, Tische und Hocker.",
+  "ausstrahlungCharakter": "Er wirkt mürrisch und erschöpft. Das Werkzeug lässt vermuten, dass er sich ums Reparieren kümmern muss und gerade Pause macht."
+ }
+}
