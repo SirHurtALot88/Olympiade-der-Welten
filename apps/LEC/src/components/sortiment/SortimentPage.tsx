@@ -29,6 +29,7 @@ import { BOARD_SORT_LABEL, DEFAULT_BOARD_SORT, sortBoard, type BoardSortKey } fr
 import { useColumnWidths, type ColumnDef } from "@/components/table/useColumnWidths";
 import { ResizableColgroup, ResizableThead, ResetColumnsButton } from "@/components/table/ResizableTable";
 import { parseSpielParam, spielVonName, SPIELE, SPIEL_NAMEN, type Spiel } from "@/lib/parsing/cardFilter";
+import type { LagerwertPunkt } from "@/lib/ebay/lagerwertVerlauf";
 import { MicroVelocity, Corridor, STATUS_PILL, statusPill } from "@/components/sortiment/preisAnzeige";
 
 const WINDOW_ORDER: { key: SaleWindowKey; label: string }[] = [
@@ -165,6 +166,8 @@ interface Props {
   band: BandPoint[];
   /** Hinweis, wenn der Kampagnenbericht veraltet ist (ab 35 Tagen), sonst null. */
   reportHint?: ReportHint | null;
+  /** Wöchentlich festgehaltener Wert der aktiven eBay-Angebote: neuester Punkt und der davor. */
+  ebayLager?: { aktuell: LagerwertPunkt | null; davor: LagerwertPunkt | null };
 }
 
 function imageSrc(articleId: string, version: string): string {
@@ -217,7 +220,7 @@ function sortValue(row: SortimentRow, colId: ColId, window: SaleWindowKey): numb
   }
 }
 
-export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups, serverTasks, ruhendCount, totalCount, activeCount, discontinuedCount, ladenhueterCount, imageVersions, band, reportHint }: Props) {
+export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups, serverTasks, ruhendCount, totalCount, activeCount, discontinuedCount, ladenhueterCount, imageVersions, band, reportHint, ebayLager }: Props) {
   const [preview, setPreview] = useState<{ src: string; x: number; y: number } | null>(null);
   const searchParams0 = useSearchParams();
   // Weitere Filter stehen als kommagetrennte Flags in der Adresse, damit Neuladen und Zurueck sie behalten.
@@ -977,7 +980,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
               <button type="button" onClick={() => setValueRange(null)} aria-label="Eingrenzung aufheben">×</button>
             </span>
           )}
-          <KapitalPanel rows={rows} />
+          <KapitalPanel rows={rows} ebayLager={ebayLager} />
           <div className="bd-toolbar">
             <label>
               Sortierung
