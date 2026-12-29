@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { GlobalSuche } from "./GlobalSuche";
+import { PreisLeiste } from "./PreisLeiste";
 import { BereichTabs, BottomNav, Sidebar } from "@/components/dashboard/Sidebar";
 
 interface Props {
@@ -42,6 +43,7 @@ export function AppShell({ title, subtitle, topbarRight, footer, children }: Pro
         </footer>
       </main>
       <BottomNav />
+      <PreisLeiste />
     </div>
   );
 }
