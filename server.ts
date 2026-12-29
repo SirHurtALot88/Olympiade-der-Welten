@@ -4,6 +4,7 @@ import next from "next";
 import { mitApiKompression } from "@/lib/server/api-kompression";
 import { ensureSocketServer } from "@/lib/socket/server";
 import { uebertrageWerkstattOptik } from "@/lib/werkstatt/optik";
+import { waermeVertragsgehaltVor } from "@/lib/werkstatt/vertragsgehalt";
 import { startOnlineSaveAutoExport } from "@/lib/persistence/online-save-auto-export";
 import { rehydrateRuntimeRoomsFromPersistence } from "@/lib/room/room-store";
 import { holeOffeneWechselLaeufeNach } from "@/lib/season/wechsel-fenster-lauf";
@@ -37,6 +38,7 @@ app
     // Bildbeschreibungen der Spieler in die Datenbank (Tabelle player_optik, global, nur bei geaenderter Datei),
     // samt der freigeschalteten Werkstatt-Figuren.
     uebertrageWerkstattOptik();
+    waermeVertragsgehaltVor();
 
     // API-JSON gzip (07.12.): Nexts `compress` greift im eigenen Server nur fuer Seiten, nicht fuer App-Routen (lib/server/api-kompression.ts).
     const httpServer = createServer(mitApiKompression(handle));
