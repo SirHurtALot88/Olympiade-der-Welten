@@ -13,7 +13,7 @@ import { SAEULEN, SAEULEN_NAME, schattenProfil } from "./schatten-profil";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM } from "./schatten-spielstand";
-import { schattenPaarungen, schattenTabelle, wertungDieserSaison, type SchattenTabellenZeile } from "./schatten-wertung-spielstand";
+import { schattenPaarungen, schattenTabelle, wertungDieserSaison, wechselVon, type SchattenTabellenZeile } from "./schatten-wertung-spielstand";
 import { plaetzeAusTabelle } from "./schatten-wertung";
 import type { KontinentId, SchattenTeamStamm } from "./schatten-typen";
 
@@ -84,7 +84,11 @@ export function weltTabelle(gameState: Pick<GameState, "schattenWelt" | "season"
       niederlagen: 0,
       verhaeltnis: 0,
       platzVorsaison: vorher?.[index] || null,
+      // Vor dem ersten gewerteten Spieltag ist gerade dann zu sehen, wer die Liga gewechselt hat.
+      wechsel: wechselVon(gameState.schattenWelt, s.id, parseSeasonNumber(gameState.season.id)),
     }));
+  // Wer gewechselt ist, hat seinen Vorjahresplatz in der anderen Liga: dann steht nur der Wechsel.
+  for (const z of leer) if (z.wechsel === "aufsteiger" || z.wechsel === "absteiger") z.platzVorsaison = null;
   return { zeilen: leer, gewertet: false };
 }
 

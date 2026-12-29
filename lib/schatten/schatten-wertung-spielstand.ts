@@ -153,7 +153,7 @@ export type SchattenTabellenZeile = {
   wechsel?: "aufsteiger" | "absteiger" | "steigtAuf" | "steigtAb" | null;
 };
 
-function wechselVon(welt: GameState["schattenWelt"], klubId: string, saison: number): SchattenTabellenZeile["wechsel"] {
+export function wechselVon(welt: GameState["schattenWelt"], klubId: string, saison: number): SchattenTabellenZeile["wechsel"] {
   for (const jahr of welt?.aufAbstieg ?? []) {
     if (jahr.saison === saison) {
       if (jahr.auf.includes(klubId)) return "steigtAuf";
