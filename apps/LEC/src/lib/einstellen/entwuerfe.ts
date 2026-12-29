@@ -78,14 +78,23 @@ export function entwurfAnzeige(e: {
 
 /**
  * Prüfsumme der Angaben, die ins Angebot gehen: ändert sich eine, gilt der Prüfaufruf nicht mehr.
- * Der Preis (und der EK) gehört bewusst NICHT dazu (Chris 29.12.): ein neuer Preis macht die eBay-Prüfung nicht ungültig;
+ * Preis, Menge und EK gehören bewusst NICHT dazu (Chris 29.12.): ein neuer Preis oder eine neue Menge macht die eBay-Prüfung nicht ungültig;
  * beim Einstellen liest `bereite` den aktuellen Preis frisch aus dem Entwurf und `sendeEntwurf` prüft ihn auf ,99.
  */
-export function pruefStandVon(e: { titel: string; preis?: number; menge: number; zustand: string; steuersatz: string; shopKategorie: string | null; beschreibung: string | null; code: string; name: string; seltenheit: string | null; auflage: string; ebayBildUrl: string | null }): string {
+export function pruefStandVon(e: { titel: string; preis?: number; menge?: number; zustand: string; steuersatz: string; shopKategorie: string | null; beschreibung: string | null; code: string; name: string; seltenheit: string | null; auflage: string; ebayBildUrl: string | null }): string {
   return createHash("sha1")
-    .update(JSON.stringify([e.titel, e.menge, e.zustand, e.steuersatz, e.shopKategorie, e.beschreibung, e.code, e.name, e.seltenheit, e.auflage, e.ebayBildUrl]))
+    .update(JSON.stringify([e.titel, e.zustand, e.steuersatz, e.shopKategorie, e.beschreibung, e.code, e.name, e.seltenheit, e.auflage, e.ebayBildUrl]))
     .digest("hex");
 }
+
+type StandEingabe = Parameters<typeof pruefStandVon>[0];
+/** Alte Prüfsumme (bis 29.12. mit Preis und Menge): schon geprüfte Entwürfe von vorher bleiben gültig. */
+export function pruefStandAlt(e: StandEingabe): string {
+  return createHash("sha1")
+    .update(JSON.stringify([e.titel, e.preis, e.menge, e.zustand, e.steuersatz, e.shopKategorie, e.beschreibung, e.code, e.name, e.seltenheit, e.auflage, e.ebayBildUrl]))
+    .digest("hex");
+}
+export const pruefStandGilt = (e: StandEingabe & { pruefStand: string | null }) => !!e.pruefStand && (e.pruefStand === pruefStandVon(e) || e.pruefStand === pruefStandAlt(e));
 
 export const uuidFuer = (id: string) => createHash("md5").update(`lec-einstellen:${id}`).digest("hex");
 
@@ -289,16 +298,16 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
     }
   }
   // Nur Preis/EK (samt Marge) geändert und schon geprüft: Prüfung bleibt gültig, Freigabe sofort möglich.
-  const echteAenderung = Object.keys(data).filter((k) => !["preis", "ek", "merkmale"].includes(k) && data[k] !== (e as Record<string, unknown>)[k]);
-  const nurPreis = e.status === "geprueft" && !!e.pruefStand && echteAenderung.length === 0;
+  const echteAenderung = Object.keys(data).filter((k) => !["preis", "menge", "ek", "merkmale"].includes(k) && data[k] !== (e as Record<string, unknown>)[k]);
+  const nurPreis = e.status === "geprueft" && pruefStandGilt(e) && echteAenderung.length === 0;
   if (nurPreis) {
     if ("preis" in data) {
       const pf = preisPruefen(data.preis as number);
       if (pf) return { ok: false, meldung: pf };
     }
     const nur: Record<string, unknown> = {};
-    for (const k of ["preis", "ek", "merkmale"]) if (k in data) nur[k] = data[k];
-    await prisma.einstellEntwurf.update({ where: { id }, data: { ...nur, fehler: null } });
+    for (const k of ["preis", "menge", "ek", "merkmale"]) if (k in data) nur[k] = data[k];
+    await prisma.einstellEntwurf.update({ where: { id }, data: { ...nur, pruefStand: pruefStandVon(e), fehler: null } });
     return { ok: true };
   }
   await prisma.einstellEntwurf.update({ where: { id }, data: { ...data, status: "entwurf", pruefung: null, pruefStand: null, fehler: null } });
@@ -535,7 +544,7 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
   if (e.status === "gesendet") return { ok: true, itemId: e.ebayItemId ?? undefined, meldung: "Schon eingestellt." };
   if (e.status !== "geprueft") return { ok: false, meldung: "Erst prüfen: nur geprüfte Entwürfe lassen sich einstellen." };
-  if (e.pruefStand !== pruefStandVon(e)) return { ok: false, meldung: "Der Entwurf wurde nach dem Prüfen geändert. Bitte noch einmal prüfen." };
+  if (!pruefStandGilt(e)) return { ok: false, meldung: "Der Entwurf wurde nach dem Prüfen geändert. Bitte noch einmal prüfen." };
   const preisFehler = preisPruefen(e.preis);
   if (preisFehler) return { ok: false, meldung: preisFehler };
   if (json<string[]>(e.unsicher, []).includes("name")) return { ok: false, meldung: "Kein deutscher Name im Katalog: bitte erst den deutschen Namen eintragen." };

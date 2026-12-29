@@ -154,7 +154,8 @@ export async function berechneKarten(karten: KarteIn[]) {
     }
     const lecAktiv = (a: (typeof gleicheSeltenheit)[number]) => a.active && !a.hidden && !a.ebayEndedAt && a.stock > 0;
     // Maßstab ist eBay selbst: ein Artikel gilt nur als vorhanden, wenn seine eBay-Nummer in der Liste der aktiven Angebote steht.
-    const ebayAktiv = (a: (typeof gleicheSeltenheit)[number]) => (aktivIds ? !!a.ebayItemId && aktivIds.has(a.ebayItemId) : lecAktiv(a));
+    // Andere Packgröße (Einzelkarte gegen 3er-Pack) ist ein anderer Artikel: kein „schon da“, nur der Hinweis (Chris 29.12.).
+    const ebayAktiv = (a: (typeof gleicheSeltenheit)[number]) => packCountOf(a.nameRaw) === Math.max(1, pack) && (aktivIds ? !!a.ebayItemId && aktivIds.has(a.ebayItemId) : lecAktiv(a));
     const grund = (a: (typeof gleicheSeltenheit)[number]) =>
       ebayAktiv(a) ? (aktivIds ? "bei eBay aktiv" : "in LEC aktiv (eBay-Liste nicht abrufbar)") : a.delistMarkedAt ? "bei eBay nicht aktiv, zum Auslisten markiert" : a.hidden ? "bei eBay nicht aktiv, ausgeblendet" : a.ebayEndedAt ? "bei eBay beendet" : "bei eBay nicht aktiv";
     const schonDa = gleicheSeltenheit.map((a) => {
