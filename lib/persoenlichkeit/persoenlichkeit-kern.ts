@@ -73,6 +73,8 @@ const M = matrixJson as unknown as Matrix;
 /** Streckung neuer Spiele (Chris 29.12., `lib/alter/attribut-verteilung.ts`): Abstand zur Mitte 50 nach oben bzw. unten mal Faktor. */
 export const STRECKUNG_HOCH = 1.2;
 export const STRECKUNG_TIEF: Readonly<Record<PersoenlichkeitsWert, number>> = { AGG: 1.5, PRO: 1.9, EHR: 1.9, NER: 1.9, FAI: 1.2, LOY: 1.5, TEA: 1.75, RAM: 1.9, FUE: 1.9 };
+/** Ausnahme von der mitwandernden Schwelle: Hitzkopf bleibt so häufig wie zuvor (rund 10 %, Chris 29.12.; am Startstand 9,5 %). */
+const GESTRECKTE_SCHWELLE: Readonly<Record<string, number>> = { Hitzkopf: 82 };
 export const streckePersoenlichkeit = (k: PersoenlichkeitsWert, wert: number): number =>
   Math.max(1, Math.min(100, Math.round(50 + (wert - 50) * (wert > 50 ? STRECKUNG_HOCH : STRECKUNG_TIEF[k]))));
 
@@ -228,7 +230,7 @@ export function passendeBegriffe(werte: PersoenlichkeitsWerte, gestreckt = false
     return (Object.entries(s) as Array<[PersoenlichkeitsWert, { min?: number; max?: number }]>).every(
       // In gestreckten Spielen wandert die Schwelle mit, damit ein Begriff wie Hitzkopf nicht häufiger wird.
       ([k, g]) => {
-        const schwelle = (x: number) => (gestreckt ? streckePersoenlichkeit(k, x) : x);
+        const schwelle = (x: number) => (gestreckt ? (GESTRECKTE_SCHWELLE[z.name] ?? streckePersoenlichkeit(k, x)) : x);
         return (g.min === undefined || werte[k] >= schwelle(g.min)) && (g.max === undefined || werte[k] <= schwelle(g.max));
       },
     );
