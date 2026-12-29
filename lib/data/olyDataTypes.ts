@@ -6432,6 +6432,8 @@ export type SeasonState = {
   /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): Wechselliste der laufenden Saison. */
   dirtySport?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): Wechselliste der laufenden Saison. */
+  /** SCHIRI-NACHSICHT (29.12., lib/resolve/schiri-nachsicht.ts): erstes Vergehen oft nur Ermahnung; nur neue Spiele. */
+  schiriNachsicht?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   ispyRuhe?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** REGEL ISPY_GEMEINSAM (lib/resolve/ispy-gemeinsam.ts): je I-Spy-Raetsel nur einmal, beide Teams duerfen ran. */
   ispyGemeinsam?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;

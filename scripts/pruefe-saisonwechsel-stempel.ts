@@ -248,6 +248,7 @@ import { sponsorMixFuer } from "@/lib/resolve/sponsor-mix";
 import { sponsorTypenFuer } from "@/lib/resolve/sponsor-typen";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
 import { ispyRuheFuer } from "@/lib/resolve/ispy-ruhe";
+import { schiriNachsichtFuer } from "@/lib/resolve/schiri-nachsicht";
 import { ausweichenFuer } from "@/lib/resolve/ausweichen";
 import { dirtySportFuer } from "@/lib/resolve/dirty-sport";
 import { einsatzPpFuer } from "@/lib/resolve/einsatz-pp";
@@ -576,6 +577,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("sponsorTypen", "sponsorTypen", sponsorTypenFuer(gs, md)),
     z("platzLeistung", "platzLeistung", platzLeistungFuer(gs, md)),
     z("ispyRuhe", "ispyRuhe", ispyRuheFuer(gs, md)),
+    z("schiriNachsicht", "schiriNachsicht", schiriNachsichtFuer(gs, md)),
     z("dirtySport", "dirtySport", dirtySportFuer(gs, md)),
     z("einsatzPp", "einsatzPp", einsatzPpFuer(gs, md)),
     z("streitZeit", "streitZeit", streitZeitFuer(gs, md)),
