@@ -47,7 +47,6 @@ export function kiKaufOhneKreditTragbar(
   teamId: string,
   input: { fee: number; gehalt: number; kaderVorher: number; vertragslos: boolean },
 ): boolean {
-  // SCHULDEN_VERKAUF (29.12.): wer verkaufen muss, holt ueber dem Pflichtkader niemanden dazu, auch keinen Vertragslosen.
   if (!saisonKreditAktivFuer(gameState)) return true;
   if (gameState.seasonState.leagueSetupStatus === "in_progress" || /(^|-)1$/.test(gameState.season.id)) return true;
   if (getTeamControlSettings(gameState, teamId)?.controlMode !== "ai") return true;

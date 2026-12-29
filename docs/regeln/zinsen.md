@@ -9,6 +9,10 @@
 - „… es macht ja keinen Sinn, dass sie so viel Rabatt geben, dass sie dann nicht ordentlich noch was verdienen. Das muss sich für sie zumindest ein bisschen lohnen, dass es mehr ist, als wenn das Geld einfach nur bei ihnen rumliegt. Plus, wenn es bei ihnen rumliegt, haben sie ja direkt einen Zugriff darauf und bei dem anderen ist das Kapital gebunden.“
 - „Ich könnte mir vorstellen, wenn wirklich die Beziehung eine 5 oder so ist, also die wirklich alliiert sind, dann würden die sogar bis zu 50% runtergehen. Wenn es die aktuelle Lage hergibt.“
 
+## Spiele mit Geldplan (29.12.)
+
+In neuen Spielen mit `klubGeldplan` sind die Sätze unten halbiert (Start 10 %, Bank 7 bis 13 %, Dispo höchstens 20 %). Siehe `klub-geldplan.md`.
+
 ## Sätze (je Saison)
 
 | Leitzins (normaler Kredit) | Dispo = 2 × Leitzins | Guthaben |
