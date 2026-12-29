@@ -53,6 +53,8 @@ export type HudMotorSpieler = {
     prognose?: number;
     luecke?: { sek: number; bezug: string };
     zz?: { nr: number; zeit: number };
+    /** Spurt-Hatz (29.12.): dort gibt es keine Laufzeit. `rang` = Endplatz (sobald entschieden), `gitter` = an welchem Fallgitter gepackt. */
+    hatz?: { rang: number | null; gitter: number | null; welle: number; wellen: number };
   } | null;
   /** Hockey-Shootout (29.11.): Tore, Schuesse, Schussqualitaet (xG) und Torwart-Zahlen auf dem gezeigten Stand. */
   hs?: { tore: number; schuesse: number; xg: number; paraden: number; gegentore: number; twSchuesse: number; dran: boolean } | null;
