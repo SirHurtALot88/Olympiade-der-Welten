@@ -1,4 +1,5 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
+import { stemplePotenzialUnsicher } from "@/lib/resolve/potenzial-unsicher";
 import { stempleGeldLuecken } from "@/lib/resolve/geld-luecken";
 import { stempleKaufMitAbfindung } from "@/lib/resolve/kauf-mit-abfindung";
 import { zahleAuslandRueckfluss } from "@/lib/schatten/schatten-spielstand";
@@ -1076,7 +1077,8 @@ function buildNextSeasonGameState(
     : nachgeruestet.gameState;
   // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): wer in der abgeschlossenen Saison sein Karriereende hatte, kommt mit 18 als „Leben 2“ in den Pool,
   // mit dem Teil `nachfolger` als eigener Nachfolger. NACH dem Nachruesten, damit er schon beim ersten Wechsel gilt. Ohne Regel dieselbe Referenz.
-  const mitWiedergeburt: GameState = gebeWiedergeburtenMitNeuberechnung(save.saveId, mitNachruestung);
+  // UNSICHERES POTENZIAL (29.12.): ab dem Saisonwechsel; nach den Wiedergeburten, damit auch die neuen Leben ihren wahren Wert bekommen.
+  const mitWiedergeburt: GameState = stemplePotenzialUnsicher(gebeWiedergeburtenMitNeuberechnung(save.saveId, mitNachruestung), save.saveId);
 
   return {
     auditLog,

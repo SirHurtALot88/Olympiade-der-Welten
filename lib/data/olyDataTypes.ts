@@ -1630,6 +1630,8 @@ export type PlayerPotentialSeasonSnapshot = {
   };
 };
 
+export type PotenzialGrund = "leistung_stark" | "leistung_schwach" | "einsaetze_viele" | "einsaetze_wenige" | "verletzung" | "einstellung_gut" | "einstellung_schwach" | "ueberschaetzt" | "unterschaetzt" | "kein_klarer_grund";
+
 export type PlayerPotentialRecord = {
   playerId: string;
   potentialBand: PlayerPotentialBand;
@@ -1649,6 +1651,18 @@ export type PlayerPotentialRecord = {
   };
   confidence: number;
   source: PlayerPotentialSource;
+  /**
+   * UNSICHERES POTENZIAL (29.12., lib/resolve/potenzial-unsicher.ts). Mit der Regel ist `hiddenPotentialScore` nur noch die SCHAETZUNG
+   * (Anzeige, KI, Preise). Der wahre Wert steht hier und darf ausschliesslich von der Wachstumsrechnung gelesen werden
+   * (Waechter `tests/potenzial-unsicher-waechter.test.ts`); Zugriff nur ueber `wahreSicht`.
+   */
+  wahresPotenzial?: number;
+  /** Wie sicher sich dieser Spieler einschaetzen laesst (sichtbar, verraet den wahren Wert nicht): bestimmt die Mindestbreite der Spanne. */
+  potenzialKlarheit?: "klar" | "normal" | "wundertuete";
+  /** Was die Ziehung ergeben hat (verdeckt): wirkt wie `wahresPotenzial` nur in der Wachstumsrechnung (Verlauf und Lerntempo). */
+  potenzialFall?: "geplatzt" | "frueh" | "spaet" | "normal";
+  /** Letzter Saisonwechsel: um wie viel sich die Schaetzung bewegt hat und warum (fuer die Anzeige; ohne wahren Wert). */
+  potenzialTrend?: { seasonId: string; delta: number; grund: PotenzialGrund };
   /**
    * Version des Potenzial-Generator-Modells, mit dem hiddenPotentialScore erzeugt
    * wurde (siehe POTENTIAL_MODEL_VERSION). Fehlt/älter → Save wird beim Laden einmalig
@@ -6303,6 +6317,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** UNSICHERES POTENZIAL (29.12., lib/resolve/potenzial-unsicher.ts): seit welcher Saison; `aus` = per Schalter ruhend. */
+  potenzialUnsicher?: { seit: string; aus?: true } | null;
   /** KLASSEN_AUSGLEICH (28.12., lib/resolve/klassen-ausgleich.ts): Wechselliste der laufenden Saison. */
   /** KLASSEN-AUSGLEICH: Zuschläge je Klasse (Rangfolge wie bei der letzten Abrechnung) und die Wechsel der letzten Abrechnung. */
   klassenBuch?: {

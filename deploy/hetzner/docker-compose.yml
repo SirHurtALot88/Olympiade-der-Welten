@@ -943,6 +943,8 @@ services:
       # alters-risiko (lib/resolve/alters-risiko.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ALTERS_RISIKO: ${OLY_ALTERS_RISIKO:-}
       OLY_KI_VERTRAGS_MASS: ${OLY_KI_VERTRAGS_MASS:-}
+      # potenzial-unsicher (lib/resolve/potenzial-unsicher.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_POTENZIAL_UNSICHER: ${OLY_POTENZIAL_UNSICHER:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

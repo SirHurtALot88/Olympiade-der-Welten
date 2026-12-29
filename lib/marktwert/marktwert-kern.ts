@@ -86,6 +86,12 @@ export const MW_ZAHLEN: MwZahlen = {
   bekanntheit: { grund: 0.08, tauSaisons: 1, leistungGewicht: 0.5, rufGewicht: 6 },
 };
 
+/**
+ * UNSICHERES POTENZIAL (29.12., Stempel `potenzialUnsicher`): die Wachstumstabelle verdoppelt (Chris: Blick bleibt bei drei Saisons, Talente rund 7 % teurer).
+ * Nur der Blick nach vorn; das Schwung-Mass (`marktTempoFuer`) bleibt an der alten Tabelle.
+ */
+export const MW_ZAHLEN_UNSICHER: MwZahlen = { ...MW_ZAHLEN, wachs: MW_ZAHLEN.wachs.map(([alter, anteil]) => [alter, anteil * 2] as [number, number]) };
+
 export const stufe = (tabelle: Array<[number, number]>, alter: number) => (tabelle.find((z) => alter <= z[0]) ?? tabelle[tabelle.length - 1]!)[1];
 
 /** Linear zwischen den Alterspunkten einer Tabelle (vor dem ersten und nach dem letzten Punkt gilt der Randwert). */

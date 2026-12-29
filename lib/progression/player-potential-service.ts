@@ -4,7 +4,14 @@ import type {
   PlayerPotentialBand,
   PlayerPotentialRecord,
   PlayerPotentialSource,
+  PlayerGeneratorAttributeName,
 } from "@/lib/data/olyDataTypes";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { potenzialGruendeFuer } from "@/lib/progression/potenzial-gruende";
+import { saisonSchritte, type PotenzialSchritt } from "@/lib/progression/potenzial-unsicher-modell";
+import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
+import { mindestSpanneFuer, potenzialUnsicherFuer } from "@/lib/resolve/potenzial-unsicher";
+import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 
 // Cache buildPlayerScoutPotentialFromGameState results per (gameState, playerId) to avoid
 // repeated O(n) scans through playerPotential for the same player in the same state.
@@ -532,6 +539,7 @@ export function migratePlayerPotentialRecordsToCurrentModel(input: {
     return {
       ...record,
       confidence: previous.confidence,
+      ...(previous.wahresPotenzial != null ? { wahresPotenzial: previous.wahresPotenzial, potenzialKlarheit: previous.potenzialKlarheit, potenzialFall: previous.potenzialFall, potenzialTrend: previous.potenzialTrend } : {}),
       ...(previous.revealedPotentialRange ? { revealedPotentialRange: previous.revealedPotentialRange } : {}),
       ...(previous.lastSeasonSnapshot ? { lastSeasonSnapshot: previous.lastSeasonSnapshot } : {}),
     };
@@ -568,6 +576,8 @@ function buildScoutPotentialFromScore(input: {
   sourceWarning?: string | null;
   /** Je Spieler und Saison fest: legt fest, wo der wahre Wert in der Spanne liegt (nie genau in der Mitte). */
   versatzSaat?: string | null;
+  /** UNSICHERES POTENZIAL: Mindestbreite der Spanne (0 = keine); die Spanne reicht dann weiter nach unten als nach oben. */
+  mindestBreite?: number;
 }): PlayerScoutPotential {
   const scoutingLevel = normalizeScoutingLevel(input.scoutingLevel);
   if (!isFiniteNumber(input.potentialScore) || input.potentialScore <= 0) {
@@ -594,9 +604,10 @@ function buildScoutPotentialFromScore(input: {
   // Chris 21.12.: Scouting deckt das Potenzial nie ganz auf. Die Spanne bleibt gleich breit, der wahre Wert liegt
   // aber je Spieler und Saison an einer anderen Stelle darin (zwischen 15 % und 85 % der Breite), damit die Mitte
   // ihn nicht verrät. Ohne Saat (alte Aufrufer) bleibt es mittig.
-  const spannenBreite = 2 * uncertainty;
+  const mindest = input.mindestBreite ?? 0;
+  const spannenBreite = Math.max(2 * uncertainty, mindest);
   const streuung = input.versatzSaat ? streuungAusText(input.versatzSaat) : null;
-  let untenAbstand = streuung != null ? Math.round((0.15 + 0.7 * streuung) * spannenBreite) : uncertainty;
+  let untenAbstand = streuung != null ? Math.round((mindest > 0 ? 0.45 + 0.35 * streuung : 0.15 + 0.7 * streuung) * spannenBreite) : mindest > 0 ? Math.round(0.6 * spannenBreite) : uncertainty;
   // Nie genau mittig, sonst verrät die Mitte den Wert.
   if (streuung != null && untenAbstand === uncertainty && uncertainty > 0) untenAbstand += streuung < 0.5 ? -1 : 1;
   const potentialRange = {
@@ -725,6 +736,7 @@ export function buildPlayerScoutPotentialFromGameState(input: {
       source: record.source,
       sourceWarning: record.source === "missing" ? "potential_source_missing" : null,
       versatzSaat: mitSpannenSaat(gs, `${input.player.id}|${gs.season.id}`),
+      mindestBreite: mindestSpanneFuer(gs, input.player.id),
     });
     perState.set(input.player.id, result);
     return result;
@@ -736,6 +748,7 @@ export function buildPlayerScoutPotentialFromGameState(input: {
     source: record.source,
     sourceWarning: record.source === "missing" ? "potential_source_missing" : null,
     versatzSaat: mitSpannenSaat(input.gameState, `${input.player.id}|${input.gameState?.season?.id ?? ""}`),
+    mindestBreite: mindestSpanneFuer(input.gameState, input.player.id),
   });
 }
 
@@ -1022,6 +1035,8 @@ export function applySeasonEndPotentialUpdate(input: {
   gameState?: GameState | null;
   /** Entwicklung neu: Liga-Schnitt der Drift-Verschiebungen, vom Batch gemessen (s. `applySeasonEndPotentialUpdates`). */
   entwicklungNeuDriftZentrum?: number;
+  /** UNSICHERES POTENZIAL: der Saisonschritt aus Gruenden ersetzt den gewuerfelten Drift der Zahl. */
+  unsicher?: PotenzialSchritt | null;
 }): PlayerPotentialRecord {
   const currentScore = input.record.hiddenPotentialScore;
   if (!isFiniteNumber(currentScore)) return input.record;
@@ -1045,11 +1060,14 @@ export function applySeasonEndPotentialUpdate(input: {
   else if (outlook === "regression_risk") scoreDelta -= 1;
   if (scoreDelta === 0) scoreDelta = seed >= 0.5 ? 1 : -1;
 
-  const newScore = clamp(currentScore + scoreDelta, 35, 99);
+  const newScore = input.unsicher ? input.unsicher.schaetzung : clamp(currentScore + scoreDelta, 35, 99);
   const baseRecord: PlayerPotentialRecord = {
     ...input.record,
     hiddenPotentialScore: newScore,
     potentialBand: getPotentialBand(newScore),
+    ...(input.unsicher
+      ? { wahresPotenzial: input.unsicher.wahr, potenzialTrend: { seasonId: input.seasonId, delta: input.unsicher.delta, grund: input.unsicher.grund } }
+      : {}),
   };
 
   if (!input.gameState) {
@@ -1119,8 +1137,36 @@ export function applySeasonEndPotentialUpdate(input: {
       lastSeasonSnapshot: snapshot,
     },
     currentStars,
-    attributeCeilingOverride: drifted.attributeCeilings,
+    attributeCeilingOverride: input.unsicher
+      ? verschiebeDecken(drifted.attributeCeilings, (newScore - currentScore) * attributSkalaFaktorFuer(input.gameState), input.player)
+      : drifted.attributeCeilings,
   });
+}
+
+/** Die Obergrenzen ruecken mit der Schaetzung, nie unter den heutigen Wert. */
+function verschiebeDecken(decken: Partial<Record<PlayerGeneratorAttributeName, number>>, abstand: number, player: Player) {
+  const bogen = player.attributeSheetStats as unknown as Record<string, number> | undefined;
+  return Object.fromEntries(
+    Object.entries(decken).map(([a, d]) => [a, clamp(Math.round((d as number) + abstand), Math.round(bogen?.[a] ?? 1), 99)]),
+  ) as Partial<Record<PlayerGeneratorAttributeName, number>>;
+}
+
+/** UNSICHERES POTENZIAL: wahrer Wert und Schaetzung aller Spieler fuer diesen Saisonwechsel; `null` ohne die Regel. */
+function potenzialSchritteFuer(
+  input: { saveId: string; seasonId: string; gameState: GameState },
+  eintraege: ReadonlyArray<{ player: Player; record: PlayerPotentialRecord }>,
+): Map<string, PotenzialSchritt> | null {
+  if (potenzialUnsicherFuer(input.gameState) !== "neu") return null;
+  const gruende = potenzialGruendeFuer(input.gameState);
+  return saisonSchritte(
+    eintraege.flatMap(({ player, record }) => {
+      const alter = alterVonSpieler(input.gameState, player.id);
+      const schaetzung = record.hiddenPotentialScore;
+      if (alter == null || schaetzung == null) return [];
+      const staerke = player.attributeSheetStats ? gesamtwertAufAlteSkala(input.gameState, gesamtwertAusAttributen(player.attributeSheetStats as never)) : null;
+      return [{ id: player.id, saat: `${input.saveId}:${player.id}:${input.seasonId}`, alter, wahr: record.wahresPotenzial ?? schaetzung, schaetzung, staerke, gruende: gruende(player) }];
+    }),
+  );
 }
 
 /**
@@ -1146,8 +1192,10 @@ export function applySeasonEndPotentialUpdates(input: {
   const driftZentrum = entwicklungNeuFuer(input.gameState)
     ? mitDecken.reduce((summe, e) => summe + entwicklungNeuDriftVerschiebung(e.outlook), 0) / Math.max(1, mitDecken.length)
     : 0;
+  const schritte = potenzialSchritteFuer(input, insights);
   return insights.map(({ player, record, outlook }) =>
     applySeasonEndPotentialUpdate({
+      unsicher: schritte?.get(player.id) ?? null,
       saveId: input.saveId,
       seasonId: input.seasonId,
       player,
