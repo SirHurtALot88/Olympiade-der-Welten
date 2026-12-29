@@ -9,7 +9,7 @@ export function KurzAkte({ data }: { data: PlayerDetailDrawerData }) {
   const ende = data.nachfolge?.karriereEnde;
   return (
     <section className="spr-kurzakte" data-testid="spielerprofil-kurzakte">
-      {data.portraitUrl ? <OptimizedMediaImage src={data.portraitUrl} alt="" fallbackLabel={data.name} /> : null}
+      {data.portraitUrl ? <OptimizedMediaImage className="spr-kurzakte__bild" src={data.portraitUrl} alt="" fallbackLabel={data.name} /> : null}
       <div>
         <h2>{data.name}</h2>
         <p>
