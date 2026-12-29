@@ -28,7 +28,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const tone = r.profit === null ? "" : r.loss ? "crit" : r.stars !== null && r.stars >= 4 ? "good" : "warn";
   return (
     <AppShell title="Bestellung" subtitle={<Link href="/bestellungen">← alle Bestellungen</Link>}>
-      <div className="bst">
+      <div className="bst bst-detail">
         <div className="bst-card">
           <p className="bst-title">{whenFmt.format(new Date(o.placedAt))}</p>
           <div className="bst-sub">

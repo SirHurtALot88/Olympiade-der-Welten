@@ -231,3 +231,9 @@ a.bst-monthrow:hover, a.bst-monthrow:focus-visible { background: var(--panel2); 
 .bst-haken { background: none; border: 0; color: var(--ink, inherit); font-size: 1.7rem; line-height: 1; min-width: 44px; min-height: 44px; cursor: pointer; border-radius: 10px; }
 .bst-haken:hover, .bst-haken:focus-visible { background: var(--panel2); outline: none; }
 .bst-haken.an { color: var(--accent); }
+
+/* Bestellungsdetail auf breiten Schirmen: Kopf oben über die ganze Breite, links Positionen, rechts Rechnung (Review 29.12.2026). */
+@media (min-width: 1280px) {
+  .bst.bst-detail { max-width: none; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+  .bst.bst-detail > .bst-card:first-child { grid-column: 1 / -1; }
+}
