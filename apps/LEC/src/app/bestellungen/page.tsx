@@ -11,9 +11,9 @@ import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
 import { prisma } from "@/lib/db/client";
-import { dayLabel, groupByDay, periodSums, startOfBerlinDay, type OrderSums } from "@/lib/orders/days";
-import { ORDER_WINDOW_MAX, ORDER_WINDOW_STEP, parseWindowDays } from "@/lib/orders/filter";
-import { eur, loadOrderList, pct, singleItemLabel } from "@/lib/orders/view";
+import { dayLabel, groupByDay, periodSums, startOfBerlinDay, sumOrders, type OrderSums } from "@/lib/orders/days";
+import { parseMonat, parseWindowDays } from "@/lib/orders/filter";
+import { eur, loadOrderList, loadOrderRange, pct, singleItemLabel } from "@/lib/orders/view";
 import { daysFromTo, einkaufGegenPlan, loadDb2Target, loadMonthPlan, loadMonthPurchase, planRevenueForDays, type EinkaufGegenPlan } from "@/lib/orders/plan";
 import { dayKey, last7StartKey } from "@/lib/orders/days";
 import { basketStats, monthSeries, todoEntries, topSellersThisWeek } from "@/lib/orders/overview";
@@ -32,13 +32,6 @@ const dateFmt = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeri
 function dayTitle(key: string, now: Date): string {
   const base = dayLabel(key, now);
   return base === "Heute" || base === "Gestern" ? `${base}, ${dateFmt.format(new Date(`${key}T12:00:00Z`))}` : base;
-}
-
-function href(tage: number): string {
-  const q = new URLSearchParams();
-  if (tage > ORDER_WINDOW_STEP) q.set("tage", String(tage));
-  const t = q.toString();
-  return t ? `/bestellungen?${t}` : "/bestellungen";
 }
 
 /** Begriffe der Bestellseiten (Chris, 02.12.2026): dieselben Stufen wie im Sortiment (DB I, DB II, DB III). */
@@ -195,7 +188,7 @@ async function SummenBereich({ orders, sums, cs, promo, today, now, planP, db2P,
   const planPerDay = plan ? plan.revenue / plan.daysInMonth : null;
   return (
     <>
-            <Collapsible storageKey="lec.bestellungen.summen" title={<>Letzte 7 Tage und Monat <span className="bst-daycount">· kalk. Gewinn im Monat {sums.month.profit !== null ? eur(sums.month.profit - fixedMonth) : "offen"}</span></>}>
+            <Collapsible storageKey="lec.bestellungen.summen" zuAmHandy title={<>Letzte 7 Tage und Monat <span className="bst-daycount">· kalk. Gewinn im Monat {sums.month.profit !== null ? eur(sums.month.profit - fixedMonth) : "offen"}</span></>}>
               <div className="bst-sums">
                 <SumCard title="Letzte 7 Tage" s={sums.week} fixed={fixedWeek} vs={weekVs} />
                 <SumCard title="Dieser Monat" s={sums.month} fixed={fixedMonth} vs={monthVs} ek={monthEk} />
@@ -246,7 +239,7 @@ async function WarenkorbKarte({ basket, yearsP }: { basket: BasketStats; yearsP:
   );
 }
 
-async function AelterMonate({ rowsP, older, since, now }: { rowsP: ReturnType<typeof loadMonthRows>; older: number; since: Date; now: Date }) {
+async function AelterMonate({ rowsP, older, since }: { rowsP: ReturnType<typeof loadMonthRows>; older: number; since: Date }) {
   const monthRows = await rowsP;
   if (monthRows.length === 0) return null;
   return (
@@ -255,9 +248,8 @@ async function AelterMonate({ rowsP, older, since, now }: { rowsP: ReturnType<ty
             <div className="bst-monthrow bst-monthhead" aria-hidden="true"><span>Monat</span><span>Bestellungen</span><span className="r">Umsatz</span><span className="r">DB II</span><span className="r">Gewinn</span></div>
             {monthRows.map((m) => {
               const { ca, q, gewinn } = figures(m, m.fixed);
-              const tageBis = Math.ceil((now.getTime() - startOfBerlinDay(m.from).getTime()) / 86_400_000) + 1;
               return (
-                <Link key={m.month} href={href(Math.min(tageBis, ORDER_WINDOW_MAX))} className="bst-monthrow" title={`${m.from} bis ${m.to}: Tage einzeln ansehen`}>
+                <Link key={m.month} href={`/bestellungen?monat=${m.month}`} className="bst-monthrow" title={`${m.from} bis ${m.to}: Tage einzeln ansehen`}>
                   <span>{m.month.slice(5, 7)}/{m.month.slice(0, 4)}</span>
                   <span>{m.count}</span>
                   <span className="r">{eur(m.revenue)}</span>
@@ -276,45 +268,11 @@ async function Fusszeile({ m, teile }: { m: ReturnType<typeof neueMessung>; teil
   return <p className="bst-foot" style={{ textAlign: "right", opacity: 0.6 }}>{m.text()}</p>;
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const sp = await searchParams;
-  const tage = parseWindowDays(sp.tage);
-  const m = neueMessung("bestellungen");
-  const { orders: all, privat, ctx, older, since } = await m.mess("Bestellungen", loadOrderList(prisma, tage));
-  const promo = ctx.promo;
-  const now = new Date();
-  const sums = periodSums(all, now);
-  const today = dayKey(now.toISOString());
-  // Schwere Teile (Monatsplan, Monate, Radar, Einkauf, Warenkorb) laden einzeln nach (Review 18.12.2026): sie starten sofort, halten aber die Liste nicht auf.
-  const planP = m.mess("Monatsplan", loadMonthPlan(prisma, now).catch(() => null));
-  const db2P = loadDb2Target(prisma);
-  const radarP = m.mess("Radar", loadRadar(prisma, now).catch(() => null));
-  const monthRowsP = m.mess("Monate", older > 0 ? loadMonthRows(prisma, ctx, since, now) : Promise.resolve([]));
-  const purchaseP = m.mess("Einkauf", loadMonthPurchase(prisma, now).catch(() => null));
-  const basketP = m.mess("Warenkorb", loadBasketYears(prisma, now).catch(() => null));
-  for (const p of [planP, db2P, radarP, monthRowsP, purchaseP, basketP]) p.catch(() => {});
-  const cs = ctx.settings;
-  const orders = all;
-  const days = groupByDay(orders);
-  const basket = basketStats(orders);
-  const top = topSellersThisWeek(orders, today);
+type TageProps = { days: ReturnType<typeof groupByDay>; now: Date; cs: Awaited<ReturnType<typeof loadOrderList>>["ctx"]["settings"] };
+
+/** Die Tagesblöcke mit ihren Bestellzeilen (Liste und Monatsansicht). */
+function Tage({ days, now, cs }: TageProps) {
   return (
-    <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<><Link className="bst-btn" href="/bestellungen/pickliste" title="Karten eines oder mehrerer Tage in einem Rutsch aus den Ordnern holen">Pickliste</Link> <OrdersSyncButton /></>}>
-      <div className="bst bst-orders">
-        <TaxDueBanner />
-        {all.length > 0 && (
-          <BereichFehlerRand titel="Letzte 7 Tage und Monat">
-            <Suspense fallback={<BereichLaden titel="Letzte 7 Tage und Monat" zeilen={3} />}>
-              <SummenBereich orders={all} sums={sums} cs={cs} promo={promo} today={today} now={now} planP={planP} db2P={db2P} purchaseP={purchaseP} />
-            </Suspense>
-          </BereichFehlerRand>
-        )}
-        {all.length === 0 && older === 0 ? (
-          <p className="bst-empty">Noch keine Bestellungen gespeichert. Der nächste Billbee-Abruf legt sie an („Jetzt prüfen“ oder in den Einstellungen).</p>
-        ) : orders.length === 0 ? (
-          <p className="bst-empty">Keine Bestellung in diesem Zeitraum.</p>
-        ) : (
-          <div className="bst-body">
           <div className="bst-days">
             {days.map((d, i) => (
               <section key={d.key} className="bst-day" aria-label={dayLabel(d.key, now)}>
@@ -381,6 +339,82 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </section>
             ))}
           </div>
+  );
+}
+
+/** Ein einzelner Monat („?monat=2026-03“): nur dessen Bestellungen werden gelesen und gerechnet (statt bis zu 400 Tage am Stück). */
+async function MonatsAnsicht({ monat }: { monat: string }) {
+  const now = new Date();
+  const m = neueMessung("bestellungen-monat");
+  const von = startOfBerlinDay(`${monat}-01`);
+  const bis = startOfBerlinDay(new Date(Date.parse(`${monat}-01T12:00:00Z`) + 32 * 86_400_000).toISOString().slice(0, 8) + "01");
+  const { orders, ctx } = await m.mess("Monat", loadOrderRange(prisma, von, bis, now));
+  const cs = ctx.settings;
+  const lastKey = dayKey(new Date(bis.getTime() - 1).toISOString());
+  const heute = dayKey(now.toISOString());
+  const to = lastKey < heute ? lastKey : heute;
+  const s = sumOrders(orders);
+  const tageImMonat = Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${monat}-01T12:00:00Z`)) / 86_400_000) + 1;
+  const titel = `${monat.slice(5, 7)}/${monat.slice(0, 4)}`;
+  return (
+    <AppShell title={`Bestellungen ${titel}`} subtitle={<Link href="/bestellungen">← aktuelle Bestellungen</Link>} topbarRight={<Link className="bst-btn" href={`/bestellungen/pickliste?von=${monat}-01&bis=${to}`}>Pickliste</Link>}>
+      <div className="bst bst-orders">
+        {orders.length === 0 ? (
+          <p className="bst-empty">Keine Bestellung in diesem Monat.</p>
+        ) : (
+          <>
+            <div className="bst-sums" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}><SumCard title={`Monat ${titel}`} s={{ ...s, days: tageImMonat }} fixed={fixedCostForRange(`${monat}-01`, to, cs)} /></div>
+            <div className="bst-body" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}><Tage days={groupByDay(orders)} now={now} cs={cs} /></div>
+          </>
+        )}
+      </div>
+      <p className="bst-foot" style={{ textAlign: "right", opacity: 0.6 }}>{m.text()}</p>
+    </AppShell>
+  );
+}
+
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const monat = parseMonat(sp.monat);
+  if (monat) return <MonatsAnsicht monat={monat} />;
+  const tage = parseWindowDays(sp.tage);
+  const m = neueMessung("bestellungen");
+  const { orders: all, privat, ctx, older, since } = await m.mess("Bestellungen", loadOrderList(prisma, tage));
+  const promo = ctx.promo;
+  const now = new Date();
+  const sums = periodSums(all, now);
+  const today = dayKey(now.toISOString());
+  // Schwere Teile (Monatsplan, Monate, Radar, Einkauf, Warenkorb) laden einzeln nach (Review 18.12.2026): sie starten sofort, halten aber die Liste nicht auf.
+  const planP = m.mess("Monatsplan", loadMonthPlan(prisma, now).catch(() => null));
+  const db2P = loadDb2Target(prisma);
+  const radarP = m.mess("Radar", loadRadar(prisma, now).catch(() => null));
+  const monthRowsP = m.mess("Monate", older > 0 ? loadMonthRows(prisma, ctx, since, now) : Promise.resolve([]));
+  const purchaseP = m.mess("Einkauf", loadMonthPurchase(prisma, now).catch(() => null));
+  const basketP = m.mess("Warenkorb", loadBasketYears(prisma, now).catch(() => null));
+  for (const p of [planP, db2P, radarP, monthRowsP, purchaseP, basketP]) p.catch(() => {});
+  const cs = ctx.settings;
+  const orders = all;
+  const days = groupByDay(orders);
+  const basket = basketStats(orders);
+  const top = topSellersThisWeek(orders, today);
+  return (
+    <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<><Link className="bst-btn" href="/bestellungen/pickliste" title="Karten eines oder mehrerer Tage in einem Rutsch aus den Ordnern holen">Pickliste</Link> <OrdersSyncButton /></>}>
+      <div className="bst bst-orders">
+        <TaxDueBanner />
+        {all.length > 0 && (
+          <BereichFehlerRand titel="Letzte 7 Tage und Monat">
+            <Suspense fallback={<BereichLaden titel="Letzte 7 Tage und Monat" zeilen={3} />}>
+              <SummenBereich orders={all} sums={sums} cs={cs} promo={promo} today={today} now={now} planP={planP} db2P={db2P} purchaseP={purchaseP} />
+            </Suspense>
+          </BereichFehlerRand>
+        )}
+        {all.length === 0 && older === 0 ? (
+          <p className="bst-empty">Noch keine Bestellungen gespeichert. Der nächste Billbee-Abruf legt sie an („Jetzt prüfen“ oder in den Einstellungen).</p>
+        ) : orders.length === 0 ? (
+          <p className="bst-empty">Keine Bestellung in diesem Zeitraum.</p>
+        ) : (
+          <div className="bst-body">
+          <Tage days={days} now={now} cs={cs} />
           <aside className="bst-side bst-desk" aria-label="Überblick">
             <BereichFehlerRand titel="Zu tun aus den Bestellungen">
               <Suspense fallback={<BereichLaden titel="Zu tun aus den Bestellungen" zeilen={2} />}>
@@ -421,7 +455,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {older > 0 && (
           <BereichFehlerRand titel="Ältere Monate">
             <Suspense fallback={<BereichLaden titel="Ältere Monate" zeilen={3} />}>
-              <AelterMonate rowsP={monthRowsP} older={older} since={since} now={now} />
+              <AelterMonate rowsP={monthRowsP} older={older} since={since} />
             </Suspense>
           </BereichFehlerRand>
         )}

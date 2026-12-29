@@ -2,11 +2,12 @@ import Link from "next/link";
 import { AppShell } from "@/components/shell/AppShell";
 import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
-import { dayKey, dayLabel } from "@/lib/orders/days";
+import { dayKey, dayLabel, startOfBerlinDay } from "@/lib/orders/days";
 import { ORDER_WINDOW_MAX } from "@/lib/orders/filter";
 import { ordnerUeberschrift } from "@/lib/orders/ordnerSort";
 import { bauePickliste, imZeitraum, parseTag } from "@/lib/orders/pickliste";
-import { loadOrderList } from "@/lib/orders/view";
+import { loadOrderRange } from "@/lib/orders/view";
+import { PickHaken } from "@/components/orders/PickHaken";
 
 export const dynamic = "force-dynamic";
 
@@ -23,12 +24,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams;
   const now = new Date();
   const heute = dayKey(now.toISOString());
+  // Ohne Angabe „Gestern + heute“ (Chris packt morgens die Bestellungen vom Vortag; „Heute“ allein war morgens meist leer).
+  const ohneAngabe = !parseTag(sp.bis) && !parseTag(sp.von);
   let bis = parseTag(sp.bis) ?? heute;
-  let von = parseTag(sp.von) ?? bis;
+  let von = parseTag(sp.von) ?? (ohneAngabe ? tageZurueck(heute, 1) : bis);
   if (von > bis) [von, bis] = [bis, von];
   const zurueck = Math.round((Date.parse(`${heute}T12:00:00Z`) - Date.parse(`${von}T12:00:00Z`)) / 86_400_000);
   const zuAlt = zurueck > ORDER_WINDOW_MAX;
-  const { orders: alle } = await loadOrderList(prisma, Math.min(Math.max(zurueck, 0), ORDER_WINDOW_MAX), now);
+  // Nur den gewählten Zeitraum lesen und rechnen (früher alles von „von“ bis heute).
+  const bisEnde = startOfBerlinDay(tageZurueck(bis, -1));
+  const { orders: alle } = zuAlt ? { orders: [] } : await loadOrderRange(prisma, startOfBerlinDay(von), bisEnde, now);
   const orders = zuAlt ? [] : imZeitraum(alle, von, bis);
   const zeilen = bauePickliste(orders);
   const stueck = zeilen.reduce((s, z) => s + z.qty, 0);
@@ -96,7 +101,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       ))}
                     </span>
                   </span>
-                  <span className="bst-num" aria-hidden="true">☐</span>
+                  <PickHaken id={`${von}|${bis}|${z.articleId ?? z.title}`} />
                 </div>
               </div>
             );
