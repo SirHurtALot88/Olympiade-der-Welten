@@ -1,5 +1,6 @@
 "use client";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
 
@@ -8,7 +9,7 @@ export function KurzAkte({ data }: { data: PlayerDetailDrawerData }) {
   const ende = data.nachfolge?.karriereEnde;
   return (
     <section className="spr-kurzakte" data-testid="spielerprofil-kurzakte">
-      {data.portraitUrl ? <img src={data.portraitUrl} alt="" /> : null}
+      {data.portraitUrl ? <OptimizedMediaImage src={data.portraitUrl} alt="" fallbackLabel={data.name} /> : null}
       <div>
         <h2>{data.name}</h2>
         <p>
