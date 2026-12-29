@@ -90,13 +90,15 @@ function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAn
       return [a.v.playerId, { willig: willig.length, mitPlatz }] as const;
     }),
   );
-  // NOTAUSGANG AUSLAND: nur fuer Menschen und verschuldete KI-Klubs (`kiNotAusland`), nur ohne zahlenden Klub unserer Ligen, nicht in jedem Fenster, hoechstens zwei je Verein und Fenster.
+  // Verschuldete KI (`kiNotAusland`): das Ausland ist die Reserve HINTER unseren Ligen, auch wenn dort jemand bietet (der Kauf kann noch scheitern).
+  const kiNot = new Set(auftraege.filter(({ v }) => v.vermittler!.quelle !== "mensch" && kiNotAusland(gameState, v.teamId, v.playerId)).map(({ v }) => v.playerId));
+  // NOTAUSGANG AUSLAND: fuer Menschen nur ohne zahlenden Klub unserer Ligen, nicht in jedem Fenster, hoechstens zwei je Verein und Fenster.
   const imAusland = new Map<string, number>();
   const zielAusland: Array<{ playerId: string; preisMin: number; preisMax: number; bieter: number }> = [];
   for (const a of auftraege) {
     const { v } = a;
     const mindest = v.vermittler!.mindestPreis!;
-    if ((v.vermittler!.quelle !== "mensch" && !kiNotAusland(gameState, v.teamId, v.playerId)) || liga.get(v.playerId)!.mitPlatz.some((k) => k.grenze >= mindest)) continue;
+    if (!kiNot.has(v.playerId) && (v.vermittler!.quelle !== "mensch" || liga.get(v.playerId)!.mitPlatz.some((k) => k.grenze >= mindest))) continue;
     const schonDort = imAusland.get(v.teamId) ?? auslandVerkaeufeImFenster(gameState, v.teamId, auftraege.map((x) => x.v.playerId));
     imAusland.set(v.teamId, schonDort);
     if (schonDort >= AUSLAND_JE_FENSTER || verkaufsWurf(gameState, v.playerId, "ausland") >= AUSLAND_DA / Math.max(1, versucheVon(a))) continue;
@@ -113,11 +115,11 @@ function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAn
       const mindest = v.vermittler!.mindestPreis!;
       const { willig, mitPlatz } = liga.get(v.playerId)!;
       const bieter = zielAusland.find((z) => z.playerId === v.playerId)?.bieter ?? 0;
-      const gebote: Array<{ teamId: string; grenze: number; ausland?: string }> = [
-        ...mitPlatz,
-        ...(ausland.get(v.playerId) ?? []).slice(0, bieter).map((k) => ({ teamId: k.klubId, grenze: k.preis, ausland: k.name })),
-      ];
-      const auktion = bieterAuktion(gebote, mindest, sollVon(a));
+      const dort: Array<{ teamId: string; grenze: number; ausland?: string }> = (ausland.get(v.playerId) ?? []).slice(0, bieter).map((k) => ({ teamId: k.klubId, grenze: k.preis, ausland: k.name }));
+      const hier: typeof dort = mitPlatz;
+      const auktion = kiNot.has(v.playerId)
+        ? [...bieterAuktion(hier, mindest, sollVon(a)), ...bieterAuktion(dort, mindest, sollVon(a))]
+        : bieterAuktion([...hier, ...dort], mindest, sollVon(a));
       const u = umfrage?.get(v.playerId);
       if (u) {
         u.zuTeuer = mitPlatz.filter((k) => k.grenze < mindest).length;
@@ -229,7 +231,11 @@ export function fuehreVermittlerAuftraegeAus(input: {
       continue;
     }
     const angebot = eintrag.angebot!;
-    const liste = (kaeufer.get(v.playerId) ?? []).slice(0, VERMITTLER_MAX_KAEUFER_VERSUCHE);
+    const alle = kaeufer.get(v.playerId) ?? [];
+    const liste = alle.slice(0, VERMITTLER_MAX_KAEUFER_VERSUCHE);
+    // Ein KI-Auftrag behaelt seine Auslands-Reserve auch hinter vielen Klubs unserer Ligen.
+    const reserve = v.vermittler!.quelle === "ki" ? alle.find((b) => b.ausland && !liste.includes(b)) : undefined;
+    if (reserve) liste.push(reserve);
     let erledigt: VermittlerAuftragErgebnis | null = null;
     for (const bieter of liste) {
       const vorher = input.persistence.getSaveById(input.saveId);
