@@ -5,6 +5,7 @@ import { kiAntwortetFuer } from "@/lib/market/angebot-vorgang";
 import { pruefeZweiJa, zweiJaFuerKauf, ZWEI_JA_SPIELER_NEIN, type ZweiJaAnzeige } from "@/lib/wechsel/zwei-ja-spielstand";
 import { beendeLeihenZumSaisonende } from "@/lib/leihe/leihe";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
+import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { vertragsKennung, type VertragsPunkteAnsicht, type VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { wendeVertragsPunkteAn } from "@/lib/contracts/vertrags-punkte-rechnung";
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
@@ -152,6 +153,7 @@ import { mitGescheiterterVerlaengerung, scheiterGrundDerZeile } from "@/lib/cont
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
 import { baueVerhandlungsInfo, type VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { annehmbareLaufzeiten, naechsteAnnehmbareLaufzeit } from "@/lib/contracts/laufzeit-forderung";
+import { spielerTischGeschlossen } from "@/lib/contracts/spieler-tisch-stand";
 
 // Weiterexport: die Abwaegung „Verlust realisieren oder ueberbruecken" ist in eine eigene Datei
 // gewandert (siehe dort), damit die KI-Aufloesung sie nutzen kann, ohne einen Import-Zyklus mit
@@ -2528,6 +2530,8 @@ export function previewContractRenewalAction(input: {
   vertragsPunkte?: VertragsPunkteWahl | null;
   /** GENANNTE FORDERUNG (Spieler-Tisch): wozu er schon Ja gesagt hat. Nur setzen, wenn er auch zur vollen Forderung nicht nein sagt. */
   genannteForderungGehalt?: number | null;
+  /** Spieler-Tisch: ohne `verhandlungsInfo` (Saisonbilanz und Raenge, rund 150 ms). Aendert keine Zahl der Verhandlung. */
+  ohneRueckschau?: boolean;
 }): ContractActionPreview {
   const rosterEntry = input.save.gameState.rosters.find((entry) => entry.teamId === input.teamId && entry.playerId === input.playerId) ?? null;
   const team = input.save.gameState.teams.find((candidate) => candidate.teamId === input.teamId) ?? null;
@@ -2777,7 +2781,7 @@ export function previewContractRenewalAction(input: {
       player && rosterEntry && vertragsPlanAktiv(input.save.gameState)
         ? vertragswertAnzeige(input.save.gameState, input.teamId, player, rosterEntry)
         : null,
-    ...verhandlungsZusatz({ save: input.save, teamId: input.teamId, action: input.action, player, rosterEntry, neuesGehalt, contractLength, contractShape: input.contractShape ?? "balanced", frueh }),
+    ...verhandlungsZusatz({ save: input.save, teamId: input.teamId, action: input.action, player, rosterEntry, neuesGehalt, contractLength, contractShape: input.contractShape ?? "balanced", frueh, ohneRueckschau: input.ohneRueckschau }),
     fruehVerlaengerung: frueh ? { mindestLaufzeit: fruehMindestLaufzeit(rosterEntry), endSaisonNummer: vertragsEndSaison(input.save.gameState, rosterEntry) } : null,
     // WECHSELSPERRE (23.12.): der Hinweis vor der Unterschrift.
     wechselSperreHinweis: input.action === "renew" && rosterEntry ? verlaengernHinweis(input.save.gameState, input.playerId) : null,
@@ -2829,11 +2833,14 @@ function verhandlungsZusatz(input: {
   contractLength: number;
   contractShape: ContractShape;
   frueh: boolean;
+  ohneRueckschau?: boolean;
 }): Pick<ContractActionPreview, "verhandlungsInfo" | "abgang" | "vertragswertUrteil"> {
   if (input.action !== "renew" || !input.player || !input.rosterEntry) return {};
   const gameState = input.save.gameState;
   // VORZEITIG: ohne Unterschrift laeuft sein Vertrag einfach weiter — es gibt keinen Abgang, gegen den man rechnet.
-  if (input.frueh) return { verhandlungsInfo: baueVerhandlungsInfo({ gameState, viewerTeamId: input.teamId, player: input.player, rosterEntry: input.rosterEntry }) };
+  const rueckschau = () =>
+    input.ohneRueckschau ? null : baueVerhandlungsInfo({ gameState, viewerTeamId: input.teamId, player: input.player!, rosterEntry: input.rosterEntry! });
+  if (input.frueh) return { verhandlungsInfo: rueckschau() };
   const exit = buildContractExitValue(gameState, input.player, input.rosterEntry);
   let vertragswertUrteil: ContractActionPreview["vertragswertUrteil"] = null;
   if (vertragsPlanAktiv(gameState) && input.neuesGehalt > 0) {
@@ -2845,12 +2852,12 @@ function verhandlungsZusatz(input: {
     const abgang = (exit.exitValue ?? 0) - ersatzKosten(kontext.spieler);
     vertragswertUrteil = { wert: roundMoney(wert) ?? 0, abgang: roundMoney(abgang) ?? 0, lohnt: wert > abgang };
   }
-  const verhandlungsInfo = baueVerhandlungsInfo({ gameState, viewerTeamId: input.teamId, player: input.player, rosterEntry: input.rosterEntry });
+  const verhandlungsInfo = rueckschau();
   return {
     verhandlungsInfo,
     abgang: {
       verkaufswert: exit.exitValue ?? null,
-      marktwert: (marktwertModellAktivFuer(gameState) ? verhandlungsInfo.marktwert : exit.marketValueAtExit) ?? null,
+      marktwert: (marktwertModellAktivFuer(gameState) ? marktwertFuer(gameState, input.player) : exit.marketValueAtExit) ?? null,
       // Freigeben (sofort zum Verkaufswert) geht nur bei einem ausgelaufenen Vertrag; sonst laeuft er zum Saisonende aus (Verkauf am Vertragsende).
       freigabeMoeglich:
         (input.rosterEntry.contractLength ?? 1) <= 0 ||
@@ -2874,6 +2881,7 @@ export function applyContractRenewalAction(input: {
   marketingKlausel?: Werbeklausel | null;
   vertragsPunkte?: VertragsPunkteWahl | null;
   genannteForderungGehalt?: number | null;
+  ohneRueckschau?: boolean;
   source: "manual_contract_renewal" | "ai_contract_renewal" | "manual_player_release" | "ai_player_release";
 }) {
   const preview = previewContractRenewalAction(input);
@@ -2889,6 +2897,11 @@ export function applyContractRenewalAction(input: {
       ...preview,
       applied: false,
     };
+  }
+
+  // SPIELER-TISCH: hat er am Tisch abgewinkt, unterschreibt er auf keinem anderen Weg (Assistentin, Vormerkung, Winterpause, KI-Uebernahme).
+  if (input.action === "renew" && spielerTischGeschlossen(input.save.gameState, input.teamId, input.playerId)) {
+    return { ...preview, applied: false, blockingReasons: [...preview.blockingReasons, "spieler_tisch_beendet"] };
   }
 
   const rosterEntry = input.save.gameState.rosters.find((entry) => entry.teamId === input.teamId && entry.playerId === input.playerId);

@@ -9,6 +9,8 @@
  * Die Moral steigt sofort; ein Bruch kostet `BRUCH_FAKTOR` mal so viel, Halten kostet und bringt nichts mehr. Versprochen werden kann
  * nur Erfuellbares. Mensch und KI benutzen dieselbe Pruefung und dieselbe Buchung. Rein, ohne Zufall.
  */
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
+import { erwarteteRolleImTeam } from "@/lib/contracts/tisch-vertragspunkte";
 import type { GameState, KaderRolle, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { bauPosition, fertigAnText, fertigAnVonMarke, planeBauzeit } from "@/lib/facilities/facility-bauzeit";
 import { FACILITY_CATALOG_BY_ID } from "@/lib/facilities/facility-catalog";
@@ -110,6 +112,7 @@ function plaetzeReichen(gameState: GameState, teamId: string, ab: number, bis: n
 function rolleHeute(gameState: GameState, teamId: string, player: Player): KaderRolle {
   const zeile = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === player.id);
   if (zeile?.rollenVersprechen?.rolle) return zeile.rollenVersprechen.rolle;
+  if (spielerTischAktiv(gameState)) return erwarteteRolleImTeam(gameState, teamId, player);
   const spieler = new Map(gameState.players.map((p) => [p.id, p]));
   const kader = gameState.rosters.flatMap((r) => {
     const p = r.teamId === teamId ? spieler.get(r.playerId) : undefined;

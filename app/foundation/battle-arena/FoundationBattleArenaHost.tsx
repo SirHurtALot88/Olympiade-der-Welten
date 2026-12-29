@@ -1290,6 +1290,8 @@ export default function FoundationBattleArenaHost({
           gastName,
           heimKurz: heimTeam?.shortCode ?? null,
           gastKurz: gastTeam?.shortCode ?? null,
+          // HEIMAT-KULISSE (arena-engine/61-36): reine Anzeige. Rueckweg OLY_HEIMAT_ARENA=aus (wirkt ab dem naechsten Image-Bau).
+          heimatArena: process.env.NEXT_PUBLIC_OLY_HEIMAT_ARENA !== "aus",
           heimPlatz: standings[heimTeamId]?.rank ?? null,
           gastPlatz: standings[gastTeamId]?.rank ?? null,
           heimPunkte: rundePunkte(standings[heimTeamId]?.points),

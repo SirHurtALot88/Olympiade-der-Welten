@@ -9,6 +9,7 @@
  * Archiv), Medaillen aus `seasonState.medaillenVergabe`, beste Spieler aus der Spielerliste der Saison. Die Auszeichnungen des Katalogs
  * (PR #1793, `docs/design/awards-historie-24-11.md`) haben hier einen freien Platz (`weitereAuszeichnungen`), sie sind noch nicht auf main.
  */
+import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
 import { playoffErgebnisFuer } from "@/lib/season/auf-abstieg";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
@@ -251,6 +252,7 @@ function zeilenLive(gameState: GameState, seasonId: string): { zeilen: Rueckblic
 
 /** Die Feier, die jetzt gezeigt werden kann, oder `null`. */
 export function ermittleFeierAnsicht(gameState: GameState): FeierAnsicht | null {
+  gameState = mitEhemaligen(gameState);
   const historie = leseSaisonHistorie(gameState);
   const aktuell = gameState.season.id;
 
@@ -294,6 +296,7 @@ export function ermittleFeierAnsicht(gameState: GameState): FeierAnsicht | null 
 
 /** Alle Erinnerungsfotos aller Saisons fuer das Album, neueste Saison zuerst. */
 export function alleErinnerungsfotos(gameState: GameState): ErinnerungsFoto[] {
+  gameState = mitEhemaligen(gameState);
   const historie = leseSaisonHistorie(gameState);
   return [...historie]
     .sort((a, b) => b.seasonId.localeCompare(a.seasonId, "de", { numeric: true }))

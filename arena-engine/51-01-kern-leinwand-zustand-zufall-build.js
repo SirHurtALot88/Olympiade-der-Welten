@@ -504,6 +504,7 @@
     // der Rollenauswahl hier) ist dieselbe Funktion, die auch `spieleTdmGefecht()` fuer die
     // Headless-Buchung ruft -- GARANTIERT dieselben zwei Seiten, "gezeigt = gebucht".
     if(d==="tdm"){
+      if(startlaufAusgelassen&&!engineStartFertig)return;
       const {mine:mineTdm,gegner:gegnerTdm}=tdmDuellRoster();
       if(mineTdm.length&&gegnerTdm.length){
         const alleTdm=[...mineTdm,...gegnerTdm];

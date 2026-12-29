@@ -24,6 +24,8 @@ services:
         NEXT_PUBLIC_OLY_ERGEBNIS_SKALA: ${NEXT_PUBLIC_OLY_ERGEBNIS_SKALA:-${OLY_ERGEBNIS_SKALA:-}}
         # PP-Tagesanker (22.11., lib/resolve/pp-tagesanker.ts): derselbe Weg, ohne eigenen Wert gilt OLY_PP_TAGESANKER. Leer = an.
         NEXT_PUBLIC_OLY_PP_TAGESANKER: ${NEXT_PUBLIC_OLY_PP_TAGESANKER:-${OLY_PP_TAGESANKER:-}}
+        # Heimat-Kulisse in der Arena (28.12., arena-engine/61-36): "aus" schaltet sie ab (nur Anzeige).
+        NEXT_PUBLIC_OLY_HEIMAT_ARENA: ${NEXT_PUBLIC_OLY_HEIMAT_ARENA:-${OLY_HEIMAT_ARENA:-}}
         # Climbing-Format (Canyon live, 18.11., lib/resolve/climbing-format.ts): derselbe Weg wie oben, ohne
         # eigenen Wert gilt der Server-Schalter OLY_CLIMBING_FORMAT. Leer = Canyon.
         NEXT_PUBLIC_OLY_CLIMBING_FORMAT: ${NEXT_PUBLIC_OLY_CLIMBING_FORMAT:-${OLY_CLIMBING_FORMAT:-}}
@@ -135,6 +137,8 @@ services:
       # parallel zu fahren (z.B. nach einem RAM-Upgrade). Siehe deploy/hetzner/.env.example.
       OLY_ARENA_TIER_PARALLEL: ${OLY_ARENA_TIER_PARALLEL:-0}
       OLY_ARENA_TIER_PARALLEL_MIN_FREE_MB: ${OLY_ARENA_TIER_PARALLEL_MIN_FREE_MB:-}
+      # Node-Rechner (28.12.): STARTLAUF=alt rechnet wieder das ungenutzte TDM-Gefecht beim Laden der Engine.
+      OLY_ARENA_STARTLAUF: ${OLY_ARENA_STARTLAUF:-}
       # Mini-DM-FFA-Rollback (Opus-Review, PR 5 des 6-PR-Opus-Plans 21.10., "Vorlauf-Verdrahtung"):
       # DIESELBE Falle wie bei OLY_ARENA_TIER_PARALLEL zwei Zeilen drueber -- ohne diese Durchreichung
       # erreicht ein Wert in deploy/hetzner/.env den Container NIE, der Code-Kommentar an

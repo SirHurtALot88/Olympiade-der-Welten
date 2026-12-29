@@ -28,6 +28,7 @@
  * ist entfernt. Wer die Beschneidung erneut einführt, macht diese Karte wieder falsch —
  * `tests/foundation-initial-compact-state.test.ts` hält das fest.
  */
+import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -116,6 +117,7 @@ function serieAus(nummern: number[], letzterSpieltag: number): { laenge: number;
 }
 
 export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: SeasonPointsLedger): LeagueRecordBook {
+  gameState = mitEhemaligen(gameState);
   const ledger = ledgerInput ?? buildSeasonPointsLedger(gameState);
 
   const spieltagVonResult = new Map(

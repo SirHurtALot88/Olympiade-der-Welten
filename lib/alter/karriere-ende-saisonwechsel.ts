@@ -5,10 +5,16 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { gebeWiedergeburten } from "@/lib/alter/karriere-ende";
+import { machNachfolger } from "@/lib/alter/nachfolger";
+import { aktiveFreigaben, leseFreigaben } from "@/lib/werkstatt/freigabe-ablage";
 import { finalizeSeasonEndProgressionLeagueEconomy } from "@/lib/progression/season-end-xp-apply-service";
 
 export function gebeWiedergeburtenMitNeuberechnung<T extends GameState>(saveId: string, gameState: T): T {
-  const ergebnis = gebeWiedergeburten(saveId, gameState);
+  const wiedergeburt = gebeWiedergeburten(saveId, gameState);
+  if (wiedergeburt.ids.length === 0) return wiedergeburt.gameState;
+  // NACHFOLGER (Teil `nachfolger`): statt desselben Spielers mit 18 ein eigener, der Alte wird Akte.
+  const werkstatt = aktiveFreigaben(leseFreigaben()).map((f) => f.name);
+  const ergebnis = machNachfolger(saveId, gameState, wiedergeburt.gameState, wiedergeburt.ids, werkstatt);
   if (ergebnis.ids.length === 0) return ergebnis.gameState;
   const abgeschlossen = ergebnis.gameState.seasonState.karriereBuch?.seasonId ?? gameState.season.id;
   const neu = finalizeSeasonEndProgressionLeagueEconomy({

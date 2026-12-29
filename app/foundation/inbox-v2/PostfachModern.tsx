@@ -17,6 +17,7 @@ import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service"
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, halbserieVon } from "@/lib/ereignisse/buch";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { schicksalAnzeigen } from "@/lib/schicksal/schicksal-kern";
 import { EREIGNIS_QUELLE } from "@/lib/ereignisse/meldungen";
 import { antwortAusMarken, antwortErgebnis, antwortMarke, briefSchluessel, erfuellteWunschBriefe, type Antwort, type AntwortArt } from "@/lib/foundation/inbox-antwort";
 import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
@@ -1017,6 +1018,8 @@ export default function PostfachModern({
           zahlKachel({ id: "handeln", titel: "Handeln", wert: zaehler.handeln, klein: "zu entscheiden", erklaerung: "Meldungen, die eine Entscheidung von dir wollen.", ton: "acht", testid: "postfach-zahl-handeln" }),
           zahlKachel({ id: "haelt", titel: "Hält auf", wert: zaehler.haelt, klein: "den Spieltag", erklaerung: "Meldungen, die „Weiter“ sperren, bis du sie erledigt hast.", ton: zaehler.haelt > 0 ? "warn" : undefined, testid: "postfach-zahl-haelt" }),
           zahlKachel({ id: "info", titel: "Info", wert: zaehler.info, klein: "zur Kenntnis", erklaerung: "Meldungen, bei denen du nichts tun musst.", testid: "postfach-zahl-info" }),
+          // SCHICKSALSTAGE: die laufende Wirkung, aus denselben Funktionen wie die Hebel.
+          ...schicksalAnzeigen(gameState, aktivesTeamId).map((a) => zahlKachel({ id: a.id, titel: a.titel, wert: a.wert, klein: a.klein, erklaerung: a.erklaerung, ton: "warn", testid: "postfach-zahl-schicksal" })),
         ]}
       />
 
@@ -1140,7 +1143,7 @@ export default function PostfachModern({
                     <b className="ibx-t">{z.zahl} von 1</b>
                   </Fragment>
                 ))}
-                <small>Höchstens ein neuer Brief je Spieltag und zwei offene. Jedes Team bekommt gleich viele{halbserie.length > 3 ? ", Kabinen-Briefe nur mit Anlass" : ""}.</small>
+                <small>Höchstens ein neuer Brief je Spieltag und zwei offene. Jedes Team bekommt gleich viele{halbserie.length > 3 ? ", Kabinen-Briefe nur mit Anlass" : ""}.{menschenTeilAktiv(gameState, "endspurt") ? " In den letzten Spieltagen kommen Briefe nur mit Anlass dazu." : ""}</small>
               </div>
             </>
           ) : null}
@@ -1431,7 +1434,7 @@ export default function PostfachModern({
 }
 
 /** Zähler des Postfachs als offizielle Kennzahl-Kachel (zweite Kopfzeile). */
-function zahlKachel({ id, titel, wert, klein, erklaerung, ton, testid }: { id: string; titel: string; wert: number; klein: string; erklaerung: string; ton?: "acht" | "warn"; testid: string }): SeitenKachel {
+function zahlKachel({ id, titel, wert, klein, erklaerung, ton, testid }: { id: string; titel: string; wert: number | string; klein: string; erklaerung: string; ton?: "acht" | "warn"; testid: string }): SeitenKachel {
   return { id, label: titel, gross: ton ? <span className={`is-${ton}`}>{wert}</span> : wert, klein, titel: erklaerung, warnt: ton === "warn", testId: testid };
 }
 

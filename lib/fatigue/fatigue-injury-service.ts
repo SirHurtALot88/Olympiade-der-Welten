@@ -1,4 +1,5 @@
 import { verweigertAmSpieltag } from "@/lib/leiden/leiden-verweigerung-stand";
+import { schicksalAbgestellt, schicksalErholungFaktor } from "@/lib/schicksal/schicksal-kern";
 import type {
   BelastungsPauseRecord,
   GameState,
@@ -416,7 +417,7 @@ export type PlayerAvailabilityView = PlayerAvailabilityStateRecord & {
    * (`isUnavailable` und `blocker` tragen es mit, damit Aufstellung, Wertung und KI ihn ausschliessen), aber NICHT verletzt: `injuryStatus` bleibt, Training laeuft weiter.
    * Nur fuer die Anzeige und die Texte („Gesperrt“ statt „Verletzt“). Fehlt ohne Sperre.
    */
-  gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" | "leiden" } | null;
+  gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" | "leiden" | "torwache" } | null;
 };
 
 export type PlayerAvailabilityViewOptions = {
@@ -885,9 +886,12 @@ function splitRecovery(totalRecovery: number, activeRecoveryValue: number = MATC
   };
 }
 
-export function calculateTeamRecovery(gameState: GameState, teamId: string) {
+export function calculateTeamRecovery(gameState: GameState, teamId: string, matchdayId?: string | null) {
   const facilities = getTeamFacilityState(gameState, teamId);
-  const normalRecovery = applyRecoveryFacilityModifiers(BASE_MATCHDAY_RECOVERY, facilities).after;
+  // SCHICKSALSTAGE: die Missernte drueckt die Erholung (Faktor 1 ohne laufendes Ereignis).
+  const faktor = schicksalErholungFaktor(gameState, teamId, matchdayId);
+  const ungedaempft = applyRecoveryFacilityModifiers(BASE_MATCHDAY_RECOVERY, facilities).after;
+  const normalRecovery = faktor === 1 ? ungedaempft : round(ungedaempft * faktor, 2);
   return {
     normalRecovery,
     injuryRecovery: round(normalRecovery * INJURY_RECOVERY_FACTOR, 2),
@@ -899,8 +903,9 @@ export function calculatePlayerRecovery(
   gameState: GameState,
   teamId: string,
   trainingMode: PlayerTrainingMode | null | undefined,
+  matchdayId?: string | null,
 ) {
-  const teamRecovery = calculateTeamRecovery(gameState, teamId);
+  const teamRecovery = calculateTeamRecovery(gameState, teamId, matchdayId);
   const modeRecovery = applyTrainingRecoveryImpact(teamRecovery.normalRecovery, trainingMode ?? "mittel");
   return {
     teamNormalRecovery: teamRecovery.normalRecovery,
@@ -1045,7 +1050,9 @@ export function getPlayerAvailabilityView(
   const neuzugang = Boolean(ab && ab.seasonId === gameState.season.id && currentIndex >= 0 && currentIndex + 1 < ab.matchdayIndex);
   // VERWEIGERUNG (Stempel `leidenBehandlung`): angekuendigt nach dem Spieltag davor, wirkt wie eine Sperre.
   const verweigert = verweigertAmSpieltag(gameState, playerId, teamId, matchdayId);
-  const sperre = kartenSperre ? { grund: kartenSperre.grund } : neuzugang ? { grund: "neuzugang" as const } : verweigert ? { grund: "leiden" as const } : null;
+  // SCHICKSALSTAGE: wer am Tor von Drokon Wache haelt, fehlt wie ein Gesperrter.
+  const amTor = schicksalAbgestellt(gameState, playerId, teamId, matchdayId);
+  const sperre = kartenSperre ? { grund: kartenSperre.grund } : neuzugang ? { grund: "neuzugang" as const } : verweigert ? { grund: "leiden" as const } : amTor ? { grund: "torwache" as const } : null;
   const isUnavailable = isUnavailableInLaterMatchday || isBlockedForRemainingDisciplineSide || sperre !== null;
   // Ausfallzeit vorbei, aber Erholungsfenster noch offen -> "recovering" (einsatzfähig).
   const inRecoveryWindow =

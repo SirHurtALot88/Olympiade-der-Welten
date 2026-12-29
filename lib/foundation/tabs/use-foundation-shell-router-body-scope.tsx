@@ -96,6 +96,7 @@ import { computeTeamTopSixAxisStats } from "@/lib/market/transfermarkt-roster-im
 import { buildTransfermarktSaleFactorBreakdown, normalizeVisibleRosterMoney } from "@/lib/market/transfermarkt-sale-factor";
 import { LOCAL_TRANSFER_WINDOW_PHASE, getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
 import { kiWartetMitKaeufen } from "@/lib/season/preseason-markt";
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import { transferImmerAktiv, vertragsFensterLiegtVoraus, vormerkGrundText } from "@/lib/market/vormerk-regel";
 import {
   getTransfermarktScoutingDisclosure,
@@ -6233,7 +6234,7 @@ export function useFoundationShellRouterBodyScope({
     }
     // TRANSFERS IMMER (19.12., Stempel `transferImmer`): sind die Vertraege noch zu (letzter Spieltag gespielt bis vor den Vertraegen), gibt es kein
     // Verhandlungsfenster, sondern eine Vormerkung zu den Vertraegen des Saisonendes (Laufzeit wie angefragt, sonst 2).
-    if (transferImmerAktiv(gameState) && vertragsFensterLiegtVoraus(gameState)) {
+    if (transferImmerAktiv(gameState) && vertragsFensterLiegtVoraus(gameState) && !spielerTischAktiv(gameState)) {
       const eintrag = gameState.rosters.find((roster) => roster.teamId === input.teamId && roster.playerId === input.playerId);
       if (eintrag) {
         await vormerkenTransfer({

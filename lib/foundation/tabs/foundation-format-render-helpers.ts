@@ -498,6 +498,8 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   release_only_allowed_at_expired_contract: "Freigeben geht erst, wenn der Vertrag ausgelaufen ist — bis dahin läuft er zum Saisonende aus.",
   player_not_on_team_roster: "Spieler steht nicht mehr in diesem Kader.",
   player_returns_to_free_agent_pool: "Ohne Verlängerung geht der Spieler auf den Markt.",
+  spieler_tisch_pflicht: "Verlängert wird im Gespräch mit dem Spieler, am Tisch.",
+  spieler_tisch_beendet: "Er hat am Tisch abgewinkt. Jetzt unterschreibt er nicht.",
   vertragsentscheidung_nachgeholt: "Vertragsentscheidung aus einer früheren Saison wird nachgeholt.",
   in_season_renewal_min_length_2: "Mitten in der Saison zählt die laufende Saison mit — eine Verlängerung braucht mindestens 2 Saisons.",
   early_renewal_max_length: "Sein Vertrag läuft schon die vollen 5 Saisons — länger geht nicht.",

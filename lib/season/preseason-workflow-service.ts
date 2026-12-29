@@ -1043,13 +1043,9 @@ function buildNextSeasonGameState(
   // KADER-REGEL (29.11.): einmalig +40 C je Team in die Kasse, wenn die Regel in dieser Saison zum ersten Mal gilt; gespeicherte Strategieziele ruecken mit.
   // ALTER (19.12., lib/alter/lebenslauf.ts): Stempel der neuen Saison; Spieler ohne Lebenslauf (Spielstand von vor der Regel, neue Spieler) bekommen
   // hier einen. Das Alter selbst steigt von selbst (Basis + Saisonen), hier muss nichts fortgeschrieben werden.
-  // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): wer in der abgeschlossenen Saison sein Karriereende hatte, kommt mit 18 als „Leben 2“ in den Pool. Ohne Regel dieselbe Referenz.
-  const nextGameState = gebeWiedergeburtenMitNeuberechnung(
-    save.saveId,
-    ergaenzeLebenslaeufe(
+  const nextGameState = ergaenzeLebenslaeufe(
       save.saveId,
-      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(zahleAuslandRueckfluss(stempleKaufMitAbfindung(stempleGeldLuecken(stempleGeldPlanKosten(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab)))))), { kaderVorher, nebenkostenVorher, vorstandAusgleichVorher })))),
-    ),
+      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(zahleAuslandRueckfluss(stempleKaufMitAbfindung(stempleGeldLuecken(stempleGeldPlanKosten(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab)))))), { kaderVorher, nebenkostenVorher, vorstandAusgleichVorher }))))
   );
 
   // Apron-Linien werden hier BEWUSST NICHT MEHR eingefroren. Ein frueherer Stand tat es und
@@ -1077,13 +1073,16 @@ function buildNextSeasonGameState(
         ],
       }
     : nachgeruestet.gameState;
+  // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): wer in der abgeschlossenen Saison sein Karriereende hatte, kommt mit 18 als „Leben 2“ in den Pool,
+  // mit dem Teil `nachfolger` als eigener Nachfolger. NACH dem Nachruesten, damit er schon beim ersten Wechsel gilt. Ohne Regel dieselbe Referenz.
+  const mitWiedergeburt: GameState = gebeWiedergeburtenMitNeuberechnung(save.saveId, mitNachruestung);
 
   return {
     auditLog,
     // SOMMER_GELD (27.12.): der Vorstand fällt sein Urteil für Woche 4 auf dem Stand der neuen Saison. Ohne Regel dieselbe Referenz.
     // Leistungswert und Gehaltsforderung der neuen Saison stehen HIER fest (auch auf Wegen ohne Spielerentwicklung); das Laden rechnet sie nicht nach.
     // Nulas Gehalt (halbe Forderung) zieht sofort mit, nicht erst beim naechsten Laden.
-    gameState: stelleSommerUrteile(ensureNulaOnProjectSuicide(mitAktuellerPotenzialObergrenze(rechneSpielerWirtschaftNeu(mitNachruestung)))),
+    gameState: stelleSommerUrteile(ensureNulaOnProjectSuicide(mitAktuellerPotenzialObergrenze(rechneSpielerWirtschaftNeu(mitWiedergeburt)))),
   };
 }
 

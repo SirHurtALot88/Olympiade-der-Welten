@@ -120,7 +120,9 @@ const W11: WeltMeldung = {
   fenster: ["start"],
   baue: ({ gameState, seasonId }) => {
     const saison = parseSeasonNumber(seasonId);
-    const neu = (gameState.playerLifecycle ?? []).filter((l) => l.basisSaison === saison && (l.leben ?? 1) > 1);
+    // Wiedergeburten und Nachfolger dieser Saison.
+    const nachfolger = new Set(gameState.players.filter((p) => p.nachfolge?.saison === saison).map((p) => p.id));
+    const neu = (gameState.playerLifecycle ?? []).filter((l) => l.basisSaison === saison && ((l.leben ?? 1) > 1 || nachfolger.has(l.playerId)));
     const talente = neu.filter((l) => l.entwicklung === "wunder" || l.entwicklung === "blitz");
     if (talente.length < 3 || talente.length < neu.length * 0.15) return null;
     const ids = new Set(talente.map((l) => l.playerId));

@@ -1,8 +1,8 @@
-# Am Tisch mit dem Spieler (Teil `spieler-tisch`, „Lebendige Welt“ Schritt 6a, 28.12.)
+# Am Tisch mit dem Spieler (Teil `spieler-tisch`, „Lebendige Welt“ Schritt 6, 28.12.)
 
-Verlängern über mehrere Runden. Code: `lib/contracts/spieler-tisch-kern.ts` (Gespräch, rein), `spieler-tisch.ts` (Anschluss).
-**Teil a ist nur der Rechenkern.** Der Teilname steht in `MENSCHEN_NACHRUESTBAR`, aber noch NICHT in `MENSCHEN_TEILE`: die Oberfläche
-(6b) trägt ihn ein, sobald man damit spielen kann. Bis dahin ändert sich in keinem Spiel etwas. Rückweg danach `OLY_MENSCHEN_AUS=spieler-tisch`.
+Verlängern über mehrere Runden. Code: `lib/contracts/spieler-tisch-kern.ts` (Gespräch, rein), `spieler-tisch.ts` (Anschluss),
+`spieler-tisch-ansicht.ts` / `-texte.ts`, Route `app/api/contracts/spieler-tisch`, Oberfläche `app/foundation/spieler-tisch`.
+Der Teil steht in `MENSCHEN_TEILE` (neue Spiele) und `MENSCHEN_NACHRUESTBAR`. Rückweg `OLY_MENSCHEN_AUS=spieler-tisch`.
 
 Chris, 28.12.: „rtragspoker am Tisch: mehrere Runden mit dem Spieler, und andere Klubs bieten mit. […] das finde ich halt cool wenn
 auslands und eigene clubs noch mit im rennen sind wenn sie wirklich interesse haben, keine sinnlosen angebote. die welt soll da gut
@@ -27,9 +27,26 @@ zusammenhängen was auch scouting und effektive performance etc angeht“
   (sie bieten schon heute die Forderung aus derselben Vorschau).
 - **Speicher:** `seasonState.spielerTisch` je `teamId|playerId`, nur laufende Saison, höchstens 12 Runden je Spieler.
 
+## Oberfläche (6b)
+
+- **Gilt der Teil, verlängern Menschen nur am Tisch.** `/api/contracts/renewal` (Schreiben, Vorschau mit Gebot) und „Verlängerung vormerken“
+  antworten `spieler_tisch_pflicht`; die restliche Vorschau kommt ohne Schwellen. Ist das Gespräch zu, lehnt auch
+  `applyContractRenewalAction` ab (`spieler_tisch_beendet`), also auch Assistentin und Winterpause.
+- **Zum Browser geht keine Schwelle**, keine „Zusage ab“-Zahl, keine Karrierejahre, kein Potenzial.
+- **Doppelklick und zweiter Tab:** `bieten` braucht den Stand (`marke`), den man gesehen hat, sonst `stand_veraltet`.
+- Liegt das Gebot genau auf der Forderung, gibt es nur „Einschlagen“.
+- **Versprechen ist kein Hebel** am Tisch (nicht im Kern 6a).
+- **Erwartete Rolle (nur mit diesem Teil, Tisch, Brief und Akte gleich, `erwarteteRolleImTeam`):** Rang nach der Stärke, die man sieht
+  (OVR), Ego eine Stufe höher; wer ab 5 gewerteten Spieltagen mindestens jeden zweiten spielt, erwartet mindestens Rotation.
+
 ## Offen
 
 - **Interessenten (Schritt 7):** `interessentenFuer` liefert heute immer eine leere Liste. Festgelegt ist: unter das beste echte Angebot geht er nicht.
 - **Gültigkeit eines Angebots** („nur heute“, „3 Spieltage“, „bis Saisonende“), das letzte Gespräch und sinkende Preise ohne Angebot: Schritt 7.
-- **6b:** Tisch-Oberfläche, Route (Rechte über `authorizeServerRoomWrite`), bisheriges Verlängerungsfenster für Menschen auf den Tisch lenken.
 - Probe: `OLY_APP_SQLITE_PATH=<Kopie unter /tmp> npx tsx scripts/probe-spieler-tisch.ts` (schreibt in die Kopie).
+
+## Tempo (28.12.)
+
+- Eine Runde ohne Unterschrift speichert nur `seasonState.spielerTisch` in die `game_metadata`-Zeile (`kleines-speichern.ts`, Feld `spielerTischNachtrag`; Rückweg `OLY_KLEINES_SPEICHERN=aus`). Die Speicher-Nummer zählt weiter, Neuladen und zwei Fenster schenken keine Geduld zurück. Erst die Unterschrift speichert voll.
+- Die Tisch-Vorschau lässt die Rückschau (`verhandlungsInfo`, rund 150 ms je Vorschau) weg (`ohneRueckschau`); Zahlen der Verhandlung bleiben gleich.
+- Gemessen am Server: Runde 0,2 bis 0,3 s (vorher 1,5 bis 2,8 s), Öffnen unter 0,15 s, erstes Öffnen nach Neustart 1,1 s (Spielstand laden), Unterschrift 1,3 s.

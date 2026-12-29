@@ -2,6 +2,7 @@
  * Was die Zeitung aus dem Spielstand liest, einmal je Ausgabe zusammengesucht. Nur oeffentliche Zahlen: Tabelle, Ergebnisse,
  * Einsaetze, Verletzungen, Kaderstaerke-Rang, Weltfaktor. Kassen, Vertraege, Scouting und Trainingsdaten fremder Klubs nie.
  */
+import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { duellErgebnisAnzeige } from "@/lib/foundation/ergebnis-anzeige";
@@ -116,6 +117,7 @@ function paarschluessel(a: string, b: string) {
 }
 
 export function ladeSaison(gameState: GameState, input: { saveId: string; liga: LigaNummer | null }): Saison {
+  gameState = mitEhemaligen(gameState);
   const seasonId = gameState.season.id;
   const nummer = Number(seasonId.replace(/\D+/g, "")) || 1;
   const liga = input.liga;

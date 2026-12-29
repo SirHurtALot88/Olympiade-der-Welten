@@ -47,9 +47,11 @@ function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
   return { summe: gleiche.length, jeOption };
 }
 
-function merktText(eintrag: EreignisEintrag): string {
+function merktText(eintrag: EreignisEintrag, quittung?: string): string {
+  if (quittung) return quittung;
   if (istOffen(eintrag)) {
-    return eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "versprechen" || f.art === "bleibt" || f.art === "wette"))
+    // Vor der Wahl nur, wenn jede Antwort ein Versprechen ist; sonst steht es an der Antwort selbst.
+    return eintrag.optionen?.every((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "versprechen" || f.art === "bleibt" || f.art === "wette"))
       ? "Ein Versprechen wird nachgehalten."
       : "Deine Antwort kommt ins Ereignisbuch.";
   }
@@ -137,6 +139,12 @@ export default function EreignisBrief({
 }) {
   const offen = istOffen(eintrag);
   const gewaehlt = eintrag.antwort?.optionId ?? null;
+  // Was aus einem Versprechen wurde, steht am urspruenglichen Brief (29.12.).
+  const quittung = ereignisEintraege(gameState).find((e) => e.id === `${eintrag.id}:ende`);
+  const ausgang: EreignisFolge | null =
+    quittung?.ausgangMoral && eintrag.zusage
+      ? ({ art: "moral", spielerIds: [eintrag.zusage.spielerId], punkte: quittung.ausgangMoral, wer: spieler?.name ?? "Spieler" })
+      : null;
   const restFrist = eintrag.fristSpieltage == null ? null : Math.max(0, eintrag.spieltag + eintrag.fristSpieltage - aktuellerSpieltag(gameState));
   const standard = eintrag.optionen?.find((o) => o.id === eintrag.standardOptionId);
   const liga = eintrag.ebene === "liga" || eintrag.ebene === "welt";
@@ -179,7 +187,7 @@ export default function EreignisBrief({
             {liga ? <span className="ibx-mk">Geht an alle Klubs</span> : null}
           </div>
           <h3 data-testid="postfach-brief-titel">
-            <SpielerNamenText text={eintrag.titel} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
+            <SpielerNamenText text={quittung?.titel ?? eintrag.titel} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
           </h3>
           <div className="ibx-von">
             <span>
@@ -216,7 +224,13 @@ export default function EreignisBrief({
         </div>
       </header>
       <div className="ibx-pb ibx-sc" style={{ gap: 0 }} data-testid="ereignis-brief" data-ereignis={eintrag.katalogNr} data-offen={offen ? "1" : "0"}>
-        {(eintrag.text ?? []).map((absatz) => (
+        {quittung ? (
+          <p className="ibx-txt ibx-ev-txt" data-testid="postfach-brief-quittung">
+            {quittung.text?.[0]}
+          </p>
+        ) : null}
+        {/* Ist ein Versprechen abgerechnet, faellt die Aufforderung aus seinem Bericht weg. */}
+        {(quittung && eintrag.art === "bericht" ? [] : (eintrag.text ?? [])).map((absatz) => (
           <p key={absatz} className="ibx-txt ibx-ev-txt" data-testid="postfach-brief-text">
             <SpielerNamenText text={offen ? textVorDerWahl(absatz) : absatz} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
           </p>
@@ -371,16 +385,31 @@ export default function EreignisBrief({
           </div>
         )}
 
-        {eintrag.art === "bericht" && eintrag.antwort?.wirkung.length ? (
-          <div className="ibx-wahl ibx-ev-gewaehlt" data-testid="ereignis-bericht-wirkung">
-            <b>Schon gebucht</b>
-            <span className="ibx-fo">
-              {folgenMarkenVon(eintrag.antwort.wirkung).map((m) => (
-                <i key={m.text} className={`ibx-${m.ton}`}>
-                  {m.text}
-                </i>
-              ))}
-            </span>
+        {eintrag.art === "bericht" && (eintrag.antwort?.wirkung.length || ausgang) ? (
+          <div className="ibx-wahl ibx-ev-gewaehlt" style={ausgang && ausgang.art === "moral" && ausgang.punkte < 0 ? { borderColor: "#ff5a4d" } : undefined} data-testid="ereignis-bericht-wirkung">
+            <b>{ausgang ? "Gebucht" : "Schon gebucht"}</b>
+            {ausgang ? (
+              <span className="ibx-fo">
+                {folgenMarkenVon([ausgang]).map((m) => (
+                  <i key={m.text} className={`ibx-${m.ton}`}>
+                    {m.text}
+                  </i>
+                ))}
+              </span>
+            ) : null}
+            {eintrag.antwort?.wirkung.length ? (
+              ausgang ? (
+                <small>Früher, beim Versprechen: {folgenMarkenVon(eintrag.antwort.wirkung).map((m) => m.text).join(", ")}</small>
+              ) : (
+                <span className="ibx-fo">
+                  {folgenMarkenVon(eintrag.antwort.wirkung).map((m) => (
+                    <i key={m.text} className={`ibx-${m.ton}`}>
+                      {m.text}
+                    </i>
+                  ))}
+                </span>
+              )
+            ) : null}
           </div>
         ) : null}
 
@@ -412,7 +441,9 @@ export default function EreignisBrief({
               <small>
                 {eintrag.pflicht
                   ? offen
-                    ? "Keine Frist und keine stille Antwort. „Weiter“ geht erst wieder, wenn du geantwortet hast."
+                    ? eintrag.fristSpieltage != null
+                      ? "„Weiter“ geht erst wieder, wenn du geantwortet hast. Wird der Spieltag ohne dich gespielt, gilt die vorsichtige Antwort."
+                      : "Keine Frist und keine stille Antwort. „Weiter“ geht erst wieder, wenn du geantwortet hast."
                     : "Abgehandelt. „Weiter“ ist wieder frei."
                   : offen
                     ? `Noch ${restFrist} Spieltag${restFrist === 1 ? "" : "e"}. Sonst gilt „${standard?.label ?? "Abwarten"}“.`
@@ -421,7 +452,7 @@ export default function EreignisBrief({
             </div>
             <div className="ibx-fk">
               <span>Das merkt sich</span>
-              <small>{merktText(eintrag)}</small>
+              <small>{merktText(eintrag, quittung?.text?.[0])}</small>
             </div>
             <div className="ibx-fk">
               <span>Wer es sieht</span>

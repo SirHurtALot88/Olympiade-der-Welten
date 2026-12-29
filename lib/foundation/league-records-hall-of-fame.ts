@@ -1,3 +1,4 @@
+import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import type { GameState, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
 import { buildAllTimeTableFromSnapshots, resolveSeasonSnapshotTeamRecords } from "@/lib/season/season-snapshot-helpers";
 import { buildPlayerLeagueCareerStatsMap } from "@/lib/foundation/player-league-career-stats";
@@ -172,6 +173,7 @@ function buildRecordTransferFee(gameState: GameState): RecordTransferFeeEntry | 
 }
 
 export function buildLeagueRecordsHallOfFame(gameState: GameState): LeagueRecordsHallOfFame {
+  gameState = mitEhemaligen(gameState);
   const snapshots = sortSnapshotsAsc(
     (gameState.seasonState.seasonSnapshots ?? []).filter((snapshot) => (snapshot.finalStandings?.length ?? 0) > 0),
   );

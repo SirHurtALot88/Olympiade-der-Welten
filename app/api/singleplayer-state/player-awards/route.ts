@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import { NextResponse } from "next/server";
 
 import { awardsZahlenVerdeckt } from "@/lib/foundation/spielerprofil-awards-sicht";
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
   if (!save) {
     return NextResponse.json({ ok: false, error: `Save ${saveId} not found.` }, { status: 404 });
   }
-  if (!save.gameState.players.some((entry) => entry.id === playerId)) {
+  if (!mitEhemaligen(save.gameState).players.some((entry) => entry.id === playerId)) {
     return NextResponse.json({ ok: false, error: `Player ${playerId} not found.` }, { status: 404 });
   }
 

@@ -303,13 +303,17 @@ Chris, 28.12.: Wiedersehen mit dem alten Klub ja, im Streit gegangen = besonders
   gespeicherte Form und Moral ändern sich nicht. Arena, Quick-Sim, Einsatzliste und KI lesen dieselbe Funktion.
 - **Zeitung:** K06, höchstens eine Geschichte je Ausgabe, der größte Streit gewinnt; vom Grund steht nichts da.
 
+## Teil `nachfolger` (28.12.)
+
+Statt „Leben 2“ kommt ein Nachfolger mit eigenem Profil. Regeltext in `docs/regeln/karriere-ende.md`.
+
 ## Das Herz spricht mit (Teil `herz`)
 
 Heimkehr zum Herzensklub, Treue und Wanderlust. Regeltext in `docs/regeln/herz.md`.
 
 ## Teil `spieler-tisch` (28.12.)
 
-Verlängern über mehrere Runden. Bisher nur der Rechenkern, Regeltext in `docs/regeln/spieler-tisch.md`.
+Verlängern über mehrere Runden am Tisch, Regeltext in `docs/regeln/spieler-tisch.md`.
 
 ## Teil `gespraech-zwei` (Lebendige Welt Schritt 5 „Das Gespräch“, 28.12., Rechnung)
 

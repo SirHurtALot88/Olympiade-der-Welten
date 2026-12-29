@@ -43,6 +43,9 @@ export type KabinenZusage =
 export type EreignisFolge =
   /** `betrag` > 0 kostet das Team Geld (C). Wird genau einmal gebucht. */
   | { art: "kasse"; betrag: number; an: string }
+  /** SCHICKSALSTAGE: legt die Wahl im Zustand `seasonState.schicksal` ab (einzige Buchung); `text` = die fertige Folgenzeile,
+   *  `tat` = was schon vor der Wahl dastehen darf. */
+  | { art: "schicksal"; schicksalId: string; wahl: string; text: string; ton: "p" | "m" | "n"; tat?: string }
   /** `grund` = kurzer Satzteil, warum es diesen Spieler so trifft (lib/ereignisse/charakter.ts). */
   | { art: "moral"; spielerIds: string[]; punkte: number; wer: string; grund?: string }
   | { art: "vertrauen"; punkte: number }
@@ -158,7 +161,7 @@ export type EreignisEintrag = {
   spieltag: number;
   matchdayId: string;
   /** Welcher Takt-Platz verbraucht wurde (Welt-Briefe: "welt", Kabinen-Briefe: "kabine"). */
-  platz: EreignisEbene | "kabine" | "nachtrag";
+  platz: EreignisEbene | "kabine" | "schicksal" | "endspurt" | "nachtrag";
   /** Kabinen-Briefe: der zweite Spieler (Wunsch-Freund bzw. Streitgegner), bleibt auch im schlanken KI-Eintrag. */
   partnerId?: string;
   /** Gespraech (S91): worueber er sich beschwert. Bleibt auch im schlanken KI-Eintrag. */
@@ -183,6 +186,8 @@ export type EreignisEintrag = {
   zurueck?: number;
   antwort?: EreignisAntwort | null;
   zusage?: EreignisZusage | null;
+  /** Quittung eines Versprechens (ZE1): die Moral zum Ausgang, nur Anzeige (gebucht wird an der Zusage). */
+  ausgangMoral?: number;
   wette?: EreignisWette | null;
 };
 

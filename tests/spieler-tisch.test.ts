@@ -18,10 +18,12 @@ import {
   spielerTischEinZug,
   spielerTischLesen,
 } from "@/lib/contracts/spieler-tisch";
+import { tischAnsicht } from "@/lib/contracts/spieler-tisch-ansicht";
+import { erwarteteRolleImTeam } from "@/lib/contracts/tisch-vertragspunkte";
 import * as renewal from "@/lib/contracts/contract-renewal-service";
 import { previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
-import { MENSCHEN_NACHRUESTBAR, MENSCHEN_TEILE, ruesteMenschenTeileNach, stempleMenschenRegelNeuesSpiel } from "@/lib/resolve/menschen-regel";
+import { MENSCHEN_NACHRUESTBAR, MENSCHEN_TEILE, stempleMenschenRegelNeuesSpiel } from "@/lib/resolve/menschen-regel";
 
 function createTeam(partial?: Partial<Team>): Team {
   return {
@@ -268,12 +270,30 @@ function spiel(teile: string[] = [SPIELER_TISCH_TEIL]) {
 }
 
 describe("Spieler-Tisch am Spielstand", () => {
-  it("Teil steht in der Nachrüst-Liste und kommt erst mit Teil 6b in neue Spiele", () => {
+  it("Teil steht in der Nachrüst-Liste und kommt mit Teil 6b in neue Spiele", () => {
     expect(MENSCHEN_NACHRUESTBAR).toContain(SPIELER_TISCH_TEIL);
-    expect(MENSCHEN_TEILE).not.toContain(SPIELER_TISCH_TEIL);
-    const alt = stempleMenschenRegelNeuesSpiel({ season: { id: "season-1" }, seasonState: { seasonId: "season-1" } } as unknown as GameState);
-    const neu = ruesteMenschenTeileNach({ ...alt, season: { ...alt.season, id: "season-2" }, seasonState: { ...alt.seasonState, seasonId: "season-2" } }, [...MENSCHEN_TEILE, SPIELER_TISCH_TEIL]);
-    expect(neu.neu).toContain(SPIELER_TISCH_TEIL);
+    expect(MENSCHEN_TEILE).toContain(SPIELER_TISCH_TEIL);
+    const neu = stempleMenschenRegelNeuesSpiel({ season: { id: "season-1" }, seasonState: { seasonId: "season-1" } } as unknown as GameState);
+    expect(neu.seasonState.menschenRegel?.teile).toContain(SPIELER_TISCH_TEIL);
+  });
+
+  it("was zum Browser geht, enthält keine Schwellen, kein Potenzial und keine Karrierejahre", () => {
+    const s = spiel();
+    const r = tischAnsicht({ save: s.stand(), ...s.ref });
+    if (!r.ok) throw new Error(r.grund);
+    expect(JSON.stringify(r.daten)).not.toMatch(/threshold|acceptance|acceptChance|potential|karriere|"vorschau"|"gameState"/i);
+  });
+
+  it("Rolle am Tisch: die Stärke, die man sieht, und wer regelmäßig spielt, ist nie nur Ersatz", () => {
+    const kader = Array.from({ length: 12 }, (_, i) => createPlayer(`s${i}`, { rating: 90 - i * 5, marketValue: 10 + i * 5 }));
+    const gs = createGameState({ players: kader, rosters: kader.map((p) => createRosterEntry(p.id)) });
+    gs.seasonState.menschenRegel = { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", teile: [SPIELER_TISCH_TEIL] };
+    // Platz 2 nach Stärke, obwohl sein Marktwert der zweitkleinste ist.
+    expect(erwarteteRolleImTeam(gs, "A-A", kader[1]!)).toBe("schluessel");
+    expect(erwarteteRolleImTeam(gs, "A-A", kader[9]!)).toBe("ersatz");
+    gs.seasonState.matchdayResults = Array.from({ length: 8 }, (_, i) => ({ seasonId: "season-2", matchdayId: `md-${i}`, status: "preview_applied" })) as never;
+    gs.playerFormState = [{ playerId: "s9", lastSeasonId: "season-2", verlauf: Array.from({ length: 6 }, () => ({ e: 1 })) }] as never;
+    expect(erwarteteRolleImTeam(gs, "A-A", kader[9]!)).toBe("rotation");
   });
 
   it("ohne den Teil passiert nichts", () => {
