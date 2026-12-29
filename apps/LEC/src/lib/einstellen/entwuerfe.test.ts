@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { preisPruefen, pruefStandAlt, pruefStandGilt, pruefStandVon, uuidFuer, verknuepfbar } from "./entwuerfe";
+import { nameGesperrt, preisPruefen, pruefStandAlt, pruefStandGilt, pruefStandVon, uuidFuer, verknuepfbar } from "./entwuerfe";
 import { aktiveGleicherPack, verknuepfbar as verknuepfbarPack } from "./verknuepfen";
 
 const e = { titel: "T", preis: 4.99, menge: 1, zustand: "NM", steuersatz: "19", shopKategorie: null, beschreibung: null, code: "RA03-DE052", name: "N", seltenheit: "Secret Rare", auflage: "1st", ebayBildUrl: null };
@@ -49,5 +49,24 @@ describe("Entwürfe", () => {
     expect(aktiveGleicherPack(schon, 3)).toHaveLength(1);
     expect(verknuepfbarPack(schon, "a1", 1)).toBe(false);
     expect(verknuepfbarPack(schon, "a1", 3)).toBe(true);
+  });
+});
+
+describe("Namenssperre", () => {
+  const hEn = ["Kein deutscher Name im Katalog (nur „Azamina Moa Regina“): bitte den deutschen Namen vom Foto eintragen."];
+  const mk = (name: string, unsicher: string[], hinweise: string[], merkmale: unknown = null) => ({ name, unsicher: JSON.stringify(unsicher), hinweise: JSON.stringify(hinweise), merkmale: merkmale ? JSON.stringify(merkmale) : null });
+  it("abweichender Name vom Foto sperrt nicht", () => {
+    expect(nameGesperrt(mk("Sternenstaubdrache", ["name"], ["Kein deutscher Name im Katalog (nur „Stardust Dragon“): bitte …"]))).toBe(false);
+  });
+  it("Name gleich englischem Katalognamen oder leer sperrt", () => {
+    expect(nameGesperrt(mk("Azamina Moa Regina", ["name"], hEn))).toBe(true);
+    expect(nameGesperrt(mk("", ["name"], hEn))).toBe(true);
+  });
+  it("Bestätigung hebt die Sperre auf, nur für diesen Namen", () => {
+    expect(nameGesperrt(mk("Azamina Moa Regina", ["name"], hEn, { nameBestaetigt: "Azamina Moa Regina" }))).toBe(false);
+    expect(nameGesperrt(mk("Azamina Moa Regina", ["name"], hEn, { nameBestaetigt: "Anderer" }))).toBe(true);
+  });
+  it("ohne „name“ in unsicher nie gesperrt", () => {
+    expect(nameGesperrt(mk("Azamina Moa Regina", [], hEn))).toBe(false);
   });
 });
