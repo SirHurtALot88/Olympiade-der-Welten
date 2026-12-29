@@ -129,8 +129,8 @@ export function berechneZielKurs(gameState: GameState, objective: TeamSeasonObje
 
   // VORSTAND_ZIEL_POOL: die neuen Ziele werden am Saisonfortschritt gemessen.
   const tempo = zielPoolTempo(gameState, objective);
-  // „Offen“ (z. B. noch kein Spieltag gewertet) ist keine Warnung: nichts ist gefaehrdet, solange nichts entschieden ist.
-  if (tempo) return { ...info(tempo.ton === "gut" || tempo.text === "Offen" ? "auf-kurs" : "gefaehrdet", tempo.grund), label: tempo.text, schlecht: tempo.ton === "schlecht" };
+  // Vor dem ersten gewerteten Spieltag ist nichts gefaehrdet. Waehrend der Saison bleibt jede Warnung, die noch etwas bewirken kann.
+  if (tempo) return { ...info(tempo.ton === "gut" || vorDemErstenSpieltag(gameState) ? "auf-kurs" : "gefaehrdet", tempo.grund), label: tempo.text, schlecht: tempo.ton === "schlecht" };
 
   const offen = rest === 1 ? "noch 1 Spieltag" : `noch ${rest} Spieltage`;
   const letzte = rest === 1 ? "des letzten Spieltags" : `der letzten ${rest} Spieltage`;
