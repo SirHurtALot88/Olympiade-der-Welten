@@ -14,14 +14,17 @@ const SPALTEN: { key: Key; label: string; num?: boolean }[] = [
   { key: "klicks", label: "Klicks seit Start", num: true },
   { key: "verkaeufe", label: "Verk. seit Start", num: true },
 ];
+const SEITE = 100;
 const nf = (n: number, d = 0) => n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
 
 /** Sortierbare Artikelliste des Ladenhüter-Tests, nur Anzeige; Klick auf den Namen öffnet das Artikel-Detail im Sortiment. */
 export function LadenhueterListe({ artikel }: { artikel: LadenhueterArtikel[] }) {
+  const [suche, setSuche] = useState("");
+  const [limit, setLimit] = useState(SEITE);
   const [sort, setSort] = useState<{ key: Key; dir: 1 | -1 }>({ key: "impressions", dir: -1 });
   const sorted = useMemo(
     () =>
-      [...artikel].sort((a, b) => {
+      artikel.filter((a) => !suche.trim() || a.name.toLowerCase().includes(suche.trim().toLowerCase())).sort((a, b) => {
         const x = a[sort.key];
         const y = b[sort.key];
         if (x === y) return 0;
@@ -30,9 +33,18 @@ export function LadenhueterListe({ artikel }: { artikel: LadenhueterArtikel[] })
         const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "de");
         return c * sort.dir;
       }),
-    [artikel, sort],
+    [artikel, sort, suche],
   );
   return (
+    <>
+    <input
+      type="search"
+      placeholder="Artikel suchen"
+      aria-label="Artikel suchen"
+      value={suche}
+      onChange={(e) => { setSuche(e.target.value); setLimit(SEITE); }}
+      style={{ margin: "0 0 10px", padding: "6px 10px", minWidth: 240 }}
+    />
     <div className="tax-scroll">
       <table className="tax-table">
         <thead>
@@ -48,7 +60,7 @@ export function LadenhueterListe({ artikel }: { artikel: LadenhueterArtikel[] })
           </tr>
         </thead>
         <tbody>
-          {sorted.map((a) => (
+          {sorted.slice(0, limit).map((a) => (
             <tr key={a.articleId}>
               <td>
                 <Link href={`/sortiment?artikel=${encodeURIComponent(a.articleId)}`}>{a.name}</Link>
@@ -64,5 +76,13 @@ export function LadenhueterListe({ artikel }: { artikel: LadenhueterArtikel[] })
         </tbody>
       </table>
     </div>
+    {sorted.length > limit && (
+      <p className="bst-sub">
+        {limit} von {sorted.length} Artikeln gezeigt.{" "}
+        <button type="button" className="bst-btn" onClick={() => setLimit(limit + SEITE)}>Mehr anzeigen</button>{" "}
+        <button type="button" className="bst-btn" onClick={() => setLimit(sorted.length)}>Alle anzeigen</button>
+      </p>
+    )}
+    </>
   );
 }
