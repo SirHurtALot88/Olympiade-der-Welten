@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import { stosseZfVorrechnenAn } from "@/lib/battle/zeitfahren-strecken-vorrechnen";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { SaveResolutionError } from "@/lib/persistence/resolve-local-save";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
         { status: source === "prisma" ? 409 : 422 },
       );
     }
+    if (result.applied === true) stosseZfVorrechnenAn(saveId);
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
       action: "matchday_advance",

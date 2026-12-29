@@ -80,7 +80,9 @@ export type EreignisFolge =
   /** GESPRAECH_ZWEI: Gehalt je Saison neu setzen, der Vertrag laeuft sonst weiter. */
   | { art: "gehalt"; spielerId: string; wer: string; alt: number; neu: number; satz: string }
   /** GESPRAECH_ZWEI: ein Versprechen geben wie aus der Ansprache (dieselbe Pruefung und Buchung, lib/morale/versprechen.ts). */
-  | { art: "versprechen"; spielerId: string; wer: string; versprechen: VersprechenArt; satz: string };
+  | { art: "versprechen"; spielerId: string; wer: string; versprechen: VersprechenArt; satz: string }
+  /** PRESSE: wirkt auf die laufende Geschichte des Klubs. Vor der Wahl unsichtbar, danach steht `satz`. */
+  | { art: "presse"; wirkung: import("@/lib/morale/presse-kern").PresseWirkung; satz: string };
 
 /**
  * `rang`: bis Spieltag `bisSpieltag` mindestens Rang `zielRang` (gehalten/gebrochen in Vertrauens-Punkten).
@@ -162,6 +164,8 @@ export type EreignisEintrag = {
   /** Gespraech (S91): worueber er sich beschwert. Bleibt auch im schlanken KI-Eintrag. */
   /** Geplatztes Gespraech (S91) schon in einen Wechselwunsch oder in keinen uebersetzt: wird nicht noch einmal gelesen. */
   beschwerdeErledigt?: true;
+  /** PRESSE: dieses geplatzte Gespräch bzw. gehaltene Wort wurde schon in eine Geschichte gelesen (oder verworfen). */
+  presseGelesen?: true;
   beschwerde?: { grund: "einsaetze" | "gehalt"; vergleichId: string; stark: boolean };
   /** Welt-Brief mit mehreren Meldungen: die Katalognummern darin. */
   teile?: string[];

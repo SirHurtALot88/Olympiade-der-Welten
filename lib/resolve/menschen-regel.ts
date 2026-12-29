@@ -34,6 +34,7 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "karriere" = Karriere-Vorzeichen (M11b, lib/alter/karriere-vorzeichen.ts)
  *   "freundschaft-moral" = Freunde, Rivalen und Abschiede wirken auf die Moral (M5, lib/morale/freundschaft-moral.ts)
  *   "derby" = Derbys mit Wirkung auf Fan-Stimmung und Moral (M4, lib/rivalries/derby.ts)
+ *   "derby-lebendig" = Derbys wachsen aus Ereignissen, Nachbarn, Wanderpokal (lib/rivalries/derby.ts, derby-lage.ts)
  *   "moral-verhalten" = Moral wirkt auf Training, Hilfe fuer Junge und Wechselwunsch (M9b, lib/morale/moral-verhalten.ts)
  *   "versprechen" = Versprechen, die zaehlen (M8, lib/morale/versprechen.ts)
  *   "sponsortermin" = Sponsorentermin rechtzeitig, KI-Entscheidung im Postfach (M11a, lib/foundation/inbox-sponsor-termin.ts)
@@ -47,8 +48,10 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "frust" = Frustausraster und Streit mit den eigenen Leuten, nur zusammen mit Dirty Sport (arena-engine/20-09, lib/morale/frust.ts)
  *   "philosophie" = KI-Klubs kaufen, halten und holen Nachwuchs nach ihrer Linie (Achse der Identitaet, lib/ai/klub-philosophie.ts)
  *   "gespraech-zwei" = Das Gespraech: Beschwerde mit Vergleich, Versprechen, Aufschub, stiller Abschied (Lebendige Welt 5, lib/morale/beschwerde.ts)
+ *   "reisen" = Auswaertsfahrten kosten nach Entfernung, Reisetopf je Liga (lib/reisen/)
+ *   "presse" = Er packt aus: geplatzte Gespraeche stehen im Arenaboten, mit Hitze, Fans und Ansehen (lib/morale/presse-kern.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "philosophie"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "philosophie"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).
@@ -65,6 +68,9 @@ export const MENSCHEN_NACHRUESTBAR: readonly string[] = [
   "abschiedssaison", // Schritt 10b
   "legenden", // Schritt 10c
   "mentor", // Schritt 11
+  "derby-lebendig", // Heimat, Schritt 2: Derbys wachsen aus Ereignissen
+  "reisen", // Heimat und Reisen, Schritt 3
+  "presse", // Presse P1: Er packt aus (nur laufende Saison, ohne Vorgeschichte)
   "philosophie", // KI-Klubs nach eigener Linie (29.12.)
 ];
 

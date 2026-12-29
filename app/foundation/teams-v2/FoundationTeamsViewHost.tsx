@@ -70,6 +70,7 @@ type FoundationTeamsViewHostProps = Omit<
   onSelectTeam?: (teamId: string) => void;
   /** Sprung in Finanzen, Sponsor oder Marketing (Profil und Vertraege). */
   onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
+  onOpenWeltkarte?: (ortId: string) => void;
   /** Sprung in den Transfermarkt. */
   onOpenMarkt?: () => void;
   /** Forderungen (O21): Trainingsmodus setzen / Trainingswunsch ablehnen, vorhandene Wege der Shell. */
@@ -163,6 +164,7 @@ export default function FoundationTeamsViewHost({
   onOpenRanks,
   onSelectTeam,
   onOpenBereich,
+  onOpenWeltkarte,
   onOpenMarkt,
   onTrainingModus,
   onForderungAblehnen,
@@ -342,6 +344,7 @@ export default function FoundationTeamsViewHost({
       selectedTeamControl={selectedTeamControl ?? null}
       onSelectTeam={onSelectTeam}
       onOpenBereich={onOpenBereich}
+      onOpenWeltkarte={onOpenWeltkarte}
       onOpenMarkt={onOpenMarkt}
       onTrainingModus={onTrainingModus}
       onForderungAblehnen={onForderungAblehnen}

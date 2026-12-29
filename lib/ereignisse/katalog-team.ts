@@ -28,7 +28,7 @@ import { buildCaptainRecordForPlayer } from "@/lib/morale/team-captain-service";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
-import { buildTeamRivalryLedger } from "@/lib/rivalries/team-rivalries";
+import { derbyIntensitaetZwischen } from "@/lib/rivalries/derby";
 import { findeSpieltagsFixtures } from "@/lib/resolve/battle-mode-pps-duell";
 
 const ZUSCHAUER = "an die Zuschauer";
@@ -591,8 +591,7 @@ export function derbyGegner(gameState: GameState, teamId: string, spieltag: numb
   const fixture = findeSpieltagsFixtures(gameState, matchdayId).find((f) => f.homeTeamId === teamId || f.awayTeamId === teamId);
   if (!fixture) return null;
   const gegner = fixture.homeTeamId === teamId ? fixture.awayTeamId : fixture.homeTeamId;
-  const derby = buildTeamRivalryLedger(gameState).find((e) => (e.teamAId === teamId && e.teamBId === gegner) || (e.teamBId === teamId && e.teamAId === gegner));
-  return derby && derby.intensity >= 2 ? gegner : null;
+  return derbyIntensitaetZwischen(gameState, teamId, gegner) >= 2 ? gegner : null;
 }
 
 const T19: EreignisVorlage = {

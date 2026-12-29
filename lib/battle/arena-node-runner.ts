@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 
+import { halteZfVorrechnenAn, zfStreckenFuerAuftrag } from "@/lib/battle/zeitfahren-strecken-vorrat";
 import {
   baueArenaFixtureErgebnisse,
   baueBahnPodErgebnisse,
@@ -105,6 +106,7 @@ export type RunBattlefieldPodFixturesNodeOptions = RunBattlefieldPodFixturesOpti
 
 type DuellAuftrag = {
   art: "duelle";
+  zfStrecken?: Record<string, unknown>;
   disziplin: string;
   chassis: ReturnType<typeof waehleArenaChassis>;
   mutatoren: string[];
@@ -349,6 +351,7 @@ export async function runArenaFixturesNode(
       chassis,
       mutatoren,
       ...(options.buehneFlags ? { buehneFlags: { ...options.buehneFlags } } : {}),
+      ...(disziplin === "time-trial" ? await vorgerechneteStrecken() : {}),
       fixtures: vorbereitet.map(({ heim, gast, aufstellung, seed, kulisseByDisciplineId, strategieByDisciplineId, formatByDisciplineId }) => ({
         heim,
         gast,
@@ -368,6 +371,13 @@ export async function runArenaFixturesNode(
     pruefeRohesDuellErgebnis(ergebnis, `${disziplin} #${index} ${vorbereitet[index].homeTeamId} vs. ${vorbereitet[index].awayTeamId}`),
   );
   return baueArenaFixtureErgebnisse(vorbereitet, geprueft, disziplin, chassis);
+}
+
+/** Zeitfahren: das Vorrechnen weicht dem echten Rennen, das Gefundene geht mit (`zeitfahren-strecken-vorrat.ts`). */
+async function vorgerechneteStrecken(): Promise<{ zfStrecken?: Record<string, unknown> }> {
+  await halteZfVorrechnenAn();
+  const zfStrecken = zfStreckenFuerAuftrag();
+  return zfStrecken ? { zfStrecken } : {};
 }
 
 /** Node-Gegenstueck zu `runMiniDmFfaPodFixtures()` (gleiche `formSaat`-/`k`-Regeln). */

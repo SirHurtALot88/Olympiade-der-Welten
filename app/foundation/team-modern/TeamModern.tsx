@@ -171,6 +171,7 @@ export type TeamModernProps = {
   /** Ein Team aus der Liga-Uebersicht oeffnen (setzt das gewaehlte Team und den Reiter Kader). */
   onSelectTeam?: (teamId: string) => void;
   onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
+  onOpenWeltkarte?: (ortId: string) => void;
   onOpenMarkt?: () => void;
   /** Das Team, das der angemeldete Manager steuert (null: keines). Grundlage von Scouting-Nebel und „du“; fehlt es, gilt das gewaehlte Team bei Steuerrecht. */
   meinTeamId?: string | null;
@@ -1257,6 +1258,7 @@ export default function TeamModern(props: TeamModernProps) {
 
         {reiterTab === "profile" ? (
           <TeamProfil
+            onOpenWeltkarte={props.onOpenWeltkarte}
             kopfZeile={kopfZeile}
             gameState={gameState}
             team={selectedTeam}
