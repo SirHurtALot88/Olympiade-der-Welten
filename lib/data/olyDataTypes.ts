@@ -3877,8 +3877,6 @@ export type RosterEntry = {
    * Ein neuer Vertrag (Kauf, Vorvertrag) ersetzt den Eintrag.
    */
   wechselSperre?: { saison: number; bis: "winter" | "saisonwechsel" } | null;
-  /** ABSTIEGSKLAUSEL (29.12., `lib/contracts/abstiegs-klausel.ts`): Vertrag stammt von vor der Regel und hat keine Klausel. Eine neue Unterschrift entfernt die Marke. */
-  ohneAbstiegsKlausel?: true;
   /** LIGAKLAUSEL: die zwei Jahresgehaelter des Vertrags; fehlt, solange seit der Unterschrift weder gebucht noch verlaengert wurde. */
   ligaGehalt?: LigaGehalt;
   /** LEIHE (27.12., KM6, `lib/leihe/leihe.ts`): gesetzt = der Spieler ist ausgeliehen. `teamId` ist der Ausleiher, gehoeren tut er `leihe.verleiherTeamId`. */
@@ -6316,6 +6314,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ABSTIEGS_KLAUSEL (29.12., lib/resolve/abstiegs-klausel.ts): Wechselliste der laufenden Saison. */
   abstiegsKlausel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LIGAKLAUSEL: Kadereinträge von vor der Regel (ohne Klausel, bis neu unterschrieben wird). Nur beim ersten Stempeln eines laufenden Spiels. */
+  abstiegsKlauselAltvertraege?: string[];
   /** KLASSEN_AUSGLEICH (28.12., lib/resolve/klassen-ausgleich.ts): Wechselliste der laufenden Saison. */
   /** KLASSEN-AUSGLEICH: Zuschläge je Klasse (Rangfolge wie bei der letzten Abrechnung) und die Wechsel der letzten Abrechnung. */
   klassenBuch?: {
