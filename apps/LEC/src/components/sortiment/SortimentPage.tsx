@@ -28,6 +28,8 @@ import { KARTENART_FARBE, ORDNER, type Kartenart } from "@/lib/market/kartenart"
 import { BOARD_SORT_LABEL, DEFAULT_BOARD_SORT, sortBoard, type BoardSortKey } from "@/lib/dashboard/board";
 import { useColumnWidths, type ColumnDef } from "@/components/table/useColumnWidths";
 import { ResizableColgroup, ResizableThead, ResetColumnsButton } from "@/components/table/ResizableTable";
+import { parseSpielParam, spielVonName, SPIELE, SPIEL_NAMEN, type Spiel } from "@/lib/parsing/cardFilter";
+import type { LagerwertPunkt } from "@/lib/ebay/lagerwertVerlauf";
 import { MicroVelocity, Corridor, STATUS_PILL, statusPill } from "@/components/sortiment/preisAnzeige";
 
 const WINDOW_ORDER: { key: SaleWindowKey; label: string }[] = [
@@ -164,6 +166,8 @@ interface Props {
   band: BandPoint[];
   /** Hinweis, wenn der Kampagnenbericht veraltet ist (ab 35 Tagen), sonst null. */
   reportHint?: ReportHint | null;
+  /** Wöchentlich festgehaltener Wert der aktiven eBay-Angebote: neuester Punkt und der davor. */
+  ebayLager?: { aktuell: LagerwertPunkt | null; davor: LagerwertPunkt | null };
 }
 
 function imageSrc(articleId: string, version: string): string {
@@ -216,7 +220,7 @@ function sortValue(row: SortimentRow, colId: ColId, window: SaleWindowKey): numb
   }
 }
 
-export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups, serverTasks, ruhendCount, totalCount, activeCount, discontinuedCount, ladenhueterCount, imageVersions, band, reportHint }: Props) {
+export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups, serverTasks, ruhendCount, totalCount, activeCount, discontinuedCount, ladenhueterCount, imageVersions, band, reportHint, ebayLager }: Props) {
   const [preview, setPreview] = useState<{ src: string; x: number; y: number } | null>(null);
   const searchParams0 = useSearchParams();
   // Weitere Filter stehen als kommagetrennte Flags in der Adresse, damit Neuladen und Zurueck sie behalten.
@@ -259,6 +263,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
     if (initialFlags.has("ladenhueter")) set.add("ladenhueter");
     return set;
   });
+  const [spielFilter, setSpielFilter] = useState<Spiel | null>(() => parseSpielParam(searchParams.get("spiel")));
   const [ordnerFilter, setOrdnerFilter] = useState<string>(searchParams.get("ordner") ?? "");
   const [artFilter, setArtFilter] = useState<string>(searchParams.get("art") ?? "");
   const [statusFilter, setStatusFilter] = useState<Set<RowPriceStatus>>(new Set());
@@ -421,6 +426,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
     if (query.trim()) params.set("q", query.trim());
     if (selectedWindow !== "90") params.set("fenster", selectedWindow);
     if (classFilter.size > 0) params.set("klasse", Array.from(classFilter).join(","));
+    if (spielFilter) params.set("spiel", spielFilter);
     if (ordnerFilter) params.set("ordner", ordnerFilter);
     if (artFilter) params.set("art", artFilter);
     if (marketFilter.size > 0) params.set("markt", Array.from(marketFilter).join(","));
@@ -447,7 +453,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, selectedWindow, classFilter, ordnerFilter, artFilter, marketFilter, task, view, boardSort, boardReverse, stockBand, onlySoldOut, onlyDup, onlyWindowsFixed, onlyLife, onlyMarked, onlyNoShop, onlyEnded, onlyMarketFalling, onlyNameCheck, showNoStock, showDiscontinued, showHidden]);
+  }, [query, selectedWindow, classFilter, spielFilter, ordnerFilter, artFilter, marketFilter, task, view, boardSort, boardReverse, stockBand, onlySoldOut, onlyDup, onlyWindowsFixed, onlyLife, onlyMarked, onlyNoShop, onlyEnded, onlyMarketFalling, onlyNameCheck, showNoStock, showDiscontinued, showHidden]);
 
   function toggleClass(cls: ArticleClass) {
     setClassFilter((prev) => {
@@ -497,6 +503,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
     // Ausgeblendete nur in der eigenen Ansicht (zum Wieder-Einblenden), sonst nirgends.
     // Bei eBay beendet, in Billbee noch gefuehrt: alle (auch die automatisch ausgeblendeten), damit man sie in Billbee deaktivieren kann.
     let result = onlyEnded ? rows.filter((r) => !!r.ebayEndedAt && r.active) : rows.filter((r) => (showHidden ? r.hidden === true : r.hidden !== true));
+    if (spielFilter) result = result.filter((r) => spielVonName(r.nameRaw) === spielFilter);
 
     if (normalizedQuery) {
       result = result.filter(
@@ -565,7 +572,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
       result = result.filter((r) => r.stock > 0 || (r.active && (r.reorderDue || !!r.reorderSnoozedUntil || (!!r.lastSoldAt && new Date(r.lastSoldAt).getTime() >= yearAgo))));
     }
     return result;
-  }, [rows, query, task, dupIds, classFilter, ordnerFilter, artFilter, statusFilter, marketFilter, valueRange, onlyNameCheck, onlySoldOut, onlyDup, onlyWindowsFixed, onlyLife, onlyMarked, onlyNoShop, onlyEnded, dupGroups, onlyMarketFalling, stockBand, showDiscontinued, showHidden, stockFilter]);
+  }, [rows, query, task, dupIds, classFilter, spielFilter, ordnerFilter, artFilter, statusFilter, marketFilter, valueRange, onlyNameCheck, onlySoldOut, onlyDup, onlyWindowsFixed, onlyLife, onlyMarked, onlyNoShop, onlyEnded, dupGroups, onlyMarketFalling, stockBand, showDiscontinued, showHidden, stockFilter]);
 
   const sorted = useMemo(() => {
     const copy = [...filtered];
@@ -587,6 +594,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
     return sorted.slice(0, visibleCount);
   }, [filtered, boardSort, boardReverse, visibleCount, onlyDup, dupGroups]);
   const activeChips: { key: string; label: string; off: () => void }[] = [];
+  if (spielFilter) activeChips.push({ key: "spiel", label: `Spiel ${SPIEL_NAMEN[spielFilter]}`, off: () => setSpielFilter(null) });
   if (ordnerFilter) activeChips.push({ key: "ordner", label: `Ordner ${ordnerFilter}`, off: () => setOrdnerFilter("") });
   if (artFilter) activeChips.push({ key: "art", label: `Kartenart ${artFilter}`, off: () => setArtFilter("") });
   classFilter.forEach((cls) => activeChips.push({ key: `klasse-${cls}`, label: `Klasse ${LABELS_DE[cls]}`, off: () => toggleClass(cls) }));
@@ -618,6 +626,16 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
               }}
               placeholder="Name oder Set-Code …"
             />
+          </div>
+          <div className="seg" title="Spiel: standardmäßig alle, zum Vergleichen einzeln filtern.">
+            <button type="button" className={spielFilter === null ? "on" : undefined} onClick={() => setSpielFilter(null)}>
+              Alle Spiele
+            </button>
+            {SPIELE.map((sp) => (
+              <button key={sp} type="button" className={spielFilter === sp ? "on" : undefined} onClick={() => setSpielFilter(sp)}>
+                {SPIEL_NAMEN[sp]}
+              </button>
+            ))}
           </div>
           <div className="seg" title="Kompakt: nur der Preis-Vergleich. Alle Spalten: Verkäufe, Deckungsbeiträge, Klassen.">
             <button type="button" className={view === "kompakt" ? "on" : undefined} onClick={() => setView("kompakt")}>
@@ -962,7 +980,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups
               <button type="button" onClick={() => setValueRange(null)} aria-label="Eingrenzung aufheben">×</button>
             </span>
           )}
-          <KapitalPanel rows={rows} />
+          <KapitalPanel rows={rows} ebayLager={ebayLager} />
           <div className="bd-toolbar">
             <label>
               Sortierung

@@ -79,7 +79,8 @@ export const EBAY_KARTENZUSTAND: Record<CardCondition, string> = {
   NM: "Near Mint oder besser",
   EX: "Leicht bespielt (Excellent)",
   GD: "Mäßig bespielt (Very Good)",
-  LP: "Mäßig bespielt (Very Good)",
+  // Chris 29.12.: LP im Titel heißt bei eBay „Leicht bespielt (Excellent)“ (400015), nicht Very Good.
+  LP: "Leicht bespielt (Excellent)",
   PL: "Stark bespielt (Poor)",
   PO: "Stark bespielt (Poor)",
 };

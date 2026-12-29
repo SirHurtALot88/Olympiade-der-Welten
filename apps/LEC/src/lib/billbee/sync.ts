@@ -155,12 +155,14 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
   // Einkaeufe aus Bestandszuwaechsen erkennen (nach dem Neuaufbau der Verkaeufe, damit zwischenzeitlich verkaufte Stueck mitzaehlen).
   const purchasesDetected = await recordPurchases(prisma, artikelPersist.stockIncreases, artikelPersist.previousApiRunAt, now);
 
-  // Pokemon-Karten gehoeren nicht ins Sortiment (Chris, 13.11.): ausblenden, die Verkaeufe bleiben in den Shop-Summen erhalten.
-  const pokemon = articleRows.filter((a) => isPokemonArticleName(a.nameRaw)).map((a) => a.id);
+  // Chris 29.12.2026: Pokemon und Magic gehoeren ins Sortiment und in die Zahlen (Filter nach Spiel). Die frueher automatisch
+  // ausgeblendeten Pokemon-Artikel werden einmalig wieder eingeblendet; danach gilt nur noch das manuelle Ausblenden.
   let pokemonHidden = 0;
-  if (pokemon.length > 0) {
-    const res = await prisma.article.updateMany({ where: { id: { in: pokemon }, hidden: false }, data: { hidden: true } });
-    pokemonHidden = res.count;
+  const markerKey = "spiele-sichtbar-v1";
+  if (!(await prisma.appSetting.findUnique({ where: { key: markerKey } }))) {
+    const pokemon = articleRows.filter((a) => isPokemonArticleName(a.nameRaw)).map((a) => a.id);
+    if (pokemon.length > 0) await prisma.article.updateMany({ where: { id: { in: pokemon }, hidden: true }, data: { hidden: false } });
+    await prisma.appSetting.create({ data: { key: markerKey, value: new Date().toISOString() } });
   }
 
   progress(98, "Abschließen …");

@@ -1,7 +1,7 @@
 import { berlinTag } from "../zeit";
 import type { PrismaClient } from "@prisma/client";
 import { loadEntwurfTopf, mitEntwurfTopf } from "./entwurfTopf";
-import { planStichtag, STICHTAG_GRUND, stichtagTopf, type StichtagPlan } from "./lots";
+import { ekVorErstemZugang, planStichtag, STICHTAG_GRUND, stichtagTopf, type StichtagArtikel, type StichtagPlan, type ZugangMitEk } from "./lots";
 import { REGELBESTEUERUNG_AB } from "./regime";
 import { loadSetDates, setPrefix } from "./setDates";
 
@@ -15,17 +15,79 @@ const STICHTAG_KEY = "steuer.stichtag";
 export const STICHTAG_LISTE_KEY = "steuer.stichtag.liste";
 
 
-/** Topf, den ein Artikel nach der Stichtag-Regel bekäme (für die Anzeige im Artikel): verkauft je, angelegt, EK, Vormerkungen. */
+export interface ZugangsDaten {
+  zugaenge: ZugangMitEk[];
+  soldVorZugang: number;
+  soldSeitZugang: number;
+  ekVorZugang: number | null;
+  /** Keine Spur (Verkauf, Zugang, EK-Änderung) vor dem ersten Zugang: EK davor unbekannt, gilt als keiner. */
+  ohneBeleg: boolean;
+}
+
+/**
+ * Erfasste Zugänge mit EK vor dem Stichtag je Artikel (gemischte Lose, Chris 29.12.2026) samt Verkäufen davor/danach und dem EK der übrigen
+ * Stücke. Nur Artikel mit mindestens einem Einkauf (Menge und EK über 0); `ids` grenzt ein (null = alle mit Bestand).
+ */
+export async function loadZugangsDaten(prisma: PrismaClient, ids: string[] | null = null): Promise<Map<string, ZugangsDaten>> {
+  const where = ids ? { articleId: { in: ids } } : { article: { stock: { gt: 0 } } };
+  const purchases = await prisma.purchase.findMany({ where: { ...where, qty: { gt: 0 }, unitEk: { gt: 0 }, date: { lt: STICHTAG_AM } }, orderBy: { date: "asc" }, select: { articleId: true, qty: true, unitEk: true, date: true } });
+  const out = new Map<string, ZugangsDaten>();
+  if (purchases.length === 0) return out;
+  const artIds = [...new Set(purchases.map((p) => p.articleId))];
+  const [sales, changes, moves, items] = await Promise.all([
+    prisma.sale.findMany({ where: { articleId: { in: artIds } }, select: { articleId: true, soldAt: true, qty: true } }),
+    prisma.ekChange.findMany({ where: { articleId: { in: artIds } }, select: { articleId: true, at: true, before: true, after: true } }),
+    prisma.stockMovement.findMany({ where: { articleId: { in: artIds }, ek: { gt: 0 } }, select: { articleId: true, at: true, ek: true } }),
+    prisma.shopOrderItem.findMany({ where: { articleId: { in: artIds }, order: { excluded: false } }, select: { articleId: true, ekAtSale: true, order: { select: { placedAt: true } } } }),
+  ]);
+  const by = <T extends { articleId: string | null }>(rows: T[]) => {
+    const m = new Map<string, T[]>();
+    for (const r of rows) if (r.articleId) m.set(r.articleId, [...(m.get(r.articleId) ?? []), r]);
+    return m;
+  };
+  const pBy = by(purchases);
+  const sBy = by(sales);
+  const cBy = by(changes);
+  const mBy = by(moves);
+  const iBy = by(items);
+  for (const id of artIds) {
+    const ps = pBy.get(id) ?? [];
+    const erster = ps[0].date;
+    let vor = 0;
+    let seit = 0;
+    for (const s of sBy.get(id) ?? []) {
+      if (s.soldAt.getTime() < erster.getTime()) vor += s.qty;
+      else seit += s.qty;
+    }
+    const belege = [...(mBy.get(id) ?? []).map((m) => ({ at: m.at, ek: m.ek })), ...(iBy.get(id) ?? []).map((i) => ({ at: i.order.placedAt, ek: i.ekAtSale }))];
+    const ek = ekVorErstemZugang(erster, cBy.get(id) ?? [], belege);
+    out.set(id, { zugaenge: ps.map((p) => ({ qty: p.qty, ek: p.unitEk, am: p.date })), soldVorZugang: Math.round(vor), soldSeitZugang: Math.round(seit), ekVorZugang: ek.ek, ohneBeleg: ek.ohneBeleg });
+  }
+  return out;
+}
+
+const mitZugang = (a: StichtagArtikel, z: ZugangsDaten | undefined): StichtagArtikel =>
+  z ? { ...a, zugaenge: z.zugaenge, soldVorZugang: z.soldVorZugang, soldSeitZugang: z.soldSeitZugang, ekVorZugang: z.ekVorZugang } : a;
+
+/** Topf, den ein Artikel nach der Stichtag-Regel bekäme (für die Anzeige im Artikel): verkauft je, angelegt, EK, Vormerkungen, gemischte Lose. */
 export async function stichtagPrognose(
   prisma: PrismaClient,
   articleId: string
-): Promise<{ topf: "19" | "25a"; grund: string; privat: boolean; vonHand: boolean; regelTopf: "19" | "25a" } | null> {
-  const [art, sold, privatHand, ustHand, entwurf] = await Promise.all([
-    prisma.article.findUnique({ where: { id: articleId }, select: { createdAt: true, currentEk: true } }),
+): Promise<{
+  topf: "19" | "25a";
+  grund: string;
+  privat: boolean;
+  vonHand: boolean;
+  regelTopf: "19" | "25a";
+  teile: { topf: "19" | "25a"; stueck: number; ek: number | null; grund: string }[];
+} | null> {
+  const [art, sold, privatHand, ustHand, entwurf, zug] = await Promise.all([
+    prisma.article.findUnique({ where: { id: articleId }, select: { createdAt: true, currentEk: true, stock: true, nameRaw: true } }),
     prisma.sale.aggregate({ where: { articleId }, _sum: { qty: true } }),
     loadPrivatGekauft(prisma),
     loadUstGekauft(prisma),
     loadEntwurfTopf(prisma),
+    loadZugangsDaten(prisma, [articleId]),
   ]);
   if (!art) return null;
   const { privat, ust } = mitEntwurfTopf(privatHand, ustHand, entwurf);
@@ -35,8 +97,12 @@ export async function stichtagPrognose(
   const u = ust.has(articleId);
   const r = stichtagTopf(soldEver, p, angelegt, art.currentEk, u);
   const regel = stichtagTopf(soldEver, false, angelegt, art.currentEk, false);
+  const plan = planStichtag([mitZugang({ id: articleId, name: art.nameRaw, stock: art.stock, soldEver, ek: art.currentEk, angelegt, privat: p, ust: u }, zug.get(articleId))]);
+  const teile = plan.rows.map((t) => ({ topf: t.topf, stueck: t.stock, ek: t.ek, grund: STICHTAG_GRUND[t.grund] }));
+  const eur = (n: number | null) => (n == null ? "ohne EK" : `EK ${n.toFixed(2).replace(".", ",")} €`);
+  const grund = plan.gemischt > 0 ? `gemischt: ${plan.rows.map((t) => `${t.stock} × ${t.topf === "25a" ? "§ 25a" : "19 %"} (${t.grund === "zugang_ek" ? "Zugang" : STICHTAG_GRUND[t.grund]}, ${eur(t.ek)})`).join(", ")}` : STICHTAG_GRUND[r.grund];
   // „privat gekauft“ zeigt den echten Topf (Chris 13.12.): angehakt, sobald der Artikel in § 25a liegt, ob nach Regel oder von Hand.
-  return { topf: r.topf, grund: STICHTAG_GRUND[r.grund], privat: r.topf === "25a", vonHand: p || u, regelTopf: regel.topf };
+  return { topf: r.topf, grund, privat: r.topf === "25a", vonHand: p || u, regelTopf: regel.topf, teile };
 }
 
 const PRIVAT_KEY = "steuer.privatGekauft";
@@ -104,15 +170,16 @@ async function soldEverByArticle(prisma: PrismaClient): Promise<Map<string, numb
   return new Map(rows.map((r) => [r.articleId, r._sum.qty ?? 0]));
 }
 
-/** Einteilung des heutigen Bestands nach der Stichtag-Regel (0 Verkäufe = 19 %, sonst § 25a); nur lesen. */
+/** Einteilung des heutigen Bestands nach der Stichtag-Regel (0 Verkäufe = 19 %, sonst § 25a; gemischte Lose bei Zugängen mit EK); nur lesen. */
 export async function loadStichtagPlan(prisma: PrismaClient): Promise<StichtagPlan> {
-  const [articles, sold, dates, privatHand, ustHand, entwurf] = await Promise.all([
+  const [articles, sold, dates, privatHand, ustHand, entwurf, zug] = await Promise.all([
     prisma.article.findMany({ where: { stock: { gt: 0 } }, select: { id: true, nameRaw: true, stock: true, currentEk: true, setCode: true, createdAt: true }, orderBy: { nameRaw: "asc" } }),
     soldEverByArticle(prisma),
     loadSetDates(prisma),
     loadPrivatGekauft(prisma),
     loadUstGekauft(prisma),
     loadEntwurfTopf(prisma),
+    loadZugangsDaten(prisma),
   ]);
   // Topf aus „Karten einstellen“ wie eine Vormerkung (Chris 27.12.: Sammlung 19 %), auch wenn der Artikel auf einem alten Eintrag landet.
   const { privat, ust } = mitEntwurfTopf(privatHand, ustHand, entwurf);
@@ -121,7 +188,7 @@ export async function loadStichtagPlan(prisma: PrismaClient): Promise<StichtagPl
   return planStichtag(
     articles.map((a) => {
       const prefix = setPrefix(a.setCode);
-      return { id: a.id, name: a.nameRaw, stock: a.stock, soldEver: sold.get(a.id) ?? 0, ek: a.currentEk, setDatum: haveDates ? (prefix ? dates[prefix] ?? null : null) : null, privat: privat.has(a.id), ust: ust.has(a.id), angelegt: berlinTag(a.createdAt) };
+      return mitZugang({ id: a.id, name: a.nameRaw, stock: a.stock, soldEver: sold.get(a.id) ?? 0, ek: a.currentEk, setDatum: haveDates ? (prefix ? dates[prefix] ?? null : null) : null, privat: privat.has(a.id), ust: ust.has(a.id), angelegt: berlinTag(a.createdAt) }, zug.get(a.id));
     })
   );
 }
@@ -137,7 +204,8 @@ export async function loadStichtagStand(prisma: PrismaClient): Promise<StichtagS
 }
 
 /**
- * Stichtag festschreiben: je Artikel mit Bestand ein Los (Topf nach der Stichtag-Regel, EK = aktueller EK). Läuft genau einmal
+ * Stichtag festschreiben: je Artikel mit Bestand ein Los (Topf nach der Stichtag-Regel, EK = aktueller EK); gemischte Artikel ein Los je
+ * Teil (Zugänge mit EK als § 25a mit ihrem EK und dem Tag des Einkaufs, Rest nach der Regel). Läuft genau einmal
  * (ein zweiter Aufruf gibt den gespeicherten Stand zurück) und frühestens am 01.01.2027 (Berliner Tag), außer `force` (Tests).
  */
 export async function applyStichtag(prisma: PrismaClient, now: Date = new Date(), opts: { force?: boolean } = {}): Promise<StichtagStand | null> {
@@ -146,7 +214,7 @@ export async function applyStichtag(prisma: PrismaClient, now: Date = new Date()
   const berlinDay = berlinTag(now);
   if (!opts.force && berlinDay < REGELBESTEUERUNG_AB) return null;
   const plan = await loadStichtagPlan(prisma);
-  const data = plan.rows.map((r) => ({ articleId: r.id, topf: r.topf, menge: r.stock, rest: r.stock, ekBrutto: r.ek, herkunft: "stichtag", am: STICHTAG_AM }));
+  const data = plan.rows.map((r) => ({ articleId: r.id, topf: r.topf, menge: r.stock, rest: r.stock, ekBrutto: r.ek, herkunft: "stichtag", am: r.am ?? STICHTAG_AM }));
   const stand: StichtagStand = { at: now.toISOString(), summe: plan.summe };
   await prisma.$transaction(async (tx) => {
     for (let i = 0; i < data.length; i += 500) await tx.stockLot.createMany({ data: data.slice(i, i + 500) });
@@ -155,4 +223,55 @@ export async function applyStichtag(prisma: PrismaClient, now: Date = new Date()
     await tx.appSetting.upsert({ where: { key: STICHTAG_LISTE_KEY }, create: { key: STICHTAG_LISTE_KEY, value: JSON.stringify(liste) }, update: { value: JSON.stringify(liste) } });
   });
   return stand;
+}
+
+export interface StichtagVergleichZeile {
+  id: string;
+  name: string;
+  /** Bisher: ein Topf für den ganzen Bestand. */
+  bisher: { topf: "19" | "25a"; grund: string; stueck: number; ek: number | null };
+  jetzt: { topf: "19" | "25a"; grund: string; stueck: number; ek: number | null }[];
+  ohneBeleg: boolean;
+}
+
+/** Welche Artikel der Plan mit gemischten Losen heute anders einteilt als die alte Regel (ein Topf je Artikel); nur lesen. */
+export async function loadStichtagVergleich(prisma: PrismaClient): Promise<{ anzahl: number; ohneBeleg: number; stueck: Record<"19" | "25a", number>; zeilen: StichtagVergleichZeile[] }> {
+  const [plan, zug] = await Promise.all([loadStichtagPlan(prisma), loadZugangsDaten(prisma)]);
+  const je = new Map<string, StichtagVergleichZeile>();
+  const stueck = { "19": 0, "25a": 0 };
+  for (const r of plan.rows) {
+    if (!r.gemischt) continue;
+    let z = je.get(r.id);
+    if (!z) {
+      // „bisher“ wird unten mit dem heutigen EK des Artikels gerechnet (im Plan steht je Teil der EK des Teils).
+      z = { id: r.id, name: r.name, bisher: { topf: "25a", grund: "", stueck: 0, ek: null }, jetzt: [], ohneBeleg: zug.get(r.id)?.ohneBeleg ?? false };
+      je.set(r.id, z);
+    }
+    z.jetzt.push({ topf: r.topf, grund: STICHTAG_GRUND[r.grund], stueck: r.stock, ek: r.ek });
+    stueck[r.topf] += r.stock;
+  }
+  const ids = [...je.keys()];
+  const arts = ids.length ? await prisma.article.findMany({ where: { id: { in: ids } }, select: { id: true, currentEk: true, stock: true, createdAt: true } }) : [];
+  for (const a of arts) {
+    const z = je.get(a.id) as StichtagVergleichZeile;
+    const row = plan.rows.find((r) => r.id === a.id) as StichtagArtikel;
+    const alt = stichtagTopf(row.soldEver, false, berlinTag(a.createdAt), a.currentEk, false);
+    z.bisher = { topf: alt.topf, grund: STICHTAG_GRUND[alt.grund], stueck: a.stock, ek: a.currentEk };
+  }
+  const zeilen = [...je.values()];
+  return { anzahl: zeilen.length, ohneBeleg: zeilen.filter((z) => z.ohneBeleg).length, stueck, zeilen };
+}
+
+/**
+ * Zugänge ohne EK seit Beginn der Einkaufserfassung (21.11.2026) bei Artikeln, die heute einen EK haben und danach keinen Einkauf bekamen:
+ * Kandidaten für verlorene Wareneingänge (Menge kam vor dem EK). Nur lesen, ändert nichts.
+ */
+export async function loadZugaengeOhneEk(prisma: PrismaClient, ab: Date = new Date("2026-11-21T00:00:00Z")): Promise<{ id: string; name: string; am: string; vorher: number; nachher: number; ekHeute: number | null }[]> {
+  const moves = await prisma.stockMovement.findMany({ where: { at: { gte: ab }, ek: null, article: { currentEk: { gt: 0 } } }, orderBy: { at: "asc" }, select: { articleId: true, at: true, before: true, after: true, article: { select: { nameRaw: true, currentEk: true } } } });
+  const zu = moves.filter((m) => m.after > m.before);
+  if (zu.length === 0) return [];
+  const ps = await prisma.purchase.findMany({ where: { articleId: { in: [...new Set(zu.map((m) => m.articleId))] }, date: { gte: ab } }, select: { articleId: true, date: true } });
+  return zu
+    .filter((m) => !ps.some((p) => p.articleId === m.articleId && Math.abs(p.date.getTime() - m.at.getTime()) < 86_400_000))
+    .map((m) => ({ id: m.articleId, name: m.article.nameRaw, am: m.at.toISOString(), vorher: m.before, nachher: m.after, ekHeute: m.article.currentEk }));
 }

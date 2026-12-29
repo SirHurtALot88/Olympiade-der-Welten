@@ -26,17 +26,30 @@ export function namensAbstand(a: string, b: string): number {
   return m[a.length]![b.length]!;
 }
 
+/** Je Name nur einmal zerlegt: ein Laden vergleicht Hunderte Figuren mit Tausenden Namen. */
+const gemerkt = new Map<string, { kern: string; klang: string; woerter: string[] }>();
+function merkmale(s: string) {
+  let m = gemerkt.get(s);
+  if (!m) {
+    if (gemerkt.size >= 20_000) gemerkt.clear();
+    m = { kern: namensKern(s), klang: namensKlang(s), woerter: woerter(s).filter((w) => w.length >= 4 && !FUELLWORT.has(w)) };
+    gemerkt.set(s, m);
+  }
+  return m;
+}
+
 /** „gleich“ und „aehnlich“ sind vergeben, „verwandt“ (ein gemeinsames Wort) ist nur ein Hinweis. */
 export function vergleicheNamen(a: string, b: string): "gleich" | "aehnlich" | "verwandt" | null {
-  const x = namensKern(a);
-  const y = namensKern(b);
+  const ma = merkmale(a);
+  const mb = merkmale(b);
+  const x = ma.kern;
+  const y = mb.kern;
   if (x === y) return "gleich";
-  if (namensKlang(a) === namensKlang(b)) return "aehnlich";
+  if (ma.klang === mb.klang) return "aehnlich";
   const kurz = Math.min(x.length, y.length);
   const erlaubt = kurz >= 9 ? 2 : kurz >= 5 ? 1 : 0;
   if (Math.abs(x.length - y.length) <= erlaubt && namensAbstand(x, y) <= erlaubt) return "aehnlich";
-  const wb = new Set(woerter(b).filter((w) => w.length >= 4 && !FUELLWORT.has(w)));
-  return woerter(a).some((w) => wb.has(w)) ? "verwandt" : null;
+  return ma.woerter.some((w) => mb.woerter.includes(w)) ? "verwandt" : null;
 }
 
 export function pruefeName(name: string, bestand: ReadonlyArray<{ name: string }>) {

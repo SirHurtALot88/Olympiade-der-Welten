@@ -67,13 +67,31 @@ const json = <T>(s: string | null | undefined, fallback: T): T => {
   }
 };
 
+/**
+ * Gesperrt ist ein Entwurf nur, wenn wirklich kein eigener Name da ist: „name“ in `unsicher` UND der Name leer oder gleich dem
+ * englischen Katalognamen (steht im Hinweis „nur „…““) UND nicht von Chris bestätigt. Ein abweichender Name vom Foto sperrt nie.
+ */
+export function nameGesperrt(e: { name: string; unsicher: unknown; hinweise: unknown; merkmale: unknown }): boolean {
+  if (!json<string[]>(e.unsicher as string | null, []).includes("name")) return false;
+  const name = (e.name ?? "").trim();
+  if (!name) return true;
+  const mk = json<{ nameBestaetigt?: string } | null>(e.merkmale as string | null, null);
+  if (mk?.nameBestaetigt === name) return false;
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-zäöüß0-9]/g, "");
+  const en = json<string[]>(e.hinweise as string | null, [])
+    .map((h) => /\(nur „([^“]+)“\)/.exec(h)?.[1])
+    .find(Boolean);
+  if (!en) return false;
+  return norm(en) === norm(name);
+}
+
 /** Anzeige-Form eines Entwurfs ohne Fotodaten. */
 export function entwurfAnzeige(e: {
   [k: string]: unknown;
   foto?: unknown;
 }) {
   const { foto, merkmale, hinweise, unsicher, schonDa, pruefung, ...rest } = e;
-  return { ...rest, hatFoto: !!foto || !!rest.fotoMime, merkmale: json(merkmale as string | null, null), hinweise: json<string[]>(hinweise as string | null, []), unsicher: json<string[]>(unsicher as string | null, []), schonDa: json<unknown[]>(schonDa as string | null, []), pruefung: json(pruefung as string | null, null) };
+  return { ...rest, nameGesperrt: nameGesperrt({ name: String(rest.name ?? ""), unsicher, hinweise, merkmale }), hatFoto: !!foto || !!rest.fotoMime, merkmale: json(merkmale as string | null, null), hinweise: json<string[]>(hinweise as string | null, []), unsicher: json<string[]>(unsicher as string | null, []), schonDa: json<unknown[]>(schonDa as string | null, []), pruefung: json(pruefung as string | null, null) };
 }
 
 /**
@@ -206,6 +224,8 @@ export interface Aenderung {
   preis?: number;
   menge?: number;
   name?: string;
+  /** Name stimmt so (z. B. Deutsch = Englisch): hebt die Namenssperre auf, ohne den Entwurf neu prüfen zu müssen. */
+  nameBestaetigt?: boolean;
   seltenheit?: string | null;
   auflage?: string;
   zustand?: string;
@@ -227,6 +247,12 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
   if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: false, meldung: `Ein Entwurf mit Status „${e.status}“ lässt sich nicht mehr ändern.` };
   const data: Record<string, unknown> = {};
+  if (a.nameBestaetigt && typeof a.name !== "string") {
+    const u = json<string[]>(e.unsicher, []).filter((x) => x !== "name");
+    const mk = json<Record<string, unknown>>(e.merkmale, {});
+    await prisma.einstellEntwurf.update({ where: { id }, data: { unsicher: JSON.stringify(u), merkmale: JSON.stringify({ ...mk, nameBestaetigt: e.name.trim() }) } });
+    return { ok: true };
+  }
   if (typeof a.preis === "number") {
     const f = preisPruefen(a.preis);
     if (f) return { ok: false, meldung: f };
@@ -318,12 +344,12 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
  * Andere Cardmarket-Version wählen (Chris sieht auf der Seite die Alternativen): Preis, Seltenheit und Titel werden neu berechnet,
  * der Prüfstand fällt weg. `seltenheit` kommt aus der Alternative (leer = Seltenheit bleibt).
  */
-export async function waehleVersion(prisma: PrismaClient, id: string, idProduct: number, seltenheit: string | null): Promise<{ ok: true } | { ok: false; meldung: string }> {
+export async function waehleVersion(prisma: PrismaClient, id: string, idProduct: number | null, seltenheit: string | null, preisBehalten?: number | null): Promise<{ ok: true } | { ok: false; meldung: string }> {
   const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
   if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: false, meldung: `Status „${e.status}“: nicht mehr änderbar.` };
   const sel = seltenheit?.trim() || e.seltenheit || "";
-  const r = (await berechneKarten([{ code: e.code, seltenheit: sel, name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined, cmProdukt: idProduct }])).karten[0] as Record<string, unknown>;
+  const r = (await berechneKarten([{ code: e.code, seltenheit: sel, name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined, ...(idProduct != null ? { cmProdukt: idProduct } : {}) }])).karten[0] as Record<string, unknown>;
   const preis = r.preis as { einstieg?: number } | null;
   if (r.fehler || !preis?.einstieg) return { ok: false, meldung: "Für diese Version gibt es keinen Preisvorschlag." };
   const alt = json<Record<string, unknown>>(e.merkmale, {});
@@ -332,7 +358,8 @@ export async function waehleVersion(prisma: PrismaClient, id: string, idProduct:
     data: {
       seltenheit: (r.seltenheit as string | null) ?? e.seltenheit,
       titel: String(r.titel),
-      preis: preis.einstieg,
+      // Ein von Chris selbst eingetragener Preis (preisBehalten) wird nie überschrieben.
+      preis: preisBehalten != null && preisBehalten > 0 && !preisPruefen(preisBehalten) ? preisBehalten : preis.einstieg,
       merkmale: JSON.stringify({ ...alt, artikelmerkmale: r.artikelmerkmale, preis, cardmarket: r.cardmarket, alternativen: r.alternativen }),
       status: "entwurf",
       pruefung: null,
@@ -454,8 +481,9 @@ export interface PruefErgebnis {
  * Hängengebliebene „sendet“-Einträge (Serverneustart mitten im Einstellen, älter als 3 Minuten): erst bei eBay nachsehen, ob das Angebot schon
  * online ist (dann als eingestellt übernehmen), sonst als Fehler zurück auf „erneut prüfen“. Doppelt anlegen geht nicht (UUID je Entwurf).
  */
-export async function repariereHaengende(prisma: PrismaClient, fetchFn: FetchFn = fetch, jetzt: Date = new Date()): Promise<number> {
-  const alt = await prisma.einstellEntwurf.findMany({ where: { status: "sendet", updatedAt: { lt: new Date(jetzt.getTime() - 3 * 60_000) } } });
+export async function repariereHaengende(prisma: PrismaClient, fetchFn: FetchFn = fetch, jetzt: Date = new Date(), minuten = 3): Promise<number> {
+  // Beim Serverstart minuten=0: in einem frisch gestarteten Prozess kann nichts mehr senden, alles „sendet“ ist von einem Neustart unterbrochen.
+  const alt = await prisma.einstellEntwurf.findMany({ where: { status: "sendet", updatedAt: { lt: new Date(jetzt.getTime() - minuten * 60_000) } } });
   if (alt.length === 0) return 0;
   let aktive: Awaited<ReturnType<typeof fetchActiveListings>> | null = null;
   try {
@@ -463,10 +491,12 @@ export async function repariereHaengende(prisma: PrismaClient, fetchFn: FetchFn 
   } catch {
     aktive = null;
   }
+  // eBay nicht erreichbar: nichts ändern (der Eintrag bleibt „sendet“, der nächste Takt versucht es erneut); sonst könnte ein online gegangenes Angebot als Fehler gelten.
+  if (!aktive) return 0;
   for (const e of alt) {
-    const treffer = aktive ? findeAktiveDoppelte(aktive, e) : [];
+    const treffer = findeAktiveDoppelte(aktive, e);
     if (treffer.length > 0) await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "gesendet", ebayItemId: treffer[0].itemId, gesendetAt: jetzt, fehler: null } });
-    else await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "fehler", pruefStand: null, fehler: aktive ? "Unterbrochen (Neustart?) und bei eBay nicht gefunden: bitte erneut prüfen und einstellen." : "Unterbrochen: eBay war nicht erreichbar, bitte bei eBay nachsehen, ob das Angebot online ist." } });
+    else await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "fehler", pruefStand: null, fehler: "Unterbrochen (Neustart?) und bei eBay nicht gefunden: bitte erneut prüfen und einstellen." } });
   }
   return alt.length;
 }
@@ -547,8 +577,8 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
   if (!pruefStandGilt(e)) return { ok: false, meldung: "Der Entwurf wurde nach dem Prüfen geändert. Bitte noch einmal prüfen." };
   const preisFehler = preisPruefen(e.preis);
   if (preisFehler) return { ok: false, meldung: preisFehler };
-  if (json<string[]>(e.unsicher, []).includes("name")) return { ok: false, meldung: "Kein deutscher Name im Katalog: bitte erst den deutschen Namen eintragen." };
-  const schon = aktiveGleicherPack(e.schonDa, e.pack);
+  if (nameGesperrt(e)) return { ok: false, meldung: "Kein eigener deutscher Name: bitte den Namen eintragen oder „Name stimmt so“ bestätigen." };
+  const schon = aktiveGleicherPack(e.schonDa, e.pack, { code: e.code, seltenheit: e.seltenheit });
   if (schon.length > 0 && !trotzdemNeu) return { ok: false, meldung: "Diese Karte gibt es schon. Besser die Menge am bestehenden Artikel erhöhen; sonst ausdrücklich „trotzdem neues Angebot“ bestätigen." };
   const claim = await prisma.einstellEntwurf.updateMany({ where: { id, status: "geprueft", pruefStand: e.pruefStand }, data: { status: "sendet" } });
   if (claim.count !== 1) return { ok: false, meldung: "Wird gerade eingestellt oder wurde geändert." };
@@ -640,11 +670,28 @@ export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Pr
   const mk = json<Record<string, unknown>>(e.merkmale, {});
   const unsicher = new Set(json<string[]>(e.unsicher, []));
   if (r.seltenheitUnsicher) unsicher.add("seltenheit");
-  if (r.nameFehlt && !nameNeu) unsicher.add("name");
+  const bestaetigt = json<{ nameBestaetigt?: string }>(e.merkmale, {}).nameBestaetigt === (nameNeu ?? e.name).trim();
+  if (r.nameFehlt && !nameNeu && !bestaetigt) unsicher.add("name");
   else unsicher.delete("name");
   await prisma.einstellEntwurf.update({
     where: { id },
     data: { schonDa: JSON.stringify(r.schonDa ?? []), ...(nameNeu ? { name: nameNeu, titel: e.titel.includes(e.name) ? e.titel.replace(e.name, nameNeu) : e.titel } : {}), hinweise: JSON.stringify([...alt, ...neu]), unsicher: JSON.stringify([...unsicher]), merkmale: JSON.stringify({ ...mk, alternativen: r.alternativen, cardmarket: mk.cardmarket ?? r.cardmarket }) },
   });
   return { ok: true };
+}
+
+
+/**
+ * Versionsliste (Cardmarket-Alternativen) eines offenen Entwurfs neu rechnen (Chris 29.12.: alte Listen hatten zwei Expansionen gemischt
+ * oder waren auf 12 gekürzt). Fasst Preis, Titel, Menge, Seltenheit, Marktwert und Prüfstand NICHT an, ersetzt nur `merkmale.alternativen`.
+ */
+export async function aktualisiereVersionen(prisma: PrismaClient, id: string): Promise<boolean> {
+  const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
+  if (!e || !["entwurf", "geprueft", "fehler"].includes(e.status)) return false;
+  const mk = json<Record<string, unknown> & { cardmarket?: { idProduct?: number | null } }>(e.merkmale, {});
+  const idProduct = mk.cardmarket?.idProduct ?? null;
+  const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined, ...(idProduct != null ? { cmProdukt: idProduct } : {}) }])).karten[0] as Record<string, unknown>;
+  if (r.fehler || !Array.isArray(r.alternativen)) return false;
+  await prisma.einstellEntwurf.update({ where: { id }, data: { merkmale: JSON.stringify({ ...mk, alternativen: r.alternativen, alternativenV: 2 }) } });
+  return true;
 }
