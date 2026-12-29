@@ -78,10 +78,10 @@ export const ANGEBOT_STATUS_TEXT: Record<AngebotStatus, string> = {
 /** Jeder Grund, den ein Angebot tragen oder eine Anfrage zurückbekommen kann, als deutscher Satz. Der Rohcode erscheint nie. */
 const GRUND_TEXTE: Readonly<Record<string, string>> = {
   ki_bleibt: "Mehr bieten sie nicht",
-  kaeufer_kein_platz: "Der Klub hat inzwischen keinen Kaderplatz mehr für ihn",
+  kaeufer_kein_platz: "Der Klub hat inzwischen keinen Kaderplatz mehr frei",
   kaeufer_kein_geld: "Dem Klub fehlt inzwischen das Geld dafür",
   klein_abgesagt: "Weit unter Marktwert: die Assistentin hat abgesagt",
-  nicht_zu_haben: "Das Team gibt ihn nicht her",
+  nicht_zu_haben: "Das Team gibt diesen Spieler nicht her",
   tisch_geplatzt: "Die Gegenseite ist vom Tisch aufgestanden",
   unverkaeuflich: "Unverkäuflich: das Team gibt diesen Spieler nie her",
   kader_am_minimum: "Das Team hat nur den Mindestkader und gibt keinen Spieler ab",

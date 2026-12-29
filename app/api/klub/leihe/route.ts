@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { AUSLAND_WAHL, leiheAnsicht, leiheZug, type LeiheAktion, type LeiheWunsch } from "@/lib/leihe/leihe-ansicht";
-import { KEIN_AUSLANDSZIEL } from "@/lib/leihe/leihe-ausland";
+import { keinAuslandsziel } from "@/lib/leihe/leihe-ausland";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
     const gegen = body.gegenTeamId?.trim() ?? "";
     if (aktion === "ansicht" || aktion === "verhandeln") {
       const ansicht = leiheAnsicht(save.gameState, teamId, gegen, body.wunsch ?? {}, null, aktion === "verhandeln");
-      return NextResponse.json(ansicht ? { success: true, ansicht } : { success: false, error: gegen === AUSLAND_WAHL ? KEIN_AUSLANDSZIEL : "In diesem Spielstand gibt es keine Leihen." });
+      return NextResponse.json(ansicht ? { success: true, ansicht } : { success: false, error: gegen === AUSLAND_WAHL ? keinAuslandsziel(save.gameState, body.wunsch?.playerId) : "In diesem Spielstand gibt es keine Leihen." });
     }
 
     const ergebnis = leiheZug(save.gameState, teamId, aktion, { gegenTeamId: gegen, wunsch: body.wunsch, angebotId: body.angebotId, playerId: body.playerId });

@@ -233,7 +233,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
         <SpielerHintergrund playerId={props.playerId} />
         {ansicht?.charakter ? (
           <p className="stt-charakter">
-            <b>{ansicht.charakter.wort}</b> {ansicht.charakter.satz}
+            <b>{ansicht.charakter.wort}</b> {t(ansicht.charakter.satz)}
           </p>
         ) : null}
         {ansicht ? (

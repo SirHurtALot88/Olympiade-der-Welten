@@ -1,4 +1,5 @@
 "use client";
+import { angebotGrundText } from "@/lib/market/angebot-lesen";
 import { merkeKartenZiel } from "@/lib/welt/karten-sprung";
 import { spieltagNummer, spieltagText } from "@/lib/season/spieltag-kennung";
 import { istNurErstesEintragenDesTeams, type MarktStand } from "@/lib/foundation/tabs/markt-wechsel";
@@ -6802,10 +6803,11 @@ export function useFoundationShellRouterBodyScope({
       const payload = (await response.json()) as { success?: boolean; error?: string | null };
       await loadSave(activeSaveId);
       if (!response.ok || !payload.success) {
+        const grund = payload.error ? angebotGrundText(payload.error as never) : null;
         setFoundationActionFeedback({
           tone: "warning",
           title: "Angebot nicht mehr möglich",
-          detail: "Das Angebot ist inzwischen verfallen, zurückgenommen oder das Budget reicht nicht mehr.",
+          detail: grund ? `${grund}.` : "Das Angebot ist inzwischen verfallen, zurückgenommen oder das Budget reicht nicht mehr.",
         });
         return { ok: false, reason: payload.error ?? "angebot_failed" };
       }
