@@ -1,6 +1,8 @@
 # Spieler-Werkstatt (`/werkstatt`)
 
-Neue Figuren liegen „zur Prüfung“ und **wirken in keinem Spielstand**. „Passt“ setzt nur den Status „geprüft“; ins Spiel kommt eine Figur erst mit **„Freischalten“**, und nur in neu angelegte Spiele.
+Neue Figuren liegen „zur Prüfung“ und **wirken in keinem Spielstand**. Ins Spiel kommt eine Figur erst mit **„Freischalten“**, und nur in neu angelegte Spiele. Chris, 29.12.: „und statt "fertig" direkt freischalten in dder werkstatt“ – ein Knopf setzt „geprüft“ und schaltet in einem Klick frei.
+
+**Keine Obergrenze für Figuren.** Chris, 29.12.: „die soll kein limit haben!“ (Zugriffsschutz, Anfragen je 10 Minuten und Größe je Aufruf bleiben.)
 
 ## Chris-Regeln (26.12., sinngemäß festgehalten im Projektauftrag)
 
@@ -55,7 +57,7 @@ Liest `/mnt/project-files/creator/werkstatt/` (anderer Ordner als erstes Argumen
 
 ## Neue Figur selbst anlegen
 
-„Fertig“ speichert und wählt sofort die nächste offene Figur (Chris, 29.12.).
+„Freischalten“ speichert, schaltet frei und wählt sofort die nächste offene Figur (Chris, 29.12.).
 
 „+ Neue Figur“ in der Warteschlange legt eine leere Figur an (Chris, 26.12.: „einfach lkeute bauen“). Alles liegt nur auf dem Server neben der Datenbank und wird mit dem Volume gesichert:
 
@@ -64,7 +66,7 @@ Liest `/mnt/project-files/creator/werkstatt/` (anderer Ordner als erstes Argumen
 | Name, Werte samt Geschichte und Zeitungszeile, Status | `<Ordner der SQLite>/werkstatt/eigene.json` |
 | Original (unverändert), Quadrat bis 1200, 400, Gesicht 160 | `<Ordner der SQLite>/werkstatt/bilder/eigen-<8 hex>…` |
 
-- Ein Entwurf darf unvollständig sein. **Fertig** geht erst mit Rasse, Geschlecht, Unterklasse, Eigenschaft und einem freien Namen (Spiel, Ramonas Vorschläge, andere eigene). Keine Textbelege.
+- Ein Entwurf darf unvollständig sein. **Freischalten** geht erst mit Rasse, Geschlecht, Unterklasse, Eigenschaft und einem freien Namen (Spiel, Ramonas Vorschläge, andere eigene). Keine Textbelege. Fehlt etwas, sagt der Knopf was. Ein fehlendes Bild hält nicht auf, wird aber genannt.
 - Löschen blendet nur aus, die Daten bleiben liegen.
 - Am PC (`OLY_PC_ABGLEICH=pc`) leitet `/werkstatt` auf die Website um, sonst lägen Figuren nur auf dem PC.
 - `werkstatt-einspielen.ts` sieht diese Figuren nicht. Das Freischalten prüft die Namen deshalb noch einmal (Bestand, andere Freischaltungen, andere Werkstatt-Figuren).
