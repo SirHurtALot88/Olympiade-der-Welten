@@ -40,7 +40,7 @@
 
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
-import { klubPlanBedarfDringend, klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
+import { klubPlanBedarfDringend, klubPlanReserveFuer, zielReserveFuer } from "@/lib/ai/klub-plan-reserve";
 import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { klubPlanRegelAktivFuer } from "@/lib/resolve/klub-plan";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
@@ -1032,6 +1032,8 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     gedeckelt && saisonNr > 1 && klubPlanRegelAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai" && kalenderFuer(gameState)?.aktuell.art === "preseason"
       ? Math.max(klubPlanReserveFuer(gameState, teamId), kiFensterPlanAktivFuer(gameState) ? ruecklageZiel + gehaltspuffer : 0)
       : null;
+  // GROSSES_ZIEL (29.12.): schuldenfreie KI-Klubs mit gedeckten Gehältern dürfen ab Saison 2 bis auf die kleine Plan-Reserve an die Kasse.
+  const zielReserve = gedeckelt && saisonNr > 1 ? zielReserveFuer(gameState, teamId) : null;
   // KLUB_PLAN, Wintermarkt (Koordinator 27.12.): im Fenster zur Saisonmitte rechnet der Vorstand bei KI-Klubs nur mit der kleinen Plan-Reserve (je nach Manager verschieden).
   // Vorher abgezogen: was bis Saisonende laut den bisherigen Spieltagen noch abfließt, offene Raten und der Saison-Kredit. So bringt ein Winterkauf keinen Klub ins Minus.
   const winterKi = gedeckelt && klubPlanRegelAktivFuer(gameState) && getTeamControlSettings(gameState, teamId)?.controlMode === "ai" && istMittelFensterOffen(gameState);
@@ -1049,6 +1051,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     // Winter (Koordinator 28.12.): wer die Restgehälter nicht decken kann, kauft nicht für mehr ein, als er einnimmt. Gilt auch für den normalen Topf;
     // Käufe zum Pflichtkader laufen über die Kaderpflicht-Freigabe und bleiben erlaubt.
     if (winterSpielraum != null) return Math.min(Math.max(Math.min(frei, cash - saisonKreditReserve), winterAnteil), Math.max(0, winterDeckung, verkaeufe - ausgegebenTransfer));
+    if (zielReserve != null) return Math.max(frei, cash - zielReserve - saisonKreditReserve);
     if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
     if (gedeckelt && (alle || q0 > 1 + 1e-9)) {
       // Mit `erloesNachFreigabe` mindert dieser Boden die Verkaufserlöse nicht: bei 100 % und mehr sind sie voll frei.
@@ -1090,6 +1093,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   if (sommer) {
     transferGesamt = sommer.betrag + verkaufserloeseFreiAnteil(sommer.satz, gameState) * Math.max(0, verkaeufe - sommer.verkaeufeStart);
     transferFrei = Math.max(0, Math.min(cash - saisonKreditReserve, transferGesamt - ausgegebenImTopf));
+    if (zielReserve != null) transferFrei = Math.max(transferFrei, cash - zielReserve - saisonKreditReserve);
     transferFreiVorUmschicht = transferFrei;
   }
   let gesperrt = Math.max(0, cash - transferFrei);

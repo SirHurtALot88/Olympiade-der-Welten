@@ -9,6 +9,7 @@
  * KI-Geschäfte fallen erst am ENDE einer Runde (nachdem die Menschen geklickt haben): die KI hat keinen Vorsprung. Am Anfang der
  * Marktwoche entstehen nur Gebote an Menschen, nach dem Deadline Day nur noch Geschäfte unter KI-Klubs.
  */
+import { schaffeFuersGrosseZiel } from "@/lib/ai/ki-grosses-ziel-umschichten";
 import { aktualisiereKaeuferGebote, kaeuferGebotAktiv } from "@/lib/ai/kaeufer-gebot";
 import { kiKauftImAusland } from "@/lib/market/ki-direkt-ausland";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
@@ -154,6 +155,7 @@ export function kiMarktRunde(input: { saveId: string; persistence: PersistenceSe
     // Das Vorstandsvertrauen wird einmal am Ende nachgezogen, sonst rechnete jeder einzelne Wechsel die Ziele aller Klubs neu.
     const rechne = () => {
       if (MARKT_SCHRITT[schritt].nachfassen) fuehreKiNachfassenAus({ saveId, persistence, kiAntworten: true });
+      if (schritt === "auftakt") schaffeFuersGrosseZiel({ saveId, persistence });
       const save = persistence.getSaveById(saveId)!;
       const mitGeboten = kiMarktGebote(save.gameState, saveId, schritt);
       if (mitGeboten !== save.gameState) persistence.saveSingleplayerState(saveId, mitGeboten, { status: save.status });

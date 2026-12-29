@@ -13,6 +13,7 @@
  *
  * Kredit: nur eine Lesestelle (`geliehen`, `zinslast`, Raten als eigener Topf). Ob und wie die KI leiht, entscheidet die Kredit-Regel.
  */
+import { sparzielLaeuft } from "@/lib/ai/ki-grosses-ziel";
 import { klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
 import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 export { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
@@ -327,7 +328,7 @@ function kaderUrteile(gameState: GameState, teamId: string, kader: EigenerSpiele
   }
   // KLUB_PHILOSOPHIE, buendeln: fehlt die Linie, gehen die teuersten Ergaenzungsspieler abseits davon; der Erloes (ohne Kredit) zahlt den Spitzenspieler.
   const linie = philosophieFuer(gameState, teamId);
-  if (linie && !linie.steht && !linie.grundbedarf) {
+  if (linie && (!linie.steht || sparzielLaeuft(gameState, teamId)) && !linie.grundbedarf) {
     const raus = kader
       .filter((k) => !kern.has(k.spieler.id) && k.stamm < KLUB_PLAN_WERTE.stammAb && !(k.alter != null && k.alter <= KLUB_PLAN_WERTE.talentBis))
       .filter((k) => !zeilen.some((z) => z.playerId === k.spieler.id && z.urteil !== "halten") && !istLinienTraeger(gameState, teamId, k.spieler.id))

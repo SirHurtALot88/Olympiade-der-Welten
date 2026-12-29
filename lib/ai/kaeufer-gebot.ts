@@ -16,6 +16,7 @@
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
 import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
+import { darfSparen, erreichbarFuer, GROSSES_ZIEL, grenzeFuerGehalt, grossesZielFuer, merkeSparziele, sparzielLaeuft } from "@/lib/ai/ki-grosses-ziel";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { tischPreisFuer } from "@/lib/ai/kaeufer-tischpreis";
 import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
@@ -136,6 +137,10 @@ type Ziel = {
   eroeffnungFaktor?: number;
   /** KI_KLUB_WISSEN: Spielraum zum Nachlegen und die teuerste Forderung, die noch in seine Spanne passt. */
   lern?: { spielraum: number; forderungBis: number };
+  /** GROSSES_ZIEL: Stärke nach dem Maßstab des Klubs; gesetzt = Kandidat für den einen großen Einkauf. */
+  gross?: number;
+  /** GROSSES_ZIEL: nur als großer Einkauf lohnend (scheitert er, ist er kein gewöhnliches Ziel). */
+  nurGross?: boolean;
   /** MARKTRUNDEN: `richtpreis` ist schon der Preis vom Tisch; `null` = dort nicht zu haben. */
   amTisch?: number | null;
 };
@@ -147,6 +152,11 @@ type TeamRechnung = {
   budget: KbBudget;
   ziele: Ziel[];
   wissen: (playerId: string) => number;
+  /** GROSSES_ZIEL: Geldgrenze des großen Einkaufs; `null` = keiner gesucht. */
+  grossGrenze: { tragbar: number; gehaltAnteil: number; ueberschuss: number } | null;
+  spart: boolean;
+  /** Beim Sparen: teurer darf ein Zugang ohne großen Rang nicht sein (auch nicht nach der Preisanfrage). */
+  sparGrenze: number;
   /** KI-TAUSCH: freier Gehaltsrahmen des Teams (`null` = nicht gedeckelt) und schon vergebene Abgaenge dieses Abschlusses. */
   gehaltFrei: number | null;
   abgaengeVergeben: Set<string>;
@@ -164,6 +174,8 @@ export type KaeuferGeboteErgebnis = {
   geprueft: number;
   /** KB1b: Teams, die in dieser Saison ihren Gelegenheitskauf (Gebot) hatten, einschließlich früherer Fenster. */
   gelegenheitTeams: string[];
+  /** GROSSES_ZIEL: Klubs, die in diesem Lauf fürs große Ziel sparen. */
+  sparTeams: string[];
   /** KB1b (Messung): wie oft der Ersatz-Deckel die Zahlungsbereitschaft gesenkt hat, wie oft ein Gebot ein Gelegenheitskauf war. */
   ersatzGriff: number;
   nichtZuHaben: number;
@@ -313,6 +325,13 @@ function bereiteTeamVor(
   // SPEZIALISTEN (Stempel `kaufBedarf`): wer eine Luecke in einem Kernwert schliesst, rueckt in der Vorauswahl und in der Zielliste nach vorn.
   // KLUB_PHILOSOPHIE: wer eine Linie hat, ordnet nach ihr statt nach den Kernwert-Luecken.
   const linie = philosophieFuer(gameState, teamId);
+  // GROSSES_ZIEL: ein starker Spieler zur Linie, ohne neue Schulden; er darf die Kaufschwelle überspringen (Geld bündeln).
+  const gross = grossesZielFuer(gameState, teamId);
+  // ANSPAREN: ein Ziel, das erst später bezahlbar ist, hält das Geld bis zu zwei Saisons zusammen.
+  const erreichbar = gross && darfSparen(gameState, teamId) ? erreichbarFuer(gameState, teamId, budget.frei) : 0;
+  let sparKandidat = false;
+  const passtGross = (view: OrganicPlayerView, preis: number) =>
+    gross != null && !gross.erledigt && gross.staerke(view) >= gross.schwelle && preis <= budget.frei && preis <= grenzeFuerGehalt(gross, view.salary);
   const luecken = linie ? null : spezialistGewichtFuer(gameState, teamId);
   const spezialist = (playerId: string, view?: OrganicPlayerView) => {
     if (!linie) return luecken!(playerId);
@@ -358,7 +377,8 @@ function bereiteTeamVor(
     const geplant = planWuensche.get(view.playerId) ?? null;
     // KLUB_PHILOSOPHIE: fehlt die Linie noch, darf ein Spitzenspieler dafuer die Schwelle wie ein Wunsch senken (Geld buendeln statt Breite).
     const spitze = linie != null && !linie.steht && !linie.grundbedarf && istSpitzeFuer(linie, view);
-    if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > (geplant || spitze ? Math.min(stoppGelegenheit, stoppWunsch) : stoppGelegenheit))) continue;
+    const grossMoeglich = gross != null && !gross.erledigt && gross.staerke(view) >= gross.schwelle;
+    if (!grossMoeglich && !(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > (geplant || spitze ? Math.min(stoppGelegenheit, stoppWunsch) : stoppGelegenheit))) continue;
     // Beim Auslandsklub rechnen Preis und Verfuegbarkeit auf seiner Sicht (dieselbe wie bei seiner Antwort); bei unseren Teams ist sie der Spielstand selbst.
     const verkaeuferStand = sichtFuerVerein(gameState, zeile.eintrag.teamId);
     const richtpreisErgebnis = richtpreisGemerkt(verkaeuferStand, zeile.spieler, zeile.eintrag, saveId);
@@ -403,17 +423,23 @@ function bereiteTeamVor(
     if (nachlegen != null) richtpreis = nachlegen;
     // SPIELERVERMITTLER: der Vermittler verlangt weniger als den Richtpreis. Mit ihm rechnen, sonst faellt jeder Klub heraus, der die volle Abloese nicht zahlen koennte.
     richtpreis = (zeile as { vermittlerPreis?: number }).vermittlerPreis ?? richtpreis;
-    if (!(richtpreis > 0) || richtpreis > budget.frei) continue;
+    if (!(richtpreis > 0)) continue;
+    const alsGross = richtpreis <= budget.frei && passtGross(view, richtpreis);
+    if (grossMoeglich && !alsGross && richtpreis <= erreichbar) sparKandidat = true;
+    if (richtpreis > budget.frei) continue;
     const nutzen = buyUtility({ ...view, preisAbloese: richtpreis }, zustand);
     let stoppZiel = stopp;
     let gelegenheit = false;
+    let nurGross = false;
     if (!(nutzen - stopp > 0) && ((geplant && richtpreis <= geplant.hoechstpreis) || spitze) && nutzen - stoppWunsch > 0) {
       stoppZiel = stoppWunsch;
     } else if (!(nutzen - stopp > 0)) {
       // Gelegenheitskauf: ein gelisteter Spieler unter 80 % seines normalen Richtpreises darf die Schwelle um 15 % senken.
-      if (!(kv && gelegenheitFrei && sicht?.zuHaben && kvIstGelegenheitsPreis(richtpreis, richtpreisNormal) && nutzen - stoppGelegenheit > 0)) continue;
-      stoppZiel = stoppGelegenheit;
-      gelegenheit = true;
+      if (kv && gelegenheitFrei && sicht?.zuHaben && kvIstGelegenheitsPreis(richtpreis, richtpreisNormal) && nutzen - stoppGelegenheit > 0) {
+        stoppZiel = stoppGelegenheit;
+        gelegenheit = true;
+      } else if (alsGross) nurGross = true;
+      else continue;
     }
     const vorsprung = nutzen - stoppZiel;
     const stufe = richtpreisErgebnis.stufe;
@@ -428,6 +454,7 @@ function bereiteTeamVor(
       sicht,
       stufe,
       vorsprung,
+      ...(alsGross ? { gross: gross!.staerke(view), ...(nurGross ? { nurGross: true } : {}) } : {}),
       deckelPreis: marktwert * kbDeckelFaktor(stufe),
       view,
       disziplinId: besteDisziplin(zustand, view),
@@ -453,13 +480,24 @@ function bereiteTeamVor(
   }
   const rang = new Map(gewogen.map((g) => [g.ziel.playerId, g.nutzen] as const));
   const planPlatz = (playerId: string) => planWuensche.get(playerId)?.platz ?? Number.MAX_SAFE_INTEGER;
-  ziele.sort((a, b) => planPlatz(a.playerId) - planPlatz(b.playerId) || (rang.get(b.playerId) ?? 0) - (rang.get(a.playerId) ?? 0) || (a.playerId < b.playerId ? -1 : 1));
+  // GROSSES_ZIEL: zuerst die Kandidaten für den großen Einkauf, der stärkste vorn; scheitert er, kommt der nächste.
+  const grossRang = (z: Ziel) => z.gross ?? Number.NEGATIVE_INFINITY;
+  ziele.sort((a, b) => grossRang(b) - grossRang(a) || planPlatz(a.playerId) - planPlatz(b.playerId) || (rang.get(b.playerId) ?? 0) - (rang.get(a.playerId) ?? 0) || (a.playerId < b.playerId ? -1 : 1));
+  // Wer ein großes Ziel in Reichweite hat (heute oder nach dem Ansparen), gibt Geld nur dafür aus und füllt sonst günstig auf.
+  const spartFuerGross = gross != null && darfSparen(gameState, teamId) && (gross.erledigt || sparKandidat || sparzielLaeuft(gameState, teamId) || ziele.some((z) => z.gross != null));
+  const klein = spartFuerGross ? GROSSES_ZIEL.sparKleinAnteil * budget.frei : Number.POSITIVE_INFINITY;
+  if (spartFuerGross) {
+    ziele.splice(0, ziele.length, ...ziele.filter((z) => z.gross != null || z.richtpreis <= klein));
+  }
   return {
     teamId,
+    spart: spartFuerGross,
+    sparGrenze: klein,
     zustand,
     stopp,
     budget,
     ziele,
+    grossGrenze: gross ? { tragbar: gross.tragbar, gehaltAnteil: gross.gehaltAnteil, ueberschuss: gross.ueberschuss } : null,
     // KI_KLUB_WISSEN: keine Strafe fuer wenig Wissen (die Schaetzung traegt das Risiko); der Aufschlag im Wettbieten ist fuer jeden Wissensstand gleich.
     wissen: (playerId) => (sichtKontext && !klubWissen ? kbWissensgrad(kiWissensStufe(sichtKontext, playerId)) : (klubWissen?.aufschlagAnteil ?? 1)),
     schaetzt: klubWissen != null,
@@ -534,10 +572,10 @@ function rechneKaeuferGebote(
   const kv: KvLauf | null = kvAn ? { cache: neuerKvCache(gameState), gelegenheitSchonGenutzt: schonGenutzt } : null;
   const gelegenheitTeams = new Set<string>(schonGenutzt);
 
-  type Nennung = { team: TeamRechnung; ziel: Ziel; zb: number; wissensgrad: number; ersatzGrenze: number | null; abgang: string | null; abnehmer: string | null; reserviert: number; mindestGebot: number | null };
+  type Nennung = { team: TeamRechnung; ziel: Ziel; zb: number; wissensgrad: number; ersatzGrenze: number | null; abgang: string | null; abnehmer: string | null; reserviert: number; mindestGebot: number | null; gross: boolean };
   const mehr = mehrWechselAktivFuer(gameState);
   /** Je Klub ueber die Runden: gewonnene Gebote, schon genannte Ziele, Gelegenheitskauf und Ueber-Wert-Gebote. */
-  type Stand = { team: TeamRechnung; gewonnen: number; versucht: Set<string>; gelegenheit: boolean; ueberWert: number; n: Map<string, number | null> };
+  type Stand = { team: TeamRechnung; gewonnen: number; versucht: Set<string>; gross: boolean; gelegenheit: boolean; ueberWert: number; n: Map<string, number | null> };
   const staende: Stand[] = [];
   const wunschpreise = new Map<string, number>();
   if (transferlisteAktiv(gameState)) {
@@ -554,7 +592,7 @@ function rechneKaeuferGebote(
       ziele = [...fremde, ...draussen.filter((zeile) => (zeile.spieler.marketValue ?? 0) <= kasse * 0.7).slice(0, MARKTRUNDE_AUSLAND_ZIELE)];
     }
     const team = bereiteTeamVor(gameState, teamId, ziele, saveId, kv, wunschpreise, optionen?.wissenParameter);
-    if (team) staende.push({ team, gewonnen: 0, versucht: new Set(), gelegenheit: false, ueberWert: 0, n: new Map() });
+    if (team) staende.push({ team, gewonnen: 0, versucht: new Set(), gross: false, gelegenheit: false, ueberWert: 0, n: new Map() });
   }
 
   const gebote: KiGebot[] = [];
@@ -596,6 +634,7 @@ function rechneKaeuferGebote(
         if (genannt >= team.maxGebote || angesehen >= pruefen) break;
         if (stand.versucht.has(ziel.playerId) || vergeben.has(ziel.playerId)) continue;
         if (ziel.gelegenheit && stand.gelegenheit) continue;
+        if (ziel.nurGross && stand.gross) continue;
         if (amTisch && ziel.richtpreis > team.budget.rest) continue;
         angesehen += 1;
         geprueft += 1;
@@ -632,9 +671,14 @@ function rechneKaeuferGebote(
           }
           if (ziel.amTisch === null || ziel.richtpreis > team.budget.rest || ziel.letztesJahr === -1) continue;
         }
-        let grenze = Number.POSITIVE_INFINITY;
+        // GROSSES_ZIEL: nur solange noch keiner gewonnen ist, und nur, wenn der (angefragte) Preis samt Gehalt ohne Schulden geht.
+        const grenzeGross = team.grossGrenze ? grenzeFuerGehalt(team.grossGrenze, ziel.view.salary) : 0;
+        const alsGross = ziel.gross != null && !stand.gross && ziel.richtpreis <= grenzeGross;
+        if (ziel.nurGross && !alsGross) continue;
+        if (!alsGross && ziel.richtpreis > team.sparGrenze) continue;
+        let grenze = alsGross ? grenzeGross : Number.POSITIVE_INFINITY;
         let ersatzGrenze: number | null = null;
-        if (kv && !ueberWert) {
+        if (kv && !ueberWert && !alsGross) {
           // ERSATZ-DECKEL (Konzept 8c): die beste Alternative mit mindestens 80 % des Nutzens, die zu haben ist, deckelt die Zahlungsbereitschaft.
           const n = freiN(ziel);
           if (n == null) continue;
@@ -651,6 +695,8 @@ function rechneKaeuferGebote(
         const obergrenze = Math.min(Math.max(ziel.deckelPreis, ziel.richtpreis), team.budget.rest, grenze);
         let zb = kbZahlungsbereitschaft(nutzenBei(ziel), ziel.stoppZiel, ziel.richtpreis, obergrenze);
         if (ueberWert) zb = Math.max(zb ?? 0, preisUeber);
+        // Für das große Ziel zählt nicht der Einzelnutzen: er zahlt die Forderung plus etwas, soweit das Geld reicht.
+        if (alsGross) zb = Math.max(zb ?? 0, Math.round(Math.min(obergrenze, ziel.richtpreis * (1 + GROSSES_ZIEL.aufschlag)) * 100) / 100);
         // Unter dem angefragten Preis gibt es nichts zu verhandeln.
         if (zb == null || (ziel.amTisch != null && zb < ziel.richtpreis)) continue;
         // KI-TAUSCH: den Abgang jetzt waehlen (jeder Abgang nur einmal je Abschluss); keiner mehr frei, dann kein Gebot.
@@ -674,10 +720,11 @@ function rechneKaeuferGebote(
         if (abgang) team.abgaengeVergeben.add(abgang);
         if (kaeufersAbnehmer) abnehmer!.belege(kaeufersAbnehmer, 1);
         if (ziel.gelegenheit) stand.gelegenheit = true;
+        if (alsGross) stand.gross = true;
         if (ueberWert) stand.ueberWert += 1;
         if (ersatzGrenze != null && zb >= ersatzGrenze - 0.005) ersatzGriff += 1;
         const liste = nennungenJeSpieler.get(ziel.playerId) ?? [];
-        liste.push({ team, ziel, zb, wissensgrad, ersatzGrenze, abgang, abnehmer: kaeufersAbnehmer, reserviert, mindestGebot });
+        liste.push({ team, ziel, zb, wissensgrad, ersatzGrenze, abgang, abnehmer: kaeufersAbnehmer, reserviert, mindestGebot, gross: alsGross });
         nennungenJeSpieler.set(ziel.playerId, liste);
       }
     }
@@ -713,6 +760,7 @@ function rechneKaeuferGebote(
           if (nennung.abgang) nennung.team.abgaengeVergeben.delete(nennung.abgang);
           if (nennung.abnehmer) abnehmer!.belege(nennung.abnehmer, -1);
           if (nennung.ziel.gelegenheit) stand.gelegenheit = false;
+          if (nennung.gross) stand.gross = false;
           if (nennung.mindestGebot != null) stand.ueberWert -= 1;
         }
       }
@@ -764,7 +812,7 @@ function rechneKaeuferGebote(
     }
   }
   gebote.sort((a, b) => (a.teamId < b.teamId ? -1 : a.teamId > b.teamId ? 1 : b.betrag - a.betrag));
-  return { gebote, verloren, geprueft, gelegenheitTeams: [...gelegenheitTeams].sort(), ersatzGriff, nichtZuHaben: kv ? [...kv.cache.sichten.values()].filter((sicht) => sicht.status === "nicht-zu-haben").length : 0 };
+  return { gebote, verloren, geprueft, sparTeams: staende.filter((s) => s.team.spart && !s.gross).map((s) => s.team.teamId), gelegenheitTeams: [...gelegenheitTeams].sort(), ersatzGriff, nichtZuHaben: kv ? [...kv.cache.sichten.values()].filter((sicht) => sicht.status === "nicht-zu-haben").length : 0 };
 }
 
 /**
@@ -780,10 +828,11 @@ export function aktualisiereKaeuferGebote(
 ): GameState {
   if (!kaeuferGebotAktiv(gameState)) return gameState;
   const ergebnis = berechneKaeuferGebote(gameState, { saveId, ausland, ...(teamIds ? { teamIds } : {}), ...(auslandTeams ? { auslandTeams } : {}) });
+  const mitSparziel = merkeSparziele(gameState, new Set(ergebnis.sparTeams));
   return {
-    ...gameState,
+    ...mitSparziel,
     seasonState: {
-      ...gameState.seasonState,
+      ...mitSparziel.seasonState,
       kiGebote: {
         seasonId: gameState.season.id,
         matchdayId: gameState.matchdayState?.matchdayId ?? null,
@@ -878,8 +927,10 @@ function rechneVermittlerKaeufer(
           ? kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest))
           : null;
       const ausPlan = zusage(teamId, playerId, preisMin);
-      const zb = ausPlan != null && (gerechnet == null || ausPlan > gerechnet) ? ausPlan : gerechnet;
-      if (zb == null) continue;
+      let zb = ausPlan != null && (gerechnet == null || ausPlan > gerechnet) ? ausPlan : gerechnet;
+      // GROSSES_ZIEL: wer spart, bietet auch beim Vermittler nur bis zur Spargrenze (außer für einen großen Spieler).
+      if (zb != null && team?.spart && ziel?.gross == null) zb = Math.min(zb, team.sparGrenze);
+      if (zb == null || zb < preisMin) continue;
       const liste = ergebnis.get(playerId) ?? [];
       liste.push({ teamId, zb });
       ergebnis.set(playerId, liste);
