@@ -40,6 +40,7 @@ import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { laufenderVertragswert, vertragsPlanAktiv } from "@/lib/contracts/vertragswert-spielstand";
 import { resolveContractExitRenewBias } from "@/lib/contracts/contract-exit-renew-bias";
@@ -61,6 +62,8 @@ import {
  * kein Vertrags-Vorschau-Lauf vorliegt (Tests, Sim). Fehlt die Zeile, faellt die Abwaegung auf
  * die Werte aus dem Kader zurueck — sie wird dadurch vorsichtiger, nicht falsch.
  */
+export const AUFLOESUNG_RUHE_TEIL = "aufloesung-ruhe";
+
 export type AiDissolutionRenewalSignal = {
   /** Wuerde die Vertrags-Vorschau diesen auslaufenden Vertrag verlaengern (und koennte sie es)? */
   wouldRenew: boolean;
@@ -469,6 +472,9 @@ export function applyAiContractDissolutions(input: {
         ohneKadergroessenBremse: wirtschaftsRegel(gameState, "verkaufSchwellen") === "neu",
         vertragswert: vertragswertBeimHalten(gameState, team.teamId, playersById.get(offer.playerId) ?? null, rosterEntry),
       });
+      // AUFLOESUNG OHNE LEERE ANFRAGEN (Teil `aufloesung-ruhe`): wer beim KI-Klub nur ein Nein bekaeme, fragt nicht. Kein Log, kein Moral-Abzug;
+      // ein Mensch, der das Angebot liegen laesst, kostet den Spieler auch nichts.
+      if (decision.decision === "declined" && menschenTeilAktiv(gameState, AUFLOESUNG_RUHE_TEIL)) continue;
       decisions.push(decision);
 
       const decisionInput = {

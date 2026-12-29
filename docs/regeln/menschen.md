@@ -301,3 +301,16 @@ Code: `lib/morale/beschwerde-vergleich.ts` (wer), `lib/ereignisse/katalog-beschw
 Auflösen mit Verzicht (Teil `verzicht`): `aufloesung-verzicht.md`.
 
 - **Anzeige (Schritt 5b, 28.12.):** S91 öffnet im Postfach „Gespräch führen“ als eigene Seite (`app/foundation/gespraech/`). Folgen stehen vor der Wahl **in Worten** da (Ausnahme von „vor der Wahl nichts verraten“, nur dieses Gespräch); Gründe aus `spielerUrteil`, ohne Zahlen. „Später“ antwortet nicht. Aufschub-Knopf an jedem offenen Versprechen; Abgangs-Zeichen leise im Profil (Überblick), nur beim eigenen Spieler.
+
+## Gehälter mit Maß (Teil `gehaltsmass`, 29.12.)
+
+Anlass Fünf-Saisons-Lauf: Gehaltssumme unserer 40 Klubs +47 %, Marktwerte +4 %. Rund 40 Punkte davon sind Aufholen nach dem billigen Startdraft (Gehalt zur Forderung 0,64 auf 0,89). Dauerhaft trieben der Lohnregler (Soll-Kader 14 bei wirklich 16 bis 17, also jede Saison +3 %, Gleichgewicht bei +75 %) und Verlängerungen ohne Konjunktur.
+
+- Lohnregler unserer Ligen (`lohnGebiet`, Olympiade): ruht bei 14 bis 18 Spielern je Klub im Ligamittel (18 = 16 + 2 Entwicklungsplätze, also hebt Kadergröße die Löhne bei uns praktisch nicht mehr) und greift erst außerhalb (`kaderBandAbstand`); der Kassen-Wächter senkt weiter. Kontinente unverändert. Kein Deckel; das eingeplante Wachstum `lohnWachstum` (+1,5 % je Saison) bleibt.
+- Verlängern: in mageren Zeiten folgt die Forderung der Konjunktur wie ein Kauf (`verlaengerungsKonjunkturFuer`, Faktor höchstens 1), Mensch und KI gleich. Wer besser wurde, fordert über seinen Marktwert trotzdem mehr.
+- Code `lib/contracts/gehaltsmass.ts`, Rückweg `OLY_MENSCHEN_AUS=gehaltsmass`, nachrüstbar am Saisonwechsel.
+
+## Auflösung ohne leere Anfragen (Teil `aufloesung-ruhe`, 29.12.)
+
+Im Lauf lehnten die KI-Klubs jede Anfrage ab, und das ist richtig gerechnet: eine Auflösung bringt keinen Erlös und kostet den Rest, Behalten ist mehr wert. Jedes Nein nahm dem Spieler aber Moral. Mit dem Teil fragt ein Spieler einen KI-Klub nur, wenn der zustimmt; sonst kein Log und kein Abzug (ein Mensch, der das Angebot liegen lässt, kostet auch nichts). Rückweg `OLY_MENSCHEN_AUS=aufloesung-ruhe`, nachrüstbar.
+

@@ -28,6 +28,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
+import { verlaengerungsKonjunkturFuer } from "@/lib/contracts/gehaltsmass";
 import { forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
 import { verlaengerungLeistungAktivFuer } from "@/lib/resolve/verlaengerung-leistung";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
@@ -1176,7 +1177,8 @@ function buildNegotiationPreviewForRoster(input: {
     // LAUFZEIT-FORDERUNG (28.11.): dasselbe Fenster fuer Mensch und KI (`laufzeitFensterFuer`), `null` ohne Stempel.
     laufzeitFenster: laufzeitFensterFuer(gameState, input.player, { profil: teamStrategyProfile, rosterEntry: input.rosterEntry }),
     // GEHALTSKURVE (L1): eine Verlaengerung ist ein neuer Vertrag und fragt dieselbe Rechenstelle; 1 solange der Stempel alt ist.
-    gehaltskurveFaktor: gehaltskurveFaktorFuer(gameState, input.player),
+    // GEHAELTER MIT MASS (Teil `gehaltsmass`): in mageren Zeiten folgt auch die Verlaengerung der Konjunktur.
+    gehaltskurveFaktor: gehaltskurveFaktorFuer(gameState, input.player) * verlaengerungsKonjunkturFuer(gameState),
     // FORDERUNGS-AUFSCHLAEGE (V4) und LEISTUNG (L2, nur Verlaengerung): dieselbe Rechenstelle fuer Mensch und KI; `null` solange alt.
     forderungAufschlag: forderungAufschlagEingabeFuer(gameState, input.player, {
       teamId: input.rosterEntry.teamId,
