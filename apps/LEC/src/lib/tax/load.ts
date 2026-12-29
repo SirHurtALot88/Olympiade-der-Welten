@@ -66,7 +66,7 @@ async function loadTaxOrdersLiveEinmal(prisma: PrismaClient, from: string, to: s
       const fees = o.rating.fee + o.rating.adFee;
       // R1: ab 2027 sind die Gebühren im Kostenmodell netto (Vorsteuer = netto × 19 %), davor brutto (brutto × 19/119).
       // R9: Steuertag = Lieferdatum, sobald Billbee eines liefert (steuerTag); bis dahin das Bestelldatum.
-      return { day: steuerTag(o.placedAt, o.shippedAt), revenue: o.rating.revenue, shipping: o.rating.shippingIncome ?? 0, ebayFees: fees, ebayVst: ebayVorsteuer(fees, umsatzsteuerAm(new Date(o.placedAt)) !== null), country: o.country };
+      return { day: steuerTag(o.placedAt, o.shippedAt), versendet: !!o.shippedAt, revenue: o.rating.revenue, shipping: o.rating.shippingIncome ?? 0, ebayFees: fees, ebayVst: ebayVorsteuer(fees, umsatzsteuerAm(new Date(o.placedAt)) !== null), country: o.country };
     })
     .filter((o) => o.day >= from && o.day <= to);
 }
@@ -110,11 +110,12 @@ export async function loadQuarterTax(prisma: PrismaClient, id: QuarterId, today?
 }
 
 /**
- * Bestellungen vom 29. bis 31.12.2026: Gehen sie erst im Januar raus, ist die Lieferung 2027 steuerpflichtig (R9, Plan 1.7), LEC rechnet sie
+ * Noch nicht versendete Bestellungen vom 29. bis 31.12.2026: Gehen sie erst im Januar raus, ist die Lieferung 2027 steuerpflichtig (R9, Plan 1.7), LEC rechnet sie
  * nach Bestelldatum noch als Kleinunternehmer-Umsatz 2026. Für den Hinweis auf der Steuerseite.
  */
 export async function loadJahreswechselHinweis(prisma: PrismaClient): Promise<{ orders: number; gross: number }> {
-  const orders = await loadTaxOrders(prisma, "2026-12-29", "2026-12-31");
+  // Schon im Dezember versendete Bestellungen sind sicher 2026 (Lieferdatum): sie zählen nicht mit.
+  const orders = (await loadTaxOrders(prisma, "2026-12-29", "2026-12-31")).filter((o) => !o.versendet);
   return { orders: orders.length, gross: Math.round(orders.reduce((s, o) => s + o.revenue + o.shipping, 0) * 100) / 100 };
 }
 

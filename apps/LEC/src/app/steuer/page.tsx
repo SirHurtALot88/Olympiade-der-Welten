@@ -171,8 +171,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
         {wechsel && wechsel.orders > 0 && (
           <div className="bst-note">
-            Jahreswechsel: {wechsel.orders} Bestellungen ({eur(wechsel.gross)}) vom 29. bis 31.12.2026 stehen nach Bestelldatum noch im Kleinunternehmer-Jahr 2026, ohne Umsatzsteuer. Maßgeblich ist aber das Lieferdatum:
-            Geht eine davon erst im Januar raus, ist sie 2027 steuerpflichtig (etwa 19/119 des Betrags, rund {eur(wechsel.gross * 19 / 119)} bei allen). Versanddatum in Billbee prüfen und diese Bestellungen von Hand in den Belegen nachtragen oder dem Steuerberater nennen.
+            Jahreswechsel: {wechsel.orders} noch nicht versendete Bestellungen ({eur(wechsel.gross)}) vom 29. bis 31.12.2026 stehen nach Bestelldatum noch im Kleinunternehmer-Jahr 2026, ohne Umsatzsteuer. Maßgeblich ist aber das Lieferdatum:
+            Geht eine davon erst im Januar raus, ist sie 2027 steuerpflichtig (etwa 19/119 des Betrags, rund {eur(wechsel.gross * 19 / 119)} bei allen). LEC teilt sie dann nach dem Versanddatum den Töpfen zu und setzt die Steuerart in Billbee. Bereits im Dezember versendete Bestellungen zählen hier nicht mit.
           </div>
         )}
 

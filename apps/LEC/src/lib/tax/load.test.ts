@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
-import { loadTaxOrders, steuerTag } from "./load";
+import { loadJahreswechselHinweis, loadTaxOrders, steuerTag } from "./load";
 
 describe("Steuertag = Versanddatum (R9)", () => {
   let db: TestDb;
@@ -24,5 +24,13 @@ describe("Steuertag = Versanddatum (R9)", () => {
     expect(dez).toHaveLength(1);
     expect(jan).toHaveLength(1);
     expect(jan[0].day).toBe("2027-01-02");
+  });
+
+  it("Hinweis Jahreswechsel zählt nur noch nicht versendete Dezember-Bestellungen", async () => {
+    const pos = { create: [{ title: "Yu-Gi-Oh! AAAA-DE001 Alpha Rare NM", qty: 1, unitPrice: 5 }] };
+    await db.prisma.shopOrder.create({ data: { ref: "H1", placedAt: new Date("2026-12-30T10:00:00Z"), shippedAt: null, items: pos } }); // wartet: zählt
+    await db.prisma.shopOrder.create({ data: { ref: "H2", placedAt: new Date("2026-12-30T11:00:00Z"), shippedAt: new Date("2026-12-31T09:00:00Z"), items: pos } }); // im Dezember versendet: zählt nicht
+    await db.prisma.shopOrder.create({ data: { ref: "H3", placedAt: new Date("2026-12-30T12:00:00Z"), shippedAt: new Date("2027-01-02T09:00:00Z"), items: pos } }); // Januar: 2027, nicht im Hinweis
+    expect((await loadJahreswechselHinweis(db.prisma)).orders).toBe(1);
   });
 });

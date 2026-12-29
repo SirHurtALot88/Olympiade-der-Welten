@@ -50,7 +50,10 @@ async function zuteilen(prisma: PrismaClient): Promise<{ zugeteilt: number; stor
   const orders = await prisma.shopOrder.findMany({
     // Nur Bestellungen, die Billbee schon geliefert hat (mit Billbee-ID): eine vorläufig direkt aus eBay geholte Bestellung wartet, bis
     // Billbee sie mit seinen Positionen bestätigt, sonst würden die Lose nach der vorläufigen Fassung zugeteilt.
-    where: { placedAt: { gte: STEUERART_AB }, billbeeId: { not: null } },
+    // Steuerlich zählt das Lieferdatum (29.12.2026): bestellt im Dezember, aber ab 01.01.2027 verschickt = Regelbesteuerung, also auch Los und
+    // Steuerart. Eine im Dezember bestellte Ware OHNE Versanddatum wartet, bis Billbee eines meldet; im Dezember verschickte bleiben außen.
+    // Ab Bestelldatum 01.01. gilt weiter sofort (die Lieferung kann nicht früher sein).
+    where: { OR: [{ placedAt: { gte: STEUERART_AB } }, { shippedAt: { gte: STEUERART_AB } }], billbeeId: { not: null } },
     orderBy: { placedAt: "asc" },
     select: { ref: true, billbeeId: true, placedAt: true, country: true, items: { select: { articleId: true, qty: true, title: true, article: { select: { isCard: true } } } } },
   });
@@ -84,7 +87,7 @@ async function zuteilen(prisma: PrismaClient): Promise<{ zugeteilt: number; stor
   }
   // Storniert: die Bestellung ist aus LEC verschwunden (persistShopOrders entfernt stornierte), die Lose bekommen ihre Stücke zurück.
   const live = new Set(orders.map((o) => o.ref));
-  const gone = await prisma.orderTax.findMany({ where: { status: { not: "storniert" }, placedAt: { gte: STEUERART_AB } }, select: { ref: true, lots: true } });
+  const gone = await prisma.orderTax.findMany({ where: { status: { not: "storniert" } }, select: { ref: true, lots: true } });
   let storniert = 0;
   for (const g of gone) {
     if (live.has(g.ref)) continue;

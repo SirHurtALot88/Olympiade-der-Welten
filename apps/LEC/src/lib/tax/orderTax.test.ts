@@ -75,6 +75,40 @@ describe("Steuerart je Bestellung ab 01.01.2027", () => {
     expect(await runOrderTax(db.prisma, client, JAN)).toMatchObject({ zugeteilt: 0, gesetzt: 0 });
   }, DB_TEST_TIMEOUT_MS);
 
+  it("Jahreswechsel: maßgeblich ist das Versanddatum (Dezember bestellt, ab 01.01. versendet = zugeteilt)", async () => {
+    await applyStichtag(db.prisma, JAN);
+    const mk = (ref: string, billbeeId: string, placedAt: string, shippedAt: string | null) =>
+      db.prisma.shopOrder.create({ data: { ref, billbeeId, placedAt: new Date(placedAt), shippedAt: shippedAt ? new Date(shippedAt) : null, country: "DE", items: { create: [{ articleId: alt, qty: 1, title: ref, unitPrice: 5 }] } } });
+    await mk("W-JAN", "401", "2026-12-30T10:00:00Z", "2027-01-03T09:00:00Z"); // Dezember bestellt, Januar versendet: zuteilen
+    await mk("W-DEZ", "402", "2026-12-30T10:00:00Z", "2026-12-31T09:00:00Z"); // im Dezember versendet: nicht
+    await mk("W-OHNE", "403", "2026-12-30T10:00:00Z", null); // noch kein Versanddatum: warten
+    await mk("W-23", "404", "2026-12-30T10:00:00Z", "2026-12-31T22:59:59Z"); // 31.12. 23:59:59 Berlin: nicht
+    await mk("W-00", "405", "2026-12-30T10:00:00Z", "2026-12-31T23:00:00Z"); // 01.01. 00:00:00 Berlin: zuteilen
+    const { client, set } = fakeBillbee();
+    const r = await runOrderTax(db.prisma, client, JAN);
+    expect(r).toMatchObject({ zugeteilt: 2, gesetzt: 2, fehler: 0 });
+    expect([...set.keys()].sort()).toEqual(["401", "405"]);
+    // Zweiter Lauf: nichts doppelt, die wartende Bestellung bleibt draußen ...
+    expect(await runOrderTax(db.prisma, client, JAN)).toMatchObject({ zugeteilt: 0, gesetzt: 0 });
+    // ... bis Billbee ein Versanddatum im Januar meldet.
+    await db.prisma.shopOrder.update({ where: { ref: "W-OHNE" }, data: { shippedAt: new Date("2027-01-04T08:00:00Z") } });
+    expect(await runOrderTax(db.prisma, client, JAN)).toMatchObject({ zugeteilt: 1, gesetzt: 1 });
+    expect(set.has("403")).toBe(true);
+    // Storniert: die Stücke gehen zurück ins Los, auch bei einer im Dezember bestellten Bestellung.
+    const vorher = (await db.prisma.stockLot.findMany({ where: { articleId: alt } })).reduce((n, l) => n + l.rest, 0);
+    await db.prisma.shopOrder.delete({ where: { ref: "W-JAN" } });
+    expect(await runOrderTax(db.prisma, client, JAN)).toMatchObject({ storniert: 1 });
+    expect((await db.prisma.stockLot.findMany({ where: { articleId: alt } })).reduce((n, l) => n + l.rest, 0)).toBe(vorher + 1);
+  }, DB_TEST_TIMEOUT_MS);
+
+  it("vor dem 01.01.2027 geht auch bei Januar-Versanddatum nichts an Billbee", async () => {
+    await applyStichtag(db.prisma, JAN);
+    await db.prisma.shopOrder.create({ data: { ref: "V-1", billbeeId: "501", placedAt: new Date("2026-12-30T10:00:00Z"), shippedAt: new Date("2027-01-03T09:00:00Z"), country: "DE", items: { create: [{ articleId: alt, qty: 1, title: "V-1", unitPrice: 5 }] } } });
+    const { client, set } = fakeBillbee();
+    expect((await runOrderTax(db.prisma, client, new Date("2026-12-31T12:00:00Z"))).skipped).toBe("vor dem 01.01.2027");
+    expect(set.size).toBe(0);
+  }, DB_TEST_TIMEOUT_MS);
+
   it("mehr verkauft als Lose da: der Rest zählt als 19 % (Regel)", async () => {
     await applyStichtag(db.prisma, JAN);
     await order("B-1", "201", [{ articleId: alt, qty: 5 }]);
