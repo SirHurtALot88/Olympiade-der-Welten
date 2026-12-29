@@ -18,7 +18,7 @@ import { estimateApronLevyAtSalary } from "@/lib/ai/ai-apron-cost-service";
 import { darfNochLeihen, istInSchuldenNot, kreditSperrGrund, laufzeitDeckel, schuldenLage, SCHULDEN_VERKAUF } from "@/lib/ai/schulden-lage";
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
 import { gehaltssummeNaechsteSaison } from "@/lib/contracts/abstiegs-klausel";
-import { festeEinnahmenIn, festeEinnahmenNaechsteSaison } from "@/lib/contracts/gehaltsmasse";
+import { eigeneKasse, festeEinnahmenIn, festeEinnahmenNaechsteSaison, GEHALTSMASSE } from "@/lib/contracts/gehaltsmasse";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { offeneRatenBisSaisonende } from "@/lib/finance/abloese-raten";
 import { istJeSpieltagSaison, ungebuchterAnteil, ungebuchtesGehalt } from "@/lib/finance/finanzen-je-spieltag";
@@ -71,16 +71,27 @@ export type KlubGeldplan = {
 const rund = (w: number) => Math.round(w * 100) / 100;
 
 /**
- * Die Kaufsperre aus dem Plan (nur KI, ab Pflichtkader): wer verkaufen muss, kauft nicht; sonst hoechstens das Kaufgeld, Vertragslose immer.
- * Steht hier statt in `ki-kredit-sperre.ts`, weil jene Datei mitten in einem Import-Kreis liegt.
+ * Die Kaufsperre aus dem Plan (nur KI, ab Pflichtkader): wer verkaufen muss, kauft nicht; die Ablöse höchstens das Kaufgeld (Vertragslose ohne),
+ * und die Gehälter bleiben unter derselben Grenze aus den festen Einnahmen wie beim Verlängern. Bis zum Mindestkader ist immer alles frei, und
+ * ein billiger Spieler geht, solange der Klub unter seinem Kader-Minimum ist. Steht hier statt in `ki-kredit-sperre.ts` (Import-Kreis).
  */
-export function geldplanSperrtKauf(gameState: GameState, teamId: string, input: { fee: number; kaderVorher: number; vertragslos: boolean }): boolean {
+export function geldplanSperrtKauf(
+  gameState: GameState,
+  teamId: string,
+  input: { fee: number; gehalt: number; gehaltZugesagt: number; kaderVorher: number; vertragslos: boolean },
+): boolean {
   if (!geldplanGilt(gameState) || input.kaderVorher < pflichtKaderFuer(gameState)) return false;
   // Im Startdraft (Saison 1) gilt der Draft-Plan.
   if (gameState.seasonState.leagueSetupStatus === "in_progress" || /(^|-)1$/.test(gameState.season.id)) return false;
   if (getTeamControlSettings(gameState, teamId)?.controlMode !== "ai") return false;
   const plan = klubGeldplan(gameState, teamId);
-  return plan.verkaufen.muss || (!input.vertragslos && input.fee > plan.kaufGeld + 0.05);
+  if (plan.verkaufen.muss) return true;
+  if (!input.vertragslos && input.fee > plan.kaufGeld + 0.05) return true;
+  const kaderMinimum = gameState.teams.find((t) => t.teamId === teamId)?.rosterMinTarget ?? 0;
+  if (input.kaderVorher < kaderMinimum && input.gehalt <= platzPreisAusMarkt(gameState).billigSalary + 0.005) return false;
+  const ruecklagenRaum = Math.max(0, eigeneKasse(gameState, teamId) - GEHALTSMASSE.ruecklageSockel * plan.einnahmenJahr) * GEHALTSMASSE.ruecklageAnteil;
+  const grenze = plan.einnahmenJahr * GEHALTSMASSE.quote + ruecklagenRaum - plan.ratenJahr;
+  return plan.gehaltJahr + input.gehaltZugesagt + input.gehalt > grenze + 0.005;
 }
 
 /** Jahresgehälter, die der Klub trägt: in der laufenden Saison die heutigen, am Saisonende die der nächsten (in der dann gültigen Liga). */

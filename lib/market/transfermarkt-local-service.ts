@@ -273,7 +273,7 @@ export function pruefeKaufMitKreditSperre(gameState: GameState, teamId: string, 
   );
   if (!vorstand.ok) return vorstand;
   // KLUB_GELDPLAN: die KI kauft nur, was ihr Geldplan uebrig laesst.
-  if (geldplanSperrtKauf(gameState, teamId, { fee: input.fee, kaderVorher: input.rosterBefore, vertragslos: input.vereinslosMarktwert != null })) {
+  if (geldplanSperrtKauf(gameState, teamId, { fee: input.fee, gehalt: input.salary, gehaltZugesagt: gebunden.gehalt, kaderVorher: input.rosterBefore + gebunden.kader, vertragslos: input.vereinslosMarktwert != null })) {
     return { ...vorstand, ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben" };
   }
   const tragbar = kiKaufOhneKreditTragbar(gameState, teamId, { fee: input.fee, gehalt: input.salary, kaderVorher: input.rosterBefore, vertragslos: input.vereinslosMarktwert != null });
