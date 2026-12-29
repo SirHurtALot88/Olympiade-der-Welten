@@ -959,6 +959,12 @@
     const ACT=SHOWCASE_ACTS.find(a=>a.id===u.vizAct);
     const showMoment=buehneAuftrittBig(u,r,vorherSumme);
     const zier=ACT?ACT.text[r.ereignis===BB().erfolgWort?"erfolg":"fail"]:null;
+    // DOPPELBUEHNE (29.12.): ohne Punktzahl und Durchgangszaehler, die niemandem etwas sagen -- wer, welcher Act, was passiert.
+    if(showcaseDoppelPlan()){
+      const gut=r.ereignis===BB().erfolgWort, schlecht=r.ereignis===BB().failWort;
+      feed(u.side,u.n+" — "+(ACT?ACT.label+": "+(gut||schlecht?zier:"ein solider Durchgang"):r.ereignis)+".",!!showMoment,undefined,showMoment);
+      return;
+    }
     feed(u.side,u.n+" — "+(ACT?ACT.label+": "+zier:r.ereignis)
       +" ("+r.punkte+" Punkte, "+(bnBloecke(BB())>1
         ?bnBlockWort(BB())+" "+(bnBlockVon(BB(),u.aktuell)+1)+", Durchgang "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
@@ -1213,7 +1219,8 @@
       for(const w of pr.sab.wuerfe)if(w.t===g.t)feed(1-w.seite,"Das Publikum wirft "+(w.art==="tomate"?"eine Tomate":"eine Unterhose")+" auf "+w.ziel.n+".",false,undefined,"wurf");
       if(g.t===DP.N-1){
         const h=Math.round(pr.cumH[g.t]), a=Math.round(pr.cumA[g.t]), w=h>a?0:h<a?1:null;
-        feed(w==null?0:w,"Runde "+(g.runde+1)+(w==null?" bleibt unentschieden":" geht an "+VEREIN[w].name)+" ("+h+" : "+a+" Gunst).",false,undefined,"gunst");
+        const proz=(h+a)>0?Math.round(100*Math.max(h,a)/(h+a)):50;
+        feed(w==null?0:w,"Runde "+(g.runde+1)+(w==null?" bleibt unentschieden.":" geht an "+VEREIN[w].name+" ("+proz+" % des Publikums)."),false,undefined,"gunst");
       }
     }
   }

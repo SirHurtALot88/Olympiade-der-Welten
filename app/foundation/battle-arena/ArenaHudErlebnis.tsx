@@ -1507,13 +1507,15 @@ export default function ArenaHudErlebnis({
           const pb = r.gast ? spieler.find((x) => x.seite === 1 && x.n === r.gast) : undefined;
           const kl = r.status === "offen" ? "offen" : r.status === "live" ? "live" : r.sieger === 0 ? "h" : r.sieger === 1 ? "g" : "";
           const kopf = r.status === "live" ? `Runde ${r.r} · läuft` : r.status === "offen" ? `Runde ${r.r}` : r.sieger == null ? `Runde ${r.r} · remis` : `Runde ${r.r} · ${kurz(r.sieger)}`;
+          // Die Kachel zeigt Anteile statt roher Summen; die Gunst-Summen stehen im Hover (title).
+          const anteil = r.gunst && r.gunst[0] + r.gunst[1] > 0 ? Math.round((100 * r.gunst[0]) / (r.gunst[0] + r.gunst[1])) : null;
           const titel = r.status === "offen" ? `Runde ${r.r}: ${r.heim ?? "–"} gegen ${r.gast ?? "–"} · noch nicht gespielt` : `Runde ${r.r}: ${r.heim ?? "–"} gegen ${r.gast ?? "–"} · Gunst ${r.gunst![0]} : ${r.gunst![1]}${r.status === "live" ? " (bisher gezeigt)" : r.sieger == null ? " · gleich" : ` · ${team(r.sieger)?.name ?? ""} gewinnt die Runde`}${r.ensemble[0] || r.ensemble[1] ? ` · Ensemble ${r.ensemble[0]} : ${r.ensemble[1]}` : ""}${r.ereignisse?.length ? ` · ${r.ereignisse.join(" · ")}` : ""}`;
           return (
             <div key={r.r} className={`pip ${kl}`} title={titel}>
               <small>{kopf}</small>
               <Por src={pa?.portrait ?? null} name={r.heim ?? "–"} />
               <span className="n">{vorname(r.heim ?? "–")}</span>
-              <span className="st t">{r.gunst ? `${r.gunst[0]} : ${r.gunst[1]}` : "– : –"}</span>
+              <span className="st t">{anteil != null ? `${anteil} % : ${100 - anteil} %` : "– : –"}</span>
               <span className="n r">{vorname(r.gast ?? "–")}</span>
               <Por src={pb?.portrait ?? null} name={r.gast ?? "–"} />
             </div>
@@ -1923,27 +1925,27 @@ export default function ArenaHudErlebnis({
           )}
           {stand.zf?.rundfahrt ? (
             <ZfEtappenLeiste rf={stand.zf.rundfahrt} />
-          ) : kampfAn ? null : (
+          ) : kampfAn || stand.showcase ? null : (
             <span className="satz" title={mass.erklaerung ?? `${mass.satz} ${mass.folge}`.trim()}>
               {stand.zf && stand.einMass ? zfSatz(stand.zf, stand.done) : mass.satz}
               {mass.folge ? <b className="folge" data-testid="arena-hud-folge"> {mass.folge}</b> : null}
             </span>
           )}
-          <span className="sp" />
+          {stand.showcase ? null : <span className="sp" />}
           {zeitInfo ? (
             <span className="zinfo" title="Zeitsummen der Teams – nur Info, gewertet wird die Punktesumme">
               Zeiten <b className="t">{zeitInfo[0]}</b> : <b className="t">{zeitInfo[1]}</b>
             </span>
           ) : null}
           {stand.showcase ? (
-            // Doppelbuehne: der echte Stand statt der Ergebnisskala E1 (die passte nicht zum Spielstand oben); gebuchtes Ergebnis erst, wenn es vorliegt
+            // Doppelbuehne: der Stand in Worten statt roher Summen (die stehen im Hover); gebuchtes Ergebnis erst, wenn es vorliegt
             <span
-              className="e1 hov rechts"
+              className="e1 hov"
               tabIndex={0}
               data-testid="arena-hud-showcase-stand"
-              data-hover={`Runden = gewonnene Runden (Gleichstand ½), Gunst = Summe der Publikum-Gunst aller bisher gezeigten Durchgänge. Der Spielstand oben zeigt ${(stand.wertungsModus ?? modus) === "solo" ? "die gewonnenen Runden" : "die Gunst-Summe"}.${stand.done && e1 ? " Das Ergebnis steht auf der Ergebnisskala E1 (0 bis 10 je Seite), wie gebucht." : ""}${stand.showcase.jury ? " Jury = Mittel der drei mittleren Noten von fünf Juroren (beste und schlechteste fallen weg). Sie verschiebt den Endstand um höchstens 6 % der Gunst; nur ein knappes Publikum-Ergebnis kann kippen." : ""}`}
+              data-hover={`Runden = gewonnene Runden (Gleichstand ½), Gunst = Summe der Publikum-Gunst aller bisher gezeigten Durchgänge. Jetzt: Runden ${stand.showcase.rundenSiege.map((v) => zahlText(v)).join(" : ")}, Gunst ${stand.showcase.gunst.join(" : ")}. Der Spielstand oben zeigt ${(stand.wertungsModus ?? modus) === "solo" ? "die gewonnenen Runden" : "die Gunst-Summe"}.${stand.done && e1 ? " Das Ergebnis steht auf der Ergebnisskala E1 (0 bis 10 je Seite), wie gebucht." : ""}${stand.showcase.jury ? " Jury = Mittel der drei mittleren Noten von fünf Juroren (beste und schlechteste fallen weg). Sie verschiebt den Endstand um höchstens 6 % der Gunst; nur ein knappes Publikum-Ergebnis kann kippen." : ""}`}
             >
-              Runden <b className="t">{stand.showcase.rundenSiege.map((v) => zahlText(v)).join(" : ")}</b> · Gunst <b className="t">{stand.showcase.gunst.join(" : ")}</b>
+              <b className="t">{stand.showcase.satz}</b>
               {stand.showcase.jury && (stand.showcase.jury.gezeigt[0] || stand.showcase.jury.gezeigt[1]) ? (
                 <>
                   {" "}· Jury <b className="t" data-testid="arena-hud-showcase-jury">{stand.showcase.jury.mittel.map((v) => String(v.toFixed(1)).replace(".", ",")).join(" : ")}</b>
