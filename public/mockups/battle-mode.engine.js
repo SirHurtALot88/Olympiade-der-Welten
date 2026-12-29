@@ -32606,6 +32606,7 @@
     if(!z||!(buehneT<z.bis)||done)return;
     // <hash-aus> Schach-Iso (46-13): die grosse Karte laege auf dem Brett, der Stand steht dort in den Tafeln.
     if(BB().schach&&schachIsoAktiv())return;
+    if(BB().tennis&&typeof tiRgLaeuft==="function"&&tiRgLaeuft())return;   // Tennis-Regie (46-12) zeigt den Zwischenstand oben
     // </hash-aus>
     const ein=Math.min(1,(buehneT-z.seit)/0.25), aus=Math.min(1,(z.bis-buehneT)/0.35), al=Math.max(0,Math.min(ein,aus));
     // Unter der Bauchbinden-Zone (Banner oben in der Bildmitte), ueber der Buehnenmitte (Sichtpruefung 29.11.).
@@ -45368,8 +45369,7 @@
         // Alle drei Ereignisse feuern hier, im Enthuellungs-Frame -- derselbe Zeitpunkt, zu
         // dem stepFechten() seine sfx()-Aufrufe abfeuert, obwohl die zugehoerige Ausfall-
         // Animation dort ebenfalls erst danach ablaeuft (s. Vertrags-Kommentar oben).
-        sfx("tennis","aufschlag");
-        if(warGewinner)sfx("tennis","ass"); else sfx("tennis","netz");
+        if(!(typeof tiRgStumm==="function"&&tiRgStumm(u))){ sfx("tennis","aufschlag"); if(warGewinner)sfx("tennis","ass"); else sfx("tennis","netz"); }   // Regie: uebersprungene Ballwechsel klingen nicht
         // ZIEL AUS DEM AUSGANG RUeCKWAeRTS KONSTRUIERT (Fable-Konzept 5.8, woertlich: "ein
         // Winner geht in die Ecke, ein Fehler ins Aus"). `vorsprung` ist EXAKT derselbe
         // Vergleich wie bauBuehne()s art.duell-Block (":17589" ff., TENNIS_AUFSCHLAG_H nur
@@ -55635,7 +55635,7 @@
   const TI=Object.freeze({X:11.885,Y:5.485,EY:4.115,SL:6.4, T:48,OX:-56,FIG:1.25,
     LEAD:0.34,LEAD_DUELL:0.8,AUFSCHLAG:0.12,SCHLAG:0.22,ENDE:0.2,EINTAKT:0.04,SCHLUSS:1.4});
   let tiWunsch=null;                                  // Sonde/QA: "iso" | "alt" | null (= Schalter aus Adresse bzw. localStorage)
-  const tiSt={liste:null,listeQ:null,listeN:-1,bake:null,bakeSchluessel:"",bilder:Object.create(null),gestartet:false,hand:new WeakMap(),mass:null,massG:null,kam:null,letzteT:null,scharf:null,pausenZ:-1};
+  const tiSt={rgLauf:false,rg:null,pn:-1,liste:null,listeQ:null,listeN:-1,bake:null,bakeSchluessel:"",bilder:Object.create(null),gestartet:false,hand:new WeakMap(),mass:null,massG:null,kam:null,letzteT:null,scharf:null,pausenZ:-1};
   const TI_BILDER=Object.freeze({
     pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
     schlaeger:"../sprites/arena/handgeraete/geraet-tennisschlaeger.png", staub:"../sprites/arena/fx_bodenstaub.png",
@@ -55689,7 +55689,7 @@
   const tiH=(u,k)=>kuerHash(u.id,k*13+5);
   const tiSeite=(s)=>s===0?-1:1;
   const tiK=(v,a,b)=>v<a?a:v>b?b:v;
-  const tiPlaene=new WeakMap();
+  let tiPlaene=new WeakMap();
   function tiPlan(pa){
     let pl=tiPlaene.get(pa); if(pl)return pl;
     const {a,b,ra,rb,ri,p}=pa, u=[a,b];
@@ -55698,8 +55698,15 @@
     const eigen=r[W].punkte+(S===W?TENNIS_AUFSCHLAG_H:0), gegner=r[L].punkte+(S===L?TENNIS_AUFSCHLAG_H:0), vorsprung=Math.abs(eigen-gegner);
     const art=(S===W&&vorsprung>=TENNIS_AUFSCHLAG_H+6)?"ass":vorsprung>=12?"winner":(r[L].knapp?"netz":"aus");
     const fehler=art==="netz"||art==="aus", letzter=fehler?L:W;
-    const n=art==="ass"?1:(letzter===S?3:2);
-    const lead=pa.neuDuell?TI.LEAD_DUELL:TI.LEAD, ts=lead+TI.AUFSCHLAG, D=ts+(n-1)*TI.SCHLAG+TI.ENDE;
+    // REGIE (29.12.): laengere, gut sichtbare Ballwechsel in echtem Tempo (keine Zeitlupe: ein Ball braucht 0,6 s ueber den Platz); die Schlagzahl bleibt passend zum Ausgang.
+    const rg=tiRgInfo(pa);
+    const lang=rg?tiH(u[0],p*3+1)<0.6:false;
+    const n=art==="ass"?1:(letzter===S?3:2)+(rg&&lang?2:0);
+    const zd=zeitFaktor()||1;
+    const SL=rg?TI_RG.schlag/zd:TI.SCHLAG, K=SL/TI.SCHLAG, AUF=rg?TI_RG.aufschlag/zd:TI.AUFSCHLAG;
+    const lead=rg?rg.lead:(pa.neuDuell?TI.LEAD_DUELL:TI.LEAD), ts=lead+AUF;
+    const tEnt=ts+(n-1)*SL+(art==="netz"?0.13:art==="aus"?0.17:0.16)*K;      // hier ist der Ballwechsel entschieden
+    const D=rg?tEnt+rg.halt:ts+(n-1)*SL+TI.ENDE;
     const h=(k)=>tiH(u[k%2],p*7+k);
     const einstand=(pa.vorher[0]+pa.vorher[1])%2===0?1:-1;      // Einstand- oder Vorteilseite wechselt je Punkt
     // Stellungen beim Aufschlag
@@ -55711,43 +55718,43 @@
     const schlaege=[];
     let wer=S, von={x:pos[S].x,y:pos[S].y};
     for(let i=0;i<n;i++){
-      const t0=ts+i*TI.SCHLAG, gg=1-wer, letzte=i===n-1;
+      const t0=ts+i*SL, gg=1-wer, letzte=i===n-1;
       const s={i,wer,t0,von:{...von},aufschlag:i===0,letzte};
       let ly, lx;
       if(letzte&&art==="netz"){
         ly=tiK(von.y*0.4+(h(i)-0.5)*3,-3.6,3.6);
         s.netz={y:ly}; s.ziel={x:tiSeite(wer)*0.45,y:ly};
-        s.t1=t0+0.13; s.t2=t0+0.2;
+        s.t1=t0+0.13*K; s.t2=t0+0.2*K;
       } else if(letzte&&art==="aus"){
         // knapp hinter der Linie oder neben dem Feld
         if(h(i+1)<0.55){ lx=tiSeite(gg)*(TI.X+0.35+h(i+2)*1.0); ly=(h(i)-0.5)*5; }
         else { lx=tiSeite(gg)*(4+h(i+2)*6); ly=(h(i)<0.5?-1:1)*(TI.EY+0.3+h(i+2)*0.7); }
-        s.ziel={x:lx,y:ly}; s.t1=t0+0.17; s.t2=t0+0.2;
+        s.ziel={x:lx,y:ly}; s.t1=t0+0.17*K; s.t2=t0+0.2*K;
       } else if(letzte){
         // Ass oder Winner: nah an die Linie, in die Ecke, die der Gegner nicht deckt
         const ecke=pos[gg].y>0?-1:1;
         if(s.aufschlag){ lx=tiSeite(gg)*(TI.SL-0.35); ly=ecke*(tiSeite(S)*einstand*ecke>0?3.7:0.35); }
         else { lx=tiSeite(gg)*(TI.X-0.5-h(i+1)*2.4); ly=ecke*(TI.EY-0.25); }
-        s.ziel={x:lx,y:ly}; s.t1=t0+0.16; s.t2=t0+0.2;
+        s.ziel={x:lx,y:ly}; s.t1=t0+0.16*K; s.t2=t0+0.2*K;
         // der Gegner laeuft hin und kommt nicht mehr ran
         const k=pos[gg], dx=lx+tiSeite(gg)*1.2-k.x, dy=ly-k.y, weit=Math.hypot(dx,dy), greift=Math.max(0,Math.min(weit-1.8,art==="ass"?0.9:2.6));
         const ende={x:k.x+dx/Math.max(0.01,weit)*greift,y:k.y+dy/Math.max(0.01,weit)*greift};
-        tracks[gg].push([t0+0.03,k.x,k.y],[t0+TI.ENDE,ende.x,ende.y]); pos[gg]=ende;
+        tracks[gg].push([t0+0.03,k.x,k.y],[t0+TI.ENDE*K,ende.x,ende.y]); pos[gg]=ende;
       } else {
         // Ball kommt zurueck: Aufschlag ins diagonale Feld, sonst tief ins Feld des Gegners, hoechstens 3,4 m Laufweg
         if(s.aufschlag){ lx=tiSeite(gg)*(3.6+h(i)*2.3); ly=tiSeite(S)*einstand*(0.8+h(i+1)*2.6); }
         else { lx=tiSeite(gg)*(6.2+h(i)*3.6); ly=tiK(pos[gg].y+(h(i+1)-0.5)*6.4,-TI.EY+0.3,TI.EY-0.3); }
-        s.ziel={x:lx,y:ly}; s.t1=t0+TI.SCHLAG*0.6; s.t2=t0+TI.SCHLAG;
+        s.ziel={x:lx,y:ly}; s.t1=t0+SL*0.6; s.t2=t0+SL;
         const nach={x:tiSeite(gg)*tiK(Math.abs(lx)+2.4,7.4,TI.X+0.5),y:tiK(ly+(ly-von.y)*0.14,-TI.Y,TI.Y)};
         tracks[gg].push([t0+0.02,pos[gg].x,pos[gg].y],[s.t2,nach.x,nach.y]); pos[gg]=nach;
       }
       // der Schlagende laeuft nach dem Schlag Richtung Mitte zurueck
       const k=pos[wer];
-      if(!letzte){ tracks[wer].push([t0+0.06,k.x,k.y],[t0+TI.SCHLAG,k.x,k.y*0.45]); pos[wer]={x:k.x,y:k.y*0.45}; }
+      if(!letzte){ tracks[wer].push([t0+0.06,k.x,k.y],[t0+SL,k.x,k.y*0.45]); pos[wer]={x:k.x,y:k.y*0.45}; }
       schlaege.push(s);
       wer=gg; von={x:pos[wer].x,y:pos[wer].y};
     }
-    pl={S,W,L,art,n,lead,ts,D,schlaege,tracks,start,ende:[{...pos[0]},{...pos[1]}],ecke:Math.round(h(3)*9)};
+    pl={S,W,L,art,n,lead,ts,D,tEnt,K,wurf:rg?TI_RG.wurf/zd:0.11,schlaege,tracks,start,ende:[{...pos[0]},{...pos[1]}],ecke:Math.round(h(3)*9)};
     tiPlaene.set(pa,pl);
     return pl;
   }
@@ -55765,7 +55772,7 @@
   }
 
   // ---------------- Takt ----------------
-  function tiDauer(p){ const L=tiListe(); if(!L||!L.paare[p])return TI.SCHLUSS; return tiPlan(L.paare[p]).D; }
+  function tiDauer(p){ const L=tiListe(); if(!L||!L.paare[p])return TI.SCHLUSS; const rg=tiRgInfo(L.paare[p]); return rg&&!rg.zeigen?TI.EINTAKT:tiPlan(L.paare[p]).D; }
   // Nach jeder Enthuellung: Gast direkt hinter dem Heim-Eintrag, davor die Zeit fuer den naechsten Ballwechsel.
   function tennisIsoTakt(){
     if(buehneZeiger%2===1)return TI.EINTAKT;
@@ -55776,19 +55783,199 @@
   // Vor dem ersten Ballwechsel und nach jeder Blockpause die Uhr stellen, sonst waere der Punkt schon enthuellt, bevor der Ball fliegt.
   function tennisIsoScharf(){
     if(!tennisIsoAktiv())return;
-    if(buehneZeiger===0&&tiSt.scharf!==buehneQueue){ tiSt.scharf=buehneQueue; tiSt.pausenZ=-1; buehneAkt=Math.max(buehneAkt,tiDauer(0)); }
+    if(buehneZeiger===0&&tiSt.scharf!==buehneQueue){ tiSt.scharf=buehneQueue; tiSt.pausenZ=-1; tiRgStarten(); buehneAkt=Math.max(buehneAkt,tiDauer(0)); }
     if(buehneZeiger%2===0&&buehneZeiger<buehneQueue.length&&buehneBlockPauseGedient===buehneZeiger&&tiSt.pausenZ!==buehneZeiger){
       tiSt.pausenZ=buehneZeiger; buehneAkt=Math.max(0,buehneBlockPauseBis-buehneT)+tiDauer(buehneZeiger/2);
     }
   }
+  // ---------------- REGIE (29.12., Chris: Tennis soll man verstehen) ----------------
+  // REINE ANZEIGE: die Punkte stehen in bauBuehne() fest, hier wird nur gewaehlt, welche Ballwechsel ganz gezeigt werden (Auswahl wie im Football-Zusammenschnitt,
+  // regieWaehle in 33-05) und wie lange. Nur im Anzeige-Takt der Schleife (viSchnappAn); Quick-Sim und Sonden laufen mit dem alten Takt.
+  // Alle Zeiten in TI_RG sind ZUSCHAUER-Sekunden; die Engine rechnet Tennis mit ZEIT_DEHNUNG 3 (70-01), darum beim Gebrauch durch zeitFaktor() teilen.
+  // Rueckweg: ?tennisregie=0 oder localStorage olyTennisRegie="0"; Knopf "Ganzes Spiel" zeigt jeden Ballwechsel (olyTennisGanz="1").
+  const TI_RG=Object.freeze({schlag:0.62,aufschlag:0.4,wurf:0.3,fig:1.5,zielS:165,luftS:14,
+    lead:1.7,leadNeu:2.8,halt:1.9,haltGross:2.8,ganzLead:0.8,ganzLeadNeu:1.6,ganzHalt:1.0,ganzHaltGross:2.0});
+  const tiRgSpeicher=(k,std)=>{ try{ const v=typeof localStorage!=="undefined"?localStorage.getItem(k):null; return v==null?std:v==="1"; }catch(e){ return std; } };
+  function tiRgAn(){
+    try{ const q=typeof location!=="undefined"&&/[?&]tennisregie=([01])\b/.exec(location.search||""); if(q)return q[1]==="1"; }catch(e){}
+    return tiRgSpeicher("olyTennisRegie",true);
+  }
+  let tiRgGanzWunsch=null;
+  const tiRgGanz=()=>{ if(tiRgGanzWunsch==null)tiRgGanzWunsch=tiRgSpeicher("olyTennisGanz",false); return tiRgGanzWunsch; };
+  function tiRgStarten(){ tiSt.rgLauf=viSchnappAn&&tiRgAn(); tiSt.rg=null; tiSt.pn=-1; tiSt.z=null; tiSt.zLetzt=null; tiPlaene=new WeakMap(); if(tiSt.rgLauf)tiRgPlanen(); }
+  // Auswahl und Takt je Ballwechsel, einmal je Spiel im Voraus (die Warteschlange steht fest).
+  function tiRgPlanen(){
+    const L=tiListe(); if(!L)return;
+    const ganz=tiRgGanz(), P=L.paare.length, info=[], merk={gezeigtS:0};
+    const vz=(st)=>Math.sign(st[0]-st[1]);
+    // entscheidender Ballwechsel je Duell: der letzte, mit dem der spaetere Sieger die Fuehrung geholt hat
+    const entsch=new Set(), gesamt=new Map(), entschNr=new Map();
+    for(const pa of L.paare)gesamt.set(pa.d,(gesamt.get(pa.d)||0)+1);
+    for(const d of L.duelle){
+      const g=Math.sign(d.stand[0]-d.stand[1]); if(!g)continue;
+      const w=g>0?0:1; let letzter=null;
+      for(const pa of L.paare)if(pa.d===d&&vz(pa.nachher)===g&&vz(pa.vorher)!==g&&pa.ra.punktGewinner===w)letzter=pa;
+      if(letzter){ entsch.add(letzter); entschNr.set(d,L.paare.filter(q=>q.d===d&&q.p<=letzter.p).length); }
+    }
+    const nr=new Map();
+    let vorGezeigt=null, luecke=[];
+    for(const pa of L.paare){
+      const d=pa.d, n=gesamt.get(d), i=nr.get(d)||0; nr.set(d,i+1);
+      const rest=n-i-1, W1=pa.ra.punktGewinner;
+      const fuehr=vz(pa.vorher)>0?0:vz(pa.vorher)<0?1:-1;
+      const abstand=Math.abs(pa.vorher[0]-pa.vorher[1]);
+      const duellball=fuehr>=0&&abstand+1>rest&&abstand<=rest+1;   // schon vorher entschieden: kein Duellball mehr   // holt der Fuehrende den Punkt, ist das Duell entschieden
+      const letzte=pa.p===d.letztes, erste=i===0, entscheidend=entsch.has(pa);
+      let stufe=2;
+      if(letzte||erste||entscheidend)stufe=0;
+      else if(duellball&&W1!==fuehr||vz(pa.nachher)!==vz(pa.vorher))stufe=1;
+      const gross=letzte||entscheidend;
+      const neu=!vorGezeigt||vorGezeigt.d!==d;
+      const lead=ganz?(neu?TI_RG.ganzLeadNeu:TI_RG.ganzLead):(neu?TI_RG.leadNeu:TI_RG.lead);
+      const halt=ganz?(gross?TI_RG.ganzHaltGross:TI_RG.ganzHalt):(gross?TI_RG.haltGross:TI_RG.halt);
+      const dauer=lead+halt+2.0;
+      const zeigen=ganz||(stufe!==2||pa.ra.aufschlag!==W1)&&regieWaehle(merk,{stufe,anteil:(pa.p+1)/P,zielS:TI_RG.zielS,luftS:TI_RG.luftS,dauer});
+      const zd=zeitFaktor()||1;
+      const x={zeigen,stufe,entschNr:entschNr.get(d)||0,fuehrer:duellball?fuehr:-1,lead:lead/zd,halt:halt/zd,neu,duellball,entscheidend,erste,letzte,nr:i+1,von:n,luecke:null};
+      info[pa.p]=x;
+      if(zeigen){
+        merk.gezeigtS+=dauer;
+        if(luecke.length){
+          const hier=luecke.filter(q=>q.d===d), punkte=[0,0]; for(const q of hier)punkte[q.ra.punktGewinner]++;
+          x.luecke={n:luecke.length,andere:luecke.length-hier.length,hier:hier.length,punkte};
+        }
+        luecke=[]; vorGezeigt=pa;
+      } else luecke.push(pa);
+    }
+    tiSt.rg={info,ganz};
+  }
+  function tiRgInfo(pa){ return tiSt.rgLauf&&tiSt.rg?tiSt.rg.info[pa.p]||null:null; }
+  // Ton nur fuer gezeigte Ballwechsel (stepTennis in 44-07).
+  function tiRgStumm(u){
+    if(!tiSt.rgLauf||!tiSt.rg||!tiSt.liste)return false;
+    const pa=tiSt.liste.paare.find(q=>(q.a===u||q.b===u)&&q.ri===u.aktuell);
+    return !!pa&&!tiSt.rg.info[pa.p].zeigen;
+  }
+  // Ein gezeigter Ballwechsel beginnt: Banner aus uebersprungenen Ballwechseln raeumen.
+  function tiRgRuhe(){ calloutAus(); const h=typeof document!=="undefined"&&document.getElementById("hudEinblender"); if(h)h.hidden=true; }
+  let tiRgKnopf=null;
+  function tiRgKnopfPflegen(){
+    if(typeof document==="undefined")return;
+    const sichtbar=disc==="tennis"&&tiGewaehlt()&&tiRgAn();
+    if(!tiRgKnopf){
+      const vor=document.getElementById("spd"); if(!sichtbar||!vor||!vor.parentNode)return;
+      tiRgKnopf=document.createElement("button"); tiRgKnopf.type="button"; tiRgKnopf.className="btn g"; tiRgKnopf.id="tnregie";
+      tiRgKnopf.title="Zusammenschnitt (die wichtigen Ballwechsel) oder jeder Ballwechsel";
+      tiRgKnopf.onclick=()=>{
+        tiRgGanzWunsch=!tiRgGanz(); try{ localStorage.setItem("olyTennisGanz",tiRgGanzWunsch?"1":"0"); }catch(e){}
+        if(tiSt.rgLauf){ tiPlaene=new WeakMap(); tiRgPlanen(); }
+        tiRgKnopfPflegen();
+      };
+      vor.parentNode.insertBefore(tiRgKnopf,vor.nextSibling);
+    }
+    const text=tiRgGanz()?"Ganzes Spiel":"Zusammenschnitt";
+    if(tiRgKnopf.textContent!==text)tiRgKnopf.textContent=text;
+    tiRgKnopf.hidden=!sichtbar;
+  }
+
+  // ---- Tafel unten in der Mitte: Ansage, laufender Stand, Ergebnis mit Grund ----
+  const tiVor=(u)=>String(u&&u.n||"?").split(" & ")[0];
+  const tiDuellKurz=(pa,s)=>pa.d.seiten[s].map(u=>tiName(u,26)).join(" und ");
+  // Wer gerade wie viele Duelle vorn liegt (nur bereits gespielte Punkte bis einschliesslich `bis`).
+  function tiRgDuelle(L,bis){
+    const st=new Map(); for(const q of L.paare){ if(q.p>bis)break; const a=st.get(q.d)||[0,0]; a[q.ra.punktGewinner]++; st.set(q.d,a); }
+    const g=[0,0]; let gleich=0; for(const a of st.values()){ if(a[0]>a[1])g[0]++; else if(a[1]>a[0])g[1]++; else gleich++; }
+    return {g,gleich};
+  }
+  // Der Grund nur aus dem, was in den Vergleich des Punkts eingeht: Ballwechsel-Wert beider Seiten, Aufschlag-Zuschlag, knapper Fehler (tennisPunkteVergleichen, 40-14).
+  function tiRgGrund(pa,pl){
+    const r=[pa.ra,pa.rb], u=[pa.a,pa.b], W1=pl.W, L1=pl.L;
+    const pw=r[W1].punkte, pl1=r[L1].punkte, win=tiVor(u[W1]), los=tiVor(u[L1]);
+    if(pw<=pl1&&pl.S===W1)return los+" spielte sogar besser ("+pl1+" gegen "+pw+"), aber der Vorteil beim Aufschlag entscheidet.";
+    const wort=pw-pl1>=30?"klar stärker":pw-pl1>=12?"stärker":"hauchdünn vorn";
+    const satz=win+" war in diesem Ballwechsel "+wort+" ("+pw+" gegen "+pl1+")";
+    return pl.S!==W1?satz+", obwohl "+los+" aufschlug.":satz+".";
+  }
+  function tiRgKopfText(pl,pa){
+    const win=tiVor(pl.W===0?pa.a:pa.b), los=tiVor(pl.L===0?pa.a:pa.b);
+    if([pa.ra,pa.rb][pl.W].punkte<=[pa.ra,pa.rb][pl.L].punkte&&pl.S===pl.W)return "Punkt für "+win+" dank Aufschlag";
+    return pl.art==="ass"?"Ass von "+win+"!":pl.art==="winner"?"Unerreichbar: Punkt für "+win+"!":pl.art==="netz"?los+" schlägt ins Netz":los+" schlägt ins Aus";
+  }
+  function tiRgFolge(pa,x){
+    const a=pa.vorher, b=pa.nachher, W1=pa.ra.punktGewinner, v=Math.sign(a[0]-a[1]), n=Math.sign(b[0]-b[1]);
+    const wer=tiDuellKurz(pa,W1), mz=pa.d.seiten[W1].length>1;
+    if(x.letzte)return n===0?"Das Duell endet unentschieden.":tiDuellKurz(pa,n>0?0:1)+(mz?" gewinnen das Duell":" gewinnt das Duell")
+      +(x.entschNr&&x.entschNr<x.nr?" (in Führung seit Punkt "+x.entschNr+").":".");
+    if(x.duellball&&W1===x.fuehrer)return wer+(mz?" haben":" hat")+" das Duell damit sicher.";
+    if(n===0)return "Ausgleich.";
+    if(v!==n)return wer+(mz?" gehen":" geht")+" in Führung.";
+    if(v===(W1===0?1:-1))return wer+(mz?" bauen":" baut")+" die Führung aus.";
+    return wer+(mz?" verkürzen.":" verkürzt.");
+  }
+  const tiRgOben=()=>Math.max(76,(typeof hudMitteUnten==="function"?hudMitteUnten():0)+6);
+  function tiRgKarte(kopf,mitte,unten,farbe,oben){
+    ctx.save(); ctx.textBaseline="middle"; ctx.textAlign="center";
+    ctx.font="800 22px 'RaniraSeason',Georgia,serif"; let w=ctx.measureText(kopf).width;
+    ctx.font="700 16px 'Barlow Condensed',sans-serif"; w=Math.max(w,ctx.measureText(mitte).width,ctx.measureText(unten).width,420);
+    w=Math.min(W-20,w+36);
+    // oben unter der Spielstand-Kapsel: unten liegt die Bedienleiste ueber der Leinwand
+    const h=76, x=W/2-w/2, y=tiRgOben();
+    if(oben){ ctx.font="700 15px 'Barlow Condensed',sans-serif"; const ow=ctx.measureText(oben).width+28; ctx.fillStyle="rgba(30,38,56,.94)"; ctx.fillRect(W/2-ow/2,y+h+4,ow,24); ctx.fillStyle="#dfe6f5"; ctx.fillText(oben,W/2,y+h+16); }
+    ctx.fillStyle="rgba(8,11,17,.9)"; ctx.fillRect(x,y,w,h); ctx.fillStyle=farbe; ctx.fillRect(x,y,w,3);
+    ctx.font="800 22px 'RaniraSeason',Georgia,serif"; ctx.fillStyle=farbe; ctx.fillText(kopf,W/2,y+20,w-16);
+    ctx.fillStyle="#f4f1e8"; ctx.font="700 16px 'Barlow Condensed',sans-serif"; ctx.fillText(mitte,W/2,y+45,w-16);
+    ctx.fillStyle="#b9c2d4"; ctx.fillText(unten,W/2,y+64,w-16);
+    ctx.restore();
+  }
+  function tiRgLaeuft(){ return !!(tiSt.rgLauf&&tiSt.rg&&tennisIsoAktiv()); }
+  // Zwischen zwei Durchgaengen (statt der Zwischenstand-Karte der Buehne, die unten unter der Bedienleiste laege).
+  function tiRgPause(liste,pa){
+    const dl=tiRgDuelle(liste,buehneZeiger/2-1), k=(VEREIN[0]&&VEREIN[0].kurz)||"Heim", g=(VEREIN[1]&&VEREIN[1].kurz)||"Gast";
+    const fertig=bnBlockVon(BB(),pa.ri);
+    tiRgKarte("Durchgang "+fertig+" von "+bnBloecke(BB())+" ist vorbei",
+      "Duelle gerade: "+k+" liegt in "+dl.g[0]+" vorn, "+g+" in "+dl.g[1]+(dl.gleich?", "+dl.gleich+" steht gleich":""),
+      "Jedes Duell geht jetzt weiter.","#ffd23a");
+  }
+  function tiRgTafeln(liste,pa,pl,t,entschieden,farben){
+    const x=tiRgInfo(pa); if(!x)return;
+    const u=[pa.a,pa.b], stand=entschieden?pa.nachher:pa.vorher;
+    const punkte=tiVor(pa.d.seiten[0][0])+" "+stand[0]+" : "+stand[1]+" "+tiVor(pa.d.seiten[1][0]);
+    const runden=bnBloecke(BB());
+    const kopf="Duell "+pa.d.nr+" von "+liste.duelle.length+(pa.d.seiten[0].length>1?" (Doppel)":"")+(runden>1?" · Durchgang "+(bnBlockVon(BB(),pa.ri)+1)+" von "+runden:"");
+    if(cv.dataset)cv.dataset.duellTafel="1";
+    if(entschieden){
+      const s=pl.W;
+      tiRgKarte(tiRgKopfText(pl,pa),tiRgGrund(pa,pl),tiRgFolge(pa,x)+"  Stand: "+punkte+".",farben[s]);
+      return;
+    }
+    if(t<pl.ts){
+      const dl=tiRgDuelle(liste,pa.p-1), k=(VEREIN[0]&&VEREIN[0].kurz)||"Heim", g=(VEREIN[1]&&VEREIN[1].kurz)||"Gast";
+      const lu=x.luecke;
+      const lueckeText=lu?(lu.hier?"Inzwischen "+(lu.hier===1?"1 Punkt":lu.hier+" Punkte")+" in diesem Duell: "+tiVor(pa.d.seiten[0][0])+" "+lu.punkte[0]+", "+tiVor(pa.d.seiten[1][0])+" "+lu.punkte[1]+(lu.andere?" · "+lu.andere+" in anderen Duellen":""):"Inzwischen "+lu.andere+" Ballwechsel in anderen Duellen"):"";
+      const ball=x.duellball?"Duellball für "+tiVor(u[x.fuehrer])+"! ":x.letzte?"Letzter Punkt dieses Duells! ":x.erste?"Neues Duell, wer mehr von "+x.von+" Punkten holt, gewinnt. ":"";
+      tiRgKarte(kopf+" · Punkt "+x.nr+" von "+x.von,
+        ball+tiName(u[pl.S],26)+" schlägt auf gegen "+tiName(u[1-pl.S],26),
+        "Stand in Punkten: "+punkte+"   ·   Duelle gerade: "+k+" "+dl.g[0]+", "+g+" "+dl.g[1]+(dl.gleich?", gleich "+dl.gleich:""),x.duellball||x.letzte?"#ffd23a":farben[pl.S],lueckeText);
+      return;
+    }
+    // waehrend des Ballwechsels: nur eine schmale Zeile, der Platz bleibt frei
+    ctx.save(); ctx.font="800 18px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    const z=punkte+"   ·   Aufschlag "+tiVor(u[pl.S]), w=ctx.measureText(z).width+30;
+    ctx.fillStyle="rgba(8,11,17,.86)"; const y=tiRgOben(); ctx.fillRect(W/2-w/2,y,w,28); ctx.fillStyle="#f4f1e8"; ctx.fillText(z,W/2,y+14); ctx.restore();
+  }
+
   // Was gerade zu sehen ist: Paar, Plan, Zeit im Ballwechsel.
   function tiLage(){
     const L=tiListe(); if(!L)return null;
     const P=L.paare.length, q=buehneZeiger;
     if(q>=2*P){ const pa=L.paare[P-1], pl=tiPlan(pa); return {L,p:P-1,pa,pl,t:pl.D,vor:null,schluss:true}; }
-    const p=Math.floor(q/2), pa=L.paare[p], pl=tiPlan(pa);
-    const t=q===0&&tiSt.scharf!==buehneQueue?0:q%2===1?pl.D:tiK(pl.D-Math.max(0,buehneAkt),0,pl.D);
-    return {L,p,pa,pl,t,vor:p>0?L.paare[p-1]:null,schluss:false};
+    const p=Math.floor(q/2);
+    // Regie: uebersprungene Ballwechsel zeigen nichts Eigenes; das Bild steht schon am naechsten gezeigten Ballwechsel (dessen Anfang).
+    let pz=p; while(pz<P-1&&tiRgInfo(L.paare[pz])&&!tiRgInfo(L.paare[pz]).zeigen)pz++;
+    const pa=L.paare[pz], pl=tiPlan(pa);
+    const t=pz!==p?0:q===0&&tiSt.scharf!==buehneQueue?0:q%2===1?pl.D:tiK(pl.D-Math.max(0,buehneAkt),0,pl.D);
+    let vi=pz-1; while(vi>0&&tiRgInfo(L.paare[vi])&&!tiRgInfo(L.paare[vi]).zeigen)vi--;
+    return {L,p:pz,pa,pl,t,vor:vi>=0?L.paare[vi]:null,schluss:false};
   }
 
   // ---------------- Projektion, gebackener Platz ----------------
@@ -55796,7 +55983,7 @@
   function tiKr(){
     const a=tiKern(), c=tiSt.kam||{x:0,y:0}, T=TI.T;
     const ex=W/2+TI.OX-T*(a.a*c.x+a.c*c.y), ey=H*0.50-T*(a.b*c.x+a.d*c.y);     // OX: die Gastbank steht weiter draussen als die Heimbank, darum das Bild etwas nach links
-    return {ans:a,T,ex,ey,mx:1,my:1,m:[T*a.a,T*a.b,T*a.c,T*a.d,ex,ey],koerperHoch:19,fig:TI.FIG,mass:T*0.021};
+    return {ans:a,T,ex,ey,mx:1,my:1,m:[T*a.a,T*a.b,T*a.c,T*a.d,ex,ey],koerperHoch:19,fig:tiSt.rgLauf?TI_RG.fig:TI.FIG,mass:T*0.021};
   }
   const tiP=(kr,x,y,z)=>[kr.ex+kr.T*(kr.ans.a*x+kr.ans.c*y), kr.ey+kr.T*(kr.ans.b*x+kr.ans.d*y)-(z||0)*kr.T*0.8];
   function tiPoly(g,pts,fill,stroke,lw){
@@ -55992,7 +56179,7 @@
     const s0=S[0];
     if(t<s0.t0){        // Ballwurf vor dem Aufschlag
       const treff=tiTreffPunkt(kr,u[s0.wer],s0.von,-tiSeite(s0.wer),true), boden=tiP(kr,s0.von.x-tiSeite(s0.wer)*0.35,s0.von.y,0);
-      const k=tiK((t-(s0.t0-0.11))/0.11,0,1);
+      const k=tiK((t-(s0.t0-pl.wurf))/pl.wurf,0,1);
       return {p:[treff[0],treff[1]+(1-k)*14-Math.sin(k*Math.PI)*16],schatten:boden};
     }
     let s=null; for(const x of S)if(t>=x.t0)s=x;
@@ -56015,7 +56202,7 @@
     }
     // Ausgang: der Ball springt weiter und bleibt liegen
     const fx=s.ziel.x+(s.ziel.x-s.von.x)*0.22, fy=s.ziel.y+(s.ziel.y-s.von.y)*0.22, weg=tiP(kr,tiK(fx,-15.5,15.5),tiK(fy,-7.8,7.8),0);
-    const k=tiK((t-s.t1)/0.16,0,1);
+    const k=tiK((t-s.t1)/(0.16*pl.K),0,1);
     return {p:bogen(ziel,weg,22,k),schatten:lerp(ziel,weg,k)};
   }
   function tiBallMalen(b){
@@ -56070,15 +56257,15 @@
   }
   function tiAusgangWort(pl){ return pl.art==="ass"?"ASS!":pl.art==="winner"?"WINNER!":pl.art==="netz"?"NETZ!":"AUS!"; }
   // Entscheidung am Aufprall: Wort, Marke und wer den Punkt bekommt.
-  function tiAusgang(kr,pa,pl,alpha,farben){
-    const s=pl.schlaege[pl.schlaege.length-1], q=tiP(kr,s.ziel.x,s.ziel.y,0), W1=pl.W;
+  function tiAusgang(kr,pa,pl,alpha,farben,sicht){
+    const s=pl.schlaege[pl.schlaege.length-1], q0=tiP(kr,s.ziel.x,s.ziel.y,0), q=sicht?sicht(q0):q0, W1=pl.W;
     const farbe=pl.art==="aus"?"#ff6a5e":pl.art==="netz"?"#dfe4ee":pl.art==="ass"?"#ffd23a":"#7fe0a0";
     ctx.save(); ctx.globalAlpha=alpha;
     ctx.strokeStyle=farbe; ctx.lineWidth=2.6; ctx.beginPath(); ctx.ellipse(q[0],q[1],13,6,0,0,6.2832); ctx.stroke();
     ctx.fillStyle=farbe; ctx.beginPath(); ctx.ellipse(q[0],q[1],4,2,0,0,6.2832); ctx.fill();
     const yy=tiK(q[1]-50,60,H-40), xx=tiK(q[0],120,W-190);   // hoch genug, dass der Ball darunter sichtbar bleibt
     tiText(tiAusgangWort(pl),xx,yy,farbe,30,"center","'RaniraSeason',Georgia,serif");
-    tiText("Punkt "+tiName(W1===0?pa.a:pa.b,18),xx,yy+24,farben[W1],18);
+    if(!tiRgInfo(pa))tiText("Punkt "+tiName(W1===0?pa.a:pa.b,18),xx,yy+24,farben[W1],18);
     ctx.restore();
   }
   // Kleine Ansage unten links neben der Stand-Tafel: dort liegt weder der Platz (vordere Ecke unten mittig) noch eine Bank.
@@ -56098,7 +56285,7 @@
 
   // ---------------- Das Bild ----------------
   function tennisIsoZeichnen(){
-    tiBilderStart();
+    tiBilderStart(); tiRgKnopfPflegen();
     const L=tiLage(); if(!L)return;
     const {pa,pl,p}=L, liste=L.L, d=pa.d;
     const farben=[css("--home"),css("--away")];
@@ -56106,7 +56293,7 @@
     const inPause=!L.schluss&&buehneT<buehneBlockPauseBis;
     const t=inPause?0:L.t;
     const vor=L.vor, vorPl=vor?tiPlan(vor):null, inLead=!L.schluss&&t<pl.lead;
-    const entschieden=L.schluss||(t>=pl.D-0.001&&!inLead)||buehneZeiger%2===1;
+    const entschieden=L.schluss||(!inLead&&t>=(tiRgInfo(pa)?pl.tEnt:pl.D-0.001))||(buehneZeiger%2===1&&p===Math.floor(buehneZeiger/2));
     // Kamera: sanft ein Stueck zum Geschehen
     let bm=null;
     { const s=pl.schlaege; let x=0,y=0;
@@ -56114,9 +56301,27 @@
       if(akt){ x=(akt.von.x+akt.ziel.x)*0.5*0.22; y=(akt.von.y+akt.ziel.y)*0.5*0.15; }
       const dt=tiSt.letzteT==null?1:buehneT-tiSt.letzteT, a=!running||dt<0||dt>1?1:1-Math.exp(-3*dt);
       const c=tiSt.kam||{x:0,y:0}; tiSt.kam={x:c.x+(x-c.x)*a,y:c.y+(y-c.y)*a}; tiSt.letzteT=buehneT; }
-    const kr=tiKr();
+    const kr=tiKr(), rg=tiRgInfo(pa);
     ctx.save(); ctx.imageSmoothingEnabled=false;
     ctx.fillStyle="#10151d"; ctx.fillRect(0,0,W,H);
+    const tEnt=rg?pl.tEnt:pl.D;
+    // Nahkamera (Regie): waehrend des Ballwechsels nah an die beiden Schlagenden und das Ziel, beim Ansagen weit.
+    let zz=1, zf=[W/2,H/2];
+    if(rg&&!L.schluss&&!inPause&&t>=pl.lead){
+      const pts=[], fertig=t>=pl.tEnt+0.3/zeitFaktor(), letzter=pl.schlaege[pl.schlaege.length-1];
+      for(const s of fertig?[pl.L]:[0,1]){ const o=tiSpur(pl.tracks[s],t); pts.push(tiP(kr,o.x,o.y,0),tiP(kr,o.x,o.y,2.6)); }
+      for(const sl of fertig?[letzter]:pl.schlaege)if(t>=sl.t0-0.05&&sl.ziel)pts.push(tiP(kr,sl.ziel.x,sl.ziel.y,0));
+      const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
+      zz=tiK(Math.min(W*(fertig?0.6:0.82)/Math.max(1,Math.max(...xs)-Math.min(...xs)),H*(fertig?0.5:0.66)/Math.max(1,Math.max(...ys)-Math.min(...ys))),1,1.65);
+      // oben liegt die Tafel: das Geschehen etwas tiefer ins Bild ruecken
+      zf=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2-H*0.08];
+    }
+    { const dt=tiSt.zLetzt==null?1:buehneT-tiSt.zLetzt, a=!running||dt<0||dt>1||tiSt.pn!==p?1:1-Math.exp(-12*dt);
+      const c=tiSt.z||{z:1,x:W/2,y:H/2}; const n={z:c.z+(zz-c.z)*a,x:c.x+(zf[0]-c.x)*a,y:c.y+(zf[1]-c.y)*a}; tiSt.z=n; tiSt.zLetzt=buehneT; }
+    if(tiSt.pn!==p){ tiSt.pn=p; if(rg&&rg.zeigen)tiRgRuhe(); }
+    const Z=tiSt.z, zx=tiK(Z.x,W/(2*Z.z),W-W/(2*Z.z)), zy=tiK(Z.y,H/(2*Z.z),H-H/(2*Z.z));
+    const sicht=(q)=>[W/2+(q[0]-zx)*Z.z, H/2+(q[1]-zy)*Z.z];
+    ctx.save(); ctx.translate(W/2,H/2); ctx.scale(Z.z,Z.z); ctx.translate(-zx,-zy);
     const boden=tiBacken(farben,kurz), basis=[W/2,H*0.50];
     ctx.drawImage(boden,Math.round(kr.ex-TI_RAND.x-basis[0]),Math.round(kr.ey-TI_RAND.y-basis[1]));
 
@@ -56163,7 +56368,7 @@
     // Tiefensortierung: Stuhl und alles hinter dem Netz, Netz, davor
     const tiefe=(x,y)=>x+y;
     const hinten=szene.filter(o=>o.x<0), vorn=szene.filter(o=>o.x>=0);
-    const ball=inPause||(pa.neuDuell&&inLead&&t>0.15)?null:(inLead&&t<pl.lead*0.55?(vorPl?tiBallOrt(kr,vorPl,vor,vorPl.D+t):null):tiBallOrt(kr,pl,pa,t));
+    const ball=inPause||(rg?t<pl.ts-pl.wurf:pa.neuDuell&&inLead&&t>0.15)?null:(inLead&&t<pl.lead*0.55?(vorPl?tiBallOrt(kr,vorPl,vor,vorPl.D+t):null):tiBallOrt(kr,pl,pa,t));
     // kurze Flugspur: dieselbe Bahn ein paar Augenblicke frueher
     if(ball&&!inLead&&!entschieden){
       ball.spur=[];
@@ -56191,31 +56396,35 @@
       for(const s of pl.schlaege)if(!s.netz)tiStaub(kr,s.ziel.x,s.ziel.y,t-s.t1,s.letzte);
     }
     // Namensschilder und Ergebnis-Zettel unter den Fuessen, ohne sich zu verdecken
+    ctx.restore();   // Ende Nahkamera: Schilder und Tafeln in Bildschirmpunkten
     const schilder=[];
     for(const o of szene){
-      const q=tiP(kr,o.x,o.y,0);
-      schilder.push({x:q[0],y:q[1]+15,text:kernKuerzel(o.u),farbe:o.farbe});
-      if(o.bank&&o.zettel)schilder.push({x:q[0],y:q[1]+31,text:o.zettel,farbe:"#c9ced9"});
+      if(rg&&o.bank&&Z.z>1.1)continue;
+      const q=sicht(tiP(kr,o.x,o.y,0)), ganzerName=rg&&(o.u===pa.a||o.u===pa.b);
+      schilder.push({x:q[0],y:q[1]+15*Z.z,text:ganzerName?tiName(o.u,26):kernKuerzel(o.u),farbe:o.farbe});
+      if(o.bank&&o.zettel)schilder.push({x:q[0],y:q[1]+15*Z.z+16,text:o.zettel,farbe:"#c9ced9"});
     }
     feldIsoSchilder(schilder);
 
     // Entscheidung: am laufenden Ball, waehrend des Anlaufs noch die des vorigen
     if(!inPause){
-      if(entschieden&&!inLead)tiAusgang(kr,pa,pl,1,farben);
-      else if(inLead&&vor)tiAusgang(kr,vor,vorPl,tiK((0.9-t/pl.lead)*4,0,1),farben);
+      if(entschieden&&!inLead)tiAusgang(kr,pa,pl,1,farben,sicht);
+      else if(!rg&&inLead&&vor)tiAusgang(kr,vor,vorPl,tiK((0.9-t/pl.lead)*4,0,1),farben,sicht);
     }
     // Tafeln
     const stand=entschieden&&!inLead?pa.nachher:pa.vorher;
     // Waehrend der Zwischenstand-Karte (zeichneBuehneZwischenstand) nicht: die Karte laege sonst auf der Tafel.
-    if(!(buehneZwischenstand&&buehneT<buehneZwischenstand.bis&&!L.schluss))tiStandTafel(liste,d,stand,pl.S,p===d.letztes&&entschieden,farben,pa.ri);
+    if(rg){ if(inPause)tiRgPause(liste,pa); else if(!L.schluss)tiRgTafeln(liste,pa,pl,t,entschieden&&!inLead,farben); }
+    else if(!(buehneZwischenstand&&buehneT<buehneZwischenstand.bis&&!L.schluss))tiStandTafel(liste,d,stand,pl.S,p===d.letztes&&entschieden,farben,pa.ri);
     // im App-HUD steht die Duell-Leiste oben (Stand und Sieger je Duell); dort braucht es die eigene Liste nicht.
-    if(!fiImHud())tiDuellListe(liste,p,entschieden&&!inLead,farben);
+    if(!fiImHud()&&!rg)tiDuellListe(liste,p,entschieden&&!inLead,farben);
     if(L.schluss){
       const sieg=[0,0];
       for(const dd of liste.duelle){ const s=dd.stand; if(s[0]>s[1])sieg[0]++; else if(s[1]>s[0])sieg[1]++; else { sieg[0]+=0.5; sieg[1]+=0.5; } }
       const fmt=(v)=>String(v).replace(".5","½");
       const g=sieg[0]>sieg[1]?0:sieg[1]>sieg[0]?1:-1;
       tiBanner(g<0?"Unentschieden":kurz[g]+" gewinnt","den Mannschaftskampf",kurz[0]+" "+fmt(sieg[0])+" : "+fmt(sieg[1])+" "+kurz[1],g<0?"#dfe6ef":farben[g],1);
+    } else if(rg){ /* Ansage und Ergebnis stehen in tiRgTafeln */
     } else if(!inPause&&pa.neuDuell&&inLead){
       // erst das Ergebnis des vorigen Duells, dann die Ansage des neuen
       const vorbei=vor&&vor.p===vor.d.letztes;
@@ -56241,6 +56450,7 @@
   function tiBodenIso(){ ctx.fillStyle="#10151d"; ctx.fillRect(0,0,W,H); }
   function sondenTennisIso(){ return {
     tennisBild:(m)=>{ const vorher=tiWunsch; tiWunsch=m==="iso"||m==="alt"?m:null; if(disc==="tennis"&&!running)draw(); return vorher; },
+    tennisRegie:()=>{ const L=tiListe(); return L&&tiSt.rg?L.paare.map(pa=>({p:pa.p,d:pa.d.nr,...tiSt.rg.info[pa.p]})):null; },
     tennisIsoStand:()=>{ const L=tennisIsoAktiv()?tiLage():null; return L?{p:L.p,paare:L.L.paare.length,t:L.t,D:L.pl.D,lead:L.pl.lead,ts:L.pl.ts,art:L.pl.art,n:L.pl.n,aufschlag:L.pl.S,gewinner:L.pl.W,duell:L.pa.d.nr,neuDuell:L.pa.neuDuell,stand:L.pa.nachher,schlaege:L.pl.schlaege.map(s=>({wer:s.wer,t0:s.t0,t1:s.t1})),zeiger:buehneZeiger,done}:null; }
   }; }
   // </hash-aus>
@@ -106473,6 +106683,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(!spielpauseHalt)acc+=dt*wirksamesTempo()/anzeigeBremse();
       // <hash-aus> Football-Zusammenschnitt (33-05): haelt die Anzeige-Zeit fuer die Choreografie an, die Ticks selbst bleiben dieselben.
       acc=fbRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      if(typeof tiRgKnopfPflegen==="function")tiRgKnopfPflegen();
       // </hash-aus>
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine
