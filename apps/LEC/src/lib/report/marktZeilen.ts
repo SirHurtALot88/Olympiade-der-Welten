@@ -120,7 +120,8 @@ export function vkGrund(i: { price: number | null; recommended: number | null; a
   return "VK passt";
 }
 
-export type Richtung = "alle" | "hoch" | "runter";
+/** `guenstig` und `teuer` zeigen nur die Karten der Preisprüfung (Abweichung von der VK-Formel), keine Marktwert-Bewegungen. */
+export type Richtung = "alle" | "hoch" | "runter" | "guenstig" | "teuer";
 export type SortKey = "name" | "stock" | "neu" | "eur" | "vk";
 export interface MarktFilter {
   richtung: Richtung;
@@ -141,14 +142,15 @@ function sortWert(z: MarktZeile, key: SortKey): string | number {
     case "name": return z.name;
     case "stock": return z.stock;
     case "neu": return z.nachher;
-    case "eur": return Math.abs(z.diffEur);
+    case "eur": return z.abweichung ? Math.abs(z.pct) : Math.abs(z.diffEur);
     case "vk": return z.vorschlag != null && z.vk != null ? Math.abs(z.vorschlag - z.vk) + 100 : (z.vk ?? 0);
   }
 }
 
 /** Filter und Sortierung der linken Liste. „Erst prüfen“ steht immer getrennt am Ende und fließt nicht in die Reihenfolge der übrigen ein. */
 export function filterSortiere(zeilen: MarktZeile[], filter: MarktFilter, sort: MarktSort): { ok: MarktZeile[]; pruefen: MarktZeile[] } {
-  const passt = zeilen.filter((z) => (filter.richtung === "alle" || (filter.richtung === "hoch") === z.diffEur > 0) && (!filter.nurBestand || z.stock > 0) && (!filter.nurVorschlag || z.vorschlag != null));
+  const mwRichtung = (z: MarktZeile) => filter.richtung === "alle" || (filter.richtung === "hoch" && z.diffEur > 0) || (filter.richtung === "runter" && z.diffEur <= 0);
+  const passt = zeilen.filter((z) => mwRichtung(z) && (!filter.nurBestand || z.stock > 0) && (!filter.nurVorschlag || z.vorschlag != null));
   const cmp = (x: MarktZeile, y: MarktZeile): number => {
     const a = sortWert(x, sort.key);
     const b = sortWert(y, sort.key);
