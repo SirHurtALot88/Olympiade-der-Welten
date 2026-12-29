@@ -95,7 +95,7 @@ function scoreVon(f,fit,w){
 }
 /* Ältere Tipp-Texte wurden mitten im Wort bei 280 Zeichen abgeschnitten: am Wortende kürzen und „…“ anhängen */
 function kurzText(t){t=(t||'').trim();if(t.length<279||/[.!?…»"]$/.test(t))return t;const k=t.slice(0,t.length-1),i=k.lastIndexOf(' ');return (i>140?k.slice(0,i):k).replace(/[\s,;:.\-–]+$/,'')+'…';}
-function bildHtml(f,gross){const p=((state.filmServer&&state.filmServer.bilder)||{})[f.id]||f.p;return p?`<img class="fpos${gross?' gross':''}" src="https://image.tmdb.org/t/p/${gross?'w185':'w92'}${esc(p)}" loading="lazy" alt="">`:`<div class="fpos${gross?' gross':''}"></div>`;}
+function bildHtml(f,gross){const p=((state.filmServer&&state.filmServer.bilder)||{})[f.id]||f.p;return p?`<img class="fpos${gross?' gross':''}" src="https://image.tmdb.org/t/p/${gross?'w185':'w92'}${esc(p)}" loading="lazy" decoding="async" alt="">`:`<div class="fpos${gross?' gross':''}"></div>`;}
 
 
 /* Export plus eigene Abweichungen/neue Titel (Sammlung filme-eigen), dieselbe Regel wie filmeZusammen() in src/lib/ranking/filme.ts */
@@ -126,24 +126,41 @@ async function filmLaden(){
       DB.collection('filme-eigen').limit(5000).get().then(q=>q.docs.map(d=>d.data())).catch(()=>[])]);
     if(!a)throw 0;
     state.filmBasis=a.filme;state.filmEigen=Object.fromEntries(e.map(x=>[x.id,x]));
-    state.filmListe={stand:a.stand,filme:[]};state.filmServer=b||{filme:{},stand:null,schluessel:{}};neuBerechnen();
+    state.filmListe={stand:a.stand,filme:[]};state.filmServer=b||{filme:{},stand:null,schluessel:{},ladeFehler:1};neuBerechnen();if(b&&b.laeuft&&state.tab==='filme')filmPoll();
   }catch(e){state.filmListe=null;}
   state.filmLaedt=false;if(state.tab==='filme')render();
 }
+let filmPollt=false;
+/* Ein einziger Abfrage-Lauf, solange der Server holt. Zeichnet nur neu, wenn sich etwas geändert hat und gerade nichts getippt oder gewählt wird (sonst verschwindet der Suchtext). */
 async function filmPoll(){
-  for(let i=0;i<60&&state.tab==='filme';i++){
-    await new Promise(r=>setTimeout(r,6000));
-    try{const b=await fetch('/api/ranking/filme',{credentials:'same-origin'}).then(r=>r.ok?r.json():null);
-      if(b){state.filmServer=b;neuBerechnen();if(state.tab==='filme')render();if(!b.laeuft)return;}}catch(e){}
-  }
+  if(filmPollt)return;filmPollt=true;
+  try{
+    let letzte='';
+    for(let i=0;i<100&&state.tab==='filme';i++){
+      await new Promise(r=>setTimeout(r,6000));
+      try{
+        const r=await fetch('/api/ranking/filme',{credentials:'same-origin'});if(!r.ok)continue;const b=await r.json();
+        const sig=JSON.stringify([b.laeuft,b.stand,b.status,Object.keys(b.bilder||{}).length,Object.keys(b.filme||{}).length,(b.tipps||[]).length]);
+        if(sig!==letzte){letzte=sig;state.filmServer=b;neuBerechnen();
+          const a=document.activeElement;const tippt=a&&a.closest&&a.closest('#main')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
+          if(state.tab==='filme'&&!tippt)render();}
+        if(!b.laeuft){state.filmServer=b;if(state.tab==='filme'){const a=document.activeElement;if(!(a&&a.closest&&a.closest('#main')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))render();}return;}
+      }catch(e){}
+    }
+  }finally{filmPollt=false;}
 }
 async function filmNeu(){
+  if(state.filmNeuBusy)return;state.filmNeuBusy=true;
   try{
-    const r=await fetch('/api/ranking/filme',{method:'POST',credentials:'same-origin'});const j=await r.json();
-    const t={'kein-schluessel':'Auf dem Server fehlt noch der TMDB-Schlüssel (siehe Hinweis oben).',laeuft:'Es wird schon geholt.',gestartet:'Der Server holt jetzt Plakate, Wertungen und Tipps. Das dauert einige Minuten, die Seite aktualisiert sich selbst.'}[j.status];
+    const r=await fetch('/api/ranking/filme',{method:'POST',credentials:'same-origin'});
+    if(r.status===401||r.status===403||r.redirected){toast('Sitzung abgelaufen: bitte die Seite neu laden und anmelden.');return;}
+    const j=await r.json().catch(()=>null);
+    if(!r.ok||!j){toast('Der Server hat nicht geantwortet (Fehler '+r.status+'). Bitte später nochmal versuchen.');return;}
+    const t={'kein-schluessel':'Auf dem Server fehlt der TMDB-Schlüssel (TMDB_API_KEY) und der OMDb-Schlüssel (OMDB_API_KEY): es gibt nichts zu holen.',laeuft:'Der Server holt schon Daten (Plakate, Wertungen, Tipps). Die Seite aktualisiert sich selbst.',gestartet:'Der Server holt jetzt Plakate, Wertungen und Tipps. Das dauert einige Minuten, die Seite aktualisiert sich selbst.',frisch:'Alles ist frisch, es gibt nichts Neues zu holen.'}[j.status];
     toast(t||'Fertig');
-    if(j.status==='gestartet'||j.status==='laeuft'){state.filmServer.laeuft=true;render();filmPoll();}
-  }catch(e){toast('Hat nicht geklappt, bitte nochmal versuchen');}
+    if(j.status==='gestartet'||j.status==='laeuft'){state.filmServer=state.filmServer||{};state.filmServer.laeuft=true;render();filmPoll();}
+  }catch(e){toast('Keine Verbindung zum Server, bitte nochmal versuchen.');}
+  finally{state.filmNeuBusy=false;}
 }
 
 function wo(f){
@@ -204,6 +221,7 @@ window.renderFilme=function(){
   if(state.filmListe===undefined&&!state.filmLaedt)filmLaden();
   if(!state.filmListe){$('#main').innerHTML=`<div class="card"><h2>Filme</h2><p class="sub">${state.filmLaedt||state.filmListe===undefined?'lädt …':'Konnte nicht geladen werden. <a href="#" data-act="filmladen">Nochmal versuchen</a>'}</p></div>`;return;}
   const F=state.filmF,L=state.filmListe.filme,M=state.filmModell,S=state.filmServer;
+  if(S.laeuft&&!filmPollt)setTimeout(filmPoll,0);
   if(!['empf','merk','gesehen','rueck'].includes(F.ansicht))F.ansicht='empf';
   const ans=F.ansicht;
   const gesehen=L.filter(gesehenIst),offen=L.filter(f=>!gesehenIst(f)&&f.w);
@@ -232,16 +250,16 @@ window.renderFilme=function(){
   const sorts={score:f=>scoreVon(f,fit,wo(f)).wert,fc:f=>fit(f,'chris').fit,fr:f=>fit(f,'ramona').fit,hype:f=>M.hype(f),imdb:f=>f.ri??-1,rt:f=>{const w=wo(f);return w&&w.rt!=null?w.rt:-1;},jahr:f=>f.y||0,note:f=>f.r??-1,ramona:f=>f.ra??-1,stimmen:f=>f.v||0,zuletzt:f=>dgZahl(f.dg)};
   if(!lauf&&F.sort==='fc'&&false)F.sort='score';
   const sk=sorts[F.sort]?F.sort:'score';
-  const list=basis.filter(passt).sort((a,b)=>sorts[sk](b)-sorts[sk](a));
+  const gef=basis.filter(passt),sw=new Map(gef.map(f=>[f,sorts[sk](f)]));const list=gef.sort((a,b)=>sw.get(b)-sw.get(a));
   const sicht=list.slice(0,F.n);
   const genres=Object.entries(basis.reduce((m,f)=>{f.g.forEach(g=>m[g]=(m[g]||0)+1);return m;},{})).sort((a,b)=>b[1]-a[1]).slice(0,12);
   const zahl=k=>basis.filter(f=>wahr(wo(f),k)).length;
   const zeit=d=>d?new Date(d).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):null;
-  const keine=!S.schluessel||!S.schluessel.tmdb;
+  const keine=!S.ladeFehler&&(!S.schluessel||!S.schluessel.tmdb);
   const nBild=Object.values(S.bilder||{}).filter(Boolean).length,nRt=Object.values(S.filme||{}).filter(e=>e&&e.rt!=null).length;
   const stt=S.status||{};
   const statusZeile=S.laeuft?`<b style="color:var(--gold)">Der Server holt gerade Daten …</b>`:stt.stand?`Abruf ${esc(zeit(stt.stand))}, ${stt.n} neu${stt.fehler&&stt.fehler.length?` · <span style="color:var(--red)">Problem: ${esc(stt.fehler.join('; '))}</span>`:''} · Plakate ${nBild}, RT ${nRt}`:'Noch kein Abruf („Neu holen“).';
-  const hinweis=keine?`<p class="small" style="color:var(--gold);margin:8px 0 0">Streaming ist noch nicht angeschlossen: Auf dem Server fehlt der kostenlose TMDB-Schlüssel (TMDB_API_KEY). Bis dahin zeigt der Reiter nur deine Listen und IMDb-Noten.</p>`:(S.schluessel.omdb?'':`<p class="small" style="color:var(--gold);margin:8px 0 0">Rotten Tomatoes fehlt noch: Auf dem Server ist kein OMDb-Schlüssel (OMDB_API_KEY) eingetragen.</p>`);
+  const hinweis=S.ladeFehler?`<p class="small" style="color:var(--red);margin:8px 0 0">Die Server-Daten (Streaming, Plakate, Tipps) konnten nicht geladen werden. <a href="#" data-act="filmladen">Nochmal versuchen</a></p>`:keine?`<p class="small" style="color:var(--gold);margin:8px 0 0">Streaming ist noch nicht angeschlossen: Auf dem Server fehlt der kostenlose TMDB-Schlüssel (TMDB_API_KEY). Bis dahin zeigt der Reiter nur deine Listen und IMDb-Noten.</p>`:(S.schluessel.omdb?'':`<p class="small" style="color:var(--gold);margin:8px 0 0">Rotten Tomatoes fehlt noch: Auf dem Server ist kein OMDb-Schlüssel (OMDB_API_KEY) eingetragen.</p>`);
   const BESCHR={empf:'Noch nicht gesehen, nach Score sortiert. Oben drei Vorschläge für heute Abend.',merk:'Eure Watchlist. Neue Titel über die Suche unten eintragen.',gesehen:`${gesehen.length} bewertete Titel. Note oder Datum lässt sich ändern.`,rueck:'Euer Filmjahr: was ihr geschaut und wie ihr bewertet habt (nach dem Datum der Note).'}[ans];
   const fOffen=F.fOffen===undefined?matchMedia('(min-width:900px)').matches:F.fOffen;
   const fKurz=[ans==='empf'&&F.dauer!=='egal'?DAUERN.find(x=>x[0]===F.dauer)[1]:'',lauf?{abo:'Irgendein Abo',nf:'Netflix',prime:'Prime',rtl:'RTL+',egal:'Wo egal'}[woEff]:'',F.art!=='alle'?(F.art==='f'?'Filme':'Serien'):'',F.genre!=='alle'&&ans!=='empf'?F.genre:'','Sortiert nach '+({score:'Score',fc:'Fit Chris',fr:'Fit Ramona',hype:'Hype',imdb:'IMDb',rt:'Rotten Tomatoes',note:'Chris',ramona:'Ramona',zuletzt:'Zuletzt gesehen',jahr:'Jahr',stimmen:'Bekanntheit'}[sk]||sk)].filter(Boolean).join(' · ');
@@ -315,7 +333,7 @@ async function filmAnlegen(tmdb,typ,extra){
 }
 async function filmSuchen(){
   const q=(document.getElementById('filmQ')||{}).value||'';state.filmQ=q;if(q.trim().length<2)return;
-  try{const r=await fetch('/api/ranking/filme-suche?q='+encodeURIComponent(q),{credentials:'same-origin'});const j=await r.json();state.filmTreffer=j.treffer||[];if(!state.filmTreffer.length)toast('Nichts gefunden');}catch(e){state.filmTreffer=[];toast('Suche fehlgeschlagen');}
+  try{const r=await fetch('/api/ranking/filme-suche?q='+encodeURIComponent(q),{credentials:'same-origin'});const j=await r.json();state.filmTreffer=j.treffer||[];if(!r.ok)toast('Suche fehlgeschlagen: '+esc(j.error||r.status));else if(!state.filmTreffer.length)toast('Nichts gefunden');}catch(e){state.filmTreffer=[];toast('Suche fehlgeschlagen');}
   render();
 }
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='filmQ'){e.preventDefault();filmSuchen();}});
