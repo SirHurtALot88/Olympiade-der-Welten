@@ -17,6 +17,7 @@ import { beantworteEreignis, bucheFolgen, bucheMoral, istBezahlbar, kostenVon, w
 import { aktuelleSaisonId, ereignisEintraege, halbserieVon, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, aufgestelltAm, kader, saat, type EreignisBrief, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
 import { disziplinGewonnen, einsatzGezaehlt, pauseStatus, pruefeVersprechen, zahleVorschussZurueck, spielerKandidaten, spielerKiOption, zusageUnmoeglich } from "@/lib/ereignisse/takt-spieler";
+import { presseKiOption } from "@/lib/ereignisse/katalog-presse";
 import { beschwerdeKiOption } from "@/lib/ereignisse/katalog-beschwerde";
 import { bauPosition } from "@/lib/facilities/facility-bauzeit";
 import { kabineKandidaten, kabineKiOption } from "@/lib/ereignisse/katalog-kabine";
@@ -85,7 +86,7 @@ function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Tea
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
   const schicksal = eintrag.platz === "schicksal" ? schicksalFuerSpieltag(gameState, eintrag.spieltag) : null;
   if (schicksal) return schicksalKiWahl(gameState, schicksal, team.teamId, (eintrag.optionen ?? []).filter((o) => istBezahlbar(gameState, team.teamId, o)).map((o) => o.id), delegierterMensch);
-  const spielerWahl = beschwerdeKiOption(gameState, eintrag, team, delegierterMensch) ?? spielerKiOption(gameState, eintrag, team, delegierterMensch) ?? kabineKiOption(gameState, eintrag, team, delegierterMensch) ?? kabinePaarKiOption(gameState, eintrag, team, delegierterMensch);
+  const spielerWahl = beschwerdeKiOption(gameState, eintrag, team, delegierterMensch) ?? presseKiOption(gameState, eintrag, team, delegierterMensch) ?? spielerKiOption(gameState, eintrag, team, delegierterMensch) ?? kabineKiOption(gameState, eintrag, team, delegierterMensch) ?? kabinePaarKiOption(gameState, eintrag, team, delegierterMensch);
   if (spielerWahl) return spielerWahl;
   const ligaWelt = kiWahlLigaWelt(eintrag, team, antwortRechtVon(gameState, team));
   if (ligaWelt) return ligaWelt;

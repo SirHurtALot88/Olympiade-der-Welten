@@ -17,6 +17,24 @@ export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
     reason: "Marktrunden im Vorrat: stößt nur eine Rechnung im Speicher an, speichert nichts (der Kindprozess hat query_only).",
   },
   {
+    routePath: "werkstatt/direkt",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Spieler-Werkstatt: eigener Schluessel (ohne ihn 404/401). Legt nur eine Figur zur Pruefung in der Werkstatt-Ablage an oder ergaenzt eine ungepruefte eigene. Kein Spielstand, kein Raum.",
+  },
+  {
+    routePath: "werkstatt/eigene/einfuegen",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Spieler-Werkstatt: dieselbe Ablage aus eingefuegtem Text, keinen Spielstand. Nur Chris, sonst 403.",
+  },
+  {
+    routePath: "werkstatt/schluessel",
+    methods: ["POST", "DELETE"],
+    policy: "allowlisted",
+    reason: "Spieler-Werkstatt: erzeugt oder loescht den Schluessel der Schnittstelle in der Werkstatt-Ablage. Nur Chris, sonst 403.",
+  },
+  {
     routePath: "werkstatt/rechne",
     methods: ["POST"],
     policy: "allowlisted",

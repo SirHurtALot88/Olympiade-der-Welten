@@ -17,6 +17,7 @@
  * Titel, Aufstieg und Karriereende entstehen erst nach dem letzten Spieltag. Deshalb schaut jeder Lauf auch in die Vorsaison;
  * sie werden am ersten Spieltag der neuen Saison nachgetragen.
  */
+import { derbyGewesen } from "@/lib/rivalries/derby";
 import type { ChronikEintrag, GameState } from "@/lib/data/olyDataTypes";
 import { derbyIntensitaetZwischen } from "@/lib/arena/arena-stand";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
@@ -89,8 +90,8 @@ function derbys(gameState: GameState, klubs: Set<string>, matchdayId: string): C
 
   const aus: ChronikKandidat[] = [];
   for (const f of paarungen) {
-    const intensitaet = derbyIntensitaetZwischen(gameState, f.homeTeamId, f.awayTeamId);
-    if (intensitaet < DERBY_AB || !punkte.has(f.homeTeamId) || !punkte.has(f.awayTeamId)) continue;
+    if (!derbyGewesen(gameState, f.homeTeamId, f.awayTeamId, matchdayId) || !punkte.has(f.homeTeamId) || !punkte.has(f.awayTeamId)) continue;
+    const intensitaet = Math.max(DERBY_AB, derbyIntensitaetZwischen(gameState, f.homeTeamId, f.awayTeamId));
     for (const [teamId, rivale] of [
       [f.homeTeamId, f.awayTeamId],
       [f.awayTeamId, f.homeTeamId],

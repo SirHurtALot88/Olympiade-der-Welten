@@ -56,6 +56,7 @@ function markeVorDerWahl(f: EreignisFolge): string | null {
     case "beziehung":
       // Chris 23.12.: „deren Beziehung zueinander steigt“ darf stehen, ohne Zahl. Wer sich dabei zerstreitet, bleibt die Ueberraschung.
       return !f.verdeckt && f.paare.every((p) => p.punkte > 0) ? `Beziehung wächst: ${f.wer.replace(/:$/, "")}` : null;
+    case "presse":
     case "moral":
     case "vertrauen":
     case "fans":

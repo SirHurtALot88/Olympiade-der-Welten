@@ -10,6 +10,7 @@ import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { fanBilanzAddiere, wendeFanGruendeAn } from "@/lib/arena/fan-modell";
 import { bucheBeziehungPaar, narbeAbbauen, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
+import { antworteAufPresse } from "@/lib/morale/presse-kern";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { listbar, verhindertZwischen } from "@/lib/ereignisse/helfer";
 import { gehaltsAngebot } from "@/lib/ereignisse/katalog-beschwerde";
@@ -134,6 +135,8 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
         }
         stand = { ...stand, seasonState: { ...stand.seasonState, spielerBeziehungen: beziehungen } };
       }
+    } else if (f.art === "presse") {
+      stand = antworteAufPresse(stand, eintrag.teamId, f.wirkung);
     } else if (f.art === "kapitaen") {
       const imKader = stand.rosters.some((r) => r.teamId === eintrag.teamId && r.playerId === f.spielerId);
       if (imKader && (f.rolle === "vize" || kapitaensWechselStatus(stand, eintrag.teamId).moeglich)) stand = setTeamCaptain(stand, eintrag.teamId, f.spielerId, { rolle: f.rolle });
