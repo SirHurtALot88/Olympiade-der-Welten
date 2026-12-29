@@ -313,6 +313,17 @@ export async function loadOrderList(prisma: PrismaClient, days = 31, now: Date =
   return { orders: alle.filter((o) => !o.privat), privat: alle.filter((o) => o.privat), ctx, older, since };
 }
 
+/**
+ * Die Bestellungen eines Zeitraums [von, bis) (Berliner Tagesgrenzen, `bis` ausgeschlossen), neueste zuerst. Anders als `loadOrderList` wird nur dieser
+ * Zeitraum gelesen und gerechnet (Monatsansicht, Pickliste für ältere Tage), nicht alles seit `von` bis heute.
+ */
+export async function loadOrderRange(prisma: PrismaClient, von: Date, bis: Date, now: Date = new Date()): Promise<{ orders: OrderView[]; privat: OrderView[]; ctx: OrdersContext }> {
+  const ctx = await loadOrdersContext(prisma);
+  const rows = await prisma.shopOrder.findMany({ where: { placedAt: { gte: von, lt: bis } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE });
+  const alle = rows.map((r) => viewOrder(r, ctx, now));
+  return { orders: alle.filter((o) => !o.privat), privat: alle.filter((o) => o.privat), ctx };
+}
+
 export async function loadOrder(prisma: PrismaClient, id: string): Promise<{ order: OrderView; ctx: OrdersContext } | null> {
   const row = await prisma.shopOrder.findUnique({ where: { id }, include: ORDER_INCLUDE });
   if (!row) return null;

@@ -72,7 +72,7 @@ export default async function Page() {
   const sets = [...proSet.entries()].sort((a, b) => b[1].gesamt - a[1].gesamt);
   return (
     <AppShell title="Marktwert-Spannen" subtitle="Aktive Artikel, deren Marktwert noch eine Spanne statt eines Einzelwerts ist">
-      <div className="bst tax">
+      <div className="bst tax bst-breit">
         <section className="bst-card">
           <h3>
             {n(rows.length)} Artikel mit Spanne · {n(eindeutig)} mit Einzelwert · {n(ohne)} ohne Marktwert

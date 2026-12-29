@@ -93,7 +93,9 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
   const [bestaetigen, setBestaetigen] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(e.fehler);
   const [busy, setBusy] = useState(false);
-  const geaendert = nameEin !== e.name || titel !== e.titel || Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || verknuepf !== verknuepfStart || steuersatz !== e.steuersatz || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
+  const preisGeaendert = Number(preis.replace(",", ".")) !== e.preis || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
+  // Nur Preis/EK geändert: die eBay-Prüfung bleibt gültig, nur speichern, dann freigeben.
+  const geaendert = nameEin !== e.name || titel !== e.titel || Number(menge) !== e.menge || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || verknuepf !== verknuepfStart || steuersatz !== e.steuersatz;
   const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true);
   const markiert = (f: string) => e.unsicher.includes(f);
   const unsichere = e.unsicher.filter((f) => f !== "seltenheit" && f !== "ek" && f !== "steuersatz").map((f) => FELDNAMEN[f] ?? f);
@@ -132,6 +134,10 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
     });
   const senden = () =>
     los(async () => {
+      if (preisGeaendert && !(await speichern())) {
+        setBestaetigen(false);
+        return;
+      }
       const r = await api(e.id, "senden", { trotzdemNeu: trotzdem });
       if (!r.ok) setMeldung(r.meldung ?? "Nicht eingestellt.");
       setBestaetigen(false);

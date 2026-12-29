@@ -78,7 +78,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const href = (t: number, g: string, m = nurMarkiert) => `/sortiment/ladenhueter?tage=${t}&gruppe=${g}${m ? "" : "&markiert=0"}`;
   return (
     <AppShell title="Ladenhüter nach Tagen" subtitle="Artikel mit Bestand, die sich seit mehr als X Tagen nicht verkauft haben, getrennt nach Mindest-VK und teureren">
-      <div className="bst tax">
+      <div className="bst tax bst-breit">
         <section className="bst-card">
           <h3>Anzahl je Grenze</h3>
           <p>

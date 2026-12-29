@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { StandInfo } from "@/lib/dashboard/stand";
 import { UpdateButton } from "./UpdateButton";
@@ -90,13 +90,28 @@ export function Sidebar() {
   );
 }
 
+/** Schmale Leisten scrollen waagerecht: den aktiven Eintrag in die Mitte holen (nur die Leiste, nie die Seite). */
+function useAktivSichtbar<T extends HTMLElement>(schluessel: string) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const leiste = ref.current;
+    const eintrag = leiste?.querySelector<HTMLElement>("a.active");
+    if (!leiste || !eintrag || leiste.scrollWidth <= leiste.clientWidth) return;
+    const l = leiste.getBoundingClientRect();
+    const e = eintrag.getBoundingClientRect();
+    leiste.scrollTo({ left: leiste.scrollLeft + (e.left - l.left) - (l.width - e.width) / 2 });
+  }, [schluessel]);
+  return ref;
+}
+
 /** Untere Navigationsleiste für schmale Bildschirme (die Seitenleiste ist unter 920 px ausgeblendet): sechs Bereiche plus Einstellungen. */
 export function BottomNav() {
   const pathname = usePathname();
   const active = bereichFuerPfad(pathname ?? "/").key;
   const items = [...BEREICHE, { ...EINSTELLUNGEN, label: "⚙" }];
+  const ref = useAktivSichtbar<HTMLElement>(active);
   return (
-    <nav className="bottomnav" aria-label="Hauptnavigation">
+    <nav ref={ref} className="bottomnav" aria-label="Hauptnavigation">
       {items.map((item) => (
         <a key={item.key} href={item.href} className={item.key === active ? "active" : undefined} aria-current={item.key === active ? "page" : undefined} aria-label={item.key === "einstellungen" ? "Einstellungen" : undefined}>
           {item.label}
@@ -111,9 +126,10 @@ export function BereichTabs() {
   const pathname = usePathname() ?? "/";
   const bereich = bereichFuerPfad(pathname);
   const aktiv = unterTabFuerPfad(pathname);
+  const ref = useAktivSichtbar<HTMLElement>(pathname);
   if (!bereich.tabs || bereich.tabs.length < 2) return null;
   return (
-    <nav className="subtabs" aria-label={`${bereich.label}: Unterseiten`}>
+    <nav ref={ref} className="subtabs" aria-label={`${bereich.label}: Unterseiten`}>
       {bereich.tabs.map((t, i) => (
         <span key={t.href} className="subtab-eintrag">
           {t.gruppe && t.gruppe !== bereich.tabs?.[i - 1]?.gruppe && <span className="subtab-gruppe">{t.gruppe}</span>}

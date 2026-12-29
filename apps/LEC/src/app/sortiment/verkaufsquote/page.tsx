@@ -51,7 +51,7 @@ export default async function Page() {
   const zu = d.zuordnung;
   return (
     <AppShell title="Verkaufsquote" subtitle="Wie viel Prozent der Artikel verkaufen sich in den ersten 30, 60, 90, 180 und 365 Tagen nach dem Einstellen?">
-      <div className="bst tax">
+      <div className="bst tax bst-breit">
         <section className="bst-card">
           <h3>Alle Artikel</h3>
           <p className="bst-sub">

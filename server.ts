@@ -3,8 +3,7 @@ import next from "next";
 
 import { mitApiKompression } from "@/lib/server/api-kompression";
 import { ensureSocketServer } from "@/lib/socket/server";
-import { getDatabase } from "@/lib/persistence/sqlite";
-import { ladeSpielerOptikInDb } from "@/lib/persistence/spieler-optik-db";
+import { uebertrageWerkstattOptik } from "@/lib/werkstatt/optik";
 import { startOnlineSaveAutoExport } from "@/lib/persistence/online-save-auto-export";
 import { rehydrateRuntimeRoomsFromPersistence } from "@/lib/room/room-store";
 import { holeOffeneWechselLaeufeNach } from "@/lib/season/wechsel-fenster-lauf";
@@ -35,13 +34,9 @@ app
     const { restored, alreadyPresent } = rehydrateRuntimeRoomsFromPersistence();
     console.log(`Room-Rehydrierung: ${restored} Raum/Raeume aus der Ablage geladen, ${alreadyPresent} bereits im Speicher.`);
 
-    // Bildbeschreibungen der Spieler in die Datenbank (Tabelle player_optik, global, nur bei geaenderter Datei).
-    try {
-      const optik = ladeSpielerOptikInDb(getDatabase());
-      console.log(`Spieler-Optik: ${optik.status} (${optik.anzahl} Spieler).`);
-    } catch (fehler) {
-      console.error("Spieler-Optik konnte nicht in die Datenbank geladen werden", fehler);
-    }
+    // Bildbeschreibungen der Spieler in die Datenbank (Tabelle player_optik, global, nur bei geaenderter Datei),
+    // samt der freigeschalteten Werkstatt-Figuren.
+    uebertrageWerkstattOptik();
 
     // API-JSON gzip (07.12.): Nexts `compress` greift im eigenen Server nur fuer Seiten, nicht fuer App-Routen (lib/server/api-kompression.ts).
     const httpServer = createServer(mitApiKompression(handle));

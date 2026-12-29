@@ -46,7 +46,10 @@ type Figur = {
 };
 export type Mappe = Partial<
   Pick<WerkstattEintrag, "von" | "wunsch" | "bildPrompt" | "originalText" | "ort" | "beziehungen" | "persoenlichkeitGrund" | "vergleich" | "unsicher">
->;
+> & {
+  /** Bildbeschreibung wie in `spieler-optik.json`; geht beim Freischalten nach `player_optik` (`optik.ts`). */
+  optik?: Record<string, unknown>;
+};
 type Ablage = { version: 1; figuren: Record<string, Figur> };
 
 export type EigenErgebnis =
@@ -195,12 +198,24 @@ function mische(stand: WerkstattWerte, basis: WerkstattWerte, neu: Partial<Werks
   return { werte: werte as WerkstattWerte, basis: naechste as WerkstattWerte, behalten };
 }
 
+/** Bildbeschreibungen aller je freigeschalteten eigenen Figuren, je Spieler-ID (auch zurückgenommene: alte Spiele behalten sie). */
+export function werkstattOptik(): Record<string, Record<string, unknown>> {
+  const { figuren } = lese();
+  return Object.fromEntries(
+    Object.values(leseFreigaben().figuren).flatMap((f) => {
+      const optik = figuren[f.werkstattId]?.mappe?.optik;
+      return optik ? [[f.playerId, optik] as const] : [];
+    }),
+  );
+}
+
 /** Höchstens so viele offene, direkt abgelegte Figuren; danach muss Chris erst sichten. */
 export const DIREKT_OFFEN_HOECHSTENS = 100;
 
 /**
  * Legt eine Figur „zur Prüfung“ an oder ergänzt eine eigene, die noch zur Prüfung ist. Mehr kann dieser Weg nicht:
  * nie freischalten, nie löschen, nie geprüfte oder vorhandene Spieler, nie ein Spielstand.
+ * Einzige Ausnahme: die Bildbeschreibung allein (`optik`, ohne Werte) lässt sich auch bei geprüften nachreichen.
  */
 export function legeDirektAb(eingabe: { id?: string; name?: string; werte: Partial<WerkstattWerte>; mappe: Mappe }): DirektErgebnis {
   const ablage = lese();
@@ -208,6 +223,15 @@ export function legeDirektAb(eingabe: { id?: string; name?: string; werte: Parti
   // Gleicher Name einer eigenen Figur heißt: dieselbe Figur ergänzen, nie doppeln.
   let id = eingabe.id ?? (name ? Object.entries(ablage.figuren).find(([, f]) => !f.geloeschtAm && f.name && vergleicheNamen(name, f.name) === "gleich")?.[0] : undefined);
   const neu = id === undefined;
+  const nurOptik = Boolean(eingabe.mappe.optik) && Object.keys(eingabe.mappe).length === 1 && Object.keys(eingabe.werte).length === 0;
+  if (nurOptik && id !== undefined) {
+    const vorhanden = lebend(ablage, id);
+    if (vorhanden) {
+      vorhanden.mappe = { ...vorhanden.mappe, optik: eingabe.mappe.optik };
+      schreibe(ablage);
+      return { ok: true, id, name: vorhanden.name, neu: false, behalten: [], hinweise: [] };
+    }
+  }
   let figur: Figur;
   if (id !== undefined) {
     const vorhanden = lebend(ablage, id);
