@@ -852,7 +852,8 @@
     try{
       const eintrag=(TON_KATALOG[disziplin]||{})[ereignis];
       if(!eintrag||eintrag.loop)return; // Loop-Eintraege laufen ueber tonLoopStart/-Stop
-      if(disziplin==="takeshis-castle"){
+      // Zeitfahren ebenso: in den Feld-Etappen starten zwoelf Fahrer im selben Schritt, sonst klaengen zwoelf Startsignale uebereinander (uebersteuert).
+      if(disziplin==="takeshis-castle"||disziplin==="time-trial"){
         const jetzt=jetztMs()/1000; // A0.2: jetztMs() statt performance.now()/Date.now() direkt, s.o.
         const key=disziplin+"|"+ereignis;
         if(jetzt-(tonSfxLetzte[key]??-Infinity)<TON_DROSSEL_S)return;
@@ -934,13 +935,11 @@
       if(t&&!t.disabled)sfx("ui","klick",0.25);
     }catch(e){}
   }
-  // Hoellenschlund-Ambiente: Flagge + Start/Stop wie staffelPublikumAn (reset() setzt sie zurueck).
+  // Hoellenschlund-Ambiente: seit der Zeitfahr-Klangkulisse (64-10) blendet DIE die Umgebung je Gebiet weich ein und aus
+  // (auch Lava) und haelt bei Pause an; hier startet deshalb keine zweite Schleife mehr. zfAmbienteAn bleibt fuer 61-05.
   let zfAmbienteAn=false;
   function zfAmbienteTon(an){
-    try{
-      if(an&&!zfAmbienteAn){ tonLoopStart("hoellenschlund"); zfAmbienteAn=true; }
-      else if(!an&&zfAmbienteAn){ tonLoopStop(); zfAmbienteAn=false; }
-    }catch(e){}
+    try{ if(!an&&zfAmbienteAn){ tonLoopStop(); zfAmbienteAn=false; } }catch(e){}
   }
 
   // KULISSEN-STAND (Opus-Review-Notiz, 03.11.): kulisseZeichnen() wird bisher per Hand in

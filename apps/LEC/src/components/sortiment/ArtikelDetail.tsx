@@ -1164,7 +1164,7 @@ function EbayActions({ row, adSatz, cardmarketPfad, hidden, busy, onToggleHidden
         // Preis direkt bei eBay setzen (Chris 09.12.2026) statt Link zum eBay-Formular; Vorgabe = Preis-Schritt der Preisrunde.
         const ps = rowPriceStep(row);
         const vorschlag = ps && ps.step.newPrice != null && Math.abs(ps.step.newPrice - ps.price) > 0.005 ? ps.step.newPrice : null;
-        return <EbayPreisSetzen articleId={row.articleId} vk={row.listingVk} vorschlag={vorschlag} />;
+        return <EbayPreisSetzen articleId={row.articleId} name={row.nameRaw} vk={row.listingVk} vorschlag={vorschlag} />;
       })()}
       {l.revise && adSatz != null && <AnzeigenSatzRegler key={`${row.articleId}-${adSatz}`} articleId={row.articleId} aktuell={adSatz} hatAngebot />}
       {l.revise ? (

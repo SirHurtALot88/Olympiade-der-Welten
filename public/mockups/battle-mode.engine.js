@@ -69356,7 +69356,8 @@ function hypot(...werte) {
   // Zahl, also rangordnungserhaltend (dieselbe Reihenfolge, dieselben Punkte) — und fuer
   // jede Disziplin ohne ZEIT_DEHNUNG-Eintrag ist der Faktor 1 und die Funktion Zeichen
   // fuer Zeichen `bahnZeit()`.
-  const bahnZeitAnzeige=(u)=>{ const z=bahnZeit(u); return z==null?null:z*zeitFaktor(); };
+  // In der Hatz (63-08) traegt `u.fertig` den Rang, keine Zeit: dort gibt es keine Laufzeit anzuzeigen.
+  const bahnZeitAnzeige=(u)=>{ const z=bahnHatzAktiv?null:bahnZeit(u); return z==null?null:z*zeitFaktor(); };
   // Dieselbe Umrechnung fuer eine BEREITS berechnete Zeitspanne in Simulationssekunden
   // (Zwischenzeiten `u.zz[ci]`, Rueckstaende aus bahnBesteZeit) — damit im Panel, im
   // Endstand und im Ticker nur EIN Massstab vorkommt und nie zwei nebeneinander.
@@ -70333,7 +70334,7 @@ function hypot(...werte) {
       const siegerName=pL>pR?VEREIN[0].name:pR>pL?VEREIN[1].name:null;
       feed(pL>pR?0:pR>pL?1:null,stand.gewertet
         ? (pL>pR?VEREIN[0].name+" gewinnt ":pR>pL?VEREIN[1].name+" gewinnt ":"Unentschieden ")
-          +fmtSeite(pL)+":"+fmtSeite(pR)+" "+stand.suffix
+          +fmtSeite(Math.max(pL,pR))+":"+fmtSeite(Math.min(pL,pR))+" "+stand.suffix   // Siegerzahl zuerst
         : "Rennen beendet — "+fmtSeite(pL)+":"+fmtSeite(pR)+" "+stand.suffix
           +" (für diese Disziplin gibt es noch keine Wertung)",true,
         siegerName?waehleCaption(CAPTION_ZIELEINLAUF,siegerName):undefined,"endstand");
@@ -74182,7 +74183,8 @@ function hypot(...werte) {
     try{
       const eintrag=(TON_KATALOG[disziplin]||{})[ereignis];
       if(!eintrag||eintrag.loop)return; // Loop-Eintraege laufen ueber tonLoopStart/-Stop
-      if(disziplin==="takeshis-castle"){
+      // Zeitfahren ebenso: in den Feld-Etappen starten zwoelf Fahrer im selben Schritt, sonst klaengen zwoelf Startsignale uebereinander (uebersteuert).
+      if(disziplin==="takeshis-castle"||disziplin==="time-trial"){
         const jetzt=jetztMs()/1000; // A0.2: jetztMs() statt performance.now()/Date.now() direkt, s.o.
         const key=disziplin+"|"+ereignis;
         if(jetzt-(tonSfxLetzte[key]??-Infinity)<TON_DROSSEL_S)return;
@@ -74264,13 +74266,11 @@ function hypot(...werte) {
       if(t&&!t.disabled)sfx("ui","klick",0.25);
     }catch(e){}
   }
-  // Hoellenschlund-Ambiente: Flagge + Start/Stop wie staffelPublikumAn (reset() setzt sie zurueck).
+  // Hoellenschlund-Ambiente: seit der Zeitfahr-Klangkulisse (64-10) blendet DIE die Umgebung je Gebiet weich ein und aus
+  // (auch Lava) und haelt bei Pause an; hier startet deshalb keine zweite Schleife mehr. zfAmbienteAn bleibt fuer 61-05.
   let zfAmbienteAn=false;
   function zfAmbienteTon(an){
-    try{
-      if(an&&!zfAmbienteAn){ tonLoopStart("hoellenschlund"); zfAmbienteAn=true; }
-      else if(!an&&zfAmbienteAn){ tonLoopStop(); zfAmbienteAn=false; }
-    }catch(e){}
+    try{ if(!an&&zfAmbienteAn){ tonLoopStop(); zfAmbienteAn=false; } }catch(e){}
   }
 
   // KULISSEN-STAND (Opus-Review-Notiz, 03.11.): kulisseZeichnen() wird bisher per Hand in
@@ -77001,6 +77001,8 @@ function hypot(...werte) {
   const ZF_ISO_STUFEN=Object.freeze({weit:30,mittel:60,nah:80,kontakt:96});   // 29.12. (Time-Trial als Benchmark): die Fahrer sind die Hauptsache (vorher 24/42/56/72, Figuren winzig). Der Massstab gleitet weiter weich (k.T, mit Hysterese k.Th); "weit" nur vor dem Start, im Trichter und wenn alle im Ziel sind
   // Freie Bildflaeche (Anteil der Leinwand): links/rechts liegen Spielerkarten, oben Kopfzeile, unten Hoehenprofil und Satz. Fuer die Einpassung zfKamPasst (nur Anzeige).
   const ZF_FREI_FELD=Object.freeze({x0:0.18,x1:0.82,y0:0.14,y1:0.80});
+  // Steht eine Figur (x, Fusshoehe y, Figurhoehe fh in Bildpunkten) frei zwischen den HUD-Raendern? Ringe, Schilder und Etiketten eines Paars nur dann (sonst hinter Rangliste und Karten).
+  const zfFreiImBild=(x,y,fh)=>x>=W*ZF_FREI_FELD.x0&&x<=W*ZF_FREI_FELD.x1&&y>=H*ZF_FREI_FELD.y0+0.6*fh&&y<=H*(ZF_FREI_FELD.y1+0.02);
   const ZF_FIG_E=64*0.0285, ZF_DUELL_T=Object.freeze({min:45,max:92});   // Figurhoehe in Welteinheiten (mal Massstab T = Bildpunkte); Grenzen der Zweier-Einstellung
   // 20.12. (PM-Sichtung 3: "bei Kontakten muss die Kamera wirklich nah ran, die Figuren sind winzig"): im Kontakt-Halt der Rundfahrt (zfKontaktMass) noch naeher als die allgemeinen Stufen:
   // nah 56 -> 84, kontakt 72 -> 108 (Figur etwa 197 statt 131 px bei 1080). Der Deckel in zfKontaktMass (beide Figuren, zweiter Kontakt im Bild) bleibt. Nur Bild.
@@ -77311,6 +77313,8 @@ function hypot(...werte) {
   }
   // Fuss FUER DIE ANZEIGE (Zeichnen, Tiefensortierung, Bildposition); die Wertung liest weiter zfIsoFuss
   function zfIsoFussAnz(u,platz){
+    // 64-09/64-11: wer mit Verletzung ausscheidet, bleibt am Wegrand liegen, auch wenn die Rechnung ihn am Ende als Letzten einreiht (nur Bild)
+    if(zfVmAusgeschieden(u)){ const w=zfIsoWelt(), pos=Math.max(0,Math.min(1,u.pos||0)), rand=w.gemalt?Math.max(0.3,zfHHalbBreite(w.EXT+pos*w.L)-0.5):1.4, a=w.wp(pos,(u.bahnZ%2?1:-1)*rand); return {gx:a.gx,gy:a.gy,h:a.h}; }
     const f=zfIsoFuss(u,platz);
     if(platz>=0)return f;
     const k=zfIsoEntzerrung(), v=k&&k.get(u);
@@ -77328,6 +77332,7 @@ function hypot(...werte) {
   // laufen in Zielrichtung aus, wer stuerzt oder getackelt wurde behaelt die Wegrichtung (die Verschiebung zur Seite ist nur Anzeige). Ergebnis:
   // {tx,ty} Einheitsvektor im Bild, {k,r4} aus blickAusWinkel8 (Hysterese gegen Flackern, Erinnerung neben dem Laeufer). Nur Anzeige, kein rr().
   function zfIsoBlick(u,platz){
+    if(zfSwJubelAuf(u.id))return {tx:0,ty:1,k:2,r4:2};   // 64-11: der jubelnde Etappensieger dreht sich zum Betrachter (Sueden)
     const w=zfIsoWelt();
     const pos=(u.fertig!=null||platz>=0)?1:(((u.startT||0)>rennT)?0:Math.max(0,Math.min(1,u.pos||0)));
     const d=Math.min(0.5,1.2/Math.max(8,w.L));
@@ -77634,7 +77639,7 @@ function hypot(...werte) {
     // Totale: vor dem ersten Start und wenn alle im Ziel sind
     // S1 (v2): im Massenstart mit Stempel zeigt die Regie den TRICHTER (sechs Spuren werden drei) als Totale auf das Feld, solange das Feld (der mittlere Laeufer) noch nicht bei 17 % der Strecke ist (nur Bild)
     const abTrichter=zfAbAn()&&zfRfGridAn()&&rennT>=2.5&&aktiv.length>0&&[...aktiv].map(o=>o.pos).sort((x,y)=>x-y)[aktiv.length>>1]<0.17&&!zfKontaktHalt();
-    const total=rennT<2.5||(!aktiv.length&&!wartend)||abTrichter;
+    const total=rennT<2.5||(!aktiv.length&&!wartend&&!zfSwJubelAktiv())||abTrichter;
     const halt=zfKontaktHalt();
     if(total&&!k.frei){
       const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-(zfAbAn()?3.6:2.4),0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
@@ -77670,6 +77675,8 @@ function hypot(...werte) {
     }else if(fok){
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
+      if(fok.id!==k.id&&zfSwJubelAuf(fok.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; k.grund=fok.n+" gewinnt die Etappe"; }   // 64-11: sofort auf den jubelnden Sieger, sonst ist der Jubel vorbei, bevor die Schnittsperre faellt
+      if(fok.id!==k.id&&bahnFokusAuto&&zfSwEinbruchAuf(fok.id)&&rennT-k.cutSeit>=1.0){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; }   // 64-11: die kurze Einbruch-Szene (3 s) wartet nicht auf die Vorankuendigung
       if(fok.id!==k.id){
         const altU=LAEUFER.find(o=>o.id===k.id), alt=altU?zfIsoLaeuferZiel(altU):[k.x,k.y];
         const weit=Math.hypot(ziel[0]-k.x,ziel[1]-k.y)>(zfRfGridAn()?5:10);     // mehr als etwa 20 m im Bild: ein Schnitt, keine Fahrt (R7, Feld-Etappe: schon ab etwa 10 m, sonst steht der Gefilmte bei der langsamen Fahrt eine Weile ausserhalb des Bildes)
@@ -77702,6 +77709,7 @@ function hypot(...werte) {
         for(const o of aktiv){ if(o===ak)continue; const d=Math.abs(o.pos-ak.pos)*w.L; if(d<nd){ nd=d; nahe=o; } }
         if(nahe&&nd<=7&&!(zfRfAn()&&ak.pos>0.9)&&zfKamPasst([z2,zfKamPunkt(nahe)],ZF_ISO_STUFEN.nah,ZF_ISO_STUFEN.nah-2)){ wunsch="nah"; grundZ="Einholen: "+nahe.n+(nd<1?" direkt ":" "+nd.toFixed(0)+" m ")+(nahe.pos>ak.pos?"voraus":"dahinter"); }
       }
+      if(zfSwJubelAuf(ak.id)){ wunsch="nah"; k.stufeSeit=-99; }   // 64-11: der jubelnde Sieger gross im Bild
       if(zfRfGridAn()&&k.stufe==="kontakt")k.stufeSeit=-99;   // R7: nach dem Regie-Halt eines Kontakts sofort zurueck auf die gewohnte Stufe (sonst bleibt der Zoom noch Sekunden zu nah)
       if(wunsch!==k.stufe&&(rennT-k.stufeSeit>=zfSimVon(3.5)||k.stufe==="weit"||k.stufe==="kontakt")){ k.stufe=wunsch; k.stufeSeit=rennT; }
       if(k.einstellung==="Verfolgerfahrt"||k.einstellung==="Schnitt"){ if(k.stufe==="nah"){ k.einstellung="Nahaufnahme"; k.grund=grundZ||k.grund; } }
@@ -77972,6 +77980,7 @@ function hypot(...werte) {
   function zfIsoSatz(){
     const k=zfIsoK;
     if(k.frei)return (k.satz="");
+    if(LAEUFER.length&&(rennT<=0||LAEUFER.every(o=>o.fertig==null&&(o.startT||0)>rennT)))return (k.satz="Aufstellung vor dem Start");
     if(zfKontaktHalt())return (k.satz=k.grund);
     if(k.einstellung==="Totale")return (k.satz=k.grund);
     const Z=zfRegZ, s=Z&&Z.erster===LAEUFER[0]?Z.shot:null;
@@ -77979,7 +77988,10 @@ function hypot(...werte) {
     if(k.id!==s.id)return k.satzId===k.id?k.satz:(k.satz="");
     const u=LAEUFER.find(o=>o.id===s.id), p=s.duell!=null?LAEUFER.find(o=>o.id===s.duell):null;
     if(!u)return (k.satz="");
+    { const sw=zfSwSatz(u); if(sw){ k.satzId=k.id; return (k.satz=sw); } }   // 64-11: der Grund (Einbruch, Ruf, Verletzung, Sieg)
     let t=String(s.grund||"").replace(" · ",": ");
+    if(s.art==="verfolger"&&!/eine Gruppe/.test(t))t="Verfolger: "+u.n+zfRfVerfolgerText(u,LAEUFER.filter(o=>(o.startT||0)<=rennT),zfRfL());   // beim Zeichnen neu gerechnet
+    if(s.art==="einbruch")t=u.n+" beißt sich durch";   // 64-11: die Szene ist vorbei, der Einbruch wird nicht wiederholt
     if(s.art==="duell"&&p&&u.fertig==null&&p.fertig==null){
       const d=Math.abs(p.pos-u.pos)*zfKoMeter(), m=d<1?"weniger als 1 m":Math.round(d)+" m";
       t=d<1?u.n+" ist an "+p.n+" dran":s.holt?u.n+" holt "+p.n+" ein, noch "+m:u.n+" und "+p.n+" liegen "+m+" auseinander";
@@ -80180,7 +80192,7 @@ function hypot(...werte) {
     if(stark){ ctx.strokeStyle="rgba("+farbe+","+(0.75*(1-p)).toFixed(3)+")"; ctx.lineWidth=Math.max(2,0.025*fh); ctx.beginPath(); ctx.ellipse(x,fy,rx,ry,0,0,Math.PI*2); ctx.stroke();
       ctx.fillStyle="rgba(222,200,160,"+(0.55*(1-p)).toFixed(3)+")"; const d=Math.max(3,Math.round(0.035*fh));
       for(let i=0;i<4;i++){ const q=((rennT*1.4+i/4)%1); ctx.fillRect(Math.round(x-(0.2+q*0.45)*fh),Math.round(fy-q*0.12*fh-i*0.02*fh),d,d); } }
-    if(!zfIsoImBlick(u)){ ctx.restore(); return; }   // 29.12.: Wort-Etiketten nur bei Akteur und Partner der laufenden Einstellung; Ring und Staub bleiben
+    if(!zfIsoImBlick(u)||zfEtikVerdraengt(u)||!zfFreiImBild(x,y,fh)){ ctx.restore(); return; }   // 29.12.: Wort-Etiketten nur bei Akteur und Partner der laufenden Einstellung; Ring und Staub bleiben
     // Etikett genau ueber dem Kopf: die gemessene Oberkante der Figur (zfSpezOben, wie das Dreieck der Spezialisten), alle 0,25 Rechensekunden neu; liegt dort gerade das Dreieck, ein Stueck hoeher
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
     let fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0)-Math.max(12,zfIsoStufe()*0.2)-8;   // ueber dem Namensschild
@@ -80291,7 +80303,7 @@ function hypot(...werte) {
         const leer=zfRfR7Rf(front)<K.kraftFuehr, reif=rennT-sf.fuehrt>=zfSimVon(K.fuehrS)*zfBzFuehrFaktor(front,g[1]);   // B3b: Persoenlichkeit und Beziehung zum Naechsten verschieben die Fuehrungszeit leicht
         if((reif||leer)&&nah&&rennT>=sf.sperre&&zfRfR7Breit(front)){
           const n=BAHNEN_N(), seite=((front.bahnZ+0.5)/n-0.5)<0?-1:1;
-          sf.aus={t0:rennT,bis:rennT+zfSimVon(K.loeseS),seite,ueber:null}; R.nAbl++;
+          sf.aus={t0:rennT,bis:rennT+zfSimVon(K.loeseS),seite,ueber:null,mit:g[1]}; R.nAbl++;
           const naechst=g[1];
           const bza=zfBzMelde(front,naechst,"abloesung");   // B3b: Faden zum Naechsten (Freund oder Rivale), auch wenn der Einblender gerade pausiert
           if(!stumm&&rennT-R.lastEinb>=zfSimVon(K.einbS)){ R.lastEinb=rennT; zfRfR6Ereignis(R6,"angriff",front,"Ablösung",zfBzPers(front).wort+" "+front.n+" geht aus dem Wind",[["Gruppe",(g.length>=K.feldMin?"Hauptfeld":"Gruppe")],["Übernimmt",naechst?naechst.n:"–"],["Führte",bahnRealSek(rennT-sf.fuehrt).toFixed(1).replace(".",",")+" s"]].concat(bza?[bza]:[]),naechst?{p:[front,naechst],w:"löst ab"}:null); }
@@ -80338,6 +80350,22 @@ function hypot(...werte) {
     }
     return null;
   }
+  // Klartext zum Ersten einer Verfolgergruppe mit nur einem Fahrer: "allein" nur mit 8 m Luft nach vorn UND hinten (Meter der Strecke, `alle` = wer gestartet ist).
+  function zfRfVerfolgerText(u,alle,L){
+    let vor=Infinity, hinten=Infinity;
+    for(const o of alle){ if(o===u||o.fertig!=null||o.raus)continue; const d=(o.pos-u.pos)*L; if(d>=0){ if(d<vor)vor=d; } else if(-d<hinten)hinten=-d; }
+    return vor>=8&&hinten>=8?" jagt allein hinterher":hinten<8?" führt die Verfolger":" jagt hinterher";
+  }
+  // Etikett ueber dem Ersten einer Gruppe: "FÜHRT" nur fuer Platz 1 des Rennens.
+  function zfRfFuehrtWort(u,alle){
+    return alle.some(o=>o!==u&&!o.raus&&(o.fertig!=null||o.pos>u.pos))?"FÜHRT DIE VERFOLGER":"FÜHRT";
+  }
+  // Ein neues Ereignis (Anschieben, Hilfe) verdraengt Etikett und Paar-Schild beider Beteiligter.
+  function zfEtikVerdraengt(u){
+    if(!u)return false;
+    const z=zfKoAn?zfKoU.get(u):null; if(z&&z.rest>0&&(z.art==="schiebt"||z.art==="geschoben"||z.art==="hilft"))return true;
+    const K=zfSupK; return !!(K&&(K.a===u||K.b===u)&&rennT<(K.eintrag?K.bis:K.warteBis));
+  }
   function zfRfR7Regie(fahrende,neben){
     if(!zfRfR7An())return null;
     const R=zfRfR7Rn.get(LAEUFER); if(!R||!R.gruppen.length)return null;
@@ -80345,7 +80373,7 @@ function hypot(...werte) {
     if(!gr.length)return null;
     let gross=0; gr.forEach((g,i)=>{ if(g.length>gr[gross].length)gross=i; });
     if(neben){
-      if(gr.length>1){ const g=gr[1], u=g[0]; return {id:u.id,regel:6,feld:true,art:"verfolger",grund:"Verfolger · "+u.n+(g.length>1?" führt eine Gruppe von "+g.length:" jagt allein hinterher")}; }
+      if(gr.length>1){ const g=gr[1], u=g[0]; return {id:u.id,regel:6,feld:true,art:"verfolger",grund:"Verfolger · "+u.n+(g.length>1?" führt eine Gruppe von "+g.length:zfRfVerfolgerText(u,LAEUFER.filter(o=>(o.startT||0)<=rennT),zfRfL()))}; }
       const g=gr[gross], u=g[g.length-1]; if(g.length>=3)return {id:u.id,regel:6,feld:true,art:"ende",grund:"Feld · "+u.n+" am Ende der Gruppe"};
     }
     const u=gr[0][0], imZiel=LAEUFER.filter(o=>o.fertig!=null).length;   // sind schon Fahrer im Ziel, fuehrt auf der Strecke niemand mehr: es geht um den naechsten Platz
@@ -80373,10 +80401,11 @@ function hypot(...werte) {
   function zfRfR7Zeichnen(u,x,y,sk,arg){
     if(!zfRfR7An()||u.fertig!=null||zfSchiriStill(u))return;
     const s=zfRfR7W.get(u), R=zfRfR7Rn.get(LAEUFER); if(!s||!R)return;
-    const loest=s.aus&&rennT<s.aus.bis;
+    let loest=s.aus&&rennT<s.aus.bis;
+    if(zfEtikVerdraengt(u)||(loest&&(zfEtikVerdraengt(s.aus.mit)||LAEUFER.some(o=>{ const t=zfRfR6W.get(o); return !!(t&&t.atk&&t.atk.mit===u&&t.atk.t0>s.aus.t0); }))))return;
     let fuehrt=false; if(!loest&&s.fuehrt!=null){ const g=R.gruppen.find(q=>q[0]===u); fuehrt=!!g&&g.length>=ZF_RF_R7.feldMin; }
-    if(!loest&&!fuehrt||!zfIsoImBlick(u))return;
-    const fh=52.5*sk, txt=loest?"ABLÖSUNG":"FÜHRT", hex=loest?"#9ad0ff":"#e9eef5";
+    if(!loest&&!fuehrt||!zfIsoImBlick(u)||!zfFreiImBild(x,y,52.5*sk))return;
+    const fh=52.5*sk, txt=loest?"ABLÖSUNG":zfRfFuehrtWort(u,LAEUFER.filter(o=>(o.startT||0)<=rennT)), hex=loest?"#9ad0ff":"#e9eef5";
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
     let fs=Math.max(10,Math.round(0.14*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0)-Math.max(12,zfIsoStufe()*0.2)-8;
     ctx.save(); ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -80530,33 +80559,11 @@ function hypot(...werte) {
     if(!chaAn()||stumm)return;
     for(const u of aktiv){
       const e=chaVon(u); if(!e||e.folgt||e.gerufen||rennT<(u.startT||0)+zfSimVon(1.2+0.7*(u.id%8)))continue;
+      if(zfIso()&&!zfSwRuf(u,null,"eigen"))continue;                        // Iso-Welt: Sprechblase an der Figur (64-11), eine zur Zeit; sonst spaeter
       e.gerufen=true;
-      zfChaRufBis.set(u,[rennT,rennT+zfSimVon(2.6)]);                          // Iso-Welt: Plakette an der Figur (zfChaPost)
       schwebe({...laeuferSchwebeXY(u,-34),txt:CHA.ruf,life:2.2,crit:true,_laeufer:u.id});   // Seitenansicht: Schwebetext
       feedEreignis(u.seite,u.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
     }
-  }
-  // RUF AN DER FIGUR IN DER ISO-WELT (nur Bild): dort zeichnet die Bahn keine Schwebetexte (65-02). Die Lauf-Schleife merkt je Rufer die Stelle (zfChaMarke),
-  // nach allen Figuren zeichnet zfChaPost eine goldene Plakette mit Stiel zum Kopf; liegen zwei uebereinander, rueckt die obere weiter hoch.
-  const zfChaRufBis=new WeakMap(), zfChaListe=[];
-  function zfChaMarke(u,x,y,sk,arg){
-    const r=zfChaRufBis.get(u); if(!r||u.fertig!=null||u.raus||rennT<r[0]||rennT>=r[1])return;
-    zfChaListe.push({x,top:zfSpezOben(arg||u,y,sk),rest:(r[1]-rennT)/(r[1]-r[0])});
-  }
-  function zfChaPost(textF){
-    if(!zfChaListe.length)return;
-    const g=Math.max(2,Math.round(zfIsoStufe()/18)), fs=Math.round(4.2*g+6), th=Math.round(fs*1.5), belegt=[];
-    ctx.save(); ctx.font="bold "+fs+"px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-    for(const q of zfChaListe.sort((a,b)=>b.top-a.top)){
-      const w=ctx.measureText(CHA.ruf).width+fs, cx=Math.round(q.x); let cy=Math.round(q.top-th*1.1), n=0;
-      while(n++<8&&belegt.some(p=>Math.abs(cx-p.x)<(w+p.w)/2&&Math.abs(cy-p.y)<th+2))cy-=th+3;
-      belegt.push({x:cx,y:cy,w});
-      ctx.globalAlpha=q.rest<0.2?q.rest*5:1; ctx.lineWidth=2; ctx.strokeStyle="#e8b33c"; ctx.fillStyle="#0b1424";
-      ctx.beginPath(); ctx.moveTo(cx,cy+th/2); ctx.lineTo(cx,q.top); ctx.stroke();
-      ctx.fillRect(cx-w/2,cy-th/2,w,th); ctx.strokeRect(cx-w/2,cy-th/2,w,th);
-      ctx.fillStyle="#ffd977"; textF.call(ctx,CHA.ruf,cx,cy+1);
-    }
-    ctx.restore(); zfChaListe.length=0;
   }
   // Persoenlichkeit des Laeufers (Schluessel und Wort), einmal je Laeufer
   function zfBzPers(u){
@@ -80601,6 +80608,7 @@ function hypot(...werte) {
       const f={key,a,b,t0:rennT,bis:rennT+zfSimVon(ZF_BZ.fadenS),art:st.art,wort:st.wort,gruppe:sozGruppe(w),stark:Math.abs(w)>=60}, alt=R.faden.findIndex(q=>q.key===key);
       if(alt>=0)R.faden[alt]=f; else R.faden.push(f);
       R.z.faeden++;
+      zfSwBeziehung(a,b,art,w);   // 64-11: Freunde rufen, Rivalen spotten (Sprechblase)
     }
     // eigener Einblender nur fuer Kontakte; Angriff, Mitgehen, Nachjagen und Abloesung haben schon einen und bekommen nur die Zeile "Beziehung"
     if(mitEinb&&frisch&&(rennT-R.letzteEinb>=zfSimVon(ZF_BZ.einbPause)||rennT<R.letzteEinb)){
@@ -80645,7 +80653,7 @@ function hypot(...werte) {
       const ea=l.find(e=>e[0]===f.a), eb=l.find(e=>e[0]===f.b); if(!ea||!eb)continue;
       const fh=52.5*ea[3], ax=ea[1], ay=ea[2]-0.5*fh, bx=eb[1], by=eb[2]-0.5*52.5*eb[3];
       const d=Math.hypot(bx-ax,by-ay); if(d>W*0.8)continue;
-      if(Math.min(ax,bx)<fh*0.3||Math.max(ax,bx)>W-fh*0.3||Math.min(ay,by)<fh||Math.max(ay,by)>H)continue;   // nur wenn beide Figuren ganz im Bild stehen (kein Faden ins Leere)
+      if(!zfFreiImBild(ax,ea[2]+0.1*fh,fh)||!zfFreiImBild(bx,eb[2]+0.1*52.5*eb[3],52.5*eb[3]))continue;   // nur wenn beide Figuren frei im Bild stehen (kein Faden ins Leere oder hinter die Rangliste)
       const dt=rennT-f.t0, rest=f.bis-rennT, blende=zfSimVon(ZF_BZ.blendeS), alpha=Math.max(0,Math.min(1,Math.min(dt/blende,rest/blende))), hex=ZF_BZ_FARBE[f.art];
       const lw=Math.max(2,Math.round((f.stark?0.055:0.04)*fh*2)/2), dash=Math.max(4,Math.round(0.1*fh));
       let mx=(ax+bx)/2; const my=(ay+by)/2, hub=0.28*fh+0.15*d, cx=mx, cy=my-hub;   // Bogen ueber die Mitte, auch wenn die Figuren fast aufeinander stehen
@@ -80675,7 +80683,7 @@ function hypot(...werte) {
     const kh=zfKontaktHalt(); if(!kh)return;
     const ea=l.find(e=>e[0]===kh.a), eb=l.find(e=>e[0]===kh.b); if(!ea||!eb)return;
     const fh=52.5*ea[3], ax=ea[1], ay=ea[2]+0.1*fh, bx=eb[1], by=eb[2]+0.1*fh;   // y der Liste liegt etwas ueber dem Standring der Figur: +0,1 Figurenhoehe auf den Boden
-    if(Math.min(ax,bx)<fh*0.3||Math.max(ax,bx)>W-fh*0.3||Math.min(ay,by)<fh||Math.max(ay,by)>H)return;
+    if(!zfFreiImBild(ax,ay,fh)||!zfFreiImBild(bx,by,fh))return;
     const rest=kh.bis-rennT, dt=rennT-kh.t0, blende=Math.max(1e-3,zfSimVon(0.25)), alpha=Math.max(0,Math.min(1,Math.min(dt/blende+0.5,rest/blende))), rx=Math.max(14,0.3*fh), ry=rx*0.38, lw=Math.max(2,Math.round(0.05*fh));
     ctx.save(); ctx.globalAlpha=alpha*0.95; ctx.lineCap="round";
     ctx.strokeStyle="rgba(8,10,16,0.55)"; ctx.lineWidth=lw+1.5; ctx.setLineDash([Math.max(3,0.08*fh),Math.max(3,0.08*fh)]); ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke();
@@ -80684,7 +80692,7 @@ function hypot(...werte) {
       ctx.strokeStyle="rgba(8,10,16,0.6)"; ctx.lineWidth=lw+1.5; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
       ctx.strokeStyle=q[2]; ctx.lineWidth=lw; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
     }
-    {   // kleines Schild "AKTEUR > ZIEL" ueber der Mitte (die Kuerzel wie an den Namensschildern), auch in der Totale (dort mit Mindestschrift)
+    if(kh.a!==kh.b){   // kleines Schild "AKTEUR > ZIEL" ueber der Mitte (die Kuerzel wie an den Namensschildern), auch in der Totale (dort mit Mindestschrift)
       const fs=Math.max(11,Math.round(0.13*fh)), txt=(kernKuerzel(kh.a)+" > "+kernKuerzel(kh.b)).toUpperCase(), mx=(ax+bx)/2, ty=Math.min(ay,by)-0.95*fh;
       ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
       const w=ctx.measureText(txt).width+fs*0.9;
@@ -80711,7 +80719,8 @@ function hypot(...werte) {
     const meldung=typeof document!=="undefined"&&!!document.querySelector("[data-zf-meldung]");   // die HUD blendet den Regie-Einblender aus, solange eine Meldung der Engine steht (ArenaHudErlebnis): dann auch keine Marke
     if(E&&!meldung&&rennT<E.bis&&(E.markePaar||E.paar)){
       const ids=E.markePaar||E.paar, a=find(ids[0]), b=find(ids[1]);
-      if(a&&b&&a!==b){
+      // Ablösung, Windschatten und Jagd weichen einem neueren Anschieben oder Helfen derselben Läufer
+      if(a&&b&&a!==b&&!r.some(q=>(q.a===a&&q.b===b)||(q.a===b&&q.b===a))&&!(E.markeWort&&(zfEtikVerdraengt(a)||zfEtikVerdraengt(b)))){   // ein Schild je Paar
         if(E.pmT0==null)E.pmT0=rennT;
         const wind=E.markeWort==="im Windschatten", abl=E.markeWort==="löst ab", jagd=E.markeWort==="jagt";
         r.push({key:"reg|"+E.id,a,b,t0:E.pmT0,bis:E.bis,art:abl?"abloesung":wind?"wind":jagd?"jagd":E.art,farbe:abl?ZF_PAAR_FARBE.abloesung:wind?ZF_PAAR_FARBE.wind:jagd?ZF_PAAR_FARBE.jagd:(ZF_BZ_FARBE[E.art]||ZF_PAAR_FARBE.zz),
@@ -80735,7 +80744,7 @@ function hypot(...werte) {
       eintrag.maxRechnungM=Math.max(eintrag.maxRechnungM,+(Math.abs(k.a.pos-k.b.pos)*zfRfL()).toFixed(2));
       if(!ea||!eb){ eintrag.nie++; continue; }
       const fh=fh0, ax=ea[1], ay=ea[2]+0.1*fh, bx=eb[1], by=eb[2]+0.1*fh;
-      if(Math.min(ax,bx)<fh*0.3||Math.max(ax,bx)>W-fh*0.3||Math.min(ay,by)<fh||Math.max(ay,by)>H){ eintrag.nie++; continue; }   // nur wenn beide ganz im Bild stehen
+      if(!zfFreiImBild(ax,ay,fh)||!zfFreiImBild(bx,by,fh)){ eintrag.nie++; continue; }   // nur wenn beide frei im Bild stehen (nicht hinter Rangliste oder Karten)
       const d=Math.hypot(bx-ax,by-ay)/fh; eintrag.maxBildFig=Math.max(eintrag.maxBildFig,+d.toFixed(2));
       if(d>ZF_PAAR.maxFig){ eintrag.nie++; continue; }   // zu weit auseinander: kein Band ueber das halbe Bild
       eintrag.gezeichnet++;
@@ -81352,9 +81361,11 @@ function hypot(...werte) {
       if(u.pos>=bg[i]&&u.pos<bg[i]+0.05){ st.hit.add(i); st.t0=rennT; }       // nur wer den Abschnittsbeginn wirklich befaehrt (kein Pfeil im Nachhinein)
       else if(u.pos>=bg[i]+0.05)st.hit.add(i);
     }
-    const dauer=ZF_SPEZ.sekunden/zfKoDS();
-    if(st.t0<0||rennT<st.t0||rennT>=st.t0+dauer)return;
-    zfSpezListe.push({x,y,sk,top:zfSpezOben(arg||u,y,sk),p:(rennT-st.t0)/dauer,farbe:ZF_SPEZ[r.typ].farbe,u});
+    const dauer=ZF_SPEZ.sekunden/zfKoDS(), laeuft=st.t0>=0&&rennT>=st.t0&&rennT<st.t0+dauer, zeigt=zfSwHover===u.id;
+    // 29.12. (nur Bild): das Dreieck (rot Bergfahrer, gruen Sprinter, weiss Spezialist) steht nur noch beim Zeigen auf den Fahrer (dann mit Wort) oder, wenn gerade sein Untergrund beginnt,
+    // bei den Fahrern im Blick der Regie; sonst lagen ueber dem ganzen Feld unerklaerte Zeichen.
+    if(!zeigt&&!(laeuft&&zfIsoImBlick(u)))return;
+    zfSpezListe.push({x,y,sk,top:zfSpezOben(arg||u,y,sk),p:laeuft?(rennT-st.t0)/dauer:0.4,farbe:ZF_SPEZ[r.typ].farbe,u,wort:zeigt?ZF_SPEZ[r.typ].name:""});
   }
   // Sonde: wessen Pfeil gerade laeuft (nur Messung)
   function zfSpezAktiv(){ const d=ZF_SPEZ.sekunden/zfKoDS(); return LAEUFER.filter(u=>{ const st=zfSpezSt.get(u); return st&&st.t0>=0&&rennT>=st.t0&&rennT<st.t0+d; }).map(u=>u.n); }
@@ -81381,10 +81392,11 @@ function hypot(...werte) {
     for(const q of zfSpezListe){
       // Chris 15.12.: nur ein kleiner Indikator, nicht groesser als der Kopf: ein schlankes Dreieck (Breite etwa Kopfbreite) knapp ueber dem Kopf, ohne Stiel
       const e=g*q.sk*0.42, wipp=0.8*e*Math.sin(q.p*5*6.283), al=q.p<0.8?1:(1-q.p)/0.2;
-      const ax=Math.round(q.x), by=Math.round(q.top-1.5*e+wipp);   // by = Unterkante des Dreiecks
+      const ax=Math.round(q.x), pl=zfEtikPlatz(ax,5*e,Math.round(q.top-5.7*e),Math.round(4.2*e)), by=Math.round(pl.y0+4.2*e+wipp);   // by = Unterkante des Dreiecks; weicht Namensschildern und Etiketten aus
       ctx.globalAlpha=al; ctx.lineWidth=Math.max(1,g*0.3); ctx.strokeStyle="#0b1424"; ctx.fillStyle=q.farbe;
       ctx.beginPath(); ctx.moveTo(ax,by-4.2*e); ctx.lineTo(ax+2.5*e,by); ctx.lineTo(ax-2.5*e,by); ctx.closePath();
       ctx.stroke(); ctx.fill();
+      if(q.wort){ ctx.font="800 "+Math.max(14,Math.round(H*0.02))+"px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.strokeText(q.wort,ax,by-4.2*e-6); ctx.fillText(q.wort,ax,by-4.2*e-6); }
     }
     ctx.restore(); zfSpezListe.length=0;
   }
@@ -90445,6 +90457,8 @@ function hypot(...werte) {
   // bleiben stehen). Die Figuren ruecken in der Hatz wellenweise vor (kosmetisch, `u.pos`); die Anzeigegeschwindigkeit liegt weit unter Laufgeschwindigkeit
   // und wird mit der kuerzeren Regel etwa verdreifacht, bleibt aber ein langsames Vorruecken, kein Lauf (Messung s. Doku, Abschnitt Hatz).
   let HATZ_WELLEN_DAUER=12, HATZ_NEUORDNUNG_DAUER=3, HATZ_SPANNE=0.92, HATZ_RAUSCH_REGEL=null, HATZ_W_REGEL=null;
+  // NUR ANZEIGE (29.12., gelesen von 65-03): die Note je Laeufer in jeder Welle, damit die Aufstellung am Fallgitter der Rechnung folgt. Modulweit statt am Laeufer, ohne rr().
+  const hatzNoten=new Map();
   // KOMBINATIONSGEWICHTE (Kalibrierweg: docs/design/spurt-format-die-hatz-08-11.md).
   // ZWEI KOMBINATIONS-PROFILE, nicht eines: eine fruehe Welle entscheidet nur 2 von N
   // Raengen (Gedraenge, viel Chaos/Rauschen passt dazu) -- die letzte Welle entscheidet
@@ -90484,10 +90498,11 @@ function hypot(...werte) {
     const SZ=spielzeitRegel();
     HATZ_WELLEN_DAUER=SZ.hatzWellenDauer; HATZ_NEUORDNUNG_DAUER=SZ.hatzNeuordnung; HATZ_SPANNE=0.92; HATZ_RAUSCH_REGEL=SZ.hatzRauschen!=null?SZ.hatzRauschen:null; HATZ_W_REGEL=SZ.hatzW||null;
     let aktiv=[...LAEUFER], naechsterRang=aktiv.length, welleIdx=0, letzteBleibt=null, t=0;
-    HATZ_WELLEN=[];
+    HATZ_WELLEN=[]; hatzNoten.clear();
     while(aktiv.length>2){
       const finale=aktiv.length<=4;
       const bewertet=aktiv.map(u=>({u,score:hatzWelleScore(u,finale)})).sort((a,b)=>a.score-b.score);
+      hatzNoten.set(welleIdx,new Map(bewertet.map(x=>[x.u.id,x.score])));
       // SPIELZEIT "kurz": die (einzige) Zwischenwelle scheidet alle bis auf vier aus statt je zwei.
       const rausN=finale?(aktiv.length-2):(SZ.hatzZwischenwellen>0?aktiv.length-4:Math.min(2,aktiv.length-2));
       const raus=bewertet.slice(0,rausN), bleibt=bewertet.slice(rausN);
@@ -98326,6 +98341,7 @@ function hypot(...werte) {
     }
     // KOMMENTAR (70-02, nur Anzeige und Ton): Start, Ueberholen, Zielgerade, Bestzeit, knappes Ende aus dem Rennen ablesen
     kommentarZeitfahrenBeobachten();
+    zfSwSchritt();   // 64-11: Schwaeche, Einbruch-Moment, Rufe, Jubel (nur Anzeige)
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): der `startAbstand`-Zweig des Zieleinlaufs aus stepSpurt() (Ticker mit vorlaeufigem Rang),
@@ -99245,14 +99261,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Tabelle laeuft ab (oder wird von Halt/Zieleinlauf verdraengt)
     if(Z.tabelle&&(rennT>=Z.tabelle.bis||halt))Z.tabelle=null;
     zfFuehrungPruefen(Z,fahrende);
-    const w=(bahnFokusAuto&&!halt)?zfRegieWahl(Z,A,fahrende,offen):null;
+    const w=(bahnFokusAuto&&!halt)?(zfSwRegie(fahrende)||zfRegieWahl(Z,A,fahrende,offen)):null;
     if(w&&bahnFokusAuto&&!halt){
       if(w.regel===2||w.regel===3)Z.halt=Object.assign({},w);          // bleibt bis ins Ziel, kein Schnitt weg von einem Zieleinlauf
       // EINE EINSTELLUNG HAELT: mindestens 4 s Anzeigezeit (hoechstens ein Schnitt je 4 s). Sofort nur, wenn jemand aus der Einstellung nicht mehr faehrt, bei Entscheidung/Zieleinlauf oder einem neuen Angriff.
       const da=(id)=>id==null||fahrende.some(o=>o.id===id), cur=Z.shot, curOk=!!cur&&da(cur.id)&&da(cur.duell);
       const gleich=!!cur&&w.id===cur.id&&w.duell===cur.duell;
       if(gleich&&curOk)Z.shot=w;
-      else if(!curOk||(w.regel<=3&&cur.regel>3)||(w.art==="angriff"&&cur.art!=="angriff")||rennT-Z.seit>=zfSimVon(ZF_REGIE.minS)){
+      else if(!curOk||(cur.art==="einbruch"&&w.art!=="einbruch")||(w.regel<=3&&cur.regel>3)||(w.art==="angriff"&&cur.art!=="angriff")||(w.art==="jubel"&&cur.art!=="jubel")||rennT-Z.seit>=zfSimVon(ZF_REGIE.minS)){
         if(!cur||cur.id!==w.id||cur.duell!==w.duell)Z.wechsel++;
         Z.shot=w; Z.seit=rennT; if(w.abl)Z.ablT=rennT;
       }
@@ -99307,6 +99323,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
+    // 64-11 (nur Messung/Aufnahme): Stufen der Schwaeche, laufender Ruf, Einbruch, Jubel
+    zfSchwaeche:(qa)=>zfSwStand(qa),
     // VORRAT (28.12., 61-09 zfHStreckeHolen): baut nacheinander nur die Karten aller Etappen des Spiels `saat` (kein Rennschritt), damit ihre Strecken an `__olyZfStreckenMelde` gehen. Wertet nichts.
     zfStreckenVorrat:(saat)=>{
       const M=MOTOREN["time-trial"], g=M.sichern(); M.vorher(); stumm=true;
@@ -99652,7 +99670,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         vmMarkeSpaeter=false; ctx.restore();
       }
       const Z=groesseFaktor(g.u.groesse), mx=g.x+Math.sin(g.winkel)*26*Z, my=g.y+16-Math.max(Math.cos(g.winkel),0.25)*26*Z;
-      ctx.save(); ctx.setTransform(g.tr0); ctx.translate(g.x,g.y+16); ctx.scale(g.sk,g.sk); ctx.translate(-g.x,-(g.y+16));
+      const mk=g.liegt?g.sk:g.sk*0.6;   // 29.12.: wer humpelnd weiterlaeuft, traegt eine dezente Marke (die volle Groesse bleibt dem Liegenden)
+      ctx.save(); ctx.setTransform(g.tr0); ctx.translate(g.x,g.y+16); ctx.scale(mk,mk); ctx.translate(-g.x,-(g.y+16));
       zeichneVerletztMarke(ctx,g.u,mx-12*Z,my-24*Z+52*Z);
       ctx.restore();
     }
@@ -99660,6 +99679,507 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Ist dieser Kamera-Halt ein Verletzungs-Moment? (61-09: die Regie nennt ihn dann so, statt Sturz oder Tackle)
   const zfVmKopf=(h)=>zfVmLog.some(e=>e.n===h.b.n&&Math.abs(e.t-h.t0)<0.05);
   const zfVmLogLesen=()=>zfVmLog.map(e=>({...e}));
+  // ==================== ZEITFAHREN: SCHWAECHE, RUFE, JUBEL (29.12., nur Anzeige) ====================
+  // "Kein Zahlen-gehen-hoch: ein echter Wettkampf mit Entscheidungen, Fehlern, Schwaeche." Alles hier liest nur vorhandene Rechenwerte (reserve/reserveMax, leer, Verletzung,
+  // Beziehung zfBz*, Persoenlichkeit, Anweisung, R7-Gruppen, Zieleinlauf) und zeichnet. Zustaende nur in WeakMaps je Rennen, kein rr(), nichts am Laeuferobjekt; im
+  // Messlauf (stumm) passiert gar nichts. Der Wurf/Kontakt/Tempo der Rechnung bleibt unberuehrt.
+  const ZF_SW=Object.freeze({muede:0.45, ende:0.15, zurueck:0.05, rufS:1.8, rufPause:0.6, rufMerken:6, einbruchS:3.0, einbruchMax:4, einbruchBis:0.92, jubelMs:3600, ueberholM:3, teamM:2.5, satzS:4.0});
+  // Stufe aus Kraftrest (0 frisch, 1 muede: Atem und Schweiss, 2 am Ende: vorgebeugt und wankend, 3 eingebrochen). `alt` = letzte Stufe (Hysterese: kein Flackern an der Schwelle).
+  function zfSwStufeVon(rf,leer,alt){
+    if(leer)return 3;
+    const h=ZF_SW.zurueck, a=alt||0;
+    if(rf<ZF_SW.ende||(a>=2&&rf<ZF_SW.ende+h))return 2;
+    if(rf<ZF_SW.muede||(a>=1&&rf<ZF_SW.muede+h))return 1;
+    return 0;
+  }
+  // ---- Rufe: je Lage mehrere kurze Varianten; "hart" (Draufgaenger, Duellant, Opportunist), "treu" (Beschuetzer, Bollwerk), "still" (Schleicher)
+  const ZF_SW_TON=Object.freeze({draufgaenger:"hart",duellant:"hart",opportunist:"hart",beschuetzer:"treu",bollwerk:"treu",schleicher:"still"});
+  const ZF_SW_SPRUCH=Object.freeze({
+    freund:Object.freeze({hart:["Bleib dran, verdammt!","Komm schon, {n}!","Nicht nachlassen!","Beiß dich fest!","Los, beweg dich!"], treu:["Bleib bei mir!","Ich hab dich, {n}.","Wir schaffen das!","Häng dich rein, {n}!","Du bist nicht allein!"], still:["Komm mit.","Dranbleiben.","Noch ein Stück.","Ruhig, {n}. Weiter."]}),
+    hilfe:Object.freeze({hart:["Hoch mit dir!","Steh auf, {n}!","Bleib nicht liegen!","Komm hoch!"], treu:["Ich zieh dich, {n}!","Gib mir die Hand!","Keiner bleibt zurück!","Komm hoch, {n}!"], still:["Hand her.","Weiter, {n}.","Ich hab dich.","Komm."]}),
+    schub:Object.freeze({hart:["Komm, ich schieb dich!","Los, ich schieb!","Beine hoch, {n}!","Weiter, ich helf dir!"], treu:["Komm, ich schieb dich!","Ich hab dich, {n}!","Zusammen, {n}!","Lass mich schieben!"], still:["Ich schieb.","Komm, {n}.","Weiter so.","Ich helf."]}),
+    schubRivale:Object.freeze({hart:["Nur dieses eine Mal!","Heute helf ich dir, {n}!","Gewöhn dich nicht dran!","Los, bevor ich es bereue!"], treu:["Nur dieses eine Mal!","Komm, ich schieb dich!","Fürs Team, {n}!","Heute helf ich dir."], still:["Nur dieses eine Mal.","Fürs Team.","Los, {n}.","Ausnahmsweise."]}),
+    hilfeRivale:Object.freeze({hart:["Nur dieses eine Mal!","Hoch mit dir, {n}!","Gewöhn dich nicht dran!","Los, bevor ich es bereue!"], treu:["Nur dieses eine Mal!","Gib mir die Hand!","Fürs Team, {n}!","Komm hoch, {n}!"], still:["Nur dieses eine Mal.","Hand her.","Fürs Team.","Ausnahmsweise."]}),
+    rivale:Object.freeze({hart:["Zu langsam!","Heute nicht!","Aus dem Weg!","Schau mir nach!","Bleib du hinten, {n}!"], treu:["Nicht mit mir, {n}!","Du kommst nicht vorbei!","Heute nicht.","Dich häng ich ab, {n}!"], still:["Zu spät.","Adieu, {n}.","Schon vorbei.","Mach’s gut, {n}."]}),
+    eigen:Object.freeze({hart:["Ich mach mein Ding!","Spar dir die Ansage!","Ich mach, was ich will!","Nicht mit mir!"], treu:["Ich mach mein Ding!","Vertraut mir!","Ich weiß es besser!","Lasst mich!"], still:["Ich mach mein Ding.","Mein Weg.","Nein.","Heute anders."]}),
+    team:Object.freeze({hart:["In meinen Windschatten!","Hinter mich, {n}!","Ich nehm den Wind!","Klemm dich dran!"], treu:["In meinen Windschatten!","Ich zieh dich, {n}.","Spar deine Kraft!","Komm hinter mich!"], still:["Häng dich rein.","Komm mit, {n}.","Ich führ.","Bleib hinter mir."]}),
+  });
+  // Deterministisch aus Saat, Fahrer und Zeit; dieselbe Zeile nicht zweimal kurz hintereinander (`zuletzt`, neueste hinten).
+  function zfSwSpruch(art,persKey,zahl,zuletzt){
+    const liste=ZF_SW_SPRUCH[art][ZF_SW_TON[persKey]||"hart"];
+    let i=Math.floor(zahl*liste.length)%liste.length;
+    for(let k=0;k<liste.length&&zuletzt.includes(liste[i]);k++)i=(i+1)%liste.length;
+    return liste[i];
+  }
+  const zfSwRn=new WeakMap(), zfSwZ=new WeakMap();   // Rennen (Schluessel LAEUFER) und Laeufer
+  function zfSwRennen(){ let R=zfSwRn.get(LAEUFER); if(!R){ R={ruf:null,sperre:0,zuletzt:[],satz:null,einbruch:null,gemeldet:new Set(),jubel:null,jubelFertig:false,vorn:new Map(),gesagt:new Set()}; zfSwRn.set(LAEUFER,R); } return R; }
+  function zfSwVon(u){ let z=zfSwZ.get(u); if(!z){ z={stufe:0,leer:false,ziel:null,hopp:0}; zfSwZ.set(u,z); } return z; }
+  const zfSwStufe=(u)=>zfSwVon(u).stufe;
+  const zfSwSek=()=>rennT/Math.max(1e-6,zfSimVon(1));   // Anzeige-Sekunden
+  // EINBRUCH-SZENE: selten und wichtig. Je Laeufer einmal je Etappe, hoechstens ZF_SW.einbruchMax je Etappe, nie ab 92 % der Strecke; die ersten zwei Plaetze im Kontingent
+  // gehen an die vorderen sechs, die uebrigen nur noch an die Spitze (Rang ab 0, -1 = nicht in der Wertung).
+  function zfSwEinbruchErlaubt(rang,pos,anzahl){
+    return rang>=0&&pos<ZF_SW.einbruchBis&&anzahl<ZF_SW.einbruchMax&&rang<(anzahl<2?6:3);
+  }
+  const ZF_SW_EINBRUCH=Object.freeze([" bricht ein: die Kraft ist weg"," ist leer: die Beine machen nicht mehr mit"," geht die Puste aus: jetzt wird es zäh"]);
+  // Die Szene laeuft nur, solange gerannt wird: nach dem Ziel (dann steht rennT) und ab 92 % ist sie vorbei.
+  function zfSwEinbruchLaeuft(e,u,jetzt,aus){
+    return !!(e&&u&&!aus&&e.id===u.id&&jetzt<e.bis&&u.fertig==null&&!u.raus&&(u.pos||0)<ZF_SW.einbruchBis);
+  }
+  // Merkt den Einbruch vor (true = Szene gestartet): nie zweimal je Laeufer, nie ueber eine noch laufende Szene.
+  function zfSwEinbruchMerken(R,u,rang,jetzt,dauer,wahl){
+    if((R.einbruch&&jetzt<R.einbruch.bis)||R.gemeldet.has(u.id)||!zfSwEinbruchErlaubt(rang,u.pos||0,R.gemeldet.size))return false;
+    const t=u.n+ZF_SW_EINBRUCH[(wahl+R.gemeldet.size)%ZF_SW_EINBRUCH.length];
+    R.gemeldet.add(u.id); R.einbruch={id:u.id,n:u.n,t,bis:jetzt+dauer};
+    return true;
+  }
+  // Ein Ruf: nur einer gleichzeitig (1,8 s) und kurze Pause danach; `grund` ist der Klartextsatz unten, wenn der Rufer gefilmt wird.
+  function zfSwRuf(u,o,art){
+    if(stumm||!u||u.fertig!=null||u.raus)return false;
+    const R=zfSwRennen();
+    // Wer hilft, ruft helfend: ein noch laufender Spott desselben Paars weicht dem Zuruf zur Handlung
+    const helfend=art==="schub"||art==="schubRivale"||art==="hilfe"||art==="hilfeRivale";
+    const spott=helfend&&R.ruf&&R.ruf.art==="rivale"&&(R.ruf.u===u||R.ruf.u===o||R.ruf.o===u||R.ruf.o===o);
+    if(!spott&&((R.ruf&&rennT<R.ruf.bis)||rennT<R.sperre))return false;
+    const zahl=kernHash(zfRfSaat0,chaNamenZahl(u.n),Math.floor(rennT*10)+art.length*97);
+    const roh=zfSwSpruch(art,zfBzPers(u).key,zahl,R.zuletzt), t=roh.replace("{n}",o?o.n:"");
+    R.zuletzt.push(roh); if(R.zuletzt.length>ZF_SW.rufMerken)R.zuletzt.shift();
+    R.ruf={u,o:o||null,art,t,t0:rennT,bis:rennT+zfSimVon(ZF_SW.rufS),gesehen:false}; R.sperre=R.ruf.bis+zfSimVon(ZF_SW.rufPause);
+    const n=o?o.n:"";
+    R.satz={id:u.id,bis:rennT+zfSimVon(ZF_SW.satzS),t:art==="eigen"?"Eigensinnig: "+u.n+" fährt gegen die Anweisung los":art==="rivale"?"Rivalen: "+u.n+" geht an "+n+" vorbei":art==="team"?"Teamarbeit: "+u.n+" führt für "+n:art==="hilfe"?"Freunde: "+u.n+" hilft "+n+" auf":art==="hilfeRivale"?"Rivalen: "+u.n+" hilft "+n+" auf":art==="schub"?"Freunde: "+u.n+" schiebt "+n+" an":art==="schubRivale"?"Rivalen: "+u.n+" schiebt "+n+" an":"Freunde: "+u.n+" hält "+n+" bei der Stange"};
+    return true;
+  }
+  // Der Ruf passt zur Handlung: wer anschiebt oder aufhilft, ruft helfend (auch unter Rivalen); Spott nur, wenn niemand hilft.
+  function zfSwRufArt(art,w){
+    if(art==="anschieben")return w<0?"schubRivale":"schub";
+    if(art==="hilfe")return w<0?"hilfeRivale":"hilfe";
+    return w<0?"rivale":"freund";
+  }
+  // Aus zfBzMelde (61-12): eine Beziehungs-Lage wurde gerade gerechnet (Kontakt, Mitgehen, Abloesung ...). Freunde rufen, Rivalen spotten.
+  function zfSwBeziehung(a,b,art,w){
+    if(art==="sturz"||art==="raus"||art==="abprall")return;   // Stoss und Sturz haben ihre eigene Meldung
+    zfSwRuf(a,b,zfSwRufArt(art,w));
+  }
+  // Schritt (64-06, stepZeitfahren): Stufen, Einbruch-Moment, Zieleinlauf, Ueberholen unter Rivalen, Fuehren fuer den Mitspieler.
+  function zfSwSchritt(){
+    if(stumm||!zfIso()||!LAEUFER.length)return;
+    const R=zfSwRennen(), M=zfKoMeter(), faehrt=[];
+    for(const u of LAEUFER){
+      const z=zfSwVon(u), rf=u.reserveMax>0?Math.max(0,u.reserve/u.reserveMax):1;
+      if(u.fertig!=null){ if(!z.ziel)z.ziel={rf,leer:!!u.leer,stufe:z.stufe,t:rennT}; continue; }
+      if((u.startT||0)>rennT||u.raus)continue;
+      z.stufe=zfSwStufeVon(rf,!!u.leer,z.stufe); faehrt.push(u);
+      if(u.leer&&!z.leer&&bahnFokusAuto){
+        zfSwEinbruchMerken(R,u,bahnRangliste().reihe.findIndex((x)=>x.id===u.id),rennT,zfSimVon(ZF_SW.einbruchS),chaNamenZahl(u.n));
+      }
+      z.leer=!!u.leer;
+    }
+    // Rivalen: wer gerade an einem Rivalen in unmittelbarer Naehe vorbeizieht
+    for(let i=0;i<faehrt.length;i++)for(let j=i+1;j<faehrt.length;j++){
+      const a=faehrt[i], b=faehrt[j], key=a.id*64+b.id, s=a.pos>b.pos?1:-1, alt=R.vorn.get(key); R.vorn.set(key,s);
+      if(alt!=null&&alt!==s&&Math.abs(a.pos-b.pos)*M<=ZF_SW.ueberholM&&!zfEtikVerdraengt(a)&&!zfEtikVerdraengt(b)&&zfBzPaarWert(a,b)<0)zfSwRuf(s>0?a:b,s>0?b:a,"rivale");
+    }
+    // Teamspieler fuehrt fuer den Kapitaen (R7-Gruppen): einmal je Fahrer und Etappe
+    const gruppen=zfRfR7Feld();
+    if(gruppen)for(const g of gruppen){
+      const f=g.mitglieder[0]; if(!f||!f.fuehrt)continue;
+      const u=LAEUFER.find((x)=>x.id===f.id); if(!u||R.gesagt.has(u.id)||ZF_SW_TON[zfBzPers(u).key]!=="treu")continue;
+      const hinten=g.mitglieder.slice(1).map((m)=>LAEUFER.find((x)=>x.id===m.id)).filter((o)=>o&&o.seite===u.seite&&(u.pos-o.pos)*M<=ZF_SW.teamM);
+      const ziel=hinten.find((o)=>{ const r=zfRolleVon(o); return r&&r.kap; })||hinten[0];
+      if(ziel&&zfSwRuf(u,ziel,"team"))R.gesagt.add(u.id);
+    }
+    // Etappensieger: im Massenstart der Erste an der Linie, im Einzelstart der Schnellste, sobald alle im Ziel sind
+    if(!R.jubelFertig){
+      let s=null;
+      if(zfRfGridAn())s=rennFertig[0]||null;
+      else if(LAEUFER.every((u)=>u.fertig!=null||u.raus))s=bahnRangliste().reihe[0]||null;
+      if(s&&!s.raus){ R.jubelFertig=true; R.jubel={id:s.id,n:s.n,ms:jetztMs()}; if(bahnFokusAuto)bahnFokus=s.id; }
+    }
+  }
+  // Regie (64-06): der Einbrechende bekommt eine eigene Einstellung von gut drei Sekunden. Regel 2.5: schneidet gewoehnliche Lagen ab, nie einen Zieleinlauf.
+  function zfSwRegie(fahrende){
+    const R=zfSwRn.get(LAEUFER);
+    if(R&&R.jubel&&zfSwJubelAktiv())return {id:R.jubel.id,duell:null,regel:2.5,art:"jubel",grund:R.jubel.n+" gewinnt die Etappe"};   // der Sieger bleibt im Bild, solange er jubelt
+    const e=R&&R.einbruch; if(!e||!zfSwEinbruchLaeuft(e,fahrende.find((u)=>u.id===e.id),rennT,done))return null;
+    return {id:e.id,duell:null,regel:2.5,art:"einbruch",grund:e.t};
+  }
+  const zfSwJubelAktiv=()=>{ const R=zfSwRn.get(LAEUFER); return !!(R&&R.jubel&&jetztMs()-R.jubel.ms<ZF_SW.jubelMs); };
+  const zfSwJubelAuf=(id)=>{ const R=zfSwRn.get(LAEUFER); return !!(R&&R.jubel&&R.jubel.id===id&&zfSwJubelAktiv()); };
+  const zfSwEinbruchAuf=(id)=>{ const R=zfSwRn.get(LAEUFER); return !!R&&zfSwEinbruchLaeuft(R.einbruch,LAEUFER.find((u)=>u.id===id),rennT,done); };
+  // Klartextsatz (61-09) fuer den Gefilmten: Grund statt nur Stand. Leer = der bisherige Satz.
+  function zfSwSatz(u){
+    const R=zfSwRn.get(LAEUFER); if(!R||!u)return "";
+    if(R.jubel&&R.jubel.id===u.id&&zfSwJubelAktiv())return R.jubel.n+" gewinnt die Etappe";
+    if(zfSwEinbruchLaeuft(R.einbruch,u,rennT,done))return R.einbruch.t;
+    if(!done&&R.satz&&R.satz.id===u.id&&rennT<R.satz.bis)return R.satz.t;
+    if(zfSwHumpelt(u))return "Verletzt: "+u.n+" humpelt weiter";
+    return "";
+  }
+  const zfSwHumpelt=(u)=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT&&momentVerletzt.has(u.n)&&!zfVmStuerzt(u);
+  // ---- KOERPERHALTUNG (65-02): Zusatz-Winkel und Stauchung um den Fusspunkt. `bl` = Blickrichtung im Bild (zfIsoBlick), damit "vorgebeugt" immer in Laufrichtung ist.
+  // Wanken ist eine Drehung um die Fuesse (kein Rutschen); der humpelnde Schritt sackt auf einem Bein ab und haengt im Schrittzyklus.
+  function zfSwHaltung(u,blTx,sk){
+    const z=zfSwVon(u), dir=blTx>0.25?1:(blTx<-0.25?-1:0), T=zfSwSek();
+    const aus={w:0,h:1,dy:0,phase:0};
+    if(u.fertig!=null){
+      const e=z.ziel, R=zfSwRn.get(LAEUFER);
+      if(R&&R.jubel&&R.jubel.id===u.id){ const a=(jetztMs()-R.jubel.ms)/ZF_SW.jubelMs; if(a<1)aus.dy=-Math.abs(Math.sin(a*6*3.14159))*11*sk; return aus; }
+      if(e&&(e.leer||e.rf<ZF_SW.ende)){ const atem=Math.sin(T*3.6+u.id); aus.w=(dir||1)*0.24; aus.h=0.84+atem*0.015; }
+      return aus;
+    }
+    if((u.startT||0)>rennT||u.raus)return aus;
+    const st=z.stufe;
+    aus.w=dir*[0,0.04,0.2,0.3][st]; aus.h=[1,0.99,0.93,0.88][st];
+    if(st>=2){ const wanken=Math.sin(T*3.1+u.id*1.7); aus.w+=wanken*(st===3?0.10:0.065); }
+    if(zfSwHumpelt(u)){
+      const p=((u.vizSchritt%1)+1)%1, absacken=p<0.5?Math.sin(p*6.28318):0;
+      aus.dy+=absacken*4*sk; aus.w+=absacken*0.11*(dir||1); aus.phase=Math.sin(p*6.28318)*0.13;
+    }
+    return aus;
+  }
+  // ---- ATEM, SCHWEISS, RUF: je Figur vormerken (65-02), nach allen Figuren zeichnen
+  const zfSwListe=[];
+  function zfSwMarke(u,x,y,sk,arg,blTx){ zfSwListe.push({u,x,y,sk,arg,blTx}); }
+  let zfSwHover=null, zfSwHoerer=false;
+  function zfSwVerdrahten(){
+    if(zfSwHoerer||!cv||!cv.addEventListener)return; zfSwHoerer=true;
+    cv.addEventListener("mousemove",(ev)=>{
+      const r=cv.getBoundingClientRect(); if(!r.width||!r.height){ zfSwHover=null; return; }
+      const mx=(ev.clientX-r.left)*(W/r.width), my=(ev.clientY-r.top)*(H/r.height), fig=64*zfIsoFigur();
+      const t=zfSwListe.length?zfSwListe:zfSwTreffer;
+      const q=t.find((m)=>Math.abs(mx-m.x)<fig*0.3&&my<m.y+20&&my>m.y+16-fig);
+      zfSwHover=q?q.u.id:null;
+    });
+    cv.addEventListener("mouseleave",()=>{ zfSwHover=null; });
+  }
+  let zfSwTreffer=[];
+  // Gemessenes Mass der Figur in Sprite-Einheiten (dasselbe Zeichen-Argument wie 65-02 an eine kleine Messleinwand): h Hoehe ueber dem Anker, l/r Breite, hl/hr Kopfbreite.
+  // Duenne Spitzen (Sense, Stab) zaehlen nicht als Kopf: die Kopfzeile beginnt erst bei mindestens 8 belegten Bildpunkten. Je Laeufer gemerkt und selten erneuert.
+  const zfSwMassMerk=new WeakMap();
+  let zfSwMessCv=null;
+  function zfSwMass(q){
+    let m=zfSwMassMerk.get(q.u); const jetzt=jetztMs();
+    if(m&&jetzt-m.ms<300)return m;
+    m={ms:jetzt,h:36.5,l:-12,r:12,hl:-9,hr:9};
+    try{
+      const B=192, anker=150;
+      if(!zfSwMessCv){ zfSwMessCv=document.createElement("canvas"); zfSwMessCv.width=B; zfSwMessCv.height=B; }
+      const cx=zfSwMessCv.getContext("2d",{willReadFrequently:true}); cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,B,B); cx.imageSmoothingEnabled=false;
+      zeichneSprite(cx,{...(q.arg||q.u),x:B/2,y:anker},B/2,anker,false);
+      const px=cx.getImageData(0,0,B,B).data; let oben=-1, kopf=-1, l=B, r=0, hl=B, hr=0;
+      for(let y=0;y<B;y++){
+        let n=0, a=B, b=0;
+        for(let x=0;x<B;x++)if(px[(y*B+x)*4+3]>60){ n++; if(x<a)a=x; b=x; }
+        if(!n)continue;
+        if(oben<0)oben=y; if(kopf<0&&n>=8)kopf=y;
+        l=Math.min(l,a); r=Math.max(r,b);
+        if(kopf>=0&&y<kopf+12){ hl=Math.min(hl,a); hr=Math.max(hr,b); }
+      }
+      if(oben>=0){ m.h=anker-(kopf<0?oben:kopf); m.l=l-B/2; m.r=r+1-B/2; if(hr>hl){ m.hl=hl-B/2; m.hr=hr+1-B/2; } }
+    }catch(err){}
+    zfSwMassMerk.set(q.u,m); return m;
+  }
+  // VERDECKUNG: steht eine groessere oder nahe Figur VOR einem gemeinten Laeufer (Namensschild sichtbar), wird sie weich durchsichtig (0,45; sind beide gemeint 0,7).
+  // Ziel je Bild aus der Zeichenreihenfolge (spaeter = vorne), 65-02 zieht die Deckkraft im naechsten Bild in etwa 0,25 s dorthin.
+  const zfSwDeckMerk=new WeakMap();
+  function zfSwVerdeckt(h,v){   // h = hinten, v = vorne; Rechtecke {x0,x1,y0,y1}
+    const bx=Math.min(h.x1,v.x1)-Math.max(h.x0,v.x0), by=Math.min(h.y1,v.y1)-Math.max(h.y0,v.y0);
+    return bx>0.3*(h.x1-h.x0)&&by>0.25*(h.y1-h.y0);
+  }
+  function zfSwVerdeckungZiele(liste){
+    const kasten=liste.map((q)=>{ const m=zfSwMass(q), s=q.sk; return {x0:q.x+m.l*s,x1:q.x+m.r*s,y0:q.y+16-(16+m.h)*s,y1:q.y+16}; });
+    const gemeint=liste.map((q)=>q.u.fertig==null||zfSwJubelAuf(q.u.id)?zfIsoImBlick(q.u):false);
+    for(let j=0;j<liste.length;j++){
+      let ziel=1;
+      for(let i=0;i<j;i++)if(gemeint[i]&&zfSwVerdeckt(kasten[i],kasten[j])){ ziel=gemeint[j]?0.7:0.45; break; }
+      let d=zfSwDeckMerk.get(liste[j].u); if(!d){ d={a:1,ziel:1,ms:jetztMs()}; zfSwDeckMerk.set(liste[j].u,d); }
+      d.ziel=ziel;
+    }
+  }
+  function zfSwDeckkraft(u){
+    const d=zfSwDeckMerk.get(u); if(!d)return 1;
+    const jetzt=jetztMs(), schritt=Math.max(0,Math.min(250,jetzt-d.ms))/250*0.55; d.ms=jetzt;
+    d.a=d.a>d.ziel?Math.max(d.ziel,d.a-schritt):Math.min(d.ziel,d.a+schritt);
+    return d.a;
+  }
+  function zfSwPost(textF){
+    zfSwVerdrahten();
+    const R=zfSwRennen(), T=zfSwSek(), liste=zfSwListe.splice(0,zfSwListe.length);
+    zfSwTreffer=liste;
+    zfSwVerdeckungZiele(liste);
+    ctx.save();
+    for(const q of liste){
+      const u=q.u, z=zfSwVon(u), s=q.sk, dir=q.blTx<-0.25?-1:1;
+      const fertig=u.fertig!=null, erschoepftImZiel=fertig&&z.ziel&&(z.ziel.leer||z.ziel.rf<ZF_SW.ende)&&rennT-z.ziel.t<zfSimVon(12);
+      const st=fertig?(erschoepftImZiel?2:0):((u.startT||0)>rennT||u.raus?0:z.stufe);
+      if(st<1)continue;
+      const kopf=(st>=2?24:28)*s;
+      // ATEM: kleine Woelkchen VOR dem Mund (neben dem Kopf in Blickrichtung, nie auf dem Gesicht), stossweise mit Pausen; nur ganz Erschoepfte und der Gefilmte
+      if(st>=3||u.id===bahnFokus){
+        const m=zfSwMass(q), hal=zfSwHaltung(u,q.blTx,s), hy=(16+m.h-11)*s;
+        const mx=q.x+(dir>0?m.hr:m.hl)*s+Math.sin(hal.w)*hy, my=q.y+16-hy*hal.h+hal.dy;
+        const takt=(((T*(st>=2?1.0:0.75)+u.id*0.37)%1)+1)%1;
+        for(let k=0;k<2;k++){
+          const p=(takt-k*0.14)/0.42; if(p<0||p>1)continue;
+          ctx.globalAlpha=(1-p)*(st>=2?0.9:0.7);
+          ctx.fillStyle="#eef4fa"; ctx.strokeStyle="rgba(40,50,70,.5)"; ctx.lineWidth=Math.max(1,0.35*s);
+          ctx.beginPath(); ctx.arc(mx+dir*(3+p*10)*s,my-p*3*s,(1.1+p*2.1)*s,0,6.283); ctx.fill(); ctx.stroke();
+        }
+      }
+      const tropfen=st>=3?3:st;
+      for(let k=0;k<tropfen;k++){
+        const f=(((T*0.9+k*0.43+u.id*0.61)%1)+1)%1, sx=q.x-dir*(6+k*5)*s*(k%2?-1:1), sy=q.y+16-(kopf+14*s)+f*16*s;
+        ctx.globalAlpha=1-f; ctx.fillStyle="#8fd0ff"; ctx.strokeStyle="#1c4670"; ctx.lineWidth=Math.max(0.8,0.3*s);
+        ctx.beginPath(); ctx.moveTo(sx,sy-3.2*s); ctx.quadraticCurveTo(sx+1.9*s,sy,sx,sy+1.4*s); ctx.quadraticCurveTo(sx-1.9*s,sy,sx,sy-3.2*s); ctx.fill(); ctx.stroke();
+      }
+    }
+    ctx.restore();
+    zfSwJubelZeichnen(liste);
+    zfSwRufZeichnen(liste,textF);
+  }
+  function zfSwJubelZeichnen(liste){
+    const R=zfSwRn.get(LAEUFER); if(!R||!R.jubel||!zfSwJubelAktiv())return;
+    const q=liste.find((m)=>m.u.id===R.jubel.id); if(!q)return;
+    const a=(jetztMs()-R.jubel.ms)/ZF_SW.jubelMs, s=q.sk;
+    ctx.save();
+    zeichneFxBild("fx_konfetti",q.x,q.y+16-48*s,(a*2.2)%1,null,Math.max(1,s*1.3));
+    const farben=["#ffd23a","#ff6a5a","#6ad0ff","#7fe07f","#f4f0e0"];
+    for(let i=0;i<44;i++){
+      const h=kernHash(i,q.u.id,11), h2=kernHash(i,q.u.id,23), f=((a*2.4+h2)%1);
+      ctx.globalAlpha=1-f*0.6; ctx.fillStyle=farben[i%farben.length];
+      ctx.fillRect(q.x+(h-0.5)*70*s+Math.sin(f*9+i)*4*s,q.y+16-(74-f*60)*s,4.2*s,2.6*s);
+    }
+    ctx.restore();
+  }
+  // Platz der Ruf-Blase (rein rechnend, testbar): `etik` = schon belegte Rechtecke, `k` = Kopf {x,kopfL,kopfR,top,fuss,mundY}. Das eigene Namensschild ist das Rechteck ueber
+  // dem Laeufer; die Blase beginnt seitlich davon, der Stiel laeuft unter dessen Unterkante zum Kopf.
+  function zfSwBlasenPlatz(etik,k,w,h,wunsch,breite,hoehe){
+    const schild=etik.filter((o)=>o.x0<k.x&&o.x1>k.x&&o.y0<k.mundY&&o.y1>k.top-3*h);
+    const stielY=Math.max(k.mundY,...schild.map((o)=>o.y1+11));
+    const frei=(r)=>r.x0>=6&&r.x0+w<=breite-6&&r.y0>=ZF_ETIK_OBEN&&r.y0+h<=hoehe-60&&!etik.some((o)=>r.x0<o.x1&&r.x0+w>o.x0&&r.y0<o.y1&&r.y0+h>o.y0);
+    const an=(seite,dy)=>({seite,stielY,y0:stielY-h/2+dy,x0:seite>0?Math.max(k.kopfR+22,...schild.map((o)=>o.x1+10)):Math.min(k.kopfL-22,...schild.map((o)=>o.x0-10))-w});
+    for(const dy of [0,h*0.8,-h*0.8,h*1.6])for(const seite of [wunsch,-wunsch]){ const r=an(seite,dy); if(frei(r))return r; }
+    const r=an(k.x>breite/2?-1:1,0); r.x0=Math.max(6,Math.min(breite-6-w,r.x0)); return r;
+  }
+  function zfSwRufZeichnen(liste,textF){
+    const R=zfSwRennen(), r=R.ruf; if(!r||rennT>=r.bis||rennT<r.t0)return;
+    const q=liste.find((m)=>m.u.id===r.u.id);
+    const drin=q&&q.x>20&&q.x<W-20&&q.y>60&&q.y<H-60;
+    if(!drin){ if(!r.gesehen){ R.ruf=null; R.sperre=0; R.satz=null; } return; }   // Sprecher nicht im Bild: kein Ruf (der Platz wird frei)
+    r.gesehen=true;
+    const rest=(r.bis-rennT)/(r.bis-r.t0), m=zfSwMass(q), s=q.sk, top=q.y+16-(16+m.h)*s;
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
+    const fs=Math.max(20,Math.round(H*0.033)); ctx.font="800 "+fs+"px "+ZF_SCHRIFT;
+    const w=Math.ceil(ctx.measureText(r.t).width)+fs, h=Math.round(fs*1.5);
+    // Die Blase steht SEITLICH neben dem Kopf (abgewandt von der Blickrichtung zuerst, dort ist kein Atem) und neben dem Namensschild: der Stiel kreuzt weder Schild noch Gesicht
+    const pl=zfSwBlasenPlatz(zfEtik,{x:q.x,kopfL:q.x+m.hl*s,kopfR:q.x+m.hr*s,top,fuss:q.y+16,mundY:top+11*s},w,h,q.blTx<-0.25?1:-1,W,H);
+    const x0=pl.x0, y0=pl.y0, cx=x0+w/2;
+    zfEtik.push({x0,x1:x0+w,y0,y1:y0+h});
+    const rand=r.art==="rivale"?"#ff6a58":r.art==="eigen"?"#e8b33c":"#8fe0a0";
+    ctx.globalAlpha=rest<0.2?rest*5:1;
+    ctx.fillStyle="rgba(12,14,22,.94)"; ctx.strokeStyle=rand; ctx.lineWidth=2.4;
+    zfRundRechteck(x0,y0,w,h,h/2.4); ctx.fill(); ctx.stroke();
+    const kante=pl.seite>0?x0+1:x0+w-1, zx=(pl.seite>0?q.x+m.hr*s:q.x+m.hl*s)+pl.seite*3, sy=Math.max(y0+h*0.3,Math.min(y0+h*0.7,pl.stielY));
+    ctx.beginPath(); ctx.moveTo(kante,sy-8); ctx.lineTo(zx,pl.stielY); ctx.lineTo(kante,sy+8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle="#f8f2e2"; textF.call(ctx,r.t,cx,y0+h/2+1);
+    ctx.restore();
+  }
+  // Sonde (nur Messung/Aufnahme)
+  function zfSwStand(qa){
+    if(qa&&qa.humpeln)momentVerletzt.add(qa.humpeln);   // Messhebel nur fuer die Aufnahme: Humpeln-Bild ohne Verletzungswurf
+    const R=zfSwRn.get(LAEUFER);
+    return {ruf:R&&R.ruf&&rennT<R.ruf.bis?{id:R.ruf.u.id,n:R.ruf.u.n,art:R.ruf.art,t:R.ruf.t,gesehen:R.ruf.gesehen}:null, einbruch:R&&R.einbruch&&rennT<R.einbruch.bis?R.einbruch.id:null, jubel:R&&R.jubel?R.jubel.id:null, jubelAktiv:zfSwJubelAktiv(), jubelAlter:R&&R.jubel?Math.round(jetztMs()-R.jubel.ms):null, verdeckt:LAEUFER.filter((u)=>{ const d=zfSwDeckMerk.get(u); return d&&d.a<0.6; }).map((u)=>u.id), einbrueche:R?R.gemeldet.size:0,
+      laeufer:LAEUFER.map((u)=>({id:u.id,n:u.n,stufe:zfSwVon(u).stufe,humpelt:zfSwHumpelt(u)}))};
+  }
+  // ==================== ZEITFAHREN: KLANGKULISSE (nur Ton und Anzeige, 29.12.) ====================
+  // Ein Wandzeit-Takt (40 ms) liest den Rennzustand und spielt Klaenge; er schreibt NICHTS zurueck: kein rr(), keine Felder an
+  // Laeufern (WeakMap/Modulvariablen), nichts in tempoVon()/wert(). Gestartet durch eine einzige Zeile am Anfang von
+  // kommentarZeitfahrenBeobachten() (70-02, laeuft je Rennschritt); der Takt haelt sich selbst an (Pause, Disziplinwechsel,
+  // stoppeInstanz). Alle Mindestabstaende sind WANDZEIT, deshalb keine Geraeusch-Lawine bei 2x/4x. Nur vorhandene Dateien
+  // (public/sound/grundstock) und die fuenf Ton-Bausteine; Lautstaerke ueber bkPegel (Regler/Stumm), leiser waehrend der
+  // Kommentar spricht. Was schon klingt (start/bergauf/zwischenzeit/ziel, Sender-Stings), wird nicht gedoppelt.
+
+  // <rein> -- reine Auswahl und Deckel, ohne Engine-Zustand (Test tests/zeitfahren-ton.test.ts wertet genau diesen Block aus)
+  const ZFT_DATEI="/sound/grundstock/";
+  // Umgebung je Iso-Welt: Datei -> Zielpegel (vor dem Regler). Fuer Moorwald (Wald/Wasser) fehlt eine Datei: nur leiser Wind.
+  const ZFT_UMGEBUNG={
+    hoellenschlund:{"hoellenschlund_lava.mp3":0.17,"hoellenschlund_hoehle.mp3":0.07},
+    wuestenpfad:{"hoellenschlund_wind.mp3":0.13},
+    frostpass:{"hoellenschlund_wind.mp3":0.19},
+    moorwald:{"hoellenschlund_wind.mp3":0.06}
+  };
+  const ZFT_WELT_BELAG={hoellenschlund:"stein",frostpass:"schnee",wuestenpfad:"erde",moorwald:"erde"};
+  // Belag unter den Fuessen: der Abschnitt (Schnee/Eis) geht vor, dann der Streckentyp (Pflaster/Dirt), sonst der Grundboden des Gebiets.
+  function zftBelag(welt,abschnitt,streckenBelag){
+    if(abschnitt==="schnee"||abschnitt==="eis")return "schnee";
+    if(streckenBelag==="pflaster")return "stein";
+    if(streckenBelag==="dirt")return "erde";
+    return ZFT_WELT_BELAG[welt]||"erde";
+  }
+  // Mindestabstand je Schluessel in Wandsekunden; `merker` haelt die letzten Zeiten.
+  function zftDarf(merker,schluessel,jetzt,abstand){
+    if(jetzt-(merker.get(schluessel)??-1e9)<abstand)return false;
+    merker.set(schluessel,jetzt);
+    return true;
+  }
+  // Hoerbar wird nur, was im Bild ist: 1 in der Bildmitte, am Rand 0,4, ausserhalb 0.
+  function zftNaehe(x,y,w,h){
+    if(!(x>=0&&x<=w&&y>=0&&y<=h))return 0;
+    const d=Math.max(Math.abs(x-w/2)/(w/2),Math.abs(y-h/2)/(h/2));
+    return 1-0.6*Math.min(1,d);
+  }
+  // Hoechstens `max` Schrittquellen: der Gefilmte zuerst, dann die naechsten im Bild.
+  function zftSchrittQuellen(kandidaten,fokusId,max){
+    return kandidaten.filter(k=>k.naehe>0)
+      .sort((a,b)=>(b.id===fokusId)-(a.id===fokusId)||b.naehe-a.naehe||a.id-b.id).slice(0,max);
+  }
+  // Publikum: am Start leise da, im Zielanlauf des Gefilmten anschwellend, dazwischen still.
+  function zftPublikum(pos,vorStart){
+    if(vorStart||pos<0.05)return 0.1;
+    if(pos>0.8)return 0.05+0.17*Math.min(1,(pos-0.8)/0.18);
+    return 0;
+  }
+  const ZFT_SCHRITT_ABSTAND=0.17, ZFT_QUELLEN=2;
+  // </rein>
+
+  let zftTimer=null, zftM=null;
+  const zftAus=new Map();   // Effekt-Pool je Datei (Audio-Elemente, wiederverwendet)
+  const zftSchleifen=new Map();   // Datei -> {a, pegel (gehoert), ziel}
+  function zftLog(e){ try{ const l=window.__zfTonLog; if(l)l.push(Object.assign({wand:+(jetztMs()/1000).toFixed(3),rennT:+rennT.toFixed(2)},e)); }catch(err){} }
+  function zftKommentarDuck(){ try{ return komAktuell?0.5:1; }catch(e){ return 1; } }
+  function zftDateiSpielen(datei,vol,was){
+    const v=Math.min(1,bkPegel(vol*zftKommentarDuck()));
+    if(!(v>0.004))return;
+    let pool=zftAus.get(datei);
+    if(!pool){ pool=[0,1].map(()=>{const a=new Audio(ZFT_DATEI+datei); a.preload="auto"; return a;}); zftAus.set(datei,pool); }
+    const frei=pool.find(a=>a.paused||a.ended); if(!frei)return;   // beide belegt: weglassen statt abschneiden
+    frei.currentTime=0; frei.volume=v;
+    const p=frei.play(); if(p&&p.catch)p.catch(()=>{});
+    zftLog({was,datei,pegel:+v.toFixed(3)});
+  }
+  function zftSynth(was,vol,bandMitte,dauer){
+    const v=vol*zftKommentarDuck(); if(!(bkPegel(v)>0.004))return;
+    tonRauschen(v,bandMitte,dauer,false);
+    zftLog({was,baustein:"rauschen",bandMitte,dauer,pegel:+bkPegel(v).toFixed(3)});
+  }
+  function zftSchleifenSchritt(ziele,dtS){
+    for(const d in ziele)if(!zftSchleifen.has(d)){ const a=new Audio(ZFT_DATEI+d); a.loop=true; a.volume=0; zftSchleifen.set(d,{a,pegel:0,ziel:0}); }
+    for(const [d,s] of zftSchleifen){
+      const ziel=Math.min(1,bkPegel((ziele[d]||0)*zftKommentarDuck())), vor=s.pegel;
+      const schritt=dtS*0.14;   // weich: rund 1,2 s fuer einen vollen Wechsel
+      s.pegel+=Math.max(-schritt,Math.min(schritt,ziel-s.pegel));
+      if(Math.abs(ziel-s.ziel)>0.015){ s.ziel=ziel; zftLog({was:"schleife",datei:d,pegel:+ziel.toFixed(3),loop:true}); }
+      if(s.pegel>0.002){ if(s.a.paused){ const p=s.a.play(); if(p&&p.catch)p.catch(()=>{}); } s.a.volume=s.pegel; }
+      else if(!s.a.paused&&vor>0){ s.a.volume=0; s.a.pause(); }
+    }
+  }
+  function zftStumm(){ for(const s of zftSchleifen.values()){ s.pegel=0; s.ziel=0; try{ s.a.volume=0; s.a.pause(); }catch(e){} } }
+  function zftZustand(){
+    if(!zftM||zftM.feld!==LAEUFER){
+      zftM={feld:LAEUFER,letzt:new Map(),schritt:new WeakMap(),ko:new WeakMap(),leer:new WeakMap(),angriff:new WeakMap(),vm:new WeakMap(),
+        fertig:new Set(),zeiten:[],highlights:HIGHLIGHTS.length,fuehrt:null,pfiff:null,fertigSpiel:false,nr:0};
+    }
+    return zftM;
+  }
+  function zftXY(u){ const p=laeuferXY(u); return {x:p.x,y:p.y}; }
+  function zftNah(u){ const p=zftXY(u); return zftNaehe(p.x,p.y,W,H); }
+  function zftEreignisse(M,jetzt,fahrende){
+    // Kontakte: Wechsel des Sperr-Zustands je Laeufer (64-06/61-13, nur gelesen)
+    for(const u of LAEUFER){
+      const z=zfKoAn?zfKoU.get(u):null, art=z&&z.rest>0?z.art:null;
+      if(art!==M.ko.get(u)){
+        M.ko.set(u,art);
+        const n=art?zftNah(u):0;
+        if(n>0&&zftDarf(M.letzt,"kontakt",jetzt,0.45)){
+          if(art==="sturz"||art==="rutsch"){ zftDateiSpielen("kontakt_wucht.mp3",0.55*n,"sturz"); if(zftDarf(M.letzt,"raunen",jetzt,6))zftDateiSpielen("raunen.mp3",0.3,"raunen"); }
+          else if(art==="raus"){ zftDateiSpielen("kontakt_schlag.mp3",0.5*n,"stoss"); zftDateiSpielen("kontakt_koerper.mp3",0.4*n,"stoss"); }
+          else if(art==="abprall")zftDateiSpielen("kontakt_block.mp3",0.55*n,"abprall");
+          else if(art==="geschoben")zftDateiSpielen("kontakt_koerper.mp3",0.22*n,"anschieben");
+        }
+      }
+      if(zfVmAnim(u)&&!M.vm.get(u)){ M.vm.set(u,1); const n=zftNah(u); if(n>0&&zftDarf(M.letzt,"verletzt",jetzt,2)){ zftDateiSpielen("kontakt_wucht.mp3",0.5*n,"verletzung"); zftDateiSpielen("raunen.mp3",0.35,"verletzung"); } }
+      const leer=!!u.leer;
+      if(leer&&M.leer.get(u)===false&&zftNah(u)>0&&zftDarf(M.letzt,"einbruch",jetzt,20))zftDateiSpielen("raunen.mp3",0.26,"einbruch");
+      M.leer.set(u,leer);
+      // Angriff der Feld-Etappe (61-12): kurzer Luftzug
+      const s=zfRfR6W.get(u), t0=s&&s.atk&&s.atk.art==="angriff"?s.atk.t0:null;
+      if(t0!=null&&M.angriff.get(u)!==t0){ M.angriff.set(u,t0); const n=zftNah(u); if(n>0&&zftDarf(M.letzt,"angriff",jetzt,2))zftSynth("angriff",0.45*n,1700,0.45); }
+    }
+    // Schiri-Pfiff (61-14, bisher ohne Ton)
+    const pf=zfSchiriPaar();
+    if(pf&&pf!==M.pfiff&&zftDarf(M.letzt,"pfiff",jetzt,2))zftDateiSpielen("pfiff_kurz.mp3",0.42,"pfiff");
+    M.pfiff=pf;
+    // Zieleinlauf: Jubel, bei neuer Bestzeit lauter, mit Fuehrungswechsel-Sting
+    for(const u of LAEUFER){
+      if(u.fertig==null||M.fertig.has(u.id))continue;
+      M.fertig.add(u.id);
+      const t=bahnZeitAnzeige(u), best=t!=null&&(!M.zeiten.length||t<Math.min(...M.zeiten)), erster=!M.zeiten.length;
+      if(t!=null)M.zeiten.push(t);
+      if(best&&!erster){ if(zftDarf(M.letzt,"fuehrung",jetzt,6)){ sfx("broadcast","fuehrungswechsel",0.3); zftLog({was:"fuehrungswechsel",baustein:"broadcast.fuehrungswechsel",pegel:0.3}); } }
+      if(zftDarf(M.letzt,"jubel",jetzt,3.5))zftDateiSpielen("jubel_kurz.mp3",best?0.42:0.26,"einlauf");
+    }
+    // Fuehrungswechsel unterwegs (nur Feld-Etappe: dort fuehrt, wer vorn laeuft)
+    if(zfRfGridAn()&&rennT>8&&fahrende.length>1&&zftDarf(M.letzt,"spitze",jetzt,0.5)){
+      const vorn=fahrende.reduce((a,b)=>b.pos>a.pos?b:a);
+      if(M.fuehrt!=null&&vorn.id!==M.fuehrt&&zftDarf(M.letzt,"fuehrung",jetzt,18)){ sfx("broadcast","fuehrungswechsel",0.28); zftLog({was:"fuehrungswechsel",baustein:"broadcast.fuehrungswechsel",pegel:0.28}); }
+      M.fuehrt=vorn.id;
+    }
+  }
+  function zftSchritte(M,jetzt,fahrende,welt){
+    const kand=fahrende.map(u=>({id:u.id,u,naehe:zftNah(u)}));
+    const quellen=zftSchrittQuellen(kand,bahnFokus,ZFT_QUELLEN);
+    for(const q of quellen){
+      const u=q.u, phase=Math.floor((u.vizSchritt||0)*2), alt=M.schritt.get(u);
+      M.schritt.set(u,phase);
+      if(alt==null||phase===alt||!(u.v>5)||zfKoArt(u))continue;
+      const fokus=u.id===bahnFokus;
+      if(!zftDarf(M.letzt,"schritt"+u.id,jetzt,fokus?ZFT_SCHRITT_ABSTAND:0.34))continue;
+      const ab=zfAbAn()?zfAbsBelagAn(u.pos):null, bl=zfBelagAn(u.pos);
+      const belag=zftBelag(welt,ab&&ab.art,bl&&bl.art), vol=(fokus?0.2:0.1)*q.naehe;
+      if(belag==="schnee")zftSynth("schritt_schnee",vol*1.15,2600,0.09);
+      else if(belag==="stein")zftDateiSpielen("schritt_stein.mp3",vol,"schritt_stein");
+      else zftDateiSpielen("schritt_erde_"+(1+(M.nr++%4))+".mp3",vol,"schritt_erde");
+    }
+  }
+  function zftAtem(M,jetzt,fahrende){
+    const u=fahrende.find(o=>o.id===bahnFokus); if(!u)return;
+    const rest=u.reserveMax>0?u.reserve/u.reserveMax:1;
+    if(!(u.leer||rest<0.2))return;
+    const n=zftNah(u); if(n<=0||!zftDarf(M.letzt,"atem",jetzt,u.leer?1.8:2.6))return;
+    zftSynth("atem",0.2*n,800,0.3);   // ein (Zug) und aus: derselbe Rausch-Baustein wie "keuchen"
+    setTimeout(()=>{ try{ if(running&&disc==="time-trial")zftSynth("atem",0.14*n,520,0.34); }catch(e){} },380);
+  }
+  let zftLetzt=0;
+  function zfKulisseSchritt(){
+    try{
+      const jetzt=jetztMs()/1000, dtS=Math.min(0.2,Math.max(0,jetzt-zftLetzt)); zftLetzt=jetzt;
+      if(instanzGestoppt){ zftStumm(); clearInterval(zftTimer); zftTimer=null; return; }
+      if(disc!=="time-trial"){ zftStumm(); zftM=null; clearInterval(zftTimer); zftTimer=null; return; }
+      const M=zftZustand();
+      const versteckt=typeof document!=="undefined"&&document.hidden;
+      // Spielende: ein letzter Jubel, dann klingt die Kulisse aus
+      if(done&&!M.fertigSpiel){ M.fertigSpiel=true; if(M.fertig.size&&!versteckt&&!stumm)zftDateiSpielen("jubel_lang.mp3",0.38,"ende"); }
+      if(stumm||schnelldurchAktiv||versteckt||(!running&&!done)){ zftStumm(); return; }
+      if(done){ zftSchleifenSchritt({},dtS); return; }
+      const welt=zfIso()?zfIsoWeltId():null;
+      const fahrende=LAEUFER.filter(u=>u.fertig==null&&(u.startT||0)<=rennT);
+      const gefilmt=LAEUFER.find(u=>u.id===bahnFokus)||fahrende[0];
+      const ziele=Object.assign({},ZFT_UMGEBUNG[welt]||{});
+      const pub=gefilmt&&zftNah(gefilmt)>0?zftPublikum(gefilmt.pos,rennT<2.5):0;
+      if(pub>0)ziele["publikum_stadion.mp3"]=pub;
+      zftSchleifenSchritt(ziele,dtS);
+      zftEreignisse(M,jetzt,fahrende);
+      zftSchritte(M,jetzt,fahrende,welt);
+      zftAtem(M,jetzt,fahrende);
+    }catch(e){ zftLog({was:"fehler",text:String(e&&e.message||e)}); }
+  }
+  // Die eine Aufrufzeile (70-02): startet den Takt, wenn es ueberhaupt Ton geben kann (nie headless, nie ohne Audio).
+  function zfKulisseTakt(){
+    if(zftTimer||stumm||schnelldurchAktiv||instanzGestoppt)return;
+    if(typeof window==="undefined"||typeof window.Audio!=="function"||typeof window.setInterval!=="function")return;
+    zftLetzt=jetztMs()/1000;
+    zftTimer=setInterval(zfKulisseSchritt,40);
+  }
   // ================ SPURT: DER SCHRITT KOMMT AUS DEM TEMPO (stepHuerden, Ziel 9) ================
   // Angeschlossen ueber bahnBewegung() oben, exklusiv auf `art.spurt` gegated
   // (`if(art.spurt && typeof stepHuerden==="function"){...}` — dieser Waechter wartete seit
@@ -102218,6 +102738,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Das Ergebnis geht als `vizBlick` ins Sprite-Argument (ein Zeichen-Stellvertreter, kein Laeuferfeld).
       const ovalBew=istOval()?staffelAnzeigeBewegung(u,feierBild):null;
       // ZEITFAHREN ISO (Chris, 13.12.): Blick aus der Wegrichtung im Bild, acht Sektoren (zfIsoBlick in 61-09); sonst unveraendert.
+      const zfSieger=zfIsoAn&&zfSwJubelAuf(u.id);
       const zfBlick=zfIsoAn?zfIsoBlick(u,platz):null;
       const bahnBlickR=zfBlick?zfBlick.r4:ovalBew?ovalBew.r
         :(tg?blickAusWinkel(u,tg.tx,tg.ty)
@@ -102292,7 +102813,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         hp:1,max:1,
         // GROESSE (Chris 12.12.: 5 ist Standard, ein 10er wirkt gegen einen 5er massiv): nur in der Iso-Welt reicht die Bahn die Spielergroesse an die
         // Figurenzeichnung durch (groesseFaktor, 10-01: 0,8 bis 1,3, nicht ganzzahlig); jede andere Bahn-Zeichnung bleibt wie vorher (undefined = 1,0).
-        groesse:zfIsoAn?u.groesse:undefined};
+        groesse:zfIsoAn?u.groesse:undefined, vizJubel:zfSieger||undefined};
       // ZEITFAHREN-KOERPERHALTUNG (Opus-Plan 9.2, Teil 2): reiner Lesezugriff auf
       // `u.vizNeigung`, das ausschliesslich stepZeitfahren schreibt -- fuer jede andere Bahn
       // ist es undefined und `zfTilt`/`zfHaltung` bleiben bei ihrem Neutralwert (0/1), diese
@@ -102336,15 +102857,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Puste -- liest nur). Beides 0 ausserhalb der Seitenansicht und fuer Wartende/Eingelaufene.
       const zfAufStrecke=zfSeiteAn&&u.fertig==null&&zfWk<0;
       const zfSeiteWinkel=(zfAufStrecke&&!zfIsoAn)?zfWinkel(u.pos)*0.25:0;
-      const zfErsch=zfAufStrecke?Math.max(0,Math.min(1,u.vizErschoepft||0)):0;
+      const zfErsch=(zfAufStrecke&&!zfIsoAn)?Math.max(0,Math.min(1,u.vizErschoepft||0)):0;
+      // Iso-Welt (64-11): Haltung nach Kraft (vorgebeugt in Laufrichtung, wankend), Humpeln, Jubelsprung. Nur Bild; ausserhalb bleibt alles bei Null.
+      const zfSwH=zfIsoAn?zfSwHaltung(u,zfBlick?zfBlick.tx:0,sk0):null, zfSwW=zfSwH?zfSwH.w:0;
+      if(zfSwH&&zfSwH.phase)parcSpriteArg.vizAniPhase+=zfSwH.phase;
       if(zfIsoAn)zfIsoBodenmarke(u,x,y,u.fertig!=null);   // Ring und Kuerzel am Boden statt Namen und Zahlen ueber dem Kopf
       // BAHN-KONTAKT (H4b, Anzeige): das getackelte Opfer hebt ab und kippt zur Seite des Versatzes (Drehpunkt Fuss), danach steht es wieder auf
       const zfKoKipp=zfIsoAn?zfKoKippen(u):0, zfKoWinkel=zfKoKipp>0?zfKoKipp*(x>=zfKoKontaktXY(u).x?1:-1):0, zfKoDeck=zfIsoAn?zfKoDeckkraft(u):1, zfKoHopPx=zfIsoAn?(zfKoSprung(u)+zfKoTaumelSprung(u)*0.6)*10*sk0:0, zfKoTaumelW=zfIsoAn?zfKoTaumelWinkel(u,x):0;
       const zfVmHier=zfIsoAn&&momentVerletzt.has(u.n), zfVmTr0=zfVmHier?ctx.getTransform():null;   // 64-09: Verletzte kommen nach der Szene obenauf
       vmMarkeSpaeter=zfVmHier;
-      ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy-zfKoHopPx); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch||zfKoWinkel||zfKoTaumelW)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12+zfKoWinkel+zfKoTaumelW);
-      ctx.scale(sk,sk*parcDuck*zfHaltung*huerdeHaltung*hyroxKraftHaltung*(1-zfErsch*0.06)); ctx.translate(-x,-(y+16));
+      ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy-zfKoHopPx+(zfSwH?zfSwH.dy:0)); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch||zfKoWinkel||zfKoTaumelW||zfSwW)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12+zfKoWinkel+zfKoTaumelW+zfSwW);
+      ctx.scale(sk,sk*parcDuck*zfHaltung*huerdeHaltung*hyroxKraftHaltung*(1-zfErsch*0.06)*(zfSwH?zfSwH.h:1)); ctx.translate(-x,-(y+16));
       if(zfKoDeck<1)ctx.globalAlpha*=zfKoDeck;
+      if(zfIsoAn){ const zfVd=zfSwDeckkraft(u); if(zfVd<1)ctx.globalAlpha*=zfVd; }   // 64-11: verdeckt er einen gemeinten Laeufer, wird er durchsichtig
       // ENTSAETTIGT STATT VOLLFARBIG (s. Kommentar an `raus` oben): `ctx.filter` gilt nur
       // innerhalb dieses save/restore-Blocks, also nur fuer die Figur selbst -- Name, Plan
       // und Puste-Leiste (ausserhalb dieses Blocks gezeichnet) bleiben scharf und tragen
@@ -102373,11 +102898,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.restore();
       if(zfIsoAn&&zfKoAn)zfKoEffektZeichnen(u,x,y,sk0);   // BAHN-KONTAKT (H4b, Anzeige): Treffer-Blitz, Staub, Lavaspritzer
       if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())||zfPaarMarkeSteht()))zfRfSchattenMerken(u,x,y,sk0,parcSpriteArg);   // R5 (61-12): feine Luftstriche zum Vordermann im Windschatten (nur Bild)
-      if(zfIsoAn&&chaAn())zfChaMarke(u,x,y,sk0,parcSpriteArg);   // Charakter: Ruf an der Figur (nur Bild)
+      if(zfIsoAn)zfSwMarke(u,x,y,sk0,parcSpriteArg,zfBlick?zfBlick.tx:0);   // 64-11: Atem, Schweiss, Ruf, Jubel an der Figur (nur Bild)
       if(zfIsoAn&&zfAbAn())zfSpezMarke(u,x,y,sk0,parcSpriteArg);   // S3: Pfeil ueber dem Spezialisten am Beginn seines Abschnitts (nur Bild)
       if(zfIsoAn&&zfAbsListe)zfAbsMarke(u,x,y,sk0);   // S2: Ring und Pfeil Angreifer -> Getackelter an der Engstelle (nur Bild)
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
-      if(zfAufStrecke&&zfErsch>0.3&&(zfFokusU||u.leer))zfSchnaufListe.push({x,y,u,zfErsch});
+      if(zfAufStrecke&&!zfIsoAn&&zfErsch>0.3&&(zfFokusU||u.leer))zfSchnaufListe.push({x,y,u,zfErsch});
       // C6.2: BALANCE-RING (nur Climbing, `istWand()`): climbingBalanceRingZeichnen() (65-01).
       if(istWand() && u.fertig==null && u.stolper<=0)climbingBalanceRingZeichnen(u,x,y,sk);
       // DER STAB (Staffel, nur der aktuelle Traeger): staffelStabZeichnen() (62-08).
@@ -102646,8 +103171,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // SCHNAUFEN (Zeitfahren-Seitenansicht): zeitfahrenSchnaufenZeichnen() (61-06).
     zeitfahrenSchnaufenZeichnen(zfSchnaufListe);
     if(zfIsoAn&&zfAbsListe)zfAbsMarkePost(bahnTextOrigF);
-    if(zfIsoAn&&chaAn())zfChaPost(bahnTextOrigF);
     if(zfIsoAn&&zfAbAn())zfSpezPost();   // S3: die Pfeile der Spezialisten ueber allen Figuren   // S2: Ring, Pfeil und Beschriftung des Tackles an der Engstelle ueber allen Figuren
+    if(zfIsoAn)zfSwPost(bahnTextOrigF);   // 64-11: Atemwolken, Schweiss, Jubel und der eine Ruf ueber allem
     ctx.globalAlpha=1;   // s. `wartet`-Dimmung oben — nichts Nachfolgendes soll sie erben.
     // S-N5b STATIONSDUELL-TAFEL MIT SIEGER (Spurt): spurtStationsduellTafelZeichnen() (63-04).
     if(BA().spurt && spurtSaeule.aktiv && !istRoute() && !istHyroxHalle())spurtStationsduellTafelZeichnen();
@@ -102919,6 +103444,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const spiKaputt=new Map();          // "spur|station" -> "durch" | "sturz" (Hindernis liegt bzw. haengt schief)
   const spiFuehrung={id:null,ab:0,neu:null};
   const spiZielfoto={ab:0,text:""};
+  // FOKUS (29.12.): Rempler und Sturz nah zeigen. Die Kamera haelt SPI_FOKUS Sekunden auf den Beteiligten; das Rennen laeuft in normaler Geschwindigkeit weiter.
+  const SPI_FOKUS=2.6;
+  const spiFokus={ids:null,ab:0,text:"",art:"",ende:null};
+  // Belegte Flaechen dieses Bildes (Saetze, Tafeln, Randmarken): Schilder weichen ihnen aus.
+  const spiBelegt=[];
+  const spiFokusAn=()=>spiFokus.ids&&(jetztMs()-spiFokus.ab)/1000<SPI_FOKUS;
+  function spiFokusSetzen(ids,text,art){
+    if(spiFokusAn()&&(jetztMs()-spiFokus.ab)/1000<1.4&&!(art==="rempler"&&spiFokus.art!=="rempler"))return;
+    spiFokus.ids=ids; spiFokus.text=text; spiFokus.art=art; spiFokus.ab=jetztMs(); spiFokus.ende=null;
+  }
 
   function spiWunsch(){
     if(spiQa)return spiQa;
@@ -102943,8 +103478,37 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Spuren im Bild: nur so viele, wie das Feld belegt (2 gegen 2 = vier Spuren), damit kein leeres Viertel der Bahn mitgezeichnet wird.
   const spiBahnN=()=>LAEUFER.reduce((m,u)=>Math.max(m,(u.bahn|0)+1),1);
-  const spiBreite=()=>Math.max(SPI.minBreite,spiBahnN()*SPI.spur);
-  const spiSpurY=(bz)=>(spiBreite()-spiBahnN()*SPI.spur)/2+(bz+0.5)*SPI.spur;
+  // NAEHE (29.12.): die Spuren liegen im Bild enger als in der Rechnung (1,35 m), damit die Kamera naeher heran kann; in der Hatz (keine Spur-Ereignisse) noch enger.
+  const spiSpur=()=>bahnHatzAktiv?0.8:(bahnHyroxAktiv?SPI.spur:0.95);
+  const spiBreite=()=>Math.max(SPI.minBreite,spiBahnN()*spiSpur());
+  const spiSpurY=(bz)=>(spiBreite()-spiBahnN()*spiSpur())/2+(bz+0.5)*spiSpur();
+  // Zoomgrenzen nach der Leinwandhoehe (Pixel je Meter): die Figur (1,82 m) soll rund ein Fuenftel bis ein Viertel der Hoehe messen.
+  const spiZmin=()=>Math.max(SPI.zMin,H*0.108), spiZmax=()=>Math.max(SPI.zMax,H*0.15);
+  // Welche Seite gehoert dem Betrachter? Das HUD meldet sie (ArenaHudErlebnis, aktives Team); ohne Meldung (Sonden, Zuschauer) ist nichts hervorgehoben.
+  const spiEigen=(u)=>{ const s=window.__olyArenaEigeneSeite; return (s===0||s===1)&&u.seite===s; };
+  const spiLang=(u)=>String(u.n||"").slice(0,16);
+  const spiPx=()=>Math.max(13,Math.round(H*0.028));
+  const spiInnen=(x,w)=>Math.max(SEITEN_RAND_L+w/2+4,Math.min(W-SEITEN_RAND_R-w/2-4,x));
+  // Ein Satz mitten oben (unter der HUD-Leiste): wird schmaler gesetzt, wenn er nicht zwischen die Spielerkarten passt.
+  function spiSatz(text,y,o){
+    const frei=W-SEITEN_RAND_L-SEITEN_RAND_R-24; let px=o.px||spiPx()+3;
+    for(;px>11;px--){ setzeFont(ctx,"700 "+px+"px 'Barlow Condensed','Arial Narrow',sans-serif"); if(ctx.measureText(text).width+9<=frei)break; }
+    const mx=(SEITEN_RAND_L+W-SEITEN_RAND_R)/2, [bw,bh]=spiPille(text,mx,y,Object.assign({},o,{px}));
+    spiBelegt.push({id:null,x:mx,y,w:bw+4,h:bh+4});
+    return px+5;
+  }
+  // Lange Namenslisten auf zwei Zeilen verteilen, damit nichts abgeschnitten wird.
+  function spiListe(kopf,namen,y,o){
+    const px=o.px||spiPx()+1;
+    setzeFont(ctx,"700 "+px+"px 'Barlow Condensed','Arial Narrow',sans-serif");
+    const frei=W-SEITEN_RAND_L-SEITEN_RAND_R-40, zeilen=[]; let z=kopf;
+    for(const n of namen){ const neu=z+(z===kopf?"":", ")+n; if(ctx.measureText(neu).width>frei&&z!==kopf){ zeilen.push(z+","); z=n; } else z=neu; }
+    zeilen.push(z);
+    let h=0; for(const t of zeilen){ h+=spiSatz(t,y+h,Object.assign({},o,{px}))+2; }
+    return h;
+  }
+  // Namensschild: Platz plus Name. Ausgeschrieben fuer die Fuehrenden und das eigene Team, sonst Kuerzel. Eigenes Team: hellerer, dickerer Rand.
+  function spiSchildText(u,platz,voll){ return (platz!=null?platz+" ":"")+(voll?spiLang(u):kernKuerzel(u)); }
   // Weltstelle eines Laeufers. Eingelaufene rollen in ihrer Spur hinter die Linie aus (je Platz etwas weiter vorn, der Erste am weitesten).
   function spiGrundOrt(u){
     const platz=rennFertig.indexOf(u);
@@ -102956,10 +103520,29 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const t=(jetztMs()-s.ab)/1000;
     return t<s.ein?t/s.ein:(t<s.ein+1?1:Math.max(0,1-(t-s.ein-1)/0.8));
   }
+  // SCHULTER AN SCHULTER (29.12.): beim Rempler mit echter Naehe (hoechstens SPURT_NAEHE.maxM, gerechnet) zeigt das Bild die beiden fuer den Moment
+  // direkt nebeneinander (Mitte der beiden, SPI_PAAR m Spurabstand). Schild und Ringe gibt es nur, solange sie so dastehen. Reine Anzeige.
+  const SPI_PAAR=1.3, SPI_PAAR_HALTEN=1.8, SPI_PAAR_ZURUECK=0.45;
+  function spiPaarAnteil(){
+    if(spiFokus.art!=="rempler"||!spiFokusAn())return 0;
+    const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(u=>u.id===id)); if(!a||!z)return 0;
+    const t=(jetztMs()-spiFokus.ab)/1000;
+    // laeuft die Rechnung die beiden auseinander, wird frueher geloest (nicht zusammenhalten, was nicht mehr zusammen ist)
+    if(spiFokus.ende==null&&spurtAbstandM(a,z)>SPURT_NAEHE.maxM*2)spiFokus.ende=Math.min(SPI_PAAR_HALTEN,Math.max(0.7,t));
+    const bis=spiFokus.ende??SPI_PAAR_HALTEN;
+    return t<0.15?t/0.15:(t<bis?1:Math.max(0,1-(t-bis)/SPI_PAAR_ZURUECK));
+  }
+  const spiRemplerNah=()=>spiPaarAnteil()>0.9;
   function spiOrt(u){
     if(bahnHatzAktiv)return sphOrt(u);
     if(bahnHyroxAktiv)return hxOrt(u);
     const o=spiGrundOrt(u), nah=spurtNaeheAktiv();
+    const k0=spiPaarAnteil();
+    if(k0>0&&spiFokus.ids.includes(u.id)){
+      const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(x=>x.id===id)), ao=spiGrundOrt(a), zo=spiGrundOrt(z);
+      const oben=(ao.y<=zo.y?a:z)===u, mx=(ao.x+zo.x)/2, my=(ao.y+zo.y)/2;
+      return {x:o.x+(mx-o.x)*k0, y:o.y+(my+(oben?-SPI_PAAR/2:SPI_PAAR/2)-o.y)*k0};
+    }
     for(const [id,s] of spiStoesse){
       if(u.id!==id&&u.id!==s.ziel)continue;
       const a=LAEUFER.find(x=>x.id===id), z=LAEUFER.find(x=>x.id===s.ziel); if(!a||!z)continue;
@@ -102979,6 +103562,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const e=spurtTackleLog[spiGelesen];
       const a=LAEUFER.find(x=>x.id===e.id), z=LAEUFER.find(x=>x.id===e.ziel); if(!a||!z)continue;
       spiStoesse.set(a.id,{ziel:z.id,ab:jetztMs(),ein:spurtNaeheAktiv()?0.15:0.3+Math.abs(spiGrundOrt(a).x-spiGrundOrt(z).x)/10});
+      // Hinweis nur, wenn die Rechnung wirklich nah war (Versuchs-Protokoll 64-07); sonst bleibt es beim Schubser ohne Schild.
+      if(spurtNaeheAktiv()&&Number.isFinite(e.abstandM)&&e.abstandM<=SPURT_NAEHE.maxM)spiFokusSetzen([a.id,z.id],spiLang(a)+" rempelt "+spiLang(z)+" an","rempler");
     }
     for(const [id,s] of spiStoesse)if((jetztMs()-s.ab)/1000>s.ein+1.9)spiStoesse.delete(id);
   }
@@ -102988,7 +103573,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const alt=spiZaehler.get(u.id)||{d:0,g:0}, d=u.durchbruch||0, g=u.gestolpert||0;
       if(d>alt.d||g>alt.g){
         let st=-1; (BA().hindernisse||[]).forEach((h,i)=>{ if(h<=u.pos+1e-6)st=i; });
-        if(st>=0){ const art=g>alt.g?"sturz":"durch"; spiAusgang.set(u.id+"|"+st,art); spiKaputt.set(Math.round(u.bahnZ)+"|"+st,art); }
+        if(st>=0){ const art=g>alt.g?"sturz":"durch"; spiAusgang.set(u.id+"|"+st,art); spiKaputt.set(Math.round(u.bahnZ)+"|"+st,art);
+          const wo=(BA().hindernisNamen||[])[st];
+          spiFokusSetzen([u.id],spiLang(u)+(art==="sturz"?" st\u00fcrzt":" bricht durch")+(wo?" \u2013 "+wo:""),art); }
       }
       spiZaehler.set(u.id,{d,g});
     }
@@ -103010,7 +103597,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Alles Gemerkte verwerfen, sobald ein neues Rennen bereitsteht.
   function spiNeu(){
     spiGelesen=0; spiStoesse.clear(); spiZaehler.clear(); spiAusgang.clear(); spiKaputt.clear();
-    spiFuehrung.id=null; spiFuehrung.neu=null; spiZielfoto.text="";
+    spiFuehrung.id=null; spiFuehrung.neu=null; spiZielfoto.text=""; spiFokus.ids=null;
     sphAufgedeckt.clear();
   }
   // Welt (Meter) -> Bild
@@ -103021,35 +103608,44 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ---- Kamera: faehrt mit der Spitze mit und zieht auf, wenn das Feld auseinandergeht; wer dann noch zu weit zurueck ist, bekommt eine Randmarke ----
   function spiKameraTakt(){
     const laufend=LAEUFER.filter(u=>u.fertig==null);
-    const orte=(laufend.length?laufend:LAEUFER).map(u=>spiOrt(u));
     const B=spiBreite(), fh=SPI.figHoehe, start=rennT<0.05;
-    const oben=hudBandUnten()+4;
+    const oben=hudBandUnten()+spiPx()*2+22;
+    if(spiFokusAn()){   // Rempler/Sturz: nur die Beteiligten, nah
+      const pk=[], p=(x,y,hoch)=>{ pk.push([0.5*(x-y),0.25*(x+y)]); if(hoch)pk.push([0.5*(x-y),0.25*(x+y)-hoch]); };
+      for(const id of spiFokus.ids){ const u=LAEUFER.find(v=>v.id===id); if(u){ const o=spiOrt(u); p(o.x-2.2,o.y,fh+0.9); p(o.x+2.2,o.y); } }
+      if(pk.length){ spiKamEinstellen(pk,oben,spiZmin(),H*0.17,0.35); return; }
+    }
+    const orte=(laufend.length?laufend:LAEUFER).map(u=>spiOrt(u));
     // die Spielerkarten der App liegen links und rechts ueber der Leinwand (seitenRand): das Feld bleibt dazwischen
     const frei=Math.max(W*0.5,W-60-SEITEN_RAND_L-SEITEN_RAND_R), freiH=H-oben-SPI.unten;
-    // wer weiter als bei zMin darstellbar zurueckliegt, faellt aus dem Bild (Randmarke)
-    const vorn=Math.max(...orte.map(o=>o.x)), grenze=vorn-Math.max(12,(frei/SPI.zMin-1.3)*2-B-5);   // 5 m: Vorausblick und Figurenbreite
+    // Passt das Feld nicht ins Bild, folgt die Kamera der groessten Gruppe (bei Gleichstand der vorderen); wer draussen ist, steht mit Abstand in der Randmarke.
+    const spanne=Math.max(6,(frei/spiZmin()-1.3)*2-B-5);   // 5 m: Vorausblick und Figurenbreite
+    const xs=orte.map(o=>o.x).sort((a,b)=>b-a);
+    let vorn=xs[0], bestN=0;
+    for(const x of xs){ const n=xs.filter(v=>v<=x&&v>=x-spanne).length; if(n>bestN){ bestN=n; vorn=x; } }
+    const grenze=vorn-spanne;
     const pkt=[];
     const punkt=(x,y,hoch)=>{ pkt.push([0.5*(x-y),0.25*(x+y)]); if(hoch)pkt.push([0.5*(x-y),0.25*(x+y)-hoch]); };
-    for(const o of orte)if(o.x>=grenze)punkt(o.x,o.y,fh+0.45);
+    for(const o of orte)if(o.x>=grenze&&o.x<=vorn)punkt(o.x,o.y,fh+0.45);
     const spitze=orte.find(o=>o.x===vorn);
     if(start){ punkt(-1.5,B+0.7,fh*1.55); punkt(-1.5,-0.7,fh*1.6); punkt(1.6,B/2); }
-    else { punkt(Math.min(SPI.L+6,vorn+4),spitze.y); punkt(Math.min(SPI.L+6,vorn+4),B/2); }
+    else { punkt(Math.min(SPI.L+6,vorn+2.5),spitze.y); punkt(Math.min(SPI.L+6,vorn+2.5),B/2); }
     if(vorn>SPI.L-14){ punkt(SPI.L+0.5,0,fh*2.0); punkt(SPI.L+0.5,B,fh*0.5); }
-    spiKamEinstellen(pkt,oben);
+    spiKamEinstellen(pkt,oben,spiZmin(),spiZmax());
   }
   // Rahmen um die gemerkten Bildpunkte (in Meter-Einheiten) legen und weich dorthin fahren.
-  function spiKamEinstellen(pkt,oben,zMin,zMax){
-    const frei=Math.max(W*0.5,W-60-SEITEN_RAND_L-SEITEN_RAND_R), freiH=H-oben-SPI.unten;
+  function spiKamEinstellen(pkt,oben,zMin,zMax,zeit,unten){
+    const boden=unten||SPI.unten, frei=Math.max(W*0.5,W-60-SEITEN_RAND_L-SEITEN_RAND_R), freiH=H-oben-boden;
     const ix=pkt.map(p=>p[0]), iy=pkt.map(p=>p[1]);
     const bx=Math.max(...ix)-Math.min(...ix)+1.3, by=Math.max(...iy)-Math.min(...iy)+0.5;
     const T=Math.max(zMin||SPI.zMin,Math.min(zMax||SPI.zMax,frei/bx,freiH/by));
     const cx=(Math.max(...ix)+Math.min(...ix))/2, cy=(Math.max(...iy)+Math.min(...iy))/2;
-    const sx=(SEITEN_RAND_L+W-SEITEN_RAND_R)/2, sy=(oben+H-SPI.unten)/2;
+    const sx=(SEITEN_RAND_L+W-SEITEN_RAND_R)/2, sy=(oben+H-boden)/2;
     const mx=cx-(sx-W*0.5)/T, my=cy-(sy-H*0.55)/T;
     const zx=mx+2*my, zy=2*my-mx;
     const jetzt=jetztMs(), dt=Math.min(0.1,Math.max(0,(jetzt-spiKam.zeit)/1000));
     if(!spiKam.T||rennT<spiKam.rennT-0.5){ spiKam.x=zx; spiKam.y=zy; spiKam.T=T; }
-    else { const k=1-Math.exp(-dt/0.7); spiKam.x+=(zx-spiKam.x)*k; spiKam.y+=(zy-spiKam.y)*k; spiKam.T+=(T-spiKam.T)*k; }
+    else { const k=1-Math.exp(-dt/(zeit||0.7)); spiKam.x+=(zx-spiKam.x)*k; spiKam.y+=(zy-spiKam.y)*k; spiKam.T+=(T-spiKam.T)*k; }
     spiKam.zeit=jetzt; spiKam.rennT=rennT;
   }
   // ---- Boden: je Bild gemalt (Rasen bis zum Rand, Bahn, Linien, Metermarken, Schatten der Hindernisse) ----
@@ -103093,7 +103689,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(x+2<v.xa||x-2>v.xb)return;
       if(art==="wasser"){ flaeche(x-0.9,-0.1,x+0.9,B+0.1,"#3a2c1e"); flaeche(x-0.7,0.05,x+0.7,B-0.05,spiFuell("wasser",1.4,"#2b6fa8")); return; }
       for(let b=0;b<spiBahnN();b++){
-        const ym=spiSpurY(b), r=SPI.spur*0.36;
+        const ym=spiSpurY(b), r=spiSpur()*0.36;
         flaeche(x-0.12,ym-r-0.04,x+0.55,ym+r+0.04,"rgba(30,16,4,.36)");
         for(const y of [ym-r,ym+r])flaeche(x-0.22,y-0.07,x+0.22,y+0.07,"#2a1c10");
       }
@@ -103144,7 +103740,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // liegendes (umgerissen) bzw. schief haengendes (gestuerzt) Hindernis
   function spiHindernisKaputt(im,e,x,ym,art,fh){
-    const r=SPI.spur*0.36, sx=e.s[0], sy=e.s[1], sw=e.s[2], sh=e.s[3];
+    const r=spiSpur()*0.36, sx=e.s[0], sy=e.s[1], sw=e.s[2], sh=e.s[3];
     ctx.save(); ctx.imageSmoothingEnabled=false;
     let o,ru,un;
     if(art==="durch"){ o=spiP(x+0.9,ym+r); ru=spiP(x+0.9,ym-r); un=spiP(x+0.15,ym+r); }
@@ -103163,7 +103759,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(x+3<v.xa||x-3>v.xb)return;
       const im=spiBild(e.d); if(!im)return;
       for(let b=0;b<spiBahnN();b++){
-        const ym=spiSpurY(b), kaputt=spiKaputt.get(b+"|"+i), r=SPI.spur*0.36;
+        const ym=spiSpurY(b), kaputt=spiKaputt.get(b+"|"+i), r=spiSpur()*0.36;
         liste.push({t:x+ym+(kaputt==="durch"?0.4:0), zeichne:()=>{
           if(e.hebe)for(const y of [ym+r,ym-r]){ const p=spiP(x,y), hp=(e.hebe+e.h*0.7)*fh*(kaputt?0.55:1);
             ctx.fillStyle="#2a1c10"; ctx.fillRect(Math.round(p[0]-3),Math.round(p[1]-hp),5,Math.round(hp));
@@ -103210,6 +103806,52 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     });
     return pose;
   }
+  // ---- Ersatzfigur (Laeufer ohne eigene Pixelfigur) und ihr Portraetkreis (29.12.): beim Sturz liegt sie geneigt da (Standbild, Kopf sichtbar) statt
+  // im letzten Bild des LPC-Sturzblatts; der Kreis wird nicht mitgedreht, sondern je Bild gesammelt und mittig ueber der Figur gesetzt (spiKreise).
+  const SPI_LIEGT=1.3;            // Neigung in Laufrichtung (Bogenmass)
+  const spiKoerper=[];            // je Figur dieses Bildes: {id,u,x,halb,top,unten,y0,r,z,alpha}
+  const spiKreisOrt=new Map();    // id -> {y,r} des gezeichneten Kreises (Namensschilder beginnen darueber)
+  function spiSprite(u,s,x,fuss,sx,sy,liegt,winkel){
+    const ersatz=ohneEigeneFigur(u.n), Z=groesseFaktor(s.groesse), fy=18*Z-16;
+    ctx.translate(x,fuss);
+    if(winkel)ctx.rotate(winkel);
+    const k={id:u.id,u,x,halb:10*Z*sx,top:fuss+(-16-31*Z)*sy,unten:fuss+fy*sy,y0:0,r:0,z:Z*sx,alpha:ctx.globalAlpha};
+    if(ersatz){
+      s.vizOhneMarke=true;
+      if(liegt){
+        s.down=false; s.vizSturz=false; s.lunge=0; s.vx=0; s.vy=0; s.vizAniPhase=0;
+        ctx.translate(0,(fy-9*Z)*sy); ctx.rotate(SPI_LIEGT); ctx.translate(0,-fy*sy);
+        k.x=x+22*Z*sx; k.halb=26*Z*sx; k.top=fuss+(fy-22*Z)*sy;
+      }
+      k.r=Math.max(7,11*k.z);
+      k.y0=liegt?k.top-k.r-1:fuss+(-16-31*Z)*sy-k.r-3;   // direkt ueber dem Scheitel des Standardkoerpers
+    }
+    spiKoerper.push(k);
+    ctx.scale(sx,sy);
+    zeichneSprite(ctx,s,0,-16);
+  }
+  // Kreise von vorn nach hinten setzen: mittig ueber der eigenen Figur; liegt dort schon ein Kreis (oder beim Rempler einer der beiden Beteiligten), hoeher mit kurzem Strich.
+  function spiKreise(){
+    const gesetzt=[]; spiKreisOrt.clear();
+    const vorrang=(k)=>spiRemplerNah()&&spiFokus.ids.includes(k.id)?1:0;   // beim Rempler bekommen die beiden ihren Platz zuerst
+    for(const k of spiKoerper.filter(v=>v.r).sort((a,b)=>vorrang(b)-vorrang(a)||b.unten-a.unten)){
+      const r=k.r, x=k.x, oben=Math.min(k.y0,hudBandUnten()+r+2); let y=k.y0;
+      for(let i=0;i<16;i++){
+        const g=gesetzt.find(v=>Math.hypot(v.x-x,v.y-y)<v.r+r+2);
+        const f=g||!spiRemplerNah()?null:spiKoerper.find(v=>v.id!==k.id&&spiFokus.ids.includes(v.id)&&Math.abs(v.x-x)<v.halb+r*0.6&&y+r*0.8>v.top&&y-r*0.8<v.unten);
+        if(!g&&!f)break;
+        y=Math.min(y-2,g?g.y-g.r-r-3:f.top-r*0.8-1);
+        if(y<=oben){ y=oben; break; }
+      }
+      gesetzt.push({x,y,r}); spiKreisOrt.set(k.id,{x,y,r});
+      ctx.save(); ctx.globalAlpha=k.alpha;
+      if(y<k.y0-4){ ctx.strokeStyle=bahnSeitenFarbe(k.u.seite); ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x,y+r); ctx.lineTo(x,k.y0+r*0.6); ctx.stroke(); }
+      zeichneGesichtsMarke(ctx,{n:k.u.n,side:k.u.seite},x,y,k.z);
+      ctx.restore();
+      spiBelegt.push({id:null,x,y,w:r*2+2,h:r*2+2});
+    }
+    spiKoerper.length=0;
+  }
   // ---- Ein Laeufer auf der Bahn: Fuesse auf seiner Weltstelle, Blick in Laufrichtung (im Bild Suedost) ----
   function spiLaeufer(u){
     const o=spiOrt(u), p=spiP(o.x,o.y), sk=spiKam.T*SPI.figJeT, farbe=bahnSeitenFarbe(u.seite), pose=spiPose(u,o);
@@ -103218,18 +103860,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.save();
     // Staubfahne hinter dem Laeufer (Tempo sichtbar), aus der Schrittzahl, ohne Zufall
     if(laeuft&&!hub)for(let i=0;i<3;i++){
-      const f=((u.vizSchritt||0)*2+i/3)%1, q=spiP(o.x-0.35-f*1.3,o.y+(i-1)*0.14);
+      const f=(((u.vizSchritt||0)*2+i/3)%1+1)%1, q=spiP(o.x-0.35-f*1.3,o.y+(i-1)*0.14);
       ctx.fillStyle="rgba(236,214,170,"+(0.5*(1-f)).toFixed(3)+")"; ctx.beginPath(); ctx.arc(q[0],q[1]-spiKam.T*(0.04+f*0.12),spiKam.T*(0.05+f*0.1),0,6.283); ctx.fill();
     }
     const schrumpf=1-0.35*Math.min(1,pose.hub);
     ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.3*schrumpf,spiKam.T*0.15*schrumpf,0,0,6.283); ctx.fill();
     ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.31,spiKam.T*0.155,0,0,6.283); ctx.stroke();
-    ctx.translate(p[0],p[1]-hub);
-    if(pose.art==="sprung")ctx.rotate(0.14*Math.min(1,pose.hub*2));
-    ctx.scale(sk*(1+0.12*pose.duck),sk*(1-0.42*pose.duck));
-    zeichneSprite(ctx,{n:u.n,id:u.id,side:u.seite,vx:laeuft?3.6:0,vy:laeuft?1.8:0,vizBlick:3,vizBlick8:1,
-      vizAniPhase:laeuft?u.vizSchritt:undefined, lunge:u.lungeVis>0?0.15:0, down:u.stolper>0, vizSturz:u.stolper>0,
-      hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},0,-16);
+    if(spiRemplerNah()&&!spiFokus.ids.includes(u.id))ctx.globalAlpha=0.4;   // beim Rempler treten die Unbeteiligten zurueck
+    // Die beiden des Remplers bleiben fuer den Moment auf den Beinen (geneigt), damit sie Schulter an Schulter stehen; danach liegt, wer gestuerzt ist.
+    const paar=spiRemplerNah()&&spiFokus.ids.includes(u.id), liegt=u.stolper>0&&!paar;
+    spiSprite(u,{n:u.n,id:u.id,side:u.seite,vx:laeuft?3.6:0,vy:laeuft?1.8:0,vizBlick:3,vizBlick8:1,
+      vizAniPhase:laeuft?u.vizSchritt:undefined, lunge:u.lungeVis>0?0.15:0, down:liegt, vizSturz:liegt,
+      hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},p[0],p[1]-hub,
+      sk*(1+0.12*pose.duck),sk*(1-0.42*pose.duck),liegt,paar&&u.stolper>0?0.3:(pose.art==="sprung"?0.14*Math.min(1,pose.hub*2):0));
     ctx.restore();
     // Spritzer beim Sturz in den Wassergraben
     if(u.stolper>0&&(BA().hindernisse||[]).some((h,i)=>(BA().hindernisBilder||[])[i]==="wasser"&&Math.abs(o.x-(h*SPI.L+SPI.hinter))<1.4))
@@ -103245,37 +103888,103 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.fillStyle=o.col||"#eef2f8"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(text,x,y+1);
     return [w,h];
   }
-  // Ein Schild (w x h um x,y) so weit nach oben schieben, bis es weder eine fremde Figur noch ein anderes Schild deckt (hoechstens 4 Figurhoehen).
+  // Ein Schild (w x h um x,y) so weit nach oben schieben, bis es weder eine fremde Figur noch ein anderes Schild deckt (HYROX-Halle).
   function spiFrei(gelegt,id,x,y,w,h){
     const oben=y-spiKam.T*SPI.figHoehe*4;
     for(let v=0;v<16&&y>oben;v++){ const hit=gelegt.find(g=>g.id!==id&&Math.abs(g.x-x)<(g.w+w)/2&&Math.abs(g.y-y)<(g.h+h)/2); if(!hit)break; y=hit.y-(hit.h+h)/2-1; }
     return y;
+  }
+  // PLATZ FUER EIN SCHILD (Huerdenlauf und Hatz): erst ueber der Figur, dann seitlich und hoeher; frei heisst: kein anderes Schild, keine fremde
+  // Figur, keine Tafel, kein Fallgitter. Gibt es keinen freien Platz, entfaellt das Schild (lieber keins als uebereinander). null = kein Platz.
+  function spiPlatz(gelegt,id,x,y,w,h){
+    const T=spiKam.T, dx=w/2+T*0.45, oben=hudBandUnten()+h/2+2, kand=[];
+    for(let st=0;st<4;st++){
+      const yy=y-st*(h+3);
+      kand.push([x,yy]);
+      if(st<3)kand.push([x+dx,yy+T*0.5],[x-dx,yy+T*0.5]);
+      if(st<2)kand.push([x+dx*1.8,yy+T*0.9],[x-dx*1.8,yy+T*0.9]);
+    }
+    for(const [kx,ky] of kand){
+      const cx=spiInnen(kx,w);
+      if(ky<oben||ky>H-h/2-2)continue;
+      if(gelegt.some(g=>g.id!==id&&Math.abs(g.x-cx)<(g.w+w)/2+2&&Math.abs(g.y-ky)<(g.h+h)/2+1))continue;
+      return [cx,ky];
+    }
+    return null;
+  }
+  // Verbindungsstrich vom versetzten Schild zur Figur, damit man sieht, wem es gehoert.
+  function spiStrich(x,y,h,kx,ky,farbe){
+    if(Math.abs(x-kx)<spiKam.T*0.35&&ky-y<h*1.6)return;
+    ctx.strokeStyle=farbe; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x,y+h/2); ctx.lineTo(kx,ky); ctx.stroke();
   }
   function spiRang(){
     return [...LAEUFER].sort((a,b)=>{ const pa=rennFertig.indexOf(a), pb=rennFertig.indexOf(b);
       if(pa>=0||pb>=0)return pa<0?1:(pb<0?-1:pa-pb); return b.pos-a.pos||a.id-b.id; });
   }
   function spiSchilder(){
-    const rang=spiRang(), los=rennT>0.3, gelegt=[];
+    const rang=spiRang(), los=rennT>0.3, gelegt=[...spiBelegt], px=spiPx();
+    const fok=spiFokusAn()&&(spiFokus.art!=="rempler"||spiRemplerNah())?spiFokus.ids:null;
     const hoch=SPI.figHoehe*spiKam.T*0.98;
-    // hinten zuerst legen, damit die Schilder von vorn nach oben ausweichen
-    const reihe=[...LAEUFER].map(u=>{ const o=spiOrt(u), p=spiP(o.x,o.y); return {u,x:p[0],y:p[1]-hoch-spiPose(u,o).hub*SPI.figHoehe*spiKam.T}; }).filter(s=>s.x>=SEITEN_RAND_L+8&&s.x<=W-SEITEN_RAND_R-8).sort((a,b)=>b.y-a.y||a.u.id-b.u.id);
-    for(const u of LAEUFER){ const o=spiOrt(u), p=spiP(o.x,o.y); gelegt.push({id:u.id,x:p[0],y:p[1]-spiKam.T*0.85,w:spiKam.T*0.55,h:spiKam.T*1.5}); }
+    const alle=LAEUFER.map(u=>{ const o=spiOrt(u), p=spiP(o.x,o.y); return {u,x:p[0],fuss:p[1],y:p[1]-hoch-spiPose(u,o).hub*SPI.figHoehe*spiKam.T}; });
+    for(const s of alle)gelegt.push({id:s.u.id,x:s.x,y:s.fuss-spiKam.T*0.85,w:spiKam.T*0.55,h:spiKam.T*1.5});
+    // In Gruppen nur die Fuehrenden, das eigene Team und Gestuerzte; wer allein laeuft, bekommt sein Kuerzel.
+    const reihe=alle.filter(s=>s.x>=SEITEN_RAND_L+8&&s.x<=W-SEITEN_RAND_R-8&&s.fuss>=hudBandUnten()+spiKam.T*0.7&&s.fuss<=H-4).map(s=>{
+      const u=s.u, platz=rang.indexOf(u), fokus=!!fok&&fok.includes(u.id), eigen=spiEigen(u);
+      const allein=!alle.some(o=>o.u!==u&&Math.hypot(o.x-s.x,o.fuss-s.fuss)<spiKam.T*1.1);
+      const prio=fokus?0:(los&&platz===0?1:(eigen?2:(los&&platz<3?3:(u.stolper>0?4:(allein?5:-1)))));
+      return Object.assign(s,{platz,fokus,eigen,allein,prio});
+    }).filter(s=>s.prio>=0&&(!fok||s.fokus)).sort((a,b)=>a.prio-b.prio||a.platz-b.platz);
     for(const s of reihe){
-      const u=s.u, platz=rang.indexOf(u), fuehrt=los&&platz===0;
-      const zurueck=los&&platz>0&&platz<3&&u.fertig==null&&!rennFertig.length?Math.max(0,spiGrundOrt(rang[0]).x-spiGrundOrt(u).x):null;
-      const text=(los?(platz+1)+" ":"")+kernKuerzel(u)+(zurueck!=null?"  -"+zurueck.toFixed(1).replace(".",",")+" m":"");
-      setzeFont(ctx,"700 12px 'Barlow Condensed','Arial Narrow',sans-serif");
-      const w=ctx.measureText(text).width+11, h=23; let y=s.y;
-      y=spiFrei(gelegt,u.id,s.x,y,w,h);
-      y=Math.max(y,hudBandUnten()+10);
-      gelegt.push({x:s.x,y,w,h});
-      spiPille(text,s.x,y,{rand:bahnSeitenFarbe(u.seite),bg:fuehrt?"#f0c35a":undefined,col:fuehrt?"#1a1206":undefined});
-      if(fuehrt&&spiFuehrung.neu===u.id&&jetztMs()-spiFuehrung.ab<2600){ const yn=Math.max(hudBandUnten()+10,y-22); gelegt.push({x:s.x,y:yn,w:90,h:21}); spiPille("NEUE F\u00dcHRUNG",s.x,yn,{px:13,bg:"#d9534f",col:"#fff"}); }
+      const u=s.u, fuehrt=los&&s.platz===0, voll=s.eigen||s.fokus||(los&&s.platz<3);
+      let text=spiSchildText(u,los?s.platz+1:null,voll);
+      // Haben sich beide gegenseitig gerempelt (Versuchs-Protokoll), bleibt es bei den Namen: keine Richtung behaupten.
+      const beide=!!fok&&spurtTackleLog.some(e=>e.id===spiFokus.ids[1]&&e.ziel===spiFokus.ids[0]);
+      if(s.fokus&&spiFokus.art==="rempler"&&fok&&!beide){
+        const aus=u.id===spiFokus.ids[1]&&floats.find(f=>f._laeufer===u.id&&/^(getackelt|gerammt|h\u00e4lt stand|weicht aus)/i.test(f.txt||""));   // Ausgang aus der Rechnung
+        text+=u.id===spiFokus.ids[0]?"  rempelt":"  "+(aus?aus.txt:"wird gerempelt");
+      }
+      const gr=s.fokus?px+3:(voll?px:px-2);
+      setzeFont(ctx,"700 "+gr+"px 'Barlow Condensed','Arial Narrow',sans-serif");
+      const w=ctx.measureText(text).width+11, h=gr+11;
+      const kreis=spiKreisOrt.get(u.id), sx=kreis?kreis.x:s.x, sy=kreis?Math.min(s.y,kreis.y-kreis.r-h/2-2):s.y;   // ueber dem Kreis
+      const ort=spiPlatz(gelegt,u.id,sx,sy,w,h); if(!ort)continue;
+      const [x,y]=ort; gelegt.push({x,y,w,h});
+      spiStrich(x,y,h,sx,kreis?kreis.y-kreis.r:sy+spiKam.T*0.2,bahnSeitenFarbe(u.seite));
+      spiPille(text,x,y,{px:gr,rand:s.eigen?"#ffffff":bahnSeitenFarbe(u.seite),bg:s.fokus?"#c0392b":(fuehrt?"#f0c35a":undefined),col:s.fokus?"#fff":(fuehrt?"#1a1206":undefined)});
+      if(fuehrt&&!fok&&spiFuehrung.neu===u.id&&jetztMs()-spiFuehrung.ab<2600){ const n=spiPlatz(gelegt,u.id,x,y-h-2,100,gr+7); if(n){ gelegt.push({x:n[0],y:n[1],w:100,h:gr+7}); spiPille("NEUE F\u00dcHRUNG",n[0],n[1],{px:gr,bg:"#d9534f",col:"#fff"}); } }
       const a=u.reserveMax>0?Math.max(0,Math.min(1,u.reserve/u.reserveMax)):1;
-      ctx.fillStyle="rgba(8,10,14,.7)"; ctx.fillRect(Math.round(s.x-w/2),Math.round(y+10),Math.ceil(w),4);
-      ctx.fillStyle=u.leer?"#ff6058":(a<0.3?"#f3b54a":"#62d394"); ctx.fillRect(Math.round(s.x-w/2),Math.round(y+10),Math.ceil(w*a),4);
+      const yb=Math.round(y+gr/2+4);
+      ctx.fillStyle="rgba(8,10,14,.7)"; ctx.fillRect(Math.round(x-w/2),yb,Math.ceil(w),4);
+      ctx.fillStyle=u.leer?"#ff6058":(a<0.3?"#f3b54a":"#62d394"); ctx.fillRect(Math.round(x-w/2),yb,Math.ceil(w*a),4);
     }
+  }
+  // REMPLER: beide Beteiligten hervorheben (Bodenringe, Verbindung) und das Schild mit dem Abstand aus der Rechnung direkt an die Figuren setzen.
+  function spiRemplerMarke(){
+    if(!spiRemplerNah())return;
+    const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(u=>u.id===id)); if(!a||!z)return;
+    const pa=spiP(spiOrt(a).x,spiOrt(a).y), pz=spiP(spiOrt(z).x,spiOrt(z).y), puls=1+0.12*Math.sin(jetztMs()/90);
+    ctx.strokeStyle="#ffd75a"; ctx.lineWidth=4;
+    for(const p of [pa,pz]){ ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.46*puls,spiKam.T*0.23*puls,0,0,6.283); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(pa[0],pa[1]); ctx.lineTo(pz[0],pz[1]); ctx.stroke();
+  }
+  function spiRemplerSchild(){
+    if(!spiRemplerNah())return;
+    const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(u=>u.id===id)); if(!a||!z)return;
+    const pa=spiP(spiOrt(a).x,spiOrt(a).y), pz=spiP(spiOrt(z).x,spiOrt(z).y);
+    // unter den Fuessen: oben stehen die Namensschilder
+    const t="REMPLER", px=spiPx()+4, y=Math.min(H-20,Math.max(pa[1],pz[1])+spiKam.T*0.55);
+    const x=spiInnen((pa[0]+pz[0])/2,spiPx()*8), [w,h]=spiPille(t,x,y,{px,bg:"#c0392b",col:"#fff",rand:"#ffd75a"});
+    spiBelegt.push({id:null,x,y,w,h});
+  }
+  // Oben mitten: entweder der laufende Vorfall (Rempler, Sturz) oder der Stand der ersten drei.
+  function spiLageSatz(){
+    if(rennT<0.3&&!spiFokusAn())return;
+    const y=hudBandUnten()+spiPx()/2+8;
+    // Der Vorfall steht unten: oben liegen die Einblender des Hauses (Fuehrungswechsel, On Fire) und wuerden ihn verdecken.
+    if(spiFokusAn()){ if(spiFokus.art!=="rempler")spiSatz(spiFokus.text+"!",H-spiPx()-22,{bg:"#c0392b",col:"#fff",rand:"#f0c35a",px:spiPx()+5}); return; }   // Rempler: Schild an den Figuren (spiRemplerSchild)
+    if(rennFertig.length)return;
+    const rang=spiRang(), ab=(u)=>"+"+Math.max(0,spiGrundOrt(rang[0]).x-spiGrundOrt(u).x).toFixed(1).replace(".",",")+" m";
+    spiSatz("1. "+spiLang(rang[0])+(rang[1]?"   \u00b7   2. "+spiLang(rang[1])+" "+ab(rang[1]):"")+(rang[2]?"   \u00b7   3. "+spiLang(rang[2])+" "+ab(rang[2]):""),y,{rand:"#f0c35a",col:"#f4e6c4"});
   }
   function spiStationsSchilder(){
     const namen=BA().hindernisNamen||[];
@@ -103283,7 +103992,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(!namen[i])return;
       const p=spiP(h*SPI.L+SPI.hinter,spiBreite()+1.0);
       if(p[0]<-40||p[0]>W+40||p[1]<-10||p[1]>H+10)return;
-      spiPille(namen[i],p[0],p[1],{px:11,col:"#f4e6c4"});
+      spiPille(namen[i],p[0],p[1],{px:spiPx()-2,col:"#f4e6c4"});
     });
   }
   // Zehnerschilder am vorderen Rand, Randmarken fuer Abgehaengte, Schwebetexte der Rempler ueber der Figur
@@ -103298,11 +104007,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const u of rang){
       const o=spiOrt(u), p=spiP(o.x,o.y);
       if(p[0]>=SEITEN_RAND_L+8&&p[1]>=hudBandUnten()+20&&p[0]<=W-SEITEN_RAND_R-8)continue;   // unter den Spielerkarten = nicht zu sehen
-      spiPille((rang.indexOf(u)+1)+" "+kernKuerzel(u)+"  "+Math.max(1,Math.round(spitze-o.x))+" m zur\u00fcck",SEITEN_RAND_L+70,H-18-(n++)*20,{rand:bahnSeitenFarbe(u.seite)});
+      const t=(rang.indexOf(u)+1)+" "+(spiEigen(u)||u===rang[0]?spiLang(u):kernKuerzel(u))+(u===rang[0]?"  l\u00e4uft vorn weg":"  "+Math.max(1,Math.round(spitze-o.x))+" m zur\u00fcck");
+      setzeFont(ctx,"700 "+(spiPx()-2)+"px 'Barlow Condensed','Arial Narrow',sans-serif");
+      spiPille(t,SEITEN_RAND_L+ctx.measureText(t).width/2+12,H-18-(n++)*(spiPx()+5),{px:spiPx()-2,rand:spiEigen(u)?"#ffffff":bahnSeitenFarbe(u.seite)});
     }
   }
   function spiSchwebe(){
+    const fok=spiRemplerNah();   // beim Rempler nur das Schild an den Beteiligten
     for(const f of floats){
+      if(fok)continue;
       if(f._laeufer==null||!/^(getackelt|gerammt|h\u00e4lt stand|weicht aus|foul|eingebrochen|stolpert)/i.test(f.txt||"")||f.life<0.45)continue;
       const u=LAEUFER.find(x=>x.id===f._laeufer); if(!u)continue;
       const o=spiOrt(u), p=spiP(o.x,o.y);
@@ -103316,6 +104029,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const ziel=rennFertig.filter(u=>!u.raus); if(!ziel.length)return;
     const erster=bahnZeit(ziel[0]), bw=196, zh=19, x=W-SEITEN_RAND_R-bw-12, y=hudBandUnten()+10;
     ctx.fillStyle="rgba(10,13,20,.93)"; ctx.fillRect(x,y,bw,26+ziel.length*zh);
+    spiBelegt.push({id:null,x:x+bw/2,y:y+(26+ziel.length*zh)/2,w:bw,h:26+ziel.length*zh});
     ctx.fillStyle="#f0c35a"; ctx.fillRect(x,y,bw,3);
     setzeFont(ctx,"800 14px 'Barlow Condensed','Arial Narrow',sans-serif"); ctx.textBaseline="middle";
     ctx.textAlign="left"; ctx.fillText("REIHENFOLGE IM ZIEL",x+10,y+15);
@@ -103336,7 +104050,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       aktionen:LAEUFER.map(u=>{ const o=spiOrt(u), p=spiPose(u,o); const q=spiP(o.x,o.y); return {n:u.n,x:+o.x.toFixed(2),y:+o.y.toFixed(2),bild:[Math.round(q[0]),Math.round(q[1])],tat:p.art,sturz:u.stolper>0}; }).filter(a=>a.tat||a.sturz),
       rempler:[...spiStoesse].map(([id,s])=>{ const a=LAEUFER.find(u=>u.id===id), z=LAEUFER.find(u=>u.id===s.ziel); if(!a||!z)return null;
         const ao=spiOrt(a), zo=spiOrt(z); return {taeter:a.n,ziel:z.n,abstandM:+Math.hypot(ao.x-zo.x,ao.y-zo.y).toFixed(2),anteil:+spiStossAnteil(s).toFixed(2)}; }).filter(Boolean),
-      fuehrung:spiFuehrung.neu!=null&&jetztMs()-spiFuehrung.ab<2600, zielfoto:spiZielfoto.text };
+      fuehrung:spiFuehrung.neu!=null&&jetztMs()-spiFuehrung.ab<2600, zielfoto:spiZielfoto.text,
+      schnitt:sprRg&&sprRg.wellen===HATZ_WELLEN?{tafel:sprRg.tafel>0?sprRg.text:null, plan:sprRg.plan.map(f=>f.map(v=>+v.toFixed(2))), schnitte:sprRg.schnitte.map(c=>c.sek)}:null };
   }
   function spiZeichnen(){
     if(rennT<=0)spiNeu();
@@ -103346,6 +104061,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     spiAusgaenge();
     spiEreignisse();
     spiKameraTakt();
+    spiBelegt.length=0;
     const v=spiSicht();
     spiBodenZeichnen(v);
     spiKulisse(v);
@@ -103358,13 +104074,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     dinge.push({t:SPI.L-0.4,zeichne:ziel.pfostenFern});
     dinge.push({t:SPI.L+0.3+B+0.7,zeichne:ziel.vorn});
     dinge.sort((a,b)=>a.t-b.t);
+    spiRemplerMarke();
+    spiKoerper.length=0;
     for(const d of dinge)d.zeichne();
     spiStationsSchilder();
     spiMarken();
-    spiSchilder();
-    zeichneEffekte(1/60);
-    spiSchwebe();
+    spiLageSatz();
     spiZielTafel();
+    zeichneEffekte(1/60);
+    spiKreise();
+    spiRemplerSchild();
+    spiSchilder();
+    spiSchwebe();
     ctx.globalAlpha=1;
   }
   // ===================================================================================
@@ -103373,28 +104094,46 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Jaeger gepackt (Abstand unter 1 m). Die Huerden und Rempler der Wellenrechnung sind keine einzelnen Ereignisse und werden deshalb nicht gezeigt.
   // Fallgitter und Steinbruchwaende sind als Iso-Koerper gezeichnet (keine neuen Bilder), Jaeger ist der vorhandene Waechter aus Takeshi.
   // ===================================================================================
-  const SPH=Object.freeze({ torH:3.2, sturz:0.35, jagd:0.9, torK:0.4 });
+  const SPH=Object.freeze({ torH:3.2, sturz:0.35, jagd:0.9, torK:0.4, tempo:2.4, fest:8 });
   const sphAufgedeckt=new Map();   // Wellenindex -> Wanduhr-Zeit (ms), ab der das Bild die Aufdeckung zeigt
-  const sphGitterX=(k)=>((k+1)/Math.max(1,HATZ_WELLEN.length))*HATZ_SPANNE*SPI.L;
+  // Je Welle eine echte Laufstrecke: Tempo mal Wellendauer in Zuschauersekunden (vorher 90 m in zwei Minuten, die Figuren standen scheinbar). Rein kosmetisch.
+  const sphStrecke=()=>Math.max(40,HATZ_WELLEN_DAUER*zeitFaktor()*SPH.tempo);
+  const sphGitterX=(k)=>(k+1)*sphStrecke();
+  const sphEnde=()=>sphGitterX((HATZ_WELLEN?HATZ_WELLEN.length:1)-1);
+  // Reihenfolge in einer Welle: nach der gerechneten Wellen-Note (63-08, hatzNoten), sonst nach Endrang.
+  const sphNote=(k)=>(a,b)=>{ const n=hatzNoten.get(k); return (n?(n.get(b.id)||0)-(n.get(a.id)||0):0)||(a.hatzRang||99)-(b.hatzRang||99)||a.id-b.id; };
+  // Wer steht wie in der Welle k: {feld, durch (beste zuerst), gepackt (knappste zuerst)}
+  function sphWelle(k){
+    let feld=[...LAEUFER];
+    for(let i=0;i<=k;i++){
+      const weg=new Set(HATZ_WELLEN[i].rausIds), n=sphNote(i);
+      const durch=feld.filter(v=>!weg.has(v.id)).sort(n), gepackt=feld.filter(v=>weg.has(v.id)).sort(n);
+      if(i===k)return {feld,durch,gepackt};
+      feld=durch;
+    }
+    return {feld,durch:feld,gepackt:[]};
+  }
   const sphDauerSeit=(k)=>sphAufgedeckt.has(k)?(jetztMs()-sphAufgedeckt.get(k))/1000:-1;
-  // Der Weg eines Laeufers zum Zeitpunkt rennT: {x, laeuft, raus (Wellenindex oder -1), phase}
-  function sphLauf(u){
+  // Der Weg eines Laeufers zum Zeitpunkt rennT: {x, laeuft, raus (Wellenindex oder -1)}. Alle laufen bis zum Gitter, die Schwaecheren fallen dabei
+  // nach und nach zurueck: wer durchkommt, ist vor dem Fall durch (1,6 bis 4,8 m dahinter), wer rausfliegt, steht davor (1,3 bis 6 m).
+  function sphLauf(u,zeit){
+    const T=zeit==null?rennT:zeit;
     let x=0, laeuft=false, raus=-1;
     if(!HATZ_WELLEN)return {x,laeuft,raus};
     let feld=[...LAEUFER];
     for(let k=0;k<HATZ_WELLEN.length;k++){
       const w=HATZ_WELLEN[k], t0=w.ende-HATZ_WELLEN_DAUER;
-      if(rennT<=t0)break;
-      const weg=new Set(w.rausIds), nachRang=(a,b)=>(a.hatzRang||99)-(b.hatzRang||99)||a.id-b.id;
-      const durch=feld.filter(v=>!weg.has(v.id)).sort(nachRang), gepackt=feld.filter(v=>weg.has(v.id)).sort(nachRang);
+      if(T<=t0)break;
+      const weg=new Set(w.rausIds), n=sphNote(k);
+      const durch=feld.filter(v=>!weg.has(v.id)).sort(n), gepackt=feld.filter(v=>weg.has(v.id)).sort(n);
       const gx=sphGitterX(k), i=durch.indexOf(u), j=gepackt.indexOf(u);
       if(i<0&&j<0)break;
-      const ziel=i>=0?gx+7-i*(5/Math.max(1,durch.length-1)):gx-2-j*(10/Math.max(1,gepackt.length-1));
-      const eigen=i>=0?0.78+0.14*(durch.length>1?i/(durch.length-1):0):1;
-      const p=Math.min(1,(rennT-t0)/(HATZ_WELLEN_DAUER*eigen));
-      const e=0.6*p+0.4*p*p*(3-2*p);
-      x+=(ziel-x)*e; laeuft=p<1&&rennT>t0;
-      if(j>=0){ if(rennT>=w.ende){ raus=k; laeuft=false; } break; }
+      const off=i>=0?4.8-i*(3.2/Math.max(1,durch.length-1)):-1.3-j*(4.7/Math.max(1,gepackt.length-1));
+      const p=Math.min(1,(T-t0)/HATZ_WELLEN_DAUER);
+      const spaet=p*p*(3-2*p), start=-(feld.indexOf(u)%2)*1.5*Math.max(0,1-p*12)*(k?0:1);
+      x+=(gx-x)*(0.85*p+0.15*spaet)+off*p+start;   // die Luecken gehen gleichmaessig auf: man sieht, wer nicht mithaelt
+      laeuft=p<1&&T>t0;
+      if(j>=0){ if(T>=w.ende){ raus=k; laeuft=false; } break; }
       feld=durch;
       if(p<1)break;
     }
@@ -103452,13 +104191,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Steinbruch: drei Terrassen hinter der Strecke (die hinterste am hoechsten), Blockmasse aus festem Streuwert, damit nichts flimmert.
   function sphWaende(v){
     for(const [t,y0,y1,h0,h1,L] of [[0,-13,-9.4,3.6,5.6,3.2],[1,-9.4,-6.2,2.2,3.6,2.6],[2,-6.2,-4.2,0.7,1.6,2.1]]){
-      const xa=Math.floor((v.xa-6)/L), xb=Math.ceil(Math.min(SPI.L+16,v.xb+4)/L);
+      const xa=Math.floor((v.xa-6)/L), xb=Math.ceil(Math.min(sphEnde()+16,v.xb+4)/L);
       for(let k=xa;k<xb;k++){
         const z=kernHash(k,t,41), z2=kernHash(k,t,57);
         sphBlock(k*L,k*L+L*1.02,y0,y1-z2*0.9,0,h0+(h1-h0)*z,SPH_TON[(k*7+t*3)%3<0?0:(k*7+t*3)%3]);
       }
     }
-    const xa=Math.floor(v.xa), xb=Math.min(SPI.L+14,v.xb);
+    const xa=Math.floor(v.xa), xb=Math.min(sphEnde()+14,v.xb);
     const fackel=spiBild("../sprites/arena/vielfalt/viel-fackel.png");
     for(let k=Math.floor(xa/11);k*11<xb;k++){
       if(fackel){ const p=spiP(k*11+3,-3.4), h=spiKam.T*2.1, w=h*fackel.naturalWidth/fackel.naturalHeight; ctx.drawImage(fackel,Math.round(p[0]-w/2),Math.round(p[1]-h*0.95),Math.round(w),Math.round(h)); }
@@ -103479,13 +104218,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const flaeche=(x0,y0,x1,y1,f)=>{ if(x1<v.xa||x0>v.xb||x1<=x0||y1<=y0)return; ctx.fillStyle=f; ctx.fillRect(x0,y0,x1-x0,y1-y0); };
     const erde=sphMuster("boden_erde",1.6,"#5a4634"), kies=sphMuster("boden_kies",1.3,"#8a8378");
     flaeche(v.xa,v.ya,v.xb,v.yb,erde); flaeche(v.xa,v.ya,v.xb,v.yb,"rgba(20,12,6,.28)");
-    const x0=Math.max(-5,v.xa), x1=Math.min(SPI.L+12,v.xb);
+    const x0=Math.max(-5,v.xa), x1=Math.min(sphEnde()+12,v.xb);
     flaeche(x0,-0.6,x1,B+0.6,kies); flaeche(x0,-0.6,x1,B+0.6,"rgba(120,88,50,.42)");
     // ausgefahrene Spur je Bahn, ohne Kaestchen: lange, schmale Schleifspuren an festen Stellen
     for(let i=0;i<spiBahnN();i++)for(let k=Math.floor(x0/7);k*7<x1;k++){ const z=kernHash(k,i,67); flaeche(k*7+z*3,spiSpurY(i)-0.12+z*0.2,k*7+z*3+2+z*2,spiSpurY(i)+0.02+z*0.2,"rgba(52,36,22,.28)"); }
     for(const y of [-0.6,B+0.46])flaeche(x0,y,x1,y+0.14,"rgba(30,22,16,.7)");
     flaeche(0.45,-0.45,0.66,B+0.45,"#e8e0cc");
-    for(let m=20;m<SPI.L;m+=20)flaeche(m-0.04,-0.45,m+0.04,B+0.45,"rgba(240,228,200,.35)");
+    for(let m=Math.max(20,Math.ceil(x0/20)*20);m<sphEnde()&&m<x1;m+=20)flaeche(m-0.04,-0.45,m+0.04,B+0.45,"rgba(240,228,200,.35)");
     HATZ_WELLEN&&HATZ_WELLEN.forEach((w,k)=>{ const gx=sphGitterX(k); flaeche(gx-0.08,-0.45,gx+0.08,B+0.45,"#d9534f"); flaeche(gx-1.2,-0.45,gx-0.3,B+0.45,"rgba(0,0,0,.18)"); });
     ctx.restore();
   }
@@ -103505,10 +104244,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(let i=0;i<n;i++){
       const y=-0.6+(i+0.5)*(B+1.2)/n, yb=-0.6+(i+1)*(B+1.2)/n, ya=-0.6+i*(B+1.2)/n;
       dinge.push({t:gx+y,zeichne:()=>{
+        const alpha=ctx.globalAlpha; if(s>1.2)ctx.globalAlpha=0.45;
         const oben=Math.min(SPH.torH,hob+2.9);
         balken(gx,y,hob+0.18,oben,"#2a1a12",dick+2); balken(gx,y,hob+0.18,oben,"#8a4b2a",dick);
         for(const z of [hob+0.55,hob+1.5,hob+2.45]){ if(z>SPH.torH)continue; const a=sphP(gx,ya,z), b=sphP(gx,yb,z); ctx.strokeStyle="#2a1a12"; ctx.lineWidth=dick+2; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); ctx.strokeStyle="#6f3b22"; ctx.lineWidth=dick; ctx.stroke(); }
         const sp=sphP(gx,y,hob), l=sphP(gx,y-0.07,hob+0.2), r=sphP(gx,y+0.07,hob+0.2); sphPoly([l,r,sp],"#b9bfc9");
+        ctx.globalAlpha=alpha;
       }});
     }
     dinge.push({t:gx+B/2,zeichne:()=>{
@@ -103547,84 +104288,149 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const l=sphLauf(u), o=sphOrt(u), p=spiP(o.x,o.y), sk=spiKam.T*SPI.figJeT, farbe=bahnSeitenFarbe(u.seite);
     const liegt=l.raus>=0&&sphDauerSeit(l.raus)>=SPH.jagd;
     ctx.save();
-    if(l.laeuft)for(let i=0;i<3;i++){ const f=(l.x*0.4+i/3)%1, q=spiP(o.x-0.35-f*1.3,o.y+(i-1)*0.14);
+    if(l.laeuft)for(let i=0;i<3;i++){ const f=((l.x*0.4+i/3)%1+1)%1,   // am Start ist x kurz negativ (zweite Reihe): nie ein negativer Radius
+        q=spiP(o.x-0.35-f*1.3,o.y+(i-1)*0.14);
       ctx.fillStyle="rgba(214,196,160,"+(0.45*(1-f)).toFixed(3)+")"; ctx.beginPath(); ctx.arc(q[0],q[1]-spiKam.T*(0.04+f*0.12),spiKam.T*(0.05+f*0.1),0,6.283); ctx.fill(); }
     ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.3,spiKam.T*0.15,0,0,6.283); ctx.fill();
     ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.31,spiKam.T*0.155,0,0,6.283); ctx.stroke();
-    ctx.translate(p[0],p[1]); ctx.scale(sk,sk*(liegt?0.82:1));   // gepackt: geduckt
-    zeichneSprite(ctx,{n:u.n,id:u.id,side:u.seite,vx:l.laeuft?3.6:0,vy:l.laeuft?1.8:0,vizBlick:3,vizBlick8:1,
-      vizAniPhase:l.laeuft?l.x/1.1:undefined, down:liegt, vizSturz:liegt, hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},0,-16);
+    spiSprite(u,{n:u.n,id:u.id,side:u.seite,vx:l.laeuft?3.6:0,vy:l.laeuft?1.8:0,vizBlick:3,vizBlick8:1,
+      vizAniPhase:l.laeuft?Math.max(0,l.x/1.1)+u.id*0.37:undefined, down:liegt, vizSturz:liegt, hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},
+      p[0],p[1],sk,sk*(liegt&&!ohneEigeneFigur(u.n)?0.82:1),liegt,0);   // gepackt: geduckt bzw. (Ersatzfigur) liegend
     ctx.restore();
   }
-  // Schilder: wer noch laeuft mit Kuerzel, wer durch oder gepackt ist mit Endrang; "GEPACKT" kurz nach dem Zugriff.
+  // Schilder: Platz im Feld (Lage im Bild = gerechnete Wellen-Note). In der Gruppe nur der Fuehrende, das eigene Team und wer am Abgrund steht
+  // (letzter Durchkommender, erster Draussen); "GEPACKT" kurz nach dem Zugriff. Schilder decken sich nie, sie weichen seitlich aus (spiPlatz).
   function sphSchilder(){
-    const gelegt=[], hoch=SPI.figHoehe*spiKam.T*0.98, K=HATZ_WELLEN.length, ende=sphAufgedeckt.has(K-1);
-    const reihe=LAEUFER.map(u=>{ const l=sphLauf(u), o=sphOrt(u), p=spiP(o.x,o.y); const liegt=l.raus>=0&&sphDauerSeit(l.raus)>=SPH.jagd;
-      return {u,l,liegt,x:p[0],y:p[1]-(liegt?spiKam.T*0.7:hoch)}; }).filter(s=>s.x>=SEITEN_RAND_L+8&&s.x<=W-SEITEN_RAND_R-8).sort((a,b)=>b.y-a.y||a.u.id-b.u.id);
-    // Figurenflaechen zuerst vormerken, damit kein Schild auf einer Figur liegt
-    for(const u of LAEUFER){ const o=sphOrt(u), p=spiP(o.x,o.y); gelegt.push({id:u.id,x:p[0],y:p[1]-spiKam.T*0.85,w:spiKam.T*0.55,h:spiKam.T*1.5}); }
+    const gelegt=[...spiBelegt], hoch=SPI.figHoehe*spiKam.T*0.98, K=HATZ_WELLEN.length, ende=sphAufgedeckt.has(K-1), px=spiPx();
+    const daten=LAEUFER.map(u=>({u,l:sphLauf(u),o:sphOrt(u)}));
+    const offen=daten.filter(d=>d.l.raus<0).sort((a,b)=>b.l.x-a.l.x||a.u.id-b.u.id);
+    const akt=sphAktiveWelle(), laeuftSchon=akt.p>0.35, kommenDurch=sphWelle(akt.k).durch.length;
+    // Figuren, Jaeger und Fallgitter vormerken, damit kein Schild darauf liegt
+    for(const d of daten){ const p=spiP(d.o.x,d.o.y); gelegt.push({id:d.u.id,x:p[0],y:p[1]-spiKam.T*0.85,w:spiKam.T*0.55,h:spiKam.T*1.5}); }
     for(const j of sphJaeger()){ const p=spiP(j.x,j.y); gelegt.push({id:null,x:p[0],y:p[1]-spiKam.T*1.1,w:spiKam.T*1.1,h:spiKam.T*2.1}); }
+    const B=spiBreite();
+    for(let k=0;k<K;k++){ const gx=sphGitterX(k);
+      for(let i=0;i<=8;i++){ const y=-1.4+(B+2.8)*i/8, p=sphP(gx,y,SPH.torH+0.4); gelegt.push({id:null,x:p[0],y:p[1],w:spiKam.T*0.9,h:spiKam.T*1.1}); }
+      for(const y of [-1.0,B+1.0]){ const p=sphP(gx,y,SPH.torH/2); gelegt.push({id:null,x:p[0],y:p[1],w:spiKam.T*0.9,h:spiKam.T*SPH.torH}); }
+    }
+    const reihe=daten.map(d=>{
+      const u=d.u, p=spiP(d.o.x,d.o.y), liegt=d.l.raus>=0&&sphDauerSeit(d.l.raus)>=SPH.jagd, seit=d.l.raus>=0?sphDauerSeit(d.l.raus)-SPH.jagd:-1;
+      const fertig=d.l.raus>=0||ende, eigen=spiEigen(u), rang=offen.findIndex(o=>o.u===u);
+      const platz=fertig?(u.hatzRang||null):(laeuftSchon&&rang>=0?rang+1:null);
+      const vorn=!fertig&&laeuftSchon&&rang===0, abgrund=!fertig&&laeuftSchon&&(offen.length<=4||rang===kommenDurch-1||rang===kommenDurch);
+      const durch=ende&&d.l.raus<0, frisch=seit>=0&&seit<2.2;
+      const prio=durch||vorn?0:(frisch?1:(eigen?2:(abgrund?3:-1)));
+      return {u,l:d.l,liegt,eigen,platz,durch,frisch,abgrund,prio,x:p[0],y:p[1]-(liegt?spiKam.T*0.9:hoch)};
+    }).filter(s=>s.prio>=0&&s.x>=SEITEN_RAND_L+8&&s.x<=W-SEITEN_RAND_R-8).sort((a,b)=>a.prio-b.prio||(a.platz||99)-(b.platz||99)||a.u.id-b.u.id);
     for(const s of reihe){
-      const u=s.u, fertig=s.l.raus>=0||ende;
-      const text=(fertig?(u.hatzRang||"")+" ":"")+kernKuerzel(u);
-      setzeFont(ctx,"700 12px 'Barlow Condensed','Arial Narrow',sans-serif");
-      const w=ctx.measureText(text).width+11, h=19; let y=s.y;
-      y=spiFrei(gelegt,u.id,s.x,y,w,h);
-      y=Math.max(y,hudBandUnten()+10); gelegt.push({x:s.x,y,w,h});
-      const durch=ende&&s.l.raus<0;
-      spiPille(text,s.x,y,{rand:bahnSeitenFarbe(u.seite),bg:durch?"#f0c35a":(s.liegt?"rgba(40,40,46,.92)":undefined),col:durch?"#1a1206":(s.liegt?"#b9c0cc":undefined)});
-      const t=s.l.raus>=0?sphDauerSeit(s.l.raus)-SPH.jagd:-1;
-      if(t>=0&&t<1.8){ const yn=Math.max(hudBandUnten()+10,y-20); gelegt.push({x:s.x,y:yn,w:70,h:19}); spiPille("GEPACKT",s.x,yn,{px:13,bg:"#c0392b",col:"#fff"}); }
+      const u=s.u, voll=s.eigen||s.durch||s.abgrund||s.prio===0;
+      let text=spiSchildText(u,s.platz,voll); if(s.frisch)text="GEPACKT  "+text;
+      const gr=voll?px:px-2;
+      setzeFont(ctx,"700 "+gr+"px 'Barlow Condensed','Arial Narrow',sans-serif");
+      const w=ctx.measureText(text).width+11, h=gr+7;
+      const ort=spiPlatz(gelegt,u.id,s.x,s.y,w,h); if(!ort)continue;
+      const [x,y]=ort; gelegt.push({x,y,w,h});
+      const erster=!s.durch&&s.platz===1&&s.l.raus<0;
+      spiStrich(x,y,h,s.x,s.y+spiKam.T*0.2,bahnSeitenFarbe(u.seite));
+      spiPille(text,x,y,{px:gr,rand:s.eigen?"#ffffff":bahnSeitenFarbe(u.seite),bg:s.durch||erster?"#f0c35a":(s.frisch?"#c0392b":(s.liegt?"rgba(40,40,46,.92)":undefined)),col:s.durch||erster?"#1a1206":(s.frisch?"#fff":(s.liegt?"#b9c0cc":undefined))});
     }
   }
+  // Die Welle, die gerade zu sehen ist: nach dem Fall bleibt sie SPH.fest Sekunden im Bild (Zugriff), dann die naechste (mit Atempause davor).
+  function sphAktiveWelle(){
+    let k=HATZ_WELLEN.findIndex((v,i)=>!sphAufgedeckt.has(i)||sphDauerSeit(i)<SPH.fest); if(k<0)k=HATZ_WELLEN.length-1;
+    const w=HATZ_WELLEN[k], t0=w.ende-HATZ_WELLEN_DAUER;
+    return {k,w,s:sphDauerSeit(k),t0,p:Math.max(0,Math.min(1,(rennT-t0)/HATZ_WELLEN_DAUER))};
+  }
   function sphTafeln(){
-    const K=HATZ_WELLEN.length, w=HATZ_WELLEN.find((v,k)=>!sphAufgedeckt.has(k)||sphDauerSeit(k)<2.6);
-    if(w){
-      const k=HATZ_WELLEN.indexOf(w), s=sphDauerSeit(k), rest=Math.max(0,bahnRealSek(w.ende-rennT));
-      const offen=LAEUFER.filter(u=>sphLauf(u).raus<0).length;
-      const text=s<0?(w.finale?"ENDSPURT  \u00b7  nur 2 kommen durch":"WELLE "+(k+1)+" von "+K+"  \u00b7  "+(offen-w.rausIds.length)+" von "+offen+" kommen durch")+"  \u00b7  Fallgitter in "+Math.ceil(rest)+" s"
-        :"GITTER ZU  \u00b7  "+w.rausIds.length+" gepackt";
-      spiPille(text,(SEITEN_RAND_L+W-SEITEN_RAND_R)/2,hudBandUnten()+22,{px:20,bg:s<0?"rgba(10,13,20,.93)":"#c0392b",col:s<0?"#f4e6c4":"#fff",rand:"#f0c35a"});
+    const K=HATZ_WELLEN.length, {k,w,s,t0,p}=sphAktiveWelle(), {feld,durch,gepackt}=sphWelle(k), px=spiPx();
+    let y=hudBandUnten()+px/2+10;
+    const rest=Math.max(0,Math.ceil(bahnRealSek(w.ende-rennT)));
+    if(s>=0){
+      if(s<SPH.fest){
+        y+=spiSatz(w.finale?"ZIELTOR ZU  \u00b7  "+spiLang(durch[0])+" gewinnt die Hatz":"GITTER ZU!",y,{px:px+9,bg:"#c0392b",col:"#fff",rand:"#f0c35a"})+6;
+        // Die Listen stehen unten, damit Gitter und Zugriff in der Bildmitte frei bleiben.
+        y=H-(px+8)*3-4;
+        if(gepackt.length)y+=spiListe("Gepackt: ",gepackt.map(spiLang),y,{bg:"rgba(40,12,10,.94)",col:"#ffd0c8",rand:"#c0392b"});
+        y+=spiListe(w.finale?"Im Ziel: ":"Durchgekommen: ",durch.map(spiLang),y+2,{bg:"rgba(10,13,20,.94)",col:"#f0c35a",rand:"#f0c35a"})+4;
+        const n=hatzNoten.get(k);
+        if(n&&durch.length&&gepackt.length){ const a=durch[durch.length-1], b=gepackt[0], na=n.get(a.id), nb=n.get(b.id);
+          if(na>0&&(na-nb)/na<0.04)spiSatz("Um Haaresbreite: "+spiLang(a)+" schafft es, "+spiLang(b)+" nicht",y+2,{px:px+2,col:"#f4e6c4",rand:"#f0c35a"}); }
+      }
+    } else if(rennT<t0){
+      spiSatz("ATEMPAUSE  \u00b7  noch "+feld.length+" im Rennen  \u00b7  Endspurt in "+Math.ceil(bahnRealSek(t0-rennT))+" s",y,{px:px+5,rand:"#f0c35a",col:"#f4e6c4"});
+      spiListe("Dabei: ",feld.map(spiLang),H-px-12,{col:"#f0c35a",rand:"#f0c35a"});
+    } else {
+      y+=spiSatz((w.finale?"ENDSPURT  \u00b7  nur "+durch.length+" kommen durch":"WELLE "+(k+1)+" von "+K+"  \u00b7  "+durch.length+" von "+feld.length+" kommen durch")+"  \u00b7  Gitter f\u00e4llt in "+rest+" s",y,{px:px+5,rand:"#f0c35a",col:"#f4e6c4"})+4;
+      if(rest<=8&&rest>0)spiSatz("DAS FALLGITTER F\u00c4LLT  \u00b7  "+rest,y,{px:px+12,bg:"#c0392b",col:"#fff",rand:"#f0c35a"});
+      else if(p>0.5){
+        const lage=feld.map(u=>({u,x:sphLauf(u).x})).sort((a,b)=>b.x-a.x||a.u.id-b.u.id), hinten=lage.slice(durch.length).map(d=>spiLang(d.u));
+        if(hinten.length)spiListe(rest<=25?"Am Abgrund: ":"Gerade draussen: ",hinten,y,{bg:"rgba(40,12,10,.9)",col:"#ffd0c8",rand:"#c0392b"});
+      }
     }
-    const raus=LAEUFER.filter(u=>{ const l=sphLauf(u); return l.raus>=0&&sphDauerSeit(l.raus)>=SPH.jagd; }), ende=sphAufgedeckt.has(K-1)&&sphDauerSeit(K-1)>=SPH.jagd;
-    const liste=(ende?[...LAEUFER]:raus).sort((a,b)=>(a.hatzRang||99)-(b.hatzRang||99));
-    if(!liste.length)return;
-    const bw=196, zh=18, x=W-SEITEN_RAND_R-bw-12, y=hudBandUnten()+44;
-    ctx.fillStyle="rgba(10,13,20,.93)"; ctx.fillRect(x,y,bw,26+liste.length*zh);
-    ctx.fillStyle="#c0392b"; ctx.fillRect(x,y,bw,3);
-    setzeFont(ctx,"800 14px 'Barlow Condensed','Arial Narrow',sans-serif"); ctx.textBaseline="middle";
-    ctx.textAlign="left"; ctx.fillStyle="#f0c35a"; ctx.fillText(ende?"REIHENFOLGE":"GEPACKT",x+10,y+15);
-    liste.forEach((u,i)=>{ const yz=y+33+i*zh, weg=sphLauf(u).raus>=0;
-      ctx.fillStyle=bahnSeitenFarbe(u.seite); ctx.fillRect(x+8,yz-7,4,14);
-      ctx.textAlign="left"; ctx.fillStyle=weg?"#c3cad6":"#f0c35a"; ctx.fillText((u.hatzRang||"")+".  "+u.n.slice(0,16),x+18,yz);
+    const raus=LAEUFER.filter(u=>{ const l=sphLauf(u); return l.raus>=0&&sphDauerSeit(l.raus)>=SPH.fest; }), ende=sphAufgedeckt.has(K-1)&&sphDauerSeit(K-1)>=SPH.fest;
+    const liste=(ende?[...LAEUFER]:(s>=0||rennT<t0?[]:raus)).sort((a,b)=>(a.hatzRang||99)-(b.hatzRang||99));
+    if(!liste.length||!ende)return;
+    const gr=px-1, bw=Math.round(gr*13), zh=gr+4, x=W-SEITEN_RAND_R-bw-12, yl=hudBandUnten()+px*2+24;
+    ctx.fillStyle="rgba(10,13,20,.93)"; ctx.fillRect(x,yl,bw,gr+14+liste.length*zh);
+    ctx.fillStyle="#c0392b"; ctx.fillRect(x,yl,bw,3);
+    setzeFont(ctx,"800 "+gr+"px 'Barlow Condensed','Arial Narrow',sans-serif"); ctx.textBaseline="middle";
+    ctx.textAlign="left"; ctx.fillStyle="#f0c35a"; ctx.fillText("REIHENFOLGE",x+10,yl+gr/2+7);
+    spiBelegt.push({id:null,x:x+bw/2,y:yl+(gr+14+liste.length*zh)/2,w:bw,h:gr+14+liste.length*zh});
+    liste.forEach((u,i)=>{ const yz=yl+gr+14+i*zh+zh/2, weg=sphLauf(u).raus>=0;
+      ctx.fillStyle=bahnSeitenFarbe(u.seite); ctx.fillRect(x+8,yz-gr/2,4,gr);
+      ctx.textAlign="left"; ctx.fillStyle=weg?"#c3cad6":"#f0c35a"; ctx.fillText((u.hatzRang||"")+".  "+spiLang(u),x+18,yz,bw-gr*4.6);
       ctx.textAlign="right"; ctx.fillStyle="#9aa7ba"; ctx.fillText(weg?"gepackt":"durch",x+bw-8,yz);
     });
   }
-  // Kamera: solange gelaufen wird das offene Feld (und das Gitter, sobald es nah ist); nach dem Zugriff Gitter und Gepackte.
+  // Kamera: solange gelaufen wird das Feld rund um die Schnittlinie (nah, wer nicht passt bekommt eine Randmarke), beim Fall Gitter und Zugriff, dann die Uebrigen.
   function sphKameraTakt(){
-    const B=spiBreite(), fh=SPI.figHoehe, oben=hudBandUnten()+40;
-    const pkt=[], punkt=(x,y,hoch)=>{ pkt.push([0.5*(x-y),0.25*(x+y)]); if(hoch)pkt.push([0.5*(x-y),0.25*(x+y)-hoch]); };
-    let k=HATZ_WELLEN.findIndex((v,i)=>!sphAufgedeckt.has(i)||sphDauerSeit(i)<2.8); if(k<0)k=HATZ_WELLEN.length-1;
-    const w=HATZ_WELLEN[k], s=sphDauerSeit(k), gx=sphGitterX(k);
-    const offen=LAEUFER.filter(u=>sphLauf(u).raus<0).map(u=>sphOrt(u));
+    const B=spiBreite(), fh=SPI.figHoehe, {k,w,s,t0}=sphAktiveWelle(), gx=sphGitterX(k), {durch,feld}=sphWelle(k);
+    // Platz oben fuer die Ueberschrift, unten (Fall, Atempause) fuer die Namenslisten.
+    const oben=hudBandUnten()+spiPx()*2+26, unten=s>=0?(spiPx()+8)*3+6:(rennT<t0?spiPx()+22:SPI.unten);
+    const frei=Math.max(W*0.5,W-60-SEITEN_RAND_L-SEITEN_RAND_R), freiH=H-oben-unten;
+    const kiste=(liste,extra)=>{ const pkt=[], punkt=(x,y,hoch)=>{ pkt.push([0.5*(x-y),0.25*(x+y)]); if(hoch)pkt.push([0.5*(x-y),0.25*(x+y)-hoch]); };
+      for(const o of liste)punkt(o.x,o.y,fh+0.6); for(const e of extra||[])punkt(e[0],e[1],e[2]); return pkt; };
+    const passt=(pkt)=>{ const ix=pkt.map(p=>p[0]), iy=pkt.map(p=>p[1]); return Math.min(frei/(Math.max(...ix)-Math.min(...ix)+1.3), freiH/(Math.max(...iy)-Math.min(...iy)+0.5))>=zMin; };
+    let alle, extra=[], zMin=spiZmin(), zMax=spiZmax();
     if(s>=0){
-      for(const id of w.rausIds){ const u=LAEUFER.find(v=>v.id===id); if(u){ const o=sphOrt(u); punkt(o.x,o.y,fh+0.4); punkt(o.x-1.4,o.y-0.8,2.4); } }
-      punkt(gx,-1.0,SPH.torH+1); punkt(gx,B+1.0,SPH.torH);
-      for(const o of offen)if(o.x<gx+9)punkt(o.x,o.y,fh+0.4);
+      alle=feld; extra=[[gx,-0.6,2.6],[gx,B+0.6,1.5]]; zMin=spiZmin()*0.8;
+    } else if(rennT<t0){
+      alle=feld;
     } else {
-      const vorn=offen.length?Math.max(...offen.map(o=>o.x)):gx;
-      const hinten=offen.length?Math.max(vorn-22,Math.min(...offen.map(o=>o.x))):gx-10;
-      for(const o of offen)if(o.x>=hinten-0.01)punkt(o.x,o.y,fh+0.45);
-      punkt(hinten-6,-0.3,2.4); punkt(vorn+4,B/2,0); punkt(vorn,-2.5,1.5);
-      if(gx-vorn<24){ punkt(gx,-1.0,SPH.torH+1); punkt(gx,B+1.0,SPH.torH); }
-      if(rennT<0.05){ punkt(-1.5,B+0.7,fh*1.5); punkt(-1.5,-1.5,fh*1.8); }
+      alle=feld;
+      const vorn=Math.max(...alle.map(u=>sphOrt(u).x));
+      if(gx-vorn<10)extra=[[gx,-0.6,2.2],[gx,B+0.6,1.2]];
+      if(rennT<0.3){ extra=[[-1.6,B+0.5,fh*1.4],[-1.6,-0.5,fh*1.5]]; zMin=spiZmin()*0.72; }
     }
-    spiKamEinstellen(pkt,oben);
+    // Die Laeufer nach Naehe zur Schnittlinie (letzter Durchkommender) dazunehmen, solange es in der Mindestnaehe passt.
+    const lage=alle.map(u=>({u,o:sphOrt(u)})), ordnung=[...lage].sort((a,b)=>b.o.x-a.o.x);
+    const mitte=ordnung[Math.max(0,Math.min(ordnung.length-1,durch.length-1))].o.x;
+    const nah=[...lage].sort((a,b)=>Math.abs(a.o.x-mitte)-Math.abs(b.o.x-mitte)||a.u.id-b.u.id), drin=[];
+    for(const d of nah){ if(!drin.length||passt(kiste([...drin,d.o],extra)))drin.push(d.o); }
+    spiKamEinstellen(kiste(drin,extra),oben,zMin,zMax,0,unten);
+  }
+  // Wer nicht im Bild ist: Name mit Richtung unten links.
+  function sphRandmarken(){
+    let n=0; const offen=LAEUFER.map(u=>({u,o:sphOrt(u),l:sphLauf(u)})).filter(d=>d.l.raus<0);
+    const vorn=offen.length?Math.max(...offen.map(d=>d.o.x)):0;
+    for(const d of offen.sort((a,b)=>b.o.x-a.o.x)){
+      const p=spiP(d.o.x,d.o.y);
+      if(p[0]>=SEITEN_RAND_L+8&&p[0]<=W-SEITEN_RAND_R-8&&p[1]<=H-8&&p[1]>=hudBandUnten()+20)continue;
+      const t=spiLang(d.u)+"  "+Math.max(1,Math.round(vorn-d.o.x))+" m zur\u00fcck";
+      setzeFont(ctx,"700 "+(spiPx()-2)+"px 'Barlow Condensed','Arial Narrow',sans-serif");
+      const mx=SEITEN_RAND_L+ctx.measureText(t).width/2+12, my=H-18-(n++)*(spiPx()+5);
+      const [bw,bh]=spiPille(t,mx,my,{px:spiPx()-2,rand:spiEigen(d.u)?"#ffffff":bahnSeitenFarbe(d.u.seite)});
+      spiBelegt.push({id:null,x:mx,y:my,w:bw,h:bh});
+    }
   }
   function sphZeichnen(){
     if(!HATZ_WELLEN)return;
     HATZ_WELLEN.forEach((w,k)=>{ if(rennT<w.ende)sphAufgedeckt.delete(k); else if(!sphAufgedeckt.has(k))sphAufgedeckt.set(k,jetztMs()); });
     sphKameraTakt();
+    ctx.save();
+    // Wucht beim Zuschlagen des Gitters: kurzes Beben (reine Wanduhr-Anzeige)
+    const sa=sphAktiveWelle().s;
+    if(sa>=SPH.sturz&&sa<SPH.sturz+0.5){ const a=(1-(sa-SPH.sturz)/0.5)*spiKam.T*0.09; ctx.translate(Math.sin(sa*70)*a,Math.cos(sa*90)*a); }
     const v=spiSicht();
     sphBoden(v);
     ctx.save(); ctx.imageSmoothingEnabled=false; sphWaende(v); ctx.restore();
@@ -103638,16 +104444,108 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const start=spiTor(-1.5,"START",false);
     dinge.push({t:-1e3,zeichne:()=>{ start.pfostenFern(); start.vorn(); }});
     const fels=spiBild("../sprites/arena/showcase/showcase-felsbrocken.png");
-    if(fels)for(let k=Math.floor(Math.max(-4,v.xa)/6);k*6<Math.min(SPI.L+12,v.xb);k++){ const z=kernHash(k,9,73); if(z<0.45)continue;
+    if(fels)for(let k=Math.floor(Math.max(-4,v.xa)/6);k*6<Math.min(sphEnde()+12,v.xb);k++){ const z=kernHash(k,9,73); if(z<0.45)continue;
       const x=k*6+z*3, y=B+2.2+z*2;
       dinge.push({t:x+y,zeichne:()=>{ const p=spiP(x,y), bw=spiKam.T*(0.6+z*0.7), bh=bw*fels.naturalHeight/fels.naturalWidth; ctx.drawImage(fels,Math.round(p[0]-bw/2),Math.round(p[1]-bh*0.8),Math.round(bw),Math.round(bh)); }}); }
     dinge.sort((a,b)=>a.t-b.t);
+    spiKoerper.length=0;
     for(const d of dinge)d.zeichne();
-    sphSchilder();
-    zeichneEffekte(1/60);
-    spiSchwebe();
+    ctx.restore();
+    spiBelegt.length=0;
+    sphRandmarken();
     sphTafeln();
+    zeichneEffekte(1/60);
+    spiKreise();
+    sphSchilder();
+    spiSchwebe();
+    sprRgTafel();
     ctx.globalAlpha=1;
+  }
+  // ===================================================================================
+  // HATZ-ZUSAMMENSCHNITT (29.12., Chris: hoechstens 3 Minuten, aber nichts schneller oder langsamer abspielen), Muster 33-05 (Football).
+  // REINE ANZEIGE: gezeigtes Tempo unveraendert; ruhige Strecken werden mit denselben Schritten (anzeigeSechzigstel) stumm vorgerechnet und mit
+  // einer Tafel "... s spaeter" uebersprungen. Ungekuerzt: Start, jeder Fuehrungs-/Positionswechsel, die letzten Sekunden vor jedem Gitter, der
+  // Fall samt Zugriff und der Neustart der Welle. Der Plan folgt aus der fertig gerechneten Choreografie (sphLauf), kein rr().
+  // Rueckweg: ?spurtregie=0, localStorage olySpurtRegie="0"; Knopf "Ganzes Spiel" zeigt alles. Werte in Zuschauer-Sekunden.
+  // ===================================================================================
+  const SPR_RG=Object.freeze({start:14, vorGitter:22, nachGitter:10, vorWelle:3, nachWelle:7, vorWechsel:4, nachWechsel:3, minSchnitt:8, tafel:1.6});
+  let sprRg=null, sprRgKnopf=null, sprRgModus=null;
+  const sprRgAn=()=>{
+    try{
+      const q=typeof location!=="undefined"&&/[?&]spurtregie=([01])\b/.exec(location.search||"");
+      if(q)return q[1]==="1";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olySpurtRegie")==="0");
+    }catch(e){ return true; }
+  };
+  const sprRgGanz=()=>{ if(sprRgModus==null){ try{ sprRgModus=localStorage.getItem("olySpurtGanz")==="1"; }catch(e){ sprRgModus=false; } } return sprRgModus; };
+  const sprRgPasst=()=>bahnHatzAktiv&&!!HATZ_WELLEN&&spiIsoAn()&&sprRgAn()&&!sprRgGanz()&&!schnelldurchAktiv;
+  function sprRgKnopfPflegen(){
+    if(typeof document==="undefined")return;
+    const sichtbar=bahnHatzAktiv&&!!HATZ_WELLEN&&spiIsoAn()&&sprRgAn();
+    if(!sprRgKnopf){
+      const vor=document.getElementById("spd"); if(!sichtbar||!vor||!vor.parentNode)return;
+      sprRgKnopf=document.createElement("button"); sprRgKnopf.type="button"; sprRgKnopf.className="btn g"; sprRgKnopf.id="spurtregie";
+      sprRgKnopf.title="Zusammenschnitt (ruhige Strecken werden uebersprungen) oder die ganze Hatz";
+      sprRgKnopf.onclick=()=>{ sprRgModus=!sprRgGanz(); try{ localStorage.setItem("olySpurtGanz",sprRgModus?"1":"0"); }catch(e){} sprRgKnopfPflegen(); };
+      vor.parentNode.insertBefore(sprRgKnopf,vor.nextSibling);
+    }
+    const text=sprRgGanz()?"Ganzes Spiel":"Zusammenschnitt";
+    if(sprRgKnopf.textContent!==text)sprRgKnopf.textContent=text;
+    sprRgKnopf.hidden=!sichtbar;
+  }
+  // Fenster (in rennT), die ungekuerzt laufen; dazwischen wird geschnitten. Fenster mit kleiner Luecke werden verbunden.
+  function sprRgPlan(){
+    const zf=zeitFaktor(), s=(v)=>v/zf, roh=[[0,s(SPR_RG.start)]];
+    let feld=[...LAEUFER];
+    HATZ_WELLEN.forEach((w,k)=>{
+      const t0=w.ende-HATZ_WELLEN_DAUER;
+      if(k>0)roh.push([t0-s(SPR_RG.vorWelle),t0+s(SPR_RG.nachWelle)]);
+      roh.push([w.ende-s(SPR_RG.vorGitter),w.ende+s(SPR_RG.nachGitter)]);
+      // Positionswechsel in der Welle (nach dem Auffaechern am Start): jeder Tausch zweier Nachbarn
+      let vorher=null;
+      for(let t=t0+0.1*HATZ_WELLEN_DAUER;t<w.ende;t+=0.02){
+        const x=new Map(feld.map(u=>[u.id,sphLauf(u,t).x]));
+        if(vorher&&vorher.some((id,i)=>i&&x.get(vorher[i-1])<x.get(id)-0.05))roh.push([t-s(SPR_RG.vorWechsel),t+s(SPR_RG.nachWechsel)]);
+        else if(vorher)continue;
+        vorher=feld.map(u=>u.id).sort((a,b)=>x.get(b)-x.get(a)||a-b);
+      }
+      const weg=new Set(w.rausIds); feld=feld.filter(u=>!weg.has(u.id));
+    });
+    roh.sort((a,b)=>a[0]-b[0]);
+    const zu=[];
+    for(const [a,b] of roh){ const l=zu[zu.length-1]; if(l&&a-l[1]<s(SPR_RG.minSchnitt))l[1]=Math.max(l[1],b); else zu.push([a,b]); }
+    return zu;
+  }
+  function sprRgMerk(){
+    if(!sprRg||sprRg.wellen!==HATZ_WELLEN||rennT<sprRg.letzt-0.05)sprRg={wellen:HATZ_WELLEN, plan:sprRgPlan(), tafel:0, text:"", sub:"", letzt:rennT, schnitte:[]};
+    sprRg.letzt=rennT;
+    return sprRg;
+  }
+  // Takt (aus loop(), 71-01): gibt die neue Anzeige-Zeit `acc` zurueck. `zugabe` = in diesem Bild dazugekommene Zuschauzeit (null = steht).
+  function spurtRegieTakt(acc,zugabe){
+    sprRgKnopfPflegen();
+    if(zugabe==null||!sprRgPasst())return acc;
+    const R=sprRgMerk();
+    if(R.tafel>0){ R.tafel-=zugabe; return acc-zugabe; }   // waehrend der Tafel steht das Rennen
+    if(done||R.plan.some(([a,b])=>rennT>=a&&rennT<b))return acc;
+    const naechstes=R.plan.find(([a])=>a>rennT); if(!naechstes)return acc;
+    const von=rennT, alt=schnelldurchAktiv; schnelldurchAktiv=true;
+    try{ for(let i=0;i<20000&&!done&&rennT<naechstes[0];i++){ anzeigeSechzigstel(zeitFaktor()); if(i%6===0)stepFloats(); } }
+    finally{ schnelldurchAktiv=alt; }
+    floats.length=0;
+    const sek=Math.round(bahnRealSek(rennT-von)); R.schnitte.push({von,bis:rennT,sek}); R.letzt=rennT; R.bis=rennT;
+    R.tafel=SPR_RG.tafel; R.text=sek+" s sp\u00e4ter";
+    const k=HATZ_WELLEN.findIndex(w=>w.ende>rennT), w=HATZ_WELLEN[Math.max(0,k)], t0=w.ende-HATZ_WELLEN_DAUER;
+    R.sub=rennT<t0?"gleich startet der Endspurt":"noch "+sphWelle(Math.max(0,k)).feld.length+" im Rennen  \u00b7  Gitter f\u00e4llt in "+Math.ceil(bahnRealSek(w.ende-rennT))+" s";
+    spiKam.T=0;
+    return acc-zugabe;
+  }
+  function sprRgTafel(){
+    if(!sprRg||sprRg.wellen!==HATZ_WELLEN||!(sprRg.tafel>0)||Math.abs(rennT-sprRg.bis)>0.3)return;
+    const mx=(SEITEN_RAND_L+W-SEITEN_RAND_R)/2, px=spiPx();
+    ctx.fillStyle="rgba(6,8,12,.55)"; ctx.fillRect(0,0,W,H);
+    spiPille(sprRg.text,mx,H*0.46,{px:px*3,bg:"rgba(8,11,17,.96)",col:"#f0c35a",rand:"#f0c35a"});
+    spiPille(sprRg.sub,mx,H*0.46+px*3,{px:px+5,bg:"rgba(8,11,17,.96)",col:"#f4e6c4",rand:"#f0c35a"});
   }
   // ===================================================================================
   // HYROX-HALLE ISO (23.12.), reine Anzeige. Dieselbe Geometrie (HYROX_RING, Inseln, Geraete) und dieselben Lagen (hyroxAnzeigeXY) wie die bisherige Totale, nur
@@ -103676,7 +104574,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Kamera (Sichtung 23.12.): die Halle soll das Bild fuellen. Passt das ganze Feld in diese Naehe, zeigt sie alle; ist es weiter verteilt, folgt sie
   // der Spitze: der Fuehrende und, der Reihe nach, wer noch ganz mit ins Bild passt.
-  const HX_NAH=1.45, HX_NAEHER=2.0;
+  const HX_NAH=1.9, HX_NAEHER=2.6;
   function hxKameraTakt(){
     const R=HYROX_RING, oben=hudBandUnten()+22, fh=SPI.figHoehe;
     const punkte=(liste)=>{ const pkt=[]; for(const [px,py,h] of liste){ const m=hxM(px,py); pkt.push([0.5*(m.x-m.y),0.25*(m.x+m.y)]); if(h)pkt.push([0.5*(m.x-m.y),0.25*(m.x+m.y)-h]); } return pkt; };
@@ -103784,32 +104682,35 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.fillStyle="rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.3,spiKam.T*0.15,0,0,6.283); ctx.fill();
     ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.31,spiKam.T*0.155,0,0,6.283); ctx.stroke();
     const pumpen=arbeit?Math.abs(Math.sin(Math.PI*z.prog))*0.14:0;
-    ctx.translate(p[0],p[1]); ctx.scale(sk*(1+pumpen*0.4),sk*(1-pumpen));
-    zeichneSprite(ctx,{n:u.n,id:u.id,side:u.seite,vx:laeuft?sx*40:0,vy:laeuft?sy*40:0,vizBlick:blick.r4,vizBlick8:blick.k,
+    spiSprite(u,{n:u.n,id:u.id,side:u.seite,vx:laeuft?sx*40:0,vy:laeuft?sy*40:0,vizBlick:blick.r4,vizBlick8:blick.k,
       vizAniPhase:laeuft?(q.x+q.y)/34:undefined, lunge:arbeit?Math.max(0.001,(1-z.prog)*0.2):0, hyroxPose:arbeit?z.gruppe:null, hyroxProg:arbeit?z.prog:0,
-      down:false, vizSturz:false, hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},0,-16);
+      down:false, vizSturz:false, hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},
+      p[0],p[1],sk*(1+pumpen*0.4),sk*(1-pumpen),false,0);
     ctx.restore();
   }
   // Schilder: Platz und Kuerzel, unter der Arbeit ein Balken (wie weit die Station ist), ohne Figuren zu decken.
   function hxSchilder(){
-    const rang=hxRang(), gelegt=[], los=rennT>0.3;
+    const rang=hxRang(), gelegt=[...spiBelegt], los=rennT>0.3;
     for(const u of LAEUFER){ const o=hxOrt(u), p=spiP(o.x,o.y); gelegt.push({id:u.id,x:p[0],y:p[1]-spiKam.T*0.85,w:spiKam.T*0.55,h:spiKam.T*1.5}); }
     const reihe=LAEUFER.map(u=>{ const o=hxOrt(u), p=spiP(o.x,o.y); return {u,x:p[0],y:p[1]-spiKam.T*SPI.figHoehe*0.98}; }).sort((a,b)=>b.y-a.y||a.u.id-b.u.id);
     for(const s of reihe){
       const u=s.u, platz=rang.indexOf(u), z=u.fertig!=null?null:hyroxZustand(u);
-      const text=(los?(platz+1)+" ":"")+kernKuerzel(u);
-      setzeFont(ctx,"700 12px 'Barlow Condensed','Arial Narrow',sans-serif");
-      const w=ctx.measureText(text).width+11, h=23;
-      let y=spiFrei(gelegt,u.id,s.x,s.y,w,h); y=Math.max(y,hudBandUnten()+22); gelegt.push({x:s.x,y,w,h});
+      if(s.x<SEITEN_RAND_L+8||s.x>W-SEITEN_RAND_R-8)continue;
+      const eigen=spiEigen(u), voll=eigen||(los&&platz<3), gr=voll?spiPx():spiPx()-2;
+      const text=spiSchildText(u,los?platz+1:null,voll);
+      setzeFont(ctx,"700 "+gr+"px 'Barlow Condensed','Arial Narrow',sans-serif");
+      const w=ctx.measureText(text).width+11, h=gr+11;
+      let y=spiFrei(gelegt,u.id,s.x,s.y,w,h); y=Math.max(y,hudBandUnten()+22); const x=spiInnen(s.x,w); gelegt.push({x,y,w,h});
       const fuehrt=los&&platz===0;
-      spiPille(text,s.x,y,{rand:bahnSeitenFarbe(u.seite),bg:fuehrt?"#f0c35a":undefined,col:fuehrt?"#1a1206":undefined});
-      if(z&&z.art==="arbeit"){ const a=hxAnteil(u,z);
-        ctx.fillStyle="rgba(8,10,14,.75)"; ctx.fillRect(Math.round(s.x-w/2),Math.round(y+10),Math.ceil(w),4);
-        ctx.fillStyle="#f0c35a"; ctx.fillRect(Math.round(s.x-w/2),Math.round(y+10),Math.ceil(w*a),4); }
+      spiPille(text,x,y,{px:gr,rand:eigen?"#ffffff":bahnSeitenFarbe(u.seite),bg:fuehrt?"#f0c35a":undefined,col:fuehrt?"#1a1206":undefined});
+      if(z&&z.art==="arbeit"){ const a=hxAnteil(u,z), yb=Math.round(y+gr/2+4);
+        ctx.fillStyle="rgba(8,10,14,.75)"; ctx.fillRect(Math.round(x-w/2),yb,Math.ceil(w),4);
+        ctx.fillStyle="#f0c35a"; ctx.fillRect(Math.round(x-w/2),yb,Math.ceil(w*a),4); }
     }
   }
   function hxZeichnen(){
     hxKameraTakt();
+    spiBelegt.length=0; spiKoerper.length=0;
     hxBoden();
     ctx.save(); ctx.imageSmoothingEnabled=false; hxWaende(); ctx.restore();
     const R=HYROX_RING, yI=HYROX_INSEL_Y, dinge=[];
@@ -103823,6 +104724,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.save(); ctx.imageSmoothingEnabled=false;
     for(const d of dinge)d.zeichne();
     ctx.restore();
+    spiKreise();
     hxSchilder();
     zeichneEffekte(1/60);
     spiSchwebe();
@@ -107799,6 +108701,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ---- Zeitfahren: aus dem Rennen abgelesene Ereignisse ----------------------------------------------
   // Aufruf am Ende von stepZeitfahren() (64-06). Liest nur: Positionen, Startzeiten, Zielzeiten.
   function kommentarZeitfahrenBeobachten(){
+    zfKulisseTakt();   // 64-10: Klangkulisse (auch ohne Kommentar)
     if(!kommentarAn()||!LAEUFER||!LAEUFER.length)return;
     const kennung=LAEUFER;   // ein neues Rennen baut ein neues Feld auf
     if(!komZf||komSpielKennung!==kennung){
@@ -109043,8 +109946,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(basis.einMass&&!zfA.alleFertig&&!done&&basis.seiten)basis.seiten=[zfA.seiten[0],zfA.seiten[1]];
       }
       for(const u of LAEUFER){
-        const z=bahnZeit(u);
+        // HATZ: `u.fertig` traegt dort den Rang, keine Zeit (63-08). Die Karte bekommt deshalb den Stand der Hatz statt einer Zeit (nur Anzeige).
+        const z=bahnHatzAktiv?null:bahnZeit(u);
         let live=z!=null&&!u.raus?{zeit:bahnRealSek(z)}:null;
+        if(bahnHatzAktiv&&HATZ_WELLEN){
+          const gi=HATZ_WELLEN.findIndex(w=>w.revealed&&w.rausIds.includes(u.id)), lw=HATZ_WELLEN.findIndex(w=>!w.revealed);
+          live={hatz:{rang:u.fertig!=null?u.hatzRang:null, gitter:gi>=0?gi+1:null, welle:(lw<0?HATZ_WELLEN.length:lw+1), wellen:HATZ_WELLEN.length}};
+        }
         if(tt){
           const rampe=u.fertig==null&&(u.startT||0)>rennT;
           const faehrt=u.fertig==null&&!rampe&&!done;
@@ -109126,6 +110034,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // <hash-aus> Football-Zusammenschnitt (33-05): haelt die Anzeige-Zeit fuer die Choreografie an, die Ticks selbst bleiben dieselben.
       acc=fbRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
       if(typeof tiRgKnopfPflegen==="function")tiRgKnopfPflegen();
+      // </hash-aus>
+      // <hash-aus> Spurt-Hatz-Zusammenschnitt (65-03): ueberspringt ruhige Strecken, Ticks unveraendert.
+      acc=spurtRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
       // </hash-aus>
       // <hash-aus> Fechten-Regie (46-10b): haelt die Anzeige-Zeit an bzw. rechnet stumm vor; die Ticks selbst bleiben dieselben.
       acc=fechtRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
@@ -109944,7 +110855,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Klick auf einen Laeufer schaltet manuell und bleibt so, bis "Auto" wieder gedrueckt
     // wird (s. zeitfahrenFokusWaehlen/-AutoToggle).
     const aktueller=bahnFokus!=null?LAEUFER.find(x=>x.id===bahnFokus):null;
-    if(!aktueller||aktueller.fertig!=null){
+    if(!aktueller||(aktueller.fertig!=null&&!zfSwJubelAuf(aktueller.id))){   // 64-11: der jubelnde Etappensieger bleibt ein paar Sekunden im Fokus
       const naechster=LAEUFER.filter(x=>x.fertig==null)
         .sort((a,b)=>(a.startT||0)-(b.startT||0))[0];
       if(naechster)bahnFokus=naechster.id;
@@ -110699,7 +111610,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // EIN sprechender Zusatz -- reine Textzusammensetzung aus Werten, die jeder Aufrufer
   // ohnehin schon berechnet (sieger/standText/zusatz), keine neue Wertung, kein neuer
   // Vergleich.
+  // Der Stand steht als Heim : Gast da; gewinnt der Gast, nennt der Banner seine Zahl zuerst.
+  function siegerStandText(sieger,standText){
+    return sieger===1?String(standText).replace(/^([\d.,½]+) : ([\d.,½]+)/,"$2 : $1"):standText;
+  }
   function siegerBannerText(sieger,standText,zusatz){
+    standText=siegerStandText(sieger,standText);
     const kopf=sieger===null?"UNENTSCHIEDEN":VEREIN[sieger].name.toUpperCase()+" SIEGER";
     return kopf+" — "+standText+(zusatz?" · "+zusatz:"");
   }
@@ -111294,7 +112210,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // Finisher, nur ANZEIGEN darf man ihn nicht.
         // ANGEZEIGT WIRD DIE ZUSCHAUZEIT, nicht die Simulationssekunde (Chris' Fund
         // 13.09., s. bahnZeitAnzeige): dieselbe Uhr, die waehrend des Rennens oben lief.
-        tr.appendChild(el("td",null,u.raus?"ausgeschieden":u.fertig==null?"—":bahnZeitText(bahnZeitAnzeige(u))));
+        tr.appendChild(el("td",null,bahnHatzAktiv?(u.fertig==null?"—":(u.raus?"gepackt, Platz ":"Platz ")+u.hatzRang):u.raus?"ausgeschieden":u.fertig==null?"—":bahnZeitText(bahnZeitAnzeige(u))));
         tr.appendChild(el("td",null,stand.punkte?(stand.punkteVon?stand.punkteVon(u):fmtP(stand.punkte.get(u.id))):"—"));
         tb.appendChild(tr);
       });

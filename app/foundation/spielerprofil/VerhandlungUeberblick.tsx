@@ -1,8 +1,9 @@
 "use client";
 
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { TalentReifeHinweis } from "@/app/foundation/shared/TalentReifeHinweis";
 import { useMemo, type ReactNode } from "react";
 
-import { potenzialUnsicherFuer } from "@/lib/resolve/potenzial-unsicher";
 import { PotenzialTendenz } from "./PotenzialTendenz";
 import ClassIcon from "@/app/foundation/ClassIcon";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -15,6 +16,7 @@ import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
+import { spannenText } from "@/lib/scouting/scout-fremd";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { einsatzBlick } from "@/lib/market/verhandlung-ueberblick";
@@ -81,9 +83,7 @@ function balken(werte: number[], max: number, labels: string[]) {
 export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell }) {
   const gameState = modell.gameState;
   const nebel = modell.nebel;
-  // Unsicheres Potenzial: steht die Scout-Spanne fest (Fremde), zeigt der Tisch sie statt „unbekannt“.
-  const potenzialSpanneText =
-    gameState && potenzialUnsicherFuer(gameState) === "neu" && modell.spannen?.potenzial ? `${modell.spannen.potenzial.von}–${modell.spannen.potenzial.bis}` : null;
+  const meinTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   const klubTeam = gameState?.teams.find((team) => team.teamId === data.teamId) ?? null;
 
   // Saison-Leistung aus den Profildaten (dasselbe gebuchte Punkte-Ledger wie der Reiter Leistung): Einsätze und PP gesamt, daraus PP je Einsatz.
@@ -148,6 +148,7 @@ export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDraw
               {logo ? <OptimizedMediaImage className="vf-wp" src={logo} alt="" /> : null}
               <span className="vf-tm">{data.teamName ?? "Vertragslos"}</span>
             </div>
+            {data.teamId !== meinTeamId ? <TalentReifeHinweis gameState={gameState} teamId={meinTeamId} playerId={data.playerId} gezeigt={modell.spannen} /> : null}
           </div>
         </div>
 
@@ -168,8 +169,9 @@ export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDraw
           />
           <Kennzahl
             label="Potenzial"
-            wert={potenzialSpanneText ?? data.scoutPotential?.starRating ?? "unbekannt"}
-            sub={potenzialSpanneText ? "Spanne nach Scouting" : "nach Scouting"}
+            // Dieselbe Spanne wie in Profil und Markt.
+            wert={modell.spannen?.potenzial ? spannenText(modell.spannen.potenzial) : (modell.potenzialReiter.potenzial ?? "unbekannt")}
+            sub="nach Scouting"
             wort
             titel="Potenzial"
             text="Nur so, wie dein Scouting es erkennt. Nicht jeder erreicht sein Potenzial."
@@ -184,7 +186,7 @@ export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDraw
           />
         </div>
 
-        <PotenzialTendenz gameState={modell.gameState} playerId={data.playerId} sichtbar={Boolean(potenzialSpanneText || (data.scoutPotential?.starRating && data.scoutPotential.starRating !== "-"))} ohneZahl={Boolean(nebel || modell.spannen)} kurz />
+        <PotenzialTendenz gameState={modell.gameState} playerId={data.playerId} sichtbar={Boolean(modell.spannen?.potenzial || (data.scoutPotential?.starRating && data.scoutPotential.starRating !== "-"))} ohneZahl={Boolean(nebel || modell.spannen)} kurz />
 
         <div className="vf-gr">Attribute und Bereiche</div>
         <VerhandlungWerte data={data} modell={modell} />

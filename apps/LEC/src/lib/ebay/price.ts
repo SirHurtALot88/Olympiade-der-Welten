@@ -87,6 +87,9 @@ export async function leseEbayPreis(prisma: PrismaClient, articleId: string, fet
   return { itemId: art.ebayItemId, preis: startPriceOf(xml) };
 }
 
+/** So alt darf der gemerkte eBay-Preis sein, damit „VK setzen“ ihn als Vorher-Preis nimmt statt eBay zu fragen (Abgleich läuft stündlich). */
+export const VORHER_FRISCH_MS = 2 * 60 * 60_000;
+
 export interface PreisErgebnis {
   articleId: string;
   itemId: string;
@@ -100,13 +103,16 @@ export interface PreisErgebnis {
 export async function setzeEbayPreis(prisma: PrismaClient, articleId: string, price: number, fetchFn: FetchFn = fetch, now: Date = new Date()): Promise<PreisErgebnis> {
   const fehler = preisFehler(price);
   if (fehler) throw new EbayError(fehler);
-  const art = await prisma.article.findUnique({ where: { id: articleId }, select: { id: true, ebayItemId: true, ebayPrice: true, currentVk: true } });
+  const art = await prisma.article.findUnique({ where: { id: articleId }, select: { id: true, ebayItemId: true, ebayPrice: true, ebayPriceAt: true, currentVk: true } });
   if (!art) throw new EbayError("Artikel nicht gefunden.");
   if (!art.ebayItemId) throw new EbayError("Zu diesem Artikel kennt LEC kein eBay-Angebot.");
   const token = await getAccessToken(prisma, fetchFn, now);
-  const vorherXml = await holeAngebot(token, art.ebayItemId, fetchFn);
-  const vorher = startPriceOf(vorherXml) ?? art.ebayPrice ?? art.currentVk ?? null;
-  const mengeVorher = parseItemVat(vorherXml).quantity;
+  // Vorher-Preis: Kennt LEC den eBay-Preis von höchstens VORHER_FRISCH_MS (stündlicher Abgleich oder eigener Klick), spart das eine eBay-Abfrage
+  // (gemessen gut 1 s je Abfrage, Chris 29.12.2026: Performance). Sonst wie bisher bei eBay lesen, dann auch mit Mengen-Vergleich.
+  const frisch = art.ebayPrice !== null && art.ebayPrice > 0 && art.ebayPriceAt !== null && now.getTime() - art.ebayPriceAt.getTime() < VORHER_FRISCH_MS;
+  const vorherXml = frisch ? null : await holeAngebot(token, art.ebayItemId, fetchFn);
+  const vorher = (vorherXml ? startPriceOf(vorherXml) : null) ?? art.ebayPrice ?? art.currentVk ?? null;
+  const mengeVorher = vorherXml ? parseItemVat(vorherXml).quantity : null;
   const hinweise = checkAck(await call(token, "ReviseItem", buildRevisePriceRequest(art.ebayItemId, price), fetchFn));
   const nachXml = await holeAngebot(token, art.ebayItemId, fetchFn);
   const gelesen = startPriceOf(nachXml);

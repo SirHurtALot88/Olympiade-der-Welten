@@ -22,6 +22,7 @@ import {
   de1,
   duellStandText,
   duellVorn,
+  siegerStandZahlen,
   erwartungImNebel,
   eignungsLage,
   erwartungAusEignung,
@@ -545,6 +546,15 @@ export default function ArenaHudErlebnis({
   onQuickSim?: () => void;
   quickSimLaeuft?: boolean;
 }) {
+  // Welche Seite der Leinwand ist die eigene? Nur Anzeige: die Engine hebt damit Namen des eigenen Teams hervor (Spurt, 65-03).
+  useEffect(() => {
+    const fenster = window as unknown as { __olyArenaEigeneSeite?: number | null };
+    fenster.__olyArenaEigeneSeite = ownTeamId ? (ownTeamId === heimTeamId ? 0 : ownTeamId === gastTeamId ? 1 : null) : null;
+    return () => {
+      fenster.__olyArenaEigeneSeite = null;
+    };
+  }, [ownTeamId, heimTeamId, gastTeamId]);
+
   const [stand, setStand] = useState<HudMotorStand | null>(null);
   // PROFIL KAMPF (TDM hinter dem Stempel arenaKern, P3): Lesesonde des Motors, gleicher Takt wie die Hauptlesung.
   const [kampfStand, setKampfStand] = useState<HudKampfStand | null>(null);
@@ -703,10 +713,14 @@ export default function ArenaHudErlebnis({
         if (alt[0] !== l || alt[1] !== r || alt[3] !== ul || alt[4] !== ur) a.seitenRand(l, r, ul, ur);
       }
       setZiele((alt) => (alt && alt.overlay === overlay && alt.leiste === leisteHost && alt.wurzel === wurzel ? alt : { overlay: overlay!, leiste: leisteHost, wurzel }));
-      const sig = JSON.stringify(s);
+      // SPURT (29.12.): die Ergebnistafeln warten den Endstand-Nachlauf des Motors ab, sonst verdecken sie das zuschlagende
+      // Zielgitter und den Sieger-Satz. Reine Anzeige; gebucht wird weiter ueber "oly-arena:ende".
+      const nachlauf = (a as unknown as { endstandNachlaufStatus?: () => { aktiv: boolean } } | undefined)?.endstandNachlaufStatus;
+      const gezeigt = s.done && s.disc === "spurt" && nachlauf?.().aktiv ? { ...s, done: false } : s;
+      const sig = JSON.stringify(gezeigt);
       if (sig !== letzteSignatur.current) {
         letzteSignatur.current = sig;
-        setStand(s);
+        setStand(gezeigt);
       }
       const kampf = s.disc === "tdm" && a?.hudKampf ? a.hudKampf() : null;
       const ksig = JSON.stringify(kampf);
@@ -1217,6 +1231,16 @@ export default function ArenaHudErlebnis({
             </>
           );
         else x.zeile = <>{platz} · {Math.round(s.fortschritt * 100)} % {l.prognose != null ? <>· ~{zeitText(l.prognose)}</> : null}</>;
+      } else if (stand.chassis === "bahn" && s.live?.hatz) {
+        const h = s.live.hatz;
+        x.zeile =
+          h.gitter != null ? (
+            <>gepackt am Gitter {h.gitter} · <b className="t">Platz {h.rang}</b></>
+          ) : h.rang != null ? (
+            <>{h.rang === 1 ? <b className="t">Sieger der Hatz</b> : <>durchgekommen · <b className="t">Platz {h.rang}</b></>} · {anteil}</>
+          ) : (
+            <>im Rennen · Welle {h.welle} von {h.wellen} · {anteil}</>
+          );
       } else if (stand.chassis === "bahn") {
         x.zeile = s.live?.zeit != null ? <><b className="t">{zeitText(s.live.zeit)}</b> · {anteil}</> : <>{Math.round(s.fortschritt * 100)} % der Strecke · {anteil}</>;
       } else {
@@ -2401,7 +2425,7 @@ export default function ArenaHudErlebnis({
       kontext={kontext}
       wurzel={ziele.wurzel}
       leistungSlot={<div className="oly-hud-erlebnis ohe-slot"><div className="bb">{leistungBlatt}</div></div>}
-      zfEndstand={stand.zf ? <div className="oly-hud-erlebnis ohe-slot zfend">{zfTabelleNode({ ende: true, kette: zfEndOben, titel: <>Endstand{zfTeamSieger ? <> · {zfTeamSieger} {de1(stand.zf.seiten[0])} : {de1(stand.zf.seiten[1])}</> : null}</> })}</div> : null}
+      zfEndstand={stand.zf ? <div className="oly-hud-erlebnis ohe-slot zfend">{zfTabelleNode({ ende: true, kette: zfEndOben, titel: <>Endstand{zfTeamSieger ? <> · {zfTeamSieger} {siegerStandZahlen(stand.zf.seiten, de1)}</> : null}</> })}</div> : null}
       gebuchtZeigen={wiedergabe !== "heute"}
       eigenerAnlass={eigenerAnlass}
     />

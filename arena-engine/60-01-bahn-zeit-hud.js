@@ -27,7 +27,8 @@
   // Zahl, also rangordnungserhaltend (dieselbe Reihenfolge, dieselben Punkte) — und fuer
   // jede Disziplin ohne ZEIT_DEHNUNG-Eintrag ist der Faktor 1 und die Funktion Zeichen
   // fuer Zeichen `bahnZeit()`.
-  const bahnZeitAnzeige=(u)=>{ const z=bahnZeit(u); return z==null?null:z*zeitFaktor(); };
+  // In der Hatz (63-08) traegt `u.fertig` den Rang, keine Zeit: dort gibt es keine Laufzeit anzuzeigen.
+  const bahnZeitAnzeige=(u)=>{ const z=bahnHatzAktiv?null:bahnZeit(u); return z==null?null:z*zeitFaktor(); };
   // Dieselbe Umrechnung fuer eine BEREITS berechnete Zeitspanne in Simulationssekunden
   // (Zwischenzeiten `u.zz[ci]`, Rueckstaende aus bahnBesteZeit) — damit im Panel, im
   // Endstand und im Ticker nur EIN Massstab vorkommt und nie zwei nebeneinander.
@@ -1004,7 +1005,7 @@
       const siegerName=pL>pR?VEREIN[0].name:pR>pL?VEREIN[1].name:null;
       feed(pL>pR?0:pR>pL?1:null,stand.gewertet
         ? (pL>pR?VEREIN[0].name+" gewinnt ":pR>pL?VEREIN[1].name+" gewinnt ":"Unentschieden ")
-          +fmtSeite(pL)+":"+fmtSeite(pR)+" "+stand.suffix
+          +fmtSeite(Math.max(pL,pR))+":"+fmtSeite(Math.min(pL,pR))+" "+stand.suffix   // Siegerzahl zuerst
         : "Rennen beendet — "+fmtSeite(pL)+":"+fmtSeite(pR)+" "+stand.suffix
           +" (für diese Disziplin gibt es noch keine Wertung)",true,
         siegerName?waehleCaption(CAPTION_ZIELEINLAUF,siegerName):undefined,"endstand");

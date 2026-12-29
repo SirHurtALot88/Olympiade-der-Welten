@@ -6,7 +6,6 @@ import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
 import { getInitials } from "@/lib/foundation/tabs/foundation-format-render-helpers";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
-import SaisonSpotlightCard from "@/app/foundation/training-compact/SaisonSpotlightCard";
 import KlassenWechselKarte from "@/app/foundation/training-compact/KlassenWechselKarte";
 import { getClassColorToken } from "@/app/foundation/classVisuals";
 import { getPlayerPortraitModel } from "@/lib/foundation/tabs/foundation-page-module-helpers";
@@ -1062,7 +1061,6 @@ function NlTrainingPlayerRow({
 
 export default function TrainingCompactNewLook({
   selectedTeam,
-  saisonSpotlight,
   klassenListe,
   selectedTeamControlMode,
   seasonLabel,
@@ -1392,9 +1390,6 @@ export default function TrainingCompactNewLook({
         {managementLockedReason ? <p className="nl-training-locked">{managementLockedReason}</p> : null}
       </NlCard>
 
-      {/* Saison-Spotlight (`5hcq2p`): der Rueckblick auf die Vorsaison steht oben, weil Chris beim
-          Eintritt in die neue Saison genau hier steht. Ohne Vorsaison rendert die Karte nichts. */}
-      <SaisonSpotlightCard model={saisonSpotlight ?? null} onOpenPlayerDetails={onOpenPlayerDetails} />
       <KlassenWechselKarte zeilen={klassenListe ?? []} onOpenPlayerDetails={onOpenPlayerDetails ? (i) => onOpenPlayerDetails({ playerId: i.playerId }) : undefined} />
 
       <div className="nl-training-filter-row" id="training-development-filters" role="group" aria-label="Entwicklungsfilter">
