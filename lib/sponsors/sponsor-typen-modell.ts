@@ -17,6 +17,12 @@ export const SPONSOR_TYPEN_ZAHLEN = {
   schwach: { foerderer: { fest: .90, bonus: .18 }, ziel: { fest: .70, bonus: .45 }, werbeSockel: .80 },
   werbeSteigung: 0.2, // @stellschraube sponsor.werbesteigung
   werbeMax: 2,
+  /**
+   * LEISTUNGSSTUFE nach dem Platz der Vorsaison (Chris 29.12.: "lohnt sich leistung nicht? dann doch ne leistungsabstufung bei sponsoren + sonderziele"), auf fest und
+   * Bonus. `auf` = Aufschlag fuer den Ersten, `ab` = Abschlag fuer den Letzten; `niveau` haelt die Sponsorsumme der Liga. Liga 2 belohnt oben klar und nimmt unten wenig
+   * (die Luecke dort kommt nicht aus zu hohen Einnahmen unten, Sparen und Verkaufen soll nicht bestraft werden), Liga 1 nur leicht.
+   */
+  leistung: { 1: { auf: 0.05, ab: 0.05, niveau: 0.99 }, 2: { auf: 0.15, ab: 0.05, niveau: 0.96 } } as Record<1 | 2, { auf: number; ab: number; niveau: number }>, // @stellschraube sponsor.leistungsstufe
   /** So viele Werbegesichter zaehlen. */
   gesichter: 3,
   /** KI: Gewicht des Ziel-Bonus = `kiSockel + kiRisiko x Risikobereitschaft + kiStreuung x (Los - 0,5)`, 0 bis 1,5. Vorsichtige nehmen Festes, Mutige das Ziel. */
@@ -33,6 +39,18 @@ export function sponsorTypWerte(typ: SponsorTyp, lage: { werbewert: number; schw
   if (typ === "werbe") return { fest: haelfte.werbeSockel + z.werbeSteigung * Math.min(z.werbeMax, Math.max(0, lage.werbewert)), bonus: 0 };
   if (typ === "ziel") return { ...haelfte.ziel };
   return { ...(typ === "foerderer" ? z.schwach.foerderer : z.stark.sicher) };
+}
+
+/** Faktor der Leistungsstufe: `anteil` = Platz der Vorsaison in der Liga (0 = Erster, 1 = Letzter), ohne Vorsaison `null` (= 1). */
+export function leistungsFaktor(anteil: number | null, liga: 1 | 2): number {
+  if (anteil == null || !Number.isFinite(anteil)) return 1;
+  const z = SPONSOR_TYPEN_ZAHLEN.leistung[liga];
+  const lage = 1 - 2 * Math.min(1, Math.max(0, anteil));
+  return 1 + (lage > 0 ? z.auf : z.ab) * lage;
+}
+
+export function mitLeistung(werte: SponsorTypWerte, faktor: number): SponsorTypWerte {
+  return { fest: werte.fest * faktor, bonus: werte.bonus * faktor };
 }
 
 /**

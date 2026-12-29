@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kiTypGewicht, mitBoden, sponsorTypenVerteilen, sponsorTypWerte } from "@/lib/sponsors/sponsor-typen-modell";
+import { kiTypGewicht, leistungsFaktor, mitBoden, sponsorTypenVerteilen, sponsorTypWerte } from "@/lib/sponsors/sponsor-typen-modell";
 import { vertragsformZahlen } from "@/lib/sponsors/sponsor-vertragsform-modell";
 
 const stark = { werbewert: 1.8, schwach: false };
@@ -14,6 +14,14 @@ describe("sponsor-typen", () => {
     ];
     expect(sponsorTypenVerteilen(angebote, false)).toEqual(["ziel", "sicher", "werbe"]);
     expect(sponsorTypenVerteilen(angebote, true)).toEqual(["ziel", "foerderer", "werbe"]);
+  });
+
+  it("Leistungsstufe: gute Vorjahresplaetze mehr, in Liga 2 deutlicher und unten nur wenig weniger", () => {
+    expect(leistungsFaktor(null, 2)).toBe(1);
+    expect(leistungsFaktor(0.5, 1)).toBe(1);
+    expect(leistungsFaktor(0, 2)).toBeGreaterThan(leistungsFaktor(0, 1));
+    expect(leistungsFaktor(0, 2) - 1).toBeGreaterThan(1 - leistungsFaktor(1, 2));
+    expect(leistungsFaktor(1, 2)).toBeCloseTo(0.95);
   });
 
   it("Werbewert hebt nur den Werbepartner, gedeckelt bei 2", () => {

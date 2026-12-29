@@ -52,8 +52,10 @@ Gilt nur zusammen mit `sponsorMix` (also nur neue Spiele). Rückweg `OLY_SPONSOR
 | Werbepartner | fest 0,70 + 0,2 × Werbewert | fest 0,80 + 0,2 × Werbewert |
 | Zielsponsor | fest 0,62, Bonus 0,45 | fest 0,70, Bonus 0,45 |
 
+**Leistungsstufe** (Koordinator nach Chris' Frage „dann doch ne Leistungsabstufung bei Sponsoren?“, 29.12.): alle Werte mal Faktor nach Vorjahresplatz, linear vom Ersten zum Letzten; Aufsteiger zählen wie Letzter, Absteiger wie Erster, ohne Vorjahr 1. Liga 1: ±5 %, Niveau 0,99. Liga 2: +15 % / −5 %, Niveau 0,96 (`@stellschraube sponsor.leistungsstufe`). Grund: nach Platz war der Sponsorteil fast gleich (Liga 1 Plätze 1–5 26 C gegen 16–20 21 C, Liga 2 11,7 gegen 10,2). Sparende und verkaufende Klubs werden nicht bestraft.
+
 **Boden:** In der schwächeren Hälfte und bei Werbewert unter 1 bringt Sicher bzw. Förderer mit Zielchance mindestens so viel wie das beste Angebot ohne Typen.
 
 KI: Gewicht des Bonus = 0,05 + 1,3 × Risikobereitschaft (± Streuung), mal Zielchance. Vorsichtige nehmen Festes, Mutige das Ziel, Klubs mit Werbegesichtern den Werbepartner; leere Kasse nimmt Sicher.
 
-Gerechnet (29.12., zwei Stände aus dem 5-Saisons-Lauf, echte KI-Wahl): Summe je Liga 0 bis +4 % (die Differenz trägt das TV-Geld), fünf Schwächste +0,3 bis +0,5 C, fünf Stärkste −0,8 bis −0,1 C je Saison.
+Gerechnet (29.12., drei Stände aus den 5-Saisons-Läufen, echte KI-Wahl, C je Klub und Saison): Summe je Liga −1 bis +5 % (die Differenz trägt das TV-Geld); Abstand der fünf Stärksten zu den fünf Schwächsten −1,3 bis +0,5; Liga 2 oberes Viertel des Vorjahres +0,8 bis +1,0, unteres −0,3 bis +0,4. Bekannt: Bei 7 von 20 Klubs der schwächeren Hälfte liegt das beste Angebot bis 0,7 C unter dem besten ohne Typen (Tabellenquote statt Planquote); wegen des Bodens trifft die Stufe schlechte Plätze nur in Werbe- und Zielangebot.

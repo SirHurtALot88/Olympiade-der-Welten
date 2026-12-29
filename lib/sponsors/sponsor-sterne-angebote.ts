@@ -23,7 +23,7 @@ import { sponsorTreueAktivFuer } from "@/lib/resolve/sponsor-treue";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
 import { kiBonusGewicht, SPONSOR_VERTRAGSFORM, vertragsformenVerteilen, vertragsformSternfaktor } from "@/lib/sponsors/sponsor-vertragsform-modell";
-import { kiTypGewicht, mitBoden, sponsorTypenVerteilen, sponsorTypWerte } from "@/lib/sponsors/sponsor-typen-modell";
+import { kiTypGewicht, mitBoden, mitLeistung, sponsorTypenVerteilen, sponsorTypWerte } from "@/lib/sponsors/sponsor-typen-modell";
 import { sponsorTypenAktivFuer, sponsorTypLage } from "@/lib/sponsors/sponsor-typen-spielstand";
 import { profilMitBetraegen, vertragsformBasis, vertragsformGilt } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
 import { SPONSOR_MARKEN_STERNE } from "@/lib/sponsors/sponsor-marken-sterne";
@@ -250,8 +250,8 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
       profil.typ = typ;
       profil.typWerte =
         typ === "sicher" || typ === "foerderer"
-          ? mitBoden(sponsorTypWerte(typ, lage!), lage!, bestesOhneTypen, vertragsformSternfaktor(m.sterne, true), SPONSOR_VERTRAGSFORM.erfolgsquote[liga][Math.max(2, m.sterne) as SponsorSterne])
-          : sponsorTypWerte(typ, lage!);
+          ? mitBoden(mitLeistung(sponsorTypWerte(typ, lage!), lage!.leistung), lage!, bestesOhneTypen, vertragsformSternfaktor(m.sterne, true), SPONSOR_VERTRAGSFORM.erfolgsquote[liga][Math.max(2, m.sterne) as SponsorSterne])
+          : mitLeistung(sponsorTypWerte(typ, lage!), lage!.leistung);
       profil.form = typ === "werbe" ? "ausgewogen" : typ === "ziel" ? "risiko" : "sicher";
       profil.zielTyp = typZiel(slot);
       if (typ === "werbe" && lage!.gesichter.length) profil.warum = `Zahlt nach deinen besten Werbegesichtern: ${lage!.gesichter.join(", ")}.`;
