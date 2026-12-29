@@ -617,7 +617,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .bd-dec-f.warn { border-left-color: var(--warn); } .bd-dec-f.warn b { color: var(--warn); }
 .bd-dec-f.crit { border-left-color: var(--crit); } .bd-dec-f.crit b { color: var(--crit); }
 .bd-dec-f.info { border-left-color: var(--market); } .bd-dec-f.info b { color: var(--market); }
-.bd-dec-act { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.bd-dec-act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
 
 .bd-grp { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
 .bd-grp-h { font-size: 12px; }

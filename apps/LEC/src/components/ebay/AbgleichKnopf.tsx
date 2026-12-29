@@ -30,7 +30,7 @@ export function AbgleichKnopf() {
 
   return (
     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-      <button type="button" className="btn" onClick={los} disabled={busy}>
+      <button type="button" className="bst-btn" onClick={los} disabled={busy}>
         {busy ? "Gleiche ab …" : "Jetzt mit eBay abgleichen"}
       </button>
       {msg && <span style={{ fontSize: 13, color: msg.ok ? "var(--good, #3fb950)" : "var(--bad, #f85149)" }}>{msg.text}</span>}
