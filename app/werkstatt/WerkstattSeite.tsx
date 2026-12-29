@@ -28,6 +28,7 @@ import {
   istUngeprueft,
 } from "@/lib/werkstatt/typen";
 
+import { HaltKnopf } from "./HaltKnopf";
 import { BESTAND_FILTER_LEER, BestandListe, filtereBestand, type BestandFilter } from "./BestandListe";
 import { SchluesselDialog, TextEinfuegen } from "./DirektTeile";
 import { EigenesBild, NameFeld } from "./EigeneTeile";
@@ -884,9 +885,9 @@ export function WerkstattSeite() {
                           {akt.vergleichSchnitt[a] !== undefined ? <Strich wert={akt.vergleichSchnitt[a]!} klasse="ww-vergleich" titel={`Schnitt der ähnlichen Spieler: ${akt.vergleichSchnitt[a]}`} /> : null}
                           {!eigen && wert !== unser(a) ? <Strich wert={unser(a)} titel={`${imSpiel ? "Im Original" : "Unser Vorschlag"}: ${unser(a)}`} /> : null}
                         </span>
-                        <button type="button" aria-label={`${ATTR_NAME[a][0]} weniger`} onClick={() => setze(wert - 1)}>−</button>
+                        <HaltKnopf label={`${ATTR_NAME[a][0]} weniger`} onSchritt={() => setze(wert - 1)}>−</HaltKnopf>
                         <output>{wert}</output>
-                        <button type="button" aria-label={`${ATTR_NAME[a][0]} mehr`} onClick={() => setze(wert + 1)}>+</button>
+                        <HaltKnopf label={`${ATTR_NAME[a][0]} mehr`} onSchritt={() => setze(wert + 1)}>+</HaltKnopf>
                       </div>
                     );
                   })}

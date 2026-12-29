@@ -24,6 +24,7 @@
 .ww-queue{gap:6px;overflow:auto}
 .ww-queue h2{margin-bottom:4px}
 .oly-werkstatt .ww-q{display:grid;grid-template-columns:54px 1fr;gap:10px;text-align:left;padding:7px;align-items:center;background:var(--ww-p2);flex:none}
+.oly-werkstatt .ww-halt{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .oly-werkstatt .ww-q-offen{box-shadow:inset 4px 0 0 var(--ww-gold)}
 .oly-werkstatt .ww-q[aria-current="true"]{border-color:var(--ww-gold);background:#221d10}
 .oly-werkstatt .ww-sicht button[aria-pressed="true"]{border-color:var(--ww-gold);color:var(--ww-gold);font-weight:700}
