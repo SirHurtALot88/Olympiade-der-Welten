@@ -6328,6 +6328,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SPIELER_WUENSCHE (29.12., lib/resolve/spieler-wuensche.ts): Wechselliste der laufenden Saison. */
+  spielerWuensche?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** LAGE_AUSGLEICH (29.12., lib/resolve/lage-ausgleich.ts): Wechselliste der laufenden Saison. */
   lageAusgleich?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DUELL_PAARUNG (29.12., lib/resolve/duell-paarung.ts): Wechselliste der laufenden Saison. */
