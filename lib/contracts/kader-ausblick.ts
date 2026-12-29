@@ -30,6 +30,8 @@ export type KaderAusblickZeile = {
   /** In wie vielen Saisons der Vertrag endet (1 = mit dieser Saison), `null` = läuft länger als `SAISONEN`. */
   vertragEndetIn: number | null;
   altersRisiko: AltersStufe;
+  /** Dieselbe Stufe ein Jahr weiter: wer nächste Saison „hoch“ wird. */
+  altersRisikoNaechste: AltersStufe;
   /** Warum er auf der Liste steht. */
   grund: "vertrag" | "alter" | "beides";
 };
@@ -62,10 +64,12 @@ export function kaderAusblick(gameState: GameState, teamId: string): KaderAusbli
     const rest = Math.max(0, Math.round(eintrag.contractLength ?? 0));
     const vertragEndetIn = rest <= KADER_AUSBLICK.SAISONEN ? Math.max(1, rest) : null;
     const alter = alterVonSpieler(gameState, eintrag.playerId);
-    const altersRisiko = altersStufe(alter, volkWerteFuer(gameState, eintrag.playerId).start);
-    if (vertragEndetIn == null && altersRisiko !== "hoch") return;
+    const volkStart = volkWerteFuer(gameState, eintrag.playerId).start;
+    const altersRisiko = altersStufe(alter, volkStart);
+    const altersRisikoNaechste = altersStufe(alter == null ? null : alter + 1, volkStart);
+    if (vertragEndetIn == null && altersRisikoNaechste !== "hoch") return;
     const rang = index + 1;
-    zeilen.push({ playerId: eintrag.playerId, rang, marktwert, alter, vertragEndetIn, altersRisiko, grund: vertragEndetIn == null ? "alter" : altersRisiko === "hoch" ? "beides" : "vertrag" });
+    zeilen.push({ playerId: eintrag.playerId, rang, marktwert, alter, vertragEndetIn, altersRisiko, altersRisikoNaechste, grund: vertragEndetIn == null ? "alter" : altersRisikoNaechste === "hoch" ? "beides" : "vertrag" });
     // Ein Vertrag, der erst nächste Saison endet, ist noch verlängerbar: nur halb zurücklegen. Alte mit auslaufendem Vertrag ganz.
     if (rang <= KADER_AUSBLICK.ERSATZ_BIS_RANG) {
       const gewicht = vertragEndetIn === 1 || altersRisiko === "hoch" ? 1 : 0.5;
