@@ -7,6 +7,7 @@
  *
  * Keine Prozentgrenze beim Gehalt, kein Deckel: je mehr Geld liegt, desto mehr geht. Nur KI-Teams.
  */
+import { istInSchuldenNot } from "@/lib/ai/schulden-lage";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kassenPrognose } from "@/lib/finance/saison-kredit";
@@ -47,6 +48,8 @@ export function kiKaufOhneKreditTragbar(
   teamId: string,
   input: { fee: number; gehalt: number; kaderVorher: number; vertragslos: boolean },
 ): boolean {
+  // SCHULDEN_VERKAUF (29.12.): wer verkaufen muss, holt ueber dem Pflichtkader niemanden dazu, auch keinen Vertragslosen.
+  if (input.kaderVorher >= pflichtKaderFuer(gameState) && istInSchuldenNot(gameState, teamId)) return false;
   if (!saisonKreditAktivFuer(gameState)) return true;
   if (gameState.seasonState.leagueSetupStatus === "in_progress" || /(^|-)1$/.test(gameState.season.id)) return true;
   if (getTeamControlSettings(gameState, teamId)?.controlMode !== "ai") return true;

@@ -10,6 +10,7 @@
  * AUSLAND (Chris 22.12.): bei Auftraegen von Menschen fragt der Vermittler auch die Auslandsklubs (`sucheAuslandsKaeufer`, dieselbe Suche wie
  * fuer die Transferliste); bei gleichem Preis gewinnt das Team aus unseren Ligen. KI-Auftraege bleiben in unseren Ligen.
  */
+import { istInSchuldenNot, schuldenLage } from "@/lib/ai/schulden-lage";
 import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
@@ -159,7 +160,7 @@ function vermittlerBieter(
   return new Map(
     auftraege.map(({ v, angebot }) => {
       const liste: VermittlerBieter[] = [
-        ...(beiUns.get(v.playerId) ?? []).map((k) => ({ teamId: k.teamId, preis: Math.round(Math.min(angebot.preisMax, Math.max(angebot.preisMin, k.zb)) * 100) / 100, ...(wege ? { zb: Math.round(k.zb * 100) / 100 } : {}) })),
+        ...(beiUns.get(v.playerId) ?? []).filter((k) => !(istInSchuldenNot(gameState, k.teamId) && schuldenLage(gameState, k.teamId).zuHoch)).map((k) => ({ teamId: k.teamId, preis: Math.round(Math.min(angebot.preisMax, Math.max(angebot.preisMin, k.zb)) * 100) / 100, ...(wege ? { zb: Math.round(k.zb * 100) / 100 } : {}) })),
         ...(ausland.get(v.playerId) ?? []).map((k) => ({ teamId: k.klubId, preis: k.preis, ausland: k.name })),
       ];
       if (!chancen) return [v.playerId, liste.sort((a, b) => b.preis - a.preis)] as const;

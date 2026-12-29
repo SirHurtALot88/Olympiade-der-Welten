@@ -371,7 +371,7 @@ export type AiPreseasonAutomationRunRecord = {
 };
 
 /** Abschnitte der KI-Einkaufsrunde zur Saisonmitte, die nach einem Neustart nicht noch einmal laufen (`lib/ai/ki-mittelrunde.ts`). */
-export type KiMittelRundenPhase = "manager" | "verkauf" | "kauf" | "nachrunde";
+export type KiMittelRundenPhase = "manager" | "verkauf" | "schulden" | "kauf" | "nachrunde";
 
 /** Stand der KI-Einkaufsrunde zur Saisonmitte im Spielstand: ueberlebt einen Server-Neustart mitten im Lauf. */
 export type KiMittelRunde = {
@@ -6303,6 +6303,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCHULDEN_VERKAUF (29.12., lib/resolve/schulden-verkauf.ts): Wechselliste der laufenden Saison. */
+  /** SCHULDEN_VERKAUF: Saisons in Folge, in denen Gehaelter plus Raten eines KI-Klubs ueber den festen Einnahmen lagen. */
+  dauerlast?: Record<string, { seasonId: string; jahre: number }>;
+  schuldenVerkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLASSEN_AUSGLEICH (28.12., lib/resolve/klassen-ausgleich.ts): Wechselliste der laufenden Saison. */
   /** KLASSEN-AUSGLEICH: Zuschläge je Klasse (Rangfolge wie bei der letzten Abrechnung) und die Wechsel der letzten Abrechnung. */
   klassenBuch?: {

@@ -6,6 +6,7 @@
  * verlaengert Auslaufende immer. Zahlen sind Vorschlaege.
  * Geliehenes Geld zaehlt nicht als Ruecklage, nach einem Abstieg zaehlen die Einnahmen der neuen Liga, im Minus bleiben nur die Wichtigen.
  */
+import { istInSchuldenNot } from "@/lib/ai/schulden-lage";
 import { klubPlanZeileFuer } from "@/lib/ai/klub-plan-lesen";
 import { abstiegsLage } from "@/lib/contracts/abstiegs-wagnis";
 import { VERTRAGS_MITTE } from "@/lib/contracts/vertrags-mitte";
@@ -78,6 +79,11 @@ export function sprengtEinnahmen(
   gameState: GameState,
   input: { teamId: string; playerId: string; neuesGehalt: number; wichtig: boolean },
 ): boolean {
+  // SCHULDEN_VERKAUF (29.12.): wer ueber dem Schuldendeckel oder der Dauerlast liegt, erhoeht kein Gehalt.
+  if (istInSchuldenNot(gameState, input.teamId)) {
+    const alt = gameState.rosters.find((r) => r.teamId === input.teamId && r.playerId === input.playerId)?.salary ?? 0;
+    if (input.neuesGehalt > alt + 0.005) return true;
+  }
   if (kiVertragsMassFuer(gameState) !== "neu") return false;
   const kader = gameState.rosters.filter((r) => r.teamId === input.teamId);
   const vertrag = kader.find((r) => r.playerId === input.playerId);

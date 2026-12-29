@@ -1,3 +1,5 @@
+import { fuehreKiSchuldenVerkaufAus } from "@/lib/ai/ki-schulden-verkauf";
+import { klubsMitSchuldenNot } from "@/lib/ai/schulden-lage";
 import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { buildAiLeagueManagementPreviewMitLuft, type AiLeagueManagementPreview } from "@/lib/ai/ai-team-management-preview-service";
 import { KI_HAEPPCHEN_MS, kiLuftHolen } from "@/lib/ai/ki-atempause";
@@ -505,6 +507,19 @@ async function executeAiPreseasonBackgroundWork(input: {
         fensterNotizen.push(`fenster_verkaufsrunde_fehlgeschlagen:${error instanceof Error ? error.message : "unbekannt"}`);
       }
       merkePhase("verkauf", { verkaeufe: fensterVerkaeufe });
+    }
+
+    // SCHULDEN_VERKAUF (29.12., Stempel `schuldenVerkauf`): zu hohe Kreditrate oder Verzug: erst verkaufen und abzahlen. Teure Kaeufe
+    // dieser Klubs sperrt danach die Kaufsperre (`ki-kredit-sperre.ts`).
+    if (gemeinsamesFenster && !fertig.has("schulden")) {
+      const stand = persistence.getSaveById(saveId);
+      if (stand && klubsMitSchuldenNot(stand.gameState, aiTeamIds).length > 0) {
+        const abbau = fuehreKiSchuldenVerkaufAus({ saveId, seasonId, aiTeamIds, persistence });
+        fensterNotizen.push(
+          `schulden_verkauf:klubs=${abbau.klubs.length}:verkauft=${abbau.verkauft.length}:getilgt=${abbau.getilgt.reduce((a, t) => a + t.betrag, 0).toFixed(1)}`,
+        );
+        merkePhase("schulden", {});
+      }
     }
 
     const kreditNotizen: string[] = [];

@@ -453,7 +453,7 @@ export function baueKreditVorschau(
   );
   if (!sim.ok || !sim.loan) {
     const grund = sim.reason === "over_capacity" ? "rahmen" : "ungueltig";
-    return { ...leer, sperre: sim.reason === "over_capacity" ? "Über dem Kreditrahmen." : "Dieser Kredit ist so nicht möglich.", sperreGrund: grund };
+    return { ...leer, sperre: sim.reason === "over_capacity" ? "Über dem Kreditrahmen." : sim.reason === "debt_cap_income" ? "Deine Schulden wären dann höher als deine festen Einnahmen einer Saison. Zahl erst Kredite ab." : "Dieser Kredit ist so nicht möglich.", sperreGrund: grund };
   }
 
   const nach = sim.gameState;
