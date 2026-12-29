@@ -1,3 +1,4 @@
+import { wendeKlassenAusgleichAn } from "@/lib/training/klassen-saisonwechsel";
 import {
   applySeasonEndProgressionMutations,
   buildEconomyPreviewContext,
@@ -258,6 +259,8 @@ export function runSeasonEndProgressionBatch(input: {
     batchedGameState = aktualisiereLeistungsGehalt(batchedGameState);
     // Welt anlegen, Jahresabschluss oder (Rueckweg) aufloesen: mit den frischen Marktwerten.
     batchedGameState = schattenSaisonende(batchedGameState);
+    // KLASSEN-AUSGLEICH (Stempel `klassenAusgleich`): einmal je Saison ueber alle Spieler der Welt, nach aller Entwicklung.
+    batchedGameState = wendeKlassenAusgleichAn(batchedGameState, completedSeasonId);
     console.error(
       `[season-end-xp] ${completedSeasonId}: league recalc done in ${Date.now() - leagueRecalcStartedAt}ms`,
     );

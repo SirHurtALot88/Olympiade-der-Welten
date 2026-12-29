@@ -1,5 +1,6 @@
 "use client";
 
+import { KlassenwechselListe } from "@/app/foundation/spielerprofil/karriere/Klassenwechsel";
 import { useMemo } from "react";
 
 import { LeidenAkte } from "@/components/foundation/leiden";
@@ -26,8 +27,8 @@ export const HOCH_BIS_SAISONS = 3;
  * Raster unter der Tabelle. „hoch“: links die Disziplinen, rechts Verlauf, darunter Awards. „breit“: alles nebeneinander.
  * Verletzungen und Geschichte bekommen nur dann eine Spalte, wenn es sie gibt.
  */
-export function unterenRaster(hoch: boolean, verletzungen: boolean, geschichte: boolean): { gridTemplateColumns: string; gridTemplateRows: string; gridTemplateAreas: string } {
-  const zusatz = [verletzungen ? "verl" : null, geschichte ? "story" : null].filter(Boolean) as string[];
+export function unterenRaster(hoch: boolean, verletzungen: boolean, geschichte: boolean, klassen = false): { gridTemplateColumns: string; gridTemplateRows: string; gridTemplateAreas: string } {
+  const zusatz = [verletzungen ? "verl" : null, klassen ? "klassen" : null, geschichte ? "story" : null].filter(Boolean) as string[];
   if (hoch) {
     const spalten = ["29em", "minmax(0, 1fr)", ...zusatz.map(() => "minmax(0, 21em)")];
     const oben = ["disz", "verlauf", ...zusatz.map(() => "verlauf")].join(" ");
@@ -85,6 +86,7 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
   // Die Geschichte steht im Reiter Charakter; nur wenn es den nicht gibt, hier.
   const geschichte = charakterReiter ? null : (daten.geschichte ?? data.flavorDe);
   const heute = daten.weg[daten.weg.length - 1];
+  const klassenWechsel = data.classHistory.filter((e) => e.reason === "klassen_ausgleich");
 
   return (
     <div className="spr-tab kr" data-testid="spielerprofil-tab-karriere">
@@ -98,11 +100,16 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
       >
         <SaisonTabelle daten={daten} zeilen={zeilen} staerkeFeld={modell?.staerkeFelder?.absolut} />
       </Tafel>
-      <div className={`kr-unten ${hoch ? "is-hoch" : "is-breit"}`} style={unterenRaster(hoch, mitVerletzungen, Boolean(geschichte))} data-testid="karriere-unten">
+      <div className={`kr-unten ${hoch ? "is-hoch" : "is-breit"}`} style={unterenRaster(hoch, mitVerletzungen, Boolean(geschichte), klassenWechsel.length > 0)} data-testid="karriere-unten">
         <VerlaufTafel zeilen={zeilen} spieltage={daten.spieltage} gewertet={daten.gewerteterSpieltag} vertragBis={heute?.vertragBis ?? null} fremd={fremd} gross={hoch} />
         <DisziplinenTafel daten={daten} zeilen={zeilen} />
         <AwardsTafel playerId={data.playerId} name={data.name} geschlecht={data.gender} sds={summe(zeilen, (z) => z.sds).wert} zeilen={hoch ? 2 : 3} />
         {mitVerletzungen ? <VerletzungenTafel daten={daten} zeilen={zeilen} leiden={mitLeiden ? <LeidenAkte gameState={modell?.gameState} playerId={data.playerId} viewerTeamId={betrachterTeamId} /> : undefined} /> : null}
+        {klassenWechsel.length ? (
+          <Tafel titel="Klassenwechsel" testId="spielerprofil-klassen" className="kr-klassen-tafel" koerperClass="kr-scroll">
+            <KlassenwechselListe eintraege={klassenWechsel} />
+          </Tafel>
+        ) : null}
         {geschichte ? (
           <Tafel titel="Geschichte" testId="spielerprofil-geschichte" className="kr-story" koerperClass="kr-scroll">
             <div className="spr-story">{geschichte}</div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { baueKlassenListe } from "@/lib/training/klassen-liste";
 import { useMemo } from "react";
 
 import TrainingCompactClient from "@/app/foundation/training-compact/TrainingCompactClient";
@@ -100,6 +101,7 @@ export default function FoundationTrainingCompactShellHost({
 
   // Saison-Spotlight (`5hcq2p`): rein abgeleitet aus dem Spielstand, deshalb hier im Host und
   // nicht im Client. Ohne Vorsaison liefert der Aufbau `null` und die Karte rendert nichts.
+  const klassenListe = useMemo(() => baueKlassenListe(gameState, selectedTeam.teamId), [gameState, selectedTeam.teamId]);
   const saisonSpotlight = useMemo(() => buildSaisonSpotlight({ gameState, teamId: selectedTeam.teamId }), [gameState, selectedTeam.teamId]);
 
   const [look, setzeLook] = useTrainingLook();
@@ -138,6 +140,7 @@ export default function FoundationTrainingCompactShellHost({
       <TrainingModern
         {...gemeinsam}
         saisonSpotlight={saisonSpotlight}
+        klassenListe={klassenListe}
         gameState={gameState}
         onSetTrainingsZiele={onSetTrainingsZiele}
         onSetFormwoche={onSetFormwoche}
@@ -155,6 +158,7 @@ export default function FoundationTrainingCompactShellHost({
       </div>
       <TrainingCompactClient
         saisonSpotlight={saisonSpotlight}
+        klassenListe={klassenListe}
         selectedTeam={selectedTeam}
         selectedTeamControlMode={selectedTeamControlMode}
         seasonLabel={seasonLabel}
