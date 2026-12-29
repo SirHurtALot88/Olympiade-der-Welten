@@ -103,8 +103,25 @@ function andereNamen(ablage: Ablage, ohne: string, fest = festeNamen()): Array<{
   ];
 }
 
-const namensTreffer = (ablage: Ablage, id: string, name: string, fest?: Array<{ name: string }>) =>
-  name ? pruefeName(name, andereNamen(ablage, id, fest)) : { vergeben: [], verwandt: [] };
+/**
+ * Je Name nur einmal gegen die festen Namen: rund 3.000 Vergleiche mal über 150 Figuren hielten beim Laden und Freischalten
+ * den ganzen Server an (29.12., „hängt gerade“). Neu gerechnet wird nur, wenn sich die festen Namen ändern.
+ */
+const festTreffer = new Map<string, ReturnType<typeof pruefeName>>();
+let festStand = "";
+
+function namensTreffer(ablage: Ablage, id: string, name: string, fest = festeNamen()) {
+  if (!name) return { vergeben: [], verwandt: [] };
+  const stand = `${fest.length}|${fest.slice(werkstattBestand().length).map((n) => n.name).join("|")}`;
+  if (stand !== festStand) {
+    festTreffer.clear();
+    festStand = stand;
+  }
+  let gegenFeste = festTreffer.get(name);
+  if (!gegenFeste) festTreffer.set(name, (gegenFeste = pruefeName(name, fest)));
+  const gegenEigene = pruefeName(name, andereNamen(ablage, id, []));
+  return { vergeben: [...gegenFeste.vergeben, ...gegenEigene.vergeben], verwandt: [...gegenFeste.verwandt, ...gegenEigene.verwandt] };
+}
 
 /** Was noch fehlt, bevor eine eigene Figur „fertig“ sein kann. */
 function hindernisse(figur: Figur, namen: { vergeben: string[] }): string[] {
