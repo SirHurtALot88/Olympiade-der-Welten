@@ -14,6 +14,7 @@ import { resetDatabaseForTests } from "@/lib/persistence/sqlite";
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { SPIELER_AUSGABE_AKTUELL, spielerAusgabeFuer } from "@/lib/players/spieler-ausgabe";
 import { aendereEintrag } from "@/lib/werkstatt/ablage";
+import { listeBestand } from "@/lib/werkstatt/bestand";
 import { aendereEigene, legeNeueAn, loescheEigene } from "@/lib/werkstatt/eigene";
 import { schalteFrei } from "@/lib/werkstatt/freigabe";
 import { leseFreigaben, werkstattGruendeFuer, zuruecknehmen } from "@/lib/werkstatt/freigabe-ablage";
@@ -91,6 +92,11 @@ describe("Werkstatt-Figuren freischalten", () => {
     const geladen = lade(neu.saveId);
     expect(spielerAusgabeFuer(geladen)).toBe(SPIELER_AUSGABE_AKTUELL + freigaben.stand);
     expect(geladen.players).toHaveLength(alt.gameState.players.length + 3);
+    // „Alle Spieler“ in der Werkstatt zählt genau die Spieler eines neuen Spiels, die neuen mit.
+    const liste = listeBestand();
+    expect(liste).toHaveLength(geladen.players.length);
+    expect(liste.filter((s) => s.stand === "neu").map((s) => s.id).sort()).toEqual([eigen.id, "ralle", "rosi"].sort());
+    expect(liste.find((s) => s.id === eigen.id)).toMatchObject({ name: "Testfigur Zwirbel", rasse: "Construct", groesse: 2 });
 
     const zwirbel = geladen.players.find((p) => p.id === zwirbelId)!;
     expect(zwirbel.name).toBe("Testfigur Zwirbel");

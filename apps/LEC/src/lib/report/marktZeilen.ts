@@ -45,6 +45,40 @@ export interface MarktZeile {
   kurve: number[];
   /** Abgehakt (7 Tage Ruhe). */
   erledigt: boolean;
+  /**
+   * Zeile aus der Preisprüfung statt aus einer Marktwert-Bewegung (Chris 29.12.2026): der VK liegt weit von der VK-Formel entfernt.
+   * Dann sind `vorher` und `nachher` der Marktwert von heute, `diffEur` ist 0 und `pct` die Abweichung des VK von der Empfehlung (VK/Empfehlung − 1).
+   */
+  abweichung?: Abweichung;
+  /** Tage seit dem letzten Verkauf (bzw. seit dem Einstellen, wenn nie verkauft); nur bei Abweichungszeilen. */
+  ohneVerkaufTage?: number | null;
+}
+
+export type Abweichung = "zu_guenstig" | "zu_teuer";
+
+/** Schwellen der Preisprüfung (Chris 29.12.2026: „zu weit entfernt von der VK-Formel“). Kein harter Deckel, nur ab wann die Liste die Karte zeigt. */
+export const ABWEICHUNG = {
+  /** Mindestabstand VK ↔ Empfehlung in Euro; darunter lohnt sich kein Eingriff. */
+  minEuro: 2,
+  /** Zu günstig: Empfehlung mindestens so viel höher als der VK (0,25 = 25 %). */
+  guenstigAb: 0.25,
+  /** Zu teuer: VK mindestens so viel höher als die Empfehlung. */
+  teuerAb: 0.25,
+  /** Zu teuer zählt nur, wenn die Karte so viele Tage nicht verkauft wurde. */
+  teuerOhneVerkaufTage: 90,
+} as const;
+
+export type AbweichungsUrteil = { art: Abweichung; abstandPct: number } | null;
+
+/** Das Urteil der Preisprüfung aus VK, Empfehlung, Preis-Schritt und Tagen ohne Verkauf (reine Rechnung, getestet). */
+export function abweichungsUrteil(i: { price: number; recommended: number | null; action: StepAction; ohneVerkaufTage: number | null }): AbweichungsUrteil {
+  const { price, recommended } = i;
+  if (recommended == null || !(recommended > 0) || !(price > 0)) return null;
+  const gap = recommended - price;
+  if (Math.abs(gap) < ABWEICHUNG.minEuro) return null;
+  if (gap > 0 && i.action === "+1" && recommended / price - 1 >= ABWEICHUNG.guenstigAb) return { art: "zu_guenstig", abstandPct: price / recommended - 1 };
+  if (gap < 0 && i.action === "-1" && price / recommended - 1 >= ABWEICHUNG.teuerAb && (i.ohneVerkaufTage ?? 0) >= ABWEICHUNG.teuerOhneVerkaufTage) return { art: "zu_teuer", abstandPct: price / recommended - 1 };
+  return null;
 }
 
 const eur = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
@@ -65,6 +99,14 @@ export function vorschlagZurEmpfehlung(price: number, recommended: number | null
   return Math.round((ok ? ziel : schritt) * 100) / 100;
 }
 
+/** Begründung der Abweichungszeile. */
+export function abweichungsGrund(art: Abweichung, abstandPct: number, recommended: number, ohneVerkaufTage: number | null): string {
+  const p = Math.round(Math.abs(abstandPct) * 100);
+  return art === "zu_guenstig"
+    ? `zu günstig: ${p} % unter der Empfehlung ${eur(recommended)}`
+    : `überteuert: ${p} % über der Empfehlung ${eur(recommended)}${ohneVerkaufTage != null ? `, ${ohneVerkaufTage} Tage ohne Verkauf` : ""}`;
+}
+
 export function vkGrund(i: { price: number | null; recommended: number | null; action: StepAction | null; reason: string; stock: number; neu?: number | null }): string {
   if (i.price == null) return i.stock <= 0 ? "kein Angebot" : "kein VK bekannt";
   if (i.action === "+1" || i.action === "-1") {
@@ -78,7 +120,8 @@ export function vkGrund(i: { price: number | null; recommended: number | null; a
   return "VK passt";
 }
 
-export type Richtung = "alle" | "hoch" | "runter";
+/** `guenstig` und `teuer` zeigen nur die Karten der Preisprüfung (Abweichung von der VK-Formel), keine Marktwert-Bewegungen. */
+export type Richtung = "alle" | "hoch" | "runter" | "guenstig" | "teuer";
 export type SortKey = "name" | "stock" | "neu" | "eur" | "vk";
 export interface MarktFilter {
   richtung: Richtung;
@@ -99,14 +142,15 @@ function sortWert(z: MarktZeile, key: SortKey): string | number {
     case "name": return z.name;
     case "stock": return z.stock;
     case "neu": return z.nachher;
-    case "eur": return Math.abs(z.diffEur);
+    case "eur": return z.abweichung ? Math.abs(z.pct) : Math.abs(z.diffEur);
     case "vk": return z.vorschlag != null && z.vk != null ? Math.abs(z.vorschlag - z.vk) + 100 : (z.vk ?? 0);
   }
 }
 
 /** Filter und Sortierung der linken Liste. „Erst prüfen“ steht immer getrennt am Ende und fließt nicht in die Reihenfolge der übrigen ein. */
 export function filterSortiere(zeilen: MarktZeile[], filter: MarktFilter, sort: MarktSort): { ok: MarktZeile[]; pruefen: MarktZeile[] } {
-  const passt = zeilen.filter((z) => (filter.richtung === "alle" || (filter.richtung === "hoch") === z.diffEur > 0) && (!filter.nurBestand || z.stock > 0) && (!filter.nurVorschlag || z.vorschlag != null));
+  const mwRichtung = (z: MarktZeile) => filter.richtung === "alle" || (filter.richtung === "hoch" && z.diffEur > 0) || (filter.richtung === "runter" && z.diffEur <= 0);
+  const passt = zeilen.filter((z) => mwRichtung(z) && (!filter.nurBestand || z.stock > 0) && (!filter.nurVorschlag || z.vorschlag != null));
   const cmp = (x: MarktZeile, y: MarktZeile): number => {
     const a = sortWert(x, sort.key);
     const b = sortWert(y, sort.key);

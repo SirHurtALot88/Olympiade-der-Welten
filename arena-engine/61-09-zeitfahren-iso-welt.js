@@ -189,6 +189,13 @@
   }
   // Kameralage, bei der der Welt-Punkt (cx,cy) beim Massstab T in der Mitte der freien Flaeche liegt (zfIsoRahmen: ox=0,46 W, oy=0,56 H)
   function zfKamMitte(cx,cy,T){ const F=ZF_FREI_FELD; return [cx-((F.x0+F.x1)/2-0.46)*W/T, cy-((F.y0+F.y1)/2-0.56)*H/T]; }
+  // Kontakt-Halt: der Rahmen um das Paar (gezeichnete Lage, ganze Figuren). Laufen daneben noch andere Kontakte (Pulk), gehoeren sie dazu: jede gerechnete Aktion bleibt im Bild, auch wenn die Regie nah dran ist. null = passt nicht (dann nur das Opfer).
+  function zfKontaktRahmen(halt){
+    const andere=zfKoPaare.filter(h=>rennT>=h.t0&&rennT<h.bis&&(h.a!==halt.a||h.b!==halt.b)&&LAEUFER.includes(h.b));
+    const leute=new Set([halt.a,halt.b]); for(const h of andere){ leute.add(h.a); leute.add(h.b); }
+    const f=(l)=>{ const r=zfKamPasst(l.map(u=>zfKamPunkt(u)),zfKontaktMass(halt),ZF_ISO_STUFEN.weit+6); if(r)r.leute=l; return r; };
+    return f([...leute])||f([halt.a,halt.b]);
+  }
   // Bildpunkt eines Laeufers, wie er GEZEICHNET wird (mit Pulk-Entzerrung)
   function zfKamPunkt(u){ const f=zfIsoFussAnz(u,rennFertig.indexOf(u)); return zfIsoZiel(f.gx,f.gy,f.h); }
   function zfIsoBild(gx,gy,h){
@@ -652,7 +659,7 @@
     const k=zfIsoK;
     if(k.frei&&!zfIsoZiehen&&Date.now()-(k.freiWand||0)>ZF_FREI_RUHE)zfIsoFreiLoesen();
     const fok=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null;
-    let pass=null, partner=null;   // pass: eingepasster Massstab dieses Schritts (sonst gilt die Stufe); partner: zweiter Fahrer der Einstellung
+    let pass=null, partner=null, rahmen=null;   // pass: eingepasster Massstab dieses Schritts (sonst gilt die Stufe); partner: zweiter Fahrer der Einstellung
     const aktiv=LAEUFER.filter(o=>o.fertig==null&&(o.startT||0)<=rennT);
     const wartend=LAEUFER.some(o=>o.fertig==null&&(o.startT||0)>rennT);
     let zx, zy, folgt=false;
@@ -683,12 +690,13 @@
       // gemeinsam im Bild; im letzten Drittel gleitet die Kamera zum Opfer, das aufsteht und an den Ausgangspunkt zurueckkehrt.
       const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=(halt.art==="abprall"||halt.art==="anschieben"||halt.art==="hilfe")?0.5:(Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q);   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
       zx=za[0]*(1-w)+zb[0]*w; zy=za[1]*(1-w)+zb[1]*w;
+      rahmen=zfKontaktRahmen(halt); if(rahmen&&(w===0.5||rahmen.leute.length>2)){ const m=zfKamMitte(rahmen.cx,rahmen.cy,rahmen.T); zx=m[0]; zy=m[1]; }
       const verl=zfVmKopf(halt), eisSturz=halt.art==="sturz"&&halt.a===halt.b, titel=verl?"Verletzung":eisSturz?zfAbsGeb().sturz:halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":halt.art==="anschieben"?"Anschieben":halt.art==="hilfe"?"Hilfe":"Tackle";
       if(k.einstellung!==titel||k.id!==halt.b.id){
         k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
         k.x=zx; k.y=zy;      // harter Schnitt: Opfer sofort in der Bildmitte (bisher nur bei mehr als 3 Einheiten Abstand; bei Abfahrten und laengeren Strecken lag das Opfer sonst anfangs unten ausserhalb des Bildes)
         k.einstellung=titel; k.stufe=(halt.art==="raus"||halt.art==="abprall")&&zfAbsListe?"kontakt":"nah"; k.stufeSeit=rennT;
-        if(zfRfGridAn()||zfAbsListe)k.T=zfKontaktMass(halt);   // 20.12. (PM-Sichtung): harter Schnitt auch im Massstab. Bisher glitt er in etwa 0,3 s zur Stufe: im ersten Bild des Kontakts stand die Kamera noch weit weg (Tackle "nah" war eine Totale, Akteur und Ziel klein)
+        if(rahmen)k.T=rahmen.T; else if(zfRfGridAn()||zfAbsListe)k.T=zfKontaktMass(halt);   // 20.12. (PM-Sichtung): harter Schnitt auch im Massstab. Bisher glitt er in etwa 0,3 s zur Stufe: im ersten Bild des Kontakts stand die Kamera noch weit weg (Tackle "nah" war eine Totale, Akteur und Ziel klein)
       }
       k.grund=verl?halt.b.n+" verletzt sich"+(halt.a===halt.b?"":" im Kontakt mit "+halt.a.n):eisSturz?halt.b.n+" rutscht "+zfAbsGeb().glattIn+" aus":(halt.art==="sturz"?halt.a.n+" stößt "+halt.b.n+" von der Brücke":halt.art==="abprall"?halt.a.n+" prallt an "+halt.b.n+" ab":halt.art==="anschieben"?halt.a.n+" schiebt "+halt.b.n+" an":halt.art==="hilfe"?halt.a.n+" zieht "+halt.b.n+" wieder hoch":halt.a.n+" drängt "+halt.b.n+" von der Strecke");
     }else if(fok){
@@ -760,11 +768,20 @@
     // 19.12. (Chris: "Zoom zu stark", Zoom sprang in Stufen): der Massstab gleitet zur Stufe mal Wunschzoom (Strg+Mausrad), etwa 0,3 s; vor dem Start steht er sofort
     // Hysterese: der eingepasste Massstab wird erst neu gesetzt, wenn er deutlich abweicht (raus schon ab 4 %, rein erst ab 12 %): kein Pumpen
     if(pass==null)k.Th=null; else if(k.Th==null||pass<k.Th*0.96||pass>k.Th*1.12)k.Th=pass;
-    { const Tz=(halt&&!k.frei&&(zfRfGridAn()||zfAbsListe))?zfKontaktMass(halt):(k.Th||ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF; if(k.T==null||(total&&rennT<2.5))k.T=Tz; else k.T+=(Tz-k.T)*Math.min(1,dt*3); }
+    if(rahmen&&k.T>rahmen.T)k.T=rahmen.T;   // laufen die Beteiligten auseinander oder kommt ein Paar dazu: sofort so weit zurueck, dass alle ins Bild passen
+    { const Tz=rahmen?rahmen.T:(halt&&!k.frei&&(zfRfGridAn()||zfAbsListe))?zfKontaktMass(halt):(k.Th||ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF; if(k.T==null||(total&&rennT<2.5))k.T=Tz; else k.T+=(Tz-k.T)*Math.min(1,dt*3); }
     const t=Math.min(1,dt*(total?1.5:folgt?ZF_KAM_FOLGE:4));
     if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
     k.x+=(zx-k.x)*t; k.y+=(zy-k.y)*t;
     // der Gefilmte (und sein Partner) bleiben in der freien Flaeche: Fuss unter Kopfzeile plus Figur, ueber dem Hoehenprofil, zwischen den Spielerkarten
+    if(rahmen&&!k.frei){   // Kontakt-Halt: alle Beteiligten bleiben ganz im Bild (die weiche Fahrt hinkt sonst hinterher und schneidet Koepfe ab)
+      const T=zfIsoStufe(), F=ZF_FREI_FELD, fig=ZF_FIG_E*T;
+      for(const o of rahmen.leute){
+        const zz=zfKamPunkt(o), sy=H*0.56+T*(zz[1]-k.y), sx=W*0.46+T*(zz[0]-k.x), sx0=W*F.x0+0.4*T, sx1=W*F.x1-0.4*T, sy0=Math.min(H*F.y1-8,H*F.y0+fig), sy1=H*(F.y1-0.01);
+        if(sy>sy1)k.y+=(sy-sy1)/T; else if(sy<sy0)k.y-=(sy0-sy)/T;
+        if(sx>sx1)k.x+=(sx-sx1)/T; else if(sx<sx0)k.x-=(sx0-sx)/T;
+      }
+    }
     if(!k.frei&&fok&&!halt){
       const a=LAEUFER.find(o=>o.id===k.id)||fok, T=zfIsoStufe(), F=ZF_FREI_FELD, fig=ZF_FIG_E*T;
       const hoch=zfAbAn()&&rennT<2.5&&zfHGb(zfIsoWelt().welt).torHoch;   // S1: vor dem Start haelt die Totale das hohe Tor im Bild, der Fokus-Laeufer darf dort tiefer stehen

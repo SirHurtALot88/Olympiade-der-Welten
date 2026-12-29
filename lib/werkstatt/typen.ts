@@ -208,7 +208,8 @@ export type WerkstattListenSpieler = {
   groesse: number;
   marktwert: number;
   bild: string | null;
-  stand: "" | "geaendert" | "freigeschaltet";
+  /** `neu`: eine freigeschaltete Figur aus der Werkstatt; `id` ist dann ihre Werkstatt-Kennung, nicht die Spielkennung. */
+  stand: "" | "geaendert" | "freigeschaltet" | "neu";
   /** Zahl der offenen Prüfvorschläge. */
   pruefen: number;
 };
