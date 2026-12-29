@@ -298,20 +298,23 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
     }
     // STARS_HALTEN: Stars so verlaengern, dass nicht alle im selben Jahr auslaufen (hoechstens ein Jahr neben der Empfehlung).
     const empfohlen = zeile.recommendedLength;
-    const laufzeit = empfohlen < IN_SAISON_MINDEST_LAUFZEIT ? empfohlen : gestaffelteLaufzeiten(save.gameState, zeile.teamId, zeile.playerId, empfohlen, Math.max(IN_SAISON_MINDEST_LAUFZEIT, empfohlen - 1), Math.min(5, empfohlen + 1))[0]!;
+    let laufzeit = empfohlen < IN_SAISON_MINDEST_LAUFZEIT ? empfohlen : gestaffelteLaufzeiten(save.gameState, zeile.teamId, zeile.playerId, empfohlen, Math.max(IN_SAISON_MINDEST_LAUFZEIT, empfohlen - 1), Math.min(5, empfohlen + 1))[0]!;
     // Nur ein Jahr empfohlen (Alter): das verlaengert der Saisonwechsel, kein Fall fuer die Liste.
     if (laufzeit < IN_SAISON_MINDEST_LAUFZEIT) continue;
     const eintrag = save.gameState.rosters.find((e) => e.teamId === zeile.teamId && e.playerId === zeile.playerId);
     if (!eintrag) continue;
-    const vorschau = previewContractRenewalAction({
-      save,
-      teamId: zeile.teamId,
-      playerId: zeile.playerId,
-      action: "renew",
-      contractLength: laufzeit,
-      offeredSalary: zeile.renewalSalaryPreview,
-      contractShape: zeile.recommendedContractShape,
-    });
+    const anfrage = { save, teamId: zeile.teamId, playerId: zeile.playerId, action: "renew" as const, contractShape: zeile.recommendedContractShape };
+    let angebot = zeile.renewalSalaryPreview;
+    if (laufzeit !== empfohlen) {
+      // Gestaffelte Laufzeit: ihr Gehalt neu rechnen; nimmt er sie nicht (Moralgrenze), gilt die Empfehlung.
+      const gestaffelt = previewContractRenewalAction({ ...anfrage, contractLength: laufzeit });
+      angebot = gestaffelt.moraleAdjustedExpectedSalary ?? angebot;
+      if (!previewContractRenewalAction({ ...anfrage, contractLength: laufzeit, offeredSalary: angebot }).ok) {
+        laufzeit = empfohlen;
+        angebot = zeile.renewalSalaryPreview;
+      }
+    }
+    const vorschau = previewContractRenewalAction({ ...anfrage, contractLength: laufzeit, offeredSalary: angebot });
     if (!vorschau.ok) {
       angeboten.push({ teamId: zeile.teamId, playerId: zeile.playerId });
       ergebnis.abgelehnt.push({ teamId: zeile.teamId, playerId: zeile.playerId, grund: vorschau.blockingReasons[0] ?? "blockiert" });
@@ -343,7 +346,7 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       confirmToken: vorschau.confirmToken,
       persistence,
       contractLength: laufzeit,
-      offeredSalary: zeile.renewalSalaryPreview,
+      offeredSalary: angebot,
       contractShape: zeile.recommendedContractShape,
       source: "ai_contract_renewal",
     });

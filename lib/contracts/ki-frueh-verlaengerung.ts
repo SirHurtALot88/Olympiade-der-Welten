@@ -33,7 +33,8 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
 import { starsHaltenAktivFuer } from "@/lib/resolve/stars-halten";
-import { gestaffelteLaufzeiten, STARS_HALTEN_WERTE } from "@/lib/market/stars-halten";
+import { gestaffelteLaufzeiten, kernRang, merkeStarNein, STARS_HALTEN_WERTE } from "@/lib/market/stars-halten";
+import { steuertKiTeam } from "@/lib/market/transferliste";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 
 export const KI_FRUEH = {
@@ -83,8 +84,10 @@ export function ermittleKiFruehKandidaten(save: PersistedSaveGame): KiFruehKandi
       const wertvoll = entry.contractLength === 2 && istHaltenswert(gameState, teamId, entry.playerId);
       if (!istFruehFall(entry) || entry.contractLength > KI_FRUEH.TALENT_REST_BIS || (rang > (ersatzRegel ? KADER_ERSATZ_ZAHLEN.absichernBisRang : KI_FRUEH.TALENT_RANG) && !wertvoll)) return;
       // STARS_HALTEN: die sechs Wertvollsten werden frueh in der Saison gefragt (vor der Mitte), damit ein Nein noch zum vollen Preis verkauft.
-      const starRang = starsHaltenAktivFuer(gameState) ? STARS_HALTEN_WERTE.kern : KI_FRUEH.STAR_RANG;
-      const starTag = starsHaltenAktivFuer(gameState) && rang <= starRang && entry.contractLength === 2;
+      // Nur KI-Klubs: wer als Mensch die Vertraege delegiert, bekommt die alte Fruehverlaengerung.
+      const haeltStars = starsHaltenAktivFuer(gameState) && steuertKiTeam(gameState, teamId);
+      const starRang = haeltStars ? STARS_HALTEN_WERTE.kern : KI_FRUEH.STAR_RANG;
+      const starTag = haeltStars && rang <= starRang && entry.contractLength === 2;
       if ((starTag ? pruefSpieltagBisMitte(rang, kader.length, gesamt) : kiPruefSpieltag(gameState.season.id, teamId, entry.playerId, gesamt)) !== gespielt) return;
       if (abwandernd.has(entry.playerId) || verkaufVereinbart(gameState, entry.playerId) || fruehSperrGrund(gameState, entry) || entry.inSaisonVerlaengerung?.seasonId === gameState.season.id) return;
       const alter = alterVonSpieler(gameState, entry.playerId);
@@ -130,7 +133,7 @@ export function fuehreKiFruehVerlaengerungenAus(input: { saveId: string; persist
     const ziel = art === "talent" ? KI_FRUEH.TALENT_LAUFZEIT : art === "absicherung" ? mindest : Math.max(KI_FRUEH.STAR_LAUFZEIT, mindest);
     // Erst die lange Bindung, sonst die kuerzeste, die der Spieler vielleicht noch nimmt.
     let grund = "blockiert";
-    const hoechst = art === "talent" || starsHaltenAktivFuer(save.gameState) ? KI_FRUEH.TALENT_LAUFZEIT : KI_FRUEH.STAR_LAUFZEIT;
+    const hoechst = art === "talent" || (starsHaltenAktivFuer(save.gameState) && steuertKiTeam(save.gameState, teamId)) ? KI_FRUEH.TALENT_LAUFZEIT : KI_FRUEH.STAR_LAUFZEIT;
     const erste = art === "absicherung" ? [Math.max(ziel, mindest)] : gestaffelteLaufzeiten(save.gameState, teamId, playerId, Math.max(ziel, mindest), mindest, Math.max(mindest, hoechst)).slice(0, 2);
     for (const laufzeit of [...new Set([...erste, mindest])]) {
       const vorschau = previewContractRenewalAction({ save, teamId, playerId, action: "renew", contractLength: laufzeit });
@@ -181,7 +184,15 @@ export function fuehreKiFruehVerlaengerungenAus(input: { saveId: string; persist
       grund = "";
       break;
     }
-    if (grund) ergebnis.abgelehnt.push({ teamId, playerId, grund });
+    if (grund) {
+      ergebnis.abgelehnt.push({ teamId, playerId, grund });
+      // STARS_HALTEN: das Nein eines Stars steht im Spielstand, nur er kommt zum Verkauf.
+      const stand = persistence.getSaveById(input.saveId);
+      if (stand && art !== "absicherung" && entry.contractLength === 2 && kernRang(stand.gameState, teamId, playerId) != null) {
+        const gameState = merkeStarNein(stand.gameState, teamId, playerId);
+        if (gameState !== stand.gameState) persistence.saveSingleplayerState(input.saveId, gameState);
+      }
+    }
   }
   deferred.flush();
   return ergebnis;

@@ -7,8 +7,6 @@
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { kaderSparkurs } from "@/lib/contracts/kader-ersatz";
-import { pruefSpieltagBisMitte } from "@/lib/contracts/vertrags-mitte-zahlen";
-import { gespielteSpieltage, gesamtSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { istGeldverleiher } from "@/lib/finance/geldverleiher";
 import { handelsUntergrenze } from "@/lib/finance/handelsklub";
@@ -29,7 +27,7 @@ export const STARS_HALTEN_WERTE = {
   gleichzeitig: 2,
   /** Bis zu diesem Alter fragt die KI (wie `KI_FRUEH.STAR_BIS_ALTER`); nur wer gefragt wurde, kommt zum Verkauf. */
   bisAlter: 30,
-  /** So viele Stars bietet ein Klub je Saison hoechstens an. */
+  /** So viele Stars bietet ein Klub je Saison hoechstens an (gezaehlt im Spielstand, `seasonState.starsNein`). */
   verkaeufeJeKlub: 2,
   /** Verstaerkung = wertvoller als der so vielte eigene Spieler. */
   verstaerkungRang: 8,
@@ -76,7 +74,7 @@ export function kernRang(gameState: GameState, teamId: string, playerId: string)
  */
 export function gestaffelteLaufzeiten(gameState: GameState, teamId: string, playerId: string, ziel: number, von: number, bis: number): number[] {
   const start = Math.max(von, Math.min(bis, ziel));
-  if (!starsHaltenAktivFuer(gameState) || kernRang(gameState, teamId, playerId) == null) return [start];
+  if (!starsHaltenAktivFuer(gameState) || !steuertKiTeam(gameState, teamId) || kernRang(gameState, teamId, playerId) == null) return [start];
   const andere = kaderNachWert(gameState, teamId)
     .slice(0, STARS_HALTEN_WERTE.kern)
     .filter((z) => z.eintrag.playerId !== playerId)
@@ -87,26 +85,39 @@ export function gestaffelteLaufzeiten(gameState: GameState, teamId: string, play
   return wahl.sort((a, b) => voll(a) - voll(b) || Math.abs(a - start) - Math.abs(b - start) || b - a);
 }
 
+/** Die Stars dieses Klubs, die in DIESER Saison gefragt wurden und nicht verlaengert haben (hoechstens `verkaeufeJeKlub`). */
+function starNeinListe(gameState: GameState, teamId: string): string[] {
+  const merker = gameState.seasonState.starsNein;
+  return merker?.seasonId === gameState.season.id ? (merker.spieler[teamId] ?? []) : [];
+}
+
+/** Haelt ein Nein fest. Nur KI-Klubs; nach dem zweiten in dieser Saison kommt keiner mehr dazu, auch wenn der erste schon verkauft ist. */
+export function merkeStarNein(gameState: GameState, teamId: string, playerId: string): GameState {
+  if (!starsHaltenAktivFuer(gameState) || !steuertKiTeam(gameState, teamId)) return gameState;
+  const liste = starNeinListe(gameState, teamId);
+  if (liste.includes(playerId) || liste.length >= STARS_HALTEN_WERTE.verkaeufeJeKlub) return gameState;
+  const merker = gameState.seasonState.starsNein;
+  const spieler = merker?.seasonId === gameState.season.id ? merker.spieler : {};
+  const starsNein = { seasonId: gameState.season.id, spieler: { ...spieler, [teamId]: [...liste, playerId] } };
+  return { ...gameState, seasonState: { ...gameState.seasonState, starsNein } };
+}
+
 /**
- * VERKAUF ZWEI SAISONS VOR ABLAUF: Stars im vorletzten Vertragsjahr, die nach ihrem Pruef-Spieltag nicht verlaengert haben, bietet der KI-Klub an,
- * solange noch zwei Saisons Vertrag den vollen Preis bringen. Wer gerade erst kam (Haltefrist), bleibt. Wertvollste zuerst.
+ * VERKAUF ZWEI SAISONS VOR ABLAUF: Stars, die gefragt wurden und nicht verlaengert haben, bietet der KI-Klub an, solange noch zwei Saisons Vertrag
+ * den vollen Preis bringen. Wer nie gefragt wurde (erst spaeter unter die ersten sechs gerueckt), bleibt; wer gerade erst kam (Haltefrist), auch.
  */
 export function starVerkaeufe(gameState: GameState, teamId: string): Array<{ activePlayerId: string; playerId: string }> {
   if (!starsHaltenAktivFuer(gameState) || !fruehVerlaengernAktivFuer(gameState) || !steuertKiTeam(gameState, teamId)) return [];
-  if (kaderSparkurs(gameState, teamId)) return []; // dann wurde niemand gefragt
-  const kader = kaderNachWert(gameState, teamId);
-  const gespielt = gespielteSpieltage(gameState);
-  const gesamt = gesamtSpieltage(gameState);
-  return kader
-    .slice(0, STARS_HALTEN_WERTE.kern)
-    .filter(({ eintrag }, i) => {
-      if (eintrag.contractLength !== 2 || eintrag.inSaisonVerlaengerung?.seasonId === gameState.season.id) return false;
-      if (gespielt <= pruefSpieltagBisMitte(i + 1, kader.length, gesamt)) return false;
+  if (kaderSparkurs(gameState, teamId)) return [];
+  const nein = starNeinListe(gameState, teamId);
+  if (nein.length === 0) return [];
+  return kaderNachWert(gameState, teamId)
+    .filter(({ eintrag }) => {
+      if (!nein.includes(eintrag.playerId) || eintrag.contractLength !== 2 || eintrag.inSaisonVerlaengerung?.seasonId === gameState.season.id) return false;
       const alter = alterVonSpieler(gameState, eintrag.playerId);
       if (alter != null && alter > STARS_HALTEN_WERTE.bisAlter) return false;
       return !istFrischVerlaengert(gameState, eintrag.playerId) && !haltefristSperrt(gameState, teamId, eintrag.playerId);
     })
-    .slice(0, STARS_HALTEN_WERTE.verkaeufeJeKlub)
     .map(({ eintrag }) => ({ activePlayerId: eintrag.id, playerId: eintrag.playerId }));
 }
 

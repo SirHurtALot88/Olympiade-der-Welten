@@ -1,7 +1,7 @@
 /** STARS_HALTEN (29.12., docs/regeln/stars-halten.md): Staffelung, Verstaerkung, Preisgrenze, Ausbau im Ausland. */
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { gestaffelteLaufzeiten, kernRang, klubPreisGrenze, verstaerkungAbMarktwert } from "@/lib/market/stars-halten";
+import { gestaffelteLaufzeiten, kernRang, klubPreisGrenze, merkeStarNein, starVerkaeufe, verstaerkungAbMarktwert } from "@/lib/market/stars-halten";
 import { ausbauJahr } from "@/lib/schatten/auslands-ausbau";
 import { stempleStarsHalten, stempleStarsHaltenNeuesSpiel, starsHaltenFuer } from "@/lib/resolve/stars-halten";
 import type { SchattenTeam } from "@/lib/schatten/schatten-typen";
@@ -35,6 +35,24 @@ describe("Stars halten", () => {
     expect(gestaffelteLaufzeiten(stand(), "A-A", "p2", 2, 2, 5)[0]).toBe(3);
     expect(gestaffelteLaufzeiten(stand(), "A-A", "p2", 4, 3, 5)[0]).toBe(4);
     expect(gestaffelteLaufzeiten(stand({ alt: true }), "A-A", "p2", 2, 2, 5)).toEqual([2]);
+  });
+
+  it("zum Verkauf kommt nur, wer gefragt wurde und Nein sagte; hoechstens zwei je Klub und Saison", () => {
+    const gs = stand();
+    gs.seasonState.fruehVerlaengern = { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] } as never;
+    expect(starVerkaeufe(gs, "A-A")).toEqual([]);
+    const drei = ["p0", "p1", "p2"].reduce((s, p) => merkeStarNein(s, "A-A", p), gs);
+    expect(starVerkaeufe(drei, "A-A").map((v) => v.playerId)).toEqual(["p0", "p1"]);
+    // Der erste ist verkauft: der Platz wird nicht frei.
+    const verkauft = { ...drei, rosters: drei.rosters.filter((r) => r.playerId !== "p0") };
+    expect(starVerkaeufe(merkeStarNein(verkauft, "A-A", "p2"), "A-A").map((v) => v.playerId)).toEqual(["p1"]);
+  });
+
+  it("delegierende Menschen: keine Staffelung, kein Vermerk", () => {
+    const gs = stand({ menschB: true });
+    const mensch = { ...gs, rosters: gs.rosters.map((r) => ({ ...r, teamId: "B-B" })) };
+    expect(gestaffelteLaufzeiten(mensch, "B-B", "p2", 2, 2, 5)).toEqual([2]);
+    expect(merkeStarNein(mensch, "B-B", "p2")).toBe(mensch);
   });
 
   it("Preisgrenze nur zwischen KI-Klubs: 1,3, Stars 1,5", () => {

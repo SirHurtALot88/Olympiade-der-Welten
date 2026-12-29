@@ -652,6 +652,9 @@ function rechneKaeuferGebote(
           }
           if (ziel.amTisch === null || ziel.richtpreis > team.budget.rest || ziel.letztesJahr === -1) continue;
         }
+        // STARS_HALTEN: die Grenze gilt auch fuer den erfragten Preis.
+        const klubGrenze = klubPreisGrenze(gameState, team.teamId, ziel.besitzerTeamId, ziel.playerId);
+        if (ziel.richtpreis > klubGrenze + 0.005) continue;
         let grenze = Number.POSITIVE_INFINITY;
         let ersatzGrenze: number | null = null;
         if (kv && !ueberWert) {
@@ -668,7 +671,7 @@ function rechneKaeuferGebote(
           grenze = ersatz.grenze;
           if (ersatz.ersatz) ersatzGrenze = ersatz.grenze;
         }
-        const obergrenze = Math.min(Math.max(ziel.deckelPreis, ziel.richtpreis), team.budget.rest, grenze);
+        const obergrenze = Math.min(Math.max(ziel.deckelPreis, ziel.richtpreis), team.budget.rest, grenze, klubGrenze);
         let zb = kbZahlungsbereitschaft(nutzenBei(ziel), ziel.stoppZiel, ziel.richtpreis, obergrenze);
         if (ueberWert) zb = Math.max(zb ?? 0, preisUeber);
         // Unter dem angefragten Preis gibt es nichts zu verhandeln.

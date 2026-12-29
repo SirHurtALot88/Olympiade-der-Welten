@@ -6334,6 +6334,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STARS_HALTEN (29.12., lib/resolve/stars-halten.ts): Wechselliste der laufenden Saison. */
   starsHalten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STARS_HALTEN (lib/market/stars-halten.ts): Stars je KI-Klub, die in dieser Saison gefragt wurden und nicht verlaengert haben. */
+  starsNein?: { seasonId: string; spieler: Record<string, string[]> } | null;
   /** HANDELSKLUB (29.12., lib/resolve/handelsklub.ts): Wechselliste der laufenden Saison. */
   handelsklub?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STAMM_HALTEN (29.12., lib/resolve/stamm-halten.ts): Wechselliste der laufenden Saison. */
