@@ -12,10 +12,12 @@ import { spielerGroesse } from "@/lib/data/playerSizeData";
 import { loreKurzFuer, loreTextFuer } from "@/lib/lore/spieler-lore";
 import { mitAenderungen, schreibeJsonSicher, standDatei, unterschied, type WerkstattAenderungen } from "@/lib/werkstatt/ablage";
 import { spielerMitAenderungen } from "@/lib/werkstatt/bestand-anwenden";
-import { leseFreigaben, schreibeFreigaben, type FreigabeAblage } from "@/lib/werkstatt/freigabe-ablage";
+import { aktiveFreigaben, leseFreigaben, schreibeFreigaben, type Freigabe, type FreigabeAblage } from "@/lib/werkstatt/freigabe-ablage";
+import { klasseAusWerten } from "@/lib/werkstatt/klasse";
 import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
 import { neueFehler } from "@/lib/werkstatt/pruefung";
 import { ramonaEintrag, ramonaOriginal } from "@/lib/werkstatt/ramona-bestand";
+import { marktwerteFuerListe } from "@/lib/werkstatt/rechnung";
 import type { PersoenlichkeitsWert } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { officialDisciplineWeightLabels } from "@/lib/player-generator/official-discipline-weights";
 import { calculateDynamicClassScores } from "@/lib/training/class-progression-config";
@@ -86,11 +88,33 @@ export function zaehleOffene(): number {
   return werkstattBestand().filter((p) => offeneVorschlaege(p.id, passt).length).length;
 }
 
-/** Alle Spieler der Liste, schlank für die Auswahl. Freigeschaltete neue Figuren stehen in der Warteschlange, nicht hier. */
+/** Die Marktwert-Formel läuft über die ganze Liste: je Freigabe-Stand nur einmal rechnen. */
+let neuMarktwerte: { schluessel: string; werte: Map<string, number> } | null = null;
+function neueZeilen(figuren: Freigabe[]): WerkstattListenSpieler[] {
+  if (figuren.length === 0) return [];
+  const schluessel = figuren.map((f) => `${f.playerId}|${f.am}`).join();
+  if (neuMarktwerte?.schluessel !== schluessel) {
+    neuMarktwerte = { schluessel, werte: marktwerteFuerListe(figuren.map((f) => ({ id: f.playerId, werte: f.werte }))) };
+  }
+  const marktwerte = neuMarktwerte.werte;
+  return figuren.map((f) => ({
+    id: f.werkstattId,
+    name: f.name,
+    rasse: f.werte.race,
+    klasse: klasseAusWerten(f.werte),
+    groesse: f.werte.height,
+    marktwert: marktwerte.get(f.playerId) ?? 0,
+    bild: f.bildUrl,
+    stand: "neu",
+    pruefen: 0,
+  }));
+}
+
+/** Alle Spieler eines neuen Spiels, schlank für die Auswahl: die Liste aus dem Repo und dahinter die freigeschalteten neuen Figuren. */
 export function listeBestand(): WerkstattListenSpieler[] {
   const { spieler: entwuerfe, passt } = lese();
   const freigaben = leseFreigaben();
-  return werkstattBestand().map((p) => {
+  const alte = werkstattBestand().map((p): WerkstattListenSpieler => {
     const e = entwuerfe[p.id];
     const a = e?.aenderungen ?? freigaben.bestand?.[p.id]?.aenderungen;
     return {
@@ -105,6 +129,10 @@ export function listeBestand(): WerkstattListenSpieler[] {
       pruefen: offeneVorschlaege(p.id, passt).length,
     };
   });
+  // Dieselbe Auswahl wie beim Anlegen eines Spiels (`mitFreigeschaltetenFiguren`): wer schon in der Liste steht, zählt nicht doppelt.
+  const vorhanden = new Set(werkstattBestand().flatMap((p) => [p.id, p.name]));
+  const neue = aktiveFreigaben(freigaben).filter((f) => !vorhanden.has(f.playerId) && !vorhanden.has(f.name));
+  return [...alte, ...neueZeilen(neue)];
 }
 
 export function ladeBestandEintrag(id: string): WerkstattEintrag | null {

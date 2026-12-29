@@ -862,7 +862,7 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-hud-erlebnis .zfr-z .w.hoch{font-style:italic;color:var(--tinte)}
 .oly-hud-erlebnis .zfr-z .w.fuehrt{color:var(--gold)}
 .oly-hud-erlebnis .zfr-z .w.strich,.oly-hud-erlebnis .zfr-z .w.start{color:var(--leise);font-size:calc(.85*var(--r));font-weight:600}
-.oly-hud-erlebnis .zfr-det{position:absolute;left:calc(100% + .5*var(--r));top:calc(4.6*var(--r));width:calc(21*var(--r));padding:calc(.6*var(--r)) calc(.8*var(--r));font-size:calc(.88*var(--r));background:rgba(10,12,18,.96);z-index:20}
+.oly-hud-erlebnis .zfr-det{position:absolute;left:calc(100% + .5*var(--r));top:calc(4.6*var(--r));width:calc(21*var(--r));padding:calc(.6*var(--r)) calc(.8*var(--r));font-size:calc(.88*var(--r));background:rgba(10,12,18,.96);z-index:var(--z-hover)}
 .oly-hud-erlebnis .zfr-det h4{margin:0 0 calc(.35*var(--r));font:400 calc(1.3*var(--r))/1.1 var(--haus);color:#fff}
 .oly-hud-erlebnis .zfr-det h4 small{display:block;font:600 calc(.75*var(--r))/1.3 var(--zahl);color:var(--leise)}
 .oly-hud-erlebnis .zfr-det dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(.1*var(--r)) calc(.8*var(--r));margin:0}
