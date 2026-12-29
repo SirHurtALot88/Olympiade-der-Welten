@@ -41,6 +41,27 @@ type Reiter = "text" | "kurz" | "prompt";
 /** Was an den Server geht. Den Namen ändern nur selbst angelegte Figuren. */
 type Paket = { werte?: WerkstattWerte; name?: string };
 
+/** Antworten, während der Server neu startet (Update). */
+const NEUSTART = [502, 503, 504];
+class ServerWeg extends Error {
+  constructor() {
+    super("der Server antwortet nicht");
+  }
+}
+/** Ein angefangenes Freischalten übersteht einen Neustart: gut eine Minute lang noch einmal versuchen. */
+async function mitAnlauf<T>(anfrage: () => Promise<T>): Promise<T> {
+  for (const warte of [3, 6, 10, 20, 30]) {
+    try {
+      return await anfrage();
+    } catch (grund) {
+      // `fetch` wirft TypeError, wenn die Verbindung weg ist.
+      if (!(grund instanceof ServerWeg || grund instanceof TypeError)) throw grund;
+      await new Promise((weiter) => setTimeout(weiter, warte * 1000));
+    }
+  }
+  return anfrage();
+}
+
 const ATTR_NAME: Record<WerkstattAttribut, [string, string]> = {
   power: ["Power", "Schlagkraft"], health: ["Health", "Robustheit"], stamina: ["Stamina", "Ausdauer"],
   speed: ["Speed", "Tempo"], dexterity: ["Dexterity", "Geschick"],
@@ -57,7 +78,7 @@ const STATUS_TEXT: Record<WerkstattStatus, [string, string]> = {
   zurueckgestellt: ["zurückgestellt", "red"],
 };
 const statusText = (e: WerkstattEintrag): [string, string] =>
-  istUngeprueft(e) ? ["ungeprüft", "gold"] : e.freigabe && e.status === "geprueft" ? ["freigeschaltet", "blue"] : e.status === "geprueft" ? ["noch nicht freigeschaltet", "green"] : STATUS_TEXT[e.status];
+  istUngeprueft(e) ? ["ungeprüft", "gold"] : e.freigabe && e.status === "geprueft" ? ["freigeschaltet", "blue"] : e.status === "geprueft" ? ["noch nicht freigeschaltet", "gold"] : STATUS_TEXT[e.status];
 
 /** Spieler, die schon im Spiel sind, haben Spielkennungen; Vorschläge und eigene Figuren nie. */
 const istSpielerId = (id: string) => /^player-\d+-/.test(id);
@@ -250,6 +271,7 @@ export function WerkstattSeite() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ id, aktion, ...paket }),
     });
+    if (NEUSTART.includes(res.status)) throw new ServerWeg();
     const json = (await res.json().catch(() => ({}))) as { ok?: boolean; eintrag?: WerkstattEintrag; fehler?: string[]; message?: string };
     if (!res.ok || !json.eintrag) throw new Error(json.fehler?.join(", ") ?? json.message ?? "Nicht gespeichert");
     ersetze(json.eintrag);
@@ -289,7 +311,8 @@ export function WerkstattSeite() {
   };
 
   const aendern = (teil: Partial<WerkstattWerte>) => {
-    if (!akt || !werte || !daten) return;
+    // Während die Figur freigeschaltet wird, zählt kein Regler: sonst wäre sie gleich wieder „geändert“.
+    if (!akt || !werte || !daten || laufendRef.current.has(akt.id)) return;
     const id = akt.id;
     const neu = { ...werte, ...teil };
     setLokal((l) => ({ ...l, [id]: neu }));
@@ -341,6 +364,7 @@ export function WerkstattSeite() {
   /** Wirft mit dem Grund im Klartext, wenn der Server ablehnt. */
   const sendeFreigabe = async (id: string, art: "freischalten" | "zuruecknehmen") => {
     const res = await fetch("/api/werkstatt/freigabe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, aktion: art }) });
+    if (NEUSTART.includes(res.status)) throw new ServerWeg();
     const json = (await res.json().catch(() => ({}))) as { eintrag?: WerkstattEintrag; fehler?: string[]; message?: string };
     if (!res.ok || !json.eintrag) throw new Error(json.fehler?.join(", ") ?? json.message ?? "Nicht freigeschaltet");
     ersetze(json.eintrag);
@@ -543,7 +567,7 @@ export function WerkstattSeite() {
     naechster(id);
     setMeldung(`${name} wird freigeschaltet …`);
     try {
-      await senden(id, "geprueft", paket);
+      await mitAnlauf(() => senden(id, "geprueft", paket));
       const ohne = <T,>(l: Record<string, T>) => {
         const rest = { ...l };
         delete rest[id];
@@ -551,7 +575,7 @@ export function WerkstattSeite() {
       };
       setLokal(ohne);
       setNamen(ohne);
-      await sendeFreigabe(id, "freischalten");
+      await mitAnlauf(() => sendeFreigabe(id, "freischalten"));
       setMeldung(`${name} ist freigeschaltet und ab dem nächsten neuen Spiel dabei.${ohneBild}`);
     } catch (grund) {
       setMeldung(`${name} ist nicht freigeschaltet: ${grund instanceof Error ? grund.message : "keine Antwort vom Server"}`);
