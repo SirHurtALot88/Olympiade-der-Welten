@@ -3,7 +3,8 @@
  *
  * "neu": die Klasse steht die ganze Saison fest; genau einmal am Saisonwechsel gleicht die Welt aus (`lib/training/klassen-balance.ts`). Beim ersten Stempeln bekommt jeder
  * Spieler seinen Anker (die zwölf Werte, mit denen er seine Klasse hat). "alt": am Saisonende zählt stur die beste Klasse.
- * Laufende Spiele wechseln erst am naechsten Saisonwechsel.
+ * Laufende Spiele wechseln ab dem naechsten Spieltag: mitten in der Saison aendert die Regel nur die Prognose, und so ueberschreibt schon das laufende Saisonende
+ * die Startklassen nicht mehr.
  *
  * Gezeigt = gebucht: die Regel steht IM SPIELSTAND als Wechselliste der laufenden Saison (`seasonState.klassenAusgleich`);
  * gebuchte Spieltage behalten ihren Wert. Neues Spiel und Saisonwechsel stempeln, die Lade-Migration holt Alt-Staende nach.
@@ -32,7 +33,6 @@ const kern = definiereRegelStempel<KlassenAusgleich>({
   neuWert: "neu",
   vorgabe: KLASSEN_AUSGLEICH_VORGABE,
   nurBattle: true,
-  neuErstAbSaisonwechsel: true,
 });
 
 /** Der Wert, den der Schalter fuer kuenftige Spieltage verlangt. */

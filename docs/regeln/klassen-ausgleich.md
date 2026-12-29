@@ -10,7 +10,7 @@ Chris, 28.12.: „ich will schon, dass Klassen wechseln können und dass es dar�
 - Stand das Training auf der alten Klasse, zieht es mit.
 - Neue Figuren (Wiedergeburt, Werkstatt): beste Klasse, bei engem Rennen die schwächer besetzte (`ordneNeueFigurEin`, `klasseFuerNeueFigur`). Nachfolger (PR #3642) müssen `ordneNeueFigurEin` aufrufen.
 - Anzeige: Trainingsprognose („Wechselt“ / „Auf der Kippe“), Liste im Training, Brief je eigenem Spieler, Tafel „Klassenwechsel“ in der Akte.
-- Laufende Spiele ab dem nächsten Saisonwechsel; die erste Abrechnung kommt am Ende der folgenden Saison. Rückweg `OLY_KLASSEN_AUSGLEICH=alt` (am Saisonende zählt wieder stur die beste Klasse).
+- Laufende Spiele ab dem nächsten Spieltag (mitten in der Saison ändert sich nur die Prognose); schon das laufende Saisonende gleicht aus. Ausnahme: sind alle Spieltage der Saison gebucht, erst ein Saisonende später. Rückweg `OLY_KLASSEN_AUSGLEICH=alt` (am Saisonende zählt wieder stur die beste Klasse).
 
 ## Nachweis
 `npx tsx scripts/klassen/nachweis.ts <Stände 0-start, s2-start … s6-start>` (entpackte Kopien). Stand 29.12.: Welt je Klasse höchstens ±6 % um 1/12, Wechsel 2,0 / 3,8 / 5,7 / 5,4 / 4,7 %. Unsere 40 Klubs erben die Schieflage aus dem Draft (−35 bis +49 % beim Start, −29 bis +45 % nach Saison 5); der Ausgleich wirkt weltweit, nicht je Liga. Stellschrauben `KLASSEN_AUSGLEICH_ZAHLEN`.

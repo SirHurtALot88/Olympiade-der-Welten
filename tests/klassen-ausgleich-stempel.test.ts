@@ -43,10 +43,11 @@ describe("klassen-ausgleich: Stempel und Rueckweg", () => {
     expect(stempleKlassenAusgleich(gs)).toBe(gs);
   });
 
-  it("laufender Spielstand: bleibt bis zum Saisonwechsel bei der alten Regel", () => {
+  it("laufender Spielstand: ab dem naechsten Spieltag, damit schon dieses Saisonende ausgleicht", () => {
     const gs = stempleKlassenAusgleich(spielstand(["md-1"]));
     expect(klassenAusgleichFuer(gs, "md-1")).toBe("alt");
-    expect(klassenAusgleichFuer(gs, "md-2")).toBe("alt");
+    expect(klassenAusgleichFuer(gs, "md-2")).toBe("neu");
+    expect(klassenAusgleichFuer(gs)).toBe("neu");
   });
 
   it("Rueckweg: Schalter alt wirkt ab dem naechsten gewerteten Spieltag, Gebuchtes bleibt", () => {
