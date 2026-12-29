@@ -12,6 +12,7 @@
  */
 import { kaderAusblick } from "@/lib/contracts/kader-ausblick";
 import { kaderErsatzAktivFuer } from "@/lib/resolve/kader-ersatz";
+import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
 import { estimateApronLevyAtSalary } from "@/lib/ai/ai-apron-cost-service";
 import { darfNochLeihen, istInSchuldenNot, kreditSperrGrund, laufzeitDeckel, schuldenLage, SCHULDEN_VERKAUF } from "@/lib/ai/schulden-lage";
@@ -161,7 +162,9 @@ function rechne(gameState: GameState, teamId: string): KlubGeldplan {
   const tilgen = Math.min(rest * GELDPLAN.tilgen[charakter], Math.max(0, lage.schuld - ratenJahr * offen));
   nimm("schulden", tilgen, lage.schuld > 0 ? "Schulden schneller abbauen" : "keine Schulden");
   nimm("verjuengen", kaderErsatzAktivFuer(gameState) ? kaderAusblick(gameState, teamId).ersatzBedarf : 0, "Ersatz für absehbare Abgänge");
-  nimm("wunsch", 0, "großer Wunschspieler");
+  // Der teuerste Wunsch, den der Klub-Plan aus der Kasse bezahlen will (`klub-plan.md`); verliehen wird nur, was danach bleibt.
+  const wunsch = Math.max(0, ...(klubPlanVon(gameState, teamId)?.wuensche ?? []).filter((w) => w.weg === "kasse").map((w) => w.hoechstpreis));
+  nimm("wunsch", wunsch, wunsch > 0 ? "großer Wunschspieler" : "kein Wunsch aus der Kasse");
   const kaufGeld = rund(toepfe.filter((t) => t.id === "verjuengen" || t.id === "wunsch").reduce((s, t) => s + t.betrag, 0) + rest);
   const verleihen = lage.schuld > 0 || fehlbetrag > 0 ? 0 : rund(rest);
   toepfe.push({ id: "verleihen", bedarf: verleihen, betrag: verleihen, grund: verleihen > 0 ? "was übrig bleibt" : "erst eigene Schulden und Pflichten" });

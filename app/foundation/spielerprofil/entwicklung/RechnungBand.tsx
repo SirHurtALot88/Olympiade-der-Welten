@@ -23,7 +23,7 @@ function Block({ name, wert, wie, art, titel, zeilen, text }: { name: string; we
 
 const faktorText = (f: number) => `× ${de(f, 2)}`;
 
-export function RechnungBand({ modell, name }: { modell: EntwicklungsModell; name: string }) {
+export function RechnungBand({ modell, name, luftSpanne }: { modell: EntwicklungsModell; name: string; /** Unsicheres Potenzial: Luft nur als Spanne (Stärke-Punkte), sonst `null`. */ luftSpanne?: string | null }) {
   const r = modell.rechnung;
   const alt = modell.alt;
   if (!modell.eigen) {
@@ -118,9 +118,9 @@ export function RechnungBand({ modell, name }: { modell: EntwicklungsModell; nam
             name="Potenzial"
             art="is-f"
             wert={faktorText(r.potenzial)}
-            wie={potenzialGrund(r.staerke, r.potenzialWert, r.potenzialHeute)}
+            wie={luftSpanne ? `Luft ${luftSpanne} · geschätzt` : potenzialGrund(r.staerke, r.potenzialWert, r.potenzialHeute)}
             titel="Potenzialbremse"
-            text={`Ab ${WACHSTUMS_FORMEL.potenzialSpanne} Punkten Luft keine Bremse, je näher am Potenzial, desto weniger kommt an.`}
+            text={`Ab ${WACHSTUMS_FORMEL.potenzialSpanne} Punkten Luft keine Bremse, je näher am Potenzial, desto weniger kommt an.${luftSpanne ? " Hier steht die Schätzung; wie viel wirklich in ihm steckt, ist noch offen." : ""}`}
           />
           {(r.ansehen ?? 1) > 1.0005 ? (
             <>

@@ -15,7 +15,7 @@
  * (greift beim naechsten Laden: es wird wieder mit der Schaetzung gerechnet; die wahren Werte bleiben liegen).
  */
 import type { GameState, PlayerLifecycleRecord, PlayerPotentialRecord } from "@/lib/data/olyDataTypes";
-import { mindestSpanne, zieheWahresPotenzial, VERLAUF_JE_FALL } from "@/lib/progression/potenzial-unsicher-modell";
+import { mindestSpanne, verschiebeNachBereich, zieheVerteilung, zieheWahresPotenzial, VERLAUF_JE_FALL } from "@/lib/progression/potenzial-unsicher-modell";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { reconcilePlayerPotentialRecordsForGameState } from "@/lib/scouting/player-potential-ceiling-service";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
@@ -49,14 +49,19 @@ export function zieheFehlendeWahrePotenziale<T extends GameState>(gameState: T, 
   const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
   let geaendert = false;
   const playerPotential = gameState.playerPotential.map((r) => {
-    if (r.wahresPotenzial != null || r.hiddenPotentialScore == null) return r;
+    if (r.wahresPotenzial != null) {
+      if (r.potenzialVerteilung) return r;
+      geaendert = true;
+      return { ...r, potenzialVerteilung: zieheVerteilung(`${saveId}:${r.playerId}`) };
+    }
+    if (r.hiddenPotentialScore == null) return r;
     const spieler = spielerVon.get(r.playerId);
     if (!spieler) return r;
     const alter = alterVonSpieler(gameState, r.playerId);
     if (alter == null) return r;
     const zug = zieheWahresPotenzial({ saat: `${saveId}:${r.playerId}`, schaetzung: r.hiddenPotentialScore, alter, staerke: staerkeHeute(gameState, spieler) });
     geaendert = true;
-    return { ...r, wahresPotenzial: zug.wahr, potenzialFall: zug.fall, potenzialKlarheit: zug.klarheit };
+    return { ...r, wahresPotenzial: zug.wahr, potenzialFall: zug.fall, potenzialKlarheit: zug.klarheit, potenzialVerteilung: zieheVerteilung(`${saveId}:${r.playerId}`) };
   });
   return geaendert ? { ...gameState, playerPotential } : gameState;
 }
@@ -105,8 +110,8 @@ const spannenIndex = new WeakMap<object, { potenzial: Map<string, PlayerPotentia
 const sichtCache = new WeakMap<object, GameState>();
 
 /**
- * Der Spielstand, wie die Wachstumsrechnung ihn sieht: `hiddenPotentialScore` = wahrer Wert, Attribut-Decken um denselben Abstand
- * verschoben (nie unter dem heutigen Wert), Verlauf und Lerntempo nach der Ziehung. Ohne Regel: derselbe Spielstand.
+ * Der Spielstand, wie die Wachstumsrechnung ihn sieht: `hiddenPotentialScore` = wahrer Wert, Attribut-Decken um den Abstand
+ * verschoben (je Bereich nach `potenzialVerteilung`, nie unter dem heutigen Wert), Verlauf und Lerntempo nach der Ziehung. Ohne Regel: derselbe Spielstand.
  * NIE speichern und nie anzeigen.
  */
 export function wahreSicht<T extends GameState>(gameState: T): T {
@@ -123,9 +128,7 @@ export function wahreSicht<T extends GameState>(gameState: T): T {
     let decken = r.hiddenAttributeCeiling;
     if (decken && abstand !== 0) {
       const bogen = spielerVon.get(r.playerId)?.attributeSheetStats as unknown as Record<string, number> | undefined;
-      decken = Object.fromEntries(
-        Object.entries(decken).map(([a, decke]) => [a, Math.max(Math.round(bogen?.[a] ?? 1), Math.min(99, Math.max(1, Math.round((decke as number) + abstand))))]),
-      );
+      decken = verschiebeNachBereich(decken, abstand, bogen, r.potenzialVerteilung);
     }
     return { ...r, hiddenPotentialScore: r.wahresPotenzial, hiddenAttributeCeiling: decken };
   });

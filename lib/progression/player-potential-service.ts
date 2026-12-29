@@ -8,7 +8,7 @@ import type {
 } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { potenzialGruendeFuer } from "@/lib/progression/potenzial-gruende";
-import { saisonSchritte, type PotenzialSchritt } from "@/lib/progression/potenzial-unsicher-modell";
+import { bewegungJeBereich, saisonSchritte, verschiebeNachBereich, type PotenzialSchritt } from "@/lib/progression/potenzial-unsicher-modell";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import { mindestSpanneFuer, potenzialUnsicherFuer } from "@/lib/resolve/potenzial-unsicher";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
@@ -539,7 +539,7 @@ export function migratePlayerPotentialRecordsToCurrentModel(input: {
     return {
       ...record,
       confidence: previous.confidence,
-      ...(previous.wahresPotenzial != null ? { wahresPotenzial: previous.wahresPotenzial, potenzialKlarheit: previous.potenzialKlarheit, potenzialFall: previous.potenzialFall, potenzialTrend: previous.potenzialTrend } : {}),
+      ...(previous.wahresPotenzial != null ? { wahresPotenzial: previous.wahresPotenzial, potenzialKlarheit: previous.potenzialKlarheit, potenzialFall: previous.potenzialFall, potenzialVerteilung: previous.potenzialVerteilung, potenzialTrend: previous.potenzialTrend } : {}),
       ...(previous.revealedPotentialRange ? { revealedPotentialRange: previous.revealedPotentialRange } : {}),
       ...(previous.lastSeasonSnapshot ? { lastSeasonSnapshot: previous.lastSeasonSnapshot } : {}),
     };
@@ -1129,27 +1129,25 @@ export function applySeasonEndPotentialUpdate(input: {
     entwicklungNeuDriftZentrum: input.entwicklungNeuDriftZentrum,
   });
 
+  // UNSICHERES POTENZIAL: die Decken ruecken nur mit der Schaetzung (aus Gruenden), nicht mehr zusaetzlich gewuerfelt; je Bereich verschieden.
+  const bogen = input.player.attributeSheetStats as unknown as Record<string, number> | undefined;
+  const verschoben = input.unsicher
+    ? verschiebeNachBereich(currentAttributeCeiling, (newScore - currentScore) * attributSkalaFaktorFuer(input.gameState), bogen, input.record.potenzialVerteilung)
+    : null;
+
   return buildPotentialRecordWithCeilings({
     saveId: input.saveId,
     player: input.player,
     record: {
       ...baseRecord,
+      ...(verschoben && baseRecord.potenzialTrend
+        ? { potenzialTrend: { ...baseRecord.potenzialTrend, bereiche: bewegungJeBereich(currentAttributeCeiling, verschoben, bogen) } }
+        : {}),
       lastSeasonSnapshot: snapshot,
     },
     currentStars,
-    // UNSICHERES POTENZIAL: die Decken ruecken nur mit der Schaetzung (aus Gruenden), nicht mehr zusaetzlich gewuerfelt.
-    attributeCeilingOverride: input.unsicher
-      ? verschiebeDecken(currentAttributeCeiling, (newScore - currentScore) * attributSkalaFaktorFuer(input.gameState), input.player)
-      : drifted.attributeCeilings,
+    attributeCeilingOverride: verschoben ?? drifted.attributeCeilings,
   });
-}
-
-/** Die Obergrenzen ruecken mit der Schaetzung, nie unter den heutigen Wert. */
-function verschiebeDecken(decken: Partial<Record<PlayerGeneratorAttributeName, number>>, abstand: number, player: Player) {
-  const bogen = player.attributeSheetStats as unknown as Record<string, number> | undefined;
-  return Object.fromEntries(
-    Object.entries(decken).map(([a, d]) => [a, clamp(Math.round((d as number) + abstand), Math.round(bogen?.[a] ?? 1), 99)]),
-  ) as Partial<Record<PlayerGeneratorAttributeName, number>>;
 }
 
 /** UNSICHERES POTENZIAL: wahrer Wert und Schaetzung aller Spieler fuer diesen Saisonwechsel; `null` ohne die Regel. */

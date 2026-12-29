@@ -2,7 +2,7 @@
  * UNSICHERES POTENZIAL, reine Rechnung (29.12., Stempel `potenzialUnsicher`, Zahlen in docs/regeln/wertung-spieler.md).
  * Keine Spielstand-Zugriffe: Ziehung zu Beginn, Verschiebung je Saison aus Gruenden, Annaeherung der Schaetzung.
  */
-import type { PlayerLifecycleRecord, PlayerPotentialRecord, PotenzialGrund } from "@/lib/data/olyDataTypes";
+import type { PlayerGeneratorAttributeName, PlayerLifecycleRecord, PlayerPotentialRecord, PotenzialBereiche, PotenzialGrund } from "@/lib/data/olyDataTypes";
 
 export const POTENZIAL_ZAHLEN = {
   /** Voll bis 21, laeuft bis 26 aus. */
@@ -53,6 +53,17 @@ export const POTENZIAL_ZAHLEN = {
       ],
     },
   ] as ReadonlyArray<{ ab: number; liste: ReadonlyArray<{ anteil: number; von: number; bis: number; fall: "geplatzt" | "frueh" | "spaet"; gross: boolean }> }>,
+  /**
+   * VERTEILUNG AUF DIE BEREICHE (Chris, 29.12.): Absturz und Aufstieg treffen POW, SPE, MEN, SOC verschieden. `anteil` = wie viele Spieler;
+   * `gewichte` in gezogener Reihenfolge der Bereiche, Summe 4 (Mittel 1, die Gesamtgroesse bleibt). `gegen` = dieser Anteil der Ein-/Zwei-Faelle,
+   * in denen ein Bereich gegenlaeufig ist. „alle": Gewichte 1 +- `streuung` / 2, auf Summe 4 gebracht.
+   */
+  verteilung: {
+    eins: { anteil: 0.5, gewichte: [2.8, 0.4, 0.4, 0.4], gegengewichte: [3.2, -0.6, 0.7, 0.7] },
+    zwei: { anteil: 0.3, gewichte: [1.7, 1.7, 0.3, 0.3], gegengewichte: [2.3, 2.3, -0.6, 0] },
+    alle: { streuung: 0.6 },
+    gegen: 0.25,
+  },
   /** Mitte des Normalfalls und wie weit er hoechstens darunter liegt. */
   mitte: 0.5,
   normalBoden: -4.5,
@@ -112,6 +123,81 @@ export function zieheKlarheit(saat: string): Klarheit {
   const K = POTENZIAL_ZAHLEN.klarheit;
   const u = zufall(`${saat}:potenzial-klarheit`);
   return u < K.klar.anteil ? "klar" : u < K.klar.anteil + K.normal.anteil ? "normal" : "wundertuete";
+}
+
+export const POTENZIAL_BEREICHE: Record<keyof PotenzialBereiche, readonly PlayerGeneratorAttributeName[]> = {
+  pow: ["power", "health", "determination"],
+  spe: ["stamina", "speed", "dexterity"],
+  men: ["awareness", "intelligence", "will"],
+  soc: ["charisma", "spirit", "torment"],
+};
+const BEREICH_IDS = Object.keys(POTENZIAL_BEREICHE) as Array<keyof PotenzialBereiche>;
+const bereichVon = new Map(BEREICH_IDS.flatMap((b) => POTENZIAL_BEREICHE[b].map((a) => [a as string, b] as const)));
+
+/** Die Gewichte je Bereich, fest je Spieler; eigene Zufallstexte, andere Ziehungen verschieben sich nicht. */
+export function zieheVerteilung(saat: string): PotenzialBereiche {
+  const V = POTENZIAL_ZAHLEN.verteilung;
+  const reihe = BEREICH_IDS.map((b) => [b, zufall(`${saat}:potenzial-verteilung-reihe-${b}`)] as const)
+    .sort((x, y) => x[1] - y[1])
+    .map((x) => x[0]);
+  const u = zufall(`${saat}:potenzial-verteilung-art`);
+  const art = u < V.eins.anteil ? V.eins : u < V.eins.anteil + V.zwei.anteil ? V.zwei : null;
+  let gewichte: readonly number[];
+  if (art) gewichte = zufall(`${saat}:potenzial-verteilung-gegen`) < V.gegen ? art.gegengewichte : art.gewichte;
+  else {
+    const roh = reihe.map((b) => 1 + V.alle.streuung * (zufall(`${saat}:potenzial-verteilung-hoehe-${b}`) - 0.5));
+    const summe = roh.reduce((s, w) => s + w, 0);
+    gewichte = roh.map((w) => (w * 4) / summe);
+  }
+  return Object.fromEntries(reihe.map((b, i) => [b, gewichte[i]!])) as PotenzialBereiche;
+}
+
+/**
+ * Attribut-Decken um `abstand` verschieben, nach Bereich gewichtet, nie unter den heutigen Wert, nie ueber 99. Die Summe ueber die Attribute ist
+ * dieselbe wie bei gleichmaessiger Verschiebung: was an einer Grenze wegfaellt (und Rundungsreste), geht Punkt fuer Punkt an die Attribute,
+ * die am weitesten von ihrem Ziel liegen und noch Platz haben. Ohne Verteilung: gleichmaessig.
+ */
+export function verschiebeNachBereich(
+  decken: Partial<Record<PlayerGeneratorAttributeName, number>>,
+  abstand: number,
+  bogen: Record<string, number> | undefined,
+  verteilung: PotenzialBereiche | undefined,
+): Partial<Record<PlayerGeneratorAttributeName, number>> {
+  const teile = (Object.entries(decken) as Array<[PlayerGeneratorAttributeName, number]>).map(([a, decke]) => {
+    const boden = Math.round(bogen?.[a] ?? 1);
+    const grenze = (w: number) => Math.max(boden, Math.min(99, Math.max(1, w)));
+    const bereich = bereichVon.get(a);
+    const gleich = grenze(Math.round(decke + abstand));
+    const ziel = verteilung && bereich ? grenze(decke + abstand * verteilung[bereich]) : gleich;
+    return { a, boden, gleich, ziel, wert: verteilung ? grenze(Math.round(ziel)) : gleich };
+  });
+  let rest = teile.reduce((s, t) => s + t.gleich - t.wert, 0);
+  while (verteilung && rest !== 0) {
+    const schritt = Math.sign(rest);
+    let beste: (typeof teile)[number] | null = null;
+    for (const t of teile) {
+      if (schritt > 0 ? t.wert >= 99 : t.wert <= Math.max(1, t.boden)) continue;
+      if (!beste || (t.ziel - t.wert) * schritt > (beste.ziel - beste.wert) * schritt) beste = t;
+    }
+    if (!beste) break;
+    beste.wert += schritt;
+    rest -= schritt;
+  }
+  return Object.fromEntries(teile.map((t) => [t.a, t.wert])) as Partial<Record<PlayerGeneratorAttributeName, number>>;
+}
+
+/** Mittlere Bewegung der Decken je Bereich (fuer die Anzeige); eine reine Anhebung auf den heutigen Wert zaehlt nicht. */
+export function bewegungJeBereich(
+  vorher: Partial<Record<PlayerGeneratorAttributeName, number>>,
+  nachher: Partial<Record<PlayerGeneratorAttributeName, number>>,
+  bogen: Record<string, number> | undefined,
+): PotenzialBereiche {
+  return Object.fromEntries(
+    BEREICH_IDS.map((b) => {
+      const d = POTENZIAL_BEREICHE[b].flatMap((a) => (vorher[a] != null && nachher[a] != null ? [nachher[a]! - Math.min(99, Math.max(vorher[a]!, Math.round(bogen?.[a] ?? 1)))] : []));
+      return [b, rund1(d.reduce((s, x) => s + x, 0) / Math.max(1, d.length))];
+    }),
+  ) as PotenzialBereiche;
 }
 
 /** Mindestbreite der Spanne in Punkten: nach Alter und Klarheit, mit Einsaetzen und erreichtem Stand enger. */

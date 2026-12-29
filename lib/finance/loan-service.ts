@@ -357,9 +357,13 @@ export function getLendableCash(gameState: GameState, lenderTeamId: string): num
  */
 const GEBER_LUFT = 3;
 function nurUeberschuss(gameState: GameState, geberId: string, betrag: number, bedarf: number): number {
+  // KLUB_GELDPLAN: erst die eigenen Plaene: mit eigenen Schulden verleiht kein Klub (ausser dem Geldverleiher), und seine Reserve bleibt ihm.
+  if (klubGeldplanAktivFuer(gameState) && !istGeldverleiher(gameState, geberId) && getTeamOutstandingDebt(gameState, geberId) > 0.005) return 0;
   if (betrag < bedarf || !zinsSaetzeFuer(gameState)) return betrag;
-  return roundCash(Math.min(betrag, Math.max(0, kassenPrognose(gameState, geberId).tief - GEBER_LUFT)));
+  const luft = klubGeldplanAktivFuer(gameState) ? Math.max(GEBER_LUFT, resolveTeamLiquidityBufferTarget(gameState, geberId)) : GEBER_LUFT;
+  return roundCash(Math.min(betrag, Math.max(0, kassenPrognose(gameState, geberId).tief - luft)));
 }
+
 
 /** Wie gut es die Lage eines verbuendeten Gebers hergibt: 1, wenn ihm nach dem Verleihen bis Saisonende seine volle Reserve bleibt, 0 ohne Reserve. */
 function geberLuft(gameState: GameState, geberId: string, beziehung: number, betrag: number): number {

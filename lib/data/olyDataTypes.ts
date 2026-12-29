@@ -1630,6 +1630,8 @@ export type PlayerPotentialSeasonSnapshot = {
   };
 };
 
+export type PotenzialBereiche = { pow: number; spe: number; men: number; soc: number };
+
 export type PotenzialGrund = "leistung_stark" | "leistung_schwach" | "einsaetze_viele" | "einsaetze_wenige" | "verletzung" | "einstellung_gut" | "einstellung_schwach" | "ueberschaetzt" | "unterschaetzt" | "kein_klarer_grund";
 
 export type PlayerPotentialRecord = {
@@ -1661,8 +1663,10 @@ export type PlayerPotentialRecord = {
   potenzialKlarheit?: "klar" | "normal" | "wundertuete";
   /** Was die Ziehung ergeben hat (verdeckt): wirkt wie `wahresPotenzial` nur in der Wachstumsrechnung (Verlauf und Lerntempo). */
   potenzialFall?: "geplatzt" | "frueh" | "spaet" | "normal";
+  /** Gewichte je Bereich (Mittel 1), mit denen Decken-Verschiebungen verteilt werden; verdeckt wie `wahresPotenzial`. */
+  potenzialVerteilung?: PotenzialBereiche;
   /** Letzter Saisonwechsel: um wie viel sich die Schaetzung bewegt hat und warum (fuer die Anzeige; ohne wahren Wert). */
-  potenzialTrend?: { seasonId: string; delta: number; grund: PotenzialGrund };
+  potenzialTrend?: { seasonId: string; delta: number; grund: PotenzialGrund; /** Bewegung der Schaetz-Decken je Bereich. */ bereiche?: PotenzialBereiche };
   /**
    * Version des Potenzial-Generator-Modells, mit dem hiddenPotentialScore erzeugt
    * wurde (siehe POTENTIAL_MODEL_VERSION). Fehlt/älter → Save wird beim Laden einmalig

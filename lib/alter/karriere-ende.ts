@@ -444,7 +444,7 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
     const decke = altRecord?.hiddenAttributeCeiling
       ? (Object.fromEntries(ATTRIBUTE.map((a) => [a, klemme(Math.max(attribute[a], (altRecord.hiddenAttributeCeiling![a] ?? attribute[a]) + verschiebung), 1, 99)])) as Partial<Record<PlayerGeneratorAttributeName, number>>)
       : undefined;
-    const { hiddenPotentialCeilingByAxis: _a, hiddenPotentialOverallStars: _b, lastSeasonSnapshot: _c, revealedPotentialRange: _d, hiddenAttributeCeiling: _e, wahresPotenzial: _f, potenzialFall: _g, potenzialTrend: _h, ...rest } = altRecord ?? ({} as PlayerPotentialRecord);
+    const { hiddenPotentialCeilingByAxis: _a, hiddenPotentialOverallStars: _b, lastSeasonSnapshot: _c, revealedPotentialRange: _d, hiddenAttributeCeiling: _e, wahresPotenzial: _f, potenzialFall: _g, potenzialTrend: _h, potenzialVerteilung: _i, ...rest } = altRecord ?? ({} as PlayerPotentialRecord);
     neuePotenziale.set(e.playerId, {
       ...(altRecord ? {} : { confidence: 0.5, source: "generated" as const }),
       ...rest,

@@ -42,6 +42,9 @@ import { anzeigeText, potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-an
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 import { marktwertSpanneDerSaison } from "@/lib/foundation/spielerprofil-marktwert";
 import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
+import { potenzialUnsicherFuer } from "@/lib/resolve/potenzial-unsicher";
+import { potenzialSpanneFuerSpieler } from "@/lib/scouting/scout-potenzial";
+import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import type { MwAnzeige } from "@/lib/marktwert/marktwert-anzeige";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { scoutFundWissensStufe } from "@/lib/scouting/scout-auftraege";
@@ -95,7 +98,7 @@ export type SpielerprofilModell = {
    */
   staerkePotenzial: StaerkePotenzial;
   /** Stärke und Potenzial als Text für Reiter Entwicklung und Kurzprofil (dieselbe Skala wie der Kopf, im Nebel als Bereich). */
-  potenzialReiter: { staerke: string | null; potenzial: string | null; luecke: number | null };
+  potenzialReiter: { staerke: string | null; potenzial: string | null; luecke: number | null; lueckeBis: number | null };
   /** Rohmittel auf die Skala der Stärke (Bereichswerte im Überblick); ohne Anker der Rohwert. */
   staerkeRelativ: (roh: number) => number;
   /** Vergleichsfelder der Stärke für die Stufenfarbe: alle Spieler im Spiel (Absolut) und die besten sechs je Kader der Liga (Liga). */
@@ -172,9 +175,15 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const { alter, worte: alterWorte } = gameState ? alterAnzeigeFuerSpieler(gameState, data.playerId, eigen, data.revealConfidencePct) : { alter: null, worte: KEINE_ALTER_WORTE };
     const staerkeSkala = gameState ? staerkeSkalaFuer(gameState) : null;
     // Potenzialwert des Spiels (Fähigkeitsskala): genau beim eigenen Spieler mit Scouting 5, sonst die Spanne des Scouts (nie der wahre Wert).
-    const bereich = data.scoutPotential?.potentialRange;
+    // UNSICHERES POTENZIAL: beim eigenen Spieler dieselbe Spanne wie Listen und Scouting (`potenzialSpanne` mit Mindestbreite), nie eine Einzelzahl.
+    const eigenerSpieler =
+      gameState && !data.scoutSpannen && data.teamId && data.teamId === betrachterTeamId && potenzialUnsicherFuer(gameState) === "neu"
+        ? (gameState.players.find((eintrag) => eintrag.id === data.playerId) ?? null)
+        : null;
+    const eigeneSpanne = gameState && eigenerSpieler ? potenzialSpanneFuerSpieler(gameState, eigenerSpieler, 100, Math.round(computeCurrentAbilityScore(eigenerSpieler.coreStats) ?? 0)) : null;
+    const bereich = eigeneSpanne ? { min: eigeneSpanne.von, max: eigeneSpanne.bis } : data.scoutPotential?.potentialRange;
     const potenzialRoh =
-      typeof data.potential === "number" && Number.isFinite(data.potential)
+      !eigeneSpanne && typeof data.potential === "number" && Number.isFinite(data.potential)
         ? { von: data.potential, bis: data.potential }
         : bereich && Number.isFinite(bereich.min) && Number.isFinite(bereich.max)
           ? { von: bereich.min, bis: bereich.max }
@@ -194,6 +203,11 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
       staerke: nebel ? grobBereich(anzeige ? Math.min(99, anzeige.staerke) : null, nebelBreite(data) || 5) : staerkePotenzial.staerke != null ? String(Math.round(staerkePotenzial.staerke)) : null,
       potenzial: potenzialSpanneReiter ? anzeigeText(potenzialSpanneReiter) : null,
       luecke: !nebel && staerkePotenzial.luft != null ? staerkePotenzial.luft : null,
+      // Nur unsicheres Potenzial: oberes Ende der Luft, damit auch sie eine Spanne ist.
+      lueckeBis:
+        !nebel && gameState && potenzialUnsicherFuer(gameState) === "neu" && staerkePotenzial.potenzialBis != null && staerkePotenzial.staerke != null
+          ? Math.max(0, staerkePotenzial.potenzialBis - staerkePotenzial.staerke)
+          : null,
     };
     const staerkeFelder = {
       absolut: staerkeSkala?.feld ?? [],

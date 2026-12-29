@@ -2,6 +2,8 @@
 
 import { useMemo, type ReactNode } from "react";
 
+import { potenzialUnsicherFuer } from "@/lib/resolve/potenzial-unsicher";
+import { PotenzialTendenz } from "./PotenzialTendenz";
 import ClassIcon from "@/app/foundation/ClassIcon";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
@@ -79,6 +81,9 @@ function balken(werte: number[], max: number, labels: string[]) {
 export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell }) {
   const gameState = modell.gameState;
   const nebel = modell.nebel;
+  // Unsicheres Potenzial: steht die Scout-Spanne fest (Fremde), zeigt der Tisch sie statt „unbekannt“.
+  const potenzialSpanneText =
+    gameState && potenzialUnsicherFuer(gameState) === "neu" && modell.spannen?.potenzial ? `${modell.spannen.potenzial.von}–${modell.spannen.potenzial.bis}` : null;
   const klubTeam = gameState?.teams.find((team) => team.teamId === data.teamId) ?? null;
 
   // Saison-Leistung aus den Profildaten (dasselbe gebuchte Punkte-Ledger wie der Reiter Leistung): Einsätze und PP gesamt, daraus PP je Einsatz.
@@ -163,8 +168,8 @@ export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDraw
           />
           <Kennzahl
             label="Potenzial"
-            wert={data.scoutPotential?.starRating ?? "unbekannt"}
-            sub="nach Scouting"
+            wert={potenzialSpanneText ?? data.scoutPotential?.starRating ?? "unbekannt"}
+            sub={potenzialSpanneText ? "Spanne nach Scouting" : "nach Scouting"}
             wort
             titel="Potenzial"
             text="Nur so, wie dein Scouting es erkennt. Nicht jeder erreicht sein Potenzial."
@@ -178,6 +183,8 @@ export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDraw
             text="Den genauen Wert eines fremden Spielers kennt nur sein Klub. Eigene Spieler siehst du genau."
           />
         </div>
+
+        <PotenzialTendenz gameState={modell.gameState} playerId={data.playerId} sichtbar={Boolean(potenzialSpanneText || (data.scoutPotential?.starRating && data.scoutPotential.starRating !== "-"))} ohneZahl={Boolean(nebel || modell.spannen)} kurz />
 
         <div className="vf-gr">Attribute und Bereiche</div>
         <VerhandlungWerte data={data} modell={modell} />

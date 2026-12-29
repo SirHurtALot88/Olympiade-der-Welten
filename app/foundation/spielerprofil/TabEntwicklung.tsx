@@ -44,7 +44,11 @@ export function TabEntwicklung({
   return (
     <div className="spr-tab ew" data-testid="spielerprofil-tab-entwicklung">
       <KopfKacheln data={data} modell={modell} ew={ew} training={training} />
-      <RechnungBand modell={ew} name={data.name} />
+      <RechnungBand
+        modell={ew}
+        name={data.name}
+        luftSpanne={modell.potenzialReiter.luecke != null && modell.potenzialReiter.lueckeBis != null ? `${Math.round(modell.potenzialReiter.luecke)}–${Math.round(modell.potenzialReiter.lueckeBis)}` : null}
+      />
       <div className="ew-haupt">
         <AttributTabelle modell={ew} data={data} />
         <div className="ew-rechtsspalte">

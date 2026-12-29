@@ -37,6 +37,7 @@ Wer den Plan fragt: KI-Kauf (`geldplanSperrtKauf`, ab Pflichtkader), Transfertop
 | Laufzeit | höchstens 5 Saisons; KI: bis 5 C eine, bis 15 C zwei, bis 30 C drei |
 | Dauerlast (KI) | (Gehälter + Raten) / Einnahmen über 120 % sofort, über 100 % ab der dritten Saison: kein neuer Kredit |
 | Verkaufszwang (KI) | nur wenn Kasse plus Einnahmen Gehälter und Raten nicht decken oder die Schuldengrenze gerissen ist |
+| Verleihen (KI) | mit eigenen Schulden nichts (außer Geldverleiher), die Reserve bleibt; Wunschspieler geht vor, je Schuldner ein Rahmen (siehe unten). Cash Creators bieten ihren ganzen Rahmen an, andere nur einen Anteil |
 | Zinsen | Leitzins Start 10 % (8 bis 12), Bank 7 bis 13 %, Dispo höchstens 20 %; laufende Kredite behalten ihren Satz |
 
 Menschen: Schuldentopf, Rahmen, 2 Kredite, 5 Saisons. Nichts wird für sie verkauft.
@@ -50,6 +51,6 @@ Nachträglich für laufende Spiele möglich wäre: Zinsen für neue Kredite, 2-K
 ## Offen
 
 - Kein Saisonlauf gemessen: ob die Schere kleiner wird, ist nicht belegt.
-- Wunschspieler, Verleihen (PR 2); Verjüngen baut der Ersetzen-Teil.
+- Wunschspieler; Verjüngen baut der Ersetzen-Teil.
 
 **Verleihen** (KI-Geber außer Geldverleiher): erst der eigene Wunschspieler aus der Kasse, dann verleihen, und je Schuldner höchstens der Rahmen des Geldverleihers (`computeLenderOfferAmount`).
