@@ -191,7 +191,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
   const zusatz = (p?.gebuehren.posten ?? []).filter((x) => x.name !== "InsertionFee" && x.name !== "ListingFee");
   const bereit = e.status === "geprueft" && !geaendert;
   return (
-    <section className="bst-card" style={{ display: "grid", gridTemplateColumns: "300px 1fr", gap: 14, marginBottom: 12 }}>
+    <section className="bst-card einst-karte">
       <div>
         <input type="checkbox" checked={gewaehlt} disabled={e.status === "sendet"} onChange={(ev) => wahl(ev.target.checked)} aria-label="Auswählen" />
         {e.hatFoto ? (
@@ -211,7 +211,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
           Titel ({titel.length}/80){" "}
           <input value={titel} maxLength={80} onChange={(ev) => setTitel(ev.target.value)} style={{ width: "100%" }} />
         </label>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8 }}>
+        <div className="einst-felder" style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8 }}>
           <label style={markiert("preis") ? { outline: "2px solid #d29922" } : undefined}>
             Preis (,99){" "}
             <button type="button" className="bst-btn" aria-label="1 € weniger" disabled={busy || e.status === "sendet"} onClick={() => stufePreis(-1)}>
@@ -291,7 +291,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
         {e.unsicher.includes("name") && (
           <div className="bst-note" style={{ outline: "2px solid #d1242f" }}>
             <b>Kein deutscher Name im Katalog.</b> Bitte den deutschen Namen von der Karte eintragen (Einstellen ist gesperrt, bis er geändert und gespeichert ist):{" "}
-            <input value={nameEin} onChange={(ev) => setNameEin(ev.target.value)} style={{ width: 280 }} />
+            <input value={nameEin} onChange={(ev) => setNameEin(ev.target.value)} className="einst-name" />
           </div>
         )}
         {unsichere.length > 0 && <div className="bst-note">Unsicher erkannt, bitte prüfen: {unsichere.join(", ")}</div>}
