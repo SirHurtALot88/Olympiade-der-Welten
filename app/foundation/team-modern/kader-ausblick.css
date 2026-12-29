@@ -230,3 +230,10 @@
 .kab > .tsv {
   min-height: 0;
 }
+.kab-raster > .bc-pan > .bc-pan__koerper {
+  padding: calc(0.45 * var(--tsu)) calc(0.8 * var(--tsu));
+}
+.kab-liste h4 {
+  font-family: var(--bc-zahl);
+  font-style: normal;
+}

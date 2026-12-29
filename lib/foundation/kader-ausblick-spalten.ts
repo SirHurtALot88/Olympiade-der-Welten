@@ -33,21 +33,22 @@ export type AusblickSaison<T> = {
 export function baueAusblickSpalten<T extends SpaltenEingabe>(
   zeilen: ReadonlyArray<T>,
   gefaehrdet: ReadonlyArray<Pick<KaderAusblickZeile, "playerId" | "vertragEndetIn" | "altersRisiko">>,
-  /** Alters-Risiko auch fuer Spieler, die nicht auf der Liste stehen (gleiche Stufen-Funktion). */
-  risikoVon: (zeile: T) => AltersStufe,
+  /** Alters-Risiko je Ausblick-Saison, auch fuer Spieler, die nicht auf der Liste stehen (gleiche Stufen-Funktion). */
+  risikoVon: (zeile: T) => readonly [AltersStufe, AltersStufe],
 ) {
   const liste = new Map(gefaehrdet.map((g) => [g.playerId, g] as const));
   const kaderMw = zeilen.reduce((s, z) => s + (z.mw ?? 0), 0);
   const posten: [AusblickPosten<T>[], AusblickPosten<T>[]] = [[], []];
   const sicher: AusblickPosten<T>[] = [];
   for (const zeile of zeilen) {
-    const risiko = risikoVon(zeile);
+    const [risiko, naechstes] = risikoVon(zeile);
     const endetIn = zeile.verlaengert ? null : (liste.get(zeile.playerId)?.vertragEndetIn ?? null);
     if (zeile.angekuendigt) posten[0].push({ zeile, art: "karriereende", risiko });
     else if (endetIn === 1) posten[0].push({ zeile, art: "vertrag", risiko });
     else if (risiko === "hoch") posten[0].push({ zeile, art: "alter", risiko });
-    else if (endetIn === 2) posten[1].push({ zeile, art: "vertrag", risiko });
-    else sicher.push({ zeile, art: "vertrag", risiko });
+    else if (endetIn === 2) posten[1].push({ zeile, art: "vertrag", risiko: naechstes });
+    else if (naechstes === "hoch") posten[1].push({ zeile, art: "alter", risiko: naechstes });
+    else sicher.push({ zeile, art: "vertrag", risiko: naechstes });
   }
   const rang = { karriereende: 0, vertrag: 1, alter: 2 } as const;
   const saisons: AusblickSaison<T>[] = posten.map((p) => {

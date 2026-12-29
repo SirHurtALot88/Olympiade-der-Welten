@@ -67,9 +67,12 @@ export default function KaderAusblick({
       };
     });
     // Ohne Karriereende im Spielstand zählt nur der Vertrag.
-    return baueAusblickSpalten(eingaben, kaderAusblick(gameState, team.teamId).zeilen, (z) =>
-      mitAlter ? altersStufe(alterVonSpieler(gameState, z.playerId), volkWerteFuer(gameState, z.playerId).start) : "niedrig",
-    );
+    return baueAusblickSpalten(eingaben, kaderAusblick(gameState, team.teamId).zeilen, (z) => {
+      if (!mitAlter) return ["niedrig", "niedrig"] as const;
+      const alter = alterVonSpieler(gameState, z.playerId);
+      const volk = volkWerteFuer(gameState, z.playerId).start;
+      return [altersStufe(alter, volk), altersStufe(alter == null ? null : alter + 1, volk)] as const;
+    });
   }, [gameState, team.teamId, zeilen, mitAlter]);
 
   const saisonName = (i: number) => (basis != null ? `Ende Saison ${basis + i}` : i === 0 ? "Ende dieser Saison" : "Ende der Saison danach");
@@ -120,7 +123,7 @@ export default function KaderAusblick({
             </NamenLink>
           </b>
           <small>
-            {[z.className, z.race, z.alter != null ? `${z.alter} J.` : null].filter(Boolean).join(" · ")}
+            {[z.className, z.race, z.alter != null ? (i === 0 ? `${z.alter} J.` : `dann ${z.alter + 1} J.`) : null].filter(Boolean).join(" · ")}
           </small>
           <span className="kab-marken">
             {p.art === "karriereende" ? <span className="tsm-tag w">Karriereende angekündigt</span> : null}

@@ -8,14 +8,14 @@ const g = (playerId: string, vertragEndetIn: number | null, altersRisiko: Alters
 
 describe("Kader-Ausblick, Spalten", () => {
   it("stellt jeden Spieler nur in die erste Saison, die ihn trifft", () => {
-    const risiko: Record<string, AltersStufe> = { alt: "hoch", mittel: "mittel" };
+    const risiko: Record<string, readonly [AltersStufe, AltersStufe]> = { alt: ["hoch", "hoch"], mittel: ["mittel", "mittel"], bald: ["mittel", "hoch"] };
     const { saisons, sicher, kaderMw } = baueAusblickSpalten(
-      [z("endet1"), z("endet2"), z("alt"), z("mittel"), z("zugesagt", { verlaengert: true }), z("aus", { angekuendigt: true })],
+      [z("endet1"), z("endet2"), z("alt"), z("mittel"), z("bald"), z("zugesagt", { verlaengert: true }), z("aus", { angekuendigt: true })],
       [g("endet1", 1), g("endet2", 2), g("alt", 2, "hoch"), g("zugesagt", 1)],
-      (x) => risiko[x.playerId] ?? "niedrig",
+      (x) => risiko[x.playerId] ?? ["niedrig", "niedrig"],
     );
     expect(saisons[0]!.posten.map((p) => [p.zeile.playerId, p.art])).toEqual([["aus", "karriereende"], ["endet1", "vertrag"], ["alt", "alter"]]);
-    expect(saisons[1]!.posten.map((p) => p.zeile.playerId)).toEqual(["endet2"]);
+    expect(saisons[1]!.posten.map((p) => p.zeile.playerId)).toEqual(["endet2", "bald"]);
     expect(sicher.map((p) => p.zeile.playerId)).toEqual(["mittel", "zugesagt"]);
     expect(saisons[0]!.vertragMw).toBe(10);
     expect(saisons[0]!.alterMw).toBe(20);
