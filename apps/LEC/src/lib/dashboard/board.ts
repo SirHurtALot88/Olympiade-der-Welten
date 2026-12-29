@@ -274,6 +274,9 @@ export function cardmarketHint(row: Pick<SortimentRow, "nameRaw" | "market">): {
 
 /** Direktlink auf die Cardmarket-Produktseite einer Version (Pfad aus market/cardmarketDirekt.ts, serverseitig bestimmt). */
 export function cardmarketDirektLink(row: Pick<SortimentRow, "setCode" | "nameRaw" | "codeName">, pfad: string, packQty = 1): string {
+  // Produkt-ID aus dem Marktabgleich (Chris bestätigt 29.12.2026: Cardmarket leitet ?idProduct= auf die richtige Version weiter)
+  const id = pfad.match(/^idProduct:(\d+)$/)?.[1];
+  if (id) return `https://www.cardmarket.com/de/YuGiOh/Products?idProduct=${id}`;
   const language = isEnglishCard(row) ? "EN" : "DE";
   return buildCardmarketUrl(`https://www.cardmarket.com/de/YuGiOh/Products/Singles/${pfad}`, packQty, language);
 }
