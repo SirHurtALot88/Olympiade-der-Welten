@@ -931,6 +931,10 @@ services:
       OLY_VERLAENGERN_VOR_VERKAUF: ${OLY_VERLAENGERN_VOR_VERKAUF:-}
       # nachwuchs-schub (lib/resolve/nachwuchs-schub.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_NACHWUCHS_SCHUB: ${OLY_NACHWUCHS_SCHUB:-}
+      # volk-alterung (lib/resolve/volk-alterung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VOLK_ALTERUNG: ${OLY_VOLK_ALTERUNG:-}
+      # alters-risiko (lib/resolve/alters-risiko.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ALTERS_RISIKO: ${OLY_ALTERS_RISIKO:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

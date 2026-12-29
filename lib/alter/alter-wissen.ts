@@ -10,7 +10,7 @@
  * Client- und serversicher, ohne Zufallsquelle: dieselbe Saison zeigt immer dasselbe Band.
  */
 import type { GameState, PlayerLifecycleRecord } from "@/lib/data/olyDataTypes";
-import { alterVonSpieler, hash, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
+import { alterVonSpieler, hash, lebenslaufFuerSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { WACHSTUMS_FORMEL, alterFaktor } from "@/lib/training/wachstums-formel";
 
 type Verlauf = PlayerLifecycleRecord["verlauf"];
@@ -71,12 +71,14 @@ export function alterWissenFuer(gameState: Stand, playerId: string): AlterWissen
  * Wann der Abbau etwa beginnt: ein Band aus ganzen Jahren. Ohne Wissen um `ABBAU_NORMAL`, mit Wissen schmaler und naeher am wahren Start. Liegt der Abbau schon
  * hinter dem Spieler (das sieht man an den Werten), ist `laeuft` gesetzt.
  */
-export function abbauBand(input: { playerId: string; saisonId: string; alter: number; abbauStart: number; klarheit: number }): { laeuft: boolean; von: number; bis: number; mitte: number } {
+export function abbauBand(input: { playerId: string; saisonId: string; alter: number; abbauStart: number; klarheit: number; volkStart?: number }): { laeuft: boolean; von: number; bis: number; mitte: number } {
   const { alter, abbauStart, klarheit: k } = input;
   if (alter >= abbauStart) return { laeuft: true, von: abbauStart, bis: abbauStart, mitte: abbauStart };
   // Kleine Unschaerfe je Saison, damit die Mitte nie der wahre Wert sein muss und sich das Bild von Zeit zu Zeit bewegt.
   const wackeln = (hash(`${input.playerId}|${input.saisonId}|abbau`) % 3) - 1;
-  const mitte = Math.round(ABBAU_NORMAL + k * (abbauStart - ABBAU_NORMAL)) + wackeln;
+  // Das Volk ist bekannt: ohne Wissen schaetzt man um seine Verschiebung herum.
+  const normal = ABBAU_NORMAL + (input.volkStart ?? 0);
+  const mitte = Math.round(normal + k * (abbauStart - normal)) + wackeln;
   const halb = Math.max(1, Math.round(4 - 3 * k));
   const von = Math.max(alter + 1, mitte - halb);
   return { laeuft: false, von, bis: Math.max(von + 1, mitte + halb), mitte: Math.max(von, mitte) };
@@ -106,5 +108,5 @@ export function alterZukunftFuer(gameState: GameState, playerId: string) {
   const alter = alterVonSpieler(gameState, playerId);
   if (!lauf || alter == null) return null;
   const wissen = alterWissenFuer(gameState, playerId);
-  return { alter, wissen, verlauf: lauf.verlauf as Verlauf, abbau: abbauBand({ playerId, saisonId: gameState.season.id, alter, abbauStart: lauf.abbauStart, klarheit: wissen.klarheit }) };
+  return { alter, wissen, verlauf: lauf.verlauf as Verlauf, abbau: abbauBand({ playerId, saisonId: gameState.season.id, alter, abbauStart: lauf.abbauStart, klarheit: wissen.klarheit, volkStart: volkWerteFuer(gameState, playerId).start }) };
 }

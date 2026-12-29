@@ -5,7 +5,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { alterZukunftFuer, lernBand, wissenHerkunft } from "@/lib/alter/alter-wissen";
-import { lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
+import { lebenslaufFuerSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { baueBereichsPotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { alterFaktor } from "@/lib/training/wachstums-formel";
@@ -131,7 +131,8 @@ export function AlterTafel({ modell, ew, data }: { modell: SpielerprofilModell; 
   const wort = ew.eigen ? (modell.alterWorte.verlauf?.wort ?? null) : (modell.alterWorte.verlauf?.wort ?? null);
   const abbau = zukunft?.abbau ?? null;
   const abbauText = abbau ? (abbau.laeuft ? "Abbau läuft" : `Abbau etwa ab ${abbau.von} bis ${abbau.bis}`) : null;
-  const klein = [wort, abbauText].filter(Boolean).join(" · ");
+  const volkSatz = gameState ? volkWerteFuer(gameState, data.playerId).satz : null;
+  const klein = [wort, abbauText, volkSatz].filter(Boolean).join(" · ");
 
   const saeule = (a: number) => {
     const vergangen = a <= alter;

@@ -26,7 +26,7 @@ import { classifyCompositionLane, deriveCompositionCounts } from "@/lib/ai/organ
 import { computeDisciplineNeeds, deriveNeedAxisWeights, ligaMittelfeld, type LageDisziplin } from "@/lib/ai/organic-squad/discipline-need";
 import { kiDraftPlanAktivFuer } from "@/lib/resolve/ki-draft-plan";
 import { draftAlterGewicht, draftAlterWerte } from "@/lib/ai/organic-squad/draft-alter";
-import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { kiDraftAlterAktivFuer } from "@/lib/resolve/ki-draft-alter";
 import { getLeagueOf } from "@/lib/season/league-split";
 import {
@@ -683,7 +683,9 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
       const mitBekannt = mitKern && !teuer
         ? { ...bekannt, kernPlus: kernPlus(input.team.teamId, player, view.themeFit, kernBild), signaturWert: signaturWert(input.team.teamId, player, kernBild) }
         : bekannt;
-      const alter = alterGewicht == null || teuer ? null : alterVonSpieler(input.gameState, player.id);
+      const echtesAlter = alterGewicht == null || teuer ? null : alterVonSpieler(input.gameState, player.id);
+      // VOLK (Stempel `volkAlterung`): ab 28 zaehlt, wie alt er fuer sein Volk ist (ein 33-jaehriger Elf kauft sich wie ein 31-Jaehriger).
+      const alter = echtesAlter != null && echtesAlter >= 28 ? echtesAlter - volkWerteFuer(input.gameState, player.id).start : echtesAlter;
       const mitAlter =
         alter == null || alterGewicht == null ? mitBekannt : { ...mitBekannt, ...draftAlterWerte(alter, mitBekannt.potential, computePlayerQuality(mitBekannt, ctx.identityAxisWeights), alterGewicht) };
       if (!handgeldHinweis) return mitAlter;

@@ -34,6 +34,8 @@ Punkte sind die Summe der zwölf Attribute (12 = 1 Stärke).
 
 Werkzeug Weltmodell: `scripts/modell-wachstum-bremse-22-12.ts --variante neu --formel`.
 
+Altern nach Volk und hartes Training im Alter: `alter-nach-volk.md`.
+
 ## Nachwuchs-Schub (Stempel `nachwuchsSchub`, 29.12.)
 
 Rückweg `OLY_NACHWUCHS_SCHUB=alt`. Neue Spiele ab Saison 1, laufende ab dem nächsten Saisonwechsel.

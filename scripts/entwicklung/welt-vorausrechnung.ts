@@ -15,6 +15,7 @@ import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
 import { entscheideKarriereEnden, fuehreKarriereEndenAus } from "@/lib/alter/karriere-ende";
 import { gebeWiedergeburtenMitNeuberechnung } from "@/lib/alter/karriere-ende-saisonwechsel";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { volkAlterungFuer } from "@/lib/resolve/volk-alterung";
 import { finalizeSeasonEndProgressionLeagueEconomy } from "@/lib/progression/season-end-xp-apply-service";
 import { altersZufall } from "@/lib/training/entwicklung-alter";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -46,6 +47,10 @@ async function main() {
     const alle = neu.players.map((p) => p.marketValue ?? 0);
     console.log(`#MW ${name}: Talente ${talente.size}, ueber 30: ${mw.filter((x) => x > 30).length}, ueber 50: ${mw.filter((x) => x > 50).length}, ueber 80: ${mw.filter((x) => x > 80).length}, ueber 90: ${mw.filter((x) => x > 90).length}, ueber 100: ${mw.filter((x) => x > 100).length}, hoechster ${Math.max(...mw).toFixed(0)}; Welt ueber 50: ${alle.filter((x) => x > 50).length}, ueber 80: ${alle.filter((x) => x > 80).length}`);
   };
+  // Je Volk: Aenderung der Weiterspielenden ab 31 und Alter beim Karriereende.
+  const abbauJe = new Map<string, number[]>();
+  const endeJe = new Map<string, number[]>();
+  const merke = (m: Map<string, number[]>, k: string, v: number) => (m.get(k) ?? m.set(k, []).get(k)!).push(v);
   let vorher = new Map<string, { s: number; alter: number }>();
   const zeile = (name: string, enden: number) => {
     const alle = gs.players.map((p) => ({ s: summe(p), alter: alterVonSpieler(gs, p.id) ?? 0, seite: kader.has(p.id) ? "K" : ausland.has(p.id) ? "A" : "F" }));
@@ -55,6 +60,7 @@ async function main() {
     const netto = mittel(bleiber.filter(([id]) => kader.has(id)).map(([id, v]) => jetzt.get(id)!.s - v.s));
     const jungPlus = bleiber.filter(([, v]) => v.alter <= 23).map(([id, v]) => jetzt.get(id)!.s - v.s).sort((a, b) => a - b);
     const q = (x: number) => (jungPlus.length ? jungPlus[Math.floor(x * (jungPlus.length - 1))]!.toFixed(0) : "0");
+    for (const [id, v] of bleiber) if (v.alter >= 31) merke(abbauJe, gs.players.find((p) => p.id === id)?.race ?? "?", jetzt.get(id)!.s - v.s);
     vorher = jetzt;
     const top50 = new Set([...jetzt].sort((a, b) => b[1].s - a[1].s).slice(0, 50).map(([id]) => id));
     const seite = (k: string) => mittel(alle.filter((r) => r.seite === k).map((r) => r.s)).toFixed(1);
@@ -81,11 +87,18 @@ async function main() {
     // Kader und Ausland bleiben besetzt: die Austritte selbst werden nicht gebucht, nur das Buch geschlossen.
     const buch = fuehreKarriereEndenAus(saveId, gs).seasonState.karriereBuch!;
     const enden = buch.entscheidungen.filter((e) => e.ende).length;
+    for (const e of buch.entscheidungen) if (e.ende) merke(endeJe, gs.players.find((p) => p.id === e.playerId)?.race ?? "?", alterVonSpieler(gs, e.playerId) ?? 0);
     gs = { ...gs, season: { ...gs.season, id: `season-${n + 1}` }, seasonState: { ...gs.seasonState, karriereBuch: buch } };
     gs = gebeWiedergeburtenMitNeuberechnung(saveId, gs);
     zeile(`S${n + 1}`, enden);
     if (n + 1 === start + 5 || n + 1 === start + 10) marktwerte(`S${n + 1}`);
   }
+  console.log(`#STEMPEL volkAlterung=${volkAlterungFuer(gs)}`);
+  console.log("#VOLK\tSpieler\tAenderung ab 31 je Saison\tKarriereende mit");
+  const zahlJe = new Map<string, number>();
+  for (const p of gs.players) zahlJe.set(p.race ?? "?", (zahlJe.get(p.race ?? "?") ?? 0) + 1);
+  for (const [volk, n] of [...zahlJe].sort((a, b) => b[1] - a[1])) console.log(`#VOLK\t${volk}\t${n}\t${mittel(abbauJe.get(volk) ?? []).toFixed(1)}\t${mittel(endeJe.get(volk) ?? []).toFixed(1)}`);
+  console.log(`#VOLK\talle\t${gs.players.length}\t${mittel([...abbauJe.values()].flat()).toFixed(1)}\t${mittel([...endeJe.values()].flat()).toFixed(1)}`);
   process.exit(0);
 }
 void main();

@@ -5,6 +5,7 @@
  * dieselben Wege wie auf der Trainingsseite (`training.onSetZiel`, `training.onSetMode`); jede Wahl gilt sofort und ab dem
  * nächsten Spieltag. Hier wird nichts gerechnet, nur gewählt.
  */
+import { altersHartHinweis } from "@/lib/verletzung/alters-training-risiko";
 import { useEffect, useMemo } from "react";
 
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
@@ -50,6 +51,7 @@ export function TrainingsplanFenster({ data, modell, training, onZu }: { data: P
 
   if (!gameState || !player) return null;
   const ziel = bestimmt?.ziel ?? null;
+  const hartHinweis = altersHartHinweis(gameState, player);
   const zahlen = wirkung && wirkung.spieltage > 0 ? wirkung : null;
   const vonHand = bestimmt?.quelle === "manager";
   const gesperrt = training.readOnly || !training.onSetZiel;
@@ -96,6 +98,12 @@ export function TrainingsplanFenster({ data, modell, training, onZu }: { data: P
           )}
         </span>
       </div>
+
+      {hartHinweis ? (
+        <p className="ew-plan__bringt" data-testid="spielerprofil-trainingsplan-alters-risiko">
+          {hartHinweis}
+        </p>
+      ) : null}
 
       {zahlen?.gewaehlt ? (
         <p className="ew-plan__bringt" data-testid="spielerprofil-trainingsplan-bringt">

@@ -6235,6 +6235,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ALTERS_RISIKO (28.12., lib/resolve/alters-risiko.ts): Wechselliste der laufenden Saison. */
+  altersRisiko?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VOLK_ALTERUNG (28.12., lib/resolve/volk-alterung.ts): Wechselliste der laufenden Saison. */
+  volkAlterung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** NACHWUCHS_SCHUB (28.12., lib/resolve/nachwuchs-schub.ts): Wechselliste der laufenden Saison. */
   nachwuchsSchub?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLAENGERN_VOR_VERKAUF (28.12., lib/resolve/verlaengern-vor-verkauf.ts): Wechselliste der laufenden Saison. */

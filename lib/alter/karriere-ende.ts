@@ -22,6 +22,8 @@ import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
 import { grosseSaisonZugesagt } from "@/lib/alter/karriere-vorzeichen-lesen";
 import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTENS } from "@/lib/alter/lebenslauf";
+import { mitVolk } from "@/lib/alter/volk-alterung";
+import { volkAlterungFuer } from "@/lib/resolve/volk-alterung";
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
 import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { karriereEndeAktivFuer } from "@/lib/resolve/karriere-ende";
@@ -191,9 +193,11 @@ export function entscheideKarriereEnden<T extends GameState>(saveId: string, gam
   const abschied = menschenTeilAktiv(gameState, ABSCHIED_TEIL);
   const spieltage = gameState.season.matchdayIds?.length || 20;
   const lebenslaeufe = [...(gameState.playerLifecycle ?? [])].sort((a, b) => (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0));
-  for (const lauf of lebenslaeufe) {
-    const spieler = spielerVon.get(lauf.playerId);
+  for (const roh of lebenslaeufe) {
+    const spieler = spielerVon.get(roh.playerId);
     if (!spieler) continue;
+    // Volk (Stempel `volkAlterung`): dasselbe wirksame Karriereende wie ueberall.
+    const lauf = mitVolk(roh, volkAlterungFuer(gameState as never) === "neu" ? spieler.race : null);
     const alter = lebenslaufAlter(lauf, saison);
     if (alter < lauf.karriereEnde) continue;
     const zusatzJahre = alter - lauf.karriereEnde;
