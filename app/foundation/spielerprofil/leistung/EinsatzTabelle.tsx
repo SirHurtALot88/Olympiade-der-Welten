@@ -55,7 +55,10 @@ const SPALTEN: ReadonlyArray<readonly [LeistungSpalte, ReactNode, string, "" | "
   null,
   ["hinweis", "Hinweis", "Hinweis zum Spieltag", "li", 12.6],
 ];
-const GRID = SPALTEN.map((s) => `minmax(0, ${s ? s[4] : 0.5}fr)`).join(" ");
+const gridFuer = (ppBreite?: number) => SPALTEN.map((s) => `minmax(0, ${s ? (s[0] === "pp" && ppBreite ? ppBreite : s[4]) : 0.5}fr)`).join(" ");
+const GRID = gridFuer();
+/** Mit dem Posten „Einsatz +x“ (Regel `einsatzPp`) braucht die PP-Spalte mehr Platz. */
+const GRID_EINSATZ = gridFuer(4.6);
 const GRUPPEN: ReadonlyArray<readonly [string, number]> = [["Spieltag", 4], ["Leistung", 7], ["Zustand und Drumherum", 4], ["Saison danach", 2]];
 
 export type EinsatzTabelleProps = {
@@ -340,8 +343,14 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
       erw: z.erwartet != null ? <Tipp inhalt={tippErw(z)}>{de(z.erwartet)}</Tipp> : <Nix />,
       pp: (
         <Tipp inhalt={tippPp(z)} testId="spielerprofil-leistung-pp">
-          {besser(best.pp != null && z.pp === best.pp, <b>{de(z.pp)}</b>)}
-          {z.einsatzPp ? <i className="splg-einsatz">Einsatz {vz(z.einsatzPp)}</i> : null}
+          {z.einsatzPp ? (
+            <span className="splg-ppzelle">
+              {besser(best.pp != null && z.pp === best.pp, <b>{de(z.pp)}</b>)}
+              <i className="splg-einsatz">Einsatz {vz(z.einsatzPp)}</i>
+            </span>
+          ) : (
+            besser(best.pp != null && z.pp === best.pp, <b>{de(z.pp)}</b>)
+          )}
         </Tipp>
       ),
       delta: z.delta != null ? <Tipp inhalt={tippErw(z)}>{besser(best.delta != null && z.delta === best.delta, <Delta wert={z.delta} />)}</Tipp> : <Nix />,
@@ -541,7 +550,7 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
         ) : null}
       </header>
       {l.summe.spieltage === 0 && l.summe.einsaetze === 0 ? <p className="splg-leer">{leer}</p> : null}
-      <div className="spl-tabelle" role="table" aria-label={`${saisonName}: Einsatz für Einsatz`} style={{ ["--spl-spalten" as string]: GRID }}>
+      <div className="spl-tabelle" role="table" aria-label={`${saisonName}: Einsatz für Einsatz`} style={{ ["--spl-spalten" as string]: l.zeilen.some((z) => z.einsatzPp) ? GRID_EINSATZ : GRID }}>
         <div className="splg-kopf" role="rowgroup">
           <div className="spl-gruppen" aria-hidden="true">
             {GRUPPEN.map(([titel, n], i) => (

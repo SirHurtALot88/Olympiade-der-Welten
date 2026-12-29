@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { hartKartenAusProtokoll } from "@/lib/resolve/schiri-karten";
 import { einsatzAusKontakten, einsatzAusProtokoll, einsatzPpAus, einsatzPpFuer, einsatzPpSchalter, stempleEinsatzPp, stempleEinsatzPpNeuesSpiel } from "@/lib/resolve/einsatz-pp";
 
 const ENV = ["OLY_EINSATZ_PP", "NEXT_PUBLIC_OLY_EINSATZ_PP"] as const;
@@ -71,5 +72,15 @@ describe("einsatz-pp: Zahlen", () => {
   it("Zeitfahren: Sturz nur gegen Gegner, Hochziehen nur fuer die eigenen", () => {
     const b = (art: string, aTeamId: string, bTeamId: string) => ({ art, akteurId: `${art}-${bTeamId}`, akteurTeamId: aTeamId, zielId: "o", zielTeamId: bTeamId }) as never;
     expect(einsatzAusKontakten([b("sturz", "H", "G"), b("sturz", "H", "H"), b("hilfe", "H", "H"), b("hilfe", "H", "G")]).map((e) => e.playerId)).toEqual(["sturz-G", "hilfe-H"]);
+  });
+});
+
+describe("Karten aus dem harten Spiel", () => {
+  it("macht aus den Zaehlern je Figur einzelne Karten, unbekannte Namen fallen weg", () => {
+    const karten = hartKartenAusProtokoll(
+      [{ name: "Ada", gelb: 2, zeit: 1, rot: 0 }, { name: "Niemand", gelb: 1, zeit: 0, rot: 0 }],
+      (name) => (name === "Ada" ? { playerId: "p1", teamId: "H" } : null),
+    );
+    expect(karten.map((k) => [k.art, k.spielerId, k.teamId, k.hart])).toEqual([["gelb", "p1", "H", true], ["gelb", "p1", "H", true], ["zeit", "p1", "H", true]]);
   });
 });

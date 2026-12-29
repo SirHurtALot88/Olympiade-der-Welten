@@ -279,4 +279,5 @@ Chris am 29.12., wörtlich: „wenn ein Spieler sich Mühe gibt und für sein Te
 - Nur PP (Platz, Medaillen und MVS folgen). Disziplinpunkte, Tabelle und rho bleiben unverändert.
 - Gezählt in den zehn Dirty-Sport-Disziplinen (Stören, Beschützen; Speed-Schach: gelungener Trick und Rettung) und im Zeitfahren (Rausschub, Sturz am Gegner; Anschieben, Hochziehen für den eigenen Fahrer).
 - Nur neue Spiele. Rückweg `OLY_EINSATZ_PP=alt`.
+- Karten aus dem harten Spiel (Gelb, Zeitstrafe, Rot) gehen mit derselben Regel ins Kartenkonto: 5 Gelbe oder 1 Rot = 1 Spieltag Sperre (Koordinator 29.12.).
 - Nicht gebaut: PP fürs Verletzen eines Gegners (die Einsatzverletzung ist ein Wurf ohne Verursacher).

@@ -13805,6 +13805,8 @@ function hypot(...werte) {
     }
     return [...z].map(([name,n])=>({name,n}));
   }
+  // Karten je Figur, aus den Zaehlern von `dsKarte` (gilt auch, wo die Disziplin ihren eigenen Schiri hat). VOR `__olyEinsatzLesen` lesen, verbraucht nichts.
+  if(typeof window!=="undefined")window.__olyDsKartenLesen=()=>{ const l=[]; if(dsLetzte)for(const f of dsLetzte.figuren.values())if(f.z.gelb||f.z.zeitstrafe||f.z.rot)l.push({name:f.name, gelb:f.z.gelb, zeit:f.z.zeitstrafe, rot:f.z.rot}); return l; };
   if(typeof window!=="undefined")window.__olyEinsatzLesen=()=>{ const l=dsEinsatzListe(dsLetzte); dsLetzte=null; return l; };
   // EREIGNIS NACH AUSSEN: jede Szene meldet, wer gegen wen, wer wen gerettet hat und wie es ausging (Namen). Daraus werden SPAETER Beziehungen gebucht (besser oder
   // schlechter); der Kern bucht nichts und kennt dafuer keine Zahlen. Felder: art, wer (fing an), gegen, retter, gerettet, sieger, ausgang, fair, dreckig, nachgetreten.

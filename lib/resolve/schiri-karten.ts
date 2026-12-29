@@ -24,6 +24,8 @@ export type KartenArt = "gelb" | "zeit" | "rot";
 /** Eine Karte, einem Spieler zugeordnet (IDs, nicht Namen). `vorfall` ist die Art des Vergehens (Zeitfahren: raus/sturz/abprall; TDM: camp/heiler/falle). */
 export type Karte = {
   art: KartenArt;
+  /** Aus dem harten Spiel (Dirty Sport), s. `hartKartenAusProtokoll`. */
+  hart?: boolean;
   spielerId: string;
   teamId?: string | null;
   gegnerId?: string | null;
@@ -72,6 +74,20 @@ export function kartenAusProtokoll(
     });
   }
   return aus;
+}
+
+/**
+ * KARTEN AUS DEM HARTEN SPIEL (29.12., zur Regel `einsatzPp`): die Zaehler je Figur aus dem Dirty-Sport-Kern (`window.__olyDsKartenLesen`) als einzelne Karten.
+ * `hart` markiert sie bis zum Vorlauf, der sie nur mit aktiver Regel durchlaesst (`lib/battle/arena-vorlauf-service.ts`).
+ */
+export function hartKartenAusProtokoll(roh: unknown, idVonName: (name: string) => { playerId: string; teamId: string | null } | null): Karte[] {
+  if (!Array.isArray(roh)) return [];
+  const zeilen: RohKarte[] = [];
+  for (const z of roh as Array<Partial<Record<"name" | KartenArt, unknown>> | null>) {
+    if (!z || typeof z.name !== "string") continue;
+    for (const art of ["gelb", "zeit", "rot"] as const) for (let i = 0; i < Number(z[art] ?? 0); i += 1) zeilen.push({ art, a: z.name });
+  }
+  return kartenAusProtokoll(zeilen, idVonName).map((karte) => ({ ...karte, hart: true }));
 }
 
 /** Prueft ein durchgereichtes Feld (Vorlauf-Ablage, Preview) und gibt nur wohlgeformte Karten zurueck. */
