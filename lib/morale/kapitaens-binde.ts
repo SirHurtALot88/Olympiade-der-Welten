@@ -35,6 +35,8 @@ import {
 } from "@/lib/morale/kapitaens-profil-rechner";
 import { getActiveTeamRivalTeamIds } from "@/lib/rivalries/team-rivalries";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
+import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { kiKlubPflegeAktivFuer } from "@/lib/resolve/ki-klub-pflege";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { kapitaensFuehrungsZuschlag } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 
@@ -330,6 +332,21 @@ export function profilStandVon(gameState: GameState, teamId: string, record: Pic
 /** Quelle fuer einen automatisch ernannten Vorschlag (vor dem ersten Spieltag frei aenderbar, im Postfach gemeldet). */
 export const KAPITAEN_AUTO_QUELLE = "auto_vorschlag";
 
+function besetzeKiBinde(gameState: GameState, teamId: string, record: TeamCaptainRecord, kader: Set<string>): TeamCaptainRecord {
+  let neu = record;
+  if (!kader.has(neu.playerId)) {
+    const nachfolger =
+      (neu.vizePlayerId ? gameState.players.find((p) => p.id === neu.vizePlayerId) ?? null : null) ?? kapitaensVorschlag(gameState, teamId)?.kapitaen ?? null;
+    if (!nachfolger) return record;
+    neu = { ...baueKapitaensDatensatz(gameState, teamId, nachfolger, KAPITAEN_AUTO_QUELLE), vizePlayerId: null, vizePlayerName: null };
+  }
+  if (!neu.vizePlayerId || neu.vizePlayerId === neu.playerId) {
+    const vize = kapitaensVizeVorschlag(gameState, teamId, neu.playerId);
+    if (vize) neu = { ...neu, vizePlayerId: vize.id, vizePlayerName: vize.name };
+  }
+  return neu;
+}
+
 /**
  * SERVER: jedes Team hat in einer "profil"-Saison einen Datensatz (fehlt er, wird der Vorschlag mit Vize eingetragen, Quelle
  * `auto_vorschlag`), und jeder Datensatz traegt einen frischen Schnappschuss (Training zaehlt). Gerufen beim Laden und nach jedem Spieltag.
@@ -359,6 +376,14 @@ export function aktualisiereKapitaensDatensaetze(gameState: GameState): GameStat
     if (record.vizePlayerId && !kader.has(record.vizePlayerId)) {
       record = { ...record, vizePlayerId: null, vizePlayerName: null };
       geaendert = true;
+    }
+    // KI_KLUB_PFLEGE: ein KI-Klub hat Kapitaen und Vize immer besetzt; nach einem Abgang rueckt jemand nach (Menschen entscheiden selbst).
+    if (kiKlubPflegeAktivFuer(gameState) && istKiTeam(gameState, team.teamId)) {
+      const gefuellt = besetzeKiBinde(gameState, team.teamId, record, kader);
+      if (gefuellt !== record) {
+        record = gefuellt;
+        geaendert = true;
+      }
     }
     const stand = kader.has(record.playerId) ? profilStandVon(gameState, team.teamId, record) : record.profilStand ?? null;
     if (JSON.stringify(stand ?? null) !== JSON.stringify(record.profilStand ?? null)) {

@@ -25,6 +25,7 @@
  */
 import { gehaltOhneKuerzung } from "@/lib/contracts/abstiegs-klausel";
 import { istLinienTraeger, PHILOSOPHIE } from "@/lib/ai/klub-philosophie";
+import { istTalentKern } from "@/lib/ai/ki-klub-pflege";
 import { klubHaeltVorerstFest } from "@/lib/contracts/erst-verlaengern";
 import { fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { abgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
@@ -244,7 +245,7 @@ function kiUrteil(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag:
   if ((team?.cash ?? 0) < 0) return "annehmen";
   if (!kiErsatzLohnt(gameState, angebot.teamId, angebot.playerId, angebot.betrag)) return "ablehnen";
   // KLUB_PHILOSOPHIE: wer die Linie traegt, geht auch ins Ausland nur mit deutlichem Aufpreis.
-  const traeger = istLinienTraeger(gameState, angebot.teamId, eintrag.playerId);
+  const traeger = istLinienTraeger(gameState, angebot.teamId, eintrag.playerId) || istTalentKern(gameState, angebot.teamId, eintrag.playerId);
   const boden = handelsUntergrenze(gameState, angebot.teamId, eintrag.playerId);
   if (rang > 6 && gleich == null && !traeger) return boden ?? "annehmen";
   const basis = (angebot.preisRegel === "neu" ? auslandsKiAnnahmeSchwelle(angebot.mw, vkWegAktivFuer(gameState)) : 1.4 * angebot.mw) * vertragsLageFaktor(gameState, eintrag);

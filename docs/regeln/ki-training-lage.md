@@ -30,3 +30,5 @@ Obendrauf auf die Wahl je Spieler (Erschöpfung, Wunsch, Nachwuchs; `ai-player-t
 `scripts/miss-ki-training-lage.ts` auf einer Kopie des Spielstands (kein Saisonlauf). Am Stand 27.12., 39 KI-Klubs, alle Spieltage mit fester Erschöpfung: leicht 52 → 56 %, hart 28 → 26 %, Trainings-Erschöpfung je Spieler 11,6 → 11,3; vor wichtigen Spielen 11,5 → 10,5; Draufgänger 11,6 → 11,1. Aufbauphasen heben kaum an, weil die meisten Leicht-Trainierenden müde sind oder leicht wollen. Wirkung über eine Saison (Verletzungen, Entwicklung) ist **nicht gemessen**.
 
 **Entwicklung (grob gerechnet, dieselbe Probe):** Zuwachs aus Training je Modus am selben Stand leicht : mittel : hart = 136 : 154 : 193. Mit der Regel verlieren KI-Klubs 0,5 % Trainingszuwachs (Stammkräfte bis Kaderrang 6: 1,9 %, Bank 0 %; Draufgänger 0,9 %). Deshalb kein Ausgleich nötig (Grenze 5 %). Gesparte Erschöpfung: etwa 0,3 Punkte je Spieler und Saison im Schnitt, vor wichtigen Spielen rund 9 % weniger Trainingslast. Leistung, Verletzungen und Reha-Ausbau sind darin nicht enthalten.
+
+Kapitän und Vize, Grundstufe während der Saison und Talente halten: `ki-klub-pflege.md` (29.12.).
