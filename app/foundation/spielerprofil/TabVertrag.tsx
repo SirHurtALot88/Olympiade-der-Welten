@@ -11,6 +11,7 @@ import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import { GEHALTS_LUECKE_WORT } from "@/lib/contracts/gehalts-lage";
 import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
 import { schmerzgrenzeFuer } from "@/lib/contracts/gehalts-schmerzgrenze";
+import { abstiegsKlauselSatz } from "@/lib/contracts/abstiegs-klausel";
 import { darfFreigegebenWerden, freigabeMoralPunkte, gibSpielerFrei, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import type { AngebotKlauseln, GameState } from "@/lib/data/olyDataTypes";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
@@ -304,6 +305,7 @@ function MitVertrag({
   const pr = pronomen(data.gender);
   const zeit = vertragsZeit(gameState, eintrag);
   const frei = istFreigegeben(gameState, eintrag);
+  const klauselSatz = eigen ? abstiegsKlauselSatz(gameState, { teamId, eintrag, gehalt: eintrag.negotiatedAnnualSalary ?? eintrag.salary ?? null }) : null;
   const zugesagt = vorvertragZugesagt(gameState, data.playerId);
   const ausland = istAuslandKlubId(teamId);
   const meinTeamId = aktionen.angebotWeg?.meinTeamId ?? null;
@@ -910,6 +912,7 @@ function MitVertrag({
             <>
               {leistung ? <LeistungsTabelle name={data.name} l={leistung} saison={`Saison ${zeit.saisonNr ?? "–"} bis heute`} /> : null}
               <GehaltStaffel data={data} zeit={zeit} grenze={grenze} forderung={marktueblich} />
+              {klauselSatz ? <div className="vtg-fuss" data-testid="spielerprofil-abstiegsklausel">{klauselSatz}</div> : null}
             </>
           ) : (
             <>

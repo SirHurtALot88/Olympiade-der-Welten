@@ -12,6 +12,7 @@
 import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
 import { JeSpieltag } from "@/components/ui/GameTerm";
 import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
+import { abstiegsKlauselSatz, hatAbstiegsKlausel, ligaGehaltVon } from "@/lib/contracts/abstiegs-klausel";
 import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
@@ -299,6 +300,7 @@ export default function TeamVertraege({
                           <span className="tsv-geh">
                             <b>{de((eigenesTeam ? z.gehalt : z.gehaltRoh) as number)}</b>
                             <small>{de(gehaltJeSpieltag((eigenesTeam ? z.gehalt : z.gehaltRoh) as number) ?? 0, 2)} <JeSpieltag /></small>
+                            {eigenesTeam && eintrag ? <KlauselZeile gameState={gameState} eintrag={eintrag} /> : null}
                           </span>
                         ) : (
                           "—"
@@ -478,4 +480,13 @@ export default function TeamVertraege({
       </aside>
     </div>
   );
+}
+
+/** LIGAKLAUSEL (29.12.): unter dem Gehalt das der anderen Liga, mit dem ganzen Satz als Hinweis. */
+function KlauselZeile({ gameState, eintrag }: { gameState: GameState; eintrag: GameState["rosters"][number] }) {
+  const satz = abstiegsKlauselSatz(gameState, { teamId: eintrag.teamId, eintrag, gehalt: eintrag.negotiatedAnnualSalary ?? eintrag.salary });
+  if (!satz || !hatAbstiegsKlausel(gameState, eintrag)) return null;
+  const paar = ligaGehaltVon(gameState, eintrag);
+  const andere = paar.aktiv === "liga1" ? "liga2" : "liga1";
+  return <small title={satz} data-testid="team-vertrag-klausel">{andere === "liga1" ? "Liga 1" : "Liga 2"}: {de(paar[andere])}</small>;
 }

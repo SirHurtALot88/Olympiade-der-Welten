@@ -2,6 +2,7 @@
  * VORVERTRAG, VOLLZUG (22.12., Doku `docs/regeln/vorvertrag.md`): im Saisonende-Tick der Vertragsalterung wechselt wer zugesagt hat direkt zum Ziel. Keine
  * Abloese, kein Geld an den alten Klub, Handgeld beim neuen Klub. Rein (Spielstand rein, Bausteine raus), damit der Tick in einem Schritt bleibt.
  */
+import { beginneVorgemerkt } from "@/lib/contracts/abstiegs-klausel";
 import { heimkehrMarke } from "@/lib/wechsel/herz";
 import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import type { ContractEventRecord, GameState, RosterEntry, TransferHistoryEntry, VorvertragRecord } from "@/lib/data/olyDataTypes";
@@ -85,6 +86,8 @@ export function vorvertragVollzug(gameState: GameState, entry: RosterEntry, even
       promisedRole: null,
       joinedSeasonId: saison != null ? `season-${saison + 1}` : seasonId,
     } as RosterEntry;
+    // LIGAKLAUSEL: vor dem Auf-/Abstieg unterschrieben, der Vertrag beginnt mit dem Gehalt der neuen Liga.
+    if (record.klauselHeimLiga) eintrag = beginneVorgemerkt(gameState, eintrag, record.klauselHeimLiga);
     history.push({
       ...basis,
       id: `history-vorvertrag-${record.id}`,
