@@ -3,6 +3,7 @@
  * docs/design/ereignis-katalog-21-12.md Abschnitt 9). Alles aus gebuchten Zahlen; nichts wird gespeichert oder gebucht
  * (die Moral aus L24 „Team der Halbserie“ bleibt deshalb weg). Keine Kassen, keine Scouting-Werte.
  */
+import { ligaAnsehenZahlen, LIGA_ANSEHEN, LIGA_ANSEHEN_TEIL } from "@/lib/liga/liga-ansehen";
 import { ABSCHIED_TEIL, ansageBekannt, klubHeute } from "@/lib/alter/abschiedssaison-kern";
 import { karriereBuchVon } from "@/lib/alter/karriere-ende";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
@@ -994,7 +995,35 @@ export function endstandSaetze(lage: Lage): { titel: Text; text: Text } | null {
   return { titel, text: satz`${spitze}${offen ? " Die Playoffs entscheiden über den Rest." : ""}` };
 }
 
+/* ---------- Z90 Unsere Ligen gegen das Ausland ---------- */
+
+function z90(lage: Lage): Kandidat[] {
+  const gs = lage.saison.gameState;
+  if (lage.art !== "saisonende" || !menschenTeilAktiv(gs, LIGA_ANSEHEN_TEIL)) return [];
+  const heute = ligaAnsehenZahlen(gs);
+  const start = gs.seasonState.ligaAnsehen?.saisonId === gs.season.id ? gs.seasonState.ligaAnsehen : null;
+  const zuvor = start ? ` Zum Saisonstart waren es ${start.beste}.` : "";
+  return [
+    {
+      z: "Z90",
+      rubrik: "Welt",
+      plaetze: ["C", "E", "F"],
+      punkte: 90,
+      klubs: [],
+      spieler: [],
+      pflicht: true,
+      baue: () => ({
+        titel: ["Wir und das Ausland."],
+        text: [
+          satz`Von den ${LIGA_ANSEHEN.besteWelt} stärksten Spielern der Welt stehen ${heute.beste} bei unseren Klubs.${zuvor}`,
+          satz`Spieler ab ${LIGA_ANSEHEN.teuerAb} Millionen Marktwert: ${heute.teuerUns} bei uns, ${heute.teuerAndere} im Rest der Welt.`,
+        ],
+      }),
+    },
+  ];
+}
+
 export function sonderKandidaten(lage: Lage): Kandidat[] {
-  return [z05, z10, z15, z16, z17, z22, z25, z25Ansage, z25Erbe, z30, z33, z34, z36, z40, z49, z54, z58, z60].flatMap((f) => f(lage));
+  return [z05, z10, z15, z16, z17, z22, z25, z25Ansage, z25Erbe, z30, z33, z34, z36, z40, z49, z54, z58, z60, z90].flatMap((f) => f(lage));
 }
 

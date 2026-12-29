@@ -6308,6 +6308,8 @@ export type SeasonState = {
   altersRisiko?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VOLK_ALTERUNG (28.12., lib/resolve/volk-alterung.ts): Wechselliste der laufenden Saison. */
   volkAlterung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LIGA-ANSEHEN (29.12., lib/liga/liga-ansehen.ts): Stand seit dem letzten Saisonwechsel; fehlt ohne Teil bzw. in der ersten Saison. */
+  ligaAnsehen?: { saisonId: string; jahre: number; stufe: number; beste: number; teuerUns: number; teuerAndere: number } | null;
   /** NACHWUCHS_SCHUB (28.12., lib/resolve/nachwuchs-schub.ts): Wechselliste der laufenden Saison. */
   nachwuchsSchub?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLAENGERN_VOR_VERKAUF (28.12., lib/resolve/verlaengern-vor-verkauf.ts): Wechselliste der laufenden Saison. */

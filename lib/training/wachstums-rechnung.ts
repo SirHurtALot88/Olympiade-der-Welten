@@ -134,6 +134,8 @@ export type WachstumsRechnung = {
   potenzial: number;
   /** Potenzialbremse am heutigen Stand. */
   potenzialHeute: number;
+  /** Liga-Ansehen als Faktor (1 = ohne). */
+  ansehen?: number;
   /** Was Tempo- und Obergrenzen wegnehmen (<= 0, selten > 0 durch Rundung). */
   grenze: number;
   abbau: number;
@@ -175,7 +177,7 @@ export function baueWachstumsRechnung(input: { gameState: GameState; player: Pla
   const s = addiereRechnung(gebuchtSumme, prognose);
   const mengen = s.training + s.leistung + s.grund;
   // `faktoren.alter` enthaelt das Lerntempo schon.
-  const potenzial = mengen > 1e-6 && faktoren.alter > 1e-6 ? s.nachFaktoren / (faktoren.alter * mengen) : faktoren.potenzial;
+  const potenzial = mengen > 1e-6 && faktoren.alter > 1e-6 ? s.nachFaktoren / (faktoren.alter * faktoren.ansehen * mengen) : faktoren.potenzial;
   const netto = s.angekommen - s.abbau;
   const zuwachs = input.zuwachsSaison ?? netto;
   const rest = zuwachs - netto;
@@ -192,6 +194,7 @@ export function baueWachstumsRechnung(input: { gameState: GameState; player: Pla
     lerntempo: faktoren.lerntempo,
     potenzial,
     potenzialHeute: faktoren.potenzial,
+    ansehen: faktoren.ansehen,
     grenze: s.angekommen - s.nachFaktoren,
     abbau: s.abbau,
     zuwachs,
