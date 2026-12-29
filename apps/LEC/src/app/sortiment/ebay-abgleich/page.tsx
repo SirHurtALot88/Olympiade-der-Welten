@@ -3,6 +3,7 @@ import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
 import { prisma } from "@/lib/db/client";
 import { ladeAbgleichStand, ladeBestandOhneAngebot } from "@/lib/ebay/angeboteAbgleich";
+import { ladeLagerwertVerlauf } from "@/lib/ebay/lagerwertVerlauf";
 import { AbgleichKnopf } from "@/components/ebay/AbgleichKnopf";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,8 @@ const datum = (d: Date | null) => (d ? d.toLocaleDateString("de-DE", { timeZone:
 const angebot = (id: string) => `https://www.ebay.de/itm/${id}`;
 
 export default async function Page() {
-  const [stand, ohne] = await Promise.all([ladeAbgleichStand(prisma), ladeBestandOhneAngebot(prisma)]);
+  const [stand, ohne, verlauf] = await Promise.all([ladeAbgleichStand(prisma), ladeBestandOhneAngebot(prisma), ladeLagerwertVerlauf(prisma)]);
+  const lager = [...verlauf].reverse();
   return (
     <AppShell title="eBay-Abgleich" subtitle="Aktive Angebote, Preise und Angebotsnummern direkt aus eBay (nur lesen; stündlich und auf Knopfdruck).">
       <div className="bst tax bst-breit">
@@ -28,6 +30,43 @@ export default async function Page() {
             {stand.nummernKorrigiert} Angebotsnummern korrigiert · {stand.beendet} Artikel mit nicht mehr aktiver Nummer
           </p>
           <AbgleichKnopf />
+        </section>
+
+        <section className="bst-card">
+          <h3>Lagerwert der aktiven Angebote ({lager.length} Messpunkte)</h3>
+          <p className="bst-sub">
+            Einmal je Woche (Montag, Berliner Zeit) festgehalten, aus denselben eBay-Daten wie der Abgleich: Angebote, Gesamt (Preis × Menge, wie im eBay-Cockpit) und Stückzahl. Nichts wird gelöscht.
+          </p>
+          <div className="tax-scroll">
+            <table className="tax-table">
+              <thead>
+                <tr>
+                  <th>Zeit</th>
+                  <th>Quelle</th>
+                  <th className="num">Angebote</th>
+                  <th className="num">Gesamt</th>
+                  <th className="num">Stück</th>
+                  <th className="num">Änderung zur Vorwoche</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lager.map((p, i) => {
+                  const vor = lager[i + 1];
+                  const diff = vor ? p.gesamt - vor.gesamt : null;
+                  return (
+                    <tr key={p.at}>
+                      <td>{zeit(p.at)}</td>
+                      <td>{p.quelle === "auto" ? "automatisch" : "von Hand"}{p.notiz ? ` (${p.notiz})` : ""}</td>
+                      <td className="num">{p.angebote}</td>
+                      <td className="num">{eur(p.gesamt)}</td>
+                      <td className="num">{p.stueck}</td>
+                      <td className="num">{diff == null ? "–" : `${diff >= 0 ? "+" : ""}${eur(diff)}`}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section className="bst-card">
