@@ -15,6 +15,7 @@ export function PotenzialTendenz({ gameState, playerId, sichtbar, ohneZahl, kurz
     grund: trend?.grund ?? null,
     klarheit: eintrag.potenzialKlarheit ?? null,
     ohneZahl,
+    mitBezug: kurz,
   });
   if (!tendenz && !hinweis) return null;
   return (

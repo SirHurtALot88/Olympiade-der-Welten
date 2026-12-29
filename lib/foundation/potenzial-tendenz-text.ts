@@ -24,6 +24,13 @@ const HINWEIS: Record<NonNullable<PlayerPotentialRecord["potenzialKlarheit"]>, s
   wundertuete: "Wundertüte: Ausgang sehr offen.",
 };
 
+/** Dieselben Hinweise dort, wo keine Überschrift „Potenzial“ darüber steht (Kurzprofil, Verhandlungstisch). */
+const HINWEIS_MIT_BEZUG: typeof HINWEIS = {
+  klar: "Potenzial: klares Bild, kaum Überraschungen.",
+  normal: "Potenzial: noch in beide Richtungen offen.",
+  wundertuete: "Potenzial: Wundertüte, Ausgang sehr offen.",
+};
+
 export type PotenzialTendenzText = {
   tendenz: { richtung: "hoch" | "runter" | "gleich"; text: string; satz: string } | null;
   hinweis: string | null;
@@ -36,12 +43,14 @@ export function potenzialTendenzText(input: {
   klarheit: PlayerPotentialRecord["potenzialKlarheit"] | null;
   /** Fremde im Nebel: Richtung ja, Zahl nein. */
   ohneZahl?: boolean;
+  /** Jeder Satz nennt „Potenzial“ selbst. */
+  mitBezug?: boolean;
 }): PotenzialTendenzText {
-  const hinweis = input.klarheit ? HINWEIS[input.klarheit] : null;
+  const hinweis = input.klarheit ? (input.mitBezug ? HINWEIS_MIT_BEZUG : HINWEIS)[input.klarheit] : null;
   if (input.delta == null || !input.grund) return { tendenz: null, hinweis };
   const d = Math.round(input.delta);
   const richtung = d > 0 ? "hoch" : d < 0 ? "runter" : "gleich";
   const wort = richtung === "hoch" ? "▲ Nach oben" : richtung === "runter" ? "▼ Nach unten" : "● Gleich geblieben";
   const zahl = d === 0 || input.ohneZahl ? "" : ` (${d > 0 ? "+" : "−"}${Math.abs(d)})`;
-  return { tendenz: { richtung, text: `${wort}${zahl}`, satz: SATZ[input.grund] }, hinweis };
+  return { tendenz: { richtung, text: `${input.mitBezug ? "Potenzial: " : ""}${wort}${zahl}`, satz: SATZ[input.grund] }, hinweis };
 }

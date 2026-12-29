@@ -20,4 +20,11 @@ describe("potenzialTendenzText", () => {
   it("lässt die Zahl bei Fremden weg", () => {
     expect(potenzialTendenzText({ delta: 6, grund: "unterschaetzt", klarheit: "klar", ohneZahl: true }).tendenz?.text).toBe("▲ Nach oben");
   });
+
+  it("Kurzprofil und Verhandlungstisch: jeder Satz nennt das Potenzial", () => {
+    expect(potenzialTendenzText({ delta: null, grund: null, klarheit: "normal", mitBezug: true }).hinweis).toBe("Potenzial: noch in beide Richtungen offen.");
+    const t = potenzialTendenzText({ delta: -11, grund: "ueberschaetzt", klarheit: "wundertuete", mitBezug: true });
+    expect(t.tendenz?.text).toBe("Potenzial: ▼ Nach unten (−11)");
+    expect(t.hinweis).toBe("Potenzial: Wundertüte, Ausgang sehr offen.");
+  });
 });
