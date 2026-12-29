@@ -19,7 +19,7 @@ export type VerletzungsAngabe = {
   diagnose: string;
   schwere: VerletzungsSchwere;
   schwereName: string;
-  ursache: "ausdauer" | "einsatz";
+  ursache: "ausdauer" | "einsatz" | "training";
   /** „Einsatz: Football“ bzw. „Erschöpfung: Football“ (ohne Disziplin nur das erste Wort). */
   ursacheText: string;
   /** Spieltage, die er noch fehlt; `null`, wenn er bis zum Saisonende ausfällt. */
@@ -65,7 +65,7 @@ export function diagnoseAusEreignis(
   if (!event.diagnose || !event.schwere) return null;
   const ursache = event.ursache ?? "ausdauer";
   const disziplin = disziplinName(gameState, event.disziplinId);
-  const wort = ursache === "einsatz" ? "Einsatz" : "Erschöpfung";
+  const wort = ursache === "einsatz" ? "Einsatz" : ursache === "training" ? "Hartes Training" : "Erschöpfung";
   return {
     diagnose: event.diagnose,
     schwere: event.schwere,

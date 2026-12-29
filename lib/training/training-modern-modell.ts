@@ -7,6 +7,7 @@
  * `bestimmeAusfallSpielerFuerSpieltag`, Eignung aus `player.disciplineRatings`, offene Auftritte aus dem Spielplan.
  * Fehlt eine Quelle, kommt `null` und die Ansicht blendet aus.
  */
+import { altersHartHinweis } from "@/lib/verletzung/alters-training-risiko";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { WACHSTUMS_HAERTE } from "@/lib/training/wachstums-kurve";
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
@@ -152,6 +153,8 @@ export type TrainingZeile = {
   row: TrainingPlayerRowView;
   modus: PlayerTrainingMode;
   verletzt: boolean;
+  /** Satz, wenn hartes Training wegen des Alters die Verletzungsgefahr hebt (Stempel `altersRisiko`), sonst `null`. */
+  altersHart: string | null;
   ziel: { disziplinId: string; weg: number; quelle: "manager" | "ki" } | null;
   zielLabel: string | null;
   art: "primaer" | "neben" | null;
@@ -298,6 +301,7 @@ export function baueTrainingZeilen(input: {
       row,
       modus: row.mode,
       verletzt,
+      altersHart: player ? altersHartHinweis(gameState, player) : null,
       ziel: bestimmt
         ? {
             disziplinId: bestimmt.ziel.disziplinId,

@@ -196,12 +196,15 @@ function ModusSeg({
   onWahl,
   gesperrt,
   wunsch,
+  altersHart,
 }: {
   wert: PlayerTrainingMode;
   onWahl: (m: PlayerTrainingMode) => void;
   gesperrt?: boolean;
   /** Gewünschte Intensität des Spielers: der Knopf bekommt eine Marke. */
   wunsch?: PlayerTrainingMode | null;
+  /** Alters-Wagnis bei „Hart“: steht am Knopf. */
+  altersHart?: string | null;
 }) {
   return (
     <BcSeg
@@ -211,9 +214,9 @@ function ModusSeg({
       onWahl={onWahl}
       optionen={MODI.map((m) => ({
         id: m.id,
-        label: m.kurz,
+        label: m.id === "hart" && altersHart ? `${m.kurz}!` : m.kurz,
         marke: wunsch === m.id,
-        titel: wunsch === m.id ? `${m.name} (Wunsch des Spielers)` : m.name,
+        titel: [wunsch === m.id ? `${m.name} (Wunsch des Spielers)` : m.name, m.id === "hart" ? altersHart : null].filter(Boolean).join(". "),
       }))}
     />
   );
@@ -907,7 +910,7 @@ function KaderTabelle({
       ...kopf("modus", "Härte", "auf"),
       render: (z) => (
         <span className="te-haerte">
-          <ModusSeg wert={z.modus} wunsch={z.wunsch} onWahl={(m) => onModus(z.playerId, m)} gesperrt={gesperrt || z.verletzt} />
+          <ModusSeg wert={z.modus} wunsch={z.wunsch} altersHart={z.altersHart} onWahl={(m) => onModus(z.playerId, m)} gesperrt={gesperrt || z.verletzt} />
           {z.wunsch && z.wunsch === z.modus ? (
             <i className="te-mk is-ok" data-testid="training-kader-wunsch" data-bc-tip={`Wunsch erfüllt. ${z.row.trainingDemand?.detail ?? ""}`}>
               ✓
@@ -1140,6 +1143,7 @@ function ImBlick({
           <div className="te-blick__zeile">
             <span className="te-gk">Plan</span>
             <ModusSeg
+              altersHart={zeile.altersHart}
               wert={zeile.modus}
               wunsch={zeile.wunsch}
               onWahl={(m) => onModus(zeile.playerId, m)}

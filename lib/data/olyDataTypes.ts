@@ -3665,7 +3665,7 @@ export type InjuryEventRecord = {
    * `ursache`: Ausdauerverletzung (wie bisher, Schwere leicht) oder Einsatzverletzung. `moment`: Anteil der Disziplin (0 bis 1), an dem es geschah.
    * `ueberhangSpieltage`: Spieltage, die ueber das Saisonende hinausgehen (V1 schneidet die Sperre am Saisonende ab, der Rest steht hier fuer V4/V7).
    */
-  ursache?: "ausdauer" | "einsatz";
+  ursache?: "ausdauer" | "einsatz" | "training";
   schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
   art?: string;
   /** V3: Name der Verletzung (`lib/verletzung/verletzungs-diagnosen.ts`), z. B. „Kreuzbandriss“. */
@@ -3696,7 +3696,7 @@ export type PlayerInjuryHistoryRecord = {
   /** V3 (Stempel `verletzungsFolgen`): Name, Schwere und Ursache; fehlen bei älteren Einträgen. */
   diagnose?: string;
   schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
-  ursache?: "ausdauer" | "einsatz";
+  ursache?: "ausdauer" | "einsatz" | "training";
   disziplinId?: string | null;
   /** VERLETZUNG ALS MOMENT (23.12.): durch wen (Name), fehlt ohne Fremdeinwirkung. */
   verursacherName?: string;
@@ -6304,6 +6304,10 @@ export type SeasonState = {
     wechsel: Array<{ playerId: string; von: string; nach: string; art: "klar" | "ausgleich"; grund: string }>;
   } | null;
   klassenAusgleich?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ALTERS_RISIKO (28.12., lib/resolve/alters-risiko.ts): Wechselliste der laufenden Saison. */
+  altersRisiko?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VOLK_ALTERUNG (28.12., lib/resolve/volk-alterung.ts): Wechselliste der laufenden Saison. */
+  volkAlterung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** NACHWUCHS_SCHUB (28.12., lib/resolve/nachwuchs-schub.ts): Wechselliste der laufenden Saison. */
   nachwuchsSchub?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLAENGERN_VOR_VERKAUF (28.12., lib/resolve/verlaengern-vor-verkauf.ts): Wechselliste der laufenden Saison. */

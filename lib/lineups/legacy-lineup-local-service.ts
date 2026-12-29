@@ -1,4 +1,5 @@
 import { ANWEISUNG_DISZIPLINEN, bereinigeAnweisungen } from "@/lib/lineups/anweisungen";
+import { altersTrainingFaktorFuer } from "@/lib/verletzung/alters-training-risiko";
 import { loeschePausenMarken } from "@/lib/assistent/pausen-marke";
 import { BREAKING_DISCIPLINE_ID, bereinigeBreakingWaffen } from "@/lib/lineups/breaking-waffen";
 import { kapitaensHaerteFaktor } from "@/lib/morale/kapitaens-binde";
@@ -737,7 +738,7 @@ function buildContextFromGameState(rohStand: GameState, params: LegacyLineupKeyP
     const injuryRiskProjection = Object.fromEntries(
       (["conserve", "normal", "push"] as const).map((intensity) => [
         intensity,
-        projectMatchdayInjuryRisk({ player, currentFatigue: fatigue ?? 0, intensity, activeRecovery, haerteFaktor, quote: verletzungsQuote }),
+        projectMatchdayInjuryRisk({ player, currentFatigue: fatigue ?? 0, intensity, activeRecovery, haerteFaktor, quote: verletzungsQuote, trainingsFaktor: altersTrainingFaktorFuer(normalizedGameState, player) }),
       ]),
     ) as LegacyInjuryRiskProjectionRef;
     // Belastungsregel v2: die Last haengt am Platz. Die Einsatzliste rechnet sie je Platz mit

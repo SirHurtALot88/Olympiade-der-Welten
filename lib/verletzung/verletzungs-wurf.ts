@@ -46,6 +46,8 @@ export type EinsatzWurfEingabe = {
   rehaMinderungPct?: number | null;
   /** Stempel `verletzungsKatalog`: "neu" zieht Koerperteil und Name aus dem Katalog je Disziplin (`verletzungs-zuordnung.ts`). Ob, wie schwer und wie lange bleibt gleich. */
   katalog?: "alt" | "neu";
+  /** ALTERS_RISIKO (Stempel `altersRisiko`): Faktor aus Alter und Trainingshaerte (`alters-training-risiko.ts`); ohne Wert 1. */
+  trainingsFaktor?: number;
 };
 
 export type EinsatzWurfErgebnis =
@@ -102,8 +104,8 @@ export function schwereGewichte(e: Pick<EinsatzWurfEingabe, "health" | "erschoep
 }
 
 /** Wahrscheinlichkeit (0 bis 1) einer Einsatzverletzung bei diesem Einsatz. */
-export function einsatzRisiko(e: Pick<EinsatzWurfEingabe, "disziplinId" | "erschoepfung" | "intensitaet" | "rehaMinderungPct">): number {
-  return gefahrJeEinsatz(e.disziplinId) * faktorErschoepfungHaeufigkeit(e.erschoepfung) * faktorIntensitaet(e.intensitaet) * rehaChanceFaktor(e.rehaMinderungPct ?? 0);
+export function einsatzRisiko(e: Pick<EinsatzWurfEingabe, "disziplinId" | "erschoepfung" | "intensitaet" | "rehaMinderungPct" | "trainingsFaktor">): number {
+  return gefahrJeEinsatz(e.disziplinId) * faktorErschoepfungHaeufigkeit(e.erschoepfung) * faktorIntensitaet(e.intensitaet) * rehaChanceFaktor(e.rehaMinderungPct ?? 0) * (e.trainingsFaktor ?? 1);
 }
 
 export function wuerfleEinsatzVerletzung(e: EinsatzWurfEingabe): EinsatzWurfErgebnis {

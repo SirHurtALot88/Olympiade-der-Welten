@@ -251,6 +251,8 @@ export function altersAbbauSaisonNetto(input: {
   gesamtwert: number;
   streuung: number;
   stufe?: AlterStufe;
+  /** Volk (`volk-alterung.ts`): Jahre, um die auch die Altersstufen des Abbaus spaeter (+) oder frueher (-) kommen. */
+  volkVersatz?: number;
 }): number {
   if (input.alter < input.abbauStart || input.alter > input.karriereEnde) return 0;
   const stufe = input.stufe ?? "neu7";
@@ -262,7 +264,7 @@ export function altersAbbauSaisonNetto(input: {
     input.gesamtwert *
     NETTO_JE_GESAMTWERT *
     (1 + ABBAU_JAHRES_ZUWACHS * jahre) *
-    abbauAltersFaktorFuer(input.alter, stufe) *
+    abbauAltersFaktorFuer(input.alter - (input.volkVersatz ?? 0), stufe) *
     input.streuung;
   if (stufe === "neu8") {
     const roh = Math.max(0, netto);

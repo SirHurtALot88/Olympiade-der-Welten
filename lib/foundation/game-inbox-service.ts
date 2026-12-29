@@ -540,7 +540,7 @@ function buildPlayerHealthInboxTasks(input: {
       const diagnose = verletzungsAngabeFuer(input.gameState, entry.playerId);
       // Die Ueberlastungs-Erklaerung gehoert nur zur Ausdauerverletzung; eine Einsatzverletzung nennt ihre Ursache schon selbst.
       const causeDetail =
-        diagnose?.ursache !== "einsatz" && lastRoll && lastRoll.result === "injured"
+        diagnose?.ursache !== "einsatz" && diagnose?.ursache !== "training" && lastRoll && lastRoll.result === "injured"
           ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Erschöpfung ${Math.round(lastRoll.fatigueBefore)} mit ${prozentText(lastRoll.riskPercent)} % Verletzungsrisiko.`
           : "";
       // Rot nur, wenn der Verletzte in der Einsatzliste steht (16.12.): dort muss er ersetzt werden. Sonst Info; die neue Verletzung meldet die
