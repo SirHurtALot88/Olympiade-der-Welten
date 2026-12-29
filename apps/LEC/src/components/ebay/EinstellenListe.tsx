@@ -13,6 +13,7 @@ export interface EntwurfAnsicht {
   seltenheit: string | null;
   auflage: string;
   zustand: string;
+  beschreibung?: string | null;
   pack: number;
   titel: string;
   preis: number;
@@ -248,6 +249,16 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: En
         <p className="bst-sub" style={{ margin: 0 }}>
           {e.status === "sendet" ? <b>Wird jetzt bei eBay eingestellt … (läuft im Hintergrund, du kannst weiterarbeiten)</b> : STATUS[e.status]} · {e.code} · {e.merkmale?.steuer?.topf ?? ""}
         </p>
+        {e.code.startsWith("FREI-") && (
+          <details open style={{ marginTop: 6 }}>
+            <summary>Artikeltext und Merkmale (freies Angebot)</summary>
+            {e.beschreibung && <div className="bst-sub" dangerouslySetInnerHTML={{ __html: e.beschreibung }} />}
+            <p className="bst-sub">
+              Preisvorschlag: {(e.merkmale as { frei?: { preisvorschlag?: boolean; merkmale?: Record<string, string> } } | null)?.frei?.preisvorschlag ? "erlaubt" : "aus"} · Merkmale:{" "}
+              {Object.entries((e.merkmale as { frei?: { merkmale?: Record<string, string> } } | null)?.frei?.merkmale ?? {}).map(([k, v]) => `${k}: ${v}`).join(" · ")}
+            </p>
+          </details>
+        )}
         <label style={{ display: "block", marginTop: 6 }}>
           Titel ({titel.length}/80){" "}
           <input value={titel} maxLength={80} onChange={(ev) => setTitel(ev.target.value)} style={{ width: "100%" }} />
