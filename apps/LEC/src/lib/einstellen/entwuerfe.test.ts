@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { preisPruefen, pruefStandAlt, pruefStandGilt, pruefStandVon, uuidFuer, verknuepfbar } from "./entwuerfe";
+import { aktiveGleicherPack, verknuepfbar as verknuepfbarPack } from "./verknuepfen";
 
 const e = { titel: "T", preis: 4.99, menge: 1, zustand: "NM", steuersatz: "19", shopKategorie: null, beschreibung: null, code: "RA03-DE052", name: "N", seltenheit: "Secret Rare", auflage: "1st", ebayBildUrl: null };
 
@@ -41,5 +42,12 @@ describe("Entwürfe", () => {
     expect(verknuepfbar(schonDa, "fremd")).toBe(false);
     expect(verknuepfbar(schonDa, null)).toBe(false);
     expect(verknuepfbar(null, "aktiv")).toBe(false);
+  });
+  it("3er-Pack-Artikel ist für eine Einzelkarte weder „schon da“ noch Verknüpfungsziel (Fall RA03-DE052)", () => {
+    const schon = JSON.stringify([{ id: "a1", titel: "3x Yu-Gi-Oh! RA03-DE052 Wiedergeburt Ultra Rare NM", ebayAktiv: true }]);
+    expect(aktiveGleicherPack(schon, 1)).toHaveLength(0);
+    expect(aktiveGleicherPack(schon, 3)).toHaveLength(1);
+    expect(verknuepfbarPack(schon, "a1", 1)).toBe(false);
+    expect(verknuepfbarPack(schon, "a1", 3)).toBe(true);
   });
 });

@@ -25,7 +25,7 @@ export function findeAktiveDoppelte(listings: readonly EbayListing[], e: { code:
     if (packCountOf(l.title) !== Math.max(1, e.pack)) continue;
     const t = l.title.toUpperCase();
     const hatCode = t.includes(code);
-    const hatName = !hatCode && name.length >= 6 && norm(l.title).includes(name) && !/[A-Z0-9]{2,5}-[A-Z]{0,2}\d{2,3}/.test(t);
+    const hatName = !hatCode && name.length >= 6 && norm(l.title).includes(name) && !/\b[A-Z0-9]{2,5}-[A-Z]{0,4}\d{1,3}\b/.test(t);
     if (!hatCode && !hatName) continue;
     const r = rarityFromTitle(l.title);
     if (wunsch && r && r !== wunsch) continue;

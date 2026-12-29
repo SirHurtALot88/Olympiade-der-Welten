@@ -18,7 +18,7 @@ import { BillbeeClient } from "../billbee/client";
 import { loadBillbeeConfig } from "../billbee/credentials";
 import type { CardCondition } from "../market/condition";
 import { STANDARD_BESCHREIBUNG_HTML } from "./beschreibung";
-import { verknuepfbar } from "./verknuepfen";
+import { aktiveGleicherPack, verknuepfbar } from "./verknuepfen";
 
 export { verknuepfbar };
 
@@ -263,7 +263,7 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
       if (!art) return { ok: false, meldung: "Artikel zum Verknüpfen nicht gefunden." };
     }
     // Ein bei eBay inaktiver alter Artikel ist kein Verknüpfungsziel (Chris 28.12.): still auf „neuer Artikel“ setzen, damit ältere Entwürfe speicherbar bleiben.
-    data.verknuepfArtikelId = verknuepfbar(e.schonDa, a.verknuepfArtikelId) ? a.verknuepfArtikelId : null;
+    data.verknuepfArtikelId = verknuepfbar(e.schonDa, a.verknuepfArtikelId, (data.pack as number | undefined) ?? e.pack) ? a.verknuepfArtikelId : null;
   }
   if (a.ek !== undefined) {
     if (a.ek !== null && (!Number.isFinite(a.ek) || a.ek <= 0 || a.ek > 5000)) return { ok: false, meldung: "EK muss größer als 0 sein (oder leer)." };
@@ -422,7 +422,7 @@ async function bereite(prisma: PrismaClient, id: string, fetchFn: FetchFn, now: 
   if (!r.artikelmerkmale) throw new EbayError("Artikelmerkmale nicht berechenbar (Set-Code prüfen).");
   const { gesetzt, ohneWert } = merkmaleFuerAngebot(vorlage, r.artikelmerkmale);
   const shop = await shopKategorieId(token, e.titel, e.shopKategorie, fetchFn);
-  const sku = verknuepfbar(e.schonDa, e.verknuepfArtikelId) ? await billbeeSkuVon(prisma, e.verknuepfArtikelId!) : null;
+  const sku = verknuepfbar(e.schonDa, e.verknuepfArtikelId, e.pack) ? await billbeeSkuVon(prisma, e.verknuepfArtikelId!) : null;
   return {
     vorlage,
     token,
@@ -548,7 +548,7 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
   const preisFehler = preisPruefen(e.preis);
   if (preisFehler) return { ok: false, meldung: preisFehler };
   if (json<string[]>(e.unsicher, []).includes("name")) return { ok: false, meldung: "Kein deutscher Name im Katalog: bitte erst den deutschen Namen eintragen." };
-  const schon = json<{ ebayAktiv?: boolean }[]>(e.schonDa, []).filter((a) => a.ebayAktiv === true);
+  const schon = aktiveGleicherPack(e.schonDa, e.pack);
   if (schon.length > 0 && !trotzdemNeu) return { ok: false, meldung: "Diese Karte gibt es schon. Besser die Menge am bestehenden Artikel erhöhen; sonst ausdrücklich „trotzdem neues Angebot“ bestätigen." };
   const claim = await prisma.einstellEntwurf.updateMany({ where: { id, status: "geprueft", pruefStand: e.pruefStand }, data: { status: "sendet" } });
   if (claim.count !== 1) return { ok: false, meldung: "Wird gerade eingestellt oder wurde geändert." };
@@ -572,7 +572,7 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
     lap("AddFixedPriceItem", tE);
     await prisma.einstellEntwurf.update({ where: { id }, data: { status: "gesendet", ebayItemId: r.itemId, gesendetAt: now, fehler: null } });
     let hinweis = r.schonAngelegt ? "Das Angebot war bei eBay schon angelegt." : undefined;
-    if (e.verknuepfArtikelId && verknuepfbar(e.schonDa, e.verknuepfArtikelId)) {
+    if (e.verknuepfArtikelId && verknuepfbar(e.schonDa, e.verknuepfArtikelId, e.pack)) {
       try {
         await verknuepfeArtikel(prisma, e.verknuepfArtikelId, r.itemId, e.preis, now);
         hinweis = `${hinweis ? `${hinweis} ` : ""}Neue eBay-Nummer am bestehenden Artikel hinterlegt.`;
