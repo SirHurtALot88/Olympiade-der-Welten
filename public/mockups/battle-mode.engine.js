@@ -55912,19 +55912,45 @@
     if(v===(W1===0?1:-1))return wer+(mz?" bauen":" baut")+" die Führung aus.";
     return wer+(mz?" verkürzen.":" verkürzt.");
   }
-  const tiRgOben=()=>Math.max(76,(typeof hudMitteUnten==="function"?hudMitteUnten():0)+6);
+  // Oberkante der Regie-Tafel: unter der Spielstand-Anzeige. In der App ist das der Kasten der App (.hud.sb), sonst der Balken der Engine.
+  let tiRgObenMerk={t:-1e9,y:76};
+  function tiRgOben(){
+    const jetzt=typeof performance!=="undefined"&&performance.now?performance.now():0;
+    if(jetzt-tiRgObenMerk.t<500)return tiRgObenMerk.y;
+    let y=Math.max(76,(typeof hudMitteUnten==="function"?hudMitteUnten():0)+6);
+    try{
+      const e=document.querySelector(".oly-hud-erlebnis .hud.sb"), r=e&&!e.hidden&&e.getBoundingClientRect(), c=cv.getBoundingClientRect();
+      // liegt die Leinwand schon unter dem Kasten, sitzt die Tafel ganz oben
+      if(r&&r.height>0&&c.height>0)y=Math.max(6,(r.bottom-c.top)*(H/c.height)+8);
+    }catch(err){}
+    tiRgObenMerk={t:jetzt,y};
+    return tiRgObenMerk.y;
+  }
+  // Linke Kante einer Tafel (Breite w, von y bis y+h): mittig; laege dort ein Spieler am Ball, rueckt sie so wenig wie noetig zur Seite.
+  function tiRgX(w,y,h){
+    const mitte=W/2-w/2, im=(tiSt.koepfe||[]).filter(k=>k.b>y&&k.t<y+h);
+    // Die Spielerlisten der App liegen ueber der Leinwand: dorthin darf keine Tafel rutschen.
+    let li=8, re=W-8;
+    try{ const c=cv.getBoundingClientRect(); for(const e of document.querySelectorAll(".oly-hud-erlebnis .hud.kol")){ const r=!e.hidden&&e.getBoundingClientRect(); if(!r||!r.width)continue;
+      const a=(r.left-c.left)*(W/c.width), b=(r.right-c.left)*(W/c.width); if((a+b)/2<W/2)li=Math.max(li,b+4); else re=Math.min(re,a-4); } }catch(err){}
+    const frei=(x)=>x>=li&&x+w<=re&&!im.some(k=>k.r>x&&k.l<x+w);
+    if(frei(mitte))return mitte;
+    const c=[]; for(const k of im)c.push(k.r+8,k.l-w-8);
+    const gut=c.filter(frei).sort((a,b)=>Math.abs(a-mitte)-Math.abs(b-mitte));
+    return gut.length?gut[0]:mitte;
+  }
   function tiRgKarte(kopf,mitte,unten,farbe,oben){
     ctx.save(); ctx.textBaseline="middle"; ctx.textAlign="center";
     ctx.font="800 22px 'RaniraSeason',Georgia,serif"; let w=ctx.measureText(kopf).width;
     ctx.font="700 16px 'Barlow Condensed',sans-serif"; w=Math.max(w,ctx.measureText(mitte).width,ctx.measureText(unten).width,420);
     w=Math.min(W-20,w+36);
     // oben unter der Spielstand-Kapsel: unten liegt die Bedienleiste ueber der Leinwand
-    const h=76, x=W/2-w/2, y=tiRgOben();
-    if(oben){ ctx.font="700 15px 'Barlow Condensed',sans-serif"; const ow=ctx.measureText(oben).width+28; ctx.fillStyle="rgba(30,38,56,.94)"; ctx.fillRect(W/2-ow/2,y+h+4,ow,24); ctx.fillStyle="#dfe6f5"; ctx.fillText(oben,W/2,y+h+16); }
+    const h=76, y=tiRgOben(), x=tiRgX(w,y,oben?h+28:h), m=x+w/2;
+    if(oben){ ctx.font="700 15px 'Barlow Condensed',sans-serif"; const ow=ctx.measureText(oben).width+28; ctx.fillStyle="rgba(30,38,56,.94)"; ctx.fillRect(m-ow/2,y+h+4,ow,24); ctx.fillStyle="#dfe6f5"; ctx.fillText(oben,m,y+h+16); }
     ctx.fillStyle="rgba(8,11,17,.9)"; ctx.fillRect(x,y,w,h); ctx.fillStyle=farbe; ctx.fillRect(x,y,w,3);
-    ctx.font="800 22px 'RaniraSeason',Georgia,serif"; ctx.fillStyle=farbe; ctx.fillText(kopf,W/2,y+20,w-16);
-    ctx.fillStyle="#f4f1e8"; ctx.font="700 16px 'Barlow Condensed',sans-serif"; ctx.fillText(mitte,W/2,y+45,w-16);
-    ctx.fillStyle="#b9c2d4"; ctx.fillText(unten,W/2,y+64,w-16);
+    ctx.font="800 22px 'RaniraSeason',Georgia,serif"; ctx.fillStyle=farbe; ctx.fillText(kopf,m,y+20,w-16);
+    ctx.fillStyle="#f4f1e8"; ctx.font="700 16px 'Barlow Condensed',sans-serif"; ctx.fillText(mitte,m,y+45,w-16);
+    ctx.fillStyle="#b9c2d4"; ctx.fillText(unten,m,y+64,w-16);
     ctx.restore();
   }
   function tiRgLaeuft(){ return !!(tiSt.rgLauf&&tiSt.rg&&tennisIsoAktiv()); }
@@ -55961,7 +55987,7 @@
     // waehrend des Ballwechsels: nur eine schmale Zeile, der Platz bleibt frei
     ctx.save(); ctx.font="800 18px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const z=punkte+"   ·   Aufschlag "+tiVor(u[pl.S]), w=ctx.measureText(z).width+30;
-    ctx.fillStyle="rgba(8,11,17,.86)"; const y=tiRgOben(); ctx.fillRect(W/2-w/2,y,w,28); ctx.fillStyle="#f4f1e8"; ctx.fillText(z,W/2,y+14); ctx.restore();
+    ctx.fillStyle="rgba(8,11,17,.86)"; const y=tiRgOben(), lx=tiRgX(w,y,28); ctx.fillRect(lx,y,w,28); ctx.fillStyle="#f4f1e8"; ctx.fillText(z,lx+w/2,y+14); ctx.restore();
   }
 
   // Was gerade zu sehen ist: Paar, Plan, Zeit im Ballwechsel.
@@ -56312,9 +56338,10 @@
       for(const s of fertig?[pl.L]:[0,1]){ const o=tiSpur(pl.tracks[s],t); pts.push(tiP(kr,o.x,o.y,0),tiP(kr,o.x,o.y,2.6)); }
       for(const sl of fertig?[letzter]:pl.schlaege)if(t>=sl.t0-0.05&&sl.ziel)pts.push(tiP(kr,sl.ziel.x,sl.ziel.y,0));
       const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
-      zz=tiK(Math.min(W*(fertig?0.6:0.82)/Math.max(1,Math.max(...xs)-Math.min(...xs)),H*(fertig?0.5:0.66)/Math.max(1,Math.max(...ys)-Math.min(...ys))),1,1.65);
-      // oben liegt die Tafel: das Geschehen etwas tiefer ins Bild ruecken
-      zf=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2-H*0.08];
+      // freie Flaeche: unter der Tafel (Ergebnis 76 hoch, sonst die schmale Zeile) und ueber der Bedienleiste
+      const oben=tiRgOben()+(fertig?84:36), unten=H*0.92;
+      zz=tiK(Math.min(W*(fertig?0.6:0.82)/Math.max(1,Math.max(...xs)-Math.min(...xs)),(unten-oben)*0.9/Math.max(1,Math.max(...ys)-Math.min(...ys))),1,1.65);
+      zf=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2-((oben+unten)/2-H/2)/zz];
     }
     { const dt=tiSt.zLetzt==null?1:buehneT-tiSt.zLetzt, a=!running||dt<0||dt>1||tiSt.pn!==p?1:1-Math.exp(-12*dt);
       const c=tiSt.z||{z:1,x:W/2,y:H/2}; const n={z:c.z+(zz-c.z)*a,x:c.x+(zf[0]-c.x)*a,y:c.y+(zf[1]-c.y)*a}; tiSt.z=n; tiSt.zLetzt=buehneT; }
@@ -56414,6 +56441,8 @@
     // Tafeln
     const stand=entschieden&&!inLead?pa.nachher:pa.vorher;
     // Waehrend der Zwischenstand-Karte (zeichneBuehneZwischenstand) nicht: die Karte laege sonst auf der Tafel.
+    // Wo die Spieler am Ball im Bild stehen (die Regie-Tafeln weichen ihnen aus)
+    tiSt.koepfe=szene.filter(o=>!o.bank).map(o=>{ const f=sicht(tiP(kr,o.x,o.y,0)), k=sicht(tiP(kr,o.x,o.y,3.2)), b=(f[1]-k[1])*0.45; return {l:f[0]-b,r:f[0]+b,t:k[1],b:f[1]}; });
     if(rg){ if(inPause)tiRgPause(liste,pa); else if(!L.schluss)tiRgTafeln(liste,pa,pl,t,entschieden&&!inLead,farben); }
     else if(!(buehneZwischenstand&&buehneT<buehneZwischenstand.bis&&!L.schluss))tiStandTafel(liste,d,stand,pl.S,p===d.letztes&&entschieden,farben,pa.ri);
     // im App-HUD steht die Duell-Leiste oben (Stand und Sieger je Duell); dort braucht es die eigene Liste nicht.
