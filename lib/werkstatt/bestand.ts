@@ -121,7 +121,8 @@ export function listeBestand(): WerkstattListenSpieler[] {
       id: p.id,
       name: p.name,
       rasse: a?.race ?? p.race,
-      klasse: a?.attributes ? spielerMitAenderungen(p, { attributes: a.attributes }).className : p.className,
+      // Nur die Klasse: `spielerMitAenderungen` rechnet dazu den Marktwert über die ganze Liste, das sind rund 0,1 s je Spieler.
+      klasse: a?.attributes && p.attributeSheetStats ? klasseAusWerten({ attributes: { ...(p.attributeSheetStats as unknown as WerkstattWerte["attributes"]), ...a.attributes } }, p.className) : p.className,
       groesse: a?.height ?? spielerGroesse(p) ?? 0,
       marktwert: p.marketValue,
       bild: bildVon(p, "thumb"),
