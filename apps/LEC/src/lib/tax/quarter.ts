@@ -96,6 +96,8 @@ export const isRegel = (id: QuarterId): boolean => quarterRange(id).to >= REGELB
 export interface TaxOrder {
   /** Steuertag (Berliner Tag): Lieferdatum, wo Billbee eines liefert, sonst das Bestelldatum (Stichtag 01.01.2027, Plan 1.7). */
   day: string;
+  /** Billbee hat ein Versanddatum geliefert (Hinweis „Jahreswechsel“: schon im Dezember versendete Bestellungen sind sicher steuerfrei). */
+  versendet?: boolean;
   /** Artikel brutto, ohne Versand. */
   revenue: number;
   /** Versand, den der Käufer zahlt (gehört zum Entgelt). */
