@@ -4,6 +4,7 @@
  */
 import type { ContractShape, GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { alterVerlaufFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { wunschWahlFuer } from "@/lib/contracts/spieler-wuensche";
 import type { WunschKontext } from "@/lib/contracts/spieler-wuensche-typen";
 import { erwarteteRolleImTeam } from "@/lib/contracts/tisch-vertragspunkte";
@@ -51,6 +52,8 @@ export function wunschKontextFuer(
     alter: alterVonSpieler(gameState, player.id),
     erwartet: vertragsPunkteAktivFuer(gameState) ? erwarteteRolleImTeam(gameState, teamId, player) : null,
     unzufrieden: unzufrieden ?? istUnzufrieden(gameState, teamId, player.id),
+    gehaltHeute: eintrag.salary ?? 0,
+    laesstNach: alterVerlaufFuer(gameState, player)?.laesstNach ?? false,
     kuerzesteLaufzeit: kuerzesteLaufzeitFuer(eintrag),
     angebot: {
       rolle: punkte ? punkte.wahl.rolle : (eintrag.rollenVersprechen?.rolle ?? null),

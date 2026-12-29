@@ -25,6 +25,7 @@ export type TischWuensche = {
   ergebnis: number;
   bleibeProzent: number;
   wunschProzent: number;
+  untergrenze: boolean;
   bleibeTitel: string;
   /** Warum er (nicht) so sehr bleiben will. */
   bleibeHinweis: string;
@@ -49,6 +50,7 @@ export function tischWuensche(w: WunschErgebnis, p: { alter: number | null; trai
     ergebnis: w.ergebnis,
     bleibeProzent: Math.round(w.bleibeAnteil * 100),
     wunschProzent: Math.round(w.wunschAnteil * 100),
+    untergrenze: w.untergrenze,
     bleibeTitel: w.bleibeTitel ?? "Will unbedingt bleiben",
     bleibeHinweis: t(w.bleibtNichtWeil ? BLEIBT_NICHT[w.bleibtNichtWeil] : w.bleibeGruende.join(", ")),
     liste: w.liste.map((z) => ({

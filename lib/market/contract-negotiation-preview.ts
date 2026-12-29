@@ -49,7 +49,7 @@ import type { KiLaufzeitPlan } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { LOYAL_HARMONIE_ABZUG, loyalHarmonieGilt, TEAM_HARMONIE_ABZUG, teamHarmonieGilt } from "@/lib/contracts/loyal-harmonie-abzug";
 import { GEHALTS_NACHLASS, gehaltsNachlassTitel, type GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
 import { gehaltsNachlassVon, type GehaltsNachlassKontext } from "@/lib/contracts/gehalts-nachlass-spielstand";
-import { wunschErfuellt, wuenscheFuer, wunschRechnung, WUENSCHE, type Wunsch } from "@/lib/contracts/spieler-wuensche";
+import { wunschErfuellt, wuenscheFuer, wunschRechnung, wunschUntergrenze, WUENSCHE, type Wunsch } from "@/lib/contracts/spieler-wuensche";
 import type { WunschKontext, WunschErgebnis } from "@/lib/contracts/spieler-wuensche-typen";
 
 type ContractPreviewInput = {
@@ -2311,41 +2311,49 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     const bleibeNeu = wunschLage.unzufrieden ? 0 : langeStarBindung ? anteil * WUENSCHE.BLEIBE_ANTEIL_STAR_LANG : anteil;
     const rechnung = wunschRechnung({ bleibe: bleibeNeu, bleibeHeute, erfuellt: wunschErfuellteListe, schonDrin, star: laufzeitBewertung?.star === true });
     const ohne = expectedSalary;
-    if (rechnung.bleibe > 0 && nachlass) {
+    // Gezeigt wird der Preis, als waere nichts erfuellt: was schon eingerechnet war, gehoert zu den Wuenschen.
+    const ohneAlles = roundMoney(ohne / Math.max(0.5, schonDrin), 2) ?? ohne;
+    const ziel = ohne * rechnung.faktor;
+    const grenze = wunschUntergrenze({ ohneAlles, gehalt: wunschLage.gehaltHeute, laesstNach: wunschLage.laesstNach });
+    // Nie teurer als ohne die Regel, auch nicht durch die Untergrenze.
+    expectedSalary = roundMoney(Math.min(ohne * (1 - bleibeHeute), Math.max(ziel, grenze)), 2) ?? ohne;
+    const faktor = ohne > 0 ? expectedSalary / ohne : 1;
+    const bleibeFaktor = Math.min(1, Math.max(faktor, 1 - rechnung.bleibe));
+    if (bleibeFaktor < 1 && nachlass) {
       pushDemandBreakdown(demandBreakdown, {
         key: "gehalts_nachlass",
         label: gehaltsNachlassTitel(nachlass, Boolean(input.gehaltsNachlass?.verlaengerung)),
         category: "fit",
-        multiplier: roundMoney(1 - rechnung.bleibe, 4) ?? 1,
+        multiplier: roundMoney(bleibeFaktor, 4) ?? 1,
         reason: nachlass.gruende.map((g) => g.text).join(", "),
       });
     }
-    if (rechnung.wuensche > 0) {
+    if (faktor < bleibeFaktor) {
       pushDemandBreakdown(demandBreakdown, {
         key: "wuensche",
         label: "Erfüllte Wünsche",
         category: "contract",
-        multiplier: roundMoney(1 - rechnung.wuensche, 4) ?? 1,
+        multiplier: roundMoney(faktor / bleibeFaktor, 4) ?? 1,
         reason: `${wunschErfuellteListe.length} von ${wunschListe.length} Wünschen erfüllt.`,
       });
     }
-    demandMultiplier = demandMultiplier != null ? demandMultiplier * rechnung.faktor : null;
-    expectedSalary = roundMoney(ohne * rechnung.faktor, 2) ?? ohne;
+    demandMultiplier = demandMultiplier != null ? demandMultiplier * faktor : null;
     // Die Abschläge gehören zu seiner Forderung: die Beleidigungsgrenze misst gegen die neue Zahl, sonst wäre sie selbst ein Lowball.
     baseDemandBeforeDefiance = roundMoney(expectedSalary / (1 + appliedDefianceSurchargePct), 4);
-    // Gezeigt wird der Preis, als waere nichts erfuellt: was schon eingerechnet war, gehoert zu den Wuenschen.
-    const ohneAlles = roundMoney(ohne / Math.max(0.5, schonDrin), 2) ?? ohne;
-    const wunschGesamt = 1 - Math.max(0.5, schonDrin) * (1 - rechnung.wuensche);
+    const bleibeBetrag = roundMoney(Math.min(ohneAlles * rechnung.bleibe, Math.max(0, ohneAlles - expectedSalary)), 2) ?? 0;
+    const bleibeAnteil = ohneAlles > 0 ? bleibeBetrag / ohneAlles : 0;
+    const wunschGesamt = ohneAlles > bleibeBetrag ? Math.max(0, 1 - expectedSalary / (ohneAlles - bleibeBetrag)) : 0;
     wunschErgebnis = {
       liste: wunschListe.map((w) => ({ ...w, erfuellt: wunschErfuellteListe.includes(w) })),
       ohne: ohneAlles,
       heute: roundMoney(ohne * (1 - bleibeHeute), 2) ?? ohne,
-      bleibeAnteil: rechnung.bleibe,
+      bleibeAnteil,
       wunschAnteil: wunschGesamt,
-      bleibeBetrag: roundMoney(ohneAlles * rechnung.bleibe, 2) ?? 0,
+      bleibeBetrag,
+      untergrenze: expectedSalary > ziel + 0.005,
       ergebnis: expectedSalary,
-      bleibeTitel: rechnung.bleibe > 0 && nachlass ? gehaltsNachlassTitel(nachlass, true) : null,
-      bleibeGruende: rechnung.bleibe > 0 && nachlass ? nachlass.gruende.map((g) => g.text) : [],
+      bleibeTitel: bleibeAnteil > 0 && nachlass ? gehaltsNachlassTitel(nachlass, true) : null,
+      bleibeGruende: bleibeAnteil > 0 && nachlass ? nachlass.gruende.map((g) => g.text) : [],
       bleibtNichtWeil:
         rechnung.bleibe > 0
           ? null

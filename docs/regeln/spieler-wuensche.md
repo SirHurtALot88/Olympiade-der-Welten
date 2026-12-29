@@ -9,6 +9,8 @@ mindestens einen 3-Season-Vertrag und dafür wird dann der Vertrag dann auch um 
   (keine Laufzeit, die ohnehin gesperrt ist; „Titelchance“ wird nicht gezogen).
 - Alle zusammen 12 bis 22 %, etwa jeder Zehnte bis 30 %; Stars 10,5 bis 14 %; Unzufriedene (keine Stars) die Hälfte.
 - „Will unbedingt bleiben“ (aus dem Gehaltsnachlass) kommt obendrauf; Stars mit mehr als 2 Saisons davon 55 %; Unzufriedene nichts Neues.
+- Untergrenze: Bleibewille und Wünsche drücken nie unter 80 % des heutigen Gehalts, außer die Karriere geht abwärts („lässt nach“). Verlangt er
+  ohne jeden Nachlass schon weniger, kommen höchstens 10 % dazu (gilt für alle, auch Ältere).
 - Niemand wird teurer als ohne die Regel. Was schon als Abschlag in der Forderung steckte, zählt nicht doppelt.
 - Die KI nutzt dieselben Wünsche; „Geld vorne“ nur, wenn die eigene Kasse (ohne Kredit) es trägt.
 
