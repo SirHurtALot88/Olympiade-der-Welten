@@ -40,6 +40,9 @@ import { buildInitialLeagueAssignment, isLeagueSplitActive, type LeagueTier } fr
 import { isFatigueActiveRecoveryEnabled } from "@/lib/fatigue/fatigue-injury-service";
 import { formatGameFlowBlocker } from "@/lib/foundation/game-flow-blocker-labels";
 
+// Prüft u. a. die DB-Attribute im neuen Spiel: ohne die gleichmäßige Verteilung (die hat tests/attribut-verteilung.test.ts).
+process.env.OLY_ATTRIBUT_VERTEILUNG = "alt";
+
 afterEach(() => {
   vi.unstubAllEnvs();
 });

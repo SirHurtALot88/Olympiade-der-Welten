@@ -4,6 +4,7 @@
  * die Ablage nie (`docs/regeln/spieler-ausgaben.md`). NUR SERVER.
  */
 import type { LorePaar, LoreStufe } from "@/lib/beziehungen/lore-beziehungen";
+import { verteileWelt, type Festgehalten } from "@/lib/alter/attribut-verteilung";
 import { attachPlayerPortraitPath } from "@/lib/data/playerPortraitMap";
 import { enrichPlayerDerivedStats } from "@/lib/data/playerStatsAdapter";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -14,8 +15,9 @@ import { SPIELER_AUSGABE_AKTUELL } from "@/lib/players/spieler-ausgabe";
 import { buildPlayerPotentialRecordsForSave } from "@/lib/progression/player-potential-service";
 import { ergaenzeWerkstattBeziehungen } from "@/lib/resolve/lore-beziehungen-regel";
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
-import { aktiveFreigaben, leseFreigaben, type Freigabe } from "@/lib/werkstatt/freigabe-ablage";
+import { aktiveFreigaben, leseFreigaben, type Freigabe, type FreigabeAblage } from "@/lib/werkstatt/freigabe-ablage";
 import { spielerMitAenderungen } from "@/lib/werkstatt/bestand-anwenden";
+import { ladeAlles } from "@/lib/werkstatt/eigene";
 import { klasseAusWerten } from "@/lib/werkstatt/klasse";
 import { mitRamonaPersoenlichkeit } from "@/lib/werkstatt/ramona-bestand";
 import { werkstattWirtschaft } from "@/lib/werkstatt/rechnung";
@@ -71,29 +73,68 @@ export function figurAlsSpieler(f: Freigabe): Player {
   return enrichPlayerDerivedStats(attachPlayerPortraitPath(applyLeagueDisciplineRatingsToPlayer(roh, new Map([[roh.id, eignung]]))));
 }
 
-/** Vorhandene Spieler mit Ramonas Persönlichkeit, darüber Chris' freigeschaltete Änderungen; alle anderen bleiben dieselben Objekte. */
-export function mitGeaendertenSpielern(players: Player[], ablage = leseFreigaben()): Player[] {
-  const aenderungen = ablage.bestand ?? {};
-  return players.map((p) => {
-    const mit = mitRamonaPersoenlichkeit(p);
-    return aenderungen[p.id] ? spielerMitAenderungen(mit, aenderungen[p.id]!.aenderungen) : mit;
-  });
+/** `OLY_ATTRIBUT_VERTEILUNG=alt`: neue Spiele starten mit den Werten der Spielerliste (nur beim Anlegen gelesen). */
+export const attributVerteilungAn = () => !["alt", "aus", "0", "false"].includes((process.env["OLY_ATTRIBUT_VERTEILUNG"] ?? "").trim().toLowerCase());
+
+/** Was Chris selbst verstellt hat: gegen den Vorschlag bzw. die Spielerliste geänderte Werte. */
+function festgehalten(players: readonly Player[], ablage: FreigabeAblage): Festgehalten {
+  const fest = new Map<string, { attribute: Set<string>; persoenlichkeit: Set<string> }>();
+  const zu = (id: string) => fest.get(id) ?? fest.set(id, { attribute: new Set(), persoenlichkeit: new Set() }).get(id)!;
+  const liste = new Map(players.map((p) => [p.id, p]));
+  for (const [id, b] of Object.entries(ablage.bestand ?? {})) {
+    const alt = liste.get(id)?.attributeSheetStats as unknown as Record<string, number> | undefined;
+    for (const [k, w] of Object.entries(b.aenderungen.attributes ?? {})) if (alt && alt[k] !== w) zu(id).attribute.add(k);
+    for (const k of Object.keys(b.aenderungen.persoenlichkeit ?? {})) zu(id).persoenlichkeit.add(k);
+  }
+  const eintraege = new Map(ladeAlles().eintraege.map((e) => [e.id, e]));
+  for (const f of aktiveFreigaben(ablage)) {
+    const vorschlag = eintraege.get(f.werkstattId)?.vorschlag;
+    if (!vorschlag) continue;
+    for (const k of WERKSTATT_ATTRIBUTE) if (vorschlag.attributes[k] !== f.werte.attributes[k]) zu(f.playerId).attribute.add(k);
+    for (const [k, w] of Object.entries(f.werte.persoenlichkeit)) if ((vorschlag.persoenlichkeit as Record<string, number>)[k] !== w) zu(f.playerId).persoenlichkeit.add(k);
+  }
+  return fest;
 }
 
 /**
- * Frischer Grundstand plus freigeschaltete Figuren, Ramonas Persönlichkeit und Änderungen an vorhandenen Spielern, samt
- * Grundwerten und Ausgabe-Nummer.
+ * Die Welt eines neuen Spiels, gleichmäßig verteilt: gemessen an Spielerliste UND freigeschalteten Figuren, damit die Grundwerte (Speicher-Weg,
+ * nur die Spielerliste) und der Spielstand dieselben Zahlen bekommen.
+ */
+function neueWelt(players: Player[], ablage: FreigabeAblage): { liste: Player[]; figuren: Player[] } {
+  const geaendert = players.map((p) => {
+    const mit = mitRamonaPersoenlichkeit(p);
+    const b = ablage.bestand?.[p.id];
+    return b ? spielerMitAenderungen(mit, b.aenderungen) : mit;
+  });
+  const vorhanden = new Set(players.flatMap((p) => [p.id, p.name]));
+  const figuren = aktiveFreigaben(ablage)
+    .filter((f) => !vorhanden.has(f.playerId) && !vorhanden.has(f.name))
+    .map(figurAlsSpieler);
+  if (!attributVerteilungAn()) return { liste: geaendert, figuren };
+  const alle = verteileWelt([...geaendert, ...figuren], festgehalten(players, ablage));
+  return { liste: alle.slice(0, geaendert.length), figuren: alle.slice(geaendert.length) };
+}
+
+/** Vorhandene Spieler mit Ramonas Persönlichkeit, darüber Chris' freigeschaltete Änderungen; alle anderen bleiben dieselben Objekte. */
+export function mitGeaendertenSpielern(players: Player[], ablage = leseFreigaben()): Player[] {
+  return neueWelt(players, ablage).liste;
+}
+
+/**
+ * Frischer Grundstand plus freigeschaltete Figuren, Ramonas Persönlichkeit, Änderungen an vorhandenen Spielern und die
+ * gleichmäßige Verteilung der Attribute, samt Grundwerten und Ausgabe-Nummer.
  */
 export function mitFreigeschaltetenFiguren(gameState: GameState): GameState {
   const ablage = leseFreigaben();
-  const vorhanden = new Set(gameState.players.flatMap((p) => [p.id, p.name]));
-  const neu = aktiveFreigaben(ablage)
-    .filter((f) => !vorhanden.has(f.playerId) && !vorhanden.has(f.name))
-    .map(figurAlsSpieler);
-  const seasonState = ablage.stand > 0 ? { ...gameState.seasonState, spielerAusgabe: SPIELER_AUSGABE_AKTUELL + ablage.stand } : gameState.seasonState;
-  const players = mitGeaendertenSpielern(gameState.players, ablage);
-  // Grundwerte nur für Spieler, die Chris geändert hat: sie kennen keine Persönlichkeit.
-  const geaendert = players.filter((p) => ablage.bestand?.[p.id]);
+  const verteilt = attributVerteilungAn();
+  const seasonState = {
+    ...gameState.seasonState,
+    ...(ablage.stand > 0 ? { spielerAusgabe: SPIELER_AUSGABE_AKTUELL + ablage.stand } : {}),
+    ...(verteilt ? { attributVerteilung: "gleich" as const } : {}),
+  };
+  const { liste: players, figuren: neu } = neueWelt(gameState.players, ablage);
+  // Grundwerte nur für Spieler, deren Werte sich geändert haben (mit Verteilung: alle): sie kennen keine Persönlichkeit.
+  const geaendert = verteilt ? players : players.filter((p) => ablage.bestand?.[p.id]);
   if (neu.length === 0 && geaendert.length === 0) return { ...gameState, seasonState, players };
   const ids = new Set(geaendert.map((p) => p.id));
   return {
