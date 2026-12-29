@@ -12,6 +12,8 @@
 import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
 import { JeSpieltag } from "@/components/ui/GameTerm";
 import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
+import { abstiegsKlauselSatz, gehaltBeiAbstieg, hatAbstiegsKlausel } from "@/lib/contracts/abstiegs-klausel";
+import { getLeagueOf } from "@/lib/season/league-split";
 import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
@@ -299,6 +301,7 @@ export default function TeamVertraege({
                           <span className="tsv-geh">
                             <b>{de((eigenesTeam ? z.gehalt : z.gehaltRoh) as number)}</b>
                             <small>{de(gehaltJeSpieltag((eigenesTeam ? z.gehalt : z.gehaltRoh) as number) ?? 0, 2)} <JeSpieltag /></small>
+                            {eigenesTeam && eintrag ? <KlauselZeile gameState={gameState} eintrag={eintrag} /> : null}
                           </span>
                         ) : (
                           "—"
@@ -478,4 +481,15 @@ export default function TeamVertraege({
       </aside>
     </div>
   );
+}
+
+/** ABSTIEGSKLAUSEL (29.12.): die kurze Zeile unter dem Gehalt, mit dem ganzen Satz als Hinweis. */
+function KlauselZeile({ gameState, eintrag }: { gameState: GameState; eintrag: GameState["rosters"][number] }) {
+  const gehalt = eintrag.negotiatedAnnualSalary ?? eintrag.salary;
+  const satz = abstiegsKlauselSatz(gameState, { teamId: eintrag.teamId, eintrag, gehalt });
+  if (!satz || !hatAbstiegsKlausel(gameState, eintrag)) return null;
+  const voll = eintrag.abstiegsKuerzung?.vollesJahresgehalt;
+  if (voll != null) return <small title={satz} data-testid="team-vertrag-klausel">gekürzt von {de(voll)}</small>;
+  if (getLeagueOf(gameState, eintrag.teamId) !== "liga1") return null;
+  return <small title={satz} data-testid="team-vertrag-klausel">Abstieg: {de(gehaltBeiAbstieg(gehalt))}</small>;
 }

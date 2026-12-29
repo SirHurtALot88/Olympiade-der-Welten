@@ -14,6 +14,7 @@
  *     faellt mit Grund weg. Ist das Fenster beim Anlegen schon offen, laeuft Antwort und Wechsel sofort danach (`fuehreAngeboteAus`).
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
+import { kuerzeVertrag } from "@/lib/contracts/abstiegs-klausel";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
 import { meldeWechselAnteil } from "@/lib/season/wechsel-fortschritt";
@@ -1408,6 +1409,15 @@ export function angebotBuchungsKonditionen(gameState: GameState, saveId: string,
   } catch {
     return null;
   }
+}
+
+/** ABSTIEGSKLAUSEL: vor dem Abstieg zugesagt, der neue Vertrag beginnt gekuerzt (am Kadereintrag des neuen Klubs). */
+function kuerzeNachAbstieg(input: { saveId: string; persistence: PersistenceService }, angebot: AngebotVorgangRecord): void {
+  const nach = input.persistence.getSaveById(input.saveId);
+  if (!nach || !angebot.abstiegsKuerzungVorgemerkt) return;
+  const gs = nach.gameState;
+  const rosters = gs.rosters.map((r) => (r.teamId === angebot.kaeuferTeamId && r.playerId === angebot.playerId ? kuerzeVertrag(r, gs.season.id) : r));
+  input.persistence.saveSingleplayerState(input.saveId, { ...gs, rosters }, { status: nach.status });
 }
 
 /** Das Rollen-Versprechen steht am Kadereintrag des neuen Klubs (VERHANDLUNG-SPIELER); die Einsaetze der Saison messen spaeter, ob es gehalten wird. */

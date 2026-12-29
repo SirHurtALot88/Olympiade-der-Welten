@@ -3510,6 +3510,8 @@ export type VorvertragRecord = {
   entschiedenSpieltag?: number;
   /** ABSCHLUSS_BESTAETIGUNG (22.12.): zugesagt, aber der Mensch hat noch nicht „Akzeptieren“ gedrueckt. */
   bestaetigungOffen?: boolean;
+  /** ABSTIEGSKLAUSEL: vor dem Abstieg des Zielklubs geschlossen, der neue Vertrag beginnt gekuerzt. */
+  abstiegsKuerzungVorgemerkt?: boolean;
 };
 
 export type ContractEventRecord = {
@@ -3872,6 +3874,12 @@ export type RosterEntry = {
    * Ein neuer Vertrag (Kauf, Vorvertrag) ersetzt den Eintrag.
    */
   wechselSperre?: { saison: number; bis: "winter" | "saisonwechsel" } | null;
+  /** ABSTIEGSKLAUSEL (29.12., `lib/contracts/abstiegs-klausel.ts`): Vertrag stammt von vor der Regel und hat keine Klausel. Eine neue Unterschrift entfernt die Marke. */
+  ohneAbstiegsKlausel?: true;
+  /** ABSTIEGSKLAUSEL: gesetzt = das Gehalt ist wegen Abstieg gekuerzt; beim Wiederaufstieg gilt wieder `vollesJahresgehalt`. */
+  abstiegsKuerzung?: { faktor: number; vollesJahresgehalt: number; seasonId: string } | null;
+  /** ABSTIEGSKLAUSEL: nach dem letzten Spieltag dieser Saison unterschrieben, ihr Abstieg ist schon eingepreist. */
+  klauselAbSaisonNach?: string | null;
   /** LEIHE (27.12., KM6, `lib/leihe/leihe.ts`): gesetzt = der Spieler ist ausgeliehen. `teamId` ist der Ausleiher, gehoeren tut er `leihe.verleiherTeamId`. */
   leihe?: LeiheVertrag | null;
   upkeep: number;
@@ -4356,6 +4364,8 @@ export type AngebotVorgangRecord = {
   raten?: number | null;
   gestelltAm: string | null;
   status: AngebotStatus;
+  /** ABSTIEGSKLAUSEL: vor dem Abstieg des Kaeufers zugesagt, der neue Vertrag beginnt gekuerzt. */
+  abstiegsKuerzungVorgemerkt?: boolean;
   /** Gegenforderung des Verkaeufers (nur Status `gegenforderung`). */
   gegenBetrag?: number | null;
   /** ABLOESE-RATEN: Sofortbetrag und Ratenzahl der Gegenforderung („60 sofort“, „30 sofort + 40 in 3 Raten“, „80 in 4 Raten“); fehlen sie, gilt die Zahlweise des Gebots. */
@@ -6303,6 +6313,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ABSTIEGS_KLAUSEL (29.12., lib/resolve/abstiegs-klausel.ts): Wechselliste der laufenden Saison. */
+  abstiegsKlausel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLASSEN_AUSGLEICH (28.12., lib/resolve/klassen-ausgleich.ts): Wechselliste der laufenden Saison. */
   /** KLASSEN-AUSGLEICH: Zuschläge je Klasse (Rangfolge wie bei der letzten Abrechnung) und die Wechsel der letzten Abrechnung. */
   klassenBuch?: {
