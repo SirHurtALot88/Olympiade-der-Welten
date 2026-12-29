@@ -49,9 +49,12 @@ Menschen-Teams entscheiden selbst, das Fenster zum Saisonwechsel bleibt wie bish
 Befund aus dem Fünf-Saisons-Test: Liga 2 bei 120 % der festen Einnahmen (15 von 20 Klubs darüber), und von den zugesagten Vertragsgesprächen der KI platzten fast alle. Ursache der geplatzten Gespräche: wer Wort halten wollte, sagte nur mit Angebot zu; wer es brechen wollte, sagte immer zu.
 
 - **Zusagen:** Ein KI-Klub sagt ein Vertragsgespräch nur zu, wenn er nach dem nächsten Spieltag wirklich ein Angebot vorlegen würde (sonst verspricht er etwas anderes oder nichts). Unzuverlässige Sportchefs brechen selten: Gespräche werden mit 80 bis 100 % gehalten (`KI_HAELT_GESPRAECH`).
-- **Gehälter:** Beim Verlängern (auch vorzeitig) zählt die Gehaltssumme, die der Kader nächste Saison trägt, gegen die festen Einnahmen. Über 100 % wird nur noch mit Rücklage angehoben (halbe Kasse über der halben Jahreseinnahme), die sechs Wertvollsten und wen der Klub-Plan halten will, haben 10 % mehr Raum. Wer nicht passt, kommt auf die Liste (Wichtige erst an der Saisonmitte). Kader bis 12, ein gleiches oder kleineres Gehalt und Menschen ohne Delegation sind nie betroffen.
+- **Gehälter:** Beim Verlängern (auch vorzeitig) zählt die Gehaltssumme, die der Kader nächste Saison trägt, gegen die festen Einnahmen. Über 100 % wird nur noch mit Rücklage angehoben (halbe Kasse über der halben Jahreseinnahme), die sechs Wertvollsten und wen der Klub-Plan halten will, haben 10 % mehr Raum. Wer nicht passt, kommt auf die Liste (Wichtige erst an der Saisonmitte). Auslaufende am Mindestkader von 12 und Menschen ohne Delegation sind nie betroffen; ein gleiches oder kleineres Gehalt sperrt nur das Minus.
 
-Rückweg `OLY_KI_VERTRAGS_MASS=alt`. Code: `lib/contracts/gehaltsmasse.ts`, `lib/morale/versprechen.ts`.
+- **Kredite und Abstieg:** Geliehenes Geld ist keine Rücklage. Nach einem Abstieg zählen am Saisonende höchstens die üblichen festen Einnahmen der neuen Liga. Liegt die Kasse ohne Kredite im Minus, werden nur noch die Wichtigen verlängert. Am Saisonende werden die Wichtigen nie gesperrt (sie gingen sonst ablösefrei).
+- **Wagnis nach dem Abstieg** (Chris, 29.12.: „ne legit taktik, sollte aber nicht immer der alltag bleiben“): Manager mit Ehrgeiz plus Risikofreude ab 13 wagen den Wiederaufstieg auf Pump, höchstens ein Viertel der Absteiger (mindestens einer). Sie verlängern und leihen im Jahr danach wie bisher. Alle anderen sparen und leihen nichts für Zukäufe (außer unter dem Mindestkader). Wer gewagt hat und unten bleibt, gibt in der Saison danach bei Minus auch teure Wichtige ab. Keine Abstiegsklausel.
+
+Rückweg `OLY_KI_VERTRAGS_MASS=alt`. Code: `lib/contracts/gehaltsmasse.ts`, `lib/contracts/abstiegs-wagnis.ts`, `lib/morale/versprechen.ts`.
 
 ## Stempel
 

@@ -6,6 +6,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 vi.mock("@/lib/finance/gehalt-nach-einnahmen", () => ({ festeEinnahmenFuer: () => 30 }));
 
 const { sprengtEinnahmen } = await import("@/lib/contracts/gehaltsmasse");
+const { abstiegsLage } = await import("@/lib/contracts/abstiegs-wagnis");
 
 /** 14 Spieler zu je 2 (Summe 28), p0 laeuft aus. */
 function spielstand(opt: { regel?: boolean; kasse?: number; kader?: number; abgabe?: string[] } = {}): GameState {
@@ -48,5 +49,45 @@ describe("Gehaltsmasse: KI verlaengert mit Mass", () => {
     expect(frage(spielstand({ kader: 12 }), 20)).toBe(false);
     expect(frage(spielstand(), 2)).toBe(false);
     expect(frage(spielstand({ regel: false }), 20)).toBe(false);
+  });
+});
+
+describe("Gehaltsmasse: Kredit und Abstieg", () => {
+  const kredit = (gs: GameState, betrag: number) =>
+    ({ ...gs, seasonState: { ...gs.seasonState, loans: [{ borrowerTeamId: "K", status: "active", principalOutstanding: betrag }] } }) as unknown as GameState;
+
+  it("geliehenes Geld ist keine Ruecklage", () => {
+    expect(frage(spielstand({ kasse: 40 }), 8)).toBe(false);
+    expect(frage(kredit(spielstand({ kasse: 40 }), 30), 8)).toBe(true);
+  });
+
+  it("im Minus nur noch die Wichtigen, auch ohne Aufschlag", () => {
+    const gs = kredit(spielstand({ kasse: 5 }), 20);
+    expect(frage(gs, 2)).toBe(true);
+    expect(frage(gs, 2, true)).toBe(false);
+  });
+
+  const abgestiegen = (ambition: number, saison: string) => {
+    const gs = kredit(spielstand({ kasse: 5 }), 20);
+    return {
+      ...gs,
+      season: { ...gs.season, id: saison },
+      teamIdentities: [{ teamId: "K", ambition }],
+      seasonState: {
+        ...gs.seasonState,
+        leagueByTeamId: { K: "liga2" },
+        kiVertragsMass: { seasonId: saison, wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" },
+        leagueMovementLogs: [{ seasonId: "season-2", relegatedTeamIds: ["K"] }],
+      },
+    } as unknown as GameState;
+  };
+
+  it("mutige Manager wagen, vorsichtige sparen, danach zahlt der Wagemutige", () => {
+    expect(abstiegsLage(abgestiegen(10, "season-3"), "K")).toBe("wagt");
+    expect(abstiegsLage(abgestiegen(3, "season-3"), "K")).toBe("spart");
+    expect(abstiegsLage(abgestiegen(10, "season-4"), "K")).toBe("gescheitert");
+    expect(abstiegsLage(abgestiegen(3, "season-4"), "K")).toBe("keins");
+    expect(frage(abgestiegen(10, "season-3"), 20)).toBe(false);
+    expect(frage(abgestiegen(3, "season-3"), 20)).toBe(true);
   });
 });

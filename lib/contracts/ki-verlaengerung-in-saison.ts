@@ -5,7 +5,7 @@ import {
   previewContractRenewalAction,
 } from "@/lib/contracts/contract-renewal-service";
 import { gibSpielerFrei, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
-import { sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
+import { istWichtig, sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
 import {
   bezahlbarerErsatz,
   entscheidungsSpieltag,
@@ -48,12 +48,6 @@ const FREIGABE_KADER_UNTEN = 14;
 
 /** KI_VERTRAGS_MASS: Grund, wenn die Gehaltssumme der naechsten Saison ueber den festen Einnahmen laege. */
 export const UEBER_EINNAHMEN = "ueber_einnahmen";
-
-/** Wer zuerst Geld bekommt: die Wertvollsten und wen der Klub-Plan halten will. */
-function istWichtig(gameState: GameState, teamId: string, playerId: string, rang: number): boolean {
-  const urteil = klubPlanZeileFuer(gameState, teamId, playerId)?.urteil;
-  return rang <= VERTRAGS_MITTE.STERN_RANG || urteil === "verlaengern" || urteil === "halten";
-}
 
 /**
  * KI-VERLAENGERUNG MITTEN IN DER SAISON (Chris 21.11., docs/design/verlaengerung-in-saison-21-11.md).
