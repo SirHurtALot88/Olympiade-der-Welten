@@ -95,7 +95,8 @@
         vmMarkeSpaeter=false; ctx.restore();
       }
       const Z=groesseFaktor(g.u.groesse), mx=g.x+Math.sin(g.winkel)*26*Z, my=g.y+16-Math.max(Math.cos(g.winkel),0.25)*26*Z;
-      ctx.save(); ctx.setTransform(g.tr0); ctx.translate(g.x,g.y+16); ctx.scale(g.sk,g.sk); ctx.translate(-g.x,-(g.y+16));
+      const mk=g.liegt?g.sk:g.sk*0.6;   // 29.12.: wer humpelnd weiterlaeuft, traegt eine dezente Marke (die volle Groesse bleibt dem Liegenden)
+      ctx.save(); ctx.setTransform(g.tr0); ctx.translate(g.x,g.y+16); ctx.scale(mk,mk); ctx.translate(-g.x,-(g.y+16));
       zeichneVerletztMarke(ctx,g.u,mx-12*Z,my-24*Z+52*Z);
       ctx.restore();
     }
