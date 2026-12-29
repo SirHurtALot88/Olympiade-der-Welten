@@ -6,6 +6,7 @@
  * Trainingswunsch und Angebote zwischen Teams speichern nicht, was man gewaehlt hat. Dafuer steht eine Marke in der Gelesen-Liste des
  * Managers (`antwort|<art>|<brief>`), derselbe raumsichere Schreibweg wie „gelesen“.
  */
+import { pronomen } from "@/lib/text/pronomen";
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
 import { KI_KREDIT_ANFRAGE_QUELLE, kiKreditZahl } from "@/lib/finance/ki-kredit-anfrage-lesen";
 import { istTrainingsModus, trainingsWunschFolgen } from "@/lib/foundation/inbox-postfach";
@@ -217,7 +218,7 @@ function auslandsErgebnis(gameState: GameState, item: GameInboxItem): AntwortErg
     saetze:
       moral > 0
         ? [`${name} wäre gern gegangen (${auslandsZahl(a.gehaltDort)} C statt ${auslandsZahl(a.gehaltJetzt)} C Gehalt). Der Abzug baut sich über ${AUSLAND_VERWEIGERT_SPIELTAGE} Spieltage ab.`]
-        : [`${name} bleibt. Er wollte nicht unbedingt weg, das kostet keine Moral.`],
+        : [`${name} bleibt. ${pronomen(spieler).Er} wollte nicht unbedingt weg, das kostet keine Moral.`],
   };
 }
 

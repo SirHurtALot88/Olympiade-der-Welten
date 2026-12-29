@@ -121,7 +121,7 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
   } else if (rolle === "verkaeufer") {
     titel = offen ? `${kaeufer} bietet ${gebot} für ${name}` : `Angebot von ${kaeufer} für ${name}: ${statusText}`;
     text = offen
-      ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht er ${marktRundeVon(input.gameState) != null ? "am Ende dieser Runde der Marktwoche" : isTransferSellPhaseOpen(input.gameState) ? "sofort" : "im nächsten Transferfenster (Saisonmitte oder Saisonwechsel)"} zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.${warnSatz}`
+      ? `${kaeufer} will ${name} kaufen und bietet ${gebot} (Marktwert ${zahl(marktwert)} C). Nimmst du an, geht ${pronomen(spieler).er} ${marktRundeVon(input.gameState) != null ? "am Ende dieser Runde der Marktwoche" : isTransferSellPhaseOpen(input.gameState) ? "sofort" : "im nächsten Transferfenster (Saisonmitte oder Saisonwechsel)"} zu diesem Preis, abzüglich Restgehalt. Ohne Antwort verfällt das Angebot.${warnSatz}`
       : `${name}, ${kaeufer}, ${zahl(angebot.preis ?? angebot.betrag)} C: ${statusText}${angebot.grund ? `. ${angebotGrundText(angebot.grund)}` : ""}.`;
   } else if (konkurrenz) {
     titel = `Konkurrenz um ${name}`;
