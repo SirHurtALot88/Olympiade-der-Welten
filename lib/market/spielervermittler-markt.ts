@@ -187,7 +187,8 @@ export function fuehreVermittlerAuftraegeAus(input: {
   nur?: readonly string[];
 }): VermittlerAuftragErgebnis[] {
   // Jeder Verkauf und Kauf schreibt sonst den ganzen Spielstand (bei 39 Auftraegen rund 2 Minuten); gesammelt wird einmal geschrieben.
-  return gesammeltSpeichern(input.saveId, () => vermittlerAuftraegeImStand(input));
+  // Bricht die Runde ab, bleibt der Stand von vorher (kein Verkauf ohne Kaeufer); die Auftraege liegen noch und laufen beim naechsten Mal.
+  return gesammeltSpeichern(input.saveId, () => vermittlerAuftraegeImStand(input), { beiAbbruch: "verwerfen" });
 }
 
 function vermittlerAuftraegeImStand(input: Parameters<typeof fuehreVermittlerAuftraegeAus>[0]): VermittlerAuftragErgebnis[] {

@@ -38,4 +38,20 @@ describe("gesammelt speichern", () => {
     ).toThrow("abbruch");
     expect(aufDerPlatte().teams[0]!.cash).toBe(333);
   });
+
+  it("verwirft auf Wunsch alles, wenn der Ablauf mittendrin abbricht", () => {
+    const vorher = aufDerPlatte().teams[0]!.cash;
+    expect(() =>
+      gesammeltSpeichern(
+        save.saveId,
+        () => {
+          persistence.saveSingleplayerState(save.saveId, mitKasse(444));
+          throw new Error("abbruch");
+        },
+        { beiAbbruch: "verwerfen" },
+      ),
+    ).toThrow("abbruch");
+    expect(aufDerPlatte().teams[0]!.cash).toBe(vorher);
+    expect(persistence.getSaveById(save.saveId)!.gameState.teams[0]!.cash).toBe(vorher);
+  });
 });
