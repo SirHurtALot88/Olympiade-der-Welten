@@ -18,6 +18,24 @@ description: Skript, das ein neues Spiel mit echtem Startdraft anlegt und Saison
 2. Je Spieltag: KI-Aufstellung für Menschen, `runLocalMatchdayAutoRun`, `executeMatchdayAdvance`. Zur Saisonmitte startet der Advance den KI-Lauf im Hintergrund (Verkaufen, Kaufen, Angebote); das Skript wartet auf `aiPreseasonAutomationRuns["<saison>@mitte"]`.
 3. Saisonende: `runLocalSeasonCompletion`, Übergangskette (`advanceSeasonTransitionStep`), Verlängern, `applyPreSeasonNextSeasonSetup`, dann der KI-Saisonstart-Kauflauf (`starteKiSaisonstartKaufLaufImHintergrund`, wie die Route `/api/season/preseason-workflow`).
 
+## Wochen ohne Spiel (29.12.)
+
+Hat der Spielstand einen Saisonkalender, klickt der Lauf alles wie die App, über dieselben Route-Handler (`scripts/saisonlauf-wochen.ts`):
+
+- „Fertig“ je Woche (`POST /api/kalender/fertig`): Preseason, Marktrunden, Winterpause, Postseason samt Leihen, Klub-Wochen, Rückkäufen, Nachlegen und Assistentin.
+- Am Saisonende statt Saisonabschluss die drei Postseason-Wochen, dann „Saison beginnen“ wie `NeueSaison.tsx` (Fenster zum Saisonwechsel, `next_season_setup`, KI-Kauflauf).
+- Ohne Kalender (alte Stände) bleibt der alte Weg.
+
+Je Saison entstehen dazu:
+
+- `funktionen-sN.md`: jede Funktion mit Zähler, 0 ist markiert und wird laut ins Log geschrieben; verschluckte Fehler („übersprungen“) stehen darunter (`scripts/saisonlauf-funktionen.ts`).
+- `protokoll-sN.md`: je Woche und Spieltag, was passiert ist (Leihen, Marktrunden, Angebote mit Grund und Mitbietern, Klub-Wochen, Winterpause, Rückkäufe, Nachlegen, Vertragsauflösungen), mit Dauer und Speicher (`scripts/saisonlauf-protokoll.ts`).
+- `kennzahlen.md`/`.json`: Netto Ausland, Weltstärke, Gehalt zu Einnahmen je Liga, Klassenverteilung, Einsätze und Playerpunkte im Ausland, Marktwerte der jungen und alten Gruppe (`kohorten.json`, einmal am Anfang festgelegt).
+
+Grenzen: Der Ablehnungsgrund einer Vertragsauflösung wird nicht im Spielstand gespeichert. Die Zahlen sind nicht mit Läufen vor dem 29.12. vergleichbar.
+
+Mit den Wochen dauert eine Saison in der Cloud grob ein Drittel länger; fünf Saisons rund 3 Stunden (Hochrechnung aus Kurzproben, kein ganzer Lauf gemessen).
+
 ## Kontrollpunkte (JSON und MD je Punkt)
 
 `01-nach-draft`, je Saison `nach-mitte-sN` (nach dem Mittelfenster, sobald der KI-Lauf fertig ist), `saisonende-sN` (nach Abschluss, vor der Kette) und `saisonstart-sN+1` (nach Setup und KI-Kauflauf). Inhalt: gesetzte Stempel, Echtheit des Drafts (Status, Picks, Quellen der Transferhistorie), je Liga Kader, Gehalt zu festen Einnahmen, Kasse, Stars, Stärke; Ausland je Gebiet und Liga mit Stärke zur oberen Hälfte unserer Teams; Welt-Schnitt der zwölf Attribute; Top 10; `seasonState.verhandlungsZaehler` und Angebote nach Status; Transfers seit dem letzten Punkt je Quelle; Gebäudestufen; Ortswechsel der Spieler seit dem letzten Punkt (Olympiade Liga 1/2, die vier Auslandsgebiete je Liga, „frei“); unsere Transfers je Quelle, Art und Liga samt Gründen; Laufzeit je Schritt.
