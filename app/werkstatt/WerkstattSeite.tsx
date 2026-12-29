@@ -452,6 +452,51 @@ export function WerkstattSeite() {
     document.querySelector('.oly-werkstatt .ww-q[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [aktId]);
 
+  // Tastatur (Chris, 29.12.): Pfeile wechseln die Figur, Bild auf/ab rollt die Mitte, Pos1/Ende geht an Anfang und Ende.
+  useEffect(() => {
+    const taste = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || seite === "fehlt") return;
+      const ziel = e.target instanceof HTMLElement ? e.target : null;
+      if (ziel?.closest("input, textarea, select, [contenteditable=true]") || document.querySelector('.oly-werkstatt [role="dialog"]')) return;
+      // Im angeklickten Textkasten rollen die Tasten wie gewohnt den Text.
+      if (ziel?.closest(".ww-lauf")) return;
+      if (e.key === "PageDown" || e.key === "PageUp") {
+        const kasten = [".ww-haupt", ".ww-haupt .ww-lauf"]
+          .map((s) => document.querySelector<HTMLElement>(`.oly-werkstatt ${s}`))
+          .concat(document.querySelector<HTMLElement>(".oly-werkstatt"))
+          .find((k) => k && k.scrollHeight > k.clientHeight + 1 && getComputedStyle(k).overflowY !== "visible");
+        if (!kasten) return;
+        e.preventDefault();
+        kasten.scrollBy({ top: (e.key === "PageDown" ? 0.85 : -0.85) * kasten.clientHeight });
+        return;
+      }
+      if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+      const liste =
+        seite === "alle"
+          ? filtereBestand(spielerListe ?? [], filter)
+          : (daten?.eintraege ?? []).filter((x) => !nurUngeprueft || istUngeprueft(x));
+      if (!liste.length) return;
+      e.preventDefault();
+      const i = liste.findIndex((x) => x.id === (seite === "alle" ? bestandId : aktId));
+      const n =
+        e.key === "Home" ? 0
+        : e.key === "End" || (i < 0 && e.key === "ArrowUp") ? liste.length - 1
+        : Math.max(0, Math.min(liste.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+      // Der Fokus soll nicht auf der alten Zeile liegen bleiben, sonst wählt Enter sie wieder.
+      if (ziel?.classList.contains("ww-q")) ziel.blur();
+      if (seite === "alle") waehle(liste[n]!.id);
+      else {
+        setAktId(liste[n]!.id);
+        setZeig(null);
+        setMeldung(null);
+        setLoeschFrage(null);
+        document.querySelectorAll(".oly-werkstatt .ww-queue .ww-q")[n]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    };
+    window.addEventListener("keydown", taste);
+    return () => window.removeEventListener("keydown", taste);
+  });
+
   const aktion = async (a: WerkstattAktion) => {
     if (!akt || !werte) return;
     const id = akt.id;

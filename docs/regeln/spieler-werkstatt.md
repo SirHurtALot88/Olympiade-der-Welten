@@ -17,6 +17,10 @@ Neue Figuren liegen „zur Prüfung“ und **wirken in keinem Spielstand**. Ins 
 
 Chris, 29.12.: „es steht auch nicht dort welche noch geprüft werdne müssen“. „Ungeprüft“ (`istUngeprueft`) ist eine Figur, die neu angelegt, neu eingespielt, wieder geöffnet oder seit dem Freischalten geändert ist; eine geprüfte, noch nicht freigeschaltete wird durch eine Änderung wieder ungeprüft. „Freischalten“ gilt als geprüft, kein Zusatzschritt. Die Warteschlange markiert sie, zählt sie und filtert danach; die offenen Angaben (`unsicher`) stehen in der Figur oben.
 
+## Tastatur
+
+Chris, 29.12.: „und ich will in der werkstatt mit tastatur auch scrollen können!“ Pfeil hoch/runter wechselt die Figur in der sichtbaren Liste, Pos1/Ende springt an Anfang/Ende, Bild auf/ab rollt die Mitte. In Feldern, Auswahllisten, Reglern und im angeklickten Textkasten wirken die Tasten wie gewohnt.
+
 ## Persönlichkeits-Netz
 
 Dasselbe Netz wie im Spielerprofil, neun Werte 1 bis 100. Im Vorschlag stehen unter `persoenlichkeit` **nur die festgelegten Achsen** (Gold), jede mit wörtlichem Zitat in `persoenlichkeitGrund`. Alle anderen rechnet `persoenlichkeit-kern.ts` live aus Eigenschaften, Unterklassen, Gesinnung und Reglern; Begriff und Beiwort kommen immer aus den neun gezeigten Zahlen. Plus und Minus legen eine Achse fest, Antippen der goldenen Zahl gibt sie frei.

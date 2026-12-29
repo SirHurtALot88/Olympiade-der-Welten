@@ -427,6 +427,8 @@ export async function speichereDirektBild(id: string, daten: Buffer, ausschnitt:
   const neu = lebend(ablage, id);
   if (neu?.bild && neu.direkt) {
     neu.direkt.bild = { quelle, stempel: neu.bild.stempel };
+    // Ein neues Bild ist auch eine Änderung (möglich beim Nachreichen der Bildbeschreibung an geprüften Figuren).
+    if (neu.status === "geprueft") neu.status = "zur_pruefung";
     schreibe(ablage);
   }
   return "gespeichert";
