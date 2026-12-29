@@ -24,7 +24,7 @@ export const EINNAHMEN_FANS = {
   /** Tickets, Dauerkarten und Marketing mal diesem Faktor. TV-Geld und fester Sponsor sinken in der Geldregel um dieselbe Summe. */
   ertragFaktor: 1.25, // @stellschraube wirtschaft.fanertrag
   /** Einnahmen je Klub Liga 1 zu Liga 2 (sonst `GELD_REST.schere`). Die EINE Zahl fuer die offene Frage an Chris (1,75 oder 1,5). */
-  schere: 1.75, // @stellschraube wirtschaft.geldschere.fans
+  schere: 1.75, // @stellschraube wirtschaft.fanschere
   /** Vorstandspraemien je Klub, mit denen die Geldregel in SAISON 1 plant (gezahlt wurden 6,2 / 5,5, geplant waren 10 / 9,5). */
   vorstandPraemieSaison1: { 1: 6, 2: 5.5 } as Record<1 | 2, number>,
   /** Aufsteiger bekommen im ersten Jahr mindestens das TV-Geld dieses Anteils der Liga-1-Wertung (0,7 = Rang 14 von 20). */
