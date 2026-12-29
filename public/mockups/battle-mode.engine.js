@@ -53914,6 +53914,9 @@
     return fiSt.liste;
   }
   const fiPaare=()=>fiListe().paare.length;
+  // Unter der Dauer-Regel laeuft jedes Gefecht in zwei Runden (Bloecken); ohne sie gibt es nur eine.
+  const fiRundenZahl=()=>bnBloecke(BB());
+  const fiRunde=(r)=>bnBlockVon(BB(),r)+1;
   // Ohne Planke-Regel (laufender Spielstand vor dem Saisonwechsel) gibt es nur Treffer: die Front zeigt, wer vorn liegt (nie bis ans Ende, kein Sturz).
   function fiTrefferStand(e,r){
     const ok=BUEHNE_ART.fechten.erfolgWort, zahl=(u)=>{ let n=0; for(let i=0;i<=r;i++){ const x=u.runden[i]; if(x){ if(x.ereignis===ok)n++; if(x.mensurTreffer)n++; } } return n; };
@@ -54318,7 +54321,7 @@
     ctx.fillStyle="rgba(14,9,8,.9)"; ctx.fillRect(mx,4,mw,HH); ctx.strokeStyle="rgba(217,169,74,.75)"; ctx.lineWidth=1.2; ctx.strokeRect(mx,4,mw,HH);
     ctx.textBaseline="middle";
     const top=fiRgSchnitt()&&pa.bout===fiRgPlan().top;
-    ctx.textAlign="left"; ctx.font=fiZahl(11,"700"); ctx.fillStyle="#f2e9d8"; ctx.fillText((top?"TOPGEFECHT · ":"")+"Gefecht "+(pa.bout+1)+"/"+bouts+" · Gang "+(pa.r+1)+"/"+n,mx+8,14);
+    ctx.textAlign="left"; ctx.font=fiZahl(11,"700"); ctx.fillStyle="#f2e9d8"; ctx.fillText((top?"TOPGEFECHT · ":"")+(fiRundenZahl()>1?"Runde "+fiRunde(pa.r)+" · ":"")+"Gefecht "+(pa.bout+1)+"/"+bouts+" · Gang "+(pa.r+1)+"/"+n,mx+8,14);
     const tafel=fiTafelStand(L,fiImHud()).stand, th=fechtTrefferGezeigt(pa.a), tg=fechtTrefferGezeigt(pa.b);
     ctx.textAlign="center"; ctx.font=fiZahl(11,"800"); ctx.fillStyle="#d9a94a"; ctx.fillText("TREFFER",W/2,14);
     fiText(String(th),W/2-34,34,farben[0],27,"800"); fiText(":",W/2,33,"#f2e9d8",20); fiText(String(tg),W/2+34,34,farben[1],27,"800");
@@ -54418,7 +54421,7 @@
     // Einsprung zu Beginn eines Gefechts
     if(L.phase==="ein"){
       for(const h of haupt){
-        const bk=fiBank(h.side,pa.bout), zx=15+L.front*F.SCHRITT+(h.side?1:-1)*1.25, k=fiSanft(fiK(L.einT*1.35-0.1,0,1));
+        const bk=fiBank(h.side,pa.bout), zx=15+L.front*F.SCHRITT+(h.side?1:-1)*1.25, k=L.p===0?1:fiSanft(fiK(L.einT*1.35-0.1,0,1));   // ganz am Anfang stehen beide schon da (keine leere Planke)
         h.x=fiLerp(bk.x,zx,k); h.y=fiLerp(bk.y,F.YM,k); h.z=Math.sin(Math.PI*k)*1.5; h.blick=k<1?2:h.blick; h.sicht=fiRuhe(h.u,k>0&&k<1); h.geht=k>0&&k<1; h.schatten=false; h.ring=k>=1?h.ring:null;
       }
     }
@@ -54426,7 +54429,7 @@
     const mitteX=(haupt[0].x+haupt[1].x)/2;
     let ziel={zoom:2.35,cx:mitteX,cy:F.YM,cz:0,ax:W/2,ay:H*0.76};
     const totale={zoom:0.86,cx:15,cy:7.6,cz:0,ax:W/2,ay:H*0.52};
-    if(L.phase==="ein"&&L.einT<0.45)ziel=totale;
+    if(L.phase==="ein"&&L.einT<0.45&&L.p>0)ziel=totale;
     if(sturzV&&sturzV.nah){ const tief=fiSanft(fiK((L.sturzT-F.WACKEL)/(F.PLATSCH-F.WACKEL),0,1));
       ziel={zoom:fiLerp(1.75,1.55,tief),cx:fiLerp(sturzV.kante,sturzV.impX,tief),cy:F.YM,cz:-2.4*tief,ax:W/2,ay:H*0.62}; }
     if(L.fertig&&!(sturzV&&sturzV.nah)&&L.e>fiSetzen()+(L.sturz?FI.STURZ:0))ziel=totale;
@@ -54499,7 +54502,7 @@
     for(const h of haupt.slice().sort((p,q)=>(p.x+p.y)-(q.x+q.y))){
       if(h.licht){ const im=fiBild("licht"), q=fiP(kr,h.x,h.y,0); ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=h.licht; if(im){ const fr=Math.floor(jetztMs()/85)%12, w=kr.T*1.7, ih=w*112/64; ctx.drawImage(im,(fr%4)*64,Math.floor(fr/4)*112,64,112,q[0]-w/2,q[1]-ih*0.86,w,ih); } ctx.fillStyle="rgba(255,214,120,.25)"; ctx.fillRect(q[0]-kr.T*0.35,q[1]-kr.T*3,kr.T*0.7,kr.T*3); ctx.restore(); }
       const q=fiFigur(kr,mitKlinge?{...h,wer:h.u,fang:true}:h); pos[h.side]={b:q,h};
-      if(L.phase!=="ein"&&!h.ohneName)namen(h,q);
+      if((L.phase!=="ein"||L.p===0)&&!h.ohneName)namen(h,q);
     }
     if(mitKlinge)fiKlingen(kr,pos,haupt,stoss);
     // Wer greift an: Pfeil ueber dem Angreifer, solange der Stoss noch nicht entschieden ist
@@ -54566,7 +54569,7 @@
     }
     // Banner: Durchgang, Gefechtsende
     if(L.sturz&&L.sturzT>FI.PLATSCH+0.35&&L.sturzT<FI.HALT+1.2){ const s=L.sturz>0?0:1; fiBanner("DURCHGANG FÜR "+pa[s?"b":"a"].n.toUpperCase(),haupt[1-s].u.n+" stürzt von der Planke in den Schlund",farben[s],Math.min(1,(L.sturzT-FI.PLATSCH-0.35)/0.25)); }
-    else if(L.phase==="ein"){ fiBanner(a.n+" gegen "+b.n,"Gefecht "+(pa.bout+1)+(pa.r>0?" · weiter ab Gang "+(pa.r+1):fechtenPlankeAktiv()?" · drei Schritte bis zum Durchgang":" · wer mehr Treffer setzt, gewinnt"),'#d9a94a',Math.min(1,L.einT*5)); }
+    else if(L.phase==="ein"){ fiBanner(pa.r>0&&pa.bout===0?"Runde "+fiRunde(pa.r)+" beginnt":a.n+" gegen "+b.n,"Gefecht "+(pa.bout+1)+(pa.r>0?(pa.bout===0?": "+a.n+" gegen "+b.n:"")+" · weiter ab Gang "+(pa.r+1):fechtenPlankeAktiv()?" · drei Schritte bis zum Durchgang":" · wer mehr Treffer setzt, gewinnt"),'#d9a94a',Math.min(1,L.einT*5)); }
     // App: beim Sturz hat er Vorrang, die Tafel tritt zurueck (sie laege ueber dem Sieger auf der Planke).
     if(!(fiImHud()&&L.sturz&&L.sturzT>=0))fiHud(L,farben,kurz);
   }
@@ -54688,7 +54691,8 @@
       const g=li.gefechte[i], bisP=li.paare.filter(p=>p.bout===i&&p.p<bis), letzt=bisP[bisP.length-1], st=fiPaar(letzt.p).st;
       return {nr:i+1,a:g.a.n,b:g.b.n,h:fiRgTreffer(g.a,letzt.r),gast:fiRgTreffer(g.b,letzt.r),dgH:st?st.dgE:0,dgG:st?st.dgG:0,gang:letzt.r+1,fertig:letzt.p===g.letztes};
     });
-    return {zeilen,n:bis-von};
+    const runde=fiRunde(li.paare[bis-1].r), neu=fiRundenZahl()>1&&runde>(von>0?fiRunde(li.paare[von-1].r):1);
+    return {zeilen,n:bis-von,runde:neu?runde:0};
   }
 
   // ---- Takt (aus loop(), 71-01): gibt die neue Anzeige-Zeit `acc` zurueck. `zugabe` = in diesem Bild dazugekommene Sim-Zeit (null = steht). --------
@@ -54727,18 +54731,26 @@
   }
 
   // ---- Was gerade passiert, in Worten (aus der laufenden Aktion der Regie 44-06 und dem Gang-Eintrag) -------------------------------------------
+  function fiRgGrund(u,erfolg){
+    const teile=[[(u.TECHNIK-50)*0.0055,"Saubere Klingenführung von "+u.n,u.n+" führt die Klinge unsauber"],
+      [(u.NERVEN-50)*0.0035,u.n+" bleibt eiskalt",u.n+" wird im entscheidenden Moment nervös"],
+      [-(u.WAGNIS-50)*BUEHNE_WAGNIS_RISIKO,u.n+" stößt kontrolliert zu",u.n+" riskiert zu viel"]];
+    const t=teile.sort((a,b)=>erfolg?b[0]-a[0]:a[0]-b[0])[0];
+    return erfolg?(t[0]>=0.06?t[1]:null):(t[0]<=-0.05?t[2]:null);
+  }
   function fiRgSatz(ich,er,ak){
     const r=ich.runden[ak.gang]||{}, pa=fiListe().paare.find(x=>(x.a===ich||x.b===ich)&&x.r===ak.gang), st=pa?fiPaar(pa.p).st:null;
     const seite=ich.side===0?0:1, w=st&&st.wort&&!st.ohneWort?st.wort:null, umschlag=w&&w.umschlag;
     const plus=w&&w.sieger===seite&&(umschlag==="plus"||umschlag==="beide"), minus=w&&w.sieger!==seite&&(umschlag==="minus"||umschlag==="beide");
-    const quote=Math.round(buehneErfolgschance(ich)*100);
     if(ak.doppel)return {kopf:"DOPPELTREFFER",unten:"Beide stoßen gleichzeitig zu und treffen. Die Front bleibt stehen.",farbe:"#ffd45a"};
+    // Grund aus der Rechnung: die Trefferchance eines Fechters haengt nur an seiner TECHNIK, seinen NERVEN, seinem WAGNIS und am Wortgefecht
+    // (buehneErfolgschance, 40-17). Ein Grund wird nur genannt, wenn er deutlich ist, sonst ein neutraler Satz. Keine Prozentzahlen.
+    const g=fiRgGrund(ich,ak.erfolg);
     if(ak.erfolg){
-      const grund=plus?er.n+" war nach dem Wortgefecht aus dem Takt"
-        :quote>=62?ich.n+" trifft meistens ("+quote+" %)":quote>=45?"Guter Stoß, "+er.n+" kommt nicht dazwischen":"Überraschung: "+ich.n+" trifft sonst selten ("+quote+" %)";
+      const grund=plus?er.n+" war nach dem Wortgefecht aus dem Takt":g||"Der Stoß sitzt";
       return {kopf:"TREFFER für "+ich.n,unten:grund,farbe:"#ffd45a"};
     }
-    const grund=minus?ich.n+" war nach dem Wortgefecht aus dem Takt":r.knapp?"Nur ganz knapp":quote<45?ich.n+" trifft selten ("+quote+" %)":er.n+" passt auf";
+    const grund=minus?ich.n+" war nach dem Wortgefecht aus dem Takt":g||(r.knapp?"Nur ganz knapp":er.n+" passt auf");
     return ak.abwehr==="parade"?{kopf:er.n+" pariert",unten:grund,farbe:"#cfe4ff"}:{kopf:er.n+" weicht aus",unten:grund+", der Stoß geht ins Leere",farbe:"#d0c8ba"};
   }
   // Zeile der Tafel: Ansage vor dem Treffer, danach das Ergebnis. Wirkt in beiden Modi (Zusammenschnitt und Ganzes Spiel).
@@ -54765,7 +54777,7 @@
     const zh=20, hoehe=Math.max(128,34+k.zeilen.length*zh+8), b=520, x=W/2-b/2;
     ctx.save();
     ctx.fillStyle="rgba(14,9,8,.93)"; ctx.fillRect(x,y,b,hoehe); ctx.strokeStyle="rgba(217,169,74,.85)"; ctx.lineWidth=1.5; ctx.strokeRect(x,y,b,hoehe);
-    fiText("Inzwischen: "+k.n+(k.n===1?" Gang":" Gänge"),W/2,y+17,"#fbe9b4",18,"800");
+    fiText((k.runde?"Runde "+k.runde+" beginnt · ":"")+"Inzwischen: "+k.n+(k.n===1?" Gang":" Gänge"),W/2,y+17,"#fbe9b4",18,"800");
     ctx.textBaseline="middle";
     k.zeilen.forEach((z,i)=>{ const zy=y+42+i*zh;
       ctx.font=fiZahl(14,"700"); ctx.textAlign="left"; ctx.fillStyle="#b9a98a"; ctx.fillText("Gefecht "+z.nr+(z.fertig?" · Ende":" · Gang "+z.gang),x+12,zy);

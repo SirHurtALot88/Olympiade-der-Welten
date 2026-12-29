@@ -96,7 +96,8 @@
       const g=li.gefechte[i], bisP=li.paare.filter(p=>p.bout===i&&p.p<bis), letzt=bisP[bisP.length-1], st=fiPaar(letzt.p).st;
       return {nr:i+1,a:g.a.n,b:g.b.n,h:fiRgTreffer(g.a,letzt.r),gast:fiRgTreffer(g.b,letzt.r),dgH:st?st.dgE:0,dgG:st?st.dgG:0,gang:letzt.r+1,fertig:letzt.p===g.letztes};
     });
-    return {zeilen,n:bis-von};
+    const runde=fiRunde(li.paare[bis-1].r), neu=fiRundenZahl()>1&&runde>(von>0?fiRunde(li.paare[von-1].r):1);
+    return {zeilen,n:bis-von,runde:neu?runde:0};
   }
 
   // ---- Takt (aus loop(), 71-01): gibt die neue Anzeige-Zeit `acc` zurueck. `zugabe` = in diesem Bild dazugekommene Sim-Zeit (null = steht). --------
@@ -135,18 +136,26 @@
   }
 
   // ---- Was gerade passiert, in Worten (aus der laufenden Aktion der Regie 44-06 und dem Gang-Eintrag) -------------------------------------------
+  function fiRgGrund(u,erfolg){
+    const teile=[[(u.TECHNIK-50)*0.0055,"Saubere Klingenführung von "+u.n,u.n+" führt die Klinge unsauber"],
+      [(u.NERVEN-50)*0.0035,u.n+" bleibt eiskalt",u.n+" wird im entscheidenden Moment nervös"],
+      [-(u.WAGNIS-50)*BUEHNE_WAGNIS_RISIKO,u.n+" stößt kontrolliert zu",u.n+" riskiert zu viel"]];
+    const t=teile.sort((a,b)=>erfolg?b[0]-a[0]:a[0]-b[0])[0];
+    return erfolg?(t[0]>=0.06?t[1]:null):(t[0]<=-0.05?t[2]:null);
+  }
   function fiRgSatz(ich,er,ak){
     const r=ich.runden[ak.gang]||{}, pa=fiListe().paare.find(x=>(x.a===ich||x.b===ich)&&x.r===ak.gang), st=pa?fiPaar(pa.p).st:null;
     const seite=ich.side===0?0:1, w=st&&st.wort&&!st.ohneWort?st.wort:null, umschlag=w&&w.umschlag;
     const plus=w&&w.sieger===seite&&(umschlag==="plus"||umschlag==="beide"), minus=w&&w.sieger!==seite&&(umschlag==="minus"||umschlag==="beide");
-    const quote=Math.round(buehneErfolgschance(ich)*100);
     if(ak.doppel)return {kopf:"DOPPELTREFFER",unten:"Beide stoßen gleichzeitig zu und treffen. Die Front bleibt stehen.",farbe:"#ffd45a"};
+    // Grund aus der Rechnung: die Trefferchance eines Fechters haengt nur an seiner TECHNIK, seinen NERVEN, seinem WAGNIS und am Wortgefecht
+    // (buehneErfolgschance, 40-17). Ein Grund wird nur genannt, wenn er deutlich ist, sonst ein neutraler Satz. Keine Prozentzahlen.
+    const g=fiRgGrund(ich,ak.erfolg);
     if(ak.erfolg){
-      const grund=plus?er.n+" war nach dem Wortgefecht aus dem Takt"
-        :quote>=62?ich.n+" trifft meistens ("+quote+" %)":quote>=45?"Guter Stoß, "+er.n+" kommt nicht dazwischen":"Überraschung: "+ich.n+" trifft sonst selten ("+quote+" %)";
+      const grund=plus?er.n+" war nach dem Wortgefecht aus dem Takt":g||"Der Stoß sitzt";
       return {kopf:"TREFFER für "+ich.n,unten:grund,farbe:"#ffd45a"};
     }
-    const grund=minus?ich.n+" war nach dem Wortgefecht aus dem Takt":r.knapp?"Nur ganz knapp":quote<45?ich.n+" trifft selten ("+quote+" %)":er.n+" passt auf";
+    const grund=minus?ich.n+" war nach dem Wortgefecht aus dem Takt":g||(r.knapp?"Nur ganz knapp":er.n+" passt auf");
     return ak.abwehr==="parade"?{kopf:er.n+" pariert",unten:grund,farbe:"#cfe4ff"}:{kopf:er.n+" weicht aus",unten:grund+", der Stoß geht ins Leere",farbe:"#d0c8ba"};
   }
   // Zeile der Tafel: Ansage vor dem Treffer, danach das Ergebnis. Wirkt in beiden Modi (Zusammenschnitt und Ganzes Spiel).
@@ -173,7 +182,7 @@
     const zh=20, hoehe=Math.max(128,34+k.zeilen.length*zh+8), b=520, x=W/2-b/2;
     ctx.save();
     ctx.fillStyle="rgba(14,9,8,.93)"; ctx.fillRect(x,y,b,hoehe); ctx.strokeStyle="rgba(217,169,74,.85)"; ctx.lineWidth=1.5; ctx.strokeRect(x,y,b,hoehe);
-    fiText("Inzwischen: "+k.n+(k.n===1?" Gang":" Gänge"),W/2,y+17,"#fbe9b4",18,"800");
+    fiText((k.runde?"Runde "+k.runde+" beginnt · ":"")+"Inzwischen: "+k.n+(k.n===1?" Gang":" Gänge"),W/2,y+17,"#fbe9b4",18,"800");
     ctx.textBaseline="middle";
     k.zeilen.forEach((z,i)=>{ const zy=y+42+i*zh;
       ctx.font=fiZahl(14,"700"); ctx.textAlign="left"; ctx.fillStyle="#b9a98a"; ctx.fillText("Gefecht "+z.nr+(z.fertig?" · Ende":" · Gang "+z.gang),x+12,zy);

@@ -17,7 +17,8 @@ Reine Anzeige. Rechnung, Ergebnis und Fingerabdruck bleiben gleich.
   Ganz gezeigt: erstes Gefecht, das engste Topgefecht komplett, je ein Durchgang der übrigen Gefechte.
   Der Rest läuft still im Hintergrund (dieselben Rechenschritte) und kommt als Karte „Inzwischen: N Gänge“.
 - Vor jeder Aktion eine Ansage („X greift an“), ein Dreieck über dem Angreifer.
-- Ergebnis in Worten mit Grund (Treffer, Parade, Ausweichen, Doppeltreffer).
+- Ergebnis in Worten (Treffer, Parade, Ausweichen, Doppeltreffer). Grund nur, wenn die Rechnung einen deutlichen hergibt (Wortgefecht, Technik, Nerven, Wagnis); keine Prozentzahlen.
+- „Runde 2“ in der Tafel und als Ansage, sobald die zweite Runde beginnt. Das erste Paar steht von Anfang an auf der Planke.
 - Tafel: Treffer groß, „Durchgänge a : b“, Frontbalken mit „ABSTURZ“.
 - Kamera näher am Paar. Figuren mit leerem Bildrand (Krake, Taube) stehen jetzt in ihrem Ring.
 
@@ -29,5 +30,5 @@ Reine Anzeige. Rechnung, Ergebnis und Fingerabdruck bleiben gleich.
 
 ## Offen
 
-- Der Endbildschirm nennt weiter die volle Spielzeit (4:45), auch im Zusammenschnitt.
+- Der Endbildschirm nennt die volle Kampfzeit (so beschriftet), auch wenn der Zusammenschnitt kürzer ist.
 - Aufnahmen: `/mnt/project-files/abnahme/fechten-29-12/`.
