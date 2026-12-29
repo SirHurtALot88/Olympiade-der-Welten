@@ -702,7 +702,7 @@
     });
   }
   // Kiss-and-Cry-Tafel: dieselben drei Stufen wie in der alten Ansicht (Wertung folgt, Gesamt und Stuerze, Platz).
-  function eisKissTafel(k,L,farben,figuren){
+  function eisKissTafel(k,L,farben,figuren,tafeln){
     const wp=eisWertungPhase(), jetzt=wp>=EIS_WERTUNG.ab;
     const grp=jetzt?L.gruppen.find(g=>g.includes(eisIsoSt.regie.paar[0])):L.gruppen.find(g=>g[0]&&g[0].vizRolle==="kiss"); if(!grp||done)return;
     // Im Wertungsmoment fuehrt die Regie die Uhr, danach bleibt das Ergebnis stehen
@@ -711,7 +711,7 @@
     const b=220, h=84;
     // Freien Platz nehmen: neben oder unter der Bank, sonst eine Ecke; nie ueber eine Figur, das Pult oder eine Spielerleiste.
     const bank=eisP(k,EIS_KISS.gx,EIS_KISS.gy,0), pult=eisP(k,EIS_JURY.gx,EIS_JURY.gy,0), f=k.T/EIS.T0;
-    const belegt=figuren.map(m=>[m.px-28*m.fig,m.py-m.hoch-70*m.fig,m.px+28*m.fig,m.py+28*m.fig]).concat([[pult[0]-80*f,pult[1]-95*f,pult[0]+80*f,pult[1]+12*f]]);
+    const belegt=figuren.map(m=>[m.px-28*m.fig,m.py-m.hoch-70*m.fig,m.px+28*m.fig,m.py+28*m.fig]).concat([[pult[0]-80*f,pult[1]-95*f,pult[0]+80*f,pult[1]+12*f]],tafeln||[]);
     const links=k.frei.l, rechts=k.frei.r-b;
     const orte=[[bank[0]+75*f,bank[1]-70*f],[bank[0]-b/2,bank[1]+34*f],[rechts,bank[1]+34*f],[rechts,EIS_OBEN],[rechts,H*0.45],[rechts,H-h-90],[links,H-h-70],[links,EIS_OBEN]];
     const frei=([x,y])=>x>=links&&x<=rechts&&y>=EIS_OBEN-4&&y+h<=H-68&&!belegt.some(r=>x<r[2]&&x+b>r[0]&&y<r[3]&&y+h>r[1]);
@@ -803,6 +803,7 @@
       ctx.globalAlpha=1;
     }
     // Sturz und Rettung: wer, wobei, und was es bedeutet
+    const tafeln=[];                                                   // ihre Flaechen: Kiss & Cry weicht ihnen aus
     for(const g of gemalt){
       const u=g.o.e.u, rettung=eisRettung(g.m.tat)&&g.m.tat.q>0.55;
       if((!g.m.liegt&&!rettung)||eisWartet(u)||g.o.e.rolle!=="kuer")continue;
@@ -810,7 +811,7 @@
       ctx.font="700 14px 'Barlow Condensed',sans-serif";
       const zeile=rettung?eisElement(u.aktuell).name+": unterdreht, kein Sturz":eisElement(u.aktuell).name+" verpatzt, zählt kaum";
       const b=Math.max(150,ctx.measureText(zeile).width+24);
-      eisKasten(x-b/2,y,b,46,rettung?"#f0c35a":"#e0605a");
+      eisKasten(x-b/2,y,b,46,rettung?"#f0c35a":"#e0605a"); tafeln.push([x-b/2,y,x+b/2,y+46]);
       eisText((rettung?"GERETTET! ":"STURZ! ")+eisVorname(u),x,y+14,19,rettung?"#ffdc7a":"#ff7a70","center",true);
       eisText(zeile,x,y+34,14,rettung?"#fdeec6":"#ffd9d5");
     }
@@ -818,6 +819,6 @@
     if(j){ eisDsZeichnen(k,j,gemalt,farben); return; }   // Streitszene: nur sie, keine weiteren Tafeln
     // Tafeln im Schirm: die laufende Kuer in Worten und Kiss-and-Cry
     eisUntenTafel(k,L,farben);
-    eisKissTafel(k,L,farben,gemalt.map(g=>g.m));
+    eisKissTafel(k,L,farben,gemalt.map(g=>g.m),tafeln);
   }
   // </hash-aus>
