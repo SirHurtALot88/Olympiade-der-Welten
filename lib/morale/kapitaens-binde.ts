@@ -35,7 +35,7 @@ import {
 } from "@/lib/morale/kapitaens-profil-rechner";
 import { getActiveTeamRivalTeamIds } from "@/lib/rivalries/team-rivalries";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
-import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { istPflegeKiKlub } from "@/lib/ai/ki-klub-pflege";
 import { kiKlubPflegeAktivFuer } from "@/lib/resolve/ki-klub-pflege";
 import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
 import { kapitaensFuehrungsZuschlag } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
@@ -378,7 +378,7 @@ export function aktualisiereKapitaensDatensaetze(gameState: GameState): GameStat
       geaendert = true;
     }
     // KI_KLUB_PFLEGE: ein KI-Klub hat Kapitaen und Vize immer besetzt; nach einem Abgang rueckt jemand nach (Menschen entscheiden selbst).
-    if (kiKlubPflegeAktivFuer(gameState) && istKiTeam(gameState, team.teamId)) {
+    if (kiKlubPflegeAktivFuer(gameState) && istPflegeKiKlub(gameState, team.teamId)) {
       const gefuellt = besetzeKiBinde(gameState, team.teamId, record, kader);
       if (gefuellt !== record) {
         record = gefuellt;

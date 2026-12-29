@@ -3,10 +3,10 @@
  *
  * Kein Klub ist hier fest verdrahtet: wer Ausbildungsklub ist, sagt `getTeamDevelopmentTendency` (Profil, Identitaet, Sportchef). Rein, ohne Wuerfel.
  */
-import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { istEinsetzbar } from "@/lib/fatigue/fatigue-injury-service";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { getTeamDevelopmentTendency } from "@/lib/foundation/team-development-tendency";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
@@ -35,8 +35,15 @@ export const KI_KLUB_PFLEGE = {
   schonAbErschoepfung: 45,
 } as const;
 
+/** Fuehrt die KI den Klub? Bewusst nicht `ki-merkliste.istKiTeam`: dieses Modul laeuft auch im Browser, die Merkliste zieht die Server-Persistenz nach. */
+export function istPflegeKiKlub(gameState: GameState, teamId: string): boolean {
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  if (!team) return false;
+  return (getTeamControlSettings(gameState, teamId)?.controlMode ?? (team.humanControlled ? "manual" : "ai")) === "ai";
+}
+
 export function ausbildungsKlub(gameState: GameState, teamId: string): boolean {
-  if (!kiKlubPflegeAktivFuer(gameState) || !istKiTeam(gameState, teamId)) return false;
+  if (!kiKlubPflegeAktivFuer(gameState) || !istPflegeKiKlub(gameState, teamId)) return false;
   const team = gameState.teams.find((t) => t.teamId === teamId);
   if (!team) return false;
   const neigung = getTeamDevelopmentTendency({
