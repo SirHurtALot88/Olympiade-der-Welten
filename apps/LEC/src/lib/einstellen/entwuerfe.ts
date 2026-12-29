@@ -344,12 +344,12 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
  * Andere Cardmarket-Version wählen (Chris sieht auf der Seite die Alternativen): Preis, Seltenheit und Titel werden neu berechnet,
  * der Prüfstand fällt weg. `seltenheit` kommt aus der Alternative (leer = Seltenheit bleibt).
  */
-export async function waehleVersion(prisma: PrismaClient, id: string, idProduct: number, seltenheit: string | null): Promise<{ ok: true } | { ok: false; meldung: string }> {
+export async function waehleVersion(prisma: PrismaClient, id: string, idProduct: number | null, seltenheit: string | null, preisBehalten?: number | null): Promise<{ ok: true } | { ok: false; meldung: string }> {
   const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
   if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: false, meldung: `Status „${e.status}“: nicht mehr änderbar.` };
   const sel = seltenheit?.trim() || e.seltenheit || "";
-  const r = (await berechneKarten([{ code: e.code, seltenheit: sel, name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined, cmProdukt: idProduct }])).karten[0] as Record<string, unknown>;
+  const r = (await berechneKarten([{ code: e.code, seltenheit: sel, name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined, ...(idProduct != null ? { cmProdukt: idProduct } : {}) }])).karten[0] as Record<string, unknown>;
   const preis = r.preis as { einstieg?: number } | null;
   if (r.fehler || !preis?.einstieg) return { ok: false, meldung: "Für diese Version gibt es keinen Preisvorschlag." };
   const alt = json<Record<string, unknown>>(e.merkmale, {});
@@ -358,7 +358,8 @@ export async function waehleVersion(prisma: PrismaClient, id: string, idProduct:
     data: {
       seltenheit: (r.seltenheit as string | null) ?? e.seltenheit,
       titel: String(r.titel),
-      preis: preis.einstieg,
+      // Ein von Chris selbst eingetragener Preis (preisBehalten) wird nie überschrieben.
+      preis: preisBehalten != null && preisBehalten > 0 && !preisPruefen(preisBehalten) ? preisBehalten : preis.einstieg,
       merkmale: JSON.stringify({ ...alt, artikelmerkmale: r.artikelmerkmale, preis, cardmarket: r.cardmarket, alternativen: r.alternativen }),
       status: "entwurf",
       pruefung: null,
