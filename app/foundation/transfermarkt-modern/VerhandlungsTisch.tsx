@@ -3,7 +3,8 @@
 import { SpielerHintergrund } from "@/app/foundation/shared/SpielerHintergrund";
 import { ZweiJaKasten } from "@/app/foundation/transfermarkt-modern/ZweiJaKasten";
 import type { ZweiJaAnzeige } from "@/lib/wechsel/zwei-ja-spielstand";
-import { abstiegsKlauselSatz } from "@/lib/contracts/abstiegs-klausel";
+import { abstiegsKlauselFuer } from "@/lib/resolve/abstiegs-klausel";
+import { abstiegsKlauselSatz, bewegungSteht, gehaltBeiAbstieg } from "@/lib/contracts/abstiegs-klausel";
 import { lageSatz, leistungsGehaltLageFuer } from "@/lib/contracts/leistungs-gehalt";
 import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
 import { AbschlussKarteLaden, type AbschlussKontext } from "@/app/foundation/abschluss/AbschlussKarte";
@@ -738,14 +739,17 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Beim Kauf zählt, was im ersten Jahr wirklich ins Kadergehalt geht (Jahresplan); die Verlängerung prüft wie ihr Server-Riegel das Jahresgehalt.
   const kaufGehalt = (modus === "kauf" ? plan[0]?.salary : null) ?? stand?.gehaltK ?? angebot ?? null;
   // ABSTIEGSKLAUSEL (29.12.): gerechnet wird mit dem Gehalt, das unterschrieben wird.
-  const klauselSatz = gameState && kaufGehalt != null ? abstiegsKlauselSatz(gameState, { teamId, eintrag: null, gehalt: kaufGehalt }) : null;
+  const klauselSatz = gameState && kaufGehalt != null ? abstiegsKlauselSatz(gameState, { teamId, eintrag: null, gehalt: kaufGehalt, verlaengerung: modus === "verl" }) : null;
   // FESTE VERKÄUFE (22.12.): bei einer Einigung fürs Fenster kommt ihr Erlös vor dem Kauf in die Kasse (Werte aus der Server-Vorschau).
   const fest = modus === "kauf" ? ((stand?.neg as TransfermarktBuyPreview | undefined)?.festeVerkaeufe ?? null) : null;
   // Gehalt des Teams nach dem Kauf: mit dem Betrag des ersten Vertragsjahres (bei vorne oder hinten schwerer Form nicht der Schnitt).
   // Beim Kauf zeigt die Geld-Spalte auch bei gesperrtem Abschluss, was der Deal bewirken würde; die Sperre steht rot darunter.
   const zeigtWirkung = modus === "kauf" || stand?.canDo === true;
   // Verlängerung: die Vorschau liefert keine Teamsummen. Gebucht wird das Gehalt des ersten Vertragsjahres (mitten in der Saison nennt es die Vorschau selbst).
-  const verlGehaltNeu = modus === "verl" && stand ? (stand.inSaison?.neuesGehaltSaison ?? plan[0]?.salary ?? kaufGehalt) : null;
+  const verlGehaltRoh = modus === "verl" && stand ? (stand.inSaison?.neuesGehaltSaison ?? plan[0]?.salary ?? kaufGehalt) : null;
+  // LIGAKLAUSEL: steht Auf- oder Abstieg fest, zaehlt fuer Summe und Topf, was wirklich gezahlt wird.
+  const bewegt = modus === "verl" && gameState ? bewegungSteht(gameState, teamId) : null;
+  const verlGehaltNeu = verlGehaltRoh != null && bewegt && abstiegsKlauselFuer(gameState) === "neu" ? (bewegt === "ab" ? gehaltBeiAbstieg(verlGehaltRoh) : verlGehaltRoh) : verlGehaltRoh;
   const verlTeamGehalt = verlGehaltNeu != null && props.teamGehalt != null && props.aktuellesGehalt != null ? props.teamGehalt - props.aktuellesGehalt + verlGehaltNeu : null;
   const teamGehaltNachher = modus === "verl" ? verlTeamGehalt : zeigtWirkung && stand?.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary - (fest?.gehalt ?? 0) : (stand?.salaryAfter ?? null);
   const kasseNachher =

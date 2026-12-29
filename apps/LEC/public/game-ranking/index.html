@@ -1992,7 +1992,7 @@ function nextBlock(){const N=state.next=state.next||{zweck:'solo',runde:0};
 /* ============================ RAHMEN ============================ */
 function render(){renderTabs();if(SERVER&&!state.bibLaedt&&booted)bibLaden();if(!D.spiele.length&&!READONLY&&!booted){return;}
   /* Chris 12.12. („stabiler“): ein Fehler in einem Reiter macht nicht mehr die ganze Seite leer */
-  try{({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,next:renderForecast,forecast:renderForecast,angebote:renderAngebote,filme:renderFilme,profil:renderProfil,koop:renderKoop,abend:renderAbend,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
+  try{({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,next:renderForecast,forecast:renderForecast,angebote:renderAngebote,filme:()=>window.renderFilme&&window.renderFilme(),profil:renderProfil,koop:renderKoop,abend:renderAbend,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
   catch(e){renderFehler(e);}
   /* Vorspann je Reiter: Umschalter der Ansichten, im Forecast die Bibliotheks-Vorschläge (früher „Als Nächstes“), bei Koop „Heute Abend“ */
   try{if(document.querySelector('#main .subnav, #main .nextblock, #main .heutekarte, #main .nachspiel'))return;let pre=unterLeiste();

@@ -8,7 +8,7 @@
  */
 import { istInSchuldenNot } from "@/lib/ai/schulden-lage";
 import { klubPlanZeileFuer } from "@/lib/ai/klub-plan-lesen";
-import { gehaltBeiAbstieg, hatAbstiegsKlausel, imAbstiegskampf } from "@/lib/contracts/abstiegs-klausel";
+import { bewegungSteht, hatAbstiegsKlausel, ligaGehaltVon, ligaLage, neuesLigaGehalt, type Liga } from "@/lib/contracts/abstiegs-klausel";
 import { abstiegsLage } from "@/lib/contracts/abstiegs-wagnis";
 import { VERTRAGS_MITTE } from "@/lib/contracts/vertrags-mitte";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -74,10 +74,15 @@ export function festeEinnahmenNaechsteSaison(gameState: GameState, teamId: strin
   return Math.min(eigene, median(andere) ?? Infinity);
 }
 
-/** Feste Einnahmen, falls der Klub absteigt: hoechstens der Median der Liga 2. */
-export function festeEinnahmenNachAbstieg(gameState: GameState, teamId: string): number {
-  const liga2 = gameState.teams.filter((t) => getLeagueOf(gameState, t.teamId) === "liga2").map((t) => festeEinnahmenFuer(gameState, t.teamId));
-  return Math.min(festeEinnahmenFuer(gameState, teamId), median(liga2) ?? Infinity);
+/** Womit ein Klub rechnet, falls er die Liga wechselt: im Abstiegsfall hoechstens, im Aufstiegsfall den Median der neuen Liga. */
+export function festeEinnahmenIn(gameState: GameState, teamId: string, liga: Liga): number {
+  const eigene = festeEinnahmenFuer(gameState, teamId);
+  const andere = median(gameState.teams.filter((t) => getLeagueOf(gameState, t.teamId) === liga).map((t) => festeEinnahmenFuer(gameState, t.teamId)));
+  if (andere == null) return eigene;
+  if (liga === "liga2") return Math.min(eigene, andere);
+  // Aufsteiger vorsichtig: sie bekommen TV-Geld wie das Tabellenende, also das untere Drittel der Liga statt des Medians.
+  const werte = gameState.teams.filter((t) => getLeagueOf(gameState, t.teamId) === liga).map((t) => festeEinnahmenFuer(gameState, t.teamId)).sort((a, b) => a - b);
+  return Math.max(eigene, werte[Math.floor(werte.length / 3)] ?? andere);
 }
 
 function median(werte: number[]): number | null {
@@ -110,27 +115,36 @@ export function sprengtEinnahmen(
   const kasse = eigeneKasse(gameState, input.teamId);
   const teuer = (vertrag.salary ?? 0) > kader.reduce((summe, r) => summe + (r.salary ?? 0), 0) / kader.length;
   if (kasse < 0 && (!input.wichtig || (lage === "gescheitert" && teuer))) return true;
-  // ABSTIEGSKAMPF (Abstiegsklausel 29.12.): dann zaehlt, was nach einem Abstieg bleibt (Einnahmen der Liga 2, gekuerzte Gehaelter),
-  // und auch ein gleich hohes Gehalt wird geprueft.
-  const kampf = imAbstiegskampf(gameState, input.teamId);
-  if (!kampf && !(input.neuesGehalt > (vertrag.salary ?? 0) + 0.005)) return false;
-  const fest = kampf ? festeEinnahmenNachAbstieg(gameState, input.teamId) : festeEinnahmenNaechsteSaison(gameState, input.teamId);
-  if (!(fest > 0)) return false;
+  // LIGAKLAUSEL (29.12.): geprueft wird in der Liga, die schon feststeht, und zusaetzlich in der, die nach Tabellenlage droht oder winkt
+  // (Abstiegskampf bzw. Aufstiegschance). Dort zaehlen die Gehaelter und Einnahmen dieser Liga, auch bei gleich hohem Gehalt.
+  const steht = bewegungSteht(gameState, input.teamId);
+  const lageSaison = ligaLage(gameState, input.teamId);
+  const moeglich: Liga | null = lageSaison === "abstieg" ? "liga2" : lageSaison === "aufstieg" ? "liga1" : steht === "ab" ? "liga2" : steht === "auf" ? "liga1" : null;
+  if (!moeglich && !(input.neuesGehalt > (vertrag.salary ?? 0) + 0.005)) return false;
   // Die Summe, die der Kader naechste Saison traegt: neue Gehaelter, wo schon verlaengert; wen der Klub schon abgibt, zaehlt nicht. Ein noch
   // offener Vertrag zaehlt mit dem heutigen Gehalt, weil sein Platz wieder besetzt werden muss.
   const abgabe = new Set(abgabeMerker(gameState).filter((m) => m.teamId === input.teamId).map((m) => m.playerId));
   const bleibt = kader.filter((r) => r.playerId !== input.playerId && !abgabe.has(r.playerId));
-  const imFall = (r: (typeof kader)[number], gehalt: number) => (kampf && hatAbstiegsKlausel(gameState, r) && !r.abstiegsKuerzung ? gehaltBeiAbstieg(gehalt) : gehalt);
-  const gebunden = bleibt.reduce(
-    (summe, r) => summe + imFall(r, r.inSaisonVerlaengerung?.seasonId === gameState.season.id ? r.inSaisonVerlaengerung.neuesGehalt : (r.salary ?? 0)),
-    0,
-  );
-  const neu = kampf ? gehaltBeiAbstieg(input.neuesGehalt) : input.neuesGehalt;
   const schnitt = kader.reduce((summe, r) => summe + (r.salary ?? 0), 0) / kader.length;
   const fehlt = Math.max(0, GEHALTSMASSE.kaderMin - bleibt.length - 1);
-  const ruecklage = Math.max(0, kasse - GEHALTSMASSE.ruecklageSockel * fest) * GEHALTSMASSE.ruecklageAnteil;
   // KLUB_GELDPLAN: die Jahresraten gehen vom Gehaltsraum ab.
   const raten = klubGeldplanAktivFuer(gameState) ? getTeamAnnualLoanInstallment(gameState, input.teamId) : 0;
-  const grenze = fest * (GEHALTSMASSE.quote + (input.wichtig ? GEHALTSMASSE.wichtigZuschlag : 0)) + ruecklage - raten;
-  return gebunden + neu + fehlt * GEHALTSMASSE.fuellAnteil * schnitt > grenze + 0.005;
+  const zuTeuer = (liga: Liga | null): boolean => {
+    const fest = liga ? festeEinnahmenIn(gameState, input.teamId, liga) : festeEinnahmenNaechsteSaison(gameState, input.teamId);
+    if (!(fest > 0)) return false;
+    const inDer = (r: (typeof kader)[number], gehalt: number) => {
+      if (!liga || !hatAbstiegsKlausel(gameState, r)) return gehalt;
+      const paar = ligaGehaltVon(gameState, r);
+      return (gehalt * paar[liga]) / paar[paar.aktiv];
+    };
+    const gebunden = bleibt.reduce(
+      (summe, r) => summe + inDer(r, r.inSaisonVerlaengerung?.seasonId === gameState.season.id ? r.inSaisonVerlaengerung.neuesGehalt : (r.salary ?? 0)),
+      0,
+    );
+    const neu = liga && hatAbstiegsKlausel(gameState, { ohneAbstiegsKlausel: undefined }) ? neuesLigaGehalt(getLeagueOf(gameState, input.teamId) ?? "liga1", input.neuesGehalt)[liga] : input.neuesGehalt;
+    const ruecklage = Math.max(0, kasse - GEHALTSMASSE.ruecklageSockel * fest) * GEHALTSMASSE.ruecklageAnteil;
+    const grenze = fest * (GEHALTSMASSE.quote + (input.wichtig ? GEHALTSMASSE.wichtigZuschlag : 0)) + ruecklage - raten;
+    return gebunden + neu + fehlt * GEHALTSMASSE.fuellAnteil * schnitt > grenze + 0.005;
+  };
+  return (input.neuesGehalt > (vertrag.salary ?? 0) + 0.005 && zuTeuer(null)) || (moeglich != null && zuTeuer(moeglich));
 }

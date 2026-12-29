@@ -12,8 +12,7 @@
 import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
 import { JeSpieltag } from "@/components/ui/GameTerm";
 import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
-import { abstiegsKlauselSatz, gehaltBeiAbstieg, hatAbstiegsKlausel } from "@/lib/contracts/abstiegs-klausel";
-import { getLeagueOf } from "@/lib/season/league-split";
+import { abstiegsKlauselSatz, hatAbstiegsKlausel, ligaGehaltVon } from "@/lib/contracts/abstiegs-klausel";
 import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
@@ -483,13 +482,11 @@ export default function TeamVertraege({
   );
 }
 
-/** ABSTIEGSKLAUSEL (29.12.): die kurze Zeile unter dem Gehalt, mit dem ganzen Satz als Hinweis. */
+/** LIGAKLAUSEL (29.12.): unter dem Gehalt das der anderen Liga, mit dem ganzen Satz als Hinweis. */
 function KlauselZeile({ gameState, eintrag }: { gameState: GameState; eintrag: GameState["rosters"][number] }) {
-  const gehalt = eintrag.negotiatedAnnualSalary ?? eintrag.salary;
-  const satz = abstiegsKlauselSatz(gameState, { teamId: eintrag.teamId, eintrag, gehalt });
+  const satz = abstiegsKlauselSatz(gameState, { teamId: eintrag.teamId, eintrag, gehalt: eintrag.negotiatedAnnualSalary ?? eintrag.salary });
   if (!satz || !hatAbstiegsKlausel(gameState, eintrag)) return null;
-  const voll = eintrag.abstiegsKuerzung?.vollesJahresgehalt;
-  if (voll != null) return <small title={satz} data-testid="team-vertrag-klausel">gekürzt von {de(voll)}</small>;
-  if (getLeagueOf(gameState, eintrag.teamId) !== "liga1") return null;
-  return <small title={satz} data-testid="team-vertrag-klausel">Abstieg: {de(gehaltBeiAbstieg(gehalt))}</small>;
+  const paar = ligaGehaltVon(gameState, eintrag);
+  const andere = paar.aktiv === "liga1" ? "liga2" : "liga1";
+  return <small title={satz} data-testid="team-vertrag-klausel">{andere === "liga1" ? "Liga 1" : "Liga 2"}: {de(paar[andere])}</small>;
 }
