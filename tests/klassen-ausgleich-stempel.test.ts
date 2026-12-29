@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { klassenAusgleichFuer, klassenAusgleichSchalter, stempleKlassenAusgleich } from "@/lib/resolve/klassen-ausgleich";
+import { klassenAusgleichFuer, klassenAusgleichSchalter, stempleKlassenAusgleich, stempleKlassenAusgleichNurRegel, verankereKlassenWennNeu } from "@/lib/resolve/klassen-ausgleich";
 
 const ENV = ["OLY_KLASSEN_AUSGLEICH", "NEXT_PUBLIC_OLY_KLASSEN_AUSGLEICH"] as const;
 const gemerkt: Record<string, string | undefined> = {};
@@ -61,5 +61,14 @@ describe("klassen-ausgleich: Stempel und Rueckweg", () => {
   it("Manager-Spielstand: Regel gilt dort nicht", () => {
     const gs = stempleKlassenAusgleich({ ...(spielstand() as object), scenarioMeta: { gameMode: "manager" } } as never);
     expect(klassenAusgleichFuer(gs)).toBe("alt");
+  });
+
+  it("Lade-Migration: nur die Regel, die Spieler bleiben unberuehrt; den Anker holt erst der komplette Spieltag nach", () => {
+    const players = [{ id: "p", className: "Warlord" }];
+    const gs = { ...(spielstand() as object), players } as never as Parameters<typeof stempleKlassenAusgleich>[0];
+    const geladen = stempleKlassenAusgleichNurRegel(gs);
+    expect(klassenAusgleichFuer(geladen)).toBe("neu");
+    expect((geladen as { players?: unknown }).players).toBe(players);
+    expect(verankereKlassenWennNeu(geladen).seasonState.klassenBuch).toBeTruthy();
   });
 });

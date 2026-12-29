@@ -3,6 +3,7 @@
 Chris, 28.12.: „ich will schon, dass Klassen wechseln können und dass es darüber eine Benachrichtigung gibt … die Farbe muss ja für die Season bleiben, wenn man damit plant. Und es muss klar ausgewiesen werden, wer wechselt. … beim Training … vorher, nachher“ und: „Alle Klassen ungefähr gleich besetzt, Hero und Badass zählen zusammen. Wer klar in der ersten Klasse liegt, bleibt; wer die ersten drei nah beieinander hat, kriegt eine unterbesetzte.“
 
 ## Regel
+- Laufende Spiele: Die Lade-Migration stempelt nur die Regel. Den Anker setzt der nächste komplett gewertete Spieltag (vor dem Training), damit kein Klick zusätzlich alle Spieler neu schreibt.
 - Die Klasse steht die ganze Saison. Gewechselt wird genau einmal am Saisonwechsel, über alle Spieler der Welt (`lib/training/klassen-saisonwechsel.ts`, Rechnung `klassen-balance.ts`).
 - Jede Klasse bekommt je Abrechnung einen Zuschlag, mit dem die reine Rangfolge alle gleich besetzen würde. Die Klassengewichte bleiben unangetastet.
 - Wechsel nur, wenn sich die Werte seit Erhalt der Klasse verschoben haben (Anker `player.klassenAnker`). Klarer Fall (Abstand zur zweiten Klasse ≥ 14, `klar`): nur bei deutlicher Verschiebung (`schubKlar`). Knapp: in eine nahe Klasse, solange die Besetzung im Rahmen bleibt oder besser wird.
