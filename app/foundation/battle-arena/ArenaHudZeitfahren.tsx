@@ -1,8 +1,21 @@
 "use client";
 
-import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
-import { de1, type HudZfEinblender, type HudZfRolle, type HudZfEintrag, type HudZfEtappe, type HudZfGruppe, type HudZfRundfahrt, type HudZfStand, type HudZfTafel } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import {
+  de1,
+  zfMeldungsSatz,
+  zfZeit,
+  type HudZfEinblender,
+  type HudZfRolle,
+  type HudZfEintrag,
+  type HudZfEtappe,
+  type HudZfRundfahrt,
+  type HudZfStand,
+  type HudZfTafel,
+  type ZfRangAnsicht,
+  type ZfRangZeile,
+} from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 
 /**
  * ZEITFAHR-ANZEIGE, SCHEIBEN 2 UND 3 (14.12., Entwurf docs/design/zeitfahren-anzeige-13-12.md 3.4 bis 3.6, Mockup public/mockups/zeitfahren-anzeige-13-12.html):
@@ -10,12 +23,7 @@ import { de1, type HudZfEinblender, type HudZfRolle, type HudZfEintrag, type Hud
  * Reine Anzeige: alle Zahlen kommen fertig aus der Engine (`stand.zf`), nichts wird hier gerechnet außer Summen zur Beschriftung.
  */
 
-export function zfZeitText(sek: number): string {
-  const zehntel = Math.round(sek * 10) / 10;
-  const m = Math.floor(zehntel / 60);
-  const r = zehntel - m * 60;
-  return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1).replace(".", ",")}`;
-}
+export const zfZeitText = zfZeit;
 
 export const ZF_ROLLEN_FARBE = { kap: "#f2c230", berg: "#e5534b", sprint: "#4cc36a", spez: "#ffffff" } as const;
 
@@ -33,30 +41,12 @@ export function ZfName({ n, rolle, klasse, pers }: { n: string; rolle?: HudZfRol
   );
 }
 
-const ART_KLASSE: Record<HudZfEinblender["art"], string> = { zz: "zz", best: "best", knapp: "knapp", letzter: "letzter", fest: "fest", angriff: "angriff", freund: "freund", rivale: "rivale", schiri: "schiri" };
-
-/** Einblender eines Rennmoments (oben in der Mitte unter dem Rangband). */
-export function ZfEinblenderKarte({ e, portrait, teamKurz }: { e: HudZfEinblender; portrait: ReactNode; teamKurz: string }) {
-  const [erste, ...rest] = e.zeilen;
-  const gross = e.art === "letzter" || e.art === "fest";
+/** Eine Meldung unter dem Spielstand: ein kurzer Satz, höchstens eine gleichzeitig. Die Zahlen dahinter stehen im Hover. */
+export function ZfMeldung({ e, portrait }: { e: HudZfEinblender; portrait: ReactNode }) {
   return (
-    <div className={`hud zfeinb auf ${ART_KLASSE[e.art]} ${e.seite ? "g" : ""}`} data-testid="arena-zf-einblender" data-art={e.art} key={e.id} title={e.zeilen.map(([l, r]) => `${l}: ${r}`).join(" · ")}>
+    <div className={`hud zfmeld ${e.art} ${e.seite ? "g" : ""}`} data-testid="arena-zf-einblender" data-art={e.art} key={e.id} title={e.zeilen.map(([l, r]) => `${l}: ${r}`).join(" · ")}>
       {portrait}
-      <div className="zfe-text">
-        <h4>
-          {e.kopf}
-          {!gross && erste ? <> · <b className="t">{erste[1]}</b></> : null}
-        </h4>
-        <p>{e.titel}{gross ? null : <small> · {teamKurz}</small>}</p>
-      </div>
-      <dl className="zfe-zeilen">
-        {(gross ? e.zeilen : rest).map(([l, r], i) => (
-          <div key={i}>
-            <dt>{l}</dt>
-            <dd className="t">{r}</dd>
-          </div>
-        ))}
-      </dl>
+      <b>{zfMeldungsSatz(e)}</b>
     </div>
   );
 }
@@ -92,6 +82,8 @@ type TabellenProps = {
   kette?: ReactNode;
   titel?: ReactNode;
   tab?: boolean;
+  /** Angaben, die nicht mehr dauerhaft im Bild stehen (Zeitsummen, Wertung 0–10). */
+  zusatz?: ReactNode;
 };
 
 function Zelle({ v, kursiv, gleich }: { v: string; kursiv?: boolean; gleich?: string }) {
@@ -113,7 +105,7 @@ export function zfZeitgleichMit(reihe: HudZfEintrag[], r: HudZfEintrag, k: numbe
 }
 
 /** Gesamttabelle des Zeitfahrens: Platz, Fahrer, Messpunkte, Zeit, Abstände, Punkte, Impact, darunter je Team die Rechnung. */
-export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende, kette, titel, tab }: TabellenProps) {
+export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende, kette, titel, tab, zusatz }: TabellenProps) {
   const imZiel = zf.reihe.filter((r) => r.art === "ziel").length;
   const rf = zf.rundfahrt ?? null;
   // Alle Tabellen sind sortierbar (Klick auf die Spalte); Standard ist der Platz, Rang 1 zuerst.
@@ -226,6 +218,7 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
           </div>
         ))}
       </div>
+      {zusatz ? <p className="zt-zusatz" data-testid="arena-zf-tabelle-zusatz">{zusatz}</p> : null}
       <p className="zt-erkl" title={erklText} tabIndex={0}>
         <i>i</i> So wird gerechnet
       </p>
@@ -276,21 +269,23 @@ export function zfProfilText(e: HudZfEtappe): string {
   return "Hügel und Brücke";
 }
 
-/** „Etappe 2 von 3“ mit den drei Etappen davor, darauf und danach. Sitzt im Wertungsband des Standes. */
-export function ZfEtappenLeiste({ rf }: { rf: HudZfRundfahrt }) {
-  // Solange die Etappentafel steht, ist die Engine schon bei der nächsten Etappe, die Tafel spricht aber von der gelaufenen: die Leiste folgt der Tafel (Etappenwechsel ohne Versatz zwischen Text und Bild).
+/** Die EINE schmale Zeile unter dem Spielstand: „Etappe 1 von 3 · Wüstenpfad“ und drei Etappenpunkte (Belag und Profil im Hover). */
+export function ZfEtappenZeile({ rf }: { rf: HudZfRundfahrt | null }) {
+  if (!rf) return <b className="zfz-x">Zeitfahren</b>;
+  // Solange die Etappentafel steht, ist die Engine schon bei der nächsten Etappe, die Tafel spricht aber von der gelaufenen: die Zeile folgt der Tafel.
   const tafel = rf.tafel;
   const nr = tafel ? tafel.nr : rf.etappe;
   const stufe = (e: { nr: number; stufe?: "fertig" | "laeuft" | "offen" }) => (tafel ? (e.nr <= tafel.nr ? "fertig" : "offen") : e.stufe ?? "offen");
+  const gebiet = tafel ? tafel.gebiet : rf.satz[rf.etappe - 1]?.gebiet;
   return (
-    <span className="zfrf" data-testid="arena-zf-etappenleiste" title={rf.modus === "solo" ? "Es zählen die Punkte: Platz 1 bekommt 12, Platz 12 einen Punkt." : "Es zählt die Gesamtzeit aller Etappen. Wer im Feld zusammen ins Ziel kommt, hat die gleiche Zeit."}>
-      <b className="zfrf-x">Etappe {nr} von {rf.von}{tafel ? " · gelaufen" : ""}</b>
-      {rf.modus ? <b className="zfrf-m" data-testid="arena-zf-modus">{rf.modus === "solo" ? "Solo" : "Team"}</b> : null}
+    <span className="zfrf" data-testid="arena-zf-etappenleiste" title={rf.modus === "solo" ? "Solo-Wertung: es zählen die Punkte je Etappe nach Platz." : "Team-Wertung: es zählt die Gesamtzeit aller Etappen."}>
+      <b className="zfz-x">
+        Etappe {nr} von {rf.von}
+        {gebiet ? ` · ${gebietName(gebiet)}` : ""}
+        {rf.modus === "solo" ? <span data-testid="arena-zf-modus"> · Solo</span> : null}
+      </b>
       {rf.satz.map((e) => (
-        <span key={e.nr} className={`zfrf-e ${stufe(e)}`} title={`Etappe ${e.nr}: ${zfEtappeKurz(e)} · ${zfProfilText(e)}`}>
-          <i>{e.nr}</i>
-          {zfEtappeKurz(e)}
-        </span>
+        <i key={e.nr} className={`zfz-p ${stufe(e)}`} title={`Etappe ${e.nr}: ${zfEtappeKurz(e)} · ${zfProfilText(e)}`} />
       ))}
     </span>
   );
@@ -444,74 +439,109 @@ export function ZfRundfahrtEnde({ rf, zf, portrait }: { rf: HudZfRundfahrt; zf: 
   );
 }
 
-/** Kurzer Hinweis in der Gruppenleiste (nur Anzeige): wo Freunde oder Rivale in derselben Gruppe fahren, steht das Paar („Camille + Orinex“, × bei Rivalen), höchstens eines; sonst leer. Den Typ jedes Fahrers nennt der Hover am Punkt (die Leiste bleibt einzeilig). */
-export function zfGruppenPaar(g: HudZfGruppe): string {
-  const ms = g.mitglieder;
-  let beste: { text: string; stark: number } | null = null;
-  for (const m of ms) for (const b of m.bz ?? []) {
-    if (!ms.some((x) => x.n === b.n)) continue;
-    const stark = b.wort === "Bund" || b.wort === "Erzfeind" ? 2 : 1;
-    if (!beste || stark > beste.stark) beste = { text: `${m.n} ${b.art === "freund" ? "+" : "×"} ${b.n}`, stark };
-  }
-  return beste?.text ?? "";
-}
+/* ====================================================================================================================
+ * EINE RANGLISTE (29.12.): alle Fahrer beider Teams in Rennreihenfolge, eine Zahl je Zeile. Reihenfolge und Zahl rechnet
+ * `zfRangliste` (lib/foundation/battle-arena/arena-hud-erlebnis.ts), Einzelheiten nur in der Fokus-Einzelheit daneben.
+ * ==================================================================================================================== */
 
-/**
- * RUNDFAHRT, FELD-ETAPPE (R7, 15.12., Mockup public/mockups/zeitfahren-rundfahrt-14-12.html „Gruppenleiste“): die Gruppen auf der Strecke von vorn nach hinten (Spitze, Hauptfeld, Verfolger, Abgehängt)
- * mit Punkten in Teamfarbe (weißer Ring = Angriff, kleiner Keil = führt, Pfeil = löst gerade ab) und dem Abstand zwischen zwei Gruppen in Sekunden. Reine Anzeige, die Engine rechnet (`stand.zf.feld`).
- */
-export function ZfGruppenLeiste({ feld, rollen }: { feld: HudZfGruppe[]; rollen?: Map<number, HudZfRolle | null> }) {
-  const klasse = (g: HudZfGruppe) => (g.name === "Spitze" || g.name === "Spitzengruppe" ? "spitze" : g.name === "Abgehängt" ? "hinten" : g.name === "Nachzügler" ? "nach" : g.name === "Verfolger" ? "verf" : "feld");
-  const eng = feld.length >= 5;
-  const kurz = (n: string) => (!eng ? n : n === "Spitzengruppe" ? "Spitze" : n === "Verfolger" ? "Verf." : n === "Abgehängt" ? "Abg." : n === "Nachzügler" ? "Nachz." : n);
-  // Rolle je Fahrer (Kapitän, Bergfahrer, Sprinter, Spezialist): ein Buchstabe im Punkt, Farbe wie der Rahmen am Namen (ZF_ROLLEN_FARBE), Name im Hover
-  const rolleVon = (id: number) => {
-    const r = rollen?.get(id);
-    if (!r || (!r.kap && !r.typ)) return null;
-    const buchstabe = r.kap ? "K" : r.typ === "berg" ? "B" : r.typ === "sprint" ? "S" : "U";
-    const farbe = r.kap ? ZF_ROLLEN_FARBE.kap : ZF_ROLLEN_FARBE[r.typ!];
-    const text = [r.kap ? "Kapitän" : null, r.typ === "berg" ? "Bergfahrer" : r.typ === "sprint" ? "Sprinter" : r.typ === "spez" ? "Spezialist für schlechten Untergrund" : null].filter(Boolean).join(" · ");
-    return { buchstabe, farbe, text };
-  };
-  const gibtRollen = !!rollen && feld.some((g) => g.mitglieder.some((m) => rolleVon(m.id)));
+const GLEIT_MS = 250;
+
+export function ZfRangliste({ zeilen, ansicht, onAnsicht, portrait, onZeile, detail }: {
+  zeilen: ZfRangZeile[];
+  ansicht: ZfRangAnsicht;
+  /** null = kein Umschalter (Etappe 1, keine Rundfahrt: beides wäre dasselbe). */
+  onAnsicht: ((a: ZfRangAnsicht) => void) | null;
+  portrait: (n: string, seite: number) => ReactNode;
+  onZeile: (e: HudZfEintrag) => void;
+  /** Einzelheit zum Fahrer unter dem Mauszeiger bzw. zum angeklickten. */
+  detail: (zeile: ZfRangZeile) => ReactNode;
+}) {
+  const [zeiger, setZeiger] = useState<string | null>(null);
+  const [gewaehlt, setGewaehlt] = useState<string | null>(null);
+  const knoten = useRef(new Map<string, HTMLElement>());
+  const vorher = useRef(new Map<string, { top: number; rang: number }>());
+  // Platzwechsel gleiten (FLIP) und blitzen kurz auf.
+  useLayoutEffect(() => {
+    const jetzt = new Map<string, { top: number; rang: number }>();
+    zeilen.forEach((z, rang) => {
+      const el = knoten.current.get(z.key);
+      if (!el) return;
+      const top = el.offsetTop;
+      jetzt.set(z.key, { top, rang });
+      const alt = vorher.current.get(z.key);
+      if (!alt || alt.rang === rang || typeof el.animate !== "function") return;
+      el.animate([{ transform: `translateY(${alt.top - top}px)` }, { transform: "translateY(0)" }], { duration: GLEIT_MS, easing: "ease-out" });
+      el.animate([{ backgroundColor: "rgba(240,195,90,.55)" }, { backgroundColor: "rgba(240,195,90,0)" }], { duration: 700, easing: "ease-out" });
+    });
+    vorher.current = jetzt;
+  }, [zeilen]);
+  const offen = zeilen.find((z) => z.key === (zeiger ?? gewaehlt)) ?? null;
   return (
-    <div className={`zfgl${eng ? " eng" : ""}`} data-testid="arena-zf-gruppen" title="Gruppen auf der Strecke, von vorn nach hinten; die Zahl dazwischen ist der Abstand in Sekunden. Buchstabe im Punkt: K Kapitän, B Bergfahrer, S Sprinter, U Spezialist für schlechten Untergrund.">
-      {feld.map((g, i) => (
-        <Fragment key={`${g.name}|${g.mitglieder[0]?.id ?? i}`}>
-          {i > 0 ? <span className="lue t" title={`${g.abM.toLocaleString("de-DE", { maximumFractionDigits: 1 })} m`}>{de1(g.ab)} s</span> : null}
-          <div className={`gr ${klasse(g)}`} title={g.mitglieder.map((m) => `${m.n}${m.aus ? " löst ab" : m.fuehrt ? " führt" : ""}`).join(" · ")}>
-            <small>{kurz(g.name)} · {g.n}</small>
-            <div className="dots">
-              {g.mitglieder.map((m) => {
-                const ro = rolleVon(m.id);
-                const bz = m.bz ?? [];
-                const bzArt = bz.some((b) => b.art === "rivale") ? (bz.some((b) => b.art === "freund") ? "beide" : "rivale") : bz.length ? "freund" : undefined;
-                const bzText = bz.map((b) => `${b.n} (${{ Freund: "Freunde", Bund: "Bundgenossen", Rivale: "Rivalen", Erzfeind: "Erzfeinde" }[b.wort] ?? b.wort})`).join(", ");
-                return (
-                  <i
-                    key={m.id}
-                    className={`${m.seite ? "g" : ""} ${m.angriff ? "att" : ""} ${m.fuehrt ? "fh" : ""} ${m.aus ? "aus" : ""} ${ro ? "rl" : ""}`}
-                    style={ro ? ({ ["--rc" as string]: ro.farbe } as CSSProperties) : undefined}
-                    data-rolle={ro?.buchstabe}
-                    data-bz={bzArt}
-                    title={`${m.n}${m.pers ? ` · Typ: ${m.pers}` : ""}${ro ? ` · ${ro.text}` : ""}${bzText ? ` · in der Gruppe: ${bzText}` : ""}${m.aus ? " löst ab" : m.fuehrt ? " führt" : ""} · Kraft ${m.kraft} %`}
-                  >
-                    {ro?.buchstabe}
-                  </i>
-                );
-              })}
-            </div>
-            <b>{g.mitglieder.some((m) => m.aus) ? `${g.mitglieder.find((m) => m.aus)?.n} löst ab` : g.n <= 3 ? g.mitglieder.map((m) => m.n).join(" · ") : `vorn: ${g.mitglieder[0].n}`}</b>
-            {zfGruppenPaar(g) ? <em className="pw" data-testid="arena-zf-gruppe-paar">{zfGruppenPaar(g)}</em> : null}
-          </div>
-        </Fragment>
-      ))}
-      {gibtRollen ? (
-        <span className="leg" data-testid="arena-zf-rollen-legende" aria-hidden="true">
-          {([["K", ZF_ROLLEN_FARBE.kap, "Kapitän"], ["B", ZF_ROLLEN_FARBE.berg, "Berg"], ["S", ZF_ROLLEN_FARBE.sprint, "Sprint"], ["U", ZF_ROLLEN_FARBE.spez, "Untergrund"]] as const).map(([b, f, t]) => (
-            <em key={b} style={{ ["--rc" as string]: f } as CSSProperties}><i>{b}</i>{t}</em>
+    <div className="hud zfrang" data-testid="arena-zf-rangliste" onMouseLeave={() => setZeiger(null)}>
+      {onAnsicht ? (
+        <div className="zfr-um" role="group" aria-label="Wertung der Rangliste">
+          {(["etappe", "gesamt"] as const).map((a) => (
+            <button key={a} type="button" className={ansicht === a ? "an" : ""} aria-pressed={ansicht === a} onClick={() => onAnsicht(a)}>
+              {a === "etappe" ? "Etappe" : "Gesamt"}
+            </button>
           ))}
-        </span>
+        </div>
+      ) : null}
+      <ol>
+        {zeilen.map((z) => (
+          <li
+            key={z.key}
+            ref={(el) => {
+              if (el) knoten.current.set(z.key, el);
+              else knoten.current.delete(z.key);
+            }}
+          >
+            <button
+              type="button"
+              className={`zfr-z ${z.eintrag.seite ? "g" : ""} ${z.eintrag.fokus ? "fokus" : ""} ${z.zustand === "raus" ? "raus" : ""}`}
+              data-testid="arena-zf-rang-zeile"
+              data-sp={z.key}
+              aria-current={z.eintrag.fokus || undefined}
+              onMouseEnter={() => setZeiger(z.key)}
+              onFocus={() => setZeiger(z.key)}
+              onBlur={() => setZeiger(null)}
+              onClick={() => {
+                setGewaehlt((alt) => (alt === z.key ? null : z.key));
+                setZeiger(null);
+                onZeile(z.eintrag);
+              }}
+            >
+              <span className="pl t">{z.platz ?? "–"}</span>
+              {portrait(z.eintrag.n, z.eintrag.seite)}
+              <span className="na">
+                <b>{z.eintrag.n}</b>
+                {z.zustand || z.kraft != null ? (
+                  <span className="u">
+                    {z.kraft != null && z.zustand !== "raus" ? (
+                      <span className="kr" role="meter" aria-label="Kraft" aria-valuemin={0} aria-valuemax={100} aria-valuenow={z.kraft}>
+                        <i style={{ width: `${Math.max(0, Math.min(100, z.kraft))}%` }} />
+                      </span>
+                    ) : null}
+                    {z.zustand ? <em className={z.zustand === "raus" ? "raus" : "not"}>{z.zustand}</em> : null}
+                  </span>
+                ) : null}
+              </span>
+              <span className={`w t ${z.wert.art} ${z.wert.hochrechnung ? "hoch" : ""}`} title={z.wert.hochrechnung ? "Hochrechnung" : undefined}>
+                {z.wert.text}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      {offen ? (
+        <div className="zfr-det glas" data-testid="arena-zf-einzelheit">
+          {gewaehlt === offen.key && !zeiger ? (
+            <button type="button" className="zu" onClick={() => setGewaehlt(null)} title="Schließen">
+              ×
+            </button>
+          ) : null}
+          {detail(offen)}
+        </div>
       ) : null}
     </div>
   );

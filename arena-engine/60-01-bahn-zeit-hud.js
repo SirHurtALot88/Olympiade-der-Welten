@@ -1114,7 +1114,7 @@
     if(!done&&!bahnHatzAktiv&&(BA().spurt||BA().startAbstand||BA().staffel)){
       const banner=document.getElementById("bbugcallout");
       const jetzt=jetztMs();
-      if(banner&&banner.hidden&&jetzt>=bahnBauchbindeNaechste){
+      if(banner&&banner.hidden&&jetzt>=bahnBauchbindeNaechste&&!(BA().startAbstand&&zfIso())){   // Zeitfahren Iso: Rangliste und Satz am unteren Rand sagen das schon (29.12.)
         const txt=bahnBauchbindeText();
         bahnBauchbindeNaechste=jetzt+BAHN_BAUCHBINDE_PAUSE_MS;
         if(txt){ callout(txt); bahnBauchbindeIdx++; }
