@@ -6585,6 +6585,8 @@ export type SeasonState = {
   kiDraftAlter?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** Paket K6 (27.12., `lib/resolve/ki-draft-plan.ts`): KI füllt im Startdraft gezielt hintere Disziplinen. */
   kiDraftPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Startdraft: KI plant das Gehalt nach den geschätzten Apron-Linien ihrer Liga (`lib/resolve/draft-apron.ts`). */
+  draftApron?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** START_ZIELE (22.12., lib/resolve/start-ziele.ts): Wechselliste der laufenden Saison. */
   startZiele?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**
