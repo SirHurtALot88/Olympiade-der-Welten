@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { preisPruefen, pruefStandVon, uuidFuer, verknuepfbar } from "./entwuerfe";
+import { preisPruefen, pruefStandAlt, pruefStandGilt, pruefStandVon, uuidFuer, verknuepfbar } from "./entwuerfe";
 
 const e = { titel: "T", preis: 4.99, menge: 1, zustand: "NM", steuersatz: "19", shopKategorie: null, beschreibung: null, code: "RA03-DE052", name: "N", seltenheit: "Secret Rare", auflage: "1st", ebayBildUrl: null };
 
@@ -14,9 +14,15 @@ describe("Entwürfe", () => {
     const a = pruefStandVon(e);
     expect(pruefStandVon({ ...e })).toBe(a);
     expect(pruefStandVon({ ...e, preis: 5.99 })).toBe(a);
-    expect(pruefStandVon({ ...e, menge: 2 })).not.toBe(a);
+    expect(pruefStandVon({ ...e, menge: 2 })).toBe(a);
     expect(pruefStandVon({ ...e, titel: "U" })).not.toBe(a);
     expect(pruefStandVon({ ...e, steuersatz: "keine" })).not.toBe(a);
+  });
+  it("alte Prüfsumme (mit Preis/Menge) gilt weiter, solange nichts verändert wurde", () => {
+    expect(pruefStandGilt({ ...e, pruefStand: pruefStandAlt(e) })).toBe(true);
+    expect(pruefStandGilt({ ...e, pruefStand: pruefStandVon(e) })).toBe(true);
+    expect(pruefStandGilt({ ...e, preis: 9.99, pruefStand: pruefStandAlt(e) })).toBe(false);
+    expect(pruefStandGilt({ ...e, pruefStand: null })).toBe(false);
   });
   it("UUID ist stabil, 32 Hexzeichen und je Entwurf verschieden", () => {
     expect(uuidFuer("a")).toMatch(/^[0-9a-f]{32}$/);
