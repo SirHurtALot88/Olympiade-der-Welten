@@ -34,6 +34,9 @@ const rabattAus = (prozent: number | null | undefined) => (prozent != null && pr
  * `null`, solange die Regel nicht gilt. `punkte`: die Zusagen dieses Angebots (Tisch); ohne sie gelten die heutigen Zusagen am Kadereintrag
  * (KI, Schnellweg: dort bleibt beim Verlängern alles, wie es ist).
  */
+/** Vorzeitig verlängern heißt länger als die Restlaufzeit (`early_renewal_must_extend`). */
+const kuerzesteLaufzeitFuer = (eintrag: RosterEntry) => ((eintrag.contractLength ?? 1) > 1 ? Math.min(5, (eintrag.contractLength ?? 1) + 1) : 1);
+
 export function wunschKontextFuer(
   gameState: GameState,
   teamId: string,
@@ -48,6 +51,7 @@ export function wunschKontextFuer(
     alter: alterVonSpieler(gameState, player.id),
     erwartet: vertragsPunkteAktivFuer(gameState) ? erwarteteRolleImTeam(gameState, teamId, player) : null,
     unzufrieden: unzufrieden ?? istUnzufrieden(gameState, teamId, player.id),
+    kuerzesteLaufzeit: kuerzesteLaufzeitFuer(eintrag),
     angebot: {
       rolle: punkte ? punkte.wahl.rolle : (eintrag.rollenVersprechen?.rolle ?? null),
       praemie: punkte?.wahl.einsatzPraemie ?? false,
@@ -77,6 +81,7 @@ export function kiWunschForm(
     playerId: player.id,
     traits: [...player.traitsPositive, ...player.traitsNegative],
     alter: alterVonSpieler(gameState, player.id),
+    kuerzesteLaufzeit: kuerzesteLaufzeitFuer(eintrag),
     idealLength: input.idealLength,
     shapePreference: input.shapePreference,
     erwartet: vertragsPunkteAktivFuer(gameState) ? erwarteteRolleImTeam(gameState, teamId, player) : null,

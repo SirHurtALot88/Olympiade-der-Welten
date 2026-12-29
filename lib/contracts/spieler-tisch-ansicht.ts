@@ -161,7 +161,13 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
       verlauf: stand.verlauf.map((r) => ({ fenster: FENSTER_NAME[r.fenster], spieltag: r.spieltag, gehalt: r.gehalt, laufzeit: r.laufzeit, antwort: r.antwort, verlangt: r.verlangt })),
       charakter: charakter.anzeige,
       geschlecht,
-      eroeffnung: verlangt != null ? eroeffnungsSatz(charakter.typ, verlangt, ichForm) : null,
+      // Der Satz passt zum staerksten Grund: wer unbedingt bleiben will, eroeffnet nicht mit einem Vorbehalt.
+      eroeffnung:
+        verlangt == null
+          ? null
+          : wuensche && wuensche.bleibeBetrag > 0
+            ? `${eroeffnungsSatz(charakter.typ, verlangt, null)} Ich will unbedingt hier bleiben.`
+            : eroeffnungsSatz(charakter.typ, verlangt, ichForm),
       gruende: zeilen.map((z) => ({ ...z, satz: inGeschlecht(z.satz, geschlecht) })),
       heute: eintrag.salary ?? 0,
       restSaisons: eintrag.contractLength ?? 1,

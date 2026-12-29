@@ -2079,6 +2079,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
             erwartet: wunschLage.erwartet,
             mindestLaufzeit: laufzeitBewertung?.mindest,
             hoechstLaufzeit: laufzeitBewertung?.hoechst,
+            kuerzesteLaufzeit: wunschLage.kuerzesteLaufzeit,
           },
           { star: laufzeitBewertung?.star === true, unzufrieden: wunschLage.unzufrieden },
         )

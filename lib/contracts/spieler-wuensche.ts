@@ -18,8 +18,9 @@ export const WUENSCHE = {
   GROSSZUEGIG_AB: 0.9,
   GROSSZUEGIG_PLUS: 0.08,
   SOELDNER_PLUS: 0.02,
-  /** Stars geben je Wunsch deutlich weniger. */
-  STAR_FAKTOR: 0.38,
+  /** Stars geben weniger, aber alle Wünsche zusammen immer mindestens 10 %. */
+  STAR_BASIS: 0.105,
+  STAR_SPANNE: 0.035,
   UNZUFRIEDEN_FAKTOR: 0.5,
   /** Anteile der Wünsche an der Summe, der Herzenswunsch zuerst. */
   GEWICHTE_DREI: [0.5, 0.3, 0.2],
@@ -27,8 +28,8 @@ export const WUENSCHE = {
   /** Ein Star, der für mehr als 2 Saisons bleibt, gibt vom Gehaltsnachlass (`gehalts-nachlass.ts`) nur so viel: rund 13 %. */
   BLEIBE_ANTEIL_STAR_LANG: 0.55,
   /** „Will bleiben“ und Wünsche zusammen: höchstens so viel. */
-  DECKEL: 0.35,
-  DECKEL_STAR: 0.25,
+  DECKEL: 0.38,
+  DECKEL_STAR: 0.33,
   /** Ab diesem Platz in der Tabelle glaubt ein Titeljäger an die Titelchance. */
   TITELCHANCE_PLATZ: 4,
 } as const;
@@ -56,6 +57,8 @@ export type WunschPerson = {
   /** Seine Mindest- und Höchstlaufzeit (`laufzeit-forderung.ts`): ein Wunsch widerspricht ihr nie. */
   mindestLaufzeit?: number | null;
   hoechstLaufzeit?: number | null;
+  /** Kürzeste Laufzeit, die sein Vertrag jetzt überhaupt zulässt (vorzeitig: eine mehr als die Restlaufzeit). */
+  kuerzesteLaufzeit?: number | null;
 };
 
 const norm = (t: string) => t.toLowerCase().replace(/[^a-z]/g, "");
@@ -70,6 +73,7 @@ function zufall(seed: string): number {
 export function wunschWahlFuer(p: WunschPerson): Array<Pick<Wunsch, "key" | "saisons" | "rolle">> {
   const mindest = p.mindestLaufzeit ?? 1;
   const hoechst = p.hoechstLaufzeit ?? 5;
+  const kuerzeste = p.kuerzesteLaufzeit ?? 1;
   const t = new Set(p.traits.map(norm));
   const hat = (...namen: string[]) => namen.some((n) => t.has(n));
   const alter = p.alter;
@@ -85,8 +89,8 @@ export function wunschWahlFuer(p: WunschPerson): Array<Pick<Wunsch, "key" | "sai
     if (punkte > 0) kandidaten.push({ key, punkte: punkte + jitter(key), ...extra });
   };
   // Laufzeit: Sicherheit oder Freiheit, nie beides.
-  if (p.idealLength >= 3 && hoechst >= 3) nimm("lang", 3 + (alt ? 2 : 0) + (hat("loyal", "disciplined", "stable", "fainthearted") ? 1 : 0), { saisons: 3 });
-  else if (p.idealLength < 3 && mindest <= 2) nimm("kurz", 2.5 + (hat("mercenary", "independent") ? 1 : 0) + (jung ? 1 : 0), { saisons: 2 });
+  if (p.idealLength >= 3 && hoechst >= 3 && kuerzeste < 3) nimm("lang", 3 + (alt ? 2 : 0) + (hat("loyal", "disciplined", "stable", "fainthearted") ? 1 : 0), { saisons: 3 });
+  else if (p.idealLength < 3 && mindest <= 2 && kuerzeste <= 2) nimm("kurz", 2.5 + (hat("mercenary", "independent") ? 1 : 0) + (jung ? 1 : 0), { saisons: 2 });
   // Geld: am Anfang oder gleichmäßig.
   if (p.shapePreference === "front_loaded") nimm("geld_vorne", 4 + (gierig ? 2 : 0) + (alt ? 1 : 0));
   else if (gierig || alt) nimm("geld_vorne", gierig ? 3 : 2);
@@ -98,7 +102,7 @@ export function wunschWahlFuer(p: WunschPerson): Array<Pick<Wunsch, "key" | "sai
     nimm("praemie", 1 + (hat("mercenary") ? 2 : 0) + (unterStamm ? 1.5 : 0));
     nimm("ausstieg", 0.8 + (hat("ambitious", "motivated") ? 2 : 0) + (jung ? 1.5 : 0));
   }
-  if (hat("ambitious", "motivated", "leader")) nimm("titel", hat("ambitious") ? 3.2 : 2);
+  // „Titelchance“ wird nicht gezogen: am Tisch kann man sie weder zusagen noch ablehnen.
 
   const sortiert = kandidaten.sort((a, b) => b.punkte - a.punkte);
   const anzahl = zufall(`${p.playerId}:wunsch:anzahl`) > 0.4 ? 3 : 2;
@@ -108,13 +112,14 @@ export function wunschWahlFuer(p: WunschPerson): Array<Pick<Wunsch, "key" | "sai
 /** Seine Wünsche mit Größen, der Herzenswunsch zuerst. */
 export function wuenscheFuer(p: WunschPerson, lage: { star: boolean; unzufrieden: boolean }): Wunsch[] {
   const wahl = wunschWahlFuer(p);
-  let summe = WUENSCHE.BASIS + WUENSCHE.SPANNE * zufall(`${p.playerId}:wunsch:groesse`);
+  const groesse = zufall(`${p.playerId}:wunsch:groesse`);
+  let summe: number = WUENSCHE.BASIS + WUENSCHE.SPANNE * groesse;
   if (zufall(`${p.playerId}:wunsch:grosszuegig`) > WUENSCHE.GROSSZUEGIG_AB) summe += WUENSCHE.GROSSZUEGIG_PLUS;
   if (p.traits.map(norm).includes("mercenary")) summe += WUENSCHE.SOELDNER_PLUS;
-  if (lage.star) summe *= WUENSCHE.STAR_FAKTOR;
   if (lage.unzufrieden) summe *= WUENSCHE.UNZUFRIEDEN_FAKTOR;
-  const gewichte = wahl.length >= 3 ? WUENSCHE.GEWICHTE_DREI : WUENSCHE.GEWICHTE_ZWEI;
-  return wahl.map((w, i) => ({ ...w, anteil: Math.max(0.01, Math.round(summe * gewichte[i]! * 100) / 100) }));
+  if (lage.star) summe = WUENSCHE.STAR_BASIS + WUENSCHE.STAR_SPANNE * groesse;
+  const roh = wahl.length >= 3 ? WUENSCHE.GEWICHTE_DREI : wahl.length === 2 ? WUENSCHE.GEWICHTE_ZWEI : [1];
+  return wahl.map((w, i) => ({ ...w, anteil: Math.max(0.01, Math.round(summe * roh[i]! * 1000) / 1000) }));
 }
 
 export type WunschAngebot = {

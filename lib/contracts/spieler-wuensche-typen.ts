@@ -7,6 +7,8 @@ export type WunschKontext = {
   /** Rolle, die er in diesem Kader erwartet; `null`, wo es keine Zusagen gibt. */
   erwartet: KaderRolle | null;
   unzufrieden: boolean;
+  /** Kürzeste jetzt zulässige Laufzeit. */
+  kuerzesteLaufzeit: number;
   angebot: { rolle: KaderRolle | null; praemie: boolean; ausstieg: boolean; tabellenPlatz: number | null };
   /** Faktor (< 1), mit dem die Zusage schon über die Vertragspunkte verbilligt hat: der Wunsch zählt nur darüber hinaus. */
   punkteRabatt: { rolle?: number; praemie?: number; ausstieg?: number };

@@ -140,6 +140,13 @@ export default function SpielerTisch(props: SpielerTischProps) {
   const zeile = paket ? ansicht?.laufzeiten.find((l) => l.laufzeit === paket.laufzeit) : undefined;
   const verlangt = zeile?.forderung ?? ansicht?.verlangt ?? null;
   const gesperrt = zeile?.gesperrt ?? [];
+  // Lag das Angebot auf seiner Forderung, geht es mit ihr mit (sonst boete der Hauptknopf mehr, als er verlangt).
+  const zuletztVerlangt = useRef<number | null>(null);
+  useEffect(() => {
+    const vorher = zuletztVerlangt.current;
+    zuletztVerlangt.current = verlangt;
+    if (vorher != null && verlangt != null && vorher !== verlangt) setGehalt((g) => (g != null && Math.abs(g - vorher) < 0.005 ? verlangt : g));
+  }, [verlangt]);
 
   const biete = async (betrag: number | null) => {
     if (!paket || !ansicht || sperre.current) return;
@@ -273,9 +280,12 @@ export default function SpielerTisch(props: SpielerTischProps) {
         return praemieWahl();
       case "lang":
       case "kurz": {
-        const ziel = w.saisons ?? (w.key === "lang" ? 3 : 2);
-        const passend = ansicht?.laufzeiten.find((l) => l.laufzeit === ziel);
-        return wahlKnopf("ziel", w.erfuellt, `${saisons(ziel)} wählen`, () => aendere({ laufzeit: ziel }), Boolean(passend?.gesperrt.length));
+        if (w.erfuellt) return <span className="stt-stand">Passt mit {saisons(paket.laufzeit)}</span>;
+        const grenze = w.saisons ?? (w.key === "lang" ? 3 : 2);
+        const passend = ansicht?.laufzeiten.filter((l) => !l.gesperrt.length && (w.key === "lang" ? l.laufzeit >= grenze : l.laufzeit <= grenze)) ?? [];
+        const ziel = w.key === "lang" ? passend[0]?.laufzeit : passend.at(-1)?.laufzeit;
+        if (ziel == null) return <span className="stt-stand">Bei diesem Vertrag nicht möglich</span>;
+        return wahlKnopf("ziel", false, `${saisons(ziel)} wählen`, () => aendere({ laufzeit: ziel }));
       }
       case "geld_vorne":
         return wahlKnopf("vorne", w.erfuellt, "Am Anfang mehr zahlen", () => aendere({ form: "front_loaded" }), paket.laufzeit < 2);
@@ -632,11 +642,11 @@ function Verlauf({ punkte, heute, erVerlangt }: { punkte: Array<{ name: string; 
             <g key={i}>
               <circle cx={x(i)} cy={y(p.verlangt)} r="3.5" className="er" />
               <circle cx={x(i)} cy={y(p.gebot)} r="3.5" className="du" />
-              <text x={x(i)} y={y(p.verlangt) - 9} className="er">
+              <text x={x(i)} y={y(p.verlangt) + (p.verlangt >= p.gebot || gleich ? -9 : 17)} className="er">
                 {tischGeld(p.verlangt)}
               </text>
               {gleich ? null : (
-                <text x={x(i)} y={y(p.gebot) + 17} className="du">
+                <text x={x(i)} y={y(p.gebot) + (p.gebot > p.verlangt ? -9 : 17)} className="du">
                   {tischGeld(p.gebot)}
                 </text>
               )}

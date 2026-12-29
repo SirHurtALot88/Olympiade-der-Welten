@@ -55,7 +55,8 @@
 .stt-wunschzeile small{display:block;color:#c9a35b;font-size:calc(14 * var(--s));line-height:1.2}
 .stt-wunschzeile output{text-align:right;font-size:calc(21 * var(--s));font-weight:600;color:#6b7488}
 .stt-wunschzeile.erfuellt output{color:#6fd08f}
-.stt-wunschzeile .stt-wahl{min-height:calc(42 * var(--s));font-size:calc(16 * var(--s))}
+.stt-wunschzeile .stt-knoepfe{flex-wrap:wrap;gap:calc(5 * var(--s))}
+.stt-wunschzeile .stt-wahl{flex:1 1 30%;min-height:calc(36 * var(--s));padding:calc(3 * var(--s)) calc(6 * var(--s));font-size:calc(16 * var(--s))}
 .stt-stand{color:#9aa3b4}
 .stt-rechnung{display:flex;justify-content:space-between;align-items:flex-start;gap:calc(14 * var(--s));margin-top:auto;padding:calc(9 * var(--s)) calc(20 * var(--s)) calc(3 * var(--s))}
 .stt-rechnung b{display:block;font-size:calc(24 * var(--s));color:#fff;white-space:nowrap}
