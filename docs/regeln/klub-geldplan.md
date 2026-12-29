@@ -38,7 +38,7 @@ Wer den Plan fragt: KI-Kauf (`geldplanSperrtKauf`, ab Pflichtkader), Transfertop
 | Dauerlast (KI) | (Gehälter + Raten) / Einnahmen über 120 % sofort, über 100 % ab der dritten Saison: kein neuer Kredit |
 | Verkaufszwang (KI) | nur wenn Kasse plus Einnahmen Gehälter und Raten nicht decken oder die Schuldengrenze gerissen ist |
 | Verleihen (KI) | mit eigenen Schulden nichts (außer Geldverleiher), die Reserve bleibt; Wunschspieler geht vor, je Schuldner ein Rahmen (siehe unten). Cash Creators bieten ihren ganzen Rahmen an, andere nur einen Anteil |
-| Gehaltsgrenze beim Kauf (KI) | Grenze wie beim Verlängern: feste Einnahmen plus halbe Kasse über dem Sockel, minus Jahresraten. Darunter kauft der Klub wie bisher, solange er darunter bleibt (bei Ankunft zum Saisonwechsel zählen auslaufende Verträge nicht). Darüber nur Tausch: höchstens so viel Gehalt, wie er in der Saison vorher abgegeben hat; ebenso, wer verkaufen muss. Bis zum Pflichtkader immer frei, unter dem Kader-Minimum des Klubs auch ein billiger Spieler |
+| Gehaltsgrenze beim Kauf (KI) | Grenze wie beim Verlängern: feste Einnahmen plus halbe Kasse über dem Sockel, minus Jahresraten. Darunter kauft der Klub wie bisher (Ablöse höchstens das Kaufgeld, Vertragslose ohne), solange er darunter bleibt (bei Ankunft zum Saisonwechsel zählen auslaufende Verträge nicht). Darüber nur Tausch: höchstens so viel Gehalt, wie er in der Saison vorher abgegeben hat; ebenso, wer verkaufen muss. Bis zum Pflichtkader immer frei, unter dem Kader-Minimum des Klubs auch ein billiger Spieler |
 | Zinsen | Leitzins Start 10 % (8 bis 12), Bank 7 bis 13 %, Dispo höchstens 20 %; laufende Kredite behalten ihren Satz |
 
 Menschen: Schuldentopf, Rahmen, 2 Kredite, 5 Saisons. Nichts wird für sie verkauft.

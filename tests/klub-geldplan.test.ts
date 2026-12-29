@@ -58,4 +58,15 @@ describe("geldplanSperrtKauf: Gehaltsgrenze bei Neuverpflichtungen", () => {
     s.transferHistory = [{ transferType: "sell", seasonId: "season-1", fromTeamId: "T", salary: 30, fee: 10 }];
     expect(geldplanSperrtKauf(s as never, "T", kauf(12))).toBe(true);
   });
+
+  it("unter der Grenze gilt die Abloese gegen das Kaufgeld weiter", () => {
+    const s = stand(1000, 1) as unknown as { seasonState: Record<string, unknown> };
+    s.seasonState.klubGeldplan = { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
+    s.seasonState.teamControlSettings = { T: { teamId: "T", controlMode: "ai" } };
+    const geld = klubGeldplan(s as never, "T").kaufGeld;
+    const basis = { gehalt: 0, gehaltZugesagt: 0, kaderVorher: 12, vertragslos: false };
+    expect(klubGeldplan(s as never, "T").verkaufen.muss).toBe(false);
+    expect(geldplanSperrtKauf(s as never, "T", { ...basis, fee: geld + 1 })).toBe(true);
+    expect(geldplanSperrtKauf(s as never, "T", { ...basis, fee: geld + 1, vertragslos: true })).toBe(false);
+  });
 });

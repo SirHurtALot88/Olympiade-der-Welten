@@ -72,7 +72,7 @@ const rund = (w: number) => Math.round(w * 100) / 100;
 
 /**
  * Die Kaufsperre aus dem Plan (nur KI, ab Pflichtkader). Grenze = feste Einnahmen plus Rücklagen-Raum minus Raten, wie beim Verlängern.
- * Unter der Grenze kauft der Klub wie bisher, solange er danach darunter bleibt; kommt der Spieler erst zum Saisonwechsel, zählen nur die
+ * Unter der Grenze kauft der Klub wie bisher (Ablöse höchstens das Kaufgeld, Vertragslose ohne), solange er danach darunter bleibt; kommt der Spieler erst zum Saisonwechsel, zählen nur die
  * Gehälter, die dann noch laufen. Über der Grenze darf er tauschen: das neue Gehalt passt in das, was er in dieser Saison schon abgegeben
  * und noch nicht wieder ausgegeben hat (auch der gekoppelte Abgang aus `ki-tausch.ts`, der vor dem Kauf gebucht wird). Wer verkaufen muss,
  * darf nur so tauschen. Die Ablöse eines Tauschs trägt das Kaufgeld oder der Verkaufserlös. Bis zum Mindestkader ist alles frei.
@@ -91,11 +91,13 @@ export function geldplanSperrtKauf(
   const plan = klubGeldplan(gameState, teamId);
   const billig = input.kaderVorher < kaderMinimum && input.gehalt <= platzPreisAusMarkt(gameState).billigSalary + 0.005;
   if (!plan.verkaufen.muss) {
-    if (billig) return false;
+    // Unter der Grenze gilt auch die Ablöse-Prüfung gegen das Kaufgeld, sonst kaufen reiche Klubs freier.
+    const ueberKaufGeld = !input.vertragslos && input.fee > plan.kaufGeld + 0.05;
+    if (billig) return ueberKaufGeld;
     const ruecklagenRaum = Math.max(0, eigeneKasse(gameState, teamId) - GEHALTSMASSE.ruecklageSockel * plan.einnahmenJahr) * GEHALTSMASSE.ruecklageAnteil;
     const grenze = plan.einnahmenJahr * GEHALTSMASSE.quote + ruecklagenRaum - plan.ratenJahr;
     const laufend = input.kommtZumWechsel ? gehaltssummeNaechsteSaison(gameState, teamId) : plan.gehaltJahr;
-    if (laufend + input.gehaltZugesagt + input.gehalt <= grenze + 0.005) return false;
+    if (laufend + input.gehaltZugesagt + input.gehalt <= grenze + 0.005) return ueberKaufGeld;
   }
   // Tausch: nur, was vorher abgegeben wurde.
   let gehaltFrei = 0;
