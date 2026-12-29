@@ -221,6 +221,7 @@ export type TeamWriteAction =
   | "leiden_behandlung"
   /** Ansprache an einen eigenen Spieler (26.12., /api/ansprache). */
   | "ansprache"
+  | "reise"
   | "ansage"
   /** Fertig für eine Woche ohne Spiel (26.12., /api/kalender/fertig). */
   | "kalender_fertig"

@@ -1,0 +1,58 @@
+/* Auswärtsreise (28.12.): eine flache Zeile zwischen Kopf und Arbeitsfläche der Einsatzliste. */
+.elm .reise-zeile {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: var(--reise-h);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--bc-linie);
+  font-family: var(--schrift-zahl);
+  font-size: clamp(15px, 0.78vw, 20px);
+  white-space: nowrap;
+}
+.reise-zeile small {
+  color: var(--bc-gold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.8em;
+  margin-right: 4px;
+}
+.reise-zeile__wirkung {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--bc-leise);
+}
+.reise-zeile__wirkung b {
+  color: var(--bc-gold);
+}
+.reise-zeile__wahl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.elm .reise-zeile .bc-btn {
+  min-height: 0;
+  height: calc(var(--reise-h) - 8px);
+  font-size: inherit;
+}
+.elm .reise-zeile .bc-btn.is-an {
+  border-color: var(--bc-gold);
+  color: var(--bc-gold);
+}
+.reise-zeile__immer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  color: var(--bc-leise);
+}
+.reise-zeile__kurz {
+  color: var(--bc-leise);
+}
+/* Die Arbeitsfläche gibt die Höhe der Zeile wieder her: kein Seitenscroll. */
+.elm:has(> .reise-zeile) {
+  --reise-h: clamp(34px, 1.77vw, 45px);
+}

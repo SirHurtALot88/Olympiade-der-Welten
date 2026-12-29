@@ -1488,10 +1488,23 @@
     return null;
   }
   // Die Welt-Beschreibung fuer einen Seed-Schluessel: "fest" (oder keine passende Strecke) = der unveraenderte Eintrag
+  // VORRAT (28.12., Wartezeit beim Zeitfahren): die Streckensuche ist eine reine Funktion ihrer Argumente und der teuerste Teil der Rechnung. Der Server rechnet sie
+  // nach dem vorigen Spieltag im Hintergrund (lib/battle/zeitfahren-strecken-vorrat.ts) und legt sie hier hinein. Schluessel = ALLE Argumente: passt er nicht, wird
+  // wie ohne Vorrat gesucht. `__olyZfStreckenMelde` (nur beim Vorrechnen) bekommt jede neu gefundene Strecke (auch "keine", null).
+  const zfHStreckeKopie=(r)=>r?{...r,punkte:Array.from(r.punkte,p=>[p[0],p[1]]),schlucht:{...r.schlucht}}:null;
+  function zfHStreckeHolen(hash,zonen,WB,HB,EXT,S,gross){
+    const w=typeof window!=="undefined"?window:null, vorrat=w&&w.__olyZfStrecken, melde=w&&w.__olyZfStreckenMelde;
+    if(!vorrat&&!melde)return zfHStreckeBauen(hash,zonen,WB,HB,EXT,S,gross);
+    const schluessel=JSON.stringify([hash,zonen,WB,HB,EXT,S,gross]);
+    if(vorrat&&Object.prototype.hasOwnProperty.call(vorrat,schluessel))return zfHStreckeKopie(vorrat[schluessel]);
+    const r=zfHStreckeBauen(hash,zonen,WB,HB,EXT,S,gross);
+    if(melde)melde(schluessel,zfHStreckeKopie(r));
+    return r;
+  }
   const ZF_AB_KARTE=Object.freeze([104,72]), ZF_AB_LAENGE=Object.freeze([280,300]), ZF_AB_LAENGE_NOT=Object.freeze([250,280]);   // S1: Karte in Kacheln (Konzept Abschnitt 2: 104 x 72), Weglaenge des erzeugten Weges in m (das Konzept nennt etwa 490; mit drei Kurvenzonen und 11,5 m Abstand zwischen den Wegteilen passen in die Karte 300 bis 340, notfalls 260 bis 300)
   function zfHThemaFuerSeed(thema,schluessel){
     if(schluessel==="fest")return thema;
-    const G=thema.gemalt, h=kulisseHash(schluessel)>>>0, gross=zfAbAn(), WB0=gross?ZF_AB_KARTE[0]:G.WB+8, HB0=gross?ZF_AB_KARTE[1]:G.HB+4, str=zfHStreckeBauen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht,gross?ZF_AB_LAENGE:null)||(gross?zfHStreckeBauen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht,ZF_AB_LAENGE_NOT):null);   // erzeugte Strecken bekommen eine etwas groessere Welt (72 x 52 statt 64 x 48): mehr Platz fuer verschiedene Formen
+    const G=thema.gemalt, h=kulisseHash(schluessel)>>>0, gross=zfAbAn(), WB0=gross?ZF_AB_KARTE[0]:G.WB+8, HB0=gross?ZF_AB_KARTE[1]:G.HB+4, str=zfHStreckeHolen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht,gross?ZF_AB_LAENGE:null)||(gross?zfHStreckeHolen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht,ZF_AB_LAENGE_NOT):null);   // erzeugte Strecken bekommen eine etwas groessere Welt (72 x 52 statt 64 x 48): mehr Platz fuer verschiedene Formen
     if(!str)return thema;
     str.WB=WB0; str.HB=HB0;
     const R=zfHMul(h^0x5bd1e995), sv=1+(h&0xfff), WB=WB0, HB=HB0;

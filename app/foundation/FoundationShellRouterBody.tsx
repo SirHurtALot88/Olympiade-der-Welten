@@ -2861,6 +2861,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   setFoundationView("teams", setActiveView);
                 }}
                 onOpenTeam={(teamId) => openTeamProfileById(teamId)}
+                onOpenWeltkarte={foundationTeamsViewHostProps.onOpenWeltkarte}
                 onOpenBereich={foundationTeamsViewHostProps.onOpenBereich}
               />
             ) : null}
@@ -3719,7 +3720,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             />
           ) : null}
 
-          {activeView === "weltkarte" ? <WeltkarteSeite spieler={gameState.players} onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)} /> : null}
+          {activeView === "weltkarte" ? (
+              <WeltkarteSeite
+                spieler={gameState.players}
+                onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)}
+                spielstand={gameState}
+                meinTeamId={activeManagerTeamId ?? null}
+                onOpenTeam={(teamId) => openTeamProfileById(teamId)}
+              />
+            ) : null}
 
           {activeView === "diszis" ? (
             <SpielplanModern

@@ -4,6 +4,7 @@
  * liegen in WeakMaps am Kader-Array.
  */
 import { einsaetzeDieserSaison } from "@/lib/morale/einsaetze-saison";
+import { presseAnsehenPlaetze } from "@/lib/morale/presse-kern";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { auslandVertragVon } from "@/lib/market/ausland-direktkauf";
 import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
@@ -145,6 +146,14 @@ function umfeldVon(gameState: GameState, index: Index, playerId: string, teamId:
   return { freunde, rivalen };
 }
 
+/** Ansehen eines Klubs, beim Lesen um die laufende Presse gedrückt (der Index ist je Kader gemerkt und wüsste nichts davon). */
+function ansehenVon(gameState: GameState, index: Index, teamId: string): number | null {
+  const wert = index.ansehen.get(teamId);
+  if (wert == null) return null;
+  const plaetze = presseAnsehenPlaetze(gameState, teamId);
+  return plaetze ? Math.max(0, wert - plaetze / Math.max(1, index.ansehen.size - 1)) : wert;
+}
+
 function rangIn(index: Index, teamId: string, playerId: string, staerke: number): number {
   let rang = 1;
   for (const r of index.kader.get(teamId) ?? []) if (r.playerId !== playerId && (index.staerke.get(r.playerId) ?? 0) > staerke) rang += 1;
@@ -249,8 +258,8 @@ export function spielerFaktenAus(gameState: GameState, a: ZweiJaAngebot): Spiele
     rangNeu: index.kader.has(a.teamId) ? rangIn(index, a.teamId, a.playerId, staerke) : null,
     rangJetzt: heutig && !bleiben ? rangIn(index, heutig, a.playerId, staerke) : null,
     ueberholtVon,
-    ansehenNeu: index.ansehen.get(a.teamId) ?? null,
-    ansehenJetzt: heutig ? (index.ansehen.get(heutig) ?? null) : null,
+    ansehenNeu: ansehenVon(gameState, index, a.teamId),
+    ansehenJetzt: heutig ? ansehenVon(gameState, index, heutig) : null,
     niveau: index.niveau.get(a.playerId) ?? rang01(index.alle, staerke),
     ligaNeu: (liga?.(a.teamId) ?? null) as "liga1" | "liga2" | null,
     heimatklub: paarNeu != null && klubWert(paarNeu) >= 40,

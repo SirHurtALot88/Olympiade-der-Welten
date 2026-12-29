@@ -4,7 +4,7 @@
  * Nichts verrät ein Karriereende; bei Verträgen steht nur, dass sie auslaufen.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { derbyGegnerAm } from "@/lib/rivalries/derby";
+import { derbyBezeichnung, derbyGegnerAm, derbyGewesen, derbyLebendig } from "@/lib/rivalries/derby";
 import { WOCHEN_PHASE_NAME, WOCHEN_TITEL } from "@/lib/foundation/saison-woche/wochen-modell";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
@@ -26,6 +26,8 @@ export type KalenderZelle = {
   punkte: number | null;
   stand: "vorbei" | "jetzt" | "kommt";
   derby: boolean;
+  /** „Derby“, „Erzrivale“ oder „Rivale“ (`derbyBezeichnung`). */
+  derbyWort?: string;
   /** Ausrufezeichen: hier wartet etwas Besonderes (Derby, auslaufende Verträge). */
   hinweis: boolean;
   /** Die Auskunft unter dem Kalender. */
@@ -69,7 +71,7 @@ export function baueStartKalender(input: {
   teamFuer: (teamId: string) => KalenderTeam;
 }): StartKalenderModell {
   const { gameState, teamId, kalender } = input;
-  const derbyAn = menschenTeilAktiv(gameState, "derby");
+  const derbyAn = menschenTeilAktiv(gameState, "derby") || derbyLebendig(gameState);
   const winterNr = kalender.wochen.find((w) => w.art === "winterpause")?.nr ?? null;
   const gewertet = new Set(
     (gameState.seasonState.matchdayResults ?? [])
@@ -112,17 +114,19 @@ export function baueStartKalender(input: {
     const gegner = gegnerId ? { teamId: gegnerId, ...input.teamFuer(gegnerId) } : null;
     const gespielt = gewertet.has(woche.matchdayId);
     const punkte = gespielt ? (input.verlauf?.byTeamId[teamId]?.[woche.spieltag! - 1]?.tagespunkte ?? null) : null;
-    const derby = derbyAn && derbyGegnerAm(gameState, teamId, woche.matchdayId) != null;
+    // Gespielte Wochen lesen das Buch (die Staerke kann sich seitdem geaendert haben).
+    const derby = derbyAn && gegnerId != null && (gespielt ? derbyGewesen(gameState, teamId, gegnerId, woche.matchdayId) : derbyGegnerAm(gameState, teamId, woche.matchdayId) != null);
+    const derbyWort = derby ? derbyBezeichnung(gameState, teamId, gegnerId!) : undefined;
     const plan = getSeasonDisciplineScheduleEntry(gameState, woche.matchdayId);
     const disziplinen = [plan?.discipline1?.disciplineId, plan?.discipline2?.disciplineId].filter((x): x is string => Boolean(x)).map(disziplinName);
 
     const auskunft: string[] = [];
     if (gegner) auskunft.push(`${heim ? "Heim" : "Auswärts"} gegen ${gegner.name}`);
     if (disziplinen.length > 0) auskunft.push(aufzaehlen(disziplinen));
-    if (derby) auskunft.push("Derby");
+    if (derbyWort) auskunft.push(derbyWort);
     if (punkte != null) auskunft.push(`${punkte.toLocaleString("de-DE", { maximumFractionDigits: 1 })} Punkte geholt`);
 
-    return { ...basis, gegner, heim, punkte, derby, hinweis: derby && stand !== "vorbei", titel: `Spieltag ${woche.spieltag}`, auskunft };
+    return { ...basis, gegner, heim, punkte, derby, derbyWort, hinweis: derby && stand !== "vorbei", titel: `Spieltag ${woche.spieltag}`, auskunft };
   });
 
   const offeneSpieltage = kalender.wochen.filter((w) => w.art === "spieltag" && w.matchdayId && !gewertet.has(w.matchdayId) && w.nr >= kalender.aktuell.nr).length;
