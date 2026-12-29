@@ -1,9 +1,8 @@
 {
   "hinweis": "Sollwerte des Tempo-Wächters. Nur bewusst ändern: node scripts/tempo/waechter/waechter.mjs --soll-schreiben --grund \"…\" (docs/regeln/tempo-waechter.md).",
   "geschrieben": "2026-12-28",
-  "grund": "2026-12-29: Liga-Klausel (#3702): ein laufender Spielstand markiert beim ersten Stempeln einmalig seine alten Verträge als ohne Klausel, deshalb beim Saisonwechsel 806 statt 218 geschriebene Zeilen (ohne die Markierung 218; nur dieser Zählwert geändert).",
+  "grund": "Sammelpaket 27, gewollt durch #3597: die Abgabe bestätigt sofort und rechnet den Spieltag danach voraus, deshalb beim Abgeben 4 statt 3 Speichervorgänge (nur diese drei Zählwerte geändert).",
   "fruehereGruende": [
-    "Sammelpaket 27, gewollt durch #3597: die Abgabe bestätigt sofort und rechnet den Spieltag danach voraus, deshalb beim Abgeben 4 statt 3 Speichervorgänge (nur diese drei Zählwerte geändert).",
     "2026-12-28: Messung schickt wie der Browser die zuletzt erhaltene Stand-Kennung mit, dadurch auf jeder Maschine gleiche Antwortgrößen.",
     "2026-12-28: Erste Sollwerte, main a0719096, Spielstand vom 27.12. (Spieltag 13 und Saisonende).",
     "2026-12-28: Erste Sollwerte, main a0719096, Spielstand vom 27.12. (Spieltag 13 und Saisonende)."
@@ -106,7 +105,7 @@
           "name": "Saisonwechsel",
           "gelesen": 2,
           "geschrieben": 1,
-          "zeilen": 806,
+          "zeilen": 218,
           "schreibBytes": 11335216
         }
       ],
