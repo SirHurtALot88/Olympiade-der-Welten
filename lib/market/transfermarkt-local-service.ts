@@ -178,6 +178,7 @@ import type {
 } from "@/lib/market/transfermarkt-read-service";
 import { neuerVertragEndSaison, vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import { teamKernAktivFuer } from "@/lib/resolve/team-kern";
+import { geldplanSperrtKauf } from "@/lib/finance/klub-geldplan";
 
 function roundValue(value: number, digits = 2) {
   return Number(value.toFixed(digits));
@@ -271,6 +272,10 @@ export function pruefeKaufMitKreditSperre(gameState: GameState, teamId: string, 
     gebunden.kader === 0 ? input : { ...input, fee: input.fee + gebunden.abloese, salary: input.salary + gebunden.gehalt, rosterBefore: input.rosterBefore + gebunden.kader },
   );
   if (!vorstand.ok) return vorstand;
+  // KLUB_GELDPLAN: die KI kauft nur, was ihr Geldplan uebrig laesst.
+  if (geldplanSperrtKauf(gameState, teamId, { fee: input.fee, kaderVorher: input.rosterBefore, vertragslos: input.vereinslosMarktwert != null })) {
+    return { ...vorstand, ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben" };
+  }
   const tragbar = kiKaufOhneKreditTragbar(gameState, teamId, { fee: input.fee, gehalt: input.salary, kaderVorher: input.rosterBefore, vertragslos: input.vereinslosMarktwert != null });
   return tragbar ? vorstand : { ...vorstand, ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben" };
 }

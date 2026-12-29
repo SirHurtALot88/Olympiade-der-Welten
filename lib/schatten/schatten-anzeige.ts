@@ -21,7 +21,11 @@ export type WeltId = "OLY" | KontinentId;
 export type WeltLigaInfo = { stufe: 1 | 2; name: string };
 export type WeltKontinent = { id: KontinentId; name: string; staerke: "stark" | "schwach"; farbe: string; ligen: WeltLigaInfo[] };
 
-const STAMM_NACH_ID = new Map(SCHATTEN_STAMM.map((s, index) => [s.id, { s, index }] as const));
+// Erst beim ersten Zugriff bauen: beim Laden des Moduls kann SCHATTEN_STAMM in einem Import-Kreis noch fehlen.
+let stammNachId: Map<string, { s: (typeof SCHATTEN_STAMM)[number]; index: number }> | null = null;
+const STAMM_NACH_ID = {
+  get: (id: string) => (stammNachId ??= new Map(SCHATTEN_STAMM.map((s, index) => [s.id, { s, index }] as const))).get(id),
+};
 
 /** Welt-Auswahl ohne die eigene Welt; leer ohne Auslandswelt im Spielstand (dann zeigen die Seiten keine Auswahl). */
 export function weltKontinente(gameState: Pick<GameState, "schattenWelt">): WeltKontinent[] {

@@ -1,3 +1,4 @@
+import { neueUnterschrift } from "@/lib/contracts/abstiegs-klausel";
 import { istWichtig, sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
 import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
@@ -2120,6 +2121,7 @@ export function computeSeasonEndContractTick(
         }).yearlySalarySchedule;
         nextRosters.push(mitWechselSperre(sourceState, {
           ...entry,
+          ...neueUnterschrift(sourceState),
           salary: gehaltAusJahresplan(nextContractSchedule, newSalary),
           upkeep: gehaltAusJahresplan(nextContractSchedule, newSalary),
           // UNTERSCHRIFTSPFAD: KI-Verlaengerung. Das Verhandlungs-Benchmark ist das JAHRESGEHALT
@@ -2169,6 +2171,7 @@ export function computeSeasonEndContractTick(
         const bridgeSalary = roundMoney(row.renewalSalaryPreview ?? entry.salary) ?? entry.salary;
         nextRosters.push(mitWechselSperre(sourceState, {
           ...entry,
+          ...neueUnterschrift(sourceState),
           salary: bridgeSalary,
           upkeep: bridgeSalary,
           // UNTERSCHRIFTSPFAD: Brueckenverlaengerung ueber ein Jahr. Auch sie ist eine Unterschrift.
@@ -2445,6 +2448,7 @@ function baueErneuertenEintrag(
   const { newSalary, nextLength, shape, schedule, inSaison } = input;
   return {
         ...entry,
+        ...neueUnterschrift(gameState),
         // Massgeblich ist der Jahresplan (30.11.): `salary` = Rate der laufenden Saison, das Jahresgehalt steht in `negotiatedAnnualSalary`.
         salary: gehaltAusJahresplan(schedule, newSalary ?? entry.salary),
         upkeep: gehaltAusJahresplan(schedule, newSalary ?? entry.upkeep),

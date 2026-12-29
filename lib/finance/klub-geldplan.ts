@@ -23,6 +23,7 @@ import { istJeSpieltagSaison, ungebuchterAnteil, ungebuchtesGehalt } from "@/lib
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { getTeamAnnualLoanInstallment } from "@/lib/finance/loan-service";
 import { pflichtKaderFuer, platzPreisAusMarkt } from "@/lib/finance/vorstand-budgetfreigabe";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 import { aufAbErgebnis, playoffErgebnisFuer } from "@/lib/season/auf-abstieg";
@@ -70,6 +71,22 @@ export type KlubGeldplan = {
 };
 
 const rund = (w: number) => Math.round(w * 100) / 100;
+
+/**
+ * Die Kaufsperre aus dem Plan (nur KI, ab Pflichtkader): wer verkaufen muss, kauft nicht; sonst hoechstens das Kaufgeld, Vertragslose immer.
+ * Steht hier statt in `ki-kredit-sperre.ts`, weil jene Datei mitten in einem Import-Kreis liegt.
+ */
+export function geldplanSperrtKauf(gameState: GameState, teamId: string, input: { fee: number; kaderVorher: number; vertragslos: boolean }): boolean {
+  if (!geldplanGilt(gameState) || input.kaderVorher < pflichtKaderFuer(gameState)) return false;
+  if (getTeamControlSettings(gameState, teamId)?.controlMode !== "ai") return false;
+  const plan = klubGeldplan(gameState, teamId);
+  return plan.verkaufen.muss || (!input.vertragslos && input.fee > plan.kaufGeld + 0.05);
+}
+
+/** Was der Plan an Geld fuers Kaufen und Bauen uebrig laesst; ohne Regel unbegrenzt. */
+export function geldplanDeckel(gameState: GameState, teamId: string): number {
+  return geldplanGilt(gameState) ? klubGeldplan(gameState, teamId).kaufGeld : Number.POSITIVE_INFINITY;
+}
 
 /** Jahresgehälter, die der Kader in der nächsten Saison trägt: laufende Verträge, umgerechnet auf die Liga, in der man dann spielt. */
 export function gehaltNaechsteSaison(gameState: GameState, teamId: string): number {
