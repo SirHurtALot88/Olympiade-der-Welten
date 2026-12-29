@@ -23,7 +23,7 @@ import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
 import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { disziplinAttribute } from "@/lib/scouting/scout-kraft";
-import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
+import { scoutPotenzialRechenwert } from "@/lib/scouting/scout-potenzial-wert";
 import { SCOUT_ACHSEN_DISZIPLINEN } from "@/lib/scouting/scout-sicht";
 import { spielerSpannen, type Spanne } from "@/lib/scouting/scout-spanne";
 
@@ -69,7 +69,7 @@ export type ScoutProfilSchwellen = {
 
 const mitte = (spanne: Spanne | null | undefined): number | null => (spanne ? (spanne.von + spanne.bis) / 2 : null);
 
-/** `scoutPotenzialWert` (eine Rechnung für Profil, Markt und Scouting) ist teuer und je Spieltag fest: über die Anfragen hinweg gemerkt. */
+/** `scoutPotenzialRechenwert` (Rechenwert der Profile) ist teuer und je Spieltag fest: über die Anfragen hinweg gemerkt. */
 const POTENZIAL = new Map<string, number | null>();
 
 export function gemerktesPotenzial(gameState: GameState, player: Player): number | null {
@@ -78,7 +78,7 @@ export function gemerktesPotenzial(gameState: GameState, player: Player): number
   const schluessel = `${gameState.season.id}|${gameState.season.currentMatchday}|${player.id}|${resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id })}|${summe}`;
   const bekannt = POTENZIAL.get(schluessel);
   if (bekannt !== undefined) return bekannt;
-  const zahl = scoutPotenzialWert(gameState, player);
+  const zahl = scoutPotenzialRechenwert(gameState, player);
   if (POTENZIAL.size > 20000) POTENZIAL.clear();
   POTENZIAL.set(schluessel, zahl);
   return zahl;

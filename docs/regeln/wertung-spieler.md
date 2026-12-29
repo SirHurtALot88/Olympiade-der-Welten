@@ -334,3 +334,8 @@ Wechsel nur am Saisonwechsel, weltweit etwa gleich besetzt: `klassen-ausgleich.m
 ## Attribute gleich verteilt (29.12.)
 
 Nur neue Spiele: siehe `attribut-verteilung.md`.
+
+## Hinweis „Fast ausgereift“ und gezeigtes Potenzial (29.12.)
+
+- **Gezeigtes Potenzial = heutige Stärke plus die echte Luft** (Potenzialwert minus gewichtete Stärke, wie die Wachstumsbremse rechnet), nicht mehr aus den Obergrenzen der Attribute (`potenzial-anzeige.ts`). Reine Anzeige.
+- Der Hinweis (`talent-reife.ts`, Spieler bis 25) erscheint nur, wenn das gezeigte obere Potenzial höchstens 10 über der gezeigten unteren Stärke liegt; unter Scouting-Stufe 2 nie, unter Stufe 4 mit „Vermutlich“.

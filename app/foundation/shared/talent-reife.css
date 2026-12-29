@@ -1,0 +1,17 @@
+.talent-reife {
+  display: inline-block;
+  align-self: flex-start;
+  width: fit-content;
+  padding: 0.15em 0.55em;
+  border: 1px solid #d9a441;
+  border-radius: 0.25em;
+  background: rgba(20, 16, 8, 0.82);
+  color: #f2c66b;
+  font-family: var(--schrift-zahl);
+  font-size: 0.95em;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}

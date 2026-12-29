@@ -26,11 +26,11 @@ import {
   passtInsProfil,
   profilReihenfolge,
   scoutGehaltAnzeige,
-  gemerktesPotenzial,
   scoutProfilFeld,
   SCOUT_PROFIL_ACHSEN,
   type ScoutProfilFeld,
 } from "@/lib/scouting/scout-profil";
+import { scoutPotenzialWert } from "@/lib/scouting/scout-potenzial-wert";
 import { scoutListenSichtFuer, scoutWissenProzentFuer } from "@/lib/scouting/scout-sicht";
 import { scoutIrrtum } from "@/lib/scouting/scout-irrtum";
 import { scoutBegruendungKontext, type ScoutBegruendung } from "@/lib/scouting/scout-begruendung";
@@ -151,7 +151,7 @@ function baueGrenzen(alle: ReadonlyArray<ReturnType<ScoutProfilFeld["eindruck"]>
 
 /** Die eine Sicht auf Stärke, Potenzial und Eignungen für Mappe und Steckbrief (Stärke auf der Skala der Welt). */
 function mappenSicht(gameState: GameState, teamId: string, player: Player) {
-  return scoutListenSichtFuer(gameState, teamId, player, { staerke: staerkeSkalaFuer(gameState)?.jeSpieler.get(player.id) ?? null, potenzial: gemerktesPotenzial(gameState, player) });
+  return scoutListenSichtFuer(gameState, teamId, player, { staerke: staerkeSkalaFuer(gameState)?.jeSpieler.get(player.id) ?? null, potenzial: scoutPotenzialWert(gameState, player) });
 }
 
 const EINORDNUNG_GRENZEN = new WeakMap<GameState, Map<string, Record<string, number[] | null>>>();

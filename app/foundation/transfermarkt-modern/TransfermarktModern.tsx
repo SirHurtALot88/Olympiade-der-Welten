@@ -80,6 +80,7 @@ import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import VergleichDialog from "./VergleichDialog";
 import { anzeigeText, potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
+import { TalentReifeHinweis } from "@/app/foundation/shared/TalentReifeHinweis";
 import { potenzialFarbKlasse } from "@/lib/scouting/potenzial-farbe";
 import VerhandlungsTisch from "./VerhandlungsTisch";
 import { postJson, schreibKontext, useMarktFeed } from "./tm-daten";
@@ -535,7 +536,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   // ---------------------------------------------------------------- Zeilen (alles aus der SICHT)
   // Potenzial-Spanne auf der gemeinsamen Anzeige-Skala (100 = Schnitt 78, `potenzial-anzeige.ts`), dieselbe wie im Profil.
   const zeilen = useMemo<Zeile[]>(() => gehaelter.items.map((roh) => {
-    const spanne = roh.potentialRange && alterKontext ? potenzialAnzeigeFuer(alterKontext, roh.playerId)?.potenzialSpanne(roh.potentialRange.min, roh.potentialRange.max) : null;
+    // Scouting-Spannen kommen schon fertig auf der Anzeige-Skala; ein zweites Umrechnen zeigte Potenzial unter der Stärke.
+    const spanne = roh.potentialRange && !roh.scoutSpannen && alterKontext ? potenzialAnzeigeFuer(alterKontext, roh.playerId)?.potenzialSpanne(roh.potentialRange.min, roh.potentialRange.max) : null;
     const item = spanne ? { ...roh, potentialRange: { min: spanne.von, max: spanne.bis } } : roh;
     return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
   }), [gehaelter.items, nebelAus, alterKontext]);
@@ -1508,7 +1510,8 @@ function FokusSpieler(props: {
   const pp = erwartetePpSpanne(wert);
   const kandidat: KandidatEintrag | null = wert && wert.schaetzung != null ? { playerId: it.playerId, name: it.name, className: it.className, portraitUrl: bild, wert: wert.schaetzung, text: wert.text } : null;
   const vertrag = vertragAnzeige(it);
-  const gameState = useFoundationStateOptional()?.gameState ?? null;
+  const zustand = useFoundationStateOptional();
+  const gameState = zustand?.gameState ?? null;
   const potenzial = it.potentialRange ? anzeigeText({ von: it.potentialRange.min, bis: it.potentialRange.max, exakt: it.potentialRange.min === it.potentialRange.max }) : "—";
 
   return (
@@ -1525,6 +1528,7 @@ function FokusSpieler(props: {
         <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><PassendText as="h3" mindest={0.5} title={it.name}>{it.name}</PassendText></div>
       </div>
       <div className="fb">
+        <TalentReifeHinweis gameState={gameState} teamId={zustand?.activeManagerTeamId} playerId={it.playerId} gezeigt={it.scoutSpannen} />
         <SpielerHintergrund playerId={it.playerId} />
         <div className="kost">
           <div title={forderungAnzeige(it).hover}><small>Ablöse</small><strong className={`t ${props.ueberKasse ? "minus" : ""}`}>{forderungAnzeige(it).text}{(forderungAnzeige(it).betrag ?? 0) > 0 ? " C" : ""}</strong><em>{it.transferliste ? `${it.transferliste.wunschpreis != null ? "Wunschpreis" : "Verkaufswert"} · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : forderungAnzeige(it).betrag === 0 ? `vereinslos · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : "fest = Marktwert"}{forderungAnzeige(it).handgeld > 0 ? ` · + ${de(forderungAnzeige(it).handgeld, 1)} Handgeld` : ""}</em></div>

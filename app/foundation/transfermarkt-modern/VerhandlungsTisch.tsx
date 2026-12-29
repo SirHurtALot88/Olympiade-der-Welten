@@ -34,6 +34,7 @@ import { absageSignal, verhandlungsSchritt } from "./verhandlung-kern";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
+import { TalentReifeHinweis } from "@/app/foundation/shared/TalentReifeHinweis";
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import WerbeklauselBlock, { WerbesatzAnzeige } from "./WerbeklauselBlock";
 import GehaltsVerlauf, { type VerlaufLinie } from "./GehaltsVerlauf";
@@ -887,6 +888,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <em><KlassenFarbTag className={props.klasse} mitAchse={false} /> · {props.rasse}</em>
                 <h3>{name}</h3>
                 <small>{props.eignungText}</small>
+                {modus === "kauf" ? <TalentReifeHinweis gameState={gameState} teamId={teamId} playerId={props.playerId} /> : null}
               </div>
             </div>
             <SpielerHintergrund playerId={props.playerId} />
