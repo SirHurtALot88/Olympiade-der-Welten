@@ -17,6 +17,7 @@ import { PassendText } from "@/components/foundation/PassendText";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import type { TrainingCompactClientProps } from "@/app/foundation/training-compact/TrainingCompactClient";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
+import KlassenWechselKarte from "@/app/foundation/training-compact/KlassenWechselKarte";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import FoundationSeitenKennzahlen from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import { BcIcon, BcSeg, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
@@ -155,6 +156,28 @@ function KlasseTag({ klasse }: { klasse: string }) {
   );
 }
 
+/** KLASSEN-AUSGLEICH: vorher → nachher (klarer Fall) oder „auf der Kippe“, mit der Trainingswahl sofort neu. */
+function KlassenPrognoseZeile({ klasse, prognose }: { klasse: string; prognose: TrainingZeile["klassenPrognose"] }) {
+  if (!prognose) return null;
+  const klar = prognose.art === "wechselt";
+  return (
+    <span
+      className={`te-klassenprognose is-${prognose.art}`}
+      data-testid="training-klassenprognose"
+      data-bc-tip={
+        klar
+          ? "Mit diesem Training passen die Werte am Saisonende deutlich zur neuen Klasse. Gewechselt wird einmal am Saisonwechsel, die Farbe bleibt bis dahin."
+          : "Die Klassen liegen eng beieinander. Ob der Wechsel kommt, entscheidet am Saisonwechsel die Besetzung der Klassen."
+      }
+    >
+      <em>{klar ? "Wechselt:" : "Auf der Kippe:"}</em>
+      <KlasseTag klasse={klasse} />
+      <i aria-hidden="true">{klar ? "→" : "/"}</i>
+      <KlasseTag klasse={prognose.nach} />
+    </span>
+  );
+}
+
 function Medaillon({ zeile, klein }: { zeile: Pick<TrainingZeile, "portrait" | "name">; klein?: boolean }) {
   return (
     <span className={`te-med${klein ? " is-klein" : ""}`}>
@@ -173,12 +196,15 @@ function ModusSeg({
   onWahl,
   gesperrt,
   wunsch,
+  altersHart,
 }: {
   wert: PlayerTrainingMode;
   onWahl: (m: PlayerTrainingMode) => void;
   gesperrt?: boolean;
   /** Gewünschte Intensität des Spielers: der Knopf bekommt eine Marke. */
   wunsch?: PlayerTrainingMode | null;
+  /** Alters-Wagnis bei „Hart“: steht am Knopf. */
+  altersHart?: string | null;
 }) {
   return (
     <BcSeg
@@ -188,9 +214,9 @@ function ModusSeg({
       onWahl={onWahl}
       optionen={MODI.map((m) => ({
         id: m.id,
-        label: m.kurz,
+        label: m.id === "hart" && altersHart ? `${m.kurz}!` : m.kurz,
         marke: wunsch === m.id,
-        titel: wunsch === m.id ? `${m.name} (Wunsch des Spielers)` : m.name,
+        titel: [wunsch === m.id ? `${m.name} (Wunsch des Spielers)` : m.name, m.id === "hart" ? altersHart : null].filter(Boolean).join(". "),
       }))}
     />
   );
@@ -809,7 +835,9 @@ function KaderTabelle({
   diszFilter,
   onDetails,
   wunschRueckgaengig,
+  klassenListe,
 }: {
+  klassenListe?: TrainingCompactClientProps["klassenListe"];
   /** Gesetzt, solange „Alle auf Wunschstufe“ zurueckgenommen werden kann. */
   wunschRueckgaengig: WunschRueckgaengig;
   onDetails?: (id: string, entryId: string) => void;
@@ -821,6 +849,7 @@ function KaderTabelle({
   gesperrt: boolean;
   diszFilter: string | null;
 }) {
+  const [listeOffen, setListeOffen] = useState(false);
   const [sort, setSort] = useState<{
     schluessel: KaderSortSchluessel;
     richtung: SortRichtung;
@@ -864,6 +893,7 @@ function KaderTabelle({
               {z.gesamt != null ? <span title="Stärke (Mittel der zwölf Attribute, nicht der Liga-OVR)">{` · ${zahl(z.gesamt, 1)}`}</span> : ""}
               {z.alter != null ? <span data-testid="training-kader-alter">{` · ${z.alter} J.`}</span> : ""}
             </small>
+            <KlassenPrognoseZeile klasse={z.klasse} prognose={z.klassenPrognose} />
           </span>
         </span>
       ),
@@ -880,7 +910,7 @@ function KaderTabelle({
       ...kopf("modus", "Härte", "auf"),
       render: (z) => (
         <span className="te-haerte">
-          <ModusSeg wert={z.modus} wunsch={z.wunsch} onWahl={(m) => onModus(z.playerId, m)} gesperrt={gesperrt || z.verletzt} />
+          <ModusSeg wert={z.modus} wunsch={z.wunsch} altersHart={z.altersHart} onWahl={(m) => onModus(z.playerId, m)} gesperrt={gesperrt || z.verletzt} />
           {z.wunsch && z.wunsch === z.modus ? (
             <i className="te-mk is-ok" data-testid="training-kader-wunsch" data-bc-tip={`Wunsch erfüllt. ${z.row.trainingDemand?.detail ?? ""}`}>
               ✓
@@ -942,8 +972,18 @@ function KaderTabelle({
           {diszFilter ? ` · Filter: ${zielLabel(diszFilter)}` : ""} · ♥ Liebling · ✓ Wunsch erfüllt · ⚠ Training stößt an eine Grenze
         </span>
         <WunschKnoepfe zeilen={zeilen} onModus={onModus} gesperrt={gesperrt} rueckgaengig={wunschRueckgaengig} />
+        {klassenListe?.length ? (
+          <button type="button" className="te-klassen-knopf" aria-expanded={listeOffen} onClick={() => setListeOffen(!listeOffen)} data-testid="training-klassenwechsel-knopf">
+            Neue Klassen ({klassenListe.filter((z) => z.eigen).length} in deinem Kader)
+          </button>
+        ) : null}
         <LegendeKnopf />
       </header>
+      {listeOffen ? (
+        <div className="te-klassen-liste is-new-look">
+          <KlassenWechselKarte zeilen={klassenListe ?? []} onOpenPlayerDetails={(i) => onDetails?.(i.playerId, zeilen.find((z) => z.playerId === i.playerId)?.row.entryId ?? i.playerId)} />
+        </div>
+      ) : null}
       <div className="te-gruppe" style={raster} aria-hidden="true">
         <span style={{ gridColumn: "4 / span 4" }}>Zuwachs diese Saison · Attributpunkte</span>
       </div>
@@ -1096,12 +1136,14 @@ function ImBlick({
             <p>
               <KlasseTag klasse={zeile.klasse} /> · <span title="Attribut-Schnitt: Mittel der zwölf Attribute. Nicht der OVR auf der Kaderkarte, der auch die Leistung zählt.">Attribut-Schnitt {zahl(zeile.gesamt, 1)}</span> / Potenzial {zahl(zeile.potenzial, 1)}
             </p>
+            <KlassenPrognoseZeile klasse={zeile.klasse} prognose={zeile.klassenPrognose} />
           </div>
         </div>
         <div className="te-blick__plan">
           <div className="te-blick__zeile">
             <span className="te-gk">Plan</span>
             <ModusSeg
+              altersHart={zeile.altersHart}
               wert={zeile.modus}
               wunsch={zeile.wunsch}
               onWahl={(m) => onModus(zeile.playerId, m)}
@@ -1898,6 +1940,7 @@ export default function TrainingModern(props: TrainingModernProps) {
                   ueberlastet={kenn.ueberlastet}
                 />
                 <KaderTabelle
+                  klassenListe={props.klassenListe}
                   wunschRueckgaengig={{
                     stufen: wunschVorher?.teamId === selectedTeam.teamId ? wunschVorher.stufen : [],
                     merke: (stufen) => setWunschVorher({ teamId: selectedTeam.teamId, stufen }),

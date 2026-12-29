@@ -1,5 +1,6 @@
 "use client";
 
+import { istSportinvalide } from "@/lib/alter/karriere-aus-lesen";
 import { transferlisteMarkenText, transferlisteMarkenTitel, transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import "./transferliste.css";
@@ -31,7 +32,7 @@ export function TransferlisteKnopf({
   kurz?: boolean;
 }) {
   const stand = transferlisteStandFuer(gameState, playerId);
-  if (!stand || !onOeffnen) return null;
+  if (!stand || !onOeffnen || (gameState && istSportinvalide(gameState, playerId))) return null;
   return (
     <button
       type="button"

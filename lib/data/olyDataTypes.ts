@@ -248,7 +248,7 @@ export type KlubPlanSchwaeche = {
 export type KlubPlanKaderZeile = {
   playerId: string;
   urteil: Exclude<KlubPlanUrteil, "offen">;
-  grund: "kern" | "stamm" | "talent" | "schwaeche" | "fehlkauf" | "sitzt" | "alt" | "entbehrlich" | "geld";
+  grund: "kern" | "stamm" | "talent" | "schwaeche" | "fehlkauf" | "sitzt" | "alt" | "entbehrlich" | "geld" | "linie";
   /** Nur bei „abgeben“: darunter gibt er ihn nicht her (C). */
   mindestpreis?: number;
 };
@@ -1542,9 +1542,13 @@ export type Player = {
     seasonId: string;
     className: string;
     previousClassName?: string | null;
-    reason: "seed" | "organic_progression" | "manual";
+    reason: "seed" | "organic_progression" | "manual" | "klassen_ausgleich";
+    /** Nur bei "klassen_ausgleich": der Grund in einem Satz. */
+    begruendung?: string;
     createdAt: string;
   }>;
+  /** KLASSEN-AUSGLEICH (Stempel `klassenAusgleich`): die zwölf Werte, mit denen der Spieler seine jetzige Klasse hat (Reihenfolge `PROGRESSION_ATTRIBUTE_ORDER`). */
+  klassenAnker?: number[];
   injuryHistory?: PlayerInjuryHistoryRecord[];
   /** LANGZEIT-LEIDEN (23.12., lib/leiden/, Stempel `spielerLeiden`): laufende Leiden und bleibende Folgen; fehlt = keine. */
   leiden?: PlayerLeidenRecord[];
@@ -1699,6 +1703,8 @@ export type KarriereEndeEntscheidung = {
   ansage?: KarriereAnsage;
   /** Nur "oeffentlich": ab diesem gebuchten Spieltag weiss es jeder. */
   ansageAb?: number;
+  /** KARRIEREENDE DURCH VERLETZUNG (29.12., `lib/alter/karriere-aus.ts`): an welchem Spieltag und womit; fehlt beim Karriereende aus Altersgruenden. */
+  verletzung?: { matchdayId: string; spieltag: number; diagnose: string | null; disziplinId: string | null; gemeldet?: true; sponsorPlatz?: number };
 };
 
 /** Abschiedssaison (28.12., `lib/alter/abschiedssaison-kern.ts`): wem der Spieler sein Karriereende sagt. */
@@ -1728,6 +1734,8 @@ export type KarriereBuch = {
   ausgefuehrt: boolean;
   /** Saisonwechsel: die Wiedergeburten mit 18 sind gebucht. */
   wiedergeboren: boolean;
+  /** Buch nur durch Verletzungen angelegt: die Entscheidungen der Saisonmitte stehen noch aus. */
+  vorDerMitte?: true;
 };
 
 export type Team = {
@@ -3661,7 +3669,7 @@ export type InjuryEventRecord = {
    * `ursache`: Ausdauerverletzung (wie bisher, Schwere leicht) oder Einsatzverletzung. `moment`: Anteil der Disziplin (0 bis 1), an dem es geschah.
    * `ueberhangSpieltage`: Spieltage, die ueber das Saisonende hinausgehen (V1 schneidet die Sperre am Saisonende ab, der Rest steht hier fuer V4/V7).
    */
-  ursache?: "ausdauer" | "einsatz";
+  ursache?: "ausdauer" | "einsatz" | "training";
   schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
   art?: string;
   /** V3: Name der Verletzung (`lib/verletzung/verletzungs-diagnosen.ts`), z. B. „Kreuzbandriss“. */
@@ -3675,6 +3683,8 @@ export type InjuryEventRecord = {
   verursacherId?: string;
   verursacherName?: string;
   ueberhangSpieltage?: number;
+  /** Diese Verletzung hat die Karriere beendet (`lib/alter/karriere-aus.ts`). */
+  karriereAus?: true;
   unavailableUntil?: string | null;
   normalRecovery?: number | null;
   injuryRecovery?: number | null;
@@ -3692,8 +3702,10 @@ export type PlayerInjuryHistoryRecord = {
   /** V3 (Stempel `verletzungsFolgen`): Name, Schwere und Ursache; fehlen bei älteren Einträgen. */
   diagnose?: string;
   schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
-  ursache?: "ausdauer" | "einsatz";
+  ursache?: "ausdauer" | "einsatz" | "training";
   disziplinId?: string | null;
+  /** Diese Verletzung beendet die Karriere. */
+  karriereAus?: true;
   /** VERLETZUNG ALS MOMENT (23.12.): durch wen (Name), fehlt ohne Fremdeinwirkung. */
   verursacherName?: string;
   /** V3: an diesem Spieltag wurde die Leistung nicht halbiert. */
@@ -6291,6 +6303,25 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLASSEN_AUSGLEICH (28.12., lib/resolve/klassen-ausgleich.ts): Wechselliste der laufenden Saison. */
+  /** KLASSEN-AUSGLEICH: Zuschläge je Klasse (Rangfolge wie bei der letzten Abrechnung) und die Wechsel der letzten Abrechnung. */
+  klassenBuch?: {
+    /** Saison, an deren Ende abgerechnet wurde; `null` = nur Startwerte. */
+    saisonId: string | null;
+    zuschlaege: number[];
+    wechsel: Array<{ playerId: string; von: string; nach: string; art: "klar" | "ausgleich"; grund: string }>;
+  } | null;
+  klassenAusgleich?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ALTERS_RISIKO (28.12., lib/resolve/alters-risiko.ts): Wechselliste der laufenden Saison. */
+  altersRisiko?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VOLK_ALTERUNG (28.12., lib/resolve/volk-alterung.ts): Wechselliste der laufenden Saison. */
+  volkAlterung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LIGA-ANSEHEN (29.12., lib/liga/liga-ansehen.ts): Stand seit dem letzten Saisonwechsel; fehlt ohne Teil bzw. in der ersten Saison. */
+  ligaAnsehen?: { saisonId: string; jahre: number; stufe: number; beste: number; teuerUns: number; teuerAndere: number } | null;
+  /** NACHWUCHS_SCHUB (28.12., lib/resolve/nachwuchs-schub.ts): Wechselliste der laufenden Saison. */
+  nachwuchsSchub?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_VERTRAGS_MASS (28.12., lib/resolve/ki-vertrags-mass.ts): Wechselliste der laufenden Saison. */
+  kiVertragsMass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERLAENGERN_VOR_VERKAUF (28.12., lib/resolve/verlaengern-vor-verkauf.ts): Wechselliste der laufenden Saison. */
   verlaengernVorVerkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** AUSLAND_ENTWICKLUNG (28.12., lib/resolve/ausland-entwicklung.ts): Wechselliste der laufenden Saison. */

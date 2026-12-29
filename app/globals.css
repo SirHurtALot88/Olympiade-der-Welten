@@ -68977,3 +68977,18 @@ button.foundation-team-portrait-card {
   overflow-x: hidden;
   overscroll-behavior: contain;
 }
+
+/* KLASSEN-AUSGLEICH (29.12.): Prognose in der Trainingszeile und Liste der neuen Klassen. */
+.is-new-look .nl-training-klassenprognose { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; margin-top: 2px; font-weight: 600; font-style: normal; }
+.is-new-look .nl-training-klassenprognose.is-kippe { opacity: 0.85; }
+.is-new-look .nl-training-klassenprognose i { font-style: normal; }
+.is-new-look .nl-klassenwechsel { border: 1px solid var(--nl-border, rgba(255, 255, 255, 0.14)); border-radius: 12px; padding: 10px 14px; margin: 10px 0; }
+.is-new-look .nl-klassenwechsel header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.is-new-look .nl-klassenwechsel h3 { margin: 0; font-family: var(--schrift-haus); }
+.is-new-look .nl-klassenwechsel header button { margin-left: auto; }
+.is-new-look .nl-klassenwechsel ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 15em; overflow: auto; display: grid; gap: 6px; }
+.is-new-look .nl-klassenwechsel li { display: grid; grid-template-columns: minmax(10em, 14em) 3.5em minmax(14em, 19em) minmax(0, 1fr); gap: 10px; align-items: center; }
+.is-new-look .nl-klassenwechsel-name { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.is-new-look .nl-klassenwechsel-weg { display: flex; align-items: center; gap: 6px; }
+.is-new-look .nl-klassenwechsel-weg i { font-style: normal; }
+.is-new-look .nl-klassenwechsel small { color: var(--nl-text-muted, rgba(255, 255, 255, 0.6)); }

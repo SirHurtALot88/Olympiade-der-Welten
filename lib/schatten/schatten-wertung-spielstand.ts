@@ -6,6 +6,7 @@
  * Schreibvorgang des Spieltags, also ohne zusaetzliches Speichern. Ohne Welt, ohne Stempel "neu" oder ohne Spielplan-Eintrag gibt es denselben Spielstand zurueck;
  * ein Fehler kippt nie den Spieltagswechsel.
  */
+import { auslandsTrainingsFaktorFuer, auslandsTrainingsVerletzungsRisikoFuer } from "@/lib/verletzung/alters-training-risiko";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { auslandsVerletzungenWirksam } from "@/lib/resolve/auslands-verletzungen";
@@ -110,8 +111,9 @@ export function schattenWertungNachSpieltag(gameState: GameState, matchdayId: st
             verletzungen: {
               spieltage: (gameState.season.matchdayIds ?? []).length,
               // Echte Verletzungen nur, wenn sie auch bei unseren Teams gelten (Stempel `verletzungsFolgen`): dieselbe Regel, dieselbe Tabelle.
+              trainingsRisiko: (spielerId: string) => auslandsTrainingsVerletzungsRisikoFuer(gameState, spielerId, matchdayId),
               ...(verletzungsFolgenAktivFuer(gameState, matchdayId)
-                ? { echte: (spielerId: string) => ({ health: spielerVon.get(spielerId)?.attributeSheetStats?.health, alter: alterVonSpieler(gameState, spielerId), katalog: verletzungsKatalogFuer(gameState, matchdayId) }) }
+                ? { echte: (spielerId: string) => ({ health: spielerVon.get(spielerId)?.attributeSheetStats?.health, alter: alterVonSpieler(gameState, spielerId), trainingsFaktor: auslandsTrainingsFaktorFuer(gameState, spielerId, matchdayId), katalog: verletzungsKatalogFuer(gameState, matchdayId) }) }
                 : {}),
             },
           }

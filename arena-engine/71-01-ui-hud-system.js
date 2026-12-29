@@ -1198,6 +1198,9 @@
     if(running){
       // D7: `wirksamesTempo()` statt `speed` -- `speed` selbst bleibt der Wunschwert.
       if(!spielpauseHalt)acc+=dt*wirksamesTempo()/anzeigeBremse();
+      // <hash-aus> Football-Zusammenschnitt (33-05): haelt die Anzeige-Zeit fuer die Choreografie an, die Ticks selbst bleiben dieselben.
+      acc=fbRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      // </hash-aus>
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine
       // reine Anzeige-Uhr neben stepSim(), die stepSim() selbst nie liest. ANZEIGE-TREUE-

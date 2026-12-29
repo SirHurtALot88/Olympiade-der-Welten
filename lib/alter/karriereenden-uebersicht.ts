@@ -58,6 +58,8 @@ export type KarriereendenZeile = {
   /** Nur bei eigenen Spielern gefüllt. */
   chance: number | null;
   zusatzJahre: number | null;
+  /** Diagnose, wenn eine Verletzung die Karriere beendet hat. */
+  verletzung?: string;
 };
 
 export type KarriereendenKarte = {
@@ -176,8 +178,9 @@ export function baueKarriereendenUebersicht(gameState: GameState, activeTeamId: 
       medaillen: achievements.gesamt,
       vertragRest: ereignis && ereignis.oldLength != null ? Math.max(0, ereignis.oldLength - 1) : null,
       vertragBis: ereignis && ereignis.oldLength != null ? vertragsEndeAbBuchung(ereignis.seasonId, ereignis.oldLength) : null,
-      chance: eigen ? e.chance : null,
-      zusatzJahre: eigen ? e.zusatzJahre : null,
+      chance: eigen && !e.verletzung ? e.chance : null,
+      zusatzJahre: eigen && !e.verletzung ? e.zusatzJahre : null,
+      ...(e.verletzung ? { verletzung: e.verletzung.diagnose ?? "Schwere Verletzung" } : {}),
     });
   }
   zeilen.sort((a, b) => (b.staerke ?? -Infinity) - (a.staerke ?? -Infinity) || a.name.localeCompare(b.name, "de"));
@@ -272,7 +275,9 @@ export function baueKarriereendenKarte(gameState: GameState, zeile: Karriereende
   });
   const hoechst = verlauf.reduce<KarriereendenKarte["hoechstStaerke"]>((best, v) => (!best || v.wert > best.wert ? { wert: v.wert, saison: v.saison } : best), null);
   const gruende: string[] = [];
-  if (zeile.eigen && zeile.ende) {
+  if (zeile.verletzung) {
+    gruende.push(`Karriereende nach schwerer Verletzung: ${zeile.verletzung}.`);
+  } else if (zeile.eigen && zeile.ende) {
     gruende.push(`Mit ${zeile.alter} Jahren ist das Karriereende-Alter erreicht.`);
     if (zeile.zusatzJahre) gruende.push(`Er hat schon ${zeile.zusatzJahre} ${zeile.zusatzJahre === 1 ? "Zusatzjahr" : "Zusatzjahre"} drangehängt, die Lust aufs Weitermachen sinkt mit jedem.`);
     if (zeile.chance != null) gruende.push(`Die Chance weiterzumachen lag bei ${Math.round(zeile.chance * 100)} %.`);

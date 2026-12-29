@@ -316,6 +316,24 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
       }
     });
 
+    it("Stempel nachwuchsSchub (29.12.): der Neuanfang startet bei 72 bis 77 % des Grundschnitts", () => {
+      const grund = Object.fromEntries(ATTR.map((a) => [a, 60])) as Record<(typeof ATTR)[number], number>;
+      const basis = neu8Saison("neu8");
+      const mit = {
+        ...basis,
+        playerBaselines: [{ playerId: "alt1", attributes: grund }],
+        seasonState: {
+          ...basis.seasonState,
+          wachstumsBremse: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" },
+          nachwuchsSchub: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] },
+        },
+      } as GameState;
+      const neu = gebeWiedergeburten("save-a", mit).gameState.players.find((p) => p.id === "alt1")!.attributeSheetStats as Record<string, number>;
+      const anteil = reinerSchnitt(neu) / reinerSchnitt(grund);
+      expect(anteil).toBeGreaterThanOrEqual(KARRIERE_ZAHLEN.nachwuchs.startVon - 0.005);
+      expect(anteil).toBeLessThanOrEqual(KARRIERE_ZAHLEN.nachwuchs.startBis + 0.005);
+    });
+
     it("Stempel wachstumsBremse: Start bei 58 bis 63 % des Grundschnitts aus der Datenbank, Profil +-5 % (Chris 22.12.)", () => {
       const grund = Object.fromEntries(ATTR.map((a, i) => [a, 60 + (i % 3) * 12])) as Record<(typeof ATTR)[number], number>;
       const grundSchnitt = reinerSchnitt(grund);
@@ -331,6 +349,7 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
         seasonState: {
           ...basis.seasonState,
           wachstumsBremse: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" },
+          nachwuchsSchub: { seasonId: "season-2", wechsel: [{ ab: null, format: "alt" }] },
           karriereBuch: { ...basis.seasonState.karriereBuch!, entscheidungen: ids.map((playerId) => ({ playerId, ende: true, alter: 36, teamId: null })) },
         },
       } as unknown as GameState;
@@ -370,6 +389,7 @@ describe("karriere-ende: Wiedergeburt zum Saisonwechsel", () => {
           attributSkala: { seasonId: "season-2", wechsel: [{ ab: null, format: "gestreckt" }], ursprung: "gestreckt" },
           attributSkalaAnker: anker,
           wachstumsBremse: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" },
+          nachwuchsSchub: { seasonId: "season-2", wechsel: [{ ab: null, format: "alt" }] },
           karriereBuch: { ...basis.seasonState.karriereBuch!, entscheidungen: ids.map((playerId) => ({ playerId, ende: true, alter: 36, teamId: null })) },
         },
       } as unknown as GameState;

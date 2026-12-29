@@ -181,12 +181,12 @@ export function EinsatzKarte({ data, modell }: { data: PlayerDetailDrawerData; m
             </small>
           </div>
         </div>
-        <div className="spr-tage" aria-label="Ausfall bis zur Rückkehr">
+        {v.karriereAus ? null : <div className="spr-tage" aria-label="Ausfall bis zur Rückkehr">
           {Array.from({ length: Math.min(tage, 6) }, (_, index) => (
             <i key={index}>{index + 1}</i>
           ))}
           <i className="is-da">zurück</i>
-        </div>
+        </div>}
         <div className="spr-zk__fuss">
           {v.angabe ? `${v.angabe.ursacheText}. ` : ""}
           {v.halbeDisziplinen.length > 0
@@ -439,6 +439,7 @@ export function TabUeberblick({
   const erwartung = useMemo(() => {
     if (!modell.gameState || modell.nebel || !data.teamId || data.ausland) return [];
     const eignung = new Map(data.disciplineValues.map((zeile) => [zeile.id, zeile.value] as const));
+    if (modell.verletzung.karriereAus) return [];
     return baueErwartungJeSpieltag(modell.gameState, data.playerId, (id) => eignung.get(id), modell.verletzung.verletzt ? (modell.verletzung.nochSpieltage ?? 1) : 0);
   }, [modell.gameState, modell.nebel, modell.verletzung, data]);
   const rolle = useMemo(() => {
@@ -474,12 +475,12 @@ export function TabUeberblick({
           <StartBild data={data} modell={modell} kaderPlatz={kaderPlatz} zeichen={zeichen} />
           <StartAttribute data={data} modell={modell} entwicklung={entwicklung} />
         </div>
-        <div className={`sps-raster${karriere && karriere.saisons.length <= 1 ? " is-erste-saison" : ""}`}>
+        <div className={`sps-raster${data.nachfolge?.karriereEnde ? " is-beendet" : karriere && karriere.saisons.length <= 1 ? " is-erste-saison" : ""}`}>
           <StartSaeulen data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} gegnerId={gegnerId} />
-          <div className="sps-paar">
+          {data.nachfolge?.karriereEnde ? null : <div className="sps-paar">
             <StartEntwicklung modell={modell} entwicklung={entwicklung} onTab={onTab} playerId={data.playerId} />
             <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
-          </div>
+          </div>}
           <StartLeistung
             modell={modell}
             felder={felder}

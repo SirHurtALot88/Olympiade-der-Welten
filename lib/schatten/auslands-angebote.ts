@@ -23,6 +23,7 @@
  * TRANSFERLISTE (22.12., `auslands-transferliste.ts`): wer als Mensch einen Spieler listet, bekommt dafuer Angebote, ohne diese Deckel,
  * an jedem Spieltagsabschluss bis zum Fenster zur Saisonmitte (hoechstens eines je Spieler und Saison).
  */
+import { istLinienTraeger, PHILOSOPHIE } from "@/lib/ai/klub-philosophie";
 import { klubHaeltVorerstFest } from "@/lib/contracts/erst-verlaengern";
 import { fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
 import { abgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
@@ -54,6 +55,7 @@ import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from 
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
+import { ligaAnsehenHalten } from "@/lib/liga/liga-ansehen";
 import { auslandPreisGleichFuer } from "@/lib/resolve/ausland-preis-gleich";
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
@@ -239,16 +241,22 @@ function kiUrteil(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag:
   }
   if ((team?.cash ?? 0) < 0) return "annehmen";
   if (!kiErsatzLohnt(gameState, angebot.teamId, angebot.playerId, angebot.betrag)) return "ablehnen";
-  if (rang > 6 && gleich == null) return "annehmen";
+  // KLUB_PHILOSOPHIE: wer die Linie traegt, geht auch ins Ausland nur mit deutlichem Aufpreis.
+  const traeger = istLinienTraeger(gameState, angebot.teamId, eintrag.playerId);
+  if (rang > 6 && gleich == null && !traeger) return "annehmen";
   const basis = (angebot.preisRegel === "neu" ? auslandsKiAnnahmeSchwelle(angebot.mw, vkWegAktivFuer(gameState)) : 1.4 * angebot.mw) * vertragsLageFaktor(gameState, eintrag);
   // VERKAEUFER_WICHTIGKEIT: auch gegen das Ausland haelt der Klub wichtige Spieler fester, gedeckelt, damit ein hohes (nachgelegtes) Gebot sie noch bekommt.
   const faktor = verkaeuferWichtigkeitAktivFuer(gameState) && !istGelistet(gameState, angebot.teamId, eintrag.id) ? (wichtigkeitFuer(gameState, { verkaeuferTeamId: angebot.teamId, playerId: eintrag.playerId, willAbgeben: istFreigegeben(gameState, eintrag) })?.faktor ?? 1) : 1;
   let schwelle = basis * Math.min(WICHTIGKEIT.auslandFaktorMax, Math.max(1, faktor));
+  if (traeger) schwelle *= PHILOSOPHIE.auslandSchutz;
   // KI_MARKT_LISTE: wer selbst anbietet, verlangt auch vom Ausland hoechstens seinen Preis (abzueglich der Abwaegung).
   const preisschild = ausgeschriebenerPreis(gameState, angebot.teamId, eintrag.playerId);
   if (preisschild != null && kiMarktListeAktivFuer(gameState)) schwelle = Math.min(schwelle, listenAnnahmeAb(gameState, angebot.teamId, eintrag.playerId, preisschild));
   // Nie leichter zu haben als bisher, mit der Regel aber auch nie billiger als in der Liga; ueber die Obergrenze verlangt keiner.
   if (gleich != null) schwelle = begrenzeForderung(gameState, Math.max(schwelle, gleich), angebot.mw);
+  // LIGA-ANSEHEN: seine Besten gibt ein Klub erst fuer mehr ab; wer gelistet oder freigegeben ist, bleibt beim bisherigen Preis. Die Forderungs-Obergrenze gilt weiter.
+  const halten = ligaAnsehenHalten(gameState);
+  if (halten > 1 && preisschild == null && !istFreigegeben(gameState, eintrag)) schwelle = Math.max(schwelle, begrenzeForderung(gameState, schwelle * halten, angebot.mw));
   return schwelle;
 }
 

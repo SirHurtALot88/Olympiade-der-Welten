@@ -107,7 +107,7 @@ function bucheAnsprache(
   const stand = { ...moral.gameState, seasonState: { ...moral.gameState.seasonState, ansprachen: [...eintraege, eintrag] } };
   if (!versprechen) return stand;
   const von = input.von ?? "mensch";
-  return bucheVersprechen(stand, { teamId, plan: versprechen, von, ...(von === "ki" ? { haelt: kiHaeltWort(stand, teamId, playerId) } : {}) });
+  return bucheVersprechen(stand, { teamId, plan: versprechen, von, ...(von === "ki" ? { haelt: kiHaeltWort(stand, teamId, playerId, versprechen.art) } : {}) });
 }
 
 export type AnspracheErgebnis =

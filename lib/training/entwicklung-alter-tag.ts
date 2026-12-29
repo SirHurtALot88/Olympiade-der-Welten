@@ -8,7 +8,7 @@
 import { ABSCHIED_TEIL, KARRIERE_ALTER_VERDECKT } from "@/lib/alter/abschiedssaison-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
-import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
+import { alterVonSpieler, lebenslaufFuerSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { entwicklungAlterNeu6Fuer, entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import { freundschaftsEinsatz } from "@/lib/klub/klub-spiel";
@@ -87,6 +87,7 @@ export function alterSaisonFuer(gameState: GameState, player: Player): AlterSais
     abbauStart: lb.abbauStart,
     karriereEnde,
     tempo: lb.abbauTempo,
+    volkVersatz: volkWerteFuer(gameState, player.id).start,
     gesamtwert,
     streuung: altersAbbauStreuung(altersZufall(player.id, gameState.season.id, "abbau")),
     stufe,

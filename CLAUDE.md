@@ -167,8 +167,8 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Notreserve, Kadergeld nicht für Gebäude| `docs/regeln/not-reserve.md`, `kadergeld-ohne-bau.md` | Kasse, Gebäude-Freigabe |
 | Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`) | `docs/regeln/ki-markt-liste.md`, `transferliste.md` | Liste, KI-Verkauf, Vermittler |
 |Transferfenster| `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md` | Angebote, Menge |
-|Spur Menschen (`menschenRegel`)| `docs/regeln/menschen.md` | Beziehungen, Derby, Ansprache, Bewährung, Chronik |
+|Spur Menschen (`menschenRegel`)| `docs/regeln/menschen.md`, `liga-ansehen.md` | Beziehungen, Derby, Ansprache, Chronik |
 | Stellschrauben (`@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
 |Leitzins, Dispo (`OLY_ZINSEN`)|`docs/regeln/zinsen.md`|Kredite, Minus|
-| KI: Duelle, Klub-Plan, Nachlegen, GM, Marktrunden | `docs/regeln/ki-duell.md`, `ki-training-lage.md`, `klub-plan.md`, `ki-beobachter.md`, `ki-marktrunden.md`, `manager-karussell.md`, `ki-draft-alter.md` | KI |
-|Glossar: Kennung ↔ deutscher Name| `docs/regeln/glossar-namen.md` | Chris sagt „Trait“, „Recovery Center“ o. ä.|
+| KI: Duelle, Klub-Plan, Nachlegen, GM, Märkte | `klub-philosophie.md`, `ki-duell.md`, `ki-training-lage.md`, `klub-plan.md`, `ki-beobachter.md`, `ki-marktrunden.md`, `manager-karussell.md`, `ki-draft-alter.md` | KI |
+|Glossar: Kennung ↔ deutscher Name| `docs/regeln/glossar-namen.md` | Chris sagt „Trait“ o. ä.|

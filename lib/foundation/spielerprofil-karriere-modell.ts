@@ -649,7 +649,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
     return {
       ursache: v.ursache ?? null,
       halbiert: !v.ohneAbzug,
-      rueckkehr: heute && heute.restSpieltage == null ? "nächste Saison" : rueckkehrText(spieltag, v.matchdaysMissed),
+      rueckkehr: v.karriereAus ? "keine, Karriereende" : heute && heute.restSpieltage == null ? "nächste Saison" : rueckkehrText(spieltag, v.matchdaysMissed),
       aktuell: heute ? { restText: heute.restText, trainiertNicht: trainiertNichtWennVerletzt } : null,
       attributFolgen: attributFolgenVon(v),
     };

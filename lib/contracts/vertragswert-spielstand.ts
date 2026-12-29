@@ -7,6 +7,8 @@
  * EINE RECHENSTELLE: KI-Kauf, KI-Verlaengerung, Verkaufsplaner, Vertragsaufloesung und die Verhandlungsansicht des Menschen lesen
  * diese Funktionen (gezeigt = gebucht). Regel-Stempel `seasonState.wirtschaftsRegeln.vertragsPlan` (`vertragsPlanAktiv`).
  */
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { vertragsendeOhneGeldFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
 import type { ContractShape, GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { computeDisciplineNeeds, deriveNeedAxisWeights } from "@/lib/ai/organic-squad/discipline-need";
@@ -48,6 +50,9 @@ import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-
 import { leiteTrainingsVorliebenAb } from "@/lib/training/trainings-vorlieben";
 import { trainingsGueteFuerSpieler } from "@/lib/training/trainings-guete-spieler";
 import { nebelStufeFuer, type NebelStufe } from "@/lib/training/trainings-vorlieben-sicht";
+
+/** Menschen-Teil: der Vertragswert rechnet am Vertragsende keine Abloese mehr ein. */
+export const VERTRAGSENDE_WERT_TEIL = "vertragsende-wert";
 
 /** Gilt der Vertragsplan (Vertragswert statt 0,9-Sperre, Laufzeit nach W) in der laufenden Saison? Nur ueber den Stempel. */
 export function vertragsPlanAktiv(gameState: Parameters<typeof wirtschaftsRegel>[0]): boolean {
@@ -268,6 +273,7 @@ export function vertragswertSpieler(
       gewichte: erwartung.gewichte,
       rate: bekannt ? VERTRAGSWERT.VERLAUF_RATE_BEKANNT : VERTRAGSWERT.VERLAUF_RATE,
       risikoScheu: team.charakter.risikoScheu,
+      endeOhneGeld: vertragsendeOhneGeldFuer(gameState) === "neu" && menschenTeilAktiv(gameState, VERTRAGSENDE_WERT_TEIL),
     },
     erwartung,
     charakter: team.charakter,

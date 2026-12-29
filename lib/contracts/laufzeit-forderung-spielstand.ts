@@ -22,7 +22,7 @@ import { marktwertPerzentilListe } from "@/lib/contracts/handgeld-spielstand";
 import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
 import { alterPreisJeLaufzeit, deckleAlterPreis, erwarteteStaerken, laesstNach } from "@/lib/contracts/alter-laufzeit";
 import { leistungsGehaltFaktorFuer } from "@/lib/contracts/leistungs-gehalt";
-import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { alterLaufzeitAktivFuer } from "@/lib/resolve/alter-laufzeit";
 import { istAufstrebendesTalent } from "@/lib/contracts/leistungs-gehalt-spielstand";
 import { vertragsCharakterVon } from "@/lib/persoenlichkeit/vertrags-charakter";
@@ -194,7 +194,7 @@ export function alterVerlaufFuer(gameState: GameState, player: Player | null | u
     else {
       const staerke = gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(attribute));
       const potenzial = resolvePlayerPotentialRecordForProgression({ gameState, player })?.hiddenPotentialScore;
-      const staerken = erwarteteStaerken(alter, staerke, typeof potenzial === "number" ? potenzial - staerke : 0);
+      const staerken = erwarteteStaerken(alter, staerke, typeof potenzial === "number" ? potenzial - staerke : 0, 5, volkWerteFuer(gameState, player.id));
       wert = { preis: alterPreisJeLaufzeit(staerken), laesstNach: laesstNach(staerken) };
     }
     je.set(schluessel, wert);

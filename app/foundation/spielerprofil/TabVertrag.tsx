@@ -42,7 +42,9 @@ import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
 import { isTransferBuyPhaseOpen, isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { vermittlerAktiv, VERMITTLER_VERKAUFSWERT_MAX, VERMITTLER_VERKAUFSWERT_MIN } from "@/lib/market/spielervermittler";
-import { istUnverkaeuflich, UNVERKAEUFLICH_TEXT } from "@/lib/market/unverkaeuflich";
+import { istSportinvalide, SPORTINVALIDE_TEXT } from "@/lib/alter/karriere-aus-lesen";
+import { nachfolgerKommt } from "@/lib/resolve/menschen-regel";
+import { istUnverkaeuflich, unverkaeuflichText } from "@/lib/market/unverkaeuflich";
 import { vorvertraegeDerSaison, vorvertragAbSpieltag, vorvertragBestes, vorvertragEntscheidetNach, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
 import { istOffeneForderung, offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
@@ -160,6 +162,7 @@ export function TabVertrag({
   const gameState = modell.gameState ? sichtFuerSpieler(modell.gameState, data.playerId) : null;
   const eintrag = gameState?.rosters.find((r) => r.playerId === data.playerId) ?? null;
   if (!gameState || !eintrag || !data.teamId) return <Vertragslos data={data} modell={modell} onTab={onTab} merken={merken} />;
+  if (istSportinvalide(gameState, data.playerId)) return <KarriereAus data={data} modell={modell} gameState={gameState} eintrag={eintrag} />;
   return <MitVertrag data={data} modell={modell} aktionen={aktionen} onTab={onTab} merken={merken} gameState={gameState} eintrag={eintrag} />;
 }
 
@@ -213,6 +216,36 @@ function Schild({ text, tip, gut }: { text: string; tip: TippDaten; gut?: boolea
         </span>
       )}
     </Tipp>
+  );
+}
+
+/** KARRIEREENDE DURCH VERLETZUNG: kein Fahrplan, kein Verkauf, kein Weg, nur was noch gilt. */
+function KarriereAus({ data, modell, gameState, eintrag }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; gameState: GameState; eintrag: GameState["rosters"][number] }) {
+  const eigen = !modell.fremdesTeam;
+  const zeit = vertragsZeit(gameState, eintrag);
+  const gehalt = eigen ? data.salary ?? null : null;
+  const offen = gehalt != null ? gehalt * ((zeit.spieltage - zeit.bezahlt) / zeit.spieltage) : null;
+  const pr = pronomen(data.gender);
+  const nachfolger = nachfolgerKommt(gameState);
+  return (
+    <div className="spr-tab vtg-seite" data-testid="spielerprofil-tab-vertrag">
+      <Kacheln
+        kacheln={[
+          { titel: "Vertrag", wert: "bis Saisonende", klein: true, satz: <>noch <b>{zeit.spieltage - zeit.gespielt} Spieltage</b></>, tip: { titel: "Vertrag", hinweis: SPORTINVALIDE_TEXT }, testId: "spielerprofil-laufzeit" },
+          ...(gehalt != null
+            ? [{ titel: "Noch zu zahlen", wert: c(offen), satz: <>{c(gehaltJeSpieltag(gehalt), 2)} je Spieltag</>, tip: { titel: "Noch zu zahlen", hinweis: "Das Gehalt läuft bis zum Saisonende." } }]
+            : []),
+          { titel: "Danach", wert: "keine Kosten", klein: true, satz: "keine Abfindung, keine Ablöse", tip: { titel: "Danach", hinweis: "Der restliche Vertrag wird ohne Kosten aufgelöst." } },
+        ]}
+      />
+      <Tafel titel="Karriereende" testId="spielerprofil-karriereende">
+        <p className="vtg-aus">
+          {data.name} muss {pr.sein("e")} Karriere beenden. {eigen ? "Das Gehalt läuft bis zum Saisonende, danach endet der Vertrag ohne Kosten." : "Der Vertrag endet zum Saisonende ohne Ablöse."}
+          {nachfolger ? " Zu Beginn der neuen Saison kommt der Nachfolger." : ""}
+        </p>
+        <p className="vtg-aus is-leise">Verlängern, Verkaufen, Verleihen und Auflösen gibt es nicht mehr.</p>
+      </Tafel>
+    </div>
   );
 }
 
@@ -651,7 +684,7 @@ function MitVertrag({
           ["Gehalt frei", gehaltFrei != null ? c(gehaltFrei) : "–"],
           ["Kader", `${kaderNamen.length} auf ${kaderNamen.length + 1}`],
         ],
-        tip: { titel: "Angebot an den Klub", hinweis: frisch ? `${frischVerlaengertText(frisch)}.` : gesperrt ? UNVERKAEUFLICH_TEXT : "Ablöse, Zahlweise und Paket in einem Fenster." },
+        tip: { titel: "Angebot an den Klub", hinweis: frisch ? `${frischVerlaengertText(frisch)}.` : gesperrt ? unverkaeuflichText(gameState, data.playerId) : "Ablöse, Zahlweise und Paket in einem Fenster." },
         onKlick: () => setVerhandlungOffen(true),
         testId: "spielerprofil-verhandlung-oeffnen",
         rahmenTestId: "spielerprofil-verhandlung-start",
@@ -758,6 +791,7 @@ function MitVertrag({
 
   const vkZahl = abloese && !spanne ? abloese.richtpreis : null;
   const gegen = (w: number) => (data.purchasePrice != null ? vzC(w - data.purchasePrice) : "–");
+  // Karriereende durch Verletzung: kein Weg ist mehr offen, der Vertrag läuft aus.
   const wegeZeilen: Array<{ z: ReactNode[]; tip: TippDaten }> = [];
   if (eigen && vkZahl != null) {
     wegeZeilen.push({ z: ["Direkt an einen Klub", <b key="b">{c(vkZahl)}</b>, gegen(vkZahl), zeit.mitte != null && zeit.gespielt < zeit.mitte ? "Winterfenster" : "Saisonwechsel"], tip: { titel: "Direkt an einen Klub verkaufen", zeilen: [["Verkaufswert heute", c(vkZahl)]], hinweis: "Du einigst dich verbindlich zum Preis von heute, der Wechsel kommt im nächsten Fenster." } });

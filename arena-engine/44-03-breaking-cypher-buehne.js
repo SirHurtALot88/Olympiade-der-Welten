@@ -1139,6 +1139,13 @@
     // Farbleiste in zeichneBreaking() (B2, "Ersetzt die ASCII-Bloecke ... durch zwei
     // GESPIEGELTE Balken") zeigt den HP-Stand ohnehin schon grafisch.
     const hpJetzt=Math.max(0,r.hpNach);
+    // Tag-Team (29.12.): EINE Ticker-Zeile je Phase (mit ihrer Schadenssumme), nicht eine je Anschlag.
+    let summeZeile="";
+    if(r.tt&&ttBauteAktiv){
+      if(r.hpNach>0&&r.anschlagNr<r.phasenN)return;
+      let weg=0; for(let i=u.aktuell;i>=0&&ttGleichePhase(u.runden[i],r);i--)weg+=u.runden[i].schaden;
+      summeZeile=" · −"+weg;
+    }
     // TICKER-STUFE (Punkt 8): "haelt stand" ist Routine (gut die Haelfte aller Breaking-
     // Zeilen, nur im Protokoll); "bricht ein" bleibt im Ticker, solange das Budget reicht,
     // das Aufgeben (darunter, big mit Vorrang) immer. Ein Stufenwechsel (HP-Schwelle
@@ -1174,7 +1181,7 @@
     // dafuer unter routine/budget, genau wie ein gewoehnlicher "haelt stand"-Zug).
     const angeschlagenBig=false;
     feed(u.side,u.n+" — "+r.ereignis+geraetHinweis+" gegen "+r.gegnerN+" · HP "+hpJetzt+"/"+r.hpMax
-      +(r.tt?" (Gang "+r.gang+", "+TT.waffen[r.waffe].name+" "+r.anschlagNr+"/"+r.phasenN+")."
+      +(r.tt?summeZeile+" (Gang "+r.gang+", "+TT.waffen[r.waffe].name+")."
         :" (Kampf "+r.bout+")."),angeschlagenBig,undefined,
       angeschlagenBig?"angeschlagen":undefined,undefined,undefined,
       r.ereignis===BB().erfolgWort?"routine":undefined);

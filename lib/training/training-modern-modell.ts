@@ -7,6 +7,7 @@
  * `bestimmeAusfallSpielerFuerSpieltag`, Eignung aus `player.disciplineRatings`, offene Auftritte aus dem Spielplan.
  * Fehlt eine Quelle, kommt `null` und die Ansicht blendet aus.
  */
+import { altersHartHinweis } from "@/lib/verletzung/alters-training-risiko";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { WACHSTUMS_HAERTE } from "@/lib/training/wachstums-kurve";
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
@@ -73,6 +74,7 @@ import {
   ORGANIC_PO_STEEP_DIVISOR,
   TRAINING_SPILLOVER_SHARE,
 } from "@/lib/training/organic-season-progression";
+import { klassenPrognose, type KlassenPrognose } from "@/lib/training/klassen-saisonwechsel";
 import { FATIGUE_LOAD_BY_MODE, getTrainingSetpointsJeSpieltag } from "@/lib/training/training-mode-presentation";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
@@ -146,10 +148,13 @@ export type TrainingZeile = {
   alter: number | null;
   name: string;
   klasse: string;
+  klassenPrognose?: KlassenPrognose;
   portrait: string | null;
   row: TrainingPlayerRowView;
   modus: PlayerTrainingMode;
   verletzt: boolean;
+  /** Satz, wenn hartes Training wegen des Alters die Verletzungsgefahr hebt (Stempel `altersRisiko`), sonst `null`. */
+  altersHart: string | null;
   ziel: { disziplinId: string; weg: number; quelle: "manager" | "ki" } | null;
   zielLabel: string | null;
   art: "primaer" | "neben" | null;
@@ -290,10 +295,13 @@ export function baueTrainingZeilen(input: {
       alter: alterVonSpieler(gameState, row.player.id),
       name: row.player.name,
       klasse: row.player.className,
+      // Sofort mit der Trainingswahl: dieselbe Projektion wie die Zuwachs-Spalten.
+      klassenPrognose: player && saison ? klassenPrognose(gameState, player, saison.spielerNachher.attributeSheetStats) : null,
       portrait: row.player.portraitUrl ?? row.player.portraitPath ?? null,
       row,
       modus: row.mode,
       verletzt,
+      altersHart: player ? altersHartHinweis(gameState, player) : null,
       ziel: bestimmt
         ? {
             disziplinId: bestimmt.ziel.disziplinId,

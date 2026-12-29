@@ -104,7 +104,9 @@ export function StartRolle({
             </b>
           </div>
           <h3>Als Nächstes</h3>
-          {rolle.naechste.length > 0 ? (
+          {modell.verletzung.karriereAus ? (
+            <div className="sps-leer">Kein Einsatz mehr: Karriereende.</div>
+          ) : rolle.naechste.length > 0 ? (
             rolle.naechste.map((eintrag) => (
               <div key={`${eintrag.spieltag}-${eintrag.disziplinId}`} className="sps-nx">
                 <small>{eintrag.heute ? "Heute" : `ST ${eintrag.spieltag}`}</small>

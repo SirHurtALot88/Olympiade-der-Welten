@@ -1,3 +1,5 @@
+import { istWichtig, sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
+import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { wechselAufschlag } from "@/lib/morale/moral-verhalten";
 import { punkteFaktorVon, verlaengerungsPunkte } from "@/lib/contracts/tisch-vertragspunkte";
@@ -11,6 +13,7 @@ import { wendeVertragsPunkteAn } from "@/lib/contracts/vertrags-punkte-rechnung"
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
 import { praemieJeEinsatz } from "@/lib/market/spieler-klauseln";
 import { bucheKlubAbschiede, bucheKlubSaisonende } from "@/lib/klub/klub-buch";
+import { istSportinvalide } from "@/lib/alter/karriere-aus-lesen";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { beendeOffeneWechsel, mitWechselSperre, verlaengernHinweis } from "@/lib/market/verlaengert-sperre";
 import { ohneUnbestaetigteVorvertraege } from "@/lib/market/abschluss-bestaetigung";
@@ -27,6 +30,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
+import { verlaengerungsKonjunkturFuer } from "@/lib/contracts/gehaltsmass";
 import { forderungAufschlagEingabeFuer } from "@/lib/contracts/forderung-aufschlag";
 import { verlaengerungLeistungAktivFuer } from "@/lib/resolve/verlaengerung-leistung";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
@@ -745,6 +749,20 @@ function getTeamRosterSalaryTotal(gameState: GameState, teamId: string) {
     .reduce((sum, entry) => sum + (entry.salary ?? 0), 0);
 }
 
+/**
+ * KI_VERTRAGS_MASS am Saisonende (waehrend der Saison prueft der Verlaengerungslauf selbst und setzt den Spieler auf die Liste).
+ * Nur KI-gefuehrte Teams; fuer Menschen aendert sich nichts.
+ */
+function kiUeberEinnahmenAmSaisonende(gameState: GameState, teamId: string, playerId: string, neuesGehalt: number): boolean {
+  if (kiVertragsMassFuer(gameState) !== "neu" || istInSaisonModus(gameState)) return false;
+  const einstellung = getTeamControlSettings(gameState, teamId);
+  const grund = einstellung?.controlMode ?? (gameState.teams.find((t) => t.teamId === teamId)?.humanControlled ? "manual" : "ai");
+  if (grund === "manual" && !(einstellung && isBereichDelegiert(einstellung, "transfers"))) return false;
+  // Die Wichtigen nie hier: am Saisonende kann man sie nicht mehr verkaufen, sie gingen abloesefrei.
+  if (istWichtig(gameState, teamId, playerId)) return false;
+  return sprengtEinnahmen(gameState, { teamId, playerId, neuesGehalt, wichtig: false });
+}
+
 export function buildAiRenewalCashGate(input: {
   gameState: GameState;
   team: Team | null;
@@ -1165,7 +1183,8 @@ function buildNegotiationPreviewForRoster(input: {
     // LAUFZEIT-FORDERUNG (28.11.): dasselbe Fenster fuer Mensch und KI (`laufzeitFensterFuer`), `null` ohne Stempel.
     laufzeitFenster: laufzeitFensterFuer(gameState, input.player, { profil: teamStrategyProfile, rosterEntry: input.rosterEntry }),
     // GEHALTSKURVE (L1): eine Verlaengerung ist ein neuer Vertrag und fragt dieselbe Rechenstelle; 1 solange der Stempel alt ist.
-    gehaltskurveFaktor: gehaltskurveFaktorFuer(gameState, input.player),
+    // GEHAELTER MIT MASS (Teil `gehaltsmass`): in mageren Zeiten folgt auch die Verlaengerung der Konjunktur.
+    gehaltskurveFaktor: gehaltskurveFaktorFuer(gameState, input.player) * verlaengerungsKonjunkturFuer(gameState),
     // FORDERUNGS-AUFSCHLAEGE (V4) und LEISTUNG (L2, nur Verlaengerung): dieselbe Rechenstelle fuer Mensch und KI; `null` solange alt.
     forderungAufschlag: forderungAufschlagEingabeFuer(gameState, input.player, {
       teamId: input.rosterEntry.teamId,
@@ -1428,7 +1447,9 @@ function buildPreviewRow(input: {
   const bridgeRenewalCost = renewalTco.renewalYearCost;
   const exitEconomicsAllowRenew =
     renewalTco.preferRenewOverExit && renewalCashGate.cash >= bridgeRenewalCost && bridgeRenewalCost > 0;
-  const canRenewEffective = renewalCashGate.canRenew || exitEconomicsAllowRenew;
+  const canRenewEffective =
+    (renewalCashGate.canRenew || exitEconomicsAllowRenew) &&
+    !(controlMode === "ai" && kiUeberEinnahmenAmSaisonende(save.gameState, entry.teamId, entry.playerId, moraleAdjustedRenewalSalary ?? entry.salary ?? 0));
   const warnings = [
     ...negotiationPreview.warnings.filter((warning) => warning !== "preview_only_contract_negotiation"),
     statusBeforeTick === "expiring" ? "contract_expiring" : null,
@@ -2033,7 +2054,7 @@ export function computeSeasonEndContractTick(
   );
   for (const entry of sourceState.rosters) {
     // UNVERKAEUFLICH (Nula bei P-S): ihr Vertrag altert nicht aus, die Endsaison rueckt mit jeder Saison eine weiter.
-    if (istUnverkaeuflich(sourceState, entry.playerId)) {
+    if (istUnverkaeuflich({ rosters: sourceState.rosters }, entry.playerId)) {
       nextRosters.push(entry.contractEndSeasonNumber == null ? entry : { ...entry, contractEndSeasonNumber: entry.contractEndSeasonNumber + 1 });
       continue;
     }
@@ -2589,6 +2610,7 @@ export function previewContractRenewalAction(input: {
     !releaseEligible ? "release_only_allowed_at_expired_contract" : null,
     input.action === "release" && istUnverkaeuflich(input.save.gameState, input.playerId) ? "unverkaeuflich" : null,
     rosterEntry?.leihe ? "spieler_nur_geliehen" : null,
+    input.action === "renew" && istSportinvalide(input.save.gameState, input.playerId) ? "karriereende_verletzung" : null,
     input.action === "renew" && istFreigegeben(input.save.gameState, rosterEntry) ? "vertrag_freigegeben" : null,
   ].filter((blocker): blocker is string => Boolean(blocker));
   // Dieselbe Vorgabe wie im Apply-Pfad — sonst rechnet die Vorschau eine andere Laufzeit vor, als
@@ -2736,6 +2758,9 @@ export function previewContractRenewalAction(input: {
       laufzeit: contractLength,
     });
     if (!vorstand.ok && vorstand.reason) vorstandBlockingReasons.push(vorstand.reason);
+  }
+  if (input.action === "renew" && rosterEntry && kiUeberEinnahmenAmSaisonende(input.save.gameState, input.teamId, input.playerId, neuesGehalt)) {
+    vorstandBlockingReasons.push("ai_renewal_over_income");
   }
 
   return {

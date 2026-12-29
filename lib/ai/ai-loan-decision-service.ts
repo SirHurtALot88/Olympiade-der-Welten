@@ -1,3 +1,4 @@
+import { abstiegsLage } from "@/lib/contracts/abstiegs-wagnis";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 
 import { leitzinsFuer, zinsNeigung } from "@/lib/finance/zinsen-stand";
@@ -360,6 +361,7 @@ export function risikoKreditRahmen(
 ): { betrag: number; laufzeit: number; kosten: number; risiko: number } | null {
   if (wirtschaftsRegel(gameState, "verkaufSchwellen") !== "neu") return null;
   if (isSeasonOne(gameState.season.id)) return null;
+  if (abstiegsLage(gameState, teamId) === "spart") return null;
   const team = gameState.teams.find((entry) => entry.teamId === teamId) ?? null;
   if (!team || !(wunsch > 0)) return null;
   if (isStrategicHoardTeam(gameState, teamId) || hasDefaultedLoan(gameState, teamId)) return null;
@@ -493,6 +495,8 @@ function entscheideKiKredit(gameState: GameState, teamId: string): AiLoanDecisio
   // Opt. Ein Team, das diese Stufe aus eigener Kraft erreicht, nimmt keinen Kredit auf — den Rest bis Opt
   // finanziert es aus eigenem Cash. So bleibt Kredit die Ausnahme statt Standard-Preseason-Top-up.
   const competitiveFloor = resolveCompetitiveFloor(playerMin, playerOpt);
+  // ABSTIEGS-WAGNIS (Stempel `kiVertragsMass`): vorsichtige Absteiger leihen nichts fuer Zukaeufe, ausser der Kader ist unter dem Minimum.
+  if (abstiegsLage(gameState, teamId) === "spart" && rosterCount >= playerMin) return noLoan("nach_abstieg_sparen");
   const rosterGap = Math.max(0, competitiveFloor - rosterCount);
 
   if (rosterGap <= 0) return risikoKreditOder(gameState, teamId, noLoan("no_need"));

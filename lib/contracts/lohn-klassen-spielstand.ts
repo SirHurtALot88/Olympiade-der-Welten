@@ -32,6 +32,8 @@ import {
   type LohnGebietId,
   type LohnNiveau,
 } from "@/lib/contracts/gehaltskurve";
+import { GEHALTSMASS_TEIL, kaderBandAbstand } from "@/lib/contracts/gehaltsmass";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { sponsorLigaVon } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { lohnKlassenAktivFuer } from "@/lib/resolve/lohn-klassen";
 import { einnahmenVon } from "@/lib/schatten/schatten-kern";
@@ -152,7 +154,9 @@ export function aktualisiereLohnKlassen(gameState: GameState): GameState {
       const neu: Record<LohnGebietId, number> = { OLY: 1, AUR: 1, SOL: 1, BRU: 1, VES: 1 };
       for (const g of LOHN_GEBIET_IDS) {
         const m = gebiete[g];
-        abstand[g] = Math.round(lohnGebietAbstand(g, m.liga1, m.liga2) * 1000) / 1000;
+        // GEHAELTER MIT MASS (Teil `gehaltsmass`): unsere Ligen messen gegen das Band 14 bis 16 statt gegen das feste Soll.
+        const roh = g === "OLY" && menschenTeilAktiv(gameState, GEHALTSMASS_TEIL) ? kaderBandAbstand(m.liga1, m.liga2) : lohnGebietAbstand(g, m.liga1, m.liga2);
+        abstand[g] = Math.round(roh * 1000) / 1000;
         not[g] = m.klubs > 0 ? Math.round((m.imMinus / m.klubs) * 1000) / 1000 : 0;
         neu[g] = lohnGebietNachziehen(lohnGebietHoeheVon(gameState, g), abstand[g]!, not[g]!);
       }

@@ -336,7 +336,9 @@ const S11 = vorlage("S11", "kabine", (ctx) => {
     spielerId: p.id,
     titel: `Karriereende: ${p.name}`,
     text: [
-      `Am Ende dieser Saison ist Schluss. ${p.name} hat sich entschieden, und daran ist nichts mehr zu rütteln.`,
+      gehen.get(p.id)?.verletzung
+        ? `Nach der schweren Verletzung ist für ${p.name} Schluss. Bis zum Saisonende bleibt ${p.name} noch bei euch.`
+        : `Am Ende dieser Saison ist Schluss. ${p.name} hat sich entschieden, und daran ist nichts mehr zu rütteln.`,
       ...(gehen.get(p.id)?.ansage === "klub" ? [`${p.name} sagt es nur euch. Nach außen soll es still bleiben.`] : []),
       `In der Kabine fragen einige, ob ihr ${p.name} gebührend verabschiedet.`,
     ],

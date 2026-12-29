@@ -358,3 +358,25 @@ Chris, wörtlich (28.12.): „ja ist erlaubt“. Code `lib/morale/presse-kern.ts
 - **Abkühlen:** 1 Stufe je Spieltag, nach Sieg 2; danach halbiert sich der Ansehen-Rest je Spieltag. Schweigen und verlieren im nächsten Spiel: Hitze 3.
 - **Antworten** (Frist 1 Spieltag, Standard Schweigen): klären (mit Versprechen beendet, halbe Fans zurück; ohne −1 Hitze), den Rücken stärken (beendet, Fans +0,5 %), dagegenhalten (trägt nur nach Sieg, ohne Wortbruch und ohne Publikumsliebling, sonst +1 Hitze und −0,5 % Fans), schweigen. KI nach Harmonie/Manieren des Managers sofort, delegierte Menschen schweigen.
 - **Lob:** jedes dritte gehaltene schwere Versprechen eines lauten Spielers, Fans +0,5 %.
+
+## Gehälter mit Maß (Teil `gehaltsmass`, 29.12.)
+
+Anlass Fünf-Saisons-Lauf: Gehaltssumme unserer 40 Klubs +47 %, Marktwerte +4 %. Rund 40 Punkte davon sind Aufholen nach dem billigen Startdraft (Gehalt zur Forderung 0,64 auf 0,89). Dauerhaft trieben der Lohnregler (Soll-Kader 14 bei wirklich 16 bis 17, also jede Saison +3 %, Gleichgewicht bei +75 %) und Verlängerungen ohne Konjunktur.
+
+- Lohnregler unserer Ligen (`lohnGebiet`, Olympiade): ruht bei 14 bis 18 Spielern je Klub im Ligamittel (18 = 16 + 2 Entwicklungsplätze, also hebt Kadergröße die Löhne bei uns praktisch nicht mehr) und greift erst außerhalb (`kaderBandAbstand`); der Kassen-Wächter senkt weiter. Kontinente unverändert. Kein Deckel; das eingeplante Wachstum `lohnWachstum` (+1,5 % je Saison) bleibt.
+- Verlängern: in mageren Zeiten folgt die Forderung der Konjunktur wie ein Kauf (`verlaengerungsKonjunkturFuer`, Faktor höchstens 1), Mensch und KI gleich. Wer besser wurde, fordert über seinen Marktwert trotzdem mehr.
+- Code `lib/contracts/gehaltsmass.ts`, Rückweg `OLY_MENSCHEN_AUS=gehaltsmass`, nachrüstbar am Saisonwechsel.
+
+## Auflösung ohne leere Anfragen (Teil `aufloesung-ruhe`, 29.12.)
+
+Im Lauf lehnten die KI-Klubs jede Anfrage ab, und das ist richtig gerechnet: eine Auflösung bringt keinen Erlös und kostet den Rest, Behalten ist mehr wert. Jedes Nein nahm dem Spieler aber Moral. Mit dem Teil fragt ein Spieler einen KI-Klub nur, wenn der zustimmt; sonst kein Log und kein Abzug (ein Mensch, der das Angebot liegen lässt, kostet auch nichts). Damit er nicht still zufrieden gilt, steht stattdessen sein Wechselwunsch (Teil `moral-verhalten`), den die KI beim Verkaufen liest. Rückweg `OLY_MENSCHEN_AUS=aufloesung-ruhe`, nachrüstbar.
+
+## Vertragswert ohne Geld am Vertragsende (Teil `vertragsende-wert`, 29.12.)
+
+Der Wert, den ein KI-Klub einem Spieler beimisst, rechnete beim Auslaufenlassen noch 0,89 × Marktwert Erlös ein, obwohl das Vertragsende ablösefrei ist. Mit dem Teil (nur zusammen mit `vertragsendeOhneGeld`) bleibt nur der Verkauf VOR dem letzten Vertragsjahr; im letzten Jahr bringt Auslaufen nichts. Verlängern wird unverändert gerechnet, die Ersatzkosten beim Gehenlassen auch.
+
+**Noch aus:** der Teil steht weder in `MENSCHEN_TEILE` noch in `MENSCHEN_NACHRUESTBAR`. An den Ständen S2 bis S6 lohnt sich damit der Verkauf für 11 bis 30 % der Kaderspieler statt 0 bis 3 % (am stärksten ab 34). Vor dem Einschalten eine Marktmessung (nur nach Chris' Ja), dann in beide Listen eintragen.
+
+## Teil `karriere-verletzung` (29.12.)
+
+Eine schwere Verletzung kann die Karriere beenden. Regel: `docs/regeln/karriere-ende.md`, Abschnitt „Karriereende durch schwere Verletzung“.

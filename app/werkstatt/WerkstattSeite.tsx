@@ -68,7 +68,7 @@ const tausche = (liste: string[], weg: string, hin: string) =>
   liste.includes(weg) ? liste.filter((x) => x !== hin).flatMap((x) => (x !== weg ? [x] : hin ? [hin] : [])) : liste;
 const istSeite = (feld: string): feld is "traitsPositive" | "traitsNegative" => feld === "traitsPositive" || feld === "traitsNegative";
 const innen = (t: string) => t.replaceAll("„", "‚").replaceAll("“", "‘");
-const klasseVon = (e: WerkstattEintrag, w: WerkstattWerte) => (e.bestand && attributeGleich(e.vorschlag, w) ? e.bestand.klasse : klasseAusWerten(w));
+const klasseVon = (e: WerkstattEintrag, w: WerkstattWerte) => (e.bestand && attributeGleich(e.vorschlag, w) ? e.bestand.klasse : klasseAusWerten(w, e.bestand?.klasse));
 
 const zahl = (x: number, nach = 1) => x.toLocaleString("de-DE", { minimumFractionDigits: nach, maximumFractionDigits: nach });
 const klassenFarbe = (name: string) => `var(--ww-${getClassColorToken(name) ?? "ink"})`;

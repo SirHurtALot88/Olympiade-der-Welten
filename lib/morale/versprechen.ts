@@ -26,6 +26,7 @@ import type { EreignisEintrag, EreignisFolge, EreignisZusage, VersprechenArt } f
 import { hatEgoAnspruch, KADERROLLEN, rolleMitEgo, rolleNachRang, rollenIndex, rollenInfo, rollenNameFuer, sollEinsaetze } from "@/lib/market/kaderrolle";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
+import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { BRUCH_FAKTOR, kiHaeltWort, versprechenAktiv } from "@/lib/morale/versprechen-kern";
 import { sperreFuer } from "@/lib/resolve/schiri-karten";
 import { rollenZusageWirkt } from "@/lib/resolve/vertrags-punkte";
@@ -310,7 +311,7 @@ export type LegtAngebotVor = (teamId: string, playerId: string) => boolean;
 /**
  * Was ein KI-Klub diesem Spieler verspricht: auslaufender Vertrag zuerst, bei grossem Ego die Rolle, sonst Einsaetze. Je Klub nur ein
  * Versprechen aus der Ansprache zur Zeit. `null`, wenn nichts Erfuellbares passt. Wer Wort haelt, sagt das Vertragsgespraech nur zu, wenn er
- * auch ein Angebot vorlegen wuerde; sonst braeche er es, ohne es zu wollen.
+ * auch ein Angebot vorlegen wuerde; sonst braeche er es, ohne es zu wollen. Mit KI_VERTRAGS_MASS gilt das fuer jeden Klub.
  */
 export function kiVersprechen(
   gameState: GameState,
@@ -321,10 +322,12 @@ export function kiVersprechen(
   const player = gameState.players.find((p) => p.id === input.playerId);
   if (!player) return null;
   const reihenfolge: VersprechenArt[] = hatEgoAnspruch(player) ? ["vertrag", "rolle", "einsaetze"] : ["vertrag", "einsaetze"];
+  // KI_VERTRAGS_MASS: ein Vertragsgespraech sagt nur zu, wer auch ein Angebot vorlegen wuerde, unzuverlaessige Manager eingeschlossen.
+  const nurMitAngebot = kiVertragsMassFuer(gameState) === "neu";
   for (const art of reihenfolge) {
     const pruefung = pruefeZusageAngebot(gameState, { teamId: input.teamId, playerId: input.playerId, art, spieltag: input.spieltag });
     if (!pruefung.ok) continue;
-    if (art === "vertrag" && kiHaeltWort(gameState, input.teamId, input.playerId) && !input.legtAngebotVor(input.teamId, input.playerId)) continue;
+    if (art === "vertrag" && (nurMitAngebot || kiHaeltWort(gameState, input.teamId, input.playerId, art)) && !input.legtAngebotVor(input.teamId, input.playerId)) continue;
     return pruefung.plan;
   }
   return null;

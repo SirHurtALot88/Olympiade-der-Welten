@@ -61,6 +61,7 @@ import {
   bundleInboxItems,
 } from "@/lib/foundation/inbox-bundling";
 import { buildAusfallPflichtMeldungen } from "@/lib/foundation/inbox-ausfall-pflicht";
+import { buildKlassenMeldungen } from "@/lib/training/klassen-meldungen";
 import { buildLeidenMeldungen } from "@/lib/leiden/leiden-meldungen";
 import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
 import { buildMarketingAktionMeldungen } from "@/lib/marketing/marketing-aktionen-meldung";
@@ -539,7 +540,7 @@ function buildPlayerHealthInboxTasks(input: {
       const diagnose = verletzungsAngabeFuer(input.gameState, entry.playerId);
       // Die Ueberlastungs-Erklaerung gehoert nur zur Ausdauerverletzung; eine Einsatzverletzung nennt ihre Ursache schon selbst.
       const causeDetail =
-        diagnose?.ursache !== "einsatz" && lastRoll && lastRoll.result === "injured"
+        diagnose?.ursache !== "einsatz" && diagnose?.ursache !== "training" && lastRoll && lastRoll.result === "injured"
           ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Erschöpfung ${Math.round(lastRoll.fatigueBefore)} mit ${prozentText(lastRoll.riskPercent)} % Verletzungsrisiko.`
           : "";
       // Rot nur, wenn der Verletzte in der Einsatzliste steht (16.12.): dort muss er ersetzt werden. Sonst Info; die neue Verletzung meldet die
@@ -1298,6 +1299,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       ...buildMarketingAktionMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, controlMode, createdAt }),
       // LEIDEN (23.12.): neu, Besserung, ausgeheilt. Nur Information.
       ...buildLeidenMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
+      // KLASSEN-AUSGLEICH (29.12.): wer zum Saisonstart die Klasse gewechselt hat. Nur Information.
+      ...buildKlassenMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
       // SCOUT-KRAFT (22.12.): fertige Suchprofile, ungelesen rot.
       ...buildScoutFertigMeldungen({ saveId: input.saveId, gameState: input.gameState, team, controlMode, createdAt }),
       // Postfach 21.11.: Wieder einsetzbar, Moral gekippt, Vorstand-Freigabe.
@@ -2254,7 +2257,7 @@ export const INBOX_DECISION_CATEGORIES = [
 export const INBOX_CHRONICLE_CATEGORIES = ["news", "result"] as const;
 
 /** Reine Information (Postfach 21.11.): zählt nicht als offene Aufgabe, steht in der Info-Bahn. */
-const INBOX_INFO_ONLY_SOURCES = new Set(["vorstand_freigabe", "baufreigabe", "moral_gekippt", "player_return", "ki_interesse", "player_leiden"]);
+const INBOX_INFO_ONLY_SOURCES = new Set(["vorstand_freigabe", "baufreigabe", "moral_gekippt", "player_return", "ki_interesse", "player_leiden", "klassen_wechsel"]);
 
 export function isGameInboxDecisionItem(item: GameInboxItem) {
   if (isGameInboxChronicleOnlySource(item.source) || INBOX_INFO_ONLY_SOURCES.has(item.source)) {

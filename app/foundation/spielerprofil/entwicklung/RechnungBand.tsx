@@ -122,6 +122,12 @@ export function RechnungBand({ modell, name }: { modell: EntwicklungsModell; nam
             titel="Potenzialbremse"
             text={`Ab ${WACHSTUMS_FORMEL.potenzialSpanne} Punkten Luft keine Bremse, je näher am Potenzial, desto weniger kommt an.`}
           />
+          {(r.ansehen ?? 1) > 1.0005 ? (
+            <>
+              <span className="ew-op">×</span>
+              <Block name="Liga-Ansehen" art="is-f" wert={faktorText(r.ansehen!)} wie="bessere Ausbildung" titel="Liga-Ansehen" text="Unsere Ligen gelten mehr als früher, deshalb lernen unsere Kaderspieler etwas schneller." />
+            </>
+          ) : null}
           {r.abbau / 12 >= 0.005 ? (
             <>
               <span className="ew-op">−</span>

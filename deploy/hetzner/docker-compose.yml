@@ -934,6 +934,15 @@ services:
       OLY_MARKTWERT_VERLETZUNG: ${OLY_MARKTWERT_VERLETZUNG:-}
       # verlaengern-vor-verkauf (lib/resolve/verlaengern-vor-verkauf.ts): leer = neue Spiele fragen vor dem Auslandsverkauf erst nach Verlaengerung, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_VERLAENGERN_VOR_VERKAUF: ${OLY_VERLAENGERN_VOR_VERKAUF:-}
+      # nachwuchs-schub (lib/resolve/nachwuchs-schub.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_NACHWUCHS_SCHUB: ${OLY_NACHWUCHS_SCHUB:-}
+      # klassen-ausgleich (lib/resolve/klassen-ausgleich.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KLASSEN_AUSGLEICH: ${OLY_KLASSEN_AUSGLEICH:-}
+      # volk-alterung (lib/resolve/volk-alterung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VOLK_ALTERUNG: ${OLY_VOLK_ALTERUNG:-}
+      # alters-risiko (lib/resolve/alters-risiko.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ALTERS_RISIKO: ${OLY_ALTERS_RISIKO:-}
+      OLY_KI_VERTRAGS_MASS: ${OLY_KI_VERTRAGS_MASS:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

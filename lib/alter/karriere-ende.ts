@@ -19,8 +19,12 @@
 import type { GameState, KarriereBuch, KarriereEndeEntscheidung, Player, PlayerGeneratorAttributeName, PlayerLifecycleRecord, PlayerPotentialRecord } from "@/lib/data/olyDataTypes";
 import { ABSCHIED_TEIL, ansageBekannt, zieheAnsage } from "@/lib/alter/abschiedssaison-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
+import { bucheKarriereAus } from "@/lib/alter/karriere-aus";
 import { grosseSaisonZugesagt } from "@/lib/alter/karriere-vorzeichen-lesen";
 import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTENS } from "@/lib/alter/lebenslauf";
+import { mitVolk } from "@/lib/alter/volk-alterung";
+import { volkAlterungFuer } from "@/lib/resolve/volk-alterung";
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
 import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { karriereEndeAktivFuer } from "@/lib/resolve/karriere-ende";
@@ -79,6 +83,8 @@ export const KARRIERE_ZAHLEN = {
    * (nicht an den angepassten Werten), Profil bleibt, je Attribut +-`attributStreuungProzent` %. Der Schnitt des Spielers liegt in der Spanne. `wunderChance`: Wunderkinder (Potenzial 90 bis 99) sind die Ausnahmetalente der Wachstumskurve und darum etwas haeufiger als ohne die Regel.
    */
   wachstumsBremse: { startVon: 0.58, startBis: 0.63, attributStreuungProzent: 5, wunderChance: 0.03 },
+  /** Stempel `nachwuchsSchub` (29.12.): mit ihm ersetzt diese Spanne die der Wachstumsbremse, sonst wird die Welt Saison fuer Saison schwaecher. */
+  nachwuchs: { startVon: 0.72, startBis: 0.77 },
   /**
    * Seltene Wunderkinder (PM-Entscheid 21.12., nur „neu8“): etwa 0,4 % der Wiedergeburten bekommen ein Potenzial von 90 bis 99 (zieht die Obergrenze 95 durch), sonst bleibt die Spitze eng.
    * Eigener Zufallsstrom je Spieler und Saison, die uebrigen Zuege bleiben unberuehrt. Ein Regler, kein Deckel: 0 schaltet sie ab.
@@ -173,7 +179,8 @@ function baueKontext(gameState: GameState): Kontext {
  * `erzwingen` holt eine verpasste Entscheidung nach (Saisonende, Spielstand erst nach der Mitte geladen).
  */
 export function entscheideKarriereEnden<T extends GameState>(saveId: string, gameState: T, optionen?: { erzwingen?: boolean }): T {
-  if (!aktiv(gameState) || karriereBuchVon(gameState)) return gameState;
+  const vorher = karriereBuchVon(gameState);
+  if (!aktiv(gameState) || (vorher && !vorher.vorDerMitte)) return gameState;
   const mitte = mittelSpieltagNummer(gameState);
   const gebucht = gebuchteSpieltage(gameState);
   if (!optionen?.erzwingen && (mitte == null || gebucht < mitte)) return gameState;
@@ -188,9 +195,11 @@ export function entscheideKarriereEnden<T extends GameState>(saveId: string, gam
   const abschied = menschenTeilAktiv(gameState, ABSCHIED_TEIL);
   const spieltage = gameState.season.matchdayIds?.length || 20;
   const lebenslaeufe = [...(gameState.playerLifecycle ?? [])].sort((a, b) => (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0));
-  for (const lauf of lebenslaeufe) {
-    const spieler = spielerVon.get(lauf.playerId);
-    if (!spieler) continue;
+  for (const roh of lebenslaeufe) {
+    const spieler = spielerVon.get(roh.playerId);
+    if (!spieler || vorher?.entscheidungen.some((e) => e.playerId === roh.playerId)) continue;
+    // Volk (Stempel `volkAlterung`): dasselbe wirksame Karriereende wie ueberall.
+    const lauf = mitVolk(roh, volkAlterungFuer(gameState as never) === "neu" ? spieler.race : null);
     const alter = lebenslaufAlter(lauf, saison);
     if (alter < lauf.karriereEnde) continue;
     const zusatzJahre = alter - lauf.karriereEnde;
@@ -215,7 +224,7 @@ export function entscheideKarriereEnden<T extends GameState>(saveId: string, gam
       : null;
     entscheidungen.push({ playerId: lauf.playerId, teamId, auslandKlubId, alter, zusatzJahre, chance, ende, ...ansage });
   }
-  const buch: KarriereBuch = { seasonId: gameState.season.id, saison, spieltag: gebucht, entscheidungen, ausgefuehrt: false, wiedergeboren: false };
+  const buch: KarriereBuch = { seasonId: gameState.season.id, saison, spieltag: gebucht, entscheidungen: [...(vorher?.entscheidungen ?? []), ...entscheidungen], ausgefuehrt: false, wiedergeboren: false };
   return { ...gameState, seasonState: { ...gameState.seasonState, karriereBuch: buch } };
 }
 
@@ -225,7 +234,10 @@ export function entscheideKarriereEnden<T extends GameState>(saveId: string, gam
  */
 export function fuehreKarriereEndenAus<T extends GameState>(saveId: string, gameState: T): T {
   if (!aktiv(gameState)) return gameState;
-  const mitBuch = karriereBuchVon(gameState) ? gameState : entscheideKarriereEnden(saveId, gameState, { erzwingen: true });
+  // Verletzungen des letzten Spieltags zaehlen noch in diese Saison.
+  const mitFaellen = bucheKarriereAus(saveId, gameState);
+  const vorhanden = karriereBuchVon(mitFaellen);
+  const mitBuch = vorhanden && !vorhanden.vorDerMitte ? mitFaellen : entscheideKarriereEnden(saveId, mitFaellen, { erzwingen: true });
   const buch = karriereBuchVon(mitBuch);
   if (!buch || buch.ausgefuehrt) return mitBuch;
   const enden = new Set(buch.entscheidungen.filter((e) => e.ende).map((e) => e.playerId));
@@ -383,7 +395,7 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
       ? runde(z.wunder.von + strom(hash(`${saveId}:wunderkind-potenzial:${buch.saison}:${e.playerId}`))() * (z.wunder.bis - z.wunder.von), 0)
       : neuPotenzialNormal;
     const grund = grundVon?.get(e.playerId);
-    const spanne = grund ? z.wachstumsBremse : zahlen;
+    const spanne = grund ? (nachwuchsSchubFuer(gameState) === "neu" ? z.nachwuchs : z.wachstumsBremse) : zahlen;
     const startAnteil = spanne.startVon + rnd() * (spanne.startBis - spanne.startVon);
     const attribute = grund
       ? aufSpielSkala(gameState, attributeAusGrundwerten(grund as unknown as Record<PlayerGeneratorAttributeName, number>, startAnteil, rnd))

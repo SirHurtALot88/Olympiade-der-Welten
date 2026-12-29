@@ -10,6 +10,7 @@
  *
  * Grenzen: künftige Verletzungen und Wechsel im Kader sind unbekannt; die Platzstufe ist „mittel“.
  */
+import { altersTrainingFaktorFuer } from "@/lib/verletzung/alters-training-risiko";
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { KI_KRAEFTE } from "@/lib/ai/ki-kraefte-schonen";
 import { getRecoveryTrainingFatigueReductionPct, getTeamFacilityState } from "@/lib/facilities/facility-effects";
@@ -177,7 +178,7 @@ function rechne(gameState: GameState, teamId: string, kader: Player[], modi: Map
       const werte: Array<[string, Array<{ slotKey: string; projectedScore: number | null }>]> = verfuegbar
         .filter((p) => !einsatz.has(p.id))
         .map((p) => {
-          const risiko = getInjuryRiskPercent(klemme(nachEinsatz.get(p.id)! + stand.get(p.id)!.schicht), quote) * KI_KRAEFTE.punkteJeRisikoProzent;
+          const risiko = getInjuryRiskPercent(klemme(nachEinsatz.get(p.id)! + stand.get(p.id)!.schicht), quote) * altersTrainingFaktorFuer(gameState, p, modus.get(p.id)) * KI_KRAEFTE.punkteJeRisikoProzent;
           return [p.id, offen.map((o) => ({ slotKey: o.key, projectedScore: Math.max(0.01, eignungVon(p, o.seite.disziplinId) - risiko) }))];
         });
       const zuteilung = optimaleZuteilung({ slotKeys: offen.map((o) => o.key), slotWerteJeSpieler: werte, nameVon: (id) => id });

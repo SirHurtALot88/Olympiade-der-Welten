@@ -24,6 +24,7 @@
 import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
 import { auslandPreisGleichFuer } from "@/lib/resolve/ausland-preis-gleich";
 import { erstVerlaengernFuer } from "@/lib/resolve/erst-verlaengern";
+import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { verlaengernVorVerkaufFuer } from "@/lib/resolve/verlaengern-vor-verkauf";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -46,7 +47,8 @@ import { vorstandBaufreigabeFuer } from "@/lib/resolve/vorstand-baufreigabe";
 import { kiKreditAnfrageFuer } from "@/lib/resolve/ki-kredit-anfrage";
 import { kiVorstandVerhandlungFuer } from "@/lib/resolve/ki-vorstand-verhandlung";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { GameState, PlayerDisciplinePerformanceRecord } from "@/lib/data/olyDataTypes";
+import { auftrittsSummen } from "@/lib/season/rueckblick-kompakt";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { belastungsRegelFuer } from "@/lib/fatigue/belastung-regel-stempel";
 import { kreditRatenAktiv } from "@/lib/finance/kredit-raten";
@@ -350,6 +352,10 @@ import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
 import { abbauBremseFuer } from "@/lib/resolve/abbau-bremse";
 import { weltEntwicklungFuer } from "@/lib/resolve/welt-entwicklung";
 import { auslandEntwicklungFuer } from "@/lib/resolve/ausland-entwicklung";
+import { klassenAusgleichFuer } from "@/lib/resolve/klassen-ausgleich";
+import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
+import { altersRisikoFuer } from "@/lib/resolve/alters-risiko";
+import { volkAlterungFuer } from "@/lib/resolve/volk-alterung";
 import { entwicklungsplaetzeFuer } from "@/lib/resolve/entwicklungsplaetze";
 import { verlaengerungLeistungFuer } from "@/lib/resolve/verlaengerung-leistung";
 import { transferWechselFuer } from "@/lib/resolve/transfer-wechsel";
@@ -484,6 +490,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
     z("auslandPreisGleich", "auslandPreisGleich", auslandPreisGleichFuer(gs, md)),
     z("erstVerlaengern", "erstVerlaengern", erstVerlaengernFuer(gs, md)),
+    z("kiVertragsMass", "kiVertragsMass", kiVertragsMassFuer(gs, md)),
     z("verlaengernVorVerkauf", "verlaengernVorVerkauf", verlaengernVorVerkaufFuer(gs, md)),
     z("moralLeistung", "moralLeistung", moralLeistungFuer(gs, md)),
     z("kiVerkaufLeistung", "kiVerkaufLeistung", kiVerkaufLeistungFuer(gs, md)),
@@ -709,6 +716,10 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("vorstandZielPool", "vorstandZielPool", vorstandZielPoolFuer(gs, md)),
     z("weltEntwicklung", "weltEntwicklung", weltEntwicklungFuer(gs, md)),
     z("auslandEntwicklung", "auslandEntwicklung", auslandEntwicklungFuer(gs, md)),
+    z("nachwuchsSchub", "nachwuchsSchub", nachwuchsSchubFuer(gs, md)),
+    z("klassenAusgleich", "klassenAusgleich", klassenAusgleichFuer(gs, md)),
+    z("altersRisiko", "altersRisiko", altersRisikoFuer(gs, md)),
+    z("volkAlterung", "volkAlterung", volkAlterungFuer(gs, md)),
     z("entwicklungsplaetze", "entwicklungsplaetze", entwicklungsplaetzeFuer(gs, md)),
     z("verlaengerungLeistung", "verlaengerungLeistung", verlaengerungLeistungFuer(gs, md)),
     z("transferWechsel", "transferWechsel", transferWechselFuer(gs, md)),
@@ -805,12 +816,17 @@ function gebuchtHash(gs: GameState, seasonId: string, nurSpieltag?: string): { h
   const ss = live || !archiv ? gs.seasonState : archiv;
   const mr = (ss.matchdayResults ?? []).filter((r) => r.seasonId === seasonId && (!nurSpieltag || r.matchdayId === nurSpieltag)).sort((a, b) => a.id.localeCompare(b.id));
   const ids = new Set(mr.map((r) => r.id));
-  const dr = (ss.disciplineResults ?? []).filter((r) => ids.has(r.matchdayResultId)).sort((a, b) => a.id.localeCompare(b.id));
-  const pp = ((ss.playerDisciplinePerformances ?? []) as unknown as Array<{ id: string; matchdayResultId?: string; seasonId?: string }>)
-    .filter((r) => (r.matchdayResultId ? ids.has(r.matchdayResultId) : !nurSpieltag && r.seasonId === seasonId))
-    .sort((a, b) => a.id.localeCompare(b.id));
-  const hash = createHash("sha256").update(JSON.stringify([mr, dr, pp])).digest("hex").slice(0, 12);
-  return { hash, spieltage: mr.length, disziplinZeilen: dr.length, spielerZeilen: pp.length };
+  // Vergangene Saisons stehen verdichtet im Archiv (`lib/season/rueckblick-kompakt.ts`): Disziplin-Zeilen ohne `id` und ohne Punkte, Auftritte nur noch als
+  // Summen je Spieler. Darum wird auf beiden Seiten genau das verglichen, was die Verdichtung behaelt.
+  const dr = (ss.disciplineResults ?? [])
+    .filter((r) => ids.has(r.matchdayResultId))
+    .map((r) => [r.matchdayResultId, r.teamId, r.disciplineId, r.formModifier ?? null].join("|"))
+    .sort();
+  const roh = ((ss.playerDisciplinePerformances ?? []) as PlayerDisciplinePerformanceRecord[]).filter((r) => (r.matchdayResultId ? ids.has(r.matchdayResultId) : !nurSpieltag && r.seasonId === seasonId));
+  const gespeichert = !nurSpieltag && "auftrittsSummen" in ss ? (ss.auftrittsSummen as ReturnType<typeof auftrittsSummen> | undefined) : undefined;
+  const summen = [...(gespeichert ?? auftrittsSummen(roh))].sort((a, b) => `${a.playerId}|${a.teamId}`.localeCompare(`${b.playerId}|${b.teamId}`));
+  const hash = createHash("sha256").update(JSON.stringify([mr, dr, summen])).digest("hex").slice(0, 12);
+  return { hash, spieltage: mr.length, disziplinZeilen: dr.length, spielerZeilen: summen.reduce((n, x) => n + x.auftritte, 0) };
 }
 
 function nanPfade(wert: unknown, pfad: string, aus: string[], tiefe = 0) {

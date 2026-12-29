@@ -4,7 +4,9 @@
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import { getCachedPlayerRatingContractMap, getMarketValueBracketId, type PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
+import { ligaAnsehenAusbildung } from "@/lib/liga/liga-ansehen";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
+import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
 import { wachstumsBremseAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { wachstumsFormelAktivFuer } from "@/lib/resolve/wachstums-formel";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
@@ -12,7 +14,7 @@ import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-co
 import { EINSATZ_QUOTE_MITTEL, gesamtwertAusAttributen, verteileEntfaltung } from "@/lib/training/entwicklung-alter";
 import { verteileLeistung } from "@/lib/training/entwicklung-tag";
 import { resolveSeasonTotalMatchdaysForProgression } from "@/lib/training/organic-season-progression";
-import { WACHSTUMS_FORMEL, alterFaktor, gueteFaktor, potenzialFaktor } from "@/lib/training/wachstums-formel";
+import { WACHSTUMS_FORMEL, alterFaktor, gueteFaktor, nachwuchsSchub, potenzialFaktor } from "@/lib/training/wachstums-formel";
 
 type Attribute = Partial<Record<PlayerGeneratorAttributeName, number>>;
 
@@ -24,6 +26,8 @@ export type WachstumsFaktoren = {
   lerntempo: number;
   /** Potenzialbremse (1 bei viel Luft, 0 am Potenzial). */
   potenzial: number;
+  /** Liga-Ansehen (1 ohne; nur unsere Kaderspieler). */
+  ansehen: number;
   gesamt: number;
 };
 
@@ -41,10 +45,12 @@ export function wachstumsFaktorenFuer(gameState: GameState, player: Player, attr
   const stand = (attribute ?? (player.attributeSheetStats as unknown as Attribute | undefined)) ?? {};
   const potenzial = resolvePlayerPotentialRecordForProgression({ gameState, player })?.hiddenPotentialScore;
   const staerke = gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(stand));
-  const a = alterFaktor(alter, lauf?.verlauf, lauf?.entwicklung);
+  const schub = nachwuchsSchubFuer(gameState, spieltagId ?? null) === "neu" ? nachwuchsSchub(alter, lauf?.entwicklung) : 1;
+  const a = alterFaktor(alter, lauf?.verlauf, lauf?.entwicklung) * schub;
   const tempo = WACHSTUMS_FORMEL.lerntempo[(lauf?.entwicklung ?? "normal") as keyof typeof WACHSTUMS_FORMEL.lerntempo] ?? 1;
   const p = typeof potenzial === "number" ? potenzialFaktor(potenzial - staerke) : 1;
-  return { alter: a, alterKurve: tempo > 0 ? a / tempo : a, lerntempo: tempo, potenzial: p, gesamt: a * p };
+  const ansehen = ligaAnsehenAusbildung(gameState, player.id, spieltagId ?? null);
+  return { alter: a, alterKurve: tempo > 0 ? a / tempo : a, lerntempo: tempo, potenzial: p, ansehen, gesamt: a * p * ansehen };
 }
 
 const saisonTage = (gameState: GameState) => Math.max(1, resolveSeasonTotalMatchdaysForProgression(gameState));
