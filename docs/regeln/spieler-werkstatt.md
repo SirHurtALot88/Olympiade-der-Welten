@@ -21,6 +21,8 @@ Festgelegte Achsen stehen nach dem Freischalten am Spieler (`Player.persoenlichk
 
 Chris, 29.12.: „wenn auch die neuen Charaktere sowas haben“. Optionales Feld `optik` (Eintrag wie in `data/generated/spieler-optik.json`, ohne Kennung) beim Ablegen über die Schnittstelle oder „Aus Text einfügen“. Nachreichen: nur `name` (oder `id`) und `optik`, auch bei geprüften und freigeschalteten Figuren. Sie liegt an der Figur in `eigene.json` und steht ab dem Freischalten unter der Spieler-Kennung in `player_optik` (`lib/werkstatt/optik.ts`, beim Serverstart mitgeladen).
 
+Für Vorschläge aus dem Repo liegt sie in `data/werkstatt/optik/<id>.json`.
+
 ## Ähnliche Spieler
 
 `vergleich` (3 bis 5 vorhandene Spieler) wird angezeigt; ihr Schnitt je Wert ist der blaue Strich am Regler.
