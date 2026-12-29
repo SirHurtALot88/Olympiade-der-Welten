@@ -3,6 +3,8 @@ import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
 import { prisma } from "@/lib/db/client";
 import { FENSTER, type QuoteZeile, type QuoteZelle } from "@/lib/dashboard/verkaufsquote";
+import { SpielLinks } from "@/components/shell/SpielLinks";
+import { parseSpielParam, SPIEL_NAMEN } from "@/lib/parsing/cardFilter";
 import { loadVerkaufsquote } from "@/lib/dashboard/verkaufsquoteLoad";
 
 export const dynamic = "force-dynamic";
@@ -46,11 +48,12 @@ function Tabelle({ zeilen, titel }: { zeilen: QuoteZeile[]; titel: string }) {
   );
 }
 
-export default async function Page() {
-  const d = await loadVerkaufsquote(prisma);
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const spiel = parseSpielParam((await searchParams).spiel);
+  const d = await loadVerkaufsquote(prisma, new Date(), spiel);
   const zu = d.zuordnung;
   return (
-    <AppShell title="Verkaufsquote" subtitle="Wie viel Prozent der Artikel verkaufen sich in den ersten 30, 60, 90, 180 und 365 Tagen nach dem Einstellen?">
+    <AppShell title={spiel ? `Verkaufsquote ${SPIEL_NAMEN[spiel]}` : "Verkaufsquote"} topbarRight={<SpielLinks pfad="/sortiment/verkaufsquote" spiel={spiel} />} subtitle="Wie viel Prozent der Artikel verkaufen sich in den ersten 30, 60, 90, 180 und 365 Tagen nach dem Einstellen?">
       <div className="bst tax bst-breit">
         <section className="bst-card">
           <h3>Alle Artikel</h3>

@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { spielVonName, type Spiel } from "../parsing/cardFilter";
 import { baueKurve, berechneVerkaufsquote, kurvenFehler, type KurvenPunkt, type QuoteArtikel, type VerkaufsquoteErgebnis } from "./verkaufsquote";
 
 const ITEM_RE = /^\d{9,14}$/;
@@ -12,8 +13,8 @@ export interface VerkaufsquoteDaten extends VerkaufsquoteErgebnis {
 }
 
 /** Liest Artikel, Angebotsnummern und Verkäufe (nur lesen); gemeinsame Grundlage für Verkaufsquote und Ladenhüter-Filter. */
-export async function ladeQuoteBasis(prisma: PrismaClient) {
-  const [articles, facts, adRows, sales] = await Promise.all([
+export async function ladeQuoteBasis(prisma: PrismaClient, spiel: Spiel | null = null) {
+  const [alleArtikel, facts, adRows, sales] = await Promise.all([
     prisma.article.findMany({
       where: { isCard: true },
       select: { id: true, packQty: true, nameRaw: true, cardType: true, stock: true, hidden: true, ebayEndedAt: true, delistMarkedAt: true, ebayItemId: true, ebayListedAt: true, ebayPrice: true, currentVk: true },
@@ -23,6 +24,7 @@ export async function ladeQuoteBasis(prisma: PrismaClient) {
     prisma.sale.findMany({ select: { articleId: true, soldAt: true, unitPrice: true } }),
   ]);
 
+  const articles = spiel ? alleArtikel.filter((a) => spielVonName(a.nameRaw) === spiel) : alleArtikel;
   const ids = new Map<string, Set<string>>();
   const add = (articleId: string | null, itemId: string | null) => {
     if (!articleId || !itemId || !ITEM_RE.test(itemId)) return;
@@ -65,8 +67,8 @@ export async function ladeQuoteBasis(prisma: PrismaClient) {
 }
 
 /** Liest Artikel, Angebotsnummern und Verkäufe (nur lesen) und rechnet die Verkaufsquote. */
-export async function loadVerkaufsquote(prisma: PrismaClient, now: Date = new Date()): Promise<VerkaufsquoteDaten> {
-  const { eingabe, kurve, punkte } = await ladeQuoteBasis(prisma);
+export async function loadVerkaufsquote(prisma: PrismaClient, now: Date = new Date(), spiel: Spiel | null = null): Promise<VerkaufsquoteDaten> {
+  const { eingabe, kurve, punkte } = await ladeQuoteBasis(prisma, spiel);
   const ms = punkte.map((p) => p.ms);
   return {
     ...berechneVerkaufsquote(eingabe, kurve, now),

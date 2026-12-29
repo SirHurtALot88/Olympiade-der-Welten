@@ -44,6 +44,11 @@ export function CockpitPage({ vm, costSettings }: { vm: CockpitViewModel; costSe
         </>
       }
     >
+      {vm.spiel && (
+        <p className="ck-status" role="note">
+          Gefiltert auf {SPIEL_NAMEN[vm.spiel]}: Umsatz, Einkauf und Deckungsbeiträge zählen nur dieses Spiel. Fixkosten, Kapital, Einkaufsplan und Guthaben sind nicht aufgeteilt und gelten für den ganzen Shop.
+        </p>
+      )}
       <AufEinenBlick vm={vm} />
       <GuthabenCard />
       <KpiRow vm={vm} />

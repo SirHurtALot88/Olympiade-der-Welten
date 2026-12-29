@@ -270,11 +270,12 @@ function SpielSchalter({ spiel, basis }: { spiel: Spiel | null; basis: Record<st
     return q ? `/bestellungen?${q}` : "/bestellungen";
   };
   return (
-    <nav className="seg" aria-label="Spiel" title="Alle Spiele oder nur eines. Die Fixkosten (Abos, Verpackung) gelten für den ganzen Shop und sind nicht aufgeteilt.">
+    <nav className="seg" aria-label="Spiel" title="Alle Spiele oder nur eines. Gefiltert zählen nur die Positionen des Spiels. Gewinn = DB II minus die vollen Fixkosten des ganzen Shops (nicht aufgeteilt), daher nur zum Vergleichen von Umsatz und DB II sinnvoll.">
       <Link prefetch={false} className={spiel === null ? "on" : undefined} href={href(null)}>Alle Spiele</Link>
       {SPIELE.map((s) => (
         <Link key={s} prefetch={false} className={spiel === s ? "on" : undefined} href={href(s)}>{SPIEL_NAMEN[s]}</Link>
       ))}
+      <Link prefetch={false} href="/bestellungen/spiele">Monatsvergleich</Link>
     </nav>
   );
 }
@@ -376,6 +377,7 @@ async function MonatsAnsicht({ monat, spiel }: { monat: string; spiel: Spiel | n
   return (
     <AppShell title={`Bestellungen ${titel}`} subtitle={<Link href={spiel ? `/bestellungen?spiel=${spiel}` : "/bestellungen"}>← aktuelle Bestellungen</Link>} topbarRight={<><SpielSchalter spiel={spiel} basis={{ monat }} /> <Link className="bst-btn" href={`/bestellungen/pickliste?von=${monat}-01&bis=${to}`}>Pickliste</Link></>}>
       <div className="bst bst-orders">
+        {spiel && <p className="bst-dayopen" role="note">Gefiltert auf {SPIEL_NAMEN[spiel]}: Umsatz und DB II zählen nur die Positionen dieses Spiels. Die Fixkosten sind nicht aufgeteilt, sondern gelten voll für den ganzen Shop, deshalb ist der kalkulatorische Gewinn hier nur ein Vergleichswert.</p>}
         {orders.length === 0 ? (
           <p className="bst-empty">Keine Bestellung in diesem Monat.</p>
         ) : (
@@ -420,6 +422,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<><SpielSchalter spiel={spiel} basis={tage > 31 ? { tage: String(tage) } : {}} /> <Link className="bst-btn" href="/bestellungen/pickliste" title="Karten eines oder mehrerer Tage in einem Rutsch aus den Ordnern holen">Pickliste</Link> <OrdersSyncButton /></>}>
       <div className="bst bst-orders">
         <TaxDueBanner />
+        {spiel && <p className="bst-dayopen" role="note">Gefiltert auf {SPIEL_NAMEN[spiel]}: Umsatz und DB II zählen nur die Positionen dieses Spiels. Die Fixkosten sind nicht aufgeteilt, sondern gelten voll für den ganzen Shop, deshalb ist der kalkulatorische Gewinn hier nur ein Vergleichswert.</p>}
         {all.length > 0 && (
           <BereichFehlerRand titel="Letzte 7 Tage und Monat">
             <Suspense fallback={<BereichLaden titel="Letzte 7 Tage und Monat" zeilen={3} />}>

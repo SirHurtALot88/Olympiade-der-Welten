@@ -309,10 +309,26 @@ export function bestellungHatSpiel(items: readonly { title: string }[], spiel: S
   return spiel === null || items.some((i) => spielVonName(i.title) === spiel);
 }
 
+/**
+ * Bestellzeile nur mit den Positionen eines Spiels (null = unveraendert). So ergibt die Summe der Spiele den Gesamtumsatz: Umsatz und Stueck zaehlen nur
+ * die Positionen des Spiels, der vom Kaeufer gezahlte Versand wird nach Umsatzanteil verteilt. Ohne Position des Spiels faellt die Bestellung weg (null).
+ * Je Bestellung faellige Fixgebuehren zaehlen in jedem Spiel mit (gemischte Bestellungen sind selten).
+ */
+export function bestellungFuerSpiel<T extends { items: readonly { title: string; qty: number; unitPrice: number }[]; shippingPaid?: number | null }>(row: T, spiel: Spiel | null): T | null {
+  if (spiel === null) return row;
+  const items = row.items.filter((i) => spielVonName(i.title) === spiel);
+  if (items.length === 0) return null;
+  if (items.length === row.items.length) return row;
+  const umsatz = (xs: readonly { qty: number; unitPrice: number }[]) => xs.reduce((a, i) => a + i.qty * i.unitPrice, 0);
+  const gesamt = umsatz(row.items);
+  const anteil = gesamt > 0 ? umsatz(items) / gesamt : items.length / row.items.length;
+  return { ...row, items, shippingPaid: row.shippingPaid != null ? row.shippingPaid * anteil : row.shippingPaid };
+}
+
 export async function loadOrderList(prisma: PrismaClient, days = 31, now: Date = new Date(), spiel: Spiel | null = null): Promise<{ orders: OrderView[]; privat: OrderView[]; ctx: OrdersContext; older: number; since: Date }> {
   const ctx = await loadOrdersContext(prisma);
   const since = startOfBerlinDay(dayKey(new Date(now.getTime() - days * 86_400_000).toISOString()));
-  const rows = (await prisma.shopOrder.findMany({ where: { placedAt: { gte: since } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE })).filter((r) => bestellungHatSpiel(r.items, spiel));
+  const rows = (await prisma.shopOrder.findMany({ where: { placedAt: { gte: since } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE })).flatMap((r) => bestellungFuerSpiel(r, spiel) ?? []);
   const older = await prisma.shopOrder.count({ where: { placedAt: { lt: since } } });
   // Privatverkäufe (Chris, 23.12.2026) stehen getrennt: `orders` speist alle Summen und Statistiken, `privat` nur die eigene Liste.
   const alle = rows.map((r) => viewOrder(r, ctx, now));
@@ -325,7 +341,7 @@ export async function loadOrderList(prisma: PrismaClient, days = 31, now: Date =
  */
 export async function loadOrderRange(prisma: PrismaClient, von: Date, bis: Date, now: Date = new Date(), spiel: Spiel | null = null): Promise<{ orders: OrderView[]; privat: OrderView[]; ctx: OrdersContext }> {
   const ctx = await loadOrdersContext(prisma);
-  const rows = (await prisma.shopOrder.findMany({ where: { placedAt: { gte: von, lt: bis } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE })).filter((r) => bestellungHatSpiel(r.items, spiel));
+  const rows = (await prisma.shopOrder.findMany({ where: { placedAt: { gte: von, lt: bis } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE })).flatMap((r) => bestellungFuerSpiel(r, spiel) ?? []);
   const alle = rows.map((r) => viewOrder(r, ctx, now));
   return { orders: alle.filter((o) => !o.privat), privat: alle.filter((o) => o.privat), ctx };
 }

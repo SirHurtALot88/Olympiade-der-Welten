@@ -2,7 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { abschlussHolen, bestellFingerabdruck, hash, kostenFingerabdruck } from "../cache/abschluss";
 import { dayKey, startOfBerlinDay, sumOrders, type OrderSums } from "./days";
 import { fixedCostForRange } from "./fixkosten";
-import { ORDER_INCLUDE, bestellungHatSpiel, viewOrder, type OrdersContext } from "./view";
+import { ORDER_INCLUDE, bestellungFuerSpiel, viewOrder, type OrdersContext } from "./view";
 import type { Spiel } from "../parsing/cardFilter";
 
 /** Eine Monatszeile der älteren Bestellungen („Ältere laden“ ersetzt: 31 Tage einzeln, davor je Monat summiert). */
@@ -33,7 +33,7 @@ export async function loadMonthRows(prisma: PrismaClient, ctx: OrdersContext, si
   const rechne = async (month: string): Promise<MonthRow> => {
     const von = startOfBerlinDay(`${month}-01`);
     const bis = startOfBerlinDay(new Date(Date.parse(`${month}-01T12:00:00Z`) + 32 * 86_400_000).toISOString().slice(0, 8) + "01");
-    const rows = (await prisma.shopOrder.findMany({ where: { placedAt: { gte: von, lt: bis < since ? bis : since } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE })).filter((r) => bestellungHatSpiel(r.items, spiel));
+    const rows = (await prisma.shopOrder.findMany({ where: { placedAt: { gte: von, lt: bis < since ? bis : since } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE })).flatMap((r) => bestellungFuerSpiel(r, spiel) ?? []);
     const s = sumOrders(rows.map((r) => viewOrder(r, ctx, now)).filter((o) => !o.privat));
     const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
     const from = `${month}-01`;
