@@ -7,6 +7,7 @@
  * Geliehenes Geld zaehlt nicht als Ruecklage, nach einem Abstieg zaehlen die Einnahmen der neuen Liga, im Minus bleiben nur die Wichtigen.
  */
 import { istInSchuldenNot } from "@/lib/ai/schulden-lage";
+import { abstiegsKlauselFuer } from "@/lib/resolve/abstiegs-klausel";
 import { klubPlanZeileFuer } from "@/lib/ai/klub-plan-lesen";
 import { bewegungSteht, hatAbstiegsKlausel, ligaGehaltVon, ligaLage, neuesLigaGehalt, type Liga } from "@/lib/contracts/abstiegs-klausel";
 import { abstiegsLage } from "@/lib/contracts/abstiegs-wagnis";
@@ -141,7 +142,7 @@ export function sprengtEinnahmen(
       (summe, r) => summe + inDer(r, r.inSaisonVerlaengerung?.seasonId === gameState.season.id ? r.inSaisonVerlaengerung.neuesGehalt : (r.salary ?? 0)),
       0,
     );
-    const neu = liga && hatAbstiegsKlausel(gameState, { ohneAbstiegsKlausel: undefined }) ? neuesLigaGehalt(getLeagueOf(gameState, input.teamId) ?? "liga1", input.neuesGehalt)[liga] : input.neuesGehalt;
+    const neu = liga && abstiegsKlauselFuer(gameState) === "neu" ? neuesLigaGehalt(getLeagueOf(gameState, input.teamId) ?? "liga1", input.neuesGehalt)[liga] : input.neuesGehalt;
     const ruecklage = Math.max(0, kasse - GEHALTSMASSE.ruecklageSockel * fest) * GEHALTSMASSE.ruecklageAnteil;
     const grenze = fest * (GEHALTSMASSE.quote + (input.wichtig ? GEHALTSMASSE.wichtigZuschlag : 0)) + ruecklage - raten;
     return gebunden + neu + fehlt * GEHALTSMASSE.fuellAnteil * schnitt > grenze + 0.005;

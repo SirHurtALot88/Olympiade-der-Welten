@@ -4,7 +4,7 @@ Chris 29.12.: „dann würden auf jeden Fall solche Abstiegsklauseln helfen, wen
 Chris 29.12.: „Ist das nicht in echt irgendwie so, dass der Standard ist, wenn du aufsteigst, kriegst du, ich glaube, 33% mehr und wenn du absteigst, 25% weniger.“
 
 - Jeder Vertrag hat genau zwei Gehälter, eins je Liga (`ligaGehalt`): Liga 2 = 3/4 von Liga 1. Also beim Abstieg −25 %, beim Aufstieg +33 % (×4/3), für alle Verträge gleich; hin und zurück hebt sich genau auf.
-- Jeder neu geschlossene Vertrag trägt die Klausel (Draft, Verlängerung, Kauf, Vorvertrag, Nachwuchs), für Menschen und KI gleich. Laufende Spiele: Verträge von vor der Regel bleiben ohne (`ohneAbstiegsKlausel`), bis neu unterschrieben wird.
+- Jeder neu geschlossene Vertrag trägt die Klausel (Draft, Verlängerung, Kauf, Vorvertrag, Nachwuchs), für Menschen und KI gleich. Laufende Spiele: Verträge von vor der Regel bleiben ohne (Liste `seasonState.abstiegsKlauselAltvertraege`, keine Kaderzeile wird umgeschrieben), bis neu unterschrieben wird.
 - Umgestellt wird ab der neuen Saison (`salary`, Jahresplan, Jahresgehalt), gebucht in `applyLeagueMovementOnce`, also nach allen Buchungen der alten Saison. Die Auf- bzw. Abstiegssaison bleibt unverändert.
 - Wer nach dem letzten Spieltag unterschreibt, bekommt die Klausel auch. Steht die neue Liga fest, gilt gleich ihr Gehalt, sonst stellt die Buchung um.
 - Vor der Buchung zugesagte Käufe und Vorverträge: vereinbart ist das Gehalt der heutigen Liga (`klauselHeimLiga`). Bei Leihen zählt die Liga des Verleihers.
