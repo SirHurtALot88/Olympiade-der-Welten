@@ -932,3 +932,16 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
   table.bd td.bd-c-vk small, table.bd td.bd-c-stock small, table.bd td.bd-c-verdict small, .bd-c-verdict .bd-verdict + .bd-verdict { display: none; }
   table.bd td.bd-c-sel { top: 8px; }
 }
+
+/* Karten einstellen: Karte mit Foto links, Felder rechts; auf dem Handy Foto oben, Felder untereinander */
+.einst-karte { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; margin-bottom: 12px; max-width: 100%; }
+.einst-name { width: 280px; max-width: 100%; }
+@media (max-width: 760px) {
+  .einst-karte { grid-template-columns: minmax(0, 1fr); }
+  .einst-karte img { max-height: 60vh; object-fit: contain; }
+  .einst-felder { flex-direction: column; align-items: stretch; }
+  .einst-felder label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .einst-felder select, .einst-felder input:not([type="checkbox"]) { max-width: 100%; min-height: 36px; font-size: 16px; }
+  .einst-karte input[type="text"], .einst-karte input:not([type]) { max-width: 100%; }
+  .einst-karte table { display: block; overflow-x: auto; max-width: 100%; }
+}
