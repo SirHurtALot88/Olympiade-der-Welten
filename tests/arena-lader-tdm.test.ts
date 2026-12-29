@@ -42,7 +42,7 @@ describe("Arena-Lader TDM", () => {
   it("TDM-HUD: ein Stand im Kopf, Rollen-Legende zu", () => {
     const h = lies("app/foundation/battle-arena/ArenaHudErlebnis.tsx");
     expect(h).toContain("e1 && (!kampfAn || stand.done)");
-    expect(h).toContain("kampfAn ? null : <div className={`viz");
+    expect(h).toContain('{kampfAn || (stand.zf && !istPod) ? null : <div className="viz">');
     const l = lies("app/foundation/battle-arena/ArenaHudKampf.tsx");
     expect(l).toContain("kr-legende kompakt");
   });

@@ -116,6 +116,7 @@ export function EigenSeite({
       ["Unterklassen", h.unterklassen],
       ["Attribute", h.attribute],
       ["Gesinnung", h.gesinnung],
+      ["Ausprägung", h.auspraegung],
     ];
     return {
       titel: w.name,

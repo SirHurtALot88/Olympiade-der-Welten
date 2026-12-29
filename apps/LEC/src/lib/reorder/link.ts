@@ -9,6 +9,6 @@ import type { SortimentRow } from "../dashboard/viewModel";
  */
 export function cardmarketKaufLink(row: Pick<SortimentRow, "setCode" | "nameRaw" | "codeName" | "cmPfad">): string | null {
   const pack = cleanTitle(row.nameRaw).pack;
-  const pfad = cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw)) ?? row.cmPfad ?? null;
+  const pfad = row.cmPfad ?? cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw)) ?? null;
   return pfad ? cardmarketDirektLink(row, pfad, pack) : cardmarketLink(row, pack);
 }

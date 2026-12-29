@@ -25,6 +25,8 @@ Fehlt die Entscheidung (Spielstand erst nach der Mitte geladen), holt das Saison
 
 **Ausland (29.12.):** Zwischen Vollzug und Wiedergeburt verpflichtet kein Auslandsklub einen Ruhestaendler (`ruhestaendlerIds`, `lib/alter/karriere-aus-lesen.ts`); Eintraege, deren Spieler es nicht mehr gibt, fallen beim naechsten Saisonende raus. Waechter: `tests/ausland-karriereende.test.ts`.
 
+**Unsere Klubs (29.12.):** Im selben Zeitraum sind Ruhestaendler fuer uns unverkaeuflich (`istUnverkaeuflich`) und stehen nicht in den Listen der Freien. Waechter: `tests/ruhestand-eigener-markt.test.ts`.
+
 ## Abschiedssaison (Teil `abschiedssaison` von `menschenRegel`, 28.12., Lebendige Welt 10b)
 
 **Chris (28.12.):** Nicht jeder kündigt sein Karriereende an; vor der eigenen Ankündigung verrät nichts im Spiel das nahende Ende, auch nicht dem eigenen Klub über die Vorzeichen (KV1) hinaus.

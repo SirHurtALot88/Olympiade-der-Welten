@@ -1,3 +1,4 @@
+import { ruhestaendlerIds } from "@/lib/alter/karriere-aus-lesen";
 import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { mindestGehaltFuerSpieler } from "@/lib/market/wechsel-gehalt";
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
@@ -2360,8 +2361,9 @@ export function freieSpielerKennungen(input: Pick<TransfermarktReadParams, "save
   const teamId = input.teamId ? teamContextsById.get(input.teamId)?.team.teamId ?? null : null;
   const gesperrt = new Set(freieSpielerSperren(gameState, input.teamId ?? null).map((ban) => ban.playerId));
   const selbstVerkauft = teamId ? buildRecentlySoldByTeam(gameState, gameState.season.id).get(teamId) ?? null : null;
+  const weg = ruhestaendlerIds(gameState);
   return gameState.players
-    .filter((player) => !rosterPlayerIds.has(player.id) && !gesperrt.has(player.id) && !(selbstVerkauft?.has(player.id) ?? false))
+    .filter((player) => !rosterPlayerIds.has(player.id) && !gesperrt.has(player.id) && !weg.has(player.id) && !(selbstVerkauft?.has(player.id) ?? false))
     .map((player) => player.id);
 }
 
@@ -2388,11 +2390,13 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
     ]),
   );
   const sperren = freieSpielerSperren(gameState, input.teamId ?? null);
-  const soldPlayerBanIds = new Set(sperren.map((ban) => ban.playerId));
+  // Ruhestaendler stehen wie gesperrte Spieler nicht in der Liste.
+  const ruhestand = ruhestaendlerIds(gameState);
+  const soldPlayerBanIds = new Set([...sperren.map((ban) => ban.playerId), ...ruhestand]);
   // Eigene Aufloesungen machen die Liste team-abhaengig: nur dann ein eigener Zwischenspeicher-Schluessel.
   const eigeneSperren = sperren.filter((ban) => ban.nurFuerTeamId != null).map((ban) => ban.playerId).sort().join(",");
   const standCache = freeAgentCacheFuer(cacheKey);
-  const listenKey = eigeneSperren ? `ab:${eigeneSperren}` : "";
+  const listenKey = `${eigeneSperren ? `ab:${eigeneSperren}` : ""}${ruhestand.size ? `:ruhe:${ruhestand.size}` : ""}`;
 
   const browseIndexCacheKey = listenKey;
   const baseCacheKey = aiPreviewMode ? `${listenKey}:ai_preview` : compactListMode ? `${listenKey}:compact_list` : listenKey;
