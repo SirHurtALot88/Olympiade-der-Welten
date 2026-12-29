@@ -214,7 +214,11 @@ export function ligaLage(gameState: GameState, teamId: string): "abstieg" | "auf
   return rang <= grenzen.aufstiegChanceBis ? "aufstieg" : null;
 }
 
-const c = (wert: number) => (Math.round(wert * 10) / 10).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** Gehalt in den Klausel-Texten: unter 2 C zwei Nachkommastellen, sonst verschwindet der Unterschied im Runden. */
+export function klauselGeld(wert: number): string {
+  const stellen = Math.abs(wert) < 2 ? 2 : 1;
+  return wert.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+}
 
 /**
  * DIE EINE ZEILE ZUR KLAUSEL (Vertrag, Verlaengern, Kauf): beide Gehaelter. `eintrag` = bestehender Vertrag, `null` = ein Angebot (ein neuer
@@ -233,9 +237,9 @@ export function abstiegsKlauselSatz(
   const paar = eintrag
     ? ligaGehaltVon(gameState, eintrag)
     : neuesLigaGehalt((verlaengerung ? ligaDerSaisonVon(gameState, klub) : null) ?? ligaVon(gameState, klub), gehalt);
-  const satz = `Liga-Klausel: in Liga 1 ${c(paar.liga1)} C, in Liga 2 ${c(paar.liga2)} C je Saison.`;
+  const satz = `Liga-Klausel: in Liga 1 ${klauselGeld(paar.liga1)} C, in Liga 2 ${klauselGeld(paar.liga2)} C je Saison.`;
   const ziel = naechsteLiga(gameState, klub);
   return verlaengerung && !eintrag && bewegungSteht(gameState, klub) && ziel !== paar.heim
-    ? `${satz} ${ziel === "liga2" ? "Der Abstieg" : "Der Aufstieg"} steht fest, gezahlt werden ${c(paar[ziel])} C.`
+    ? `${satz} ${ziel === "liga2" ? "Der Abstieg" : "Der Aufstieg"} steht fest, gezahlt werden ${klauselGeld(paar[ziel])} C.`
     : satz;
 }

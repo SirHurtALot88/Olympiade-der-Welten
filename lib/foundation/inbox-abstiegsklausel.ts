@@ -2,12 +2,13 @@
  * POSTFACH-BRIEF „Liga-Klausel greift“ (29.12., `lib/contracts/abstiegs-klausel.ts`). Aus den umgestellten Vertraegen abgeleitet, ohne
  * eigenen Zustand: je menschlichem Team einmal je Auf- oder Abstieg, im Saisonwechsel und in den ersten zwei Spieltagen danach.
  */
+import { klauselGeld as c } from "@/lib/contracts/abstiegs-klausel";
 import type { GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
 
 type Eingabe = { saveId: string; gameState: GameState; team: Team; createdAt: string };
 
 const SICHTBAR_SPIELTAGE = 2;
-const c = (wert: number) => (Math.round(wert * 10) / 10).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const GENANNT = 3;
 
 export function buildAbstiegsKlauselMeldung({ saveId, gameState, team, createdAt }: Eingabe): GameInboxItem[] {
   const log = gameState.seasonState.leagueMovementLogs?.[0];
@@ -39,7 +40,7 @@ export function buildAbstiegsKlauselMeldung({ saveId, gameState, team, createdAt
       category: "result",
       severity: "info",
       title: ab ? `Abstiegsklausel: ihr spart ${c(vorher - nachher)} C Gehalt je Saison` : `Aufstiegsklausel: ${c(nachher - vorher)} C mehr Gehalt je Saison`,
-      description: `${umgestellt.length} Verträge ${ab ? "sinken" : "steigen"} ab der neuen Saison, zusammen von ${c(vorher)} auf ${c(nachher)} C je Saison. ${ab ? "Beim Wiederaufstieg" : "Bei einem Abstieg"} gelten wieder die vorherigen Gehälter. ${zeilen.map((z) => z.text).join(", ")}.`,
+      description: `${umgestellt.length} Verträge ${ab ? "sinken" : "steigen"} ab der neuen Saison, zusammen von ${c(vorher)} auf ${c(nachher)} C je Saison. ${ab ? "Beim Wiederaufstieg" : "Bei einem Abstieg"} gelten wieder die vorherigen Gehälter. ${zeilen.length > GENANNT ? "Die teuersten: " : ""}${zeilen.slice(0, GENANNT).map((z) => z.text).join(", ")}.${zeilen.length > GENANNT ? " Alle anderen unter „Verträge ansehen“." : ""}`,
       ctaLabel: "Verträge ansehen",
       targetView: "teams",
       targetParams: { team: team.teamId },
