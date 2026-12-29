@@ -102,6 +102,7 @@ Chris, 29.12.: „dass er mir dann das in der Werkstatt ablegt, mir ein Bildprom
 
 Chris, 26.12.: „das fehlt noch für bestehende spieler mit ner liste aus der man wählen kann wo dann das fenster aufgeht und man die auch editieren könnte wenn man denn willl“. Reiter „Alle Spieler“ (`app/werkstatt/BestandListe.tsx`, `lib/werkstatt/bestand.ts`, `/api/werkstatt/bestand[/id]`).
 
+- Die Liste zählt alle Spieler eines neuen Spiels: freigeschaltete neue Figuren stehen mit Marke „neu“ darin („nur neue“ filtert sie) und öffnen denselben Eintrag wie unter „Neue Figuren“.
 - Ansehen und Durchklicken speichert nichts. Eine abweichende Klasse springt nicht um: sie wird erst aus den Werten neu bestimmt, wenn ein Wert geändert ist.
 - Gespeichert werden nur die Abweichungen (`<Ordner der SQLite>/werkstatt/bestand.json`). „Freischalten“ kopiert sie nach `freigeschaltet.json` (Feld `bestand`) und zählt `stand` hoch; „Original zurückholen“ entfernt beides.
 - Gilt nur für neue Spiele, auch für ihre Grundwerte (`mitGeaendertenSpielern` schon beim Anlegen, weil spätere Schreibwege Grundwerte nicht ändern dürfen). Laufende Spiele bleiben unverändert.

@@ -58,6 +58,20 @@ export function werkstattWirtschaft(werte: WerkstattWerte) {
   return { eignung, marktwert: wirtschaft.marketValue, gehalt: wirtschaft.salaryDemand, nachher };
 }
 
+/**
+ * Marktwerte vieler Figuren in EINEM Durchgang, nur zum Sortieren der Liste: einzeln wären es bei 144 Figuren rund 19 Sekunden,
+ * in denen der Server steht. Weil alle zusammen rechnen, liegen die Werte rund 1 C unter der Einzelrechnung. Die angezeigte Zahl rechnet weiter `werkstattWirtschaft` je Figur.
+ */
+export function marktwerteFuerListe(figuren: ReadonlyArray<{ id: string; werte: WerkstattWerte }>): Map<string, number> {
+  const { kontext } = basis();
+  const neu = figuren.map(({ id, werte }) => {
+    const eignung = buildLeagueDisciplineRatingsForOverride(kontext, NEU_ID, { ...werte.attributes });
+    if (!eignung) throw new Error("werkstatt_eignung_fehlt");
+    return { ...platzhalter(werte), id, name: id, disciplineRatings: eignung } as unknown as Player;
+  });
+  return computeLeagueMarketValueMapFromPlayers([...werkstattBestand(), ...neu]);
+}
+
 export function rechneVorschlag(werte: WerkstattWerte): WerkstattRechnung {
   const spieler = werkstattBestand();
   const { marktwerte: vorher } = basis();

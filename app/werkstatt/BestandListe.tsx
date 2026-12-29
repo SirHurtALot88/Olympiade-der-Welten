@@ -11,8 +11,8 @@ import { WERKSTATT_GROESSEN, type WerkstattListenSpieler } from "@/lib/werkstatt
 
 const SCHRITT = 80;
 const SORTIERUNG = { name: "Name", marktwert: "Marktwert", groesse: "Größe" } as const;
-export type BestandFilter = { suche: string; rasse: string; groesse: string; nurGeaendert: boolean; nurPruefen: boolean; sortierung: keyof typeof SORTIERUNG };
-export const BESTAND_FILTER_LEER: BestandFilter = { suche: "", rasse: "", groesse: "", nurGeaendert: false, nurPruefen: false, sortierung: "name" };
+export type BestandFilter = { suche: string; rasse: string; groesse: string; nurNeu: boolean; nurGeaendert: boolean; nurPruefen: boolean; sortierung: keyof typeof SORTIERUNG };
+export const BESTAND_FILTER_LEER: BestandFilter = { suche: "", rasse: "", groesse: "", nurNeu: false, nurGeaendert: false, nurPruefen: false, sortierung: "name" };
 
 const glatt = (s: string) => s.toLocaleLowerCase("de").normalize("NFD").replace(/[̀-ͯ'’]/g, "");
 
@@ -23,7 +23,8 @@ export function filtereBestand(spieler: WerkstattListenSpieler[], f: BestandFilt
       (!suche || glatt(s.name).includes(suche)) &&
       (!f.rasse || s.rasse === f.rasse) &&
       (!f.groesse || String(s.groesse) === f.groesse) &&
-      (!f.nurGeaendert || s.stand !== "") &&
+      (!f.nurNeu || s.stand === "neu") &&
+      (!f.nurGeaendert || s.stand === "geaendert" || s.stand === "freigeschaltet") &&
       (!f.nurPruefen || s.pruefen > 0),
   );
   const nachName = (a: WerkstattListenSpieler, b: WerkstattListenSpieler) => a.name.localeCompare(b.name, "de");
@@ -48,6 +49,7 @@ export function BestandListe({
 }) {
   const [hochgeladen, setHochgeladen] = useState("");
   const treffer = useMemo(() => filtereBestand(spieler ?? [], filter), [spieler, filter]);
+  const neue = treffer.filter((s) => s.stand === "neu").length;
   const [anzahl, setAnzahl] = useState(SCHRITT);
   useEffect(() => setAnzahl(SCHRITT), [filter]);
   // Per Tastatur gewählt: die Zeile nachladen, falls nötig, und in Sicht rollen.
@@ -76,10 +78,11 @@ export function BestandListe({
         <select aria-label="Sortieren nach" value={filter.sortierung} onChange={(e) => setze({ sortierung: e.target.value as BestandFilter["sortierung"] })}>
           {Object.entries(SORTIERUNG).map(([k, n]) => <option key={k} value={k}>nach {n}</option>)}
         </select>
+        <label><input type="checkbox" checked={filter.nurNeu} onChange={(e) => setze({ nurNeu: e.target.checked })} /> nur neue</label>
         <label><input type="checkbox" checked={filter.nurGeaendert} onChange={(e) => setze({ nurGeaendert: e.target.checked })} /> nur geänderte</label>
         <label><input type="checkbox" checked={filter.nurPruefen} onChange={(e) => setze({ nurPruefen: e.target.checked })} /> zur Prüfung</label>
       </div>
-      <p className="ww-treffer">{spieler ? `${treffer.length.toLocaleString("de-DE")} Spieler` : "Liste wird geladen …"}</p>
+      <p className="ww-treffer">{spieler ? `${treffer.length.toLocaleString("de-DE")} Spieler${neue && !filter.nurNeu ? `, davon ${neue.toLocaleString("de-DE")} neu` : ""}` : "Liste wird geladen …"}</p>
       <div
         className="ww-zeilen"
         key={JSON.stringify(filter)}
@@ -96,7 +99,7 @@ export function BestandListe({
               <b>{s.name}</b>
               <small style={{ color: `var(--ww-${getClassColorToken(s.klasse) ?? "ink"})` }}>{s.klasse}</small> <small>{s.rasse} · Gr. {s.groesse || "?"}</small>
               {s.pruefen ? <> <span className="ww-chip ww-c-gold">zur Prüfung</span></> : null}
-              {s.stand ? (
+              {s.stand === "neu" ? <> <span className="ww-chip ww-c-green">neu</span></> : s.stand ? (
                 <>
                   <br />
                   <span className={`ww-chip ww-c-${s.stand === "freigeschaltet" ? "blue" : "gold"}`}>{s.stand === "freigeschaltet" ? "für neue Spiele geändert" : "geändert, nicht frei"}</span>
