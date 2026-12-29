@@ -240,7 +240,7 @@ function angebotErgebnis(gameState: GameState, item: GameInboxItem, antwort: Ant
       return fertig(
         `An ${kaeufer} verkaufen`,
         [
-          { text: `Kasse +${c(kasse)} C ${p.geldSofort ? "mit der Einigung" : "im Fenster"}`, ton: "p" },
+          { text: `Kasse +${c(kasse)} C ${p.geldSofort ? "mit der Einigung" : text(p.wann) || "im Fenster"}`, ton: "p" },
           { text: `${spieler} verlässt das Team`, ton: "n" },
         ],
         offen ? [`Der Wechsel läuft ${text(p.wann) || "im nächsten Transferfenster"}.`] : [],
@@ -257,7 +257,7 @@ function angebotErgebnis(gameState: GameState, item: GameInboxItem, antwort: Ant
       return fertig(
         "Gegenforderung zahlen",
         [{ text: `Reserviert −${c(zahl(p.gegenBetrag) ?? a.betrag)} C`, ton: "m" }],
-        offen ? [p.abschlussRegel ? "Den Wechsel bestätigst du am Ende noch einmal." : "Der Wechsel läuft im nächsten Fenster."] : [],
+        offen ? [p.abschlussRegel ? "Den Wechsel bestätigst du am Ende noch einmal." : `Der Wechsel läuft ${text(p.wann) || "im nächsten Fenster"}.`] : [],
       );
     case "angebot-gegen-ablehnen": {
       const gesperrt = a.grund === "letztes_abgelehnt";

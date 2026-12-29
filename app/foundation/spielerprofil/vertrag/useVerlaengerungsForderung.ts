@@ -11,7 +11,7 @@ import type { AngebotWeg } from "../TabVertrag";
 /**
  * WAS ER BEIM VERLAENGERN WIRKLICH VERLANGT (29.12.): der Vertrag-Reiter zeigte das marktuebliche Gehalt als Forderung
  * (Tala 7,6 C), am Tisch waren es 4,14 C. Hier kommt die Zahl aus demselben Weg wie das Fenster selbst: am Spieler-Tisch
- * dessen `lesen`, sonst die Vorschau von `/api/contracts/renewal`. Beide schreiben nichts. `null`, solange nichts da ist.
+ * dessen `lesen`, sonst die Lese-Abfrage `forderung` von `/api/contracts/renewal`. Beide schreiben nichts. `null`, solange nichts da ist.
  */
 export type VerlaengerungsForderung = { gehalt: number; laufzeit: number };
 
@@ -40,7 +40,7 @@ async function liesVorschau({ saveId, teamId, playerId, controlMode, roomContext
   const frage = (zusatz: Record<string, unknown>) =>
     postJson<Antwort>(
       "/api/contracts/renewal",
-      schreibKontext({ saveId, teamId, playerId, action: "renew", contractShape: "balanced", dryRun: true, ...zusatz }, { teamId, controlMode, roomContext }),
+      schreibKontext({ saveId, teamId, playerId, action: "forderung", contractShape: "balanced", ...zusatz }, { teamId, controlMode, roomContext }),
     ).then((r) => r.daten.summary ?? null);
   let vorschau = await frage({});
   const wunsch = vorschau?.negotiationPreview?.contractPreference;
