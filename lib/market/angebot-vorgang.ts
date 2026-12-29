@@ -14,6 +14,7 @@
  *     faellt mit Grund weg. Ist das Fenster beim Anlegen schon offen, laeuft Antwort und Wechsel sofort danach (`fuehreAngeboteAus`).
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
+import { beginneVorgemerkt, gehaltOhneKuerzung } from "@/lib/contracts/abstiegs-klausel";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
 import { meldeWechselAnteil } from "@/lib/season/wechsel-fortschritt";
@@ -259,7 +260,7 @@ function zweiJaFuerAngebot(gameState: GameState, kaeuferTeamId: string, roster: 
   return zweiJaFuerKauf(gameState, {
     playerId: roster.playerId,
     teamId: kaeuferTeamId,
-    gehaltNeu: Math.max(mindestGehaltImWechsel(gameState, roster), gehaltJetzt * 1.15),
+    gehaltNeu: Math.max(mindestGehaltImWechsel(gameState, roster), gehaltOhneKuerzung(roster) * 1.15),
     gehaltMarkt: gehaltJetzt,
     abloese: betrag,
     mensch,
@@ -1410,6 +1411,16 @@ export function angebotBuchungsKonditionen(gameState: GameState, saveId: string,
   }
 }
 
+/** LIGAKLAUSEL: vor dem Auf-/Abstieg zugesagt, der neue Vertrag beginnt mit dem Gehalt der neuen Liga. */
+function stelleNachBewegung(input: { saveId: string; persistence: PersistenceService }, angebot: AngebotVorgangRecord): void {
+  const heim = angebot.klauselHeimLiga;
+  const nach = heim ? input.persistence.getSaveById(input.saveId) : null;
+  if (!nach || !heim) return;
+  const gs = nach.gameState;
+  const rosters = gs.rosters.map((r) => (r.teamId === angebot.kaeuferTeamId && r.playerId === angebot.playerId ? beginneVorgemerkt(gs, r, heim) : r));
+  input.persistence.saveSingleplayerState(input.saveId, { ...gs, rosters }, { status: nach.status });
+}
+
 /** Das Rollen-Versprechen steht am Kadereintrag des neuen Klubs (VERHANDLUNG-SPIELER); die Einsaetze der Saison messen spaeter, ob es gehalten wird. */
 function speichereRollenVersprechen(input: { saveId: string; persistence: PersistenceService }, angebot: AngebotVorgangRecord, rolle: KaderRolle): void {
   const nach = input.persistence.getSaveById(input.saveId);
@@ -1590,6 +1601,7 @@ function fuehreEinsAus(
         input.persistence.saveSingleplayerState(input.saveId, verrechnet, { status: nach.status });
       }
     }
+    stelleNachBewegung(input, angebot);
     if (einig) speichereRollenVersprechen(input, angebot, einig.rolle);
     // VERHANDLUNG-KLAUSELN (S8): gewaehrte Forderung des Spielers wird jetzt wirksam (Klausel am Kadereintrag, Einsatzpraemie als Vertrag).
     if (einig && forderung && einig.klausel === forderung.art) {

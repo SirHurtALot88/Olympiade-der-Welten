@@ -1,3 +1,4 @@
+import { verkaufStattVerlaengern } from "@/lib/contracts/kader-ersatz";
 import { klubPlanZeileFuer } from "@/lib/ai/klub-plan-lesen";
 import {
   applyContractRenewalAction,
@@ -150,6 +151,9 @@ export function kiWuerdeAngebotVorlegen(stand: Pick<PersistedSaveGame, "saveId" 
   if (!entry || !kommtInFrage(gameState, entry, verlaengerungPlanAktivFuer(gameState))) return false;
   const urteil = klubPlanZeileFuer(gameState, teamId, playerId)?.urteil;
   if (urteil === "abgeben") return false;
+  // KADER_ERSATZ: nur bis zur Mitte; in der Nachlese verlaengert der Klub, wen er nicht losgeworden ist.
+  const angebotsTag = gespielteSpieltage(gameState) + (kiVertragsMassFuer(gameState) === "neu" ? 1 : 0);
+  if (mitte && angebotsTag <= entscheidungsSpieltag(gesamtSpieltage(gameState)) && verkaufStattVerlaengern(gameState, teamId, playerId, rangImKader(gameState).get(entry.id)?.rang ?? 99)) return false;
   // Ergaenzungsspieler bietet der Klub bis zur Mitte anderen an, statt zu verlaengern; danach nur ohne besseren Ersatz, also nichts zum Versprechen.
   if (mitte && urteil !== "verlaengern" && istErgaenzung(gameState, teamId, playerId, rangImKader(gameState).get(entry.id)?.rang ?? 99)) return false;
   // Der Vertragsdienst liest nur Kennung und Spielstand; Name und Status kennt der Schritt nach dem Spieltag nicht.
@@ -270,6 +274,11 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       if (will !== "halten" && will !== "verlaengern" && (zeile.renewalBlockReason === "heuristic" || zeile.renewalBlockReason === "bad_value")) {
         gibFreiWennEntbehrlich(zeile.teamId, zeile.playerId);
       }
+      continue;
+    }
+    // KADER_ERSATZ: alter Star mit sicherem Ersatzgeld (oder im Sparkurs jeder Aeltere) wird bis zur Mitte angeboten statt verlaengert.
+    if (mitteRegel && !nachlese && verkaufStattVerlaengern(save.gameState, zeile.teamId, zeile.playerId, raenge.get(`${zeile.teamId}:${zeile.playerId}`) ?? 99)) {
+      merkeAbgabe(zeile, "kader_ersatz");
       continue;
     }
     const urteil = planUrteil(zeile.teamId, zeile.playerId);

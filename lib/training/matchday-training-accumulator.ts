@@ -1,4 +1,5 @@
 import type { GameState, Player, PlayerGeneratorAttributeName, TrainingsSpieltagEintrag } from "@/lib/data/olyDataTypes";
+import { mitWahremPotenzial } from "@/lib/resolve/potenzial-unsicher";
 import { reconcilePlayerPotentialRecordsForGameState } from "@/lib/scouting/player-potential-ceiling-service";
 import { wachstumsQuelleFuer } from "@/lib/resolve/wachstums-bremse";
 import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
@@ -95,7 +96,12 @@ function normalizeMode(mode: Player["trainingMode"]): PlayerTrainingMode {
   return mode === "leicht" || mode === "mittel" || mode === "hart" ? mode : "mittel";
 }
 
-export function accumulateMatchdayTrainingProgress(input: {
+export function accumulateMatchdayTrainingProgress(input: Parameters<typeof bucheMatchdayTraining>[0]): GameState {
+  // UNSICHERES POTENZIAL: gebucht wird mit den wahren Werten, der Spielstand behaelt die Schaetzungen.
+  return mitWahremPotenzial(input.gameState, (gameState) => bucheMatchdayTraining({ ...input, gameState }));
+}
+
+function bucheMatchdayTraining(input: {
   gameState: GameState;
   seasonId: string;
   matchdayId: string;
@@ -496,6 +502,13 @@ function schliesseOffeneZuwaechseEinesSpielers(
  * Eintraege: derselbe Stand (Referenz).
  */
 export function schliesseOffeneTrainingsZuwaechse(
+  gameState: GameState,
+  input?: { playerIds?: Iterable<string> | null; matchdayId?: string | null },
+): GameState {
+  return mitWahremPotenzial(gameState, (sicht) => schliesseOffeneZuwaechse(sicht, input));
+}
+
+function schliesseOffeneZuwaechse(
   gameState: GameState,
   input?: { playerIds?: Iterable<string> | null; matchdayId?: string | null },
 ): GameState {

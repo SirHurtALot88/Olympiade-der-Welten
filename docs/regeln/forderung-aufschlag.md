@@ -68,6 +68,7 @@ Chris 28.12. wörtlich: „muss nicht unbedingt im laufenden Spiel ankommen. Ich
 - **Ausgleich:** eine Korrektur für alle gleich, höchstens ±2 %. Spieler ohne Bucheintrag: Faktor 1.
 - **Mit Alter und Laufzeit zusammen** höchstens +30 % über dem Marktpreis (`deckleAlterPreis`); der Abschlag bei langer Laufzeit bleibt voll.
 - **Fest je Saison:** gerechnet nur im Saisonabschluss (`aktualisiereLeistungsGehalt`), vor den neuen Auslandsverträgen. In Saison 1 gibt es noch nichts.
+- **Summe unserer Klubs (29.12., Stempel `lageAusgleich`, `OLY_LAGE_AUSGLEICH`, Rückweg `alt`, Notbremse `alt-sofort`):** Chris 29.12. wörtlich: „Aber wieso sind die normalen Verhandlungen so viel teurer als der Startdraft?“ Die Lage hob die Forderungen unserer 40 Klubs nach Saison 1 um rund 8 %. Unsere Kader bekommen deshalb einen eigenen Ausgleich (`ausgleichUnsere`, mit dem Zuschlag am Vertragsende), der ihre Summe neutral hält. Ausland und Vertragslose behalten den Welt-Ausgleich. Gilt ab dem nächsten Saisonende nach dem Stempeln, neue und laufende Spiele. Die +30-%-Grenze aus Lage und Alter und die Star-Erkennung messen ohne diese Senkung (`leistungsGehaltFaktorOhneUnsereFuer`), sonst hebt die Grenze den Altersaufschlag um denselben Betrag an und lange Verträge werden nicht billiger.
 - **Eine Rechenstelle:** `gehaltskurveFaktorFuer` (Mensch, KI, Ausland). Gespeichert: `seasonState.leistungsGehalt`, je Saison ersetzt. Die 2 bis 3 stärksten Gründe stehen als Satz im Verhandlungsfenster (`lageSatz`).
 - **L2** (Leistung bei Verlängerung) entfällt, solange die Regel gilt.
 

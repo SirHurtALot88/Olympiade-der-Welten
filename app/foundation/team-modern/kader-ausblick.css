@@ -1,0 +1,239 @@
+/* KADER-AUSBLICK (29.12.), Skizze abnahme/kader-ausblick-29-12. Jede Spalte scrollt fuer sich, nichts wird abgeschnitten. */
+.kab-um {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--bc-linie-2);
+  border-radius: calc(0.4 * var(--tsu));
+  overflow: hidden;
+}
+.bc .kab-um button {
+  padding: calc(0.2 * var(--tsu)) calc(1.1 * var(--tsu));
+  font-size: calc(0.82 * var(--tsu));
+  font-weight: 700;
+  cursor: pointer;
+}
+.bc .kab-um button[aria-pressed="true"] {
+  background: var(--bc-creme);
+  color: var(--bc-grund);
+}
+.kab {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.5 * var(--tsu));
+}
+.kab-leiste {
+  display: flex;
+  align-items: center;
+  gap: calc(0.9 * var(--tsu));
+  color: var(--bc-leise);
+  font-size: calc(0.86 * var(--tsu));
+}
+.kab-raster {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) calc(19 * var(--tsu));
+  grid-template-rows: minmax(0, 1fr);
+  gap: calc(0.72 * var(--tsu));
+}
+.kab-raster > .bc-pan {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.kab-raster > .bc-pan > .bc-pan__koerper {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.kab-kopf {
+  flex: none;
+  padding-bottom: calc(0.4 * var(--tsu));
+  border-bottom: 1px solid var(--bc-linie-2);
+}
+.kab-gross {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: calc(0.7 * var(--tsu));
+  color: var(--bc-leise);
+}
+.kab-gross strong {
+  font-family: var(--bc-haus);
+  font-style: italic;
+  font-size: calc(2.3 * var(--tsu));
+  color: var(--bc-gold);
+}
+.kab-balken {
+  position: relative;
+  display: flex;
+  height: calc(0.55 * var(--tsu));
+  margin: calc(0.35 * var(--tsu)) 0;
+  border-radius: calc(0.3 * var(--tsu));
+  background: var(--bc-flaeche-3);
+  overflow: hidden;
+}
+.kab-balken i.v {
+  background: var(--stufe-orange);
+}
+.kab-balken i.a {
+  background: var(--bc-p6);
+}
+.kab-balken em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 33.33%;
+  width: 3px;
+  background: var(--bc-tinte);
+}
+.kab-kopf p {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(0.35 * var(--tsu));
+  font-size: calc(0.82 * var(--tsu));
+}
+.kab-kopf p b.v {
+  color: var(--stufe-orange);
+}
+.kab-kopf p b.a {
+  color: var(--bc-p6);
+}
+.kab-warn {
+  margin-left: auto;
+  color: var(--bc-warn);
+  font-weight: 700;
+}
+.kab-liste {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: calc(0.3 * var(--tsu));
+}
+.kab-liste h4 {
+  margin: calc(0.6 * var(--tsu)) 0 calc(0.1 * var(--tsu));
+  font-size: calc(0.68 * var(--tsu));
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--bc-stumm);
+}
+.kab-z {
+  display: grid;
+  grid-template-columns: calc(3 * var(--tsu)) minmax(0, 1fr) auto calc(7.4 * var(--tsu));
+  align-items: center;
+  gap: calc(0.6 * var(--tsu));
+  padding: calc(0.3 * var(--tsu)) 0;
+  border-bottom: 1px solid var(--bc-linie);
+}
+.kab-pt {
+  width: calc(3 * var(--tsu));
+  height: calc(3 * var(--tsu));
+  display: grid;
+  place-items: center;
+  border-radius: calc(0.35 * var(--tsu));
+  overflow: hidden;
+  background: var(--bc-flaeche-3);
+}
+.kab-pt img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.kab-nm {
+  min-width: 0;
+}
+.kab-nm > b {
+  display: block;
+  font-family: var(--bc-haus);
+  font-style: italic;
+  font-size: calc(1.05 * var(--tsu));
+  color: var(--bc-creme);
+}
+.kab-nm small,
+.kab-mw small {
+  display: block;
+  color: var(--bc-leise);
+  font-size: calc(0.72 * var(--tsu));
+}
+.kab-marken {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.25 * var(--tsu));
+  margin-top: calc(0.1 * var(--tsu));
+}
+.kab-marken .tsm-tag {
+  font-size: calc(0.6 * var(--tsu));
+  letter-spacing: 0.04em;
+}
+.kab-mittel {
+  color: var(--bc-p6);
+  border-color: var(--bc-p6);
+}
+.kab-mw {
+  text-align: right;
+  white-space: nowrap;
+}
+.kab-mw b {
+  font-size: calc(1.2 * var(--tsu));
+  font-weight: 800;
+}
+.kab-akt,
+.kab-knopf {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.2 * var(--tsu));
+}
+.kab-akt .tsm-knopf {
+  width: 100%;
+  height: calc(1.55 * var(--tsu));
+  padding: 0;
+  font-size: calc(0.74 * var(--tsu));
+}
+.kab-akt .tsm-knopf:disabled {
+  border-style: dashed;
+}
+.kab-knopf small {
+  font-size: calc(0.62 * var(--tsu));
+  line-height: 1.15;
+  text-align: center;
+  color: var(--bc-stumm);
+}
+.kab-s {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(0.5 * var(--tsu));
+  padding: calc(0.25 * var(--tsu)) 0;
+  border-bottom: 1px solid var(--bc-linie);
+  font-size: calc(0.86 * var(--tsu));
+}
+.kab-s.summe {
+  font-weight: 800;
+}
+.kab-leise,
+.kab-leer {
+  color: var(--bc-leise);
+  font-size: calc(0.8 * var(--tsu));
+}
+.kab-s .tsm-tag {
+  margin-left: calc(0.4 * var(--tsu));
+  font-size: calc(0.6 * var(--tsu));
+  letter-spacing: 0.04em;
+}
+/* Liste unter dem Umschalter: die Vertragsliste behält ihre volle Resthöhe. */
+.kab > .tsv {
+  min-height: 0;
+}
+.kab-raster > .bc-pan > .bc-pan__koerper {
+  padding: calc(0.45 * var(--tsu)) calc(0.8 * var(--tsu));
+}
+.kab-liste h4 {
+  font-family: var(--bc-zahl);
+  font-style: normal;
+}

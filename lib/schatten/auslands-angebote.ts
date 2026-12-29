@@ -23,6 +23,7 @@
  * TRANSFERLISTE (22.12., `auslands-transferliste.ts`): wer als Mensch einen Spieler listet, bekommt dafuer Angebote, ohne diese Deckel,
  * an jedem Spieltagsabschluss bis zum Fenster zur Saisonmitte (hoechstens eines je Spieler und Saison).
  */
+import { gehaltOhneKuerzung } from "@/lib/contracts/abstiegs-klausel";
 import { istLinienTraeger, PHILOSOPHIE } from "@/lib/ai/klub-philosophie";
 import { klubHaeltVorerstFest } from "@/lib/contracts/erst-verlaengern";
 import { fuehreKiVerlaengerungenInSaisonAus } from "@/lib/contracts/ki-verlaengerung-in-saison";
@@ -908,7 +909,7 @@ function erzeugeAuslandsAngeboteRoh(gameState: GameState, fenster?: "wechsel", m
     if (!beste) continue;
     const kaeufer = welt.teams.find((t) => t.id === beste!.stammId)!;
     // ZWEI JA: will der Spieler dorthin nicht, gibt es kein Angebot.
-    if (!spielerSagtJa(gameState, { playerId: spieler.id, teamId: kaeufer.id, gehaltNeu: beste.gehalt ?? kandidat.eintrag.salary * 1.15, gehaltMarkt: kandidat.eintrag.salary })) continue;
+    if (!spielerSagtJa(gameState, { playerId: spieler.id, teamId: kaeufer.id, gehaltNeu: beste.gehalt ?? gehaltOhneKuerzung(kandidat.eintrag) * 1.15, gehaltMarkt: kandidat.eintrag.salary })) continue;
     benutzteKlubs.add(kaeufer.id);
     // VORVERTRAG (22.12.): laeuft der Vertrag aus, spricht der Auslandsklub ab Saisonmitte den Spieler direkt an (keine Abloese, kein Klub-Gespraech).
     if (!listen && kandidat.eintrag.contractLength === 1 && vorvertragFensterOffen(gameState)) {

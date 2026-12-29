@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { kaderSparkurs } from "@/lib/contracts/kader-ersatz";
 import { buildAiTeamManagementPreview } from "@/lib/ai/ai-team-management-preview-service";
 import { kiBaugeldFuerTeam } from "@/lib/ai/ki-gebaeude-luxus";
 import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
@@ -38,6 +39,8 @@ export function waehleKiBauAusBaufreigabe(
   gameState: GameState,
   teamId: string,
 ): { facilityId: FacilityId; kosten: number } | { aufsparen: true } | null {
+  // KADER_ERSATZ, Notbremse: im Sparkurs wird nicht gebaut.
+  if (kaderSparkurs(gameState, teamId)) return null;
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   if (!stand.gedeckelt || stand.bau.nutzbar < 0.1) return null;
   const plan = buildAiTeamManagementPreview(gameState, teamId)?.buildingPlan ?? [];

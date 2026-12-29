@@ -3,6 +3,9 @@
  * WAS sie mit denen tut, die sie nicht verlaengert: erst auf die Transferliste, der Spielervermittler nur als letzter Ausweg am Ende des Mitte-Fensters.
  * Das Verlaengern selbst bleibt in `ki-verlaengerung-in-saison.ts`.
  */
+import { KADER_AUSBLICK } from "@/lib/contracts/kader-ausblick";
+import { ersatzGeldSicher, inVerkaufsNot, KADER_ERSATZ_ZAHLEN, kaderSparkurs } from "@/lib/contracts/kader-ersatz";
+import { kaderErsatzAktivFuer } from "@/lib/resolve/kader-ersatz";
 import { jahresRahmenFuer } from "@/lib/contracts/kader-sicherung-verlaengerung";
 import { handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { gehaltsgeldFuer } from "@/lib/finance/gehaltsgeld";
@@ -11,8 +14,9 @@ import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-s
 import { abgabeMerker, type AbgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import { gesamtSpieltage, gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { VERTRAGS_MITTE } from "@/lib/contracts/vertrags-mitte-zahlen";
 import { zugesagteSpieler } from "@/lib/market/kauf-zusage";
-import { listenKaderFrei } from "@/lib/market/ki-markt-annahme";
+import { listenKaderFrei, listenKaderGroesse, zugesagteAbgaenge } from "@/lib/market/ki-markt-annahme";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { steuertKiTeam } from "@/lib/market/transferliste";
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
@@ -20,28 +24,13 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import { vertragsMitteAktivFuer } from "@/lib/resolve/vertrags-mitte";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
-import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer } from "@/lib/market/spielervermittler";
+import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer, vermittlerVerkaufswert } from "@/lib/market/spielervermittler";
 import { vereinslosKaufpreis } from "@/lib/market/vereinslos-kaufpreis";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 
-export const VERTRAGS_MITTE = {
-  /** Kaderplaetze nach Marktwert, die frueh drankommen (die Leistungstraeger des Laufzeit-Plans). */
-  STERN_RANG: 6,
-  /** Fenster der fruehen Pruefung als Anteil der Spieltage (bei 20: Spieltag 4 bis 6, „nach ein paar Disziplinen“). */
-  STERN_VON: 0.2,
-  STERN_BIS: 0.3,
-  /** Alle anderen folgen nach den Sternen bis hier (bei 20: Spieltag 7 bis 9): vor der Mitte auf der Liste, nicht alles an einem Spieltagsabschluss. */
-  REST_BIS: 0.45,
-  /** Ersatz muss mindestens so viel Marktwert haben (Anteil am Abgang): bei den Leistungstraegern mehr. */
-  ERSATZ_MW_KERN: 0.75,
-  ERSATZ_MW_REST: 0.5,
-  /** Ergaenzungsspieler gehen erst, wenn der freie Ersatz mindestens so viel Marktwert hat wie sie. */
-  ERSATZ_MW_BESSER: 1,
-  /** Ersatz darf hoechstens so viel mehr Gehalt verlangen als der Abgang heute bekommt. */
-  ERSATZ_GEHALT_FAKTOR: 1.25,
-} as const;
+export { VERTRAGS_MITTE };
 
 /** Der Spieltag (Zahl gebuchter Spieltage), an dem endgueltig entschieden wird: die Saisonmitte, direkt vor dem Fenster. */
 export function entscheidungsSpieltag(gesamt: number): number {
@@ -116,6 +105,8 @@ export function sprengtGehaltsbudget(gameState: GameState, teamId: string, altes
   if (!(erhoehung > 0.005)) return false;
   const geld = gehaltsgeldFuer(gameState, teamId);
   if (!geld.gedeckelt) return false;
+  // KADER_ERSATZ, Notbremse: im Sparkurs nur 90 % des Budgets, ohne den Ausgleich ueber den Stand vor den Verlaengerungen.
+  if (kaderSparkurs(gameState, teamId)) return geld.gebunden + erhoehung > geld.budget * KADER_ERSATZ_ZAHLEN.sparkursGehalt + 0.005;
   const vorher = gameState.rosters
     .filter((r) => r.teamId === teamId)
     .reduce((s, r) => s + (r.inSaisonVerlaengerung?.seasonId === gameState.season.id ? r.inSaisonVerlaengerung.altesGehalt : (r.salary ?? 0)), 0);
@@ -183,26 +174,45 @@ export function pruefeVerkaufStattAuslaufen(
   fall: VerkaufsFall,
   freie: readonly Player[],
   belegt: ReadonlySet<string>,
+  /** Spieler desselben Klubs, die in diesem Lauf schon verkauft werden: ihr Ersatz kostet dasselbe Geld. */
+  eingeplant: readonly string[] = [],
 ): VerkaufsUrteil {
   if (!vermittlerAktiv(gameState)) return { verkaufen: false, warum: "kein_vermittler" };
   const vertrag = gameState.rosters.find((r) => r.teamId === fall.teamId && r.playerId === fall.playerId);
   const spieler = gameState.players.find((p) => p.id === fall.playerId);
   if (!vertrag || !spieler || istUnverkaeuflich(gameState, fall.playerId)) return { verkaufen: false, warum: "nicht_verkaeuflich" };
   if (klubHaeltIhn(gameState, fall)) return { verkaufen: false, warum: "klub_haelt_ihn" };
-  if (!listenKaderFrei(gameState, fall.teamId, fall.playerId)) return { verkaufen: false, warum: "kader" };
+  // KADER_ERSATZ, Notverkauf: am Saisonende ginge er umsonst. Erst verlaengern, dann verkaufen: ein Merker entsteht erst nach gescheitertem Angebot
+  // (klubHaeltIhn oben); Ergaenzungsspieler und "kader_ersatz" prueft die Nachlese noch einmal auf Verlaengerung, die bleiben draussen.
+  const not = fall.grund !== "ergaenzung" && fall.grund !== "kader_ersatz" && inVerkaufsNot(gameState, fall.teamId);
+  const danach = not ? listenKaderGroesse(gameState, fall.teamId) - zugesagteAbgaenge(gameState, fall.teamId, fall.playerId) - 1 : 0;
+  if (not ? danach < KADER_ERSATZ_ZAHLEN.notverkaufKader - 1 : !listenKaderFrei(gameState, fall.teamId, fall.playerId)) return { verkaufen: false, warum: "kader" };
   const angebot = vermittlerAngebotFuer(gameState, vertrag.id);
   if (!angebot) return { verkaufen: false, warum: "vermittler" };
+  if (not) {
+    // Mindestpreis gegen den Verkaufswert, nicht den Marktwert: im letzten Vertragsjahr liegt der Verkaufswert selbst nur bei rund 75 % des Marktwerts,
+    // eine Grenze am Marktwert wuerde jeden Notverkauf absagen. Kaeufer zahlen oft mehr.
+    const mindestPreis = Math.round(KADER_ERSATZ_ZAHLEN.notverkaufMindestpreis * vermittlerVerkaufswert(angebot) * 100) / 100;
+    // Faellt der Kader unter die Grenze, muss ein Vertragsloser (egal wie gut) aus Kasse plus Erloes bezahlbar sein.
+    const billig = danach < KADER_ERSATZ_ZAHLEN.notverkaufKader ? bezahlbarerErsatz(gameState, { teamId: fall.teamId, abgang: spieler, vertrag, rang: fall.rang, erloes: mindestPreis, freie, belegt, mindestAnteil: 0 }) : null;
+    if (danach < KADER_ERSATZ_ZAHLEN.notverkaufKader && !billig) return { verkaufen: false, warum: "kein_ersatz" };
+    const verkauf = bucheVermittler(gameState, { teamId: fall.teamId, activePlayerId: vertrag.id, quelle: "ki", mindestPreis });
+    if (!verkauf.ok) return { verkaufen: false, warum: "vermittler" };
+    return { verkaufen: true, gameState: verkauf.gameState, erloes: mindestPreis, ersatzId: billig?.spieler.id ?? "" };
+  }
   // Ein Ergaenzungsspieler, den der Klub auch verlaengern wuerde, geht nur fuer einen besseren.
   const mindestAnteil = fall.grund === "ergaenzung" ? VERTRAGS_MITTE.ERSATZ_MW_BESSER : undefined;
   const ersatz = bezahlbarerErsatz(gameState, { teamId: fall.teamId, abgang: spieler, vertrag, rang: fall.rang, erloes: angebot.preisMin, freie, belegt, mindestAnteil });
-  if (!ersatz) return { verkaufen: false, warum: "kein_ersatz" };
+  // KADER_ERSATZ: ohne passenden Vertragslosen reicht es, wenn das Ersatzgeld sicher ist (der Geldplan haelt es fuer den naechsten Kauf zurueck).
+  const sicher = !ersatz && kaderErsatzAktivFuer(gameState) && ersatzGeldSicher(gameState, fall.teamId, fall.playerId, angebot.preisMin, eingeplant);
+  if (!ersatz && !sicher) return { verkaufen: false, warum: "kein_ersatz" };
   const gesamt = gesamtSpieltage(gameState);
   const restAnteil = gesamt > 0 ? Math.max(0, gesamt - gespielteSpieltage(gameState)) / gesamt : 0;
-  const verlust = Math.max(0, marktwertFuer(gameState, spieler) - ersatz.marktwert) * restAnteil;
-  if (angebot.preisMin - ersatz.kosten <= verlust) return { verkaufen: false, warum: "lohnt_nicht" };
+  const verlust = Math.max(0, marktwertFuer(gameState, spieler) - (ersatz?.marktwert ?? marktwertFuer(gameState, spieler) * KADER_AUSBLICK.ERSATZ_ANTEIL)) * restAnteil;
+  if (angebot.preisMin - (ersatz?.kosten ?? 0) <= verlust) return { verkaufen: false, warum: "lohnt_nicht" };
   const gebucht = bucheVermittler(gameState, { teamId: fall.teamId, activePlayerId: vertrag.id, quelle: "ki" });
   if (!gebucht.ok) return { verkaufen: false, warum: "vermittler" };
-  return { verkaufen: true, gameState: gebucht.gameState, erloes: angebot.preisMin, ersatzId: ersatz.spieler.id };
+  return { verkaufen: true, gameState: gebucht.gameState, erloes: angebot.preisMin, ersatzId: ersatz?.spieler.id ?? "" };
 }
 
 /** Liegt fuer diesen Spieler schon ein Wechsel oder ein offenes Angebot vor? Dann bleibt der Vermittler draussen. */
@@ -234,9 +244,11 @@ export function fuehreVertragsMitteAbgabenAus(input: {
   const auftraege: Array<{ teamId: string; playerId: string; erloesMin: number }> = [];
   for (const fall of merker) {
     if (!steuertKiTeam(stand, fall.teamId) || hatAngebot(stand, fall.playerId)) continue;
+    // KADER_ERSATZ: nie viele zugleich auf den Markt.
+    if (kaderErsatzAktivFuer(stand) && auftraege.filter((a) => a.teamId === fall.teamId).length >= KADER_ERSATZ_ZAHLEN.verkaeufeJeKlub) continue;
     const vertrag = stand.rosters.find((r) => r.teamId === fall.teamId && r.playerId === fall.playerId);
     if (!vertrag || (vertrag.contractLength ?? 0) !== 1 || vertrag.inSaisonVerlaengerung?.seasonId === stand.season.id) continue;
-    const urteil = pruefeVerkaufStattAuslaufen(stand, fall, freie, belegt);
+    const urteil = pruefeVerkaufStattAuslaufen(stand, fall, freie, belegt, auftraege.filter((a) => a.teamId === fall.teamId).map((a) => a.playerId));
     if (!urteil.verkaufen) continue;
     stand = urteil.gameState;
     belegt.add(urteil.ersatzId);

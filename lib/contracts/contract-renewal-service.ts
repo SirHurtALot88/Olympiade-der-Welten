@@ -1,4 +1,5 @@
-import { istWichtig, sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
+import { mitVerhandlungsBasis, unterschreibeMitKlausel, verhandlungsBasis } from "@/lib/contracts/abstiegs-klausel";
+import { istWichtig, sprengtEinnahmen, eigeneKasse } from "@/lib/contracts/gehaltsmasse";
 import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { wechselAufschlag } from "@/lib/morale/moral-verhalten";
@@ -18,6 +19,8 @@ import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { beendeOffeneWechsel, mitWechselSperre, verlaengernHinweis } from "@/lib/market/verlaengert-sperre";
 import { ohneUnbestaetigteVorvertraege } from "@/lib/market/abschluss-bestaetigung";
 import { gehaltsNachlassKontext } from "@/lib/contracts/gehalts-nachlass-spielstand";
+import { istUnzufrieden, kiWunschForm, spielerWuenscheAktiv, wunschKontextFuer } from "@/lib/contracts/spieler-wuensche-spielstand";
+import type { WunschKontext } from "@/lib/contracts/spieler-wuensche-typen";
 import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
 import { vorvertraegeDerSaison, vorvertragOffeneAngebote, vorvertragVerlaengerungsSperre, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { vorvertraegeAbschliessen, vorvertragVollzug, type VorvertragVollzug } from "@/lib/market/vorvertrag-vollzug";
@@ -1175,6 +1178,7 @@ function buildNegotiationPreviewForRoster(input: {
   salaryDemandFactor?: number | null;
   fruehBoden?: number | null;
   genannteForderungGehalt?: number | null;
+  wuensche?: WunschKontext | null;
 }) {
   const gameState = input.save.gameState;
   const teamIdentity = gameState.teamIdentities.find((identity) => identity.teamId === input.rosterEntry.teamId) ?? null;
@@ -1212,6 +1216,7 @@ function buildNegotiationPreviewForRoster(input: {
     priorBadExperience: freigabeZurueckgenommen(gameState, input.rosterEntry),
     // GEHALTSNACHLASS (24.12.): wer gern bleibt, gibt nach; beim KI-Klub direkt in der Forderung.
     gehaltsNachlass: gehaltsNachlassKontext(gameState, input.rosterEntry.teamId, { verlaengerung: true }),
+    wuensche: input.wuensche ?? null,
     ...planBeschriftungsBasis(gameState),
   });
 }
@@ -1335,35 +1340,29 @@ function buildPreviewRow(input: {
           erlaubt: (l) => l <= maxVerlaengerung && annehmbareLaufzeiten(laufzeitFenster, [l]).length === 1,
         });
   }
-  let negotiationPreview = buildNegotiationPreviewForRoster({
-    save,
-    team,
-    player,
-    rosterEntry: entry,
-    contractLength: recommendedLength,
-    offeredSalary: null,
-  });
+  // WÜNSCHE (29.12.): die KI kommt seinem Wunsch nach frühem Geld entgegen, wenn die Kasse es trägt; Laufzeit und Zusagen zählen von selbst.
+  const praeferenz = player ? buildPlayerContractPreference(player, teamStrategyProfile) : null;
+  const wunschForm =
+    controlMode === "ai" && praeferenz
+      ? kiWunschForm(save.gameState, entry.teamId, player, entry, { kasse: eigeneKasse(save.gameState, entry.teamId), idealLength: praeferenz.idealLength, shapePreference: praeferenz.shapePreference })
+      : null;
+  const wunschKontext = player ? wunschKontextFuer(save.gameState, entry.teamId, player, entry, null) : null;
+  const vorschauDaten = { save, team, player, rosterEntry: entry, offeredSalary: null, contractShape: wunschForm ?? undefined, wuensche: wunschKontext };
+  let negotiationPreview = buildNegotiationPreviewForRoster({ ...vorschauDaten, contractLength: recommendedLength });
   const moraleVorab = vertragswertKontext && player
-    ? assessPlayerMorale({ gameState: save.gameState, playerId: player.id, teamId: entry.teamId, renewalSalaryPreview: negotiationPreview.expectedSalary })
+    ? assessPlayerMorale({ gameState: save.gameState, playerId: player.id, teamId: entry.teamId, renewalSalaryPreview: negotiationPreview.wuensche?.heute ?? negotiationPreview.expectedSalary })
     : null;
   if (vertragswertKontext && moraleVorab?.moraleContractLengthLimit != null && recommendedLength > moraleVorab.moraleContractLengthLimit) {
     // Moral begrenzt die Laufzeit (bestehende Regel): Angebot fuer die erlaubte Laufzeit neu bauen.
     recommendedLength = Math.max(1, moraleVorab.moraleContractLengthLimit);
-    negotiationPreview = buildNegotiationPreviewForRoster({
-      save,
-      team,
-      player,
-      rosterEntry: entry,
-      contractLength: recommendedLength,
-      offeredSalary: null,
-    });
+    negotiationPreview = buildNegotiationPreviewForRoster({ ...vorschauDaten, contractLength: recommendedLength });
   }
   const morale = player
     ? assessPlayerMorale({
         gameState: save.gameState,
         playerId: player.id,
         teamId: entry.teamId,
-        renewalSalaryPreview: negotiationPreview.expectedSalary,
+        renewalSalaryPreview: negotiationPreview.wuensche?.heute ?? negotiationPreview.expectedSalary,
       })
     : null;
   // Phase B: a motivated (high-morale) / loyal player accepts a further discount for the SECURITY of a
@@ -1392,8 +1391,9 @@ function buildPreviewRow(input: {
     renewalSalary: moraleAdjustedRenewalSalary,
     profile: teamStrategyProfile,
   });
-  const recommendedContractShape =
-    vertragswertWahl && controlMode === "ai"
+  const recommendedContractShape = wunschForm
+    ? wunschForm
+    : vertragswertWahl && controlMode === "ai"
       ? wendeLiquiditaetUndMixAn({
           form: (vertragswertWahl.angebote.find((a) => a.laufzeit === recommendedLength) ?? vertragswertWahl.beste).form,
           laufzeit: recommendedLength,
@@ -1643,7 +1643,8 @@ function buildPreviewRow(input: {
   };
 }
 
-export function previewSeasonEndContracts(save: PersistedSaveGame): ContractSeasonEndPreview {
+export function previewSeasonEndContracts(eingang: PersistedSaveGame): ContractSeasonEndPreview {
+  const save = mitVerhandlungsBasis(eingang);
   const ratingMap = getSeasonDerivations({ gameState: save.gameState, saveId: save.saveId }).ratingsById;
   const playersById = new Map(save.gameState.players.map((player) => [player.id, player] as const));
   const teamsById = new Map(save.gameState.teams.map((team) => [team.teamId, team] as const));
@@ -2106,7 +2107,7 @@ export function computeSeasonEndContractTick(
         row?.controlMode === "ai" && istVerkaufGeplant(kiVerkaufsabsicht, entry.teamId, entry.playerId);
       const gesichert = sicherung.has(entry.id);
       if (row?.controlMode === "ai" && (gesichert || (row.recommendedAction === "renew" && canRenewEffective && !verkaufGeplant && !nichtHaltbar.has(entry.id)))) {
-        const newSalary = roundMoney(row.renewalSalaryPreview ?? entry.salary) ?? entry.salary;
+        const newSalary = roundMoney(row.renewalSalaryPreview ?? verhandlungsBasis(sourceState, entry).salary) ?? entry.salary;
         const contractShape = gesichert ? "balanced" : row.recommendedContractShape ?? "balanced";
         const bridgeRenew =
           row.renewalBlockReason === "heuristic" &&
@@ -2118,7 +2119,7 @@ export function computeSeasonEndContractTick(
           shape: contractShape,
           ...planBeschriftungsBasis(sourceState),
         }).yearlySalarySchedule;
-        nextRosters.push(mitWechselSperre(sourceState, {
+        nextRosters.push(mitWechselSperre(sourceState, unterschreibeMitKlausel(sourceState, {
           ...entry,
           salary: gehaltAusJahresplan(nextContractSchedule, newSalary),
           upkeep: gehaltAusJahresplan(nextContractSchedule, newSalary),
@@ -2136,7 +2137,7 @@ export function computeSeasonEndContractTick(
           contractStatus: renewLength === 1 ? "expiring" : "active",
           contractShape,
           yearlySalarySchedule: nextContractSchedule,
-        }));
+        })));
         contractEvents.push(
           buildContractEvent({
             seasonId: sourceState.season.id,
@@ -2166,8 +2167,8 @@ export function computeSeasonEndContractTick(
         !row.spielerSagtNein &&
         row.recommendedAction === "release"
       ) {
-        const bridgeSalary = roundMoney(row.renewalSalaryPreview ?? entry.salary) ?? entry.salary;
-        nextRosters.push(mitWechselSperre(sourceState, {
+        const bridgeSalary = roundMoney(row.renewalSalaryPreview ?? verhandlungsBasis(sourceState, entry).salary) ?? entry.salary;
+        nextRosters.push(mitWechselSperre(sourceState, unterschreibeMitKlausel(sourceState, {
           ...entry,
           salary: bridgeSalary,
           upkeep: bridgeSalary,
@@ -2179,7 +2180,7 @@ export function computeSeasonEndContractTick(
           contractEndSeasonNumber: endSaisonFuerNeuenVertrag(sourceState, 1) ?? entry.contractEndSeasonNumber,
           contractStatus: "expiring",
           contractShape: "balanced",
-        }));
+        })));
         contractEvents.push(
           buildContractEvent({
             seasonId: sourceState.season.id,
@@ -2443,7 +2444,7 @@ function baueErneuertenEintrag(
   },
 ): RosterEntry {
   const { newSalary, nextLength, shape, schedule, inSaison } = input;
-  return {
+  return unterschreibeMitKlausel(gameState, {
         ...entry,
         // Massgeblich ist der Jahresplan (30.11.): `salary` = Rate der laufenden Saison, das Jahresgehalt steht in `negotiatedAnnualSalary`.
         salary: gehaltAusJahresplan(schedule, newSalary ?? entry.salary),
@@ -2488,7 +2489,7 @@ function baueErneuertenEintrag(
           }
           return ende <= laufend ? ("expiring" as const) : ("active" as const);
         })(),
-      } as RosterEntry;
+  } as RosterEntry);
 }
 
 /** Vorschau-Block „gilt ab Spieltag N, laeuft bis Ende Saison X“ samt altem und neuem Gehalt (Saison gross, Spieltag klein). */
@@ -2537,7 +2538,7 @@ function wechselWunschSatz(gameState: GameState, teamId: string, playerId: strin
   return aufschlag ? `Wechselwunsch offen: Zum Bleiben ${Math.round(aufschlag * 100)} % mehr Gehalt (schon in der Forderung). Fällt weg, wenn die Stimmung wieder stimmt, etwa durch Einsätze und passendes Training.` : null;
 }
 
-export function previewContractRenewalAction(input: {
+export function previewContractRenewalAction(eingang: {
   save: PersistedSaveGame;
   teamId: string;
   playerId: string;
@@ -2554,6 +2555,8 @@ export function previewContractRenewalAction(input: {
   /** Spieler-Tisch: ohne `verhandlungsInfo` (Saisonbilanz und Raenge, rund 150 ms). Aendert keine Zahl der Verhandlung. */
   ohneRueckschau?: boolean;
 }): ContractActionPreview {
+  // LIGAKLAUSEL: nach dem Auf-/Abstieg wird ueber das unterschriebene Gehalt verhandelt, nicht ueber das umgestellte.
+  const input = { ...eingang, save: mitVerhandlungsBasis(eingang.save) };
   const rosterEntry = input.save.gameState.rosters.find((entry) => entry.teamId === input.teamId && entry.playerId === input.playerId) ?? null;
   const team = input.save.gameState.teams.find((candidate) => candidate.teamId === input.teamId) ?? null;
   const player = input.save.gameState.players.find((candidate) => candidate.id === input.playerId) ?? null;
@@ -2632,6 +2635,11 @@ export function previewContractRenewalAction(input: {
     input.action === "renew" && rosterEntry
       ? Math.max(fruehBoden ?? 0, schmerzgrenzeFuer(input.save.gameState, player, rosterEntry)?.gehalt ?? 0) || null
       : null;
+  // WÜNSCHE (29.12.): Zusagen aus diesem Angebot, Stimmung ohne Blick auf das Geld (einmal gerechnet).
+  const wuensche =
+    input.action === "renew" && player && rosterEntry && spielerWuenscheAktiv(input.save.gameState)
+      ? wunschKontextFuer(input.save.gameState, input.teamId, player, rosterEntry, vertragsPunkte, istUnzufrieden(input.save.gameState, input.teamId, player.id))
+      : null;
   const baueVerhandlung = (moralFaktor: number | null) =>
     input.action === "renew" && rosterEntry
       ? buildNegotiationPreviewForRoster({
@@ -2645,6 +2653,7 @@ export function previewContractRenewalAction(input: {
           salaryDemandFactor: hoffnungFaktor !== 1 || punkteFaktor !== 1 ? (moralFaktor ?? 1) * hoffnungFaktor * punkteFaktor : moralFaktor,
           fruehBoden,
           genannteForderungGehalt: input.genannteForderungGehalt ?? null,
+          wuensche,
         })
       : null;
   let negotiationPreview = baueVerhandlung(null);
@@ -2654,7 +2663,8 @@ export function previewContractRenewalAction(input: {
           gameState: input.save.gameState,
           playerId: player.id,
           teamId: input.teamId,
-          renewalSalaryPreview: negotiationPreview?.expectedSalary ?? null,
+          // Die Stimmung misst gegen die Forderung ohne die Regel, sonst belohnte sie denselben Nachlass ein zweites Mal.
+          renewalSalaryPreview: negotiationPreview?.wuensche?.heute ?? negotiationPreview?.expectedSalary ?? null,
         })
       : null;
   /**
@@ -2728,7 +2738,7 @@ export function previewContractRenewalAction(input: {
   const vorstandBlockingReasons: string[] = [];
   const basisGehalt =
     rosterEntry != null
-      ? (roundMoney(input.offeredSalary ?? moraleAdjustedExpectedSalary ?? negotiationPreview?.expectedSalary ?? rosterEntry.salary) ??
+      ? (roundMoney(input.offeredSalary ?? moraleAdjustedExpectedSalary ?? negotiationPreview?.expectedSalary ?? verhandlungsBasis(input.save.gameState, rosterEntry).salary) ??
         rosterEntry.salary)
       : 0;
   // WERBEKLAUSEL (23.11.): das Gehalt, das unterschrieben wird, ist das verhandelte Gehalt mit dem Klausel-Faktor (eine Rechenstelle).

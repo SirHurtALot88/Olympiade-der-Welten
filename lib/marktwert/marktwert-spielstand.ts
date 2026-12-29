@@ -19,10 +19,12 @@ import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-co
 import { marktwertAufschlagAktivFuer } from "@/lib/resolve/marktwert-aufschlag";
 import { marktwertNebelAktivFuer } from "@/lib/resolve/marktwert-nebel";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
+import { potenzialUnsicherFuer } from "@/lib/resolve/potenzial-unsicher";
 import { altersZufall, gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 import { gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import {
   MW_ZAHLEN,
+  MW_ZAHLEN_UNSICHER,
   aufschlagFaktorFuer,
   baueLwKurve,
   bekanntheitFuer,
@@ -162,8 +164,13 @@ export type MarktwertZerlegung = MwTeile & {
   luecke: number;
 };
 
+/** Die Marktwert-Zahlen des Spielstands (mit unsicherem Potenzial die verdoppelte Wachstumstabelle). */
+export function mwZahlenFuer(gameState: Quelle): MwZahlen {
+  return potenzialUnsicherFuer(gameState as never) === "neu" ? MW_ZAHLEN_UNSICHER : MW_ZAHLEN;
+}
+
 /** Zielwert und die drei Faktoren eines Spielers (ohne Daempfung). Ohne Alter oder Attributbogen: Zukunft 1 (der Leistungswert traegt allein). */
-export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: MwZahlen = MW_ZAHLEN, anker?: { g0: number | null; g1: number | null; anteil?: number }): MarktwertZerlegung {
+export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: MwZahlen = mwZahlenFuer(gameState), anker?: { g0: number | null; g1: number | null; anteil?: number }): MarktwertZerlegung {
   const lw = leistungswertFuer(spieler);
   const leistung = leistungVon(spieler, gameState.season.id);
   const staerke = staerkeVon(spieler);
@@ -182,7 +189,7 @@ export function marktwertZerlegungFuer(gameState: Quelle, spieler: Player, Z: Mw
   const g1 = anker ? anker.g1 : zeile ? zeile[3] : null;
   const g0 = anker ? anker.g0 : zeile ? zeile[2] : null;
   const zuwachs = g1 != null && g0 != null ? g0 - g1 : null;
-  const tempo = marktTempoFuer({ zuwachs, marktLuecke, alter }, Z);
+  const tempo = marktTempoFuer({ zuwachs, marktLuecke, alter }, Z === MW_ZAHLEN_UNSICHER ? MW_ZAHLEN : Z);
   // Zukunftsaufschlag (Stempel `marktwertAufschlag`, nur neue Spiele): Wunderkinder unter 24 mit grosser Potenzial-Luecke; nur der Marktwert, nie das Gehalt.
   // Mit Stempel `marktwertNebel` sieht der Markt davon nur den bekannten Teil (Einsaetze, gezeigte Leistung, Ruf); ohne ihn der volle Aufschlag wie bisher.
   const tage = Math.max(1, Math.floor(gameState.season.totalMatchdays ?? gameState.season.matchdayIds?.length ?? 10));

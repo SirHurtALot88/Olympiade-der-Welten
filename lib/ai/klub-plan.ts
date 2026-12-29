@@ -42,6 +42,7 @@ import type {
 import { getTeamAnnualLoanInstallment, getTeamAnnualLoanInterest, getTeamOutstandingDebt } from "@/lib/finance/loan-service";
 import { istJeSpieltagSaison, ungebuchterAnteil, ungebuchtesGehalt } from "@/lib/finance/finanzen-je-spieltag";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { geldplanGilt, klubGeldplan } from "@/lib/finance/klub-geldplan";
 import { kassenPrognose } from "@/lib/finance/saison-kredit";
 import { berechneVorstandBudgetStand, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gespielteSpieltage, gesamtSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
@@ -172,6 +173,14 @@ export function klubPlanToepfeFuer(
   const verlaengern = Math.floor(frei * anteile.verlaengern);
   let kaufen = Math.floor(frei * anteile.kaufen);
   let bauen = frei - verlaengern - kaufen;
+  // KLUB_GELDPLAN: gekauft wird hoechstens, was der eine Geldplan uebrig laesst.
+  if (geldplanGilt(gameState)) {
+    const planGeld = cent(klubGeldplan(gameState, teamId).kaufGeld);
+    if (kaufen > planGeld) {
+      gesperrt += kaufen - planGeld;
+      kaufen = planGeld;
+    }
+  }
   if (!naechste) {
     const vorstand = berechneVorstandBudgetStand(gameState, teamId);
     if (vorstand.gedeckelt) {

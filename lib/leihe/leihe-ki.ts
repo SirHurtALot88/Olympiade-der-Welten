@@ -3,6 +3,7 @@
  * Durchgang je Fenster. Eigene, einfache Regel. ANSCHLUSSSTELLE FUER DEN SAISONPLAN (`lib/ai/klub-plan.ts`, PR #3401): `kiLeihPlan` ist die
  * einzige Stelle, die sagt, wen ein Klub abgeben und was er suchen will; der Plan ersetzt ihren Inhalt (Eintrag „verleihen“).
  */
+import { pronomen } from "@/lib/text/pronomen";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { AUSLAND_LEIHE_KADER_MAX, auslandLeiheMoeglich, leiheSicht, spielStufe } from "@/lib/leihe/leihe-ausland";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -87,7 +88,7 @@ export function kiLeihHartesNein(gameState: GameState, menschTeamId: string, b: 
     if (verliehene(gameState, verleiher).length >= LEIHE_ZAHLEN.plaetze) return "Wir haben schon genug verliehen.";
     return null;
   }
-  if (!spielerWill(gameState, ausleiher, playerId) || rangImKader(gameState, ausleiher, playerId) > 8) return "Er hilft uns nicht genug.";
+  if (!spielerWill(gameState, ausleiher, playerId) || rangImKader(gameState, ausleiher, playerId) > 8) return `${pronomen(gameState.players.find((p) => p.id === playerId)).Er} hilft uns nicht genug.`;
   return null;
 }
 

@@ -57,6 +57,10 @@ Keine Folge gibt Punkte oder ändert Spielerwerte. Rückweg `OLY_MENSCHEN_AUS=en
 Meldung: der ursprüngliche Brief kommt ungelesen wieder hoch und zeigt den Ausgang. Mit Teil `ansprache-takt` spricht ein KI-Klub ohne
 Druck nur an einem Teil der Spieltage (`KI_ANSPRACHE_ANTEIL` je Sportchef, `OLY_MENSCHEN_AUS=ansprache-takt`).
 
+**Sammelzeilen (29.12., `lib/foundation/inbox-info-sammel.ts`):** ab drei gleichartigen grauen Info-Meldungen eines Teams eine Zeile, auch für
+Saisonrückblick, gekippte Moral, Rückkehrer, Kassenstürze und Sponsor-Auszahlungen. Nur Anzeige (wirkt in laufenden Spielen), Gelbes, Rotes
+und Entscheidungen bleiben einzeln. Ausnahme: ab zwei verfehlte Vorstandsziele werden zu EINEM roten Brief (jedes Ziel mit Ergebnis, Folge und Knopf; `inbox-postfach.ts`). Verkaufs-Vermerke des Vorstands (`gameState.gameInboxItems`) und Werbetopf-Buchungen stehen nicht im Postfach.
+
 ## Charakter und Wichtigkeit
 
 Trifft ein Brief einen bestimmten Spieler, hängen die Folgen an ihm (`lib/ereignisse/charakter.ts`).

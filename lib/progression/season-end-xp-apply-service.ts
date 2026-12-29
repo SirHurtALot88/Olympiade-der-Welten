@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 
+import { wahreSicht } from "@/lib/resolve/potenzial-unsicher";
 import type {
   GamePhase,
   GameState,
@@ -656,7 +657,8 @@ function buildPreviewPlayer(input: {
     // eine legitime PO-Neubewertung (angehobenes Ceiling) NICHT zurueckgeklemmt wird.
     const attributeCeilings =
       resolvePlayerPotentialRecordForProgression({
-        gameState: input.save.gameState,
+        // UNSICHERES POTENZIAL: die Klammer am Buchungsort nimmt die wahren Decken.
+        gameState: wahreSicht(input.save.gameState),
         player: input.player,
       })?.hiddenAttributeCeiling ?? null;
     for (const attribute of ATTRIBUTE_KEYS) {

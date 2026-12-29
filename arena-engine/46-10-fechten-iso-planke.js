@@ -199,6 +199,14 @@
     return {ans:a,T,ex,ey,fig:T*0.0178,zoom};
   }
   const fiP=(kr,x,y,z)=>[kr.ex+kr.T*(kr.ans.a*x+kr.ans.c*y), kr.ey+kr.T*(kr.ans.b*x+kr.ans.d*y)-(z||0)*kr.T];
+  // Sturz (29.12.): der Sieger auf der Planke bleibt unter der Anzeige sichtbar. Reicht der Platz bis zur Lava nicht, rueckt die Kamera ab.
+  function fiSiegerFrei(ziel,siegerX,impX){
+    const kr=fiKr(ziel.zoom,ziel.cx,ziel.cy,ziel.cz,ziel.ax,ziel.ay);
+    const kopf=fiP(kr,siegerX,FI.YM,0)[1]-1.9*kr.T-ziel.ay, unten=fiP(kr,impX,FI.YM,-FI.TIEFE)[1]-ziel.ay;
+    if(ziel.ay+kopf>=H*0.34)return;
+    const s=Math.min(1,H*0.40/(unten-kopf));
+    ziel.zoom*=s; ziel.ay=H*0.34-kopf*s;
+  }
   function fiBacken(farben,kurz){
     const F=FI, TB=F.TB, AX0=(F.WY1-F.WX0)*TB/2+TB, AY0=-(F.WX0+F.WY0)*TB/4+(F.WAND+0.6)*TB;
     const AW=Math.ceil(AX0+(F.WX1-F.WY0)*TB/2+TB), AH=Math.ceil(AY0+(F.WX1+F.WY1)*TB/4+(F.TIEFE+1.2)*TB);
@@ -575,7 +583,7 @@
     const totale={zoom:0.86,cx:15,cy:7.6,cz:0,ax:W/2,ay:H*0.52};
     if(L.phase==="ein"&&L.einT<0.45&&L.p>0)ziel=totale;
     if(sturzV&&sturzV.nah){ const tief=fiSanft(fiK((L.sturzT-F.WACKEL)/(F.PLATSCH-F.WACKEL),0,1));
-      ziel={zoom:fiLerp(1.75,1.55,tief),cx:fiLerp(sturzV.kante,sturzV.impX,tief),cy:F.YM,cz:-2.4*tief,ax:W/2,ay:H*0.62}; }
+      ziel={zoom:fiLerp(1.75,1.55,tief),cx:fiLerp(sturzV.kante,sturzV.impX,tief),cy:F.YM,cz:-2.4*tief,ax:W/2,ay:H*0.62}; fiSiegerFrei(ziel,sturzV.kante-sturzV.dir*1.9,sturzV.impX); }
     if(L.fertig&&!(sturzV&&sturzV.nah)&&L.e>fiSetzen()+(L.sturz?FI.STURZ:0))ziel=totale;
     const dt=fiSt.letzteT==null?0:buehneT-fiSt.letzteT; fiSt.letzteT=buehneT;
     if(!fiSt.kam||dt<-0.2||dt>2)fiSt.kam={...ziel};
