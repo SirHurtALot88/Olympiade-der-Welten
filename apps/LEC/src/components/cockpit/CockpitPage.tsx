@@ -10,6 +10,7 @@ import { TempoCard } from "./TempoCard";
 import { CapitalCard } from "./CapitalCard";
 import { dateDe, eur } from "./format";
 import { GuthabenCard } from "./GuthabenCard";
+import { AufEinenBlick } from "./AufEinenBlick";
 
 /** Zusammenbau der Cockpit-Seite (Server Component). Reihenfolge = COCKPIT_V2_KONZEPT §3. */
 export function CockpitPage({ vm, costSettings }: { vm: CockpitViewModel; costSettings: CostSettingsValues }) {
@@ -42,6 +43,7 @@ export function CockpitPage({ vm, costSettings }: { vm: CockpitViewModel; costSe
         </>
       }
     >
+      <AufEinenBlick vm={vm} />
       <GuthabenCard />
       <KpiRow vm={vm} />
 

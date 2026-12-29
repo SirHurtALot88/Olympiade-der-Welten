@@ -1,4 +1,5 @@
 import type { BulletGuardrail } from "@/lib/cockpit/guardrails";
+import { Erklaerung } from "@/components/shell/Erklaerung";
 import { eur } from "./format";
 
 const fmt = (g: BulletGuardrail, v: number): string => (g.unit === "%" ? `${v.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %` : eur(v));
@@ -11,7 +12,7 @@ export function ControllingCard({ guardrails }: { guardrails: BulletGuardrail[] 
   return (
     <section className="ck-card ck-c5" aria-label="Controlling-Ampel">
       <div className="ck-h">
-        <h2>Controlling-Ampel</h2>
+        <h2>Ampel: Quoten und Einkauf</h2>
         <span className="ck-scope">EÜR rollierend 3 Monate · Forecast-Monatsplan</span>
       </div>
       <div className="ck-body">
@@ -61,10 +62,8 @@ function Bullet({ g }: { g: BulletGuardrail }) {
           </span>
         ))}
       </div>
-      <div className="ck-basis">
-        {value === null && g.emptyHinweis ? `${g.emptyHinweis} ` : ""}
-        {g.basisHinweis}
-      </div>
+      {value === null && g.emptyHinweis ? <div className="ck-basis">{g.emptyHinweis}</div> : null}
+      <Erklaerung titel="Datenbasis">{g.basisHinweis}</Erklaerung>
     </div>
   );
 }
