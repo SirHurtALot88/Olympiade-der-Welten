@@ -76,11 +76,6 @@ export function geldplanSperrtKauf(gameState: GameState, teamId: string, input: 
   return plan.verkaufen.muss || (!input.vertragslos && input.fee > plan.kaufGeld + 0.05);
 }
 
-/** Was der Plan an Geld fuers Kaufen und Bauen uebrig laesst; ohne Regel unbegrenzt. */
-export function geldplanDeckel(gameState: GameState, teamId: string): number {
-  return geldplanGilt(gameState) ? klubGeldplan(gameState, teamId).kaufGeld : Number.POSITIVE_INFINITY;
-}
-
 /** Jahresgehälter, die der Klub trägt: in der laufenden Saison die heutigen, am Saisonende die der nächsten (in der dann gültigen Liga). */
 function gehaltJahrFuer(gameState: GameState, teamId: string): number {
   if (isSeasonEndPhase(gameState.gamePhase ?? "season_active")) return gehaltssummeNaechsteSaison(gameState, teamId);
