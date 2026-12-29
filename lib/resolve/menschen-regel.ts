@@ -50,7 +50,7 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "reisen" = Auswaertsfahrten kosten nach Entfernung, Reisetopf je Liga (lib/reisen/)
  *   "presse" = Er packt aus: geplatzte Gespraeche stehen im Arenaboten, mit Hitze, Fans und Ansehen (lib/morale/presse-kern.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "spieler-tisch"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).

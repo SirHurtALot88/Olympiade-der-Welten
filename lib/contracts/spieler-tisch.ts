@@ -9,16 +9,12 @@ import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import { applyContractRenewalAction, previewContractRenewalAction, type ContractActionPreview } from "@/lib/contracts/contract-renewal-service";
 import type { VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { darfVertragsentscheidungTrotzPhase } from "@/lib/contracts/vertragsentscheidung";
-import { gespielteSpieltage, istSaisonDurchgespielt } from "@/lib/contracts/verlaengerung-in-saison";
 import {
-  fensterFuerSpieltag,
-  gespraechImFenster,
   interessentenBoden,
   paketSchluessel,
   spielerTischRunde as rechneRunde,
   verlangtFuer,
   type SpielerTischAntwort,
-  type SpielerTischFenster,
   type SpielerTischInteressent,
   type SpielerTischLage,
   type SpielerTischStand,
@@ -26,15 +22,12 @@ import {
 } from "@/lib/contracts/spieler-tisch-kern";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
-import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { aktuellesFenster, spielerTischAktiv, spielerTischLage, spielerTischSchluessel } from "@/lib/contracts/spieler-tisch-stand";
+import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
 import { VERDIKT_ABGELEHNT_BLOCKER } from "@/lib/market/contract-negotiation-preview";
 import { ZWEI_JA_SPIELER_NEIN } from "@/lib/wechsel/zwei-ja-spielstand";
 
-export const SPIELER_TISCH_TEIL = "spieler-tisch";
-
-export function spielerTischAktiv(gameState: GameState): boolean {
-  return menschenTeilAktiv(gameState, SPIELER_TISCH_TEIL);
-}
+export { SPIELER_TISCH_TEIL, aktuellesFenster, spielerTischAktiv, spielerTischLage } from "@/lib/contracts/spieler-tisch-stand";
 
 /** Seine echten Interessenten. Saubere Stelle fuer Schritt 7; heute gibt es keine, und hier wird nichts erfunden. */
 export function interessentenFuer(gameState: GameState, playerId: string): SpielerTischInteressent[] {
@@ -43,31 +36,21 @@ export function interessentenFuer(gameState: GameState, playerId: string): Spiel
   return [];
 }
 
-const standSchluessel = (teamId: string, playerId: string) => `${teamId}|${playerId}`;
-
-export function aktuellesFenster(gameState: GameState): { fenster: SpielerTischFenster; spieltag: number } {
-  const spieltag = gespielteSpieltage(gameState) + 1;
-  const phase = gameState.gamePhase ?? "season_active";
-  const vorbei = istSaisonDurchgespielt(gameState) || (phase !== "season_active" && phase !== "preseason_management");
-  return { fenster: fensterFuerSpieltag(spieltag, vorbei), spieltag };
-}
-
-export function spielerTischLage(gameState: GameState, teamId: string, playerId: string): SpielerTischLage {
-  const alt = gameState.seasonState.spielerTisch?.[standSchluessel(teamId, playerId)] ?? null;
-  return gespraechImFenster(alt, gameState.season.id, aktuellesFenster(gameState).fenster);
-}
-
 export type SpielerTischAngebot = {
   gehalt?: number | null;
   laufzeit: number;
   form?: ContractShape;
   wahl?: VertragsPunkteWahl | null;
+  /** Werbeklausel wie im bisherigen Fenster (nur wo die Regel die Wahl laesst). */
+  werbeklausel?: Werbeklausel | null;
 };
 
 type Eingabe = { save: PersistedSaveGame; teamId: string; playerId: string };
 
 function vorschauFuer(e: Eingabe, a: SpielerTischAngebot, gehalt: number | null, genannt: number | null = null): ContractActionPreview {
   return previewContractRenewalAction({
+    // Die Rueckschau (Saisonbilanz, Raenge) zeigt der Tisch nicht; sie kostet rund 150 ms je Vorschau.
+    ohneRueckschau: true,
     save: e.save,
     teamId: e.teamId,
     playerId: e.playerId,
@@ -76,6 +59,7 @@ function vorschauFuer(e: Eingabe, a: SpielerTischAngebot, gehalt: number | null,
     offeredSalary: gehalt,
     contractShape: a.form ?? "balanced",
     vertragsPunkte: a.wahl,
+    marketingKlausel: a.werbeklausel,
     genannteForderungGehalt: genannt,
   });
 }
@@ -152,13 +136,13 @@ export function spielerTischLesen(e: Eingabe & { angebot: SpielerTischAngebot; m
 }
 
 function paketVon(a: SpielerTischAngebot, laufzeit: number = a.laufzeit): string {
-  return paketSchluessel({ laufzeit, form: a.form, rolle: a.wahl?.rolle, ausstieg: a.wahl?.ausstiegVielfaches, praemie: a.wahl?.einsatzPraemie });
+  return paketSchluessel({ laufzeit, form: a.form, rolle: a.wahl?.rolle, ausstieg: a.wahl?.ausstiegVielfaches, praemie: a.wahl?.einsatzPraemie, werbeklausel: a.werbeklausel });
 }
 
 function mitStand(gameState: GameState, teamId: string, playerId: string, stand: SpielerTischStand): GameState {
   // Nur laufende Gespraeche dieser Saison bleiben (Speicherrahmen): alte fallen beim ersten Schreiben der neuen Saison weg.
   const alt = Object.fromEntries(Object.entries(gameState.seasonState.spielerTisch ?? {}).filter(([, s]) => s.seasonId === gameState.season.id));
-  return { ...gameState, seasonState: { ...gameState.seasonState, spielerTisch: { ...alt, [standSchluessel(teamId, playerId)]: stand } } };
+  return { ...gameState, seasonState: { ...gameState.seasonState, spielerTisch: { ...alt, [spielerTischSchluessel(teamId, playerId)]: stand } } };
 }
 
 export type SpielerTischErgebnis =
@@ -170,7 +154,14 @@ export type SpielerTischErgebnis =
  * wird gemerkt, bevor sie zurueckgeht. Haengt es am Klub (Kasse, Vorstand, Laufzeit-Regel), passiert nichts und kostet keine Geduld.
  */
 export function spielerTischBieten(
-  e: Eingabe & { persistence: PersistenceService; angebot: SpielerTischAngebot; interessenten?: readonly SpielerTischInteressent[]; quelle?: "manual_contract_renewal" | "ai_contract_renewal" },
+  e: Eingabe & {
+    persistence: PersistenceService;
+    angebot: SpielerTischAngebot;
+    interessenten?: readonly SpielerTischInteressent[];
+    quelle?: "manual_contract_renewal" | "ai_contract_renewal";
+    /** Speichert eine Runde OHNE Unterschrift (die Route nimmt das kleine Speichern); ohne Angabe voll. */
+    merken?: (gameState: GameState) => void;
+  },
 ): SpielerTischErgebnis {
   const save = e.persistence.getSaveById(e.save.saveId) ?? e.save;
   const eingabe = { save, teamId: e.teamId, playerId: e.playerId };
@@ -232,12 +223,15 @@ export function spielerTischBieten(
       offeredSalary: gehalt,
       contractShape: e.angebot.form ?? "balanced",
       vertragsPunkte: e.angebot.wahl,
+      marketingKlausel: e.angebot.werbeklausel,
       genannteForderungGehalt: genannt,
+      ohneRueckschau: true,
       source: e.quelle ?? "manual_contract_renewal",
     });
     if (!gebucht.applied) return { ok: false, grund: "nicht_moeglich", sperren: gebucht.blockingReasons };
   } else {
-    e.persistence.saveSingleplayerState(save.saveId, mitGespraech.gameState, { status: save.status });
+    if (e.merken) e.merken(mitGespraech.gameState);
+    else e.persistence.saveSingleplayerState(save.saveId, mitGespraech.gameState, { status: save.status });
   }
   const gameState = e.persistence.getSaveById(save.saveId)?.gameState ?? mitGespraech.gameState;
   return { ok: true, antwort: runde.antwort, wunsch: np?.counterConditions ?? null, verlangt: runde.verlangt, stand: runde.stand, unterschrieben, gameState, vorschau };

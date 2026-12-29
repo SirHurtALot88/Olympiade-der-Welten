@@ -2,6 +2,8 @@
  * DAS GESPRAECH, Anzeige (Lebendige Welt Schritt 5b): Texte und Gruende zum Brief S91. Rechnet keine Regel neu: die Gruende kommen aus
  * `spielerUrteil` (Zwei Ja, Modus "bleiben"), die Folgen aus den Antworten des Briefs. Keine Moral- oder Charakterzahlen.
  */
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
+import { erwarteteRolleImTeam } from "@/lib/contracts/tisch-vertragspunkte";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag, EreignisOption } from "@/lib/ereignisse/typen";
@@ -23,7 +25,8 @@ export function steckbrief(gameState: GameState, eintrag: EreignisEintrag, playe
   const kader = gameState.rosters.filter((r) => r.teamId === eintrag.teamId);
   const ich = kader.find((r) => r.playerId === player.id);
   const platz = Number(eintrag.kacheln?.find((k) => k.label === "Platz im Kader")?.wert.split(" und ")[0]);
-  const rolle = ich?.rollenVersprechen?.rolle ?? (platz > 0 ? rolleMitEgo(rolleNachRang(platz, kader.length), hatEgoAnspruch(player)) : null);
+  const nachPlatz = platz > 0 ? rolleMitEgo(rolleNachRang(platz, kader.length), hatEgoAnspruch(player)) : null;
+  const rolle = ich?.rollenVersprechen?.rolle ?? (spielerTischAktiv(gameState) ? erwarteteRolleImTeam(gameState, eintrag.teamId, player) : nachPlatz);
   const alter = alterVonSpieler(gameState, player.id);
   return [player.className, alter != null ? `${alter} Jahre` : null, rolle ? rollenNameFuer(rollenInfo(rolle).name, player) : null].filter(Boolean).join(", ");
 }

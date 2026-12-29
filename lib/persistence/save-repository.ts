@@ -508,11 +508,16 @@ type GameMetadata = {
   // KLEINES SPEICHERN (`kleines-speichern.ts`): Gelesen-Marken, die neuer sind als die in `season_states`. Jeder volle Schreibvorgang
   // baut diese Zeile neu auf und laesst das Feld weg (auch ein aelteres Programm).
   postfachNachtrag?: SeasonState["inboxGelesen"];
+  // Dasselbe fuer eine Runde am Spieler-Tisch ohne Unterschrift (28.12.): Geduld und Verlauf, neuer als in `season_states`.
+  spielerTischNachtrag?: SeasonState["spielerTisch"];
 };
 
-/** Legt die nachgetragenen Gelesen-Marken ueber den Hauptspielstand. */
+/** Legt die nachgetragenen Gelesen-Marken und Tisch-Runden ueber den Hauptspielstand. */
 function mitPostfachNachtrag(seasonState: SeasonState, metadata: GameMetadata | null): SeasonState {
-  return metadata?.postfachNachtrag ? { ...seasonState, inboxGelesen: metadata.postfachNachtrag } : seasonState;
+  const marken = metadata?.postfachNachtrag;
+  const tisch = metadata?.spielerTischNachtrag;
+  if (!marken && !tisch) return seasonState;
+  return { ...seasonState, ...(marken ? { inboxGelesen: marken } : {}), ...(tisch ? { spielerTisch: tisch } : {}) };
 }
 
 type PlayerSavePayload =
@@ -2371,7 +2376,7 @@ function createPersistedSaveRecord(input: {
 }
 
 /**
- * KLEINES SPEICHERN (`kleines-speichern.ts`, dort steht auch, wann das erlaubt ist): ersetzt nur Gelesen-Marken und Merkliste in der
+ * KLEINES SPEICHERN (`kleines-speichern.ts`, dort steht auch, wann das erlaubt ist): ersetzt nur Gelesen-Marken, Tisch-Runden und Merkliste in der
  * `game_metadata`-Zeile und zaehlt die Speicher-Nummer hoch, in EINER Transaktion: nach einem Absturz steht alles oder nichts.
  * `null`: nicht moeglich (inzwischen hat jemand anderes gespeichert, sehr alte Zeile), dann der volle Weg.
  */
@@ -2391,6 +2396,11 @@ export function schreibeKleineAenderung(vorhanden: PersistedSaveGame, naechster:
     if (!gameState.seasonState.inboxGelesen) return null;
     felder += ", '$.postfachNachtrag', json(?)";
     werte.push(JSON.stringify(gameState.seasonState.inboxGelesen));
+  }
+  if (gameState.seasonState.spielerTisch !== vorhanden.gameState.seasonState.spielerTisch) {
+    if (!gameState.seasonState.spielerTisch) return null;
+    felder += ", '$.spielerTischNachtrag', json(?)";
+    werte.push(JSON.stringify(gameState.seasonState.spielerTisch));
   }
   if (gameState.merkliste !== vorhanden.gameState.merkliste) {
     if (!gameState.merkliste) return null;

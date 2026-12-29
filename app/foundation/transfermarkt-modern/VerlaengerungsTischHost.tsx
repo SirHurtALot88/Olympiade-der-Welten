@@ -1,7 +1,7 @@
 "use client";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
+import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
@@ -9,7 +9,9 @@ import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { besteEignungMitPp } from "@/lib/market/verhandlung-eignung";
 import { kaderGrenzenFuer } from "@/lib/resolve/kader-regel";
 
-import VerhandlungsTisch from "./VerhandlungsTisch";
+import SpielerTisch from "@/app/foundation/spieler-tisch/SpielerTisch";
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
+import VerhandlungsTisch, { gebeFrei } from "./VerhandlungsTisch";
 import "./transfermarkt-modern.css";
 
 /**
@@ -44,6 +46,32 @@ export default function VerlaengerungsTischHost(props: {
   const besteDisziplin =
     Object.entries(player?.disciplineRatings ?? {}).sort((a, b) => Number(b[1] ?? 0) - Number(a[1] ?? 0))[0]?.[0] ?? "hockey";
   const disziplinNamen = Object.fromEntries((gameState.disciplines ?? []).map((d) => [d.id, d.name] as const));
+  const bildUrl = player ? getPlayerPortraitBrowserUrl(player.id, player.portraitUrl ?? null, player.portraitPath ?? null) ?? null : null;
+  // AM TISCH MIT DEM SPIELER (Schritt 6b): gilt der Teil, ersetzt das Gespraech ueber mehrere Runden das Fenster, an jedem Einstieg.
+  if (spielerTischAktiv(gameState)) {
+    return (
+      <SpielerTisch
+        saveId={props.saveId}
+        teamId={subjekt.teamId}
+        teamName={team?.name ?? team?.shortCode ?? ""}
+        playerId={subjekt.playerId}
+        name={player?.name ?? subjekt.playerName}
+        klasse={player?.className ?? ""}
+        rasse={player?.race ?? ""}
+        bildUrl={bildUrl}
+        logoUrl={team ? getTeamLogoBrowserUrl(team.teamId, team.logoPath) ?? null : null}
+        controlMode={props.controlMode}
+        roomContext={props.roomContext}
+        onSchliessen={props.onSchliessen}
+        onAbgeschlossen={(vertrag) => props.onAbgeschlossen("verlaengert", vertrag)}
+        onGehenLassen={async () => {
+          const ok = await gebeFrei({ saveId: props.saveId, teamId: subjekt.teamId, playerId: subjekt.playerId, source: props.source, controlMode: props.controlMode, roomContext: props.roomContext });
+          if (ok) await props.onAbgeschlossen("freigegeben");
+          return ok;
+        }}
+      />
+    );
+  }
   return (
     <div className="tmk tmk-tisch-host" data-testid="verlaengerungs-tisch-host">
       <VerhandlungsTisch
@@ -60,7 +88,7 @@ export default function VerlaengerungsTischHost(props: {
         geschlecht={player?.gender}
         klasse={player?.className ?? ""}
         rasse={player?.race ?? ""}
-        bildUrl={player ? getPlayerPortraitBrowserUrl(player.id, player.portraitUrl ?? null, player.portraitPath ?? null) ?? null : null}
+        bildUrl={bildUrl}
         kulisseUrl={einsatzlisteKulisseBild(besteDisziplin)}
         disziplinName={disziplinNamen[besteDisziplin] ?? besteDisziplin}
         eignungText={null}

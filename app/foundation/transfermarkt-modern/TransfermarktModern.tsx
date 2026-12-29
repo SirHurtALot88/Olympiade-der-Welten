@@ -39,6 +39,8 @@ import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitS
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
 import { achseDerDisziplin, ACHSEN_FARBE_HEX, DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import VerlaengerungsTischHost from "@/app/foundation/transfermarkt-modern/VerlaengerungsTischHost";
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { ENTWICKLUNGS_ALTER_MAX, entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
@@ -450,6 +452,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
 
   // ALTER (19.12., Regel `alterRegel`): steht VOR der Rasse in der kleinen Zeile (bei Platzmangel faellt die Rasse hinten weg, nicht das Alter); ohne Lebenslauf nichts.
   const alterKontext = useFoundationStateOptional()?.gameState ?? null;
+  // AM TISCH MIT DEM SPIELER (Schritt 6b): gilt der Teil, oeffnet „Verlaengern“ auch hier den Tisch mit mehreren Runden.
+  const tischStand = props.profilHost?.gameState ?? alterKontext;
+  const tischMitSpieler = Boolean(tischStand && spielerTischAktiv(tischStand));
   const alterVon = (playerId: string) => (alterKontext ? alterVonSpieler(alterKontext, playerId) : null);
 
   // TRANSFERLISTE (TL1): gibt es gelistete Spieler anderer Teams, kommen Chip und Spalte „Schnäppchen“ dazu (nur bei aktiver Regel liefert der Feed welche).
@@ -1344,7 +1349,24 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
         );
       })()}
 
-      {dialog?.art === "verl" && (() => {
+      {dialog?.art === "verl" && dialog.id && teamId && tischMitSpieler && tischStand && defaultSaveId ? (
+        <VerlaengerungsTischHost
+          subjekt={{ teamId, playerId: dialog.id, playerName: rosterRows.find((r) => r.playerId === dialog.id && r.teamId === teamId)?.name ?? dialog.id }}
+          gameState={tischStand}
+          saveId={defaultSaveId}
+          source={source}
+          controlMode={controlMode}
+          roomContext={props.roomContext}
+          onSchliessen={() => setDialog(null)}
+          onAbgeschlossen={async () => {
+            setDialog(null);
+            await props.onRenewCompleted?.({ teamId });
+            setNeuLaden((n) => n + 1);
+          }}
+        />
+      ) : null}
+
+      {dialog?.art === "verl" && !tischMitSpieler && (() => {
         const reihe = rosterRows.find((r) => r.playerId === dialog.id && r.teamId === teamId);
         if (!reihe) return null;
         return (
