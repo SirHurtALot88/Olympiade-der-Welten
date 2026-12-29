@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { GELDPLAN, klubGeldplan } from "@/lib/finance/klub-geldplan";
+import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { GELDPLAN, geldplanSperrtKauf, klubGeldplan } from "@/lib/finance/klub-geldplan";
 
 function stand(cash: number, gehalt: number) {
   return {
@@ -28,5 +29,33 @@ describe("klubGeldplan: Verteilung", () => {
     const plan = klubGeldplan(stand(0, 50), "T");
     expect(plan.fehlbetrag).toBeGreaterThan(0);
     expect(plan.kaufGeld).toBe(0);
+  });
+});
+
+describe("geldplanSperrtKauf: Gehaltsgrenze bei Neuverpflichtungen", () => {
+  const kauf = (kaderVorher: number) => ({ fee: 0, gehalt: 30, gehaltZugesagt: 0, kaderVorher, vertragslos: true });
+  const neu = () => {
+    const s = stand(0, 50) as unknown as { seasonState: Record<string, unknown>; teams: Array<Record<string, unknown>> };
+    s.seasonState.klubGeldplan = { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
+    s.teams[0]!.humanControlled = false;
+    (s as unknown as { seasonState: Record<string, unknown> }).seasonState.teamControlSettings = { T: { teamId: "T", controlMode: "ai" } };
+    return s as never;
+  };
+
+  it("sperrt ueber der Grenze, aber nie bis zum Pflichtkader und nie ohne Regel", () => {
+    expect(geldplanSperrtKauf(neu(), "T", kauf(12))).toBe(true);
+    expect(geldplanSperrtKauf(neu(), "T", kauf(pflichtKaderFuer(neu()) - 1))).toBe(false);
+    expect(geldplanSperrtKauf(stand(0, 50), "T", kauf(12))).toBe(false);
+  });
+
+  it("ueber der Grenze darf getauscht werden: nur so viel Gehalt, wie vorher abgegeben wurde", () => {
+    const s = neu() as unknown as { transferHistory: unknown[] };
+    s.transferHistory = [{ transferType: "sell", seasonId: "season-2", fromTeamId: "T", salary: 30, fee: 10 }];
+    expect(geldplanSperrtKauf(s as never, "T", kauf(12))).toBe(false);
+    expect(geldplanSperrtKauf(s as never, "T", { ...kauf(12), gehalt: 31 })).toBe(true);
+    s.transferHistory.push({ transferType: "buy", seasonId: "season-2", toTeamId: "T", salary: 1, fee: 0 });
+    expect(geldplanSperrtKauf(s as never, "T", kauf(12))).toBe(true);
+    s.transferHistory = [{ transferType: "sell", seasonId: "season-1", fromTeamId: "T", salary: 30, fee: 10 }];
+    expect(geldplanSperrtKauf(s as never, "T", kauf(12))).toBe(true);
   });
 });
