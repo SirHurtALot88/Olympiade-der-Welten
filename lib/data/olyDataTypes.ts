@@ -3510,8 +3510,8 @@ export type VorvertragRecord = {
   entschiedenSpieltag?: number;
   /** ABSCHLUSS_BESTAETIGUNG (22.12.): zugesagt, aber der Mensch hat noch nicht „Akzeptieren“ gedrueckt. */
   bestaetigungOffen?: boolean;
-  /** ABSTIEGSKLAUSEL: vor dem Abstieg des Zielklubs geschlossen, der neue Vertrag beginnt gekuerzt. */
-  abstiegsKuerzungVorgemerkt?: boolean;
+  /** LIGAKLAUSEL: vor dem Auf-/Abstieg des Zielklubs geschlossen; in dieser Liga gilt das vereinbarte Gehalt. */
+  klauselHeimLiga?: "liga1" | "liga2";
 };
 
 export type ContractEventRecord = {
@@ -3819,6 +3819,9 @@ export type LeihBuch = {
   kiLauf: string[];
 };
 
+/** LIGAKLAUSEL (29.12., `lib/contracts/abstiegs-klausel.ts`). `heim` = Liga bei Unterschrift, `aktiv` = geltendes Gehalt, `seit` = Saison der letzten Umstellung. */
+export type LigaGehalt = { heim: "liga1" | "liga2"; aktiv: "liga1" | "liga2"; liga1: number; liga2: number; seit?: string };
+
 export type RosterEntry = {
   id: string;
   teamId: string;
@@ -3876,10 +3879,8 @@ export type RosterEntry = {
   wechselSperre?: { saison: number; bis: "winter" | "saisonwechsel" } | null;
   /** ABSTIEGSKLAUSEL (29.12., `lib/contracts/abstiegs-klausel.ts`): Vertrag stammt von vor der Regel und hat keine Klausel. Eine neue Unterschrift entfernt die Marke. */
   ohneAbstiegsKlausel?: true;
-  /** ABSTIEGSKLAUSEL: gesetzt = das Gehalt ist wegen Abstieg gekuerzt; beim Wiederaufstieg gilt wieder `vollesJahresgehalt`. */
-  abstiegsKuerzung?: { faktor: number; vollesJahresgehalt: number; seasonId: string } | null;
-  /** ABSTIEGSKLAUSEL: nach dem letzten Spieltag dieser Saison unterschrieben, ihr Abstieg ist schon eingepreist. */
-  klauselAbSaisonNach?: string | null;
+  /** LIGAKLAUSEL: die zwei Jahresgehaelter des Vertrags; fehlt, solange seit der Unterschrift weder gebucht noch verlaengert wurde. */
+  ligaGehalt?: LigaGehalt;
   /** LEIHE (27.12., KM6, `lib/leihe/leihe.ts`): gesetzt = der Spieler ist ausgeliehen. `teamId` ist der Ausleiher, gehoeren tut er `leihe.verleiherTeamId`. */
   leihe?: LeiheVertrag | null;
   upkeep: number;
@@ -4364,8 +4365,8 @@ export type AngebotVorgangRecord = {
   raten?: number | null;
   gestelltAm: string | null;
   status: AngebotStatus;
-  /** ABSTIEGSKLAUSEL: vor dem Abstieg des Kaeufers zugesagt, der neue Vertrag beginnt gekuerzt. */
-  abstiegsKuerzungVorgemerkt?: boolean;
+  /** LIGAKLAUSEL: vor dem Auf-/Abstieg des Kaeufers zugesagt; in dieser Liga gilt das vereinbarte Gehalt. */
+  klauselHeimLiga?: "liga1" | "liga2";
   /** Gegenforderung des Verkaeufers (nur Status `gegenforderung`). */
   gegenBetrag?: number | null;
   /** ABLOESE-RATEN: Sofortbetrag und Ratenzahl der Gegenforderung („60 sofort“, „30 sofort + 40 in 3 Raten“, „80 in 4 Raten“); fehlen sie, gilt die Zahlweise des Gebots. */

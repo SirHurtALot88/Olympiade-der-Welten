@@ -15,7 +15,6 @@ import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { freiesGeldNachRuecklage } from "@/lib/arena/arena-ki-bewertung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
-import { geldplanDeckel, geldplanGilt } from "@/lib/finance/klub-geldplan";
 
 export type KiBauKasse = {
   kasse: number;
@@ -42,7 +41,7 @@ export function kiBaugeld(i: KiBauKasse): number {
 export function kiBaugeldFuerTeam(gameState: GameState, teamId: string): number | null {
   // SAISON_KREDIT (22.12., `lib/ai/ki-kredit-sperre.ts`): Kreditgeld ist kein Baugeld, mit offenem Saison-Kredit wird nicht gebaut.
   const kreditGrenze = kiBauKreditGrenze(gameState, teamId);
-  if (!geldVerteilungAktivFuer(gameState)) return geldplanGilt(gameState) ? Math.min(kreditGrenze ?? Number.POSITIVE_INFINITY, geldplanDeckel(gameState, teamId)) : kreditGrenze;
+  if (!geldVerteilungAktivFuer(gameState)) return kreditGrenze;
   const team = gameState.teams.find((t) => t.teamId === teamId);
   if (!team) return null;
   const kader = gameState.rosters.filter((r) => r.teamId === teamId);
@@ -58,7 +57,7 @@ export function kiBaugeldFuerTeam(gameState: GameState, teamId: string): number 
     auslaufendeGehaelter: kader.filter((r) => r.contractLength <= 1).reduce((s, r) => s + (r.salary ?? 0), 0),
     kaufziele: kiMerklisteFuerTeam(gameState, teamId).length > 0,
   });
-  return Math.min(luxus, kreditGrenze ?? Number.POSITIVE_INFINITY, geldplanDeckel(gameState, teamId));
+  return kreditGrenze == null ? luxus : Math.min(luxus, kreditGrenze);
 }
 
 /** Darf die KI jetzt eine Stufe fuer `kosten` bauen? Ohne die Regel immer. */

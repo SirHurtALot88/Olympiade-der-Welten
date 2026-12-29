@@ -6,7 +6,7 @@
  *
  * ANSCHLÜSSE für andere Regeln (je genau eine Stelle):
  *  - Einnahmenhöhe (TV, Sponsoren, Fans): `festeEinnahmenNaechsteSaison` bzw. `festeEinnahmenFuer`, hier wird nichts dazugezählt.
- *  - Gehälter der nächsten Saison (Abstiegsklausel, Wünsche): `gehaltNaechsteSaison`.
+ *  - Gehälter der nächsten Saison (Abstiegsklausel, Wünsche): `gehaltssummeNaechsteSaison`.
  *  - Apron (Draft, Tarife): `estimateApronLevyAtSalary`.
  *  - Wertverlust und Verjüngen (Potenzial, Alter): Topf `verjuengen`, `kaderAusblick` (Regel `kaderErsatz`).
  */
@@ -16,7 +16,8 @@ import { klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
 import { estimateApronLevyAtSalary } from "@/lib/ai/ai-apron-cost-service";
 import { darfNochLeihen, istInSchuldenNot, kreditSperrGrund, laufzeitDeckel, schuldenLage, SCHULDEN_VERKAUF } from "@/lib/ai/schulden-lage";
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
-import { festeEinnahmenNaechsteSaison } from "@/lib/contracts/gehaltsmasse";
+import { gehaltssummeNaechsteSaison } from "@/lib/contracts/abstiegs-klausel";
+import { festeEinnahmenIn, festeEinnahmenNaechsteSaison } from "@/lib/contracts/gehaltsmasse";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { offeneRatenBisSaisonende } from "@/lib/finance/abloese-raten";
 import { istJeSpieltagSaison, ungebuchterAnteil, ungebuchtesGehalt } from "@/lib/finance/finanzen-je-spieltag";
@@ -33,15 +34,12 @@ import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 export const GELDPLAN = {
   /** Chris: Mindestkader 12. */
   kaderMin: 12,
-  /** Ziel der Gehaltsquote an den festen Einnahmen, je Liga (Konzept 29.12.). Nur Ziel, keine Sperre. `@stellschraube` */
-  gehaltsZiel: { liga1: 0.75, liga2: 0.9 },
   /** Rücklage bei Aufsteigern und Klubs in Abstiegsgefahr um diesen Faktor höher. `@stellschraube` */
   ruecklageUnsicher: 1.5,
+  /** Die Rücklage bindet höchstens diesen Anteil der Jahreseinnahmen, sonst kauft ein reicher Klub nie (Stand-Befund P-C). `@stellschraube` */
+  ruecklageAnteil: 0.2,
   /** Anteil des freien Geldes, den der Klub zum zusätzlichen Tilgen nimmt: vorsichtige Manager zuerst, mutige später. `@stellschraube` */
   tilgen: { ruhig: 1, taktiker: 0.6, hitzkopf: 0.3, draufgaenger: 0.15 } satisfies Record<ManagerCharakter, number>,
-  /** Gehalt nach Auf- bzw. Abstieg (Chris 29.12.: „33 % mehr und … 25 % weniger“). `@stellschraube` */
-  gehaltAufstieg: 4 / 3,
-  gehaltAbstieg: 3 / 4,
 } as const;
 
 export type GeldplanTopfId = "gehalt_raten" | "kader" | "apron" | "ruecklage" | "schulden" | "verjuengen" | "wunsch" | "verleihen";
@@ -60,8 +58,7 @@ export type KlubGeldplan = {
   toepfe: GeldplanTopf[];
   /** Was über alle Pflichten hinaus für neue Spieler da ist (Verjüngen, Wunsch, Rest). */
   kaufGeld: number;
-  /** Soll (Ziel) und Obergrenze der Jahresgehälter: Obergrenze = Einnahmen minus Jahresraten. */
-  gehaltsZiel: number;
+  /** Obergrenze der Jahresgehälter = Einnahmen minus Jahresraten. */
   gehaltsObergrenze: number;
   /** Fehlt Geld für die ersten drei Töpfe: so viel. */
   fehlbetrag: number;
@@ -78,29 +75,26 @@ const rund = (w: number) => Math.round(w * 100) / 100;
  */
 export function geldplanSperrtKauf(gameState: GameState, teamId: string, input: { fee: number; kaderVorher: number; vertragslos: boolean }): boolean {
   if (!geldplanGilt(gameState) || input.kaderVorher < pflichtKaderFuer(gameState)) return false;
+  // Im Startdraft (Saison 1) gilt der Draft-Plan.
+  if (gameState.seasonState.leagueSetupStatus === "in_progress" || /(^|-)1$/.test(gameState.season.id)) return false;
   if (getTeamControlSettings(gameState, teamId)?.controlMode !== "ai") return false;
   const plan = klubGeldplan(gameState, teamId);
   return plan.verkaufen.muss || (!input.vertragslos && input.fee > plan.kaufGeld + 0.05);
 }
 
-/** Was der Plan an Geld fuers Kaufen und Bauen uebrig laesst; ohne Regel unbegrenzt. */
-export function geldplanDeckel(gameState: GameState, teamId: string): number {
-  return geldplanGilt(gameState) ? klubGeldplan(gameState, teamId).kaufGeld : Number.POSITIVE_INFINITY;
+/** Jahresgehälter, die der Klub trägt: in der laufenden Saison die heutigen, am Saisonende die der nächsten (in der dann gültigen Liga). */
+function gehaltJahrFuer(gameState: GameState, teamId: string): number {
+  if (isSeasonEndPhase(gameState.gamePhase ?? "season_active")) return gehaltssummeNaechsteSaison(gameState, teamId);
+  return rund(gameState.rosters.filter((r) => r.teamId === teamId).reduce((s, r) => s + (r.salary ?? 0), 0));
 }
 
-/** Jahresgehälter, die der Kader in der nächsten Saison trägt: laufende Verträge, umgerechnet auf die Liga, in der man dann spielt. */
-export function gehaltNaechsteSaison(gameState: GameState, teamId: string): number {
-  const amEnde = isSeasonEndPhase(gameState.gamePhase ?? "season_active");
-  const summe = gameState.rosters
-    .filter((r) => r.teamId === teamId && (!amEnde || (r.contractLength ?? 0) > 1))
-    .reduce((s, r) => s + (r.inSaisonVerlaengerung?.seasonId === gameState.season.id ? r.inSaisonVerlaengerung.neuesGehalt : (r.salary ?? 0)), 0);
-  return rund(summe * ligaGehaltsFaktor(gameState, teamId, amEnde));
-}
-
-/** Nur solange der Wechsel feststeht, die Gehälter aber noch nicht umgestellt sind (Regel `abstiegsKlausel`); sonst 1. */
-function ligaGehaltsFaktor(gameState: GameState, teamId: string, amEnde: boolean): number {
-  if (!amEnde || !(gameState.seasonState as { abstiegsKlausel?: unknown }).abstiegsKlausel) return 1;
-  if ((gameState.seasonState.leagueMovementLogs ?? []).some((l) => l.seasonId === gameState.season.id)) return 1;
+/**
+ * Auf- oder Abstieg, der feststeht, aber noch nicht gebucht ist (Saisonende vor dem Ligawechsel). Nach der Buchung stehen Liga, Gehälter und
+ * Einnahmen schon richtig im Spielstand; dann wird nichts ein zweites Mal umgerechnet.
+ */
+function ausstehenderWechsel(gameState: GameState, teamId: string): "auf" | "ab" | null {
+  if (!isSeasonEndPhase(gameState.gamePhase ?? "season_active")) return null;
+  if ((gameState.seasonState.leagueMovementLogs ?? []).some((l) => l.seasonId === gameState.season.id)) return null;
   const liga = getLeagueOf(gameState, teamId);
   const { aufstieg, abstieg } = aufAbErgebnis({
     liga: liga === "liga1" ? 1 : liga === "liga2" ? 2 : null,
@@ -109,7 +103,13 @@ function ligaGehaltsFaktor(gameState: GameState, teamId: string, amEnde: boolean
     teamId,
     playoff: playoffErgebnisFuer(gameState, gameState.season.id),
   });
-  return aufstieg ? GELDPLAN.gehaltAufstieg : abstieg ? GELDPLAN.gehaltAbstieg : 1;
+  return aufstieg ? "auf" : abstieg ? "ab" : null;
+}
+
+/** Feste Einnahmen der nächsten Saison, in der Liga, in der man dann spielt. */
+function einnahmenNaechsteSaison(gameState: GameState, teamId: string): number {
+  const wechsel = ausstehenderWechsel(gameState, teamId);
+  return wechsel ? festeEinnahmenIn(gameState, teamId, wechsel === "auf" ? "liga1" : "liga2") : festeEinnahmenNaechsteSaison(gameState, teamId);
 }
 
 export function klubGeldplan(gameState: GameState, teamId: string): KlubGeldplan {
@@ -126,9 +126,9 @@ function rechne(gameState: GameState, teamId: string): KlubGeldplan {
   const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
   const kader = gameState.rosters.filter((r) => r.teamId === teamId);
 
-  const einnahmenJahr = naechste ? festeEinnahmenNaechsteSaison(gameState, teamId) : festeEinnahmenFuer(gameState, teamId);
+  const einnahmenJahr = naechste ? einnahmenNaechsteSaison(gameState, teamId) : festeEinnahmenFuer(gameState, teamId);
   const einnahmen = einnahmenJahr * offen;
-  const gehaltJahr = gehaltNaechsteSaison(gameState, teamId);
+  const gehaltJahr = gehaltJahrFuer(gameState, teamId);
   const gehaltOffen = jeSpieltag ? ungebuchtesGehalt(gameState, teamId) : gehaltJahr;
   const ratenJahr = getTeamAnnualLoanInstallment(gameState, teamId);
   const abloese = jeSpieltag
@@ -141,9 +141,8 @@ function rechne(gameState: GameState, teamId: string): KlubGeldplan {
   const bleiben = naechste ? kader.filter((r) => (r.contractLength ?? 0) > 1).length : kader.length;
   const fehlend = Math.max(0, Math.max(GELDPLAN.kaderMin, pflichtKaderFuer(gameState)) - bleiben);
 
-  const ligaName = getLeagueOf(gameState, teamId) ?? "liga1";
   const unsicher = istUnsicher(gameState, teamId);
-  const ruecklage = klubPlanReserveFuer(gameState, teamId) * (unsicher ? GELDPLAN.ruecklageUnsicher : 1);
+  const ruecklage = Math.min(klubPlanReserveFuer(gameState, teamId), einnahmenJahr * GELDPLAN.ruecklageAnteil) * (unsicher ? GELDPLAN.ruecklageUnsicher : 1);
 
   let rest = Math.max(0, kasse + einnahmen);
   const toepfe: GeldplanTopf[] = [];
@@ -180,7 +179,6 @@ function rechne(gameState: GameState, teamId: string): KlubGeldplan {
     ratenJahr: rund(ratenJahr),
     toepfe,
     kaufGeld: muss ? 0 : kaufGeld,
-    gehaltsZiel: rund(einnahmenJahr * GELDPLAN.gehaltsZiel[ligaName === "liga2" ? "liga2" : "liga1"]),
     gehaltsObergrenze: rund(Math.max(0, einnahmenJahr - ratenJahr)),
     fehlbetrag,
     leihen: {
@@ -195,13 +193,14 @@ function rechne(gameState: GameState, teamId: string): KlubGeldplan {
 }
 
 function grundFuerVerkauf(lage: ReturnType<typeof schuldenLage>): string {
-  return lage.verzug ? "Kredit im Verzug" : lage.zuHoch ? "Schulden über der Grenze" : "Gehälter und Raten über den Einnahmen";
+  return lage.verzug ? "Kredit im Verzug" : lage.zuHoch ? "Schulden über der Grenze" : "Kasse und Einnahmen decken Gehälter und Raten nicht";
 }
 
 /** Aufgestiegen oder in Abstiegsgefahr: die Einnahmen sind weniger sicher, die Rücklage größer. */
 function istUnsicher(gameState: GameState, teamId: string): boolean {
   const logs = gameState.seasonState.leagueMovementLogs ?? [];
-  if (logs[logs.length - 1]?.promotedTeamIds?.includes(teamId)) return true;
+  // Neue Protokolle stehen vorn.
+  if (logs[0]?.promotedTeamIds?.includes(teamId)) return true;
   if (getLeagueOf(gameState, teamId) !== "liga1") return false;
   const rang = gameState.seasonState.standings?.[teamId]?.rank;
   return rang != null && rang > ligaGroesseFuer(gameState) * 0.75;
