@@ -1167,7 +1167,7 @@
         if(E.pmT0==null)E.pmT0=rennT;
         const wind=E.markeWort==="im Windschatten", abl=E.markeWort==="löst ab", jagd=E.markeWort==="jagt";
         r.push({key:"reg|"+E.id,a,b,t0:E.pmT0,bis:E.bis,art:abl?"abloesung":wind?"wind":jagd?"jagd":E.art,farbe:abl?ZF_PAAR_FARBE.abloesung:wind?ZF_PAAR_FARBE.wind:jagd?ZF_PAAR_FARBE.jagd:(ZF_BZ_FARBE[E.art]||ZF_PAAR_FARBE.zz),
-          wort:E.markeWort||(E.kopf==="Anschieben"?"schiebt an":E.kopf==="Hilfe"?"zieht hoch":(E.kopf||"").toLowerCase())});
+          text:E.markeText||null,wort:E.markeWort||(E.kopf==="Anschieben"?"schiebt an":E.kopf==="Hilfe"?"zieht hoch":(E.kopf||"").toLowerCase())});
       }
     }
     return r;
@@ -1201,7 +1201,7 @@
         ctx.strokeStyle=q[2]; ctx.lineWidth=lw; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
       }
       {   // Schild (Kuerzel wie an den Namensschildern, dazu das Wort der Karte): Platzsuche, damit es keinem Namensschild in die Quere kommt
-        const fs=Math.max(11,Math.round(0.13*fh)), txt=(kernKuerzel(k.a)+" > "+kernKuerzel(k.b)).toUpperCase()+" · "+k.wort, mx=(ax+bx)/2;
+        const fs=Math.max(11,Math.round(0.13*fh)), txt=k.text||((kernKuerzel(k.a)+" > "+kernKuerzel(k.b)).toUpperCase()+" · "+k.wort), mx=(ax+bx)/2;
         ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
         const w=Math.round(ctx.measureText(txt).width+fs*0.9), h=Math.round(fs*1.24), unten=Math.max(ay,by), oben=Math.min(ay,by);
         // Namensschilder aller Figuren im Bild (geschaetzt: mittig unter dem Fuss, etwa 0,08 bis 0,42 Figurenhoehen tief, 0,3 breit je Seite)

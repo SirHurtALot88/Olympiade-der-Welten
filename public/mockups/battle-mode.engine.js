@@ -80681,7 +80681,7 @@ function hypot(...werte) {
         if(E.pmT0==null)E.pmT0=rennT;
         const wind=E.markeWort==="im Windschatten", abl=E.markeWort==="löst ab", jagd=E.markeWort==="jagt";
         r.push({key:"reg|"+E.id,a,b,t0:E.pmT0,bis:E.bis,art:abl?"abloesung":wind?"wind":jagd?"jagd":E.art,farbe:abl?ZF_PAAR_FARBE.abloesung:wind?ZF_PAAR_FARBE.wind:jagd?ZF_PAAR_FARBE.jagd:(ZF_BZ_FARBE[E.art]||ZF_PAAR_FARBE.zz),
-          wort:E.markeWort||(E.kopf==="Anschieben"?"schiebt an":E.kopf==="Hilfe"?"zieht hoch":(E.kopf||"").toLowerCase())});
+          text:E.markeText||null,wort:E.markeWort||(E.kopf==="Anschieben"?"schiebt an":E.kopf==="Hilfe"?"zieht hoch":(E.kopf||"").toLowerCase())});
       }
     }
     return r;
@@ -80715,7 +80715,7 @@ function hypot(...werte) {
         ctx.strokeStyle=q[2]; ctx.lineWidth=lw; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
       }
       {   // Schild (Kuerzel wie an den Namensschildern, dazu das Wort der Karte): Platzsuche, damit es keinem Namensschild in die Quere kommt
-        const fs=Math.max(11,Math.round(0.13*fh)), txt=(kernKuerzel(k.a)+" > "+kernKuerzel(k.b)).toUpperCase()+" · "+k.wort, mx=(ax+bx)/2;
+        const fs=Math.max(11,Math.round(0.13*fh)), txt=k.text||((kernKuerzel(k.a)+" > "+kernKuerzel(k.b)).toUpperCase()+" · "+k.wort), mx=(ax+bx)/2;
         ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
         const w=Math.round(ctx.measureText(txt).width+fs*0.9), h=Math.round(fs*1.24), unten=Math.max(ay,by), oben=Math.min(ay,by);
         // Namensschilder aller Figuren im Bild (geschaetzt: mittig unter dem Fuss, etwa 0,08 bis 0,42 Figurenhoehen tief, 0,3 breit je Seite)
@@ -81551,7 +81551,7 @@ function hypot(...werte) {
     try{ calloutAus(); hudEinblenderWeg(); }catch(err){}   // eine Meldung je Moment: ein gerade stehendes Banner des Motors weicht dem Urteil (es bleibt in den Highlights und im Rangband)
     const kopf=milde?"Ermahnung":p.symbol==="rot"?"Platzverweis":p.symbol==="zeit"?"Zeitstrafe":"Verwarnung";
     const strafe=milde?"keine, nur Ermahnung":p.symbol==="rot"?"Rot · raus aus der Etappe":p.symbol==="zeit"?"Gelb · +"+String(r.zeitstrafeS).replace(".",",")+" s":"Gelb";
-    S.ereignisse.push({art:"schiri",paar:[a.id,b.id],id:"schiri|"+(S.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf,titel:p.text,
+    S.ereignisse.push({art:"schiri",paar:[a.id,b.id],markeText:milde?"Schiri ermahnt "+a.n:null,id:"schiri|"+(S.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf,titel:p.text,
       zeilen:[["Schiri",S.schiri.name],["Karte",strafe],["Vorfall",vorfall||"Kontakt"],["Abstand",(luecke*zfKoMeter()).toFixed(1).replace(".",",")+" m"]]});
     feed(a.seite,p.text,false,"Schiedsrichter · "+S.schiri.name,"schiri");
     return true;
@@ -118560,8 +118560,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(f.sym==="zeit"){ ctx.fillStyle="#1b1305"; ctx.font="700 "+Math.round(8*fg)+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("Z",0,1); }
       ctx.restore();
       ctx.save(); ctx.globalAlpha=a; ctx.font="700 "+Math.round(15*fg)+"px 'RaniraSeason','Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.lineWidth=4; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.92)"; const wort=f.sym==="rot"?"Platzverweis":f.sym==="zeit"?"Zeitstrafe":f.sym==="frei"?(f.ermahnt?"Ermahnt":"Nicht gesehen"):"Gelb", wy=pa[1]-(kr.koerperHoch+76)*fg;
-      ctx.strokeText(wort,pa[0],wy); ctx.fillStyle=farbe; ctx.fillText(wort,pa[0],wy); ctx.restore();
+      ctx.lineWidth=4; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.92)"; const wort=f.sym==="rot"?"Platzverweis":f.sym==="zeit"?"Zeitstrafe":f.sym==="frei"?"Nicht gesehen":"Gelb", wy=pa[1]-(kr.koerperHoch+76)*fg;
+      if(!f.ermahnt){ ctx.strokeText(wort,pa[0],wy); ctx.fillStyle=farbe; ctx.fillText(wort,pa[0],wy); }   // Ermahnung: das Hinweisfeld sagt es schon
+      ctx.restore();
       if(Z&&!Z.down){
         ctx.save(); ctx.globalAlpha=a*0.9; const pz=kernPunkt(kr,Z.x,Z.y);
         ctx.strokeStyle="#f4f4f4"; ctx.lineWidth=2; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.ellipse(pz[0],pz[1],kr.ringRx*1.1,kr.ringRy*1.1,0,0,Math.PI*2); ctx.stroke();

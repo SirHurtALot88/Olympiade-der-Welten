@@ -181,7 +181,7 @@
     try{ calloutAus(); hudEinblenderWeg(); }catch(err){}   // eine Meldung je Moment: ein gerade stehendes Banner des Motors weicht dem Urteil (es bleibt in den Highlights und im Rangband)
     const kopf=milde?"Ermahnung":p.symbol==="rot"?"Platzverweis":p.symbol==="zeit"?"Zeitstrafe":"Verwarnung";
     const strafe=milde?"keine, nur Ermahnung":p.symbol==="rot"?"Rot · raus aus der Etappe":p.symbol==="zeit"?"Gelb · +"+String(r.zeitstrafeS).replace(".",",")+" s":"Gelb";
-    S.ereignisse.push({art:"schiri",paar:[a.id,b.id],id:"schiri|"+(S.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf,titel:p.text,
+    S.ereignisse.push({art:"schiri",paar:[a.id,b.id],markeText:milde?"Schiri ermahnt "+a.n:null,id:"schiri|"+(S.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf,titel:p.text,
       zeilen:[["Schiri",S.schiri.name],["Karte",strafe],["Vorfall",vorfall||"Kontakt"],["Abstand",(luecke*zfKoMeter()).toFixed(1).replace(".",",")+" m"]]});
     feed(a.seite,p.text,false,"Schiedsrichter · "+S.schiri.name,"schiri");
     return true;

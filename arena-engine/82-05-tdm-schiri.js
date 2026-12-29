@@ -400,8 +400,9 @@
       if(f.sym==="zeit"){ ctx.fillStyle="#1b1305"; ctx.font="700 "+Math.round(8*fg)+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("Z",0,1); }
       ctx.restore();
       ctx.save(); ctx.globalAlpha=a; ctx.font="700 "+Math.round(15*fg)+"px 'RaniraSeason','Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.lineWidth=4; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.92)"; const wort=f.sym==="rot"?"Platzverweis":f.sym==="zeit"?"Zeitstrafe":f.sym==="frei"?(f.ermahnt?"Ermahnt":"Nicht gesehen"):"Gelb", wy=pa[1]-(kr.koerperHoch+76)*fg;
-      ctx.strokeText(wort,pa[0],wy); ctx.fillStyle=farbe; ctx.fillText(wort,pa[0],wy); ctx.restore();
+      ctx.lineWidth=4; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.92)"; const wort=f.sym==="rot"?"Platzverweis":f.sym==="zeit"?"Zeitstrafe":f.sym==="frei"?"Nicht gesehen":"Gelb", wy=pa[1]-(kr.koerperHoch+76)*fg;
+      if(!f.ermahnt){ ctx.strokeText(wort,pa[0],wy); ctx.fillStyle=farbe; ctx.fillText(wort,pa[0],wy); }   // Ermahnung: das Hinweisfeld sagt es schon
+      ctx.restore();
       if(Z&&!Z.down){
         ctx.save(); ctx.globalAlpha=a*0.9; const pz=kernPunkt(kr,Z.x,Z.y);
         ctx.strokeStyle="#f4f4f4"; ctx.lineWidth=2; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.ellipse(pz[0],pz[1],kr.ringRx*1.1,kr.ringRy*1.1,0,0,Math.PI*2); ctx.stroke();
