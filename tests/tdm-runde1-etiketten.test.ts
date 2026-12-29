@@ -46,7 +46,7 @@ describe("Testansicht-HUD: Format aus den neuen Stempeln", () => {
 
   it("Kampf-HUD: kein Dauer-Erklaersatz im Kopf, keine untere Impact-Leiste, Endbild zaehlt die echten Figuren", () => {
     const hud = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
-    expect(hud).toMatch(/\) : kampfAn \? null : \(/);
+    expect(hud).toMatch(/\{kampfAn \? null : \(\s*<span className="satz"/);
     expect(hud).toMatch(/!istPod && !kampfAn && alle\.length/);
     expect(hud).toMatch(/anzahlGespielt \? `\$\{anzahlGespielt\} gegen \$\{anzahlGespielt\}`/);
   });
