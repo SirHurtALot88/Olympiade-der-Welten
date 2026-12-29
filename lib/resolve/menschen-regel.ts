@@ -45,9 +45,10 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "verzicht" = Aufloesen mit Verzicht (Schritt 9, lib/market/aufloesung-verzicht.ts)
  *   "herz" = Das Herz spricht mit: Heimkehr zum Herzensklub, Treue und Wanderlust (lib/wechsel/herz.ts)
  *   "frust" = Frustausraster und Streit mit den eigenen Leuten, nur zusammen mit Dirty Sport (arena-engine/20-09, lib/morale/frust.ts)
+ *   "philosophie" = KI-Klubs kaufen, halten und holen Nachwuchs nach ihrer Linie (Achse der Identitaet, lib/ai/klub-philosophie.ts)
  *   "gespraech-zwei" = Das Gespraech: Beschwerde mit Vergleich, Versprechen, Aufschub, stiller Abschied (Lebendige Welt 5, lib/morale/beschwerde.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "philosophie"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).
@@ -64,6 +65,7 @@ export const MENSCHEN_NACHRUESTBAR: readonly string[] = [
   "abschiedssaison", // Schritt 10b
   "legenden", // Schritt 10c
   "mentor", // Schritt 11
+  "philosophie", // KI-Klubs nach eigener Linie (29.12.)
 ];
 
 export type MenschenRegel = "alt" | "neu";

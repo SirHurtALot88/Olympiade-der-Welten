@@ -8,6 +8,7 @@
  * Rein, ohne Wuerfel. Alle Zahlen stehen in `WICHTIGKEIT`.
  */
 import { weicheBremse } from "@/lib/ai/kaeufer-einstieg";
+import { ACHSEN_NAME, istLinienTraeger, philosophieFuer } from "@/lib/ai/klub-philosophie";
 import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { verkaeuferKassenlage } from "@/lib/finance/abloese-raten";
@@ -37,6 +38,8 @@ export const WICHTIGKEIT = {
   ersatzVoll: 4,
   liebling: 0.12,
   kapitaen: 0.08,
+  /** KLUB_PHILOSOPHIE: Traeger der Klub-Linie (beste drei auf der Hauptachse). */
+  linie: 0.15,
   /** Vielfaches des Richtpreises, das der Klub verlangt. */
   faktor: { leistungstraeger: 2.3, stamm: 1.9, rotation: 1.6, ergaenzung: 1.35 } as Record<WichtigkeitStufe, number>,
   /** Daempfer auf den AUFSCHLAG (Faktor minus 1). */
@@ -232,7 +235,8 @@ export function wichtigkeitFuer(gameState: GameState, eingabe: WichtigkeitEingab
   if (!zeile) return null;
   const liebling = lieblingFuerSaison(gameState, teamId)?.playerId === playerId;
   const kapitaen = (gameState.teamCaptains ?? []).some((c) => c.teamId === teamId && c.seasonId === gameState.season.id && c.playerId === playerId);
-  const punktwert = wichtigkeitPunktwert({ ...zeile, liebling, kapitaen });
+  const linie = istLinienTraeger(gameState, teamId, playerId) ? ACHSEN_NAME[philosophieFuer(gameState, teamId)!.haupt] : null;
+  const punktwert = Math.min(1, wichtigkeitPunktwert({ ...zeile, liebling, kapitaen }) + (linie ? WICHTIGKEIT.linie : 0));
   const stufe = wichtigkeitStufe(punktwert);
   const eintrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
   const kasse = verkaeuferKassenlage(gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0, kaderJahresgehaltAmSpieltag(gameState, teamId, null));
@@ -244,14 +248,14 @@ export function wichtigkeitFuer(gameState: GameState, eingabe: WichtigkeitEingab
     willAbgeben: eingabe.willAbgeben === true,
   };
   const normal = normalPreisAktivFuer(gameState);
-  return { stufe, punktwert: Math.round(punktwert * 100) / 100, faktor: wichtigkeitFaktor(stufe, daempfer, normal), satz: wichtigkeitSatz(gameState, playerId, stufe, { ...zeile, liebling, kapitaen }, daempfer, normal) };
+  return { stufe, punktwert: Math.round(punktwert * 100) / 100, faktor: wichtigkeitFaktor(stufe, daempfer, normal), satz: wichtigkeitSatz(gameState, playerId, stufe, { ...zeile, liebling, kapitaen, linie }, daempfer, normal) };
 }
 
 function wichtigkeitSatz(
   gameState: GameState,
   playerId: string,
   stufe: WichtigkeitStufe,
-  z: SpielerZeile & { liebling: boolean; kapitaen: boolean },
+  z: SpielerZeile & { liebling: boolean; kapitaen: boolean; linie: string | null },
   d: WichtigkeitDaempfer,
   normal: boolean,
 ): string {
@@ -261,6 +265,7 @@ function wichtigkeitSatz(
   if (z.punkteRang != null && z.punkteRang <= 3) merkmale.push(`Nummer ${z.punkteRang} nach Punkten`);
   else if (z.wertRang <= 3) merkmale.push(`Nummer ${z.wertRang} im Kader nach Marktwert`);
   if (z.ohneErsatz > 0) merkmale.push(z.ohneErsatz === 1 ? "in einer Disziplin ohne Ersatz" : `in ${z.ohneErsatz} Disziplinen ohne Ersatz`);
+  if (z.linie) merkmale.push(`trägt die ${z.linie}-Linie des Klubs`);
   if (z.kapitaen) merkmale.push("Kapitän");
   if (z.liebling) merkmale.push("Liebling im Klub");
   const klammer = merkmale.length ? ` (${merkmale.join(", ")})` : "";

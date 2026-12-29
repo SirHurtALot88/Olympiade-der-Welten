@@ -3,6 +3,7 @@
  * docs/design/ereignis-katalog-21-12.md Abschnitt 9). Alles aus gebuchten Zahlen; nichts wird gespeichert oder gebucht
  * (die Moral aus L24 „Team der Halbserie“ bleibt deshalb weg). Keine Kassen, keine Scouting-Werte.
  */
+import { linienKaufgrund } from "@/lib/ai/klub-philosophie";
 import { ABSCHIED_TEIL, ansageBekannt, klubHeute } from "@/lib/alter/abschiedssaison-kern";
 import { karriereBuchVon } from "@/lib/alter/karriere-ende";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
@@ -282,7 +283,10 @@ function z30(lage: Lage): Kandidat[] {
           "Die neuen Kollegen haben vorsorglich ihre Plätze verteidigt.",
           "Jetzt muss es nur noch klappen.",
         ]);
-        return { titel, text: [satz`${herkunft}${preis} ${pointe}`], bild: P.bild };
+        // KLUB_PHILOSOPHIE: der Kaufgrund, aber nur, wenn er heute stimmt.
+        const linie = linienKaufgrund(lage.saison.gameState, Z.id, P.id);
+        const grund = linie ? satz` ${Z.Nom} ${Z.v("setzt", "setzen")} auf ${linie.achse}, und dort gehört ${P.erOderName} beim Klub sofort zu den besten drei.` : satz``;
+        return { titel, text: [satz`${herkunft}${preis}${grund} ${pointe}`], bild: P.bild };
       },
     };
   });

@@ -20,6 +20,7 @@ import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { tischPreisFuer } from "@/lib/ai/kaeufer-tischpreis";
 import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
+import { istSpitzeFuer, philosophieFaktor, philosophieFuer } from "@/lib/ai/klub-philosophie";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { gemerktJe, mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
@@ -310,7 +311,13 @@ function bereiteTeamVor(
   const gelegenheitFrei = kv != null && !kv.gelegenheitSchonGenutzt.has(teamId) && eigenerKader < rosterMaxFuer(kaderPlusFuer(gameState));
   const stoppGelegenheit = gelegenheitFrei ? kvGelegenheitSchwelle(stopp) : stopp;
   // SPEZIALISTEN (Stempel `kaufBedarf`): wer eine Luecke in einem Kernwert schliesst, rueckt in der Vorauswahl und in der Zielliste nach vorn.
-  const spezialist = spezialistGewichtFuer(gameState, teamId);
+  // KLUB_PHILOSOPHIE: wer eine Linie hat, ordnet nach ihr statt nach den Kernwert-Luecken.
+  const linie = philosophieFuer(gameState, teamId);
+  const luecken = linie ? null : spezialistGewichtFuer(gameState, teamId);
+  const spezialist = (playerId: string, view?: OrganicPlayerView) => {
+    if (!linie) return luecken!(playerId);
+    return view ? philosophieFaktor(linie, view) : 1;
+  };
   // KLUB_PLAN (K2): seine Wünsche stehen vorn und dürfen bis zu seinem Höchstpreis die Schwelle wie ein Gelegenheitskauf senken.
   const planWuensche = planWunschFolge(gameState, teamId, saveId);
   const stoppWunsch = kvGelegenheitSchwelle(stopp);
@@ -318,7 +325,7 @@ function bereiteTeamVor(
   const kandidatenViews = auslandsVorauswahl(
     plan.candidates,
     (view) => istAuslandKlubId(eintragJeSpieler.get(view.playerId)?.eintrag.teamId),
-    (view) => (view.marketValue * 0.1 > budget.frei ? Number.NEGATIVE_INFINITY : buyUtility({ ...view, preisAbloese: view.marketValue }, zustand) * spezialist(view.playerId)),
+    (view) => (view.marketValue * 0.1 > budget.frei ? Number.NEGATIVE_INFINITY : buyUtility({ ...view, preisAbloese: view.marketValue }, zustand) * spezialist(view.playerId, view)),
   );
   for (const kandidat of kandidatenViews) {
     const zeile = eintragJeSpieler.get(kandidat.playerId);
@@ -340,7 +347,9 @@ function bereiteTeamVor(
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     const wunsch = wunschpreise?.get(`${zeile.eintrag.teamId}:${view.playerId}`) ?? null;
     const geplant = planWuensche.get(view.playerId) ?? null;
-    if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > (geplant ? Math.min(stoppGelegenheit, stoppWunsch) : stoppGelegenheit))) continue;
+    // KLUB_PHILOSOPHIE: fehlt die Linie noch, darf ein Spitzenspieler dafuer die Schwelle wie ein Wunsch senken (Geld buendeln statt Breite).
+    const spitze = linie != null && !linie.steht && !linie.grundbedarf && istSpitzeFuer(linie, view);
+    if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > (geplant || spitze ? Math.min(stoppGelegenheit, stoppWunsch) : stoppGelegenheit))) continue;
     // Beim Auslandsklub rechnen Preis und Verfuegbarkeit auf seiner Sicht (dieselbe wie bei seiner Antwort); bei unseren Teams ist sie der Spielstand selbst.
     const verkaeuferStand = sichtFuerVerein(gameState, zeile.eintrag.teamId);
     const richtpreisErgebnis = richtpreisGemerkt(verkaeuferStand, zeile.spieler, zeile.eintrag, saveId);
@@ -389,7 +398,7 @@ function bereiteTeamVor(
     const nutzen = buyUtility({ ...view, preisAbloese: richtpreis }, zustand);
     let stoppZiel = stopp;
     let gelegenheit = false;
-    if (!(nutzen - stopp > 0) && geplant && richtpreis <= geplant.hoechstpreis && nutzen - stoppWunsch > 0) {
+    if (!(nutzen - stopp > 0) && ((geplant && richtpreis <= geplant.hoechstpreis) || spitze) && nutzen - stoppWunsch > 0) {
       stoppZiel = stoppWunsch;
     } else if (!(nutzen - stopp > 0)) {
       // Gelegenheitskauf: ein gelisteter Spieler unter 80 % seines normalen Richtpreises darf die Schwelle um 15 % senken.
@@ -427,7 +436,7 @@ function bereiteTeamVor(
   const geschmack = managerGeschmackFuer(gameState, teamId);
   const gewogen = ziele.flatMap((ziel) => {
     const spieler = eintragJeSpieler.get(ziel.playerId)?.spieler;
-    return spieler ? [{ spieler, ziel, nutzen: ziel.vorsprung * spezialist(ziel.playerId) }] : [];
+    return spieler ? [{ spieler, ziel, nutzen: ziel.vorsprung * spezialist(ziel.playerId, ziel.view) }] : [];
   });
   if (geschmack) {
     const faktor = geschmackFaktoren(gameState, geschmack, gewogen.map((g) => ({ spieler: g.spieler, marktwert: g.ziel.marktwert, werte: g.ziel.view.disciplineRatings })));
