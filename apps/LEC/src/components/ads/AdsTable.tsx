@@ -25,6 +25,8 @@ export interface AdsRowView {
 
 type SortKey = "name" | "price" | "stock" | "db" | "cap" | "rate" | "action" | "newRate" | "sold" | "wirkung";
 
+/** Zeilen je Schub: die Liste hat über tausend Angebote, alle auf einmal zu zeichnen macht die Seite zäh. */
+const SEITE = 150;
 const fmt = (n: number, d = 2) => n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (n: number) => `${n.toFixed(1).replace(".", ",")} %`;
 const SOURCES: Record<string, string> = { start: "Start", regel: "Regel", hand: "von Hand", test: "Test" };
@@ -47,19 +49,22 @@ export function AdsTable({ rows }: { rows: AdsRowView[] }) {
   const [key, setKey] = useState<SortKey>("action");
   const [asc, setAsc] = useState(true);
   const [filter, setFilter] = useState<"alle" | "aenderung">("alle");
+  const [suche, setSuche] = useState("");
+  const [limit, setLimit] = useState(SEITE);
   const [edit, setEdit] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const sorted = useMemo(() => {
-    const list = rows.filter((r) => filter === "alle" || r.action === "+1" || r.action === "-1");
+    const q = suche.trim().toLowerCase();
+    const list = rows.filter((r) => (filter === "alle" || r.action === "+1" || r.action === "-1") && (!q || r.name.toLowerCase().includes(q) || r.itemId.includes(q)));
     return [...list].sort((a, b) => {
       const x = sortValue(a, key);
       const y = sortValue(b, key);
       const c = typeof x === "string" && typeof y === "string" ? x.localeCompare(y, "de") : (x as number) - (y as number);
       return asc ? c : -c;
     });
-  }, [rows, key, asc, filter]);
+  }, [rows, key, asc, filter, suche]);
 
   const changes = rows.filter((r) => r.action === "+1" || r.action === "-1").length;
 
@@ -100,6 +105,14 @@ export function AdsTable({ rows }: { rows: AdsRowView[] }) {
           Letzte Übernahme zurücknehmen
         </button>
         <a className="bst-btn" href="/api/ads/export">Export CSV</a>
+        <input
+          type="search"
+          className="ads-suche"
+          placeholder="Karte oder Artikelnummer suchen"
+          aria-label="Angebote durchsuchen"
+          value={suche}
+          onChange={(e) => { setSuche(e.target.value); setLimit(SEITE); }}
+        />
         <label className="ads-filter">
           <input type="checkbox" checked={filter === "aenderung"} onChange={(e) => setFilter(e.target.checked ? "aenderung" : "alle")} /> nur Änderungen
         </label>
@@ -124,7 +137,7 @@ export function AdsTable({ rows }: { rows: AdsRowView[] }) {
             </tr>
           </thead>
           <tbody>
-            {sorted.map((r) => (
+            {sorted.slice(0, limit).map((r) => (
               <tr key={r.articleId}>
                 <td title={r.itemId}>{r.name}</td>
                 <td className="num">{fmt(r.price)} €</td>
@@ -161,6 +174,13 @@ export function AdsTable({ rows }: { rows: AdsRowView[] }) {
           </tbody>
         </table>
       </div>
+      {sorted.length > limit && (
+        <p className="bst-sub">
+          {limit} von {sorted.length} Angeboten gezeigt.{" "}
+          <button type="button" className="bst-btn" onClick={() => setLimit(limit + SEITE)}>Mehr anzeigen</button>{" "}
+          <button type="button" className="bst-btn" onClick={() => setLimit(sorted.length)}>Alle anzeigen</button>
+        </p>
+      )}
     </>
   );
 }

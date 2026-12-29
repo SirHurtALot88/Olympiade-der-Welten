@@ -17,6 +17,10 @@ Dasselbe Netz wie im Spielerprofil, neun Werte 1 bis 100. Im Vorschlag stehen un
 
 Festgelegte Achsen stehen nach dem Freischalten am Spieler (`Player.persoenlichkeit`) und gehen in `herleitungsWerte()` vor. Freie Achsen rechnet das Spiel selbst, sie können um ein paar Punkte von der Werkstatt-Anzeige abweichen.
 
+## Bildbeschreibung
+
+Chris, 29.12.: „wenn auch die neuen Charaktere sowas haben“. Optionales Feld `optik` (Eintrag wie in `data/generated/spieler-optik.json`, ohne Kennung) beim Ablegen über die Schnittstelle oder „Aus Text einfügen“. Nachreichen: nur `name` (oder `id`) und `optik`, auch bei geprüften und freigeschalteten Figuren. Sie liegt an der Figur in `eigene.json` und steht ab dem Freischalten unter der Spieler-Kennung in `player_optik` (`lib/werkstatt/optik.ts`, beim Serverstart mitgeladen).
+
 ## Ähnliche Spieler
 
 `vergleich` (3 bis 5 vorhandene Spieler) wird angezeigt; ihr Schnitt je Wert ist der blaue Strich am Regler.
@@ -37,7 +41,7 @@ Festgelegte Achsen stehen nach dem Freischalten am Spieler (`Player.persoenlichk
 | Porträt und Gesichtsausschnitt (klein), falls vorhanden | `public/werkstatt-bilder/<id>.jpg`, `<id>-klein.jpg` |
 | Chris' Änderungen und Status (nur Server) | `<Ordner der SQLite>/werkstatt/pruefung.json` |
 
-Änderbar sind auch die Geschichte (`kurztext`, 250 bis 450 Zeichen) und die Zeitungszeile (`kurzzeile`, höchstens 90); eine Textänderung setzt „geprüft“ zurück. Gespeichert werden die Abweichungen und daneben die Ausgangswerte (`vorschlag`), damit sich aus Chris' Änderungen lernen lässt. Wird ein Vorschlag neu eingespielt, steht er wieder auf „zur Prüfung“, Chris' geänderte Werte bleiben.
+Änderbar sind auch die Geschichte (`kurztext`, 250 bis 450 Zeichen) und die Zeitungszeile (`kurzzeile`, höchstens 90); eine Textänderung setzt „geprüft“ zurück. Gespeichert werden die Abweichungen und daneben die Ausgangswerte (`vorschlag`), damit sich aus Chris' Änderungen lernen lässt. Wird ein Vorschlag neu eingespielt, steht er wieder auf „zur Prüfung“, Chris' geänderte Werte bleiben. Die Zeile wird so gezeigt, wie sie gespeichert ist: ein **gesprochener** Spruch trägt seine „…“ im Feld selbst, ein beschreibender nicht.
 
 ## Neue Figuren einspielen
 
@@ -48,6 +52,8 @@ npx tsx scripts/werkstatt-einspielen.ts
 Liest `/mnt/project-files/creator/werkstatt/` (anderer Ordner als erstes Argument), prüft Listen, Namen und Zitate, kopiert nach `data/werkstatt/`. Danach committen und über PR nach `main`. Abgelehnte Vorschläge werden genannt, Ausgang 1.
 
 ## Neue Figur selbst anlegen
+
+„Fertig“ speichert und wählt sofort die nächste offene Figur (Chris, 29.12.).
 
 „+ Neue Figur“ in der Warteschlange legt eine leere Figur an (Chris, 26.12.: „einfach lkeute bauen“). Alles liegt nur auf dem Server neben der Datenbank und wird mit dem Volume gesichert:
 
@@ -100,7 +106,7 @@ Chris, 26.12.: „das fehlt noch für bestehende spieler mit ner liste aus der m
 - **Gute und schlechte Seiten**, die dem Text klar widersprechen (Moosbert: sanft, aber „Rauflustig“): Vorschlag zum Tauschen oder Weglassen in derselben Karte, wirkt erst mit „Passt“.
 - **Begründungen** (`zitat`, `grund`): nur Sätze aus unserem Kurztext oder eigene Worte, nie Auszüge aus Ramonas Original.
 - **Gekippte Charaktere** (`charakter`): Achsen, die sich durch den Text deutlich drehen, mit Wert vorher, nachher und Satz aus dem Kurztext. Sie gelten in neuen Spielen, bis Chris widerspricht.
-- **Reiter „Spieler zur Prüfung“** (Chris, 27.12.: „die pack mir die bitte noch in die Spielerwerkstatt rein, wo ich was anpassen oder absegnen muss“): „Passt“ nimmt alles an und schaltet frei, „Ändern“ stellt die Regler auf den Vorschlag, „So lassen wie bisher“ stellt den alten Stand her und schaltet ihn frei. Ein Entwurf allein lässt den Spieler auf der Liste, „Original zurückholen“ setzt ihn wieder darauf.
+- **Reiter „Vorhandene Spieler prüfen“** (bis 29.12. „Spieler zur Prüfung“; Chris, 27.12.: „die pack mir die bitte noch in die Spielerwerkstatt rein, wo ich was anpassen oder absegnen muss“): „Passt“ nimmt alles an und schaltet frei, „Ändern“ stellt die Regler auf den Vorschlag, „So lassen wie bisher“ stellt den alten Stand her und schaltet ihn frei. Ein Entwurf allein lässt den Spieler auf der Liste, „Original zurückholen“ setzt ihn wieder darauf.
 - **Beziehungen**: 195 Gründe an die neuen Geschichten angepasst (Stufe unverändert, sofort sichtbar), sieben Verbindungen aus Ramonas Texten neu oder als Schwestern gestärkt (Quelle `netz`, nur neue Spiele).
 - **Originaltexte sind privat: nie ins Repo.** Sie liegen nur auf dem Server (`<Ordner der SQLite>/werkstatt/ramona-originale.json`, `{"spieler":{"<id>":"<Text>"}}`); Chris lädt sie einmal unter „Alle Spieler“ hoch. Angemeldete können sie dort lesen, der Lese-Zugang der Agenten nicht.
 

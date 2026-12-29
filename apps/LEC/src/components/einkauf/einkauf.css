@@ -1,5 +1,5 @@
 /* Einkauf-Radar (Mockup einkauf-radar-05-12). Farben aus den Tokens der App, Klassen mit Vorsatz eik-. */
-.eik { --bar: #a993f0; --bar-weak: #ddd5f5; display: grid; gap: 18px; }
+.eik { --bar: #a993f0; --bar-weak: #ddd5f5; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .eik { --bar: #8f78e0; --bar-weak: #3a3050; } }
 :root[data-theme="dark"] .eik { --bar: #8f78e0; --bar-weak: #3a3050; }
 .eik-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
