@@ -29,8 +29,19 @@ export interface SortimentData {
 export const MAX_AGE_MS = 5 * 60_000;
 
 export async function computeSortimentData(prisma: PrismaClient): Promise<SortimentData> {
+  // Teilzeiten (Chris 29.12.2026, Performance): unter GET /api/speicher → ladezeiten, damit klar ist, welcher Schritt die Rechnung bremst.
+  let t = performance.now();
+  const schritt = (name: string) => {
+    const n = performance.now();
+    merkeLadezeit(`(rechnen) Sortiment: ${name}`, n - t);
+    t = n;
+  };
   const { aggregates, costSettings, promo } = await loadArticleAggregates(prisma, { includeHidden: true });
-  const rows = buildFullSortiment(aggregates, classifyArticles(aggregates), costSettings, undefined, promo);
+  schritt("Daten laden");
+  const klassen = classifyArticles(aggregates);
+  schritt("einordnen");
+  const rows = buildFullSortiment(aggregates, klassen, costSettings, undefined, promo);
+  schritt("Zeilen bauen");
 
   // Zielband für das Streudiagramm: dieselbe Rechnung wie in jeder Zeile, an log-verteilten Marktwerten.
   const shop = shopVolumeFromAggregates(aggregates, costSettings);
@@ -44,6 +55,7 @@ export async function computeSortimentData(prisma: PrismaClient): Promise<Sortim
   const withImage = await prisma.article.findMany({ where: { imageFile: { not: null } }, select: { id: true, imageGuid: true } });
   const imageVersions: Record<string, string> = {};
   for (const a of withImage) imageVersions[a.id] = a.imageGuid ?? "1";
+  schritt("Band und Bilder");
   return { aggregates, costSettings, rows, imageVersions, band, promo };
 }
 

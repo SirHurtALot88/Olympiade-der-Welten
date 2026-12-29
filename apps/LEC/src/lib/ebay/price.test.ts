@@ -66,6 +66,7 @@ describe("VK bei eBay setzen mit Datenbank", () => {
     clearAccessTokenCache();
     await saveEbayKeys(db.prisma, { appId: "App-ID-ABCD1234", certId: "Cert-ID-WXYZ9876", ruName: "Chris-LEC-PRD-xyz-abcd" }, SECRET);
     await saveRefreshToken(db.prisma, "refresh-1", new Date("2028-01-01T00:00:00Z"), SECRET);
+    // ebayPriceAt fehlt: LEC kennt keinen frischen eBay-Preis und fragt vorher bei eBay.
     id = (await db.prisma.article.create({ data: { nameNormalized: "k", nameRaw: "Karte", ebayItemId: ITEM, ebayPrice: 5.99 } })).id;
   }, DB_TEST_TIMEOUT_MS);
   afterEach(async () => {
@@ -107,6 +108,21 @@ describe("VK bei eBay setzen mit Datenbank", () => {
     const g = fakeEbay();
     expect(await leseEbayPreis(db.prisma, id, g.fetchFn, NOW)).toEqual({ itemId: ITEM, preis: 5.99 });
     expect(g.bodies).toEqual(["GetItem"]);
+  }, DB_TEST_TIMEOUT_MS);
+
+  it("frischer eBay-Preis in LEC: nur Ändern und Zurücklesen, Vorher-Preis aus LEC", async () => {
+    await db.prisma.article.update({ where: { id }, data: { ebayPriceAt: new Date(NOW.getTime() - 30 * 60_000) } });
+    const f = fakeEbay();
+    const r = await setzeEbayPreis(db.prisma, id, 7.99, f.fetchFn, NOW);
+    expect(r).toMatchObject({ vorher: 5.99, nachher: 7.99 });
+    expect(f.bodies).toEqual(["ReviseItem", "GetItem"]);
+    const pc = await db.prisma.priceChange.findMany({ where: { articleId: id } });
+    expect(pc.map((p) => [p.before, p.after])).toEqual([[5.99, 7.99]]);
+    // Älter als zwei Stunden: wieder vorher bei eBay lesen.
+    await db.prisma.article.update({ where: { id }, data: { ebayPriceAt: new Date(NOW.getTime() - 3 * 60 * 60_000) } });
+    const g = fakeEbay();
+    await setzeEbayPreis(db.prisma, id, 8.99, g.fetchFn, NOW);
+    expect(g.bodies).toEqual(["GetItem", "ReviseItem", "GetItem"]);
   }, DB_TEST_TIMEOUT_MS);
 
   it("ohne eBay-Angebot: klare Meldung", async () => {
