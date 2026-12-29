@@ -5,18 +5,20 @@ import { describe, expect, it } from "vitest";
 // Zeitfahr-Best-of (arena-engine/64-12): Szenenwahl und Lage-Saetze sind reine Funktionen und werden hier aus dem Modul gelesen.
 const quelle = fs.readFileSync(path.resolve(__dirname, "../arena-engine/64-12-zeitfahren-bestof.js"), "utf8");
 const schnitt = (von: string, bis: string) => quelle.slice(quelle.indexOf(von), quelle.indexOf(bis));
-const { fenster, satz, zeile } = new Function(
+const { fenster, satz, zeile, platz } = new Function(
   [
     schnitt("  const ZF_BO=", "  let zfBo=null"),
     schnitt("  function zfBoFenster", "  // Ein Rennen stumm im Voraus"),
     schnitt("  function zfBoZeile", "  // ---- KARTE NACH DEM SPRUNG"),
     schnitt("  function zfBoSatz", "  function zfBoLage"),
-    "return {fenster:zfBoFenster,satz:zfBoSatz,zeile:zfBoZeile};",
+    schnitt("  function zfBoKartePlatz", "  function zfBoFigurenImBild"),
+    "return {fenster:zfBoFenster,satz:zfBoSatz,zeile:zfBoZeile,platz:zfBoKartePlatz};",
   ].join("\n"),
 )() as {
   fenster: (m: unknown[], e: unknown[], s: number) => { e: number; von: number; bis: number; teile: { art: string; von: number; bis: number; t?: number }[] }[];
   satz: (r: unknown[]) => string;
   zeile: (art: string, a: string, b: string | null, passiert: boolean) => string;
+  platz: (f: { l: number; r: number; o: number; u: number }[], b: number, h: number, W: number, H: number) => { x: number; y: number; n: number };
 };
 
 const feld = { start: 1, erster: 100, letzter: 108, besterZiel: 100, feld: true };
@@ -46,6 +48,22 @@ describe("Zeitfahren Best-of: Saetze", () => {
     expect(satz([fahrer("A", 0, { leer: true }), fahrer("Lys", 1, { muede: true, holt: true }), fahrer("C", 2, { leer: true })])).toBe("Alle vorn sind am Ende, Lys erholt sich zuerst");
     expect(satz([fahrer("A", 0), fahrer("B", 14)])).toBe("A ist vorn allein weg");
     expect(satz([fahrer("A", 0), fahrer("B", 2), fahrer("C", 4)])).toBe("3 Fahrer dicht beisammen, nichts ist entschieden");
+  });
+  it("laesst den Fuehrenden nie 'zurueckkommen'", () => {
+    expect(satz([fahrer("Lys", 0, { holt: true }), fahrer("B", 26)])).toBe("Lys hat sich erholt und zieht davon");
+    expect(satz([fahrer("Lys", 0, { holt: true }), fahrer("B", 2)])).toBe("Lys hat sich erholt und führt");
+    expect(satz([fahrer("A", 0), fahrer("B", 6, { holt: true })])).toBe("B fängt sich wieder und kommt zurück");
+    expect(satz([fahrer("Lys", 0, { holt: true }), fahrer("B", 2, { leer: true })])).toBe("B ist eingebrochen und ringt nach Luft, Lys hat sich erholt");
+  });
+  it("nennt nach dem Sturz niemanden mehr, der nicht daneben steht", () => {
+    expect(zeile("sturz", "A", null, true)).toBe("A macht weiter");
+  });
+  it("legt die Karte dorthin, wo sie keine Figur verdeckt", () => {
+    const oben = { l: 700, r: 1220, o: 150, u: 340 };
+    const p = platz([oben], 600, 150, 1920, 1080);
+    expect(p.n).toBe(0);
+    expect(p.x + 600 <= oben.l || p.x >= oben.r || p.y >= oben.u || p.y + 150 <= oben.o).toBe(true);
+    expect(platz([], 600, 150, 1920, 1080)).toMatchObject({ x: 660, y: 162 });
   });
   it("nimmt vor der Aktion nichts vorweg", () => {
     expect(zeile("sturz", "A", "B", false)).toBe("A und B Seite an Seite");

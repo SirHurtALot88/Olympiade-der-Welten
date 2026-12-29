@@ -5,7 +5,7 @@
   // Zeit, Fuehrung, Abstand und die Lage in einem Satz. Knopf "Ganzes Spiel" zeigt alles ohne Spruenge. Rueckweg: ?zfregie=0 bzw. localStorage olyZfRegie="0".
 
   // Alle Zeiten in Anzeige-Sekunden (Tempo 1). je = Fenster-Budget je Etappe (mit Start und Ziel), karte = Standbild nach einem Sprung, sprung = kuerzere Luecken werden durchgespielt.
-  const ZF_BO=Object.freeze({je:45, karte:2.2, sprung:4, nachspiel:3, start:6});
+  const ZF_BO=Object.freeze({je:45, karte:2.2, sprung:4, nachspiel:3, start:6, paarFig:2});
   // Art -> [Vorlauf, Nachlauf, Gewicht]. Der Vorlauf stellt die Kamera auf, bevor die Aktion passiert.
   const ZF_BO_ART=Object.freeze({
     sturz:[4,5,10], einbruch:[2.5,4,8], angriff:[2,6,8], fuehrung:[3,4,7], duell:[3,4,7], hilfe:[3,4,6], rempler:[3,3.5,5], erholt:[2,3,4], abprall:[3,3,3]
@@ -201,13 +201,15 @@
     zfIsoK.id=null; zfIsoK.frei=null; zfIsoK.cutBis=null; zfIsoKameraUpdate(1);
     updateHudBahn();
   }
+  const zfBoBildAbstand=(a,b)=>{ const p=laeuferXY(a), q=laeuferXY(b); return Math.hypot(p.x-q.x,p.y-q.y)/(64*zfIsoFigur()); };
   // Regie (64-06): im Fenster gehoert die Kamera den Beteiligten der Szene. Zieleinlauf und Start regelt die gewohnte Regie.
   function zfBoRegie(fahrende){
     const R=zfBo; if(!R||!R.aktiv||zfBoGanz()||R.aktiv.e!==zfRfIdx||!zfBoPasst())return null;
     const t=R.aktiv.teile.find(p=>p.id!=null&&rennT>=p.von&&rennT<=p.bis); if(!t)return null;
     const u=fahrende.find(o=>o.id===t.id); if(!u)return null;
     let o=t.duell!=null?fahrende.find(x=>x.id===t.duell):null;
-    if(o&&Math.abs(o.pos-u.pos)*zfKoMeter()>(rennT<t.t?3:8))o=null;   // Zweier-Einstellung und beide Namen nur, wenn sie nebeneinander sind
+    // Zweier-Einstellung und beide Namen nur, wenn sie nebeneinander sind: vor der Aktion nach Strecke, danach auch nach dem Bild (ein Gestuerzter faellt schnell weit zurueck)
+    if(o&&(Math.abs(o.pos-u.pos)*zfKoMeter()>(rennT<t.t?3:8)||(rennT>=t.t&&zfBoBildAbstand(u,o)>ZF_BO.paarFig)))o=null;
     return {id:u.id,duell:o?o.id:null,regel:2.5,art:"bestof",grund:zfBoZeile(t.art,u.n,o&&o.n,rennT>=t.t)};
   }
   // Die Zeile unten: vor der Aktion nur, wer im Bild ist (nichts vorwegnehmen), ab der Aktion, was passiert ist.
@@ -216,7 +218,7 @@
     if(art==="einbruch")return a+" bricht ein";
     if(art==="erholt")return a+" fängt sich wieder";
     if(art==="angriff")return a+" greift an";
-    if(!b)return a+" bleibt dran";
+    if(!b)return art==="fuehrung"?a+" liegt jetzt vorn":art==="duell"?a+" bleibt dran":a+" macht weiter";
     if(art==="sturz")return a+" räumt "+b+" ab";
     if(art==="rempler")return a+" rempelt "+b+" an";
     if(art==="abprall")return a+" prallt an "+b+" ab";
@@ -231,8 +233,11 @@
     const a=reihe[0]; if(!a)return "";
     const vorn=reihe.slice(0,3), erholt=reihe.slice(0,6).find(x=>x.holt);
     if(vorn.length>=3&&vorn.every(x=>x.leer||x.muede))return "Alle vorn sind am Ende"+(erholt?", "+erholt.n+" erholt sich zuerst":"");
+    // Der Fuehrende kommt nicht "zurueck": das sagt die Karte nur ueber Verfolger.
+    const vornErholt=erholt&&erholt===a?a.n+" hat sich erholt"+(reihe[1]&&reihe[1].m>8?" und zieht davon":" und führt"):null;
     const leer=reihe.slice(0,4).find(x=>x.leer);
-    if(leer)return leer.n+" ist eingebrochen und ringt nach Luft"+(erholt&&erholt!==leer?", "+erholt.n+" fängt sich wieder":"");
+    if(leer)return leer.n+" ist eingebrochen und ringt nach Luft"+(erholt&&erholt!==leer?", "+erholt.n+(erholt===a?" hat sich erholt":" fängt sich wieder"):"");
+    if(vornErholt)return vornErholt;
     if(erholt)return erholt.n+" fängt sich wieder und kommt zurück";
     const b=reihe[1]; if(!b)return a.n+" ist allein vorn";
     if(b.m>8)return a.n+" ist vorn allein weg";
@@ -260,6 +265,24 @@
     return {kopf:von,fuehrt:(a.fertig?"Beste Etappenzeit: ":"Schnellste Fahrt: ")+a.u.n+" ("+VEREIN[a.u.seite].kurz+"), "+(b.t-a.t).toFixed(1).replace(".",",")+" s vor "+b.u.n,seite:a.u.seite,
       satz:jetzt?(jetzt.leer?jetzt.n+" ist eingebrochen und ringt nach Luft":jetzt.n+" ist unterwegs und jagt die Zeit"):"Alle sind im Ziel"};
   }
+  // Wohin mit der Karte (reine Funktion, testbar): der erste Platz, der keine Figur verdeckt, sonst der mit der kleinsten Verdeckung. `figuren` = [{l,r,o,u,gewicht}] in Bildpunkten.
+  // Oben unter der Punkteleiste und unten ueber der Untertitelzeile; links stehen Rangliste und Minikarte, darum nur Mitte und rechts.
+  function zfBoKartePlatz(figuren,b,h,W0,H0){
+    const xs=[(W0-b)/2, W0-b-W0*0.02, W0*0.19], ys=[H0*0.15, H0*0.69, H0*0.27, H0*0.57, H0*0.42];
+    let best=null;
+    for(const y of ys)for(const x0 of xs){
+      const x=Math.max(0,Math.min(W0-b,x0));
+      let n=0; for(const f of figuren)n+=Math.max(0,Math.min(x+b,f.r)-Math.max(x,f.l))*Math.max(0,Math.min(y+h,f.u)-Math.max(y,f.o))*(f.gewicht||1);
+      if(!best||n<best.n){ best={x:Math.round(x),y:Math.round(y),n}; if(n===0)return best; }
+    }
+    return best;
+  }
+  function zfBoFigurenImBild(){
+    const fig=64*zfIsoFigur(), aktiv=zfBo&&zfBo.aktiv, ids=new Set((aktiv?aktiv.teile:[]).flatMap(p=>[p.id,p.duell]));
+    const spitze=LAEUFER.filter(u=>u.fertig==null&&!u.raus).sort((a,b)=>b.pos-a.pos).slice(0,2);
+    return LAEUFER.filter(u=>!u.raus).map(u=>{ const p=laeuferXY(u), fuss=p.y+16;   // Kopf samt Namensschild darueber, Fuss samt Kuerzel darunter
+      return {l:p.x-0.4*fig,r:p.x+0.4*fig,o:fuss-1.45*fig,u:fuss+0.3*fig,gewicht:ids.has(u.id)||spitze.includes(u)?4:1}; });
+  }
   function zfBoPost(textF){
     const R=zfBo; if(!R||!R.karte||R.halt<=0||zfBoGanz()||!zfBoPasst())return;
     const k=R.karte, fs=Math.max(20,Math.round(H*0.030));
@@ -267,12 +290,15 @@
     ctx.font="800 "+Math.round(fs*1.2)+"px "+ZF_SCHRIFT;
     let b=ctx.measureText(k.fuehrt).width;
     ctx.font="700 "+fs+"px "+ZF_SCHRIFT; b=Math.max(b,ctx.measureText(k.kopf).width,ctx.measureText(k.satz).width);
-    b=Math.min(W-40,Math.ceil(b)+fs*2); const h=Math.round(fs*4.7), x=(W-b)/2, y=Math.round(H*0.17);
+    b=Math.min(W-40,Math.ceil(b)+fs*2); const h=Math.round(fs*4.7);
+    // Der Platz wird je Karte einmal gesucht (das Bild steht waehrend der Karte), damit sie nicht wandert.
+    if(!k.platz||k.platz.W!==W||k.platz.H!==H)k.platz=Object.assign({W,H},zfBoKartePlatz(zfBoFigurenImBild(),b,h,W,H));
+    const x=k.platz.x, y=k.platz.y, mitte=x+b/2;
     ctx.fillStyle="rgba(12,14,22,.93)"; ctx.strokeStyle="rgba(217,169,74,.9)"; ctx.lineWidth=2.4;
     zfRundRechteck(x,y,b,h,fs*0.5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle="#cbb98f"; textF.call(ctx,k.kopf,W/2,y+fs*0.95,b-fs);
-    ctx.font="800 "+Math.round(fs*1.2)+"px "+ZF_SCHRIFT; ctx.fillStyle="#ffd45a"; textF.call(ctx,k.fuehrt,W/2,y+fs*2.35,b-fs);
-    ctx.font="700 "+fs+"px "+ZF_SCHRIFT; ctx.fillStyle="#f8f2e2"; textF.call(ctx,k.satz,W/2,y+fs*3.75,b-fs);
+    ctx.fillStyle="#cbb98f"; textF.call(ctx,k.kopf,mitte,y+fs*0.95,b-fs);
+    ctx.font="800 "+Math.round(fs*1.2)+"px "+ZF_SCHRIFT; ctx.fillStyle="#ffd45a"; textF.call(ctx,k.fuehrt,mitte,y+fs*2.35,b-fs);
+    ctx.font="700 "+fs+"px "+ZF_SCHRIFT; ctx.fillStyle="#f8f2e2"; textF.call(ctx,k.satz,mitte,y+fs*3.75,b-fs);
     ctx.restore();
   }
   function sondenZfBestof(){ return {
