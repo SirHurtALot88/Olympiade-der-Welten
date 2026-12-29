@@ -19,10 +19,7 @@ export async function GET(request: Request) {
   // ETag: ohne Änderung antwortet der Server mit 304 statt die ganze Seite (Schriften, Bilder) neu zu senden
   const kopf = { ETag: seite.etag, "Cache-Control": "private, no-cache", Vary: "Accept-Encoding" };
   if (request.headers.get("if-none-match") === seite.etag) return new NextResponse(null, { status: 304, headers: kopf });
-  // Vorab komprimiert (Brotli, sonst gzip): Next würde sonst bei jedem Aufruf neu gzippen
-  const erlaubt = request.headers.get("accept-encoding") ?? "";
-  const typ = { "Content-Type": "text/html; charset=utf-8", ...kopf };
-  if (/\bbr\b/.test(erlaubt)) return new NextResponse(new Uint8Array(seite.br), { headers: { ...typ, "Content-Encoding": "br" } });
-  if (/\bgzip\b/.test(erlaubt)) return new NextResponse(new Uint8Array(seite.gzip), { headers: { ...typ, "Content-Encoding": "gzip" } });
-  return new NextResponse(seite.html, { headers: typ });
+  // Komprimiert wird von Next (gzip). Eine selbst vorab gepackte Fassung kam im Dev-Server doppelt komprimiert beim Browser an
+  // (Content-Encoding ging verloren, die Seite war Zeichensalat); die ETag-304-Antwort spart den Großteil ohnehin.
+  return new NextResponse(seite.html, { headers: { "Content-Type": "text/html; charset=utf-8", ...kopf } });
 }
