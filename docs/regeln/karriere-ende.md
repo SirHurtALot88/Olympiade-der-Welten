@@ -23,6 +23,8 @@ Fehlt die Entscheidung (Spielstand erst nach der Mitte geladen), holt das Saison
 
 `seasonState.karriereEnde` (`lib/resolve/karriere-ende.ts`, Abfrage nur `karriereEndeFuer` bzw. `karriereEndeAktivFuer`), **nur neue Spiele** (Marke `ursprung: "neu"`, Muster Lohnklassen). Rückweg `OLY_KARRIERE_ENDE=alt`, Notbremse `alt-sofort` (keine Entscheidung, kein Karriereende, keine neue Wiedergeburt; gebuchte bleiben). Wirkt nur mit `alterRegel` = neu und Lebenslauf. **Keine Messung der Karriereenden je Saison ohne Chris' Ja** (Konzept: etwa 170 je Saison, Olympiade etwa 25).
 
+**Ausland (29.12.):** Zwischen Vollzug und Wiedergeburt verpflichtet kein Auslandsklub einen Ruhestaendler (`ruhestaendlerIds`, `lib/alter/karriere-aus-lesen.ts`); Eintraege, deren Spieler es nicht mehr gibt, fallen beim naechsten Saisonende raus. Waechter: `tests/ausland-karriereende.test.ts`.
+
 ## Abschiedssaison (Teil `abschiedssaison` von `menschenRegel`, 28.12., Lebendige Welt 10b)
 
 **Chris (28.12.):** Nicht jeder kündigt sein Karriereende an; vor der eigenen Ankündigung verrät nichts im Spiel das nahende Ende, auch nicht dem eigenen Klub über die Vorzeichen (KV1) hinaus.
