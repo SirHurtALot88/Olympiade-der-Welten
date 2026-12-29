@@ -13,7 +13,7 @@ export function KpiRow({ vm }: { vm: CockpitViewModel }) {
 
   return (
     <section className="ck-kpis" aria-label="Kennzahlen">
-      <Tile label="Umsatz" scope={vm.windowLabel} value={eur(w.revenue)} sub={`${w.articlesWithSales} Artikel mit Verkauf`} />
+      <Tile label="Umsatz" scope={vm.windowLabel} value={eur(w.revenue + (w.versand ?? 0))} sub={`${w.articlesWithSales} Artikel mit Verkauf${(w.versand ?? 0) > 0 ? ` · inkl. ${eur(w.versand ?? 0)} Käuferversand` : ""}`} />
 
       <Tile label="Verkäufe" scope={vm.windowLabel} value={w.qty.toLocaleString("de-DE")} unit="Stk" sub={`Ø VK ${eurCents(w.qty > 0 ? w.revenue / w.qty : 0)}`} />
 

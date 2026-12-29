@@ -15,7 +15,7 @@ import type { WindowSums } from "./windowSums";
 export type BridgeStepKind = "total" | "minus";
 
 export interface BridgeStep {
-  key: "umsatz" | "ust" | "ware" | "dbI" | "ebay" | "versand" | "rest" | "dbII" | "fix" | "dbIII";
+  key: "umsatz" | "ust" | "ware" | "offen" | "dbI" | "ebay" | "versand" | "rest" | "dbII" | "fix" | "dbIII";
   label: string;
   kind: BridgeStepKind;
   /** Betrag des Schritts: bei "total" der Stand, bei "minus" der (positive) Abzug. */
@@ -46,6 +46,9 @@ export function buildBridge(sums: WindowSums): Bridge {
   const mitUst = Math.abs(ust) >= 0.5;
   const ware = mitUst ? netto - sums.dbI : sums.ek;
   const dbI = sums.dbI;
+  // Verkäufe seit dem letzten vollen Billbee-Abruf stehen schon im Umsatz, ihre Kosten (EK, DB I) aber noch nicht (queries.ts, „Aufschlag“).
+  // Ohne eigene Zeile ergäbe Umsatz − Wareneinsatz nicht DB I; die Lücke wird sichtbar ausgewiesen, nichts wird neu gerechnet.
+  const offen = netto - ware - dbI;
   const ebay = sums.ebayFeeTotal;
   const versand = sums.shippingCost;
   const dbII = sums.dbII;
@@ -58,6 +61,7 @@ export function buildBridge(sums: WindowSums): Bridge {
     { key: "umsatz", label: "Umsatz", kind: "total", value: revenue, runningAfter: revenue, shareOfRevenue: 1 },
     ...(mitUst ? [{ key: "ust" as const, label: "Umsatzsteuer", kind: "minus" as const, value: ust, runningAfter: netto, shareOfRevenue: share(ust) }] : []),
     { key: "ware", label: "Wareneinsatz", kind: "minus", value: ware, runningAfter: netto - ware, shareOfRevenue: share(ware) },
+    ...(Math.abs(offen) >= 0.5 ? [{ key: "offen" as const, label: "Neue Verkäufe, Kosten folgen", kind: "minus" as const, value: offen, runningAfter: dbI, shareOfRevenue: share(offen) }] : []),
     { key: "dbI", label: "DB I", kind: "total", value: dbI, runningAfter: dbI, shareOfRevenue: share(dbI) },
     { key: "ebay", label: "eBay-Gebühren", kind: "minus", value: ebay, runningAfter: dbI - ebay, shareOfRevenue: share(ebay) },
     { key: "versand", label: "Versand & Verpackung", kind: "minus", value: versand, runningAfter: dbI - ebay - versand, shareOfRevenue: share(versand) },

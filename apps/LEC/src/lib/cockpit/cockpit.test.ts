@@ -108,6 +108,18 @@ describe("bridge", () => {
     expect(br.max).toBeCloseTo(345);
   });
 
+  it("weist Umsatz ohne gebuchte Kosten (neue Verkaeufe seit dem Abruf) als eigene Zeile aus", () => {
+    const sums = { ...sumWindow([article("n", { "90": win(1, 10, 2, 1, 1) })], "90") };
+    // 4 Euro Umsatz stehen schon im Umsatz, ihr EK/DB I aber noch nicht.
+    sums.revenue += 4;
+    sums.revenueNetto += 4;
+    const br = buildBridge(sums);
+    const offen = br.steps.find((s) => s.key === "offen")!;
+    expect(offen.value).toBeCloseTo(4);
+    const ware = br.steps.find((s) => s.key === "ware")!;
+    expect(ware.runningAfter - offen.value).toBeCloseTo(sums.dbI);
+  });
+
   it("zeigt eine Rest-Differenz, wenn DB II nicht zu den Kostenbloecken passt", () => {
     const odd = article("o", { "90": { ...win(1, 10, 2, 1, 1), dbII: 3 } });
     const br = buildBridge(sumWindow([odd], "90"));
