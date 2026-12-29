@@ -934,7 +934,7 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
 }
 
 /* Karten einstellen: Karte mit Foto links, Felder rechts; auf dem Handy Foto oben, Felder untereinander */
-.einst-karte { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; margin-bottom: 12px; max-width: 100%; }
+.einst-karte { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; margin-bottom: 12px; max-width: 100%; content-visibility: auto; contain-intrinsic-size: auto 520px; }
 .einst-name { width: 280px; max-width: 100%; }
 @media (max-width: 760px) {
   .einst-karte { grid-template-columns: minmax(0, 1fr); }

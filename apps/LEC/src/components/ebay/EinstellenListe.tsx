@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export interface EntwurfAnsicht {
   id: string;
@@ -77,7 +77,7 @@ export function kompakteHinweise(hinweise: string[], schonDa: EntwurfAnsicht["sc
   return { aktiv: [...new Set(aktiv)], sonst };
 }
 
-function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht; gewaehlt: boolean; wahl: (v: boolean) => void; neuLaden: () => void; ausblenden: () => void }) {
+function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: EntwurfAnsicht; gewaehlt: boolean; wahl: (v: boolean) => void; neuLaden: () => void; ausblenden: () => void; registriere: (id: string, f: (() => Promise<boolean>) | null) => void }) {
   const [titel, setTitel] = useState(e.titel);
   const [preis, setPreis] = useState(String(e.preis.toFixed(2)).replace(".", ","));
   const [menge, setMenge] = useState(String(e.menge));
@@ -115,6 +115,15 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
     }
     return true;
   }
+  // Sammelaktionen („ausgewählte prüfen/einstellen“) müssen auch noch nicht gespeicherte Eingaben dieser Karte übernehmen.
+  const speichereOffen = async () => (geaendert || preisGeaendert ? speichern() : true);
+  const speichereRef = useRef(speichereOffen);
+  speichereRef.current = speichereOffen;
+  useEffect(() => {
+    registriere(e.id, () => speichereRef.current());
+    return () => registriere(e.id, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [e.id]);
   async function los(f: () => Promise<void>) {
     setBusy(true);
     setMeldung(null);
@@ -203,7 +212,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
         {e.hatFoto ? (
           <a href={`/api/einstellen/entwuerfe/${e.id}/foto`} target="_blank" rel="noreferrer" title="Foto in voller Größe öffnen">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/api/einstellen/entwuerfe/${e.id}/foto`} alt={e.titel} style={{ width: "100%", borderRadius: 8, marginTop: 6, cursor: "zoom-in" }} />
+            <img src={`/api/einstellen/entwuerfe/${e.id}/foto?w=480&v=${e.updatedAt ? new Date(e.updatedAt).getTime() : 0}`} alt={e.titel} loading="lazy" decoding="async" style={{ width: "100%", borderRadius: 8, marginTop: 6, cursor: "zoom-in" }} />
           </a>
         ) : (
           <p className="bst-sub">kein Foto</p>
@@ -223,7 +232,15 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
             <button type="button" className="bst-btn" aria-label="1 € weniger" disabled={busy || e.status === "sendet"} onClick={() => stufePreis(-1)}>
               −
             </button>{" "}
-            <input value={preis} onChange={(ev) => setPreis(ev.target.value)} size={7} />{" "}
+            <input
+              value={preis}
+              onChange={(ev) => setPreis(ev.target.value)}
+              onKeyDown={(ev) => {
+                // Enter im Preisfeld: gleich zur Freigabe-Rückfrage (spart den Mausweg), nur wenn die Prüfung gilt.
+                if (ev.key === "Enter" && bereit && !busy && !(aktivDa.length > 0 && !trotzdem)) setBestaetigen(true);
+              }}
+              size={7}
+            />{" "}
             <button type="button" className="bst-btn" aria-label="1 € mehr" disabled={busy || e.status === "sendet"} onClick={() => stufePreis(1)}>
               +
             </button>
@@ -279,7 +296,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
         {bestaetigen && (
           <div className="bst-note">
             <b>
-              „{e.titel}“ jetzt für {eur(e.preis)} (Menge {e.menge}) bei eBay einstellen? Das Angebot ist dann sofort online.
+              „{titel}“ jetzt für {eur(Number(preis.replace(",", ".")))} (Menge {menge}) bei eBay einstellen? Das Angebot ist dann sofort online.
             </b>{" "}
             <button type="button" className="bst-btn pri" disabled={busy} onClick={senden}>
               Ja, einstellen
@@ -340,46 +357,29 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden }: { e: EntwurfAnsicht;
           </div>
         )}
         {(e.merkmale?.alternativen?.length ?? 0) > 1 && (
-          <details open>
+          <details open={e.unsicher.includes("seltenheit")}>
             <summary>Andere Versionen dieser Karte bei Cardmarket ({e.merkmale!.alternativen!.length})</summary>
-            <table className="tax-table">
-              <thead>
-                <tr>
-                  <th>Version</th>
-                  <th>Seltenheit</th>
-                  <th className="num">Trend</th>
-                  <th className="num">Ø 7 T</th>
-                  <th className="num">Ø 30 T</th>
-                  <th>Link</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {e.merkmale!.alternativen!.map((a) => (
-                  <tr key={a.idProduct} style={a.gewaehlt ? { fontWeight: 700 } : undefined}>
-                    <td>{a.version ? `V.${a.version}` : "–"}</td>
-                    <td>{a.seltenheit ?? "unbekannt"}</td>
-                    <td className="num">{zahl2(a.trend)}</td>
-                    <td className="num">{zahl2(a.avg7)}</td>
-                    <td className="num">{zahl2(a.avg30)}</td>
-                    <td>
-                      <a href={a.link} target="_blank" rel="noreferrer">
-                        {a.direkt ? "Produkt" : "Suche"}
-                      </a>
-                    </td>
-                    <td>
-                      {a.gewaehlt ? (
-                        "gewählt"
-                      ) : (
-                        <button type="button" className="bst-btn" disabled={busy || e.status === "sendet"} onClick={() => version(a)}>
-                          Diese nehmen
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div style={{ display: "grid", gap: 4, marginTop: 6, fontSize: 13 }}>
+              {e.merkmale!.alternativen!.map((a) => (
+                <div key={a.idProduct} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontWeight: a.gewaehlt ? 700 : undefined }}>
+                  <span style={{ flex: "1 1 220px", minWidth: 0 }}>
+                    {a.version ? `V.${a.version} · ` : ""}
+                    {a.seltenheit ?? "unbekannt"}
+                  </span>
+                  <span style={{ fontVariantNumeric: "tabular-nums" }}>Trend {zahl2(a.trend)} · Ø 30 T {zahl2(a.avg30)}</span>
+                  <a href={a.link} target="_blank" rel="noreferrer">
+                    {a.direkt ? "Produkt" : "Suche"}
+                  </a>
+                  {a.gewaehlt ? (
+                    <span>gewählt</span>
+                  ) : (
+                    <button type="button" className="bst-btn" disabled={busy || e.status === "sendet"} onClick={() => version(a)}>
+                      Nehmen
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
           </details>
         )}
         {kh.sonst.length > 0 && (
@@ -420,6 +420,12 @@ export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offe
   // Die Liste bleibt beim Ansehen ruhig (Chris 28.12.): kein Neuladen, keine neue Reihenfolge. Nur die bearbeitete Karte wird an ihrer Stelle ersetzt; Eingestelltes und Verworfenes bleibt als schmale Zeile stehen, bis es ausgeblendet wird.
   const [offen, setOffen] = useState<EntwurfAnsicht[]>(offenStart);
   const [weg, setWeg] = useState<Set<string>>(new Set());
+  const speicherFns = useRef<Map<string, () => Promise<boolean>>>(new Map());
+  const registriere = (id: string, f: (() => Promise<boolean>) | null) => {
+    if (f) speicherFns.current.set(id, f);
+    else speicherFns.current.delete(id);
+  };
+  const [filter, setFilter] = useState<"alle" | "geprueft" | "zupruefen" | "fehler">("alle");
   const neuLadenEin = async (id: string) => {
     const res = await fetch(`/api/einstellen/entwuerfe/${id}`, { cache: "no-store" }).catch(() => null);
     const j = res && res.ok ? await res.json().catch(() => null) : null;
@@ -443,13 +449,20 @@ export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offe
   }, [sendend]);
   // Nach „Einstellen“ ist die Karte erledigt und verschwindet aus der Liste; sie kommt nur wieder, wenn etwas scheitert oder hängt (Status „fehler“).
   const imGang = offen.filter((e) => e.status === "sendet" || e.status === "gesendet");
-  const sichtbar = offen.filter((e) => !weg.has(e.id) && e.status !== "sendet" && e.status !== "gesendet");
+  const alleOffen = offen.filter((e) => !weg.has(e.id) && e.status !== "sendet" && e.status !== "gesendet");
+  const zaehl = { alle: alleOffen.length, geprueft: alleOffen.filter((e) => e.status === "geprueft").length, zupruefen: alleOffen.filter((e) => e.status === "entwurf").length, fehler: alleOffen.filter((e) => e.status === "fehler").length };
+  const sichtbar = alleOffen.filter((e) => filter === "alle" || (filter === "geprueft" && e.status === "geprueft") || (filter === "zupruefen" && e.status === "entwurf") || (filter === "fehler" && e.status === "fehler"));
   const gewaehlt = sichtbar.filter((e) => auswahl.has(e.id));
 
   async function stapel(aktion: "pruefen" | "senden") {
     setBusy(true);
     const erg: string[] = [];
     for (const e of gewaehlt) {
+      const gespeichert = await (speicherFns.current.get(e.id)?.() ?? true);
+      if (!gespeichert) {
+        erg.push(`${e.code}: nicht gespeichert, übersprungen`);
+        continue;
+      }
       if (aktion === "senden" && (e.status !== "geprueft" || e.schonDa.some((a) => a.ebayAktiv === true))) {
         erg.push(`${e.code}: übersprungen (nicht geprüft oder schon vorhanden)`);
         continue;
@@ -511,6 +524,24 @@ export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offe
           </ul>
         </section>
       )}
+      {zaehl.alle > 1 && (
+        <section className="bst-card" style={{ marginBottom: 12, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", position: "sticky", top: 0, zIndex: 5 }}>
+          <b>{zaehl.alle} offen</b>
+          {([["alle", `Alle ${zaehl.alle}`], ["geprueft", `Geprüft ${zaehl.geprueft}`], ["zupruefen", `Noch nicht geprüft ${zaehl.zupruefen}`], ["fehler", `Fehler ${zaehl.fehler}`]] as const).map(([k, t]) => (
+            <button key={k} type="button" className={filter === k ? "bst-btn pri" : "bst-btn"} onClick={() => setFilter(k)}>
+              {t}
+            </button>
+          ))}
+          <button type="button" className="bst-btn" onClick={() => setAuswahl(new Set(sichtbar.map((x) => x.id)))}>
+            Alle sichtbaren auswählen
+          </button>
+          {auswahl.size > 0 && (
+            <button type="button" className="bst-btn" onClick={() => setAuswahl(new Set())}>
+              Auswahl aufheben
+            </button>
+          )}
+        </section>
+      )}
       {sichtbar.length === 0 && imGang.length === 0 && <p className="bst-sub">Keine offenen Entwürfe. Fotos in den Dropbox-Ordner legen und Claude bitten, sie abzulesen.</p>}
       {sichtbar.map((e) => (
         <Karte
@@ -524,6 +555,7 @@ export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offe
             return n;
           })}
           neuLaden={() => neuLadenEin(e.id)}
+          registriere={registriere}
           ausblenden={() => setWeg((w) => new Set(w).add(e.id))}
         />
       ))}
