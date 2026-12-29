@@ -34,8 +34,14 @@ export function MarktListe({ zeilen, abweichungen = [], anzahlGesamt }: { zeilen
   const wegIds = useMemo(() => new Set(weg.map((z) => z.articleId)), [weg]);
   const { ok, pruefen } = useMemo(() => filterSortiere(zeilen.filter((z) => !wegIds.has(z.articleId)), filter, sort), [zeilen, filter, sort, wegIds]);
   // Preisprüfung (29.12.2026): VK weit von der VK-Formel; eigene Gruppe, nicht in „Alle Vorschläge übernehmen“ (große Preissprünge setzt Chris je Karte).
-  const abw = useMemo(() => abweichungen.filter((z) => !wegIds.has(z.articleId)), [abweichungen, wegIds]);
-  const sichtbar = ok.length + pruefen.length + abw.length;
+  const abwAlle = useMemo(() => abweichungen.filter((z) => !wegIds.has(z.articleId)), [abweichungen, wegIds]);
+  const nurPreis = filter.richtung === "guenstig" || filter.richtung === "teuer";
+  const abwFilter = filter.richtung === "guenstig" ? "zu_guenstig" : filter.richtung === "teuer" ? "zu_teuer" : null;
+  // Sortierung wie die übrigen Zeilen; bei „Diff“ nach dem Abstand zur Formel.
+  const abw = useMemo(() => filterSortiere(abwAlle.filter((z) => !abwFilter || z.abweichung === abwFilter), { richtung: "alle", nurBestand: filter.nurBestand, nurVorschlag: filter.nurVorschlag }, sort).ok, [abwAlle, abwFilter, filter.nurBestand, filter.nurVorschlag, sort]);
+  const anzG = abwAlle.filter((z) => z.abweichung === "zu_guenstig").length;
+  const anzT = abwAlle.filter((z) => z.abweichung === "zu_teuer").length;
+  const sichtbar = (nurPreis ? 0 : ok.length + pruefen.length) + abw.length;
   const vorschlaege = ok.filter((z) => z.vorschlag != null && vk.status[z.articleId]?.art !== "ok");
 
   function sortiere(key: SortKey) {
@@ -76,12 +82,15 @@ export function MarktListe({ zeilen, abweichungen = [], anzahlGesamt }: { zeilen
         <h3 className="hx-h3">Marktwert bewegt · 14 Tage</h3>
         <span className="hx-pill mkt">{sichtbar} von {anzahlGesamt ?? zeilen.length + abweichungen.length}</span>
         <div className="hx-rechts">
-          <div className="hx-seg" role="group" aria-label="Richtung">{rich("alle", "Alle")}{rich("hoch", "▲ Steigend")}{rich("runter", "▼ Fallend")}</div>
+          <div className="hx-seg" role="group" aria-label="Richtung">{rich("alle", "Alle")}{rich("hoch", "▲ Steigend")}{rich("runter", "▼ Fallend")}{rich("guenstig", `Zu günstig (${anzG})`)}{rich("teuer", `Zu teuer (${anzT})`)}</div>
           <label className="hx-schalter"><input type="checkbox" checked={filter.nurBestand} onChange={(e) => setFilter((f) => ({ ...f, nurBestand: e.target.checked }))} />nur mit Bestand</label>
           <label className="hx-schalter"><input type="checkbox" checked={filter.nurVorschlag} onChange={(e) => setFilter((f) => ({ ...f, nurVorschlag: e.target.checked }))} />nur mit VK-Vorschlag</label>
           <button type="button" className="hx-btn hx-acc" disabled={vorschlaege.length === 0} onClick={() => void vk.setzeAlle(vorschlaege)}>Alle {vorschlaege.length} Vorschläge übernehmen</button>
         </div>
       </div>
+      {!nurPreis && abwAlle.length > 0 && (
+        <p className="hx-fuss" role="note">Preisprüfung: {anzG} zu günstig, {anzT} überteuert ohne Verkauf (weit von der VK-Formel). <button type="button" className="hx-gecheckt" onClick={() => setFilter((f) => ({ ...f, richtung: "guenstig" }))}>Zu günstig zeigen</button> <button type="button" className="hx-gecheckt" onClick={() => setFilter((f) => ({ ...f, richtung: "teuer" }))}>Zu teuer zeigen</button></p>
+      )}
       <div className="hx-rowhead" role="row">
         <span /><span />
         {KOEPFE.slice(0, 2).map((k) => <Kopf key={k.key} k={k} sort={sort} onSort={sortiere} />)}
@@ -101,18 +110,18 @@ export function MarktListe({ zeilen, abweichungen = [], anzahlGesamt }: { zeilen
         </div>
       )}
       <div>
-        {(alleZeigen ? ok : ok.slice(0, ZEILEN_ZUERST)).map(zeile)}
-        {!alleZeigen && ok.length > ZEILEN_ZUERST && (
+        {!nurPreis && (alleZeigen ? ok : ok.slice(0, ZEILEN_ZUERST)).map(zeile)}
+        {!nurPreis && !alleZeigen && ok.length > ZEILEN_ZUERST && (
           <button type="button" className="hx-btn" style={{ margin: "10px 0" }} onClick={() => setAlleZeigen(true)}>Alle {ok.length} Zeilen anzeigen (zuerst die {ZEILEN_ZUERST} größten Änderungen)</button>
         )}
         {sichtbar === 0 && <p className="hx-leer-liste">{zeilen.length === 0 ? "In den letzten 14 Tagen hat sich bei keiner offenen Karte der Marktwert um 10 % und 0,30 € oder mehr verändert." : "Keine Karte passt zum Filter."}</p>}
         {abw.length > 0 && (
           <>
-            <div className="hx-gruppe">Preis weit von der VK-Formel · zu günstig oder überteuert ohne Verkauf ({abw.length})</div>
+            <div className="hx-gruppe">Preis weit von der VK-Formel · {abwFilter === "zu_guenstig" ? "zu günstig" : abwFilter === "zu_teuer" ? "überteuert ohne Verkauf" : "zu günstig oder überteuert ohne Verkauf"} ({abw.length})</div>
             {abw.map(zeile)}
           </>
         )}
-        {pruefen.length > 0 && (
+        {!nurPreis && pruefen.length > 0 && (
           <>
             <div className="hx-gruppe">Erst prüfen · Änderung über ±80 %, oft eine falsche Zuordnung bei Cardmarket ({pruefen.length})</div>
             {pruefen.map(zeile)}
