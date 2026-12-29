@@ -237,7 +237,8 @@ export function wichtigkeitFuer(gameState: GameState, eingabe: WichtigkeitEingab
   const kapitaen = (gameState.teamCaptains ?? []).some((c) => c.teamId === teamId && c.seasonId === gameState.season.id && c.playerId === playerId);
   const linie = istLinienTraeger(gameState, teamId, playerId) ? ACHSEN_NAME[philosophieFuer(gameState, teamId)!.haupt] : null;
   const punktwert = Math.min(1, wichtigkeitPunktwert({ ...zeile, liebling, kapitaen }) + (linie ? WICHTIGKEIT.linie : 0));
-  const stufe = wichtigkeitStufe(punktwert);
+  // Kerntraeger der Linie zaehlt fuer den Klub immer als Leistungstraeger.
+  const stufe = linie ? "leistungstraeger" : wichtigkeitStufe(punktwert);
   const eintrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
   const kasse = verkaeuferKassenlage(gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0, kaderJahresgehaltAmSpieltag(gameState, teamId, null));
   const daempfer: WichtigkeitDaempfer = {

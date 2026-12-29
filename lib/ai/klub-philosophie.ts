@@ -42,6 +42,10 @@ export const PHILOSOPHIE = {
   /** Linie steht: Hauptachse halten, Nebenachse ausbauen. */
   spitzeSteht: 0.3,
   neben: 0.5,
+  /** Buendeln: so viele Spieler abseits der Linie stellt der Klub zum Verkauf, solange die Linie fehlt (Geld und Gehalt fuer einen Spitzenspieler). */
+  abgaben: 2,
+  /** Schutz der Kerntraeger gegen das Ausland: so viel mehr verlangt der Klub. */
+  auslandSchutz: 1.3,
 } as const;
 
 export type Philosophie = {

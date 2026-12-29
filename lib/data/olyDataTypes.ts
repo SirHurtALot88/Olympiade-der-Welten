@@ -248,7 +248,7 @@ export type KlubPlanSchwaeche = {
 export type KlubPlanKaderZeile = {
   playerId: string;
   urteil: Exclude<KlubPlanUrteil, "offen">;
-  grund: "kern" | "stamm" | "talent" | "schwaeche" | "fehlkauf" | "sitzt" | "alt" | "entbehrlich" | "geld";
+  grund: "kern" | "stamm" | "talent" | "schwaeche" | "fehlkauf" | "sitzt" | "alt" | "entbehrlich" | "geld" | "linie";
   /** Nur bei „abgeben“: darunter gibt er ihn nicht her (C). */
   mindestpreis?: number;
 };

@@ -20,7 +20,7 @@ import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { tischPreisFuer } from "@/lib/ai/kaeufer-tischpreis";
 import { kiFensterPlanAktivFuer } from "@/lib/resolve/ki-fenster-plan";
 import { spezialistGewichtFuer } from "@/lib/ai/kaeufer-bedarf";
-import { istSpitzeFuer, philosophieFaktor, philosophieFuer } from "@/lib/ai/klub-philosophie";
+import { achsWerte, istSpitzeFuer, philosophieFaktor, philosophieFuer } from "@/lib/ai/klub-philosophie";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { gemerktJe, mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
@@ -318,6 +318,14 @@ function bereiteTeamVor(
     if (!linie) return luecken!(playerId);
     return view ? philosophieFaktor(linie, view) : 1;
   };
+  // KLUB_PHILOSOPHIE, sparen: steht ein Spitzenwunsch erst nach einem Verkauf oder zum Sommer an, geht das Geld nicht in die Breite.
+  const spart =
+    linie != null &&
+    !linie.steht &&
+    !linie.grundbedarf &&
+    (klubPlanVon(gameState, teamId)?.wuensche ?? []).some(
+      (w) => (w.weg === "erst_verkaufen" || w.weg === "sommer") && istSpitzeFuer(linie, achsWerte(eintragJeSpieler.get(w.playerId)?.spieler)),
+    );
   // KLUB_PLAN (K2): seine Wünsche stehen vorn und dürfen bis zu seinem Höchstpreis die Schwelle wie ein Gelegenheitskauf senken.
   const planWuensche = planWunschFolge(gameState, teamId, saveId);
   const stoppWunsch = kvGelegenheitSchwelle(stopp);
@@ -344,6 +352,7 @@ function bereiteTeamVor(
     // MEHR_WECHSEL: der Abgang muss nicht beim Verkaeufer landen (dritter Klub oder Abfindung), das geht auch bei einem Menschen als Verkaeufer.
     if (!amWechsel && ohneTausch && istKiTeam(gameState, zeile.eintrag.teamId) && (kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= OHNE_TAUSCH_MINDESTKADER) continue;
     if (brauchtTausch && !(kiTauschAktivFuer(gameState) && (mehr || ohneTausch || istKiTeam(gameState, zeile.eintrag.teamId)) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), mehr || ohneTausch ? null : verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null) != null)) continue;
+    if (spart && philosophieFaktor(linie!, view) < 1) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     const wunsch = wunschpreise?.get(`${zeile.eintrag.teamId}:${view.playerId}`) ?? null;
     const geplant = planWuensche.get(view.playerId) ?? null;

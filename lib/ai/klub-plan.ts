@@ -20,7 +20,7 @@ import { baueLigaLage, schwaechenFuer, type LigaLage } from "@/lib/ai/klub-plan-
 import { fehlkaufKandidaten } from "@/lib/ai/ki-fehlkauf";
 import { kiGeldKaderZiel } from "@/lib/ai/ki-geld-ziel";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
-import { achsWerte, istLinienTraeger, philosophieFaktor, philosophieFuer, schwaechenGewicht } from "@/lib/ai/klub-philosophie";
+import { achsWerte, istLinienTraeger, PHILOSOPHIE, philosophieFaktor, philosophieFuer, schwaechenGewicht } from "@/lib/ai/klub-philosophie";
 import { CATEGORY_TO_AXIS } from "@/lib/ai/organic-squad/types";
 import { aufgegebenVon } from "@/lib/market/ki-nachfassen-merken";
 import { baueKiSichtKontext, kiSichtAufSpieler } from "@/lib/ai/ki-nebel";
@@ -323,6 +323,23 @@ function kaderUrteile(gameState: GameState, teamId: string, kader: EigenerSpiele
       if (vorhanden >= 0) zeilen[vorhanden] = zeile;
       else zeilen.push(zeile);
       erloes += zeile.mindestpreis;
+    }
+  }
+  // KLUB_PHILOSOPHIE, buendeln: fehlt die Linie, gehen die teuersten Ergaenzungsspieler abseits davon; der Erloes (ohne Kredit) zahlt den Spitzenspieler.
+  const linie = philosophieFuer(gameState, teamId);
+  if (linie && !linie.steht && !linie.grundbedarf) {
+    const raus = kader
+      .filter((k) => !kern.has(k.spieler.id) && k.stamm < KLUB_PLAN_WERTE.stammAb && !(k.alter != null && k.alter <= KLUB_PLAN_WERTE.talentBis))
+      .filter((k) => !zeilen.some((z) => z.playerId === k.spieler.id && z.urteil !== "halten") && !istLinienTraeger(gameState, teamId, k.spieler.id))
+      .filter((k) => achsWerte(k.spieler)[linie.haupt] <= (linie.eigen[PHILOSOPHIE.beste - 1] ?? 0))
+      .filter((k) => !istUnverkaeuflich(gameState, k.spieler.id) && !istFrischVerlaengert(gameState, k.spieler.id))
+      .sort((a, b) => b.gehalt / Math.max(1, b.stamm + 1) - a.gehalt / Math.max(1, a.stamm + 1) || a.spieler.id.localeCompare(b.spieler.id))
+      .slice(0, PHILOSOPHIE.abgaben);
+    for (const k of raus) {
+      const zeile = { playerId: k.spieler.id, urteil: "abgeben" as const, grund: "linie" as const, mindestpreis: rund(k.mw * 0.9), dringlich: k.gehalt / Math.max(1, k.stamm + 1) };
+      const vorhanden = zeilen.findIndex((z) => z.playerId === k.spieler.id);
+      if (vorhanden >= 0) zeilen[vorhanden] = zeile;
+      else zeilen.push(zeile);
     }
   }
   // Nie so viele abgeben, dass der Kader unter das Ziel minus zwei (mindestens MINDESTKADER) fällt: die teuersten Entbehrlichen zuerst.

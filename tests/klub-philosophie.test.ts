@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { nachwuchsFaktor, philosophieFaktor, philosophieFuer, schwaechenGewicht, type Philosophie } from "@/lib/ai/klub-philosophie";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { wichtigkeitFuer } from "@/lib/market/spieler-wichtigkeit";
 import { MENSCHEN_NACHRUESTBAR, MENSCHEN_TEILE, stempleMenschenRegelNeuesSpiel } from "@/lib/resolve/menschen-regel";
 
 const linie = (teil: Partial<Philosophie> = {}): Philosophie => ({
@@ -66,5 +67,10 @@ describe("Klub-Philosophie", () => {
     expect(philosophieFaktor(linie({ breite: 1 }), werte(20))).toBeGreaterThan(philosophieFaktor(linie(), werte(20)));
     expect(nachwuchsFaktor(linie(), werte(60))).toBeGreaterThan(nachwuchsFaktor(linie(), { pow: 60, spe: 20, men: 20, soc: 20 }));
     expect(nachwuchsFaktor(null, werte(60))).toBe(1);
+  });
+
+  it("Kernträger der fehlenden Linie zählt beim Verkaufen als Leistungsträger", () => {
+    const gs = stand(40);
+    expect(wichtigkeitFuer(gs, { verkaeuferTeamId: "W", playerId: "W-0" })?.stufe).toBe("leistungstraeger");
   });
 });
