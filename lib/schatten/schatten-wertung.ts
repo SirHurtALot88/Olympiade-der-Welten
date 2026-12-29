@@ -14,6 +14,7 @@
 import { INJURY_PERFORMANCE_MULTIPLIER } from "@/lib/fatigue/fatigue-calibration";
 import { saatAus, zufall } from "./schatten-kern";
 import { auslandsAusfaelle, auslandsVerletzungsRisiko, wuerfleAuslandsEinsatz } from "./schatten-verletzungen";
+import { wuerfleTrainingsVerletzung } from "@/lib/verletzung/alters-training-risiko";
 import {
   WERTUNG_MASS,
   WERTUNG_PP_MAX,
@@ -52,6 +53,8 @@ export type WertungEingabe = {
     spieltage: number;
     /** Gesundheit und Alter fuer die echten Verletzungen (Stempel `verletzungsFolgen`); fehlt = nur Ausdauerverletzungen. */
     echte?: (spielerId: string) => { health: number | null | undefined; alter: number | null; katalog?: "alt" | "neu"; trainingsFaktor?: number };
+    /** Stempel `altersRisiko`: Chance auf eine Trainingsverletzung an diesem Spieltag (auch ohne Einsatz). */
+    trainingsRisiko?: (spielerId: string) => number;
   };
 };
 
@@ -271,6 +274,19 @@ export function rechneSchattenSpieltag(input: WertungEingabe): SchattenWeltDaten
           spieler.set(e.spieler, z);
         }
       });
+    }
+  }
+  // Trainingsverletzung im Alter (wie bei uns): jeder Kaderspieler, auch ohne Einsatz; wer schon fehlt oder heute verletzt wurde, nicht.
+  const trainingsRisiko = input.verletzungen?.trainingsRisiko;
+  if (trainingsRisiko) {
+    const heute = new Set(neueVerletzungen.map((v) => v[0]));
+    for (const team of welt.teams) {
+      for (const vertrag of team.spieler) {
+        const id = vertrag.p;
+        if (heute.has(id) || ausfaelle?.has(id)) continue;
+        const fall = wuerfleTrainingsVerletzung(`${input.seed}:${saison}:${plan.spieltag}:${id}`, trainingsRisiko(id));
+        if (fall) neueVerletzungen.push([id, plan.spieltag, input.verletzungen?.echte ? fall.dauer : 1, fall.diagnose]);
+      }
     }
   }
   const neu: SchattenWertungDaten = {

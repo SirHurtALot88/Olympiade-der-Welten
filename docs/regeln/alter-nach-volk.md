@@ -49,6 +49,9 @@ Zahlen: `lib/verletzung/alters-training-risiko.ts`.
 - Ab 33 (nach Volk verschoben) hebt **Hart** die Verletzungsgefahr um 33 %, je weiteres Jahr 7 Punkte mehr.
   **Mittel** um 2 %, je Jahr 2 Punkte. **Leicht** gar nicht.
 - Gilt für Einsatz- und Ermüdungsverletzungen; Anzeige und Buchung lesen dieselbe Funktion. Ausland ebenso.
+- **Trainingsverletzung** (29.12., auch auf der Bank, sonst wäre Hart dort geschenkt): nur Hart ab 33, je Spieltag 1,2 %,
+  je Jahr 0,2 Punkte mehr (rund 0,24 Fälle je Saison mit 33, 0,36 mit 36). 80 % leicht (1 Spieltag), sonst mittel
+  (2 bis 3), nie schwer, also nie ein Karriereende. Ausland ebenso.
 - Die Trainingsseite zeigt „H!“ bzw. den Hinweis mit der Prozentzahl.
 - KI: ehrgeizige alte Spieler dürfen hart trainieren, wenn sie ausgeruht sind und das Risiko klein bleibt.
 
@@ -61,4 +64,5 @@ Zahlen: `lib/verletzung/alters-training-risiko.ts`.
 - Abbau je Saison ab 31 (ohne → mit): Elfen −12,6 → −7,5; Göttliche −11,3 → −7,9; Voidborn −10,1 → −5,5;
   Orks −12,1 → −19,6; Tiermenschen −10,9 → −17,7; Goblins −8,4 → −13,6.
 - Einsatzverletzungen je Saison und Spieler, Hart gegen Mittel (33 bis 34 Jahre): 0,79 gegen 0,59.
-- Grenze: Wer im Alter kaum spielt, trägt das Risiko nur in seinen Einsätzen; für Bankspieler ist Hart fast gratis.
+- Bank, gerechnet: Hart fängt gegen Mittel 5 % mehr Abbau auf (etwa 0,5 bis 1 Attributpunkt je Saison) und kostet
+  durch die Trainingsverletzung im Schnitt 0,3 bis 0,5 Spieltage.

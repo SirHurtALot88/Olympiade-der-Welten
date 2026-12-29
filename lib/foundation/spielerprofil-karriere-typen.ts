@@ -96,7 +96,7 @@ export type KarriereVerletzung = {
   dauer: number;
   ausland: boolean;
   /** Ausdauer- oder Einsatzverletzung; bei alten Einträgen und im Ausland unbekannt. */
-  ursache: "ausdauer" | "einsatz" | null;
+  ursache: "ausdauer" | "einsatz" | "training" | null;
   /** Wurde die Leistung am Spieltag der Verletzung halbiert? Im Ausland unbekannt. */
   halbiert: boolean | null;
   /** Erster Spieltag, an dem er wieder antreten kann („ST 9“, „nächste Saison“). */
