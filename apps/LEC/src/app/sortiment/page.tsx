@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db/client";
 import { loadSortimentCached } from "@/lib/dashboard/sortimentCache";
-import { splitSortimentForClient } from "@/lib/dashboard/sortimentSplit";
+import { splitSortimentForClient, zeileFuerListe } from "@/lib/dashboard/sortimentSplit";
 import { SortimentPage } from "@/components/sortiment/SortimentPage";
 import { reportAgeHint } from "@/lib/dashboard/tasks";
 
@@ -20,7 +20,7 @@ export default async function Page() {
 
   return (
     <SortimentPage
-      rows={visible}
+      rows={visible.map(zeileFuerListe)}
       totalCount={counts.total}
       activeCount={counts.active}
       discontinuedCount={counts.discontinued}

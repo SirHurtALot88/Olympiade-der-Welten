@@ -4,7 +4,7 @@ import { reorderVerdict } from "@/lib/dashboard/reorderVerdict";
 import { tageSeitVerkaufVonZeile } from "@/lib/dashboard/ladenhueter";
 import { SchwundBlock, type KennzahlenData, type LossRow } from "./ArtikelKennzahlen";
 import { SORTIMENT_LABEL } from "@/lib/dashboard/lifecycle";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ArtikelVerlauf } from "@/lib/ads/vergleichLoad";
 import { useRouter } from "next/navigation";
 import type { SortimentRow } from "@/lib/dashboard/viewModel";
@@ -62,7 +62,25 @@ const WINDOWS = [
 const PRICE_VERDICT: Record<PriceEffect["verdict"], string> = { schneller: "seitdem schneller", langsamer: "seitdem langsamer", unveraendert: "ohne Wirkung", zu_wenig_daten: "zu wenig Daten" };
 const MOVE_KIND = { zugang: "Zugang", abgang: "Abgang ungeklärt", abgleich: "Abgleich", einkauf: "Einkauf", verkauf: "Verkauf", ekAenderung: "EK-Änderung" } as const;
 
-export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: SortimentRow; imageSrc: string | null; onClose: () => void; /** Außerhalb des Sortiments (Heute): Zeile nach einer Änderung neu laden. */ onRefresh?: () => void }) {
+export function ArtikelDetail({ row: zeile, imageSrc, onClose, onRefresh }: { row: SortimentRow; imageSrc: string | null; onClose: () => void; /** Außerhalb des Sortiments (Heute): Zeile nach einer Änderung neu laden. */ onRefresh?: () => void }) {
+  // Die Liste schickt Plätze (`ranks`) und die Heute-Rechnung (`today.heute`) nicht mit (nur hier gebraucht, spart ~10 % Seitengröße):
+  // sie kommen beim Öffnen aus /api/sortiment-row nach. Fehlt der Nachtrag, zeigt der Drawer sie einfach nicht.
+  const [nachtrag, setNachtrag] = useState<{ id: string; ranks?: SortimentRow["ranks"]; heute?: NonNullable<SortimentRow["today"]>["heute"] } | null>(null);
+  const row = useMemo<SortimentRow>(() => {
+    if (!nachtrag || nachtrag.id !== zeile.articleId) return zeile;
+    return { ...zeile, ranks: zeile.ranks ?? nachtrag.ranks, today: zeile.today ? { ...zeile.today, heute: zeile.today.heute ?? nachtrag.heute } : zeile.today };
+  }, [zeile, nachtrag]);
+  useEffect(() => {
+    let alive = true;
+    if (zeile.ranks) return;
+    fetch(`/api/sortiment-row/${encodeURIComponent(zeile.articleId)}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d: { row: SortimentRow }) => alive && setNachtrag({ id: zeile.articleId, ranks: d.row.ranks, heute: d.row.today?.heute }))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [zeile.articleId, zeile.ranks]);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
