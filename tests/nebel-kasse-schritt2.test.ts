@@ -119,6 +119,13 @@ describe("Nebel-Kasse Schritt 2 und 3", () => {
     expect(zurueck.seasonState.seasonSnapshots![1]!.finalStandings.find((r) => r.teamId === "K1")!.cashEnd).toBe(140.6);
   });
 
+  it("Feeds: der Ersteller des Spielstands sieht sein Team auf dem Standard-Platz exakt", () => {
+    const z = zustand();
+    const zeilen = [{ teamId: "K1", cash: 140.1 }, { teamId: "CHR", cash: 123.4 }];
+    expect(nebelKasseFuerZeilen(zeilen, z, FRANKY_OWNER_ID, "season-2")[1]!.cash).not.toBe(123.4);
+    expect(nebelKasseFuerZeilen(zeilen, z, FRANKY_OWNER_ID, "season-2", FRANKY_OWNER_ID)[1]).toBe(zeilen[1]);
+  });
+
   it("Feeds: fremde Zeilen der laufenden Saison als Stufe, Vergangenheit exakt", () => {
     const z = zustand();
     const zeilen = [{ teamId: "K1", cash: 140.1, cashFc: 150.2, cashTotal: 160.3, guv: 4.4, guvPosten: [1] }, { teamId: "CHR", cash: 123.4 }];

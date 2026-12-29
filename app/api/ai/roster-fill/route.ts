@@ -11,7 +11,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { resolveAiBulkTeamWriteScope } from "@/lib/room/ai-bulk-team-write-scope";
 import { parseRoomWriteContextFromRequestAndBody } from "@/lib/room/parse-room-write-context";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
-import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
+import { authorizeServerRoomWrite, resolveSaveCreatedByOwnerId } from "@/lib/room/server-authoritative-write-guard";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { ligaDraftLaeuft } from "@/lib/draft/liga-draft-modell";
@@ -112,7 +112,7 @@ export async function POST(request: Request) {
     }
 
     // Nebel-Kasse (07.12.): Kasse vorher/nachher nicht verwalteter Teams nur als Stufe.
-    return NextResponse.json(freshSaveForScope ? nebelKasseFuerAntwort(result, freshSaveForScope.gameState, scopeOwnerId) : result);
+    return NextResponse.json(freshSaveForScope ? nebelKasseFuerAntwort(result, freshSaveForScope.gameState, scopeOwnerId, resolveSaveCreatedByOwnerId(saveId)) : result);
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;
