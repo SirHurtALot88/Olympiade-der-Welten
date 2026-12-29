@@ -6305,6 +6305,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** LAGE_AUSGLEICH (29.12., lib/resolve/lage-ausgleich.ts): Wechselliste der laufenden Saison. */
   lageAusgleich?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** DUELL_PAARUNG (29.12., lib/resolve/duell-paarung.ts): Wechselliste der laufenden Saison. */
+  duellPaarung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLASSEN_AUSGLEICH (28.12., lib/resolve/klassen-ausgleich.ts): Wechselliste der laufenden Saison. */
   /** KLASSEN-AUSGLEICH: Zuschläge je Klasse (Rangfolge wie bei der letzten Abrechnung) und die Wechsel der letzten Abrechnung. */
   klassenBuch?: {

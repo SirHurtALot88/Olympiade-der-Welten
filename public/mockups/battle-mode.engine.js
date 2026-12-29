@@ -19664,6 +19664,11 @@ function hypot(...werte) {
     if(R.dauerMax>0&&tw.pusteMax>0)g-=R.dauerMax*(1-pusteAnteil(tw));
     return g;
   }
+  // BESTER GEGEN BESTEN (29.12., lib/lineups/duell-paarung.ts): Reihe einer Seite nach dem Duell-Rang der Aufstellung; ohne Rang unveraendert.
+  function duellReihe(team){
+    const rang=(u)=>{ const e=place[u.n]; return e&&e.paar!=null?e.paar:null; };
+    return team.some(u=>rang(u)!=null)?[...team].sort((a,b)=>(rang(a)??99)-(rang(b)??99)):team;
+  }
   function hsBauen(){
     const R=HS_REGEL;
     bestimmeTorwaerter();
@@ -19685,7 +19690,7 @@ function hypot(...werte) {
     const seiten=[0,1].map(s=>{
       const team=FSTEAM[s]||[];
       const tw=team.find(u=>u.torwart)||null;
-      return {tw,schuetzen:team.filter(u=>!u.torwart)};
+      return {tw,schuetzen:duellReihe(team.filter(u=>!u.torwart))};
     });
     // Torwart des Gegners fuer Schuetze i: der feste Torwart; ohne ihn (2 je Seite) der Spieler mit dem Gegen-Index.
     const twFuer=(s,i)=>{
@@ -20575,7 +20580,8 @@ function hypot(...werte) {
     BD={wege:new Map(),wuerfe:[],fenster:[],zahl:new Map(),zeiger:0,dauer:0,
       n:Math.max(FSTEAM[0].length,FSTEAM[1].length),wertung:bdWertungsModus(),punkte:[0,0]};
     for(const team of FSTEAM)for(const u of team)BD.zahl.set(u,{wuerfe:0,treffer:0,punkte:0,xp:0,money:0,moneyT:0,tief:0,tiefT:0,schnell:0,serie:0});
-    const A=FSTEAM[0], B=FSTEAM[1];
+    // BESTER GEGEN BESTEN (29.12.): mit Duell-Rang (`paar`) tritt Rang i gegen Rang i an, ohne ihn bleibt die Reihenfolge.
+    const A=duellReihe(FSTEAM[0]), B=duellReihe(FSTEAM[1]);
     const durch=R.durchgaenge[BD.n]!=null?R.durchgaenge[BD.n]:(BD.n<=2?3:BD.n<=4?2:1);
     const maxS=Math.max(A.length,B.length);
     let nr=0;
@@ -33454,7 +33460,9 @@ function hypot(...werte) {
     // beiden Kopien. Fuer die Ersatzbank (bereits nach Diszi-Wert sortiert, kein echter Slot)
     // ist `slotFuer` von Anfang an index-basiert -- der Sort hier ist dort ein No-Op.
     const slotRang=(s)=>{const pos=slotListe.findIndex(x=>x.id===s);return pos>=0?pos:slotListe.length;};
-    const nachSlotgeordnet=(arr)=>arr.map((p,i)=>({p,r:slotRang(slotFuer(p,i))})).sort((x,y)=>x.r-y.r).map(x=>x.p);
+    // BESTER GEGEN BESTEN (29.12.): traegt die Aufstellung einen Duell-Rang (`paar`, nur Fechten/Tennis/Schach unter der Regel), paart er statt des Slots.
+    const paarRang=(p,i)=>(place[p.n]&&place[p.n].d===buehneDisc&&place[p.n].paar!=null)?place[p.n].paar:slotRang(slotFuer(p,i));
+    const nachSlotgeordnet=(arr)=>arr.map((p,i)=>({p,r:paarRang(p,i)})).sort((x,y)=>x.r-y.r).map(x=>x.p);
     const mineGeordnet=nachSlotgeordnet(mine), gegnerGeordnet=nachSlotgeordnet(gegner);
     let id=0;
     // BEIDE SEITEN GLEICH BAUEN — derselbe Fehler wie im Feldspiel vor seiner Korrektur:
@@ -64454,6 +64462,8 @@ function hypot(...werte) {
         // jeweiligen Disziplin an ist (BUEHNE_FLAGS). Fehlt es (jeder heutige Aufrufer), ist
         // `place[n]` exakt das alte {d,slot}.
         place[n]=typeof e.haltung==="string"?{d:e.d,slot:e.slot,haltung:e.haltung}:{d:e.d,slot:e.slot};
+        // BESTER GEGEN BESTEN (29.12., lib/lineups/duell-paarung.ts): Duell-Rang im eigenen Team, nur unter der Regel gesetzt.
+        if(Number.isInteger(e.paar)&&e.paar>=0)place[n].paar=e.paar;
         // STAFFEL O7 "EINGESPIELTE PAARE" (11.10., lib/season/staffel-wechsel-paar-bonus-service.ts):
         // drei weitere optionale Felder, nur am NEHMER eines Paares mit Geschichte gesetzt —
         // Bonus auf Q, Name des erwarteten Gebers, "eingespielt". Uebernommen nur vollstaendig
@@ -65298,7 +65308,7 @@ function hypot(...werte) {
     basketball:[
       {id:"auto",label:"Automatisch",hinweis:"wie im Spiel (nach Saat)"},
       {id:"feld",label:"Feldspiel",hinweis:"5 gegen 5, Viertel"},
-      {id:"dreier",label:"Dreier-Shootout",hinweis:"Slot gegen Slot"},
+      {id:"dreier",label:"Dreier-Shootout",hinweis:"Eins gegen eins"},
     ],
   };
   function formatAuswahlJetzt(){
