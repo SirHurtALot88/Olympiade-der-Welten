@@ -13792,6 +13792,20 @@ function hypot(...werte) {
     const n=(u)=>u!=null?dsVon(d,u).name:null;
     d.verhindert.push({t:+d.t.toFixed(2), art, taeter:n(taeter), opfer:n(opfer), sek:sek!=null?+sek.toFixed(2):null, abgewehrtVon:n(abgewehrtVon), folge:folge||null});
   }
+  // EINSATZ-PP (29.12., lib/resolve/einsatz-pp.ts): wer im zuletzt gebauten Spiel wie oft gelungen gestoert, beschuetzt oder dazwischengegangen ist. Reine Nachlese fuer die
+  // Runner (kein rr(), keine Wertung); die App entscheidet mit ihrem Stempel, ob daraus PP werden. Lesen VERBRAUCHT (dsLetzte=null), damit kein Spiel das naechste erbt.
+  function dsEinsatzListe(d){
+    const z=new Map(), plus=(n)=>{ if(n)z.set(n,(z.get(n)||0)+1); };
+    if(d){
+      for(const v of d.verhindert)if(v.art!=="strafe")plus(v.art==="schutz"?v.abgewehrtVon:v.taeter);
+      // Speed-Schach bucht seine Szenen nur als Ereignis (ohne `verhindert`): gelungen zaehlt fuer den Stoerer, abgewehrt bzw. beruhigt fuer den Helfer.
+      if(String(d.c&&d.c.saat).startsWith("schach-ds|"))for(const e of d.ereignisse){
+        if(e.art==="trick"&&e.ausgang==="gelungen")plus(e.wer); else if(e.retter)plus(e.retter);
+      }
+    }
+    return [...z].map(([name,n])=>({name,n}));
+  }
+  if(typeof window!=="undefined")window.__olyEinsatzLesen=()=>{ const l=dsEinsatzListe(dsLetzte); dsLetzte=null; return l; };
   // EREIGNIS NACH AUSSEN: jede Szene meldet, wer gegen wen, wer wen gerettet hat und wie es ausging (Namen). Daraus werden SPAETER Beziehungen gebucht (besser oder
   // schlechter); der Kern bucht nichts und kennt dafuer keine Zahlen. Felder: art, wer (fing an), gegen, retter, gerettet, sieger, ausgang, fair, dreckig, nachgetreten.
   function dsEreignis(d,art,wer,gegen,e={}){

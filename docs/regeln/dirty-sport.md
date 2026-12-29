@@ -270,3 +270,13 @@ Buchung der Beziehungen aus den Dirty-Sport-Ereignissen (die Frust-Begegnungen w
 ## I-Spy: erst rätseln, dann Streit (Koordinator-Sichtung 27.12.)
 
 Vor dem ersten geöffneten Rätsel gibt es keinen Stoß. Nach einer Szene ruht der Streit (nach Stoß oder Rangelei 2 Züge, nach einem Duell 3); nur der kurze Griff nach dem Platz am Fragezeichen bleibt erlaubt (`ISPY_DS.ruheZuege`, `ruheNachDuellZuege` in `arena-engine/42-03`). Damit die Zahl der Szenen je Spiel dabei ähnlich bleibt, ist `haeufigkeit` 0,15. Gemessen: rho 6 gegen 6 0,776, 3 gegen 3 0,767.
+
+## Einsatz-PP (Stempel `einsatzPp`, `lib/resolve/einsatz-pp.ts`)
+
+Chris am 29.12., wörtlich: „wenn ein Spieler sich Mühe gibt und für sein Team kämpft, sollte das auch sich in den Player Points niederschlagen. [...] auf der anderen Seite kriegt er am Ende eine Strafe, muss vom Platz [...]. Da sollte es auch die Möglichkeit geben, da ein bisschen mehr letztendlich zu bekommen.“
+
+- Je gelungene harte Aktion 0,3 / 0,2 / je 0,1 PP, höchstens 0,8 je Spieler und Disziplin. Gelb und Rot nehmen nichts weg, die Strafe ist die Sperre.
+- Nur PP (Platz, Medaillen und MVS folgen). Disziplinpunkte, Tabelle und rho bleiben unverändert.
+- Gezählt in den zehn Dirty-Sport-Disziplinen (Stören, Beschützen; Speed-Schach: gelungener Trick und Rettung) und im Zeitfahren (Rausschub, Sturz am Gegner; Anschieben, Hochziehen für den eigenen Fahrer).
+- Nur neue Spiele. Rückweg `OLY_EINSATZ_PP=alt`.
+- Nicht gebaut: PP fürs Verletzen eines Gegners (die Einsatzverletzung ist ein Wurf ohne Verursacher).

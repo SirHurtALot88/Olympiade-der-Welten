@@ -81,6 +81,8 @@ export type PlayerPerformancePreview = {
   storyWeight?: number;
   /** Erwartete PP und Zerlegung des Wettkampfwerts (s. `PlayerDisciplinePerformanceRecord`); reine Anzeige, nur in Battle-Saves. */
   erwartetePp?: number;
+  /** Einsatz-PP, schon in `pointsAwarded` enthalten. */
+  einsatzPp?: number;
   wertTeile?: EinsatzWertTeile;
 };
 
@@ -306,6 +308,7 @@ export type DisciplineTeamResolvePreview = {
     mutatorBonus?: number | null;
     mutatorPpsBonus?: number | null;
     mutatorHits?: number | null;
+    einsatzPp?: number;
     support?: SupportWerte | null;
     formShare?: number | null; // pro Spieler angewandter Form-Anteil (flach + Jitter)
     formSystematisch?: number | null;

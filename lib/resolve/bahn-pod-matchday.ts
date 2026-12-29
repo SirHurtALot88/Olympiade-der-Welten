@@ -12,6 +12,7 @@
  * Ein strukturell unvollstaendiges Ergebnis verwirft GENAU diesen Pod (Warnung, PPS-Pod-Rueckfall in
  * der Engine), nicht den Spieltag.
  */
+import type { EinsatzAktion } from "@/lib/resolve/einsatz-pp";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ppAusKurveSkaliert, ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer, ppTagesverteilungFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
@@ -63,6 +64,7 @@ export type RunBahnPodMatchdayErgebnis = {
   begegnungen?: Begegnung[];
   /** VERLETZUNG ALS MOMENT (23.12.): Vorfaelle aller gueltigen Pods. */
   verletzungen?: ArenaVorfall[];
+  einsatz?: EinsatzAktion[];
 };
 
 /**
@@ -152,6 +154,7 @@ export async function runBahnPodMatchday(input: RunBahnPodMatchdayInput): Promis
   const warnings: string[] = [];
   const begegnungen: Begegnung[] = [];
   const verletzungen: ArenaVorfall[] = [];
+  const einsatz: EinsatzAktion[] = [];
   if (!referenz) warnings.push(`bahn_pod_spieler_referenz_fehlt:${input.disciplineId}:${k ?? "?"}`);
 
   pods.forEach((pod, index) => {
@@ -168,6 +171,7 @@ export async function runBahnPodMatchday(input: RunBahnPodMatchdayInput): Promis
     rohdatenByPodId.set(pod.id, uebersetze(pod, input.disciplineId, k, ergebnis));
     if (ergebnis.begegnungen) begegnungen.push(...ergebnis.begegnungen);
     if (ergebnis.verletzungen) verletzungen.push(...ergebnis.verletzungen);
+    if (ergebnis.einsatz) einsatz.push(...ergebnis.einsatz);
     for (const eintrag of ergebnis.boxscore) {
       if (!eintrag.playerId) continue;
       playerPpsByPlayerId.set(
@@ -188,5 +192,6 @@ export async function runBahnPodMatchday(input: RunBahnPodMatchdayInput): Promis
     playerCount: k,
     ...(begegnungen.length > 0 ? { begegnungen } : {}),
     ...(verletzungen.length > 0 ? { verletzungen } : {}),
+    ...(einsatz.length > 0 ? { einsatz } : {}),
   };
 }

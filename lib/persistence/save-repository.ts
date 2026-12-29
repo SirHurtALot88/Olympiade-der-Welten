@@ -153,6 +153,7 @@ import { stemplePlatzLeistung } from "@/lib/resolve/platz-leistung";
 import { stempleIspyRuhe } from "@/lib/resolve/ispy-ruhe";
 import { stempleAusweichen } from "@/lib/resolve/ausweichen";
 import { stempleDirtySport } from "@/lib/resolve/dirty-sport";
+import { stempleEinsatzPp } from "@/lib/resolve/einsatz-pp";
 import { stempleStreitZeit } from "@/lib/resolve/streit-zeit";
 import { stempleWettessenKoennen } from "@/lib/resolve/wettessen-koennen";
 import { stempleWettessenGerichte } from "@/lib/resolve/wettessen-gerichte";
@@ -1855,7 +1856,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
     createdAt: row.created_at,
   });
   mark("ensurePlayerBaselines done");
-  const withInjuryHistory = ensurePlayerInjuryHistoryForGameState(stempleWettessenKoennen(stempleWettessenGerichte(stempleStreitZeit(stempleAusweichen(stempleDirtySport(baselineResult.gameState))))));
+  const withInjuryHistory = ensurePlayerInjuryHistoryForGameState(stempleWettessenKoennen(stempleWettessenGerichte(stempleStreitZeit(stempleAusweichen(stempleEinsatzPp(stempleDirtySport(baselineResult.gameState)))))));
   mark("ensurePlayerInjuryHistoryForGameState done");
   const gameStateWithPotential = ensurePlayerPotentialForGameState(saveId, withInjuryHistory);
   mark("ensurePlayerPotentialForGameState done");
