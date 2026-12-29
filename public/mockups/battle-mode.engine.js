@@ -57815,7 +57815,10 @@
     const hoehe=(typeof kh==="number"&&kh>0)?kh:(HEBEN_KOERPER_STD.unten-HEBEN_KOERPER_STD.oben)*s;
     const b=hbiHantelBlatt(scheibenFuer(kg||0),st.neigung*(richtung===1?-1:1));
     g.save(); g.imageSmoothingEnabled=false;
-    g.drawImage(b.c,x-(b.ox+0.5)*s,y+st.anteil*hoehe-(b.oy+0.5)*s,b.c.width*s,b.c.height*s);
+    // Die abgelegte Hantel liegt nie unter dem Boden (bei sehr hohen Figuren ragte sie sonst darunter).
+    let heben=0;
+    if(hbiSt.boden!=null){ const T=g.getTransform(); heben=Math.max(0,(T.b*x+T.d*(y+0.9*hoehe)+T.f-hbiSt.boden)/T.d); }
+    g.drawImage(b.c,x-(b.ox+0.5)*s,y+st.anteil*hoehe-heben-(b.oy+0.5)*s,b.c.width*s,b.c.height*s);
     g.restore();
   }
   // Stangenhoehe je Phase (Anteil der Koerperhoehe ab Scheitel). "zug" ist der ganze Versuch: Reissen in einem Zug,
@@ -58200,25 +58203,20 @@
       });
     });
   }
-  // Lampen: erst, wenn das Urteil gezeigt ist (Phase hoch/ablage/boden); die abweichende Lampe kippt 0,4 s spaeter.
-  function hbiLampen(zug,y){
-    const x=HBI.CX;
-        hbiTafelKasten(x-48,y-13,96,26,"#2a2d36");
-    const ph=zug&&(zug.u.vizPhase||hebePhase(zug.u));
-    const gezeigt=!!zug&&(done||(ph!=="antritt"&&ph!=="zug"));
-    let seit=0;
-    if(gezeigt){ let t0=hbiSt.lampe.get(zug); if(t0===undefined){ t0=running?buehneT:buehneT-1; hbiSt.lampe.set(zug,t0); } seit=buehneT-t0; }
-    const gueltig=gezeigt?zug.r.gueltig:null, marge=gezeigt?zug.r.marge:null;
+  // Lampen: stehen im Urteilsfeld (vor jeder Figur); die abweichende Lampe kippt 0,4 s spaeter.
+  function hbiLampen(zug,x,y){
+    let t0=hbiSt.lampe.get(zug); if(t0===undefined){ t0=running?buehneT:buehneT-1; hbiSt.lampe.set(zug,t0); }
+    const gueltig=zug.r.gueltig, marge=zug.r.marge;
     let abweich=null;
-    if(gueltig!=null&&marge!=null){ if(gueltig&&marge<=0.15)abweich=2; else if(!gueltig&&marge>=-0.10)abweich=0; }
-    const aktiv=abweich!=null&&seit>=0.4;
+    if(marge!=null){ if(gueltig&&marge<=0.15)abweich=2; else if(!gueltig&&marge>=-0.10)abweich=0; }
+    const aktiv=abweich!=null&&buehneT-t0>=0.4;
     [-1,0,1].forEach((i,idx)=>{
-      const lx=x+i*29, weiss=gueltig==null?null:((aktiv&&idx===abweich)?!gueltig:gueltig);
-      if(weiss!=null){ ctx.save(); ctx.globalAlpha=0.45; ctx.fillStyle=weiss?"#fff6dc":"#ff4a34"; ctx.beginPath(); ctx.arc(lx,y,15,0,6.2832); ctx.fill(); ctx.restore(); }
-      ctx.beginPath(); ctx.arc(lx,y,9,0,6.2832); ctx.fillStyle=weiss==null?"#3a3d46":(weiss?"#f2ede0":"#c0392b"); ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle="#111216"; ctx.stroke();
+      const lx=x+i*22, weiss=(aktiv&&idx===abweich)?!gueltig:gueltig;
+      ctx.beginPath(); ctx.arc(lx,y,8,0,6.2832); ctx.fillStyle=weiss?"#f2ede0":"#c0392b"; ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle="#111216"; ctx.stroke();
     });
-    if(aktiv)hbiText(gueltig?"knapp gültig: Kampfrichter uneins":"so knapp ungültig",x,y-24,"#e3e7ef",12);
+    return aktiv;
   }
+
   function hbiKaestchen(u,x,y){
     const N=hebenVersucheAnzahl(), bw=19, bh=13, gk=2, gg=10, gw=N*bw+(N-1)*gk, x0=x-(gw*2+gg)/2;   // N Versuche je Uebung (2 oder 3)
     const istAktiv=letzterHebenZug&&letzterHebenZug.u===u, ph=istAktiv?(u.vizPhase||hebePhase(u)):null;
@@ -58256,29 +58254,27 @@
   const hbiVor=(u)=>u.n.split(" ")[0];
   const hbiUebung=(r)=>r.uebung==="reissen"?"Reißen":"Stoßen";
   function hbiLastWort(p){ return p>=0.8?"Sichere Last":p>=0.6?"Fordernde Last":"Grenzversuch"; }
-  // Warum: nur Groessen aus der Rechnung (Chance des Versuchs, Ueberlast, Knappheit, Umsetzen/Ausstoss, Verletzung).
+  // Warum: aus der Rechnung, in denselben Stufen wie die Ansage (hbiLastWort), ohne die Prozentzahl zu wiederholen.
   function hbiWarumText(r){
+    if(r.vm)return "Verletzung beim Versuch: "+r.vm.name;
+    if(r.verletzt)return "beim Versuch verletzt";
     const g=hebenWarum.get(r); if(!g)return "";
-    const chance="Chance "+Math.round(g.p*100)+" %";
-    if(r.vm)return "verletzt sich dabei";
+    const stufe=g.p>=0.8?0:g.p>=0.6?1:2, wo=r.scheiterOrt?" beim "+r.scheiterOrt:"";
     if(r.gueltig){
-      if(g.ueber>0)return "über der eigenen Grenze und trotzdem oben ("+chance+")";
-      if(r.marge<0.1)return "haarscharf ("+chance+")";
-      return (g.p>=0.8?"sichere Last, sauber gehoben (":"mutig und belohnt (")+chance+")";
+      if(r.marge<0.1)return "haarscharf gehoben";
+      return ["sichere Last, sauber gehoben","fordernde Last gemeistert","Grenzversuch geschafft"][stufe];
     }
-    const wo=r.scheiterOrt?" beim "+r.scheiterOrt:"";
-    if(g.ueber>0.005)return "zu schwer"+wo+": "+Math.round(g.ueber*100)+" % über der heutigen Grenze";
-    if(r.marge>-0.1)return "knapp verfehlt"+wo+" ("+chance+")";
-    return (g.p>=0.8?"sichere Last verpatzt":"nicht geschafft")+wo+" ("+chance+")";
+    if(r.marge>-0.1)return "knapp verfehlt"+wo;
+    return ["sichere Last verpatzt","fordernde Last nicht geschafft","Grenzversuch gescheitert"][stufe]+wo;
   }
   // Was der Versuch bedeutet, VOR dem Urteil (Wertung = umgerechnet auf das Koerpergewicht, Summe aus bestem Reissen und Stossen).
   function hbiEinsatzText(u,r,e){
     const g=e.g; if(!g)return "";
     const teile=[];
-    if(e.gegner<=0)teile.push("Gültig: "+hbiVor(u)+" legt "+e.neu+" Punkte vor");
-    else if(e.neu>e.gegner)teile.push("Gültig: "+hbiVor(u)+" führt mit "+e.neu+" : "+e.gegner);
-    else if(e.neu===e.gegner)teile.push("Gültig: Gleichstand mit "+e.neu+" Punkten");
-    else teile.push("Gültig: "+e.neu+" Punkte, "+hbiVor(g)+" bleibt vorn ("+e.gegner+")");
+    if(e.gegner<=0)teile.push("Klappt es, legt "+hbiVor(u)+" "+e.neu+" Punkte vor");
+    else if(e.neu>e.gegner)teile.push("Klappt es, führt "+hbiVor(u)+" mit "+e.neu+" : "+e.gegner);
+    else if(e.neu===e.gegner)teile.push("Klappt es, herrscht Gleichstand mit "+e.neu+" Punkten");
+    else teile.push("Klappt es, sind es "+e.neu+" Punkte und "+hbiVor(g)+" bleibt vorn ("+e.gegner+")");
     if(e.nullDroht)teile.push("Fehlversuch = Nullwertung");
     else if(r.kuehn)teile.push("kühn: mehr als nötig");
     else if(r.ansageAlt!=null)teile.push("Ansage geändert von "+sinclairAnzeige(r.ansageAlt,u.groesse)+" kg");
@@ -58302,10 +58298,11 @@
   // Ergebnisfeld neben dem Heber, erst mit dem Urteil.
   function hbiUrteilFeld(zug,x,y){
     const r=zug.r, u=zug.u, k=hebenTaktVon(u), farbe=r.gueltig?"#8ee09b":"#ff7a6b", w=290;
-    hbiTafelKasten(x-w/2,y-44,w,k&&k.e.g?100:80,farbe);
+    hbiTafelKasten(x-w/2,y-66,w,k&&k.e.g?122:102,farbe);
+    const uneins=hbiLampen(zug,x,y-52);
     hbiZeile(r.gueltig?"✓ GÜLTIG":"✗ UNGÜLTIG",x,y-22,farbe,30,w-16,HBI_SERIF);
     hbiZeile(hbiWarumText(r),x,y+8,"#f2ede0",15,w-16);
-    hbiZeile(r.punktesieg?"★ Punktesieg: kühner Versuch geglückt":r.gueltig?sinclairAnzeige(r.kg,u.groesse)+" kg stehen":"die Last bleibt liegen",x,y+28,"#b9c0cd",14,w-16);
+    hbiZeile(uneins?(r.gueltig?"knapp gültig: Kampfrichter uneins":"so knapp ungültig: Kampfrichter uneins"):r.punktesieg?"★ Punktesieg: kühner Versuch geglückt":r.gueltig?sinclairAnzeige(r.kg,u.groesse)+" kg stehen":"die Last bleibt liegen",x,y+28,"#b9c0cd",14,w-16);
     if(k&&k.e.g){
       const e=k.e, neu=r.gueltig?e.neu:e.alt, g=e.g, fertig=u.aktuell>=u.runden.length-1&&g.aktuell>=g.runden.length-1;
       const stand=hbiVor(u)+" "+neu+" : "+e.gegner+" "+hbiVor(g);
@@ -58319,6 +58316,20 @@
     const R=bestBisher(u,"reissen"), S=bestBisher(u,"stossen"), kg=(v)=>v?sinclairAnzeige(v,u.groesse)+" kg":"—";
     hbiZeile("Reißen "+kg(R)+"  ·  Stoßen "+kg(S)+"  ·  Wertung "+Math.round(R+S),x+w/2,y+32,"#dfe4ee",14,w-12);
     hbiKaestchen(u,x+w/2,y+46);
+  }
+
+  // Sichtbare Ober- und Unterkante der Figur ueber bzw. unter ihrem Fusspunkt (einmal je Figur aus den Bildpunkten gelesen).
+  const hbiMassSpeicher=new WeakMap();
+  function hbiMass(u){
+    let m=hbiMassSpeicher.get(u); if(m)return m;
+    const c=document.createElement("canvas"); c.width=360; c.height=420;
+    const g=c.getContext("2d",{willReadFrequently:true}); g.imageSmoothingEnabled=false;
+    hbiMitFeldern(u,{vx:u.side===0?2.9:-2.9,vy:0,lunge:0,tgt:null,down:false,hop:0,vizBlick:u.side===0?3:1,vizBlick8:u.side===0?0:4,vizOhneSchild:true,vizOhneMarke:true,vizWaffe:null},()=>{
+      g.translate(180,320); g.scale(1.55,1.55); zeichneSprite(g,u,0,-19,false); });
+    const d=g.getImageData(0,0,c.width,c.height).data; let oben=-1, unten=-1;
+    for(let y=0;y<c.height;y++){ let n=0; for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>230)n++; if(n>3){ if(oben<0)oben=y; unten=y; } }
+    if(oben<0)return {oben:110,schwebt:0,leer:true};
+    m={oben:320-oben, schwebt:Math.max(0,320-unten-6)}; hbiMassSpeicher.set(u,m); return m;
   }
 
   function hbiHantelBild(art,farben,kurz){
@@ -58336,7 +58347,10 @@
     const zielZ=takt&&takt.wichtig?1.5:1.38, dt=hbiSt.letzteT==null?1:buehneT-hbiSt.letzteT;
     const sanft=!running||dt<0||dt>0.5?1:1-Math.exp(-6*dt);
     hbiSt.kz=(hbiSt.kz||zielZ)+(zielZ-(hbiSt.kz||zielZ))*sanft; hbiSt.letzteT=buehneT;
-    const z=hbiSt.kz, cy=deck-48, mitteY=H/2+4;
+    const mitteY=H/2+4, fussY=deck+6, ky=H-76, mass=hbiMass(u);
+    // Platz zwischen Kopftafel (bis 92) und Karten: Figur samt Hantel ueber dem Kopf muss hineinpassen.
+    const hoch=mass.oben+52, z=Math.min(hbiSt.kz,(ky-28-98)/(hoch+22));
+    const cy=Math.max(fussY+22-(ky-6-mitteY)/z, Math.min(deck-48, fussY-hoch+(mitteY-98)/z));
     ctx.save();
     ctx.translate(HBI.CX,mitteY); ctx.scale(z,z); ctx.translate(-HBI.CX,-cy);
     const bake=hbiHalle(farben,kurz); ctx.drawImage(bake.c,-bake.M,-bake.M);
@@ -58348,8 +58362,6 @@
     hbiBaenke(aktivNr,farben,schilder,dinge);
     dinge.push({t:HBI.PLATT.y+80,zeichne:()=>{ const x=HBI.CX-200, y=HBI.PLATT.y+62; hbiSchatten(x,y,22,8,0.3); hbiPoly(ctx,[[x-18,y-14],[x,y-22],[x+18,y-14],[x,y-6]],"#f1eee4","#8f8a78",1); hbiPoly(ctx,[[x-18,y-14],[x,y-6],[x,y+4],[x-18,y-4]],"#c9c4b4","#8f8a78",1); hbiPoly(ctx,[[x,y-6],[x+18,y-14],[x+18,y-4],[x,y+4]],"#ded9ca","#8f8a78",1); }});
     dinge.sort((p,q)=>p.t-q.t); for(const d of dinge)d.zeichne();
-    hbiLampen(zug,deck-134);
-    const fussY=deck+6;
     // Der Gegner wartet hinten an seiner Seite der Plattform.
     const gx=HBI.CX+(gegner.side===0?-1:1)*168, gy=fussY-24;
     hbiSchatten(gx,gy,18,7,0.3);
@@ -58364,18 +58376,21 @@
     hbiSchatten(x,fussY,28,10,0.3);
     const zwSoFar=bestBisher(u,"reissen")+bestBisher(u,"stossen");
     const extra={_vizKg:zug?zug.r.kg:zwSoFar};
+    // Figuren, deren Bild ueber dem Boden schwebt, auf den Boden stellen; Hantel liegt knapp ueber der Fusslinie.
+    const figY=fussY+(mass.schwebt>12?mass.schwebt:0), T0=ctx.getTransform();
+    hbiSt.boden=T0.d*(fussY-15)+T0.b*x+T0.f;
     hbiSt.stange=hbiStange(u,zug,art);
     extra.vizOhneMarke=hbiSt.stange.anteil<0.3;
-    let pose=null, liegt=null;
+    let pose=null;
     if(zug&&zug.r.vm&&ph!=="antritt"&&ph!=="zug"){
       if(zug._vmT==null)zug._vmT=buehneT;
       const al=buehneT-zug._vmT; pose=zug.r.vm.raus?(al<VM_POSE.fall?vmPoseAlter(al):{winkel:VM_POSE.winkel,hoehe:1}):vmPoseAlter(Math.min(al,VM_POSE.ende-0.01));
-      liegt=zug.r.vm;
     }
     ctx.save(); if(pose){ ctx.translate(x,fussY); ctx.rotate((u.side===0?-1:1)*pose.winkel); ctx.scale(1,pose.hoehe); ctx.translate(-x,-fussY); }
-    const kopf=hbiFigur(u,x+zx,fussY,1.55,u.side===0?3:1,extra,!pose);
+    const kopf=hbiFigur(u,x+zx,figY,1.55,u.side===0?3:1,extra,!pose);
     ctx.restore();
     if(pose){ hbiSt.stange={anteil:0.9,neigung:0.25}; hbiHantelMalen(ctx,x+dir*26,kopf.y+8,1.4,u.side===0?3:1,null,zug.r.kg); }
+    hbiSt.boden=null;
     // Schweiss und Kraftstriche, je muehevoller der Versuch
     if(zug&&(ph==="zug"||ph==="hoch")&&muehe>0.3){
       ctx.save(); ctx.strokeStyle="rgba(190,225,255,.95)"; ctx.lineWidth=2;
@@ -58395,9 +58410,8 @@
     hbiTon(zug);
     // ---- Tafeln in Bildschirm-Koordinaten ----
     hbiKopftafel(zug,a,b,aktivNr,gesamt,farben);
-    if(liegt){ const t="VERLETZT · "+liegt.name; hbiTafelKasten(HBI.CX-150,100,300,32,"#ff7a6b"); hbiZeile(t,HBI.CX,116,"#ff7a6b",20,290); }
-    else if(zug&&gezeigt)hbiUrteilFeld(zug,HBI.CX-dir*225,H*0.46);
-    const kw=318, ky=H-76;
+    if(zug&&gezeigt)hbiUrteilFeld(zug,HBI.CX-dir*268,H*0.49);
+    const kw=318;
     hbiHeberKarte(a,HBI.CX-kw-8,ky,kw,farben,!done&&u===a);
     hbiHeberKarte(b,HBI.CX+8,ky,kw,farben,!done&&u===b);
     if(done)hbiZeile("Wettkampf beendet",HBI.CX,ky-14,"#f2c34d",18,300);
