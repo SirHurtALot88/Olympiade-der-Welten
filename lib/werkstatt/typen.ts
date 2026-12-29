@@ -212,3 +212,10 @@ export type WerkstattListenSpieler = {
 export type WerkstattBestandAktion = "speichern" | "freischalten" | "original" | "passt";
 
 export type WerkstattAktion = "speichern" | "geprueft" | "zurueckstellen" | "oeffnen" | "zuruecksetzen";
+
+/**
+ * Wartet die Figur noch auf Chris? Neu angelegt, neu eingespielt, wieder geöffnet oder seit dem Freischalten geändert.
+ * Freischalten gilt als geprüft, Zurückgestelltes zählt nicht mit.
+ */
+export const istUngeprueft = (e: Pick<WerkstattEintrag, "status" | "freigabe">): boolean =>
+  e.status === "zur_pruefung" || (e.status === "geprueft" && Boolean(e.freigabe?.veraltet));

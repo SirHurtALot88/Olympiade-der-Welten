@@ -321,6 +321,7 @@ export function aendereEigene(id: string, aktion: WerkstattAktion, neu: EigenAen
   if (!figur) return { ok: false, status: 404, fehler: ["Figur nicht gefunden"] };
   if (aktion === "zuruecksetzen") return { ok: false, status: 400, fehler: ["Eigene Figuren haben keinen Vorschlag zum Zurücksetzen"] };
 
+  const vorher = stabil([figur.name, figur.werte]);
   if (neu.werte !== undefined) {
     const w = neu.werte as WerkstattWerte;
     const fehler = pruefeWerte(w, werkstattListen(), { entwurf: true });
@@ -344,6 +345,9 @@ export function aendereEigene(id: string, aktion: WerkstattAktion, neu: EigenAen
     if (typeof neu.name !== "string" || neu.name.length > NAME_HOECHSTENS) return { ok: false, status: 400, fehler: [`Name: höchstens ${NAME_HOECHSTENS} Zeichen`] };
     figur.name = neu.name.replace(/\s+/g, " ").trim();
   }
+
+  // Nachträglich geändert heißt wieder ungeprüft.
+  if (aktion === "speichern" && figur.status === "geprueft" && stabil([figur.name, figur.werte]) !== vorher) figur.status = "zur_pruefung";
 
   const offen = hindernisse(figur, namensTreffer(ablage, id, figur.name));
   if (aktion === "geprueft") {

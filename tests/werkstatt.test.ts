@@ -12,7 +12,7 @@ import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
 import { pruefeName } from "@/lib/werkstatt/namen";
 import { pruefeVorschlag, pruefeWerte } from "@/lib/werkstatt/pruefung";
 import { rechneVorschlag } from "@/lib/werkstatt/rechnung";
-import { WERKSTATT_ATTRIBUTE, type WerkstattAttribut } from "@/lib/werkstatt/typen";
+import { istUngeprueft, WERKSTATT_ATTRIBUTE, type WerkstattAttribut } from "@/lib/werkstatt/typen";
 
 const sitzung = vi.hoisted(() => ({ owner: "" }));
 vi.mock("@/lib/auth/session", () => ({ resolveAuthoritativeWriteOwnerId: async () => sitzung.owner }));
@@ -230,6 +230,12 @@ describe("Werkstatt: Neue Figur", () => {
 
     const fertig = aendereEigene(id, "geprueft", { werte: vollstaendig(), name: "Qwelle Zurbarig" }, "chris");
     expect(fertig.ok && fertig.eintrag.status).toBe("geprueft");
+    // Unverändert speichern bleibt geprüft, eine Änderung macht wieder ungeprüft.
+    const gleichGespeichert = aendereEigene(id, "speichern", { werte: vollstaendig(), name: "Qwelle Zurbarig" }, "chris");
+    expect(gleichGespeichert.ok && gleichGespeichert.eintrag.status).toBe("geprueft");
+    const nachtraeglich = aendereEigene(id, "speichern", { werte: { ...vollstaendig(), height: 3 } }, "chris");
+    expect(nachtraeglich.ok && istUngeprueft(nachtraeglich.eintrag)).toBe(true);
+    aendereEigene(id, "geprueft", {}, "chris");
     // Fällt wieder etwas weg, ist sie Entwurf.
     const wieder = aendereEigene(id, "speichern", { name: "" }, "chris");
     expect(wieder.ok && wieder.eintrag.status).toBe("zur_pruefung");

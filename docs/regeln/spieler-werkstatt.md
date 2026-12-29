@@ -13,6 +13,10 @@ Neue Figuren liegen „zur Prüfung“ und **wirken in keinem Spielstand**. Ins 
 - „Die [12 Attributsregler] sollen auf jeden Fall bleiben. Und das Netz sollst du ja trotzdem zusätzlich dahin machen. Da kannst du ja auch die Zahlen editierbar machen, dass ich dann zur Not den Wert auch nochmal mit Plus und Minus anpassen kann … Daher Persönlichkeit bin ich eigentlich vollkommen offen. Da sollst du dich wirklich mehr nach dem richten, was Ramona sagt, weil es da nicht darum geht, wie stark ein Spieler standardmäßig ist.“ (Chris, 26.12.)
 - Nur Chris darf ändern, andere dürfen ansehen.
 
+## Ungeprüft
+
+Chris, 29.12.: „es steht auch nicht dort welche noch geprüft werdne müssen“. „Ungeprüft“ (`istUngeprueft`) ist eine Figur, die neu angelegt, neu eingespielt, wieder geöffnet oder seit dem Freischalten geändert ist; eine geprüfte, noch nicht freigeschaltete wird durch eine Änderung wieder ungeprüft. „Freischalten“ gilt als geprüft, kein Zusatzschritt. Die Warteschlange markiert sie, zählt sie und filtert danach; die offenen Angaben (`unsicher`) stehen in der Figur oben.
+
 ## Persönlichkeits-Netz
 
 Dasselbe Netz wie im Spielerprofil, neun Werte 1 bis 100. Im Vorschlag stehen unter `persoenlichkeit` **nur die festgelegten Achsen** (Gold), jede mit wörtlichem Zitat in `persoenlichkeitGrund`. Alle anderen rechnet `persoenlichkeit-kern.ts` live aus Eigenschaften, Unterklassen, Gesinnung und Reglern; Begriff und Beiwort kommen immer aus den neun gezeigten Zahlen. Plus und Minus legen eine Achse fest, Antippen der goldenen Zahl gibt sie frei.
