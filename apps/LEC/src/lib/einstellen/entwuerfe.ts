@@ -676,3 +676,19 @@ export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Pr
   });
   return { ok: true };
 }
+
+
+/**
+ * Versionsliste (Cardmarket-Alternativen) eines offenen Entwurfs neu rechnen (Chris 29.12.: alte Listen hatten zwei Expansionen gemischt
+ * oder waren auf 12 gekürzt). Fasst Preis, Titel, Menge, Seltenheit, Marktwert und Prüfstand NICHT an, ersetzt nur `merkmale.alternativen`.
+ */
+export async function aktualisiereVersionen(prisma: PrismaClient, id: string): Promise<boolean> {
+  const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
+  if (!e || !["entwurf", "geprueft", "fehler"].includes(e.status)) return false;
+  const mk = json<Record<string, unknown> & { cardmarket?: { idProduct?: number | null } }>(e.merkmale, {});
+  const idProduct = mk.cardmarket?.idProduct ?? null;
+  const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined, ...(idProduct != null ? { cmProdukt: idProduct } : {}) }])).karten[0] as Record<string, unknown>;
+  if (r.fehler || !Array.isArray(r.alternativen)) return false;
+  await prisma.einstellEntwurf.update({ where: { id }, data: { merkmale: JSON.stringify({ ...mk, alternativen: r.alternativen, alternativenV: 2 }) } });
+  return true;
+}

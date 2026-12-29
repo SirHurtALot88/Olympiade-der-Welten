@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { KatalogFehler } from "@/lib/einstellen/berechne";
-import { entwurfAnzeige, legeEntwuerfeAn, pruefeImHintergrund, type NeuerEntwurf } from "@/lib/einstellen/entwuerfe";
+import { aktualisiereVersionen, entwurfAnzeige, legeEntwuerfeAn, pruefeImHintergrund, type NeuerEntwurf } from "@/lib/einstellen/entwuerfe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,8 +16,21 @@ export async function GET(req: NextRequest) {
   // Alte Fehler aus der früheren, zu groben Doppelt-Regel (anderer Set-Code galt als doppelt) zurücknehmen: die nächste Prüfung entscheidet neu.
   await prisma.einstellEntwurf.updateMany({ where: { status: "fehler", fehler: { startsWith: "Gesperrt: bei eBay ist diese Karte schon aktiv" } }, data: { status: "entwurf", fehler: null } });
   const liste = await prisma.einstellEntwurf.findMany({ where: { status: { in: status } }, orderBy: { createdAt: "asc" }, take: 300, omit: { foto: true } });
+  // Alte Versionslisten (vor 29.12.) im Hintergrund neu rechnen, einzeln nacheinander; nur die Liste, nie Preis/Titel/Seltenheit.
+  const alt = liste.filter((e) => ["entwurf", "geprueft", "fehler"].includes(e.status) && !String(e.merkmale ?? "").includes('"alternativenV":2')).map((e) => e.id);
+  if (alt.length > 0 && !aktualisiereLaeuft) {
+    aktualisiereLaeuft = true;
+    void (async () => {
+      try {
+        for (const id of alt) await aktualisiereVersionen(prisma, id).catch(() => false);
+      } finally {
+        aktualisiereLaeuft = false;
+      }
+    })();
+  }
   return NextResponse.json({ ok: true, entwuerfe: liste.map(entwurfAnzeige) });
 }
+let aktualisiereLaeuft = false;
 
 /**
  * Entwürfe anlegen, der einzige Schreibweg, den der Agent-Zugang hat (Middleware, `agentZugangErlaubt`). Er legt NUR Entwürfe an:
