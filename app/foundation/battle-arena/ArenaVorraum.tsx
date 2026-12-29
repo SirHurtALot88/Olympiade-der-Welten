@@ -445,7 +445,7 @@ function KartenBlock({ team }: { team: VorstellungTeam }) {
 }
 
 /** Duell: Teamtafel am Rand, nutzt die Breite; die Zeilen bekommen die ganze Hoehe. */
-function Teamtafel({ team, disziplinName }: { team: VorstellungTeam; disziplinName: string }) {
+function Teamtafel({ team, disziplinName, nachStaerke }: { team: VorstellungTeam; disziplinName: string; nachStaerke: boolean }) {
   const info = team.eigenInfo;
   return (
     <div
@@ -492,6 +492,10 @@ function Teamtafel({ team, disziplinName }: { team: VorstellungTeam; disziplinNa
       ) : (
         <>
           {team.ohneAufstellung ? <div className="ohne-aufst">Keine Aufstellung hinterlegt: der Motor stellt reihum auf.</div> : null}
+          {/* Die Zeilen folgen der wahren Staerke, die Spanne ist Scouting-Schaetzung: ohne diesen Satz sieht das falsch sortiert aus. */}
+          {nachStaerke && team.zellen.some((z) => z?.eignungSpanne) ? (
+            <div className="fussn" data-testid="arena-vorstellung-reihenfolge"><b>Reihenfolge nach wirklicher Stärke</b> mit Rollen-Bonus. Deine Spanne ist nur geschätzt, darum kann weiter unten eine höhere stehen.</div>
+          ) : null}
           <div className="fussn">{team.zellen.some((z) => z?.eignungSpanne) ? "Eignung als Spanne aus deinem Scouting. Ohne Form, Moral und Karte." : "Eignung im Slot: rohe Eignung plus Slot-Bonus, exakt. Ohne Form, Moral und Karte."}</div>
         </>
       )}
@@ -1295,11 +1299,11 @@ export function ArenaVorstellung({
           </div>
         ) : (
           <div className="tafel duell" data-testid="arena-vorstellung-tafel">
-            {tafel.teams[0] ? <Teamtafel team={tafel.teams[0]} disziplinName={disziplinName} /> : <div />}
+            {tafel.teams[0] ? <Teamtafel team={tafel.teams[0]} disziplinName={disziplinName} nachStaerke={tafel.nachStaerke} /> : <div />}
             <div className="zeilen" style={{ ["--k" as string]: k }}>
               {zeilen}
             </div>
-            {tafel.teams[1] ? <Teamtafel team={tafel.teams[1]} disziplinName={disziplinName} /> : <div />}
+            {tafel.teams[1] ? <Teamtafel team={tafel.teams[1]} disziplinName={disziplinName} nachStaerke={tafel.nachStaerke} /> : <div />}
           </div>
         )}
         {tafel.kapitaensMoment ? <KapitaensBauchbinde moment={tafel.kapitaensMoment} teams={tafel.teams} /> : null}

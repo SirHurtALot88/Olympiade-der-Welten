@@ -204,6 +204,8 @@ export type VorstellungTafel = {
   zeilenName: string;
   /** Hinweis fuer den Fuss, wenn die Zeile mehr als "Slot" bedeutet (Slot i gegen Slot i). */
   zeilenHinweis: string | null;
+  /** `true`: die Zeilen sind nach Staerke gepaart ("Bester gegen Besten"), nicht nach Slot. */
+  nachStaerke: boolean;
   slots: VorstellungSlot[];
   /** Eigenes Team zuerst (Reihenfolge von `baueVorraumTeams`). */
   teams: VorstellungTeam[];
@@ -646,6 +648,7 @@ export function baueVorstellungsTafel(input: {
     kapitaensMoment: kapitaensMomentDerTafel(gameState, ownTeamId, matchdayId, disciplineId, teams),
     listenGesperrt: entwurfListe.length > 0 && entwurfListe.every((d) => d.status === "locked" || d.status === "resolved"),
     zeilenName: zeilenName.name,
+    nachStaerke: art === "duell" && duellPaarungGilt(gameState, disciplineId, matchdayId),
     zeilenHinweis: art === "duell" && duellPaarungGilt(gameState, disciplineId, matchdayId) ? "Gleiche Zeile = gleiches Duell: Bester gegen Besten, Zweiter gegen Zweiten." : zeilenName.hinweis,
     slots,
     teams,
