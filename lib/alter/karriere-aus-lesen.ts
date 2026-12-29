@@ -22,3 +22,10 @@ export function istSportinvalide(gameState: Stand, playerId: string | null | und
 }
 
 export const SPORTINVALIDE_TEXT = "Karriereende nach schwerer Verletzung: Der Vertrag läuft bis Saisonende und endet dann ohne Kosten.";
+
+/** Der Fall dieser Saison, auch nach dem Vollzug am Saisonende: fuer Ziele und Sponsor, die er nicht kosten darf. */
+export function karriereVerletzungEintrag(gameState: Pick<GameState, "season" | "seasonState"> | null | undefined, playerId: string): KarriereEndeEntscheidung | null {
+  const buch = gameState?.seasonState?.karriereBuch;
+  if (!buch || buch.seasonId !== gameState?.season?.id) return null;
+  return buch.entscheidungen.find((e) => e.playerId === playerId && Boolean(e.verletzung)) ?? null;
+}

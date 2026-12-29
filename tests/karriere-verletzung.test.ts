@@ -8,7 +8,8 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { bucheKarriereAus, karriereAusChance, neueKarriereAusFaelle } from "@/lib/alter/karriere-aus";
-import { istSportinvalide } from "@/lib/alter/karriere-aus-lesen";
+import { istSportinvalide, karriereVerletzungEintrag } from "@/lib/alter/karriere-aus-lesen";
+import { kiInteresseAnSpieler } from "@/lib/ai/ki-merkliste-lesen";
 import { meldeKarriereAus } from "@/lib/alter/karriere-aus-meldungen";
 import { entscheideKarriereEnden, fuehreKarriereEndenAus, istLetzteSaison } from "@/lib/alter/karriere-ende";
 import { gebeWiedergeburtenMitNeuberechnung } from "@/lib/alter/karriere-ende-saisonwechsel";
@@ -125,9 +126,11 @@ describe("Karriereende durch schwere Verletzung", () => {
     const fall = faelle[0]!;
     const id = fall.playerId;
     expect(istSportinvalide(gebucht, id)).toBe(true);
-    // Der eigene Klub bekommt einen Brief.
-    const brief = (gebucht.seasonState.ereignisBuch?.eintraege ?? []).find((e) => e.id.endsWith(`karriere-aus:${id}`));
-    expect(brief?.titel).toContain("Karriereende");
+    // Die Nachricht schreibt der Teamarzt; hoechstens ein Kabinen-Brief (nur bei Freunden).
+    expect((gebucht.seasonState.ereignisBuch?.eintraege ?? []).filter((e) => e.id.endsWith(`karriere-aus:${id}`)).length).toBeLessThanOrEqual(1);
+    // Kein Interesse mehr, das Vorstandsziel kostet nichts.
+    expect(kiInteresseAnSpieler(gebucht, id)).toEqual([]);
+    expect(karriereVerletzungEintrag(gebucht, id)).not.toBeNull();
     expect(istLetzteSaison(gebucht, id)).toBe(true);
     expect(istUnverkaeuflich(gebucht, id)).toBe(true);
     expect(unverkaeuflichText(gebucht, id)).toContain("Verletzung");

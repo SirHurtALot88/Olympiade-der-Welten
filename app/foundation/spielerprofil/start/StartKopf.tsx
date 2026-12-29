@@ -385,8 +385,8 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           {data.gehaltSpanne ? gehaltSpanneText(data.salary, data.gehaltSpanne) : data.salary != null && Number.isFinite(data.salary) ? formatNlNumber(data.salary, 1, 1) : (modell.gehaltNebel?.text ?? "—")}
           <em>C</em>
         </Kennzahl>
-        <Kennzahl klein="Vertrag" unter={absicht}>
-          <VertragsEnde saison={vertragBis} zweiteilig />
+        <Kennzahl klein="Vertrag" unter={modell.verletzung.karriereAus ? "danach ohne Kosten" : absicht}>
+          {modell.verletzung.karriereAus ? "Saisonende" : <VertragsEnde saison={vertragBis} zweiteilig />}
         </Kennzahl>
         </>)}
       </div>
@@ -396,7 +396,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           <small>Status</small>
           {verletzt ? (
             <span className="sps-status is-rot" data-testid="spielerprofil-status-verletzt" title={modell.verletzung.text ?? undefined}>
-              verletzt
+              {modell.verletzung.karriereAus ? "Karriereende" : "verletzt"}
             </span>
           ) : data.teamId ? (
             <span className="sps-status is-gut">{modell.verletzung.genesend ? "genesen" : "einsatzbereit"}</span>

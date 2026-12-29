@@ -1,6 +1,6 @@
 /**
  * KARRIEREENDE DURCH SCHWERE VERLETZUNG, BESCHEID SAGEN (29.12., `karriere-aus.ts`; Regel docs/regeln/karriere-ende.md):
- * Brief an den eigenen Klub, offene Versprechen an den Spieler entfallen (kein Wortbruch), Freunde im Kader trifft es sofort.
+ * Brief aus der Kabine nur bei Freunden (die Nachricht selbst schreibt der Teamarzt), offene Versprechen an den Spieler entfallen (kein Wortbruch), Freunde im Kader trifft es sofort.
  * Ton ernst und knapp. Rein und idempotent (`verletzung.gemeldet`).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -10,7 +10,6 @@ import { aktuelleSaisonId, ereignisEintraege, mitEreignisBuch } from "@/lib/erei
 import { antwortRechtVon } from "@/lib/ereignisse/takt";
 import { freundeImKlub, freundschaftMoralAktiv } from "@/lib/morale/freundschaft-moral";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
-import { diagnoseAusEreignis } from "@/lib/verletzung/verletzungs-anzeige";
 
 /** Sofortiger Moral-Schlag fuer Freunde im Kader (der Abschied selbst wirkt wie gewohnt nach dem Saisonende). */
 export const KARRIERE_AUS_FREUND_MORAL = { freund: -3, bund: -6 } as const;
@@ -41,16 +40,10 @@ export function meldeKarriereAus(gameState: GameState): GameState {
     const id = `${seasonId}:${team.teamId}:karriere-aus:${fall.playerId}`;
     const freunde = freundschaftMoralAktiv(stand) ? freundeImKlub(stand, fall.playerId, team.teamId) : [];
     for (const f of freunde) stand = bucheMoral(stand, [f.playerId], KARRIERE_AUS_FREUND_MORAL[f.stufe]);
-    if (antwortRechtVon(gameState, team) === "ki") continue;
-    const event = (gameState.seasonState.injuryEvents ?? []).find((e) => e.karriereAus && e.playerId === fall.playerId && e.seasonId === gameState.season.id);
-    const diagnose = event ? diagnoseAusEreignis(gameState, event)?.diagnose ?? fall.verletzung!.diagnose : fall.verletzung!.diagnose;
     const namen = freunde.map((f) => gameState.players.find((p) => p.id === f.playerId)?.name).filter(Boolean);
-    const text = [
-      `${diagnose ? `${diagnose}: ` : ""}Die Ärzte sind sich einig. ${name} wird nicht mehr antreten, die Karriere ist vorbei.`,
-      `${name} bleibt bis zum Saisonende im Kader und bekommt weiter das Gehalt. Danach endet der Vertrag von selbst, ohne Kosten. Zur neuen Saison kommt ein Nachfolger.`,
-      "Verkaufen, verleihen oder verlängern geht nicht mehr. Laufende Angebote und Zusagen sind erledigt, bereits gezahltes Geld geht zurück.",
-      ...(namen.length ? [`Besonders trifft es ${namen.join(" und ")}.`] : []),
-    ];
+    // Die Nachricht selbst bringt der Teamarzt (`inbox-ausfall-pflicht`); ein Brief aus der Kabine nur, wenn Freunde etwas dazu haben.
+    if (antwortRechtVon(gameState, team) === "ki" || namen.length === 0) continue;
+    const text = [`Besonders trifft es ${namen.join(" und ")}. ${name} wird nicht mehr antreten. In der Kabine ist es still.`];
     stand = mitEreignisBuch(stand, [
       ...ereignisEintraege(stand),
       karriereBericht({
@@ -60,7 +53,7 @@ export function meldeKarriereAus(gameState: GameState): GameState {
         seasonId,
         spieltag: Math.min(fall.verletzung!.spieltag + 1, gameState.season.matchdayIds?.length || fall.verletzung!.spieltag),
         matchdayId: fall.verletzung!.matchdayId,
-        titel: `Karriereende: ${name}`,
+        titel: `Die Kabine und ${name}`,
         text,
         knopf: { label: "Nachfolger suchen", ansicht: "scoutingCenterV2" },
       }),

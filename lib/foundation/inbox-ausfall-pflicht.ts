@@ -15,6 +15,7 @@
  *
  * Reine Funktionen, kein React, keine Wertungsänderung: gelesen werden nur schon vorhandene Daten (`getPlayerAvailabilityView`, `sperreFuer`).
  */
+import { nachfolgerKommt } from "@/lib/resolve/menschen-regel";
 import type { GameInboxItem, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { INJURY_UNAVAILABLE_MATCHDAYS, getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { gelesenIdsFuer, inboxBesitzerFuerTeam } from "@/lib/foundation/inbox-gelesen";
@@ -160,7 +161,7 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
         {
           title: karriereAus ? `Karriereende: ${spieler.name}${angabe ? ` (${angabe.diagnose})` : ""}` : angabe ? `Verletzt: ${spieler.name} (${angabe.diagnose})` : `Verletzt: ${spieler.name}`,
           description: karriereAus
-            ? `${spieler.name}${angabe ? `: ${angabe.diagnose} (${angabe.schwereName}, ${angabe.ursacheText})` : " hat sich schwer verletzt"}. Die Karriere ist vorbei: kein Einsatz mehr, Gehalt bis Saisonende, danach endet der Vertrag ohne Kosten.`
+            ? `${spieler.name}${angabe ? `: ${angabe.diagnose} (${angabe.schwereName}, ${angabe.ursacheText})` : " hat sich schwer verletzt"}. Die Karriere ist vorbei: kein Einsatz mehr, Gehalt bis Saisonende, danach endet der Vertrag ohne Kosten.${nachfolgerKommt(gameState) ? " Zur neuen Saison kommt ein Nachfolger." : ""}`
             : `${
             angabe ? `${spieler.name}: ${angabe.diagnose} (${angabe.schwereName}, ${angabe.ursacheText}). ${spieler.name} fällt ` : `${spieler.name} hat sich verletzt und fällt `
           }${bisSaisonende ? "bis Saisonende" : spieltagWort(spieltage)} aus${zurueck && !bisSaisonende ? ` (wieder einsetzbar ab ${zurueck})` : ""}. In dieser Zeit steht ${spieler.name} nicht für die Einsatzliste zur Verfügung und trainiert nicht.`,

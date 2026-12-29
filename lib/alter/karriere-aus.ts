@@ -13,6 +13,7 @@
 import type { GameState, InjuryEventRecord, KarriereBuch, KarriereEndeEntscheidung } from "@/lib/data/olyDataTypes";
 import { KARRIERE_VERLETZUNG_TEIL } from "@/lib/alter/karriere-aus-lesen";
 import { hash, lebenslaufAlter, strom } from "@/lib/alter/lebenslauf";
+import { aushaengeschildPlatz, aushaengeschildSpieler } from "@/lib/sponsors/sponsor-sterne-ziele";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { UNVERKAEUFLICH_GRUND } from "@/lib/market/unverkaeuflich";
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
@@ -116,6 +117,10 @@ export function bucheKarriereAus<T extends GameState>(saveId: string, gameState:
   const saisonId = gameState.season.id;
   const gebucht = gebuchteSpieltage(gameState);
   const vorhanden = s.karriereBuch?.seasonId === saisonId ? s.karriereBuch : null;
+  // Haengt ein Sponsorziel an ihm, gilt der Stand von heute.
+  for (const f of faelle) {
+    if (f.teamId && aushaengeschildSpieler(gameState, f.teamId)?.id === f.playerId) f.verletzung.sponsorPlatz = aushaengeschildPlatz(gameState, f.teamId);
+  }
   const buch: KarriereBuch = vorhanden
     ? { ...vorhanden, entscheidungen: [...vorhanden.entscheidungen.filter((e) => !ids.has(e.playerId)), ...faelle] }
     : { seasonId: saisonId, saison: getCurrentSeasonNumber(gameState)!, spieltag: gebucht, entscheidungen: faelle, ausgefuehrt: false, wiedergeboren: false, vorDerMitte: true };

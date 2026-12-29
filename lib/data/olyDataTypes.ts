@@ -1700,7 +1700,7 @@ export type KarriereEndeEntscheidung = {
   /** Nur "oeffentlich": ab diesem gebuchten Spieltag weiss es jeder. */
   ansageAb?: number;
   /** KARRIEREENDE DURCH VERLETZUNG (29.12., `lib/alter/karriere-aus.ts`): an welchem Spieltag und womit; fehlt beim Karriereende aus Altersgruenden. */
-  verletzung?: { matchdayId: string; spieltag: number; diagnose: string | null; disziplinId: string | null; gemeldet?: true };
+  verletzung?: { matchdayId: string; spieltag: number; diagnose: string | null; disziplinId: string | null; gemeldet?: true; sponsorPlatz?: number };
 };
 
 /** Abschiedssaison (28.12., `lib/alter/abschiedssaison-kern.ts`): wem der Spieler sein Karriereende sagt. */
@@ -3700,6 +3700,8 @@ export type PlayerInjuryHistoryRecord = {
   schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
   ursache?: "ausdauer" | "einsatz";
   disziplinId?: string | null;
+  /** Diese Verletzung beendet die Karriere. */
+  karriereAus?: true;
   /** VERLETZUNG ALS MOMENT (23.12.): durch wen (Name), fehlt ohne Fremdeinwirkung. */
   verursacherName?: string;
   /** V3: an diesem Spieltag wurde die Leistung nicht halbiert. */
