@@ -57,7 +57,7 @@ export function inVerkaufsNot(gameState: GameState, teamId: string): boolean {
 /**
  * Darf der Vermittler diesen KI-Spieler auch ins Ausland anbieten (sonst nur Menschen)? Nur verschuldete Klubs (offene Kredite oder Kasse darunter), nur
  * letztes Vertragsjahr und nur nach gescheiterter Verlängerung (Merker der Saisonmitte); einen der besten sechs nie, wenn der Klub ihn bloß abgeben will.
- * Zuerst bieten immer unsere Ligen (`bieterMitGrenzen`).
+ * Unsere Ligen kommen immer zuerst dran, das Ausland ist die Reserve (`bieterMitGrenzen`).
  */
 export function kiNotAusland(gameState: GameState, teamId: string, playerId: string): boolean {
   if (!inVerkaufsNot(gameState, teamId)) return false;
