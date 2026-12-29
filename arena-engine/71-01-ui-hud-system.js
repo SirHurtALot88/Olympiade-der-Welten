@@ -1197,7 +1197,10 @@
     if(!running&&vpSichtbarBis>0&&!sondenAktiv)vpSichtbarBis+=dt*1000;
     if(running){
       // D7: `wirksamesTempo()` statt `speed` -- `speed` selbst bleibt der Wunschwert.
+      // MINI-DM (29.12.): gezeigt wird die Rundenshow (83-01). Die verdeckte Zwei-Seiten-Partie darf nicht mitlaufen -- sie endete
+      // mitten in Runde 1, meldete "Spiel zu Ende" und der Endstand legte sich ueber die laufende Show. Das Ende meldet die Show.
       if(!spielpauseHalt)acc+=dt*wirksamesTempo()/anzeigeBremse();
+      if(disc==="mini-dm")acc=0;
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine
       // reine Anzeige-Uhr neben stepSim(), die stepSim() selbst nie liest. ANZEIGE-TREUE-
