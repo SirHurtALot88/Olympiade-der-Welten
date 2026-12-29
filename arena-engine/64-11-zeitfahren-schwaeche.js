@@ -16,7 +16,10 @@
   const ZF_SW_SPRUCH=Object.freeze({
     freund:Object.freeze({hart:["Bleib dran, verdammt!","Komm schon, {n}!","Nicht nachlassen!","Beiß dich fest!","Los, beweg dich!"], treu:["Bleib bei mir!","Ich hab dich, {n}.","Wir schaffen das!","Häng dich rein, {n}!","Du bist nicht allein!"], still:["Komm mit.","Dranbleiben.","Noch ein Stück.","Ruhig, {n}. Weiter."]}),
     hilfe:Object.freeze({hart:["Hoch mit dir!","Steh auf, {n}!","Bleib nicht liegen!","Komm hoch!"], treu:["Ich zieh dich, {n}!","Gib mir die Hand!","Keiner bleibt zurück!","Komm hoch, {n}!"], still:["Hand her.","Weiter, {n}.","Ich hab dich.","Komm."]}),
-    rivale:Object.freeze({hart:["Zu langsam!","Heute nicht!","Aus dem Weg!","Schau mir nach!","Bleib du hinten, {n}!"], treu:["Nicht mit mir, {n}!","Du kommst nicht vorbei!","Heute nicht.","Vergiss es, {n}!"], still:["Zu spät.","Adieu, {n}.","Schon vorbei.","Mach’s gut, {n}."]}),
+    schub:Object.freeze({hart:["Komm, ich schieb dich!","Los, ich schieb!","Beine hoch, {n}!","Weiter, ich helf dir!"], treu:["Komm, ich schieb dich!","Ich hab dich, {n}!","Zusammen, {n}!","Lass mich schieben!"], still:["Ich schieb.","Komm, {n}.","Weiter so.","Ich helf."]}),
+    schubRivale:Object.freeze({hart:["Nur dieses eine Mal!","Heute helf ich dir, {n}!","Gewöhn dich nicht dran!","Los, bevor ich es bereue!"], treu:["Nur dieses eine Mal!","Komm, ich schieb dich!","Fürs Team, {n}!","Heute helf ich dir."], still:["Nur dieses eine Mal.","Fürs Team.","Los, {n}.","Ausnahmsweise."]}),
+    hilfeRivale:Object.freeze({hart:["Nur dieses eine Mal!","Hoch mit dir, {n}!","Gewöhn dich nicht dran!","Los, bevor ich es bereue!"], treu:["Nur dieses eine Mal!","Gib mir die Hand!","Fürs Team, {n}!","Komm hoch, {n}!"], still:["Nur dieses eine Mal.","Hand her.","Fürs Team.","Ausnahmsweise."]}),
+    rivale:Object.freeze({hart:["Zu langsam!","Heute nicht!","Aus dem Weg!","Schau mir nach!","Bleib du hinten, {n}!"], treu:["Nicht mit mir, {n}!","Du kommst nicht vorbei!","Heute nicht.","Dich häng ich ab, {n}!"], still:["Zu spät.","Adieu, {n}.","Schon vorbei.","Mach’s gut, {n}."]}),
     eigen:Object.freeze({hart:["Ich mach mein Ding!","Spar dir die Ansage!","Ich mach, was ich will!","Nicht mit mir!"], treu:["Ich mach mein Ding!","Vertraut mir!","Ich weiß es besser!","Lasst mich!"], still:["Ich mach mein Ding.","Mein Weg.","Nein.","Heute anders."]}),
     team:Object.freeze({hart:["In meinen Windschatten!","Hinter mich, {n}!","Ich nehm den Wind!","Klemm dich dran!"], treu:["In meinen Windschatten!","Ich zieh dich, {n}.","Spar deine Kraft!","Komm hinter mich!"], still:["Häng dich rein.","Komm mit, {n}.","Ich führ.","Bleib hinter mir."]}),
   });
@@ -53,20 +56,28 @@
   function zfSwRuf(u,o,art){
     if(stumm||!u||u.fertig!=null||u.raus)return false;
     const R=zfSwRennen();
-    if((R.ruf&&rennT<R.ruf.bis)||rennT<R.sperre)return false;
+    // Wer hilft, ruft helfend: ein noch laufender Spott desselben Paars weicht dem Zuruf zur Handlung
+    const helfend=art==="schub"||art==="schubRivale"||art==="hilfe"||art==="hilfeRivale";
+    const spott=helfend&&R.ruf&&R.ruf.art==="rivale"&&(R.ruf.u===u||R.ruf.u===o||R.ruf.o===u||R.ruf.o===o);
+    if(!spott&&((R.ruf&&rennT<R.ruf.bis)||rennT<R.sperre))return false;
     const zahl=kernHash(zfRfSaat0,chaNamenZahl(u.n),Math.floor(rennT*10)+art.length*97);
     const roh=zfSwSpruch(art,zfBzPers(u).key,zahl,R.zuletzt), t=roh.replace("{n}",o?o.n:"");
     R.zuletzt.push(roh); if(R.zuletzt.length>ZF_SW.rufMerken)R.zuletzt.shift();
     R.ruf={u,o:o||null,art,t,t0:rennT,bis:rennT+zfSimVon(ZF_SW.rufS),gesehen:false}; R.sperre=R.ruf.bis+zfSimVon(ZF_SW.rufPause);
     const n=o?o.n:"";
-    R.satz={id:u.id,bis:rennT+zfSimVon(ZF_SW.satzS),t:art==="eigen"?"Eigensinnig: "+u.n+" fährt gegen die Anweisung los":art==="rivale"?"Rivalen: "+u.n+" geht an "+n+" vorbei":art==="team"?"Teamarbeit: "+u.n+" führt für "+n:art==="hilfe"?"Freunde: "+u.n+" hilft "+n+" auf":"Freunde: "+u.n+" hält "+n+" bei der Stange"};
+    R.satz={id:u.id,bis:rennT+zfSimVon(ZF_SW.satzS),t:art==="eigen"?"Eigensinnig: "+u.n+" fährt gegen die Anweisung los":art==="rivale"?"Rivalen: "+u.n+" geht an "+n+" vorbei":art==="team"?"Teamarbeit: "+u.n+" führt für "+n:art==="hilfe"?"Freunde: "+u.n+" hilft "+n+" auf":art==="hilfeRivale"?"Rivalen: "+u.n+" hilft "+n+" auf":art==="schub"?"Freunde: "+u.n+" schiebt "+n+" an":art==="schubRivale"?"Rivalen: "+u.n+" schiebt "+n+" an":"Freunde: "+u.n+" hält "+n+" bei der Stange"};
     return true;
+  }
+  // Der Ruf passt zur Handlung: wer anschiebt oder aufhilft, ruft helfend (auch unter Rivalen); Spott nur, wenn niemand hilft.
+  function zfSwRufArt(art,w){
+    if(art==="anschieben")return w<0?"schubRivale":"schub";
+    if(art==="hilfe")return w<0?"hilfeRivale":"hilfe";
+    return w<0?"rivale":"freund";
   }
   // Aus zfBzMelde (61-12): eine Beziehungs-Lage wurde gerade gerechnet (Kontakt, Mitgehen, Abloesung ...). Freunde rufen, Rivalen spotten.
   function zfSwBeziehung(a,b,art,w){
     if(art==="sturz"||art==="raus"||art==="abprall")return;   // Stoss und Sturz haben ihre eigene Meldung
-    if(w<0){ zfSwRuf(a,b,"rivale"); return; }
-    zfSwRuf(a,b,art==="hilfe"?"hilfe":"freund");
+    zfSwRuf(a,b,zfSwRufArt(art,w));
   }
   // Schritt (64-06, stepZeitfahren): Stufen, Einbruch-Moment, Zieleinlauf, Ueberholen unter Rivalen, Fuehren fuer den Mitspieler.
   function zfSwSchritt(){
@@ -85,7 +96,7 @@
     // Rivalen: wer gerade an einem Rivalen in unmittelbarer Naehe vorbeizieht
     for(let i=0;i<faehrt.length;i++)for(let j=i+1;j<faehrt.length;j++){
       const a=faehrt[i], b=faehrt[j], key=a.id*64+b.id, s=a.pos>b.pos?1:-1, alt=R.vorn.get(key); R.vorn.set(key,s);
-      if(alt!=null&&alt!==s&&Math.abs(a.pos-b.pos)*M<=ZF_SW.ueberholM&&zfBzPaarWert(a,b)<0)zfSwRuf(s>0?a:b,s>0?b:a,"rivale");
+      if(alt!=null&&alt!==s&&Math.abs(a.pos-b.pos)*M<=ZF_SW.ueberholM&&!zfEtikVerdraengt(a)&&!zfEtikVerdraengt(b)&&zfBzPaarWert(a,b)<0)zfSwRuf(s>0?a:b,s>0?b:a,"rivale");
     }
     // Teamspieler fuehrt fuer den Kapitaen (R7-Gruppen): einmal je Fahrer und Etappe
     const gruppen=zfRfR7Feld();

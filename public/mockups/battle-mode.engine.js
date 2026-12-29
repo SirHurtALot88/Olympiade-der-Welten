@@ -70299,7 +70299,7 @@ function hypot(...werte) {
       const siegerName=pL>pR?VEREIN[0].name:pR>pL?VEREIN[1].name:null;
       feed(pL>pR?0:pR>pL?1:null,stand.gewertet
         ? (pL>pR?VEREIN[0].name+" gewinnt ":pR>pL?VEREIN[1].name+" gewinnt ":"Unentschieden ")
-          +fmtSeite(pL)+":"+fmtSeite(pR)+" "+stand.suffix
+          +fmtSeite(Math.max(pL,pR))+":"+fmtSeite(Math.min(pL,pR))+" "+stand.suffix   // Siegerzahl zuerst
         : "Rennen beendet — "+fmtSeite(pL)+":"+fmtSeite(pR)+" "+stand.suffix
           +" (für diese Disziplin gibt es noch keine Wertung)",true,
         siegerName?waehleCaption(CAPTION_ZIELEINLAUF,siegerName):undefined,"endstand");
@@ -76966,6 +76966,8 @@ function hypot(...werte) {
   const ZF_ISO_STUFEN=Object.freeze({weit:30,mittel:60,nah:80,kontakt:96});   // 29.12. (Time-Trial als Benchmark): die Fahrer sind die Hauptsache (vorher 24/42/56/72, Figuren winzig). Der Massstab gleitet weiter weich (k.T, mit Hysterese k.Th); "weit" nur vor dem Start, im Trichter und wenn alle im Ziel sind
   // Freie Bildflaeche (Anteil der Leinwand): links/rechts liegen Spielerkarten, oben Kopfzeile, unten Hoehenprofil und Satz. Fuer die Einpassung zfKamPasst (nur Anzeige).
   const ZF_FREI_FELD=Object.freeze({x0:0.18,x1:0.82,y0:0.14,y1:0.80});
+  // Steht eine Figur (x, Fusshoehe y, Figurhoehe fh in Bildpunkten) frei zwischen den HUD-Raendern? Ringe, Schilder und Etiketten eines Paars nur dann (sonst hinter Rangliste und Karten).
+  const zfFreiImBild=(x,y,fh)=>x>=W*ZF_FREI_FELD.x0&&x<=W*ZF_FREI_FELD.x1&&y>=H*ZF_FREI_FELD.y0+0.6*fh&&y<=H*(ZF_FREI_FELD.y1+0.02);
   const ZF_FIG_E=64*0.0285, ZF_DUELL_T=Object.freeze({min:45,max:92});   // Figurhoehe in Welteinheiten (mal Massstab T = Bildpunkte); Grenzen der Zweier-Einstellung
   // 20.12. (PM-Sichtung 3: "bei Kontakten muss die Kamera wirklich nah ran, die Figuren sind winzig"): im Kontakt-Halt der Rundfahrt (zfKontaktMass) noch naeher als die allgemeinen Stufen:
   // nah 56 -> 84, kontakt 72 -> 108 (Figur etwa 197 statt 131 px bei 1080). Der Deckel in zfKontaktMass (beide Figuren, zweiter Kontakt im Bild) bleibt. Nur Bild.
@@ -77952,6 +77954,7 @@ function hypot(...werte) {
     if(!u)return (k.satz="");
     { const sw=zfSwSatz(u); if(sw){ k.satzId=k.id; return (k.satz=sw); } }   // 64-11: der Grund (Einbruch, Ruf, Verletzung, Sieg)
     let t=String(s.grund||"").replace(" · ",": ");
+    if(s.art==="verfolger"&&!/eine Gruppe/.test(t))t="Verfolger: "+u.n+zfRfVerfolgerText(u,LAEUFER.filter(o=>(o.startT||0)<=rennT),zfRfL());   // beim Zeichnen neu gerechnet
     if(s.art==="einbruch")t=u.n+" beißt sich durch";   // 64-11: die Szene ist vorbei, der Einbruch wird nicht wiederholt
     if(s.art==="duell"&&p&&u.fertig==null&&p.fertig==null){
       const d=Math.abs(p.pos-u.pos)*zfKoMeter(), m=d<1?"weniger als 1 m":Math.round(d)+" m";
@@ -80153,7 +80156,7 @@ function hypot(...werte) {
     if(stark){ ctx.strokeStyle="rgba("+farbe+","+(0.75*(1-p)).toFixed(3)+")"; ctx.lineWidth=Math.max(2,0.025*fh); ctx.beginPath(); ctx.ellipse(x,fy,rx,ry,0,0,Math.PI*2); ctx.stroke();
       ctx.fillStyle="rgba(222,200,160,"+(0.55*(1-p)).toFixed(3)+")"; const d=Math.max(3,Math.round(0.035*fh));
       for(let i=0;i<4;i++){ const q=((rennT*1.4+i/4)%1); ctx.fillRect(Math.round(x-(0.2+q*0.45)*fh),Math.round(fy-q*0.12*fh-i*0.02*fh),d,d); } }
-    if(!zfIsoImBlick(u)){ ctx.restore(); return; }   // 29.12.: Wort-Etiketten nur bei Akteur und Partner der laufenden Einstellung; Ring und Staub bleiben
+    if(!zfIsoImBlick(u)||zfEtikVerdraengt(u)||!zfFreiImBild(x,y,fh)){ ctx.restore(); return; }   // 29.12.: Wort-Etiketten nur bei Akteur und Partner der laufenden Einstellung; Ring und Staub bleiben
     // Etikett genau ueber dem Kopf: die gemessene Oberkante der Figur (zfSpezOben, wie das Dreieck der Spezialisten), alle 0,25 Rechensekunden neu; liegt dort gerade das Dreieck, ein Stueck hoeher
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
     let fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0)-Math.max(12,zfIsoStufe()*0.2)-8;   // ueber dem Namensschild
@@ -80264,7 +80267,7 @@ function hypot(...werte) {
         const leer=zfRfR7Rf(front)<K.kraftFuehr, reif=rennT-sf.fuehrt>=zfSimVon(K.fuehrS)*zfBzFuehrFaktor(front,g[1]);   // B3b: Persoenlichkeit und Beziehung zum Naechsten verschieben die Fuehrungszeit leicht
         if((reif||leer)&&nah&&rennT>=sf.sperre&&zfRfR7Breit(front)){
           const n=BAHNEN_N(), seite=((front.bahnZ+0.5)/n-0.5)<0?-1:1;
-          sf.aus={t0:rennT,bis:rennT+zfSimVon(K.loeseS),seite,ueber:null}; R.nAbl++;
+          sf.aus={t0:rennT,bis:rennT+zfSimVon(K.loeseS),seite,ueber:null,mit:g[1]}; R.nAbl++;
           const naechst=g[1];
           const bza=zfBzMelde(front,naechst,"abloesung");   // B3b: Faden zum Naechsten (Freund oder Rivale), auch wenn der Einblender gerade pausiert
           if(!stumm&&rennT-R.lastEinb>=zfSimVon(K.einbS)){ R.lastEinb=rennT; zfRfR6Ereignis(R6,"angriff",front,"Ablösung",zfBzPers(front).wort+" "+front.n+" geht aus dem Wind",[["Gruppe",(g.length>=K.feldMin?"Hauptfeld":"Gruppe")],["Übernimmt",naechst?naechst.n:"–"],["Führte",bahnRealSek(rennT-sf.fuehrt).toFixed(1).replace(".",",")+" s"]].concat(bza?[bza]:[]),naechst?{p:[front,naechst],w:"löst ab"}:null); }
@@ -80311,6 +80314,22 @@ function hypot(...werte) {
     }
     return null;
   }
+  // Klartext zum Ersten einer Verfolgergruppe mit nur einem Fahrer: "allein" nur mit 8 m Luft nach vorn UND hinten (Meter der Strecke, `alle` = wer gestartet ist).
+  function zfRfVerfolgerText(u,alle,L){
+    let vor=Infinity, hinten=Infinity;
+    for(const o of alle){ if(o===u||o.fertig!=null||o.raus)continue; const d=(o.pos-u.pos)*L; if(d>=0){ if(d<vor)vor=d; } else if(-d<hinten)hinten=-d; }
+    return vor>=8&&hinten>=8?" jagt allein hinterher":hinten<8?" führt die Verfolger":" jagt hinterher";
+  }
+  // Etikett ueber dem Ersten einer Gruppe: "FÜHRT" nur fuer Platz 1 des Rennens.
+  function zfRfFuehrtWort(u,alle){
+    return alle.some(o=>o!==u&&!o.raus&&(o.fertig!=null||o.pos>u.pos))?"FÜHRT DIE VERFOLGER":"FÜHRT";
+  }
+  // Ein neues Ereignis (Anschieben, Hilfe) verdraengt Etikett und Paar-Schild beider Beteiligter.
+  function zfEtikVerdraengt(u){
+    if(!u)return false;
+    const z=zfKoAn?zfKoU.get(u):null; if(z&&z.rest>0&&(z.art==="schiebt"||z.art==="geschoben"||z.art==="hilft"))return true;
+    const K=zfSupK; return !!(K&&(K.a===u||K.b===u)&&rennT<(K.eintrag?K.bis:K.warteBis));
+  }
   function zfRfR7Regie(fahrende,neben){
     if(!zfRfR7An())return null;
     const R=zfRfR7Rn.get(LAEUFER); if(!R||!R.gruppen.length)return null;
@@ -80318,7 +80337,7 @@ function hypot(...werte) {
     if(!gr.length)return null;
     let gross=0; gr.forEach((g,i)=>{ if(g.length>gr[gross].length)gross=i; });
     if(neben){
-      if(gr.length>1){ const g=gr[1], u=g[0]; return {id:u.id,regel:6,feld:true,art:"verfolger",grund:"Verfolger · "+u.n+(g.length>1?" führt eine Gruppe von "+g.length:" jagt allein hinterher")}; }
+      if(gr.length>1){ const g=gr[1], u=g[0]; return {id:u.id,regel:6,feld:true,art:"verfolger",grund:"Verfolger · "+u.n+(g.length>1?" führt eine Gruppe von "+g.length:zfRfVerfolgerText(u,LAEUFER.filter(o=>(o.startT||0)<=rennT),zfRfL()))}; }
       const g=gr[gross], u=g[g.length-1]; if(g.length>=3)return {id:u.id,regel:6,feld:true,art:"ende",grund:"Feld · "+u.n+" am Ende der Gruppe"};
     }
     const u=gr[0][0], imZiel=LAEUFER.filter(o=>o.fertig!=null).length;   // sind schon Fahrer im Ziel, fuehrt auf der Strecke niemand mehr: es geht um den naechsten Platz
@@ -80346,10 +80365,11 @@ function hypot(...werte) {
   function zfRfR7Zeichnen(u,x,y,sk,arg){
     if(!zfRfR7An()||u.fertig!=null||zfSchiriStill(u))return;
     const s=zfRfR7W.get(u), R=zfRfR7Rn.get(LAEUFER); if(!s||!R)return;
-    const loest=s.aus&&rennT<s.aus.bis;
+    let loest=s.aus&&rennT<s.aus.bis;
+    if(zfEtikVerdraengt(u)||(loest&&(zfEtikVerdraengt(s.aus.mit)||LAEUFER.some(o=>{ const t=zfRfR6W.get(o); return !!(t&&t.atk&&t.atk.mit===u&&t.atk.t0>s.aus.t0); }))))return;
     let fuehrt=false; if(!loest&&s.fuehrt!=null){ const g=R.gruppen.find(q=>q[0]===u); fuehrt=!!g&&g.length>=ZF_RF_R7.feldMin; }
-    if(!loest&&!fuehrt||!zfIsoImBlick(u))return;
-    const fh=52.5*sk, txt=loest?"ABLÖSUNG":"FÜHRT", hex=loest?"#9ad0ff":"#e9eef5";
+    if(!loest&&!fuehrt||!zfIsoImBlick(u)||!zfFreiImBild(x,y,52.5*sk))return;
+    const fh=52.5*sk, txt=loest?"ABLÖSUNG":zfRfFuehrtWort(u,LAEUFER.filter(o=>(o.startT||0)<=rennT)), hex=loest?"#9ad0ff":"#e9eef5";
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
     let fs=Math.max(10,Math.round(0.14*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0)-Math.max(12,zfIsoStufe()*0.2)-8;
     ctx.save(); ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -80597,7 +80617,7 @@ function hypot(...werte) {
       const ea=l.find(e=>e[0]===f.a), eb=l.find(e=>e[0]===f.b); if(!ea||!eb)continue;
       const fh=52.5*ea[3], ax=ea[1], ay=ea[2]-0.5*fh, bx=eb[1], by=eb[2]-0.5*52.5*eb[3];
       const d=Math.hypot(bx-ax,by-ay); if(d>W*0.8)continue;
-      if(Math.min(ax,bx)<fh*0.3||Math.max(ax,bx)>W-fh*0.3||Math.min(ay,by)<fh||Math.max(ay,by)>H)continue;   // nur wenn beide Figuren ganz im Bild stehen (kein Faden ins Leere)
+      if(!zfFreiImBild(ax,ea[2]+0.1*fh,fh)||!zfFreiImBild(bx,eb[2]+0.1*52.5*eb[3],52.5*eb[3]))continue;   // nur wenn beide Figuren frei im Bild stehen (kein Faden ins Leere oder hinter die Rangliste)
       const dt=rennT-f.t0, rest=f.bis-rennT, blende=zfSimVon(ZF_BZ.blendeS), alpha=Math.max(0,Math.min(1,Math.min(dt/blende,rest/blende))), hex=ZF_BZ_FARBE[f.art];
       const lw=Math.max(2,Math.round((f.stark?0.055:0.04)*fh*2)/2), dash=Math.max(4,Math.round(0.1*fh));
       let mx=(ax+bx)/2; const my=(ay+by)/2, hub=0.28*fh+0.15*d, cx=mx, cy=my-hub;   // Bogen ueber die Mitte, auch wenn die Figuren fast aufeinander stehen
@@ -80627,7 +80647,7 @@ function hypot(...werte) {
     const kh=zfKontaktHalt(); if(!kh)return;
     const ea=l.find(e=>e[0]===kh.a), eb=l.find(e=>e[0]===kh.b); if(!ea||!eb)return;
     const fh=52.5*ea[3], ax=ea[1], ay=ea[2]+0.1*fh, bx=eb[1], by=eb[2]+0.1*fh;   // y der Liste liegt etwas ueber dem Standring der Figur: +0,1 Figurenhoehe auf den Boden
-    if(Math.min(ax,bx)<fh*0.3||Math.max(ax,bx)>W-fh*0.3||Math.min(ay,by)<fh||Math.max(ay,by)>H)return;
+    if(!zfFreiImBild(ax,ay,fh)||!zfFreiImBild(bx,by,fh))return;
     const rest=kh.bis-rennT, dt=rennT-kh.t0, blende=Math.max(1e-3,zfSimVon(0.25)), alpha=Math.max(0,Math.min(1,Math.min(dt/blende+0.5,rest/blende))), rx=Math.max(14,0.3*fh), ry=rx*0.38, lw=Math.max(2,Math.round(0.05*fh));
     ctx.save(); ctx.globalAlpha=alpha*0.95; ctx.lineCap="round";
     ctx.strokeStyle="rgba(8,10,16,0.55)"; ctx.lineWidth=lw+1.5; ctx.setLineDash([Math.max(3,0.08*fh),Math.max(3,0.08*fh)]); ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke();
@@ -80663,7 +80683,8 @@ function hypot(...werte) {
     const meldung=typeof document!=="undefined"&&!!document.querySelector("[data-zf-meldung]");   // die HUD blendet den Regie-Einblender aus, solange eine Meldung der Engine steht (ArenaHudErlebnis): dann auch keine Marke
     if(E&&!meldung&&rennT<E.bis&&(E.markePaar||E.paar)){
       const ids=E.markePaar||E.paar, a=find(ids[0]), b=find(ids[1]);
-      if(a&&b&&a!==b){
+      // Ablösung, Windschatten und Jagd weichen einem neueren Anschieben oder Helfen derselben Läufer
+      if(a&&b&&a!==b&&!r.some(q=>(q.a===a&&q.b===b)||(q.a===b&&q.b===a))&&!(E.markeWort&&(zfEtikVerdraengt(a)||zfEtikVerdraengt(b)))){   // ein Schild je Paar
         if(E.pmT0==null)E.pmT0=rennT;
         const wind=E.markeWort==="im Windschatten", abl=E.markeWort==="löst ab", jagd=E.markeWort==="jagt";
         r.push({key:"reg|"+E.id,a,b,t0:E.pmT0,bis:E.bis,art:abl?"abloesung":wind?"wind":jagd?"jagd":E.art,farbe:abl?ZF_PAAR_FARBE.abloesung:wind?ZF_PAAR_FARBE.wind:jagd?ZF_PAAR_FARBE.jagd:(ZF_BZ_FARBE[E.art]||ZF_PAAR_FARBE.zz),
@@ -80687,7 +80708,7 @@ function hypot(...werte) {
       eintrag.maxRechnungM=Math.max(eintrag.maxRechnungM,+(Math.abs(k.a.pos-k.b.pos)*zfRfL()).toFixed(2));
       if(!ea||!eb){ eintrag.nie++; continue; }
       const fh=fh0, ax=ea[1], ay=ea[2]+0.1*fh, bx=eb[1], by=eb[2]+0.1*fh;
-      if(Math.min(ax,bx)<fh*0.3||Math.max(ax,bx)>W-fh*0.3||Math.min(ay,by)<fh||Math.max(ay,by)>H){ eintrag.nie++; continue; }   // nur wenn beide ganz im Bild stehen
+      if(!zfFreiImBild(ax,ay,fh)||!zfFreiImBild(bx,by,fh)){ eintrag.nie++; continue; }   // nur wenn beide frei im Bild stehen (nicht hinter Rangliste oder Karten)
       const d=Math.hypot(bx-ax,by-ay)/fh; eintrag.maxBildFig=Math.max(eintrag.maxBildFig,+d.toFixed(2));
       if(d>ZF_PAAR.maxFig){ eintrag.nie++; continue; }   // zu weit auseinander: kein Band ueber das halbe Bild
       eintrag.gezeichnet++;
@@ -99637,7 +99658,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const ZF_SW_SPRUCH=Object.freeze({
     freund:Object.freeze({hart:["Bleib dran, verdammt!","Komm schon, {n}!","Nicht nachlassen!","Beiß dich fest!","Los, beweg dich!"], treu:["Bleib bei mir!","Ich hab dich, {n}.","Wir schaffen das!","Häng dich rein, {n}!","Du bist nicht allein!"], still:["Komm mit.","Dranbleiben.","Noch ein Stück.","Ruhig, {n}. Weiter."]}),
     hilfe:Object.freeze({hart:["Hoch mit dir!","Steh auf, {n}!","Bleib nicht liegen!","Komm hoch!"], treu:["Ich zieh dich, {n}!","Gib mir die Hand!","Keiner bleibt zurück!","Komm hoch, {n}!"], still:["Hand her.","Weiter, {n}.","Ich hab dich.","Komm."]}),
-    rivale:Object.freeze({hart:["Zu langsam!","Heute nicht!","Aus dem Weg!","Schau mir nach!","Bleib du hinten, {n}!"], treu:["Nicht mit mir, {n}!","Du kommst nicht vorbei!","Heute nicht.","Vergiss es, {n}!"], still:["Zu spät.","Adieu, {n}.","Schon vorbei.","Mach’s gut, {n}."]}),
+    schub:Object.freeze({hart:["Komm, ich schieb dich!","Los, ich schieb!","Beine hoch, {n}!","Weiter, ich helf dir!"], treu:["Komm, ich schieb dich!","Ich hab dich, {n}!","Zusammen, {n}!","Lass mich schieben!"], still:["Ich schieb.","Komm, {n}.","Weiter so.","Ich helf."]}),
+    schubRivale:Object.freeze({hart:["Nur dieses eine Mal!","Heute helf ich dir, {n}!","Gewöhn dich nicht dran!","Los, bevor ich es bereue!"], treu:["Nur dieses eine Mal!","Komm, ich schieb dich!","Fürs Team, {n}!","Heute helf ich dir."], still:["Nur dieses eine Mal.","Fürs Team.","Los, {n}.","Ausnahmsweise."]}),
+    hilfeRivale:Object.freeze({hart:["Nur dieses eine Mal!","Hoch mit dir, {n}!","Gewöhn dich nicht dran!","Los, bevor ich es bereue!"], treu:["Nur dieses eine Mal!","Gib mir die Hand!","Fürs Team, {n}!","Komm hoch, {n}!"], still:["Nur dieses eine Mal.","Hand her.","Fürs Team.","Ausnahmsweise."]}),
+    rivale:Object.freeze({hart:["Zu langsam!","Heute nicht!","Aus dem Weg!","Schau mir nach!","Bleib du hinten, {n}!"], treu:["Nicht mit mir, {n}!","Du kommst nicht vorbei!","Heute nicht.","Dich häng ich ab, {n}!"], still:["Zu spät.","Adieu, {n}.","Schon vorbei.","Mach’s gut, {n}."]}),
     eigen:Object.freeze({hart:["Ich mach mein Ding!","Spar dir die Ansage!","Ich mach, was ich will!","Nicht mit mir!"], treu:["Ich mach mein Ding!","Vertraut mir!","Ich weiß es besser!","Lasst mich!"], still:["Ich mach mein Ding.","Mein Weg.","Nein.","Heute anders."]}),
     team:Object.freeze({hart:["In meinen Windschatten!","Hinter mich, {n}!","Ich nehm den Wind!","Klemm dich dran!"], treu:["In meinen Windschatten!","Ich zieh dich, {n}.","Spar deine Kraft!","Komm hinter mich!"], still:["Häng dich rein.","Komm mit, {n}.","Ich führ.","Bleib hinter mir."]}),
   });
@@ -99674,20 +99698,28 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function zfSwRuf(u,o,art){
     if(stumm||!u||u.fertig!=null||u.raus)return false;
     const R=zfSwRennen();
-    if((R.ruf&&rennT<R.ruf.bis)||rennT<R.sperre)return false;
+    // Wer hilft, ruft helfend: ein noch laufender Spott desselben Paars weicht dem Zuruf zur Handlung
+    const helfend=art==="schub"||art==="schubRivale"||art==="hilfe"||art==="hilfeRivale";
+    const spott=helfend&&R.ruf&&R.ruf.art==="rivale"&&(R.ruf.u===u||R.ruf.u===o||R.ruf.o===u||R.ruf.o===o);
+    if(!spott&&((R.ruf&&rennT<R.ruf.bis)||rennT<R.sperre))return false;
     const zahl=kernHash(zfRfSaat0,chaNamenZahl(u.n),Math.floor(rennT*10)+art.length*97);
     const roh=zfSwSpruch(art,zfBzPers(u).key,zahl,R.zuletzt), t=roh.replace("{n}",o?o.n:"");
     R.zuletzt.push(roh); if(R.zuletzt.length>ZF_SW.rufMerken)R.zuletzt.shift();
     R.ruf={u,o:o||null,art,t,t0:rennT,bis:rennT+zfSimVon(ZF_SW.rufS),gesehen:false}; R.sperre=R.ruf.bis+zfSimVon(ZF_SW.rufPause);
     const n=o?o.n:"";
-    R.satz={id:u.id,bis:rennT+zfSimVon(ZF_SW.satzS),t:art==="eigen"?"Eigensinnig: "+u.n+" fährt gegen die Anweisung los":art==="rivale"?"Rivalen: "+u.n+" geht an "+n+" vorbei":art==="team"?"Teamarbeit: "+u.n+" führt für "+n:art==="hilfe"?"Freunde: "+u.n+" hilft "+n+" auf":"Freunde: "+u.n+" hält "+n+" bei der Stange"};
+    R.satz={id:u.id,bis:rennT+zfSimVon(ZF_SW.satzS),t:art==="eigen"?"Eigensinnig: "+u.n+" fährt gegen die Anweisung los":art==="rivale"?"Rivalen: "+u.n+" geht an "+n+" vorbei":art==="team"?"Teamarbeit: "+u.n+" führt für "+n:art==="hilfe"?"Freunde: "+u.n+" hilft "+n+" auf":art==="hilfeRivale"?"Rivalen: "+u.n+" hilft "+n+" auf":art==="schub"?"Freunde: "+u.n+" schiebt "+n+" an":art==="schubRivale"?"Rivalen: "+u.n+" schiebt "+n+" an":"Freunde: "+u.n+" hält "+n+" bei der Stange"};
     return true;
+  }
+  // Der Ruf passt zur Handlung: wer anschiebt oder aufhilft, ruft helfend (auch unter Rivalen); Spott nur, wenn niemand hilft.
+  function zfSwRufArt(art,w){
+    if(art==="anschieben")return w<0?"schubRivale":"schub";
+    if(art==="hilfe")return w<0?"hilfeRivale":"hilfe";
+    return w<0?"rivale":"freund";
   }
   // Aus zfBzMelde (61-12): eine Beziehungs-Lage wurde gerade gerechnet (Kontakt, Mitgehen, Abloesung ...). Freunde rufen, Rivalen spotten.
   function zfSwBeziehung(a,b,art,w){
     if(art==="sturz"||art==="raus"||art==="abprall")return;   // Stoss und Sturz haben ihre eigene Meldung
-    if(w<0){ zfSwRuf(a,b,"rivale"); return; }
-    zfSwRuf(a,b,art==="hilfe"?"hilfe":"freund");
+    zfSwRuf(a,b,zfSwRufArt(art,w));
   }
   // Schritt (64-06, stepZeitfahren): Stufen, Einbruch-Moment, Zieleinlauf, Ueberholen unter Rivalen, Fuehren fuer den Mitspieler.
   function zfSwSchritt(){
@@ -99706,7 +99738,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Rivalen: wer gerade an einem Rivalen in unmittelbarer Naehe vorbeizieht
     for(let i=0;i<faehrt.length;i++)for(let j=i+1;j<faehrt.length;j++){
       const a=faehrt[i], b=faehrt[j], key=a.id*64+b.id, s=a.pos>b.pos?1:-1, alt=R.vorn.get(key); R.vorn.set(key,s);
-      if(alt!=null&&alt!==s&&Math.abs(a.pos-b.pos)*M<=ZF_SW.ueberholM&&zfBzPaarWert(a,b)<0)zfSwRuf(s>0?a:b,s>0?b:a,"rivale");
+      if(alt!=null&&alt!==s&&Math.abs(a.pos-b.pos)*M<=ZF_SW.ueberholM&&!zfEtikVerdraengt(a)&&!zfEtikVerdraengt(b)&&zfBzPaarWert(a,b)<0)zfSwRuf(s>0?a:b,s>0?b:a,"rivale");
     }
     // Teamspieler fuehrt fuer den Kapitaen (R7-Gruppen): einmal je Fahrer und Etappe
     const gruppen=zfRfR7Feld();
@@ -111155,7 +111187,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // EIN sprechender Zusatz -- reine Textzusammensetzung aus Werten, die jeder Aufrufer
   // ohnehin schon berechnet (sieger/standText/zusatz), keine neue Wertung, kein neuer
   // Vergleich.
+  // Der Stand steht als Heim : Gast da; gewinnt der Gast, nennt der Banner seine Zahl zuerst.
+  function siegerStandText(sieger,standText){
+    return sieger===1?String(standText).replace(/^([\d.,½]+) : ([\d.,½]+)/,"$2 : $1"):standText;
+  }
   function siegerBannerText(sieger,standText,zusatz){
+    standText=siegerStandText(sieger,standText);
     const kopf=sieger===null?"UNENTSCHIEDEN":VEREIN[sieger].name.toUpperCase()+" SIEGER";
     return kopf+" — "+standText+(zusatz?" · "+zusatz:"");
   }

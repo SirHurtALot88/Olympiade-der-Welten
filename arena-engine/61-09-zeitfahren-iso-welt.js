@@ -33,6 +33,8 @@
   const ZF_ISO_STUFEN=Object.freeze({weit:30,mittel:60,nah:80,kontakt:96});   // 29.12. (Time-Trial als Benchmark): die Fahrer sind die Hauptsache (vorher 24/42/56/72, Figuren winzig). Der Massstab gleitet weiter weich (k.T, mit Hysterese k.Th); "weit" nur vor dem Start, im Trichter und wenn alle im Ziel sind
   // Freie Bildflaeche (Anteil der Leinwand): links/rechts liegen Spielerkarten, oben Kopfzeile, unten Hoehenprofil und Satz. Fuer die Einpassung zfKamPasst (nur Anzeige).
   const ZF_FREI_FELD=Object.freeze({x0:0.18,x1:0.82,y0:0.14,y1:0.80});
+  // Steht eine Figur (x, Fusshoehe y, Figurhoehe fh in Bildpunkten) frei zwischen den HUD-Raendern? Ringe, Schilder und Etiketten eines Paars nur dann (sonst hinter Rangliste und Karten).
+  const zfFreiImBild=(x,y,fh)=>x>=W*ZF_FREI_FELD.x0&&x<=W*ZF_FREI_FELD.x1&&y>=H*ZF_FREI_FELD.y0+0.6*fh&&y<=H*(ZF_FREI_FELD.y1+0.02);
   const ZF_FIG_E=64*0.0285, ZF_DUELL_T=Object.freeze({min:45,max:92});   // Figurhoehe in Welteinheiten (mal Massstab T = Bildpunkte); Grenzen der Zweier-Einstellung
   // 20.12. (PM-Sichtung 3: "bei Kontakten muss die Kamera wirklich nah ran, die Figuren sind winzig"): im Kontakt-Halt der Rundfahrt (zfKontaktMass) noch naeher als die allgemeinen Stufen:
   // nah 56 -> 84, kontakt 72 -> 108 (Figur etwa 197 statt 131 px bei 1080). Der Deckel in zfKontaktMass (beide Figuren, zweiter Kontakt im Bild) bleibt. Nur Bild.
@@ -1019,6 +1021,7 @@
     if(!u)return (k.satz="");
     { const sw=zfSwSatz(u); if(sw){ k.satzId=k.id; return (k.satz=sw); } }   // 64-11: der Grund (Einbruch, Ruf, Verletzung, Sieg)
     let t=String(s.grund||"").replace(" · ",": ");
+    if(s.art==="verfolger"&&!/eine Gruppe/.test(t))t="Verfolger: "+u.n+zfRfVerfolgerText(u,LAEUFER.filter(o=>(o.startT||0)<=rennT),zfRfL());   // beim Zeichnen neu gerechnet
     if(s.art==="einbruch")t=u.n+" beißt sich durch";   // 64-11: die Szene ist vorbei, der Einbruch wird nicht wiederholt
     if(s.art==="duell"&&p&&u.fertig==null&&p.fertig==null){
       const d=Math.abs(p.pos-u.pos)*zfKoMeter(), m=d<1?"weniger als 1 m":Math.round(d)+" m";

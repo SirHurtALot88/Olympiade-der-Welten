@@ -25,6 +25,7 @@ import {
   hudZustand,
   parseStand,
   duellVorn,
+  siegerStandZahlen,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { arenaPpsQuantile, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
 import { weicheKappe } from "@/lib/resolve/pp-tagesanker";
@@ -465,5 +466,13 @@ describe("Erwartung auf der Skala der Buchung und Erklaer-Satz (13.12., „Erwar
     expect(hud).toContain("ppTagesankerFuer(gameState, matchdayId)");
     expect(ende).toContain("arena-spielende-erwartung-erklaert");
     expect(ende).toContain("title={x.erwartungHinweis}");
+  });
+});
+
+describe("Endstand: die Zahl des Siegers steht zuerst", () => {
+  it("dreht Heim und Gast, wenn der Gast gewinnt", () => {
+    const fmt = (v: number) => v.toFixed(1).replace(".", ",");
+    expect(siegerStandZahlen([25.1, 29.9], fmt)).toBe("29,9 : 25,1");
+    expect(siegerStandZahlen([29.9, 25.1], fmt)).toBe("29,9 : 25,1");
   });
 });

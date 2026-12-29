@@ -22,6 +22,7 @@ import {
   de1,
   duellStandText,
   duellVorn,
+  siegerStandZahlen,
   erwartungImNebel,
   eignungsLage,
   erwartungAusEignung,
@@ -2398,7 +2399,7 @@ export default function ArenaHudErlebnis({
       kontext={kontext}
       wurzel={ziele.wurzel}
       leistungSlot={<div className="oly-hud-erlebnis ohe-slot"><div className="bb">{leistungBlatt}</div></div>}
-      zfEndstand={stand.zf ? <div className="oly-hud-erlebnis ohe-slot zfend">{zfTabelleNode({ ende: true, kette: zfEndOben, titel: <>Endstand{zfTeamSieger ? <> · {zfTeamSieger} {de1(stand.zf.seiten[0])} : {de1(stand.zf.seiten[1])}</> : null}</> })}</div> : null}
+      zfEndstand={stand.zf ? <div className="oly-hud-erlebnis ohe-slot zfend">{zfTabelleNode({ ende: true, kette: zfEndOben, titel: <>Endstand{zfTeamSieger ? <> · {zfTeamSieger} {siegerStandZahlen(stand.zf.seiten, de1)}</> : null}</> })}</div> : null}
       gebuchtZeigen={wiedergabe !== "heute"}
       eigenerAnlass={eigenerAnlass}
     />
