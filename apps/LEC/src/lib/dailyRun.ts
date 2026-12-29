@@ -17,3 +17,14 @@ export function dailyRunDue(now: Date, lastRunDay: string | null, atHour = 0): {
   const { day, hour } = berlinDayAndHour(now);
   return { due: hour === atHour && lastRunDay !== day, day };
 }
+
+/**
+ * Startwert für `lastRunDay` nach einem Serverstart (Chris 29.12.2026, gemessen): bisher galt der heutige Tag immer als „schon gelaufen“.
+ * Ein Neustart (Update) zwischen Mitternacht und der Laufstunde ließ den Nachtlauf dieses Tages ausfallen; der Billbee-Vollabruf lief dann
+ * erst beim nächsten Update tagsüber nach (gemessen +313 MB Arbeitsspeicher, 4 Minuten). Jetzt: vor der Laufstunde bleibt der heutige Lauf
+ * offen; ab der Laufstunde gilt er als erledigt, dort holt der Start-Abgleich der Läufe (älter als 20 Stunden) nach.
+ */
+export function startLaufTag(now: Date, atHour: number): string | null {
+  const { day, hour } = berlinDayAndHour(now);
+  return hour < atHour ? null : day;
+}
