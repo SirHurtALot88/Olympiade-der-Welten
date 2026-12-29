@@ -23,6 +23,7 @@ import { createCaptureBatchPersistence } from "@/lib/persistence/capture-batch-p
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { gebaeudeWerteAktivFuer } from "@/lib/resolve/gebaeude-werte";
+import { geldplanDeckel } from "@/lib/finance/klub-geldplan";
 
 export { KI_GELD_BAU_MAX_SAISONS, KI_GELD_GEBAEUDE };
 
@@ -59,7 +60,7 @@ export function waehleKiGeldBau(gameState: GameState, teamId: string): KiGeldBau
   if (kandidaten.length === 0) return null;
   const nachRuecklage = freiesGeldNachRuecklage(gameState, teamId);
   if (!kandidaten.some((k) => k.kosten <= nachRuecklage + 1e-9)) return null;
-  const frei = Math.min(nachRuecklage, kiBauKreditGrenze(gameState, teamId) ?? Number.POSITIVE_INFINITY);
+  const frei = Math.min(nachRuecklage, kiBauKreditGrenze(gameState, teamId) ?? Number.POSITIVE_INFINITY, geldplanDeckel(gameState, teamId));
   if (!(frei > 0)) return null;
   let beste: KiGeldBauWahl | null = null;
   for (const k of kandidaten) {

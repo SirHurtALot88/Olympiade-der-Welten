@@ -3,6 +3,7 @@
 import { SpielerHintergrund } from "@/app/foundation/shared/SpielerHintergrund";
 import { ZweiJaKasten } from "@/app/foundation/transfermarkt-modern/ZweiJaKasten";
 import type { ZweiJaAnzeige } from "@/lib/wechsel/zwei-ja-spielstand";
+import { abstiegsKlauselSatz } from "@/lib/contracts/abstiegs-klausel";
 import { lageSatz, leistungsGehaltLageFuer } from "@/lib/contracts/leistungs-gehalt";
 import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
 import { AbschlussKarteLaden, type AbschlussKontext } from "@/app/foundation/abschluss/AbschlussKarte";
@@ -736,6 +737,8 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Bei der Verlängerung zählt nur die Gehaltserhöhung gegen den freien Gehaltstopf.
   // Beim Kauf zählt, was im ersten Jahr wirklich ins Kadergehalt geht (Jahresplan); die Verlängerung prüft wie ihr Server-Riegel das Jahresgehalt.
   const kaufGehalt = (modus === "kauf" ? plan[0]?.salary : null) ?? stand?.gehaltK ?? angebot ?? null;
+  // ABSTIEGSKLAUSEL (29.12.): gerechnet wird mit dem Gehalt, das unterschrieben wird.
+  const klauselSatz = gameState && kaufGehalt != null ? abstiegsKlauselSatz(gameState, { teamId, eintrag: null, gehalt: kaufGehalt }) : null;
   // FESTE VERKÄUFE (22.12.): bei einer Einigung fürs Fenster kommt ihr Erlös vor dem Kauf in die Kasse (Werte aus der Server-Vorschau).
   const fest = modus === "kauf" ? ((stand?.neg as TransfermarktBuyPreview | undefined)?.festeVerkaeufe ?? null) : null;
   // Gehalt des Teams nach dem Kauf: mit dem Betrag des ersten Vertragsjahres (bei vorne oder hinten schwerer Form nicht der Schnitt).
@@ -1098,6 +1101,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               </div>
               {/* Persoenliche Forderung (`leistungsGehaltRegel`): die staerksten Gruende als Satz, ohne Regel nichts. */}
               {lageBegruendung ? <div className="lz-satz" data-testid="tisch-lage-satz">{lageBegruendung}</div> : null}
+              {klauselSatz ? <div className="lz-satz" data-testid="tisch-abstiegsklausel">{klauselSatz}</div> : null}
               {plan.length > 0 && (
                 <>
                   <h4>Gehalt je Saison der Laufzeit</h4>

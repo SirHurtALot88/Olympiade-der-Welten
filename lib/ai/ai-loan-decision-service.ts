@@ -1,5 +1,4 @@
 import { abstiegsLage } from "@/lib/contracts/abstiegs-wagnis";
-import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 
 import { leitzinsFuer, zinsNeigung } from "@/lib/finance/zinsen-stand";
@@ -15,6 +14,7 @@ import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { computeEarlyPayoff, computeLoanTerms, estimateTeamAnnualRevenue, getTeamAnnualLoanInstallment, kreditKonditionen, originateLoan } from "@/lib/finance/loan-service";
 import { pruefeKreditAufnahme } from "@/lib/finance/kredit-pruefung";
+import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 import { isSeasonOne } from "@/lib/season/transfer-season-policy";
 import { getTeamSalarySum } from "@/lib/ai/ai-cash-salary-target-service";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";

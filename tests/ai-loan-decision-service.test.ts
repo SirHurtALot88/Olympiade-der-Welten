@@ -7,9 +7,10 @@ vi.mock("@/lib/finance/kredit-pruefung", async (importOriginal) => {
   const echt = await importOriginal<typeof import("@/lib/finance/kredit-pruefung")>();
   return { ...echt, pruefeKreditAufnahme: vi.fn(echt.pruefeKreditAufnahme) };
 });
+// Zuerst der Dienst: sonst laedt die Attrappe ihn mitten im Import-Kreis, und er haelt die echte Sperre fest.
+import { resolveAiEarlyPayoffDecision, resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
 import { pruefeKreditAufnahme } from "@/lib/finance/kredit-pruefung";
 
-import { resolveAiEarlyPayoffDecision, resolveAiLoanDecision } from "@/lib/ai/ai-loan-decision-service";
 import { computeEarlyPayoff, getTeamOutstandingDebt } from "@/lib/finance/loan-service";
 import { resolveTeamLiquidityBufferTarget } from "@/lib/ai/planner-cash-buffer-policy";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
