@@ -57,7 +57,7 @@ async function main() {
           const r = pot.get(p.id);
           const staerke = gesamtwertAufAlteSkala(gs, gesamtwertAusAttributen(p.attributeSheetStats as never));
           const spanne = potenzialSpanneFuerSpieler(gs, p, 100);
-          return [p.id, [alterVonSpieler(gs, p.id), staerke, r?.hiddenPotentialScore ?? null, p.marketValue, r?.wahresPotenzial ?? null, r?.potenzialKlarheit ?? null, spanne?.von ?? null, spanne?.bis ?? null, p.name, r?.potenzialTrend?.grund ?? null, marktwertZerlegungFuer(neu, p).ziel]];
+          return [p.id, [alterVonSpieler(gs, p.id), staerke, r?.hiddenPotentialScore ?? null, p.marketValue, r?.wahresPotenzial ?? null, r?.potenzialKlarheit ?? null, spanne?.von ?? null, spanne?.bis ?? null, p.name, r?.potenzialTrend?.grund ?? null, marktwertZerlegungFuer(neu, p).ziel, kader.has(p.id) ? "K" : ausland.has(p.id) ? "A" : "F"]];
         }),
       ),
     );

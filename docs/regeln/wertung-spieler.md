@@ -344,6 +344,8 @@ Chris wörtlich: „wir haben keine Überraschung, dass sich Potenzial nochmal n
 - Wer in keinen Fall fällt, liegt höchstens 4,5 Punkte unter der Schätzung.
 - **Klarheit** je Spieler fest: klar 25 %, normal 50 %, Wundertüte 25 %; sie malnimmt die Irrtümer ab 10 Punkten (0,3 / 0,9 / 1,9). **Mindestbreite der Spanne** auch bei vollem Scouting, mit 18/22/26 Jahren: klar 14/8/7, normal 24/14/7, Wundertüte 36/20/7; enger mit Einsätzen (bis 30 %) und wenn die Schätzung fast erreicht ist (höchstens 10).
 - **Je Saisonwechsel** verschiebt sich der wahre Wert (Streuung 1,5 Punkte bis 21, 1,2 bis 24, 0,8 bis 27) aus Leistung gegen die Erwartung, Einsätzen, schwerer Verletzung und Einstellung, ein Viertel Zufall; über alle Spieler auf Mitte 0 gebracht.
+- **Weiche Bremse nach oben:** Die jährliche Verschiebung nach oben wirkt bis wahrem Potenzial 40 ganz und läuft bis 72 gegen null; nach unten nie gebremst. Unter Schätzung 55 liegt die Mitte des Normalfalls zusätzlich 2,5 Punkte höher (bis 75 auslaufend). Grund: Vorausrechnung nach 10 Saisons ohne Bremse 96 Spieler über 80 Mio, mit 67 (ohne die Regel 68 bis 81).
+- Weil niemand unter seine heutige Stärke fällt, sind Stürze um 20 bis 30 Punkte seltener als gezogen (rund 3 statt 10 % der großen Talente).
 - **Die Schätzung holt auf:** je Saison 15 % des Irrtums mit 18, 25 % mit 20, 40 % mit 22, 60 % mit 24, 80 % mit 26, ganz ab 28; wer spielt, wird schneller erkannt (Faktor 0,75 bis 1,25). Irrtümer ab 10 Punkten: mindestens 20 % ohne Einsatz bis 55 % immer dabei.
 
 ## Klassen
