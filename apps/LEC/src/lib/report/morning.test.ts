@@ -63,7 +63,7 @@ describe("Marktwert bewegt (gleiche Erkennung wie die Handy-Meldung)", () => {
     const r = buildMorningReport(input({ priceMoves: hits }), TODAY);
     expect(r.entries).toHaveLength(1);
     expect(r.entries[0]).toMatchObject({ kind: "markt", detail: "Trend +30 % gegen Ø 30 Tage" });
-    expect(r.summary).toBe("1 Marktwert bewegt");
+    expect(r.summary).toBe("1 Marktwert mit auffälligem Trend");
   });
 });
 
