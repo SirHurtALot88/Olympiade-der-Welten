@@ -364,6 +364,8 @@ td.cv{width:100px;padding-right:0}
 .cover.big.leer{font-size:30px}
 @media(max-width:820px){.cover.big{width:184px;height:86px}}
 .pager{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px}
+/* Handy: Tippflächen mindestens ~40 px (vorher Knöpfe 27 px, Chips 30 px, Regler 16 px) */
+@media(pointer:coarse){.btn.sm,.chip{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px}input[type=range]{min-height:32px}}
 </style>
 </head>
 <body>
@@ -1229,8 +1231,8 @@ function renderWidget(){
   const eur=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
   const zeile=(key,name,mitte,rechts)=>`<div class="wzeile"><div class="wname"><b>${esc(name)}</b><div class="small">${mitte}</div></div><div class="wr">${rechts}</div><button class="btn sm" data-act="wiaus" data-v="${esc(key)}" data-k="${esc(name)}" data-tip="Taucht ${AUSBLENDEN_TAGE} Tage nicht im Widget und in keiner Meldung auf">${AUSBLENDEN_TAGE} Tage ausblenden</button></div>`;
   const liste=!wi?(state.wiLaedt||wi===undefined?'<p class="sub">lädt …</p>':'<p class="sub">Konnte nicht geladen werden.</p>'):`
-    <div class="grid g2"><div><h3>Nächste Releases · Wishlist</h3>${wi.releases.map(r=>zeile('r:'+r.appid,r.name,`${esc(r.datum)}${r.koop?' · <span style="color:var(--violet)">Online-Koop</span>':''}`,esc(r.abstand))).join('')||`<p class="small">${wi.wunsch==='keine-id'?'Trag im „Game Forecast“ dein Steam-Profil ein, dann kommt die Wishlist.':wi.wunsch==='privat-oder-leer'?'Die Wishlist ist privat oder leer.':'Keine kommenden Releases mit festem Datum.'}</p>`}</div>
-    <div><h3>Key-Deals · Wishlist</h3>${wi.deals.map(d=>zeile('d:'+d.appid,d.name,`Steam <s>${eur(d.steam)}</s> · ${esc(d.haendler)}`,`<b>${eur(d.key)}</b> <span class="tag" style="border-color:var(--green);color:var(--green)">−${Math.round(d.ersparnis*100)} %</span>`)).join('')||`<p class="small">${wi.dealsStand?'Gerade kein Key mindestens 40 % unter dem Steam-Preis.':'Die Key-Preise werden im Hintergrund geholt (einmal alle 12 Stunden), schau in ein paar Minuten nochmal.'}</p>`}
+    <div class="grid g2"><div><h3>Nächste Releases · Wishlist</h3>${(wi.releases||[]).map(r=>zeile('r:'+r.appid,r.name,`${esc(r.datum)}${r.koop?' · <span style="color:var(--violet)">Online-Koop</span>':''}`,esc(r.abstand))).join('')||`<p class="small">${wi.wunsch==='keine-id'?'Trag im „Game Forecast“ dein Steam-Profil ein, dann kommt die Wishlist.':wi.wunsch==='privat-oder-leer'?'Die Wishlist ist privat oder leer.':'Keine kommenden Releases mit festem Datum.'}</p>`}</div>
+    <div><h3>Key-Deals · Wishlist</h3>${(wi.deals||[]).map(d=>zeile('d:'+d.appid,d.name,`Steam <s>${eur(d.steam)}</s> · ${esc(d.haendler)}`,`<b>${eur(d.key)}</b> <span class="tag" style="border-color:var(--green);color:var(--green)">−${Math.round(d.ersparnis*100)} %</span>`)).join('')||`<p class="small">${wi.dealsStand?'Gerade kein Key mindestens 40 % unter dem Steam-Preis.':'Die Key-Preise werden im Hintergrund geholt (einmal alle 12 Stunden), schau in ein paar Minuten nochmal.'}</p>`}
       ${wi.dealsStand?`<p class="note">Key-Preise von KeyForSteam, Stand ${new Date(wi.dealsStand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}.</p>`:''}</div></div>
     ${versteckt.length?`<h3 class="mt">Ausgeblendet</h3>${versteckt.map(([k,b])=>`<div class="wzeile"><div class="wname"><b>${esc(namen[k]||k)}</b><div class="small">${k.startsWith('d:')?'Key-Deal':'Release'} · bis ${new Date(b).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}</div></div><button class="btn sm" data-act="wiein" data-v="${esc(k)}" data-k="${esc(namen[k]||'')}">Wieder zeigen</button></div>`).join('')}`:''}`;
   $('#main').innerHTML=`
@@ -2199,7 +2201,7 @@ async function boot(){
   const sn=await schnappLesen();
   if(sn&&!fertig){D.spiele=sn.spiele;profilAus(sn.profil||{});D.log=sn.log||[];D.stand=sn.stand||'–';state.ausCache=true;booted=true;
     setSave('aktualisiere …');$('#stand').textContent=D.stand;render();}
-  const slow=setTimeout(()=>{setSave('Server antwortet langsam …');},8000);
+  const slow=setTimeout(()=>{setSave('Server antwortet langsam – neuer Versuch …');},4000);
   try{
     const S=await datenP;clearTimeout(slow);
     const have=new Map(S.gs.map(d=>[d.id,d.data()]));
