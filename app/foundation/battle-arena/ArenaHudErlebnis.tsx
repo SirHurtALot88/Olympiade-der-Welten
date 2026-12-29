@@ -505,6 +505,15 @@ export default function ArenaHudErlebnis({
   onQuickSim?: () => void;
   quickSimLaeuft?: boolean;
 }) {
+  // Welche Seite der Leinwand ist die eigene? Nur Anzeige: die Engine hebt damit Namen des eigenen Teams hervor (Spurt, 65-03).
+  useEffect(() => {
+    const fenster = window as unknown as { __olyArenaEigeneSeite?: number | null };
+    fenster.__olyArenaEigeneSeite = ownTeamId ? (ownTeamId === heimTeamId ? 0 : ownTeamId === gastTeamId ? 1 : null) : null;
+    return () => {
+      fenster.__olyArenaEigeneSeite = null;
+    };
+  }, [ownTeamId, heimTeamId, gastTeamId]);
+
   const [stand, setStand] = useState<HudMotorStand | null>(null);
   // PROFIL KAMPF (TDM hinter dem Stempel arenaKern, P3): Lesesonde des Motors, gleicher Takt wie die Hauptlesung.
   const [kampfStand, setKampfStand] = useState<HudKampfStand | null>(null);
@@ -652,10 +661,14 @@ export default function ArenaHudErlebnis({
         if (alt[0] !== l || alt[1] !== r || alt[3] !== ul || alt[4] !== ur) a.seitenRand(l, r, ul, ur);
       }
       setZiele((alt) => (alt && alt.overlay === overlay && alt.leiste === leisteHost && alt.wurzel === wurzel ? alt : { overlay: overlay!, leiste: leisteHost, wurzel }));
-      const sig = JSON.stringify(s);
+      // SPURT (29.12.): die Ergebnistafeln warten den Endstand-Nachlauf des Motors ab, sonst verdecken sie das zuschlagende
+      // Zielgitter und den Sieger-Satz. Reine Anzeige; gebucht wird weiter ueber "oly-arena:ende".
+      const nachlauf = (a as unknown as { endstandNachlaufStatus?: () => { aktiv: boolean } } | undefined)?.endstandNachlaufStatus;
+      const gezeigt = s.done && s.disc === "spurt" && nachlauf?.().aktiv ? { ...s, done: false } : s;
+      const sig = JSON.stringify(gezeigt);
       if (sig !== letzteSignatur.current) {
         letzteSignatur.current = sig;
-        setStand(s);
+        setStand(gezeigt);
       }
       const kampf = s.disc === "tdm" && a?.hudKampf ? a.hudKampf() : null;
       const ksig = JSON.stringify(kampf);
