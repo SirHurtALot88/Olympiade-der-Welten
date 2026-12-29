@@ -524,21 +524,23 @@ export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
     });
   }
   const angebot = angebotDaten(item);
+  const wann = typeof item.targetParams.wann === "string" && item.targetParams.wann ? item.targetParams.wann : "im nächsten Fenster";
+  const giltWann = wann === "sofort" ? "Gilt sofort" : wann.startsWith("am Ende") ? "Gilt am Rundenende" : "Gilt im Fenster";
   if (angebot && angebot.rolle === "verkaeufer" && angebot.status === "offen") {
     aktionen.push({
       id: "angebot-annehmen",
       label: `An ${angebot.kaeufer} verkaufen`,
       detail: item.targetParams.vermittler
         ? `${cZahl(angebot.betrag)} C vom Vermittler. ${item.targetParams.gewinnText ?? ""} Der Wechsel läuft ${item.targetParams.wann}.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`
-        : `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft im nächsten Fenster, abzüglich Restgehalt.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
+        : `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft ${wann}, abzüglich Restgehalt.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
-        { text: `Kasse +${cZahl(typeof item.targetParams.kassePlus === "number" ? item.targetParams.kassePlus : angebot.betrag)} C ${item.targetParams.geldSofort ? "mit der Einigung" : "im Fenster"}`, ton: "n" },
+        { text: `Kasse +${cZahl(typeof item.targetParams.kassePlus === "number" ? item.targetParams.kassePlus : angebot.betrag)} C ${item.targetParams.geldSofort ? "mit der Einigung" : wann}`, ton: "n" },
         { text: `${angebot.spieler} verlässt das Team`, ton: "n" },
       ],
-      gilt: "Gilt im Fenster",
+      gilt: giltWann,
       hover: item.targetParams.geldSofort
-        ? "Du nimmst das Angebot zum gebotenen Betrag an, ohne Abschlag. Sobald der Wechsel fest ist, fließt das Geld; der Spieler wechselt erst im Transferfenster."
-        : "Du nimmst das Angebot zum gebotenen Betrag an. Gebucht wird erst im Transferfenster, ohne Abschlag. Bis dahin kann der Käufer es noch zurücknehmen.",
+        ? `Du nimmst das Angebot zum gebotenen Betrag an, ohne Abschlag. Sobald der Wechsel fest ist, fließt das Geld; der Wechsel läuft ${wann}.`
+        : `Du nimmst das Angebot zum gebotenen Betrag an, ohne Abschlag. Der Wechsel läuft ${wann}.`,
       art: "angebot-annehmen",
     });
     // Beim Vermittler laesst sich nur nachverhandeln, wenn der Klub weiss, was er hoechstens zahlt (Regel `verkaufsWege`).
@@ -551,7 +553,7 @@ export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
       gilt: "Gilt sofort",
       hover: item.targetParams.abschlussRegel
         ? "Du verlangst mehr als das Gebot. Nimmt der Käufer an, bestätigst du den Verkauf noch einmal."
-        : "Du verlangst mehr als das Gebot. Nimmt der Käufer an, läuft der Wechsel im nächsten Fenster zu diesem Preis.",
+        : `Du verlangst mehr als das Gebot. Nimmt der Käufer an, läuft der Wechsel ${wann} zu diesem Preis.`,
       art: "angebot-gegenfordern",
     });
     aktionen.push({
@@ -567,9 +569,9 @@ export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
     aktionen.push({
       id: "angebot-gegen-annehmen",
       label: `${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} zahlen`,
-      detail: `${angebot.verkaeufer} verlangt ${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} statt ${angebot.gebotText ?? `${cZahl(angebot.betrag)} C`}. Das Geld wird reserviert, ${item.targetParams.abschlussRegel ? "den Wechsel bestätigst du am Ende noch einmal" : "der Wechsel läuft im nächsten Fenster"}.`,
+      detail: `${angebot.verkaeufer} verlangt ${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} statt ${angebot.gebotText ?? `${cZahl(angebot.betrag)} C`}. Das Geld wird reserviert, ${item.targetParams.abschlussRegel ? "den Wechsel bestätigst du am Ende noch einmal" : `der Wechsel läuft ${wann}`}.`,
       folgen: [{ text: `Reserviert −${cZahl(angebot.gegenBetrag)} C`, ton: "n" }],
-      gilt: "Gilt im Fenster",
+      gilt: giltWann,
       hover: "Du nimmst die Gegenforderung an. Das Budget muss reichen.",
       art: "angebot-gegen-annehmen",
     });
@@ -652,7 +654,7 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
     return [
       { titel: "Gebot", wert: `${cZahl(angebotK.betrag)} C`, unter: angebotK.rolle === "verkaeufer" ? `von ${angebotK.kaeufer}` : `an ${angebotK.verkaeufer}` },
       { titel: angebotK.gegenBetrag != null ? "Gegenforderung" : "Marktwert", wert: `${cZahl(angebotK.gegenBetrag ?? angebotK.marktwert)} C`, unter: angebotK.gegenBetrag != null ? `Marktwert ${cZahl(angebotK.marktwert)} C` : "heute" },
-      { titel: "Stand", wert: angebotK.status === "offen" ? "wartet" : angebotK.status === "gegenforderung" ? "Gegenforderung" : angebotK.status, unter: "Wechsel nur im Fenster" },
+      { titel: "Stand", wert: angebotK.status === "offen" ? "wartet" : angebotK.status === "gegenforderung" ? "Gegenforderung" : angebotK.status, unter: typeof item.targetParams.wann === "string" && item.targetParams.wann ? `Wechsel ${item.targetParams.wann}` : "Wechsel im Fenster" },
     ];
   }
   if (item.source === "player_training_wish" && spieler) {

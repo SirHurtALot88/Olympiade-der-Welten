@@ -1630,6 +1630,8 @@ export type PlayerPotentialSeasonSnapshot = {
   };
 };
 
+export type PotenzialGrund = "leistung_stark" | "leistung_schwach" | "einsaetze_viele" | "einsaetze_wenige" | "verletzung" | "einstellung_gut" | "einstellung_schwach" | "ueberschaetzt" | "unterschaetzt" | "kein_klarer_grund";
+
 export type PlayerPotentialRecord = {
   playerId: string;
   potentialBand: PlayerPotentialBand;
@@ -1649,6 +1651,18 @@ export type PlayerPotentialRecord = {
   };
   confidence: number;
   source: PlayerPotentialSource;
+  /**
+   * UNSICHERES POTENZIAL (29.12., lib/resolve/potenzial-unsicher.ts). Mit der Regel ist `hiddenPotentialScore` nur noch die SCHAETZUNG
+   * (Anzeige, KI, Preise). Der wahre Wert steht hier und darf ausschliesslich von der Wachstumsrechnung gelesen werden
+   * (Waechter `tests/potenzial-unsicher-waechter.test.ts`); Zugriff nur ueber `wahreSicht`.
+   */
+  wahresPotenzial?: number;
+  /** Wie sicher sich dieser Spieler einschaetzen laesst (sichtbar, verraet den wahren Wert nicht): bestimmt die Mindestbreite der Spanne. */
+  potenzialKlarheit?: "klar" | "normal" | "wundertuete";
+  /** Was die Ziehung ergeben hat (verdeckt): wirkt wie `wahresPotenzial` nur in der Wachstumsrechnung (Verlauf und Lerntempo). */
+  potenzialFall?: "geplatzt" | "frueh" | "spaet" | "normal";
+  /** Letzter Saisonwechsel: um wie viel sich die Schaetzung bewegt hat und warum (fuer die Anzeige; ohne wahren Wert). */
+  potenzialTrend?: { seasonId: string; delta: number; grund: PotenzialGrund };
   /**
    * Version des Potenzial-Generator-Modells, mit dem hiddenPotentialScore erzeugt
    * wurde (siehe POTENTIAL_MODEL_VERSION). Fehlt/älter → Save wird beim Laden einmalig
@@ -3877,8 +3891,6 @@ export type RosterEntry = {
    * Ein neuer Vertrag (Kauf, Vorvertrag) ersetzt den Eintrag.
    */
   wechselSperre?: { saison: number; bis: "winter" | "saisonwechsel" } | null;
-  /** ABSTIEGSKLAUSEL (29.12., `lib/contracts/abstiegs-klausel.ts`): Vertrag stammt von vor der Regel und hat keine Klausel. Eine neue Unterschrift entfernt die Marke. */
-  ohneAbstiegsKlausel?: true;
   /** LIGAKLAUSEL: die zwei Jahresgehaelter des Vertrags; fehlt, solange seit der Unterschrift weder gebucht noch verlaengert wurde. */
   ligaGehalt?: LigaGehalt;
   /** LEIHE (27.12., KM6, `lib/leihe/leihe.ts`): gesetzt = der Spieler ist ausgeliehen. `teamId` ist der Ausleiher, gehoeren tut er `leihe.verleiherTeamId`. */
@@ -4837,6 +4849,8 @@ export type PlayerDisciplinePerformanceRecord = {
    * (`erwartungImSpieltag`). Reine Anzeige; fehlt bei Zeilen ohne diese Rechnung (vor dem 22.12. gebucht, kein Motor-Spieltag).
    */
   erwartetePp?: number;
+  /** Einsatz-PP (29.12., lib/resolve/einsatz-pp.ts): Anteil von `scoreContribution` für harten Einsatz; fehlt ohne Zuschlag. */
+  einsatzPp?: number;
   /** Zerlegung des Wettkampfwerts, s. `EinsatzWertTeile`. Fehlt bei älteren Zeilen. */
   wertTeile?: EinsatzWertTeile;
   createdAt: string;
@@ -6314,6 +6328,12 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SPIELER_WUENSCHE (29.12., lib/resolve/spieler-wuensche.ts): Wechselliste der laufenden Saison. */
+  spielerWuensche?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LAGE_AUSGLEICH (29.12., lib/resolve/lage-ausgleich.ts): Wechselliste der laufenden Saison. */
+  lageAusgleich?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** DUELL_PAARUNG (29.12., lib/resolve/duell-paarung.ts): Wechselliste der laufenden Saison. */
+  duellPaarung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ABSTIEGS_KLAUSEL (29.12., lib/resolve/abstiegs-klausel.ts): Wechselliste der laufenden Saison. */
   abstiegsKlausel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLUB_GELDPLAN: Saisons in Folge, in denen Gehaelter plus Raten eines KI-Klubs ueber den festen Einnahmen lagen. */
@@ -6324,6 +6344,14 @@ export type SeasonState = {
   /** KADER_ERSATZ, Notbremse des Vorstands: Klubwert zum Saisonbeginn und wer im Sparkurs ist. */
   kaderWertBuch?: { seasonId: string; werte: Record<string, number>; sparkurs: string[] } | null;
   kaderErsatz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** EINNAHMEN_FANS (29.12., lib/resolve/einnahmen-fans.ts): Wechselliste der laufenden Saison. */
+  einnahmenFans?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** UNSICHERES POTENZIAL (29.12., lib/resolve/potenzial-unsicher.ts): seit welcher Saison; `aus` = per Schalter ruhend. */
+  potenzialUnsicher?: { seit: string; aus?: true } | null;
+  /** EINSATZ_PP (29.12., lib/resolve/einsatz-pp.ts): Wechselliste der laufenden Saison. */
+  einsatzPp?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** LIGAKLAUSEL: Kadereinträge von vor der Regel (ohne Klausel, bis neu unterschrieben wird). Nur beim ersten Stempeln eines laufenden Spiels. */
+  abstiegsKlauselAltvertraege?: string[];
   /** KLASSEN_AUSGLEICH (28.12., lib/resolve/klassen-ausgleich.ts): Wechselliste der laufenden Saison. */
   /** KLASSEN-AUSGLEICH: Zuschläge je Klasse (Rangfolge wie bei der letzten Abrechnung) und die Wechsel der letzten Abrechnung. */
   klassenBuch?: {
@@ -6531,7 +6559,7 @@ export type SeasonState = {
   alterLaufzeitRegel?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   leistungsGehaltRegel?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** Persoenliche Lage der Spieler aus der abgelaufenen Saison (lib/contracts/leistungs-gehalt.ts); wird je Saison ersetzt. */
-  leistungsGehalt?: { saison: string; ausgleich: number; je: Record<string, [string, number, number, number, number, 0 | 1]> } | null;
+  leistungsGehalt?: { saison: string; ausgleich: number; ausgleichUnsere?: number; je: Record<string, [string, number, number, number, number, 0 | 1]> } | null;
   /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */
@@ -6606,6 +6634,8 @@ export type SeasonState = {
   kiDraftAlter?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** Paket K6 (27.12., `lib/resolve/ki-draft-plan.ts`): KI füllt im Startdraft gezielt hintere Disziplinen. */
   kiDraftPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Startdraft: KI plant das Gehalt nach den geschätzten Apron-Linien ihrer Liga (`lib/resolve/draft-apron.ts`). */
+  draftApron?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** START_ZIELE (22.12., lib/resolve/start-ziele.ts): Wechselliste der laufenden Saison. */
   startZiele?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**

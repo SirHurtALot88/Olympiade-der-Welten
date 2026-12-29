@@ -14,6 +14,7 @@ import { kiLaufzeitPlanFuerVerlaengerung } from "@/lib/contracts/laufzeit-plan-s
 import { abgabeMerker, type AbgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import { gesamtSpieltage, gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { VERTRAGS_MITTE } from "@/lib/contracts/vertrags-mitte-zahlen";
 import { zugesagteSpieler } from "@/lib/market/kauf-zusage";
 import { listenKaderFrei, listenKaderGroesse, zugesagteAbgaenge } from "@/lib/market/ki-markt-annahme";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
@@ -23,28 +24,13 @@ import type { PersistenceService } from "@/lib/persistence/types";
 import { vertragsMitteAktivFuer } from "@/lib/resolve/vertrags-mitte";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
-import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer } from "@/lib/market/spielervermittler";
+import { bucheVermittler, vermittlerAktiv, vermittlerAngebotFuer, vermittlerVerkaufswert } from "@/lib/market/spielervermittler";
 import { vereinslosKaufpreis } from "@/lib/market/vereinslos-kaufpreis";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { klubWissenFuer } from "@/lib/scouting/klub-wissen";
 
-export const VERTRAGS_MITTE = {
-  /** Kaderplaetze nach Marktwert, die frueh drankommen (die Leistungstraeger des Laufzeit-Plans). */
-  STERN_RANG: 6,
-  /** Fenster der fruehen Pruefung als Anteil der Spieltage (bei 20: Spieltag 4 bis 6, „nach ein paar Disziplinen“). */
-  STERN_VON: 0.2,
-  STERN_BIS: 0.3,
-  /** Alle anderen folgen nach den Sternen bis hier (bei 20: Spieltag 7 bis 9): vor der Mitte auf der Liste, nicht alles an einem Spieltagsabschluss. */
-  REST_BIS: 0.45,
-  /** Ersatz muss mindestens so viel Marktwert haben (Anteil am Abgang): bei den Leistungstraegern mehr. */
-  ERSATZ_MW_KERN: 0.75,
-  ERSATZ_MW_REST: 0.5,
-  /** Ergaenzungsspieler gehen erst, wenn der freie Ersatz mindestens so viel Marktwert hat wie sie. */
-  ERSATZ_MW_BESSER: 1,
-  /** Ersatz darf hoechstens so viel mehr Gehalt verlangen als der Abgang heute bekommt. */
-  ERSATZ_GEHALT_FAKTOR: 1.25,
-} as const;
+export { VERTRAGS_MITTE };
 
 /** Der Spieltag (Zahl gebuchter Spieltage), an dem endgueltig entschieden wird: die Saisonmitte, direkt vor dem Fenster. */
 export function entscheidungsSpieltag(gesamt: number): number {
@@ -204,9 +190,9 @@ export function pruefeVerkaufStattAuslaufen(
   const angebot = vermittlerAngebotFuer(gameState, vertrag.id);
   if (!angebot) return { verkaufen: false, warum: "vermittler" };
   if (not) {
-    // Der Mindestpreis geht in den Auftrag (die Kaeufer zahlen oft mehr als das untere Ende der Spanne); abgesagt nur, wenn selbst deren oberes Ende darunter liegt.
-    const mindestPreis = Math.max(angebot.preisMin, KADER_ERSATZ_ZAHLEN.notverkaufMindestpreis * marktwertFuer(gameState, spieler));
-    if (angebot.preisMax < mindestPreis) return { verkaufen: false, warum: "lohnt_nicht" };
+    // Mindestpreis gegen den Verkaufswert, nicht den Marktwert: im letzten Vertragsjahr liegt der Verkaufswert selbst nur bei rund 75 % des Marktwerts,
+    // eine Grenze am Marktwert wuerde jeden Notverkauf absagen. Kaeufer zahlen oft mehr.
+    const mindestPreis = Math.round(KADER_ERSATZ_ZAHLEN.notverkaufMindestpreis * vermittlerVerkaufswert(angebot) * 100) / 100;
     // Faellt der Kader unter die Grenze, muss ein Vertragsloser (egal wie gut) aus Kasse plus Erloes bezahlbar sein.
     const billig = danach < KADER_ERSATZ_ZAHLEN.notverkaufKader ? bezahlbarerErsatz(gameState, { teamId: fall.teamId, abgang: spieler, vertrag, rang: fall.rang, erloes: mindestPreis, freie, belegt, mindestAnteil: 0 }) : null;
     if (danach < KADER_ERSATZ_ZAHLEN.notverkaufKader && !billig) return { verkaufen: false, warum: "kein_ersatz" };

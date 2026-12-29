@@ -99,7 +99,7 @@ export function GehaltsBahnen({
       </div>
 
       <div className="vtg-gv__gl">
-        Marktüblich<small>{markt != null ? "Forderung heute" : "bei uns"}</small>
+        Marktüblich<small>{markt != null ? "nach Marktwert" : "bei uns"}</small>
       </div>
       <Tipp daten={marktTip}>
         {(p) => (

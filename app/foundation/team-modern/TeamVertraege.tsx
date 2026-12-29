@@ -12,7 +12,7 @@
 import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
 import { JeSpieltag } from "@/components/ui/GameTerm";
 import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
-import { abstiegsKlauselSatz, hatAbstiegsKlausel, ligaGehaltVon } from "@/lib/contracts/abstiegs-klausel";
+import { abstiegsKlauselSatz, hatAbstiegsKlausel, klauselGeld, ligaGehaltVon } from "@/lib/contracts/abstiegs-klausel";
 import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { VK_ANZEIGE_WEG } from "@/lib/resolve/vk-weg";
@@ -488,5 +488,5 @@ function KlauselZeile({ gameState, eintrag }: { gameState: GameState; eintrag: G
   if (!satz || !hatAbstiegsKlausel(gameState, eintrag)) return null;
   const paar = ligaGehaltVon(gameState, eintrag);
   const andere = paar.aktiv === "liga1" ? "liga2" : "liga1";
-  return <small title={satz} data-testid="team-vertrag-klausel">{andere === "liga1" ? "Liga 1" : "Liga 2"}: {de(paar[andere])}</small>;
+  return <small title={satz} data-testid="team-vertrag-klausel">{andere === "liga1" ? "Liga 1" : "Liga 2"}: {klauselGeld(paar[andere])}</small>;
 }

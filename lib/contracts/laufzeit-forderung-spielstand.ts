@@ -21,7 +21,7 @@ import { wunschlaufzeitNachStaerke } from "@/lib/contracts/handgeld";
 import { marktwertPerzentilListe } from "@/lib/contracts/handgeld-spielstand";
 import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
 import { alterPreisJeLaufzeit, deckleAlterPreis, erwarteteStaerken, laesstNach } from "@/lib/contracts/alter-laufzeit";
-import { leistungsGehaltFaktorFuer } from "@/lib/contracts/leistungs-gehalt";
+import { leistungsGehaltFaktorOhneUnsereFuer } from "@/lib/contracts/leistungs-gehalt";
 import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { alterLaufzeitAktivFuer } from "@/lib/resolve/alter-laufzeit";
 import { istAufstrebendesTalent } from "@/lib/contracts/leistungs-gehalt-spielstand";
@@ -159,7 +159,7 @@ export function laufzeitFensterFuer(
   const fenster = laufzeitFenster(profil, festigkeit, tendenz);
   const verlauf = alterVerlaufFuer(gameState, player);
   if (!verlauf) return fenster;
-  const leistung = leistungsGehaltFaktorFuer(gameState, player.id);
+  const leistung = leistungsGehaltFaktorOhneUnsereFuer(gameState, player.id);
   const star = leistung >= STAR_AB_LAGE || marktwertPerzentil(gameState, player) >= STAR_AB_PERZENTIL;
   // TALENT MIT EHRGEIZ ODER SOELDNER (Chris 28.12.): bindet sich lieber kurz und verhandelt spaeter neu.
   const kurzErstmal = !verlauf.laesstNach && ["titeljaeger", "soeldner"].includes(vertragsCharakterVon(player)) && istAufstrebendesTalent(gameState, player);

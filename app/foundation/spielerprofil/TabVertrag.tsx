@@ -36,7 +36,7 @@ import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { oeffneLeihe } from "@/lib/foundation/leihe-ruf";
 import { LEIHE_ZAHLEN, leihbarSperre, leiheFenster, leiheWegSperre } from "@/lib/leihe/leihe";
-import { auslandKlubsMitPlatz, auslandLeiheMoeglich, KEIN_AUSLANDSZIEL } from "@/lib/leihe/leihe-ausland";
+import { auslandKlubsMitPlatz, auslandLeiheMoeglich, keinAuslandsziel } from "@/lib/leihe/leihe-ausland";
 import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { konkurrenzAngebot } from "@/lib/market/konkurrenz";
 import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
@@ -57,6 +57,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { geld, marktwertGeld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { verlaengernStand } from "./verlaengern-stand";
+import { useVerlaengerungsForderung } from "./vertrag/useVerlaengerungsForderung";
 import { VerhandlungsFenster } from "./VerhandlungsFenster";
 import { VorvertragKasten } from "./VorvertragKasten";
 import { Fahrplan, Legende } from "./vertrag/Fahrplan";
@@ -330,6 +331,14 @@ function MitVertrag({
   const aufloesen = eigen ? aufloesungsReihe(gameState, eintrag, zeit) : null;
   const gehalt = eigen ? data.salary : null;
   const marktueblich = eigen ? data.normalSalary ?? null : null;
+  // Seine Forderung ist die vom Verlaengerungsfenster, nicht das marktuebliche Gehalt (29.12.).
+  const forderung = useVerlaengerungsForderung({
+    aktiv: eigen && verlaengernStand(gameState, eintrag, aktionen, data.morale?.contractIntent).geht,
+    gameState: modell.gameState,
+    teamId,
+    playerId: data.playerId,
+    angebotWeg: aktionen.angebotWeg,
+  });
   const grenze = eigen && zeit.letztesJahr ? schmerzgrenzeFuer(gameState, spieler, eintrag)?.gehalt ?? null : null;
   const feld = gehaltsFeld(gameState, eigen ? teamId : meinTeamId ?? teamId);
   const namen = new Map(gameState.players.map((p) => [p.id, p.name] as const));
@@ -354,7 +363,7 @@ function MitVertrag({
     eigen,
     darfHandeln: aktionen.darfHandeln,
     abloese: data.transferContext.abloese,
-    forderung: marktueblich,
+    forderung: forderung?.gehalt ?? null,
     pronomen: pr,
   });
 
@@ -563,16 +572,16 @@ function MitVertrag({
       marke: verlaengernGeht
         ? { art: "gut", text: "geht jetzt" }
         : { art: "zu", text: verlaengernGrund ?? "geht nicht" },
-      gross: marktueblich != null ? c(marktueblich) : "–",
-      grossText: "marktüblich je Saison",
+      gross: forderung ? c(forderung.gehalt) : marktueblich != null ? c(marktueblich) : "–",
+      grossText: forderung ? `verlangt ${pr.er} je Saison (${forderung.laufzeit} Saisons)` : "marktüblich je Saison",
       fakten: [
         ["Laufzeit", "2 bis 5 Saisons"],
-        ["Zu heute", marktueblich != null && gehalt != null ? vzKosten(marktueblich - gehalt) : "–"],
+        ["Zu heute", (forderung?.gehalt ?? marktueblich) != null && gehalt != null ? vzKosten((forderung?.gehalt ?? marktueblich)! - gehalt) : "–"],
         ["Untergrenze", grenze != null ? c(grenze) : "–"],
       ],
       tip: {
         titel: "Verlängern",
-        zeilen: [["Marktüblich", c(marktueblich)], ...(grenze != null ? ([["Untergrenze", c(grenze)]] as Array<[string, string]>) : [])],
+        zeilen: [...(forderung ? ([[`${pr.Er} verlangt`, c(forderung.gehalt)]] as Array<[string, string]>) : []), ["Marktüblich", c(marktueblich)], ...(grenze != null ? ([["Untergrenze", c(grenze)]] as Array<[string, string]>) : [])],
         hinweis: frei ? "Freigegeben: erst zurücknehmen." : status.aktiv ? "Öffnet die Verhandlung. Dort kommen Rolle, Klauseln und Boni dazu." : status.titel,
       },
       onKlick: aktionen.onVerlaengern,
@@ -652,16 +661,16 @@ function MitVertrag({
     }
     // LEIHE INS AUSLAND (28.12.): das Fenster sucht den Klub, bei dem er spielen würde.
     if (auslandLeiheMoeglich(gameState) && leiheFenster(gameState)) {
-      const sperre = leihbarSperre(gameState, teamId, data.playerId) ?? (auslandKlubsMitPlatz(gameState, teamId, data.playerId, LEIHE_ZAHLEN.brauchtIhn).length === 0 ? KEIN_AUSLANDSZIEL : null);
+      const sperre = leihbarSperre(gameState, teamId, data.playerId) ?? (auslandKlubsMitPlatz(gameState, teamId, data.playerId, LEIHE_ZAHLEN.brauchtIhn).length === 0 ? keinAuslandsziel(gameState, data.playerId) : null);
       wege.push({
         id: "leihe",
         knopf: "Ins Ausland verleihen",
         gesperrt: !aktionen.darfHandeln || Boolean(sperre),
         marke: sperre ? { art: "zu", text: "nicht möglich" } : { art: "gut", text: "geht jetzt" },
         gross: "Leihe",
-        grossText: "bis Saisonende, er bleibt deiner",
-        fakten: [["Danach", "kommt er zurück"], ["Kaufoption", "nur wenn du willst"]],
-        tip: { titel: "Ins Ausland verleihen", hinweis: sperre ?? "Du wählst im Leihfenster den Klub. Er spielt dort, entwickelt sich dort und kommt zum Saisonende zurück." },
+        grossText: "bis Saisonende, der Vertrag bleibt bei dir",
+        fakten: [["Danach", `kommt ${pr.er} zurück`], ["Kaufoption", "nur wenn du willst"]],
+        tip: { titel: "Ins Ausland verleihen", hinweis: sperre ?? `Du wählst im Leihfenster den Klub. ${pr.Er} spielt dort, entwickelt sich dort und kommt zum Saisonende zurück.` },
         onKlick: () => oeffneLeihe("ausland", { playerId: data.playerId, richtung: "verleihen" }),
         testId: "spielerprofil-leihe-ausland",
       });
@@ -723,7 +732,7 @@ function MitVertrag({
     }
     // LEIHE AUS DEM AUSLAND (28.12.).
     if (ausland && handelt && meinTeamId && auslandLeiheMoeglich(gameState) && leiheFenster(gameState)) {
-      const sperre = eintrag.leihe ? "Er ist selbst nur geliehen." : (leiheWegSperre(gameState, teamId, meinTeamId) ?? leihbarSperre(gameState, teamId, data.playerId));
+      const sperre = eintrag.leihe ? `${pr.Er} ist selbst nur geliehen.` : (leiheWegSperre(gameState, teamId, meinTeamId) ?? leihbarSperre(gameState, teamId, data.playerId));
       wege.push({
         id: "leihe",
         knopf: "Leihen",
@@ -732,7 +741,7 @@ function MitVertrag({
         gross: "Leihe",
         grossText: "bis Saisonende",
         fakten: [["Gebühr und Gehalt", "im Leihfenster"], ["Kaufoption", "möglich"]],
-        tip: { titel: "Spieler leihen", hinweis: sperre ?? "Er spielt bis Saisonende bei dir und geht dann zurück." },
+        tip: { titel: "Spieler leihen", hinweis: sperre ?? `${pr.Er} spielt bis Saisonende bei dir und geht dann zurück.` },
         onKlick: () => oeffneLeihe(teamId, { playerId: data.playerId, richtung: "leihen" }),
         testId: "spielerprofil-leihe",
       });
@@ -767,7 +776,7 @@ function MitVertrag({
   const luecke = eigen ? modell.gehaltsLage?.luecke ?? null : null;
   const abstand = gehalt != null && marktueblich != null && marktueblich > 0 ? ((gehalt - marktueblich) / marktueblich) * 100 : null;
   const urteil = luecke ? GEHALTS_LUECKE_WORT[luecke.stufe] : abstand != null ? (Math.abs(abstand) < 0.5 ? "marktüblich" : `${vz(abstand)} % zum Markt`) : null;
-  const marktTip = eigen ? marktTippEigen(modell, data, marktueblich, grenze) : { titel: "Marktüblich", hinweis: "Was er bei uns fordern würde, zeigt sich erst im Gespräch." };
+  const marktTip = eigen ? marktTippEigen(modell, data, marktueblich, grenze) : { titel: "Marktüblich", hinweis: `Was ${pr.er} bei uns fordern würde, zeigt sich erst im Gespräch.` };
 
   /* ---------- Wert ---------- */
   const saeulen: Saeule[] = [];
@@ -911,7 +920,7 @@ function MitVertrag({
           {eigen ? (
             <>
               {leistung ? <LeistungsTabelle name={data.name} l={leistung} saison={`Saison ${zeit.saisonNr ?? "–"} bis heute`} /> : null}
-              <GehaltStaffel data={data} zeit={zeit} grenze={grenze} forderung={marktueblich} />
+              <GehaltStaffel data={data} zeit={zeit} grenze={grenze} forderung={forderung?.gehalt ?? null} />
               {klauselSatz ? <div className="vtg-fuss" data-testid="spielerprofil-abstiegsklausel">{klauselSatz}</div> : null}
             </>
           ) : (

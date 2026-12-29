@@ -70,6 +70,7 @@ import { mitChromiumSemaphor } from "@/lib/battle/arena-chromium-semaphor";
 import type { SupportWerte } from "@/lib/resolve/arena-support";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { Karte } from "@/lib/resolve/schiri-karten";
+import { einsatzJeSpieler, type EinsatzAktion } from "@/lib/resolve/einsatz-pp";
 import type { ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 
 /**
@@ -593,6 +594,8 @@ async function fuehreVorlaufAusOhneFortschritt(
   const arenaBegegnungenByDisciplineId = new Map<string, Begegnung[]>();
   // KARTEN (16.12.): Karten der Schiedsrichter je Disziplin (Zeitfahren, TDM), reine Nachlese; gebucht erst beim Buchen des Spieltags (lib/resolve/schiri-karten.ts).
   const arenaKartenByDisciplineId = new Map<string, Karte[]>();
+  // EINSATZ-PP (lib/resolve/einsatz-pp.ts): gelungene harte Aktionen je Disziplin und Spieler; gebucht erst beim Buchen.
+  const arenaEinsatzByDisciplineId = new Map<string, Map<string, number>>();
   // VERLETZUNG ALS MOMENT (23.12.): wer sich in der Arena durch wen verletzt hat; gebucht erst mit dem Spieltag (lib/fatigue).
   const arenaVerletzungenByDisciplineId = new Map<string, ArenaVorfall[]>();
   const arenaAusfallByDisciplineId = new Map<string, ArenaAusfall>();
@@ -638,13 +641,13 @@ async function fuehreVorlaufAusOhneFortschritt(
     // als naechstes fragt). Jetzt wird NUR NOCH das ENDGUELTIGE Ergebnis geschrieben -- "failed"
     // ist ab dem Schreiben immer terminal, kein Leser muss das Zwei-Zustaende-Raetsel mehr loesen.
     await semaphor(async () => {
-      let erfolg: { overridesByTeamId: Map<string, ArenaTeamPointsOverride>; individualBoxscorePpsByPlayerId: Map<string, number>; individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>; ppTagesKurve?: PpTagesKurve; supportByPlayerId?: Map<string, SupportWerte>; begegnungen?: Begegnung[]; karten?: Karte[]; verletzungen?: ArenaVorfall[] } | null = null;
+      let erfolg: { overridesByTeamId: Map<string, ArenaTeamPointsOverride>; individualBoxscorePpsByPlayerId: Map<string, number>; individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>; ppTagesKurve?: PpTagesKurve; supportByPlayerId?: Map<string, SupportWerte>; begegnungen?: Begegnung[]; karten?: Karte[]; verletzungen?: ArenaVorfall[]; einsatz?: EinsatzAktion[] } | null = null;
       let letzterAusfall: ArenaAusfall | null = null;
       let versucheIntern = 0;
       for (let lokalerVersuch = 1; lokalerVersuch <= maxVersuche; lokalerVersuch += 1) {
         versucheIntern = lokalerVersuch;
         try {
-          const { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, ppTagesKurve, supportByPlayerId, begegnungen, karten, verletzungen, warnings } = await runBattleModeArenaMatchday({
+          const { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, ppTagesKurve, supportByPlayerId, begegnungen, karten, verletzungen, einsatz, warnings } = await runBattleModeArenaMatchday({
             gameState: current.gameState,
             saveId: input.saveId,
             seasonId: input.seasonId,
@@ -668,7 +671,7 @@ async function fuehreVorlaufAusOhneFortschritt(
           });
           const ausfall = ableiteArenaAusfall(warnings, lokalerVersuch);
           if (!ausfall) {
-            erfolg = { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, ppTagesKurve, supportByPlayerId, begegnungen, karten, verletzungen };
+            erfolg = { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, ppTagesKurve, supportByPlayerId, begegnungen, karten, verletzungen, einsatz };
             letzterAusfall = null;
             break;
           }
@@ -706,6 +709,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         if (erfolg.supportByPlayerId) arenaSupportByDisciplineId.set(disziplinId, erfolg.supportByPlayerId);
         if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(disziplinId, erfolg.begegnungen);
         if (erfolg.karten && erfolg.karten.length > 0) arenaKartenByDisciplineId.set(disziplinId, erfolg.karten);
+        if (erfolg.einsatz && erfolg.einsatz.length > 0) arenaEinsatzByDisciplineId.set(disziplinId, einsatzJeSpieler([erfolg.einsatz]));
         if (erfolg.verletzungen && erfolg.verletzungen.length > 0) arenaVerletzungenByDisciplineId.set(disziplinId, erfolg.verletzungen);
         const eingabeHash = mitRechenMerker(() => berechneArenaEingabeHash({
           gameState: current.gameState,
@@ -915,6 +919,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         bahnPodRohdatenByDisciplineId.set(disziplinId, erfolg.rohdatenByPodId);
         if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(disziplinId, erfolg.begegnungen);
         if (erfolg.verletzungen && erfolg.verletzungen.length > 0) arenaVerletzungenByDisciplineId.set(disziplinId, erfolg.verletzungen);
+        if (erfolg.einsatz && erfolg.einsatz.length > 0) arenaEinsatzByDisciplineId.set(disziplinId, einsatzJeSpieler([erfolg.einsatz]));
         if (erfolg.playerPpsByPlayerId.size > 0) {
           arenaIndividualBoxscorePpsByDisciplineId.set(disziplinId, erfolg.playerPpsByPlayerId);
           if (erfolg.playerPpsVorAnkerByPlayerId) arenaIndividualBoxscorePpsVorAnkerByDisciplineId.set(disziplinId, erfolg.playerPpsVorAnkerByPlayerId);
@@ -1061,6 +1066,7 @@ async function fuehreVorlaufAusOhneFortschritt(
     ...(arenaSupportByDisciplineId.size > 0 ? { arenaSupportByDisciplineId } : {}),
     ...(arenaBegegnungenByDisciplineId.size > 0 ? { arenaBegegnungenByDisciplineId } : {}),
     ...(arenaKartenByDisciplineId.size > 0 ? { arenaKartenByDisciplineId } : {}),
+    ...(arenaEinsatzByDisciplineId.size > 0 ? { arenaEinsatzByDisciplineId } : {}),
     ...(arenaVerletzungenByDisciplineId.size > 0 ? { arenaVerletzungenByDisciplineId } : {}),
     arenaAusfallByDisciplineId,
     ...(miniDmFfaPodRohdatenByDisciplineId.size > 0 ? { miniDmFfaPodRohdatenByDisciplineId } : {}),

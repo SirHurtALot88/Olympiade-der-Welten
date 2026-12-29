@@ -1,3 +1,4 @@
+import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { kiAbrechnungAmSaisonende, kreditDeckelAktiv, kreditSperrGrund, laufzeitDeckel } from "@/lib/ai/schulden-lage";
 import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 import { GELDVERLEIHER, istGeldverleiher, verleihRahmenFuer, verliehenOffen } from "@/lib/finance/geldverleiher";
@@ -410,7 +411,12 @@ export function computeLenderOfferAmount(
     LENDER_OFFER_SHARE_MAX,
   );
 
-  return roundCash(lendable * share);
+  if (!klubGeldplanAktivFuer(gameState)) return roundCash(lendable * share);
+  // KLUB_GELDPLAN: erst der eigene Wunschspieler aus der Kasse, dann verleihen; und nie zu viel an einen Schuldner (Rahmen wie beim Geldverleiher).
+  const eigenerWunsch = Math.max(0, ...(klubPlanVon(gameState, lenderTeamId)?.wuensche ?? []).filter((w) => w.weg === "kasse").map((w) => w.hoechstpreis));
+  const offen = input.borrowerTeamId ? verliehenOffen(gameState, lenderTeamId, input.borrowerTeamId) : 0;
+  const jeSchuldner = verleihRahmenFuer(gameState, lenderTeamId).jeSchuldner - offen;
+  return roundCash(Math.max(0, Math.min((lendable - eigenerWunsch) * share, jeSchuldner)));
 }
 
 export type LoanOffer = {

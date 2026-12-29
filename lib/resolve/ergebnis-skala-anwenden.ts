@@ -17,7 +17,7 @@
 import type { DisciplineTeamResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
 import { berechneDuellErgebnisE1, berechnePodErgebnisE1, type PodAnkerVariante } from "@/lib/resolve/ergebnis-skala";
 
-type SpielerZeile = { teamId: string; playerId?: string | null; disciplineSide?: string | null; pointsAwarded?: number | null };
+type SpielerZeile = { teamId: string; playerId?: string | null; disciplineSide?: string | null; pointsAwarded?: number | null; einsatzPp?: number };
 
 function mittel(werte: readonly number[]): number | null {
   if (werte.length === 0) return null;
@@ -50,7 +50,7 @@ export function wendeErgebnisSkalaE1An(input: {
       typeof vorAnker === "number" && Number.isFinite(vorAnker)
         ? vorAnker
         : typeof z.pointsAwarded === "number" && Number.isFinite(z.pointsAwarded)
-          ? z.pointsAwarded
+          ? z.pointsAwarded - (z.einsatzPp ?? 0) // Einsatz-PP duerfen das Ergebnis nicht bewegen
           : 0;
     const k = `${z.teamId}::${z.disciplineSide ?? ""}`;
     const liste = ppJeSeite.get(k) ?? [];

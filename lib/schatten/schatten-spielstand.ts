@@ -10,6 +10,7 @@
  * Stempel: `seasonState.schattenWelt` (lib/resolve/schatten-welt.ts). Am Saisonwechsel gibt es den Stempel der KOMMENDEN Saison noch
  * nicht; deshalb fragt dieser Schritt den Schalter, den der Stempel fuer die kommende Saison uebernimmt (`schattenSaisonwechselAktiv`).
  */
+import { wahreSicht } from "@/lib/resolve/potenzial-unsicher";
 import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -208,7 +209,7 @@ export function entwickleNichtGefuehrteSpieler(gameState: GameState): NichtGefue
   type Zeile = { player: Player; nachher: Record<string, number>; vorher: Record<string, number>; klasse: string; summeDelta: number };
   const zeilen: Zeile[] = [];
   for (const player of kandidaten) {
-    const r = buildOrganicSeasonProgression({ gameState, player });
+    const r = buildOrganicSeasonProgression({ gameState: wahreSicht(gameState), player });
     const vorher = r.attributesBefore as unknown as Record<string, number>;
     const nachher = r.attributesAfter as unknown as Record<string, number>;
     if (!vorher || !nachher || r.warnings.some((w) => w.includes("attribute_source_missing"))) continue;
@@ -223,7 +224,7 @@ export function entwickleNichtGefuehrteSpieler(gameState: GameState): NichtGefue
   const neueAttribute = new Map<string, Record<string, number>>();
   let summeNach = 0;
   for (const z of zeilen) {
-    const decke = resolvePlayerPotentialRecordForProgression({ gameState, player: z.player })?.hiddenAttributeCeiling ?? null;
+    const decke = resolvePlayerPotentialRecordForProgression({ gameState: wahreSicht(gameState), player: z.player })?.hiddenAttributeCeiling ?? null;
     const neu: Record<string, number> = {};
     let delta = 0;
     for (const [key, wert] of Object.entries(z.nachher)) {

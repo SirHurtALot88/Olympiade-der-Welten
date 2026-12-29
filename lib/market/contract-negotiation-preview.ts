@@ -49,6 +49,8 @@ import type { KiLaufzeitPlan } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { LOYAL_HARMONIE_ABZUG, loyalHarmonieGilt, TEAM_HARMONIE_ABZUG, teamHarmonieGilt } from "@/lib/contracts/loyal-harmonie-abzug";
 import { GEHALTS_NACHLASS, gehaltsNachlassTitel, type GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
 import { gehaltsNachlassVon, type GehaltsNachlassKontext } from "@/lib/contracts/gehalts-nachlass-spielstand";
+import { wunschErfuellt, wuenscheFuer, wunschRechnung, wunschUntergrenze, WUENSCHE, type Wunsch } from "@/lib/contracts/spieler-wuensche";
+import type { WunschKontext, WunschErgebnis } from "@/lib/contracts/spieler-wuensche-typen";
 
 type ContractPreviewInput = {
   annualSalary: number | null;
@@ -127,6 +129,11 @@ type NegotiationPreviewInput = {
    * bleibt die Forderung stehen, und er ist aushandelbar (die Schwellen sinken).
    */
   gehaltsNachlass?: GehaltsNachlassKontext | null;
+  /**
+   * WÜNSCHE (29.12., Stempel `spielerWuensche`, nur Verlängerung): ersetzen die pauschalen Wunsch-Zu- und Abschläge zu Laufzeit, Form und
+   * Zusagen; „Will unbedingt bleiben“ senkt dann die Forderung selbst (auch bei Stars, nicht bei Unzufriedenen). `null` = alte Rechnung.
+   */
+  wuensche?: WunschKontext | null;
   /**
    * Trotz-Aufschlag aus dem gespeicherten Draft (verhandlung-rework.md Abschnitt 9.1), Anteil.
    * Wirkt SOFORT auf die Forderung dieser Runde — er ist das Ergebnis eines früheren Klicks
@@ -428,6 +435,8 @@ export type ContractNegotiationPreview = {
   forderungAufschlaege?: ForderungAufschlagAnzeige | null;
   /** Warum er beim Gehalt nachgibt (Stempel `gehaltsNachlass`); ohne Zahl, die Grenze bleibt verdeckt. */
   gehaltsNachlass?: { titel: string; gruende: string[]; stufe: GehaltsNachlass["stufe"] } | null;
+  /** Seine Wünsche und die Rechnung dazu (`null` ohne Stempel `spielerWuensche`). */
+  wuensche?: WunschErgebnis | null;
   contractPreference?: PlayerContractPreference | null;
   demandBreakdown: NegotiationDemandBreakdownEntry[];
   scoreBreakdown: NegotiationScoreBreakdownEntry[];
@@ -2057,6 +2066,28 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
   });
   // LAUFZEIT-FORDERUNG (28.11.): Aufschlag fuer die Abweichung von seinem Fenster, Absage bei mehr als einer Saison darunter.
   const laufzeitBewertung = input.laufzeitFenster && input.player ? bewerteLaufzeit(input.laufzeitFenster, contractLength) : null;
+  const wunschLage = input.wuensche && input.player && !draftForderung ? input.wuensche : null;
+  const wunschListe: Wunsch[] =
+    wunschLage && input.player && contractPreference
+      ? wuenscheFuer(
+          {
+            playerId: input.player.id,
+            traits: [...input.player.traitsPositive, ...input.player.traitsNegative],
+            alter: wunschLage.alter,
+            idealLength: contractPreference.idealLength,
+            shapePreference: contractPreference.shapePreference,
+            erwartet: wunschLage.erwartet,
+            mindestLaufzeit: laufzeitBewertung?.mindest,
+            hoechstLaufzeit: laufzeitBewertung?.hoechst,
+            kuerzesteLaufzeit: wunschLage.kuerzesteLaufzeit,
+          },
+          { star: laufzeitBewertung?.star === true, unzufrieden: wunschLage.unzufrieden },
+        )
+      : [];
+  const wunschErfuellteListe = wunschLage
+    ? wunschListe.filter((w) => wunschErfuellt(w, { laufzeit: contractLength, form: contractShape, ...wunschLage.angebot }))
+    : [];
+  let wunschErgebnis: WunschErgebnis | null = null;
 
   if (draftForderung && input.player && baseExpectedSalary != null) {
     const shapeSignal = deriveContractShapeDemandSignal(contractShape);
@@ -2245,7 +2276,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
    * sonst wäre das Verdikt die Antwort auf eine Forderung, die es im Moment des Tippens noch
    * gar nicht gibt.
    */
-  const baseDemandBeforeDefiance = expectedSalary;
+  let baseDemandBeforeDefiance = expectedSalary;
   const appliedDefianceSurchargePct = clamp(input.priorDefianceSurchargePct ?? 0, 0, DEFIANCE_MAX_SURCHARGE);
   if (expectedSalary != null && appliedDefianceSurchargePct > 0) {
     expectedSalary = roundMoney(expectedSalary * (1 + appliedDefianceSurchargePct), 2);
@@ -2264,9 +2295,80 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     nachlass && nachlass.stufe !== "nichts"
       ? { titel: gehaltsNachlassTitel(nachlass, Boolean(input.gehaltsNachlass?.verlaengerung)), gruende: nachlass.gruende.map((g) => g.text), stufe: nachlass.stufe }
       : null;
+  // WÜNSCHE (29.12.): auf die heutige Forderung kommen „Will bleiben“ und, was die erfüllten Wünsche über schon eingerechnete
+  // Abschläge (Wunschlaufzeit/-form, Zusagen) hinaus bringen. Nie teurer als ohne die Regel.
+  if (wunschLage && expectedSalary != null && expectedSalary > 0) {
+    const langeStarBindung = laufzeitBewertung?.star === true && contractLength > 2;
+    const hat = (...keys: Wunsch["key"][]) => wunschErfuellteListe.some((w) => keys.includes(w.key));
+    const eingerechnet = (key: string) => Math.min(1, demandBreakdown.find((z) => z.key === key)?.multiplier ?? 1);
+    let schonDrin = 1;
+    if (hat("lang", "kurz", "geld_vorne", "gleich")) schonDrin *= eingerechnet("player_contract_wish_salary");
+    if (hat("geld_vorne")) schonDrin *= eingerechnet("shape_front_loaded_cash_now");
+    for (const key of ["rolle", "praemie", "ausstieg"] as const) if (hat(key)) schonDrin *= wunschLage.punkteRabatt[key] ?? 1;
+    const anteil = nachlass?.anteil ?? 0;
+    // Was heute schon in der Forderung steckt (KI-Abschluss); ein Unzufriedener gibt darüber hinaus nichts.
+    const bleibeHeute = input.gehaltsNachlass?.alsForderung && !langeStarBindung ? anteil : 0;
+    const bleibeNeu = wunschLage.unzufrieden ? 0 : langeStarBindung ? anteil * WUENSCHE.BLEIBE_ANTEIL_STAR_LANG : anteil;
+    const rechnung = wunschRechnung({ bleibe: bleibeNeu, bleibeHeute, erfuellt: wunschErfuellteListe, schonDrin, star: laufzeitBewertung?.star === true });
+    const ohne = expectedSalary;
+    // Gezeigt wird der Preis, als waere nichts erfuellt: was schon eingerechnet war, gehoert zu den Wuenschen.
+    const ohneAlles = roundMoney(ohne / Math.max(0.5, schonDrin), 2) ?? ohne;
+    const ziel = ohne * rechnung.faktor;
+    const grenze = wunschUntergrenze({ ohneAlles, gehalt: wunschLage.gehaltHeute, laesstNach: wunschLage.laesstNach });
+    // Die Untergrenze gilt auch fuer den Nachlass, den der KI-Abschluss schon kannte; teurer als ohne Nachlass wird es nie.
+    expectedSalary = roundMoney(Math.min(ohne, Math.max(ziel, grenze)), 2) ?? ohne;
+    const faktor = ohne > 0 ? expectedSalary / ohne : 1;
+    const bleibeFaktor = Math.min(1, Math.max(faktor, 1 - rechnung.bleibe));
+    if (bleibeFaktor < 1 && nachlass) {
+      pushDemandBreakdown(demandBreakdown, {
+        key: "gehalts_nachlass",
+        label: gehaltsNachlassTitel(nachlass, Boolean(input.gehaltsNachlass?.verlaengerung)),
+        category: "fit",
+        multiplier: roundMoney(bleibeFaktor, 4) ?? 1,
+        reason: nachlass.gruende.map((g) => g.text).join(", "),
+      });
+    }
+    if (faktor < bleibeFaktor) {
+      pushDemandBreakdown(demandBreakdown, {
+        key: "wuensche",
+        label: "Erfüllte Wünsche",
+        category: "contract",
+        multiplier: roundMoney(faktor / bleibeFaktor, 4) ?? 1,
+        reason: `${wunschErfuellteListe.length} von ${wunschListe.length} Wünschen erfüllt.`,
+      });
+    }
+    demandMultiplier = demandMultiplier != null ? demandMultiplier * faktor : null;
+    // Die Abschläge gehören zu seiner Forderung: die Beleidigungsgrenze misst gegen die neue Zahl, sonst wäre sie selbst ein Lowball.
+    baseDemandBeforeDefiance = roundMoney(expectedSalary / (1 + appliedDefianceSurchargePct), 4);
+    const bleibeBetrag = roundMoney(Math.min(ohneAlles * rechnung.bleibe, Math.max(0, ohneAlles - expectedSalary)), 2) ?? 0;
+    const bleibeAnteil = ohneAlles > 0 ? bleibeBetrag / ohneAlles : 0;
+    const wunschGesamt = ohneAlles > bleibeBetrag ? Math.max(0, 1 - expectedSalary / (ohneAlles - bleibeBetrag)) : 0;
+    wunschErgebnis = {
+      liste: wunschListe.map((w) => ({ ...w, erfuellt: wunschErfuellteListe.includes(w) })),
+      ohne: ohneAlles,
+      heute: roundMoney(ohne * (1 - bleibeHeute), 2) ?? ohne,
+      bleibeAnteil,
+      wunschAnteil: wunschGesamt,
+      bleibeBetrag,
+      untergrenze: expectedSalary > ziel + 0.005,
+      ergebnis: expectedSalary,
+      bleibeTitel: bleibeAnteil > 0 && nachlass ? gehaltsNachlassTitel(nachlass, true) : null,
+      bleibeGruende: bleibeAnteil > 0 && nachlass ? nachlass.gruende.map((g) => g.text) : [],
+      bleibtNichtWeil:
+        rechnung.bleibe > 0
+          ? null
+          : wunschLage.unzufrieden
+            ? "unzufrieden"
+            : input.priorBadExperience
+              ? "angefressen"
+              : teamFit < 0
+                ? "passt_nicht"
+                : "kein_grund",
+    };
+  }
   // Ein Star bindet sich ueber 2 Saisons nur zum vollen Preis, beim KI-Klub wie beim Menschen ("STAR GIBT NACH" unten).
   const starLang = laufzeitBewertung?.star === true && contractLength > 2;
-  if (nachlass && nachlass.anteil > 0 && input.gehaltsNachlass?.alsForderung && expectedSalary != null && !starLang) {
+  if (!wunschLage && nachlass && nachlass.anteil > 0 && input.gehaltsNachlass?.alsForderung && expectedSalary != null && !starLang) {
     pushDemandBreakdown(demandBreakdown, {
       key: "gehalts_nachlass",
       label: gehaltsNachlassTitel(nachlass, input.gehaltsNachlass.verlaengerung),
@@ -2615,7 +2717,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     const styleScoreRaw = contractStyleScore;
     const prefScoreRaw = contractPreference?.scoreAdjustment ?? 0;
     const lengthScoreRaw = contractLengthSignal.score;
-    conditionsAdjustmentPct = clamp(-(styleScoreRaw + prefScoreRaw + lengthScoreRaw) * 0.005, -0.04, 0.08);
+    conditionsAdjustmentPct = clamp(-(styleScoreRaw + prefScoreRaw + lengthScoreRaw) * 0.005, wunschErfuellteListe.some((w) => ["lang", "kurz", "geld_vorne", "gleich"].includes(w.key)) ? 0 : -0.04, 0.08);
 
     // --- Persoenlichkeits-Schwellen (Abschnitt 1, "angebotsreaktive Traits") ---
     // Ersetzen die alten mercenary_lowball/_paid + ego_lowball/_signal Score-Eintraege: wie
@@ -2630,7 +2732,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     let rFull = rMoney + conditionsAdjustmentPct;
     // GEHALTSNACHLASS (24.12.): er sagt spätestens bei Forderung × (1 − Nachlass) zu (schlechte Konditionen kosten weiter extra), nie unter dem Boden
     // der bestehenden Regeln (Schmerzgrenze, vorzeitig verlängern) und nie unter 75 % der Forderung. Was schon leichter war, bleibt leichter.
-    const nachlassOffen = nachlass && !input.gehaltsNachlass?.alsForderung && expectedSalary > 0 ? nachlass.anteil : 0;
+    const nachlassOffen = nachlass && !wunschLage && !input.gehaltsNachlass?.alsForderung && expectedSalary > 0 ? nachlass.anteil : 0;
     if (nachlassOffen > 0) {
       const bodenGehalt = Math.max(boden?.gehalt ?? 0, input.fruehBoden ?? 0);
       const bodenAnteil = Math.min(1, Math.max(GEHALTS_NACHLASS.BODEN, bodenGehalt / expectedSalary));
@@ -2888,6 +2990,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       rejectChance = 100;
     }
   }
+  if (wunschErgebnis && expectedSalary != null) wunschErgebnis.ergebnis = expectedSalary;
   if (laufzeitBewertung && !laufzeitBewertung.abgelehnt) {
     if (laufzeitBewertung.unter > 0) warnings.push("laufzeit_unter_mindest_aufschlag");
     else if (laufzeitBewertung.ueber > 0) warnings.push("laufzeit_ueber_hoechst_aufschlag");
@@ -2936,6 +3039,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     laufzeitForderung: laufzeitBewertung,
     forderungAufschlaege: forderungAufschlaegeAnzeige,
     gehaltsNachlass: nachlassAnzeige,
+    wuensche: wunschErgebnis,
     contractPreference,
     demandBreakdown,
     scoreBreakdown,

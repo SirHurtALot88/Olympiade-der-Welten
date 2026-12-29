@@ -42,14 +42,14 @@ type Stempelbar = Pick<GameState, "seasonState" | "season"> & { rosters?: GameSt
 
 /**
  * SAISONWECHSEL und LADE-MIGRATION. Bekommt ein LAUFENDER Spielstand den Stempel zum ersten Mal, bleiben seine heutigen Vertraege ohne
- * Klausel (`ohneAbstiegsKlausel`); sie gilt erst fuer ab jetzt geschlossene. Rein und idempotent.
+ * Klausel (`abstiegsKlauselAltvertraege`, keine Kaderzeile wird angefasst); sie gilt erst fuer ab jetzt geschlossene. Rein und idempotent.
  */
 export function stempleAbstiegsKlausel<T extends Stempelbar>(gameState: T): T {
   if (!gameState?.seasonState) return gameState;
   const erstmals = !gameState.seasonState.abstiegsKlausel;
   const stand = kern.stemple(gameState);
   if (!erstmals || !stand.seasonState.abstiegsKlausel || !stand.rosters?.length) return stand;
-  return { ...stand, rosters: stand.rosters.map((r) => ({ ...r, ohneAbstiegsKlausel: true as const })) };
+  return { ...stand, seasonState: { ...stand.seasonState, abstiegsKlauselAltvertraege: stand.rosters.map((r) => r.id) } };
 }
 
 /** NEUES SPIEL: ab Saison 1, jeder Vertrag traegt die Klausel. */

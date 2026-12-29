@@ -3,6 +3,7 @@
  * Fremde Marktwerte bleiben eine Spanne (`marktwertSichtVon`); Gebuehr und Kaufoption sind Preise der Gegenseite und stehen genau da.
  */
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { pronomen } from "@/lib/text/pronomen";
 import type { GameState, LeihBuch, Player } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { gmPortraetPfad } from "@/lib/foundation/gm-aussehen";
@@ -69,7 +70,7 @@ export type LeiheWunsch = {
   rueckruf?: boolean;
 };
 
-type Spieler = { id: string; name: string; bild: string | null; alter: number | null; marktwert: string; einsaetze: string | null; staerkste: string | null; sperre: string | null };
+type Spieler = { id: string; geschlecht: string | null; name: string; bild: string | null; alter: number | null; marktwert: string; einsaetze: string | null; staerkste: string | null; sperre: string | null; nichtHin?: boolean };
 
 export type LeiheAnsicht = {
   partner: { teamId: string; name: string; manager: string; bild: string | null; logo: string | null; stufe: string; mensch: boolean };
@@ -122,7 +123,7 @@ function bringtText(gameState: GameState, ich: string, verleiher: string, auslei
   const sprung = (z: (typeof zeilen)[number]) => z.liga.vorher - (z.liga.nachherBest + z.liga.nachherSchlecht) / 2;
   const beste = [...zeilen].sort((a, b) => sprung(b) - sprung(a) || a.kaderBest - b.kaderBest)[0];
   if (!beste) return null;
-  if (sprung(beste) <= 0) return `${bei} bringt er in keiner Disziplin einen Platz in der Liga.`;
+  if (sprung(beste) <= 0) return `${bei} bringt ${pronomen(p).er} in keiner Disziplin einen Platz in der Liga.`;
   const platz = beste.liga.nachherBest === beste.liga.nachherSchlecht ? `${beste.liga.nachherBest}` : `${beste.liga.nachherBest} bis ${beste.liga.nachherSchlecht}`;
   return `${bei} im ${beste.name} Platz ${platz} statt ${beste.liga.vorher}`;
 }
@@ -132,6 +133,7 @@ function spielerKarte(gameState: GameState, ich: string, verleiher: string, play
   const bild = einsatzBild(gameState, playerId);
   return {
     id: playerId,
+    geschlecht: p.gender ?? null,
     name: p.name,
     bild: getPlayerPortraitBrowserUrl(playerId, p.portraitUrl, p.portraitPath, { variant: "preview" }) ?? null,
     alter: alterVonSpieler(gameState, playerId) ?? null,
@@ -225,6 +227,8 @@ export function leiheAnsicht(echterStand: GameState, ich: string, gegenWunsch: s
     : kader
         .map((r) => spielerKarte(gameState, ich, verleiher, r.playerId))
         .sort((a, b) => Number(Boolean(a.sperre)) - Number(Boolean(b.sperre)) || (a.alter ?? 99) - (b.alter ?? 99) || (a.name < b.name ? -1 : 1));
+  // Wer dort keine Chance sieht, sagt es schon in der Liste (29.12.), nicht erst nach einem Angebot.
+  if (!weg) for (const s of spieler) if (!s.sperre && !spielerWill(gameState, ausleiher, s.id)) s.nichtHin = true;
   // Ohne eigene Wahl steht der erste Spieler vorne, mit dem die Leihe wirklich klappen würde, nicht nur der erste verleihbare.
   const klappt = (id: string) => !sperreFuer(gameState, ich, gegen, bedingungenAus(gameState, { ...w, richtung }, ich, gegen, id));
   const playerId =
@@ -232,9 +236,10 @@ export function leiheAnsicht(echterStand: GameState, ich: string, gegenWunsch: s
   // Ausgehandelte Preise gelten nur fuer den Spieler, ueber den geredet wurde.
   const preise = playerId === w.playerId ? w : { ...w, gebuehr: undefined, kaufOptionPreis: undefined };
   let b = playerId ? bedingungenAus(gameState, { ...preise, richtung }, ich, gegen, playerId) : null;
+  const pr = pronomen(gameState.players.find((x) => x.id === playerId));
   let antwort: LeiheAnsicht["antwort"] = mensch
     ? null
-    : { art: "offen", spruch: richtung === "leihen" ? "Macht mir ein Angebot. Sitzt er bei uns nur herum, hat keiner etwas davon." : "Wenn der Preis stimmt, nehmen wir ihn." };
+    : { art: "offen", spruch: richtung === "leihen" ? `Macht mir ein Angebot. Sitzt ${pr.er} bei uns nur herum, hat keiner etwas davon.` : `Wenn der Preis stimmt, nehmen wir ${pr.ihn}.` };
   // Ein Nein steht schon vor dem Verhandeln fest: der Manager sagt dann den Grund, nicht „nehmen wir“.
   const hart = b && !mensch ? kiLeihHartesNein(gameState, ich, b) : null;
   if (hart) antwort = { art: "nein", spruch: hart };
@@ -243,6 +248,10 @@ export function leiheAnsicht(echterStand: GameState, ich: string, gegenWunsch: s
     antwort = { art: urteil.art, spruch: urteil.spruch };
     if (urteil.art === "gegen") b = urteil.vorschlag;
   }
+  // Steht die Absage schon fest (29.12.), bittet niemand mehr um ein Angebot: will der Spieler nicht, sagt es der Manager samt Grund,
+  // bei anderen Sperren (Kasse, Vorstand) steht nur der Grund am Knopf.
+  const sperre = weg ?? (b ? sperreFuer(gameState, ich, gegen, b) : "Hier ist gerade niemand zu verleihen.");
+  if (b && sperre && antwort && antwort.art !== "nein") antwort = spielerWill(gameState, b.ausleiherTeamId, b.playerId) ? null : { art: "nein", spruch: sperre };
   const k = b ? leiheKosten(gameState, b) : null;
   const borrowerTeam = gameState.teams.find((t) => t.teamId === ausleiher);
   const max = istAuslandKlubId(ausleiher) ? AUSLAND_LEIHE_KADER_MAX - LEIHE_ZAHLEN.plaetze : getTeamPlayerMax(borrowerTeam, gameState.teamIdentities?.find((i) => i.teamId === ausleiher));
@@ -271,7 +280,7 @@ export function leiheAnsicht(echterStand: GameState, ich: string, gegenWunsch: s
       winterMoeglich: leiheFenster(gameState) === "sommer" && !ausland,
       optionPreis: b && b.dauer === "saisonende" ? bedingungenAus(gameState, { ...w, richtung, kaufOption: true }, ich, gegen, b.playerId).kaufOption : null,
     },
-    kosten: k ? { ...k, haelfte: Math.round(k.gebuehr * 50) / 100, apron: "Sein Gehalt zählt beim Ausleiher nicht für 1st Apron und 2nd Apron." } : null,
+    kosten: k ? { ...k, haelfte: Math.round(k.gebuehr * 50) / 100, apron: `${pr.Sein()} Gehalt zählt beim Ausleiher nicht für 1st Apron und 2nd Apron.` } : null,
     kader: {
       ausleiher: teamName(gameState, ausleiher),
       eigene: gameState.rosters.filter((r) => r.teamId === ausleiher && !r.leihe).length,
@@ -282,7 +291,7 @@ export function leiheAnsicht(echterStand: GameState, ich: string, gegenWunsch: s
         ...(playerId ? [bild(playerId, true)] : []),
       ].slice(0, LEIHE_ZAHLEN.plaetze),
     },
-    sperre: weg ?? (b ? sperreFuer(gameState, ich, gegen, b) : "Hier ist gerade niemand zu verleihen."),
+    sperre,
     laufend: laufende(echterStand, ich),
     angebote: leihBuchVon(gameState)
       .angebote.filter((a) => a.status === "offen" && a.seasonId === gameState.season.id && (a.vonTeamId === ich || a.anTeamId === ich))
@@ -302,7 +311,8 @@ export type LeiheErgebnis = { ok: true; gameState: GameState; meldung: string } 
 export function leiheZug(gameState: GameState, ich: string, aktion: LeiheAktion, input: { gegenTeamId?: string; wunsch?: LeiheWunsch; angebotId?: string; playerId?: string }): LeiheErgebnis {
   if (aktion === "rueckruf" || aktion === "kaufoption") {
     const r = aktion === "rueckruf" ? ruefeZurueck(gameState, ich, input.playerId ?? "") : zieheKaufOption(gameState, ich, input.playerId ?? "");
-    return r.ok ? { ...r, meldung: aktion === "rueckruf" ? "Er ist zurück." : "Gezogen. Er bleibt ab der neuen Saison." } : r;
+    const pr = pronomen(gameState.players.find((p) => p.id === input.playerId));
+    return r.ok ? { ...r, meldung: aktion === "rueckruf" ? `${pr.Er} ist zurück.` : `Gezogen. ${pr.Er} bleibt ab der neuen Saison.` } : r;
   }
   const buch = leihBuchVon(gameState);
   const mitAngebot = (stand: GameState, angebote: LeihBuch["angebote"]) => mitLeihBuch(stand, { ...leihBuchVon(stand), angebote: angebote.slice(-40) });

@@ -8,9 +8,9 @@ import type { ArenaPlaetze } from "@/lib/arena/arena-typen";
 import { summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { geldRestFuer } from "@/lib/resolve/geld-rest";
-import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
 import { rechneHeimspiel, runde2 } from "@/lib/arena/arena-modell";
 import { heimEreignisAussichten, heimSpieltage, holeArenaStand, istLiga1, ligaTabellenAnteil, sponsorStufen, standardDauerkarten } from "@/lib/arena/arena-stand";
+import { fanEinnahmenFaktorFuer } from "@/lib/resolve/einnahmen-fans";
 
 /**
  * Erwartete Tageskasse der Heimspiele an den Spieltagen `tage`, beim Stand von heute. `dauerPlaetze`: angenommene Dauerkarten, solange keine gewaehlt sind.
@@ -29,7 +29,7 @@ function erwartungHeimspiele(gameState: GameState, teamId: string, tage: number[
     sponsorStufe: sponsorStufen(gameState).get(teamId) ?? 0.5,
     tabellenAnteil: ligaTabellenAnteil(gameState, teamId),
     dauer: stand.dauerkarten?.seasonId === stand.seasonId ? stand.dauerkarten.plaetze : dauerPlaetze,
-    faktor: einnahmenFaktorFuer(gameState, "arena"),
+    faktor: fanEinnahmenFaktorFuer(gameState, "arena"),
   };
   if (geldRestFuer(gameState) !== "neu") {
     const neutral = rechneHeimspiel(eingabe).tickets;

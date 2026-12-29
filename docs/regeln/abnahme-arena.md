@@ -306,6 +306,15 @@ Gilt für den Pod mit fünf Orten (`domination5frei`) ab drei Teams. Baustein `a
 - **Messung 23.12.** (k=2..6, zwei Saaten mit je 120 bzw. 150 Spielen je Größe): zwei oder mehr Teams mit 0 Punkten alt 9 bis 41 %, neu 0 bis 5 %. rho je Team neu 0,71 bis 0,83 (alt 0,67 bis 0,80), starkes Team gewinnt 79 bis 88 % (alt 77 bis 87 %), Pp-Abweichung 10 bis 11 (alt 8 bis 10).
 - **Offen:** Verrat wirkt nicht über das Spiel hinaus (Chris 15.12.), Freundschaften beeinflussen die Partnerwahl noch nicht.
 
+## Bester gegen Besten (Chris, 29.12.)
+
+> „wenn so Solo-Disziplinen gibt, wo Leute gegeneinander antreten [...] sieht immer noch so aus, als wäre es immer noch so, dass nicht die Besten gegeneinander antreten, sondern die Slots. Weil in der Vorschau steht so und so müsste es auf dem Feld auch sein.“
+
+- **Gilt für:** Fechten, Tennis, Speed-Schach, Basketball (Dreier-Shootout), Hockey (Shootout). Rang i nach Eignung im Slot (ohne Form, Moral, Karten) trifft Rang i; Gleichstand: kleinerer Slot, dann Id; die Schwächsten der größeren Seite bleiben ohne Gegner.
+- **Eine Funktion** (`lib/lineups/duell-paarung.ts`) für Feld (Aufstellungs-Umschlag, Feld `paar`), Vorstellungs-Tafel und Einsatzliste. Test `tests/duell-paarung-beste-gegen-beste.test.ts`.
+- **Nicht betroffen:** Gewichtheben, Football, Breaking (der Platz trägt dort eine Rolle: Hebeplan, Position, Kette).
+- **Stempel** `seasonState.duellPaarung` (nur Battle), laufende Stände ab dem nächsten ungespielten Spieltag, Rückweg `OLY_DUELL_PAARUNG=alt`.
+
 ## Wertungs-Fingerabdruck der Arena-Engine (aktueller Stand, ohne Verlauf)
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs --node` lässt die Wertung (alle Disziplinen, Spurt-Formate Hatz/HYROX, Saaten 1/7/42) über den Node-Motor

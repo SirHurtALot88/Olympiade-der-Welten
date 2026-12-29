@@ -46,6 +46,10 @@ function nach(gs: GameState, teamId: string, liga: "liga1" | "liga2"): GameState
   return { ...gs, seasonState: { ...gs.seasonState, leagueByTeamId: { ...gs.seasonState.leagueByTeamId, [teamId]: liga } } } as GameState;
 }
 
+function mitAlt(gs: GameState, ids: string[]): GameState {
+  return { ...gs, seasonState: { ...gs.seasonState, abstiegsKlauselAltvertraege: ids } } as GameState;
+}
+
 describe("liga-klausel", () => {
   it("Liga-1-Vertrag: beim Abstieg -25 %, beim Wiederaufstieg wieder voll, nicht noch einmal +33 %", () => {
     const runter = auf(stand([vertrag("p1", "b"), vertrag("p2", "a")]), ["b"]);
@@ -63,6 +67,12 @@ describe("liga-klausel", () => {
     expect(auf(nach(hoch, "a", "liga1"), ["a"]).rosters[0]!.salary).toBe(12);
   });
 
+  it("ein Altvertrag bekommt die Klausel mit der naechsten Unterschrift", () => {
+    const gs = mitAlt(stand([vertrag("alt", "b")]), ["alt"]);
+    const neu = unterschreibeMitKlausel(gs, gs.rosters[0]!);
+    expect(auf(mitAlt(stand([neu]), ["alt"]), ["b"]).rosters[0]!.salary).toBe(9);
+  });
+
   it("sammelt beim Hin und Her keine Rundungsfehler", () => {
     let gs = stand([vertrag("p1", "b", { salary: 12.35, negotiatedAnnualSalary: 12.35 })]);
     for (let i = 0; i < 10; i++) {
@@ -73,7 +83,7 @@ describe("liga-klausel", () => {
   });
 
   it("laesst alte Vertraege und den Rueckweg in Ruhe", () => {
-    expect(auf(stand([vertrag("alt", "b", { ohneAbstiegsKlausel: true })]), ["b"]).rosters[0]!.salary).toBe(12);
+    expect(auf(mitAlt(stand([vertrag("alt", "b")]), ["alt"]), ["b"]).rosters[0]!.salary).toBe(12);
     expect(auf(stand([vertrag("p1", "b")], "alt"), ["b"]).rosters[0]!.salary).toBe(12);
   });
 

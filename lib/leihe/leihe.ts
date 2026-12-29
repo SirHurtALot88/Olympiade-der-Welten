@@ -7,6 +7,7 @@
  * GELD: Sofort fliesst nur die Leihgebuehr. Das Gehalt teilt sich laufend: jede Gehaltssumme rechnet den Ausleiher mit seinem Anteil und
  * den Verleiher mit dem Rest (`gehaltsFaktor`). Alles geht von Kasse zu Kasse, es entsteht kein Geld.
  */
+import { pronomen } from "@/lib/text/pronomen";
 import { istSportinvalide, SPORTINVALIDE_TEXT } from "@/lib/alter/karriere-aus-lesen";
 import { vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -166,17 +167,20 @@ export function spieltWenig(gameState: GameState, entry: RosterEntry): boolean {
 
 const saisonNummer = (gameState: GameState) => Number(/(\d+)\s*$/.exec(gameState.season.id)?.[1] ?? 0);
 
+const pronomenVon = (gameState: GameState, playerId: string) => pronomen(gameState.players.find((p) => p.id === playerId));
+
 /** Warum dieser Spieler nicht verliehen werden kann; `null` = er kann. */
 export function leihbarSperre(gameState: GameState, verleiherTeamId: string, playerId: string): string | null {
   const entry = gameState.rosters.find((r) => r.playerId === playerId && r.teamId === verleiherTeamId);
-  if (!entry) return "Er gehört nicht zu diesem Klub.";
-  if (entry.leihe) return "Er ist selbst nur geliehen.";
-  if (entry.wechselSperre) return "Er hat gerade verlängert.";
+  const pr = pronomenVon(gameState, playerId);
+  if (!entry) return `${pr.Er} gehört nicht zu diesem Klub.`;
+  if (entry.leihe) return `${pr.Er} ist selbst nur geliehen.`;
+  if (entry.wechselSperre) return `${pr.Er} hat gerade verlängert.`;
   const ende = entry.contractEndSeasonNumber ?? saisonNummer(gameState) + Math.max(0, entry.contractLength - 1);
-  if (ende <= saisonNummer(gameState)) return "Sein Vertrag läuft mit der Saison aus.";
+  if (ende <= saisonNummer(gameState)) return `${pr.Sein()} Vertrag läuft mit der Saison aus.`;
   const eigene = gameState.rosters.filter((r) => r.teamId === verleiherTeamId && !r.leihe).length;
-  if (eigene - 1 < Z.kaderMin) return `Ohne ihn blieben weniger als ${Z.kaderMin} eigene Spieler.`;
-  if (!spieltWenig(gameState, entry)) return "Er spielt zu viel, um verliehen zu werden.";
+  if (eigene - 1 < Z.kaderMin) return `Ohne ${pr.ihn} blieben weniger als ${Z.kaderMin} eigene Spieler.`;
+  if (!spieltWenig(gameState, entry)) return `${pr.Er} spielt zu viel, um verliehen zu werden.`;
   return null;
 }
 
@@ -203,7 +207,7 @@ export function ausleiherSperre(gameState: GameState, ausleiher: string, playerI
   if (gameState.rosters.filter((r) => r.teamId === ausleiher).length >= max) return "Kein Zusatzplatz frei.";
   const vorher = leihBuchVon(gameState).verlauf.find((v) => v.playerId === playerId && v.ausleiherTeamId === ausleiher && v.verleiherTeamId === verleiher && v.seasonId !== gameState.season.id);
   const vorsaison = gameState.season.id.replace(/(\d+)\s*$/, String(saisonNummer(gameState) - 1));
-  if (vorher?.seasonId === vorsaison) return "Er war gerade erst dort. Nicht zweimal hintereinander zum selben Klub.";
+  if (vorher?.seasonId === vorsaison) return `${pronomenVon(gameState, playerId).Er} war gerade erst dort. Nicht zweimal hintereinander zum selben Klub.`;
   return null;
 }
 
@@ -268,7 +272,7 @@ export function pruefeLeihe(gameState: GameState, b: LeiheBedingungen): string |
     if (b.dauer === "winter") return "Eine Kaufoption gibt es nur bei einer Leihe bis Saisonende.";
     // Sonst ginge ein frisch vertragslos Geholter über die Leihe doch zum Marktwert an einen KI-Klub.
     if (istKiTeam(gameState, b.ausleiherTeamId) && vertragslosHoechstpreis(gameState, { teamId: b.verleiherTeamId, playerId: b.playerId }) != null) {
-      return "Er kam gerade erst ablösefrei. Eine Kaufoption an einen KI-Klub geht noch nicht.";
+      return `${pronomenVon(gameState, b.playerId).Er} kam gerade erst ablösefrei. Eine Kaufoption an einen KI-Klub geht noch nicht.`;
     }
     const min = kaufOptionMindestens(gameState, b.playerId);
     if (!(b.kaufOption >= min)) return `Die Kaufoption liegt mindestens beim Marktwert, ${geldText(min)}.`;
@@ -383,7 +387,10 @@ export function kaufOptionSperre(gameState: GameState, entry: RosterEntry): stri
   if (istSportinvalide(gameState, entry.playerId)) return SPORTINVALIDE_TEXT;
   if (!isSeasonEndPhase(gameState.gamePhase ?? "season_active")) return "Die Kaufoption zieht man nach dem letzten Spieltag.";
   const e = leiheEinsaetze(gameState, entry.playerId, l.abSpieltag);
-  if (e.spieltage > 0 && e.einsaetze / e.spieltage < 0.5) return "Er will nicht bleiben: er hat zu selten gespielt.";
+  if (e.spieltage > 0 && e.einsaetze / e.spieltage < 0.5) {
+    const pr = pronomenVon(gameState, entry.playerId);
+    return `${pr.Er} will nicht bleiben: ${pr.er} hat zu selten gespielt.`;
+  }
   const kasse = gameState.teams.find((t) => t.teamId === entry.teamId)?.cash ?? 0;
   // Beim Ziehen durch einen Menschen zählen Reserviertes und Vorstand; beim Vollzug (schon gezogen) nur noch die Kasse.
   const zieht = !l.optionGezogen && !istKiTeam(gameState, entry.teamId);
@@ -399,7 +406,7 @@ export function kaufOptionSperre(gameState: GameState, entry: RosterEntry): stri
 /** Ein Mensch zieht die Kaufoption; vollzogen wird beim Saisonwechsel. */
 export function zieheKaufOption(gameState: GameState, teamId: string, playerId: string): { ok: true; gameState: GameState } | { ok: false; grund: string } {
   const entry = gameState.rosters.find((r) => r.playerId === playerId && r.teamId === teamId && r.leihe);
-  if (!entry) return { ok: false, grund: "Er ist nicht bei dir ausgeliehen." };
+  if (!entry) return { ok: false, grund: `${pronomenVon(gameState, playerId).Er} ist nicht bei dir ausgeliehen.` };
   const grund = kaufOptionSperre(gameState, entry);
   if (grund) return { ok: false, grund };
   return { ok: true, gameState: { ...gameState, rosters: gameState.rosters.map((r) => (r === entry ? { ...r, leihe: { ...entry.leihe!, optionGezogen: true } } : r)) } };
@@ -494,7 +501,7 @@ export function beendeLeihenZumSaisonende(gameState: GameState): GameState {
 /** Rueckruf durch den Verleiher: nur in der Winterpause und nur, wenn vereinbart. */
 export function ruefeZurueck(gameState: GameState, teamId: string, playerId: string): { ok: true; gameState: GameState } | { ok: false; grund: string } {
   const entry = gameState.rosters.find((r) => r.playerId === playerId && r.leihe?.verleiherTeamId === teamId);
-  if (!entry) return { ok: false, grund: "Er ist nicht von dir verliehen." };
+  if (!entry) return { ok: false, grund: `${pronomenVon(gameState, playerId).Er} ist nicht von dir verliehen.` };
   if (!entry.leihe!.rueckruf) return { ok: false, grund: "Ein Rückruf war nicht vereinbart." };
   if (leiheFenster(gameState) !== "winter") return { ok: false, grund: "Zurückrufen geht nur in der Winterpause." };
   return { ok: true, gameState: beendeWo(gameState, (r) => r.playerId === playerId) };

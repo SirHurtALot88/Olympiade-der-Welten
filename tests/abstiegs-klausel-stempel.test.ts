@@ -59,9 +59,10 @@ describe("abstiegs-klausel: Stempel und Rueckweg", () => {
 
   it("laufender Spielstand: heutige Vertraege bleiben ohne Klausel, neues Spiel nicht", () => {
     const rosters = [{ id: "r1", teamId: "a", playerId: "p" }];
-    const alt = stempleAbstiegsKlausel({ ...(spielstand() as object), rosters } as never) as { rosters: Array<{ ohneAbstiegsKlausel?: true }> };
-    expect(alt.rosters[0]!.ohneAbstiegsKlausel).toBe(true);
-    const neu = stempleAbstiegsKlauselNeuesSpiel({ ...(spielstand() as object), rosters } as never) as { rosters: Array<{ ohneAbstiegsKlausel?: true }> };
-    expect(neu.rosters[0]!.ohneAbstiegsKlausel).toBeUndefined();
+    const alt = stempleAbstiegsKlausel({ ...(spielstand() as object), rosters } as never) as { rosters: unknown; seasonState: { abstiegsKlauselAltvertraege?: string[] } };
+    expect(alt.seasonState.abstiegsKlauselAltvertraege).toEqual(["r1"]);
+    expect(alt.rosters).toBe(rosters);
+    const neu = stempleAbstiegsKlauselNeuesSpiel({ ...(spielstand() as object), rosters } as never) as { seasonState: { abstiegsKlauselAltvertraege?: string[] } };
+    expect(neu.seasonState.abstiegsKlauselAltvertraege).toBeUndefined();
   });
 });

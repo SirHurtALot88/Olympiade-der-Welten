@@ -28,9 +28,20 @@ const runde = (wert: number) => Math.round(wert * 1e6) / 1e6;
 /** Ohne Zwei-Ligen-Spiel gibt es keine Auf- und Abstiege; dort zaehlt alles als Liga 1. */
 const ligaVon = (gameState: GameState, teamId: string): Liga => getLeagueOf(gameState, teamId) ?? "liga1";
 
+const altListen = new WeakMap<string[], Set<string>>();
+
+/** Vertrag von vor der Regel (laufendes Spiel) und seitdem nicht neu unterschrieben. */
+function istAltVertrag(gameState: GameState, entry: Pick<RosterEntry, "id" | "ligaGehalt">): boolean {
+  const liste = gameState.seasonState.abstiegsKlauselAltvertraege;
+  if (!liste || entry.ligaGehalt) return false;
+  let menge = altListen.get(liste);
+  if (!menge) altListen.set(liste, (menge = new Set(liste)));
+  return menge.has(entry.id);
+}
+
 /** Traegt dieser Vertrag die Klausel? */
-export function hatAbstiegsKlausel(gameState: GameState, entry: Pick<RosterEntry, "ohneAbstiegsKlausel">): boolean {
-  return abstiegsKlauselFuer(gameState) === "neu" && !entry.ohneAbstiegsKlausel;
+export function hatAbstiegsKlausel(gameState: GameState, entry: Pick<RosterEntry, "id" | "ligaGehalt">): boolean {
+  return abstiegsKlauselFuer(gameState) === "neu" && !istAltVertrag(gameState, entry);
 }
 
 /** Jahresgehalt eines Liga-1-Vertrags in Liga 2. */
@@ -112,8 +123,12 @@ function naechsteLiga(gameState: GameState, teamId: string): Liga {
  * oder Abstieg schon fest, gilt gleich das Gehalt der neuen Liga; sonst stellt erst die Buchung um.
  */
 export function unterschreibeMitKlausel(gameState: GameState, entry: RosterEntry): RosterEntry {
-  const neu: RosterEntry = { ...entry, ohneAbstiegsKlausel: undefined, ligaGehalt: undefined };
-  if (abstiegsKlauselFuer(gameState) !== "neu") return neu;
+  const neu: RosterEntry = { ...entry, ligaGehalt: undefined };
+  const warAlt = istAltVertrag(gameState, neu);
+  // Ohne Regel nur bei einem Altvertrag etwas vermerken: die neue Unterschrift traegt die Klausel, sobald sie gilt.
+  if (abstiegsKlauselFuer(gameState) !== "neu") {
+    return warAlt ? { ...neu, ligaGehalt: neuesLigaGehalt(ligaVon(gameState, vertragsKlub(neu)), neu.negotiatedAnnualSalary ?? neu.salary) } : neu;
+  }
   const klub = vertragsKlub(neu);
   const heim = ligaDerSaisonVon(gameState, klub) ?? ligaVon(gameState, klub);
   return inLiga(neu, neuesLigaGehalt(heim, neu.negotiatedAnnualSalary ?? neu.salary), naechsteLiga(gameState, klub), gameState.season.id);
@@ -174,7 +189,7 @@ export function wendeAbstiegsKlauselAn(
   const nachher = (klub: string): Liga => (runter.has(klub) ? "liga2" : hoch.has(klub) ? "liga1" : ligaVon(gameState, klub));
   let geaendert = false;
   const rosters = gameState.rosters.map((entry) => {
-    if (entry.ohneAbstiegsKlausel || (!neu && !entry.ligaGehalt)) return entry;
+    if (istAltVertrag(gameState, entry) || (!neu && !entry.ligaGehalt)) return entry;
     const klub = vertragsKlub(entry);
     const gehalt = entry.ligaGehalt ?? neuesLigaGehalt(vorher(klub), entry.negotiatedAnnualSalary ?? entry.salary);
     const naechster = inLiga(entry, gehalt, neu ? nachher(klub) : gehalt.heim, input.seasonId);
@@ -214,7 +229,11 @@ export function ligaLage(gameState: GameState, teamId: string): "abstieg" | "auf
   return rang <= grenzen.aufstiegChanceBis ? "aufstieg" : null;
 }
 
-const c = (wert: number) => (Math.round(wert * 10) / 10).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** Gehalt in den Klausel-Texten: unter 2 C zwei Nachkommastellen, sonst verschwindet der Unterschied im Runden. */
+export function klauselGeld(wert: number): string {
+  const stellen = Math.abs(wert) < 2 ? 2 : 1;
+  return wert.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+}
 
 /**
  * DIE EINE ZEILE ZUR KLAUSEL (Vertrag, Verlaengern, Kauf): beide Gehaelter. `eintrag` = bestehender Vertrag, `null` = ein Angebot (ein neuer
@@ -226,16 +245,16 @@ export function abstiegsKlauselSatz(
 ): string | null {
   if (abstiegsKlauselFuer(gameState) !== "neu") return null;
   const { eintrag, gehalt, verlaengerung } = input;
-  if (eintrag?.ohneAbstiegsKlausel) return "Dieser Vertrag hat noch keine Liga-Klausel.";
+  if (eintrag && istAltVertrag(gameState, eintrag)) return "Dieser Vertrag hat noch keine Liga-Klausel.";
   if (gehalt == null || !(gehalt > 0)) return null;
   const klub = eintrag ? vertragsKlub(eintrag) : input.teamId;
   if (!getLeagueOf(gameState, klub)) return null;
   const paar = eintrag
     ? ligaGehaltVon(gameState, eintrag)
     : neuesLigaGehalt((verlaengerung ? ligaDerSaisonVon(gameState, klub) : null) ?? ligaVon(gameState, klub), gehalt);
-  const satz = `Liga-Klausel: in Liga 1 ${c(paar.liga1)} C, in Liga 2 ${c(paar.liga2)} C je Saison.`;
+  const satz = `Liga-Klausel: in Liga 1 ${klauselGeld(paar.liga1)} C, in Liga 2 ${klauselGeld(paar.liga2)} C je Saison.`;
   const ziel = naechsteLiga(gameState, klub);
   return verlaengerung && !eintrag && bewegungSteht(gameState, klub) && ziel !== paar.heim
-    ? `${satz} ${ziel === "liga2" ? "Der Abstieg" : "Der Aufstieg"} steht fest, gezahlt werden ${c(paar[ziel])} C.`
+    ? `${satz} ${ziel === "liga2" ? "Der Abstieg" : "Der Aufstieg"} steht fest, gezahlt werden ${klauselGeld(paar[ziel])} C.`
     : satz;
 }

@@ -42,6 +42,7 @@ import { markeJeKlub, sponsorFaktor, sponsorFaktorRoh, sponsorLigaVon, teamPlanP
 import { runde1, SPONSOR_TOPF, treueBonus } from "@/lib/sponsors/sponsor-topf-modell";
 import { zinsJeSpieltag } from "@/lib/finance/zinsen";
 import { zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
+import { EINNAHMEN_FANS, einnahmenFansAktivFuer, fanEinnahmenFaktorFuer } from "@/lib/resolve/einnahmen-fans";
 
 function geldRestGilt(gameState: GameState): boolean {
   return geldRestFuer(gameState) === "neu" && ligageldAktiv(gameState) && eigeneSponsorenAktivFuer(gameState);
@@ -118,8 +119,8 @@ function liga2SockelErwartet(stufe: SponsorSterne, ausgelost: boolean): number {
 
 /** `richtwert`: vor dem Draft zaehlt beim Marketing der Wert eines vollen Kaders (der heutige haengt an den noch fehlenden Spielern und wuerde mit jedem Pick schwanken). */
 function postenJeTeam(gameState: GameState, richtwert = false): Record<string, Posten> {
-  const faktorArena = einnahmenFaktorFuer(gameState, "arena");
-  const faktorMarketing = einnahmenFaktorFuer(gameState, "marketing");
+  const faktorArena = fanEinnahmenFaktorFuer(gameState, "arena");
+  const faktorMarketing = fanEinnahmenFaktorFuer(gameState, "marketing");
   const faktorSponsor = sponsorFaktor(gameState);
   const kaderJe = new Map<string, number>();
   for (const r of gameState.rosters) kaderJe.set(r.teamId, (kaderJe.get(r.teamId) ?? 0) + 1);
@@ -286,6 +287,7 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
     faktor,
     liga: ligen,
     kostenVorher,
+    ...(einnahmenFansAktivFuer(gameState) ? { schere: EINNAHMEN_FANS.schere } : {}),
     grundlinie: wachstum && grundlinie ? grundlinie.kosten * lohnWachstumFaktor(saisonNr - grundlinie.saison) : null,
   });
 

@@ -10,6 +10,7 @@ import { hatKlaresPotenzial } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { LEISTUNGS_GEHALT, lageAus, type LeistungsGehaltBuch, type LeistungsGehaltEintrag } from "@/lib/contracts/leistungs-gehalt";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
+import { lageAusgleichAktivFuer } from "@/lib/resolve/lage-ausgleich";
 import { leistungsGehaltAktivFuer } from "@/lib/resolve/leistungs-gehalt";
 import { wertungDieserSaison } from "@/lib/schatten/schatten-wertung-spielstand";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
@@ -203,6 +204,32 @@ export function lageAusgleich(gameState: GameState, je: Record<string, Leistungs
   return nachher > 0 ? Math.round(Math.min(1 + max, Math.max(1 - max, vorher / nachher)) * 10000) / 10000 : 1;
 }
 
+/**
+ * DER AUSGLEICH UNSERER KLUBS (Regel `lageAusgleich`): der Faktor, mit dem die Forderungssumme aller Spieler in unseren Kadern gleich bleibt,
+ * MIT dem Zuschlag am Vertragsende. Halbierungssuche, weil Talent-Boden und +-30 % die Summe nicht linear machen.
+ */
+export function lageAusgleichUnsere(gameState: GameState, je: Record<string, LeistungsGehaltEintrag>): number {
+  const spieler = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const zeilen = gameState.rosters.flatMap((r) => {
+    const p = spieler.get(r.playerId);
+    const eintrag = je[r.playerId];
+    if (!p || !eintrag) return [];
+    const forderung = (resolvePlayerEconomyContract({ player: p }).expectedSalary ?? 0) * gehaltskurveFaktorOhneLeistungFuer(gameState, p);
+    return [{ eintrag, forderung, klub: r.teamId, rest: r.contractLength ?? null }];
+  });
+  const vorher = zeilen.reduce((s, z) => s + z.forderung, 0);
+  if (!(vorher > 0)) return 1;
+  let unten = 1 - LEISTUNGS_GEHALT.max;
+  let oben = 1 + LEISTUNGS_GEHALT.max;
+  for (let i = 0; i < 30; i++) {
+    const mitte = (unten + oben) / 2;
+    const nachher = zeilen.reduce((s, z) => s + z.forderung * lageAus(z.eintrag, mitte, z.klub, z.rest).faktor, 0);
+    if (nachher > vorher) oben = mitte;
+    else unten = mitte;
+  }
+  return Math.round(((unten + oben) / 2) * 10000) / 10000;
+}
+
 /** SAISONENDE: neues Buch fuer die Forderungen ab jetzt. Ohne Regel oder ohne Punkte dieselbe Referenz. Eine Stoerung haelt den Abschluss nie auf. */
 export function aktualisiereLeistungsGehalt(gameState: GameState): GameState {
   if (!leistungsGehaltAktivFuer(gameState) || !gameState.season?.id) return gameState;
@@ -210,7 +237,12 @@ export function aktualisiereLeistungsGehalt(gameState: GameState): GameState {
   try {
     if (buildSeasonPointsLedger(gameState, gameState.season.id).pointEntries.length === 0) return gameState;
     const je = lageEintraege(gameState);
-    const buch: LeistungsGehaltBuch = { saison: gameState.season.id, ausgleich: lageAusgleich(gameState, je), je };
+    const buch: LeistungsGehaltBuch = {
+      saison: gameState.season.id,
+      ausgleich: lageAusgleich(gameState, je),
+      ...(lageAusgleichAktivFuer(gameState) ? { ausgleichUnsere: lageAusgleichUnsere(gameState, je) } : {}),
+      je,
+    };
     return { ...gameState, seasonState: { ...gameState.seasonState, leistungsGehalt: buch } };
   } catch (error) {
     console.warn("[leistungs-gehalt] Nachziehen am Saisonende uebersprungen:", error);
