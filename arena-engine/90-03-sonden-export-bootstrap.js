@@ -416,6 +416,7 @@
     ...sondenTdm(),
     ...sondenFechtenPlanke(),
     ...sondenFechtIso(),
+    ...sondenFechtRegie(),
     ...sondenTennisIso(),
     // <hash-aus>
     ...sondenSchachIso(),

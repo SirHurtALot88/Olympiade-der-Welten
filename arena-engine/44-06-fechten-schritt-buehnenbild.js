@@ -92,7 +92,7 @@
       const za=fechtZ(a), zb=fechtZ(b), g={a,b};
       // 1) Vorausschau: der naechste Fechter dieses Gefechts beginnt seinen Ausfall FECHT_ANTIZIP_T vor der Enthuellung.
       const nx=fechtNaechste(a,b);
-      if(nx&&nx.rest<=FECHT_ANTIZIP_T&&fechtZ(nx.n).gezeigt<nx.n.aktuell+1&&nx.n.aktuell+1<nx.n.runden.length)
+      if(nx&&nx.rest<=(typeof fiRgAntizip==="function"?fiRgAntizip():FECHT_ANTIZIP_T)&&fechtZ(nx.n).gezeigt<nx.n.aktuell+1&&nx.n.aktuell+1<nx.n.runden.length)
         fechtAktionStarten(art,nx.n,g,nx.rest);
       // 2) Enthuellungen nachfassen: Mensur-Treffer (Grenze ueberschritten) zuenden die Lampe bei der Enthuellung;
       //    ein Treffer ohne gezeigten Ausfall (z. B. Seite im Spiel neu geladen) ebenso.
