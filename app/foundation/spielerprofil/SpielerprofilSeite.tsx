@@ -1,5 +1,6 @@
 "use client";
 
+import { TalentReifeHinweis } from "@/app/foundation/shared/TalentReifeHinweis";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { useEffect, useMemo, useState } from "react";
 
@@ -186,6 +187,7 @@ export default function SpielerprofilSeite({
               </>
             ) : null}
             <TransferlisteMarke gameState={modell.gameState} playerId={data.playerId} />
+            {data.teamId !== betrachterTeamId ? <TalentReifeHinweis gameState={modell.gameState} teamId={betrachterTeamId} playerId={data.playerId} /> : null}
           </div>
         </FoundationBandSlot>
         <NachfolgeZeile nachfolge={data.nachfolge} onOpenPlayer={onNavigatePlayer} />

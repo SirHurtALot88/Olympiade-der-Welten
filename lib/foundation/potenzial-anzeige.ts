@@ -13,10 +13,11 @@
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { baueStaerkePotenzial, staerkeSkalaFuer, type DeckeZeile } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
-import { gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
+import { gesamtwertAufAlteSkala, gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
 import { mittelDerZwoelfAttribute } from "@/lib/resolve/staerke-anker";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { getAttributeHeadroom } from "@/lib/scouting/player-attribute-ceiling-service";
+import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 import type { ScoutPotenzial } from "@/lib/scouting/scout-potenzial";
 
 /** Eine angezeigte Zahl (`exakt`) oder Spanne, immer ganze Punkte der Anzeige-Skala. */
@@ -60,20 +61,22 @@ function spanne(von: number, bis: number, exakt: boolean): AnzeigeSpanne {
 }
 
 /** Die zwei echten Schnitte, aus denen die Anzeige entsteht: heute und laut Potenzialwert erreichbar (`null` ohne Potenzialwert). */
-export type AnzeigeRohwerte = [schnitt: number, erreichbar: number | null];
+export type AnzeigeRohwerte = [schnitt: number, erreichbar: number | null, wachstumsStaerke?: number | null];
 
 /** Aus Attributbogen und Obergrenzen; `null`, wenn der Bogen fehlt (im Browser bei fremden Spielern, dann gilt die Projektion). */
 function rohwerteAusBogen(gameState: GameState, player: Player, record: PotenzialEintrag | undefined): AnzeigeRohwerte | null {
   const schnitt = mittelDerZwoelfAttribute(player);
   if (schnitt == null) return null;
+  // Stärke, wie sie die Wachstumsbremse misst (Skala des Potenzials); für „fast ausgereift“ (`talent-reife.ts`).
+  const staerke = gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(player.attributeSheetStats as never));
   const pa = record?.hiddenPotentialScore;
-  if (typeof pa !== "number" || !Number.isFinite(pa) || pa <= 0) return [schnitt, null];
+  if (typeof pa !== "number" || !Number.isFinite(pa) || pa <= 0) return [schnitt, null, staerke];
   const decken: DeckeZeile[] = playerGeneratorAttributeKeys.map((attribute: PlayerGeneratorAttributeName) => {
     const h = getAttributeHeadroom({ player, attribute, record });
     return { attribute, current: h.current, ceiling: h.ceiling, ceilingMin: h.ceiling, ceilingMax: h.ceiling, ceilingRevealed: true };
   });
   const paHier = gesamtwertAufNeueSkala(gameState, pa);
-  return [schnitt, baueStaerkePotenzial(player.attributeSheetStats as never, decken, null, { von: paHier, bis: paHier }).potenzialRoh];
+  return [schnitt, baueStaerkePotenzial(player.attributeSheetStats as never, decken, null, { von: paHier, bis: paHier }).potenzialRoh, staerke];
 }
 
 /**
@@ -87,7 +90,7 @@ export function projiziereAnzeigeRohwerte(gameState: GameState): Record<string, 
   const karte: Record<string, AnzeigeRohwerte> = {};
   for (const player of gameState.players ?? []) {
     const werte = rohwerteAusBogen(gameState, player, index.potenzial.get(player.id)) ?? bisher?.[player.id];
-    if (werte) karte[player.id] = [Math.round(werte[0] * 1000) / 1000, werte[1] == null ? null : Math.round(werte[1] * 1000) / 1000];
+    if (werte) karte[player.id] = [Math.round(werte[0] * 1000) / 1000, werte[1] == null ? null : Math.round(werte[1] * 1000) / 1000, werte[2] == null ? null : Math.round(werte[2] * 1000) / 1000];
   }
   return karte;
 }
@@ -134,6 +137,13 @@ export function potenzialAnzeigeFuer(gameState: GameState, playerId: string): Sp
   const anzeige = player ? baue(gameState, player, index.potenzial.get(playerId)) : null;
   index.fertig.set(playerId, anzeige);
   return anzeige;
+}
+
+/** Stärke eines Spielers auf der Potenzial-Skala (aus dem Attributbogen bzw. im Browser aus der Projektion); `null` ohne beides. */
+export function wachstumsStaerkeFuer(gameState: GameState, playerId: string): number | null {
+  const player = indexFuer(gameState).spieler.get(playerId);
+  if (player && mittelDerZwoelfAttribute(player) != null) return gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(player.attributeSheetStats as never));
+  return gameState.seasonState?.foundationPotenzialAnzeige?.[playerId]?.[2] ?? null;
 }
 
 /** „86“ bzw. „74–91“. */

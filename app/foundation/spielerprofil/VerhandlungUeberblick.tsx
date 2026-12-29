@@ -1,5 +1,7 @@
 "use client";
 
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { TalentReifeHinweis } from "@/app/foundation/shared/TalentReifeHinweis";
 import { useMemo, type ReactNode } from "react";
 
 import ClassIcon from "@/app/foundation/ClassIcon";
@@ -79,6 +81,7 @@ function balken(werte: number[], max: number, labels: string[]) {
 export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell }) {
   const gameState = modell.gameState;
   const nebel = modell.nebel;
+  const meinTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   const klubTeam = gameState?.teams.find((team) => team.teamId === data.teamId) ?? null;
 
   // Saison-Leistung aus den Profildaten (dasselbe gebuchte Punkte-Ledger wie der Reiter Leistung): Einsätze und PP gesamt, daraus PP je Einsatz.
@@ -143,6 +146,7 @@ export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDraw
               {logo ? <OptimizedMediaImage className="vf-wp" src={logo} alt="" /> : null}
               <span className="vf-tm">{data.teamName ?? "Vertragslos"}</span>
             </div>
+            {data.teamId !== meinTeamId ? <TalentReifeHinweis gameState={gameState} teamId={meinTeamId} playerId={data.playerId} /> : null}
           </div>
         </div>
 
