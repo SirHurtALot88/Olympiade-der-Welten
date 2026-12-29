@@ -39,7 +39,7 @@ export function profilMitBetraegen(gameState: GameState, teamId: string, profil:
   const w = basis ?? vertragsformBasis(gameState, teamId);
   if (w == null) return profil;
   const mix = sponsorMixAktivFuer(gameState);
-  const zielMax = Math.round(vertragsformZahlen(w, profil.sterne, profil.form, mix).bonusMax * 10) / 10;
+  const zielMax = Math.round(vertragsformZahlen(w, profil.sterne, profil.form, mix, profil.typWerte).bonusMax * 10) / 10;
   return zielMax === profil.zielMax && Boolean(profil.mix) === mix ? profil : { ...profil, zielMax, ...(mix ? { mix: true } : {}) };
 }
 

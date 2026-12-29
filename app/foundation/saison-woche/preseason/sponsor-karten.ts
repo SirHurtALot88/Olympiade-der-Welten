@@ -5,6 +5,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueSterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import type { SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
+import { SPONSOR_TYP_LABEL } from "@/lib/sponsors/sponsor-typen-modell";
 import { kiTopfWahl } from "@/lib/sponsors/sponsor-topf-wahl";
 import { baueSponsorUebersicht } from "@/lib/sponsors/sponsor-uebersicht";
 
@@ -15,6 +16,8 @@ export type SponsorKarte = {
   name: string;
   parentId: string | null;
   sterne: number | null;
+  /** Regel `sponsorTypen`: der Charakter des Angebots („Werbepartner“ …). */
+  typ?: string | null;
   vorschlag: SponsorVertragsart;
   arten: Array<{ art: SponsorVertragsart; fest: number; mehr: number }>;
   ziel: string | null;
@@ -28,6 +31,7 @@ export function sponsorKarten(gameState: GameState, teamId: string): { karten: S
       name: a.markeName,
       parentId: a.parentId,
       sterne: a.profil.sterne,
+      typ: a.profil.typ ? SPONSOR_TYP_LABEL[a.profil.typ] : null,
       vorschlag: a.vorschlagArt,
       // „Höchstens“ wie auf der Sponsorenseite: Höchstbetrag der Art plus voller Zielbonus.
       arten: a.arten

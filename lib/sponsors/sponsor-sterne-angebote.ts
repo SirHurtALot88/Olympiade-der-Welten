@@ -22,7 +22,9 @@ import { sponsorLosFuer, sponsorLosSaat } from "@/lib/resolve/sponsor-los";
 import { sponsorTreueAktivFuer } from "@/lib/resolve/sponsor-treue";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
-import { kiBonusGewicht, SPONSOR_VERTRAGSFORM, vertragsformenVerteilen } from "@/lib/sponsors/sponsor-vertragsform-modell";
+import { kiBonusGewicht, SPONSOR_VERTRAGSFORM, vertragsformenVerteilen, vertragsformSternfaktor } from "@/lib/sponsors/sponsor-vertragsform-modell";
+import { kiTypGewicht, mitBoden, mitLeistung, sponsorTypenVerteilen, sponsorTypWerte } from "@/lib/sponsors/sponsor-typen-modell";
+import { sponsorTypenAktivFuer, sponsorTypLage } from "@/lib/sponsors/sponsor-typen-spielstand";
 import { profilMitBetraegen, vertragsformBasis, vertragsformGilt } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
 import { SPONSOR_MARKEN_STERNE } from "@/lib/sponsors/sponsor-marken-sterne";
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
@@ -186,6 +188,30 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
   const formen = vertragsformen
     ? vertragsformenVerteilen(da.map((s) => ({ sterne: SPONSOR_MARKEN_STERNE[gewaehlt[s]!.id]!.sterne, los: hash(`form:${seasonId}:${teamId}:${gewaehlt[s]!.id}`) })))
     : null;
+  // Regel `sponsorTypen`: jedes Angebot bekommt einen Charakter mit eigenen Zahlen.
+  const lage = vertragsformen && sponsorTypenAktivFuer(gameState) ? sponsorTypLage(gameState, teamId) : null;
+  const typen = lage
+    ? sponsorTypenVerteilen(
+        da.map((s) => {
+          const id = gewaehlt[s]!.id;
+          return { sterne: SPONSOR_MARKEN_STERNE[id]!.sterne, los: hash(`form:${seasonId}:${teamId}:${id}`), werbeblick: SPONSOR_MARKEN_STERNE[id]!.blick === "werbewert" };
+        }),
+        lage.schwach,
+      )
+    : null;
+  /** Ziel-Typ unter `sponsorTypen`: nur Zielsponsor und Foerderer haben ein Ziel (der Foerderer immer die Entwicklung). */
+  const typZiel = (slot: SponsorAngebotsStufe): SponsorZielTyp | null => {
+    const typ = typen![da.indexOf(slot)]!;
+    if (typ === "foerderer") return "entwicklung";
+    if (typ !== "ziel") return null;
+    const m = SPONSOR_MARKEN_STERNE[gewaehlt[slot]!.id]!;
+    return vertragsformZielTyp(Math.max(2, m.sterne) as SponsorSterne, m.blick);
+  };
+  /** Bestes Angebot ohne Typen (Faktor auf die Basis) fuer den Boden. */
+  const bestesOhneTypen = typen
+    ? Math.max(...da.map((s, i) => vertragsformSternfaktor(SPONSOR_MARKEN_STERNE[gewaehlt[s]!.id]!.sterne, true) * SPONSOR_VERTRAGSFORM.formen[formen![i]!].wagnis))
+    : 0;
+  const liga: 1 | 2 = gameState.seasonState.leagueByTeamId?.[teamId] === "liga2" ? 2 : 1;
   // Spiele mit Saisonkalender (27.12.): nie zweimal dasselbe Ziel auf den drei Karten.
   const zielTausch = kalenderFuer(gameState)
     ? verschiedeneZiele(
@@ -193,7 +219,7 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
           const id = gewaehlt[slot]?.id;
           if (!id) return [];
           const m = SPONSOR_MARKEN_STERNE[id]!;
-          const zielTyp = vertragsformen ? vertragsformZielTyp(m.sterne, m.blick) : zielTypFuer(m.sterne, m.blick);
+          const zielTyp = typen ? typZiel(slot) : vertragsformen ? vertragsformZielTyp(m.sterne, m.blick) : zielTypFuer(m.sterne, m.blick);
           return [{ slot, zielTyp, hausfarbe: m.hausfarbe, termine: SPONSOR_STERNE.stufen[m.sterne].termine }];
         }),
         vertragsformen,
@@ -219,6 +245,18 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
       farbRang: farbe?.rang[m.hausfarbe] ?? 8,
       verlaengerung: g.verlaengerung,
     });
+    if (typen) {
+      const typ = typen[da.indexOf(slot)]!;
+      profil.typ = typ;
+      profil.typWerte =
+        typ === "sicher" || typ === "foerderer"
+          ? mitBoden(mitLeistung(sponsorTypWerte(typ, lage!), lage!.leistung), lage!, bestesOhneTypen, vertragsformSternfaktor(m.sterne, true), SPONSOR_VERTRAGSFORM.erfolgsquote[liga][Math.max(2, m.sterne) as SponsorSterne])
+          : mitLeistung(sponsorTypWerte(typ, lage!), lage!.leistung);
+      profil.form = typ === "werbe" ? "ausgewogen" : typ === "ziel" ? "risiko" : "sicher";
+      profil.zielTyp = typZiel(slot);
+      if (typ === "werbe" && lage!.gesichter.length) profil.warum = `Zahlt nach deinen besten Werbegesichtern: ${lage!.gesichter.join(", ")}.`;
+      if (typ === "foerderer") profil.warum = "Fördert Klubs der unteren Ligahälfte.";
+    }
     const neuesZiel = zielTausch.get(slot);
     if (neuesZiel) profil.zielTyp = neuesZiel;
     profil = profilMitBetraegen(gameState, teamId, profil);
@@ -322,7 +360,9 @@ export function kiSterneWahl(
     const wert = p.form
       ? (klamm && p.form === "sicher" ? 1000 : 0) +
         a.garantie +
-        gewicht * SPONSOR_VERTRAGSFORM.erfolgsquote[liga][p.sterne] * p.zielMax +
+        (p.typ
+          ? kiTypGewicht(risiko, hash(`ki:${gameState.season.id}:${teamId}`)) * SPONSOR_VERTRAGSFORM.erfolgsquote[liga][Math.max(2, p.sterne) as SponsorSterne] * p.zielMax
+          : gewicht * SPONSOR_VERTRAGSFORM.erfolgsquote[liga][p.sterne] * p.zielMax) +
         treueMittel +
         (hausfarbePasst ? 1.5 : 0) +
         0.5 * Math.min(3, treueSaisons)

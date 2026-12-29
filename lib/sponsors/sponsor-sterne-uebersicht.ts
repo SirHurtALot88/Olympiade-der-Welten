@@ -38,6 +38,7 @@ import {
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import { sponsorMixAktivFuer } from "@/lib/resolve/sponsor-mix";
+import { sponsorTypenAktivFuer } from "@/lib/sponsors/sponsor-typen-spielstand";
 import { SPONSOR_VERTRAGSFORM, vertragsformSternfaktor, vertragsformZahlen } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { profilMitBetraegen, vertragsformBasis, vertragsformGilt } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
 import { ANGEBOTS_REIHENFOLGE, kiSterneWahl, sterneAngebotRechnung, type SterneKiWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
@@ -156,6 +157,8 @@ export type SterneUebersicht = {
   vertragsformen: boolean;
   /** Regel `sponsorMix`: Sockel, Marketing-Wert und Ziel (mit Vertragsform). */
   sponsorMix: boolean;
+  /** Regel `sponsorTypen`: Sicher / Förderer, Werbepartner, Zielsponsor. */
+  sponsorTypen: boolean;
   sterneTabelle: Array<{ sterne: SponsorSterne; label: string; faktor: number; fest: string; leistung: string; praemie: string; ziel: number; laufzeit: string; treue: string; termine: number }>;
   vertrag: null | {
     markeName: string;
@@ -502,6 +505,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
     ohneRang,
     vertragsformen,
     sponsorMix: vertragsformen && sponsorMixAktivFuer(gameState),
+    sponsorTypen: vertragsformen && sponsorTypenAktivFuer(gameState),
     sterneTabelle: STERNE_LISTE.map((st) => {
       const x = SPONSOR_STERNE.stufen[st];
       const basis = vertragsformen ? vertragsformBasis(gameState, teamId) : null;

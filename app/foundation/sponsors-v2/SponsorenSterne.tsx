@@ -18,6 +18,7 @@ import { formatGameFlowBlocker } from "@/lib/foundation/game-flow-blocker-labels
 import { BLICK_LABEL, SPONSOR_LOS_CHANCEN, STERNE_LISTE, STUFE_LABEL, losLabel } from "@/lib/sponsors/sponsor-sterne-modell";
 import { ART_LABEL, treueText, type SterneAngebotKarte, type SterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
+import { SPONSOR_TYP_LABEL } from "@/lib/sponsors/sponsor-typen-modell";
 import { FORM_LABEL } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { baueTvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
 import { truheStattGeldMoeglich } from "@/lib/sponsors/sponsor-topf-termine";
@@ -302,7 +303,7 @@ function AngebotKarte({
             <SterneZeile n={p.sterne} /> {u.sterneTabelle[p.sterne - 1]?.label}
             {p.form ? (
               <span className={`st-form ${p.form}`} data-testid="st-form">
-                {FORM_LABEL[p.form]}
+                {p.typ ? SPONSOR_TYP_LABEL[p.typ] : FORM_LABEL[p.form]}
               </span>
             ) : null}
             <span className="st-slot">{p.los ? losLabel(p.sterne, u.ruf.stufe) : STUFE_LABEL[p.stufe]}</span>
@@ -1009,7 +1010,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                           ["Leistung", (s) => s.leistung],
                           ["Prämie", (s) => s.praemie],
                         ] as Array<[string, (s: SterneUebersicht["sterneTabelle"][number]) => string]>)),
-                    ["Ziel-Bonus bis", (s) => (s.ziel > 0 ? `${u.vertragsformen ? zahlDe(s.ziel, 1) : s.ziel} C` : "kein Ziel")],
+                    ...(u.sponsorTypen ? [] : ([["Ziel-Bonus bis", (s) => (s.ziel > 0 ? `${u.vertragsformen ? zahlDe(s.ziel, 1) : s.ziel} C` : "kein Ziel")]] as Array<[string, (s: SterneUebersicht["sterneTabelle"][number]) => string]>)),
                     ["Laufzeit", (s) => s.laufzeit],
                     ["Treue 2. / 3. Jahr", (s) => s.treue],
                     ["Termine je Saison", (s) => String(s.termine)],
@@ -1027,7 +1028,9 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
               </tbody>
             </table>
             <p className="st-hinweis">
-              {u.sponsorMix
+              {u.sponsorTypen
+                ? "Sicher zahlt alles fest (untere Ligahälfte: Förderer mit kleinem Entwicklungsziel). Der Werbepartner zahlt nach deinen drei besten Werbegesichtern. Der Zielsponsor zahlt weniger fest und dafür einen Bonus für sein Ziel. Die Sterne ändern das Geld nur wenig."
+                : u.sponsorMix
                 ? "Vom Sponsorengeld sind rund 60 % Sockel für alle Klubs deiner Liga, rund 30 % hängen am Marketing-Wert (Beliebtheit) und rund 10 % am Sponsorziel. Sicher bindet weniger ans Ziel, Risiko mehr. Mehr Sterne: schwereres Ziel und etwas mehr Geld."
                 : u.vertragsformen
                 ? "Mehr Sterne: mehr Geld und ein schwereres Ziel. Sicher, Ausgewogen oder Risiko sagt, wie viel davon fest ist. Die Bonus-Zeile zeigt „Ausgewogen“."

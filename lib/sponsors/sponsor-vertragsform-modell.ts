@@ -9,6 +9,7 @@
  * Die Latten der Ziele haengen an Start, Sternen und Liga; Geld gibt es ab der halben Strecke (`schwelle`), anteilig, nie ein Abzug.
  */
 import { SPONSOR_MIX } from "@/lib/resolve/sponsor-mix";
+import type { SponsorTypWerte } from "@/lib/sponsors/sponsor-typen-modell";
 import type { SponsorSterne, SponsorVertragsformArt, SponsorZielTyp } from "@/lib/sponsors/sponsor-topf-typen";
 import type { ZielLatte } from "@/lib/sponsors/sponsor-ziel-leiter";
 
@@ -64,8 +65,14 @@ export function vertragsformSternfaktor(sterne: SponsorSterne, mix = false): num
 }
 
 /** Die Zahlen eines Angebots aus dem Basiswert des Klubs (3 Sterne). Ungerundet; gerundet wird beim Zeigen bzw. Buchen. `mix` = Regel `sponsorMix`. */
-export function vertragsformZahlen(basis: number, sterne: SponsorSterne, form: SponsorVertragsformArt, mix = false): VertragsformZahlen {
+export function vertragsformZahlen(basis: number, sterne: SponsorSterne, form: SponsorVertragsformArt, mix = false, typ?: SponsorTypWerte): VertragsformZahlen {
   const wert = Math.max(0, basis) * vertragsformSternfaktor(sterne, mix);
+  // Regel `sponsorTypen`: die Faktoren des Angebots ersetzen Form und 1-Stern-Sonderfall.
+  if (typ) {
+    const fest = wert * typ.fest;
+    const bonusMax = Math.max(0, basis) * typ.bonus;
+    return { wert, fest, bonusMax, erwartung: fest + SPONSOR_VERTRAGSFORM.planQuote * bonusMax };
+  }
   // 1 Stern: kein Ziel, alles fest.
   if (sterne === 1) return { wert, fest: wert, bonusMax: 0, erwartung: wert };
   const f = SPONSOR_VERTRAGSFORM.formen[form];

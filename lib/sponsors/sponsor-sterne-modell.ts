@@ -124,8 +124,8 @@ export function liga2SockelPlus(sterne: SponsorSterne): number {
  * Grundbetrag eines Angebots: Vorab-Grundbetrag x Sternfaktor, dazu der feste Sockel-Zuschlag (so, dass der Festvertrag ihn voll zahlt).
  * Mit Vertragsform ist `grundTeam` der Basiswert bei 3 Sternen; der Festvertrag zahlt dann genau den festen Teil der Form.
  */
-export function grundMitSockelPlus(grundTeam: number, profil: Pick<SponsorSterneProfil, "sterne" | "sockelPlus" | "form" | "mix">): number {
-  if (profil.form) return vertragsformZahlen(grundTeam, profil.sterne, profil.form, profil.mix).fest / SPONSOR_STERNE.wagnis.fest;
+export function grundMitSockelPlus(grundTeam: number, profil: Pick<SponsorSterneProfil, "sterne" | "sockelPlus" | "form" | "mix" | "typWerte">): number {
+  if (profil.form) return vertragsformZahlen(grundTeam, profil.sterne, profil.form, profil.mix, profil.typWerte).fest / SPONSOR_STERNE.wagnis.fest;
   return grundTeam * sternfaktor(profil.sterne) + (profil.sockelPlus ?? 0) / SPONSOR_STERNE.wagnis.fest;
 }
 
