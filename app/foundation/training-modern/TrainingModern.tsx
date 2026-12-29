@@ -20,6 +20,8 @@ import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import KlassenWechselKarte from "@/app/foundation/training-compact/KlassenWechselKarte";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import FoundationSeitenKennzahlen from "@/app/foundation/shell/FoundationSeitenKennzahlen";
+import SaisonRueckblick from "@/app/foundation/training-modern/SaisonRueckblick";
+import { useSaisonRueckblick } from "@/app/foundation/training-modern/use-saison-rueckblick";
 import { BcIcon, BcSeg, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { BELASTUNG_GRENZEN_7, stufeFuer } from "@/lib/foundation/stufen-farbe";
@@ -110,7 +112,7 @@ export type TrainingModernProps = TrainingCompactClientProps & {
   onZurKlassik?: () => void;
 };
 
-type Ansicht = "kader" | "spieler" | "plan";
+type Ansicht = "kader" | "spieler" | "plan" | "rueckblick";
 type Entwurf = Record<string, { ziel?: { disziplinId: string; weg: number }; modus?: PlayerTrainingMode }>; // gleiche Form wie `Entwurf` in PlanR2.tsx
 
 const MODI: Array<{ id: PlayerTrainingMode; kurz: string; name: string }> = [
@@ -1768,6 +1770,20 @@ export default function TrainingModern(props: TrainingModernProps) {
   const [legendeOffen, setLegendeOffen] = useState(false);
   const wurzelRef = useRef<HTMLDivElement | null>(null);
   useFesteTipps(wurzelRef);
+  const saveId = useFoundationStateOptional()?.activeSaveId ?? null;
+  const saisonSpotlight = useSaisonRueckblick(gameState, saveId, selectedTeam.teamId);
+  // Saison-Rückblick (`5hcq2p`): beim ersten Besuch vor dem ersten Spieltag der neuen Saison ist er die Startansicht, je Team einmal.
+  const zeigeZuerst = saisonSpotlight && (gameState.season.currentMatchday ?? 1) <= 1 ? `oly-rueckblick-gesehen:${selectedTeam.teamId}:${gameState.season.id}` : null;
+  useEffect(() => {
+    if (!zeigeZuerst) return;
+    try {
+      if (window.localStorage.getItem(zeigeZuerst)) return;
+      window.localStorage.setItem(zeigeZuerst, "1");
+    } catch {
+      return;
+    }
+    setAnsicht("rueckblick");
+  }, [zeigeZuerst, setAnsicht]);
 
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
   const ausfall = useMemo(
@@ -1793,7 +1809,6 @@ export default function TrainingModern(props: TrainingModernProps) {
     [gameState, aktivId, ansicht],
   );
   // Rang am Saisonende: der Server rechnet alle Spieler weiter, hier kommt nur das Ergebnis für dieses Team an.
-  const saveId = useFoundationStateOptional()?.activeSaveId ?? null;
   // Nur für Teams, die ein Mensch führt: für alle anderen lehnt der Server ab, sonst fragte die Seite vergeblich immer wieder.
   const menschlich = getTeamControlSettings(gameState, selectedTeam.teamId)?.controlMode === "manual";
   const welt = useRangSaisonende(gameState, saveId, selectedTeam.teamId, menschlich && ansicht !== "plan");
@@ -1841,6 +1856,7 @@ export default function TrainingModern(props: TrainingModernProps) {
     ["kader", "Übersicht"],
     ["plan", "Planung"],
     ["spieler", "Spieler"],
+    ...(saisonSpotlight ? ([["rueckblick", "Rückblick"]] as Array<[Ansicht, string]>) : []),
   ];
   return (
     <VerletzungsQuoteKontext.Provider value={verletzungsQuoteWirksam(gameState, matchdayId)}>
@@ -1970,6 +1986,13 @@ export default function TrainingModern(props: TrainingModernProps) {
                 onPlan={() => setAnsicht("plan")}
               />
             </div>
+          ) : null}
+          {ansicht === "rueckblick" && saisonSpotlight ? (
+            <SaisonRueckblick
+              model={saisonSpotlight}
+              bilder={new Map(zeilen.map((z) => [z.playerId, { portrait: z.portrait, entryId: z.row.entryId }]))}
+              onDetails={details}
+            />
           ) : null}
           {ansicht === "spieler" ? <SpielerAnsicht zeile={aktiv} gameState={gameState} teamId={selectedTeam.teamId} onDetails={details} welt={welt} /> : null}
           {ansicht === "plan" ? (
