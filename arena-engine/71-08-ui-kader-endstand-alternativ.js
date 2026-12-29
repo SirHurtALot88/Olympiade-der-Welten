@@ -1164,7 +1164,7 @@
         // Finisher, nur ANZEIGEN darf man ihn nicht.
         // ANGEZEIGT WIRD DIE ZUSCHAUZEIT, nicht die Simulationssekunde (Chris' Fund
         // 13.09., s. bahnZeitAnzeige): dieselbe Uhr, die waehrend des Rennens oben lief.
-        tr.appendChild(el("td",null,u.raus?"ausgeschieden":u.fertig==null?"—":bahnZeitText(bahnZeitAnzeige(u))));
+        tr.appendChild(el("td",null,bahnHatzAktiv?(u.fertig==null?"—":(u.raus?"gepackt, Platz ":"Platz ")+u.hatzRang):u.raus?"ausgeschieden":u.fertig==null?"—":bahnZeitText(bahnZeitAnzeige(u))));
         tr.appendChild(el("td",null,stand.punkte?(stand.punkteVon?stand.punkteVon(u):fmtP(stand.punkte.get(u.id))):"—"));
         tb.appendChild(tr);
       });

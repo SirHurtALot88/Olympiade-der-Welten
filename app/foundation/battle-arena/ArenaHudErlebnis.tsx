@@ -1178,6 +1178,16 @@ export default function ArenaHudErlebnis({
             </>
           );
         else x.zeile = <>{platz} · {Math.round(s.fortschritt * 100)} % {l.prognose != null ? <>· ~{zeitText(l.prognose)}</> : null}</>;
+      } else if (stand.chassis === "bahn" && s.live?.hatz) {
+        const h = s.live.hatz;
+        x.zeile =
+          h.gitter != null ? (
+            <>gepackt am Gitter {h.gitter} · <b className="t">Platz {h.rang}</b></>
+          ) : h.rang != null ? (
+            <>{h.rang === 1 ? <b className="t">Sieger der Hatz</b> : <>durchgekommen · <b className="t">Platz {h.rang}</b></>} · {anteil}</>
+          ) : (
+            <>im Rennen · Welle {h.welle} von {h.wellen} · {anteil}</>
+          );
       } else if (stand.chassis === "bahn") {
         x.zeile = s.live?.zeit != null ? <><b className="t">{zeitText(s.live.zeit)}</b> · {anteil}</> : <>{Math.round(s.fortschritt * 100)} % der Strecke · {anteil}</>;
       } else {

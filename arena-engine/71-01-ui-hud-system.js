@@ -1121,8 +1121,13 @@
         if(basis.einMass&&!zfA.alleFertig&&!done&&basis.seiten)basis.seiten=[zfA.seiten[0],zfA.seiten[1]];
       }
       for(const u of LAEUFER){
-        const z=bahnZeit(u);
+        // HATZ: `u.fertig` traegt dort den Rang, keine Zeit (63-08). Die Karte bekommt deshalb den Stand der Hatz statt einer Zeit (nur Anzeige).
+        const z=bahnHatzAktiv?null:bahnZeit(u);
         let live=z!=null&&!u.raus?{zeit:bahnRealSek(z)}:null;
+        if(bahnHatzAktiv&&HATZ_WELLEN){
+          const gi=HATZ_WELLEN.findIndex(w=>w.revealed&&w.rausIds.includes(u.id)), lw=HATZ_WELLEN.findIndex(w=>!w.revealed);
+          live={hatz:{rang:u.fertig!=null?u.hatzRang:null, gitter:gi>=0?gi+1:null, welle:(lw<0?HATZ_WELLEN.length:lw+1), wellen:HATZ_WELLEN.length}};
+        }
         if(tt){
           const rampe=u.fertig==null&&(u.startT||0)>rennT;
           const faehrt=u.fertig==null&&!rampe&&!done;
@@ -1204,6 +1209,9 @@
       // <hash-aus> Football-Zusammenschnitt (33-05): haelt die Anzeige-Zeit fuer die Choreografie an, die Ticks selbst bleiben dieselben.
       acc=fbRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
       if(typeof tiRgKnopfPflegen==="function")tiRgKnopfPflegen();
+      // </hash-aus>
+      // <hash-aus> Spurt-Hatz-Zusammenschnitt (65-03): ueberspringt ruhige Strecken, Ticks unveraendert.
+      acc=spurtRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
       // </hash-aus>
       // <hash-aus> Fechten-Regie (46-10b): haelt die Anzeige-Zeit an bzw. rechnet stumm vor; die Ticks selbst bleiben dieselben.
       acc=fechtRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
