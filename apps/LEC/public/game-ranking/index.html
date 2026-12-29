@@ -321,6 +321,7 @@ dialog li{margin:6px 0}
   #toast{bottom:10px;font-size:13px;padding:8px 12px}
   select,input[type=text],input[type=search]{max-width:100%}
   .podium{display:none}
+  .chip{min-height:36px}.controls input[type=search]{width:100%}
 }
 .zahlwahl{position:fixed;z-index:9999;display:grid;gap:4px;padding:8px;background:var(--panel3);border:1px solid var(--line2);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
 .zahlwahl button{min-width:44px;height:36px;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:inherit;font-weight:700;font-size:15px;cursor:pointer}
@@ -1310,7 +1311,9 @@ function filtere(list,F){return list.filter(o=>{if(F.genre!=='all'&&o.genre!==F.
 const treffer=(o,F)=>F.mk.filter(k=>(o.merkmale||[]).includes(k)).length+F.tags.filter(x=>tagsVon(o).includes(x)).length;
 function sortiere(list,F){const key={tipp:o=>-tipp(o),hype:o=>-hypeVon(o),fit:o=>-fit(o).v,steam:o=>-(pct(o.steam)??-1),name:o=>gname(o),treffer:o=>-treffer(o,F)*1000-fit(o).v,
   datum:o=>o.fc&&o.fc.release&&!/^text_/.test(o.fc.genauigkeit)?(o.fc.kommend?o.fc.release:-o.fc.release):9e12,wunsch:o=>-(o.fc&&o.fc.wunschSeit||0)}[F.sort]||(o=>-fit(o).v);
-  return list.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y,'de'):x-y)||fit(b).v-fit(a).v;});}
+  /* Schlüssel und Fit einmal je Spiel statt bei jedem Vergleich (Tempo: Sortierung vorher ~540 ms) */
+  const M=new Map(list.map(o=>[o,{k:key(o),f:fit(o).v}]));
+  return list.sort((a,b)=>{const A=M.get(a),B=M.get(b),x=A.k,y=B.k;return (typeof x==='string'?x.localeCompare(y,'de'):x-y)||B.f-A.f;});}
 
 const fchip=(ns,typ,k,v,t,on,tip)=>`<button class="chip" aria-pressed="${!!on}" data-act="${typ}" data-ns="${ns}" data-k="${k}" data-v="${esc(v)}"${tip?tipAttr(tip):''}>${t}</button>`;
 const ddOffen=new Set();
