@@ -56,4 +56,21 @@ describe("Postfach: gleichartige Info-Briefe gebündelt", () => {
     expect(m.alle.map((e) => e.item.title)).toContain("Transfers: 1 Kauf, 2 Verkäufe");
     expect(m.alle).toHaveLength(4);
   });
+
+  it("Rückblick, Moral, Rückkehrer, Kassenstürze und Sponsor-Geld werden je eine Zeile; Gelbes bleibt einzeln", () => {
+    const drei = (source: string, extra: Partial<GameInboxItem> = {}) => ["1", "2", "3"].map((id) => brief(source, id, extra));
+    const recap = drei("story:season_recap", { category: "news", title: "Die Deals des Fensters", teamId: null });
+    const moral = drei("moral_gekippt", { category: "warning" });
+    const moralLaut = brief("moral_gekippt", "laut", { category: "warning", severity: "warning" });
+    const zurueck = drei("player_return", { category: "news" });
+    const sturz = drei("baufreigabe", { category: "finance", playerId: null, title: "Vorstand: 2,1 C für Gebäude und Arena frei" });
+    const sponsor = drei("story:sponsor_payout_log", { category: "news", playerId: null, title: "Schlagzeile: Sponsor-Meilenstein", description: "M-M: Sponsor-Auszahlung +0.6 (Saisonende)." });
+    const m = modell([...recap, ...moral, moralLaut, ...zurueck, ...sturz, ...sponsor]);
+    expect(m.alle.map((e) => e.item.title)).toEqual(
+      expect.arrayContaining(["Saisonrückblick: 3 Schlagzeilen", "Moral gekippt: 3 Spieler", "Wieder einsetzbar: 3 Spieler", "Vorstand: 3 Kassenstürze", "Sponsor: 3 Auszahlungen"]),
+    );
+    expect(m.alle).toHaveLength(6);
+    expect(m.alle.find((e) => e.item.source === "baufreigabe")!.item.description).toContain("2,1 C für Gebäude");
+    expect(m.alle.find((e) => e.item.source === "story:sponsor_payout_log")!.item.description).toContain("+0,6 (Saisonende)");
+  });
 });
