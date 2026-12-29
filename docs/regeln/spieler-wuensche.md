@@ -11,7 +11,7 @@ mindestens einen 3-Season-Vertrag und dafür wird dann der Vertrag dann auch um 
 - „Will unbedingt bleiben“ (aus dem Gehaltsnachlass) kommt obendrauf; Stars mit mehr als 2 Saisons davon 55 %; Unzufriedene nichts Neues.
 - Untergrenze: Bleibewille und Wünsche drücken nie unter 80 % des heutigen Gehalts, außer die Karriere geht abwärts („lässt nach“). Verlangt er
   ohne jeden Nachlass schon weniger, kommen höchstens 10 % dazu (gilt für alle, auch Ältere).
-- Niemand wird teurer als ohne die Regel. Was schon als Abschlag in der Forderung steckte, zählt nicht doppelt.
+- Niemand wird teurer als ohne Nachlass. KI und delegierte Verträge, die den Nachlass schon hatten, zahlen dort mehr, wo er unter die Untergrenze ging. Was schon als Abschlag in der Forderung steckte, zählt nicht doppelt.
 - Die KI nutzt dieselben Wünsche; „Geld vorne“ nur, wenn die eigene Kasse (ohne Kredit) es trägt.
 
 Rechnung `lib/contracts/spieler-wuensche.ts`, Anschluss `-spielstand.ts`, Tisch-Texte `-ansicht.ts`, angewendet in
