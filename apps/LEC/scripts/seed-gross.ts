@@ -78,7 +78,7 @@ async function main() {
   const alle = await prisma.article.findMany({ select: { id: true, nameRaw: true, active: true, currentVk: true, currentEk: true, packQty: true } });
 
   // Verkaeufe (Sale) und Bestellungen ueber 365 Tage; Renner bekommen viele, Ladenhueter keine
-  const gewicht = alle.map(() => (rand() < 0.12 ? 8 : rand() < 0.5 ? 2 : rand() < 0.75 ? 0 : 0.5));
+  const gewicht: number[] = alle.map(() => (rand() < 0.12 ? 8 : rand() < 0.5 ? 2 : rand() < 0.75 ? 0 : 0.5));
   const summe = gewicht.reduce((s, g) => s + g, 0);
   const waehle = () => {
     let x = rand() * summe;
