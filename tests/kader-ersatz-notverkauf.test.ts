@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 const buche = vi.fn((gameState: unknown, _auftrag: { mindestPreis?: number }) => ({ ok: true, gameState }));
-let spanne = { preisMin: 26.8, preisMax: 34 };
+const spanne = { preisMin: 26.7, preisMax: 29.7 };
 vi.mock("@/lib/market/spielervermittler", () => ({
   vermittlerAktiv: () => true,
   vermittlerAngebotFuer: () => spanne,
+  // Verkaufswert im letzten Vertragsjahr: rund 75 % des Marktwerts, hier 30 C bei 40 C Marktwert.
+  vermittlerVerkaufswert: () => 30,
   bucheVermittler: (g: unknown, a: { mindestPreis?: number }) => buche(g, a),
 }));
 
@@ -24,13 +26,9 @@ const stand = stempleKaderErsatzNeuesSpiel({
 const fall = { teamId: "T", playerId: "a", rang: 8, grund: "cash_gate", willVerlaengern: false, neuesGehalt: 3 };
 
 describe("kader-ersatz: Notverkauf", () => {
-  it("unteres Ende 0,67 × Marktwert ist keine Absage: Mindestpreis 0,75 geht in den Auftrag", () => {
+  it("die ganze Spanne unter 75 % des Marktwerts ist keine Absage: 75 % des Verkaufswerts gehen als Mindestpreis in den Auftrag", () => {
+    expect(spanne.preisMax).toBeLessThan(40 * 0.75);
     expect(pruefeVerkaufStattAuslaufen(stand, fall, [], new Set()).verkaufen).toBe(true);
-    expect(buche.mock.calls[0]![1].mindestPreis).toBe(30);
-  });
-
-  it("Absage nur, wenn selbst das obere Ende unter 0,75 × Marktwert liegt", () => {
-    spanne = { preisMin: 22, preisMax: 29 };
-    expect(pruefeVerkaufStattAuslaufen(stand, fall, [], new Set())).toEqual({ verkaufen: false, warum: "lohnt_nicht" });
+    expect(buche.mock.calls[0]![1].mindestPreis).toBe(22.5);
   });
 });
