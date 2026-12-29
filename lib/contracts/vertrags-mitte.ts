@@ -6,6 +6,7 @@
 import { KADER_AUSBLICK } from "@/lib/contracts/kader-ausblick";
 import { ersatzGeldSicher, inVerkaufsNot, KADER_ERSATZ_ZAHLEN, kaderSparkurs } from "@/lib/contracts/kader-ersatz";
 import { kaderErsatzAktivFuer } from "@/lib/resolve/kader-ersatz";
+import { ruhestaendlerIds } from "@/lib/alter/karriere-aus-lesen";
 import { jahresRahmenFuer } from "@/lib/contracts/kader-sicherung-verlaengerung";
 import { handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { gehaltsgeldFuer } from "@/lib/finance/gehaltsgeld";
@@ -133,7 +134,7 @@ export function klubHaeltIhn(gameState: GameState, fall: VerkaufsFall): boolean 
 
 /** Vertragslose, teuerste zuerst; einmal je Lauf gebaut. */
 export function freieSpieler(gameState: GameState): Player[] {
-  const vergeben = new Set<string>([...gameState.rosters.map((r) => r.playerId), ...zugesagteSpieler(gameState)]);
+  const vergeben = new Set<string>([...gameState.rosters.map((r) => r.playerId), ...zugesagteSpieler(gameState), ...ruhestaendlerIds(gameState)]);
   return gameState.players.filter((p) => !vergeben.has(p.id)).sort((a, b) => (b.marketValue ?? 0) - (a.marketValue ?? 0) || (a.id < b.id ? -1 : 1));
 }
 
