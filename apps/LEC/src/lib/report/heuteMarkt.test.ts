@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baueMarktZeile, baueRennerKarte, type HeuteRow, type ZeilenKontext } from "./heuteMarkt";
+import { baueAbweichungsZeile, baueMarktZeile, baueRennerKarte, type HeuteRow, type ZeilenKontext } from "./heuteMarkt";
 import type { MwAenderung } from "../market/history";
 import type { RennerArticle } from "./morning";
 
@@ -68,5 +68,28 @@ describe("letzter EK als Vergleich (Chris 09.12.: „sehe keinen letzten EK“)"
     expect(letzterEk(undefined, 3.5)).toBe(3.5);
     // nichts im Stamm, kein Einkauf, kein Verkauf im Jahr: EK der letzten Bestellposition
     expect(letzterEk(r(null, null), undefined, 6.2)).toBe(6.2);
+  });
+});
+
+describe("Preisprüfung (Chris 29.12.2026)", () => {
+  const jetzt = new Date("2026-12-29T12:00:00Z");
+  it("zu günstig: VK 5,99 gegen Empfehlung 8,49 → Zeile mit Vorschlag 7,99", () => {
+    const z = baueAbweichungsZeile(row({ listingVk: 5.99 }), ctx([row()]), jetzt);
+    expect(z).toMatchObject({ abweichung: "zu_guenstig", vk: 5.99, vorschlag: 7.99, diffEur: 0 });
+    expect(z?.grund).toMatch(/^zu günstig/);
+  });
+  it("Ladenhüter-Sperre (nicht anheben): keine Zeile", () => {
+    expect(baueAbweichungsZeile(row({ listingVk: 5.99, lifecycle: "preis_senken" as never }), ctx([row()]), jetzt)).toBeNull();
+  });
+  it("zu teuer: nur mit 90 Tagen ohne Verkauf", () => {
+    const teuer = row({ listingVk: 19.99, market: { value: 8.4, dynamicVk: 8.49, targetMin: 6, targetOpt: 8.49 } as never });
+    expect(baueAbweichungsZeile({ ...teuer, lastSoldAt: "2026-12-01", windows: { "365": { qty: 1 } } as never }, ctx([teuer]), jetzt)).toBeNull();
+    const z = baueAbweichungsZeile({ ...teuer, lastSoldAt: "2026-06-01", windows: { "365": { qty: 1 } } as never }, ctx([teuer]), jetzt);
+    expect(z).toMatchObject({ abweichung: "zu_teuer", vorschlag: 7.99 });
+    expect(z?.ohneVerkaufTage).toBeGreaterThan(90);
+  });
+  it("ohne Bestand oder ohne VK: keine Zeile", () => {
+    expect(baueAbweichungsZeile(row({ stock: 0 }), ctx([row()]), jetzt)).toBeNull();
+    expect(baueAbweichungsZeile(row({ listingVk: null }), ctx([row()]), jetzt)).toBeNull();
   });
 });

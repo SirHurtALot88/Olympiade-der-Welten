@@ -141,7 +141,7 @@ async function MarktBereich() {
   return (
     <>
       <div className="hx-layout">
-        <MarktListe zeilen={markt.heute} />
+        <MarktListe zeilen={markt.heute} abweichungen={markt.abweichungen} />
         <RennerBlock karten={markt.renner} />
       </div>
       <MwVerlaufLeiste tage={markt.tage} />

@@ -112,3 +112,21 @@ describe("Vorschlag direkt zur Empfehlung (Chris 09.12.2026)", () => {
   });
 });
 
+
+describe("Preisprüfung: Abweichung von der VK-Formel (Chris 29.12.2026)", async () => {
+  const { abweichungsUrteil, abweichungsGrund } = await import("./marktZeilen");
+  it("zu günstig: Empfehlung ≥ 25 % und ≥ 2 € über dem VK, Anheben erlaubt", () => {
+    expect(abweichungsUrteil({ price: 8.99, recommended: 14.99, action: "+1", ohneVerkaufTage: 3 })?.art).toBe("zu_guenstig");
+    expect(abweichungsUrteil({ price: 8.99, recommended: 10.49, action: "+1", ohneVerkaufTage: 3 })).toBeNull();
+    expect(abweichungsUrteil({ price: 8.99, recommended: 14.99, action: "halten", ohneVerkaufTage: 3 })).toBeNull();
+  });
+  it("zu teuer nur mit 90 Tagen ohne Verkauf", () => {
+    expect(abweichungsUrteil({ price: 20.99, recommended: 12.99, action: "-1", ohneVerkaufTage: 120 })?.art).toBe("zu_teuer");
+    expect(abweichungsUrteil({ price: 20.99, recommended: 12.99, action: "-1", ohneVerkaufTage: 30 })).toBeNull();
+    expect(abweichungsUrteil({ price: 20.99, recommended: 12.99, action: "-1", ohneVerkaufTage: null })).toBeNull();
+  });
+  it("Grund nennt Abstand, Empfehlung und Tage", () => {
+    expect(abweichungsGrund("zu_teuer", 0.6, 12.99, 120)).toBe("überteuert: 60 % über der Empfehlung 12,99 €, 120 Tage ohne Verkauf");
+    expect(abweichungsGrund("zu_guenstig", -0.4, 14.99, null)).toBe("zu günstig: 40 % unter der Empfehlung 14,99 €");
+  });
+});

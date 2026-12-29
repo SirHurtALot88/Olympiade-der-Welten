@@ -32,7 +32,8 @@ const stufe = (n: number) => Math.max(0.99, Math.floor(n + 0.011) - 0.01);
 export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, hakenBusy }: { z: MarktZeile; ohneHaken?: boolean; haken?: boolean; onHaken?: (v: boolean) => void; status?: VkStatus; onVk?: (preis: number) => void; hakenBusy?: boolean }) {
   // Zielpreis je Zeile: Vorschlag, sonst der jetzige VK; mit −/+ in Euro-Schritten anpassen und ohne Rückfrage setzen (Chris 09.12.2026).
   const [ziel, setZiel] = useState<number | null>(z.vorschlag ?? (z.vk != null ? stufe(z.vk) : null));
-  const up = z.diffEur > 0;
+  const abw = z.abweichung;
+  const up = abw ? abw === "zu_guenstig" : z.diffEur > 0;
   const cls = up ? "up" : "down";
   const erledigt = haken ?? z.erledigt;
   const ok = status?.art === "ok";
@@ -85,9 +86,9 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
       <div className="hx-spark"><Kurve werte={z.kurve} steigt={up} /></div>
       <div className="hx-mw">
         <span className="hx-paar">
-          <span className="hx-alt" title={z.seit ? `Stand vom ${z.seit.slice(8, 10)}.${z.seit.slice(5, 7)}.` : undefined}>{eur(z.vorher)}</span>
-          <span className="hx-pf">→</span>
-          <span className="hx-neu">{eur(z.nachher)}</span>
+          {!abw && <span className="hx-alt" title={z.seit ? `Stand vom ${z.seit.slice(8, 10)}.${z.seit.slice(5, 7)}.` : undefined}>{eur(z.vorher)}</span>}
+          {!abw && <span className="hx-pf">→</span>}
+          <span className="hx-neu" title={abw ? "Marktwert heute" : undefined}>{eur(z.nachher)}</span>
         </span>
         <span className="hx-unter">
           <b className="hx-ek" title={z.ek != null ? "Letzter EK als Vergleich zum Marktwert" : "Kein EK bekannt (weder in Billbee noch bei den Einkäufen)"}>EK {z.ek != null ? eur(z.ek) : "–"}</b>
@@ -95,10 +96,17 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
           {z.trend != null ? `Ø 30 ${pctText(z.trend)}` : "kein Ø 30"}
         </span>
       </div>
-      <div className={`hx-diff ${cls}`}>
-        <b>{sgn(z.diffEur)}{eur(Math.abs(z.diffEur))}</b>
-        <small>{up ? "▲" : "▼"} {pctText(z.pct)}</small>
-      </div>
+      {abw ? (
+        <div className={`hx-diff ${cls}`}>
+          <b>{abw === "zu_guenstig" ? "zu günstig" : "zu teuer"}</b>
+          <small>{abw === "zu_guenstig" ? "▲" : "▼"} VK {pctText(z.pct)} zur Formel{abw === "zu_teuer" && z.ohneVerkaufTage != null ? ` · ${z.ohneVerkaufTage} T ohne Verkauf` : ""}</small>
+        </div>
+      ) : (
+        <div className={`hx-diff ${cls}`}>
+          <b>{sgn(z.diffEur)}{eur(Math.abs(z.diffEur))}</b>
+          <small>{up ? "▲" : "▼"} {pctText(z.pct)}</small>
+        </div>
+      )}
       <div className="hx-vk">
         {vk}
         {status?.art === "fehler" && <span className="hx-unter hx-fehler" title={status.text}>{status.text}</span>}
