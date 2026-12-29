@@ -106,7 +106,7 @@ export default async function Page() {
   const wochen = [...proWoche.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 12);
   return (
     <AppShell title="Sonstige Artikel" subtitle="Privatverkäufe: aktive eBay-Angebote außerhalb von Sammelkarten, mit Anzeigen-Auswertung, Preisvorschlag und eigener Satzsteuerung">
-      <div className="bst tax">
+      <div className="bst tax bst-breit">
         <section className="bst-card">
           <h3>{n(zeilen.length)} aktive Angebote außerhalb von Sammelkarten</h3>
           <p className="bst-sub">

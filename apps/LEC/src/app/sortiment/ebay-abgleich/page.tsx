@@ -16,7 +16,7 @@ export default async function Page() {
   const [stand, ohne] = await Promise.all([ladeAbgleichStand(prisma), ladeBestandOhneAngebot(prisma)]);
   return (
     <AppShell title="eBay-Abgleich" subtitle="Aktive Angebote, Preise und Angebotsnummern direkt aus eBay (nur lesen; stündlich und auf Knopfdruck).">
-      <div className="bst tax">
+      <div className="bst tax bst-breit">
         <section className="bst-card">
           <h3>Letzter Abgleich</h3>
           <p className="bst-sub">
