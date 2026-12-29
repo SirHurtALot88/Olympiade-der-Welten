@@ -46,6 +46,7 @@ interface Alternative {
   gewaehlt: boolean;
 }
 
+const packVonTitel = (t: string) => Number(t.match(/^\s*(\d+)\s*x\s+/i)?.[1] ?? 1);
 const zahl2 = (v: number | null | undefined) => (v == null ? "–" : v.toFixed(2).replace(".", ","));
 
 const eur = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
@@ -88,7 +89,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: En
   const [nameEin, setNameEin] = useState(e.name);
   const [trotzdem, setTrotzdem] = useState(false);
   // Nur bei eBay aktive Artikel sind Verknüpfungsziel (Chris 28.12.); ein älterer Entwurf mit inaktivem Ziel zeigt „neuer Artikel“.
-  const verknuepfStart = e.verknuepfArtikelId && e.schonDa.some((a) => a.id === e.verknuepfArtikelId && a.ebayAktiv === true) ? e.verknuepfArtikelId : "";
+  const verknuepfStart = e.verknuepfArtikelId && e.schonDa.some((a) => a.id === e.verknuepfArtikelId && a.ebayAktiv === true && packVonTitel(a.titel) === Math.max(1, e.pack)) ? e.verknuepfArtikelId : "";
   const [verknuepf, setVerknuepf] = useState<string>(verknuepfStart);
   const [bestaetigen, setBestaetigen] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(e.fehler);
@@ -96,7 +97,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: En
   const preisGeaendert = Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
   // Nur Preis/EK geändert: die eBay-Prüfung bleibt gültig, nur speichern, dann freigeben.
   const geaendert = nameEin !== e.name || titel !== e.titel || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || verknuepf !== verknuepfStart || steuersatz !== e.steuersatz;
-  const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true);
+  const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true && packVonTitel(a.titel) === Math.max(1, e.pack));
   const markiert = (f: string) => e.unsicher.includes(f);
   const unsichere = e.unsicher.filter((f) => f !== "seltenheit" && f !== "ek" && f !== "steuersatz").map((f) => FELDNAMEN[f] ?? f);
 
@@ -463,7 +464,7 @@ export function EinstellenListe({ offen: offenStart, gesendet, vorlage }: { offe
         erg.push(`${e.code}: nicht gespeichert, übersprungen`);
         continue;
       }
-      if (aktion === "senden" && (e.status !== "geprueft" || e.schonDa.some((a) => a.ebayAktiv === true))) {
+      if (aktion === "senden" && (e.status !== "geprueft" || e.schonDa.some((a) => a.ebayAktiv === true && packVonTitel(a.titel) === Math.max(1, e.pack)))) {
         erg.push(`${e.code}: übersprungen (nicht geprüft oder schon vorhanden)`);
         continue;
       }
