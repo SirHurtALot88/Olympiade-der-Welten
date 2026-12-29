@@ -1129,7 +1129,7 @@
           const sprungF=1+(u.ANSAGE-50)*HEBEN_ANSAGE_SPRUNG;
           let basisSprung=NV===2?((1+plan.sprung1*sprungF)*(1+plan.sprung2*sprungF)-1)
             :(v===0?plan.sprung1:plan.sprung2)*sprungF;
-          if(NV===2&&spielzeitRegel().hebenSprungK!=null)basisSprung=(1+basisSprung)**spielzeitRegel().hebenSprungK-1;
+          if(NV===2&&spielzeitRegel().hebenSprungK!=null)basisSprung=Math.pow(1+basisSprung,spielzeitRegel().hebenSprungK)-1;
           // Nachskalierung aus (B): sie haelt das geplante Zielgewicht trotz verschobener
           // Eroeffnung fest (s. sprungFaktor oben). Faktor 1 = unveraendert. Der Boden
           // Math.max(kg+1,...) bleibt die reale IWF-Mindeststeigerung von 1 kg.

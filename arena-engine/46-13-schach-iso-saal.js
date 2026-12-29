@@ -478,7 +478,7 @@
         heim.set(u,[px,py]);
         if(schDsUnterwegs(szene,u))continue;
         // Wartende schauen nicht wie Saeulen zu: sie wippen, beugen sich vor und drehen sich zum Brett
-        const takt=buehneT*0.9+i*1.7+u.side*2.3, vor=Math.max(0,Math.sin(takt*0.53))**6;
+        const takt=buehneT*0.9+i*1.7+u.side*2.3, vor=Math.pow(Math.max(0,Math.sin(takt*0.53)),6);
         if(szene||gross)ctx.globalAlpha=szene?1-0.68*szene.k:0.3;   // in Szene und Nahaufnahme treten die Unbeteiligten zurueck
         sciFigur(u,px+Math.sin(takt)*3,py+vor*16,vor>0.4?(u.side===0?0:4):u.side===0?1:3,farben[u.side]);
         ctx.globalAlpha=1;
