@@ -733,6 +733,8 @@ export type LegacyResolvePreviewOptions = {
   /** VERLETZUNG ALS MOMENT (23.12.): Vorfaelle je Disziplin aus dem Arena-Vorlauf (Nachlese fuers Buchen). */
   arenaVerletzungenByDisciplineId?: ReadonlyMap<string, readonly ArenaVorfall[]> | null;
   arenaKartenByDisciplineId?: ReadonlyMap<string, readonly Karte[]> | null;
+  /** EINSATZ-PP (lib/resolve/einsatz-pp.ts): gelungene harte Aktionen je Disziplin und Spieler. */
+  arenaEinsatzByDisciplineId?: ReadonlyMap<string, ReadonlyMap<string, number>> | null;
   /**
    * SICHTBARE ARENA-AUSFÄLLE (Plan `docs/design/battle-arena-auto-run-anbindung-plan-16-10.md`
    * Abschnitt 3.2 Punkt 4, PR 1): ein explizit ÜBERGEBENER Ausfallgrund je Disziplin — so kann ein

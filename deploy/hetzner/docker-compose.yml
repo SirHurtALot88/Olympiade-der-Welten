@@ -961,6 +961,8 @@ services:
       OLY_POTENZIAL_UNSICHER: ${OLY_POTENZIAL_UNSICHER:-}
       # spieler-wuensche (lib/resolve/spieler-wuensche.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPIELER_WUENSCHE: ${OLY_SPIELER_WUENSCHE:-}
+      # einsatz-pp (lib/resolve/einsatz-pp.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_EINSATZ_PP: ${OLY_EINSATZ_PP:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

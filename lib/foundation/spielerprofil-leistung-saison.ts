@@ -110,6 +110,8 @@ export type SaisonZeile = {
   zerlegung: EinsatzZerlegung | null;
   form: { vorher: number; nachher: number; delta: number; bremse: { art: "erschoepfung" | "verletzung"; punkte: number } | null } | null;
   karte: { wert: number; farbe: string | null; farbbonus: boolean | null } | null;
+  /** Einsatz-PP (lib/resolve/einsatz-pp.ts), Teil von `pp`; fehlt ohne Zuschlag. */
+  einsatzPp?: number;
   kapitaen: boolean;
   spielerDesSpieltags: boolean;
   /** An diesem Spieltag ausgelöste Sperre (einzelne gelbe Karten sind je Spieltag nicht gespeichert). */
@@ -514,6 +516,7 @@ export function baueSaisonLeistung(eingabe: SaisonLeistungEingabe): SaisonLeistu
         karte,
         kapitaen: (roh?.wertTeile?.c ?? 0) > 0 || Boolean(entwurf?.entries.some((x) => x.playerId === playerId && x.disciplineSide === e.disciplineSide && x.isCaptain)),
         support: roh?.support ?? null,
+        ...(roh?.einsatzPp ? { einsatzPp: roh.einsatzPp } : {}),
       });
     }
     if (eigene.length > 0) continue;
