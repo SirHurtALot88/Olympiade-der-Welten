@@ -7,6 +7,8 @@
  * abgegeben (`kiRueckholSperre`)? Diese beiden treffen nur KI-Klubs; `schonGewechseltImFenster` gilt fuer alle. Browser-tauglich (nur Lesen und Rechnen).
  */
 import type { GameState, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import { gehaltUeberGrenze } from "@/lib/finance/klub-geldplan";
+import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { createDefaultTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
@@ -19,7 +21,7 @@ export const HALTEFRIST_WERTE = {
   /** So viele Transferfenster (Saisonmitte, Saisonwechsel) muss er bleiben: 2 = eine Saison. */
   fenster: 2,
   /** Ein Angebot ab diesem Vielfachen dessen, was er gekostet hat (mindestens Marktwert beim Kauf), darf den Klub umstimmen. */
-  angebotFaktor: 1.3,
+  angebotFaktor: 1.15,
   /** Ab diesem Wert „mit Gewinn weiterdrehen“ im Strategieprofil (0 bis 10) handelt ein Klub aus Ueberzeugung und haelt keine Frist. */
   haendlerAb: 8,
 } as const;
@@ -75,7 +77,8 @@ function istHaendler(gameState: GameState, teamId: string): boolean {
 
 /**
  * Haelt der KI-Klub den Spieler noch fest? `angebot`: was gerade geboten wird (ohne Angebot zaehlt nur die Lage des Klubs).
- * Ausnahmen: Geldnot (Kasse im Minus), Haendler-Klub, Fehlkauf (Chris 22.12., `ki-fehlkauf.md`), sehr gutes Angebot.
+ * EINE gemeinsame Frage fuer alle Verkaufswege (auch „Stars halten“). Ausnahmen: Kasse im Minus, Haendler-Klub, Fehlkauf (Chris 22.12.,
+ * `ki-fehlkauf.md`), Angebot mit Gewinn (ab 1,15 x), Gehaelter ueber Grenze oder Einnahmen.
  */
 export function haltefristSperrt(gameState: GameState, teamId: string, playerId: string, angebot?: number | null): boolean {
   if (!haltefristAktivFuer(gameState) || !istKiKlub(gameState, teamId)) return false;
@@ -86,7 +89,9 @@ export function haltefristSperrt(gameState: GameState, teamId: string, playerId:
   if (istHaendler(gameState, teamId)) return false;
   if (listenEintragFuer(gameState, teamId, playerId)?.grund === "fehlkauf") return false;
   const gekostet = Math.max((zugang.fee ?? 0) + (zugang.handgeld ?? 0), zugang.marketValue ?? 0);
-  return !(angebot != null && gekostet > 0 && angebot >= gekostet * HALTEFRIST_WERTE.angebotFaktor - 0.01);
+  if (angebot != null && gekostet > 0 && angebot >= gekostet * HALTEFRIST_WERTE.angebotFaktor - 0.01) return false;
+  // Zu teurer Kader: der Klub darf immer abbauen, sonst verschaerft die Frist die Schere. Zuletzt gefragt (teuerste Rechnung).
+  return !gemerktJe("haltefrist-gehalt", gameState, teamId, () => gehaltUeberGrenze(gameState, teamId));
 }
 
 /** Sommer (auch Saisonende davor) und jeder Spieltag der Saison als eigener Platz: was davor gebucht wurde, gehoert zum selben Fenster. */

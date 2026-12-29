@@ -94,8 +94,7 @@ export function geldplanSperrtKauf(
     // Unter der Grenze gilt auch die Ablöse-Prüfung gegen das Kaufgeld, sonst kaufen reiche Klubs freier.
     const ueberKaufGeld = !input.vertragslos && input.fee > plan.kaufGeld + 0.05;
     if (billig) return ueberKaufGeld;
-    const ruecklagenRaum = Math.max(0, eigeneKasse(gameState, teamId) - GEHALTSMASSE.ruecklageSockel * plan.einnahmenJahr) * GEHALTSMASSE.ruecklageAnteil;
-    const grenze = plan.einnahmenJahr * GEHALTSMASSE.quote + ruecklagenRaum - plan.ratenJahr;
+    const grenze = gehaltsGrenze(gameState, teamId, plan);
     const laufend = input.kommtZumWechsel ? gehaltssummeNaechsteSaison(gameState, teamId) : plan.gehaltJahr;
     if (laufend + input.gehaltZugesagt + input.gehalt <= grenze + 0.005) return ueberKaufGeld;
   }
@@ -114,6 +113,19 @@ export function geldplanSperrtKauf(
   }
   if (input.gehaltZugesagt + input.gehalt > gehaltFrei + 0.005) return true;
   return !input.vertragslos && input.fee > Math.max(plan.kaufGeld, erloesFrei) + 0.05;
+}
+
+/** Die Gehaltsgrenze: feste Einnahmen plus Rücklagen-Raum minus Raten (Kaufsperre und Haltefrist rechnen dieselbe). */
+function gehaltsGrenze(gameState: GameState, teamId: string, plan: KlubGeldplan): number {
+  const ruecklagenRaum = Math.max(0, eigeneKasse(gameState, teamId) - GEHALTSMASSE.ruecklageSockel * plan.einnahmenJahr) * GEHALTSMASSE.ruecklageAnteil;
+  return plan.einnahmenJahr * GEHALTSMASSE.quote + ruecklagenRaum - plan.ratenJahr;
+}
+
+/** Zahlt der Klub mehr Gehalt, als seine Grenze oder seine festen Einnahmen hergeben? (Haltefrist: dann darf er verkaufen.) */
+export function gehaltUeberGrenze(gameState: GameState, teamId: string): boolean {
+  if (!geldplanGilt(gameState)) return false;
+  const plan = klubGeldplan(gameState, teamId);
+  return plan.gehaltJahr > Math.min(gehaltsGrenze(gameState, teamId, plan), plan.einnahmenJahr) + 0.005;
 }
 
 /** Jahresgehälter, die der Klub trägt: in der laufenden Saison die heutigen, am Saisonende die der nächsten (in der dann gültigen Liga). */

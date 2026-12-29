@@ -13,8 +13,8 @@ Ein Gehalts-Tausch kommt nur zustande, wenn der Neue mindestens 15 % wertvoller 
 ## Haltefrist (KI)
 - Wer kauft (auch eigener Nachwuchs, Vertragslose, Vorvertrag), hält **zwei Transferfenster** (rund eine Saison). Spieler aus dem Startkader ohne Zugang im Verlauf sind frei.
 - Ein KI-Klub holt einen Spieler, den er selbst verkauft hat, in derselben Frist **nicht zurück** (Ausnahmen wie bisher: Notauffüllen auf den Mindestkader, Rückkaufrecht).
-- **Trotzdem abgeben darf er** bei Kasse im Minus, als Händler-Klub (Gewinn-Drang ab 8: C-C, L-D, W-L), bei einem erkannten Fehlkauf (`ki-fehlkauf.md`) oder bei einem sehr guten Angebot (ab 1,3 × dessen, was er gekostet hat, mindestens Marktwert beim Kauf).
-- Unter KI-Klubs wird auf gehaltene Spieler gar nicht geboten (außer den Ausnahmen Geldnot, Händler, Fehlkauf); das „sehr gute Angebot“ trifft damit praktisch nur Auslandsangebote.
+- **Trotzdem abgeben darf er** bei Kasse im Minus, als Händler-Klub (Gewinn-Drang ab 8: C-C, L-D, W-L), bei einem erkannten Fehlkauf (`ki-fehlkauf.md`) bei einem Angebot mit Gewinn (ab 1,15 × dessen, was er gekostet hat, mindestens Marktwert beim Kauf) oder wenn seine Gehälter über der Gehaltsgrenze des Geldplans oder über den festen Einnahmen liegen (`gehaltUeberGrenze`).
+- KI-Klubs bieten weiter auf gehaltene Spieler; `legeAngebotAn` lässt nur Gebote durch, die eine Ausnahme erfüllen.
 - Menschen-Klubs sind frei, auch als Käufer bei der KI (Angebote von Menschen beantwortet der KI-Klub wie bisher). Auslandsklubs bleiben unberührt. Schuldenverkauf und Vertragsauflösung bleiben, wie sie sind.
 
 ## Offen
