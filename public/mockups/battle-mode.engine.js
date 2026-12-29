@@ -103125,7 +103125,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.save();
     // Staubfahne hinter dem Laeufer (Tempo sichtbar), aus der Schrittzahl, ohne Zufall
     if(laeuft&&!hub)for(let i=0;i<3;i++){
-      const f=((u.vizSchritt||0)*2+i/3)%1, q=spiP(o.x-0.35-f*1.3,o.y+(i-1)*0.14);
+      const f=(((u.vizSchritt||0)*2+i/3)%1+1)%1, q=spiP(o.x-0.35-f*1.3,o.y+(i-1)*0.14);
       ctx.fillStyle="rgba(236,214,170,"+(0.5*(1-f)).toFixed(3)+")"; ctx.beginPath(); ctx.arc(q[0],q[1]-spiKam.T*(0.04+f*0.12),spiKam.T*(0.05+f*0.1),0,6.283); ctx.fill();
     }
     const schrumpf=1-0.35*Math.min(1,pose.hub);
