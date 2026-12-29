@@ -587,7 +587,7 @@
   // Das gezeigte Duell bekommt Luft: die beiden stehen mindestens eine Figurenbreite nebeneinander, Umstehende weichen aus (nur Bild).
   function bfiDuellPlatz(kr,liste,du){
     if(!du)return;
-    const A=liste.find(e=>e.u.bfIdx===du.a), Z=liste.find(e=>e.u.bfIdx===du.z); if(!A||!Z||A.u.down||Z.u.down)return;
+    const A=liste.find(e=>e.u.bfIdx===du.a), Z=liste.find(e=>e.u.bfIdx===du.z); if(!A||!Z)return;
     const w=bfiGlatt((t-Math.max(du.seit,bfiDu.totalBis))/0.4);
     const schieb=(e,dx,dy)=>{ const [ax,ay]=bfiVonBild(kr,dx*w,dy*w); e.gx=Math.max(0.6,Math.min(BFI_N-0.6,e.gx+ax)); e.gy=Math.max(0.6,Math.min(BFI_N-0.6,e.gy+ay)); };
     let a=bfiP(kr,A.gx,A.gy), z=bfiP(kr,Z.gx,Z.gy);
@@ -863,10 +863,11 @@
         bfiRollenZeichen(q[0]-(nah?17:10),q[1]+8,nah?8:6,bfiRolle(u));
         continue;
       }
-      const txt=String(u.n||kernKuerzel(u));
+      const txt=String(u.n||kernKuerzel(u))+(u.down?" · K.o.":"");
       ctx.font="700 16px 'Barlow Condensed',sans-serif";
       const bt=ctx.measureText(txt).width+12, b=bt+20, h=21;
-      const wahl=bfiFrei([[q[0],q[1]+17],[q[0],q[1]-oben-14],[q[0]+figurB/2+b/2+2,q[1]-12],[q[0]-figurB/2-b/2-2,q[1]-12],[q[0],q[1]+42],[q[0]+figurB/2+b/2+2,q[1]+16],[q[0]-figurB/2-b/2-2,q[1]+16],[q[0],q[1]-oben-42]],b,h+5,belegt);
+      // Am Boden liegt die Figur quer: das Schild steht rechts daneben oder darueber, nie beim Nachbarn links.
+      const wahl=bfiFrei(u.down?[[q[0]+figurH/4,q[1]+19],[q[0]+figurH/2+b/2,q[1]-8],[q[0]+figurH/4,q[1]-figurB-16]]:[[q[0],q[1]+17],[q[0],q[1]-oben-14],[q[0]+figurB/2+b/2+2,q[1]-12],[q[0]-figurB/2-b/2-2,q[1]-12],[q[0],q[1]+42],[q[0]+figurB/2+b/2+2,q[1]+16],[q[0]-figurB/2-b/2-2,q[1]+16],[q[0],q[1]-oben-42]],b,h+5,belegt);
       belegt.push(wahl.r);
       bfiPille(wahl.x,wahl.y,b,h,c,"","#fff");
       ctx.lineWidth=2.5; ctx.strokeStyle=c; ctx.strokeRect(wahl.x-b/2,wahl.y-h/2,b,h);
@@ -892,7 +893,7 @@
     bfiBodenZeichnen(kr);
     bfiOrteBoden(kr,seitenAm);
     const pakt=bfiPakt(plan);
-    bfiBundLinie(kr,pakt);
+    if(bfiBundNeu(plan))bfiBundLinie(kr,pakt);   // nur beim Abschluss: danach reichen der zweite Ring und die kleine Zeile
     bfiLachen(kr,liste,plan);
     const wo=new Map(liste.map(e=>[e.u.bfIdx,e])), paar=bfiDuJetzt?[bfiDuJetzt.a,bfiDuJetzt.z]:null;
     // Tiefensortierung: Gefallene zuunterst, dann nach Bild-y; Requisiten und Fahnen reihen sich mit ein
@@ -900,7 +901,7 @@
     KP.orte.forEach((o,oi)=>{ const [ox,oy]=bfiWelt(o.x,o.y), gx=ox-bfiOrtRadius(oi)*0.68, gy=oy-bfiOrtRadius(oi)*0.68; dinge.push({fahne:oi,gx,gy,i:100+oi,y:bfiP(kr,gx,gy)[1]}); });
     BFI_LAGER.forEach(([lx,ly],s)=>{ if(!U.some(u=>u.side===s))return; const [vx,vy]=BFI_LAGERFAHNE[s], gx=lx+vx, gy=ly+vy; dinge.push({lager:s,gx,gy,i:200+s,y:bfiP(kr,gx,gy)[1]}); });
     bfiRequisiten().forEach((d,i)=>dinge.push({req:d,i:300+i,y:bfiP(kr,d.gx,d.gy)[1]}));
-    if(paar)for(const d of dinge)if(d.e&&paar.includes(d.e.u.bfIdx)&&!d.e.u.down)d.y+=1e5;
+    if(paar)for(const d of dinge)if(d.e&&paar.includes(d.e.u.bfIdx))d.y+=d.e.u.down?1e5:2e5;
     dinge.sort((p,q)=>p.y-q.y||p.i-q.i);
     for(const d of dinge){
       if(d.req){ bfiRequisitZeichnen(kr,d.req); continue; }
