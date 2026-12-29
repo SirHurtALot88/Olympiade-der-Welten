@@ -120,9 +120,13 @@ async function main() {
       await st.click().catch(() => undefined);
       await page.waitForTimeout(2500);
       await page.evaluate(() => {
-        const spd = document.getElementById("spd") || document.getElementById("mdffaSpeedBtn");
+        // Mini-DM hat eigene Knoepfe. Das dort versteckte #play darf NICHT gedrueckt werden (kein Mensch kommt daran): es startet die
+        // verdeckte Zwei-Seiten-Partie mit, die nach gut einer Minute den Endstand ueber die laufende Rundenshow legt.
+        const md = document.getElementById("minidmffa");
+        const mini = !!md && !md.hidden;
+        const spd = document.getElementById(mini ? "mdffaSpeedBtn" : "spd");
         for (let i = 0; i < 3 && spd && !/4/.test(spd.textContent || ""); i += 1) spd.click();
-        const play = document.getElementById("play") || document.getElementById("mdffaStart");
+        const play = document.getElementById(mini ? "mdffaStart" : "play");
         if (play && !/Pause/i.test(play.textContent || "")) play.click();
       });
       if (SCHRITTE.has("pause")) {
