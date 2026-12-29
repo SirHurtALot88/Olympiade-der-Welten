@@ -40,6 +40,14 @@ describe("Haltefrist", () => {
     expect(haltefristSperrt(stand(2, 11, kauf, { alt: true }), "A-A", "p1")).toBe(false);
   });
 
+  it("Draft in Saison 1 ist frei, echter Kauf und spaeteres Auffuellen sind gesperrt", () => {
+    const zugang = (saison: number, spieltag: number, source: string) => [{ ...eintrag(saison, spieltag, "buy", "A-A"), source }];
+    expect(haltefristSperrt(stand(1, 11, zugang(1, 1, "ai_roster_fill")), "A-A", "p1")).toBe(false);
+    expect(haltefristSperrt(stand(1, 11, zugang(1, 1, "ai_preseason_market_buy")), "A-A", "p1")).toBe(true);
+    expect(haltefristSperrt(stand(1, 11, zugang(1, 3, "ai_roster_fill")), "A-A", "p1")).toBe(true);
+    expect(haltefristSperrt(stand(2, 11, zugang(2, 1, "ai_roster_fill")), "A-A", "p1")).toBe(true);
+  });
+
   it("KI holt einen gerade Verkauften erst nach einer Saison zurueck", () => {
     const verkauf = [eintrag(2, 11, "sell", "A-A")];
     expect(kiRueckholSperre(stand(3, 1, verkauf), "A-A", "p1")).toBe(true);

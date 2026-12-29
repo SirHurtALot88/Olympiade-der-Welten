@@ -15,6 +15,7 @@ import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { listenEintragFuer } from "@/lib/market/transferliste";
 import { haltefristAktivFuer } from "@/lib/resolve/haltefrist";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
+import { isSeasonOne, isSeasonOneDraftBuySource } from "@/lib/season/transfer-season-policy";
 
 /** `@stellschraube` */
 export const HALTEFRIST_WERTE = {
@@ -38,6 +39,14 @@ function fensterVon(gameState: GameState, seasonId: string | null | undefined, m
 
 function fensterJetzt(gameState: GameState): number {
   return fensterVon(gameState, gameState.season.id, gameState.matchdayState?.matchdayId, isSeasonEndPhase(gameState.gamePhase ?? "season_active"));
+}
+
+/**
+ * Startkader: in Saison 1 vor dem ersten Spieltag gedraftet oder aufgefuellt. Steht als "buy" im Verlauf, ist aber kein Kauf im Sinne der Frist.
+ * Dieselbe Quelle (`ai_roster_fill`) traegt spaeteres Auffuellen (ab Spieltag 2 oder ab Saison 2) — das bleibt gesperrt.
+ */
+function istDraftZugang(e: TransferHistoryEntry): boolean {
+  return isSeasonOne(e.seasonId) && (nummer(e.matchdayId) || 1) === 1 && isSeasonOneDraftBuySource(e.source);
 }
 
 type Verlauf = { zugang: Map<string, TransferHistoryEntry>; abgang: Map<string, TransferHistoryEntry> };
@@ -83,7 +92,7 @@ function istHaendler(gameState: GameState, teamId: string): boolean {
 export function haltefristSperrt(gameState: GameState, teamId: string, playerId: string, angebot?: number | null): boolean {
   if (!haltefristAktivFuer(gameState) || !istKiKlub(gameState, teamId)) return false;
   const zugang = verlaufVon(gameState).zugang.get(`${teamId}|${playerId}`);
-  if (!zugang) return false; // Startkader und eigene Leute ohne Zugang: frei
+  if (!zugang || istDraftZugang(zugang)) return false; // Startkader (Draft) und eigene Leute ohne Zugang: frei
   if (fensterJetzt(gameState) - fensterVon(gameState, zugang.seasonId, zugang.matchdayId) >= HALTEFRIST_WERTE.fenster) return false;
   if ((gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) < 0) return false;
   if (istHaendler(gameState, teamId)) return false;

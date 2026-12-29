@@ -11,7 +11,7 @@ Chris: ein Spieler wechselt höchstens im Sommer und im Winter, also zweimal je 
 Ein Gehalts-Tausch kommt nur zustande, wenn der Neue mindestens 15 % wertvoller oder mindestens 15 % billiger (Gehalt ÷ 1,15) ist als der Abgang.
 
 ## Haltefrist (KI)
-- Wer kauft (auch eigener Nachwuchs, Vertragslose, Vorvertrag), hält **zwei Transferfenster** (rund eine Saison). Spieler aus dem Startkader ohne Zugang im Verlauf sind frei.
+- Wer kauft (auch eigener Nachwuchs, Vertragslose, Vorvertrag), hält **zwei Transferfenster** (rund eine Saison). Spieler aus dem Startkader sind frei: ohne Zugang im Verlauf, und ebenso der Draft bzw. das Auffüllen in Saison 1 vor dem ersten Spieltag (steht als Kauf im Verlauf, zählt aber nicht). Späteres Auffüllen zählt wie jeder Kauf.
 - Ein KI-Klub holt einen Spieler, den er selbst verkauft hat, in derselben Frist **nicht zurück** (Ausnahmen wie bisher: Notauffüllen auf den Mindestkader, Rückkaufrecht).
 - **Trotzdem abgeben darf er** bei Kasse im Minus, als Händler-Klub (Gewinn-Drang ab 8: C-C, L-D, W-L), bei einem erkannten Fehlkauf (`ki-fehlkauf.md`) bei einem Angebot mit Gewinn (ab 1,15 × dessen, was er gekostet hat, mindestens Marktwert beim Kauf) oder wenn seine Gehälter über der Gehaltsgrenze des Geldplans oder über den festen Einnahmen liegen (`gehaltUeberGrenze`).
 - KI-Klubs bieten weiter auf gehaltene Spieler; `legeAngebotAn` lässt nur Gebote durch, die eine Ausnahme erfüllen.
