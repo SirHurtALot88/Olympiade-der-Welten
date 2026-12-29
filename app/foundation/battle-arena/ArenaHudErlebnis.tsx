@@ -1531,9 +1531,12 @@ export default function ArenaHudErlebnis({
           const pb = spieler.find((x) => x.seite === 1 && x.brett === d.brett);
           const sieg = d.status === "fertig" && d.punkte != null ? (d.punkte > 0.5 ? "h" : d.punkte < 0.5 ? "g" : "") : "";
           const kl = d.status === "offen" ? "offen" : d.pause ? "pause" : d.status === "live" || d.dran ? "live" : sieg;
+          // FECHTEN AUF DER PLANKE (29.12.): ohne Sturz steht jedes Gefecht 0 : 0 Durchgaenge, gezaehlt wird dann, wer weiter vorn steht.
+          const plankeVorn = d.status === "live" && d.einheit === "Durchg." && d.stand && d.stand[0] === d.stand[1] && d.punkte != null && d.punkte !== 0.5
+            ? ` · ${d.punkte > 0.5 ? (heim?.shortCode ?? "Heim") : (gast?.shortCode ?? "Gast")} vorn` : "";
           return (
             <div key={d.brett} className={`pip ${kl}`} title={[`${d.a.join(" & ")} gegen ${d.b.join(" & ")}`, d.einheit && d.stand ? `${d.einheit}-Punkte (die Bühne zeigt die gehobenen kg der Größe)` : null].filter(Boolean).join(" · ")}>
-              <small>{d.pause ? `${d.wort ?? "Duell"} ${i + 1} · Pause` : d.status === "live" ? (d.label ? (d.wort && !d.dran ? d.label : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
+              <small>{d.pause ? `${d.wort ?? "Duell"} ${i + 1} · Pause` : d.status === "live" ? (d.label ? (d.wort && !d.dran ? `${d.label}${plankeVorn}` : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
               <Por src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
               <span className="n">{vorname(d.a.join(" & "))}</span>
               <span className="st t">{d.status === "offen" ? "– : –" : d.stand ? duellStandText(d, " : ") : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
