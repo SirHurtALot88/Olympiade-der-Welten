@@ -139,8 +139,11 @@
     try{ return fn(); }
     finally{ for(const [f,hatte,v] of alt){ if(hatte)u[f]=v; else delete u[f]; } }
   }
+  function hbiSetz(blick,extra){
+    return Object.assign({vx:blick===1?-2.9:2.9,vy:0,lunge:0,tgt:null,down:false,hop:0,vizBlick:blick,vizBlick8:blick===1?4:blick===3?0:blick===2?2:6,vizOhneSchild:true,vizWaffe:null},extra||{});
+  }
   function hbiFigur(u,x,y,sk,blick,extra,hantel){
-    const setz=Object.assign({vx:blick===1?-2.9:2.9,vy:0,lunge:0,tgt:null,down:false,hop:0,vizBlick:blick,vizBlick8:blick===1?4:blick===3?0:blick===2?2:6,vizOhneSchild:true,vizWaffe:null},extra||{});
+    const setz=hbiSetz(blick,extra);
     const prop=hantel?DISZIPLIN_PROP.gewichtheben:null, altZeichnen=prop?prop.zeichne:null;
     if(prop)prop.zeichne=hbiHantelMalen;   // nur fuer diesen Aufruf: die Iso-Halle zeigt die Pixel-Hantel
     try{
@@ -704,7 +707,7 @@
     let m=hbiMassSpeicher.get(u); if(m)return m;
     const c=document.createElement("canvas"); c.width=360; c.height=420;
     const g=c.getContext("2d",{willReadFrequently:true}); g.imageSmoothingEnabled=false;
-    hbiMitFeldern(u,{vx:u.side===0?2.9:-2.9,vy:0,lunge:0,tgt:null,down:false,hop:0,vizBlick:u.side===0?3:1,vizBlick8:u.side===0?0:4,vizOhneSchild:true,vizOhneMarke:true,vizWaffe:null},()=>{
+    hbiMitFeldern(u,hbiSetz(u.side===0?3:1,{vizOhneMarke:true}),()=>{
       g.translate(180,320); g.scale(1.55,1.55); zeichneSprite(g,u,0,-19,false); });
     const d=g.getImageData(0,0,c.width,c.height).data; let oben=-1, unten=-1;
     for(let y=0;y<c.height;y++){ let n=0; for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>230)n++; if(n>3){ if(oben<0)oben=y; unten=y; } }
