@@ -1,0 +1,27 @@
+/** Typen der Wünsche zwischen Spielstand-Anschluss und Verhandlung (Browser-tauglich). */
+import type { Wunsch } from "@/lib/contracts/spieler-wuensche";
+import type { KaderRolle } from "@/lib/data/olyDataTypes";
+
+export type WunschKontext = {
+  alter: number | null;
+  /** Rolle, die er in diesem Kader erwartet; `null`, wo es keine Zusagen gibt. */
+  erwartet: KaderRolle | null;
+  unzufrieden: boolean;
+  angebot: { rolle: KaderRolle | null; praemie: boolean; ausstieg: boolean; tabellenPlatz: number | null };
+  /** Faktor (< 1), mit dem die Zusage schon über die Vertragspunkte verbilligt hat: wird für Gewünschtes herausgerechnet. */
+  punkteRabatt: { rolle?: number; praemie?: number; ausstieg?: number };
+};
+
+export type WunschErgebnis = {
+  liste: Array<Wunsch & { erfuellt: boolean }>;
+  /** Forderung ohne Bleibewillen und Wünsche. */
+  ohne: number;
+  bleibeAnteil: number;
+  wunschAnteil: number;
+  bleibeBetrag: number;
+  /** Seine Forderung (mit Gehaltsboden, falls der greift). */
+  ergebnis: number;
+  bleibeTitel: string | null;
+  bleibeGruende: string[];
+  bleibtNichtWeil: "unzufrieden" | "angefressen" | "passt_nicht" | "kein_grund" | null;
+};
