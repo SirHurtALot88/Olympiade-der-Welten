@@ -8,8 +8,10 @@
  *  - Einnahmenhöhe (TV, Sponsoren, Fans): `festeEinnahmenNaechsteSaison` bzw. `festeEinnahmenFuer`, hier wird nichts dazugezählt.
  *  - Gehälter der nächsten Saison (Abstiegsklausel, Wünsche): `gehaltNaechsteSaison`.
  *  - Apron (Draft, Tarife): `estimateApronLevyAtSalary`.
- *  - Wertverlust und Verjüngen (Potenzial, Alter): Topf `verjuengen`, `VERJUENGEN_BEDARF`.
+ *  - Wertverlust und Verjüngen (Potenzial, Alter): Topf `verjuengen`, `kaderAusblick` (Regel `kaderErsatz`).
  */
+import { kaderAusblick } from "@/lib/contracts/kader-ausblick";
+import { kaderErsatzAktivFuer } from "@/lib/resolve/kader-ersatz";
 import { klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
 import { estimateApronLevyAtSalary } from "@/lib/ai/ai-apron-cost-service";
 import { darfNochLeihen, istInSchuldenNot, kreditSperrGrund, laufzeitDeckel, schuldenLage, SCHULDEN_VERKAUF } from "@/lib/ai/schulden-lage";
@@ -142,7 +144,7 @@ function rechne(gameState: GameState, teamId: string): KlubGeldplan {
   nimm("ruecklage", ruecklage, unsicher ? "Rücklage (Auf-/Abstieg unsicher)" : "Rücklage");
   const tilgen = Math.min(rest * GELDPLAN.tilgen[charakter], Math.max(0, lage.schuld - ratenJahr * offen));
   nimm("schulden", tilgen, lage.schuld > 0 ? "Schulden schneller abbauen" : "keine Schulden");
-  nimm("verjuengen", VERJUENGEN_BEDARF, "Ersatz für absehbare Abgänge");
+  nimm("verjuengen", kaderErsatzAktivFuer(gameState) ? kaderAusblick(gameState, teamId).ersatzBedarf : 0, "Ersatz für absehbare Abgänge");
   nimm("wunsch", 0, "großer Wunschspieler");
   const kaufGeld = rund(toepfe.filter((t) => t.id === "verjuengen" || t.id === "wunsch").reduce((s, t) => s + t.betrag, 0) + rest);
   const verleihen = lage.schuld > 0 || fehlbetrag > 0 ? 0 : rund(rest);
@@ -174,9 +176,6 @@ function rechne(gameState: GameState, teamId: string): KlubGeldplan {
     verkaufen: { muss, erloesZiel: muss ? rund(Math.max(0, fehlbetrag + lage.schuld - Math.max(0, kasse))) : 0, grund: muss ? grundFuerVerkauf(lage) : null },
   };
 }
-
-/** Platzhalter bis PR 2: hier landet der Ersatzbedarf für absehbare Abgänge. */
-const VERJUENGEN_BEDARF = 0;
 
 function grundFuerVerkauf(lage: ReturnType<typeof schuldenLage>): string {
   return lage.verzug ? "Kredit im Verzug" : lage.zuHoch ? "Schulden über der Grenze" : "Gehälter und Raten über den Einnahmen";

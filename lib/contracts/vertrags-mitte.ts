@@ -3,6 +3,9 @@
  * WAS sie mit denen tut, die sie nicht verlaengert: erst auf die Transferliste, der Spielervermittler nur als letzter Ausweg am Ende des Mitte-Fensters.
  * Das Verlaengern selbst bleibt in `ki-verlaengerung-in-saison.ts`.
  */
+import { KADER_AUSBLICK } from "@/lib/contracts/kader-ausblick";
+import { ersatzGeldSicher, KADER_ERSATZ_ZAHLEN, kaderSparkurs } from "@/lib/contracts/kader-ersatz";
+import { kaderErsatzAktivFuer } from "@/lib/resolve/kader-ersatz";
 import { jahresRahmenFuer } from "@/lib/contracts/kader-sicherung-verlaengerung";
 import { handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { gehaltsgeldFuer } from "@/lib/finance/gehaltsgeld";
@@ -116,6 +119,8 @@ export function sprengtGehaltsbudget(gameState: GameState, teamId: string, altes
   if (!(erhoehung > 0.005)) return false;
   const geld = gehaltsgeldFuer(gameState, teamId);
   if (!geld.gedeckelt) return false;
+  // KADER_ERSATZ, Notbremse: im Sparkurs nur 90 % des Budgets, ohne den Ausgleich ueber den Stand vor den Verlaengerungen.
+  if (kaderSparkurs(gameState, teamId)) return geld.gebunden + erhoehung > geld.budget * KADER_ERSATZ_ZAHLEN.sparkursGehalt + 0.005;
   const vorher = gameState.rosters
     .filter((r) => r.teamId === teamId)
     .reduce((s, r) => s + (r.inSaisonVerlaengerung?.seasonId === gameState.season.id ? r.inSaisonVerlaengerung.altesGehalt : (r.salary ?? 0)), 0);
@@ -195,14 +200,16 @@ export function pruefeVerkaufStattAuslaufen(
   // Ein Ergaenzungsspieler, den der Klub auch verlaengern wuerde, geht nur fuer einen besseren.
   const mindestAnteil = fall.grund === "ergaenzung" ? VERTRAGS_MITTE.ERSATZ_MW_BESSER : undefined;
   const ersatz = bezahlbarerErsatz(gameState, { teamId: fall.teamId, abgang: spieler, vertrag, rang: fall.rang, erloes: angebot.preisMin, freie, belegt, mindestAnteil });
-  if (!ersatz) return { verkaufen: false, warum: "kein_ersatz" };
+  // KADER_ERSATZ: ohne passenden Vertragslosen reicht es, wenn das Ersatzgeld sicher ist (der Geldplan haelt es fuer den naechsten Kauf zurueck).
+  const sicher = !ersatz && kaderErsatzAktivFuer(gameState) && ersatzGeldSicher(gameState, fall.teamId, fall.playerId, angebot.preisMin);
+  if (!ersatz && !sicher) return { verkaufen: false, warum: "kein_ersatz" };
   const gesamt = gesamtSpieltage(gameState);
   const restAnteil = gesamt > 0 ? Math.max(0, gesamt - gespielteSpieltage(gameState)) / gesamt : 0;
-  const verlust = Math.max(0, marktwertFuer(gameState, spieler) - ersatz.marktwert) * restAnteil;
-  if (angebot.preisMin - ersatz.kosten <= verlust) return { verkaufen: false, warum: "lohnt_nicht" };
+  const verlust = Math.max(0, marktwertFuer(gameState, spieler) - (ersatz?.marktwert ?? marktwertFuer(gameState, spieler) * KADER_AUSBLICK.ERSATZ_ANTEIL)) * restAnteil;
+  if (angebot.preisMin - (ersatz?.kosten ?? 0) <= verlust) return { verkaufen: false, warum: "lohnt_nicht" };
   const gebucht = bucheVermittler(gameState, { teamId: fall.teamId, activePlayerId: vertrag.id, quelle: "ki" });
   if (!gebucht.ok) return { verkaufen: false, warum: "vermittler" };
-  return { verkaufen: true, gameState: gebucht.gameState, erloes: angebot.preisMin, ersatzId: ersatz.spieler.id };
+  return { verkaufen: true, gameState: gebucht.gameState, erloes: angebot.preisMin, ersatzId: ersatz?.spieler.id ?? "" };
 }
 
 /** Liegt fuer diesen Spieler schon ein Wechsel oder ein offenes Angebot vor? Dann bleibt der Vermittler draussen. */
@@ -234,6 +241,8 @@ export function fuehreVertragsMitteAbgabenAus(input: {
   const auftraege: Array<{ teamId: string; playerId: string; erloesMin: number }> = [];
   for (const fall of merker) {
     if (!steuertKiTeam(stand, fall.teamId) || hatAngebot(stand, fall.playerId)) continue;
+    // KADER_ERSATZ: nie viele zugleich auf den Markt.
+    if (kaderErsatzAktivFuer(stand) && auftraege.filter((a) => a.teamId === fall.teamId).length >= KADER_ERSATZ_ZAHLEN.verkaeufeJeKlub) continue;
     const vertrag = stand.rosters.find((r) => r.teamId === fall.teamId && r.playerId === fall.playerId);
     if (!vertrag || (vertrag.contractLength ?? 0) !== 1 || vertrag.inSaisonVerlaengerung?.seasonId === stand.season.id) continue;
     const urteil = pruefeVerkaufStattAuslaufen(stand, fall, freie, belegt);
