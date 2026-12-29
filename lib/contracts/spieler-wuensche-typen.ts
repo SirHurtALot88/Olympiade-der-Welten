@@ -8,7 +8,7 @@ export type WunschKontext = {
   erwartet: KaderRolle | null;
   unzufrieden: boolean;
   angebot: { rolle: KaderRolle | null; praemie: boolean; ausstieg: boolean; tabellenPlatz: number | null };
-  /** Faktor (< 1), mit dem die Zusage schon über die Vertragspunkte verbilligt hat: wird für Gewünschtes herausgerechnet. */
+  /** Faktor (< 1), mit dem die Zusage schon über die Vertragspunkte verbilligt hat: der Wunsch zählt nur darüber hinaus. */
   punkteRabatt: { rolle?: number; praemie?: number; ausstieg?: number };
 };
 
@@ -16,6 +16,8 @@ export type WunschErgebnis = {
   liste: Array<Wunsch & { erfuellt: boolean }>;
   /** Forderung ohne Bleibewillen und Wünsche. */
   ohne: number;
+  /** Die Forderung, wie sie ohne die Regel wäre (misst die Stimmung). */
+  heute: number;
   bleibeAnteil: number;
   wunschAnteil: number;
   bleibeBetrag: number;

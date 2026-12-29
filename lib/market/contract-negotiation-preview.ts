@@ -49,7 +49,7 @@ import type { KiLaufzeitPlan } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { LOYAL_HARMONIE_ABZUG, loyalHarmonieGilt, TEAM_HARMONIE_ABZUG, teamHarmonieGilt } from "@/lib/contracts/loyal-harmonie-abzug";
 import { GEHALTS_NACHLASS, gehaltsNachlassTitel, type GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
 import { gehaltsNachlassVon, type GehaltsNachlassKontext } from "@/lib/contracts/gehalts-nachlass-spielstand";
-import { wunschErfuellt, wuenscheFuer, wunschRechnung, type Wunsch } from "@/lib/contracts/spieler-wuensche";
+import { wunschErfuellt, wuenscheFuer, wunschRechnung, WUENSCHE, type Wunsch } from "@/lib/contracts/spieler-wuensche";
 import type { WunschKontext, WunschErgebnis } from "@/lib/contracts/spieler-wuensche-typen";
 
 type ContractPreviewInput = {
@@ -2077,6 +2077,8 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
             idealLength: contractPreference.idealLength,
             shapePreference: contractPreference.shapePreference,
             erwartet: wunschLage.erwartet,
+            mindestLaufzeit: laufzeitBewertung?.mindest,
+            hoechstLaufzeit: laufzeitBewertung?.hoechst,
           },
           { star: laufzeitBewertung?.star === true, unzufrieden: wunschLage.unzufrieden },
         )
@@ -2084,8 +2086,6 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
   const wunschErfuellteListe = wunschLage
     ? wunschListe.filter((w) => wunschErfuellt(w, { laufzeit: contractLength, form: contractShape, ...wunschLage.angebot }))
     : [];
-  // Die Wünsche ersetzen die pauschalen Wunsch-Zu- und Abschläge, sonst zählte derselbe Wunsch doppelt.
-  const wunschPraeferenzPct = wunschLage ? 0 : (contractPreference?.salaryAdjustmentPct ?? 0);
   let wunschErgebnis: WunschErgebnis | null = null;
 
   if (draftForderung && input.player && baseExpectedSalary != null) {
@@ -2130,16 +2130,13 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       contractLength,
       input.player,
       teamFit,
-      wunschPraeferenzPct,
+      contractPreference?.salaryAdjustmentPct ?? 0,
       input.laufzeitNachlass ?? null,
     );
     const fitDemandMultiplier = deriveFitDemandMultiplier(teamFit);
     const trustMultiplier = input.priorBadExperience ? 1.12 : 1;
     const moodMultiplier = 1 + moodDemand;
-    // Der allgemeine Abschlag für frühes Geld entfällt, wenn frühes Geld sein Wunsch ist (er steckt dann im Wunsch).
-    const contractShapeSignal = deriveContractShapeDemandSignal(
-      contractShape === "front_loaded" && wunschListe.some((w) => w.key === "geld_vorne") ? "balanced" : contractShape,
-    );
+    const contractShapeSignal = deriveContractShapeDemandSignal(contractShape);
     const teamDemandSignals = deriveTeamDemandSignals(input, input.player, teamFit);
 
     demandBreakdown.push(buildDemandEntry({
@@ -2297,20 +2294,21 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     nachlass && nachlass.stufe !== "nichts"
       ? { titel: gehaltsNachlassTitel(nachlass, Boolean(input.gehaltsNachlass?.verlaengerung)), gruende: nachlass.gruende.map((g) => g.text), stufe: nachlass.stufe }
       : null;
-  // WÜNSCHE (29.12.): Rabatte auf gewünschte Zusagen nicht doppelt zählen, dann „Will bleiben“ und erfüllte Wünsche auf die Forderung.
+  // WÜNSCHE (29.12.): auf die heutige Forderung kommen „Will bleiben“ und, was die erfüllten Wünsche über schon eingerechnete
+  // Abschläge (Wunschlaufzeit/-form, Zusagen) hinaus bringen. Nie teurer als ohne die Regel.
   if (wunschLage && expectedSalary != null && expectedSalary > 0) {
-    let doppelt = 1;
-    for (const w of wunschListe) {
-      const rabatt = w.key === "rolle" || w.key === "praemie" || w.key === "ausstieg" ? wunschLage.punkteRabatt[w.key] : null;
-      if (rabatt != null && rabatt > 0 && rabatt < 1) doppelt *= rabatt;
-    }
-    if (doppelt < 1) {
-      demandMultiplier = demandMultiplier != null ? demandMultiplier / doppelt : null;
-      expectedSalary = roundMoney(expectedSalary / doppelt, 2) ?? expectedSalary;
-    }
-    // Ein Unzufriedener schenkt nichts.
-    const bleibeAnteil = !wunschLage.unzufrieden && nachlass ? nachlass.anteil : 0;
-    const rechnung = wunschRechnung(bleibeAnteil, wunschErfuellteListe, laufzeitBewertung?.star === true);
+    const langeStarBindung = laufzeitBewertung?.star === true && contractLength > 2;
+    const hat = (...keys: Wunsch["key"][]) => wunschErfuellteListe.some((w) => keys.includes(w.key));
+    const eingerechnet = (key: string) => Math.min(1, demandBreakdown.find((z) => z.key === key)?.multiplier ?? 1);
+    let schonDrin = 1;
+    if (hat("lang", "kurz", "geld_vorne", "gleich")) schonDrin *= eingerechnet("player_contract_wish_salary");
+    if (hat("geld_vorne")) schonDrin *= eingerechnet("shape_front_loaded_cash_now");
+    for (const key of ["rolle", "praemie", "ausstieg"] as const) if (hat(key)) schonDrin *= wunschLage.punkteRabatt[key] ?? 1;
+    const anteil = nachlass?.anteil ?? 0;
+    // Was heute schon in der Forderung steckt (KI-Abschluss); ein Unzufriedener gibt darüber hinaus nichts.
+    const bleibeHeute = input.gehaltsNachlass?.alsForderung && !langeStarBindung ? anteil : 0;
+    const bleibeNeu = wunschLage.unzufrieden ? 0 : langeStarBindung ? anteil * WUENSCHE.BLEIBE_ANTEIL_STAR_LANG : anteil;
+    const rechnung = wunschRechnung({ bleibe: bleibeNeu, bleibeHeute, erfuellt: wunschErfuellteListe, schonDrin, star: laufzeitBewertung?.star === true });
     const ohne = expectedSalary;
     if (rechnung.bleibe > 0 && nachlass) {
       pushDemandBreakdown(demandBreakdown, {
@@ -2337,6 +2335,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     wunschErgebnis = {
       liste: wunschListe.map((w) => ({ ...w, erfuellt: wunschErfuellteListe.includes(w) })),
       ohne,
+      heute: roundMoney(ohne * (1 - bleibeHeute), 2) ?? ohne,
       bleibeAnteil: rechnung.bleibe,
       wunschAnteil: rechnung.wuensche,
       bleibeBetrag: roundMoney(ohne * rechnung.bleibe, 2) ?? 0,
@@ -2559,7 +2558,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       contractLength,
       input.player,
       teamFit,
-      wunschPraeferenzPct,
+      contractPreference?.salaryAdjustmentPct ?? 0,
       input.laufzeitNachlass ?? null,
     );
     if (contractLengthSignal.reason) {
@@ -2706,7 +2705,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     const styleScoreRaw = contractStyleScore;
     const prefScoreRaw = contractPreference?.scoreAdjustment ?? 0;
     const lengthScoreRaw = contractLengthSignal.score;
-    conditionsAdjustmentPct = clamp(-(styleScoreRaw + prefScoreRaw + lengthScoreRaw) * 0.005, wunschLage ? 0 : -0.04, 0.08);
+    conditionsAdjustmentPct = clamp(-(styleScoreRaw + prefScoreRaw + lengthScoreRaw) * 0.005, wunschErfuellteListe.some((w) => ["lang", "kurz", "geld_vorne", "gleich"].includes(w.key)) ? 0 : -0.04, 0.08);
 
     // --- Persoenlichkeits-Schwellen (Abschnitt 1, "angebotsreaktive Traits") ---
     // Ersetzen die alten mercenary_lowball/_paid + ego_lowball/_signal Score-Eintraege: wie

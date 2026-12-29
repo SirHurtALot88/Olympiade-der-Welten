@@ -11,6 +11,8 @@ import type { VertragsPunkteAnsicht, VertragsPunkteWahl } from "@/lib/contracts/
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { klauselGehaltFaktor, type Werbeklausel } from "@/lib/marketing/marketing-modell";
 import { buildSharedRankMap } from "@/lib/foundation/player-discipline-rank-core";
+import { tischWuensche, type TischWuensche } from "@/lib/contracts/spieler-wuensche-ansicht";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { alleTraitsVon } from "@/lib/marketing/marketing-klausel";
 import { vertragsCharakterText, vertragsCharakterVon, type VertragsCharakter } from "@/lib/persoenlichkeit/vertrags-charakter";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
@@ -44,6 +46,8 @@ export type TischAnsichtDaten = {
   verlangt: number | null;
   laufzeiten: Array<{ laufzeit: number; forderung: number | null; nurZumVollenPreis: boolean; gesperrt: string[] }>;
   vertragsPunkte: VertragsPunkteAnsicht | null;
+  /** Nur mit der Regel `spielerWuensche`. */
+  wuensche: TischWuensche | null;
   /** Nur wo die Werbeklausel je Vertrag waehlbar ist. */
   werbeklauselWaehlbar: Array<{ wert: Werbeklausel; faktor: number }> | null;
   /** Faktor, mit dem das verhandelte Gehalt im Vertrag steht (Werbung); 1 = unveraendert. */
@@ -159,6 +163,9 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
       verlangt,
       laufzeiten: optionen.map((o) => ({ ...o, gesperrt: o.gesperrt.filter((g) => !ANGEBOT_ODER_ER.has(g)) })),
       vertragsPunkte: vorschau.vertragsPunkte ?? null,
+      wuensche: vorschau.negotiationPreview?.wuensche
+        ? tischWuensche(vorschau.negotiationPreview.wuensche, { alter: spieler ? alterVonSpieler(gameState, spieler.id) : null, traits, geschlecht })
+        : null,
       werbeklauselWaehlbar:
         klausel && !klausel.teamSatz
           ? ([-1, 0, 1] as Werbeklausel[])

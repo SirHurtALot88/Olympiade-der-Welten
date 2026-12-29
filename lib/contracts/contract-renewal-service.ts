@@ -1349,7 +1349,7 @@ function buildPreviewRow(input: {
   const vorschauDaten = { save, team, player, rosterEntry: entry, offeredSalary: null, contractShape: wunschForm ?? undefined, wuensche: wunschKontext };
   let negotiationPreview = buildNegotiationPreviewForRoster({ ...vorschauDaten, contractLength: recommendedLength });
   const moraleVorab = vertragswertKontext && player
-    ? assessPlayerMorale({ gameState: save.gameState, playerId: player.id, teamId: entry.teamId, renewalSalaryPreview: negotiationPreview.wuensche?.ohne ?? negotiationPreview.expectedSalary })
+    ? assessPlayerMorale({ gameState: save.gameState, playerId: player.id, teamId: entry.teamId, renewalSalaryPreview: negotiationPreview.wuensche?.heute ?? negotiationPreview.expectedSalary })
     : null;
   if (vertragswertKontext && moraleVorab?.moraleContractLengthLimit != null && recommendedLength > moraleVorab.moraleContractLengthLimit) {
     // Moral begrenzt die Laufzeit (bestehende Regel): Angebot fuer die erlaubte Laufzeit neu bauen.
@@ -1361,7 +1361,7 @@ function buildPreviewRow(input: {
         gameState: save.gameState,
         playerId: player.id,
         teamId: entry.teamId,
-        renewalSalaryPreview: negotiationPreview.wuensche?.ohne ?? negotiationPreview.expectedSalary,
+        renewalSalaryPreview: negotiationPreview.wuensche?.heute ?? negotiationPreview.expectedSalary,
       })
     : null;
   // Phase B: a motivated (high-morale) / loyal player accepts a further discount for the SECURITY of a
@@ -2659,8 +2659,8 @@ export function previewContractRenewalAction(input: {
           gameState: input.save.gameState,
           playerId: player.id,
           teamId: input.teamId,
-          // Die Stimmung misst gegen die Forderung OHNE Wünsche und Bleibewillen, sonst belohnte sie denselben Nachlass ein zweites Mal.
-          renewalSalaryPreview: negotiationPreview?.wuensche?.ohne ?? negotiationPreview?.expectedSalary ?? null,
+          // Die Stimmung misst gegen die Forderung ohne die Regel, sonst belohnte sie denselben Nachlass ein zweites Mal.
+          renewalSalaryPreview: negotiationPreview?.wuensche?.heute ?? negotiationPreview?.expectedSalary ?? null,
         })
       : null;
   /**

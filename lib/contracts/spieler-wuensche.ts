@@ -11,9 +11,12 @@ import type { ContractShape, KaderRolle } from "@/lib/data/olyDataTypes";
 import { KADERROLLEN, rollenIndex, rollenInfo } from "@/lib/market/kaderrolle";
 
 export const WUENSCHE = {
-  /** Was alle Wünsche zusammen höchstens bringen: je nach Person 12 bis 22 %. */
+  /** Was alle Wünsche zusammen bringen: je nach Person 12 bis 22 %, bei wenigen bis 30 %. */
   BASIS: 0.12,
   SPANNE: 0.1,
+  /** Jeder Zehnte etwa gibt noch mehr. */
+  GROSSZUEGIG_AB: 0.9,
+  GROSSZUEGIG_PLUS: 0.08,
   SOELDNER_PLUS: 0.02,
   /** Stars geben je Wunsch deutlich weniger. */
   STAR_FAKTOR: 0.38,
@@ -21,11 +24,10 @@ export const WUENSCHE = {
   /** Anteile der Wünsche an der Summe, der Herzenswunsch zuerst. */
   GEWICHTE_DREI: [0.5, 0.3, 0.2],
   GEWICHTE_ZWEI: [0.62, 0.38],
-  /** „Will unbedingt bleiben“ als Abschlag auf die Forderung: so viel vom Gehaltsnachlass (`gehalts-nachlass.ts`), bei Stars weniger. */
-  BLEIBE_ANTEIL: 0.7,
-  BLEIBE_ANTEIL_STAR: 0.55,
-  /** Wünsche und „Will bleiben“ zusammen: höchstens so viel. */
-  DECKEL: 0.3,
+  /** Ein Star, der für mehr als 2 Saisons bleibt, gibt vom Gehaltsnachlass (`gehalts-nachlass.ts`) nur so viel: rund 13 %. */
+  BLEIBE_ANTEIL_STAR_LANG: 0.55,
+  /** „Will bleiben“ und Wünsche zusammen: höchstens so viel. */
+  DECKEL: 0.35,
   DECKEL_STAR: 0.25,
   /** Ab diesem Platz in der Tabelle glaubt ein Titeljäger an die Titelchance. */
   TITELCHANCE_PLATZ: 4,
@@ -51,6 +53,9 @@ export type WunschPerson = {
   shapePreference: ContractShape;
   /** Rolle, die er erwartet; `null` = an diesem Tisch gibt es keine Zusagen (dann keine Rollen-, Prämien- oder Klauselwünsche). */
   erwartet: KaderRolle | null;
+  /** Seine Mindest- und Höchstlaufzeit (`laufzeit-forderung.ts`): ein Wunsch widerspricht ihr nie. */
+  mindestLaufzeit?: number | null;
+  hoechstLaufzeit?: number | null;
 };
 
 const norm = (t: string) => t.toLowerCase().replace(/[^a-z]/g, "");
@@ -63,6 +68,8 @@ function zufall(seed: string): number {
 
 /** WELCHE Wünsche er hat (ohne Größen): hängt nur an der Person, nie am Angebot. */
 export function wunschWahlFuer(p: WunschPerson): Array<Pick<Wunsch, "key" | "saisons" | "rolle">> {
+  const mindest = p.mindestLaufzeit ?? 1;
+  const hoechst = p.hoechstLaufzeit ?? 5;
   const t = new Set(p.traits.map(norm));
   const hat = (...namen: string[]) => namen.some((n) => t.has(n));
   const alter = p.alter;
@@ -78,8 +85,8 @@ export function wunschWahlFuer(p: WunschPerson): Array<Pick<Wunsch, "key" | "sai
     if (punkte > 0) kandidaten.push({ key, punkte: punkte + jitter(key), ...extra });
   };
   // Laufzeit: Sicherheit oder Freiheit, nie beides.
-  if (p.idealLength >= 3) nimm("lang", 3 + (alt ? 2 : 0) + (hat("loyal", "disciplined", "stable", "fainthearted") ? 1 : 0), { saisons: Math.min(3, p.idealLength) });
-  else nimm("kurz", 2.5 + (hat("mercenary", "independent") ? 1 : 0) + (jung ? 1 : 0), { saisons: 2 });
+  if (p.idealLength >= 3 && hoechst >= 3) nimm("lang", 3 + (alt ? 2 : 0) + (hat("loyal", "disciplined", "stable", "fainthearted") ? 1 : 0), { saisons: 3 });
+  else if (p.idealLength < 3 && mindest <= 2) nimm("kurz", 2.5 + (hat("mercenary", "independent") ? 1 : 0) + (jung ? 1 : 0), { saisons: 2 });
   // Geld: am Anfang oder gleichmäßig.
   if (p.shapePreference === "front_loaded") nimm("geld_vorne", 4 + (gierig ? 2 : 0) + (alt ? 1 : 0));
   else if (gierig || alt) nimm("geld_vorne", gierig ? 3 : 2);
@@ -102,6 +109,7 @@ export function wunschWahlFuer(p: WunschPerson): Array<Pick<Wunsch, "key" | "sai
 export function wuenscheFuer(p: WunschPerson, lage: { star: boolean; unzufrieden: boolean }): Wunsch[] {
   const wahl = wunschWahlFuer(p);
   let summe = WUENSCHE.BASIS + WUENSCHE.SPANNE * zufall(`${p.playerId}:wunsch:groesse`);
+  if (zufall(`${p.playerId}:wunsch:grosszuegig`) > WUENSCHE.GROSSZUEGIG_AB) summe += WUENSCHE.GROSSZUEGIG_PLUS;
   if (p.traits.map(norm).includes("mercenary")) summe += WUENSCHE.SOELDNER_PLUS;
   if (lage.star) summe *= WUENSCHE.STAR_FAKTOR;
   if (lage.unzufrieden) summe *= WUENSCHE.UNZUFRIEDEN_FAKTOR;
@@ -183,18 +191,43 @@ export function wunschHaken(w: Pick<Wunsch, "key" | "saisons">, ihn: string): st
   }
 }
 
-/** Was an der Forderung geändert wird: Bleibewillen und Wünsche, gemeinsam gedeckelt. */
-export type WunschRechnung = {
-  bleibe: number;
-  wuensche: number;
-  faktor: number;
-};
+/** Warum er das will, in einem Satz (Er-Form, der Aufrufer passt das Fürwort an). */
+export function wunschGrund(w: Pick<Wunsch, "key">, p: { alter: number | null; traits: readonly string[] }): string {
+  const t = new Set(p.traits.map(norm));
+  const alt = p.alter != null && p.alter >= 30;
+  const jung = p.alter != null && p.alter <= 23;
+  switch (w.key) {
+    case "lang":
+      return alt ? "In seinem Alter will er Sicherheit." : "Er will wissen, wo er in ein paar Jahren steht.";
+    case "kurz":
+      return jung ? "Er ist jung und will bald neu verhandeln." : "Er will sich nicht lange festlegen.";
+    case "geld_vorne":
+      return t.has("mercenary") || t.has("egomaniac") ? "Er will sein Geld sehen, und zwar jetzt." : alt ? "Wer weiß, wie lange er noch spielt." : "Er hat lieber früh etwas in der Hand.";
+    case "gleich":
+      return "Er mag klare Verhältnisse.";
+    case "rolle":
+      return jung ? "Er will spielen, um zu wachsen." : "Er will zeigen, dass er mehr kann.";
+    case "praemie":
+      return "Er will für jeden Einsatz etwas haben.";
+    case "ausstieg":
+      return "Er will sich eine Tür offen halten.";
+    case "titel":
+      return "Er will gewinnen.";
+  }
+}
 
-export function wunschRechnung(bleibeAnteil: number, erfuellt: readonly Wunsch[], star: boolean): WunschRechnung {
-  const deckel = star ? WUENSCHE.DECKEL_STAR : WUENSCHE.DECKEL;
-  const bleibe = Math.min(deckel, Math.max(0, bleibeAnteil) * (star ? WUENSCHE.BLEIBE_ANTEIL_STAR : WUENSCHE.BLEIBE_ANTEIL));
-  const roh = erfuellt.reduce((s, w) => s + w.anteil, 0);
-  const rest = 1 - (1 - deckel) / (1 - bleibe);
-  const wuensche = Math.min(roh, Math.max(0, rest));
+export type WunschRechnung = { bleibe: number; wuensche: number; faktor: number };
+
+/**
+ * WAS AUF DIE HEUTIGE FORDERUNG KOMMT. Nie teurer als heute: `bleibe` ist mindestens `bleibeHeute` (was heute schon in der Forderung
+ * steckt), und von den Wünschen zählt nur, was über die schon eingerechneten Abschläge (`schonDrin`, Faktor <= 1) hinausgeht.
+ */
+export function wunschRechnung(e: { bleibe: number; bleibeHeute: number; erfuellt: readonly Wunsch[]; schonDrin: number; star: boolean }): WunschRechnung {
+  const deckel = e.star ? WUENSCHE.DECKEL_STAR : WUENSCHE.DECKEL;
+  const bleibe = Math.max(e.bleibeHeute, Math.min(deckel, Math.max(0, e.bleibe)));
+  const roh = e.erfuellt.reduce((s, w) => s + w.anteil, 0);
+  const darueber = 1 - (1 - roh) / Math.min(1, Math.max(0.5, e.schonDrin));
+  const platz = 1 - (1 - deckel) / (1 - Math.min(bleibe, deckel));
+  const wuensche = Math.max(0, Math.min(darueber, platz));
   return { bleibe, wuensche, faktor: (1 - bleibe) * (1 - wuensche) };
 }
