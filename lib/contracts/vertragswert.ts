@@ -189,6 +189,8 @@ export type VertragswertSpieler = {
    * gesenkt. Lange Vertraege haben den groesseren Abstand (man bleibt im schlechten Verlauf gebunden) — vorsichtige Teams binden kuerzer.
    */
   risikoScheu?: number;
+  /** Vertragsende bringt kein Geld (Stempel `vertragsendeOhneGeld` und Menschen-Teil `vertragsende-wert`). */
+  endeOhneGeld?: boolean;
 };
 
 export type VertragswertPosten = {
@@ -220,7 +222,14 @@ function fortsetzung(s: VertragswertSpieler, verlauf: Verlauf, n: number): numbe
   const d = s.geduld;
   const mw = Math.max(0, s.marktwert);
   const abgang = (jahre: number) => VERTRAGSWERT.ABGANGS_FAKTOR * mw * marktwertFaktor(verlauf, jahre, s.rate);
-  const gehenLassen = d ** n * abgang(n);
+  // Vertragsende ohne Geld (`endeOhneGeld`): wer auslaufen laesst, bekommt nichts. Offen bleibt nur der Verkauf VOR dem letzten
+  // Vertragsjahr (Erloes, dafuer faellt der Ueberschuss dieses Jahres weg); bei einem letzten Jahr ist das die Verkaufsfrage selbst.
+  let gehenLassen = d ** n * abgang(n);
+  if (s.endeOhneGeld) {
+    const jahr = n - 1;
+    const letzterUeberschuss = marktgehaltVon(s) * marktwertFaktor(verlauf, jahr, s.rate) * (s.bedeutung * s.leistung - 1) + s.formkarte;
+    gehenLassen = n >= 2 ? Math.min(gehenLassen, Math.max(0, d ** jahr * (abgang(jahr) - letzterUeberschuss))) : 0;
+  }
   if (n >= H) return gehenLassen;
   const rest = H - n;
   const rabattFaktor = 1 - parameter.fortsetzungRabatt * (1 - MITTLERE_LAENGEN_FAKTOREN[rest]!);

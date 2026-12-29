@@ -40,6 +40,8 @@ import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { MORAL_VERHALTEN_TEIL, MORAL_VERHALTEN_ZAHLEN } from "@/lib/morale/moral-verhalten";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { laufenderVertragswert, vertragsPlanAktiv } from "@/lib/contracts/vertragswert-spielstand";
 import { resolveContractExitRenewBias } from "@/lib/contracts/contract-exit-renew-bias";
@@ -61,6 +63,8 @@ import {
  * kein Vertrags-Vorschau-Lauf vorliegt (Tests, Sim). Fehlt die Zeile, faellt die Abwaegung auf
  * die Werte aus dem Kader zurueck — sie wird dadurch vorsichtiger, nicht falsch.
  */
+export const AUFLOESUNG_RUHE_TEIL = "aufloesung-ruhe";
+
 export type AiDissolutionRenewalSignal = {
   /** Wuerde die Vertrags-Vorschau diesen auslaufenden Vertrag verlaengern (und koennte sie es)? */
   wouldRenew: boolean;
@@ -469,6 +473,13 @@ export function applyAiContractDissolutions(input: {
         ohneKadergroessenBremse: wirtschaftsRegel(gameState, "verkaufSchwellen") === "neu",
         vertragswert: vertragswertBeimHalten(gameState, team.teamId, playersById.get(offer.playerId) ?? null, rosterEntry),
       });
+      // AUFLOESUNG OHNE LEERE ANFRAGEN (Teil `aufloesung-ruhe`): wer beim KI-Klub nur ein Nein bekaeme, fragt nicht. Kein Log, kein Moral-Abzug;
+      // ein Mensch, der das Angebot liegen laesst, kostet den Spieler auch nichts. Er ist damit nicht zufrieden: statt der Aufloesung steht
+      // sein Wechselwunsch, den die KI beim Verkaufen liest.
+      if (decision.decision === "declined" && menschenTeilAktiv(gameState, AUFLOESUNG_RUHE_TEIL)) {
+        gameState = alsWechselwunsch(gameState, team.teamId, offer.playerId);
+        continue;
+      }
       decisions.push(decision);
 
       const decisionInput = {
@@ -491,6 +502,17 @@ export function applyAiContractDissolutions(input: {
     acceptedCount: decisions.filter((entry) => entry.decision === "accepted").length,
     declinedCount: decisions.filter((entry) => entry.decision === "declined").length,
   };
+}
+
+/** Der Wunsch zu gehen als Wechselwunsch (Teil `moral-verhalten`): die KI bietet ihn dann an. Erholt sich die Moral, zieht er ihn selbst zurueck. */
+function alsWechselwunsch(gameState: GameState, teamId: string, playerId: string): GameState {
+  if (!menschenTeilAktiv(gameState, MORAL_VERHALTEN_TEIL)) return gameState;
+  const bisher = gameState.seasonState.wechselWuensche ?? [];
+  const alt = bisher.find((w) => w.teamId === teamId && w.playerId === playerId);
+  if (alt?.seit) return gameState;
+  const seit = `${gameState.seasonState.seasonId ?? gameState.season.id}:${gameState.matchdayState?.matchdayId ?? ""}`;
+  const neu = { ...alt, playerId, teamId, tief: alt?.tief ?? MORAL_VERHALTEN_ZAHLEN.wunsch.spieltage, seit };
+  return { ...gameState, seasonState: { ...gameState.seasonState, wechselWuensche: [...bisher.filter((w) => w !== alt), neu] } };
 }
 
 /** W beim Halten (Stempel `vertragsPlan`), sonst null (dann die bisherige Abwaegung). */
