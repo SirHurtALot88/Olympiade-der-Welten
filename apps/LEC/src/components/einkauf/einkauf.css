@@ -57,7 +57,7 @@
 .eik a.eik-link:hover { color: var(--accent-ink); }
 .eik-name a.eik-link b { text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
 .eik-fest { table-layout: fixed; }
-.eik-fest td { overflow-wrap: anywhere; }
+.eik-fest td { overflow-wrap: break-word; hyphens: auto; }
 .eik-fest { min-width: 0; }
 .eik-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .eik-chips .eik-pill small { color: var(--faint); font-weight: 400; margin-left: 4px; }
@@ -71,3 +71,4 @@
 .eik-einklapp[open] > summary::before { content: "▾"; }
 .eik-einklapp > summary h2 { margin: 0; }
 .eik-einklapp[open] > summary { margin-bottom: 8px; }
+@media (max-width: 600px) { .eik-fest th, .eik-fest td { padding: 8px 3px; } .eik-fest td:first-child { color: var(--muted); } }
