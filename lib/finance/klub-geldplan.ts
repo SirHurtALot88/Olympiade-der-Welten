@@ -34,6 +34,8 @@ export const GELDPLAN = {
   kaderMin: 12,
   /** Rücklage bei Aufsteigern und Klubs in Abstiegsgefahr um diesen Faktor höher. `@stellschraube` */
   ruecklageUnsicher: 1.5,
+  /** Die Rücklage bindet höchstens diesen Anteil der Jahreseinnahmen, sonst kauft ein reicher Klub nie (Stand-Befund P-C). `@stellschraube` */
+  ruecklageAnteil: 0.2,
   /** Anteil des freien Geldes, den der Klub zum zusätzlichen Tilgen nimmt: vorsichtige Manager zuerst, mutige später. `@stellschraube` */
   tilgen: { ruhig: 1, taktiker: 0.6, hitzkopf: 0.3, draufgaenger: 0.15 } satisfies Record<ManagerCharakter, number>,
 } as const;
@@ -71,6 +73,8 @@ const rund = (w: number) => Math.round(w * 100) / 100;
  */
 export function geldplanSperrtKauf(gameState: GameState, teamId: string, input: { fee: number; kaderVorher: number; vertragslos: boolean }): boolean {
   if (!geldplanGilt(gameState) || input.kaderVorher < pflichtKaderFuer(gameState)) return false;
+  // Im Startdraft (Saison 1) gilt der Draft-Plan.
+  if (gameState.seasonState.leagueSetupStatus === "in_progress" || /(^|-)1$/.test(gameState.season.id)) return false;
   if (getTeamControlSettings(gameState, teamId)?.controlMode !== "ai") return false;
   const plan = klubGeldplan(gameState, teamId);
   return plan.verkaufen.muss || (!input.vertragslos && input.fee > plan.kaufGeld + 0.05);
@@ -136,7 +140,7 @@ function rechne(gameState: GameState, teamId: string): KlubGeldplan {
   const fehlend = Math.max(0, Math.max(GELDPLAN.kaderMin, pflichtKaderFuer(gameState)) - bleiben);
 
   const unsicher = istUnsicher(gameState, teamId);
-  const ruecklage = klubPlanReserveFuer(gameState, teamId) * (unsicher ? GELDPLAN.ruecklageUnsicher : 1);
+  const ruecklage = Math.min(klubPlanReserveFuer(gameState, teamId), einnahmenJahr * GELDPLAN.ruecklageAnteil) * (unsicher ? GELDPLAN.ruecklageUnsicher : 1);
 
   let rest = Math.max(0, kasse + einnahmen);
   const toepfe: GeldplanTopf[] = [];
