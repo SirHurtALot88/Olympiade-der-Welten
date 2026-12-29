@@ -6304,6 +6304,8 @@ export type SeasonState = {
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_GROSSES_ZIEL (29.12., lib/resolve/ki-grosses-ziel.ts): Wechselliste der laufenden Saison. */
+  /** GROSSES_ZIEL: je KI-Klub die Saison, seit der er fürs große Ziel spart. */
+  kiSparziel?: Record<string, { seit: number; verkauft?: number }> | null;
   kiGrossesZiel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLASSEN_AUSGLEICH (28.12., lib/resolve/klassen-ausgleich.ts): Wechselliste der laufenden Saison. */
   /** KLASSEN-AUSGLEICH: Zuschläge je Klasse (Rangfolge wie bei der letzten Abrechnung) und die Wechsel der letzten Abrechnung. */

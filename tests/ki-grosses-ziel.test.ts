@@ -1,10 +1,11 @@
 /** DAS GROSSE ZIEL (29.12., `docs/regeln/ki-grosses-ziel.md`): ein KI-Klub mit Geld bündelt es auf einen starken Spieler, am frischen Spiel geprüft. */
 import { describe, expect, it } from "vitest";
 
-import { grossesZielFuer } from "@/lib/ai/ki-grosses-ziel";
+import { darfSparen, grossesZielFuer, merkeSparziele, sparzielLaeuft } from "@/lib/ai/ki-grosses-ziel";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { achsWerte, ACHSEN } from "@/lib/ai/klub-philosophie";
 import { berechneKaeuferGebote } from "@/lib/ai/kaeufer-gebot";
+import { umschichtKandidat } from "@/lib/ai/ki-grosses-ziel-umschichten";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 
@@ -39,11 +40,11 @@ describe("Das große Ziel", () => {
     expect(grossesZielFuer(gs, teamId)).toBeNull();
   });
 
-  it("Regel neu: mit Geld gibt es eines, ohne Geld nicht", () => {
+  it("Regel neu: mit Geld ist es tragbar, ohne Geld bleibt nur das Sparziel", () => {
     const reich = stand("neu");
     expect(grossesZielFuer(reich.gs, reich.teamId)?.tragbar).toBeGreaterThan(0);
     const arm = stand("neu", -500);
-    expect(grossesZielFuer(arm.gs, arm.teamId)).toBeNull();
+    expect(grossesZielFuer(arm.gs, arm.teamId)!.tragbar).toBeLessThanOrEqual(0);
   });
 
   it("Grundbedarf geht vor: unter dem Mindestkader kein großes Ziel", () => {
@@ -61,7 +62,7 @@ describe("Das große Ziel", () => {
       ...gs,
       seasonState: { ...gs.seasonState, angebote: [{ seasonId: "season-1", kaeuferTeamId: teamId, playerId: bester.id, status: "offen" }] },
     } as unknown as GameState;
-    expect(grossesZielFuer(mit, teamId)).toBeNull();
+    expect(grossesZielFuer(mit, teamId)!.erledigt).toBe(true);
   });
 
   it("er bietet für einen mindestens so starken Spieler wie vorher", () => {
@@ -74,5 +75,25 @@ describe("Das große Ziel", () => {
     const neu = groesstes("neu");
     expect(neu.gebote.length).toBeGreaterThan(0);
     expect(Math.max(...neu.werte)).toBeGreaterThanOrEqual(Math.max(0, ...alt.werte));
+  });
+
+  it("Sparziel läuft höchstens zwei Saisons, dann ist eine Saison Pause", () => {
+    const { gs, teamId } = stand("neu");
+    const inSaison = (n: number, g: GameState) => ({ ...g, season: { ...g.season, id: `season-${n}` } }) as GameState;
+    const begonnen = merkeSparziele(inSaison(2, gs), new Set([teamId]));
+    expect(begonnen.seasonState.kiSparziel?.[teamId]).toEqual({ seit: 2 });
+    expect(sparzielLaeuft(inSaison(3, begonnen), teamId)).toBe(true);
+    expect(sparzielLaeuft(inSaison(4, begonnen), teamId)).toBe(false);
+    expect(darfSparen(inSaison(4, begonnen), teamId)).toBe(false);
+    const bereinigt = merkeSparziele(inSaison(5, begonnen), new Set());
+    expect(bereinigt.seasonState.kiSparziel?.[teamId]).toBeUndefined();
+    expect(sparzielLaeuft(inSaison(3, stand("alt").gs), teamId)).toBe(false);
+  });
+
+  it("Umschichten: nicht unter Regel alt und nur einmal je Saison", () => {
+    expect(umschichtKandidat(stand("alt").gs, stand("alt").teamId)).toBeNull();
+    const { gs, teamId } = stand("neu");
+    const schon = { ...gs, seasonState: { ...gs.seasonState, kiSparziel: { [teamId]: { seit: 1, verkauft: 1 } } } } as GameState;
+    expect(umschichtKandidat(schon, teamId)).toBeNull();
   });
 });
