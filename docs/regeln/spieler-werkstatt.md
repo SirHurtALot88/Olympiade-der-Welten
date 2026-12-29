@@ -125,7 +125,7 @@ Chris, 26.12.: „das fehlt noch für bestehende spieler mit ner liste aus der m
 
 ## Was fehlt uns?
 
-Zweiter Reiter in der Werkstatt (`lib/werkstatt/luecken.ts`, `GET /api/werkstatt/luecken`): seltene Rassen, Unterklassen und Rollen sowie die Ecke jeder Werkstatt-Figur. Nur Anregung, nie Werte verbiegen.
+Zweiter Reiter in der Werkstatt (`lib/werkstatt/luecken.ts`, `GET /api/werkstatt/luecken`): seltene Rassen, Unterklassen und Rollen sowie die Ecke jeder Werkstatt-Figur. Nur Anregung, nie Werte verbiegen. Gezählt wird bei jedem Aufruf, was ein neues Spiel bekommt, samt freigeschalteter neuer Figuren und Änderungen (Chris, 29.12.: „die seite ist nicht live und nicht auf dem neuesten stand“); Zahlen in Texten nie fest hinschreiben.
 
 ## Marktwert und Gehalt
 
