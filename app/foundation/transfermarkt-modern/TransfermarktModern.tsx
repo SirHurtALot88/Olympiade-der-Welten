@@ -536,7 +536,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   // ---------------------------------------------------------------- Zeilen (alles aus der SICHT)
   // Potenzial-Spanne auf der gemeinsamen Anzeige-Skala (100 = Schnitt 78, `potenzial-anzeige.ts`), dieselbe wie im Profil.
   const zeilen = useMemo<Zeile[]>(() => gehaelter.items.map((roh) => {
-    const spanne = roh.potentialRange && alterKontext ? potenzialAnzeigeFuer(alterKontext, roh.playerId)?.potenzialSpanne(roh.potentialRange.min, roh.potentialRange.max) : null;
+    // Scouting-Spannen kommen schon fertig auf der Anzeige-Skala; ein zweites Umrechnen zeigte Potenzial unter der Stärke.
+    const spanne = roh.potentialRange && !roh.scoutSpannen && alterKontext ? potenzialAnzeigeFuer(alterKontext, roh.playerId)?.potenzialSpanne(roh.potentialRange.min, roh.potentialRange.max) : null;
     const item = spanne ? { ...roh, potentialRange: { min: spanne.von, max: spanne.bis } } : roh;
     return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
   }), [gehaelter.items, nebelAus, alterKontext]);
@@ -1527,7 +1528,7 @@ function FokusSpieler(props: {
         <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><PassendText as="h3" mindest={0.5} title={it.name}>{it.name}</PassendText></div>
       </div>
       <div className="fb">
-        <TalentReifeHinweis gameState={gameState} teamId={zustand?.activeManagerTeamId} playerId={it.playerId} />
+        <TalentReifeHinweis gameState={gameState} teamId={zustand?.activeManagerTeamId} playerId={it.playerId} gezeigt={it.scoutSpannen} />
         <SpielerHintergrund playerId={it.playerId} />
         <div className="kost">
           <div title={forderungAnzeige(it).hover}><small>Ablöse</small><strong className={`t ${props.ueberKasse ? "minus" : ""}`}>{forderungAnzeige(it).text}{(forderungAnzeige(it).betrag ?? 0) > 0 ? " C" : ""}</strong><em>{it.transferliste ? `${it.transferliste.wunschpreis != null ? "Wunschpreis" : "Verkaufswert"} · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : forderungAnzeige(it).betrag === 0 ? `vereinslos · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : "fest = Marktwert"}{forderungAnzeige(it).handgeld > 0 ? ` · + ${de(forderungAnzeige(it).handgeld, 1)} Handgeld` : ""}</em></div>

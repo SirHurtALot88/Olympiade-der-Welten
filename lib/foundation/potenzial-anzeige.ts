@@ -3,20 +3,18 @@
  * „ok sagen wir 78 ist im AVG die absolute grenze“). EINE Stelle für alle Seiten: Profil, Transfermarkt, Scouting,
  * Spielerliste, Training. Reine Anzeige, keine Wertung; nichts wird gespeichert.
  *
- * - Potenzial = was der Spieler nach seinem Potenzialwert aus den Obergrenzen der zwölf Attribute erreicht (echter Schnitt), auf
+ * - Potenzial = heutige Stärke plus die echte Luft bis zum Potenzialwert (dieselbe, mit der die Wachstumsbremse rechnet), auf
  *   derselben Skala wie die Stärke (`staerkeAufSkala`): 100 = echter Schnitt 78, mehr zeigt niemand. Nie unter der Stärke.
  * - Seiten, die eine Scout-Spanne auf der Fähigkeitsskala haben (Potenzialwert bzw. Stärke aus den vier Achsen), geben die beiden
  *   Enden hinein. Sie werden je Spieler um denselben Betrag verschoben wie der wahre Wert und dann gestreckt: der Nebel bleibt
  *   (gleiche Lage des wahren Werts in der Spanne), eine Spanne bleibt eine Spanne.
  * - Einzelne Attribute und ihre Obergrenzen bleiben echte Werte.
  */
-import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
-import { baueStaerkePotenzial, staerkeSkalaFuer, type DeckeZeile } from "@/lib/foundation/spielerprofil-potenzial-modell";
-import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
-import { gesamtwertAufAlteSkala, gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
 import { mittelDerZwoelfAttribute } from "@/lib/resolve/staerke-anker";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
-import { getAttributeHeadroom } from "@/lib/scouting/player-attribute-ceiling-service";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 import type { ScoutPotenzial } from "@/lib/scouting/scout-potenzial";
 
@@ -61,22 +59,21 @@ function spanne(von: number, bis: number, exakt: boolean): AnzeigeSpanne {
 }
 
 /** Die zwei echten Schnitte, aus denen die Anzeige entsteht: heute und laut Potenzialwert erreichbar (`null` ohne Potenzialwert). */
-export type AnzeigeRohwerte = [schnitt: number, erreichbar: number | null, wachstumsStaerke?: number | null];
+export type AnzeigeRohwerte = [schnitt: number, erreichbar: number | null];
 
-/** Aus Attributbogen und Obergrenzen; `null`, wenn der Bogen fehlt (im Browser bei fremden Spielern, dann gilt die Projektion). */
+/**
+ * Aus Attributbogen und Potenzialwert; `null`, wenn der Bogen fehlt (im Browser bei fremden Spielern, dann gilt die Projektion).
+ *
+ * ERREICHBAR (29.12.): heutiger Schnitt plus die Luft, mit der auch die Wachstumsbremse rechnet (Potenzialwert minus gewichtete
+ * Stärke). Vorher kam die Zahl aus den Obergrenzen der Attribute und zeigte oft mehr Luft, als der Spieler wirklich hat.
+ */
 function rohwerteAusBogen(gameState: GameState, player: Player, record: PotenzialEintrag | undefined): AnzeigeRohwerte | null {
   const schnitt = mittelDerZwoelfAttribute(player);
   if (schnitt == null) return null;
-  // Stärke, wie sie die Wachstumsbremse misst (Skala des Potenzials); für „fast ausgereift“ (`talent-reife.ts`).
-  const staerke = gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(player.attributeSheetStats as never));
   const pa = record?.hiddenPotentialScore;
-  if (typeof pa !== "number" || !Number.isFinite(pa) || pa <= 0) return [schnitt, null, staerke];
-  const decken: DeckeZeile[] = playerGeneratorAttributeKeys.map((attribute: PlayerGeneratorAttributeName) => {
-    const h = getAttributeHeadroom({ player, attribute, record });
-    return { attribute, current: h.current, ceiling: h.ceiling, ceilingMin: h.ceiling, ceilingMax: h.ceiling, ceilingRevealed: true };
-  });
-  const paHier = gesamtwertAufNeueSkala(gameState, pa);
-  return [schnitt, baueStaerkePotenzial(player.attributeSheetStats as never, decken, null, { von: paHier, bis: paHier }).potenzialRoh, staerke];
+  if (typeof pa !== "number" || !Number.isFinite(pa) || pa <= 0) return [schnitt, null];
+  const luft = gesamtwertAufNeueSkala(gameState, pa) - gesamtwertAusAttributen(player.attributeSheetStats as never);
+  return [schnitt, schnitt + Math.max(0, luft)];
 }
 
 /**
@@ -90,7 +87,7 @@ export function projiziereAnzeigeRohwerte(gameState: GameState): Record<string, 
   const karte: Record<string, AnzeigeRohwerte> = {};
   for (const player of gameState.players ?? []) {
     const werte = rohwerteAusBogen(gameState, player, index.potenzial.get(player.id)) ?? bisher?.[player.id];
-    if (werte) karte[player.id] = [Math.round(werte[0] * 1000) / 1000, werte[1] == null ? null : Math.round(werte[1] * 1000) / 1000, werte[2] == null ? null : Math.round(werte[2] * 1000) / 1000];
+    if (werte) karte[player.id] = [Math.round(werte[0] * 1000) / 1000, werte[1] == null ? null : Math.round(werte[1] * 1000) / 1000];
   }
   return karte;
 }
@@ -137,13 +134,6 @@ export function potenzialAnzeigeFuer(gameState: GameState, playerId: string): Sp
   const anzeige = player ? baue(gameState, player, index.potenzial.get(playerId)) : null;
   index.fertig.set(playerId, anzeige);
   return anzeige;
-}
-
-/** Stärke eines Spielers auf der Potenzial-Skala (aus dem Attributbogen bzw. im Browser aus der Projektion); `null` ohne beides. */
-export function wachstumsStaerkeFuer(gameState: GameState, playerId: string): number | null {
-  const player = indexFuer(gameState).spieler.get(playerId);
-  if (player && mittelDerZwoelfAttribute(player) != null) return gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(player.attributeSheetStats as never));
-  return gameState.seasonState?.foundationPotenzialAnzeige?.[playerId]?.[2] ?? null;
 }
 
 /** „86“ bzw. „74–91“. */

@@ -335,6 +335,7 @@ Wechsel nur am Saisonwechsel, weltweit etwa gleich besetzt: `klassen-ausgleich.m
 
 Nur neue Spiele: siehe `attribut-verteilung.md`.
 
-## Hinweis „Fast ausgereift“ (29.12.)
+## Hinweis „Fast ausgereift“ und gezeigtes Potenzial (29.12.)
 
-Chris, 29.12.: Teure Talente dürfen floppen („natürlich“), aber man soll es vorher ahnen können. Reine Anzeige vor dem Kauf (`lib/scouting/talent-reife.ts`): Liegt selbst das obere Ende der Potenzial-Spanne des Klubs höchstens 8 Stärke über dem unteren Ende der Stärke-Spanne (Stärke wie in der Wachstumsbremse), steht „Fast ausgereift“ in Transfermarkt, Akte und Verhandlungstisch. Bis 25 Jahre, ab Wissensstufe 2, unter Stufe 4 mit „Vermutlich“. Gilt auch in laufenden Spielen.
+- **Gezeigtes Potenzial = heutige Stärke plus die echte Luft** (Potenzialwert minus gewichtete Stärke, wie die Wachstumsbremse rechnet), nicht mehr aus den Obergrenzen der Attribute (`potenzial-anzeige.ts`). Reine Anzeige.
+- Der Hinweis (`talent-reife.ts`, Spieler bis 25) erscheint nur, wenn das gezeigte obere Potenzial höchstens 10 über der gezeigten unteren Stärke liegt; unter Scouting-Stufe 2 nie, unter Stufe 4 mit „Vermutlich“.

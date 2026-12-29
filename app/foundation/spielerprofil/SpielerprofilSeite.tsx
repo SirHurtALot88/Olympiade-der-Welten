@@ -187,7 +187,7 @@ export default function SpielerprofilSeite({
               </>
             ) : null}
             <TransferlisteMarke gameState={modell.gameState} playerId={data.playerId} />
-            {data.teamId !== betrachterTeamId ? <TalentReifeHinweis gameState={modell.gameState} teamId={betrachterTeamId} playerId={data.playerId} /> : null}
+            {data.teamId !== betrachterTeamId ? <TalentReifeHinweis gameState={modell.gameState} teamId={betrachterTeamId} playerId={data.playerId} gezeigt={modell.spannen} /> : null}
           </div>
         </FoundationBandSlot>
         <NachfolgeZeile nachfolge={data.nachfolge} onOpenPlayer={onNavigatePlayer} />

@@ -15,6 +15,7 @@ import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
+import { spannenText } from "@/lib/scouting/scout-fremd";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { einsatzBlick } from "@/lib/market/verhandlung-ueberblick";
@@ -146,7 +147,7 @@ export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDraw
               {logo ? <OptimizedMediaImage className="vf-wp" src={logo} alt="" /> : null}
               <span className="vf-tm">{data.teamName ?? "Vertragslos"}</span>
             </div>
-            {data.teamId !== meinTeamId ? <TalentReifeHinweis gameState={gameState} teamId={meinTeamId} playerId={data.playerId} /> : null}
+            {data.teamId !== meinTeamId ? <TalentReifeHinweis gameState={gameState} teamId={meinTeamId} playerId={data.playerId} gezeigt={modell.spannen} /> : null}
           </div>
         </div>
 
@@ -167,7 +168,8 @@ export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDraw
           />
           <Kennzahl
             label="Potenzial"
-            wert={data.scoutPotential?.starRating ?? "unbekannt"}
+            // Dieselbe Spanne wie in Profil und Markt.
+            wert={modell.spannen?.potenzial ? spannenText(modell.spannen.potenzial) : (modell.potenzialReiter.potenzial ?? "unbekannt")}
             sub="nach Scouting"
             wort
             titel="Potenzial"
