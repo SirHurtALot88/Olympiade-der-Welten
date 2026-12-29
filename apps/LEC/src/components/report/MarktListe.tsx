@@ -7,6 +7,9 @@ import { filterSortiere, START_FILTER, START_SORT, type MarktFilter, type MarktS
 import { MarktZeileAnsicht } from "./MarktZeileAnsicht";
 import { setzeErledigt, useVkUebernehmen } from "./useVkUebernehmen";
 
+/** So viele Zeilen zeigt die Liste zuerst; Sortierung und Filter wirken weiter auf alle. */
+const ZEILEN_ZUERST = 40;
+
 const KOEPFE: { key: SortKey; text: string; rechts?: boolean }[] = [
   { key: "name", text: "Karte" },
   { key: "stock", text: "Bestand", rechts: true },
@@ -26,6 +29,8 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
   // Gecheckt in dieser Sitzung: sofort ausblenden (Chris 09.12.: „die sollen dann erstmal in der Liste ausgeblendet werden“), mit Rückgängig.
   const [weg, setWeg] = useState<MarktZeile[]>([]);
   const vk = useVkUebernehmen();
+  // Lange Listen (Last-Test 29.12.2026: 338 Zeilen = 26.900 px) zeigen zuerst die größten Änderungen; nichts wird gelöscht oder ausgeblendet, „Alle anzeigen“ holt den Rest.
+  const [alleZeigen, setAlleZeigen] = useState(false);
   const wegIds = useMemo(() => new Set(weg.map((z) => z.articleId)), [weg]);
   const { ok, pruefen } = useMemo(() => filterSortiere(zeilen.filter((z) => !wegIds.has(z.articleId)), filter, sort), [zeilen, filter, sort, wegIds]);
   const sichtbar = ok.length + pruefen.length;
@@ -94,7 +99,10 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
         </div>
       )}
       <div>
-        {ok.map(zeile)}
+        {(alleZeigen ? ok : ok.slice(0, ZEILEN_ZUERST)).map(zeile)}
+        {!alleZeigen && ok.length > ZEILEN_ZUERST && (
+          <button type="button" className="hx-btn" style={{ margin: "10px 0" }} onClick={() => setAlleZeigen(true)}>Alle {ok.length} Zeilen anzeigen (zuerst die {ZEILEN_ZUERST} größten Änderungen)</button>
+        )}
         {sichtbar === 0 && <p className="hx-leer-liste">{zeilen.length === 0 ? "In den letzten 14 Tagen hat sich bei keiner offenen Karte der Marktwert um 10 % und 0,30 € oder mehr verändert." : "Keine Karte passt zum Filter."}</p>}
         {pruefen.length > 0 && (
           <>

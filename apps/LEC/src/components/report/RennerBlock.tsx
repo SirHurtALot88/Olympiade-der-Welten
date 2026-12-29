@@ -10,6 +10,7 @@ import { KartenBild } from "./MarktZeileAnsicht";
 import { ArtikelLink } from "./HeuteArtikel";
 
 const ZURUECK_TAGE = 30;
+const RENNER_ZUERST = 12;
 
 function Monate({ werte }: { werte: number[] }) {
   const mx = Math.max(1, ...werte);
@@ -84,8 +85,13 @@ function Karte({ k }: { k: RennerKarte }) {
 
 /** Rechte Spalte der Seite „Heute“: Renner nachkaufen, Leere zuerst, darin die mit den meisten Verkäufen oben. */
 export function RennerBlock({ karten }: { karten: RennerKarte[] }) {
-  const leer = karten.filter((k) => k.stock === 0);
-  const knapp = karten.filter((k) => k.stock > 0);
+  // Lange Listen zeigen zuerst 12 Karten (Leere zuerst); „Alle anzeigen“ holt den Rest, nichts wird ausgeblendet oder gelöscht.
+  const [alle, setAlle] = useState(false);
+  const leerAlle = karten.filter((k) => k.stock === 0);
+  const knappAlle = karten.filter((k) => k.stock > 0);
+  const zeigeN = alle ? karten.length : RENNER_ZUERST;
+  const leer = leerAlle.slice(0, zeigeN);
+  const knapp = knappAlle.slice(0, Math.max(0, zeigeN - leer.length));
   // Leerer Zustand klein (wie bei Marktwert bewegt): eine Zeile mit Link statt einer hohen leeren Karte.
   if (karten.length === 0) {
     return (
@@ -100,16 +106,17 @@ export function RennerBlock({ karten }: { karten: RennerKarte[] }) {
     <aside className="hx-card hx-seite-renner" id="renner">
       <div className="hx-kartenkopf">
         <h3 className="hx-h3">Renner nachkaufen</h3>
-        {leer.length > 0 && <span className="hx-pill crit">{leer.length} leer</span>}
-        {knapp.length > 0 && <span className="hx-pill warn">{knapp.length} fast leer</span>}
+        {leerAlle.length > 0 && <span className="hx-pill crit">{leerAlle.length} leer</span>}
+        {knappAlle.length > 0 && <span className="hx-pill warn">{knappAlle.length} fast leer</span>}
         <div className="hx-rechts"><Link className="hx-btn" href="/einkauf">Einkauf ↗</Link></div>
       </div>
       <div className="hx-renner-liste">
         {karten.length === 0 && <p className="hx-leer-liste">Kein Renner leer oder fast leer.</p>}
-        {leer.length > 0 && <div className="hx-renner-gruppe crit">Leer · {leer.length}</div>}
+        {leer.length > 0 && <div className="hx-renner-gruppe crit">Leer · {leerAlle.length}</div>}
         {leer.map((k) => <Karte key={k.id} k={k} />)}
-        {knapp.length > 0 && <div className="hx-renner-gruppe warn">Fast leer · {knapp.length}</div>}
+        {knapp.length > 0 && <div className="hx-renner-gruppe warn">Fast leer · {knappAlle.length}</div>}
         {knapp.map((k) => <Karte key={k.id} k={k} />)}
+        {!alle && karten.length > RENNER_ZUERST && <button type="button" className="hx-btn" onClick={() => setAlle(true)}>Alle {karten.length} Renner anzeigen</button>}
       </div>
       <Erklaerung>Renner = mindestens 4 Stück in 365 Tagen und Bestand höchstens 1. Leere zuerst, darin die mit den meisten Verkäufen oben. „Nachbestellt“ und „Erstmal nicht“ wirken wie im Sortiment (30 Tage Ruhe).</Erklaerung>
     </aside>
