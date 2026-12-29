@@ -38,6 +38,8 @@ export interface EbayLineItem {
   title?: string;
   quantity?: number;
   lineItemCost?: Betrag;
+  /** Erstattungen dieser Position (Erstattungen, 29.12.2026). */
+  refunds?: { amount?: Betrag; refundDate?: string }[];
 }
 
 export interface EbayOrder {
@@ -46,7 +48,9 @@ export interface EbayOrder {
   creationDate?: string;
   orderFulfillmentStatus?: string;
   cancelStatus?: { cancelState?: string };
-  pricingSummary?: { deliveryCost?: Betrag };
+  pricingSummary?: { deliveryCost?: Betrag; total?: Betrag };
+  /** Erstattungen an den Käufer (Erstattungen, 29.12.2026). */
+  paymentSummary?: { refunds?: { amount?: Betrag; refundDate?: string; refundStatus?: string }[]; totalDueSeller?: Betrag };
   fulfillmentStartInstructions?: { shippingStep?: { shipTo?: { contactAddress?: { countryCode?: string; postalCode?: string }; fullName?: string } } }[];
   lineItems?: EbayLineItem[];
 }
@@ -141,7 +145,9 @@ export async function syncEbayOrders(prisma: PrismaClient, opts: { fetchFn?: Fet
   let storniertEntfernt = 0;
   if (storniert.length > 0) {
     await prisma.sale.deleteMany({ where: { source: EBAY_ORDER_SOURCE, orderRef: { in: storniert } } });
-    storniertEntfernt = (await prisma.shopOrder.deleteMany({ where: { ref: { in: storniert }, billbeeId: null } })).count;
+    // Erstattet nach dem Versand: bleibt (zurückgeholt für die Rechnung, siehe orders/erstattungDb.ts).
+    const erstattet = new Set((await prisma.erstattung.findMany({ where: { ref: { in: storniert }, versandt: true }, select: { ref: true } })).map((e) => e.ref));
+    storniertEntfernt = (await prisma.shopOrder.deleteMany({ where: { ref: { in: storniert.filter((r) => !erstattet.has(r)) }, billbeeId: null } })).count;
   }
 
   const refs = [...new Set(zeilen.map((z) => z.orderRef!))];

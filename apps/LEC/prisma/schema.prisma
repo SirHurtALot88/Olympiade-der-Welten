@@ -779,3 +779,45 @@ model EinstellEntwurf {
 
   @@index([status, createdAt])
 }
+
+/// eBay-Erstattung je Bestellung (29.12.2026): automatisch aus der Finances-Schnittstelle (Typ REFUND) erkannt, nie gelöscht.
+/// Mindert Umsatz, Gebühr und Umsatzsteuer der Bestellung; `grund` entscheidet, ob der Einkauf ein Verlust ist ("weg") oder die Karte
+/// wieder da ist ("zurueck"). Billbee bleibt die Wahrheit beim Bestand: LEC bucht keinen Bestand.
+model Erstattung {
+  /// Bestellnummer wie ShopOrder.ref (eBay-Bestellnummer).
+  ref           String    @id
+  /// Was eBay dem Verkäufer abgezogen hat (Summe der REFUND-Buchungen, positiv), also Erstattung minus gutgeschriebene Gebühr.
+  netto         Float
+  /// Was der Käufer zurückbekam (laut eBay-Bestellung, sonst = netto).
+  brutto        Float
+  /// Bestellsumme laut eBay (Artikel + Versand), null = unbekannt.
+  gesamt        Float?
+  erstattetAm   DateTime
+  /// Bei eBay als versandt markiert (sonst Storno vor Versand).
+  versandt      Boolean   @default(true)
+  /// eBay-Bestellung storniert.
+  storniert     Boolean   @default(false)
+  /// JSON [{ titel, betrag, voll }]: erstattete Positionen laut eBay.
+  positionen    String    @default("[]")
+  /// "weg" | "zurueck"; null = noch nicht entschieden (dann gilt `vorschlag`).
+  grund         String?
+  vorschlag     String
+  /// "auto" (sicher erkannt) | "chris" (von Hand gewählt)
+  quelle        String?
+  entschiedenAm DateTime?
+  /// Die Bestellung war schon aus LEC verschwunden (in Billbee storniert) und wurde für die Rechnung zurückgeholt.
+  zurueckgeholt Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([erstattetAm])
+}
+
+/// Stand einer Bestellung, bevor LEC sie entfernt (in Billbee storniert, 29.12.2026): keine Daten gehen verloren, eine spätere Erstattung kann sie zurückholen.
+model BestellArchiv {
+  ref   String   @id
+  at    DateTime @default(now())
+  grund String
+  /// JSON: Kopf und Positionen der Bestellung.
+  daten String
+}

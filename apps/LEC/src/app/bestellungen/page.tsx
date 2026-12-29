@@ -322,6 +322,7 @@ function Tage({ days, now, cs }: TageProps) {
                       <span className="r bst-c-rate">
                         <Stars count={o.rating.stars} />
                         {o.rating.loss && <span className="bst-pill crit">Verlust</span>}
+                        {o.erstattung && <span className={`bst-pill ${o.erstattung.offen ? "warn" : "mkt"}`} title={o.erstattung.offen ? "Erstattet, Grund noch wählen (Bestellung öffnen)" : "Erstattet"}>{o.erstattung.offen ? "Erstattet: Grund?" : "Erstattet"}</span>}
                         {o.rating.foreign && <span className="bst-pill mkt">Ausland</span>}
                         {!o.rating.complete && <span className="bst-pill mkt">unvollständig</span>}
                         {o.rating.complete && o.rating.ekEstimated && <span className="bst-pill mkt" title="EK nach Marktwert geschätzt">geschätzt</span>}

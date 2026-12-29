@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/AppShell";
 import { OrderEkEditor } from "@/components/orders/OrderEkEditor";
 import { OrderReorderEditor } from "@/components/orders/OrderReorderEditor";
+import { ErstattungGrundWahl } from "@/components/orders/ErstattungGrundWahl";
 import { Stars } from "@/components/orders/Stars";
 import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
@@ -40,6 +41,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             {r.complete && r.ekEstimated && <span className="bst-pill mkt">EK geschätzt</span>}
             {r.foreign && <span className="bst-pill mkt">Ausland{o.country ? ` ${o.country}` : ""}</span>}
             {r.loss && <span className="bst-pill crit">Verlust</span>}
+            {o.erstattung && <span className={`bst-pill ${o.erstattung.offen ? "warn" : "mkt"}`}>Erstattet</span>}
             {!r.complete && <span className="bst-pill mkt">unvollständig</span>}
           </div>
           <div className={`bst-todo big ${o.todo.kind}`}>{o.todo.text}</div>
@@ -52,6 +54,21 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </div>
           )}
         </div>
+
+        {o.erstattung && (
+          <div className="bst-card">
+            <h3>Erstattung</h3>
+            <div className="bst-kv"><span>An den Käufer zurück ({dayFmt.format(new Date(o.erstattung.erstattetAm))})</span><span className="bst-num">{eur(o.erstattung.brutto)}</span></div>
+            <div className="bst-kv"><span>Davon von eBay abgezogen (Rest ist Gebührengutschrift)</span><span className="bst-num">{eur(o.erstattung.netto)}</span></div>
+            {o.erstattung.gesamt !== null && <div className="bst-kv"><span>Bestellsumme laut eBay</span><span className="bst-num">{eur(o.erstattung.gesamt)}</span></div>}
+            <ErstattungGrundWahl orderRef={o.ref} grund={o.erstattung.grund} offen={o.erstattung.offen} versandt={o.erstattung.versandt} />
+            <p className="bst-foot" style={{ marginTop: 8 }}>
+              Die Rechnung unten ist schon nach der Erstattung gerechnet: Umsatz, Gebühr und Umsatzsteuer sinken um den erstatteten Betrag. Bei „Karte weg“ bleiben Einkauf und Porto als Verlust stehen,
+              bei „Karte wieder da“ zählt der Einkauf nicht. Den Bestand ändert LEC nicht: eine zurückgekommene Karte trägst du in Billbee wieder ein.
+              {o.erstattung.zurueckgeholt ? " Die Bestellung war in Billbee storniert und ist nur für diese Rechnung zurückgeholt." : ""}
+            </p>
+          </div>
+        )}
 
         <div className="bst-card">
           <h3>Positionen</h3>
