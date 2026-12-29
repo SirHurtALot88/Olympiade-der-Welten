@@ -6,6 +6,7 @@
  *  - aus dem Ausland zu uns: im Kader des Ausleihers, sein Auslandsvertrag liegt in `leihe.ausland`;
  *  - von uns ins Ausland: beim Auslandsklub, sein ganzer Kadereintrag liegt im Vertrag (`lh`). Er ist dort geschützt wie ein vorgemerkter Spieler.
  */
+import { pronomen } from "@/lib/text/pronomen";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { istJeSpieltagSaison } from "@/lib/finance/finanzen-je-spieltag";
@@ -144,7 +145,10 @@ export function holeAlleAusDemAusland(gameState: GameState): GameState {
 }
 
 /** Grund, wenn kein Auslandsklub den eigenen Spieler nähme. */
-export const KEIN_AUSLANDSZIEL = "Kein Auslandsklub nimmt ihn: er käme dort nicht unter die besten 10 oder es fehlt ein Kaderplatz.";
+export function keinAuslandsziel(gameState: GameState, playerId: string | null | undefined): string {
+  const pr = pronomen(gameState.players.find((p) => p.id === playerId));
+  return `Kein Auslandsklub nimmt ${pr.ihn}: ${pr.er} käme dort nicht unter die besten 10 oder es fehlt ein Kaderplatz.`;
+}
 
 /** Auslandsklubs (nie eine Stufe höher) mit freiem Platz, bei denen er unter die besten `brauchtIhn` käme; der beste Platz zuerst. */
 export function auslandKlubsMitPlatz(gameState: GameState, ich: string, playerId: string, brauchtIhn: number) {

@@ -308,7 +308,7 @@ describe("vorvertrag: Entscheidung", () => {
     const meldungen = buildVorvertragMeldungen({ saveId: "s", gameState: gs, team: gs.teams[1]!, createdAt: "jetzt" });
     // Gebuendelt, mit Frist, unter „Handeln“, ohne den Spieltag aufzuhalten.
     expect(meldungen.map((m) => [m.status, m.title, resolveInboxLane(m), haeltSpieltagAuf(m)])).toEqual([["open", "2 Klubs wollen p2", "act", false]]);
-    expect(meldungen[0]?.description).toContain("Er entscheidet nach Spieltag 14.");
+    expect(meldungen[0]?.description).toContain("Sie entscheidet nach Spieltag 14.");
   });
 });
 
