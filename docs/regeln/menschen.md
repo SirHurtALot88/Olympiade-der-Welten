@@ -312,5 +312,5 @@ Anlass Fünf-Saisons-Lauf: Gehaltssumme unserer 40 Klubs +47 %, Marktwerte +4 %.
 
 ## Auflösung ohne leere Anfragen (Teil `aufloesung-ruhe`, 29.12.)
 
-Im Lauf lehnten die KI-Klubs jede Anfrage ab, und das ist richtig gerechnet: eine Auflösung bringt keinen Erlös und kostet den Rest, Behalten ist mehr wert. Jedes Nein nahm dem Spieler aber Moral. Mit dem Teil fragt ein Spieler einen KI-Klub nur, wenn der zustimmt; sonst kein Log und kein Abzug (ein Mensch, der das Angebot liegen lässt, kostet auch nichts). Rückweg `OLY_MENSCHEN_AUS=aufloesung-ruhe`, nachrüstbar.
+Im Lauf lehnten die KI-Klubs jede Anfrage ab, und das ist richtig gerechnet: eine Auflösung bringt keinen Erlös und kostet den Rest, Behalten ist mehr wert. Jedes Nein nahm dem Spieler aber Moral. Mit dem Teil fragt ein Spieler einen KI-Klub nur, wenn der zustimmt; sonst kein Log und kein Abzug (ein Mensch, der das Angebot liegen lässt, kostet auch nichts). Damit er nicht still zufrieden gilt, steht stattdessen sein Wechselwunsch (Teil `moral-verhalten`), den die KI beim Verkaufen liest. Rückweg `OLY_MENSCHEN_AUS=aufloesung-ruhe`, nachrüstbar.
 
