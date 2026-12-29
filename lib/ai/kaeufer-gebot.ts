@@ -927,8 +927,10 @@ function rechneVermittlerKaeufer(
           ? kbZahlungsbereitschaft((preis) => buyUtility({ ...ziel.view, preisAbloese: preis }, team.zustand), team.stopp, preisMin, Math.min(Math.max(ziel.deckelPreis, preisMin), team.budget.rest))
           : null;
       const ausPlan = zusage(teamId, playerId, preisMin);
-      const zb = ausPlan != null && (gerechnet == null || ausPlan > gerechnet) ? ausPlan : gerechnet;
-      if (zb == null) continue;
+      let zb = ausPlan != null && (gerechnet == null || ausPlan > gerechnet) ? ausPlan : gerechnet;
+      // GROSSES_ZIEL: wer spart, bietet auch beim Vermittler nur bis zur Spargrenze (außer für einen großen Spieler).
+      if (zb != null && team?.spart && ziel?.gross == null) zb = Math.min(zb, team.sparGrenze);
+      if (zb == null || zb < preisMin) continue;
       const liste = ergebnis.get(playerId) ?? [];
       liste.push({ teamId, zb });
       ergebnis.set(playerId, liste);

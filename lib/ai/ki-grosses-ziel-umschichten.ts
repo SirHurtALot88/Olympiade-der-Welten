@@ -50,10 +50,13 @@ export function umschichtKandidat(gameState: GameState, teamId: string): { activ
 export function schaffeFuersGrosseZiel(input: { saveId: string; persistence: PersistenceService }): number {
   const start = input.persistence.getSaveById(input.saveId);
   if (!start) return 0;
+  // Erst alle Sparziele merken: sonst kauft ein Klub, der gleich selbst umschichtet, vorher noch einen mittleren Spieler aus dem Verkauf eines anderen.
+  const sparer = start.gameState.teams.filter((t) => istKiTeam(start.gameState, t.teamId) && umschichtKandidat(start.gameState, t.teamId) != null);
+  if (sparer.length === 0) return 0;
+  input.persistence.saveSingleplayerState(input.saveId, merkeSparziele(start.gameState, new Set(sparer.map((t) => t.teamId))), { status: start.status });
   let verkauft = 0;
-  for (const team of start.gameState.teams) {
+  for (const team of sparer) {
     const save = input.persistence.getSaveById(input.saveId)!;
-    if (!istKiTeam(save.gameState, team.teamId)) continue;
     const wahl = umschichtKandidat(save.gameState, team.teamId);
     if (!wahl) continue;
     const gebucht = bucheVermittler(save.gameState, { teamId: team.teamId, activePlayerId: wahl.activePlayerId, quelle: "ki" });
