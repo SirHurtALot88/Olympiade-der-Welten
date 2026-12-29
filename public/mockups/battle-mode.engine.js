@@ -105981,10 +105981,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(!running&&vpSichtbarBis>0&&!sondenAktiv)vpSichtbarBis+=dt*1000;
     if(running){
       // D7: `wirksamesTempo()` statt `speed` -- `speed` selbst bleibt der Wunschwert.
-      // MINI-DM (29.12.): gezeigt wird die Rundenshow (83-01). Die verdeckte Zwei-Seiten-Partie darf nicht mitlaufen -- sie endete
-      // mitten in Runde 1, meldete "Spiel zu Ende" und der Endstand legte sich ueber die laufende Show. Das Ende meldet die Show.
       if(!spielpauseHalt)acc+=dt*wirksamesTempo()/anzeigeBremse();
-      if(disc==="mini-dm")acc=0;
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine
       // reine Anzeige-Uhr neben stepSim(), die stepSim() selbst nie liest. ANZEIGE-TREUE-
@@ -117440,9 +117437,6 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       mdffaBuehne.endstand(ereignis);
       // Mini-DM endet nicht ueber finish(), sondern hier -- dieselbe Ende-Meldung an den Host.
       letzterAngezeigterSieger=null;
-      // HUD und Host erkennen das Ende an `done` (wie nach finish()); erst hier, nachdem alle Runden gezeigt sind.
-      done=true; running=false;
-      const playKnopf=document.getElementById("play"); if(playKnopf)playKnopf.textContent="Vorbei";
       setTimeout(meldeSpielEnde,0);
       if(titelkarte)titelkarte.hidden=true;
       if(rundenbanner)rundenbanner.hidden=true;

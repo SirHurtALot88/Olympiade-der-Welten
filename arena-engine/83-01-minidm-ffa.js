@@ -1624,9 +1624,6 @@
       mdffaBuehne.endstand(ereignis);
       // Mini-DM endet nicht ueber finish(), sondern hier -- dieselbe Ende-Meldung an den Host.
       letzterAngezeigterSieger=null;
-      // HUD und Host erkennen das Ende an `done` (wie nach finish()); erst hier, nachdem alle Runden gezeigt sind.
-      done=true; running=false;
-      const playKnopf=document.getElementById("play"); if(playKnopf)playKnopf.textContent="Vorbei";
       setTimeout(meldeSpielEnde,0);
       if(titelkarte)titelkarte.hidden=true;
       if(rundenbanner)rundenbanner.hidden=true;
