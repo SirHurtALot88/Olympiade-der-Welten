@@ -953,6 +953,8 @@ services:
       OLY_DUELL_PAARUNG: ${OLY_DUELL_PAARUNG:-}
       # abstiegs-klausel (lib/resolve/abstiegs-klausel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ABSTIEGSKLAUSEL: ${OLY_ABSTIEGSKLAUSEL:-}
+      # ki-kaufpreis (lib/resolve/ki-kaufpreis.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag (nur neue Spiele).
+      OLY_KI_KAUFPREIS: ${OLY_KI_KAUFPREIS:-}
       # klub-geldplan (lib/resolve/klub-geldplan.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag (nur neue Spiele).
       OLY_GELD_PLAN: ${OLY_GELD_PLAN:-}
       # kader-ersatz (lib/resolve/kader-ersatz.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

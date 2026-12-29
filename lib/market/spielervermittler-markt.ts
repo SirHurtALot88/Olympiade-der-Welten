@@ -14,6 +14,7 @@ import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { kiNotAusland } from "@/lib/contracts/kader-ersatz";
 import { istInSchuldenNot, schuldenLage } from "@/lib/ai/schulden-lage";
 import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
+import { kiKaufDeckel, kiMindestPreis } from "@/lib/market/ki-kaufpreis";
 import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { vermittlerKaeufer, type VermittlerUmfrage } from "@/lib/ai/kaeufer-gebot";
@@ -61,7 +62,9 @@ const mitMindestPreis = (a: AuftragMitAngebot) => a.v.vermittler?.mindestPreis !
  * bestimmt Preis und Sieger. Die Umfrage zaehlt, wer gar nicht will, wem das Geld fehlt und wer den Mindestpreis nicht zahlt.
  */
 function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAngebot[], saveId: string | null, umfrage?: Map<string, VermittlerUmfrage>): Map<string, VermittlerBieter[]> {
-  const boden = (a: AuftragMitAngebot) => Math.min(a.v.vermittler!.mindestPreis!, Math.round(vermittlerVerkaufswert(a.angebot) * UMFRAGE_BODEN * 100) / 100);
+  // KI_KAUFPREIS: bei KI-Auftraegen nie ueber dem Marktwert (der Deckel der Kaeufer liegt mindestens dort).
+  const mindestVon = (a: AuftragMitAngebot) => (a.v.vermittler!.quelle === "mensch" ? a.v.vermittler!.mindestPreis! : kiMindestPreis(gameState, a.v.vermittler!.mindestPreis!, a.angebot.mwFix));
+  const boden = (a: AuftragMitAngebot) => Math.min(mindestVon(a), Math.round(vermittlerVerkaufswert(a.angebot) * UMFRAGE_BODEN * 100) / 100);
   // Wer auf der Seite „will ihn“ steht und aus der Kasse zahlen kann, wird auch angerufen: bis zu seinem Hoechstpreis, hoechstens seine Kasse.
   const wunschGrenze = (teamId: string, playerId: string) => {
     const wunsch = klubPlanVon(gameState, teamId)?.wuensche.find((w) => w.playerId === playerId);
@@ -87,7 +90,9 @@ function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAn
       const willig = beiUns.get(a.v.playerId) ?? [];
       // ZU_HABEN: auch die gezeigte Grenze kennt den Deckel fürs frische Schnäppchen (gebucht wird er ohnehin); frisch Vertragslose bringen höchstens den Marktwert.
       const hoechstens = vertragslosGrenze(gameState, { teamId: a.v.teamId, playerId: a.v.playerId }) ?? Infinity;
-      const mitPlatz = willig.filter((k) => hatPlatz(k.teamId, a.v.playerId)).map((k) => ({ teamId: k.teamId, grenze: Math.min(hoechstens, hoechstensKaufpreis(gameState, a.v.teamId, a.v.playerId, k.zb * faktor)) }));
+      // KI_KAUFPREIS: gibt ein KI-Klub ab, zahlt der Kaeufer hoechstens ein Vielfaches des Marktwerts; Auftraege von Menschen bleiben wie bisher.
+      const deckel = (teamId: string) => (a.v.vermittler!.quelle === "mensch" ? Infinity : kiKaufDeckel(gameState, teamId, a.v.playerId, a.angebot.mwFix));
+      const mitPlatz = willig.filter((k) => hatPlatz(k.teamId, a.v.playerId)).map((k) => ({ teamId: k.teamId, grenze: Math.min(hoechstens, deckel(k.teamId), hoechstensKaufpreis(gameState, a.v.teamId, a.v.playerId, k.zb * faktor)) }));
       return [a.v.playerId, { willig: willig.length, mitPlatz }] as const;
     }),
   );
@@ -98,7 +103,7 @@ function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAn
   const zielAusland: Array<{ playerId: string; preisMin: number; preisMax: number; bieter: number }> = [];
   for (const a of auftraege) {
     const { v } = a;
-    const mindest = v.vermittler!.mindestPreis!;
+    const mindest = mindestVon(a);
     if (!kiNot.has(v.playerId) && (v.vermittler!.quelle !== "mensch" || liga.get(v.playerId)!.mitPlatz.some((k) => k.grenze >= mindest))) continue;
     const schonDort = imAusland.get(v.teamId) ?? auslandVerkaeufeImFenster(gameState, v.teamId, auftraege.map((x) => x.v.playerId));
     imAusland.set(v.teamId, schonDort);
@@ -113,7 +118,7 @@ function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAn
   return new Map(
     auftraege.map((a) => {
       const { v } = a;
-      const mindest = v.vermittler!.mindestPreis!;
+      const mindest = mindestVon(a);
       const { willig, mitPlatz } = liga.get(v.playerId)!;
       const bieter = zielAusland.find((z) => z.playerId === v.playerId)?.bieter ?? 0;
       const dort: Array<{ teamId: string; grenze: number; ausland?: string }> = (ausland.get(v.playerId) ?? []).slice(0, bieter).map((k) => ({ teamId: k.klubId, grenze: k.preis, ausland: k.name }));

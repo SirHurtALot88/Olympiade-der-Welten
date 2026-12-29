@@ -6346,6 +6346,8 @@ export type SeasonState = {
   duellPaarung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ABSTIEGS_KLAUSEL (29.12., lib/resolve/abstiegs-klausel.ts): Wechselliste der laufenden Saison. */
   abstiegsKlausel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_KAUFPREIS (29.12., lib/resolve/ki-kaufpreis.ts): Wechselliste der laufenden Saison; `ursprung` = mit der Regel angelegt. */
+  kiKaufpreis?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KLUB_GELDPLAN: Saisons in Folge, in denen Gehaelter plus Raten eines KI-Klubs ueber den festen Einnahmen lagen. */
   dauerlast?: Record<string, { seasonId: string; jahre: number }>;
   /** KLUB_GELDPLAN (29.12., lib/resolve/klub-geldplan.ts): Wechselliste der laufenden Saison; `ursprung` = mit der Regel angelegt. */
