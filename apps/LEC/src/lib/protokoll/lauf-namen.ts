@@ -15,6 +15,7 @@ export const LAUF_NAMEN: Record<string, string> = {
   morgenbericht: "Morgenbericht",
   "anzeigen-zahlen": "Anzeigenzahlen von eBay",
   "angebote-abgleich": "eBay-Angebote abgleichen",
+  erstattungen: "eBay-Erstattungen erkennen",
   "anzeigen-wochen": "Wochen-Tracking der Anzeigen",
   "anzeigen-automatik": "Anzeigensätze bei eBay setzen",
   spartest: "Renner-Spartest",

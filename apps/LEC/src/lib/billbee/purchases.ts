@@ -100,3 +100,28 @@ export async function revaluePurchasesOnEkChange(prisma: PrismaClient, articleId
   await prisma.stockLot.updateMany({ where: { purchaseId: { in: ids }, topfBestaetigt: null }, data: { ekBrutto: newEk } });
   return ids.length;
 }
+
+/** So lange nach einem Zugang ohne EK wird er noch mit einem neu eingetragenen EK nachgebucht. */
+export const NACHBUCHEN_OHNE_EK_MS = 6 * 3_600_000;
+
+/**
+ * Lücke beim Wareneingang schließen (Chris 29.12.2026: „du trackst jeden Wareneingang mit EK“): Sieht ein Abgleich die neue Menge, bevor in
+ * Billbee der EK steht, und war vorher KEIN EK eingetragen, entstand bisher gar kein Einkauf. Kommt der erste EK höchstens 6 Stunden nach so
+ * einem Zugang, wird der Zugang jetzt mit diesem EK nachgebucht (nur die zugegangenen Stück, das alte Stück bleibt ohne EK). Display-Ware ohne
+ * EK zählt nie als Einkauf: ohne neuen EK passiert nichts, und ein schon vorhandener EK (Änderung x → y) bewertet nie nach (Chris 24.12.2026).
+ * Gibt die Zahl der nachgebuchten Stück zurück.
+ */
+export async function nachbuchenOhneEk(prisma: PrismaClient, articleId: string, newEk: number, now: Date): Promise<number> {
+  if (!(newEk > 0)) return 0;
+  const ab = new Date(now.getTime() - NACHBUCHEN_OHNE_EK_MS);
+  const moves = await prisma.stockMovement.findMany({ where: { articleId, at: { gte: ab }, ek: null }, orderBy: { at: "asc" }, select: { id: true, at: true, before: true, after: true } });
+  const zu = moves.filter((m) => m.after > m.before);
+  if (zu.length === 0) return 0;
+  // Schon ein Einkauf in diesem Zeitraum: nichts doppelt buchen.
+  if ((await prisma.purchase.count({ where: { articleId, date: { gte: new Date(zu[0].at.getTime() - 60_000) } } })) > 0) return 0;
+  const qty = zu.reduce((s, m) => s + (m.after - m.before), 0);
+  const perUnit = await loadBuyShippingPerUnit(prisma);
+  await prisma.purchase.create({ data: { articleId, date: zu[zu.length - 1].at, qty, unitEk: newEk, buyShipping: Math.round(qty * perUnit * 100) / 100, source: PURCHASE_SOURCE } });
+  await prisma.stockMovement.updateMany({ where: { id: { in: zu.map((m) => m.id) } }, data: { ek: newEk } });
+  return qty;
+}

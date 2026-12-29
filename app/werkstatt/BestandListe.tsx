@@ -50,6 +50,15 @@ export function BestandListe({
   const treffer = useMemo(() => filtereBestand(spieler ?? [], filter), [spieler, filter]);
   const [anzahl, setAnzahl] = useState(SCHRITT);
   useEffect(() => setAnzahl(SCHRITT), [filter]);
+  // Per Tastatur gewählt: die Zeile nachladen, falls nötig, und in Sicht rollen.
+  const stelle = treffer.findIndex((s) => s.id === aktId);
+  const geladen = stelle >= 0 && stelle < anzahl;
+  useEffect(() => {
+    if (stelle >= anzahl) setAnzahl(stelle + SCHRITT);
+  }, [stelle, anzahl]);
+  useEffect(() => {
+    if (geladen) document.querySelector('.ww-bestand .ww-q[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [aktId, geladen]);
   const setze = (teil: Partial<BestandFilter>) => onFilter({ ...filter, ...teil });
 
   return (

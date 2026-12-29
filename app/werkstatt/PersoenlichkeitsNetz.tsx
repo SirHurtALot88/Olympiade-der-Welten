@@ -18,6 +18,7 @@ import {
 import { klasseAusWerten } from "@/lib/werkstatt/klasse";
 import type { WerkstattAchsenGrund, WerkstattWerte } from "@/lib/werkstatt/typen";
 
+import { HaltKnopf } from "@/app/werkstatt/HaltKnopf";
 import { Netz, type NetzAchse } from "@/app/foundation/spielerprofil/charakter/Netz";
 import "@/app/foundation/spielerprofil/charakter/charakter.css";
 
@@ -90,13 +91,13 @@ export function PersoenlichkeitsNetz({
           return (
             <div key={k} className={`ww-achse${fest ? " ww-fest" : ""}`} onMouseEnter={() => onZeig(k)} onMouseLeave={() => onZeig(null)} onFocus={() => onZeig(k)}>
               <span>{name}</span>
-              <button type="button" aria-label={`${name} weniger`} onClick={() => setze(neun[k] - 1)}>−</button>
+              <HaltKnopf label={`${name} weniger`} onSchritt={() => setze(neun[k] - 1)}>−</HaltKnopf>
               {fest ? (
                 <button type="button" className="ww-zahl" title={`${zitat ? `Im Text: „${zitat}“. ` : ""}Antippen: wieder aus den Eigenschaften rechnen`} onClick={freigeben}>{neun[k]}</button>
               ) : (
                 <output title="Aus Eigenschaften und Werten gerechnet">{neun[k]}</output>
               )}
-              <button type="button" aria-label={`${name} mehr`} onClick={() => setze(neun[k] + 1)}>+</button>
+              <HaltKnopf label={`${name} mehr`} onSchritt={() => setze(neun[k] + 1)}>+</HaltKnopf>
             </div>
           );
         })}

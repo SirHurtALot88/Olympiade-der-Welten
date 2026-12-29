@@ -70,3 +70,18 @@ describe("Namenssperre", () => {
     expect(nameGesperrt(mk("Azamina Moa Regina", [], hEn))).toBe(false);
   });
 });
+
+describe("aktiveGleicherPack: nur dieselbe Karte sperrt", () => {
+  const schonDa = JSON.stringify([
+    { id: "1", titel: "Yu-Gi-Oh! LDK2-DES02 Obelisk der Peiniger Ultra Rare NM", ebayAktiv: true },
+    { id: "2", titel: "Yu-Gi-Oh! RA03-DE056 Einer für einen Secret Rare NM 1st v2", ebayAktiv: true },
+    { id: "3", titel: "Yu-Gi-Oh! RA03-DE056 Einer für einen Ultra Rare NM 1st", ebayAktiv: true },
+  ]);
+  it("anderer Code oder andere Seltenheit sperrt nicht", () => {
+    expect(aktiveGleicherPack(schonDa, 1, { code: "RA05-DE129", seltenheit: "Ultra Rare" })).toHaveLength(0);
+    expect(aktiveGleicherPack(schonDa, 1, { code: "RA03-DE056", seltenheit: "Ultimate Rare" })).toHaveLength(0);
+  });
+  it("echte Dublette (gleicher Code, gleiche Seltenheit, gleiche Packgröße) sperrt", () => {
+    expect(aktiveGleicherPack(schonDa, 1, { code: "RA03-DE056", seltenheit: "Ultra Rare" }).map((a) => a.id)).toEqual(["3"]);
+  });
+});

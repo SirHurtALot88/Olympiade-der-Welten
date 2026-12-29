@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { rarityFromTitle } from "@/lib/market/rarity";
+import { selbeKarte } from "@/lib/einstellen/verknuepfen";
 
 export interface EntwurfAnsicht {
   id: string;
@@ -11,6 +13,7 @@ export interface EntwurfAnsicht {
   seltenheit: string | null;
   auflage: string;
   zustand: string;
+  beschreibung?: string | null;
   pack: number;
   titel: string;
   preis: number;
@@ -22,7 +25,7 @@ export interface EntwurfAnsicht {
   hinweise: string[];
   unsicher: string[];
   nameGesperrt?: boolean;
-  schonDa: { id: string; titel: string; bestand: number; aktiv: boolean; ebayAktiv?: boolean; grund?: string }[];
+  schonDa: { id: string; titel: string; bestand: number; aktiv: boolean; ebayAktiv?: boolean; grund?: string; vk?: number | null }[];
   pruefung: { at: string; gebuehren: { posten: { name: string; betrag: number }[]; summe: number }; warnungen: string[]; shopKategorie: string | null; merkmale: { name: string; wert: string | string[] }[]; merkmaleOhneWert: string[] } | null;
   fehler: string | null;
   ebayItemId: string | null;
@@ -53,6 +56,8 @@ const zahl2 = (v: number | null | undefined) => (v == null ? "–" : v.toFixed(2
 const eur = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
 const STATUS: Record<string, string> = { entwurf: "Entwurf", geprueft: "Geprüft, bereit zur Freigabe", sendet: "Wird gesendet …", gesendet: "Eingestellt", fehler: "Fehler", verworfen: "Verworfen" };
 const SELTENHEITEN = ["Common", "Rare", "Super Rare", "Ultra Rare", "Ultimate Rare", "Secret Rare", "Platinum Secret Rare", "Quarter Century Secret Rare", "Collectors Rare", "Prismatic Collectors Rare", "Prismatic Secret Rare", "Starlight Rare", "Gold Rare", "Premium Gold Rare", "Ghost Rare", "Starfoil Rare", "Mosaic Rare", "Shatterfoil Rare", "Duel Terminal Rare"];
+/** Welche eBay-Stufe aus dem Zustand wird (gleich wie EBAY_KARTENZUSTAND in lib/einstellen/artikelmerkmale.ts). */
+const EBAY_STUFE: Record<string, string> = { NM: "Near Mint", EX: "Excellent", GD: "Very Good", LP: "Excellent", PL: "Poor", PO: "Poor" };
 const FELDNAMEN: Record<string, string> = { code: "Set-Code", seltenheit: "Seltenheit", name: "Name", auflage: "Auflage", zustand: "Zustand", menge: "Menge", pack: "Packgröße" };
 
 async function api(id: string, aktion: string, extra: object = {}) {
@@ -107,7 +112,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: En
   const preisGeaendert = Number(preis.replace(",", ".")) !== e.preis || Number(menge) !== e.menge || (ek.trim() === "" ? null : Number(ek.replace(",", "."))) !== e.ek;
   // Nur Preis/EK geändert: die eBay-Prüfung bleibt gültig, nur speichern, dann freigeben.
   const geaendert = nameEin !== e.name || titel !== e.titel || zustand !== e.zustand || seltenheit !== (e.seltenheit ?? "") || verknuepf !== verknuepfStart || steuersatz !== e.steuersatz;
-  const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true && packVonTitel(a.titel) === Math.max(1, e.pack));
+  const aktivDa = e.schonDa.filter((a) => a.ebayAktiv === true && packVonTitel(a.titel) === Math.max(1, e.pack) && selbeKarte(a.titel, { code: e.code, seltenheit })); // nur derselbe Code und dieselbe Seltenheit sperren
   const markiert = (f: string) => e.unsicher.includes(f);
   const unsichere = e.unsicher.filter((f) => f !== "seltenheit" && f !== "ek" && f !== "steuersatz").map((f) => FELDNAMEN[f] ?? f);
 
@@ -244,6 +249,16 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: En
         <p className="bst-sub" style={{ margin: 0 }}>
           {e.status === "sendet" ? <b>Wird jetzt bei eBay eingestellt … (läuft im Hintergrund, du kannst weiterarbeiten)</b> : STATUS[e.status]} · {e.code} · {e.merkmale?.steuer?.topf ?? ""}
         </p>
+        {e.code.startsWith("FREI-") && (
+          <details open style={{ marginTop: 6 }}>
+            <summary>Artikeltext und Merkmale (freies Angebot)</summary>
+            {e.beschreibung && <div className="bst-sub" dangerouslySetInnerHTML={{ __html: e.beschreibung }} />}
+            <p className="bst-sub">
+              Preisvorschlag: {(e.merkmale as { frei?: { preisvorschlag?: boolean; merkmale?: Record<string, string> } } | null)?.frei?.preisvorschlag ? "erlaubt" : "aus"} · Merkmale:{" "}
+              {Object.entries((e.merkmale as { frei?: { merkmale?: Record<string, string> } } | null)?.frei?.merkmale ?? {}).map(([k, v]) => `${k}: ${v}`).join(" · ")}
+            </p>
+          </details>
+        )}
         <label style={{ display: "block", marginTop: 6 }}>
           Titel ({titel.length}/80){" "}
           <input value={titel} maxLength={80} onChange={(ev) => setTitel(ev.target.value)} style={{ width: "100%" }} />
@@ -274,7 +289,9 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: En
             Zustand{" "}
             <select value={zustand} onChange={(ev) => setZustand(ev.target.value)}>
               {["NM", "EX", "GD", "LP", "PL", "PO"].map((z) => (
-                <option key={z}>{z}</option>
+                <option key={z} value={z}>
+                  {z} (eBay: {EBAY_STUFE[z]})
+                </option>
               ))}
             </select>
           </label>
@@ -362,9 +379,18 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: En
           <div className="bst-note">
             <b>Bei eBay schon aktiv:</b>
             <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-              {kh.aktiv.map((a) => (
-                <li key={a}>{a}</li>
-              ))}
+              {kh.aktiv.map((a) => {
+                // Seltenheit und aktueller Preis hervorheben (Chris 29.12.); Preis aus dem LEC-Artikel mit demselben Titel.
+                const treffer = e.schonDa.find((x) => a.startsWith(x.titel.replace(/^Yu-Gi-Oh!\s*/, "").slice(0, 30)));
+                const rar = rarityFromTitle(a);
+                return (
+                  <li key={a}>
+                    {rar && <b style={{ color: "#ffd479", background: "rgba(255,212,121,.15)", padding: "0 5px", borderRadius: 4, marginRight: 6 }}>{rar}</b>}
+                    {a}
+                    {treffer?.vk != null && <b style={{ color: "#7ee787", marginLeft: 8 }}>{eur(treffer.vk)}</b>}
+                  </li>
+                );
+              })}
             </ul>
             {aktivDa.length > 0 && (
               <label style={{ display: "block", marginTop: 4 }}>

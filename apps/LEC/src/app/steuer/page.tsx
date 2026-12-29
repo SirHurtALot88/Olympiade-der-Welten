@@ -444,6 +444,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <div className="bst-kv"><span>davon nie verkauft (Display) · neu eingestellt ab 12.12. ohne EK</span><b className="bst-num">{stichtag.gruende.display} · {stichtag.gruende.neu} Artikel</b></div>
               <div className="bst-kv"><span>davon von Hand mit USt-Rechnung (Haken im Artikel abgewählt)</span><b className="bst-num">{stichtag.gruende.ust ?? 0} Artikel</b></div>
               <div className="bst-kv"><span>Topf § 25a: davon mit EK eingetragen (privat gekauft) · von Hand vorgemerkt</span><b className="bst-num">{stichtag.gruende.neu_ek ?? 0} · {stichtag.gruende.privat ?? 0} Artikel</b></div>
+              <div className="bst-kv"><span>gemischt: erfasster Zugang mit EK § 25a, übrige Stücke 19 %</span><b className="bst-num">{stichtag.gemischt ?? 0} Artikel</b></div>
               <div className="bst-kv"><span>Topf § 25a (schon verkauft, neu mit EK oder von Hand)</span><b className="bst-num">{stichtag.summe["25a"].artikel} Artikel · {stichtag.summe["25a"].stueck} Stück · EK {eur(stichtag.summe["25a"].ekWert)}</b></div>
               <div className="bst-kv"><span>Ersparnis durch § 25a (16 % des EK im Topf § 25a)</span><b className="bst-num">{eur(Math.round(stichtag.summe["25a"].ekWert * (19 / 119) * 100) / 100)}</b></div>
               <details style={{ marginTop: 8 }}>
@@ -452,7 +453,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <thead><tr><th>Artikel</th><th>Grund</th><th>Set erschienen</th><th className="num">Bestand</th><th className="num">EK</th></tr></thead>
                   <tbody>
                     {stichtag.rows.filter((r) => r.topf === "19").slice(0, 800).map((r) => (
-                      <tr key={r.id}><td>{r.name}</td><td>{STICHTAG_GRUND[r.grund]}</td><td>{r.setDatum ? dmy(r.setDatum) : "–"}</td><td className="num">{r.stock}</td><td className="num">{r.ek != null ? eur(r.ek) : "–"}</td></tr>
+                      <tr key={r.id}><td>{r.name}</td><td>{STICHTAG_GRUND[r.grund]}{r.gemischt ? " · gemischt (Rest neben Zugang mit EK)" : ""}</td><td>{r.setDatum ? dmy(r.setDatum) : "–"}</td><td className="num">{r.stock}</td><td className="num">{r.ek != null ? eur(r.ek) : "–"}</td></tr>
                     ))}
                   </tbody>
                 </table></div>

@@ -71,7 +71,7 @@ Die Seiten Steuer und Bestellungen zeigen unten ihre Ladezeiten je Teil (`lib/me
 | ID | wann | was |
 |---|---|---|
 | `trig_01SiJmnwftexNe13FjMXR6sd` | 28.12. | privat gekaufte neue Artikel vor dem Stichtag (Schalter ist gebaut; nur noch prüfen, dass Chris ihn gesetzt hat) |
-| `trig_01TSyRqAuvuf5d971phTDC6C` | monatlich 29. | Kampagnenbericht als CSV hochladen: **überholt**, LEC holt die Zahlen täglich per API; Chris fragen, ob abschalten |
+| `trig_01TSyRqAuvuf5d971phTDC6C` | (abgeschaltet 29.12.) | Kampagnenbericht als CSV hochladen: überholt, LEC holt die Zahlen täglich per API; auf Chris' Wunsch deaktiviert |
 | `trig_01Jx2bQci63rfBmMLT9wphju` | 30.12. | erste Runden des Regelwerks auswerten |
 | `trig_015dFnUNn3yrNWh5mprgmU8E` | 01.01.2027 | Steuerumstellung prüfen |
 | `trig_01F572ZsNv7RmC51XjnRoXRM` | 14.06.2027 | Halbjahres-Check Differenzbesteuerung |

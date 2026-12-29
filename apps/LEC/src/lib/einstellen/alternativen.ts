@@ -43,6 +43,15 @@ export function alternativenFuer(index: CatalogIndex, rarityMap: RarityMap, code
     // Bei mehreren (Farbvarianten) die kürzeste, einfache Bezeichnung.
     return treffer.sort((a, b) => a.length - b.length)[0];
   };
+  // Nur eine Expansion zeigen: Cardmarket führt manche Karten in zwei Expansionen (z. B. RA01: 5266 und 5404); die Liste mischte beide.
+  // Maßgeblich ist die Expansion des gewählten Produkts, sonst die, in der die Zuordnung (rarityMap) ihre Produkte hat, sonst die mit den meisten.
+  if (new Set(cands.map((c) => c.idExpansion)).size > 1) {
+    const idsInMap = new Set(karte ? Object.values(karte).flat() : []);
+    const zaehl = new Map<number, number>();
+    for (const c of cands) zaehl.set(c.idExpansion, (zaehl.get(c.idExpansion) ?? 0) + (idsInMap.has(c.idProduct) ? 1000 : 1));
+    const exp = cands.find((c) => c.idProduct === gewaehlt)?.idExpansion ?? [...zaehl.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    cands = cands.filter((c) => c.idExpansion === exp);
+  }
   const proExpansion = new Map<number, number[]>();
   for (const c of cands) proExpansion.set(c.idExpansion, [...(proExpansion.get(c.idExpansion) ?? []), c.idProduct].sort((a, b) => a - b));
   return cands.slice(0, MAX).map((c) => {

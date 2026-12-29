@@ -1,3 +1,5 @@
+import { rarityFromTitle } from "../market/rarity";
+
 function liste(v: string | null | undefined): { id?: string; titel?: string; ebayAktiv?: boolean }[] {
   if (!v) return [];
   try {
@@ -28,7 +30,19 @@ export function packPasst(titel: string | undefined, pack: number | undefined): 
   if (pack === undefined || !titel) return true;
   return packVon(titel) === Math.max(1, pack);
 }
-/** Bei eBay aktive Artikel in derselben Packgröße (nur diese verlangen „trotzdem neues Angebot“). */
-export function aktiveGleicherPack(schonDaJson: string | null | undefined, pack: number): { id?: string; titel?: string }[] {
-  return liste(schonDaJson).filter((a) => a.ebayAktiv === true && packPasst(a.titel, pack));
+/**
+ * Bei eBay aktive Artikel, die „trotzdem neues Angebot“ verlangen: gleiche Packgröße und, wenn `karte` angegeben ist, derselbe Set-Code
+ * und dieselbe Seltenheit (Chris 29.12.: andere Codes oder andere Seltenheit sind höchstens ein Hinweis, keine Sperre).
+ * Seltenheit im Titel nicht erkennbar: lieber als gleich werten.
+ */
+export function aktiveGleicherPack(schonDaJson: string | null | undefined, pack: number, karte?: { code: string; seltenheit: string | null }): { id?: string; titel?: string }[] {
+  return liste(schonDaJson).filter((a) => a.ebayAktiv === true && packPasst(a.titel, pack) && (!karte || selbeKarte(a.titel, karte)));
+}
+
+export function selbeKarte(titel: string | undefined, karte: { code: string; seltenheit: string | null }): boolean {
+  if (!titel) return true;
+  if (!titel.toUpperCase().includes(karte.code.toUpperCase())) return false;
+  const wunsch = karte.seltenheit ? rarityFromTitle(`x ${karte.seltenheit}`) ?? karte.seltenheit : null;
+  const r = rarityFromTitle(titel);
+  return !(wunsch && r && r !== wunsch);
 }

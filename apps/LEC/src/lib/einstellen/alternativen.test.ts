@@ -53,3 +53,26 @@ describe("alternativenFuer: RA-Sets mit 14 Versionen", () => {
     expect(a.filter((x) => x.seltenheit === "Ultimate Rare")).toHaveLength(2);
   });
 });
+
+describe("alternativenFuer: zwei Expansionen", () => {
+  it("zeigt nur die Expansion der Zuordnung (RA01: 5266 und 5404), nicht beide gemischt", () => {
+    const mkp = (idProduct: number, idExpansion: number): CmProduct => ({ idProduct, name: "Karte", idExpansion });
+    const falsch = [1, 2, 3, 4, 5, 6].map((i) => mkp(i, 5266));
+    const richtig = [10, 11, 12, 13, 14, 15, 16].map((i) => mkp(i, 5404));
+    const idx = {
+      nameByCode: new Map([["RA01-EN049", "Karte"]]),
+      raritiesByCode: new Map(),
+      setNameByPrefix: new Map(),
+      expansionsByPrefix: new Map([["RA01", [5266, 5404]]]),
+      reprint25ByPrefix: new Map(),
+      productsByName: new Map([["karte", [...falsch, ...richtig]]]),
+      prices: new Map(),
+    } as unknown as CatalogIndex;
+    const raritaeten = ["super rare", "ultra rare", "secret rare", "platinum secret rare", "quarter century secret rare", "prismatic collectors rare", "prismatic ultimate rare"];
+    const m: RarityMap = { RA01: { "049": Object.fromEntries(raritaeten.map((r, i) => [r, 10 + i])) } };
+    const a = alternativenFuer(idx, m, "RA01-DE049", null, undefined, 1, false);
+    expect(a).toHaveLength(7);
+    expect(a.map((x) => x.seltenheit)).toContain("Ultimate Rare");
+    expect(a.every((x) => x.seltenheit !== null)).toBe(true);
+  });
+});

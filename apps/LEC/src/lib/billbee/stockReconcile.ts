@@ -5,6 +5,7 @@ import { mapProduct, type MasterProduct } from "./map";
 import { pickBestMasters } from "./masters";
 import { BillbeeNotConfigured } from "./sync";
 import { applyStockChange } from "../orders/persist";
+import { nachbuchenOhneEk } from "./purchases";
 import { artikelMitOffenerEbayBestellung } from "../orders/ebayOffen";
 
 export interface StockCorrection {
@@ -80,6 +81,8 @@ export async function reconcileStockFromBillbee(
       if (!opts.dryRun) {
         if (a.currentEk !== null) await prisma.ekChange.create({ data: { articleId: a.id, before: a.currentEk, after: newEk as number } });
         await prisma.article.update({ where: { id: a.id }, data: { currentEk: newEk } });
+        // Erster EK nach einem Zugang ohne EK (Menge kam einen Lauf früher): Zugang mit diesem EK nachbuchen (Chris 29.12.2026).
+        if (a.currentEk === null) purchasesRevalued += (await nachbuchenOhneEk(prisma, a.id, newEk as number, now)) > 0 ? 1 : 0;
         // Keine Nachbewertung früherer Zugänge (Chris 24.12.2026): erst EK, dann Menge; der neue EK gilt für den nächsten Zugang.
       }
     }
