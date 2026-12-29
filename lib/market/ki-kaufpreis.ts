@@ -5,6 +5,7 @@
  */
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { HANDELSKLUB, handelsUntergrenze, istHandelsklub } from "@/lib/finance/handelsklub";
 import { inGeldnot } from "@/lib/market/abloese-modell";
 import { kiKaufpreisAktivFuer } from "@/lib/resolve/ki-kaufpreis";
 
@@ -27,10 +28,16 @@ export function kiKaufDeckel(gameState: GameState, teamId: string, playerId: str
     : klubPlanVon(gameState, teamId)?.wuensche.some((w) => w.playerId === playerId && (w.weg === "kasse" || w.weg === "raten" || w.weg === "erst_verkaufen"))
       ? KI_KAUFPREIS.wunsch
       : KI_KAUFPREIS.normal;
-  return Math.round(marktwert * vielfaches * 100) / 100;
+  // HANDELSKLUB: ueber seinem eigenen Deckel weist die Buchung ihn ab, also bietet er hier auch nicht mehr.
+  const grenze = istHandelsklub(gameState, teamId) ? Math.min(vielfaches, HANDELSKLUB.kaufDeckel) : vielfaches;
+  return Math.round(marktwert * grenze * 100) / 100;
 }
 
-/** Mindestpreis eines KI-Auftrags: nie ueber dem Marktwert, sonst bliebe der Spieler bei Klubs ohne Aufschlag liegen (Notverkauf). */
-export function kiMindestPreis(gameState: GameState, mindestPreis: number, marktwert: number): number {
-  return kiKaufpreisAktivFuer(gameState) ? Math.min(mindestPreis, marktwert) : mindestPreis;
+/**
+ * Mindestpreis eines KI-Auftrags: nie ueber dem Marktwert, sonst bliebe der Spieler bei Klubs ohne Aufschlag liegen (Notverkauf).
+ * Ausnahme HANDELSKLUB: seine Untergrenze (Einstand plus Gewinn) bleibt stehen, solange sie gilt (nicht bei Kasse im Minus oder auslaufendem Vertrag).
+ */
+export function kiMindestPreis(gameState: GameState, auftrag: { teamId: string; playerId: string; mindestPreis: number }, marktwert: number): number {
+  if (!kiKaufpreisAktivFuer(gameState)) return auftrag.mindestPreis;
+  return Math.min(auftrag.mindestPreis, Math.max(marktwert, handelsUntergrenze(gameState, auftrag.teamId, auftrag.playerId) ?? 0));
 }

@@ -63,7 +63,7 @@ const mitMindestPreis = (a: AuftragMitAngebot) => a.v.vermittler?.mindestPreis !
  */
 function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAngebot[], saveId: string | null, umfrage?: Map<string, VermittlerUmfrage>): Map<string, VermittlerBieter[]> {
   // KI_KAUFPREIS: bei KI-Auftraegen nie ueber dem Marktwert (der Deckel der Kaeufer liegt mindestens dort).
-  const mindestVon = (a: AuftragMitAngebot) => (a.v.vermittler!.quelle === "mensch" ? a.v.vermittler!.mindestPreis! : kiMindestPreis(gameState, a.v.vermittler!.mindestPreis!, a.angebot.mwFix));
+  const mindestVon = (a: AuftragMitAngebot) => (a.v.vermittler!.quelle === "mensch" ? a.v.vermittler!.mindestPreis! : kiMindestPreis(gameState, { teamId: a.v.teamId, playerId: a.v.playerId, mindestPreis: a.v.vermittler!.mindestPreis! }, a.angebot.mwFix));
   const boden = (a: AuftragMitAngebot) => Math.min(mindestVon(a), Math.round(vermittlerVerkaufswert(a.angebot) * UMFRAGE_BODEN * 100) / 100);
   // Wer auf der Seite „will ihn“ steht und aus der Kasse zahlen kann, wird auch angerufen: bis zu seinem Hoechstpreis, hoechstens seine Kasse.
   const wunschGrenze = (teamId: string, playerId: string) => {

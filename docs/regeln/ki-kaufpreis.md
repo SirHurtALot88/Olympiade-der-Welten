@@ -14,6 +14,8 @@ Gibt ein **KI-Klub** ab, zahlt der Käufer höchstens:
 
 Der Mindestpreis eines KI-Auftrags liegt höchstens beim Marktwert, damit Notverkäufe weiter klappen.
 
+Zusammen mit dem Handelsklub (`handelsklub.md`): Seine Untergrenze (Einstand plus Gewinn) bleibt auch beim Vermittler stehen, und er bietet dort höchstens 1,05 × Marktwert.
+
 **Aufträge von Menschen bleiben unverändert.** Ausland-Notausgang und Verkaufs- und Verlängerungslogik sind nicht angefasst.
 
 Code: `lib/market/ki-kaufpreis.ts` (Werte `@stellschraube`), angewandt in `bieterMitGrenzen` (`lib/market/spielervermittler-markt.ts`).
