@@ -71,6 +71,8 @@ export type SpielerTischProps = {
   onAbgeschlossen: (vertrag: { laufzeit: number | null; gehalt: number | null }) => Promise<void> | void;
   /** „Gehen lassen“ (nur am Vertragsende): derselbe Weg wie im bisherigen Fenster. */
   onGehenLassen: () => Promise<boolean>;
+  /** LIGA-KLAUSEL: der eine Satz mit beiden Gehaeltern zum gerade gebotenen Gehalt. */
+  klauselSatz?: (gehalt: number) => string | null;
 };
 
 export default function SpielerTisch(props: SpielerTischProps) {
@@ -424,6 +426,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 </b>
                 {faktor !== 1 ? <small>Mit der Werbung stehen {tischGeld(runde2(gebot * faktor))} im Vertrag.</small> : null}
                 {ansicht.abSpieltag ? <small>Gilt ab Spieltag {ansicht.abSpieltag}.</small> : null}
+                {gebot > 0 && props.klauselSatz ? <small data-testid="spieler-tisch-klausel">{props.klauselSatz(runde2(gebot * faktor))}</small> : null}
               </div>
               <div className="stt-verlangt">
                 <small>{t("Er verlangt gerade")}</small>
