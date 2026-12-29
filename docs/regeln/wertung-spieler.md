@@ -329,12 +329,12 @@ Chris wörtlich: „du sollst hinter den kulissen den captain so regeln dass er 
 
 ## Unsicheres Potenzial (Chris, 29.12.)
 
-**Nur neue Spiele** (29.12., feste Regel „neue Regeln nur für neue Spiele“): laufende Spiele bleiben unverändert, auch beim Saisonwechsel. Das gilt vor anderslautenden Sätzen unten.
+**Nur neue Spiele** (29.12., feste Regel „neue Regeln nur für neue Spiele“): laufende Spiele bleiben unverändert, auch beim Saisonwechsel.
 
 Chris wörtlich: „wir haben keine Überraschung, dass sich Potenzial nochmal nach oben oder nach unten schiebt“.
 
 - **Zwei Werte:** `hiddenPotentialScore` ist die **Schätzung** (Akte, Scouting, KI, Marktwert, Forderung, Prognose). `wahresPotenzial` und `potenzialFall` liest nur die gebuchte Wachstumsrechnung (`wahreSicht` / `mitWahremPotenzial`, `lib/resolve/potenzial-unsicher.ts`; Wächter `tests/potenzial-unsicher-waechter.test.ts`). `frueh` rechnet als Frühblüher, `spaet` als Spätzünder.
-- **Stempel** `seasonState.potenzialUnsicher` `{seit, aus?}`: neues Spiel ab Start, laufender Spielstand ab Saisonwechsel, Laden schaltet nie ein. Rückweg `OLY_POTENZIAL_UNSICHER=alt` (ab nächstem Laden; wahre Werte bleiben liegen).
+- **Stempel** `seasonState.potenzialUnsicher` `{seit, aus?}`: nur neue Spiele ab Start, Laden und Saisonwechsel schalten nie ein. Rückweg `OLY_POTENZIAL_UNSICHER=alt` (ab nächstem Laden; wahre Werte bleiben liegen).
 - **Zahlen:** `POTENZIAL_ZAHLEN` (`lib/progression/potenzial-unsicher-modell.ts`). Abweichungen voll bis 21, bis 26 auslaufend; nie unter die heutige Stärke.
 
 | Schätzung | Anteile der Abweichungen (bis 21 Jahre, Klarheit „im Mittel“) |

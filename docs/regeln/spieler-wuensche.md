@@ -2,7 +2,7 @@
 
 **Nur neue Spiele** (29.12.): laufende Spiele bekommen keinen Stempel und bleiben unverändert.
 
-Rückweg `OLY_SPIELER_WUENSCHE=alt`. Neues Spiel ab Saison 1, laufender Stand ab dem nächsten Saisonwechsel. Nur Verlängerung.
+Rückweg `OLY_SPIELER_WUENSCHE=alt`. Nur neue Spiele, ab Saison 1. Nur Verlängerung.
 
 Chris, 29.12.: „wenn du auf sie eingehst. Oder vielleicht sagt sie, ja, ich will auf jeden Fall frontloaded, ich brauche jetzt die Kohle und
 mindestens einen 3-Season-Vertrag und dafür wird dann der Vertrag dann auch um x% günstiger.“
