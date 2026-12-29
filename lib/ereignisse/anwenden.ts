@@ -148,7 +148,7 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
       const von = fuehrtMensch(stand, eintrag.teamId) ? ("mensch" as const) : ("ki" as const);
       const pruefung = pruefeZusageAngebot(stand, { teamId: eintrag.teamId, playerId: f.spielerId, art: f.versprechen, spieltag: eintrag.spieltag, ausBeschwerde: true });
       if (pruefung.ok) {
-        stand = bucheVersprechen(stand, { teamId: eintrag.teamId, plan: pruefung.plan, von, beschwerde: true, ...(von === "ki" ? { haelt: kiHaeltWort(stand, eintrag.teamId, f.spielerId) } : {}) });
+        stand = bucheVersprechen(stand, { teamId: eintrag.teamId, plan: pruefung.plan, von, beschwerde: true, ...(von === "ki" ? { haelt: kiHaeltWort(stand, eintrag.teamId, f.spielerId, f.versprechen) } : {}) });
       }
     } else if (f.art === "merken") {
       const ownerId = stand.seasonState.teamControlSettings?.[eintrag.teamId]?.ownerId ?? null;
@@ -254,7 +254,7 @@ function wortGewicht(gameState: GameState, teamId: string, zusage: Extract<Ereig
   const ki = von === "ki" && (settings?.controlMode ?? (team?.humanControlled ? "manual" : "ai")) !== "manual";
   return {
     gebrochen: Math.min(zusage.gebrochen, -BRUCH_FAKTOR * sofort),
-    ...(ki ? { haelt: kiHaeltWort(gameState, teamId, zusage.spielerId) } : {}),
+    ...(ki ? { haelt: kiHaeltWort(gameState, teamId, zusage.spielerId, zusage.art) } : {}),
   };
 }
 

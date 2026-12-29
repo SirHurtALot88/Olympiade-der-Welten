@@ -4,6 +4,7 @@
  * Auch für Teams, die ihre Transfers dauerhaft an die KI gegeben haben. Der Steuermodus im Spielstand wird nie geändert: die KI-Rechnungen
  * lesen eine Sicht, in der das Team als KI erscheint (wie `ki-delegierte-transfers.ts`). Was man zurückgestellt hat, bleibt liegen.
  */
+import { istWichtig, sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
 import {
   applyContractRenewalAction,
   bewerteVertraegeFuerKi,
@@ -114,7 +115,9 @@ function verlaengere(eingabe: Eingabe): void {
       renewalSalary: gehalt,
       profile: getTeamStrategyProfile(jetzt.gameState, teamId),
     });
-    if (!kasse.canRenew || sprengtGehaltsbudget(jetzt.gameState, teamId, eintrag.salary ?? 0, vorschau.inSaison?.neuesGehaltSaison ?? gehalt)) continue;
+    const neuesGehalt = vorschau.inSaison?.neuesGehaltSaison ?? gehalt;
+    if (!kasse.canRenew || sprengtGehaltsbudget(jetzt.gameState, teamId, eintrag.salary ?? 0, neuesGehalt)) continue;
+    if (sprengtEinnahmen(jetzt.gameState, { teamId, playerId: zeile.playerId, neuesGehalt, wichtig: istWichtig(jetzt.gameState, teamId, zeile.playerId) })) continue;
     applyContractRenewalAction({
       save: jetzt,
       teamId,

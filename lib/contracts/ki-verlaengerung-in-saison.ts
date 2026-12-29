@@ -5,6 +5,7 @@ import {
   previewContractRenewalAction,
 } from "@/lib/contracts/contract-renewal-service";
 import { gibSpielerFrei, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
+import { istWichtig, sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
 import {
   bezahlbarerErsatz,
   entscheidungsSpieltag,
@@ -39,10 +40,14 @@ import { faelligeGespraeche } from "@/lib/morale/versprechen-kern";
 import { createCaptureBatchPersistence } from "@/lib/persistence/capture-batch-persistence";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
+import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
 
 /** So viele Spieler behaelt ein KI-Klub mindestens ohne Freigabe (Spielerschnitt 14 bis 15). */
 const FREIGABE_KADER_UNTEN = 14;
+
+/** KI_VERTRAGS_MASS: Grund, wenn die Gehaltssumme der naechsten Saison ueber den festen Einnahmen laege. */
+export const UEBER_EINNAHMEN = "ueber_einnahmen";
 
 /**
  * KI-VERLAENGERUNG MITTEN IN DER SAISON (Chris 21.11., docs/design/verlaengerung-in-saison-21-11.md).
@@ -136,6 +141,11 @@ export function kiWuerdeAngebotVorlegen(stand: Pick<PersistedSaveGame, "saveId" 
   if (!verlaengerungInSaisonAktiv() || !istInSaisonModus(gameState) || istSaisonDurchgespielt(gameState)) return false;
   const mitte = vertragsMitteFristenGelten(gameState);
   if (mitte && gespielteSpieltage(gameState) > nachleseSpieltag(gesamtSpieltage(gameState))) return false;
+  // KI_VERTRAGS_MASS: das Angebot kommt erst nach dem naechsten Spieltag; dann muss die KI noch verlaengern duerfen.
+  if (kiVertragsMassFuer(gameState) === "neu") {
+    const naechste = gespielteSpieltage(gameState) + 1;
+    if (naechste >= gesamtSpieltage(gameState) || (mitte && naechste > nachleseSpieltag(gesamtSpieltage(gameState)))) return false;
+  }
   const entry = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
   if (!entry || !kommtInFrage(gameState, entry, verlaengerungPlanAktivFuer(gameState))) return false;
   const urteil = klubPlanZeileFuer(gameState, teamId, playerId)?.urteil;
@@ -158,6 +168,8 @@ export function kiWuerdeAngebotVorlegen(stand: Pick<PersistedSaveGame, "saveId" 
   });
   // Ein Angebot, das der Spieler ablehnt, ist trotzdem ein gefuehrtes Gespraech.
   if (!vorschau.ok) return true;
+  const neuesGehalt = vorschau.inSaison?.neuesGehaltSaison ?? entry.salary ?? 0;
+  if (sprengtEinnahmen(gameState, { teamId, playerId, neuesGehalt, wichtig: istWichtig(gameState, teamId, playerId, rangImKader(gameState).get(entry.id)?.rang ?? 99) })) return false;
   return !mitte || !sprengtGehaltsbudget(gameState, teamId, entry.salary ?? 0, vorschau.inSaison?.neuesGehaltSaison ?? entry.salary ?? 0);
 }
 
@@ -299,6 +311,15 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       ergebnis.abgelehnt.push({ teamId: zeile.teamId, playerId: zeile.playerId, grund: UEBER_GEHALTSBUDGET });
       gescheitert(UEBER_GEHALTSBUDGET);
       merkeAbgabe(zeile, UEBER_GEHALTSBUDGET);
+      continue;
+    }
+    const platz = raenge.get(`${zeile.teamId}:${zeile.playerId}`) ?? rangImKader(save.gameState).get(eintrag.id)?.rang ?? 99;
+    const neuesGehalt = vorschau.inSaison?.neuesGehaltSaison ?? eintrag.salary ?? 0;
+    if (sprengtEinnahmen(save.gameState, { teamId: zeile.teamId, playerId: zeile.playerId, neuesGehalt, wichtig: istWichtig(save.gameState, zeile.teamId, zeile.playerId, platz) })) {
+      ergebnis.abgelehnt.push({ teamId: zeile.teamId, playerId: zeile.playerId, grund: UEBER_EINNAHMEN });
+      gescheitert(UEBER_EINNAHMEN);
+      // Zu teuer: rechtzeitig anbieten statt ablösefrei gehen lassen. Einen Wichtigen erst an der Mitte, vorher kann sich die Kasse noch erholen.
+      if (endgueltig || platz > VERTRAGS_MITTE.STERN_RANG) merkeAbgabe(zeile, UEBER_EINNAHMEN);
       continue;
     }
     angeboten.push({ teamId: zeile.teamId, playerId: zeile.playerId });

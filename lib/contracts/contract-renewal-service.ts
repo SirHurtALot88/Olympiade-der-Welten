@@ -1,3 +1,5 @@
+import { istWichtig, sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
+import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { wechselAufschlag } from "@/lib/morale/moral-verhalten";
 import { punkteFaktorVon, verlaengerungsPunkte } from "@/lib/contracts/tisch-vertragspunkte";
@@ -745,6 +747,20 @@ function getTeamRosterSalaryTotal(gameState: GameState, teamId: string) {
     .reduce((sum, entry) => sum + (entry.salary ?? 0), 0);
 }
 
+/**
+ * KI_VERTRAGS_MASS am Saisonende (waehrend der Saison prueft der Verlaengerungslauf selbst und setzt den Spieler auf die Liste).
+ * Nur KI-gefuehrte Teams; fuer Menschen aendert sich nichts.
+ */
+function kiUeberEinnahmenAmSaisonende(gameState: GameState, teamId: string, playerId: string, neuesGehalt: number): boolean {
+  if (kiVertragsMassFuer(gameState) !== "neu" || istInSaisonModus(gameState)) return false;
+  const einstellung = getTeamControlSettings(gameState, teamId);
+  const grund = einstellung?.controlMode ?? (gameState.teams.find((t) => t.teamId === teamId)?.humanControlled ? "manual" : "ai");
+  if (grund === "manual" && !(einstellung && isBereichDelegiert(einstellung, "transfers"))) return false;
+  // Die Wichtigen nie hier: am Saisonende kann man sie nicht mehr verkaufen, sie gingen abloesefrei.
+  if (istWichtig(gameState, teamId, playerId)) return false;
+  return sprengtEinnahmen(gameState, { teamId, playerId, neuesGehalt, wichtig: false });
+}
+
 export function buildAiRenewalCashGate(input: {
   gameState: GameState;
   team: Team | null;
@@ -1428,7 +1444,9 @@ function buildPreviewRow(input: {
   const bridgeRenewalCost = renewalTco.renewalYearCost;
   const exitEconomicsAllowRenew =
     renewalTco.preferRenewOverExit && renewalCashGate.cash >= bridgeRenewalCost && bridgeRenewalCost > 0;
-  const canRenewEffective = renewalCashGate.canRenew || exitEconomicsAllowRenew;
+  const canRenewEffective =
+    (renewalCashGate.canRenew || exitEconomicsAllowRenew) &&
+    !(controlMode === "ai" && kiUeberEinnahmenAmSaisonende(save.gameState, entry.teamId, entry.playerId, moraleAdjustedRenewalSalary ?? entry.salary ?? 0));
   const warnings = [
     ...negotiationPreview.warnings.filter((warning) => warning !== "preview_only_contract_negotiation"),
     statusBeforeTick === "expiring" ? "contract_expiring" : null,
@@ -2736,6 +2754,9 @@ export function previewContractRenewalAction(input: {
       laufzeit: contractLength,
     });
     if (!vorstand.ok && vorstand.reason) vorstandBlockingReasons.push(vorstand.reason);
+  }
+  if (input.action === "renew" && rosterEntry && kiUeberEinnahmenAmSaisonende(input.save.gameState, input.teamId, input.playerId, neuesGehalt)) {
+    vorstandBlockingReasons.push("ai_renewal_over_income");
   }
 
   return {

@@ -11,6 +11,7 @@ import { saat } from "@/lib/ereignisse/helfer";
 import type { EreignisZusage } from "@/lib/ereignisse/typen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
+import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 
 export const VERSPRECHEN_TEIL = "versprechen";
@@ -21,6 +22,9 @@ export const BRUCH_FAKTOR = 2;
 /** Ein KI-Klub haelt Wort mit dieser Wahrscheinlichkeit (Prozent): Grundwert plus Harmonie-Wert des Sportchefs (0 bis 10). Vorschlag, ungemessen. */
 export const KI_HAELT = { grund: 40, jeHarmonie: 5 } as const;
 
+/** KI_VERTRAGS_MASS: ein zugesagtes Vertragsgespraech bricht nur selten (80 bis 100 %), es wird ohnehin nur noch mit Absicht zugesagt. */
+export const KI_HAELT_GESPRAECH = { grund: 80, jeHarmonie: 2 } as const;
+
 /** Zugabe in der KI-Aufstellung: offenes Versprechen, je knapper die Frist, desto mehr. Vorschlaege, ungemessen. */
 export const AUFSTELLUNG_ZUG = { sockel: 10, dringlich: 20, schonen: -40 } as const;
 
@@ -30,9 +34,10 @@ export function versprechenAktiv(gameState: GameState, matchdayId?: string): boo
 }
 
 /** Charakter des Sportchefs: haelt dieser KI-Klub das Wort an diesen Spieler? Fest je Saison, ohne Zufall. */
-export function kiHaeltWort(gameState: GameState, teamId: string, playerId: string): boolean {
+export function kiHaeltWort(gameState: GameState, teamId: string, playerId: string, art?: string): boolean {
+  const satz = art === "vertrag" && kiVertragsMassFuer(gameState) === "neu" ? KI_HAELT_GESPRAECH : KI_HAELT;
   const harmonie = getTeamGeneralManager(gameState, teamId)?.profile.harmony ?? 5;
-  return saat(`wort|${aktuelleSaisonId(gameState)}|${teamId}|${playerId}`) % 100 < KI_HAELT.grund + KI_HAELT.jeHarmonie * harmonie;
+  return saat(`wort|${aktuelleSaisonId(gameState)}|${teamId}|${playerId}`) % 100 < satz.grund + satz.jeHarmonie * harmonie;
 }
 
 /**
