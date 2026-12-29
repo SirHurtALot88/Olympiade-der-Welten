@@ -7,6 +7,9 @@ export type WunschKontext = {
   /** Rolle, die er in diesem Kader erwartet; `null`, wo es keine Zusagen gibt. */
   erwartet: KaderRolle | null;
   unzufrieden: boolean;
+  /** Was er heute verdient, und ob seine Karriere abwärts geht (Untergrenze). */
+  gehaltHeute: number;
+  laesstNach: boolean;
   /** Kürzeste jetzt zulässige Laufzeit. */
   kuerzesteLaufzeit: number;
   angebot: { rolle: KaderRolle | null; praemie: boolean; ausstieg: boolean; tabellenPlatz: number | null };
@@ -25,6 +28,8 @@ export type WunschErgebnis = {
   bleibeBetrag: number;
   /** Seine Forderung (mit Gehaltsboden, falls der greift). */
   ergebnis: number;
+  /** Die Untergrenze hat gegriffen. */
+  untergrenze: boolean;
   bleibeTitel: string | null;
   bleibeGruende: string[];
   bleibtNichtWeil: "unzufrieden" | "angefressen" | "passt_nicht" | "kein_grund" | null;

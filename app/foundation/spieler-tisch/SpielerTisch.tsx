@@ -464,7 +464,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
                       <small>Haken: {w.haken}</small>
                     </div>
                     <div className="stt-knoepfe">{wunschKnoepfe(w)}</div>
-                    <output>{w.prozent > 0 ? `−${w.prozent} %` : "im Preis"}</output>
+                    <output>{w.prozent > 0 ? `−${w.prozent} %` : wuensche.untergrenze ? "−0 %" : "im Preis"}</output>
                   </div>
                 ))}
               </div>
@@ -485,7 +485,10 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 </span>
                 <span className={wuensche.wunschBetrag > 0 ? "ab" : "aus"}>
                   <b>− {tischGeld(wuensche.wunschBetrag)}</b>
-                  <small>Wünsche{wuensche.wunschProzent > 0 ? ` (${wuensche.wunschProzent} %)` : ""}</small>
+                  <small>
+                    Wünsche{wuensche.wunschProzent > 0 ? ` (${wuensche.wunschProzent} %)` : ""}
+                    {wuensche.untergrenze ? t(", tiefer geht er nicht") : ""}
+                  </small>
                 </span>
                 {imGespraech !== 0 ? (
                   <span className="aus">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { wunschRechnung, wuenscheFuer, type WunschPerson } from "@/lib/contracts/spieler-wuensche";
+import { wunschRechnung, wunschUntergrenze, wuenscheFuer, type WunschPerson } from "@/lib/contracts/spieler-wuensche";
 
 const person = (i: number, teil: Partial<WunschPerson> = {}): WunschPerson => ({
   playerId: `p${i}`,
@@ -38,5 +38,12 @@ describe("Spielerwuensche", () => {
       const r = wunschRechnung({ bleibe: 0, bleibeHeute: 0.2, erfuellt, schonDrin: 0.9, star: i % 2 === 0 });
       expect(r.faktor).toBeLessThanOrEqual(0.8);
     }
+  });
+
+  it("drueckt nicht unter 80 % des heutigen Gehalts, ausser die Karriere geht abwaerts", () => {
+    expect(wunschUntergrenze({ ohneAlles: 10, gehalt: 10, laesstNach: false })).toBeCloseTo(8);
+    expect(wunschUntergrenze({ ohneAlles: 10, gehalt: 10, laesstNach: true })).toBe(0);
+    expect(wunschUntergrenze({ ohneAlles: 6, gehalt: 10, laesstNach: false })).toBeCloseTo(5.4);
+    expect(wunschUntergrenze({ ohneAlles: 6, gehalt: 10, laesstNach: true })).toBeCloseTo(5.4);
   });
 });

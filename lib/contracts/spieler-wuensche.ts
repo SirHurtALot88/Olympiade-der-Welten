@@ -30,6 +30,10 @@ export const WUENSCHE = {
   /** „Will bleiben“ und Wünsche zusammen: höchstens so viel. */
   DECKEL: 0.38,
   DECKEL_STAR: 0.33,
+  /** Bleibewille und Wünsche drücken nie unter diesen Anteil seines heutigen Gehalts (außer er ist im Abstieg seiner Karriere). */
+  UNTERGRENZE_GEHALT: 0.8,
+  /** Verlangt er ohnehin schon weniger als das, kommt höchstens dieser Nachlass dazu. */
+  NACHLASS_WENN_SCHON_NIEDRIG: 0.1,
   /** Ab diesem Platz in der Tabelle glaubt ein Titeljäger an die Titelchance. */
   TITELCHANCE_PLATZ: 4,
 } as const;
@@ -235,4 +239,15 @@ export function wunschRechnung(e: { bleibe: number; bleibeHeute: number; erfuell
   const platz = 1 - (1 - deckel) / (1 - Math.min(bleibe, deckel));
   const wuensche = Math.max(0, Math.min(darueber, platz));
   return { bleibe, wuensche, faktor: (1 - bleibe) * (1 - wuensche) };
+}
+
+/**
+ * DIE UNTERGRENZE (Koordinator, 29.12.): so weit herunter dürfen Bleibewille und Wünsche seine Forderung höchstens drücken.
+ * `ohneAlles` = was er ohne jeden Nachlass verlangt, `gehalt` = was er heute verdient.
+ */
+export function wunschUntergrenze(e: { ohneAlles: number; gehalt: number; laesstNach: boolean }): number {
+  const boden = WUENSCHE.UNTERGRENZE_GEHALT * Math.max(0, e.gehalt);
+  if (boden <= 0) return 0;
+  if (e.ohneAlles < boden) return e.ohneAlles * (1 - WUENSCHE.NACHLASS_WENN_SCHON_NIEDRIG);
+  return e.laesstNach ? 0 : boden;
 }
