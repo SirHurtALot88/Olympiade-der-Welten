@@ -8,6 +8,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
@@ -51,12 +52,7 @@ function Bild({ id, name, bilder, klein }: { id: string; name: string; bilder: B
   const src = bilder.get(id)?.portrait;
   return (
     <span className={`te-med${klein ? " is-klein" : ""}`}>
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" loading="lazy" />
-      ) : (
-        <b>{name.slice(0, 1)}</b>
-      )}
+      <OptimizedMediaImage className="te-med__bild" src={src} alt="" fallback={<b>{name.slice(0, 1)}</b>} />
     </span>
   );
 }
