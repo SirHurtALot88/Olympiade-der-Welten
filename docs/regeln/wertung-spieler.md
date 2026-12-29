@@ -347,6 +347,7 @@ Chris wörtlich: „wir haben keine Überraschung, dass sich Potenzial nochmal n
 - **Weiche Bremse nach oben:** Die jährliche Verschiebung nach oben wirkt bis wahrem Potenzial 40 ganz und läuft bis 72 gegen null; nach unten nie gebremst. Unter Schätzung 55 liegt die Mitte des Normalfalls zusätzlich 2,5 Punkte höher (bis 75 auslaufend). Grund: Vorausrechnung nach 10 Saisons ohne Bremse 96 Spieler über 80 Mio, mit 67 (ohne die Regel 68 bis 81).
 - Weil niemand unter seine heutige Stärke fällt, sind Stürze um 20 bis 30 Punkte seltener als gezogen (rund 3 statt 10 % der großen Talente).
 - **Die Schätzung holt auf:** je Saison 15 % des Irrtums mit 18, 25 % mit 20, 40 % mit 22, 60 % mit 24, 80 % mit 26, ganz ab 28; wer spielt, wird schneller erkannt (Faktor 0,75 bis 1,25). Irrtümer ab 10 Punkten: mindestens 20 % ohne Einsatz bis 55 % immer dabei.
+- **Je Bereich verschieden** (Chris, 29.12.: „das kann ja auch teils nur auf einzelne Potenziale zutreffen also POW SPE MEN SOC, manchmal auch alles ein wenig ... nicht alle attribute gleich betroffen“): je Spieler fest und verdeckt `potenzialVerteilung` (Gewichte je Bereich, Mittel 1): 50 % vor allem ein Bereich, 30 % zwei, 20 % alle ein wenig; in einem Viertel der Ein-/Zwei-Fälle läuft ein Bereich gegen die Richtung. Gilt für Schätz-Decken (Saisonwechsel) und wahre Sicht gleich (`verschiebeNachBereich`); Zahl und Deckensumme bleiben, an 99 oder am heutigen Wert Abgeschnittenes geht auf die anderen Bereiche. Die Anzeige nennt Bereiche nur aus der Bewegung der Schätzung (`potenzialTrend.bereiche`).
 
 ## Klassen
 

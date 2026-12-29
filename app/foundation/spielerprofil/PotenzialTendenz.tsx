@@ -13,6 +13,7 @@ export function PotenzialTendenz({ gameState, playerId, sichtbar, ohneZahl, kurz
   const { tendenz, hinweis } = potenzialTendenzText({
     delta: trend ? trend.delta * attributSkalaFaktorFuer(gameState) : null,
     grund: trend?.grund ?? null,
+    bereiche: trend?.bereiche ?? null,
     klarheit: eintrag.potenzialKlarheit ?? null,
     ohneZahl,
     mitBezug: kurz,
@@ -22,10 +23,11 @@ export function PotenzialTendenz({ gameState, playerId, sichtbar, ohneZahl, kurz
     <div className="potenzial-tendenz" data-testid="potenzial-tendenz">
       {tendenz ? (
         <p>
-          <b className={`is-${tendenz.richtung}`}>{tendenz.text}</b> {tendenz.satz}
+          <b className={`is-${tendenz.richtung}`}>{tendenz.text}</b> {kurz ? (tendenz.bereich ?? tendenz.satz) : tendenz.satz}
         </p>
       ) : null}
-      {hinweis && !(kurz && tendenz) ? <p className="is-hinweis">{hinweis}</p> : null}
+      {/* Die Tafel ist schmal: der Bereichs-Satz steht an der Stelle des Klarheits-Hinweises, keine dritte Zeile. */}
+      {!kurz && tendenz?.bereich ? <p>{tendenz.bereich}</p> : hinweis && !(kurz && tendenz) ? <p className="is-hinweis">{hinweis}</p> : null}
     </div>
   );
 }
