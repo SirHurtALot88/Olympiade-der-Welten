@@ -13,7 +13,7 @@ const MAX_JE_AUFRUF = 20;
 export async function GET(req: NextRequest) {
   const s = req.nextUrl.searchParams.get("status");
   const status = s ? s.split(",").map((x) => x.trim()) : ["entwurf", "geprueft", "sendet", "fehler"];
-  const liste = await prisma.einstellEntwurf.findMany({ where: { status: { in: status } }, orderBy: { createdAt: "asc" }, take: 300 });
+  const liste = await prisma.einstellEntwurf.findMany({ where: { status: { in: status } }, orderBy: { createdAt: "asc" }, take: 300, omit: { foto: true } });
   return NextResponse.json({ ok: true, entwuerfe: liste.map(entwurfAnzeige) });
 }
 

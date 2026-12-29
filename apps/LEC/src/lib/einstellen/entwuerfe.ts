@@ -73,7 +73,7 @@ export function entwurfAnzeige(e: {
   foto?: unknown;
 }) {
   const { foto, merkmale, hinweise, unsicher, schonDa, pruefung, ...rest } = e;
-  return { ...rest, hatFoto: !!foto, merkmale: json(merkmale as string | null, null), hinweise: json<string[]>(hinweise as string | null, []), unsicher: json<string[]>(unsicher as string | null, []), schonDa: json<unknown[]>(schonDa as string | null, []), pruefung: json(pruefung as string | null, null) };
+  return { ...rest, hatFoto: !!foto || !!rest.fotoMime, merkmale: json(merkmale as string | null, null), hinweise: json<string[]>(hinweise as string | null, []), unsicher: json<string[]>(unsicher as string | null, []), schonDa: json<unknown[]>(schonDa as string | null, []), pruefung: json(pruefung as string | null, null) };
 }
 
 /**

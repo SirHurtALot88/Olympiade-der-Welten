@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function Page() {
   await repariereHaengende(prisma).catch(() => 0);
   const [liste, vorlage] = await Promise.all([
-    prisma.einstellEntwurf.findMany({ where: { status: { in: ["entwurf", "geprueft", "sendet", "fehler", "gesendet"] } }, orderBy: { createdAt: "asc" }, take: 200 }),
+    prisma.einstellEntwurf.findMany({ where: { status: { in: ["entwurf", "geprueft", "sendet", "fehler", "gesendet"] } }, orderBy: { createdAt: "asc" }, take: 200, omit: { foto: true } }),
     vorlageItemId(prisma),
   ]);
   const offen = liste.filter((e) => e.status !== "gesendet");
