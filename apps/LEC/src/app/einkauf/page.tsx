@@ -1,7 +1,7 @@
 import { AppShell } from "@/components/shell/AppShell";
 import { EinkaufPage } from "@/components/einkauf/EinkaufPage";
 import { prisma } from "@/lib/db/client";
-import { loadRadar } from "@/lib/reorder/load";
+import { loadRadarCached } from "@/lib/reorder/load";
 import { loadGefragt } from "@/lib/reorder/gefragtLoad";
 import { radarRegelTexte } from "@/lib/reorder/radar";
 
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function Page() {
   // Beide Ladevorgänge laufen gleichzeitig; der Gefragt-Teil ist nur eine Zahl und darf die Seite nie blockieren oder kippen.
   const [radar, gefragt] = await Promise.all([
-    loadRadar(prisma),
+    loadRadarCached(prisma),
     loadGefragt(prisma).then((g) => ({ anzahl: g.zeilen.length, geladen: g.stand !== null })).catch(() => null),
   ]);
   const k = radar.kennzahlen;

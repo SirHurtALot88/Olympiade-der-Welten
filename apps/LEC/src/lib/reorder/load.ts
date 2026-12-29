@@ -3,6 +3,7 @@ import { cardmarketKaufLink } from "./link";
 import { hoechstEk } from "../pricing/hoechstEk";
 import { shopVolumeFromAggregates } from "../dashboard/viewModel";
 import { loadSortimentCached } from "../dashboard/sortimentCache";
+import { dbSignature } from "../db/signature";
 import { baueRadar, bestandTage, leerSeitTagen, RADAR_REGELN, type Radar, type RadarArtikel, type RadarVerkauf } from "./radar";
 
 const TAG = 86_400_000;
@@ -67,4 +68,22 @@ export async function loadRadar(prisma: PrismaClient, now: Date = new Date()): P
       };
     });
   return baueRadar(artikel, now);
+}
+
+/**
+ * Wie `loadRadar`, aber ohne erneutes Rechnen, solange sich die Datenbank nicht geändert hat (Kennzeichen aus `dbSignature`, jede
+ * Schreibaktion macht den Eintrag ungültig, z. B. „bestellt“, „später“, „abgehakt“) und der Stand höchstens eine Minute alt ist
+ * (das Radar hängt über „Tage“ von der Uhr ab). Das Ergebnis ist gemeinsam genutzt: nicht verändern.
+ */
+let radarCache: { sig: string; at: number; promise: Promise<Radar> } | null = null;
+export function loadRadarCached(prisma: PrismaClient): Promise<Radar> {
+  const sig = dbSignature();
+  const jetzt = Date.now();
+  if (radarCache && radarCache.sig === sig && jetzt - radarCache.at < 60_000) return radarCache.promise;
+  const promise = loadRadar(prisma);
+  const eintrag = { sig, at: jetzt, promise };
+  radarCache = eintrag;
+  // Ein Fehler wird nicht aufgehoben, sonst bliebe die Seite bis zum Ablauf kaputt.
+  promise.catch(() => { if (radarCache === eintrag) radarCache = null; });
+  return promise;
 }
