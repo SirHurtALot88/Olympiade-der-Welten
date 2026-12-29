@@ -491,10 +491,12 @@ export async function repariereHaengende(prisma: PrismaClient, fetchFn: FetchFn 
   } catch {
     aktive = null;
   }
+  // eBay nicht erreichbar: nichts ändern (der Eintrag bleibt „sendet“, der nächste Takt versucht es erneut); sonst könnte ein online gegangenes Angebot als Fehler gelten.
+  if (!aktive) return 0;
   for (const e of alt) {
-    const treffer = aktive ? findeAktiveDoppelte(aktive, e) : [];
+    const treffer = findeAktiveDoppelte(aktive, e);
     if (treffer.length > 0) await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "gesendet", ebayItemId: treffer[0].itemId, gesendetAt: jetzt, fehler: null } });
-    else await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "fehler", pruefStand: null, fehler: aktive ? "Unterbrochen (Neustart?) und bei eBay nicht gefunden: bitte erneut prüfen und einstellen." : "Unterbrochen: eBay war nicht erreichbar, bitte bei eBay nachsehen, ob das Angebot online ist." } });
+    else await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "fehler", pruefStand: null, fehler: "Unterbrochen (Neustart?) und bei eBay nicht gefunden: bitte erneut prüfen und einstellen." } });
   }
   return alt.length;
 }
