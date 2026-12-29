@@ -1088,7 +1088,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const da=(id)=>id==null||fahrende.some(o=>o.id===id), cur=Z.shot, curOk=!!cur&&da(cur.id)&&da(cur.duell);
       const gleich=!!cur&&w.id===cur.id&&w.duell===cur.duell;
       if(gleich&&curOk)Z.shot=w;
-      else if(!curOk||(w.regel<=3&&cur.regel>3)||(w.art==="angriff"&&cur.art!=="angriff")||(w.art==="jubel"&&cur.art!=="jubel")||rennT-Z.seit>=zfSimVon(ZF_REGIE.minS)){
+      else if(!curOk||(cur.art==="einbruch"&&w.art!=="einbruch")||(w.regel<=3&&cur.regel>3)||(w.art==="angriff"&&cur.art!=="angriff")||(w.art==="jubel"&&cur.art!=="jubel")||rennT-Z.seit>=zfSimVon(ZF_REGIE.minS)){
         if(!cur||cur.id!==w.id||cur.duell!==w.duell)Z.wechsel++;
         Z.shot=w; Z.seit=rennT; if(w.abl)Z.ablT=rennT;
       }

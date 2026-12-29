@@ -705,6 +705,7 @@
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
       if(fok.id!==k.id&&zfSwJubelAuf(fok.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; k.grund=fok.n+" gewinnt die Etappe"; }   // 64-11: sofort auf den jubelnden Sieger, sonst ist der Jubel vorbei, bevor die Schnittsperre faellt
+      if(fok.id!==k.id&&bahnFokusAuto&&zfSwEinbruchAuf(fok.id)&&rennT-k.cutSeit>=1.0){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; }   // 64-11: die kurze Einbruch-Szene (3 s) wartet nicht auf die Vorankuendigung
       if(fok.id!==k.id){
         const altU=LAEUFER.find(o=>o.id===k.id), alt=altU?zfIsoLaeuferZiel(altU):[k.x,k.y];
         const weit=Math.hypot(ziel[0]-k.x,ziel[1]-k.y)>(zfRfGridAn()?5:10);     // mehr als etwa 20 m im Bild: ein Schnitt, keine Fahrt (R7, Feld-Etappe: schon ab etwa 10 m, sonst steht der Gefilmte bei der langsamen Fahrt eine Weile ausserhalb des Bildes)
@@ -737,6 +738,7 @@
         for(const o of aktiv){ if(o===ak)continue; const d=Math.abs(o.pos-ak.pos)*w.L; if(d<nd){ nd=d; nahe=o; } }
         if(nahe&&nd<=7&&!(zfRfAn()&&ak.pos>0.9)&&zfKamPasst([z2,zfKamPunkt(nahe)],ZF_ISO_STUFEN.nah,ZF_ISO_STUFEN.nah-2)){ wunsch="nah"; grundZ="Einholen: "+nahe.n+(nd<1?" direkt ":" "+nd.toFixed(0)+" m ")+(nahe.pos>ak.pos?"voraus":"dahinter"); }
       }
+      if(zfSwJubelAuf(ak.id)){ wunsch="nah"; k.stufeSeit=-99; }   // 64-11: der jubelnde Sieger gross im Bild
       if(zfRfGridAn()&&k.stufe==="kontakt")k.stufeSeit=-99;   // R7: nach dem Regie-Halt eines Kontakts sofort zurueck auf die gewohnte Stufe (sonst bleibt der Zoom noch Sekunden zu nah)
       if(wunsch!==k.stufe&&(rennT-k.stufeSeit>=zfSimVon(3.5)||k.stufe==="weit"||k.stufe==="kontakt")){ k.stufe=wunsch; k.stufeSeit=rennT; }
       if(k.einstellung==="Verfolgerfahrt"||k.einstellung==="Schnitt"){ if(k.stufe==="nah"){ k.einstellung="Nahaufnahme"; k.grund=grundZ||k.grund; } }
@@ -1007,6 +1009,7 @@
   function zfIsoSatz(){
     const k=zfIsoK;
     if(k.frei)return (k.satz="");
+    if(LAEUFER.length&&(rennT<=0||LAEUFER.every(o=>o.fertig==null&&(o.startT||0)>rennT)))return (k.satz="Aufstellung vor dem Start");
     if(zfKontaktHalt())return (k.satz=k.grund);
     if(k.einstellung==="Totale")return (k.satz=k.grund);
     const Z=zfRegZ, s=Z&&Z.erster===LAEUFER[0]?Z.shot:null;
@@ -1016,6 +1019,7 @@
     if(!u)return (k.satz="");
     { const sw=zfSwSatz(u); if(sw){ k.satzId=k.id; return (k.satz=sw); } }   // 64-11: der Grund (Einbruch, Ruf, Verletzung, Sieg)
     let t=String(s.grund||"").replace(" · ",": ");
+    if(s.art==="einbruch")t=u.n+" beißt sich durch";   // 64-11: die Szene ist vorbei, der Einbruch wird nicht wiederholt
     if(s.art==="duell"&&p&&u.fertig==null&&p.fertig==null){
       const d=Math.abs(p.pos-u.pos)*zfKoMeter(), m=d<1?"weniger als 1 m":Math.round(d)+" m";
       t=d<1?u.n+" ist an "+p.n+" dran":s.holt?u.n+" holt "+p.n+" ein, noch "+m:u.n+" und "+p.n+" liegen "+m+" auseinander";

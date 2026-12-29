@@ -49,3 +49,66 @@ describe("Zeitfahren: Rufe", () => {
     }
   });
 });
+
+// Die Einbruch-Szene: selten, nie im Ziel, je Etappe frisch.
+const E = new Function(
+  teil("const ZF_SW=", "const zfSwRn=") +
+    "let LAEUFER=[];" +
+    teil("const zfSwRn=", "const zfSwStufe=") +
+    teil("// EINBRUCH-SZENE", "// Ein Ruf:") +
+    "return { rennen: zfSwRennen, neueEtappe: () => { LAEUFER=[]; }, merken: zfSwEinbruchMerken, erlaubt: zfSwEinbruchErlaubt, laeuft: zfSwEinbruchLaeuft };",
+)() as {
+  rennen: () => { einbruch: { id: number; t: string; bis: number } | null; gemeldet: Set<number> };
+  neueEtappe: () => void;
+  merken: (R: unknown, u: Laeufer, rang: number, jetzt: number, dauer: number, wahl: number) => boolean;
+  erlaubt: (rang: number, pos: number, anzahl: number) => boolean;
+  laeuft: (e: unknown, u: Laeufer | undefined, jetzt: number, aus: boolean) => boolean;
+};
+type Laeufer = { id: number; n: string; pos: number; fertig: number | null };
+const l = (id: number, pos = 0.5): Laeufer => ({ id, n: "L" + id, pos, fertig: null });
+
+describe("Zeitfahren: Einbruch-Szene", () => {
+  it("kommt je Laeufer und Etappe hoechstens einmal", () => {
+    E.neueEtappe();
+    const R = E.rennen();
+    expect(E.merken(R, l(1), 0, 10, 3, 0)).toBe(true);
+    expect(E.merken(R, l(1), 0, 20, 3, 0)).toBe(false);
+  });
+  it("hoechstens vier Szenen je Etappe, spaet nur noch die Spitze, nie ab 92 Prozent", () => {
+    E.neueEtappe();
+    const R = E.rennen();
+    let n = 0;
+    for (let i = 0; i < 10; i++) if (E.merken(R, l(i), 0, i * 10, 3, 0)) n++;
+    expect(n).toBe(4);
+    expect(E.erlaubt(5, 0.5, 0)).toBe(true);
+    expect(E.erlaubt(5, 0.5, 2)).toBe(false);
+    expect(E.erlaubt(0, 0.93, 0)).toBe(false);
+    expect(E.erlaubt(-1, 0.5, 0)).toBe(false);
+  });
+  it("laeuft nur etwa die Dauer lang, nicht im Ziel und nicht nach dem Rennende", () => {
+    E.neueEtappe();
+    const R = E.rennen();
+    const u = l(3);
+    E.merken(R, u, 1, 10, 3, 0);
+    expect(E.laeuft(R.einbruch, u, 12, false)).toBe(true);
+    expect(E.laeuft(R.einbruch, u, 13.1, false)).toBe(false);
+    expect(E.laeuft(R.einbruch, u, 12, true)).toBe(false);
+    expect(E.laeuft(R.einbruch, { ...u, fertig: 40 }, 12, false)).toBe(false);
+    expect(E.laeuft(R.einbruch, { ...u, pos: 0.95 }, 12, false)).toBe(false);
+  });
+  it("wechselt im Wortlaut und ist in der neuen Etappe zurueckgesetzt", () => {
+    E.neueEtappe();
+    const R = E.rennen();
+    const saetze: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      E.merken(R, l(i), 0, i * 10, 3, 0);
+      saetze.push(R.einbruch!.t.replace("L" + i, ""));
+    }
+    expect(new Set(saetze).size).toBe(3);
+    E.neueEtappe();
+    const neu = E.rennen();
+    expect(neu.einbruch).toBeNull();
+    expect(neu.gemeldet.size).toBe(0);
+    expect(E.merken(neu, l(0), 0, 0, 3, 0)).toBe(true);
+  });
+});
