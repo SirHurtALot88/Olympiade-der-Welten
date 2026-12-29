@@ -4,6 +4,10 @@
  * Saisonmitte (läuft im Hintergrund, wird abgewartet), Saisonabschluss, Übergangskette, Verlängern, `applyPreSeasonNextSeasonSetup` und der
  * KI-Saisonstart-Kauflauf der Folgesaison. Dort kaufen, verkaufen und verhandeln die KI-Teams wirklich.
  *
+ * WOCHEN OHNE SPIEL (29.12.): hat der Spielstand einen Saisonkalender, klickt der Lauf sie wie die App durch (`scripts/saisonlauf-wochen.ts`,
+ * dieselben Route-Handler): Preseason, Winterpause, Postseason, dann „Saison beginnen“. Ohne Kalender bleibt der alte Weg (Saisonabschluss und Kette).
+ * Je Saison entstehen `funktionen-sN.md` (jede Funktion mit Zaehler, 0 markiert) und `kennzahlen.md`/`.json` (`scripts/saisonlauf-funktionen.ts`).
+ *
  * WARUM NICHT DER ADMIN-RUNNER (`lib/admin/season-simulation-runner.ts`): er überspringt die KI-Märkte (`runMarketPhase` meldet „übersprungen“, solange
  * `fullChurnStress` aus ist), nutzt die Leichtbau-Transition und füllt Kader mit eigenen Schnellkäufen. Messungen damit zeigen keine KI-Käufe.
  *
@@ -98,6 +102,18 @@ async function main() {
   const { istMittelFensterOffen } = await import("@/lib/market/transfer-mitte-fenster");
   const { gebuchteTageVon, referenzQuellenFuerSpieler } = await import("@/lib/training/zuwachs-quellen-spieler");
   const bericht = await import("./saisonlauf-bericht");
+  const { klickeWochen, beginneNeueSaison } = await import("./saisonlauf-wochen");
+  const funktionen = await import("./saisonlauf-funktionen");
+  const { kalenderFuer } = await import("@/lib/season/saison-kalender");
+  const { marktwertFuerId } = await import("@/lib/marktwert/marktwert-spielstand");
+  // „uebersprungen“: so melden die Wochen- und Spieltagswege einen verschluckten Fehler. Je Meldung mitzaehlen.
+  const uebersprungen = new Map<string, number>();
+  const warnAlt = console.warn.bind(console);
+  console.warn = (...teile: unknown[]) => {
+    const text = String(teile[0] ?? "");
+    if (/uebersprungen|übersprungen/.test(text)) uebersprungen.set(text, (uebersprungen.get(text) ?? 0) + 1);
+    warnAlt(...teile);
+  };
 
   const persistence: PersistenceService = createPersistenceService();
   const ordner = path.resolve(opt("ordner", "outputs/saisonlauf")!);
@@ -378,6 +394,67 @@ async function main() {
   }
   await sichere("0-start");
 
+  const helfer: import("./saisonlauf-funktionen").Helfer = {
+    ligaVon: hilfen.ligaVon,
+    festeEinnahmen: hilfen.festeEinnahmen,
+    alter: alterVonSpieler,
+    marktwert: marktwertFuerId,
+  };
+  const stand = () => persistence.getSaveById(saveId!)!.gameState;
+  const zaehlerFunktionen = new funktionen.FunktionsZaehler(stand());
+  // Die Gruppen „jung“ und „alt“ bleiben ueber Fortsetzungen gleich.
+  const kohortenDatei = path.join(ordner, "kohorten.json");
+  const kohorten: import("./saisonlauf-funktionen").Kohorten = fs.existsSync(kohortenDatei) ? JSON.parse(fs.readFileSync(kohortenDatei, "utf8")) : funktionen.bildeKohorten(stand(), helfer);
+  fs.writeFileSync(kohortenDatei, JSON.stringify(kohorten));
+  const kennzahlenDatei = path.join(ordner, "kennzahlen.json");
+  const alleKennzahlen: import("./saisonlauf-funktionen").SaisonKennzahlen[] = fs.existsSync(kennzahlenDatei) ? JSON.parse(fs.readFileSync(kennzahlenDatei, "utf8")) : [];
+  const funktionsTexte: string[] = [];
+  const { WochenProtokoll } = await import("./saisonlauf-protokoll");
+  const protokoll = new WochenProtokoll(stand());
+  let wochenLog: import("./saisonlauf-wochen").WochenLog = { wochen: [], marktRunden: 0 };
+  const nachSchritt = () => zaehlerFunktionen.sammle(stand());
+  const wochen = async () => {
+    await klickeWochen({
+      persistence,
+      saveId: saveId!,
+      log: wochenLog,
+      nachWoche: (w) => {
+        nachSchritt();
+        protokoll.notiere(stand(), `${w.art} Woche ${w.imBlock}`);
+      },
+    });
+    nachSchritt();
+  };
+  /** Zaehlerliste und Kennzahlen der Saison schreiben (auch in der Kurzprobe). */
+  const schliesseZaehlung = (saison: number, seasonId: string, gehaltZuEinnahmen: Record<string, number>) => {
+    nachSchritt();
+    const jeArt = (art: string) => wochenLog.wochen.filter((w) => w.startsWith(art)).length;
+    const zusatz: Record<string, number> = {
+      "Kalender: Preseason-Wochen geschlossen": jeArt("preseason"),
+      "Kalender: Winterpausen-Wochen geschlossen": jeArt("winterpause"),
+      "Kalender: Postseason-Wochen geschlossen": jeArt("postseason"),
+      "Kalender: Marktrunden geklickt": wochenLog.marktRunden,
+    };
+    const { zaehler, ausland } = zaehlerFunktionen.schliesseSaison(zusatz);
+    const fehler = [...uebersprungen].map(([text, n]) => `- ${n}× ${text}`);
+    uebersprungen.clear();
+    wochenLog = { wochen: [], marktRunden: 0 };
+    const text = funktionen.funktionenAlsMarkdown(saison, zaehler) + (fehler.length ? `\n### Verschluckte Fehler\n${fehler.join("\n")}\n` : "");
+    fs.writeFileSync(path.join(ordner, `funktionen-s${saison}.md`), text);
+    funktionsTexte.push(text);
+    const neu = funktionen.kennzahlen({ g: stand(), saison, seasonId, kohorten, ausland, gehaltZuEinnahmen, helfer });
+    const i = alleKennzahlen.findIndex((k) => k.saison === saison);
+    if (i >= 0) alleKennzahlen[i] = neu;
+    else alleKennzahlen.push(neu);
+    fs.writeFileSync(kennzahlenDatei, JSON.stringify(alleKennzahlen, null, 1));
+    fs.writeFileSync(path.join(ordner, "kennzahlen.md"), funktionen.kennzahlenAlsMarkdown(alleKennzahlen));
+    protokoll.notiere(stand(), "Saisonabschluss");
+    const nie = zaehler.filter((z) => z.n === 0).map((z) => z.name);
+    fs.writeFileSync(path.join(ordner, `protokoll-s${saison}.md`), protokoll.schliesseSaison(saison, nie));
+    if (nie.length) console.warn(`\n!!!!!!!! WARNUNG Saison ${saison}: ${nie.length} Funktionen kamen NIE vor !!!!!!!!\n  - ${nie.join("\n  - ")}\n`);
+    console.log(`Zaehlerliste: ${path.join(ordner, `funktionen-s${saison}.md`)} (${zaehler.filter((z) => z.n === 0).length} Funktionen kamen nie vor)`);
+  };
+
   for (let s = Number(opt("ab-saison", "1")); s <= saisonen; s += 1) {
     const sStart = Date.now();
     const vor = persistence.getSaveById(saveId)!.gameState;
@@ -385,7 +462,11 @@ async function main() {
     let mitteStatus: string | null = null;
     let tage = 0;
     const tTage = Date.now();
+    const mitKalender = kalenderFuer(vor) != null;
+    let gehaltQuote = funktionen.gehaltZuEinnahmenJeLiga(vor, helfer);
     for (let i = 0; i < 60; i += 1) {
+      // Preseason bzw. Winterpause: erst alle Wochen ohne Spiel zuklicken, dann der Spieltag.
+      if (!isSeasonEndPhase(stand().gamePhase)) await wochen();
       const aktuell = persistence.getSaveById(saveId)!;
       if (isSeasonEndPhase(aktuell.gameState.gamePhase)) break;
       const matchdayId = aktuell.gameState.matchdayState.matchdayId;
@@ -419,16 +500,50 @@ async function main() {
         kontrollpunkt(`nach-mitte-s${s}`, saveId, { laufzeiten, mitteFenster: st }, "mitte", s);
       }
       erfasse(`s${s}-spieltag-${tage}`);
+      nachSchritt();
+      protokoll.notiere(stand(), `Spieltag ${tage}`);
+      // Vor dem Auf-/Abstieg gemessen, sonst rutschen Gehaelter in die falsche Liga.
+      if (!isSeasonEndPhase(stand().gamePhase)) gehaltQuote = funktionen.gehaltZuEinnahmenJeLiga(stand(), helfer);
       if (tage % 5 === 0) await sichere(`s${s}-spieltag`);
       // Mini-Probe: nach N Spieltagen aufhoeren.
       if (opt("spieltage-max") && tage >= Number(opt("spieltage-max"))) {
         console.log(`PROBE-ENDE nach ${tage} Spieltagen`);
+        schliesseZaehlung(s, seasonId, gehaltQuote);
         return;
       }
     }
     laufzeiten.push({ schritt: `S${s} ${tage} Spieltage`, sek: sek(tTage) });
 
     const tAb = Date.now();
+    if (mitKalender) {
+      // Wie die App: die drei Postseason-Wochen (Aufstiegsspiele und Abrechnung, grosser Abend mit Vertraegen, Abschiede).
+      await wochen();
+      const offen = kalenderFuer(stand());
+      if (offen && !offen.abgeschlossen) throw new Error(`Postseason haengt in Woche ${offen.aktuell.nr} (Phase ${stand().gamePhase}).`);
+      laufzeiten.push({ schritt: `S${s} Postseason`, sek: sek(tAb) });
+      kontrollpunkt(`saisonende-s${s}`, saveId, { laufzeiten, mitteFenster: mitteStatus }, "ende", s);
+      erfasse(`s${s}-saisonende`);
+      if (mitspieler) {
+        await mitspieler.saisonende();
+        mitspieler.berichte();
+        erfasse(`s${s}-nach-claude-ende`);
+        mitspieler.vorSaisonwechsel();
+      }
+      await sichere(`s${s}-ende`);
+      const tNeu = Date.now();
+      const kauflauf = await beginneNeueSaison(persistence, saveId, () => schliesseZaehlung(s, seasonId, gehaltQuote));
+      laufzeiten.push({ schritt: `S${s + 1} Saisonwechsel und KI-Saisonstart-Kauflauf`, sek: sek(tNeu), status: kauflauf.status, kaeufe: kauflauf.transferBuysApplied ?? 0 });
+      if (mitspieler) {
+        await mitspieler.saisonstart();
+        mitspieler.nachKauflauf();
+      }
+      kontrollpunkt(`saisonstart-s${s + 1}`, saveId, { laufzeiten, kauflauf: { status: kauflauf.status, kaeufe: kauflauf.transferBuysApplied ?? 0 } }, "start", s + 1);
+      erfasse(`s${s + 1}-start`);
+      nachSchritt();
+      await sichere(`s${s + 1}-start`);
+      console.log(`Saison ${s} fertig in ${sek(sStart)} s`);
+      continue;
+    }
     const abschluss = await runLocalSeasonCompletion({ saveId, seasonId, source: "sqlite", execute: true, dryRun: false, confirmToken: SEASON_COMPLETION_CONFIRM_TOKEN }, persistence);
     if (!(abschluss.ok && abschluss.applied)) throw new Error(`Saisonabschluss: ${abschluss.blockingReasons.join(", ") || "kein Grund"}`);
     laufzeiten.push({ schritt: `S${s} Saisonabschluss`, sek: sek(tAb) });
@@ -485,6 +600,7 @@ async function main() {
     kontrollpunkt(`saisonstart-s${s + 1}`, saveId, { laufzeiten, kauflauf }, "start", s + 1);
     erfasse(`s${s + 1}-start`);
     await sichere(`s${s + 1}-start`);
+    schliesseZaehlung(s, seasonId, gehaltQuote);
     console.log(`Saison ${s} fertig in ${sek(sStart)} s`);
   }
   // OPTION `--s2-bis-spieltag N`: nach dem Saisonwechsel noch N Spieltage der naechsten Saison spielen (Kontrollpunkte nach Spieltag 1 und N).
@@ -493,6 +609,7 @@ async function main() {
     const vorN = persistence.getSaveById(saveId)!.gameState;
     const seasonIdN = vorN.season.id;
     for (let tag = 1; tag <= bisSpieltag; tag += 1) {
+      await wochen();
       const aktuell = persistence.getSaveById(saveId)!;
       if (isSeasonEndPhase(aktuell.gameState.gamePhase)) break;
       const matchdayId = aktuell.gameState.matchdayState.matchdayId;
@@ -515,6 +632,8 @@ async function main() {
   console.log(`FERTIG nach ${sek(t00)} s. Ausgabe: ${ordner}`);
   fs.writeFileSync(path.join(ordner, "laufzeiten.json"), JSON.stringify(laufzeiten, null, 1));
   schreibeBericht();
+  const berichtDatei = path.join(ordner, "bericht.md");
+  if (funktionsTexte.length && fs.existsSync(berichtDatei)) fs.appendFileSync(berichtDatei, `\n${funktionen.kennzahlenAlsMarkdown(alleKennzahlen)}\n${funktionsTexte.join("\n")}`);
 }
 
 main()
