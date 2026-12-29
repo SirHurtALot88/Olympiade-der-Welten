@@ -1,7 +1,6 @@
 "use client";
 
 import GrossesPortraet from "@/app/foundation/spielerprofil/GrossesPortraet";
-import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
 
