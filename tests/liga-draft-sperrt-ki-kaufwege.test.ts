@@ -26,6 +26,7 @@ vi.mock("@/lib/ai/ai-loan-decision-service", () => ({ resolveAiLoanDecision: vi.
 vi.mock("@/lib/finance/loan-service", () => ({ buildLoanOffers: () => [], originateLoan: vi.fn(), applyInsolvencyBackstop: vi.fn() }));
 vi.mock("@/lib/season/season-snapshot-service", () => ({ patchCompletedSeasonSnapshotAfterPreseasonBuy: vi.fn() }));
 vi.mock("@/lib/room/server-authoritative-write-guard", () => ({
+  resolveSaveCreatedByOwnerId: () => null,
   authorizeServerRoomWrite: () => ({ allowed: true, warnings: [], room: null, participant: null, status: 200 }),
 }));
 vi.mock("@/lib/room/room-gameplay-write-notifier", () => ({ notifyRoomGameplayWrite: () => undefined }));
