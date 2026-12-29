@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { MarktZeile } from "@/lib/report/marktZeilen";
 import { eur } from "./heuteFormat";
+import { setzePreisBeiEbay, starteAuftrag } from "@/components/shell/preisAuftraege";
 
 /** So viele Preise setzt „Alle Vorschläge“ gleichzeitig (eBay verträgt das, jeder Preis braucht drei Abfragen nacheinander). */
 export const GLEICHZEITIG = 3;
@@ -61,48 +62,20 @@ export function useVkUebernehmen() {
   async function eins(z: MarktZeile, preis: number | null = z.vorschlag): Promise<boolean> {
     if (preis == null) return false;
     setStatus((s) => ({ ...s, [z.articleId]: { art: "laeuft" } }));
-    const gesetzt = (hinweise?: string[], zusatz?: string) => {
-      setStatus((s) => ({ ...s, [z.articleId]: { art: "ok", text: `Bei eBay gesetzt: ${eur(preis)}${zusatz ? ` · ${zusatz}` : ""}${hinweise?.length ? ` · ${hinweise.join(" · ")}` : ""}` } }));
-      void setzeErledigt(z, true);
-      return true;
-    };
-    const url = `/api/article-price/${encodeURIComponent(z.articleId)}`;
-    let status = 0;
-    try {
-      const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ price: preis }) });
-      status = res.status;
-      const b = (await res.json().catch(() => ({}))) as { message?: string; hinweise?: string[] };
-      if (res.ok) return gesetzt(b.hinweise);
-      // Antwort ohne Meldung von LEC (502/503/504 vom Server davor, z. B. beim Neustart): erst bei eBay nachsehen, ob der Preis trotzdem gesetzt ist.
-      if (b.message) {
-        setStatus((s) => ({ ...s, [z.articleId]: { art: "fehler", text: b.message! } }));
-        return false;
-      }
-    } catch {
-      status = 0;
+    // Über die gemeinsame Preis-Leiste (preisAuftraege.ts): läuft weiter, auch wenn die Zeile verschwindet, Fehler bleiben unten rechts sichtbar.
+    const r = await starteAuftrag(z.articleId, z.name, preis, (id, p, zwischen) =>
+      setzePreisBeiEbay(id, p, (text) => {
+        zwischen?.(text);
+        setStatus((s) => ({ ...s, [z.articleId]: { art: "laeuft", text } }));
+      }),
+    );
+    if (!r.ok) {
+      setStatus((s) => ({ ...s, [z.articleId]: { art: "fehler", text: r.text } }));
+      return false;
     }
-    const grund = status ? `Server antwortet mit Fehler ${status}` : "Keine Verbindung zum Server";
-    setStatus((s) => ({ ...s, [z.articleId]: { art: "laeuft", text: "Prüfe bei eBay …" } }));
-    for (let i = 0; i < 4; i++) {
-      await new Promise((r) => setTimeout(r, i === 0 ? 1500 : 4000));
-      try {
-        const r = await fetch(url, { cache: "no-store" });
-        const b = (await r.json().catch(() => null)) as { preis?: number | null } | null;
-        if (r.ok && b && typeof b.preis === "number") {
-          if (Math.abs(b.preis - preis) < 0.005) {
-            // Preis steht bei eBay; LEC-Seite einmal still nachziehen (setzt dieselbe Zahl noch einmal, ändert nichts).
-            void fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ price: preis }) }).catch(() => undefined);
-            return gesetzt(undefined, "nach Serverfehler bei eBay geprüft");
-          }
-          setStatus((s) => ({ ...s, [z.articleId]: { art: "fehler", text: `NICHT gesetzt (${grund}). Bei eBay steht weiter ${eur(b.preis!)}. Bitte noch einmal klicken.` } }));
-          return false;
-        }
-      } catch {
-        // Server noch nicht wieder da: nächster Versuch.
-      }
-    }
-    setStatus((s) => ({ ...s, [z.articleId]: { art: "fehler", text: `Unklar (${grund}), der Preis bei eBay ließ sich nicht prüfen. Bitte im Artikel nachsehen.` } }));
-    return false;
+    setStatus((s) => ({ ...s, [z.articleId]: { art: "ok", text: r.text } }));
+    void setzeErledigt(z, true);
+    return true;
   }
 
   async function setze(z: MarktZeile, preis: number): Promise<void> {
