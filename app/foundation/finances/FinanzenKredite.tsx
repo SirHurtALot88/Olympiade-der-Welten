@@ -63,6 +63,7 @@ const FEHLER_TEXT: Record<string, string> = {
   lender_insufficient_cash: "Der Geber leiht diesen Betrag nicht mehr.",
   lender_hostile_relationship: "Dieser Geber leiht dir nichts.",
   distress_defaulted_debt: "Ein geplatzter Kredit sperrt neue Kredite.",
+  debt_cap_income: "Deine Schulden wären dann höher als deine festen Einnahmen einer Saison. Zahl erst Kredite ab.",
   not_available: "Nicht möglich: Seite nur lesbar oder nicht dein Team.",
   network_error: "Keine Verbindung zum Server.",
   stale_season: "Die Saison hat gewechselt. Seite neu laden.",

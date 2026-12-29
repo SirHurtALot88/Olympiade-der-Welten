@@ -10,9 +10,11 @@
  * Kasse trotzdem ins Minus (jetzt oder nach dem nächsten Spieltag), wird derselbe Kredit erhöht (`stockeSaisonKreditAuf`), nie ein zweiter aufgenommen.
  * Menschen bekommen nichts automatisch, sie sehen die Warnung mit dem Vorschlag (`saisonKreditVorschlag`).
  */
-import { ZINSEN } from "@/lib/finance/zinsen";
+import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
+import { ZINSEN, ZINSEN_GELDPLAN } from "@/lib/finance/zinsen";
 import { leitzinsFuer } from "@/lib/finance/zinsen-stand";
 import { gemerkt, mitRechenMerker } from "@/lib/foundation/rechen-merker";
+import { kiAbrechnungAmSaisonende, ratenFuerDeckel, schuldenLage, SCHULDEN_VERKAUF } from "@/lib/ai/schulden-lage";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { erwarteteEinnahmenFuer } from "@/lib/finance/sponsor-erwartung";
 import { buildFinanzSeiteModell, type FinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
@@ -26,6 +28,10 @@ import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 
 /** Laufzeiten, die in Frage kommen: die kuerzeste, deren Jahresrate hoechstens diesen Anteil der Planeinnahmen belegt, sonst die laengste. `@stellschraube` */
 export const SAISON_KREDIT_LAUFZEITEN = [4, 6, 8, 10] as const;
+/** SCHULDEN_VERKAUF: kleine Kredite duerfen kurz laufen, das spart Zinsen. */
+const LAUFZEITEN_NACH_GROESSE = [1, 2, 3, 4, 5] as const;
+const laufzeitenFuer = (gameState: GameState, teamId: string): readonly number[] =>
+  kiAbrechnungAmSaisonende(gameState, teamId) ? LAUFZEITEN_NACH_GROESSE : SAISON_KREDIT_LAUFZEITEN;
 export const SAISON_KREDIT_RATEN_ANTEIL = 0.1;
 /** So oft wird nachgerechnet, weil die Raten des neuen Kredits selbst die Vorschau druecken. */
 const NACHRECHNEN_MAX = 4;
@@ -60,9 +66,9 @@ export function laufzeitFuer(gameState: GameState, teamId: string, betrag: numbe
   const finances = gameState.teamIdentities.find((entry) => entry.teamId === teamId)?.finances ?? 5;
   // Stempel `zinsen`: bei teurem Geld darf die Rate mehr belegen (kuerzer), bei billigem weniger (laenger).
   const leitzins = leitzinsFuer(gameState);
-  const anteil = SAISON_KREDIT_RATEN_ANTEIL * (leitzins == null ? 1 : leitzins / ZINSEN.leitzinsStart);
-  const passt = SAISON_KREDIT_LAUFZEITEN.find(
-    (termSeasons) => computeLoanTerms({ principal: betrag, termSeasons, finances, leitzins }).installmentPerSeason <= einnahmen * anteil,
+  const anteil = SAISON_KREDIT_RATEN_ANTEIL * (leitzins == null ? 1 : leitzins / (klubGeldplanAktivFuer(gameState) ? ZINSEN_GELDPLAN : ZINSEN).leitzinsStart);
+  const passt = laufzeitenFuer(gameState, teamId).find(
+    (termSeasons) => computeLoanTerms({ principal: betrag, termSeasons, finances, leitzins, halbiert: klubGeldplanAktivFuer(gameState) }).installmentPerSeason <= einnahmen * anteil,
   );
   return passt ?? SAISON_KREDIT_LAUFZEITEN[SAISON_KREDIT_LAUFZEITEN.length - 1]!;
 }
@@ -114,7 +120,8 @@ export function saisonKreditFaellig(gameState: GameState, teamId: string, progno
 /** Kann das Team die Raten aus seinen festen Einnahmen tragen? Ohne Planeinnahmen gibt es keine Bezugsgröße. */
 function ratenTragbar(gameState: GameState, teamId: string): boolean {
   const einnahmen = erwarteteEinnahmenFuer(gameState, teamId);
-  return einnahmen <= 0 || getTeamAnnualLoanInstallment(gameState, teamId) <= einnahmen * SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE + 1e-9;
+  const rate = ratenFuerDeckel(gameState, teamId, getTeamAnnualLoanInstallment(gameState, teamId));
+  return einnahmen <= 0 || rate <= einnahmen * SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE + 1e-9;
 }
 
 /** Den laufenden Saison-Kredit so weit erhöhen, dass die Vorschau wieder deckt, höchstens bis die Raten noch tragbar sind. */
@@ -169,7 +176,11 @@ function nimmGuenstigstenKredit(
 /** Der vorgeschlagene Kredit, höchstens so hoch, dass alle Raten tragbar bleiben: erst die längste Laufzeit, dann weniger Betrag. */
 function nimmTragbarenSaisonKredit(gameState: GameState, teamId: string, vorschlag: SaisonKreditVorschlag): { gameState: GameState; betrag: number; laufzeit: number } | null {
   const laengste = SAISON_KREDIT_LAUFZEITEN[SAISON_KREDIT_LAUFZEITEN.length - 1]!;
-  for (const laufzeit of vorschlag.laufzeit === laengste ? [laengste] : [vorschlag.laufzeit, laengste]) {
+  // SCHULDEN_VERKAUF: Laufzeit nach Groesse -- Stufe fuer Stufe laenger, nicht gleich auf die laengste.
+  const stufen = kiAbrechnungAmSaisonende(gameState, teamId)
+    ? laufzeitenFuer(gameState, teamId).filter((l) => l >= vorschlag.laufzeit)
+    : vorschlag.laufzeit === laengste ? [laengste] : [vorschlag.laufzeit, laengste];
+  for (const laufzeit of stufen) {
     for (let betrag = vorschlag.betrag; betrag >= 1; betrag -= 1) {
       const kredit = nimmGuenstigstenKredit(gameState, teamId, betrag, laufzeit);
       if (!kredit.ok) break;
@@ -179,6 +190,14 @@ function nimmTragbarenSaisonKredit(gameState: GameState, teamId: string, vorschl
     }
   }
   return null;
+}
+
+/** SCHULDEN_VERKAUF: ein eigener Kredit statt Aufstockung, ueber den Bedarf der Vorschau plus Puffer, hoechstens was der Schuldentopf hergibt. */
+function mitPuffer(gameState: GameState, teamId: string, vorschlag: SaisonKreditVorschlag): SaisonKreditVorschlag | null {
+  const lage = schuldenLage(gameState, teamId);
+  const luft = lage.einnahmen > 0 ? Math.floor(lage.einnahmen * SCHULDEN_VERKAUF.topfGrenze - lage.schuld) : Number.POSITIVE_INFINITY;
+  const betrag = Math.min(luft, Math.ceil(vorschlag.betrag * (1 + SCHULDEN_VERKAUF.puffer)));
+  return betrag >= 1 ? { ...vorschlag, betrag, laufzeit: laufzeitFuer(gameState, teamId, betrag) } : null;
 }
 
 export type SaisonKreditAufnahme = { teamId: string; betrag: number; laufzeit: number; tief: number };
@@ -201,7 +220,8 @@ function rechneZahlungsfaehigkeit(gameState: GameState): { gameState: GameState;
     const prognose = kassenPrognose(stand, team.teamId);
     if (!saisonKreditFaellig(stand, team.teamId, prognose)) continue;
     const laufende = saisonKrediteDerSaison(stand, team.teamId).filter((loan) => loan.status !== "paid");
-    if (laufende.length > 0) {
+    const eigene = kiAbrechnungAmSaisonende(stand, team.teamId);
+    if (laufende.length > 0 && !eigene) {
       let erhoeht: ReturnType<typeof erhoeheSaisonKredit> = null;
       for (const laufend of laufende) {
         erhoeht = erhoeheSaisonKredit(stand, laufend, prognose);
@@ -215,7 +235,8 @@ function rechneZahlungsfaehigkeit(gameState: GameState): { gameState: GameState;
       // Kann der Klub, der geliehen hat, nicht aufstocken, kommt der Rest als zweiter Teil vom günstigsten Angebot.
       if (laufende.some((loan) => loan.lenderType === "bank")) continue;
     }
-    const vorschlag = saisonKreditVorschlag(stand, team.teamId, prognose);
+    let vorschlag = saisonKreditVorschlag(stand, team.teamId, prognose);
+    if (vorschlag && eigene) vorschlag = mitPuffer(stand, team.teamId, vorschlag);
     if (!vorschlag) continue;
     const kredit = nimmTragbarenSaisonKredit(stand, team.teamId, vorschlag);
     if (!kredit) continue;

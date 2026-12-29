@@ -6,6 +6,7 @@
  * verlaengert Auslaufende immer. Zahlen sind Vorschlaege.
  * Geliehenes Geld zaehlt nicht als Ruecklage, nach einem Abstieg zaehlen die Einnahmen der neuen Liga, im Minus bleiben nur die Wichtigen.
  */
+import { istInSchuldenNot } from "@/lib/ai/schulden-lage";
 import { klubPlanZeileFuer } from "@/lib/ai/klub-plan-lesen";
 import { bewegungSteht, hatAbstiegsKlausel, ligaGehaltVon, ligaLage, neuesLigaGehalt, type Liga } from "@/lib/contracts/abstiegs-klausel";
 import { abstiegsLage } from "@/lib/contracts/abstiegs-wagnis";
@@ -16,6 +17,8 @@ import { abgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { kasseVorSpieltagsbuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
+import { getTeamAnnualLoanInstallment } from "@/lib/finance/loan-service";
+import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 
 export const GEHALTSMASSE = {
   /** Grenze als Vielfaches der festen Einnahmen. */
@@ -91,6 +94,11 @@ export function sprengtEinnahmen(
   gameState: GameState,
   input: { teamId: string; playerId: string; neuesGehalt: number; wichtig: boolean },
 ): boolean {
+  // KLUB_GELDPLAN: wer verkaufen muss (Schuldendeckel, Dauerlast), erhoeht kein Gehalt.
+  if (istInSchuldenNot(gameState, input.teamId)) {
+    const alt = gameState.rosters.find((r) => r.teamId === input.teamId && r.playerId === input.playerId)?.salary ?? 0;
+    if (input.neuesGehalt > alt + 0.005) return true;
+  }
   if (kiVertragsMassFuer(gameState) !== "neu") return false;
   const kader = gameState.rosters.filter((r) => r.teamId === input.teamId);
   const vertrag = kader.find((r) => r.playerId === input.playerId);
@@ -130,7 +138,9 @@ export function sprengtEinnahmen(
     );
     const neu = liga && hatAbstiegsKlausel(gameState, { ohneAbstiegsKlausel: undefined }) ? neuesLigaGehalt(getLeagueOf(gameState, input.teamId) ?? "liga1", input.neuesGehalt)[liga] : input.neuesGehalt;
     const ruecklage = Math.max(0, kasse - GEHALTSMASSE.ruecklageSockel * fest) * GEHALTSMASSE.ruecklageAnteil;
-    const grenze = fest * (GEHALTSMASSE.quote + (input.wichtig ? GEHALTSMASSE.wichtigZuschlag : 0)) + ruecklage;
+    // KLUB_GELDPLAN: die Jahresraten gehen vom Gehaltsraum ab.
+    const raten = klubGeldplanAktivFuer(gameState) ? getTeamAnnualLoanInstallment(gameState, input.teamId) : 0;
+    const grenze = fest * (GEHALTSMASSE.quote + (input.wichtig ? GEHALTSMASSE.wichtigZuschlag : 0)) + ruecklage - raten;
     return gebunden + neu + fehlt * GEHALTSMASSE.fuellAnteil * schnitt > grenze + 0.005;
   };
   return (input.neuesGehalt > (vertrag.salary ?? 0) + 0.005 && zuTeuer(null)) || (moeglich != null && zuTeuer(moeglich));

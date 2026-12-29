@@ -6,7 +6,10 @@
  * an EINEM festen Spieltag. Wer nicht unterschreibt, bleibt einfach unter Vertrag: keine Liste, keine Freigabe, kein „gescheitert“.
  * Auslaufende Vertraege bleiben Sache von `ki-verlaengerung-in-saison.ts`.
  */
-import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
+import { altersStufe } from "@/lib/contracts/kader-ausblick";
+import { KADER_ERSATZ_ZAHLEN, kaderSparkurs } from "@/lib/contracts/kader-ersatz";
+import { kaderErsatzAktivFuer } from "@/lib/resolve/kader-ersatz";
 import { applyContractRenewalAction, buildAiRenewalCashGate, previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
 import { sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
 import { fruehMindestLaufzeit, fruehSperrGrund, istFruehFall, FRUEH_VERLAENGERN } from "@/lib/contracts/frueh-verlaengern";
@@ -42,7 +45,7 @@ export const KI_FRUEH = {
   TALENT_LAUFZEIT: 5,
 } as const;
 
-export type KiFruehKandidat = { entry: RosterEntry; art: "star" | "talent" };
+export type KiFruehKandidat = { entry: RosterEntry; art: "star" | "talent" | "absicherung" };
 
 /** Fuehrt die KI diesen Klub (KI-Team oder Mensch mit delegierten Vertraegen)? */
 function kiEntscheidet(gameState: GameState, teamId: string): boolean {
@@ -72,17 +75,22 @@ export function ermittleKiFruehKandidaten(save: PersistedSaveGame): KiFruehKandi
     const sortiert = [...kader].sort((a, b) => (wert.get(b.playerId) ?? 0) - (wert.get(a.playerId) ?? 0) || (a.playerId < b.playerId ? -1 : 1));
     sortiert.forEach((entry, i) => {
       const rang = i + 1;
-      if (!istFruehFall(entry) || entry.contractLength > KI_FRUEH.TALENT_REST_BIS || rang > KI_FRUEH.TALENT_RANG) return;
+      const ersatzRegel = kaderErsatzAktivFuer(gameState);
+      if (!istFruehFall(entry) || entry.contractLength > KI_FRUEH.TALENT_REST_BIS || rang > (ersatzRegel ? KADER_ERSATZ_ZAHLEN.absichernBisRang : KI_FRUEH.TALENT_RANG)) return;
       if (kiPruefSpieltag(gameState.season.id, teamId, entry.playerId, gesamt) !== gespielt) return;
       if (abwandernd.has(entry.playerId) || verkaufVereinbart(gameState, entry.playerId) || fruehSperrGrund(gameState, entry) || entry.inSaisonVerlaengerung?.seasonId === gameState.season.id) return;
       const alter = alterVonSpieler(gameState, entry.playerId);
       const talent =
+        rang <= KI_FRUEH.TALENT_RANG &&
         alter != null &&
         alter <= FRUEH_VERLAENGERN.TALENT_BIS_ALTER &&
         (resolvePlayerPotentialScoreFromGameState({ gameState, playerId: entry.playerId }) ?? 0) >= KI_FRUEH.TALENT_POTENZIAL;
       if (talent) kandidaten.push({ entry, art: "talent" });
-      else if (rang <= KI_FRUEH.STAR_RANG && entry.contractLength === 2 && (alter == null || alter <= KI_FRUEH.STAR_BIS_ALTER)) {
+      else if (rang <= KI_FRUEH.STAR_RANG && entry.contractLength === 2 && (alter == null || alter <= KI_FRUEH.STAR_BIS_ALTER) && !kaderSparkurs(gameState, teamId)) {
         kandidaten.push({ entry, art: "star" });
+      } else if (ersatzRegel && entry.contractLength === 2 && altersStufe(alter, volkWerteFuer(gameState, entry.playerId).start) === "niedrig") {
+        // KADER_ERSATZ: laeuft naechste Saison aus und ist noch nicht alt: jetzt binden, solange er will.
+        kandidaten.push({ entry, art: "absicherung" });
       }
     });
   }
@@ -111,7 +119,7 @@ export function fuehreKiFruehVerlaengerungenAus(input: { saveId: string; persist
     ergebnis.geprueft += 1;
     const { teamId, playerId } = entry;
     const mindest = fruehMindestLaufzeit(entry);
-    const ziel = art === "talent" ? KI_FRUEH.TALENT_LAUFZEIT : Math.max(KI_FRUEH.STAR_LAUFZEIT, mindest);
+    const ziel = art === "talent" ? KI_FRUEH.TALENT_LAUFZEIT : art === "absicherung" ? mindest : Math.max(KI_FRUEH.STAR_LAUFZEIT, mindest);
     // Erst die lange Bindung, sonst die kuerzeste, die der Spieler vielleicht noch nimmt.
     let grund = "blockiert";
     for (const laufzeit of [...new Set([Math.max(ziel, mindest), mindest])]) {

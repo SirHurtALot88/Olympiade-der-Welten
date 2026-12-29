@@ -371,7 +371,7 @@ export type AiPreseasonAutomationRunRecord = {
 };
 
 /** Abschnitte der KI-Einkaufsrunde zur Saisonmitte, die nach einem Neustart nicht noch einmal laufen (`lib/ai/ki-mittelrunde.ts`). */
-export type KiMittelRundenPhase = "manager" | "verkauf" | "kauf" | "nachrunde";
+export type KiMittelRundenPhase = "manager" | "verkauf" | "schulden" | "kauf" | "nachrunde";
 
 /** Stand der KI-Einkaufsrunde zur Saisonmitte im Spielstand: ueberlebt einen Server-Neustart mitten im Lauf. */
 export type KiMittelRunde = {
@@ -6320,6 +6320,14 @@ export type SeasonState = {
   duellPaarung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ABSTIEGS_KLAUSEL (29.12., lib/resolve/abstiegs-klausel.ts): Wechselliste der laufenden Saison. */
   abstiegsKlausel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_GELDPLAN: Saisons in Folge, in denen Gehaelter plus Raten eines KI-Klubs ueber den festen Einnahmen lagen. */
+  dauerlast?: Record<string, { seasonId: string; jahre: number }>;
+  /** KLUB_GELDPLAN (29.12., lib/resolve/klub-geldplan.ts): Wechselliste der laufenden Saison; `ursprung` = mit der Regel angelegt. */
+  klubGeldplan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KADER_ERSATZ (29.12., lib/resolve/kader-ersatz.ts): Wechselliste der laufenden Saison. */
+  /** KADER_ERSATZ, Notbremse des Vorstands: Klubwert zum Saisonbeginn und wer im Sparkurs ist. */
+  kaderWertBuch?: { seasonId: string; werte: Record<string, number>; sparkurs: string[] } | null;
+  kaderErsatz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KLASSEN_AUSGLEICH (28.12., lib/resolve/klassen-ausgleich.ts): Wechselliste der laufenden Saison. */
   /** KLASSEN-AUSGLEICH: Zuschläge je Klasse (Rangfolge wie bei der letzten Abrechnung) und die Wechsel der letzten Abrechnung. */
   klassenBuch?: {

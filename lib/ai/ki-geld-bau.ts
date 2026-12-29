@@ -7,6 +7,7 @@
  *
  * Läuft nach dem Startdraft und an jedem Spieltagsabschluss, höchstens ein Bau je Klub und Aufruf. Menschen ohne delegierten Bereich „Gebäude“ bleiben unberührt.
  */
+import { kaderSparkurs } from "@/lib/contracts/kader-ersatz";
 import { KI_GELD_BAU_MAX_SAISONS, KI_GELD_GEBAEUDE, KI_GELD_MINDESTKADER as MINDESTKADER } from "@/lib/ai/ki-geld-bau-aussicht";
 import { kiBauKreditGrenze } from "@/lib/ai/ki-kredit-sperre";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
@@ -23,6 +24,7 @@ import { createCaptureBatchPersistence } from "@/lib/persistence/capture-batch-p
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
 import { gebaeudeWerteAktivFuer } from "@/lib/resolve/gebaeude-werte";
+import { geldplanDeckel } from "@/lib/finance/klub-geldplan";
 
 export { KI_GELD_BAU_MAX_SAISONS, KI_GELD_GEBAEUDE };
 
@@ -44,6 +46,8 @@ export type KiGeldBauWahl = { facilityId: FacilityId; stufe: number; kosten: num
 /** Welche Geldgebäude-Stufe baut der Klub als Nächstes? Die, die sich am schnellsten bezahlt. Rein, schreibt nichts. */
 export function waehleKiGeldBau(gameState: GameState, teamId: string): KiGeldBauWahl | null {
   const sammlung = getTeamFacilityState(gameState, teamId);
+  // KADER_ERSATZ, Notbremse: im Sparkurs wird nicht gebaut.
+  if (kaderSparkurs(gameState, teamId)) return null;
   if (!sammlung.gebaeudeWerte?.geld) return null;
   if (gameState.rosters.filter((r) => r.teamId === teamId).length < MINDESTKADER) return null;
   const kandidaten: KiGeldBauWahl[] = [];
@@ -59,7 +63,7 @@ export function waehleKiGeldBau(gameState: GameState, teamId: string): KiGeldBau
   if (kandidaten.length === 0) return null;
   const nachRuecklage = freiesGeldNachRuecklage(gameState, teamId);
   if (!kandidaten.some((k) => k.kosten <= nachRuecklage + 1e-9)) return null;
-  const frei = Math.min(nachRuecklage, kiBauKreditGrenze(gameState, teamId) ?? Number.POSITIVE_INFINITY);
+  const frei = Math.min(nachRuecklage, kiBauKreditGrenze(gameState, teamId) ?? Number.POSITIVE_INFINITY, geldplanDeckel(gameState, teamId));
   if (!(frei > 0)) return null;
   let beste: KiGeldBauWahl | null = null;
   for (const k of kandidaten) {

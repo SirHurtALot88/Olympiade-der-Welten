@@ -1,3 +1,5 @@
+import { kiAbrechnungAmSaisonende, kreditDeckelAktiv, kreditSperrGrund, laufzeitDeckel } from "@/lib/ai/schulden-lage";
+import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 import { GELDVERLEIHER, istGeldverleiher, verleihRahmenFuer, verliehenOffen } from "@/lib/finance/geldverleiher";
 import { kassenPrognose } from "@/lib/finance/saison-kredit";
 import { ZINSEN } from "@/lib/finance/zinsen";
@@ -490,6 +492,8 @@ export function buildLoanOffers(
   // SAISON_KREDIT: ganze C wie in `originateLoan` (gezeigt = gebucht); `saison` = Kredit fuer die Zahlungsfaehigkeit.
   const saison = options?.saison === true && saisonKreditAktivFuer(gameState);
   if (saisonKreditAktivFuer(gameState)) principal = ganzeMillionen(principal);
+  // SCHULDEN_VERKAUF: dieselbe Hoechstlaufzeit wie beim Buchen (gezeigt = gebucht).
+  if (kreditDeckelAktiv(gameState)) termSeasons = Math.min(termSeasons, laufzeitDeckel(gameState, borrowerTeamId, Math.ceil(principal)));
 
   // Distress-Gate (jetzt für Mensch UND KI, vorher KI-only): geplatzte Schuld → keine Neuaufnahme,
   // also gar keine Angebote (der Marktplatz zeigt dann konsistent „kein Kreditrahmen"). Below-min bleibt
@@ -512,9 +516,9 @@ export function buildLoanOffers(
   });
 
   const saetze = zinsSaetzeFuer(gameState);
-  const bankTerms = computeLoanTerms({ principal, termSeasons, finances: borrowerFinances, leitzins: saetze?.leitzins });
+  const bankTerms = computeLoanTerms({ principal, termSeasons, finances: borrowerFinances, leitzins: saetze?.leitzins, halbiert: klubGeldplanAktivFuer(gameState) });
   // Ueber dem Rahmen (nur `saison`): die Bank leiht trotzdem, mit Aufschlag.
-  const bankZins = saison && (gesperrtWegenAusfall || principal > capacity) ? zinsUeberRahmen(bankTerms.interestRatePerSeason, saetze?.leitzins) : bankTerms.interestRatePerSeason;
+  const bankZins = saison && (gesperrtWegenAusfall || principal > capacity) ? zinsUeberRahmen(bankTerms.interestRatePerSeason, saetze?.leitzins, klubGeldplanAktivFuer(gameState)) : bankTerms.interestRatePerSeason;
   const bankK = kreditKonditionen(gameState, principal, bankZins, termSeasons);
   const offers: LoanOffer[] = [
     {
@@ -673,7 +677,9 @@ export function originateLoan(
   // Saison 1 ist frei (Finanzkonzept f.6, 22.11.: "Kredite ab Saison 1"); die alte harte Regel aus docs/design/kredit-system.md ist gefallen.
   // Die KI leiht in Saison 1 trotzdem nie fuer den Draft: das entscheidet `resolveAiLoanDecision`, nicht dieser Kern.
 
-  const termSeasons = Math.round(input.termSeasons);
+  // SCHULDEN_VERKAUF (29.12.): hoechstens 5 Saisons, bei KI-Klubs nach Groesse noch kuerzer.
+  const gewuenscht = Math.round(input.termSeasons);
+  const termSeasons = kreditDeckelAktiv(gameState) ? Math.min(gewuenscht, laufzeitDeckel(gameState, input.borrowerTeamId, Math.ceil(input.principal))) : gewuenscht;
   if (!Number.isFinite(input.principal) || input.principal <= 0) {
     return { ok: false, loan: null, reason: "invalid_principal", capacity: 0, terms: null, gameState };
   }
@@ -761,10 +767,20 @@ export function originateLoan(
     return { ok: false, loan: null, reason: "over_capacity", capacity, terms: null, gameState };
   }
 
+  // SCHULDEN_VERKAUF (29.12.): Schuldentopf hoechstens eine Jahreseinnahme; KI-Klubs nur zum Saisonende und hoechstens zwei Kredite.
+  // Unter der Regel darf auch der Saison-Kredit den Rahmen nach Vermoegen (Kasse und Kaderwert) nicht mehr ueberschreiten; der strengere Deckel gilt.
+  const sperre = emergency
+    ? null
+    : kreditSperrGrund(gameState, input.borrowerTeamId, input.principal) ??
+      (saison && input.principal > capacity && kreditDeckelAktiv(gameState) ? "over_capacity" : null);
+  if (sperre) {
+    return { ok: false, loan: null, reason: sperre, capacity, terms: null, gameState };
+  }
+
   const saetze = zinsSaetzeFuer(gameState);
-  let bankTerms = computeLoanTerms({ principal: input.principal, termSeasons, finances, leitzins: saetze?.leitzins });
+  let bankTerms = computeLoanTerms({ principal: input.principal, termSeasons, finances, leitzins: saetze?.leitzins, halbiert: klubGeldplanAktivFuer(gameState) });
   if (saison && lenderType === "bank" && (gesperrtWegenAusfall || input.principal > capacity)) {
-    const rate = zinsUeberRahmen(bankTerms.interestRatePerSeason, saetze?.leitzins);
+    const rate = zinsUeberRahmen(bankTerms.interestRatePerSeason, saetze?.leitzins, klubGeldplanAktivFuer(gameState));
     bankTerms = { interestRatePerSeason: rate, installmentPerSeason: annuityInstallment(input.principal, rate, termSeasons) };
   }
   let terms = bankTerms;
@@ -877,7 +893,7 @@ export function stockeSaisonKreditAuf(gameState: GameState, loanId: string, betr
     geber != null &&
     (getTeamControlSettings(gameState, geber)?.controlMode ?? "ai") === "ai" &&
     nurUeberschuss(gameState, geber, computeLenderOfferAmount(gameState, geber, { relationshipValue: getTeamRelationshipValue(gameState, geber, loan!.borrowerTeamId), borrowerTeamId: loan!.borrowerTeamId }), plus) >= plus;
-  if (!loan || (loan.zweck !== "saison" && loan.uebergangsFensterSaison == null) || loan.status === "paid" || (loan.lenderType !== "bank" && !geberKann) || !(plus > 0) || !saisonKreditAktivFuer(gameState)) {
+  if (!loan || (loan.zweck !== "saison" && loan.uebergangsFensterSaison == null) || loan.status === "paid" || (loan.lenderType !== "bank" && !geberKann) || !(plus > 0) || !saisonKreditAktivFuer(gameState) || kiAbrechnungAmSaisonende(gameState, loan.borrowerTeamId) || kreditSperrGrund(gameState, loan.borrowerTeamId, plus)) {
     return { ok: false, loan: null, gameState };
   }
   const rest = roundCash(loan.principalOutstanding + plus);
@@ -1216,6 +1232,8 @@ export function applyInsolvencyBackstop(input: { gameState: GameState; saveId: s
   // Stempel `abgangsRegeln`: wer selbst entscheidet, bekommt keinen Kredit aufgedraengt, sondern eine Meldung im Postfach (`kasse_minus`).
   for (const team of input.gameState.teams) {
     if (!bekommtPflichtkredit(input.gameState, team.teamId)) continue;
+    // SCHULDEN_VERKAUF (29.12.): das Minus bleibt stehen (Dispo), abgerechnet wird gebuendelt zum Saisonende nach den Verkaeufen.
+    if (kiAbrechnungAmSaisonende(input.gameState, team.teamId)) continue;
     const current = gameState.teams.find((entry) => entry.teamId === team.teamId);
     if (!current || current.cash >= -0.01) continue;
     const shortfall = roundCash(-current.cash);
@@ -1345,13 +1363,14 @@ export type ApplyEarlyPayoffResult = {
 export function applyEarlyPayoff(
   gameState: GameState,
   loanId: string,
-  options?: { execute?: boolean },
+  /** SCHULDEN_VERKAUF: `auchVerzug` tilgt auch einen Kredit im Verzug, `teilBetrag` unter der Abloesesumme tilgt anteilig. */
+  options?: { execute?: boolean; auchVerzug?: boolean; teilBetrag?: number },
 ): ApplyEarlyPayoffResult {
   const loan = (gameState.seasonState.loans ?? []).find((entry) => entry.loanId === loanId) ?? null;
   if (!loan) {
     return { ok: false, reason: "loan_not_found", payoff: 0, gameState };
   }
-  if (loan.status !== "active") {
+  if (loan.status !== "active" && !(options?.auchVerzug && loan.status === "defaulted")) {
     return { ok: false, reason: "loan_not_active", payoff: 0, gameState };
   }
 
@@ -1360,8 +1379,12 @@ export function applyEarlyPayoff(
     return { ok: false, reason: "borrower_not_found", payoff: 0, gameState };
   }
 
-  const { payoff, principalPortion, feePortion } = computeEarlyPayoff(loan);
-  if (borrower.cash < payoff) {
+  const voll = computeEarlyPayoff(loan);
+  const teil = options?.teilBetrag != null && options.teilBetrag < voll.payoff ? Math.max(0, options.teilBetrag) / voll.payoff : 1;
+  const payoff = teil < 1 ? roundCash(voll.payoff * teil) : voll.payoff;
+  const principalPortion = teil < 1 ? roundCash(voll.principalPortion * teil) : voll.principalPortion;
+  const feePortion = roundCash(payoff - principalPortion);
+  if (teil <= 0 || borrower.cash < payoff) {
     return { ok: false, reason: "insufficient_cash", payoff, gameState };
   }
 
@@ -1402,7 +1425,15 @@ export function applyEarlyPayoff(
       ...gameState.seasonState,
       loans: (gameState.seasonState.loans ?? []).map((entry) =>
         entry.loanId === loanId
-          ? {
+          ? teil < 1
+            ? {
+                // Anteilig: Rest, Jahresrate und Spieltagsrate sinken gleich, Laufzeit und Status bleiben.
+                ...entry,
+                principalOutstanding: roundCash(entry.principalOutstanding - principalPortion),
+                installmentPerSeason: roundCash(entry.installmentPerSeason * (1 - teil)),
+                ...(entry.rateJeSpieltag != null ? { rateJeSpieltag: entry.rateJeSpieltag * (1 - teil) } : {}),
+              }
+            : {
               ...entry,
               status: "paid" as const,
               bezahltSaisonId: gameState.season.id,

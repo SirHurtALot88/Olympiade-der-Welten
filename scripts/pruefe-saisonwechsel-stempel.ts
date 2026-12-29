@@ -213,6 +213,7 @@ import { ereignisseFuer } from "@/lib/resolve/ereignisse";
 import { marketingAktionenFuer } from "@/lib/resolve/marketing-aktionen";
 import { vertragsendeOhneGeldFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { laufzeitPlanFuer } from "@/lib/resolve/laufzeit-plan";
+import { kaderErsatzFuer } from "@/lib/resolve/kader-ersatz";
 import { verlaengerungPlanFuer } from "@/lib/resolve/verlaengerung-plan";
 import { vertragsMitteFuer } from "@/lib/resolve/vertrags-mitte";
 import { fruehVerlaengernFuer } from "@/lib/resolve/frueh-verlaengern";
@@ -277,6 +278,7 @@ import { kiNotkaderFuer } from "@/lib/resolve/ki-notkader";
 import { kiNachwuchsFuer } from "@/lib/resolve/ki-nachwuchs";
 import { kaderSicherungFuer } from "@/lib/resolve/kader-sicherung";
 import { saisonKreditFuer } from "@/lib/resolve/saison-kredit";
+import { klubGeldplanFuer } from "@/lib/resolve/klub-geldplan";
 import { zinsenFuer } from "@/lib/resolve/zinsen";
 import { geldverleiherFuer } from "@/lib/resolve/geldverleiher";
 import { vereinslosSofortFuer } from "@/lib/resolve/vereinslos-sofort";
@@ -533,6 +535,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("handgeldAufschlag", "handgeldAufschlag", handgeldAufschlagFuer(gs, md)),
     z("verletzungsQuote", "verletzungsQuote", verletzungsQuoteFuer(gs, md)),
     z("laufzeitPlan", "laufzeitPlan", laufzeitPlanFuer(gs, md)),
+    z("kaderErsatz", "kaderErsatz", kaderErsatzFuer(gs, md)),
     z("verlaengerungPlan", "verlaengerungPlan", verlaengerungPlanFuer(gs, md)),
     z("vertragsMitte", "vertragsMitte", vertragsMitteFuer(gs, md)),
     z("fruehVerlaengern", "fruehVerlaengern", fruehVerlaengernFuer(gs, md)),
@@ -592,6 +595,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiNachwuchs", "kiNachwuchs", kiNachwuchsFuer(gs, md)),
     z("kaderSicherung", "kaderSicherung", kaderSicherungFuer(gs, md)),
     z("saisonKredit", "saisonKredit", saisonKreditFuer(gs, md)),
+    z("klubGeldplan", "klubGeldplan", klubGeldplanFuer(gs, md)),
     z("zinsen", "zinsen", zinsenFuer(gs, md)),
     z("geldverleiher", "geldverleiher", geldverleiherFuer(gs, md)),
     z("vereinslosSofort", "vereinslosSofort", vereinslosSofortFuer(gs, md)),
