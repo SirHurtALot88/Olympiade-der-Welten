@@ -98,11 +98,13 @@ function normalizeMode(mode: Player["trainingMode"]): PlayerTrainingMode {
 
 export function accumulateMatchdayTrainingProgress(input: Parameters<typeof bucheMatchdayTraining>[0]): GameState {
   // UNSICHERES POTENZIAL: gebucht wird mit den wahren Werten, der Spielstand behaelt die Schaetzungen.
-  return mitWahremPotenzial(input.gameState, (gameState) => bucheMatchdayTraining({ ...input, gameState }));
+  return mitWahremPotenzial(input.gameState, (gameState) => bucheMatchdayTraining({ ...input, gameState, zielStand: input.gameState }));
 }
 
 function bucheMatchdayTraining(input: {
   gameState: GameState;
+  /** Stand mit den SCHAETZUNGEN: danach waehlt die KI das Trainingsziel (sonst verraet die Wahl die wahren Decken). */
+  zielStand?: GameState;
   seasonId: string;
   matchdayId: string;
   /** Spieler, die diese Teil-Buchung ausgelassen hat (siehe Kopfkommentar). */
@@ -167,7 +169,11 @@ function bucheMatchdayTraining(input: {
   };
   // Ligaweiter Kontext fuer den KI-Vorschlag (Ziel-Disziplin), erst bei Bedarf gebaut.
   let zielKontext: TrainingsZielKontext | null = null;
-  const kontext = () => (zielKontext ??= baueTrainingsZielKontext(gameState, matchdayId, new Set(ausfall)));
+  const kontext = () => (zielKontext ??= baueTrainingsZielKontext(
+      input.zielStand ? { ...gameState, playerPotential: input.zielStand.playerPotential, playerLifecycle: input.zielStand.playerLifecycle } : gameState,
+      matchdayId,
+      new Set(ausfall),
+    ));
 
   let mutated = false;
   let attributeChanged = false;

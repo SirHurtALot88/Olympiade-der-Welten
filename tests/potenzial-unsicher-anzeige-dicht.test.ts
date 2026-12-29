@@ -46,12 +46,11 @@ function stand(luft: number, wahrLuft: number): GameState {
 const buche = (gs: GameState) => accumulateMatchdayTrainingProgress({ gameState: gs, seasonId: gs.season.id, matchdayId: gs.matchdayState.matchdayId });
 const spieler = (gs: GameState, id: string) => gs.players.find((p) => p.id === id)!;
 const ohneWahr = (gs: GameState) => gs.playerPotential!.map(({ wahresPotenzial: _w, potenzialFall: _f, ...rest }) => rest);
-// BEKANNTER RESTKANAL: `d`/`w`/`v` (Ziel-Disziplin und Weg eines KI-Vorschlags) waehlt die Buchung mit den wahren Decken. Sie zu aendern
-// wuerde die gebuchten Zuwaechse aendern; darum hier ausgenommen.
+// Auch `d`/`w`/`v` (Ziel des KI-Vorschlags) muessen gleich sein: die Buchung waehlt das Ziel aus der Schaetzung.
 /** Alles am Spieler ausser dem, was die Buchung an Zuwachs legt (und den daraus abgeleiteten Werten). */
 const ohneZuwachs = (p: Player) => {
   const { attributeSheetStats: _a, disciplineRatings: _d, coreStats: _c, currentDisciplineValues: _cd, disciplineTierCounts: _t, className: _k, seasonTrainingAccumulator: akku, ...rest } = p as Player & Record<string, unknown>;
-  return { ...rest, akku: akku && { ...akku, updatedAt: "", verlauf: akku.verlauf?.map(({ z: _z, p: _p, a: _x, f: _f, d: _ziel, w: _weg, v: _vorliebe, ...e }) => e) } };
+  return { ...rest, akku: akku && { ...akku, updatedAt: "", verlauf: akku.verlauf?.map(({ z: _z, p: _p, a: _x, f: _f, ...e }) => e) } };
 };
 
 describe("potenzial-unsicher: kein Durchscheinen nach der Buchung", () => {
