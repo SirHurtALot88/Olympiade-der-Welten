@@ -47,6 +47,7 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "frust" = Frustausraster und Streit mit den eigenen Leuten, nur zusammen mit Dirty Sport (arena-engine/20-09, lib/morale/frust.ts)
  *   "gehaltsmass" = Lohnregler erst ausserhalb 14 bis 16 Spielern, Verlaengerungen folgen magerer Konjunktur (lib/contracts/gehaltsmass.ts)
  *   "aufloesung-ruhe" = Ein Spieler fragt einen KI-Klub nur, wenn der zustimmt (lib/morale/ai-contract-dissolution-service.ts)
+ *   "vertragsende-wert" = Der Vertragswert der KI rechnet am Vertragsende keine Abloese mehr ein (lib/contracts/vertragswert.ts). NOCH IN KEINER LISTE: aus, bis eine Marktmessung da ist
  *   "gespraech-zwei" = Das Gespraech: Beschwerde mit Vergleich, Versprechen, Aufschub, stiller Abschied (Lebendige Welt 5, lib/morale/beschwerde.ts)
  */
 export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "gehaltsmass", "aufloesung-ruhe"];

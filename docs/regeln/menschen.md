@@ -314,3 +314,8 @@ Anlass Fünf-Saisons-Lauf: Gehaltssumme unserer 40 Klubs +47 %, Marktwerte +4 %.
 
 Im Lauf lehnten die KI-Klubs jede Anfrage ab, und das ist richtig gerechnet: eine Auflösung bringt keinen Erlös und kostet den Rest, Behalten ist mehr wert. Jedes Nein nahm dem Spieler aber Moral. Mit dem Teil fragt ein Spieler einen KI-Klub nur, wenn der zustimmt; sonst kein Log und kein Abzug (ein Mensch, der das Angebot liegen lässt, kostet auch nichts). Damit er nicht still zufrieden gilt, steht stattdessen sein Wechselwunsch (Teil `moral-verhalten`), den die KI beim Verkaufen liest. Rückweg `OLY_MENSCHEN_AUS=aufloesung-ruhe`, nachrüstbar.
 
+## Vertragswert ohne Geld am Vertragsende (Teil `vertragsende-wert`, 29.12.)
+
+Der Wert, den ein KI-Klub einem Spieler beimisst, rechnete beim Auslaufenlassen noch 0,89 × Marktwert Erlös ein, obwohl das Vertragsende ablösefrei ist. Mit dem Teil (nur zusammen mit `vertragsendeOhneGeld`) bleibt nur der Verkauf VOR dem letzten Vertragsjahr; im letzten Jahr bringt Auslaufen nichts. Verlängern wird unverändert gerechnet, die Ersatzkosten beim Gehenlassen auch.
+
+**Noch aus:** der Teil steht weder in `MENSCHEN_TEILE` noch in `MENSCHEN_NACHRUESTBAR`. An den Ständen S2 bis S6 lohnt sich damit der Verkauf für 11 bis 30 % der Kaderspieler statt 0 bis 3 % (am stärksten ab 34). Vor dem Einschalten eine Marktmessung (nur nach Chris' Ja), dann in beide Listen eintragen.
