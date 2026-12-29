@@ -130,3 +130,14 @@ describe("Preisprüfung: Abweichung von der VK-Formel (Chris 29.12.2026)", async
     expect(abweichungsGrund("zu_guenstig", -0.4, 14.99, null)).toBe("zu günstig: 40 % unter der Empfehlung 14,99 €");
   });
 });
+
+describe("Filter Preisprüfung (Chris 29.12.2026)", async () => {
+  const { filterSortiere, START_SORT } = await import("./marktZeilen");
+  const z = (o: object) => ({ articleId: "x", name: "N", stock: 1, diffEur: 0, pct: 0, vorschlag: 1, pruefen: false, ...o }) as never;
+  it("Zu günstig / Zu teuer lassen Marktwert-Zeilen weg und sortieren nach Abstand", () => {
+    const liste = [z({ articleId: "a", diffEur: 3 }), z({ articleId: "b", abweichung: "zu_guenstig", pct: -0.3 }), z({ articleId: "c", abweichung: "zu_guenstig", pct: -0.6 })];
+    const r = filterSortiere(liste.filter((x: { abweichung?: string }) => x.abweichung === "zu_guenstig"), { richtung: "alle", nurBestand: true, nurVorschlag: false }, START_SORT).ok;
+    expect(r.map((x) => x.articleId)).toEqual(["c", "b"]);
+    expect(filterSortiere(liste, { richtung: "hoch", nurBestand: true, nurVorschlag: false }, START_SORT).ok.map((x) => x.articleId)).toEqual(["a"]);
+  });
+});

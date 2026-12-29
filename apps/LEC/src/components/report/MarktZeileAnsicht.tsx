@@ -58,7 +58,7 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
   ) : ok ? (
     <span className="hx-btn hx-fertig">✓ übernommen</span>
   ) : anders && onVk ? (
-    <button type="button" className="hx-btn hx-acc" disabled={status?.art === "laeuft"} onClick={() => onVk(ziel!)} title="Setzt den Preis sofort bei eBay (nur den Preis, nie den Bestand)">{status?.art === "laeuft" ? "Setze …" : "VK setzen"}</button>
+    <button type="button" className="hx-btn hx-acc" disabled={status?.art === "laeuft"} onClick={() => onVk(ziel!)} title="Setzt den Preis sofort bei eBay (nur den Preis, nie den Bestand)">{status?.art === "laeuft" ? (status.text ? "Prüfe …" : "Setze …") : "VK setzen"}</button>
   ) : z.stock === 0 ? (
     <a className="hx-btn hx-leise" href="#renner">zum Renner →</a>
   ) : (
