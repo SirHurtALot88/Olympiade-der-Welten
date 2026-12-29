@@ -1204,6 +1204,7 @@
     // BATTLEFIELD-BUND (82-07): Messhebel "an" | "alt" | null (= Stempel/Umschlag).
     battlefieldBund:(w)=>{ BFB_EXPLIZIT=(w==="an"||w==="alt")?w:null; return BFB_EXPLIZIT; },
     // <hash-aus> ISO-ANSICHT (22.12., 61-22): nur Sichtproben, "iso" | "alt" | null (= Adresse). Reine Anzeige.
+    battlefieldRegie:()=>{ const P=bfiPlan(); return {t:+t.toFixed(1),z:+bfiCam.z.toFixed(2),shots:bfiRegie(P).map(s=>[+s.t0.toFixed(1),+Math.min(999,s.t1).toFixed(1),s.ort])}; },   // Sichtpruefung Regie (nur lesen)
     battlefieldAnsicht:(w)=>{ bfIsoQa=(w==="iso"||w==="alt")?w:null; try{ draw(); }catch(e){} return bfIsoWahl(); },
     // </hash-aus>
     // AUFKLAERUNGS-NEBEL-SONDE (Bugticket #69, 10.11.: "Seraph-11 zeigt schwarzen Platzhalter
