@@ -1492,6 +1492,8 @@ export type Player = {
   traitsNegative: string[];
   /** Festgelegte Persönlichkeits-Achsen (Spieler-Werkstatt, 26.12.); sie gehen vor der Herleitung. Alte Spieler haben das Feld nicht. */
   persoenlichkeit?: import("@/lib/persoenlichkeit/persoenlichkeit-kern").PersoenlichkeitsFestlegung;
+  /** Nur neue Spiele ab 29.12.: Aufschlag je Wert auf die gerechnete Persönlichkeit (`lib/alter/attribut-verteilung.ts`). */
+  persoenlichkeitVersatz?: import("@/lib/persoenlichkeit/persoenlichkeit-kern").PersoenlichkeitsFestlegung;
   /** In der Spieler-Werkstatt geändert: Größe (1 bis 10) und eigene Geschichte gehen den gemeinsamen Dateien vor. */
   groesse?: number;
   lore?: { text?: string; kurz?: string };
@@ -6775,6 +6777,8 @@ export type SeasonState = {
    * ATTRIBUT_SKALA-ANKER (21.12.): beim Anlegen EINMAL gemessen, bleibt fuer das Spiel. `mittelAlt`/`mittelNeu` = neun Knoten des Schnitts der zwoelf Attribute (roh -> gestreckt),
    * `gesamtAlt`/`gesamtNeu` dieselben Stellen des Gesamtwerts (`gesamtwertAusAttributen`, fuer den Vergleich mit dem Potenzial), `faktor` = mittlere Steigung (Budgets der Entwicklung).
    */
+  /** Attribute gleichmäßig verteilt und Persönlichkeit gestreckt (nur beim Anlegen, `lib/alter/attribut-verteilung.ts`). */
+  attributVerteilung?: "gleich" | null;
   attributSkalaAnker?: { mittelAlt: number[]; mittelNeu: number[]; gesamtAlt: number[]; gesamtNeu: number[]; faktor: number } | null;
   /** LOHN_GEBIET (21.12., lib/resolve/lohn-gebiet.ts): Wechselliste der laufenden Saison. */
   lohnGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;

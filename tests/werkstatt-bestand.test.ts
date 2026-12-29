@@ -18,6 +18,9 @@ import { leseFreigaben } from "@/lib/werkstatt/freigabe-ablage";
 import { klasseAusWerten } from "@/lib/werkstatt/klasse";
 import { werkstattBestand } from "@/lib/werkstatt/listen";
 
+// Prüft die Werkstatt selbst: ohne die gleichmäßige Verteilung neuer Spiele (die hat tests/attribut-verteilung.test.ts).
+process.env.OLY_ATTRIBUT_VERTEILUNG = "alt";
+
 // Werkstatt „Alle Spieler“ (26.12.): vorhandene Spieler ändern, nur für neue Spiele, Original bleibt zurückholbar.
 const vorher = { pfad: process.env.OLY_APP_SQLITE_PATH, stand: process.env.OLY_WERKSTATT_STAND };
 let ordner = "";

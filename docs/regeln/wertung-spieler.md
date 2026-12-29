@@ -330,3 +330,7 @@ Chris wörtlich: „du sollst hinter den kulissen den captain so regeln dass er 
 ## Klassen
 
 Wechsel nur am Saisonwechsel, weltweit etwa gleich besetzt: `klassen-ausgleich.md` (Stempel `klassenAusgleich`).
+
+## Attribute gleich verteilt (29.12.)
+
+Nur neue Spiele: siehe `attribut-verteilung.md`.

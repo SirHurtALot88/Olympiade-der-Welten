@@ -19,6 +19,9 @@ import { werkstattListen } from "@/lib/werkstatt/listen";
 import { mitRamonaPersoenlichkeit, ramonaOriginal, speichereRamonaOriginale, type RamonaEintrag } from "@/lib/werkstatt/ramona-bestand";
 import { WERKSTATT_ATTRIBUTE } from "@/lib/werkstatt/typen";
 
+// Prüft die Werkstatt selbst: ohne die gleichmäßige Verteilung neuer Spiele (die hat tests/attribut-verteilung.test.ts).
+process.env.OLY_ATTRIBUT_VERTEILUNG = "alt";
+
 // Ramonas Figuren im Bestand (27.12.). Alle Texte hier sind erfunden, nie echte Originale.
 const vorher = { pfad: process.env.OLY_APP_SQLITE_PATH, stand: process.env.OLY_WERKSTATT_STAND };
 let ordner = "";
