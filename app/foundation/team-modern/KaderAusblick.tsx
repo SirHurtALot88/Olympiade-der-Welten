@@ -204,14 +204,16 @@ export default function KaderAusblick({
               <span>Zusammen</span>
               <b className="bc-t">{de(sicher.reduce((sum, p) => sum + (p.zeile.mw ?? 0), 0))} C</b>
             </div>
-            <h4>Alters-Risiko</h4>
-            {mitAlter ? (
-              <p className="kab-leise">
-                Ob und wann jemand aufhört, bleibt geheim. Die Stufe folgt nur aus Alter und Volk: manche Völker halten länger, andere kürzer. „Hoch“ heißt bei einem Menschen ab {KADER_AUSBLICK.RISIKO_HOCH_AB} Jahren, „mittel“ ab {KADER_AUSBLICK.RISIKO_MITTEL_AB}. Ein angekündigtes Karriereende steht als feste Tatsache da.
-              </p>
-            ) : (
-              <p className="kab-leise">In diesem Spielstand gibt es kein Karriereende, hier zählt nur der Vertrag.</p>
-            )}
+            <h4
+              title={
+                mitAlter
+                  ? `Ob und wann jemand aufhört, bleibt geheim. Die Stufe folgt nur aus Alter und Volk: manche Völker halten länger, andere kürzer. „Hoch“ heißt bei einem Menschen ab ${KADER_AUSBLICK.RISIKO_HOCH_AB} Jahren, „mittel“ ab ${KADER_AUSBLICK.RISIKO_MITTEL_AB}. Ein angekündigtes Karriereende steht als feste Tatsache da.`
+                  : "In diesem Spielstand gibt es kein Karriereende."
+              }
+            >
+              Alters-Risiko ⓘ
+            </h4>
+            <p className="kab-leise">{mitAlter ? "Nach Alter und Volk." : "Hier zählt nur der Vertrag."}</p>
           </div>
         </BcPanel>
       </div>
