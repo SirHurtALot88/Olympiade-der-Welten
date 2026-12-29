@@ -6431,6 +6431,8 @@ export type SeasonState = {
   vertragslosWeiterverkauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_KLUB_PFLEGE (29.12., lib/resolve/ki-klub-pflege.ts): Wechselliste der laufenden Saison. */
   kiKlubPflege?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** HALTEFRIST (29.12., lib/resolve/haltefrist.ts): KI-Klubs halten Zugaenge; `ursprung: "neu"` = neues Spiel mit der Regel. */
+  haltefrist?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_TRAINING_LAGE (27.12., lib/resolve/ki-training-lage.ts): Wechselliste der laufenden Saison. */
   kiTrainingLage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KLUB_ABMACHUNGEN (27.12., lib/resolve/klub-abmachungen.ts): Wechselliste der laufenden Saison. */

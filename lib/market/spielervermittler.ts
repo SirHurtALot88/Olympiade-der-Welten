@@ -15,6 +15,7 @@
  * sobald es im Spiel gefuehrt wird (`altersZuschlag`, heute 0). Verletzte nimmt der Vermittler nicht (Meta-Gaming).
  * Mehrspieler: je Team getrennt, hoechstens `VERMITTLER_MAX_JE_TEAM` zugleich.
  */
+import { haltefristSperrt } from "@/lib/market/haltefrist";
 import { handelsUntergrenze } from "@/lib/finance/handelsklub";
 import { merkeVermittlerVersuch } from "@/lib/market/vermittler-bieter";
 import { frischVerlaengertGrund, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
@@ -75,6 +76,7 @@ export type VermittlerAblehnung =
   | "schon_beauftragt"
   | "zu_viele"
   | "kein_marktwert"
+  | "haltefrist"
   | FrischVerlaengertGrund;
 
 export type VermittlerErgebnis =
@@ -180,6 +182,7 @@ export function bucheVermittler(
   if (istVerletzt(gameState, platz.playerId, input.teamId)) return { ok: false, grund: "verletzt" };
   const frisch = frischVerlaengertGrund(gameState, platz.playerId);
   if (frisch) return { ok: false, grund: frisch };
+  if (input.quelle === "ki" && haltefristSperrt(gameState, input.teamId, platz.playerId)) return { ok: false, grund: "haltefrist" };
   const bisher = gameState.seasonState.verkaufVormerkungen ?? [];
   if (bisher.some((v) => v.teamId === input.teamId && v.activePlayerId === input.activePlayerId && v.vermittler)) {
     return { ok: false, grund: "schon_beauftragt" };

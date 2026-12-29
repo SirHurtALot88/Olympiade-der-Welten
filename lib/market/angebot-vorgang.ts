@@ -14,6 +14,7 @@
  *     faellt mit Grund weg. Ist das Fenster beim Anlegen schon offen, laeuft Antwort und Wechsel sofort danach (`fuehreAngeboteAus`).
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
+import { haltefristSperrt, kiRueckholSperre } from "@/lib/market/haltefrist";
 import { beginneVorgemerkt, gehaltOhneKuerzung } from "@/lib/contracts/abstiegs-klausel";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { handelsUntergrenze } from "@/lib/finance/handelsklub";
@@ -307,6 +308,8 @@ export function legeAngebotAn(
   // ZU_HABEN: für ein frisches Schnäppchen zahlt ein KI-Klub höchstens den Kaufpreis (keine Geldmaschine).
   const vonKi = input.anbieterart === "ki";
   const betrag = vonKi ? hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.betrag)) : runde(input.betrag);
+  // HALTEFRIST: unter KI-Klubs wird ein frischer Zugang nicht weitergereicht und ein gerade Verkaufter nicht zurueckgeholt.
+  if (vonKi && (kiRueckholSperre(gameState, input.kaeuferTeamId, input.playerId) || haltefristSperrt(gameState, roster.teamId, input.playerId, betrag))) return { ok: false, grund: "unverkaeuflich" };
   const marktwert = marktwertFuer(gameState, spieler);
   if (marktwert > 0 && betrag > marktwert * ANGEBOT_MAX_VIELFACHES_MW) return { ok: false, grund: "betrag_zu_hoch" };
   // VERHANDLUNG-GEDULD: Geduld des Gegenübers für die erste Runde.
