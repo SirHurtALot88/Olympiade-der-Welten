@@ -8,7 +8,7 @@
 |---|---|---|
 | Spieltag 10 (nach `mittelSpieltagNummer`, im Spieltagsabschluss) | wer sein verdecktes Karriereende-Alter (`playerLifecycle[].karriereEnde`) erreicht oder überschritten hat, zieht „weiter“ oder „Karriereende“; gilt für Kader, Pool und Ausland gleich | `entscheideKarriereEnden` (Haken `fuehreKarriereEntscheidungenAus`) |
 | Saisonende, Schritt Spielerentwicklung, nach Entwicklung und Marktwert-Freeze, vor dem Vertrags-Tick | Vertrag endet **ohne Zahlung** (kein Ablösewert, kein Restgehalt, Ereignis `contract_expired_exit` mit `decisionReason: karriere_ende`, Wert 0); Spieler verlässt Kader und Auslandsklub | `fuehreKarriereEndenAus` |
-| Saisonwechsel (Pre-Season-Workflow) | gleicher Spieler, neues Leben, Alter 18, freier Spieler im Pool | `gebeWiedergeburtenMitNeuberechnung` (Rechnung `gebeWiedergeburten`) |
+| Saisonwechsel (Pre-Season-Workflow) | neues Leben mit 18 im Pool; mit Teil `nachfolger` ein eigener Nachfolger (unten) | `gebeWiedergeburtenMitNeuberechnung` (Rechnung `gebeWiedergeburten`) |
 
 Fehlt die Entscheidung (Spielstand erst nach der Mitte geladen), holt das Saisonende sie nach.
 
@@ -35,6 +35,19 @@ Fehlt die Entscheidung (Spielstand erst nach der Mitte geladen), holt das Saison
 - **Wechsel nach der Ansage:** Es zählt der Klub von heute (`klubHeute`): „nur Klub“ weiß der neue, die Zeitung schreibt vom neuen, ein menschlicher neuer Klub bekommt nach dem Spieltag eine Meldung.
 - Zeitung: Ansage am Spieltag, Saisonende mit Applaus beim letzten Heimspiel; wortlos Gegangene erst am Saisonende.
 - Kommt per Nachrüsten beim nächsten Saisonwechsel in markierte Spiele. Aus: `OLY_MENSCHEN_AUS=abschiedssaison`.
+
+## Nachfolger statt Wiedergeburt (Teil `nachfolger` von `menschenRegel`, 28.12., K0)
+
+**Chris (28.12., 21:48 UTC):** „das ist actually ne gute idee dann haben wir sogar verschiedene versionen von nachfolgern die aber zur lore passen ja!“
+
+Mit dem Teil kommt beim Saisonwechsel statt „Leben 2“ ein neuer Spieler (`lib/alter/nachfolger.ts`, `machNachfolger`). Neue Spiele sofort, Spiele mit `nachruesten`-Marke ab dem Saisonwechsel, alte Stände unverändert. Aus: `OLY_MENSCHEN_AUS=nachfolger`.
+
+- **Werte** rechnet weiter `gebeWiedergeburten` (gleiche Stärke der Welt). Der Nachfolger bekommt neue ID `player-<neue Nummer>-<slug>`, das Bild des Alten, Charakter wie der Alte, Beziehungen auf ein Viertel, leeres Klub-Buch, kleinen Herz-Nachlass beim Klub des Vorgängers (`HERZ.vaterKlub`). Er verrät nichts über sein Potenzial.
+- **Der Alte** verlässt `players` und liegt als Akte in `seasonState.ehemalige`. Voll nur, wer je in unseren Klubs war; alle anderen behalten nur Name, Bild, Volk, Alter und Marktwert (Profil zeigt die Kurzakte). Alte Grundwerte wandern zum Nachfolger, Lebenslauf und Beziehungen bleiben nur bei unseren. Merklisten, Transferliste und offene Angebote für ihn werden entfernt. Ziel: höchstens 0,2 MB je Saison.
+- **Rückblicke** (Bestenliste, Rekorde, Profil, Zeitung, Feier) lesen über `mitEhemaligen(gameState)` (`lib/alter/ehemalige.ts`). Nur zum Anzeigen, nie speichern. Neue Rückblick-Seiten müssen das auch tun.
+- **Namen** nach Volk: `lib/alter/nachfolger-namen.ts`. Der Zusatz hängt immer am Stammnamen, ab der 3. Generation zählt die Reihe weiter, verdiente Titel fallen weg, Herrschertitel bleiben, nie ein schon vergebener Name.
+- **Gesprochene Namen:** ohne eigene Aufnahme ruft der Kommentar den Stammnamen (`komStamm`, `arena-engine/70-02`).
+- Akte: „Nachfolger von …“ und „Nachfolger: …“; Zeitung Z25 „Neues Gesicht“ in der ersten Ausgabe der Saison.
 
 ## Assistent-Schritt „Karriereenden“ (Scheibe 2, 21.12.)
 

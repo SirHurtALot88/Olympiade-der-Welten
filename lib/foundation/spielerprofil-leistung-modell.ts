@@ -7,6 +7,7 @@
  * und nichts erfunden. Fehlt eine Quelle, kommt `null` oder eine leere Liste und die Tafel blendet aus.
  * React-frei, damit die Rechnung ohne Rendern prüfbar ist (`tests/spielerprofil-leistung-modell.test.ts`).
  */
+import { ehemaligerVon } from "@/lib/alter/ehemalige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildSharedRankMap } from "@/lib/foundation/player-discipline-rank-core";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -527,6 +528,8 @@ export function baueKarriereStart(
     return { top10: zeile.seasonId ? archivTop10.get(zeile.seasonId) ?? null : null, top25: null, top50: null };
   };
 
+  const vonNr = gameState.players?.find((p) => p.id === playerId)?.nachfolge?.saison ?? 0;
+  const bisNr = ehemaligerVon(gameState, playerId)?.saison ?? Number.MAX_SAFE_INTEGER;
   const ovrJeSaison = new Map((eingabe.ovrLigaVerlauf ?? []).map((e) => [e.seasonId, e.wert] as const));
   const teileJeSaison = new Map((eingabe.historyRows ?? []).map((zeile) => [zeile.seasonId, zeile.teamTeile ?? null] as const));
   const saisons: KarriereSaison[] = [...(eingabe.historyRows ?? [])]
@@ -545,7 +548,12 @@ export function baueKarriereStart(
       marktwert: zeile.marketValue,
       ovrLiga: zeile.seasonId && !zeile.isActiveSeason ? ovrJeSaison.get(zeile.seasonId) ?? null : null,
     }))
-    .flatMap((zeile): KarriereSaison[] => (zeile.laeuft ? zeilenJeVerein(gameState, playerId, ledger, zeile) : abgeschlosseneJeVerein(zeile, teileJeSaison.get(zeile.seasonId))));
+    .flatMap((zeile): KarriereSaison[] => (zeile.laeuft ? zeilenJeVerein(gameState, playerId, ledger, zeile) : abgeschlosseneJeVerein(zeile, teileJeSaison.get(zeile.seasonId))))
+    // Nachfolger statt Wiedergeburt: keine Zeilen vor dem Einstieg bzw. nach dem Karriereende.
+    .filter((zeile) => {
+      const nr = nummerAusId(zeile.seasonId);
+      return nr == null || (nr >= vonNr && nr <= bisNr);
+    });
   const ovrVerlauf = (eingabe.ovrLigaVerlauf ?? [])
     .map((e) => ({ seasonId: e.seasonId, name: kurz(e.seasonId), wert: e.wert }));
 

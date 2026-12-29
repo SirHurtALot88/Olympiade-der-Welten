@@ -28,9 +28,13 @@ export function baueVertragsAktionen(eingabe: {
 }): VertragsAktionen {
   const { data, gameState, readOnly, manageableTeamIds } = eingabe;
   const teamId = data.teamId;
+  // Ein Ehemaliger (Teil `nachfolger`) ist nur noch Akte: nichts zu verhandeln, nichts zu kaufen.
+  const beendet = Boolean(data.nachfolge?.karriereEnde);
   const steuerbar = Boolean(teamId && manageableTeamIds.includes(teamId));
   const darfHandeln = steuerbar && !readOnly && eingabe.openRenewal != null;
-  const grund = !teamId
+  const grund = beendet
+    ? "Karriere beendet: es gibt nichts mehr zu verhandeln."
+    : !teamId
     ? "Vertragslos: es gibt keinen Vertrag zu verhandeln."
     : readOnly
       ? "Schreibgeschützt: Vertragsaktionen sind gesperrt."
@@ -41,7 +45,7 @@ export function baueVertragsAktionen(eingabe: {
     darfHandeln,
     steuerbar,
     grundGesperrt: grund,
-    angebotWeg: readOnly ? undefined : eingabe.angebotWeg,
+    angebotWeg: readOnly || beendet ? undefined : eingabe.angebotWeg,
     forderungen: eingabe.forderungen
       ? { darfHandeln: steuerbar && !readOnly, onAnnehmen: eingabe.forderungen.annehmen, onAblehnen: eingabe.forderungen.ablehnen }
       : undefined,

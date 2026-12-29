@@ -31,6 +31,7 @@
  * Benchmark — ein Meilenstein darauf wäre ein Ziel, das kein Geld bewegt. Gewertet werden
  * Sponsoreinnahmen und GuV.
  */
+import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { NlTone } from "@/components/foundation/new-look/nl-tones";
 import { buildLeagueSeasonAwards } from "@/lib/foundation/league-season-awards";
@@ -69,6 +70,7 @@ function median(values: number[]): number | null {
 }
 
 export function buildExtendedLeagueAchievements(gameState: GameState, teamId: string): ExtendedAchievement[] {
+  gameState = mitEhemaligen(gameState);
   const saisonResultIds = new Map(
     (gameState.seasonState.matchdayResults ?? [])
       .filter((result) => result.seasonId === gameState.season.id)

@@ -178,8 +178,11 @@
   }
 
   // ---- Auswahl eines Satzes -----------------------------------------------------------------------
+  // Nachfolger (28.12.) haben keine eigene Namensaufnahme: dann gilt die des Stammnamens ("Tyrael II" -> "Tyrael").
+  const komStamm=(s)=>komKlein(s).replace(/^(jung-|jungdrache |klein-|erbe von |erbin von |brut von |blut von |ableger von |echo von )/,"")
+    .replace(/ ((der|die) (jüngere|erneuerte|zweite|dritte)|jr\.|junior|[ivx]{2,}|mk [ivx]+|\d+\.0|zweitform|drittform|zweithorn|dritthorn|frischschuppe|zweite welle|dritte welle|zweitblüte|drittblüte|version \d+|nr\. \d+|beta|gamma|delta)$/,"").replace(/-\d+$/,"");
   function komNameDatei(name,sprecher,fassung){
-    const e=komDaten.namen.get(komKlein(name)); if(!e||!e.dateien||!e.dateien[sprecher])return null;
+    const e=komDaten.namen.get(komKlein(name))||komDaten.namen.get(komStamm(name)); if(!e||!e.dateien||!e.dateien[sprecher])return null;
     const f=e.dateien[sprecher];
     const wahl=[fassung,"ruf","ruhig"].filter(Boolean);
     for(const w of wahl)if(f[w])return {datei:KOM_NAMEN_PFAD+f[w].datei,dauerMs:f[w].dauerMs||1400};

@@ -1495,6 +1495,22 @@ export type Player = {
   /** In der Spieler-Werkstatt geändert: Größe (1 bis 10) und eigene Geschichte gehen den gemeinsamen Dateien vor. */
   groesse?: number;
   lore?: { text?: string; kurz?: string };
+  /** NACHFOLGER (28.12., Teil `nachfolger`, lib/alter/nachfolger.ts): wessen Erbe er antritt. Fehlt bei allen anderen. */
+  nachfolge?: {
+    vorgaengerId: string;
+    vorgaengerName: string;
+    /** Die erste Generation; an ihren Namen haengt jeder Zusatz. */
+    stammId: string;
+    stammName: string;
+    /** 2 = erster Nachfolger. */
+    generation: number;
+    /** Welche Namensart des Volkes, einmal gezogen. */
+    variante: 0 | 1;
+    /** Saison, in der er antritt. */
+    saison: number;
+    /** Olympiade-Klub des Vorgaengers am Ende (kleiner Herz-Grund). */
+    vaterTeamId: string | null;
+  };
   coreStats: {
     pow: number;
     spe: number;
@@ -1689,6 +1705,19 @@ export type KarriereEndeEntscheidung = {
 export type KarriereAnsage = "oeffentlich" | "klub" | "still";
 
 /** Das Karriereende-Buch EINER Saison (`seasonState.karriereBuch`): Entscheidungen am Spieltag 10, Ausfuehrung am Saisonende, Wiedergeburt zum Saisonwechsel. */
+/** NACHFOLGER (28.12.): die Akte eines Ehemaligen, `seasonState.ehemalige[alteKennung]` (lib/alter/ehemalige.ts). */
+export type EhemaligerSpieler = {
+  /** Der Spieler am Ende seiner Laufbahn (ohne Potenzial; wer nie bei uns war, ohne Langtexte). */
+  spieler: Player;
+  nachfolgerId: string;
+  /** Saisonnummer des Karriereendes. */
+  saison: number;
+  alter: number;
+  teamId: string | null;
+  auslandKlubId: string | null;
+  staerke: number | null;
+};
+
 export type KarriereBuch = {
   seasonId: string;
   saison: number;
@@ -7459,6 +7488,8 @@ export type SeasonState = {
   /** KI-KREDITANFRAGEN an menschliche Teams (18.12., lib/ai/ki-kredit-anfrage.ts); nur mit Stempel `kiKreditAnfrage` „neu“. */
   kiKreditAnfragen?: KiKreditAnfrageRecord[];
   scoutingWatchlist?: ScoutingWatchlistEntry[];
+  /** NACHFOLGER (28.12.): Akten der Ehemaligen je alter Kennung, nie in `players`. */
+  ehemalige?: Record<string, EhemaligerSpieler> | null;
   scoutIntelByTeamId?: Record<string, PlayerScoutIntelRecord[]>;
   /** SCOUTING-AUFTRÄGE (13.12.): Aufträge, Funde und Gebühren je Team; nur mit Stempel `scoutAuftragRegel` „neu“. */
   scoutAuftraegeByTeamId?: Record<string, ScoutAuftragTeamStand>;
