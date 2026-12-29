@@ -54,6 +54,7 @@ import { zeitfahrenKontaktNaeheUmschlag } from "@/lib/resolve/zeitfahren-kontakt
 import { zeitfahrenEchteKarteUmschlag } from "@/lib/resolve/zeitfahren-echte-karte";
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
+import { schiriNachsichtFuer, schiriNachsichtUmschlag } from "@/lib/resolve/schiri-nachsicht";
 import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
 import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { dauerRegelFuer, hatDauerRegel, type DauerRegel } from "@/lib/resolve/dauer-nach-kadergroesse";
@@ -251,6 +252,8 @@ export type ArenaFormatByDisciplineId = {
   juryRegel?: "neu";
   /** SCHIRI (15.12., lib/resolve/schiri-regel.ts): ein Schiedsrichter pfeift die Kontakte im Zeitfahren ("neu") bzw. die Fouls im TDM-Respawn ("an", Nur TDM und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   schiri?: "an" | "neu";
+  /** SCHIRI-NACHSICHT (29.12., lib/resolve/schiri-nachsicht.ts): nur Zeitfahren und TDM (und "alle"); fehlt unter "alt". */
+  schiriNachsicht?: "neu";
   /** ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): der gezogene Typ dieses Spiels; fehlt in der Klassik-Strecke (Umschlag byte-gleich). */
   zeitfahrenTyp?: ZeitfahrenTyp;
   /** ZEITFAHREN-RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): die drei Etappen des Spiels; fehlt ausser in einer Rundfahrt (Umschlag sonst byte-gleich). */
@@ -345,6 +348,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof tdmRollenAufstellungFuer>[0] &
     Parameters<typeof showcaseRegelFuer>[0] &
     Parameters<typeof schiriRegelFuer>[0] &
+    Parameters<typeof schiriNachsichtFuer>[0] &
     Parameters<typeof kampfRollenFuer>[0] &
     Parameters<typeof minidmFallenFuer>[0] &
     Parameters<typeof battlefieldBundFuer>[0],
@@ -378,7 +382,7 @@ export function arenaFormatByDisciplineId(
   const mitPool = pool.takeshiPool ? { ...(mitReb ?? {}), ...pool } : mitReb;
   // SCHIRI (15.12.): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld pfeift niemand.
   const schiri = disziplin === "tdm" || disziplin === "alle" ? schiriUmschlag(gameState, matchdayId) : {};
-  const mitSchiri = schiri.schiri ? { ...(mitPool ?? {}), ...schiri } : mitPool;
+  const mitSchiri = schiri.schiri ? { ...(mitPool ?? {}), ...schiri, ...schiriNachsichtUmschlag(gameState, matchdayId) } : mitPool;
   // KAMPF LEICHT (16.12., K4): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const leicht = disziplin === "tdm" || disziplin === "alle" ? kampfLeichtUmschlag(gameState, matchdayId) : {};
   const mitLeicht0 = leicht.kampfLeicht ? { ...(mitSchiri ?? {}), ...leicht } : mitSchiri;
@@ -454,7 +458,7 @@ function arenaFormatOhneModus(
       einMass: wertungEinMassFuer(gameState, matchdayId),
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
       ...(bahnKontaktAktivFuer(gameState, matchdayId) ? { bahnKontakt: "neu" as const } : {}),
-      ...(schiriAktivFuer(gameState, matchdayId) ? { schiri: "neu" as const } : {}),
+      ...(schiriAktivFuer(gameState, matchdayId) ? { schiri: "neu" as const, ...schiriNachsichtUmschlag(gameState, matchdayId) } : {}),
       ...zeitfahrenTypUmschlag(gameState, matchdayId),
       ...zeitfahrenRundfahrtUmschlag(gameState, matchdayId),
       ...streckenAbschnitteUmschlag(gameState, matchdayId),
@@ -495,7 +499,7 @@ function arenaFormatOhneModus(
       kampf: kampfRegelFuer(gameState, matchdayId),
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
       ...(bahnKontaktAktivFuer(gameState, matchdayId) ? { bahnKontakt: "neu" as const } : {}),
-      ...(schiriAktivFuer(gameState, matchdayId) ? { schiri: "neu" as const } : {}),
+      ...(schiriAktivFuer(gameState, matchdayId) ? { schiri: "neu" as const, ...schiriNachsichtUmschlag(gameState, matchdayId) } : {}),
       ...zeitfahrenTypUmschlag(gameState, matchdayId),
       ...zeitfahrenRundfahrtUmschlag(gameState, matchdayId),
       ...streckenAbschnitteUmschlag(gameState, matchdayId),

@@ -215,6 +215,14 @@
     }
     return null;
   }
+  // NACHSICHT (29.12., lib/resolve/schiri-nachsicht.ts, Chris: "geh etwas runter"): das ERSTE Vergehen eines Kaempfers im Gefecht (unter Rot) gibt in diesem Anteil nur eine Ermahnung.
+  // Nur mit Umschlag `schiriNachsicht==="neu"`; eigener Wurf, kein rr(). Gleiche Zahl wie SCHIRI_NACHSICHT_ANTEIL und 61-14 (tests/schiri-nachsicht.test.ts).
+  const TDM_SCHIRI_NACHSICHT=0.25;
+  function tdmSchNachsicht(S,vorher,schwere,schluessel){
+    if(!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.schiriNachsicht==="neu"))return false;
+    if((vorher&&(vorher.verwarnungen>0||vorher.zeitstrafen>0))||schwere>=TDM_SCH_SCHWELLE.rot+S.c.schwellenVerschiebung)return false;
+    return tdmSchWurf(S.saat,"nachsicht|"+schluessel)<TDM_SCHIRI_NACHSICHT;
+  }
   // Ein Dreck-Foul wird geprueft (der Aufrufer hat die Naehe von hoechstens 2,0 m schon festgestellt und die KI hat sich bewusst dafuer entschieden). `ereignisse` = die Ereignisse des Taktes (ein Pfiff bzw. der
   // Hinweis „nicht gesehen“ wird angehaengt). Rueckgabe: das Urteil.
   function tdmSchPruefe(S,Q,kaempfer,art,A,Z,t,haerte,ereignisse,danach){
@@ -224,7 +232,18 @@
     const ev={art, disziplinId:"tdm", zeitS:tdmSchRund(t*Q.taktWand), aktor:{id:A.idx, name:A.n, persoenlichkeit:A.pers, disziplin:TDM_SCH_DI.get(A)}, ziel:{id:Z.idx, name:Z.n},
       abstandM:+dm.toFixed(3), inRechnung:true, imBild:true, haerte, beziehung:((A.beziehung&&A.beziehung[Z.n])||0)*100,
       schiriAbstandM:erz?2:Math.hypot(S.x-mx,S.y-my)/TDM_SCHIRI.mPunkt, sicht:erz?1:tdmSchSicht(S,kaempfer,A,Z,mx,my), zeitstrafeS:TDM_SCHIRI.zeitSek};
+    const vorher=S.z.stand[A.idx];
     const r=tdmSchBewerte(erz?Object.assign({},S.c,{sehschaerfe:1}):S.c,S.z,ev,S.saat);   // Aufnahme: der Schiri sieht es immer
+    if((r.entscheidung==="verwarnung"||r.entscheidung==="zeitstrafe"||r.entscheidung==="platzverweis")&&tdmSchNachsicht(S,vorher,r.protokoll.schwere,ev.zeitS+"|"+A.idx+"|"+Z.idx)){
+      // Pfiff ohne Karte: nichts wird verbucht, keine Zeitstrafe, die Vorgeschichte bleibt leer. Ereignis `foul-frei` mit `ermahnt` (keine Karte), damit alle Abnehmer es ohne Strafe lesen.
+      if(vorher)S.z.stand[A.idx]=vorher; else delete S.z.stand[A.idx];
+      r.entscheidung=r.protokoll.entscheidung="ermahnung"; r.zeitstrafeS=0; r.vomPlatz=false;
+      if(!S.gepfiffen){ const p=tdmSchStand(S,kaempfer,mx,my,danach); S.ex=p.x; S.ey=p.y; S.gepfiffen=true; }
+      const text=S.c.name+" belässt es bei einer Ermahnung für "+A.n+".";
+      ereignisse.push({typ:"foul-frei", ermahnt:true, wer:A.idx, ziel:Z.idx, art, schiri:S.idx, abstand:tdmSchRund(dm), sx:Math.round(S.ex), sy:Math.round(S.ey)});
+      S.frei.push({t, wer:A.idx, ziel:Z.idx, art, text, ermahnt:true});
+      return r;
+    }
     return tdmSchUrteilAnzeigen(S,Q,kaempfer,art,A,Z,t,ereignisse,r,mx,my,dm,danach);
   }
   function tdmSchUrteilAnzeigen(S,Q,kaempfer,art,A,Z,t,ereignisse,r,mx,my,dm,danach){
@@ -355,9 +374,9 @@
     if(still)return;
     const R=tdmReplay; if(!R||!R.respawn)return;
     const A=U[e.wer]; if(!A)return;
-    const s=R.g.gefecht.schiri, p=s&&s.frei&&s.frei.find(x=>x.t===takt&&x.wer===e.wer&&x.ziel===e.ziel&&x.art===e.art), text=p&&p.text?p.text:"Der Schiri hat nichts gesehen.";
+    const s=R.g.gefecht.schiri, p=s&&s.frei&&s.frei.find(x=>x.t===takt&&x.wer===e.wer&&x.ziel===e.ziel&&x.art===e.art), text=p&&p.text?p.text:e.ermahnt?"Der Schiri ermahnt nur.":"Der Schiri hat nichts gesehen.";
     const ms=tdmSchTermin(tdmKoerperFrier!=null?tdmKoerperFrier:jetztMs());
-    tdmSchAnz.fx.push({ab:ms, bis:ms+TDM_SCH_ANZ.boxMs, sym:"frei", a:e.wer, b:e.ziel, kopf:TDM_SCH_ANZ.kopf.frei, name:s?s.name:"Schiri", zeile:text, art:e.art});
+    tdmSchAnz.fx.push({ab:ms, bis:ms+TDM_SCH_ANZ.boxMs, sym:"frei", ermahnt:!!e.ermahnt, a:e.wer, b:e.ziel, kopf:e.ermahnt?"ERMAHNUNG":TDM_SCH_ANZ.kopf.frei, name:s?s.name:"Schiri", zeile:text, art:e.art});
     if(tdmSchAnz.fx.length>8)tdmSchAnz.fx.shift();
     feedEreignis(A.side,text);
     for(const x of tdmBezFx)if(x.kopf&&x.bis>ms)x.kopf=null;
@@ -381,7 +400,7 @@
       if(f.sym==="zeit"){ ctx.fillStyle="#1b1305"; ctx.font="700 "+Math.round(8*fg)+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("Z",0,1); }
       ctx.restore();
       ctx.save(); ctx.globalAlpha=a; ctx.font="700 "+Math.round(15*fg)+"px 'RaniraSeason','Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.lineWidth=4; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.92)"; const wort=f.sym==="rot"?"Platzverweis":f.sym==="zeit"?"Zeitstrafe":f.sym==="frei"?"Nicht gesehen":"Gelb", wy=pa[1]-(kr.koerperHoch+76)*fg;
+      ctx.lineWidth=4; ctx.lineJoin="round"; ctx.strokeStyle="rgba(8,10,14,.92)"; const wort=f.sym==="rot"?"Platzverweis":f.sym==="zeit"?"Zeitstrafe":f.sym==="frei"?(f.ermahnt?"Ermahnt":"Nicht gesehen"):"Gelb", wy=pa[1]-(kr.koerperHoch+76)*fg;
       ctx.strokeText(wort,pa[0],wy); ctx.fillStyle=farbe; ctx.fillText(wort,pa[0],wy); ctx.restore();
       if(Z&&!Z.down){
         ctx.save(); ctx.globalAlpha=a*0.9; const pz=kernPunkt(kr,Z.x,Z.y);

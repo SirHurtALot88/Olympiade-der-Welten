@@ -32,6 +32,7 @@ import { charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisunge
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
+import { schiriNachsichtUmschlag } from "@/lib/resolve/schiri-nachsicht";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
 import { minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
@@ -219,7 +220,7 @@ export function berechneArenaEingabeHash(input: {
       // SHOWCASE JURY (20.12., S4): nur mit Doppelbuehne UND juryRegel "neu" -- die Jury kippt knappe Ergebnisse, ein Wechsel nach dem Vorlauf verwirft die Vorberechnung; ohne Jury bleibt der Hash wie vorher.
       ...(input.disciplineId === "showcase" && showcaseJuryAktivFuer(input.gameState, input.matchdayId) ? { juryRegel: "neu" } : {}),
       // SCHIRI (15.12., lib/resolve/schiri-regel.ts): nur fuer TDM und nur unter "an" -- ein Vorlauf ohne Schiedsrichter behaelt seinen Hash.
-      ...(input.disciplineId === "tdm" && schiriAktivFuer(input.gameState, input.matchdayId) ? { schiri: "an" } : {}),
+      ...(input.disciplineId === "tdm" && schiriAktivFuer(input.gameState, input.matchdayId) ? { schiri: "an", ...schiriNachsichtUmschlag(input.gameState, input.matchdayId) } : {}),
       // KAMPF LEICHT (16.12., lib/resolve/kampf-leicht.ts): nur fuer TDM und nur unter "neu" -- ein Vorlauf ohne Ruestung behaelt seinen Hash.
       ...(input.disciplineId === "tdm" && kampfLeichtAktivFuer(input.gameState, input.matchdayId) ? { kampfLeicht: "an" } : {}),
       // TDM ROLLEN-STAFFEL (20.12., lib/resolve/tdm-rollen-aufstellung.ts): nur fuer TDM und nur unter "neu" -- ein Vorlauf ohne Staffel behaelt seinen Hash.
@@ -241,7 +242,7 @@ export function berechneArenaEingabeHash(input: {
       // BAHN-KONTAKT (13.12., lib/resolve/bahn-kontakt.ts): nur fuer Zeitfahren und nur unter "neu" (unter "alt" bleibt der Hash wie vorher).
       ...(input.disciplineId === "time-trial" && bahnKontaktAktivFuer(input.gameState, input.matchdayId) ? { bahnKontakt: "neu" } : {}),
       // SCHIRI (15.12., lib/resolve/schiri-regel.ts): nur fuer Zeitfahren und nur unter "neu" (Zeitstrafe und Platzverweis aendern das Ergebnis; unter "alt" bleibt der Hash wie vorher).
-      ...(input.disciplineId === "time-trial" && schiriAktivFuer(input.gameState, input.matchdayId) ? { schiri: "neu" } : {}),
+      ...(input.disciplineId === "time-trial" && schiriAktivFuer(input.gameState, input.matchdayId) ? { schiri: "neu", ...schiriNachsichtUmschlag(input.gameState, input.matchdayId) } : {}),
       // ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): nur in einem der vier Typen -- eine Klassik-Strecke behaelt ihren Hash.
       ...(input.disciplineId === "time-trial" ? zeitfahrenTypUmschlag(input.gameState, input.matchdayId) : {}),
       // ZEITFAHREN-RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): nur in einer Rundfahrt (Satz aus drei Etappen) -- ohne bleibt der Hash wie vorher.
