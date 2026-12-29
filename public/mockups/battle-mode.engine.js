@@ -80656,7 +80656,7 @@ function hypot(...werte) {
       ctx.strokeStyle="rgba(8,10,16,0.6)"; ctx.lineWidth=lw+1.5; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
       ctx.strokeStyle=q[2]; ctx.lineWidth=lw; ctx.beginPath(); ctx.ellipse(q[0],q[1],rx,ry,0,0,Math.PI*2); ctx.stroke();
     }
-    {   // kleines Schild "AKTEUR > ZIEL" ueber der Mitte (die Kuerzel wie an den Namensschildern), auch in der Totale (dort mit Mindestschrift)
+    if(kh.a!==kh.b){   // kleines Schild "AKTEUR > ZIEL" ueber der Mitte (die Kuerzel wie an den Namensschildern), auch in der Totale (dort mit Mindestschrift)
       const fs=Math.max(11,Math.round(0.13*fh)), txt=(kernKuerzel(kh.a)+" > "+kernKuerzel(kh.b)).toUpperCase(), mx=(ax+bx)/2, ty=Math.min(ay,by)-0.95*fh;
       ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
       const w=ctx.measureText(txt).width+fs*0.9;
