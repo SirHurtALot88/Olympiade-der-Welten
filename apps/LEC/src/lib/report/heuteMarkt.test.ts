@@ -88,6 +88,11 @@ describe("Preisprüfung (Chris 29.12.2026)", () => {
     expect(z).toMatchObject({ abweichung: "zu_teuer", vorschlag: 7.99 });
     expect(z?.ohneVerkaufTage).toBeGreaterThan(90);
   });
+  it("Marktwert 0 oder nicht bewertet: keine Zeile", () => {
+    const m = (o: object) => row({ listingVk: 4.99, market: { value: 0, dynamicVk: 13.99, targetMin: 10, targetOpt: 14.5, rated: true, ...o } as never });
+    expect(baueAbweichungsZeile(m({}), ctx([row()]), jetzt)).toBeNull();
+    expect(baueAbweichungsZeile(m({ value: 4, rated: false }), ctx([row()]), jetzt)).toBeNull();
+  });
   it("ohne Bestand oder ohne VK: keine Zeile", () => {
     expect(baueAbweichungsZeile(row({ stock: 0 }), ctx([row()]), jetzt)).toBeNull();
     expect(baueAbweichungsZeile(row({ listingVk: null }), ctx([row()]), jetzt)).toBeNull();
