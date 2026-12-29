@@ -47,7 +47,8 @@ import { vorstandBaufreigabeFuer } from "@/lib/resolve/vorstand-baufreigabe";
 import { kiKreditAnfrageFuer } from "@/lib/resolve/ki-kredit-anfrage";
 import { kiVorstandVerhandlungFuer } from "@/lib/resolve/ki-vorstand-verhandlung";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
-import type { GameState } from "@/lib/data/olyDataTypes";
+import type { GameState, PlayerDisciplinePerformanceRecord } from "@/lib/data/olyDataTypes";
+import { auftrittsSummen } from "@/lib/season/rueckblick-kompakt";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { belastungsRegelFuer } from "@/lib/fatigue/belastung-regel-stempel";
 import { kreditRatenAktiv } from "@/lib/finance/kredit-raten";
@@ -815,12 +816,17 @@ function gebuchtHash(gs: GameState, seasonId: string, nurSpieltag?: string): { h
   const ss = live || !archiv ? gs.seasonState : archiv;
   const mr = (ss.matchdayResults ?? []).filter((r) => r.seasonId === seasonId && (!nurSpieltag || r.matchdayId === nurSpieltag)).sort((a, b) => a.id.localeCompare(b.id));
   const ids = new Set(mr.map((r) => r.id));
-  const dr = (ss.disciplineResults ?? []).filter((r) => ids.has(r.matchdayResultId)).sort((a, b) => a.id.localeCompare(b.id));
-  const pp = ((ss.playerDisciplinePerformances ?? []) as unknown as Array<{ id: string; matchdayResultId?: string; seasonId?: string }>)
-    .filter((r) => (r.matchdayResultId ? ids.has(r.matchdayResultId) : !nurSpieltag && r.seasonId === seasonId))
-    .sort((a, b) => a.id.localeCompare(b.id));
-  const hash = createHash("sha256").update(JSON.stringify([mr, dr, pp])).digest("hex").slice(0, 12);
-  return { hash, spieltage: mr.length, disziplinZeilen: dr.length, spielerZeilen: pp.length };
+  // Vergangene Saisons stehen verdichtet im Archiv (`lib/season/rueckblick-kompakt.ts`): Disziplin-Zeilen ohne `id` und ohne Punkte, Auftritte nur noch als
+  // Summen je Spieler. Darum wird auf beiden Seiten genau das verglichen, was die Verdichtung behaelt.
+  const dr = (ss.disciplineResults ?? [])
+    .filter((r) => ids.has(r.matchdayResultId))
+    .map((r) => [r.matchdayResultId, r.teamId, r.disciplineId, r.formModifier ?? null].join("|"))
+    .sort();
+  const roh = ((ss.playerDisciplinePerformances ?? []) as PlayerDisciplinePerformanceRecord[]).filter((r) => (r.matchdayResultId ? ids.has(r.matchdayResultId) : !nurSpieltag && r.seasonId === seasonId));
+  const gespeichert = !nurSpieltag && "auftrittsSummen" in ss ? (ss.auftrittsSummen as ReturnType<typeof auftrittsSummen> | undefined) : undefined;
+  const summen = [...(gespeichert ?? auftrittsSummen(roh))].sort((a, b) => `${a.playerId}|${a.teamId}`.localeCompare(`${b.playerId}|${b.teamId}`));
+  const hash = createHash("sha256").update(JSON.stringify([mr, dr, summen])).digest("hex").slice(0, 12);
+  return { hash, spieltage: mr.length, disziplinZeilen: dr.length, spielerZeilen: summen.reduce((n, x) => n + x.auftritte, 0) };
 }
 
 function nanPfade(wert: unknown, pfad: string, aus: string[], tiefe = 0) {
