@@ -26,6 +26,7 @@ import { beendeteAuslisten } from "./lib/ebay/beendeteAuslisten";
 import { protokolliere } from "./lib/protokoll/lauf";
 import { repariereHaengende } from "./lib/einstellen/entwuerfe";
 import { starteSpeicherTakt } from "./lib/speicher/verlauf";
+import { erkenneErstattungen } from "./lib/orders/erstattungDb";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -164,6 +165,13 @@ if (process.env.NODE_ENV === "production") {
   });
   setTimeout(angeboteLauf, 3 * 60_000);
   setInterval(angeboteLauf, HOUR_MS);
+  // eBay-Erstattungen (Chris 29.12.2026): stündlich aus der Finances-Schnittstelle, nur lesend bei eBay. Im Protokoll nur Läufe mit Neuem und Fehler.
+  const erstattungLauf = () => void protokolliere(prisma, "erstattungen", () => erkenneErstattungen(prisma), {
+    nichtsGetan: (r) => r.neu === 0 && r.geaendert === 0 && r.zurueckgeholt === 0,
+    ergebnis: (r) => `${r.neu} neu, ${r.geaendert} geändert, ${r.zurueckgeholt} zurückgeholt, ${r.offen} Grund offen`,
+  });
+  setTimeout(erstattungLauf, 6 * 60_000);
+  setInterval(erstattungLauf, HOUR_MS);
   // Wochen-Tracking der Anzeigen (Chris 12.12.2026): stündlich prüfen, ob eine abgeschlossene Woche (Mo bis So) fehlt; geholt wird nur nachts (Berliner Stunde 2 bis 5, nie 6 bis 9 Uhr), höchstens 4 Wochen zurück, nur lesen.
   setInterval(
     () =>

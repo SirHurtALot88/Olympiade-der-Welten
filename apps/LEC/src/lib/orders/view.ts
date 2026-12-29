@@ -15,6 +15,7 @@ import { REGELBESTEUERUNG_AB } from "../tax/regime";
 import { rateOrder, type EbayPromo, type OrderLineRating, type OrderRating, type OrderShippingSettings } from "./rating";
 import { fifoKey, loadFifoEk, type FifoErgebnis } from "./fifo";
 import { istPrivateBestellung } from "../sonstiges/privat";
+import { ladeErstattungen, wendeErstattungAn, type ErstattungInfo } from "./erstattung";
 
 export interface OrderItemView {
   articleId: string | null;
@@ -79,6 +80,8 @@ export interface OrderView {
   country: string | null;
   /** Privatverkauf (kein Sammelkartenartikel, keine Rechnung): steht in der Liste, zählt aber in keine Summe, Statistik oder Steuer. */
   privat: boolean;
+  /** eBay-Erstattung dieser Bestellung (29.12.2026); `rating` ist schon danach gerechnet. */
+  erstattung?: ErstattungInfo | null;
 }
 
 export interface OrdersContext {
@@ -97,6 +100,8 @@ export interface OrdersContext {
   ekOverrides: Map<string, number>;
   /** EK je Position nach FIFO aus den erfassten Einkäufen, Schlüssel `fifoKey(ref, articleId)` (Chris 20.12.2026). */
   fifoEk?: Map<string, FifoErgebnis>;
+  /** eBay-Erstattungen je Bestellnummer (29.12.2026): mindern Umsatz, Gebühr und je nach Grund den Einkauf. */
+  erstattungen?: Map<string, ErstattungInfo>;
 }
 
 export const ekKey = (ref: string, title: string): string => `${ref}\u0001${title}`;
@@ -107,7 +112,7 @@ export async function loadOrdersContext(prisma: PrismaClient): Promise<OrdersCon
   const volume = computeShopVolume(windows, settings);
   const { rows: allRows } = await loadSortimentCached(prisma);
   const rows = new Map(allRows.map((r) => [r.articleId, r]));
-  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), adHistory: await loadAdHistory(prisma), shipping: await loadOrderShipping(prisma), settings, rows, ekOverrides: new Map((await prisma.orderEk.findMany()).map((e) => [ekKey(e.orderRef, e.title), e.ek])), fifoEk: await loadFifoEk(prisma) };
+  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), adHistory: await loadAdHistory(prisma), shipping: await loadOrderShipping(prisma), settings, rows, ekOverrides: new Map((await prisma.orderEk.findMany()).map((e) => [ekKey(e.orderRef, e.title), e.ek])), fifoEk: await loadFifoEk(prisma), erstattungen: await ladeErstattungen(prisma) };
 }
 
 type OrderRow = {
@@ -262,7 +267,8 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
     country: o.country ?? null,
     shippingPaid: o.shippingPaid ?? null,
   };
-  const rating = rateOrder(ratingInput);
+  const erstattung = ctx.erstattungen?.get(o.ref) ?? null;
+  const rating = erstattung ? wendeErstattungAn(rateOrder(ratingInput), items, erstattung, o.placedAt) : rateOrder(ratingInput);
   // Positionsrechnung: Gebuehren, Porto und Verpackung nach Umsatzanteil verteilt (Summe der Positionen = Rechnung).
   if (rating.lines) rating.lines.forEach((l, idx) => (items[idx].line = l));
   // Das Urteil mit dem Gewinn dieser Position aus der Bestellung neu rechnen (Aktionsgebuehr, echtes Porto, anteilig) und uebernehmen, auch wenn es kippt.
@@ -277,7 +283,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
     const v = reorderVerdict({ ...vIn, profitPerUnit: l.profit / it.qty, marginPct: l.profit / l.revenue });
     it.verdict = { answer: v.answer, label: LABEL[v.answer], reason: v.reason };
   });
-  return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), shippedAt: o.shippedAt ? o.shippedAt.toISOString() : null, items, rating, adLabel: adLabel(adItems, ctx.adRate), todo: todoFor(items), country: o.country ?? null, privat: istPrivateBestellung(o.items.map((i) => ({ title: i.title, articleIsCard: i.article?.isCard ?? null }))) };
+  return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), shippedAt: o.shippedAt ? o.shippedAt.toISOString() : null, items, rating, adLabel: adLabel(adItems, ctx.adRate), todo: todoFor(items), country: o.country ?? null, privat: istPrivateBestellung(o.items.map((i) => ({ title: i.title, articleIsCard: i.article?.isCard ?? null }))), erstattung };
 }
 
 function names(list: OrderItemView[]): string {
