@@ -5,7 +5,7 @@ import { attributSkalaFaktorFuer } from "@/lib/resolve/attribut-skala";
 import { potenzialUnsicherFuer } from "@/lib/resolve/potenzial-unsicher";
 import "./potenzial-tendenz.css";
 
-export function PotenzialTendenz({ gameState, playerId, sichtbar, ohneZahl }: { gameState: GameState | null; playerId: string; sichtbar: boolean; ohneZahl: boolean }) {
+export function PotenzialTendenz({ gameState, playerId, sichtbar, ohneZahl, kurz }: { gameState: GameState | null; playerId: string; sichtbar: boolean; ohneZahl: boolean; /** Nur EIN Satz (Kurzprofil, Verhandlungstisch): die Tendenz, sonst der Hinweis. */ kurz?: boolean }) {
   if (!sichtbar || !gameState || potenzialUnsicherFuer(gameState) !== "neu") return null;
   const eintrag = gameState.playerPotential?.find((r) => r.playerId === playerId);
   if (!eintrag) return null;
@@ -24,7 +24,7 @@ export function PotenzialTendenz({ gameState, playerId, sichtbar, ohneZahl }: { 
           <b className={`is-${tendenz.richtung}`}>{tendenz.text}</b> {tendenz.satz}
         </p>
       ) : null}
-      {hinweis ? <p className="is-hinweis">{hinweis}</p> : null}
+      {hinweis && !(kurz && tendenz) ? <p className="is-hinweis">{hinweis}</p> : null}
     </div>
   );
 }

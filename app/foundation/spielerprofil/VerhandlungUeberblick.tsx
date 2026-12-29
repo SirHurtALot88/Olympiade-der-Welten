@@ -2,6 +2,7 @@
 
 import { useMemo, type ReactNode } from "react";
 
+import { PotenzialTendenz } from "./PotenzialTendenz";
 import ClassIcon from "@/app/foundation/ClassIcon";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
@@ -178,6 +179,8 @@ export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDraw
             text="Den genauen Wert eines fremden Spielers kennt nur sein Klub. Eigene Spieler siehst du genau."
           />
         </div>
+
+        <PotenzialTendenz gameState={modell.gameState} playerId={data.playerId} sichtbar={Boolean(data.scoutPotential?.starRating && data.scoutPotential.starRating !== "-")} ohneZahl={nebel} kurz />
 
         <div className="vf-gr">Attribute und Bereiche</div>
         <VerhandlungWerte data={data} modell={modell} />
