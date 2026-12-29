@@ -23,7 +23,11 @@ export interface Alternative {
   gewaehlt: boolean;
 }
 
-const MAX = 12;
+// RA-Sets haben je Karte 7 Seltenheiten x 2 Versionen = 14 Produkte; bei 12 fielen die letzten (Ultimate Rare) weg (Chris 29.12.).
+const MAX = 24;
+
+/** Cardcluster/Cardmarket nennen sie „Prismatic Ultimate Rare", Chris und eBay-Titel „Ultimate Rare" (rarityCandidates). */
+const ANZEIGE: Record<string, string> = { "Prismatic Ultimate Rare": "Ultimate Rare" };
 
 export function alternativenFuer(index: CatalogIndex, rarityMap: RarityMap, code: string, gewaehlt: number | null, edition: "25th" | "original" | undefined, pack: number, englisch: boolean): Alternative[] {
   const parsed = parseSetCode(code);
@@ -52,7 +56,7 @@ export function alternativenFuer(index: CatalogIndex, rarityMap: RarityMap, code
     return {
       idProduct: c.idProduct,
       version: gleiche.length > 1 ? gleiche.indexOf(c.idProduct) + 1 : null,
-      seltenheit: rKey ? rKey.replace(/(^|\s)(\S)/g, (_m, a: string, b: string) => a + b.toUpperCase()) : null,
+      seltenheit: rKey ? ((n) => ANZEIGE[n] ?? n)(rKey.replace(/(^|\s)(\S)/g, (_m, a: string, b: string) => a + b.toUpperCase())) : null,
       trend: p?.trend ?? null,
       avg1: p?.avg1 ?? null,
       avg7: p?.avg7 ?? null,

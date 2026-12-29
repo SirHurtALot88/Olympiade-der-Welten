@@ -28,7 +28,7 @@ export interface EntwurfAnsicht {
   ebayItemId: string | null;
   merkmale: {
     steuer?: { topf: string };
-    preis?: { marge?: number; marktwert?: number; gewinn?: number; cm?: { trend: number | null; avg1: number | null; avg7: number | null; avg30: number | null; ab: number | null }; spanne?: { min: number; opt: number } };
+    preis?: { einstieg?: number; marge?: number; marktwert?: number; gewinn?: number; cm?: { trend: number | null; avg1: number | null; avg7: number | null; avg30: number | null; ab: number | null }; spanne?: { min: number; opt: number } };
     cardmarket?: { qualitaet: string; link: string; direktlink: boolean };
     alternativen?: Alternative[];
   } | null;
@@ -56,8 +56,17 @@ const SELTENHEITEN = ["Common", "Rare", "Super Rare", "Ultra Rare", "Ultimate Ra
 const FELDNAMEN: Record<string, string> = { code: "Set-Code", seltenheit: "Seltenheit", name: "Name", auflage: "Auflage", zustand: "Zustand", menge: "Menge", pack: "Packgröße" };
 
 async function api(id: string, aktion: string, extra: object = {}) {
-  const res = await fetch(`/api/einstellen/entwuerfe/${id}/aktion`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aktion, ...extra }) });
-  return (await res.json().catch(() => ({}))) as { ok?: boolean; meldung?: string; itemId?: string };
+  // Nie endlos warten: nach 110 s Abbruch mit Fehlermeldung (Chris 29.12.: „Bitte warten …“ hing).
+  const abbruch = new AbortController();
+  const timer = setTimeout(() => abbruch.abort(), 110_000);
+  try {
+    const res = await fetch(`/api/einstellen/entwuerfe/${id}/aktion`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aktion, ...extra }), signal: abbruch.signal });
+    return (await res.json().catch(() => ({ ok: false, meldung: `Server antwortete mit Status ${res.status}.` }))) as { ok?: boolean; meldung?: string; itemId?: string };
+  } catch (err) {
+    return { ok: false, meldung: err instanceof DOMException && err.name === "AbortError" ? "Keine Antwort vom Server (Zeitüberschreitung). Bitte neu laden und nochmal versuchen." : `Verbindungsfehler: ${err instanceof Error ? err.message : String(err)}` };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Kompakte Darstellung der Hinweise (Chris 28.12.): vorhandene Artikel nur bei eBay AKTIV, je Zeile ein Eintrag; Inaktive und selbstverständliche Hinweise entfallen. */
@@ -172,6 +181,17 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: En
     const alt = seltenheit;
     setSeltenheit(neu);
     if (alt && neu && titel.includes(alt)) setTitel(titel.replace(alt, neu));
+    if (!neu || neu === alt) return;
+    // Automatisch: speichern, Version/Marktwert/Preisvorschlag nachziehen, bei eBay prüfen. Eigener Preis bleibt.
+    void los(async () => {
+      if (geaendert && !(await speichern())) return;
+      const vorschlag = e.merkmale?.preis?.einstieg;
+      const eigener = Number(preis.replace(",", "."));
+      const behalten = Number.isFinite(eigener) && eigener > 0 && (vorschlag == null || Math.abs(eigener - vorschlag) > 0.001);
+      const r = await api(e.id, "seltenheit", { seltenheit: neu, ...(behalten ? { preisBehalten: eigener } : {}) });
+      if (!r.ok) setMeldung(r.meldung ?? "Seltenheit nicht übernommen.");
+      neuLaden();
+    });
   };
 
   /** Preis in Euro-Schritten, immer auf ,99 (Chris 28.12.). */
