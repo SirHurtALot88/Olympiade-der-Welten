@@ -29,6 +29,7 @@ import { respondWithSliceEtag } from "@/lib/foundation/season-slice-http";
 import { db } from "@/src/server/db";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { nebelKasseFuerZeilen, nebelSliceSchluessel } from "@/lib/finance/nebel-kasse-filter";
+import { resolveSaveCreatedByOwnerId } from "@/lib/room/server-authoritative-write-guard";
 
 function roundValue(value: number, digits = 1) {
   return Number(value.toFixed(digits));
@@ -143,7 +144,7 @@ export async function GET(request: Request) {
     // Nebel-Kasse (07.12.): Cache und Berechnung bleiben exakt; erst die Antwort an den Betrachter vergroebert fremde Kassen der laufenden Saison.
     const fuerBetrachter = <P extends { items: Array<{ teamId: string | null }> }>(payload: P): P =>
       source === "sqlite" && localSave
-        ? { ...payload, items: nebelKasseFuerZeilen(payload.items as never[], localSave.gameState, ownerId, seasonId) as P["items"] }
+        ? { ...payload, items: nebelKasseFuerZeilen(payload.items as never[], localSave.gameState, ownerId, seasonId, ownerId ? resolveSaveCreatedByOwnerId(localSave.saveId) : null) as P["items"] }
         : payload;
     const sliceName = nebelSliceSchluessel("standings-overview", ownerId);
 

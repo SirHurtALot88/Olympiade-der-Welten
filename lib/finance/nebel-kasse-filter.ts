@@ -427,9 +427,10 @@ export function nebelKasseFuerZeilen<I extends StandingsItem>(
   gameState: Pick<GameState, "teams" | "seasonState" | "season" | "scenarioMeta">,
   ownerId: string | null | undefined,
   seasonId: string,
+  erstellerId?: string | null,
 ): I[] {
   if (isScoutingNebelAus(gameState) || seasonId !== gameState.season?.id) return zeilen;
-  const fremd = new Set(fremdeTeamIds(gameState, ownerId));
+  const fremd = new Set(fremdeTeamIds(gameState, ownerId, erstellerId));
   if (fremd.size === 0) return zeilen;
   return zeilen.map((zeile) => {
     if (zeile.teamId == null || !fremd.has(zeile.teamId)) return zeile;
@@ -455,8 +456,9 @@ export function nebelKasseFuerUebersicht<I extends StandingsItem & { team: { tea
   gameState: Pick<GameState, "teams" | "seasonState" | "season" | "scenarioMeta">,
   ownerId: string | null | undefined,
   seasonId: string,
+  erstellerId?: string | null,
 ): I[] {
-  const genebelt = nebelKasseFuerZeilen(zeilen, gameState, ownerId, seasonId);
+  const genebelt = nebelKasseFuerZeilen(zeilen, gameState, ownerId, seasonId, erstellerId);
   if (genebelt === zeilen) return zeilen;
   return genebelt.map((zeile, index) => {
     const vorher = zeilen[index]!;
@@ -466,9 +468,9 @@ export function nebelKasseFuerUebersicht<I extends StandingsItem & { team: { tea
 }
 
 /** Snapshot-Liste fuer `GET /api/season/snapshots`: nur der Snapshot der laufenden Saison wird fuer fremde Teams genebelt. */
-export function nebelKasseFuerSnapshots(snapshots: SeasonSnapshotRecord[], gameState: GameState, ownerId: string | null | undefined): SeasonSnapshotRecord[] {
+export function nebelKasseFuerSnapshots(snapshots: SeasonSnapshotRecord[], gameState: GameState, ownerId: string | null | undefined, erstellerId?: string | null): SeasonSnapshotRecord[] {
   if (!snapshots.some((snapshot) => snapshot.seasonId === gameState.season?.id)) return snapshots;
-  const probe = nebelKasseFuerBrowser({ ...gameState, seasonState: { ...gameState.seasonState, seasonSnapshots: snapshots } }, ownerId);
+  const probe = nebelKasseFuerBrowser({ ...gameState, seasonState: { ...gameState.seasonState, seasonSnapshots: snapshots } }, ownerId, erstellerId);
   return probe.seasonState.seasonSnapshots ?? snapshots;
 }
 
@@ -482,11 +484,11 @@ export function nebelKasseSaisonKonflikt(vomClient: Pick<GameState, "nebelKasse"
  * Betrachter nicht verwaltet, wird jede Zahl unter einem Kassen-Schluessel (`cash*`, `*Cash*`, `*Kasse*`) durch die Stufenzahl ersetzt; Eintraege
  * unterhalb einer Team-Zeile erben deren `teamId`. Bei Nebel aus oder ohne fremde Teams kommt dieselbe Referenz zurueck.
  */
-export function nebelKasseFuerAntwort<T>(antwort: T, gameState: Pick<GameState, "teams" | "seasonState" | "season" | "scenarioMeta">, ownerId: string | null | undefined): T {
+export function nebelKasseFuerAntwort<T>(antwort: T, gameState: Pick<GameState, "teams" | "seasonState" | "season" | "scenarioMeta">, ownerId: string | null | undefined, erstellerId?: string | null): T {
   if (isScoutingNebelAus(gameState)) return antwort;
   const seasonId = gameState.season?.id;
   if (!seasonId) return antwort;
-  const fremd = new Set(fremdeTeamIds(gameState, ownerId));
+  const fremd = new Set(fremdeTeamIds(gameState, ownerId, erstellerId));
   if (fremd.size === 0) return antwort;
   const kassenSchluessel = /^cash|Cash|Kasse/;
   const gehe = (wert: unknown, teamId: string | null): unknown => {
