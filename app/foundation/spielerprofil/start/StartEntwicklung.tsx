@@ -142,6 +142,8 @@ export function StartEntwicklung({
     [eigen, modell.gameState, modell.nebel, playerId],
   );
   const luft = !modell.nebel && modell.staerkePotenzial.luft != null && modell.staerkePotenzial.luft >= 0.05 ? modell.staerkePotenzial.luft : null;
+  // Unsicheres Potenzial: auch die Luft als Spanne (nur dann gesetzt).
+  const lueckeBis = modell.potenzialReiter.lueckeBis;
   return (
     <Tafel
       titel="Entwicklung"
@@ -181,7 +183,7 @@ export function StartEntwicklung({
             </HoverKarte>
             <div title="Stärke heute bis Potenzial (Mittel der zwölf Attribute und der zwölf Obergrenzen)">
               <small>Luft bis Potenzial</small>
-              <b>{luft != null ? `+${zahl(luft, 1)}` : "–"}</b>
+              <b>{luft == null ? "–" : lueckeBis != null && Math.round(lueckeBis) > Math.round(luft) ? `+${zahl(luft, 0)}–${zahl(lueckeBis, 0)}` : `+${zahl(luft, 1)}`}</b>
             </div>
           </div>
           {entwicklung ? (
