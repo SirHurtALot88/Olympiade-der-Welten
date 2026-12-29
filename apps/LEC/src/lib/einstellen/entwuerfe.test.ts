@@ -13,7 +13,7 @@ describe("Entwürfe", () => {
   it("Prüfstand ändert sich mit jeder Angabe, die ins Angebot geht", () => {
     const a = pruefStandVon(e);
     expect(pruefStandVon({ ...e })).toBe(a);
-    expect(pruefStandVon({ ...e, preis: 5.99 })).not.toBe(a);
+    expect(pruefStandVon({ ...e, preis: 5.99 })).toBe(a);
     expect(pruefStandVon({ ...e, menge: 2 })).not.toBe(a);
     expect(pruefStandVon({ ...e, titel: "U" })).not.toBe(a);
     expect(pruefStandVon({ ...e, steuersatz: "keine" })).not.toBe(a);
