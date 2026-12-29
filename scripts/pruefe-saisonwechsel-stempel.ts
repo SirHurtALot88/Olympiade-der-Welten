@@ -350,6 +350,7 @@ import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
 import { abbauBremseFuer } from "@/lib/resolve/abbau-bremse";
 import { weltEntwicklungFuer } from "@/lib/resolve/welt-entwicklung";
 import { auslandEntwicklungFuer } from "@/lib/resolve/ausland-entwicklung";
+import { klassenAusgleichFuer } from "@/lib/resolve/klassen-ausgleich";
 import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
 import { entwicklungsplaetzeFuer } from "@/lib/resolve/entwicklungsplaetze";
 import { verlaengerungLeistungFuer } from "@/lib/resolve/verlaengerung-leistung";
@@ -711,6 +712,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("weltEntwicklung", "weltEntwicklung", weltEntwicklungFuer(gs, md)),
     z("auslandEntwicklung", "auslandEntwicklung", auslandEntwicklungFuer(gs, md)),
     z("nachwuchsSchub", "nachwuchsSchub", nachwuchsSchubFuer(gs, md)),
+    z("klassenAusgleich", "klassenAusgleich", klassenAusgleichFuer(gs, md)),
     z("entwicklungsplaetze", "entwicklungsplaetze", entwicklungsplaetzeFuer(gs, md)),
     z("verlaengerungLeistung", "verlaengerungLeistung", verlaengerungLeistungFuer(gs, md)),
     z("transferWechsel", "transferWechsel", transferWechselFuer(gs, md)),

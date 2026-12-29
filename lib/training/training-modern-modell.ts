@@ -73,6 +73,7 @@ import {
   ORGANIC_PO_STEEP_DIVISOR,
   TRAINING_SPILLOVER_SHARE,
 } from "@/lib/training/organic-season-progression";
+import { klassenPrognose, type KlassenPrognose } from "@/lib/training/klassen-saisonwechsel";
 import { FATIGUE_LOAD_BY_MODE, getTrainingSetpointsJeSpieltag } from "@/lib/training/training-mode-presentation";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
@@ -146,6 +147,7 @@ export type TrainingZeile = {
   alter: number | null;
   name: string;
   klasse: string;
+  klassenPrognose?: KlassenPrognose;
   portrait: string | null;
   row: TrainingPlayerRowView;
   modus: PlayerTrainingMode;
@@ -290,6 +292,8 @@ export function baueTrainingZeilen(input: {
       alter: alterVonSpieler(gameState, row.player.id),
       name: row.player.name,
       klasse: row.player.className,
+      // Sofort mit der Trainingswahl: dieselbe Projektion wie die Zuwachs-Spalten.
+      klassenPrognose: player && saison ? klassenPrognose(gameState, player, saison.spielerNachher.attributeSheetStats) : null,
       portrait: row.player.portraitUrl ?? row.player.portraitPath ?? null,
       row,
       modus: row.mode,

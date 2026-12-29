@@ -34,6 +34,7 @@ type TrainingForecastRowInput = {
   organicProgression: {
     classBefore: string;
     classAfter: string;
+    klassenPrognose?: import("@/lib/training/klassen-saisonwechsel").KlassenPrognose;
     potentialRating: number | null;
     potentialTrainingMultiplier: number;
     trainingSetpoints: number;
@@ -189,6 +190,7 @@ export function buildTrainingPlayerRowView(
     organicForecast: {
       classBefore: row.organicProgression.classBefore,
       classAfter: row.organicProgression.classAfter,
+      klassenPrognose: row.organicProgression.klassenPrognose ?? null,
       potentialRating: row.organicProgression.potentialRating,
       potentialTrainingMultiplier: row.organicProgression.potentialTrainingMultiplier,
       trainingSetpoints: row.organicProgression.trainingSetpoints,

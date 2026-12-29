@@ -1526,9 +1526,13 @@ export type Player = {
     seasonId: string;
     className: string;
     previousClassName?: string | null;
-    reason: "seed" | "organic_progression" | "manual";
+    reason: "seed" | "organic_progression" | "manual" | "klassen_ausgleich";
+    /** Nur bei "klassen_ausgleich": der Grund in einem Satz. */
+    begruendung?: string;
     createdAt: string;
   }>;
+  /** KLASSEN-AUSGLEICH (Stempel `klassenAusgleich`): die zwölf Werte, mit denen der Spieler seine jetzige Klasse hat (Reihenfolge `PROGRESSION_ATTRIBUTE_ORDER`). */
+  klassenAnker?: number[];
   injuryHistory?: PlayerInjuryHistoryRecord[];
   /** LANGZEIT-LEIDEN (23.12., lib/leiden/, Stempel `spielerLeiden`): laufende Leiden und bleibende Folgen; fehlt = keine. */
   leiden?: PlayerLeidenRecord[];
@@ -6235,6 +6239,15 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLASSEN_AUSGLEICH (28.12., lib/resolve/klassen-ausgleich.ts): Wechselliste der laufenden Saison. */
+  /** KLASSEN-AUSGLEICH: Zuschläge je Klasse (Rangfolge wie bei der letzten Abrechnung) und die Wechsel der letzten Abrechnung. */
+  klassenBuch?: {
+    /** Saison, an deren Ende abgerechnet wurde; `null` = nur Startwerte. */
+    saisonId: string | null;
+    zuschlaege: number[];
+    wechsel: Array<{ playerId: string; von: string; nach: string; art: "klar" | "ausgleich"; grund: string }>;
+  } | null;
+  klassenAusgleich?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** NACHWUCHS_SCHUB (28.12., lib/resolve/nachwuchs-schub.ts): Wechselliste der laufenden Saison. */
   nachwuchsSchub?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLAENGERN_VOR_VERKAUF (28.12., lib/resolve/verlaengern-vor-verkauf.ts): Wechselliste der laufenden Saison. */

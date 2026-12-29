@@ -326,3 +326,7 @@ Chris wörtlich: „du sollst hinter den kulissen den captain so regeln dass er 
 - Anzeige: überall „+30 %“, der Rechenwert je Disziplin erscheint nirgends.
 - Rechnung: Stempel `seasonState.kapitaenFaktoren` (`lib/resolve/kapitaen-faktoren.ts`), auch im laufenden Spiel ab dem nächsten Spieltag (Chris, 28.12.); Werte in `data/generated/kapitaen-arena-faktoren-gleich.json` (`jeDisziplinFein`), Rückweg `OLY_KAPITAEN_FAKTOREN=alt`.
 - Ziel 27 bis 33 % je Disziplin für den eignungsbesten Kapitän (`scripts/miss-kapitaen-arena.mjs`; Spurt, Climbing, Staffel am mittleren Platz gemessen). Zeitfahren am zweitbesten Kapitän (`kapitaenRang: 1`), weil der beste schon fast immer gewinnt.
+
+## Klassen
+
+Wechsel nur am Saisonwechsel, weltweit etwa gleich besetzt: `klassen-ausgleich.md` (Stempel `klassenAusgleich`).

@@ -1563,3 +1563,12 @@
   padding: 1px 0;
   gap: 0;
 }
+
+/* KLASSEN-AUSGLEICH (29.12.) */
+.te-klassenprognose { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em; font-size: 0.82em; line-height: 1.3; }
+.te-klassenprognose em { font-style: normal; font-weight: 700; color: var(--bc-gold, #f2c75c); }
+.te-klassenprognose.is-kippe em { opacity: 0.85; }
+.te-klassenprognose i { font-style: normal; }
+.te-klassen-knopf { background: none; border: 1px solid var(--bc-linie, rgba(255, 255, 255, 0.2)); border-radius: 0.4em; color: inherit; font: inherit; padding: 0.25em 0.7em; cursor: pointer; }
+.te-klassen-liste .nl-klassenwechsel { margin: 0.5em 0.8em; }
+.te-klassen-liste .nl-klassenwechsel ul { max-height: 11em; }

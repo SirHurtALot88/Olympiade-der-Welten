@@ -17,6 +17,7 @@ export type TrainingCompactClientProps = {
   selectedTeam: Team;
   /** Rueckblick auf die Vorsaison; `null`, wenn es keine gibt. */
   saisonSpotlight?: SaisonSpotlightModel | null;
+  klassenListe?: import("@/lib/training/klassen-liste").KlassenListenZeile[];
   selectedTeamControlMode?: string | null;
   seasonLabel: string;
   managementLocked?: boolean;

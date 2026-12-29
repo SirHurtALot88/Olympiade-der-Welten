@@ -7,6 +7,7 @@ import { getInitials } from "@/lib/foundation/tabs/foundation-format-render-help
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import SaisonSpotlightCard from "@/app/foundation/training-compact/SaisonSpotlightCard";
+import KlassenWechselKarte from "@/app/foundation/training-compact/KlassenWechselKarte";
 import { getClassColorToken } from "@/app/foundation/classVisuals";
 import { getPlayerPortraitModel } from "@/lib/foundation/tabs/foundation-page-module-helpers";
 import FoundationPlayerPortraitPreview, {
@@ -840,9 +841,11 @@ function NlTrainingPlayerRow({
     poScore: row.developmentStars.potentialRating,
     playerClassName: row.player.className,
     subMeta:
-      row.organicForecast.classBefore === row.organicForecast.classAfter
-        ? row.player.className
-        : `${row.organicForecast.classBefore} → ${row.organicForecast.classAfter}`,
+      row.organicForecast.klassenPrognose?.art === "wechselt"
+        ? `${row.player.className} → ${row.organicForecast.klassenPrognose.nach}`
+        : row.organicForecast.classBefore === row.organicForecast.classAfter
+          ? row.player.className
+          : `${row.organicForecast.classBefore} → ${row.organicForecast.classAfter}`,
     contextData: {
       training: {
         netSetpoints: row.organicForecast.netSetpoints,
@@ -901,6 +904,22 @@ function NlTrainingPlayerRow({
               <KlassenFarbTag className={row.player.className} mitAchse={false} />
               {trainsOtherClass ? ` · trainiert ${currentTrainingClassLabel}` : " · aktiv"}
             </small>
+            {row.organicForecast.klassenPrognose ? (
+              <small
+                className={`nl-training-klassenprognose is-${row.organicForecast.klassenPrognose.art}`}
+                data-testid="training-klassenprognose"
+                title={
+                  row.organicForecast.klassenPrognose.art === "wechselt"
+                    ? "Mit diesem Training passen die Werte am Saisonende deutlich zur neuen Klasse. Gewechselt wird einmal am Saisonwechsel."
+                    : "Die Klassen liegen eng beieinander. Ob er wechselt, entscheidet am Saisonwechsel die Besetzung der Klassen."
+                }
+              >
+                {row.organicForecast.klassenPrognose.art === "wechselt" ? "Wechselt: " : "Auf der Kippe: "}
+                <KlassenFarbTag className={row.player.className} mitAchse={false} />
+                <i aria-hidden="true">{row.organicForecast.klassenPrognose.art === "wechselt" ? " → " : " / "}</i>
+                <KlassenFarbTag className={row.organicForecast.klassenPrognose.nach} mitAchse={false} />
+              </small>
+            ) : null}
           </span>
         </td>
         <td className="nl-training-row-ability">
@@ -1044,6 +1063,7 @@ function NlTrainingPlayerRow({
 export default function TrainingCompactNewLook({
   selectedTeam,
   saisonSpotlight,
+  klassenListe,
   selectedTeamControlMode,
   seasonLabel,
   managementLocked = false,
@@ -1375,6 +1395,7 @@ export default function TrainingCompactNewLook({
       {/* Saison-Spotlight (`5hcq2p`): der Rueckblick auf die Vorsaison steht oben, weil Chris beim
           Eintritt in die neue Saison genau hier steht. Ohne Vorsaison rendert die Karte nichts. */}
       <SaisonSpotlightCard model={saisonSpotlight ?? null} onOpenPlayerDetails={onOpenPlayerDetails} />
+      <KlassenWechselKarte zeilen={klassenListe ?? []} onOpenPlayerDetails={onOpenPlayerDetails ? (i) => onOpenPlayerDetails({ playerId: i.playerId }) : undefined} />
 
       <div className="nl-training-filter-row" id="training-development-filters" role="group" aria-label="Entwicklungsfilter">
         {DEVELOPMENT_FILTERS.map((filter) => (
