@@ -6303,6 +6303,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LAGE_AUSGLEICH (29.12., lib/resolve/lage-ausgleich.ts): Wechselliste der laufenden Saison. */
+  lageAusgleich?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLASSEN_AUSGLEICH (28.12., lib/resolve/klassen-ausgleich.ts): Wechselliste der laufenden Saison. */
   /** KLASSEN-AUSGLEICH: Zuschläge je Klasse (Rangfolge wie bei der letzten Abrechnung) und die Wechsel der letzten Abrechnung. */
   klassenBuch?: {
@@ -6510,7 +6512,7 @@ export type SeasonState = {
   alterLaufzeitRegel?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   leistungsGehaltRegel?: { seasonId: string; ursprung?: "neu"; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** Persoenliche Lage der Spieler aus der abgelaufenen Saison (lib/contracts/leistungs-gehalt.ts); wird je Saison ersetzt. */
-  leistungsGehalt?: { saison: string; ausgleich: number; je: Record<string, [string, number, number, number, number, 0 | 1]> } | null;
+  leistungsGehalt?: { saison: string; ausgleich: number; ausgleichUnsere?: number; je: Record<string, [string, number, number, number, number, 0 | 1]> } | null;
   /** GEHALTS_NACHLASS (24.12., lib/resolve/gehalts-nachlass.ts): Wechselliste der laufenden Saison. */
   gehaltsNachlass?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DRAFT_VERHANDLUNG (24.12., lib/resolve/draft-verhandlung.ts): Wechselliste der laufenden Saison. */
