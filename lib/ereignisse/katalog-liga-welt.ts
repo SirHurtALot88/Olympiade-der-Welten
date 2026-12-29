@@ -8,6 +8,7 @@
  * - L13: Der Katalog nennt weniger Zuschauer-Einnahmen; erlaubt ist hier der Weg ueber die Fans.
  * - L19: Gilt als Lage fuer alle, jeder Klub bekommt die Ansage seines naechsten Gegners (nicht nur Erzrivale oder Tabellennachbar).
  */
+import { stammDerWelt } from "@/lib/schatten/ausland-liga";
 import { ansageBekannt } from "@/lib/alter/abschiedssaison-kern";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -288,7 +289,7 @@ const W08: WeltMeldung = {
   baue: ({ gameState, seasonId }) => {
     const vorsaison = gameState.schattenWelt?.wertung?.vorsaison;
     if (!vorsaison || vorsaison.saison !== parseSeasonNumber(seasonId) - 1) return null;
-    const meister = STAMM.filter((s, i) => s.ligaStufe === 1 && vorsaison.platz[i] === 1);
+    const meister = stammDerWelt(STAMM, gameState.schattenWelt, vorsaison.saison).filter((s, i) => s.ligaStufe === 1 && vorsaison.platz[i] === 1);
     if (!meister.length) return null;
     return {
       titel: "Die Meister der Welten stehen fest",

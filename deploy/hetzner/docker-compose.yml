@@ -963,6 +963,8 @@ services:
       # einnahmen-fans (lib/resolve/einnahmen-fans.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_EINNAHMEN_FANS: ${OLY_EINNAHMEN_FANS:-}
       OLY_TV_AUFSCHLAG: ${OLY_TV_AUFSCHLAG:-}
+      # ausland-auf-abstieg (lib/resolve/ausland-auf-abstieg.ts): leer = Auf-/Abstieg im Ausland und TV-Umschichtung (nur neue Spiele), "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLAND_AUF_ABSTIEG: ${OLY_AUSLAND_AUF_ABSTIEG:-}
       # potenzial-unsicher (lib/resolve/potenzial-unsicher.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_POTENZIAL_UNSICHER: ${OLY_POTENZIAL_UNSICHER:-}
       # spieler-wuensche (lib/resolve/spieler-wuensche.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

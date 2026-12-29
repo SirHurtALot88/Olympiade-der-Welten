@@ -4,6 +4,7 @@
  *
  * LOHN JE LAND (22.12., Stempel `auslandLohn`): reicht zusaetzlich unsere normale Gehaltsforderung und die Wunschlaufzeit jedes Spielers herein.
  */
+import { auslandAufAbstiegAktivFuer } from "@/lib/resolve/ausland-auf-abstieg";
 import { kaufMitAbfindungFuer } from "@/lib/resolve/kauf-mit-abfindung";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
@@ -121,6 +122,6 @@ export function mitLohnKlassen<T>(gameState: GameState, arbeit: () => T): T {
       }
     : null;
   return mitSchattenLaufzeitPlan(info, () =>
-    mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null, kaderNachBedarfAktivFuer(gameState), auslandVolleKaderAktivFuer(gameState), auslandBesteFreieAktivFuer(gameState), lohnWachstumStufenFuer(gameState), kaufAbfindungFuer(gameState)),
+    mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null, kaderNachBedarfAktivFuer(gameState), auslandVolleKaderAktivFuer(gameState), auslandBesteFreieAktivFuer(gameState), lohnWachstumStufenFuer(gameState), kaufAbfindungFuer(gameState), auslandAufAbstiegAktivFuer(gameState)),
   );
 }
