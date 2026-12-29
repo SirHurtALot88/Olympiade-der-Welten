@@ -17,6 +17,8 @@ export const SELTENHEIT_KORREKTUR: Record<string, { seltenheit: string; code?: s
   cms2tvz5e09wn7dqa65qgj26h: { seltenheit: "Ultra Rare", grund: "Titel sagt Secret Rare; Kartenfoto: Ultra Rare" },
   // Foto zeigt BLTR-DE054, Secret Rare (Titel nennt RA03-DE197)
   cmv86tw6606fkk21uva2ai3gb: { seltenheit: "Secret Rare", code: "BLTR-DE054", grund: "Titel sagt RA03-DE197; Kartenfoto: BLTR-DE054" },
+  // Lieder der Beherrscher: Titel sagt RA05-DE039 (das ist Schlangenauge Verdammter Drache); Foto und Ordner „Ultimate“: RA05-DE081 (Ultimate = Prismatic Ultimate Rare)
+  cmv86twhz06hmk21ujsk5vc6z: { seltenheit: "Ultimate Rare", code: "RA05-DE081", grund: "Titel sagt RA05-DE039; Kartenfoto und Ordner Ultimate: RA05-DE081" },
   // RA04-DE029: Chris: Gold gibt es dort nicht, also Platinum Secret Rare
   cms2tucpm01bz7dqaosxwr1jz: { seltenheit: "Platinum Secret Rare", grund: "Titel sagt Gold Secret Rare; Chris: Platinum Secret Rare" },
   // Aeltere Ausgabe (Chris, 16.12.): feste Cardmarket-Produkte, weil der Katalog zwei Expansionen nennt

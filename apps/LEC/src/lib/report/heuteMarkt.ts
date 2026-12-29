@@ -66,7 +66,7 @@ export const letzterEk = (row: HeuteRow | undefined, einkauf: number | undefined
 export function safeCm(row: Pick<HeuteRow, "setCode" | "nameRaw" | "codeName"> & { cmPfad?: string | null }): string | null {
   try {
     const pack = cleanTitle(row.nameRaw).pack;
-    const pfad = cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw)) ?? row.cmPfad ?? null;
+    const pfad = row.cmPfad ?? cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw)) ?? null;
     return pfad ? cardmarketDirektLink(row, pfad, pack) : cardmarketLink(row, pack);
   } catch {
     return null;

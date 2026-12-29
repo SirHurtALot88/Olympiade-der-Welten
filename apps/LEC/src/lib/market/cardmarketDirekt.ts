@@ -40,6 +40,7 @@ export function cardmarketExpansionSlug(prefix: string): string | null {
 /** Ein gespeicherter Pfad gilt nur, wenn seine Expansion bestaetigt ist. */
 export function cardmarketPfadSicher(pfad: string | null | undefined): string | null {
   if (!pfad) return null;
+  if (/^idProduct:\d+$/.test(pfad)) return pfad;
   const exp = pfad.split("/")[0];
   return Object.values(DATA.expansionen).includes(exp) ? pfad : null;
 }

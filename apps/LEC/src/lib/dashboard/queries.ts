@@ -163,6 +163,8 @@ export async function loadArticleAggregates(
       how = parsed?.how ?? null;
       usedCode = parsed?.code ?? null;
       cmPfad = cardmarketPfadSicher(parsed?.cmPfad);
+      // Sicher zugeordnet (eindeutig, kein Mittelwert/v-Nummer/Rang): Link direkt auf das Produkt, aus dem der Marktwert stammt
+      if (mp.matchQuality === "eindeutig" && mp.idProduct && !parsed?.mehrere && !parsed?.rang) cmPfad = `idProduct:${mp.idProduct}`;
     } catch {
       how = null;
     }
