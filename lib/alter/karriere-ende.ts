@@ -19,6 +19,7 @@
 import type { GameState, KarriereBuch, KarriereEndeEntscheidung, Player, PlayerGeneratorAttributeName, PlayerLifecycleRecord, PlayerPotentialRecord } from "@/lib/data/olyDataTypes";
 import { ABSCHIED_TEIL, ansageBekannt, zieheAnsage } from "@/lib/alter/abschiedssaison-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
 import { grosseSaisonZugesagt } from "@/lib/alter/karriere-vorzeichen-lesen";
 import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTENS } from "@/lib/alter/lebenslauf";
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
@@ -79,6 +80,8 @@ export const KARRIERE_ZAHLEN = {
    * (nicht an den angepassten Werten), Profil bleibt, je Attribut +-`attributStreuungProzent` %. Der Schnitt des Spielers liegt in der Spanne. `wunderChance`: Wunderkinder (Potenzial 90 bis 99) sind die Ausnahmetalente der Wachstumskurve und darum etwas haeufiger als ohne die Regel.
    */
   wachstumsBremse: { startVon: 0.58, startBis: 0.63, attributStreuungProzent: 5, wunderChance: 0.03 },
+  /** Stempel `nachwuchsSchub` (29.12.): mit ihm ersetzt diese Spanne die der Wachstumsbremse, sonst wird die Welt Saison fuer Saison schwaecher. */
+  nachwuchs: { startVon: 0.72, startBis: 0.77 },
   /**
    * Seltene Wunderkinder (PM-Entscheid 21.12., nur „neu8“): etwa 0,4 % der Wiedergeburten bekommen ein Potenzial von 90 bis 99 (zieht die Obergrenze 95 durch), sonst bleibt die Spitze eng.
    * Eigener Zufallsstrom je Spieler und Saison, die uebrigen Zuege bleiben unberuehrt. Ein Regler, kein Deckel: 0 schaltet sie ab.
@@ -383,7 +386,7 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
       ? runde(z.wunder.von + strom(hash(`${saveId}:wunderkind-potenzial:${buch.saison}:${e.playerId}`))() * (z.wunder.bis - z.wunder.von), 0)
       : neuPotenzialNormal;
     const grund = grundVon?.get(e.playerId);
-    const spanne = grund ? z.wachstumsBremse : zahlen;
+    const spanne = grund ? (nachwuchsSchubFuer(gameState) === "neu" ? z.nachwuchs : z.wachstumsBremse) : zahlen;
     const startAnteil = spanne.startVon + rnd() * (spanne.startBis - spanne.startVon);
     const attribute = grund
       ? aufSpielSkala(gameState, attributeAusGrundwerten(grund as unknown as Record<PlayerGeneratorAttributeName, number>, startAnteil, rnd))

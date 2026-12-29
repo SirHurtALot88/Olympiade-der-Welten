@@ -34,6 +34,16 @@ export const WACHSTUMS_FORMEL = {
     fruehbluether: [[18, 2.3], [20, 2.05], [22, 1.6], [24, 1.15], [26, 0.8], [28, 0.45], [30, 0.12], [34, 0.02]],
     spaetzuender: [[18, 1.05], [21, 1.25], [24, 1.65], [27, 1.55], [29, 1.2], [31, 0.65], [33, 0.15], [35, 0.02]],
   } as Record<"regel" | "fruehbluether" | "spaetzuender", ReadonlyArray<readonly [number, number]>>,
+  /**
+   * NACHWUCHS-SCHUB (29.12., Stempel `nachwuchsSchub`): Faktor auf den Altersfaktor junger Spieler nach Talentart; voll bis `vollBis`, linear auf 1 bis `ausAb`.
+   * Breit gestreut: wenige Ausnahmetalente laufen an die Tempogrenze (`tempoStaerke`), die meisten wachsen nur etwas schneller.
+   */
+  nachwuchs: { vollBis: 23, ausAb: 26, talent: { wunder: 3.6, blitz: 2.8, schnell: 1.8, normal: 1.35, langsam: 1.1, stockend: 1 } as Record<string, number> },
+  /**
+   * GEGENHALTEN IM ALTER (29.12., Stempel `nachwuchsSchub`): Anteil des ALTERSABBAUS, den Training auffaengt, nach Intensitaet. Nur an gesunden Tagen
+   * (verletzte Tage werden nicht gebucht); Einsaetze zaehlen nicht, damit Bankspieler nicht benachteiligt sind. Im Ausland zaehlt das ausgeloste Training.
+   */
+  gegenhalten: { leicht: 0.05, mittel: 0.1, hart: 0.15 } as Record<"leicht" | "mittel" | "hart", number>,
   /** Lerntempo nach Entwicklungstyp, Teil des Altersfaktors (Mittel ueber die Verteilung 3/7/20/40/20/10 % = 1). */
   lerntempo: { wunder: 1.5, blitz: 1.3, schnell: 1.15, normal: 1, langsam: 0.85, stockend: 0.65 },
   /** Potenzialbremse: voll ab so vielen Staerke-Punkten Luft zum Potenzial, darunter anteilig bis 0 (das Potenzial wird nie erreicht). */
@@ -70,6 +80,18 @@ export function alterFaktor(alter: number, verlauf: string = "regel", entwicklun
   const [a0, f0] = tabelle[i - 1]!;
   const [a1, f1] = tabelle[i]!;
   return (f0 + ((f1 - f0) * (alter - a0)) / (a1 - a0)) * tempo;
+}
+
+/** Nachwuchs-Schub eines Spielers: 1 ab `ausAb`, sonst bis zum Wert seiner Talentart. */
+export function nachwuchsSchub(alter: number, entwicklung: string = "normal"): number {
+  const { vollBis, ausAb, talent } = WACHSTUMS_FORMEL.nachwuchs;
+  const anteil = Math.max(0, Math.min(1, (ausAb - alter) / (ausAb - vollBis)));
+  return 1 + ((talent[entwicklung] ?? talent.normal ?? 1) - 1) * anteil;
+}
+
+/** Intensitaet eines Auslandsspielers aus seiner Auslosung 0..1 (dieselbe Zahl wie `trainingAuslandVerteilung`; Mischung wie bei den KI-Kadern). */
+export function gegenhaltenModusAusland(u: number): "leicht" | "mittel" | "hart" {
+  return u < 0.5 ? "leicht" : u < 0.6 ? "mittel" : "hart";
 }
 
 /** Potenzialbremse aus der Luft zum Potenzial (Staerke-Punkte): 1 bei viel Luft, 0 am Potenzial. */
