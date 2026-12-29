@@ -17,6 +17,7 @@
 import type { GameState, PlayerLifecycleRecord, PlayerPotentialRecord } from "@/lib/data/olyDataTypes";
 import { mindestSpanne, zieheWahresPotenzial, VERLAUF_JE_FALL } from "@/lib/progression/potenzial-unsicher-modell";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { reconcilePlayerPotentialRecordsForGameState } from "@/lib/scouting/player-potential-ceiling-service";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 
@@ -140,13 +141,32 @@ export function wahreSicht<T extends GameState>(gameState: T): T {
 /** Nimmt die Sicht wieder heraus: Potenzial und Lebenslauf sind die des Ausgangsstands (neue Eintraege bleiben). */
 export function zurueckAufSchaetzung<T extends GameState>(ergebnis: T, ausgang: GameState, sicht: GameState): T {
   if (sicht === ausgang) return ergebnis;
-  const bekannt = new Set((ausgang.playerPotential ?? []).map((r) => r.playerId));
-  const neu = (ergebnis.playerPotential ?? []).filter((r) => !bekannt.has(r.playerId));
-  return {
-    ...ergebnis,
-    playerPotential: ergebnis.playerPotential === sicht.playerPotential || neu.length === 0 ? ausgang.playerPotential : [...(ausgang.playerPotential ?? []), ...neu],
-    ...(ergebnis.playerLifecycle === sicht.playerLifecycle ? { playerLifecycle: ausgang.playerLifecycle } : {}),
-  };
+  let zurueck: T = ergebnis;
+  if (ergebnis.playerPotential === sicht.playerPotential) zurueck = { ...zurueck, playerPotential: ausgang.playerPotential };
+  else {
+    // Die Rechnung hat Eintraege angefasst (Obergrenzen ziehen mit den neuen Werten nach, 28.12.): dasselbe auf den Schaetzungen tun.
+    const bekannt = new Set((ausgang.playerPotential ?? []).map((r) => r.playerId));
+    const neu = (ergebnis.playerPotential ?? []).filter((r) => !bekannt.has(r.playerId));
+    const basis: T = { ...zurueck, playerPotential: [...(ausgang.playerPotential ?? []), ...neu] };
+    zurueck = { ...basis, playerPotential: reconcilePlayerPotentialRecordsForGameState({ gameState: basis }) };
+  }
+  if (sicht.playerLifecycle !== ausgang.playerLifecycle && zurueck.playerLifecycle) {
+    // Verlauf und Lerntempo der Sicht duerfen nie im Spielstand landen.
+    const echt = new Map((ausgang.playerLifecycle ?? []).map((l) => [l.playerId, l] as const));
+    const gesehen = new Map((sicht.playerLifecycle ?? []).map((l) => [l.playerId, l] as const));
+    zurueck = {
+      ...zurueck,
+      playerLifecycle:
+        zurueck.playerLifecycle === sicht.playerLifecycle
+          ? ausgang.playerLifecycle
+          : zurueck.playerLifecycle.map((l) => {
+              const e = echt.get(l.playerId);
+              const s = gesehen.get(l.playerId);
+              return e && s && e !== s ? { ...l, verlauf: e.verlauf, entwicklung: e.entwicklung } : l;
+            }),
+    };
+  }
+  return zurueck;
 }
 
 /** EINE Buchungsklammer: `rechne` sieht die wahren Werte, zurueck kommen die Schaetzungen. */

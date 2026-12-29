@@ -9,30 +9,53 @@ export const POTENZIAL_ZAHLEN = {
   vollBis: 21,
   ausAb: 26,
   /**
-   * KLARHEIT (Chris, 29.12.: „vielleicht ist es bei manchen schon klarer"): je Spieler fest. `anteil` = wie viele, `faelle` = Malnehmer auf die
-   * Wahrscheinlichkeiten unten (Abstuerze und grosse Spruenge treffen ueberwiegend Wundertueten), `streuung` = Irrtum im Normalfall,
-   * `spanne` = Mindestbreite der gezeigten Spanne bei [18, 22, 26] Jahren, auch bei vollem Scouting.
+   * KLARHEIT (Chris, 29.12.: „vielleicht ist es bei manchen schon klarer"): je Spieler fest. `anteil` = wie viele, `gross` = Malnehmer auf die
+   * Wahrscheinlichkeit grosser Irrtuemer (ab 10 Punkten; gewichtet im Mittel 1, sie treffen also ueberwiegend Wundertueten), `streuung` = Irrtum im
+   * Normalfall, `spanne` = Mindestbreite der gezeigten Spanne bei [18, 22, 26] Jahren, auch bei vollem Scouting.
    */
   klarheit: {
-    klar: { anteil: 0.25, faelle: 0.1, streuung: 2, spanne: [14, 8, 7] },
-    normal: { anteil: 0.5, faelle: 0.8, streuung: 4, spanne: [24, 14, 7] },
-    wundertuete: { anteil: 0.25, faelle: 2.2, streuung: 5.5, spanne: [36, 20, 7] },
+    klar: { anteil: 0.25, gross: 0.3, streuung: 2, spanne: [14, 8, 7] },
+    normal: { anteil: 0.5, gross: 0.9, streuung: 3.5, spanne: [24, 14, 7] },
+    wundertuete: { anteil: 0.25, gross: 1.9, streuung: 5, spanne: [36, 20, 7] },
   },
-  /** Mitte des Normalfalls (haelt die Welt neutral, weil es mehr Verlierer als Spaetzuender gibt). */
-  mitte: 1,
-  /** Je Schaetzung: [ab, Absturz, geplatzt, frueh fertig, Spaetzuender, Durchbruch]. */
+  /**
+   * QUOTEN bis 21 Jahre (Chris, 29.12.), danach bis 26 auslaufend; je Schaetzung `ab`. Jeder Fall: Anteil, Spanne der Abweichung, `gross` =
+   * der Anteil haengt an der Klarheit. Wer in keinen faellt, liegt „wie erwartet oder besser" (nie mehr als `normalBoden` darunter).
+   * Grosse Talente (ab 70): 40 % wie erwartet oder besser, 35 % -5..-12, 15 % -12..-20, 10 % -20..-30.
+   * Unauffaellige (unter 60): 8 % +10..+15, 3 % +16..+25, selten +25..+35. Dazwischen eine Mitte aus beidem.
+   */
   faelle: [
-    [70, 0.05, 0.1, 0.12, 0.04, 0],
-    [60, 0, 0.08, 0.08, 0.08, 0],
-    [0, 0, 0.02, 0.04, 0.11, 0.01],
-  ] as ReadonlyArray<readonly [number, number, number, number, number, number]>,
-  /** Absturz (Chris, 29.12.: „der kann wirklich nur 55er werden und hatte ein Potenzial von 85"). */
-  absturz: [-30, -20] as const,
-  /** Spiegelbild nach oben, sehr selten. */
-  durchbruch: [16, 25] as const,
-  geplatzt: [-18, -10] as const,
-  frueh: [-9, -5] as const,
-  spaet: [6, 13] as const,
+    {
+      ab: 70,
+      liste: [
+        { anteil: 0.35, von: -12, bis: -5, fall: "frueh", gross: false },
+        { anteil: 0.15, von: -20, bis: -12, fall: "geplatzt", gross: true },
+        { anteil: 0.1, von: -30, bis: -20, fall: "geplatzt", gross: true },
+      ],
+    },
+    {
+      ab: 60,
+      liste: [
+        { anteil: 0.18, von: -12, bis: -5, fall: "frueh", gross: false },
+        { anteil: 0.07, von: -20, bis: -12, fall: "geplatzt", gross: true },
+        { anteil: 0.03, von: -30, bis: -20, fall: "geplatzt", gross: true },
+        { anteil: 0.06, von: 10, bis: 15, fall: "spaet", gross: true },
+        { anteil: 0.02, von: 16, bis: 25, fall: "spaet", gross: true },
+      ],
+    },
+    {
+      ab: 0,
+      liste: [
+        { anteil: 0.06, von: -12, bis: -5, fall: "frueh", gross: false },
+        { anteil: 0.08, von: 10, bis: 15, fall: "spaet", gross: true },
+        { anteil: 0.03, von: 16, bis: 25, fall: "spaet", gross: true },
+        { anteil: 0.005, von: 25, bis: 35, fall: "spaet", gross: true },
+      ],
+    },
+  ] as ReadonlyArray<{ ab: number; liste: ReadonlyArray<{ anteil: number; von: number; bis: number; fall: "geplatzt" | "frueh" | "spaet"; gross: boolean }> }>,
+  /** Mitte des Normalfalls und wie weit er hoechstens darunter liegt. */
+  mitte: 0.5,
+  normalBoden: -4.5,
   /** Jaehrliche Verschiebung des wahren Werts: [bis Alter, Streuung in Punkten]; darueber keine. */
   schritt: [
     [21, 1.5],
@@ -51,7 +74,7 @@ export const POTENZIAL_ZAHLEN = {
     [28, 1],
   ] as ReadonlyArray<readonly [number, number]>,
   /** Grosse Irrtuemer (ab so vielen Punkten) fallen schnell auf: Anteil je Saison ohne Einsatz bzw. immer dabei, unabhaengig vom Alter. */
-  grosserIrrtum: { ab: 15, ohneEinsatz: 0.3, mitEinsatz: 0.75 },
+  grosserIrrtum: { ab: 10, ohneEinsatz: 0.2, mitEinsatz: 0.55 },
 };
 
 const clamp = (w: number, von: number, bis: number) => Math.max(von, Math.min(bis, w));
@@ -102,28 +125,17 @@ export function zieheWahresPotenzial(input: { saat: string; schaetzung: number; 
   const K = Z.klarheit[klarheit];
   const gewicht = clamp((Z.ausAb - alter) / (Z.ausAb - Z.vollBis), 0, 1);
   if (gewicht <= 0) return { wahr: s, fall: "normal", klarheit };
-  const [, pAbsturz, pGeplatzt, pFrueh, pSpaet, pDurchbruch] = Z.faelle.find((z) => s >= z[0]) ?? Z.faelle[Z.faelle.length - 1]!;
+  const faelle = (Z.faelle.find((z) => s >= z.ab) ?? Z.faelle[Z.faelle.length - 1]!).liste;
   const u = zufall(`${saat}:potenzial-fall`);
-  const in_ = ([von, bis]: readonly [number, number]) => von + (bis - von) * zufall(`${saat}:potenzial-hoehe`);
-  let fall: NonNullable<PlayerPotentialRecord["potenzialFall"]> = "normal";
-  let delta: number;
-  const grenze = [pAbsturz, pGeplatzt, pFrueh, pSpaet, pDurchbruch].reduce<number[]>((g, p) => [...g, (g[g.length - 1] ?? 0) + p * gewicht * K.faelle], []);
-  if (u < grenze[0]!) {
-    fall = "geplatzt";
-    delta = in_(Z.absturz);
-  } else if (u < grenze[1]!) {
-    fall = "geplatzt";
-    delta = in_(Z.geplatzt);
-  } else if (u < grenze[2]!) {
-    fall = "frueh";
-    delta = in_(Z.frueh);
-  } else if (u < grenze[3]!) {
-    fall = "spaet";
-    delta = in_(Z.spaet);
-  } else if (u < grenze[4]!) {
-    fall = "spaet";
-    delta = in_(Z.durchbruch);
-  } else delta = gewicht * (Z.mitte + K.streuung * normalZufall(`${saat}:potenzial-normal`));
+  let grenze = 0;
+  const treffer = faelle.find((f) => {
+    grenze += f.anteil * gewicht * (f.gross ? K.gross : 1);
+    return u < grenze;
+  });
+  const fall: NonNullable<PlayerPotentialRecord["potenzialFall"]> = treffer?.fall ?? "normal";
+  const delta = treffer
+    ? treffer.von + (treffer.bis - treffer.von) * zufall(`${saat}:potenzial-hoehe`)
+    : gewicht * Math.max(Z.normalBoden, Z.mitte + K.streuung * normalZufall(`${saat}:potenzial-normal`));
   // Nie unter die heutige Staerke (oder die Schaetzung, falls die schon darunter liegt).
   const boden = Math.min(s, input.staerke ?? s);
   return { wahr: rund1(Math.max(boden, clamp(s + delta, 1, 99))), fall, klarheit };

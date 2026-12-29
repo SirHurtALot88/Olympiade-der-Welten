@@ -327,6 +327,25 @@ Chris wörtlich: „du sollst hinter den kulissen den captain so regeln dass er 
 - Rechnung: Stempel `seasonState.kapitaenFaktoren` (`lib/resolve/kapitaen-faktoren.ts`), auch im laufenden Spiel ab dem nächsten Spieltag (Chris, 28.12.); Werte in `data/generated/kapitaen-arena-faktoren-gleich.json` (`jeDisziplinFein`), Rückweg `OLY_KAPITAEN_FAKTOREN=alt`.
 - Ziel 27 bis 33 % je Disziplin für den eignungsbesten Kapitän (`scripts/miss-kapitaen-arena.mjs`; Spurt, Climbing, Staffel am mittleren Platz gemessen). Zeitfahren am zweitbesten Kapitän (`kapitaenRang: 1`), weil der beste schon fast immer gewinnt.
 
+## Unsicheres Potenzial (Chris, 29.12.)
+
+Chris wörtlich: „wir haben keine Überraschung, dass sich Potenzial nochmal nach oben oder nach unten schiebt“.
+
+- **Zwei Werte:** `hiddenPotentialScore` ist die **Schätzung** (Akte, Scouting, KI, Marktwert, Forderung, Prognose). `wahresPotenzial` und `potenzialFall` liest nur die gebuchte Wachstumsrechnung (`wahreSicht` / `mitWahremPotenzial`, `lib/resolve/potenzial-unsicher.ts`; Wächter `tests/potenzial-unsicher-waechter.test.ts`). `frueh` rechnet als Frühblüher, `spaet` als Spätzünder.
+- **Stempel** `seasonState.potenzialUnsicher` `{seit, aus?}`: neues Spiel ab Start, laufender Spielstand ab Saisonwechsel, Laden schaltet nie ein. Rückweg `OLY_POTENZIAL_UNSICHER=alt` (ab nächstem Laden; wahre Werte bleiben liegen).
+- **Zahlen:** `POTENZIAL_ZAHLEN` (`lib/progression/potenzial-unsicher-modell.ts`). Abweichungen voll bis 21, bis 26 auslaufend; nie unter die heutige Stärke.
+
+| Schätzung | Anteile der Abweichungen (bis 21 Jahre, Klarheit „im Mittel“) |
+|---|---|
+| ab 70 | 35 % −5..−12, 15 % −12..−20, 10 % −20..−30, sonst wie erwartet oder besser |
+| 60 bis 69 | 18 % −5..−12, 7 % −12..−20, 3 % −20..−30, 6 % +10..+15, 2 % +16..+25 |
+| unter 60 | 6 % −5..−12, 8 % +10..+15, 3 % +16..+25, 0,5 % +25..+35 |
+
+- Wer in keinen Fall fällt, liegt höchstens 4,5 Punkte unter der Schätzung.
+- **Klarheit** je Spieler fest: klar 25 %, normal 50 %, Wundertüte 25 %; sie malnimmt die Irrtümer ab 10 Punkten (0,3 / 0,9 / 1,9). **Mindestbreite der Spanne** auch bei vollem Scouting, mit 18/22/26 Jahren: klar 14/8/7, normal 24/14/7, Wundertüte 36/20/7; enger mit Einsätzen (bis 30 %) und wenn die Schätzung fast erreicht ist (höchstens 10).
+- **Je Saisonwechsel** verschiebt sich der wahre Wert (Streuung 1,5 Punkte bis 21, 1,2 bis 24, 0,8 bis 27) aus Leistung gegen die Erwartung, Einsätzen, schwerer Verletzung und Einstellung, ein Viertel Zufall; über alle Spieler auf Mitte 0 gebracht.
+- **Die Schätzung holt auf:** je Saison 15 % des Irrtums mit 18, 25 % mit 20, 40 % mit 22, 60 % mit 24, 80 % mit 26, ganz ab 28; wer spielt, wird schneller erkannt (Faktor 0,75 bis 1,25). Irrtümer ab 10 Punkten: mindestens 20 % ohne Einsatz bis 55 % immer dabei.
+
 ## Klassen
 
 Wechsel nur am Saisonwechsel, weltweit etwa gleich besetzt: `klassen-ausgleich.md` (Stempel `klassenAusgleich`).

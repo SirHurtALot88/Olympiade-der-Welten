@@ -1137,8 +1137,9 @@ export function applySeasonEndPotentialUpdate(input: {
       lastSeasonSnapshot: snapshot,
     },
     currentStars,
+    // UNSICHERES POTENZIAL: die Decken ruecken nur mit der Schaetzung (aus Gruenden), nicht mehr zusaetzlich gewuerfelt.
     attributeCeilingOverride: input.unsicher
-      ? verschiebeDecken(drifted.attributeCeilings, (newScore - currentScore) * attributSkalaFaktorFuer(input.gameState), input.player)
+      ? verschiebeDecken(currentAttributeCeiling, (newScore - currentScore) * attributSkalaFaktorFuer(input.gameState), input.player)
       : drifted.attributeCeilings,
   });
 }
