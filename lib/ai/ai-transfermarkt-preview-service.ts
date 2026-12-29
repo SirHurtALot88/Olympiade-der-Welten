@@ -1,4 +1,5 @@
 import { vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
+import { kiRueckholSperre } from "@/lib/market/haltefrist";
 import { kiLaufzeitPlanFuerKauf } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { kaufForderungsFaktorFuer } from "@/lib/contracts/forderung-aufschlag";
@@ -645,10 +646,10 @@ function buildRecentlySoldByTeamPlayerMap(gameState: GameState) {
   const currentSeasonId = gameState.season.id;
   for (const entry of gameState.transferHistory) {
     if (
-      entry.seasonId !== currentSeasonId ||
       entry.transferType !== "sell" ||
       entry.fromTeamId == null ||
-      entry.playerId == null
+      entry.playerId == null ||
+      (entry.seasonId !== currentSeasonId && !kiRueckholSperre(gameState, entry.fromTeamId, entry.playerId))
     ) {
       continue;
     }
