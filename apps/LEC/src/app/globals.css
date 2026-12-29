@@ -945,3 +945,17 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
   .einst-karte input[type="text"], .einst-karte input:not([type]) { max-width: 100%; }
   .einst-karte table { display: block; overflow-x: auto; max-width: 100%; }
 }
+
+/* Preise im Hintergrund (preisAuftraege.ts): laufende Aufträge und Fehler unten rechts, über dem Artikel-Fenster. */
+.preis-leiste { position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: min(420px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.preis-leiste-kopf { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-sm); box-shadow: var(--shadow); padding: 6px 10px; color: var(--muted); }
+.preis-leiste-zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "name preis zu" "text text text"; gap: 2px 8px; align-items: center; background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--faint); border-radius: var(--r-sm); box-shadow: var(--shadow); padding: 6px 10px; }
+.preis-leiste-zeile.ok { border-left-color: var(--good); }
+.preis-leiste-zeile.fehler { border-left-color: var(--crit); background: var(--crit-bg); }
+.preis-leiste-name { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preis-leiste-zeile b { grid-area: preis; font-variant-numeric: tabular-nums; }
+.preis-leiste-text { grid-area: text; color: var(--muted); }
+.preis-leiste-zeile.ok .preis-leiste-text { color: var(--good); }
+.preis-leiste-zeile.fehler .preis-leiste-text { color: var(--crit); }
+.preis-leiste-zu { grid-area: zu; border: 0; background: none; cursor: pointer; font-size: 16px; line-height: 1; color: var(--muted); padding: 0 2px; }
+@media (max-width: 760px) { .preis-leiste { bottom: 76px; right: 8px; width: calc(100vw - 16px); } }
