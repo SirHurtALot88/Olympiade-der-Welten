@@ -95,3 +95,14 @@ describe("Nachbestell-Urteil rechnet mit der Regel, unter der der Nachkauf verka
     expect(nov.items[0].verdict?.answer).toBe("ja");
   });
 });
+
+import { bestellungHatSpiel } from "./view";
+describe("bestellungHatSpiel (Spielfilter)", () => {
+  const items = [{ title: "Yu-Gi-Oh! RA04-DE050 Mulreizendes Fuwalos NM" }, { title: "Pokémon Glurak EX 199/165 NM" }];
+  it("ohne Filter zählt jede Bestellung", () => expect(bestellungHatSpiel(items, null)).toBe(true));
+  it("zählt eine gemischte Bestellung zu beiden Spielen, nicht zu Magic", () => {
+    expect(bestellungHatSpiel(items, "yugioh")).toBe(true);
+    expect(bestellungHatSpiel(items, "pokemon")).toBe(true);
+    expect(bestellungHatSpiel(items, "magic")).toBe(false);
+  });
+});

@@ -8,6 +8,7 @@ import { BridgeCard } from "./BridgeCard";
 import { ControllingCard } from "./ControllingCard";
 import { TempoCard } from "./TempoCard";
 import { CapitalCard } from "./CapitalCard";
+import { SPIEL_NAMEN } from "@/lib/parsing/cardFilter";
 import { dateDe, eur } from "./format";
 import { GuthabenCard } from "./GuthabenCard";
 import { AufEinenBlick } from "./AufEinenBlick";
@@ -20,11 +21,11 @@ export function CockpitPage({ vm, costSettings }: { vm: CockpitViewModel; costSe
       title="Finanzen"
       subtitle={
         <>
-          {vm.totals.articles.toLocaleString("de-DE")} Kartenartikel · {vm.totals.active.toLocaleString("de-DE")} aktiv · Datenstand{" "}
+          {vm.spiel ? `${SPIEL_NAMEN[vm.spiel]}: ` : ""}{vm.totals.articles.toLocaleString("de-DE")} Kartenartikel · {vm.totals.active.toLocaleString("de-DE")} aktiv · Datenstand{" "}
           {dateDe(latestImport)}
         </>
       }
-      topbarRight={<WindowSwitch current={vm.window} />}
+      topbarRight={<WindowSwitch current={vm.window} spiel={vm.spiel ?? null} />}
       footer={
         <>
           <span className="ck-status">

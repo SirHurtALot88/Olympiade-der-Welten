@@ -21,6 +21,7 @@ import { loadBasketYears } from "@/lib/orders/basketYears";
 import type { BasketStats } from "@/lib/orders/overview";
 import { fixedCostForDay, fixedCostForRange } from "@/lib/orders/fixkosten";
 import { loadMonthRows } from "@/lib/orders/archive";
+import { parseSpielParam, SPIELE, SPIEL_NAMEN, type Spiel } from "@/lib/parsing/cardFilter";
 import { loadRadarCached } from "@/lib/reorder/load";
 
 export const dynamic = "force-dynamic";
@@ -239,7 +240,7 @@ async function WarenkorbKarte({ basket, yearsP }: { basket: BasketStats; yearsP:
   );
 }
 
-async function AelterMonate({ rowsP, older, since }: { rowsP: ReturnType<typeof loadMonthRows>; older: number; since: Date }) {
+async function AelterMonate({ rowsP, older, since, spiel }: { rowsP: ReturnType<typeof loadMonthRows>; older: number; since: Date; spiel: Spiel | null }) {
   const monthRows = await rowsP;
   if (monthRows.length === 0) return null;
   return (
@@ -249,7 +250,7 @@ async function AelterMonate({ rowsP, older, since }: { rowsP: ReturnType<typeof 
             {monthRows.map((m) => {
               const { ca, q, gewinn } = figures(m, m.fixed);
               return (
-                <Link key={m.month} href={`/bestellungen?monat=${m.month}`} className="bst-monthrow" title={`${m.from} bis ${m.to}: Tage einzeln ansehen`}>
+                <Link key={m.month} href={`/bestellungen?monat=${m.month}${spiel ? `&spiel=${spiel}` : ""}`} className="bst-monthrow" title={`${m.from} bis ${m.to}: Tage einzeln ansehen`}>
                   <span>{m.month.slice(5, 7)}/{m.month.slice(0, 4)}</span>
                   <span>{m.count}</span>
                   <span className="r">{eur(m.revenue)}</span>
@@ -259,6 +260,22 @@ async function AelterMonate({ rowsP, older, since }: { rowsP: ReturnType<typeof 
               );
             })}
           </div>
+  );
+}
+
+/** Spielfilter (Chris, 29.12.2026): Standard alle Spiele, zum Vergleichen einzeln; Fixkosten gelten immer für den ganzen Shop. */
+function SpielSchalter({ spiel, basis }: { spiel: Spiel | null; basis: Record<string, string> }) {
+  const href = (s: Spiel | null) => {
+    const q = new URLSearchParams({ ...basis, ...(s ? { spiel: s } : {}) }).toString();
+    return q ? `/bestellungen?${q}` : "/bestellungen";
+  };
+  return (
+    <nav className="seg" aria-label="Spiel" title="Alle Spiele oder nur eines. Die Fixkosten (Abos, Verpackung) gelten für den ganzen Shop und sind nicht aufgeteilt.">
+      <Link prefetch={false} className={spiel === null ? "on" : undefined} href={href(null)}>Alle Spiele</Link>
+      {SPIELE.map((s) => (
+        <Link key={s} prefetch={false} className={spiel === s ? "on" : undefined} href={href(s)}>{SPIEL_NAMEN[s]}</Link>
+      ))}
+    </nav>
   );
 }
 
@@ -343,12 +360,12 @@ function Tage({ days, now, cs }: TageProps) {
 }
 
 /** Ein einzelner Monat („?monat=2026-03“): nur dessen Bestellungen werden gelesen und gerechnet (statt bis zu 400 Tage am Stück). */
-async function MonatsAnsicht({ monat }: { monat: string }) {
+async function MonatsAnsicht({ monat, spiel }: { monat: string; spiel: Spiel | null }) {
   const now = new Date();
   const m = neueMessung("bestellungen-monat");
   const von = startOfBerlinDay(`${monat}-01`);
   const bis = startOfBerlinDay(new Date(Date.parse(`${monat}-01T12:00:00Z`) + 32 * 86_400_000).toISOString().slice(0, 8) + "01");
-  const { orders, ctx } = await m.mess("Monat", loadOrderRange(prisma, von, bis, now));
+  const { orders, ctx } = await m.mess("Monat", loadOrderRange(prisma, von, bis, now, spiel));
   const cs = ctx.settings;
   const lastKey = dayKey(new Date(bis.getTime() - 1).toISOString());
   const heute = dayKey(now.toISOString());
@@ -357,7 +374,7 @@ async function MonatsAnsicht({ monat }: { monat: string }) {
   const tageImMonat = Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${monat}-01T12:00:00Z`)) / 86_400_000) + 1;
   const titel = `${monat.slice(5, 7)}/${monat.slice(0, 4)}`;
   return (
-    <AppShell title={`Bestellungen ${titel}`} subtitle={<Link href="/bestellungen">← aktuelle Bestellungen</Link>} topbarRight={<Link className="bst-btn" href={`/bestellungen/pickliste?von=${monat}-01&bis=${to}`}>Pickliste</Link>}>
+    <AppShell title={`Bestellungen ${titel}`} subtitle={<Link href={spiel ? `/bestellungen?spiel=${spiel}` : "/bestellungen"}>← aktuelle Bestellungen</Link>} topbarRight={<><SpielSchalter spiel={spiel} basis={{ monat }} /> <Link className="bst-btn" href={`/bestellungen/pickliste?von=${monat}-01&bis=${to}`}>Pickliste</Link></>}>
       <div className="bst bst-orders">
         {orders.length === 0 ? (
           <p className="bst-empty">Keine Bestellung in diesem Monat.</p>
@@ -376,11 +393,12 @@ async function MonatsAnsicht({ monat }: { monat: string }) {
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const monat = parseMonat(sp.monat);
-  if (monat) return <MonatsAnsicht monat={monat} />;
+  const spiel = parseSpielParam(sp.spiel);
+  if (monat) return <MonatsAnsicht monat={monat} spiel={spiel} />;
   const tage = parseWindowDays(sp.tage);
   const zeige = parseZeige(sp.zeige);
   const m = neueMessung("bestellungen");
-  const { orders: all, privat, ctx, older, since } = await m.mess("Bestellungen", loadOrderList(prisma, tage));
+  const { orders: all, privat, ctx, older, since } = await m.mess("Bestellungen", loadOrderList(prisma, tage, new Date(), spiel));
   const promo = ctx.promo;
   const now = new Date();
   const sums = periodSums(all, now);
@@ -389,7 +407,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const planP = m.mess("Monatsplan", loadMonthPlan(prisma, now).catch(() => null));
   const db2P = loadDb2Target(prisma);
   const radarP = m.mess("Radar", loadRadarCached(prisma).catch(() => null));
-  const monthRowsP = m.mess("Monate", older > 0 ? loadMonthRows(prisma, ctx, since, now) : Promise.resolve([]));
+  const monthRowsP = m.mess("Monate", older > 0 ? loadMonthRows(prisma, ctx, since, now, { spiel }) : Promise.resolve([]));
   const purchaseP = m.mess("Einkauf", loadMonthPurchase(prisma, now).catch(() => null));
   const basketP = m.mess("Warenkorb", loadBasketYears(prisma, now).catch(() => null));
   for (const p of [planP, db2P, radarP, monthRowsP, purchaseP, basketP]) p.catch(() => {});
@@ -399,7 +417,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const basket = basketStats(orders);
   const top = topSellersThisWeek(orders, today);
   return (
-    <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<><Link className="bst-btn" href="/bestellungen/pickliste" title="Karten eines oder mehrerer Tage in einem Rutsch aus den Ordnern holen">Pickliste</Link> <OrdersSyncButton /></>}>
+    <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<><SpielSchalter spiel={spiel} basis={tage > 31 ? { tage: String(tage) } : {}} /> <Link className="bst-btn" href="/bestellungen/pickliste" title="Karten eines oder mehrerer Tage in einem Rutsch aus den Ordnern holen">Pickliste</Link> <OrdersSyncButton /></>}>
       <div className="bst bst-orders">
         <TaxDueBanner />
         {all.length > 0 && (
@@ -419,7 +437,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <Tage days={days.slice(0, zeige)} now={now} cs={cs} />
             {days.length > zeige && (
               <p className="bst-more-days">
-                <Link className="bst-btn" prefetch={false} scroll={false} href={`/bestellungen?${new URLSearchParams({ ...(tage > 31 ? { tage: String(tage) } : {}), zeige: String(zeige + ORDER_DAYS_SHOWN) })}`}>Weitere {Math.min(ORDER_DAYS_SHOWN, days.length - zeige)} Tage anzeigen</Link>
+                <Link className="bst-btn" prefetch={false} scroll={false} href={`/bestellungen?${new URLSearchParams({ ...(tage > 31 ? { tage: String(tage) } : {}), ...(spiel ? { spiel } : {}), zeige: String(zeige + ORDER_DAYS_SHOWN) })}`}>Weitere {Math.min(ORDER_DAYS_SHOWN, days.length - zeige)} Tage anzeigen</Link>
                 <span className="bst-sub"> · {days.length - zeige} weitere Tage im Fenster, Summen oben zählen alle</span>
               </p>
             )}
@@ -464,7 +482,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {older > 0 && (
           <BereichFehlerRand titel="Ältere Monate">
             <Suspense fallback={<BereichLaden titel="Ältere Monate" zeilen={3} />}>
-              <AelterMonate rowsP={monthRowsP} older={older} since={since} />
+              <AelterMonate rowsP={monthRowsP} older={older} since={since} spiel={spiel} />
             </Suspense>
           </BereichFehlerRand>
         )}

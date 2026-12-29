@@ -1,4 +1,5 @@
 import { rarityFromTitle } from "../market/rarity";
+import { spielVonName, type Spiel } from "../parsing/cardFilter";
 import { ordnerOf } from "../market/kartenart";
 import type { PrismaClient } from "@prisma/client";
 import { loadActiveCostSettings } from "../dashboard/queries";
@@ -303,10 +304,15 @@ export const ORDER_INCLUDE = { items: { include: { article: { select: { currentE
  * Die Bestellliste der letzten `days` Tage (ab Beginn des Berliner Kalendertags, damit der aelteste Tag vollstaendig ist), neueste zuerst.
  * `older` = Anzahl noch aelterer Bestellungen, `since` der Fensteranfang (davor: Monatssummen, `archive.ts`).
  */
-export async function loadOrderList(prisma: PrismaClient, days = 31, now: Date = new Date()): Promise<{ orders: OrderView[]; privat: OrderView[]; ctx: OrdersContext; older: number; since: Date }> {
+/** Spielfilter der Bestellseiten (Chris, 29.12.2026): eine Bestellung zaehlt zu einem Spiel, wenn mindestens eine Position dazu gehoert (gemischte Bestellungen sind selten). */
+export function bestellungHatSpiel(items: readonly { title: string }[], spiel: Spiel | null): boolean {
+  return spiel === null || items.some((i) => spielVonName(i.title) === spiel);
+}
+
+export async function loadOrderList(prisma: PrismaClient, days = 31, now: Date = new Date(), spiel: Spiel | null = null): Promise<{ orders: OrderView[]; privat: OrderView[]; ctx: OrdersContext; older: number; since: Date }> {
   const ctx = await loadOrdersContext(prisma);
   const since = startOfBerlinDay(dayKey(new Date(now.getTime() - days * 86_400_000).toISOString()));
-  const rows = await prisma.shopOrder.findMany({ where: { placedAt: { gte: since } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE });
+  const rows = (await prisma.shopOrder.findMany({ where: { placedAt: { gte: since } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE })).filter((r) => bestellungHatSpiel(r.items, spiel));
   const older = await prisma.shopOrder.count({ where: { placedAt: { lt: since } } });
   // Privatverkäufe (Chris, 23.12.2026) stehen getrennt: `orders` speist alle Summen und Statistiken, `privat` nur die eigene Liste.
   const alle = rows.map((r) => viewOrder(r, ctx, now));
@@ -317,9 +323,9 @@ export async function loadOrderList(prisma: PrismaClient, days = 31, now: Date =
  * Die Bestellungen eines Zeitraums [von, bis) (Berliner Tagesgrenzen, `bis` ausgeschlossen), neueste zuerst. Anders als `loadOrderList` wird nur dieser
  * Zeitraum gelesen und gerechnet (Monatsansicht, Pickliste für ältere Tage), nicht alles seit `von` bis heute.
  */
-export async function loadOrderRange(prisma: PrismaClient, von: Date, bis: Date, now: Date = new Date()): Promise<{ orders: OrderView[]; privat: OrderView[]; ctx: OrdersContext }> {
+export async function loadOrderRange(prisma: PrismaClient, von: Date, bis: Date, now: Date = new Date(), spiel: Spiel | null = null): Promise<{ orders: OrderView[]; privat: OrderView[]; ctx: OrdersContext }> {
   const ctx = await loadOrdersContext(prisma);
-  const rows = await prisma.shopOrder.findMany({ where: { placedAt: { gte: von, lt: bis } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE });
+  const rows = (await prisma.shopOrder.findMany({ where: { placedAt: { gte: von, lt: bis } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE })).filter((r) => bestellungHatSpiel(r.items, spiel));
   const alle = rows.map((r) => viewOrder(r, ctx, now));
   return { orders: alle.filter((o) => !o.privat), privat: alle.filter((o) => o.privat), ctx };
 }
