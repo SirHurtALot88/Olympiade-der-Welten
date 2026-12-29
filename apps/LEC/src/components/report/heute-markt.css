@@ -56,7 +56,7 @@
 .hx-schalter input { accent-color: var(--accent); margin: 0; }
 
 /* Zeile Marktwert */
-.hx-row, .hx-rowhead { display: grid; grid-template-columns: 20px 44px minmax(170px, 1fr) 58px 178px 104px 236px 118px; grid-template-areas: "chk img name stk mw diff vk act"; column-gap: 12px; align-items: center; }
+.hx-row, .hx-rowhead { display: grid; grid-template-columns: 20px 44px minmax(170px, 1fr) 58px 178px 128px 236px 118px; grid-template-areas: "chk img name stk mw diff vk act"; column-gap: 12px; align-items: center; }
 .hx-rowhead { padding: 0 8px 6px; border-bottom: 1px solid var(--border); font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .hx-rowhead > span { cursor: pointer; white-space: nowrap; }
 .hx-rowhead > span.sort { color: var(--accent-ink); }
@@ -173,6 +173,15 @@
 /* Unten: Hinweise, Termine, Letzter Bericht, Einstellungen */
 .hx-unten { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-top: 14px; align-items: start; }
 .hx-unten > * { min-width: 0; }
+
+/* MacBook-Breiten (Chris 29.12.2026, 15" bei 1710 px): die Marktliste braucht ~1.000 px für alle Spalten samt Knöpfen, daneben passen die 460 px Renner nicht.
+   Bis 1.799 px eine Spalte, Renner unter der Liste (mehrspaltig); ab 1.800 px bleibt es bei zwei Spalten wie auf dem großen Bildschirm. */
+@media (max-width: 1799px) {
+  .hx-layout { grid-template-columns: minmax(0, 1fr); }
+  .hx-renner-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; }
+  .hx-renner-liste .hx-rn { margin: 0; }
+  .hx-renner-liste .hx-renner-gruppe { grid-column: 1 / -1; margin: 6px 0 0; }
+}
 
 /* Schmaler: eine Spalte */
 @media (max-width: 1280px) {
