@@ -143,6 +143,11 @@ export function isGameInboxChronicleOnlySource(source: string) {
   return INBOX_CHRONICLE_ONLY_SOURCES.has(source) || source.startsWith("story:");
 }
 
+/** Was ein verfehltes Vorstandsziel am Saisonende bucht (dieselbe Zahl, die das Office zeigt). */
+function zielFolge(delta: number | null | undefined): string {
+  return delta != null && delta < 0 ? `Folge: Vorstandsvertrauen ${String(delta).replace("-", "−").replace(".", ",")}.` : "Folge: kostet kein Vertrauen.";
+}
+
 /** Deutsche Schreibweise in Meldungstexten: „152,0“ statt „152.0“ (nur Dezimalpunkte zwischen Ziffern). */
 function mitKomma(wert: unknown): string {
   return String(wert).replace(/(\d)\.(\d)/g, "$1,$2");
@@ -1363,9 +1368,11 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
             : zielStatus === "failed"
               ? "Vorstandsziele ansehen"
               : "Vorstandsziel retten",
-        description: `Aktuell ${zielWert(objective.currentValue)} · Ziel ${zielWert(objective.targetValue)} · ${kurs.begruendung}`,
+        description: `Aktuell ${zielWert(objective.currentValue)} · Ziel ${zielWert(objective.targetValue)} · ${kurs.begruendung}${
+          zielStatus === "failed" && zielArt === "Vorstandsziel" ? ` ${zielFolge(objective.boardConfidenceDelta)}` : ""
+        }`,
         targetView: "teams",
-        targetParams: { team: objective.teamId, panel: "board-objectives" },
+        targetParams: { team: objective.teamId, panel: "board-objectives", vertrauen: objective.boardConfidenceDelta ?? 0 },
         source: "team_season_objectives",
         createdAt,
       }),
