@@ -632,7 +632,7 @@
       case "dreck": if(A)kommentarEreignis(e.art==="falle"?"tdm_falle_stoss":"tdm_dreck",{name:A.n}); break;
       case "foul-gelb": kommentarEreignis("tdm_pfiff",{name:A?A.n:null}); break;
       case "foul-zeit": case "foul-rot": kommentarEreignis("tdm_pfiff_streng",{name:A?A.n:null}); break;
-      case "foul-frei": kommentarEreignis("tdm_frei",{}); break;
+      case "foul-frei": if(!e.ermahnt)kommentarEreignis("tdm_frei",{}); break;
       case "verlaengerung": if(!komTdm.verl){ komTdm.verl=true; kommentarEreignis("tdm_verlaengerung",{}); } break;
       default: break;
     }
