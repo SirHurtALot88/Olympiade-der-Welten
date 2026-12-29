@@ -13,6 +13,8 @@ const MAX_JE_AUFRUF = 20;
 export async function GET(req: NextRequest) {
   const s = req.nextUrl.searchParams.get("status");
   const status = s ? s.split(",").map((x) => x.trim()) : ["entwurf", "geprueft", "sendet", "fehler"];
+  // Alte Fehler aus der früheren, zu groben Doppelt-Regel (anderer Set-Code galt als doppelt) zurücknehmen: die nächste Prüfung entscheidet neu.
+  await prisma.einstellEntwurf.updateMany({ where: { status: "fehler", fehler: { startsWith: "Gesperrt: bei eBay ist diese Karte schon aktiv" } }, data: { status: "entwurf", fehler: null } });
   const liste = await prisma.einstellEntwurf.findMany({ where: { status: { in: status } }, orderBy: { createdAt: "asc" }, take: 300, omit: { foto: true } });
   return NextResponse.json({ ok: true, entwuerfe: liste.map(entwurfAnzeige) });
 }
