@@ -1,5 +1,6 @@
 import { mitVerhandlungsBasis, unterschreibeMitKlausel, verhandlungsBasis } from "@/lib/contracts/abstiegs-klausel";
 import { istWichtig, sprengtEinnahmen, eigeneKasse } from "@/lib/contracts/gehaltsmasse";
+import { gehaltTraegtSich } from "@/lib/contracts/stamm-halten";
 import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { wechselAufschlag } from "@/lib/morale/moral-verhalten";
@@ -773,6 +774,8 @@ export function buildAiRenewalCashGate(input: {
   currentSalary: number;
   renewalSalary: number | null;
   profile: TeamStrategyProfile | null;
+  /** STAMM_HALTEN: mit Spieler prüft das Tor zusätzlich, ob sich sein Gehalt aus den festen Einnahmen trägt. */
+  playerId?: string;
 }) {
   const cash = input.team?.cash ?? 0;
   const salaryTotal = getTeamRosterSalaryTotal(input.gameState, input.teamId);
@@ -800,7 +803,9 @@ export function buildAiRenewalCashGate(input: {
     (salaryFactorCurrent < 1 ? (1 - salaryFactorCurrent) * 8 : 0);
   const requiredReserve = roundMoney(baseReserve + strategyReserve + salaryIncrease * 2) ?? 0;
   const effectiveReserve = rosterUnderMin ? Math.min(requiredReserve, Math.max(1, cash * 0.15)) : requiredReserve;
-  const canRenew = cash > 0 && cash >= effectiveReserve;
+  const canRenew =
+    (cash > 0 && cash >= effectiveReserve) ||
+    (input.playerId != null && gehaltTraegtSich(input.gameState, input.teamId, input.playerId, input.renewalSalary ?? input.currentSalary));
   return {
     canRenew,
     cash,
@@ -1390,6 +1395,7 @@ function buildPreviewRow(input: {
     currentSalary: entry.salary,
     renewalSalary: moraleAdjustedRenewalSalary,
     profile: teamStrategyProfile,
+    playerId: entry.playerId,
   });
   const recommendedContractShape = wunschForm
     ? wunschForm

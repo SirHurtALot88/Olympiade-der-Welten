@@ -8,6 +8,7 @@
  */
 import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { altersStufe } from "@/lib/contracts/kader-ausblick";
+import { istHaltenswert } from "@/lib/contracts/stamm-halten";
 import { KADER_ERSATZ_ZAHLEN, kaderSparkurs } from "@/lib/contracts/kader-ersatz";
 import { kaderErsatzAktivFuer } from "@/lib/resolve/kader-ersatz";
 import { applyContractRenewalAction, buildAiRenewalCashGate, previewContractRenewalAction } from "@/lib/contracts/contract-renewal-service";
@@ -76,7 +77,9 @@ export function ermittleKiFruehKandidaten(save: PersistedSaveGame): KiFruehKandi
     sortiert.forEach((entry, i) => {
       const rang = i + 1;
       const ersatzRegel = kaderErsatzAktivFuer(gameState);
-      if (!istFruehFall(entry) || entry.contractLength > KI_FRUEH.TALENT_REST_BIS || rang > (ersatzRegel ? KADER_ERSATZ_ZAHLEN.absichernBisRang : KI_FRUEH.TALENT_RANG)) return;
+      // STAMM_HALTEN: auch wertvolle Spieler ausserhalb der Raenge schon im vorletzten Jahr.
+      const wertvoll = entry.contractLength === 2 && istHaltenswert(gameState, teamId, entry.playerId);
+      if (!istFruehFall(entry) || entry.contractLength > KI_FRUEH.TALENT_REST_BIS || (rang > (ersatzRegel ? KADER_ERSATZ_ZAHLEN.absichernBisRang : KI_FRUEH.TALENT_RANG) && !wertvoll)) return;
       if (kiPruefSpieltag(gameState.season.id, teamId, entry.playerId, gesamt) !== gespielt) return;
       if (abwandernd.has(entry.playerId) || verkaufVereinbart(gameState, entry.playerId) || fruehSperrGrund(gameState, entry) || entry.inSaisonVerlaengerung?.seasonId === gameState.season.id) return;
       const alter = alterVonSpieler(gameState, entry.playerId);
@@ -88,7 +91,7 @@ export function ermittleKiFruehKandidaten(save: PersistedSaveGame): KiFruehKandi
       if (talent) kandidaten.push({ entry, art: "talent" });
       else if (rang <= KI_FRUEH.STAR_RANG && entry.contractLength === 2 && (alter == null || alter <= KI_FRUEH.STAR_BIS_ALTER) && !kaderSparkurs(gameState, teamId)) {
         kandidaten.push({ entry, art: "star" });
-      } else if (ersatzRegel && entry.contractLength === 2 && altersStufe(alter, volkWerteFuer(gameState, entry.playerId).start) === "niedrig") {
+      } else if ((ersatzRegel || wertvoll) && entry.contractLength === 2 && altersStufe(alter, volkWerteFuer(gameState, entry.playerId).start) === "niedrig") {
         // KADER_ERSATZ: laeuft naechste Saison aus und ist noch nicht alt: jetzt binden, solange er will.
         kandidaten.push({ entry, art: "absicherung" });
       }
@@ -136,6 +139,7 @@ export function fuehreKiFruehVerlaengerungenAus(input: { saveId: string; persist
         teamId,
         currentSalary: entry.salary,
         renewalSalary: gehalt,
+        playerId,
         profile: getTeamStrategyProfile(save.gameState, teamId),
       });
       if (!kasse.canRenew) {
