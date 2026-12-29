@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { lageAusgleichAktivFuer, lageAusgleichFuer, lageAusgleichSchalter, stempleLageAusgleich } from "@/lib/resolve/lage-ausgleich";
+import { lageAusgleichAktivFuer, lageAusgleichFuer, lageAusgleichSchalter, stempleLageAusgleich, stempleLageAusgleichNeuesSpiel } from "@/lib/resolve/lage-ausgleich";
 
 const ENV = ["OLY_LAGE_AUSGLEICH", "NEXT_PUBLIC_OLY_LAGE_AUSGLEICH"] as const;
 const gemerkt: Record<string, string | undefined> = {};
@@ -38,19 +38,19 @@ describe("lage-ausgleich: Stempel und Rueckweg", () => {
   });
 
   it("neues Spiel: Stempel ab Saisonbeginn, idempotent", () => {
-    const gs = stempleLageAusgleich(spielstand());
-    expect(gs.seasonState.lageAusgleich).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
+    const gs = stempleLageAusgleichNeuesSpiel(spielstand());
+    expect(gs.seasonState.lageAusgleich).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" });
     expect(stempleLageAusgleich(gs)).toBe(gs);
   });
 
-  it("laufender Spielstand: gebuchte Spieltage bleiben alt, der naechste wechselt", () => {
-    const gs = stempleLageAusgleich(spielstand(["md-1"]));
-    expect(lageAusgleichFuer(gs, "md-1")).toBe("alt");
-    expect(lageAusgleichFuer(gs, "md-2")).toBe("neu");
+  it("laufender Spielstand ohne Marke bleibt unveraendert und rechnet alt", () => {
+    const gs = spielstand(["md-1"]);
+    expect(stempleLageAusgleich(gs)).toBe(gs);
+    expect(lageAusgleichFuer(gs, "md-2")).toBe("alt");
   });
 
   it("Rueckweg: Schalter alt wirkt ab dem naechsten gewerteten Spieltag, Gebuchtes bleibt", () => {
-    const gs = stempleLageAusgleich(spielstand());
+    const gs = stempleLageAusgleichNeuesSpiel(spielstand());
     process.env.OLY_LAGE_AUSGLEICH = "alt";
     const mitRueckweg = stempleLageAusgleich({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "md-1" }] } } as never);
     expect(lageAusgleichFuer(mitRueckweg, "md-1")).toBe("neu");
@@ -58,7 +58,7 @@ describe("lage-ausgleich: Stempel und Rueckweg", () => {
   });
 
   it("Notbremse aus-sofort wirkt sofort", () => {
-    const gs = stempleLageAusgleich(spielstand());
+    const gs = stempleLageAusgleichNeuesSpiel(spielstand());
     expect(lageAusgleichAktivFuer(gs)).toBe(true);
     process.env.OLY_LAGE_AUSGLEICH = "aus-sofort";
     expect(lageAusgleichAktivFuer(gs)).toBe(false);

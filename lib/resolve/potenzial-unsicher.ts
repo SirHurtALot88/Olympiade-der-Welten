@@ -11,7 +11,7 @@
  *                            sind, und gibt danach die Schaetzungen unveraendert zurueck. So kann keine neue Anzeige versehentlich
  *                            den wahren Wert zeigen.
  *
- * STEMPEL: neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel. Rueckweg `OLY_POTENZIAL_UNSICHER=alt`
+ * STEMPEL: NUR NEUE SPIELE (ab Saison 1); laufende Spiele bleiben unveraendert. Rueckweg `OLY_POTENZIAL_UNSICHER=alt`
  * (greift beim naechsten Laden: es wird wieder mit der Schaetzung gerechnet; die wahren Werte bleiben liegen).
  */
 import type { GameState, PlayerLifecycleRecord, PlayerPotentialRecord } from "@/lib/data/olyDataTypes";
@@ -34,7 +34,7 @@ type Quelle = { seasonState?: Pick<GameState["seasonState"], "potenzialUnsicher"
 /** Die Regel des Spielstands. */
 export function potenzialUnsicherFuer(gameState: Quelle): PotenzialUnsicher {
   const stempel = gameState?.seasonState?.potenzialUnsicher;
-  return stempel && !stempel.aus ? "neu" : "alt";
+  return stempel && stempel.ursprung === "neu" && !stempel.aus ? "neu" : "alt";
 }
 
 /** Gesamtwert heute auf der Skala des Potenzials; `null` ohne Attributbogen. */
@@ -66,20 +66,24 @@ export function zieheFehlendeWahrePotenziale<T extends GameState>(gameState: T, 
   return geaendert ? { ...gameState, playerPotential } : gameState;
 }
 
-/** NEUES SPIEL und SAISONWECHSEL: Regel setzen (falls der Schalter es will) und die fehlenden wahren Werte ziehen. */
+/** NEUES SPIEL (einziger Weg nach `neu`): Regel setzen (falls der Schalter es will) und die wahren Werte ziehen. */
+export function stemplePotenzialUnsicherNeuesSpiel<T extends GameState>(gameState: T, saveId: string): T {
+  if (potenzialUnsicherSchalter() === "alt") return gameState;
+  const seit = gameState.seasonState.potenzialUnsicher?.seit ?? gameState.season.id;
+  return zieheFehlendeWahrePotenziale({ ...gameState, seasonState: { ...gameState.seasonState, potenzialUnsicher: { seit, ursprung: "neu" as const } } }, saveId);
+}
+
+/** SAISONWECHSEL: nur ein als neu angelegtes Spiel; ein laufendes bleibt unveraendert. Neue Spieler bekommen ihren wahren Wert. */
 export function stemplePotenzialUnsicher<T extends GameState>(gameState: T, saveId: string): T {
-  if (potenzialUnsicherSchalter() === "alt") return stemplePotenzialUnsicherNachLaden(gameState, saveId);
-  const stempel = gameState.seasonState.potenzialUnsicher;
-  const gestempelt = stempel && !stempel.aus ? gameState : { ...gameState, seasonState: { ...gameState.seasonState, potenzialUnsicher: { seit: stempel?.seit ?? gameState.season.id } } };
-  return zieheFehlendeWahrePotenziale(gestempelt, saveId);
+  return stemplePotenzialUnsicherNachLaden(gameState, saveId);
 }
 
 /** LADEN: schaltet nie neu ein. Ein vorhandener Stempel folgt dem Schalter; neue Spieler bekommen ihren wahren Wert. */
 export function stemplePotenzialUnsicherNachLaden<T extends GameState>(gameState: T, saveId: string): T {
   const stempel = gameState.seasonState?.potenzialUnsicher;
-  if (!stempel) return gameState;
+  if (!stempel || stempel.ursprung !== "neu") return gameState;
   const aus = potenzialUnsicherSchalter() === "alt";
-  const gestempelt = Boolean(stempel.aus) === aus ? gameState : { ...gameState, seasonState: { ...gameState.seasonState, potenzialUnsicher: aus ? { seit: stempel.seit, aus: true as const } : { seit: stempel.seit } } };
+  const gestempelt = Boolean(stempel.aus) === aus ? gameState : { ...gameState, seasonState: { ...gameState.seasonState, potenzialUnsicher: aus ? { ...stempel, aus: true as const } : { seit: stempel.seit, ursprung: stempel.ursprung } } };
   return zieheFehlendeWahrePotenziale(gestempelt, saveId);
 }
 

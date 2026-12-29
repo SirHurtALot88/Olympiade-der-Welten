@@ -329,6 +329,8 @@ Chris wörtlich: „du sollst hinter den kulissen den captain so regeln dass er 
 
 ## Unsicheres Potenzial (Chris, 29.12.)
 
+**Nur neue Spiele** (29.12., feste Regel „neue Regeln nur für neue Spiele“): laufende Spiele bleiben unverändert, auch beim Saisonwechsel. Das gilt vor anderslautenden Sätzen unten.
+
 Chris wörtlich: „wir haben keine Überraschung, dass sich Potenzial nochmal nach oben oder nach unten schiebt“.
 
 - **Zwei Werte:** `hiddenPotentialScore` ist die **Schätzung** (Akte, Scouting, KI, Marktwert, Forderung, Prognose). `wahresPotenzial` und `potenzialFall` liest nur die gebuchte Wachstumsrechnung (`wahreSicht` / `mitWahremPotenzial`, `lib/resolve/potenzial-unsicher.ts`; Wächter `tests/potenzial-unsicher-waechter.test.ts`). `frueh` rechnet als Frühblüher, `spaet` als Spätzünder.

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { duellPaarungFuer, duellPaarungSchalter, stempleDuellPaarung } from "@/lib/resolve/duell-paarung";
+import { duellPaarungFuer, duellPaarungSchalter, stempleDuellPaarung, stempleDuellPaarungNeuesSpiel } from "@/lib/resolve/duell-paarung";
 
 const ENV = ["OLY_DUELL_PAARUNG", "NEXT_PUBLIC_OLY_DUELL_PAARUNG"] as const;
 const gemerkt: Record<string, string | undefined> = {};
@@ -38,19 +38,19 @@ describe("duell-paarung: Stempel und Rueckweg", () => {
   });
 
   it("neues Spiel: Stempel ab Saisonbeginn, idempotent", () => {
-    const gs = stempleDuellPaarung(spielstand());
-    expect(gs.seasonState.duellPaarung).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
+    const gs = stempleDuellPaarungNeuesSpiel(spielstand());
+    expect(gs.seasonState.duellPaarung).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" });
     expect(stempleDuellPaarung(gs)).toBe(gs);
   });
 
-  it("laufender Spielstand: gebuchte Spieltage bleiben alt, der naechste wechselt", () => {
-    const gs = stempleDuellPaarung(spielstand(["md-1"]));
-    expect(duellPaarungFuer(gs, "md-1")).toBe("alt");
-    expect(duellPaarungFuer(gs, "md-2")).toBe("neu");
+  it("laufender Spielstand ohne Marke bleibt unveraendert und rechnet alt", () => {
+    const gs = spielstand(["md-1"]);
+    expect(stempleDuellPaarung(gs)).toBe(gs);
+    expect(duellPaarungFuer(gs, "md-2")).toBe("alt");
   });
 
   it("Rueckweg: Schalter alt wirkt ab dem naechsten gewerteten Spieltag, Gebuchtes bleibt", () => {
-    const gs = stempleDuellPaarung(spielstand());
+    const gs = stempleDuellPaarungNeuesSpiel(spielstand());
     process.env.OLY_DUELL_PAARUNG = "alt";
     const mitRueckweg = stempleDuellPaarung({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "md-1" }] } } as never);
     expect(duellPaarungFuer(mitRueckweg, "md-1")).toBe("neu");
@@ -59,6 +59,6 @@ describe("duell-paarung: Stempel und Rueckweg", () => {
 
   it("Manager-Spielstand: Regel gilt dort nie (alt)", () => {
     const gs = { ...(spielstand() as object), scenarioMeta: { gameMode: "manager" } } as never;
-    expect(duellPaarungFuer(stempleDuellPaarung(gs), "md-1")).toBe("alt");
+    expect(duellPaarungFuer(stempleDuellPaarungNeuesSpiel(gs), "md-1")).toBe("alt");
   });
 });

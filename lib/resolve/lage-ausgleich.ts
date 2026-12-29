@@ -6,7 +6,7 @@
  * `neu`: unsere Klubs bekommen einen eigenen Ausgleich, mit dem ihre Forderungssumme gleich bleibt. Das Ausland bleibt unveraendert.
  *
  * Gezeigt = gebucht: die Regel steht IM SPIELSTAND als Wechselliste der laufenden Saison (`seasonState.lageAusgleich`);
- * gebuchte Spieltage behalten ihren Wert. Neues Spiel und Saisonwechsel stempeln, die Lade-Migration holt Alt-Staende nach.
+ * gebuchte Spieltage behalten ihren Wert. NUR NEUE SPIELE: laufende Spiele bleiben unveraendert (`nur-neue-spiele.ts`).
  * Die Mechanik liegt auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
  *
  * SCHALTER `OLY_LAGE_AUSGLEICH` (Server):
@@ -14,6 +14,7 @@
  *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Regel
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { istNeuesSpielMit, stempleNeuesSpielMarke, stempleNurNeueSpiele } from "@/lib/resolve/nur-neue-spiele";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type LageAusgleich = "alt" | "neu";
@@ -41,14 +42,19 @@ export function lageAusgleichStempelNachLaden(gameState: RegelStempelQuelle, sch
   return kern.stempelNachLaden(gameState, schalter);
 }
 
-/** NEUES SPIEL, SAISONWECHSEL und LADE-MIGRATION: setzt bzw. ergaenzt `seasonState.lageAusgleich`. Rein und idempotent. */
+/** SAISONWECHSEL, SPIELTAG und LADEN: nur ein als neu angelegtes Spiel wird fortgeschrieben, ein laufendes bleibt unveraendert. */
 export function stempleLageAusgleich<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
-  return kern.stemple(gameState);
+  return stempleNurNeueSpiele(gameState, "lageAusgleich", kern.stemple);
 }
 
-/** Die Regel eines Spieltags (EINE Quelle fuer Host, Runner und Motor). */
+/** NEUES SPIEL (einziger Weg nach `neu`). Rein und idempotent. */
+export function stempleLageAusgleichNeuesSpiel<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
+  return stempleNeuesSpielMarke(gameState, "lageAusgleich", kern.stemple, kern.schalter() === "neu");
+}
+
+/** Die Regel eines Spieltags (EINE Quelle fuer Host, Runner und Motor). Ein Spiel, das nie als Spiel mit dieser Regel angelegt wurde, bleibt `alt`. */
 export function lageAusgleichFuer(gameState: RegelStempelQuelle, matchdayId?: string | null): LageAusgleich {
-  return kern.fuer(gameState, matchdayId);
+  return istNeuesSpielMit(gameState, "lageAusgleich") ? kern.fuer(gameState, matchdayId) : "alt";
 }
 
 /** NOTBREMSE `OLY_LAGE_AUSGLEICH=alt-sofort` (kein Normalbetrieb): wirkt sofort fuer jeden Spielstand. */

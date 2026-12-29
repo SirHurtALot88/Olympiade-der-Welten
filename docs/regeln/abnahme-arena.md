@@ -308,6 +308,8 @@ Gilt für den Pod mit fünf Orten (`domination5frei`) ab drei Teams. Baustein `a
 
 ## Bester gegen Besten (Chris, 29.12.)
 
+**Nur neue Spiele** (29.12., feste Regel „neue Regeln nur für neue Spiele“): laufende Spiele bleiben unverändert, auch beim Saisonwechsel. Das gilt vor anderslautenden Sätzen unten.
+
 > „wenn so Solo-Disziplinen gibt, wo Leute gegeneinander antreten [...] sieht immer noch so aus, als wäre es immer noch so, dass nicht die Besten gegeneinander antreten, sondern die Slots. Weil in der Vorschau steht so und so müsste es auf dem Feld auch sein.“
 
 - **Gilt für:** Fechten, Tennis, Speed-Schach, Basketball (Dreier-Shootout), Hockey (Shootout). Rang i nach Eignung im Slot (ohne Form, Moral, Karten) trifft Rang i; Gleichstand: kleinerer Slot, dann Id; die Schwächsten der größeren Seite bleiben ohne Gegner.

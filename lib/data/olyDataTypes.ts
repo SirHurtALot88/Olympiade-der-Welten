@@ -6373,7 +6373,7 @@ export type SeasonState = {
   /** EINNAHMEN_FANS (29.12., lib/resolve/einnahmen-fans.ts): Wechselliste der laufenden Saison. */
   einnahmenFans?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** UNSICHERES POTENZIAL (29.12., lib/resolve/potenzial-unsicher.ts): seit welcher Saison; `aus` = per Schalter ruhend. */
-  potenzialUnsicher?: { seit: string; aus?: true } | null;
+  potenzialUnsicher?: { seit: string; aus?: true; ursprung?: "neu" } | null;
   /** EINSATZ_PP (29.12., lib/resolve/einsatz-pp.ts): Wechselliste der laufenden Saison. */
   einsatzPp?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** LIGAKLAUSEL: Kadereinträge von vor der Regel (ohne Klausel, bis neu unterschrieben wird). Nur beim ersten Stempeln eines laufenden Spiels. */

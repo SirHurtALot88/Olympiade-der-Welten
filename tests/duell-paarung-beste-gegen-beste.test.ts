@@ -37,7 +37,7 @@ function spielstand(disziplin: string, mitRegel: boolean): GameState {
       fatigue: 0,
     })),
   );
-  const stempel = { seasonId: "s1", wechsel: [{ ab: null, format: mitRegel ? "neu" : "alt" }] };
+  const stempel = { seasonId: "s1", wechsel: [{ ab: null, format: mitRegel ? "neu" : "alt" }], ursprung: "neu" };
   return {
     teams: Object.keys(teams).map((id) => ({ teamId: id, name: `Team ${id}`, shortCode: id })),
     players,

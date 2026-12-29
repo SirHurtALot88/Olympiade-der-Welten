@@ -75,7 +75,7 @@ describe("Eigener Ausgleich unserer Klubs (Stempel lageAusgleich)", () => {
     ["a", "b", "c"].reduce((s, id) => s + (resolvePlayerEconomyContract({ player: (gs as { players: never[] }).players.find((p) => (p as { id: string }).id === id)! }).expectedSalary ?? 0) * gehaltskurveFaktorOhneLeistungFuer(gs, (gs as { players: never[] }).players.find((p) => (p as { id: string }).id === id)!) * faktor(id), 0);
 
   it("haelt die Summe ueber unsere Klubs neutral, mit dem Zuschlag am Vertragsende", () => {
-    const gs = welt({ leistungsGehaltRegel: { seasonId: "season-2", ursprung: "neu", wechsel: [{ ab: null, format: "neu" }] }, lageAusgleich: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] } });
+    const gs = welt({ leistungsGehaltRegel: { seasonId: "season-2", ursprung: "neu", wechsel: [{ ab: null, format: "neu" }] }, lageAusgleich: { seasonId: "season-2", ursprung: "neu", wechsel: [{ ab: null, format: "neu" }] } });
     const unsere = lageAusgleichUnsere(gs, je);
     expect(unsere).toBeLessThan(1);
     const mitBuch = welt({ ...(gs as { seasonState: object }).seasonState, leistungsGehalt: { saison: "season-1", ausgleich: 0.99, ausgleichUnsere: unsere, je } });
@@ -87,7 +87,7 @@ describe("Eigener Ausgleich unserer Klubs (Stempel lageAusgleich)", () => {
   it("die +30-%-Grenze aus Lage und Alter misst ohne die Senkung, sonst kaeme sie bei langen Vertraegen nie an", () => {
     const gs = welt({
       leistungsGehaltRegel: { seasonId: "season-2", ursprung: "neu", wechsel: [{ ab: null, format: "neu" }] },
-      lageAusgleich: { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }] },
+      lageAusgleich: { seasonId: "season-2", ursprung: "neu", wechsel: [{ ab: null, format: "neu" }] },
       leistungsGehalt: { saison: "season-1", ausgleich: 1, ausgleichUnsere: 0.9, je },
     });
     expect(leistungsGehaltFaktorFuer(gs, "a")).toBe(lageAus(je.a!, 0.9, "A", 1).faktor);

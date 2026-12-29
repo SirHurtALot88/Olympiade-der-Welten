@@ -34,7 +34,7 @@ function stand(rosters: RosterEntry[], format: "neu" | "alt" = "neu", gamePhase 
     seasonState: {
       seasonId: "season-1",
       leagueByTeamId: { a: "liga2", b: "liga1" },
-      abstiegsKlausel: { seasonId: "season-1", wechsel: [{ ab: null, format }] },
+      abstiegsKlausel: { seasonId: "season-1", wechsel: [{ ab: null, format }], ursprung: "neu" },
     },
   } as unknown as GameState;
 }

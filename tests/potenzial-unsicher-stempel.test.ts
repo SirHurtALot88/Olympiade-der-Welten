@@ -7,6 +7,7 @@ import {
   potenzialUnsicherSchalter,
   stemplePotenzialUnsicher,
   stemplePotenzialUnsicherNachLaden,
+  stemplePotenzialUnsicherNeuesSpiel,
   wahreSicht,
   zieheFehlendeWahrePotenziale,
 } from "@/lib/resolve/potenzial-unsicher";
@@ -46,14 +47,14 @@ describe("potenzial-unsicher: Stempel, Rueckweg, Ziehung, Sicht", () => {
     }
   });
 
-  it("neues Spiel und Saisonwechsel: Stempel ab der Saison des Aufrufs, `seit` bleibt, idempotent", () => {
-    const neu = stemplePotenzialUnsicher(spielstand(), "save-a");
-    expect(neu.seasonState.potenzialUnsicher).toEqual({ seit: "season-1" });
+  it("neues Spiel: Stempel mit Marke, Saisonwechsel behaelt `seit`, idempotent", () => {
+    const neu = stemplePotenzialUnsicherNeuesSpiel(spielstand(), "save-a");
+    expect(neu.seasonState.potenzialUnsicher).toEqual({ seit: "season-1", ursprung: "neu" });
     expect(stemplePotenzialUnsicher(neu, "save-a")).toBe(neu);
-    const laufend = stemplePotenzialUnsicher(spielstand("season-3"), "save-a");
-    expect(laufend.seasonState.potenzialUnsicher).toEqual({ seit: "season-3" });
     const spaeter = stemplePotenzialUnsicher({ ...neu, season: { ...neu.season, id: "season-2" } }, "save-a");
-    expect(spaeter.seasonState.potenzialUnsicher).toEqual({ seit: "season-1" });
+    expect(spaeter.seasonState.potenzialUnsicher).toEqual({ seit: "season-1", ursprung: "neu" });
+    const laufend = spielstand("season-3");
+    expect(stemplePotenzialUnsicher(laufend, "save-a")).toBe(laufend);
   });
 
   it("Laden schaltet nie ein; Schalter alt setzt beim neuen Spiel nichts", () => {
@@ -61,28 +62,28 @@ describe("potenzial-unsicher: Stempel, Rueckweg, Ziehung, Sicht", () => {
     expect(stemplePotenzialUnsicherNachLaden(alt, "save-a")).toBe(alt);
     expect(potenzialUnsicherFuer(alt)).toBe("alt");
     process.env[ENV] = "alt";
-    expect(stemplePotenzialUnsicher(alt, "save-a")).toBe(alt);
+    expect(stemplePotenzialUnsicherNeuesSpiel(alt, "save-a")).toBe(alt);
   });
 
   it("Rueckweg beim Laden: Regel aus, wahre Werte bleiben liegen, und wieder an", () => {
-    const neu = stemplePotenzialUnsicher(spielstand(), "save-a");
+    const neu = stemplePotenzialUnsicherNeuesSpiel(spielstand(), "save-a");
     process.env[ENV] = "alt";
     const zurueck = stemplePotenzialUnsicherNachLaden(neu, "save-a");
-    expect(zurueck.seasonState.potenzialUnsicher).toEqual({ seit: "season-1", aus: true });
+    expect(zurueck.seasonState.potenzialUnsicher).toEqual({ seit: "season-1", aus: true, ursprung: "neu" });
     expect(potenzialUnsicherFuer(zurueck)).toBe("alt");
     expect(zurueck.playerPotential).toBe(neu.playerPotential);
     expect(wahreSicht(zurueck)).toBe(zurueck);
     expect(mindestSpanneFuer(zurueck, "p0")).toBe(0);
     delete process.env[ENV];
     const wieder = stemplePotenzialUnsicherNachLaden(zurueck, "save-a");
-    expect(wieder.seasonState.potenzialUnsicher).toEqual({ seit: "season-1" });
+    expect(wieder.seasonState.potenzialUnsicher).toEqual({ seit: "season-1", ursprung: "neu" });
     expect(wieder.playerPotential).toBe(neu.playerPotential);
   });
 
   it("Ziehung: wiederholbar je Spielstand und Spieler, idempotent, Schaetzung unveraendert, neue Spieler beim Laden", () => {
-    const a = stemplePotenzialUnsicher(spielstand(), "save-a");
-    const nochmal = stemplePotenzialUnsicher(spielstand(), "save-a");
-    const b = stemplePotenzialUnsicher(spielstand(), "save-b");
+    const a = stemplePotenzialUnsicherNeuesSpiel(spielstand(), "save-a");
+    const nochmal = stemplePotenzialUnsicherNeuesSpiel(spielstand(), "save-a");
+    const b = stemplePotenzialUnsicherNeuesSpiel(spielstand(), "save-b");
     expect(eintraege(nochmal)).toEqual(eintraege(a));
     expect(eintraege(b)).not.toEqual(eintraege(a));
     expect(eintraege(a).every((r) => typeof r.wahresPotenzial === "number" && r.potenzialFall && r.potenzialKlarheit)).toBe(true);
@@ -95,7 +96,7 @@ describe("potenzial-unsicher: Stempel, Rueckweg, Ziehung, Sicht", () => {
   });
 
   it("wahreSicht / mitWahremPotenzial: gerechnet wird mit dem wahren Wert, zurueck kommen Schaetzung und Lebenslauf", () => {
-    const basis = stemplePotenzialUnsicher(spielstand(), "save-a");
+    const basis = stemplePotenzialUnsicherNeuesSpiel(spielstand(), "save-a");
     const gs = {
       ...basis,
       playerPotential: eintraege(basis).map((r, i) => (i === 0 ? { ...r, wahresPotenzial: 55, potenzialFall: "frueh" } : r)),
@@ -121,6 +122,6 @@ describe("potenzial-unsicher: Stempel, Rueckweg, Ziehung, Sicht", () => {
   it("mindestSpanneFuer: ohne Regel 0, mit Regel mindestens 7", () => {
     expect(mindestSpanneFuer(spielstand(), "p0")).toBe(0);
     expect(mindestSpanneFuer(null, "p0")).toBe(0);
-    expect(mindestSpanneFuer(stemplePotenzialUnsicher(spielstand(), "save-a"), "p0")).toBeGreaterThanOrEqual(7);
+    expect(mindestSpanneFuer(stemplePotenzialUnsicherNeuesSpiel(spielstand(), "save-a"), "p0")).toBeGreaterThanOrEqual(7);
   });
 });

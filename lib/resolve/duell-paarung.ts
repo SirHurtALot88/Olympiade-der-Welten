@@ -3,7 +3,7 @@
  * Die Paarung selbst: lib/lineups/duell-paarung.ts.
  *
  * Gezeigt = gebucht: die Regel steht IM SPIELSTAND als Wechselliste der laufenden Saison (`seasonState.duellPaarung`);
- * gebuchte Spieltage behalten ihren Wert. Neues Spiel und Saisonwechsel stempeln, die Lade-Migration holt Alt-Staende nach.
+ * gebuchte Spieltage behalten ihren Wert. NUR NEUE SPIELE: laufende Spiele bleiben unveraendert (`nur-neue-spiele.ts`).
  * Die Mechanik liegt auf dem gemeinsamen Kern (lib/resolve/regel-stempel-kern.ts).
  *
  * SCHALTER `OLY_DUELL_PAARUNG` (Server):
@@ -11,6 +11,7 @@
  *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Regel
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { istNeuesSpielMit, stempleNeuesSpielMarke, stempleNurNeueSpiele } from "@/lib/resolve/nur-neue-spiele";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type DuellPaarung = "alt" | "neu";
@@ -38,12 +39,17 @@ export function duellPaarungStempelNachLaden(gameState: RegelStempelQuelle, scha
   return kern.stempelNachLaden(gameState, schalter);
 }
 
-/** NEUES SPIEL, SAISONWECHSEL und LADE-MIGRATION: setzt bzw. ergaenzt `seasonState.duellPaarung`. Rein und idempotent. */
+/** SAISONWECHSEL, SPIELTAG und LADEN: nur ein als neu angelegtes Spiel wird fortgeschrieben, ein laufendes bleibt unveraendert. */
 export function stempleDuellPaarung<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
-  return kern.stemple(gameState);
+  return stempleNurNeueSpiele(gameState, "duellPaarung", kern.stemple);
 }
 
-/** Die Regel eines Spieltags (EINE Quelle fuer Host, Runner und Motor). */
+/** NEUES SPIEL (einziger Weg nach `neu`). Rein und idempotent. */
+export function stempleDuellPaarungNeuesSpiel<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
+  return stempleNeuesSpielMarke(gameState, "duellPaarung", kern.stemple, kern.schalter() === "neu");
+}
+
+/** Die Regel eines Spieltags (EINE Quelle fuer Host, Runner und Motor). Ein Spiel, das nie als Spiel mit dieser Regel angelegt wurde, bleibt `alt`. */
 export function duellPaarungFuer(gameState: RegelStempelQuelle, matchdayId?: string | null): DuellPaarung {
-  return kern.fuer(gameState, matchdayId);
+  return istNeuesSpielMit(gameState, "duellPaarung") ? kern.fuer(gameState, matchdayId) : "alt";
 }

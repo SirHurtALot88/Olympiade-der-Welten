@@ -22,7 +22,7 @@ import { volkAlterungFuer } from "@/lib/resolve/volk-alterung";
 import { finalizeSeasonEndProgressionLeagueEconomy } from "@/lib/progression/season-end-xp-apply-service";
 import { altersZufall, gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 import { applySeasonEndPotentialUpdates } from "@/lib/progression/player-potential-service";
-import { stemplePotenzialUnsicher } from "@/lib/resolve/potenzial-unsicher";
+import { stemplePotenzialUnsicher, stemplePotenzialUnsicherNeuesSpiel } from "@/lib/resolve/potenzial-unsicher";
 import { gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import { potenzialSpanneFuerSpieler } from "@/lib/scouting/scout-potenzial";
 import { marktwertZerlegungFuer } from "@/lib/marktwert/marktwert-spielstand";
@@ -45,7 +45,7 @@ async function main() {
   }
   // `--unsicher`: die Regel "unsicheres Potenzial" ab dem Start (ohne den Schalter: der Stand, wie er ist).
   const mitUnsicher = process.argv.includes("--unsicher");
-  if (mitUnsicher) gs = stemplePotenzialUnsicher(gs, saveId);
+  if (mitUnsicher) gs = stemplePotenzialUnsicherNeuesSpiel(gs, saveId);
   const verlaeufe: Array<Record<string, unknown>> = [];
   const merkeVerlauf = () => {
     if (!ausgabe) return;
@@ -150,7 +150,7 @@ async function main() {
         ausland.delete(id);
       }
     }
-    if (mitUnsicher) gs = stemplePotenzialUnsicher(gs, saveId);
+    if (mitUnsicher) gs = stemplePotenzialUnsicherNeuesSpiel(gs, saveId);
     if (mitAnsehen) gs = schreibeLigaAnsehenFort(gs);
     zeile(`S${n + 1}`, enden);
     liga(`S${n + 1}`);

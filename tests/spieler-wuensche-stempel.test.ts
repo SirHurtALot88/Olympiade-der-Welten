@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { spielerWuenscheFuer, spielerWuenscheSchalter, stempleSpielerWuensche } from "@/lib/resolve/spieler-wuensche";
+import { spielerWuenscheFuer, spielerWuenscheSchalter, stempleSpielerWuensche, stempleSpielerWuenscheNeuesSpiel } from "@/lib/resolve/spieler-wuensche";
 
 const ENV = ["OLY_SPIELER_WUENSCHE", "NEXT_PUBLIC_OLY_SPIELER_WUENSCHE"] as const;
 const gemerkt: Record<string, string | undefined> = {};
@@ -38,19 +38,19 @@ describe("spieler-wuensche: Stempel und Rueckweg", () => {
   });
 
   it("neues Spiel: Stempel ab Saisonbeginn, idempotent", () => {
-    const gs = stempleSpielerWuensche(spielstand());
-    expect(gs.seasonState.spielerWuensche).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
+    const gs = stempleSpielerWuenscheNeuesSpiel(spielstand());
+    expect(gs.seasonState.spielerWuensche).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" });
     expect(stempleSpielerWuensche(gs)).toBe(gs);
   });
 
-  it("laufender Spielstand: gebuchte Spieltage bleiben alt, der naechste wechselt", () => {
-    const gs = stempleSpielerWuensche(spielstand(["md-1"]));
-    expect(spielerWuenscheFuer(gs, "md-1")).toBe("alt");
-    expect(spielerWuenscheFuer(gs, "md-2")).toBe("neu");
+  it("laufender Spielstand ohne Marke bleibt unveraendert und rechnet alt", () => {
+    const gs = spielstand(["md-1"]);
+    expect(stempleSpielerWuensche(gs)).toBe(gs);
+    expect(spielerWuenscheFuer(gs, "md-2")).toBe("alt");
   });
 
   it("Rueckweg: Schalter alt wirkt ab dem naechsten gewerteten Spieltag, Gebuchtes bleibt", () => {
-    const gs = stempleSpielerWuensche(spielstand());
+    const gs = stempleSpielerWuenscheNeuesSpiel(spielstand());
     process.env.OLY_SPIELER_WUENSCHE = "alt";
     const mitRueckweg = stempleSpielerWuensche({ ...gs, seasonState: { ...gs.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "md-1" }] } } as never);
     expect(spielerWuenscheFuer(mitRueckweg, "md-1")).toBe("neu");
