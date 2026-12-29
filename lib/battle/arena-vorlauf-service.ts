@@ -70,7 +70,7 @@ import { mitChromiumSemaphor } from "@/lib/battle/arena-chromium-semaphor";
 import type { SupportWerte } from "@/lib/resolve/arena-support";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { Karte } from "@/lib/resolve/schiri-karten";
-import { einsatzJeSpieler, type EinsatzAktion } from "@/lib/resolve/einsatz-pp";
+import { einsatzJeSpieler, einsatzPpFuer, type EinsatzAktion } from "@/lib/resolve/einsatz-pp";
 import type { ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 
 /**
@@ -708,7 +708,9 @@ async function fuehreVorlaufAusOhneFortschritt(
         if (erfolg.ppTagesKurve) arenaPpTagesKurveByDisciplineId.set(disziplinId, erfolg.ppTagesKurve);
         if (erfolg.supportByPlayerId) arenaSupportByDisciplineId.set(disziplinId, erfolg.supportByPlayerId);
         if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(disziplinId, erfolg.begegnungen);
-        if (erfolg.karten && erfolg.karten.length > 0) arenaKartenByDisciplineId.set(disziplinId, erfolg.karten);
+        // Karten aus dem harten Spiel nur mit der Regel `einsatzPp`; die uebrigen Schiri-Karten immer.
+        const karten = (erfolg.karten ?? []).filter((karte) => !karte.hart || einsatzPpFuer(current.gameState, input.matchdayId) === "neu");
+        if (karten.length > 0) arenaKartenByDisciplineId.set(disziplinId, karten);
         if (erfolg.einsatz && erfolg.einsatz.length > 0) arenaEinsatzByDisciplineId.set(disziplinId, einsatzJeSpieler([erfolg.einsatz]));
         if (erfolg.verletzungen && erfolg.verletzungen.length > 0) arenaVerletzungenByDisciplineId.set(disziplinId, erfolg.verletzungen);
         const eingabeHash = mitRechenMerker(() => berechneArenaEingabeHash({
@@ -920,6 +922,8 @@ async function fuehreVorlaufAusOhneFortschritt(
         if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(disziplinId, erfolg.begegnungen);
         if (erfolg.verletzungen && erfolg.verletzungen.length > 0) arenaVerletzungenByDisciplineId.set(disziplinId, erfolg.verletzungen);
         if (erfolg.einsatz && erfolg.einsatz.length > 0) arenaEinsatzByDisciplineId.set(disziplinId, einsatzJeSpieler([erfolg.einsatz]));
+        const podKartenListe = (erfolg.karten ?? []).filter((karte) => !karte.hart || einsatzPpFuer(current.gameState, input.matchdayId) === "neu");
+        if (podKartenListe.length > 0) arenaKartenByDisciplineId.set(disziplinId, podKartenListe);
         if (erfolg.playerPpsByPlayerId.size > 0) {
           arenaIndividualBoxscorePpsByDisciplineId.set(disziplinId, erfolg.playerPpsByPlayerId);
           if (erfolg.playerPpsVorAnkerByPlayerId) arenaIndividualBoxscorePpsVorAnkerByDisciplineId.set(disziplinId, erfolg.playerPpsVorAnkerByPlayerId);

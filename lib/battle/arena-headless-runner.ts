@@ -33,7 +33,7 @@ import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { leseSupport, type SupportWerte } from "@/lib/resolve/arena-support";
 import { begegnungenAusProtokoll, type Begegnung } from "@/lib/beziehungen/begegnungen";
 import { einsatzAusKontakten, einsatzAusProtokoll, type EinsatzAktion } from "@/lib/resolve/einsatz-pp";
-import { kartenAusProtokoll, type Karte } from "@/lib/resolve/schiri-karten";
+import { hartKartenAusProtokoll, kartenAusProtokoll, type Karte } from "@/lib/resolve/schiri-karten";
 import { arenaVorfaelleAusProtokoll, type ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 import {
   replayAufstellungBeide,
@@ -748,6 +748,8 @@ export type RoherBrowserFixtureErgebnis = {
   begegnungen?: unknown;
   /** KARTEN (16.12.): Karten-Protokoll mit Namen (Zeitfahren: `spieleBahnMitSupport`, TDM: `spieleTdmGefechtMitBeziehungen`), s. `kartenAusProtokoll`. */
   karten?: unknown;
+  /** Karten-Zaehler aus dem Dirty-Sport-Kern, s. `hartKartenAusProtokoll`. */
+  dsKarten?: unknown;
   /** `window.__olyEinsatzLesen()` (20-07), Namen. */
   einsatz?: unknown;
   /** VERLETZUNG ALS MOMENT (23.12.): Protokoll mit Namen (TDM, Zeitfahren), s. `arenaVorfaelleAusProtokoll`. */
@@ -788,6 +790,7 @@ async function simuliereFixturesImBrowser(payload: {
 }): Promise<Array<RoherBrowserFixtureErgebnis | null>> {
   const fenster = window as unknown as {
     __olyEinsatzLesen?: () => Array<{ name: string; n: number }>;
+    __olyDsKartenLesen?: () => unknown[];
     __arena?: {
       spieleFeldspiel: (fd: string, saat: number) => RoherBrowserFixtureErgebnis | null;
       spieleBuehneHeben: (bd: string, saat: number) => RoherBrowserFixtureErgebnis | null;
@@ -866,9 +869,11 @@ async function simuliereFixturesImBrowser(payload: {
         ? fenster.__arena.spieleTdmGefechtMitBeziehungen(payload.disziplin, fixture.seed)
         : fenster.__arena.spieleFeldspiel(payload.disziplin, fixture.seed),
     );
+    const dsKarten = fenster.__olyDsKartenLesen?.(); // vor dem Einsatz lesen (der verbraucht das Spiel)
     const einsatz = fenster.__olyEinsatzLesen?.();
     const letztes = ergebnisse[ergebnisse.length - 1];
     if (letztes && einsatz && einsatz.length > 0) letztes.einsatz = einsatz;
+    if (letztes && dsKarten && dsKarten.length > 0) letztes.dsKarten = dsKarten;
   }
   return ergebnisse;
 }
@@ -973,13 +978,21 @@ export function baueArenaFixtureErgebnisse(
         })
       : [];
     // KARTEN (16.12.): dieselbe Namensaufloesung; ein nicht eindeutiger Name faellt weg (nie raten).
-    const karten = ergebnis.karten
+    const motorKarten = ergebnis.karten
       ? kartenAusProtokoll(ergebnis.karten, (name) => {
           const treffer = zuordnung.get(name);
           if (!treffer) return null;
           return { playerId: treffer.playerId, teamId: treffer.side === "home" ? vorbereitet[index].homeTeamId : vorbereitet[index].awayTeamId };
         })
       : [];
+    // Schiri-Karten des Motors gehen vor; sonst die Karten des harten Spiels (nie beides, sonst zaehlt eine Karte doppelt).
+    const karten =
+      motorKarten.length > 0
+        ? motorKarten
+        : hartKartenAusProtokoll(ergebnis.dsKarten, (name) => {
+            const treffer = zuordnung.get(name);
+            return treffer ? { playerId: treffer.playerId, teamId: treffer.side === "home" ? vorbereitet[index].homeTeamId : vorbereitet[index].awayTeamId } : null;
+          });
     const verletzungen = arenaVorfaelleAusProtokoll(ergebnis.verletzungen, (name) => zuordnung.get(name)?.playerId ?? null);
     // EINSATZ-PP: Dirty-Sport-Kern bzw. im Zeitfahren die Koerperkontakte.
     const einsatz = disziplin === "time-trial" ? einsatzAusKontakten(begegnungen) : einsatzAusProtokoll(ergebnis.einsatz, (name) => zuordnung.get(name)?.playerId ?? null);
@@ -1411,6 +1424,14 @@ function podEinsatz(roh: unknown, namenJeTeam: ReadonlyArray<ReadonlyMap<string,
   return einsatz.length > 0 ? { einsatz } : {};
 }
 
+function podKarten(roh: unknown, teamIds: readonly string[], namenJeTeam: ReadonlyArray<ReadonlyMap<string, string>>): { karten?: Karte[] } {
+  const karten = hartKartenAusProtokoll(roh, (name) => {
+    const treffer = namenJeTeam.flatMap((namen, seite) => (namen.has(name) ? [{ playerId: namen.get(name)!, teamId: teamIds[seite] ?? null }] : []));
+    return treffer.length === 1 ? treffer[0]! : null;
+  });
+  return karten.length > 0 ? { karten } : {};
+}
+
 /**
  * Rohe `miniDmFfaEvent()`-Ergebnisse -> `MiniDmFfaPodFixtureResult[]` (je Pod an seiner Position,
  * `null` fuer nicht einsatzfaehige Pods) — ausgelagert (Quick-Sim, 27.10.), unveraendert.
@@ -1629,6 +1650,8 @@ export type BahnPodFixtureResult = {
   verletzungen?: ArenaVorfall[];
   /** EINSATZ-PP (lib/resolve/einsatz-pp.ts). */
   einsatz?: EinsatzAktion[];
+  /** Karten aus dem harten Spiel. */
+  karten?: Karte[];
 };
 
 export type RunBahnPodFixturesOptions = {
@@ -1659,6 +1682,7 @@ export type RoherBahnPodErgebnis = {
   /** VERLETZUNG ALS MOMENT (23.12.): Protokoll mit Namen, s. `arenaVorfaelleAusProtokoll`. */
   verletzungen?: unknown;
   einsatz?: unknown;
+  dsKarten?: unknown;
 };
 
 async function simuliereBahnPodsImBrowser(payload: {
@@ -1668,6 +1692,7 @@ async function simuliereBahnPodsImBrowser(payload: {
 }): Promise<Array<RoherBahnPodErgebnis | null>> {
   const fenster = window as unknown as {
     __olyEinsatzLesen?: () => Array<{ name: string; n: number }>;
+    __olyDsKartenLesen?: () => unknown[];
     __arena?: {
       spieleBahnPod: (
         bd: string,
@@ -1688,8 +1713,9 @@ async function simuliereBahnPodsImBrowser(payload: {
   return payload.pods.map((pod) => {
     fenster.__olyEinsatzLesen?.();
     const roh = fenster.__arena!.spieleBahnPod(payload.disziplin, pod.teams, pod.seed, pod.platzJeTeam, pod.optionen);
+    const dsKarten = fenster.__olyDsKartenLesen?.();
     const einsatz = fenster.__olyEinsatzLesen?.();
-    return roh && einsatz && einsatz.length > 0 ? { ...roh, einsatz } : roh;
+    return roh ? { ...roh, ...(einsatz && einsatz.length > 0 ? { einsatz } : {}), ...(dsKarten && dsKarten.length > 0 ? { dsKarten } : {}) } : roh;
   });
 }
 
@@ -1794,6 +1820,7 @@ export function baueBahnPodErgebnisse(
       ...(begegnungen.length > 0 ? { begegnungen } : {}),
       ...podVerletzungen(ergebnis.verletzungen, namenJeTeam),
       ...podEinsatz(ergebnis.einsatz, namenJeTeam),
+      ...podKarten(ergebnis.dsKarten, pod.teamIds, namenJeTeam),
     };
   });
 }
