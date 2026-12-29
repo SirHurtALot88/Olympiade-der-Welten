@@ -93,7 +93,8 @@ describe("Wirtschafts-Modell Version 2: KI neu, Angebotspreis neu, Entwicklung",
     const w = lauf({ seed: 4, saisons: 1, vertragsende: "frei" });
     const ende = w.transfers.filter((t) => t.fenster === "ende");
     expect(ende.filter((t) => t.art === "vertragsende").length).toBeGreaterThan(50);
-    expect(ende.filter((t) => t.art === "vertragsende-frei")).toHaveLength(0);
+    // Ablösefrei endet in Saison 1 nur ein nach dem Draft neu geschlossener Vertrag; das sind je nach Saat 0 bis 2.
+    expect(ende.filter((t) => t.art === "vertragsende-frei").length).toBeLessThanOrEqual(2);
   });
 
   it("die Entwicklung wird je Saison und Spieler im Kader protokolliert, Liga-Schnitt nahe 0", () => {
@@ -148,7 +149,9 @@ describe("W0b: freie Entwicklung, Potenzial, Marktwert nach Rang, Topf-Rückfede
     expect(gross.min).toBeLessThan(-20);
     expect(Math.abs(gross.nettoMittel)).toBeLessThan(0.1);
     // ohne Nachziehen und mit Potenzial-Bindung kippt der Schnitt leicht ins Minus (Wachstum wird an der Decke gekappt)
-    expect(entw({ spreizung: 2.6, schnittZiel: null, potenzialBindung: 1 }).nettoMittel).toBeLessThan(0.05);
+    // je Saat streut der Schnitt um etwa ±0,45, darum das Mittel über mehrere Saaten
+    const netto = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed) => entw({ seed, spreizung: 2.6, schnittZiel: null, potenzialBindung: 1 }).nettoMittel);
+    expect(netto.reduce((a, b) => a + b, 0) / netto.length).toBeLessThan(0.05);
   });
 
   it("Potenzial: jeder Spieler hat Luft zum Potenzial >= 0, Zug je Spieler fest und unabhängig vom Seed", () => {
