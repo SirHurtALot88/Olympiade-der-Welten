@@ -1005,7 +1005,7 @@
       const siegerName=pL>pR?VEREIN[0].name:pR>pL?VEREIN[1].name:null;
       feed(pL>pR?0:pR>pL?1:null,stand.gewertet
         ? (pL>pR?VEREIN[0].name+" gewinnt ":pR>pL?VEREIN[1].name+" gewinnt ":"Unentschieden ")
-          +fmtSeite(pL)+":"+fmtSeite(pR)+" "+stand.suffix
+          +fmtSeite(Math.max(pL,pR))+":"+fmtSeite(Math.min(pL,pR))+" "+stand.suffix   // Siegerzahl zuerst
         : "Rennen beendet — "+fmtSeite(pL)+":"+fmtSeite(pR)+" "+stand.suffix
           +" (für diese Disziplin gibt es noch keine Wertung)",true,
         siegerName?waehleCaption(CAPTION_ZIELEINLAUF,siegerName):undefined,"endstand");

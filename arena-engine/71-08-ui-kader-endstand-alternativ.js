@@ -569,7 +569,12 @@
   // EIN sprechender Zusatz -- reine Textzusammensetzung aus Werten, die jeder Aufrufer
   // ohnehin schon berechnet (sieger/standText/zusatz), keine neue Wertung, kein neuer
   // Vergleich.
+  // Der Stand steht als Heim : Gast da; gewinnt der Gast, nennt der Banner seine Zahl zuerst.
+  function siegerStandText(sieger,standText){
+    return sieger===1?String(standText).replace(/^([\d.,½]+) : ([\d.,½]+)/,"$2 : $1"):standText;
+  }
   function siegerBannerText(sieger,standText,zusatz){
+    standText=siegerStandText(sieger,standText);
     const kopf=sieger===null?"UNENTSCHIEDEN":VEREIN[sieger].name.toUpperCase()+" SIEGER";
     return kopf+" — "+standText+(zusatz?" · "+zusatz:"");
   }

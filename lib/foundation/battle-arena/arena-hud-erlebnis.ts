@@ -980,3 +980,10 @@ export function zfMeldungsSatz(e: HudZfEinblender): string {
   if (e.art === "schiri") return `${e.kopf} für ${e.n}`;
   return e.titel;
 }
+
+/** Stand hinter „X gewinnt“: die Zahl des Siegers steht zuerst. `seiten` ist Heim, Gast. */
+export function siegerStandZahlen(seiten: readonly [number, number] | readonly number[], fmt: (v: number) => string): string {
+  const a = seiten[0]!;
+  const b = seiten[1]!;
+  return `${fmt(Math.max(a, b))} : ${fmt(Math.min(a, b))}`;
+}

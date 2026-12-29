@@ -1402,6 +1402,24 @@
       "inhalt": "Zeitfahren: Verletzung als Moment (Wurf aus vm am Kader, Wirkung, Unfall-Bild, Nachlese)"
     },
     {
+      "datei": "64-11-zeitfahren-schwaeche.js",
+      "anker": "  // ==================== ZEITFAHREN: SCHWAECHE, RUFE, JUBEL",
+      "davor": 0,
+      "disziplinen": [
+        "time-trial"
+      ],
+      "inhalt": "Zeitfahren: Schwaeche an der Figur (Atem, Schweiss, Vorbeugen, Humpeln), Einbruch-Moment, Rufe, Jubel (nur Anzeige)"
+    },
+    {
+      "datei": "64-10-zeitfahren-ton.js",
+      "anker": "  // ==================== ZEITFAHREN: KLANGKULISSE",
+      "davor": 0,
+      "disziplinen": [
+        "time-trial"
+      ],
+      "inhalt": "Zeitfahren: Klangkulisse (Umgebung je Gebiet, Schritte nach Belag, Atem, Publikum, Akzente); nur Ton, Takt in Wandzeit"
+    },
+    {
       "datei": "64-07-spurt-huerden-schritt.js",
       "anker": "  // ================ SPURT: DER SCHRITT KOMM",
       "davor": 0,
