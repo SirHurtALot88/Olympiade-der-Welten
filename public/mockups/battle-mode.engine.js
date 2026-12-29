@@ -100800,7 +100800,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   const ciPunkt=(u,v,d)=>ciP(ciFaecher(u,v),v,d);
 
-  const ciSt={bake:null, schluessel:"", bilder:Object.create(null), geladen:false, kam:null, letzteUz:null, letzteWandMs:null, fuer:null,
+  const ciSt={regie:{gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}, bake:null, schluessel:"", bilder:Object.create(null), geladen:false, kam:null, letzteUz:null, letzteWandMs:null, fuer:null,
     gelesen:0, rufe:[], wellen:[], staub:[], orte:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
   function ciBilderLaden(){
     canyonBilderLaden();
@@ -100987,7 +100987,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
     }catch(e){}
     if(r-l<360){ l=6; r=W-6; }
-    const t=ciKlemm(hudBandUnten()+2,4,H*.4);
+    let t=ciKlemm(hudBandUnten()+2,4,H*.4);
+    // In der App steht der Spielstand als eigene Tafel ueber der Leinwand: dort zaehlt seine echte Unterkante.
+    try{ const sb=document.querySelector(".oly-hud-erlebnis .hud.sb"), cb=cv.getBoundingClientRect(); if(sb&&cb.height){ const sr=sb.getBoundingClientRect(); if(sr.height)t=ciKlemm((sr.bottom-cb.top)*(H/cb.height)+4,4,H*.4); } }catch(e){}
     ciSt.frei={l,r,t,b:H-4};
     return ciSt.frei;
   }
@@ -101012,39 +101014,80 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function ciOrtVon(K){ const p=canyonBildOrt(K); return ciPunkt(p.x,p.y,4); }
   function ciGebietVonBild(u){ return bahnCanyonLang?ciKlemm(Math.floor((u+50)/CANYON_LANG.IX),0,CANYON_LANG.N-1):0; }
-  function ciKamZiel(){
-    const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
-    const sz=ciDs();
+  // ---------------- Regie (29.12.): nah am Duell um die Spitze, Schnitt auf Fehler, Rutscher, Ueberholen. Nur Anzeige. ----------------
+  // Rang = wie wichtig der Moment ist; ein laufender Moment wird nur von einem deutlich wichtigeren abgeloest.
+  const CI_MOMENT={ziel:5, sturz:5, rutsch:5, fuehrung:4.2, ueberholt:4, fehlgriff:3, wackel:3, rangel:2, zieht:2, schiebt:1.2, lippe:1.2, rast:1};
+  const CI_WORT={ziel:"OBEN!", sturz:"STURZ INS SEIL", rutsch:"ABGERUTSCHT", fuehrung:"NEUE FÜHRUNG", ueberholt:"ÜBERHOLT", fehlgriff:"GRIFF VERFEHLT", wackel:"WANKT", rangel:"RANGELEI", zieht:"ZIEHT HOCH", schiebt:"ANGESCHOBEN", lippe:"ÜBER DIE LIPPE", rast:"AM LIMIT"};
+  const ciOffen=(alle)=>alle.filter(K=>K.ziel==null).sort((a,b)=>canyonAnteil(b)-canyonAnteil(a)||a.u.id-b.u.id);
+  // Spitze und bester Gegner nach der Rangfolge des HUD (gezeigt = gebucht); offen = wer noch klettert.
+  function ciSpitze(alle){
+    const reihe=canyonHudReihe().map(u=>CANYON.K.get(u.id)).filter(Boolean), erster=reihe[0]||null;
+    const zweiter=erster?reihe.find(K=>K.u.seite!==erster.u.seite)||null:null;
+    const offen=ciOffen(alle), vorn=offen[0]||null, jaeger=vorn?offen.find(K=>K.u.seite!==vorn.u.seite)||offen[1]||null:null;
+    return {erster,zweiter,vorn,jaeger};
+  }
+  function ciRegie(alle,uz){
+    const R=ciSt.regie, S=ciSpitze(alle), neu=[];
+    while(R.gelesen<CANYON.ereignisse.length){ const e=CANYON.ereignisse[R.gelesen++]; if(CI_MOMENT[e.typ]&&(rennT-e.t)*zeitFaktor()<1.2)neu.push({typ:e.typ,id:e.id,m:e.m,text:e.text}); }
+    // Fuehrungswechsel nur zwischen den Teams und erst mit klarem Vorsprung, damit er nicht flackert
+    const e1=S.erster, alt=R.fuehrt!=null?CANYON.K.get(R.fuehrt):null;
+    if(e1&&rennT>1.4&&canyonAnteil(e1)>=.08){
+      if(!alt||alt.u.seite===e1.u.seite)R.fuehrt=e1.u.id;
+      else if(e1.ziel!=null||canyonAnteil(e1)-canyonAnteil(alt)>=.01){ R.fuehrt=e1.u.id; neu.push({typ:"fuehrung",id:e1.u.id,m:alt.u.id,text:e1.u.n+" geht an "+alt.u.n+" vorbei und führt jetzt"}); }
+    }
+    for(const e of neu){
+      const wichtig=[S.erster,S.zweiter,S.vorn,S.jaeger].some(K=>K&&(K.u.id===e.id||K.u.id===e.m)), rang=CI_MOMENT[e.typ]+(wichtig?.6:0);
+      if(rang<1.5)continue;
+      const M=R.moment, laeuft=M&&uz<M.bis;
+      if(laeuft&&rang<M.rang+.9)continue;
+      if(!laeuft&&M&&uz<M.bis+1.6&&rang<3)continue;   // nach einem Moment erst wieder Atem holen
+      R.moment={typ:e.typ,id:e.id,m:e.m,text:e.text,rang,seit:uz,bis:uz+(e.typ==="sturz"||e.typ==="rutsch"?3.2:2.6)};
+    }
+    if(R.moment&&(uz<R.moment.seit||uz>R.moment.bis+4))R.moment=null;
+    R.S=S;
+    return R.moment&&uz<R.moment.bis?R.moment:null;
+  }
+  // Zoom so, dass eine Figur den Anteil h der Bildhoehe einnimmt
+  const ciNah=(h)=>H*h/CI.FIG;
+  function ciKamZiel(alle,uz){
+    const sz=ciDs(), R=ciSt.regie, M=ciRegie(alle,uz);
+    R.fokus=[]; R.art="";
     if(sz&&canyonKam.modus!=="totale"&&canyonKam.modus!=="folgen"){
       // Szene: ganz nah auf die Beteiligten. Der Rahmen wird nach dem Stellen gemessen (ciDsRahmen), oben bleibt Platz fuer die Tafel.
-      const FIG=CI.FIG, F=ciDsFrei(), R=ciSt.dsSz===sz&&ciSt.dsRahmen;
-      let r=R;
-      if(!r){ const K=CANYON.K.get(sz.a), M=sz.b>=0?CANYON.K.get(sz.b):null, p=ciOrtVon(sz.art==="seil"&&M?M:K); r={x0:p[0]-FIG,x1:p[0]+FIG,y0:p[1]-FIG*1.6,y1:p[1]+FIG*.6}; }
+      const FIG=CI.FIG, F=ciDsFrei(), Rm=ciSt.dsSz===sz&&ciSt.dsRahmen;
+      let r=Rm;
+      if(!r){ const K=CANYON.K.get(sz.a), Mm=sz.b>=0?CANYON.K.get(sz.b):null, p=ciOrtVon(sz.art==="seil"&&Mm?Mm:K); r={x0:p[0]-FIG,x1:p[0]+FIG,y0:p[1]-FIG*1.6,y1:p[1]+FIG*.6}; }
       // Figuren links von der Mitte (rechts steht die Tafel), so gross wie die Hoehe erlaubt; beim Rutschen und Fallen schwenkt die Kamera halb mit
       const breit=F.r-F.l, zone=breit*.62, z=ciKlemm(Math.min((zone-60)/(r.x1-r.x0),(F.b-F.t-34)/(r.y1-r.y0)),.5,CI.ZMAX*3.6);
       return {x:(r.x0+r.x1)/2-(F.l+zone/2-(F.l+F.r)/2)/z, y:(r.y0+r.y1)/2+((ciSt.dsSz===sz&&ciSt.dsSchwenk)||0)*.55+10/z, z};
     }
     if(canyonKam.modus==="totale")return ciTotaleZiel();
     if(canyonKam.modus==="folgen"){ const K=canyonKamFolgK(); if(K){ const p=ciOrtVon(K); return {x:p[0],y:p[1]-30,z:1.1}; } }
-    const offen=alle.filter(K=>K.ziel==null).sort((a,b)=>canyonAnteil(b)-canyonAnteil(a));
-    if(!offen.length)return ciGebietZiel(ciGebiete()-1);
-    const g=ciGebietVonBild(canyonBildOrt(offen[0]).x), zg=ciGebietZiel(g).z;
-    if(rennT<1.4)return ciGebietZiel(g);
-    // Regie: die Kamera haelt kurz auf die Aktion, Stuerze vor Rangeleien vor dem Rest
-    const fuehrende=offen.slice(0,2).filter(K=>ciGebietVonBild(canyonBildOrt(K).x)===g).map(ciOrtVon);
-    const E=CANYON.ereignisse, rang={ziel:4,sturz:3,rutsch:3,fehlgriff:2,wackel:2,rangel:1,zieht:1,schiebt:1};
-    let wahl=null;
-    for(let i=E.length-1;i>=0&&rennT-E[i].t<1.8;i--){ const r=rang[E[i].typ]||0; if(r&&(!wahl||r>rang[wahl.typ]))wahl=E[i]; }
-    if(wahl){
-      const K=CANYON.K.get(wahl.id), m=wahl.m>=0?CANYON.K.get(wahl.m):null;
-      // Ankunft: auf die Glocke (dort stehen die Fertigen), sonst auf Akteur und Ziel
-      if(K&&wahl.typ==="ziel"){ const gl=canyonGlocke(), q=ciPunkt(gl[0],gl[1],4); return ciRahmenUm([[q[0]-130,q[1]+20],[q[0]+110,q[1]-60]],zg,CI.ZMAX*1.1,200,160); }
-      // Sturz: naeher ran, Haken und Fangpunkt im Bild
-      if(K&&(wahl.typ==="sturz"||wahl.typ==="rutsch")){ const q=ciOrtVon(K); return ciRahmenUm([[q[0],q[1]-CI.FIG],[q[0],q[1]+110]].concat(fuehrende),zg*.8,CI.ZMAX*1.35,260,30); }
-      if(K){ const pts=[ciOrtVon(K)]; if(m)pts.push(ciOrtVon(m)); return ciRahmenUm(pts.concat(fuehrende),zg*.8,CI.ZMAX*1.15,260,220); }
+    const S=R.S, offen=alle.filter(K=>K.ziel==null);
+    const nahAuf=(K,h,hoch)=>{ const p=ciOrtVon(K); return {x:p[0],y:p[1]-CI.FIG*(hoch||.45),z:ciNah(h)}; };
+    // Paar ins Bild, falls es dabei nah bleibt; sonst null
+    const paar=(A,B,hMax,hMin)=>{ const a=ciOrtVon(A), b=ciOrtVon(B), Z=ciRahmenUm([[a[0],a[1]-CI.FIG*1.3],[a[0],a[1]],[b[0],b[1]-CI.FIG*1.3],[b[0],b[1]]],.2,ciNah(hMax),CI.FIG*1.8,CI.FIG*.9); return Z.z>=ciNah(hMin)?Z:null; };
+    if(rennT<1.4&&S.vorn)return ciGebietZiel(ciGebietVonBild(canyonBildOrt(S.vorn).x));
+    if(M){
+      const K=CANYON.K.get(M.id), P=M.m>=0?CANYON.K.get(M.m):null;
+      if(K){
+        R.art="moment"; R.fokus=[K.u.id]; if(P)R.fokus.push(P.u.id);
+        if(M.typ==="ziel"){ const gl=canyonGlocke(), q=ciPunkt(gl[0],gl[1],4); return {x:q[0],y:q[1]-CI.FIG*.4,z:ciNah(.3)}; }
+        const z2=P&&paar(K,P,.38,.27); if(z2)return z2;
+        // Sturz: der Haken oben und der Fangpunkt unten gehoeren ins Bild
+        return nahAuf(K,M.typ==="sturz"||M.typ==="rutsch"?.31:.38,M.typ==="sturz"||M.typ==="rutsch"?.2:.45);
+      }
     }
-    const vorn=offen.slice(0,4).filter(K=>ciGebietVonBild(canyonBildOrt(K).x)===g);
-    return ciRahmenUm(vorn.map(ciOrtVon),zg,CI.ZMAX*.9,360,250);
+    if(!offen.length){ const gl=canyonGlocke(), q=ciPunkt(gl[0],gl[1],4); R.art="ziel"; R.fokus=[S.erster.u.id]; return {x:q[0],y:q[1]-CI.FIG*.4,z:ciNah(.2)}; }
+    const A=S.vorn, B=S.jaeger;
+    R.art="duell"; R.fokus=B?[A.u.id,B.u.id]:[A.u.id];
+    if(B){
+      const z2=paar(A,B,.34,.25); if(z2)return z2;
+      // zu weit auseinander: abwechselnd Spitze und Verfolger (laenger bei der Spitze)
+      const takt=((uz%10)+10)%10; R.art=takt<6.5?"spitze":"jaeger";
+      return nahAuf(takt<6.5?A:B,.32);
+    }
+    return nahAuf(A,.32);
   }
 
   // ---------------- Publikum, Fahnen, Ziel ----------------
@@ -101206,7 +101249,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ctx.globalAlpha=1;
       }catch(e){ ctx.globalAlpha=1; }
       ctx.imageSmoothingEnabled=false;
+      ctx.globalAlpha=s.matt?.68:1;
       try{ ctx.drawImage(pb.e.im,f*m.fw,0,m.fw,m.fh,-m.mitteX*sk,-m.unten*sk,m.fw*sk,m.fh*sk); }catch(e){}
+      ctx.globalAlpha=1;
     } else {
       try{ ctx.scale(.8,.8); zeichneSprite(ctx,{n:u.n,id:u.id,vx:0,vy:-4,side:u.seite,hp:1,max:1},0,-24); }catch(e){}
     }
@@ -101215,54 +101260,59 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   // ---------------- Schilder, Ausrufe, Tafeln (Bildschirm-Koordinaten) ----------------
+  // Schrift- und Kastengroesse waechst mit der Buehne
+  const ciGr=()=>ciKlemm(H/520,1,1.6);
+  // Grosse Schilder nur fuer die, um die es gerade geht; alle anderen bekommen eine kleine Platzziffer in Teamfarbe.
   function ciSchilder(teile,tafeln){
-    const F=ciFrei(), gesetzt=teile.map(t=>({x:t.sx-t.halb,y:t.sy+2,w:t.halb*2,h:t.hoeh*.7})).concat(tafeln||[]);
+    const F0=ciFrei(), F={l:F0.l,r:F0.r,b:F0.b,t:Math.max(F0.t,ciSt.standUnten||0)}, k=ciGr(), gesetzt=teile.map(t=>({x:t.sx-t.halb,y:t.sy+2,w:t.halb*2,h:t.hoeh*.7})).concat(tafeln||[]);
     const trifft=(a)=>gesetzt.some(b=>a.x<b.x+b.w+1&&b.x<a.x+a.w+1&&a.y<b.y+b.h+1&&b.y<a.y+a.h+1);
-    for(const t of [...teile].sort((a,b)=>(b.wichtig-a.wichtig)||(a.sy-b.sy))){
-      const u=t.s.K.u, name=u.n.length>12?u.n.slice(0,11)+"…":u.n, hm=Math.round(ciMeter(t.s.o.y))+" m";
-      // OBEN ANGEKOMMEN (23.12.): am Gipfel stehen alle dicht an dicht, darum eine flache Zeile "Rang + Name" statt
-      // zweizeilig mit "OBEN", Kraftring und Hoehe (die waren bei allen gleich und lagen uebereinander).
-      const rang=t.s.K.ziel!=null&&!t.s.o.marke?(t.s.K.rang||""):null;
-      setzeFont(ctx,"700 10px 'Barlow Condensed',sans-serif"); const nw=ctx.measureText(name).width, mw=ctx.measureText(hm).width;
-      setzeFont(ctx,"800 9.5px 'Barlow Condensed',sans-serif"); const kw=rang==null&&t.s.marke?ctx.measureText(t.s.marke).width+8:0;
-      const w=rang!=null?nw+22:Math.max(nw+mw+24,kw), h=rang==null&&t.s.marke?23:13;
-      const bx=ciKlemm(t.sx-w/2,F.l,F.r-w), by=t.sy-h-2;
+    const S=ciSt.regie.S, reihe=canyonHudReihe().map(u=>u.id);
+    const nf="800 "+Math.round(14*k)+"px 'Barlow Condensed',sans-serif", zf="700 "+Math.round(11*k)+"px 'Barlow Condensed',sans-serif";
+    const gross=teile.filter(t=>t.gross).sort((a,b)=>b.wichtig-a.wichtig);
+    for(const t of gross){
+      const u=t.s.K.u, name=u.n.length>14?u.n.slice(0,13)+"…":u.n, platz=reihe.indexOf(u.id)+1;
+      const erster=S&&S.erster===t.s.K;
+      const info=t.s.K.ziel!=null?"oben":Math.round(ciMeter(t.s.o.y))+" m"+(t.s.K.res<.25?" · Arme leer":"");
+      const wort=erster?"FÜHRT":"";
+      setzeFont(ctx,nf); const nw=ctx.measureText(name).width; setzeFont(ctx,zf); const iw=ctx.measureText((wort?wort+" · ":"")+info).width;
+      const w=Math.max(nw+22*k,iw)+14*k, h=31*k;
+      const bx=ciKlemm(t.sx-w/2,F.l,F.r-w), by=t.sy-h-4;
       let box=null;
-      // erst ueber dem Kopf hochstapeln, dann unter den Fuessen (am oberen Bildrand ist darueber kein Platz)
-      for(let v=0;v<20&&!box;v++){
-        const y=v<7?by-v*9:t.sy+t.hoeh+3+(v-7)*9;
-        for(const dx of [0,-(w*.6+3),w*.6+3,-(w+6),w+6,-(w*1.7+9),w*1.7+9]){
+      for(let v=0;v<14&&!box;v++){
+        const y=v<6?by-v*h*.55:t.sy+t.hoeh+4+(v-6)*h*.55;
+        for(const dx of [0,-(w*.6+3),w*.6+3,-(w+6),w+6]){
           const a={x:ciKlemm(bx+dx,F.l,F.r-w),y:ciKlemm(y,F.t,F.b-h),w,h};
           if(!trifft(a)){ box=a; break; }
         }
       }
       if(!box)box={x:bx,y:ciKlemm(by,F.t,F.b-h),w,h};
       gesetzt.push(box);
-      Object.assign(t,{box,name,hm,nw,rang});
+      Object.assign(t,{box,name,platz,info,wort,erster});
     }
     for(const t of teile){
-      const b=t.box, K=t.s.K, farbe=bahnSeitenFarbe(K.u.seite);
-      const ax=ciKlemm(t.sx,b.x+4,b.x+b.w-4), unter=b.y>t.sy+t.hoeh*.5, ay=unter?b.y:b.y+b.h, zy=unter?t.sy+t.hoeh:t.sy;
-      if(Math.hypot(ax-t.sx,ay-zy)>7){ ctx.strokeStyle=farbe; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(t.sx,zy); ctx.stroke(); }
-      const ny=b.y+b.h-13;
-      ctx.fillStyle="rgba(9,12,18,.88)"; ctx.fillRect(b.x,ny,b.w,13);
-      ctx.fillStyle=farbe; ctx.fillRect(b.x,ny,2.5,13);
-      if(t.rang!=null){
-        ctx.fillStyle="#ffe08a"; ctx.fillRect(b.x+4,ny+1.5,12,10);
-        ctx.textBaseline="middle"; ctx.textAlign="center"; setzeFont(ctx,"800 9.5px 'Barlow Condensed',sans-serif"); ctx.fillStyle="#140c04"; ctx.fillText(String(t.rang),b.x+10,ny+7);
-        ctx.textAlign="left"; setzeFont(ctx,"700 10px 'Barlow Condensed',sans-serif"); ctx.fillStyle="#f4e6c4"; ctx.fillText(t.name,b.x+19,ny+7);
-        continue;
-      }
-      const res=ciKlemm(K.res,0,1);
-      ctx.strokeStyle="rgba(255,255,255,.18)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x+9.5,ny+6.5,4.4,0,7); ctx.stroke();
-      ctx.strokeStyle=res<.3?"#ff6058":res<.55?"#f3b54a":"#62d394"; ctx.beginPath(); ctx.arc(b.x+9.5,ny+6.5,4.4,-Math.PI/2,-Math.PI/2+Math.PI*2*res); ctx.stroke();
-      ctx.textBaseline="middle"; ctx.textAlign="left"; setzeFont(ctx,"700 10px 'Barlow Condensed',sans-serif");
-      ctx.fillStyle="#f4e6c4"; ctx.fillText(t.name,b.x+17,ny+7);
-      ctx.fillStyle=CANYON_WEG_FARBE[K.weg]; ctx.textAlign="right"; ctx.fillText(t.hm,b.x+b.w-3,ny+7);
-      if(t.s.marke){
-        ctx.fillStyle=t.s.mf||"#f0c35a"; ctx.fillRect(b.x,b.y,b.w,10);
-        ctx.fillStyle="#140c04"; ctx.textAlign="center"; setzeFont(ctx,"800 9.5px 'Barlow Condensed',sans-serif"); ctx.fillText(t.s.marke,b.x+b.w/2,b.y+5.5);
-      }
+      if(t.gross)continue;
+      const farbe=bahnSeitenFarbe(t.s.K.u.seite), platz=reihe.indexOf(t.s.K.u.id)+1, r=8*k;
+      let a=null;
+      for(const [dx,dy] of [[0,0],[0,-r*1.8],[r*1.9,0],[-r*1.9,0],[r*1.9,-r*1.8],[-r*1.9,-r*1.8],[0,-r*3.6]]){
+        const q={x:ciKlemm(t.sx-r+dx,F.l,F.r-r*2),y:ciKlemm(t.sy-r*2+dy,F.t,F.b-r*2),w:r*2,h:r*2}; if(!trifft(q)){ a=q; break; } }
+      if(!a)continue;
+      gesetzt.push(a);
+      ctx.fillStyle="rgba(9,12,18,.85)"; ctx.beginPath(); ctx.arc(a.x+r,a.y+r,r,0,7); ctx.fill();
+      ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle="#f4e6c4"; ctx.textAlign="center"; ctx.textBaseline="middle"; setzeFont(ctx,zf); ctx.fillText(String(platz),a.x+r,a.y+r+.5);
+    }
+    for(const t of gross){
+      const b=t.box, farbe=bahnSeitenFarbe(t.s.K.u.seite);
+      const ax=ciKlemm(t.sx,b.x+6,b.x+b.w-6), unter=b.y>t.sy+t.hoeh*.5, ay=unter?b.y:b.y+b.h, zy=Math.max(F.t,unter?t.sy+t.hoeh:t.sy);   // Zeigerstrich nie in den Balken hinein
+      if(Math.hypot(ax-t.sx,ay-zy)>7){ ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(t.sx,zy); ctx.stroke(); }
+      ctx.fillStyle="rgba(9,12,18,.93)"; ctx.fillRect(b.x,b.y,b.w,b.h);
+      ctx.fillStyle=farbe; ctx.fillRect(b.x,b.y,4*k,b.h);
+      if(t.erster){ ctx.strokeStyle="#ffd65a"; ctx.lineWidth=2; ctx.strokeRect(b.x,b.y,b.w,b.h); }
+      const px=b.x+7*k;
+      ctx.fillStyle=t.erster?"#ffd65a":"#c9d2e2"; ctx.fillRect(px,b.y+3*k,14*k,13*k);
+      ctx.textBaseline="middle"; ctx.textAlign="center"; setzeFont(ctx,zf); ctx.fillStyle="#140c04"; ctx.fillText(String(t.platz),px+7*k,b.y+10*k);
+      ctx.textAlign="left"; setzeFont(ctx,nf); ctx.fillStyle="#f4e6c4"; ctx.fillText(t.name,px+18*k,b.y+10*k);
+      setzeFont(ctx,zf); ctx.fillStyle=t.erster?"#ffd65a":"#b9c3d4"; ctx.fillText((t.wort?t.wort+" · ":"")+t.info,px,b.y+23*k);
     }
     return gesetzt;
   }
@@ -101283,24 +101333,56 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
   // Wer fuehrt, wie hoch, wie gross der Abstand
-  function ciStand(alle){
-    const F=ciFrei(), reihe=canyonHudReihe().map(u=>CANYON.K.get(u.id)).filter(Boolean);
-    if(!reihe.length)return;
-    const erster=reihe[0], gegner=reihe.find(K=>K.u.seite!==erster.u.seite);
+  // WER FUEHRT (oben, immer): Spitze gegen den besten Gegner, gross und in Teamfarbe. Liefert den belegten Kasten.
+  function ciStand(){
+    ciSt.standUnten=0;
+    const F=ciFrei(), S=ciSt.regie.S; if(!S||!S.erster||ciDs())return null;   // waehrend einer Szene gehoert das Bild ihrer Tafel
+    const k=ciGr(), erster=S.erster, gegner=S.zweiter;
     // Die Routen sind verschieden lang, darum zaehlt der Anteil der eigenen Route (so ordnet auch die Rangliste).
     const gleich=gegner&&Math.round(canyonAnteil(erster)*100)===Math.round(canyonAnteil(gegner)*100);
-    const proz=(K)=>(canyonAnteil(K)*100).toFixed(gleich?1:0).replace(".",",")+" %";
-    const ort=(K)=>{ if(K.ziel!=null)return "oben"; const p=canyonBildOrt(K); return (bahnCanyonLang?CANYON_GEBIET_NAME[ciGebietVonBild(p.x)]+", ":"")+Math.round(ciMeter(p.y))+" m hoch"; };
-    let text=rennT<=0.05?"Am Wandfuß · Ziel: "+(bahnCanyonLang?"Buzzer am Ende der Halle":"Gipfelglocke in "+CI.METER+" m Höhe"):"VORN "+erster.u.n+(erster.ziel!=null?" · oben":" · "+proz(erster)+" der Route ("+ort(erster)+")");
-    if(rennT>0.05&&gegner){
-      if(erster.ziel!=null&&gegner.ziel!=null)text+=" · "+((gegner.ziel-erster.ziel)*zeitFaktor()).toFixed(1).replace(".",",")+" s vor "+gegner.u.n;
-      else text+=" · Gegner "+gegner.u.n+" "+proz(gegner)+" ("+ort(gegner)+")";
+    const proz=(K)=>K.ziel!=null?"oben":(canyonAnteil(K)*100).toFixed(gleich?1:0).replace(".",",")+" %";
+    let abstand="";
+    if(rennT<=0.05)abstand="Am Wandfuß · Ziel: "+(bahnCanyonLang?"Buzzer am Ende der Halle":"Gipfelglocke in "+CI.METER+" m Höhe");
+    else if(gegner){
+      if(erster.ziel!=null&&gegner.ziel!=null)abstand=((gegner.ziel-erster.ziel)*zeitFaktor()).toFixed(1).replace(".",",")+" s Vorsprung";
+      else if(erster.ziel!=null)abstand="Gegner noch bei "+proz(gegner);
+      else { const d=(canyonAnteil(erster)-canyonAnteil(gegner))*100; abstand=d<1?"Kopf an Kopf":Math.round(d)+" % Vorsprung"; }
     }
-    setzeFont(ctx,"800 12px 'Barlow Condensed',sans-serif");
-    const w=ctx.measureText(text).width+22, x=ciKlemm((F.l+F.r)/2-w/2,F.l,F.r-w), y=F.b-18;
-    ctx.fillStyle="rgba(9,12,18,.9)"; ctx.fillRect(x,y,w,17);
-    ctx.fillStyle=bahnSeitenFarbe(erster.u.seite); ctx.fillRect(x,y,3,17);
-    ctx.fillStyle="#f4e6c4"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(text,x+w/2+1,y+9);
+    const nf="800 "+Math.round(19*k)+"px 'Barlow Condensed',sans-serif", zf="700 "+Math.round(12*k)+"px 'Barlow Condensed',sans-serif";
+    const links="FÜHRT  "+erster.u.n+"  "+(rennT<=0.05?"":proz(erster)), rechts=gegner&&rennT>0.05?gegner.u.n+"  "+proz(gegner):"", marke="BESTER GEGNER";
+    setzeFont(ctx,zf); const mw=rechts?ctx.measureText(marke).width+8*k:0;
+    setzeFont(ctx,nf); const lw=rennT<=0.05?0:ctx.measureText(links).width, rw=rechts?ctx.measureText(rechts).width+mw:0;
+    setzeFont(ctx,zf); const aw=ctx.measureText(abstand).width;
+    const seite=Math.max(lw,rw)+20*k, w=rennT<=0.05?aw+28*k:seite*2+aw+24*k, h=30*k, x=ciKlemm((F.l+F.r)/2-w/2,F.l,F.r-w);
+    // Steht gerade der Einblender des HUD oben in der Mitte (On Fire / Laeuft nicht), rutscht der Balken darunter
+    let y=F.t+3;
+    // Zwischen Spielstand und Leinwand spiegelt die Seite den oberen Bildrand weich weiter: Balken um diese Luecke tiefer, sonst steht er dort doppelt
+    try{ const sb=document.querySelector(".oly-hud-erlebnis .hud.sb"), cb=sb&&cv.getBoundingClientRect(); if(cb&&cb.height){ const luecke=(cb.top-sb.getBoundingClientRect().bottom)*(H/cb.height); if(luecke>2)y+=Math.min(luecke+3,34); } }catch(e){}
+    try{ const ein=document.querySelector(".oly-hud-erlebnis .hud.einb"), cb=ein&&cv.getBoundingClientRect(); if(cb&&cb.height){ const er=ein.getBoundingClientRect(), u=(er.bottom-cb.top)*(H/cb.height); if(er.height&&u+10>y&&(er.top-cb.top)*(H/cb.height)<y+h)y=Math.min(u+10,H*.4); } }catch(e){}
+    ctx.fillStyle="rgba(9,12,18,.93)"; ctx.fillRect(x,y,w,h);
+    ctx.textBaseline="middle"; ctx.textAlign="center";
+    if(rennT>0.05){
+      ctx.fillStyle=bahnSeitenFarbe(erster.u.seite); ctx.fillRect(x,y,6*k,h); ctx.fillRect(x,y+h-3,seite,3);
+      setzeFont(ctx,nf); ctx.fillStyle="#ffd65a"; ctx.fillText(links,x+seite/2+3*k,y+h/2);
+      if(rechts){ ctx.fillStyle=bahnSeitenFarbe(gegner.u.seite); ctx.fillRect(x+w-6*k,y,6*k,h); ctx.fillRect(x+w-seite,y+h-3,seite,3);
+        const mitte=x+w-seite/2-3*k; ctx.fillStyle="#d9e0ec"; ctx.fillText(rechts,mitte+mw/2,y+h/2);
+        setzeFont(ctx,zf); ctx.fillStyle="#9aa7ba"; ctx.fillText(marke,mitte-rw/2+mw/2-4*k,y+h/2+1); }
+    }
+    setzeFont(ctx,zf); ctx.fillStyle="#b9c3d4"; ctx.fillText(abstand,x+w/2,y+h/2);
+    ciSt.standUnten=y+h+3;
+    return {x,y,w,h};
+  }
+  // Der Satz unten: was gerade passiert ist, solange die Kamera darauf haelt.
+  function ciSatz(uz){
+    const F=ciFrei(), M=ciSt.regie.moment; if(!M||uz>=M.bis||ciDs())return null;
+    const k=ciGr(), wort=CI_WORT[M.typ], farbe=M.typ==="sturz"||M.typ==="rutsch"||M.typ==="fehlgriff"||M.typ==="wackel"?"#ff6058":M.typ==="rast"?"#62d394":"#ffd65a";
+    const wf="800 "+Math.round(20*k)+"px 'Barlow Condensed',sans-serif", tf="700 "+Math.round(16*k)+"px 'Barlow Condensed',sans-serif";
+    setzeFont(ctx,wf); const ww=ctx.measureText(wort).width+18*k; setzeFont(ctx,tf); const tw=ctx.measureText(M.text).width+22*k;
+    const h=30*k, w=Math.min(F.r-F.l,ww+tw), x=ciKlemm((F.l+F.r)/2-w/2,F.l,F.r-w), y=F.b-h-4;
+    ctx.fillStyle="rgba(9,12,18,.93)"; ctx.fillRect(x,y,w,h); ctx.fillStyle=farbe; ctx.fillRect(x,y,ww,h);
+    ctx.textBaseline="middle"; ctx.textAlign="center"; setzeFont(ctx,wf); ctx.fillStyle="#140c04"; ctx.fillText(wort,x+ww/2,y+h/2+1);
+    setzeFont(ctx,tf); ctx.fillStyle="#f4e6c4"; ctx.fillText(M.text,x+ww+tw/2,y+h/2+1,w-ww-8);
+    return {x,y,w,h};
   }
   // Hoehenleiste: je Gebiet eine Saeule, ein Punkt je Kletterer in Teamfarbe
   function ciHoehenleiste(alle){
@@ -101488,12 +101570,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function zeichneClimbingIso(){
     ciBilderLaden();
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
-    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); }
+    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); ciSt.regie={gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}; }
     const uz=rennT*zeitFaktor(), dt=ciSt.letzteUz==null?0:Math.max(0,Math.min(.1,uz-ciSt.letzteUz));
     const roh=ciSt.letzteUz==null?1e9:uz-ciSt.letzteUz; ciSt.letzteUz=uz;
     const jetzt=wandMs(), wandDt=ciSt.letzteWandMs==null?0:Math.max(0,Math.min(.2,(jetzt-ciSt.letzteWandMs)/1000)); ciSt.letzteWandMs=jetzt;
-    const ziel=ciKamZiel();
-    const k=!ciSt.kam||roh>1.5||roh<0?1:(roh>0?1-Math.exp(-roh*(ciDs()?7:2.4)):(rennT<=0?1:1-Math.exp(-wandDt*3)));
+    const ziel=ciKamZiel(alle,uz);
+    // Weite Spruenge (anderes Ende der Wand) werden geschnitten, nicht durchschwenkt
+    const schnitt=!!ciSt.kam&&Math.hypot(ziel.x-ciSt.kam.x,ziel.y-ciSt.kam.y)*ciSt.kam.z>W*.9;
+    const k=!ciSt.kam||schnitt||roh>1.5||roh<0?1:(roh>0?1-Math.exp(-roh*(ciDs()?7:2.4)):(rennT<=0?1:1-Math.exp(-wandDt*3)));
     if(!ciSt.kam)ciSt.kam={x:ziel.x,y:ziel.y,z:ziel.z};
     const C=ciSt.kam; C.x+=(ziel.x-C.x)*k; C.y+=(ziel.y-C.y)*k; C.z+=(ziel.z-C.z)*k;
     const F=ciFrei(), mx=(F.l+F.r)/2, my=(F.t+F.b)/2, z=C.z;
@@ -101533,8 +101617,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const dsSz=ciDs(), dsVorn=dsSz?ciDsStellen(dsSz,sichten):[];
     if(dsSz){ ciDsRahmen(dsSz,sichten); ciDsBeiseite(dsSz,sichten,dsVorn); }
     ciSeile(alle,sichten);
-    const reihe=[...sichten.values()].sort((a,b)=>a.y-b.y);
-    for(const s of reihe)if(!s.sturz&&!s.dsSzene)ciFigur(s);
+    const fokus=new Set(dsSz?[]:ciSt.regie.fokus);
+    for(const s of sichten.values()){ s.fokus=fokus.has(s.K.u.id); s.matt=fokus.size>0&&!s.fokus&&!s.sturz; }
+    const reihe=[...sichten.values()].sort((a,b)=>(a.fokus-b.fokus)||(a.y-b.y));
+    for(const s of reihe)if(!s.sturz&&!s.dsSzene){
+      // Lichtschein hinter den beiden, um die es geht (gold = fuehrt): sitzt am Koerper, auch wenn die Figur haengt oder schwingt
+      if(s.fokus){ const gold=ciSt.regie.S&&ciSt.regie.S.erster===s.K, my2=s.y-CI.FIG*.55, gl=ctx.createRadialGradient(s.x,my2,CI.FIG*.12,s.x,my2,CI.FIG*.78);
+        gl.addColorStop(0,gold?"rgba(255,214,90,.78)":"rgba(236,242,255,.55)"); gl.addColorStop(1,gold?"rgba(255,214,90,0)":"rgba(236,242,255,0)"); ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(s.x,my2,CI.FIG*.78,0,7); ctx.fill(); }
+      ciFigur(s);
+    }
     ciSeile(alle,sichten,true);
     for(const s of reihe)if(s.sturz&&!s.dsSzene){   // Schein hinter dem Fallenden, damit er im Gedraenge auffaellt
       const my2=s.y-CI.FIG*.5, gl=ctx.createRadialGradient(s.x,my2,6,s.x,my2,CI.FIG*.85);
@@ -101563,14 +101654,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const gKam=ciKlemm(Math.floor((C.x/(CI.SU*CANYON_LANG.IX))+.05),0,ciGebiete()-1);
     ciHoehenmarken(zuSchirm,gKam);
     const teile=[];
+    // Stand oben und Satz unten zuerst, die Schilder weichen ihnen aus
+    const belegt=[ciStand(),ciSatz(uz)].filter(Boolean);
     ciSt.orte.clear();
     for(const [K,s] of sichten){
       const fuss=zuSchirm([s.x,s.y]), kopf=zuSchirm([s.x,s.y-CI.FIG*(s.o.hang?1.15:1.02)]);
       ciSt.orte.set(K.u.id,[fuss[0],fuss[1]-CI.FIG*z*.5]);
       if(dsSz||fuss[0]<F.l-10||fuss[0]>F.r+10||kopf[1]>F.b||fuss[1]<F.t)continue;
-      teile.push({s,sx:kopf[0],sy:Math.max(F.t+14,kopf[1]),hoeh:fuss[1]-kopf[1],halb:CI.FIG*z*.28,wichtig:s.marke?1:0});
+      const erster=!!(ciSt.regie.S&&ciSt.regie.S.erster===K), gross=s.fokus||erster||!!s.sturz||K.zustand==="fehlgriff";
+      teile.push({s,sx:kopf[0],sy:Math.max(F.t+14,kopf[1]),hoeh:fuss[1]-kopf[1],halb:CI.FIG*z*.28,gross,wichtig:erster?3:s.fokus?2:1});
     }
-    ciSchilder(teile,ciSt.tafeln.map(r=>{ const a=zuSchirm([r[0],r[1]]), b=zuSchirm([r[2],r[3]]); return {x:a[0],y:a[1],w:b[0]-a[0],h:b[1]-a[1]}; }));
+    ciSchilder(teile,belegt.concat(ciSt.tafeln.map(r=>{ const a=zuSchirm([r[0],r[1]]), b=zuSchirm([r[2],r[3]]); return {x:a[0],y:a[1],w:b[0]-a[0],h:b[1]-a[1]}; })));
     if(dsSz&&dsVorn.length){
       const pts=dsVorn.map(s=>{ const f=zuSchirm([s.x,s.y]), k=zuSchirm([s.x,s.y-CI.FIG*1.05]); return {x:f[0],kopf:k[1],fuss:f[1],s}; });
       for(const p of pts){   // Namen seitlich neben der Figur, damit kein Kopf und keine Tat verdeckt ist
@@ -101581,7 +101675,6 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       ciDsTafel(dsSz,pts,[...sichten.values()].filter(q=>!dsVorn.includes(q)).map(q=>zuSchirm([q.x,q.y-CI.FIG*.8])));
     }
-    ciStand(alle);
     if(!dsSz)ciHoehenleiste(alle);
     const vg=ctx.createRadialGradient(W/2,H*.48,H*.55,W/2,H*.5,W*.62); vg.addColorStop(0,"rgba(20,8,12,0)"); vg.addColorStop(1,"rgba(16,6,10,.45)");
     ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);

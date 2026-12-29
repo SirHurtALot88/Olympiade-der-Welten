@@ -19,7 +19,7 @@ const KOEPFE: { key: SortKey; text: string; rechts?: boolean }[] = [
 ];
 
 /** Linke Spalte der Seite „Heute“: die Marktwert-Änderungen der letzten 14 Tage, je Karte eine Zeile, mit Filter, Sortierung, VK-Übernahme und der Gruppe „Erst prüfen“. */
-export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anzahlGesamt?: number }) {
+export function MarktListe({ zeilen, abweichungen = [], anzahlGesamt }: { zeilen: MarktZeile[]; abweichungen?: MarktZeile[]; anzahlGesamt?: number }) {
   const router = useRouter();
   const [filter, setFilter] = useState<MarktFilter>(START_FILTER);
   const [sort, setSort] = useState<MarktSort>(START_SORT);
@@ -33,7 +33,9 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
   const [alleZeigen, setAlleZeigen] = useState(false);
   const wegIds = useMemo(() => new Set(weg.map((z) => z.articleId)), [weg]);
   const { ok, pruefen } = useMemo(() => filterSortiere(zeilen.filter((z) => !wegIds.has(z.articleId)), filter, sort), [zeilen, filter, sort, wegIds]);
-  const sichtbar = ok.length + pruefen.length;
+  // Preisprüfung (29.12.2026): VK weit von der VK-Formel; eigene Gruppe, nicht in „Alle Vorschläge übernehmen“ (große Preissprünge setzt Chris je Karte).
+  const abw = useMemo(() => abweichungen.filter((z) => !wegIds.has(z.articleId)), [abweichungen, wegIds]);
+  const sichtbar = ok.length + pruefen.length + abw.length;
   const vorschlaege = ok.filter((z) => z.vorschlag != null && vk.status[z.articleId]?.art !== "ok");
 
   function sortiere(key: SortKey) {
@@ -60,7 +62,7 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
     <button type="button" className={filter.richtung === v ? "an" : undefined} onClick={() => setFilter((f) => ({ ...f, richtung: v }))}>{text}</button>
   );
   // Leerer Zustand klein (Review 13.12.2026): ohne Bewegung eine Zeile statt Filterleiste und leerer Tabelle.
-  if (zeilen.length === 0 && weg.length === 0) {
+  if (zeilen.length === 0 && abweichungen.length === 0 && weg.length === 0) {
     return (
       <section className="hx-card hx-einzeiler" id="markt">
         <h3 className="hx-h3">Marktwert bewegt · 14 Tage</h3>
@@ -72,7 +74,7 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
     <section className="hx-card" id="markt">
       <div className="hx-kartenkopf">
         <h3 className="hx-h3">Marktwert bewegt · 14 Tage</h3>
-        <span className="hx-pill mkt">{sichtbar} von {anzahlGesamt ?? zeilen.length}</span>
+        <span className="hx-pill mkt">{sichtbar} von {anzahlGesamt ?? zeilen.length + abweichungen.length}</span>
         <div className="hx-rechts">
           <div className="hx-seg" role="group" aria-label="Richtung">{rich("alle", "Alle")}{rich("hoch", "▲ Steigend")}{rich("runter", "▼ Fallend")}</div>
           <label className="hx-schalter"><input type="checkbox" checked={filter.nurBestand} onChange={(e) => setFilter((f) => ({ ...f, nurBestand: e.target.checked }))} />nur mit Bestand</label>
@@ -104,6 +106,12 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
           <button type="button" className="hx-btn" style={{ margin: "10px 0" }} onClick={() => setAlleZeigen(true)}>Alle {ok.length} Zeilen anzeigen (zuerst die {ZEILEN_ZUERST} größten Änderungen)</button>
         )}
         {sichtbar === 0 && <p className="hx-leer-liste">{zeilen.length === 0 ? "In den letzten 14 Tagen hat sich bei keiner offenen Karte der Marktwert um 10 % und 0,30 € oder mehr verändert." : "Keine Karte passt zum Filter."}</p>}
+        {abw.length > 0 && (
+          <>
+            <div className="hx-gruppe">Preis weit von der VK-Formel · zu günstig oder überteuert ohne Verkauf ({abw.length})</div>
+            {abw.map(zeile)}
+          </>
+        )}
         {pruefen.length > 0 && (
           <>
             <div className="hx-gruppe">Erst prüfen · Änderung über ±80 %, oft eine falsche Zuordnung bei Cardmarket ({pruefen.length})</div>
@@ -113,7 +121,7 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
       </div>
       {vk.summe && <p className="hx-fuss" role="status">{vk.summe}</p>}
       {hakenFehler && <p className="hx-fuss hx-fehler" role="alert">{hakenFehler}</p>}
-      <Erklaerung>Je Karte eine Zeile über die letzten 14 Tage: MW alt ist der Stand vor 14 Tagen (bzw. vom Tag, an dem du die Karte zuletzt abgehakt oder ihren VK gesetzt hast), MW neu der jüngste Stand. Abhaken = gecheckt: die Karte verschwindet und kommt erst wieder, wenn sich der Marktwert danach erneut um 10 % und 0,30 € bewegt; „VK setzen“ hakt mit ab. Sortiert nach der Änderung in Euro, ein Klick auf eine Spaltenüberschrift sortiert um. „Ø 30“ ist der Trend gegen den 30-Tage-Schnitt, „EK“ dein letzter Einkaufspreis als Vergleich. MW ist derselbe Marktwert wie im Artikel (Cardmarket-Trend und Ø 1/7/30 plus dein EK doppelt, ohne „ab“). „VK setzen“ setzt den Preis sofort bei eBay (mit − und + vorher anpassen); der Vorschlag bleibt in der Zielspanne, beim Senken auf deren obere ,99-Stufe. Änderungen ab ±80 % stehen unten unter „Erst prüfen“ und bekommen keinen VK-Vorschlag.</Erklaerung>
+      <Erklaerung>Je Karte eine Zeile über die letzten 14 Tage: MW alt ist der Stand vor 14 Tagen (bzw. vom Tag, an dem du die Karte zuletzt abgehakt oder ihren VK gesetzt hast), MW neu der jüngste Stand. Abhaken = gecheckt: die Karte verschwindet und kommt erst wieder, wenn sich der Marktwert danach erneut um 10 % und 0,30 € bewegt; „VK setzen“ hakt mit ab. Sortiert nach der Änderung in Euro, ein Klick auf eine Spaltenüberschrift sortiert um. „Ø 30“ ist der Trend gegen den 30-Tage-Schnitt, „EK“ dein letzter Einkaufspreis als Vergleich. MW ist derselbe Marktwert wie im Artikel (Cardmarket-Trend und Ø 1/7/30 plus dein EK doppelt, ohne „ab“). „VK setzen“ setzt den Preis sofort bei eBay (mit − und + vorher anpassen); der Vorschlag bleibt in der Zielspanne, beim Senken auf deren obere ,99-Stufe. Darunter steht die Gruppe „Preis weit von der VK-Formel“: Karten mit Bestand, deren VK mindestens 25 % und 2 € von der Empfehlung abweicht (zu günstig) bzw. mehr als 25 % darüber liegt und seit 90 Tagen nicht verkauft wurde (überteuert); Artikel in laufenden Versuchen (Ladenhüter-Werbung, Sichtbarkeitstest, frische Handsätze ab 15 %) fehlen bewusst. Diese Karten bewegen sich nicht über den Marktwert und stehen deshalb nicht im „Alle übernehmen“. Änderungen ab ±80 % stehen unten unter „Erst prüfen“ und bekommen keinen VK-Vorschlag.</Erklaerung>
     </section>
   );
 }
