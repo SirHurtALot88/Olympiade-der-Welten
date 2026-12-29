@@ -5,7 +5,7 @@ vi.mock("@/lib/alter/lebenslauf", () => ({
   alterVonSpieler: (gs: { players: Array<{ id: string; age?: number }> }, id: string) => gs.players.find((p) => p.id === id)?.age ?? 25,
   volkWerteFuer: () => ({ start: 0 }),
 }));
-import { ersatzGeldSicher, fuehreKaderWertBuch, inVerkaufsNot, kaderSparkurs, verkaufStattVerlaengern } from "@/lib/contracts/kader-ersatz";
+import { ersatzGeldSicher, fuehreKaderWertBuch, inVerkaufsNot, kaderSparkurs, kiNotAusland, verkaufStattVerlaengern } from "@/lib/contracts/kader-ersatz";
 import { waehleStaffelLaufzeit, laufzeitBand } from "@/lib/contracts/laufzeit-plan";
 import { stempleKaderErsatzNeuesSpiel } from "@/lib/resolve/kader-ersatz";
 
@@ -73,5 +73,27 @@ describe("kader-ersatz: Kern", () => {
     expect(inVerkaufsNot(mit(50, 0), "T")).toBe(false);
     expect(inVerkaufsNot(mit(0, 0), "T")).toBe(true);
     expect(inVerkaufsNot(mit(50, 10), "T")).toBe(true);
+  });
+
+  it("ins Ausland nur verschuldet, letztes Jahr, nach Merker, keine freiwillig abgegebenen Besten", () => {
+    const mit = (kredit: number, laufzeit: number, grund: string | null, rang = 8) => {
+      const basis = stand("season-1", 50) as never as { seasonState: object };
+      return {
+        ...basis,
+        season: { id: "season-1", matchdayIds: ["md-1"] },
+        rosters: [{ teamId: "T", playerId: "a", contractLength: laufzeit }],
+        seasonState: {
+          ...basis.seasonState,
+          loans: kredit ? [{ borrowerTeamId: "T", status: "active", principalOutstanding: kredit }] : [],
+          vertragsMitteAbgabe: { seasonId: "season-1", liste: grund ? [{ teamId: "T", playerId: "a", rang, grund }] : [] },
+        },
+      } as never;
+    };
+    expect(kiNotAusland(mit(60, 1, "cash_gate"), "T", "a")).toBe(true);
+    expect(kiNotAusland(mit(0, 1, "cash_gate"), "T", "a")).toBe(false);
+    expect(kiNotAusland(mit(60, 2, "cash_gate"), "T", "a")).toBe(false);
+    expect(kiNotAusland(mit(60, 1, null), "T", "a")).toBe(false);
+    expect(kiNotAusland(mit(60, 1, "klub_plan", 3), "T", "a")).toBe(false);
+    expect(kiNotAusland(mit(60, 1, "klub_plan", 9), "T", "a")).toBe(true);
   });
 });

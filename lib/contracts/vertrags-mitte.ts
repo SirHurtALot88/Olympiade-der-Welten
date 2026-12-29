@@ -204,13 +204,15 @@ export function pruefeVerkaufStattAuslaufen(
   const angebot = vermittlerAngebotFuer(gameState, vertrag.id);
   if (!angebot) return { verkaufen: false, warum: "vermittler" };
   if (not) {
-    if (angebot.preisMin < KADER_ERSATZ_ZAHLEN.notverkaufMindestpreis * marktwertFuer(gameState, spieler)) return { verkaufen: false, warum: "lohnt_nicht" };
+    // Der Mindestpreis geht in den Auftrag (die Kaeufer zahlen oft mehr als das untere Ende der Spanne); abgesagt nur, wenn selbst deren oberes Ende darunter liegt.
+    const mindestPreis = Math.max(angebot.preisMin, KADER_ERSATZ_ZAHLEN.notverkaufMindestpreis * marktwertFuer(gameState, spieler));
+    if (angebot.preisMax < mindestPreis) return { verkaufen: false, warum: "lohnt_nicht" };
     // Faellt der Kader unter die Grenze, muss ein Vertragsloser (egal wie gut) aus Kasse plus Erloes bezahlbar sein.
-    const billig = danach < KADER_ERSATZ_ZAHLEN.notverkaufKader ? bezahlbarerErsatz(gameState, { teamId: fall.teamId, abgang: spieler, vertrag, rang: fall.rang, erloes: angebot.preisMin, freie, belegt, mindestAnteil: 0 }) : null;
+    const billig = danach < KADER_ERSATZ_ZAHLEN.notverkaufKader ? bezahlbarerErsatz(gameState, { teamId: fall.teamId, abgang: spieler, vertrag, rang: fall.rang, erloes: mindestPreis, freie, belegt, mindestAnteil: 0 }) : null;
     if (danach < KADER_ERSATZ_ZAHLEN.notverkaufKader && !billig) return { verkaufen: false, warum: "kein_ersatz" };
-    const verkauf = bucheVermittler(gameState, { teamId: fall.teamId, activePlayerId: vertrag.id, quelle: "ki" });
+    const verkauf = bucheVermittler(gameState, { teamId: fall.teamId, activePlayerId: vertrag.id, quelle: "ki", mindestPreis });
     if (!verkauf.ok) return { verkaufen: false, warum: "vermittler" };
-    return { verkaufen: true, gameState: verkauf.gameState, erloes: angebot.preisMin, ersatzId: billig?.spieler.id ?? "" };
+    return { verkaufen: true, gameState: verkauf.gameState, erloes: mindestPreis, ersatzId: billig?.spieler.id ?? "" };
   }
   // Ein Ergaenzungsspieler, den der Klub auch verlaengern wuerde, geht nur fuer einen besseren.
   const mindestAnteil = fall.grund === "ergaenzung" ? VERTRAGS_MITTE.ERSATZ_MW_BESSER : undefined;

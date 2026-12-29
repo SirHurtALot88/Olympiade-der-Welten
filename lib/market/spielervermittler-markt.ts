@@ -10,6 +10,7 @@
  * AUSLAND (Chris 22.12.): bei Auftraegen von Menschen fragt der Vermittler auch die Auslandsklubs (`sucheAuslandsKaeufer`, dieselbe Suche wie
  * fuer die Transferliste); bei gleichem Preis gewinnt das Team aus unseren Ligen. KI-Auftraege bleiben in unseren Ligen.
  */
+import { kiNotAusland } from "@/lib/contracts/kader-ersatz";
 import { istInSchuldenNot, schuldenLage } from "@/lib/ai/schulden-lage";
 import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
@@ -89,13 +90,13 @@ function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAn
       return [a.v.playerId, { willig: willig.length, mitPlatz }] as const;
     }),
   );
-  // NOTAUSGANG AUSLAND: nur fuer Menschen, nur ohne zahlenden Klub unserer Ligen, nicht in jedem Fenster, hoechstens zwei je Verein und Fenster.
+  // NOTAUSGANG AUSLAND: nur fuer Menschen und verschuldete KI-Klubs (`kiNotAusland`), nur ohne zahlenden Klub unserer Ligen, nicht in jedem Fenster, hoechstens zwei je Verein und Fenster.
   const imAusland = new Map<string, number>();
   const zielAusland: Array<{ playerId: string; preisMin: number; preisMax: number; bieter: number }> = [];
   for (const a of auftraege) {
     const { v } = a;
     const mindest = v.vermittler!.mindestPreis!;
-    if (v.vermittler!.quelle !== "mensch" || liga.get(v.playerId)!.mitPlatz.some((k) => k.grenze >= mindest)) continue;
+    if ((v.vermittler!.quelle !== "mensch" && !kiNotAusland(gameState, v.teamId, v.playerId)) || liga.get(v.playerId)!.mitPlatz.some((k) => k.grenze >= mindest)) continue;
     const schonDort = imAusland.get(v.teamId) ?? auslandVerkaeufeImFenster(gameState, v.teamId, auftraege.map((x) => x.v.playerId));
     imAusland.set(v.teamId, schonDort);
     if (schonDort >= AUSLAND_JE_FENSTER || verkaufsWurf(gameState, v.playerId, "ausland") >= AUSLAND_DA / Math.max(1, versucheVon(a))) continue;
@@ -138,7 +139,7 @@ function auslandVerkaeufeImFenster(gameState: GameState, teamId: string, ohne: r
 }
 
 /** Alle Kaeufer je Spieler, teuerste zuerst; bei gleichem Preis unsere Teams vor dem Ausland. */
-function vermittlerBieter(
+export function vermittlerBieter(
   gameState: GameState,
   auftraege: ReadonlyArray<{ v: VerkaufVormerkung; angebot: NonNullable<ReturnType<typeof vermittlerAngebotFuer>> }>,
   saveId: string | null,
