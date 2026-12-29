@@ -161,6 +161,7 @@
     }
     // KOMMENTAR (70-02, nur Anzeige und Ton): Start, Ueberholen, Zielgerade, Bestzeit, knappes Ende aus dem Rennen ablesen
     kommentarZeitfahrenBeobachten();
+    zfSwSchritt();   // 64-11: Schwaeche, Einbruch-Moment, Rufe, Jubel (nur Anzeige)
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): der `startAbstand`-Zweig des Zieleinlaufs aus stepSpurt() (Ticker mit vorlaeufigem Rang),
@@ -1080,14 +1081,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Tabelle laeuft ab (oder wird von Halt/Zieleinlauf verdraengt)
     if(Z.tabelle&&(rennT>=Z.tabelle.bis||halt))Z.tabelle=null;
     zfFuehrungPruefen(Z,fahrende);
-    const w=(bahnFokusAuto&&!halt)?zfRegieWahl(Z,A,fahrende,offen):null;
+    const w=(bahnFokusAuto&&!halt)?(zfSwRegie(fahrende)||zfRegieWahl(Z,A,fahrende,offen)):null;
     if(w&&bahnFokusAuto&&!halt){
       if(w.regel===2||w.regel===3)Z.halt=Object.assign({},w);          // bleibt bis ins Ziel, kein Schnitt weg von einem Zieleinlauf
       // EINE EINSTELLUNG HAELT: mindestens 4 s Anzeigezeit (hoechstens ein Schnitt je 4 s). Sofort nur, wenn jemand aus der Einstellung nicht mehr faehrt, bei Entscheidung/Zieleinlauf oder einem neuen Angriff.
       const da=(id)=>id==null||fahrende.some(o=>o.id===id), cur=Z.shot, curOk=!!cur&&da(cur.id)&&da(cur.duell);
       const gleich=!!cur&&w.id===cur.id&&w.duell===cur.duell;
       if(gleich&&curOk)Z.shot=w;
-      else if(!curOk||(w.regel<=3&&cur.regel>3)||(w.art==="angriff"&&cur.art!=="angriff")||rennT-Z.seit>=zfSimVon(ZF_REGIE.minS)){
+      else if(!curOk||(cur.art==="einbruch"&&w.art!=="einbruch")||(w.regel<=3&&cur.regel>3)||(w.art==="angriff"&&cur.art!=="angriff")||(w.art==="jubel"&&cur.art!=="jubel")||rennT-Z.seit>=zfSimVon(ZF_REGIE.minS)){
         if(!cur||cur.id!==w.id||cur.duell!==w.duell)Z.wechsel++;
         Z.shot=w; Z.seit=rennT; if(w.abl)Z.ablT=rennT;
       }
@@ -1142,6 +1143,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
+    // 64-11 (nur Messung/Aufnahme): Stufen der Schwaeche, laufender Ruf, Einbruch, Jubel
+    zfSchwaeche:(qa)=>zfSwStand(qa),
     // VORRAT (28.12., 61-09 zfHStreckeHolen): baut nacheinander nur die Karten aller Etappen des Spiels `saat` (kein Rennschritt), damit ihre Strecken an `__olyZfStreckenMelde` gehen. Wertet nichts.
     zfStreckenVorrat:(saat)=>{
       const M=MOTOREN["time-trial"], g=M.sichern(); M.vorher(); stumm=true;

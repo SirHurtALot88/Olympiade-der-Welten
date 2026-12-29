@@ -478,9 +478,11 @@
       if(u.pos>=bg[i]&&u.pos<bg[i]+0.05){ st.hit.add(i); st.t0=rennT; }       // nur wer den Abschnittsbeginn wirklich befaehrt (kein Pfeil im Nachhinein)
       else if(u.pos>=bg[i]+0.05)st.hit.add(i);
     }
-    const dauer=ZF_SPEZ.sekunden/zfKoDS();
-    if(st.t0<0||rennT<st.t0||rennT>=st.t0+dauer)return;
-    zfSpezListe.push({x,y,sk,top:zfSpezOben(arg||u,y,sk),p:(rennT-st.t0)/dauer,farbe:ZF_SPEZ[r.typ].farbe,u});
+    const dauer=ZF_SPEZ.sekunden/zfKoDS(), laeuft=st.t0>=0&&rennT>=st.t0&&rennT<st.t0+dauer, zeigt=zfSwHover===u.id;
+    // 29.12. (nur Bild): das Dreieck (rot Bergfahrer, gruen Sprinter, weiss Spezialist) steht nur noch beim Zeigen auf den Fahrer (dann mit Wort) oder, wenn gerade sein Untergrund beginnt,
+    // bei den Fahrern im Blick der Regie; sonst lagen ueber dem ganzen Feld unerklaerte Zeichen.
+    if(!zeigt&&!(laeuft&&zfIsoImBlick(u)))return;
+    zfSpezListe.push({x,y,sk,top:zfSpezOben(arg||u,y,sk),p:laeuft?(rennT-st.t0)/dauer:0.4,farbe:ZF_SPEZ[r.typ].farbe,u,wort:zeigt?ZF_SPEZ[r.typ].name:""});
   }
   // Sonde: wessen Pfeil gerade laeuft (nur Messung)
   function zfSpezAktiv(){ const d=ZF_SPEZ.sekunden/zfKoDS(); return LAEUFER.filter(u=>{ const st=zfSpezSt.get(u); return st&&st.t0>=0&&rennT>=st.t0&&rennT<st.t0+d; }).map(u=>u.n); }
@@ -507,10 +509,11 @@
     for(const q of zfSpezListe){
       // Chris 15.12.: nur ein kleiner Indikator, nicht groesser als der Kopf: ein schlankes Dreieck (Breite etwa Kopfbreite) knapp ueber dem Kopf, ohne Stiel
       const e=g*q.sk*0.42, wipp=0.8*e*Math.sin(q.p*5*6.283), al=q.p<0.8?1:(1-q.p)/0.2;
-      const ax=Math.round(q.x), by=Math.round(q.top-1.5*e+wipp);   // by = Unterkante des Dreiecks
+      const ax=Math.round(q.x), pl=zfEtikPlatz(ax,5*e,Math.round(q.top-5.7*e),Math.round(4.2*e)), by=Math.round(pl.y0+4.2*e+wipp);   // by = Unterkante des Dreiecks; weicht Namensschildern und Etiketten aus
       ctx.globalAlpha=al; ctx.lineWidth=Math.max(1,g*0.3); ctx.strokeStyle="#0b1424"; ctx.fillStyle=q.farbe;
       ctx.beginPath(); ctx.moveTo(ax,by-4.2*e); ctx.lineTo(ax+2.5*e,by); ctx.lineTo(ax-2.5*e,by); ctx.closePath();
       ctx.stroke(); ctx.fill();
+      if(q.wort){ ctx.font="800 "+Math.max(14,Math.round(H*0.02))+"px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.strokeText(q.wort,ax,by-4.2*e-6); ctx.fillText(q.wort,ax,by-4.2*e-6); }
     }
     ctx.restore(); zfSpezListe.length=0;
   }

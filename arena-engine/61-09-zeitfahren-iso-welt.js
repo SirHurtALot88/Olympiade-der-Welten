@@ -33,6 +33,8 @@
   const ZF_ISO_STUFEN=Object.freeze({weit:30,mittel:60,nah:80,kontakt:96});   // 29.12. (Time-Trial als Benchmark): die Fahrer sind die Hauptsache (vorher 24/42/56/72, Figuren winzig). Der Massstab gleitet weiter weich (k.T, mit Hysterese k.Th); "weit" nur vor dem Start, im Trichter und wenn alle im Ziel sind
   // Freie Bildflaeche (Anteil der Leinwand): links/rechts liegen Spielerkarten, oben Kopfzeile, unten Hoehenprofil und Satz. Fuer die Einpassung zfKamPasst (nur Anzeige).
   const ZF_FREI_FELD=Object.freeze({x0:0.18,x1:0.82,y0:0.14,y1:0.80});
+  // Steht eine Figur (x, Fusshoehe y, Figurhoehe fh in Bildpunkten) frei zwischen den HUD-Raendern? Ringe, Schilder und Etiketten eines Paars nur dann (sonst hinter Rangliste und Karten).
+  const zfFreiImBild=(x,y,fh)=>x>=W*ZF_FREI_FELD.x0&&x<=W*ZF_FREI_FELD.x1&&y>=H*ZF_FREI_FELD.y0+0.6*fh&&y<=H*(ZF_FREI_FELD.y1+0.02);
   const ZF_FIG_E=64*0.0285, ZF_DUELL_T=Object.freeze({min:45,max:92});   // Figurhoehe in Welteinheiten (mal Massstab T = Bildpunkte); Grenzen der Zweier-Einstellung
   // 20.12. (PM-Sichtung 3: "bei Kontakten muss die Kamera wirklich nah ran, die Figuren sind winzig"): im Kontakt-Halt der Rundfahrt (zfKontaktMass) noch naeher als die allgemeinen Stufen:
   // nah 56 -> 84, kontakt 72 -> 108 (Figur etwa 197 statt 131 px bei 1080). Der Deckel in zfKontaktMass (beide Figuren, zweiter Kontakt im Bild) bleibt. Nur Bild.
@@ -343,6 +345,8 @@
   }
   // Fuss FUER DIE ANZEIGE (Zeichnen, Tiefensortierung, Bildposition); die Wertung liest weiter zfIsoFuss
   function zfIsoFussAnz(u,platz){
+    // 64-09/64-11: wer mit Verletzung ausscheidet, bleibt am Wegrand liegen, auch wenn die Rechnung ihn am Ende als Letzten einreiht (nur Bild)
+    if(zfVmAusgeschieden(u)){ const w=zfIsoWelt(), pos=Math.max(0,Math.min(1,u.pos||0)), rand=w.gemalt?Math.max(0.3,zfHHalbBreite(w.EXT+pos*w.L)-0.5):1.4, a=w.wp(pos,(u.bahnZ%2?1:-1)*rand); return {gx:a.gx,gy:a.gy,h:a.h}; }
     const f=zfIsoFuss(u,platz);
     if(platz>=0)return f;
     const k=zfIsoEntzerrung(), v=k&&k.get(u);
@@ -360,6 +364,7 @@
   // laufen in Zielrichtung aus, wer stuerzt oder getackelt wurde behaelt die Wegrichtung (die Verschiebung zur Seite ist nur Anzeige). Ergebnis:
   // {tx,ty} Einheitsvektor im Bild, {k,r4} aus blickAusWinkel8 (Hysterese gegen Flackern, Erinnerung neben dem Laeufer). Nur Anzeige, kein rr().
   function zfIsoBlick(u,platz){
+    if(zfSwJubelAuf(u.id))return {tx:0,ty:1,k:2,r4:2};   // 64-11: der jubelnde Etappensieger dreht sich zum Betrachter (Sueden)
     const w=zfIsoWelt();
     const pos=(u.fertig!=null||platz>=0)?1:(((u.startT||0)>rennT)?0:Math.max(0,Math.min(1,u.pos||0)));
     const d=Math.min(0.5,1.2/Math.max(8,w.L));
@@ -666,7 +671,7 @@
     // Totale: vor dem ersten Start und wenn alle im Ziel sind
     // S1 (v2): im Massenstart mit Stempel zeigt die Regie den TRICHTER (sechs Spuren werden drei) als Totale auf das Feld, solange das Feld (der mittlere Laeufer) noch nicht bei 17 % der Strecke ist (nur Bild)
     const abTrichter=zfAbAn()&&zfRfGridAn()&&rennT>=2.5&&aktiv.length>0&&[...aktiv].map(o=>o.pos).sort((x,y)=>x-y)[aktiv.length>>1]<0.17&&!zfKontaktHalt();
-    const total=rennT<2.5||(!aktiv.length&&!wartend)||abTrichter;
+    const total=rennT<2.5||(!aktiv.length&&!wartend&&!zfSwJubelAktiv())||abTrichter;
     const halt=zfKontaktHalt();
     if(total&&!k.frei){
       const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-(zfAbAn()?3.6:2.4),0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
@@ -702,6 +707,8 @@
     }else if(fok){
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
+      if(fok.id!==k.id&&zfSwJubelAuf(fok.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; k.grund=fok.n+" gewinnt die Etappe"; }   // 64-11: sofort auf den jubelnden Sieger, sonst ist der Jubel vorbei, bevor die Schnittsperre faellt
+      if(fok.id!==k.id&&bahnFokusAuto&&zfSwEinbruchAuf(fok.id)&&rennT-k.cutSeit>=1.0){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; }   // 64-11: die kurze Einbruch-Szene (3 s) wartet nicht auf die Vorankuendigung
       if(fok.id!==k.id){
         const altU=LAEUFER.find(o=>o.id===k.id), alt=altU?zfIsoLaeuferZiel(altU):[k.x,k.y];
         const weit=Math.hypot(ziel[0]-k.x,ziel[1]-k.y)>(zfRfGridAn()?5:10);     // mehr als etwa 20 m im Bild: ein Schnitt, keine Fahrt (R7, Feld-Etappe: schon ab etwa 10 m, sonst steht der Gefilmte bei der langsamen Fahrt eine Weile ausserhalb des Bildes)
@@ -734,6 +741,7 @@
         for(const o of aktiv){ if(o===ak)continue; const d=Math.abs(o.pos-ak.pos)*w.L; if(d<nd){ nd=d; nahe=o; } }
         if(nahe&&nd<=7&&!(zfRfAn()&&ak.pos>0.9)&&zfKamPasst([z2,zfKamPunkt(nahe)],ZF_ISO_STUFEN.nah,ZF_ISO_STUFEN.nah-2)){ wunsch="nah"; grundZ="Einholen: "+nahe.n+(nd<1?" direkt ":" "+nd.toFixed(0)+" m ")+(nahe.pos>ak.pos?"voraus":"dahinter"); }
       }
+      if(zfSwJubelAuf(ak.id)){ wunsch="nah"; k.stufeSeit=-99; }   // 64-11: der jubelnde Sieger gross im Bild
       if(zfRfGridAn()&&k.stufe==="kontakt")k.stufeSeit=-99;   // R7: nach dem Regie-Halt eines Kontakts sofort zurueck auf die gewohnte Stufe (sonst bleibt der Zoom noch Sekunden zu nah)
       if(wunsch!==k.stufe&&(rennT-k.stufeSeit>=zfSimVon(3.5)||k.stufe==="weit"||k.stufe==="kontakt")){ k.stufe=wunsch; k.stufeSeit=rennT; }
       if(k.einstellung==="Verfolgerfahrt"||k.einstellung==="Schnitt"){ if(k.stufe==="nah"){ k.einstellung="Nahaufnahme"; k.grund=grundZ||k.grund; } }
@@ -1004,6 +1012,7 @@
   function zfIsoSatz(){
     const k=zfIsoK;
     if(k.frei)return (k.satz="");
+    if(LAEUFER.length&&(rennT<=0||LAEUFER.every(o=>o.fertig==null&&(o.startT||0)>rennT)))return (k.satz="Aufstellung vor dem Start");
     if(zfKontaktHalt())return (k.satz=k.grund);
     if(k.einstellung==="Totale")return (k.satz=k.grund);
     const Z=zfRegZ, s=Z&&Z.erster===LAEUFER[0]?Z.shot:null;
@@ -1011,7 +1020,10 @@
     if(k.id!==s.id)return k.satzId===k.id?k.satz:(k.satz="");
     const u=LAEUFER.find(o=>o.id===s.id), p=s.duell!=null?LAEUFER.find(o=>o.id===s.duell):null;
     if(!u)return (k.satz="");
+    { const sw=zfSwSatz(u); if(sw){ k.satzId=k.id; return (k.satz=sw); } }   // 64-11: der Grund (Einbruch, Ruf, Verletzung, Sieg)
     let t=String(s.grund||"").replace(" · ",": ");
+    if(s.art==="verfolger"&&!/eine Gruppe/.test(t))t="Verfolger: "+u.n+zfRfVerfolgerText(u,LAEUFER.filter(o=>(o.startT||0)<=rennT),zfRfL());   // beim Zeichnen neu gerechnet
+    if(s.art==="einbruch")t=u.n+" beißt sich durch";   // 64-11: die Szene ist vorbei, der Einbruch wird nicht wiederholt
     if(s.art==="duell"&&p&&u.fertig==null&&p.fertig==null){
       const d=Math.abs(p.pos-u.pos)*zfKoMeter(), m=d<1?"weniger als 1 m":Math.round(d)+" m";
       t=d<1?u.n+" ist an "+p.n+" dran":s.holt?u.n+" holt "+p.n+" ein, noch "+m:u.n+" und "+p.n+" liegen "+m+" auseinander";

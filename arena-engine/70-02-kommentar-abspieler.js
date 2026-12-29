@@ -525,6 +525,7 @@
   // ---- Zeitfahren: aus dem Rennen abgelesene Ereignisse ----------------------------------------------
   // Aufruf am Ende von stepZeitfahren() (64-06). Liest nur: Positionen, Startzeiten, Zielzeiten.
   function kommentarZeitfahrenBeobachten(){
+    zfKulisseTakt();   // 64-10: Klangkulisse (auch ohne Kommentar)
     if(!kommentarAn()||!LAEUFER||!LAEUFER.length)return;
     const kennung=LAEUFER;   // ein neues Rennen baut ein neues Feld auf
     if(!komZf||komSpielKennung!==kennung){
