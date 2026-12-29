@@ -1295,6 +1295,9 @@
     // </hash-aus>
     // ANZEIGE (05.12.): waehrend einer Buehnen-Zwischentafel startet kein neues Zentrums-Banner (es wuerde unter der Tafel durchscheinen).
     if(istBuehne(disc)&&buehneZwischenstand&&buehneT<buehneZwischenstand.bis)return;
+    // <hash-aus> SHOWCASE (29.12., 46-07): solange die Satzzeile unten steht, sagt sie dasselbe (Patzer, Fuehrungswechsel, Sabotage); oben keine zweite Tafel.
+    if(!done&&kind!=="endstand"&&kind!=="verletzt"&&kind!=="goldenerBuzzer"&&typeof showcaseIsoAktiv==="function"&&showcaseIsoAktiv()&&scSt.qa&&scSt.qa.satz)return;
+    // </hash-aus>
     // DUELL-TAFEL (28.12., 20-08): kein Banner ueber der Tafel; danach, falls noch aktuell.
     if(!done&&kind!=="endstand"&&kind!=="verletzt"&&typeof dsTafelSteht==="function"&&dsTafelSteht()){ dsNachDuell(()=>callout(txt,caption,titel,seite,kind),false); return; }
     if(hudCallout(txt,caption,titel,seite,kind))return; // HUD-SYSTEM: Einblender statt Banner

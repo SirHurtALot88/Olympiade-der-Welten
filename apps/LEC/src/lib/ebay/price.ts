@@ -53,6 +53,16 @@ async function call(token: string, name: string, body: string, fetchFn: FetchFn)
   return text;
 }
 
+/** Aktueller Preis des Angebots direkt bei eBay (nur lesen). Dient der Kontrolle nach einem Verbindungsfehler beim Setzen. */
+export async function leseEbayPreis(prisma: PrismaClient, articleId: string, fetchFn: FetchFn = fetch, now: Date = new Date()): Promise<{ itemId: string; preis: number | null }> {
+  const art = await prisma.article.findUnique({ where: { id: articleId }, select: { ebayItemId: true } });
+  if (!art?.ebayItemId) throw new EbayError("Zu diesem Artikel kennt LEC kein eBay-Angebot.");
+  const token = await getAccessToken(prisma, fetchFn, now);
+  const xml = await call(token, "GetItem", buildGetItem(art.ebayItemId), fetchFn);
+  checkAck(xml);
+  return { itemId: art.ebayItemId, preis: startPriceOf(xml) };
+}
+
 export interface PreisErgebnis {
   articleId: string;
   itemId: string;

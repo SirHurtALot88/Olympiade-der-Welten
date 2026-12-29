@@ -10,6 +10,7 @@
  * Stempel: `seasonState.schattenWelt` (lib/resolve/schatten-welt.ts). Am Saisonwechsel gibt es den Stempel der KOMMENDEN Saison noch
  * nicht; deshalb fragt dieser Schritt den Schalter, den der Stempel fuer die kommende Saison uebernimmt (`schattenSaisonwechselAktiv`).
  */
+import { ruhestaendlerIds } from "@/lib/alter/karriere-aus-lesen";
 import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -386,6 +387,15 @@ export function schattenSaisonende(gameState: GameState): GameState {
   return mitLohnKlassen(gameState, () => schattenSaisonendeRoh(gameState));
 }
 
+/** Die Welt ohne Eintraege, deren Spieler es nicht mehr gibt (laufende Staende mit Altlasten aus dem Karriereende heilen sich so beim Saisonende). */
+function ohneUnbekannteKennungen(gameState: GameState): GameState["schattenWelt"] {
+  const welt = gameState.schattenWelt;
+  if (!welt) return welt;
+  const da = new Set(gameState.players.map((p) => p.id));
+  if (welt.teams.every((t) => t.spieler.every((v) => da.has(v.p)))) return welt;
+  return { ...welt, teams: welt.teams.map((t) => ({ ...t, spieler: t.spieler.filter((v) => da.has(v.p)) })) };
+}
+
 function schattenSaisonendeRoh(gameState: GameState): GameState {
   if (!schattenSaisonwechselAktiv(gameState)) {
     // Verliehene kommen vorher heim, sonst verschwaenden sie mit der Welt.
@@ -393,23 +403,26 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
   }
   const saison = parseSeasonNumber(gameState.season.id);
   // LIGAGELD: die Welt folgt dem Stempel (Marke je Saison neu gesetzt, damit der Rueckweg auch im Ausland wirkt).
+  const gefuehrt = ohneUnbekannteKennungen(gameState);
   const welt = gameState.schattenWelt && (ligageldAktiv(gameState) !== Boolean(gameState.schattenWelt.ligageld) || ligageldWertungAktiv(gameState) !== Boolean(gameState.schattenWelt.ligageldWertung) || ligageldLaufendAktiv(gameState) !== Boolean(gameState.schattenWelt.ligageldLaufend))
-    ? { ...gameState.schattenWelt, ligageld: ligageldAktiv(gameState), ligageldWertung: ligageldWertungAktiv(gameState), ligageldLaufend: ligageldLaufendAktiv(gameState) }
-    : gameState.schattenWelt;
+    ? { ...gefuehrt!, ligageld: ligageldAktiv(gameState), ligageldWertung: ligageldWertungAktiv(gameState), ligageldLaufend: ligageldLaufendAktiv(gameState) }
+    : gefuehrt;
   // KAUF_ZUSAGE: wer sich mit einem Team geeinigt hat, ist auch für das Ausland vergeben.
   const ros = new Set([...rosterIdsVon(gameState), ...zugesagteSpieler(gameState)]);
   const bezug = unserBestes6Von(gameState);
   if (bezug < MIN_BEZUG) return gameState;
   const seed = `schatten:${gameState.season.id}:${gameState.teams.length}`;
   if (!welt) {
-    const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id) && p.id !== NULA_PLAYER_ID).map((p) => ({ id: p.id, mw: p.marketValue }));
+    const weg = ruhestaendlerIds(gameState);
+    const pool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id) && !weg.has(p.id) && p.id !== NULA_PLAYER_ID).map((p) => ({ id: p.id, mw: p.marketValue }));
     const gms = neueAuslandsGms(gameState);
     const neueWelt = { ...erzeugeSchattenWelt({ stamm: SCHATTEN_STAMM, pool, unserBestes6: bezug, saison, seed, gms, passung: baueSchattenPassung(gameState, gms), bremse: schattenBremseFuer(gameState), niveau: niveauVon(gameState), ligageld: ligageldAktiv(gameState), reichtum: auslandReichtumAktivFuer(gameState) }), ...ligageldMarke(gameState) };
     return { ...gameState, schattenWelt: mitAuslandsKaderSicherung(gameState, neueWelt, "start", saison) };
   }
   const schatten = schattenSpielerIds(gameState);
   const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
-  const freiePool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id) && !schatten.has(p.id) && p.id !== NULA_PLAYER_ID).map((p) => ({ id: p.id, mw: p.marketValue }));
+  const weg = ruhestaendlerIds(gameState);
+  const freiePool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id) && !schatten.has(p.id) && !weg.has(p.id) && p.id !== NULA_PLAYER_ID).map((p) => ({ id: p.id, mw: p.marketValue }));
   // AUSLANDS-DIREKTKAUF: Spieler mit Einigung bleiben bis zum Fenster bei ihrem Klub.
   const weltNeu = mitVorgemerktenGesichert(gameState, welt, (welt) => {
     const ergebnis = schattenJahresabschluss({
@@ -508,7 +521,8 @@ export function freieNach(gameState: Pick<GameState, "players" | "rosters"> & Pa
   // Auslandsspieler mit Einigung sind nicht frei, auch wenn die uebergebene Welt sie gerade nicht fuehrt.
   const ros = new Set([...gameState.rosters.map((r) => r.playerId), ...vorgemerkteAuslandSpieler(gameState), ...zugesagteSpieler(gameState)]);
   const sch = new Set(welt.teams.flatMap((t) => t.spieler.map((v) => v.p)));
-  return gameState.players.filter((p) => !ros.has(p.id) && !sch.has(p.id) && p.id !== NULA_PLAYER_ID).map((p) => ({ id: p.id, mw: p.marketValue }));
+  const weg = ruhestaendlerIds(gameState);
+  return gameState.players.filter((p) => !ros.has(p.id) && !sch.has(p.id) && !weg.has(p.id) && p.id !== NULA_PLAYER_ID).map((p) => ({ id: p.id, mw: p.marketValue }));
 }
 
 /**

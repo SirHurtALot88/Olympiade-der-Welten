@@ -214,7 +214,7 @@ export function WerkstattSeite() {
     })();
   }, [seite, spielerListe, filter]);
   useEffect(() => {
-    if (!bestandId || bestand[bestandId]) return;
+    if (!bestandId || !istSpielerId(bestandId) || bestand[bestandId]) return;
     void (async () => {
       try {
         const res = await fetch(`/api/werkstatt/bestand/${bestandId}`, { cache: "no-store" });
@@ -227,7 +227,9 @@ export function WerkstattSeite() {
     })();
   }, [bestandId, bestand]);
 
-  const akt = seite === "alle" ? (bestandId ? (bestand[bestandId] ?? null) : null) : (daten?.eintraege.find((e) => e.id === aktId) ?? null);
+  // In „Alle Spieler“ stehen neue Figuren mit ihrer Werkstatt-Kennung: sie öffnen denselben Eintrag wie in der Warteschlange.
+  const gewaehlt = seite === "alle" ? bestandId : aktId;
+  const akt = !gewaehlt ? null : seite === "alle" && istSpielerId(gewaehlt) ? (bestand[gewaehlt] ?? null) : (daten?.eintraege.find((e) => e.id === gewaehlt) ?? null);
   const werte = akt ? (lokal[akt.id] ?? akt.werte) : null;
   const darf = daten?.darfAendern ?? false;
   const eigen = Boolean(akt?.eigen);
@@ -354,6 +356,8 @@ export function WerkstattSeite() {
       const res = await fetch(`/api/werkstatt/eigene/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Nicht gelöscht");
       setLoeschFrage(null);
+      setSpielerListe(null);
+      if (bestandId === id) setBestandId(null);
       setDaten((d) => (d ? { ...d, eintraege: d.eintraege.filter((e) => e.id !== id) } : d));
       setAktId(daten?.eintraege.find((e) => e.id !== id)?.id ?? null);
     } catch (grund) {
@@ -368,6 +372,8 @@ export function WerkstattSeite() {
     const json = (await res.json().catch(() => ({}))) as { eintrag?: WerkstattEintrag; fehler?: string[]; message?: string };
     if (!res.ok || !json.eintrag) throw new Error(json.fehler?.join(", ") ?? json.message ?? "Nicht freigeschaltet");
     ersetze(json.eintrag);
+    // „Alle Spieler“ zählt die freigeschalteten Figuren mit: beim nächsten Ansehen neu holen.
+    setSpielerListe(null);
   };
 
   const zuruecknehmen = async () => {
@@ -810,7 +816,7 @@ export function WerkstattSeite() {
                     const ziel = x.zu?.startsWith("neu:") ? daten.eintraege.find((e) => e.id === x.zu!.slice(4)) : undefined;
                     return (
                       <div key={x.name}>
-                        {ziel ? <button type="button" className="ww-bezug" onClick={() => setAktId(ziel.id)}>{ziel.name}</button> : <b>{x.name}</b>}
+                        {ziel ? <button type="button" className="ww-bezug" onClick={() => (seite === "alle" ? waehle(ziel.id) : setAktId(ziel.id))}>{ziel.name}</button> : <b>{x.name}</b>}
                         <i> ({STUFEN_NAME[x.stufe] ?? x.stufe}{ziel && !ziel.freigabe ? ", noch nicht freigeschaltet" : ""})</i> {x.anlass}
                       </div>
                     );

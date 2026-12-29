@@ -29,3 +29,13 @@ export function karriereVerletzungEintrag(gameState: Pick<GameState, "season" | 
   if (!buch || buch.seasonId !== gameState?.season?.id) return null;
   return buch.entscheidungen.find((e) => e.playerId === playerId && Boolean(e.verletzung)) ?? null;
 }
+
+/**
+ * RUHESTAENDLER zwischen Vollzug (Saisonende) und Wiedergeburt (Saisonwechsel): sie stehen ohne Vertrag noch in `players`, sind aber niemandes
+ * Kandidat mehr. Mit dem Nachfolger verschwindet ihre Kennung; wer sie vorher verpflichtet, haelt danach einen Eintrag ins Leere.
+ */
+export function ruhestaendlerIds(gameState: Pick<Stand, "seasonState">): ReadonlySet<string> {
+  const buch = gameState.seasonState?.karriereBuch;
+  if (!buch || !buch.ausgefuehrt || buch.wiedergeboren) return new Set();
+  return new Set(buch.entscheidungen.filter((e) => e.ende).map((e) => e.playerId));
+}
