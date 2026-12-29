@@ -86,7 +86,8 @@ describe("Kartenzustand aus dem Titel", () => {
   it("EX, GD, LP, PL im Titel geben nie Near Mint", () => {
     expect(sollZustandWert("Yu-Gi-Oh! X-DE001 Foo Rare NM 1st")).toBe("400010");
     expect(sollZustandWert("Yu-Gi-Oh! X-DE001 Foo Rare EX 1st")).toBe("400015");
-    expect(sollZustandWert("Yu-Gi-Oh! X-DE001 Foo Rare LP 1st")).toBe("400016");
+    expect(sollZustandWert("Yu-Gi-Oh! X-DE001 Foo Rare LP 1st")).toBe("400015");
+    expect(sollZustandWert("Yu-Gi-Oh! X-DE001 Foo Rare GD 1st")).toBe("400016");
     expect(sollZustandWert("Yu-Gi-Oh! X-DE001 Foo Rare PL 1st")).toBe("400017");
     expect(sollZustandWert("Yu-Gi-Oh! X-DE001 Foo Rare 1st")).toBeNull();
   });
