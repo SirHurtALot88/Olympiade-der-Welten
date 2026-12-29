@@ -677,7 +677,7 @@
     zeitfahrenSchnaufenZeichnen(zfSchnaufListe);
     if(zfIsoAn&&zfAbsListe)zfAbsMarkePost(bahnTextOrigF);
     if(zfIsoAn&&zfAbAn())zfSpezPost();   // S3: die Pfeile der Spezialisten ueber allen Figuren   // S2: Ring, Pfeil und Beschriftung des Tackles an der Engstelle ueber allen Figuren
-    if(zfIsoAn)zfSwPost(bahnTextOrigF);   // 64-11: Atemwolken, Schweiss, Jubel und der eine Ruf ueber allem
+    if(zfIsoAn){ zfSwPost(bahnTextOrigF); zfBoPost(bahnTextOrigF); }   // 64-11: Atemwolken, Schweiss, Jubel und der eine Ruf ueber allem
     ctx.globalAlpha=1;   // s. `wartet`-Dimmung oben — nichts Nachfolgendes soll sie erben.
     // S-N5b STATIONSDUELL-TAFEL MIT SIEGER (Spurt): spurtStationsduellTafelZeichnen() (63-04).
     if(BA().spurt && spurtSaeule.aktiv && !istRoute() && !istHyroxHalle())spurtStationsduellTafelZeichnen();

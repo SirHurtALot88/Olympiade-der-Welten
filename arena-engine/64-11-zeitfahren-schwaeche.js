@@ -91,6 +91,8 @@
       if(u.leer&&!z.leer&&bahnFokusAuto){
         zfSwEinbruchMerken(R,u,bahnRangliste().reihe.findIndex((x)=>x.id===u.id),rennT,zfSimVon(ZF_SW.einbruchS),chaNamenZahl(u.n));
       }
+      // Wer nach einem gezeigten Einbruch wieder Luft hat (64-02), bekommt den Satz dazu
+      else if(!u.leer&&z.leer&&R.gemeldet.has(u.id))R.satz={id:u.id,bis:rennT+zfSimVon(ZF_SW.satzS),t:u.n+" fängt sich wieder"};
       z.leer=!!u.leer;
     }
     // Rivalen: wer gerade an einem Rivalen in unmittelbarer Naehe vorbeizieht
