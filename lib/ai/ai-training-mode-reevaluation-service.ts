@@ -3,6 +3,7 @@ import {
   buildTeamPlayerTrainingLoadPlans,
   type AiTeamTrainingIntensity,
 } from "@/lib/ai/ai-player-training-load-service";
+import { laufendeTrainingsBasis } from "@/lib/ai/ki-klub-pflege";
 import { kiTrainingsKlubLageFuer, passePlaeneAnTrainingsLageAn } from "@/lib/ai/ki-training-lage";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { resolveTeamDelegation } from "@/lib/foundation/team-delegation";
@@ -135,7 +136,7 @@ export function reevaluateAiTrainingModesForMatchday(input: {
       currentSave = fillMissingTrainingClassesForDelegatedTeam(currentSave, team.teamId, selbstGesetzt, persistence);
     }
 
-    const intensity = resolveTeamBaselineIntensity(currentSave.gameState, team.teamId);
+    const intensity = laufendeTrainingsBasis(currentSave.gameState, team.teamId, resolveTeamBaselineIntensity(currentSave.gameState, team.teamId));
     const plans = passePlaeneAnTrainingsLageAn(
       currentSave.gameState,
       team.teamId,
