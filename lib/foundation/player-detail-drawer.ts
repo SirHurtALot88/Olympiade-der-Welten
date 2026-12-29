@@ -1,4 +1,4 @@
-import { mitEhemaligen, nachfolgeVerweise } from "@/lib/alter/ehemalige";
+import { ehemaligerVon, mitEhemaligen, nachfolgeVerweise } from "@/lib/alter/ehemalige";
 import { istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
@@ -2277,9 +2277,12 @@ export function buildPlayerDrawerDataFromGameState(input: {
   const team = resolveTeam(input.gameState.teams, rosterEntry);
   const scoutingTeamId = input.manageableTeamIds?.[0] ?? null;
   // Scouting-Spannen (Stempel `scoutSpannen`, nur neue Spiele): fremde Spieler zeigen Spannen aus dem Attribut-Wissen, auch ohne Nebel-Schalter.
+  // KARRIERE BEENDET: wer bis zuletzt bei uns war, den kennen wir genau (letzte Werte, keine Spannen und Fragezeichen).
+  const ehemals = rosterEntry ? null : ehemaligerVon(input.gameState, input.playerId)?.teamId ?? null;
+  const warUnserer = ehemals != null && (input.manageableTeamIds ?? []).includes(ehemals);
   const nurSpannen =
-    scoutSpannenAktivFuer(input.gameState) && scoutingTeamId != null && !(rosterEntry && (input.manageableTeamIds ?? []).includes(rosterEntry.teamId));
-  const nebelErzwungen = Boolean(input.fogErzwingen) || nurSpannen;
+    !warUnserer && scoutSpannenAktivFuer(input.gameState) && scoutingTeamId != null && !(rosterEntry && (input.manageableTeamIds ?? []).includes(rosterEntry.teamId));
+  const nebelErzwungen = (Boolean(input.fogErzwingen) && !warUnserer) || nurSpannen;
   const debugExakt = DEBUG_FORCE_PLAYER_VISIBILITY && !nebelErzwungen;
   const facilityScoutingLevel = scoutingTeamId
     ? getFacilityLevel(getTeamFacilityState(input.gameState, scoutingTeamId), "scouting_office")
@@ -2310,7 +2313,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
       player,
       disciplines: input.gameState.disciplines,
     });
-  const attributeVisibility = resolveAttributeVisibility({
+  const attributeVisibility = warUnserer ? ("exact" as const) : resolveAttributeVisibility({
     teamId: rosterEntry?.teamId ?? team?.teamId ?? null,
     teamHumanControlled: team ? team.humanControlled !== false : null,
     manageableTeamIds: input.manageableTeamIds ?? null,

@@ -362,7 +362,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
               </span>
             ) : null
           }
-          unter={data.purchasePrice != null ? <>gekauft für <b>{geld(data.purchasePrice, 1)}</b></> : null}
+          unter={!data.nachfolge?.karriereEnde && data.purchasePrice != null ? <>gekauft für <b>{geld(data.purchasePrice, 1)}</b></> : null}
         >
           {marktwertZahl(data.marketValue, data.marktwertSpanne, 1)}
           <em>C</em>

@@ -348,3 +348,6 @@
 .sps-raster.is-erste-saison { grid-template-columns: 41em minmax(0, 9em) minmax(0, 1fr); }
 .sps-raster.is-erste-saison > .sps-paar { grid-column: 2 / 4; }
 .sps-raster.is-erste-saison > .sps-leistung { grid-column: 1 / 3; }
+
+/* Karriere beendet: ohne Entwicklung und Rolle nimmt der Disziplinen-Block die Breite. */
+.sps-raster.is-beendet > .sps-disziplinen { grid-column: 1 / -1; }

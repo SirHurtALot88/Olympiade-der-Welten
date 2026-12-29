@@ -475,12 +475,12 @@ export function TabUeberblick({
           <StartBild data={data} modell={modell} kaderPlatz={kaderPlatz} zeichen={zeichen} />
           <StartAttribute data={data} modell={modell} entwicklung={entwicklung} />
         </div>
-        <div className={`sps-raster${karriere && karriere.saisons.length <= 1 ? " is-erste-saison" : ""}`}>
+        <div className={`sps-raster${data.nachfolge?.karriereEnde ? " is-beendet" : karriere && karriere.saisons.length <= 1 ? " is-erste-saison" : ""}`}>
           <StartSaeulen data={data} modell={modell} felder={felder} onOpenDisziplin={onOpenDisziplin} gegnerId={gegnerId} />
-          <div className="sps-paar">
+          {data.nachfolge?.karriereEnde ? null : <div className="sps-paar">
             <StartEntwicklung modell={modell} entwicklung={entwicklung} onTab={onTab} playerId={data.playerId} />
             <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
-          </div>
+          </div>}
           <StartLeistung
             modell={modell}
             felder={felder}
