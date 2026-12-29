@@ -47,4 +47,15 @@ describe("geldplanSperrtKauf: Gehaltsgrenze bei Neuverpflichtungen", () => {
     expect(geldplanSperrtKauf(neu(), "T", kauf(pflichtKaderFuer(neu()) - 1))).toBe(false);
     expect(geldplanSperrtKauf(stand(0, 50), "T", kauf(12))).toBe(false);
   });
+
+  it("ueber der Grenze darf getauscht werden: nur so viel Gehalt, wie vorher abgegeben wurde", () => {
+    const s = neu() as unknown as { transferHistory: unknown[] };
+    s.transferHistory = [{ transferType: "sell", seasonId: "season-2", fromTeamId: "T", salary: 30, fee: 10 }];
+    expect(geldplanSperrtKauf(s as never, "T", kauf(12))).toBe(false);
+    expect(geldplanSperrtKauf(s as never, "T", { ...kauf(12), gehalt: 31 })).toBe(true);
+    s.transferHistory.push({ transferType: "buy", seasonId: "season-2", toTeamId: "T", salary: 1, fee: 0 });
+    expect(geldplanSperrtKauf(s as never, "T", kauf(12))).toBe(true);
+    s.transferHistory = [{ transferType: "sell", seasonId: "season-1", fromTeamId: "T", salary: 30, fee: 10 }];
+    expect(geldplanSperrtKauf(s as never, "T", kauf(12))).toBe(true);
+  });
 });

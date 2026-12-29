@@ -71,27 +71,47 @@ export type KlubGeldplan = {
 const rund = (w: number) => Math.round(w * 100) / 100;
 
 /**
- * Die Kaufsperre aus dem Plan (nur KI, ab Pflichtkader): wer verkaufen muss, kauft nicht; die Ablöse höchstens das Kaufgeld (Vertragslose ohne),
- * und die Gehälter bleiben unter derselben Grenze aus den festen Einnahmen wie beim Verlängern. Bis zum Mindestkader ist immer alles frei, und
- * ein billiger Spieler geht, solange der Klub unter seinem Kader-Minimum ist. Steht hier statt in `ki-kredit-sperre.ts` (Import-Kreis).
+ * Die Kaufsperre aus dem Plan (nur KI, ab Pflichtkader). Grenze = feste Einnahmen plus Rücklagen-Raum minus Raten, wie beim Verlängern.
+ * Unter der Grenze kauft der Klub wie bisher, solange er danach darunter bleibt; kommt der Spieler erst zum Saisonwechsel, zählen nur die
+ * Gehälter, die dann noch laufen. Über der Grenze darf er tauschen: das neue Gehalt passt in das, was er in dieser Saison schon abgegeben
+ * und noch nicht wieder ausgegeben hat (auch der gekoppelte Abgang aus `ki-tausch.ts`, der vor dem Kauf gebucht wird). Wer verkaufen muss,
+ * darf nur so tauschen. Die Ablöse eines Tauschs trägt das Kaufgeld oder der Verkaufserlös. Bis zum Mindestkader ist alles frei.
+ * Steht hier statt in `ki-kredit-sperre.ts` (Import-Kreis).
  */
 export function geldplanSperrtKauf(
   gameState: GameState,
   teamId: string,
-  input: { fee: number; gehalt: number; gehaltZugesagt: number; kaderVorher: number; vertragslos: boolean },
+  input: { fee: number; gehalt: number; gehaltZugesagt: number; kaderVorher: number; vertragslos: boolean; kommtZumWechsel?: boolean },
 ): boolean {
   if (!geldplanGilt(gameState) || input.kaderVorher < pflichtKaderFuer(gameState)) return false;
   // Im Startdraft (Saison 1) gilt der Draft-Plan.
   if (gameState.seasonState.leagueSetupStatus === "in_progress" || /(^|-)1$/.test(gameState.season.id)) return false;
   if (getTeamControlSettings(gameState, teamId)?.controlMode !== "ai") return false;
-  const plan = klubGeldplan(gameState, teamId);
-  if (plan.verkaufen.muss) return true;
-  if (!input.vertragslos && input.fee > plan.kaufGeld + 0.05) return true;
   const kaderMinimum = gameState.teams.find((t) => t.teamId === teamId)?.rosterMinTarget ?? 0;
-  if (input.kaderVorher < kaderMinimum && input.gehalt <= platzPreisAusMarkt(gameState).billigSalary + 0.005) return false;
-  const ruecklagenRaum = Math.max(0, eigeneKasse(gameState, teamId) - GEHALTSMASSE.ruecklageSockel * plan.einnahmenJahr) * GEHALTSMASSE.ruecklageAnteil;
-  const grenze = plan.einnahmenJahr * GEHALTSMASSE.quote + ruecklagenRaum - plan.ratenJahr;
-  return plan.gehaltJahr + input.gehaltZugesagt + input.gehalt > grenze + 0.005;
+  const plan = klubGeldplan(gameState, teamId);
+  const billig = input.kaderVorher < kaderMinimum && input.gehalt <= platzPreisAusMarkt(gameState).billigSalary + 0.005;
+  if (!plan.verkaufen.muss) {
+    if (billig) return false;
+    const ruecklagenRaum = Math.max(0, eigeneKasse(gameState, teamId) - GEHALTSMASSE.ruecklageSockel * plan.einnahmenJahr) * GEHALTSMASSE.ruecklageAnteil;
+    const grenze = plan.einnahmenJahr * GEHALTSMASSE.quote + ruecklagenRaum - plan.ratenJahr;
+    const laufend = input.kommtZumWechsel ? gehaltssummeNaechsteSaison(gameState, teamId) : plan.gehaltJahr;
+    if (laufend + input.gehaltZugesagt + input.gehalt <= grenze + 0.005) return false;
+  }
+  // Tausch: nur, was vorher abgegeben wurde.
+  let gehaltFrei = 0;
+  let erloesFrei = 0;
+  for (const zug of gameState.transferHistory ?? []) {
+    if (zug.seasonId !== gameState.season.id) continue;
+    if (zug.transferType === "sell" && zug.fromTeamId === teamId) {
+      gehaltFrei += zug.salary ?? 0;
+      erloesFrei += zug.fee ?? 0;
+    } else if (zug.transferType === "buy" && zug.toTeamId === teamId) {
+      gehaltFrei -= zug.salary ?? 0;
+      erloesFrei -= zug.fee ?? 0;
+    }
+  }
+  if (input.gehaltZugesagt + input.gehalt > gehaltFrei + 0.005) return true;
+  return !input.vertragslos && input.fee > Math.max(plan.kaufGeld, erloesFrei) + 0.05;
 }
 
 /** Jahresgehälter, die der Klub trägt: in der laufenden Saison die heutigen, am Saisonende die der nächsten (in der dann gültigen Liga). */
