@@ -2332,13 +2332,16 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     expectedSalary = roundMoney(ohne * rechnung.faktor, 2) ?? ohne;
     // Die Abschläge gehören zu seiner Forderung: die Beleidigungsgrenze misst gegen die neue Zahl, sonst wäre sie selbst ein Lowball.
     baseDemandBeforeDefiance = roundMoney(expectedSalary / (1 + appliedDefianceSurchargePct), 4);
+    // Gezeigt wird der Preis, als waere nichts erfuellt: was schon eingerechnet war, gehoert zu den Wuenschen.
+    const ohneAlles = roundMoney(ohne / Math.max(0.5, schonDrin), 2) ?? ohne;
+    const wunschGesamt = 1 - Math.max(0.5, schonDrin) * (1 - rechnung.wuensche);
     wunschErgebnis = {
       liste: wunschListe.map((w) => ({ ...w, erfuellt: wunschErfuellteListe.includes(w) })),
-      ohne,
+      ohne: ohneAlles,
       heute: roundMoney(ohne * (1 - bleibeHeute), 2) ?? ohne,
       bleibeAnteil: rechnung.bleibe,
-      wunschAnteil: rechnung.wuensche,
-      bleibeBetrag: roundMoney(ohne * rechnung.bleibe, 2) ?? 0,
+      wunschAnteil: wunschGesamt,
+      bleibeBetrag: roundMoney(ohneAlles * rechnung.bleibe, 2) ?? 0,
       ergebnis: expectedSalary,
       bleibeTitel: rechnung.bleibe > 0 && nachlass ? gehaltsNachlassTitel(nachlass, true) : null,
       bleibeGruende: rechnung.bleibe > 0 && nachlass ? nachlass.gruende.map((g) => g.text) : [],

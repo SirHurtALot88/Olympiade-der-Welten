@@ -5,7 +5,7 @@
 import { spielerTischLesen, type SpielerTischAngebot, type SpielerTischGrund } from "@/lib/contracts/spieler-tisch";
 import { SPIELER_TISCH, FENSTER_NAME, type SpielerTischAntwort, type SpielerTischStand } from "@/lib/contracts/spieler-tisch-kern";
 import { spielerTischLage } from "@/lib/contracts/spieler-tisch-stand";
-import { AUFSCHLAG_IN_ICH_FORM, eroeffnungsSatz, grundInIchForm, inGeschlecht } from "@/lib/contracts/spieler-tisch-texte";
+import { AUFSCHLAG_IN_ICH_FORM, eroeffnungsSatz, grundInIchForm, inGeschlecht, tischGeld } from "@/lib/contracts/spieler-tisch-texte";
 import type { ContractActionPreview } from "@/lib/contracts/contract-renewal-service";
 import type { VertragsPunkteAnsicht, VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -139,6 +139,14 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
   const klausel = vorschau.klausel;
   const traits = spieler ? alleTraitsVon(spieler) : [];
   const abgang = vorschau.abgang;
+  const wuensche = vorschau.negotiationPreview?.wuensche
+    ? tischWuensche(vorschau.negotiationPreview.wuensche, { alter: spieler ? alterVonSpieler(gameState, spieler.id) : null, traits, geschlecht })
+    : null;
+  // Kostet die gewuenschte Laufzeit trotz Wunsch mehr als die gewaehlte, steht das als Haken da.
+  for (const w of wuensche?.liste ?? []) {
+    const dort = w.saisons != null && !w.erfuellt ? optionen.find((o) => o.laufzeit === w.saisons)?.forderung : null;
+    if (dort != null && verlangt != null && dort > verlangt + 0.005) w.haken = `Bei ${w.saisons} Saisons verlangt ${inGeschlecht("er", geschlecht)} trotzdem ${tischGeld(dort)} statt ${tischGeld(verlangt)}.`;
+  }
   return {
     ok: true,
     daten: {
@@ -163,9 +171,7 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
       verlangt,
       laufzeiten: optionen.map((o) => ({ ...o, gesperrt: o.gesperrt.filter((g) => !ANGEBOT_ODER_ER.has(g)) })),
       vertragsPunkte: vorschau.vertragsPunkte ?? null,
-      wuensche: vorschau.negotiationPreview?.wuensche
-        ? tischWuensche(vorschau.negotiationPreview.wuensche, { alter: spieler ? alterVonSpieler(gameState, spieler.id) : null, traits, geschlecht })
-        : null,
+      wuensche,
       werbeklauselWaehlbar:
         klausel && !klausel.teamSatz
           ? ([-1, 0, 1] as Werbeklausel[])

@@ -1,4 +1,4 @@
-import { istWichtig, sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
+import { istWichtig, sprengtEinnahmen, eigeneKasse } from "@/lib/contracts/gehaltsmasse";
 import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { wechselAufschlag } from "@/lib/morale/moral-verhalten";
@@ -1343,7 +1343,7 @@ function buildPreviewRow(input: {
   const praeferenz = player ? buildPlayerContractPreference(player, teamStrategyProfile) : null;
   const wunschForm =
     controlMode === "ai" && praeferenz
-      ? kiWunschForm(save.gameState, entry.teamId, player, entry, { kasse: team?.cash ?? null, idealLength: praeferenz.idealLength, shapePreference: praeferenz.shapePreference })
+      ? kiWunschForm(save.gameState, entry.teamId, player, entry, { kasse: eigeneKasse(save.gameState, entry.teamId), idealLength: praeferenz.idealLength, shapePreference: praeferenz.shapePreference })
       : null;
   const wunschKontext = player ? wunschKontextFuer(save.gameState, entry.teamId, player, entry, null) : null;
   const vorschauDaten = { save, team, player, rosterEntry: entry, offeredSalary: null, contractShape: wunschForm ?? undefined, wuensche: wunschKontext };
