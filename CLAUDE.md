@@ -159,7 +159,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Spieler-Werkstatt|`docs/regeln/spieler-werkstatt.md`|neue Spieler|
 | 40 Teams, 2 × 20, `OLY_LIGA_FORMAT` | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
 |Schatten-Welt, Auslandsangebote| `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `ausland-volle-kader.md`, `ausland-beste-freie.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
-|Transfer, Verhandlung| `verhandlung.md`, `abstiegsklausel.md`, `vertrags-punkte.md`, `draft-*.md`, `angebots-tisch.md` | Zusagen, Ablöse, Stempel |
+|Verhandlung| `verhandlung.md`, `abstiegsklausel.md`, `spieler-wuensche.md`, `vertrags-punkte.md`, `draft-*.md`, `angebots-tisch.md` | Ablöse |
 |Entwicklungsplätze (2 Plätze U23)| `docs/regeln/entwicklungsplaetze.md` | Kadergröße, Kaufsperre, junge Spieler |
 |Weltfaktor, Börse, Weltvermögen| `docs/regeln/welt-boerse.md` | Faktor, Marktwerte, Ausblick |
 |Normalpreis = Marktwert (`OLY_NORMALPREIS`)| `docs/regeln/normal-preis.md` | Ablöse, Forderung, KI-Gebote |
@@ -169,6 +169,6 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Transferfenster| `docs/regeln/transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md` | Angebote, Menge |
 |Spur Menschen (`menschenRegel`)| `docs/regeln/menschen.md`, `liga-ansehen.md` | Beziehungen, Derby, Ansprache, Chronik |
 | Stellschrauben (`@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
-|Leitzins, Dispo (`OLY_ZINSEN`)|`docs/regeln/zinsen.md`|Kredite, Minus|
+|Zinsen, Geldplan|`zinsen.md`, `klub-geldplan.md`, `kader-ersatz.md`|Kredite|
 | KI: Duelle, Klub-Plan, Nachlegen, GM, Märkte | `klub-philosophie.md`, `ki-duell.md`, `ki-training-lage.md`, `klub-plan.md`, `ki-beobachter.md`, `ki-marktrunden.md`, `manager-karussell.md`, `ki-draft-alter.md` | KI |
 |Glossar: Kennung ↔ deutscher Name| `docs/regeln/glossar-namen.md` | Chris sagt „Trait“ o. ä.|
