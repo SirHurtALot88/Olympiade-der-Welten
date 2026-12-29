@@ -12,6 +12,10 @@ process.env.OLY_APP_SQLITE_PATH = path.join(ordner, "oly.sqlite");
 
 const { POST } = await import("@/app/api/werkstatt/direkt/route");
 const { erzeugeSchluessel } = await import("@/lib/werkstatt/direkt-schluessel");
+const { schalteFrei } = await import("@/lib/werkstatt/freigabe");
+const { uebertrageWerkstattOptik } = await import("@/lib/werkstatt/optik");
+const { holeSpielerOptik } = await import("@/lib/persistence/spieler-optik-db");
+const { getDatabase } = await import("@/lib/persistence/sqlite");
 const { aendereEigene, ladeAlles, loescheEigene, speichereBild } = await import("@/lib/werkstatt/eigene");
 
 const figur = {
@@ -116,5 +120,31 @@ describe("Werkstatt direkt", () => {
     for (const p of ["/api/werkstatt/direkt/x", "/api/werkstatt/schluessel", "/api/werkstatt/freigabe", "/api/werkstatt/eigene/einfuegen"]) {
       expect(apiBrauchtAnmeldung(p, env, "POST")).toBe(true);
     }
+  });
+});
+
+describe("Werkstatt Bildbeschreibung", () => {
+  const optik = { wesen: "mensch", detail: "Ein hagerer Kundschafter mit Quastenhut." };
+
+  it("nimmt sie an, reicht sie bei geprüften nach und bringt sie beim Freischalten nach player_optik", async () => {
+    schluessel = erzeugeSchluessel();
+    expect((await ruf({ ...figur, name: "Optik Ohneform", optik: { wesen: "mensch", quatsch: 1 } })).json.fehler.join()).toContain("optik");
+    const r = await ruf({ ...figur, name: "Berta Kieselmund" });
+    const id = r.json.id;
+    await speichereBild(id, await sharp({ create: { width: 64, height: 64, channels: 3, background: "#333333" } }).png().toBuffer());
+    expect(aendereEigene(id, "geprueft", {}, "chris").ok).toBe(true);
+    expect((await ruf({ name: "Berta Kieselmund", optik })).json).toMatchObject({ ok: true, neu: false, id });
+    expect(eintrag(id).status).toBe("geprueft");
+
+    const frei = schalteFrei(id, "chris");
+    expect(frei.ok).toBe(true);
+    const playerId = frei.ok ? frei.eintrag.freigabe!.playerId : "";
+    uebertrageWerkstattOptik();
+    expect(holeSpielerOptik(getDatabase(), playerId)).toEqual(optik);
+    // Ein Neustart lädt die Datei neu; die Figur bleibt.
+    getDatabase().prepare("DELETE FROM player_optik_quelle").run();
+    uebertrageWerkstattOptik();
+    expect(holeSpielerOptik(getDatabase(), playerId)).toEqual(optik);
+    expect(holeSpielerOptik(getDatabase(), "player-0001-umbros")).not.toBeNull();
   });
 });

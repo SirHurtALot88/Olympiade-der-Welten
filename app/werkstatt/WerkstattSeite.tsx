@@ -412,12 +412,13 @@ export function WerkstattSeite() {
     setLoeschFrage(null);
   };
 
-  /** „Spieler zur Prüfung“ ist dieselbe Liste wie „Alle Spieler“, nur auf die offenen gefiltert. */
+  /** „Vorhandene Spieler prüfen“ ist dieselbe Liste wie „Alle Spieler“, nur auf die offenen gefiltert. */
   const oeffneBestand = (nurPruefen: boolean) => {
     const neu = { ...BESTAND_FILTER_LEER, nurPruefen };
     if (seite !== "alle" || filter.nurPruefen !== nurPruefen) setFilter(neu);
     setSeite("alle");
-    waehle((nurPruefen && spielerListe ? filtereBestand(spielerListe, neu)[0]?.id : null) ?? bestandId ?? "");
+    // Wartet keiner, bleibt die Ansicht leer und zeigt den Weg zu den neuen Figuren.
+    waehle(nurPruefen && spielerListe ? (filtereBestand(spielerListe, neu)[0]?.id ?? "") : (bestandId ?? ""));
   };
 
   const naechster = (vonId: string) => {
@@ -425,8 +426,22 @@ export function WerkstattSeite() {
     const i = daten.eintraege.findIndex((e) => e.id === vonId);
     const reihe = [...daten.eintraege.slice(i + 1), ...daten.eintraege.slice(0, i)];
     const n = reihe.find((e) => e.status === "zur_pruefung");
-    if (n) setAktId(n.id);
+    if (!n) return false;
+    setAktId(n.id);
+    setZeig(null);
+    setLoeschFrage(null);
+    nachObenRef.current = true;
+    return true;
   };
+
+  /** Nach „Fertig“ steht die nächste Figur oben da: alle Rollkästen zurück, die Warteschlange zeigt sie. */
+  const nachObenRef = useRef(false);
+  useEffect(() => {
+    if (!nachObenRef.current) return;
+    nachObenRef.current = false;
+    document.querySelectorAll(".oly-werkstatt, .oly-werkstatt :is(.ww-mitte, .ww-links, .ww-haupt, .ww-rechts, .ww-lauf)").forEach((e) => (e.scrollTop = 0));
+    document.querySelector('.oly-werkstatt .ww-q[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [aktId]);
 
   const aktion = async (a: WerkstattAktion) => {
     if (!akt || !werte) return;
@@ -443,9 +458,9 @@ export function WerkstattSeite() {
       setLokal(ohne);
       setNamen(ohne);
       if (a === "geprueft") {
-        setMeldung(eigen ? `${name} ist fertig.` : `${name} ist geprüft.`);
-        // Eine eigene Figur bleibt zum Ansehen offen, Vorschläge laufen als Warteschlange durch.
-        if (!eigen) naechster(id);
+        // Chris, 29.12.: nach „Fertig“ direkt die nächste offene; nur wenn gespeichert wurde (sonst wirft `senden`).
+        const weiter = naechster(id);
+        setMeldung(`${name} ${eigen ? "ist fertig" : "ist geprüft"}.${weiter ? "" : " Damit sind alle Figuren fertig."}`);
       } else if (a === "zurueckstellen") {
         setMeldung(`${name} ist zurückgestellt.`);
         if (!eigen) naechster(id);
@@ -511,7 +526,7 @@ export function WerkstattSeite() {
       <header className="ww-kopfzeile">
         <h1>Spieler-Werkstatt</h1>
         <button type="button" className={`ww-tab${seite === "pruefen" ? "" : " ww-tab-aus"}`} aria-pressed={seite === "pruefen"} onClick={() => setSeite("pruefen")}>Neue Figuren {offeneZahl}</button>
-        <button type="button" className={`ww-tab${seite === "alle" && filter.nurPruefen ? "" : " ww-tab-aus"}`} aria-pressed={seite === "alle" && filter.nurPruefen} onClick={() => oeffneBestand(true)}>Spieler zur Prüfung {offenImSpiel}</button>
+        <button type="button" className={`ww-tab${seite === "alle" && filter.nurPruefen ? "" : " ww-tab-aus"}`} aria-pressed={seite === "alle" && filter.nurPruefen} onClick={() => oeffneBestand(true)}>Vorhandene Spieler prüfen {offenImSpiel}</button>
         <button type="button" className={`ww-tab${seite === "alle" && !filter.nurPruefen ? "" : " ww-tab-aus"}`} aria-pressed={seite === "alle" && !filter.nurPruefen} onClick={() => oeffneBestand(false)}>Alle Spieler</button>
         <button type="button" className={`ww-tab${seite === "fehlt" ? "" : " ww-tab-aus"}`} aria-pressed={seite === "fehlt"} onClick={() => setSeite("fehlt")}>Was fehlt uns?</button>
         <a className="ww-zurueck" href="/foundation">Zurück zum Spiel</a>
@@ -559,7 +574,13 @@ export function WerkstattSeite() {
           ) : null}
 
           {!akt || !werte ? (
-            <div className="ww-leer">{meldung ?? (seite === "alle" && spielerListe && !bestandId ? "Kein Spieler gewählt." : "Wird geladen …")}</div>
+            <div className="ww-leer">
+              {meldung ?? (seite === "alle" && spielerListe && !bestandId ? (
+                filter.nurPruefen && offenImSpiel === 0 ? (
+                  <>Kein vorhandener Spieler wartet auf Prüfung. Deine neu angelegten Figuren stehen unter <button type="button" onClick={() => setSeite("pruefen")}>Neue Figuren</button></>
+                ) : "Kein Spieler gewählt."
+              ) : "Wird geladen …")}
+            </div>
           ) : (
           <>
           <section className="ww-box ww-mitte">
