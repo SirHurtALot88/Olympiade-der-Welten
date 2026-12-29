@@ -984,6 +984,9 @@
       const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
       basis.fortschritt=p;
       { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      // Tennis (29.12.): alle Duelle laufen verschraenkt, `buehneStand()` zaehlt nur fertige und stuende bis zum Schluss auf 0 : 0. Die grosse
+      // Anzeige zeigt darum den laufenden Duellstand, dieselbe Quelle wie #score (buehneDuellStandText). Nur Anzeige; am Ende gilt buehneStand().
+      if(art.tennis&&!done){ const z=buehneDuellStandText().split(":").map(x=>parseFloat(x.trim().replace(/^½$/,"0.5").replace("½",".5").replace(",","."))); if(z.length===2&&z.every(Number.isFinite))basis.seiten=z; }
       // Breaking (23.12.): `seiten` zaehlt die noch Stehenden (Sieger, E1), angezeigt werden wie bei der Buchung die besiegten Gegner.
       if(art.gauntlet){ basis.besiegt=[gauntletBesiegt(0),gauntletBesiegt(1)]; basis.suffix=basis.suffix.replace("Verbliebene","Besiegte"); }
       // <hash-aus> Nachbesserung S2 (18.12.): Lesestand der Doppelbuehne fuer das Kopfband (46-07 showcaseHudBlock, dieselbe Quelle wie Kopf und Buchung); reine Anzeige
@@ -1200,6 +1203,7 @@
       if(!spielpauseHalt)acc+=dt*wirksamesTempo()/anzeigeBremse();
       // <hash-aus> Football-Zusammenschnitt (33-05): haelt die Anzeige-Zeit fuer die Choreografie an, die Ticks selbst bleiben dieselben.
       acc=fbRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      if(typeof tiRgKnopfPflegen==="function")tiRgKnopfPflegen();
       // </hash-aus>
       // <hash-aus> Fechten-Regie (46-10b): haelt die Anzeige-Zeit an bzw. rechnet stumm vor; die Ticks selbst bleiben dieselben.
       acc=fechtRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
