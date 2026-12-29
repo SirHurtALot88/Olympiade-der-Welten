@@ -59,7 +59,7 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
     return (
       <section className="hx-card hx-einzeiler" id="markt">
         <h3 className="hx-h3">Marktwert bewegt · 14 Tage</h3>
-        <span className="hx-mute">Nichts offen: keine Karte mit Bestand hat sich um 10 % und 0,30 € oder mehr bewegt.</span>
+        <span className="hx-mute">Nichts offen: keine Karte mit Bestand hat sich um 10 % und 0,30 € oder mehr bewegt. Ein länger laufender Trend steht, falls vorhanden, unten bei „Weitere Hinweise“.</span>
       </section>
     );
   }
