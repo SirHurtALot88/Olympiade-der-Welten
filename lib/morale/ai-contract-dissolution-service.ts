@@ -510,7 +510,7 @@ function alsWechselwunsch(gameState: GameState, teamId: string, playerId: string
   const bisher = gameState.seasonState.wechselWuensche ?? [];
   const alt = bisher.find((w) => w.teamId === teamId && w.playerId === playerId);
   if (alt?.seit) return gameState;
-  const seit = `${gameState.seasonState.seasonId}:${gameState.matchdayState?.matchdayId ?? ""}`;
+  const seit = `${gameState.seasonState.seasonId ?? gameState.season.id}:${gameState.matchdayState?.matchdayId ?? ""}`;
   const neu = { ...alt, playerId, teamId, tief: alt?.tief ?? MORAL_VERHALTEN_ZAHLEN.wunsch.spieltage, seit };
   return { ...gameState, seasonState: { ...gameState.seasonState, wechselWuensche: [...bisher.filter((w) => w !== alt), neu] } };
 }
