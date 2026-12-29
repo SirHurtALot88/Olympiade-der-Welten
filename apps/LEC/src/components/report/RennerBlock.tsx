@@ -86,6 +86,16 @@ function Karte({ k }: { k: RennerKarte }) {
 export function RennerBlock({ karten }: { karten: RennerKarte[] }) {
   const leer = karten.filter((k) => k.stock === 0);
   const knapp = karten.filter((k) => k.stock > 0);
+  // Leerer Zustand klein (wie bei Marktwert bewegt): eine Zeile mit Link statt einer hohen leeren Karte.
+  if (karten.length === 0) {
+    return (
+      <aside className="hx-card hx-einzeiler hx-seite-renner" id="renner" style={{ flexWrap: "nowrap", alignItems: "center" }}>
+        <h3 className="hx-h3">Renner nachkaufen</h3>
+        <span className="hx-mute">Kein Renner leer oder fast leer.</span>
+        <Link className="hx-btn" href="/einkauf" style={{ marginLeft: "auto" }}>Einkauf ↗</Link>
+      </aside>
+    );
+  }
   return (
     <aside className="hx-card hx-seite-renner" id="renner">
       <div className="hx-kartenkopf">

@@ -12,6 +12,8 @@
 .gsuche-fehler { color: #e0705f; }
 .gsuche-lupe { display: none; }
 @media (max-width: 920px) {
+  /* Titel und Lupe in einer Zeile (29.12.2026): ein langer Untertitel schob die Lupe sonst in eine eigene Zeile. */
+  .topbar > div:first-child { flex: 1 1 12rem; min-width: 0; }
   .gsuche { flex: 0 0 auto; min-width: 0; margin-left: auto; }
   .gsuche-lupe { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2); color: var(--ink); cursor: pointer; }
   .gsuche-feld { display: none; }
