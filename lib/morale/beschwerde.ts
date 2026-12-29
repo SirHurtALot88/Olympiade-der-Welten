@@ -127,12 +127,21 @@ export function geplatzteGespraeche(gameState: GameState): Geplatzt[] {
   });
 }
 
-/** PRESSE: nur ein Signal (die Zeitung dazu ist nicht gebaut). Laute Spieler mit starkem Grund nach einem geplatzten Gespraech. */
+/**
+ * Wie laut er sein muss (hoeherer Wert aus Rampenlicht und Aggressivitaet), damit er nach einem geplatzten Gespraech redet:
+ * je schwerer der Grund, desto weniger. Stille (ruhig oder treu) reden nie.
+ */
+export const PRESSE_LAUT = { wortbruch: 50, stark: 55, mittel: 70 } as const;
+
+/** PRESSE (Zeitung: `lib/season/menschen/presse.ts`): wer nach einem geplatzten Gespraech mit dem Boten redet. */
 export function presseAnstoesse(gameState: GameState): Geplatzt[] {
   if (!gespraechZweiAktiv(gameState)) return [];
   return geplatzteGespraeche(gameState).filter((g) => {
     const player = gameState.players.find((p) => p.id === g.playerId);
-    return g.stark && player != null && charakterVon(player).laut;
+    if (!player) return false;
+    const c = charakterVon(player);
+    const ab = g.wortbruch ? PRESSE_LAUT.wortbruch : g.stark ? PRESSE_LAUT.stark : PRESSE_LAUT.mittel;
+    return !c.ruhig && Math.max(c.werte.RAM, c.werte.AGG) >= ab;
   });
 }
 

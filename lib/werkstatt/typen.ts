@@ -133,6 +133,8 @@ export type WerkstattEigen = {
   /** Ganzes Bild im Quadrat, zum Wählen des Gesichts. */
   bildGrossUrl: string | null;
   ausschnitt: WerkstattAusschnitt | null;
+  /** Vom Charakter-Thread direkt abgelegt oder als Text eingefügt. */
+  direkt?: boolean;
 };
 
 export type WerkstattEintrag = {

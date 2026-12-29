@@ -5911,6 +5911,33 @@ export type DerbyEintrag = {
   moral: number;
 };
 
+/** LEBENDIGE DERBYS (28.12., Teil `derby-lebendig`, lib/rivalries/derby.ts): was eine Paarung angeheizt hat, je Paar `A|B`. */
+export type DerbyGrund = {
+  art: "eng" | "weggeschnappt" | "wortbruch";
+  seasonId: string;
+  /** Nur beim engen Spiel. */
+  spieltag?: number;
+  /** Wer es getan bzw. gewonnen hat; beim Remis einer von beiden. */
+  vonTeamId: string;
+  gegenTeamId: string;
+  punkte?: [number, number];
+  playerId?: string;
+};
+
+export type DerbyPokal = {
+  name: string;
+  halterTeamId: string | null;
+  /** Spieltag und Anlass der letzten Aenderung (fuer den Arenaboten). */
+  seasonId: string;
+  matchdayId: string;
+  ereignis: "neu" | "gewonnen" | "verteidigt" | "remis";
+  punkte?: [number, number];
+};
+
+export type DerbyPaarLage = { z: number; grund?: DerbyGrund; pokal?: DerbyPokal };
+
+export type DerbyLage = { seasonId: string; gebucht: string[]; paare: Record<string, DerbyPaarLage> };
+
 export type FreundAbschied = { seasonId: string; matchdayId: string; teamId: string; playerId: string; freundId: string; punkte: number };
 
 export type KabinenWunsch = {
@@ -6349,6 +6376,8 @@ export type SeasonState = {
   menschenGebucht?: string[];
   /** M4: Spiele gegen Rivalen und ihr Nachhall in der Moral. */
   derbyBuch?: DerbyEintrag[];
+  /** Lebendige Derbys: Zuendstoff und Wanderpokale (Teil `derby-lebendig`). */
+  derbyLage?: DerbyLage;
   /** Streit im eigenen Team aus der Arena (lib/morale/frust.ts, Menschen-Teil "frust"): nur die laufende Saison. */
   frustBuch?: FrustEintrag[];
   /** M5: Abschied eines Freundes, je Verkauf und Zurueckgebliebenem genau ein Eintrag. */
@@ -6363,6 +6392,8 @@ export type SeasonState = {
   formwochen?: FormwocheEintrag[];
   /** M9b: Wechselwuensche nach tiefer Moral (lib/season/menschen/moral-verhalten.ts). */
   wechselWuensche?: WechselwunschEintrag[];
+  /** PRESSE P1 (Menschen-Teil "presse", lib/morale/presse-kern.ts): Geschichten der laufenden Saison. */
+  presse?: import("@/lib/morale/presse-kern").PresseGeschichte[];
   /** M11: wer uebers Aufhoeren nachdenkt und was der Klub darauf antwortet. Verraet keine verdeckten Werte. */
   karriereVorzeichen?: KarriereVorzeichen[];
   /** M12: Bewaehrungen beim Vorstand. */
@@ -6669,6 +6700,8 @@ export type SeasonState = {
   verlaengerungPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** Verlaengerungen, die ein Klub wollte und nicht zustande brachte (`spieltag` null = beim Saisonwechsel). */
   gescheiterteVerlaengerungen?: Array<{ seasonId: string; teamId: string; playerId: string; spieltag: number | null; grund: string }>;
+  /** AM TISCH MIT DEM SPIELER (Teil `spieler-tisch`): laufende Gespraeche dieser Saison je `teamId|playerId` (`lib/contracts/spieler-tisch.ts`). */
+  spielerTisch?: Record<string, import("@/lib/contracts/spieler-tisch-kern").SpielerTischStand> | null;
   /** GELD_GEBIET (21.12., lib/resolve/geld-gebiet.ts): Wechselliste der laufenden Saison. */
   geldGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SCOUT_DUELL (21.12., lib/resolve/scout-duell.ts): Wechselliste der laufenden Saison. */
@@ -7080,6 +7113,8 @@ export type SeasonState = {
    */
   /** LORE_BEZIEHUNGEN (23.12., lib/resolve/lore-beziehungen-regel.ts): einmalige Marke, dass die Startbeziehungen aus der Lore gebucht sind. */
   loreBeziehungen?: { seasonId: string | null; nachgetragen: boolean; quellen: string[] } | null;
+  /** AUSWÄRTSREISEN (28.12., lib/reisen/, Teil `reisen`): eigene Wahlen, gebuchte Fahrten und Rückzahlungen aus dem Reisetopf. */
+  reisen?: ReisenStand | null;
   spielerBeziehungen?: { version: 1; von: Record<string, Record<string, { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number }>>; gebucht?: string[] } | null;
   /** SCHIRI_REGEL (15.12., lib/resolve/schiri-regel.ts): Wechselliste der laufenden Saison. */
   schiriRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
@@ -8000,4 +8035,11 @@ export type AssistentTeamStand = {
   woche?: AssistentWoche | null;
   /** Hinweise, die in der Kalenderwoche `wocheNr` beantwortet sind („So machen“ bzw. „Lass mal“). */
   ruht?: { seasonId: string; wocheNr: number; schluessel: string[] } | null;
+};
+
+/** Auswärtsreisen, kompakt: s Saison, m Spieltag, t Klub, g Gegner, km Entfernung, c Cent, st Stufe, l Liga. */
+export type ReisenStand = {
+  wahl?: Record<string, { immer?: "guenstig" | "normal" | "komfort"; spieltag?: Record<string, "guenstig" | "normal" | "komfort"> }>;
+  fahrten?: Array<{ s: string; m: string; t: string; g: string; km: number; c: number; st: "guenstig" | "normal" | "komfort"; l: string }>;
+  topf?: Array<{ s: string; m: string; t: string; c: number; spieltage: string[] }>;
 };

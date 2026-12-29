@@ -55,6 +55,8 @@ export type TeamProfileClientProps = {
   /** Reiter der Team-Seite fuer dieses Team oeffnen. */
   onOpenTeamTab?: (teamId: string, tab: "roster" | "depth" | "einsaetze" | "contracts" | "transfer" | "kapitaen" | "liga") => void;
   onOpenTeam?: (teamId: string) => void;
+  /** Weltkarte am Heimatort öffnen. */
+  onOpenWeltkarte?: (ortId: string) => void;
   onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
   /** Saisonstand-Zeilen (Platz, Punkte, Verhältnis, Kasse, Kaderwert) für den Überblick fremder Teams. */
   standRows?: readonly TeamManagementSnapshotRow[];
@@ -64,7 +66,7 @@ export type TeamProfileClientProps = {
   viewerOwnerId?: string | null;
 };
 
-export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerRatingsById, gameState, darfVerwalten = false, control = null, onOpenTeamTab, onOpenTeam, onOpenBereich, standRows, meinTeamId = null, viewerOwnerId = null }: TeamProfileClientProps) {
+export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerRatingsById, gameState, darfVerwalten = false, control = null, onOpenTeamTab, onOpenTeam, onOpenWeltkarte, onOpenBereich, standRows, meinTeamId = null, viewerOwnerId = null }: TeamProfileClientProps) {
   const kontext = useFoundationStateOptional();
   const gs = gameState ?? kontext?.gameState ?? null;
   const team = gs?.teams.find((t) => t.teamId === data.teamId) ?? null;
@@ -133,6 +135,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
         onClose={onClose}
         onOpenPlayer={onOpenPlayer}
         onOpenTeam={onOpenTeam}
+        onOpenWeltkarte={onOpenWeltkarte}
         portraitVon={(playerId) => {
           const spieler = gs.players.find((p) => p.id === playerId);
           if (!spieler) return null;
@@ -202,6 +205,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
       />
       <div className="tsm-koerper">
         <TeamProfil
+          onOpenWeltkarte={onOpenWeltkarte}
           gameState={gs}
           team={team}
           data={data}

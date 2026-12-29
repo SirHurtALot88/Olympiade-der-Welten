@@ -28,6 +28,7 @@ import {
 } from "@/lib/werkstatt/typen";
 
 import { BESTAND_FILTER_LEER, BestandListe, filtereBestand, type BestandFilter } from "./BestandListe";
+import { SchluesselDialog, TextEinfuegen } from "./DirektTeile";
 import { EigenesBild, NameFeld } from "./EigeneTeile";
 import { LueckenAnsicht } from "./LueckenAnsicht";
 import { PersoenlichkeitsNetz } from "./PersoenlichkeitsNetz";
@@ -148,6 +149,7 @@ export function WerkstattSeite() {
   const [zeig, setZeig] = useState<{ feld: string; wert?: string } | null>(null);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [kopiert, setKopiert] = useState(false);
+  const [dialog, setDialog] = useState<"text" | "schluessel" | null>(null);
   const laufRef = useRef<HTMLDivElement | null>(null);
   const offen = useRef(new Map<string, { paket: Paket; timer: ReturnType<typeof setTimeout> }>());
   const rechenNr = useRef(0);
@@ -497,6 +499,8 @@ export function WerkstattSeite() {
   const nameGeprueft = akt?.eigen ? eigenerName.replace(/\s+/g, " ").trim() === akt.name : true;
   const nameVergeben = Boolean(akt?.eigen && nameGeprueft && akt.eigen.namen.vergeben.length);
   const rechnung = akt ? rechnungen[akt.id] : undefined;
+  // Eigene Figur ohne Ausgangstext hat keinen Text-Reiter; ohne Bild steht der Prompt vorn.
+  const sicht: Reiter = akt?.eigen && !akt.originalText && reiter === "text" ? (akt.bildUrl ? "kurz" : "prompt") : reiter;
   const zeigeGeaendert = akt && werte && !eigen ? JSON.stringify(werte) !== JSON.stringify(akt.vorschlag) : false;
   const neuKnopf = darf ? (
     <button type="button" className="ww-neu" onClick={() => void neueFigur()}>+ Neue Figur</button>
@@ -517,7 +521,7 @@ export function WerkstattSeite() {
       {seite === "fehlt" ? (
         <LueckenAnsicht onFigur={(id) => { setAktId(id); setSeite("pruefen"); }} />
       ) : seite === "pruefen" && (!akt || !werte) ? (
-        <div className="ww-leer">Noch keine neuen Figuren. {neuKnopf}</div>
+        <div className="ww-leer">Noch keine neuen Figuren. {neuKnopf} {darf ? <button type="button" onClick={() => setDialog("text")}>Aus Text einfügen</button> : null}</div>
       ) : (
         <div className="ww-pruef">
           {seite === "alle" ? (
@@ -526,6 +530,12 @@ export function WerkstattSeite() {
           <nav className="ww-box ww-queue" aria-label="Warteschlange">
             <h2>Warteschlange</h2>
             {neuKnopf}
+            {darf ? (
+              <div className="ww-neben-knoepfe">
+                <button type="button" onClick={() => setDialog("text")}>Aus Text einfügen</button>
+                <button type="button" onClick={() => setDialog("schluessel")}>Schlüssel</button>
+              </div>
+            ) : null}
             {daten.eintraege.map((e) => {
               const w = lokal[e.id] ?? e.werte;
               const [status, farbe] = statusText(e);
@@ -563,7 +573,7 @@ export function WerkstattSeite() {
               <div className="ww-marken">
                 <Chip farbe={aktFarbe}>{aktStatus}</Chip>{" "}
                 <Chip farbe={akt.bildUrl ? "green" : "red"}>{akt.bildUrl ? "Bild vorhanden" : "Bild fehlt"}</Chip>
-                {akt.eigen ? <> <Chip farbe="blue">selbst angelegt</Chip></> : null}
+                {akt.eigen ? <> <Chip farbe="blue">{akt.eigen.direkt ? "direkt abgelegt" : "selbst angelegt"}</Chip></> : null}
                 {zeigeGeaendert ? <> <Chip farbe="blue">geändert</Chip></> : null}
               </div>
             </div>
@@ -695,7 +705,7 @@ export function WerkstattSeite() {
                   {akt.unsicher.map((u) => <div key={u}>{u}</div>)}
                 </div>
               ) : null}
-              {akt.eigen || imSpiel ? (
+              {(akt.eigen && !akt.bildPrompt && !akt.originalText) || imSpiel ? (
                 <div className="ww-text">
                   {imSpiel && akt.originalText ? (
                     <Reiter reiter={[["kurz", "Geschichte im Spiel"], ["text", "Ramonas Text"]]} an={bestandReiter} onWahl={setBestandReiter} />
@@ -710,20 +720,20 @@ export function WerkstattSeite() {
                 </div>
               ) : (
               <div className="ww-text">
-                <Reiter reiter={[["text", akt.von === "Ramona" ? "Ramonas Text" : `Text von ${akt.von}`], ["kurz", "Geschichte im Spiel"], ["prompt", "Prompt fürs Bild"]]} an={reiter} onWahl={setReiter}>
-                  {reiter === "prompt" && akt.bildPrompt ? (
+                <Reiter reiter={[...(akt.eigen && !akt.originalText ? [] : [["text", akt.von === "Ramona" ? "Ramonas Text" : `Text von ${akt.von}`] as const]), ["kurz", "Geschichte im Spiel"] as const, ["prompt", "Prompt fürs Bild"] as const]} an={sicht} onWahl={setReiter}>
+                  {sicht === "prompt" && akt.bildPrompt ? (
                     <button type="button" className="ww-kopie" onClick={() => void navigator.clipboard.writeText(akt.bildPrompt).then(() => { setKopiert(true); setTimeout(() => setKopiert(false), 1500); })}>{kopiert ? "Kopiert" : "Kopieren"}</button>
                   ) : null}
-                  {reiter === "text" && beleg ? <span className="ww-beleg">{beleg.annahme && !beleg.zitat ? `Steht so nicht im Text, Annahme: ${beleg.grund ?? ""}` : (beleg.grund ?? "")}</span> : null}
+                  {sicht === "text" && beleg ? <span className="ww-beleg">{beleg.annahme && !beleg.zitat ? `Steht so nicht im Text, Annahme: ${beleg.grund ?? ""}` : (beleg.grund ?? "")}</span> : null}
                 </Reiter>
                 <div className="ww-lauf" ref={laufRef} tabIndex={0}>
-                  {reiter === "prompt" ? (
+                  {sicht === "prompt" ? (
                     <>
                       {akt.ort ? <div className="ww-ort"><i>Ort im Bild:</i> <b>{akt.ort.ort}</b>. {akt.ort.grund}</div> : null}
                       {akt.bildPrompt || "Noch kein Prompt."}
                     </>
-                  ) : reiter === "kurz" ? (
-                    <Lore werte={werte} gesperrt={false} onChange={aendern}>
+                  ) : sicht === "kurz" ? (
+                    <Lore key={akt.id} werte={werte} gesperrt={!darf} onChange={aendern}>
                       <b>Freunde und Feinde</b>
                       {akt.beziehungen.length
                         ? akt.beziehungen.map((x) => <div key={x.name}>{x.name}: {x.stufe}. {x.anlass}</div>)
@@ -849,6 +859,23 @@ export function WerkstattSeite() {
           )}
         </div>
       )}
+      {dialog === "schluessel" ? <SchluesselDialog onZu={() => setDialog(null)} /> : null}
+      {dialog === "text" ? (
+        <TextEinfuegen
+          onZu={() => setDialog(null)}
+          onFertig={(id, text) => {
+            setDialog(null);
+            const ohne = <T,>(l: Record<string, T>) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== id));
+            setLokal(ohne);
+            setNamen(ohne);
+            setSeite("pruefen");
+            void laden().then(() => {
+              setAktId(id);
+              setMeldung(text);
+            });
+          }}
+        />
+      ) : null}
     </main>
   );
 }
