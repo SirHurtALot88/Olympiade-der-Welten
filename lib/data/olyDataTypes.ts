@@ -3632,7 +3632,7 @@ export type InjuryEventRecord = {
    * `ursache`: Ausdauerverletzung (wie bisher, Schwere leicht) oder Einsatzverletzung. `moment`: Anteil der Disziplin (0 bis 1), an dem es geschah.
    * `ueberhangSpieltage`: Spieltage, die ueber das Saisonende hinausgehen (V1 schneidet die Sperre am Saisonende ab, der Rest steht hier fuer V4/V7).
    */
-  ursache?: "ausdauer" | "einsatz";
+  ursache?: "ausdauer" | "einsatz" | "training";
   schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
   art?: string;
   /** V3: Name der Verletzung (`lib/verletzung/verletzungs-diagnosen.ts`), z. B. „Kreuzbandriss“. */
@@ -3663,7 +3663,7 @@ export type PlayerInjuryHistoryRecord = {
   /** V3 (Stempel `verletzungsFolgen`): Name, Schwere und Ursache; fehlen bei älteren Einträgen. */
   diagnose?: string;
   schwere?: "leicht" | "mittel" | "schwer" | "sehr_schwer";
-  ursache?: "ausdauer" | "einsatz";
+  ursache?: "ausdauer" | "einsatz" | "training";
   disziplinId?: string | null;
   /** VERLETZUNG ALS MOMENT (23.12.): durch wen (Name), fehlt ohne Fremdeinwirkung. */
   verursacherName?: string;
